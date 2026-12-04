@@ -3,6 +3,7 @@
  * Pure TypeScript — zero React, Phaser, or browser runtime dependencies.
  */
 
+import type { CupProgress } from './match/regionalCup';
 import type { ContractProgress } from './progression/seasonContracts';
 import type { LeagueProgress } from './match/localLeague';
 
@@ -173,6 +174,7 @@ export interface StoryProgress {
   /** Optional additive field: old saves have no recorded life decisions. */
   lifeChoices?: LifeChoiceRecord;
   contracts?: ContractProgress;
+  cup?: CupProgress;
   coachIntroSeen: boolean;
   chapterIndex: number;
   claimedGoalIds: string[];

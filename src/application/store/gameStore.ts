@@ -43,6 +43,7 @@ import {
   stopActiveActivity,
 } from '../../core/engine';
 import type { MatchPlan } from '../../core/match/rallyTrace';
+import { enterCup,playCup,type CupReceipt } from '../../core/match/regionalCup';
 import { playLocalFixture, type FixtureId, type CareerMatchReceipt } from '../../core/match/localLeague';
 import { createCourtPracticePreviewSnapshot } from '../../core/match/contracts';
 import type {
@@ -117,6 +118,8 @@ interface GameStoreState {
   cmdSelectPartner: (partnerId: string) => void;
   cmdSetPreferredSide: (side: CourtSide) => void;
   cmdRecordCourtPreviewVisit: () => void;
+  cmdEnterCup: () => void;
+  cmdPlayCup: (season:number,round:number,plan:MatchPlan) => Promise<CupReceipt|null>;
   cmdPlayCareerMatch: (fixtureId: FixtureId, ordinal: number, plan?: MatchPlan) => Promise<CareerMatchReceipt | null>;
   cmdSetGuidanceSkipped: (skipped: boolean) => void;
   cmdMarkFeatureSeen: (feature: FeatureId) => void;
@@ -723,6 +726,39 @@ export const useGameStore = create<GameStoreState>((set, get) => ({
     set({ state: next });
     publishSceneSnapshots(next, get().nowMs, get().roomCameraMode);
     scheduleSave(get, set);
+  },
+
+  cmdEnterCup: () => {
+    if(isWriteLocked(get))return;
+    const r=enterCup(get().state);
+    if(r.error){get().pushToast(r.error,'warn');return;}
+    set({state:r.state});scheduleSave(get,set,true);
+  },
+
+  cmdPlayCup: async (season, round, plan) => {
+    if (isWriteLocked(get)) return null;
+    const nowMs = activeClock.now();
+    const current = processClockTick(get().state, nowMs);
+    const res = playCup(current,season,round,nowMs,plan);
+    if (!res.receipt) { get().pushToast(res.error ?? 'Cup round unavailable.', 'warn'); return null; }
+    set({ careerMatchSaving: true });
+    if (saveDebounceId !== null && typeof window !== 'undefined') {
+      window.clearTimeout(saveDebounceId); saveDebounceId = null;
+    }
+    try {
+      const saved = await activeStorage.save(res.state, nowMs);
+      if (!saved.saved) throw new Error('Save not committed');
+      const next = { ...res.state, saveRevision: saved.revision };
+      set({ state: next, nowMs, careerMatchSaving: false, hasSavedCareer: true });
+      publishSceneSnapshots(next, nowMs, get().roomCameraMode);
+      tabChannel?.postMessage({ type: 'save_updated', revision: saved.revision });
+      return res.receipt;
+    } catch (err) {
+      // A partially persisted write is possible; never reveal or retry until a verified reload.
+      set({ careerMatchSaving: false, multiTabConflict: true,
+        storageNotice: err instanceof Error ? err.message : 'Cup save uncertain. Reload before continuing.' });
+      return null;
+    }
   },
 
   cmdPlayCareerMatch: async (fixtureId, ordinal, plan) => {
