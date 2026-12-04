@@ -1,4 +1,4 @@
-import type { PrimaryAxes } from '../types';
+import type { AthleteState, PrimaryAxes } from '../types';
 import { OVERHEAD_PERK_ID, LOB_PERK_ID } from './techniquePractice';
 
 const clamp = (n:number, min:number, max:number) => Math.max(min, Math.min(max,n));
@@ -14,4 +14,23 @@ export function techniqueAdvantage(perkId: string, mastery: number, rivals: Read
     return base * clamp(1.18 - rivals.power * 0.035, 0.4, 1.1);
   }
   return base;
+}
+
+export const RECOVERY_RESET = {
+  id: 'recovery_reset',
+  name: 'Recovery & Reset',
+  perks: ['perk_glass_retriever', LOB_PERK_ID],
+  description: 'When Precision Lob activates with coordinated lob coverage, Double-Glass Rescue adds a small extra point advantage.',
+} as const;
+
+export function recoveryResetEquipped(state: AthleteState): boolean {
+  return RECOVERY_RESET.perks.every(id => state.loadout.equippedPerkIds.includes(id)
+    && (state.perkMastery[id]?.level ?? 0) >= 1);
+}
+
+/** A contextual pairing, not a claim that two specific strokes occurred in the rendered rally. */
+export function recoveryResetAdvantage(state: AthleteState, activatedPerkId: string, coordination: string | undefined,
+  rivals: Readonly<PrimaryAxes>): number {
+  if (activatedPerkId !== LOB_PERK_ID || coordination !== 'lob_reset' || !recoveryResetEquipped(state)) return 0;
+  return 0.3 * clamp(1.15 - rivals.power * 0.04, 0.4, 1);
 }

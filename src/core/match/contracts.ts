@@ -114,6 +114,7 @@ export interface PerkActivationRecord {
   readonly athleteId: string;
   readonly triggerContext: string;
   readonly effectNote: string;
+  readonly synergyId?: 'recovery_reset';
 }
 
 export interface MatchScoreEvent {

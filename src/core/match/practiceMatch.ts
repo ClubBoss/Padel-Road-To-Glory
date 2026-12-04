@@ -1,5 +1,5 @@
 import { EQUIPMENT_CATALOG, PARTNERS_CATALOG, PERKS_CATALOG } from '../../content/catalogs/gameCatalog';
-import { techniqueAdvantage } from '../builds/techniqueEffects';
+import { techniqueAdvantage, recoveryResetAdvantage, RECOVERY_RESET } from '../builds/techniqueEffects';
 import { Mulberry32Rng } from '../../adapters/rng/prng';
 import type { AthleteState, PrimaryAxes } from '../types';
 import type { MatchScoreEvent, MatchScoreState, PartnerCoordinationEvent, PerkActivationRecord } from './contracts';
@@ -124,10 +124,12 @@ export function simulatePracticeMatch(state: AthleteState, seed: string, opponen
     if (!forcedWinner && perkId && perk && state.loadout.equippedPerkIds.includes(perkId)
         && index - (lastPerk.get(perkId) ?? -100) >= perk.cooldownPoints) {
       const effect = techniqueAdvantage(perkId, state.perkMastery[perkId]?.level ?? 1, rivals, fatigue);
-      advantage += effect;
+      const synergy = recoveryResetAdvantage(state, perkId, coordination?.kind, rivals);
+      advantage += effect + synergy;
       lastPerk.set(perkId, index);
       perkActivation = { eventIndex: index, perkId, athleteId: 'hero',
-        triggerContext: context, effectNote: perkId === 'perk_overhead_placement' ? 'Overhead placement improved point chance; rival coverage and fatigue limit the effect.' : perkId === 'perk_precision_lob' ? 'Lob precision improved point chance; rival overhead power limits the effect.' : 'Improved the chance of winning this point.' };
+        triggerContext: context, effectNote: perkId === 'perk_overhead_placement' ? 'Overhead placement improved point chance; rival coverage and fatigue limit the effect.' : perkId === 'perk_precision_lob' ? 'Lob precision improved point chance; rival overhead power limits the effect.' : 'Improved the chance of winning this point.',
+        ...(synergy > 0 ? { synergyId: RECOVERY_RESET.id } : {}) };
     }
     const chance = clamp(1 / (1 + Math.exp(-advantage / 4.6)), 0.18, 0.82);
     const winningPair: Pair = forcedWinner ?? (rng.next() < chance ? 'player_pair' : 'opponent_pair');

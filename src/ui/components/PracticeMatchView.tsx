@@ -118,7 +118,7 @@ export function PracticeMatchView({ match, kitStage, reducedMotion, onClose, rec
           <div className="mt-1 h-1.5 rounded-full bg-[#344942]" role="progressbar" aria-label="Match playback" aria-valuemin={0} aria-valuemax={match.events.length} aria-valuenow={shown}><div className="h-full rounded-full bg-[#62BF94]" style={{width:(100*shown/Math.max(1,match.events.length))+'%'}}/></div>
           <p className="font-semibold text-sm mt-1">{activeStroke ? (activeStroke.pair === 'player_pair' ? 'Your pair' : 'Rivals') + ': ' + activeStroke.shot.replaceAll('_', ' ') : event?.commentary ?? 'Ready to serve.'}</p>
           {!activeStroke && event?.coordination && <p className="text-xs text-[#62BF94]">{event.coordination.summary}</p>}
-          {!activeStroke && event?.perkActivation && <p className="text-xs text-[#E8A449]">{event.perkActivation.perkId.replace('perk_', '').replaceAll('_', ' ')}: chance boosted</p>}
+          {!activeStroke && event?.perkActivation && <p className="text-xs text-[#E8A449]">{event.perkActivation.perkId.replace('perk_', '').replaceAll('_', ' ')}: chance boosted{event.perkActivation.synergyId==='recovery_reset'?' + Recovery & Reset':''}</p>}
         </div>
       </div>
       {done ? <div className="rounded-xl bg-[#1C1929] p-3">

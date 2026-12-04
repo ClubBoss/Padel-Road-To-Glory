@@ -128,3 +128,11 @@ export function getAllPerksByArchetype(): Record<PerkDef['archetype'], PerkDef[]
   }
   return grouped;
 }
+
+/** Roots are independent; only catalog prerequisites create a visible edge. */
+export function getTechniqueBranches(archetype: PerkDef['archetype']): { root: PerkDef; children: PerkDef[] }[] {
+  const nodes = getAllPerksByArchetype()[archetype];
+  const ids = new Set(nodes.map(p => p.id));
+  return nodes.filter(p => !p.prerequisitePerk || !ids.has(p.prerequisitePerk.id))
+    .map(root => ({ root, children: nodes.filter(p => p.prerequisitePerk?.id === root.id) }));
+}

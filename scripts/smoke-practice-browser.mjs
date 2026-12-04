@@ -408,11 +408,13 @@ try {
   await page.getByRole('tab',{name:/^Perks/}).click();
   await page.getByTestId('technique-paths').waitFor();
   await page.getByRole('button',{name:/Power \d+/}).click();
+  await page.getByTestId('technique-node-perk_overhead_placement').click();
   const advanced=page.getByTestId('technique-perk_overhead_placement');
   await advanced.getByTestId('technique-dependency').waitFor();
   assert.match(await advanced.innerText(),/Net Poach Timing mastery/);
   await page.screenshot({path:evidence+'/w10-power-dependency-393.png',fullPage:true});
   await page.getByRole('button',{name:/Control \d+/}).click();
+  await page.getByTestId('technique-node-perk_precision_lob').click();
   const lob = page.getByTestId('technique-perk_precision_lob');
   await lob.waitFor();
   for(const width of [320,393,430]){
@@ -421,6 +423,10 @@ try {
     await page.screenshot({path:evidence+'/w10-techniques-'+width+'.png',fullPage:true});
   }
   await page.setViewportSize({width:393,height:852});
+  await page.getByTestId('recovery-reset-synergy').locator('summary').click();
+  await page.getByTestId('recovery-reset-synergy').getByRole('button',{name:/Double-Glass Rescue/}).click();
+  await page.getByTestId('technique-perk_glass_retriever').waitFor();
+  await page.screenshot({path:evidence+'/w10-hybrid-navigation-393.png',fullPage:true});
   await page.getByRole('tab',{name:'Axes & Skills'}).click();
   await page.getByTestId('career-honors').locator('summary').click();
   await audit('career-honors');

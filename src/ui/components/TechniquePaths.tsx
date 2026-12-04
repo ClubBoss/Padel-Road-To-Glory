@@ -1,9 +1,10 @@
 import { useState } from 'react';
 import { Compass, Flame, Wind } from 'lucide-react';
 import { useGameStore } from '../../application/store/gameStore';
-import { getAllPerksByArchetype, getLoadoutCapacityUsed, isPerkUnlocked } from '../../core/builds/builds';
+import { getAllPerksByArchetype, getLoadoutCapacityUsed, getTechniqueBranches, isPerkUnlocked } from '../../core/builds/builds';
 import { MASTERY_MAX, MASTERY_THRESHOLD } from '../../core/builds/mastery';
-import type { ArchetypeId } from '../../core/types';
+import type { ArchetypeId, PerkDef } from '../../core/types';
+import { RECOVERY_RESET, recoveryResetEquipped } from '../../core/builds/techniqueEffects';
 import { techniqueLearningTarget, techniquePracticeProgress, techniqueTrainingOptions } from '../../core/builds/techniquePractice';
 import { PERKS_CATALOG } from '../../content/catalogs/gameCatalog';
 import { activityDurationSec, canStartActivity } from '../../core/engine';
@@ -28,6 +29,20 @@ export function TechniquePaths() {
   const grouped = getAllPerksByArchetype();
   const [path, setPath] = useState<ArchetypeId>('power_attacker');
   const current = PATHS.find(p => p.id === path)!;
+  const [selectedId, setSelectedId] = useState<string>('perk_net_poach');
+  const selected = grouped[path].find(p=>p.id===selectedId) ?? grouped[path][0]!;
+  const branches = getTechniqueBranches(path);
+  const node = (perk: PerkDef) => {
+    const equipped = state.loadout.equippedPerkIds.includes(perk.id);
+    const learned = (state.perkMastery[perk.id]?.level??0)>=1;
+    const available = isPerkUnlocked(state,perk.id).unlocked;
+    const studying = techniquePracticeProgress(state,perk.id)>0 && !learned;
+    return <button key={perk.id} type="button" data-testid={'technique-node-'+perk.id} aria-pressed={selected.id===perk.id} onClick={()=>setSelectedId(perk.id)} className="padel-control rounded-lg min-h-[72px] p-2 flex flex-col items-start justify-center gap-1 text-left w-full" style={{borderColor:selected.id===perk.id?current.color:undefined}}>
+      <span className="text-xs font-bold break-words text-[#F5EFE6]">{perk.name}</span>
+      <span className="text-xs" style={{color:equipped||learned?'#62BF94':available?'#E8A449':'#C6BCB0'}}>{equipped?'Equipped':learned?'Learned':available?'Ready':studying?'Practicing':'Locked'}</span>
+      {learned&&<span className="text-xs text-[#C6BCB0]">Mastery {state.perkMastery[perk.id]?.level}</span>}
+    </button>;
+  };
   return <section data-testid="technique-paths" className="flex flex-col gap-3">
     <div className="padel-panel rounded-xl border p-3">
       <div className="flex items-center justify-between gap-2">
@@ -45,8 +60,17 @@ export function TechniquePaths() {
     </div>
     <section className="padel-panel rounded-xl border p-3" data-testid={'technique-path-'+current.axis}>
       <h3 className="text-sm font-bold mb-2" style={{color:current.color}}>{current.name} techniques</h3>
-      <div className="ml-2 pl-3 flex flex-col gap-2 border-l-2" style={{borderColor:current.color}}>
-        {grouped[path].map(perk=>{
+      <div data-testid="technique-map" className="grid grid-cols-2 gap-2 mb-3 items-start">
+        {branches.map(({root,children})=><div key={root.id} className="flex flex-col gap-1 min-w-0">
+          {node(root)}
+          {children.map(child=><div key={child.id} className="ml-2 pl-2 border-l-2 flex flex-col gap-1" style={{borderColor:current.color}}>
+            <span className="text-[11px] text-[#C6BCB0]">Requires mastery {child.prerequisitePerk?.level}</span>
+            {node(child)}
+          </div>)}
+        </div>)}
+      </div>
+      <div className="flex flex-col gap-2">
+        {[selected].map(perk=>{
           const progress=state.perkMastery[perk.id];
           const learned=(progress?.level??0)>=1;
           const equipped=state.loadout.equippedPerkIds.includes(perk.id);
@@ -100,6 +124,21 @@ export function TechniquePaths() {
           </div>;
         })}
       </div>
+    </section>
+    <section data-testid="technique-loadout" className="padel-panel rounded-xl border p-3 flex flex-col gap-2">
+      <h3 className="text-sm font-bold text-[#F5EFE6]">Active match loadout</h3>
+      <div className="flex flex-wrap gap-2">
+        {state.loadout.equippedPerkIds.map(id=><span key={id} className="padel-inset rounded-lg border p-2 text-xs text-[#F5EFE6]">{PERKS_CATALOG[id]?.name??id}</span>)}
+        {!state.loadout.equippedPerkIds.length&&<p className="text-xs text-[#C6BCB0]">No equipped techniques. Basic shots remain available.</p>}
+      </div>
+      <details data-testid="recovery-reset-synergy">
+        <summary className="min-h-[44px] flex items-center gap-2 cursor-pointer text-xs font-bold text-[#E8A449]">Recovery &amp; Reset <span className="text-[#C6BCB0]">{recoveryResetEquipped(state)?'Ready':'Not equipped'}</span></summary>
+        <p className="text-xs text-[#C6BCB0]">{RECOVERY_RESET.description}</p>
+        <div className="flex flex-col gap-1 mt-2">
+          {RECOVERY_RESET.perks.map(id=><button key={id} type="button" onClick={()=>{setPath(PERKS_CATALOG[id]!.archetype);setSelectedId(id);}} className="padel-control rounded-lg min-h-[44px] p-2 text-left text-xs font-bold">{PERKS_CATALOG[id]?.name} - {state.loadout.equippedPerkIds.includes(id)?'Equipped':'View technique'}</button>)}
+        </div>
+        <p className="mt-1 text-xs text-[#C6BCB0]">Uses all four starter capacity slots. Only activates in a coordinated lob context, not every point.</p>
+      </details>
     </section>
   </section>;
 }
