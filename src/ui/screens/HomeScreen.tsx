@@ -1,10 +1,11 @@
-import { Bed, CheckCircle2, Clock, DoorOpen, MapPin, Monitor, X } from 'lucide-react';
+import { Bed, CheckCircle2, Clock, DoorOpen, House, MapPin, Monitor, X } from 'lucide-react';
 import { useEffect, useState } from 'react';
 import { useGameStore } from '../../application/store/gameStore';
 import { ACTIVITIES_CATALOG, COACH_PROFILE } from '../../content/catalogs/gameCatalog';
 import { LifeOpportunities } from '../components/LifeOpportunities';
 import { CareerJourney } from '../components/CareerJourney';
 import { isFeatureUnlocked } from '../../core/discovery/discovery';
+import { HOMES, homeId } from '../../core/progression/housing';
 import { formatCashCents } from '../../core/economy/ledger';
 import { ActiveActivityBar } from '../components/ActiveActivityBar';
 import { gameBridge } from '../../game/bridge/gameBridge';
@@ -31,7 +32,8 @@ export function HomeScreen() {
   const cmdDismissOfflineSummary = useGameStore((s) => s.cmdDismissOfflineSummary);
 
   const [actionsOpen, setActionsOpen] = useState(false);
-  const [upgradeOpen, setUpgradeOpen] = useState(false);
+  const [upgradeView, setUpgradeView] = useState<'gear' | 'homes' | null>(null);
+  const home = homeId(state);
   const [goalsOpen, setGoalsOpen] = useState(false);
   const [notesOpen, setNotesOpen] = useState(false);
 
@@ -52,6 +54,7 @@ export function HomeScreen() {
   const activeDef = state.activeActivity ? ACTIVITIES_CATALOG[state.activeActivity.activityId] : null;
   const visibleLocation = roomCameraMode === 'follow_athlete' && activeDef ? activeDef.location : 'home';
   const isFollowingAway = visibleLocation !== 'home';
+  const place = isFollowingAway ? locationNames[visibleLocation] : HOMES[home].name;
 
   const receipt = state.lastActivityReceipt;
   const setActiveTab = useGameStore(s => s.setActiveTab);
@@ -59,12 +62,15 @@ export function HomeScreen() {
   return (
     <div className="flex flex-col flex-1 min-h-0">
       <figure className="home-diorama">
-        <PhaserCanvasHost label={locationNames[visibleLocation]} />
+        <PhaserCanvasHost label={place} />
         <figcaption className="home-place" data-testid="home-location" data-location={visibleLocation}>
           <MapPin size={14} aria-hidden="true" />
-          {locationNames[visibleLocation]}
+          {place}
         </figcaption>
         {!isFollowingAway && <>
+          <button type="button" data-testid="open-housing" className="home-housing-button" onClick={() => setUpgradeView('homes')}>
+            <House size={15} aria-hidden="true"/> Homes
+          </button>
           <button type="button" className="room-pin room-pin-bed" onClick={() => setSelectedRoomHotspot('bed')}
             aria-label="Use the bed"><Bed size={17} aria-hidden="true"/></button>
           <button type="button" className="room-pin room-pin-desk" onClick={() => setSelectedRoomHotspot('desk')}
@@ -155,7 +161,7 @@ export function HomeScreen() {
       {/* Primary Action Dock / Busy Management & Queue */}
       <HomeActionDock
         onOpenActions={() => setActionsOpen(true)}
-        onOpenUpgrade={() => setUpgradeOpen(true)}
+        onOpenUpgrade={() => setUpgradeView('gear')}
         onOpenGoals={() => setGoalsOpen(true)}
         onOpenFieldNotes={() => setNotesOpen(true)}
       />
@@ -169,7 +175,7 @@ export function HomeScreen() {
 
       {/* Bottom Sheets */}
       <AllActionsSheet open={actionsOpen} onClose={() => setActionsOpen(false)} />
-      <UpgradePreviewSheet open={upgradeOpen} onClose={() => setUpgradeOpen(false)} />
+      <UpgradePreviewSheet open={upgradeView !== null} showHousing={upgradeView === 'homes'} onClose={() => setUpgradeView(null)} />
       <GoalsSheet
         open={goalsOpen}
         onClose={() => setGoalsOpen(false)}
@@ -179,7 +185,7 @@ export function HomeScreen() {
       <RoomObjectSheet
         hotspot={selectedRoomHotspot}
         onClose={() => setSelectedRoomHotspot(null)}
-        onOpenUpgrade={() => setUpgradeOpen(true)}
+        onOpenUpgrade={() => setUpgradeView('gear')}
       />
     </div>
   );

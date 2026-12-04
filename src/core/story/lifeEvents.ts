@@ -1,5 +1,5 @@
 import { ACTIVITIES_CATALOG, PARTNERS_CATALOG } from '../../content/catalogs/gameCatalog';
-import { canStartActivity, computeExpectedWorkPayCents, startActivity } from '../engine';
+import { activityDurationSec, canStartActivity, computeExpectedWorkPayCents, startActivity } from '../engine';
 import type { AthleteState, LifeEventId, LifeChoiceRecord } from '../types';
 
 interface LifeOption { id: string; label: string; activityId: string; }
@@ -63,7 +63,7 @@ export function lifeEventMessage(state: AthleteState, event: LifeEvent): string 
 }
 export function lifeOptionPreview(state: AthleteState, option: LifeOption) {
   const act=ACTIVITIES_CATALOG[option.activityId]!;
-  return {durationSec:act.durationSec, expectedPayCents:computeExpectedWorkPayCents(state,act.id),costCents:act.costCents,
+  return {durationSec:activityDurationSec(state,act), expectedPayCents:computeExpectedWorkPayCents(state,act.id),costCents:act.costCents,
     description:act.description, check:canStartActivity(state,act.id)};
 }
 export function chooseLifeEvent(state: AthleteState,eventId: LifeEventId,choiceId:string,nowMs:number):{state:AthleteState;error?:string} {

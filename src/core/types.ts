@@ -3,6 +3,7 @@
  * Pure TypeScript — zero React, Phaser, or browser runtime dependencies.
  */
 
+import type { HomeId } from './progression/housing';
 import type { PersonalProjectId } from './progression/personalProjects';
 import type { PairHistory } from './world/pairHistory';
 import type { CupProgress } from './match/regionalCup';
@@ -179,6 +180,7 @@ export interface StoryProgress {
   cup?: CupProgress;
   pairHistory?: PairHistory;
   personalProject?: PersonalProjectId|null;
+  home?: HomeId;
   coachIntroSeen: boolean;
   chapterIndex: number;
   claimedGoalIds: string[];
@@ -276,6 +278,7 @@ export interface ActivityDef {
   maxFatigueAllowed?: number;
   requiredSkillLevel?: { skill: SkillId; level: number };
   requiredReputation?: number;
+  requiredLeagueMatches?: number;
   zeroCashSafe: boolean;
 }
 

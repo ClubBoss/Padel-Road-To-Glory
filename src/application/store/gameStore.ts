@@ -4,6 +4,7 @@ import { startPreparationPlan, type PreparationMode } from '../../core/progressi
 import { signSeasonContract, type SeasonContractId } from '../../core/progression/seasonContracts';
 import { chooseLifeEvent } from '../../core/story/lifeEvents';
 import type { LifeEventId } from '../../core/types';
+import { HOMES, homeId, moveHome, type MovingDestination } from '../../core/progression/housing';
 import { athleteVisualProgress } from '../../core/progression/visualProgress';
 import { startRoutine, type RoutineId } from '../../core/progression/routines';
 import { soundFx } from '../../adapters/audio/soundFx';
@@ -101,6 +102,7 @@ interface GameStoreState {
   cmdContinueCareer: () => void;
   cmdStartActivity: (activityId: string) => void;
   cmdStartRoutine: (id: RoutineId) => void;
+  cmdMoveHome: (destination: MovingDestination) => Promise<boolean>;
   cmdSelectPersonalProject: (id:PersonalProjectId|null) => void;
   cmdSignSeasonContract: (id: SeasonContractId) => void;
   cmdStartPreparation: (mode: PreparationMode) => void;
@@ -172,7 +174,10 @@ function buildRoomSnapshot(
     bedTier: (bedItem?.tier ?? 1) >= 2 ? 2 : 1,
     trainingGearTier: (gearItem?.tier ?? 1) >= 2 ? 2 : 1,
     deskTier: (deskItem?.tier ?? 1) >= 2 ? 2 : 1,
-    decorTier: (decorItem?.tier ?? 1) >= 2 ? 2 : 1,
+    decorSprite: decorItem?.spriteKey ?? 'decor_t1',
+    home: homeId(state),
+    regionalTitles: (state.story.cup?.titles ?? 0) - (state.story.cup?.eliteTitles ?? 0),
+    eliteTitles: state.story.cup?.eliteTitles ?? 0,
     activeCategory: activeAct?.category ?? null,
     activeLocation: activeAct?.location ?? 'home',
     activeActivityId: activeAct?.id ?? null,
@@ -184,6 +189,7 @@ function buildRoomSnapshot(
     kitStage: visual.kitStage,
     careerMedals: visual.medals,
     careerSeasons: visual.completedSeasons,
+    leaguePlayed: state.league.totalPlayed,
   };
 }
 
@@ -258,7 +264,7 @@ function isWriteLocked(get: () => GameStoreState): boolean {
   return false;
 }
 
-async function persistCompetitiveResult<R>(get:()=>GameStoreState,set:(partial:Partial<GameStoreState>)=>void,res:{state:AthleteState;receipt:R},nowMs:number):Promise<R|null>{
+async function persistCareerChange<R>(get:()=>GameStoreState,set:(partial:Partial<GameStoreState>)=>void,res:{state:AthleteState;receipt:R},nowMs:number):Promise<R|null>{
     set({ careerMatchSaving: true });
     if (saveDebounceId !== null && typeof window !== 'undefined') {
       window.clearTimeout(saveDebounceId); saveDebounceId = null;
@@ -274,7 +280,7 @@ async function persistCompetitiveResult<R>(get:()=>GameStoreState,set:(partial:P
     } catch (err) {
       // A partially persisted write is possible; never reveal or retry until a verified reload.
       set({ careerMatchSaving: false, multiTabConflict: true,
-        storageNotice: err instanceof Error ? err.message : 'Match save uncertain. Reload before continuing.' });
+        storageNotice: err instanceof Error ? err.message : 'Career save uncertain. Reload before continuing.' });
       return null;
     }
  }
@@ -537,6 +543,21 @@ export const useGameStore = create<GameStoreState>((set, get) => ({
     scheduleSave(get, set, true);
   },
 
+  cmdMoveHome: async (destination) => {
+    if (isWriteLocked(get)) return false;
+    const nowMs = activeClock.now();
+    const result = moveHome(processClockTick(get().state, nowMs), destination);
+    if (!result.home) {
+      if (result.error) get().pushToast(result.error, 'warn');
+      return false;
+    }
+    const saved = await persistCareerChange(get, set, { state: result.state, receipt: result.home }, nowMs);
+    if (!saved) return false;
+    soundFx.playTone('chime');
+    get().pushToast('Moved in · ' + HOMES[saved].name, 'success');
+    return true;
+  },
+
   cmdStartRoutine: (id) => {
     if (isWriteLocked(get)) return;
     const nowMs = activeClock.now();
@@ -776,14 +797,14 @@ export const useGameStore = create<GameStoreState>((set, get) => ({
     if(isWriteLocked(get))return null;
     const nowMs=activeClock.now(),res=playCup(processClockTick(get().state,nowMs),season,round,nowMs,plan);
     if(!res.receipt){get().pushToast(res.error??'Cup round unavailable.','warn');return null;}
-    return persistCompetitiveResult(get,set,{state:res.state,receipt:res.receipt},nowMs);
+    return persistCareerChange(get,set,{state:res.state,receipt:res.receipt},nowMs);
   },
 
   cmdPlayCareerMatch: async (fixtureId,ordinal,plan) => {
     if(isWriteLocked(get))return null;
     const nowMs=activeClock.now(),res=playLocalFixture(processClockTick(get().state,nowMs),fixtureId,nowMs,ordinal,plan);
     if(!res.receipt){get().pushToast(res.error??'Fixture unavailable.','warn');return null;}
-    return persistCompetitiveResult(get,set,{state:res.state,receipt:res.receipt},nowMs);
+    return persistCareerChange(get,set,{state:res.state,receipt:res.receipt},nowMs);
   },
 
   cmdRecordCourtPreviewVisit: () => {

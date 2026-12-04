@@ -10,6 +10,8 @@
  * - Partner chemistry, court side selection, and retroactive Chapter 1 goal claims
  */
 
+import type { ActivityDef } from './types';
+import { HOMES, homeId } from './progression/housing';
 import {
   ACTIVITIES_CATALOG,
   ALL_SKILL_IDS,
@@ -126,6 +128,7 @@ export function createInitialAthleteState(
     lastActivityReceipt: null,
     stoppedQueueNotice: null,
     story: {
+      home: 'spare_room',
       coachIntroSeen: false,
       chapterIndex: 1,
       claimedGoalIds: [],
@@ -159,6 +162,10 @@ export function computeExpectedWorkPayCents(state: AthleteState, activityId: str
   return Math.round(act.basePayCents * careerMult * gearMult);
 }
 
+export function activityDurationSec(state: AthleteState, act: ActivityDef): number {
+  return act.durationSec - (act.id === 'rest_bed_recovery' ? HOMES[homeId(state)].restSecondsSaved : 0);
+}
+
 export function canStartActivity(
   state: AthleteState,
   activityId: string,
@@ -182,6 +189,9 @@ export function canStartActivity(
       allowed: false,
       reason: `Fatigue too high (${state.readiness.fatigue}/${act.maxFatigueAllowed}). Take a free Stretch or Rest.`,
     };
+  }
+  if (act.requiredLeagueMatches !== undefined && state.league.totalPlayed < act.requiredLeagueMatches) {
+    return { allowed: false, reason: 'Play ' + act.requiredLeagueMatches + ' league fixtures to gain club experience.' };
   }
   if (act.requiredSkillLevel) {
     const curLvl = state.skills[act.requiredSkillLevel.skill]?.level ?? 1;
@@ -228,7 +238,7 @@ export function startActivity(
     nextEconomy = debited.ledger;
   }
 
-  const durationMs = act.durationSec * 1000;
+  const durationMs = activityDurationSec(state, act) * 1000;
   const rewardCentsTotal =
     act.category === 'work' ? computeExpectedWorkPayCents(state, act.id) : 0;
 

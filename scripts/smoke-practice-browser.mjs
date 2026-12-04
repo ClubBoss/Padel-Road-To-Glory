@@ -98,6 +98,56 @@ try {
     await worker.getByTestId('last-activity-receipt').waitFor();
   } finally { await worker.close(); }
 
+  const lifestyle = await browser.newPage({ viewport:{ width:393, height:852 } });
+  try {
+    await lifestyle.clock.install();
+    await lifestyle.goto(process.env.SMOKE_URL ?? 'http://127.0.0.1:4173', { waitUntil:'networkidle' });
+    await lifestyle.locator('[data-start="true"]').click();
+    const place = id => lifestyle.locator('canvas[data-home="' + id + '"]');
+    await place('spare_room').waitFor();
+    await lifestyle.screenshot({ path:evidence+'/w09-stage-1-borrowed-393.png' });
+    const homes = lifestyle.getByTestId('open-housing');
+    await homes.click();
+    const studio = lifestyle.getByTestId('move-home-rental');
+    const loft = lifestyle.getByTestId('move-home-loft');
+    assert.equal(await loft.isDisabled(), true);
+    await lifestyle.screenshot({ path:evidence+'/w09-home-choice-393.png' });
+    await studio.click();
+    await place('rental').waitFor();
+    await lifestyle.getByTestId('primary-action-cta').click();
+    await lifestyle.getByTestId('active-activity-bar').waitFor();
+    await lifestyle.clock.fastForward(26000);
+    await lifestyle.getByTestId('active-activity-bar').waitFor({ state:'hidden' });
+    const upgrades = lifestyle.getByTestId('home-quick-upgrade');
+    await upgrades.click();
+    await lifestyle.getByTestId('order-next-improvement-btn').click();
+    await lifestyle.getByRole('dialog').waitFor({state:'hidden'});
+    await lifestyle.clock.fastForward(10000);
+    await lifestyle.screenshot({ path:evidence+'/w09-stage-2-studio-393.png' });
+    const doActivity = async (id, elapsed) => {
+      await lifestyle.getByTestId('open-actions-sheet').click();
+      await lifestyle.getByTestId('action-' + id).getByRole('button', { name:'Start', exact:true }).click();
+      await lifestyle.getByTestId('active-activity-bar').waitFor();
+      await lifestyle.clock.fastForward(elapsed);
+      await lifestyle.getByTestId('active-activity-bar').waitFor({ state:'hidden' });
+    };
+    for (let shift=0; shift<8; shift++) {
+      await doActivity('work_cafe_shift', 26000);
+      await doActivity('rest_bed_recovery', 14000);
+      if (shift % 2 === 1) await doActivity('eat_pantry_bowl', 12000);
+    }
+    await homes.click();
+    assert.equal(await loft.isDisabled(), false);
+    await loft.click();
+    await place('loft').waitFor();
+    await lifestyle.screenshot({ path:evidence+'/w09-stage-3-loft-393.png' });
+    await lifestyle.reload({ waitUntil:'networkidle' });
+    await place('loft').waitFor();
+    await lifestyle.getByRole('button', { name:'Use the bed' }).click();
+    assert.match(await lifestyle.getByRole('dialog',{name:'Recovery Bed'}).innerText(), /10s/);
+    console.log('Housing progression, affordable improvement and saved recovery timing passed.');
+  } finally { await lifestyle.close(); }
+
   const page = await browser.newPage({ viewport: { width: 393, height: 852 } });
   page.setDefaultTimeout(20000);
   const errors = [];
