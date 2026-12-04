@@ -1,3 +1,5 @@
+import { partnerMilestone, PARTNER_DRILLS, SOCIAL_RECOVERY } from '../../core/world/pairHistory';
+import { ACTIVITIES_CATALOG } from '../../content/catalogs/gameCatalog';
 import { coachAdvice, relationshipLabel } from '../../core/world/npcAdvice';
 import { canStartActivity } from '../../core/engine';
 import { Check, Package, ShoppingBag } from 'lucide-react';
@@ -308,6 +310,8 @@ export function WorldScreen() {
           {Object.values(PARTNERS_CATALOG).map((partner) => {
             const paired = state.selectedPartnerId === partner.id;
             const chem = state.partnerChemistry[partner.id] ?? partner.baseChemistry;
+            const progress=partnerMilestone(state,partner.id);
+            const drill=PARTNER_DRILLS[partner.id]!;
             return (
               <article
                 key={partner.id}
@@ -329,6 +333,14 @@ export function WorldScreen() {
                 </div>
                 <div className="flex items-center gap-2"><div className="h-2 flex-1 rounded-full bg-[#29243C]" role="meter" aria-label={partner.name + " chemistry"} aria-valuemin={0} aria-valuemax={100} aria-valuenow={chem}><div className="h-full rounded-full bg-[#62BF94]" style={{width: chem + "%"}}/></div><span className="text-xs text-[#62BF94]">{relationshipLabel(state, partner.id)}</span></div>
                 <details><summary className="min-h-[44px] flex items-center cursor-pointer text-xs text-[#E8A449]">Playing style &amp; availability</summary><p className="text-xs text-[#C6BCB0] leading-snug">{partner.synergyTip}</p><p className="mt-1 text-xs text-[#B5ABA0]">{partner.availabilityNote}</p></details>
+                {state.league.totalPlayed>0&&<details data-testid={'pair-history-'+partner.id} className="rounded-lg bg-[#141826] px-2">
+                  <summary className="min-h-[44px] flex items-center cursor-pointer text-xs font-semibold">Shared career · {progress.played} matches</summary>
+                  <p className="text-xs text-[#C6BCB0]">{progress.wins} wins · {progress.sessions} joint sessions (recorded from this update).</p>
+                  <p className="text-xs text-[#B5ABA0] mt-1">{partner.bio}</p>
+                  <p className="text-xs text-[#E8A449] mt-1">{progress.drillUnlocked?'Specialized drill unlocked':Math.min(progress.played,2)+'/2 matches · '+Math.min(progress.sessions,2)+'/2 joint sessions · '+Math.min(chem,60)+'/60 chemistry'}</p>
+                  {paired&&progress.drillUnlocked&&<button type="button" data-testid="special-partner-drill" disabled={!canStartActivity(state,drill).allowed} onClick={()=>{startActivity(drill);navigate('home');}} className="w-full min-h-[44px] my-1 rounded-lg bg-[#29243C] text-xs font-bold disabled:opacity-50">{ACTIVITIES_CATALOG[drill]?.shortLabel}</button>}
+                  {paired&&progress.socialUnlocked&&<button type="button" data-testid="partner-wind-down" disabled={!canStartActivity(state,SOCIAL_RECOVERY).allowed} onClick={()=>{startActivity(SOCIAL_RECOVERY);navigate('home');}} className="w-full min-h-[44px] my-1 rounded-lg bg-[#29243C] text-xs font-bold disabled:opacity-50">Club wind-down · morale</button>}
+                </details>}
                 <div className="flex items-center justify-between gap-2 text-[11px] text-[#9A9086]">
                   <span className="text-xs">{paired ? "Active partner" : "Available to pair"}</span>
                   {paired ? (

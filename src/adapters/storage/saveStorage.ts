@@ -9,6 +9,7 @@
  *   monotonic saveRevision, and single-writer cross-tab lease protection.
  */
 
+import { validPairHistory } from '../../core/world/pairHistory';
 import { validCup } from '../../core/match/regionalCup';
 import { validContractProgress } from '../../core/progression/seasonContracts';
 import { validLifeChoices } from '../../core/story/lifeEvents';
@@ -132,6 +133,8 @@ export function validateAthleteState(raw: unknown): raw is AthleteState {
   if(contracts!==undefined&&(s.schemaVersion<3||!validContractProgress(contracts,s as unknown as AthleteState)))return false;
   const cup=(s.story as Record<string,unknown>).cup;
   if(cup!==undefined&&(s.schemaVersion<3||!validCup(cup,s as unknown as AthleteState)))return false;
+  const pairs=(s.story as Record<string,unknown>).pairHistory;
+  if(pairs!==undefined&&(s.schemaVersion<3||!validPairHistory(pairs,s as unknown as AthleteState)))return false;
   return true;
 }
 

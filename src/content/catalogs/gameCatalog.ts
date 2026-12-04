@@ -153,6 +153,10 @@ export const ACTIVITIES_CATALOG: Record<string, ActivityDef> = {
     requiredReputation: 1,
     zeroCashSafe: true,
   },
+  train_pair_overheads: {id:'train_pair_overheads',name:'Mateo: Overhead patterns',shortLabel:'Overhead Pair',category:'training',trainingFocus:'strength',location:'court',description:'Coordinate lobs and net attacks with Mateo.',durationSec:20,discreteUnits:4,costCents:0,basePayCents:0,careerXp:22,reputationGain:0,readinessDelta:{energy:-15,nutrition:-9,morale:8,fatigue:10},skillXp:{partner_sync:12,power_hitting:18},minEnergyRequired:16,maxFatigueAllowed:84,requiredReputation:1,zeroCashSafe:true},
+  train_pair_coverage: {id:'train_pair_coverage',name:'Sofia: Glass coverage',shortLabel:'Coverage Pair',category:'training',trainingFocus:'footwork',location:'court',description:'Recover the middle and rotate with Sofia.',durationSec:20,discreteUnits:4,costCents:0,basePayCents:0,careerXp:22,reputationGain:0,readinessDelta:{energy:-15,nutrition:-9,morale:8,fatigue:10},skillXp:{partner_sync:12,footwork_speed:18},minEnergyRequired:16,maxFatigueAllowed:84,requiredReputation:1,zeroCashSafe:true},
+  train_pair_placement: {id:'train_pair_placement',name:'Lucas: Placement patterns',shortLabel:'Placement Pair',category:'training',trainingFocus:'technical',location:'court',description:'Create short balls through placement with Lucas.',durationSec:20,discreteUnits:4,costCents:0,basePayCents:0,careerXp:22,reputationGain:0,readinessDelta:{energy:-15,nutrition:-9,morale:8,fatigue:10},skillXp:{partner_sync:12,court_technique:18},minEnergyRequired:16,maxFatigueAllowed:84,requiredReputation:1,zeroCashSafe:true},
+  rest_club_social: {id:'rest_club_social',name:'Club wind-down',shortLabel:'Club Wind-down',category:'rest',location:'court',description:'Chat with your teammate after practice. More morale, less physical recovery than bed rest.',durationSec:18,discreteUnits:3,costCents:0,basePayCents:0,careerXp:0,reputationGain:0,readinessDelta:{energy:8,nutrition:-2,morale:17,fatigue:-7},skillXp:{},minEnergyRequired:0,zeroCashSafe:true},
   train_bandeja_clinic: {
     id: 'train_bandeja_clinic',
     name: 'Bandeja & Glass Clinic',

@@ -1,4 +1,5 @@
 import {EQUIPMENT_CATALOG,PARTNERS_CATALOG} from '../../content/catalogs/gameCatalog';
+import {recordPairProgress} from '../world/pairHistory';
 import {creditCash} from '../economy/ledger';
 import {addCareerXp} from '../engine';
 import {applyReadinessDelta} from '../needs/needs';
@@ -72,7 +73,7 @@ export function playCup(s:AthleteState,season:number,round:number,nowMs:number,p
    reputation:s.reputation+(won?2:1),
    partnerChemistry:partner?{...s.partnerChemistry,[partner.id]:Math.min(100,(s.partnerChemistry[partner.id]??partner.baseChemistry)+3)}:s.partnerChemistry,
    readiness:applyReadinessDelta(s.readiness,{energy:-18,nutrition:-12,fatigue:Math.max(8,14+(racket?.fatiguePerMatchMod??0)),morale:won?6:-2}),
-   story:{...s.story,cup:{...p,titles:p.titles+Number(champion),finals:p.finals+Number(won&&round===cupRoundCount(e.tier)-2),eliteTitles:(p.eliteTitles??0)+Number(champion&&e.tier==='elite'),latest:{...e,results:[...e.results,receipt]}}}};
+   story:{...recordPairProgress(s.story,s.selectedPartnerId,'match',won),cup:{...p,titles:p.titles+Number(champion),finals:p.finals+Number(won&&round===cupRoundCount(e.tier)-2),eliteTitles:(p.eliteTitles??0)+Number(champion&&e.tier==='elite'),latest:{...e,results:[...e.results,receipt]}}}};
  return {state:{...next,discovery:syncDiscoveryState(next)},receipt};
 }
 export function validCup(raw:unknown,s:AthleteState):raw is CupProgress{

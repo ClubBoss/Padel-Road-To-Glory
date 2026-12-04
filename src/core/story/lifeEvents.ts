@@ -20,6 +20,21 @@ export const LIFE_EVENTS: readonly LifeEvent[] = [
     {id:'partner',label:'Build your partnership',activityId:'train_partner_session'},
     {id:'courier',label:'Keep your independent job',activityId:'work_courier_run'},
   ]},
+  {id:'life_balance',minPlayed:9,title:'Finding a rhythm outside the court',options:[
+    {id:'home_recovery',label:'Take an evening at home',activityId:'rest_bed_recovery'},
+    {id:'club_recovery',label:'Wind down with your teammate',activityId:'rest_club_social'},
+    {id:'independent',label:'Keep earning independently',activityId:'work_courier_run'},
+  ]},
+  {id:'bigger_stage',minPlayed:12,title:'A bigger stage awaits',options:[
+    {id:'technical',label:'Refine your shot selection',activityId:'train_wall_drills'},
+    {id:'team',label:'Prepare your doubles pair',activityId:'train_partner_session'},
+    {id:'power',label:'Train overhead stability',activityId:'train_strength_circuit'},
+  ]},
+  {id:'career_identity',minPlayed:18,title:'What kind of career are you building?',options:[
+    {id:'mentor',label:'Work around the club',activityId:'work_proshop_desk'},
+    {id:'independent',label:'Maintain an independent income',activityId:'work_courier_run'},
+    {id:'team',label:'Focus on your partnership',activityId:'train_partner_session'},
+  ]},
 ];
 export function validLifeChoices(value: unknown): value is LifeChoiceRecord {
   if (!value || typeof value !== 'object' || Array.isArray(value)) return false;
@@ -41,6 +56,9 @@ export function lifeEventMessage(state: AthleteState, event: LifeEvent): string 
     return won ? 'Elena: A good start. What will you build on?' : 'Elena: Every first set teaches something. Choose your next step.';
   }
   if(event.id==='first_season') return partner+': A fresh season is coming. We could prepare together, or you can focus on your own game.';
+  if(event.id==='life_balance')return partner+': We have played a lot lately. A quiet evening might be as useful as another session.';
+  if(event.id==='bigger_stage')return state.story.cup?.titles?'Elena: You have earned a cup title. Build on that experience without rushing.':'Elena: The bigger events are within reach. Build a game you trust.';
+  if(event.id==='career_identity')return partner+': We have come a long way. Keep the parts of this life that matter to you.';
   return 'Elena: People at the club recognize you now. You can help at the shop, train together, or keep your regular job.';
 }
 export function lifeOptionPreview(state: AthleteState, option: LifeOption) {

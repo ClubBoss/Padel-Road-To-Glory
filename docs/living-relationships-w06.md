@@ -1,0 +1,5 @@
+# W06 - Living relationships and lifestyle
+
+Track actual competitive league/cup matches, wins and fully completed joint drills per partner from the introduction of this feature. Legacy history is not invented; chemistry remains intact. Earn a partner-specific free training activity after two matches, two joint sessions and chemistry 60. Specialist drills redistribute the original joint session's skill XP (30 total base), with equal duration, career XP and chemistry; no automatic superiority. Switch partner between activities; queue start revalidates, credit uses original activity snapshot. Social club wind-down after one match and chemistry 60 trades physical recovery for morale and small chemistry gain. No forced decay, daily obligation, or cash bonus. Additional optional milestone messages at 9,12,18 league matches. Human preferences and balance remain unmeasured. Art unchanged.
+
+Save schema 3 additive optional history, bounded to catalog partners; counts cannot exceed global training or competition totals. No retroactive fabricated sessions. Full old-save compatibility tests and actual browser coverage required.
