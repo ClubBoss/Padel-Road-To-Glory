@@ -73,6 +73,7 @@ export function PhaserCanvasHost({ mode, className = '' }: PhaserCanvasHostProps
     <div
       data-testid={mode === 'court' ? 'court-phaser-host' : 'room-phaser-host'}
       data-phaser-ready={sceneReady ? 'true' : 'false'}
+      role="group"
       aria-label={mode === 'court' ? 'Interactive padel court preview' : 'Interactive athlete apartment'}
       className={`relative w-full aspect-[576/448] overflow-hidden select-none bg-[#161420] ${className}`}
     >

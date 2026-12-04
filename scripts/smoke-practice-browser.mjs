@@ -43,14 +43,24 @@ try {
   await page.getByRole('button', { name: 'Pause', exact: true }).click();
   await page.getByRole('button', { name: 'Next point', exact: true }).click();
   await page.screenshot({ path: evidence + '/02-match-393.png', fullPage: true });
+  await audit('match-playback');
   await page.getByRole('button', { name: 'See result', exact: true }).click();
   const result = match.getByRole('heading', { name: /Set won!|Set lost/ });
   await result.waitFor();
   const original = await match.locator('div.rounded-xl').last().innerText();
   const originalHeading = await result.innerText();
   await page.screenshot({ path: evidence + '/03-result-393.png', fullPage: true });
+  await audit('match-result');
   await page.getByRole('button', { name: 'Key points', exact: true }).click();
   assert.equal(await page.getByRole('button', {name:'Key points',exact:true}).getAttribute('aria-pressed'),'true');
+  await page.getByRole('button', {name:'Next highlight',exact:true}).click();
+  const bar = page.getByRole('progressbar', {name:'Match playback'});
+  const first = Number(await bar.getAttribute('aria-valuenow'));
+  assert.ok(first >= 1);
+  if (await page.getByRole('button', {name:'Next highlight',exact:true}).count()) {
+    await page.getByRole('button', {name:'Next highlight',exact:true}).click();
+    assert.ok(Number(await bar.getAttribute('aria-valuenow')) > first);
+  }
   await page.getByRole('button', {name:'See result',exact:true}).click();
   assert.equal(await result.innerText(), originalHeading);
   assert.equal(await match.locator('div.rounded-xl').last().innerText(), original);
@@ -178,7 +188,9 @@ try {
   await page.getByTestId('career-journey').waitFor();
   await page.screenshot({path:evidence + '/14-home-journey.png',fullPage:true});
   await audit('home');
-  assert.equal(accessibility.length,5);
+  assert.equal(accessibility.length,7);
+  const prohibited = accessibility.flatMap(s => s.violations.filter(v=>v.id==='aria-prohibited-attr').map(v=>({screen:s.name,...v})));
+  assert.deepEqual(prohibited, [], 'ARIA prohibited attribute regression');
   assert.deepEqual(errors, []);
   console.log('Career smoke passed: practice, replay, reload, season gate, earned routine, second-season fixture.');
 } finally {

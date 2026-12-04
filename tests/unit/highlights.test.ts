@@ -1,7 +1,7 @@
 import {describe,it,expect} from 'vitest';
 import {createInitialAthleteState} from '../../src/core/engine';
 import {simulatePracticeMatch} from '../../src/core/match/practiceMatch';
-import {highlightPoints,nextPlaybackPoint} from '../../src/core/match/highlights';
+import {advancePlaybackPoint,highlightPoints,nextPlaybackPoint} from '../../src/core/match/highlights';
 describe('Immutable match highlights',()=>{
   it('selects first, final and all game-ending points in chronological order without mutating the match',()=>{
     const s=createInitialAthleteState('cafe_runner',1000);
@@ -19,4 +19,13 @@ describe('Immutable match highlights',()=>{
       expect(JSON.stringify(m)).toBe(json);
     }
   });
+});
+
+it('manual highlight stepping reaches exactly the chosen points and terminates',()=>{
+  const selected=[0,4,9];
+  let shown=0;
+  for(const target of selected){shown=advancePlaybackPoint(shown,10,selected);expect(shown).toBe(target+1);}
+  expect(advancePlaybackPoint(shown,10,selected)).toBe(10);
+  expect(advancePlaybackPoint(3,10,null)).toBe(4);
+  expect(advancePlaybackPoint(0,0,[])).toBe(0);
 });

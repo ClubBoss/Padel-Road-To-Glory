@@ -1,4 +1,4 @@
-import { highlightPoints, nextPlaybackPoint } from '../../core/match/highlights';
+import { advancePlaybackPoint, highlightPoints, nextPlaybackPoint } from '../../core/match/highlights';
 import { RallyCourt } from './RallyCourt';
 import { useEffect, useState } from 'react';
 import type { CareerMatchReceipt } from '../../core/match/localLeague';
@@ -69,7 +69,8 @@ export function PracticeMatchView({ match, reducedMotion, onClose, receipt }: {
           <p className="text-xs text-[#B5ABA0]">Short set to 4, golden point, tiebreak at 4-4. {receipt ? 'Result saved before playback.' : 'No career rewards.'} {match.plan ? 'Plan: ' + match.plan.replaceAll('_', ' ') + '.' : ''}</p></div>
         <button type="button" onClick={onClose} className={buttonStyle}>Formation</button>
       </div>
-      <div className="flex items-center gap-1" aria-label="Playback mode"><button type="button" aria-pressed={!highlightMode} onClick={() => restart(false)} className={buttonStyle + (!highlightMode ? ' border-[#E8A449]' : '')}>Full set</button><button type="button" aria-pressed={highlightMode} onClick={() => restart(true)} className={buttonStyle + (highlightMode ? ' border-[#E8A449]' : '')}>Key points</button><span className="text-xs text-[#B5ABA0] ml-auto">{highlightMode ? (highlights?.length ?? 0) + ' highlights' : 'Every point'}</span></div>
+      <div className="flex items-center gap-1" role="group" aria-label="Playback mode"><button type="button" aria-pressed={!highlightMode} onClick={() => restart(false)} className={buttonStyle + (!highlightMode ? ' border-[#E8A449]' : '')}>Full set</button><button type="button" aria-pressed={highlightMode} onClick={() => restart(true)} className={buttonStyle + (highlightMode ? ' border-[#E8A449]' : '')}>Key points</button><span className="text-xs text-[#B5ABA0] ml-auto">{highlightMode ? (highlights?.length ?? 0) + ' highlights' : 'Every point'}</span></div>
+      {highlightMode && <p className="text-xs text-[#C6BCB0]">Ordinary points are skipped; the score still includes every recorded point.</p>}
       <div className="grid grid-cols-2 gap-2 text-center">
         <div className="rounded-xl bg-[#1C302B] p-2"><div className="text-xs">Your pair</div>
           <div className="text-3xl font-bold">{score.gamesPlayer} <span className="text-base">{score.pointDisplayPlayer}</span></div></div>
@@ -99,7 +100,7 @@ export function PracticeMatchView({ match, reducedMotion, onClose, receipt }: {
       <div className="flex flex-wrap gap-2">
         {done ? <button type="button" className={buttonStyle} onClick={() => { restart(highlightMode); }}>Replay same set</button>
           : <><button type="button" className={buttonStyle} onClick={() => setPlaying(v => !v)}>{playing ? 'Pause' : 'Play'}</button>
-          <button type="button" className={buttonStyle} onClick={() => { setPlaying(false); setHolding(false); setStep(0); setShown(n => Math.min(n + 1, match.events.length)); }}>Next point</button>
+          <button type="button" className={buttonStyle} onClick={() => { setPlaying(false); setHolding(false); setStep(0); setShown(n => advancePlaybackPoint(n, match.events.length, highlights)); }}>{highlightMode ? 'Next highlight' : 'Next point'}</button>
           <button type="button" className={buttonStyle} onClick={() => setSpeed(s => s === 1 ? 2 : s === 2 ? 4 : 1)} aria-label={'Playback speed ' + speed + 'x'}>{speed}x</button>
           <button type="button" className={buttonStyle} onClick={() => { setPlaying(false); setHolding(false); setStep(0); setShown(match.events.length); }}>See result</button></>}
       </div>
