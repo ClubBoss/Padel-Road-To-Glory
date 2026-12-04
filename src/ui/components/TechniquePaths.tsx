@@ -4,8 +4,9 @@ import { useGameStore } from '../../application/store/gameStore';
 import { getAllPerksByArchetype, getLoadoutCapacityUsed, isPerkUnlocked } from '../../core/builds/builds';
 import { MASTERY_MAX, MASTERY_THRESHOLD } from '../../core/builds/mastery';
 import type { ArchetypeId } from '../../core/types';
-import { HOME_CONTROL_DRILL, LOB_PERK_ID, LOB_LEARNING_TARGET, LOB_HOME_LIMIT, lobPracticeProgress } from '../../core/builds/techniquePractice';
-import { canStartActivity } from '../../core/engine';
+import { HOME_CONTROL_DRILL, LOB_PERK_ID, LOB_LEARNING_TARGET, LOB_HOME_LIMIT, lobPracticeProgress, lobTrainingOptions } from '../../core/builds/techniquePractice';
+import { activityDurationSec, canStartActivity } from '../../core/engine';
+import { formatCashCents } from '../../core/economy/ledger';
 
 const PATHS = [
   { id: 'power_attacker', axis: 'power', name: 'Power', color: '#E37A74', Icon: Flame },
@@ -62,14 +63,25 @@ export function TechniquePaths() {
               <p className="text-xs text-[#C6BCB0]">Control {state.axes.control}/6. Practice {lobPracticeProgress(state)}/{LOB_LEARNING_TARGET} units. Home contributes up to {LOB_HOME_LIMIT}; court drills can finish learning.</p>
               <div role="meter" aria-label="Lob learning effort" aria-valuemin={0} aria-valuemax={LOB_LEARNING_TARGET} aria-valuenow={lobPracticeProgress(state)} className="h-2 rounded-full bg-[#29243C] overflow-hidden"><div className="h-full bg-[#7AB8EC]" style={{width:lobPracticeProgress(state)/LOB_LEARNING_TARGET*100+'%'}}/></div>
             </div>}
-            {perk.id===LOB_PERK_ID&&(!learned||!maxed)&&<div className="grid grid-cols-2 gap-2">
-              {[[HOME_CONTROL_DRILL,'Home control'],['train_wall_drills','Court wall']].filter(([id])=>id!==HOME_CONTROL_DRILL||(!learned&&lobPracticeProgress(state)<LOB_HOME_LIMIT)).map(([id,label])=>{
-                const activityId=id!;
-                const busy=Boolean(state.activeActivity);
-                const allowed=busy?state.activityQueue.length<2:canStartActivity(state,activityId).allowed;
-                return <button key={activityId} type="button" disabled={locked||!allowed} onClick={()=>{if(busy)queueActivity(activityId);else startActivity(activityId);setActiveTab('home');}} className="padel-control rounded-lg min-h-[44px] p-2 text-xs font-semibold disabled:opacity-50">{busy?'Queue ':'Train '}{label}</button>;
-              })}
-            </div>}
+            {perk.id===LOB_PERK_ID&&(!learned||!maxed)&&lobTrainingOptions(state).length>0&&<details data-testid="lob-training-options" open>
+              <summary className="min-h-[44px] cursor-pointer flex items-center text-xs font-bold text-[#E8A449]">Choose a training route</summary>
+              <div className="flex flex-col gap-2">
+                {lobTrainingOptions(state).map(({activity,earned})=>{
+                  const busy=Boolean(state.activeActivity);
+                  const check=canStartActivity(state,activity.id);
+                  const allowed=busy?state.activityQueue.length<2:check.allowed;
+                  const label=activity.id===HOME_CONTROL_DRILL?'Home control':activity.id==='train_wall_drills'?'Court wall':'Coached clinic';
+                  return <div key={activity.id} data-testid={'lob-route-'+activity.id} className="rounded-lg border border-[#FFE8C8]/15 p-2 flex flex-col gap-1.5">
+                    <div className="flex items-center justify-between flex-wrap gap-1 text-xs"><strong className="text-[#F5EFE6]">{label}</strong><span className="text-[#62BF94] font-bold">+{earned} {learned?'mastery':'effort'}</span></div>
+                    <p className="text-xs text-[#C6BCB0]">{formatCashCents(activity.costCents)} / {activityDurationSec(state,activity)}s / {Math.abs(activity.readinessDelta.energy??0)} energy / {Math.abs(activity.readinessDelta.fatigue??0)} fatigue</p>
+                    <p className="text-xs text-[#C6BCB0]">{activity.id===HOME_CONTROL_DRILL?'Free foundations; cannot finish full-court learning.':activity.id==='train_wall_drills'?'Free court practice; repeat to build technique.':'Pay for focused feedback and double effort per completed unit.'}</p>
+                    {!busy&&!check.allowed&&<p className="text-xs text-[#E3A19A]">{check.reason}</p>}
+                    <button type="button" disabled={locked||!allowed} onClick={()=>{if(busy)queueActivity(activity.id);else startActivity(activity.id);setActiveTab('home');}} className="padel-control rounded-lg min-h-[44px] p-2 text-xs font-semibold disabled:opacity-50">{busy?'Queue ':'Train '}{label}</button>
+                  </div>;
+                })}
+              </div>
+              <p className="mt-1 text-xs text-[#C6BCB0]">Full-session estimate at current progress. Queued sessions recheck availability and remaining progress.</p>
+            </details>}
             {!available.unlocked&&<p className="text-xs text-[#E3A19A]">{available.reason}</p>}
             {learned&&!equipped&&full&&<p className="text-xs text-[#C6BCB0]">Free capacity by unequipping another technique.</p>}
             {learned&&progress&&<div className="text-xs text-[#C6BCB0]">Mastery Lv {progress.level}{maxed?' / Max':' / '+progress.xp+'/'+MASTERY_THRESHOLD}

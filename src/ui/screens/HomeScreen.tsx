@@ -159,6 +159,11 @@ export function HomeScreen() {
       )}
       {!state.activeActivity && receipt && (receipt.techniquePracticeEarned ?? 0) > 0 && <p role="status" className="mx-3 text-xs text-[#C6BCB0]">Precision Lob: +{receipt.techniquePracticeEarned} practice progress. Check Athlete techniques.</p>}
 
+      {receipt?.activityId==='train_wall_drills' && !state.activeActivity && state.league.totalPlayed===0 && <details data-testid="first-lob-discovery" className="mx-3 rounded-lg padel-panel border px-3 py-1">
+        <summary className="min-h-[44px] flex items-center cursor-pointer text-xs font-bold text-[#E8A449]">Court note: your first lob</summary>
+        <p className="text-xs text-[#C6BCB0] pb-2">A high, deep lob can push net players back and give your pair time to recover. Your athlete can already use basic shots in matches. Precision Lob is an optional advanced technique you can develop in the Athlete profile.</p>
+      </details>}
+
       {/* Primary Action Dock / Busy Management & Queue */}
       <HomeActionDock
         onOpenActions={() => setActionsOpen(true)}

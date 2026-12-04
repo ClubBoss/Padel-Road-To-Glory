@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { createInitialAthleteState, startActivity, processClockTick, stopActiveActivity } from '../../src/core/engine';
 import { learnPerk, equipPerk } from '../../src/core/builds/builds';
-import { HOME_CONTROL_DRILL, LOB_PERK_ID, lobPracticeProgress, settleLobPractice } from '../../src/core/builds/techniquePractice';
+import { HOME_CONTROL_DRILL, LOB_PERK_ID, lobPracticeProgress, lobTrainingOptions, settleLobPractice } from '../../src/core/builds/techniquePractice';
 import { simulatePracticeMatch } from '../../src/core/match/practiceMatch';
 import { parseAndVerifyEnvelope, serializeEnvelope } from '../../src/adapters/storage/saveStorage';
 import type { AthleteState } from '../../src/core/types';
@@ -40,6 +40,22 @@ describe('Precision Lob practical learning',()=>{
     const loaded=parseAndVerifyEnvelope(serializeEnvelope(stopped,9000)).state!;
     expect(lobPracticeProgress(loaded)).toBe(2);
     expect(settleLobPractice(loaded,'work_cafe_shift',4).earned).toBe(0);
+  });
+  it('compares free and paid routes using actual settled effort, with a viable free path',()=>{
+    const s=initial(), routes=lobTrainingOptions(s);
+    expect(routes.map(r=>[r.activity.id,r.earned,r.activity.costCents])).toEqual([
+      [HOME_CONTROL_DRILL,4,0],['train_wall_drills',4,0],['train_bandeja_clinic',8,1200],
+    ]);
+    const paid=complete(s,'train_bandeja_clinic');
+    expect(lobPracticeProgress(paid)).toBe(8);
+    expect(s.economy.cashCents-paid.economy.cashCents).toBe(1200);
+    expect(paid.lastActivityReceipt?.techniquePracticeEarned).toBe(8);
+    const free=complete(complete(s,'train_wall_drills'),'train_wall_drills');
+    expect(lobPracticeProgress(free)).toBe(8);
+    expect(free.economy.cashCents).toBe(s.economy.cashCents);
+    const mastered={...s,perkMastery:{...s.perkMastery,[LOB_PERK_ID]:{level:4,xp:11}}};
+    expect(lobTrainingOptions(mastered).map(r=>r.earned)).toEqual([1,1]);
+    expect(settleLobPractice(mastered,'train_bandeja_clinic',4).earned).toBe(1);
   });
   it('court drills and real match contexts matter, not endless home farming',()=>{
     let s=complete(complete(initial(),'train_wall_drills'),'train_wall_drills');

@@ -404,6 +404,19 @@ try {
   }
   await page.screenshot({path:evidence + '/13-athlete.png',fullPage:true});
   await audit('athlete');
+  // Inspect actual new technique UI without changing this career's build or economy.
+  await page.getByRole('tab',{name:/^Perks/}).click();
+  await page.getByTestId('technique-paths').waitFor();
+  await page.getByRole('button',{name:/Control \d+/}).click();
+  const lob = page.getByTestId('technique-perk_precision_lob');
+  await lob.waitFor();
+  for(const width of [320,393,430]){
+    await page.setViewportSize({width,height:852});
+    assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth>innerWidth+1),false);
+    await page.screenshot({path:evidence+'/w10-techniques-'+width+'.png',fullPage:true});
+  }
+  await page.setViewportSize({width:393,height:852});
+  await page.getByRole('tab',{name:'Axes & Skills'}).click();
   await page.getByTestId('career-honors').locator('summary').click();
   await audit('career-honors');
   await page.screenshot({path:evidence+'/13-career-honors.png',fullPage:true});
