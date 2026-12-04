@@ -49,7 +49,7 @@ export function TechniquePaths() {
         <h2 className="text-sm font-bold text-[#F5EFE6]">Match techniques</h2>
         <span className="text-xs font-bold text-[#E8A449]">{used}/{state.loadout.maxCapacity} capacity</span>
       </div>
-      <p className="mt-1 text-xs text-[#C6BCB0]">Learn across paths. Equip a few for each match. Competitive activations improve mastery, even in a loss.</p>
+      <p className="mt-1 text-xs text-[#C6BCB0]">Learn any style. Pick a few techniques for your match. They improve with practice and use.</p>
       <div className="grid grid-cols-3 gap-1.5 mt-3" aria-label="Technique paths">
         {PATHS.map(({id,axis,name,color,Icon}) => <button key={id} type="button" aria-pressed={id===path} onClick={()=>setPath(id)} className="padel-control rounded-lg min-h-[68px] flex flex-col items-center justify-center gap-1 p-1 text-xs font-bold">
           <Icon aria-hidden="true" className="w-5 h-5" style={{color}}/>
@@ -87,14 +87,15 @@ export function TechniquePaths() {
                 {equipped?'Unequip':learned?'Equip':'Learn'}
               </button>
             </div>
+            <p data-testid="technique-benefit" className="text-xs text-[#F5EFE6] leading-snug">{perk.effectSummary}</p>
             {perk.prerequisitePerk&&<p data-testid="technique-dependency" className="text-xs text-[#C6BCB0]">From {PERKS_CATALOG[perk.prerequisitePerk.id]?.name} mastery {state.perkMastery[perk.prerequisitePerk.id]?.level??0}/{perk.prerequisitePerk.level}</p>}
             {!learned&&target>0&&<div className="rounded-lg border border-[#FFE8C8]/15 p-2 flex flex-col gap-2">
               {perk.prerequisiteAxis&&<p className="text-xs text-[#C6BCB0]">{current.name} {state.axes[perk.prerequisiteAxis.axis]}/{perk.prerequisiteAxis.value}</p>}
               <p className="text-xs text-[#C6BCB0]">Practice {effort}/{target} units</p>
               <div role="meter" aria-label={perk.name+' learning effort'} aria-valuemin={0} aria-valuemax={target} aria-valuenow={effort} className="h-2 rounded-full bg-[#29243C] overflow-hidden"><div className="h-full bg-[#7AB8EC]" style={{width:effort/target*100+'%'}}/></div>
             </div>}
-            {routes.length>0&&<details data-testid={'technique-training-'+perk.id} open={!learned&&target>0}>
-              <summary className="min-h-[44px] cursor-pointer flex items-center text-xs font-bold text-[#E8A449]">Choose a training route</summary>
+            {routes.length>0&&<details data-testid={'technique-training-'+perk.id}>
+              <summary className="min-h-[44px] cursor-pointer flex items-center text-xs font-bold text-[#E8A449]">Practice options ({routes.length}){routes.some(r=>r.activity.costCents===0)?' - free route available':''}</summary>
               <div className="flex flex-col gap-2">
                 {routes.map(({activity,earned,note})=>{
                   const busy=Boolean(state.activeActivity);
@@ -117,9 +118,8 @@ export function TechniquePaths() {
               <div className="mt-1 h-1.5 rounded-full bg-[#29243C] overflow-hidden" aria-hidden="true"><div className="h-full" style={{background:current.color,width:(maxed?100:Math.min(100,progress.xp/MASTERY_THRESHOLD*100))+'%'}}/></div>
             </div>}
             <details><summary className="min-h-[44px] cursor-pointer flex items-center text-xs font-bold text-[#E8A449]">Technique details</summary>
-              <p className="text-xs text-[#D4C9BC]">{perk.effectSummary}</p>
               {(['perk_precision_lob','perk_overhead_placement','perk_low_ball_counter','perk_return_placement'].includes(perk.id))&&<p className="text-xs text-[#C6BCB0] mt-1">{perk.counterplay}</p>}
-              <p className="text-xs text-[#C6BCB0] mt-1">Current model: contextual point-chance boost, {perk.cooldownPoints}-point cooldown. At most one technique activates per point; overlapping techniques compete, and a ready option can replace one on cooldown. Detailed stroke behavior is a design goal.</p>
+              <p className="text-xs text-[#C6BCB0] mt-1">Works in matching point situations. Can activate again after {perk.cooldownPoints} points. Only one technique bonus per point. The match currently models point chances, not individual stroke physics.</p>
             </details>
           </div>;
         })}

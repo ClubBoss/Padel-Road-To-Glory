@@ -392,6 +392,8 @@ try {
   await audit('people');
   await page.locator('nav[aria-label="Primary navigation"]').getByRole('button', { name: /Athlete/i }).click();
   await page.getByTestId('athlete-progress-portrait').waitFor();
+  for(const id of ['power','agility','control']) await page.getByTestId('axis-benefit-'+id).waitFor();
+  assert.equal(await page.locator('[data-testid^="axis-row-"]').count(),3);
   const skills = page.getByTestId('athlete-skills-details');
   assert.equal(await skills.getAttribute('open'), null);
   await skills.locator('summary').click();
@@ -409,7 +411,7 @@ try {
   await page.screenshot({path:evidence + '/13-athlete.png',fullPage:true});
   await audit('athlete');
   // Inspect actual new technique UI without changing this career's build or economy.
-  await page.getByRole('tab',{name:/^Perks/}).click();
+  await page.getByRole('tab',{name:/^Techniques/}).click();
   await page.getByTestId('technique-paths').waitFor();
   await page.getByRole('button',{name:/Power \d+/}).click();
   await page.getByTestId('technique-node-perk_overhead_placement').click();
@@ -428,6 +430,13 @@ try {
   await page.getByTestId('technique-node-perk_precision_lob').click();
   const lob = page.getByTestId('technique-perk_precision_lob');
   await lob.waitFor();
+  await lob.getByTestId('technique-benefit').waitFor();
+  const routes=lob.getByTestId('technique-training-perk_precision_lob');
+  assert.equal(await routes.getAttribute('open'),null);
+  await routes.locator('summary').click();
+  assert.notEqual(await routes.getAttribute('open'),null);
+  await page.screenshot({path:evidence+'/w10-training-options-393.png',fullPage:true});
+  await routes.locator('summary').click();
   for(const width of [320,393,430]){
     await page.setViewportSize({width,height:852});
     assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth>innerWidth+1),false);
@@ -438,7 +447,7 @@ try {
   await page.getByTestId('recovery-reset-synergy').getByRole('button',{name:/Double-Glass Rescue/}).click();
   await page.getByTestId('technique-perk_glass_retriever').waitFor();
   await page.screenshot({path:evidence+'/w10-hybrid-navigation-393.png',fullPage:true});
-  await page.getByRole('tab',{name:'Axes & Skills'}).click();
+  await page.getByRole('tab',{name:'Stats'}).click();
   await page.getByTestId('career-honors').locator('summary').click();
   await audit('career-honors');
   await page.screenshot({path:evidence+'/13-career-honors.png',fullPage:true});

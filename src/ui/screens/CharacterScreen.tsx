@@ -26,19 +26,19 @@ const AXES_META: {
     id: 'power',
     color: '#E37A74',
     Icon: Flame,
-    desc: 'Overhead smashes, heavy viboras, and net finishing pressure.',
+    desc: 'Hit harder and finish attacking points.',
   },
   {
     id: 'agility',
     color: '#62BF94',
     Icon: Wind,
-    desc: 'Split-step speed, wide coverage, and back-glass recovery.',
+    desc: 'Move faster and recover difficult balls.',
   },
   {
     id: 'control',
     color: '#7AB8EC',
     Icon: Compass,
-    desc: 'Patient bandejas, deep lobs, chiquitas, and clean sweet-spot touch.',
+    desc: 'Place the ball accurately and control the pace.',
   },
 ];
 
@@ -48,7 +48,6 @@ export function CharacterScreen() {
   const cmdEquipOwnedItem = useGameStore((s) => s.cmdEquipOwnedItem);
 
   const [subTab, setSubTab] = useState<AthleteSubTab>('stats');
-  const [axisHelp, setAxisHelp] = useState(false);
 
   const capUsed = getLoadoutCapacityUsed(state);
   const ownedItems = state.ownedItemIds
@@ -66,8 +65,8 @@ export function CharacterScreen() {
       >
         {(
           [
-            ['stats', 'Axes & Skills'],
-            ['perks', `Perks (${capUsed}/${state.loadout.maxCapacity})`],
+            ['stats', 'Stats'],
+            ['perks', `Techniques (${capUsed}/${state.loadout.maxCapacity})`],
             ['kit', `My Kit (${ownedItems.length})`],
           ] as [AthleteSubTab, string][]
         ).map(([id, label]) => (
@@ -102,7 +101,7 @@ export function CharacterScreen() {
               )}
             </div>
 
-            <button type="button" aria-expanded={axisHelp} onClick={() => setAxisHelp(v => !v)} className="min-h-[44px] text-left text-xs text-[#E8A449] font-semibold">{axisHelp ? "Hide attribute guide" : "What do attributes do?"}</button>
+            <p className="text-xs text-[#C6BCB0]">Three attributes shape your style. Spend points where you want to improve.</p>
             <div className="flex flex-col gap-2">
               {AXES_META.map(({ id, color, Icon, desc }) => {
                 const val = state.axes[id];
@@ -122,8 +121,7 @@ export function CharacterScreen() {
                           {val}
                         </span>
                       </div>
-                      <div className="mt-2 h-2 rounded-full bg-[#29243C]" role="meter" aria-label={id + " progress toward 20"} aria-valuemin={0} aria-valuemax={20} aria-valuenow={Math.min(20,val)}><div className="h-full rounded-full" style={{ width: Math.min(100,val*5) + "%", backgroundColor: color }}/></div>
-                      {axisHelp && <p className="text-xs text-[#C6BCB0] leading-snug mt-1">{desc}</p>}
+                      <p data-testid={`axis-benefit-${id}`} className="text-xs text-[#C6BCB0] leading-snug mt-1">{desc}</p>
                     </div>
 
                     {state.unspentAxisPoints > 0 && (
@@ -148,11 +146,12 @@ export function CharacterScreen() {
             <summary className="min-h-[44px] cursor-pointer flex items-center gap-1.5">
               <Dumbbell className="w-4 h-4 text-[#E8A449]" aria-hidden="true" />
               <h2 className="text-xs font-bold uppercase tracking-wider text-[#F5EFE6]">
-                Technique &amp; Physical Skills
+                Training progress
               </h2>
-              <span className="ml-auto text-xs text-[#B5ABA0]">{ALL_SKILL_IDS.length} skills</span>
+              <span className="ml-auto text-xs text-[#B5ABA0]">Automatic</span>
             </summary>
 
+            <p className="text-xs text-[#C6BCB0] mb-2">These skills grow through practice and play. No extra points to spend.</p>
             <div className="flex flex-col gap-2.5">
               {ALL_SKILL_IDS.map((skillId) => {
                 const prog = state.skills[skillId];
