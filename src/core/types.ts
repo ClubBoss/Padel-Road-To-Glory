@@ -183,6 +183,8 @@ export interface StoryProgress {
   pairHistory?: PairHistory;
   personalProject?: PersonalProjectId|null;
   home?: HomeId;
+  /** Earned after completing the optional regional exchange. */
+  coastalAcademyVisited?: true;
   coachIntroSeen: boolean;
   chapterIndex: number;
   claimedGoalIds: string[];

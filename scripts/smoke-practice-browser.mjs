@@ -501,6 +501,18 @@ try {
     await cupPage.goto(process.env.SMOKE_URL??'http://127.0.0.1:4173',{waitUntil:'networkidle'});
     const nav=cupPage.locator('nav[aria-label="Primary navigation"]');
     await nav.getByRole('button',{name:/Court/i}).click();
+    await nav.getByRole('button',{name:/Town/i}).click();
+    await cupPage.getByTestId('world-journey').waitFor();
+    await cupPage.getByTestId('coastal-academy').waitFor();
+    await cupPage.getByTestId('last-partnership-story').locator('summary').click();
+    assert.match(await cupPage.getByTestId('last-partnership-story').innerText(),/Across the coast/);
+    for(const width of [320,393,430]){
+      await cupPage.setViewportSize({width,height:852});
+      assert.equal(await cupPage.evaluate(()=>document.documentElement.scrollWidth>innerWidth+1),false);
+      await cupPage.screenshot({path:evidence+'/w11-regional-invitation-'+width+'.png',fullPage:true});
+    }
+    await cupPage.setViewportSize({width:393,height:852});
+    await nav.getByRole('button',{name:/Court/i}).click();
     await cupPage.getByTestId('regional-cup').locator('summary').click();
     await cupPage.getByTestId('enter-cup').click();
     await cupPage.getByTestId('cup-bracket').waitFor();

@@ -4,6 +4,7 @@ import { coachAdvice, relationshipLabel } from '../../core/world/npcAdvice';
 import { canStartActivity } from '../../core/engine';
 import { Check, Package, ShoppingBag } from 'lucide-react';
 import { useState } from 'react';
+import { WorldJourney } from '../components/WorldJourney';
 import { TownMap } from '../components/TownMap';
 import { useGameStore } from '../../application/store/gameStore';
 import {
@@ -89,7 +90,7 @@ export function WorldScreen() {
         </button>
       </div>
 
-      {section === 'map' ? <TownMap onShop={() => setSection('shop')}/> : section === 'shop' ? (
+      {section === 'map' ? <><TownMap onShop={() => setSection('shop')}/><WorldJourney/></> : section === 'shop' ? (
         <>
           {/* Spare Cash Header & Filter */}
           <div className="flex items-center justify-between gap-2 text-xs px-0.5">

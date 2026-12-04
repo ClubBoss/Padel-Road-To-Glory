@@ -3,6 +3,7 @@ import { useEffect, useState } from 'react';
 import { useGameStore } from '../../application/store/gameStore';
 import { ACTIVITIES_CATALOG, COACH_PROFILE, PERKS_CATALOG } from '../../content/catalogs/gameCatalog';
 import { LifeOpportunities } from '../components/LifeOpportunities';
+import { WorldJourney } from '../components/WorldJourney';
 import { CareerJourney } from '../components/CareerJourney';
 import { isFeatureUnlocked } from '../../core/discovery/discovery';
 import { HOMES, homeId } from '../../core/progression/housing';
@@ -177,6 +178,7 @@ export function HomeScreen() {
         <details className="home-career mx-3 mb-2">
           <summary>Career journal</summary>
           <CareerJourney state={state} onOpen={() => setActiveTab('court')}/>
+          <WorldJourney journal/>
         </details>}
 
       {/* Bottom Sheets */}

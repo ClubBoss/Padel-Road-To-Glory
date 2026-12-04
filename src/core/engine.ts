@@ -12,6 +12,7 @@
 
 import type { ActivityDef } from './types';
 import { LOB_PERK_ID, settleTargetedPractice } from './builds/techniquePractice';
+import { COASTAL_EXCHANGE, worldActivityBlocker } from './world/worldJourney';
 import { HOMES, homeId } from './progression/housing';
 import {
   ACTIVITIES_CATALOG,
@@ -174,6 +175,8 @@ export function canStartActivity(
 ): { allowed: boolean; reason?: string } {
   const act = ACTIVITIES_CATALOG[activityId];
   if (!act) return { allowed: false, reason: 'Unknown activity.' };
+  const worldBlocker=worldActivityBlocker(state,activityId);
+  if(worldBlocker)return {allowed:false,reason:worldBlocker};
   const pairBlocker=partnerActivityBlocker(state,activityId);
   if(pairBlocker)return {allowed:false,reason:pairBlocker};
   if (!ignoreBusy && state.activeActivity) {
@@ -438,6 +441,7 @@ function settleActiveActivity(
   const pairSession=!wasPartial&&(act.id==='train_partner_session'||Object.values(PARTNER_DRILLS).includes(act.id));
   const nextStory = {
     ...(pairSession?recordPairProgress(state.story,active.partnerIdAtStart??state.selectedPartnerId,'session'):state.story),
+    ...(!wasPartial&&safeUnits===totalUnits&&act.id===COASTAL_EXCHANGE?{coastalAcademyVisited:true as const}:{}),
     completedWorkShifts:
       state.story.completedWorkShifts + (!wasPartial && act.category === 'work' ? 1 : 0),
     completedTrainingSessions:
