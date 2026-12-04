@@ -2,7 +2,7 @@ import {useGameStore} from '../../application/store/gameStore';
 import {canStartActivity} from '../../core/engine';
 import {PARTNERS_CATALOG} from '../../content/catalogs/gameCatalog';
 import {formatCashCents} from '../../core/economy/ledger';
-import {cupBracket,cupBlocker,cupEntryAvailable,cupFinished,cupQualified,cupRival,cupName,cupPrize,cupRoundCount,cupRoundName,eliteQualified,type CupReceipt} from '../../core/match/regionalCup';
+import {cupBracket,cupBlocker,cupEntryAvailable,cupFinished,cupQualified,cupRival,cupName,cupPrize,cupRoundName,eliteQualified,type CupReceipt} from '../../core/match/regionalCup';
 import type {MatchPlan} from '../../core/match/rallyTrace';
 export function RegionalCup({plan,onReplay}:{plan:MatchPlan;onReplay:(r:CupReceipt)=>void}){
  const s=useGameStore(x=>x.state),enter=useGameStore(x=>x.cmdEnterCup),play=useGameStore(x=>x.cmdPlayCup),selectPartner=useGameStore(x=>x.cmdSelectPartner);
