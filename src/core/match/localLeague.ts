@@ -77,7 +77,7 @@ export function isLeagueProgress(value: unknown): value is LeagueProgress {
   if (!Number.isInteger(league.rating) || league.rating < 0 || !Array.isArray(league.results) || league.results.length > LOCAL_FIXTURES.length) return false;
   let rating = 100;
   for (let i = 0; i < league.results.length; i++) {
-    const r = league.results[i];
+    const r: CareerMatchReceipt | undefined = league.results[i];
     const f = LOCAL_FIXTURES[i]!;
     if (!r || r.fixtureId !== f.id || !Number.isFinite(r.settledAtMs) || !r.match) return false;
     const m = r.match;
@@ -85,7 +85,7 @@ export function isLeagueProgress(value: unknown): value is LeagueProgress {
         || typeof m.opponentName !== 'string' || !['left', 'right'].includes(m.playerSide)
         || !['player_pair', 'opponent_pair'].includes(m.winner)
         || !Array.isArray(m.events) || m.events.length === 0 || m.events.length >= 2000 || !m.finalScore) return false;
-    if (!m.events.every((e, j) => e && e.eventIndex === j && e.pointNumber === j + 1 && e.scoreAfter
+    if (!m.events.every((e: PracticeMatch['events'][number], j: number) => e && e.eventIndex === j && e.pointNumber === j + 1 && e.scoreAfter
         && typeof e.commentary === 'string' && typeof e.shotType === 'string'
         && ['player_pair', 'opponent_pair'].includes(e.winningPair))) return false;
     const last = m.events[m.events.length - 1]!;

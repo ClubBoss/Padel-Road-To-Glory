@@ -43,8 +43,9 @@ describe('Local league settlement', () => {
   });
   it('migrates V1 saves and rejects invalid V2 league data', () => {
     const s = initial();
-    const v1 = { ...s, schemaVersion: 1 };
-    const raw = serializeEnvelope(v1, 1000);
+    const { league, ...legacyState } = s;
+    expect(league.results).toHaveLength(0);
+    const raw = serializeEnvelope({ ...legacyState, schemaVersion: 1 } as typeof s, 1000);
     expect(parseAndVerifyEnvelope(raw).state?.league).toEqual(createLeagueProgress());
     const invalid = { ...s, league: { rating: 999, results: [] } };
     expect(parseAndVerifyEnvelope(serializeEnvelope(invalid, 1000)).state).toBeNull();
