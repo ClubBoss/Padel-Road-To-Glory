@@ -33,5 +33,5 @@ export function validReturnSetup(raw:unknown, trace:RallyTrace|undefined):boolea
     ||!['player_pair','opponent_pair'].includes(setup.receivingPair))return false;
   const serve=trace.strokes?.[0],ret=trace.strokes?.[1];
   return Boolean(serve?.shot==='serve'&&ret?.shot==='return'&&ret.pair===setup.receivingPair
-    &&serve.pair!==ret.pair&&ret.to.endsWith(setup.quality==='deep'?'back':'net'));
+    &&serve.pair!==ret.pair&&typeof ret.to==='string'&&ret.to.endsWith(setup.quality==='deep'?'back':'net'));
 }

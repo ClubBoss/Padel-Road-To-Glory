@@ -29,6 +29,8 @@ describe('Evaluated opening return',()=>{
     if(e.shotType==='unforced_error'||e.learningContext==='serve'){expect(e.returnSetup).toBeUndefined();continue;}
     const setup=e.returnSetup!;
     expect(validReturnSetup(setup,e.rally)).toBe(true);
+    const badTrace={...e.rally!,strokes:e.rally!.strokes.map((stroke,j)=>j===1?{...stroke,to:null}:stroke)};
+    expect(validReturnSetup(setup,badTrace as unknown as NonNullable<typeof e.rally>)).toBe(false);
     expect(e.rally!.strokes[1]!.pair).toBe(setup.receivingPair);
     if(setup.quality==='deep')deep++;else short++;
    }
