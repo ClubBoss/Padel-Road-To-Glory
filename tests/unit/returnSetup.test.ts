@@ -1,6 +1,6 @@
 import {describe,it,expect} from 'vitest';
 import {createInitialAthleteState} from '../../src/core/engine';
-import {evaluateReturnSetup,returnSetupAdvantage,validReturnSetup} from '../../src/core/match/returnSetup';
+import {evaluateReturnSetup,returnSetupAdvantage,validReturnSetup,openingTransition,validOpeningTransition} from '../../src/core/match/returnSetup';
 import {simulatePracticeMatch} from '../../src/core/match/practiceMatch';
 import {validRecordedMatch} from '../../src/core/match/recordedMatchValidation';
 import {playLocalFixture} from '../../src/core/match/localLeague';
@@ -29,6 +29,9 @@ describe('Evaluated opening return',()=>{
     if(e.shotType==='unforced_error'||e.learningContext==='serve'){expect(e.returnSetup).toBeUndefined();continue;}
     const setup=e.returnSetup!;
     expect(validReturnSetup(setup,e.rally)).toBe(true);
+    expect(validOpeningTransition(setup,e.rally,e.learningContext)).toBe(true);
+    expect(setup.transition?.contest).toBe(e.learningContext);
+    expect(e.rally!.strokes[2]!.shot).toBe(setup.transition?.response);
     const badTrace={...e.rally!,strokes:e.rally!.strokes.map((stroke,j)=>j===1?{...stroke,to:null}:stroke)};
     expect(validReturnSetup(setup,badTrace as unknown as NonNullable<typeof e.rally>)).toBe(false);
     expect(e.rally!.strokes[1]!.pair).toBe(setup.receivingPair);
@@ -56,6 +59,22 @@ describe('Evaluated opening return',()=>{
   let base=0,better=0;
   for(let i=0;i<120;i++){base+=rate(simulatePracticeMatch(s,'receive:'+i));better+=rate(simulatePracticeMatch(strong,'receive:'+i));}
   expect(better).toBeGreaterThan(base+10);
+ });
+ it('links return quality to a real next contest while retaining tactical intent',()=>{
+  const deep={version:'return_v1',receivingPair:'player_pair',quality:'deep'} as const;
+  const short={...deep,quality:'short'} as const;
+  expect(openingTransition(deep,'bandeja',0)).toEqual({response:'lob',contest:'volley'});
+  expect(openingTransition(short,'bandeja',0)).toEqual({response:'volley',contest:'lob'});
+  expect(openingTransition(deep,'glass_return',0.8).contest).toBe('glass_return');
+  expect(openingTransition({...deep,receivingPair:'opponent_pair'},'smash',0).contest).toBe('lob');
+  const s=createInitialAthleteState('cafe_runner',1000);
+  const m=simulatePracticeMatch(s,'transition-validation');
+  const event=m.events.find(e=>e.returnSetup?.transition)!;
+  const setup=event.returnSetup!;
+  expect(validOpeningTransition({...setup,transition:undefined},event.rally,event.learningContext)).toBe(true);
+  expect(validOpeningTransition({...setup,transition:{...setup.transition!,response:setup.transition!.response==='lob'?'volley':'lob'}},event.rally,event.learningContext)).toBe(false);
+  const altered={...m,events:m.events.map(e=>e===event?{...e,returnSetup:{...setup,transition:{...setup.transition!,contest:setup.transition!.contest==='lob'?'volley' as const:'lob' as const}}}:e)};
+  expect(validRecordedMatch(altered)).toBe(false);
  });
  it('keeps the immutable career opening through save/reload',()=>{
   const s={...createInitialAthleteState('cafe_runner',1000),careerStarted:true};

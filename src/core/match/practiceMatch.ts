@@ -1,6 +1,6 @@
 import { EQUIPMENT_CATALOG, PARTNERS_CATALOG } from '../../content/catalogs/gameCatalog';
 import { CONTEXT_SKILL } from './matchExperience';
-import { evaluateReturnSetup, returnSetupAdvantage } from './returnSetup';
+import { evaluateReturnSetup, openingTransition, returnSetupAdvantage } from './returnSetup';
 import { selectTechniqueActivation } from '../builds/activationChoice';
 import { recoveryResetAdvantage, RECOVERY_RESET } from '../builds/techniqueEffects';
 import { Mulberry32Rng } from '../../adapters/rng/prng';
@@ -52,6 +52,7 @@ export function simulatePracticeMatch(state: AthleteState, seed: string, opponen
   const rng = new Mulberry32Rng(seed);
   const traceRng = new Mulberry32Rng(seed + ':trace');
   const openingRng = new Mulberry32Rng(seed + ':return-v1');
+  const transitionRng = new Mulberry32Rng(seed + ':transition-v1');
   const partner = PARTNERS_CATALOG[state.selectedPartnerId] ?? PARTNERS_CATALOG.partner_mateo!;
   const racket = EQUIPMENT_CATALOG[state.equippedItems.racket]?.racketSpecs;
   const chemistry = state.partnerChemistry[partner.id] ?? partner.baseChemistry;
@@ -75,22 +76,8 @@ export function simulatePracticeMatch(state: AthleteState, seed: string, opponen
     const index = events.length;
     const tie = gp === 4 && go === 4;
     const servingPair = tie ? tiebreakServer(server, p + o) : server;
-    const context = chooseRallyContext(rng, plan);
-    const a = axis[context];
-    const weights = shotWeights[context];
-    const hero = weighted(state.axes, weights) + weighted(equipment, weights)
-      + (state.skills[CONTEXT_SKILL[context]].level - 1) * 0.45;
-    const heroShare = context === 'smash' || context === 'vibora'
-      ? (state.preferredSide === 'left' ? 0.7 : 0.5)
-      : context === 'glass_return' || context === 'lob'
-        ? (state.preferredSide === 'right' ? 0.7 : 0.5) : 0.6;
+    const planned = chooseRallyContext(rng, plan);
     const fatigue = index / 95 * (1 + (racket?.fatiguePerMatchMod ?? 0) / 20);
-    let advantage = heroShare * (hero + condition - fatigue) + (1 - heroShare) * weighted(partner.axes, weights)
-      - weighted(rivals, { power: weights.agility, agility: weights.power, control: weights.control }) + (chemistry - 45) / 65 + (natural ? 0.15 : -0.35);
-    if (context === 'serve') advantage += servingPair === 'player_pair' ? 1.2 : -1.2;
-    // Attack challenges opponent coverage; retrieval challenges opponent power.
-    if (plan === 'net_pressure') advantage += a === 'power' ? 0.25 : -0.15;
-    if (plan === 'patient_defense') advantage += a === 'agility' ? 0.25 : -0.15;
     // Errors are an actual outcome branch, not a decorative label after selecting a winner.
     const effectiveControl = (state.axes.control + equipment.control + condition) * 0.55 + partner.axes.control * 0.45;
     const playerErrorChance = clamp(0.08 + (6 - effectiveControl) * 0.009 + fatigue * 0.012, 0.025, 0.22);
@@ -102,7 +89,24 @@ export function simulatePracticeMatch(state: AthleteState, seed: string, opponen
     const pairAxes: PrimaryAxes = {power: (state.axes.power+equipment.power+partner.axes.power)/2,
       agility: (state.axes.agility+equipment.agility+partner.axes.agility)/2,
       control: (state.axes.control+equipment.control+partner.axes.control)/2};
-    const returnSetup = !forcedWinner && context!=='serve' ? evaluateReturnSetup(servingPair,pairAxes,rivals,condition,fatigue,openingRng.next()) : undefined;
+    const opening = !forcedWinner && planned!=='serve' ? evaluateReturnSetup(servingPair,pairAxes,rivals,condition,fatigue,openingRng.next()) : undefined;
+    const transition = opening && planned!=='serve' ? openingTransition(opening,planned,transitionRng.next()) : undefined;
+    const returnSetup = opening && transition ? {...opening,transition} : undefined;
+    const context = transition?.contest ?? planned;
+    const a = axis[context];
+    const weights = shotWeights[context];
+    const hero = weighted(state.axes, weights) + weighted(equipment, weights)
+      + (state.skills[CONTEXT_SKILL[context]].level - 1) * 0.45;
+    const heroShare = context === 'smash' || context === 'vibora'
+      ? (state.preferredSide === 'left' ? 0.7 : 0.5)
+      : context === 'glass_return' || context === 'lob'
+        ? (state.preferredSide === 'right' ? 0.7 : 0.5) : 0.6;
+    let advantage = heroShare * (hero + condition - fatigue) + (1 - heroShare) * weighted(partner.axes, weights)
+      - weighted(rivals, { power: weights.agility, agility: weights.power, control: weights.control }) + (chemistry - 45) / 65 + (natural ? 0.15 : -0.35);
+    if (context === 'serve') advantage += servingPair === 'player_pair' ? 1.2 : -1.2;
+    // Attack challenges opponent coverage; retrieval challenges opponent power.
+    if (plan === 'net_pressure') advantage += a === 'power' ? 0.25 : -0.15;
+    if (plan === 'patient_defense') advantage += a === 'agility' ? 0.25 : -0.15;
     if(returnSetup) advantage+=returnSetupAdvantage(returnSetup);
     let coordination: PartnerCoordinationEvent | undefined;
     if (!forcedWinner && ['lob', 'glass_return', 'volley'].includes(context)) {

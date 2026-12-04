@@ -1,10 +1,11 @@
 import type { PrimaryAxes } from '../types';
-import type { RallyPair, RallyTrace } from './rallyTrace';
+import type { RallyContext, RallyPair, RallyTrace } from './rallyTrace';
 
 export interface ReturnSetup {
   readonly version: 'return_v1';
   readonly receivingPair: RallyPair;
   readonly quality: 'deep' | 'short';
+  readonly transition?: OpeningTransition;
 }
 const clamp=(n:number,min:number,max:number)=>Math.max(min,Math.min(max,n));
 
@@ -34,4 +35,31 @@ export function validReturnSetup(raw:unknown, trace:RallyTrace|undefined):boolea
   const serve=trace.strokes?.[0],ret=trace.strokes?.[1];
   return Boolean(serve?.shot==='serve'&&ret?.shot==='return'&&ret.pair===setup.receivingPair
     &&serve.pair!==ret.pair&&typeof ret.to==='string'&&ret.to.endsWith(setup.quality==='deep'?'back':'net'));
+}
+
+export interface OpeningTransition {
+  readonly response: 'lob' | 'volley';
+  readonly contest: Exclude<RallyContext,'serve'>;
+}
+
+/** The opening reply changes the distribution of the next evaluated contest.
+ * Retain the planned context in 75% of exchanges; this is not full stroke physics.
+ */
+export function openingTransition(setup:ReturnSetup, planned:Exclude<RallyContext,'serve'>, roll:number):OpeningTransition {
+  const response=setup.quality==='deep'?'lob':'volley';
+  const playerHasOpening=(setup.receivingPair==='player_pair')===(response==='lob');
+  const choices:readonly Exclude<RallyContext,'serve'>[]=playerHasOpening
+    ? ['volley','bandeja','smash'] : ['lob','glass_return','chiquita'];
+  return {response,contest:roll<0.25?choices[Math.min(2,Math.floor(roll*12))]!:planned};
+}
+
+export function validOpeningTransition(setup:ReturnSetup,trace:RallyTrace|undefined,context:RallyContext|undefined):boolean {
+  if(setup.transition===undefined)return true; // return_v1 replays
+  const t=setup.transition,third=trace?.strokes?.[2];
+  return Boolean(t&&typeof t==='object'&&context&&context!=='serve'
+    &&t.contest===context&&t.response===(setup.quality==='deep'?'lob':'volley')
+    &&third?.shot===t.response&&third.pair!==setup.receivingPair
+    &&typeof third.from==='string'&&third.from.endsWith(setup.quality==='deep'?'back':'net')
+    &&(t.response!=='lob'||(typeof third.to==='string'&&third.to.endsWith('back')))
+    &&(trace?.strokes?.length??0)>=5);
 }

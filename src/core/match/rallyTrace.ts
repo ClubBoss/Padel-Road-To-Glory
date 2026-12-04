@@ -40,12 +40,14 @@ export function buildRallyTrace(rng: Mulberry32Rng, server: RallyPair, context: 
   const terminal: RallyContext = context === 'serve' ? 'volley' : context;
   // Alternating strokes; the final actor is always the winning pair or the pair that errs.
   let count = 3 + rng.nextInt(0, 5);
+  if(returnSetup?.transition)count=Math.max(5,count);
   if ((count % 2 === 1 ? server : oppositePair(server)) !== finisher) count++;
   let pair = oppositePair(server);
   for (let i = 1; i < count; i++) {
     const last = i === count - 1;
     const beforeLast = i === count - 2;
     const shot: RallyShot = last ? terminal : i === 1 ? 'return'
+      : i===2&&returnSetup?.transition ? returnSetup.transition.response
       : beforeLast && ['bandeja', 'vibora', 'smash'].includes(terminal) ? 'lob'
       : beforeLast && terminal === 'glass_return' ? 'volley'
       : i % 3 === 0 ? 'lob' : 'volley';
