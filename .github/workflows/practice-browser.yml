@@ -1,0 +1,38 @@
+name: Practice browser smoke
+on:
+  pull_request:
+jobs:
+  browser:
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v4
+      - uses: oven-sh/setup-bun@v2
+        with:
+          bun-version: '1.4.5'
+      - run: bun install --frozen-lockfile
+      - run: bun run build
+      - name: Install isolated browser tooling
+        run: |
+          npm install --prefix "$RUNNER_TEMP/padel-browser" --no-save --no-package-lock playwright@1.51.1
+          node "$RUNNER_TEMP/padel-browser/node_modules/playwright/cli.js" install --with-deps chromium
+      - name: Practice match browser checks
+        env:
+          SMOKE_URL: http://127.0.0.1:4173
+        run: |
+          export PADEL_BROWSER_ROOT="$RUNNER_TEMP/padel-browser"
+          bun run preview --host 127.0.0.1 --port 4173 > "$RUNNER_TEMP/padel-preview.log" 2>&1 &
+          server=$!
+          trap 'kill "$server" 2>/dev/null || true' EXIT
+          for i in $(seq 1 30); do
+            if curl -fsS "$SMOKE_URL" > /dev/null; then break; fi
+            sleep 1
+          done
+          curl -fsS "$SMOKE_URL" > /dev/null
+          node scripts/smoke-practice-browser.mjs
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: practice-browser-evidence
+          path: artifacts/practice
+          if-no-files-found: warn

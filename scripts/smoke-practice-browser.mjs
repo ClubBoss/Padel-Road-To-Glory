@@ -1,0 +1,52 @@
+import { createRequire } from 'node:module';
+import { mkdir } from 'node:fs/promises';
+import assert from 'node:assert/strict';
+import { resolve } from 'node:path';
+
+const require = createRequire(resolve(process.env.PADEL_BROWSER_ROOT ?? '.', 'package.json'));
+const { chromium } = require('playwright');
+const evidence = process.env.SMOKE_EVIDENCE_DIR ?? 'artifacts/practice';
+await mkdir(evidence, { recursive: true });
+const browser = await chromium.launch({ headless: true, args: ['--enable-unsafe-swiftshader'] });
+try {
+  const page = await browser.newPage({ viewport: { width: 393, height: 852 } });
+  page.setDefaultTimeout(20000);
+  const errors = [];
+  page.on('pageerror', e => errors.push(e.message));
+  await page.goto(process.env.SMOKE_URL ?? 'http://127.0.0.1:4173', { waitUntil: 'networkidle' });
+  await page.locator('[data-start="true"]').click();
+  await page.locator('[data-testid="room-phaser-host"][data-phaser-ready="true"]').waitFor();
+  await page.getByRole('button', { name: /Open athlete profile and settings/i }).click();
+  await page.getByRole('button', { name: /Progressive Discovery/i }).click();
+  await page.getByRole('button', { name: /^Close /i }).click();
+  await page.locator('nav[aria-label="Primary navigation"]').getByRole('button', { name: /Court/i }).click();
+  await page.locator('[data-testid="court-phaser-host"][data-phaser-ready="true"]').waitFor();
+  await page.screenshot({ path: evidence + '/01-formation-393.png', fullPage: true });
+  await page.getByTestId('start-practice-match').click();
+  const match = page.getByTestId('practice-match');
+  await match.waitFor();
+  await page.getByRole('button', { name: 'Pause', exact: true }).click();
+  await page.getByRole('button', { name: 'Next point', exact: true }).click();
+  await page.screenshot({ path: evidence + '/02-match-393.png', fullPage: true });
+  await page.getByRole('button', { name: 'See result', exact: true }).click();
+  const result = match.getByRole('heading', { name: /Set won!|Set lost/ });
+  await result.waitFor();
+  const original = await match.locator('div.rounded-xl').last().innerText();
+  const originalHeading = await result.innerText();
+  await page.screenshot({ path: evidence + '/03-result-393.png', fullPage: true });
+  await page.getByRole('button', { name: 'Replay same set', exact: true }).click();
+  await page.getByRole('button', { name: 'See result', exact: true }).click();
+  assert.equal(await result.innerText(), originalHeading);
+  assert.equal(await match.locator('div.rounded-xl').last().innerText(), original);
+  for (const [width, height] of [[320, 568], [430, 932]]) {
+    await page.setViewportSize({ width, height });
+    assert.equal(await page.evaluate(() => document.documentElement.scrollWidth > innerWidth + 1), false);
+    await page.screenshot({ path: evidence + '/04-result-' + width + '.png', fullPage: true });
+  }
+  await page.getByRole('button', { name: 'Formation', exact: true }).click();
+  await page.getByTestId('start-practice-match').waitFor();
+  assert.deepEqual(errors, []);
+  console.log('Practice smoke passed: formation, start, pause, point, result, replay, responsive widths, return.');
+} finally {
+  await browser.close();
+}
