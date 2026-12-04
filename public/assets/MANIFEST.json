@@ -1,5 +1,5 @@
 {
-  "manifestVersion": "1.2.0-w08",
+  "manifestVersion": "1.3.0-w09",
   "productId": "padel-road-to-glory",
   "project": "Padel: Road to Glory",
   "policy": "Runtime visual assets are local rasters or code-authored pixel art. No runtime generation, external art URLs or reference files are shipped.",
@@ -92,6 +92,30 @@
       "width": 672,
       "height": 448,
       "source": "W08 original generated location atlas export. See docs/w08-living-athlete.md."
+    },
+    {
+      "id": "w09_spare_room",
+      "type": "pixel-style-webp",
+      "path": "/assets/w09/spare_room.webp",
+      "width": 576,
+      "height": 448,
+      "source": "Original two-room generated concept plate cropped and exported in W09. See docs/w09-lifestyle-progression.md."
+    },
+    {
+      "id": "w09_rental",
+      "type": "pixel-style-webp",
+      "path": "/assets/w09/rental.webp",
+      "width": 576,
+      "height": 448,
+      "source": "Original two-room generated concept plate cropped and exported in W09. See docs/w09-lifestyle-progression.md."
+    },
+    {
+      "id": "w09_lamp",
+      "type": "pixel-art-png",
+      "path": "/assets/w09/lamp.png",
+      "width": 48,
+      "height": 68,
+      "source": "Original W09 pixel lamp drawn from integer pixel primitives with Pillow."
     }
   ],
   "excludedFromProductionBundle": [

@@ -1,4 +1,5 @@
 import Phaser from 'phaser';
+import { HOME_ART } from '../assets/housingArt';
 import {
   ATHLETE_SHEET, FEET_Y, FRAME_HEIGHT, FRAME_WIDTH, athleteFrame, heroArt, type AthletePose,
 } from '../assets/livingAthleteArt';
@@ -29,6 +30,7 @@ export class RoomScene extends Phaser.Scene {
   private procTextures?: PadelProceduralTextures;
   private isReady = false;
 
+  private shell!: Phaser.GameObjects.Image;
   private roomContainer!: Phaser.GameObjects.Container;
   private followContainer!: Phaser.GameObjects.Container;
 
@@ -59,7 +61,7 @@ export class RoomScene extends Phaser.Scene {
   }
 
   preload(): void {
-    this.load.image('w07_home', '/assets/w07/home.webp');
+    for (const [home, src] of Object.entries(HOME_ART)) this.load.image('home_' + home, src);
     this.load.spritesheet(ATHLETE_TEXTURE, ATHLETE_SHEET, { frameWidth: FRAME_WIDTH, frameHeight: FRAME_HEIGHT });
     for (const location of Object.keys(LOCATIONS)) {
       this.load.image('w08_' + location, location === 'court' ? '/assets/w07/court.webp' : '/assets/w08/' + location + '.webp');
@@ -79,11 +81,11 @@ export class RoomScene extends Phaser.Scene {
     this.followContainer = this.add.container(0, 0).setVisible(false);
 
     // 1. Cozy room shell centered in 576x448 stage
-    const shell = this.add
-      .image(STAGE_W / 2, STAGE_H / 2, 'w07_home')
+    this.shell = this.add
+      .image(STAGE_W / 2, STAGE_H / 2, 'home_spare_room')
       .setOrigin(0.5, 0.5)
       .setDepth(10);
-    this.roomContainer.add(shell);
+    this.roomContainer.add(this.shell);
 
     // 2. Wall-mounted Padel Racket Rack on upper-left solid wall (clear of window curtains)
     this.racketRackImg = this.add
@@ -202,20 +204,35 @@ export class RoomScene extends Phaser.Scene {
     this.chairImg.setTexture(snap.trainingGearTier >= 2 ? 'chair_t2' : 'chair_t1');
     this.deskImg.setTexture(snap.deskTier >= 2 ? 'desk_t2' : 'desk_t1');
     this.pcImg.setTexture(snap.deskTier >= 2 ? 'pc_t2' : 'pc_t1');
-    this.decorImg.setTexture(snap.decorTier >= 2 ? 'decor_t2' : 'decor_t1');
+    this.shell.setTexture('home_' + snap.home);
+    this.pcImg.setVisible(snap.home === 'loft' || snap.deskTier >= 2);
+    this.decorImg.setTexture(snap.decorSprite);
     this.parcelImg.setVisible(snap.hasActiveDelivery);
     this.parcelHotspot.input!.enabled = snap.hasActiveDelivery;
     this.careerDisplay.clear();
-    if (snap.careerSeasons > 0) {
+    if (snap.leaguePlayed > 0) {
       // Original pixel-style achievement shelf; only earned milestones are displayed.
       this.careerDisplay.fillStyle(0x443744).fillRect(225, 128, 54, 4);
+      if (snap.careerSeasons > 0) {
+        this.careerDisplay.fillStyle(0x926c4c).fillRect(245, 114, 8, 13);
+        this.careerDisplay.fillStyle(0xa8bbca).fillRect(247, 116, 4, 8);
+      }
       this.careerDisplay.fillStyle(0xC4A57B).fillRect(231, 112, 14, 16);
       this.careerDisplay.fillStyle(0xF2DFB2).fillRect(233, 114, 10, 11);
       for (let n = 0; n < snap.careerMedals; n++) {
-        const x = 250 + n * 9;
+        const x = 259 + n * 8;
         this.careerDisplay.fillStyle(0x627D9E).fillRect(x, 113, 3, 8);
         this.careerDisplay.fillStyle(0xE8A449).fillRect(x - 2, 120, 7, 7);
         this.careerDisplay.fillStyle(0xF7D96A).fillRect(x, 121, 3, 3);
+      }
+      const titleCount = Math.min(2, snap.regionalTitles + snap.eliteTitles);
+      for (let n = 0; n < titleCount; n++) {
+        const x = 288 + n * 21;
+        const gold = n < snap.eliteTitles ? 0xfde093 : 0xe8a449;
+        this.careerDisplay.fillStyle(0x443744).fillRect(x - 3, 126, 20, 6);
+        this.careerDisplay.fillStyle(gold).fillRect(x, 107, 13, 9)
+          .fillRect(x + 3, 115, 7, 5).fillRect(x + 5, 120, 3, 7)
+          .fillRect(x - 3, 109, 3, 6).fillRect(x + 13, 109, 3, 6);
       }
     }
 
@@ -225,6 +242,8 @@ export class RoomScene extends Phaser.Scene {
     const location = snap.activeLocation;
     const isAway = Boolean(snap.activeCategory && location !== 'home');
     const following = isAway && location !== 'home' && snap.cameraMode === 'follow_athlete';
+    this.game.canvas.dataset.home = snap.home;
+    this.game.canvas.dataset.decor = snap.decorSprite;
     this.roomContainer.setVisible(!following);
     this.followContainer.setVisible(following);
     this.heroImg.setVisible(!isAway);

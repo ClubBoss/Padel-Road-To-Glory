@@ -3,7 +3,7 @@ import { useState } from 'react';
 import { useGameStore } from '../../../application/store/gameStore';
 import { ACTIVITIES_CATALOG } from '../../../content/catalogs/gameCatalog';
 import { formatCashCents } from '../../../core/economy/ledger';
-import { canStartActivity, computeExpectedWorkPayCents } from '../../../core/engine';
+import { activityDurationSec, canStartActivity, computeExpectedWorkPayCents } from '../../../core/engine';
 import { MAX_ACTIVITY_QUEUE_LENGTH, type ActivityDef } from '../../../core/types';
 import { partnerActivityBlocker } from '../../../core/world/pairHistory';
 import { BottomSheet } from '../BottomSheet';
@@ -148,6 +148,7 @@ export function AllActionsSheet({
           return (
             <div
               key={act.id}
+              data-testid={'action-' + act.id}
               className="rounded-xl bg-[#13111B] border border-[#FFE8C8]/10 p-3 flex items-center justify-between gap-3"
             >
               <div className="min-w-0 flex-1">
@@ -159,7 +160,7 @@ export function AllActionsSheet({
                 <div className="text-[11px] font-mono-nums text-[#C6BCB0] mt-1 flex flex-wrap items-center gap-x-2 gap-y-0.5">
                   <span>{focusTag}</span>
                   <span>·</span>
-                  <span>{act.durationSec}s</span>
+                  <span>{activityDurationSec(state, act)}s</span>
                   <span>·</span>
                   {expectedPay > 0 ? (
                     <span className="text-[#62BF94]">+{formatCashCents(expectedPay)}</span>
@@ -169,7 +170,7 @@ export function AllActionsSheet({
                     <span className="text-[#62BF94]">$0 Free</span>
                   )}
                   {act.careerXp > 0 && <span>· +{act.careerXp} base XP</span>}
-                  {expectedPay > 0 && <span>· {formatCashCents(Math.round(expectedPay / act.durationSec * 60))}/min at current pay</span>}
+                  {expectedPay > 0 && <span>· {formatCashCents(Math.round(expectedPay / activityDurationSec(state, act) * 60))}/min at current pay</span>}
                   {act.readinessDelta.energy !== undefined && act.readinessDelta.energy < 0 && <span>· {act.readinessDelta.energy} base energy</span>}
                 </div>
                 {!check.allowed && check.reason && (

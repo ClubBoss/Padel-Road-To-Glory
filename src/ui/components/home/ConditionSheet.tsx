@@ -10,7 +10,7 @@ import { useGameStore } from '../../../application/store/gameStore';
 import { ACTIVITIES_CATALOG } from '../../../content/catalogs/gameCatalog';
 import { t } from '../../../content/locales/en';
 import { formatCashCents, getDiscretionaryCashCents } from '../../../core/economy/ledger';
-import { canStartActivity } from '../../../core/engine';
+import { activityDurationSec, canStartActivity } from '../../../core/engine';
 import type { ReadinessId } from '../../../core/types';
 import { BottomSheet } from '../BottomSheet';
 
@@ -129,7 +129,7 @@ export function ConditionSheet({ open, onClose }: { open: boolean; onClose: () =
                       {isBusy ? `Queue ${act.name}` : act.name}
                     </div>
                     <div className="text-[11px] text-[#A89E94] font-mono-nums">
-                      {act.durationSec}s · {act.costCents > 0 ? formatCashCents(act.costCents) : '$0 Free'}
+                      {activityDurationSec(state, act)}s · {act.costCents > 0 ? formatCashCents(act.costCents) : '$0 Free'}
                     </div>
                   </div>
                 </div>

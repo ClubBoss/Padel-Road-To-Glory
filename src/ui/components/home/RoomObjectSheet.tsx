@@ -1,3 +1,4 @@
+import { activityDurationSec, computeExpectedWorkPayCents } from '../../../core/engine';
 import { ArrowRight, Check, Dumbbell, Moon, Package, ShoppingBag, Utensils } from 'lucide-react';
 import { useGameStore } from '../../../application/store/gameStore';
 import { ACTIVITIES_CATALOG, EQUIPMENT_CATALOG } from '../../../content/catalogs/gameCatalog';
@@ -223,7 +224,7 @@ export function RoomObjectSheet({
                     {isBusy ? `Queue ${act.name}` : act.name}
                   </div>
                   <div className="text-[11px] font-mono-nums text-[#B5ABA0]">
-                    {act.durationSec}s · {act.basePayCents > 0 ? `+${formatCashCents(act.basePayCents)}` : act.costCents > 0 ? formatCashCents(act.costCents) : '$0 Free'}
+                    {activityDurationSec(state, act)}s · {act.basePayCents > 0 ? `+${formatCashCents(computeExpectedWorkPayCents(state, act.id))}` : act.costCents > 0 ? formatCashCents(act.costCents) : '$0 Free'}
                   </div>
                 </div>
               </div>

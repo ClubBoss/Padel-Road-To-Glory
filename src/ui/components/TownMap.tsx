@@ -1,7 +1,7 @@
 import { ACTIVITIES_CATALOG } from '../../content/catalogs/gameCatalog';
 import { useState } from 'react';
 import { useGameStore } from '../../application/store/gameStore';
-import { canStartActivity, computeExpectedWorkPayCents } from '../../core/engine';
+import { activityDurationSec, canStartActivity, computeExpectedWorkPayCents } from '../../core/engine';
 import { formatCashCents } from '../../core/economy/ledger';
 import { townPlaces, type TownPlaceId } from '../../core/world/townPlaces';
 import { BottomSheet } from './BottomSheet';
@@ -45,7 +45,7 @@ export function TownMap({ onShop }: { onShop: () => void }) {
           const check = canStartActivity(state, act.id, busy);
           const disabled = locked || (busy ? state.activityQueue.length >= 2 : !check.allowed);
           return <div key={act.id} className="rounded-xl bg-[#13111B] p-3 flex flex-col gap-1">
-            <div className="flex items-center justify-between gap-2"><strong className="text-sm">{act.name}</strong><span className="text-xs text-[#E8A449]">{act.durationSec}s</span></div>
+            <div className="flex items-center justify-between gap-2"><strong className="text-sm">{act.name}</strong><span className="text-xs text-[#E8A449]">{activityDurationSec(state, act)}s</span></div>
             <p className="text-xs text-[#B5ABA0]">{act.category === 'work' ? 'Earn ' + formatCashCents(computeExpectedWorkPayCents(state, act.id)) : act.costCents ? 'Cost ' + formatCashCents(act.costCents) : 'Free'} · {act.description}</p>
             {!check.allowed && <p className="text-xs text-[#E37A74]">{check.reason}</p>}
             {busy && state.activityQueue.length >= 2 && <p className="text-xs text-[#E37A74]">Queue full. Edit it at home.</p>}

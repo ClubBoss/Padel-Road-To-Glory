@@ -4,6 +4,7 @@
  * and dispatches interactive room hotspot taps back to React sheets.
  */
 
+import type { HomeId } from '../../core/progression/housing';
 import type { ActivityCategory, ActivityLocation, RacketSpecs } from '../../core/types';
 
 export type RoomCameraMode = 'my_room' | 'follow_athlete';
@@ -23,7 +24,10 @@ export interface RoomSceneSnapshot {
   bedTier: 1 | 2;
   trainingGearTier: 1 | 2;
   deskTier: 1 | 2;
-  decorTier: 1 | 2;
+  decorSprite: string;
+  home: HomeId;
+  regionalTitles: number;
+  eliteTitles: number;
   activeCategory: ActivityCategory | null;
   activeLocation: ActivityLocation;
   activeActivityId: string | null;
@@ -35,6 +39,7 @@ export interface RoomSceneSnapshot {
   kitStage: number;
   careerMedals: number;
   careerSeasons: number;
+  leaguePlayed: number;
 }
 
 

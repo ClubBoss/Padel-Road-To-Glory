@@ -9,6 +9,7 @@
  *   monotonic saveRevision, and single-writer cross-tab lease protection.
  */
 
+import { validHomeId } from '../../core/progression/housing';
 import { validPersonalProject } from '../../core/progression/personalProjects';
 import { validPairHistory } from '../../core/world/pairHistory';
 import { validCup } from '../../core/match/regionalCup';
@@ -122,6 +123,8 @@ export function validateAthleteState(raw: unknown): raw is AthleteState {
   const needs = s.readiness as Record<string, unknown>;
   if (!['energy', 'nutrition', 'morale', 'fatigue'].every(k => typeof needs[k] === 'number' && Number.isFinite(needs[k]) && (needs[k] as number) >= 0 && (needs[k] as number) <= 100)) return false;
   if (!s.skills || typeof s.skills !== 'object' || !s.story || typeof s.story !== 'object') return false;
+  const housing = (s.story as Record<string, unknown>).home;
+  if (housing !== undefined && !validHomeId(housing)) return false;
   const choices = (s.story as Record<string, unknown>).lifeChoices;
   if (choices !== undefined && !validLifeChoices(choices)) return false;
   if (s.schemaVersion >= 3 && (!Number.isSafeInteger(s.rngCounter) || (s.rngCounter as number) < 0 || !Number.isSafeInteger(s.unspentAxisPoints) || (s.unspentAxisPoints as number) < 0)) return false;

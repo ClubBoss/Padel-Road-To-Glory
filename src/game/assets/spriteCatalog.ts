@@ -23,6 +23,7 @@ export const ROOM_SPRITE_ASSETS: SpriteAssetEntry[] = [
   { id: 'pc_t1', url: '/assets/sprites/pc_t1.png' },
   { id: 'pc_t2', url: '/assets/sprites/pc_t2.png' },
   { id: 'decor_t1', url: '/assets/sprites/decor_t1.png' },
+  { id: 'lamp_w09', url: '/assets/w09/lamp.png' },
   { id: 'decor_t2', url: '/assets/sprites/decor_t2.png' },
   { id: 'parcel_box', url: '/assets/sprites/parcel_box.png' },
   { id: 'hero_idle', url: '/assets/sprites/hero_idle.png' },

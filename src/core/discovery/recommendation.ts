@@ -5,7 +5,7 @@
 
 import { ACTIVITIES_CATALOG, EQUIPMENT_CATALOG } from '../../content/catalogs/gameCatalog';
 import { canPlayLocalFixture, nextLocalFixture, needsSeasonPreparation, leagueSeason } from '../match/localLeague';
-import { canStartActivity, computeExpectedWorkPayCents } from '../engine';
+import { activityDurationSec, canStartActivity, computeExpectedWorkPayCents } from '../engine';
 import { formatCashCents } from '../economy/ledger';
 import { getNextImprovementPreview } from '../progression/effects';
 import type { AthleteState } from '../types';
@@ -50,7 +50,7 @@ function selectCandidateRecommendation(
       eyebrow: 'Recovery First · Free',
       title: 'Rest on Bed',
       detail: 'Energy is running low — recharge for free before your next drill.',
-      ctaLabel: 'Rest (14s)',
+      ctaLabel: 'Rest (' + activityDurationSec(state, ACTIVITIES_CATALOG.rest_bed_recovery!) + 's)',
       command: { type: 'start_activity', activityId: 'rest_bed_recovery' },
     };
   }
@@ -215,7 +215,7 @@ export function selectPrimaryRecommendation(state: AthleteState, nowMs: number):
   const safe = ACTIVITIES_CATALOG.rest_bed_recovery!;
   return { id: 'legal_recovery_fallback', eyebrow: 'Recovery option', title: safe.name,
     detail: canStartActivity(state, candidate.command.activityId).reason ?? safe.description,
-    ctaLabel: 'Rest (' + safe.durationSec + 's)', command: {type:'start_activity', activityId:safe.id} };
+    ctaLabel: 'Rest (' + activityDurationSec(state, safe) + 's)', command: {type:'start_activity', activityId:safe.id} };
 }
 
 /** Two optional, immediately available alternatives; never gate the player behind the recommendation. */

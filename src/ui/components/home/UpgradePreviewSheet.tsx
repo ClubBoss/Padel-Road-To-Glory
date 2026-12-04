@@ -5,6 +5,7 @@ import { isFeatureUnlocked } from '../../../core/discovery/discovery';
 import { formatCashCents, getDiscretionaryCashCents } from '../../../core/economy/ledger';
 import { getNextImprovementPreview } from '../../../core/progression/effects';
 import { getEquipmentThumbnailUrl } from '../../../game/assets/spriteCatalog';
+import { HousingChoices } from './HousingChoices';
 import { BottomSheet } from '../BottomSheet';
 import { RacketThumbnail } from '../RacketThumbnail';
 
@@ -18,9 +19,11 @@ function formatCountdown(ms: number): string {
 export function UpgradePreviewSheet({
   open,
   onClose,
+  showHousing = false,
 }: {
   open: boolean;
   onClose: () => void;
+  showHousing?: boolean;
 }) {
   const state = useGameStore((s) => s.state);
   const nowMs = useGameStore((s) => s.nowMs);
@@ -45,6 +48,7 @@ export function UpgradePreviewSheet({
       title="Next Kit & Home Upgrade"
       subtitle={`Spare Cash: ${formatCashCents(spendableCents)} · $50 reserve protected`}
     >
+      <HousingChoices expanded={showHousing} onMoved={onClose} />
       {/* Active Deliveries */}
       {activeDeliveries.length > 0 && (
         <div className="rounded-xl bg-[#141A24] border border-[#5B9BD5]/35 px-3 py-2.5 flex flex-col gap-2">

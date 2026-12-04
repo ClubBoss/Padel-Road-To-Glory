@@ -275,3 +275,10 @@
   from { opacity: .5; translate: 0 3px; border-color: #d7b070; }
   to { opacity: 1; translate: 0; }
 }
+
+.home-housing-button {
+  position: absolute; top: .35rem; right: .45rem; display: flex; align-items: center; gap: .35rem;
+  min-height: 44px; padding: .2rem .55rem; border-radius: .5rem; border: 1px solid #bd9062;
+  color: var(--padel-paper); background: #122029ed; font-size: .75rem; font-weight: 700;
+}
+.housing-preview { display: block; width: 100%; height: 100px; object-fit: cover; object-position: center 38%; }

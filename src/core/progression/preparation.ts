@@ -26,7 +26,7 @@ export function preparationPlan(state:AthleteState,mode:PreparationMode,nowMs=st
       const started=startActivity(s,id,nowMs+seconds*1000);
       if(started.error||!started.state.activeActivity)continue;
       const next=processClockTick(started.state,started.state.activeActivity.endsAtMs);
-      visit(next,[...ids,id],seconds+act.durationSec);
+      visit(next,[...ids,id],seconds+started.state.activeActivity.durationMs/1000);
     }
   }
   visit(state,[],0);return best;

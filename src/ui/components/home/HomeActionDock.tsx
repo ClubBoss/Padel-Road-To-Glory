@@ -9,7 +9,7 @@ import {
   Trash2,
   X,
 } from 'lucide-react';
-import { ROUTINES, routinesUnlocked } from '../../../core/progression/routines';
+import { availableRoutines } from '../../../core/progression/routines';
 import { useGameStore } from '../../../application/store/gameStore';
 import { ACTIVITIES_CATALOG } from '../../../content/catalogs/gameCatalog';
 import {
@@ -44,6 +44,7 @@ export function HomeActionDock({
   const primary = selectPrimaryRecommendation(state, nowMs);
   const busyOptions = selectBusyManagementRecommendations(state);
   const alternatives = selectIdleAlternatives(state, primary);
+  const routines = availableRoutines(state);
 
   const runCommand = (cmd: RecommendationCommand) => {
     switch (cmd.type) {
@@ -102,13 +103,13 @@ export function HomeActionDock({
         </div>
       )}
 
-      {routinesUnlocked(state) && !isBusy && state.activityQueue.length === 0 && (
+      {routines.length > 0 && !isBusy && state.activityQueue.length === 0 && (
         <details className="rounded-xl padel-panel border px-3 py-2" data-testid="earned-routines">
-          <summary className="cursor-pointer min-h-[44px] text-sm font-semibold text-[#F5EFE6]">Training routines <span className="text-xs text-[#62BF94]">Unlocked</span></summary>
-          <p className="text-xs text-[#B5ABA0] mb-2">One recovery, one free meal and one drill. Stops after three activities or if requirements fail. No automatic spending.</p>
+          <summary className="cursor-pointer min-h-[44px] text-sm font-semibold text-[#F5EFE6]">Routines <span className="text-xs text-[#62BF94]">Unlocked</span></summary>
+          <p className="text-xs text-[#B5ABA0] mb-2">One recovery, one free meal and one drill or shift. Stops after three activities or if requirements fail. No automatic spending.</p>
           <div className="grid grid-cols-3 gap-1.5">
-            {ROUTINES.map(r => <button type="button" key={r.id} data-testid={'routine-' + r.id} onClick={() => cmdStartRoutine(r.id)}
-              className="min-h-[44px] rounded-lg padel-control text-xs font-bold text-[#F5EFE6]">{r.id === 'technical' ? 'Technique' : r.id === 'power' ? 'Power' : 'Agility'}</button>)}
+            {routines.map(r => <button type="button" key={r.id} data-testid={'routine-' + r.id} onClick={() => cmdStartRoutine(r.id)}
+              className="min-h-[44px] rounded-lg padel-control text-xs font-bold text-[#F5EFE6]">{r.id === 'technical' ? 'Technique' : r.id === 'power' ? 'Power' : r.id === 'workday' ? 'Workday' : 'Agility'}</button>)}
           </div>
         </details>
       )}
