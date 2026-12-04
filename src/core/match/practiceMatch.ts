@@ -117,7 +117,7 @@ export function simulatePracticeMatch(state: AthleteState, seed: string, opponen
       perkActivation = { eventIndex: index, perkId, athleteId: 'hero',
         triggerContext: context, effectNote: 'Improved the chance of winning this point.' };
     }
-    const chance = clamp(1 / (1 + Math.exp(-advantage / 3.2)), 0.18, 0.82);
+    const chance = clamp(1 / (1 + Math.exp(-advantage / 4.6)), 0.18, 0.82);
     const winningPair: Pair = forcedWinner ?? (rng.next() < chance ? 'player_pair' : 'opponent_pair');
     const error = forcedWinner !== undefined;
     const rally = buildRallyTrace(traceRng, servingPair, context, winningPair, error);

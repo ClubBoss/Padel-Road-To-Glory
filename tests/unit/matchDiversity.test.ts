@@ -25,8 +25,9 @@ describe('Match diversity and coordination', () => {
             wins += Number(m.winner === 'player_pair');
             points += m.events.filter(e => e.winningPair === 'player_pair').length / m.events.length;
           }
-          expect(wins).toBeGreaterThan(0);
-          expect(wins).toBeLessThan(120);
+          console.log('MATCH CELL: ' + JSON.stringify({ build: build.name, plan, fixture: fixture.id, wins, points: Math.round(points / 1.2) }));
+          expect(wins, build.name + '/' + plan + '/' + fixture.id).toBeGreaterThan(0);
+          expect(wins, build.name + '/' + plan + '/' + fixture.id).toBeLessThan(120);
           rates.push(Math.round(wins / 1.2));
           expect(points / 120).toBeGreaterThan(0.25);
           expect(points / 120).toBeLessThan(0.75);
