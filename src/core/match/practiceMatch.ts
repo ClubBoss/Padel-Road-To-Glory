@@ -1,4 +1,5 @@
 import { EQUIPMENT_CATALOG, PARTNERS_CATALOG, PERKS_CATALOG } from '../../content/catalogs/gameCatalog';
+import { techniqueAdvantage } from '../builds/techniqueEffects';
 import { Mulberry32Rng } from '../../adapters/rng/prng';
 import type { AthleteState, PrimaryAxes } from '../types';
 import type { MatchScoreEvent, MatchScoreState, PartnerCoordinationEvent, PerkActivationRecord } from './contracts';
@@ -34,7 +35,7 @@ const skill = {
 const perkContext: Record<Context, string | undefined> = {
   serve: undefined, lob: 'perk_precision_lob', bandeja: 'perk_patient_bandeja',
   vibora: 'perk_vibora_bite', volley: 'perk_net_poach', chiquita: 'perk_chiquita_setup',
-  smash: undefined, glass_return: 'perk_glass_retriever',
+  smash: 'perk_overhead_placement', glass_return: 'perk_glass_retriever',
 };
 
 export interface PracticeMatch {
@@ -122,10 +123,11 @@ export function simulatePracticeMatch(state: AthleteState, seed: string, opponen
     const perk = perkId ? PERKS_CATALOG[perkId] : undefined;
     if (!forcedWinner && perkId && perk && state.loadout.equippedPerkIds.includes(perkId)
         && index - (lastPerk.get(perkId) ?? -100) >= perk.cooldownPoints) {
-      advantage += 0.65 + Math.min(0.5, (state.perkMastery[perkId]?.level ?? 1) * 0.1);
+      const effect = techniqueAdvantage(perkId, state.perkMastery[perkId]?.level ?? 1, rivals, fatigue);
+      advantage += effect;
       lastPerk.set(perkId, index);
       perkActivation = { eventIndex: index, perkId, athleteId: 'hero',
-        triggerContext: context, effectNote: 'Improved the chance of winning this point.' };
+        triggerContext: context, effectNote: perkId === 'perk_overhead_placement' ? 'Overhead placement improved point chance; rival coverage and fatigue limit the effect.' : perkId === 'perk_precision_lob' ? 'Lob precision improved point chance; rival overhead power limits the effect.' : 'Improved the chance of winning this point.' };
     }
     const chance = clamp(1 / (1 + Math.exp(-advantage / 4.6)), 0.18, 0.82);
     const winningPair: Pair = forcedWinner ?? (rng.next() < chance ? 'player_pair' : 'opponent_pair');

@@ -6,46 +6,93 @@ export const LOB_PERK_ID = 'perk_precision_lob';
 export const LOB_LEARNING_TARGET = 8;
 export const LOB_HOME_LIMIT = 4;
 export const HOME_CONTROL_DRILL = 'train_home_ball_control';
+export const OVERHEAD_PERK_ID = 'perk_overhead_placement';
+export const NET_PATTERN_DRILL = 'train_net_patterns';
 
-export function lobPracticeProgress(state: AthleteState): number {
-  const progress = state.perkMastery[LOB_PERK_ID];
-  return progress && progress.level >= 1 ? LOB_LEARNING_TARGET
-    : Math.max(0, Math.min(LOB_LEARNING_TARGET, Number.isSafeInteger(progress?.xp) ? progress!.xp : 0));
+type Route = { id: string; multiplier: number; foundationLimit?: number; note: string };
+type PracticeRecipe = { target: number; routes: readonly Route[] };
+const recipes: Readonly<Record<string, PracticeRecipe>> = {
+  [LOB_PERK_ID]: { target: LOB_LEARNING_TARGET, routes: [
+    { id: HOME_CONTROL_DRILL, multiplier: 1, foundationLimit: LOB_HOME_LIMIT, note: 'Free foundations; cannot finish full-court learning.' },
+    { id: 'train_wall_drills', multiplier: 1, note: 'Free court practice; repeat to build technique.' },
+    { id: 'train_bandeja_clinic', multiplier: 2, note: 'Focused coaching; double targeted effort per completed unit.' },
+  ] },
+  [OVERHEAD_PERK_ID]: { target: 8, routes: [
+    { id: 'train_strength_circuit', multiplier: 1, foundationLimit: 4, note: 'Free physical foundations; on-court placement still needed.' },
+    { id: 'train_explosive_gym', multiplier: 2, foundationLimit: 4, note: 'Faster physical preparation; cannot replace court technique.' },
+    { id: NET_PATTERN_DRILL, multiplier: 1, note: 'Free on-court placement; also improves learned Net Poach.' },
+  ] },
+  perk_net_poach: { target: 0, routes: [
+    { id: NET_PATTERN_DRILL, multiplier: 1, note: 'Free net-pattern practice also develops Overhead Placement.' },
+  ] },
+};
+
+export function techniqueLearningTarget(perkId: string): number {
+  return recipes[perkId]?.target ?? 0;
 }
 
-/** Earn effort only from completed discrete activity units, never from a replay or timer alone. */
-export function settleLobPractice(state: AthleteState, activityId: string, completedUnits: number): {
+export function techniquePracticeProgress(state: AthleteState, perkId: string): number {
+  const target = techniqueLearningTarget(perkId);
+  const progress = state.perkMastery[perkId];
+  return progress && progress.level >= 1 ? target
+    : Math.max(0, Math.min(target, Number.isSafeInteger(progress?.xp) ? progress!.xp : 0));
+}
+
+export function lobPracticeProgress(state: AthleteState): number {
+  return techniquePracticeProgress(state, LOB_PERK_ID);
+}
+
+export function settleOneTechnique(state: AthleteState, perkId: string, activityId: string, completedUnits: number): {
   perkMastery: AthleteState['perkMastery']; earned: number;
 } {
   const same = { perkMastery: state.perkMastery, earned: 0 };
-  if (!Number.isSafeInteger(completedUnits) || completedUnits <= 0) return same;
-  const home = activityId === HOME_CONTROL_DRILL;
-  const court = activityId === 'train_wall_drills' || activityId === 'train_bandeja_clinic';
-  const effort = completedUnits * (activityId === 'train_bandeja_clinic' ? 2 : 1);
-  if (!home && !court) return same;
-  const old = state.perkMastery[LOB_PERK_ID];
+  const recipe = recipes[perkId];
+  const route = recipe?.routes.find(r => r.id === activityId);
+  if (!recipe || !route || !Number.isSafeInteger(completedUnits) || completedUnits <= 0) return same;
+  const old = state.perkMastery[perkId];
+  const effort = completedUnits * route.multiplier;
   let next: PerkMastery;
   let earned: number;
   if (!old || old.level === 0) {
-    const before = lobPracticeProgress(state);
-    const after = Math.max(before, Math.min(home ? LOB_HOME_LIMIT : LOB_LEARNING_TARGET, before + effort));
+    if (!recipe.target) return same;
+    const before = techniquePracticeProgress(state, perkId);
+    const after = Math.max(before, Math.min(route.foundationLimit ?? recipe.target, before + effort));
     earned = after - before;
     next = { level: 0, xp: after };
   } else {
-    // Home ball control cannot replace court technique at advanced ranks.
-    if (home || old.level >= MASTERY_MAX) return same;
+    if (route.foundationLimit !== undefined || old.level >= MASTERY_MAX) return same;
     earned = Math.min(effort, (MASTERY_MAX - old.level) * MASTERY_THRESHOLD - old.xp);
     const xp = old.xp + earned;
     const level = Math.min(MASTERY_MAX, old.level + Math.floor(xp / MASTERY_THRESHOLD));
     next = { level, xp: level === MASTERY_MAX ? 0 : xp % MASTERY_THRESHOLD };
   }
-  return earned > 0 ? { perkMastery: { ...state.perkMastery, [LOB_PERK_ID]: next }, earned } : same;
+  return earned > 0 ? { perkMastery: { ...state.perkMastery, [perkId]: next }, earned } : same;
 }
 
-/** Exact technique credit for a full session at current progress; not a guarantee about future queued state. */
-export function lobTrainingOptions(state: AthleteState) {
-  return [HOME_CONTROL_DRILL, 'train_wall_drills', 'train_bandeja_clinic'].map(id => {
-    const activity = ACTIVITIES_CATALOG[id]!;
-    return { activity, earned: settleLobPractice(state, id, activity.discreteUnits).earned };
+export function settleLobPractice(state: AthleteState, activityId: string, completedUnits: number) {
+  return settleOneTechnique(state, LOB_PERK_ID, activityId, completedUnits);
+}
+
+/** All targeted credits are computed only at existing activity settlement. */
+export function settleTargetedPractice(state: AthleteState, activityId: string, completedUnits: number) {
+  let perkMastery = state.perkMastery;
+  const gains: Record<string, number> = {};
+  for (const id of Object.keys(recipes)) {
+    const result = settleOneTechnique({ ...state, perkMastery }, id, activityId, completedUnits);
+    perkMastery = result.perkMastery;
+    if (result.earned > 0) gains[id] = result.earned;
+  }
+  return { perkMastery, gains };
+}
+
+/** Exact credit at current progress; future queued state can differ. */
+export function techniqueTrainingOptions(state: AthleteState, perkId: string) {
+  return (recipes[perkId]?.routes ?? []).map(route => {
+    const activity = ACTIVITIES_CATALOG[route.id]!;
+    return { activity, note: route.note, earned: settleOneTechnique(state, perkId, route.id, activity.discreteUnits).earned };
   }).filter(option => option.earned > 0);
+}
+
+export function lobTrainingOptions(state: AthleteState) {
+  return techniqueTrainingOptions(state, LOB_PERK_ID);
 }

@@ -4,7 +4,8 @@ import { useGameStore } from '../../application/store/gameStore';
 import { getAllPerksByArchetype, getLoadoutCapacityUsed, isPerkUnlocked } from '../../core/builds/builds';
 import { MASTERY_MAX, MASTERY_THRESHOLD } from '../../core/builds/mastery';
 import type { ArchetypeId } from '../../core/types';
-import { HOME_CONTROL_DRILL, LOB_PERK_ID, LOB_LEARNING_TARGET, LOB_HOME_LIMIT, lobPracticeProgress, lobTrainingOptions } from '../../core/builds/techniquePractice';
+import { techniqueLearningTarget, techniquePracticeProgress, techniqueTrainingOptions } from '../../core/builds/techniquePractice';
+import { PERKS_CATALOG } from '../../content/catalogs/gameCatalog';
 import { activityDurationSec, canStartActivity } from '../../core/engine';
 import { formatCashCents } from '../../core/economy/ledger';
 
@@ -52,6 +53,9 @@ export function TechniquePaths() {
           const available=isPerkUnlocked(state,perk.id);
           const full=used+perk.capacityCost>state.loadout.maxCapacity;
           const maxed=(progress?.level??0)>=MASTERY_MAX;
+          const target=techniqueLearningTarget(perk.id);
+          const effort=techniquePracticeProgress(state,perk.id);
+          const routes=techniqueTrainingOptions(state,perk.id);
           return <div key={perk.id} data-testid={'technique-'+perk.id} className="padel-inset rounded-lg border p-3 flex flex-col gap-2">
             <div className="flex items-start justify-between gap-2">
               <div className="min-w-0"><h4 className="text-xs font-bold text-[#F5EFE6]">{perk.name}</h4><p className="text-xs text-[#C6BCB0]">{equipped?'Equipped':learned?'Learned':available.unlocked?'Ready to learn':'Locked'} / {perk.capacityCost} capacity</p></div>
@@ -59,24 +63,25 @@ export function TechniquePaths() {
                 {equipped?'Unequip':learned?'Equip':'Learn'}
               </button>
             </div>
-            {perk.id===LOB_PERK_ID&&!learned&&<div className="rounded-lg border border-[#FFE8C8]/15 p-2 flex flex-col gap-2">
-              <p className="text-xs text-[#C6BCB0]">Control {state.axes.control}/6. Practice {lobPracticeProgress(state)}/{LOB_LEARNING_TARGET} units. Home contributes up to {LOB_HOME_LIMIT}; court drills can finish learning.</p>
-              <div role="meter" aria-label="Lob learning effort" aria-valuemin={0} aria-valuemax={LOB_LEARNING_TARGET} aria-valuenow={lobPracticeProgress(state)} className="h-2 rounded-full bg-[#29243C] overflow-hidden"><div className="h-full bg-[#7AB8EC]" style={{width:lobPracticeProgress(state)/LOB_LEARNING_TARGET*100+'%'}}/></div>
+            {perk.prerequisitePerk&&<p data-testid="technique-dependency" className="text-xs text-[#C6BCB0]">From {PERKS_CATALOG[perk.prerequisitePerk.id]?.name} mastery {state.perkMastery[perk.prerequisitePerk.id]?.level??0}/{perk.prerequisitePerk.level}</p>}
+            {!learned&&target>0&&<div className="rounded-lg border border-[#FFE8C8]/15 p-2 flex flex-col gap-2">
+              {perk.prerequisiteAxis&&<p className="text-xs text-[#C6BCB0]">{current.name} {state.axes[perk.prerequisiteAxis.axis]}/{perk.prerequisiteAxis.value}</p>}
+              <p className="text-xs text-[#C6BCB0]">Practice {effort}/{target} units</p>
+              <div role="meter" aria-label={perk.name+' learning effort'} aria-valuemin={0} aria-valuemax={target} aria-valuenow={effort} className="h-2 rounded-full bg-[#29243C] overflow-hidden"><div className="h-full bg-[#7AB8EC]" style={{width:effort/target*100+'%'}}/></div>
             </div>}
-            {perk.id===LOB_PERK_ID&&(!learned||!maxed)&&lobTrainingOptions(state).length>0&&<details data-testid="lob-training-options" open>
+            {routes.length>0&&<details data-testid={'technique-training-'+perk.id} open={!learned&&target>0}>
               <summary className="min-h-[44px] cursor-pointer flex items-center text-xs font-bold text-[#E8A449]">Choose a training route</summary>
               <div className="flex flex-col gap-2">
-                {lobTrainingOptions(state).map(({activity,earned})=>{
+                {routes.map(({activity,earned,note})=>{
                   const busy=Boolean(state.activeActivity);
                   const check=canStartActivity(state,activity.id);
                   const allowed=busy?state.activityQueue.length<2:check.allowed;
-                  const label=activity.id===HOME_CONTROL_DRILL?'Home control':activity.id==='train_wall_drills'?'Court wall':'Coached clinic';
-                  return <div key={activity.id} data-testid={'lob-route-'+activity.id} className="rounded-lg border border-[#FFE8C8]/15 p-2 flex flex-col gap-1.5">
-                    <div className="flex items-center justify-between flex-wrap gap-1 text-xs"><strong className="text-[#F5EFE6]">{label}</strong><span className="text-[#62BF94] font-bold">+{earned} {learned?'mastery':'effort'}</span></div>
+                  return <div key={activity.id} data-testid={(perk.id==='perk_precision_lob'?'lob-route-':'technique-route-')+activity.id} className="rounded-lg border border-[#FFE8C8]/15 p-2 flex flex-col gap-1.5">
+                    <div className="flex items-center justify-between flex-wrap gap-1 text-xs"><strong className="text-[#F5EFE6]">{activity.shortLabel}</strong><span className="text-[#62BF94] font-bold">+{earned} {learned?'mastery':'effort'}</span></div>
                     <p className="text-xs text-[#C6BCB0]">{formatCashCents(activity.costCents)} / {activityDurationSec(state,activity)}s / {Math.abs(activity.readinessDelta.energy??0)} energy / {Math.abs(activity.readinessDelta.fatigue??0)} fatigue</p>
-                    <p className="text-xs text-[#C6BCB0]">{activity.id===HOME_CONTROL_DRILL?'Free foundations; cannot finish full-court learning.':activity.id==='train_wall_drills'?'Free court practice; repeat to build technique.':'Pay for focused feedback and double effort per completed unit.'}</p>
+                    <p className="text-xs text-[#C6BCB0]">{note}</p>
                     {!busy&&!check.allowed&&<p className="text-xs text-[#E3A19A]">{check.reason}</p>}
-                    <button type="button" disabled={locked||!allowed} onClick={()=>{if(busy)queueActivity(activity.id);else startActivity(activity.id);setActiveTab('home');}} className="padel-control rounded-lg min-h-[44px] p-2 text-xs font-semibold disabled:opacity-50">{busy?'Queue ':'Train '}{label}</button>
+                    <button type="button" disabled={locked||!allowed} onClick={()=>{if(busy)queueActivity(activity.id);else startActivity(activity.id);setActiveTab('home');}} className="padel-control rounded-lg min-h-[44px] p-2 text-xs font-semibold disabled:opacity-50">{busy?'Queue ':'Train '}{activity.shortLabel}</button>
                   </div>;
                 })}
               </div>
@@ -89,6 +94,7 @@ export function TechniquePaths() {
             </div>}
             <details><summary className="min-h-[44px] cursor-pointer flex items-center text-xs font-bold text-[#E8A449]">Technique details</summary>
               <p className="text-xs text-[#D4C9BC]">{perk.effectSummary}</p>
+              {(perk.id==='perk_precision_lob'||perk.id==='perk_overhead_placement')&&<p className="text-xs text-[#C6BCB0] mt-1">{perk.counterplay}</p>}
               <p className="text-xs text-[#C6BCB0] mt-1">Current model: contextual point-chance boost, {perk.cooldownPoints}-point cooldown. Detailed shot behavior is a design goal, not a guaranteed outcome.</p>
             </details>
           </div>;

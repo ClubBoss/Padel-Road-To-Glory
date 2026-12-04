@@ -146,6 +146,7 @@ export interface ActivityCompletionReceipt {
   careerXpEarned: number;
   skillXpEarned: Partial<Record<SkillId, number>>;
   techniquePracticeEarned?: number;
+  techniquePracticeGains?: Record<string, number>;
   reputationEarned: number;
   needsDelta: Partial<ReadinessState>;
   queuedNextActivityName?: string;
@@ -334,6 +335,7 @@ export interface PerkDef {
   counterplay: string;
   prerequisiteAxis?: { axis: PrimaryAxisId; value: number };
   prerequisiteSkill?: { skill: SkillId; level: number };
+  prerequisitePerk?: { id: string; level: number };
 }
 
 export interface PartnerProfileDef {

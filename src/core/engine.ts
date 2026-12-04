@@ -11,7 +11,7 @@
  */
 
 import type { ActivityDef } from './types';
-import { settleLobPractice } from './builds/techniquePractice';
+import { LOB_PERK_ID, settleTargetedPractice } from './builds/techniquePractice';
 import { HOMES, homeId } from './progression/housing';
 import {
   ACTIVITIES_CATALOG,
@@ -419,7 +419,7 @@ function settleActiveActivity(
 
   const nextReadiness = applyReadinessDelta(state.readiness, appliedDelta);
   const nextSkills = addSkillXp(state.skills, skillXpEarned);
-  const techniquePractice = settleLobPractice(state, act.id, safeUnits);
+  const techniquePractice = settleTargetedPractice(state, act.id, safeUnits);
   const careerUp = addCareerXp(
     state.careerLevel,
     state.careerXp,
@@ -459,7 +459,8 @@ function settleActiveActivity(
     cashEarnedCents,
     careerXpEarned,
     skillXpEarned,
-    ...(techniquePractice.earned > 0 ? { techniquePracticeEarned: techniquePractice.earned } : {}),
+    ...(Object.keys(techniquePractice.gains).length ? { techniquePracticeGains: techniquePractice.gains } : {}),
+    ...(techniquePractice.gains[LOB_PERK_ID] ? { techniquePracticeEarned: techniquePractice.gains[LOB_PERK_ID] } : {}),
     reputationEarned: repGain,
     needsDelta: appliedDelta,
   };

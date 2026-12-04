@@ -5,7 +5,7 @@
 
 import { PERKS_CATALOG } from '../../content/catalogs/gameCatalog';
 import type { AthleteState, PerkDef } from '../types';
-import { LOB_PERK_ID, LOB_LEARNING_TARGET, lobPracticeProgress } from './techniquePractice';
+import { techniqueLearningTarget, techniquePracticeProgress } from './techniquePractice';
 
 export function isPerkUnlocked(
   state: AthleteState,
@@ -38,8 +38,14 @@ export function isPerkUnlocked(
     }
   }
 
-  if (perkId === LOB_PERK_ID && lobPracticeProgress(state) < LOB_LEARNING_TARGET) {
-    return { unlocked: false, reason: 'Practice effort: ' + lobPracticeProgress(state) + '/' + LOB_LEARNING_TARGET + '. Home control builds foundations; court drills complete the technique.' };
+  if (perk.prerequisitePerk) {
+    const { id, level } = perk.prerequisitePerk;
+    const current = state.perkMastery[id]?.level ?? 0;
+    if (current < level) return { unlocked: false, reason: 'Requires ' + PERKS_CATALOG[id]?.name + ' mastery Lv ' + level + ' (currently ' + current + ').' };
+  }
+  const target = techniqueLearningTarget(perkId);
+  if (techniquePracticeProgress(state, perkId) < target) {
+    return { unlocked: false, reason: 'Practice effort: ' + techniquePracticeProgress(state, perkId) + '/' + target + '. Choose a relevant training route.' };
   }
   return { unlocked: true };
 }

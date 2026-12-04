@@ -1,7 +1,7 @@
 import { Bed, CheckCircle2, Clock, DoorOpen, House, MapPin, Monitor, X } from 'lucide-react';
 import { useEffect, useState } from 'react';
 import { useGameStore } from '../../application/store/gameStore';
-import { ACTIVITIES_CATALOG, COACH_PROFILE } from '../../content/catalogs/gameCatalog';
+import { ACTIVITIES_CATALOG, COACH_PROFILE, PERKS_CATALOG } from '../../content/catalogs/gameCatalog';
 import { LifeOpportunities } from '../components/LifeOpportunities';
 import { CareerJourney } from '../components/CareerJourney';
 import { isFeatureUnlocked } from '../../core/discovery/discovery';
@@ -157,7 +157,7 @@ export function HomeScreen() {
           </span>
         </div>
       )}
-      {!state.activeActivity && receipt && (receipt.techniquePracticeEarned ?? 0) > 0 && <p role="status" className="mx-3 text-xs text-[#C6BCB0]">Precision Lob: +{receipt.techniquePracticeEarned} practice progress. Check Athlete techniques.</p>}
+      {!state.activeActivity && receipt && Object.entries(receipt.techniquePracticeGains ?? ((receipt.techniquePracticeEarned??0)>0?{perk_precision_lob:receipt.techniquePracticeEarned!}:{})).map(([id,earned])=><p key={id} role="status" className="mx-3 text-xs text-[#C6BCB0]">{PERKS_CATALOG[id]?.name??id}: +{earned} practice progress. Check Athlete techniques.</p>)}
 
       {receipt?.activityId==='train_wall_drills' && !state.activeActivity && state.league.totalPlayed===0 && <details data-testid="first-lob-discovery" className="mx-3 rounded-lg padel-panel border px-3 py-1">
         <summary className="min-h-[44px] flex items-center cursor-pointer text-xs font-bold text-[#E8A449]">Court note: your first lob</summary>

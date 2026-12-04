@@ -222,6 +222,28 @@ export const ACTIVITIES_CATALOG: Record<string, ActivityDef> = {
     zeroCashSafe: true,
   },
 
+  train_net_patterns: {
+    id: 'train_net_patterns',
+    name: 'Net & Overhead Patterns',
+    shortLabel: 'Net Patterns',
+    category: 'training',
+    trainingFocus: 'technical',
+    location: 'court',
+    description: 'Practice net volleys and controlled overhead placement. Builds Net Poach mastery and Overhead Placement technique.',
+    durationSec: 20,
+    discreteUnits: 4,
+    costCents: 0,
+    basePayCents: 0,
+    careerXp: 24,
+    reputationGain: 0,
+    readinessDelta: { energy: -14, nutrition: -8, morale: 4, fatigue: 10 },
+    skillXp: { court_technique: 12, power_hitting: 16 },
+    primaryAxisBoostHint: 'power',
+    minEnergyRequired: 14,
+    maxFatigueAllowed: 85,
+    zeroCashSafe: true,
+  },
+
   // --- STRENGTH TRAINING ---
   train_strength_circuit: {
     id: 'train_strength_circuit',
@@ -758,6 +780,19 @@ export const PERKS_CATALOG: Record<string, PerkDef> = {
     tradeoffSummary: 'Uses two capacity slots that could support a different situation.',
     counterplay: 'Strong overhead opponents can still win lob points.',
     prerequisiteAxis: { axis: 'control', value: 6 },
+  },
+  perk_overhead_placement: {
+    id: 'perk_overhead_placement',
+    name: 'Overhead Placement',
+    archetype: 'power_attacker',
+    capacityCost: 2,
+    cooldownPoints: 4,
+    triggerContext: 'When the point calls for a smash',
+    effectSummary: 'Improves smash-point chances; mastery helps, while fatigue and quick rival coverage reduce the benefit.',
+    tradeoffSummary: 'Two capacity slots and a cooldown. No bonus outside smash contexts.',
+    counterplay: 'Quick opponents and your own fatigue limit the placement advantage.',
+    prerequisiteAxis: { axis: 'power', value: 8 },
+    prerequisitePerk: { id: 'perk_net_poach', level: 2 },
   },
 };
 

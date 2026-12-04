@@ -407,6 +407,11 @@ try {
   // Inspect actual new technique UI without changing this career's build or economy.
   await page.getByRole('tab',{name:/^Perks/}).click();
   await page.getByTestId('technique-paths').waitFor();
+  await page.getByRole('button',{name:/Power \d+/}).click();
+  const advanced=page.getByTestId('technique-perk_overhead_placement');
+  await advanced.getByTestId('technique-dependency').waitFor();
+  assert.match(await advanced.innerText(),/Net Poach Timing mastery/);
+  await page.screenshot({path:evidence+'/w10-power-dependency-393.png',fullPage:true});
   await page.getByRole('button',{name:/Control \d+/}).click();
   const lob = page.getByTestId('technique-perk_precision_lob');
   await lob.waitFor();
