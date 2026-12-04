@@ -1,5 +1,6 @@
 import { Check, Package, ShoppingBag } from 'lucide-react';
 import { useState } from 'react';
+import { TownMap } from '../components/TownMap';
 import { useGameStore } from '../../application/store/gameStore';
 import {
   COACH_PROFILE,
@@ -14,7 +15,7 @@ import { ArchetypeBadge } from '../components/ArchetypeBadge';
 import { NpcPortrait } from '../components/NpcPortrait';
 import { RacketThumbnail } from '../components/RacketThumbnail';
 
-type TownSection = 'shop' | 'people';
+type TownSection = 'map' | 'shop' | 'people';
 type ShopFilter = 'all' | 'rackets' | 'home';
 
 export function WorldScreen() {
@@ -26,7 +27,7 @@ export function WorldScreen() {
   const cmdEquipOwnedItem = useGameStore((s) => s.cmdEquipOwnedItem);
   const cmdSelectPartner = useGameStore((s) => s.cmdSelectPartner);
 
-  const [section, setSection] = useState<TownSection>('shop');
+  const [section, setSection] = useState<TownSection>(shopFocusItemId ? 'shop' : 'map');
   const [filter, setFilter] = useState<ShopFilter>('all');
 
   const spendable = getDiscretionaryCashCents(state.economy);
@@ -48,8 +49,10 @@ export function WorldScreen() {
       <div
         role="tablist"
         aria-label="Town sections"
-        className="grid grid-cols-2 gap-1.5 bg-[#191624] p-1 rounded-xl border border-[#FFE8C8]/10"
+        className="grid grid-cols-3 gap-1.5 bg-[#191624] p-1 rounded-xl border border-[#FFE8C8]/10"
       >
+        <button type="button" role="tab" aria-selected={section === 'map'} onClick={() => setSection('map')}
+          className={'min-h-[44px] rounded-lg text-xs font-bold ' + (section === 'map' ? 'bg-[#E8A449] text-[#14131A]' : 'text-[#B5ABA0]')}>Town map</button>
         <button
           type="button"
           role="tab"
@@ -78,7 +81,7 @@ export function WorldScreen() {
         </button>
       </div>
 
-      {section === 'shop' ? (
+      {section === 'map' ? <TownMap onShop={() => setSection('shop')}/> : section === 'shop' ? (
         <>
           {/* Spare Cash Header & Filter */}
           <div className="flex items-center justify-between gap-2 text-xs px-0.5">
