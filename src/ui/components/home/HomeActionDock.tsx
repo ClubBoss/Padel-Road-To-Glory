@@ -103,18 +103,18 @@ export function HomeActionDock({
       )}
 
       {routinesUnlocked(state) && !isBusy && state.activityQueue.length === 0 && (
-        <details className="rounded-xl bg-[#1C1929] border border-[#FFE8C8]/12 px-3 py-2" data-testid="earned-routines">
+        <details className="rounded-xl padel-panel border px-3 py-2" data-testid="earned-routines">
           <summary className="cursor-pointer min-h-[44px] text-sm font-semibold text-[#F5EFE6]">Training routines <span className="text-xs text-[#62BF94]">Unlocked</span></summary>
           <p className="text-xs text-[#B5ABA0] mb-2">One recovery, one free meal and one drill. Stops after three activities or if requirements fail. No automatic spending.</p>
           <div className="grid grid-cols-3 gap-1.5">
             {ROUTINES.map(r => <button type="button" key={r.id} data-testid={'routine-' + r.id} onClick={() => cmdStartRoutine(r.id)}
-              className="min-h-[44px] rounded-lg bg-[#29243C] text-xs font-bold text-[#F5EFE6]">{r.id === 'technical' ? 'Technique' : r.id === 'power' ? 'Power' : 'Agility'}</button>)}
+              className="min-h-[44px] rounded-lg padel-control text-xs font-bold text-[#F5EFE6]">{r.id === 'technical' ? 'Technique' : r.id === 'power' ? 'Power' : 'Agility'}</button>)}
           </div>
         </details>
       )}
       {!isBusy ? (
         /* IDLE: Single Clear Primary Recommended Action + Quick Secondary Row */
-        <div className="rounded-2xl bg-[#1C1929] border border-[#FFE8C8]/14 p-3 flex flex-col gap-2.5">
+        <div className="rounded-xl padel-panel border p-3 flex flex-col gap-2.5">
           <div className="flex items-start justify-between gap-2">
             <div className="min-w-0">
               <div className="text-[11px] font-semibold text-[#E8A449] truncate">
@@ -197,7 +197,7 @@ export function HomeActionDock({
         </div>
       ) : (
         /* BUSY: Up Next Queue Strip + >= 3 Useful Management Actions While Busy */
-        <div className="rounded-2xl bg-[#1C1929] border border-[#FFE8C8]/14 p-3 flex flex-col gap-2.5">
+        <div className="rounded-xl padel-panel border p-3 flex flex-col gap-2.5">
           {/* Up Next Queue Strip */}
           <div className="flex flex-col gap-1.5">
             <div className="flex items-center justify-between text-[11px]">

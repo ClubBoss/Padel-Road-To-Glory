@@ -70,15 +70,15 @@ export function BottomSheet({
         role="dialog"
         aria-modal="true"
         aria-label={ariaLabel ?? title}
-        className={`w-full max-w-[460px] max-h-[82dvh] flex flex-col rounded-t-2xl bg-[#191724] border-t border-x border-[#FFE8C8]/16 shadow-[0_-16px_48px_rgba(0,0,0,0.65)] safe-bottom ${
+        className={`w-full max-w-[460px] max-h-[82dvh] flex flex-col rounded-t-2xl padel-panel border-t border-x shadow-[0_-16px_48px_rgba(0,0,0,0.65)] safe-bottom ${
           reducedMotion ? '' : 'transition-transform duration-150'
         }`}
       >
-        <div className="px-4 pt-3 pb-2.5 border-b border-[#FFE8C8]/10 flex items-center justify-between gap-3 shrink-0">
+        <div className="px-4 pt-3 pb-2.5 border-b border-[var(--padel-line)] flex items-center justify-between gap-3 shrink-0">
           <div className="min-w-0">
-            <h2 className="text-sm font-bold text-[#F5EFE6] truncate">{title}</h2>
+            <h2 className="text-base font-bold text-[var(--padel-paper)] break-words">{title}</h2>
             {subtitle && (
-              <p className="text-xs text-[#B5ABA0] truncate mt-0.5">{subtitle}</p>
+              <p className="text-xs text-[var(--padel-muted)] mt-0.5">{subtitle}</p>
             )}
           </div>
           <button

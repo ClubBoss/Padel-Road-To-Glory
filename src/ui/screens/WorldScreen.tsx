@@ -57,19 +57,19 @@ export function WorldScreen() {
       <div
         role="tablist"
         aria-label="Town sections"
-        className="grid grid-cols-3 gap-1.5 bg-[#191624] p-1 rounded-xl border border-[#FFE8C8]/10"
+        className="grid grid-cols-3 gap-1.5 padel-panel p-1 rounded-xl border"
       >
         <button type="button" role="tab" aria-selected={section === 'map'} onClick={() => setSection('map')}
-          className={'min-h-[44px] rounded-lg text-xs font-bold ' + (section === 'map' ? 'bg-[#E8A449] text-[#14131A]' : 'text-[#B5ABA0]')}>Town map</button>
+          className={'min-h-[44px] rounded-lg padel-control text-xs font-bold ' + (section === 'map' ? '' : 'hover:brightness-125')}>Town map</button>
         <button
           type="button"
           role="tab"
           aria-selected={section === 'shop'}
           onClick={() => setSection('shop')}
-          className={`min-h-[44px] rounded-lg text-xs font-bold transition-colors ${
+          className={`min-h-[44px] rounded-lg padel-control text-xs font-bold transition-colors ${
             section === 'shop'
-              ? 'bg-[#E8A449] text-[#14131A]'
-              : 'text-[#B5ABA0] hover:text-[#F5EFE6]'
+              ? ''
+              : 'hover:brightness-125'
           }`}
         >
           Pro &amp; Room Shop
@@ -79,10 +79,10 @@ export function WorldScreen() {
           role="tab"
           aria-selected={section === 'people'}
           onClick={() => setSection('people')}
-          className={`min-h-[44px] rounded-lg text-xs font-bold transition-colors ${
+          className={`min-h-[44px] rounded-lg padel-control text-xs font-bold transition-colors ${
             section === 'people'
-              ? 'bg-[#E8A449] text-[#14131A]'
-              : 'text-[#B5ABA0] hover:text-[#F5EFE6]'
+              ? ''
+              : 'hover:brightness-125'
           }`}
         >
           Club People (4)
@@ -112,7 +112,7 @@ export function WorldScreen() {
                   key={id}
                   type="button"
                   onClick={() => setFilter(id)}
-                  className={`min-h-[34px] px-2.5 rounded-lg text-[11px] font-semibold ${
+                  className={`min-h-[44px] min-w-[44px] px-2 rounded-lg text-[11px] font-semibold ${
                     filter === id
                       ? 'bg-[#2C2742] text-[#E8A449]'
                       : 'text-[#9A9086] hover:text-[#F5EFE6]'
@@ -152,7 +152,7 @@ export function WorldScreen() {
                       <button
                         type="button"
                         onClick={() => cmdCancelDelivery(del.orderId)}
-                        className="min-h-[36px] px-2.5 rounded-lg border border-[#E37A74]/35 text-xs text-[#E37A74]"
+                        className="min-h-[44px] px-2.5 rounded-lg border border-[#E37A74]/35 text-xs text-[#E37A74]"
                       >
                         Refund
                       </button>
@@ -178,10 +178,10 @@ export function WorldScreen() {
                 <article
                   key={item.id}
                   data-testid={`shop-item-${item.id}`}
-                  className={`rounded-2xl p-3.5 border flex flex-col gap-2.5 ${
+                  className={`rounded-xl padel-panel p-3 border flex flex-col gap-2.5 ${
                     focused
-                      ? 'bg-[#241F36] border-[#E8A449]'
-                      : 'bg-[#181524] border-[#FFE8C8]/12'
+                      ? 'ring-1 ring-[var(--padel-sand)]'
+                      : ''
                   }`}
                 >
                   <div className="flex items-start justify-between gap-2.5">
@@ -196,7 +196,7 @@ export function WorldScreen() {
                         />
                       ) : null}
                       <div className="min-w-0">
-                        <div className="text-sm font-bold text-[#F5EFE6] truncate">
+                        <div className="text-sm font-bold text-[#F5EFE6] break-words">
                           {item.name}
                         </div>
                         <div className="text-[11px] text-[#A89E94]">
@@ -220,7 +220,7 @@ export function WorldScreen() {
                   <p className="text-xs text-[#C6BCB0] leading-snug">{item.description}</p>
 
                   {diffLines.length > 0 && !equipped && (
-                    <div className="rounded-xl bg-[#12101A] px-3 py-2 flex flex-col gap-1">
+                    <div className="rounded-lg padel-inset border px-3 py-2 flex flex-col gap-1">
                       {diffLines.map((line) => (
                         <div
                           key={line.label}
@@ -292,7 +292,7 @@ export function WorldScreen() {
       ) : (
         /* Municipal Club People: Coach Elena + 3 Candidate Doubles Partners */
         <div className="flex flex-col gap-2.5">
-          <article className="rounded-2xl bg-[#1D192B] border border-[#E8A449]/35 p-3.5 flex items-start gap-3">
+          <article className="rounded-xl padel-panel border p-3.5 flex items-start gap-3">
             <NpcPortrait
               portraitKey={COACH_PROFILE.portraitKey}
               alt={COACH_PROFILE.name}
@@ -315,13 +315,13 @@ export function WorldScreen() {
             return (
               <article
                 key={partner.id}
-                className="rounded-2xl bg-[#181524] border border-[#FFE8C8]/12 p-3.5 flex flex-col gap-2"
+                className="rounded-xl padel-panel border p-3.5 flex flex-col gap-2"
               >
                 <div className="flex items-start justify-between gap-2">
                   <div className="flex items-center gap-2.5 min-w-0">
                     <NpcPortrait portraitKey={partner.portraitKey} alt={partner.name} size={46} />
                     <div className="min-w-0">
-                      <div className="text-sm font-bold text-[#F5EFE6] truncate">
+                      <div className="text-sm font-bold text-[#F5EFE6] break-words">
                         {partner.name} · &ldquo;{partner.nickname}&rdquo;
                       </div>
                       <ArchetypeBadge archetype={partner.archetype} compact />
@@ -344,7 +344,7 @@ export function WorldScreen() {
                 <div className="flex items-center justify-between gap-2 text-[11px] text-[#9A9086]">
                   <span className="text-xs">{paired ? "Active partner" : "Available to pair"}</span>
                   {paired ? (
-                    <button type="button" data-testid="train-with-partner" disabled={!canStartActivity(state, 'train_partner_session').allowed} onClick={() => { startActivity('train_partner_session'); navigate('home'); }} className="min-h-[44px] rounded-lg px-3 bg-[#27223B] font-bold disabled:opacity-50">Train together</button>
+                    <button type="button" data-testid="train-with-partner" disabled={!canStartActivity(state, 'train_partner_session').allowed} onClick={() => { startActivity('train_partner_session'); navigate('home'); }} className="min-h-[44px] rounded-lg px-3 padel-control font-bold disabled:opacity-50">Train together</button>
                   ) : (
                     <button
                       type="button"

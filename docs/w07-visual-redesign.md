@@ -4,7 +4,7 @@
 
 The baseline recorded a diagram-style court in both Phaser formation and SVG playback. The two surfaces disagreed on perspective, and circular tokens offered little identity. Court presentation came first because players see it at entry and in every match and replay. The old room had usable object interactions but little lighting or architectural context. Town repeated a generic building shape inside a road grid. Town navigation, league setup, progression and settlement were already functional and served as regression baselines.
 
-The original browser fixture evidence is in Actions run 47401169735. The baseline run is from c5990daa7ceae5881b7958658986070223cd1ff0. The integrated main baseline is 2b12f7ffd53a4d43c88f2b855f58e35fbfe72315.
+The original browser fixture evidence is in Actions run 47401169735. The baseline run is from c5990daa7ceae5881b7958658986070223cd1ff0. The integrated main baseline is 2b12f7ffd53a4d43c88f2b855f58e35fbfe72315 with the same Git tree.
 
 ## Direction and production rules
 
@@ -27,7 +27,7 @@ Furniture upgrade tiers, at-home hero poses, portraits, procedural rackets and o
 - Town destination buttons still route to the same sheets, discovery checks, transactions and prepared activities.
 - Home retains equipment, upgrades, delivery, career display, away-state suppression and activity-specific poses.
 - Formation and live match now use one court renderer. Match playback is driven by the existing point and rally contracts, while equipment, probabilities, rewards and save V3 stay in the same domain modules.
-- Title, primary navigation, HUD, court controls and scoreboard use the revised palette. Athlete skills, NPC detail, shop comparisons, dialogs, personal projects, and tournament screens retain their existing functional layouts. A full production pass over those screens is pending.
+- Title, primary navigation, HUD, activity controls, athlete skills, NPC cards, shop comparisons, sheets, projects, contracts, brackets and playback use the revised palette. Key changes include score and playback controls above the court, readable labels in the shop, a narrower bracket layout at 320px and progress meters in projects. A full portrait, furnishing and activity vignette pass remains open.
 
 ## Atlas evidence updates
 

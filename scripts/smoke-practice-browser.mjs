@@ -27,6 +27,12 @@ try {
       await newcomer.screenshot({ path: evidence + '/home-' + width + '.png' });
     }
     await newcomer.setViewportSize({ width:393, height:852 });
+    await newcomer.evaluate(() => { document.documentElement.style.fontSize = '125%'; });
+    assert.equal(await newcomer.evaluate(() => document.documentElement.scrollWidth > innerWidth + 1), false);
+    const largeTextAction = await newcomer.getByTestId('primary-action-cta').boundingBox();
+    assert.ok(largeTextAction && largeTextAction.x >= 0 && largeTextAction.x + largeTextAction.width <= 394);
+    await newcomer.screenshot({path:evidence+'/home-large-text-393.png'});
+    await newcomer.evaluate(() => { document.documentElement.style.fontSize = ''; });
     const rack = await room.locator('canvas').boundingBox();
     assert.ok(rack);
     await newcomer.mouse.click(rack.x + rack.width * 170 / 576, rack.y + rack.height * 141 / 448);
@@ -99,6 +105,12 @@ try {
   await page.setViewportSize({ width:393, height:852 });
   await page.screenshot({ path: evidence + '/01-formation-393.png', fullPage: true });
   await audit('court-formation');
+  await page.emulateMedia({ reducedMotion:'reduce' });
+  await page.getByTestId('start-practice-match').click();
+  await page.getByRole('button', { name:'Play', exact:true }).waitFor();
+  assert.equal(await page.getByTestId('rally-court').locator('animateMotion').count(),0);
+  await page.getByRole('button', { name:'Formation', exact:true }).click();
+  await page.emulateMedia({ reducedMotion:'no-preference' });
   await page.getByTestId('start-practice-match').click();
   const match = page.getByTestId('practice-match');
   await match.waitFor();

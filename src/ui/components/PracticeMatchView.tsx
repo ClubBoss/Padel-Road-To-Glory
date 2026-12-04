@@ -78,6 +78,12 @@ export function PracticeMatchView({ match, reducedMotion, onClose, receipt, cupR
         <div className="rounded-lg bg-[#4a302e] border border-[#a57861] p-2"><div className="text-xs">{match.opponentName}</div>
           <div className="text-3xl font-bold">{score.gamesOpponent} <span className="text-base">{score.pointDisplayOpponent}</span></div></div>
       </div>
+      {!done && <div className="flex flex-wrap gap-1.5" role="group" aria-label="Playback controls">
+        <button type="button" className={buttonStyle} onClick={() => setPlaying(v => !v)}>{playing ? 'Pause' : 'Play'}</button>
+        <button type="button" className={buttonStyle} onClick={() => { setPlaying(false); setHolding(false); setStep(0); setShown(n => advancePlaybackPoint(n, match.events.length, highlights)); }}>{highlightMode ? 'Next highlight' : 'Next point'}</button>
+        <button type="button" className={buttonStyle + ' min-w-[44px]'} onClick={() => setSpeed(s => s === 1 ? 2 : s === 2 ? 4 : 1)} aria-label={'Playback speed ' + speed + 'x'}>{speed}x</button>
+        <button type="button" className={buttonStyle} onClick={() => { setPlaying(false); setHolding(false); setStep(0); setShown(match.events.length); }}>See result</button>
+      </div>}
       <div className="rounded-2xl overflow-hidden border border-[#7AB8EC]/25 bg-[#141826]">
         <RallyCourt stroke={activeStroke} point={shown} step={step} moving={playing} speed={speed} reducedMotion={reducedMotion}
           playerSide={match.playerSide} leftName={leftName} rightName={rightName} rivalNames={match.opponentName.split(' & ')} result={event}/>
@@ -100,13 +106,7 @@ export function PracticeMatchView({ match, reducedMotion, onClose, receipt, cupR
         {receipt?.contractReward && <p data-testid="contract-receipt" className="text-xs text-[#E8A449] mt-2">Season contract: {receipt.contractReward.cashCents ? formatCashCents(receipt.contractReward.cashCents) + ' earned' : 'Target not met. No penalty.'}</p>}
         {receipt && <p data-testid="career-receipt" className="mt-2 text-sm font-bold text-[#62BF94]">{formatCashCents(receipt.cashCents)} · +{receipt.xp} XP · Rating {receipt.ratingDelta > 0 ? '+' : ''}{receipt.ratingDelta}</p>}
       </div> : null}
-      <div className="flex flex-wrap gap-2">
-        {done ? <button type="button" className={buttonStyle} onClick={() => { restart(highlightMode); }}>Replay same set</button>
-          : <><button type="button" className={buttonStyle} onClick={() => setPlaying(v => !v)}>{playing ? 'Pause' : 'Play'}</button>
-          <button type="button" className={buttonStyle} onClick={() => { setPlaying(false); setHolding(false); setStep(0); setShown(n => advancePlaybackPoint(n, match.events.length, highlights)); }}>{highlightMode ? 'Next highlight' : 'Next point'}</button>
-          <button type="button" className={buttonStyle} onClick={() => setSpeed(s => s === 1 ? 2 : s === 2 ? 4 : 1)} aria-label={'Playback speed ' + speed + 'x'}>{speed}x</button>
-          <button type="button" className={buttonStyle} onClick={() => { setPlaying(false); setHolding(false); setStep(0); setShown(match.events.length); }}>See result</button></>}
-      </div>
+      {done && <button type="button" className={buttonStyle + ' self-start'} onClick={() => restart(highlightMode)}>Replay same set</button>}
     </section>
   );
 }

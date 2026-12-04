@@ -66,7 +66,7 @@ export function CareerScreen() {
   return (
     <div className="flex flex-col flex-1 pb-4">
       <figure className="padel-chrome border-b">
-        <div className="mx-auto max-w-[340px]">
+        <div className="mx-auto max-w-[278px]">
           <RallyCourt formation playerSide={preview.playerSide}
             leftName={preview.playerSide === 'left' ? preview.playerName : preview.partnerName}
             rightName={preview.playerSide === 'right' ? preview.playerName : preview.partnerName}

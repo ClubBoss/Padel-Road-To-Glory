@@ -65,7 +65,7 @@ export function CharacterScreen() {
       <div
         role="tablist"
         aria-label="Athlete profile sections"
-        className="grid grid-cols-3 gap-1.5 bg-[#191624] p-1 rounded-xl border border-[#FFE8C8]/10"
+        className="grid grid-cols-3 gap-1.5 padel-panel p-1 rounded-xl border"
       >
         {(
           [
@@ -80,11 +80,7 @@ export function CharacterScreen() {
             role="tab"
             aria-selected={subTab === id}
             onClick={() => setSubTab(id)}
-            className={`min-h-[44px] rounded-lg text-xs font-bold transition-colors ${
-              subTab === id
-                ? 'bg-[#E8A449] text-[#14131A]'
-                : 'text-[#B5ABA0] hover:text-[#F5EFE6]'
-            }`}
+            className="min-h-[44px] rounded-lg padel-control text-xs font-bold transition-colors"
           >
             {label}
           </button>
@@ -94,15 +90,12 @@ export function CharacterScreen() {
       {subTab === 'stats' && (
         <>
           {/* Permanent Primary Axes (Power, Agility, Control) */}
-          <section className="rounded-2xl bg-[#1C1929] border border-[#FFE8C8]/12 p-3.5 flex flex-col gap-2.5">
+          <section className="rounded-xl border padel-panel p-3.5 flex flex-col gap-2.5">
             <div className="flex items-center justify-between gap-2">
               <div>
                 <h2 className="text-xs font-bold uppercase tracking-wider text-[#F5EFE6]">
-                  Primary Axes (Permanent)
+                  Attributes
                 </h2>
-                <p className="text-[11px] text-[#A89E94]">
-                  Permanent abilities
-                </p>
               </div>
               {state.unspentAxisPoints > 0 && (
                 <span className="inline-flex items-center gap-1 text-xs font-bold text-[#E8A449] shrink-0">
@@ -120,7 +113,7 @@ export function CharacterScreen() {
                   <div
                     key={id}
                     data-testid={`axis-row-${id}`}
-                    className="rounded-xl bg-[#13111B] border border-[#FFE8C8]/8 p-3 flex items-center justify-between gap-3"
+                    className="rounded-lg padel-inset border p-3 flex items-center justify-between gap-3"
                   >
                     <div className="min-w-0 flex-1">
                       <div className="flex items-center gap-1.5">
@@ -154,7 +147,7 @@ export function CharacterScreen() {
           </section>
 
           {/* 6 Permanent Padel Skills */}
-          <details className="rounded-2xl bg-[#1C1929] border border-[#FFE8C8]/12 p-3.5 flex flex-col gap-2.5" data-testid="athlete-skills-details">
+          <details className="rounded-xl border padel-panel p-3.5 flex flex-col gap-2.5" data-testid="athlete-skills-details">
             <summary className="min-h-[44px] cursor-pointer flex items-center gap-1.5">
               <Dumbbell className="w-4 h-4 text-[#E8A449]" aria-hidden="true" />
               <h2 className="text-xs font-bold uppercase tracking-wider text-[#F5EFE6]">

@@ -178,3 +178,13 @@
   background-color: var(--padel-raised);
   border-color: var(--padel-sand);
 }
+
+.padel-panel {
+  background-color: var(--padel-panel);
+  border-color: var(--padel-line);
+}
+
+.padel-inset {
+  background-color: var(--padel-ink);
+  border-color: #4c625d;
+}
