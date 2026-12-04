@@ -1,7 +1,7 @@
 import { advancePlaybackPoint, highlightPoints, nextPlaybackPoint } from '../../core/match/highlights';
 import { RallyCourt } from './RallyCourt';
 import { useEffect, useState } from 'react';
-import type { CupReceipt } from '../../core/match/regionalCup';
+import { cupName,cupRoundName,cupRoundCount,type CupReceipt } from '../../core/match/regionalCup';
 import type { CareerMatchReceipt } from '../../core/match/localLeague';
 import { formatCashCents } from '../../core/economy/ledger';
 import { initialPracticeScore, type PracticeMatch } from '../../core/match/practiceMatch';
@@ -66,7 +66,7 @@ export function PracticeMatchView({ match, reducedMotion, onClose, receipt, cupR
   return (
     <section className="flex flex-col gap-3 px-3 py-3 text-[#F5EFE6]" data-testid="practice-match">
       <div className="flex items-center justify-between gap-2">
-        <div><h2 className="text-base font-bold">{cupReceipt ? 'Regional Cup - '+(cupReceipt.round===0?'Semifinal':'Final') : receipt ? (receipt.competitionName ?? 'Local league') : 'Club practice'}</h2>
+        <div><h2 className="text-base font-bold">{cupReceipt ? cupName(cupReceipt.tier)+' - '+cupRoundName(cupReceipt.tier,cupReceipt.round) : receipt ? (receipt.competitionName ?? 'Local league') : 'Club practice'}</h2>
           <p className="text-xs text-[#B5ABA0]">Short set to 4, golden point, tiebreak at 4-4. {receipt || cupReceipt ? 'Result saved before playback.' : 'No career rewards.'} {match.plan ? 'Plan: ' + match.plan.replaceAll('_', ' ') + '.' : ''}</p></div>
         <button type="button" onClick={onClose} className={buttonStyle}>Formation</button>
       </div>
@@ -96,7 +96,7 @@ export function PracticeMatchView({ match, reducedMotion, onClose, receipt, cupR
         <p className="text-xs text-[#B5ABA0] mt-2">Team coverage boosts: {teamCovers}. Side gaps: {teamGaps}.</p>
         {leadingLoss && <div className="mt-3 rounded-lg bg-[#13111B] p-2.5"><div className="text-xs font-semibold text-[#E8A449]">Most frequent lost-point outcome: {leadingLoss[0].replaceAll('_', ' ')} ({leadingLoss[1]})</div><p className="text-xs mt-1">{practiceHints[leadingLoss[0]]}</p></div>}
         <p className="text-xs text-[#B5ABA0] mt-2">Compare another partner, train, or recover before trying again. These are experiments, not guaranteed fixes. {receipt || cupReceipt ? 'Replay never grants rewards again.' : 'No cash, XP or rating.'}</p>
-        {cupReceipt && <p data-testid="cup-receipt" className="mt-2 text-sm font-bold text-[#62BF94]">{formatCashCents(cupReceipt.cashCents)} · +{cupReceipt.xp} XP · {cupReceipt.match.winner==='opponent_pair'?'Eliminated':cupReceipt.round===1?'Cup champion':'Final qualified'}</p>}
+        {cupReceipt && <p data-testid="cup-receipt" className="mt-2 text-sm font-bold text-[#62BF94]">{formatCashCents(cupReceipt.cashCents)} · +{cupReceipt.xp} XP · {cupReceipt.match.winner==='opponent_pair'?'Eliminated':cupReceipt.round===cupRoundCount(cupReceipt.tier)-1?'Cup champion':'Next round qualified'}</p>}
         {receipt?.contractReward && <p data-testid="contract-receipt" className="text-xs text-[#E8A449] mt-2">Season contract: {receipt.contractReward.cashCents ? formatCashCents(receipt.contractReward.cashCents) + ' earned' : 'Target not met. No penalty.'}</p>}
         {receipt && <p data-testid="career-receipt" className="mt-2 text-sm font-bold text-[#62BF94]">{formatCashCents(receipt.cashCents)} · +{receipt.xp} XP · Rating {receipt.ratingDelta > 0 ? '+' : ''}{receipt.ratingDelta}</p>}
       </div> : null}
