@@ -3,8 +3,10 @@
  * Pure TypeScript — zero React, Phaser, or browser runtime dependencies.
  */
 
+import type { LeagueProgress } from './match/localLeague';
+
 export const PRODUCT_ID = 'padel-road-to-glory' as const;
-export const SAVE_SCHEMA_VERSION = 1;
+export const SAVE_SCHEMA_VERSION = 2;
 export const MAX_OFFLINE_ELAPSED_MS = 8 * 60 * 60 * 1000; // 8 hours bounded offline cap
 export const MAX_ACTIVITY_QUEUE_LENGTH = 2;
 
@@ -211,6 +213,7 @@ export interface AthleteState {
   settings: UserSettings;
   offlineSummary: OfflineSummary | null;
   rngCounter: number;
+  league: LeagueProgress;
 }
 
 export interface SaveEnvelope {

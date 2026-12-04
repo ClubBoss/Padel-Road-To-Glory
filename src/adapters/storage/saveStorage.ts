@@ -9,6 +9,7 @@
  *   monotonic saveRevision, and single-writer cross-tab lease protection.
  */
 
+import { createLeagueProgress, isLeagueProgress } from '../../core/match/localLeague';
 import { syncDiscoveryState } from '../../core/discovery/discovery';
 import {
   PRODUCT_ID,
@@ -119,6 +120,7 @@ export function validateAthleteState(raw: unknown): raw is AthleteState {
   if (!Array.isArray(s.ownedItemIds) || !s.equippedItems || typeof s.equippedItems !== 'object') {
     return false;
   }
+  if (s.schemaVersion >= 2 && !isLeagueProgress(s.league)) return false;
   return true;
 }
 
@@ -129,6 +131,7 @@ export function migrateAthleteState(raw: unknown): AthleteState | null {
     ...state,
     productId: PRODUCT_ID,
     schemaVersion: SAVE_SCHEMA_VERSION,
+    league: state.schemaVersion < 2 ? createLeagueProgress() : state.league,
     saveRevision:
       typeof state.saveRevision === 'number' && state.saveRevision >= 1 ? state.saveRevision : 1,
     activityQueue: Array.isArray(state.activityQueue) ? state.activityQueue : [],
@@ -353,7 +356,7 @@ export class BrowserSaveStorageAdapter implements StorageAdapter {
       }
     }
 
-    if (futureSchemaFound && !bestPrimary) {
+    if (futureSchemaFound) {
       return {
         state: null,
         recoveredFromBackup: false,

@@ -36,6 +36,7 @@ import {
   startActivity,
   stopActiveActivity,
 } from '../../core/engine';
+import { playLocalFixture, type FixtureId, type CareerMatchReceipt } from '../../core/match/localLeague';
 import { createCourtPracticePreviewSnapshot } from '../../core/match/contracts';
 import type {
   AthleteState,
@@ -72,6 +73,7 @@ interface GameStoreState {
   futureSchemaLocked: boolean;
   futureSchemaVersion: number | null;
   multiTabConflict: boolean;
+  careerMatchSaving: boolean;
   storageNotice: string | null;
   selectedRoomHotspot: RoomHotspotId | null;
   roomCameraMode: RoomCameraMode;
@@ -104,6 +106,7 @@ interface GameStoreState {
   cmdSelectPartner: (partnerId: string) => void;
   cmdSetPreferredSide: (side: CourtSide) => void;
   cmdRecordCourtPreviewVisit: () => void;
+  cmdPlayCareerMatch: (fixtureId: FixtureId) => Promise<CareerMatchReceipt | null>;
   cmdSetGuidanceSkipped: (skipped: boolean) => void;
   cmdMarkFeatureSeen: (feature: FeatureId) => void;
   cmdMarkCoachIntroSeen: () => void;
@@ -185,7 +188,7 @@ function scheduleSave(
 
   const doSave = async () => {
     const store = get();
-    if (store.futureSchemaLocked || store.multiTabConflict) return;
+    if (store.futureSchemaLocked || store.multiTabConflict || store.careerMatchSaving) return;
     try {
       const res = await activeStorage.save(store.state, activeClock.now());
       if (res.saved) {
@@ -225,6 +228,7 @@ function scheduleSave(
 
 function isWriteLocked(get: () => GameStoreState): boolean {
   const s = get();
+  if (s.careerMatchSaving) return true;
   if (s.futureSchemaLocked || s.multiTabConflict) {
     s.pushToast(
       s.storageNotice ?? 'Save is currently in read-only safety mode. Reload to continue.',
@@ -246,6 +250,7 @@ export const useGameStore = create<GameStoreState>((set, get) => ({
   futureSchemaLocked: false,
   futureSchemaVersion: null,
   multiTabConflict: false,
+  careerMatchSaving: false,
   storageNotice: null,
   selectedRoomHotspot: null,
   roomCameraMode: 'my_room',
@@ -347,7 +352,7 @@ export const useGameStore = create<GameStoreState>((set, get) => ({
 
   tick: () => {
     const store = get();
-    if (!store.initialized) return;
+    if (!store.initialized || store.careerMatchSaving) return;
     const nowMs = activeClock.now();
     const prev = store.state;
     const prevOwnedCount = prev.ownedItemIds.length;
@@ -441,6 +446,7 @@ export const useGameStore = create<GameStoreState>((set, get) => ({
   },
 
   cmdContinueCareer: () => {
+    if (get().careerMatchSaving) return;
     soundFx.playTone('tap');
     const st = get().state;
     if (!st.careerStarted) {
@@ -660,8 +666,34 @@ export const useGameStore = create<GameStoreState>((set, get) => ({
     scheduleSave(get, set);
   },
 
+  cmdPlayCareerMatch: async (fixtureId) => {
+    if (isWriteLocked(get)) return null;
+    const nowMs = activeClock.now();
+    const current = processClockTick(get().state, nowMs);
+    const res = playLocalFixture(current, fixtureId, nowMs);
+    if (!res.receipt) { get().pushToast(res.error ?? 'Fixture unavailable.', 'warn'); return null; }
+    set({ careerMatchSaving: true });
+    if (saveDebounceId !== null && typeof window !== 'undefined') {
+      window.clearTimeout(saveDebounceId); saveDebounceId = null;
+    }
+    try {
+      const saved = await activeStorage.save(res.state, nowMs);
+      if (!saved.saved) throw new Error('Save not committed');
+      const next = { ...res.state, saveRevision: saved.revision };
+      set({ state: next, nowMs, careerMatchSaving: false, hasSavedCareer: true });
+      publishSceneSnapshots(next, nowMs, get().roomCameraMode);
+      tabChannel?.postMessage({ type: 'save_updated', revision: saved.revision });
+      return res.receipt;
+    } catch (err) {
+      // A partially persisted write is possible; never reveal or retry until a verified reload.
+      set({ careerMatchSaving: false, multiTabConflict: true,
+        storageNotice: err instanceof Error ? err.message : 'Fixture save uncertain. Reload before continuing.' });
+      return null;
+    }
+  },
+
   cmdRecordCourtPreviewVisit: () => {
-    if (get().futureSchemaLocked || get().multiTabConflict) return;
+    if (isWriteLocked(get)) return;
     const next = recordCourtPreviewVisit(get().state);
     recordDiagnostic('court_preview_opened', `partner=${next.selectedPartnerId}`, activeClock.now());
     set({ state: next });
@@ -682,6 +714,7 @@ export const useGameStore = create<GameStoreState>((set, get) => ({
   },
 
   cmdMarkFeatureSeen: (feature) => {
+    if (get().careerMatchSaving) return;
     const next = markFeatureSeen(get().state, feature);
     if (next !== get().state) {
       set({ state: next });
@@ -690,6 +723,7 @@ export const useGameStore = create<GameStoreState>((set, get) => ({
   },
 
   cmdMarkCoachIntroSeen: () => {
+    if (get().careerMatchSaving) return;
     if (get().state.story.coachIntroSeen) return;
     set((s) => ({
       state: { ...s.state, story: { ...s.state.story, coachIntroSeen: true } },
@@ -698,16 +732,19 @@ export const useGameStore = create<GameStoreState>((set, get) => ({
   },
 
   cmdDismissOfflineSummary: () => {
+    if (get().careerMatchSaving) return;
     set((s) => ({ state: { ...s.state, offlineSummary: null } }));
     scheduleSave(get, set);
   },
 
   cmdDismissStoppedQueueNotice: () => {
+    if (get().careerMatchSaving) return;
     set((s) => ({ state: { ...s.state, stoppedQueueNotice: null } }));
     scheduleSave(get, set);
   },
 
   cmdToggleMute: () => {
+    if (get().careerMatchSaving) return;
     const nextMuted = !get().state.settings.muted;
     soundFx.setMuted(nextMuted);
     set((s) => ({
@@ -717,6 +754,7 @@ export const useGameStore = create<GameStoreState>((set, get) => ({
   },
 
   cmdToggleReducedMotion: () => {
+    if (get().careerMatchSaving) return;
     const nextRm = !get().state.settings.reducedMotion;
     const nextState: AthleteState = {
       ...get().state,
@@ -728,6 +766,7 @@ export const useGameStore = create<GameStoreState>((set, get) => ({
   },
 
   cmdToggleTextScale: () => {
+    if (get().careerMatchSaving) return;
     const nextScale = get().state.settings.textScale === 'normal' ? 'large' : 'normal';
     set((s) => ({
       state: { ...s.state, settings: { ...s.state.settings, textScale: nextScale } },
@@ -736,6 +775,7 @@ export const useGameStore = create<GameStoreState>((set, get) => ({
   },
 
   cmdResetSave: async () => {
+    if (get().careerMatchSaving) return;
     await activeStorage.clear();
     const nowMs = activeClock.now();
     const fresh = createInitialAthleteState('cafe_runner', nowMs);
@@ -755,6 +795,7 @@ export const useGameStore = create<GameStoreState>((set, get) => ({
   },
 
   cmdImportSaveJson: async (json) => {
+    if (get().careerMatchSaving) return false;
     const res = activeStorage.importJson(json);
     if (!res.state) {
       get().pushToast(res.error ?? 'Could not import save JSON.', 'error');
@@ -780,6 +821,7 @@ export const useGameStore = create<GameStoreState>((set, get) => ({
   exportSaveJson: () => activeStorage.exportJson(get().state, activeClock.now()),
 
   reloadFromStorage: async () => {
+    if (get().careerMatchSaving) return;
     await get().boot(activeClock, activeStorage);
   },
 }));

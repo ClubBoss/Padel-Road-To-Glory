@@ -141,6 +141,7 @@ export function createInitialAthleteState(
     },
     offlineSummary: null,
     rngCounter: 0,
+    league: { rating: 100, results: [] },
   };
 }
 
@@ -315,7 +316,7 @@ function addSkillXp(
   return changed ? next : skills;
 }
 
-function addCareerXp(
+export function addCareerXp(
   careerLevel: number,
   careerXp: number,
   unspentAxisPoints: number,

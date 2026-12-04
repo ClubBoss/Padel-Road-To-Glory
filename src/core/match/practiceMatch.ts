@@ -41,7 +41,7 @@ export function initialPracticeScore(): MatchScoreState {
 }
 
 /** An isolated, non-rewarding short set. Never writes career state or grants XP. */
-export function simulatePracticeMatch(state: AthleteState, seed: string): PracticeMatch {
+export function simulatePracticeMatch(state: AthleteState, seed: string, opponent?: { name: string; axes: Readonly<PrimaryAxes> }): PracticeMatch {
   const rng = new Mulberry32Rng(seed);
   const partner = PARTNERS_CATALOG[state.selectedPartnerId] ?? PARTNERS_CATALOG.partner_mateo!;
   const racket = EQUIPMENT_CATALOG[state.equippedItems.racket]?.racketSpecs;
@@ -54,7 +54,7 @@ export function simulatePracticeMatch(state: AthleteState, seed: string): Practi
     agility: (racket?.maneuverabilityMod ?? 0) / 10,
     control: (racket?.controlMod ?? 0) / 10,
   };
-  const rivals: PrimaryAxes = { power: 6, agility: 6, control: 6 };
+  const rivals = opponent?.axes ?? { power: 6, agility: 6, control: 6 };
   const events: MatchScoreEvent[] = [];
   const lastPerk = new Map<string, number>();
   let p = 0, o = 0, gp = 0, go = 0;
@@ -128,6 +128,6 @@ export function simulatePracticeMatch(state: AthleteState, seed: string): Practi
     });
   }
   return { seed, playerName: state.athleteName, partnerName: partner.name,
-    playerSide: state.preferredSide, opponentName: 'Municipal rivals', events, winner,
+    playerSide: state.preferredSide, opponentName: opponent?.name ?? 'Municipal rivals', events, winner,
     finalScore: events[events.length - 1]!.scoreAfter };
 }

@@ -1,3 +1,5 @@
+import { canPlayLocalFixture, LOCAL_FIXTURES, nextLocalFixture, type CareerMatchReceipt } from '../../core/match/localLeague';
+import { formatCashCents } from '../../core/economy/ledger';
 import { useState } from 'react';
 import { PracticeMatchView } from '../components/PracticeMatchView';
 import { simulatePracticeMatch, type PracticeMatch } from '../../core/match/practiceMatch';
@@ -19,13 +21,20 @@ export function CareerScreen() {
   const state = useGameStore((s) => s.state);
   const [match, setMatch] = useState<PracticeMatch | null>(null);
   const [attempt, setAttempt] = useState(0);
+  const [receipt, setReceipt] = useState<CareerMatchReceipt | undefined>();
+  const saving = useGameStore(s => s.careerMatchSaving);
+  const cmdPlay = useGameStore(s => s.cmdPlayCareerMatch);
+  const locked = useGameStore(s => s.futureSchemaLocked || s.multiTabConflict);
+  const fixture = nextLocalFixture(state);
+  const unavailable = fixture ? canPlayLocalFixture(state, fixture.id) : undefined;
+  const wins = state.league.results.filter(r => r.match.winner === 'player_pair').length;
   const cmdSetPreferredSide = useGameStore((s) => s.cmdSetPreferredSide);
   const cmdSelectPartner = useGameStore((s) => s.cmdSelectPartner);
 
   const preview = createCourtPracticePreviewSnapshot(state);
   const partners = Object.values(PARTNERS_CATALOG);
 
-  if (match) return <PracticeMatchView match={match} reducedMotion={state.settings.reducedMotion} onClose={() => setMatch(null)} />;
+  if (match) return <PracticeMatchView match={match} reducedMotion={state.settings.reducedMotion} receipt={receipt} onClose={() => { setMatch(null); setReceipt(undefined); }} />;
 
   return (
     <div className="flex flex-col flex-1 pb-4">
@@ -35,6 +44,25 @@ export function CareerScreen() {
       </div>
 
       <div className="px-3 pt-3 flex flex-col gap-3">
+        <section className="rounded-2xl bg-[#1C302B] border border-[#62BF94]/30 p-3 flex flex-col gap-2" data-testid="local-league">
+          <div className="flex items-center justify-between"><h2 className="text-sm font-bold text-[#F5EFE6]">Local league</h2><span className="text-xs text-[#62BF94]" data-testid="league-rating">Rating {state.league.rating}</span></div>
+          <p className="text-xs text-[#D4C9BC]">{state.league.results.length}/3 fixtures · {wins} wins</p>
+          {fixture ? <>
+            <div className="text-sm font-semibold">{fixture.name} vs {fixture.rival}</div>
+            <p className="text-xs text-[#D4C9BC]">Free entry · win {formatCashCents(fixture.prizeCents)} · either result earns career XP. Energy -18, fuel -12.</p>
+            <button type="button" data-testid="start-career-fixture" disabled={saving || locked || Boolean(unavailable)}
+              className="min-h-[44px] rounded-xl bg-[#62BF94] text-[#14131A] text-sm font-bold disabled:opacity-50"
+              onClick={async () => { const r = await cmdPlay(fixture.id); if (r) { setReceipt(r); setMatch(r.match); } }}>
+              {saving ? 'Saving match...' : 'Play league fixture'}
+            </button>
+            {unavailable && <p className="text-xs text-[#E8A449]">{unavailable}</p>}
+          </> : <p className="text-sm font-semibold">League complete! {wins}/3 wins. More competitions will open in a future update.</p>}
+          {state.league.results.map(r => <button type="button" key={r.fixtureId} data-testid={'replay-' + r.fixtureId}
+            className="min-h-[44px] rounded-lg px-2 bg-[#141826] text-left text-xs"
+            onClick={() => { setReceipt(r); setMatch(r.match); }}>
+            {LOCAL_FIXTURES.find(f => f.id === r.fixtureId)?.name}: {r.match.finalScore.gamesPlayer}-{r.match.finalScore.gamesOpponent} · Replay
+          </button>)}
+        </section>
         {/* Free practice entry; career settlement is intentionally separate. */}
         <section
           data-testid="p00-court-preview-notice"
@@ -49,7 +77,7 @@ export function CareerScreen() {
               Play a short automatic doubles set with your current athlete, racket and partner. Practice is free and does not record career results.
             </p>
             <button type="button" data-testid="start-practice-match" className="mt-2 min-h-[44px] rounded-xl bg-[#E8A449] text-[#14131A] px-4 py-2 text-xs font-bold"
-              onClick={() => { setMatch(simulatePracticeMatch(state, String(state.createdAtMs) + ':practice:' + attempt)); setAttempt(n => n + 1); }}>
+              onClick={() => { setReceipt(undefined); setMatch(simulatePracticeMatch(state, String(state.createdAtMs) + ':practice:' + attempt)); setAttempt(n => n + 1); }}>
               Play practice set
             </button>
           </div>

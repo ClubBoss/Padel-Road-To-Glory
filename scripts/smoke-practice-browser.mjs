@@ -45,6 +45,21 @@ try {
   }
   await page.getByRole('button', { name: 'Formation', exact: true }).click();
   await page.getByTestId('start-practice-match').waitFor();
+  await page.getByTestId('start-career-fixture').click();
+  await match.waitFor();
+  await page.getByRole('button', { name: 'See result', exact: true }).click();
+  const receipt = await page.getByTestId('career-receipt').innerText();
+  await page.screenshot({ path: evidence + '/05-league-result.png', fullPage: true });
+  await page.getByRole('button', { name: 'Formation', exact: true }).click();
+  const rating = await page.getByTestId('league-rating').innerText();
+  await page.reload({ waitUntil: 'networkidle' });
+  await page.locator('nav[aria-label="Primary navigation"]').getByRole('button', { name: /Court/i }).click();
+  await page.getByTestId('replay-court_opening').click();
+  await page.getByRole('button', { name: 'See result', exact: true }).click();
+  assert.equal(await page.getByTestId('career-receipt').innerText(), receipt);
+  await page.getByRole('button', { name: 'Formation', exact: true }).click();
+  assert.equal(await page.getByTestId('league-rating').innerText(), rating);
+  await page.screenshot({ path: evidence + '/06-league-after-reload.png', fullPage: true });
   assert.deepEqual(errors, []);
   console.log('Practice smoke passed: formation, start, pause, point, result, replay, responsive widths, return.');
 } finally {
