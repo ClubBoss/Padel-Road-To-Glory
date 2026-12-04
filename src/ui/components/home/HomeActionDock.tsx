@@ -115,20 +115,10 @@ export function HomeActionDock({
       {!isBusy ? (
         /* IDLE: Single Clear Primary Recommended Action + Quick Secondary Row */
         <div className="rounded-xl padel-panel border p-3 flex flex-col gap-2.5">
-          <div className="flex items-start justify-between gap-2">
-            <div className="min-w-0">
-              <div className="text-[11px] font-semibold text-[#E8A449] truncate">
-                Suggested · {primary.eyebrow}
-              </div>
-              <h2 className="text-sm font-bold text-[#F5EFE6] leading-snug mt-0.5 truncate">
-                {primary.title}
-              </h2>
-              <p className="text-xs text-[#C6BCB0] leading-snug mt-0.5 line-clamp-2">
-                {primary.detail}
-              </p>
-            </div>
+          <div className="home-next-title">
+            <h2>{primary.title}</h2>
+            <span>{primary.eyebrow}</span>
           </div>
-
           <div className="flex items-center gap-2">
             <button
               type="button"
@@ -152,7 +142,6 @@ export function HomeActionDock({
 
           {alternatives.length > 0 && (
             <div className="flex flex-col gap-1.5">
-              <div className="text-[11px] text-[#B5ABA0]">Or choose your own plan</div>
               <div className="grid grid-cols-2 gap-1.5">
                 {alternatives.map(option => (
                   <button key={option.id} type="button" data-testid={`home-alternative-${option.id}`}
@@ -165,6 +154,10 @@ export function HomeActionDock({
               </div>
             </div>
           )}
+          <details className="home-action-note">
+            <summary>About this suggestion</summary>
+            <p>{primary.detail}</p>
+          </details>
           <div className="grid grid-cols-3 gap-1.5 pt-0.5">
             <button
               type="button"
@@ -214,11 +207,7 @@ export function HomeActionDock({
               </button>
             </div>
 
-            {state.activityQueue.length === 0 ? (
-              <div className="rounded-xl bg-[#13111B] px-3 py-2 text-xs text-[#A89E94]">
-                No follow-up queued — plan your next drill, shift, or recovery while busy.
-              </div>
-            ) : (
+            {state.activityQueue.length > 0 && (
               <div className="flex flex-col gap-1.5">
                 {state.activityQueue.map((q, idx) => {
                   const act = ACTIVITIES_CATALOG[q.activityId];
@@ -265,12 +254,12 @@ export function HomeActionDock({
                   type="button"
                   data-testid={`busy-opt-${opt.id}`}
                   onClick={() => runCommand(opt.command)}
-                  className="min-h-[48px] px-3 py-2 rounded-xl bg-[#242034] hover:bg-[#2F2A45] border border-[#FFE8C8]/10 text-left flex items-center gap-2 transition-colors"
+                  className="min-h-[44px] px-2 py-1 rounded-lg padel-control text-left flex items-center gap-2 transition-colors"
                 >
                   <Icon className="w-4 h-4 text-[#E8A449] shrink-0" aria-hidden="true" />
                   <div className="min-w-0">
                     <div className="text-xs font-bold text-[#F5EFE6] truncate">{opt.label}</div>
-                    <div className="text-[11px] text-[#A89E94] truncate">{opt.detail}</div>
+
                   </div>
                 </button>
               );

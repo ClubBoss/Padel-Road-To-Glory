@@ -18,6 +18,7 @@ import { createCourtPracticePreviewSnapshot } from '../../core/match/contracts';
 import type { CourtSide } from '../../core/types';
 import { ArchetypeBadge } from '../components/ArchetypeBadge';
 import { NpcPortrait } from '../components/NpcPortrait';
+import { athleteVisualProgress } from '../../core/progression/visualProgress';
 import { RallyCourt } from '../components/RallyCourt';
 import { RacketThumbnail } from '../components/RacketThumbnail';
 
@@ -61,13 +62,14 @@ export function CareerScreen() {
   const preview = createCourtPracticePreviewSnapshot(state);
   const partners = Object.values(PARTNERS_CATALOG);
 
-  if (match) return <PracticeMatchView match={match} reducedMotion={state.settings.reducedMotion || window.matchMedia('(prefers-reduced-motion: reduce)').matches} receipt={receipt} cupReceipt={cupReceipt} onClose={() => { setMatch(null); setReceipt(undefined); setCupReceipt(undefined); }} />;
+  const kitStage = athleteVisualProgress(state).kitStage;
+  if (match) return <PracticeMatchView match={match} kitStage={kitStage} reducedMotion={state.settings.reducedMotion || window.matchMedia('(prefers-reduced-motion: reduce)').matches} receipt={receipt} cupReceipt={cupReceipt} onClose={() => { setMatch(null); setReceipt(undefined); setCupReceipt(undefined); }} />;
 
   return (
     <div className="flex flex-col flex-1 pb-4">
       <figure className="padel-chrome border-b">
         <div className="mx-auto max-w-[278px]">
-          <RallyCourt formation playerSide={preview.playerSide}
+          <RallyCourt formation kitStage={kitStage} playerSide={preview.playerSide}
             leftName={preview.playerSide === 'left' ? preview.playerName : preview.partnerName}
             rightName={preview.playerSide === 'right' ? preview.playerName : preview.partnerName}
             rivalNames={['Rival A', 'Rival B']} />

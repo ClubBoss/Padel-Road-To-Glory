@@ -1,4 +1,4 @@
-import { CheckCircle2, Clock, X } from 'lucide-react';
+import { Bed, CheckCircle2, Clock, DoorOpen, MapPin, Monitor, X } from 'lucide-react';
 import { useEffect, useState } from 'react';
 import { useGameStore } from '../../application/store/gameStore';
 import { ACTIVITIES_CATALOG, COACH_PROFILE } from '../../content/catalogs/gameCatalog';
@@ -6,6 +6,7 @@ import { LifeOpportunities } from '../components/LifeOpportunities';
 import { CareerJourney } from '../components/CareerJourney';
 import { isFeatureUnlocked } from '../../core/discovery/discovery';
 import { formatCashCents } from '../../core/economy/ledger';
+import { ActiveActivityBar } from '../components/ActiveActivityBar';
 import { gameBridge } from '../../game/bridge/gameBridge';
 import { NpcPortrait } from '../components/NpcPortrait';
 import { PhaserCanvasHost } from '../components/PhaserCanvasHost';
@@ -15,6 +16,11 @@ import { GoalsSheet } from '../components/home/GoalsSheet';
 import { HomeActionDock } from '../components/home/HomeActionDock';
 import { RoomObjectSheet } from '../components/home/RoomObjectSheet';
 import { UpgradePreviewSheet } from '../components/home/UpgradePreviewSheet';
+
+const locationNames = {
+  home: 'My apartment', cafe: 'Neighborhood cafe', street: 'Old Town',
+  gym: 'Club gym', park: 'Seaside promenade', court: 'Municipal Court 2',
+};
 
 export function HomeScreen() {
   const state = useGameStore((s) => s.state);
@@ -53,17 +59,23 @@ export function HomeScreen() {
 
   return (
     <div className="flex flex-col flex-1 min-h-0">
-      {/* Living Pixel-Art Athlete Home Diorama */}
-      <div className="relative w-full bg-[#161420] border-b border-[#FFE8C8]/10">
+      <figure className="home-diorama">
         <PhaserCanvasHost />
-        {!isFollowingAway && (
-          <div className="pointer-events-none absolute bottom-2 right-2.5 px-2 py-0.5 rounded-md bg-[#14131A]/85 text-[10px] font-medium text-[#C6BCB0]">
-            Tap racket rack, bed, desk, or bag
-          </div>
-        )}
-      </div>
+        <figcaption className="home-place" data-testid="home-location" data-location={isFollowingAway ? activeDef?.location : 'home'}>
+          <MapPin size={14} aria-hidden="true" />
+          {isFollowingAway ? locationNames[activeDef!.location] : 'My apartment'}
+        </figcaption>
+        {!isFollowingAway && <>
+          <button type="button" className="room-pin room-pin-bed" onClick={() => setSelectedRoomHotspot('bed')}
+            aria-label="Use the bed"><Bed size={17} aria-hidden="true"/></button>
+          <button type="button" className="room-pin room-pin-desk" onClick={() => setSelectedRoomHotspot('desk')}
+            aria-label="Open the tactics desk"><Monitor size={17} aria-hidden="true"/></button>
+          <button type="button" className="room-pin room-pin-door" onClick={() => setSelectedRoomHotspot('door')}
+            aria-label="Open the sports bag"><DoorOpen size={17} aria-hidden="true"/></button>
+        </>}
+      </figure>
+      <ActiveActivityBar embedded />
 
-      {state.league.totalPlayed > 0 && isFeatureUnlocked(state, 'court_preview') && <div className="mx-3 mt-2"><CareerJourney state={state} onOpen={() => setActiveTab('court')}/></div>}
       {/* Bounded Offline Welcome-Back Summary */}
       {state.offlineSummary && (
         <section
@@ -102,10 +114,9 @@ export function HomeScreen() {
 
       {/* Compact Coach Elena Minute-0 Orientation Whisper */}
       {showCoachIntro && (
-        <section
-          aria-label="Coach note"
-          className="mx-3 mt-2.5 rounded-xl bg-[#1C1929] border border-[#E8A449]/25 px-3 py-2 flex items-center gap-2.5"
-        >
+        <details className="mx-3 mt-1 coach-message">
+          <summary>Message from Coach Elena</summary>
+          <div className="flex items-center gap-2 px-2 pb-2">
           <NpcPortrait portraitKey={COACH_PROFILE.portraitKey} alt={COACH_PROFILE.name} size={36} />
           <p className="text-[11px] text-[#D4C9BC] leading-snug flex-1">
             <strong className="text-[#F5EFE6]">Coach Elena:</strong> {COACH_PROFILE.greeting}
@@ -118,7 +129,8 @@ export function HomeScreen() {
           >
             <X className="w-3.5 h-3.5" aria-hidden="true" />
           </button>
-        </section>
+          </div>
+        </details>
       )}
 
       {/* Recent completion (before next choice) (truthful unit & payout record) */}
@@ -126,7 +138,7 @@ export function HomeScreen() {
         <div
           role="status"
           data-testid="last-activity-receipt"
-          className="mx-3 mt-2 rounded-xl bg-[#181624] border border-[#FFE8C8]/8 px-3 py-2 flex items-center justify-between gap-2 text-[11px] text-[#B5ABA0]"
+          className="activity-receipt mx-3 mt-2 rounded-xl bg-[#181624] border border-[#FFE8C8]/8 px-3 py-2 flex items-center justify-between gap-2 text-[11px] text-[#B5ABA0]"
         >
           <div className="flex items-center gap-1.5 min-w-0">
             <CheckCircle2 className="w-3.5 h-3.5 text-[#62BF94] shrink-0" aria-hidden="true" />
@@ -150,6 +162,11 @@ export function HomeScreen() {
       />
 
       <LifeOpportunities />
+      {state.league.totalPlayed > 0 && isFeatureUnlocked(state, 'court_preview') &&
+        <details className="home-career mx-3 mb-2">
+          <summary>Career journal</summary>
+          <CareerJourney state={state} onOpen={() => setActiveTab('court')}/>
+        </details>}
 
       {/* Bottom Sheets */}
       <AllActionsSheet open={actionsOpen} onClose={() => setActionsOpen(false)} />

@@ -1,17 +1,20 @@
+import { livingPortrait } from '../../game/assets/livingAthleteArt';
 import { getPortraitUrl } from '../../game/assets/spriteCatalog';
 
 export function NpcPortrait({
   portraitKey,
   alt,
   size = 44,
+  kitStage = 1,
   className = '',
 }: {
   portraitKey: string;
   alt: string;
   size?: number;
+  kitStage?: number;
   className?: string;
 }) {
-  const src = getPortraitUrl(portraitKey);
+  const src = livingPortrait(portraitKey, kitStage) ?? getPortraitUrl(portraitKey);
   return (
     <img
       src={src}

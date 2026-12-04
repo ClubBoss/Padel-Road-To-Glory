@@ -39,7 +39,21 @@ try {
     await newcomer.getByRole('dialog', { name: /Wall Racket Rack/i }).waitFor();
     await newcomer.getByRole('button', { name: /^Close Wall Racket Rack/i }).click();
 
+    await newcomer.getByRole('button', { name:'Use the bed' }).focus();
+    await newcomer.keyboard.press('Enter');
+    await newcomer.getByRole('dialog', { name:'Recovery Bed' }).waitFor();
+    await newcomer.keyboard.press('Escape');
+    await newcomer.getByRole('dialog', { name:'Recovery Bed' }).waitFor({ state:'hidden' });
+
     await newcomer.getByTestId('home-alternative-train_wall_drills').click();
+    const location = newcomer.getByTestId('home-location');
+    await newcomer.locator('[data-testid="home-location"][data-location="court"]').waitFor();
+    await newcomer.screenshot({ path:evidence+'/w08-activity-training-393.png' });
+    const camera = newcomer.getByTestId('camera-mode-toggle');
+    await camera.click();
+    assert.equal(await location.getAttribute('data-location'), 'home');
+    await camera.click();
+    assert.equal(await location.getAttribute('data-location'), 'court');
     await newcomer.clock.fastForward(20000);
     await newcomer.getByTestId('last-activity-receipt').waitFor();
     await newcomer.getByTestId('primary-action-cta').getByText('Explore court').waitFor();
@@ -57,6 +71,7 @@ try {
     await newcomer.screenshot({path:evidence+'/00-life-opportunity.png',fullPage:true});
     await newcomer.getByTestId('life-choice-recover').click();
     await newcomer.getByText(/Up Next Queue/).waitFor();
+    await newcomer.screenshot({ path:evidence+'/w08-activity-recovery-393.png' });
     await newcomer.clock.fastForward(20000);
     await newcomer.getByTestId('primary-action-cta').waitFor();
     await newcomer.getByTestId('life-journal').locator('summary').click();
@@ -67,6 +82,19 @@ try {
     assert.equal(await newcomer.getByTestId('life-opportunity').count(),0);
     console.log('First-session and persistent optional life choice passed without skipping discovery.');
   } finally {await newcomer.close();}
+  const worker = await browser.newPage({ viewport:{ width:393, height:852 } });
+  try {
+    await worker.clock.install();
+    await worker.goto(process.env.SMOKE_URL ?? 'http://127.0.0.1:4173', { waitUntil:'networkidle' });
+    await worker.locator('[data-start="true"]').click();
+    await worker.locator('[data-testid="room-phaser-host"][data-phaser-ready="true"]').waitFor();
+    await worker.getByTestId('primary-action-cta').click();
+    await worker.locator('[data-testid="home-location"][data-location="cafe"]').waitFor();
+    await worker.screenshot({ path:evidence+'/w08-activity-work-393.png' });
+    await worker.clock.fastForward(26000);
+    await worker.getByTestId('last-activity-receipt').waitFor();
+  } finally { await worker.close(); }
+
   const page = await browser.newPage({ viewport: { width: 393, height: 852 } });
   page.setDefaultTimeout(20000);
   const errors = [];
@@ -119,10 +147,13 @@ try {
   await page.getByTestId('start-practice-match').click();
   const match = page.getByTestId('practice-match');
   await match.waitFor();
-  await page.getByTestId('rally-court').locator('animateMotion').first().waitFor({ state: 'attached' });
+  await page.getByTestId('rally-court').locator('animateMotion').first().waitFor({ state:'attached' });
+  await page.getByTestId('rally-court').locator('[data-pose="swing"], [data-pose="overhead"]').first().waitFor({ state:'attached' });
   await page.screenshot({ path: evidence + '/match-live-393.png' });
   await page.getByRole('button', { name: 'Pause', exact: true }).click();
   await page.getByRole('button', { name: 'Next point', exact: true }).click();
+  await page.getByTestId('point-reaction').waitFor();
+  assert.equal(await page.getByTestId('rally-court').locator('[data-pose="celebrate"]').count(), 2);
   await page.screenshot({ path: evidence + '/02-match-393.png', fullPage: true });
   await audit('match-playback');
   await page.getByRole('button', { name: 'See result', exact: true }).click();
@@ -244,6 +275,11 @@ try {
   await page.getByTestId('town-place-shop').click();
   await page.getByRole('button', { name: 'Browse equipment' }).click();
   assert.equal(await page.getByRole('tab', { name: /Pro & Room Shop/ }).getAttribute('aria-selected'), 'true');
+  await page.setViewportSize({ width:393, height:852 });
+  const comparison = page.getByTestId('compare-racket_light_control');
+  await comparison.getByText('Compare with equipped racket').click();
+  await comparison.getByText('Candidate', {exact:true}).waitFor();
+  await page.screenshot({ path:evidence+'/w08-equipment-393.png' });
   await page.getByRole('tab', { name: 'Town map' }).click();
   await page.getByTestId('town-place-home').click();
   await page.getByTestId('town-action-rest_bed_recovery').click();
