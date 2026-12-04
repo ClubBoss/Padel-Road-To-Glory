@@ -133,7 +133,7 @@ export function selectPrimaryRecommendation(
   }
 
   // 6. Visit Court Preview once unlocked
-  if (state.story.courtPreviewVisits === 0 && isFeatureUnlocked(state, 'court_preview')) {
+  if (state.story.courtPreviewVisits === 0 && state.league.totalPlayed === 0 && isFeatureUnlocked(state, 'court_preview')) {
     return {
       id: 'visit_court_preview',
       eyebrow: 'Doubles Chemistry',
