@@ -1,3 +1,5 @@
+import { coachAdvice, relationshipLabel } from '../../core/world/npcAdvice';
+import { canStartActivity } from '../../core/engine';
 import { Check, Package, ShoppingBag } from 'lucide-react';
 import { useState } from 'react';
 import { TownMap } from '../components/TownMap';
@@ -26,6 +28,10 @@ export function WorldScreen() {
   const cmdCancelDelivery = useGameStore((s) => s.cmdCancelDelivery);
   const cmdEquipOwnedItem = useGameStore((s) => s.cmdEquipOwnedItem);
   const cmdSelectPartner = useGameStore((s) => s.cmdSelectPartner);
+  const startActivity = useGameStore(s => s.cmdStartActivity);
+  const navigate = useGameStore(s => s.setActiveTab);
+  const [talk, setTalk] = useState(false);
+  const advice = coachAdvice(state);
 
   const [section, setSection] = useState<TownSection>(shopFocusItemId ? 'shop' : 'map');
   const [filter, setFilter] = useState<ShopFilter>('all');
@@ -296,6 +302,8 @@ export function WorldScreen() {
               <p className="text-xs text-[#C6BCB0] leading-snug mt-1">
                 &ldquo;{COACH_PROFILE.greeting}&rdquo;
               </p>
+              <button type="button" data-testid="coach-talk" aria-expanded={talk} onClick={() => setTalk(v => !v)} className="mt-2 min-h-[44px] rounded-lg px-3 bg-[#29243C] text-xs font-bold">{talk ? 'Close advice' : 'Ask coach'}</button>
+              {talk && <div className="mt-2 text-xs text-[#F5EFE6]" data-testid="coach-advice"><p>{advice.text}</p><button type="button" disabled={!canStartActivity(state, advice.action).allowed} onClick={() => { startActivity(advice.action); navigate('home'); }} className="mt-2 min-h-[44px] rounded-lg px-3 bg-[#E8A449] text-[#14131A] font-bold disabled:opacity-50">{advice.label}</button></div>}
             </div>
           </article>
 
@@ -321,11 +329,11 @@ export function WorldScreen() {
                     Chem {chem}/100
                   </span>
                 </div>
-                <p className="text-xs text-[#C6BCB0] leading-snug">{partner.synergyTip}</p>
+                <p className="text-xs text-[#62BF94]">{relationshipLabel(state, partner.id)}</p><p className="text-xs text-[#C6BCB0] leading-snug">{partner.synergyTip}</p>
                 <div className="flex items-center justify-between gap-2 text-[11px] text-[#9A9086]">
                   <span>{partner.availabilityNote}</span>
                   {paired ? (
-                    <span className="text-[#62BF94] font-bold">Active Partner</span>
+                    <button type="button" data-testid="train-with-partner" disabled={!canStartActivity(state, 'train_partner_session').allowed} onClick={() => { startActivity('train_partner_session'); navigate('home'); }} className="min-h-[44px] rounded-lg px-3 bg-[#27223B] font-bold disabled:opacity-50">Train together</button>
                   ) : (
                     <button
                       type="button"

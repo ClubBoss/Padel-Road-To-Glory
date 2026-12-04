@@ -104,6 +104,8 @@ export interface ActiveActivity {
   discreteUnitsSettled: number;
   /** Snapshotted at start so mid-activity upgrades never distort running work payouts. */
   rewardCentsTotal: number;
+  /** Partner at activity start, so later selection cannot redirect earned chemistry. */
+  partnerIdAtStart?: string;
   settled: boolean;
 }
 
