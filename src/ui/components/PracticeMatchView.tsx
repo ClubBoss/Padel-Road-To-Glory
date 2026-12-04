@@ -41,6 +41,8 @@ export function PracticeMatchView({ match, reducedMotion, onClose, receipt, cupR
   const errors = losses.filter(e => e.shotType === 'unforced_error').length;
   const leftName = match.playerSide === 'left' ? match.playerName : match.partnerName;
   const rightName = match.playerSide === 'right' ? match.playerName : match.partnerName;
+  const rivalPair = match.opponentName.split(' & ');
+  const rivalNames = rivalPair.length === 2 ? rivalPair : ['Rival A', 'Rival B'];
   const lostByShot = Object.entries(losses.reduce<Record<string, number>>((counts, e) => {
     counts[e.shotType] = (counts[e.shotType] ?? 0) + 1;
     return counts;
@@ -86,7 +88,7 @@ export function PracticeMatchView({ match, reducedMotion, onClose, receipt, cupR
       </div>}
       <div className="rounded-2xl overflow-hidden border border-[#7AB8EC]/25 bg-[#141826]">
         <RallyCourt stroke={activeStroke} point={shown} step={step} moving={playing} speed={speed} reducedMotion={reducedMotion}
-          playerSide={match.playerSide} leftName={leftName} rightName={rightName} rivalNames={match.opponentName.split(' & ')} result={event}/>
+          playerSide={match.playerSide} leftName={leftName} rightName={rightName} rivalNames={rivalNames} result={event}/>
         <div className="p-3 min-h-[82px]" aria-live={playing ? 'off' : 'polite'}>
           <div className="text-xs text-[#B5ABA0]">Point {shown}/{match.events.length} {score.isTieBreak ? ' - Tiebreak' : ''}{activeStroke ? ' | Shot ' + (step + 1) + '/' + upcoming?.rally?.strokes.length : ''}</div>
           <div className="mt-1 h-1.5 rounded-full bg-[#344942]" role="progressbar" aria-label="Match playback" aria-valuemin={0} aria-valuemax={match.events.length} aria-valuenow={shown}><div className="h-full rounded-full bg-[#62BF94]" style={{width:(100*shown/Math.max(1,match.events.length))+'%'}}/></div>

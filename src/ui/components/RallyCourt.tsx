@@ -74,8 +74,8 @@ export function RallyCourt({ stroke, point = 0, step = 0, moving = false, speed 
     {actors.map(a => <g key={a.pair + a.side} transform={'translate(' + a.x + ' ' + a.y + ')'}>
       <CourtAthlete key={a.active && animate ? point + ':' + step : 'idle'} kit={a.kit} far={a.far} active={a.active}
         swingSeconds={a.active && animate ? 0.44 / speed : 0}/>
-      <rect x="-41" y="7" width="82" height="16" rx="3" fill="#13232d" stroke={a.kit.light} strokeWidth=".6"/>
-      <text y="18.5" fill="#fff1dd" fontSize="10.5" fontWeight="700" textAnchor="middle">{a.name.length > 13 ? a.name.slice(0,12) + '.' : a.name}</text>
+      <rect data-court-nameplate="" x="-34" y="7" width="68" height="16" rx="3" fill="#13232d" stroke={a.kit.light} strokeWidth=".6"/>
+      <text y="18" fill="#fff1dd" fontSize="10" fontWeight="700" textAnchor="middle">{a.name.length > 11 ? a.name.slice(0,10) + '…' : a.name}</text>
     </g>)}
     {stroke && from && to && <g>
       <path d={path} stroke="#fff0a0" strokeWidth="1.5" strokeDasharray="4 4" fill="none" opacity=".8"/>

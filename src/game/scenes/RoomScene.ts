@@ -256,14 +256,15 @@ export class RoomScene extends Phaser.Scene {
 
     this.heroImg.setVisible(true);
     if (snap.activeCategory === 'rest') {
-      this.heroImg.setTexture('hero_rest').setPosition(151, this.heroBaseY = 301).setDepth(28);
+      this.heroImg.setTexture('hero_rest').setPosition(151, 301);
     } else if (snap.activeCategory === 'food') {
-      this.heroImg.setTexture('hero_eat').setPosition(308, this.heroBaseY = 365).setDepth(38);
+      this.heroImg.setTexture('hero_eat').setPosition(308, 365);
     } else if (snap.activeCategory === 'training') {
-      this.heroImg.setTexture('hero_study').setPosition(390, this.heroBaseY = 360).setDepth(38);
+      this.heroImg.setTexture('hero_study').setPosition(390, 360);
     } else {
-      this.heroImg.setTexture('hero_idle').setPosition(304, this.heroBaseY = 360).setDepth(38);
+      this.heroImg.setTexture('hero_idle').setPosition(304, 360);
     }
+    this.heroBaseY = this.heroImg.y;
   }
 
   update(_time: number, delta: number): void {

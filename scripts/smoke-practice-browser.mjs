@@ -100,6 +100,11 @@ try {
     await page.setViewportSize({ width, height:852 });
     const formation = await page.getByTestId('court-formation').boundingBox();
     assert.ok(formation && formation.x >= 0 && formation.x + formation.width <= width + 1);
+    const labels = await page.getByTestId('court-formation').locator('[data-court-nameplate]').evaluateAll(
+      nodes => nodes.map(node => ({ left: node.getBoundingClientRect().left, right: node.getBoundingClientRect().right })),
+    );
+    assert.equal(labels.length, 4);
+    assert.ok(labels[0].right < labels[1].left && labels[2].right < labels[3].left, 'court labels at ' + width);
     await page.screenshot({ path: evidence + '/formation-' + width + '.png' });
   }
   await page.setViewportSize({ width:393, height:852 });
@@ -146,7 +151,7 @@ try {
   await page.getByRole('button', { name: 'See result', exact: true }).click();
   assert.equal(await result.innerText(), originalHeading);
   assert.equal(await match.locator('div.rounded-xl').last().innerText(), original);
-  for (const [width, height] of [[320, 568], [430, 932]]) {
+  for (const [width, height] of [[320, 568], [375, 667], [430, 932]]) {
     await page.setViewportSize({ width, height });
     assert.equal(await page.evaluate(() => document.documentElement.scrollWidth > innerWidth + 1), false);
     await page.screenshot({ path: evidence + '/04-result-' + width + '.png', fullPage: true });

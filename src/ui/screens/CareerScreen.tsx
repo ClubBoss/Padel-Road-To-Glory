@@ -70,7 +70,7 @@ export function CareerScreen() {
           <RallyCourt formation playerSide={preview.playerSide}
             leftName={preview.playerSide === 'left' ? preview.playerName : preview.partnerName}
             rightName={preview.playerSide === 'right' ? preview.playerName : preview.partnerName}
-            rivalNames={['Club rival A', 'Club rival B']} />
+            rivalNames={['Rival A', 'Rival B']} />
         </div>
         <figcaption className="px-3 py-2 text-xs text-[var(--padel-muted)] text-center">
           Municipal Court 2 · {preview.sideFit === 'natural' ? 'Natural split' : 'Adjusted split'} · Chemistry {preview.chemistry}/100
