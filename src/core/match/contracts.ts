@@ -12,6 +12,7 @@
  */
 
 import type { RallyContext, RallyTrace } from './rallyTrace';
+import type { ReturnSetup } from './returnSetup';
 import { EQUIPMENT_CATALOG, PARTNERS_CATALOG } from '../../content/catalogs/gameCatalog';
 import type {
   ArchetypeId,
@@ -124,6 +125,8 @@ export interface MatchScoreEvent {
   readonly rally?: RallyTrace;
   /** Context evaluated by the point model, not an individual stroke log. */
   readonly learningContext?: RallyContext;
+  /** Opening return evaluated before the point outcome; other strokes remain illustrative. */
+  readonly returnSetup?: ReturnSetup;
   readonly winningPair: 'player_pair' | 'opponent_pair';
   readonly shotType:
     | 'serve'

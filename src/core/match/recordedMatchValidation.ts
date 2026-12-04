@@ -2,6 +2,7 @@ import type {PracticeMatch} from './practiceMatch';
 import {oppositePair} from './rallyTrace';
 import {validShortSet} from './scoreValidation';
 import {isLearningContext} from './matchExperience';
+import {validReturnSetup} from './returnSetup';
 /** Shared structural validation for persisted league and cup replay logs. */
 export function validRecordedMatch(m:PracticeMatch):boolean{
   if(!m||typeof m!=='object')return false;
@@ -15,6 +16,7 @@ export function validRecordedMatch(m:PracticeMatch):boolean{
     if (m.plan !== undefined && !['balanced', 'net_pressure', 'patient_defense'].includes(m.plan)) return false;
     for (const event of m.events) {
       if (event.learningContext !== undefined && (!isLearningContext(event.learningContext) || event.shotType === 'unforced_error')) return false;
+      if(event.returnSetup!==undefined && (!event.learningContext || event.learningContext==='serve' || !validReturnSetup(event.returnSetup,event.rally))) return false;
       if (!event.rally) continue; // Legacy V2 results remain replayable.
       const trace = event.rally;
       if (!Array.isArray(trace.strokes) || trace.strokes.length !== event.rallyLength || trace.strokes.length < 1 || trace.strokes.length > 12 || !['winner', 'error'].includes(trace.finish)) return false;

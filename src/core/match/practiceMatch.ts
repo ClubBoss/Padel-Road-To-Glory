@@ -1,5 +1,6 @@
 import { EQUIPMENT_CATALOG, PARTNERS_CATALOG } from '../../content/catalogs/gameCatalog';
 import { CONTEXT_SKILL } from './matchExperience';
+import { evaluateReturnSetup, returnSetupAdvantage } from './returnSetup';
 import { selectTechniqueActivation } from '../builds/activationChoice';
 import { recoveryResetAdvantage, RECOVERY_RESET } from '../builds/techniqueEffects';
 import { Mulberry32Rng } from '../../adapters/rng/prng';
@@ -50,6 +51,7 @@ export function initialPracticeScore(): MatchScoreState {
 export function simulatePracticeMatch(state: AthleteState, seed: string, opponent?: { name: string; axes: Readonly<PrimaryAxes> }, plan: MatchPlan = 'balanced'): PracticeMatch {
   const rng = new Mulberry32Rng(seed);
   const traceRng = new Mulberry32Rng(seed + ':trace');
+  const openingRng = new Mulberry32Rng(seed + ':return-v1');
   const partner = PARTNERS_CATALOG[state.selectedPartnerId] ?? PARTNERS_CATALOG.partner_mateo!;
   const racket = EQUIPMENT_CATALOG[state.equippedItems.racket]?.racketSpecs;
   const chemistry = state.partnerChemistry[partner.id] ?? partner.baseChemistry;
@@ -96,6 +98,12 @@ export function simulatePracticeMatch(state: AthleteState, seed: string, opponen
     const errorRoll = rng.next();
     const forcedWinner: Pair | undefined = errorRoll < playerErrorChance ? 'opponent_pair'
       : errorRoll < playerErrorChance + rivalErrorChance ? 'player_pair' : undefined;
+    // Only extended non-error exchanges receive an evaluated opening return.
+    const pairAxes: PrimaryAxes = {power: (state.axes.power+equipment.power+partner.axes.power)/2,
+      agility: (state.axes.agility+equipment.agility+partner.axes.agility)/2,
+      control: (state.axes.control+equipment.control+partner.axes.control)/2};
+    const returnSetup = !forcedWinner && context!=='serve' ? evaluateReturnSetup(servingPair,pairAxes,rivals,condition,fatigue,openingRng.next()) : undefined;
+    if(returnSetup) advantage+=returnSetupAdvantage(returnSetup);
     let coordination: PartnerCoordinationEvent | undefined;
     if (!forcedWinner && ['lob', 'glass_return', 'volley'].includes(context)) {
       const coverChance = clamp(0.12 + chemistry / 230 + (state.skills.partner_sync.level - 1) * 0.025 + (natural ? 0.08 : -0.08), 0.08, 0.72);
@@ -125,7 +133,7 @@ export function simulatePracticeMatch(state: AthleteState, seed: string, opponen
     const chance = clamp(1 / (1 + Math.exp(-advantage / 4.6)), 0.18, 0.82);
     const winningPair: Pair = forcedWinner ?? (rng.next() < chance ? 'player_pair' : 'opponent_pair');
     const error = forcedWinner !== undefined;
-    const rally = buildRallyTrace(traceRng, servingPair, context, winningPair, error);
+    const rally = buildRallyTrace(traceRng, servingPair, context, winningPair, error, returnSetup);
     const finalShot = rally.strokes[rally.strokes.length - 1]!.shot;
     const shotType: Shot = error ? 'unforced_error' : finalShot === 'return' ? 'volley' : finalShot;
     const rallyLength = rally.strokes.length;
@@ -155,6 +163,7 @@ export function simulatePracticeMatch(state: AthleteState, seed: string, opponen
     events.push({ eventIndex: index, pointNumber: index + 1, rallyLength, rally, winningPair, shotType, scoreAfter,
       commentary: error ? loser + ' make an unforced error.' : side + ' win with a ' + shotType.replace('_', ' ') + '.',
       ...(!error ? { learningContext: context } : {}),
+      ...(returnSetup ? { returnSetup } : {}),
       ...(perkActivation ? { perkActivation } : {}),
       ...(coordination ? { coordination } : {}),
     });

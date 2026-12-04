@@ -290,6 +290,9 @@ try {
   await page.getByRole('button', { name: 'See result', exact: true }).click();
   const receipt = await page.getByTestId('career-receipt').innerText();
   const earnedSkills = await page.getByTestId('match-skill-experience').innerText();
+  const openingReview=page.getByTestId('return-setup-review');
+  const openingText=await openingReview.locator('summary').innerText();
+  assert.match(openingText,/Deep returns: \d+\/\d+/);
   assert.match(earnedSkills,/Experience from play/);
   await page.screenshot({path:evidence+'/w10-match-experience-393.png',fullPage:true});
   assert.match(await match.innerText(), /Plan: patient defense/);
@@ -304,6 +307,7 @@ try {
   await page.getByRole('button', { name: 'See result', exact: true }).click();
   assert.equal(await page.getByTestId('career-receipt').innerText(), receipt);
   assert.equal(await page.getByTestId('match-skill-experience').innerText(), earnedSkills);
+  assert.equal(await page.getByTestId('return-setup-review').locator('summary').innerText(),openingText);
   assert.equal(await page.getByTestId('match-insights').innerText(), insight);
   assert.match(await match.innerText(), /Plan: patient defense/);
   await page.getByRole('button', { name: 'Formation', exact: true }).click();
