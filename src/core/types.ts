@@ -165,7 +165,12 @@ export interface OfflineSummary {
   stoppedQueueNotice?: StoppedQueueNotice;
 }
 
+export type LifeEventId = 'first_set' | 'first_season' | 'club_contacts';
+export type LifeChoiceRecord = Partial<Record<LifeEventId, string>>;
+
 export interface StoryProgress {
+  /** Optional additive field: old saves have no recorded life decisions. */
+  lifeChoices?: LifeChoiceRecord;
   coachIntroSeen: boolean;
   chapterIndex: number;
   claimedGoalIds: string[];

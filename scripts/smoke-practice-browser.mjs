@@ -27,7 +27,23 @@ try {
     await newcomer.getByRole('button',{name:'See result',exact:true}).click();
     await newcomer.getByTestId('career-receipt').waitFor();
     await newcomer.screenshot({path:evidence+'/00-first-competitive-result.png',fullPage:true});
-    console.log('First-session training-first route passed without skipping discovery.');
+    await newcomer.getByRole('button',{name:'Formation',exact:true}).click();
+    await newcomer.locator('nav[aria-label="Primary navigation"]').getByRole('button',{name:/Home/i}).click();
+    const opportunity=newcomer.getByTestId('life-opportunity');
+    await opportunity.waitFor();
+    await opportunity.locator('summary').click();
+    await newcomer.screenshot({path:evidence+'/00-life-opportunity.png',fullPage:true});
+    await newcomer.getByTestId('life-choice-recover').click();
+    await newcomer.getByText(/Up Next Queue/).waitFor();
+    await newcomer.clock.fastForward(20000);
+    await newcomer.getByTestId('primary-action-cta').waitFor();
+    await newcomer.getByTestId('life-journal').locator('summary').click();
+    await newcomer.getByTestId('journal-first_set').waitFor();
+    assert.equal(await newcomer.getByTestId('life-opportunity').count(),0);
+    await newcomer.reload({waitUntil:'networkidle'});
+    await newcomer.getByTestId('life-journal').waitFor();
+    assert.equal(await newcomer.getByTestId('life-opportunity').count(),0);
+    console.log('First-session and persistent optional life choice passed without skipping discovery.');
   } finally {await newcomer.close();}
   const page = await browser.newPage({ viewport: { width: 393, height: 852 } });
   page.setDefaultTimeout(20000);

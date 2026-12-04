@@ -2,6 +2,7 @@ import { CheckCircle2, Clock, X } from 'lucide-react';
 import { useEffect, useState } from 'react';
 import { useGameStore } from '../../application/store/gameStore';
 import { ACTIVITIES_CATALOG, COACH_PROFILE } from '../../content/catalogs/gameCatalog';
+import { LifeOpportunities } from '../components/LifeOpportunities';
 import { CareerJourney } from '../components/CareerJourney';
 import { isFeatureUnlocked } from '../../core/discovery/discovery';
 import { formatCashCents } from '../../core/economy/ledger';
@@ -147,6 +148,8 @@ export function HomeScreen() {
         onOpenGoals={() => setGoalsOpen(true)}
         onOpenFieldNotes={() => setNotesOpen(true)}
       />
+
+      <LifeOpportunities />
 
       {/* Bottom Sheets */}
       <AllActionsSheet open={actionsOpen} onClose={() => setActionsOpen(false)} />

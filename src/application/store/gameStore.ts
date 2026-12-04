@@ -1,4 +1,6 @@
 import { create } from 'zustand';
+import { chooseLifeEvent } from '../../core/story/lifeEvents';
+import type { LifeEventId } from '../../core/types';
 import { athleteVisualProgress } from '../../core/progression/visualProgress';
 import { startRoutine, type RoutineId } from '../../core/progression/routines';
 import { soundFx } from '../../adapters/audio/soundFx';
@@ -96,6 +98,7 @@ interface GameStoreState {
   cmdContinueCareer: () => void;
   cmdStartActivity: (activityId: string) => void;
   cmdStartRoutine: (id: RoutineId) => void;
+  cmdChooseLifeEvent: (eventId: LifeEventId, choiceId: string) => void;
   cmdStopActivity: () => void;
   cmdQueueActivity: (activityId: string) => void;
   cmdReplaceQueuedActivity: (slotIndex: number, activityId: string) => void;
@@ -463,6 +466,17 @@ export const useGameStore = create<GameStoreState>((set, get) => ({
       set({ state: { ...st, careerStarted: true } });
     }
     publishSceneSnapshots(get().state, get().nowMs, get().roomCameraMode);
+  },
+
+  cmdChooseLifeEvent: (eventId, choiceId) => {
+    if (isWriteLocked(get)) return;
+    const nowMs = activeClock.now();
+    const res = chooseLifeEvent(get().state, eventId, choiceId, nowMs);
+    if (res.error) { get().pushToast(res.error, 'warn'); return; }
+    set({state: res.state, nowMs, roomCameraMode: 'my_room'});
+    publishSceneSnapshots(res.state, nowMs, 'my_room');
+    get().pushToast(choiceId === 'pass' ? 'Choose your own plan.' : 'Plan started. Rewards follow normal activity completion.', 'info');
+    scheduleSave(get, set, true);
   },
 
   cmdStartRoutine: (id) => {
