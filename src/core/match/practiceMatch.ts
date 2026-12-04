@@ -1,4 +1,5 @@
 import { EQUIPMENT_CATALOG, PARTNERS_CATALOG, PERKS_CATALOG } from '../../content/catalogs/gameCatalog';
+import { CONTEXT_SKILL } from './matchExperience';
 import { techniqueAdvantage, recoveryResetAdvantage, RECOVERY_RESET } from '../builds/techniqueEffects';
 import { Mulberry32Rng } from '../../adapters/rng/prng';
 import type { AthleteState, PrimaryAxes } from '../types';
@@ -27,11 +28,6 @@ const shotWeights: Record<Context, PrimaryAxes> = {
 };
 const weighted = (stats: Readonly<PrimaryAxes>, w: PrimaryAxes) =>
   stats.power * w.power + stats.agility * w.agility + stats.control * w.control;
-const skill = {
-  serve: 'court_technique', lob: 'tactical_iq', bandeja: 'court_technique',
-  vibora: 'power_hitting', volley: 'court_technique', chiquita: 'tactical_iq',
-  smash: 'power_hitting', glass_return: 'footwork_speed',
-} as const;
 const perkContext: Record<Context, string | undefined> = {
   serve: undefined, lob: 'perk_precision_lob', bandeja: 'perk_patient_bandeja',
   vibora: 'perk_vibora_bite', volley: 'perk_net_poach', chiquita: 'perk_chiquita_setup',
@@ -86,7 +82,7 @@ export function simulatePracticeMatch(state: AthleteState, seed: string, opponen
     const a = axis[context];
     const weights = shotWeights[context];
     const hero = weighted(state.axes, weights) + weighted(equipment, weights)
-      + (state.skills[skill[context]].level - 1) * 0.45;
+      + (state.skills[CONTEXT_SKILL[context]].level - 1) * 0.45;
     const heroShare = context === 'smash' || context === 'vibora'
       ? (state.preferredSide === 'left' ? 0.7 : 0.5)
       : context === 'glass_return' || context === 'lob'
@@ -163,6 +159,7 @@ export function simulatePracticeMatch(state: AthleteState, seed: string, opponen
     const loser = winningPair === 'player_pair' ? 'Rivals' : 'Your pair';
     events.push({ eventIndex: index, pointNumber: index + 1, rallyLength, rally, winningPair, shotType, scoreAfter,
       commentary: error ? loser + ' make an unforced error.' : side + ' win with a ' + shotType.replace('_', ' ') + '.',
+      ...(!error ? { learningContext: context } : {}),
       ...(perkActivation ? { perkActivation } : {}),
       ...(coordination ? { coordination } : {}),
     });

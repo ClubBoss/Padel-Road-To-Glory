@@ -308,7 +308,7 @@ export function getActiveActivityProgressMetrics(
   };
 }
 
-function addSkillXp(
+export function addSkillXp(
   skills: SkillsState,
   additions: Partial<Record<SkillId, number>>,
 ): SkillsState {

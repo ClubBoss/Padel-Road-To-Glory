@@ -1,0 +1,5 @@
+# W10 — experience from play
+
+Owner direction: skills grow according to how the athlete plays. The current point engine evaluates a context for each non-forced-error point, not individual stroke choices. Save that evaluated context and reuse the actual context-to-skill mapping. Both wins and losses qualify; three contexts award one XP, capped at five per skill per competitive set. Successful coordinated contexts also earn Partner Sync. Conditioning remains training-only. Dedicated training stays faster at targeted development (wall drill 24 Court Technique XP plus 8 Tactical IQ). Values are TEST.
+
+League and cup settlement use existing ordinal/round guards and skill thresholds. Optional immutable XP receipts are validated against contexts; old records remain valid without backfill. Free practice and replay are non-rewarding; playback displays saved XP. Perk mastery remains separate. Tests cover caps, deduplication, no trace credit, plan differences, settlement and reload. Individual shot attribution awaits causal rally simulation. No new currencies, save version bump, merge or deployment.

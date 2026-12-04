@@ -3,7 +3,8 @@ import { settleTechniqueMastery } from '../builds/mastery';
 import { recordPairProgress } from '../world/pairHistory';
 import { syncDiscoveryState } from '../discovery/discovery';
 import { creditCash } from '../economy/ledger';
-import { addCareerXp } from '../engine';
+import { addCareerXp, addSkillXp } from '../engine';
+import { matchSkillExperience, validMatchSkillXp, type MatchSkillXp } from './matchExperience';
 import { applyReadinessDelta } from '../needs/needs';
 import type { AthleteState, PrimaryAxes } from '../types';
 import { type MatchPlan } from './rallyTrace';
@@ -29,6 +30,7 @@ export interface CareerMatchReceipt {
   readonly contractReward?: ContractResult;
   readonly xp: number;
   readonly ratingDelta: number;
+  readonly skillXp?: MatchSkillXp;
 }
 export interface LeagueProgress {
   readonly rating: number;
@@ -87,7 +89,8 @@ export function playLocalFixture(state: AthleteState, fixtureId: FixtureId, nowM
   const cashCents = won ? fixture.prizeCents : 0;
   const xp = won ? 36 : 20;
   const ratingDelta = won ? 18 : -Math.min(8, state.league.rating);
-  let receipt: CareerMatchReceipt = { fixtureId, ordinal, competitionTier: fixture.tier, competitionName: fixture.name, settledAtMs: nowMs, match, cashCents, xp, ratingDelta };
+  const skillXp = matchSkillExperience(match.events);
+  let receipt: CareerMatchReceipt = { skillXp, fixtureId, ordinal, competitionTier: fixture.tier, competitionName: fixture.name, settledAtMs: nowMs, match, cashCents, xp, ratingDelta };
   const economy = creditCash(state.economy, cashCents, 'local_fixture:' + ordinal + ':' + fixture.id).ledger;
   const partner = PARTNERS_CATALOG[state.selectedPartnerId];
   const chemistry = partner ? { ...state.partnerChemistry, [partner.id]: Math.min(100, (state.partnerChemistry[partner.id] ?? partner.baseChemistry) + 3) } : state.partnerChemistry;
@@ -99,6 +102,7 @@ export function playLocalFixture(state: AthleteState, fixtureId: FixtureId, nowM
     ...state, ...addCareerXp(state.careerLevel, state.careerXp, state.unspentAxisPoints, xp),
     economy, partnerChemistry: chemistry,
     perkMastery: settleTechniqueMastery(state, match.events),
+    skills: addSkillXp(state.skills, skillXp),
     story:recordPairProgress(state.story,state.selectedPartnerId,'match',won),
     readiness: applyReadinessDelta(state.readiness, { energy: -18, nutrition: -12, fatigue: Math.max(8, 14 + (racket?.fatiguePerMatchMod ?? 0)), morale: won ? 6 : -2 }),
     reputation: state.reputation + (won ? 2 : 1),
@@ -146,7 +150,7 @@ export function isLeagueProgress(value: unknown): value is LeagueProgress {
       }
     }
     const m = r.match;
-    if(!validRecordedMatch(m))return false;
+    if(!validRecordedMatch(m)||!validMatchSkillXp(r.skillXp,m.events))return false;
     const won = m.winner === 'player_pair';
     recentWins += Number(won);
     const prize = f.prizeCents + Math.min(6, Math.floor(ordinal / LOCAL_FIXTURES.length)) * 400;

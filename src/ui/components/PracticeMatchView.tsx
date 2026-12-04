@@ -66,6 +66,7 @@ export function PracticeMatchView({ match, kitStage, reducedMotion, onClose, rec
   const longRallies = results.filter(e => e.rallyLength >= 6);
   const longWon = longRallies.filter(e => e.winningPair === 'player_pair').length;
   const perkCount = results.filter(e => e.perkActivation).length;
+  const skillXp = receipt?.skillXp ?? cupReceipt?.skillXp;
   const teamCovers = results.filter(e => e.coordination && e.coordination.kind !== 'side_gap').length;
   const teamGaps = results.filter(e => e.coordination?.kind === 'side_gap').length;
   const practiceHints: Record<string, string> = {
@@ -129,6 +130,11 @@ export function PracticeMatchView({ match, kitStage, reducedMotion, onClose, rec
         {leadingLoss && <div className="mt-3 rounded-lg bg-[#13111B] p-2.5"><div className="text-xs font-semibold text-[#E8A449]">Most frequent lost-point outcome: {leadingLoss[0].replaceAll('_', ' ')} ({leadingLoss[1]})</div><p className="text-xs mt-1">{practiceHints[leadingLoss[0]]}</p></div>}
         <p className="text-xs text-[#B5ABA0] mt-2">Compare another partner, train, or recover before trying again. These are experiments, not guaranteed fixes. {receipt || cupReceipt ? 'Replay never grants rewards again.' : 'No cash, XP or rating.'}</p>
         {cupReceipt && <p data-testid="cup-receipt" className="mt-2 text-sm font-bold text-[#62BF94]">{formatCashCents(cupReceipt.cashCents)} · +{cupReceipt.xp} XP · {cupReceipt.match.winner==='opponent_pair'?'Eliminated':cupReceipt.round===cupRoundCount(cupReceipt.tier)-1?'Cup champion':'Next round qualified'}</p>}
+        {skillXp && Object.keys(skillXp).length>0 && <div data-testid="match-skill-experience" className="mt-3 rounded-lg bg-[#13111B] p-2.5">
+          <h4 className="text-xs font-bold text-[#E8A449]">Experience from play</h4>
+          <div className="mt-1 flex flex-wrap gap-1.5">{Object.entries(skillXp).map(([id,xp])=><span key={id} className="rounded-md padel-inset border px-2 py-1 text-xs text-[#F5EFE6]">{id.replaceAll('_',' ')} +{xp} XP</span>)}</div>
+          <p className="text-xs text-[#B5ABA0] mt-1">Earned from evaluated point contexts and team coverage. Already saved; replay does not award it again.</p>
+        </div>}
         {receipt?.contractReward && <p data-testid="contract-receipt" className="text-xs text-[#E8A449] mt-2">Season contract: {receipt.contractReward.cashCents ? formatCashCents(receipt.contractReward.cashCents) + ' earned' : 'Target not met. No penalty.'}</p>}
         {receipt && <p data-testid="career-receipt" className="mt-2 text-sm font-bold text-[#62BF94]">{formatCashCents(receipt.cashCents)} · +{receipt.xp} XP · Rating {receipt.ratingDelta > 0 ? '+' : ''}{receipt.ratingDelta}</p>}
       </div> : null}

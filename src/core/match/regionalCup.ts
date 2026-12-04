@@ -2,7 +2,8 @@ import {EQUIPMENT_CATALOG,PARTNERS_CATALOG} from '../../content/catalogs/gameCat
 import {settleTechniqueMastery} from '../builds/mastery';
 import {recordPairProgress} from '../world/pairHistory';
 import {creditCash} from '../economy/ledger';
-import {addCareerXp} from '../engine';
+import {addCareerXp,addSkillXp} from '../engine';
+import {matchSkillExperience,validMatchSkillXp,type MatchSkillXp} from './matchExperience';
 import {applyReadinessDelta} from '../needs/needs';
 import {syncDiscoveryState} from '../discovery/discovery';
 import {simulatePracticeMatch,type PracticeMatch} from './practiceMatch';
@@ -33,7 +34,7 @@ function eliteDrawDetails(seed:number,season:number){
  return {semi,otherSemi1,otherSemi2,final:rng.next()<0.5?otherSemi1:otherSemi2};
 }
 function eliteDraw(seed:number,season:number):number[]{const d=eliteDrawDetails(seed,season);return [0,d.semi,d.final];}
-export interface CupReceipt { season:number; round:0|1|2; tier?:CupTier; match:PracticeMatch; cashCents:number; xp:number; settledAtMs:number; }
+export interface CupReceipt { season:number; round:0|1|2; tier?:CupTier; match:PracticeMatch; cashCents:number; xp:number; settledAtMs:number; skillXp?:MatchSkillXp; }
 export interface CupEdition {season:number; finalist:0|1; tier?:CupTier; partnerId?:string; draw?:number[]; withdrawn?:true; results:CupReceipt[];}
 export interface CupProgress {entered:number;titles:number;finals:number;eliteTitles?:number;latest:CupEdition;}
 export function cupSeason(s:AthleteState){return Math.floor(s.league.totalPlayed/3);}
@@ -90,12 +91,14 @@ export function playCup(s:AthleteState,season:number,round:number,nowMs:number,p
  const e=p.latest,rival=cupRival(e);
  const match=simulatePracticeMatch(s,s.createdAtMs+(e.tier==='elite'?':elite-cup:':':regional-cup:')+season+':'+round,rival,plan);
  const won=match.winner==='player_pair',champion=won&&round===cupRoundCount(e.tier)-1;
- const receipt:CupReceipt={season,round:round as 0|1|2,tier:e.tier??'regional',match,cashCents:champion?cupPrize(e.tier):0,xp:won?36:20,settledAtMs:nowMs};
+ const skillXp=matchSkillExperience(match.events);
+ const receipt:CupReceipt={skillXp,season,round:round as 0|1|2,tier:e.tier??'regional',match,cashCents:champion?cupPrize(e.tier):0,xp:won?36:20,settledAtMs:nowMs};
  const partner=PARTNERS_CATALOG[s.selectedPartnerId],racket=EQUIPMENT_CATALOG[s.equippedItems.racket]?.racketSpecs;
  const next:AthleteState={...s,...addCareerXp(s.careerLevel,s.careerXp,s.unspentAxisPoints,receipt.xp),
    economy:creditCash(s.economy,receipt.cashCents,(e.tier==='elite'?'elite_cup:':'regional_cup:')+season+':'+round).ledger,
    reputation:s.reputation+(won?2:1),
    perkMastery:settleTechniqueMastery(s,match.events),
+   skills:addSkillXp(s.skills,skillXp),
    partnerChemistry:partner?{...s.partnerChemistry,[partner.id]:Math.min(100,(s.partnerChemistry[partner.id]??partner.baseChemistry)+3)}:s.partnerChemistry,
    readiness:applyReadinessDelta(s.readiness,{energy:-18,nutrition:-12,fatigue:Math.max(8,14+(racket?.fatiguePerMatchMod??0)),morale:won?6:-2}),
    story:{...recordPairProgress(s.story,s.selectedPartnerId,'match',won),cup:{...p,titles:p.titles+Number(champion),finals:p.finals+Number(won&&round===cupRoundCount(e.tier)-2),eliteTitles:(p.eliteTitles??0)+Number(champion&&e.tier==='elite'),latest:{...e,results:[...e.results,receipt]}}}};
@@ -118,7 +121,7 @@ export function validCup(raw:unknown,s:AthleteState):raw is CupProgress{
   const r=e.results[i]!,m=r?.match;
   if(!r||r.season!==e.season||r.round!==i||!Number.isFinite(r.settledAtMs)||!m||m.opponentName!==cupRival(e,i).name||m.seed!==s.createdAtMs+(e.tier==='elite'?':elite-cup:':':regional-cup:')+e.season+':'+i||!Array.isArray(m.events)||!m.events.length||m.events.length>=2000)return false;
   if((r.tier??'regional')!==(e.tier??'regional')||(e.partnerId&&m.partnerName!==PARTNERS_CATALOG[e.partnerId]?.name))return false;
-  if(!validRecordedMatch(m)||!m.events.every(v=>Boolean(v.rally)))return false;
+  if(!validRecordedMatch(m)||!validMatchSkillXp(r.skillXp,m.events)||!m.events.every(v=>Boolean(v.rally)))return false;
   const won=m.winner==='player_pair';
   if(r.cashCents!==(won&&i===cupRoundCount(e.tier)-1?cupPrize(e.tier):0)||r.xp!==(won?36:20))return false;
  }
