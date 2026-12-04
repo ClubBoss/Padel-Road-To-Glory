@@ -1,0 +1,32 @@
+import type {PracticeMatch} from './practiceMatch';
+import {oppositePair} from './rallyTrace';
+import {validShortSet} from './scoreValidation';
+/** Shared structural validation for persisted league and cup replay logs. */
+export function validRecordedMatch(m:PracticeMatch):boolean{
+  if(!m||typeof m!=='object')return false;
+    if (typeof m.seed !== 'string' || typeof m.playerName !== 'string' || typeof m.partnerName !== 'string'
+        || typeof m.opponentName !== 'string' || !['left', 'right'].includes(m.playerSide)
+        || !['player_pair', 'opponent_pair'].includes(m.winner)
+        || !Array.isArray(m.events) || m.events.length === 0 || m.events.length >= 2000 || !m.finalScore) return false;
+    if (!m.events.every((e: PracticeMatch['events'][number], j: number) => e && e.eventIndex === j && e.pointNumber === j + 1 && e.scoreAfter
+        && typeof e.commentary === 'string' && typeof e.shotType === 'string'
+        && ['player_pair', 'opponent_pair'].includes(e.winningPair))) return false;
+    if (m.plan !== undefined && !['balanced', 'net_pressure', 'patient_defense'].includes(m.plan)) return false;
+    for (const event of m.events) {
+      if (!event.rally) continue; // Legacy V2 results remain replayable.
+      const trace = event.rally;
+      if (!Array.isArray(trace.strokes) || trace.strokes.length !== event.rallyLength || trace.strokes.length < 1 || trace.strokes.length > 12 || !['winner', 'error'].includes(trace.finish)) return false;
+      for (let j = 0; j < trace.strokes.length; j++) {
+        const stroke = trace.strokes[j]!;
+        const zones = ['left_back', 'right_back', 'left_net', 'right_net'];
+        if (!stroke || !zones.includes(stroke.from) || !zones.includes(stroke.to) || !['player_pair', 'opponent_pair'].includes(stroke.pair) || !['serve', 'return', 'lob', 'bandeja', 'vibora', 'volley', 'chiquita', 'smash', 'glass_return'].includes(stroke.shot)) return false;
+        if (j === 0 ? stroke.shot !== 'serve' : (stroke.pair === trace.strokes[j - 1]!.pair || stroke.from !== trace.strokes[j - 1]!.to)) return false;
+      }
+      const final = trace.strokes[trace.strokes.length - 1]!;
+      if (trace.finish === 'error' ? (event.shotType !== 'unforced_error' || final.pair !== oppositePair(event.winningPair)) : (final.pair !== event.winningPair || final.shot !== event.shotType)) return false;
+    }
+    if (!validShortSet(m.events)) return false;
+    const last = m.events[m.events.length - 1]!;
+    if (last.winningPair !== m.winner || JSON.stringify(last.scoreAfter) !== JSON.stringify(m.finalScore)) return false;
+  return true;
+}

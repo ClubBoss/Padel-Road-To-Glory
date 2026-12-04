@@ -5,7 +5,7 @@
 
 import { ACTIVITIES_CATALOG, EQUIPMENT_CATALOG } from '../../content/catalogs/gameCatalog';
 import { canPlayLocalFixture, nextLocalFixture, needsSeasonPreparation, leagueSeason } from '../match/localLeague';
-import { canStartActivity } from '../engine';
+import { canStartActivity, computeExpectedWorkPayCents } from '../engine';
 import { formatCashCents } from '../economy/ledger';
 import { getNextImprovementPreview } from '../progression/effects';
 import type { AthleteState } from '../types';
@@ -35,7 +35,7 @@ export interface BusyManagementOption {
   command: RecommendationCommand;
 }
 
-export function selectPrimaryRecommendation(
+function selectCandidateRecommendation(
   state: AthleteState,
   nowMs: number,
 ): PrimaryRecommendation {
@@ -97,19 +97,19 @@ export function selectPrimaryRecommendation(
   }
 
   // 3. Minute-0 / First Work Shift
-  if (state.story.completedWorkShifts === 0 && state.league.totalPlayed === 0) {
+  if (state.story.completedWorkShifts === 0 && state.story.completedTrainingSessions === 0 && state.league.totalPlayed === 0) {
     return {
       id: 'first_work_shift',
       eyebrow: 'First Step · Earn Court Budget',
       title: 'Corner Cafe Shift',
-      detail: 'Earn $30 cash toward your first specialized padel racket and club fees.',
+      detail: `Earn ${formatCashCents(computeExpectedWorkPayCents(state, 'work_cafe_shift'))} toward equipment and development. League entry is free.`,
       ctaLabel: 'Start Shift (24s)',
       command: { type: 'start_activity', activityId: 'work_cafe_shift' },
     };
   }
 
   // 4. First Technical Training Drill
-  if (state.story.completedTrainingSessions === 0 && state.league.totalPlayed === 0) {
+  if (state.story.completedTrainingSessions === 0 && state.league.totalPlayed === 0 && !isFeatureUnlocked(state, 'court_preview')) {
     return {
       id: 'first_wall_drills',
       eyebrow: 'Build Technique · Free',
@@ -118,6 +118,15 @@ export function selectPrimaryRecommendation(
       ctaLabel: 'Start Drills (16s)',
       command: { type: 'start_activity', activityId: 'train_wall_drills' },
     };
+  }
+
+  // The first competition is an opportunity, not a reward for completing a mandatory job.
+  if (state.careerStarted && state.league.totalPlayed === 0 &&
+      state.story.completedWorkShifts + state.story.completedTrainingSessions > 0 &&
+      isFeatureUnlocked(state, 'court_preview') && !canPlayLocalFixture(state, nextLocalFixture(state).id)) {
+    return { id: 'first_league_opportunity', eyebrow: 'Your first competition', title: nextLocalFixture(state).name,
+      detail: 'Free entry. Choose your pair and plan, or keep preparing. Both results advance your career.',
+      ctaLabel: 'Explore court', command: { type: 'navigate', tab: 'court' } };
   }
 
   // 5. Spend earned axis point when Athlete tab is unlocked
@@ -193,10 +202,20 @@ export function selectPrimaryRecommendation(
     id: 'steady_shift',
     eyebrow: 'Fund Next Gear',
     title: shift.name,
-    detail: `Earn ${formatCashCents(shift.basePayCents)} toward your next racket or home upgrade.`,
+    detail: `Earn ${formatCashCents(computeExpectedWorkPayCents(state, shift.id))} toward your next racket or home upgrade.`,
     ctaLabel: `Start ${shift.shortLabel}`,
     command: { type: 'start_activity', activityId: shift.id },
   };
+}
+
+/** Never expose a primary start action that the real engine would reject. */
+export function selectPrimaryRecommendation(state: AthleteState, nowMs: number): PrimaryRecommendation {
+  const candidate = selectCandidateRecommendation(state, nowMs);
+  if (state.activeActivity || candidate.command.type !== 'start_activity' || canStartActivity(state, candidate.command.activityId).allowed) return candidate;
+  const safe = ACTIVITIES_CATALOG.rest_bed_recovery!;
+  return { id: 'legal_recovery_fallback', eyebrow: 'Recovery option', title: safe.name,
+    detail: canStartActivity(state, candidate.command.activityId).reason ?? safe.description,
+    ctaLabel: 'Rest (' + safe.durationSec + 's)', command: {type:'start_activity', activityId:safe.id} };
 }
 
 /** Two optional, immediately available alternatives; never gate the player behind the recommendation. */
@@ -216,7 +235,12 @@ export function selectIdleAlternatives(state: AthleteState, primary: PrimaryReco
     addActivity('rest_stretch_walk', 'Stretch', 'Ease fatigue');
   }
   if (state.readiness.nutrition < 45) addActivity('eat_pantry_bowl', 'Eat', 'Refuel for free');
-  if (primaryActivity && ACTIVITIES_CATALOG[primaryActivity]?.category === 'work') {
+  if (primary.id === 'first_league_opportunity' || primary.id === 'league_fixture') {
+    const gear = getNextImprovementPreview(state);
+    if (gear?.canOrderNow) options.push({id:'gear_choice',label:'Compare gear',detail:'See the trade-offs before buying',command:{type:'open_upgrade_sheet'}});
+    addActivity('train_wall_drills', 'Technique', 'Improve shot control');
+    addActivity('work_cafe_shift', 'Earn cash', 'Fund future upgrades');
+  } else if (primaryActivity && ACTIVITIES_CATALOG[primaryActivity]?.category === 'work') {
     addActivity('train_wall_drills', 'Technique', 'Build control for free');
     addActivity('train_strength_circuit', 'Strength', 'Build overhead power');
     addActivity('train_park_run', 'Footwork', 'Build defensive agility');
@@ -260,7 +284,7 @@ export function selectBusyManagementRecommendations(
   options.push({
     id: 'goals_check',
     label: 'Goals',
-    detail: 'Chapter 1 checklist',
+    detail: 'Career and growth goals',
     command: { type: 'open_goals_sheet' },
   });
 

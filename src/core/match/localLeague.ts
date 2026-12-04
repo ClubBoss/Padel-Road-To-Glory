@@ -1,12 +1,14 @@
 import { EQUIPMENT_CATALOG, PARTNERS_CATALOG } from '../../content/catalogs/gameCatalog';
+import { recordPairProgress } from '../world/pairHistory';
 import { syncDiscoveryState } from '../discovery/discovery';
 import { creditCash } from '../economy/ledger';
 import { addCareerXp } from '../engine';
 import { applyReadinessDelta } from '../needs/needs';
 import type { AthleteState, PrimaryAxes } from '../types';
-import { oppositePair, type MatchPlan } from './rallyTrace';
+import { type MatchPlan } from './rallyTrace';
 import { competitionProgress, tierOpponent, type CompetitionTier } from './competitionLadder';
-import { validShortSet } from './scoreValidation';
+import { settleSeasonContract, validContractResult, type ContractResult } from '../progression/seasonContracts';
+import { validRecordedMatch } from './recordedMatchValidation';
 import { simulatePracticeMatch, type PracticeMatch } from './practiceMatch';
 
 export const LOCAL_FIXTURES = [
@@ -23,6 +25,7 @@ export interface CareerMatchReceipt {
   readonly settledAtMs: number;
   readonly match: PracticeMatch;
   readonly cashCents: number;
+  readonly contractReward?: ContractResult;
   readonly xp: number;
   readonly ratingDelta: number;
 }
@@ -83,7 +86,7 @@ export function playLocalFixture(state: AthleteState, fixtureId: FixtureId, nowM
   const cashCents = won ? fixture.prizeCents : 0;
   const xp = won ? 36 : 20;
   const ratingDelta = won ? 18 : -Math.min(8, state.league.rating);
-  const receipt: CareerMatchReceipt = { fixtureId, ordinal, competitionTier: fixture.tier, competitionName: fixture.name, settledAtMs: nowMs, match, cashCents, xp, ratingDelta };
+  let receipt: CareerMatchReceipt = { fixtureId, ordinal, competitionTier: fixture.tier, competitionName: fixture.name, settledAtMs: nowMs, match, cashCents, xp, ratingDelta };
   const economy = creditCash(state.economy, cashCents, 'local_fixture:' + ordinal + ':' + fixture.id).ledger;
   const partner = PARTNERS_CATALOG[state.selectedPartnerId];
   const chemistry = partner ? { ...state.partnerChemistry, [partner.id]: Math.min(100, (state.partnerChemistry[partner.id] ?? partner.baseChemistry) + 3) } : state.partnerChemistry;
@@ -94,6 +97,7 @@ export function playLocalFixture(state: AthleteState, fixtureId: FixtureId, nowM
   const next: AthleteState = {
     ...state, ...addCareerXp(state.careerLevel, state.careerXp, state.unspentAxisPoints, xp),
     economy, partnerChemistry: chemistry,
+    story:recordPairProgress(state.story,state.selectedPartnerId,'match',won),
     readiness: applyReadinessDelta(state.readiness, { energy: -18, nutrition: -12, fatigue: Math.max(8, 14 + (racket?.fatiguePerMatchMod ?? 0)), morale: won ? 6 : -2 }),
     reputation: state.reputation + (won ? 2 : 1),
     league: { rating: state.league.rating + ratingDelta, totalPlayed, totalWins: state.league.totalWins + Number(won),
@@ -101,7 +105,13 @@ export function playLocalFixture(state: AthleteState, fixtureId: FixtureId, nowM
       seasonTrainingBaseline: totalPlayed % LOCAL_FIXTURES.length === 0 ? state.story.completedTrainingSessions : state.league.seasonTrainingBaseline,
       results: all },
   };
-  return { state: { ...next, discovery: syncDiscoveryState(next) }, receipt };
+  const settled=settleSeasonContract(next);
+  let final=settled.state;
+  if(settled.reward){
+    receipt={...receipt,contractReward:settled.reward};
+    final={...final,league:{...final.league,results:[...final.league.results.slice(0,-1),receipt]}};
+  }
+  return { state: { ...final, discovery: syncDiscoveryState(final) }, receipt };
 }
 
 /** Persisted results are bounded, sequential, and must have coherent point logs. */
@@ -126,31 +136,15 @@ export function isLeagueProgress(value: unknown): value is LeagueProgress {
       const special = tierOpponent(r.competitionTier, ordinal % 3);
       if (r.competitionName !== (special?.name ?? f.name) || r.match.opponentName !== (special?.rival ?? f.rival)) return false;
     }
-    const m = r.match;
-    if (typeof m.seed !== 'string' || typeof m.playerName !== 'string' || typeof m.partnerName !== 'string'
-        || typeof m.opponentName !== 'string' || !['left', 'right'].includes(m.playerSide)
-        || !['player_pair', 'opponent_pair'].includes(m.winner)
-        || !Array.isArray(m.events) || m.events.length === 0 || m.events.length >= 2000 || !m.finalScore) return false;
-    if (!m.events.every((e: PracticeMatch['events'][number], j: number) => e && e.eventIndex === j && e.pointNumber === j + 1 && e.scoreAfter
-        && typeof e.commentary === 'string' && typeof e.shotType === 'string'
-        && ['player_pair', 'opponent_pair'].includes(e.winningPair))) return false;
-    if (m.plan !== undefined && !['balanced', 'net_pressure', 'patient_defense'].includes(m.plan)) return false;
-    for (const event of m.events) {
-      if (!event.rally) continue; // Legacy V2 results remain replayable.
-      const trace = event.rally;
-      if (!Array.isArray(trace.strokes) || trace.strokes.length !== event.rallyLength || trace.strokes.length < 1 || trace.strokes.length > 12 || !['winner', 'error'].includes(trace.finish)) return false;
-      for (let j = 0; j < trace.strokes.length; j++) {
-        const stroke = trace.strokes[j]!;
-        const zones = ['left_back', 'right_back', 'left_net', 'right_net'];
-        if (!stroke || !zones.includes(stroke.from) || !zones.includes(stroke.to) || !['player_pair', 'opponent_pair'].includes(stroke.pair) || !['serve', 'return', 'lob', 'bandeja', 'vibora', 'volley', 'chiquita', 'smash', 'glass_return'].includes(stroke.shot)) return false;
-        if (j === 0 ? stroke.shot !== 'serve' : (stroke.pair === trace.strokes[j - 1]!.pair || stroke.from !== trace.strokes[j - 1]!.to)) return false;
+    if(r.contractReward!==undefined){
+      if(!validContractResult(r.contractReward,ordinal))return false;
+      if(r.contractReward.id==='performance'&&i>=2){
+        const wins=league.results.slice(i-2,i+1).filter(x=>x.match?.winner==='player_pair').length;
+        if((wins>=2)!==(r.contractReward.cashCents>0))return false;
       }
-      const final = trace.strokes[trace.strokes.length - 1]!;
-      if (trace.finish === 'error' ? (event.shotType !== 'unforced_error' || final.pair !== oppositePair(event.winningPair)) : (final.pair !== event.winningPair || final.shot !== event.shotType)) return false;
     }
-    if (!validShortSet(m.events)) return false;
-    const last = m.events[m.events.length - 1]!;
-    if (last.winningPair !== m.winner || JSON.stringify(last.scoreAfter) !== JSON.stringify(m.finalScore)) return false;
+    const m = r.match;
+    if(!validRecordedMatch(m))return false;
     const won = m.winner === 'player_pair';
     recentWins += Number(won);
     const prize = f.prizeCents + Math.min(6, Math.floor(ordinal / LOCAL_FIXTURES.length)) * 400;

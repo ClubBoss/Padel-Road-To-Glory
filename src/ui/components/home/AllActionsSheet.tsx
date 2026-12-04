@@ -5,6 +5,7 @@ import { ACTIVITIES_CATALOG } from '../../../content/catalogs/gameCatalog';
 import { formatCashCents } from '../../../core/economy/ledger';
 import { canStartActivity, computeExpectedWorkPayCents } from '../../../core/engine';
 import { MAX_ACTIVITY_QUEUE_LENGTH, type ActivityDef } from '../../../core/types';
+import { partnerActivityBlocker } from '../../../core/world/pairHistory';
 import { BottomSheet } from '../BottomSheet';
 
 type FilterTab = 'all' | 'work' | 'training' | 'recovery';
@@ -27,7 +28,7 @@ export function AllActionsSheet({
   const isBusy = Boolean(state.activeActivity);
   const queueFull = state.activityQueue.length >= MAX_ACTIVITY_QUEUE_LENGTH;
 
-  const allActivities = Object.values(ACTIVITIES_CATALOG);
+  const allActivities = Object.values(ACTIVITIES_CATALOG).filter(a=>!partnerActivityBlocker(state,a.id));
   const filtered = allActivities.filter((a) => {
     if (filter === 'work') return a.category === 'work';
     if (filter === 'training') return a.category === 'training';
@@ -77,7 +78,7 @@ export function AllActionsSheet({
             key={id}
             type="button"
             onClick={() => setFilter(id)}
-            className={`min-h-[38px] rounded-xl text-xs font-semibold transition-colors ${
+            className={`min-h-[44px] rounded-xl text-xs font-semibold transition-colors ${
               filter === id
                 ? 'bg-[#E8A449] text-[#14131A]'
                 : 'bg-[#232032] text-[#C6BCB0] hover:text-[#F5EFE6]'
@@ -104,7 +105,7 @@ export function AllActionsSheet({
                   setReplacePendingId(null);
                   onClose();
                 }}
-                className="min-h-[42px] px-2.5 rounded-lg bg-[#E8A449] text-[#14131A] text-xs font-bold truncate"
+                className="min-h-[44px] px-2.5 rounded-lg bg-[#E8A449] text-[#14131A] text-xs font-bold truncate"
               >
                 Replace #{idx + 1}: {ACTIVITIES_CATALOG[q.activityId]?.shortLabel}
               </button>
@@ -167,7 +168,9 @@ export function AllActionsSheet({
                   ) : (
                     <span className="text-[#62BF94]">$0 Free</span>
                   )}
-                  {act.careerXp > 0 && <span>· +{act.careerXp} XP</span>}
+                  {act.careerXp > 0 && <span>· +{act.careerXp} base XP</span>}
+                  {expectedPay > 0 && <span>· {formatCashCents(Math.round(expectedPay / act.durationSec * 60))}/min at current pay</span>}
+                  {act.readinessDelta.energy !== undefined && act.readinessDelta.energy < 0 && <span>· {act.readinessDelta.energy} base energy</span>}
                 </div>
                 {!check.allowed && check.reason && (
                   <div className="text-[11px] text-[#E37A74] mt-1">{check.reason}</div>

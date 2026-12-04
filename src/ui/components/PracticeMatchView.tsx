@@ -1,14 +1,15 @@
-import { highlightPoints, nextPlaybackPoint } from '../../core/match/highlights';
+import { advancePlaybackPoint, highlightPoints, nextPlaybackPoint } from '../../core/match/highlights';
 import { RallyCourt } from './RallyCourt';
 import { useEffect, useState } from 'react';
+import { cupName,cupRoundName,cupRoundCount,type CupReceipt } from '../../core/match/regionalCup';
 import type { CareerMatchReceipt } from '../../core/match/localLeague';
 import { formatCashCents } from '../../core/economy/ledger';
 import { initialPracticeScore, type PracticeMatch } from '../../core/match/practiceMatch';
 
 const buttonStyle = 'min-h-[44px] rounded-xl px-3 py-2 text-xs font-bold bg-[#29243C] text-[#F5EFE6] border border-[#FFE8C8]/20';
 
-export function PracticeMatchView({ match, reducedMotion, onClose, receipt }: {
-  match: PracticeMatch; reducedMotion: boolean; onClose: () => void; receipt?: CareerMatchReceipt;
+export function PracticeMatchView({ match, reducedMotion, onClose, receipt, cupReceipt }: {
+  match: PracticeMatch; reducedMotion: boolean; onClose: () => void; receipt?: CareerMatchReceipt; cupReceipt?:CupReceipt;
 }) {
   const [shown, setShown] = useState(0);
   const [playing, setPlaying] = useState(!reducedMotion);
@@ -65,11 +66,12 @@ export function PracticeMatchView({ match, reducedMotion, onClose, receipt }: {
   return (
     <section className="flex flex-col gap-3 px-3 py-3 text-[#F5EFE6]" data-testid="practice-match">
       <div className="flex items-center justify-between gap-2">
-        <div><h2 className="text-base font-bold">{receipt ? (receipt.competitionName ?? 'Local league') : 'Club practice'}</h2>
-          <p className="text-xs text-[#B5ABA0]">Short set to 4, golden point, tiebreak at 4-4. {receipt ? 'Result saved before playback.' : 'No career rewards.'} {match.plan ? 'Plan: ' + match.plan.replaceAll('_', ' ') + '.' : ''}</p></div>
+        <div><h2 className="text-base font-bold">{cupReceipt ? cupName(cupReceipt.tier)+' - '+cupRoundName(cupReceipt.tier,cupReceipt.round) : receipt ? (receipt.competitionName ?? 'Local league') : 'Club practice'}</h2>
+          <p className="text-xs text-[#B5ABA0]">Short set to 4, golden point, tiebreak at 4-4. {receipt || cupReceipt ? 'Result saved before playback.' : 'No career rewards.'} {match.plan ? 'Plan: ' + match.plan.replaceAll('_', ' ') + '.' : ''}</p></div>
         <button type="button" onClick={onClose} className={buttonStyle}>Formation</button>
       </div>
-      <div className="flex items-center gap-1" aria-label="Playback mode"><button type="button" aria-pressed={!highlightMode} onClick={() => restart(false)} className={buttonStyle + (!highlightMode ? ' border-[#E8A449]' : '')}>Full set</button><button type="button" aria-pressed={highlightMode} onClick={() => restart(true)} className={buttonStyle + (highlightMode ? ' border-[#E8A449]' : '')}>Key points</button><span className="text-xs text-[#B5ABA0] ml-auto">{highlightMode ? (highlights?.length ?? 0) + ' highlights' : 'Every point'}</span></div>
+      <div className="flex items-center gap-1" role="group" aria-label="Playback mode"><button type="button" aria-pressed={!highlightMode} onClick={() => restart(false)} className={buttonStyle + (!highlightMode ? ' border-[#E8A449]' : '')}>Full set</button><button type="button" aria-pressed={highlightMode} onClick={() => restart(true)} className={buttonStyle + (highlightMode ? ' border-[#E8A449]' : '')}>Key points</button><span className="text-xs text-[#B5ABA0] ml-auto">{highlightMode ? (highlights?.length ?? 0) + ' highlights' : 'Every point'}</span></div>
+      {highlightMode && <p className="text-xs text-[#C6BCB0]">Ordinary points are skipped; the score still includes every recorded point.</p>}
       <div className="grid grid-cols-2 gap-2 text-center">
         <div className="rounded-xl bg-[#1C302B] p-2"><div className="text-xs">Your pair</div>
           <div className="text-3xl font-bold">{score.gamesPlayer} <span className="text-base">{score.pointDisplayPlayer}</span></div></div>
@@ -93,13 +95,15 @@ export function PracticeMatchView({ match, reducedMotion, onClose, receipt }: {
         <div className="grid grid-cols-3 gap-1 mt-2 text-center text-xs" data-testid="match-insights"><div className="rounded-lg bg-[#13111B] p-2"><strong className="block text-lg">{winners.length}</strong>Winners</div><div className="rounded-lg bg-[#13111B] p-2"><strong className="block text-lg">{longWon}/{longRallies.length}</strong>Long rallies</div><div className="rounded-lg bg-[#13111B] p-2"><strong className="block text-lg">{perkCount}</strong>Perks</div></div>
         <p className="text-xs text-[#B5ABA0] mt-2">Team coverage boosts: {teamCovers}. Side gaps: {teamGaps}.</p>
         {leadingLoss && <div className="mt-3 rounded-lg bg-[#13111B] p-2.5"><div className="text-xs font-semibold text-[#E8A449]">Most frequent lost-point outcome: {leadingLoss[0].replaceAll('_', ' ')} ({leadingLoss[1]})</div><p className="text-xs mt-1">{practiceHints[leadingLoss[0]]}</p></div>}
-        <p className="text-xs text-[#B5ABA0] mt-2">Compare another partner, train, or recover before trying again. These are experiments, not guaranteed fixes. {receipt ? 'Replay never grants rewards again.' : 'No cash, XP or rating.'}</p>
+        <p className="text-xs text-[#B5ABA0] mt-2">Compare another partner, train, or recover before trying again. These are experiments, not guaranteed fixes. {receipt || cupReceipt ? 'Replay never grants rewards again.' : 'No cash, XP or rating.'}</p>
+        {cupReceipt && <p data-testid="cup-receipt" className="mt-2 text-sm font-bold text-[#62BF94]">{formatCashCents(cupReceipt.cashCents)} · +{cupReceipt.xp} XP · {cupReceipt.match.winner==='opponent_pair'?'Eliminated':cupReceipt.round===cupRoundCount(cupReceipt.tier)-1?'Cup champion':'Next round qualified'}</p>}
+        {receipt?.contractReward && <p data-testid="contract-receipt" className="text-xs text-[#E8A449] mt-2">Season contract: {receipt.contractReward.cashCents ? formatCashCents(receipt.contractReward.cashCents) + ' earned' : 'Target not met. No penalty.'}</p>}
         {receipt && <p data-testid="career-receipt" className="mt-2 text-sm font-bold text-[#62BF94]">{formatCashCents(receipt.cashCents)} · +{receipt.xp} XP · Rating {receipt.ratingDelta > 0 ? '+' : ''}{receipt.ratingDelta}</p>}
       </div> : null}
       <div className="flex flex-wrap gap-2">
         {done ? <button type="button" className={buttonStyle} onClick={() => { restart(highlightMode); }}>Replay same set</button>
           : <><button type="button" className={buttonStyle} onClick={() => setPlaying(v => !v)}>{playing ? 'Pause' : 'Play'}</button>
-          <button type="button" className={buttonStyle} onClick={() => { setPlaying(false); setHolding(false); setStep(0); setShown(n => Math.min(n + 1, match.events.length)); }}>Next point</button>
+          <button type="button" className={buttonStyle} onClick={() => { setPlaying(false); setHolding(false); setStep(0); setShown(n => advancePlaybackPoint(n, match.events.length, highlights)); }}>{highlightMode ? 'Next highlight' : 'Next point'}</button>
           <button type="button" className={buttonStyle} onClick={() => setSpeed(s => s === 1 ? 2 : s === 2 ? 4 : 1)} aria-label={'Playback speed ' + speed + 'x'}>{speed}x</button>
           <button type="button" className={buttonStyle} onClick={() => { setPlaying(false); setHolding(false); setStep(0); setShown(match.events.length); }}>See result</button></>}
       </div>

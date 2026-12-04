@@ -11,7 +11,7 @@ Status: adopted process, first incremental implementation, not final art approva
 
 ## Tools
 - Existing Playwright 1.51.1: real UI journeys and screenshots. https://playwright.dev/docs/test-snapshots
-- axe-core 4.10.3: isolated CI dependency, report-only WCAG A/AA baseline for five actual screens. Accessibility JSON ships with screenshots; do not claim compliance. Triage critical/serious findings before introducing a strict gate. https://playwright.dev/docs/accessibility-testing
+- axe-core 4.10.3: isolated CI dependency, report-only WCAG A/AA baseline for seven actual screens. Accessibility JSON ships with screenshots; do not claim compliance. Known aria-prohibited-attr violations are gated across all seven scans. Other rules remain report-only pending triage; incomplete results require manual review. https://playwright.dev/docs/accessibility-testing
 - Figma MCP: candidate for editable component specs, tokens and agent handoff. No connection configured or paid plan assumed. https://developers.figma.com/docs/figma-mcp-server/
 - Aseprite: preferred candidate for original layered sprites and PNG+JSON export; maintain source art and provenance. https://aseprite.org/docs/cli/
 - PixelOver: optional experiment for motion; no production dependency. https://pixelover.io/

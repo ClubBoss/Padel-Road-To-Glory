@@ -9,6 +9,11 @@
  *   monotonic saveRevision, and single-writer cross-tab lease protection.
  */
 
+import { validPersonalProject } from '../../core/progression/personalProjects';
+import { validPairHistory } from '../../core/world/pairHistory';
+import { validCup } from '../../core/match/regionalCup';
+import { validContractProgress } from '../../core/progression/seasonContracts';
+import { validLifeChoices } from '../../core/story/lifeEvents';
 import { createLeagueProgress, isLeagueProgress, migrateV2League } from '../../core/match/localLeague';
 import { syncDiscoveryState } from '../../core/discovery/discovery';
 import {
@@ -117,12 +122,22 @@ export function validateAthleteState(raw: unknown): raw is AthleteState {
   const needs = s.readiness as Record<string, unknown>;
   if (!['energy', 'nutrition', 'morale', 'fatigue'].every(k => typeof needs[k] === 'number' && Number.isFinite(needs[k]) && (needs[k] as number) >= 0 && (needs[k] as number) <= 100)) return false;
   if (!s.skills || typeof s.skills !== 'object' || !s.story || typeof s.story !== 'object') return false;
+  const choices = (s.story as Record<string, unknown>).lifeChoices;
+  if (choices !== undefined && !validLifeChoices(choices)) return false;
   if (s.schemaVersion >= 3 && (!Number.isSafeInteger(s.rngCounter) || (s.rngCounter as number) < 0 || !Number.isSafeInteger(s.unspentAxisPoints) || (s.unspentAxisPoints as number) < 0)) return false;
   if (!Array.isArray(s.ownedItemIds) || !s.equippedItems || typeof s.equippedItems !== 'object') {
     return false;
   }
   if (s.schemaVersion === 2 && !migrateV2League(s.league, (s.story as AthleteState['story'] | undefined)?.completedTrainingSessions ?? 0)) return false;
   if (s.schemaVersion >= 3 && !isLeagueProgress(s.league)) return false;
+  const contracts=(s.story as Record<string,unknown>).contracts;
+  if(contracts!==undefined&&(s.schemaVersion<3||!validContractProgress(contracts,s as unknown as AthleteState)))return false;
+  const cup=(s.story as Record<string,unknown>).cup;
+  if(cup!==undefined&&(s.schemaVersion<3||!validCup(cup,s as unknown as AthleteState)))return false;
+  const pairs=(s.story as Record<string,unknown>).pairHistory;
+  if(pairs!==undefined&&(s.schemaVersion<3||!validPairHistory(pairs,s as unknown as AthleteState)))return false;
+  const project=(s.story as Record<string,unknown>).personalProject;
+  if(project!==undefined&&project!==null&&!validPersonalProject(project))return false;
   return true;
 }
 

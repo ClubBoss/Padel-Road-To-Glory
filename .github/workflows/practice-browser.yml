@@ -29,6 +29,7 @@ jobs:
             sleep 1
           done
           curl -fsS "$SMOKE_URL" > /dev/null
+          bun scripts/make-cup-fixture.ts
           node scripts/smoke-practice-browser.mjs
       - uses: actions/upload-artifact@v4
         if: always()

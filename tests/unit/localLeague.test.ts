@@ -76,7 +76,7 @@ it('migrates a V2 receipt exactly, keeping rewards and existing replay', () => {
   const s = playLocalFixture(initial(), 'court_opening', 2000, 0).state;
   const { ordinal, ...receipt } = s.league.results[0]!;
   expect(ordinal).toBe(0);
-  const old = { ...s, schemaVersion: 2, league: { rating: s.league.rating, results: [receipt] } };
+  const old = { ...s, story:{...s.story,pairHistory:undefined}, schemaVersion: 2, league: { rating: s.league.rating, results: [receipt] } };
   const migrated = parseAndVerifyEnvelope(serializeEnvelope(old as unknown as typeof s, 2000)).state!;
   expect(migrated.league.results[0]).toEqual(s.league.results[0]);
   expect(migrated.economy).toEqual(s.economy);

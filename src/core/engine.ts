@@ -20,6 +20,7 @@ import {
   getCareerXpThreshold,
   getSkillXpThreshold,
 } from '../content/catalogs/gameCatalog';
+import { partnerActivityBlocker, recordPairProgress, PARTNER_DRILLS } from './world/pairHistory';
 import { advanceDeliveries } from './delivery/delivery';
 import { createInitialDiscoveryState, syncDiscoveryState } from './discovery/discovery';
 import { canAffordOrdinaryPurchase, creditCash, debitCash, createInitialLedger } from './economy/ledger';
@@ -165,6 +166,8 @@ export function canStartActivity(
 ): { allowed: boolean; reason?: string } {
   const act = ACTIVITIES_CATALOG[activityId];
   if (!act) return { allowed: false, reason: 'Unknown activity.' };
+  const pairBlocker=partnerActivityBlocker(state,activityId);
+  if(pairBlocker)return {allowed:false,reason:pairBlocker};
   if (!ignoreBusy && state.activeActivity) {
     return { allowed: false, reason: 'Finish or stop your current activity first.' };
   }
@@ -417,11 +420,12 @@ function settleActiveActivity(
   const nextChem = { ...state.partnerChemistry };
   if (!wasPartial && (act.location === 'court' || act.skillXp.partner_sync)) {
     const pid = active.partnerIdAtStart ?? state.selectedPartnerId;
-    if (PARTNERS_CATALOG[pid]) nextChem[pid] = Math.min(100, (nextChem[pid] ?? PARTNERS_CATALOG[pid]!.baseChemistry) + (act.id === 'train_partner_session' ? 5 : 2));
+    if (PARTNERS_CATALOG[pid]) nextChem[pid] = Math.min(100, (nextChem[pid] ?? PARTNERS_CATALOG[pid]!.baseChemistry) + (act.id === 'train_partner_session' || Object.values(PARTNER_DRILLS).includes(act.id) ? 5 : 2));
   }
 
+  const pairSession=!wasPartial&&(act.id==='train_partner_session'||Object.values(PARTNER_DRILLS).includes(act.id));
   const nextStory = {
-    ...state.story,
+    ...(pairSession?recordPairProgress(state.story,active.partnerIdAtStart??state.selectedPartnerId,'session'):state.story),
     completedWorkShifts:
       state.story.completedWorkShifts + (!wasPartial && act.category === 'work' ? 1 : 0),
     completedTrainingSessions:

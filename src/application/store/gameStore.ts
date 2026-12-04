@@ -1,4 +1,9 @@
 import { create } from 'zustand';
+import { selectPersonalProject,type PersonalProjectId } from '../../core/progression/personalProjects';
+import { startPreparationPlan, type PreparationMode } from '../../core/progression/preparation';
+import { signSeasonContract, type SeasonContractId } from '../../core/progression/seasonContracts';
+import { chooseLifeEvent } from '../../core/story/lifeEvents';
+import type { LifeEventId } from '../../core/types';
 import { athleteVisualProgress } from '../../core/progression/visualProgress';
 import { startRoutine, type RoutineId } from '../../core/progression/routines';
 import { soundFx } from '../../adapters/audio/soundFx';
@@ -39,6 +44,7 @@ import {
   stopActiveActivity,
 } from '../../core/engine';
 import type { MatchPlan } from '../../core/match/rallyTrace';
+import { enterCup,playCup,withdrawCup,type CupReceipt,type CupTier } from '../../core/match/regionalCup';
 import { playLocalFixture, type FixtureId, type CareerMatchReceipt } from '../../core/match/localLeague';
 import { createCourtPracticePreviewSnapshot } from '../../core/match/contracts';
 import type {
@@ -96,6 +102,10 @@ interface GameStoreState {
   cmdContinueCareer: () => void;
   cmdStartActivity: (activityId: string) => void;
   cmdStartRoutine: (id: RoutineId) => void;
+  cmdSelectPersonalProject: (id:PersonalProjectId|null) => void;
+  cmdSignSeasonContract: (id: SeasonContractId) => void;
+  cmdStartPreparation: (mode: PreparationMode) => void;
+  cmdChooseLifeEvent: (eventId: LifeEventId, choiceId: string) => void;
   cmdStopActivity: () => void;
   cmdQueueActivity: (activityId: string) => void;
   cmdReplaceQueuedActivity: (slotIndex: number, activityId: string) => void;
@@ -110,6 +120,9 @@ interface GameStoreState {
   cmdSelectPartner: (partnerId: string) => void;
   cmdSetPreferredSide: (side: CourtSide) => void;
   cmdRecordCourtPreviewVisit: () => void;
+  cmdEnterCup: (tier?:CupTier) => void;
+  cmdWithdrawCup: () => void;
+  cmdPlayCup: (season:number,round:number,plan:MatchPlan) => Promise<CupReceipt|null>;
   cmdPlayCareerMatch: (fixtureId: FixtureId, ordinal: number, plan?: MatchPlan) => Promise<CareerMatchReceipt | null>;
   cmdSetGuidanceSkipped: (skipped: boolean) => void;
   cmdMarkFeatureSeen: (feature: FeatureId) => void;
@@ -244,6 +257,27 @@ function isWriteLocked(get: () => GameStoreState): boolean {
   }
   return false;
 }
+
+async function persistCompetitiveResult<R>(get:()=>GameStoreState,set:(partial:Partial<GameStoreState>)=>void,res:{state:AthleteState;receipt:R},nowMs:number):Promise<R|null>{
+    set({ careerMatchSaving: true });
+    if (saveDebounceId !== null && typeof window !== 'undefined') {
+      window.clearTimeout(saveDebounceId); saveDebounceId = null;
+    }
+    try {
+      const saved = await activeStorage.save(res.state, nowMs);
+      if (!saved.saved) throw new Error('Save not committed');
+      const next = { ...res.state, saveRevision: saved.revision };
+      set({ state: next, nowMs, careerMatchSaving: false, hasSavedCareer: true });
+      publishSceneSnapshots(next, nowMs, get().roomCameraMode);
+      tabChannel?.postMessage({ type: 'save_updated', revision: saved.revision });
+      return res.receipt;
+    } catch (err) {
+      // A partially persisted write is possible; never reveal or retry until a verified reload.
+      set({ careerMatchSaving: false, multiTabConflict: true,
+        storageNotice: err instanceof Error ? err.message : 'Match save uncertain. Reload before continuing.' });
+      return null;
+    }
+ }
 
 export const useGameStore = create<GameStoreState>((set, get) => ({
   initialized: false,
@@ -402,7 +436,8 @@ export const useGameStore = create<GameStoreState>((set, get) => ({
         recordDiagnostic('feature_unlocked', `total=${next.discovery.unlockedIds.length}`, nowMs);
       }
 
-      scheduleSave(get, set);
+      // Commit meaningful activity/delivery completions promptly, rather than waiting for the routine debounce.
+      scheduleSave(get, set, Boolean(next.lastActivityReceipt && next.lastActivityReceipt.receiptId !== prevReceiptId) || next.ownedItemIds.length > prevOwnedCount);
     }
   },
 
@@ -463,6 +498,43 @@ export const useGameStore = create<GameStoreState>((set, get) => ({
       set({ state: { ...st, careerStarted: true } });
     }
     publishSceneSnapshots(get().state, get().nowMs, get().roomCameraMode);
+  },
+
+  cmdStartPreparation: (mode) => {
+    if(isWriteLocked(get))return;
+    const nowMs=activeClock.now();
+    const result=startPreparationPlan(get().state,mode,nowMs);
+    if(result.error){get().pushToast(result.error,'warn');return;}
+    set({state:result.state,nowMs,roomCameraMode:'my_room'});
+    publishSceneSnapshots(result.state,nowMs,'my_room');
+    scheduleSave(get,set,true);
+    get().pushToast('Preparation scheduled. You can edit or stop it.','info');
+  },
+
+  cmdSelectPersonalProject: (id) => {
+    if(isWriteLocked(get))return;
+    const next=selectPersonalProject(get().state,id);
+    if(next!==get().state){set({state:next});scheduleSave(get,set,true);}
+  },
+
+  cmdSignSeasonContract: (id) => {
+    if(isWriteLocked(get))return;
+    const res=signSeasonContract(get().state,id);
+    if(res.error){get().pushToast(res.error,'warn');return;}
+    set({state:res.state});
+    scheduleSave(get,set,true);
+    get().pushToast('Season contract signed. Payment depends on completion.','info');
+  },
+
+  cmdChooseLifeEvent: (eventId, choiceId) => {
+    if (isWriteLocked(get)) return;
+    const nowMs = activeClock.now();
+    const res = chooseLifeEvent(get().state, eventId, choiceId, nowMs);
+    if (res.error) { get().pushToast(res.error, 'warn'); return; }
+    set({state: res.state, nowMs, roomCameraMode: 'my_room'});
+    publishSceneSnapshots(res.state, nowMs, 'my_room');
+    get().pushToast(choiceId === 'pass' ? 'Choose your own plan.' : 'Plan started. Rewards follow normal activity completion.', 'info');
+    scheduleSave(get, set, true);
   },
 
   cmdStartRoutine: (id) => {
@@ -687,30 +759,30 @@ export const useGameStore = create<GameStoreState>((set, get) => ({
     scheduleSave(get, set);
   },
 
-  cmdPlayCareerMatch: async (fixtureId, ordinal, plan) => {
-    if (isWriteLocked(get)) return null;
-    const nowMs = activeClock.now();
-    const current = processClockTick(get().state, nowMs);
-    const res = playLocalFixture(current, fixtureId, nowMs, ordinal, plan);
-    if (!res.receipt) { get().pushToast(res.error ?? 'Fixture unavailable.', 'warn'); return null; }
-    set({ careerMatchSaving: true });
-    if (saveDebounceId !== null && typeof window !== 'undefined') {
-      window.clearTimeout(saveDebounceId); saveDebounceId = null;
-    }
-    try {
-      const saved = await activeStorage.save(res.state, nowMs);
-      if (!saved.saved) throw new Error('Save not committed');
-      const next = { ...res.state, saveRevision: saved.revision };
-      set({ state: next, nowMs, careerMatchSaving: false, hasSavedCareer: true });
-      publishSceneSnapshots(next, nowMs, get().roomCameraMode);
-      tabChannel?.postMessage({ type: 'save_updated', revision: saved.revision });
-      return res.receipt;
-    } catch (err) {
-      // A partially persisted write is possible; never reveal or retry until a verified reload.
-      set({ careerMatchSaving: false, multiTabConflict: true,
-        storageNotice: err instanceof Error ? err.message : 'Fixture save uncertain. Reload before continuing.' });
-      return null;
-    }
+  cmdEnterCup: (tier) => {
+    if(isWriteLocked(get))return;
+    const r=enterCup(get().state,tier);
+    if(r.error){get().pushToast(r.error,'warn');return;}
+    set({state:r.state});scheduleSave(get,set,true);
+  },
+
+  cmdWithdrawCup: () => {
+    if(isWriteLocked(get))return;
+    set({state:withdrawCup(get().state)});scheduleSave(get,set,true);
+  },
+
+  cmdPlayCup: async (season,round,plan) => {
+    if(isWriteLocked(get))return null;
+    const nowMs=activeClock.now(),res=playCup(processClockTick(get().state,nowMs),season,round,nowMs,plan);
+    if(!res.receipt){get().pushToast(res.error??'Cup round unavailable.','warn');return null;}
+    return persistCompetitiveResult(get,set,{state:res.state,receipt:res.receipt},nowMs);
+  },
+
+  cmdPlayCareerMatch: async (fixtureId,ordinal,plan) => {
+    if(isWriteLocked(get))return null;
+    const nowMs=activeClock.now(),res=playLocalFixture(processClockTick(get().state,nowMs),fixtureId,nowMs,ordinal,plan);
+    if(!res.receipt){get().pushToast(res.error??'Fixture unavailable.','warn');return null;}
+    return persistCompetitiveResult(get,set,{state:res.state,receipt:res.receipt},nowMs);
   },
 
   cmdRecordCourtPreviewVisit: () => {

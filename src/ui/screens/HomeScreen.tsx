@@ -2,6 +2,7 @@ import { CheckCircle2, Clock, X } from 'lucide-react';
 import { useEffect, useState } from 'react';
 import { useGameStore } from '../../application/store/gameStore';
 import { ACTIVITIES_CATALOG, COACH_PROFILE } from '../../content/catalogs/gameCatalog';
+import { LifeOpportunities } from '../components/LifeOpportunities';
 import { CareerJourney } from '../components/CareerJourney';
 import { isFeatureUnlocked } from '../../core/discovery/discovery';
 import { formatCashCents } from '../../core/economy/ledger';
@@ -38,6 +39,8 @@ export function HomeScreen() {
     !state.story.coachIntroSeen &&
     !state.discovery.guidanceSkipped &&
     state.story.completedWorkShifts === 0 &&
+    state.story.completedTrainingSessions === 0 &&
+    state.league.totalPlayed === 0 &&
     !state.activeActivity;
 
   const activeDef = state.activeActivity ? ACTIVITIES_CATALOG[state.activeActivity.activityId] : null;
@@ -118,19 +121,12 @@ export function HomeScreen() {
         </section>
       )}
 
-      {/* Primary Action Dock / Busy Management & Queue */}
-      <HomeActionDock
-        onOpenActions={() => setActionsOpen(true)}
-        onOpenUpgrade={() => setUpgradeOpen(true)}
-        onOpenGoals={() => setGoalsOpen(true)}
-        onOpenFieldNotes={() => setNotesOpen(true)}
-      />
-
-      {/* Quiet Last Completion Receipt (truthful unit & payout record) */}
+      {/* Recent completion (before next choice) (truthful unit & payout record) */}
       {receipt && !state.activeActivity && (
         <div
+          role="status"
           data-testid="last-activity-receipt"
-          className="mx-3 mb-3 rounded-xl bg-[#181624] border border-[#FFE8C8]/8 px-3 py-2 flex items-center justify-between gap-2 text-[11px] text-[#B5ABA0]"
+          className="mx-3 mt-2 rounded-xl bg-[#181624] border border-[#FFE8C8]/8 px-3 py-2 flex items-center justify-between gap-2 text-[11px] text-[#B5ABA0]"
         >
           <div className="flex items-center gap-1.5 min-w-0">
             <CheckCircle2 className="w-3.5 h-3.5 text-[#62BF94] shrink-0" aria-hidden="true" />
@@ -144,6 +140,16 @@ export function HomeScreen() {
           </span>
         </div>
       )}
+
+      {/* Primary Action Dock / Busy Management & Queue */}
+      <HomeActionDock
+        onOpenActions={() => setActionsOpen(true)}
+        onOpenUpgrade={() => setUpgradeOpen(true)}
+        onOpenGoals={() => setGoalsOpen(true)}
+        onOpenFieldNotes={() => setNotesOpen(true)}
+      />
+
+      <LifeOpportunities />
 
       {/* Bottom Sheets */}
       <AllActionsSheet open={actionsOpen} onClose={() => setActionsOpen(false)} />

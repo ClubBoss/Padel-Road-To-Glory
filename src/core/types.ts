@@ -3,6 +3,10 @@
  * Pure TypeScript — zero React, Phaser, or browser runtime dependencies.
  */
 
+import type { PersonalProjectId } from './progression/personalProjects';
+import type { PairHistory } from './world/pairHistory';
+import type { CupProgress } from './match/regionalCup';
+import type { ContractProgress } from './progression/seasonContracts';
 import type { LeagueProgress } from './match/localLeague';
 
 export const PRODUCT_ID = 'padel-road-to-glory' as const;
@@ -165,7 +169,16 @@ export interface OfflineSummary {
   stoppedQueueNotice?: StoppedQueueNotice;
 }
 
+export type LifeEventId = 'first_set' | 'first_season' | 'club_contacts' | 'life_balance' | 'bigger_stage' | 'career_identity';
+export type LifeChoiceRecord = Partial<Record<LifeEventId, string>>;
+
 export interface StoryProgress {
+  /** Optional additive field: old saves have no recorded life decisions. */
+  lifeChoices?: LifeChoiceRecord;
+  contracts?: ContractProgress;
+  cup?: CupProgress;
+  pairHistory?: PairHistory;
+  personalProject?: PersonalProjectId|null;
   coachIntroSeen: boolean;
   chapterIndex: number;
   claimedGoalIds: string[];

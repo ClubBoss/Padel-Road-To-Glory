@@ -1,5 +1,5 @@
 import { createRequire } from 'node:module';
-import { mkdir, writeFile } from 'node:fs/promises';
+import { mkdir, writeFile, readFile } from 'node:fs/promises';
 import assert from 'node:assert/strict';
 import { resolve } from 'node:path';
 
@@ -10,17 +10,52 @@ const evidence = process.env.SMOKE_EVIDENCE_DIR ?? 'artifacts/practice';
 await mkdir(evidence, { recursive: true });
 const browser = await chromium.launch({ headless: true, args: ['--enable-unsafe-swiftshader'] });
 try {
+  // A real fresh player, without skipping discovery or seeding a save.
+  const newcomer = await browser.newPage({viewport:{width:393,height:852}});
+  try {
+    await newcomer.clock.install();
+    await newcomer.goto(process.env.SMOKE_URL ?? 'http://127.0.0.1:4173',{waitUntil:'networkidle'});
+    await newcomer.locator('[data-start="true"]').click();
+    await newcomer.locator('[data-testid="room-phaser-host"][data-phaser-ready="true"]').waitFor();
+    await newcomer.getByTestId('home-alternative-train_wall_drills').click();
+    await newcomer.clock.fastForward(20000);
+    await newcomer.getByTestId('last-activity-receipt').waitFor();
+    await newcomer.getByTestId('primary-action-cta').getByText('Explore court').waitFor();
+    await newcomer.screenshot({path:evidence+'/00-training-first-choice.png',fullPage:true});
+    await newcomer.getByTestId('primary-action-cta').click();
+    await newcomer.getByTestId('start-career-fixture').click();
+    await newcomer.getByRole('button',{name:'See result',exact:true}).click();
+    await newcomer.getByTestId('career-receipt').waitFor();
+    await newcomer.screenshot({path:evidence+'/00-first-competitive-result.png',fullPage:true});
+    await newcomer.getByRole('button',{name:'Formation',exact:true}).click();
+    await newcomer.locator('nav[aria-label="Primary navigation"]').getByRole('button',{name:/Home/i}).click();
+    const opportunity=newcomer.getByTestId('life-opportunity');
+    await opportunity.waitFor();
+    await opportunity.locator('summary').click();
+    await newcomer.screenshot({path:evidence+'/00-life-opportunity.png',fullPage:true});
+    await newcomer.getByTestId('life-choice-recover').click();
+    await newcomer.getByText(/Up Next Queue/).waitFor();
+    await newcomer.clock.fastForward(20000);
+    await newcomer.getByTestId('primary-action-cta').waitFor();
+    await newcomer.getByTestId('life-journal').locator('summary').click();
+    await newcomer.getByTestId('journal-first_set').waitFor();
+    assert.equal(await newcomer.getByTestId('life-opportunity').count(),0);
+    await newcomer.reload({waitUntil:'networkidle'});
+    await newcomer.getByTestId('life-journal').waitFor();
+    assert.equal(await newcomer.getByTestId('life-opportunity').count(),0);
+    console.log('First-session and persistent optional life choice passed without skipping discovery.');
+  } finally {await newcomer.close();}
   const page = await browser.newPage({ viewport: { width: 393, height: 852 } });
   page.setDefaultTimeout(20000);
   const errors = [];
   const accessibility = [];
-  async function audit(name) {
-    await page.addScriptTag({path:axePath});
-    const scan = await page.evaluate(async () => {
+  async function audit(name,target=page) {
+    await target.addScriptTag({path:axePath});
+    const scan = await target.evaluate(async () => {
       const r = await window.axe.run(document, {runOnly:{type:'tag',values:['wcag2a','wcag2aa','wcag21aa']}});
       return {passes:r.passes.length, incomplete:r.incomplete.length, violations:r.violations.map(v=>({id:v.id,impact:v.impact,description:v.description,helpUrl:v.helpUrl,nodes:v.nodes.map(n=>({target:n.target,failureSummary:n.failureSummary}))}))};
     });
-    accessibility.push({name,viewport:page.viewportSize(),...scan});
+    accessibility.push({name,viewport:target.viewportSize(),...scan});
     await writeFile(evidence+'/accessibility.json',JSON.stringify(accessibility,null,2));
     console.log('A11Y '+name+': '+scan.violations.length+' rules flagged');
   }
@@ -43,14 +78,24 @@ try {
   await page.getByRole('button', { name: 'Pause', exact: true }).click();
   await page.getByRole('button', { name: 'Next point', exact: true }).click();
   await page.screenshot({ path: evidence + '/02-match-393.png', fullPage: true });
+  await audit('match-playback');
   await page.getByRole('button', { name: 'See result', exact: true }).click();
   const result = match.getByRole('heading', { name: /Set won!|Set lost/ });
   await result.waitFor();
   const original = await match.locator('div.rounded-xl').last().innerText();
   const originalHeading = await result.innerText();
   await page.screenshot({ path: evidence + '/03-result-393.png', fullPage: true });
+  await audit('match-result');
   await page.getByRole('button', { name: 'Key points', exact: true }).click();
   assert.equal(await page.getByRole('button', {name:'Key points',exact:true}).getAttribute('aria-pressed'),'true');
+  await page.getByRole('button', {name:'Next highlight',exact:true}).click();
+  const bar = page.getByRole('progressbar', {name:'Match playback'});
+  const first = Number(await bar.getAttribute('aria-valuenow'));
+  assert.ok(first >= 1);
+  if (await page.getByRole('button', {name:'Next highlight',exact:true}).count()) {
+    await page.getByRole('button', {name:'Next highlight',exact:true}).click();
+    assert.ok(Number(await bar.getAttribute('aria-valuenow')) > first);
+  }
   await page.getByRole('button', {name:'See result',exact:true}).click();
   assert.equal(await result.innerText(), originalHeading);
   assert.equal(await match.locator('div.rounded-xl').last().innerText(), original);
@@ -111,6 +156,15 @@ try {
   assert.match(await page.getByTestId('local-league').innerText(), /Season 2/);
   assert.equal(await page.getByTestId('start-career-fixture').isDisabled(), true);
   await page.screenshot({ path: evidence + '/07-season-preparation.png', fullPage: true });
+  await page.getByTestId('season-contracts').locator('summary').click();
+  await page.screenshot({path:evidence+'/07-season-invitations.png',fullPage:true});
+  await page.getByTestId('contract-club_ambassador').click();
+  await page.getByTestId('active-contract').waitFor();
+  await audit('season-contracts');
+  await page.getByTestId('match-preparation-plans').locator('summary').click();
+  await page.getByTestId('preparation-quick').waitFor();
+  await page.screenshot({path:evidence+'/07-adaptive-preparation.png',fullPage:true});
+  await audit('preparation-plans');
   await page.locator('nav[aria-label="Primary navigation"]').getByRole('button', { name: /Home/i }).click();
   await page.getByTestId('earned-routines').locator('summary').click();
   await page.screenshot({ path: evidence + '/08-earned-routines.png', fullPage: true });
@@ -174,11 +228,165 @@ try {
   }
   await page.screenshot({path:evidence + '/13-athlete.png',fullPage:true});
   await audit('athlete');
+  await page.getByTestId('career-honors').locator('summary').click();
+  await audit('career-honors');
+  await page.screenshot({path:evidence+'/13-career-honors.png',fullPage:true});
   await page.locator('nav[aria-label="Primary navigation"]').getByRole('button', { name: /Home/i }).click();
   await page.getByTestId('career-journey').waitFor();
   await page.screenshot({path:evidence + '/14-home-journey.png',fullPage:true});
   await audit('home');
-  assert.equal(accessibility.length,5);
+  // Complete the signed second season using the adaptive plan, and verify its persisted payout.
+  await page.locator('nav[aria-label="Primary navigation"]').getByRole('button',{name:/Court/i}).click();
+  for(let i=0;i<2;i++){
+    if(await page.getByTestId('start-career-fixture').isDisabled()){
+      await page.getByTestId('match-preparation-plans').locator('summary').click();
+      await page.getByTestId('preparation-quick').click();
+      await page.clock.fastForward(65000);
+      await page.getByTestId('primary-action-cta').waitFor();
+      await page.locator('nav[aria-label="Primary navigation"]').getByRole('button',{name:/Court/i}).click();
+    }
+    assert.equal(await page.getByTestId('start-career-fixture').isEnabled(),true);
+    await page.getByTestId('start-career-fixture').click();
+    await match.waitFor();
+    await page.getByRole('button',{name:'See result',exact:true}).click();
+    if(i===1){
+      assert.match(await page.getByTestId('contract-receipt').innerText(),/\$18 earned/);
+      await page.screenshot({path:evidence+'/15-contract-paid.png',fullPage:true});
+    }
+    await page.getByRole('button',{name:'Formation',exact:true}).click();
+  }
+  await page.reload({waitUntil:'networkidle'});
+  await page.locator('nav[aria-label="Primary navigation"]').getByRole('button',{name:/Court/i}).click();
+  await page.getByTestId('season-contracts').locator('summary').click();
+  assert.match(await page.getByTestId('last-contract').innerText(),/Season 2: Paid \$18/);
+  await page.getByTestId('toggle-match-history').click();
+  await page.getByTestId('replay-club_final-5').click();
+  await page.getByRole('button',{name:'See result',exact:true}).click();
+  assert.match(await page.getByTestId('contract-receipt').innerText(),/\$18 earned/);
+  // Separate deterministic QA fixture with six actual settled league matches.
+  const cupPage=await browser.newPage({viewport:{width:393,height:852}});
+  try{
+    const raw=await readFile(evidence+'/cup-fixture.json','utf8');
+    await cupPage.addInitScript(raw=>{
+      if(!localStorage.getItem('padel_road_to_glory_save_v1'))localStorage.setItem('padel_road_to_glory_save_v1',raw);
+    },raw);
+    await cupPage.clock.install();
+    await cupPage.goto(process.env.SMOKE_URL??'http://127.0.0.1:4173',{waitUntil:'networkidle'});
+    const nav=cupPage.locator('nav[aria-label="Primary navigation"]');
+    await nav.getByRole('button',{name:/Court/i}).click();
+    await cupPage.getByTestId('regional-cup').locator('summary').click();
+    await cupPage.getByTestId('enter-cup').click();
+    await cupPage.getByTestId('cup-bracket').waitFor();
+    await cupPage.getByTestId('full-cup-draw').waitFor();
+    await audit('regional-cup',cupPage);
+    await cupPage.screenshot({path:evidence+'/16-cup-bracket.png',fullPage:true});
+    const rating=await cupPage.getByTestId('league-rating').innerText();
+    for(let i=0;i<2;i++){
+      await cupPage.getByTestId('play-cup-round').click();
+      await cupPage.getByRole('button',{name:'See result',exact:true}).click();
+      const receipt=await cupPage.getByTestId('cup-receipt').innerText();
+      await cupPage.screenshot({path:evidence+'/17-cup-round-'+i+'.png',fullPage:true});
+      await cupPage.getByRole('button',{name:'Formation',exact:true}).click();
+      await cupPage.getByTestId('regional-cup').locator('summary').click();
+      if(receipt.includes('Eliminated'))break;
+    }
+    await cupPage.reload({waitUntil:'networkidle'});
+    await nav.getByRole('button',{name:/Court/i}).click();
+    assert.equal(await cupPage.getByTestId('league-rating').innerText(),rating);
+    await cupPage.getByTestId('regional-cup').locator('summary').click();
+    await cupPage.getByTestId('replay-cup-0').click();
+    await cupPage.getByRole('button',{name:'See result',exact:true}).click();
+    await cupPage.getByTestId('cup-receipt').waitFor();
+    console.log('Qualified cup fixture, knockout round, reload and replay passed.');
+  }finally{await cupPage.close();}
+  const elitePage=await browser.newPage({viewport:{width:393,height:852}});
+  try{
+    const raw=await readFile(evidence+'/elite-cup-fixture.json','utf8');
+    await elitePage.addInitScript(raw=>{
+      if(!localStorage.getItem('padel_road_to_glory_save_v1'))localStorage.setItem('padel_road_to_glory_save_v1',raw);
+    },raw);
+    await elitePage.clock.install();
+    await elitePage.goto(process.env.SMOKE_URL??'http://127.0.0.1:4173',{waitUntil:'networkidle'});
+    const nav=elitePage.locator('nav[aria-label="Primary navigation"]');
+    await nav.getByRole('button',{name:/Court/i}).click();
+    await elitePage.getByTestId('regional-cup').locator('summary').click();
+    await elitePage.getByTestId('enter-elite-cup').click();
+    const bracket=elitePage.getByTestId('cup-bracket');
+    await bracket.waitFor();
+    assert.match(await bracket.innerText(),/Champions Cup/);
+    assert.match(await bracket.innerText(),/Quarterfinal/);
+    await elitePage.getByTestId('full-cup-draw').waitFor();
+    for(const width of [320,393,430]){await elitePage.setViewportSize({width,height:852});assert.equal(await elitePage.evaluate(()=>document.documentElement.scrollWidth>innerWidth+1),false);}
+    await audit('champions-cup',elitePage);
+    await elitePage.screenshot({path:evidence+'/18-champions-cup.png',fullPage:true});
+    for(let i=0;i<3;i++){
+      await elitePage.getByTestId('play-cup-round').click();
+      await elitePage.getByRole('button',{name:'See result',exact:true}).click();
+      const receipt=await elitePage.getByTestId('cup-receipt').innerText();
+      await elitePage.screenshot({path:evidence+'/19-elite-round-'+i+'.png',fullPage:true});
+      await elitePage.getByRole('button',{name:'Formation',exact:true}).click();
+      await elitePage.getByTestId('regional-cup').locator('summary').click();
+      if(receipt.includes('Eliminated'))break;
+    }
+    await elitePage.reload({waitUntil:'networkidle'});
+    await nav.getByRole('button',{name:/Court/i}).click();
+    await elitePage.getByTestId('regional-cup').locator('summary').click();
+    await elitePage.getByTestId('replay-cup-0').click();
+    await elitePage.getByRole('button',{name:'See result',exact:true}).click();
+    await elitePage.getByTestId('cup-receipt').waitFor();
+    console.log('Champions Cup qualified fixture, knockout rounds and reload passed.');
+  }finally{await elitePage.close();}
+  const pairPage=await browser.newPage({viewport:{width:393,height:852}});
+  try{
+    const raw=await readFile(evidence+'/cup-fixture.json','utf8');
+    await pairPage.addInitScript(raw=>{
+      if(!localStorage.getItem('padel_road_to_glory_save_v1'))localStorage.setItem('padel_road_to_glory_save_v1',raw);
+    },raw);
+    await pairPage.clock.install();
+    await pairPage.goto(process.env.SMOKE_URL??'http://127.0.0.1:4173',{waitUntil:'networkidle'});
+    const nav=pairPage.locator('nav[aria-label="Primary navigation"]');
+    for(let i=0;i<2;i++){
+      await nav.getByRole('button',{name:/Town/i}).click();
+      await pairPage.getByRole('tab',{name:/Club People/}).click();
+      await pairPage.getByTestId('train-with-partner').click();
+      await pairPage.getByText(/Up Next Queue/).waitFor();
+      await pairPage.clock.fastForward(25000);
+      await pairPage.getByTestId('primary-action-cta').waitFor();
+    }
+    await nav.getByRole('button',{name:/Town/i}).click();
+    await pairPage.getByRole('tab',{name:/Club People/}).click();
+    const history=pairPage.getByTestId('pair-history-partner_mateo');
+    await history.locator('summary').click();
+    await pairPage.getByTestId('special-partner-drill').waitFor();
+    await audit('shared-career',pairPage);
+    await pairPage.screenshot({path:evidence+'/20-partner-progress.png',fullPage:true});
+    await pairPage.getByTestId('special-partner-drill').click();
+    await pairPage.getByText(/Up Next Queue/).waitFor();
+    await pairPage.clock.fastForward(25000);
+    await pairPage.getByTestId('primary-action-cta').waitFor();
+    await pairPage.getByTestId('last-activity-receipt').getByText('Mateo: Overhead patterns',{exact:true}).waitFor();
+    await pairPage.waitForFunction(()=>JSON.parse(localStorage.getItem('padel_road_to_glory_save_v1')??'{}').state?.story?.pairHistory?.partner_mateo?.sessions===3);
+    // Personal project UI uses actual shared history.
+    await pairPage.getByTestId('home-quick-goals').click();
+    const projects=pairPage.getByTestId('personal-projects');
+    await projects.locator('summary').click();
+    await pairPage.getByTestId('project-doubles').click();
+    assert.equal(await pairPage.getByTestId('project-doubles').getAttribute('aria-pressed'),'true');
+    await audit('personal-projects',pairPage);
+    await pairPage.screenshot({path:evidence+'/21-personal-projects.png',fullPage:true});
+    await pairPage.waitForFunction(()=>JSON.parse(localStorage.getItem('padel_road_to_glory_save_v1')??'{}').state?.story?.personalProject==='doubles');
+    await pairPage.reload({waitUntil:'networkidle'});
+    await nav.getByRole('button',{name:/Home/i}).click();
+    assert.match(await pairPage.getByTestId('selected-personal-project').innerText(),/Complete/);
+    await nav.getByRole('button',{name:/Town/i}).click();
+    await pairPage.getByRole('tab',{name:/Club People/}).click();
+    await history.locator('summary').click();
+    assert.match(await history.innerText(),/3 joint sessions/);
+    console.log('Earned partner drill and recorded joint sessions persisted after reload.');
+  }finally{await pairPage.close();}
+  assert.equal(accessibility.length,14);
+  const prohibited = accessibility.flatMap(s => s.violations.filter(v=>v.id==='aria-prohibited-attr').map(v=>({screen:s.name,...v})));
+  assert.deepEqual(prohibited, [], 'ARIA prohibited attribute regression');
   assert.deepEqual(errors, []);
   console.log('Career smoke passed: practice, replay, reload, season gate, earned routine, second-season fixture.');
 } finally {

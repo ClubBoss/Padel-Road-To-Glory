@@ -14,3 +14,8 @@ export function highlightPoints(events: readonly MatchScoreEvent[]): number[] {
 export function nextPlaybackPoint(shown: number, length: number, highlights: readonly number[] | null): number {
   return highlights ? (highlights.find(i=>i>=shown) ?? length) : Math.min(shown,length);
 }
+
+/** Step to the next selected point and include skipped points in the scoreboard. */
+export function advancePlaybackPoint(shown: number, length: number, highlights: readonly number[] | null): number {
+  return Math.min(length, nextPlaybackPoint(shown, length, highlights) + 1);
+}

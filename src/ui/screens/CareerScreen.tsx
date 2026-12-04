@@ -1,5 +1,9 @@
 import { canStartActivity } from '../../core/engine';
 import { canPlayLocalFixture, needsSeasonPreparation, leagueSeason, LOCAL_FIXTURES, nextLocalFixture, type CareerMatchReceipt } from '../../core/match/localLeague';
+import { RegionalCup } from '../components/RegionalCup';
+import type { CupReceipt } from '../../core/match/regionalCup';
+import { MatchPreparation } from '../components/MatchPreparation';
+import { SeasonContracts } from '../components/SeasonContracts';
 import { CareerJourney } from '../components/CareerJourney';
 import { competitionProgress, COMPETITION_TIERS } from '../../core/match/competitionLadder';
 import { formatCashCents } from '../../core/economy/ledger';
@@ -28,6 +32,7 @@ export function CareerScreen() {
   const [plan, setPlan] = useState<MatchPlan>('balanced');
   const [prepOpen, setPrepOpen] = useState(false);
   const [historyOpen, setHistoryOpen] = useState(false);
+  const [cupReceipt,setCupReceipt]=useState<CupReceipt|undefined>();
   const [receipt, setReceipt] = useState<CareerMatchReceipt | undefined>();
   const saving = useGameStore(s => s.careerMatchSaving);
   const cmdPlay = useGameStore(s => s.cmdPlayCareerMatch);
@@ -56,7 +61,7 @@ export function CareerScreen() {
   const preview = createCourtPracticePreviewSnapshot(state);
   const partners = Object.values(PARTNERS_CATALOG);
 
-  if (match) return <PracticeMatchView match={match} reducedMotion={state.settings.reducedMotion} receipt={receipt} onClose={() => { setMatch(null); setReceipt(undefined); }} />;
+  if (match) return <PracticeMatchView match={match} reducedMotion={state.settings.reducedMotion} receipt={receipt} cupReceipt={cupReceipt} onClose={() => { setMatch(null); setReceipt(undefined); setCupReceipt(undefined); }} />;
 
   return (
     <div className="flex flex-col flex-1 pb-4">
@@ -92,6 +97,9 @@ export function CareerScreen() {
             S{Math.floor(r.ordinal / 3) + 1} · {r.competitionName ?? LOCAL_FIXTURES.find(f => f.id === r.fixtureId)?.name}: {r.match.finalScore.gamesPlayer}-{r.match.finalScore.gamesOpponent} · Replay
           </button>)}
         </section>
+        <MatchPreparation />
+        <SeasonContracts />
+        <RegionalCup plan={plan} onReplay={r=>{setReceipt(undefined);setCupReceipt(r);setMatch(r.match);}} />
         {/* Free practice entry; career settlement is intentionally separate. */}
         <section
           data-testid="p00-court-preview-notice"
