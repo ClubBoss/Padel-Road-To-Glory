@@ -81,7 +81,7 @@ export function RallyCourt({ stroke, point = 0, step = 0, moving = false, speed 
         stroke="#b5e9e7" strokeWidth="1.5" fill="none" />}
       {animate && <circle key={'impact:' + key} cx={path.from.x} cy={path.startY} r="7" fill="none" stroke="#fff1a9"
         className="rally-impact" style={{ '--stroke-time': visualSpeed } as CSSProperties}/>}
-      {animate ? <circle key={key} r="3.6" fill="#ffef82" stroke="#182630" strokeWidth="1"><animateMotion dur={visualSpeed} path={path.d} fill="freeze"/></circle>
+      {animate ? <circle key={key} r="3.6" fill="#ffef82" stroke="#182630" strokeWidth="1"><animateMotion dur={visualSpeed} path={path.d} keyPoints="0;0;1" keyTimes="0;0.14;1" calcMode="linear" fill="freeze"/></circle>
         : <circle cx={path.to.x} cy={path.endY} r="3.6" fill="#ffef82" stroke="#182630" strokeWidth="1"/>}
     </g>}
     {result && !stroke && <g data-testid="point-reaction">

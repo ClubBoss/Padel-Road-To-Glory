@@ -48,6 +48,7 @@ try {
     await newcomer.getByTestId('home-alternative-train_wall_drills').click();
     const location = newcomer.getByTestId('home-location');
     await newcomer.locator('[data-testid="home-location"][data-location="court"]').waitFor();
+    await room.locator('canvas:is([data-athlete-pose="ready"], [data-athlete-pose="swing"], [data-athlete-pose="step"])').waitFor();
     await newcomer.screenshot({ path:evidence+'/w08-activity-training-393.png' });
     const camera = newcomer.getByTestId('camera-mode-toggle');
     await camera.click();
@@ -71,6 +72,7 @@ try {
     await newcomer.screenshot({path:evidence+'/00-life-opportunity.png',fullPage:true});
     await newcomer.getByTestId('life-choice-recover').click();
     await newcomer.getByText(/Up Next Queue/).waitFor();
+    await room.locator('canvas[data-athlete-pose="rest"]').waitFor();
     await newcomer.screenshot({ path:evidence+'/w08-activity-recovery-393.png' });
     await newcomer.clock.fastForward(20000);
     await newcomer.getByTestId('primary-action-cta').waitFor();
@@ -90,6 +92,7 @@ try {
     await worker.locator('[data-testid="room-phaser-host"][data-phaser-ready="true"]').waitFor();
     await worker.getByTestId('primary-action-cta').click();
     await worker.locator('[data-testid="home-location"][data-location="cafe"]').waitFor();
+    await worker.locator('canvas:is([data-athlete-pose="barista"], [data-athlete-pose="work_reach"])').waitFor();
     await worker.screenshot({ path:evidence+'/w08-activity-work-393.png' });
     await worker.clock.fastForward(26000);
     await worker.getByTestId('last-activity-receipt').waitFor();

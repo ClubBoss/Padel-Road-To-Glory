@@ -1,4 +1,5 @@
 import { advancePlaybackPoint, highlightPoints, nextPlaybackPoint } from '../../core/match/highlights';
+import { Info } from 'lucide-react';
 import { RallyCourt } from './RallyCourt';
 import { soundFx } from '../../adapters/audio/soundFx';
 import { useEffect, useRef, useState } from 'react';
@@ -39,8 +40,12 @@ export function PracticeMatchView({ match, kitStage, reducedMotion, onClose, rec
     if (!playing || speed === 4 || document.hidden) return;
     const cue = holding && event ? 'point:' + shown : activeStroke ? 'stroke:' + shown + ':' + step : undefined;
     if (!cue || cue === playedCue.current) return;
-    playedCue.current = cue;
-    soundFx.playTone(holding ? 'point' : activeStroke?.shot === 'glass_return' ? 'glass' : 'racket');
+    const timer = window.setTimeout(() => {
+      if (document.hidden) return;
+      playedCue.current = cue;
+      soundFx.playTone(holding ? 'point' : activeStroke?.shot === 'glass_return' ? 'glass' : 'racket');
+    }, holding ? 0 : 62 / speed);
+    return () => window.clearTimeout(timer);
   }, [activeStroke, event, holding, playing, shown, speed, step]);
   const restart = (keyPoints: boolean) => { playedCue.current = undefined; setHighlightMode(keyPoints); setShown(0); setStep(0); setHolding(false); setPlaying(!reducedMotion); };
   const score = event?.scoreAfter ?? initialPracticeScore();
@@ -77,12 +82,19 @@ export function PracticeMatchView({ match, kitStage, reducedMotion, onClose, rec
   return (
     <section className="flex flex-col gap-3 px-3 py-3 text-[#F5EFE6]" data-testid="practice-match">
       <div className="flex items-center justify-between gap-2">
-        <div><h2 className="text-base font-bold">{cupReceipt ? cupName(cupReceipt.tier)+' - '+cupRoundName(cupReceipt.tier,cupReceipt.round) : receipt ? (receipt.competitionName ?? 'Local league') : 'Club practice'}</h2>
+        <div className="min-w-0">
+          <h2 className="text-base font-bold">{cupReceipt ? cupName(cupReceipt.tier)+' - '+cupRoundName(cupReceipt.tier,cupReceipt.round) : receipt ? (receipt.competitionName ?? 'Local league') : 'Club practice'}</h2>
+          {match.plan && <p className="text-xs text-[var(--padel-muted)]">Plan: {match.plan.replaceAll('_', ' ')}</p>}
+        </div>
+        <div className="flex items-center gap-1 shrink-0">
           <details className="match-rules">
-            <summary>Match rules</summary>
-            <p>Short set to 4, golden point, tiebreak at 4-4. {receipt || cupReceipt ? 'Result saved before playback.' : 'No career rewards.'} {match.plan ? 'Plan: ' + match.plan.replaceAll('_', ' ') + '.' : ''}</p>
-          </details></div>
-        <button type="button" onClick={onClose} className={buttonStyle}>Formation</button>
+            <summary aria-label="Match rules" title="Match rules" className="padel-control">
+              <Info size={17} aria-hidden="true"/>
+            </summary>
+            <p>Short set to 4, golden point, tiebreak at 4-4. {receipt || cupReceipt ? 'Result saved before playback.' : 'No career rewards.'}</p>
+          </details>
+          <button type="button" onClick={onClose} className={buttonStyle}>Formation</button>
+        </div>
       </div>
       <div className="flex items-center gap-1" role="group" aria-label="Playback mode"><button type="button" aria-pressed={!highlightMode} onClick={() => restart(false)} className={buttonStyle + (!highlightMode ? ' border-[#E8A449]' : '')}>Full set</button><button type="button" aria-pressed={highlightMode} onClick={() => restart(true)} className={buttonStyle + (highlightMode ? ' border-[#E8A449]' : '')}>Key points</button><span className="text-xs text-[#B5ABA0] ml-auto">{highlightMode ? (highlights?.length ?? 0) + ' highlights' : 'Every point'}</span></div>
       {highlightMode && <p className="text-xs text-[#C6BCB0]">Ordinary points are skipped; the score still includes every recorded point.</p>}

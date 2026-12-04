@@ -4,9 +4,9 @@
 
 W08 starts from W07 commit 36386336ea5f739642bb22b316b054bccff603ce. Its visual baseline is the W07 browser artifact from run 47409030410. The attic, neighborhood and club court from that revision remain the foundation.
 
-- Punch Club 2 informs the warm, textured locations and readable silhouettes. Give each part of the day a place and an action. Original assets are drawn for the Baku setting.
-- Tennis Club Story informs the emphasis on watching the athlete train and compete. A work shift, a technical drill and a recovery session have separate locations or poses.
-- Pocket Love informs interaction through visible objects and local controls. The bed, desk and bag have labeled keyboard-operable touch targets. Room hotspots still go through the existing interaction sheets.
+- [Punch Club 2](https://store.steampowered.com/app/1161590/Punch_Club_2_Fast_Forward/) informs the warm, textured locations and readable silhouettes. Give each part of the day a place and an action. Original assets are drawn for the Baku setting.
+- [Tennis Club Story](https://kairosoft.net/game/appli/tennis.html) informs the emphasis on watching the athlete train and compete. A work shift, a technical drill and a recovery session have separate locations or poses.
+- [Pocket Love](https://hyperbeard.zendesk.com/hc/en-us/articles/38786641545751-Gameplay) informs interaction through visible objects and local controls. The bed, desk and bag have labeled keyboard-operable touch targets. Room hotspots still go through the existing interaction sheets.
 
 An explicitly started away activity opens its scene with its timer, camera switch, progress, Stop and scheduling controls. The switch still allows viewing the empty apartment, and the player can immediately choose another tab. Time and rewards remain the responsibility of the activity engine. Suggestions retain their alternatives and detail. The coach message and career journal can be opened in place, and the equipment shop shows the equipped and candidate rackets side by side when expanded. Upgrade effects use existing signed deltas.
 

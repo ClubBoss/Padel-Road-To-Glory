@@ -151,7 +151,7 @@ export class RoomScene extends Phaser.Scene {
 
     this.followBgImg = this.add.image(STAGE_W / 2, STAGE_H / 2, 'w08_cafe');
     this.followShadow = this.add.ellipse(216, 363, 46, 12, 0x16252c, 0.55);
-    this.followHero = this.add.sprite(216, 363, ATHLETE_TEXTURE).setOrigin(0.5, FEET_Y / FRAME_HEIGHT).setScale(1.8);
+    this.followHero = this.add.sprite(216, 363, ATHLETE_TEXTURE).setOrigin(0.5, FEET_Y / FRAME_HEIGHT).setScale(2.05);
     this.followContainer.add([this.followBgImg, this.followShadow, this.followHero]);
 
     this.isReady = true;
@@ -263,7 +263,10 @@ export class RoomScene extends Phaser.Scene {
 
   private drawPose(kitStage: number, index: number): void {
     const sprite = this.followContainer.visible ? this.followHero : this.heroImg;
-    sprite.setFrame(athleteFrame(heroArt(kitStage), this.frames[index] ?? 'idle').index);
+    const pose = this.frames[index] ?? 'idle';
+    const frame = athleteFrame(heroArt(kitStage), pose).index;
+    if (sprite.frame.name !== String(frame)) sprite.setFrame(frame);
+    if (this.game.canvas.dataset.athletePose !== pose) this.game.canvas.dataset.athletePose = pose;
   }
 
   update(_time: number, delta: number): void {

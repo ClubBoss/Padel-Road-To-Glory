@@ -50,9 +50,8 @@ export function HomeScreen() {
     !state.activeActivity;
 
   const activeDef = state.activeActivity ? ACTIVITIES_CATALOG[state.activeActivity.activityId] : null;
-  const isFollowingAway = Boolean(
-    activeDef && activeDef.location !== 'home' && roomCameraMode === 'follow_athlete',
-  );
+  const visibleLocation = roomCameraMode === 'follow_athlete' && activeDef ? activeDef.location : 'home';
+  const isFollowingAway = visibleLocation !== 'home';
 
   const receipt = state.lastActivityReceipt;
   const setActiveTab = useGameStore(s => s.setActiveTab);
@@ -60,10 +59,10 @@ export function HomeScreen() {
   return (
     <div className="flex flex-col flex-1 min-h-0">
       <figure className="home-diorama">
-        <PhaserCanvasHost />
-        <figcaption className="home-place" data-testid="home-location" data-location={isFollowingAway ? activeDef?.location : 'home'}>
+        <PhaserCanvasHost label={locationNames[visibleLocation]} />
+        <figcaption className="home-place" data-testid="home-location" data-location={visibleLocation}>
           <MapPin size={14} aria-hidden="true" />
-          {isFollowingAway ? locationNames[activeDef!.location] : 'My apartment'}
+          {locationNames[visibleLocation]}
         </figcaption>
         {!isFollowingAway && <>
           <button type="button" className="room-pin room-pin-bed" onClick={() => setSelectedRoomHotspot('bed')}
