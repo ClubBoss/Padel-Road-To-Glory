@@ -66,7 +66,20 @@ try {
   await page.getByRole('button', { name: 'Formation', exact: true }).click();
   assert.equal(await page.getByTestId('league-rating').innerText(), rating);
   await page.screenshot({ path: evidence + '/06-league-after-reload.png', fullPage: true });
+  await page.clock.install();
   for (let i = 0; i < 2; i++) {
+    if (await page.getByTestId('start-career-fixture').isDisabled()) {
+      await page.locator('nav[aria-label="Primary navigation"]').getByRole('button', { name: /Home/i }).click();
+      for (const name of [/Home Pasta Bowl/, /Rest on Bed/, /Mobility Stretch & Walk/]) {
+        await page.getByTestId('open-actions-sheet').click();
+        const dialog = page.getByRole('dialog');
+        const item = dialog.locator('div.rounded-xl').filter({ hasText: name }).filter({ has: page.getByRole('button', { name: /^Start$/ }) }).last();
+        await item.getByRole('button', { name: /^Start$/ }).click();
+        await page.clock.fastForward(25000);
+        await page.getByTestId('primary-action-cta').waitFor();
+      }
+      await page.locator('nav[aria-label="Primary navigation"]').getByRole('button', { name: /Court/i }).click();
+    }
     await page.getByTestId('start-career-fixture').click();
     await match.waitFor();
     await page.getByRole('button', { name: 'See result', exact: true }).click();
@@ -81,7 +94,6 @@ try {
   await page.getByTestId('routine-technical').click();
   await page.getByText('Up Next Queue (2/2)', { exact: true }).waitFor();
   await page.screenshot({ path: evidence + '/09-routine-queue.png', fullPage: true });
-  await page.clock.install();
   await page.clock.fastForward(65000);
   await page.getByTestId('earned-routines').waitFor();
   await page.locator('nav[aria-label="Primary navigation"]').getByRole('button', { name: /Court/i }).click();
