@@ -141,7 +141,7 @@ export function createInitialAthleteState(
     },
     offlineSummary: null,
     rngCounter: 0,
-    league: { rating: 100, results: [] },
+    league: { rating: 100, totalPlayed: 0, totalWins: 0, historyStartRating: 100, seasonTrainingBaseline: 0, results: [] },
   };
 }
 

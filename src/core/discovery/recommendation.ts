@@ -4,6 +4,7 @@
  */
 
 import { ACTIVITIES_CATALOG, EQUIPMENT_CATALOG } from '../../content/catalogs/gameCatalog';
+import { canPlayLocalFixture, nextLocalFixture, needsSeasonPreparation, leagueSeason } from '../match/localLeague';
 import { canStartActivity } from '../engine';
 import { formatCashCents } from '../economy/ledger';
 import { getNextImprovementPreview } from '../progression/effects';
@@ -143,6 +144,20 @@ export function selectPrimaryRecommendation(
     };
   }
 
+  // Competition is a genuine career objective, not a compulsory action.
+  if (isFeatureUnlocked(state, 'court_preview') && state.careerStarted) {
+    const fixture = nextLocalFixture(state);
+    if (needsSeasonPreparation(state) && canStartActivity(state, 'train_wall_drills').allowed) {
+      return { id: 'season_prep', eyebrow: 'Next season', title: 'Prepare for season ' + leagueSeason(state),
+        detail: 'Complete a training session to enter the next local season. Choose any drill.',
+        ctaLabel: 'Train technique', command: { type: 'start_activity', activityId: 'train_wall_drills' } };
+    }
+    if (!canPlayLocalFixture(state, fixture.id)) {
+      return { id: 'league_fixture', eyebrow: 'Career opportunity', title: fixture.name,
+        detail: 'Choose your partner and plan. Win or lose, you gain career experience.',
+        ctaLabel: 'Prepare match', command: { type: 'navigate', tab: 'court' } };
+    }
+  }
   // 7. Affordable racket or home upgrade
   const nextUpgrade = getNextImprovementPreview(state);
   if (nextUpgrade && nextUpgrade.canOrderNow) {

@@ -1,4 +1,4 @@
-import { canPlayLocalFixture, LOCAL_FIXTURES, nextLocalFixture, type CareerMatchReceipt } from '../../core/match/localLeague';
+import { canPlayLocalFixture, leagueSeason, LOCAL_FIXTURES, nextLocalFixture, type CareerMatchReceipt } from '../../core/match/localLeague';
 import { formatCashCents } from '../../core/economy/ledger';
 import { type MatchPlan } from '../../core/match/rallyTrace';
 import { useState } from 'react';
@@ -34,7 +34,8 @@ export function CareerScreen() {
     { id: 'net_pressure', title: 'Net pressure', detail: 'More volleys and overheads; tests power and coverage.' },
     { id: 'patient_defense', title: 'Patient defense', detail: 'More lobs and glass recovery; tests agility and control.' },
   ] as const;
-  const wins = state.league.results.filter(r => r.match.winner === 'player_pair').length;
+  const season = leagueSeason(state);
+  const wins = state.league.totalWins;
   const cmdSetPreferredSide = useGameStore((s) => s.cmdSetPreferredSide);
   const cmdSelectPartner = useGameStore((s) => s.cmdSelectPartner);
 
@@ -62,22 +63,23 @@ export function CareerScreen() {
           </div>
         </section>
         <section className="rounded-2xl bg-[#1C302B] border border-[#62BF94]/30 p-3 flex flex-col gap-2" data-testid="local-league">
-          <div className="flex items-center justify-between"><h2 className="text-sm font-bold text-[#F5EFE6]">Local league</h2><span className="text-xs text-[#62BF94]" data-testid="league-rating">Rating {state.league.rating}</span></div>
-          <p className="text-xs text-[#D4C9BC]">{state.league.results.length}/3 fixtures · {wins} wins</p>
+          <div className="flex items-center justify-between"><h2 className="text-sm font-bold text-[#F5EFE6]">Local league - Season {season}</h2><span className="text-xs text-[#62BF94]" data-testid="league-rating">Rating {state.league.rating}</span></div>
+          <p className="text-xs text-[#D4C9BC]">{state.league.totalPlayed % 3}/3 fixtures this season · {wins}/{state.league.totalPlayed} career wins</p>
           {fixture ? <>
             <div className="text-sm font-semibold">{fixture.name} vs {fixture.rival}</div>
             <p className="text-xs text-[#D4C9BC]">Free entry · win {formatCashCents(fixture.prizeCents)} · either result earns career XP. Energy -18, fuel -12.</p>
             <button type="button" data-testid="start-career-fixture" disabled={saving || locked || Boolean(unavailable)}
               className="min-h-[44px] rounded-xl bg-[#62BF94] text-[#14131A] text-sm font-bold disabled:opacity-50"
-              onClick={async () => { const r = await cmdPlay(fixture.id, plan); if (r) { setReceipt(r); setMatch(r.match); } }}>
+              onClick={async () => { const r = await cmdPlay(fixture.id, fixture.ordinal, plan); if (r) { setReceipt(r); setMatch(r.match); } }}>
               {saving ? 'Saving match...' : 'Play league fixture'}
             </button>
             {unavailable && <p className="text-xs text-[#E8A449]">{unavailable}</p>}
           </> : <p className="text-sm font-semibold">League complete! {wins}/3 wins. More competitions will open in a future update.</p>}
-          {state.league.results.map(r => <button type="button" key={r.fixtureId} data-testid={'replay-' + r.fixtureId}
+          {state.league.results.length > 0 && <p className="text-xs text-[#B5ABA0]">Recent replays (last 6 matches)</p>}
+          {state.league.results.map(r => <button type="button" key={r.ordinal} data-testid={'replay-' + r.fixtureId + (r.ordinal >= 3 ? '-' + r.ordinal : '')}
             className="min-h-[44px] rounded-lg px-2 bg-[#141826] text-left text-xs"
             onClick={() => { setReceipt(r); setMatch(r.match); }}>
-            {LOCAL_FIXTURES.find(f => f.id === r.fixtureId)?.name}: {r.match.finalScore.gamesPlayer}-{r.match.finalScore.gamesOpponent} · Replay
+            S{Math.floor(r.ordinal / 3) + 1} · {LOCAL_FIXTURES.find(f => f.id === r.fixtureId)?.name}: {r.match.finalScore.gamesPlayer}-{r.match.finalScore.gamesOpponent} · Replay
           </button>)}
         </section>
         {/* Free practice entry; career settlement is intentionally separate. */}

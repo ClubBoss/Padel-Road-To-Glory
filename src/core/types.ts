@@ -6,7 +6,7 @@
 import type { LeagueProgress } from './match/localLeague';
 
 export const PRODUCT_ID = 'padel-road-to-glory' as const;
-export const SAVE_SCHEMA_VERSION = 2;
+export const SAVE_SCHEMA_VERSION = 3;
 export const MAX_OFFLINE_ELAPSED_MS = 8 * 60 * 60 * 1000; // 8 hours bounded offline cap
 export const MAX_ACTIVITY_QUEUE_LENGTH = 2;
 

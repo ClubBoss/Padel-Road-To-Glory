@@ -15,6 +15,7 @@ export const LOCAL_FIXTURES = [
 export type FixtureId = typeof LOCAL_FIXTURES[number]['id'];
 export interface CareerMatchReceipt {
   readonly fixtureId: FixtureId;
+  readonly ordinal: number;
   readonly settledAtMs: number;
   readonly match: PracticeMatch;
   readonly cashCents: number;
@@ -23,18 +24,35 @@ export interface CareerMatchReceipt {
 }
 export interface LeagueProgress {
   readonly rating: number;
+  readonly totalPlayed: number;
+  readonly totalWins: number;
+  readonly historyStartRating: number;
+  readonly seasonTrainingBaseline: number;
   readonly results: readonly CareerMatchReceipt[];
 }
 
+export const LEAGUE_HISTORY_LIMIT = 6;
 export function createLeagueProgress(): LeagueProgress {
-  return { rating: 100, results: [] };
+  return { rating: 100, totalPlayed: 0, totalWins: 0, historyStartRating: 100, seasonTrainingBaseline: 0, results: [] };
+}
+export function leagueSeason(state: AthleteState): number {
+  return Math.floor(state.league.totalPlayed / LOCAL_FIXTURES.length) + 1;
 }
 export function nextLocalFixture(state: AthleteState) {
-  return LOCAL_FIXTURES[state.league.results.length];
+  const base = LOCAL_FIXTURES[state.league.totalPlayed % LOCAL_FIXTURES.length]!;
+  const season = leagueSeason(state);
+  const boost = Math.min(8, season - 1);
+  return { ...base, axes: { power: base.axes.power + boost, agility: base.axes.agility + boost, control: base.axes.control + boost },
+    prizeCents: base.prizeCents + Math.min(6, season - 1) * 400, ordinal: state.league.totalPlayed };
+}
+export function needsSeasonPreparation(state: AthleteState): boolean {
+  return state.league.totalPlayed > 0 && state.league.totalPlayed % LOCAL_FIXTURES.length === 0
+    && state.story.completedTrainingSessions <= state.league.seasonTrainingBaseline;
 }
 export function canPlayLocalFixture(state: AthleteState, fixtureId: FixtureId): string | undefined {
   if (!state.careerStarted) return 'Start your career first.';
-  if (nextLocalFixture(state)?.id !== fixtureId) return 'This fixture is already played or not available yet.';
+  if (nextLocalFixture(state).id !== fixtureId) return 'This fixture is already played or not available yet.';
+  if (needsSeasonPreparation(state)) return 'Complete a training session before the next season.';
   if (state.activeActivity) return 'Finish your current activity before competing.';
   if (state.readiness.energy < 25 || state.readiness.nutrition < 20 || state.readiness.fatigue > 70) {
     return 'Recover or eat before competing.';
@@ -43,30 +61,37 @@ export function canPlayLocalFixture(state: AthleteState, fixtureId: FixtureId): 
 }
 
 /** Simulate once and atomically return the entire settled state; callers must persist before revealing. */
-export function playLocalFixture(state: AthleteState, fixtureId: FixtureId, nowMs: number, plan: MatchPlan = 'balanced'): {
+export function playLocalFixture(state: AthleteState, fixtureId: FixtureId, nowMs: number, ordinal: number, plan: MatchPlan = 'balanced'): {
   state: AthleteState; receipt?: CareerMatchReceipt; error?: string;
 } {
+  if (ordinal !== state.league.totalPlayed) return { state, error: 'This match attempt is no longer current.' };
   const error = canPlayLocalFixture(state, fixtureId);
   if (error) return { state, error };
   const fixture = nextLocalFixture(state)!;
-  const match = simulatePracticeMatch(state, state.createdAtMs + ':local-league:' + fixture.id, {
+  const match = simulatePracticeMatch(state, state.createdAtMs + ':local-league:' + ordinal + ':' + fixture.id, {
     name: fixture.rival, axes: fixture.axes as PrimaryAxes,
   }, plan);
   const won = match.winner === 'player_pair';
   const cashCents = won ? fixture.prizeCents : 0;
   const xp = won ? 36 : 20;
   const ratingDelta = won ? 18 : -Math.min(8, state.league.rating);
-  const receipt: CareerMatchReceipt = { fixtureId, settledAtMs: nowMs, match, cashCents, xp, ratingDelta };
-  const economy = creditCash(state.economy, cashCents, 'local_fixture:' + fixture.id).ledger;
+  const receipt: CareerMatchReceipt = { fixtureId, ordinal, settledAtMs: nowMs, match, cashCents, xp, ratingDelta };
+  const economy = creditCash(state.economy, cashCents, 'local_fixture:' + ordinal + ':' + fixture.id).ledger;
   const partner = PARTNERS_CATALOG[state.selectedPartnerId];
   const chemistry = partner ? { ...state.partnerChemistry, [partner.id]: Math.min(100, (state.partnerChemistry[partner.id] ?? partner.baseChemistry) + 3) } : state.partnerChemistry;
   const racket = EQUIPMENT_CATALOG[state.equippedItems.racket]?.racketSpecs;
+  const all = [...state.league.results, receipt];
+  const evicted = all.length > LEAGUE_HISTORY_LIMIT ? all.shift() : undefined;
+  const totalPlayed = ordinal + 1;
   const next: AthleteState = {
     ...state, ...addCareerXp(state.careerLevel, state.careerXp, state.unspentAxisPoints, xp),
     economy, partnerChemistry: chemistry,
     readiness: applyReadinessDelta(state.readiness, { energy: -18, nutrition: -12, fatigue: Math.max(8, 14 + (racket?.fatiguePerMatchMod ?? 0)), morale: won ? 6 : -2 }),
     reputation: state.reputation + (won ? 2 : 1),
-    league: { rating: state.league.rating + ratingDelta, results: [...state.league.results, receipt] },
+    league: { rating: state.league.rating + ratingDelta, totalPlayed, totalWins: state.league.totalWins + Number(won),
+      historyStartRating: state.league.historyStartRating + (evicted?.ratingDelta ?? 0),
+      seasonTrainingBaseline: totalPlayed % LOCAL_FIXTURES.length === 0 ? state.story.completedTrainingSessions : state.league.seasonTrainingBaseline,
+      results: all },
   };
   return { state: { ...next, discovery: syncDiscoveryState(next) }, receipt };
 }
@@ -75,12 +100,19 @@ export function playLocalFixture(state: AthleteState, fixtureId: FixtureId, nowM
 export function isLeagueProgress(value: unknown): value is LeagueProgress {
   if (!value || typeof value !== 'object') return false;
   const league = value as LeagueProgress;
-  if (!Number.isInteger(league.rating) || league.rating < 0 || !Array.isArray(league.results) || league.results.length > LOCAL_FIXTURES.length) return false;
-  let rating = 100;
+  if (!Number.isSafeInteger(league.rating) || league.rating < 0 || !Number.isSafeInteger(league.totalPlayed) || league.totalPlayed < 0
+      || !Number.isSafeInteger(league.totalWins) || league.totalWins < 0 || league.totalWins > league.totalPlayed
+      || !Number.isSafeInteger(league.historyStartRating) || league.historyStartRating < 0
+      || !Number.isSafeInteger(league.seasonTrainingBaseline) || league.seasonTrainingBaseline < 0
+      || !Array.isArray(league.results) || league.results.length !== Math.min(league.totalPlayed, LEAGUE_HISTORY_LIMIT)) return false;
+  if (league.totalPlayed <= LEAGUE_HISTORY_LIMIT && league.historyStartRating !== 100) return false;
+  let rating = league.historyStartRating;
+  let recentWins = 0;
   for (let i = 0; i < league.results.length; i++) {
     const r: CareerMatchReceipt | undefined = league.results[i];
-    const f = LOCAL_FIXTURES[i]!;
-    if (!r || r.fixtureId !== f.id || !Number.isFinite(r.settledAtMs) || !r.match) return false;
+    const ordinal = league.totalPlayed - league.results.length + i;
+    const f = LOCAL_FIXTURES[ordinal % LOCAL_FIXTURES.length]!;
+    if (!r || r.ordinal !== ordinal || r.fixtureId !== f.id || !Number.isFinite(r.settledAtMs) || !r.match) return false;
     const m = r.match;
     if (typeof m.seed !== 'string' || typeof m.playerName !== 'string' || typeof m.partnerName !== 'string'
         || typeof m.opponentName !== 'string' || !['left', 'right'].includes(m.playerSide)
@@ -106,9 +138,23 @@ export function isLeagueProgress(value: unknown): value is LeagueProgress {
     const last = m.events[m.events.length - 1]!;
     if (last.winningPair !== m.winner || JSON.stringify(last.scoreAfter) !== JSON.stringify(m.finalScore)) return false;
     const won = m.winner === 'player_pair';
-    if (r.cashCents !== (won ? f.prizeCents : 0) || r.xp !== (won ? 36 : 20)
+    recentWins += Number(won);
+    const prize = f.prizeCents + Math.min(6, Math.floor(ordinal / LOCAL_FIXTURES.length)) * 400;
+    if (r.cashCents !== (won ? prize : 0) || r.xp !== (won ? 36 : 20)
         || r.ratingDelta !== (won ? 18 : -Math.min(8, rating))) return false;
     rating += r.ratingDelta;
   }
-  return rating === league.rating;
+  return rating === league.rating && recentWins <= league.totalWins && league.totalWins - recentWins <= league.totalPlayed - league.results.length;
+}
+
+/** Convert genuine V2 receipts without resimulating, rewarding, or changing their point logs. */
+export function migrateV2League(raw: unknown, completedTrainingSessions: number): LeagueProgress | null {
+  if (!raw || typeof raw !== 'object') return null;
+  const old = raw as { rating: number; results: Omit<CareerMatchReceipt, 'ordinal'>[] };
+  if (!Array.isArray(old.results) || old.results.length > LOCAL_FIXTURES.length || !old.results.every(r => r && r.match)) return null;
+  const next: LeagueProgress = { ...createLeagueProgress(), rating: old.rating, totalPlayed: old.results.length,
+    totalWins: old.results.filter(r => r.match.winner === 'player_pair').length,
+    seasonTrainingBaseline: old.results.length === LOCAL_FIXTURES.length ? completedTrainingSessions : 0,
+    results: old.results.map((r, ordinal) => ({ ...r, ordinal })) };
+  return isLeagueProgress(next) ? next : null;
 }
