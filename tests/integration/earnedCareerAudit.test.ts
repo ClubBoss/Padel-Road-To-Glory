@@ -9,6 +9,7 @@ import {parseAndVerifyEnvelope,serializeEnvelope} from '../../src/adapters/stora
 import {isFeatureUnlocked} from '../../src/core/discovery/discovery';
 import type {AthleteState,BackgroundId,PrimaryAxisId} from '../../src/core/types';
 import type {MatchPlan} from '../../src/core/match/rallyTrace';
+import {preparationPlan,startPreparationPlan} from '../../src/core/progression/preparation';
 
 const policies:readonly {background:BackgroundId; focus:PrimaryAxisId; drill:string; plan:MatchPlan; racket:string; housing:'staged'|'direct'|'deferred'}[]=[
  {background:'cafe_runner',focus:'agility',drill:'train_park_run',plan:'patient_defense',racket:'racket_light_control',housing:'staged'},
@@ -16,11 +17,11 @@ const policies:readonly {background:BackgroundId; focus:PrimaryAxisId; drill:str
  {background:'weekend_recreational',focus:'power',drill:'train_strength_circuit',plan:'net_pressure',racket:'racket_heavy_power',housing:'deferred'},
 ];
 const MATCH_BUDGET=24;
-function run(policy:typeof policies[number],seed:number){
+function run(policy:typeof policies[number],seed:number,mode:'baseline'|'lean'|'queued'='baseline'){
  const epoch=1765000000000+seed*100003;
  // This is the normal new-career state; only start confirmation is set here.
  let s:AthleteState={...createInitialAthleteState(policy.background,epoch),careerStarted:true};
- let elapsed=0,activities=0,recovery=0,training=0,work=0,cupMatches=0;
+ let elapsed=0,activities=0,recovery=0,training=0,work=0,cupMatches=0,activityStarts=0,plansStarted=0;
  let minCash=s.economy.cashCents,firstMatchSec:number|null=null,rentalSec:number|null=null,loftSec:number|null=null;
  let academyMatch:number|null=null,arenaMatch:number|null=null,resolvedMatch:number|null=null,firstTitleMatch:number|null=null;
  let coaching=false,delivered=false,firstCareerTitleSec:number|null=null;
@@ -38,18 +39,36 @@ function run(policy:typeof policies[number],seed:number){
   s=processClockTick(r.state,end);
   expect(s.activeActivity).toBeNull();
   expect(s.lastActivityReceipt?.activityId).toBe(id);
-  activities++;if(kind==='recovery')recovery++;else if(kind==='training')training++;else work++;
+  activities++;activityStarts++;if(kind==='recovery')recovery++;else if(kind==='training')training++;else work++;
   check();
  };
  // Real recovery actions only; do not reset meters or grant resources.
  const prepare=()=>{
+  const energy=mode==='baseline'?65:45, nutrition=mode==='baseline'?65:45, fatigue=mode==='baseline'?30:50;
   for(let n=0;n<12;n++){
-   if(s.readiness.energy<65)activity('rest_bed_recovery','recovery');
-   else if(s.readiness.fatigue>30)activity('rest_stretch_walk','recovery');
-   else if(s.readiness.nutrition<65)activity('eat_pantry_bowl','recovery');
+   if(s.readiness.energy<energy)activity('rest_bed_recovery','recovery');
+   else if(s.readiness.fatigue>fatigue)activity('rest_stretch_walk','recovery');
+   else if(s.readiness.nutrition<nutrition)activity('eat_pantry_bowl','recovery');
    else return;
   }
   throw Error('Bounded recovery could not reach ready state');
+ };
+ const prepareLeague=()=>{
+  if(mode==='queued'){
+   const plan=preparationPlan(s,'fresh');
+   if(plan&&plan.activities.every(id=>id.startsWith('rest_')||id.startsWith('eat_'))){
+    const started=startPreparationPlan(s,'fresh',s.lastTickAtMs);
+    expect(started.error).toBeUndefined();
+    const saved=parseAndVerifyEnvelope(serializeEnvelope(started.state,s.lastTickAtMs)).state!;
+    expect(saved).not.toBeNull();
+    const done=processClockTick(saved,s.lastTickAtMs+plan.seconds*1000);
+    expect(done.readiness).toEqual(plan.readiness);
+    expect(done.activeActivity).toBeNull();expect(done.activityQueue).toHaveLength(0);
+    s=done;elapsed+=plan.seconds;activities+=plan.activities.length;recovery+=plan.activities.length;activityStarts++;plansStarted++;check();
+    return;
+   }
+  }
+  prepare();
  };
  const spend=()=>{
   let n=0;
@@ -102,7 +121,7 @@ function run(policy:typeof policies[number],seed:number){
    prepare();activity(ARENA_EXCHANGE,'training');arenaMatch=s.league.totalPlayed;reload();
   }
   if(worldJourney(s).resolved&&resolvedMatch===null)resolvedMatch=s.league.totalPlayed;
-  spend();prepare();
+  spend();prepareLeague();
   // Actual career settlement, not a practice match or a synthetic result.
   const fixture=nextLocalFixture(s);expect(canPlayLocalFixture(s,fixture.id)).toBeUndefined();
   const r=playLocalFixture(s,fixture.id,s.lastTickAtMs,ordinal,policy.plan);
@@ -127,7 +146,7 @@ function run(policy:typeof policies[number],seed:number){
  expect(coaching).toBe(true);
  expect(delivered).toBe(true);
  expect(homeId(s)).toBe('loft');
- return {background:policy.background,seed,simulatedActivitySec:elapsed,activities,recovery,training,work,
+ return {background:policy.background,seed,mode,simulatedActivitySec:elapsed,activities,activityStarts,plansStarted,recovery,training,work,
   matches:s.league.totalPlayed,wins:s.league.totalWins,cupMatches,cupTitles:s.story.cup?.titles??0,eliteTitles:s.story.cup?.eliteTitles??0,
   firstMatchSec,rentalSec,loftSec,academyMatch,arenaMatch,resolvedMatch,firstTitleMatch,firstCareerTitleSec,
   home:homeId(s),cashCents:s.economy.cashCents,minCash,axes:s.axes,careerLevel:s.careerLevel,
@@ -140,5 +159,21 @@ describe('W12 earned complete career audit',()=>{
   expect(results).toHaveLength(9);
   expect(results.every(r=>r.minCash>=5000&&r.matches===MATCH_BUDGET)).toBe(true);
   // Qualification and titles are measured, not forced to pass. Report misses as design evidence.
+ });
+});
+
+describe('W12 paired preparation comparison',()=>{
+ it('measures lean preparation and existing optional queues against identical starting careers',()=>{
+  const results=policies.flatMap(p=>[0,1,2].flatMap(seed=>(['baseline','lean','queued'] as const).map(mode=>run(p,seed,mode))));
+  const summaries=(['baseline','lean','queued'] as const).map(mode=>{
+   const rows=results.filter(r=>r.mode===mode);
+   const sum=(key:'activities'|'activityStarts'|'plansStarted'|'recovery'|'simulatedActivitySec'|'wins'|'cupMatches')=>rows.reduce((n,r)=>n+r[key],0);
+   return {mode,careers:rows.length,activities:sum('activities'),starts:sum('activityStarts'),plans:sum('plansStarted'),recovery:sum('recovery'),seconds:sum('simulatedActivitySec'),wins:sum('wins'),cupMatches:sum('cupMatches'),arena:rows.filter(r=>r.arenaMatch!==null).length,story:rows.filter(r=>r.resolvedMatch!==null).length,elite:rows.filter(r=>r.eliteTitles>0).length,minCash:Math.min(...rows.map(r=>r.minCash))};
+  });
+  console.log('W12_PREPARATION_COMPARISON',JSON.stringify(summaries));
+  expect(results).toHaveLength(27);
+  expect(summaries[1]!.recovery).toBeLessThan(summaries[0]!.recovery);
+  expect(summaries[2]!.plans).toBeGreaterThan(0);
+  expect(results.every(r=>r.minCash>=5000&&r.matches===24)).toBe(true);
  });
 });
