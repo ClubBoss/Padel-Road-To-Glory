@@ -121,7 +121,7 @@ export class CourtScene extends Phaser.Scene {
 
     // Top banner (truthful P00 Court Preview disclosure)
     this.add
-      .text(STAGE_W / 2, 22, 'MUNICIPAL COURT 2 · P00 FORMATION PREVIEW', {
+      .text(STAGE_W / 2, 22, 'MUNICIPAL COURT 2 · DOUBLES FORMATION', {
         fontFamily: 'system-ui, sans-serif',
         fontSize: '14px',
         fontStyle: 'bold',
@@ -131,7 +131,7 @@ export class CourtScene extends Phaser.Scene {
       .setOrigin(0.5);
 
     this.sideFitText = this.add
-      .text(STAGE_W / 2, STAGE_H - 22, 'P01 Match Engine Pending · $0 · 0 XP', {
+      .text(STAGE_W / 2, STAGE_H - 22, 'Formation preview · Free practice available', {
         fontFamily: 'system-ui, sans-serif',
         fontSize: '13px',
         color: '#D4C9BC',

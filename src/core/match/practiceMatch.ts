@@ -77,10 +77,17 @@ export function simulatePracticeMatch(state: AthleteState, seed: string): Practi
     let advantage = heroShare * (hero + condition - fatigue) + (1 - heroShare) * partner.axes[a]
       - rivals[a] + (chemistry - 45) / 65 + (natural ? 0.15 : -0.35);
     if (context === 'serve') advantage += servingPair === 'player_pair' ? 1.2 : -1.2;
+    // Errors are an actual outcome branch, not a decorative label after selecting a winner.
+    const effectiveControl = (state.axes.control + equipment.control + condition) * 0.55 + partner.axes.control * 0.45;
+    const playerErrorChance = clamp(0.08 + (6 - effectiveControl) * 0.018 + fatigue * 0.012, 0.025, 0.22);
+    const rivalErrorChance = 0.075;
+    const errorRoll = rng.next();
+    const forcedWinner: Pair | undefined = errorRoll < playerErrorChance ? 'opponent_pair'
+      : errorRoll < playerErrorChance + rivalErrorChance ? 'player_pair' : undefined;
     let perkActivation: PerkActivationRecord | undefined;
     const perkId = perkContext[context];
     const perk = perkId ? PERKS_CATALOG[perkId] : undefined;
-    if (perkId && perk && state.loadout.equippedPerkIds.includes(perkId)
+    if (!forcedWinner && perkId && perk && state.loadout.equippedPerkIds.includes(perkId)
         && index - (lastPerk.get(perkId) ?? -100) >= perk.cooldownPoints) {
       advantage += 0.65 + Math.min(0.5, (state.perkMastery[perkId]?.level ?? 1) * 0.1);
       lastPerk.set(perkId, index);
@@ -88,8 +95,8 @@ export function simulatePracticeMatch(state: AthleteState, seed: string): Practi
         triggerContext: context, effectNote: 'Improved the chance of winning this point.' };
     }
     const chance = clamp(1 / (1 + Math.exp(-advantage / 3.2)), 0.18, 0.82);
-    const winningPair: Pair = rng.next() < chance ? 'player_pair' : 'opponent_pair';
-    const error = rng.next() < 0.14;
+    const winningPair: Pair = forcedWinner ?? (rng.next() < chance ? 'player_pair' : 'opponent_pair');
+    const error = forcedWinner !== undefined;
     const shotType: Shot = error ? 'unforced_error' : context;
     const rallyLength = context === 'serve' && !error ? 1 : rng.nextInt(3, 13);
     if (winningPair === 'player_pair') p++; else o++;

@@ -23,7 +23,22 @@ export function PracticeMatchView({ match, reducedMotion, onClose }: {
   const errors = losses.filter(e => e.shotType === 'unforced_error').length;
   const leftName = match.playerSide === 'left' ? match.playerName : match.partnerName;
   const rightName = match.playerSide === 'right' ? match.playerName : match.partnerName;
-  const pointX = event ? (event.eventIndex % 2 === 0 ? 98 : 202) : 150;
+  const lostByShot = Object.entries(losses.reduce<Record<string, number>>((counts, e) => {
+    counts[e.shotType] = (counts[e.shotType] ?? 0) + 1;
+    return counts;
+  }, {})).sort((a, b) => b[1] - a[1]);
+  const leadingLoss = lostByShot[0];
+  const practiceHints: Record<string, string> = {
+    unforced_error: 'Try control drills or arrive fresher to reduce errors.',
+    smash: 'Experiment with power training or a partner who covers overheads.',
+    vibora: 'Experiment with overhead skills or a complementary partner.',
+    glass_return: 'Experiment with agility and footwork training.',
+    lob: 'Try tactical IQ training or a control-focused partner.',
+    bandeja: 'Try technical training or a control-focused racket.',
+    chiquita: 'Try tactical IQ and a partner who controls the net.',
+    serve: 'Try court technique training.',
+    volley: 'Try court technique or a more stable net partner.',
+  };
   return (
     <section className="flex flex-col gap-3 px-3 py-3 text-[#F5EFE6]" data-testid="practice-match">
       <div className="flex items-center justify-between gap-2">
@@ -52,8 +67,8 @@ export function PracticeMatchView({ match, reducedMotion, onClose }: {
               <ellipse cx="14" cy="2" rx="5" ry="8" fill="#E8A449" stroke="#142231"/>
               <text y="29" fill="#FFFFFF" fontSize="9" textAnchor="middle">{a.name.slice(0, 16)}</text>
             </g>))}
-          {event && <g><circle cx={pointX} cy={playerWon ? 115 : 215} r="16" fill="#E8E66B" opacity=".25"/>
-            <circle cx={pointX} cy={playerWon ? 115 : 215} r="5" fill="#E8E66B"/></g>}
+          {event && <g><rect x="104" y={playerWon ? 199 : 112} width="92" height="28" rx="12" fill={playerWon ? '#245B46' : '#773F4B'}/>
+            <text x="150" y={playerWon ? 217 : 130} textAnchor="middle" fill="#FFFFFF" fontSize="12" fontWeight="bold">+1 POINT</text></g>}
         </svg>
         <div className="p-3 min-h-[82px]" aria-live={playing ? 'off' : 'polite'}>
           <div className="text-xs text-[#B5ABA0]">Point {shown}/{match.events.length} {score.isTieBreak ? ' - Tiebreak' : ''}</div>
@@ -64,7 +79,8 @@ export function PracticeMatchView({ match, reducedMotion, onClose }: {
       {done ? <div className="rounded-xl bg-[#1C1929] p-3">
         <h3 className="font-bold text-lg">{match.winner === 'player_pair' ? 'Set won!' : 'Set lost'}</h3>
         <p className="text-sm">Points won: {won}/{shown}. Your unforced errors: {errors}.</p>
-        <p className="text-xs text-[#B5ABA0] mt-2">Try a different partner, train a weaker skill or recover before a new practice. This result grants no cash, XP or rating.</p>
+        {leadingLoss && <div className="mt-3 rounded-lg bg-[#13111B] p-2.5"><div className="text-xs font-semibold text-[#E8A449]">Most frequent lost-point outcome: {leadingLoss[0].replaceAll('_', ' ')} ({leadingLoss[1]})</div><p className="text-xs mt-1">{practiceHints[leadingLoss[0]]}</p></div>}
+        <p className="text-xs text-[#B5ABA0] mt-2">Compare another partner, train, or recover before trying again. These are experiments, not guaranteed fixes. No cash, XP or rating.</p>
       </div> : null}
       <div className="flex flex-wrap gap-2">
         {done ? <button type="button" className={buttonStyle} onClick={() => { setShown(0); setPlaying(!reducedMotion); }}>Replay same set</button>

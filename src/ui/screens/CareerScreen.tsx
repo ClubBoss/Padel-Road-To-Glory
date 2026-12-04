@@ -13,8 +13,7 @@ import { RacketThumbnail } from '../components/RacketThumbnail';
 
 /**
  * Court & Doubles Formation Screen (P00 Court Preview + Partner Synergy).
- * Explicitly labels P00 Court Preview as non-authoritative ($0 / 0 XP / 0 rating)
- * awaiting P01 (Match Fun Lab) and reserves P05.TACTICAL-MOMENTS modes.
+ * Formation preview plus non-rewarding automatic practice sets.
  */
 export function CareerScreen() {
   const state = useGameStore((s) => s.state);
@@ -36,7 +35,7 @@ export function CareerScreen() {
       </div>
 
       <div className="px-3 pt-3 flex flex-col gap-3">
-        {/* Honest P00 Placeholder Disclosure Banner */}
+        {/* Free practice entry; career settlement is intentionally separate. */}
         <section
           data-testid="p00-court-preview-notice"
           className="rounded-xl bg-[#1A2030] border border-[#7AB8EC]/35 p-3 flex items-start gap-2.5"
