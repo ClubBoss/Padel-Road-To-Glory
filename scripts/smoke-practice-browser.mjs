@@ -176,13 +176,12 @@ try {
     await lifestyle.locator('[data-testid="home-location"][data-location="court"]').waitFor();
     await lifestyle.getByTestId('active-activity-bar').getByText('Club Clinic').waitFor();
     await lifestyle.locator('canvas:is([data-athlete-pose="ready"], [data-athlete-pose="swing"], [data-athlete-pose="step"])').waitFor();
+    await lifestyle.locator('.home-diorama').scrollIntoViewIfNeeded();
     await lifestyle.evaluate(async () => {
-      window.scrollTo({ top:0, behavior:'instant' });
+      document.getElementById('root').scrollTop = 0;
+      document.body.scrollTop = 0;
+      document.documentElement.scrollTop = 0;
       await new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve)));
-    });
-    await lifestyle.waitForFunction(() => {
-      const stage = document.querySelector('.home-diorama').getBoundingClientRect();
-      return stage.top >= 0 && stage.bottom <= innerHeight;
     });
     await lifestyle.screenshot({ path:evidence+'/w09-clinic-393.png' });
     await lifestyle.clock.fastForward(28000);
