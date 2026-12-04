@@ -59,7 +59,7 @@ export function PracticeMatchView({ match, reducedMotion, onClose, receipt }: {
   return (
     <section className="flex flex-col gap-3 px-3 py-3 text-[#F5EFE6]" data-testid="practice-match">
       <div className="flex items-center justify-between gap-2">
-        <div><h2 className="text-base font-bold">{receipt ? 'Local league' : 'Club practice'}</h2>
+        <div><h2 className="text-base font-bold">{receipt ? (receipt.competitionName ?? 'Local league') : 'Club practice'}</h2>
           <p className="text-xs text-[#B5ABA0]">Short set to 4, golden point, tiebreak at 4-4. {receipt ? 'Result saved before playback.' : 'No career rewards.'} {match.plan ? 'Plan: ' + match.plan.replaceAll('_', ' ') + '.' : ''}</p></div>
         <button type="button" onClick={onClose} className={buttonStyle}>Formation</button>
       </div>

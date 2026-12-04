@@ -2,6 +2,7 @@ import { CheckCircle2, Clock, X } from 'lucide-react';
 import { useEffect, useState } from 'react';
 import { useGameStore } from '../../application/store/gameStore';
 import { ACTIVITIES_CATALOG, COACH_PROFILE } from '../../content/catalogs/gameCatalog';
+import { competitionProgress } from '../../core/match/competitionLadder';
 import { formatCashCents } from '../../core/economy/ledger';
 import { gameBridge } from '../../game/bridge/gameBridge';
 import { NpcPortrait } from '../components/NpcPortrait';
@@ -61,7 +62,7 @@ export function HomeScreen() {
 
       {state.league.totalPlayed > 0 && <button type="button" data-testid="home-career-milestone" onClick={() => setActiveTab('court')}
         className="mx-3 mt-2 rounded-xl bg-[#1A2422] border border-[#62BF94]/25 px-3 py-2 min-h-[44px] flex items-center justify-between gap-2 text-left">
-        <span><span className="block text-xs font-bold text-[#F5EFE6]">Season {completedSeasons + 1} · {state.league.totalPlayed % 3}/3 matches</span><span className="text-[11px] text-[#B5ABA0]">{state.league.totalWins} career wins · Rating {state.league.rating}</span></span><span className="text-xs text-[#62BF94] font-semibold">Court</span>
+        <span><span className="block text-xs font-bold text-[#F5EFE6]">{competitionProgress(state).tier.name} · S{completedSeasons + 1} · {state.league.totalPlayed % 3}/3 matches</span><span className="text-[11px] text-[#B5ABA0]">{state.league.totalWins} career wins · Rating {state.league.rating}</span></span><span className="text-xs text-[#62BF94] font-semibold">Court</span>
       </button>}
       {/* Bounded Offline Welcome-Back Summary */}
       {state.offlineSummary && (

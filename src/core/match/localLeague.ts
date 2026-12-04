@@ -5,6 +5,7 @@ import { addCareerXp } from '../engine';
 import { applyReadinessDelta } from '../needs/needs';
 import type { AthleteState, PrimaryAxes } from '../types';
 import { oppositePair, type MatchPlan } from './rallyTrace';
+import { competitionProgress, tierOpponent, type CompetitionTier } from './competitionLadder';
 import { validShortSet } from './scoreValidation';
 import { simulatePracticeMatch, type PracticeMatch } from './practiceMatch';
 
@@ -17,6 +18,8 @@ export type FixtureId = typeof LOCAL_FIXTURES[number]['id'];
 export interface CareerMatchReceipt {
   readonly fixtureId: FixtureId;
   readonly ordinal: number;
+  readonly competitionTier?: CompetitionTier;
+  readonly competitionName?: string;
   readonly settledAtMs: number;
   readonly match: PracticeMatch;
   readonly cashCents: number;
@@ -42,8 +45,11 @@ export function leagueSeason(state: AthleteState): number {
 export function nextLocalFixture(state: AthleteState) {
   const base = LOCAL_FIXTURES[state.league.totalPlayed % LOCAL_FIXTURES.length]!;
   const season = leagueSeason(state);
+  const tier = competitionProgress(state).tier;
+  const special = tierOpponent(tier.id, state.league.totalPlayed % LOCAL_FIXTURES.length);
   const boost = Math.min(8, season - 1);
-  return { ...base, axes: { power: base.axes.power + boost, agility: base.axes.agility + boost, control: base.axes.control + boost },
+  return { ...base, name: special?.name ?? base.name, rival: special?.rival ?? base.rival, tier: tier.id,
+    axes: { power: base.axes.power + boost + (special?.delta.power ?? 0), agility: base.axes.agility + boost + (special?.delta.agility ?? 0), control: base.axes.control + boost + (special?.delta.control ?? 0) },
     prizeCents: base.prizeCents + Math.min(6, season - 1) * 400, ordinal: state.league.totalPlayed };
 }
 export function needsSeasonPreparation(state: AthleteState): boolean {
@@ -76,7 +82,7 @@ export function playLocalFixture(state: AthleteState, fixtureId: FixtureId, nowM
   const cashCents = won ? fixture.prizeCents : 0;
   const xp = won ? 36 : 20;
   const ratingDelta = won ? 18 : -Math.min(8, state.league.rating);
-  const receipt: CareerMatchReceipt = { fixtureId, ordinal, settledAtMs: nowMs, match, cashCents, xp, ratingDelta };
+  const receipt: CareerMatchReceipt = { fixtureId, ordinal, competitionTier: fixture.tier, competitionName: fixture.name, settledAtMs: nowMs, match, cashCents, xp, ratingDelta };
   const economy = creditCash(state.economy, cashCents, 'local_fixture:' + ordinal + ':' + fixture.id).ledger;
   const partner = PARTNERS_CATALOG[state.selectedPartnerId];
   const chemistry = partner ? { ...state.partnerChemistry, [partner.id]: Math.min(100, (state.partnerChemistry[partner.id] ?? partner.baseChemistry) + 3) } : state.partnerChemistry;
@@ -114,6 +120,11 @@ export function isLeagueProgress(value: unknown): value is LeagueProgress {
     const ordinal = league.totalPlayed - league.results.length + i;
     const f = LOCAL_FIXTURES[ordinal % LOCAL_FIXTURES.length]!;
     if (!r || r.ordinal !== ordinal || r.fixtureId !== f.id || !Number.isFinite(r.settledAtMs) || !r.match) return false;
+    if (r.competitionTier !== undefined) {
+      if (!['local', 'regional', 'champion'].includes(r.competitionTier)) return false;
+      const special = tierOpponent(r.competitionTier, ordinal % 3);
+      if (r.competitionName !== (special?.name ?? f.name) || r.match.opponentName !== (special?.rival ?? f.rival)) return false;
+    }
     const m = r.match;
     if (typeof m.seed !== 'string' || typeof m.playerName !== 'string' || typeof m.partnerName !== 'string'
         || typeof m.opponentName !== 'string' || !['left', 'right'].includes(m.playerSide)
