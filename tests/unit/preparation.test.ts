@@ -37,7 +37,11 @@ describe('Home preparation shortcut',()=>{
    s={...s,readiness:{energy:100,nutrition:100,morale:100,fatigue:0}};
    s=playLocalFixture(s,nextLocalFixture(s).id,1000,i).state;
   }
-  const tired={...s,readiness:{energy:20,nutrition:20,morale:70,fatigue:60}};
+  const exhausted={...s,readiness:{energy:20,nutrition:20,morale:70,fatigue:60}};
+  expect(preparationPlan(exhausted,'fresh')).toBeUndefined();
+  expect(selectIdleAlternatives(exhausted,selectPrimaryRecommendation(exhausted,1000)).some(x=>x.id==='fresh_preparation')).toBe(false);
+  // A reachable multi-stage preparation, including the next-season drill.
+  const tired={...s,readiness:{energy:24,nutrition:75,morale:70,fatigue:20}};
   const plan=preparationPlan(tired,'fresh');
   expect(plan?.activities.length).toBeGreaterThanOrEqual(2);
   const primary=selectPrimaryRecommendation(tired,1000);
