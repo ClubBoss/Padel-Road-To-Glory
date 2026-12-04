@@ -14,7 +14,7 @@ jobs:
       - run: bun run build
       - name: Install isolated browser tooling
         run: |
-          npm install --prefix "$RUNNER_TEMP/padel-browser" --no-save --no-package-lock playwright@1.51.1
+          npm install --prefix "$RUNNER_TEMP/padel-browser" --no-save --no-package-lock playwright@1.51.1 axe-core@4.10.3
           node "$RUNNER_TEMP/padel-browser/node_modules/playwright/cli.js" install --with-deps chromium
       - name: Practice match browser checks
         env:

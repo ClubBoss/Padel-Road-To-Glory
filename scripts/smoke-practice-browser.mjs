@@ -1,10 +1,11 @@
 import { createRequire } from 'node:module';
-import { mkdir } from 'node:fs/promises';
+import { mkdir, writeFile } from 'node:fs/promises';
 import assert from 'node:assert/strict';
 import { resolve } from 'node:path';
 
 const require = createRequire(resolve(process.env.PADEL_BROWSER_ROOT ?? '.', 'package.json'));
 const { chromium } = require('playwright');
+const axePath = require.resolve('axe-core/axe.min.js');
 const evidence = process.env.SMOKE_EVIDENCE_DIR ?? 'artifacts/practice';
 await mkdir(evidence, { recursive: true });
 const browser = await chromium.launch({ headless: true, args: ['--enable-unsafe-swiftshader'] });
@@ -12,6 +13,17 @@ try {
   const page = await browser.newPage({ viewport: { width: 393, height: 852 } });
   page.setDefaultTimeout(20000);
   const errors = [];
+  const accessibility = [];
+  async function audit(name) {
+    await page.addScriptTag({path:axePath});
+    const scan = await page.evaluate(async () => {
+      const r = await window.axe.run(document, {runOnly:{type:'tag',values:['wcag2a','wcag2aa','wcag21aa']}});
+      return {passes:r.passes.length, incomplete:r.incomplete.length, violations:r.violations.map(v=>({id:v.id,impact:v.impact,description:v.description,helpUrl:v.helpUrl,nodes:v.nodes.map(n=>({target:n.target,failureSummary:n.failureSummary}))}))};
+    });
+    accessibility.push({name,viewport:page.viewportSize(),...scan});
+    await writeFile(evidence+'/accessibility.json',JSON.stringify(accessibility,null,2));
+    console.log('A11Y '+name+': '+scan.violations.length+' rules flagged');
+  }
   page.on('pageerror', e => errors.push(e.message));
   await page.clock.install();
   await page.goto(process.env.SMOKE_URL ?? 'http://127.0.0.1:4173', { waitUntil: 'networkidle' });
@@ -23,6 +35,7 @@ try {
   await page.locator('nav[aria-label="Primary navigation"]').getByRole('button', { name: /Court/i }).click();
   await page.locator('[data-testid="court-phaser-host"][data-phaser-ready="true"]').waitFor();
   await page.screenshot({ path: evidence + '/01-formation-393.png', fullPage: true });
+  await audit('court-formation');
   await page.getByTestId('start-practice-match').click();
   const match = page.getByTestId('practice-match');
   await match.waitFor();
@@ -36,6 +49,13 @@ try {
   const original = await match.locator('div.rounded-xl').last().innerText();
   const originalHeading = await result.innerText();
   await page.screenshot({ path: evidence + '/03-result-393.png', fullPage: true });
+  await page.getByRole('button', { name: 'Key points', exact: true }).click();
+  assert.equal(await page.getByRole('button', {name:'Key points',exact:true}).getAttribute('aria-pressed'),'true');
+  await page.getByRole('button', {name:'See result',exact:true}).click();
+  assert.equal(await result.innerText(), originalHeading);
+  assert.equal(await match.locator('div.rounded-xl').last().innerText(), original);
+  await page.getByRole('button', {name:'Full set',exact:true}).click();
+  await page.getByRole('button', {name:'See result',exact:true}).click();
   await page.getByRole('button', { name: 'Replay same set', exact: true }).click();
   await page.getByRole('button', { name: 'See result', exact: true }).click();
   assert.equal(await result.innerText(), originalHeading);
@@ -120,6 +140,7 @@ try {
     await page.screenshot({path:evidence + '/town-' + width + '.png',fullPage:true});
   }
   await page.screenshot({ path: evidence + '/11-town-map.png', fullPage: true });
+  await audit('town-map');
   await page.getByTestId('town-place-shop').click();
   await page.getByRole('button', { name: 'Browse equipment' }).click();
   assert.equal(await page.getByRole('tab', { name: /Pro & Room Shop/ }).getAttribute('aria-selected'), 'true');
@@ -134,6 +155,7 @@ try {
   await page.getByTestId('coach-talk').click();
   await page.getByTestId('coach-advice').waitFor();
   await page.screenshot({path:evidence + '/12-coach.png',fullPage:true});
+  await audit('people');
   await page.locator('nav[aria-label="Primary navigation"]').getByRole('button', { name: /Athlete/i }).click();
   await page.getByTestId('athlete-progress-portrait').waitFor();
   const skills = page.getByTestId('athlete-skills-details');
@@ -151,9 +173,12 @@ try {
     await page.screenshot({path:evidence + '/athlete-' + width + '.png',fullPage:true});
   }
   await page.screenshot({path:evidence + '/13-athlete.png',fullPage:true});
+  await audit('athlete');
   await page.locator('nav[aria-label="Primary navigation"]').getByRole('button', { name: /Home/i }).click();
   await page.getByTestId('career-journey').waitFor();
   await page.screenshot({path:evidence + '/14-home-journey.png',fullPage:true});
+  await audit('home');
+  assert.equal(accessibility.length,5);
   assert.deepEqual(errors, []);
   console.log('Career smoke passed: practice, replay, reload, season gate, earned routine, second-season fixture.');
 } finally {
