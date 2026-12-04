@@ -136,7 +136,24 @@ try {
   await page.screenshot({path:evidence + '/12-coach.png',fullPage:true});
   await page.locator('nav[aria-label="Primary navigation"]').getByRole('button', { name: /Athlete/i }).click();
   await page.getByTestId('athlete-progress-portrait').waitFor();
+  const skills = page.getByTestId('athlete-skills-details');
+  assert.equal(await skills.getAttribute('open'), null);
+  await skills.locator('summary').click();
+  assert.notEqual(await skills.getAttribute('open'), null);
+  await skills.locator('summary').click();
+  for (const width of [320,375,393,430]) {
+    await page.setViewportSize({width,height:852});
+    assert.equal(await page.evaluate(() => document.documentElement.scrollWidth > innerWidth + 1),false);
+    for (const id of ['home','town','court','athlete']) {
+      const label = page.getByTestId('nav-label-' + id);
+      assert.equal(await label.evaluate(el=>el.scrollWidth > el.clientWidth + 1),false,id + ' label at ' + width);
+    }
+    await page.screenshot({path:evidence + '/athlete-' + width + '.png',fullPage:true});
+  }
   await page.screenshot({path:evidence + '/13-athlete.png',fullPage:true});
+  await page.locator('nav[aria-label="Primary navigation"]').getByRole('button', { name: /Home/i }).click();
+  await page.getByTestId('career-journey').waitFor();
+  await page.screenshot({path:evidence + '/14-home-journey.png',fullPage:true});
   assert.deepEqual(errors, []);
   console.log('Career smoke passed: practice, replay, reload, season gate, earned routine, second-season fixture.');
 } finally {

@@ -97,7 +97,7 @@ export function selectPrimaryRecommendation(
   }
 
   // 3. Minute-0 / First Work Shift
-  if (state.story.completedWorkShifts === 0) {
+  if (state.story.completedWorkShifts === 0 && state.league.totalPlayed === 0) {
     return {
       id: 'first_work_shift',
       eyebrow: 'First Step · Earn Court Budget',
@@ -109,7 +109,7 @@ export function selectPrimaryRecommendation(
   }
 
   // 4. First Technical Training Drill
-  if (state.story.completedTrainingSessions === 0) {
+  if (state.story.completedTrainingSessions === 0 && state.league.totalPlayed === 0) {
     return {
       id: 'first_wall_drills',
       eyebrow: 'Build Technique · Free',
@@ -121,7 +121,7 @@ export function selectPrimaryRecommendation(
   }
 
   // 5. Spend earned axis point when Athlete tab is unlocked
-  if (state.unspentAxisPoints > 0 && isFeatureUnlocked(state, 'athlete_sheet')) {
+  if (state.unspentAxisPoints > 0 && isFeatureUnlocked(state, 'athlete_sheet') && !needsSeasonPreparation(state)) {
     return {
       id: 'spend_axis_point',
       eyebrow: 'Athlete Growth Ready',
@@ -149,7 +149,7 @@ export function selectPrimaryRecommendation(
     const fixture = nextLocalFixture(state);
     if (needsSeasonPreparation(state) && canStartActivity(state, 'train_wall_drills').allowed) {
       return { id: 'season_prep', eyebrow: 'Next season', title: 'Prepare for season ' + leagueSeason(state),
-        detail: 'Complete a training session to enter the next local season. Choose any drill.',
+        detail: 'Complete a training session to enter the next season. Choose any drill.',
         ctaLabel: 'Train technique', command: { type: 'start_activity', activityId: 'train_wall_drills' } };
     }
     if (!canPlayLocalFixture(state, fixture.id)) {

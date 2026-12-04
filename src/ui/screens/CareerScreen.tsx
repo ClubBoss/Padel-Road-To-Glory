@@ -1,4 +1,5 @@
 import { canPlayLocalFixture, leagueSeason, LOCAL_FIXTURES, nextLocalFixture, type CareerMatchReceipt } from '../../core/match/localLeague';
+import { CareerJourney } from '../components/CareerJourney';
 import { competitionProgress, COMPETITION_TIERS } from '../../core/match/competitionLadder';
 import { formatCashCents } from '../../core/economy/ledger';
 import { type MatchPlan } from '../../core/match/rallyTrace';
@@ -59,7 +60,7 @@ export function CareerScreen() {
         <section className="rounded-2xl bg-[#1C302B] border border-[#62BF94]/30 p-3 flex flex-col gap-2" data-testid="local-league">
           <div className="flex items-center justify-between"><h2 className="text-sm font-bold text-[#F5EFE6]">{competition.tier.name} - Season {season}</h2><span className="text-xs text-[#62BF94]" data-testid="league-rating">Rating {state.league.rating}</span></div>
           <div className="grid grid-cols-3 gap-1" data-testid="competition-ladder">{COMPETITION_TIERS.map(t => <div key={t.id} className={'rounded-lg px-1.5 py-2 text-center text-[10px] ' + (t.id === competition.tier.id ? 'bg-[#E8A449] text-[#14131A] font-bold' : 'bg-[#141826] text-[#B5ABA0]')}>{t.name}</div>)}</div>
-          {competition.next && <p className="text-xs text-[#B5ABA0]">Next circuit: {competition.next.minSeasons} completed seasons and {competition.next.minWins} wins. Promotion at season end.</p>}
+          <details className="text-xs"><summary className="min-h-[44px] flex items-center cursor-pointer text-[#E8A449] font-semibold">Promotion progress</summary><CareerJourney state={state}/></details>
           <p className="text-xs text-[#D4C9BC]">{state.league.totalPlayed % 3}/3 fixtures this season · {wins}/{state.league.totalPlayed} career wins</p>
           <div className="flex items-center justify-between gap-2 rounded-lg bg-[#141826] px-2.5 py-2">
             <div className="min-w-0"><p className="text-xs font-bold text-[#F5EFE6]">{preview.partnerName} · {preview.racketName}</p><p className="text-[11px] text-[#B5ABA0]">{plans.find(p => p.id === plan)?.title} · {preview.readinessStatus}</p></div>
