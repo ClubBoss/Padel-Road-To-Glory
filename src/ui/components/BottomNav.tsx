@@ -43,7 +43,7 @@ export function BottomNav() {
               type="button"
               onClick={() => setActiveTab(id)}
               aria-current={active ? 'page' : undefined}
-              className={`min-h-[48px] rounded-xl flex flex-col items-center justify-center gap-0.5 text-[11px] font-semibold transition-colors ${
+              className={`min-h-[48px] min-w-0 rounded-xl flex flex-col items-center justify-center gap-0.5 text-xs font-semibold transition-colors ${
                 active
                   ? 'bg-[#262238] text-[#E8A449]'
                   : 'text-[#B5ABA0] hover:text-[#F5EFE6] hover:bg-[#1E1B2B]'
@@ -52,12 +52,11 @@ export function BottomNav() {
               <div className="relative">
                 <Icon className="w-4 h-4" aria-hidden="true" />
                 {hasBadge && (
-                  <span className="sr-only">Unspent axis points available</span>
+                  <span className="absolute -top-1.5 -right-3 min-w-[16px] px-0.5 rounded-full bg-[#E8A449] text-[#14131A] text-[10px] leading-4 font-bold text-center" aria-label={state.unspentAxisPoints + " unspent axis points"}>{state.unspentAxisPoints > 99 ? "99+" : state.unspentAxisPoints}</span>
                 )}
               </div>
-              <span className="truncate max-w-full px-1">
+              <span data-testid={"nav-label-" + id} className="whitespace-nowrap">
                 {t(labelKey)}
-                {hasBadge ? ` (+${state.unspentAxisPoints})` : ''}
               </span>
             </button>
           );

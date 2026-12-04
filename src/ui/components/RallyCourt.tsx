@@ -3,7 +3,7 @@ import type { RallyPair, RallyStroke, RallyZone } from '../../core/match/rallyTr
 
 function spot(pair: RallyPair, zone: RallyZone) {
   return { x: zone.startsWith('left') ? 98 : 202,
-    y: pair === 'player_pair' ? (zone.endsWith('net') ? 193 : 267) : (zone.endsWith('net') ? 137 : 63) };
+    y: pair === 'player_pair' ? (zone.endsWith('net') ? 193 : 263) : (zone.endsWith('net') ? 137 : 67) };
 }
 export function RallyCourt({ stroke, point, step, moving, speed, reducedMotion, leftName, rightName, rivalNames, result }: {
   stroke?: RallyStroke; point: number; step: number; moving: boolean; speed: number; reducedMotion: boolean;
@@ -23,9 +23,9 @@ export function RallyCourt({ stroke, point, step, moving, speed, reducedMotion, 
   }));
   return <svg viewBox="0 0 300 330" className="w-full block max-h-[340px]" role="img" aria-label="Doubles court rally visualization" data-testid="rally-court">
     <defs><pattern id="court-mesh" width="8" height="8" patternUnits="userSpaceOnUse"><path d="M0 0H8V8" stroke="#B7CFD8" strokeWidth=".45" opacity=".23" fill="none"/></pattern></defs>
-    <rect width="300" height="330" fill="#172433"/>
+    <rect width="300" height="330" fill="#202631"/><path d="M0 0H300V10H0ZM0 320H300V330H0Z" fill="#5B4944"/><path d="M5 18V312M295 18V312" stroke="#B68D6C" strokeWidth="3" opacity=".6"/>
     <rect x="18" y="12" width="264" height="306" rx="12" fill="#28384A" stroke="#6E98AA" strokeWidth="2"/>
-    <rect x="34" y="26" width="232" height="278" fill="#286797" stroke="#9AD4EC" strokeWidth="3"/>
+    <rect x="34" y="26" width="232" height="278" fill="#326A85" stroke="#9AD4EC" strokeWidth="3"/><path d="M35 27H265V92H35ZM35 165H265V238H35Z" fill="#1D5371" opacity=".45"/><path d="M20 25H34V305H20ZM266 25H280V305H266Z" fill="url(#court-mesh)"/><path d="M20 64H34M20 125H34M20 205H34M20 266H34M266 64H280M266 125H280M266 205H280M266 266H280" stroke="#91B5C5" strokeWidth="2"/>
     <rect x="34" y="26" width="232" height="17" fill="url(#court-mesh)"/><rect x="34" y="287" width="232" height="17" fill="url(#court-mesh)"/>
     <path d="M34 92H266M34 238H266M150 92V238" stroke="#DCEAF4" strokeWidth="2" fill="none"/>
     <path d="M28 165H272" stroke="#101C2C" strokeWidth="8"/><path d="M28 162H272" stroke="#E4ECEE" strokeWidth="3"/>
@@ -36,7 +36,7 @@ export function RallyCourt({ stroke, point, step, moving, speed, reducedMotion, 
       <path d="M-5 -17H5V-15H8V-6H5V-3H-5V-6H-8V-15H-5Z" fill="#F2C59F" stroke="#142231" strokeWidth="1.5"/><path d="M-7 -16H7V-12H-7Z" fill="#4C3D40"/><path d="M-4 -9H-2M2 -9H4" stroke="#142231" strokeWidth="1.5"/>
       <path d="M-5 15v5m10-5v5" stroke="#DBE4E7" strokeWidth="3"/>
       <ellipse cx="14" cy="2" rx="5" ry="8" fill="#E8A449" stroke="#142231"/>
-      <text y="30" fill="#FFFFFF" fontSize="9" textAnchor="middle">{a.name.slice(0, 16)}</text>
+      <rect x="-43" y="23" width="86" height="16" rx="3" fill="#172433" opacity=".94"/><text y="34" fill="#F5EFE6" fontSize="11" fontWeight="600" textAnchor="middle">{a.name.length > 13 ? a.name.slice(0,12) + "." : a.name}</text>
     </g>)}
     {stroke && from && to && <g><path d={path} stroke="#F7D96A" strokeWidth="1.6" strokeDasharray="4 4" fill="none" opacity=".7"/>
       {moving && !reducedMotion ? <circle key={point + ':' + step} r="4" fill="#F7EC81"><animateMotion dur={(0.44 / speed) + "s"} path={path} fill="freeze"/></circle>

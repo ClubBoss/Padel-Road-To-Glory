@@ -1,3 +1,4 @@
+import { ACTIVITIES_CATALOG } from '../../content/catalogs/gameCatalog';
 import { useState } from 'react';
 import { useGameStore } from '../../application/store/gameStore';
 import { canStartActivity, computeExpectedWorkPayCents } from '../../core/engine';
@@ -15,8 +16,8 @@ const sites = [
 ] as const;
 
 function Building({ id, color }: { id: TownPlaceId; color: string }) {
-  return <svg viewBox="0 0 88 58" className="w-full h-auto max-h-[58px]" aria-hidden="true">
-    <ellipse cx="44" cy="51" rx="36" ry="5" fill="#172F32" opacity=".45"/>
+  return <svg viewBox="0 0 88 58" shapeRendering="crispEdges" className="w-full h-auto max-h-[58px]" aria-hidden="true">
+    <path d="M6 47H82V53H6Z" fill="#243E36" opacity=".65"/>
     {id === 'park' ? <>
       <rect x="8" y="29" width="72" height="21" rx="4" fill="#47775A"/>
       <path d="M13 48L73 31" stroke="#D6C49B" strokeWidth="7"/>
@@ -29,10 +30,10 @@ function Building({ id, color }: { id: TownPlaceId; color: string }) {
       <path d="M9 28H79" stroke="#253B4B" strokeWidth="3"/>
       <circle cx="30" cy="19" r="4" fill="#F5C36D"/><circle cx="59" cy="37" r="4" fill="#F5C36D"/>
     </> : <>
-      <rect x="12" y="17" width="64" height="32" rx="2" fill={color} stroke="#35434A" strokeWidth="2"/>
-      <path d="M7 20L16 7H72L81 20Z" fill="#40515A" stroke="#293B43" strokeWidth="2"/>
+      <path d="M12 17H76V49H12Z" fill={color} stroke="#35434A" strokeWidth="2"/><path d="M66 21H76V49H66Z" fill="#35434A" opacity=".28"/><path d="M14 45H74V49H14Z" fill="#775744" opacity=".55"/>
+      <path d="M7 20L16 7H72L81 20Z" fill="#6D4D4A" stroke="#293B43" strokeWidth="2"/><path d="M17 10H71M13 14H75M9 18H79" stroke="#A57864" strokeWidth="1.5"/>
       <rect x="36" y="30" width="16" height="19" fill="#34454F"/>
-      <rect x="19" y="26" width="12" height="11" fill="#F6D89B"/><rect x="57" y="26" width="12" height="11" fill="#F6D89B"/>
+      <rect x="19" y="26" width="12" height="11" fill="#F6D89B"/><rect x="57" y="26" width="12" height="11" fill="#F6D89B"/><path d="M25 26V37M19 31H31M63 26V37M57 31H69" stroke="#70564D" strokeWidth="1"/>
       {id === 'cafe' && <path d="M12 22H76V29H12Z" fill="#F0D2A0" stroke="#A06851" strokeWidth="2"/>}
       {id === 'gym' && <path d="M34 16H54M34 12V20M54 12V20" stroke="#E7E4D5" strokeWidth="4"/>}
       {id === 'shop' && <path d="M42 10L49 17L42 24L35 17Z" fill="#F6D89B"/>}
@@ -50,25 +51,28 @@ export function TownMap({ onShop }: { onShop: () => void }) {
   const places = townPlaces(state);
   const place = places.find(p => p.id === selected);
   const busy = Boolean(state.activeActivity);
+  const activeLocation = state.activeActivity ? ACTIVITIES_CATALOG[state.activeActivity.activityId]?.location : 'home';
   return <section data-testid="town-map" className="flex flex-col gap-2">
-    <div className="relative overflow-hidden rounded-2xl border border-[#72968A]/50 bg-[#416A61] aspect-[1.2]" aria-label="Neighborhood map">
+    <div className="relative overflow-hidden rounded-2xl border border-[#72968A]/50 bg-[#416A61] aspect-[1.04]" aria-label="Neighborhood map">
       <svg viewBox="0 0 100 84" preserveAspectRatio="none" className="absolute inset-0 w-full h-full" aria-hidden="true">
-        <rect width="100" height="84" fill="#416A61"/><path d="M0 41H100M34 0V84M65 0V84" stroke="#B6A58B" strokeWidth="7"/>
+        <rect width="100" height="84" fill="#416A61"/>{Array.from({length:12},(_,i)=><path key={i} d={"M"+(i*9)+" 0V84"} stroke="#82A274" opacity=".08" strokeWidth="4"/>)}<path d="M0 41H100M34 0V84M65 0V84" stroke="#B6A58B" strokeWidth="7"/>
         <path d="M0 41H100M34 0V84M65 0V84" stroke="#E3D0A6" strokeDasharray="2 3" strokeWidth=".5"/>
         {[3,96].map(x => [8,25,57,76].map(y => <circle key={x+':'+y} cx={x} cy={y} r="2.8" fill="#30534D"/>))}
       </svg>
       {sites.map(site => {
         const p = places.find(p => p.id === site.id)!;
+        const here = activeLocation === (site.id === 'club' ? 'court' : site.id === 'shop' ? 'pro_shop' : site.id);
         return <button key={site.id} type="button" data-testid={'town-place-' + site.id}
           aria-label={p.name + (p.unlocked ? '' : ' (locked)')} onClick={() => setSelected(site.id)}
           style={{ left: site.x + '%', top: site.y + '%' }}
           className={'absolute w-[24%] min-h-[44px] rounded-lg flex flex-col items-center px-1 py-1 focus-visible:outline focus-visible:outline-2 focus-visible:outline-[#F6D89B] ' + (p.unlocked ? 'bg-[#203A3A]/70' : 'bg-[#203A3A]/90 opacity-70')}>
-          <Building id={site.id} color={site.color}/><span className="text-[11px] font-bold text-[#FFF3D9] leading-tight text-center">{p.name}{!p.unlocked ? ' (locked)' : ''}</span>
+          {here && <span className="absolute -top-1 right-0 rounded bg-[#F6D89B] px-1 text-[10px] font-bold text-[#293B43]" data-testid="town-current-place">{busy ? 'Busy' : 'You'}</span>}
+          <Building id={site.id} color={site.color}/><span className="text-xs font-bold text-[#FFF3D9] leading-tight text-center">{p.name}{!p.unlocked ? ' (locked)' : ''}</span>
         </button>;
       })}
     </div>
-    <p className="text-xs text-[#B5ABA0]">Choose a place to see what you can do there.</p>
-    <details className="rounded-xl bg-[#191624] px-3 py-2"><summary className="text-xs font-semibold min-h-[32px]">Places list</summary><div className="grid grid-cols-2 gap-1">
+    <p className="text-xs text-[#B5ABA0]">Explore your neighborhood. Tap a building to visit.</p>
+    <details className="rounded-xl bg-[#191624] px-3 py-2"><summary className="text-xs font-semibold min-h-[44px]">Places list</summary><div className="grid grid-cols-2 gap-1">
       {places.map(p => <button key={p.id} type="button" onClick={() => setSelected(p.id)} className="min-h-[44px] rounded-lg bg-[#29243C] text-xs">{p.name}</button>)}
     </div></details>
     <BottomSheet open={Boolean(place)} onClose={() => setSelected(null)} title={place?.name ?? 'Town'} subtitle={place?.subtitle}>
