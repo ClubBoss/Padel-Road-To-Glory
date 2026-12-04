@@ -1,3 +1,4 @@
+import { highlightPoints, nextPlaybackPoint } from '../../core/match/highlights';
 import { RallyCourt } from './RallyCourt';
 import { useEffect, useState } from 'react';
 import type { CareerMatchReceipt } from '../../core/match/localLeague';
@@ -13,20 +14,25 @@ export function PracticeMatchView({ match, reducedMotion, onClose, receipt }: {
   const [playing, setPlaying] = useState(!reducedMotion);
   const [step, setStep] = useState(0);
   const [speed, setSpeed] = useState(2);
+  const [highlightMode, setHighlightMode] = useState(false);
+  const [holding, setHolding] = useState(false);
+  const highlights = highlightMode ? highlightPoints(match.events) : null;
   const done = shown >= match.events.length;
   const upcoming = match.events[shown];
   const stroke = upcoming?.rally?.strokes[step];
-  const activeStroke = !done && (playing || step > 0) ? stroke : undefined;
+  const activeStroke = !done && !holding && (playing || step > 0) ? stroke : undefined;
   useEffect(() => {
     if (!playing || done) return;
     const length = upcoming?.rally?.strokes.length ?? 0;
     const timer = window.setTimeout(() => {
-      if (step + 1 < length) setStep(n => n + 1);
-      else { setStep(0); setShown(n => Math.min(n + 1, match.events.length)); }
-    }, length ? 520 / speed : 700 / speed);
+      if (holding) { setHolding(false); setShown(n => nextPlaybackPoint(n, match.events.length, highlightMode ? highlightPoints(match.events) : null)); }
+      else if (step + 1 < length) setStep(n => n + 1);
+      else { setStep(0); setShown(n => Math.min(n + 1, match.events.length)); setHolding(true); }
+    }, holding ? 750 / speed : length ? 520 / speed : 700 / speed);
     return () => window.clearTimeout(timer);
-  }, [playing, done, shown, step, speed, upcoming, match.events.length]);
+  }, [playing, done, shown, step, speed, upcoming, match.events, holding, highlightMode]);
   const event = match.events[shown - 1];
+  const restart = (keyPoints: boolean) => { setHighlightMode(keyPoints); setShown(0); setStep(0); setHolding(false); setPlaying(!reducedMotion); };
   const score = event?.scoreAfter ?? initialPracticeScore();
   const results = match.events.slice(0, shown);
   const won = results.filter(e => e.winningPair === 'player_pair').length;
@@ -63,6 +69,7 @@ export function PracticeMatchView({ match, reducedMotion, onClose, receipt }: {
           <p className="text-xs text-[#B5ABA0]">Short set to 4, golden point, tiebreak at 4-4. {receipt ? 'Result saved before playback.' : 'No career rewards.'} {match.plan ? 'Plan: ' + match.plan.replaceAll('_', ' ') + '.' : ''}</p></div>
         <button type="button" onClick={onClose} className={buttonStyle}>Formation</button>
       </div>
+      <div className="flex items-center gap-1" aria-label="Playback mode"><button type="button" aria-pressed={!highlightMode} onClick={() => restart(false)} className={buttonStyle + (!highlightMode ? ' border-[#E8A449]' : '')}>Full set</button><button type="button" aria-pressed={highlightMode} onClick={() => restart(true)} className={buttonStyle + (highlightMode ? ' border-[#E8A449]' : '')}>Key points</button><span className="text-xs text-[#B5ABA0] ml-auto">{highlightMode ? (highlights?.length ?? 0) + ' highlights' : 'Every point'}</span></div>
       <div className="grid grid-cols-2 gap-2 text-center">
         <div className="rounded-xl bg-[#1C302B] p-2"><div className="text-xs">Your pair</div>
           <div className="text-3xl font-bold">{score.gamesPlayer} <span className="text-base">{score.pointDisplayPlayer}</span></div></div>
@@ -74,6 +81,7 @@ export function PracticeMatchView({ match, reducedMotion, onClose, receipt }: {
           leftName={leftName} rightName={rightName} rivalNames={match.opponentName.split(' & ')} result={event}/>
         <div className="p-3 min-h-[82px]" aria-live={playing ? 'off' : 'polite'}>
           <div className="text-xs text-[#B5ABA0]">Point {shown}/{match.events.length} {score.isTieBreak ? ' - Tiebreak' : ''}{activeStroke ? ' | Shot ' + (step + 1) + '/' + upcoming?.rally?.strokes.length : ''}</div>
+          <div className="mt-1 h-1.5 rounded-full bg-[#344942]" role="progressbar" aria-label="Match playback" aria-valuemin={0} aria-valuemax={match.events.length} aria-valuenow={shown}><div className="h-full rounded-full bg-[#62BF94]" style={{width:(100*shown/Math.max(1,match.events.length))+'%'}}/></div>
           <p className="font-semibold text-sm mt-1">{activeStroke ? (activeStroke.pair === 'player_pair' ? 'Your pair' : 'Rivals') + ': ' + activeStroke.shot.replaceAll('_', ' ') : event?.commentary ?? 'Ready to serve.'}</p>
           {!activeStroke && event?.coordination && <p className="text-xs text-[#62BF94]">{event.coordination.summary}</p>}
           {!activeStroke && event?.perkActivation && <p className="text-xs text-[#E8A449]">{event.perkActivation.perkId.replace('perk_', '').replaceAll('_', ' ')}: chance boosted</p>}
@@ -89,11 +97,11 @@ export function PracticeMatchView({ match, reducedMotion, onClose, receipt }: {
         {receipt && <p data-testid="career-receipt" className="mt-2 text-sm font-bold text-[#62BF94]">{formatCashCents(receipt.cashCents)} · +{receipt.xp} XP · Rating {receipt.ratingDelta > 0 ? '+' : ''}{receipt.ratingDelta}</p>}
       </div> : null}
       <div className="flex flex-wrap gap-2">
-        {done ? <button type="button" className={buttonStyle} onClick={() => { setShown(0); setStep(0); setPlaying(!reducedMotion); }}>Replay same set</button>
+        {done ? <button type="button" className={buttonStyle} onClick={() => { restart(highlightMode); }}>Replay same set</button>
           : <><button type="button" className={buttonStyle} onClick={() => setPlaying(v => !v)}>{playing ? 'Pause' : 'Play'}</button>
-          <button type="button" className={buttonStyle} onClick={() => { setPlaying(false); setStep(0); setShown(n => Math.min(n + 1, match.events.length)); }}>Next point</button>
+          <button type="button" className={buttonStyle} onClick={() => { setPlaying(false); setHolding(false); setStep(0); setShown(n => Math.min(n + 1, match.events.length)); }}>Next point</button>
           <button type="button" className={buttonStyle} onClick={() => setSpeed(s => s === 1 ? 2 : s === 2 ? 4 : 1)} aria-label={'Playback speed ' + speed + 'x'}>{speed}x</button>
-          <button type="button" className={buttonStyle} onClick={() => { setPlaying(false); setStep(0); setShown(match.events.length); }}>See result</button></>}
+          <button type="button" className={buttonStyle} onClick={() => { setPlaying(false); setHolding(false); setStep(0); setShown(match.events.length); }}>See result</button></>}
       </div>
     </section>
   );

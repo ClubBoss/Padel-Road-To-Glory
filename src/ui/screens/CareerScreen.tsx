@@ -1,4 +1,5 @@
-import { canPlayLocalFixture, leagueSeason, LOCAL_FIXTURES, nextLocalFixture, type CareerMatchReceipt } from '../../core/match/localLeague';
+import { canStartActivity } from '../../core/engine';
+import { canPlayLocalFixture, needsSeasonPreparation, leagueSeason, LOCAL_FIXTURES, nextLocalFixture, type CareerMatchReceipt } from '../../core/match/localLeague';
 import { CareerJourney } from '../components/CareerJourney';
 import { competitionProgress, COMPETITION_TIERS } from '../../core/match/competitionLadder';
 import { formatCashCents } from '../../core/economy/ledger';
@@ -30,9 +31,17 @@ export function CareerScreen() {
   const [receipt, setReceipt] = useState<CareerMatchReceipt | undefined>();
   const saving = useGameStore(s => s.careerMatchSaving);
   const cmdPlay = useGameStore(s => s.cmdPlayCareerMatch);
+  const startActivity = useGameStore(s => s.cmdStartActivity);
+  const navigate = useGameStore(s => s.setActiveTab);
   const locked = useGameStore(s => s.futureSchemaLocked || s.multiTabConflict);
   const fixture = nextLocalFixture(state);
   const unavailable = fixture ? canPlayLocalFixture(state, fixture.id) : undefined;
+  const recoveryChoices = [
+    ...(state.readiness.energy < 25 ? [{id:'rest_bed_recovery',label:'Rest'}] : []),
+    ...(state.readiness.nutrition < 20 ? [{id:'eat_pantry_bowl',label:'Eat'}] : []),
+    ...(state.readiness.fatigue > 70 ? [{id:'rest_stretch_walk',label:'Stretch'}] : []),
+    ...(needsSeasonPreparation(state) ? [{id:'train_wall_drills',label:'Technique'},{id:'train_strength_circuit',label:'Power'},{id:'train_park_run',label:'Footwork'}] : []),
+  ].filter(a => canStartActivity(state,a.id).allowed);
   const plans = [
     { id: 'balanced', title: 'Balanced', detail: 'Mix attack, placement and retrieval.' },
     { id: 'net_pressure', title: 'Net pressure', detail: 'More volleys and overheads; tests power and coverage.' },
@@ -74,7 +83,7 @@ export function CareerScreen() {
               onClick={async () => { const r = await cmdPlay(fixture.id, fixture.ordinal, plan); if (r) { setReceipt(r); setMatch(r.match); } }}>
               {saving ? 'Saving match...' : 'Play league fixture'}
             </button>
-            {unavailable && <p className="text-xs text-[#E8A449]">{unavailable}</p>}
+            {unavailable && <div className="rounded-lg bg-[#141826] p-2" data-testid="match-recovery"><p className="text-xs text-[#E8A449]">{unavailable}</p>{!state.activeActivity && !locked && recoveryChoices.length > 0 && <div className="flex flex-wrap gap-1 mt-2">{recoveryChoices.map(a=><button key={a.id} type="button" onClick={()=>{startActivity(a.id);navigate('home');}} className="min-h-[44px] rounded-lg bg-[#29243C] px-3 text-xs font-bold">{a.label}</button>)}</div>}</div>}
           </>
           {state.league.results.length > 0 && <button type="button" aria-expanded={historyOpen} data-testid="toggle-match-history" onClick={() => setHistoryOpen(v => !v)} className="min-h-[44px] rounded-lg bg-[#141826] text-xs font-semibold">{historyOpen ? 'Hide replays' : 'Match history (' + state.league.results.length + ')'}</button>}
           {historyOpen && [...state.league.results].reverse().map(r => <button type="button" key={r.ordinal} data-testid={'replay-' + r.fixtureId + (r.ordinal >= 3 ? '-' + r.ordinal : '')}

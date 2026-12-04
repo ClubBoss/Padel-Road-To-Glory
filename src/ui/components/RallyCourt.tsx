@@ -35,7 +35,7 @@ export function RallyCourt({ stroke, point, step, moving, speed, reducedMotion, 
       <rect x="-9" y="-3" width="18" height="19" rx="1" fill={a.pair === 'player_pair' ? '#62BF94' : '#E37A74'} stroke="#142231" strokeWidth="2"/>
       <path d="M-5 -17H5V-15H8V-6H5V-3H-5V-6H-8V-15H-5Z" fill="#F2C59F" stroke="#142231" strokeWidth="1.5"/><path d="M-7 -16H7V-12H-7Z" fill="#4C3D40"/><path d="M-4 -9H-2M2 -9H4" stroke="#142231" strokeWidth="1.5"/>
       <path d="M-5 15v5m10-5v5" stroke="#DBE4E7" strokeWidth="3"/>
-      <ellipse cx="14" cy="2" rx="5" ry="8" fill="#E8A449" stroke="#142231"/>
+      <g transform={a.active ? 'rotate(-36 11 6)' : undefined}><path d="M10 7L14 15" stroke="#B68D6C" strokeWidth="3"/><ellipse cx="14" cy="2" rx="5" ry="8" fill="#E8A449" stroke="#142231"/><path d="M12 -2H16M12 1H16M12 4H16" stroke="#70564D" strokeWidth="1"/>{a.active && moving && !reducedMotion && <animateTransform attributeName="transform" type="rotate" values="-36 11 6;40 11 6;-36 11 6" dur={(0.44/speed)+'s'} repeatCount="1"/>}</g>
       <rect x="-43" y="23" width="86" height="16" rx="3" fill="#172433" opacity=".94"/><text y="34" fill="#F5EFE6" fontSize="11" fontWeight="600" textAnchor="middle">{a.name.length > 13 ? a.name.slice(0,12) + "." : a.name}</text>
     </g>)}
     {stroke && from && to && <g><path d={path} stroke="#F7D96A" strokeWidth="1.6" strokeDasharray="4 4" fill="none" opacity=".7"/>
