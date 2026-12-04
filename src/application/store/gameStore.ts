@@ -43,7 +43,7 @@ import {
   stopActiveActivity,
 } from '../../core/engine';
 import type { MatchPlan } from '../../core/match/rallyTrace';
-import { enterCup,playCup,type CupReceipt,type CupTier } from '../../core/match/regionalCup';
+import { enterCup,playCup,withdrawCup,type CupReceipt,type CupTier } from '../../core/match/regionalCup';
 import { playLocalFixture, type FixtureId, type CareerMatchReceipt } from '../../core/match/localLeague';
 import { createCourtPracticePreviewSnapshot } from '../../core/match/contracts';
 import type {
@@ -119,6 +119,7 @@ interface GameStoreState {
   cmdSetPreferredSide: (side: CourtSide) => void;
   cmdRecordCourtPreviewVisit: () => void;
   cmdEnterCup: (tier?:CupTier) => void;
+  cmdWithdrawCup: () => void;
   cmdPlayCup: (season:number,round:number,plan:MatchPlan) => Promise<CupReceipt|null>;
   cmdPlayCareerMatch: (fixtureId: FixtureId, ordinal: number, plan?: MatchPlan) => Promise<CareerMatchReceipt | null>;
   cmdSetGuidanceSkipped: (skipped: boolean) => void;
@@ -754,6 +755,11 @@ export const useGameStore = create<GameStoreState>((set, get) => ({
     const r=enterCup(get().state,tier);
     if(r.error){get().pushToast(r.error,'warn');return;}
     set({state:r.state});scheduleSave(get,set,true);
+  },
+
+  cmdWithdrawCup: () => {
+    if(isWriteLocked(get))return;
+    set({state:withdrawCup(get().state)});scheduleSave(get,set,true);
   },
 
   cmdPlayCup: async (season,round,plan) => {
