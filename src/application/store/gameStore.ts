@@ -347,6 +347,10 @@ export const useGameStore = create<GameStoreState>((set, get) => ({
     publishSceneSnapshots(nextState, nowMs, get().roomCameraMode);
 
     if (tickIntervalId === null && typeof window !== 'undefined') {
+      window.addEventListener('pagehide', () => {
+        if (saveDebounceId !== null) { window.clearTimeout(saveDebounceId); saveDebounceId = null; }
+        void activeStorage.releaseWriterLease?.();
+      });
       tickIntervalId = window.setInterval(() => {
         get().tick();
       }, 500);

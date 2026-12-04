@@ -13,6 +13,7 @@ try {
   page.setDefaultTimeout(20000);
   const errors = [];
   page.on('pageerror', e => errors.push(e.message));
+  await page.clock.install();
   await page.goto(process.env.SMOKE_URL ?? 'http://127.0.0.1:4173', { waitUntil: 'networkidle' });
   await page.locator('[data-start="true"]').click();
   await page.locator('[data-testid="room-phaser-host"][data-phaser-ready="true"]').waitFor();
@@ -66,7 +67,6 @@ try {
   await page.getByRole('button', { name: 'Formation', exact: true }).click();
   assert.equal(await page.getByTestId('league-rating').innerText(), rating);
   await page.screenshot({ path: evidence + '/06-league-after-reload.png', fullPage: true });
-  await page.clock.install();
   for (let i = 0; i < 2; i++) {
     if (await page.getByTestId('start-career-fixture').isDisabled()) {
       await page.locator('nav[aria-label="Primary navigation"]').getByRole('button', { name: /Home/i }).click();
@@ -80,6 +80,7 @@ try {
       }
       await page.locator('nav[aria-label="Primary navigation"]').getByRole('button', { name: /Court/i }).click();
     }
+    assert.equal(await page.getByTestId('start-career-fixture').isEnabled(), true, await page.getByTestId('local-league').innerText());
     await page.getByTestId('start-career-fixture').click();
     await match.waitFor();
     await page.getByRole('button', { name: 'See result', exact: true }).click();
