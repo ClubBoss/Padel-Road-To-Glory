@@ -317,7 +317,10 @@ try {
   await audit('career-honors');
   await page.screenshot({path:evidence+'/13-career-honors.png',fullPage:true});
   await page.locator('nav[aria-label="Primary navigation"]').getByRole('button', { name: /Home/i }).click();
-  await page.getByTestId('career-journey').waitFor();
+  const journal = page.getByTestId('career-journey');
+  assert.equal(await journal.isVisible(), false);
+  await page.getByText('Career journal', { exact:true }).click();
+  await journal.waitFor();
   await page.screenshot({path:evidence + '/14-home-journey.png',fullPage:true});
   await audit('home');
   // Complete the signed second season using the adaptive plan, and verify its persisted payout.

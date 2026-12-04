@@ -265,7 +265,7 @@ export class RoomScene extends Phaser.Scene {
     const sprite = this.followContainer.visible ? this.followHero : this.heroImg;
     const pose = this.frames[index] ?? 'idle';
     const frame = athleteFrame(heroArt(kitStage), pose).index;
-    if (sprite.frame.name !== String(frame)) sprite.setFrame(frame);
+    if (String(sprite.frame.name) !== String(frame)) sprite.setFrame(frame);
     if (this.game.canvas.dataset.athletePose !== pose) this.game.canvas.dataset.athletePose = pose;
   }
 
