@@ -66,8 +66,34 @@ try {
   await page.getByRole('button', { name: 'Formation', exact: true }).click();
   assert.equal(await page.getByTestId('league-rating').innerText(), rating);
   await page.screenshot({ path: evidence + '/06-league-after-reload.png', fullPage: true });
+  for (let i = 0; i < 2; i++) {
+    await page.getByTestId('start-career-fixture').click();
+    await match.waitFor();
+    await page.getByRole('button', { name: 'See result', exact: true }).click();
+    await page.getByRole('button', { name: 'Formation', exact: true }).click();
+  }
+  assert.match(await page.getByTestId('local-league').innerText(), /Season 2/);
+  assert.equal(await page.getByTestId('start-career-fixture').isDisabled(), true);
+  await page.screenshot({ path: evidence + '/07-season-preparation.png', fullPage: true });
+  await page.locator('nav[aria-label="Primary navigation"]').getByRole('button', { name: /Home/i }).click();
+  await page.getByTestId('earned-routines').locator('summary').click();
+  await page.screenshot({ path: evidence + '/08-earned-routines.png', fullPage: true });
+  await page.getByTestId('routine-technical').click();
+  await page.getByText('Up Next Queue (2/2)', { exact: true }).waitFor();
+  await page.screenshot({ path: evidence + '/09-routine-queue.png', fullPage: true });
+  await page.clock.install();
+  await page.clock.fastForward(65000);
+  await page.getByTestId('earned-routines').waitFor();
+  await page.locator('nav[aria-label="Primary navigation"]').getByRole('button', { name: /Court/i }).click();
+  assert.equal(await page.getByTestId('start-career-fixture').isEnabled(), true);
+  await page.getByTestId('start-career-fixture').click();
+  await match.waitFor();
+  await page.getByRole('button', { name: 'See result', exact: true }).click();
+  await page.getByRole('button', { name: 'Formation', exact: true }).click();
+  await page.getByTestId('replay-court_opening-3').waitFor();
+  await page.screenshot({ path: evidence + '/10-season-two.png', fullPage: true });
   assert.deepEqual(errors, []);
-  console.log('Practice smoke passed: formation, start, pause, point, result, replay, responsive widths, return.');
+  console.log('Career smoke passed: practice, replay, reload, season gate, earned routine, second-season fixture.');
 } finally {
   await browser.close();
 }

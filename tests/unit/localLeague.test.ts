@@ -48,7 +48,7 @@ describe('Local league settlement', () => {
     expect(league.results).toHaveLength(0);
     const raw = serializeEnvelope({ ...legacyState, schemaVersion: 1 } as typeof s, 1000);
     expect(parseAndVerifyEnvelope(raw).state?.league).toEqual(createLeagueProgress());
-    const invalid = { ...s, league: { rating: 999, results: [] } };
+    const invalid = { ...s, league: { ...s.league, rating: 999 } };
     expect(parseAndVerifyEnvelope(serializeEnvelope(invalid, 1000)).state).toBeNull();
   });
 });
@@ -77,7 +77,7 @@ it('migrates a V2 receipt exactly, keeping rewards and existing replay', () => {
   const { ordinal, ...receipt } = s.league.results[0]!;
   expect(ordinal).toBe(0);
   const old = { ...s, schemaVersion: 2, league: { rating: s.league.rating, results: [receipt] } };
-  const migrated = parseAndVerifyEnvelope(serializeEnvelope(old as typeof s, 2000)).state!;
+  const migrated = parseAndVerifyEnvelope(serializeEnvelope(old as unknown as typeof s, 2000)).state!;
   expect(migrated.league.results[0]).toEqual(s.league.results[0]);
   expect(migrated.economy).toEqual(s.economy);
   expect(migrated.schemaVersion).toBe(3);

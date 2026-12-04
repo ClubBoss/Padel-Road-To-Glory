@@ -65,7 +65,7 @@ export function CareerScreen() {
         <section className="rounded-2xl bg-[#1C302B] border border-[#62BF94]/30 p-3 flex flex-col gap-2" data-testid="local-league">
           <div className="flex items-center justify-between"><h2 className="text-sm font-bold text-[#F5EFE6]">Local league - Season {season}</h2><span className="text-xs text-[#62BF94]" data-testid="league-rating">Rating {state.league.rating}</span></div>
           <p className="text-xs text-[#D4C9BC]">{state.league.totalPlayed % 3}/3 fixtures this season · {wins}/{state.league.totalPlayed} career wins</p>
-          {fixture ? <>
+          <>
             <div className="text-sm font-semibold">{fixture.name} vs {fixture.rival}</div>
             <p className="text-xs text-[#D4C9BC]">Free entry · win {formatCashCents(fixture.prizeCents)} · either result earns career XP. Energy -18, fuel -12.</p>
             <button type="button" data-testid="start-career-fixture" disabled={saving || locked || Boolean(unavailable)}
@@ -74,9 +74,9 @@ export function CareerScreen() {
               {saving ? 'Saving match...' : 'Play league fixture'}
             </button>
             {unavailable && <p className="text-xs text-[#E8A449]">{unavailable}</p>}
-          </> : <p className="text-sm font-semibold">League complete! {wins}/3 wins. More competitions will open in a future update.</p>}
+          </>
           {state.league.results.length > 0 && <p className="text-xs text-[#B5ABA0]">Recent replays (last 6 matches)</p>}
-          {state.league.results.map(r => <button type="button" key={r.ordinal} data-testid={'replay-' + r.fixtureId + (r.ordinal >= 3 ? '-' + r.ordinal : '')}
+          {[...state.league.results].reverse().map(r => <button type="button" key={r.ordinal} data-testid={'replay-' + r.fixtureId + (r.ordinal >= 3 ? '-' + r.ordinal : '')}
             className="min-h-[44px] rounded-lg px-2 bg-[#141826] text-left text-xs"
             onClick={() => { setReceipt(r); setMatch(r.match); }}>
             S{Math.floor(r.ordinal / 3) + 1} · {LOCAL_FIXTURES.find(f => f.id === r.fixtureId)?.name}: {r.match.finalScore.gamesPlayer}-{r.match.finalScore.gamesOpponent} · Replay
