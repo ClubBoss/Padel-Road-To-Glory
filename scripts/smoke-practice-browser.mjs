@@ -548,7 +548,10 @@ try {
     await academyPage.clock.install();
     await academyPage.goto(process.env.SMOKE_URL??'http://127.0.0.1:4173',{waitUntil:'networkidle'});
     const nav=academyPage.locator('nav[aria-label="Primary navigation"]');
-    await nav.getByRole('button',{name:/Town/i}).click();
+    const invitation=academyPage.getByTestId('home-alternative-world_invitation');
+    assert.match(await invitation.innerText(),/Visit academy/);
+    await academyPage.screenshot({path:evidence+'/w12-home-invitation-393.png',fullPage:true});
+    await invitation.click();
     await academyPage.getByTestId('mara-dialogue').locator('summary').click();
     await academyPage.getByTestId('coastal-academy').locator('img').first().evaluate(img=>img.decode());
     await academyPage.screenshot({path:evidence+'/w11-mara-academy-393.png',fullPage:true});

@@ -37,6 +37,7 @@ export function HomeActionDock({
   const setActiveTab = useGameStore((s) => s.setActiveTab);
   const cmdStartActivity = useGameStore((s) => s.cmdStartActivity);
   const cmdStartRoutine = useGameStore(s => s.cmdStartRoutine);
+  const cmdStartPreparation = useGameStore(s => s.cmdStartPreparation);
   const cmdRemoveQueuedActivity = useGameStore((s) => s.cmdRemoveQueuedActivity);
   const cmdDismissStoppedQueueNotice = useGameStore((s) => s.cmdDismissStoppedQueueNotice);
 
@@ -50,6 +51,9 @@ export function HomeActionDock({
     switch (cmd.type) {
       case 'start_activity':
         cmdStartActivity(cmd.activityId);
+        break;
+      case 'start_preparation':
+        cmdStartPreparation(cmd.mode);
         break;
       case 'open_upgrade_sheet':
         onOpenUpgrade();

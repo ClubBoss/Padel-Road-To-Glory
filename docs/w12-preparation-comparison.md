@@ -1,0 +1,3 @@
+# W12 preparation policy experiment
+
+Paired 27-career matrix, identical backgrounds and seeds. Baseline retains 65 energy/nutrition and 30 fatigue thresholds. Lean uses 45/45/50. Queued uses lean for routine actions and the existing finite fresh preparation planner before league sets when it proposes only recovery actions; actual persisted queue settlement is checked against preview. No change to gameplay formulas. Count activity stages separately from explicit start commands, not real UI clicks. All strategies keep the same match budget and training/work policy. Compare title and story outcomes alongside time and recovery. Do not infer causal human retention or overall optimality from nine paired seeds. H34 experimental. No merge/deploy.

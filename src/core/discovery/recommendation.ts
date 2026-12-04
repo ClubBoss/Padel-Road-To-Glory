@@ -10,9 +10,12 @@ import { formatCashCents } from '../economy/ledger';
 import { getNextImprovementPreview } from '../progression/effects';
 import type { AthleteState } from '../types';
 import { isFeatureUnlocked } from './discovery';
+import { preparationPlan } from '../progression/preparation';
+import { worldJourney, COASTAL_EXCHANGE, ARENA_EXCHANGE } from '../world/worldJourney';
 
 export type RecommendationCommand =
   | { type: 'start_activity'; activityId: string }
+  | { type: 'start_preparation'; mode: 'fresh' }
   | { type: 'open_upgrade_sheet' }
   | { type: 'open_goals_sheet' }
   | { type: 'open_actions_sheet' }
@@ -44,7 +47,7 @@ function selectCandidateRecommendation(
   );
 
   // 1. Strained recovery priorities first (always $0 safe)
-  if (state.readiness.energy < 24) {
+  if (state.readiness.energy < 25) {
     return {
       id: 'recover_energy',
       eyebrow: 'Recovery First · Free',
@@ -134,7 +137,7 @@ function selectCandidateRecommendation(
     return {
       id: 'spend_axis_point',
       eyebrow: 'Athlete Growth Ready',
-      title: `Spend ${state.unspentAxisPoints} Axis Point${state.unspentAxisPoints > 1 ? 's' : ''}`,
+      title: `Improve an attribute (${state.unspentAxisPoints} point${state.unspentAxisPoints > 1 ? 's' : ''})`,
       detail: 'Invest permanently into Power, Agility, or Control — permanent stats never decay.',
       ctaLabel: 'Open Athlete',
       command: { type: 'navigate', tab: 'athlete' },
@@ -227,8 +230,20 @@ export function selectIdleAlternatives(state: AthleteState, primary: PrimaryReco
     if (id === primaryActivity || !canStartActivity(state, id).allowed) return;
     options.push({ id, label, detail, command: { type: 'start_activity', activityId: id } });
   };
+  // Offer the existing finite plan only when it groups multiple steps and recovery is already relevant.
+  if (['recover_energy','flush_fatigue','refuel_home'].includes(primary.id)) {
+    const plan=preparationPlan(state,'fresh');
+    if(plan && plan.activities.length>=2) options.push({id:'fresh_preparation',label:'Prepare for match',detail:plan.activities.map(id=>ACTIVITIES_CATALOG[id]!.shortLabel).join(' + ')+' · '+plan.seconds+'s',command:{type:'start_preparation',mode:'fresh'}});
+  }
+  // One optional, earned invitation uses an existing alternative slot, never another panel.
+  const journey=worldJourney(state);
+  const invitation=journey.open&&!journey.visited?COASTAL_EXCHANGE:journey.champion&&!journey.arenaVisited?ARENA_EXCHANGE:undefined;
+  if(invitation&&isFeatureUnlocked(state,'pro_shop')&&state.readiness.energy>=25&&state.readiness.nutrition>=26&&state.readiness.fatigue<68&&canStartActivity(state,invitation).allowed) {
+    options.push({id:'world_invitation',label:invitation===COASTAL_EXCHANGE?'Visit academy':'Visit arena',detail:needsSeasonPreparation(state)?'Free training prepares your next season':'Free mentor session',command:{type:'navigate',tab:'town'}});
+  }
   if (isFeatureUnlocked(state, 'court_preview') && !(primary.command.type === 'navigate' && primary.command.tab === 'court')) {
-    options.push({ id: 'practice', label: 'Play a set', detail: 'Test your current build', command: { type: 'navigate', tab: 'court' } });
+    const available=!canPlayLocalFixture(state,nextLocalFixture(state).id);
+    options.push({ id: 'practice', label: available?'Play a set':'Explore court', detail: available?'Choose your partner and plan':'Practice or prepare your next set', command: { type: 'navigate', tab: 'court' } });
   }
   if (state.readiness.energy < 55 || state.readiness.fatigue >= 35) {
     addActivity('rest_bed_recovery', 'Recover', 'Restore energy');
