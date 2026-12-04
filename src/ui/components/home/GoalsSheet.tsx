@@ -2,6 +2,7 @@ import { BookOpen, CheckCircle2, Compass, Target } from 'lucide-react';
 import { useGameStore } from '../../../application/store/gameStore';
 import { CHAPTER_1_GOALS, COACH_PROFILE } from '../../../content/catalogs/gameCatalog';
 import { getActiveChapterGoal, getChapterGoalProgress } from '../../../core/engine';
+import { CareerJourney } from '../CareerJourney';
 import { BottomSheet } from '../BottomSheet';
 
 const PATH_LABELS: Record<'core' | 'training' | 'gear' | 'doubles', string> = {
@@ -34,9 +35,10 @@ export function GoalsSheet({
     <BottomSheet
       open={open}
       onClose={onClose}
-      title="Chapter 1 · Amateur Foundations"
+      title="Career goals"
       subtitle={`${completedGoals.length}/${CHAPTER_1_GOALS.length} milestones completed · Automatic & retroactive`}
     >
+      {state.league.totalPlayed > 0 && <CareerJourney state={state}/>}
       {trackedGoal ? (
         (() => {
           const prog = getChapterGoalProgress(state, trackedGoal.id);
@@ -86,7 +88,7 @@ export function GoalsSheet({
           <div>
             <div className="text-sm font-bold text-[#F5EFE6]">Chapter 1 Foundations Complete</div>
             <p className="text-xs text-[#C6BCB0] mt-0.5">
-              Your athlete is primed for the P01 Municipal Doubles Circuit. Keep building axes & gear.
+              Your athlete is ready for the doubles circuit. Keep building skills and gear.
             </p>
           </div>
         </div>

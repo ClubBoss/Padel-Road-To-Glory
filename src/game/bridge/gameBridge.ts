@@ -33,6 +33,8 @@ export interface RoomSceneSnapshot {
   reducedMotion: boolean;
   cameraMode: RoomCameraMode;
   clockHour: number;
+  careerMedals: number;
+  careerSeasons: number;
 }
 
 export type PhaserSceneMode = 'room' | 'court';

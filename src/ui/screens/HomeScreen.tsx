@@ -2,6 +2,8 @@ import { CheckCircle2, Clock, X } from 'lucide-react';
 import { useEffect, useState } from 'react';
 import { useGameStore } from '../../application/store/gameStore';
 import { ACTIVITIES_CATALOG, COACH_PROFILE } from '../../content/catalogs/gameCatalog';
+import { CareerJourney } from '../components/CareerJourney';
+import { isFeatureUnlocked } from '../../core/discovery/discovery';
 import { formatCashCents } from '../../core/economy/ledger';
 import { gameBridge } from '../../game/bridge/gameBridge';
 import { NpcPortrait } from '../components/NpcPortrait';
@@ -44,6 +46,7 @@ export function HomeScreen() {
   );
 
   const receipt = state.lastActivityReceipt;
+  const setActiveTab = useGameStore(s => s.setActiveTab);
 
   return (
     <div className="flex flex-col flex-1 min-h-0">
@@ -57,6 +60,7 @@ export function HomeScreen() {
         )}
       </div>
 
+      {state.league.totalPlayed > 0 && isFeatureUnlocked(state, 'court_preview') && <div className="mx-3 mt-2"><CareerJourney state={state} onOpen={() => setActiveTab('court')}/></div>}
       {/* Bounded Offline Welcome-Back Summary */}
       {state.offlineSummary && (
         <section

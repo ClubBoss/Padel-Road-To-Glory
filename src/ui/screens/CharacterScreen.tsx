@@ -1,3 +1,4 @@
+import { AthleteProgressPortrait } from '../components/AthleteProgressPortrait';
 import { Check, Compass, Dumbbell, Flame, Plus, Sparkles, Wind } from 'lucide-react';
 import { useState } from 'react';
 import { useGameStore } from '../../application/store/gameStore';
@@ -50,6 +51,7 @@ export function CharacterScreen() {
   const cmdEquipOwnedItem = useGameStore((s) => s.cmdEquipOwnedItem);
 
   const [subTab, setSubTab] = useState<AthleteSubTab>('stats');
+  const [axisHelp, setAxisHelp] = useState(false);
 
   const capUsed = getLoadoutCapacityUsed(state);
   const ownedItems = state.ownedItemIds
@@ -58,6 +60,7 @@ export function CharacterScreen() {
 
   return (
     <div className="px-3 pt-3 pb-5 flex flex-col gap-3">
+      <AthleteProgressPortrait state={state}/>
       {/* Sub-Navigation */}
       <div
         role="tablist"
@@ -77,7 +80,7 @@ export function CharacterScreen() {
             role="tab"
             aria-selected={subTab === id}
             onClick={() => setSubTab(id)}
-            className={`min-h-[40px] rounded-lg text-xs font-bold transition-colors ${
+            className={`min-h-[44px] rounded-lg text-xs font-bold transition-colors ${
               subTab === id
                 ? 'bg-[#E8A449] text-[#14131A]'
                 : 'text-[#B5ABA0] hover:text-[#F5EFE6]'
@@ -98,7 +101,7 @@ export function CharacterScreen() {
                   Primary Axes (Permanent)
                 </h2>
                 <p className="text-[11px] text-[#A89E94]">
-                  Permanent abilities never decay between sessions.
+                  Permanent abilities
                 </p>
               </div>
               {state.unspentAxisPoints > 0 && (
@@ -109,6 +112,7 @@ export function CharacterScreen() {
               )}
             </div>
 
+            <button type="button" aria-expanded={axisHelp} onClick={() => setAxisHelp(v => !v)} className="min-h-[44px] text-left text-xs text-[#E8A449] font-semibold">{axisHelp ? "Hide attribute guide" : "What do attributes do?"}</button>
             <div className="flex flex-col gap-2">
               {AXES_META.map(({ id, color, Icon, desc }) => {
                 const val = state.axes[id];
@@ -128,7 +132,8 @@ export function CharacterScreen() {
                           {val}
                         </span>
                       </div>
-                      <p className="text-[11px] text-[#9A9086] leading-snug mt-0.5">{desc}</p>
+                      <div className="mt-2 h-2 rounded-full bg-[#29243C]" role="meter" aria-label={id + " progress toward 20"} aria-valuemin={0} aria-valuemax={20} aria-valuenow={Math.min(20,val)}><div className="h-full rounded-full" style={{ width: Math.min(100,val*5) + "%", backgroundColor: color }}/></div>
+                      {axisHelp && <p className="text-xs text-[#C6BCB0] leading-snug mt-1">{desc}</p>}
                     </div>
 
                     {state.unspentAxisPoints > 0 && (
@@ -136,7 +141,7 @@ export function CharacterScreen() {
                         type="button"
                         data-testid={`alloc-axis-${id}`}
                         onClick={() => cmdAllocateAxis(id)}
-                        className="min-h-[42px] px-3 rounded-xl bg-[#E8A449] hover:bg-[#F2B560] text-[#14131A] text-xs font-bold inline-flex items-center gap-1 shrink-0"
+                        className="min-h-[44px] min-w-[44px] px-3 rounded-xl bg-[#E8A449] hover:bg-[#F2B560] text-[#14131A] text-xs font-bold inline-flex items-center gap-1 shrink-0"
                       >
                         <Plus className="w-3.5 h-3.5" aria-hidden="true" />
                         <span>1</span>
@@ -149,13 +154,14 @@ export function CharacterScreen() {
           </section>
 
           {/* 6 Permanent Padel Skills */}
-          <section className="rounded-2xl bg-[#1C1929] border border-[#FFE8C8]/12 p-3.5 flex flex-col gap-2.5">
-            <div className="flex items-center gap-1.5">
+          <details className="rounded-2xl bg-[#1C1929] border border-[#FFE8C8]/12 p-3.5 flex flex-col gap-2.5" data-testid="athlete-skills-details">
+            <summary className="min-h-[44px] cursor-pointer flex items-center gap-1.5">
               <Dumbbell className="w-4 h-4 text-[#E8A449]" aria-hidden="true" />
               <h2 className="text-xs font-bold uppercase tracking-wider text-[#F5EFE6]">
                 Technique &amp; Physical Skills
               </h2>
-            </div>
+              <span className="ml-auto text-xs text-[#B5ABA0]">{ALL_SKILL_IDS.length} skills</span>
+            </summary>
 
             <div className="flex flex-col gap-2.5">
               {ALL_SKILL_IDS.map((skillId) => {
@@ -179,7 +185,7 @@ export function CharacterScreen() {
                 );
               })}
             </div>
-          </section>
+          </details>
         </>
       )}
 

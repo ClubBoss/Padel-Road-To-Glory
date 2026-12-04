@@ -1,5 +1,8 @@
+import { coachAdvice, relationshipLabel } from '../../core/world/npcAdvice';
+import { canStartActivity } from '../../core/engine';
 import { Check, Package, ShoppingBag } from 'lucide-react';
 import { useState } from 'react';
+import { TownMap } from '../components/TownMap';
 import { useGameStore } from '../../application/store/gameStore';
 import {
   COACH_PROFILE,
@@ -14,7 +17,7 @@ import { ArchetypeBadge } from '../components/ArchetypeBadge';
 import { NpcPortrait } from '../components/NpcPortrait';
 import { RacketThumbnail } from '../components/RacketThumbnail';
 
-type TownSection = 'shop' | 'people';
+type TownSection = 'map' | 'shop' | 'people';
 type ShopFilter = 'all' | 'rackets' | 'home';
 
 export function WorldScreen() {
@@ -25,8 +28,12 @@ export function WorldScreen() {
   const cmdCancelDelivery = useGameStore((s) => s.cmdCancelDelivery);
   const cmdEquipOwnedItem = useGameStore((s) => s.cmdEquipOwnedItem);
   const cmdSelectPartner = useGameStore((s) => s.cmdSelectPartner);
+  const startActivity = useGameStore(s => s.cmdStartActivity);
+  const navigate = useGameStore(s => s.setActiveTab);
+  const [talk, setTalk] = useState(false);
+  const advice = coachAdvice(state);
 
-  const [section, setSection] = useState<TownSection>('shop');
+  const [section, setSection] = useState<TownSection>(shopFocusItemId ? 'shop' : 'map');
   const [filter, setFilter] = useState<ShopFilter>('all');
 
   const spendable = getDiscretionaryCashCents(state.economy);
@@ -48,14 +55,16 @@ export function WorldScreen() {
       <div
         role="tablist"
         aria-label="Town sections"
-        className="grid grid-cols-2 gap-1.5 bg-[#191624] p-1 rounded-xl border border-[#FFE8C8]/10"
+        className="grid grid-cols-3 gap-1.5 bg-[#191624] p-1 rounded-xl border border-[#FFE8C8]/10"
       >
+        <button type="button" role="tab" aria-selected={section === 'map'} onClick={() => setSection('map')}
+          className={'min-h-[44px] rounded-lg text-xs font-bold ' + (section === 'map' ? 'bg-[#E8A449] text-[#14131A]' : 'text-[#B5ABA0]')}>Town map</button>
         <button
           type="button"
           role="tab"
           aria-selected={section === 'shop'}
           onClick={() => setSection('shop')}
-          className={`min-h-[40px] rounded-lg text-xs font-bold transition-colors ${
+          className={`min-h-[44px] rounded-lg text-xs font-bold transition-colors ${
             section === 'shop'
               ? 'bg-[#E8A449] text-[#14131A]'
               : 'text-[#B5ABA0] hover:text-[#F5EFE6]'
@@ -78,7 +87,7 @@ export function WorldScreen() {
         </button>
       </div>
 
-      {section === 'shop' ? (
+      {section === 'map' ? <TownMap onShop={() => setSection('shop')}/> : section === 'shop' ? (
         <>
           {/* Spare Cash Header & Filter */}
           <div className="flex items-center justify-between gap-2 text-xs px-0.5">
@@ -290,9 +299,9 @@ export function WorldScreen() {
             <div className="min-w-0">
               <div className="text-sm font-bold text-[#F5EFE6]">{COACH_PROFILE.name}</div>
               <div className="text-[11px] font-semibold text-[#E8A449]">{COACH_PROFILE.role}</div>
-              <p className="text-xs text-[#C6BCB0] leading-snug mt-1">
-                &ldquo;{COACH_PROFILE.greeting}&rdquo;
-              </p>
+              {talk && <p className="text-xs text-[#C6BCB0] leading-snug mt-1">&ldquo;{COACH_PROFILE.greeting}&rdquo;</p>}
+              <button type="button" data-testid="coach-talk" aria-expanded={talk} onClick={() => setTalk(v => !v)} className="mt-2 min-h-[44px] rounded-lg px-3 bg-[#29243C] text-xs font-bold">{talk ? 'Close advice' : 'Ask coach'}</button>
+              {talk && <div className="mt-2 text-xs text-[#F5EFE6]" data-testid="coach-advice"><p>{advice.text}</p><button type="button" disabled={!canStartActivity(state, advice.action).allowed} onClick={() => { startActivity(advice.action); navigate('home'); }} className="mt-2 min-h-[44px] rounded-lg px-3 bg-[#E8A449] text-[#14131A] font-bold disabled:opacity-50">{advice.label}</button></div>}
             </div>
           </article>
 
@@ -318,16 +327,17 @@ export function WorldScreen() {
                     Chem {chem}/100
                   </span>
                 </div>
-                <p className="text-xs text-[#C6BCB0] leading-snug">{partner.synergyTip}</p>
+                <div className="flex items-center gap-2"><div className="h-2 flex-1 rounded-full bg-[#29243C]" role="meter" aria-label={partner.name + " chemistry"} aria-valuemin={0} aria-valuemax={100} aria-valuenow={chem}><div className="h-full rounded-full bg-[#62BF94]" style={{width: chem + "%"}}/></div><span className="text-xs text-[#62BF94]">{relationshipLabel(state, partner.id)}</span></div>
+                <details><summary className="min-h-[44px] flex items-center cursor-pointer text-xs text-[#E8A449]">Playing style &amp; availability</summary><p className="text-xs text-[#C6BCB0] leading-snug">{partner.synergyTip}</p><p className="mt-1 text-xs text-[#B5ABA0]">{partner.availabilityNote}</p></details>
                 <div className="flex items-center justify-between gap-2 text-[11px] text-[#9A9086]">
-                  <span>{partner.availabilityNote}</span>
+                  <span className="text-xs">{paired ? "Active partner" : "Available to pair"}</span>
                   {paired ? (
-                    <span className="text-[#62BF94] font-bold">Active Partner</span>
+                    <button type="button" data-testid="train-with-partner" disabled={!canStartActivity(state, 'train_partner_session').allowed} onClick={() => { startActivity('train_partner_session'); navigate('home'); }} className="min-h-[44px] rounded-lg px-3 bg-[#27223B] font-bold disabled:opacity-50">Train together</button>
                   ) : (
                     <button
                       type="button"
                       onClick={() => cmdSelectPartner(partner.id)}
-                      className="min-h-[36px] px-3 rounded-lg bg-[#27223B] hover:bg-[#E8A449] hover:text-[#14131A] text-xs font-bold text-[#F5EFE6]"
+                      className="min-h-[44px] px-3 rounded-lg bg-[#27223B] hover:bg-[#E8A449] hover:text-[#14131A] text-xs font-bold text-[#F5EFE6]"
                     >
                       Pair Up
                     </button>

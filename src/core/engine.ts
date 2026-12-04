@@ -141,6 +141,7 @@ export function createInitialAthleteState(
     },
     offlineSummary: null,
     rngCounter: 0,
+    league: { rating: 100, totalPlayed: 0, totalWins: 0, historyStartRating: 100, seasonTrainingBaseline: 0, results: [] },
   };
 }
 
@@ -237,6 +238,7 @@ export function startActivity(
     discreteUnitsTotal: act.discreteUnits,
     discreteUnitsSettled: 0,
     rewardCentsTotal,
+    partnerIdAtStart: state.selectedPartnerId,
     settled: false,
   };
 
@@ -315,7 +317,7 @@ function addSkillXp(
   return changed ? next : skills;
 }
 
-function addCareerXp(
+export function addCareerXp(
   careerLevel: number,
   careerXp: number,
   unspentAxisPoints: number,
@@ -414,8 +416,8 @@ function settleActiveActivity(
   // Chemistry nudge on court-location drills or pro-shop shift
   const nextChem = { ...state.partnerChemistry };
   if (!wasPartial && (act.location === 'court' || act.skillXp.partner_sync)) {
-    const pid = state.selectedPartnerId;
-    nextChem[pid] = Math.min(100, (nextChem[pid] ?? 40) + 2);
+    const pid = active.partnerIdAtStart ?? state.selectedPartnerId;
+    if (PARTNERS_CATALOG[pid]) nextChem[pid] = Math.min(100, (nextChem[pid] ?? PARTNERS_CATALOG[pid]!.baseChemistry) + (act.id === 'train_partner_session' ? 5 : 2));
   }
 
   const nextStory = {

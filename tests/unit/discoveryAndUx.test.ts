@@ -6,6 +6,7 @@ import {
 } from '../../src/core/discovery/discovery';
 import {
   selectBusyManagementRecommendations,
+  selectIdleAlternatives,
   selectPrimaryRecommendation,
 } from '../../src/core/discovery/recommendation';
 import {
@@ -52,6 +53,18 @@ describe('Progressive Discovery, Busy Agency & Exact Upgrade Previews', () => {
     expect(busyOpts.length).toBeGreaterThanOrEqual(3);
     const ids = new Set(busyOpts.map((o) => o.id));
     expect(ids.size).toBe(busyOpts.length);
+  });
+
+  it('offers real alternatives at minute zero and includes practice once the court is unlocked', () => {
+    const state = createInitialAthleteState('cafe_runner', T0);
+    const primary = selectPrimaryRecommendation(state, T0);
+    const alternatives = selectIdleAlternatives(state, primary);
+    expect(alternatives.length).toBe(2);
+    expect(alternatives.every(a => a.command.type === 'start_activity' && a.command.activityId !== 'work_cafe_shift')).toBe(true);
+    const free = { ...state, discovery: { ...state.discovery, guidanceSkipped: true } };
+    expect(selectIdleAlternatives(free, selectPrimaryRecommendation(free, T0)).some(a => a.id === 'practice')).toBe(true);
+    const busy = startActivity(state, 'work_cafe_shift', T0).state;
+    expect(selectIdleAlternatives(busy, selectPrimaryRecommendation(busy, T0))).toEqual([]);
   });
 
   it('computes truthful before/after trade-off diffs for specialized rackets and home gear', () => {

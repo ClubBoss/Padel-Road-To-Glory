@@ -4,6 +4,8 @@
  */
 
 import { ACTIVITIES_CATALOG, EQUIPMENT_CATALOG } from '../../content/catalogs/gameCatalog';
+import { canPlayLocalFixture, nextLocalFixture, needsSeasonPreparation, leagueSeason } from '../match/localLeague';
+import { canStartActivity } from '../engine';
 import { formatCashCents } from '../economy/ledger';
 import { getNextImprovementPreview } from '../progression/effects';
 import type { AthleteState } from '../types';
@@ -95,7 +97,7 @@ export function selectPrimaryRecommendation(
   }
 
   // 3. Minute-0 / First Work Shift
-  if (state.story.completedWorkShifts === 0) {
+  if (state.story.completedWorkShifts === 0 && state.league.totalPlayed === 0) {
     return {
       id: 'first_work_shift',
       eyebrow: 'First Step · Earn Court Budget',
@@ -107,7 +109,7 @@ export function selectPrimaryRecommendation(
   }
 
   // 4. First Technical Training Drill
-  if (state.story.completedTrainingSessions === 0) {
+  if (state.story.completedTrainingSessions === 0 && state.league.totalPlayed === 0) {
     return {
       id: 'first_wall_drills',
       eyebrow: 'Build Technique · Free',
@@ -119,7 +121,7 @@ export function selectPrimaryRecommendation(
   }
 
   // 5. Spend earned axis point when Athlete tab is unlocked
-  if (state.unspentAxisPoints > 0 && isFeatureUnlocked(state, 'athlete_sheet')) {
+  if (state.unspentAxisPoints > 0 && isFeatureUnlocked(state, 'athlete_sheet') && !needsSeasonPreparation(state)) {
     return {
       id: 'spend_axis_point',
       eyebrow: 'Athlete Growth Ready',
@@ -131,7 +133,7 @@ export function selectPrimaryRecommendation(
   }
 
   // 6. Visit Court Preview once unlocked
-  if (state.story.courtPreviewVisits === 0 && isFeatureUnlocked(state, 'court_preview')) {
+  if (state.story.courtPreviewVisits === 0 && state.league.totalPlayed === 0 && isFeatureUnlocked(state, 'court_preview')) {
     return {
       id: 'visit_court_preview',
       eyebrow: 'Doubles Chemistry',
@@ -142,6 +144,20 @@ export function selectPrimaryRecommendation(
     };
   }
 
+  // Competition is a genuine career objective, not a compulsory action.
+  if (isFeatureUnlocked(state, 'court_preview') && state.careerStarted) {
+    const fixture = nextLocalFixture(state);
+    if (needsSeasonPreparation(state) && canStartActivity(state, 'train_wall_drills').allowed) {
+      return { id: 'season_prep', eyebrow: 'Next season', title: 'Prepare for season ' + leagueSeason(state),
+        detail: 'Complete a training session to enter the next season. Choose any drill.',
+        ctaLabel: 'Train technique', command: { type: 'start_activity', activityId: 'train_wall_drills' } };
+    }
+    if (!canPlayLocalFixture(state, fixture.id)) {
+      return { id: 'league_fixture', eyebrow: 'Career opportunity', title: fixture.name,
+        detail: 'Choose your partner and plan. Win or lose, you gain career experience.',
+        ctaLabel: 'Prepare match', command: { type: 'navigate', tab: 'court' } };
+    }
+  }
   // 7. Affordable racket or home upgrade
   const nextUpgrade = getNextImprovementPreview(state);
   if (nextUpgrade && nextUpgrade.canOrderNow) {
@@ -181,6 +197,36 @@ export function selectPrimaryRecommendation(
     ctaLabel: `Start ${shift.shortLabel}`,
     command: { type: 'start_activity', activityId: shift.id },
   };
+}
+
+/** Two optional, immediately available alternatives; never gate the player behind the recommendation. */
+export function selectIdleAlternatives(state: AthleteState, primary: PrimaryRecommendation): BusyManagementOption[] {
+  if (state.activeActivity) return [];
+  const options: BusyManagementOption[] = [];
+  const primaryActivity = primary.command.type === 'start_activity' ? primary.command.activityId : null;
+  const addActivity = (id: string, label: string, detail: string) => {
+    if (id === primaryActivity || !canStartActivity(state, id).allowed) return;
+    options.push({ id, label, detail, command: { type: 'start_activity', activityId: id } });
+  };
+  if (isFeatureUnlocked(state, 'court_preview') && !(primary.command.type === 'navigate' && primary.command.tab === 'court')) {
+    options.push({ id: 'practice', label: 'Play a set', detail: 'Test your current build', command: { type: 'navigate', tab: 'court' } });
+  }
+  if (state.readiness.energy < 55 || state.readiness.fatigue >= 35) {
+    addActivity('rest_bed_recovery', 'Recover', 'Restore energy');
+    addActivity('rest_stretch_walk', 'Stretch', 'Ease fatigue');
+  }
+  if (state.readiness.nutrition < 45) addActivity('eat_pantry_bowl', 'Eat', 'Refuel for free');
+  if (primaryActivity && ACTIVITIES_CATALOG[primaryActivity]?.category === 'work') {
+    addActivity('train_wall_drills', 'Technique', 'Build control for free');
+    addActivity('train_strength_circuit', 'Strength', 'Build overhead power');
+    addActivity('train_park_run', 'Footwork', 'Build defensive agility');
+  } else {
+    addActivity('work_cafe_shift', 'Earn cash', 'Cafe shift');
+    addActivity('train_wall_drills', 'Technique', 'Build control for free');
+    addActivity('train_park_run', 'Footwork', 'Build defensive agility');
+    addActivity('train_strength_circuit', 'Strength', 'Build overhead power');
+  }
+  return options.slice(0, 2);
 }
 
 /**

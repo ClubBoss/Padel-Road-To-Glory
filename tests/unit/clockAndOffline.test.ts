@@ -49,7 +49,7 @@ describe('Injectable Clock, Deterministic RNG & Bounded Offline Progression', ()
     state = enqueueActivity(state, 'train_wall_drills', clock.now()).state;
 
     // Jump forward 30s -> delivery arrived at 12s, shift finished at 24s, Wall Drills started at 24s (still running at 30s!)
-    clock.advanceBy(30_000);
+    clock.advance(30_000);
     state = processClockTick(state, clock.now());
 
     expect(state.ownedItemIds).toContain('racket_light_control');
@@ -66,7 +66,7 @@ describe('Injectable Clock, Deterministic RNG & Bounded Offline Progression', ()
 
     // Jump 24 hours offline (exceeds 8h cap)
     const twentyFourHoursMs = 24 * 60 * 60 * 1000;
-    clock.advanceBy(twentyFourHoursMs);
+    clock.advance(twentyFourHoursMs);
     state = processClockTick(state, clock.now(), { recordOfflineSummaryIfSignificant: true });
 
     expect(state.offlineSummary).not.toBeNull();

@@ -9,6 +9,7 @@
  *   monotonic saveRevision, and single-writer cross-tab lease protection.
  */
 
+import { createLeagueProgress, isLeagueProgress, migrateV2League } from '../../core/match/localLeague';
 import { syncDiscoveryState } from '../../core/discovery/discovery';
 import {
   PRODUCT_ID,
@@ -94,14 +95,12 @@ export function validateAthleteState(raw: unknown): raw is AthleteState {
   if (!raw || typeof raw !== 'object') return false;
   const s = raw as Record<string, unknown>;
   if (s.productId !== PRODUCT_ID) return false;
-  if (typeof s.schemaVersion !== 'number' || !Number.isInteger(s.schemaVersion)) return false;
+  if (typeof s.schemaVersion !== 'number' || !Number.isInteger(s.schemaVersion) || s.schemaVersion < 1) return false;
   if (typeof s.athleteName !== 'string' || typeof s.backgroundId !== 'string') return false;
   if (!s.axes || typeof s.axes !== 'object') return false;
   const axes = s.axes as Record<string, unknown>;
   if (
-    typeof axes.power !== 'number' ||
-    typeof axes.agility !== 'number' ||
-    typeof axes.control !== 'number'
+    !['power', 'agility', 'control'].every(k => typeof axes[k] === 'number' && Number.isSafeInteger(axes[k]) && (axes[k] as number) >= 0)
   ) {
     return false;
   }
@@ -115,10 +114,15 @@ export function validateAthleteState(raw: unknown): raw is AthleteState {
     return false;
   }
   if (!s.readiness || typeof s.readiness !== 'object') return false;
-  if (!s.skills || typeof s.skills !== 'object') return false;
+  const needs = s.readiness as Record<string, unknown>;
+  if (!['energy', 'nutrition', 'morale', 'fatigue'].every(k => typeof needs[k] === 'number' && Number.isFinite(needs[k]) && (needs[k] as number) >= 0 && (needs[k] as number) <= 100)) return false;
+  if (!s.skills || typeof s.skills !== 'object' || !s.story || typeof s.story !== 'object') return false;
+  if (s.schemaVersion >= 3 && (!Number.isSafeInteger(s.rngCounter) || (s.rngCounter as number) < 0 || !Number.isSafeInteger(s.unspentAxisPoints) || (s.unspentAxisPoints as number) < 0)) return false;
   if (!Array.isArray(s.ownedItemIds) || !s.equippedItems || typeof s.equippedItems !== 'object') {
     return false;
   }
+  if (s.schemaVersion === 2 && !migrateV2League(s.league, (s.story as AthleteState['story'] | undefined)?.completedTrainingSessions ?? 0)) return false;
+  if (s.schemaVersion >= 3 && !isLeagueProgress(s.league)) return false;
   return true;
 }
 
@@ -129,6 +133,7 @@ export function migrateAthleteState(raw: unknown): AthleteState | null {
     ...state,
     productId: PRODUCT_ID,
     schemaVersion: SAVE_SCHEMA_VERSION,
+    league: state.schemaVersion < 2 ? createLeagueProgress() : state.schemaVersion === 2 ? migrateV2League(state.league, state.story.completedTrainingSessions)! : state.league,
     saveRevision:
       typeof state.saveRevision === 'number' && state.saveRevision >= 1 ? state.saveRevision : 1,
     activityQueue: Array.isArray(state.activityQueue) ? state.activityQueue : [],
@@ -188,6 +193,7 @@ export function parseAndVerifyEnvelope(rawJson: string): {
       };
     }
     const stateObj = parsed.state;
+    if (!stateObj || typeof stateObj !== 'object' || (stateObj as Record<string, unknown>).schemaVersion !== ver) return { state: null, error: 'Envelope and state schema mismatch.' };
     const expectedChecksum = typeof parsed.checksum === 'string' ? parsed.checksum : '';
     const actualChecksum = computeChecksum(JSON.stringify(stateObj));
     if (!expectedChecksum || expectedChecksum !== actualChecksum) {
@@ -353,7 +359,7 @@ export class BrowserSaveStorageAdapter implements StorageAdapter {
       }
     }
 
-    if (futureSchemaFound && !bestPrimary) {
+    if (futureSchemaFound) {
       return {
         state: null,
         recoveredFromBackup: false,

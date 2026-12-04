@@ -1,3 +1,12 @@
+import { canStartActivity } from '../../core/engine';
+import { canPlayLocalFixture, needsSeasonPreparation, leagueSeason, LOCAL_FIXTURES, nextLocalFixture, type CareerMatchReceipt } from '../../core/match/localLeague';
+import { CareerJourney } from '../components/CareerJourney';
+import { competitionProgress, COMPETITION_TIERS } from '../../core/match/competitionLadder';
+import { formatCashCents } from '../../core/economy/ledger';
+import { type MatchPlan } from '../../core/match/rallyTrace';
+import { useState } from 'react';
+import { PracticeMatchView } from '../components/PracticeMatchView';
+import { simulatePracticeMatch, type PracticeMatch } from '../../core/match/practiceMatch';
 import { Check, Info, Shield, Users } from 'lucide-react';
 import { useGameStore } from '../../application/store/gameStore';
 import { PARTNERS_CATALOG } from '../../content/catalogs/gameCatalog';
@@ -10,16 +19,44 @@ import { RacketThumbnail } from '../components/RacketThumbnail';
 
 /**
  * Court & Doubles Formation Screen (P00 Court Preview + Partner Synergy).
- * Explicitly labels P00 Court Preview as non-authoritative ($0 / 0 XP / 0 rating)
- * awaiting P01 (Match Fun Lab) and reserves P05.TACTICAL-MOMENTS modes.
+ * Formation preview plus non-rewarding automatic practice sets.
  */
 export function CareerScreen() {
   const state = useGameStore((s) => s.state);
+  const [match, setMatch] = useState<PracticeMatch | null>(null);
+  const [attempt, setAttempt] = useState(0);
+  const [plan, setPlan] = useState<MatchPlan>('balanced');
+  const [prepOpen, setPrepOpen] = useState(false);
+  const [historyOpen, setHistoryOpen] = useState(false);
+  const [receipt, setReceipt] = useState<CareerMatchReceipt | undefined>();
+  const saving = useGameStore(s => s.careerMatchSaving);
+  const cmdPlay = useGameStore(s => s.cmdPlayCareerMatch);
+  const startActivity = useGameStore(s => s.cmdStartActivity);
+  const navigate = useGameStore(s => s.setActiveTab);
+  const locked = useGameStore(s => s.futureSchemaLocked || s.multiTabConflict);
+  const fixture = nextLocalFixture(state);
+  const unavailable = fixture ? canPlayLocalFixture(state, fixture.id) : undefined;
+  const recoveryChoices = [
+    ...(state.readiness.energy < 25 ? [{id:'rest_bed_recovery',label:'Rest'}] : []),
+    ...(state.readiness.nutrition < 20 ? [{id:'eat_pantry_bowl',label:'Eat'}] : []),
+    ...(state.readiness.fatigue > 70 ? [{id:'rest_stretch_walk',label:'Stretch'}] : []),
+    ...(needsSeasonPreparation(state) ? [{id:'train_wall_drills',label:'Technique'},{id:'train_strength_circuit',label:'Power'},{id:'train_park_run',label:'Footwork'}] : []),
+  ].filter(a => canStartActivity(state,a.id).allowed);
+  const plans = [
+    { id: 'balanced', title: 'Balanced', detail: 'Mix attack, placement and retrieval.' },
+    { id: 'net_pressure', title: 'Net pressure', detail: 'More volleys and overheads; tests power and coverage.' },
+    { id: 'patient_defense', title: 'Patient defense', detail: 'More lobs and glass recovery; tests agility and control.' },
+  ] as const;
+  const season = leagueSeason(state);
+  const competition = competitionProgress(state);
+  const wins = state.league.totalWins;
   const cmdSetPreferredSide = useGameStore((s) => s.cmdSetPreferredSide);
   const cmdSelectPartner = useGameStore((s) => s.cmdSelectPartner);
 
   const preview = createCourtPracticePreviewSnapshot(state);
   const partners = Object.values(PARTNERS_CATALOG);
+
+  if (match) return <PracticeMatchView match={match} reducedMotion={state.settings.reducedMotion} receipt={receipt} onClose={() => { setMatch(null); setReceipt(undefined); }} />;
 
   return (
     <div className="flex flex-col flex-1 pb-4">
@@ -29,7 +66,33 @@ export function CareerScreen() {
       </div>
 
       <div className="px-3 pt-3 flex flex-col gap-3">
-        {/* Honest P00 Placeholder Disclosure Banner */}
+        <section className="rounded-2xl bg-[#1C302B] border border-[#62BF94]/30 p-3 flex flex-col gap-2" data-testid="local-league">
+          <div className="flex items-center justify-between"><h2 className="text-sm font-bold text-[#F5EFE6]">{competition.tier.name} - Season {season}</h2><span className="text-xs text-[#62BF94]" data-testid="league-rating">Rating {state.league.rating}</span></div>
+          <div className="grid grid-cols-3 gap-1" data-testid="competition-ladder">{COMPETITION_TIERS.map(t => <div key={t.id} className={'rounded-lg px-1.5 py-2 text-center text-[10px] ' + (t.id === competition.tier.id ? 'bg-[#E8A449] text-[#14131A] font-bold' : 'bg-[#141826] text-[#B5ABA0]')}>{t.name}</div>)}</div>
+          <details className="text-xs"><summary className="min-h-[44px] flex items-center cursor-pointer text-[#E8A449] font-semibold">Promotion progress</summary><CareerJourney state={state}/></details>
+          <p className="text-xs text-[#D4C9BC]">{state.league.totalPlayed % 3}/3 fixtures this season · {wins}/{state.league.totalPlayed} career wins</p>
+          <div className="flex items-center justify-between gap-2 rounded-lg bg-[#141826] px-2.5 py-2">
+            <div className="min-w-0"><p className="text-xs font-bold text-[#F5EFE6]">{preview.partnerName} · {preview.racketName}</p><p className="text-[11px] text-[#B5ABA0]">{plans.find(p => p.id === plan)?.title} · {preview.readinessStatus}</p></div>
+            <button type="button" data-testid="toggle-court-prep" aria-expanded={prepOpen} onClick={() => setPrepOpen(v => !v)} className="min-h-[44px] px-3 rounded-lg bg-[#29243C] text-xs font-bold shrink-0">{prepOpen ? 'Hide setup' : 'Change setup'}</button>
+          </div>
+          <>
+            <div className="text-sm font-semibold">{fixture.name} vs {fixture.rival}</div>
+            <p className="text-xs text-[#D4C9BC]">Free entry · win {formatCashCents(fixture.prizeCents)} · either result earns career XP. Energy -18, fuel -12.</p>
+            <button type="button" data-testid="start-career-fixture" disabled={saving || locked || Boolean(unavailable)}
+              className="min-h-[44px] rounded-xl bg-[#62BF94] text-[#14131A] text-sm font-bold disabled:opacity-50"
+              onClick={async () => { const r = await cmdPlay(fixture.id, fixture.ordinal, plan); if (r) { setReceipt(r); setMatch(r.match); } }}>
+              {saving ? 'Saving match...' : 'Play league fixture'}
+            </button>
+            {unavailable && <div className="rounded-lg bg-[#141826] p-2" data-testid="match-recovery"><p className="text-xs text-[#E8A449]">{unavailable}</p>{!state.activeActivity && !locked && recoveryChoices.length > 0 && <div className="flex flex-wrap gap-1 mt-2">{recoveryChoices.map(a=><button key={a.id} type="button" onClick={()=>{startActivity(a.id);navigate('home');}} className="min-h-[44px] rounded-lg bg-[#29243C] px-3 text-xs font-bold">{a.label}</button>)}</div>}</div>}
+          </>
+          {state.league.results.length > 0 && <button type="button" aria-expanded={historyOpen} data-testid="toggle-match-history" onClick={() => setHistoryOpen(v => !v)} className="min-h-[44px] rounded-lg bg-[#141826] text-xs font-semibold">{historyOpen ? 'Hide replays' : 'Match history (' + state.league.results.length + ')'}</button>}
+          {historyOpen && [...state.league.results].reverse().map(r => <button type="button" key={r.ordinal} data-testid={'replay-' + r.fixtureId + (r.ordinal >= 3 ? '-' + r.ordinal : '')}
+            className="min-h-[44px] rounded-lg px-2 bg-[#141826] text-left text-xs"
+            onClick={() => { setReceipt(r); setMatch(r.match); }}>
+            S{Math.floor(r.ordinal / 3) + 1} · {r.competitionName ?? LOCAL_FIXTURES.find(f => f.id === r.fixtureId)?.name}: {r.match.finalScore.gamesPlayer}-{r.match.finalScore.gamesOpponent} · Replay
+          </button>)}
+        </section>
+        {/* Free practice entry; career settlement is intentionally separate. */}
         <section
           data-testid="p00-court-preview-notice"
           className="rounded-xl bg-[#1A2030] border border-[#7AB8EC]/35 p-3 flex items-start gap-2.5"
@@ -37,21 +100,29 @@ export function CareerScreen() {
           <Info className="w-4 h-4 text-[#7AB8EC] shrink-0 mt-0.5" aria-hidden="true" />
           <div className="min-w-0">
             <div className="text-xs font-bold text-[#F5EFE6]">
-              {preview.statusLabel}
+              Doubles practice
             </div>
             <p className="text-[11px] text-[#C6BCB0] leading-snug mt-0.5">
-              Authoritative 2x2 padel match simulation is scheduled for{' '}
-              <strong className="text-[#F5EFE6]">{preview.engineTargetMilestone}</strong>. This
-              formation preview grants <strong className="text-[#E8A449]">$0 · 0 XP · 0 Rating</strong>{' '}
-              and records no career match results.
+              Play a short automatic doubles set with your current athlete, racket and partner. Practice is free and does not record career results.
             </p>
-            <div className="text-[10px] font-mono-nums text-[#8FBCE6] mt-1">
-              Contract {preview.contractVersion} · Reserved: {preview.tacticalReservation.backlogId} (
-              {preview.tacticalReservation.supportedModes.join(' / ')})
-            </div>
+            <button type="button" data-testid="start-practice-match" className="mt-2 min-h-[44px] rounded-xl bg-[#E8A449] text-[#14131A] px-4 py-2 text-xs font-bold"
+              onClick={() => { setReceipt(undefined); setMatch(simulatePracticeMatch(state, String(state.createdAtMs) + ':practice:' + attempt, undefined, plan)); setAttempt(n => n + 1); }}>
+              Play practice set
+            </button>
           </div>
         </section>
 
+        {prepOpen && <div data-testid="court-preparation" className="flex flex-col gap-3">
+        <section className="rounded-xl bg-[#1C1929] border border-[#FFE8C8]/12 p-3" data-testid="match-plan">
+          <h2 className="text-sm font-bold text-[#F5EFE6]">Game plan</h2>
+          <p className="text-xs text-[#B5ABA0] mb-2">Choose how both practice and league matches are played. No guaranteed counter.</p>
+          {fixture && <p className="text-xs text-[#E8A449] mb-2">Next rivals: PWR {fixture.axes.power} / AGI {fixture.axes.agility} / CTL {fixture.axes.control}</p>}
+          <div className="grid grid-cols-1 gap-1.5" role="radiogroup" aria-label="Match plan">
+            {plans.map(p => <button type="button" role="radio" aria-checked={plan === p.id} key={p.id}
+              className={'rounded-lg border p-2 text-left min-h-[44px] ' + (plan === p.id ? 'border-[#E8A449] bg-[#29243C]' : 'border-[#FFE8C8]/10 bg-[#13111B]')}
+              onClick={() => setPlan(p.id)}><span className="text-xs font-bold block">{p.title}</span><span className="text-[11px] text-[#B5ABA0]">{p.detail}</span></button>)}
+          </div>
+        </section>
         {/* Court Side Selector + Active Pair Summary */}
         <section className="rounded-2xl bg-[#1C1929] border border-[#FFE8C8]/12 p-3.5 flex flex-col gap-3">
           <div className="flex items-center justify-between gap-2">
@@ -193,6 +264,7 @@ export function CareerScreen() {
             );
           })}
         </section>
+        </div>}
       </div>
     </div>
   );

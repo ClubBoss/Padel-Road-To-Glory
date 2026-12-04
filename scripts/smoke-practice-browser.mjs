@@ -1,0 +1,186 @@
+import { createRequire } from 'node:module';
+import { mkdir, writeFile } from 'node:fs/promises';
+import assert from 'node:assert/strict';
+import { resolve } from 'node:path';
+
+const require = createRequire(resolve(process.env.PADEL_BROWSER_ROOT ?? '.', 'package.json'));
+const { chromium } = require('playwright');
+const axePath = require.resolve('axe-core/axe.min.js');
+const evidence = process.env.SMOKE_EVIDENCE_DIR ?? 'artifacts/practice';
+await mkdir(evidence, { recursive: true });
+const browser = await chromium.launch({ headless: true, args: ['--enable-unsafe-swiftshader'] });
+try {
+  const page = await browser.newPage({ viewport: { width: 393, height: 852 } });
+  page.setDefaultTimeout(20000);
+  const errors = [];
+  const accessibility = [];
+  async function audit(name) {
+    await page.addScriptTag({path:axePath});
+    const scan = await page.evaluate(async () => {
+      const r = await window.axe.run(document, {runOnly:{type:'tag',values:['wcag2a','wcag2aa','wcag21aa']}});
+      return {passes:r.passes.length, incomplete:r.incomplete.length, violations:r.violations.map(v=>({id:v.id,impact:v.impact,description:v.description,helpUrl:v.helpUrl,nodes:v.nodes.map(n=>({target:n.target,failureSummary:n.failureSummary}))}))};
+    });
+    accessibility.push({name,viewport:page.viewportSize(),...scan});
+    await writeFile(evidence+'/accessibility.json',JSON.stringify(accessibility,null,2));
+    console.log('A11Y '+name+': '+scan.violations.length+' rules flagged');
+  }
+  page.on('pageerror', e => errors.push(e.message));
+  await page.clock.install();
+  await page.goto(process.env.SMOKE_URL ?? 'http://127.0.0.1:4173', { waitUntil: 'networkidle' });
+  await page.locator('[data-start="true"]').click();
+  await page.locator('[data-testid="room-phaser-host"][data-phaser-ready="true"]').waitFor();
+  await page.getByRole('button', { name: /Open athlete profile and settings/i }).click();
+  await page.getByRole('button', { name: /Progressive Discovery/i }).click();
+  await page.getByRole('button', { name: /^Close /i }).click();
+  await page.locator('nav[aria-label="Primary navigation"]').getByRole('button', { name: /Court/i }).click();
+  await page.locator('[data-testid="court-phaser-host"][data-phaser-ready="true"]').waitFor();
+  await page.screenshot({ path: evidence + '/01-formation-393.png', fullPage: true });
+  await audit('court-formation');
+  await page.getByTestId('start-practice-match').click();
+  const match = page.getByTestId('practice-match');
+  await match.waitFor();
+  await page.getByTestId('rally-court').locator('animateMotion').first().waitFor({ state: 'attached' });
+  await page.getByRole('button', { name: 'Pause', exact: true }).click();
+  await page.getByRole('button', { name: 'Next point', exact: true }).click();
+  await page.screenshot({ path: evidence + '/02-match-393.png', fullPage: true });
+  await page.getByRole('button', { name: 'See result', exact: true }).click();
+  const result = match.getByRole('heading', { name: /Set won!|Set lost/ });
+  await result.waitFor();
+  const original = await match.locator('div.rounded-xl').last().innerText();
+  const originalHeading = await result.innerText();
+  await page.screenshot({ path: evidence + '/03-result-393.png', fullPage: true });
+  await page.getByRole('button', { name: 'Key points', exact: true }).click();
+  assert.equal(await page.getByRole('button', {name:'Key points',exact:true}).getAttribute('aria-pressed'),'true');
+  await page.getByRole('button', {name:'See result',exact:true}).click();
+  assert.equal(await result.innerText(), originalHeading);
+  assert.equal(await match.locator('div.rounded-xl').last().innerText(), original);
+  await page.getByRole('button', {name:'Full set',exact:true}).click();
+  await page.getByRole('button', {name:'See result',exact:true}).click();
+  await page.getByRole('button', { name: 'Replay same set', exact: true }).click();
+  await page.getByRole('button', { name: 'See result', exact: true }).click();
+  assert.equal(await result.innerText(), originalHeading);
+  assert.equal(await match.locator('div.rounded-xl').last().innerText(), original);
+  for (const [width, height] of [[320, 568], [430, 932]]) {
+    await page.setViewportSize({ width, height });
+    assert.equal(await page.evaluate(() => document.documentElement.scrollWidth > innerWidth + 1), false);
+    await page.screenshot({ path: evidence + '/04-result-' + width + '.png', fullPage: true });
+  }
+  await page.getByRole('button', { name: 'Formation', exact: true }).click();
+  await page.getByTestId('start-practice-match').waitFor();
+  await page.getByTestId('toggle-court-prep').click();
+  await page.getByRole('radio', { name: /Patient defense/ }).click();
+  await page.getByTestId('start-career-fixture').click();
+  await match.waitFor();
+  await page.getByRole('button', { name: 'See result', exact: true }).click();
+  const receipt = await page.getByTestId('career-receipt').innerText();
+  assert.match(await match.innerText(), /Plan: patient defense/);
+  const insight = await page.getByTestId('match-insights').innerText();
+  await page.screenshot({ path: evidence + '/05-league-result.png', fullPage: true });
+  await page.getByRole('button', { name: 'Formation', exact: true }).click();
+  const rating = await page.getByTestId('league-rating').innerText();
+  await page.reload({ waitUntil: 'networkidle' });
+  await page.locator('nav[aria-label="Primary navigation"]').getByRole('button', { name: /Court/i }).click();
+  await page.getByTestId('toggle-match-history').click();
+  await page.getByTestId('replay-court_opening').click();
+  await page.getByRole('button', { name: 'See result', exact: true }).click();
+  assert.equal(await page.getByTestId('career-receipt').innerText(), receipt);
+  assert.equal(await page.getByTestId('match-insights').innerText(), insight);
+  assert.match(await match.innerText(), /Plan: patient defense/);
+  await page.getByRole('button', { name: 'Formation', exact: true }).click();
+  assert.equal(await page.getByTestId('league-rating').innerText(), rating);
+  await page.screenshot({ path: evidence + '/06-league-after-reload.png', fullPage: true });
+  for (let i = 0; i < 2; i++) {
+    if (await page.getByTestId('start-career-fixture').isDisabled()) {
+      await page.locator('nav[aria-label="Primary navigation"]').getByRole('button', { name: /Home/i }).click();
+      for (const name of [/Home Pasta Bowl/, /Rest on Bed/, /Mobility Stretch & Walk/]) {
+        await page.getByTestId('open-actions-sheet').click();
+        const dialog = page.getByRole('dialog');
+        const item = dialog.locator('div.rounded-xl').filter({ hasText: name }).filter({ has: page.getByRole('button', { name: /^Start$/ }) }).last();
+        await item.getByRole('button', { name: /^Start$/ }).click();
+        await page.clock.fastForward(25000);
+        await page.getByTestId('primary-action-cta').waitFor();
+      }
+      await page.locator('nav[aria-label="Primary navigation"]').getByRole('button', { name: /Court/i }).click();
+    }
+    assert.equal(await page.getByTestId('start-career-fixture').isEnabled(), true, await page.getByTestId('local-league').innerText());
+    await page.getByTestId('start-career-fixture').click();
+    await match.waitFor();
+    await page.getByRole('button', { name: 'See result', exact: true }).click();
+    await page.getByRole('button', { name: 'Formation', exact: true }).click();
+  }
+  assert.match(await page.getByTestId('local-league').innerText(), /Season 2/);
+  assert.equal(await page.getByTestId('start-career-fixture').isDisabled(), true);
+  await page.screenshot({ path: evidence + '/07-season-preparation.png', fullPage: true });
+  await page.locator('nav[aria-label="Primary navigation"]').getByRole('button', { name: /Home/i }).click();
+  await page.getByTestId('earned-routines').locator('summary').click();
+  await page.screenshot({ path: evidence + '/08-earned-routines.png', fullPage: true });
+  await page.getByTestId('routine-technical').click();
+  await page.getByText('Up Next Queue (2/2)', { exact: true }).waitFor();
+  await page.screenshot({ path: evidence + '/09-routine-queue.png', fullPage: true });
+  await page.clock.fastForward(65000);
+  await page.getByTestId('earned-routines').waitFor();
+  await page.locator('nav[aria-label="Primary navigation"]').getByRole('button', { name: /Court/i }).click();
+  assert.equal(await page.getByTestId('start-career-fixture').isEnabled(), true);
+  await page.getByTestId('start-career-fixture').click();
+  await match.waitFor();
+  await page.getByRole('button', { name: 'See result', exact: true }).click();
+  await page.getByRole('button', { name: 'Formation', exact: true }).click();
+  if (await page.getByTestId('toggle-match-history').getAttribute('aria-expanded') !== 'true') await page.getByTestId('toggle-match-history').click();
+  await page.getByTestId('replay-court_opening-3').waitFor();
+  await page.screenshot({ path: evidence + '/10-season-two.png', fullPage: true });
+  await page.locator('nav[aria-label="Primary navigation"]').getByRole('button', { name: /Town/i }).click();
+  await page.getByTestId('town-map').waitFor();
+  for (const width of [320,375,393,430]) {
+    await page.setViewportSize({width,height: 852});
+    assert.equal(await page.evaluate(() => document.documentElement.scrollWidth > innerWidth + 1), false, 'town width ' + width);
+    for (const place of ['home','cafe','gym','park','club','shop']) {
+      const b = await page.getByTestId('town-place-' + place).boundingBox();
+      assert.ok(b && b.width >= 44 && b.height >= 44, place + ' hit target');
+    }
+    await page.screenshot({path:evidence + '/town-' + width + '.png',fullPage:true});
+  }
+  await page.screenshot({ path: evidence + '/11-town-map.png', fullPage: true });
+  await audit('town-map');
+  await page.getByTestId('town-place-shop').click();
+  await page.getByRole('button', { name: 'Browse equipment' }).click();
+  assert.equal(await page.getByRole('tab', { name: /Pro & Room Shop/ }).getAttribute('aria-selected'), 'true');
+  await page.getByRole('tab', { name: 'Town map' }).click();
+  await page.getByTestId('town-place-home').click();
+  await page.getByTestId('town-action-rest_bed_recovery').click();
+  await page.getByText(/Up Next Queue/).waitFor();
+  await page.clock.fastForward(25000);
+  await page.getByTestId('primary-action-cta').waitFor();
+  await page.locator('nav[aria-label="Primary navigation"]').getByRole('button', { name: /Town/i }).click();
+  await page.getByRole('tab', {name: /Club People/}).click();
+  await page.getByTestId('coach-talk').click();
+  await page.getByTestId('coach-advice').waitFor();
+  await page.screenshot({path:evidence + '/12-coach.png',fullPage:true});
+  await audit('people');
+  await page.locator('nav[aria-label="Primary navigation"]').getByRole('button', { name: /Athlete/i }).click();
+  await page.getByTestId('athlete-progress-portrait').waitFor();
+  const skills = page.getByTestId('athlete-skills-details');
+  assert.equal(await skills.getAttribute('open'), null);
+  await skills.locator('summary').click();
+  assert.notEqual(await skills.getAttribute('open'), null);
+  await skills.locator('summary').click();
+  for (const width of [320,375,393,430]) {
+    await page.setViewportSize({width,height:852});
+    assert.equal(await page.evaluate(() => document.documentElement.scrollWidth > innerWidth + 1),false);
+    for (const id of ['home','town','court','athlete']) {
+      const label = page.getByTestId('nav-label-' + id);
+      assert.equal(await label.evaluate(el=>el.scrollWidth > el.clientWidth + 1),false,id + ' label at ' + width);
+    }
+    await page.screenshot({path:evidence + '/athlete-' + width + '.png',fullPage:true});
+  }
+  await page.screenshot({path:evidence + '/13-athlete.png',fullPage:true});
+  await audit('athlete');
+  await page.locator('nav[aria-label="Primary navigation"]').getByRole('button', { name: /Home/i }).click();
+  await page.getByTestId('career-journey').waitFor();
+  await page.screenshot({path:evidence + '/14-home-journey.png',fullPage:true});
+  await audit('home');
+  assert.equal(accessibility.length,5);
+  assert.deepEqual(errors, []);
+  console.log('Career smoke passed: practice, replay, reload, season gate, earned routine, second-season fixture.');
+} finally {
+  await browser.close();
+}
