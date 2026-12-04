@@ -21,8 +21,8 @@ const oppositeZone = (z: RallyZone): RallyZone => z.startsWith('left') ? 'right_
 const zones: readonly RallyZone[] = ['left_back', 'right_back', 'left_net', 'right_net'];
 const contexts: readonly RallyContext[] = ['serve', 'lob', 'bandeja', 'vibora', 'volley', 'chiquita', 'smash', 'glass_return'];
 export function chooseRallyContext(rng: Mulberry32Rng, plan: MatchPlan): RallyContext {
-  const weights = plan === 'net_pressure' ? [1, 1, 2, 3, 4, 2, 3, 1]
-    : plan === 'patient_defense' ? [1, 4, 2, 1, 1, 3, 1, 4] : [1, 2, 2, 2, 2, 2, 2, 3];
+  const weights = plan === 'net_pressure' ? [1, 1, 1, 4, 3, 1, 4, 1]
+    : plan === 'patient_defense' ? [1, 3, 1, 1, 1, 4, 1, 5] : [2, 3, 3, 1, 3, 2, 1, 2];
   let roll = rng.next() * weights.reduce((a, b) => a + b, 0);
   for (let i = 0; i < weights.length; i++) {
     roll -= weights[i]!;

@@ -12,8 +12,20 @@ const other = (pair: Pair): Pair => pair === 'player_pair' ? 'opponent_pair' : '
 const clamp = (n: number, low: number, high: number) => Math.max(low, Math.min(high, n));
 const axis: Record<Context, keyof PrimaryAxes> = {
   serve: 'control', lob: 'control', bandeja: 'control', vibora: 'power',
-  volley: 'control', chiquita: 'control', smash: 'power', glass_return: 'agility',
+  volley: 'control', chiquita: 'agility', smash: 'power', glass_return: 'agility',
 };
+const shotWeights: Record<Context, PrimaryAxes> = {
+  serve: { power: 0.45, agility: 0.1, control: 0.45 },
+  lob: { power: 0.05, agility: 0.4, control: 0.55 },
+  bandeja: { power: 0.45, agility: 0.1, control: 0.45 },
+  vibora: { power: 0.8, agility: 0.1, control: 0.1 },
+  volley: { power: 0.45, agility: 0.2, control: 0.35 },
+  chiquita: { power: 0.05, agility: 0.6, control: 0.35 },
+  smash: { power: 0.9, agility: 0.05, control: 0.05 },
+  glass_return: { power: 0.05, agility: 0.8, control: 0.15 },
+};
+const weighted = (stats: Readonly<PrimaryAxes>, w: PrimaryAxes) =>
+  stats.power * w.power + stats.agility * w.agility + stats.control * w.control;
 const skill = {
   serve: 'court_technique', lob: 'tactical_iq', bandeja: 'court_technique',
   vibora: 'power_hitting', volley: 'court_technique', chiquita: 'tactical_iq',
@@ -71,26 +83,24 @@ export function simulatePracticeMatch(state: AthleteState, seed: string, opponen
     const servingPair = tie ? tiebreakServer(server, p + o) : server;
     const context = chooseRallyContext(rng, plan);
     const a = axis[context];
-    const secondary: keyof PrimaryAxes = a === 'power' ? 'control' : a === 'agility' ? 'control' : 'agility';
-    const hero = (state.axes[a] + equipment[a]) * 0.8 + (state.axes[secondary] + equipment[secondary]) * 0.2
+    const weights = shotWeights[context];
+    const hero = weighted(state.axes, weights) + weighted(equipment, weights)
       + (state.skills[skill[context]].level - 1) * 0.45;
     const heroShare = context === 'smash' || context === 'vibora'
-      ? (state.preferredSide === 'left' ? 0.65 : 0.35)
+      ? (state.preferredSide === 'left' ? 0.7 : 0.5)
       : context === 'glass_return' || context === 'lob'
-        ? (state.preferredSide === 'right' ? 0.65 : 0.35) : 0.5;
+        ? (state.preferredSide === 'right' ? 0.7 : 0.5) : 0.6;
     const fatigue = index / 95 * (1 + (racket?.fatiguePerMatchMod ?? 0) / 20);
-    let advantage = heroShare * (hero + condition - fatigue) + (1 - heroShare) * (partner.axes[a] * 0.8 + partner.axes[secondary] * 0.2)
-      - (rivals[a] * 0.8 + rivals[secondary] * 0.2) + (chemistry - 45) / 65 + (natural ? 0.15 : -0.35);
+    let advantage = heroShare * (hero + condition - fatigue) + (1 - heroShare) * weighted(partner.axes, weights)
+      - weighted(rivals, { power: weights.agility, agility: weights.power, control: weights.control }) + (chemistry - 45) / 65 + (natural ? 0.15 : -0.35);
     if (context === 'serve') advantage += servingPair === 'player_pair' ? 1.2 : -1.2;
-    // Both pairs' strengths matter: attack challenges coverage, defense challenges power.
-    if (a === 'power') advantage += (6 - rivals.agility) * 0.25;
-    if (a === 'agility') advantage += (rivals.power - 6) * -0.15;
+    // Attack challenges opponent coverage; retrieval challenges opponent power.
     if (plan === 'net_pressure') advantage += a === 'power' ? 0.25 : -0.15;
     if (plan === 'patient_defense') advantage += a === 'agility' ? 0.25 : -0.15;
     // Errors are an actual outcome branch, not a decorative label after selecting a winner.
     const effectiveControl = (state.axes.control + equipment.control + condition) * 0.55 + partner.axes.control * 0.45;
-    const playerErrorChance = clamp(0.08 + (6 - effectiveControl) * 0.018 + fatigue * 0.012, 0.025, 0.22);
-    const rivalErrorChance = clamp(0.075 + (6 - rivals.control) * 0.012, 0.025, 0.18);
+    const playerErrorChance = clamp(0.08 + (6 - effectiveControl) * 0.009 + fatigue * 0.012, 0.025, 0.22);
+    const rivalErrorChance = clamp(0.075 + (6 - rivals.control) * 0.009, 0.025, 0.18);
     const errorRoll = rng.next();
     const forcedWinner: Pair | undefined = errorRoll < playerErrorChance ? 'opponent_pair'
       : errorRoll < playerErrorChance + rivalErrorChance ? 'player_pair' : undefined;

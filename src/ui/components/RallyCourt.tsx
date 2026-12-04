@@ -5,8 +5,8 @@ function spot(pair: RallyPair, zone: RallyZone) {
   return { x: zone.startsWith('left') ? 98 : 202,
     y: pair === 'player_pair' ? (zone.endsWith('net') ? 193 : 267) : (zone.endsWith('net') ? 137 : 63) };
 }
-export function RallyCourt({ stroke, point, step, moving, reducedMotion, leftName, rightName, rivalNames, result }: {
-  stroke?: RallyStroke; point: number; step: number; moving: boolean; reducedMotion: boolean;
+export function RallyCourt({ stroke, point, step, moving, speed, reducedMotion, leftName, rightName, rivalNames, result }: {
+  stroke?: RallyStroke; point: number; step: number; moving: boolean; speed: number; reducedMotion: boolean;
   leftName: string; rightName: string; rivalNames: readonly string[]; result?: MatchScoreEvent;
 }) {
   const targetPair = stroke?.pair === 'player_pair' ? 'opponent_pair' : 'player_pair';
@@ -39,7 +39,7 @@ export function RallyCourt({ stroke, point, step, moving, reducedMotion, leftNam
       <text y="30" fill="#FFFFFF" fontSize="9" textAnchor="middle">{a.name.slice(0, 16)}</text>
     </g>)}
     {stroke && from && to && <g><path d={path} stroke="#F7D96A" strokeWidth="1.6" strokeDasharray="4 4" fill="none" opacity=".7"/>
-      {moving && !reducedMotion ? <circle key={point + ':' + step} r="4" fill="#F7EC81"><animateMotion dur=".22s" path={path} fill="freeze"/></circle>
+      {moving && !reducedMotion ? <circle key={point + ':' + step} r="4" fill="#F7EC81"><animateMotion dur={(0.44 / speed) + "s"} path={path} fill="freeze"/></circle>
       : <circle cx={to.x} cy={to.y} r="4" fill="#F7EC81"/>}</g>}
     {result && !stroke && <g><rect x="104" y={result.winningPair === 'player_pair' ? 199 : 112} width="92" height="28" rx="12" fill={result.winningPair === 'player_pair' ? '#245B46' : '#773F4B'}/>
       <text x="150" y={result.winningPair === 'player_pair' ? 217 : 130} textAnchor="middle" fill="#FFFFFF" fontSize="12" fontWeight="bold">+1 POINT</text></g>}

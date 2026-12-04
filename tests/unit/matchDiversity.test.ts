@@ -36,6 +36,13 @@ describe('Match diversity and coordination', () => {
       }
     }
     console.log('MATCH MATRIX: ' + JSON.stringify(table));
+    const bestByFixture = ['opening', 'glass', 'showcase'] as const;
+    const bestBuilds = new Set<string>();
+    for (const key of bestByFixture) {
+      const best = Math.max(...table.map(r => r[key] ?? 0));
+      for (const row of table.filter(r => r[key] === best)) bestBuilds.add(row.build);
+    }
+    expect(bestBuilds.size, 'At least two builds should lead distinct matchups').toBeGreaterThan(1);
     for (const build of builds) {
       const rows = table.filter(r => r.build === build.name);
       expect(new Set(rows.map(r => JSON.stringify([r.opening, r.glass, r.showcase]))).size).toBeGreaterThan(1);

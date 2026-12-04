@@ -70,7 +70,7 @@ export function PracticeMatchView({ match, reducedMotion, onClose, receipt }: {
           <div className="text-3xl font-bold">{score.gamesOpponent} <span className="text-base">{score.pointDisplayOpponent}</span></div></div>
       </div>
       <div className="rounded-2xl overflow-hidden border border-[#7AB8EC]/25 bg-[#141826]">
-        <RallyCourt stroke={activeStroke} point={shown} step={step} moving={playing} reducedMotion={reducedMotion}
+        <RallyCourt stroke={activeStroke} point={shown} step={step} moving={playing} speed={speed} reducedMotion={reducedMotion}
           leftName={leftName} rightName={rightName} rivalNames={match.opponentName.split(' & ')} result={event}/>
         <div className="p-3 min-h-[82px]" aria-live={playing ? 'off' : 'polite'}>
           <div className="text-xs text-[#B5ABA0]">Point {shown}/{match.events.length} {score.isTieBreak ? ' - Tiebreak' : ''}{activeStroke ? ' | Shot ' + (step + 1) + '/' + upcoming?.rally?.strokes.length : ''}</div>
