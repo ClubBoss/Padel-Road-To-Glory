@@ -465,7 +465,10 @@ try {
     await pairPage.waitForFunction(()=>JSON.parse(localStorage.getItem('padel_road_to_glory_save_v1')??'{}').state?.story?.personalProject==='doubles');
     await pairPage.reload({waitUntil:'networkidle'});
     await nav.getByRole('button',{name:/Home/i}).click();
-    assert.match(await pairPage.getByTestId('selected-personal-project').innerText(),/Complete/);
+    await pairPage.getByText('Career journal', { exact:true }).click();
+    const savedProject = pairPage.getByTestId('selected-personal-project');
+    await savedProject.waitFor();
+    assert.match(await savedProject.innerText(),/Complete/);
     await nav.getByRole('button',{name:/Town/i}).click();
     await pairPage.getByRole('tab',{name:/Club People/}).click();
     await history.locator('summary').click();
