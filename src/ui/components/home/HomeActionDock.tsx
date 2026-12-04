@@ -9,6 +9,7 @@ import {
   Trash2,
   X,
 } from 'lucide-react';
+import { ROUTINES, routinesUnlocked } from '../../../core/progression/routines';
 import { useGameStore } from '../../../application/store/gameStore';
 import { ACTIVITIES_CATALOG } from '../../../content/catalogs/gameCatalog';
 import {
@@ -35,6 +36,7 @@ export function HomeActionDock({
   const nowMs = useGameStore((s) => s.nowMs);
   const setActiveTab = useGameStore((s) => s.setActiveTab);
   const cmdStartActivity = useGameStore((s) => s.cmdStartActivity);
+  const cmdStartRoutine = useGameStore(s => s.cmdStartRoutine);
   const cmdRemoveQueuedActivity = useGameStore((s) => s.cmdRemoveQueuedActivity);
   const cmdDismissStoppedQueueNotice = useGameStore((s) => s.cmdDismissStoppedQueueNotice);
 
@@ -100,6 +102,16 @@ export function HomeActionDock({
         </div>
       )}
 
+      {routinesUnlocked(state) && !isBusy && state.activityQueue.length === 0 && (
+        <details className="rounded-xl bg-[#1C1929] border border-[#FFE8C8]/12 px-3 py-2" data-testid="earned-routines">
+          <summary className="cursor-pointer min-h-[36px] text-sm font-semibold text-[#F5EFE6]">Training routines <span className="text-xs text-[#62BF94]">Unlocked</span></summary>
+          <p className="text-xs text-[#B5ABA0] mb-2">One recovery, one free meal and one drill. Stops after three activities or if requirements fail. No automatic spending.</p>
+          <div className="grid grid-cols-3 gap-1.5">
+            {ROUTINES.map(r => <button type="button" key={r.id} data-testid={'routine-' + r.id} onClick={() => cmdStartRoutine(r.id)}
+              className="min-h-[44px] rounded-lg bg-[#29243C] text-xs font-bold text-[#F5EFE6]">{r.id === 'technical' ? 'Technique' : r.id === 'power' ? 'Power' : 'Agility'}</button>)}
+          </div>
+        </details>
+      )}
       {!isBusy ? (
         /* IDLE: Single Clear Primary Recommended Action + Quick Secondary Row */
         <div className="rounded-2xl bg-[#1C1929] border border-[#FFE8C8]/14 p-3 flex flex-col gap-2.5">

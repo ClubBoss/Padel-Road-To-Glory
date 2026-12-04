@@ -1,4 +1,5 @@
 import { create } from 'zustand';
+import { startRoutine, type RoutineId } from '../../core/progression/routines';
 import { soundFx } from '../../adapters/audio/soundFx';
 import { SystemClock, type Clock } from '../../adapters/clock/clock';
 import { recordDiagnostic } from '../../adapters/diagnostics/localDiagnostics';
@@ -93,6 +94,7 @@ interface GameStoreState {
   cmdStartCareer: (bg: BackgroundId, athleteName: string) => void;
   cmdContinueCareer: () => void;
   cmdStartActivity: (activityId: string) => void;
+  cmdStartRoutine: (id: RoutineId) => void;
   cmdStopActivity: () => void;
   cmdQueueActivity: (activityId: string) => void;
   cmdReplaceQueuedActivity: (slotIndex: number, activityId: string) => void;
@@ -454,6 +456,17 @@ export const useGameStore = create<GameStoreState>((set, get) => ({
       set({ state: { ...st, careerStarted: true } });
     }
     publishSceneSnapshots(get().state, get().nowMs, get().roomCameraMode);
+  },
+
+  cmdStartRoutine: (id) => {
+    if (isWriteLocked(get)) return;
+    const nowMs = activeClock.now();
+    const res = startRoutine(get().state, id, nowMs);
+    if (res.error) { get().pushToast(res.error, 'warn'); return; }
+    set({ state: res.state, nowMs, roomCameraMode: 'my_room' });
+    publishSceneSnapshots(res.state, nowMs, 'my_room');
+    get().pushToast('Routine scheduled. You can edit or stop the queue.', 'info');
+    scheduleSave(get, set, true);
   },
 
   cmdStartActivity: (activityId) => {
