@@ -47,6 +47,7 @@ try {
   }
   await page.getByRole('button', { name: 'Formation', exact: true }).click();
   await page.getByTestId('start-practice-match').waitFor();
+  await page.getByTestId('toggle-court-prep').click();
   await page.getByRole('radio', { name: /Patient defense/ }).click();
   await page.getByTestId('start-career-fixture').click();
   await match.waitFor();
@@ -59,6 +60,7 @@ try {
   const rating = await page.getByTestId('league-rating').innerText();
   await page.reload({ waitUntil: 'networkidle' });
   await page.locator('nav[aria-label="Primary navigation"]').getByRole('button', { name: /Court/i }).click();
+  await page.getByTestId('toggle-match-history').click();
   await page.getByTestId('replay-court_opening').click();
   await page.getByRole('button', { name: 'See result', exact: true }).click();
   assert.equal(await page.getByTestId('career-receipt').innerText(), receipt);
@@ -103,8 +105,21 @@ try {
   await match.waitFor();
   await page.getByRole('button', { name: 'See result', exact: true }).click();
   await page.getByRole('button', { name: 'Formation', exact: true }).click();
+  if (await page.getByTestId('toggle-match-history').getAttribute('aria-expanded') !== 'true') await page.getByTestId('toggle-match-history').click();
   await page.getByTestId('replay-court_opening-3').waitFor();
   await page.screenshot({ path: evidence + '/10-season-two.png', fullPage: true });
+  await page.locator('nav[aria-label="Primary navigation"]').getByRole('button', { name: /Town/i }).click();
+  await page.getByTestId('town-map').waitFor();
+  await page.screenshot({ path: evidence + '/11-town-map.png', fullPage: true });
+  await page.getByTestId('town-place-shop').click();
+  await page.getByRole('button', { name: 'Browse equipment' }).click();
+  assert.equal(await page.getByRole('tab', { name: /Pro & Room Shop/ }).getAttribute('aria-selected'), 'true');
+  await page.getByRole('tab', { name: 'Town map' }).click();
+  await page.getByTestId('town-place-home').click();
+  await page.getByTestId('town-action-rest_bed_recovery').click();
+  await page.getByText(/Up Next Queue/).waitFor();
+  await page.clock.fastForward(25000);
+  await page.getByTestId('primary-action-cta').waitFor();
   assert.deepEqual(errors, []);
   console.log('Career smoke passed: practice, replay, reload, season gate, earned routine, second-season fixture.');
 } finally {

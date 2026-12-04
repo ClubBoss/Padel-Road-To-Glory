@@ -23,6 +23,8 @@ export function CareerScreen() {
   const [match, setMatch] = useState<PracticeMatch | null>(null);
   const [attempt, setAttempt] = useState(0);
   const [plan, setPlan] = useState<MatchPlan>('balanced');
+  const [prepOpen, setPrepOpen] = useState(false);
+  const [historyOpen, setHistoryOpen] = useState(false);
   const [receipt, setReceipt] = useState<CareerMatchReceipt | undefined>();
   const saving = useGameStore(s => s.careerMatchSaving);
   const cmdPlay = useGameStore(s => s.cmdPlayCareerMatch);
@@ -52,19 +54,13 @@ export function CareerScreen() {
       </div>
 
       <div className="px-3 pt-3 flex flex-col gap-3">
-        <section className="rounded-xl bg-[#1C1929] border border-[#FFE8C8]/12 p-3" data-testid="match-plan">
-          <h2 className="text-sm font-bold text-[#F5EFE6]">Game plan</h2>
-          <p className="text-xs text-[#B5ABA0] mb-2">Choose how both practice and league matches are played. No guaranteed counter.</p>
-          {fixture && <p className="text-xs text-[#E8A449] mb-2">Next rivals: PWR {fixture.axes.power} / AGI {fixture.axes.agility} / CTL {fixture.axes.control}</p>}
-          <div className="grid grid-cols-1 gap-1.5" role="radiogroup" aria-label="Match plan">
-            {plans.map(p => <button type="button" role="radio" aria-checked={plan === p.id} key={p.id}
-              className={'rounded-lg border p-2 text-left min-h-[44px] ' + (plan === p.id ? 'border-[#E8A449] bg-[#29243C]' : 'border-[#FFE8C8]/10 bg-[#13111B]')}
-              onClick={() => setPlan(p.id)}><span className="text-xs font-bold block">{p.title}</span><span className="text-[11px] text-[#B5ABA0]">{p.detail}</span></button>)}
-          </div>
-        </section>
         <section className="rounded-2xl bg-[#1C302B] border border-[#62BF94]/30 p-3 flex flex-col gap-2" data-testid="local-league">
           <div className="flex items-center justify-between"><h2 className="text-sm font-bold text-[#F5EFE6]">Local league - Season {season}</h2><span className="text-xs text-[#62BF94]" data-testid="league-rating">Rating {state.league.rating}</span></div>
           <p className="text-xs text-[#D4C9BC]">{state.league.totalPlayed % 3}/3 fixtures this season · {wins}/{state.league.totalPlayed} career wins</p>
+          <div className="flex items-center justify-between gap-2 rounded-lg bg-[#141826] px-2.5 py-2">
+            <div className="min-w-0"><p className="text-xs font-bold text-[#F5EFE6]">{preview.partnerName} · {preview.racketName}</p><p className="text-[11px] text-[#B5ABA0]">{plans.find(p => p.id === plan)?.title} · {preview.readinessStatus}</p></div>
+            <button type="button" data-testid="toggle-court-prep" aria-expanded={prepOpen} onClick={() => setPrepOpen(v => !v)} className="min-h-[44px] px-3 rounded-lg bg-[#29243C] text-xs font-bold shrink-0">{prepOpen ? 'Hide setup' : 'Change setup'}</button>
+          </div>
           <>
             <div className="text-sm font-semibold">{fixture.name} vs {fixture.rival}</div>
             <p className="text-xs text-[#D4C9BC]">Free entry · win {formatCashCents(fixture.prizeCents)} · either result earns career XP. Energy -18, fuel -12.</p>
@@ -75,8 +71,8 @@ export function CareerScreen() {
             </button>
             {unavailable && <p className="text-xs text-[#E8A449]">{unavailable}</p>}
           </>
-          {state.league.results.length > 0 && <p className="text-xs text-[#B5ABA0]">Recent replays (last 6 matches)</p>}
-          {[...state.league.results].reverse().map(r => <button type="button" key={r.ordinal} data-testid={'replay-' + r.fixtureId + (r.ordinal >= 3 ? '-' + r.ordinal : '')}
+          {state.league.results.length > 0 && <button type="button" aria-expanded={historyOpen} data-testid="toggle-match-history" onClick={() => setHistoryOpen(v => !v)} className="min-h-[44px] rounded-lg bg-[#141826] text-xs font-semibold">{historyOpen ? 'Hide replays' : 'Match history (' + state.league.results.length + ')'}</button>}
+          {historyOpen && [...state.league.results].reverse().map(r => <button type="button" key={r.ordinal} data-testid={'replay-' + r.fixtureId + (r.ordinal >= 3 ? '-' + r.ordinal : '')}
             className="min-h-[44px] rounded-lg px-2 bg-[#141826] text-left text-xs"
             onClick={() => { setReceipt(r); setMatch(r.match); }}>
             S{Math.floor(r.ordinal / 3) + 1} · {LOCAL_FIXTURES.find(f => f.id === r.fixtureId)?.name}: {r.match.finalScore.gamesPlayer}-{r.match.finalScore.gamesOpponent} · Replay
@@ -102,6 +98,17 @@ export function CareerScreen() {
           </div>
         </section>
 
+        {prepOpen && <div data-testid="court-preparation" className="flex flex-col gap-3">
+        <section className="rounded-xl bg-[#1C1929] border border-[#FFE8C8]/12 p-3" data-testid="match-plan">
+          <h2 className="text-sm font-bold text-[#F5EFE6]">Game plan</h2>
+          <p className="text-xs text-[#B5ABA0] mb-2">Choose how both practice and league matches are played. No guaranteed counter.</p>
+          {fixture && <p className="text-xs text-[#E8A449] mb-2">Next rivals: PWR {fixture.axes.power} / AGI {fixture.axes.agility} / CTL {fixture.axes.control}</p>}
+          <div className="grid grid-cols-1 gap-1.5" role="radiogroup" aria-label="Match plan">
+            {plans.map(p => <button type="button" role="radio" aria-checked={plan === p.id} key={p.id}
+              className={'rounded-lg border p-2 text-left min-h-[44px] ' + (plan === p.id ? 'border-[#E8A449] bg-[#29243C]' : 'border-[#FFE8C8]/10 bg-[#13111B]')}
+              onClick={() => setPlan(p.id)}><span className="text-xs font-bold block">{p.title}</span><span className="text-[11px] text-[#B5ABA0]">{p.detail}</span></button>)}
+          </div>
+        </section>
         {/* Court Side Selector + Active Pair Summary */}
         <section className="rounded-2xl bg-[#1C1929] border border-[#FFE8C8]/12 p-3.5 flex flex-col gap-3">
           <div className="flex items-center justify-between gap-2">
@@ -243,6 +250,7 @@ export function CareerScreen() {
             );
           })}
         </section>
+        </div>}
       </div>
     </div>
   );

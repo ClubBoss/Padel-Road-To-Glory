@@ -44,6 +44,8 @@ export function HomeScreen() {
   );
 
   const receipt = state.lastActivityReceipt;
+  const completedSeasons = Math.floor(state.league.totalPlayed / 3);
+  const setActiveTab = useGameStore(s => s.setActiveTab);
 
   return (
     <div className="flex flex-col flex-1 min-h-0">
@@ -57,6 +59,10 @@ export function HomeScreen() {
         )}
       </div>
 
+      {state.league.totalPlayed > 0 && <button type="button" data-testid="home-career-milestone" onClick={() => setActiveTab('court')}
+        className="mx-3 mt-2 rounded-xl bg-[#1A2422] border border-[#62BF94]/25 px-3 py-2 min-h-[44px] flex items-center justify-between gap-2 text-left">
+        <span><span className="block text-xs font-bold text-[#F5EFE6]">Season {completedSeasons + 1} · {state.league.totalPlayed % 3}/3 matches</span><span className="text-[11px] text-[#B5ABA0]">{state.league.totalWins} career wins · Rating {state.league.rating}</span></span><span className="text-xs text-[#62BF94] font-semibold">Court</span>
+      </button>}
       {/* Bounded Offline Welcome-Back Summary */}
       {state.offlineSummary && (
         <section
