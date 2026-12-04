@@ -26,7 +26,7 @@ export function BottomNav() {
   return (
     <nav
       aria-label="Primary navigation"
-      className="sticky bottom-0 z-30 bg-[#14131A]/96 border-t border-[#FFE8C8]/12 px-2 py-1.5 safe-bottom shrink-0"
+      className="sticky bottom-0 z-30 padel-chrome border-t px-2 py-1.5 safe-bottom shrink-0"
     >
       <div className="grid grid-cols-4 gap-1">
         {NAV_SLOTS.map(({ id, labelKey, Icon }) => {
@@ -43,10 +43,10 @@ export function BottomNav() {
               type="button"
               onClick={() => setActiveTab(id)}
               aria-current={active ? 'page' : undefined}
-              className={`min-h-[48px] min-w-0 rounded-xl flex flex-col items-center justify-center gap-0.5 text-xs font-semibold transition-colors ${
+              className={`min-h-[48px] min-w-0 rounded-lg padel-control flex flex-col items-center justify-center gap-0.5 text-xs font-semibold transition-colors ${
                 active
-                  ? 'bg-[#262238] text-[#E8A449]'
-                  : 'text-[#B5ABA0] hover:text-[#F5EFE6] hover:bg-[#1E1B2B]'
+                  ? 'font-bold'
+                  : 'hover:brightness-125'
               }`}
             >
               <div className="relative">

@@ -18,7 +18,7 @@ import { createCourtPracticePreviewSnapshot } from '../../core/match/contracts';
 import type { CourtSide } from '../../core/types';
 import { ArchetypeBadge } from '../components/ArchetypeBadge';
 import { NpcPortrait } from '../components/NpcPortrait';
-import { PhaserCanvasHost } from '../components/PhaserCanvasHost';
+import { RallyCourt } from '../components/RallyCourt';
 import { RacketThumbnail } from '../components/RacketThumbnail';
 
 /**
@@ -61,14 +61,21 @@ export function CareerScreen() {
   const preview = createCourtPracticePreviewSnapshot(state);
   const partners = Object.values(PARTNERS_CATALOG);
 
-  if (match) return <PracticeMatchView match={match} reducedMotion={state.settings.reducedMotion} receipt={receipt} cupReceipt={cupReceipt} onClose={() => { setMatch(null); setReceipt(undefined); setCupReceipt(undefined); }} />;
+  if (match) return <PracticeMatchView match={match} reducedMotion={state.settings.reducedMotion || window.matchMedia('(prefers-reduced-motion: reduce)').matches} receipt={receipt} cupReceipt={cupReceipt} onClose={() => { setMatch(null); setReceipt(undefined); setCupReceipt(undefined); }} />;
 
   return (
     <div className="flex flex-col flex-1 pb-4">
-      {/* Live 2x2 Padel Court Architecture Preview */}
-      <div className="w-full bg-[#141826] border-b border-[#FFE8C8]/12">
-        <PhaserCanvasHost mode="court" />
-      </div>
+      <figure className="padel-chrome border-b">
+        <div className="mx-auto max-w-[340px]">
+          <RallyCourt formation playerSide={preview.playerSide}
+            leftName={preview.playerSide === 'left' ? preview.playerName : preview.partnerName}
+            rightName={preview.playerSide === 'right' ? preview.playerName : preview.partnerName}
+            rivalNames={['Club rival A', 'Club rival B']} />
+        </div>
+        <figcaption className="px-3 py-2 text-xs text-[var(--padel-muted)] text-center">
+          Municipal Court 2 · {preview.sideFit === 'natural' ? 'Natural split' : 'Adjusted split'} · Chemistry {preview.chemistry}/100
+        </figcaption>
+      </figure>
 
       <div className="px-3 pt-3 flex flex-col gap-3">
         <section className="rounded-2xl bg-[#1C302B] border border-[#62BF94]/30 p-3 flex flex-col gap-2" data-testid="local-league">

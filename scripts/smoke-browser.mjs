@@ -114,11 +114,11 @@ try {
         const bottomNavAtMinute0 = await page.locator('nav[aria-label="Primary navigation"]').count();
         await page.screenshot({ path: '${EVIDENCE_DIR}/${ROUND_PREFIX}-02-home-minute0-393x852.png', animations: 'disabled' });
 
-        // Test tapping the Wall Racket Rack hotspot directly on the Phaser canvas (158/576, 158/448)
+        // Test tapping the Wall Racket Rack hotspot directly on the Phaser canvas (170/576, 141/448)
         const rackBox = await page.locator('[data-testid="room-phaser-host"] canvas').boundingBox();
         let racketRackTapOk = false;
         if (rackBox) {
-          await page.mouse.click(rackBox.x + rackBox.width * (158 / 576), rackBox.y + rackBox.height * (158 / 448));
+          await page.mouse.click(rackBox.x + rackBox.width * (170 / 576), rackBox.y + rackBox.height * (141 / 448));
           await page.waitForTimeout(350);
           racketRackTapOk = await page.getByRole('dialog', { name: /Wall Racket Rack/i }).isVisible();
           if (racketRackTapOk) {
@@ -197,7 +197,7 @@ try {
 
         // 5. Inspect Court (P00 2x2 CourtScene Preview + Partner selector + Side toggle)
         await page.locator('nav[aria-label="Primary navigation"]').getByRole('button', { name: /Court/i }).click();
-        await page.locator('[data-testid="court-phaser-host"][data-phaser-ready="true"]').waitFor({ timeout: 12000 });
+        await page.locator('[data-testid="court-formation"]').waitFor({ timeout: 12000 });
         await page.waitForTimeout(300);
         const courtNoticeVisible = await page.getByTestId('p00-court-preview-notice').isVisible();
         await page.getByRole('radio', { name: /Left · Revés/i }).click();

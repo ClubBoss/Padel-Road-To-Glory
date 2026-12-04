@@ -6,7 +6,7 @@ import type { CareerMatchReceipt } from '../../core/match/localLeague';
 import { formatCashCents } from '../../core/economy/ledger';
 import { initialPracticeScore, type PracticeMatch } from '../../core/match/practiceMatch';
 
-const buttonStyle = 'min-h-[44px] rounded-xl px-3 py-2 text-xs font-bold bg-[#29243C] text-[#F5EFE6] border border-[#FFE8C8]/20';
+const buttonStyle = 'min-h-[44px] rounded-xl px-3 py-2 text-xs font-bold padel-control';
 
 export function PracticeMatchView({ match, reducedMotion, onClose, receipt, cupReceipt }: {
   match: PracticeMatch; reducedMotion: boolean; onClose: () => void; receipt?: CareerMatchReceipt; cupReceipt?:CupReceipt;
@@ -73,14 +73,14 @@ export function PracticeMatchView({ match, reducedMotion, onClose, receipt, cupR
       <div className="flex items-center gap-1" role="group" aria-label="Playback mode"><button type="button" aria-pressed={!highlightMode} onClick={() => restart(false)} className={buttonStyle + (!highlightMode ? ' border-[#E8A449]' : '')}>Full set</button><button type="button" aria-pressed={highlightMode} onClick={() => restart(true)} className={buttonStyle + (highlightMode ? ' border-[#E8A449]' : '')}>Key points</button><span className="text-xs text-[#B5ABA0] ml-auto">{highlightMode ? (highlights?.length ?? 0) + ' highlights' : 'Every point'}</span></div>
       {highlightMode && <p className="text-xs text-[#C6BCB0]">Ordinary points are skipped; the score still includes every recorded point.</p>}
       <div className="grid grid-cols-2 gap-2 text-center">
-        <div className="rounded-xl bg-[#1C302B] p-2"><div className="text-xs">Your pair</div>
+        <div className="rounded-lg bg-[#23473d] border border-[#558d7d] p-2"><div className="text-xs">Your pair</div>
           <div className="text-3xl font-bold">{score.gamesPlayer} <span className="text-base">{score.pointDisplayPlayer}</span></div></div>
-        <div className="rounded-xl bg-[#36222B] p-2"><div className="text-xs">{match.opponentName}</div>
+        <div className="rounded-lg bg-[#4a302e] border border-[#a57861] p-2"><div className="text-xs">{match.opponentName}</div>
           <div className="text-3xl font-bold">{score.gamesOpponent} <span className="text-base">{score.pointDisplayOpponent}</span></div></div>
       </div>
       <div className="rounded-2xl overflow-hidden border border-[#7AB8EC]/25 bg-[#141826]">
         <RallyCourt stroke={activeStroke} point={shown} step={step} moving={playing} speed={speed} reducedMotion={reducedMotion}
-          leftName={leftName} rightName={rightName} rivalNames={match.opponentName.split(' & ')} result={event}/>
+          playerSide={match.playerSide} leftName={leftName} rightName={rightName} rivalNames={match.opponentName.split(' & ')} result={event}/>
         <div className="p-3 min-h-[82px]" aria-live={playing ? 'off' : 'polite'}>
           <div className="text-xs text-[#B5ABA0]">Point {shown}/{match.events.length} {score.isTieBreak ? ' - Tiebreak' : ''}{activeStroke ? ' | Shot ' + (step + 1) + '/' + upcoming?.rally?.strokes.length : ''}</div>
           <div className="mt-1 h-1.5 rounded-full bg-[#344942]" role="progressbar" aria-label="Match playback" aria-valuemin={0} aria-valuemax={match.events.length} aria-valuenow={shown}><div className="h-full rounded-full bg-[#62BF94]" style={{width:(100*shown/Math.max(1,match.events.length))+'%'}}/></div>

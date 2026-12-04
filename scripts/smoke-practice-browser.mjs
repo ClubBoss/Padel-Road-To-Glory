@@ -15,8 +15,24 @@ try {
   try {
     await newcomer.clock.install();
     await newcomer.goto(process.env.SMOKE_URL ?? 'http://127.0.0.1:4173',{waitUntil:'networkidle'});
+    await newcomer.screenshot({ path: evidence + '/title-393.png' });
     await newcomer.locator('[data-start="true"]').click();
-    await newcomer.locator('[data-testid="room-phaser-host"][data-phaser-ready="true"]').waitFor();
+    const room = newcomer.locator('[data-testid="room-phaser-host"][data-phaser-ready="true"]');
+    await room.waitFor();
+    for (const width of [320,375,393,430]) {
+      await newcomer.setViewportSize({ width, height: 852 });
+      assert.equal(await newcomer.evaluate(() => document.documentElement.scrollWidth > innerWidth + 1), false);
+      const canvas = await room.locator('canvas').boundingBox();
+      assert.ok(canvas && canvas.width > 200 && canvas.height > 150);
+      await newcomer.screenshot({ path: evidence + '/home-' + width + '.png' });
+    }
+    await newcomer.setViewportSize({ width:393, height:852 });
+    const rack = await room.locator('canvas').boundingBox();
+    assert.ok(rack);
+    await newcomer.mouse.click(rack.x + rack.width * 170 / 576, rack.y + rack.height * 141 / 448);
+    await newcomer.getByRole('dialog', { name: /Wall Racket Rack/i }).waitFor();
+    await newcomer.getByRole('button', { name: /^Close Wall Racket Rack/i }).click();
+
     await newcomer.getByTestId('home-alternative-train_wall_drills').click();
     await newcomer.clock.fastForward(20000);
     await newcomer.getByTestId('last-activity-receipt').waitFor();
@@ -68,13 +84,26 @@ try {
   await page.getByRole('button', { name: /Progressive Discovery/i }).click();
   await page.getByRole('button', { name: /^Close /i }).click();
   await page.locator('nav[aria-label="Primary navigation"]').getByRole('button', { name: /Court/i }).click();
-  await page.locator('[data-testid="court-phaser-host"][data-phaser-ready="true"]').waitFor();
+  await page.getByTestId('court-formation').waitFor();
+  for (const asset of ['home', 'town', 'court']) {
+    const response = await page.request.get(new URL('/assets/w07/' + asset + '.webp', page.url()).href);
+    assert.equal(response.status(), 200, asset + ' visual asset');
+    assert.match(response.headers()['content-type'], /^image\/webp/);
+  }
+  for (const width of [320,375,393,430]) {
+    await page.setViewportSize({ width, height:852 });
+    const formation = await page.getByTestId('court-formation').boundingBox();
+    assert.ok(formation && formation.x >= 0 && formation.x + formation.width <= width + 1);
+    await page.screenshot({ path: evidence + '/formation-' + width + '.png' });
+  }
+  await page.setViewportSize({ width:393, height:852 });
   await page.screenshot({ path: evidence + '/01-formation-393.png', fullPage: true });
   await audit('court-formation');
   await page.getByTestId('start-practice-match').click();
   const match = page.getByTestId('practice-match');
   await match.waitFor();
   await page.getByTestId('rally-court').locator('animateMotion').first().waitFor({ state: 'attached' });
+  await page.screenshot({ path: evidence + '/match-live-393.png' });
   await page.getByRole('button', { name: 'Pause', exact: true }).click();
   await page.getByRole('button', { name: 'Next point', exact: true }).click();
   await page.screenshot({ path: evidence + '/02-match-393.png', fullPage: true });

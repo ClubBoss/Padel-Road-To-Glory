@@ -55,7 +55,7 @@ export function HomeScreen() {
     <div className="flex flex-col flex-1 min-h-0">
       {/* Living Pixel-Art Athlete Home Diorama */}
       <div className="relative w-full bg-[#161420] border-b border-[#FFE8C8]/10">
-        <PhaserCanvasHost mode="room" />
+        <PhaserCanvasHost />
         {!isFollowingAway && (
           <div className="pointer-events-none absolute bottom-2 right-2.5 px-2 py-0.5 rounded-md bg-[#14131A]/85 text-[10px] font-medium text-[#C6BCB0]">
             Tap racket rack, bed, desk, or bag

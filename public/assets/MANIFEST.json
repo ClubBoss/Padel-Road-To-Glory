@@ -1,28 +1,58 @@
 {
-  "manifestVersion": "1.0.0-p00",
+  "manifestVersion": "1.1.0-w07",
   "productId": "padel-road-to-glory",
   "project": "Padel: Road to Glory",
-  "policy": "All shipped runtime visual assets are verified local pixel-art PNGs or original code-authored procedural pixel art. Zero external URLs, zero runtime generative APIs, and zero reference leaks in dist/.",
+  "policy": "Runtime visual assets are local rasters or code-authored pixel art. No runtime generation, external art URLs or reference files are shipped.",
   "runtimeAssets": [
     {
       "id": "athlete_room_png_sprites",
       "type": "pixel-art-png-sprites",
       "manifest": "/assets/sprites/manifest.json",
       "count": 27,
-      "source": "Verified neutral 16-bit pixel-art PNGs (athlete home shell, furniture, protagonist poses, work vignettes, character portraits) augmented with original procedural Padel racket wall rack, sports training bag, and 2x2 Padel Court scene.",
-      "license": "Original project asset"
+      "source": "Inherited baseline PNG sprites: furniture tiers, protagonist poses, vignettes and portraits. See sprite manifest and W07 provenance notes.",
+      "license": "Baseline repository classification; inherited origin requires independent verification."
     },
     {
-      "id": "procedural_padel_rackets_and_court",
+      "id": "procedural_padel_equipment",
       "type": "procedural-pixel-canvas",
-      "source": "src/game/assets/pixelRoomRenderer.ts + src/game/scenes/CourtScene.ts",
+      "source": "src/game/assets/pixelRoomRenderer.ts",
       "license": "Original project code-authored pixel art"
+    },
+    {
+      "id": "w07_home",
+      "type": "pixel-style-webp",
+      "path": "/assets/w07/home.webp",
+      "width": 576,
+      "height": 448,
+      "source": "W07 generated original background, cropped or scaled for runtime; see docs/w07-visual-redesign.md"
+    },
+    {
+      "id": "w07_court",
+      "type": "pixel-style-webp",
+      "path": "/assets/w07/court.webp",
+      "width": 600,
+      "height": 660,
+      "source": "W07 generated original background, cropped or scaled for runtime; see docs/w07-visual-redesign.md"
+    },
+    {
+      "id": "w07_town",
+      "type": "pixel-style-webp",
+      "path": "/assets/w07/town.webp",
+      "width": 624,
+      "height": 600,
+      "source": "W07 generated original background, cropped or scaled for runtime; see docs/w07-visual-redesign.md"
+    },
+    {
+      "id": "w07_court_players",
+      "type": "code-authored-vector",
+      "source": "src/ui/components/RallyCourt.tsx",
+      "license": "Original project code-authored visual asset"
     }
   ],
   "excludedFromProductionBundle": [
     {
       "path": "public/assets/aistudio/**",
-      "reason": "Internal documentation — stripped from dist/ during production build via vite.config.ts."
+      "reason": "Internal documentation \u2014 stripped from dist/ during production build via vite.config.ts."
     }
   ]
 }

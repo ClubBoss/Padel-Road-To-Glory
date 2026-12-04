@@ -21,7 +21,7 @@ export function TopStatusBar({ onOpenProfile, onOpenCondition }: TopStatusBarPro
         : 'text-[#E8A449]';
 
   return (
-    <header className="sticky top-0 z-30 bg-[#14131A]/95 border-b border-[#FFE8C8]/10 px-2.5 sm:px-3 py-2 flex items-center justify-between gap-1.5 sm:gap-2 shrink-0">
+    <header className="sticky top-0 z-30 padel-chrome border-b px-2.5 sm:px-3 py-2 flex items-center justify-between gap-1.5 sm:gap-2 shrink-0">
       {/* Athlete Profile Trigger */}
       <button
         type="button"
@@ -42,7 +42,7 @@ export function TopStatusBar({ onOpenProfile, onOpenCondition }: TopStatusBarPro
       <div className="flex items-center gap-1.5 sm:gap-2 shrink-0">
         <div
           data-testid="hud-cash"
-          className="px-2 sm:px-2.5 py-1.5 rounded-xl bg-[#1E1B2B] border border-[#FFE8C8]/12 flex items-center gap-1.5"
+          className="px-2 sm:px-2.5 py-1.5 rounded-lg padel-control flex items-center gap-1.5"
         >
           <Coins className="w-3.5 h-3.5 text-[#E8A449] shrink-0" aria-hidden="true" />
           <span className="text-xs font-mono-nums font-bold text-[#F5EFE6] whitespace-nowrap">
@@ -55,7 +55,7 @@ export function TopStatusBar({ onOpenProfile, onOpenCondition }: TopStatusBarPro
           onClick={onOpenCondition}
           data-testid="hud-condition-btn"
           aria-label={`Condition: Energy ${state.readiness.energy}, Fatigue ${state.readiness.fatigue}`}
-          className="min-h-[44px] px-2 sm:px-2.5 rounded-xl bg-[#1E1B2B] hover:bg-[#272338] border border-[#FFE8C8]/12 flex items-center gap-1.5 sm:gap-2 transition-colors"
+          className="min-h-[44px] px-2 sm:px-2.5 rounded-lg padel-control hover:brightness-125 flex items-center gap-1.5 sm:gap-2 transition-colors"
         >
           <span className="inline-flex items-center gap-1 text-xs font-mono-nums font-bold text-[#F5EFE6]">
             <BatteryCharging className={`w-3.5 h-3.5 ${statusColor}`} aria-hidden="true" />

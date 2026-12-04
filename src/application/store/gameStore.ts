@@ -46,7 +46,6 @@ import {
 import type { MatchPlan } from '../../core/match/rallyTrace';
 import { enterCup,playCup,withdrawCup,type CupReceipt,type CupTier } from '../../core/match/regionalCup';
 import { playLocalFixture, type FixtureId, type CareerMatchReceipt } from '../../core/match/localLeague';
-import { createCourtPracticePreviewSnapshot } from '../../core/match/contracts';
 import type {
   AthleteState,
   BackgroundId,
@@ -186,13 +185,12 @@ function buildRoomSnapshot(
   };
 }
 
-function publishSceneSnapshots(
+function publishRoomSnapshot(
   state: AthleteState,
   nowMs: number,
   cameraMode: RoomCameraMode,
 ): void {
   gameBridge.publishRoomSnapshot(buildRoomSnapshot(state, nowMs, cameraMode));
-  gameBridge.publishCourtSnapshot(createCourtPracticePreviewSnapshot(state));
 }
 
 function scheduleSave(
@@ -268,7 +266,7 @@ async function persistCompetitiveResult<R>(get:()=>GameStoreState,set:(partial:P
       if (!saved.saved) throw new Error('Save not committed');
       const next = { ...res.state, saveRevision: saved.revision };
       set({ state: next, nowMs, careerMatchSaving: false, hasSavedCareer: true });
-      publishSceneSnapshots(next, nowMs, get().roomCameraMode);
+      publishRoomSnapshot(next, nowMs, get().roomCameraMode);
       tabChannel?.postMessage({ type: 'save_updated', revision: saved.revision });
       return res.receipt;
     } catch (err) {
@@ -381,7 +379,7 @@ export const useGameStore = create<GameStoreState>((set, get) => ({
     });
 
     recordDiagnostic('app_boot', `booted careerStarted=${nextState.careerStarted}`, nowMs);
-    publishSceneSnapshots(nextState, nowMs, get().roomCameraMode);
+    publishRoomSnapshot(nextState, nowMs, get().roomCameraMode);
 
     if (tickIntervalId === null && typeof window !== 'undefined') {
       window.addEventListener('pagehide', () => {
@@ -414,7 +412,7 @@ export const useGameStore = create<GameStoreState>((set, get) => ({
     set({ nowMs, state: next, roomCameraMode: nextCam });
 
     if (changed) {
-      publishSceneSnapshots(next, nowMs, nextCam);
+      publishRoomSnapshot(next, nowMs, nextCam);
 
       if (next.lastActivityReceipt && next.lastActivityReceipt.receiptId !== prevReceiptId) {
         const r = next.lastActivityReceipt;
@@ -465,7 +463,7 @@ export const useGameStore = create<GameStoreState>((set, get) => ({
     // Strictly view-only — never mutates AthleteState or triggers a save
     soundFx.playTone('tap');
     set({ roomCameraMode: mode });
-    publishSceneSnapshots(get().state, get().nowMs, mode);
+    publishRoomSnapshot(get().state, get().nowMs, mode);
   },
 
   cmdStartCareer: (bg, athleteName) => {
@@ -486,7 +484,7 @@ export const useGameStore = create<GameStoreState>((set, get) => ({
       activeTab: 'home',
       roomCameraMode: 'my_room',
     });
-    publishSceneSnapshots(started, nowMs, 'my_room');
+    publishRoomSnapshot(started, nowMs, 'my_room');
     scheduleSave(get, set, true);
   },
 
@@ -497,7 +495,7 @@ export const useGameStore = create<GameStoreState>((set, get) => ({
     if (!st.careerStarted) {
       set({ state: { ...st, careerStarted: true } });
     }
-    publishSceneSnapshots(get().state, get().nowMs, get().roomCameraMode);
+    publishRoomSnapshot(get().state, get().nowMs, get().roomCameraMode);
   },
 
   cmdStartPreparation: (mode) => {
@@ -506,7 +504,7 @@ export const useGameStore = create<GameStoreState>((set, get) => ({
     const result=startPreparationPlan(get().state,mode,nowMs);
     if(result.error){get().pushToast(result.error,'warn');return;}
     set({state:result.state,nowMs,roomCameraMode:'my_room'});
-    publishSceneSnapshots(result.state,nowMs,'my_room');
+    publishRoomSnapshot(result.state,nowMs,'my_room');
     scheduleSave(get,set,true);
     get().pushToast('Preparation scheduled. You can edit or stop it.','info');
   },
@@ -532,7 +530,7 @@ export const useGameStore = create<GameStoreState>((set, get) => ({
     const res = chooseLifeEvent(get().state, eventId, choiceId, nowMs);
     if (res.error) { get().pushToast(res.error, 'warn'); return; }
     set({state: res.state, nowMs, roomCameraMode: 'my_room'});
-    publishSceneSnapshots(res.state, nowMs, 'my_room');
+    publishRoomSnapshot(res.state, nowMs, 'my_room');
     get().pushToast(choiceId === 'pass' ? 'Choose your own plan.' : 'Plan started. Rewards follow normal activity completion.', 'info');
     scheduleSave(get, set, true);
   },
@@ -543,7 +541,7 @@ export const useGameStore = create<GameStoreState>((set, get) => ({
     const res = startRoutine(get().state, id, nowMs);
     if (res.error) { get().pushToast(res.error, 'warn'); return; }
     set({ state: res.state, nowMs, roomCameraMode: 'my_room' });
-    publishSceneSnapshots(res.state, nowMs, 'my_room');
+    publishRoomSnapshot(res.state, nowMs, 'my_room');
     get().pushToast('Routine scheduled. You can edit or stop the queue.', 'info');
     scheduleSave(get, set, true);
   },
@@ -561,7 +559,7 @@ export const useGameStore = create<GameStoreState>((set, get) => ({
     soundFx.playTone('tap');
     recordDiagnostic('activity_started', activityId, nowMs);
     set({ state: res.state, nowMs, roomCameraMode: 'my_room' });
-    publishSceneSnapshots(res.state, nowMs, 'my_room');
+    publishRoomSnapshot(res.state, nowMs, 'my_room');
     get().pushToast(`Started ${act?.name ?? activityId}`, 'info');
     scheduleSave(get, set);
   },
@@ -572,7 +570,7 @@ export const useGameStore = create<GameStoreState>((set, get) => ({
     const res = stopActiveActivity(get().state, nowMs);
     soundFx.playTone('tap');
     set({ state: res.state, nowMs, roomCameraMode: 'my_room' });
-    publishSceneSnapshots(res.state, nowMs, 'my_room');
+    publishRoomSnapshot(res.state, nowMs, 'my_room');
     if (res.receipt) {
       get().pushToast(
         `Stopped ${res.receipt.activityName} (${res.receipt.completedUnits}/${res.receipt.totalUnits} credited)`,
@@ -594,7 +592,7 @@ export const useGameStore = create<GameStoreState>((set, get) => ({
     const act = ACTIVITIES_CATALOG[activityId];
     soundFx.playTone('tap');
     set({ state: res.state, nowMs });
-    publishSceneSnapshots(res.state, nowMs, get().roomCameraMode);
+    publishRoomSnapshot(res.state, nowMs, get().roomCameraMode);
     get().pushToast(
       res.state.activeActivity?.activityId === activityId && res.state.activityQueue.length === 0
         ? `Started ${act?.name ?? activityId}`
@@ -652,7 +650,7 @@ export const useGameStore = create<GameStoreState>((set, get) => ({
     soundFx.playTone('coin');
     recordDiagnostic('delivery_ordered', itemId, nowMs);
     set({ state: synced, nowMs });
-    publishSceneSnapshots(synced, nowMs, get().roomCameraMode);
+    publishRoomSnapshot(synced, nowMs, get().roomCameraMode);
     get().pushToast(
       `Ordered ${item?.name ?? itemId} (${item?.deliveryDurationSec ?? 12}s delivery)`,
       'success',
@@ -671,7 +669,7 @@ export const useGameStore = create<GameStoreState>((set, get) => ({
     }
     soundFx.playTone('coin');
     set({ state: res.state, nowMs });
-    publishSceneSnapshots(res.state, nowMs, get().roomCameraMode);
+    publishRoomSnapshot(res.state, nowMs, get().roomCameraMode);
     get().pushToast('Order cancelled and fully refunded.', 'info');
     scheduleSave(get, set, true);
   },
@@ -687,7 +685,7 @@ export const useGameStore = create<GameStoreState>((set, get) => ({
     const item = EQUIPMENT_CATALOG[itemId];
     soundFx.playTone('racket');
     set({ state: res.state });
-    publishSceneSnapshots(res.state, get().nowMs, get().roomCameraMode);
+    publishRoomSnapshot(res.state, get().nowMs, get().roomCameraMode);
     get().pushToast(`Equipped ${item?.name ?? itemId}`, 'success');
     scheduleSave(get, set);
   },
@@ -702,7 +700,7 @@ export const useGameStore = create<GameStoreState>((set, get) => ({
     }
     soundFx.playTone('chime');
     set({ state: res.state });
-    publishSceneSnapshots(res.state, get().nowMs, get().roomCameraMode);
+    publishRoomSnapshot(res.state, get().nowMs, get().roomCameraMode);
     get().pushToast(`+1 Permanent ${axis.charAt(0).toUpperCase() + axis.slice(1)}`, 'success');
     scheduleSave(get, set);
   },
@@ -745,7 +743,7 @@ export const useGameStore = create<GameStoreState>((set, get) => ({
     soundFx.playTone('chime');
     recordDiagnostic('partner_selected', partnerId, activeClock.now());
     set({ state: res.state });
-    publishSceneSnapshots(res.state, get().nowMs, get().roomCameraMode);
+    publishRoomSnapshot(res.state, get().nowMs, get().roomCameraMode);
     get().pushToast(`Paired with ${partner?.name ?? partnerId}`, 'success');
     scheduleSave(get, set);
   },
@@ -755,7 +753,7 @@ export const useGameStore = create<GameStoreState>((set, get) => ({
     soundFx.playTone('tap');
     const next = setPreferredSide(get().state, side);
     set({ state: next });
-    publishSceneSnapshots(next, get().nowMs, get().roomCameraMode);
+    publishRoomSnapshot(next, get().nowMs, get().roomCameraMode);
     scheduleSave(get, set);
   },
 
@@ -790,7 +788,7 @@ export const useGameStore = create<GameStoreState>((set, get) => ({
     const next = recordCourtPreviewVisit(get().state);
     recordDiagnostic('court_preview_opened', `partner=${next.selectedPartnerId}`, activeClock.now());
     set({ state: next });
-    publishSceneSnapshots(next, get().nowMs, get().roomCameraMode);
+    publishRoomSnapshot(next, get().nowMs, get().roomCameraMode);
     scheduleSave(get, set);
   },
 
@@ -854,7 +852,7 @@ export const useGameStore = create<GameStoreState>((set, get) => ({
       settings: { ...get().state.settings, reducedMotion: nextRm },
     };
     set({ state: nextState });
-    publishSceneSnapshots(nextState, get().nowMs, get().roomCameraMode);
+    publishRoomSnapshot(nextState, get().nowMs, get().roomCameraMode);
     scheduleSave(get, set);
   },
 
@@ -883,7 +881,7 @@ export const useGameStore = create<GameStoreState>((set, get) => ({
       multiTabConflict: false,
       storageNotice: null,
     });
-    publishSceneSnapshots(fresh, nowMs, 'my_room');
+    publishRoomSnapshot(fresh, nowMs, 'my_room');
     get().pushToast('Local Padel save reset cleanly.', 'info');
   },
 
@@ -905,7 +903,7 @@ export const useGameStore = create<GameStoreState>((set, get) => ({
       storageNotice: null,
       activeTab: isFeatureUnlocked(ticked, 'room_home') ? 'home' : 'home',
     });
-    publishSceneSnapshots(ticked, nowMs, 'my_room');
+    publishRoomSnapshot(ticked, nowMs, 'my_room');
     scheduleSave(get, set, true);
     get().pushToast('Save imported and verified.', 'success');
     return true;

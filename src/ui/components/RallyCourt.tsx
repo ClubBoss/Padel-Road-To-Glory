@@ -1,47 +1,90 @@
 import type { MatchScoreEvent } from '../../core/match/contracts';
 import type { RallyPair, RallyStroke, RallyZone } from '../../core/match/rallyTrace';
 
+const kits = [
+  { light: '#ffb474', base: '#c96b59', dark: '#84444a', skin: '#b77354', hair: '#261e2c' },
+  { light: '#f5d481', base: '#bb894e', dark: '#735042', skin: '#ecb186', hair: '#5e3a30' },
+  { light: '#91e1c5', base: '#3e9c87', dark: '#276458', skin: '#e6a578', hair: '#3b2732' },
+  { light: '#a7cbee', base: '#5b8cc1', dark: '#395580', skin: '#9a5d45', hair: '#241e2d' },
+] as const;
+
 function spot(pair: RallyPair, zone: RallyZone) {
-  return { x: zone.startsWith('left') ? 98 : 202,
-    y: pair === 'player_pair' ? (zone.endsWith('net') ? 193 : 263) : (zone.endsWith('net') ? 137 : 67) };
+  const near = pair === 'player_pair';
+  const net = zone.endsWith('net');
+  const offset = near ? (net ? 48 : 62) : (net ? 45 : 37);
+  return { x: 150 + (zone.startsWith('left') ? -offset : offset),
+    y: near ? (net ? 204 : 264) : (net ? 148 : 109) };
 }
-export function RallyCourt({ stroke, point, step, moving, speed, reducedMotion, leftName, rightName, rivalNames, result }: {
-  stroke?: RallyStroke; point: number; step: number; moving: boolean; speed: number; reducedMotion: boolean;
-  leftName: string; rightName: string; rivalNames: readonly string[]; result?: MatchScoreEvent;
+
+function CourtAthlete({ kit, far, active, swingSeconds }: {
+  kit: typeof kits[number]; far: boolean; active: boolean; swingSeconds: number;
+}) {
+  return <g transform={far ? 'scale(.83)' : undefined}>
+    <ellipse cy="2" rx="16" ry="4" fill="#0c222c" opacity=".58" />
+    {active && <ellipse cy="2" rx="17" ry="6" fill="none" stroke="#ffe59a" strokeWidth="1.5" />}
+    <g shapeRendering="crispEdges" strokeLinejoin="miter">
+      <path d="M-8-17H8V-8H7V-2H1V-10H-1V-2H-7V-8H-8Z" fill="#213140" stroke="#14232d" strokeWidth="2"/>
+      <path d="M-8-5H-3V-2H-1V1H-10V-2H-8ZM3-5H7V-2H10V1H2V-2H3Z" fill="#e4dfc9" stroke="#14232d"/>
+      <path d="M-6-30H6V-28H10V-22H7V-13H-7V-22H-10V-28H-6Z" fill={kit.base} stroke="#14232d" strokeWidth="2"/>
+      <path d="M-9-27H-5V-25H5V-27H9V-23H-9Z" fill={kit.light}/>
+      <path d="M4-22H7V-13H-7V-16H4Z" fill={kit.dark}/>
+      <path d="M-11-23H-8V-15H-14V-18H-11ZM9-23H12V-20H15V-17H11V-18H9Z" fill={kit.skin} stroke="#14232d"/>
+      <path d="M-4-41H4V-39H7V-32H5V-28H-5V-31H-7V-38H-4Z" fill={kit.skin} stroke="#14232d" strokeWidth="2"/>
+      <path d={far ? 'M-5-40H5V-38H7V-33H-7V-38H-5Z' : 'M-5-40H5V-38H7V-30H4V-28H-4V-30H-7V-38H-5Z'} fill={kit.hair}/>
+      {far && <path d="M-4-33h2m4 0h2" stroke="#252431" strokeWidth="1.5"/>}
+    </g>
+    <g transform={active ? 'rotate(-27 13 -18)' : undefined}>
+      <path d="M13-18L17-26" stroke="#12232c" strokeWidth="4"/>
+      <path d="M13-18L17-26" stroke="#e6c59c" strokeWidth="2"/>
+      <ellipse cx="19" cy="-29" rx="5" ry="7" transform="rotate(20 19 -29)" fill={kit.dark} stroke="#132833" strokeWidth="2"/>
+      <path d="M18-34H22M17-31H22M16-28H22" stroke={kit.light} strokeWidth="1"/>
+      {swingSeconds > 0 && <animateTransform attributeName="transform" type="rotate" values="-27 13 -18;32 13 -18;-27 13 -18" dur={swingSeconds+'s'} repeatCount="1"/>}
+    </g>
+  </g>;
+}
+
+export function RallyCourt({ stroke, point = 0, step = 0, moving = false, speed = 1, reducedMotion = false,
+  leftName, rightName, rivalNames, playerSide, result, formation = false }: {
+  stroke?: RallyStroke; point?: number; step?: number; moving?: boolean; speed?: number; reducedMotion?: boolean;
+  leftName: string; rightName: string; rivalNames: readonly string[]; playerSide: 'left' | 'right';
+  result?: MatchScoreEvent; formation?: boolean;
 }) {
   const targetPair = stroke?.pair === 'player_pair' ? 'opponent_pair' : 'player_pair';
   const from = stroke && spot(stroke.pair, stroke.from);
   const to = stroke && spot(targetPair, stroke.to);
   const path = from && to && stroke
-    ? 'M' + from.x + ' ' + from.y + (stroke.shot === 'lob' ? ' Q150 4 ' : ' L') + to.x + ' ' + to.y : '';
+    ? 'M' + from.x + ' ' + (from.y - 20) + (stroke.shot === 'lob' ? ' Q150 30 ' : ' L') + to.x + ' ' + (to.y - 15) : '';
+  const animate = moving && !reducedMotion;
   const actors = (['opponent_pair', 'player_pair'] as const).flatMap(pair => (['left', 'right'] as const).map((side, i) => {
     const zone = stroke?.pair === pair ? stroke.from : stroke && targetPair === pair ? stroke.to : undefined;
     const depth = zone?.endsWith('net') ? 'net' : 'back';
-    return { pair, side, name: pair === 'player_pair' ? (i === 0 ? leftName : rightName) : (rivalNames[i] ?? 'Rival ' + (i + 1)),
+    const far = pair === 'opponent_pair';
+    return { pair, side, far, kit: kits[far ? i : side === playerSide ? 2 : 3],
+      name: far ? (rivalNames[i] ?? 'Rival ' + (i + 1)) : (i === 0 ? leftName : rightName),
       active: Boolean(stroke && stroke.pair === pair && stroke.from.startsWith(side)),
       ...spot(pair, (side + '_' + depth) as RallyZone) };
   }));
-  return <svg viewBox="0 0 300 330" className="w-full block max-h-[340px]" role="img" aria-label="Doubles court rally visualization" data-testid="rally-court">
-    <defs><pattern id="court-mesh" width="8" height="8" patternUnits="userSpaceOnUse"><path d="M0 0H8V8" stroke="#B7CFD8" strokeWidth=".45" opacity=".23" fill="none"/></pattern></defs>
-    <rect width="300" height="330" fill="#202631"/><path d="M0 0H300V10H0ZM0 320H300V330H0Z" fill="#5B4944"/><path d="M5 18V312M295 18V312" stroke="#B68D6C" strokeWidth="3" opacity=".6"/>
-    <rect x="18" y="12" width="264" height="306" rx="12" fill="#28384A" stroke="#6E98AA" strokeWidth="2"/>
-    <rect x="34" y="26" width="232" height="278" fill="#326A85" stroke="#9AD4EC" strokeWidth="3"/><path d="M35 27H265V92H35ZM35 165H265V238H35Z" fill="#1D5371" opacity=".45"/><path d="M20 25H34V305H20ZM266 25H280V305H266Z" fill="url(#court-mesh)"/><path d="M20 64H34M20 125H34M20 205H34M20 266H34M266 64H280M266 125H280M266 205H280M266 266H280" stroke="#91B5C5" strokeWidth="2"/>
-    <rect x="34" y="26" width="232" height="17" fill="url(#court-mesh)"/><rect x="34" y="287" width="232" height="17" fill="url(#court-mesh)"/>
-    <path d="M34 92H266M34 238H266M150 92V238" stroke="#DCEAF4" strokeWidth="2" fill="none"/>
-    <path d="M28 165H272" stroke="#101C2C" strokeWidth="8"/><path d="M28 162H272" stroke="#E4ECEE" strokeWidth="3"/>
+  // Paint in depth order so the near player never disappears behind a far player.
+  actors.sort((a, b) => a.y - b.y);
+  return <svg viewBox="0 0 300 330" className="mx-auto block w-full max-w-[340px] bg-[#142027]" role="img"
+    aria-label={(formation ? 'Doubles formation' : 'Doubles court rally visualization') + '. Your pair: ' + leftName + ', ' + rightName + '.'}
+    data-testid={formation ? 'court-formation' : 'rally-court'}>
+    <rect width="300" height="330" fill="#142027"/>
+    <image href="/assets/w07/court.webp" width="300" height="330" preserveAspectRatio="none"/>
     {actors.map(a => <g key={a.pair + a.side} transform={'translate(' + a.x + ' ' + a.y + ')'}>
-      <ellipse cy="13" rx="16" ry="5" fill="#122333" opacity=".6"/>
-      {a.active && <ellipse cy="13" rx="20" ry="8" fill="none" stroke="#F7D96A" strokeWidth="2"/>}
-      <rect x="-9" y="-3" width="18" height="19" rx="1" fill={a.pair === 'player_pair' ? '#62BF94' : '#E37A74'} stroke="#142231" strokeWidth="2"/>
-      <path d="M-5 -17H5V-15H8V-6H5V-3H-5V-6H-8V-15H-5Z" fill="#F2C59F" stroke="#142231" strokeWidth="1.5"/><path d="M-7 -16H7V-12H-7Z" fill="#4C3D40"/><path d="M-4 -9H-2M2 -9H4" stroke="#142231" strokeWidth="1.5"/>
-      <path d="M-5 15v5m10-5v5" stroke="#DBE4E7" strokeWidth="3"/>
-      <g transform={a.active ? 'rotate(-36 11 6)' : undefined}><path d="M10 7L14 15" stroke="#B68D6C" strokeWidth="3"/><ellipse cx="14" cy="2" rx="5" ry="8" fill="#E8A449" stroke="#142231"/><path d="M12 -2H16M12 1H16M12 4H16" stroke="#70564D" strokeWidth="1"/>{a.active && moving && !reducedMotion && <animateTransform attributeName="transform" type="rotate" values="-36 11 6;40 11 6;-36 11 6" dur={(0.44/speed)+'s'} repeatCount="1"/>}</g>
-      <rect x="-43" y="23" width="86" height="16" rx="3" fill="#172433" opacity=".94"/><text y="34" fill="#F5EFE6" fontSize="11" fontWeight="600" textAnchor="middle">{a.name.length > 13 ? a.name.slice(0,12) + "." : a.name}</text>
+      <CourtAthlete key={a.active && animate ? point + ':' + step : 'idle'} kit={a.kit} far={a.far} active={a.active}
+        swingSeconds={a.active && animate ? 0.44 / speed : 0}/>
+      <rect x="-41" y="7" width="82" height="16" rx="3" fill="#13232d" stroke={a.kit.light} strokeWidth=".6"/>
+      <text y="18.5" fill="#fff1dd" fontSize="10.5" fontWeight="700" textAnchor="middle">{a.name.length > 13 ? a.name.slice(0,12) + '.' : a.name}</text>
     </g>)}
-    {stroke && from && to && <g><path d={path} stroke="#F7D96A" strokeWidth="1.6" strokeDasharray="4 4" fill="none" opacity=".7"/>
-      {moving && !reducedMotion ? <circle key={point + ':' + step} r="4" fill="#F7EC81"><animateMotion dur={(0.44 / speed) + "s"} path={path} fill="freeze"/></circle>
-      : <circle cx={to.x} cy={to.y} r="4" fill="#F7EC81"/>}</g>}
-    {result && !stroke && <g><rect x="104" y={result.winningPair === 'player_pair' ? 199 : 112} width="92" height="28" rx="12" fill={result.winningPair === 'player_pair' ? '#245B46' : '#773F4B'}/>
-      <text x="150" y={result.winningPair === 'player_pair' ? 217 : 130} textAnchor="middle" fill="#FFFFFF" fontSize="12" fontWeight="bold">+1 POINT</text></g>}
+    {stroke && from && to && <g>
+      <path d={path} stroke="#fff0a0" strokeWidth="1.5" strokeDasharray="4 4" fill="none" opacity=".8"/>
+      {animate ? <circle key={point + ':' + step} r="3.6" fill="#ffef82" stroke="#182630" strokeWidth="1"><animateMotion dur={(0.44 / speed) + 's'} path={path} fill="freeze"/></circle>
+        : <circle cx={to.x} cy={to.y - 15} r="3.6" fill="#ffef82" stroke="#182630" strokeWidth="1"/>}
+    </g>}
+    {result && !stroke && <g>
+      <rect x="112" y="289" width="76" height="24" rx="5" fill={result.winningPair === 'player_pair' ? '#245b46' : '#773f4b'} stroke="#ffd891"/>
+      <text x="150" y="305" textAnchor="middle" fill="#ffffff" fontSize="11" fontWeight="bold">+1 POINT</text>
+    </g>}
   </svg>;
 }

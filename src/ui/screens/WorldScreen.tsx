@@ -79,7 +79,7 @@ export function WorldScreen() {
           role="tab"
           aria-selected={section === 'people'}
           onClick={() => setSection('people')}
-          className={`min-h-[40px] rounded-lg text-xs font-bold transition-colors ${
+          className={`min-h-[44px] rounded-lg text-xs font-bold transition-colors ${
             section === 'people'
               ? 'bg-[#E8A449] text-[#14131A]'
               : 'text-[#B5ABA0] hover:text-[#F5EFE6]'

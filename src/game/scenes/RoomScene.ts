@@ -36,6 +36,7 @@ export class RoomScene extends Phaser.Scene {
   private decorImg!: Phaser.GameObjects.Image;
   private racketRackImg!: Phaser.GameObjects.Image;
   private sportsBagImg!: Phaser.GameObjects.Image;
+  private parcelHotspot!: Phaser.GameObjects.Zone;
   private parcelImg!: Phaser.GameObjects.Image;
   private heroImg!: Phaser.GameObjects.Image;
   private followBgImg!: Phaser.GameObjects.Image;
@@ -43,12 +44,15 @@ export class RoomScene extends Phaser.Scene {
   private eveningTint!: Phaser.GameObjects.Rectangle;
   private careerDisplay!: Phaser.GameObjects.Graphics;
   private floatTweenTime = 0;
+  private readonly systemMotion = window.matchMedia('(prefers-reduced-motion: reduce)');
+  private heroBaseY = 360;
 
   constructor() {
     super('RoomScene');
   }
 
   preload(): void {
+    this.load.image('w07_home', '/assets/w07/home.webp');
     for (const asset of ROOM_SPRITE_ASSETS) {
       if (!this.textures.exists(asset.id)) {
         this.load.image(asset.id, asset.url);
@@ -65,43 +69,43 @@ export class RoomScene extends Phaser.Scene {
 
     // 1. Cozy room shell centered in 576x448 stage
     const shell = this.add
-      .image(STAGE_W / 2, STAGE_H / 2 + 10, 'room_shell')
+      .image(STAGE_W / 2, STAGE_H / 2, 'w07_home')
       .setOrigin(0.5, 0.5)
       .setDepth(10);
     this.roomContainer.add(shell);
 
     // 2. Wall-mounted Padel Racket Rack on upper-left solid wall (clear of window curtains)
     this.racketRackImg = this.add
-      .image(158, 158, this.procTextures.racketWall.starter)
+      .image(170, 141, this.procTextures.racketWall.starter)
       .setOrigin(0.5, 0.5)
       .setScale(1.06)
       .setDepth(18);
     this.roomContainer.add(this.racketRackImg);
 
     // 3. Bed (grounded cleanly along back-right hardwood wall)
-    this.bedImg = this.add.image(348, 224, 'bed_t1').setOrigin(0.5, 0.82).setDepth(22);
+    this.bedImg = this.add.image(158, 333, 'bed_t1').setOrigin(0.5, 0.82).setDepth(22);
     this.roomContainer.add(this.bedImg);
 
     // 4. Decor / Calm Aquarium (left wall stand)
-    this.decorImg = this.add.image(162, 266, 'decor_t1').setOrigin(0.5, 0.82).setDepth(26);
+    this.decorImg = this.add.image(275, 295, 'decor_t1').setOrigin(0.5, 0.82).setDepth(26);
     this.roomContainer.add(this.decorImg);
 
     // 5. Home Training Gear / Ergonomic Seat
-    this.chairImg = this.add.image(280, 294, 'chair_t1').setOrigin(0.5, 0.82).setDepth(32);
+    this.chairImg = this.add.image(388, 363, 'chair_t1').setOrigin(0.5, 0.82).setDepth(32);
     this.roomContainer.add(this.chairImg);
 
     // 6. Athlete Protagonist
-    this.heroImg = this.add.image(284, 286, 'hero_idle').setOrigin(0.5, 0.85).setDepth(38);
+    this.heroImg = this.add.image(305, 360, 'hero_idle').setOrigin(0.5, 0.85).setDepth(38);
     this.roomContainer.add(this.heroImg);
 
     // 7. Tactics Desk & Video Screen
-    this.deskImg = this.add.image(344, 314, 'desk_t1').setOrigin(0.5, 0.82).setDepth(44);
-    this.pcImg = this.add.image(352, 272, 'pc_t1').setOrigin(0.5, 0.82).setDepth(50);
+    this.deskImg = this.add.image(460, 335, 'desk_t1').setOrigin(0.5, 0.82).setDepth(44);
+    this.pcImg = this.add.image(468, 293, 'pc_t1').setOrigin(0.5, 0.82).setDepth(50);
     this.roomContainer.add([this.deskImg, this.pcImg]);
 
     // 8. Padel Sports Bag by doorway (front-left)
     this.sportsBagImg = this.add
-      .image(194, 338, this.procTextures.sportsBag)
+      .image(78, 389, this.procTextures.sportsBag)
       .setOrigin(0.5, 0.82)
       .setScale(1.16)
       .setDepth(52);
@@ -109,7 +113,7 @@ export class RoomScene extends Phaser.Scene {
 
     // 9. Delivery Parcel Box (visible only when delivery active)
     this.parcelImg = this.add
-      .image(248, 358, 'parcel_box')
+      .image(229, 391, 'parcel_box')
       .setOrigin(0.5, 0.82)
       .setDepth(56)
       .setVisible(false);
@@ -125,13 +129,13 @@ export class RoomScene extends Phaser.Scene {
     this.roomContainer.add(this.eveningTint);
 
     // 11. Interactive Room Hotspots (generous mobile-friendly hit areas)
-    this.addHotspot(158, 158, 84, 76, 'racket_rack');
-    this.addHotspot(348, 196, 128, 86, 'bed');
-    this.addHotspot(162, 242, 86, 82, 'decor');
-    this.addHotspot(274, 272, 68, 72, 'training_gear');
-    this.addHotspot(346, 286, 116, 88, 'desk');
-    this.addHotspot(194, 330, 74, 72, 'door');
-    this.addHotspot(248, 348, 58, 52, 'parcel');
+    this.addHotspot(170, 141, 88, 84, 'racket_rack');
+    this.addHotspot(151, 301, 112, 84, 'bed');
+    this.addHotspot(275, 270, 84, 84, 'decor');
+    this.addHotspot(383, 347, 84, 84, 'training_gear');
+    this.addHotspot(466, 303, 84, 94, 'desk');
+    this.addHotspot(78, 374, 84, 84, 'door');
+    this.addHotspot(229, 379, 84, 84, 'parcel');
 
     // 12. Follow-Athlete View Container (strictly view-only off-home vignette)
     const followFrame = this.add
@@ -157,7 +161,7 @@ export class RoomScene extends Phaser.Scene {
       this.latestSnapshot = snap;
       this.applySnapshot(snap);
     });
-    gameBridge.emitSceneReady('room');
+    gameBridge.emitSceneReady();
 
     const teardown = () => {
       this.unsubscribe?.();
@@ -180,6 +184,7 @@ export class RoomScene extends Phaser.Scene {
       .setOrigin(0.5, 0.5)
       .setInteractive({ useHandCursor: true })
       .setDepth(70);
+    if (id === 'parcel') this.parcelHotspot = zone;
     zone.on('pointerup', (pointer: Phaser.Input.Pointer) => {
       if (this.latestSnapshot?.cameraMode === 'follow_athlete') return;
       if (id === 'parcel' && !this.latestSnapshot?.hasActiveDelivery) return;
@@ -201,6 +206,7 @@ export class RoomScene extends Phaser.Scene {
     this.pcImg.setTexture(snap.deskTier >= 2 ? 'pc_t2' : 'pc_t1');
     this.decorImg.setTexture(snap.decorTier >= 2 ? 'decor_t2' : 'decor_t1');
     this.parcelImg.setVisible(snap.hasActiveDelivery);
+    this.parcelHotspot.input!.enabled = snap.hasActiveDelivery;
     this.careerDisplay.clear();
     if (snap.careerSeasons > 0) {
       // Original pixel-style achievement shelf; only earned milestones are displayed.
@@ -250,28 +256,22 @@ export class RoomScene extends Phaser.Scene {
 
     this.heroImg.setVisible(true);
     if (snap.activeCategory === 'rest') {
-      this.heroImg.setTexture('hero_rest').setPosition(344, 204).setDepth(28);
+      this.heroImg.setTexture('hero_rest').setPosition(151, this.heroBaseY = 301).setDepth(28);
     } else if (snap.activeCategory === 'food') {
-      this.heroImg.setTexture('hero_eat').setPosition(236, 266).setDepth(38);
+      this.heroImg.setTexture('hero_eat').setPosition(308, this.heroBaseY = 365).setDepth(38);
     } else if (snap.activeCategory === 'training') {
-      this.heroImg.setTexture('hero_study').setPosition(284, 286).setDepth(38);
+      this.heroImg.setTexture('hero_study').setPosition(390, this.heroBaseY = 360).setDepth(38);
     } else {
-      this.heroImg.setTexture('hero_idle').setPosition(282, 288).setDepth(38);
+      this.heroImg.setTexture('hero_idle').setPosition(304, this.heroBaseY = 360).setDepth(38);
     }
   }
 
   update(_time: number, delta: number): void {
-    if (!this.isReady || !this.sys || !this.sys.isActive() || this.latestSnapshot?.reducedMotion) return;
+    if (!this.isReady || !this.sys || !this.sys.isActive() || this.latestSnapshot?.reducedMotion || this.systemMotion.matches) return;
     this.floatTweenTime += delta * 0.003;
     if (this.heroImg.visible) {
       const bob = Math.sin(this.floatTweenTime) * 1.4;
-      const baseY =
-        this.latestSnapshot?.activeCategory === 'rest'
-          ? 204
-          : this.latestSnapshot?.activeCategory === 'food'
-            ? 266
-            : 288;
-      this.heroImg.y = Math.round(baseY + bob);
+      this.heroImg.y = Math.round(this.heroBaseY + bob);
     }
   }
 }

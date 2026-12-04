@@ -3,16 +3,15 @@ import { STAGE_H, STAGE_W } from '../../game/assets/spriteCatalog';
 import { gameBridge } from '../../game/bridge/gameBridge';
 
 interface PhaserCanvasHostProps {
-  mode: 'room' | 'court';
   className?: string;
 }
 
 /**
- * Lazy-loaded Phaser 4 canvas host for RoomScene (Athlete Home) and CourtScene (P00 Court Preview).
+ * Lazy-loaded Phaser 4 canvas host for RoomScene (Athlete Home).
  * Strictly pixelArt nearest-neighbor scaled inside a 576x448 stage, with an instant cozy placeholder
  * until the Phaser scene signals ready so players never see a blank dark rectangle during boot.
  */
-export function PhaserCanvasHost({ mode, className = '' }: PhaserCanvasHostProps) {
+export function PhaserCanvasHost({ className = '' }: PhaserCanvasHostProps) {
   const hostRef = useRef<HTMLDivElement | null>(null);
   const [sceneReady, setSceneReady] = useState(false);
 
@@ -21,8 +20,8 @@ export function PhaserCanvasHost({ mode, className = '' }: PhaserCanvasHostProps
     let cancelled = false;
     let game: import('phaser').Game | null = null;
 
-    const unsubReady = gameBridge.subscribeSceneReady((readyMode) => {
-      if (!cancelled && readyMode === mode) {
+    const unsubReady = gameBridge.subscribeSceneReady(() => {
+      if (!cancelled) {
         setSceneReady(true);
       }
     });
@@ -30,10 +29,7 @@ export function PhaserCanvasHost({ mode, className = '' }: PhaserCanvasHostProps
     async function mountPhaser() {
       const PhaserMod = await import('phaser');
       const Phaser = PhaserMod.default ?? PhaserMod;
-      const SceneClass =
-        mode === 'court'
-          ? (await import('../../game/scenes/CourtScene')).CourtScene
-          : (await import('../../game/scenes/RoomScene')).RoomScene;
+      const { RoomScene } = await import('../../game/scenes/RoomScene');
 
       if (cancelled || !hostRef.current) return;
 
@@ -42,7 +38,7 @@ export function PhaserCanvasHost({ mode, className = '' }: PhaserCanvasHostProps
         parent: hostRef.current,
         width: STAGE_W,
         height: STAGE_H,
-        backgroundColor: mode === 'court' ? '#141826' : '#161420',
+        backgroundColor: '#161420',
         pixelArt: true,
         antialias: false,
         roundPixels: true,
@@ -53,7 +49,7 @@ export function PhaserCanvasHost({ mode, className = '' }: PhaserCanvasHostProps
         input: {
           windowEvents: false,
         },
-        scene: [SceneClass],
+        scene: [RoomScene],
       });
     }
 
@@ -67,14 +63,14 @@ export function PhaserCanvasHost({ mode, className = '' }: PhaserCanvasHostProps
         game = null;
       }
     };
-  }, [mode]);
+  }, []);
 
   return (
     <div
-      data-testid={mode === 'court' ? 'court-phaser-host' : 'room-phaser-host'}
+      data-testid="room-phaser-host"
       data-phaser-ready={sceneReady ? 'true' : 'false'}
       role="group"
-      aria-label={mode === 'court' ? 'Interactive padel court preview' : 'Interactive athlete apartment'}
+      aria-label="Interactive athlete apartment"
       className={`relative w-full aspect-[576/448] overflow-hidden select-none bg-[#161420] ${className}`}
     >
       <div ref={hostRef} className="w-full h-full" />
@@ -85,7 +81,7 @@ export function PhaserCanvasHost({ mode, className = '' }: PhaserCanvasHostProps
         >
           <div className="w-8 h-8 rounded-full border-2 border-[#E8A449]/35 border-t-[#E8A449] animate-spin" />
           <span className="text-xs font-medium tracking-wide">
-            {mode === 'court' ? 'Opening Municipal Court 2...' : 'Entering Athlete Room...'}
+            Entering Athlete Room…
           </span>
         </div>
       )}
