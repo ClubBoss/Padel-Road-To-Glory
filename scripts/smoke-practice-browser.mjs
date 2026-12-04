@@ -1,5 +1,5 @@
 import { createRequire } from 'node:module';
-import { mkdir, writeFile } from 'node:fs/promises';
+import { mkdir, writeFile, readFile } from 'node:fs/promises';
 import assert from 'node:assert/strict';
 import { resolve } from 'node:path';
 
@@ -260,6 +260,40 @@ try {
   await page.getByTestId('replay-club_final-5').click();
   await page.getByRole('button',{name:'See result',exact:true}).click();
   assert.match(await page.getByTestId('contract-receipt').innerText(),/\$18 earned/);
+  // Separate deterministic QA fixture with six actual settled league matches.
+  const cupPage=await browser.newPage({viewport:{width:393,height:852}});
+  try{
+    const raw=await readFile(evidence+'/cup-fixture.json','utf8');
+    await cupPage.addInitScript(raw=>{
+      if(!localStorage.getItem('padel_road_to_glory_save_v1'))localStorage.setItem('padel_road_to_glory_save_v1',raw);
+    },raw);
+    await cupPage.clock.install();
+    await cupPage.goto(process.env.SMOKE_URL??'http://127.0.0.1:4173',{waitUntil:'networkidle'});
+    const nav=cupPage.locator('nav[aria-label="Primary navigation"]');
+    await nav.getByRole('button',{name:/Court/i}).click();
+    await cupPage.getByTestId('regional-cup').locator('summary').click();
+    await cupPage.getByTestId('enter-cup').click();
+    await cupPage.getByTestId('cup-bracket').waitFor();
+    await cupPage.screenshot({path:evidence+'/16-cup-bracket.png',fullPage:true});
+    const rating=await cupPage.getByTestId('league-rating').innerText();
+    for(let i=0;i<2;i++){
+      await cupPage.getByTestId('play-cup-round').click();
+      await cupPage.getByRole('button',{name:'See result',exact:true}).click();
+      const receipt=await cupPage.getByTestId('cup-receipt').innerText();
+      await cupPage.screenshot({path:evidence+'/17-cup-round-'+i+'.png',fullPage:true});
+      await cupPage.getByRole('button',{name:'Formation',exact:true}).click();
+      await cupPage.getByTestId('regional-cup').locator('summary').click();
+      if(receipt.includes('Eliminated'))break;
+    }
+    await cupPage.reload({waitUntil:'networkidle'});
+    await nav.getByRole('button',{name:/Court/i}).click();
+    assert.equal(await cupPage.getByTestId('league-rating').innerText(),rating);
+    await cupPage.getByTestId('regional-cup').locator('summary').click();
+    await cupPage.getByTestId('replay-cup-0').click();
+    await cupPage.getByRole('button',{name:'See result',exact:true}).click();
+    await cupPage.getByTestId('cup-receipt').waitFor();
+    console.log('Qualified cup fixture, knockout round, reload and replay passed.');
+  }finally{await cupPage.close();}
   assert.equal(accessibility.length,9);
   const prohibited = accessibility.flatMap(s => s.violations.filter(v=>v.id==='aria-prohibited-attr').map(v=>({screen:s.name,...v})));
   assert.deepEqual(prohibited, [], 'ARIA prohibited attribute regression');

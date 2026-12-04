@@ -4,7 +4,7 @@ import {addCareerXp} from '../engine';
 import {applyReadinessDelta} from '../needs/needs';
 import {syncDiscoveryState} from '../discovery/discovery';
 import {simulatePracticeMatch,type PracticeMatch} from './practiceMatch';
-import {validShortSet} from './scoreValidation';
+import {validRecordedMatch} from './recordedMatchValidation';
 import type {MatchPlan} from './rallyTrace';
 import type {AthleteState} from '../types';
 import {Mulberry32Rng} from '../../adapters/rng/prng';
@@ -59,13 +59,12 @@ export function validCup(raw:unknown,s:AthleteState):raw is CupProgress{
  const p=raw as CupProgress,e=p.latest;
  if(!e||!Number.isSafeInteger(e.season)||e.season<2||e.season>cupSeason(s)||!cupQualified(s)||![0,1].includes(e.finalist)||!Array.isArray(e.results)||e.results.length>2)return false;
  if(![p.entered,p.titles,p.finals].every(n=>Number.isSafeInteger(n)&&n>=0)||p.entered<1||p.entered>e.season-1||p.finals>p.entered||p.titles>p.finals)return false;
+ if(e.finalist!==Number(new Mulberry32Rng(s.createdAtMs+':cup-draw:'+e.season).next()>=0.5))return false;
  if(e.results.length===2&&e.results[0]?.match?.winner!=='player_pair')return false;
  for(let i=0;i<e.results.length;i++){
   const r=e.results[i]!,m=r?.match;
   if(!r||r.season!==e.season||r.round!==i||!Number.isFinite(r.settledAtMs)||!m||m.opponentName!==(i===0?SEMI:FINALISTS[e.finalist]).name||m.seed!==s.createdAtMs+':regional-cup:'+e.season+':'+i||!Array.isArray(m.events)||!m.events.length||m.events.length>=2000)return false;
-  if(!['player_pair','opponent_pair'].includes(m.winner)||!['left','right'].includes(m.playerSide)||typeof m.playerName!=='string'||typeof m.partnerName!=='string'||!m.finalScore)return false;
-  if(!m.events.every((v,j)=>v&&v.eventIndex===j&&v.pointNumber===j+1&&['player_pair','opponent_pair'].includes(v.winningPair)&&typeof v.commentary==='string'&&v.scoreAfter))return false;
-  if(!validShortSet(m.events)||m.events.at(-1)?.winningPair!==m.winner||JSON.stringify(m.events.at(-1)?.scoreAfter)!==JSON.stringify(m.finalScore))return false;
+  if(!validRecordedMatch(m)||!m.events.every(v=>Boolean(v.rally)))return false;
   const won=m.winner==='player_pair';
   if(r.cashCents!==(won&&i===1?9000:0)||r.xp!==(won?36:20))return false;
  }
