@@ -49,13 +49,13 @@ try {
   page.setDefaultTimeout(20000);
   const errors = [];
   const accessibility = [];
-  async function audit(name) {
-    await page.addScriptTag({path:axePath});
-    const scan = await page.evaluate(async () => {
+  async function audit(name,target=page) {
+    await target.addScriptTag({path:axePath});
+    const scan = await target.evaluate(async () => {
       const r = await window.axe.run(document, {runOnly:{type:'tag',values:['wcag2a','wcag2aa','wcag21aa']}});
       return {passes:r.passes.length, incomplete:r.incomplete.length, violations:r.violations.map(v=>({id:v.id,impact:v.impact,description:v.description,helpUrl:v.helpUrl,nodes:v.nodes.map(n=>({target:n.target,failureSummary:n.failureSummary}))}))};
     });
-    accessibility.push({name,viewport:page.viewportSize(),...scan});
+    accessibility.push({name,viewport:target.viewportSize(),...scan});
     await writeFile(evidence+'/accessibility.json',JSON.stringify(accessibility,null,2));
     console.log('A11Y '+name+': '+scan.violations.length+' rules flagged');
   }
@@ -228,6 +228,9 @@ try {
   }
   await page.screenshot({path:evidence + '/13-athlete.png',fullPage:true});
   await audit('athlete');
+  await page.getByTestId('career-honors').locator('summary').click();
+  await audit('career-honors');
+  await page.screenshot({path:evidence+'/13-career-honors.png',fullPage:true});
   await page.locator('nav[aria-label="Primary navigation"]').getByRole('button', { name: /Home/i }).click();
   await page.getByTestId('career-journey').waitFor();
   await page.screenshot({path:evidence + '/14-home-journey.png',fullPage:true});
@@ -274,6 +277,8 @@ try {
     await cupPage.getByTestId('regional-cup').locator('summary').click();
     await cupPage.getByTestId('enter-cup').click();
     await cupPage.getByTestId('cup-bracket').waitFor();
+    await cupPage.getByTestId('full-cup-draw').waitFor();
+    await audit('regional-cup',cupPage);
     await cupPage.screenshot({path:evidence+'/16-cup-bracket.png',fullPage:true});
     const rating=await cupPage.getByTestId('league-rating').innerText();
     for(let i=0;i<2;i++){
@@ -310,6 +315,9 @@ try {
     await bracket.waitFor();
     assert.match(await bracket.innerText(),/Champions Cup/);
     assert.match(await bracket.innerText(),/Quarterfinal/);
+    await elitePage.getByTestId('full-cup-draw').waitFor();
+    for(const width of [320,393,430]){await elitePage.setViewportSize({width,height:852});assert.equal(await elitePage.evaluate(()=>document.documentElement.scrollWidth>innerWidth+1),false);}
+    await audit('champions-cup',elitePage);
     await elitePage.screenshot({path:evidence+'/18-champions-cup.png',fullPage:true});
     for(let i=0;i<3;i++){
       await elitePage.getByTestId('play-cup-round').click();
@@ -328,7 +336,7 @@ try {
     await elitePage.getByTestId('cup-receipt').waitFor();
     console.log('Champions Cup qualified fixture, knockout rounds and reload passed.');
   }finally{await elitePage.close();}
-  assert.equal(accessibility.length,9);
+  assert.equal(accessibility.length,12);
   const prohibited = accessibility.flatMap(s => s.violations.filter(v=>v.id==='aria-prohibited-attr').map(v=>({screen:s.name,...v})));
   assert.deepEqual(prohibited, [], 'ARIA prohibited attribute regression');
   assert.deepEqual(errors, []);

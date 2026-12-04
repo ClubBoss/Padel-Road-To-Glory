@@ -25,18 +25,19 @@ export function cupName(tier:CupTier='regional'){return tier==='elite'?'Champion
 export function cupRoundCount(tier:CupTier='regional'){return tier==='elite'?3:2;}
 export function cupRoundName(tier:CupTier='regional',round:number){return round===cupRoundCount(tier)-1?'Final':tier==='elite'&&round===0?'Quarterfinal':'Semifinal';}
 export function cupPrize(tier:CupTier='regional'){return tier==='elite'?16000:9000;}
-function eliteDraw(seed:number,season:number):number[]{
+function eliteDrawDetails(seed:number,season:number){
  const rng=new Mulberry32Rng(seed+':elite-cup-draw:'+season);
  const semi=rng.nextInt(1,3),otherSemi1=rng.nextInt(3,5),otherSemi2=rng.nextInt(5,7);
- return [0,semi,rng.next()<0.5?otherSemi1:otherSemi2];
+ return {semi,otherSemi1,otherSemi2,final:rng.next()<0.5?otherSemi1:otherSemi2};
 }
+function eliteDraw(seed:number,season:number):number[]{const d=eliteDrawDetails(seed,season);return [0,d.semi,d.final];}
 export interface CupReceipt { season:number; round:0|1|2; tier?:CupTier; match:PracticeMatch; cashCents:number; xp:number; settledAtMs:number; }
-export interface CupEdition {season:number; finalist:0|1; tier?:CupTier; partnerId?:string; draw?:number[]; results:CupReceipt[];}
+export interface CupEdition {season:number; finalist:0|1; tier?:CupTier; partnerId?:string; draw?:number[]; withdrawn?:true; results:CupReceipt[];}
 export interface CupProgress {entered:number;titles:number;finals:number;eliteTitles?:number;latest:CupEdition;}
 export function cupSeason(s:AthleteState){return Math.floor(s.league.totalPlayed/3);}
 export function cupQualified(s:AthleteState){return cupSeason(s)>=2&&s.league.totalWins>=3;}
 export function eliteQualified(s:AthleteState){return cupSeason(s)>=4&&s.league.totalWins>=7&&(s.story.cup?.titles??0)-(s.story.cup?.eliteTitles??0)>=1;}
-export function cupFinished(e:CupEdition){return e.results.length===cupRoundCount(e.tier)||e.results.some(r=>r.match.winner==='opponent_pair');}
+export function cupFinished(e:CupEdition){return e.withdrawn===true||e.results.length===cupRoundCount(e.tier)||e.results.some(r=>r.match.winner==='opponent_pair');}
 export function cupRival(e:CupEdition,round=e.results.length){return e.tier==='elite'?ELITE_RIVALS[e.draw?.[round]??0]!:round===0?SEMI:FINALISTS[e.finalist];}
 export function cupEntryAvailable(s:AthleteState){
  const p=s.story.cup;
@@ -50,6 +51,28 @@ export function enterCup(s:AthleteState,tier:CupTier='regional'):{state:AthleteS
  const finalist=(rng.next()<0.5?0:1) as 0|1;
  const cup:CupProgress={entered:(old?.entered??0)+1,titles:old?.titles??0,finals:old?.finals??0,eliteTitles:old?.eliteTitles??0,latest:{season,finalist,tier,partnerId:s.selectedPartnerId,...(tier==='elite'?{draw:eliteDraw(s.createdAtMs,season)}:{}),results:[]}};
  return {state:{...s,story:{...s.story,cup}}};
+}
+export function withdrawCup(s:AthleteState):AthleteState{
+ const p=s.story.cup;
+ if(!p||cupFinished(p.latest))return s;
+ return {...s,story:{...s.story,cup:{...p,latest:{...p.latest,withdrawn:true}}}};
+}
+export interface BracketMatch {label:string;left:string;right:string;advance?:string;score?:string;}
+export function cupBracket(s:AthleteState,e:CupEdition):{round:string;matches:BracketMatch[]}[]{
+ const your=(round:number,right:string):BracketMatch=>{
+  const result=e.results[round],lost=e.results.slice(0,round).some(r=>r.match.winner==='opponent_pair');
+  return {label:'Your path',left:lost?'Not reached':'Your pair',right,
+   ...(result?{advance:result.match.winner==='player_pair'?'Your pair':right,score:result.match.finalScore.gamesPlayer+'-'+result.match.finalScore.gamesOpponent}:{})};
+ };
+ if(e.tier!=='elite'){
+  return [{round:'Semifinals',matches:[your(0,SEMI.name),{label:'Other pairs',left:FINALISTS[0].name,right:FINALISTS[1].name,...(e.results.length?{advance:FINALISTS[e.finalist].name}:{})}]},
+   {round:'Final',matches:[your(1,e.results.length?FINALISTS[e.finalist].name:'Other semifinal winner')]}];
+ }
+ const d=eliteDrawDetails(s.createdAtMs,e.season),name=(i:number)=>ELITE_RIVALS[i]!.name;
+ const other=(label:string,a:number,b:number,w:number,visible:boolean):BracketMatch=>({label,left:name(a),right:name(b),...(visible?{advance:name(w)}:{})});
+ return [{round:'Quarterfinals',matches:[your(0,name(0)),other('Other pairs',1,2,d.semi,e.results.length>=1),other('Other pairs',3,4,d.otherSemi1,e.results.length>=1),other('Other pairs',5,6,d.otherSemi2,e.results.length>=1)]},
+  {round:'Semifinals',matches:[your(1,e.results.length?name(d.semi):'Quarterfinal winner'),{label:'Other pairs',left:e.results.length?name(d.otherSemi1):'Quarterfinal winner',right:e.results.length?name(d.otherSemi2):'Quarterfinal winner',...(e.results.length>=2?{advance:name(d.final)}:{})}]},
+  {round:'Final',matches:[your(2,e.results.length>=2?name(d.final):'Other semifinal winner')]}];
 }
 export function cupBlocker(s:AthleteState):string|undefined{
  const e=s.story.cup?.latest;
@@ -80,6 +103,7 @@ export function validCup(raw:unknown,s:AthleteState):raw is CupProgress{
  const p=raw as CupProgress,e=p.latest;
  if(!e||!Number.isSafeInteger(e.season)||e.season<2||e.season>cupSeason(s)||!cupQualified(s)||![0,1].includes(e.finalist)||!Array.isArray(e.results)||e.results.length>cupRoundCount(e.tier))return false;
  if(![p.entered,p.titles,p.finals].every(n=>Number.isSafeInteger(n)&&n>=0)||p.entered<1||p.entered>e.season-1||p.finals>p.entered||p.titles>p.finals)return false;
+ if(e.withdrawn!==undefined&&(e.withdrawn!==true||e.results.length===cupRoundCount(e.tier)||e.results.some(r=>r?.match?.winner==='opponent_pair')))return false;
  if(e.tier!==undefined&&!['regional','elite'].includes(e.tier))return false;
  if(e.partnerId!==undefined&&!PARTNERS_CATALOG[e.partnerId])return false;
  if(p.eliteTitles!==undefined&&(!Number.isSafeInteger(p.eliteTitles)||p.eliteTitles<0||p.eliteTitles>p.titles))return false;
