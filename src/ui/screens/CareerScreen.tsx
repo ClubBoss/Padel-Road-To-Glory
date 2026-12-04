@@ -1,3 +1,6 @@
+import { useState } from 'react';
+import { PracticeMatchView } from '../components/PracticeMatchView';
+import { simulatePracticeMatch, type PracticeMatch } from '../../core/match/practiceMatch';
 import { Check, Info, Shield, Users } from 'lucide-react';
 import { useGameStore } from '../../application/store/gameStore';
 import { PARTNERS_CATALOG } from '../../content/catalogs/gameCatalog';
@@ -15,11 +18,15 @@ import { RacketThumbnail } from '../components/RacketThumbnail';
  */
 export function CareerScreen() {
   const state = useGameStore((s) => s.state);
+  const [match, setMatch] = useState<PracticeMatch | null>(null);
+  const [attempt, setAttempt] = useState(0);
   const cmdSetPreferredSide = useGameStore((s) => s.cmdSetPreferredSide);
   const cmdSelectPartner = useGameStore((s) => s.cmdSelectPartner);
 
   const preview = createCourtPracticePreviewSnapshot(state);
   const partners = Object.values(PARTNERS_CATALOG);
+
+  if (match) return <PracticeMatchView match={match} reducedMotion={state.settings.reducedMotion} onClose={() => setMatch(null)} />;
 
   return (
     <div className="flex flex-col flex-1 pb-4">
@@ -37,18 +44,15 @@ export function CareerScreen() {
           <Info className="w-4 h-4 text-[#7AB8EC] shrink-0 mt-0.5" aria-hidden="true" />
           <div className="min-w-0">
             <div className="text-xs font-bold text-[#F5EFE6]">
-              {preview.statusLabel}
+              Doubles practice
             </div>
             <p className="text-[11px] text-[#C6BCB0] leading-snug mt-0.5">
-              Authoritative 2x2 padel match simulation is scheduled for{' '}
-              <strong className="text-[#F5EFE6]">{preview.engineTargetMilestone}</strong>. This
-              formation preview grants <strong className="text-[#E8A449]">$0 · 0 XP · 0 Rating</strong>{' '}
-              and records no career match results.
+              Play a short automatic doubles set with your current athlete, racket and partner. Practice is free and does not record career results.
             </p>
-            <div className="text-[10px] font-mono-nums text-[#8FBCE6] mt-1">
-              Contract {preview.contractVersion} · Reserved: {preview.tacticalReservation.backlogId} (
-              {preview.tacticalReservation.supportedModes.join(' / ')})
-            </div>
+            <button type="button" data-testid="start-practice-match" className="mt-2 min-h-[44px] rounded-xl bg-[#E8A449] text-[#14131A] px-4 py-2 text-xs font-bold"
+              onClick={() => { setMatch(simulatePracticeMatch(state, String(state.createdAtMs) + ':practice:' + attempt)); setAttempt(n => n + 1); }}>
+              Play practice set
+            </button>
           </div>
         </section>
 
