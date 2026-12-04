@@ -47,7 +47,8 @@ export function nextLocalFixture(state: AthleteState) {
   const season = leagueSeason(state);
   const tier = competitionProgress(state).tier;
   const special = tierOpponent(tier.id, state.league.totalPlayed % LOCAL_FIXTURES.length);
-  const boost = Math.min(8, season - 1);
+  // Cap each circuit independently: losses must not create runaway difficulty.
+  const boost = Math.min(tier.id === 'local' ? 2 : tier.id === 'regional' ? 4 : 6, season - 1);
   return { ...base, name: special?.name ?? base.name, rival: special?.rival ?? base.rival, tier: tier.id,
     axes: { power: base.axes.power + boost + (special?.delta.power ?? 0), agility: base.axes.agility + boost + (special?.delta.agility ?? 0), control: base.axes.control + boost + (special?.delta.control ?? 0) },
     prizeCents: base.prizeCents + Math.min(6, season - 1) * 400, ordinal: state.league.totalPlayed };

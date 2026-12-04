@@ -10,8 +10,10 @@ describe('Long career and save integrity', () => {
       { axis: 'agility', drill: 'train_park_run', plan: 'patient_defense', background: 'club_intern' },
       { axis: 'control', drill: 'train_wall_drills', plan: 'balanced', background: 'weekend_recreational' },
     ] as const;
-    for (const route of routes) {
-      let now = 1000;
+    const totals: Record<string, { wins: number; runs: number; champions: number }> = {};
+    for (const route of routes) for (let seed = 0; seed < 5; seed++) {
+      const startMs = 1000 + seed * 1000000;
+      let now = startMs;
       let state: AthleteState = { ...createInitialAthleteState(route.background, now), careerStarted: true };
       const act = (id: string) => {
         const result = startActivity(state, id, now);
@@ -38,8 +40,18 @@ describe('Long career and save integrity', () => {
         state = parseAndVerifyEnvelope(raw).state!;
         expect(playLocalFixture(state, fixture.id, now, ordinal).state).toBe(state);
       }
-      console.log('CAREER PATH: ' + JSON.stringify({ axis: route.axis, wins: state.league.totalWins, level: state.careerLevel, cashCents: state.economy.cashCents, axes: state.axes, minutes: (now - 1000) / 60000 }));
+      const aggregate = totals[route.axis] ?? { wins: 0, runs: 0, champions: 0 };
+      aggregate.wins += state.league.totalWins; aggregate.runs++;
+      aggregate.champions += Number(state.league.totalWins >= 7);
+      totals[route.axis] = aggregate;
+      console.log('CAREER PATH: ' + JSON.stringify({ axis: route.axis, seed, wins: state.league.totalWins, level: state.careerLevel, cashCents: state.economy.cashCents, axes: state.axes, minutes: (now - startMs) / 60000 }));
     }
+    for (const stats of Object.values(totals)) {
+      expect(stats.wins).toBeGreaterThan(0);
+      expect(stats.wins).toBeLessThan(stats.runs * 30);
+      expect(stats.champions).toBeGreaterThan(0);
+    }
+    console.log('CAREER AGGREGATE: ' + JSON.stringify(totals));
   });
   it('rejects forged score progression, envelope mismatch, and invalid readiness', () => {
     const s = { ...createInitialAthleteState('cafe_runner', 1000), careerStarted: true };
