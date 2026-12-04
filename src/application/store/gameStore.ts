@@ -162,6 +162,7 @@ function buildRoomSnapshot(
     (d) => d.status === 'ordered' || d.status === 'in_transit',
   );
 
+  const visual = athleteVisualProgress(state);
   const isOffHome = Boolean(activeAct && activeAct.location !== 'home');
   const effectiveCamera: RoomCameraMode = isOffHome ? cameraMode : 'my_room';
 
@@ -180,8 +181,9 @@ function buildRoomSnapshot(
     reducedMotion: state.settings.reducedMotion,
     cameraMode: effectiveCamera,
     clockHour: new Date(nowMs).getHours(),
-    careerMedals: athleteVisualProgress(state).medals,
-    careerSeasons: athleteVisualProgress(state).completedSeasons,
+    kitStage: visual.kitStage,
+    careerMedals: visual.medals,
+    careerSeasons: visual.completedSeasons,
   };
 }
 
@@ -556,10 +558,11 @@ export const useGameStore = create<GameStoreState>((set, get) => ({
       return;
     }
     const act = ACTIVITIES_CATALOG[activityId];
+    const cameraMode = act && act.location !== 'home' ? 'follow_athlete' : 'my_room';
     soundFx.playTone('tap');
     recordDiagnostic('activity_started', activityId, nowMs);
-    set({ state: res.state, nowMs, roomCameraMode: 'my_room' });
-    publishRoomSnapshot(res.state, nowMs, 'my_room');
+    set({ state: res.state, nowMs, roomCameraMode: cameraMode });
+    publishRoomSnapshot(res.state, nowMs, cameraMode);
     get().pushToast(`Started ${act?.name ?? activityId}`, 'info');
     scheduleSave(get, set);
   },

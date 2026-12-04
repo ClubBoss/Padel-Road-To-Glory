@@ -171,6 +171,7 @@ export function WorldScreen() {
               const inTransit = hasActiveDeliveryForItem(state, item.id);
               const check = canOrderEquipment(state, item.id);
               const diffLines = previewEquipmentInstall(state, item.id);
+              const currentRacket = EQUIPMENT_CATALOG[state.equippedItems.racket];
               const thumbUrl = getEquipmentThumbnailUrl(item.spriteKey);
               const focused = shopFocusItemId === item.id;
 
@@ -220,13 +221,23 @@ export function WorldScreen() {
                   <p className="text-xs text-[#C6BCB0] leading-snug">{item.description}</p>
 
                   {diffLines.length > 0 && !equipped && (
-                    <div className="rounded-lg padel-inset border px-3 py-2 flex flex-col gap-1">
+                    <details className="equipment-compare padel-inset border rounded-lg" data-testid={'compare-' + item.id}>
+                      <summary>{item.racketSpecs ? 'Compare with equipped racket' : 'See upgrade effects'}</summary>
+                      {item.racketSpecs && currentRacket?.racketSpecs && <div className="equipment-rackets">
+                        <div><RacketThumbnail style={currentRacket.racketSpecs.visualStyle} size={46}/><span>Equipped</span>
+                          <strong>{currentRacket.name}</strong><span>{currentRacket.racketSpecs.weightGrams} g</span>
+                        </div>
+                        <div><RacketThumbnail style={item.racketSpecs.visualStyle} size={46}/><span>Candidate</span>
+                          <strong>{item.name}</strong><span>{item.racketSpecs.weightGrams} g</span>
+                        </div>
+                      </div>}
+                      <div className="flex flex-col gap-1 px-3 pb-2">
                       {diffLines.map((line) => (
                         <div
                           key={line.label}
                           className="flex items-center justify-between gap-2 text-[11px]"
                         >
-                          <span className="text-[#C6BCB0] truncate">
+                          <span className="text-[#C6BCB0]">
                             {line.label}:{' '}
                             <span className="font-mono-nums text-[#8E857B]">
                               {line.currentDisplay} → {line.nextDisplay}
@@ -241,7 +252,8 @@ export function WorldScreen() {
                           </span>
                         </div>
                       ))}
-                    </div>
+                      </div>
+                    </details>
                   )}
 
                   {item.racketSpecs && (

@@ -1,5 +1,5 @@
 {
-  "manifestVersion": "1.1.0-w07",
+  "manifestVersion": "1.2.0-w08",
   "productId": "padel-road-to-glory",
   "project": "Padel: Road to Glory",
   "policy": "Runtime visual assets are local rasters or code-authored pixel art. No runtime generation, external art URLs or reference files are shipped.",
@@ -43,10 +43,55 @@
       "source": "W07 generated original background, cropped or scaled for runtime; see docs/w07-visual-redesign.md"
     },
     {
-      "id": "w07_court_players",
-      "type": "code-authored-vector",
-      "source": "src/ui/components/RallyCourt.tsx",
-      "license": "Original project code-authored visual asset"
+      "id": "w08_living_athletes",
+      "type": "pixel-art-png-atlas",
+      "path": "/assets/w08/athletes.png",
+      "width": 912,
+      "height": 468,
+      "source": "Hand-authored pixel shapes and palettes in scripts/build-living-athlete-art.py; 19 poses by 9 identities",
+      "license": "Original project art"
+    },
+    {
+      "id": "w08_active_roster_portraits",
+      "type": "pixel-art-png-sprites",
+      "path": "/assets/w08/*-portrait.png",
+      "width": 48,
+      "height": 48,
+      "count": 7,
+      "source": "Original palette-matched portraits exported by scripts/build-living-athlete-art.py",
+      "license": "Original project art"
+    },
+    {
+      "id": "w08_cafe",
+      "type": "pixel-style-webp",
+      "path": "/assets/w08/cafe.webp",
+      "width": 672,
+      "height": 448,
+      "source": "W08 original generated location atlas export. See docs/w08-living-athlete.md."
+    },
+    {
+      "id": "w08_gym",
+      "type": "pixel-style-webp",
+      "path": "/assets/w08/gym.webp",
+      "width": 672,
+      "height": 448,
+      "source": "W08 original generated location atlas export. See docs/w08-living-athlete.md."
+    },
+    {
+      "id": "w08_park",
+      "type": "pixel-style-webp",
+      "path": "/assets/w08/park.webp",
+      "width": 672,
+      "height": 448,
+      "source": "W08 original generated location atlas export. See docs/w08-living-athlete.md."
+    },
+    {
+      "id": "w08_street",
+      "type": "pixel-style-webp",
+      "path": "/assets/w08/street.webp",
+      "width": 672,
+      "height": 448,
+      "source": "W08 original generated location atlas export. See docs/w08-living-athlete.md."
     }
   ],
   "excludedFromProductionBundle": [

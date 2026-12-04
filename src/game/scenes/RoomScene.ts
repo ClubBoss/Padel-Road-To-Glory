@@ -1,5 +1,8 @@
 import Phaser from 'phaser';
 import {
+  ATHLETE_SHEET, FEET_Y, FRAME_HEIGHT, FRAME_WIDTH, athleteFrame, heroArt, type AthletePose,
+} from '../assets/livingAthleteArt';
+import {
   ensurePadelProceduralTextures,
   type PadelProceduralTextures,
 } from '../assets/pixelRoomRenderer';
@@ -10,16 +13,16 @@ import {
   type RoomSceneSnapshot,
 } from '../bridge/gameBridge';
 
-/**
- * Cozy 16-bit Pixel-Art Athlete Home Scene for Padel: Road to Glory.
- * Features:
- * - Modest athlete apartment with interactive Bed, Tactics Desk, Home Gear, Decor,
- *   Wall Racket Rack (dynamically reflects equipped Starter / Light Control / Balanced Hybrid / Heavy Power racket),
- *   Padel Sports Bag by the door, and live Parcel Delivery box.
- * - Strict Character/Player separation: when the athlete is away on a shift, park run,
- *   gym session, or court drill, the hero is hidden in the apartment (never duplicated!)
- *   unless the player switches the view-only camera toggle to Follow.
- */
+const LOCATIONS = {
+  cafe: { x: 216, y: 363, frames: ['barista', 'work_reach'] },
+  gym: { x: 310, y: 380, frames: ['lift', 'lift_high'] },
+  park: { x: 277, y: 368, frames: ['run', 'run_stride'] },
+  street: { x: 327, y: 371, frames: ['run_stride', 'run'] },
+  court: { x: 337, y: 352, frames: ['ready', 'swing', 'step'] },
+} as const;
+
+const ATHLETE_TEXTURE = 'living-athlete';
+
 export class RoomScene extends Phaser.Scene {
   private unsubscribe?: () => void;
   private latestSnapshot: RoomSceneSnapshot | null = null;
@@ -38,14 +41,18 @@ export class RoomScene extends Phaser.Scene {
   private sportsBagImg!: Phaser.GameObjects.Image;
   private parcelHotspot!: Phaser.GameObjects.Zone;
   private parcelImg!: Phaser.GameObjects.Image;
-  private heroImg!: Phaser.GameObjects.Image;
+  private heroImg!: Phaser.GameObjects.Sprite;
+  private homeShadow!: Phaser.GameObjects.Ellipse;
   private followBgImg!: Phaser.GameObjects.Image;
-  private followCaption!: Phaser.GameObjects.Text;
+  private followHero!: Phaser.GameObjects.Sprite;
+  private followShadow!: Phaser.GameObjects.Ellipse;
   private eveningTint!: Phaser.GameObjects.Rectangle;
   private careerDisplay!: Phaser.GameObjects.Graphics;
-  private floatTweenTime = 0;
+  private poseTime = 0;
+  private frames: readonly AthletePose[] = ['idle'];
+  private lastPoseKey = '';
   private readonly systemMotion = window.matchMedia('(prefers-reduced-motion: reduce)');
-  private heroBaseY = 360;
+
 
   constructor() {
     super('RoomScene');
@@ -53,7 +60,11 @@ export class RoomScene extends Phaser.Scene {
 
   preload(): void {
     this.load.image('w07_home', '/assets/w07/home.webp');
-    for (const asset of ROOM_SPRITE_ASSETS) {
+    this.load.spritesheet(ATHLETE_TEXTURE, ATHLETE_SHEET, { frameWidth: FRAME_WIDTH, frameHeight: FRAME_HEIGHT });
+    for (const location of Object.keys(LOCATIONS)) {
+      this.load.image('w08_' + location, location === 'court' ? '/assets/w07/court.webp' : '/assets/w08/' + location + '.webp');
+    }
+    for (const asset of ROOM_SPRITE_ASSETS.filter(asset => !/^(vignette_|hero_|room_shell$)/.test(asset.id))) {
       if (!this.textures.exists(asset.id)) {
         this.load.image(asset.id, asset.url);
       }
@@ -95,8 +106,9 @@ export class RoomScene extends Phaser.Scene {
     this.roomContainer.add(this.chairImg);
 
     // 6. Athlete Protagonist
-    this.heroImg = this.add.image(305, 360, 'hero_idle').setOrigin(0.5, 0.85).setDepth(38);
-    this.roomContainer.add(this.heroImg);
+    this.homeShadow = this.add.ellipse(305, 360, 46, 12, 0x231a26, 0.48);
+    this.heroImg = this.add.sprite(305, 360, ATHLETE_TEXTURE).setOrigin(0.5, FEET_Y / FRAME_HEIGHT).setScale(1.62);
+    this.roomContainer.add([this.homeShadow, this.heroImg]);
 
     // 7. Tactics Desk & Video Screen
     this.deskImg = this.add.image(460, 335, 'desk_t1').setOrigin(0.5, 0.82).setDepth(44);
@@ -137,24 +149,10 @@ export class RoomScene extends Phaser.Scene {
     this.addHotspot(78, 374, 84, 84, 'door');
     this.addHotspot(229, 379, 84, 84, 'parcel');
 
-    // 12. Follow-Athlete View Container (strictly view-only off-home vignette)
-    const followFrame = this.add
-      .rectangle(STAGE_W / 2, STAGE_H / 2, STAGE_W - 36, STAGE_H - 36, 0x1b1828, 1)
-      .setStrokeStyle(3, 0xe8a449, 0.75);
-    this.followBgImg = this.add
-      .image(STAGE_W / 2, STAGE_H / 2 - 8, 'vignette_barista')
-      .setOrigin(0.5, 0.5)
-      .setDisplaySize(460, 344);
-    const captionBg = this.add.rectangle(STAGE_W / 2, STAGE_H - 42, 340, 32, 0x14131a, 0.9);
-    this.followCaption = this.add
-      .text(STAGE_W / 2, STAGE_H - 42, 'On Location', {
-        fontFamily: 'system-ui, -apple-system, sans-serif',
-        fontSize: '15px',
-        fontStyle: 'bold',
-        color: '#F5EFE6',
-      })
-      .setOrigin(0.5, 0.5);
-    this.followContainer.add([followFrame, this.followBgImg, captionBg, this.followCaption]);
+    this.followBgImg = this.add.image(STAGE_W / 2, STAGE_H / 2, 'w08_cafe');
+    this.followShadow = this.add.ellipse(216, 363, 46, 12, 0x16252c, 0.55);
+    this.followHero = this.add.sprite(216, 363, ATHLETE_TEXTURE).setOrigin(0.5, FEET_Y / FRAME_HEIGHT).setScale(2.05);
+    this.followContainer.add([this.followBgImg, this.followShadow, this.followHero]);
 
     this.isReady = true;
     this.unsubscribe = gameBridge.subscribeRoomSnapshot((snap) => {
@@ -224,55 +222,58 @@ export class RoomScene extends Phaser.Scene {
     const isEvening = snap.clockHour >= 19 || snap.clockHour < 6;
     this.eveningTint.setAlpha(isEvening ? 0.14 : 0.04);
 
-    const isAway = Boolean(snap.activeCategory && snap.activeLocation !== 'home');
+    const location = snap.activeLocation;
+    const isAway = Boolean(snap.activeCategory && location !== 'home');
+    const following = isAway && location !== 'home' && snap.cameraMode === 'follow_athlete';
+    this.roomContainer.setVisible(!following);
+    this.followContainer.setVisible(following);
+    this.heroImg.setVisible(!isAway);
+    this.homeShadow.setVisible(!isAway && snap.activeCategory !== 'rest');
 
-    if (isAway && snap.cameraMode === 'follow_athlete') {
-      this.roomContainer.setVisible(false);
-      this.followContainer.setVisible(true);
+    const poseKey = [snap.activeActivityId, snap.cameraMode, snap.kitStage, snap.reducedMotion].join(':');
+    if (poseKey === this.lastPoseKey) return;
+    this.lastPoseKey = poseKey;
+    this.poseTime = 0;
 
-      if (snap.activeLocation === 'cafe') {
-        this.followBgImg.setTexture('vignette_barista').setDisplaySize(460, 344);
-      } else if (snap.activeLocation === 'street') {
-        this.followBgImg.setTexture('vignette_courier').setDisplaySize(460, 344);
-      } else if (snap.activeLocation === 'court') {
-        this.followBgImg.setTexture(this.procTextures.vignetteCourt).setDisplaySize(460, 344);
-      } else if (snap.activeLocation === 'park') {
-        this.followBgImg.setTexture(this.procTextures.vignettePark).setDisplaySize(460, 344);
-      } else {
-        this.followBgImg.setTexture(this.procTextures.vignetteGym).setDisplaySize(460, 344);
-      }
-      this.followCaption.setText(snap.activeLabel ? `Following · ${snap.activeLabel}` : 'On Location');
-      return;
-    }
-
-    this.roomContainer.setVisible(true);
-    this.followContainer.setVisible(false);
-
-    // Never duplicate hero: hide hero in room whenever away on an off-home shift/drill
-    if (isAway) {
-      this.heroImg.setVisible(false);
-      return;
-    }
-
-    this.heroImg.setVisible(true);
-    if (snap.activeCategory === 'rest') {
-      this.heroImg.setTexture('hero_rest').setPosition(151, 301);
+    if (following) {
+      const scene = LOCATIONS[location];
+      this.followBgImg.setTexture('w08_' + location);
+      this.followBgImg.setDisplaySize(location === 'court' ? STAGE_W : 672, location === 'court' ? 634 : STAGE_H);
+      this.followHero.setPosition(scene.x, scene.y);
+      this.followShadow.setPosition(scene.x, scene.y);
+      this.frames = snap.activeCategory === 'food' ? ['eat', 'eat_sip']
+        : snap.activeActivityId === 'rest_club_social' ? ['idle']
+        : snap.activeCategory === 'rest' ? ['stretch', 'idle'] : scene.frames;
+    } else if (snap.activeCategory === 'rest') {
+      this.heroImg.setPosition(151, 310);
+      this.frames = ['rest'];
     } else if (snap.activeCategory === 'food') {
-      this.heroImg.setTexture('hero_eat').setPosition(308, 365);
+      this.heroImg.setPosition(308, 365);
+      this.frames = ['eat', 'eat_sip'];
     } else if (snap.activeCategory === 'training') {
-      this.heroImg.setTexture('hero_study').setPosition(390, 360);
+      this.heroImg.setPosition(390, 360);
+      this.frames = ['study', 'idle'];
     } else {
-      this.heroImg.setTexture('hero_idle').setPosition(304, 360);
+      this.heroImg.setPosition(304, 360);
+      this.frames = ['idle'];
     }
-    this.heroBaseY = this.heroImg.y;
+    this.homeShadow.setPosition(this.heroImg.x, this.heroImg.y);
+    this.drawPose(snap.kitStage, 0);
+  }
+
+  private drawPose(kitStage: number, index: number): void {
+    const sprite = this.followContainer.visible ? this.followHero : this.heroImg;
+    const pose = this.frames[index] ?? 'idle';
+    const frame = athleteFrame(heroArt(kitStage), pose).index;
+    if (String(sprite.frame.name) !== String(frame)) sprite.setFrame(frame);
+    if (this.game.canvas.dataset.athletePose !== pose) this.game.canvas.dataset.athletePose = pose;
   }
 
   update(_time: number, delta: number): void {
-    if (!this.isReady || !this.sys || !this.sys.isActive() || this.latestSnapshot?.reducedMotion || this.systemMotion.matches) return;
-    this.floatTweenTime += delta * 0.003;
-    if (this.heroImg.visible) {
-      const bob = Math.sin(this.floatTweenTime) * 1.4;
-      this.heroImg.y = Math.round(this.heroBaseY + bob);
-    }
+    const snap = this.latestSnapshot;
+    if (!this.isReady || !this.sys.isActive() || !snap || this.frames.length < 2) return;
+    const still = snap.reducedMotion || this.systemMotion.matches;
+    this.poseTime = still ? 0 : this.poseTime + delta;
+    this.drawPose(snap.kitStage, Math.floor(this.poseTime / 360) % this.frames.length);
   }
 }

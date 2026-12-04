@@ -4,6 +4,7 @@ import { gameBridge } from '../../game/bridge/gameBridge';
 
 interface PhaserCanvasHostProps {
   className?: string;
+  label: string;
 }
 
 /**
@@ -11,7 +12,7 @@ interface PhaserCanvasHostProps {
  * Strictly pixelArt nearest-neighbor scaled inside a 576x448 stage, with an instant cozy placeholder
  * until the Phaser scene signals ready so players never see a blank dark rectangle during boot.
  */
-export function PhaserCanvasHost({ className = '' }: PhaserCanvasHostProps) {
+export function PhaserCanvasHost({ className = '', label }: PhaserCanvasHostProps) {
   const hostRef = useRef<HTMLDivElement | null>(null);
   const [sceneReady, setSceneReady] = useState(false);
 
@@ -70,7 +71,7 @@ export function PhaserCanvasHost({ className = '' }: PhaserCanvasHostProps) {
       data-testid="room-phaser-host"
       data-phaser-ready={sceneReady ? 'true' : 'false'}
       role="group"
-      aria-label="Interactive athlete apartment"
+      aria-label={label}
       className={`relative w-full aspect-[576/448] overflow-hidden select-none bg-[#161420] ${className}`}
     >
       <div ref={hostRef} className="w-full h-full" />

@@ -32,6 +32,7 @@ export interface RoomSceneSnapshot {
   reducedMotion: boolean;
   cameraMode: RoomCameraMode;
   clockHour: number;
+  kitStage: number;
   careerMedals: number;
   careerSeasons: number;
 }

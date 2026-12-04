@@ -67,7 +67,7 @@ export function App() {
           onOpenCondition={() => setConditionOpen(true)}
         />
 
-        <ActiveActivityBar />
+        {activeTab !== 'home' && <ActiveActivityBar /> }
 
         {/* Read-Only Safety Banner (Future Schema or Cross-Tab Conflict) */}
         {(futureSchemaLocked || multiTabConflict) && storageNotice && (

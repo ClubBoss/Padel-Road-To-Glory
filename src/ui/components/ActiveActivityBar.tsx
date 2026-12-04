@@ -16,7 +16,7 @@ function formatSec(ms: number): string {
  * Shows honest progress units, credited vs expected rewards, view-only Follow/My Room toggle
  * when the athlete is away, and a quiet Stop control.
  */
-export function ActiveActivityBar() {
+export function ActiveActivityBar({ embedded = false }: { embedded?: boolean }) {
   const state = useGameStore((s) => s.state);
   const nowMs = useGameStore((s) => s.nowMs);
   const activeTab = useGameStore((s) => s.activeTab);
@@ -45,7 +45,7 @@ export function ActiveActivityBar() {
   return (
     <div
       data-testid="active-activity-bar"
-      className="sticky top-[61px] z-20 bg-[#1B1828]/96 border-b border-[#E8A449]/25 px-3 py-2 flex flex-col gap-1.5 shrink-0"
+      className={(embedded ? 'activity-scene-bar' : 'activity-scene-bar sticky top-[61px] z-20') + ' shrink-0'}
     >
       <div className="flex items-center justify-between gap-2">
         <div className="flex items-center gap-2 min-w-0">
@@ -76,7 +76,7 @@ export function ActiveActivityBar() {
                   roomCameraMode === 'my_room' ? 'follow_athlete' : 'my_room',
                 )
               }
-              className="min-h-[36px] px-2.5 rounded-lg bg-[#272338] hover:bg-[#322D47] border border-[#FFE8C8]/14 text-[11px] font-semibold text-[#F5EFE6] inline-flex items-center gap-1 transition-colors"
+              className="min-h-[44px] px-2.5 rounded-lg padel-control text-[11px] font-semibold text-[#F5EFE6] inline-flex items-center gap-1 transition-colors"
             >
               {roomCameraMode === 'my_room' ? (
                 <>
@@ -96,7 +96,7 @@ export function ActiveActivityBar() {
             type="button"
             onClick={cmdStopActivity}
             aria-label={`Stop ${act.name}`}
-            className="min-h-[36px] px-2.5 rounded-lg border border-[#FFE8C8]/15 hover:bg-[#2B202A] text-[11px] font-semibold text-[#E37A74] inline-flex items-center gap-1 transition-colors"
+            className="min-h-[44px] px-2.5 rounded-lg border border-[#FFE8C8]/15 hover:bg-[#2B202A] text-[11px] font-semibold text-[#E37A74] inline-flex items-center gap-1 transition-colors"
           >
             <Square className="w-3 h-3" aria-hidden="true" />
             <span>Stop</span>
@@ -104,7 +104,7 @@ export function ActiveActivityBar() {
         </div>
       </div>
 
-      <div className="h-1.5 w-full rounded-full bg-[#2A263A] overflow-hidden">
+      <div className="h-1.5 w-full rounded-full bg-[#31413d] overflow-hidden" role="progressbar" aria-label={act.shortLabel + " progress"} aria-valuenow={pct}>
         <div
           className="h-full bg-[#E8A449] transition-[width] duration-300"
           style={{ width: `${pct}%` }}

@@ -2,6 +2,7 @@ import { BatteryCharging, Coins, Flame } from 'lucide-react';
 import { useGameStore } from '../../application/store/gameStore';
 import { formatCashCents } from '../../core/economy/ledger';
 import { getReadinessStatus } from '../../core/needs/needs';
+import { athleteVisualProgress } from '../../core/progression/visualProgress';
 import { NpcPortrait } from './NpcPortrait';
 
 interface TopStatusBarProps {
@@ -29,7 +30,7 @@ export function TopStatusBar({ onOpenProfile, onOpenCondition }: TopStatusBarPro
         aria-label="Open athlete profile and settings"
         className="min-h-[44px] pr-1.5 rounded-xl flex items-center gap-2 text-left hover:bg-[#1F1C2B] transition-colors min-w-0"
       >
-        <NpcPortrait portraitKey="portrait_hero" alt={state.athleteName} size={34} />
+        <NpcPortrait portraitKey="portrait_hero" alt="" size={34} kitStage={athleteVisualProgress(state).kitStage} />
         <div className="min-w-0">
           <div className="text-xs font-bold text-[#F5EFE6] truncate">{state.athleteName}</div>
           <div className="text-[10px] sm:text-[11px] font-mono-nums text-[#B5ABA0] leading-tight whitespace-nowrap">

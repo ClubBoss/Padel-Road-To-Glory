@@ -23,7 +23,7 @@ class SoundFxService {
     return this.ctx;
   }
 
-  playTone(kind: 'tap' | 'coin' | 'chime' | 'racket' | 'error'): void {
+  playTone(kind: 'tap' | 'coin' | 'chime' | 'racket' | 'glass' | 'point' | 'error'): void {
     const ctx = this.ensureContext();
     if (!ctx) return;
     try {
@@ -58,6 +58,15 @@ class SoundFxService {
         gain.gain.exponentialRampToValueAtTime(0.001, now + 0.3);
         osc.start(now);
         osc.stop(now + 0.31);
+      } else if (kind === 'glass' || kind === 'point') {
+        osc.type = 'sine';
+        const glass = kind === 'glass';
+        osc.frequency.setValueAtTime(glass ? 1450 : 466, now);
+        osc.frequency.exponentialRampToValueAtTime(glass ? 960 : 622, now + 0.065);
+        gain.gain.setValueAtTime(glass ? 0.025 : 0.043, now);
+        gain.gain.exponentialRampToValueAtTime(0.001, now + 0.12);
+        osc.start(now);
+        osc.stop(now + 0.125);
       } else if (kind === 'racket') {
         osc.type = 'triangle';
         osc.frequency.setValueAtTime(340, now);

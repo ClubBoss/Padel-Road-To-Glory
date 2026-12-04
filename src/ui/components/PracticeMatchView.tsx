@@ -1,6 +1,8 @@
 import { advancePlaybackPoint, highlightPoints, nextPlaybackPoint } from '../../core/match/highlights';
+import { Info } from 'lucide-react';
 import { RallyCourt } from './RallyCourt';
-import { useEffect, useState } from 'react';
+import { soundFx } from '../../adapters/audio/soundFx';
+import { useEffect, useRef, useState } from 'react';
 import { cupName,cupRoundName,cupRoundCount,type CupReceipt } from '../../core/match/regionalCup';
 import type { CareerMatchReceipt } from '../../core/match/localLeague';
 import { formatCashCents } from '../../core/economy/ledger';
@@ -8,8 +10,8 @@ import { initialPracticeScore, type PracticeMatch } from '../../core/match/pract
 
 const buttonStyle = 'min-h-[44px] rounded-xl px-3 py-2 text-xs font-bold padel-control';
 
-export function PracticeMatchView({ match, reducedMotion, onClose, receipt, cupReceipt }: {
-  match: PracticeMatch; reducedMotion: boolean; onClose: () => void; receipt?: CareerMatchReceipt; cupReceipt?:CupReceipt;
+export function PracticeMatchView({ match, kitStage, reducedMotion, onClose, receipt, cupReceipt }: {
+  match: PracticeMatch; kitStage: number; reducedMotion: boolean; onClose: () => void; receipt?: CareerMatchReceipt; cupReceipt?:CupReceipt;
 }) {
   const [shown, setShown] = useState(0);
   const [playing, setPlaying] = useState(!reducedMotion);
@@ -33,7 +35,19 @@ export function PracticeMatchView({ match, reducedMotion, onClose, receipt, cupR
     return () => window.clearTimeout(timer);
   }, [playing, done, shown, step, speed, upcoming, match.events, holding, highlightMode]);
   const event = match.events[shown - 1];
-  const restart = (keyPoints: boolean) => { setHighlightMode(keyPoints); setShown(0); setStep(0); setHolding(false); setPlaying(!reducedMotion); };
+  const playedCue = useRef<string | undefined>(undefined);
+  useEffect(() => {
+    if (!playing || speed === 4 || document.hidden) return;
+    const cue = holding && event ? 'point:' + shown : activeStroke ? 'stroke:' + shown + ':' + step : undefined;
+    if (!cue || cue === playedCue.current) return;
+    const timer = window.setTimeout(() => {
+      if (document.hidden) return;
+      playedCue.current = cue;
+      soundFx.playTone(holding ? 'point' : activeStroke?.shot === 'glass_return' ? 'glass' : 'racket');
+    }, holding ? 0 : 62 / speed);
+    return () => window.clearTimeout(timer);
+  }, [activeStroke, event, holding, playing, shown, speed, step]);
+  const restart = (keyPoints: boolean) => { playedCue.current = undefined; setHighlightMode(keyPoints); setShown(0); setStep(0); setHolding(false); setPlaying(!reducedMotion); };
   const score = event?.scoreAfter ?? initialPracticeScore();
   const results = match.events.slice(0, shown);
   const won = results.filter(e => e.winningPair === 'player_pair').length;
@@ -68,17 +82,27 @@ export function PracticeMatchView({ match, reducedMotion, onClose, receipt, cupR
   return (
     <section className="flex flex-col gap-3 px-3 py-3 text-[#F5EFE6]" data-testid="practice-match">
       <div className="flex items-center justify-between gap-2">
-        <div><h2 className="text-base font-bold">{cupReceipt ? cupName(cupReceipt.tier)+' - '+cupRoundName(cupReceipt.tier,cupReceipt.round) : receipt ? (receipt.competitionName ?? 'Local league') : 'Club practice'}</h2>
-          <p className="text-xs text-[#B5ABA0]">Short set to 4, golden point, tiebreak at 4-4. {receipt || cupReceipt ? 'Result saved before playback.' : 'No career rewards.'} {match.plan ? 'Plan: ' + match.plan.replaceAll('_', ' ') + '.' : ''}</p></div>
-        <button type="button" onClick={onClose} className={buttonStyle}>Formation</button>
+        <div className="min-w-0">
+          <h2 className="text-base font-bold">{cupReceipt ? cupName(cupReceipt.tier)+' - '+cupRoundName(cupReceipt.tier,cupReceipt.round) : receipt ? (receipt.competitionName ?? 'Local league') : 'Club practice'}</h2>
+          {match.plan && <p className="text-xs text-[var(--padel-muted)]">Plan: {match.plan.replaceAll('_', ' ')}</p>}
+        </div>
+        <div className="flex items-center gap-1 shrink-0">
+          <details className="match-rules">
+            <summary aria-label="Match rules" title="Match rules" className="padel-control">
+              <Info size={17} aria-hidden="true"/>
+            </summary>
+            <p>Short set to 4, golden point, tiebreak at 4-4. {receipt || cupReceipt ? 'Result saved before playback.' : 'No career rewards.'}</p>
+          </details>
+          <button type="button" onClick={onClose} className={buttonStyle}>Formation</button>
+        </div>
       </div>
       <div className="flex items-center gap-1" role="group" aria-label="Playback mode"><button type="button" aria-pressed={!highlightMode} onClick={() => restart(false)} className={buttonStyle + (!highlightMode ? ' border-[#E8A449]' : '')}>Full set</button><button type="button" aria-pressed={highlightMode} onClick={() => restart(true)} className={buttonStyle + (highlightMode ? ' border-[#E8A449]' : '')}>Key points</button><span className="text-xs text-[#B5ABA0] ml-auto">{highlightMode ? (highlights?.length ?? 0) + ' highlights' : 'Every point'}</span></div>
       {highlightMode && <p className="text-xs text-[#C6BCB0]">Ordinary points are skipped; the score still includes every recorded point.</p>}
-      <div className="grid grid-cols-2 gap-2 text-center">
-        <div className="rounded-lg bg-[#23473d] border border-[#558d7d] p-2"><div className="text-xs">Your pair</div>
-          <div className="text-3xl font-bold">{score.gamesPlayer} <span className="text-base">{score.pointDisplayPlayer}</span></div></div>
-        <div className="rounded-lg bg-[#4a302e] border border-[#a57861] p-2"><div className="text-xs">{match.opponentName}</div>
-          <div className="text-3xl font-bold">{score.gamesOpponent} <span className="text-base">{score.pointDisplayOpponent}</span></div></div>
+      <div className="match-scoreboard">
+        <div className="match-score match-score-home"><div className="text-xs">Your pair</div>
+          <div className="text-2xl font-bold font-mono-nums">{score.gamesPlayer} <span className="text-base">{score.pointDisplayPlayer}</span></div></div>
+        <div className="match-score match-score-away"><div className="text-xs">{match.opponentName}</div>
+          <div className="text-2xl font-bold font-mono-nums">{score.gamesOpponent} <span className="text-base">{score.pointDisplayOpponent}</span></div></div>
       </div>
       {!done && <div className="flex flex-wrap gap-1.5" role="group" aria-label="Playback controls">
         <button type="button" className={buttonStyle} onClick={() => setPlaying(v => !v)}>{playing ? 'Pause' : 'Play'}</button>
@@ -88,7 +112,7 @@ export function PracticeMatchView({ match, reducedMotion, onClose, receipt, cupR
       </div>}
       <div className="rounded-2xl overflow-hidden border border-[#7AB8EC]/25 bg-[#141826]">
         <RallyCourt stroke={activeStroke} point={shown} step={step} moving={playing} speed={speed} reducedMotion={reducedMotion}
-          playerSide={match.playerSide} leftName={leftName} rightName={rightName} rivalNames={rivalNames} result={event}/>
+          kitStage={kitStage} playerSide={match.playerSide} leftName={leftName} rightName={rightName} rivalNames={rivalNames} result={event}/>
         <div className="p-3 min-h-[82px]" aria-live={playing ? 'off' : 'polite'}>
           <div className="text-xs text-[#B5ABA0]">Point {shown}/{match.events.length} {score.isTieBreak ? ' - Tiebreak' : ''}{activeStroke ? ' | Shot ' + (step + 1) + '/' + upcoming?.rally?.strokes.length : ''}</div>
           <div className="mt-1 h-1.5 rounded-full bg-[#344942]" role="progressbar" aria-label="Match playback" aria-valuemin={0} aria-valuemax={match.events.length} aria-valuenow={shown}><div className="h-full rounded-full bg-[#62BF94]" style={{width:(100*shown/Math.max(1,match.events.length))+'%'}}/></div>
