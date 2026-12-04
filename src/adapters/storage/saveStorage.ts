@@ -9,6 +9,7 @@
  *   monotonic saveRevision, and single-writer cross-tab lease protection.
  */
 
+import { coastalAcademyOpen, championsArenaOpen } from '../../core/world/worldJourney';
 import { validHomeId } from '../../core/progression/housing';
 import { validPersonalProject } from '../../core/progression/personalProjects';
 import { validPairHistory } from '../../core/world/pairHistory';
@@ -133,6 +134,10 @@ export function validateAthleteState(raw: unknown): raw is AthleteState {
   }
   if (s.schemaVersion === 2 && !migrateV2League(s.league, (s.story as AthleteState['story'] | undefined)?.completedTrainingSessions ?? 0)) return false;
   if (s.schemaVersion >= 3 && !isLeagueProgress(s.league)) return false;
+  const visited=(s.story as Record<string,unknown>).coastalAcademyVisited;
+  if(visited!==undefined&&(visited!==true||s.schemaVersion<3||!coastalAcademyOpen(s as unknown as AthleteState)))return false;
+  const arenaVisited=(s.story as Record<string,unknown>).championsArenaVisited;
+  if(arenaVisited!==undefined&&(arenaVisited!==true||s.schemaVersion<3||!championsArenaOpen(s as unknown as AthleteState)))return false;
   const contracts=(s.story as Record<string,unknown>).contracts;
   if(contracts!==undefined&&(s.schemaVersion<3||!validContractProgress(contracts,s as unknown as AthleteState)))return false;
   const cup=(s.story as Record<string,unknown>).cup;

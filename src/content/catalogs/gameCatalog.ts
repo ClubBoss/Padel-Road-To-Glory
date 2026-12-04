@@ -363,6 +363,38 @@ export const ACTIVITIES_CATALOG: Record<string, ActivityDef> = {
     minEnergyRequired: 13, maxFatigueAllowed: 86, zeroCashSafe: true,
   },
 
+  train_coastal_exchange: {
+    id: 'train_coastal_exchange',
+    name: 'Coastal Academy Exchange',
+    shortLabel: 'Academy Exchange',
+    category: 'training',
+    trainingFocus: 'technical',
+    location: 'court',
+    description: 'An invited regional session with Mara: patient placement and doubles coverage. No travel charge.',
+    durationSec: 24, discreteUnits: 4, costCents: 0, basePayCents: 0,
+    careerXp: 24, reputationGain: 0,
+    readinessDelta: { energy: -16, nutrition: -10, morale: 7, fatigue: 11 },
+    skillXp: { court_technique: 16, tactical_iq: 16, partner_sync: 12 },
+    primaryAxisBoostHint: 'control',
+    minEnergyRequired: 16, maxFatigueAllowed: 85, zeroCashSafe: true,
+  },
+
+  train_arena_exchange: {
+    id: 'train_arena_exchange',
+    name: 'Champions Arena Exchange',
+    shortLabel: 'Arena Exchange',
+    category: 'training',
+    trainingFocus: 'technical',
+    location: 'court',
+    description: 'An invited session with Rafi: prepare the attack, recover together, finish with control. No travel charge.',
+    durationSec: 28, discreteUnits: 4, costCents: 0, basePayCents: 0,
+    careerXp: 24, reputationGain: 0,
+    readinessDelta: { energy: -18, nutrition: -11, morale: 7, fatigue: 12 },
+    skillXp: { power_hitting: 16, court_technique: 16, partner_sync: 12 },
+    primaryAxisBoostHint: 'power',
+    minEnergyRequired: 18, maxFatigueAllowed: 84, zeroCashSafe: true,
+  },
+
   // --- REST & RECOVERY ($0 SAFE) ---
   rest_bed_recovery: {
     id: 'rest_bed_recovery',

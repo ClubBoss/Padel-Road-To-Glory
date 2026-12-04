@@ -1,4 +1,5 @@
 import Phaser from 'phaser';
+import { COASTAL_EXCHANGE, ARENA_EXCHANGE } from '../../core/world/worldJourney';
 import { HOME_ART } from '../assets/housingArt';
 import {
   ATHLETE_SHEET, FEET_Y, FRAME_HEIGHT, FRAME_WIDTH, athleteFrame, heroArt, type AthletePose,
@@ -66,6 +67,8 @@ export class RoomScene extends Phaser.Scene {
     for (const location of Object.keys(LOCATIONS)) {
       this.load.image('w08_' + location, location === 'court' ? '/assets/w07/court.webp' : '/assets/w08/' + location + '.webp');
     }
+    this.load.image('w11_coastal', '/assets/w11/coastal-academy.svg');
+    this.load.image('w11_arena', '/assets/w11/champions-arena.svg');
     for (const asset of ROOM_SPRITE_ASSETS.filter(asset => !/^(vignette_|hero_|room_shell$)/.test(asset.id))) {
       if (!this.textures.exists(asset.id)) {
         this.load.image(asset.id, asset.url);
@@ -244,6 +247,7 @@ export class RoomScene extends Phaser.Scene {
     const following = isAway && location !== 'home' && snap.cameraMode === 'follow_athlete';
     this.game.canvas.dataset.home = snap.home;
     this.game.canvas.dataset.decor = snap.decorSprite;
+    this.game.canvas.dataset.venue = following && snap.activeActivityId===COASTAL_EXCHANGE ? 'coastal_academy' : following && snap.activeActivityId===ARENA_EXCHANGE ? 'champions_arena' : following ? location : 'home';
     this.roomContainer.setVisible(!following);
     this.followContainer.setVisible(following);
     this.heroImg.setVisible(!isAway);
@@ -256,10 +260,12 @@ export class RoomScene extends Phaser.Scene {
 
     if (following) {
       const scene = LOCATIONS[location];
-      this.followBgImg.setTexture('w08_' + location);
-      this.followBgImg.setDisplaySize(location === 'court' ? STAGE_W : 672, location === 'court' ? 634 : STAGE_H);
-      this.followHero.setPosition(scene.x, scene.y);
-      this.followShadow.setPosition(scene.x, scene.y);
+      const academy=snap.activeActivityId===COASTAL_EXCHANGE;
+      const arena=snap.activeActivityId===ARENA_EXCHANGE;
+      this.followBgImg.setTexture(academy?'w11_coastal':arena?'w11_arena':'w08_'+location);
+      this.followBgImg.setDisplaySize(academy||arena?STAGE_W:location==='court'?STAGE_W:672,academy||arena?STAGE_H:location==='court'?634:STAGE_H);
+      this.followHero.setPosition(academy?274:arena?310:scene.x,academy||arena?388:scene.y);
+      this.followShadow.setPosition(this.followHero.x,this.followHero.y);
       this.frames = snap.activeCategory === 'food' ? ['eat', 'eat_sip']
         : snap.activeActivityId === 'rest_club_social' ? ['idle']
         : snap.activeCategory === 'rest' ? ['stretch', 'idle'] : scene.frames;

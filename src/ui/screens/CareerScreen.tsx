@@ -5,6 +5,7 @@ import type { CupReceipt } from '../../core/match/regionalCup';
 import { MatchPreparation } from '../components/MatchPreparation';
 import { SeasonContracts } from '../components/SeasonContracts';
 import { CareerJourney } from '../components/CareerJourney';
+import { careerVenue } from '../../core/world/worldJourney';
 import { competitionProgress, COMPETITION_TIERS } from '../../core/match/competitionLadder';
 import { formatCashCents } from '../../core/economy/ledger';
 import { type MatchPlan } from '../../core/match/rallyTrace';
@@ -75,7 +76,7 @@ export function CareerScreen() {
             rivalNames={['Rival A', 'Rival B']} />
         </div>
         <figcaption className="px-3 py-2 text-xs text-[var(--padel-muted)] text-center">
-          Municipal Court 2 · {preview.sideFit === 'natural' ? 'Natural split' : 'Adjusted split'} · Chemistry {preview.chemistry}/100
+          {careerVenue(competition.tier.id)} · {preview.sideFit === 'natural' ? 'Natural split' : 'Adjusted split'} · Chemistry {preview.chemistry}/100
         </figcaption>
       </figure>
 

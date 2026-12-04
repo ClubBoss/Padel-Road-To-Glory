@@ -501,6 +501,18 @@ try {
     await cupPage.goto(process.env.SMOKE_URL??'http://127.0.0.1:4173',{waitUntil:'networkidle'});
     const nav=cupPage.locator('nav[aria-label="Primary navigation"]');
     await nav.getByRole('button',{name:/Court/i}).click();
+    await nav.getByRole('button',{name:/Town/i}).click();
+    await cupPage.getByTestId('world-journey').waitFor();
+    await cupPage.getByTestId('coastal-academy').waitFor();
+    await cupPage.getByTestId('last-partnership-story').locator('summary').click();
+    assert.match(await cupPage.getByTestId('last-partnership-story').innerText(),/Across the coast/);
+    for(const width of [320,393,430]){
+      await cupPage.setViewportSize({width,height:852});
+      assert.equal(await cupPage.evaluate(()=>document.documentElement.scrollWidth>innerWidth+1),false);
+      await cupPage.screenshot({path:evidence+'/w11-regional-invitation-'+width+'.png',fullPage:true});
+    }
+    await cupPage.setViewportSize({width:393,height:852});
+    await nav.getByRole('button',{name:/Court/i}).click();
     await cupPage.getByTestId('regional-cup').locator('summary').click();
     await cupPage.getByTestId('enter-cup').click();
     await cupPage.getByTestId('cup-bracket').waitFor();
@@ -526,6 +538,72 @@ try {
     await cupPage.getByTestId('cup-receipt').waitFor();
     console.log('Qualified cup fixture, knockout round, reload and replay passed.');
   }finally{await cupPage.close();}
+  // Independent regional career: real academy session, distinct art, persisted memories.
+  const academyPage=await browser.newPage({viewport:{width:393,height:852}});
+  try {
+    const raw=await readFile(evidence+'/cup-fixture.json','utf8');
+    await academyPage.addInitScript(raw=>{
+      if(!localStorage.getItem('padel_road_to_glory_save_v1'))localStorage.setItem('padel_road_to_glory_save_v1',raw);
+    },raw);
+    await academyPage.clock.install();
+    await academyPage.goto(process.env.SMOKE_URL??'http://127.0.0.1:4173',{waitUntil:'networkidle'});
+    const nav=academyPage.locator('nav[aria-label="Primary navigation"]');
+    await nav.getByRole('button',{name:/Town/i}).click();
+    await academyPage.getByTestId('mara-dialogue').locator('summary').click();
+    await academyPage.getByTestId('coastal-academy').locator('img').first().evaluate(img=>img.decode());
+    await academyPage.screenshot({path:evidence+'/w11-mara-academy-393.png',fullPage:true});
+    await academyPage.getByTestId('start-coastal-exchange').click();
+    await academyPage.locator('canvas[data-venue="coastal_academy"]').waitFor();
+    assert.match(await academyPage.getByTestId('home-location').innerText(),/Coastal Academy/);
+    await academyPage.screenshot({path:evidence+'/w11-academy-training-393.png',fullPage:true});
+    await academyPage.clock.fastForward(26000);
+    await academyPage.getByTestId('active-activity-bar').waitFor({state:'hidden'});
+    await academyPage.getByTestId('last-activity-receipt').getByText('Coastal Academy Exchange',{exact:true}).waitFor();
+    await academyPage.reload({waitUntil:'networkidle'});
+    await nav.getByRole('button',{name:/Home/i}).click();
+    await academyPage.getByText('Career journal',{exact:true}).click();
+    await academyPage.getByTestId('world-story-journal').getByTestId('last-partnership-story').locator('summary').click();
+    const memories=academyPage.getByTestId('partnership-memories');
+    assert.match(await memories.innerText(),/North Court, 7-5/);
+    assert.equal(await memories.locator('h5').count(),3);
+    await academyPage.screenshot({path:evidence+'/w11-earned-memories-393.png',fullPage:true});
+    console.log('Regional academy scene, completed exchange and persisted story memories passed.');
+  } finally {await academyPage.close();}
+  const arenaPage=await browser.newPage({viewport:{width:393,height:852}});
+  try{
+    const raw=await readFile(evidence+'/elite-cup-fixture.json','utf8');
+    await arenaPage.addInitScript(raw=>{
+      if(!localStorage.getItem('padel_road_to_glory_save_v1'))localStorage.setItem('padel_road_to_glory_save_v1',raw);
+    },raw);
+    await arenaPage.clock.install();
+    await arenaPage.goto(process.env.SMOKE_URL??'http://127.0.0.1:4173',{waitUntil:'networkidle'});
+    const nav=arenaPage.locator('nav[aria-label="Primary navigation"]');
+    await nav.getByRole('button',{name:/Town/i}).click();
+    await arenaPage.getByTestId('champions-arena').waitFor();
+    assert.equal(await arenaPage.getByTestId('champion-legacy').count(),0);
+    await arenaPage.getByTestId('rafi-dialogue').locator('summary').click();
+    await arenaPage.getByTestId('champions-arena').locator('img').first().evaluate(img=>img.decode());
+    await arenaPage.screenshot({path:evidence+'/w11-rafi-arena-393.png',fullPage:true});
+    await arenaPage.getByTestId('start-arena-exchange').click();
+    await arenaPage.locator('canvas[data-venue="champions_arena"]').waitFor();
+    assert.match(await arenaPage.getByTestId('home-location').innerText(),/Champions Arena/);
+    await arenaPage.screenshot({path:evidence+'/w11-arena-training-393.png',fullPage:true});
+    await arenaPage.clock.fastForward(30000);
+    await arenaPage.getByTestId('last-activity-receipt').getByText('Champions Arena Exchange',{exact:true}).waitFor();
+    await nav.getByRole('button',{name:/Town/i}).click();
+    await arenaPage.getByTestId('start-coastal-exchange').click();
+    await arenaPage.clock.fastForward(26000);
+    await arenaPage.getByTestId('last-activity-receipt').getByText('Coastal Academy Exchange',{exact:true}).waitFor();
+    await arenaPage.reload({waitUntil:'networkidle'});
+    await nav.getByRole('button',{name:/Home/i}).click();
+    await arenaPage.getByText('Career journal',{exact:true}).click();
+    await arenaPage.getByTestId('world-story-journal').getByTestId('last-partnership-story').locator('summary').click();
+    const memories=arenaPage.getByTestId('partnership-memories');
+    assert.equal(await memories.locator('h5').count(),5);
+    assert.match(await memories.innerText(),/The next partnership/);
+    await arenaPage.screenshot({path:evidence+'/w11-story-resolution-393.png',fullPage:true});
+    console.log('Champions Arena, reverse-order visits and story resolution reload passed.');
+  }finally{await arenaPage.close();}
   const elitePage=await browser.newPage({viewport:{width:393,height:852}});
   try{
     const raw=await readFile(evidence+'/elite-cup-fixture.json','utf8');

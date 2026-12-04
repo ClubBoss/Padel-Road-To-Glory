@@ -5,6 +5,7 @@ import { ACTIVITIES_CATALOG } from '../../../content/catalogs/gameCatalog';
 import { formatCashCents } from '../../../core/economy/ledger';
 import { activityDurationSec, canStartActivity, computeExpectedWorkPayCents } from '../../../core/engine';
 import { MAX_ACTIVITY_QUEUE_LENGTH, type ActivityDef } from '../../../core/types';
+import { worldActivityBlocker } from '../../../core/world/worldJourney';
 import { partnerActivityBlocker } from '../../../core/world/pairHistory';
 import { BottomSheet } from '../BottomSheet';
 
@@ -28,7 +29,7 @@ export function AllActionsSheet({
   const isBusy = Boolean(state.activeActivity);
   const queueFull = state.activityQueue.length >= MAX_ACTIVITY_QUEUE_LENGTH;
 
-  const allActivities = Object.values(ACTIVITIES_CATALOG).filter(a=>!partnerActivityBlocker(state,a.id));
+  const allActivities = Object.values(ACTIVITIES_CATALOG).filter(a=>!partnerActivityBlocker(state,a.id)&&!worldActivityBlocker(state,a.id));
   const filtered = allActivities.filter((a) => {
     if (filter === 'work') return a.category === 'work';
     if (filter === 'training') return a.category === 'training';

@@ -3,6 +3,8 @@ import { useEffect, useState } from 'react';
 import { useGameStore } from '../../application/store/gameStore';
 import { ACTIVITIES_CATALOG, COACH_PROFILE, PERKS_CATALOG } from '../../content/catalogs/gameCatalog';
 import { LifeOpportunities } from '../components/LifeOpportunities';
+import { COASTAL_EXCHANGE, ARENA_EXCHANGE } from '../../core/world/worldJourney';
+import { WorldJourney } from '../components/WorldJourney';
 import { CareerJourney } from '../components/CareerJourney';
 import { isFeatureUnlocked } from '../../core/discovery/discovery';
 import { HOMES, homeId } from '../../core/progression/housing';
@@ -54,7 +56,7 @@ export function HomeScreen() {
   const activeDef = state.activeActivity ? ACTIVITIES_CATALOG[state.activeActivity.activityId] : null;
   const visibleLocation = roomCameraMode === 'follow_athlete' && activeDef ? activeDef.location : 'home';
   const isFollowingAway = visibleLocation !== 'home';
-  const place = isFollowingAway ? locationNames[visibleLocation] : HOMES[home].name;
+  const place = isFollowingAway ? activeDef?.id===COASTAL_EXCHANGE?'Coastal Academy':activeDef?.id===ARENA_EXCHANGE?'Champions Arena':locationNames[visibleLocation] : HOMES[home].name;
 
   const receipt = state.lastActivityReceipt;
   const setActiveTab = useGameStore(s => s.setActiveTab);
@@ -177,6 +179,7 @@ export function HomeScreen() {
         <details className="home-career mx-3 mb-2">
           <summary>Career journal</summary>
           <CareerJourney state={state} onOpen={() => setActiveTab('court')}/>
+          <WorldJourney journal/>
         </details>}
 
       {/* Bottom Sheets */}
