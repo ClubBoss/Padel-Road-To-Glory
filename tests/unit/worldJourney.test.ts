@@ -4,6 +4,7 @@ import {worldJourney,COASTAL_EXCHANGE,ARENA_EXCHANGE,careerVenue,partnershipMemo
 import {playLocalFixture,nextLocalFixture} from '../../src/core/match/localLeague';
 import {parseAndVerifyEnvelope,serializeEnvelope} from '../../src/adapters/storage/saveStorage';
 import type {AthleteState} from '../../src/core/types';
+import {selectPrimaryRecommendation,selectIdleAlternatives} from '../../src/core/discovery/recommendation';
 const ready=(s:AthleteState)=>({...s,readiness:{energy:100,nutrition:100,morale:100,fatigue:0}});
 const initial=()=>ready({...createInitialAthleteState('cafe_runner',1000),careerStarted:true});
 function qualified(count=6){
@@ -85,5 +86,44 @@ describe('Champions arena and optional story resolution',()=>{
   expect(partnershipMemories(visit(restored,ARENA_EXCHANGE))).toEqual(partnershipMemories(both));
   const next=ready(restored);
   expect(playLocalFixture(next,nextLocalFixture(next).id,next.lastTickAtMs+100,next.league.totalPlayed).receipt).toBeDefined();
+ });
+});
+
+describe('W12 contextual career invitations',()=>{
+ function eligible(s:AthleteState){return {...s,discovery:{...s.discovery,guidanceSkipped:true}};}
+ function options(s:AthleteState){return selectIdleAlternatives(s,selectPrimaryRecommendation(s,s.lastTickAtMs));}
+ function invitation(s:AthleteState){return options(s).find(o=>o.id==='world_invitation');}
+ function visit(s:AthleteState,id:string){
+  const started=startActivity(ready(s),id,s.lastTickAtMs).state;
+  expect(started.activeActivity?.activityId).toBe(id);
+  return processClockTick(started,started.activeActivity!.endsAtMs);
+ }
+ it('offers exactly one earned optional world opportunity, then naturally advances it',()=>{
+  expect(invitation(eligible(initial()))).toBeUndefined();
+  const regional=eligible(qualified());
+  expect(invitation(regional)?.label).toBe('Visit academy');
+  expect(invitation(regional)?.command).toEqual({type:'navigate',tab:'town'});
+  expect(options(regional).length).toBeLessThanOrEqual(2);
+  expect(selectPrimaryRecommendation(regional,regional.lastTickAtMs).id).toBe('season_prep');
+  const visited=eligible(visit(regional,COASTAL_EXCHANGE));
+  expect(invitation(ready(visited))).toBeUndefined();
+  const champion=eligible(qualified(12));
+  expect(invitation(champion)?.label).toBe('Visit academy');
+  const later=ready(visit(champion,COASTAL_EXCHANGE));
+  expect(invitation(later)?.label).toBe('Visit arena');
+  expect(invitation(ready(visit(later,ARENA_EXCHANGE)))).toBeUndefined();
+ });
+ it('prioritizes recovery, never promotes an unavailable visit, and leaves ordinary play available',()=>{
+  const s=eligible(qualified());
+  const tired={...s,readiness:{...s.readiness,energy:24}};
+  expect(selectPrimaryRecommendation(tired,tired.lastTickAtMs).id).toBe('recover_energy');
+  expect(invitation(tired)).toBeUndefined();
+  const busy=startActivity(s,COASTAL_EXCHANGE,s.lastTickAtMs).state;
+  expect(options(busy)).toEqual([]);
+  const prep=startActivity(s,'train_wall_drills',s.lastTickAtMs).state;
+  const done=ready(processClockTick(prep,prep.activeActivity!.endsAtMs));
+  const next=playLocalFixture(done,nextLocalFixture(done).id,done.lastTickAtMs+10,done.league.totalPlayed);
+  expect(next.receipt).toBeDefined();
+  expect(worldJourney(next.state).visited).toBe(false);
  });
 });
