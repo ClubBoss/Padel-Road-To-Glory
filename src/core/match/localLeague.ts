@@ -4,6 +4,7 @@ import { creditCash } from '../economy/ledger';
 import { addCareerXp } from '../engine';
 import { applyReadinessDelta } from '../needs/needs';
 import type { AthleteState, PrimaryAxes } from '../types';
+import type { MatchPlan } from './rallyTrace';
 import { simulatePracticeMatch, type PracticeMatch } from './practiceMatch';
 
 export const LOCAL_FIXTURES = [
@@ -42,7 +43,7 @@ export function canPlayLocalFixture(state: AthleteState, fixtureId: FixtureId): 
 }
 
 /** Simulate once and atomically return the entire settled state; callers must persist before revealing. */
-export function playLocalFixture(state: AthleteState, fixtureId: FixtureId, nowMs: number): {
+export function playLocalFixture(state: AthleteState, fixtureId: FixtureId, nowMs: number, plan: MatchPlan = 'balanced'): {
   state: AthleteState; receipt?: CareerMatchReceipt; error?: string;
 } {
   const error = canPlayLocalFixture(state, fixtureId);
@@ -50,7 +51,7 @@ export function playLocalFixture(state: AthleteState, fixtureId: FixtureId, nowM
   const fixture = nextLocalFixture(state)!;
   const match = simulatePracticeMatch(state, state.createdAtMs + ':local-league:' + fixture.id, {
     name: fixture.rival, axes: fixture.axes as PrimaryAxes,
-  });
+  }, plan);
   const won = match.winner === 'player_pair';
   const cashCents = won ? fixture.prizeCents : 0;
   const xp = won ? 36 : 20;

@@ -11,6 +11,7 @@
  *   state without fabricating a match engine before P01 (Match Fun Lab).
  */
 
+import type { RallyTrace } from './rallyTrace';
 import { EQUIPMENT_CATALOG, PARTNERS_CATALOG } from '../../content/catalogs/gameCatalog';
 import type {
   ArchetypeId,
@@ -119,6 +120,7 @@ export interface MatchScoreEvent {
   readonly eventIndex: number;
   readonly pointNumber: number;
   readonly rallyLength: number;
+  readonly rally?: RallyTrace;
   readonly winningPair: 'player_pair' | 'opponent_pair';
   readonly shotType:
     | 'serve'

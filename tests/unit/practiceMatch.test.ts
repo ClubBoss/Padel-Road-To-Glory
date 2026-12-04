@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { createInitialAthleteState } from '../../src/core/engine';
+import { tiebreakServer } from '../../src/core/match/rallyTrace';
 import { simulatePracticeMatch } from '../../src/core/match/practiceMatch';
 
 describe('Short-set practice match', () => {
@@ -44,5 +45,42 @@ describe('Short-set practice match', () => {
       strongPoints += b.events.filter(e => e.winningPair === 'player_pair').length / b.events.length;
     }
     expect(strongPoints).toBeGreaterThan(basePoints + 15);
+  });
+});
+
+ describe('Rally trace and tactics', () => {
+  const state = createInitialAthleteState('cafe_runner', 1000);
+  it('uses legal tiebreak pair order', () => {
+    expect(Array.from({ length: 9 }, (_, i) => tiebreakServer('player_pair', i))).toEqual([
+      'player_pair', 'opponent_pair', 'opponent_pair', 'player_pair', 'player_pair',
+      'opponent_pair', 'opponent_pair', 'player_pair', 'player_pair',
+    ]);
+  });
+  it('stores alternating continuous strokes and a coherent final actor', () => {
+    for (let i = 0; i < 100; i++) {
+      const match = simulatePracticeMatch(state, 'trace-' + i);
+      for (const e of match.events) {
+        const r = e.rally!;
+        expect(r.strokes.length).toBe(e.rallyLength);
+        expect(r.strokes[0]!.shot).toBe('serve');
+        for (let j = 1; j < r.strokes.length; j++) {
+          expect(r.strokes[j]!.pair).not.toBe(r.strokes[j - 1]!.pair);
+          expect(r.strokes[j]!.from).toBe(r.strokes[j - 1]!.to);
+        }
+        const last = r.strokes.at(-1)!;
+        expect(last.pair === e.winningPair).toBe(r.finish === 'winner');
+        if (r.finish === 'winner') expect(last.shot).toBe(e.shotType);
+      }
+    }
+  });
+  it('tactics shift stroke context without rerolling a saved match', () => {
+    let attack = 0, defense = 0;
+    for (let i = 0; i < 100; i++) {
+      const a = simulatePracticeMatch(state, 'plan-' + i, undefined, 'net_pressure');
+      const d = simulatePracticeMatch(state, 'plan-' + i, undefined, 'patient_defense');
+      const ratio = (m: typeof a) => m.events.filter(e => ['smash', 'vibora', 'volley'].includes(e.shotType)).length / m.events.length;
+      attack += ratio(a); defense += ratio(d);
+    }
+    expect(attack).toBeGreaterThan(defense + 10);
   });
 });
