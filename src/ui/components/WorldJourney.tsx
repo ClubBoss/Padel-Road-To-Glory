@@ -1,6 +1,6 @@
 import { MapPin, Lock, BookOpen, Check } from 'lucide-react';
 import { useGameStore } from '../../application/store/gameStore';
-import { worldJourney, COASTAL_EXCHANGE } from '../../core/world/worldJourney';
+import { worldJourney, COASTAL_EXCHANGE, partnershipMemories, maraAdvice } from '../../core/world/worldJourney';
 import { ACTIVITIES_CATALOG } from '../../content/catalogs/gameCatalog';
 import { canStartActivity, activityDurationSec } from '../../core/engine';
 
@@ -22,7 +22,9 @@ export function WorldJourney({journal=false}:{journal?:boolean}) {
       </div>
       {!j.open&&<p className="text-xs text-[#C6BCB0]">Regional invitation: {j.seasons}/2 seasons, {j.wins}/3 wins in completed seasons.</p>}
       {j.open&&<div data-testid="coastal-academy" className="padel-inset border rounded-lg p-2 flex flex-col gap-1.5">
-        <h4 className="text-xs font-bold">Mara's academy exchange</h4>
+        <img src="/assets/w11/coastal-academy.svg" width="576" height="448" alt="Coastal Academy: open-air court by the sea" className="w-full aspect-[16/9] object-cover rounded-md [image-rendering:pixelated]" />
+        <div className="flex items-center gap-2"><img src="/assets/w11/mara.svg" width="48" height="48" alt="" className="w-12 h-12 rounded-md"/><div><h4 className="text-xs font-bold">Mara's academy exchange</h4><p className="text-xs text-[#C6BCB0]">Placement mentor</p></div></div>
+        <details data-testid="mara-dialogue"><summary className="min-h-[44px] flex items-center cursor-pointer text-xs font-bold text-[#E8A449]">Talk to Mara</summary><p className="pb-2 text-xs text-[#C6BCB0]">{maraAdvice(state)}</p></details>
         <p className="text-xs text-[#C6BCB0]">Free invited visit · {activityDurationSec(state,act)}s · placement and team coverage. No separate travel timer.</p>
         {!check.allowed&&<p className="text-xs text-[#E3A19A]">{check.reason}</p>}
         <button type="button" data-testid="start-coastal-exchange" disabled={locked||!check.allowed} onClick={()=>{start(COASTAL_EXCHANGE);nav('home');}} className="padel-control rounded-lg min-h-[44px] text-xs font-bold disabled:opacity-50">{j.visited?'Train at the academy':'Visit & train'}</button>
@@ -33,6 +35,7 @@ export function WorldJourney({journal=false}:{journal?:boolean}) {
       <h4 className="text-sm font-bold text-[#F5EFE6]">{j.chapter}</h4>
       <p className="mt-1 text-xs text-[#C6BCB0] leading-relaxed">{j.message}</p>
       <p data-testid="world-story-next" className="mt-2 text-xs text-[#E8A449]">{j.next}</p>
+      {journal&&<div data-testid="partnership-memories" className="mt-3 flex flex-col gap-2">{partnershipMemories(state).map(memory=><div key={memory.id} className="border-l-2 border-[#62BF94]/40 pl-2"><h5 className="text-xs font-bold">{memory.title}</h5><p className="text-xs text-[#C6BCB0]">{memory.text}</p></div>)}</div>}
       {journal&&<button type="button" onClick={()=>nav('town')} className="padel-control rounded-lg min-h-[44px] px-3 mt-2 text-xs font-bold">Explore town</button>}
     </details>
   </section>;

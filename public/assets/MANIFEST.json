@@ -1,5 +1,5 @@
 {
-  "manifestVersion": "1.3.0-w09",
+  "manifestVersion": "1.4.0-w11",
   "productId": "padel-road-to-glory",
   "project": "Padel: Road to Glory",
   "policy": "Runtime visual assets are local rasters or code-authored pixel art. No runtime generation, external art URLs or reference files are shipped.",
@@ -116,12 +116,30 @@
       "width": 48,
       "height": 68,
       "source": "Original W09 pixel lamp drawn from integer pixel primitives with Pillow."
+    },
+    {
+      "id": "w11_coastal_academy",
+      "type": "code-authored-pixel-svg",
+      "path": "/assets/w11/coastal-academy.svg",
+      "width": 576,
+      "height": 448,
+      "source": "Original integer-grid coastal court scene authored for W11; no external inputs.",
+      "license": "Original project art"
+    },
+    {
+      "id": "w11_mara",
+      "type": "code-authored-pixel-svg",
+      "path": "/assets/w11/mara.svg",
+      "width": 48,
+      "height": 48,
+      "source": "Original integer-grid mentor portrait.",
+      "license": "Original project art"
     }
   ],
   "excludedFromProductionBundle": [
     {
       "path": "public/assets/aistudio/**",
-      "reason": "Internal documentation \u2014 stripped from dist/ during production build via vite.config.ts."
+      "reason": "Internal documentation — stripped from dist/ during production build via vite.config.ts."
     }
   ]
 }

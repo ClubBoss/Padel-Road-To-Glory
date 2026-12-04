@@ -1,6 +1,6 @@
 import {describe,it,expect} from 'vitest';
 import {createInitialAthleteState,canStartActivity,startActivity,processClockTick,stopActiveActivity} from '../../src/core/engine';
-import {worldJourney,COASTAL_EXCHANGE,careerVenue} from '../../src/core/world/worldJourney';
+import {worldJourney,COASTAL_EXCHANGE,careerVenue,partnershipMemories,maraAdvice} from '../../src/core/world/worldJourney';
 import {playLocalFixture,nextLocalFixture} from '../../src/core/match/localLeague';
 import {parseAndVerifyEnvelope,serializeEnvelope} from '../../src/adapters/storage/saveStorage';
 import type {AthleteState} from '../../src/core/types';
@@ -35,11 +35,16 @@ describe('Regional journey and story',()=>{
   const done=processClockTick(active,active.activeActivity!.endsAtMs);
   expect(worldJourney(done).visited).toBe(true);
   expect(worldJourney(done).chapter).toBe('The missing name');
+  expect(partnershipMemories(s).map(m=>m.id)).toEqual(['photo','invitation']);
+  expect(partnershipMemories(partial)).toEqual(partnershipMemories(s));
+  expect(partnershipMemories(done).map(m=>m.id)).toEqual(['photo','invitation','archive']);
+  expect(maraAdvice({...done,readiness:{...done.readiness,energy:10}})).toMatch(/Recover first/);
   expect(done.economy.cashCents).toBe(s.economy.cashCents);
   expect(done.story.completedTrainingSessions).toBe(s.story.completedTrainingSessions+1);
   expect(done.skills.tactical_iq).not.toEqual(s.skills.tactical_iq);
   const restored=parseAndVerifyEnvelope(serializeEnvelope(done,3000)).state!;
   expect(worldJourney(restored)).toEqual(worldJourney(done));
+  expect(partnershipMemories(restored)).toEqual(partnershipMemories(done));
   expect(stopActiveActivity(restored,restored.lastTickAtMs).state).toBe(restored);
  });
  it('rejects impossible earned story flag and accepts old saves without it',()=>{

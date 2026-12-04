@@ -538,6 +538,37 @@ try {
     await cupPage.getByTestId('cup-receipt').waitFor();
     console.log('Qualified cup fixture, knockout round, reload and replay passed.');
   }finally{await cupPage.close();}
+  // Independent regional career: real academy session, distinct art, persisted memories.
+  const academyPage=await browser.newPage({viewport:{width:393,height:852}});
+  try {
+    const raw=await readFile(evidence+'/cup-fixture.json','utf8');
+    await academyPage.addInitScript(raw=>{
+      if(!localStorage.getItem('padel_road_to_glory_save_v1'))localStorage.setItem('padel_road_to_glory_save_v1',raw);
+    },raw);
+    await academyPage.clock.install();
+    await academyPage.goto(process.env.SMOKE_URL??'http://127.0.0.1:4173',{waitUntil:'networkidle'});
+    const nav=academyPage.locator('nav[aria-label="Primary navigation"]');
+    await nav.getByRole('button',{name:/Town/i}).click();
+    await academyPage.getByTestId('mara-dialogue').locator('summary').click();
+    await academyPage.getByTestId('coastal-academy').locator('img').first().evaluate(img=>img.decode());
+    await academyPage.screenshot({path:evidence+'/w11-mara-academy-393.png',fullPage:true});
+    await academyPage.getByTestId('start-coastal-exchange').click();
+    await academyPage.locator('canvas[data-venue="coastal_academy"]').waitFor();
+    assert.match(await academyPage.getByTestId('home-location').innerText(),/Coastal Academy/);
+    await academyPage.screenshot({path:evidence+'/w11-academy-training-393.png',fullPage:true});
+    await academyPage.clock.fastForward(26000);
+    await academyPage.getByTestId('active-activity-bar').waitFor({state:'hidden'});
+    await academyPage.getByTestId('last-activity-receipt').getByText('Coastal Academy Exchange',{exact:true}).waitFor();
+    await academyPage.reload({waitUntil:'networkidle'});
+    await nav.getByRole('button',{name:/Home/i}).click();
+    await academyPage.getByText('Career journal',{exact:true}).click();
+    await academyPage.getByTestId('world-story-journal').getByTestId('last-partnership-story').locator('summary').click();
+    const memories=academyPage.getByTestId('partnership-memories');
+    assert.match(await memories.innerText(),/North Court, 7-5/);
+    assert.equal(await memories.locator('h5').count(),3);
+    await academyPage.screenshot({path:evidence+'/w11-earned-memories-393.png',fullPage:true});
+    console.log('Regional academy scene, completed exchange and persisted story memories passed.');
+  } finally {await academyPage.close();}
   const elitePage=await browser.newPage({viewport:{width:393,height:852}});
   try{
     const raw=await readFile(evidence+'/elite-cup-fixture.json','utf8');
