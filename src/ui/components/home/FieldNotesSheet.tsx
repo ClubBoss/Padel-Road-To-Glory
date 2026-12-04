@@ -3,16 +3,16 @@ import { FIELD_NOTES_GUIDE } from '../../../content/catalogs/gameCatalog';
 import { BottomSheet } from '../BottomSheet';
 
 /**
- * Optional, free plain-language Field Notes sheet (G04-A3).
- * Explicitly grants $0 and 0 character XP — pure player orientation while Alex is busy.
+ * Optional, free plain-language Padel Career Guide.
+ * Explicitly grants $0 and 0 XP — welcomes players unfamiliar with padel.
  */
 export function FieldNotesSheet({ open, onClose }: { open: boolean; onClose: () => void }) {
   return (
     <BottomSheet
       open={open}
       onClose={onClose}
-      title="Smalltown Field Notes"
-      subtitle="Free player guide · $0 · 0 XP (separate from Study)"
+      title="Padel Career Guide"
+      subtitle="Plain-language primer · $0 · 0 XP (open anytime while busy)"
     >
       <div className="flex flex-col gap-2.5">
         {FIELD_NOTES_GUIDE.map((note) => (

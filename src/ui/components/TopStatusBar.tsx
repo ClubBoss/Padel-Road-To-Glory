@@ -1,73 +1,75 @@
-import { AlertCircle, Volume2, VolumeX } from 'lucide-react';
+import { BatteryCharging, Coins, Flame } from 'lucide-react';
 import { useGameStore } from '../../application/store/gameStore';
 import { formatCashCents } from '../../core/economy/ledger';
-import { getFormSummary } from '../../core/needs/needs';
-import { HeroPortrait } from './NpcPortrait';
+import { getReadinessStatus } from '../../core/needs/needs';
+import { NpcPortrait } from './NpcPortrait';
 
-export function TopStatusBar() {
+interface TopStatusBarProps {
+  onOpenProfile: () => void;
+  onOpenCondition: () => void;
+}
+
+export function TopStatusBar({ onOpenProfile, onOpenCondition }: TopStatusBarProps) {
   const state = useGameStore((s) => s.state);
-  const toggleSoundMuted = useGameStore((s) => s.toggleSoundMuted);
-  const setProfileSheetOpen = useGameStore((s) => s.setProfileSheetOpen);
+  const readinessStatus = getReadinessStatus(state.readiness);
 
-  const form = getFormSummary(state.needs);
-  const formColor =
-    form.tone === 'good'
-      ? 'text-[#62BF94]'
-      : form.tone === 'strained'
-        ? 'text-[#E37A74]'
-        : 'text-[#C2B8AC]';
+  const statusColor =
+    readinessStatus === 'strained'
+      ? 'text-[#E37A74]'
+      : readinessStatus === 'ready'
+        ? 'text-[#62BF94]'
+        : 'text-[#E8A449]';
 
   return (
-    <header className="safe-top bg-[#15131E] border-b border-[#FFE8C8]/10 px-3 h-[48px] flex items-center justify-between gap-2">
-      <div className="flex items-center gap-2 min-w-0">
-        <button
-          type="button"
-          onClick={() => setProfileSheetOpen(true)}
-          aria-label={`Open ${state.heroName} profile and settings`}
-          className="min-w-[44px] min-h-[44px] -ml-1.5 flex items-center justify-center rounded-full focus:outline-none focus:ring-2 focus:ring-[#E8A449] shrink-0"
-        >
-          <HeroPortrait name={state.heroName} size="sm" />
-        </button>
+    <header className="sticky top-0 z-30 bg-[#14131A]/95 border-b border-[#FFE8C8]/10 px-2.5 sm:px-3 py-2 flex items-center justify-between gap-1.5 sm:gap-2 shrink-0">
+      {/* Athlete Profile Trigger */}
+      <button
+        type="button"
+        onClick={onOpenProfile}
+        aria-label="Open athlete profile and settings"
+        className="min-h-[44px] pr-1.5 rounded-xl flex items-center gap-2 text-left hover:bg-[#1F1C2B] transition-colors min-w-0"
+      >
+        <NpcPortrait portraitKey="portrait_hero" alt={state.athleteName} size={34} />
+        <div className="min-w-0">
+          <div className="text-xs font-bold text-[#F5EFE6] truncate">{state.athleteName}</div>
+          <div className="text-[10px] sm:text-[11px] font-mono-nums text-[#B5ABA0] leading-tight whitespace-nowrap">
+            Lv {state.careerLevel} · Rep {state.reputation}
+          </div>
+        </div>
+      </button>
 
-        <div className="flex items-baseline gap-1.5 min-w-0">
-          <span
-            className="font-mono-nums text-[16.5px] font-bold text-[#E8A449] whitespace-nowrap tracking-tight"
-            aria-label={`Cash ${formatCashCents(state.economy.cashCents)}`}
-          >
+      {/* Cash & Readiness Trigger */}
+      <div className="flex items-center gap-1.5 sm:gap-2 shrink-0">
+        <div
+          data-testid="hud-cash"
+          className="px-2 sm:px-2.5 py-1.5 rounded-xl bg-[#1E1B2B] border border-[#FFE8C8]/12 flex items-center gap-1.5"
+        >
+          <Coins className="w-3.5 h-3.5 text-[#E8A449] shrink-0" aria-hidden="true" />
+          <span className="text-xs font-mono-nums font-bold text-[#F5EFE6] whitespace-nowrap">
             {formatCashCents(state.economy.cashCents)}
           </span>
-          {state.economy.committedCents > 0 && (
-            <span className="font-mono-nums text-[11px] text-[#B5ABA0] whitespace-nowrap truncate">
-              +{formatCashCents(state.economy.committedCents)} in play
-            </span>
-          )}
         </div>
-      </div>
 
-      <div className="flex items-center gap-2 text-xs shrink-0">
-        <span className="text-[#F5EFE6] font-semibold whitespace-nowrap font-mono-nums">
-          Lv {state.careerLevel}
-        </span>
-        <span className="text-[#6E6660]" aria-hidden="true">
-          ·
-        </span>
-        <span className={`font-medium whitespace-nowrap inline-flex items-center gap-1 ${formColor}`}>
-          {form.tone === 'strained' && (
-            <AlertCircle className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
-          )}
-          <span>{form.label}</span>
-        </span>
         <button
           type="button"
-          onClick={toggleSoundMuted}
-          aria-label={state.settings.soundMuted ? 'Unmute audio' : 'Mute audio'}
-          className="min-w-[44px] min-h-[44px] -mr-2 flex items-center justify-center text-[#B5ABA0] hover:text-[#F5EFE6] transition-colors"
+          onClick={onOpenCondition}
+          data-testid="hud-condition-btn"
+          aria-label={`Condition: Energy ${state.readiness.energy}, Fatigue ${state.readiness.fatigue}`}
+          className="min-h-[44px] px-2 sm:px-2.5 rounded-xl bg-[#1E1B2B] hover:bg-[#272338] border border-[#FFE8C8]/12 flex items-center gap-1.5 sm:gap-2 transition-colors"
         >
-          {state.settings.soundMuted ? (
-            <VolumeX className="w-4 h-4" />
-          ) : (
-            <Volume2 className="w-4 h-4" />
-          )}
+          <span className="inline-flex items-center gap-1 text-xs font-mono-nums font-bold text-[#F5EFE6]">
+            <BatteryCharging className={`w-3.5 h-3.5 ${statusColor}`} aria-hidden="true" />
+            <span>{state.readiness.energy}</span>
+          </span>
+          <span className="inline-flex items-center gap-0.5 text-[11px] font-mono-nums text-[#B5ABA0]">
+            <Flame
+              className={`w-3 h-3 ${
+                state.readiness.fatigue >= 65 ? 'text-[#E37A74]' : 'text-[#9A9086]'
+              }`}
+              aria-hidden="true"
+            />
+            <span>{state.readiness.fatigue}</span>
+          </span>
         </button>
       </div>
     </header>

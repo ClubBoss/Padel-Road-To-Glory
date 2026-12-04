@@ -1,14 +1,14 @@
 import { BookOpen, CheckCircle2, Compass, Target } from 'lucide-react';
 import { useGameStore } from '../../../application/store/gameStore';
-import { CHAPTER_1_GOALS } from '../../../content/catalogs/gameCatalog';
+import { CHAPTER_1_GOALS, COACH_PROFILE } from '../../../content/catalogs/gameCatalog';
 import { getActiveChapterGoal, getChapterGoalProgress } from '../../../core/engine';
 import { BottomSheet } from '../BottomSheet';
 
-const PATH_LABELS: Record<'core' | 'work_study' | 'learning' | 'table', string> = {
-  core: 'Core',
-  work_study: 'Steady Path',
-  learning: 'Learning',
-  table: 'Table',
+const PATH_LABELS: Record<'core' | 'training' | 'gear' | 'doubles', string> = {
+  core: 'Career',
+  training: 'Training',
+  gear: 'Kit & Home',
+  doubles: 'Doubles',
 };
 
 export function GoalsSheet({
@@ -34,10 +34,9 @@ export function GoalsSheet({
     <BottomSheet
       open={open}
       onClose={onClose}
-      title="Chapter 1 · Smalltown Goals"
-      subtitle={`${completedGoals.length}/${CHAPTER_1_GOALS.length} milestones completed · Retroactive & automatic`}
+      title="Chapter 1 · Amateur Foundations"
+      subtitle={`${completedGoals.length}/${CHAPTER_1_GOALS.length} milestones completed · Automatic & retroactive`}
     >
-      {/* Active Tracked Milestone */}
       {trackedGoal ? (
         (() => {
           const prog = getChapterGoalProgress(state, trackedGoal.id);
@@ -69,8 +68,8 @@ export function GoalsSheet({
                   <span className="text-[#D4C9BC]">{prog.label}</span>
                   <span className="text-[#62BF94]">
                     +{trackedGoal.rewardCareerXp} XP · +{trackedGoal.rewardReputation} Rep
-                    {trackedGoal.rewardAttributePoints > 0
-                      ? ` · +${trackedGoal.rewardAttributePoints} Stat Pt`
+                    {trackedGoal.rewardAxisPoints > 0
+                      ? ` · +${trackedGoal.rewardAxisPoints} Axis Pt`
                       : ''}
                   </span>
                 </div>
@@ -85,19 +84,18 @@ export function GoalsSheet({
         <div className="rounded-xl bg-[#182520] border border-[#4EA87E]/35 p-3.5 flex items-center gap-2.5">
           <CheckCircle2 className="w-5 h-5 text-[#62BF94] shrink-0" aria-hidden="true" />
           <div>
-            <div className="text-sm font-bold text-[#F5EFE6]">Chapter 1 Complete</div>
+            <div className="text-sm font-bold text-[#F5EFE6]">Chapter 1 Foundations Complete</div>
             <p className="text-xs text-[#C6BCB0] mt-0.5">
-              All Smalltown milestones claimed. Keep growing your room, skills, and bankroll.
+              Your athlete is primed for the P01 Municipal Doubles Circuit. Keep building axes & gear.
             </p>
           </div>
         </div>
       )}
 
-      {/* Next Up Milestones (remaining beyond tracked) */}
       {remainingGoals.length > 1 && (
         <div className="flex flex-col gap-1.5">
           <div className="text-[11px] font-semibold uppercase tracking-wider text-[#9A9086]">
-            Upcoming & Alternative Paths
+            Upcoming Milestones
           </div>
           <div className="rounded-xl bg-[#13111B] divide-y divide-[#FFE8C8]/8 overflow-hidden">
             {remainingGoals.slice(1).map((goal) => {
@@ -115,7 +113,7 @@ export function GoalsSheet({
                     <span className="text-[#8E8696]">{PATH_LABELS[goal.pathTag]}</span>
                     <span className="text-[#62BF94]">
                       +{goal.rewardCareerXp} XP · +{goal.rewardReputation} Rep
-                      {goal.rewardAttributePoints > 0 ? ` · +${goal.rewardAttributePoints} Pt` : ''}
+                      {goal.rewardAxisPoints > 0 ? ` · +${goal.rewardAxisPoints} Pt` : ''}
                     </span>
                   </div>
                 </div>
@@ -125,7 +123,6 @@ export function GoalsSheet({
         </div>
       )}
 
-      {/* Completed Milestones */}
       {completedGoals.length > 0 && (
         <div className="flex flex-col gap-1.5">
           <div className="text-[11px] font-semibold uppercase tracking-wider text-[#9A9086]">
@@ -146,7 +143,7 @@ export function GoalsSheet({
                     </span>
                   </div>
                   <p className="text-[11px] text-[#9A9086] italic mt-0.5">
-                    &ldquo;{goal.mentorQuote}&rdquo; — Sal
+                    &ldquo;{goal.coachQuote}&rdquo; — {COACH_PROFILE.name.split(' ')[1]}
                   </p>
                 </div>
               </div>
@@ -155,7 +152,6 @@ export function GoalsSheet({
         </div>
       )}
 
-      {/* Optional Free Field Notes Guide */}
       <button
         type="button"
         onClick={() => {
@@ -166,11 +162,11 @@ export function GoalsSheet({
       >
         <span className="inline-flex items-center gap-2">
           <BookOpen className="w-4 h-4 text-[#E8A449]" aria-hidden="true" />
-          <span>Read Smalltown Field Notes</span>
+          <span>Read Padel Career Guide</span>
         </span>
         <span className="text-[11px] text-[#9A9086] inline-flex items-center gap-1">
           <Compass className="w-3.5 h-3.5" aria-hidden="true" />
-          <span>$0 · Guide</span>
+          <span>$0 · 0 XP</span>
         </span>
       </button>
     </BottomSheet>

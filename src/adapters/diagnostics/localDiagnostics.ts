@@ -1,133 +1,96 @@
 /**
- * Local-only anonymous UX & onboarding diagnostic event log.
- * - Zero network requests, zero user accounts, zero external telemetry.
- * - Uses injected Clock timestamps (never conflates wall time with accelerated sim runs).
- * - Capped ring buffer (MAX_EVENTS = 100) stored locally under `poker_life_diag_v1`.
+ * Privacy-first local-only diagnostics & lightweight error ring buffer for Padel: Road to Glory.
+ * Zero network calls, zero third-party telemetry, strictly capped in isolated localStorage.
  */
 
 export type DiagnosticEventType =
-  | 'actionable_home_rendered'
-  | 'first_action_started'
-  | 'first_action_completed'
-  | 'first_reward_received'
-  | 'hint_dismissed'
-  | 'feature_introduced'
-  | 'feature_opened'
-  | 'first_practice_started'
-  | 'first_cash_started'
-  | 'idle_gap_recorded';
+  | 'app_boot'
+  | 'career_started'
+  | 'feature_unlocked'
+  | 'activity_started'
+  | 'activity_completed'
+  | 'delivery_ordered'
+  | 'delivery_installed'
+  | 'partner_selected'
+  | 'court_preview_opened'
+  | 'save_recovered'
+  | 'save_conflict'
+  | 'save_future_schema'
+  | 'runtime_error';
 
 export interface DiagnosticEvent {
+  id: string;
+  tsMs: number;
   type: DiagnosticEventType;
-  timestampMs: number;
-  sessionId: string;
-  detail?: string;
-  valueMs?: number;
+  detail: string;
 }
 
-export const DIAGNOSTICS_STORAGE_KEY = 'poker_life_diag_v1';
-export const DIAGNOSTICS_MAX_EVENTS = 100;
+export const DIAG_STORAGE_KEY = 'padel_road_to_glory_diag_v1';
+const MAX_EVENTS = 60;
 
-export interface LocalDiagnosticsSink {
-  record(type: DiagnosticEventType, timestampMs: number, detail?: string, valueMs?: number): void;
-  getEvents(): DiagnosticEvent[];
-  clear(): void;
-}
-
-export class LocalDiagnosticsAdapter implements LocalDiagnosticsSink {
-  private readonly sessionId: string;
-  private readonly persistToLocalStorage: boolean;
-  private events: DiagnosticEvent[] = [];
-  private onceFlags = new Set<string>();
-
-  constructor(options?: { sessionId?: string; persistToLocalStorage?: boolean }) {
-    this.sessionId =
-      options?.sessionId ?? `sess_${Math.random().toString(36).slice(2, 8)}`;
-    this.persistToLocalStorage = options?.persistToLocalStorage ?? true;
-    if (this.persistToLocalStorage) {
-      this.events = this.readStored();
-    }
-  }
-
-  private readStored(): DiagnosticEvent[] {
-    try {
-      if (typeof localStorage === 'undefined') return [];
-      const raw = localStorage.getItem(DIAGNOSTICS_STORAGE_KEY);
-      if (!raw) return [];
-      const parsed = JSON.parse(raw);
-      return Array.isArray(parsed) ? parsed.slice(-DIAGNOSTICS_MAX_EVENTS) : [];
-    } catch {
-      return [];
-    }
-  }
-
-  private flush(): void {
-    if (!this.persistToLocalStorage || typeof localStorage === 'undefined') return;
-    try {
-      localStorage.setItem(
-        DIAGNOSTICS_STORAGE_KEY,
-        JSON.stringify(this.events.slice(-DIAGNOSTICS_MAX_EVENTS)),
-      );
-    } catch {
-      // Never throw or disrupt gameplay if localStorage quota is constrained
-    }
-  }
-
-  record(
-    type: DiagnosticEventType,
-    timestampMs: number,
-    detail?: string,
-    valueMs?: number,
-  ): void {
-    if (!Number.isFinite(timestampMs)) return;
-    const isOnceType =
-      type === 'actionable_home_rendered' ||
-      type === 'first_action_started' ||
-      type === 'first_action_completed' ||
-      type === 'first_reward_received' ||
-      type === 'first_practice_started' ||
-      type === 'first_cash_started';
-
-    const dedupeKey = isOnceType ? `${this.sessionId}:${type}` : detail ? `${this.sessionId}:${type}:${detail}` : null;
-    if (isOnceType && dedupeKey && this.onceFlags.has(dedupeKey)) {
-      return;
-    }
-    if (dedupeKey && isOnceType) {
-      this.onceFlags.add(dedupeKey);
-    }
-
-    const entry: DiagnosticEvent = {
-      type,
-      timestampMs: Math.floor(timestampMs),
-      sessionId: this.sessionId,
-      ...(detail ? { detail } : {}),
-      ...(typeof valueMs === 'number' && Number.isFinite(valueMs)
-        ? { valueMs: Math.max(0, Math.round(valueMs)) }
-        : {}),
-    };
-
-    this.events.push(entry);
-    if (this.events.length > DIAGNOSTICS_MAX_EVENTS) {
-      this.events = this.events.slice(-DIAGNOSTICS_MAX_EVENTS);
-    }
-    this.flush();
-  }
-
-  getEvents(): DiagnosticEvent[] {
-    return [...this.events];
-  }
-
-  clear(): void {
-    this.events = [];
-    this.onceFlags.clear();
-    if (this.persistToLocalStorage && typeof localStorage !== 'undefined') {
-      try {
-        localStorage.removeItem(DIAGNOSTICS_STORAGE_KEY);
-      } catch {
-        // ignore
-      }
-    }
+function readBuffer(): DiagnosticEvent[] {
+  try {
+    if (typeof window === 'undefined' || !window.localStorage) return [];
+    const raw = window.localStorage.getItem(DIAG_STORAGE_KEY);
+    if (!raw) return [];
+    const parsed = JSON.parse(raw);
+    return Array.isArray(parsed) ? (parsed as DiagnosticEvent[]) : [];
+  } catch {
+    return [];
   }
 }
 
-export const localDiagnostics = new LocalDiagnosticsAdapter();
+function writeBuffer(events: DiagnosticEvent[]): void {
+  try {
+    if (typeof window === 'undefined' || !window.localStorage) return;
+    window.localStorage.setItem(DIAG_STORAGE_KEY, JSON.stringify(events.slice(-MAX_EVENTS)));
+  } catch {
+    // Ignore storage quota errors in diagnostics
+  }
+}
+
+export function recordDiagnostic(type: DiagnosticEventType, detail: string, tsMs = Date.now()): void {
+  const buf = readBuffer();
+  buf.push({
+    id: `${tsMs}_${buf.length}`,
+    tsMs,
+    type,
+    detail: detail.slice(0, 140),
+  });
+  writeBuffer(buf);
+}
+
+export function getDiagnostics(): DiagnosticEvent[] {
+  return readBuffer();
+}
+
+export function clearDiagnostics(): void {
+  try {
+    if (typeof window !== 'undefined' && window.localStorage) {
+      window.localStorage.removeItem(DIAG_STORAGE_KEY);
+    }
+  } catch {
+    // ignore
+  }
+}
+
+let listenersInstalled = false;
+
+export function installGlobalErrorDiagnostics(): void {
+  if (listenersInstalled || typeof window === 'undefined') return;
+  listenersInstalled = true;
+
+  window.addEventListener('error', (ev) => {
+    recordDiagnostic('runtime_error', `error: ${ev.message || 'unknown'}`);
+  });
+
+  window.addEventListener('unhandledrejection', (ev) => {
+    const reason =
+      ev.reason instanceof Error
+        ? ev.reason.message
+        : typeof ev.reason === 'string'
+          ? ev.reason
+          : 'unhandled rejection';
+    recordDiagnostic('runtime_error', `rejection: ${reason}`);
+  });
+}

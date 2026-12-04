@@ -1,43 +1,69 @@
-export const SAVE_SCHEMA_VERSION = 1 as const;
+/**
+ * Core domain types for Padel: Road to Glory (P00 Sports Foundation).
+ * Pure TypeScript — zero React, Phaser, or browser runtime dependencies.
+ */
 
-export type AttributeId = 'intelligence' | 'perception' | 'composure' | 'stamina' | 'charisma';
+export const PRODUCT_ID = 'padel-road-to-glory' as const;
+export const SAVE_SCHEMA_VERSION = 1;
+export const MAX_OFFLINE_ELAPSED_MS = 8 * 60 * 60 * 1000; // 8 hours bounded offline cap
+export const MAX_ACTIVITY_QUEUE_LENGTH = 2;
 
-export type NeedId = 'energy' | 'hunger' | 'mood' | 'focus' | 'tilt';
+export type BackgroundId = 'cafe_runner' | 'club_intern' | 'weekend_recreational';
 
-export type SchoolId = 'pressure' | 'control' | 'adaptive';
+export type PrimaryAxisId = 'power' | 'agility' | 'control';
+
+export type ReadinessId = 'energy' | 'nutrition' | 'morale' | 'fatigue';
 
 export type SkillId =
-  | 'study_craft'
-  | 'table_reads'
-  | 'bankroll_discipline'
-  | 'pressure_play'
-  | 'live_presence'
-  | 'endurance';
+  | 'court_technique'
+  | 'power_hitting'
+  | 'footwork_speed'
+  | 'tactical_iq'
+  | 'partner_sync'
+  | 'conditioning';
 
-export type RoomSlotId = 'bed' | 'desk' | 'chair' | 'computer' | 'decor';
+export type ArchetypeId = 'power_attacker' | 'mobile_defender' | 'technical_controller';
 
-export type ActivityCategory = 'work' | 'study' | 'rest' | 'eat' | 'competition';
+export type CourtSide = 'left' | 'right';
 
-export type CompetitionEnvironment = 'online' | 'live';
-export type TableFormat = 'hu' | '6max';
-export type CompetitionAccountingType = 'cash' | 'practice' | 'tournament';
+export type EquipmentSlotId = 'racket' | 'bed' | 'training_gear' | 'desk' | 'decor';
 
-export type BackgroundId = 'student' | 'barista' | 'comeback';
+export type ActivityCategory = 'work' | 'training' | 'rest' | 'food';
 
-export interface AttributesState {
-  intelligence: number;
-  perception: number;
-  composure: number;
-  stamina: number;
-  charisma: number;
+export type TrainingFocus = 'technical' | 'strength' | 'footwork';
+
+export type ActivityLocation = 'home' | 'cafe' | 'street' | 'court' | 'gym' | 'park';
+
+export type DeliveryStatus = 'ordered' | 'in_transit' | 'delivered' | 'installed' | 'cancelled';
+
+export type FeatureId =
+  | 'room_home'
+  | 'work_and_needs'
+  | 'training_drills'
+  | 'pro_shop'
+  | 'court_preview'
+  | 'athlete_sheet'
+  | 'partner_roster'
+  | 'perks_loadout';
+
+export interface DiscoveryState {
+  unlockedIds: FeatureId[];
+  seenIds: FeatureId[];
+  guidanceSkipped: boolean;
+  migratedFromLegacyV1?: boolean;
 }
 
-export interface NeedsState {
-  energy: number; // 0..100 (higher is better)
-  hunger: number; // 0..100 (higher = more fed/satiated, 0 = starving)
-  mood: number; // 0..100 (higher is calmer/happier)
-  focus: number; // 0..100 (higher is sharper)
-  tilt: number; // 0..100 (lower is better; 0 = cool-headed, 100 = tilted)
+export interface PrimaryAxes {
+  power: number;
+  agility: number;
+  control: number;
+}
+
+export interface ReadinessState {
+  energy: number; // 0..100 (higher = fresher)
+  nutrition: number; // 0..100 (higher = well-fueled)
+  morale: number; // 0..100 (higher = upbeat)
+  fatigue: number; // 0..100 (LOWER is better; muscular strain/soreness)
 }
 
 export interface SkillProgress {
@@ -45,277 +71,280 @@ export interface SkillProgress {
   xp: number;
 }
 
-export interface TechniqueMastery {
+export type SkillsState = Record<SkillId, SkillProgress>;
+
+export interface PerkMastery {
   level: number;
-  uses: number;
   xp: number;
 }
 
 export interface BuildLoadout {
-  equippedTechniqueIds: string[];
-  keystoneId: string | null;
-  maxSlots: number;
+  equippedPerkIds: string[];
   maxCapacity: number;
 }
 
-export interface LedgerEntry {
-  id: string;
-  timestampMs: number;
-  kind:
-    | 'initial_grant'
-    | 'work_wage'
-    | 'consumable_purchase'
-    | 'equipment_order'
-    | 'equipment_refund'
-    | 'session_reserve'
-    | 'session_settle';
-  deltaCents: number;
-  balanceAfterCents: number;
-  referenceId: string;
-  note: string;
-}
-
-export interface EconomyState {
-  cashCents: number;
-  committedCents: number;
-  protectedLivingCents: number;
-  ledger: LedgerEntry[];
+export interface EconomyLedger {
+  cashCents: number; // integer cents, never negative
+  committedCents: number; // reserved for future tournament entry / delivery holds
+  protectedLivingCents: number; // $50.00 safety reserve
+  lifetimeEarnedCents: number;
+  lifetimeSpentCents: number;
   processedTxIds: string[];
 }
 
 export interface ActiveActivity {
   instanceId: string;
   activityId: string;
-  category: ActivityCategory;
   startedAtMs: number;
-  expectedEndAtMs: number;
-  totalUnits: number;
-  awardedUnits: number;
-  snapshot: ActivitySnapshot;
+  endsAtMs: number;
+  durationMs: number;
+  discreteUnitsTotal: number;
+  discreteUnitsSettled: number;
+  /** Snapshotted at start so mid-activity upgrades never distort running work payouts. */
+  rewardCentsTotal: number;
+  settled: boolean;
 }
 
 export interface QueuedActivityItem {
-  queueId: string;
+  queueItemId: string;
   activityId: string;
-  addedAtMs: number;
+  queuedAtMs: number;
 }
-
-export interface ActivitySnapshot {
-  attributes: AttributesState;
-  installedEquipmentIds: Record<RoomSlotId, string>;
-  buildLoadout: BuildLoadout;
-  studyYieldMultiplier: number;
-  fatigueMultiplier: number;
-  recoveryMultiplier: number;
-  focusRecoveryMultiplier: number;
-  wageBonusCents: number;
-}
-
-export type DeliveryStatus = 'ordered' | 'in_transit' | 'delivered' | 'installed' | 'canceled';
 
 export interface DeliveryOrder {
   orderId: string;
   itemId: string;
-  slot: RoomSlotId;
+  slot: EquipmentSlotId;
   priceCents: number;
   orderedAtMs: number;
   dispatchAtMs: number;
   arrivalAtMs: number;
   status: DeliveryStatus;
-  txId: string;
+  autoEquipOnArrival: boolean;
   refunded: boolean;
 }
 
-export interface Card {
-  rank: number; // 2..14 (14 = Ace)
-  suit: 's' | 'h' | 'd' | 'c';
-}
-
-export type Street = 'preflop' | 'flop' | 'turn' | 'river' | 'showdown';
-
-export type PokerActionType =
-  | 'post_sb'
-  | 'post_bb'
-  | 'fold'
-  | 'check'
-  | 'call'
-  | 'bet'
-  | 'raise'
-  | 'all_in'
-  | 'uncalled_return'
-  | 'win_pot';
-
-export interface PokerSeatSnapshot {
-  seatIndex: number;
-  participantId: string;
-  name: string;
-  isHero: boolean;
-  school: SchoolId;
-  stackChips: number;
-  startingStackChips: number;
-  holeCards: [Card, Card] | null;
-  folded: boolean;
-  allIn: boolean;
-  sittingOut: boolean;
-  currentBetChips: number;
-}
-
-export interface PokerEventRecord {
-  seq: number;
-  handIndex: number;
-  street: Street;
-  actorId: string | null;
-  actorName: string | null;
-  action: PokerActionType | 'deal_hand' | 'deal_board' | 'hand_end';
-  amountChips: number;
-  potAfterChips: number;
-  board: Card[];
-  techniqueId?: string;
-  techniqueReason?: string;
-  simpleText: string;
-  advancedText: string;
-  revealedShowdownCards?: Record<string, [Card, Card]>;
-  stacksAfter: Record<string, number>;
-}
-
-export interface PokerHandSummary {
-  handIndex: number;
-  buttonSeatIndex: number;
-  heroHoleCards: [Card, Card] | null;
-  board: Card[];
-  heroNetChips: number;
-  potTotalChips: number;
-  wentToShowdown: boolean;
-  winnerIds: string[];
-  highlightedTechniques: { techniqueId: string; actorId: string; reason: string }[];
-}
-
-export interface PokerSessionResult {
-  engineVersion: string;
-  seed: string;
-  venueId: string;
-  format: TableFormat;
-  environment: CompetitionEnvironment;
-  accountingType: CompetitionAccountingType;
-  handsPlayed: number;
-  startingHeroChips: number;
-  endingHeroChips: number;
-  netChips: number;
-  chipValueCents: number;
-  rakeTotalChips: number;
-  participants: {
-    participantId: string;
-    name: string;
-    isHero: boolean;
-    school: SchoolId;
-    seatIndex: number;
-    startingChips: number;
-    endingChips: number;
-  }[];
-  hands: PokerHandSummary[];
-  events: PokerEventRecord[];
-  techniqueTriggers: { techniqueId: string; count: number; sampleReason: string }[];
-  skillXpEarned: Partial<Record<SkillId, number>>;
+export interface ActivityCompletionReceipt {
+  receiptId: string;
+  activityId: string;
+  activityName: string;
+  category: ActivityCategory;
+  completedAtMs: number;
+  completedUnits: number;
+  totalUnits: number;
+  wasPartial: boolean;
+  cashEarnedCents: number;
   careerXpEarned: number;
-  reputationDelta: number;
-  needsDelta: Partial<NeedsState>;
-}
-
-export interface PendingCompetitionSession {
-  sessionId: string;
-  venueId: string;
-  accountingType: CompetitionAccountingType;
-  startedAtMs: number;
-  expectedEndAtMs: number;
-  committedBudgetCents: number;
-  reserveTxId: string;
-  seed: string;
-  settled: boolean;
-  result: PokerSessionResult;
+  skillXpEarned: Partial<Record<SkillId, number>>;
+  reputationEarned: number;
+  needsDelta: Partial<ReadinessState>;
+  queuedNextActivityName?: string;
 }
 
 export interface StoppedQueueNotice {
+  noticeId: string;
   activityId: string;
+  activityName: string;
   reason: string;
-  atMs: number;
+  occurredAtMs: number;
 }
 
 export interface OfflineSummary {
   fromMs: number;
   toMs: number;
-  clampedElapsedMs: number;
-  completedActions: { activityId: string; unitsCompleted: number; cashEarnedCents: number; careerXp: number }[];
-  deliveredItemIds: string[];
-  stoppedQueueNotices?: StoppedQueueNotice[];
-  acknowledged: boolean;
+  cappedMs: number;
+  wasCapped: boolean;
+  activitiesCompleted: string[];
+  deliveriesInstalled: string[];
+  cashDeltaCents: number;
+  careerXpDelta: number;
+  stoppedQueueNotice?: StoppedQueueNotice;
 }
 
-export interface StoryState {
-  mentorIntroSeen: boolean;
+export interface StoryProgress {
+  coachIntroSeen: boolean;
   chapterIndex: number;
   claimedGoalIds: string[];
-  completedSessionsCount: number;
   completedWorkShifts: number;
-  completedStudySessions: number;
+  completedTrainingSessions: number;
+  completedRecoverySessions: number;
+  courtPreviewVisits: number;
 }
 
-export interface SettingsState {
-  locale: 'en';
-  soundMuted: boolean;
+export interface UserSettings {
+  muted: boolean;
   reducedMotion: boolean;
-  advancedModeDefault: boolean;
+  textScale: 'normal' | 'large';
 }
 
-export type FeatureId =
-  | 'starter_work'
-  | 'recovery_essentials'
-  | 'study_desk'
-  | 'room_shop'
-  | 'poker_practice'
-  | 'poker_cash'
-  | 'character_stats'
-  | 'tactical_build'
-  | 'world_rivals'
-  | 'activity_queue'
-  | 'advanced_tracks';
-
-export interface DiscoveryState {
-  unlockedIds: FeatureId[];
-  seenIds: FeatureId[];
-  dismissedHintIds: string[];
-  guidanceSkipped: boolean;
-  migratedFromLegacyV1?: boolean;
-}
-
-export interface GameState {
-  schemaVersion: typeof SAVE_SCHEMA_VERSION;
+export interface AthleteState {
+  productId: typeof PRODUCT_ID;
+  schemaVersion: number;
+  saveRevision: number;
   createdAtMs: number;
-  lastProcessedAtMs: number;
-  backgroundId: BackgroundId;
+  lastTickAtMs: number;
   careerStarted: boolean;
-  heroName: string;
+  athleteName: string;
+  backgroundId: BackgroundId;
+  preferredSide: CourtSide;
+  selectedPartnerId: string;
+  partnerChemistry: Record<string, number>; // 0..100 per partner
   careerLevel: number;
   careerXp: number;
-  unspentAttributePoints: number;
-  talentPoints: number;
   reputation: number;
-  attributes: AttributesState;
-  needs: NeedsState;
-  skills: Record<SkillId, SkillProgress>;
-  techniqueMastery: Record<string, TechniqueMastery>;
-  build: BuildLoadout;
-  economy: EconomyState;
+  unspentAxisPoints: number;
+  axes: PrimaryAxes;
+  readiness: ReadinessState;
+  skills: SkillsState;
+  perkMastery: Record<string, PerkMastery>;
+  loadout: BuildLoadout;
+  economy: EconomyLedger;
   ownedItemIds: string[];
-  installedEquipment: Record<RoomSlotId, string>;
+  equippedItems: Record<EquipmentSlotId, string>;
   deliveries: DeliveryOrder[];
   activeActivity: ActiveActivity | null;
   activityQueue: QueuedActivityItem[];
-  stoppedQueueNotice?: StoppedQueueNotice | null;
-  pendingCompetition: PendingCompetitionSession | null;
-  lastCompletedCompetition: PokerSessionResult | null;
-  matchHistory: PokerSessionResult[];
-  story: StoryState;
-  settings: SettingsState;
+  lastActivityReceipt: ActivityCompletionReceipt | null;
+  stoppedQueueNotice: StoppedQueueNotice | null;
+  story: StoryProgress;
+  discovery: DiscoveryState;
+  settings: UserSettings;
   offlineSummary: OfflineSummary | null;
-  discovery?: DiscoveryState;
+  rngCounter: number;
+}
+
+export interface SaveEnvelope {
+  productId: typeof PRODUCT_ID;
+  schemaVersion: number;
+  saveRevision: number;
+  savedAtMs: number;
+  checksum: string;
+  state: AthleteState;
+}
+
+// ---------------------------------------------------------------------------
+// Catalog Definition Types
+// ---------------------------------------------------------------------------
+
+export interface BackgroundDef {
+  id: BackgroundId;
+  name: string;
+  tagline: string;
+  startingCashCents: number;
+  axisBonuses: Partial<PrimaryAxes>;
+  preferredSideDefault: CourtSide;
+  startingPerkId: string;
+  startingRacketId: string;
+}
+
+export interface ActivityDef {
+  id: string;
+  name: string;
+  shortLabel: string;
+  category: ActivityCategory;
+  trainingFocus?: TrainingFocus;
+  location: ActivityLocation;
+  description: string;
+  durationSec: number;
+  discreteUnits: number;
+  costCents: number;
+  basePayCents: number;
+  careerXp: number;
+  reputationGain: number;
+  readinessDelta: Partial<ReadinessState>;
+  skillXp: Partial<Record<SkillId, number>>;
+  primaryAxisBoostHint?: PrimaryAxisId;
+  minEnergyRequired: number;
+  maxFatigueAllowed?: number;
+  requiredSkillLevel?: { skill: SkillId; level: number };
+  requiredReputation?: number;
+  zeroCashSafe: boolean;
+}
+
+export interface RacketSpecs {
+  shape: 'round' | 'teardrop' | 'diamond';
+  weightGrams: number;
+  balance: 'low' | 'medium' | 'high';
+  /** Pure trade-off modifiers (-15..+15). No universal Power Score or guaranteed win rate. */
+  powerMod: number;
+  controlMod: number;
+  maneuverabilityMod: number;
+  comfortMod: number;
+  fatiguePerMatchMod: number; // negative = gentler on arm, positive = more demanding
+  sweetSpotLabel: string;
+  tradeoffSummary: string;
+  visualStyle: 'starter' | 'light_control' | 'balanced_hybrid' | 'heavy_power';
+}
+
+export interface EquipmentModifiers {
+  restRecoveryBonusPct?: number;
+  trainingXpBonusPct?: number;
+  workPayBonusPct?: number;
+  fatigueReliefBonus?: number;
+  moraleRecoveryBonus?: number;
+}
+
+export interface EquipmentItemDef {
+  id: string;
+  name: string;
+  slot: EquipmentSlotId;
+  tier: number;
+  priceCents: number;
+  deliveryDurationSec: number;
+  dispatchWindowSec: number;
+  description: string;
+  effectSummary: string;
+  racketSpecs?: RacketSpecs;
+  modifiers: EquipmentModifiers;
+  spriteKey: string;
+  sharedVisualNote?: string;
+}
+
+export interface PerkDef {
+  id: string;
+  name: string;
+  archetype: ArchetypeId;
+  capacityCost: number;
+  cooldownPoints: number;
+  triggerContext: string;
+  effectSummary: string;
+  tradeoffSummary: string;
+  counterplay: string;
+  prerequisiteAxis?: { axis: PrimaryAxisId; value: number };
+  prerequisiteSkill?: { skill: SkillId; level: number };
+}
+
+export interface PartnerProfileDef {
+  id: string;
+  name: string;
+  nickname: string;
+  archetype: ArchetypeId;
+  preferredSide: CourtSide;
+  portraitKey: string;
+  axes: PrimaryAxes;
+  bio: string;
+  strengths: string[];
+  weaknesses: string[];
+  synergyTip: string;
+  availabilityNote: string;
+  baseChemistry: number;
+}
+
+export interface ChapterGoalDef {
+  id: string;
+  title: string;
+  description: string;
+  pathTag: 'core' | 'training' | 'gear' | 'doubles';
+  rewardCareerXp: number;
+  rewardReputation: number;
+  rewardAxisPoints: number;
+  coachQuote: string;
+}
+
+export interface FieldNoteDef {
+  id: string;
+  title: string;
+  tag: string;
+  summary: string;
+  takeaway: string;
 }

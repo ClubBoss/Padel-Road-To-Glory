@@ -1,104 +1,90 @@
-import type Phaser from 'phaser';
 import { useEffect, useRef, useState } from 'react';
-
-const ROOM_STAGE_W = 576;
-const ROOM_STAGE_H = 448;
-const TABLE_STAGE_W = 360;
-const TABLE_STAGE_H = 244;
+import { STAGE_H, STAGE_W } from '../../game/assets/spriteCatalog';
+import { gameBridge } from '../../game/bridge/gameBridge';
 
 interface PhaserCanvasHostProps {
-  mode: 'room' | 'table';
-  testId: string;
+  mode: 'room' | 'court';
   className?: string;
 }
 
 /**
- * Isolated lazy-loaded Phaser lifecycle mount.
- * Dynamically imports Phaser and the requested scene so the initial JS entry chunk
- * stays lean, renders an instant cozy twilight placeholder while loading, guarantees
- * at most one live Phaser.Game instance per mount (even across rapid unmount/remount),
- * and disposes cleanly on unmount.
+ * Lazy-loaded Phaser 4 canvas host for RoomScene (Athlete Home) and CourtScene (P00 Court Preview).
+ * Strictly pixelArt nearest-neighbor scaled inside a 576x448 stage, with an instant cozy placeholder
+ * until the Phaser scene signals ready so players never see a blank dark rectangle during boot.
  */
-export function PhaserCanvasHost({ mode, testId, className = '' }: PhaserCanvasHostProps) {
-  const containerRef = useRef<HTMLDivElement | null>(null);
-  const gameRef = useRef<Phaser.Game | null>(null);
-  const [ready, setReady] = useState(false);
-
-  const width = mode === 'room' ? ROOM_STAGE_W : TABLE_STAGE_W;
-  const height = mode === 'room' ? ROOM_STAGE_H : TABLE_STAGE_H;
+export function PhaserCanvasHost({ mode, className = '' }: PhaserCanvasHostProps) {
+  const hostRef = useRef<HTMLDivElement | null>(null);
+  const [sceneReady, setSceneReady] = useState(false);
 
   useEffect(() => {
-    const parent = containerRef.current;
-    if (!parent) return;
-
+    setSceneReady(false);
     let cancelled = false;
-    setReady(false);
+    let game: import('phaser').Game | null = null;
 
-    void (async () => {
-      const [{ default: PhaserLib }, sceneModule] = await Promise.all([
-        import('phaser'),
-        mode === 'room'
-          ? import('../../game/scenes/RoomScene')
-          : import('../../game/scenes/TableScene'),
-      ]);
+    const unsubReady = gameBridge.subscribeSceneReady((readyMode) => {
+      if (!cancelled && readyMode === mode) {
+        setSceneReady(true);
+      }
+    });
 
-      if (cancelled || !containerRef.current) return;
-
+    async function mountPhaser() {
+      const PhaserMod = await import('phaser');
+      const Phaser = PhaserMod.default ?? PhaserMod;
       const SceneClass =
-        mode === 'room'
-          ? (sceneModule as typeof import('../../game/scenes/RoomScene')).RoomScene
-          : (sceneModule as typeof import('../../game/scenes/TableScene')).TableScene;
+        mode === 'court'
+          ? (await import('../../game/scenes/CourtScene')).CourtScene
+          : (await import('../../game/scenes/RoomScene')).RoomScene;
 
-      const game = new PhaserLib.Game({
-        type: PhaserLib.CANVAS,
-        parent: containerRef.current,
-        width,
-        height,
-        pixelArt: mode === 'room',
-        antialias: mode === 'table',
-        backgroundColor: '#14131A',
+      if (cancelled || !hostRef.current) return;
+
+      game = new Phaser.Game({
+        type: Phaser.AUTO,
+        parent: hostRef.current,
+        width: STAGE_W,
+        height: STAGE_H,
+        backgroundColor: mode === 'court' ? '#141826' : '#161420',
+        pixelArt: true,
+        antialias: false,
+        roundPixels: true,
         scale: {
-          mode: PhaserLib.Scale.FIT,
-          autoCenter: PhaserLib.Scale.CENTER_BOTH,
-          width,
-          height,
+          mode: Phaser.Scale.FIT,
+          autoCenter: Phaser.Scale.CENTER_BOTH,
+        },
+        input: {
+          windowEvents: false,
         },
         scene: [SceneClass],
-        banner: false,
-        audio: { noAudio: true },
       });
+    }
 
-      gameRef.current = game;
-      setReady(true);
-    })();
+    void mountPhaser();
 
     return () => {
       cancelled = true;
-      if (gameRef.current) {
-        gameRef.current.destroy(true);
-        gameRef.current = null;
+      unsubReady();
+      if (game) {
+        game.destroy(true);
+        game = null;
       }
     };
-  }, [mode, width, height]);
+  }, [mode]);
 
   return (
     <div
-      data-testid={testId}
-      data-canvas-ready={ready ? 'true' : 'false'}
-      className={`relative w-full overflow-hidden rounded-xl bg-[#161321] ${mode === 'room' ? 'pixelated' : ''} ${className}`}
-      style={{
-        aspectRatio: `${width} / ${height}`,
-      }}
+      data-testid={mode === 'court' ? 'court-phaser-host' : 'room-phaser-host'}
+      data-phaser-ready={sceneReady ? 'true' : 'false'}
+      aria-label={mode === 'court' ? 'Interactive padel court preview' : 'Interactive athlete apartment'}
+      className={`relative w-full aspect-[576/448] overflow-hidden select-none bg-[#161420] ${className}`}
     >
-      <div ref={containerRef} className="w-full h-full" />
-      {!ready && (
+      <div ref={hostRef} className="w-full h-full" />
+      {!sceneReady && (
         <div
           aria-hidden="true"
-          className="pointer-events-none absolute inset-0 flex flex-col items-center justify-center bg-gradient-to-b from-[#1E1A2D] via-[#171423] to-[#13101B] text-[#BEB4A8]"
+          className="pointer-events-none absolute inset-0 flex flex-col items-center justify-center gap-2 bg-[#161420] text-[#B5ABA0]"
         >
-          <div className="w-24 h-16 rounded-xl border border-[#FFE8C8]/12 bg-[#251E35]/70 shadow-[0_0_28px_rgba(232,164,73,0.12)] mb-2" />
-          <span className="text-[11px] tracking-wide text-[#9A9086]">
-            {mode === 'room' ? 'Warming up Smalltown room...' : 'Preparing poker felt...'}
+          <div className="w-8 h-8 rounded-full border-2 border-[#E8A449]/35 border-t-[#E8A449] animate-spin" />
+          <span className="text-xs font-medium tracking-wide">
+            {mode === 'court' ? 'Opening Municipal Court 2...' : 'Entering Athlete Room...'}
           </span>
         </div>
       )}

@@ -1,115 +1,74 @@
-# Poker Life: Zero to Legend — Wave G04 Build Report
+# Padel: Road to Glory — P00 Build & Verification Report
 
-**Wave:** G04 — Living World, Meaningful Idle Progression & Competition R&D (Rev `2026-12-04`)  
-**Date:** 2026-12-04  
-**Baseline Reference:** `ClubBoss/poker-life-game` baseline `fb3134a783626481156055af8c9aecbed7dcc0ee` *(note: local sandbox workspace contains no `.git` directory; verified directly against latest files in `/app/applet`)*
-
----
-
-## 1. Per-Lane Delivery & Atlas Status
-
-| Lane | Status | Summary |
-| :--- | :---: | :--- |
-| **G04-A (`UX-02` — Agency Separation, Queue & Persistent Progress)** | **DONE** | Separated character activity from player camera/agency (`roomCameraMode: 'room' | 'follow'`, view-only, never mutates sim state/clock/RNG/ledger). Room stays visible and interactive by default while Alex is off-home (hero sprite hidden while away, never duplicated). Added persistent docked `<ActiveActivityBar />` across all tabs (`Home`, `World`, `Career`, `Character`) showing real units, credited-vs-expected rewards, `Follow`/`My Room` toggle, and quiet `Stop`. Added visible `Up Next` queue strip on Home, explicit full-queue slot replacement (`replaceQueuedActivity`), truthful stopped-queue revalidation notices (live + offline), reconciled `CompletedActivityReceipt` across queued auto-starts, and pure `selectBusyManagementRecommendation` guaranteeing `>= 3` distinct busy options (`Plan`, `Upgrade`, `Goals`, etc.) without a mandatory `More Actions` funnel. |
-| **G04-B (`UX-06` — Incremental Depth, Busy Upgrades, Goals & Field Notes)** | **DONE** | Added minute-0 accessible `UpgradePreviewSheet` with exact before/after `previewEquipmentInstall` math, spare-Cash savings progress bar (never urges poker), active delivery status, and direct ordering while Alex works (preserving snapshotted wages on running shifts). Added `GoalsSheet` wired directly to `CHAPTER_1_GOALS` / `isGoalAchieved` / `story.claimedGoalIds` with retroactive claims and work/study alternative path (`goal_steady_routine`). Added optional `Per block` / `Per min` yield display in `AllActionsSheet`, distinct installation feedback strip, and optional free `$0 / 0 XP` `FieldNotesSheet`. |
-| **G04-C (`SIM-05` — Competition R&D & ADR)** | **`REVIEW`** | Built strictly isolated deterministic event-beat prototype (`src/core/competition/eventCompetitionPrototype.ts`, `event-sim-rd-0.1.0`), 1,000-seed × 9-scenario comparison harness (`scripts/compare-competition-engines.ts`, `bun run compare:sim`), explicitly labeled `$0 / 0 XP / zero save writes` preview (`CompetitionPrototypeSheet` under Profile), and `docs/G04_COMPETITION_ADR.md`. Production `nlhe-1.0.0` and Cash accounting remain 100% untouched pending owner decision. |
-| **G04-D (`QA-01` / `BAL-01` — Regression, Balance Sim & Chromium Audit)** | **DONE** | Added `tests/unit/g04AgencyProgressionAndSim.test.ts` (**53/53 Vitest tests across 8 files**), expanded `scripts/balance-sim.ts` to **7 deterministic checks** (adding G04 15m active-idle queue + busy upgrade simulation), ran 2-round headless Chromium verification + visual defect fix pass capturing **21 screenshots** in `docs/evidence/g04/` (leaving `docs/evidence/g02/` and `docs/evidence/g03/` untouched), and updated `README.md` + `docs/BUILD_REPORT.md`. |
-
-### Atlas ID Mapping
-
-| Atlas ID | Status | Implementation Evidence |
-| :--- | :---: | :--- |
-| `UX-02` | **DONE** | `roomCameraMode` in `gameStore.ts` + `RoomScene.ts` (hero hidden off-home, room hotspots remain clickable), sticky `<ActiveActivityBar />` in `App.tsx`, visible `Up Next` queue + busy management dock in `HomeActionDock.tsx`, `selectBusyManagementRecommendation` in `recommendation.ts`, explicit `replaceQueuedActivity` & `stoppedQueueNotice` in `engine.ts`. |
-| `UX-06` | **DONE** | `getNextImprovementPreview` in `effects.ts`, `UpgradePreviewSheet.tsx` (minute-0 preview + busy ordering), `GoalsSheet.tsx` + `goal_steady_routine` in `gameCatalog.ts` & `engine.ts`, `Per block` / `Per min` yield toggle in `AllActionsSheet.tsx`, free `$0 / 0 XP` `FieldNotesSheet.tsx`, distinct installation feedback in `HomeScreen.tsx`. |
-| `UX-03` / `UX-04` | **DONE** | Preserved G03 11-feature acyclic monotonic discovery registry, unlocking `activity_queue` on the first active shift while preserving fresh-start minimal scope and legacy v1 migration. |
-| `SIM-05` | **`REVIEW`** | Isolated `src/core/competition/eventCompetitionPrototype.ts`, `scripts/compare-competition-engines.ts`, `CompetitionPrototypeSheet.tsx`, and `docs/G04_COMPETITION_ADR.md`. Production `nlhe-1.0.0` untouched. |
-| `QA-01` / `BAL-01` | **DONE** | `tests/unit/g04AgencyProgressionAndSim.test.ts` (10 new tests -> 53/53 passing), `scripts/balance-sim.ts` (7/7 scenarios passing), 2-round headless Chromium visual audit (`docs/evidence/g04/`, 21 captures, 0 console/page errors, 0 horizontal overflow). |
-| `UX-05` / `SIM-06` / `ART-01` (Tier 3) | **DEFERRED / PARTIAL** | Dedicated Tier 3 PNGs for 4 remaining items (`chair_velvet_pro`, `desk_studio_oak`, `bed_linen_loft`, `pc_solver_station`) remain honestly disclosed via `sharedVisualNote`; multi-frame micro-animations (`UX-05`) and separate MTT/9-max tournament accounting (`SIM-06`) deferred to G05+. |
-| `PLAY-01` / `REL-01` | **TODO / PARTIAL** | Physical iPhone Safari / WKWebView profiling, remote GitHub Actions CI run, and 5–8 participant human playtest remain `TODO` (never fabricated). |
+**Milestone**: P00 — Remix Transformation & Sports Foundation (Master Build Wave v1.0)  
+**Product Identity**: `padel-road-to-glory` (`Padel: Road to Glory`)  
+**Target Repository**: `https://github.com/ClubBoss/Padel-Road-To-Glory`  
+**Verified Donor Provenance**: `Poker Life: Zero to Legend` (G04, read-only technical donor `af37ffc9ea630eba06748f23bbeabbb447ef99d6`; starting independent Remix HEAD `9d329ae9c0eda6ab08e8055a513396724fe6146b`)
 
 ---
 
-## 2. Exact Local Verification Outputs (Post-Final-Edit)
+## 1. Checkpoint Completion Summary
 
-All checks below ran directly in `/app/applet` after the final Round 2 defect fixes:
+### Checkpoint A — Isolation & Domain Transformation (`DONE`)
+- Rebranded package, HTML entry point, metadata, locale strings, diagnostics, audio cues, and save namespace to `padel-road-to-glory`.
+- Isolated all browser persistence keys (`padel_road_to_glory_save_v1`, `padel_road_to_glory_backup_v1`, `padel_road_to_glory_writer_lease_v1`, `padel_road_to_glory_diag_v1`, `padel_road_to_glory_tabs_v1`) and IndexedDB database (`padel_road_to_glory_db`).
+- Enforced strict `productId === 'padel-road-to-glory'` envelope validation; verified in both unit tests and live headless Chromium that pre-existing `poker_life_save_v1` data is never loaded, migrated, overwritten, or deleted.
+- Removed all executable poker engines, hand evaluators, cash/tournament simulations, poker venues, poker table renderer, poker UI sheets, donor build evidence (`docs/evidence/g02`, `g03`, `g04`, `docs/G04_COMPETITION_ADR.md`), poker-specific sprites (`vignette_live_club.png`, `decor_t3.png`), and donor prompt attachments from shipped output.
+- Added automated static isolation guard in `scripts/lint-static.mjs` and verified zero poker strings/identifiers in `dist/`.
 
-1. **Strict Typecheck (`bun run typecheck`)**: `tsc --noEmit` — **0 errors (Exit 0)**.
-2. **Static Lint (`bun run lint`)**: `Static lint passed: 50 src files + 8 test files checked (0 issues).` **(Exit 0)**.
-3. **Vitest Regression Suite (`bun run test`)**: **8 test files passed (8), 53 tests passed (53)** in `1.34s`:
-   - `tests/integration/fullCareerLoop.test.ts` (1)
-   - `tests/unit/coreInvariants.test.ts` (9)
-   - `tests/unit/g01Hardening.test.ts` (6)
-   - `tests/unit/g02TrustAndClock.test.ts` (6)
-   - `tests/unit/g02CatalogAndBalance.test.ts` (6)
-   - `tests/unit/g03DiscoveryAndUx.test.ts` (10)
-   - `tests/unit/g04AgencyProgressionAndSim.test.ts` (10)
-   - `tests/unit/pokerEngine.test.ts` (5)
-4. **7-Scenario Balance & Active-Idle Simulation (`bun run balance:sim`)**:
-   - `student_study_first` (25m): `$140.00 -> $754.90` (`min $51.00`), Career Lv 11, Rep 86, Discovery `11/11`, 5 upgrades, 7 goals claimed, `Reserve Breached: false | Softlocked: false`.
-   - `barista_work_live` (25m): `$190.00 -> $63.32` (`min $50.32`), Career Lv 10, Rep 79, Discovery `11/11`, 3 upgrades, 7 goals claimed, `Reserve Breached: false | Softlocked: false`.
-   - `comeback_rest_first_skipped_guidance` (25m): `$165.00 -> $51.79` (`min $50.00`), Career Lv 10, Rep 78, Discovery `11/11`, 3 upgrades, 7 goals claimed, `Reserve Breached: false | Softlocked: false`.
-   - **G04 Active-Idle Queue & Busy Upgrade (15m)**: `ok=true, upgradesWhileWorking=3, steadyRoutine=true, endCash=$737.26`, goals `goal_first_upgrade, goal_first_work, goal_first_study, goal_steady_routine, goal_study_craft_2`.
-   - `Post-Cash-Loss Recovery`: `ok=true, rec=post_loss_reset, endTilt=0, endCash=$134.46`.
-   - `6h Bounded Offline Return + Delivery`: `ok=true, installed=true, summary=true, endCash=$187.23`.
-   - `Zero-Cash Recovery ($0 / 6 Energy / 75 Tilt)`: `recovered=true, endCash=$60.00, endEnergy=48, endTilt=0`.
-   - `Legacy G01/G02 v1 Save Migration`: `ok=true, schema=v1, unlocked=11, goals=goal_first_work, goal_first_study, goal_steady_routine, goal_first_match`.
-   - **Result**: `All 7 G04 multi-path balance, active-idle, discovery & anti-softlock invariants PASSED.` **(Exit 0)**.
-5. **SIM-05 1,000-Seed Comparison Benchmark (`bun run compare:sim`)**:
-   - Determinism (100 seed pairs): `NLHE=PASS, EventPrototype=PASS`; `negStacks=0` across all 9,000 runs per engine.
-   - Trained Hero vs Maya: `nlhe-1.0.0` `win=45.9% mean=+2.33 sd=36.99 (0.64ms/s)` vs `event-sim-rd-0.1.0` `win=85.1% mean=+16.22 sd=14.28 (0.028ms/s)`.
-   - Strained/Tilted Hero vs Arthur: `nlhe-1.0.0` `win=55.4% mean=+1.67 sd=23.68 (0.89ms/s)` vs `event-sim-rd-0.1.0` `win=18.4% mean=-13.39 sd=14.89 (0.033ms/s)`.
-   - Full 9-scenario table & tradeoff analysis documented in `docs/G04_COMPETITION_ADR.md` (Status: **`REVIEW`**).
-6. **Production Build (`bun run build`)**: `vite v8.4.1` built cleanly in `986ms`, `1712 modules transformed`, entry `708.52 kB` (`201.07 kB` gzip) **(Exit 0)**.
+### Checkpoint B — Sports RPG Foundation (`DONE`)
+- Implemented `AthleteState` separating **permanent abilities** (Primary Axes: **Power**, **Agility**, **Control** + 6 permanent skills: Court Technique, Power Hitting, Footwork Speed, Tactical IQ, Partner Sync, Conditioning) from **temporary readiness** (**Energy**, **Fuel/Nutrition**, **Morale**, **Fatigue**) with zero stat decay.
+- Built fictional starter catalog (`src/content/catalogs/gameCatalog.ts`) with schema validation (`validateCatalog.ts`):
+  - Work shifts (`Corner Cafe Shift`, `Neighborhood Parcel Run`, `Club Pro-Shop Desk` gated by Court Technique Lv 2).
+  - Technical, Strength, and Footwork training drills (`Solo Wall Rally Drills`, `Home Core & Band Circuit`, `Park Jog & Sprint Intervals`, `Split-Step Ladder Drills`).
+  - Guaranteed `$0`-safe recovery (`Rest on Bed`, `Mobility Stretch & Walk`, `Home Pasta Bowl`) plus paid nutrition (`Protein Recovery Shake`).
+  - 4 trade-off padel rackets (`Club Loaner Fiberglass`, `Brisa Feather Control`, `Solano Teardrop Hybrid`, `Granite Diamond Smash`) with shape, weight, balance, comfort, and match arm load deltas — **no universal Power Score**.
+  - 4 home/training room upgrade slots (`bed`, `training_gear`, `desk`, `decor`) with exact current-vs-next previews and independent real-time/offline courier deliveries.
+  - 3 candidate doubles partners (`Mateo Vega "Hammer"`, `Sofía Navarro "Wall"`, `Lucas Romero "Spark"`) with complementary left/right court side preferences, strengths/weaknesses, and chemistry, plus Coach Elena.
+  - 6 contextual perks across 3 archetypes (`Power Finisher`, `Control Tactician`, `Counterpuncher Runner`), Chapter 1 milestones, and non-rewarding Field Notes (`$0 / 0 XP`).
+- Defined versioned deterministic 2x2 doubles match contracts (`src/core/match/contracts.ts`, `padel-match-contract-1.0.0`) reserving `P05.TACTICAL-MOMENTS` (`auto | tactical | training`) and shipping a strictly non-rewarding `$0 / 0 XP / 0 Rating` P00 Court Preview.
+
+### Checkpoint C — World-First Mobile UX & 2-Round Visual Verification (`DONE`)
+- Built cozy 16-bit pixel-art **Athlete Home** (`RoomScene`) featuring dynamic Wall Racket Rack (reflecting equipped starter/control/hybrid/power frame), Padel Sports Bag, Recovery Bed, Tactics Desk, Delivery Parcel box, strict single-character presence (never duplicating the hero when away), and view-only Follow vignettes.
+- Built **Municipal Court 2 P00 Formation Preview** (`CourtScene`) synced live to player court side (`Left · Revés` / `Right · Drive`) and active doubles partner with explicit P01 Match Engine disclosure.
+- Executed a full 2-round headless Chromium visual & interaction audit across `393x852`, `430x932`, `375x667`, `350x667`, `320x568`, `1440x900`, and `125%` large text scaling.
 
 ---
 
-## 3. Round 1 -> Round 2 Headless Chromium Visual Critique & Fixes
+## 2. Exact Validation Commands & Measured Results
 
-All screenshots were captured in headless Chromium via `playwright-cli` against the live restarted dev server (`http://localhost:3000`) and inspected visually via `view_file` (`docs/evidence/g04/`, **21 files**; `docs/evidence/g02/` and `docs/evidence/g03/` untouched). Zero console errors and zero page errors occurred across all runs.
-
-| Severity | Round 1 Defect Observed in Captures | Root Cause | Concrete Fix Applied | Round 2 Verification |
-| :---: | :--- | :--- | :--- | :--- |
-| **HIGH** | `<ActiveActivityBar />` scrolled underneath `<TopStatusBar />` and visually clipped mid-line (`05`, `10`, `11`, `12`, `13`). | `TopStatusBar` was `sticky top-0` while `ActiveActivityBar` sat outside it in normal scroll flow. | Wrapped `TopStatusBar` + `ActiveActivityBar` inside one unified `sticky top-0 z-30 bg-[#14121C]` stack in `src/App.tsx` and docked `ActiveActivityBar` cleanly below `TopStatusBar`. | Zero clipping across `393x852`, `375x667`, `320x568`, `125%`, and `1440x900` (`r2_01`–`r2_08`). |
-| **HIGH** | Busy Home pushed primary CTA & `Plan`/`Upgrade`/`Goals` buttons below the fold on `393x852` (`02`). | Tall multi-line activity bar + 54px room footer caption + 84px empty `Up Next (0/3)` box added ~160px vertical bloat. | Compacted `ActiveActivityBar`, removed bulky room footer caption, capped busy room stage to `max-h-[222px]`, and collapsed empty `Up Next (0/3)` to a crisp 1-line row. | Entire busy loop (status + active bar + room + needs + goal + queue + primary CTA + 3 buttons) fits cleanly above the fold on `393x852` (`r2_01`, `r2_03`) and even at `125%` zoom (`r2_07`). |
-| **HIGH** | Duplicate `Follow` / `Follow Alex` toggles & truncated `"Alex at Smalltown Stre..."` floating over room windows (`02`, `03`). | Both `ActiveActivityBar` and `HomeScreen` rendered camera toggles. | Consolidated to one authoritative `Follow` / `My Room` button in `ActiveActivityBar` and replaced top room pills with a single subtle bottom-left tag (`Room open · Tap furniture` / `Following · Corner Cafe`). | Clean unobstructed room artwork and seamless toggle (`r2_01`, `r2_02`). |
-| **MEDIUM** | `UpgradePreviewSheet` subtitle truncated (`$50 reserve kept sa...`) and blocked ordering starter gear during shift 1 (`06`). | Overlong subtitle + gating direct order strictly on `shopUnlocked`. | Shortened subtitle to `Spare Cash: $140.00 · $50 kept safe` and allowed direct starter upgrade ordering while an activity is running (`shopUnlocked || state.activeActivity`). | Verified direct chair purchase while Alex works (`r2_03`, parcel visible by door + `11s` chip). |
-| **MEDIUM** | `AllActionsSheet` `Per min` mode repeated `+36 Energy` beside `~+180 Energy/min` (`04`) and `FieldNotesSheet` subtitle truncated (`08`). | Redundant stat chip in `Per min` view and long subtitle copy. | Suppressed redundant energy stat when `rateLabel` already displays `Energy/min` and tightened `FieldNotesSheet` subtitle to `Free player guide · $0 · 0 XP (separate from Study)`. | Clean single-line rate metadata and zero subtitle clipping. |
-
-*Minor polish notes recorded for G05 (non-blocking, zero overflow):* At extreme narrow width (`320px`) or `125%` zoom, the location label inside `ActiveActivityBar` (`Corner Cafe`) and long upgrade CTA titles truncate slightly while remaining legible and tappable with `0px` horizontal scroll (`r2_06`, `r2_07`).
-
-### G04 Evidence Index (`docs/evidence/g04/` — 21 files)
-- **Round 1 baseline captures (13 files):** `01_home_fresh_393x852.png` through `13_desktop_1440x900.png` (fresh start, busy room, follow mode, Plan/Queue sheet with `Per min`, Upgrade preview, Goals sheet, Field Notes sheet, SIM-05 Lab, and `375x667` / `320x568` / `125%` / `1440x900`).
-- **Round 2 verified captures after defect fixes (8 files):** `r2_01_busy_in_room_393x852.png`, `r2_02_busy_follow_mode_393x852.png`, `r2_03_busy_ordered_and_queued_393x852.png`, `r2_04_sim05_lab_result_393x852.png`, `r2_05_busy_375x667.png`, `r2_06_busy_320x568.png`, `r2_07_busy_125pct_393x852.png`, `r2_08_desktop_1440x900.png`.
+| Command | Measured Result |
+| --- | --- |
+| `bun install --frozen-lockfile` | **PASS** — 196 installs across 309 packages (0 changes) |
+| `bun run typecheck` (`tsc --noEmit`) | **PASS** — 0 TypeScript errors |
+| `bun run lint` (`node scripts/lint-static.mjs`) | **PASS** — 47 `src/` files + 6 `tests/` files checked, 0 issues (including poker-domain isolation gate) |
+| `bun run test` (`vitest run`) | **PASS** — 6 test files passed, **22/22 tests passed** (`catalogAndSportsDomain`: 4, `storageAndIsolation`: 5, `clockAndOffline`: 4, `coreInvariants`: 4, `discoveryAndUx`: 3, `athleteCareerLoop`: 2) |
+| `bun run balance:sim` (`tsx scripts/balance-sim.ts`) | **PASS** — All 3 20-minute career paths (`club_intern_control` $155→$1,178.23, `heavy_hitter_power` $165→$843.08, `cafe_runner_agility_skip` $185→$741.92), $0 strained recovery (`recovered=true`), and 6h bounded offline return + delivery + queue (`ok=true`) passed with 0 softlocks and 0 reserve breaches |
+| `bun run build` (`vite build`) | **PASS** — 1708 modules transformed in 1.11s; `dist/assets/aistudio` verified excluded (`DIST_AISTUDIO_EXCLUDED_OK`); `dist/` zero-poker grep verified (`DIST_ZERO_POKER_OK`) |
+| `SMOKE_PREFIX=r2 bun run smoke:browser` | **PASS** — 0 console errors, 0 page errors, 0 failed HTTP requests, 0 broken images, 0 horizontal overflow across all tested viewports (`393x852`, `430x932`, `375x667`, `350x667`, `320x568`, `1440x900`, `125%` text), direct Phaser Wall Racket Rack hotspot tap verified (`racketRackTapOk: true`), foreign `poker_life_save_v1` sentinel verified untouched (`pokerSentinelIntact: true`) |
 
 ---
 
-## 4. Human Playtest Protocol (`TODO` — Not Executed Yet)
+## 3. Two-Round Visual & Functional Audit (`docs/evidence/p00/`)
 
-> **Honest Disclosure:** No human playtests were conducted during G04. Zero participant metrics or quotes are fabricated. Run this protocol before G05 tuning.
+### Captured Evidence (28 PNGs: 14 Round 1 + 14 Round 2)
+- Round 1: `r1-01-title-393x852.png`, `r1-01-title-320x568.png`, `r1-02-home-minute0-393x852.png`, `r1-03-home-320x568.png`, `r1-03-home-350x667.png`, `r1-03-home-430x932.png`, `r1-04-home-125pct-393x852.png`, `r1-05-home-busy-393x852.png`, `r1-06-home-follow-393x852.png`, `r1-07-upgrade-preview-393x852.png`, `r1-08-town-shop-393x852.png`, `r1-09-court-preview-393x852.png`, `r1-10-athlete-stats-393x852.png`, `r1-11-desktop-1440x900.png`
+- Round 2: `r2-01-title-393x852.png`, `r2-01-title-320x568.png`, `r2-02-home-minute0-393x852.png`, `r2-03-home-320x568.png`, `r2-03-home-350x667.png`, `r2-03-home-430x932.png`, `r2-04-home-125pct-393x852.png`, `r2-05-home-busy-393x852.png`, `r2-06-home-follow-393x852.png`, `r2-07-upgrade-preview-393x852.png`, `r2-08-town-shop-393x852.png`, `r2-09-court-preview-393x852.png`, `r2-10-athlete-stats-393x852.png`, `r2-11-desktop-1440x900.png`
 
-- **Status:** `TODO`
-- **Participants:** **5–8 players** (half casual mobile/idle players, half poker/RPG players) on real iOS Safari and Android Chrome portrait devices.
-- **Session Structure:** 20-minute unassisted session + 5-minute debrief; collect exported local-only diagnostics JSON from `ProfileSettingsSheet`.
-- **G04-Specific Tasks & Acceptance Targets (`TODO`):**
-  1. **Busy Room Agency (`0–3m`):** Start a first work shift and verify players immediately notice they remain in their room, understand Alex is away, and can toggle `Follow` / `My Room` without confusion. *Target:* >=85% use `Plan`, `Upgrade`, or room furniture during shift 1 without waiting idly.
-  2. **Queue & Replacement (`3–7m`):** Add a follow-up action to `Up Next`, watch it auto-start cleanly, and test replacing a full queue slot. *Target:* 0 confusion about why a queued item starts or stops.
-  3. **Busy Upgrade & Delivery (`7–12m`):** Inspect `Next Room Improvement`, order a Tier 2 upgrade while working, and confirm the `$50` reserve feels protective rather than buggy. *Target:* >=80% accurately describe what the upgrade changed.
-  4. **Goals & Alternative Path (`12–18m`):** Open `Goals`, check `Build a Steady Routine` vs poker paths, and optionally skim `Field Notes`.
-  5. **Optional `SIM-05` Feedback (`18–20m`):** Show 2–3 participants both production `nlhe-1.0.0` replay and `Competition Lab (SIM-05 R&D)` preview and record which feels more authentic vs readable.
+### Defects Discovered in Round 1 & Verified Fixed in Round 2
+1. **Phaser Click-Through Into Room Hotspots Under Open Bottom Sheets**: Tapping `Train` inside `AllActionsSheet` triggered `window`-level Phaser `pointerup` on the `bed` hotspot underneath, stacking `RoomObjectSheet` over `AllActionsSheet`. Fixed by disabling `input.windowEvents` in `PhaserCanvasHost.tsx` and guarding `RoomScene` hotspot handlers against non-canvas targets and open `[role="dialog"]` modals.
+2. **Zombie Phaser Scene Listeners on Tab Switch (`Cannot read properties of undefined (reading 'sys')`)**: `game.destroy(true)` emitted `DESTROY` rather than `SHUTDOWN`, leaving stale `gameBridge` listeners throwing on every tick and blocking `CourtScene` live side updates. Fixed by cleaning up listeners on both `SHUTDOWN` and `DESTROY` plus checking `this.sys?.isActive()`; Round 2 `r2-09-court-preview-393x852.png` confirmed `Alex (You)` switches live to `LEFT · REVÉS`.
+3. **Single-Tab Async Save Self-Conflict Race**: Concurrent `save()` calls within one tab interleaved across `await idbGet(...)` before `lastKnownRevision` updated, falsely tripping `stale_revision`. Fixed in `BrowserSaveStorageAdapter` by serializing in-tab writes via `writeQueue` and advancing `lastKnownRevision` atomically with `localStorage.setItem`.
+4. **Cold-Boot Blank Canvas Window (`r1-02`)**: Added `gameBridge.emitSceneReady` + cozy loading indicator in `PhaserCanvasHost.tsx` (`data-phaser-ready="true"`), eliminating the empty dark box on startup.
+5. **320px Title Right-Edge Overflow & 393px Vertical Void (`r1-01`)**: Separated starting cash and axis bonuses onto clean stacked rows and centered the Title layout vertically (`r2-01`).
+6. **320px TopStatusBar Orphan Digit Wrap (`r1-03`)**: Added `whitespace-nowrap` and compact spacing so `Lv 1 · Rep 0` stays on one clean line (`r2-03`).
+7. **RoomScene Prop Alignment & Follow Mode Overlay Overlap (`r1-05`, `r1-06`)**: Moved Wall Racket Rack to `(158, 158)` clear of the left window curtains, grounded the Bed at `(348, 224)`, spaced the Delivery Parcel box at `(248, 358)`, and hid the `"Tap racket rack, bed, desk, or bag"` overlay while in Follow mode (`r2-05`, `r2-06`).
+8. **Busy Management Subtitle Ellipses & Upgrade Name Alignment (`r1-05`, `r1-07`)**: Shortened busy option subtitles for clean 393px fit, renamed `gear_mobility_kit` to `Recovery Chair & Bands` to match the ergonomic chair sprite truthfully, and allowed `line-clamp-2` wrapping on upgrade titles (`r2-05`, `r2-07`, `r2-11`).
+9. **CourtScene Text Crispness (`r1-09`)**: Added `resolution: 2` text rendering and subtle corner floodlight glow in `CourtScene.ts` (`r2-09`).
 
 ---
 
-## 5. Honest Remaining Gaps & G05 Recommendations (Not Implemented)
-
-### Explicitly Unfinished / Out of Scope for G04
-- **`SIM-05` Production Decision (`REVIEW`):** `event-sim-rd-0.1.0` stays isolated; production `nlhe-1.0.0` and Cash accounting were not altered.
-- **Dedicated Tier 3 Art (`PARTIAL`):** 4 Tier 3 items still share Tier 2 silhouettes with honest `sharedVisualNote` disclosure.
-- **Deferred Systems:** `UX-05` multi-frame room micro-animations, `SIM-06` MTT/SNG tournament & 9-max tables, Chapter 2 Harbor City, full `locales/en.ts` extraction.
-- **External / Real-Device Gates (`TODO`):** Physical iPhone Safari / Capacitor WKWebView profiling, remote GitHub Actions CI run, and 5–8 participant Human Playtest.
-
-### Ranked Recommendations for G05
-1. **Owner Decision on `SIM-05` (`docs/G04_COMPETITION_ADR.md`)**: Recommend **Option A (Hybrid Attribution Layer on top of `nlhe-1.0.0`)** so players keep 100% authentic dealt cards while gaining clear coaching attribution (preparation vs. style vs. condition vs. variance).
-2. **Execute the 5–8 Participant Human Playtest (`TODO`)**: Validate busy-state retention, first-15m pacing, and queue discoverability on physical phones.
-3. **Dedicated Tier 3 Furniture Art & Room Micro-Life (`UX-05`)**: Add dedicated PNGs for `chair_t3`, `desk_t3`, `bed_t3`, `pc_t3` and subtle ambient room animations.
-4. **Chapter 2 Harbor City & Isolated Tournament/9-Max Engine (`SIM-06`)**: Expand mid-career progression with strictly separated tournament buy-in/payout accounting.
-5. **Physical iOS / WKWebView Profiling & Full Localization Extraction**: Profile battery, background clock resume, and extract remaining inline copy to `src/content/locales/en.ts`.
+## 4. Known Limitations & Environment Constraints
+- **P01 Match Engine Not Yet Implemented**: P00 intentionally ships only the versioned match contract (`padel-match-contract-1.0.0`) and non-rewarding Court Formation Preview (`$0 / 0 XP / 0 Rating`). Full 2x2 match simulation, scoring, and tournament ladders begin in P01.
+- **No Physical Mobile Device / Human Playtest**: All visual checks were executed in headless Chromium viewport emulation (`320px`–`1440px`), not on physical iOS/Android hardware or with external human playtesters.
+- **Container Git State**: The AI Studio runtime workspace (`/app/applet`) does not include a `.git` repository directory; no automatic commit or remote push was executed from this environment.

@@ -1,1125 +1,776 @@
+/**
+ * Data-driven starter catalog for Padel: Road to Glory (P00 Sports Foundation).
+ * 100% original fictional sports world — zero poker terms, zero universal power scores,
+ * genuine racket trade-offs, 3 distinct candidate partners, and guaranteed $0 safe recovery.
+ */
+
 import type {
-  ActivityCategory,
-  AttributeId,
-  AttributesState,
+  ActivityDef,
+  BackgroundDef,
   BackgroundId,
-  CompetitionAccountingType,
-  CompetitionEnvironment,
-  NeedsState,
-  RoomSlotId,
-  SchoolId,
+  ChapterGoalDef,
+  EquipmentItemDef,
+  FieldNoteDef,
+  PartnerProfileDef,
+  PerkDef,
   SkillId,
-  TableFormat,
 } from '../../core/types';
 
-export interface BackgroundDef {
-  id: BackgroundId;
-  nameKey: string;
-  descKey: string;
-  startingCashCents: number;
-  startingAttributes: AttributesState;
-}
+export const PROTECTED_LIVING_EXPENSES_CENTS = 5000; // $50.00 safety reserve
 
-export interface ActivityDef {
-  id: string;
-  name: string;
-  shortDesc: string;
-  category: ActivityCategory;
-  durationSec: number;
-  discreteUnits: number;
-  costCents: number;
-  minEnergy: number;
-  baseWageCents: number;
-  baseCareerXp: number;
-  skillId?: SkillId;
-  baseSkillXp: number;
-  reputationGain: number;
-  needsDeltaTotal: Partial<NeedsState>;
-  usesComputer: boolean;
-  usesBed: boolean;
-  isZeroCashSafe: boolean;
-  requiredCareerLevel?: number;
-  requiredSkill?: { skillId: SkillId; level: number };
-  unlockHint?: string;
-}
-
-export interface EquipmentItemDef {
-  id: string;
-  name: string;
-  slot: RoomSlotId;
-  tier: 1 | 2 | 3;
-  styleTag: string;
-  priceCents: number;
-  deliveryDurationSec: number;
-  dispatchDelaySec: number;
-  description: string;
-  isCosmeticOnly: boolean;
-  effect: {
-    studyXpBonusPct?: number;
-    pcFatigueReductionPct?: number;
-    sleepRecoveryBonusPct?: number;
-    focusRecoveryBonusPct?: number;
-    extraTiltClear?: number;
-  };
-  spriteVariant: string;
-}
-
-export interface TechniqueDef {
-  id: string;
-  name: string;
-  school: SchoolId;
-  capacityCost: number;
-  context: string;
-  effectSummary: string;
-  tradeoffSummary: string;
-  /** Policy tuning parameters (never alters dealt cards or grants flat class win%) */
-  policyModifiers: {
-    aggressionDelta?: number;
-    bluffTendencyDelta?: number;
-    foldDisciplineDelta?: number;
-    trapTendencyDelta?: number;
-    observationSpeedBonus?: number;
-    tiltResistanceBonus?: number;
-    valueSizingEdge?: number;
-  };
-}
-
-export interface NpcProfileDef {
-  id: string;
-  name: string;
-  nickname: string;
-  school: SchoolId;
-  avatarColor: string;
-  accentColor: string;
-  bio: string;
-  attributes: AttributesState;
-  equippedTechniqueIds: string[];
-  reputationTier: number;
-  baseAggression: number; // 0..1
-  baseTightness: number; // 0..1
-  baseAdaptability: number; // 0..1
-  observedTendency: string;
-  rivalIntro: string;
-}
-
-export interface VenueDef {
-  id: string;
-  name: string;
-  environment: CompetitionEnvironment;
-  format: TableFormat;
-  accountingType: CompetitionAccountingType;
-  smallBlindChips: number;
-  bigBlindChips: number;
-  chipValueCents: number; // e.g., 100 cents = 1 chip or 50 cents = 1 chip -> exact integer cents
-  minBudgetCents: number;
-  maxBudgetCents: number;
-  handsCount: number;
-  sessionDurationSec: number;
-  rakeBps: number; // 0 initially per Master Prompt §08
-  npcIds: string[];
-  requiredReputation: number;
-  description: string;
-  environmentNote: string;
-}
-
-export interface ChapterGoalDef {
-  id: string;
-  title: string;
-  description: string;
-  pathTag: 'core' | 'work_study' | 'learning' | 'table';
-  rewardCareerXp: number;
-  rewardReputation: number;
-  rewardAttributePoints: number;
-  mentorQuote: string;
-}
-
-export interface FieldNoteDef {
-  id: string;
-  title: string;
-  tag: string;
-  summary: string;
-  takeaway: string;
-}
-
-export const STARTING_BACKGROUNDS: Record<BackgroundId, BackgroundDef> = {
-  student: {
-    id: 'student',
-    nameKey: 'bg.student.name',
-    descKey: 'bg.student.desc',
-    startingCashCents: 14000, // $140.00
-    startingAttributes: {
-      intelligence: 2,
-      perception: 1,
-      composure: 1,
-      stamina: 1,
-      charisma: 1,
-    },
+export const BACKGROUNDS_CATALOG: Record<BackgroundId, BackgroundDef> = {
+  cafe_runner: {
+    id: 'cafe_runner',
+    name: 'Neighborhood Runner',
+    tagline: 'Extra savings from early cafe shifts & tireless court legs.',
+    startingCashCents: 18500, // $185.00 ($135 spare above $50 reserve)
+    axisBonuses: { agility: 2, control: 1 },
+    preferredSideDefault: 'right',
+    startingPerkId: 'perk_glass_retriever',
+    startingRacketId: 'racket_starter',
   },
-  barista: {
-    id: 'barista',
-    nameKey: 'bg.barista.name',
-    descKey: 'bg.barista.desc',
-    startingCashCents: 19000, // $190.00
-    startingAttributes: {
-      intelligence: 1,
-      perception: 1,
-      composure: 1,
-      stamina: 1,
-      charisma: 2,
-    },
+  club_intern: {
+    id: 'club_intern',
+    name: 'Club Ball-Kid',
+    tagline: 'Grew up sweeping courts and studying clean bandeja angles.',
+    startingCashCents: 15500, // $155.00 ($105 spare)
+    axisBonuses: { control: 2, power: 1 },
+    preferredSideDefault: 'right',
+    startingPerkId: 'perk_patient_bandeja',
+    startingRacketId: 'racket_starter',
   },
-  comeback: {
-    id: 'comeback',
-    nameKey: 'bg.comeback.name',
-    descKey: 'bg.comeback.desc',
-    startingCashCents: 16500, // $165.00
-    startingAttributes: {
-      intelligence: 1,
-      perception: 1,
-      composure: 2,
-      stamina: 1,
-      charisma: 1,
-    },
-  },
-};
-
-export const ATTRIBUTE_ORDER: AttributeId[] = [
-  'intelligence',
-  'perception',
-  'composure',
-  'stamina',
-  'charisma',
-];
-
-export const SKILL_DEFS: Record<SkillId, { id: SkillId; name: string; context: string }> = {
-  study_craft: {
-    id: 'study_craft',
-    name: 'Study Craft',
-    context: 'Improves study session XP efficiency by +4% per level.',
-  },
-  table_reads: {
-    id: 'table_reads',
-    name: 'Table Reads',
-    context: 'Accelerates opponent pattern tracking during HU and 6-max sessions.',
-  },
-  bankroll_discipline: {
-    id: 'bankroll_discipline',
-    name: 'Session Discipline',
-    context: 'Reduces Tilt gained from losing pots by 5% per level.',
-  },
-  pressure_play: {
-    id: 'pressure_play',
-    name: 'Pressure Tempo',
-    context: 'Refines sizing discipline when applying aggressive lines.',
-  },
-  live_presence: {
-    id: 'live_presence',
-    name: 'Live Presence',
-    context: 'Boosts Reputation earned in live Smalltown rooms.',
-  },
-  endurance: {
-    id: 'endurance',
-    name: 'Session Endurance',
-    context: 'Reduces Focus drop during multi-hand competitions.',
+  weekend_recreational: {
+    id: 'weekend_recreational',
+    name: 'Heavy Hitter',
+    tagline: 'Raw overhead power from years of park wall rallies.',
+    startingCashCents: 16500, // $165.00 ($115 spare)
+    axisBonuses: { power: 2, agility: 1 },
+    preferredSideDefault: 'left',
+    startingPerkId: 'perk_net_poach',
+    startingRacketId: 'racket_starter',
   },
 };
 
 export const ACTIVITIES_CATALOG: Record<string, ActivityDef> = {
-  work_courier: {
-    id: 'work_courier',
-    name: 'Bike Courier Run',
-    shortDesc: 'Deliver parcels across Smalltown for steady cash.',
+  // --- WORK ---
+  work_cafe_shift: {
+    id: 'work_cafe_shift',
+    name: 'Corner Cafe Shift',
+    shortLabel: 'Cafe Shift',
     category: 'work',
+    location: 'cafe',
+    description: 'Pour morning espressos near the municipal courts for reliable wages.',
+    durationSec: 24,
+    discreteUnits: 4,
+    costCents: 0,
+    basePayCents: 3000, // $30.00
+    careerXp: 16,
+    reputationGain: 0,
+    readinessDelta: { energy: -16, nutrition: -10, morale: -2, fatigue: 8 },
+    skillXp: { conditioning: 4, partner_sync: 4 },
+    minEnergyRequired: 14,
+    zeroCashSafe: true,
+  },
+  work_courier_run: {
+    id: 'work_courier_run',
+    name: 'Bike Courier Run',
+    shortLabel: 'Courier Run',
+    category: 'work',
+    location: 'street',
+    description: 'Deliver neighborhood parcels by bike — steady pay plus light cardio.',
+    durationSec: 18,
+    discreteUnits: 3,
+    costCents: 0,
+    basePayCents: 2200, // $22.00
+    careerXp: 14,
+    reputationGain: 0,
+    readinessDelta: { energy: -14, nutrition: -10, morale: 0, fatigue: 10 },
+    skillXp: { footwork_speed: 6, conditioning: 4 },
+    primaryAxisBoostHint: 'agility',
+    minEnergyRequired: 10,
+    zeroCashSafe: true,
+  },
+  work_proshop_desk: {
+    id: 'work_proshop_desk',
+    name: 'Club Pro-Shop Assistant',
+    shortLabel: 'Pro-Shop Shift',
+    category: 'work',
+    location: 'court',
+    description: 'Regrip rackets and greet local doubles pairs at the club desk.',
+    durationSec: 28,
+    discreteUnits: 4,
+    costCents: 0,
+    basePayCents: 4600, // $46.00
+    careerXp: 24,
+    reputationGain: 1,
+    readinessDelta: { energy: -18, nutrition: -10, morale: 2, fatigue: 6 },
+    skillXp: { court_technique: 6, partner_sync: 8 },
+    minEnergyRequired: 18,
+    requiredSkillLevel: { skill: 'court_technique', level: 2 },
+    zeroCashSafe: true,
+  },
+
+  // --- TECHNICAL PADEL TRAINING ---
+  train_wall_drills: {
+    id: 'train_wall_drills',
+    name: 'Solo Wall Rally Drills',
+    shortLabel: 'Wall Drills',
+    category: 'training',
+    trainingFocus: 'technical',
+    location: 'court',
+    description: 'Free concrete-wall rhythm practice to sharpen sweet-spot touch and control.',
     durationSec: 16,
     discreteUnits: 4,
     costCents: 0,
-    minEnergy: 10,
-    baseWageCents: 2000, // $20.00 ($5/unit)
-    baseCareerXp: 12,
-    skillId: 'endurance',
-    baseSkillXp: 16,
+    basePayCents: 0,
+    careerXp: 24,
     reputationGain: 0,
-    needsDeltaTotal: { energy: -16, hunger: -12, mood: -4, focus: -6, tilt: -2 },
-    usesComputer: false,
-    usesBed: false,
-    isZeroCashSafe: true,
+    readinessDelta: { energy: -12, nutrition: -8, morale: 4, fatigue: 9 },
+    skillXp: { court_technique: 24, tactical_iq: 8 },
+    primaryAxisBoostHint: 'control',
+    minEnergyRequired: 12,
+    maxFatigueAllowed: 88,
+    zeroCashSafe: true,
   },
-  work_barista: {
-    id: 'work_barista',
-    name: 'Cafe Barista Shift',
-    shortDesc: 'Serve regulars at Corner Cafe. Pays better and builds local charm.',
-    category: 'work',
-    durationSec: 25,
-    discreteUnits: 5,
-    costCents: 0,
-    minEnergy: 15,
-    baseWageCents: 3500, // $35.00 ($7/unit)
-    baseCareerXp: 18,
-    skillId: 'live_presence',
-    baseSkillXp: 20,
-    reputationGain: 2,
-    needsDeltaTotal: { energy: -22, hunger: -14, mood: 2, focus: -8, tilt: -4 },
-    usesComputer: false,
-    usesBed: false,
-    isZeroCashSafe: true,
-  },
-  work_night_ledger: {
-    id: 'work_night_ledger',
-    name: 'Night Bookkeeping Shift',
-    shortDesc: 'Audit ledgers for Harbor Supply Co. High pay, builds session discipline.',
-    category: 'work',
-    durationSec: 26,
-    discreteUnits: 5,
-    costCents: 0,
-    minEnergy: 18,
-    baseWageCents: 4800, // $48.00
-    baseCareerXp: 24,
-    skillId: 'bankroll_discipline',
-    baseSkillXp: 24,
-    reputationGain: 2,
-    needsDeltaTotal: { energy: -24, hunger: -14, mood: -2, focus: -12, tilt: -8 },
-    usesComputer: false,
-    usesBed: false,
-    isZeroCashSafe: true,
-    requiredSkill: { skillId: 'study_craft', level: 2 },
-    unlockHint: 'Reach Study Craft Lv 2 to unlock Night Bookkeeping.',
-  },
-  study_fundamentals: {
-    id: 'study_fundamentals',
-    name: 'Review Hand Ranges',
-    shortDesc: 'Study preflop position and pot odds on your computer.',
-    category: 'study',
-    durationSec: 15,
-    discreteUnits: 3,
-    costCents: 0,
-    minEnergy: 8,
-    baseWageCents: 0,
-    baseCareerXp: 24,
-    skillId: 'study_craft',
-    baseSkillXp: 30,
-    reputationGain: 0,
-    needsDeltaTotal: { energy: -12, hunger: -6, mood: -2, focus: -12, tilt: -5 },
-    usesComputer: true,
-    usesBed: false,
-    isZeroCashSafe: true,
-  },
-  study_table_notes: {
-    id: 'study_table_notes',
-    name: 'Log Opponent Tells',
-    shortDesc: 'Review recorded hand logs to sharpen pattern recognition.',
-    category: 'study',
-    durationSec: 20,
+  train_bandeja_clinic: {
+    id: 'train_bandeja_clinic',
+    name: 'Bandeja & Glass Clinic',
+    shortLabel: 'Bandeja Clinic',
+    category: 'training',
+    trainingFocus: 'technical',
+    location: 'court',
+    description: 'Drills on glass rebounds, high defensive lobs, and calm net positioning.',
+    durationSec: 22,
     discreteUnits: 4,
-    costCents: 0,
-    minEnergy: 10,
-    baseWageCents: 0,
-    baseCareerXp: 30,
-    skillId: 'table_reads',
-    baseSkillXp: 36,
+    costCents: 1200, // $12.00 court bucket fee
+    basePayCents: 0,
+    careerXp: 36,
     reputationGain: 1,
-    needsDeltaTotal: { energy: -14, hunger: -8, mood: 0, focus: -14, tilt: -3 },
-    usesComputer: true,
-    usesBed: false,
-    isZeroCashSafe: true,
+    readinessDelta: { energy: -16, nutrition: -10, morale: 6, fatigue: 12 },
+    skillXp: { court_technique: 30, tactical_iq: 22, partner_sync: 12 },
+    primaryAxisBoostHint: 'control',
+    minEnergyRequired: 16,
+    maxFatigueAllowed: 85,
+    zeroCashSafe: false,
   },
-  study_pot_odds: {
-    id: 'study_pot_odds',
-    name: 'Pot Odds & Stack Sizing',
-    shortDesc: 'Drill SPR math and bankroll limits to stay calm under variance.',
-    category: 'study',
+
+  // --- STRENGTH TRAINING ---
+  train_strength_circuit: {
+    id: 'train_strength_circuit',
+    name: 'Home Core & Shoulder Circuit',
+    shortLabel: 'Strength Circuit',
+    category: 'training',
+    trainingFocus: 'strength',
+    location: 'home',
+    description: 'Bodyweight and band work at home to build smash stability and arm endurance.',
     durationSec: 18,
     discreteUnits: 3,
     costCents: 0,
-    minEnergy: 10,
-    baseWageCents: 0,
-    baseCareerXp: 26,
-    skillId: 'bankroll_discipline',
-    baseSkillXp: 34,
+    basePayCents: 0,
+    careerXp: 24,
     reputationGain: 0,
-    needsDeltaTotal: { energy: -12, hunger: -6, mood: 0, focus: -11, tilt: -8 },
-    usesComputer: true,
-    usesBed: false,
-    isZeroCashSafe: true,
+    readinessDelta: { energy: -15, nutrition: -10, morale: 3, fatigue: 13 },
+    skillXp: { power_hitting: 22, conditioning: 12 },
+    primaryAxisBoostHint: 'power',
+    minEnergyRequired: 14,
+    maxFatigueAllowed: 84,
+    zeroCashSafe: true,
   },
-  study_pressure_drills: {
-    id: 'study_pressure_drills',
-    name: 'Aggression & Bluff Spots',
-    shortDesc: 'Map semi-bluff turn barrels and continuation-bet pressure lines.',
-    category: 'study',
-    durationSec: 20,
+  train_explosive_gym: {
+    id: 'train_explosive_gym',
+    name: 'Explosive Smash Conditioning',
+    shortLabel: 'Power Gym',
+    category: 'training',
+    trainingFocus: 'strength',
+    location: 'gym',
+    description: 'Medicine ball rotations and overhead strength work for heavier finishers.',
+    durationSec: 24,
+    discreteUnits: 4,
+    costCents: 1400, // $14.00 day pass
+    basePayCents: 0,
+    careerXp: 38,
+    reputationGain: 1,
+    readinessDelta: { energy: -20, nutrition: -14, morale: 4, fatigue: 18 },
+    skillXp: { power_hitting: 34, conditioning: 20 },
+    primaryAxisBoostHint: 'power',
+    minEnergyRequired: 20,
+    maxFatigueAllowed: 80,
+    zeroCashSafe: false,
+  },
+
+  // --- FOOTWORK / RUNNING ---
+  train_park_run: {
+    id: 'train_park_run',
+    name: 'Morning Park Run',
+    shortLabel: 'Park Run',
+    category: 'training',
+    trainingFocus: 'footwork',
+    location: 'park',
+    description: 'Free tempo jog and split-step sprints along the park loop.',
+    durationSec: 16,
     discreteUnits: 4,
     costCents: 0,
-    minEnergy: 12,
-    baseWageCents: 0,
-    baseCareerXp: 32,
-    skillId: 'pressure_play',
-    baseSkillXp: 38,
-    reputationGain: 1,
-    needsDeltaTotal: { energy: -15, hunger: -8, mood: 2, focus: -15, tilt: -2 },
-    usesComputer: true,
-    usesBed: false,
-    isZeroCashSafe: true,
-    requiredSkill: { skillId: 'study_craft', level: 2 },
-    unlockHint: 'Reach Study Craft Lv 2 to drill advanced pressure lines.',
+    basePayCents: 0,
+    careerXp: 22,
+    reputationGain: 0,
+    readinessDelta: { energy: -13, nutrition: -10, morale: 6, fatigue: 10 },
+    skillXp: { footwork_speed: 24, conditioning: 14 },
+    primaryAxisBoostHint: 'agility',
+    minEnergyRequired: 12,
+    maxFatigueAllowed: 86,
+    zeroCashSafe: true,
   },
-  study_live_etiquette: {
-    id: 'study_live_etiquette',
-    name: 'Live Table Composure',
-    shortDesc: 'Practice breathing cadence, chip handling, and reading live regulars.',
-    category: 'study',
-    durationSec: 18,
-    discreteUnits: 3,
-    costCents: 0,
-    minEnergy: 8,
-    baseWageCents: 0,
-    baseCareerXp: 28,
-    skillId: 'live_presence',
-    baseSkillXp: 34,
-    reputationGain: 1,
-    needsDeltaTotal: { energy: -10, hunger: -6, mood: 4, focus: -8, tilt: -12 },
-    usesComputer: false,
-    usesBed: false,
-    isZeroCashSafe: true,
-    requiredCareerLevel: 2,
-    unlockHint: 'Reach Career Lv 2 to practice Live Table Composure.',
+  train_agility_ladder: {
+    id: 'train_agility_ladder',
+    name: 'Split-Step Ladder Drills',
+    shortLabel: 'Footwork Ladder',
+    category: 'training',
+    trainingFocus: 'footwork',
+    location: 'court',
+    description: 'Lateral quickness and transition sprints from back glass to the net.',
+    durationSec: 20,
+    discreteUnits: 4,
+    costCents: 800, // $8.00 open court slot
+    basePayCents: 0,
+    careerXp: 32,
+    reputationGain: 0,
+    readinessDelta: { energy: -16, nutrition: -12, morale: 5, fatigue: 13 },
+    skillXp: { footwork_speed: 32, partner_sync: 12, tactical_iq: 8 },
+    primaryAxisBoostHint: 'agility',
+    minEnergyRequired: 16,
+    maxFatigueAllowed: 84,
+    zeroCashSafe: false,
   },
-  rest_power_nap: {
-    id: 'rest_power_nap',
+
+  // --- REST & RECOVERY ($0 SAFE) ---
+  rest_bed_recovery: {
+    id: 'rest_bed_recovery',
     name: 'Rest on Bed',
-    shortDesc: 'Recover Energy and cool off Tilt in your room.',
+    shortLabel: 'Rest on Bed',
     category: 'rest',
-    durationSec: 12,
-    discreteUnits: 3,
+    location: 'home',
+    description: 'Quiet home recovery to restore Energy and clear muscular Fatigue.',
+    durationSec: 14,
+    discreteUnits: 2,
     costCents: 0,
-    minEnergy: 0,
-    baseWageCents: 0,
-    baseCareerXp: 4,
-    baseSkillXp: 0,
+    basePayCents: 0,
+    careerXp: 4,
     reputationGain: 0,
-    needsDeltaTotal: { energy: 36, hunger: -4, mood: 10, focus: 24, tilt: -24 },
-    usesComputer: false,
-    usesBed: true,
-    isZeroCashSafe: true,
+    readinessDelta: { energy: 44, nutrition: -4, morale: 8, fatigue: -26 },
+    skillXp: {},
+    minEnergyRequired: 0,
+    zeroCashSafe: true,
   },
-  rest_twilight_walk: {
-    id: 'rest_twilight_walk',
-    name: 'Twilight Block Walk',
-    shortDesc: 'Free fresh-air walk around Smalltown. Rapidly clears Tilt and lifts Mood.',
+  rest_stretch_walk: {
+    id: 'rest_stretch_walk',
+    name: 'Mobility Stretch & Walk',
+    shortLabel: 'Stretch & Walk',
     category: 'rest',
-    durationSec: 10,
-    discreteUnits: 2,
-    costCents: 0,
-    minEnergy: 0,
-    baseWageCents: 0,
-    baseCareerXp: 4,
-    baseSkillXp: 0,
-    reputationGain: 0,
-    needsDeltaTotal: { energy: 10, hunger: -4, mood: 16, focus: 16, tilt: -28 },
-    usesComputer: false,
-    usesBed: false,
-    isZeroCashSafe: true,
-  },
-  eat_home_meal: {
-    id: 'eat_home_meal',
-    name: 'Cook Pantry Noodles',
-    shortDesc: 'Free simple home meal so you are never stranded at $0.',
-    category: 'eat',
-    durationSec: 10,
-    discreteUnits: 2,
-    costCents: 0,
-    minEnergy: 0,
-    baseWageCents: 0,
-    baseCareerXp: 2,
-    baseSkillXp: 0,
-    reputationGain: 0,
-    needsDeltaTotal: { energy: 8, hunger: 32, mood: 6, focus: 8, tilt: -6 },
-    usesComputer: false,
-    usesBed: false,
-    isZeroCashSafe: true,
-  },
-  eat_cafe_lunch: {
-    id: 'eat_cafe_lunch',
-    name: 'Corner Cafe Ramen',
-    shortDesc: 'Hot meal from downstairs. Big Fullness, Mood, and Focus boost.',
-    category: 'eat',
-    durationSec: 10,
-    discreteUnits: 2,
-    costCents: 800, // $8.00
-    minEnergy: 0,
-    baseWageCents: 0,
-    baseCareerXp: 4,
-    baseSkillXp: 0,
-    reputationGain: 1,
-    needsDeltaTotal: { energy: 14, hunger: 55, mood: 18, focus: 18, tilt: -12 },
-    usesComputer: false,
-    usesBed: false,
-    isZeroCashSafe: false,
-  },
-  eat_balanced_bento: {
-    id: 'eat_balanced_bento',
-    name: 'Harbor Market Bento',
-    shortDesc: 'Fresh protein & tea set. Restores Fullness, Focus, and clears heavy Tilt.',
-    category: 'eat',
+    location: 'park',
+    description: 'Free mobility routine and neighborhood walk to flush soreness and lift Morale.',
     durationSec: 12,
     discreteUnits: 2,
-    costCents: 1400, // $14.00
-    minEnergy: 0,
-    baseWageCents: 0,
-    baseCareerXp: 6,
-    baseSkillXp: 0,
-    reputationGain: 1,
-    needsDeltaTotal: { energy: 22, hunger: 72, mood: 24, focus: 26, tilt: -18 },
-    usesComputer: false,
-    usesBed: false,
-    isZeroCashSafe: false,
+    costCents: 0,
+    basePayCents: 0,
+    careerXp: 6,
+    reputationGain: 0,
+    readinessDelta: { energy: 14, nutrition: -3, morale: 22, fatigue: -32 },
+    skillXp: { conditioning: 4 },
+    minEnergyRequired: 0,
+    zeroCashSafe: true,
+  },
+
+  // --- FOOD & RECOVERY ---
+  eat_pantry_bowl: {
+    id: 'eat_pantry_bowl',
+    name: 'Home Pasta Bowl',
+    shortLabel: 'Home Meal',
+    category: 'food',
+    location: 'home',
+    description: 'Simple home-cooked carbs and hydration — always free, even at $0 Cash.',
+    durationSec: 10,
+    discreteUnits: 2,
+    costCents: 0,
+    basePayCents: 0,
+    careerXp: 3,
+    reputationGain: 0,
+    readinessDelta: { energy: 14, nutrition: 42, morale: 6, fatigue: -6 },
+    skillXp: {},
+    minEnergyRequired: 0,
+    zeroCashSafe: true,
+  },
+  eat_recovery_meal: {
+    id: 'eat_recovery_meal',
+    name: 'Court Cafe Recovery Plate',
+    shortLabel: 'Recovery Plate',
+    category: 'food',
+    location: 'cafe',
+    description: 'Fresh protein bowl and electrolyte drink for faster training turnaround.',
+    durationSec: 12,
+    discreteUnits: 2,
+    costCents: 1100, // $11.00
+    basePayCents: 0,
+    careerXp: 6,
+    reputationGain: 0,
+    readinessDelta: { energy: 26, nutrition: 58, morale: 14, fatigue: -14 },
+    skillXp: {},
+    minEnergyRequired: 0,
+    zeroCashSafe: false,
   },
 };
 
 export const EQUIPMENT_CATALOG: Record<string, EquipmentItemDef> = {
-  // Starter items (Tier 1, installed by default)
-  bed_futon: {
-    id: 'bed_futon',
-    name: 'Fold-Out Sofa Bed',
-    slot: 'bed',
+  // --- RACKETS (GENUINE TRADE-OFFS, NO UNIVERSAL POWER SCORE) ---
+  racket_starter: {
+    id: 'racket_starter',
+    name: 'Club Loaner Fiberglass',
+    slot: 'racket',
     tier: 1,
-    styleTag: 'Starter Cozy',
     priceCents: 0,
     deliveryDurationSec: 0,
-    dispatchDelaySec: 0,
-    description: 'Modest cushion sofa that doubles as a bed.',
-    isCosmeticOnly: false,
-    effect: {},
-    spriteVariant: 'bed_t1',
+    dispatchWindowSec: 0,
+    description: 'Well-worn round fiberglass racket from the municipal court lost-and-found.',
+    effectSummary: 'Balanced baseline · Forgiving sweet spot · Zero specialization',
+    racketSpecs: {
+      shape: 'round',
+      weightGrams: 355,
+      balance: 'low',
+      powerMod: 0,
+      controlMod: 0,
+      maneuverabilityMod: 0,
+      comfortMod: 2,
+      fatiguePerMatchMod: 0,
+      sweetSpotLabel: 'Wide & Forgiving',
+      tradeoffSummary: 'Easy to swing cleanly, but lacks crisp finish or pro carbon feedback.',
+      visualStyle: 'starter',
+    },
+    modifiers: {},
+    spriteKey: 'racket_starter',
   },
-  desk_folding: {
-    id: 'desk_folding',
-    name: 'Compact Pine Desk',
-    slot: 'desk',
-    tier: 1,
-    styleTag: 'Starter Cozy',
-    priceCents: 0,
-    deliveryDurationSec: 0,
-    dispatchDelaySec: 0,
-    description: 'Small table with room for one screen and a warm lamp.',
-    isCosmeticOnly: false,
-    effect: {},
-    spriteVariant: 'desk_t1',
-  },
-  chair_stool: {
-    id: 'chair_stool',
-    name: 'Worn Office Chair',
-    slot: 'chair',
-    tier: 1,
-    styleTag: 'Starter Cozy',
-    priceCents: 0,
-    deliveryDurationSec: 0,
-    dispatchDelaySec: 0,
-    description: 'Squeaks on every lean, but gets you seated.',
-    isCosmeticOnly: false,
-    effect: {},
-    spriteVariant: 'chair_t1',
-  },
-  pc_old_laptop: {
-    id: 'pc_old_laptop',
-    name: 'Secondhand Monitor Setup',
-    slot: 'computer',
-    tier: 1,
-    styleTag: 'Starter Cozy',
-    priceCents: 0,
-    deliveryDurationSec: 0,
-    dispatchDelaySec: 0,
-    description: 'Reliable single display for study notes and micro online tables.',
-    isCosmeticOnly: false,
-    effect: {},
-    spriteVariant: 'pc_t1',
-  },
-  decor_plant: {
-    id: 'decor_plant',
-    name: 'Side Stand & Plant',
-    slot: 'decor',
-    tier: 1,
-    styleTag: 'Starter Cozy',
-    priceCents: 0,
-    deliveryDurationSec: 0,
-    dispatchDelaySec: 0,
-    description: 'Simple wooden stand with a leafy indoor plant.',
-    isCosmeticOnly: false,
-    effect: {},
-    spriteVariant: 'decor_t1',
-  },
-
-  // Purchasable functional upgrades (each goes through real-time Delivery -> auto-install)
-  chair_ergo: {
-    id: 'chair_ergo',
-    name: 'Ergonomic Studio Chair',
-    slot: 'chair',
+  racket_light_control: {
+    id: 'racket_light_control',
+    name: 'Brisa Feather Control',
+    slot: 'racket',
     tier: 2,
-    styleTag: 'Warm Slate',
-    priceCents: 4000, // $40.00
+    priceCents: 5500, // $55.00
     deliveryDurationSec: 12,
-    dispatchDelaySec: 4,
-    description: 'Supports posture during long study sessions and online matches.',
-    isCosmeticOnly: false,
-    effect: { pcFatigueReductionPct: 22 },
-    spriteVariant: 'chair_t2',
+    dispatchWindowSec: 4,
+    description: 'Round low-balance frame built for effortless glass defense, lobs, and fast volleys.',
+    effectSummary: '+12 Control · +10 Maneuverability · +8 Comfort · -6 Power',
+    racketSpecs: {
+      shape: 'round',
+      weightGrams: 342,
+      balance: 'low',
+      powerMod: -6,
+      controlMod: 12,
+      maneuverabilityMod: 10,
+      comfortMod: 8,
+      fatiguePerMatchMod: -4,
+      sweetSpotLabel: 'Very Wide',
+      tradeoffSummary: 'Exceptional touch and gentler on your arm, but flat smashes need extra leg drive.',
+      visualStyle: 'light_control',
+    },
+    modifiers: { trainingXpBonusPct: 10, fatigueReliefBonus: 3 },
+    spriteKey: 'racket_light_control',
   },
-  desk_walnut: {
-    id: 'desk_walnut',
-    name: 'Walnut Grinder Desk',
-    slot: 'desk',
+  racket_balanced_hybrid: {
+    id: 'racket_balanced_hybrid',
+    name: 'Solana Teardrop Hybrid',
+    slot: 'racket',
     tier: 2,
-    styleTag: 'Walnut Craft',
-    priceCents: 6000, // $60.00
-    deliveryDurationSec: 18,
-    dispatchDelaySec: 5,
-    description: 'Wide warm-wood desk with dedicated notebook space and amber lamp.',
-    isCosmeticOnly: false,
-    effect: { studyXpBonusPct: 14 },
-    spriteVariant: 'desk_t2',
+    priceCents: 6500, // $65.00
+    deliveryDurationSec: 14,
+    dispatchWindowSec: 4,
+    description: 'Versatile teardrop carbon blend bridging steady defense and sharp bandejas.',
+    effectSummary: '+6 Power · +6 Control · +4 Maneuverability · +2 Comfort',
+    racketSpecs: {
+      shape: 'teardrop',
+      weightGrams: 360,
+      balance: 'medium',
+      powerMod: 6,
+      controlMod: 6,
+      maneuverabilityMod: 4,
+      comfortMod: 2,
+      fatiguePerMatchMod: 0,
+      sweetSpotLabel: 'Medium-Wide',
+      tradeoffSummary: 'Adapts cleanly to both court sides, without matching specialist extremes.',
+      visualStyle: 'balanced_hybrid',
+    },
+    modifiers: { trainingXpBonusPct: 12 },
+    spriteKey: 'racket_balanced_hybrid',
   },
-  bed_plush: {
-    id: 'bed_plush',
-    name: 'Cedar Cushioned Daybed',
+  racket_heavy_power: {
+    id: 'racket_heavy_power',
+    name: 'Martillo Diamond Carbon',
+    slot: 'racket',
+    tier: 2,
+    priceCents: 7200, // $72.00
+    deliveryDurationSec: 15,
+    dispatchWindowSec: 5,
+    description: 'Head-heavy diamond frame engineered for punishing viboras and x3 smashes.',
+    effectSummary: '+14 Power · -6 Control · -8 Maneuverability · +5 Match Fatigue',
+    racketSpecs: {
+      shape: 'diamond',
+      weightGrams: 376,
+      balance: 'high',
+      powerMod: 14,
+      controlMod: -6,
+      maneuverabilityMod: -8,
+      comfortMod: -5,
+      fatiguePerMatchMod: 5,
+      sweetSpotLabel: 'Compact & High',
+      tradeoffSummary: 'Devastating overhead finish, but tighter sweet spot and heavier arm load in long rallies.',
+      visualStyle: 'heavy_power',
+    },
+    modifiers: { trainingXpBonusPct: 10, workPayBonusPct: 5 },
+    spriteKey: 'racket_heavy_power',
+  },
+
+  // --- ATHLETE HOME & TRAINING ROOM GEAR ---
+  bed_starter: {
+    id: 'bed_starter',
+    name: 'Fold-Out Studio Sofa',
+    slot: 'bed',
+    tier: 1,
+    priceCents: 0,
+    deliveryDurationSec: 0,
+    dispatchWindowSec: 0,
+    description: 'Modest starter bed in your first apartment.',
+    effectSummary: 'Baseline home rest recovery',
+    modifiers: {},
+    spriteKey: 'bed_t1',
+  },
+  bed_recovery_daybed: {
+    id: 'bed_recovery_daybed',
+    name: 'Cedar Athlete Daybed',
     slot: 'bed',
     tier: 2,
-    styleTag: 'Warm Cedar',
-    priceCents: 7500, // $75.00
-    deliveryDurationSec: 20,
-    dispatchDelaySec: 6,
-    description: 'Deep cushions that speed up Energy recovery and clear extra Tilt.',
-    isCosmeticOnly: false,
-    effect: { sleepRecoveryBonusPct: 25, extraTiltClear: 8 },
-    spriteVariant: 'bed_t2',
-  },
-  pc_dual_rig: {
-    id: 'pc_dual_rig',
-    name: 'Dual-Screen Study Rig',
-    slot: 'computer',
-    tier: 2,
-    styleTag: 'Dual Display',
-    priceCents: 9500, // $95.00
-    deliveryDurationSec: 24,
-    dispatchDelaySec: 6,
-    description: 'Track hand history alongside study charts with less mental strain.',
-    isCosmeticOnly: false,
-    effect: { studyXpBonusPct: 20, pcFatigueReductionPct: 10 },
-    spriteVariant: 'pc_t2',
-  },
-  decor_aquarium: {
-    id: 'decor_aquarium',
-    name: 'Illuminated Reef Aquarium',
-    slot: 'decor',
-    tier: 2,
-    styleTag: 'Cozy Glow',
-    priceCents: 8500, // $85.00
-    deliveryDurationSec: 18,
-    dispatchDelaySec: 5,
-    description: 'A glowing centerpiece tank that calms nerves and speeds Focus recovery during rest.',
-    isCosmeticOnly: false,
-    effect: { focusRecoveryBonusPct: 25, extraTiltClear: 6 },
-    spriteVariant: 'decor_t2',
+    priceCents: 4800, // $48.00
+    deliveryDurationSec: 14,
+    dispatchWindowSec: 4,
+    description: 'Supportive orthopedic mattress that speeds overnight and between-session recovery.',
+    effectSummary: '+22% Rest Energy · +6 Fatigue Relief',
+    modifiers: { restRecoveryBonusPct: 22, fatigueReliefBonus: 6 },
+    spriteKey: 'bed_t2',
   },
 
-  // Tier 3 Smalltown Career Upgrades (mid-chapter progression goals)
-  chair_velvet_pro: {
-    id: 'chair_velvet_pro',
-    name: 'Executive Lounge Chair',
-    slot: 'chair',
-    tier: 3,
-    styleTag: 'Club Edition',
-    priceCents: 10500, // $105.00
-    deliveryDurationSec: 20,
-    dispatchDelaySec: 5,
-    description: 'Deep lumbar support built for back-to-back study blocks and 6-max sessions.',
-    isCosmeticOnly: false,
-    effect: { pcFatigueReductionPct: 32, extraTiltClear: 5 },
-    spriteVariant: 'chair_t2',
+  gear_starter_mat: {
+    id: 'gear_starter_mat',
+    name: 'Basic Desk Chair & Rope',
+    slot: 'training_gear',
+    tier: 1,
+    priceCents: 0,
+    deliveryDurationSec: 0,
+    dispatchWindowSec: 0,
+    description: 'Simple starter chair and frayed jump rope beside your desk.',
+    effectSummary: 'Baseline home conditioning',
+    modifiers: {},
+    spriteKey: 'chair_t1',
   },
-  desk_studio_oak: {
-    id: 'desk_studio_oak',
-    name: 'Master Strategist Desk',
+  gear_mobility_kit: {
+    id: 'gear_mobility_kit',
+    name: 'Recovery Chair & Bands',
+    slot: 'training_gear',
+    tier: 2,
+    priceCents: 4200, // $42.00
+    deliveryDurationSec: 12,
+    dispatchWindowSec: 4,
+    description: 'Ergonomic recovery seat with resistance bands for sharper home mobility drills.',
+    effectSummary: '+15% Training XP · +5 Fatigue Relief',
+    modifiers: { trainingXpBonusPct: 15, fatigueReliefBonus: 5 },
+    spriteKey: 'chair_t2',
+  },
+
+  desk_starter: {
+    id: 'desk_starter',
+    name: 'Compact Tactics Desk',
     slot: 'desk',
-    tier: 3,
-    styleTag: 'Studio Oak',
-    priceCents: 12000, // $120.00
-    deliveryDurationSec: 22,
-    dispatchDelaySec: 6,
-    description: 'Wide oak workstation with range charts and warm desk lamp.',
-    isCosmeticOnly: false,
-    effect: { studyXpBonusPct: 24, pcFatigueReductionPct: 8 },
-    spriteVariant: 'desk_t2',
+    tier: 1,
+    priceCents: 0,
+    deliveryDurationSec: 0,
+    dispatchWindowSec: 0,
+    description: 'Small table for match notebooks and grip tape.',
+    effectSummary: 'Baseline tactics planning',
+    modifiers: {},
+    spriteKey: 'desk_t1',
   },
-  decor_trophy_stand: {
-    id: 'decor_trophy_stand',
-    name: 'Walnut Chip Cabinet & Lantern',
+  desk_tactics_board: {
+    id: 'desk_tactics_board',
+    name: 'Walnut Tactics & Grip Bench',
+    slot: 'desk',
+    tier: 2,
+    priceCents: 5800, // $58.00
+    deliveryDurationSec: 16,
+    dispatchWindowSec: 5,
+    description: 'Dedicated match-charting bench with grip tools and video playback setup.',
+    effectSummary: '+14% Training XP · +10% Work Wages',
+    modifiers: { trainingXpBonusPct: 14, workPayBonusPct: 10 },
+    spriteKey: 'desk_t2',
+  },
+
+  decor_starter: {
+    id: 'decor_starter',
+    name: 'Training Journal Shelf',
     slot: 'decor',
-    tier: 3,
-    styleTag: 'Harbor Craft',
-    priceCents: 13500, // $135.00
-    deliveryDurationSec: 22,
-    dispatchDelaySec: 6,
-    description: 'Handcrafted poker-chip showcase with brass lantern that steadies Focus and study flow.',
-    isCosmeticOnly: false,
-    effect: { focusRecoveryBonusPct: 35, extraTiltClear: 12, studyXpBonusPct: 8 },
-    spriteVariant: 'decor_t3',
+    tier: 1,
+    priceCents: 0,
+    deliveryDurationSec: 0,
+    dispatchWindowSec: 0,
+    description: 'Simple corner shelf with a potted succulent and padel notes.',
+    effectSummary: 'Baseline apartment atmosphere',
+    modifiers: {},
+    spriteKey: 'decor_t1',
   },
-  bed_linen_loft: {
-    id: 'bed_linen_loft',
-    name: 'Heirloom Linen Daybed',
-    slot: 'bed',
-    tier: 3,
-    styleTag: 'Harbor Linen',
-    priceCents: 14500, // $145.00
-    deliveryDurationSec: 24,
-    dispatchDelaySec: 6,
-    description: 'Plush hotel-grade bedding for fast Energy recovery and deep Tilt reset.',
-    isCosmeticOnly: false,
-    effect: { sleepRecoveryBonusPct: 38, focusRecoveryBonusPct: 12, extraTiltClear: 12 },
-    spriteVariant: 'bed_t3',
-  },
-  pc_solver_station: {
-    id: 'pc_solver_station',
-    name: 'Range Analyzer Dual-Rig',
-    slot: 'computer',
-    tier: 3,
-    styleTag: 'Pro Studio',
-    priceCents: 16500, // $165.00
-    deliveryDurationSec: 26,
-    dispatchDelaySec: 6,
-    description: 'Tuned twin-monitor setup for fast hand-log drills and smooth online play.',
-    isCosmeticOnly: false,
-    effect: { studyXpBonusPct: 30, pcFatigueReductionPct: 18 },
-    spriteVariant: 'pc_t2',
+  decor_calm_aquarium: {
+    id: 'decor_calm_aquarium',
+    name: 'Calm Reef Aquarium',
+    slot: 'decor',
+    tier: 2,
+    priceCents: 6800, // $68.00
+    deliveryDurationSec: 16,
+    dispatchWindowSec: 5,
+    description: 'Warm glowing aquarium that turns your modest home into a restorative sanctuary.',
+    effectSummary: '+12 Morale Recovery · +8% Rest Energy',
+    modifiers: { moraleRecoveryBonus: 12, restRecoveryBonusPct: 8 },
+    spriteKey: 'decor_t2',
   },
 };
 
-export const TECHNIQUES_CATALOG: Record<string, TechniqueDef> = {
-  calculated_bluff: {
-    id: 'calculated_bluff',
-    name: 'Calculated Bluff',
-    school: 'pressure',
-    capacityCost: 2,
-    context: 'Postflop when holding missed draws or blockers against passive checks.',
-    effectSummary: 'Raises timely semi-bluff frequency by +16% in low-commitment spots.',
-    tradeoffSummary: 'Vulnerable against patient Control traps that call down wide.',
-    policyModifiers: { bluffTendencyDelta: 0.16, aggressionDelta: 0.08 },
+export const PARTNERS_CATALOG: Record<string, PartnerProfileDef> = {
+  partner_mateo: {
+    id: 'partner_mateo',
+    name: 'Mateo Vega',
+    nickname: 'Hammer',
+    archetype: 'power_attacker',
+    preferredSide: 'left',
+    portraitKey: 'portrait_npc_diego',
+    axes: { power: 8, agility: 5, control: 4 },
+    bio: 'Local construction carpenter who dominates the net with fierce x3 smashes.',
+    strengths: ['Heavy overhead finishing', 'Aggressive net poaches'],
+    weaknesses: ['Vulnerable to deep lobs over his backhand', 'Needs patient setup'],
+    synergyTip: 'Pairs best if you anchor the Right (Drive) side with steady Control & lobs.',
+    availabilityNote: 'Free evenings at Municipal Court 2',
+    baseChemistry: 42,
   },
-  initiative: {
-    id: 'initiative',
-    name: 'Initiative',
-    school: 'pressure',
-    capacityCost: 2,
-    context: 'Preflop open-raising and flop continuation bets in position.',
-    effectSummary: 'Increases first-in betting pressure by +14% before opponents gather reads.',
-    tradeoffSummary: 'Builds bigger pots out of position when called.',
-    policyModifiers: { aggressionDelta: 0.14 },
+  partner_sofia: {
+    id: 'partner_sofia',
+    name: 'Sofia Navarro',
+    nickname: 'The Wall',
+    archetype: 'mobile_defender',
+    preferredSide: 'right',
+    portraitKey: 'portrait_npc_maya',
+    axes: { power: 4, agility: 8, control: 6 },
+    bio: 'Former track sprinter who tracks down impossible corner glass rebounds.',
+    strengths: ['Relentless glass defense', 'High lob accuracy under pressure'],
+    weaknesses: ['Modest raw smash finish', 'Relies on partner to close short balls'],
+    synergyTip: 'Pairs smoothly if you take the Left (Revés) side and bring Power to finish.',
+    availabilityNote: 'Trains mornings at Parque Norte',
+    baseChemistry: 48,
   },
-  disciplined_fold: {
-    id: 'disciplined_fold',
-    name: 'Disciplined Fold',
-    school: 'control',
-    capacityCost: 2,
-    context: 'Facing heavy turn or river raises with marginal one-pair hands.',
-    effectSummary: 'Improves pot-odds fold discipline by +18% and cushions Tilt loss.',
-    tradeoffSummary: 'Can be exploited by Adaptive opponents who notice frequent folds.',
-    policyModifiers: { foldDisciplineDelta: 0.18, tiltResistanceBonus: 0.15 },
-  },
-  trap_line: {
-    id: 'trap_line',
-    name: 'Trap Line',
-    school: 'control',
-    capacityCost: 2,
-    context: 'Holding two pair or stronger against aggressive Pressure opponents.',
-    effectSummary: 'Mixes slow-play checks and check-raises (+18% trap frequency) to punish over-aggression.',
-    tradeoffSummary: 'Gives free cards to drawing hands when opponents check back.',
-    policyModifiers: { trapTendencyDelta: 0.18 },
-  },
-  pattern_recognition: {
-    id: 'pattern_recognition',
-    name: 'Pattern Recognition',
-    school: 'adaptive',
-    capacityCost: 2,
-    context: 'Multi-hand sessions where opponents repeat bet/fold lines.',
-    effectSummary: 'Speeds up opponent read confidence by +25% after 3+ observed hands.',
-    tradeoffSummary: 'Offers smaller impact during rapid early-session tempo spikes.',
-    policyModifiers: { observationSpeedBonus: 0.25 },
-  },
-  opponent_adjustment: {
-    id: 'opponent_adjustment',
-    name: 'Opponent Adjustment',
-    school: 'adaptive',
-    capacityCost: 2,
-    context: 'Once an opponent shows repeated tightness or aggression in the session log.',
-    effectSummary: 'Shifts value betting (+14%) vs Control and call-down calibration vs Pressure.',
-    tradeoffSummary: 'Relies on observed hands; ineffective on Hand 1.',
-    policyModifiers: { valueSizingEdge: 0.14, observationSpeedBonus: 0.1 },
+  partner_lucas: {
+    id: 'partner_lucas',
+    name: 'Lucas Lind',
+    nickname: 'Maestro',
+    archetype: 'technical_controller',
+    preferredSide: 'right',
+    portraitKey: 'portrait_npc_arthur',
+    axes: { power: 5, agility: 5, control: 8 },
+    bio: 'Calm former tennis coach who dismantles rushed opponents with chiquitas.',
+    strengths: ['Low unforced error rate', 'Tactical tempo shifts and bandeja depth'],
+    weaknesses: ['Lower top sprint speed on wide balls', 'Dislikes chaotic rushing'],
+    synergyTip: 'Great stabilizer for balanced pairs or athletes developing Power and Agility.',
+    availabilityNote: 'Available afternoons at Barrio Club',
+    baseChemistry: 45,
   },
 };
 
-export const NPC_CATALOG: Record<string, NpcProfileDef> = {
-  npc_maya: {
-    id: 'npc_maya',
-    name: 'Maya Chen',
-    nickname: 'Spark',
-    school: 'pressure',
-    avatarColor: '#D95F59',
-    accentColor: '#F4A69E',
-    bio: 'Fast-talking courier turned micro-stakes regular. Loves seizing initiative before you settle in.',
-    attributes: { intelligence: 2, perception: 2, composure: 1, stamina: 2, charisma: 2 },
-    equippedTechniqueIds: ['calculated_bluff', 'initiative'],
-    reputationTier: 1,
-    baseAggression: 0.72,
-    baseTightness: 0.38,
-    baseAdaptability: 0.35,
-    observedTendency: 'Fires frequent flop continuation bets and semi-bluffs missed draws.',
-    rivalIntro: '"Check to me twice and the pot is already mine."',
-  },
-  npc_arthur: {
-    id: 'npc_arthur',
-    name: 'Arthur Pendelton',
-    nickname: 'Anchor',
-    school: 'control',
-    avatarColor: '#4EA87E',
-    accentColor: '#98D9B8',
-    bio: 'Retired bookkeeper who folds marginal hands without blinking and springs traps with monsters.',
-    attributes: { intelligence: 2, perception: 2, composure: 3, stamina: 2, charisma: 1 },
-    equippedTechniqueIds: ['disciplined_fold', 'trap_line'],
-    reputationTier: 1,
-    baseAggression: 0.32,
-    baseTightness: 0.72,
-    baseAdaptability: 0.4,
-    observedTendency: 'Folds weak one-pair hands early, then check-raises two pair or better.',
-    rivalIntro: '"Patience pays more rent in Smalltown than hero calls ever did."',
-  },
-  npc_diego: {
-    id: 'npc_diego',
-    name: 'Diego Morales',
-    nickname: 'Lens',
-    school: 'adaptive',
-    avatarColor: '#5B9BD5',
-    accentColor: '#A4CCF0',
-    bio: 'Quiet note-taker at Corner Cafe. Watches how often you fold and adjusts by hand four.',
-    attributes: { intelligence: 3, perception: 3, composure: 2, stamina: 1, charisma: 2 },
-    equippedTechniqueIds: ['pattern_recognition', 'opponent_adjustment'],
-    reputationTier: 2,
-    baseAggression: 0.48,
-    baseTightness: 0.52,
-    baseAdaptability: 0.78,
-    observedTendency: 'Tracks repeated check-fold patterns and widens value bets after hand 3.',
-    rivalIntro: '"Every player tells a story by the fourth orbit. I just read carefully."',
-  },
-  npc_nina: {
-    id: 'npc_nina',
-    name: 'Nina Volkov',
-    nickname: 'Tempo',
-    school: 'pressure',
-    avatarColor: '#C97B4B',
-    accentColor: '#F2C099',
-    bio: 'Hybrid player who mixes aggressive flop pressure with sharp river adjustments.',
-    attributes: { intelligence: 2, perception: 2, composure: 2, stamina: 2, charisma: 2 },
-    equippedTechniqueIds: ['initiative', 'opponent_adjustment'],
-    reputationTier: 2,
-    baseAggression: 0.64,
-    baseTightness: 0.46,
-    baseAdaptability: 0.58,
-    observedTendency: 'Applies preflop initiative and sizes up thin river value against passive callers.',
-    rivalIntro: '"Keep the tempo fast and most tables hand you the wheel."',
-  },
-  npc_frank: {
-    id: 'npc_frank',
-    name: 'Frank Kowalski',
-    nickname: 'Steady',
-    school: 'control',
-    avatarColor: '#6B8F71',
-    accentColor: '#B5D1B9',
-    bio: 'Local night-shift mechanic who plays straightforward, patient value poker.',
-    attributes: { intelligence: 1, perception: 2, composure: 2, stamina: 3, charisma: 2 },
-    equippedTechniqueIds: ['disciplined_fold'],
-    reputationTier: 1,
-    baseAggression: 0.36,
-    baseTightness: 0.65,
-    baseAdaptability: 0.32,
-    observedTendency: 'Plays tight preflop ranges and rarely bluffs the river without equity.',
-    rivalIntro: '"Show me a clean hand and I will pay it off. Otherwise I am folding."',
-  },
-  npc_sal: {
-    id: 'npc_sal',
-    name: 'Sal Vance',
-    nickname: 'Old Deck',
-    school: 'adaptive',
-    avatarColor: '#E8A449',
-    accentColor: '#F7D08A',
-    bio: 'Your mentor and former Harbor Open captain. Spars for free to test your tactical setup.',
-    attributes: { intelligence: 3, perception: 3, composure: 3, stamina: 2, charisma: 3 },
-    equippedTechniqueIds: ['pattern_recognition', 'disciplined_fold'],
-    reputationTier: 1,
-    baseAggression: 0.5,
-    baseTightness: 0.55,
-    baseAdaptability: 0.65,
-    observedTendency: 'Balances disciplined folds with sharp adjustments once he spots a habit.',
-    rivalIntro: '"Protect your living reserve first; the cards will still be here tomorrow."',
-  },
-  npc_clara: {
-    id: 'npc_clara',
-    name: 'Clara Lin',
-    nickname: 'Bookshop',
-    school: 'adaptive',
-    avatarColor: '#6D83B8',
-    accentColor: '#B6C5EB',
-    bio: 'Runs Smalltown Secondhand Books and hosts quiet heads-up games after closing time. Remembers Sal’s old Harbor Open crew.',
-    attributes: { intelligence: 3, perception: 2, composure: 3, stamina: 2, charisma: 2 },
-    equippedTechniqueIds: ['pattern_recognition', 'trap_line'],
-    reputationTier: 2,
-    baseAggression: 0.44,
-    baseTightness: 0.58,
-    baseAdaptability: 0.72,
-    observedTendency: 'Slow-plays strong made hands after testing whether you over-bet turns.',
-    rivalIntro: '"Sal sent you? Good — sit down and show me if you actually study your logs."',
-  },
-};
+export const COACH_PROFILE = {
+  id: 'coach_elena',
+  name: 'Coach Elena Morales',
+  role: 'Municipal Club Coach',
+  portraitKey: 'portrait_npc_clara',
+  greeting:
+    'Start simple: keep your legs fresh, earn enough for your first real racket, and learn which side of the court feels like home.',
+} as const;
 
-export const VENUES_CATALOG: Record<string, VenueDef> = {
-  practice_hu: {
-    id: 'practice_hu',
-    name: 'Kitchen Table Sparring (HU)',
-    environment: 'live',
-    format: 'hu',
-    accountingType: 'practice',
-    smallBlindChips: 1,
-    bigBlindChips: 2,
-    chipValueCents: 100,
-    minBudgetCents: 0,
-    maxBudgetCents: 0,
-    handsCount: 8,
-    sessionDurationSec: 8,
-    rakeBps: 0,
-    npcIds: ['npc_sal'],
-    requiredReputation: 0,
-    description: 'No-stakes heads-up drills against Mentor Sal. Test builds safely.',
-    environmentNote: 'Zero Cash committed · Zero repeatable XP farming.',
+export const PERKS_CATALOG: Record<string, PerkDef> = {
+  perk_net_poach: {
+    id: 'perk_net_poach',
+    name: 'Net Poach Timing',
+    archetype: 'power_attacker',
+    capacityCost: 2,
+    cooldownPoints: 4,
+    triggerContext: 'When opponents float a mid-height volley across the center line',
+    effectSummary: 'Steps across to punch a winning angle volley into open glass.',
+    tradeoffSummary: 'Leaves your sideline briefly exposed if the opponent disguises a lob.',
+    counterplay: 'Countered by deep cross-court lobs over the attacking shoulder.',
+    prerequisiteAxis: { axis: 'power', value: 5 },
   },
-  practice_6max: {
-    id: 'practice_6max',
-    name: 'Free 6-Max Study Table',
-    environment: 'online',
-    format: '6max',
-    accountingType: 'practice',
-    smallBlindChips: 1,
-    bigBlindChips: 2,
-    chipValueCents: 100,
-    minBudgetCents: 0,
-    maxBudgetCents: 0,
-    handsCount: 8,
-    sessionDurationSec: 10,
-    rakeBps: 0,
-    npcIds: ['npc_maya', 'npc_arthur', 'npc_diego', 'npc_nina', 'npc_frank'],
-    requiredReputation: 0,
-    description: 'Full 6-max practice simulation with Smalltown regulars. Zero Cash risk.',
-    environmentNote: 'Zero Cash committed · Observe all 3 schools in action.',
+  perk_vibora_bite: {
+    id: 'perk_vibora_bite',
+    name: 'Corner Vibora',
+    archetype: 'power_attacker',
+    capacityCost: 2,
+    cooldownPoints: 5,
+    triggerContext: 'On mid-deep overhead balls near the side fence',
+    effectSummary: 'Adds heavy side-spin skid off the back glass to force weak replies.',
+    tradeoffSummary: 'Higher arm fatigue if used repeatedly in long sets.',
+    counterplay: 'Countered by Mobile Defenders who read the corner rebound early.',
+    prerequisiteSkill: { skill: 'power_hitting', level: 2 },
   },
-  online_micro_hu: {
-    id: 'online_micro_hu',
-    name: 'MicroNet Heads-Up Room',
-    environment: 'online',
-    format: 'hu',
-    accountingType: 'cash',
-    smallBlindChips: 1,
-    bigBlindChips: 2,
-    chipValueCents: 50, // 1 chip = $0.50 -> $20 = 40 chips (20 BB), $50 = 100 chips (50 BB)
-    minBudgetCents: 2000,
-    maxBudgetCents: 6000,
-    handsCount: 10,
-    sessionDurationSec: 14,
-    rakeBps: 0,
-    npcIds: ['npc_maya'],
-    requiredReputation: 0,
-    description: 'Fast online heads-up cash table against Maya "Spark" Chen.',
-    environmentNote: 'Online: Computer & Chair reduce Focus strain. Zero rake in Smalltown tier.',
+  perk_glass_retriever: {
+    id: 'perk_glass_retriever',
+    name: 'Double-Glass Rescue',
+    archetype: 'mobile_defender',
+    capacityCost: 2,
+    cooldownPoints: 4,
+    triggerContext: 'When defending heavy corner smashes off the back glass',
+    effectSummary: 'Turns defensive corner scrambles into deep reset lobs.',
+    tradeoffSummary: 'Hands net initiative back if the lob lands short.',
+    counterplay: 'Countered by patient Technical Controllers using soft drop volleys.',
+    prerequisiteAxis: { axis: 'agility', value: 5 },
   },
-  online_micro_6max: {
-    id: 'online_micro_6max',
-    name: 'MicroNet 6-Max Ring',
-    environment: 'online',
-    format: '6max',
-    accountingType: 'cash',
-    smallBlindChips: 1,
-    bigBlindChips: 2,
-    chipValueCents: 50,
-    minBudgetCents: 2500,
-    maxBudgetCents: 7500,
-    handsCount: 12,
-    sessionDurationSec: 18,
-    rakeBps: 0,
-    npcIds: ['npc_maya', 'npc_arthur', 'npc_diego', 'npc_nina', 'npc_frank'],
-    requiredReputation: 0,
-    description: 'Six-handed online cash game featuring mixed Pressure, Control, and Adaptive regulars.',
-    environmentNote: 'Online 6-Max: Full side-pot and position rules. Zero rake.',
+  perk_split_step_burst: {
+    id: 'perk_split_step_burst',
+    name: 'Split-Step Burst',
+    archetype: 'mobile_defender',
+    capacityCost: 2,
+    cooldownPoints: 3,
+    triggerContext: 'On opponent drop shots or fast chiquitas to your feet',
+    effectSummary: 'Reaches low balls early to lift clean counter-attacks.',
+    tradeoffSummary: 'Costs extra stamina during extended rallies.',
+    counterplay: 'Countered by alternating pace and targeting body volleys.',
+    prerequisiteSkill: { skill: 'footwork_speed', level: 2 },
   },
-  live_smalltown_hu: {
-    id: 'live_smalltown_hu',
-    name: 'Corner Cafe Backroom (HU)',
-    environment: 'live',
-    format: 'hu',
-    accountingType: 'cash',
-    smallBlindChips: 1,
-    bigBlindChips: 2,
-    chipValueCents: 100, // 1 chip = $1.00
-    minBudgetCents: 3000,
-    maxBudgetCents: 9000,
-    handsCount: 10,
-    sessionDurationSec: 16,
-    rakeBps: 0,
-    npcIds: ['npc_arthur'],
-    requiredReputation: 0,
-    description: 'Quiet live match against Arthur "Anchor" Pendelton. Rewards patience and reads.',
-    environmentNote: 'Live: Rewards Perception, Composure & earns extra local Reputation.',
+  perk_patient_bandeja: {
+    id: 'perk_patient_bandeja',
+    name: 'Patient Bandeja',
+    archetype: 'technical_controller',
+    capacityCost: 2,
+    cooldownPoints: 3,
+    triggerContext: 'When pushed back by an opponent lob while holding the net',
+    effectSummary: 'Keeps the ball low into the deep corner so your pair retains net position.',
+    tradeoffSummary: 'Rarely ends the point outright — builds pressure gradually.',
+    counterplay: 'Countered by fast defenders rushing forward on short bandejas.',
+    prerequisiteAxis: { axis: 'control', value: 5 },
   },
-  live_club_6max: {
-    id: 'live_club_6max',
-    name: 'Smalltown Friday 6-Max',
-    environment: 'live',
-    format: '6max',
-    accountingType: 'cash',
-    smallBlindChips: 1,
-    bigBlindChips: 2,
-    chipValueCents: 100,
-    minBudgetCents: 4000,
-    maxBudgetCents: 10000,
-    handsCount: 12,
-    sessionDurationSec: 20,
-    rakeBps: 0,
-    npcIds: ['npc_arthur', 'npc_diego', 'npc_maya', 'npc_frank', 'npc_nina'],
-    requiredReputation: 2,
-    description: 'The weekly six-handed live club game where Smalltown rumors start.',
-    environmentNote: 'Live 6-Max: Requires 2 Reputation. Higher local standing on completion.',
-  },
-  live_bookshop_hu: {
-    id: 'live_bookshop_hu',
-    name: 'After-Hours Bookshop (HU)',
-    environment: 'live',
-    format: 'hu',
-    accountingType: 'cash',
-    smallBlindChips: 1,
-    bigBlindChips: 2,
-    chipValueCents: 100,
-    minBudgetCents: 2500,
-    maxBudgetCents: 8000,
-    handsCount: 10,
-    sessionDurationSec: 16,
-    rakeBps: 0,
-    npcIds: ['npc_clara'],
-    requiredReputation: 1,
-    description: 'Late-evening live heads-up match with Clara "Bookshop" Lin. Sharp Adaptive traps.',
-    environmentNote: 'Live HU: Requires 1 Reputation. Great test for Pressure vs Adaptive reads.',
+  perk_chiquita_setup: {
+    id: 'perk_chiquita_setup',
+    name: 'Chiquita Opening',
+    archetype: 'technical_controller',
+    capacityCost: 2,
+    cooldownPoints: 4,
+    triggerContext: 'From the backcourt against net players standing too tight',
+    effectSummary: 'Dips a soft ball at the net pair’s feet to trigger a partner attack.',
+    tradeoffSummary: 'Needs steady Control — mistimed chiquitas pop up as easy volleys.',
+    counterplay: 'Countered by agile volleyers taking the ball early off the bounce.',
+    prerequisiteSkill: { skill: 'court_technique', level: 2 },
   },
 };
 
 export const CHAPTER_1_GOALS: ChapterGoalDef[] = [
   {
-    id: 'goal_first_work',
-    title: 'Earn Your First Shift Pay',
-    description: 'Complete a Bike Courier Run or Cafe Barista Shift to keep rent covered.',
+    id: 'goal_first_shift',
+    title: 'Earn Your Court Budget',
+    description: 'Complete your first neighborhood shift while keeping your $50 reserve safe.',
     pathTag: 'core',
     rewardCareerXp: 25,
     rewardReputation: 1,
-    rewardAttributePoints: 1,
-    mentorQuote: 'Good. Steady cash keeps your head cool when the deck goes sideways.',
+    rewardAxisPoints: 1,
+    coachQuote: 'Every tour player started by paying for their own court time.',
   },
   {
-    id: 'goal_first_study',
-    title: 'Sharpen Your Fundamentals',
-    description: 'Finish one Study activity at your desk to build permanent knowledge.',
-    pathTag: 'learning',
+    id: 'goal_first_training',
+    title: 'First Training Session',
+    description: 'Complete any Technical, Strength, or Footwork training drill.',
+    pathTag: 'training',
     rewardCareerXp: 30,
     rewardReputation: 1,
-    rewardAttributePoints: 0,
-    mentorQuote: 'Even a losing session cannot erase what you learned here.',
+    rewardAxisPoints: 1,
+    coachQuote: 'Good habits beat wild swings. Show up and let your form compound.',
   },
   {
-    id: 'goal_first_upgrade',
-    title: 'Upgrade Your Room',
-    description: 'Order any furniture or gear upgrade and let delivery install it in your room.',
-    pathTag: 'core',
-    rewardCareerXp: 35,
-    rewardReputation: 1,
-    rewardAttributePoints: 1,
-    mentorQuote: 'Better chair, calmer mind. Small comforts add up over a thousand hands.',
-  },
-  {
-    id: 'goal_steady_routine',
-    title: 'Build a Steady Routine',
-    description: 'Complete 2 work shifts and 1 study session — grow your cushion without touching cash tables.',
-    pathTag: 'work_study',
-    rewardCareerXp: 35,
-    rewardReputation: 1,
-    rewardAttributePoints: 0,
-    mentorQuote: 'Discipline off the felt pays your rent before luck ever gets a vote.',
-  },
-  {
-    id: 'goal_first_match',
-    title: 'Play Your First Table',
-    description: 'Complete either a Free Practice sparring session or a Smalltown Cash session.',
-    pathTag: 'table',
-    rewardCareerXp: 50,
-    rewardReputation: 2,
-    rewardAttributePoints: 1,
-    mentorQuote: 'You survived the table and kept the log. Now let us see who else from my old team is hiding in this town.',
-  },
-  {
-    id: 'goal_study_craft_2',
-    title: 'Build Study Craft Level 2',
-    description: 'Reach Study Craft Lv 2 through desk study to unlock Night Bookkeeping and Aggression Drills.',
-    pathTag: 'learning',
+    id: 'goal_steady_week',
+    title: 'Balanced Athlete Routine',
+    description: 'Complete 2 work shifts and 2 training sessions without burning out.',
+    pathTag: 'training',
     rewardCareerXp: 40,
     rewardReputation: 1,
-    rewardAttributePoints: 1,
-    mentorQuote: 'Now your notes work for you. Harbor Supply is looking for an evening bookkeeper if you want steadier pay.',
+    rewardAxisPoints: 1,
+    coachQuote: 'Work, train, recover — that rhythm carries careers further than talent alone.',
   },
   {
-    id: 'goal_smalltown_regular',
-    title: 'Take a Seat for Real Stakes',
-    description: 'Complete 1 Smalltown Cash poker session (Online or Live, win or lose) to earn respect around town.',
-    pathTag: 'table',
-    rewardCareerXp: 65,
+    id: 'goal_first_racket_or_gear',
+    title: 'Upgrade Your Kit',
+    description: 'Order and receive a specialized racket or home recovery upgrade.',
+    pathTag: 'gear',
+    rewardCareerXp: 45,
     rewardReputation: 2,
-    rewardAttributePoints: 1,
-    mentorQuote: 'Clara at the Bookshop asked about you. Keep sharpening your build — Harbor City will be waiting when Chapter 2 opens.',
+    rewardAxisPoints: 1,
+    coachQuote: 'Pick a frame that fits your style, not just the heaviest smash spec.',
+  },
+  {
+    id: 'goal_visit_court_pair',
+    title: 'Walk the Doubles Court',
+    description: 'Inspect your doubles formation and partner chemistry at the municipal court.',
+    pathTag: 'doubles',
+    rewardCareerXp: 35,
+    rewardReputation: 1,
+    rewardAxisPoints: 1,
+    coachQuote: 'Padel is won in pairs. Know your side and trust your partner.',
   },
 ];
 
 export const FIELD_NOTES_GUIDE: FieldNoteDef[] = [
   {
-    id: 'note_living_reserve',
-    title: 'Why $50 stays protected',
-    tag: 'Bankroll Safety',
-    summary: 'Your first $50 of Cash is automatically set aside for food and rent. Only spare Cash above $50 goes toward room upgrades or cash tables.',
-    takeaway: 'Even after a rough session, free Pantry Noodles, Bed Rest, and starter shifts always stay open.',
+    id: 'note_axes',
+    title: 'Power, Agility & Control',
+    tag: 'Axes',
+    summary:
+      'Your athlete develops along three permanent axes: Power (overheads & net finish), Agility (glass rescues & split-step speed), and Control (bandejas, lobs & low errors).',
+    takeaway: 'Permanent attributes and skills never decay. Only temporary Energy, Fuel, Morale, and Fatigue fluctuate.',
   },
   {
-    id: 'note_room_gear',
-    title: 'How room gear pays off over time',
-    tag: 'Incremental Edge',
-    summary: 'Chairs and dual rigs reduce mental drain on every study block and online table. Beds and decor clear Tilt and restore Energy faster.',
-    takeaway: 'Deliveries run while Alex works or studies — your current item stays active until the package installs.',
+    id: 'note_rackets',
+    title: 'Choosing a Padel Racket',
+    tag: 'Gear',
+    summary:
+      'There is no single best racket. Light Control frames widen your sweet spot and ease arm fatigue; Balanced Hybrid frames adapt anywhere; Heavy Power frames hit hardest but demand clean timing.',
+    takeaway: 'Swap any owned racket freely between matches or drills to match your partner.',
   },
   {
-    id: 'note_three_schools',
-    title: 'Reading table styles without jargon',
-    tag: 'Matchups',
-    summary: 'Pressure regulars bet early to test hesitation. Control regulars wait patiently to spring traps. Adaptive regulars adjust after watching 3+ hands.',
-    takeaway: 'No single school wins automatically — fair cards still decide individual pots, while your skills and condition tilt the long run.',
+    id: 'note_doubles',
+    title: 'Left (Revés) vs Right (Drive)',
+    tag: 'Doubles',
+    summary:
+      'In padel doubles, the Left side often finishes overheads while the Right side anchors defense and builds points. Matching your preferred side with a complementary partner improves chemistry.',
+    takeaway: 'Visit the Court tab to inspect your 2x2 pair formation and test partner pairings.',
   },
   {
-    id: 'note_tilt_energy',
-    title: 'When to step back and reset',
-    tag: 'Condition',
-    summary: 'High Tilt and low Focus cause sloppy calls and missed reads at real stakes. A free Twilight Walk or quick nap resets your head in seconds.',
-    takeaway: 'Queue a nap or study block while working so Alex transitions cleanly without wasted downtime.',
+    id: 'note_recovery',
+    title: 'Never Softlocked ($0 Safe)',
+    tag: 'Recovery',
+    summary:
+      'Rest on Bed, Mobility Stretch & Walk, Home Pasta Bowl, Wall Drills, Park Runs, and Cafe/Courier shifts are always free — even if your Cash ever drops to $0.',
+    takeaway: 'Watch your Fatigue meter: clearing soreness early keeps your training efficient.',
   },
 ];
 
-export const PROTECTED_LIVING_EXPENSES_CENTS = 5000; // $50.00 automatically protected for food & rent
-export const MAX_CONCURRENT_DELIVERIES = 2;
-export const MAX_ACTIVITY_QUEUE_LENGTH = 3;
-export const MAX_OFFLINE_ELAPSED_MS = 8 * 60 * 60 * 1000; // Bounded 8h local cap
-export const POKER_ENGINE_VERSION = 'nlhe-1.0.0';
+export const ALL_SKILL_IDS: SkillId[] = [
+  'court_technique',
+  'power_hitting',
+  'footwork_speed',
+  'tactical_iq',
+  'partner_sync',
+  'conditioning',
+];
+
+export const SKILL_XP_PER_LEVEL_BASE = 80;
+
+export function getSkillXpThreshold(level: number): number {
+  return Math.round(SKILL_XP_PER_LEVEL_BASE * Math.pow(1.38, Math.max(0, level - 1)));
+}
+
+export function getCareerXpThreshold(level: number): number {
+  return Math.round(90 * Math.pow(1.35, Math.max(0, level - 1)));
+}

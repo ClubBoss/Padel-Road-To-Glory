@@ -1,15 +1,15 @@
 #!/usr/bin/env node
 /**
- * Project static analysis & architectural boundary linter for Poker Life: Zero to Legend.
- * Note: typescript-eslint does not yet support TypeScript 7.0 (installed: typescript@^7.0.2),
- * so this script combines TS 7.0 strict unused-symbol checking with deterministic static rules:
+ * Project static analysis, domain-isolation & architectural boundary linter for Padel: Road to Glory.
+ * Checks:
  *  1. TypeScript strict unused locals & unused parameters check
  *  2. Pure core isolation (src/core/** must never import React, Phaser, UI, Game, or Adapters)
  *  3. Forbidden browser APIs (window.alert, window.confirm, window.open, eval, dangerouslySetInnerHTML)
  *  4. No console.log statements left in src/
- *  5. No runtime imports/references to reference folder assets/aistudio
- *  6. No external http(s) fetch/URLs inside src/
+ *  5. No runtime imports/references to assets/aistudio
+ *  6. No external http(s) URLs inside src/
  *  7. No explicit `: any` or `as any` inside src/core/
+ *  8. Zero poker-domain leakage in src/ (Checkpoint A isolation guard)
  */
 import { execSync } from 'node:child_process';
 import fs from 'node:fs';
@@ -36,7 +36,7 @@ function rel(filePath) {
   return path.relative(ROOT, filePath).replaceAll('\\', '/');
 }
 
-// 1. Strict unused locals & parameters via TypeScript 7.0
+// 1. Strict unused locals & parameters via TypeScript
 try {
   execSync('npx tsc --noEmit --noUnusedLocals --noUnusedParameters', {
     stdio: 'pipe',
@@ -52,6 +52,8 @@ try {
 // 2. Source & test static rule scan
 const srcFiles = walk(path.join(ROOT, 'src'));
 const testFiles = walk(path.join(ROOT, 'tests'));
+const POKER_LEAK_RE =
+  /\b(poker_life|nlhe|handEvaluator|bluff|pot_odds|rakeTotal|Smalltown|Sal Vance|vignette_live_club|decor_t3|TableScene)\b/i;
 
 for (const file of srcFiles) {
   const r = rel(file);
@@ -78,8 +80,10 @@ for (const file of srcFiles) {
     if (/https?:\/\//i.test(line) && !trimmed.startsWith('import ')) {
       errors.push(`[no-external-url] ${r}:${ln} unexpected external URL in runtime src`);
     }
+    if (POKER_LEAK_RE.test(line)) {
+      errors.push(`[domain-isolation] ${r}:${ln} leftover poker-domain symbol/reference detected`);
+    }
 
-    // Core architectural purity rules
     if (r.startsWith('src/core/')) {
       if (/\b(as\s+any|:\s*any\b)/.test(line)) {
         errors.push(`[core-no-any] ${r}:${ln} avoid explicit any in src/core`);
@@ -103,10 +107,12 @@ for (const file of testFiles) {
   }
 }
 
-// 3. Check index.html for reference leaks
 const indexHtml = fs.readFileSync(path.join(ROOT, 'index.html'), 'utf8');
 if (/assets\/aistudio/i.test(indexHtml)) {
   errors.push('[ref-leak] index.html must not reference assets/aistudio');
+}
+if (POKER_LEAK_RE.test(indexHtml)) {
+  errors.push('[domain-isolation] index.html must not contain poker-domain references');
 }
 
 if (errors.length > 0) {

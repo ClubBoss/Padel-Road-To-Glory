@@ -1,74 +1,65 @@
-import {
-  EQUIPMENT_CATALOG,
-  MAX_CONCURRENT_DELIVERIES,
-} from '../../content/catalogs/gameCatalog';
-import { applyLedgerTransaction, canAffordOrdinaryPurchase } from '../economy/ledger';
-import type { DeliveryOrder, GameState } from '../types';
+/**
+ * Independent equipment purchase, parcel delivery, ownership, and equip pipeline.
+ * Preserves strict separation between Purchase -> Delivery -> Ownership -> Equip,
+ * allowing athletes to order gear while busy and freely swap owned rackets.
+ */
 
-export function getActiveDeliveries(state: GameState): DeliveryOrder[] {
-  return state.deliveries.filter(
-    (d) => d.status === 'ordered' || d.status === 'in_transit' || d.status === 'delivered',
+import { EQUIPMENT_CATALOG } from '../../content/catalogs/gameCatalog';
+import { canAffordOrdinaryPurchase, creditCash, debitCash } from '../economy/ledger';
+import type { AthleteState, DeliveryOrder, EquipmentSlotId } from '../types';
+
+export function hasActiveDeliveryForItem(state: AthleteState, itemId: string): boolean {
+  return state.deliveries.some(
+    (d) => d.itemId === itemId && (d.status === 'ordered' || d.status === 'in_transit'),
   );
 }
 
 export function canOrderEquipment(
-  state: GameState,
+  state: AthleteState,
   itemId: string,
 ): { allowed: boolean; reason?: string } {
   const item = EQUIPMENT_CATALOG[itemId];
-  if (!item) {
-    return { allowed: false, reason: 'Item not found.' };
-  }
-  if (item.priceCents <= 0) {
-    return { allowed: false, reason: 'Starter item already included.' };
-  }
+  if (!item) return { allowed: false, reason: 'Unknown item.' };
   if (state.ownedItemIds.includes(itemId)) {
     return { allowed: false, reason: 'Already owned.' };
   }
-  const active = getActiveDeliveries(state);
-  if (active.some((d) => d.itemId === itemId)) {
-    return { allowed: false, reason: 'Already on its way.' };
+  if (hasActiveDeliveryForItem(state, itemId)) {
+    return { allowed: false, reason: 'Already on the way.' };
   }
-  if (active.length >= MAX_CONCURRENT_DELIVERIES) {
-    return {
-      allowed: false,
-      reason: `Delivery limit reached (${MAX_CONCURRENT_DELIVERIES} active orders max).`,
-    };
+  const activeSameSlot = state.deliveries.some(
+    (d) => d.slot === item.slot && (d.status === 'ordered' || d.status === 'in_transit'),
+  );
+  if (activeSameSlot) {
+    return { allowed: false, reason: 'Another delivery for this slot is already in transit.' };
   }
-  const afford = canAffordOrdinaryPurchase(state.economy, item.priceCents, 'discretionary');
+  const afford = canAffordOrdinaryPurchase(state.economy, item.priceCents, true);
   if (!afford.allowed) {
-    return afford;
+    return { allowed: false, reason: afford.reason };
   }
   return { allowed: true };
 }
 
 export function orderEquipment(
-  state: GameState,
+  state: AthleteState,
   itemId: string,
   nowMs: number,
-): { state: GameState; order?: DeliveryOrder; error?: string } {
-  if (!Number.isFinite(nowMs)) {
-    return { state, error: 'Invalid timestamp.' };
-  }
+  autoEquipOnArrival = true,
+): { state: AthleteState; order?: DeliveryOrder; error?: string } {
   const check = canOrderEquipment(state, itemId);
   if (!check.allowed) {
     return { state, error: check.reason };
   }
   const item = EQUIPMENT_CATALOG[itemId]!;
-  const orderId = `del_${itemId}_${nowMs}_${state.deliveries.length}`;
+  const orderId = `ord_${item.id}_${nowMs}_${state.deliveries.length + 1}`;
   const txId = `tx_order_${orderId}`;
 
-  const ledgerRes = applyLedgerTransaction(state.economy, {
-    txId,
-    timestampMs: nowMs,
-    kind: 'equipment_order',
-    deltaCents: -item.priceCents,
-    referenceId: orderId,
-    note: `Ordered ${item.name}`,
-  });
-  if (!ledgerRes.applied) {
-    return { state, error: ledgerRes.error ?? 'Could not charge Cash for order.' };
+  const debited = debitCash(state.economy, item.priceCents, txId, true);
+  if (!debited.applied) {
+    return { state, error: debited.error ?? 'Could not debit purchase.' };
   }
+
+  const dispatchAtMs = nowMs + item.dispatchWindowSec * 1000;
+  const arrivalAtMs = nowMs + item.deliveryDurationSec * 1000;
 
   const order: DeliveryOrder = {
     orderId,
@@ -76,180 +67,121 @@ export function orderEquipment(
     slot: item.slot,
     priceCents: item.priceCents,
     orderedAtMs: nowMs,
-    dispatchAtMs: nowMs + item.dispatchDelaySec * 1000,
-    arrivalAtMs: nowMs + item.deliveryDurationSec * 1000,
-    status: 'ordered',
-    txId,
+    dispatchAtMs,
+    arrivalAtMs,
+    status: item.dispatchWindowSec === 0 ? 'in_transit' : 'ordered',
+    autoEquipOnArrival,
     refunded: false,
   };
 
   return {
-    order,
     state: {
       ...state,
-      economy: ledgerRes.economy,
-      deliveries: [order, ...state.deliveries],
+      economy: debited.ledger,
+      deliveries: [...state.deliveries, order],
     },
+    order,
   };
 }
 
 export function cancelDeliveryOrder(
-  state: GameState,
+  state: AthleteState,
   orderId: string,
   nowMs: number,
-): { state: GameState; canceled: boolean; error?: string } {
-  if (!Number.isFinite(nowMs)) {
-    return { state, canceled: false, error: 'Invalid timestamp.' };
+): { state: AthleteState; error?: string } {
+  const target = state.deliveries.find((d) => d.orderId === orderId);
+  if (!target) return { state, error: 'Order not found.' };
+  if (target.status !== 'ordered' || nowMs >= target.dispatchAtMs) {
+    return { state, error: 'Order already dispatched and cannot be cancelled.' };
   }
-  const order = state.deliveries.find((d) => d.orderId === orderId);
-  if (!order) {
-    return { state, canceled: false, error: 'Order not found.' };
-  }
-  if (order.refunded || order.status === 'canceled') {
-    return { state, canceled: false, error: 'Order already refunded.' };
-  }
-  if (order.status !== 'ordered' || nowMs >= order.dispatchAtMs) {
-    return {
-      state,
-      canceled: false,
-      error: 'Parcel is already in transit and cannot be canceled.',
-    };
+  if (target.refunded) {
+    return { state, error: 'Order already refunded.' };
   }
 
-  const refundTxId = `tx_refund_${order.orderId}`;
-  const ledgerRes = applyLedgerTransaction(state.economy, {
-    txId: refundTxId,
-    timestampMs: nowMs,
-    kind: 'equipment_refund',
-    deltaCents: order.priceCents,
-    referenceId: order.orderId,
-    note: `Canceled order before dispatch`,
-  });
+  const refundTxId = `tx_refund_${target.orderId}`;
+  const credited = creditCash(state.economy, target.priceCents, refundTxId);
 
-  if (!ledgerRes.applied) {
-    return { state, canceled: false, error: ledgerRes.error };
-  }
+  const nextDeliveries = state.deliveries.map((d) =>
+    d.orderId === orderId ? { ...d, status: 'cancelled' as const, refunded: true } : d,
+  );
 
   return {
-    canceled: true,
     state: {
       ...state,
-      economy: ledgerRes.economy,
-      deliveries: state.deliveries.map((d) =>
-        d.orderId === orderId ? { ...d, status: 'canceled', refunded: true } : d,
-      ),
+      economy: credited.ledger,
+      deliveries: nextDeliveries,
     },
   };
 }
 
-/**
- * Allows the player to intentionally equip any already-owned item in its matching room slot.
- */
+export function advanceDeliveries(
+  state: AthleteState,
+  nowMs: number,
+): { state: AthleteState; installedItemIds: string[] } {
+  let changed = false;
+  const installedItemIds: string[] = [];
+  const nextOwned = new Set(state.ownedItemIds);
+  const nextEquipped: Record<EquipmentSlotId, string> = { ...state.equippedItems };
+
+  const nextDeliveries = state.deliveries.map((order) => {
+    if (order.status === 'cancelled' || order.status === 'installed' || order.status === 'delivered') {
+      return order;
+    }
+
+    if (nowMs >= order.arrivalAtMs) {
+      changed = true;
+      nextOwned.add(order.itemId);
+      if (order.autoEquipOnArrival) {
+        nextEquipped[order.slot] = order.itemId;
+        installedItemIds.push(order.itemId);
+        return { ...order, status: 'installed' as const };
+      }
+      installedItemIds.push(order.itemId);
+      return { ...order, status: 'delivered' as const };
+    }
+
+    if (order.status === 'ordered' && nowMs >= order.dispatchAtMs) {
+      changed = true;
+      return { ...order, status: 'in_transit' as const };
+    }
+
+    return order;
+  });
+
+  if (!changed) {
+    return { state, installedItemIds };
+  }
+
+  return {
+    state: {
+      ...state,
+      ownedItemIds: Array.from(nextOwned),
+      equippedItems: nextEquipped,
+      deliveries: nextDeliveries,
+    },
+    installedItemIds,
+  };
+}
+
 export function equipOwnedItem(
-  state: GameState,
+  state: AthleteState,
   itemId: string,
-): { state: GameState; error?: string } {
+): { state: AthleteState; error?: string } {
   const item = EQUIPMENT_CATALOG[itemId];
-  if (!item) {
-    return { state, error: 'Item not found.' };
-  }
+  if (!item) return { state, error: 'Unknown item.' };
   if (!state.ownedItemIds.includes(itemId)) {
-    return { state, error: 'You do not own this item yet.' };
+    return { state, error: 'You must own this item before equipping it.' };
   }
-  if (state.installedEquipment[item.slot] === itemId) {
+  if (state.equippedItems[item.slot] === itemId) {
     return { state };
   }
   return {
     state: {
       ...state,
-      installedEquipment: {
-        ...state.installedEquipment,
+      equippedItems: {
+        ...state.equippedItems,
         [item.slot]: itemId,
       },
-    },
-  };
-}
-
-/**
- * Advances deliveries by wall-clock timestamp in deterministic chronological order:
- * (arrivalAtMs, orderedAtMs, orderId).
- * - Items NEVER apply effects early; they install only once nowMs >= arrivalAtMs.
- * - Arriving items never unintentionally downgrade a higher-tier item already installed in the same slot.
- */
-export function advanceDeliveries(
-  state: GameState,
-  nowMs: number,
-): { state: GameState; newlyInstalledItemIds: string[]; newlyOwnedItemIds: string[] } {
-  if (!Number.isFinite(nowMs)) {
-    return { state, newlyInstalledItemIds: [], newlyOwnedItemIds: [] };
-  }
-
-  const newlyInstalledItemIds: string[] = [];
-  const newlyOwnedItemIds: string[] = [];
-  let ownedItemIds = state.ownedItemIds;
-  let installedEquipment = state.installedEquipment;
-  let changed = false;
-
-  const arriving = state.deliveries
-    .filter((order) => order.status !== 'installed' && order.status !== 'canceled' && nowMs >= order.arrivalAtMs)
-    .sort(
-      (a, b) =>
-        a.arrivalAtMs - b.arrivalAtMs ||
-        a.orderedAtMs - b.orderedAtMs ||
-        a.orderId.localeCompare(b.orderId),
-    );
-
-  const arrivingIds = new Set<string>();
-  for (const order of arriving) {
-    arrivingIds.add(order.orderId);
-    changed = true;
-    if (!ownedItemIds.includes(order.itemId)) {
-      ownedItemIds = [...ownedItemIds, order.itemId];
-      newlyOwnedItemIds.push(order.itemId);
-    }
-
-    const incomingDef = EQUIPMENT_CATALOG[order.itemId];
-    const currentId = installedEquipment[order.slot];
-    const currentDef = EQUIPMENT_CATALOG[currentId];
-    const incomingTier = incomingDef?.tier ?? 1;
-    const currentTier = currentDef?.tier ?? 1;
-
-    // Auto-install upgrades or equal-tier newer arrivals; never downgrade a higher-tier installed item.
-    if (incomingTier >= currentTier && currentId !== order.itemId) {
-      installedEquipment = {
-        ...installedEquipment,
-        [order.slot]: order.itemId,
-      };
-      newlyInstalledItemIds.push(order.itemId);
-    }
-  }
-
-  const nextDeliveries = state.deliveries.map((order) => {
-    if (order.status === 'installed' || order.status === 'canceled') {
-      return order;
-    }
-    if (arrivingIds.has(order.orderId)) {
-      return { ...order, status: 'installed' as const };
-    }
-    if (order.status === 'ordered' && nowMs >= order.dispatchAtMs) {
-      changed = true;
-      return { ...order, status: 'in_transit' as const };
-    }
-    return order;
-  });
-
-  if (!changed) {
-    return { state, newlyInstalledItemIds, newlyOwnedItemIds };
-  }
-
-  return {
-    newlyInstalledItemIds,
-    newlyOwnedItemIds,
-    state: {
-      ...state,
-      ownedItemIds,
-      installedEquipment,
-      deliveries: nextDeliveries,
     },
   };
 }

@@ -1,99 +1,63 @@
-import { Compass, Home, Spade, User } from 'lucide-react';
-import { useGameStore, type NavTab } from '../../application/store/gameStore';
+import { Home, MapPin, Shield, User } from 'lucide-react';
+import { useGameStore, type ActiveTab } from '../../application/store/gameStore';
+import { getUnlockedNavTabs } from '../../core/discovery/discovery';
 import { t } from '../../content/locales/en';
-import { isFeatureUnlocked } from '../../core/discovery/discovery';
-import type { FeatureId } from '../../core/types';
 
-/**
- * Fixed left-to-right column slots matching natural discovery order:
- * Col 1: Home -> Col 2: World (Shop) -> Col 3: Career (Poker) -> Col 4: Character
- * Keeping permanent column positions guarantees established tabs NEVER shift as new destinations unlock.
- */
-const PROGRESSIVE_TABS: {
-  id: NavTab;
-  colClass: string;
-  labelKey: string;
-  Icon: typeof Home;
-  requiredFeature?: FeatureId;
-}[] = [
-  { id: 'home', colClass: 'col-start-1', labelKey: 'nav.home', Icon: Home },
-  {
-    id: 'world',
-    colClass: 'col-start-2',
-    labelKey: 'nav.world',
-    Icon: Compass,
-    requiredFeature: 'room_shop',
-  },
-  {
-    id: 'career',
-    colClass: 'col-start-3',
-    labelKey: 'nav.career',
-    Icon: Spade,
-    requiredFeature: 'poker_practice',
-  },
-  {
-    id: 'character',
-    colClass: 'col-start-4',
-    labelKey: 'nav.character',
-    Icon: User,
-    requiredFeature: 'character_stats',
-  },
+const NAV_SLOTS: { id: ActiveTab; labelKey: string; Icon: typeof Home }[] = [
+  { id: 'home', labelKey: 'nav.home', Icon: Home },
+  { id: 'town', labelKey: 'nav.town', Icon: MapPin },
+  { id: 'court', labelKey: 'nav.court', Icon: Shield },
+  { id: 'athlete', labelKey: 'nav.athlete', Icon: User },
 ];
 
+/**
+ * Stable, zero-shift bottom navigation bar.
+ * Hidden at Minute-0 until the player finishes their first shift/drill (or skips guidance).
+ * Uses a fixed 4-column grid so Home never shifts horizontally when additional tabs unlock.
+ */
 export function BottomNav() {
   const state = useGameStore((s) => s.state);
   const activeTab = useGameStore((s) => s.activeTab);
   const setActiveTab = useGameStore((s) => s.setActiveTab);
 
-  const visibleTabs = PROGRESSIVE_TABS.filter(
-    (tab) => !tab.requiredFeature || isFeatureUnlocked(state, tab.requiredFeature),
-  );
-
-  // Minute 0 before any secondary destination unlocks: keep Home calm without an unnecessary single-tab bar
-  if (visibleTabs.length <= 1) {
-    return null;
-  }
-
-  const unspentPoints = state.unspentAttributePoints;
-  const hasPendingComp = Boolean(state.pendingCompetition && !state.pendingCompetition.settled);
-  const characterUnlocked = isFeatureUnlocked(state, 'character_stats');
+  const unlocked = getUnlockedNavTabs(state);
+  if (unlocked.length === 0) return null;
 
   return (
     <nav
       aria-label="Primary navigation"
-      className="fixed bottom-0 left-0 right-0 z-40 safe-bottom bg-[#16141F]/98 border-t border-[#FFE8C8]/12"
+      className="sticky bottom-0 z-30 bg-[#14131A]/96 border-t border-[#FFE8C8]/12 px-2 py-1.5 safe-bottom shrink-0"
     >
-      <div className="mx-auto max-w-[460px] grid grid-cols-4 h-[56px]">
-        {visibleTabs.map(({ id, colClass, labelKey, Icon }) => {
+      <div className="grid grid-cols-4 gap-1">
+        {NAV_SLOTS.map(({ id, labelKey, Icon }) => {
+          const isUnlocked = unlocked.includes(id);
+          if (!isUnlocked) {
+            return <div key={id} aria-hidden="true" className="min-h-[48px]" />;
+          }
           const active = activeTab === id;
-          const showPointHint = id === 'character' && characterUnlocked && unspentPoints > 0;
-          const hint = showPointHint
-            ? ` (${unspentPoints} point${unspentPoints > 1 ? 's' : ''})`
-            : id === 'career' && hasPendingComp
-              ? ' (live)'
-              : '';
-
+          const hasBadge =
+            id === 'athlete' && state.unspentAxisPoints > 0;
           return (
             <button
               key={id}
               type="button"
               onClick={() => setActiveTab(id)}
               aria-current={active ? 'page' : undefined}
-              aria-label={`${t(labelKey)}${hint}`}
-              className={`${colClass} min-h-[44px] flex flex-col items-center justify-center gap-0.5 transition-colors relative ${
-                active ? 'text-[#E8A449]' : 'text-[#9A9086] hover:text-[#F5EFE6]'
+              className={`min-h-[48px] rounded-xl flex flex-col items-center justify-center gap-0.5 text-[11px] font-semibold transition-colors ${
+                active
+                  ? 'bg-[#262238] text-[#E8A449]'
+                  : 'text-[#B5ABA0] hover:text-[#F5EFE6] hover:bg-[#1E1B2B]'
               }`}
             >
-              {active && (
-                <span
-                  aria-hidden="true"
-                  className="absolute top-0 left-5 right-5 h-[2px] bg-[#E8A449] rounded-b-full"
-                />
-              )}
-              <Icon className="w-[19px] h-[19px]" aria-hidden="true" />
-              <span className="text-[11px] font-medium whitespace-nowrap">
+              <div className="relative">
+                <Icon className="w-4 h-4" aria-hidden="true" />
+                {hasBadge && (
+                  <span className="sr-only">Unspent axis points available</span>
+                )}
+              </div>
+              <span className="truncate max-w-full px-1">
                 {t(labelKey)}
-                {showPointHint ? ` +${unspentPoints}` : ''}
+                {hasBadge ? ` (+${state.unspentAxisPoints})` : ''}
               </span>
             </button>
           );

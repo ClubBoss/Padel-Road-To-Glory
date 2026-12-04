@@ -1,7 +1,6 @@
 import {
   AlertTriangle,
   BatteryCharging,
-  Brain,
   Flame,
   Moon,
   Smile,
@@ -12,11 +11,11 @@ import { ACTIVITIES_CATALOG } from '../../../content/catalogs/gameCatalog';
 import { t } from '../../../content/locales/en';
 import { formatCashCents, getDiscretionaryCashCents } from '../../../core/economy/ledger';
 import { canStartActivity } from '../../../core/engine';
-import type { NeedId } from '../../../core/types';
+import type { ReadinessId } from '../../../core/types';
 import { BottomSheet } from '../BottomSheet';
 
-const NEED_DETAILS: {
-  id: NeedId;
+const READINESS_DETAILS: {
+  id: ReadinessId;
   labelKey: string;
   color: string;
   Icon: typeof BatteryCharging;
@@ -25,38 +24,31 @@ const NEED_DETAILS: {
 }[] = [
   {
     id: 'energy',
-    labelKey: 'need.energy',
+    labelKey: 'readiness.energy',
     color: '#E8A449',
     Icon: BatteryCharging,
-    help: 'Spent on shifts, study, and poker sessions. Rest on your bed anytime for free.',
+    help: 'Spent on shifts and training drills. Rest on Bed anytime for $0.',
   },
   {
-    id: 'hunger',
-    labelKey: 'need.hunger',
+    id: 'nutrition',
+    labelKey: 'readiness.nutrition',
     color: '#4EA87E',
     Icon: Utensils,
-    help: 'Staying fed keeps Energy and Mood steady. Pantry Noodles are always free.',
+    help: 'Keeps stamina and training output steady. Home Pasta Bowl is always free.',
   },
   {
-    id: 'mood',
-    labelKey: 'need.mood',
-    color: '#D48A94',
+    id: 'morale',
+    labelKey: 'readiness.morale',
+    color: '#7AB8EC',
     Icon: Smile,
-    help: 'Good Mood cushions Tilt during rough stretches at the table.',
+    help: 'High morale boosts training efficiency and court composure.',
   },
   {
-    id: 'focus',
-    labelKey: 'need.focus',
-    color: '#5B9BD5',
-    Icon: Brain,
-    help: 'Sharp Focus supports cleaner reads and steady study gains.',
-  },
-  {
-    id: 'tilt',
-    labelKey: 'need.tilt',
+    id: 'fatigue',
+    labelKey: 'readiness.fatigue',
     color: '#D95F59',
     Icon: Flame,
-    help: 'Lower is better. High Tilt causes loose plays; take a free walk or nap to reset.',
+    help: 'Lower is better. High soreness slows drills; clear it with a free Stretch & Walk or Rest.',
     inverted: true,
   },
 ];
@@ -66,26 +58,23 @@ export function ConditionSheet({ open, onClose }: { open: boolean; onClose: () =
   const cmdStartActivity = useGameStore((s) => s.cmdStartActivity);
   const cmdQueueActivity = useGameStore((s) => s.cmdQueueActivity);
 
-  const isBusy = Boolean(
-    state.activeActivity || (state.pendingCompetition && !state.pendingCompetition.settled),
-  );
-
-  const quickRecoveryIds = ['rest_power_nap', 'eat_home_meal', 'rest_twilight_walk'];
-  if (getDiscretionaryCashCents(state.economy) >= 1200) {
-    quickRecoveryIds.push('eat_cafe_lunch');
+  const isBusy = Boolean(state.activeActivity);
+  const quickIds = ['rest_bed_recovery', 'eat_pantry_bowl', 'rest_stretch_walk'];
+  if (getDiscretionaryCashCents(state.economy) >= 1100) {
+    quickIds.push('eat_recovery_meal');
   }
 
   return (
     <BottomSheet
       open={open}
       onClose={onClose}
-      title="Condition & Recovery"
-      subtitle="Free rest and meals are always available, even at $0 Cash"
+      title="Athlete Readiness & Recovery"
+      subtitle="Permanent Power/Agility/Control never decay · $0 recovery always open"
     >
       <div className="flex flex-col divide-y divide-[#FFE8C8]/8">
-        {NEED_DETAILS.map(({ id, labelKey, color, Icon, help, inverted }) => {
-          const val = state.needs[id];
-          const strained = inverted ? val >= 45 : val < 25;
+        {READINESS_DETAILS.map(({ id, labelKey, color, Icon, help, inverted }) => {
+          const val = state.readiness[id];
+          const strained = inverted ? val >= 65 : val < 25;
           return (
             <div key={id} className="py-2.5 first:pt-0 flex flex-col gap-1.5">
               <div className="flex items-center justify-between gap-2 text-xs">
@@ -116,10 +105,10 @@ export function ConditionSheet({ open, onClose }: { open: boolean; onClose: () =
       <div className="pt-2 border-t border-[#FFE8C8]/10 flex flex-col gap-2">
         <div className="text-xs font-semibold text-[#F5EFE6]">Quick Recovery</div>
         <div className="grid grid-cols-1 gap-2">
-          {quickRecoveryIds.map((id) => {
+          {quickIds.map((id) => {
             const act = ACTIVITIES_CATALOG[id];
             if (!act) return null;
-            const check = canStartActivity(state, id);
+            const check = canStartActivity(state, id, isBusy);
             const Icon = act.category === 'rest' ? Moon : Utensils;
             return (
               <button
@@ -140,7 +129,7 @@ export function ConditionSheet({ open, onClose }: { open: boolean; onClose: () =
                       {isBusy ? `Queue ${act.name}` : act.name}
                     </div>
                     <div className="text-[11px] text-[#A89E94] font-mono-nums">
-                      {act.durationSec}s · {act.costCents > 0 ? formatCashCents(act.costCents) : 'Free'}
+                      {act.durationSec}s · {act.costCents > 0 ? formatCashCents(act.costCents) : '$0 Free'}
                     </div>
                   </div>
                 </div>

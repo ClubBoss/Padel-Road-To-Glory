@@ -1,84 +1,60 @@
+/**
+ * Centralized English localization dictionary for Padel: Road to Glory.
+ */
+
 export const EN_LOCALE: Record<string, string> = {
-  'app.title': 'Poker Life: Zero to Legend',
-  'app.subtitle': 'Smalltown Chapter · Virtual Career RPG',
-  'app.disclaimer': 'All cash and chips are fictional game progress. No real-money wagering or prizes.',
+  'app.title': 'Padel: Road to Glory',
+  'app.subtitle': 'Amateur to Champion · Cozy Pixel Career RPG',
+  'app.disclaimer':
+    'Fictional sports career progression. All club earnings, gear purchases, and ratings exist purely in-game.',
 
   'nav.home': 'Home',
-  'nav.career': 'Career',
-  'nav.character': 'Character',
-  'nav.world': 'World',
+  'nav.town': 'Town',
+  'nav.court': 'Court',
+  'nav.athlete': 'Athlete',
 
-  'title.cta.new': 'Begin Career',
-  'title.cta.continue': 'Continue Career',
-  'title.choose_bg': 'Choose Your Starting Path',
-  'title.hint': 'Real-time career · Deterministic matches · Press Enter to start',
+  'axis.power': 'Power',
+  'axis.agility': 'Agility',
+  'axis.control': 'Control',
 
-  'bg.student.name': 'Night-Owl Student',
-  'bg.student.desc': 'Starts with sharper study habits (+1 Intelligence) and modest savings ($140).',
-  'bg.barista.name': 'Shift Barista',
-  'bg.barista.desc': 'Starts with extra savings ($190) and steady social energy (+1 Charisma).',
-  'bg.comeback.name': 'Comeback Analyst',
-  'bg.comeback.desc': 'Starts calmer under pressure (+1 Composure) with balanced savings ($165).',
+  'readiness.energy': 'Energy',
+  'readiness.nutrition': 'Fuel',
+  'readiness.morale': 'Morale',
+  'readiness.fatigue': 'Fatigue',
 
-  'attr.intelligence.name': 'Intelligence',
-  'attr.intelligence.role': 'Learning and study analysis efficiency. Never alters dealt cards.',
-  'attr.perception.name': 'Perception',
-  'attr.perception.role': 'Tracks repeated opponent tendencies faster during matches.',
-  'attr.composure.name': 'Composure',
-  'attr.composure.role': 'Reduces decision slippage when Tilt rises or pots grow large.',
-  'attr.stamina.name': 'Stamina',
-  'attr.stamina.role': 'Slows Energy and Focus drain across shifts and long sessions.',
-  'attr.charisma.name': 'Charisma',
-  'attr.charisma.role': 'Improves shift tips, club reputation gains, and live social comfort.',
+  'skill.court_technique': 'Court Technique',
+  'skill.power_hitting': 'Power Hitting',
+  'skill.footwork_speed': 'Footwork Speed',
+  'skill.tactical_iq': 'Tactical IQ',
+  'skill.partner_sync': 'Partner Sync',
+  'skill.conditioning': 'Conditioning',
 
-  'need.energy': 'Energy',
-  'need.hunger': 'Fullness',
-  'need.mood': 'Mood',
-  'need.focus': 'Focus',
-  'need.tilt': 'Tilt',
+  'archetype.power_attacker': 'Power Attacker',
+  'archetype.mobile_defender': 'Mobile Defender',
+  'archetype.technical_controller': 'Technical Controller',
 
-  'school.pressure': 'Pressure',
-  'school.control': 'Control',
-  'school.adaptive': 'Adaptive',
-  'school.pressure.counter': 'Challenges Adaptive before enough reads accumulate.',
-  'school.control.counter': 'Absorbs Pressure through patient hand selection and traps.',
-  'school.adaptive.counter': 'Exposes predictable Control lines once patterns repeat.',
+  'side.left': 'Left (Revés)',
+  'side.right': 'Right (Drive)',
 
-  'economy.cash': 'Cash',
-  'economy.protected_reason': 'I still need money for food and rent.',
-  'economy.free_recovery_hint': 'Safe work, free meals, and practice sparring are always available at $0 Cash.',
+  'slot.racket': 'Racket',
+  'slot.bed': 'Recovery Bed',
+  'slot.training_gear': 'Home Gear',
+  'slot.desk': 'Tactics Desk',
+  'slot.decor': 'Room Space',
 
-  'mentor.name': 'Sal "Old Deck" Vance',
-  'mentor.intro.1': 'Welcome to Smalltown. My old squad scattered after the Harbor Open five years ago — and somebody still owes me an explanation.',
-  'mentor.intro.2': 'No magic tricks here. Pay the rent, sharpen your mind, upgrade this cramped room, and build a style that holds up when the cards run cold.',
-  'mentor.intro.cta': 'Got It, Let\'s Start',
+  'action.start': 'Start',
+  'action.queue': 'Queue',
+  'action.stop': 'Stop',
+  'action.cancel': 'Cancel',
+  'action.order': 'Order Delivery',
+  'action.equip': 'Equip',
+  'action.equipped': 'Equipped',
 
-  'home.section.activity': 'Current Activity',
-  'home.section.idle': 'Ready in Your Room',
-  'home.section.delivery': 'Active Deliveries',
-  'home.section.actions': 'Daily Actions',
-  'home.cta.shop': 'Room Shop',
-  'home.cta.cancel': 'Stop & Keep Progress',
-
-  'career.online.title': 'Online Tables',
-  'career.online.desc': 'Values desk setup, computer gear, and steady Focus.',
-  'career.live.title': 'Live Smalltown Clubs',
-  'career.live.desc': 'Values Perception, Composure, and local Reputation.',
-  'career.practice.title': 'Free Practice Sparring',
-  'career.practice.desc': 'Test builds against Sal and locals. Zero Cash risk, no repeatable XP farming.',
-
-  'world.tab.shop': 'Room Shop',
-  'world.tab.rivals': 'Locals',
-  'world.tab.journal': 'Story',
-  'world.tab.settings': 'Settings',
+  'banner.offline_title': 'Welcome back to your apartment',
+  'banner.offline_capped': 'Offline progress capped at 8 hours.',
+  'banner.reserve_note': 'Your $50 living reserve stays protected.',
 };
 
-export function t(key: string, params?: Record<string, string | number>): string {
-  let value = EN_LOCALE[key] ?? key;
-  if (params) {
-    for (const [k, v] of Object.entries(params)) {
-      value = value.replaceAll(`{${k}}`, String(v));
-    }
-  }
-  return value;
+export function t(key: string): string {
+  return EN_LOCALE[key] ?? key;
 }

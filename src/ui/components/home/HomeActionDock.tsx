@@ -1,152 +1,214 @@
 import {
-  ArrowRight,
-  CalendarClock,
-  ListChecks,
+  AlertCircle,
+  BookOpen,
+  Compass,
+  ListPlus,
   ShoppingBag,
-  Spade,
+  Sparkles,
   Target,
+  Trash2,
   X,
 } from 'lucide-react';
 import { useGameStore } from '../../../application/store/gameStore';
+import { ACTIVITIES_CATALOG } from '../../../content/catalogs/gameCatalog';
 import {
-  ACTIVITIES_CATALOG,
-  MAX_ACTIVITY_QUEUE_LENGTH,
-} from '../../../content/catalogs/gameCatalog';
-import {
-  selectBusyManagementRecommendation,
+  selectBusyManagementRecommendations,
   selectPrimaryRecommendation,
-  type BusyManagementCommand,
+  type RecommendationCommand,
 } from '../../../core/discovery/recommendation';
-import { getNextImprovementPreview } from '../../../core/progression/effects';
+
+interface HomeActionDockProps {
+  onOpenActions: () => void;
+  onOpenUpgrade: () => void;
+  onOpenGoals: () => void;
+  onOpenFieldNotes: () => void;
+}
 
 export function HomeActionDock({
   onOpenActions,
   onOpenUpgrade,
   onOpenGoals,
   onOpenFieldNotes,
-}: {
-  onOpenActions: () => void;
-  onOpenUpgrade: () => void;
-  onOpenGoals: () => void;
-  onOpenFieldNotes: () => void;
-}) {
+}: HomeActionDockProps) {
   const state = useGameStore((s) => s.state);
   const nowMs = useGameStore((s) => s.nowMs);
-  const futureSchemaLocked = useGameStore((s) => s.futureSchemaLocked);
-  const multiTabConflict = useGameStore((s) => s.multiTabConflict);
+  const setActiveTab = useGameStore((s) => s.setActiveTab);
   const cmdStartActivity = useGameStore((s) => s.cmdStartActivity);
   const cmdRemoveQueuedActivity = useGameStore((s) => s.cmdRemoveQueuedActivity);
-  const openShopFocused = useGameStore((s) => s.openShopFocused);
-  const openCareerFocused = useGameStore((s) => s.openCareerFocused);
-  const openCharacterFocused = useGameStore((s) => s.openCharacterFocused);
-  const openReplay = useGameStore((s) => s.openReplay);
-  const setActiveTab = useGameStore((s) => s.setActiveTab);
+  const cmdDismissStoppedQueueNotice = useGameStore((s) => s.cmdDismissStoppedQueueNotice);
 
-  const opts = { futureSchemaLocked, multiTabConflict };
-  const rec = selectPrimaryRecommendation(state, nowMs, opts);
-  const busyRec = selectBusyManagementRecommendation(state, nowMs, opts);
-  const nextImprovement = getNextImprovementPreview(state);
-  const queueCount = state.activityQueue.length;
-  const isLocked = futureSchemaLocked || multiTabConflict;
+  const isBusy = Boolean(state.activeActivity);
+  const primary = selectPrimaryRecommendation(state, nowMs);
+  const busyOptions = selectBusyManagementRecommendations(state);
 
-  const executePrimaryRecommendation = () => {
-    const cmd = rec.command;
-    if (cmd.type === 'start_activity') {
-      cmdStartActivity(cmd.activityId);
-    } else if (cmd.type === 'open_shop') {
-      openShopFocused(cmd.focusItemId);
-    } else if (cmd.type === 'open_career') {
-      openCareerFocused(cmd.subTab, cmd.venueId);
-    } else if (cmd.type === 'open_character') {
-      openCharacterFocused(cmd.subTab ?? 'attributes');
-    } else if (cmd.type === 'watch_competition') {
-      setActiveTab('career');
+  const runCommand = (cmd: RecommendationCommand) => {
+    switch (cmd.type) {
+      case 'start_activity':
+        cmdStartActivity(cmd.activityId);
+        break;
+      case 'open_upgrade_sheet':
+        onOpenUpgrade();
+        break;
+      case 'open_goals_sheet':
+        onOpenGoals();
+        break;
+      case 'open_actions_sheet':
+        onOpenActions();
+        break;
+      case 'open_field_notes':
+        onOpenFieldNotes();
+        break;
+      case 'navigate':
+        setActiveTab(cmd.tab);
+        break;
     }
   };
 
-  const executeBusyCommand = (cmd: BusyManagementCommand) => {
-    if (cmd.type === 'open_plan') {
-      onOpenActions();
-    } else if (cmd.type === 'open_upgrade') {
-      onOpenUpgrade();
-    } else if (cmd.type === 'open_goals') {
-      onOpenGoals();
-    } else if (cmd.type === 'open_field_notes') {
-      onOpenFieldNotes();
-    } else if (cmd.type === 'open_character') {
-      openCharacterFocused(cmd.subTab);
-    } else if (cmd.type === 'review_last_match' && state.lastCompletedCompetition) {
-      openReplay(state.lastCompletedCompetition);
-    } else if (cmd.type === 'watch_competition') {
-      setActiveTab('career');
-    }
-  };
-
-  const pendingComp =
-    state.pendingCompetition && !state.pendingCompetition.settled
-      ? state.pendingCompetition
-      : null;
-
-  // Active Management Dock while Alex is working, studying, resting, eating, or competing (G04-A2/A3)
-  if (state.activeActivity || pendingComp) {
-    const primaryBusy = busyRec.primary;
-
-    return (
-      <section
-        aria-label="Manage while busy"
-        data-testid="home-busy-dock"
-        className="rounded-2xl bg-[#1B1826] border border-[#FFE8C8]/12 p-3.5 flex flex-col gap-2.5"
-      >
-        {/* Visible Up-Next Queue Strip directly on Home (compact 1-line when empty) */}
-        {state.activeActivity && (
-          <div
-            data-testid="home-queue-strip"
-            className="rounded-xl bg-[#13111B] border border-[#FFE8C8]/10 px-3 py-1.5 flex flex-col gap-1"
+  return (
+    <section
+      data-testid="home-action-dock"
+      aria-label="Home actions"
+      className="px-3 pt-2.5 pb-3 flex flex-col gap-2"
+    >
+      {/* Truthful Stopped Queue Notice (if a queued item failed revalidation) */}
+      {state.stoppedQueueNotice && (
+        <div
+          role="status"
+          className="rounded-xl bg-[#2A1F24] border border-[#E37A74]/35 px-3 py-2 flex items-start justify-between gap-2 text-xs"
+        >
+          <div className="flex items-start gap-2 min-w-0">
+            <AlertCircle className="w-4 h-4 text-[#E37A74] shrink-0 mt-0.5" aria-hidden="true" />
+            <div className="min-w-0">
+              <div className="font-semibold text-[#F5EFE6]">
+                Queue paused: {state.stoppedQueueNotice.activityName}
+              </div>
+              <div className="text-[11px] text-[#C6BCB0] leading-snug">
+                {state.stoppedQueueNotice.reason}
+              </div>
+            </div>
+          </div>
+          <button
+            type="button"
+            onClick={cmdDismissStoppedQueueNotice}
+            aria-label="Dismiss queue notice"
+            className="min-w-[32px] min-h-[32px] rounded-lg flex items-center justify-center text-[#B5ABA0] hover:text-[#F5EFE6]"
           >
-            <div className="flex items-center justify-between gap-2 text-[11px]">
-              <span className="inline-flex items-center gap-1.5 font-semibold text-[#E8A449] truncate">
-                <CalendarClock className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
-                <span>
-                  Up Next ({queueCount}/{MAX_ACTIVITY_QUEUE_LENGTH})
-                </span>
-                {queueCount === 0 && (
-                  <span className="text-[#9A9086] font-normal truncate">· Auto-chains next</span>
-                )}
+            <X className="w-3.5 h-3.5" aria-hidden="true" />
+          </button>
+        </div>
+      )}
+
+      {!isBusy ? (
+        /* IDLE: Single Clear Primary Recommended Action + Quick Secondary Row */
+        <div className="rounded-2xl bg-[#1C1929] border border-[#FFE8C8]/14 p-3 flex flex-col gap-2.5">
+          <div className="flex items-start justify-between gap-2">
+            <div className="min-w-0">
+              <div className="text-[11px] font-semibold text-[#E8A449] truncate">
+                {primary.eyebrow}
+              </div>
+              <h2 className="text-sm font-bold text-[#F5EFE6] leading-snug mt-0.5 truncate">
+                {primary.title}
+              </h2>
+              <p className="text-xs text-[#C6BCB0] leading-snug mt-0.5 line-clamp-2">
+                {primary.detail}
+              </p>
+            </div>
+          </div>
+
+          <div className="flex items-center gap-2">
+            <button
+              type="button"
+              data-testid="primary-action-cta"
+              onClick={() => runCommand(primary.command)}
+              className="flex-1 min-h-[46px] px-4 rounded-xl bg-[#E8A449] hover:bg-[#F2B560] active:scale-[0.99] text-[#14131A] text-sm font-bold transition-all"
+            >
+              {primary.ctaLabel}
+            </button>
+            <button
+              type="button"
+              data-testid="open-actions-sheet"
+              onClick={onOpenActions}
+              aria-label="All athlete actions"
+              className="min-h-[46px] px-3.5 rounded-xl bg-[#262238] hover:bg-[#312C47] border border-[#FFE8C8]/12 text-xs font-semibold text-[#F5EFE6] inline-flex items-center gap-1.5 shrink-0 transition-colors"
+            >
+              <ListPlus className="w-4 h-4 text-[#E8A449]" aria-hidden="true" />
+              <span>Actions</span>
+            </button>
+          </div>
+
+          <div className="grid grid-cols-3 gap-1.5 pt-0.5">
+            <button
+              type="button"
+              data-testid="home-quick-upgrade"
+              onClick={onOpenUpgrade}
+              className="min-h-[40px] px-2 rounded-xl bg-[#14121D] hover:bg-[#231F33] border border-[#FFE8C8]/10 text-[11px] font-semibold text-[#D4C9BC] inline-flex items-center justify-center gap-1.5"
+            >
+              <ShoppingBag className="w-3.5 h-3.5 text-[#E8A449] shrink-0" aria-hidden="true" />
+              <span className="truncate">Gear</span>
+            </button>
+            <button
+              type="button"
+              data-testid="home-quick-goals"
+              onClick={onOpenGoals}
+              className="min-h-[40px] px-2 rounded-xl bg-[#14121D] hover:bg-[#231F33] border border-[#FFE8C8]/10 text-[11px] font-semibold text-[#D4C9BC] inline-flex items-center justify-center gap-1.5"
+            >
+              <Target className="w-3.5 h-3.5 text-[#62BF94] shrink-0" aria-hidden="true" />
+              <span className="truncate">Goals</span>
+            </button>
+            <button
+              type="button"
+              data-testid="home-quick-notes"
+              onClick={onOpenFieldNotes}
+              className="min-h-[40px] px-2 rounded-xl bg-[#14121D] hover:bg-[#231F33] border border-[#FFE8C8]/10 text-[11px] font-semibold text-[#D4C9BC] inline-flex items-center justify-center gap-1.5"
+            >
+              <BookOpen className="w-3.5 h-3.5 text-[#7AB8EC] shrink-0" aria-hidden="true" />
+              <span className="truncate">Guide</span>
+            </button>
+          </div>
+        </div>
+      ) : (
+        /* BUSY: Up Next Queue Strip + >= 3 Useful Management Actions While Busy */
+        <div className="rounded-2xl bg-[#1C1929] border border-[#FFE8C8]/14 p-3 flex flex-col gap-2.5">
+          {/* Up Next Queue Strip */}
+          <div className="flex flex-col gap-1.5">
+            <div className="flex items-center justify-between text-[11px]">
+              <span className="font-semibold uppercase tracking-wider text-[#9A9086]">
+                Up Next Queue ({state.activityQueue.length}/2)
               </span>
               <button
                 type="button"
+                data-testid="open-actions-sheet"
                 onClick={onOpenActions}
-                className="text-[#D4C9BC] hover:text-[#F5EFE6] font-semibold shrink-0"
+                className="text-[#E8A449] font-semibold hover:underline"
               >
-                {queueCount > 0 ? 'Edit' : '+ Queue'}
+                {state.activityQueue.length >= 2 ? 'Edit Queue' : '+ Add Next'}
               </button>
             </div>
 
-            {queueCount > 0 && (
-              <div className="flex flex-col gap-0.5">
+            {state.activityQueue.length === 0 ? (
+              <div className="rounded-xl bg-[#13111B] px-3 py-2 text-xs text-[#A89E94]">
+                No follow-up queued — plan your next drill, shift, or recovery while busy.
+              </div>
+            ) : (
+              <div className="flex flex-col gap-1.5">
                 {state.activityQueue.map((q, idx) => {
-                  const qDef = ACTIVITIES_CATALOG[q.activityId];
+                  const act = ACTIVITIES_CATALOG[q.activityId];
                   return (
                     <div
-                      key={q.queueId}
-                      className="flex items-center justify-between gap-2 text-xs"
+                      key={q.queueItemId}
+                      className="rounded-xl bg-[#13111B] border border-[#FFE8C8]/10 px-3 py-1.5 flex items-center justify-between gap-2 text-xs"
                     >
                       <span className="text-[#F5EFE6] truncate">
-                        {idx + 1}. {qDef?.name ?? q.activityId}
-                        {qDef ? (
-                          <span className="text-[#9A9086] font-mono-nums ml-1.5">
-                            {qDef.durationSec}s
-                          </span>
-                        ) : null}
+                        <span className="font-mono-nums text-[#E8A449] mr-1.5">{idx + 1}.</span>
+                        {act?.name ?? q.activityId}
                       </span>
                       <button
                         type="button"
-                        disabled={isLocked}
-                        onClick={() => cmdRemoveQueuedActivity(q.queueId)}
-                        aria-label={`Remove ${qDef?.name ?? 'queued activity'}`}
-                        className="min-w-[26px] min-h-[26px] flex items-center justify-center text-[#9A9086] hover:text-[#E37A74] disabled:opacity-40"
+                        onClick={() => cmdRemoveQueuedActivity(q.queueItemId)}
+                        aria-label={`Remove ${act?.name ?? q.activityId} from queue`}
+                        className="min-w-[34px] min-h-[34px] rounded-lg flex items-center justify-center text-[#9A9086] hover:text-[#E37A74]"
                       >
-                        <X className="w-3.5 h-3.5" />
+                        <Trash2 className="w-3.5 h-3.5" aria-hidden="true" />
                       </button>
                     </div>
                   );
@@ -154,133 +216,39 @@ export function HomeActionDock({
               </div>
             )}
           </div>
-        )}
 
-        {/* ONE dominant contextual management CTA */}
-        <div className="flex items-baseline justify-between gap-2">
-          <span className="text-xs font-medium text-[#B5ABA0] truncate">
-            {pendingComp ? 'Session live · manage meanwhile' : 'While Alex is busy'}
-          </span>
-          <span className="text-[11px] font-mono-nums text-[#E8A449] shrink-0 whitespace-nowrap">
-            {primaryBusy.metaLine}
-          </span>
+          {/* Useful Management Shortcuts While Busy (Guaranteed >= 3 distinct actions) */}
+          <div className="grid grid-cols-2 gap-2">
+            {busyOptions.map((opt) => {
+              const Icon =
+                opt.id === 'plan_queue'
+                  ? ListPlus
+                  : opt.id === 'preview_upgrade'
+                    ? ShoppingBag
+                    : opt.id === 'goals_check'
+                      ? Target
+                      : opt.id === 'athlete_axes'
+                        ? Sparkles
+                        : Compass;
+              return (
+                <button
+                  key={opt.id}
+                  type="button"
+                  data-testid={`busy-opt-${opt.id}`}
+                  onClick={() => runCommand(opt.command)}
+                  className="min-h-[48px] px-3 py-2 rounded-xl bg-[#242034] hover:bg-[#2F2A45] border border-[#FFE8C8]/10 text-left flex items-center gap-2 transition-colors"
+                >
+                  <Icon className="w-4 h-4 text-[#E8A449] shrink-0" aria-hidden="true" />
+                  <div className="min-w-0">
+                    <div className="text-xs font-bold text-[#F5EFE6] truncate">{opt.label}</div>
+                    <div className="text-[11px] text-[#A89E94] truncate">{opt.detail}</div>
+                  </div>
+                </button>
+              );
+            })}
+          </div>
         </div>
-
-        <button
-          type="button"
-          onClick={() => executeBusyCommand(primaryBusy.command)}
-          data-testid="busy-primary-cta"
-          className="w-full min-h-[48px] px-4 rounded-xl bg-[#E8A449] hover:bg-[#F2B560] active:scale-[0.99] text-[#14131A] text-sm font-bold flex items-center justify-between gap-2 transition-all shadow-[0_6px_20px_rgba(232,164,73,0.18)]"
-        >
-          <span className="truncate inline-flex items-center gap-2">
-            {primaryBusy.command.type === 'watch_competition' && (
-              <Spade className="w-4 h-4 shrink-0" aria-hidden="true" />
-            )}
-            <span>{primaryBusy.ctaLabel}</span>
-          </span>
-          <ArrowRight className="w-4 h-4 shrink-0" aria-hidden="true" />
-        </button>
-
-        {/* Up to 3 compact, differentiated secondary management affordances (zero More Actions funnel) */}
-        <div className="grid grid-cols-3 gap-2">
-          <button
-            type="button"
-            onClick={onOpenActions}
-            data-testid="home-plan-btn"
-            className="min-h-[44px] px-2.5 rounded-xl bg-[#242032] hover:bg-[#2E2942] text-xs font-semibold text-[#F5EFE6] inline-flex items-center justify-center gap-1.5 transition-colors"
-          >
-            <CalendarClock className="w-3.5 h-3.5 text-[#E8A449] shrink-0" aria-hidden="true" />
-            <span className="truncate">{queueCount > 0 ? `Plan (${queueCount})` : 'Plan'}</span>
-          </button>
-
-          <button
-            type="button"
-            onClick={onOpenUpgrade}
-            data-testid="home-upgrade-btn"
-            className="min-h-[44px] px-2.5 rounded-xl bg-[#242032] hover:bg-[#2E2942] border border-[#FFE8C8]/10 text-xs font-semibold text-[#F5EFE6] inline-flex items-center justify-center gap-1.5 transition-colors"
-          >
-            <ShoppingBag className="w-3.5 h-3.5 text-[#E8A449] shrink-0" aria-hidden="true" />
-            <span className="truncate">
-              {nextImprovement?.canOrderNow ? 'Upgrade!' : 'Upgrade'}
-            </span>
-          </button>
-
-          <button
-            type="button"
-            onClick={onOpenGoals}
-            data-testid="home-goals-btn"
-            className="min-h-[44px] px-2.5 rounded-xl bg-[#242032] hover:bg-[#2E2942] border border-[#FFE8C8]/10 text-xs font-semibold text-[#F5EFE6] inline-flex items-center justify-center gap-1.5 transition-colors"
-          >
-            <Target className="w-3.5 h-3.5 text-[#62BF94] shrink-0" aria-hidden="true" />
-            <span className="truncate">Goals</span>
-          </button>
-        </div>
-      </section>
-    );
-  }
-
-  // Standard Idle / Ready Action Dock: ONE clear primary CTA + 3 compact direct affordances
-  const primaryDisabled = rec.command.type === 'none';
-
-  return (
-    <section
-      aria-label="Recommended next action"
-      data-testid="home-action-dock"
-      className="rounded-2xl bg-[#1B1826] border border-[#FFE8C8]/12 p-3.5 flex flex-col gap-2.5"
-    >
-      <div className="flex items-baseline justify-between gap-2">
-        <span className="text-xs font-medium text-[#B5ABA0] truncate">{rec.contextLabel}</span>
-        <span className="text-[11px] font-mono-nums text-[#E8A449] shrink-0 whitespace-nowrap">
-          {rec.metaLine}
-        </span>
-      </div>
-
-      <button
-        type="button"
-        disabled={primaryDisabled}
-        onClick={executePrimaryRecommendation}
-        data-testid="primary-action-cta"
-        className="w-full min-h-[48px] px-4 rounded-xl bg-[#E8A449] hover:bg-[#F2B560] active:scale-[0.99] disabled:opacity-45 disabled:cursor-not-allowed text-[#14131A] text-sm font-bold flex items-center justify-between gap-2 transition-all shadow-[0_6px_20px_rgba(232,164,73,0.18)]"
-      >
-        <span className="truncate">{rec.ctaLabel}</span>
-        <ArrowRight className="w-4 h-4 shrink-0" aria-hidden="true" />
-      </button>
-
-      {rec.reason && <p className="text-[11px] text-[#9A9086] leading-snug">{rec.reason}</p>}
-
-      <div className="grid grid-cols-3 gap-2">
-        <button
-          type="button"
-          onClick={onOpenActions}
-          data-testid="open-actions-sheet"
-          className="min-h-[44px] px-2.5 rounded-xl bg-[#242032] hover:bg-[#2D2840] text-xs font-semibold text-[#F5EFE6] inline-flex items-center justify-center gap-1.5 transition-colors"
-        >
-          <ListChecks className="w-3.5 h-3.5 text-[#E8A449] shrink-0" aria-hidden="true" />
-          <span className="truncate">{queueCount > 0 ? `Actions (${queueCount})` : 'Actions'}</span>
-        </button>
-
-        <button
-          type="button"
-          onClick={onOpenUpgrade}
-          data-testid="home-upgrade-btn"
-          className="min-h-[44px] px-2.5 rounded-xl bg-[#242032] hover:bg-[#2D2840] border border-[#FFE8C8]/10 text-xs font-semibold text-[#F5EFE6] inline-flex items-center justify-center gap-1.5 transition-colors"
-        >
-          <ShoppingBag className="w-3.5 h-3.5 text-[#E8A449] shrink-0" aria-hidden="true" />
-          <span className="truncate">
-            {nextImprovement?.canOrderNow ? 'Upgrade!' : 'Upgrade'}
-          </span>
-        </button>
-
-        <button
-          type="button"
-          onClick={onOpenGoals}
-          data-testid="home-goals-btn"
-          className="min-h-[44px] px-2.5 rounded-xl bg-[#242032] hover:bg-[#2D2840] border border-[#FFE8C8]/10 text-xs font-semibold text-[#F5EFE6] inline-flex items-center justify-center gap-1.5 transition-colors"
-        >
-          <Target className="w-3.5 h-3.5 text-[#62BF94] shrink-0" aria-hidden="true" />
-          <span className="truncate">Goals</span>
-        </button>
-      </div>
+      )}
     </section>
   );
 }

@@ -1,102 +1,110 @@
-import type { ActivityCategory, Card, RoomSlotId, SchoolId } from '../../core/types';
+/**
+ * Decoupled React <-> Phaser bridge for Padel: Road to Glory.
+ * Publishes lightweight read-only snapshots to RoomScene and CourtScene,
+ * and dispatches interactive room hotspot taps back to React sheets.
+ */
 
-export type RoomHotspotId = 'desk' | 'bed' | 'computer' | 'door' | 'decor' | 'hero';
-export type RoomCameraMode = 'room' | 'follow';
+import type { P00CourtPracticePreview } from '../../core/match/contracts';
+import type { ActivityCategory, ActivityLocation, RacketSpecs } from '../../core/types';
 
-export interface RoomViewModel {
-  installedEquipment: Record<RoomSlotId, string>;
-  activeCategory: ActivityCategory | 'idle';
+export type RoomCameraMode = 'my_room' | 'follow_athlete';
+
+export type RoomHotspotId =
+  | 'racket_rack'
+  | 'bed'
+  | 'training_gear'
+  | 'desk'
+  | 'decor'
+  | 'door'
+  | 'parcel';
+
+export interface RoomSceneSnapshot {
+  racketStyle: RacketSpecs['visualStyle'];
+  racketName: string;
+  bedTier: 1 | 2;
+  trainingGearTier: 1 | 2;
+  deskTier: 1 | 2;
+  decorTier: 1 | 2;
+  activeCategory: ActivityCategory | null;
+  activeLocation: ActivityLocation;
   activeActivityId: string | null;
+  activeLabel: string | null;
+  hasActiveDelivery: boolean;
+  reducedMotion: boolean;
   cameraMode: RoomCameraMode;
-  hasPendingDelivery: boolean;
-  hasOnlineCompetition: boolean;
-  hasLiveCompetition: boolean;
-  reducedMotion: boolean;
-  energy: number;
-  tilt: number;
   clockHour: number;
-  justInstalledSlot: string | null;
 }
 
-export interface TableSeatViewModel {
-  seatIndex: number;
-  participantId: string;
-  name: string;
-  isHero: boolean;
-  school: SchoolId;
-  stackChips: number;
-  holeCards: [Card, Card] | null;
-  isDealer: boolean;
-  isActiveActor: boolean;
-  folded: boolean;
-  allIn?: boolean;
-  avatarColor?: string;
-  accentColor?: string;
-  lastActionLabel: string;
-}
-
-export interface TableViewModel {
-  format: 'hu' | '6max';
-  environment: 'online' | 'live';
-  handIndex: number;
-  totalHands: number;
-  potChips: number;
-  board: Card[];
-  seats: TableSeatViewModel[];
-  bannerText: string;
-  reducedMotion: boolean;
-}
+export type PhaserSceneMode = 'room' | 'court';
 
 type Listener<T> = (payload: T) => void;
 
-export class GameBridge {
-  private roomListeners = new Set<Listener<RoomViewModel>>();
-  private tableListeners = new Set<Listener<TableViewModel>>();
+class GameBridge {
+  private roomSnapshot: RoomSceneSnapshot | null = null;
+  private courtSnapshot: P00CourtPracticePreview | null = null;
+  private roomListeners = new Set<Listener<RoomSceneSnapshot>>();
+  private courtListeners = new Set<Listener<P00CourtPracticePreview>>();
   private hotspotListeners = new Set<Listener<RoomHotspotId>>();
-  private latestRoom: RoomViewModel | null = null;
-  private latestTable: TableViewModel | null = null;
+  private readyListeners = new Set<Listener<PhaserSceneMode>>();
 
-  publishRoom(vm: RoomViewModel): void {
-    this.latestRoom = vm;
-    for (const fn of [...this.roomListeners]) {
-      fn(vm);
+  publishRoomSnapshot(snapshot: RoomSceneSnapshot): void {
+    this.roomSnapshot = snapshot;
+    for (const fn of this.roomListeners) {
+      try {
+        fn(snapshot);
+      } catch {
+        // Ignore stale listener errors during scene teardown
+      }
     }
   }
 
-  subscribeRoom(fn: Listener<RoomViewModel>): () => void {
+  getLatestRoomSnapshot(): RoomSceneSnapshot | null {
+    return this.roomSnapshot;
+  }
+
+  subscribeRoomSnapshot(fn: Listener<RoomSceneSnapshot>): () => void {
     this.roomListeners.add(fn);
-    if (this.latestRoom) fn(this.latestRoom);
-    return () => {
-      this.roomListeners.delete(fn);
-    };
+    if (this.roomSnapshot) fn(this.roomSnapshot);
+    return () => this.roomListeners.delete(fn);
   }
 
-  publishTable(vm: TableViewModel): void {
-    this.latestTable = vm;
-    for (const fn of [...this.tableListeners]) {
-      fn(vm);
+  publishCourtSnapshot(snapshot: P00CourtPracticePreview): void {
+    this.courtSnapshot = snapshot;
+    for (const fn of this.courtListeners) {
+      try {
+        fn(snapshot);
+      } catch {
+        // Ignore stale listener errors during scene teardown
+      }
     }
   }
 
-  subscribeTable(fn: Listener<TableViewModel>): () => void {
-    this.tableListeners.add(fn);
-    if (this.latestTable) fn(this.latestTable);
-    return () => {
-      this.tableListeners.delete(fn);
-    };
+  getLatestCourtSnapshot(): P00CourtPracticePreview | null {
+    return this.courtSnapshot;
   }
 
-  publishHotspotSelect(hotspot: RoomHotspotId): void {
-    for (const fn of [...this.hotspotListeners]) {
-      fn(hotspot);
-    }
+  subscribeCourtSnapshot(fn: Listener<P00CourtPracticePreview>): () => void {
+    this.courtListeners.add(fn);
+    if (this.courtSnapshot) fn(this.courtSnapshot);
+    return () => this.courtListeners.delete(fn);
   }
 
-  subscribeHotspotSelect(fn: Listener<RoomHotspotId>): () => void {
+  emitRoomHotspotTap(hotspot: RoomHotspotId): void {
+    for (const fn of this.hotspotListeners) fn(hotspot);
+  }
+
+  subscribeRoomHotspotTap(fn: Listener<RoomHotspotId>): () => void {
     this.hotspotListeners.add(fn);
-    return () => {
-      this.hotspotListeners.delete(fn);
-    };
+    return () => this.hotspotListeners.delete(fn);
+  }
+
+  emitSceneReady(mode: PhaserSceneMode): void {
+    for (const fn of this.readyListeners) fn(mode);
+  }
+
+  subscribeSceneReady(fn: Listener<PhaserSceneMode>): () => void {
+    this.readyListeners.add(fn);
+    return () => this.readyListeners.delete(fn);
   }
 }
 
