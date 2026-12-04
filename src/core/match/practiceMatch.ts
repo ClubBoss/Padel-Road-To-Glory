@@ -1,6 +1,7 @@
-import { EQUIPMENT_CATALOG, PARTNERS_CATALOG, PERKS_CATALOG } from '../../content/catalogs/gameCatalog';
+import { EQUIPMENT_CATALOG, PARTNERS_CATALOG } from '../../content/catalogs/gameCatalog';
 import { CONTEXT_SKILL } from './matchExperience';
-import { techniqueAdvantage, recoveryResetAdvantage, RECOVERY_RESET } from '../builds/techniqueEffects';
+import { selectTechniqueActivation } from '../builds/activationChoice';
+import { recoveryResetAdvantage, RECOVERY_RESET } from '../builds/techniqueEffects';
 import { Mulberry32Rng } from '../../adapters/rng/prng';
 import type { AthleteState, PrimaryAxes } from '../types';
 import type { MatchScoreEvent, MatchScoreState, PartnerCoordinationEvent, PerkActivationRecord } from './contracts';
@@ -28,12 +29,6 @@ const shotWeights: Record<Context, PrimaryAxes> = {
 };
 const weighted = (stats: Readonly<PrimaryAxes>, w: PrimaryAxes) =>
   stats.power * w.power + stats.agility * w.agility + stats.control * w.control;
-const perkContext: Record<Context, string | undefined> = {
-  serve: undefined, lob: 'perk_precision_lob', bandeja: 'perk_patient_bandeja',
-  vibora: 'perk_vibora_bite', volley: 'perk_net_poach', chiquita: 'perk_chiquita_setup',
-  smash: 'perk_overhead_placement', glass_return: 'perk_glass_retriever',
-};
-
 export interface PracticeMatch {
   readonly seed: string;
   readonly plan?: MatchPlan;
@@ -114,18 +109,18 @@ export function simulatePracticeMatch(state: AthleteState, seed: string, opponen
       }
     }
     let perkActivation: PerkActivationRecord | undefined;
-    const perkId = context === 'glass_return' && state.loadout.equippedPerkIds.includes('perk_split_step_burst')
-      && !state.loadout.equippedPerkIds.includes('perk_glass_retriever') ? 'perk_split_step_burst' : perkContext[context];
-    const perk = perkId ? PERKS_CATALOG[perkId] : undefined;
-    if (!forcedWinner && perkId && perk && state.loadout.equippedPerkIds.includes(perkId)
-        && index - (lastPerk.get(perkId) ?? -100) >= perk.cooldownPoints) {
-      const effect = techniqueAdvantage(perkId, state.perkMastery[perkId]?.level ?? 1, rivals, fatigue);
+    const activation = !forcedWinner ? selectTechniqueActivation(state,context,servingPair,index,lastPerk,rivals,fatigue) : undefined;
+    if (activation) {
+      const perkId=activation.id;
       const synergy = recoveryResetAdvantage(state, perkId, coordination?.kind, rivals);
-      advantage += effect + synergy;
-      lastPerk.set(perkId, index);
-      perkActivation = { eventIndex: index, perkId, athleteId: 'hero',
-        triggerContext: context, effectNote: perkId === 'perk_overhead_placement' ? 'Overhead placement improved point chance; rival coverage and fatigue limit the effect.' : perkId === 'perk_precision_lob' ? 'Lob precision improved point chance; rival overhead power limits the effect.' : 'Improved the chance of winning this point.',
-        ...(synergy > 0 ? { synergyId: RECOVERY_RESET.id } : {}) };
+      advantage += activation.effect + synergy;
+      lastPerk.set(perkId,index);
+      const effectNote=perkId==='perk_overhead_placement'?'Overhead placement improved point chance; rival coverage and fatigue limit the effect.'
+        :perkId==='perk_precision_lob'?'Lob precision improved point chance; rival overhead power limits the effect.'
+        :perkId==='perk_low_ball_counter'?'Low-ball counter improved point chance; rival control and fatigue limit the effect.'
+        :perkId==='perk_return_placement'?'Return placement improved point chance against the serving pair; rival power limits the effect.'
+        :'Improved the chance of winning this point.';
+      perkActivation={eventIndex:index,perkId,athleteId:'hero',triggerContext:context,effectNote,...(synergy>0?{synergyId:RECOVERY_RESET.id}:{})};
     }
     const chance = clamp(1 / (1 + Math.exp(-advantage / 4.6)), 0.18, 0.82);
     const winningPair: Pair = forcedWinner ?? (rng.next() < chance ? 'player_pair' : 'opponent_pair');

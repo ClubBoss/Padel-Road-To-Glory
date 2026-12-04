@@ -417,7 +417,14 @@ try {
   await advanced.getByTestId('technique-dependency').waitFor();
   assert.match(await advanced.innerText(),/Net Poach Timing mastery/);
   await page.screenshot({path:evidence+'/w10-power-dependency-393.png',fullPage:true});
+  await page.getByRole('button',{name:/Agility \d+/}).click();
+  await page.getByTestId('technique-node-perk_low_ball_counter').click();
+  assert.match(await page.getByTestId('technique-perk_low_ball_counter').innerText(),/Double-Glass Rescue mastery/);
+  await page.screenshot({path:evidence+'/w10-agility-dependency-393.png',fullPage:true});
   await page.getByRole('button',{name:/Control \d+/}).click();
+  await page.getByTestId('technique-node-perk_return_placement').click();
+  assert.match(await page.getByTestId('technique-perk_return_placement').innerText(),/Precision Lob mastery/);
+  await page.screenshot({path:evidence+'/w10-control-dependency-393.png',fullPage:true});
   await page.getByTestId('technique-node-perk_precision_lob').click();
   const lob = page.getByTestId('technique-perk_precision_lob');
   await lob.waitFor();

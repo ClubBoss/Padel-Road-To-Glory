@@ -1,0 +1,7 @@
+# W10 — complete first advanced path per school
+
+Agility: Double-Glass Rescue mastery 2 + Agility 8 + eight effort units -> Low-Ball Counter. Free park foundations (cap four), free Glass & Transition drills, paid ladder alternative. The new court drill develops the learned parent and the new node. Control: Precision Lob mastery 2 + Control 8 + eight effort units -> Return Placement. Free home foundations and free Return Patterns. Lob mastery is earned through its original routes. Both techniques use two slots. No new currencies or save format version.
+
+Low-Ball Counter operates in chiquita contexts, countered by rival control and fatigue. Return Placement operates only in receiving serve contexts and is countered by rival power. Single activation per point; select available equipped learned technique by actual effect, then least recent activation and stable ID. This fixes the old Glass Rescue suppressing Split-Step even during cooldown. No RNG added. These are contextual point effects, not causal individual strokes.
+
+Tests: genuine progression via free routes, cooldown/overlap, receiving context, equal-capacity 5 builds x 3 plans x 3 rivals x 80 seeds = 3600 simulated sets. Fixed axes, partner, readiness, rank and equipment; isolate loadout, not total career acquisition cost. Broad 30pp spread guard and positive use of every equipped perk. Actual matrix logged in CI; not proof of equilibrium or human preference. Browser captures new dependency nodes. No merge/deploy. Parameters provisional.

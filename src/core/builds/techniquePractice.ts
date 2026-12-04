@@ -8,6 +8,10 @@ export const LOB_HOME_LIMIT = 4;
 export const HOME_CONTROL_DRILL = 'train_home_ball_control';
 export const OVERHEAD_PERK_ID = 'perk_overhead_placement';
 export const NET_PATTERN_DRILL = 'train_net_patterns';
+export const COUNTER_PERK_ID = 'perk_low_ball_counter';
+export const RETURN_PERK_ID = 'perk_return_placement';
+export const GLASS_TRANSITION_DRILL = 'train_glass_transition';
+export const RETURN_PATTERN_DRILL = 'train_return_patterns';
 
 type Route = { id: string; multiplier: number; foundationLimit?: number; note: string };
 type PracticeRecipe = { target: number; routes: readonly Route[] };
@@ -21,6 +25,18 @@ const recipes: Readonly<Record<string, PracticeRecipe>> = {
     { id: 'train_strength_circuit', multiplier: 1, foundationLimit: 4, note: 'Free physical foundations; on-court placement still needed.' },
     { id: 'train_explosive_gym', multiplier: 2, foundationLimit: 4, note: 'Faster physical preparation; cannot replace court technique.' },
     { id: NET_PATTERN_DRILL, multiplier: 1, note: 'Free on-court placement; also improves learned Net Poach.' },
+  ] },
+  [COUNTER_PERK_ID]: { target: 8, routes: [
+    { id: 'train_park_run', multiplier: 1, foundationLimit: 4, note: 'Free footwork foundations; court practice is still needed.' },
+    { id: 'train_agility_ladder', multiplier: 2, note: 'Paid court footwork, double targeted effort.' },
+    { id: GLASS_TRANSITION_DRILL, multiplier: 1, note: 'Free court recovery; also develops learned Double-Glass Rescue.' },
+  ] },
+  perk_glass_retriever: { target: 0, routes: [
+    { id: GLASS_TRANSITION_DRILL, multiplier: 1, note: 'Builds mastery and prepares Low-Ball Counter.' },
+  ] },
+  [RETURN_PERK_ID]: { target: 8, routes: [
+    { id: HOME_CONTROL_DRILL, multiplier: 1, foundationLimit: 4, note: 'Free touch foundations; actual returns need court practice.' },
+    { id: RETURN_PATTERN_DRILL, multiplier: 1, note: 'Free return placement. Learn Precision Lob through its own drills.' },
   ] },
   perk_net_poach: { target: 0, routes: [
     { id: NET_PATTERN_DRILL, multiplier: 1, note: 'Free net-pattern practice also develops Overhead Placement.' },

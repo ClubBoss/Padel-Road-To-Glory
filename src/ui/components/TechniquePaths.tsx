@@ -118,8 +118,8 @@ export function TechniquePaths() {
             </div>}
             <details><summary className="min-h-[44px] cursor-pointer flex items-center text-xs font-bold text-[#E8A449]">Technique details</summary>
               <p className="text-xs text-[#D4C9BC]">{perk.effectSummary}</p>
-              {(perk.id==='perk_precision_lob'||perk.id==='perk_overhead_placement')&&<p className="text-xs text-[#C6BCB0] mt-1">{perk.counterplay}</p>}
-              <p className="text-xs text-[#C6BCB0] mt-1">Current model: contextual point-chance boost, {perk.cooldownPoints}-point cooldown. Detailed shot behavior is a design goal, not a guaranteed outcome.</p>
+              {(['perk_precision_lob','perk_overhead_placement','perk_low_ball_counter','perk_return_placement'].includes(perk.id))&&<p className="text-xs text-[#C6BCB0] mt-1">{perk.counterplay}</p>}
+              <p className="text-xs text-[#C6BCB0] mt-1">Current model: contextual point-chance boost, {perk.cooldownPoints}-point cooldown. At most one technique activates per point; overlapping techniques compete, and a ready option can replace one on cooldown. Detailed stroke behavior is a design goal.</p>
             </details>
           </div>;
         })}

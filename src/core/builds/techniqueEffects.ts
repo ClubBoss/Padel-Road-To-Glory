@@ -1,5 +1,5 @@
 import type { AthleteState, PrimaryAxes } from '../types';
-import { OVERHEAD_PERK_ID, LOB_PERK_ID } from './techniquePractice';
+import { OVERHEAD_PERK_ID, LOB_PERK_ID, COUNTER_PERK_ID, RETURN_PERK_ID } from './techniquePractice';
 
 const clamp = (n:number, min:number, max:number) => Math.max(min, Math.min(max,n));
 
@@ -13,6 +13,8 @@ export function techniqueAdvantage(perkId: string, mastery: number, rivals: Read
   if (perkId === LOB_PERK_ID) {
     return base * clamp(1.18 - rivals.power * 0.035, 0.4, 1.1);
   }
+  if (perkId === COUNTER_PERK_ID) return base * clamp(1.18-rivals.control*0.035-fatigue*0.10,0.35,1.1);
+  if (perkId === RETURN_PERK_ID) return base * clamp(1.20-rivals.power*0.04,0.4,1.1);
   return base;
 }
 
