@@ -156,6 +156,15 @@ try {
   assert.match(await page.getByTestId('local-league').innerText(), /Season 2/);
   assert.equal(await page.getByTestId('start-career-fixture').isDisabled(), true);
   await page.screenshot({ path: evidence + '/07-season-preparation.png', fullPage: true });
+  await page.getByTestId('season-contracts').locator('summary').click();
+  await page.screenshot({path:evidence+'/07-season-invitations.png',fullPage:true});
+  await page.getByTestId('contract-club_ambassador').click();
+  await page.getByTestId('active-contract').waitFor();
+  await audit('season-contracts');
+  await page.getByTestId('match-preparation-plans').locator('summary').click();
+  await page.getByTestId('preparation-quick').waitFor();
+  await page.screenshot({path:evidence+'/07-adaptive-preparation.png',fullPage:true});
+  await audit('preparation-plans');
   await page.locator('nav[aria-label="Primary navigation"]').getByRole('button', { name: /Home/i }).click();
   await page.getByTestId('earned-routines').locator('summary').click();
   await page.screenshot({ path: evidence + '/08-earned-routines.png', fullPage: true });
@@ -223,7 +232,35 @@ try {
   await page.getByTestId('career-journey').waitFor();
   await page.screenshot({path:evidence + '/14-home-journey.png',fullPage:true});
   await audit('home');
-  assert.equal(accessibility.length,7);
+  // Complete the signed second season using the adaptive plan, and verify its persisted payout.
+  await page.locator('nav[aria-label="Primary navigation"]').getByRole('button',{name:/Court/i}).click();
+  for(let i=0;i<2;i++){
+    if(await page.getByTestId('start-career-fixture').isDisabled()){
+      await page.getByTestId('match-preparation-plans').locator('summary').click();
+      await page.getByTestId('preparation-quick').click();
+      await page.clock.fastForward(65000);
+      await page.getByTestId('primary-action-cta').waitFor();
+      await page.locator('nav[aria-label="Primary navigation"]').getByRole('button',{name:/Court/i}).click();
+    }
+    assert.equal(await page.getByTestId('start-career-fixture').isEnabled(),true);
+    await page.getByTestId('start-career-fixture').click();
+    await match.waitFor();
+    await page.getByRole('button',{name:'See result',exact:true}).click();
+    if(i===1){
+      assert.match(await page.getByTestId('contract-receipt').innerText(),/\$18 earned/);
+      await page.screenshot({path:evidence+'/15-contract-paid.png',fullPage:true});
+    }
+    await page.getByRole('button',{name:'Formation',exact:true}).click();
+  }
+  await page.reload({waitUntil:'networkidle'});
+  await page.locator('nav[aria-label="Primary navigation"]').getByRole('button',{name:/Court/i}).click();
+  await page.getByTestId('season-contracts').locator('summary').click();
+  assert.match(await page.getByTestId('last-contract').innerText(),/Season 2: Paid \$18/);
+  await page.getByTestId('toggle-match-history').click();
+  await page.getByTestId('replay-club_final-5').click();
+  await page.getByRole('button',{name:'See result',exact:true}).click();
+  assert.match(await page.getByTestId('contract-receipt').innerText(),/\$18 earned/);
+  assert.equal(accessibility.length,9);
   const prohibited = accessibility.flatMap(s => s.violations.filter(v=>v.id==='aria-prohibited-attr').map(v=>({screen:s.name,...v})));
   assert.deepEqual(prohibited, [], 'ARIA prohibited attribute regression');
   assert.deepEqual(errors, []);
