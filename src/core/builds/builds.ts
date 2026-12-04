@@ -40,6 +40,14 @@ export function isPerkUnlocked(
   return { unlocked: true };
 }
 
+/** Learn independently of the active loadout, using existing prerequisites. */
+export function learnPerk(state: AthleteState, perkId: string): { state: AthleteState; error?: string } {
+  const eligibility = isPerkUnlocked(state, perkId);
+  if (!eligibility.unlocked) return { state, error: eligibility.reason ?? 'Technique not available.' };
+  if ((state.perkMastery[perkId]?.level ?? 0) >= 1) return { state };
+  return { state: { ...state, perkMastery: { ...state.perkMastery, [perkId]: { level: 1, xp: 0 } } } };
+}
+
 export function getLoadoutCapacityUsed(state: AthleteState): number {
   return state.loadout.equippedPerkIds.reduce(
     (sum, id) => sum + (PERKS_CATALOG[id]?.capacityCost ?? 0),

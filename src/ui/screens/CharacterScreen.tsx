@@ -5,14 +5,13 @@ import { useGameStore } from '../../application/store/gameStore';
 import {
   ALL_SKILL_IDS,
   EQUIPMENT_CATALOG,
-  PERKS_CATALOG,
   getSkillXpThreshold,
 } from '../../content/catalogs/gameCatalog';
 import { t } from '../../content/locales/en';
-import { getLoadoutCapacityUsed, isPerkUnlocked } from '../../core/builds/builds';
+import { getLoadoutCapacityUsed } from '../../core/builds/builds';
+import { TechniquePaths } from '../components/TechniquePaths';
 import type { PrimaryAxisId } from '../../core/types';
 import { getEquipmentThumbnailUrl } from '../../game/assets/spriteCatalog';
-import { ArchetypeBadge } from '../components/ArchetypeBadge';
 import { RacketThumbnail } from '../components/RacketThumbnail';
 
 type AthleteSubTab = 'stats' | 'perks' | 'kit';
@@ -46,8 +45,6 @@ const AXES_META: {
 export function CharacterScreen() {
   const state = useGameStore((s) => s.state);
   const cmdAllocateAxis = useGameStore((s) => s.cmdAllocateAxis);
-  const cmdEquipPerk = useGameStore((s) => s.cmdEquipPerk);
-  const cmdUnequipPerk = useGameStore((s) => s.cmdUnequipPerk);
   const cmdEquipOwnedItem = useGameStore((s) => s.cmdEquipOwnedItem);
 
   const [subTab, setSubTab] = useState<AthleteSubTab>('stats');
@@ -182,72 +179,7 @@ export function CharacterScreen() {
         </>
       )}
 
-      {subTab === 'perks' && (
-        <section className="flex flex-col gap-2.5">
-          <div className="rounded-xl bg-[#191624] border border-[#FFE8C8]/10 px-3 py-2.5 flex items-center justify-between text-xs">
-            <span className="text-[#C6BCB0]">Contextual Match Perk Capacity</span>
-            <span className="font-mono-nums font-bold text-[#E8A449]">
-              {capUsed} / {state.loadout.maxCapacity} used
-            </span>
-          </div>
-
-          {Object.values(PERKS_CATALOG).map((perk) => {
-            const equipped = state.loadout.equippedPerkIds.includes(perk.id);
-            const unlock = isPerkUnlocked(state, perk.id);
-            return (
-              <div
-                key={perk.id}
-                className={`rounded-2xl p-3 border flex flex-col gap-1.5 ${
-                  equipped
-                    ? 'bg-[#221E33] border-[#E8A449]/50'
-                    : 'bg-[#181524] border-[#FFE8C8]/10'
-                }`}
-              >
-                <div className="flex items-start justify-between gap-2">
-                  <div className="min-w-0">
-                    <div className="text-xs font-bold text-[#F5EFE6]">{perk.name}</div>
-                    <div className="flex items-center gap-2 mt-0.5">
-                      <ArchetypeBadge archetype={perk.archetype} compact />
-                      <span className="text-[11px] font-mono-nums text-[#9A9086]">
-                        Cap {perk.capacityCost} · CD {perk.cooldownPoints} pts
-                      </span>
-                    </div>
-                  </div>
-                  {equipped ? (
-                    <button
-                      type="button"
-                      onClick={() => cmdUnequipPerk(perk.id)}
-                      className="min-h-[38px] px-3 rounded-xl border border-[#FFE8C8]/16 text-xs font-semibold text-[#E37A74] shrink-0"
-                    >
-                      Unequip
-                    </button>
-                  ) : (
-                    <button
-                      type="button"
-                      disabled={!unlock.unlocked}
-                      onClick={() => cmdEquipPerk(perk.id)}
-                      className="min-h-[38px] px-3 rounded-xl bg-[#29243C] hover:bg-[#E8A449] hover:text-[#14131A] disabled:opacity-45 text-xs font-bold text-[#F5EFE6] shrink-0"
-                    >
-                      Equip
-                    </button>
-                  )}
-                </div>
-
-                <p className="text-xs text-[#D4C9BC] leading-snug">{perk.effectSummary}</p>
-                <p className="text-[11px] text-[#9A9086] leading-snug">
-                  <strong className="text-[#E8A449]">Trigger:</strong> {perk.triggerContext}
-                </p>
-                <p className="text-[11px] text-[#9A9086] leading-snug">
-                  <strong className="text-[#E37A74]">Trade-off:</strong> {perk.tradeoffSummary}
-                </p>
-                {!unlock.unlocked && unlock.reason && (
-                  <p className="text-[11px] text-[#E37A74]">{unlock.reason}</p>
-                )}
-              </div>
-            );
-          })}
-        </section>
-      )}
+      {subTab === 'perks' && <TechniquePaths />}
 
       {subTab === 'kit' && (
         <section className="flex flex-col gap-2">

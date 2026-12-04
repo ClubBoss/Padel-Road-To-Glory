@@ -1,4 +1,5 @@
 import { EQUIPMENT_CATALOG, PARTNERS_CATALOG } from '../../content/catalogs/gameCatalog';
+import { settleTechniqueMastery } from '../builds/mastery';
 import { recordPairProgress } from '../world/pairHistory';
 import { syncDiscoveryState } from '../discovery/discovery';
 import { creditCash } from '../economy/ledger';
@@ -97,6 +98,7 @@ export function playLocalFixture(state: AthleteState, fixtureId: FixtureId, nowM
   const next: AthleteState = {
     ...state, ...addCareerXp(state.careerLevel, state.careerXp, state.unspentAxisPoints, xp),
     economy, partnerChemistry: chemistry,
+    perkMastery: settleTechniqueMastery(state, match.events),
     story:recordPairProgress(state.story,state.selectedPartnerId,'match',won),
     readiness: applyReadinessDelta(state.readiness, { energy: -18, nutrition: -12, fatigue: Math.max(8, 14 + (racket?.fatiguePerMatchMod ?? 0)), morale: won ? 6 : -2 }),
     reputation: state.reputation + (won ? 2 : 1),

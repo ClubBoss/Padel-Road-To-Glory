@@ -1,4 +1,5 @@
 import {EQUIPMENT_CATALOG,PARTNERS_CATALOG} from '../../content/catalogs/gameCatalog';
+import {settleTechniqueMastery} from '../builds/mastery';
 import {recordPairProgress} from '../world/pairHistory';
 import {creditCash} from '../economy/ledger';
 import {addCareerXp} from '../engine';
@@ -94,6 +95,7 @@ export function playCup(s:AthleteState,season:number,round:number,nowMs:number,p
  const next:AthleteState={...s,...addCareerXp(s.careerLevel,s.careerXp,s.unspentAxisPoints,receipt.xp),
    economy:creditCash(s.economy,receipt.cashCents,(e.tier==='elite'?'elite_cup:':'regional_cup:')+season+':'+round).ledger,
    reputation:s.reputation+(won?2:1),
+   perkMastery:settleTechniqueMastery(s,match.events),
    partnerChemistry:partner?{...s.partnerChemistry,[partner.id]:Math.min(100,(s.partnerChemistry[partner.id]??partner.baseChemistry)+3)}:s.partnerChemistry,
    readiness:applyReadinessDelta(s.readiness,{energy:-18,nutrition:-12,fatigue:Math.max(8,14+(racket?.fatiguePerMatchMod??0)),morale:won?6:-2}),
    story:{...recordPairProgress(s.story,s.selectedPartnerId,'match',won),cup:{...p,titles:p.titles+Number(champion),finals:p.finals+Number(won&&round===cupRoundCount(e.tier)-2),eliteTitles:(p.eliteTitles??0)+Number(champion&&e.tier==='elite'),latest:{...e,results:[...e.results,receipt]}}}};
