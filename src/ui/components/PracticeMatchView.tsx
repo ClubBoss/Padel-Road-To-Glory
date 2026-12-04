@@ -95,6 +95,7 @@ export function PracticeMatchView({ match, reducedMotion, onClose, receipt }: {
         <p className="text-xs text-[#B5ABA0] mt-2">Team coverage boosts: {teamCovers}. Side gaps: {teamGaps}.</p>
         {leadingLoss && <div className="mt-3 rounded-lg bg-[#13111B] p-2.5"><div className="text-xs font-semibold text-[#E8A449]">Most frequent lost-point outcome: {leadingLoss[0].replaceAll('_', ' ')} ({leadingLoss[1]})</div><p className="text-xs mt-1">{practiceHints[leadingLoss[0]]}</p></div>}
         <p className="text-xs text-[#B5ABA0] mt-2">Compare another partner, train, or recover before trying again. These are experiments, not guaranteed fixes. {receipt ? 'Replay never grants rewards again.' : 'No cash, XP or rating.'}</p>
+        {receipt?.contractReward && <p data-testid="contract-receipt" className="text-xs text-[#E8A449] mt-2">Season contract: {receipt.contractReward.cashCents ? formatCashCents(receipt.contractReward.cashCents) + ' earned' : 'Target not met. No penalty.'}</p>}
         {receipt && <p data-testid="career-receipt" className="mt-2 text-sm font-bold text-[#62BF94]">{formatCashCents(receipt.cashCents)} · +{receipt.xp} XP · Rating {receipt.ratingDelta > 0 ? '+' : ''}{receipt.ratingDelta}</p>}
       </div> : null}
       <div className="flex flex-wrap gap-2">

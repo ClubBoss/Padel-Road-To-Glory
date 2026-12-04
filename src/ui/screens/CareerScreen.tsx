@@ -1,5 +1,6 @@
 import { canStartActivity } from '../../core/engine';
 import { canPlayLocalFixture, needsSeasonPreparation, leagueSeason, LOCAL_FIXTURES, nextLocalFixture, type CareerMatchReceipt } from '../../core/match/localLeague';
+import { SeasonContracts } from '../components/SeasonContracts';
 import { CareerJourney } from '../components/CareerJourney';
 import { competitionProgress, COMPETITION_TIERS } from '../../core/match/competitionLadder';
 import { formatCashCents } from '../../core/economy/ledger';
@@ -92,6 +93,7 @@ export function CareerScreen() {
             S{Math.floor(r.ordinal / 3) + 1} · {r.competitionName ?? LOCAL_FIXTURES.find(f => f.id === r.fixtureId)?.name}: {r.match.finalScore.gamesPlayer}-{r.match.finalScore.gamesOpponent} · Replay
           </button>)}
         </section>
+        <SeasonContracts />
         {/* Free practice entry; career settlement is intentionally separate. */}
         <section
           data-testid="p00-court-preview-notice"

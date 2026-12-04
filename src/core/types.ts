@@ -3,6 +3,7 @@
  * Pure TypeScript — zero React, Phaser, or browser runtime dependencies.
  */
 
+import type { ContractProgress } from './progression/seasonContracts';
 import type { LeagueProgress } from './match/localLeague';
 
 export const PRODUCT_ID = 'padel-road-to-glory' as const;
@@ -171,6 +172,7 @@ export type LifeChoiceRecord = Partial<Record<LifeEventId, string>>;
 export interface StoryProgress {
   /** Optional additive field: old saves have no recorded life decisions. */
   lifeChoices?: LifeChoiceRecord;
+  contracts?: ContractProgress;
   coachIntroSeen: boolean;
   chapterIndex: number;
   claimedGoalIds: string[];

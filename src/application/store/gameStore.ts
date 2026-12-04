@@ -1,4 +1,5 @@
 import { create } from 'zustand';
+import { signSeasonContract, type SeasonContractId } from '../../core/progression/seasonContracts';
 import { chooseLifeEvent } from '../../core/story/lifeEvents';
 import type { LifeEventId } from '../../core/types';
 import { athleteVisualProgress } from '../../core/progression/visualProgress';
@@ -98,6 +99,7 @@ interface GameStoreState {
   cmdContinueCareer: () => void;
   cmdStartActivity: (activityId: string) => void;
   cmdStartRoutine: (id: RoutineId) => void;
+  cmdSignSeasonContract: (id: SeasonContractId) => void;
   cmdChooseLifeEvent: (eventId: LifeEventId, choiceId: string) => void;
   cmdStopActivity: () => void;
   cmdQueueActivity: (activityId: string) => void;
@@ -466,6 +468,15 @@ export const useGameStore = create<GameStoreState>((set, get) => ({
       set({ state: { ...st, careerStarted: true } });
     }
     publishSceneSnapshots(get().state, get().nowMs, get().roomCameraMode);
+  },
+
+  cmdSignSeasonContract: (id) => {
+    if(isWriteLocked(get))return;
+    const res=signSeasonContract(get().state,id);
+    if(res.error){get().pushToast(res.error,'warn');return;}
+    set({state:res.state});
+    scheduleSave(get,set,true);
+    get().pushToast('Season contract signed. Payment depends on completion.','info');
   },
 
   cmdChooseLifeEvent: (eventId, choiceId) => {

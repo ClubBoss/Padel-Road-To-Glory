@@ -6,6 +6,7 @@ import { applyReadinessDelta } from '../needs/needs';
 import type { AthleteState, PrimaryAxes } from '../types';
 import { oppositePair, type MatchPlan } from './rallyTrace';
 import { competitionProgress, tierOpponent, type CompetitionTier } from './competitionLadder';
+import { settleSeasonContract, validContractResult, type ContractResult } from '../progression/seasonContracts';
 import { validShortSet } from './scoreValidation';
 import { simulatePracticeMatch, type PracticeMatch } from './practiceMatch';
 
@@ -23,6 +24,7 @@ export interface CareerMatchReceipt {
   readonly settledAtMs: number;
   readonly match: PracticeMatch;
   readonly cashCents: number;
+  readonly contractReward?: ContractResult;
   readonly xp: number;
   readonly ratingDelta: number;
 }
@@ -83,7 +85,7 @@ export function playLocalFixture(state: AthleteState, fixtureId: FixtureId, nowM
   const cashCents = won ? fixture.prizeCents : 0;
   const xp = won ? 36 : 20;
   const ratingDelta = won ? 18 : -Math.min(8, state.league.rating);
-  const receipt: CareerMatchReceipt = { fixtureId, ordinal, competitionTier: fixture.tier, competitionName: fixture.name, settledAtMs: nowMs, match, cashCents, xp, ratingDelta };
+  let receipt: CareerMatchReceipt = { fixtureId, ordinal, competitionTier: fixture.tier, competitionName: fixture.name, settledAtMs: nowMs, match, cashCents, xp, ratingDelta };
   const economy = creditCash(state.economy, cashCents, 'local_fixture:' + ordinal + ':' + fixture.id).ledger;
   const partner = PARTNERS_CATALOG[state.selectedPartnerId];
   const chemistry = partner ? { ...state.partnerChemistry, [partner.id]: Math.min(100, (state.partnerChemistry[partner.id] ?? partner.baseChemistry) + 3) } : state.partnerChemistry;
@@ -101,7 +103,13 @@ export function playLocalFixture(state: AthleteState, fixtureId: FixtureId, nowM
       seasonTrainingBaseline: totalPlayed % LOCAL_FIXTURES.length === 0 ? state.story.completedTrainingSessions : state.league.seasonTrainingBaseline,
       results: all },
   };
-  return { state: { ...next, discovery: syncDiscoveryState(next) }, receipt };
+  const settled=settleSeasonContract(next);
+  let final=settled.state;
+  if(settled.reward){
+    receipt={...receipt,contractReward:settled.reward};
+    final={...final,league:{...final.league,results:[...final.league.results.slice(0,-1),receipt]}};
+  }
+  return { state: { ...final, discovery: syncDiscoveryState(final) }, receipt };
 }
 
 /** Persisted results are bounded, sequential, and must have coherent point logs. */
@@ -126,6 +134,7 @@ export function isLeagueProgress(value: unknown): value is LeagueProgress {
       const special = tierOpponent(r.competitionTier, ordinal % 3);
       if (r.competitionName !== (special?.name ?? f.name) || r.match.opponentName !== (special?.rival ?? f.rival)) return false;
     }
+    if(r.contractReward!==undefined&&!validContractResult(r.contractReward,ordinal))return false;
     const m = r.match;
     if (typeof m.seed !== 'string' || typeof m.playerName !== 'string' || typeof m.partnerName !== 'string'
         || typeof m.opponentName !== 'string' || !['left', 'right'].includes(m.playerSide)

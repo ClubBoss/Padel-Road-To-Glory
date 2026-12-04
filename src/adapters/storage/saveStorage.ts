@@ -9,6 +9,7 @@
  *   monotonic saveRevision, and single-writer cross-tab lease protection.
  */
 
+import { validContractProgress } from '../../core/progression/seasonContracts';
 import { validLifeChoices } from '../../core/story/lifeEvents';
 import { createLeagueProgress, isLeagueProgress, migrateV2League } from '../../core/match/localLeague';
 import { syncDiscoveryState } from '../../core/discovery/discovery';
@@ -126,6 +127,8 @@ export function validateAthleteState(raw: unknown): raw is AthleteState {
   }
   if (s.schemaVersion === 2 && !migrateV2League(s.league, (s.story as AthleteState['story'] | undefined)?.completedTrainingSessions ?? 0)) return false;
   if (s.schemaVersion >= 3 && !isLeagueProgress(s.league)) return false;
+  const contracts=(s.story as Record<string,unknown>).contracts;
+  if(contracts!==undefined&&(s.schemaVersion<3||!validContractProgress(contracts,s as unknown as AthleteState)))return false;
   return true;
 }
 
