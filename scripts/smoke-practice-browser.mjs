@@ -294,6 +294,40 @@ try {
     await cupPage.getByTestId('cup-receipt').waitFor();
     console.log('Qualified cup fixture, knockout round, reload and replay passed.');
   }finally{await cupPage.close();}
+  const elitePage=await browser.newPage({viewport:{width:393,height:852}});
+  try{
+    const raw=await readFile(evidence+'/elite-cup-fixture.json','utf8');
+    await elitePage.addInitScript(raw=>{
+      if(!localStorage.getItem('padel_road_to_glory_save_v1'))localStorage.setItem('padel_road_to_glory_save_v1',raw);
+    },raw);
+    await elitePage.clock.install();
+    await elitePage.goto(process.env.SMOKE_URL??'http://127.0.0.1:4173',{waitUntil:'networkidle'});
+    const nav=elitePage.locator('nav[aria-label="Primary navigation"]');
+    await nav.getByRole('button',{name:/Court/i}).click();
+    await elitePage.getByTestId('regional-cup').locator('summary').click();
+    await elitePage.getByTestId('enter-elite-cup').click();
+    const bracket=elitePage.getByTestId('cup-bracket');
+    await bracket.waitFor();
+    assert.match(await bracket.innerText(),/Champions Cup/);
+    assert.match(await bracket.innerText(),/Quarterfinal/);
+    await elitePage.screenshot({path:evidence+'/18-champions-cup.png',fullPage:true});
+    for(let i=0;i<3;i++){
+      await elitePage.getByTestId('play-cup-round').click();
+      await elitePage.getByRole('button',{name:'See result',exact:true}).click();
+      const receipt=await elitePage.getByTestId('cup-receipt').innerText();
+      await elitePage.screenshot({path:evidence+'/19-elite-round-'+i+'.png',fullPage:true});
+      await elitePage.getByRole('button',{name:'Formation',exact:true}).click();
+      await elitePage.getByTestId('regional-cup').locator('summary').click();
+      if(receipt.includes('Eliminated'))break;
+    }
+    await elitePage.reload({waitUntil:'networkidle'});
+    await nav.getByRole('button',{name:/Court/i}).click();
+    await elitePage.getByTestId('regional-cup').locator('summary').click();
+    await elitePage.getByTestId('replay-cup-0').click();
+    await elitePage.getByRole('button',{name:'See result',exact:true}).click();
+    await elitePage.getByTestId('cup-receipt').waitFor();
+    console.log('Champions Cup qualified fixture, knockout rounds and reload passed.');
+  }finally{await elitePage.close();}
   assert.equal(accessibility.length,9);
   const prohibited = accessibility.flatMap(s => s.violations.filter(v=>v.id==='aria-prohibited-attr').map(v=>({screen:s.name,...v})));
   assert.deepEqual(prohibited, [], 'ARIA prohibited attribute regression');

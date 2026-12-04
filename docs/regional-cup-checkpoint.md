@@ -6,3 +6,5 @@ CI includes actual league-settled deterministic qualifying fixture for browser c
 
 ## Champions Cup and team continuity
 After four league seasons, seven league wins and a regional title, a second optional cup is available: eight pairs, three player knockout rounds, $160 champion prize. A seeded other-pair path chooses the semifinal and final rivals; no simulated NPC scores. A player can still choose the regional cup instead. Both share one entry per completed league season. Registration preserves partner identity; switching for a league match is allowed, but restore the cup partner to resume. Old draft cup records without tier/partner retain regional semantics. At most three replays in latest edition. Parameters are provisional and not measured for ordinary career reachability yet; elite unit tests use deliberately developed attributes.
+
+Browser test also creates a Champions Cup qualification fixture from actual regional and league receipts; uses deliberately high test attributes, not natural progression. Both tournament flows exercise entry, rounds, replay and reload.
