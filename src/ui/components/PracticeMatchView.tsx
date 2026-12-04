@@ -39,6 +39,10 @@ export function PracticeMatchView({ match, reducedMotion, onClose, receipt }: {
     return counts;
   }, {})).sort((a, b) => b[1] - a[1]);
   const leadingLoss = lostByShot[0];
+  const winners = results.filter(e => e.winningPair === 'player_pair' && e.shotType !== 'unforced_error');
+  const longRallies = results.filter(e => e.rallyLength >= 6);
+  const longWon = longRallies.filter(e => e.winningPair === 'player_pair').length;
+  const perkCount = results.filter(e => e.perkActivation).length;
   const practiceHints: Record<string, string> = {
     unforced_error: 'Try control drills or arrive fresher to reduce errors.',
     smash: 'Experiment with power training or a partner who covers overheads.',
@@ -54,7 +58,7 @@ export function PracticeMatchView({ match, reducedMotion, onClose, receipt }: {
     <section className="flex flex-col gap-3 px-3 py-3 text-[#F5EFE6]" data-testid="practice-match">
       <div className="flex items-center justify-between gap-2">
         <div><h2 className="text-base font-bold">{receipt ? 'Local league' : 'Club practice'}</h2>
-          <p className="text-xs text-[#B5ABA0]">Short set to 4, golden point, tiebreak at 4-4. {receipt ? 'Result saved before playback.' : 'No career rewards.'}</p></div>
+          <p className="text-xs text-[#B5ABA0]">Short set to 4, golden point, tiebreak at 4-4. {receipt ? 'Result saved before playback.' : 'No career rewards.'} {match.plan ? 'Plan: ' + match.plan.replaceAll('_', ' ') + '.' : ''}</p></div>
         <button type="button" onClick={onClose} className={buttonStyle}>Formation</button>
       </div>
       <div className="grid grid-cols-2 gap-2 text-center">
@@ -75,6 +79,7 @@ export function PracticeMatchView({ match, reducedMotion, onClose, receipt }: {
       {done ? <div className="rounded-xl bg-[#1C1929] p-3">
         <h3 className="font-bold text-lg">{match.winner === 'player_pair' ? 'Set won!' : 'Set lost'}</h3>
         <p className="text-sm">Points won: {won}/{shown}. Your unforced errors: {errors}.</p>
+        <div className="grid grid-cols-3 gap-1 mt-2 text-center text-xs" data-testid="match-insights"><div className="rounded-lg bg-[#13111B] p-2"><strong className="block text-lg">{winners.length}</strong>Winners</div><div className="rounded-lg bg-[#13111B] p-2"><strong className="block text-lg">{longWon}/{longRallies.length}</strong>Long rallies</div><div className="rounded-lg bg-[#13111B] p-2"><strong className="block text-lg">{perkCount}</strong>Perks</div></div>
         {leadingLoss && <div className="mt-3 rounded-lg bg-[#13111B] p-2.5"><div className="text-xs font-semibold text-[#E8A449]">Most frequent lost-point outcome: {leadingLoss[0].replaceAll('_', ' ')} ({leadingLoss[1]})</div><p className="text-xs mt-1">{practiceHints[leadingLoss[0]]}</p></div>}
         <p className="text-xs text-[#B5ABA0] mt-2">Compare another partner, train, or recover before trying again. These are experiments, not guaranteed fixes. {receipt ? 'Replay never grants rewards again.' : 'No cash, XP or rating.'}</p>
         {receipt && <p data-testid="career-receipt" className="mt-2 text-sm font-bold text-[#62BF94]">{formatCashCents(receipt.cashCents)} · +{receipt.xp} XP · Rating {receipt.ratingDelta > 0 ? '+' : ''}{receipt.ratingDelta}</p>}

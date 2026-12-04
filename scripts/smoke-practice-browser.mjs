@@ -25,6 +25,7 @@ try {
   await page.getByTestId('start-practice-match').click();
   const match = page.getByTestId('practice-match');
   await match.waitFor();
+  await page.getByTestId('rally-court').locator('animateMotion').first().waitFor({ state: 'attached' });
   await page.getByRole('button', { name: 'Pause', exact: true }).click();
   await page.getByRole('button', { name: 'Next point', exact: true }).click();
   await page.screenshot({ path: evidence + '/02-match-393.png', fullPage: true });
@@ -45,10 +46,13 @@ try {
   }
   await page.getByRole('button', { name: 'Formation', exact: true }).click();
   await page.getByTestId('start-practice-match').waitFor();
+  await page.getByRole('radio', { name: /Patient defense/ }).click();
   await page.getByTestId('start-career-fixture').click();
   await match.waitFor();
   await page.getByRole('button', { name: 'See result', exact: true }).click();
   const receipt = await page.getByTestId('career-receipt').innerText();
+  assert.match(await match.innerText(), /Plan: patient defense/);
+  const insight = await page.getByTestId('match-insights').innerText();
   await page.screenshot({ path: evidence + '/05-league-result.png', fullPage: true });
   await page.getByRole('button', { name: 'Formation', exact: true }).click();
   const rating = await page.getByTestId('league-rating').innerText();
@@ -57,6 +61,8 @@ try {
   await page.getByTestId('replay-court_opening').click();
   await page.getByRole('button', { name: 'See result', exact: true }).click();
   assert.equal(await page.getByTestId('career-receipt').innerText(), receipt);
+  assert.equal(await page.getByTestId('match-insights').innerText(), insight);
+  assert.match(await match.innerText(), /Plan: patient defense/);
   await page.getByRole('button', { name: 'Formation', exact: true }).click();
   assert.equal(await page.getByTestId('league-rating').innerText(), rating);
   await page.screenshot({ path: evidence + '/06-league-after-reload.png', fullPage: true });

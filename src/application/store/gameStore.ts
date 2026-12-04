@@ -36,6 +36,7 @@ import {
   startActivity,
   stopActiveActivity,
 } from '../../core/engine';
+import type { MatchPlan } from '../../core/match/rallyTrace';
 import { playLocalFixture, type FixtureId, type CareerMatchReceipt } from '../../core/match/localLeague';
 import { createCourtPracticePreviewSnapshot } from '../../core/match/contracts';
 import type {
@@ -106,7 +107,7 @@ interface GameStoreState {
   cmdSelectPartner: (partnerId: string) => void;
   cmdSetPreferredSide: (side: CourtSide) => void;
   cmdRecordCourtPreviewVisit: () => void;
-  cmdPlayCareerMatch: (fixtureId: FixtureId) => Promise<CareerMatchReceipt | null>;
+  cmdPlayCareerMatch: (fixtureId: FixtureId, plan?: MatchPlan) => Promise<CareerMatchReceipt | null>;
   cmdSetGuidanceSkipped: (skipped: boolean) => void;
   cmdMarkFeatureSeen: (feature: FeatureId) => void;
   cmdMarkCoachIntroSeen: () => void;
@@ -666,11 +667,11 @@ export const useGameStore = create<GameStoreState>((set, get) => ({
     scheduleSave(get, set);
   },
 
-  cmdPlayCareerMatch: async (fixtureId) => {
+  cmdPlayCareerMatch: async (fixtureId, plan) => {
     if (isWriteLocked(get)) return null;
     const nowMs = activeClock.now();
     const current = processClockTick(get().state, nowMs);
-    const res = playLocalFixture(current, fixtureId, nowMs);
+    const res = playLocalFixture(current, fixtureId, nowMs, plan);
     if (!res.receipt) { get().pushToast(res.error ?? 'Fixture unavailable.', 'warn'); return null; }
     set({ careerMatchSaving: true });
     if (saveDebounceId !== null && typeof window !== 'undefined') {

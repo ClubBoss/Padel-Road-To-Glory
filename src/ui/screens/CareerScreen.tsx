@@ -1,5 +1,6 @@
 import { canPlayLocalFixture, LOCAL_FIXTURES, nextLocalFixture, type CareerMatchReceipt } from '../../core/match/localLeague';
 import { formatCashCents } from '../../core/economy/ledger';
+import { type MatchPlan } from '../../core/match/rallyTrace';
 import { useState } from 'react';
 import { PracticeMatchView } from '../components/PracticeMatchView';
 import { simulatePracticeMatch, type PracticeMatch } from '../../core/match/practiceMatch';
@@ -21,12 +22,18 @@ export function CareerScreen() {
   const state = useGameStore((s) => s.state);
   const [match, setMatch] = useState<PracticeMatch | null>(null);
   const [attempt, setAttempt] = useState(0);
+  const [plan, setPlan] = useState<MatchPlan>('balanced');
   const [receipt, setReceipt] = useState<CareerMatchReceipt | undefined>();
   const saving = useGameStore(s => s.careerMatchSaving);
   const cmdPlay = useGameStore(s => s.cmdPlayCareerMatch);
   const locked = useGameStore(s => s.futureSchemaLocked || s.multiTabConflict);
   const fixture = nextLocalFixture(state);
   const unavailable = fixture ? canPlayLocalFixture(state, fixture.id) : undefined;
+  const plans = [
+    { id: 'balanced', title: 'Balanced', detail: 'Mix attack, placement and retrieval.' },
+    { id: 'net_pressure', title: 'Net pressure', detail: 'More volleys and overheads; tests power and coverage.' },
+    { id: 'patient_defense', title: 'Patient defense', detail: 'More lobs and glass recovery; tests agility and control.' },
+  ] as const;
   const wins = state.league.results.filter(r => r.match.winner === 'player_pair').length;
   const cmdSetPreferredSide = useGameStore((s) => s.cmdSetPreferredSide);
   const cmdSelectPartner = useGameStore((s) => s.cmdSelectPartner);
@@ -44,6 +51,16 @@ export function CareerScreen() {
       </div>
 
       <div className="px-3 pt-3 flex flex-col gap-3">
+        <section className="rounded-xl bg-[#1C1929] border border-[#FFE8C8]/12 p-3" data-testid="match-plan">
+          <h2 className="text-sm font-bold text-[#F5EFE6]">Game plan</h2>
+          <p className="text-xs text-[#B5ABA0] mb-2">Choose how both practice and league matches are played. No guaranteed counter.</p>
+          {fixture && <p className="text-xs text-[#E8A449] mb-2">Next rivals: PWR {fixture.axes.power} / AGI {fixture.axes.agility} / CTL {fixture.axes.control}</p>}
+          <div className="grid grid-cols-1 gap-1.5" role="radiogroup" aria-label="Match plan">
+            {plans.map(p => <button type="button" role="radio" aria-checked={plan === p.id} key={p.id}
+              className={'rounded-lg border p-2 text-left min-h-[44px] ' + (plan === p.id ? 'border-[#E8A449] bg-[#29243C]' : 'border-[#FFE8C8]/10 bg-[#13111B]')}
+              onClick={() => setPlan(p.id)}><span className="text-xs font-bold block">{p.title}</span><span className="text-[11px] text-[#B5ABA0]">{p.detail}</span></button>)}
+          </div>
+        </section>
         <section className="rounded-2xl bg-[#1C302B] border border-[#62BF94]/30 p-3 flex flex-col gap-2" data-testid="local-league">
           <div className="flex items-center justify-between"><h2 className="text-sm font-bold text-[#F5EFE6]">Local league</h2><span className="text-xs text-[#62BF94]" data-testid="league-rating">Rating {state.league.rating}</span></div>
           <p className="text-xs text-[#D4C9BC]">{state.league.results.length}/3 fixtures · {wins} wins</p>
@@ -52,7 +69,7 @@ export function CareerScreen() {
             <p className="text-xs text-[#D4C9BC]">Free entry · win {formatCashCents(fixture.prizeCents)} · either result earns career XP. Energy -18, fuel -12.</p>
             <button type="button" data-testid="start-career-fixture" disabled={saving || locked || Boolean(unavailable)}
               className="min-h-[44px] rounded-xl bg-[#62BF94] text-[#14131A] text-sm font-bold disabled:opacity-50"
-              onClick={async () => { const r = await cmdPlay(fixture.id); if (r) { setReceipt(r); setMatch(r.match); } }}>
+              onClick={async () => { const r = await cmdPlay(fixture.id, plan); if (r) { setReceipt(r); setMatch(r.match); } }}>
               {saving ? 'Saving match...' : 'Play league fixture'}
             </button>
             {unavailable && <p className="text-xs text-[#E8A449]">{unavailable}</p>}
@@ -77,7 +94,7 @@ export function CareerScreen() {
               Play a short automatic doubles set with your current athlete, racket and partner. Practice is free and does not record career results.
             </p>
             <button type="button" data-testid="start-practice-match" className="mt-2 min-h-[44px] rounded-xl bg-[#E8A449] text-[#14131A] px-4 py-2 text-xs font-bold"
-              onClick={() => { setReceipt(undefined); setMatch(simulatePracticeMatch(state, String(state.createdAtMs) + ':practice:' + attempt)); setAttempt(n => n + 1); }}>
+              onClick={() => { setReceipt(undefined); setMatch(simulatePracticeMatch(state, String(state.createdAtMs) + ':practice:' + attempt, undefined, plan)); setAttempt(n => n + 1); }}>
               Play practice set
             </button>
           </div>

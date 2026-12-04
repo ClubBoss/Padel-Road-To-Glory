@@ -10,8 +10,9 @@ describe('Local league settlement', () => {
     const before = JSON.stringify(state);
     simulatePracticeMatch(state, 'free');
     expect(JSON.stringify(state)).toBe(before);
-    const played = playLocalFixture(state, 'court_opening', 2000);
+    const played = playLocalFixture(state, 'court_opening', 2000, 'patient_defense');
     expect(played.receipt).toBeDefined();
+    expect(played.receipt?.match.plan).toBe('patient_defense');
     expect(played.state.league.results).toHaveLength(1);
     expect(played.state.economy.cashCents).toBe(state.economy.cashCents + played.receipt!.cashCents);
     expect(played.state.readiness.energy).toBe(state.readiness.energy - 18);
