@@ -40,7 +40,7 @@ export function settleSeasonContract(state:AthleteState):{state:AthleteState;rew
 export function validContractResult(raw:unknown,ordinal:number):raw is ContractResult{
   if(!raw||typeof raw!=='object')return false;
   const r=raw as ContractResult;const def=definition(r.id);
-  return Boolean(def&&Number.isSafeInteger(r.season)&&r.season>=2&&ordinal%3===2&&r.season===Math.floor(ordinal/3)+1&&(r.cashCents===0||r.cashCents===def.cashCents));
+  return Boolean(def&&Number.isSafeInteger(r.season)&&r.season>=2&&ordinal%3===2&&r.season===Math.floor(ordinal/3)+1&&(r.cashCents===def.cashCents||(r.id!=='club_ambassador'&&r.cashCents===0)));
 }
 export function validContractProgress(raw:unknown,state:AthleteState):raw is ContractProgress{
   if(!raw||typeof raw!=='object'||Array.isArray(raw))return false;

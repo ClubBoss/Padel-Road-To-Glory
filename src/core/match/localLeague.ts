@@ -134,7 +134,13 @@ export function isLeagueProgress(value: unknown): value is LeagueProgress {
       const special = tierOpponent(r.competitionTier, ordinal % 3);
       if (r.competitionName !== (special?.name ?? f.name) || r.match.opponentName !== (special?.rival ?? f.rival)) return false;
     }
-    if(r.contractReward!==undefined&&!validContractResult(r.contractReward,ordinal))return false;
+    if(r.contractReward!==undefined){
+      if(!validContractResult(r.contractReward,ordinal))return false;
+      if(r.contractReward.id==='performance'&&i>=2){
+        const wins=league.results.slice(i-2,i+1).filter(x=>x.match?.winner==='player_pair').length;
+        if((wins>=2)!==(r.contractReward.cashCents>0))return false;
+      }
+    }
     const m = r.match;
     if (typeof m.seed !== 'string' || typeof m.playerName !== 'string' || typeof m.partnerName !== 'string'
         || typeof m.opponentName !== 'string' || !['left', 'right'].includes(m.playerSide)

@@ -1,4 +1,5 @@
 import { create } from 'zustand';
+import { startPreparationPlan, type PreparationMode } from '../../core/progression/preparation';
 import { signSeasonContract, type SeasonContractId } from '../../core/progression/seasonContracts';
 import { chooseLifeEvent } from '../../core/story/lifeEvents';
 import type { LifeEventId } from '../../core/types';
@@ -100,6 +101,7 @@ interface GameStoreState {
   cmdStartActivity: (activityId: string) => void;
   cmdStartRoutine: (id: RoutineId) => void;
   cmdSignSeasonContract: (id: SeasonContractId) => void;
+  cmdStartPreparation: (mode: PreparationMode) => void;
   cmdChooseLifeEvent: (eventId: LifeEventId, choiceId: string) => void;
   cmdStopActivity: () => void;
   cmdQueueActivity: (activityId: string) => void;
@@ -468,6 +470,17 @@ export const useGameStore = create<GameStoreState>((set, get) => ({
       set({ state: { ...st, careerStarted: true } });
     }
     publishSceneSnapshots(get().state, get().nowMs, get().roomCameraMode);
+  },
+
+  cmdStartPreparation: (mode) => {
+    if(isWriteLocked(get))return;
+    const nowMs=activeClock.now();
+    const result=startPreparationPlan(get().state,mode,nowMs);
+    if(result.error){get().pushToast(result.error,'warn');return;}
+    set({state:result.state,nowMs,roomCameraMode:'my_room'});
+    publishSceneSnapshots(result.state,nowMs,'my_room');
+    scheduleSave(get,set,true);
+    get().pushToast('Preparation scheduled. You can edit or stop it.','info');
   },
 
   cmdSignSeasonContract: (id) => {
