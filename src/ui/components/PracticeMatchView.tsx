@@ -43,6 +43,8 @@ export function PracticeMatchView({ match, reducedMotion, onClose, receipt }: {
   const longRallies = results.filter(e => e.rallyLength >= 6);
   const longWon = longRallies.filter(e => e.winningPair === 'player_pair').length;
   const perkCount = results.filter(e => e.perkActivation).length;
+  const teamCovers = results.filter(e => e.coordination && e.coordination.kind !== 'side_gap').length;
+  const teamGaps = results.filter(e => e.coordination?.kind === 'side_gap').length;
   const practiceHints: Record<string, string> = {
     unforced_error: 'Try control drills or arrive fresher to reduce errors.',
     smash: 'Experiment with power training or a partner who covers overheads.',
@@ -73,6 +75,7 @@ export function PracticeMatchView({ match, reducedMotion, onClose, receipt }: {
         <div className="p-3 min-h-[82px]" aria-live={playing ? 'off' : 'polite'}>
           <div className="text-xs text-[#B5ABA0]">Point {shown}/{match.events.length} {score.isTieBreak ? ' - Tiebreak' : ''}{activeStroke ? ' | Shot ' + (step + 1) + '/' + upcoming?.rally?.strokes.length : ''}</div>
           <p className="font-semibold text-sm mt-1">{activeStroke ? (activeStroke.pair === 'player_pair' ? 'Your pair' : 'Rivals') + ': ' + activeStroke.shot.replaceAll('_', ' ') : event?.commentary ?? 'Ready to serve.'}</p>
+          {!activeStroke && event?.coordination && <p className="text-xs text-[#62BF94]">{event.coordination.summary}</p>}
           {!activeStroke && event?.perkActivation && <p className="text-xs text-[#E8A449]">{event.perkActivation.perkId.replace('perk_', '').replaceAll('_', ' ')}: chance boosted</p>}
         </div>
       </div>
@@ -80,6 +83,7 @@ export function PracticeMatchView({ match, reducedMotion, onClose, receipt }: {
         <h3 className="font-bold text-lg">{match.winner === 'player_pair' ? 'Set won!' : 'Set lost'}</h3>
         <p className="text-sm">Points won: {won}/{shown}. Your unforced errors: {errors}.</p>
         <div className="grid grid-cols-3 gap-1 mt-2 text-center text-xs" data-testid="match-insights"><div className="rounded-lg bg-[#13111B] p-2"><strong className="block text-lg">{winners.length}</strong>Winners</div><div className="rounded-lg bg-[#13111B] p-2"><strong className="block text-lg">{longWon}/{longRallies.length}</strong>Long rallies</div><div className="rounded-lg bg-[#13111B] p-2"><strong className="block text-lg">{perkCount}</strong>Perks</div></div>
+        <p className="text-xs text-[#B5ABA0] mt-2">Team coverage boosts: {teamCovers}. Side gaps: {teamGaps}.</p>
         {leadingLoss && <div className="mt-3 rounded-lg bg-[#13111B] p-2.5"><div className="text-xs font-semibold text-[#E8A449]">Most frequent lost-point outcome: {leadingLoss[0].replaceAll('_', ' ')} ({leadingLoss[1]})</div><p className="text-xs mt-1">{practiceHints[leadingLoss[0]]}</p></div>}
         <p className="text-xs text-[#B5ABA0] mt-2">Compare another partner, train, or recover before trying again. These are experiments, not guaranteed fixes. {receipt ? 'Replay never grants rewards again.' : 'No cash, XP or rating.'}</p>
         {receipt && <p data-testid="career-receipt" className="mt-2 text-sm font-bold text-[#62BF94]">{formatCashCents(receipt.cashCents)} · +{receipt.xp} XP · Rating {receipt.ratingDelta > 0 ? '+' : ''}{receipt.ratingDelta}</p>}

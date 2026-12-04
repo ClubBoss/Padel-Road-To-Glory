@@ -1,7 +1,7 @@
 import { EQUIPMENT_CATALOG, PARTNERS_CATALOG, PERKS_CATALOG } from '../../content/catalogs/gameCatalog';
 import { Mulberry32Rng } from '../../adapters/rng/prng';
 import type { AthleteState, PrimaryAxes } from '../types';
-import type { MatchScoreEvent, MatchScoreState, PerkActivationRecord } from './contracts';
+import type { MatchScoreEvent, MatchScoreState, PartnerCoordinationEvent, PerkActivationRecord } from './contracts';
 
 import { buildRallyTrace, chooseRallyContext, tiebreakServer, type MatchPlan } from './rallyTrace';
 
@@ -45,6 +45,7 @@ export function initialPracticeScore(): MatchScoreState {
 /** An isolated, non-rewarding short set. Never writes career state or grants XP. */
 export function simulatePracticeMatch(state: AthleteState, seed: string, opponent?: { name: string; axes: Readonly<PrimaryAxes> }, plan: MatchPlan = 'balanced'): PracticeMatch {
   const rng = new Mulberry32Rng(seed);
+  const traceRng = new Mulberry32Rng(seed + ':trace');
   const partner = PARTNERS_CATALOG[state.selectedPartnerId] ?? PARTNERS_CATALOG.partner_mateo!;
   const racket = EQUIPMENT_CATALOG[state.equippedItems.racket]?.racketSpecs;
   const chemistry = state.partnerChemistry[partner.id] ?? partner.baseChemistry;
@@ -70,14 +71,16 @@ export function simulatePracticeMatch(state: AthleteState, seed: string, opponen
     const servingPair = tie ? tiebreakServer(server, p + o) : server;
     const context = chooseRallyContext(rng, plan);
     const a = axis[context];
-    const hero = state.axes[a] + equipment[a] + (state.skills[skill[context]].level - 1) * 0.45;
+    const secondary: keyof PrimaryAxes = a === 'power' ? 'control' : a === 'agility' ? 'control' : 'agility';
+    const hero = (state.axes[a] + equipment[a]) * 0.8 + (state.axes[secondary] + equipment[secondary]) * 0.2
+      + (state.skills[skill[context]].level - 1) * 0.45;
     const heroShare = context === 'smash' || context === 'vibora'
       ? (state.preferredSide === 'left' ? 0.65 : 0.35)
       : context === 'glass_return' || context === 'lob'
         ? (state.preferredSide === 'right' ? 0.65 : 0.35) : 0.5;
     const fatigue = index / 95 * (1 + (racket?.fatiguePerMatchMod ?? 0) / 20);
-    let advantage = heroShare * (hero + condition - fatigue) + (1 - heroShare) * partner.axes[a]
-      - rivals[a] + (chemistry - 45) / 65 + (natural ? 0.15 : -0.35);
+    let advantage = heroShare * (hero + condition - fatigue) + (1 - heroShare) * (partner.axes[a] * 0.8 + partner.axes[secondary] * 0.2)
+      - (rivals[a] * 0.8 + rivals[secondary] * 0.2) + (chemistry - 45) / 65 + (natural ? 0.15 : -0.35);
     if (context === 'serve') advantage += servingPair === 'player_pair' ? 1.2 : -1.2;
     // Both pairs' strengths matter: attack challenges coverage, defense challenges power.
     if (a === 'power') advantage += (6 - rivals.agility) * 0.25;
@@ -91,6 +94,18 @@ export function simulatePracticeMatch(state: AthleteState, seed: string, opponen
     const errorRoll = rng.next();
     const forcedWinner: Pair | undefined = errorRoll < playerErrorChance ? 'opponent_pair'
       : errorRoll < playerErrorChance + rivalErrorChance ? 'player_pair' : undefined;
+    let coordination: PartnerCoordinationEvent | undefined;
+    if (!forcedWinner && ['lob', 'glass_return', 'volley'].includes(context)) {
+      const coverChance = clamp(0.12 + chemistry / 230 + (state.skills.partner_sync.level - 1) * 0.025 + (natural ? 0.08 : -0.08), 0.08, 0.72);
+      const roll = rng.next();
+      if (roll < coverChance) {
+        advantage += 0.65;
+        coordination = { eventIndex: index, kind: context === 'lob' ? 'lob_reset' : context === 'volley' ? 'net_poach' : 'switch_cover', chemistryDeltaHint: 0, summary: 'Your pair covers the next ball together; point chance improved.' };
+      } else if (!natural && roll > 0.86) {
+        advantage -= 0.65;
+        coordination = { eventIndex: index, kind: 'side_gap', chemistryDeltaHint: 0, summary: 'An adjusted court split leaves a gap; point chance reduced.' };
+      }
+    }
     let perkActivation: PerkActivationRecord | undefined;
     const perkId = context === 'glass_return' && state.loadout.equippedPerkIds.includes('perk_split_step_burst')
       && !state.loadout.equippedPerkIds.includes('perk_glass_retriever') ? 'perk_split_step_burst' : perkContext[context];
@@ -105,7 +120,7 @@ export function simulatePracticeMatch(state: AthleteState, seed: string, opponen
     const chance = clamp(1 / (1 + Math.exp(-advantage / 3.2)), 0.18, 0.82);
     const winningPair: Pair = forcedWinner ?? (rng.next() < chance ? 'player_pair' : 'opponent_pair');
     const error = forcedWinner !== undefined;
-    const rally = buildRallyTrace(rng, servingPair, context, winningPair, error);
+    const rally = buildRallyTrace(traceRng, servingPair, context, winningPair, error);
     const finalShot = rally.strokes[rally.strokes.length - 1]!.shot;
     const shotType: Shot = error ? 'unforced_error' : finalShot === 'return' ? 'volley' : finalShot;
     const rallyLength = rally.strokes.length;
@@ -135,6 +150,7 @@ export function simulatePracticeMatch(state: AthleteState, seed: string, opponen
     events.push({ eventIndex: index, pointNumber: index + 1, rallyLength, rally, winningPair, shotType, scoreAfter,
       commentary: error ? loser + ' make an unforced error.' : side + ' win with a ' + shotType.replace('_', ' ') + '.',
       ...(perkActivation ? { perkActivation } : {}),
+      ...(coordination ? { coordination } : {}),
     });
   }
   return { seed, plan, playerName: state.athleteName, partnerName: partner.name,
