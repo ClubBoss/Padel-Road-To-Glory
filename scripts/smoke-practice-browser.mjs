@@ -175,7 +175,15 @@ try {
     await lifestyle.getByTestId('coach-club-clinic').click();
     await lifestyle.locator('[data-testid="home-location"][data-location="court"]').waitFor();
     await lifestyle.getByTestId('active-activity-bar').getByText('Club Clinic').waitFor();
-    await lifestyle.evaluate(() => window.scrollTo(0, 0));
+    await lifestyle.locator('canvas:is([data-athlete-pose="ready"], [data-athlete-pose="swing"], [data-athlete-pose="step"])').waitFor();
+    await lifestyle.evaluate(async () => {
+      window.scrollTo({ top:0, behavior:'instant' });
+      await new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve)));
+    });
+    await lifestyle.waitForFunction(() => {
+      const stage = document.querySelector('.home-diorama').getBoundingClientRect();
+      return stage.top >= 0 && stage.bottom <= innerHeight;
+    });
     await lifestyle.screenshot({ path:evidence+'/w09-clinic-393.png' });
     await lifestyle.clock.fastForward(28000);
     await lifestyle.getByTestId('last-activity-receipt').getByText('Lead a Club Clinic', { exact:true }).waitFor();

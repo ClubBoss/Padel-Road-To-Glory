@@ -27,4 +27,8 @@ The two new 576x448 WebP plates were cropped from an original generated two-room
 | ART-02 | Original housing plates, room-level change, installed lamp and milestone trophies. | Owner art review and inherited furniture verification. |
 | PLAY-02 | Starting-room choices, explicit affordable moves, and independently unlocked training routines. | Human first-session observation and comprehension. |
 | PLAY-03 | Reserve safety, relocation persistence, low-cash recovery and branching tests. | Human return behavior. |
-| P03 / lifestyle and career economy | Optional moves competing with equipment, early automation and paid club coaching. | Human pacing and perceived value. |
+| LIFE-01 | Actual moves, unchanged active timers, persistent residence and existing offline queue. | Human comprehension of the housing options. |
+| ECO-01 | Direct and staged housing budgets, viable reserve, free recovery from zero cash and alternate employment. | Human pacing and perceived value. |
+| IDLE-01 | Two training unlock routes and a workday routine earned through shifts. | Session frequency and usefulness over time. |
+| GEAR-01 | Affordable furnishing changes the room after the existing delivery and equip flow. | Pricing and breadth of future equipment. |
+| CAREER-03 | Club coaching follows ordinary work, training and the first season. | Broader sporting income and career narrative. |
