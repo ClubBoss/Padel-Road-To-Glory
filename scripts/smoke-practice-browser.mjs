@@ -336,7 +336,42 @@ try {
     await elitePage.getByTestId('cup-receipt').waitFor();
     console.log('Champions Cup qualified fixture, knockout rounds and reload passed.');
   }finally{await elitePage.close();}
-  assert.equal(accessibility.length,12);
+  const pairPage=await browser.newPage({viewport:{width:393,height:852}});
+  try{
+    const raw=await readFile(evidence+'/cup-fixture.json','utf8');
+    await pairPage.addInitScript(raw=>{
+      if(!localStorage.getItem('padel_road_to_glory_save_v1'))localStorage.setItem('padel_road_to_glory_save_v1',raw);
+    },raw);
+    await pairPage.clock.install();
+    await pairPage.goto(process.env.SMOKE_URL??'http://127.0.0.1:4173',{waitUntil:'networkidle'});
+    const nav=pairPage.locator('nav[aria-label="Primary navigation"]');
+    for(let i=0;i<2;i++){
+      await nav.getByRole('button',{name:/Town/i}).click();
+      await pairPage.getByRole('tab',{name:/Club People/}).click();
+      await pairPage.getByTestId('train-with-partner').click();
+      await pairPage.getByText(/Up Next Queue/).waitFor();
+      await pairPage.clock.fastForward(25000);
+      await pairPage.getByTestId('primary-action-cta').waitFor();
+    }
+    await nav.getByRole('button',{name:/Town/i}).click();
+    await pairPage.getByRole('tab',{name:/Club People/}).click();
+    const history=pairPage.getByTestId('pair-history-partner_mateo');
+    await history.locator('summary').click();
+    await pairPage.getByTestId('special-partner-drill').waitFor();
+    await audit('shared-career',pairPage);
+    await pairPage.screenshot({path:evidence+'/20-partner-progress.png',fullPage:true});
+    await pairPage.getByTestId('special-partner-drill').click();
+    await pairPage.getByText(/Up Next Queue/).waitFor();
+    await pairPage.clock.fastForward(25000);
+    await pairPage.getByTestId('primary-action-cta').waitFor();
+    await pairPage.reload({waitUntil:'networkidle'});
+    await nav.getByRole('button',{name:/Town/i}).click();
+    await pairPage.getByRole('tab',{name:/Club People/}).click();
+    await history.locator('summary').click();
+    assert.match(await history.innerText(),/3 joint sessions/);
+    console.log('Earned partner drill and recorded joint sessions persisted after reload.');
+  }finally{await pairPage.close();}
+  assert.equal(accessibility.length,13);
   const prohibited = accessibility.flatMap(s => s.violations.filter(v=>v.id==='aria-prohibited-attr').map(v=>({screen:s.name,...v})));
   assert.deepEqual(prohibited, [], 'ARIA prohibited attribute regression');
   assert.deepEqual(errors, []);

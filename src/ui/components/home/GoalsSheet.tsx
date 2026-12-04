@@ -2,6 +2,7 @@ import { BookOpen, CheckCircle2, Compass, Target } from 'lucide-react';
 import { useGameStore } from '../../../application/store/gameStore';
 import { CHAPTER_1_GOALS, COACH_PROFILE } from '../../../content/catalogs/gameCatalog';
 import { getActiveChapterGoal, getChapterGoalProgress } from '../../../core/engine';
+import { PersonalProjects } from '../PersonalProjects';
 import { CareerJourney } from '../CareerJourney';
 import { BottomSheet } from '../BottomSheet';
 
@@ -39,6 +40,7 @@ export function GoalsSheet({
       subtitle={`${completedGoals.length}/${CHAPTER_1_GOALS.length} milestones completed · Automatic & retroactive`}
     >
       {state.league.totalPlayed > 0 && <CareerJourney state={state}/>}
+      <PersonalProjects />
       {trackedGoal ? (
         (() => {
           const prog = getChapterGoalProgress(state, trackedGoal.id);

@@ -1,4 +1,5 @@
 import { create } from 'zustand';
+import { selectPersonalProject,type PersonalProjectId } from '../../core/progression/personalProjects';
 import { startPreparationPlan, type PreparationMode } from '../../core/progression/preparation';
 import { signSeasonContract, type SeasonContractId } from '../../core/progression/seasonContracts';
 import { chooseLifeEvent } from '../../core/story/lifeEvents';
@@ -101,6 +102,7 @@ interface GameStoreState {
   cmdContinueCareer: () => void;
   cmdStartActivity: (activityId: string) => void;
   cmdStartRoutine: (id: RoutineId) => void;
+  cmdSelectPersonalProject: (id:PersonalProjectId|null) => void;
   cmdSignSeasonContract: (id: SeasonContractId) => void;
   cmdStartPreparation: (mode: PreparationMode) => void;
   cmdChooseLifeEvent: (eventId: LifeEventId, choiceId: string) => void;
@@ -506,6 +508,12 @@ export const useGameStore = create<GameStoreState>((set, get) => ({
     publishSceneSnapshots(result.state,nowMs,'my_room');
     scheduleSave(get,set,true);
     get().pushToast('Preparation scheduled. You can edit or stop it.','info');
+  },
+
+  cmdSelectPersonalProject: (id) => {
+    if(isWriteLocked(get))return;
+    const next=selectPersonalProject(get().state,id);
+    if(next!==get().state){set({state:next});scheduleSave(get,set,true);}
   },
 
   cmdSignSeasonContract: (id) => {

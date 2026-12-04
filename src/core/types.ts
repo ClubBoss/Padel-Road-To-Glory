@@ -3,6 +3,7 @@
  * Pure TypeScript — zero React, Phaser, or browser runtime dependencies.
  */
 
+import type { PersonalProjectId } from './progression/personalProjects';
 import type { PairHistory } from './world/pairHistory';
 import type { CupProgress } from './match/regionalCup';
 import type { ContractProgress } from './progression/seasonContracts';
@@ -177,6 +178,7 @@ export interface StoryProgress {
   contracts?: ContractProgress;
   cup?: CupProgress;
   pairHistory?: PairHistory;
+  personalProject?: PersonalProjectId|null;
   coachIntroSeen: boolean;
   chapterIndex: number;
   claimedGoalIds: string[];
