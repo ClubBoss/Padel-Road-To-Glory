@@ -22,7 +22,7 @@ describe('Knockout cup',()=>{
         c=ready(c);const r=playCupRound(c,1,i,seed*1000);
         expect(r.error).toBeUndefined();
         expect(r.state.economy.cashCents-c.economy.cashCents).toBe(r.receipt!.cashCents);
-        expect(r.state.league).toBe(s.league);
+        expect(r.state.league).toEqual(s.league);
         expect(playCupRound(r.state,1,i,seed*1000).state).toBe(r.state);
         c=parseAndVerifyEnvelope(serializeEnvelope(r.state,seed*1000)).state!;
         expect(c).not.toBeNull();

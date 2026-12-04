@@ -260,7 +260,55 @@ try {
   await page.getByTestId('replay-club_final-5').click();
   await page.getByRole('button',{name:'See result',exact:true}).click();
   assert.match(await page.getByTestId('contract-receipt').innerText(),/\$18 earned/);
-  assert.equal(accessibility.length,9);
+  await page.getByRole('button',{name:'Formation',exact:true}).click();
+  const cupRating=await page.getByTestId('league-rating').innerText();
+  const prepCup=async()=>{
+    await page.locator('nav[aria-label="Primary navigation"]').getByRole('button',{name:/Home/i}).click();
+    for(const name of [/Home Pasta Bowl/,/Rest on Bed/,/Mobility Stretch & Walk/]){
+      await page.getByTestId('open-actions-sheet').click();
+      const dialog=page.getByRole('dialog');
+      const item=dialog.locator('div.rounded-xl').filter({hasText:name}).filter({has:page.getByRole('button',{name:/^Start$/})}).last();
+      await item.getByRole('button',{name:/^Start$/}).click();
+      await page.clock.fastForward(25000);
+      await page.getByTestId('primary-action-cta').waitFor();
+    }
+    await page.locator('nav[aria-label="Primary navigation"]').getByRole('button',{name:/Court/i}).click();
+  };
+  await prepCup();
+  await page.getByTestId('cup-panel').locator('summary').click();
+  await page.getByTestId('enter-cup').click();
+  await page.getByTestId('cup-bracket').waitFor();
+  await audit('cup-bracket');
+  await page.screenshot({path:evidence+'/16-cup-bracket.png',fullPage:true});
+  await page.getByTestId('play-cup-round').click();
+  await match.waitFor();
+  await page.getByRole('button',{name:'See result',exact:true}).click();
+  const semi=await page.getByTestId('cup-receipt').innerText();
+  await page.getByRole('button',{name:'Formation',exact:true}).click();
+  if(/Final qualified/.test(semi)){
+    await prepCup();
+    await page.getByTestId('cup-panel').locator('summary').click();
+    await page.getByTestId('play-cup-round').click();
+    await match.waitFor();
+    await page.getByRole('button',{name:'See result',exact:true}).click();
+    await page.getByTestId('cup-receipt').waitFor();
+    await page.getByRole('button',{name:'Formation',exact:true}).click();
+  }
+  await page.reload({waitUntil:'networkidle'});
+  await page.locator('nav[aria-label="Primary navigation"]').getByRole('button',{name:/Court/i}).click();
+  assert.equal(await page.getByTestId('league-rating').innerText(),cupRating);
+  await page.getByTestId('cup-panel').locator('summary').click();
+  assert.equal(await page.getByTestId('enter-cup').count(),0);
+  await page.screenshot({path:evidence+'/17-cup-complete.png',fullPage:true});
+  await page.getByTestId('cup-replay-0').click();
+  await page.getByRole('button',{name:'See result',exact:true}).click();
+  assert.equal(await page.getByTestId('cup-receipt').innerText(),semi);
+  await page.getByRole('button',{name:'Formation',exact:true}).click();
+  await page.locator('nav[aria-label="Primary navigation"]').getByRole('button',{name:/Athlete/i}).click();
+  await page.getByTestId('career-honors').locator('summary').click();
+  await audit('career-honors');
+  await page.screenshot({path:evidence+'/18-career-honors.png',fullPage:true});
+  assert.equal(accessibility.length,11);
   const prohibited = accessibility.flatMap(s => s.violations.filter(v=>v.id==='aria-prohibited-attr').map(v=>({screen:s.name,...v})));
   assert.deepEqual(prohibited, [], 'ARIA prohibited attribute regression');
   assert.deepEqual(errors, []);

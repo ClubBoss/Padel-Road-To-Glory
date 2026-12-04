@@ -25,6 +25,14 @@ export interface CupEntry {season:number;tier:CompetitionTier;partnerId:string;o
 export interface CupProgress {entries:number;titles:number;latest:CupEntry;}
 export function cupDefinition(tier:CompetitionTier){return CUPS[tier];}
 function otherWinner(state:AthleteState,season:number):1|2{return (Math.abs(Math.floor(state.createdAtMs/1000)+season*17)%2+1) as 1|2;}
+/** Opponent-only results are compact seeded scores, not player-match point traces. */
+export function otherBracketResults(s:AthleteState,e:CupEntry){
+  const seed=Math.abs(Math.floor(s.createdAtMs/1000)+e.season*31);
+  const loserGames=seed%3;
+  const semi=e.otherWinner===1?'4-'+loserGames:loserGames+'-4';
+  const finalWinner=(seed%2===0?0:e.otherWinner);
+  return {semi,finalWinner:RIVALS[finalWinner]!.name,finalScore:finalWinner===0?'4-'+((seed+1)%3):((seed+1)%3)+'-4'};
+}
 export function cupRival(entry:CupEntry,round:0|1){
   const rival=RIVALS[round===0?0:entry.otherWinner]!,base=CUPS[entry.tier].base+(round===1?1:0);
   const axes:PrimaryAxes={power:base+rival.delta.power,agility:base+rival.delta.agility,control:base+rival.delta.control};

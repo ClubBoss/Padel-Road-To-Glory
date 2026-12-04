@@ -1,8 +1,9 @@
 import type { AthleteState } from '../../core/types';
+import { CareerHonors } from './CareerHonors';
 import { athleteVisualProgress } from '../../core/progression/visualProgress';
 export function AthleteProgressPortrait({ state }: { state: AthleteState }) {
   const progress = athleteVisualProgress(state);
-  return <div data-testid="athlete-progress-portrait" className="rounded-2xl bg-[#1C302B] border border-[#62BF94]/25 p-3 flex items-center gap-3">
+  return <><div data-testid="athlete-progress-portrait" className="rounded-2xl bg-[#1C302B] border border-[#62BF94]/25 p-3 flex items-center gap-3">
     <svg viewBox="0 0 72 84" className="w-[72px] h-[84px] shrink-0" role="img" aria-label={'Athlete kit stage ' + progress.kitStage} shapeRendering="crispEdges">
       <rect width="72" height="84" rx="8" fill="#253E40"/><rect x="10" y="73" width="52" height="5" fill="#192A31"/>
       <path d="M26 13H46V17H50V35H22V17H26Z" fill="#493B42"/>
@@ -16,5 +17,5 @@ export function AthleteProgressPortrait({ state }: { state: AthleteState }) {
       <rect x="57" y="50" width="4" height="15" fill="#8A6249"/><rect x="53" y="39" width="12" height="14" fill="#E8A449"/><rect x="55" y="41" width="8" height="10" fill="#40515A"/>
     </svg>
     <div className="min-w-0 flex-1"><div className="text-sm font-bold truncate">{state.athleteName}</div><p className="text-xs text-[#B5ABA0]">Level {progress.level} · {progress.dominant} focus</p><p className="text-xs text-[#62BF94] mt-1">{progress.wins} wins · {progress.completedSeasons} seasons</p><p className="text-[11px] text-[#B5ABA0]">Kit stage {progress.kitStage}/3</p></div>
-  </div>;
+  </div>{state.league.totalPlayed>0&&<CareerHonors state={state}/>}</>;
 }
