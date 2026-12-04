@@ -106,24 +106,6 @@ try {
     const place = id => lifestyle.locator('canvas[data-home="' + id + '"]');
     await place('spare_room').waitFor();
     await lifestyle.screenshot({ path:evidence+'/w09-stage-1-borrowed-393.png' });
-    const homes = lifestyle.getByTestId('open-housing');
-    await homes.click();
-    const studio = lifestyle.getByTestId('move-home-rental');
-    const loft = lifestyle.getByTestId('move-home-loft');
-    assert.equal(await loft.isDisabled(), true);
-    await lifestyle.screenshot({ path:evidence+'/w09-home-choice-393.png' });
-    await studio.click();
-    await place('rental').waitFor();
-    await lifestyle.getByTestId('primary-action-cta').click();
-    await lifestyle.getByTestId('active-activity-bar').waitFor();
-    await lifestyle.clock.fastForward(26000);
-    await lifestyle.getByTestId('active-activity-bar').waitFor({ state:'hidden' });
-    const upgrades = lifestyle.getByTestId('home-quick-upgrade');
-    await upgrades.click();
-    await lifestyle.getByTestId('order-next-improvement-btn').click();
-    await lifestyle.getByRole('dialog').waitFor({state:'hidden'});
-    await lifestyle.clock.fastForward(10000);
-    await lifestyle.screenshot({ path:evidence+'/w09-stage-2-studio-393.png' });
     const doActivity = async (id, elapsed) => {
       await lifestyle.getByTestId('open-actions-sheet').click();
       await lifestyle.getByTestId('action-' + id).getByRole('button', { name:'Start', exact:true }).click();
@@ -131,20 +113,72 @@ try {
       await lifestyle.clock.fastForward(elapsed);
       await lifestyle.getByTestId('active-activity-bar').waitFor({ state:'hidden' });
     };
-    for (let shift=0; shift<8; shift++) {
-      await doActivity('work_cafe_shift', 26000);
+    const homes = lifestyle.getByTestId('open-housing');
+    await homes.click();
+    const studio = lifestyle.getByTestId('move-home-rental');
+    const loft = lifestyle.getByTestId('move-home-loft');
+    assert.equal(await studio.isDisabled(), true);
+    assert.equal(await loft.isDisabled(), true);
+    await lifestyle.screenshot({ path:evidence+'/w09-home-choice-393.png' });
+    await lifestyle.getByRole('button', { name:'Close Next Kit & Home Upgrade' }).click();
+    await doActivity('work_cafe_shift', 26000);
+    await homes.click();
+    assert.equal(await studio.isDisabled(), false);
+    await studio.click();
+    await place('rental').waitFor();
+    await lifestyle.getByTestId('home-quick-upgrade').click();
+    await lifestyle.getByTestId('order-next-improvement-btn').click();
+    await lifestyle.getByRole('dialog').waitFor({state:'hidden'});
+    await lifestyle.clock.fastForward(10000);
+    await lifestyle.locator('canvas[data-decor="lamp_w09"]').waitFor();
+    await lifestyle.screenshot({ path:evidence+'/w09-stage-2-studio-393.png' });
+    for (let shift=0; shift<3; shift++) {
       await doActivity('rest_bed_recovery', 14000);
-      if (shift % 2 === 1) await doActivity('eat_pantry_bowl', 12000);
+      await doActivity('eat_pantry_bowl', 12000);
+      await doActivity('work_cafe_shift', 26000);
+    }
+    for (let shift=0; shift<5; shift++) {
+      await lifestyle.getByTestId('earned-routines').locator('summary').click();
+      await lifestyle.getByTestId('routine-workday').click();
+      await lifestyle.getByTestId('active-activity-bar').waitFor();
+      await lifestyle.clock.fastForward(50000);
+      await lifestyle.getByTestId('active-activity-bar').waitFor({ state:'hidden' });
     }
     await homes.click();
     assert.equal(await loft.isDisabled(), false);
     await loft.click();
     await place('loft').waitFor();
+    await lifestyle.locator('canvas[data-decor="lamp_w09"]').waitFor();
     await lifestyle.screenshot({ path:evidence+'/w09-stage-3-loft-393.png' });
     await lifestyle.reload({ waitUntil:'networkidle' });
     await place('loft').waitFor();
     await lifestyle.getByRole('button', { name:'Use the bed' }).click();
     assert.match(await lifestyle.getByRole('dialog',{name:'Recovery Bed'}).innerText(), /10s/);
+    await lifestyle.getByRole('button', { name:'Close Recovery Bed' }).click();
+    const nav = lifestyle.locator('nav[aria-label="Primary navigation"]');
+    for (let fixture=0; fixture<3; fixture++) {
+      await doActivity('rest_bed_recovery', 12000);
+      await doActivity('eat_pantry_bowl', 12000);
+      await doActivity('train_wall_drills', 18000);
+      await nav.getByRole('button', { name:/Court/i }).click();
+      await lifestyle.getByTestId('start-career-fixture').click();
+      await lifestyle.getByRole('button', { name:'See result', exact:true }).click();
+      await lifestyle.getByTestId('career-receipt').waitFor();
+      await nav.getByRole('button', { name:/Home/i }).click();
+    }
+    await doActivity('rest_bed_recovery', 12000);
+    await doActivity('train_wall_drills', 18000);
+    await place('loft').waitFor();
+    await lifestyle.evaluate(() => window.scrollTo(0, 0));
+    await lifestyle.screenshot({ path:evidence+'/w09-first-season-home-393.png' });
+    await lifestyle.getByText('Career journal', { exact:true }).click();
+    await lifestyle.getByTestId('coach-club-clinic').click();
+    await lifestyle.locator('[data-testid="home-location"][data-location="court"]').waitFor();
+    await lifestyle.getByTestId('active-activity-bar').getByText('Club Clinic').waitFor();
+    await lifestyle.evaluate(() => window.scrollTo(0, 0));
+    await lifestyle.screenshot({ path:evidence+'/w09-clinic-393.png' });
+    await lifestyle.clock.fastForward(28000);
+    await lifestyle.getByTestId('last-activity-receipt').getByText('Lead a Club Clinic', { exact:true }).waitFor();
     console.log('Housing progression, affordable improvement and saved recovery timing passed.');
   } finally { await lifestyle.close(); }
 

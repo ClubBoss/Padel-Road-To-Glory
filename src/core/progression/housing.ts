@@ -3,7 +3,7 @@ import type { AthleteState } from '../types';
 
 export const HOMES = {
   spare_room: { name: 'Borrowed room', feeCents: 0, restSecondsSaved: 0 },
-  rental: { name: 'Rented studio', feeCents: 11000, restSecondsSaved: 2 },
+  rental: { name: 'Rented studio', feeCents: 14500, restSecondsSaved: 2 },
   loft: { name: 'Rooftop loft', feeCents: 34000, restSecondsSaved: 4 },
 } as const;
 
@@ -24,7 +24,7 @@ export function movingOptions(state: AthleteState) {
   const destinations: readonly MovingDestination[] =
     current === 'spare_room' ? ['rental', 'loft'] : current === 'rental' ? ['loft'] : [];
   return destinations.map(id => {
-    const creditCents = current === 'rental' ? 8000 : 0;
+    const creditCents = current === 'rental' ? 11500 : 0;
     const costCents = HOMES[id].feeCents - creditCents;
     return { id, costCents, creditCents, ...HOMES[id], check: canAffordOrdinaryPurchase(state.economy, costCents) };
   });

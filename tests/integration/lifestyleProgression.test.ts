@@ -18,11 +18,13 @@ const afterActivity = (state: AthleteState, id: string) => {
 describe('Lifestyle progression', () => {
   it('can take the studio or save straight for the loft within the same reserve', () => {
     const initial = fresh();
-    let direct = initial;
-    let staged = moveHome(initial, 'rental').state;
-    expect(staged.economy.cashCents).toBe(7500);
+    expect(moveHome(initial, 'rental').state).toBe(initial);
+    const funded = afterActivity(initial, 'work_cafe_shift');
+    let direct = funded;
+    let staged = moveHome(funded, 'rental').state;
+    expect(staged.economy.cashCents).toBe(funded.economy.cashCents - 14500);
     expect(moveHome(staged, 'rental').state).toBe(staged);
-    expect(movingOptions(staged)[0]?.costCents).toBe(26000);
+    expect(movingOptions(staged)[0]?.costCents).toBe(22500);
     expect(moveHome(initial, 'loft').state).toBe(initial);
 
     // Both routes earn their budget from the same activities.

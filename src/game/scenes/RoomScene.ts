@@ -243,6 +243,7 @@ export class RoomScene extends Phaser.Scene {
     const isAway = Boolean(snap.activeCategory && location !== 'home');
     const following = isAway && location !== 'home' && snap.cameraMode === 'follow_athlete';
     this.game.canvas.dataset.home = snap.home;
+    this.game.canvas.dataset.decor = snap.decorSprite;
     this.roomContainer.setVisible(!following);
     this.followContainer.setVisible(following);
     this.heroImg.setVisible(!isAway);
