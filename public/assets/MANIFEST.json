@@ -134,6 +134,24 @@
       "height": 48,
       "source": "Original integer-grid mentor portrait.",
       "license": "Original project art"
+    },
+    {
+      "id": "w11_champions_arena",
+      "type": "code-authored-pixel-svg",
+      "path": "/assets/w11/champions-arena.svg",
+      "width": 576,
+      "height": 448,
+      "source": "Original integer-grid indoor arena scene.",
+      "license": "Original project art"
+    },
+    {
+      "id": "w11_rafi",
+      "type": "code-authored-pixel-svg",
+      "path": "/assets/w11/rafi.svg",
+      "width": 48,
+      "height": 48,
+      "source": "Original integer-grid veteran mentor portrait.",
+      "license": "Original project art"
     }
   ],
   "excludedFromProductionBundle": [

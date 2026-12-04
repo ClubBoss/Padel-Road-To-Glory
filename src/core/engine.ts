@@ -12,7 +12,7 @@
 
 import type { ActivityDef } from './types';
 import { LOB_PERK_ID, settleTargetedPractice } from './builds/techniquePractice';
-import { COASTAL_EXCHANGE, worldActivityBlocker } from './world/worldJourney';
+import { COASTAL_EXCHANGE, ARENA_EXCHANGE, worldActivityBlocker } from './world/worldJourney';
 import { HOMES, homeId } from './progression/housing';
 import {
   ACTIVITIES_CATALOG,
@@ -442,6 +442,7 @@ function settleActiveActivity(
   const nextStory = {
     ...(pairSession?recordPairProgress(state.story,active.partnerIdAtStart??state.selectedPartnerId,'session'):state.story),
     ...(!wasPartial&&safeUnits===totalUnits&&act.id===COASTAL_EXCHANGE?{coastalAcademyVisited:true as const}:{}),
+    ...(!wasPartial&&safeUnits===totalUnits&&act.id===ARENA_EXCHANGE?{championsArenaVisited:true as const}:{}),
     completedWorkShifts:
       state.story.completedWorkShifts + (!wasPartial && act.category === 'work' ? 1 : 0),
     completedTrainingSessions:
