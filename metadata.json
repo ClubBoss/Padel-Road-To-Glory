@@ -1,0 +1,8 @@
+{
+  "name": "Padel: Road to Glory",
+  "description": "A cozy mobile-first incremental padel career RPG. Manage your daily life, study, room upgrades, and tactical builds while watching deterministic padel competitions.",
+  "requestFramePermissions": [],
+  "majorCapabilities": [
+    "MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"
+  ]
+}

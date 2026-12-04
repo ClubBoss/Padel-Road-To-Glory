@@ -1,0 +1,63 @@
+{
+  "project": "Poker Life: Zero to Legend",
+  "version": "0.4.0",
+  "shippedAssets": {
+    "roomSpritesPng": {
+      "manifest": "public/assets/sprites/manifest.json",
+      "directory": "public/assets/sprites/",
+      "count": 29,
+      "type": "original-build-time-pixel-art-png",
+      "status": "shipped-primary",
+      "tierCoverage": {
+        "tier1DedicatedSlots": ["bed", "desk", "chair", "computer", "decor"],
+        "tier2DedicatedSlots": ["bed", "desk", "chair", "computer", "decor"],
+        "tier3DedicatedSlots": ["decor"],
+        "tier3SharedTier2Silhouettes": ["bed", "desk", "chair", "computer"]
+      },
+      "notes": "29 verified local RGBA PNG assets (isometric room shell, dedicated Tier 1 & Tier 2 sprites for all 5 slots, dedicated Tier 3 decor_t3.png, 4 expressive protagonist poses, 4 off-home Smalltown vignettes, parcel box, and 8 character portraits). Mapped truthfully via src/game/assets/spriteCatalog.ts; Tier 3 bed/desk/chair/computer currently share Tier 2 silhouettes with finish differentiation. Zero runtime generative APIs."
+    },
+    "roomProceduralFallback": {
+      "source": "src/game/assets/pixelRoomRenderer.ts",
+      "type": "original-procedural-pixel-art-fallback",
+      "status": "fallback-only",
+      "notes": "Retained as automatic fallback if any local PNG sprite fails to load in offline/restricted contexts."
+    },
+    "tableScene": {
+      "source": "src/game/scenes/TableScene.ts",
+      "type": "original-procedural-canvas-vector",
+      "status": "shipped",
+      "notes": "Heads-Up and 6-max felt poker broadcast renderer with seat portraits, dealer puck, chip stacks, cards, and action cues."
+    },
+    "audio": {
+      "source": "src/adapters/audio/soundFx.ts",
+      "type": "original-web-audio-synth",
+      "status": "shipped",
+      "notes": "Optional synthesized Web Audio tones with mute toggle; zero third-party audio files."
+    }
+  },
+  "referenceOnlyExcludedFromDist": {
+    "path": "public/assets/aistudio/",
+    "excludedBy": "vite.config.ts (exclude-aistudio-reference-attachments plugin)",
+    "notes": "Session design prompts and visual reference images kept in workspace for engineering reference only; never loaded by runtime code and stripped from production dist/."
+  },
+  "fonts": [
+    {
+      "family": "Fraunces",
+      "fallback": "Georgia, Cambria, serif",
+      "license": "SIL Open Font License 1.1",
+      "delivery": "Google Fonts stylesheet with local system serif fallback"
+    },
+    {
+      "family": "Plus Jakarta Sans",
+      "fallback": "system-ui, -apple-system, BlinkMacSystemFont, sans-serif",
+      "license": "SIL Open Font License 1.1",
+      "delivery": "Google Fonts stylesheet with local system sans fallback"
+    },
+    {
+      "family": "JetBrains Mono",
+      "fallback": "ui-monospace, SFMono-Regular, Menlo, monospace",
+      "license": "SIL Open Font License 1.1",
+      "delivery": "Google Fonts stylesheet with local system monospace fallback"
+    }
+  ]
+}
