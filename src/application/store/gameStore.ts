@@ -436,7 +436,8 @@ export const useGameStore = create<GameStoreState>((set, get) => ({
         recordDiagnostic('feature_unlocked', `total=${next.discovery.unlockedIds.length}`, nowMs);
       }
 
-      scheduleSave(get, set);
+      // Commit meaningful activity/delivery completions promptly, rather than waiting for the routine debounce.
+      scheduleSave(get, set, Boolean(next.lastActivityReceipt && next.lastActivityReceipt.receiptId !== prevReceiptId) || next.ownedItemIds.length > prevOwnedCount);
     }
   },
 

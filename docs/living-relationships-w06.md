@@ -5,3 +5,5 @@ Track actual competitive league/cup matches, wins and fully completed joint dril
 Save schema 3 additive optional history, bounded to catalog partners; counts cannot exceed global training or competition totals. No retroactive fabricated sessions. Full old-save compatibility tests and actual browser coverage required.
 
 Personal projects: optional persisted focus after first season, with three derived milestones for home, training base and one shared pair. No duplicate XP or cash; existing installed equipment and specialist drill benefits provide the actual incentive. No forced purchases or selection. Unit ownership fixture tests calculation only; production purchasing remains existing delivery engine. Browser checks partner training and earned drill using qualified league fixture.
+
+QA caught an immediate reload before the activity save debounce. Completion and installed-delivery writes now bypass that debounce. Browser waits for actual persisted session count and project ID before reload, then verifies both. This reduces the unsaved window but does not claim crash-proof synchronous persistence; existing asynchronous storage and cross-tab lease behavior remain.

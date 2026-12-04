@@ -364,14 +364,27 @@ try {
     await pairPage.getByText(/Up Next Queue/).waitFor();
     await pairPage.clock.fastForward(25000);
     await pairPage.getByTestId('primary-action-cta').waitFor();
+    await pairPage.getByTestId('last-activity-receipt').getByText('Mateo: Overhead patterns',{exact:true}).waitFor();
+    await pairPage.waitForFunction(()=>JSON.parse(localStorage.getItem('padel_road_to_glory_save_v1')??'{}').state?.story?.pairHistory?.partner_mateo?.sessions===3);
+    // Personal project UI uses actual shared history.
+    await pairPage.getByTestId('home-quick-goals').click();
+    const projects=pairPage.getByTestId('personal-projects');
+    await projects.locator('summary').click();
+    await pairPage.getByTestId('project-doubles').click();
+    assert.equal(await pairPage.getByTestId('project-doubles').getAttribute('aria-pressed'),'true');
+    await audit('personal-projects',pairPage);
+    await pairPage.screenshot({path:evidence+'/21-personal-projects.png',fullPage:true});
+    await pairPage.waitForFunction(()=>JSON.parse(localStorage.getItem('padel_road_to_glory_save_v1')??'{}').state?.story?.personalProject==='doubles');
     await pairPage.reload({waitUntil:'networkidle'});
+    await nav.getByRole('button',{name:/Home/i}).click();
+    assert.match(await pairPage.getByTestId('selected-personal-project').innerText(),/Complete/);
     await nav.getByRole('button',{name:/Town/i}).click();
     await pairPage.getByRole('tab',{name:/Club People/}).click();
     await history.locator('summary').click();
     assert.match(await history.innerText(),/3 joint sessions/);
     console.log('Earned partner drill and recorded joint sessions persisted after reload.');
   }finally{await pairPage.close();}
-  assert.equal(accessibility.length,13);
+  assert.equal(accessibility.length,14);
   const prohibited = accessibility.flatMap(s => s.violations.filter(v=>v.id==='aria-prohibited-attr').map(v=>({screen:s.name,...v})));
   assert.deepEqual(prohibited, [], 'ARIA prohibited attribute regression');
   assert.deepEqual(errors, []);
