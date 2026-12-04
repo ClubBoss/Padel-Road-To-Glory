@@ -5,6 +5,7 @@ import { addCareerXp } from '../engine';
 import { applyReadinessDelta } from '../needs/needs';
 import type { AthleteState, PrimaryAxes } from '../types';
 import { oppositePair, type MatchPlan } from './rallyTrace';
+import { validShortSet } from './scoreValidation';
 import { simulatePracticeMatch, type PracticeMatch } from './practiceMatch';
 
 export const LOCAL_FIXTURES = [
@@ -135,6 +136,7 @@ export function isLeagueProgress(value: unknown): value is LeagueProgress {
       const final = trace.strokes[trace.strokes.length - 1]!;
       if (trace.finish === 'error' ? (event.shotType !== 'unforced_error' || final.pair !== oppositePair(event.winningPair)) : (final.pair !== event.winningPair || final.shot !== event.shotType)) return false;
     }
+    if (!validShortSet(m.events)) return false;
     const last = m.events[m.events.length - 1]!;
     if (last.winningPair !== m.winner || JSON.stringify(last.scoreAfter) !== JSON.stringify(m.finalScore)) return false;
     const won = m.winner === 'player_pair';
