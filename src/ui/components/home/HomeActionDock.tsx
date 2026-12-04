@@ -13,6 +13,7 @@ import { useGameStore } from '../../../application/store/gameStore';
 import { ACTIVITIES_CATALOG } from '../../../content/catalogs/gameCatalog';
 import {
   selectBusyManagementRecommendations,
+  selectIdleAlternatives,
   selectPrimaryRecommendation,
   type RecommendationCommand,
 } from '../../../core/discovery/recommendation';
@@ -40,6 +41,7 @@ export function HomeActionDock({
   const isBusy = Boolean(state.activeActivity);
   const primary = selectPrimaryRecommendation(state, nowMs);
   const busyOptions = selectBusyManagementRecommendations(state);
+  const alternatives = selectIdleAlternatives(state, primary);
 
   const runCommand = (cmd: RecommendationCommand) => {
     switch (cmd.type) {
@@ -104,7 +106,7 @@ export function HomeActionDock({
           <div className="flex items-start justify-between gap-2">
             <div className="min-w-0">
               <div className="text-[11px] font-semibold text-[#E8A449] truncate">
-                {primary.eyebrow}
+                Suggested · {primary.eyebrow}
               </div>
               <h2 className="text-sm font-bold text-[#F5EFE6] leading-snug mt-0.5 truncate">
                 {primary.title}
@@ -136,6 +138,21 @@ export function HomeActionDock({
             </button>
           </div>
 
+          {alternatives.length > 0 && (
+            <div className="flex flex-col gap-1.5">
+              <div className="text-[11px] text-[#B5ABA0]">Or choose your own plan</div>
+              <div className="grid grid-cols-2 gap-1.5">
+                {alternatives.map(option => (
+                  <button key={option.id} type="button" data-testid={`home-alternative-${option.id}`}
+                    onClick={() => runCommand(option.command)}
+                    className="min-h-[44px] rounded-xl px-2.5 py-1.5 border border-[#FFE8C8]/15 bg-[#171521] text-left">
+                    <div className="text-xs font-semibold text-[#F5EFE6]">{option.label}</div>
+                    <div className="text-[11px] text-[#B5ABA0]">{option.detail}</div>
+                  </button>
+                ))}
+              </div>
+            </div>
+          )}
           <div className="grid grid-cols-3 gap-1.5 pt-0.5">
             <button
               type="button"

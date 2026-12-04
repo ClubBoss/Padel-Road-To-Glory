@@ -4,6 +4,7 @@
  */
 
 import { ACTIVITIES_CATALOG, EQUIPMENT_CATALOG } from '../../content/catalogs/gameCatalog';
+import { canStartActivity } from '../engine';
 import { formatCashCents } from '../economy/ledger';
 import { getNextImprovementPreview } from '../progression/effects';
 import type { AthleteState } from '../types';
@@ -181,6 +182,36 @@ export function selectPrimaryRecommendation(
     ctaLabel: `Start ${shift.shortLabel}`,
     command: { type: 'start_activity', activityId: shift.id },
   };
+}
+
+/** Two optional, immediately available alternatives; never gate the player behind the recommendation. */
+export function selectIdleAlternatives(state: AthleteState, primary: PrimaryRecommendation): BusyManagementOption[] {
+  if (state.activeActivity) return [];
+  const options: BusyManagementOption[] = [];
+  const primaryActivity = primary.command.type === 'start_activity' ? primary.command.activityId : null;
+  const addActivity = (id: string, label: string, detail: string) => {
+    if (id === primaryActivity || !canStartActivity(state, id).allowed) return;
+    options.push({ id, label, detail, command: { type: 'start_activity', activityId: id } });
+  };
+  if (isFeatureUnlocked(state, 'court_preview') && !(primary.command.type === 'navigate' && primary.command.tab === 'court')) {
+    options.push({ id: 'practice', label: 'Play a set', detail: 'Test your current build', command: { type: 'navigate', tab: 'court' } });
+  }
+  if (state.readiness.energy < 55 || state.readiness.fatigue >= 35) {
+    addActivity('rest_bed_recovery', 'Recover', 'Restore energy');
+    addActivity('rest_stretch_walk', 'Stretch', 'Ease fatigue');
+  }
+  if (state.readiness.nutrition < 45) addActivity('eat_pantry_bowl', 'Eat', 'Refuel for free');
+  if (primaryActivity && ACTIVITIES_CATALOG[primaryActivity]?.category === 'work') {
+    addActivity('train_wall_drills', 'Technique', 'Build control for free');
+    addActivity('train_strength_circuit', 'Strength', 'Build overhead power');
+    addActivity('train_park_run', 'Footwork', 'Build defensive agility');
+  } else {
+    addActivity('work_cafe_shift', 'Earn cash', 'Cafe shift');
+    addActivity('train_wall_drills', 'Technique', 'Build control for free');
+    addActivity('train_park_run', 'Footwork', 'Build defensive agility');
+    addActivity('train_strength_circuit', 'Strength', 'Build overhead power');
+  }
+  return options.slice(0, 2);
 }
 
 /**
