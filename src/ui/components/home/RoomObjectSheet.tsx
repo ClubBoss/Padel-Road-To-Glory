@@ -172,7 +172,7 @@ export function RoomObjectSheet({
     training_gear: {
       title: 'Home Training Corner',
       itemId: state.equippedItems.training_gear,
-      actions: ['train_strength_circuit', 'rest_stretch_walk'],
+      actions: ['train_home_ball_control', 'train_strength_circuit', 'rest_stretch_walk'],
     },
     desk: {
       title: 'Tactics & Grip Desk',

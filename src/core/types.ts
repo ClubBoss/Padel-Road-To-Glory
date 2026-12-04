@@ -145,6 +145,7 @@ export interface ActivityCompletionReceipt {
   cashEarnedCents: number;
   careerXpEarned: number;
   skillXpEarned: Partial<Record<SkillId, number>>;
+  techniquePracticeEarned?: number;
   reputationEarned: number;
   needsDelta: Partial<ReadinessState>;
   queuedNextActivityName?: string;

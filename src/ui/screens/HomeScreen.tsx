@@ -157,6 +157,7 @@ export function HomeScreen() {
           </span>
         </div>
       )}
+      {!state.activeActivity && receipt && (receipt.techniquePracticeEarned ?? 0) > 0 && <p role="status" className="mx-3 text-xs text-[#C6BCB0]">Precision Lob: +{receipt.techniquePracticeEarned} practice progress. Check Athlete techniques.</p>}
 
       {/* Primary Action Dock / Busy Management & Queue */}
       <HomeActionDock

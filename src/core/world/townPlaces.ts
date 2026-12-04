@@ -4,7 +4,7 @@ import { isFeatureUnlocked } from '../discovery/discovery';
 import type { AthleteState } from '../types';
 
 export const TOWN_PLACES = [
-  { id: 'home', name: 'Home', subtitle: 'Rest and refuel', activities: ['rest_bed_recovery', 'eat_pantry_bowl', 'train_strength_circuit'], feature: 'room_home' },
+  { id: 'home', name: 'Home', subtitle: 'Rest and refuel', activities: ['rest_bed_recovery', 'eat_pantry_bowl', 'train_strength_circuit', 'train_home_ball_control'], feature: 'room_home' },
   { id: 'cafe', name: 'Cafe', subtitle: 'Earn and eat', activities: ['work_cafe_shift', 'eat_recovery_meal'], feature: 'work_and_needs' },
   { id: 'gym', name: 'Gym', subtitle: 'Build power', activities: ['train_explosive_gym'], feature: 'training_drills' },
   { id: 'park', name: 'Park', subtitle: 'Footwork and mobility', activities: ['train_park_run', 'rest_stretch_walk', 'train_agility_ladder'], feature: 'training_drills' },

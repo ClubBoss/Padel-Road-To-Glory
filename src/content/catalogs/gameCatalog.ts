@@ -200,6 +200,28 @@ export const ACTIVITIES_CATALOG: Record<string, ActivityDef> = {
     zeroCashSafe: false,
   },
 
+  train_home_ball_control: {
+    id: 'train_home_ball_control',
+    name: 'Home Ball Control',
+    shortLabel: 'Ball Control',
+    category: 'training',
+    trainingFocus: 'technical',
+    location: 'home',
+    description: 'Gentle racket control and shadow swings in a small space. Builds lob foundations, not full-court technique.',
+    durationSec: 16,
+    discreteUnits: 4,
+    costCents: 0,
+    basePayCents: 0,
+    careerXp: 12,
+    reputationGain: 0,
+    readinessDelta: { energy: -8, nutrition: -5, morale: 3, fatigue: 4 },
+    skillXp: { court_technique: 12 },
+    primaryAxisBoostHint: 'control',
+    minEnergyRequired: 8,
+    maxFatigueAllowed: 88,
+    zeroCashSafe: true,
+  },
+
   // --- STRENGTH TRAINING ---
   train_strength_circuit: {
     id: 'train_strength_circuit',
@@ -724,6 +746,18 @@ export const PERKS_CATALOG: Record<string, PerkDef> = {
     tradeoffSummary: 'Needs steady Control — mistimed chiquitas pop up as easy volleys.',
     counterplay: 'Countered by agile volleyers taking the ball early off the bounce.',
     prerequisiteSkill: { skill: 'court_technique', level: 2 },
+  },
+  perk_precision_lob: {
+    id: 'perk_precision_lob',
+    name: 'Precision Lob',
+    archetype: 'technical_controller',
+    capacityCost: 2,
+    cooldownPoints: 4,
+    triggerContext: 'In a lob point context',
+    effectSummary: 'Improves the chance of winning a point in a lob context; mastery strengthens this effect.',
+    tradeoffSummary: 'Uses two capacity slots that could support a different situation.',
+    counterplay: 'Strong overhead opponents can still win lob points.',
+    prerequisiteAxis: { axis: 'control', value: 6 },
   },
 };
 

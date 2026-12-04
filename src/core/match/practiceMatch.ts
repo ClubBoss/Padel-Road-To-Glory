@@ -32,7 +32,7 @@ const skill = {
   smash: 'power_hitting', glass_return: 'footwork_speed',
 } as const;
 const perkContext: Record<Context, string | undefined> = {
-  serve: undefined, lob: undefined, bandeja: 'perk_patient_bandeja',
+  serve: undefined, lob: 'perk_precision_lob', bandeja: 'perk_patient_bandeja',
   vibora: 'perk_vibora_bite', volley: 'perk_net_poach', chiquita: 'perk_chiquita_setup',
   smash: undefined, glass_return: 'perk_glass_retriever',
 };

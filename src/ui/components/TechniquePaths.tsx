@@ -4,6 +4,8 @@ import { useGameStore } from '../../application/store/gameStore';
 import { getAllPerksByArchetype, getLoadoutCapacityUsed, isPerkUnlocked } from '../../core/builds/builds';
 import { MASTERY_MAX, MASTERY_THRESHOLD } from '../../core/builds/mastery';
 import type { ArchetypeId } from '../../core/types';
+import { HOME_CONTROL_DRILL, LOB_PERK_ID, LOB_LEARNING_TARGET, LOB_HOME_LIMIT, lobPracticeProgress } from '../../core/builds/techniquePractice';
+import { canStartActivity } from '../../core/engine';
 
 const PATHS = [
   { id: 'power_attacker', axis: 'power', name: 'Power', color: '#E37A74', Icon: Flame },
@@ -17,6 +19,9 @@ export function TechniquePaths() {
   const equip = useGameStore(s => s.cmdEquipPerk);
   const unequip = useGameStore(s => s.cmdUnequipPerk);
   const locked = useGameStore(s => s.futureSchemaLocked || s.multiTabConflict || s.careerMatchSaving);
+  const startActivity = useGameStore(s => s.cmdStartActivity);
+  const queueActivity = useGameStore(s => s.cmdQueueActivity);
+  const setActiveTab = useGameStore(s => s.setActiveTab);
   const used = getLoadoutCapacityUsed(state);
   const grouped = getAllPerksByArchetype();
   const [path, setPath] = useState<ArchetypeId>('power_attacker');
@@ -53,6 +58,18 @@ export function TechniquePaths() {
                 {equipped?'Unequip':learned?'Equip':'Learn'}
               </button>
             </div>
+            {perk.id===LOB_PERK_ID&&!learned&&<div className="rounded-lg border border-[#FFE8C8]/15 p-2 flex flex-col gap-2">
+              <p className="text-xs text-[#C6BCB0]">Control {state.axes.control}/6. Practice {lobPracticeProgress(state)}/{LOB_LEARNING_TARGET} units. Home contributes up to {LOB_HOME_LIMIT}; court drills can finish learning.</p>
+              <div role="meter" aria-label="Lob learning effort" aria-valuemin={0} aria-valuemax={LOB_LEARNING_TARGET} aria-valuenow={lobPracticeProgress(state)} className="h-2 rounded-full bg-[#29243C] overflow-hidden"><div className="h-full bg-[#7AB8EC]" style={{width:lobPracticeProgress(state)/LOB_LEARNING_TARGET*100+'%'}}/></div>
+            </div>}
+            {perk.id===LOB_PERK_ID&&(!learned||!maxed)&&<div className="grid grid-cols-2 gap-2">
+              {[[HOME_CONTROL_DRILL,'Home control'],['train_wall_drills','Court wall']].filter(([id])=>id!==HOME_CONTROL_DRILL||(!learned&&lobPracticeProgress(state)<LOB_HOME_LIMIT)).map(([id,label])=>{
+                const activityId=id!;
+                const busy=Boolean(state.activeActivity);
+                const allowed=busy?state.activityQueue.length<2:canStartActivity(state,activityId).allowed;
+                return <button key={activityId} type="button" disabled={locked||!allowed} onClick={()=>{if(busy)queueActivity(activityId);else startActivity(activityId);setActiveTab('home');}} className="padel-control rounded-lg min-h-[44px] p-2 text-xs font-semibold disabled:opacity-50">{busy?'Queue ':'Train '}{label}</button>;
+              })}
+            </div>}
             {!available.unlocked&&<p className="text-xs text-[#E3A19A]">{available.reason}</p>}
             {learned&&!equipped&&full&&<p className="text-xs text-[#C6BCB0]">Free capacity by unequipping another technique.</p>}
             {learned&&progress&&<div className="text-xs text-[#C6BCB0]">Mastery Lv {progress.level}{maxed?' / Max':' / '+progress.xp+'/'+MASTERY_THRESHOLD}
