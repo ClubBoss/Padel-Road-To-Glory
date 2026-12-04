@@ -1,5 +1,6 @@
 import type { MatchScoreEvent } from './contracts';
 import type { Mulberry32Rng } from '../../adapters/rng/prng';
+import type { ReturnSetup } from './returnSetup';
 
 export type RallyPair = MatchScoreEvent['winningPair'];
 export type RallyShot = Exclude<MatchScoreEvent['shotType'], 'unforced_error'> | 'return';
@@ -31,7 +32,7 @@ export function chooseRallyContext(rng: Mulberry32Rng, plan: MatchPlan): RallyCo
   return 'glass_return';
 }
 export function buildRallyTrace(rng: Mulberry32Rng, server: RallyPair, context: RallyContext,
-  winner: RallyPair, error: boolean): RallyTrace {
+  winner: RallyPair, error: boolean, returnSetup?: ReturnSetup): RallyTrace {
   const finisher = error ? oppositePair(winner) : winner;
   const serveFrom: RallyZone = rng.next() < 0.5 ? 'left_back' : 'right_back';
   const strokes: RallyStroke[] = [{ pair: server, from: serveFrom, to: oppositeZone(serveFrom), shot: 'serve' }];
@@ -39,12 +40,14 @@ export function buildRallyTrace(rng: Mulberry32Rng, server: RallyPair, context: 
   const terminal: RallyContext = context === 'serve' ? 'volley' : context;
   // Alternating strokes; the final actor is always the winning pair or the pair that errs.
   let count = 3 + rng.nextInt(0, 5);
+  if(returnSetup?.transition)count=Math.max(5,count);
   if ((count % 2 === 1 ? server : oppositePair(server)) !== finisher) count++;
   let pair = oppositePair(server);
   for (let i = 1; i < count; i++) {
     const last = i === count - 1;
     const beforeLast = i === count - 2;
     const shot: RallyShot = last ? terminal : i === 1 ? 'return'
+      : i===2&&returnSetup?.transition ? returnSetup.transition.response
       : beforeLast && ['bandeja', 'vibora', 'smash'].includes(terminal) ? 'lob'
       : beforeLast && terminal === 'glass_return' ? 'volley'
       : i % 3 === 0 ? 'lob' : 'volley';
@@ -55,6 +58,7 @@ export function buildRallyTrace(rng: Mulberry32Rng, server: RallyPair, context: 
       to = to.startsWith('left') ? 'left_back' : 'right_back';
     }
     if (beforeLast && terminal === 'volley') to = to.startsWith('left') ? 'left_net' : 'right_net';
+    if(i===1&&returnSetup) to=(to.startsWith('left')?'left_':'right_')+(returnSetup.quality==='deep'?'back':'net') as RallyZone;
     strokes.push({ pair, from, to, shot });
     pair = oppositePair(pair);
   }

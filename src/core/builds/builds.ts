@@ -5,6 +5,7 @@
 
 import { PERKS_CATALOG } from '../../content/catalogs/gameCatalog';
 import type { AthleteState, PerkDef } from '../types';
+import { techniqueLearningTarget, techniquePracticeProgress } from './techniquePractice';
 
 export function isPerkUnlocked(
   state: AthleteState,
@@ -37,7 +38,24 @@ export function isPerkUnlocked(
     }
   }
 
+  if (perk.prerequisitePerk) {
+    const { id, level } = perk.prerequisitePerk;
+    const current = state.perkMastery[id]?.level ?? 0;
+    if (current < level) return { unlocked: false, reason: 'Requires ' + PERKS_CATALOG[id]?.name + ' mastery Lv ' + level + ' (currently ' + current + ').' };
+  }
+  const target = techniqueLearningTarget(perkId);
+  if (techniquePracticeProgress(state, perkId) < target) {
+    return { unlocked: false, reason: 'Practice effort: ' + techniquePracticeProgress(state, perkId) + '/' + target + '. Choose a relevant training route.' };
+  }
   return { unlocked: true };
+}
+
+/** Learn independently of the active loadout, using existing prerequisites. */
+export function learnPerk(state: AthleteState, perkId: string): { state: AthleteState; error?: string } {
+  const eligibility = isPerkUnlocked(state, perkId);
+  if (!eligibility.unlocked) return { state, error: eligibility.reason ?? 'Technique not available.' };
+  if ((state.perkMastery[perkId]?.level ?? 0) >= 1) return { state };
+  return { state: { ...state, perkMastery: { ...state.perkMastery, [perkId]: { level: 1, xp: 0 } } } };
 }
 
 export function getLoadoutCapacityUsed(state: AthleteState): number {
@@ -74,7 +92,7 @@ export function equipPerk(
         ...state.loadout,
         equippedPerkIds: [...state.loadout.equippedPerkIds, perkId],
       },
-      perkMastery: state.perkMastery[perkId]
+      perkMastery: (state.perkMastery[perkId]?.level ?? 0) >= 1
         ? state.perkMastery
         : { ...state.perkMastery, [perkId]: { level: 1, xp: 0 } },
     },
@@ -109,4 +127,12 @@ export function getAllPerksByArchetype(): Record<PerkDef['archetype'], PerkDef[]
     grouped[perk.archetype].push(perk);
   }
   return grouped;
+}
+
+/** Roots are independent; only catalog prerequisites create a visible edge. */
+export function getTechniqueBranches(archetype: PerkDef['archetype']): { root: PerkDef; children: PerkDef[] }[] {
+  const nodes = getAllPerksByArchetype()[archetype];
+  const ids = new Set(nodes.map(p => p.id));
+  return nodes.filter(p => !p.prerequisitePerk || !ids.has(p.prerequisitePerk.id))
+    .map(root => ({ root, children: nodes.filter(p => p.prerequisitePerk?.id === root.id) }));
 }

@@ -11,6 +11,7 @@
  */
 
 import type { ActivityDef } from './types';
+import { LOB_PERK_ID, settleTargetedPractice } from './builds/techniquePractice';
 import { HOMES, homeId } from './progression/housing';
 import {
   ACTIVITIES_CATALOG,
@@ -307,7 +308,7 @@ export function getActiveActivityProgressMetrics(
   };
 }
 
-function addSkillXp(
+export function addSkillXp(
   skills: SkillsState,
   additions: Partial<Record<SkillId, number>>,
 ): SkillsState {
@@ -418,6 +419,7 @@ function settleActiveActivity(
 
   const nextReadiness = applyReadinessDelta(state.readiness, appliedDelta);
   const nextSkills = addSkillXp(state.skills, skillXpEarned);
+  const techniquePractice = settleTargetedPractice(state, act.id, safeUnits);
   const careerUp = addCareerXp(
     state.careerLevel,
     state.careerXp,
@@ -457,6 +459,8 @@ function settleActiveActivity(
     cashEarnedCents,
     careerXpEarned,
     skillXpEarned,
+    ...(Object.keys(techniquePractice.gains).length ? { techniquePracticeGains: techniquePractice.gains } : {}),
+    ...(techniquePractice.gains[LOB_PERK_ID] ? { techniquePracticeEarned: techniquePractice.gains[LOB_PERK_ID] } : {}),
     reputationEarned: repGain,
     needsDelta: appliedDelta,
   };
@@ -466,6 +470,7 @@ function settleActiveActivity(
     economy: nextEconomy,
     readiness: nextReadiness,
     skills: nextSkills,
+    perkMastery: techniquePractice.perkMastery,
     careerLevel: careerUp.careerLevel,
     careerXp: careerUp.careerXp,
     unspentAxisPoints: careerUp.unspentAxisPoints,

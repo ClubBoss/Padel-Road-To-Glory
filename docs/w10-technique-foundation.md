@@ -1,0 +1,7 @@
+# W10 — technique foundation (candidate)
+
+Stacked on W09 d404c01de7a04268d7f26f148d0f4729ea62f942. A deliberately small reversible slice, not completion of W10. Existing six techniques, existing prerequisites and capacity, independent learning action, three selectable paths, mastery earned from real competitive perk activation (up to 3 XP per technique per settled match, 12 XP per rank, cap 5). Existing mastery data and existing simulation coefficient reused. Practice/replay never award mastery; both league and cup settlement use the existing once-only persistence guards. No new currency, no changed save format, no hard class, no new simulation or paid content. Existing direct equip command remains backward-compatible.
+
+Design research: Punch Club 2 (schools and preparation), EA FC 26 (readable sports requirements/signatures), TopSpin 2K25 (coaches and sports skills), Hades (cross-path combinations), Witcher 3 (learned vs equipped), Horizon Forbidden West (distinct visual paths), Idle Slayer (future goals). Current UI is a compact path selector, not final graph. Later compare branching skill prerequisites, mastery from relevant training, mentors, causal shot effects, real synergy/counterplay and optional signature techniques. Current match model is still contextual probability, not a full shot simulator. No human or native-device validation claimed.
+
+Atlas: RPG-01/02/03 PARTIAL; MATCH-01/04 and BAL-01 remain open. CI pending at publication. No merge or deployment.

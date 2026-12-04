@@ -17,7 +17,7 @@ import {
   type StorageAdapter,
 } from '../../adapters/storage/saveStorage';
 import { ACTIVITIES_CATALOG, EQUIPMENT_CATALOG, PARTNERS_CATALOG } from '../../content/catalogs/gameCatalog';
-import { equipPerk, unequipPerk } from '../../core/builds/builds';
+import { equipPerk, learnPerk, unequipPerk } from '../../core/builds/builds';
 import {
   cancelDeliveryOrder,
   equipOwnedItem,
@@ -116,6 +116,7 @@ interface GameStoreState {
   cmdCancelDelivery: (orderId: string) => void;
   cmdEquipOwnedItem: (itemId: string) => void;
   cmdAllocateAxis: (axis: PrimaryAxisId) => void;
+  cmdLearnPerk: (perkId: string) => void;
   cmdEquipPerk: (perkId: string) => void;
   cmdUnequipPerk: (perkId: string) => void;
   cmdSelectPartner: (partnerId: string) => void;
@@ -727,6 +728,18 @@ export const useGameStore = create<GameStoreState>((set, get) => ({
     publishRoomSnapshot(res.state, get().nowMs, get().roomCameraMode);
     get().pushToast(`+1 Permanent ${axis.charAt(0).toUpperCase() + axis.slice(1)}`, 'success');
     scheduleSave(get, set);
+  },
+
+  cmdLearnPerk: (perkId) => {
+    if (isWriteLocked(get)) return;
+    const before = get().state;
+    const res = learnPerk(before, perkId);
+    if (res.error) { get().pushToast(res.error, 'warn'); return; }
+    if (res.state === before) return;
+    soundFx.playTone('tap');
+    set({ state: res.state });
+    scheduleSave(get, set);
+    get().pushToast('Technique learned. Equip it for your next match.', 'success');
   },
 
   cmdEquipPerk: (perkId) => {

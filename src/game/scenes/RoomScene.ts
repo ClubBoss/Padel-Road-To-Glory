@@ -269,6 +269,9 @@ export class RoomScene extends Phaser.Scene {
     } else if (snap.activeCategory === 'food') {
       this.heroImg.setPosition(308, 365);
       this.frames = ['eat', 'eat_sip'];
+    } else if (snap.activeActivityId === 'train_home_ball_control') {
+      this.heroImg.setPosition(305, 360);
+      this.frames = ['ready', 'swing', 'reset'];
     } else if (snap.activeCategory === 'training') {
       this.heroImg.setPosition(390, 360);
       this.frames = ['study', 'idle'];
