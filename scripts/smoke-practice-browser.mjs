@@ -10,6 +10,25 @@ const evidence = process.env.SMOKE_EVIDENCE_DIR ?? 'artifacts/practice';
 await mkdir(evidence, { recursive: true });
 const browser = await chromium.launch({ headless: true, args: ['--enable-unsafe-swiftshader'] });
 try {
+  // A real fresh player, without skipping discovery or seeding a save.
+  const newcomer = await browser.newPage({viewport:{width:393,height:852}});
+  try {
+    await newcomer.clock.install();
+    await newcomer.goto(process.env.SMOKE_URL ?? 'http://127.0.0.1:4173',{waitUntil:'networkidle'});
+    await newcomer.locator('[data-start="true"]').click();
+    await newcomer.locator('[data-testid="room-phaser-host"][data-phaser-ready="true"]').waitFor();
+    await newcomer.getByTestId('home-alternative-train_wall_drills').click();
+    await newcomer.clock.fastForward(20000);
+    await newcomer.getByTestId('last-activity-receipt').waitFor();
+    await newcomer.getByTestId('primary-action-cta').getByText('Explore court').waitFor();
+    await newcomer.screenshot({path:evidence+'/00-training-first-choice.png',fullPage:true});
+    await newcomer.getByTestId('primary-action-cta').click();
+    await newcomer.getByTestId('start-career-fixture').click();
+    await newcomer.getByRole('button',{name:'See result',exact:true}).click();
+    await newcomer.getByTestId('career-receipt').waitFor();
+    await newcomer.screenshot({path:evidence+'/00-first-competitive-result.png',fullPage:true});
+    console.log('First-session training-first route passed without skipping discovery.');
+  } finally {await newcomer.close();}
   const page = await browser.newPage({ viewport: { width: 393, height: 852 } });
   page.setDefaultTimeout(20000);
   const errors = [];

@@ -95,7 +95,7 @@ export function HomeActionDock({
             type="button"
             onClick={cmdDismissStoppedQueueNotice}
             aria-label="Dismiss queue notice"
-            className="min-w-[32px] min-h-[32px] rounded-lg flex items-center justify-center text-[#B5ABA0] hover:text-[#F5EFE6]"
+            className="min-w-[44px] min-h-[44px] rounded-lg flex items-center justify-center text-[#B5ABA0] hover:text-[#F5EFE6]"
           >
             <X className="w-3.5 h-3.5" aria-hidden="true" />
           </button>
@@ -104,7 +104,7 @@ export function HomeActionDock({
 
       {routinesUnlocked(state) && !isBusy && state.activityQueue.length === 0 && (
         <details className="rounded-xl bg-[#1C1929] border border-[#FFE8C8]/12 px-3 py-2" data-testid="earned-routines">
-          <summary className="cursor-pointer min-h-[36px] text-sm font-semibold text-[#F5EFE6]">Training routines <span className="text-xs text-[#62BF94]">Unlocked</span></summary>
+          <summary className="cursor-pointer min-h-[44px] text-sm font-semibold text-[#F5EFE6]">Training routines <span className="text-xs text-[#62BF94]">Unlocked</span></summary>
           <p className="text-xs text-[#B5ABA0] mb-2">One recovery, one free meal and one drill. Stops after three activities or if requirements fail. No automatic spending.</p>
           <div className="grid grid-cols-3 gap-1.5">
             {ROUTINES.map(r => <button type="button" key={r.id} data-testid={'routine-' + r.id} onClick={() => cmdStartRoutine(r.id)}
@@ -170,7 +170,7 @@ export function HomeActionDock({
               type="button"
               data-testid="home-quick-upgrade"
               onClick={onOpenUpgrade}
-              className="min-h-[40px] px-2 rounded-xl bg-[#14121D] hover:bg-[#231F33] border border-[#FFE8C8]/10 text-[11px] font-semibold text-[#D4C9BC] inline-flex items-center justify-center gap-1.5"
+              className="min-h-[44px] px-2 rounded-xl bg-[#14121D] hover:bg-[#231F33] border border-[#FFE8C8]/10 text-[11px] font-semibold text-[#D4C9BC] inline-flex items-center justify-center gap-1.5"
             >
               <ShoppingBag className="w-3.5 h-3.5 text-[#E8A449] shrink-0" aria-hidden="true" />
               <span className="truncate">Gear</span>
@@ -179,7 +179,7 @@ export function HomeActionDock({
               type="button"
               data-testid="home-quick-goals"
               onClick={onOpenGoals}
-              className="min-h-[40px] px-2 rounded-xl bg-[#14121D] hover:bg-[#231F33] border border-[#FFE8C8]/10 text-[11px] font-semibold text-[#D4C9BC] inline-flex items-center justify-center gap-1.5"
+              className="min-h-[44px] px-2 rounded-xl bg-[#14121D] hover:bg-[#231F33] border border-[#FFE8C8]/10 text-[11px] font-semibold text-[#D4C9BC] inline-flex items-center justify-center gap-1.5"
             >
               <Target className="w-3.5 h-3.5 text-[#62BF94] shrink-0" aria-hidden="true" />
               <span className="truncate">Goals</span>
@@ -188,7 +188,7 @@ export function HomeActionDock({
               type="button"
               data-testid="home-quick-notes"
               onClick={onOpenFieldNotes}
-              className="min-h-[40px] px-2 rounded-xl bg-[#14121D] hover:bg-[#231F33] border border-[#FFE8C8]/10 text-[11px] font-semibold text-[#D4C9BC] inline-flex items-center justify-center gap-1.5"
+              className="min-h-[44px] px-2 rounded-xl bg-[#14121D] hover:bg-[#231F33] border border-[#FFE8C8]/10 text-[11px] font-semibold text-[#D4C9BC] inline-flex items-center justify-center gap-1.5"
             >
               <BookOpen className="w-3.5 h-3.5 text-[#7AB8EC] shrink-0" aria-hidden="true" />
               <span className="truncate">Guide</span>
@@ -208,7 +208,7 @@ export function HomeActionDock({
                 type="button"
                 data-testid="open-actions-sheet"
                 onClick={onOpenActions}
-                className="text-[#E8A449] font-semibold hover:underline"
+                className="min-h-[44px] px-2 text-[#E8A449] font-semibold hover:underline"
               >
                 {state.activityQueue.length >= 2 ? 'Edit Queue' : '+ Add Next'}
               </button>
@@ -235,7 +235,7 @@ export function HomeActionDock({
                         type="button"
                         onClick={() => cmdRemoveQueuedActivity(q.queueItemId)}
                         aria-label={`Remove ${act?.name ?? q.activityId} from queue`}
-                        className="min-w-[34px] min-h-[34px] rounded-lg flex items-center justify-center text-[#9A9086] hover:text-[#E37A74]"
+                        className="min-w-[44px] min-h-[44px] rounded-lg flex items-center justify-center text-[#9A9086] hover:text-[#E37A74]"
                       >
                         <Trash2 className="w-3.5 h-3.5" aria-hidden="true" />
                       </button>
