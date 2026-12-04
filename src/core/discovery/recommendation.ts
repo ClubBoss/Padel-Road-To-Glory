@@ -10,10 +10,12 @@ import { formatCashCents } from '../economy/ledger';
 import { getNextImprovementPreview } from '../progression/effects';
 import type { AthleteState } from '../types';
 import { isFeatureUnlocked } from './discovery';
+import { preparationPlan } from '../progression/preparation';
 import { worldJourney, COASTAL_EXCHANGE, ARENA_EXCHANGE } from '../world/worldJourney';
 
 export type RecommendationCommand =
   | { type: 'start_activity'; activityId: string }
+  | { type: 'start_preparation'; mode: 'fresh' }
   | { type: 'open_upgrade_sheet' }
   | { type: 'open_goals_sheet' }
   | { type: 'open_actions_sheet' }
@@ -228,6 +230,11 @@ export function selectIdleAlternatives(state: AthleteState, primary: PrimaryReco
     if (id === primaryActivity || !canStartActivity(state, id).allowed) return;
     options.push({ id, label, detail, command: { type: 'start_activity', activityId: id } });
   };
+  // Offer the existing finite plan only when it groups multiple steps and recovery is already relevant.
+  if (['recover_energy','flush_fatigue','refuel_home'].includes(primary.id)) {
+    const plan=preparationPlan(state,'fresh');
+    if(plan && plan.activities.length>=2) options.push({id:'fresh_preparation',label:'Prepare for match',detail:plan.activities.map(id=>ACTIVITIES_CATALOG[id]!.shortLabel).join(' + ')+' · '+plan.seconds+'s',command:{type:'start_preparation',mode:'fresh'}});
+  }
   // One optional, earned invitation uses an existing alternative slot, never another panel.
   const journey=worldJourney(state);
   const invitation=journey.open&&!journey.visited?COASTAL_EXCHANGE:journey.champion&&!journey.arenaVisited?ARENA_EXCHANGE:undefined;

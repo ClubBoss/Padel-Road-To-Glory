@@ -17,7 +17,7 @@ const policies:readonly {background:BackgroundId; focus:PrimaryAxisId; drill:str
  {background:'weekend_recreational',focus:'power',drill:'train_strength_circuit',plan:'net_pressure',racket:'racket_heavy_power',housing:'deferred'},
 ];
 const MATCH_BUDGET=24;
-function run(policy:typeof policies[number],seed:number,mode:'baseline'|'lean'|'queued'='baseline'){
+function run(policy:typeof policies[number],seed:number,mode:'baseline'|'lean'|'queued'|'manual_plan'='baseline'){
  const epoch=1765000000000+seed*100003;
  // This is the normal new-career state; only start confirmation is set here.
  let s:AthleteState={...createInitialAthleteState(policy.background,epoch),careerStarted:true};
@@ -54,9 +54,15 @@ function run(policy:typeof policies[number],seed:number,mode:'baseline'|'lean'|'
   throw Error('Bounded recovery could not reach ready state');
  };
  const prepareLeague=()=>{
-  if(mode==='queued'){
+  if(mode==='queued'||mode==='manual_plan'){
    const plan=preparationPlan(s,'fresh');
    if(plan&&plan.activities.every(id=>id.startsWith('rest_')||id.startsWith('eat_'))){
+    if(mode==='manual_plan'){
+     plansStarted++;
+     for(const id of plan.activities)activity(id,'recovery');
+     expect(s.readiness).toEqual(plan.readiness);
+     return;
+    }
     const started=startPreparationPlan(s,'fresh',s.lastTickAtMs);
     expect(started.error).toBeUndefined();
     const saved=parseAndVerifyEnvelope(serializeEnvelope(started.state,s.lastTickAtMs)).state!;
@@ -175,5 +181,20 @@ describe('W12 paired preparation comparison',()=>{
   expect(summaries[1]!.recovery).toBeLessThan(summaries[0]!.recovery);
   expect(summaries[2]!.plans).toBeGreaterThan(0);
   expect(results.every(r=>r.minCash>=5000&&r.matches===24)).toBe(true);
+ });
+});
+
+describe('W12 isolated grouping experiment',()=>{
+ it('preserves identical earned outcomes when the same planned recovery is grouped',()=>{
+  let manual=0,grouped=0,plans=0,seconds=0,wins=0,titles=0;
+  for(const p of policies)for(const seed of [0,1,2]){
+   const a=run(p,seed,'manual_plan'),b=run(p,seed,'queued');
+   const {mode:am,activityStarts:as,...aOutcome}=a;
+   const {mode:bm,activityStarts:bs,...bOutcome}=b;
+   expect(bOutcome).toEqual(aOutcome);
+   manual+=as;grouped+=bs;plans+=b.plansStarted;seconds+=b.simulatedActivitySec;wins+=b.wins;titles+=Number(b.eliteTitles>0);
+  }
+  expect(grouped).toBeLessThan(manual);
+  console.log('W12_ISOLATED_GROUPING',JSON.stringify({careersPerMode:9,manual,grouped,plans,seconds,wins,eliteTitleCareers:titles}));
  });
 });
