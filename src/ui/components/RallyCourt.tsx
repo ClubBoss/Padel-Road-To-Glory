@@ -32,8 +32,8 @@ export function RallyCourt({ stroke, point, step, moving, speed, reducedMotion, 
     {actors.map(a => <g key={a.pair + a.side} transform={'translate(' + a.x + ' ' + a.y + ')'}>
       <ellipse cy="13" rx="16" ry="5" fill="#122333" opacity=".6"/>
       {a.active && <ellipse cy="13" rx="20" ry="8" fill="none" stroke="#F7D96A" strokeWidth="2"/>}
-      <rect x="-9" y="-3" width="18" height="19" rx="3" fill={a.pair === 'player_pair' ? '#62BF94' : '#E37A74'} stroke="#142231" strokeWidth="2"/>
-      <circle cy="-9" r="7" fill="#F2C59F" stroke="#142231" strokeWidth="2"/>
+      <rect x="-9" y="-3" width="18" height="19" rx="1" fill={a.pair === 'player_pair' ? '#62BF94' : '#E37A74'} stroke="#142231" strokeWidth="2"/>
+      <path d="M-5 -17H5V-15H8V-6H5V-3H-5V-6H-8V-15H-5Z" fill="#F2C59F" stroke="#142231" strokeWidth="1.5"/><path d="M-7 -16H7V-12H-7Z" fill="#4C3D40"/><path d="M-4 -9H-2M2 -9H4" stroke="#142231" strokeWidth="1.5"/>
       <path d="M-5 15v5m10-5v5" stroke="#DBE4E7" strokeWidth="3"/>
       <ellipse cx="14" cy="2" rx="5" ry="8" fill="#E8A449" stroke="#142231"/>
       <text y="30" fill="#FFFFFF" fontSize="9" textAnchor="middle">{a.name.slice(0, 16)}</text>

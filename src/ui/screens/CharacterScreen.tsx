@@ -1,3 +1,4 @@
+import { AthleteProgressPortrait } from '../components/AthleteProgressPortrait';
 import { Check, Compass, Dumbbell, Flame, Plus, Sparkles, Wind } from 'lucide-react';
 import { useState } from 'react';
 import { useGameStore } from '../../application/store/gameStore';
@@ -58,6 +59,7 @@ export function CharacterScreen() {
 
   return (
     <div className="px-3 pt-3 pb-5 flex flex-col gap-3">
+      <AthleteProgressPortrait state={state}/>
       {/* Sub-Navigation */}
       <div
         role="tablist"

@@ -41,6 +41,7 @@ export class RoomScene extends Phaser.Scene {
   private followBgImg!: Phaser.GameObjects.Image;
   private followCaption!: Phaser.GameObjects.Text;
   private eveningTint!: Phaser.GameObjects.Rectangle;
+  private careerDisplay!: Phaser.GameObjects.Graphics;
   private floatTweenTime = 0;
 
   constructor() {
@@ -113,6 +114,9 @@ export class RoomScene extends Phaser.Scene {
       .setDepth(56)
       .setVisible(false);
     this.roomContainer.add(this.parcelImg);
+
+    this.careerDisplay = this.add.graphics();
+    this.roomContainer.add(this.careerDisplay);
 
     // 10. Subtle evening ambiance tint
     this.eveningTint = this.add
@@ -197,6 +201,19 @@ export class RoomScene extends Phaser.Scene {
     this.pcImg.setTexture(snap.deskTier >= 2 ? 'pc_t2' : 'pc_t1');
     this.decorImg.setTexture(snap.decorTier >= 2 ? 'decor_t2' : 'decor_t1');
     this.parcelImg.setVisible(snap.hasActiveDelivery);
+    this.careerDisplay.clear();
+    if (snap.careerSeasons > 0) {
+      // Original pixel-style achievement shelf; only earned milestones are displayed.
+      this.careerDisplay.fillStyle(0x443744).fillRect(225, 128, 54, 4);
+      this.careerDisplay.fillStyle(0xC4A57B).fillRect(231, 112, 14, 16);
+      this.careerDisplay.fillStyle(0xF2DFB2).fillRect(233, 114, 10, 11);
+      for (let n = 0; n < snap.careerMedals; n++) {
+        const x = 250 + n * 9;
+        this.careerDisplay.fillStyle(0x627D9E).fillRect(x, 113, 3, 8);
+        this.careerDisplay.fillStyle(0xE8A449).fillRect(x - 2, 120, 7, 7);
+        this.careerDisplay.fillStyle(0xF7D96A).fillRect(x, 121, 3, 3);
+      }
+    }
 
     const isEvening = snap.clockHour >= 19 || snap.clockHour < 6;
     this.eveningTint.setAlpha(isEvening ? 0.14 : 0.04);

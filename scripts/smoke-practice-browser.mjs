@@ -110,6 +110,15 @@ try {
   await page.screenshot({ path: evidence + '/10-season-two.png', fullPage: true });
   await page.locator('nav[aria-label="Primary navigation"]').getByRole('button', { name: /Town/i }).click();
   await page.getByTestId('town-map').waitFor();
+  for (const width of [320,375,393,430]) {
+    await page.setViewportSize({width,height: 852});
+    assert.equal(await page.evaluate(() => document.documentElement.scrollWidth > innerWidth + 1), false, 'town width ' + width);
+    for (const place of ['home','cafe','gym','park','club','shop']) {
+      const b = await page.getByTestId('town-place-' + place).boundingBox();
+      assert.ok(b && b.width >= 44 && b.height >= 44, place + ' hit target');
+    }
+    await page.screenshot({path:evidence + '/town-' + width + '.png',fullPage:true});
+  }
   await page.screenshot({ path: evidence + '/11-town-map.png', fullPage: true });
   await page.getByTestId('town-place-shop').click();
   await page.getByRole('button', { name: 'Browse equipment' }).click();
@@ -120,6 +129,14 @@ try {
   await page.getByText(/Up Next Queue/).waitFor();
   await page.clock.fastForward(25000);
   await page.getByTestId('primary-action-cta').waitFor();
+  await page.locator('nav[aria-label="Primary navigation"]').getByRole('button', { name: /Town/i }).click();
+  await page.getByRole('tab', {name: /Club People/}).click();
+  await page.getByTestId('coach-talk').click();
+  await page.getByTestId('coach-advice').waitFor();
+  await page.screenshot({path:evidence + '/12-coach.png',fullPage:true});
+  await page.locator('nav[aria-label="Primary navigation"]').getByRole('button', { name: /Athlete/i }).click();
+  await page.getByTestId('athlete-progress-portrait').waitFor();
+  await page.screenshot({path:evidence + '/13-athlete.png',fullPage:true});
   assert.deepEqual(errors, []);
   console.log('Career smoke passed: practice, replay, reload, season gate, earned routine, second-season fixture.');
 } finally {

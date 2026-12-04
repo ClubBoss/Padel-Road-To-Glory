@@ -1,4 +1,5 @@
 import { create } from 'zustand';
+import { athleteVisualProgress } from '../../core/progression/visualProgress';
 import { startRoutine, type RoutineId } from '../../core/progression/routines';
 import { soundFx } from '../../adapters/audio/soundFx';
 import { SystemClock, type Clock } from '../../adapters/clock/clock';
@@ -167,6 +168,8 @@ function buildRoomSnapshot(
     reducedMotion: state.settings.reducedMotion,
     cameraMode: effectiveCamera,
     clockHour: new Date(nowMs).getHours(),
+    careerMedals: athleteVisualProgress(state).medals,
+    careerSeasons: athleteVisualProgress(state).completedSeasons,
   };
 }
 
