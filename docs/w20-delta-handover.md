@@ -39,7 +39,7 @@ The original frame uses immediate investments and timed class fittings. The purc
 | Regional champion | Academy carbon workshop and Elena’s Second Racket |
 | Arena champion | Glass Cup and Overhead Cup rivals with contrasting attributes |
 
-Placement Carbon and Overhead Carbon carry over 80% of the original tuning and exchange advantages between Power, Agility, and Control. Both remain investments with their own levels and can be switched between sets. The athlete can reclaim previously paid attribute XP and try it elsewhere. Learned techniques remain learned and can be equipped again when their thresholds are met. Successful physical drills give one limited next-set bonus to the chosen attribute and 24 XP. Partner ranks use the existing bounded chemistry and shared match progression. Limited player-directed partner roles were considered and deferred until the trial and organic growth route has playtest feedback. The story links the later carbon unlock to the former doubles partnership. Arena invitations vary the matchup after the original ladder. They reuse the short-set format.
+Placement Carbon and Overhead Carbon carry over 80% of the original tuning and exchange advantages between Power, Agility, and Control. Both remain investments with their own levels and can be switched between sets. The athlete can reclaim previously paid attribute XP and try it elsewhere. Learned techniques remain learned and can be equipped again when their thresholds are met. Successful physical drills give one limited next-set bonus to the chosen attribute and 24 XP. Partner ranks use the existing bounded chemistry and shared match progression. In the controlled Arena matchup with 60 matched starts per build and plan, Power won 56/60 against Jules and Ren using Net Pressure and 46/60 using Patient Defense. Control won 57/60 against Yara and Noa using Patient Defense and 42/60 using Net Pressure. A role-guidance projection for an established pair with Lucas changed several outcomes in both directions. Automated role guidance remains a candidate while the trial and organic growth route gets playtest feedback. The story links the later carbon unlock to the former doubles partnership. Arena invitations vary the matchup after the original ladder. They reuse the short-set format.
 
 ## Long horizons
 
@@ -87,7 +87,7 @@ Income sensitivity covered 0.5×, 1× and 1.5×. The lower-entry carbon cost sch
 | H67 | Contract, municipal unlocks and regional workshop are staggered. Several municipal discoveries still arrive together. |
 | H68 | Contrasting post-Arena rivals affect tactics, with more formats and authored variety needed. |
 | H69 | Trial, invitation and partner switching with pair history. Recruitment remains lightweight. |
-| H70 | Organic shared-match growth retained. A dedicated player-directed model has no comparative result. |
+| H70 | Organic shared-match growth retained. A controlled preferred-side projection changed match results. A full partner-development alternative is still open. |
 | H71 | Added an achievement-linked story beat. Narrative motivation requires owner play. |
 
 ## Verification and evidence

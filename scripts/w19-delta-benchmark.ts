@@ -14,7 +14,7 @@ import {
   nextLocalFixture,
   playLocalFixture,
 } from '../src/core/match/localLeague';
-import type { PracticeMatch } from '../src/core/match/practiceMatch';
+import { simulatePracticeMatch, type PracticeMatch } from '../src/core/match/practiceMatch';
 import { competitionProgress } from '../src/core/match/competitionLadder';
 import { developmentAvailable, startDevelopment } from '../src/core/progression/developmentPrograms';
 import { moveHome } from '../src/core/progression/housing';
@@ -23,6 +23,7 @@ import { canTuneRacket, getRacketTuningLevel, tuneRacket } from '../src/core/pro
 import { contractOfferAvailable, signSeasonContract } from '../src/core/progression/seasonContracts';
 import { canSignSponsorship, signSponsorship } from '../src/core/progression/sponsorship';
 import type { AthleteState, BackgroundId, PrimaryAxisId } from '../src/core/types';
+import { recordPairProgress } from '../src/core/world/pairHistory';
 import {
   buyAndEquipSandboxRacket,
   canChallengeFrontierChampion,
@@ -605,7 +606,7 @@ function aggregateRuns(label: string, runs: RunTelemetry[]) {
 // W19 uses the exact W18.1 reference runner and its explicit modeled time assumptions.
 // Delta uses the same trace-duration function; decisions and opponents are variant-specific.
 import { advanceDelta, buyDeltaGear, canPlayChampion, chooseDeltaPerk, collectDelta, createDelta,
-  DELTA_AXES, deltaChapterCount, equipDeltaEdition, gearLimit, improveDeltaAxis, improveDeltaEdition, improveDeltaHome, playDeltaMatch, startDeltaStudy, startDeltaTraining,
+  DELTA_AXES, deltaChapterCount, deltaRival, equipDeltaEdition, gearLimit, improveDeltaAxis, improveDeltaEdition, improveDeltaHome, playDeltaMatch, startDeltaStudy, startDeltaTraining,
   type DeltaState, type DeltaIncomeScale, type DeltaModifierMode, type DeltaOpening, type DeltaTierCostCurve } from '../src/experimental/w19/deltaEngine';
 
 type Policy = 'balanced' | 'gear-first' | 'athlete-first' | 'housing-first';
@@ -712,6 +713,39 @@ function longRun(bg:BackgroundId,seed:number,policy:Policy,frequency:number,matc
   }
   return {bg,seed,policy,frequency,matchesPerVisit,scale,mode,costCurve,snapshots};
 }
+function scopedBuildChecks() {
+  const builds = {
+    balanced: { power: 24, agility: 24, control: 24 },
+    power: { power: 30, agility: 21, control: 21 },
+    agility: { power: 21, agility: 30, control: 21 },
+    control: { power: 21, agility: 21, control: 30 },
+  };
+  const scope = createDelta(BASE_T0);
+  const arena = { ...scope, cleared: 4 };
+  const rivals = [4, 5].map(titles => deltaRival({ ...arena, titles }, true));
+  return rivals.flatMap(rival => Object.entries(builds).flatMap(([build, axes]) =>
+    (['balanced', 'net_pressure', 'patient_defense'] as const).map(plan => {
+      const samples = BACKGROUNDS.flatMap((background, i) => Array.from({ length: 20 }, (_, seed) => {
+        const athlete = createDelta(BASE_T0, background).athlete;
+        // Candidate role guidance lets the athlete always complement the current partner's preferred side.
+        // It does not allocate partner stats and is evaluated as an isolated projection.
+        const partner = 'partner_lucas';
+        let story = athlete.story;
+        for (let set = 0; set < 15; set++) story = recordPairProgress(story, partner, 'match', set < 9);
+        const normal: AthleteState = { ...athlete, axes, story, selectedPartnerId: partner,
+          partnerChemistry: { ...athlete.partnerChemistry, [partner]: 94 },
+          readiness: { energy: 80, nutrition: 80, morale: 80, fatigue: 0 },
+        };
+        const matchSeed = 'w20-build-' + i + ':' + seed;
+        const outcome = (state: AthleteState) => simulatePracticeMatch(state, matchSeed, rival, plan).winner === 'player_pair';
+        return { usual: outcome(normal), guided: outcome({ ...normal, preferredSide: 'left' }) };
+      }));
+      return { rival: rival.name, build, plan, matches: samples.length,
+        defaultRoleWins: samples.filter(s => s.usual).length,
+        guidedRoleWins: samples.filter(s => s.guided).length };
+    }),
+  ));
+}
 const compare=[];
 for(const budget of [300,900,1800,3600]){
   const cases:[string,(bg:BackgroundId,seed:number)=>RunTelemetry][]=[
@@ -746,5 +780,5 @@ for(const r of long)console.log('LONG',JSON.stringify({bg:r.bg,policy:r.policy,f
 for(const r of sensitivity)console.log('SENSITIVITY',JSON.stringify({bg:r.bg,scale:r.scale,mode:r.mode,last:r.snapshots.at(-1)}));
 import {mkdirSync,writeFileSync} from 'node:fs';
 mkdirSync('artifacts/w19',{recursive:true});
-writeFileSync('artifacts/w19/benchmark.json',JSON.stringify({method:'Modeled elapsed time. 15 matched starts per configuration and budget. W19 opening uses original rivals, investment policy, and champion retry policy, with corrected settlement time. Beta ordinary auto uses the sandbox 1.8s scheduled tick. Gamma exhibitions use full modeled 2x playback. Neither is a wall-time measurement. Browser timing is reported separately. Inputs exclude navigation. Long runs are scripted visit schedules.',compare,long,sensitivity,openingTail},null,2));
+writeFileSync('artifacts/w19/benchmark.json',JSON.stringify({method:'Modeled elapsed time. 15 matched starts per configuration and budget. W19 opening uses original rivals, investment policy, and champion retry policy, with corrected settlement time. Beta ordinary auto uses the sandbox 1.8s scheduled tick. Gamma exhibitions use full modeled 2x playback. Neither is a wall-time measurement. Browser timing is reported separately. Inputs exclude navigation. Long runs are scripted visit schedules.',compare,long,sensitivity,openingTail,builds:scopedBuildChecks()},null,2));
 console.log('W20 BENCHMARK INVARIANTS PASSED');

@@ -80,11 +80,11 @@ try {
   assert.equal((await read()).gearLevel,5);
   await full('gear-class-delivered');
   await page.clock.fastForward(20000);
-  assert.equal((await read()).study,null);
+  await page.waitForFunction(key=>!JSON.parse(JSON.parse(localStorage.getItem(key)).payload).study,deltaKey);
   await tab('Home');
   await page.getByTestId('delta-improve-home').click();
   await page.getByTestId('delta-improve-home').click();
-  assert.equal((await read()).housing,2);
+  await page.waitForFunction(key=>JSON.parse(JSON.parse(localStorage.getItem(key)).payload).housing===2,deltaKey);
   await full('rental-home');
   await tab('Court');
   const firstSetStarted = performance.now();
@@ -142,12 +142,13 @@ try {
   await full('earned-new-circuit');
   const matchCount=s.matchSeq;
   await page.clock.fastForward(8*3600000);
+  await page.waitForFunction(key=>JSON.parse(JSON.parse(localStorage.getItem(key)).payload).bankCents===9600,deltaKey);
   const returned=await read();
   assert.equal(returned.matchSeq,matchCount);
   assert.equal(returned.bankCents,1200*8);
   await full('offline-return');
   await page.getByTestId('delta-collect').click();
-  assert.ok((await read()).bankCents<10);
+  await page.waitForFunction(key=>JSON.parse(JSON.parse(localStorage.getItem(key)).payload).bankCents<10,deltaKey);
   await tab('Athlete');
   await full('qualitative-unlocks');
   const learn=page.getByRole('button',{name:/Learn \(30 XP\)/}).first();
@@ -183,17 +184,18 @@ try {
   await careerCarbon.getByRole('button',{name:'Equip frame',exact:true}).click();
   await careerCarbon.getByText('Tuning 0/12 · Equipped',{exact:true}).waitFor();
   await full('earned-tier-ii-equipped');
-  const sharedTime = await page.evaluate(() => Date.now());
-  await page.clock.pauseAt(new Date(sharedTime + 150));
   const other=await page.context().newPage();
-  await other.clock.install({time:new Date(sharedTime + 1000)});
-  await other.goto(url,{waitUntil:'networkidle'});
-  await openDelta(other);
+  const probe = new URL('/__delta_storage_probe', url).href;
+  await other.route(probe, route => route.fulfill({ body: '<!doctype html><title>Delta storage probe</title>', contentType: 'text/html' }));
+  await other.goto(probe);
+  // A second tab replaces the current envelope with a still-valid serialization.
+  await other.evaluate(key => navigator.locks.request(key, () => {
+    const raw = localStorage.getItem(key);
+    localStorage.setItem(key, raw + '\n');
+  }), deltaKey);
   await page.getByRole('alert').getByText(/changed in another tab/).waitFor();
   assert.equal((await read()).workshop.active, 'placement');
   await other.close();
-  await page.clock.setSystemTime(new Date(sharedTime + 2000));
-  await page.clock.resume();
   await page.getByRole('button',{name:'Reload Delta career',exact:true}).click();
   await page.getByTestId('w19-delta').waitFor();
   await page.getByText('Owner previews', {exact:true}).click();
