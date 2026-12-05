@@ -23,6 +23,19 @@ export function MasterclassCourtBackdrop({ tier }: { tier: CompetitionTier }) {
       <path d="M8 12h24v2H8zM19 12h2v12h-2z" fill="#303e49"/>
       <path d="M3 38h33v4H3zM3 64h33v3H3z" fill={t.beam}/>
     </g>)}
+    {tier === 'regional' && <g>
+      <rect width="300" height="46" fill="#7597a7"/>
+      <path d="M0 22h300v24H0z" fill="#427b8d"/>
+      <path d="M0 21h300v2H0zM21 29h29v1H21zM181 36h39v1h-39zM245 28h35v1h-35z" fill="#b6c7bf"/>
+      <path d="M0 38h30v-9h10v-5h7v5h12v10h23v7H0zM247 37h12v-12h8v-4h10v4h9v12h14v9h-53z" fill="#a69a80"/>
+      <path d="M0 44h300v2H0z" fill="#d4b38a"/>
+      <path d="M14 18h3v28h-3zM283 18h3v28h-3zM9 16h15v3H9zM277 16h15v3h-15z" fill="#314e5a"/>
+    </g>}
+    {arena && <g shapeRendering="crispEdges">
+      <path d="M0 9h300v24H0z" fill="#30384a"/>
+      {[27,69,231,273].map(x=><g key={x}><rect x={x-14} y="10" width="28" height="11" fill="#202937"/><rect x={x-11} y="12" width="22" height="5" fill="#f5d69a"/><path d={'M'+(x-14)+' 22h28v2h-28z'} fill="#8e795c"/></g>)}
+      <path d="M0 33h300v2H0z" fill="#d1ad72"/>
+    </g>}
     <path d="M0 46h300v24H0z" fill={t.seat}/>
     {Array.from({ length: 3 }, (_, row) => <g key={row}>
       <path d={'M0 ' + (46 + row * 8) + 'h300v2H0z'} fill="#26323e"/>
