@@ -303,17 +303,17 @@ export function DeltaView({ onBack, playerEntry = false }: { onBack: () => void;
   }
   return <div data-testid="w19-delta" className="min-h-[100dvh] max-w-[460px] mx-auto bg-[var(--padel-ink)] text-[var(--padel-paper)] flex flex-col gap-3 p-3">
     <header className="flex items-center justify-between gap-2">
-      <button className={button} onClick={onBack}>{t('Back', 'Назад')}</button>
+      {!playerEntry && <button className={button} onClick={onBack}>{t('Back', 'Назад')}</button>}
       <button className={button + ' !px-2 !text-xs'} type="button" aria-pressed={muted} aria-label={t('Mute game sound', 'Выключить звук')}
         onClick={() => setMuted(value => !value)}>{muted ? t('Sound off','Без звука') : t('Sound on','Со звуком')}</button>
-      <div className="min-w-0 text-right"><h1 className="font-bold text-lg text-[#F7D496]">{playerEntry ? 'Padel: Road to Glory' : 'Road to Glory: Delta'}</h1>
+      <div className={playerEntry ? "min-w-0 flex-1 order-first" : "min-w-0 text-right"}><h1 className="font-bold text-lg text-[#F7D496]">{playerEntry ? 'Padel: Road to Glory' : 'Road to Glory: Delta'}</h1>
         <p className="text-xs text-[var(--padel-muted)]">{playerEntry ? state.athlete.athleteName + ' · ' + t('Doubles career','Парная карьера') : 'Experimental career · separate save'}</p></div>
     </header>
     {preview !== null && <p className="rounded-lg bg-[#302514] px-3 py-2 text-sm text-[#F7D496]">Owner preview · disposable scenario</p>}
     {error && <div role="alert" className={panel}>{error}<button className={button} onClick={stale ? returnCareer : restart}>{stale ? 'Reload Delta career' : 'Discard Delta save and start over'}</button></div>}
-    <div className="grid grid-cols-2 gap-2">
-      <div className={panel}><span className="text-xs">{t('Cash', 'Деньги')}</span><strong data-testid="delta-cash" className="text-xl text-[#F7D496]">{money(cash)}</strong></div>
-      <div className={panel}><span className="text-xs">{t('Development XP', 'Опыт развития')}</span><strong className="text-xl">{state.xp}</strong></div>
+    <div className={playerEntry ? "grid grid-cols-2 gap-2 rounded-lg border border-white/10 bg-[#102027] px-3 py-2" : "grid grid-cols-2 gap-2"}>
+      <div className={playerEntry ? "flex min-w-0 items-center justify-between gap-1 flex-wrap" : panel}><span className="text-xs">{t('Cash', 'Деньги')}</span><strong data-testid="delta-cash" className="text-lg text-[#F7D496]">{money(cash)}</strong></div>
+      <div className={playerEntry ? "flex min-w-0 items-center justify-end gap-2 flex-wrap border-l border-white/15 pl-2" : panel}><span className="text-xs">{playerEntry ? t('XP', 'Опыт') : t('Development XP', 'Опыт развития')}</span><strong className="text-lg">{state.xp}</strong></div>
     </div>
     <nav className="grid grid-cols-4 gap-1" aria-label={t('Delta career', 'Парная карьера')}>
       {CAREER_TABS.map(({id,label,ru,Icon}) => <button key={id} type="button" aria-pressed={tab === id}
@@ -321,7 +321,7 @@ export function DeltaView({ onBack, playerEntry = false }: { onBack: () => void;
         <Icon size={15} aria-hidden="true" />{t(label, ru)}
       </button>)}
     </nav>
-    {tab === 'court' && <section className={panel}>
+    {tab === 'court' && <section className={playerEntry ? "flex flex-col gap-3" : panel}>
       <DeltaLocation art={'/assets/w13/' + venue + '-training.png'} title={t('Match day', 'Матчевый день')}
         detail={t('Doubles court', 'Парный корт')} kit={kit} pose="ready" />
       <p className="text-sm text-[#F7D496]">{displayedGoal}</p>
@@ -358,7 +358,7 @@ export function DeltaView({ onBack, playerEntry = false }: { onBack: () => void;
       {state.cleared === 4 && <p className="text-sm">Arena invitations alternate between the Glass Cup and Overhead Cup.</p>}
       {state.last && !state.draft && <button className={button} onClick={() => setReplay(true)}>Replay last {state.last.match.winner === 'player_pair' ? 'win' : 'defeat'}</button>}
     </section>}
-    {tab === 'workshop' && <section className={panel}>
+    {tab === 'workshop' && <section className={playerEntry ? "flex flex-col gap-3" : panel}>
       <DeltaLocation art="/assets/w13/pro-shop.png" title={t('Racket workshop','Мастерская ракеток')}
         detail={state.pending ? t('Fitting in progress','Настройка ракетки') : t('Equipment bench','Верстак')} kit={kit} pose="study" />
       <div className="flex items-center gap-3"><RacketThumbnail size={64} style={EQUIPMENT_CATALOG[state.athlete.equippedItems.racket]?.racketSpecs?.visualStyle ?? 'starter'} />
@@ -419,8 +419,8 @@ export function DeltaView({ onBack, playerEntry = false }: { onBack: () => void;
         })}
       </section>}
     </section>}
-    {tab === 'home' && <section className={panel}>
-      <DeltaLocation art={roomArt} title={homeName} detail={state.study && !state.study.paused ? t('Studying match film','Разбор матча') : state.athlete.athleteName}
+    {tab === 'home' && <section className={playerEntry ? "flex flex-col gap-3" : panel}>
+      <DeltaLocation art={roomArt} homeTier={state.housing} titles={state.cleared} title={homeName} detail={state.study && !state.study.paused ? t('Studying match film','Разбор матча') : state.athlete.athleteName}
         kit={kit} pose={state.study && !state.study.paused ? 'study' : 'idle'} />
       {preview === null && returnCash > 0 && <div className="rounded-lg bg-[#163029] p-2 text-sm" role="status">
         {t('Welcome back. Your club contract earned ','С возвращением! Клубный контракт принёс ')}{money(returnCash)}{t(' while you were away.',' за время отсутствия.')}
@@ -446,7 +446,7 @@ export function DeltaView({ onBack, playerEntry = false }: { onBack: () => void;
       <button data-testid="delta-improve-home" className={button} disabled={!active || !housingCost(state) || cash < housingCost(state)}
         onClick={() => action(improveDeltaHome)}>{housingCost(state) ? t('Improve home - ','Улучшить жильё - ') + money(housingCost(state)) : t('Home complete in this slice','Жильё улучшено до максимума')}</button>
     </section>}
-    {tab === 'athlete' && <section className={panel}>
+    {tab === 'athlete' && <section className={playerEntry ? "flex flex-col gap-3" : panel}>
       <DeltaLocation art={'/assets/w13/' + venue + '-training.png'} title={state.athlete.athleteName}
         detail={state.training ? t('Court drill','Тренировка на корте') : t('Player development','Подготовка спортсмена')}
         kit={kit} pose={state.training ? 'swing' : 'ready'} />
