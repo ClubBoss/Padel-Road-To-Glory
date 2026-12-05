@@ -44,7 +44,10 @@ try {
     activities.set(snapshot.instanceId, { activityId: snapshot.activityId, durationMs: snapshot.durationMs });
     if (screenshot) await capture(screenshot);
     await active.waitFor({ state: 'hidden', timeout: snapshot.durationMs + 10000 });
-    assert.equal((await state()).lastActivityReceipt.activityId, id);
+    await page.waitForFunction(({ key, id }) => {
+      const saved = JSON.parse(localStorage.getItem(key))?.state;
+      return !saved?.activeActivity && saved?.lastActivityReceipt?.activityId === id;
+    }, { key: startKey, id });
   }
 
   async function catalog(id, screenshot) {
@@ -65,7 +68,10 @@ try {
   await activity('rest_bed_recovery', button(/Rest on Bed/), '05-recovery');
   await click(button('Open the racket rack'), 'Return to racket rack');
   const racketDialog = page.getByRole('dialog', { name: 'Wall Racket Rack' });
-  await click(racketDialog.getByRole('button', { name: 'Equip', exact: true }), 'Equip Brisa');
+  if ((await state()).equippedItems.racket !== 'racket_light_control') {
+    const brisa = racketDialog.getByText('Brisa Feather Control', { exact: true }).locator('../..');
+    await click(brisa.getByRole('button', { name: 'Equip', exact: true }), 'Equip Brisa');
+  }
   await click(button('Close Wall Racket Rack'), 'Close racket rack');
   await page.waitForFunction(key => JSON.parse(localStorage.getItem(key))?.state.equippedItems.racket === 'racket_light_control', startKey);
   await capture('06-equipped-racket');
@@ -138,7 +144,7 @@ try {
   const finalSave = await state().catch(() => null);
   if (finalSave) await writeFile(evidence + '/save-summary.json', JSON.stringify({
     schemaVersion: finalSave.schemaVersion, played: finalSave.league.totalPlayed, project: finalSave.story.personalProject,
-    racket: finalSave.equippedItems.racket, cashCents: finalSave.ledger.cashCents,
+    racket: finalSave.equippedItems.racket, cashCents: finalSave.economy.cashCents,
   }, null, 2));
   await browser.close();
 }
