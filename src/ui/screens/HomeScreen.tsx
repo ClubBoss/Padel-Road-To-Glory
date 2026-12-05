@@ -56,7 +56,7 @@ export function HomeScreen() {
   const activeDef = state.activeActivity ? ACTIVITIES_CATALOG[state.activeActivity.activityId] : null;
   const visibleLocation = roomCameraMode === 'follow_athlete' && activeDef ? activeDef.location : 'home';
   const isFollowingAway = visibleLocation !== 'home';
-  const place = isFollowingAway ? activeDef?.id===COASTAL_EXCHANGE?'Coastal Academy':activeDef?.id===ARENA_EXCHANGE?'Champions Arena':locationNames[visibleLocation] : HOMES[home].name;
+  const place = isFollowingAway ? activeDef?.id===COASTAL_EXCHANGE?'Coastal Academy':activeDef?.id===ARENA_EXCHANGE?'Champions Arena':activeDef?.id==='work_proshop_desk'?'Club pro shop':locationNames[visibleLocation] : HOMES[home].name;
 
   const receipt = state.lastActivityReceipt;
   const deliveryActive = state.deliveries.some(d => d.status === 'ordered' || d.status === 'in_transit');

@@ -51,6 +51,14 @@
       "source": "Training camera crop of the same authored club with a fixed net. Exported by scripts/build-municipal-court.py."
     },
     {
+      "id": "w13_pro_shop",
+      "type": "pixel-art-png",
+      "path": "/assets/w13/pro-shop.png",
+      "width": 576,
+      "height": 448,
+      "source": "Original grip bench and equipment vignette by scripts/build-municipal-court.py."
+    },
+    {
       "id": "w13_tour_venues",
       "type": "pixel-art-png",
       "path": "/assets/w13/{coastal,arena}-{court,training}.png",

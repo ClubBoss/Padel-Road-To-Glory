@@ -79,6 +79,7 @@ export class RoomScene extends Phaser.Scene {
     }
     this.load.image('w11_coastal', '/assets/w13/coastal-training.png');
     this.load.image('w11_arena', '/assets/w13/arena-training.png');
+    this.load.image('club_shop', '/assets/w13/pro-shop.png');
     for (const asset of ROOM_SPRITE_ASSETS.filter(asset => !/^(vignette_|hero_|room_shell$)/.test(asset.id))) {
       if (!this.textures.exists(asset.id)) {
         this.load.image(asset.id, asset.url);
@@ -299,9 +300,10 @@ export class RoomScene extends Phaser.Scene {
     const location = snap.activeLocation;
     const isAway = Boolean(snap.activeCategory && location !== 'home');
     const following = isAway && location !== 'home' && snap.cameraMode === 'follow_athlete';
+    const shop = snap.activeActivityId === 'work_proshop_desk';
     this.game.canvas.dataset.home = snap.home;
     this.game.canvas.dataset.decor = snap.decorSprite;
-    this.game.canvas.dataset.venue = following && snap.activeActivityId===COASTAL_EXCHANGE ? 'coastal_academy' : following && snap.activeActivityId===ARENA_EXCHANGE ? 'champions_arena' : following ? location : 'home';
+    this.game.canvas.dataset.venue = following && snap.activeActivityId===COASTAL_EXCHANGE ? 'coastal_academy' : following && snap.activeActivityId===ARENA_EXCHANGE ? 'champions_arena' : following && shop ? 'pro_shop' : following ? location : 'home';
     this.roomContainer.setVisible(!following);
     this.followContainer.setVisible(following);
     this.heroImg.setVisible(!isAway);
@@ -318,11 +320,11 @@ export class RoomScene extends Phaser.Scene {
       const scene = LOCATIONS[location];
       const academy=snap.activeActivityId===COASTAL_EXCHANGE;
       const arena=snap.activeActivityId===ARENA_EXCHANGE;
-      this.followBgImg.setTexture(academy?'w11_coastal':arena?'w11_arena':'w08_'+location);
+      this.followBgImg.setTexture(shop ? 'club_shop' : academy ? 'w11_coastal' : arena ? 'w11_arena' : 'w08_' + location);
       this.followBgImg.setDisplaySize(academy || arena || location === 'court' ? STAGE_W : 672, STAGE_H);
-      this.followHero.setPosition(academy?274:arena?310:scene.x,academy||arena?388:scene.y);
+      this.followHero.setPosition(shop ? 243 : academy ? 274 : arena ? 310 : scene.x, shop ? 358 : academy || arena ? 388 : scene.y);
       this.followShadow.setPosition(this.followHero.x,this.followHero.y);
-      this.frames = snap.activeCategory === 'food' ? ['eat', 'eat_sip']
+      this.frames = shop ? ['study', 'work_reach'] : snap.activeCategory === 'food' ? ['eat', 'eat_sip']
         : snap.activeActivityId === 'rest_club_social' ? ['idle', 'wave', 'breathe']
         : snap.activeCategory === 'rest' ? ['stretch', 'idle'] : scene.frames;
     } else if (snap.activeCategory === 'rest') {
@@ -368,7 +370,7 @@ export class RoomScene extends Phaser.Scene {
       const partnerPose = snap.activeCategory === 'rest' ? (index === 0 ? 'wave' : 'idle') : index === 0 ? 'swing' : 'ready';
       this.scenePartner.setFrame(athleteFrame(snap.scenePartner, partnerPose).index);
     }
-    const drilling = this.followContainer.visible && snap?.activeLocation === 'court' && snap.activeCategory === 'training';
+    const drilling = this.followContainer.visible && snap?.activeLocation === 'court' && (snap.activeCategory === 'training' || snap.activeActivityId === 'work_club_clinic');
     this.courtBall.setVisible(drilling);
     this.racketTrim.setVisible(drilling && (pose === 'ready' || pose === 'swing' || pose === 'step'));
     this.racketTrim.setPosition(this.followHero.x + (pose === 'swing' ? 35 : pose === 'step' ? 20 : 26),

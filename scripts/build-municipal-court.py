@@ -180,3 +180,49 @@ def arena(scene):
 save_venue(coastal(art.copy()), "coastal", (0, 39, 300, 306))
 save_venue(arena(art.copy()), "arena", (0, 17, 300, 306))
 save_venue(art, "municipal", (0, 70, 300, 303))
+
+
+# The pro shop is attached to the club, but the shift is at a grip bench.
+shop = Image.new("RGB", (288, 224), "#24343e")
+d = ImageDraw.Draw(shop)
+d.rectangle((0, 0, 287, 148), fill="#7c4d47")
+for y in range(4, 148, 9):
+    for x in range(-13 + (y % 2) * 8, 288, 16):
+        d.rectangle((x, y, x + 14, y + 7), fill=rng.choice(("#a36b53", "#945c50", "#895548", "#b3785e")))
+d.rectangle((0, 150, 287, 223), fill="#55424a")
+for y in range(153, 224, 10):
+    d.line((0, y, 287, y), fill="#755646")
+for x in range(-24, 320, 28):
+    d.line((144 + (x - 144) // 3, 150, x, 223), fill="#4a3742")
+d.rectangle((23, 30, 110, 108), fill="#42343e")
+d.rectangle((27, 33, 106, 104), fill="#c79260")
+for x in range(29, 107, 5):
+    for y in range(36, 104, 5):
+        d.point((x, y), fill="#976345")
+for x, tint in ((40, "#7cc2ae"), (63, "#e1a458"), (86, "#d97267")):
+    d.ellipse((x - 8, 44, x + 8, 68), fill="#293b45", outline="#302a36")
+    d.ellipse((x - 6, 46, x + 6, 66), fill=tint)
+    d.rectangle((x - 2, 68, x + 2, 84), fill="#433945")
+    for py in range(50, 64, 4):
+        for px in range(x - 3, x + 4, 3):
+            d.point((px, py), fill="#36434b")
+d.rectangle((157, 23, 259, 104), fill="#372c37")
+for y in range(27, 101):
+    d.line((161, y, 255, y), fill=(130 + y, 103 + y // 2, 82 + y // 2))
+for x in (161, 193, 225, 255):
+    d.line((x, 27, x, 101), fill="#815b53", width=3)
+d.line((161, 62, 255, 62), fill="#815b53", width=3)
+d.rectangle((29, 140, 105, 193), fill="#45303a")
+d.rectangle((35, 148, 100, 188), fill="#805241")
+d.polygon(((23, 138), (106, 138), (118, 150), (24, 150)), fill="#d3a372")
+d.rectangle((36, 142, 77, 147), fill="#4e7572")
+d.ellipse((40, 140, 53, 147), fill="#8dc6af", outline="#253b43")
+d.rectangle((53, 142, 64, 145), fill="#3f3541")
+d.rectangle((70, 138, 83, 145), fill="#e5bd85", outline="#71544a")
+d.rectangle((209, 128, 273, 169), fill="#46323b")
+d.rectangle((214, 130, 268, 162), fill="#ad7954")
+d.line((214, 146, 268, 146), fill="#5d4343", width=2)
+for x in (217, 231, 245, 259):
+    d.rectangle((x, 138, x + 7, 145), fill="#6c9d93")
+    d.rectangle((x, 154, x + 7, 161), fill="#c29665")
+shop.resize((576, 448), Image.Resampling.NEAREST).save(out / "pro-shop.png", optimize=True)

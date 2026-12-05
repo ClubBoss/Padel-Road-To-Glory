@@ -18,7 +18,8 @@ export function TownMap({ onShop }: { onShop: () => void }) {
   const places = townPlaces(state);
   const place = places.find(p => p.id === selected);
   const busy = Boolean(state.activeActivity);
-  const activeLocation = state.activeActivity ? ACTIVITIES_CATALOG[state.activeActivity.activityId]?.location : 'home';
+  const activityId = state.activeActivity?.activityId;
+  const activeLocation = activityId === 'work_proshop_desk' ? 'pro_shop' : activityId ? ACTIVITIES_CATALOG[activityId]?.location : 'home';
   return <section data-testid="town-map" className="flex flex-col gap-2">
     <div className="town-scene" aria-label="Neighborhood map">
       <img src="/assets/w07/town.webp" width="624" height="600" alt="" className="town-scene-art" />

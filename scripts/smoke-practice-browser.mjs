@@ -186,6 +186,13 @@ try {
     await lifestyle.screenshot({ path:evidence+'/w09-clinic-393.png' });
     await lifestyle.clock.fastForward(28000);
     await lifestyle.getByTestId('last-activity-receipt').getByText('Lead a Club Clinic', { exact:true }).waitFor();
+    await lifestyle.getByTestId('open-actions-sheet').click();
+    await lifestyle.getByTestId('action-work_proshop_desk').getByRole('button', { name: 'Start', exact: true }).click();
+    await lifestyle.locator('canvas[data-venue="pro_shop"]').waitFor();
+    await lifestyle.locator('canvas:is([data-athlete-pose="study"], [data-athlete-pose="work_reach"])').waitFor();
+    await lifestyle.screenshot({ path: evidence + '/w13-pro-shop-shift-393.png' });
+    await lifestyle.clock.fastForward(30000);
+    await lifestyle.getByTestId('last-activity-receipt').getByText('Club Pro-Shop Assistant', { exact: true }).waitFor();
     console.log('Housing progression, affordable improvement and saved recovery timing passed.');
   } finally { await lifestyle.close(); }
 

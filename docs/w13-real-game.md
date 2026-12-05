@@ -30,9 +30,10 @@ The first art pass is an in-engine checkpoint. Human playtesting, full matched s
 - [x] Replace the W11 venue placeholders with coordinated Coastal Academy and Champions Arena artwork and original mentor portraits. Use the recorded competition tier during league or cup playback.
 - [x] Bring blocked-match preparation into the fixture card and put focus on score or results as the match view changes.
 - [x] Refresh the physical furniture and gear accents across existing housing stages and highlight earned displays.
-- [ ] Verify changes visually in production at all target widths and compare equivalent W12 states.
+- [x] Inspected equivalent 393 px Home, court, housing and tour venue states. The original W12 court has denser scenery. W13 is clearer in motion and both later venues have their own backgrounds. Mobile smoke runs cover 320/375/393/430 CSS px.
+- [x] Independent review caught a pro-shop shift displaying court swings. Added a grip bench vignette, work poses and a map presence marker for the actual shop.
 - [ ] Run the fresh-save real-time session. Record actions, starts, elapsed time and acceleration separately.
-- [ ] Recheck session friction, old saves, reduced motion and settlement.
+- [x] Verified the checksummed W12 save, reduced motion and settlement via the browser suite. The W12 and W13 UI comparison also caught inherited scroll offset on entering playback. The new view starts at the score and jumps to results on demand.
 - [ ] Review main experience art cohesion, update Atlas mapping, and consolidate final evidence.
 
 The pre-match plan is an existing causal tactic choice. Present that choice before settlement. Preserve post-set review as read-only and preserve automatic playback.
