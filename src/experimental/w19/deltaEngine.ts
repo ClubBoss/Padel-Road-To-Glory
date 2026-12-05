@@ -21,6 +21,15 @@ export type DeltaIncomeScale = 0.5 | 1 | 1.5;
 export type DeltaModifierMode = 'additive' | 'percentage';
 export type DeltaOpening = 'w19' | 'club' | 'gentle';
 export type DeltaEdition = 'placement' | 'overhead';
+// Optional, explicit post-career invitations. The legacy rotation remains the default
+// so saved drafts and benchmark policies retain the same rival and seed.
+export const DELTA_ARENA_EVENTS = ['glass', 'overhead', 'precision'] as const;
+export type DeltaArenaEvent = typeof DELTA_ARENA_EVENTS[number];
+export const DELTA_ARENA_RIVALS = {
+  glass: { name: 'Yara & Noa', style: 'Glass Cup · Counterattack specialists', axes: { power: 14, agility: 18, control: 17 } },
+  overhead: { name: 'Jules & Ren', style: 'Overhead Cup · Net pressure specialists', axes: { power: 19, agility: 14, control: 16 } },
+  precision: { name: 'Aya & Emil', style: 'Precision Cup · Placement specialists', axes: { power: 14, agility: 15, control: 20 } },
+} as const;
 const EDITIONS = {
   placement: { name: 'Placement Carbon', racket: 'racket_light_control', axes: { power: -0.65, agility: 0.45, control: 1.1 } },
   overhead: { name: 'Overhead Carbon', racket: 'racket_heavy_power', axes: { power: 1.2, agility: -0.5, control: -0.35 } },
@@ -44,10 +53,12 @@ export interface DeltaReceipt {
   cashCents: number;
   xp: number;
   advanced: boolean;
+  arenaEvent?: DeltaArenaEvent;
 }
 interface DeltaEncounter {
   seq: number;
   frontierIndex: number;
+  arenaEvent?: DeltaArenaEvent;
   champion: boolean;
   partnerId: string;
   rivalName: string;
@@ -70,6 +81,7 @@ export interface DeltaState {
   localWins: number;
   cleared: number;
   titles: number;
+  arenaMedals?: DeltaArenaEvent[];
   bankCents: number;
   incomeRemainder: number;
   managerAutoCollect: boolean;
@@ -100,15 +112,13 @@ export function createDelta(now: number, background: BackgroundId = 'cafe_runner
 export function deltaFrontier(s: DeltaState) {
   return FRONTIERS[Math.min(s.cleared, FRONTIERS.length - 1)]!;
 }
-export function deltaRival(s: DeltaState, champion: boolean, opening: DeltaOpening = 'club') {
+export function deltaRival(s: DeltaState, champion: boolean, opening: DeltaOpening = 'club', arenaEvent?: DeltaArenaEvent) {
   const f = deltaFrontier(s);
   const slot = s.matchSeq % f.ordinaryRivals.length;
   const rival = champion ? f.champion : f.ordinaryRivals[slot]!;
   if (opening === 'w19') return rival;
   if (champion && s.cleared === FRONTIERS.length) {
-    return s.titles % 2 === 0
-      ? { name: 'Yara & Noa', style: 'Glass Cup · Counterattack specialists', axes: { power: 14, agility: 18, control: 17 } }
-      : { name: 'Jules & Ren', style: 'Overhead Cup · Net pressure specialists', axes: { power: 19, agility: 14, control: 16 } };
+    return DELTA_ARENA_RIVALS[arenaEvent ?? (s.titles % 2 === 0 ? 'glass' : 'overhead')];
   }
   if (champion || f.index !== 0) return rival;
   // Club regulars are a starter fixture. The retrievers retain their defining speed.
@@ -371,9 +381,9 @@ export function dismissDeltaChapter(s: DeltaState): DeltaState {
 }
 export function canPlayChampion(s: DeltaState): boolean { return s.localWins >= 2; }
 /** Build a frozen, disposable match projection. No XP or cash is granted here. */
-function encounterSnapshot(s: DeltaState, champion: boolean, mode: DeltaModifierMode, opening: DeltaOpening) {
+function encounterSnapshot(s: DeltaState, champion: boolean, mode: DeltaModifierMode, opening: DeltaOpening, arenaEvent?: DeltaArenaEvent) {
   const f = deltaFrontier(s);
-  const rival = deltaRival(s, champion, opening);
+  const rival = deltaRival(s, champion, opening, arenaEvent);
   const axes = effectiveAxes(s, mode);
   const perk = s.equipped ? PERKS[s.equipped] : undefined;
   const athlete: AthleteState = { ...s.athlete, axes,
@@ -383,6 +393,7 @@ function encounterSnapshot(s: DeltaState, champion: boolean, mode: DeltaModifier
     perkMastery: perk ? { ...s.athlete.perkMastery, [perk]: { level: 1, xp: 0 } } : s.athlete.perkMastery };
   const encounter: DeltaEncounter = {
     seq: s.matchSeq + 1, frontierIndex: f.index, champion,
+    ...(arenaEvent ? { arenaEvent } : {}),
     partnerId: athlete.selectedPartnerId, rivalName: rival.name,
     rivalAxes: { ...rival.axes }, athleteAxes: axes,
   };
@@ -404,18 +415,20 @@ function settleEncounter(s: DeltaState, e: DeltaEncounter, match: PracticeMatch)
   return { ...paid, matchSeq: e.seq, wins: s.wins + Number(won),
     localWins: e.champion && won ? 0 : s.localWins + Number(!e.champion && won),
     cleared: s.cleared + Number(advanced), titles: s.titles + Number(e.champion && won),
+    ...(e.arenaEvent && won ? { arenaMedals: [...new Set([...(s.arenaMedals ?? []), e.arenaEvent])] } : {}),
     xp: s.xp + xp, draft: null,
     ...(!e.champion && s.trialPartner ? { trialPartner: undefined } : {}),
     ...(s.preparedAxis ? { preparedAxis: undefined } : {}),
     athlete: { ...paid.athlete, partnerChemistry: { ...paid.athlete.partnerChemistry, [partnerId]: Math.min(100, chemistry + (e.champion ? 4 : 2)) },
       story: recordPairProgress(paid.athlete.story, partnerId, 'match', won) },
-    last: { match, rivalAxes: e.rivalAxes, athleteAxes: e.athleteAxes, champion: e.champion, cashCents, xp, advanced },
+    last: { match, rivalAxes: e.rivalAxes, athleteAxes: e.athleteAxes, champion: e.champion, cashCents, xp, advanced, ...(e.arenaEvent ? { arenaEvent: e.arenaEvent } : {}) },
   };
 }
 /** The owner opens a deliberate set; the three canonical continuations share a frozen opening. */
-export function prepareDeltaMatch(s: DeltaState, champion: boolean, plan: MatchPlan): DeltaState {
-  if (s.draft || (champion && !canPlayChampion(s))) return s;
-  const { athlete, rival, encounter, seed } = encounterSnapshot(s, champion, 'additive', 'club');
+export function prepareDeltaMatch(s: DeltaState, champion: boolean, plan: MatchPlan, arenaEvent?: DeltaArenaEvent): DeltaState {
+  if (s.draft || (champion && !canPlayChampion(s)) ||
+      (arenaEvent !== undefined && (!champion || s.cleared !== FRONTIERS.length || !DELTA_ARENA_EVENTS.includes(arenaEvent)))) return s;
+  const { athlete, rival, encounter, seed } = encounterSnapshot(s, champion, 'additive', 'club', arenaEvent);
   const choices = {
     balanced: simulatePracticeMatch(athlete, seed, rival, plan, 'balanced'),
     net_pressure: simulatePracticeMatch(athlete, seed, rival, plan, 'net_pressure'),
