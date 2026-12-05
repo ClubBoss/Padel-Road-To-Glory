@@ -20,7 +20,9 @@ export function developmentAvailable(state: AthleteState): boolean {
 }
 
 export function developmentXp(state: AthleteState, id: DevelopmentProgramId): number {
-  return DEVELOPMENT_PROGRAMS[id].xp + (state.equippedItems.desk === 'desk_tactics_board' ? 4 : 0)
+  const desk = state.equippedItems.desk;
+  const deskBonus = desk === 'desk_film_station' ? 6 : desk === 'desk_tactics_board' ? 4 : 0;
+  return DEVELOPMENT_PROGRAMS[id].xp + deskBonus
     + (state.story.coastalAcademyVisited ? 2 : 0);
 }
 
@@ -39,6 +41,6 @@ export function validDevelopment(value: unknown, active: boolean): boolean {
   if (!Object.hasOwn(DEVELOPMENT_PROGRAMS, run.id) || !Number.isSafeInteger(run.endsAtMs) || run.endsAtMs < 0) return false;
   const def = DEVELOPMENT_PROGRAMS[run.id];
   const bonus = run.xp - def.xp;
-  return [0, 2, 4, 6].includes(bonus) && (!active ||
+  return [0, 2, 4, 6, 8].includes(bonus) && (!active ||
     (Number.isSafeInteger(run.startedAtMs) && run.startedAtMs >= 0 && run.endsAtMs - run.startedAtMs === def.minutes * 60_000));
 }

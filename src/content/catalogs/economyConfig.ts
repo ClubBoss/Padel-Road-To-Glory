@@ -24,6 +24,7 @@ export const ECONOMY = {
     bed_recovery_daybed: 4800,
     gear_mobility_kit: 4200,
     desk_tactics_board: 5800,
+    desk_film_station: 3600,
     decor_thrift_lamp: 1800,
     decor_calm_aquarium: 6800,
   },

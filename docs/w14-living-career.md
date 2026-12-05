@@ -11,8 +11,9 @@ W14 is stacked on work/w13-real-game.
 - [x] Add a causal mid-set plan change to opt-in, reward-free tactical practice. The first two games are preserved and the remaining event record is deterministic.
 - [ ] Extend tactical completion to a durable competitive attempt with one-time settlement.
 - [x] Connect fans to actual league wins, seasons and titles, and deliver a bounded local sponsor contract. A fresh win is required to renew. Local tests cover 180-day absence and duplicate payout prevention.
-- [ ] Add investment alternatives and integrate the career loop.
-- [ ] Extend the simulator for separate active and elapsed time at 1, 7, 30, 90 and 180 days.
+- [x] Add a film review desk as an alternative to the higher-price active XP and wage desk. Visible equipment, coaching development and economic progression use the existing shop and delivery pipeline.
+- [ ] Exercise the complete W14 career loop in the browser, including earned sponsorship.
+- [x] Extend the simulator for separate active and elapsed time at 1, 7, 30, 90 and 180 days. Three exploratory policies vary attendance, build, daily time, kit and housing. The CLI checks minimum wallet, activity access and competitive participation. Match time is a provisional 24-second accounting allowance per automatic set.
 - [ ] Verify actual gameplay, offline return, real W13 saves, and mobile layouts.
 - [ ] Publish final evidence and Atlas mappings.
 

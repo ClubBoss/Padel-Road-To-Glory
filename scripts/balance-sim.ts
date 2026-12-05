@@ -1,3 +1,7 @@
+import { nextLocalFixture, playLocalFixture } from '../src/core/match/localLeague';
+import { moveHome } from '../src/core/progression/housing';
+import { startDevelopment } from '../src/core/progression/developmentPrograms';
+import { canSignSponsorship, careerFans, signSponsorship } from '../src/core/progression/sponsorship';
 import {
   ACTIVITIES_CATALOG,
   EQUIPMENT_CATALOG,
@@ -297,6 +301,83 @@ export function runOfflineSixHourSimulation(): {
   };
 }
 
+const DAY_MS = 86_400_000;
+const schedules = [
+  { name: 'steady-control', background: 'club_intern', every: 1, budgetSec: 300, program: 'placement', strategy: 'patient_defense', axis: 'control', racket: 'racket_light_control', firstHome: 'rental' },
+  { name: 'weekend-power', background: 'weekend_recreational', every: 4, budgetSec: 600, program: 'attack', strategy: 'net_pressure', axis: 'power', racket: 'racket_heavy_power', firstHome: 'loft' },
+  { name: 'short-footwork', background: 'cafe_runner', every: 2, budgetSec: 120, program: 'movement', strategy: 'balanced', axis: 'agility', racket: 'racket_balanced_hybrid', firstHome: 'rental' },
+] as const;
+
+export function runCalendarSimulations() {
+  return schedules.flatMap(policy => [1, 7, 30, 90, 180].map(days => {
+    let state = { ...createInitialAthleteState(policy.background, BASE_TS), careerStarted: true };
+    let activeSeconds = 0;
+    let activityStarts = 0;
+    let minCashCents = state.economy.cashCents;
+    let sponsorCents = 0;
+    let winStreak = 0, lossStreak = 0, longestWin = 0, longestLoss = 0;
+    let workouts = 0;
+    if (policy.name === 'short-footwork') {
+      state = { ...state, economy: { ...state.economy, cashCents: 0 } };
+      minCashCents = 0;
+    }
+    for (let day = 0; day < days; day++) {
+      if (day % policy.every !== 0) continue;
+      let now = BASE_TS + day * DAY_MS;
+      state = processClockTick(state, now, { recordOfflineSummaryIfSignificant: true });
+      sponsorCents += state.offlineSummary?.toMs === now ? state.offlineSummary.sponsorCashCents ?? 0 : 0;
+      const finish = now + policy.budgetSec * 1000;
+      const activity = (id: string) => {
+        const next = startActivity(state, id, now);
+        const running = next.state.activeActivity;
+        if (next.error || !running || running.endsAtMs > finish) return false;
+        minCashCents = Math.min(minCashCents, next.state.economy.cashCents);
+        activeSeconds += running.durationMs / 1000;
+        activityStarts += 1;
+        now = running.endsAtMs;
+        state = processClockTick(next.state, now);
+        return true;
+      };
+      while (now < finish) {
+        const before = now;
+        if (state.unspentAxisPoints) state = allocateAxisPoint(state, policy.axis).state;
+        if (state.readiness.energy < 55 || state.readiness.fatigue > 32) activity('rest_bed_recovery');
+        if (state.readiness.nutrition < 45) activity('eat_pantry_bowl');
+        if (!state.ownedItemIds.includes(policy.racket)) state = orderEquipment(state, policy.racket, now).state;
+        else if (state.economy.cashCents >= 18000) {
+          state = moveHome(state, policy.firstHome).state;
+          if (policy.name === 'steady-control') state = orderEquipment(state, 'desk_film_station', now).state;
+          if (policy.name === 'weekend-power') state = orderEquipment(state, 'desk_tactics_board', now).state;
+        }
+        activity('work_cafe_shift');
+        if (activity('train_wall_drills')) workouts += 1;
+        const matchSeconds = 24;
+        if (now + matchSeconds * 1000 <= finish) {
+          const fixture = nextLocalFixture(state);
+          const played = playLocalFixture(state, fixture.id, now, state.league.totalPlayed, policy.strategy);
+          if (played.receipt) {
+            state = played.state;
+            now += matchSeconds * 1000;
+            activeSeconds += matchSeconds;
+            if (played.receipt.match.winner === 'player_pair') { winStreak += 1; lossStreak = 0; }
+            else { lossStreak += 1; winStreak = 0; }
+            longestWin = Math.max(longestWin, winStreak);
+            longestLoss = Math.max(longestLoss, lossStreak);
+          }
+        }
+        minCashCents = Math.min(minCashCents, state.economy.cashCents);
+        if (now === before) break;
+      }
+      state = startDevelopment(state, policy.program, now);
+      if (canSignSponsorship(state)) state = signSponsorship(state, now);
+    }
+    return { policy: policy.name, days, activeSeconds, activityStarts, minCashCents,
+      cashCents: state.economy.cashCents, matches: state.league.totalPlayed, wins: state.league.totalWins,
+      longestWin, longestLoss, fans: careerFans(state), sponsorCents, workouts, home: state.story.home,
+      kit: state.equippedItems.racket, desk: state.equippedItems.desk };
+  }));
+}
+
 const isCli =
   typeof process !== 'undefined' &&
   process.argv[1] &&
@@ -335,6 +416,8 @@ if (isCli) {
     `6h Bounded Offline Return + Racket Delivery + Queue: ok=${offline6h.ok}, installed=${offline6h.deliveryInstalled}, summary=${offline6h.offlineSummaryPresent}, endCash=${formatCashCents(offline6h.endingCashCents)}`,
   );
 
+  const calendar = runCalendarSimulations();
+  for (const run of calendar) console.log('W14_CALENDAR', JSON.stringify(run));
   const paths = [controlPath, powerPath, agilityPath];
   const failed =
     paths.some(
@@ -345,7 +428,7 @@ if (isCli) {
         p.unlockedFeatureCount < ALL_FEATURE_IDS.length,
     ) ||
     !zeroCash.recovered ||
-    !offline6h.ok;
+    !offline6h.ok || calendar.some(run => run.minCashCents < 0 || run.activityStarts === 0 || run.matches === 0);
 
   if (failed) {
     console.error('Padel P00 balance simulation invariant check FAILED.');
