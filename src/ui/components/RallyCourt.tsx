@@ -10,6 +10,8 @@ import {
 } from '../../core/match/rallyTrace';
 import { heroArt, partnerArt, type AthletePose } from '../../game/assets/livingAthleteArt';
 import { AthleteFrame } from './AthleteFrame';
+import { MasterclassCourtBackdrop } from '../../experimental/w19/visual/MasterclassCourt';
+import { MasterclassAthlete } from '../../experimental/w19/visual/MasterclassAthlete';
 
 function spot(pair: RallyPair, zone: RallyZone) {
   const near = pair === 'player_pair';
@@ -320,6 +322,7 @@ export function RallyCourt({
   tensionLabel?: string;
   deltaPresentation?: boolean;
 }) {
+  const Frame = deltaPresentation ? MasterclassAthlete : AthleteFrame;
   const venue = tier === 'champion' ? 'arena' : tier === 'regional' ? 'coastal' : 'municipal';
   const targetPair = stroke?.pair === 'player_pair' ? 'opponent_pair' : 'player_pair';
   const path = useMemo(() => stroke && rallyFlight(stroke, nextStroke), [stroke,nextStroke]);
@@ -563,6 +566,7 @@ export function RallyCourt({
         height="330"
         style={{ imageRendering: 'pixelated' }}
       />
+      {deltaPresentation && <MasterclassCourtBackdrop tier={tier} />}
 
       {/* Subtle atmospheric contrast & glass enclosure specular sheen */}
       <rect width="300" height="330" fill="#081219" opacity={isShowcase ? '0.14' : '0.09'} pointerEvents="none" />
@@ -673,7 +677,8 @@ export function RallyCourt({
         {Array.from({ length: 47 }, (_, i) => i * 4 + 58).map((x) => (
           <path key={x} d={`M${x} 175v9`} stroke="#618991" strokeWidth=".6" />
         ))}
-        <path d="M56 174h188" stroke={isShowcase ? '#F7D496' : '#f3e4bb'} strokeWidth="1.6" />
+        {deltaPresentation && <path d="M56 185h188" stroke="#102a36" strokeWidth="2" opacity=".7" />}
+        <path d="M56 174h188" stroke={isShowcase ? '#F7D496' : '#f3e4bb'} strokeWidth={deltaPresentation ? 2 : 1.6} />
         <path d="M56 172v15 M244 172v15" stroke="#273f4b" strokeWidth="3" />
       </g>
 
@@ -716,7 +721,7 @@ export function RallyCourt({
                 fill="none"
                 stroke={a.pair === 'player_pair' ? '#79E5B5' : '#F09D8B'}
                 strokeWidth="1.6"
-                className="rally-celebrate-ring"
+                className={deltaPresentation && reducedMotion ? undefined : 'rally-celebrate-ring'}
               />
             )}
             <g
@@ -731,7 +736,7 @@ export function RallyCourt({
               }
             >
               {animate && a.active && (
-                <AthleteFrame
+                <Frame
                   athlete={a.art}
                   pose="step"
                   scale={scale}
@@ -740,7 +745,7 @@ export function RallyCourt({
                 />
               )}
               {animate && a.active && (
-                <AthleteFrame
+                <Frame
                   athlete={a.art}
                   pose="reset"
                   scale={scale}
@@ -748,7 +753,7 @@ export function RallyCourt({
                   className="rally-recover"
                 />
               )}
-              <AthleteFrame
+              <Frame
                 athlete={a.art}
                 pose={a.pose}
                 scale={scale}
@@ -789,9 +794,9 @@ export function RallyCourt({
           {/* Subtle flight arc guide */}
           <path
             d={path.d}
-            stroke={stroke.shot === 'lob' ? '#9EEBFF' : '#FFE875'}
+            stroke={deltaPresentation && stroke.shot === 'glass_return' ? '#a5e7e6' : stroke.shot === 'lob' ? '#9EEBFF' : '#FFE875'}
             strokeWidth={animate ? 1.5 : 2}
-            strokeDasharray="4 4"
+            strokeDasharray={deltaPresentation && stroke.shot === 'smash' ? '8 3' : deltaPresentation && stroke.shot === 'volley' ? '2 3' : '4 4'}
             fill="none"
             opacity={animate ? '.42' : '.76'}
           />
@@ -908,7 +913,7 @@ export function RallyCourt({
 
       {/* Point Resolution Celebration Banner */}
       {result && !stroke && (
-        <g data-testid="point-reaction" className="rally-point-banner">
+        <g data-testid="point-reaction" className={deltaPresentation && reducedMotion ? undefined : 'rally-point-banner'}>
           <rect
             x="64"
             y="286"

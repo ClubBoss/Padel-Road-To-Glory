@@ -2,7 +2,7 @@ import { PARTNERS_CATALOG } from '../../content/catalogs/gameCatalog';
 import { computeChecksum, validateAthleteState } from '../../adapters/storage/saveStorage';
 import { MAX_SAFE_LEDGER_CENTS } from '../../core/economy/ledger';
 import { validRecordedMatch } from '../../core/match/recordedMatchValidation';
-import { DELTA_ARENA_EVENTS, DELTA_ARENA_RIVALS, DELTA_AXES, DELTA_EDITIONS, DELTA_PLANS, DELTA_TIER_MAX, canPlayChampion, deltaChapterCount, deltaCupObjective, deltaFrontier, deltaRival, gearCost, gearLimit, incomeCapacity, type DeltaState } from './deltaEngine';
+import { DELTA_ARENA_EVENTS, deltaArenaRival, DELTA_AXES, DELTA_EDITIONS, DELTA_PLANS, DELTA_TIER_MAX, DELTA_TOUR_FORMATS, canPlayChampion, deltaChapterCount, deltaCupObjective, deltaEliteUnlocked, deltaFrontier, deltaRival, deltaTourFeatured, deltaTourUnlocked, gearCost, gearLimit, incomeCapacity, type DeltaState } from './deltaEngine';
 export const DELTA_SAVE_KEY = 'padel_road_to_glory_experiment_delta_v1';
 export function serializeDelta(state: DeltaState): string {
   const payload = JSON.stringify(state);
@@ -38,6 +38,33 @@ export function deserializeDelta(raw: string): DeltaState | null {
       new Set(s.arenaMastery).size !== s.arenaMastery.length ||
       s.arenaMastery.length + (s.arenaMedals?.length ?? 0) > s.titles - 4 ||
       !s.arenaMastery.every(e => DELTA_ARENA_EVENTS.includes(e) && s.arenaMedals?.includes(e)))) return null;
+    if (s.tour !== undefined) {
+      const tour = s.tour;
+      if (!tour || !deltaTourUnlocked(s) || !tour.completed ||
+          !DELTA_TOUR_FORMATS.every(format => Number.isSafeInteger(tour.completed[format]) && tour.completed[format] >= 0)) return null;
+      if (tour.eliteCompleted !== undefined && (!deltaEliteUnlocked(s) ||
+          !tour.eliteCompleted || !DELTA_TOUR_FORMATS.every(format =>
+            Number.isSafeInteger(tour.eliteCompleted![format]) && tour.eliteCompleted![format] >= 0))) return null;
+      const completed = tour.completed.styles + tour.completed.mastery +
+        (tour.eliteCompleted?.styles ?? 0) + (tour.eliteCompleted?.mastery ?? 0);
+      if (!Number.isSafeInteger(completed) || completed > Math.floor((s.titles - 7) / 3)) return null;
+      if (tour.active !== undefined) {
+        const a = tour.active;
+        if (!a || !DELTA_TOUR_FORMATS.includes(a.format) ||
+            (a.elite !== undefined && (a.elite !== true || !deltaEliteUnlocked(s))) || !Array.isArray(a.rounds) ||
+            a.rounds.length >= DELTA_ARENA_EVENTS.length ||
+            a.rounds.length + 3 * completed > s.titles - 7 ||
+            new Set(a.rounds.map(r => r.event)).size !== a.rounds.length ||
+            !a.rounds.every((r, i) => DELTA_ARENA_EVENTS.includes(r.event) &&
+              DELTA_PLANS.includes(r.tactic) && Number.isSafeInteger(r.seq) &&
+              r.seq > (i ? a.rounds[i - 1]!.seq : 0) && r.seq <= s.matchSeq)) return null;
+        if (a.format === 'styles') {
+          const featured = deltaTourFeatured(tour);
+          if (new Set(a.rounds.map(r => r.tactic)).size !== a.rounds.length ||
+              a.rounds.some(r => r.event === featured.event && r.tactic === featured.usualPlan)) return null;
+        }
+      }
+    }
     const economy = s.athlete.economy;
     if (economy.cashCents !== economy.lifetimeEarnedCents - economy.lifetimeSpentCents ||
         (s.training !== undefined && (!s.cleared || !DELTA_AXES.includes(s.training.axis) ||
@@ -71,17 +98,24 @@ export function deserializeDelta(raw: string): DeltaState | null {
           ![s.last.cashCents, s.last.xp].every(n => Number.isSafeInteger(n) && n >= 0) ||
           (s.last.advanced && (!s.last.champion || s.last.match.winner !== 'player_pair'))) return null;
       if (s.last.arenaEvent !== undefined && (s.cleared !== 4 || !s.last.champion || s.last.advanced ||
-        !DELTA_ARENA_EVENTS.includes(s.last.arenaEvent) || s.last.match.opponentName !== DELTA_ARENA_RIVALS[s.last.arenaEvent].name ||
+        !DELTA_ARENA_EVENTS.includes(s.last.arenaEvent) || s.last.match.opponentName !== deltaArenaRival(s.last.arenaEvent).name ||
         (s.last.match.winner === 'player_pair' && !s.arenaMedals?.includes(s.last.arenaEvent)))) return null;
+      if (s.last.arenaElite !== undefined && (s.last.arenaElite !== true || !s.last.arenaEvent ||
+        !deltaEliteUnlocked(s) || !DELTA_AXES.every(a => s.last!.rivalAxes[a] === deltaArenaRival(s.last!.arenaEvent!, true).axes[a]))) return null;
+      if (s.last.arenaObjectiveVersion !== undefined && (!s.last.arenaEvent ||
+        (s.last.arenaObjectiveVersion !== 1 && s.last.arenaObjectiveVersion !== 2))) return null;
       if (s.last.arenaMastered !== undefined && (s.last.arenaMastered !== true ||
         !s.last.arenaEvent || !s.arenaMastery?.includes(s.last.arenaEvent) ||
-        !deltaCupObjective(s.last.arenaEvent,s.last.match).achieved)) return null;
+        !deltaCupObjective(s.last.arenaEvent, s.last.match, s.last.arenaObjectiveVersion ?? 1).achieved)) return null;
     } else if (s.matchSeq !== 0) return null;
     if (s.draft) {
       const d = s.draft;
       if (d.arenaEvent !== undefined && (s.cleared !== 4 || !d.champion || d.opening !== 'club' ||
         !DELTA_ARENA_EVENTS.includes(d.arenaEvent))) return null;
-      const rival = deltaRival(s, d.champion, d.opening ?? 'w19', d.arenaEvent);
+      if (d.arenaObjectiveVersion !== undefined && (!d.arenaEvent ||
+        (d.arenaObjectiveVersion !== 1 && d.arenaObjectiveVersion !== 2))) return null;
+      if (d.arenaElite !== undefined && (d.arenaElite !== true || !d.arenaEvent || !s.tour?.active?.elite || !deltaEliteUnlocked(s))) return null;
+      const rival = deltaRival(s, d.champion, d.opening ?? 'w19', d.arenaEvent, d.arenaElite === true);
       if ((d.opening !== undefined && d.opening !== 'club') || d.seq !== s.matchSeq + 1 || d.frontierIndex !== deltaFrontier(s).index ||
           (d.champion && !canPlayChampion(s)) || typeof d.champion !== 'boolean' ||
           !DELTA_PLANS.includes(d.plan) || (d.selected !== undefined && !DELTA_PLANS.includes(d.selected)) || !PARTNERS_CATALOG[d.partnerId] ||
