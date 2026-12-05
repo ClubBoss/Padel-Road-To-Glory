@@ -2,6 +2,7 @@ import { createRequire } from 'node:module';
 import { mkdir, writeFile } from 'node:fs/promises';
 import { resolve } from 'node:path';
 import assert from 'node:assert/strict';
+import { performance } from 'node:perf_hooks';
 
 const require = createRequire(resolve(process.env.PADEL_BROWSER_ROOT ?? '.', 'package.json'));
 const { chromium } = require('playwright');
@@ -11,10 +12,14 @@ const deltaKey = 'padel_road_to_glory_experiment_delta_v1';
 const canonicalKey = 'padel_road_to_glory_save_v1';
 await mkdir(out, { recursive: true });
 const browser = await chromium.launch({headless:true,args:['--enable-unsafe-swiftshader']});
-const page = await browser.newPage({viewport:{width:393,height:852}});
+const context = await browser.newContext({viewport:{width:393,height:852}});
+const page = await context.newPage();
 const errors=[], failed=[], sizes=[], results=[];
+const browserStarted = performance.now();
+let firstSetWallMs;
+const referenceWallMs = {};
 page.on('pageerror',e=>errors.push(e.message));
-page.on('console',m=>{if(m.type()==='error') errors.push(m.text());});
+page.on('console',m=>{if(m.type()==='error') errors.push(m.text() + ' ' + m.location().url);});
 page.on('response',r=>{if(r.status()>=400) failed.push(r.status()+' '+r.url());});
 const shot = name => page.screenshot({path:out+'/'+name+'.png', animations:'disabled'});
 const full = name => page.screenshot({path:out+'/'+name+'.png', fullPage:true, animations:'disabled'});
@@ -26,9 +31,9 @@ const canonical = () => page.evaluate(key=>{
   return {cash:s.economy.cashCents, played:s.league.totalPlayed, wins:s.league.totalWins, started:s.careerStarted,
     axes:s.axes, owned:s.ownedItemIds, equipped:s.equippedItems, tuning:s.racketTuning, history:s.story.pairHistory};
 },canonicalKey);
-async function openDelta(){
-  await page.getByTestId('open-w181-compare-lab').click();
-  await page.getByTestId('w19-open-delta').click();
+async function openDelta(target = page){
+  await target.getByTestId('open-w181-compare-lab').click();
+  await target.getByTestId('w19-open-delta').click();
 }
 async function screenCheck(tag,width,height){
   await page.setViewportSize({width,height});
@@ -63,8 +68,10 @@ try {
   await screenCheck('fresh-393-large-text',393,852);
   await page.evaluate(()=>document.documentElement.style.fontSize='');
   await page.getByTestId('delta-start-study').click();
+  await page.getByTestId('delta-study').waitFor();
   await tab('Workshop');
   await page.getByTestId('delta-upgrade-10').click();
+  await page.getByTestId('delta-pending').waitFor();
   assert.equal((await read()).gearLevel,4);
   assert.ok((await read()).pending && (await read()).study);
   await full('parallel-projects');
@@ -80,6 +87,7 @@ try {
   assert.equal((await read()).housing,2);
   await full('rental-home');
   await tab('Court');
+  const firstSetStarted = performance.now();
   await page.getByTestId('delta-play').click();
   await page.getByTestId('practice-match').waitFor();
   const draft=(await read()).draft;
@@ -97,10 +105,16 @@ try {
   await change.waitFor();
   await shot('saved-live-changeover');
   await change.getByRole('button',{name:/Defend deep/}).click();
-  await page.waitForFunction(key=>JSON.parse(JSON.parse(localStorage.getItem(key)).payload).matchSeq===1,deltaKey);
-  assert.equal((await read()).last.match.tacticalShift,'patient_defense');
+  await page.waitForFunction(key=>JSON.parse(JSON.parse(localStorage.getItem(key)).payload).draft?.selected==='patient_defense',deltaKey);
+  assert.equal((await read()).matchSeq,0, 'Selecting a tactic does not settle a match');
+  await page.getByRole('button',{name:'Formation',exact:true}).click();
+  await page.getByTestId('delta-resume-match').click();
+  await page.getByTestId('practice-match').waitFor();
+  assert.equal((await read()).draft.selected,'patient_defense');
   await page.getByRole('button',{name:'See result',exact:true}).click();
   await page.getByTestId('delta-receipt').waitFor();
+  firstSetWallMs = Math.round(performance.now() - firstSetStarted);
+  assert.equal((await read()).last.match.tacticalShift,'patient_defense');
   await full('first-match-receipt');
   let s=await read();
   results.push({seq:s.matchSeq,won:s.last.match.winner==='player_pair',champion:false,advanced:false});
@@ -138,11 +152,64 @@ try {
   await full('qualitative-unlocks');
   const learn=page.getByRole('button',{name:/Learn \(30 XP\)/}).first();
   if(await learn.isEnabled())await learn.click();
+  await page.getByRole('button', {name:'agility drill',exact:true}).click();
+  await page.getByTestId('delta-training').waitFor();
+  const timeBefore = (await read()).training.remainingMs;
+  await tab('Court');
+  await page.getByTestId('delta-play').click();
+  await page.getByTestId('practice-match').waitFor();
+  const paused = (await read()).training.remainingMs;
+  assert.ok(paused <= timeBefore);
+  await page.clock.fastForward(90_000);
+  assert.equal((await read()).training.remainingMs, paused);
+  s = await finish();
+  await page.clock.fastForward(61_000);
+  await page.waitForFunction(key => JSON.parse(JSON.parse(localStorage.getItem(key)).payload).preparedAxis==='agility', deltaKey);
+  for(let i=0;i<24 && s.cleared<2;i++){
+    await tab('Athlete');
+    for(const axis of ['control','agility','power']){
+      const upgrade=page.getByTestId('delta-axis-'+axis);
+      if(await upgrade.isEnabled())await upgrade.click();
+    }
+    await tab('Court');
+    const champ=page.getByTestId('delta-champion');
+    await ((await champ.isEnabled())?champ:page.getByTestId('delta-play')).click();
+    s=await finish();
+  }
+  assert.ok(s.cleared >= 2, 'Carbon workshop earned in the saved career');
+  await tab('Workshop');
+  const careerCarbon=page.getByTestId('delta-carbon-workshop');
+  await careerCarbon.getByRole('button',{name:/Buy frame/}).first().click();
+  await careerCarbon.getByRole('button',{name:'Equip frame',exact:true}).click();
+  await careerCarbon.getByText('Tuning 0/12 · Equipped',{exact:true}).waitFor();
+  await full('earned-tier-ii-equipped');
+  const sharedTime = await page.evaluate(() => Date.now());
+  await page.clock.pauseAt(new Date(sharedTime + 150));
+  const other=await page.context().newPage();
+  await other.clock.install({time:new Date(sharedTime + 1000)});
+  await other.goto(url,{waitUntil:'networkidle'});
+  await openDelta(other);
+  await page.getByRole('alert').getByText(/changed in another tab/).waitFor();
+  assert.equal((await read()).workshop.active, 'placement');
+  await other.close();
+  await page.clock.setSystemTime(new Date(sharedTime + 2000));
+  await page.clock.resume();
+  await page.getByRole('button',{name:'Reload Delta career',exact:true}).click();
+  await page.getByTestId('w19-delta').waitFor();
+  await page.getByText('Owner previews', {exact:true}).click();
   await page.locator('#delta-scenario').selectOption('9');
   const savedBefore=await read();
   await full('partner-story-preview');
   await page.locator('#delta-scenario').selectOption('10');
   await full('offline-preview');
+  assert.deepEqual(await read(),savedBefore);
+  await page.locator('#delta-scenario').selectOption('11');
+  const carbon = page.getByTestId('delta-carbon-workshop');
+  await carbon.waitFor();
+  await carbon.getByRole('button', {name:/Buy frame/}).first().click();
+  await carbon.getByRole('button', {name:'Equip frame',exact:true}).click();
+  await carbon.getByText('Tuning 0/12 · Equipped',{exact:true}).waitFor();
+  await full('tier-ii-equipped');
   assert.deepEqual(await read(),savedBefore);
   await page.locator('#delta-scenario').selectOption('-1');
   await page.getByTestId('w19-delta').getByRole('button',{name:'Back',exact:true}).click();
@@ -150,12 +217,26 @@ try {
     await page.getByTestId('w181-variant-'+id).click();
     assert.equal(await page.getByTestId('w181-variant-'+id).getAttribute('aria-selected'),'true');
   }
+  await page.getByTestId('w181-variant-beta').click();
+  const betaStart = performance.now();
+  const auto = page.getByTestId('w181-beta-toggle-auto');
+  await auto.click();
+  await auto.getByText('Stop Auto (5)', {exact:true}).waitFor();
+  referenceWallMs.betaFirstAutoSet = Math.round(performance.now() - betaStart);
+  await auto.click();
+  await page.getByTestId('w181-variant-gamma').click();
+  const gammaStart = performance.now();
+  await page.getByTestId('w181-gamma-play-exhibition').click();
+  await page.getByRole('button',{name:'See result',exact:true}).click();
+  await page.getByRole('button',{name:'Back to Court',exact:true}).waitFor();
+  referenceWallMs.gammaExhibitionSeeResult = Math.round(performance.now() - gammaStart);
+  await page.getByRole('button',{name:'Back to Court',exact:true}).click();
   await page.getByTestId('w181-exit-lab').click();
   assert.deepEqual(await canonical(),before,'Canonical career progression untouched');
   assert.deepEqual(errors,[],'Browser runtime errors');
   assert.deepEqual(failed,[],'Browser HTTP errors');
-  console.log(JSON.stringify({status:'PASS',sizes,results,canonicalCareerUnchanged:true,errors,failed},null,2));
-  await writeFile(out+'/report.json',JSON.stringify({status:'PASS',sizes,results,canonicalCareerUnchanged:true,errors,failed},null,2));
+  console.log(JSON.stringify({status:'PASS',sizes,results,canonicalCareerUnchanged:true,wallTimeMs:Math.round(performance.now()-browserStarted),firstSetWallMs,referenceWallMs,errors,failed},null,2));
+  await writeFile(out+'/report.json',JSON.stringify({status:'PASS',sizes,results,canonicalCareerUnchanged:true,wallTimeMs:Math.round(performance.now()-browserStarted),firstSetWallMs,referenceWallMs,errors,failed},null,2));
 }catch(error){
   await full('failure-state').catch(()=>{});
   await writeFile(out+'/report.json',JSON.stringify({status:'FAIL',error:String(error),sizes,results,errors,failed},null,2));

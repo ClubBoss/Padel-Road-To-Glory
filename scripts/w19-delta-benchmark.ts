@@ -104,7 +104,13 @@ interface RunTelemetry {
   endingCashCents: number;
   upgradesCompleted: number;
   racketLv: number;
-  careerLevel: number;
+  careerLevel: number | null;
+  delta?: {
+    ordinaryWins: number; ordinaryMatches: number; championMatches: number; championWins: number;
+    championDefeats: number; firstWinSec: number | null; firstContractSec: number | null;
+    firstChampionSec: number | null; gearSec: number | null; openingLosses: number;
+    earnedXp: number; frontierAdvanced: number; installedInvestments: number;
+  };
   frontierOrTier: number;
   bossDefeats: number;
   bossWins: number;
@@ -273,7 +279,7 @@ function runCanonicalOrGamma(
       if (remainingExhibitions(gamma) > 0 && remSec >= 15) {
         const exh = playBoundedExhibition(gamma, 'balanced');
         if (!exh.error && exh.receipt) {
-          const exhSec = Math.max(10, Math.round(playbackSecAt2x(exh.receipt.match) * 0.55));
+          const exhSec = playbackSecAt2x(exh.receipt.match);
           if (exhSec > remSec) {
             unfinishedEncounters += 1;
             break;
@@ -282,7 +288,7 @@ function runCanonicalOrGamma(
           s = gamma.athlete;
           now += exhSec * 1000;
           s = processClockTick(s, now);
-          passiveEncounterSec += exhSec;
+          activeMatchPlaybackSec += exhSec;
           completedEncounters += 1;
           if (exh.receipt.won) wins += 1;
           mandatoryInputs += 1;
@@ -385,8 +391,7 @@ function runCanonicalOrGamma(
 
 /**
  * Fair Isolated Variant Beta (Champion-Gated Sports Idle Battler) runner.
- * Every ordinary encounter consumes modeled passive encounter time (~24s each, matching
- * a fast highlight set), and every deliberate Champion challenge consumes full 2x playback time!
+ * Ordinary auto sets follow the Beta sandbox ticker. Deliberate champion challenges use modeled 2x playback.
  * Strictly uses real `simulatePracticeMatch` & canonical ledger — zero fake cash printing!
  */
 function runVariantBeta(
@@ -443,14 +448,15 @@ function runVariantBeta(
     }
   };
 
+  const ordinaryAutoSec = 1.8;
   let ordinarySinceBossTry = 0;
   let guard = 0;
-  while (elapsedSec < activeBudgetSec && guard < 300) {
+  while (elapsedSec < activeBudgetSec && guard < 2500) {
     guard += 1;
     tryReinvestBeta();
 
     const remSec = activeBudgetSec - elapsedSec;
-    if (remSec < 20) break;
+    if (remSec < ordinaryAutoSec) break;
 
     // Deliberately challenge Frontier Champion once unlocked & after prepping (2+ ordinary sets since last attempt)
     const canBoss = canChallengeFrontierChampion(b).allowed;
@@ -482,7 +488,7 @@ function runVariantBeta(
     }
 
     // Run bounded auto-ordinary block (up to 6 encounters, 1 input starts the block!)
-    const blockCount = Math.min(6, Math.floor(remSec / 24));
+    const blockCount = Math.min(6, Math.floor(remSec / ordinaryAutoSec));
     if (blockCount <= 0) {
       unfinishedEncounters += 1;
       break;
@@ -491,8 +497,8 @@ function runVariantBeta(
     for (let k = 0; k < blockCount; k += 1) {
       const r = runOrdinaryFrontierEncounter(b, 'balanced', true);
       b = r.state;
-      elapsedSec += 24; // Realistic highlight cadence per ordinary frontier set
-      passiveEncounterSec += 24;
+      elapsedSec += ordinaryAutoSec;
+      passiveEncounterSec += ordinaryAutoSec;
       completedEncounters += 1;
       ordinarySinceBossTry += 1;
       if (r.entry.won) wins += 1;
@@ -539,8 +545,30 @@ function runVariantBeta(
 function aggregateRuns(label: string, runs: RunTelemetry[]) {
   const winRates = runs.map((r) => (r.completedEncounters > 0 ? (r.wins / r.completedEncounters) * 100 : 0));
   const distinctWinRates = new Set(winRates.map((w) => w.toFixed(1))).size;
+  const delta = runs.flatMap(run => run.delta ? [run.delta] : []);
+  const moments = (key: 'firstWinSec' | 'firstContractSec' | 'firstChampionSec' | 'gearSec') => {
+    const reached = delta.flatMap(run => run[key] === null ? [] : [run[key]]);
+    return { reached: reached.length, missed: delta.length - reached.length, seconds: reached.length ? summarize(reached) : null };
+  };
+  const winPct = (wins: 'ordinaryWins' | 'championWins', matches: 'ordinaryMatches' | 'championMatches') => {
+    const outcomes = delta.flatMap(run => run[matches] ? [100 * run[wins] / run[matches]] : []);
+    return outcomes.length ? summarize(outcomes) : null;
+  };
   return {
     label,
+    ...(delta.length ? { delta: {
+      ordinaryWinRatePct: winPct('ordinaryWins', 'ordinaryMatches'),
+      championWinRatePct: winPct('championWins', 'championMatches'),
+      championDefeats: summarize(delta.map(run => run.championDefeats)),
+      firstVictory: moments('firstWinSec'), firstContract: moments('firstContractSec'),
+      firstChampion: moments('firstChampionSec'), firstInvestment: moments('gearSec'),
+      openingLosses: summarize(delta.map(run => run.openingLosses)),
+      atLeastThreeOpeningLosses: delta.filter(run => run.openingLosses >= 3).length,
+      earnedXp: summarize(delta.map(run => run.earnedXp)),
+      advancedFrontiers: summarize(delta.map(run => run.frontierAdvanced)),
+      installedInvestments: summarize(delta.map(run => run.installedInvestments)),
+      perStart: runs.map(({bg, seed, delta}) => ({bg, seed, ...delta})),
+    } } : {}),
     runs: runs.length,
     allLedgerOk: runs.every((r) => r.ledgerInvariantOk),
     seedSensitive: distinctWinRates >= 3,
@@ -566,7 +594,7 @@ function aggregateRuns(label: string, runs: RunTelemetry[]) {
     actualSpentDollars: summarize(runs.map((r) => r.actualSpentCents / 100)).mean,
     upgradesCompleted: summarize(runs.map((r) => r.upgradesCompleted)),
     racketLv: summarize(runs.map((r) => r.racketLv)),
-    careerLevelMean: summarize(runs.map((r) => r.careerLevel)).mean,
+    careerLevelMean: delta.length ? null : summarize(runs.map(r => r.careerLevel ?? 0)).mean,
     frontierOrTierMean: summarize(runs.map((r) => r.frontierOrTier)).mean,
     bossDefeatsMean: summarize(runs.map((r) => r.bossDefeats)).mean,
     bossWinsMean: summarize(runs.map((r) => r.bossWins)).mean,
@@ -577,11 +605,11 @@ function aggregateRuns(label: string, runs: RunTelemetry[]) {
 // W19 uses the exact W18.1 reference runner and its explicit modeled time assumptions.
 // Delta uses the same trace-duration function; decisions and opponents are variant-specific.
 import { advanceDelta, buyDeltaGear, canPlayChampion, chooseDeltaPerk, collectDelta, createDelta,
-  DELTA_AXES, gearLimit, improveDeltaAxis, improveDeltaHome, playDeltaMatch, startDeltaStudy,
-  type DeltaState, type DeltaIncomeScale, type DeltaModifierMode } from '../src/experimental/w19/deltaEngine';
+  DELTA_AXES, deltaChapterCount, equipDeltaEdition, gearLimit, improveDeltaAxis, improveDeltaEdition, improveDeltaHome, playDeltaMatch, startDeltaStudy, startDeltaTraining,
+  type DeltaState, type DeltaIncomeScale, type DeltaModifierMode, type DeltaOpening, type DeltaTierCostCurve } from '../src/experimental/w19/deltaEngine';
 
 type Policy = 'balanced' | 'gear-first' | 'athlete-first' | 'housing-first';
-function deltaInvest(s: DeltaState, policy: Policy): {state: DeltaState; inputs: number} {
+function deltaInvest(s: DeltaState, policy: Policy, opening: DeltaOpening, costCurve: DeltaTierCostCurve): {state: DeltaState; inputs: number} {
   let inputs=0;
   const apply=(next: DeltaState)=>{if(next!==s){s=next;inputs++;}};
   if(policy==='housing-first') apply(improveDeltaHome(s));
@@ -591,52 +619,98 @@ function deltaInvest(s: DeltaState, policy: Policy): {state: DeltaState; inputs:
   for(const axis of order) apply(improveDeltaAxis(s,axis));
   if(s.cleared && !s.equipped) apply(chooseDeltaPerk(s,policy==='athlete-first'?'power':'control'));
   if(!s.study) apply(startDeltaStudy(s));
+  if (opening !== 'w19') {
+    const axis = policy === 'athlete-first' ? 'power' : order[0]!;
+    apply(startDeltaTraining(s, axis));
+    const edition = policy === 'athlete-first' ? 'overhead' : 'placement';
+    apply(improveDeltaEdition(s, edition, costCurve));
+    apply(equipDeltaEdition(s, edition));
+    if (s.workshop?.[edition] === 12) apply(improveDeltaEdition(s, edition === 'overhead' ? 'placement' : 'overhead', costCurve));
+  }
   return {state:s,inputs};
 }
-function deltaSession(initial:DeltaState, budget:number, policy:Policy, scale:DeltaIncomeScale=1, mode:DeltaModifierMode='additive', maxMatches=300){
-  let s=initial, elapsed=0, inputs=0, decisions=0, won=0, matches=0, passive=0, firstWinSec:number|null=null, firstGearSec:number|null=null;
-  while(elapsed<budget && matches<maxMatches){
-    const bank=s.bankCents;
-    const collected=collectDelta(s);
-    if(collected!==s){s=collected;passive+=bank;decisions++;}
-    const inv=deltaInvest(s,policy); s=inv.state; decisions+=inv.inputs;
-    if(firstGearSec===null && (s.gearLevel>0 || s.pending)) firstGearSec=elapsed;
-    const next=playDeltaMatch(s,canPlayChampion(s),'balanced',undefined,mode);
-    if(next===s || !next.last) break;
-    const duration=playbackSecAt2x(next.last.match);
-    if(elapsed+duration>budget) break;
-    elapsed+=duration; matches++; inputs++;
-    if(next.last.match.winner==='player_pair'){won++;if(firstWinSec===null)firstWinSec=elapsed;}
-    s=advanceDelta(next,initial.clockMs+elapsed*1000,scale);
+function deltaSession(initial: DeltaState, budget: number, policy: Policy, scale: DeltaIncomeScale = 1,
+  mode: DeltaModifierMode = 'additive', maxMatches = 300, opening: DeltaOpening = 'club', costCurve: DeltaTierCostCurve = 'steady') {
+  const deadlineMs = initial.clockMs + budget * 1000;
+  const metrics: NonNullable<RunTelemetry['delta']> = {
+    ordinaryWins: 0, ordinaryMatches: 0, championMatches: 0, championWins: 0, championDefeats: 0,
+    firstWinSec: null, firstContractSec: null, firstChampionSec: null, gearSec: null, openingLosses: 0,
+    earnedXp: 0, frontierAdvanced: 0, installedInvestments: 0,
+  };
+  let s = initial, inputs = 0, decisions = 0, won = 0, matches = 0, passive = 0;
+  let unfinished = 0;
+  const trackTimeXp = (previous: DeltaState, current: DeltaState) =>
+    (previous.study && !current.study ? previous.study.xp : 0) +
+    (previous.training && !current.training ? 24 : 0);
+  while (s.clockMs < deadlineMs && matches < maxMatches) {
+    const collected = collectDelta(s);
+    if (collected !== s) { passive += s.bankCents - collected.bankCents; decisions++; s = collected; }
+    const inv = deltaInvest(s, policy, opening, costCurve);
+    s = inv.state; decisions += inv.inputs;
+    if (metrics.gearSec === null && (s.gearLevel > 0 || s.pending)) metrics.gearSec = (s.clockMs - initial.clockMs) / 1000;
+    const champion = canPlayChampion(s) && (opening === 'w19' || metrics.championDefeats % 2 === 0 || metrics.ordinaryMatches % 3 === 0);
+    const plan = opening === 'w19' ? 'balanced' : policy === 'athlete-first' ? 'net_pressure'
+      : policy === 'housing-first' ? 'patient_defense' : 'balanced';
+    const next = playDeltaMatch(s, champion, plan, undefined, mode, {
+      durationMs: match => playbackSecAt2x(match) * 1000, deadlineMs, scale, opening,
+    });
+    if (next === s || !next.last) { unfinished++; break; }
+    matches++; inputs++;
+    const elapsed = (next.clockMs - initial.clockMs) / 1000;
+    const victory = next.last.match.winner === 'player_pair';
+    if (victory) { won++; metrics.firstWinSec ??= elapsed; }
+    else if (metrics.firstWinSec === null) metrics.openingLosses++;
+    if (s.wins === 0 && next.wins > 0) metrics.firstContractSec = elapsed;
+    if (champion) {
+      metrics.championMatches++;
+      if (victory) { metrics.championWins++; metrics.firstChampionSec ??= elapsed; }
+      else metrics.championDefeats++;
+    } else {
+      metrics.ordinaryMatches++;
+      if (victory) metrics.ordinaryWins++;
+    }
+    metrics.earnedXp += next.last.xp + trackTimeXp(s, next);
+    metrics.frontierAdvanced += Number(next.last.advanced);
+    s = next;
   }
-  s=advanceDelta(s,initial.clockMs+budget*1000,scale);
-  return {state:s,elapsed,inputs,decisions,won,matches,passive,firstWinSec,firstGearSec};
+  const elapsed = (s.clockMs - initial.clockMs) / 1000;
+  const result = advanceDelta(s, deadlineMs, scale, unfinished > 0);
+  metrics.earnedXp += trackTimeXp(s, result);
+  metrics.installedInvestments = result.gearLevel + (result.workshop?.placement ?? 0) + (result.workshop?.overhead ?? 0);
+  return {state: result, elapsed, inputs, decisions, won, matches, passive, unfinished, metrics};
 }
-function runDelta(bg:BackgroundId,seed:number,budget:number):RunTelemetry{
-  const t0=BASE_T0+seed*1_000_000+BACKGROUNDS.indexOf(bg)*100_000;
-  const initial=createDelta(t0,bg), active=deltaSession(initial,budget,'balanced');
-  const before=collectDelta(active.state), after=collectDelta(advanceDelta(before,before.clockMs+8*3600000));
-  const e=after.athlete.economy;
-  return {bg,seed,modeledActiveSec:budget,engineElapsedSec:budget+28800,activeMatchPlaybackSec:active.elapsed,passiveEncounterSec:0,recoverySec:0,mandatoryInputs:active.inputs,recoveryInputs:0,optionalStrategicDecisions:active.decisions,completedEncounters:active.matches,unfinishedEncounters:0,wins:active.won,settledActiveCashCents:before.athlete.economy.lifetimeEarnedCents-initial.athlete.economy.lifetimeEarnedCents,settledOfflineCashCents:e.cashCents-before.athlete.economy.cashCents,actualSpentCents:e.lifetimeSpentCents,endingCashCents:e.cashCents,upgradesCompleted:after.gearLevel+after.housing,racketLv:after.gearLevel,careerLevel:after.athlete.careerLevel,frontierOrTier:after.cleared,bossDefeats:0,bossWins:after.titles,ledgerInvariantOk:e.cashCents===e.lifetimeEarnedCents-e.lifetimeSpentCents};
+function runDelta(bg: BackgroundId, seed: number, budget: number, opening: DeltaOpening): RunTelemetry {
+  const t0 = BASE_T0 + seed * 1_000_000 + BACKGROUNDS.indexOf(bg) * 100_000;
+  const initial = createDelta(t0, bg), active = deltaSession(initial, budget, 'balanced', 1, 'additive', 300, opening);
+  const before = collectDelta(active.state), after = collectDelta(advanceDelta(before, before.clockMs + 8 * 3600000));
+  const e = after.athlete.economy;
+  return {bg,seed,modeledActiveSec:budget,engineElapsedSec:budget+28800,activeMatchPlaybackSec:active.elapsed,
+    passiveEncounterSec:0,recoverySec:0,mandatoryInputs:active.inputs,recoveryInputs:0,optionalStrategicDecisions:active.decisions,
+    completedEncounters:active.matches,unfinishedEncounters:active.unfinished,wins:active.won,
+    settledActiveCashCents:before.athlete.economy.lifetimeEarnedCents-initial.athlete.economy.lifetimeEarnedCents,
+    settledOfflineCashCents:e.cashCents-before.athlete.economy.cashCents,actualSpentCents:e.lifetimeSpentCents,
+    endingCashCents:e.cashCents,upgradesCompleted:active.metrics.installedInvestments+active.state.housing,racketLv:after.gearLevel,
+    careerLevel:null,frontierOrTier:after.cleared,bossDefeats:active.metrics.championDefeats,bossWins:active.metrics.championWins,
+    delta:active.metrics,ledgerInvariantOk:e.cashCents===e.lifetimeEarnedCents-e.lifetimeSpentCents};
 }
-function longRun(bg:BackgroundId,seed:number,policy:Policy,frequency:number,matchesPerVisit:number,scale:DeltaIncomeScale,mode:DeltaModifierMode,horizon=730){
+function longRun(bg:BackgroundId,seed:number,policy:Policy,frequency:number,matchesPerVisit:number,scale:DeltaIncomeScale,mode:DeltaModifierMode,horizon=730,costCurve:DeltaTierCostCurve='steady'){
   const t0=BASE_T0+seed*1_000_000+BACKGROUNDS.indexOf(bg)*100_000;
   let s=createDelta(t0,bg), passive=0, inputs=0, decisions=0;
   const snapshots=[];
   for(let day=1;day<=horizon;day++){
-    if((day-1)%frequency===0){
+    if(frequency === 0 ? (day + seed) % 7 !== 0 && (day + 2 * seed) % 5 < 2 : (day-1)%frequency===0){
       s=advanceDelta(s,t0+(day-1)*86400000,scale);
       passive+=s.bankCents;s=collectDelta(s);
-      const result=deltaSession(s,300,policy,scale,mode,matchesPerVisit);
+      const result=deltaSession(s,300,policy,scale,mode,matchesPerVisit,'club',costCurve);
       s=result.state;passive+=result.passive;inputs+=result.inputs;decisions+=result.decisions;
     }
     if([1,7,30,90,180,365,730].includes(day)){
       const e=s.athlete.economy;
       if(e.cashCents!==e.lifetimeEarnedCents-e.lifetimeSpentCents || !Number.isSafeInteger(e.cashCents) || s.gearLevel>gearLimit(s) || s.cleared>4)throw Error('Delta long-run invariant');
-      snapshots.push({day,matches:s.matchSeq,wins:s.wins,cleared:s.cleared,titles:s.titles,cash:e.cashCents/100,passive:passive/100,spent:e.lifetimeSpentCents/100,gear:s.gearLevel,housing:s.housing,axes:s.athlete.axes,xp:s.xp,inputs,decisions,openInvestmentSteps:gearLimit(s)-s.gearLevel+3-s.housing+DELTA_AXES.reduce((n,a)=>n+30-s.athlete.axes[a],0)+3-s.learned.length,unseenChapters:3-s.seenChapters});
+      snapshots.push({day,matches:s.matchSeq,wins:s.wins,cleared:s.cleared,titles:s.titles,cash:e.cashCents/100,passive:passive/100,spent:e.lifetimeSpentCents/100,gear:s.gearLevel,housing:s.housing,axes:s.athlete.axes,xp:s.xp,inputs,decisions,openInvestmentSteps:gearLimit(s)-s.gearLevel+3-s.housing+DELTA_AXES.reduce((n,a)=>n+30-s.athlete.axes[a],0)+3-s.learned.length,tierII:s.workshop ?? null,openTierIIInvestments:s.cleared < 2 ? 0 : 26 - ((s.workshop?.placement ?? -1) + 1) - ((s.workshop?.overhead ?? -1) + 1),unseenChapters:deltaChapterCount(s)-s.seenChapters});
     }
   }
-  return {bg,seed,policy,frequency,matchesPerVisit,scale,mode,snapshots};
+  return {bg,seed,policy,frequency,matchesPerVisit,scale,mode,costCurve,snapshots};
 }
 const compare=[];
 for(const budget of [300,900,1800,3600]){
@@ -645,22 +719,32 @@ for(const budget of [300,900,1800,3600]){
     ['Beta-0.35',(bg,seed)=>runVariantBeta(bg,seed,budget,0.35)],
     ['Beta-1.0',(bg,seed)=>runVariantBeta(bg,seed,budget,1)],
     ['Gamma',(bg,seed)=>runCanonicalOrGamma(bg,seed,budget,{isGamma:true})],
-    ['Delta',(bg,seed)=>runDelta(bg,seed,budget)],
+    ['Delta-W19 opening',(bg,seed)=>runDelta(bg,seed,budget,'w19')],
+    ['Delta-W20',(bg,seed)=>runDelta(bg,seed,budget,'club')],
+    ['Delta-easier opening',(bg,seed)=>runDelta(bg,seed,budget,'gentle')],
   ];
   for(const [label,fn] of cases){
-    const runs=BACKGROUNDS.flatMap(bg=>SEEDS.slice(0,2).map(seed=>fn(bg,seed)));
+    const runs=BACKGROUNDS.flatMap(bg=>SEEDS.map(seed=>fn(bg,seed)));
     const aggregate=aggregateRuns(label,runs);
     if(!aggregate.allLedgerOk)throw Error('Ledger mismatch '+label);
     compare.push({budget, ...aggregate});
     console.log('SHORT',JSON.stringify({budget,label,matches:aggregate.completedEncounters,winRate:aggregate.winRatePct,inputs:aggregate.mandatoryInputs,activeCash:aggregate.activeCashDollars,offlineCash:aggregate.offline8hCashDollars,spentCash:aggregate.actualSpentDollars,upgrades:aggregate.upgradesCompleted}));
   }
 }
-const policies:[Policy,number,number][]=[['balanced',1,1],['gear-first',1,3],['balanced',3,2],['athlete-first',1,2],['housing-first',1,1]];
-const long=BACKGROUNDS.flatMap(bg=>policies.map(([policy,freq,matches])=>longRun(bg,0,policy,freq,matches,1,'additive')));
-const sensitivity=BACKGROUNDS.flatMap(bg=>([0.5,1,1.5] as const).flatMap(scale=>(['additive','percentage'] as const).map(mode=>longRun(bg,1,'balanced',1,2,scale,mode,90))));
+const policies:[Policy,number,number][]=[['balanced',1,1],['gear-first',1,3],['balanced',3,2],['balanced',0,2],['athlete-first',1,2],['housing-first',1,1]];
+const long=BACKGROUNDS.flatMap(bg=>SEEDS.slice(0,2).flatMap(seed => policies.map(([policy,freq,matches])=>longRun(bg,seed,policy,freq,matches,1,'additive'))));
+const sensitivity=BACKGROUNDS.flatMap(bg=>([0.5,1,1.5] as const).flatMap(scale=>(['additive','percentage'] as const)
+  .flatMap(mode=>(['steady','low-entry'] as const).map(curve=>longRun(bg,1,'balanced',1,2,scale,mode,90,curve)))));
+const openingTail = (['w19', 'club', 'gentle'] as const).flatMap(opening =>
+  (['balanced', 'gear-first', 'athlete-first', 'housing-first'] as const).map(policy => {
+    const samples = BACKGROUNDS.flatMap((bg, i) => Array.from({length: 20}, (_, seed) =>
+      deltaSession(createDelta(BASE_T0 + seed * 1_000_000 + i * 100_000, bg), 300, policy, 1, 'additive', 300, opening).metrics));
+    return {opening, policy, samples: samples.length, firstVictory: samples.filter(s => s.firstWinSec !== null).length,
+      atLeastThreeOpeningLosses: samples.filter(s => s.openingLosses >= 3).length, maxOpeningLosses: Math.max(...samples.map(s => s.openingLosses))};
+  }));
 for(const r of long)console.log('LONG',JSON.stringify({bg:r.bg,policy:r.policy,frequency:r.frequency,days:r.snapshots}));
 for(const r of sensitivity)console.log('SENSITIVITY',JSON.stringify({bg:r.bg,scale:r.scale,mode:r.mode,last:r.snapshots.at(-1)}));
 import {mkdirSync,writeFileSync} from 'node:fs';
 mkdirSync('artifacts/w19',{recursive:true});
-writeFileSync('artifacts/w19/benchmark.json',JSON.stringify({method:'Modeled time; reused W18.1 runners; six starts per variant/time; three backgrounds per long-run policy. Beta ordinary 24s and Gamma 55% highlights are modeled assumptions, not measured UI durations. Inputs exclude navigation; Delta and reference progression ranks are not equivalent.',compare,long,sensitivity},null,2));
-console.log('W19 BENCHMARK INVARIANTS PASSED');
+writeFileSync('artifacts/w19/benchmark.json',JSON.stringify({method:'Modeled elapsed time. 15 matched starts per configuration and budget. W19 opening uses original rivals, investment policy, and champion retry policy, with corrected settlement time. Beta ordinary auto uses the sandbox 1.8s scheduled tick. Gamma exhibitions use full modeled 2x playback. Neither is a wall-time measurement. Browser timing is reported separately. Inputs exclude navigation. Long runs are scripted visit schedules.',compare,long,sensitivity,openingTail},null,2));
+console.log('W20 BENCHMARK INVARIANTS PASSED');

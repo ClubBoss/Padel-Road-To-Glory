@@ -26,6 +26,7 @@ const button = 'min-h-[44px] rounded-lg padel-control px-3 py-2 text-sm font-sem
 const primary = button + ' !bg-[#E8A449] !text-[#14131A]';
 const panel = 'rounded-xl padel-panel border p-3 flex flex-col gap-2';
 const money = formatCashCents;
+const progressStyle = 'block h-2 w-full overflow-hidden rounded-full [&::-webkit-progress-bar]:bg-[#332A34] [&::-webkit-progress-value]:bg-[#E8A449] [&::-moz-progress-bar]:bg-[#E8A449]';
 const SCENARIOS = [
   'Fresh start', 'Accumulated income', 'First investment', 'Equipment milestone',
   'Parallel projects', 'Strong rival', 'Defeat and preparation', 'Victory and income',
@@ -228,16 +229,7 @@ export function DeltaView({ onBack }: { onBack: () => void }) {
       <div className="min-w-0 text-right"><h1 className="font-bold text-lg text-[#F7D496]">Road to Glory: Delta</h1>
         <p className="text-xs text-[var(--padel-muted)]">Experimental career - separate save</p></div>
     </header>
-    <details className="rounded-lg padel-inset px-3 py-1" open={preview !== null || undefined}>
-      <summary className="min-h-[44px] flex items-center cursor-pointer text-xs font-semibold">Owner previews</summary>
-      <label className="text-xs" htmlFor="delta-scenario">Owner preview</label>
-      <select className={button + ' min-w-0 flex-1'} id="delta-scenario" value={preview ?? -1}
-        onChange={e => Number(e.target.value) < 0 ? returnCareer() : openPreview(Number(e.target.value))}>
-        <option value={-1}>My Delta career</option>
-        {SCENARIOS.map((name, i) => <option key={name} value={i}>{name}</option>)}
-      </select>
-    </details>
-    {preview !== null && <p className="text-xs text-[#E8A449]">Disposable scenario fixture; changes never write to your career.</p>}
+    {preview !== null && <p className="rounded-lg bg-[#302514] px-3 py-2 text-sm text-[#F7D496]">Owner preview · disposable scenario</p>}
     {error && <div role="alert" className={panel}>{error}<button className={button} onClick={stale ? returnCareer : restart}>{stale ? 'Reload Delta career' : 'Discard Delta save and start over'}</button></div>}
     <div className="grid grid-cols-2 gap-2">
       <div className={panel}><span className="text-xs">Cash</span><strong data-testid="delta-cash" className="text-xl text-[#F7D496]">{money(cash)}</strong></div>
@@ -272,10 +264,10 @@ export function DeltaView({ onBack }: { onBack: () => void }) {
     </section>}
     {tab === 'workshop' && <section className={panel}>
       <div className="flex items-center gap-3"><RacketThumbnail size={64} style={EQUIPMENT_CATALOG[state.athlete.equippedItems.racket]?.racketSpecs?.visualStyle ?? 'starter'} />
-        <div><h2 data-testid="delta-gear-class" className="font-bold">{gearClass(state.gearLevel)}</h2><p data-testid="delta-investment" key={state.gearLevel} className="text-sm motion-safe:[animation:celebration-slide_220ms_ease-out]">
+        <div><h2 data-testid="delta-gear-class" className="font-bold">{state.workshop?.active && state.workshop.active !== 'original' ? deltaEditionName(state.workshop.active) : gearClass(state.gearLevel)}</h2><p data-testid="delta-investment" key={state.gearLevel} className="text-sm motion-safe:[animation:celebration-slide_220ms_ease-out]">
           Original frame · {state.gearLevel}/{gearLimit(state)} investments
         </p></div></div>
-      <progress className="w-full" max={gearLimit(state)} value={state.gearLevel} />
+      <progress aria-label="Original frame investments" className={progressStyle} max={gearLimit(state)} value={state.gearLevel} />
       <p className="text-sm">Effective axes: {axes.power.toFixed(2)} P / {axes.agility.toFixed(2)} A / {axes.control.toFixed(2)} C</p>
       {state.pending ? <><p data-testid="delta-pending">Class fitting: {Math.ceil(state.pending.remainingMs / 1000)}s. Your current racket is usable.</p>
         <button className={button} disabled={!active} onClick={() => action(cancelDeltaGear)}>Cancel fitting and refund {money(state.pending.costCents)}</button></> :
@@ -303,13 +295,13 @@ export function DeltaView({ onBack }: { onBack: () => void }) {
             {level !== undefined && <>
               <p className="text-xs">Tuning {level}/{DELTA_TIER_MAX}{equipped ? ' · Equipped' : ''}</p>
               <p className="text-xs">{['Academy stock', 'Matched balance', 'Calibrated flex', 'Competition layup', 'Signature layup'][Math.floor(level / 3)]}</p>
-              <progress aria-label={deltaEditionName(edition) + ' tuning'} className="w-full" max={DELTA_TIER_MAX} value={level} />
+              <progress aria-label={deltaEditionName(edition) + ' tuning'} className={progressStyle} max={DELTA_TIER_MAX} value={level} />
             </>}
             <div className="flex flex-wrap gap-2 mt-2">
               {level !== DELTA_TIER_MAX && <button className={button} disabled={!active || Boolean(state.draft) || cash < cost}
                 onClick={() => action(s => {
                   const next = improveDeltaEdition(s, edition);
-                  if (next !== s) soundFx.playTone(next.workshop?.[edition]! % 3 === 0 ? 'level_up' : 'chime');
+                  if (next !== s) soundFx.playTone((next.workshop?.[edition] ?? 0) % 3 === 0 ? 'level_up' : 'chime');
                   return next;
                 })}>{level === undefined ? 'Buy frame' : 'Tune'} · {money(cost)}</button>}
               {level !== undefined && <button className={button} disabled={!active || equipped || Boolean(state.draft)}
@@ -321,7 +313,7 @@ export function DeltaView({ onBack }: { onBack: () => void }) {
     </section>}
     {tab === 'home' && <section className={panel}>
       <h2 className="font-bold">{['Borrowed room','Study corner','Rental studio','Loft'][state.housing]}</h2>
-      <img src={roomArt} alt={['Borrowed room', 'Study corner', 'Rental studio', 'Loft'][state.housing]} className="w-full rounded-lg [image-rendering:pixelated]" />
+      <img src={roomArt} alt={['Borrowed room', 'Study corner', 'Rental studio', 'Loft'][state.housing]} className="max-h-[230px] w-full rounded-lg object-cover [image-rendering:pixelated]" />
       {preview === null && returnCash > 0 && <div className="rounded-lg bg-[#163029] p-2 text-sm" role="status">
         Welcome back. Your club contract earned {money(returnCash)} while you were away.
         <button className={button + ' block mt-1'} onClick={() => setReturnCash(0)}>Continue</button>
@@ -366,7 +358,7 @@ export function DeltaView({ onBack }: { onBack: () => void }) {
     </section>}
     {(tab === 'home' || (tab === 'court' && state.wins > 0)) && <section className={panel}>
       <div className="flex justify-between gap-2"><strong>Club contract</strong><span data-testid="delta-rate">{money(incomeRate(state))}/h</span></div>
-      <progress className="w-full" max={Math.max(1, incomeCapacity(state))} value={state.bankCents} />
+      <progress aria-label="Club contract balance" className={progressStyle} max={Math.max(1, incomeCapacity(state))} value={state.bankCents} />
       <p className="text-xs">{incomeRate(state) ? money(state.bankCents) + ' ready / ' + money(incomeCapacity(state)) + ' cap (8h)' : 'Win your first match to earn a continuing stipend.'}</p>
       <button data-testid="delta-collect" className={button} disabled={!active || !state.bankCents} onClick={() => action(collectDelta)}>Collect {money(state.bankCents)}</button>
       <p className="text-xs text-[var(--padel-muted)]">No matches happen while away. Earned contracts survive defeats.</p>
@@ -394,5 +386,14 @@ export function DeltaView({ onBack }: { onBack: () => void }) {
             <button key={axis} className={button} disabled={!active || Boolean(state.draft)}
               onClick={() => action(s => startDeltaTraining(s, axis))}>{axis} drill</button>)}</div>}
     </section>}
+    <details className="rounded-lg padel-inset px-3 py-1" open={preview !== null || undefined}>
+      <summary className="min-h-[44px] flex items-center cursor-pointer text-xs font-semibold">Owner previews</summary>
+      <label className="text-xs" htmlFor="delta-scenario">Owner preview</label>
+      <select className={button + ' min-w-0 flex-1'} id="delta-scenario" value={preview ?? -1}
+        onChange={e => Number(e.target.value) < 0 ? returnCareer() : openPreview(Number(e.target.value))}>
+        <option value={-1}>My Delta career</option>
+        {SCENARIOS.map((name, i) => <option key={name} value={i}>{name}</option>)}
+      </select>
+    </details>
   </div>;
 }
