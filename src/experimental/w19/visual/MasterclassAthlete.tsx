@@ -32,13 +32,13 @@ export function MasterclassAthlete({ athlete, pose, scale = 1, flip = false, cla
   const lift = pose === 'lift' || pose === 'lift_high';
   const raised = pose === 'celebrate' || pose === 'wave' || pose === 'stretch' || pose === 'lift_high';
   const back = pose === 'rear';
-  const dy = crouch ? 3 : pose === 'rest' || pose === 'rest_breathe' || pose === 'reset' ? 4 : pose === 'run_stride' ? -2 : 0;
+  const dy = crouch ? 3 : pose === 'rest' || pose === 'rest_breathe' || pose === 'reset' ? 4 : pose === 'run_stride' ? -2 : pose === 'breathe' ? 1 : pose === 'work_reach' ? 2 : 0;
   const rx = swingPos[pose]?.[0] ?? 12, ry = swingPos[pose]?.[1] ?? -23;
   const leftFoot = pose === 'run_stride' ? -5 : stride ? -13 : -8;
   const rightFoot = pose === 'run_stride' ? 16 : stride ? 11 : 6;
   const racket = !offCourt.includes(pose);
   const armX = racket ? rx - 6 : raised ? 12 : 10;
-  const armY = racket ? ry + 5 : raised ? -39 : lift ? -23 : -19;
+  const armY = racket ? ry + 5 : raised ? -39 : lift ? -23 : pose === 'work_reach' ? -24 : -19;
   return <g transform={'scale(' + (flip ? -scale : scale) + ' ' + scale + ')'} className={className} aria-hidden="true" data-masterclass-athlete={athlete} data-masterclass-pose={pose}>
     <g shapeRendering="crispEdges">
       {/* Rear leg and shoes */}
@@ -70,7 +70,7 @@ export function MasterclassAthlete({ athlete, pose, scale = 1, flip = false, cla
         <path d="M-6 -40h3v4h4v2h-3v-1h-4z" fill={p.shade}/>
         <path d="M-7 -46H5v2h3v3H3v-2H0v2h-4v5h-3v-3h-2v-5h2z" fill={p.hair}/>
         {back && <path d="M-6 -42H6v6H3v2H-4v-3h-2z" fill={p.hair}/>}
-        {!back && <><path d="M3 -40h3v1H3z" fill={ink}/><path d="M5 -38h2v1H5z" fill={p.shade}/></>}
+        {!back && <><path d={pose === 'reset' ? 'M3 -39h3v1H3z' : 'M3 -40h3v1H3z'} fill={ink}/><path d="M5 -38h2v1H5z" fill={p.shade}/>{pose === 'celebrate' && <path d="M3 -36h4v1H3z" fill="#f2dfc3"/>}</>}
         {p.hairStyle === 'long' && <path d="M-9 -43h3v9h-2v5h-5v-4h2v-8h2z" fill={p.hair}/>}
         {p.hairStyle === 'cap' && <><path d="M-9 -46H4v2h4v3H-9z" fill={p.seam}/><path d="M3 -42h10v2H3z" fill={p.shirt}/></>}
       </g>
@@ -88,7 +88,13 @@ export function MasterclassAthlete({ athlete, pose, scale = 1, flip = false, cla
         <path d="M-8 -5h4v4H4v-4h4V6H4V2h-8v4h-4z" fill={ink}/>
         <path d="M-7 -4h2v8h-2zM5 -4h2v8H5zM-4 0h8v1h-8z" fill="#99b1b0"/>
       </g>}
-      {pose === 'study' && <path d="M9 -22h7v6H9zm1 1h5v4h-5z" fill="#e6c99c" stroke={ink} strokeWidth=".7"/>}
+      {pose === 'study' && <g><path d="M6 -24h8l6 3v9l-7-3H6z" fill={ink}/><path d="M7 -23h6l5 3v6l-5-3H7z" fill="#e6c99c"/><path d="M13 -23v7M8 -21h3m-3 2h3m4-1 2 1" stroke="#927450" strokeWidth=".7"/></g>}
+      {pose === 'work_reach' && <g>
+        <path d="M11 -25l6-7 3 1-5 8-2 2-3-2z" fill={ink}/>
+        <path d="M13 -25l4-5 2 1-5 6z" fill="#c4b6a3"/>
+        <path d="M17 -32l3-1 2 2-2 4-3-1 2-3z" fill="#9eaea6"/>
+      </g>}
+      {pose === 'barista' && <path d="M11 -23h7v8h-7zM18-22h3v5h-3z" stroke={ink} fill="#dbc8a7"/>}
     </g>
   </g>;
 }
