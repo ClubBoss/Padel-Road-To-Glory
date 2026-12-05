@@ -11,7 +11,7 @@ const themes = {
 export function MasterclassCourtBackdrop({ tier }: { tier: CompetitionTier }) {
   const t = tier === 'champion' ? themes.champion : tier === 'regional' ? themes.regional : themes.local;
   const arena = tier === 'champion';
-  return <g aria-hidden="true" pointerEvents="none" data-testid="masterclass-court-backdrop">
+  return <g aria-hidden="true" pointerEvents="none" data-testid="masterclass-court-backdrop" data-masterclass-tier={tier}>
     <rect width="300" height="330" fill="#18252e"/>
     <rect width="300" height="80" fill={t.sky}/>
     <path d="M0 0h300v7H0zM0 32h300v4H0zM0 74h300v5H0z" fill="#252c38"/>
