@@ -2,7 +2,7 @@ import { PARTNERS_CATALOG } from '../../content/catalogs/gameCatalog';
 import { computeChecksum, validateAthleteState } from '../../adapters/storage/saveStorage';
 import { MAX_SAFE_LEDGER_CENTS } from '../../core/economy/ledger';
 import { validRecordedMatch } from '../../core/match/recordedMatchValidation';
-import { DELTA_ARENA_EVENTS, DELTA_ARENA_RIVALS, DELTA_AXES, DELTA_EDITIONS, DELTA_PLANS, DELTA_TIER_MAX, canPlayChampion, deltaChapterCount, deltaCupObjective, deltaFrontier, deltaRival, gearCost, gearLimit, incomeCapacity, type DeltaState } from './deltaEngine';
+import { DELTA_ARENA_EVENTS, DELTA_ARENA_RIVALS, DELTA_AXES, DELTA_EDITIONS, DELTA_PLANS, DELTA_TIER_MAX, DELTA_TOUR_FORMATS, canPlayChampion, deltaChapterCount, deltaCupObjective, deltaFrontier, deltaRival, deltaTourFeatured, deltaTourUnlocked, gearCost, gearLimit, incomeCapacity, type DeltaState } from './deltaEngine';
 export const DELTA_SAVE_KEY = 'padel_road_to_glory_experiment_delta_v1';
 export function serializeDelta(state: DeltaState): string {
   const payload = JSON.stringify(state);
@@ -38,6 +38,28 @@ export function deserializeDelta(raw: string): DeltaState | null {
       new Set(s.arenaMastery).size !== s.arenaMastery.length ||
       s.arenaMastery.length + (s.arenaMedals?.length ?? 0) > s.titles - 4 ||
       !s.arenaMastery.every(e => DELTA_ARENA_EVENTS.includes(e) && s.arenaMedals?.includes(e)))) return null;
+    if (s.tour !== undefined) {
+      const tour = s.tour;
+      if (!tour || !deltaTourUnlocked(s) || !tour.completed ||
+          !DELTA_TOUR_FORMATS.every(format => Number.isSafeInteger(tour.completed[format]) && tour.completed[format] >= 0)) return null;
+      const completed = tour.completed.styles + tour.completed.mastery;
+      if (!Number.isSafeInteger(completed) || completed > Math.floor((s.titles - 7) / 3)) return null;
+      if (tour.active !== undefined) {
+        const a = tour.active;
+        if (!a || !DELTA_TOUR_FORMATS.includes(a.format) || !Array.isArray(a.rounds) ||
+            a.rounds.length >= DELTA_ARENA_EVENTS.length ||
+            a.rounds.length + 3 * completed > s.titles - 7 ||
+            new Set(a.rounds.map(r => r.event)).size !== a.rounds.length ||
+            !a.rounds.every((r, i) => DELTA_ARENA_EVENTS.includes(r.event) &&
+              DELTA_PLANS.includes(r.tactic) && Number.isSafeInteger(r.seq) &&
+              r.seq > (i ? a.rounds[i - 1]!.seq : 0) && r.seq <= s.matchSeq)) return null;
+        if (a.format === 'styles') {
+          const featured = deltaTourFeatured(tour);
+          if (new Set(a.rounds.map(r => r.tactic)).size !== a.rounds.length ||
+              a.rounds.some(r => r.event === featured.event && r.tactic === featured.usualPlan)) return null;
+        }
+      }
+    }
     const economy = s.athlete.economy;
     if (economy.cashCents !== economy.lifetimeEarnedCents - economy.lifetimeSpentCents ||
         (s.training !== undefined && (!s.cleared || !DELTA_AXES.includes(s.training.axis) ||
