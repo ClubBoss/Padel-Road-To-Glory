@@ -22,6 +22,7 @@ import {
   nextPlaybackPoint,
 } from '../../core/match/highlights';
 import type { CareerMatchReceipt } from '../../core/match/localLeague';
+import type { CompetitionTier } from '../../core/match/competitionLadder';
 import { initialPracticeScore, type PracticeMatch } from '../../core/match/practiceMatch';
 import {
   cupName,
@@ -130,6 +131,7 @@ export function PracticeMatchView({
   receipt,
   cupReceipt,
   experimentalReceipt,
+  presentationTier,
   onTactic,
   onPlaybackComplete,
   fixturePreview,
@@ -150,6 +152,7 @@ export function PracticeMatchView({
   receipt?: CareerMatchReceipt;
   cupReceipt?: CupReceipt;
   experimentalReceipt?: { cashCents: number; xp: number; detail: string };
+  presentationTier?: CompetitionTier;
   fixturePreview?: string;
   onTactic?: (plan: MatchPlan) => boolean | number | Promise<boolean | number>;
   onPlaybackComplete?: () => void;
@@ -682,7 +685,7 @@ export function PracticeMatchView({
               ? cupReceipt.tier === 'elite'
                 ? 'champion'
                 : 'regional'
-              : receipt?.competitionTier
+              : receipt?.competitionTier ?? presentationTier
           }
           kitStage={kitStage}
           playerSide={match.playerSide}
