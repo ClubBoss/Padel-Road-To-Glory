@@ -93,6 +93,23 @@ export function deltaTourFeatured(tour: DeltaTourState): { event: DeltaArenaEven
   const event = DELTA_ARENA_EVENTS[tour.completed.styles % DELTA_ARENA_EVENTS.length]!;
   return { event, usualPlan: CUP_STYLE_PLAN[event] };
 }
+/** Legal choices must leave a complete assignment for the remaining cups.
+ * A player can still play a normal match with any tactic; it just will not
+ * count toward Styles if that choice would strand the featured cup. */
+export function deltaTourAllowedPlans(tour: DeltaTourState, event: DeltaArenaEvent): MatchPlan[] {
+  const active = tour.active;
+  if (!active || active.rounds.some(round => round.event === event)) return [];
+  if (active.format !== 'styles') return [...DELTA_PLANS];
+  const featured = deltaTourFeatured(tour);
+  const remaining = DELTA_ARENA_EVENTS.filter(cup => cup !== event && !active.rounds.some(round => round.event === cup));
+  const available = DELTA_PLANS.filter(plan => !active.rounds.some(round => round.tactic === plan));
+  const allowed = (cup: DeltaArenaEvent, plan: MatchPlan) => cup !== featured.event || plan !== featured.usualPlan;
+  const canFinish = (cups: DeltaArenaEvent[], plans: MatchPlan[]): boolean => {
+    const [cup, ...rest] = cups;
+    return cup === undefined || plans.some(plan => allowed(cup, plan) && canFinish(rest, plans.filter(other => other !== plan)));
+  };
+  return available.filter(plan => allowed(event, plan) && canFinish(remaining, available.filter(other => other !== plan)));
+}
 export function deltaTourUnlocked(s: DeltaState): boolean {
   return s.cleared === FRONTIERS.length && DELTA_ARENA_EVENTS.every(event => s.arenaMedals?.includes(event));
 }
@@ -114,8 +131,7 @@ function recordDeltaTour(s: DeltaState, e: DeltaEncounter, match: PracticeMatch)
       match.winner !== 'player_pair' || active.rounds.some(round => round.event === event)) return tour;
   if (active.format === 'mastery' && !deltaCupObjective(event, match, DELTA_ARENA_OBJECTIVE_VERSION).achieved) return tour;
   if (active.format === 'styles') {
-    const featured = deltaTourFeatured(tour);
-    if (active.rounds.some(round => round.tactic === tactic) || (event === featured.event && tactic === featured.usualPlan)) return tour;
+    if (!deltaTourAllowedPlans(tour, event).includes(tactic)) return tour;
   }
   const rounds = [...active.rounds, { event, tactic, seq: e.seq }];
   if (rounds.length === DELTA_ARENA_EVENTS.length) {
