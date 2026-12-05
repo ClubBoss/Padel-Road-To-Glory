@@ -272,6 +272,9 @@ try {
     await player.goto(new URL('/delta',url).href,{waitUntil:'networkidle'});
     await player.getByTestId('delta-next-goal').filter({hasText:'first doubles set'}).waitFor();
     assert.equal(await player.getByText('Owner previews',{exact:true}).count(),0);
+    assert.equal(await player.getByRole('button',{name:'Back',exact:true}).count(),0,'Direct player entry hides the lab exit');
+    await player.getByTestId('delta-room-art').waitFor();
+    assert.equal(await player.getByTestId('delta-room-art').locator('image[href="/assets/club-furniture/bed_t1.png"]').count(),1,'Starter room uses original furniture');
     await player.getByTestId('delta-story').getByRole('heading',{name:'The borrowed racket',exact:true}).waitFor();
     await player.getByTestId('delta-story-dialogue').filter({hasText:'One set, Alex'}).waitFor();
     await player.screenshot({path:out+'/player-opening-story.png',fullPage:true,animations:'disabled'});
