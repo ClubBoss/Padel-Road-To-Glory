@@ -7,7 +7,7 @@ import { creditCash, debitCash, MAX_SAFE_LEDGER_CENTS } from '../../core/economy
 import { createInitialAthleteState } from '../../core/engine';
 import { simulatePracticeMatch, type PracticeMatch } from '../../core/match/practiceMatch';
 import type { MatchPlan } from '../../core/match/rallyTrace';
-import type { AthleteState, BackgroundId, PrimaryAxes, PrimaryAxisId } from '../../core/types';
+import type { AthleteState, BackgroundId, CourtSide, PrimaryAxes, PrimaryAxisId } from '../../core/types';
 import { recordPairProgress } from '../../core/world/pairHistory';
 import { FRONTIERS } from '../w181/idleBattlerEngine';
 
@@ -441,6 +441,12 @@ export function chooseDeltaPerk(s: DeltaState, axis: PrimaryAxisId): DeltaState 
   if (s.learned.includes(axis)) return { ...s, equipped: axis };
   if (s.xp < 30) return s;
   return { ...s, xp: s.xp - 30, learned: [...s.learned, axis], equipped: axis };
+}
+/** Court side is a free, existing athlete preference, frozen at match opening.
+ * Complementing a partner affects the canonical simulation's natural side fit. */
+export function selectDeltaSide(s: DeltaState, side: CourtSide): DeltaState {
+  if (!s.cleared || s.draft || (side !== 'left' && side !== 'right') || s.athlete.preferredSide === side) return s;
+  return { ...s, athlete: { ...s.athlete, preferredSide: side } };
 }
 export function switchDeltaPartner(s: DeltaState, id: string): DeltaState {
   if (!s.cleared || s.draft || !Object.hasOwn(PARTNERS_CATALOG, id) ||
