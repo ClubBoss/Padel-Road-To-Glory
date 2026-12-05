@@ -1,8 +1,4 @@
-/**
- * Verified local sprite asset catalog for Padel: Road to Glory.
- * Retains only neutral original pixel-art PNGs (home shell, furniture, protagonist poses,
- * work vignettes, and character portraits). Poker-specific sprites are excluded.
- */
+/** Locally authored furniture, room props, and portraits. */
 
 export const STAGE_W = 576;
 export const STAGE_H = 448;
@@ -13,37 +9,29 @@ export interface SpriteAssetEntry {
 }
 
 export const ROOM_SPRITE_ASSETS: SpriteAssetEntry[] = [
-  { id: 'room_shell', url: '/assets/sprites/room_shell.png' },
-  { id: 'bed_t1', url: '/assets/sprites/bed_t1.png' },
-  { id: 'bed_t2', url: '/assets/sprites/bed_t2.png' },
-  { id: 'desk_t1', url: '/assets/sprites/desk_t1.png' },
-  { id: 'desk_t2', url: '/assets/sprites/desk_t2.png' },
-  { id: 'chair_t1', url: '/assets/sprites/chair_t1.png' },
-  { id: 'chair_t2', url: '/assets/sprites/chair_t2.png' },
-  { id: 'pc_t1', url: '/assets/sprites/pc_t1.png' },
-  { id: 'pc_t2', url: '/assets/sprites/pc_t2.png' },
-  { id: 'decor_t1', url: '/assets/sprites/decor_t1.png' },
+  { id: 'bed_t1', url: '/assets/club-furniture/bed_t1.png' },
+  { id: 'bed_t2', url: '/assets/club-furniture/bed_t2.png' },
+  { id: 'desk_t1', url: '/assets/club-furniture/desk_t1.png' },
+  { id: 'desk_t2', url: '/assets/club-furniture/desk_t2.png' },
+  { id: 'chair_t1', url: '/assets/club-furniture/chair_t1.png' },
+  { id: 'chair_t2', url: '/assets/club-furniture/chair_t2.png' },
+  { id: 'pc_t1', url: '/assets/club-furniture/pc_t1.png' },
+  { id: 'pc_t2', url: '/assets/club-furniture/pc_t2.png' },
+  { id: 'decor_t1', url: '/assets/club-furniture/decor_t1.png' },
   { id: 'lamp_w09', url: '/assets/w09/lamp.png' },
-  { id: 'decor_t2', url: '/assets/sprites/decor_t2.png' },
-  { id: 'parcel_box', url: '/assets/sprites/parcel_box.png' },
-  { id: 'hero_idle', url: '/assets/sprites/hero_idle.png' },
-  { id: 'hero_study', url: '/assets/sprites/hero_study.png' },
-  { id: 'hero_rest', url: '/assets/sprites/hero_rest.png' },
-  { id: 'hero_eat', url: '/assets/sprites/hero_eat.png' },
-  { id: 'vignette_courier', url: '/assets/sprites/vignette_courier.png' },
-  { id: 'vignette_barista', url: '/assets/sprites/vignette_barista.png' },
-  { id: 'vignette_office', url: '/assets/sprites/vignette_office.png' },
+  { id: 'decor_t2', url: '/assets/club-furniture/decor_t2.png' },
+  { id: 'parcel_box', url: '/assets/club-furniture/parcel_box.png' },
 ];
 
-export const PORTRAIT_ASSET_MAP: Record<string, string> = {
-  portrait_hero: '/assets/sprites/portrait_hero.png',
-  portrait_npc_maya: '/assets/sprites/portrait_npc_maya.png',
-  portrait_npc_arthur: '/assets/sprites/portrait_npc_arthur.png',
-  portrait_npc_diego: '/assets/sprites/portrait_npc_diego.png',
-  portrait_npc_nina: '/assets/sprites/portrait_npc_nina.png',
-  portrait_npc_frank: '/assets/sprites/portrait_npc_frank.png',
-  portrait_npc_sal: '/assets/sprites/portrait_npc_sal.png',
-  portrait_npc_clara: '/assets/sprites/portrait_npc_clara.png',
+const PORTRAIT_ASSET_MAP: Record<string, string> = {
+  portrait_hero: '/assets/w08/hero-portrait.png',
+  portrait_npc_maya: '/assets/w08/sofia-portrait.png',
+  portrait_npc_arthur: '/assets/w08/lucas-portrait.png',
+  portrait_npc_diego: '/assets/w08/mateo-portrait.png',
+  portrait_npc_nina: '/assets/w11/mara.svg',
+  portrait_npc_frank: '/assets/w08/rafi-portrait.png',
+  portrait_npc_sal: '/assets/w11/rafi.svg',
+  portrait_npc_clara: '/assets/w08/elena-portrait.png',
 };
 
 export function getEquipmentThumbnailUrl(spriteKey: string): string | null {

@@ -8,6 +8,7 @@ const rootDir = import.meta.dirname;
 
 export default defineConfig(() => {
   return {
+    build: { license: { fileName: 'third-party-licenses.md' } },
     plugins: [
       react(),
       tailwindcss(),
@@ -28,18 +29,16 @@ export default defineConfig(() => {
           }
         },
       },
-      // Exclude reference-only session attachments under public/assets/aistudio
-      // from shipped production dist/ while keeping workspace reference files intact.
+      // Keep reference attachments and superseded unverified art out of the build.
       {
-        name: 'exclude-aistudio-reference-attachments',
+        name: 'exclude-reference-and-unverified-art',
         apply: 'build',
         closeBundle(error?: Error): void {
           if (error) {
             return;
           }
-          const distAistudio = path.resolve(rootDir, 'dist/assets/aistudio');
-          if (fs.existsSync(distAistudio)) {
-            fs.rmSync(distAistudio, {recursive: true, force: true});
+          for (const folder of ['aistudio', 'sprites', 'w17']) {
+            fs.rmSync(path.resolve(rootDir, 'dist/assets', folder), {recursive: true, force: true});
           }
         },
       },

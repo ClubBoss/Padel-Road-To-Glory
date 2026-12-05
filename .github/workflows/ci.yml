@@ -35,5 +35,10 @@ jobs:
       - name: Production build
         run: bun run build
 
-      - name: Verify reference assets excluded from dist
-        run: test ! -d dist/assets/aistudio
+      - name: Verify distribution assets and notices
+        run: |
+          test ! -d dist/assets/aistudio
+          test ! -d dist/assets/sprites
+          test ! -d dist/assets/w17
+          test -s dist/assets/club-furniture/bed_t1.png
+          test -s dist/third-party-licenses.md
