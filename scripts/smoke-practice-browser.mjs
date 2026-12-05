@@ -323,7 +323,7 @@ try {
   await page.emulateMedia({ reducedMotion:'reduce' });
   await page.getByTestId('start-practice-match').click();
   await page.getByRole('button', { name:'Play', exact:true }).waitFor();
-  assert.equal(await page.getByTestId('rally-court').locator('animateMotion').count(),0);
+  assert.equal(await page.getByTestId('rally-ball-layer').count(),0);
   await page.getByRole('button', { name:'Formation', exact:true }).click();
   await page.emulateMedia({ reducedMotion:'no-preference' });
   await page.getByTestId('start-tactical-practice').click();
@@ -340,7 +340,16 @@ try {
   const match = page.getByTestId('practice-match');
   await match.waitFor();
   assert.ok(await page.evaluate(() => window.scrollY < 2), 'Live match starts at the score');
-  await page.getByTestId('rally-court').locator('animateMotion').first().waitFor({ state:'attached' });
+  const ball = page.getByTestId('rally-ball-core');
+  await ball.waitFor({ state:'attached' });
+  assert.equal(await page.waitForFunction(() => new Promise(resolve => {
+    const courtBall = document.querySelector('[data-testid="rally-ball-core"]');
+    const x = courtBall?.getAttribute('cx');
+    const y = courtBall?.getAttribute('cy');
+    requestAnimationFrame(() => requestAnimationFrame(() => {
+      resolve(Boolean(courtBall?.isConnected && (courtBall.getAttribute('cx') !== x || courtBall.getAttribute('cy') !== y)));
+    }));
+  })).then(handle => handle.jsonValue()), true, 'Live play moves the ball across the court');
   await page.getByTestId('rally-court').locator('[data-pose="serve"], [data-pose="swing"], [data-pose="overhead"]').first().waitFor({ state:'attached' });
   await page.screenshot({ path: evidence + '/match-live-393.png' });
   await page.getByRole('button', { name: 'Pause', exact: true }).click();
@@ -358,12 +367,12 @@ try {
   await audit('match-result');
   await page.getByRole('button', { name: 'Key points', exact: true }).click();
   assert.equal(await page.getByRole('button', {name:'Key points',exact:true}).getAttribute('aria-pressed'),'true');
-  await page.getByRole('button', {name:'Next highlight',exact:true}).click();
+  await page.getByRole('button', {name:'Next key',exact:true}).click();
   const bar = page.getByRole('progressbar', {name:'Match playback'});
   const first = Number(await bar.getAttribute('aria-valuenow'));
   assert.ok(first >= 1);
-  if (await page.getByRole('button', {name:'Next highlight',exact:true}).count()) {
-    await page.getByRole('button', {name:'Next highlight',exact:true}).click();
+  if (await page.getByRole('button', {name:'Next key',exact:true}).count()) {
+    await page.getByRole('button', {name:'Next key',exact:true}).click();
     assert.ok(Number(await bar.getAttribute('aria-valuenow')) > first);
   }
   await page.getByRole('button', {name:'See result',exact:true}).click();
