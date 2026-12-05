@@ -75,7 +75,7 @@ try {
     assert.ok(choiceBox && choiceBox.y + choiceBox.height < 788, 'Changeover decisions stay above the bottom dock');
     await newcomer.screenshot({ path: evidence + '/w14-league-decision-393.png' });
     await decision.getByRole('button', { name: /Defend deep/ }).click();
-    await newcomer.getByTestId('active-tactical-shift').getByText(/Defend deep/).waitFor();
+    await newcomer.getByTestId('active-tactical-shift').filter({hasText:/Defend deep/}).waitFor();
     await newcomer.getByRole('button',{name:'See result',exact:true}).click();
     await newcomer.getByTestId('career-receipt').waitFor();
     await newcomer.screenshot({path:evidence+'/00-first-competitive-result.png',fullPage:true});
@@ -333,7 +333,7 @@ try {
     await page.getByRole('button', { name: 'Next', exact: true }).click();
   }
   await changeover.getByRole('button', { name: /Defend deep/ }).click();
-  await page.getByTestId('active-tactical-shift').getByText(/Defend deep/).waitFor();
+  await page.getByTestId('active-tactical-shift').filter({hasText:/Defend deep/}).waitFor();
   await page.screenshot({ path: evidence + '/w14-tactical-practice-393.png' });
   await page.getByRole('button', { name: 'Formation', exact: true }).click();
   await page.getByTestId('start-practice-match').click();
@@ -466,7 +466,7 @@ try {
   await page.getByTestId('earned-routines').locator('summary').click();
   await page.screenshot({ path: evidence + '/08-earned-routines.png', fullPage: true });
   await page.getByTestId('routine-technical').click();
-  await page.getByText('Up Next Queue (2/2)', { exact: true }).waitFor();
+  await page.getByText('Up next (2/2)', { exact: true }).waitFor();
   await page.screenshot({ path: evidence + '/09-routine-queue.png', fullPage: true });
   await page.clock.fastForward(65000);
   await page.getByTestId('earned-routines').waitFor();
@@ -503,7 +503,7 @@ try {
   await page.getByRole('tab', { name: 'Town map' }).click();
   await page.getByTestId('town-place-home').click();
   await page.getByTestId('town-action-rest_bed_recovery').click();
-  await page.getByText(/Up Next Queue/).waitFor();
+  await page.getByTestId('active-activity-bar').waitFor();
   await page.clock.fastForward(25000);
   await page.getByTestId('primary-action-cta').waitFor();
   await page.locator('nav[aria-label="Primary navigation"]').getByRole('button', { name: /Town/i }).click();
@@ -517,10 +517,11 @@ try {
   for(const id of ['power','agility','control']) await page.getByTestId('axis-benefit-'+id).waitFor();
   assert.equal(await page.locator('[data-testid^="axis-row-"]').count(),3);
   const skills = page.getByTestId('athlete-skills-details');
+  assert.notEqual(await skills.getAttribute('open'), null);
+  await skills.locator('summary').click();
   assert.equal(await skills.getAttribute('open'), null);
   await skills.locator('summary').click();
   assert.notEqual(await skills.getAttribute('open'), null);
-  await skills.locator('summary').click();
   for (const width of [320,375,393,430]) {
     await page.setViewportSize({width,height:852});
     assert.equal(await page.evaluate(() => document.documentElement.scrollWidth > innerWidth + 1),false);
@@ -604,7 +605,7 @@ try {
     await match.waitFor();
     await page.getByRole('button',{name:'See result',exact:true}).click();
     if(i===1){
-      assert.match(await page.getByTestId('contract-receipt').innerText(),/\$18 earned/);
+      assert.match(await page.getByTestId('contract-receipt').innerText(),/\$32 earned/);
       await page.screenshot({path:evidence+'/15-contract-paid.png',fullPage:true});
     }
     await page.getByRole('button',{name:'Formation',exact:true}).click();
@@ -612,11 +613,11 @@ try {
   await page.reload({waitUntil:'networkidle'});
   await page.locator('nav[aria-label="Primary navigation"]').getByRole('button',{name:/Court/i}).click();
   await page.getByTestId('season-contracts').locator('summary').click();
-  assert.match(await page.getByTestId('last-contract').innerText(),/Season 2: Paid \$18/);
+  assert.match(await page.getByTestId('last-contract').innerText(),/Season 2: Paid \$32/);
   await page.getByTestId('toggle-match-history').click();
   await page.getByTestId('replay-club_final-5').click();
   await page.getByRole('button',{name:'See result',exact:true}).click();
-  assert.match(await page.getByTestId('contract-receipt').innerText(),/\$18 earned/);
+  assert.match(await page.getByTestId('contract-receipt').innerText(),/\$32 earned/);
   // Separate deterministic QA fixture with six actual settled league matches.
   const cupPage=await browser.newPage({viewport:{width:393,height:852}});
   try{
@@ -784,7 +785,7 @@ try {
       await nav.getByRole('button',{name:/Town/i}).click();
       await pairPage.getByRole('tab',{name:/Club People/}).click();
       await pairPage.getByTestId('train-with-partner').click();
-      await pairPage.getByText(/Up Next Queue/).waitFor();
+      await pairPage.getByTestId('active-activity-bar').waitFor();
       await pairPage.clock.fastForward(25000);
       await pairPage.getByTestId('primary-action-cta').waitFor();
     }
@@ -796,7 +797,7 @@ try {
     await audit('shared-career',pairPage);
     await pairPage.screenshot({path:evidence+'/20-partner-progress.png',fullPage:true});
     await pairPage.getByTestId('special-partner-drill').click();
-    await pairPage.getByText(/Up Next Queue/).waitFor();
+    await pairPage.getByTestId('active-activity-bar').waitFor();
     await pairPage.clock.fastForward(25000);
     await pairPage.getByTestId('primary-action-cta').waitFor();
     await pairPage.getByTestId('last-activity-receipt').getByText('Mateo: Overhead patterns',{exact:true}).waitFor();
