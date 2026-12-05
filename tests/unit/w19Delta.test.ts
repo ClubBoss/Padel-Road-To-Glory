@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import {
   advanceDelta, buyDeltaGear, cancelDeltaGear, canPlayChampion, chooseDeltaPerk,
-  collectDelta, createDelta, DELTA_ARENA_EVENTS, deltaRival, DELTA_CAP_MS, deltaChapterCount, DELTA_CHAPTERS, dismissDeltaChapter, effectiveAxes,
+  collectDelta, createDelta, DELTA_ARENA_EVENTS, deltaCupObjective, deltaRival, DELTA_CAP_MS, deltaChapterCount, DELTA_CHAPTERS, dismissDeltaChapter, effectiveAxes,
   equipDeltaEdition, gearCost, gearLimit, improveDeltaAxis, improveDeltaEdition, improveDeltaHome, incomeCapacity, incomeRate,
   inviteDeltaTrial, lockDeltaTactic, respecDeltaAxes, startDeltaTraining,
   pauseDeltaStudy, playDeltaMatch, prepareDeltaMatch, settleDeltaMatch, startDeltaStudy, switchDeltaPartner, toggleDeltaManager,
@@ -70,6 +70,31 @@ describe('W19 Delta isolated career', () => {
     expect(s.arenaMedals).toEqual(DELTA_ARENA_EVENTS);
     expect(advanceDelta(s, T + DELTA_CAP_MS).arenaMedals).toEqual(s.arenaMedals);
     expect(deserializeDelta(serializeDelta({...s, arenaMedals: ['glass', 'glass']}))).toBeNull();
+    // A first trophy cannot also grant mastery. Subsequent wins must satisfy
+    // their actual point objective; no extra payout, replay, or offline award.
+    for (const event of DELTA_ARENA_EVENTS) {
+      for (let i=0; i<80 && !s.arenaMastery?.includes(event); i++) {
+        s = qualify(s);
+        const plan = event === 'overhead' ? 'net_pressure' : event === 'glass' ? 'patient_defense' : 'balanced';
+        const draft = prepareDeltaMatch(s,true,plan,event);
+        const selected = lockDeltaTactic(draft,plan);
+        const restored = deserializeDelta(serializeDelta(selected))!;
+        expect(restored.arenaMastery).toEqual(s.arenaMastery);
+        const match = restored.draft!.choices[plan];
+        const expected = deltaCupObjective(event,match).achieved;
+        const next = settleDeltaMatch(restored,plan);
+        expect(next.arenaMastery?.includes(event) ?? false).toBe(expected);
+        expect(next.last?.arenaMastered ?? false).toBe(expected);
+        expect(next.athlete.economy.cashCents - s.athlete.economy.cashCents).toBe(next.last?.cashCents);
+        expect(settleDeltaMatch(next,plan)).toBe(next);
+        expect(deserializeDelta(serializeDelta(next))).not.toBeNull();
+        s = next;
+      }
+      expect(s.arenaMastery?.includes(event)).toBe(true);
+    }
+    expect(advanceDelta(s,T+DELTA_CAP_MS).arenaMastery).toEqual(s.arenaMastery);
+    expect(deserializeDelta(serializeDelta({...s,arenaMastery:['glass','glass']}))).toBeNull();
+    expect(deserializeDelta(serializeDelta({...s,arenaMedals:['glass']}))).toBeNull();
   });
   it('unlocks story chapters only with sporting milestones and keeps acknowledgement reward-free', () => {
     const fresh = createDelta(1000);
