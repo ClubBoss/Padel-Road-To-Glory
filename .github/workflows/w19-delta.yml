@@ -52,3 +52,19 @@ jobs:
           bun run preview --host 127.0.0.1 --port 4173 > /tmp/w18-preview.log 2>&1 &
           for i in $(seq 1 30); do curl -fsS http://127.0.0.1:4173 >/dev/null && break; sleep 1; done
           node scripts/smoke-practice-browser.mjs
+  benchmark:
+    if: github.head_ref == 'experiment/w19-delta'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: oven-sh/setup-bun@v2
+        with:
+          bun-version: 1.4.5
+      - run: bun install --frozen-lockfile
+      - run: bun scripts/w19-delta-benchmark.ts
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: w19-delta-benchmark
+          path: artifacts/w19/benchmark.json
