@@ -51,7 +51,10 @@ try {
   await page.clock.install({time:new Date(1765100000000)});
   await page.goto(url,{waitUntil:'networkidle'});
   await page.getByTestId('open-w181-compare-lab').waitFor();
+  // The app initializes its own starter save asynchronously. Snapshot only after it exists.
+  await page.waitForFunction(key=>Boolean(localStorage.getItem(key)),canonicalKey);
   const before=await canonical();
+  assert.ok(before,'Canonical baseline exists before Delta');
   await openDelta();
   await page.getByTestId('w19-delta').waitFor();
   for(const [w,h] of [[320,568],[350,667],[375,667],[393,852],[430,932],[1440,900]])await screenCheck('fresh-'+w,w,h);
