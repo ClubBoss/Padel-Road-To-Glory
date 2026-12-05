@@ -17,7 +17,7 @@ import {
   advanceDelta, axisCost, buyDeltaCoaching, buyDeltaGear, cancelDeltaGear, cancelDeltaStudy, cancelDeltaTour, canPlayChampion,
   chooseDeltaPerk, collectDelta, createDelta, DELTA_ARENA_EVENTS, DELTA_ARENA_RIVALS, DELTA_AXES, DELTA_CAP_MS, DELTA_CHAPTERS,
   DELTA_COACH_COST_CENTS, DELTA_EDITIONS, DELTA_TIER_ENTRY_CENTS, DELTA_TIER_MAX, deltaChapterCount, deltaCupObjective, deltaEditionName,
-  deltaFrontier, deltaRival, deltaTierCost, deltaTourAllowedPlans, deltaTourFeatured, deltaTourUnlocked, dismissDeltaChapter, effectiveAxes, equipDeltaEdition, gearClass,
+  deltaEliteUnlocked, deltaFrontier, deltaRival, deltaTierCost, deltaTourAllowedPlans, deltaTourFeatured, deltaTourUnlocked, dismissDeltaChapter, effectiveAxes, equipDeltaEdition, gearClass,
   gearCost, gearLimit, housingCost, improveDeltaAxis, improveDeltaEdition, improveDeltaHome, incomeCapacity,
   inviteDeltaTrial, quoteDeltaEdition, quoteDeltaGear, respecDeltaAxes,
   incomeRate, lockDeltaTactic, nextIncomeRate, pauseDeltaStudy, PERK_NAMES, playDeltaMatch, prepareDeltaMatch,
@@ -207,9 +207,9 @@ export function DeltaView({ onBack, playerEntry = false }: { onBack: () => void;
     } catch { return; }
     returnCareer();
   });
-  const play = async (champion: boolean) => {
+  const play = async (champion: boolean, normalCup = false) => {
     const revision = session.current;
-    await action(s => prepareDeltaMatch(s, champion, plan, champion && s.cleared === 4 ? chosenCup ?? suggestedCup(s) : undefined));
+    await action(s => prepareDeltaMatch(s, champion, plan, champion && s.cleared === 4 ? chosenCup ?? suggestedCup(s) : undefined, champion && !normalCup && s.tour?.active?.elite === true));
     if (session.current === revision && current.current.draft) setReplay(true);
   };
   const buyGear = (count: number) => action(s => {
@@ -219,7 +219,7 @@ export function DeltaView({ onBack, playerEntry = false }: { onBack: () => void;
   });
   const frontier = deltaFrontier(state);
   const arenaEvent = state.cleared === 4 ? state.draft?.arenaEvent ?? chosenCup ?? suggestedCup(state) : undefined;
-  const rival = state.draft ? {name:state.draft.rivalName, axes:state.draft.rivalAxes, style:getRivalProfile(state.draft.rivalName,state.draft.rivalAxes).styleLabel} : deltaRival(state, canPlayChampion(state), 'club', arenaEvent);
+  const rival = state.draft ? {name:state.draft.rivalName, axes:state.draft.rivalAxes, style:getRivalProfile(state.draft.rivalName,state.draft.rivalAxes).styleLabel} : deltaRival(state, canPlayChampion(state), 'club', arenaEvent, state.tour?.active?.elite === true);
   const cupName = (event: DeltaArenaEvent) => event === 'glass' ? t('Glass Cup','Кубок стекла') : event === 'overhead' ? t('Overhead Cup','Кубок атак сверху') : t('Precision Cup','Кубок точности');
   const cupHint = (event: DeltaArenaEvent) => event === 'glass' ? t('Long rallies and glass recovery','Длинные розыгрыши и защита от стекла') : event === 'overhead' ? t('Volleys and overhead pressure','Воллеи и давление сверху') : t('Placement and controlled tempo','Точность и контроль темпа');
   const masteryHint = (event: DeltaArenaEvent) => event === 'glass' ? t('Win the set with at least 3 glass-return winners.','Выиграйте сет с минимум 3 очками, завершёнными ударом от стекла.') : event === 'overhead' ? t('Win the set with 3 or more smash or vibora winners.','Выиграйте сет с минимум 3 очками, завершёнными смэшем или виборой.') : t('Win the set with at least 4 lob or bandeja winners and at most 2 unforced errors.','Выиграйте сет с минимум 4 очками, завершёнными свечой или бандехой, и не более 2 невынужденными ошибками.');
@@ -234,6 +234,7 @@ export function DeltaView({ onBack, playerEntry = false }: { onBack: () => void;
   const allCups = (state.arenaMedals?.length ?? 0) === DELTA_ARENA_EVENTS.length;
   const allMastery = (state.arenaMastery?.length ?? 0) === DELTA_ARENA_EVENTS.length;
   const tourActive = state.tour?.active;
+  const eliteActive = tourActive?.elite === true;
   const featured = state.tour && tourActive?.format === 'styles' ? deltaTourFeatured(state.tour) : undefined;
   const tourPlans = state.tour && tourActive && arenaEvent ? deltaTourAllowedPlans(state.tour, arenaEvent) : [];
   const strandedTour = Boolean(state.tour && tourActive?.format === 'styles' && DELTA_ARENA_EVENTS.some(event =>
@@ -385,8 +386,10 @@ export function DeltaView({ onBack, playerEntry = false }: { onBack: () => void;
         <div className="flex flex-col gap-2 pb-2 text-xs">
           <p>{t('Completed tours','Завершённые туры')}: {t('Styles','Тактика')} {state.tour?.completed.styles ?? 0} · {t('Mastery','Мастерство')} {state.tour?.completed.mastery ?? 0}</p>
           <p>{t('No reset, entry fee, deadline or extra prize. All matches remain optional and pay their normal rewards.','Без сброса, взносов, сроков и дополнительных призовых. Матчи добровольные и приносят обычные награды.')}</p>
+          {deltaEliteUnlocked(state) && <p>{t('Elite records','Результаты Элиты')}: {t('Styles','Тактика')} {state.tour?.eliteCompleted?.styles ?? 0} · {t('Mastery','Мастерство')} {state.tour?.eliteCompleted?.mastery ?? 0}</p>}
           {tourActive ? <>
-            <strong>{tourActive.format === 'styles' ? t('Styles tour','Тактический тур') : t('Mastery tour','Тур мастерства')} · {tourActive.rounds.length}/3</strong>
+            <strong>{eliteActive ? t('Elite · ','Элита · ') : ''}{tourActive.format === 'styles' ? t('Styles tour','Тактический тур') : t('Mastery tour','Тур мастерства')} · {tourActive.rounds.length}/3</strong>
+            {eliteActive && <p>{t('Elite cups have fixed stronger opponents. Normal cups remain available; only Elite victories count here.','В элитных кубках соперники имеют фиксированные усиленные характеристики. Обычные кубки доступны; здесь засчитываются только победы в Элите.')}</p>}
             <p>{tourActive.format === 'styles' ? t('Win each cup using a different final tactic.','Выиграйте каждый кубок с разной финальной тактикой.') : t('Win each cup and meet its mastery goal during this tour.','Выиграйте каждый кубок и выполните его условие мастерства в этом туре.')}</p>
             {featured && arenaEvent && !tourActive.rounds.some(round => round.event === arenaEvent) && <p data-testid="delta-tour-legal-plans" className="text-[#F7D496]">{t('Final tactics that count for the selected cup','Зачётные финальные тактики выбранного кубка')}: {tourPlans.map(planName).join(' / ') || t('None','Нет')}. {t('Other tactics still play normal sets.','Другие тактики доступны в обычном матче.')}</p>}
             {strandedTour && <p role="status">{t('This older tour has no valid remaining assignment. Leave and start a new tour; all career rewards remain yours.','В старом туре нет допустимого сочетания тактик. Выйдите и начните новый тур; награды карьеры сохранятся.')}</p>}
@@ -399,6 +402,11 @@ export function DeltaView({ onBack, playerEntry = false }: { onBack: () => void;
           </> : <>
             <button type="button" data-testid="delta-start-tour-styles" className={button} disabled={!active || Boolean(state.draft)} onClick={() => { setChosenCup(undefined); void action(s => startDeltaTour(s, 'styles')); }}>{t('Start Styles tour','Начать тактический тур')}</button>
             <button type="button" data-testid="delta-start-tour-mastery" className={button} disabled={!active || Boolean(state.draft)} onClick={() => { setChosenCup(undefined); void action(s => startDeltaTour(s, 'mastery')); }}>{t('Start Mastery tour','Начать тур мастерства')}</button>
+            {deltaEliteUnlocked(state) && <>
+              <p>{t('Elite division · stronger fixed rivals, separate record, no extra rewards.','Элитный дивизион · более сильные соперники, отдельный рекорд, без дополнительных наград.')}</p>
+              <button type="button" data-testid="delta-start-elite-styles" className={button} disabled={!active || Boolean(state.draft)} onClick={() => { setChosenCup(undefined); void action(s => startDeltaTour(s, 'styles', true)); }}>{t('Start Elite Styles tour','Начать элитный тактический тур')}</button>
+              <button type="button" data-testid="delta-start-elite-mastery" className={button} disabled={!active || Boolean(state.draft)} onClick={() => { setChosenCup(undefined); void action(s => startDeltaTour(s, 'mastery', true)); }}>{t('Start Elite Mastery tour','Начать элитный тур мастерства')}</button>
+            </>}
           </>}
         </div>
       </details>}
