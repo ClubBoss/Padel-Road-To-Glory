@@ -342,8 +342,8 @@ export function deltaChapterCount(s: DeltaState): number {
 }
 export const DELTA_CHAPTERS = [
   { title: 'The borrowed racket', ruTitle: 'Одолженная ракетка',
-    text: 'You have a borrowed room, a scratched racket and no club contract. Elena remembers being the outsider herself. “Give the club one reason to remember your name.”',
-    ruText: 'У тебя скромная комната, потёртая ракетка и ни одного контракта. Елена помнит, как сама была чужой в клубе: «Дай им повод запомнить твоё имя».',
+    text: 'You leave your borrowed room with a scratched racket and no club contract. At the club, Elena pauses when she sees the racket. Then she points to the court. “One set, Alex. Give them a reason to remember your name.”',
+    ruText: 'Ты выходишь из скромной комнаты с потёртой ракеткой и без контракта. В клубе Елена на миг замирает, увидев ракетку, затем указывает на корт: «Один сет, Алекс. Дай им повод запомнить твоё имя».',
     next: 'Win your first doubles set.', ruNext: 'Выиграй первый парный сет.' },
   { title: 'Someone noticed', ruTitle: 'Тебя заметили',
     text: 'The board offers you a small continuing contract after your first win. Elena puts an old doubles photograph on the bench. “One win opens a door. A title earns you a place.”',
