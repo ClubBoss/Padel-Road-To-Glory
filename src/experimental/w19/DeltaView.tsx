@@ -225,7 +225,7 @@ export function DeltaView({ onBack, playerEntry = false }: { onBack: () => void;
     : state.cleared < 4 ? t(nextGoal, 'Заработайте приглашение на Арену чемпионов')
     : t(nextGoal, 'Выиграйте приглашение Арены с новой тактикой');
   const kit = state.cleared >= 2 ? 3 : state.gearLevel >= 5 ? 2 : 1;
-  const venue = state.cleared >= 3 ? 'arena' : state.cleared >= 2 ? 'coastal' : 'municipal';
+  const venue = state.cleared >= 3 ? 'arena' : state.cleared >= 1 ? 'coastal' : 'municipal';
   const homeName = [
     t('Borrowed room', 'Съёмная комната'), t('Study corner', 'Уголок для разбора'),
     t('Rental studio', 'Студия'), t('Loft', 'Лофт'),
@@ -251,12 +251,15 @@ export function DeltaView({ onBack, playerEntry = false }: { onBack: () => void;
     const rivalAxes = d?.rivalAxes ?? r!.rivalAxes;
     const athleteAxes = d?.athleteAxes ?? r!.athleteAxes;
     const champion = d?.champion ?? r!.champion;
+    // Preserve the venue of a just-completed title match when the frontier advances.
+    const matchFrontier = d?.frontierIndex ?? Math.min(3, state.cleared - Number(Boolean(r?.advanced)));
+    const presentationTier = matchFrontier >= 3 ? 'champion' : matchFrontier >= 1 ? 'regional' : 'local';
     const profile = getRivalProfile(match.opponentName, rivalAxes);
     const lost = !d && match.winner === 'opponent_pair';
     const diagnosis = lost ? diagnoseMatchDefeat({...state.athlete,axes:athleteAxes}, match, rivalAxes) : undefined;
     return <div className="min-h-[100dvh] bg-[var(--padel-ink)] text-[var(--padel-paper)] max-w-[460px] mx-auto p-2">
       <p className="text-xs px-3 text-[var(--padel-muted)]">{d ? (d.selected ? 'Tactic saved. Finish the set to claim its result.' : 'Opening saved. Choose a tactic at the changeover, or use See result.') : 'Delta result saved. Replay never grants duplicate rewards.'}</p>
-      <PracticeMatchView match={match} kitStage={Math.min(3, Math.floor(state.gearLevel / 5))}
+      <PracticeMatchView match={match} presentationTier={presentationTier} kitStage={Math.min(3, Math.floor(state.gearLevel / 5))}
         fixturePreview={champion ? t('Champion challenge', 'Матч за титул') : t('Club doubles', 'Клубный парный сет')} locale={russian ? 'ru' : 'en'}
         muted={muted} onToggleMute={() => setMuted(value => !value)}
         reducedMotion={window.matchMedia('(prefers-reduced-motion: reduce)').matches}
