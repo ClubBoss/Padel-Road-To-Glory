@@ -45,6 +45,14 @@ async function screenCheck(tag,width,height){
 }
 async function tab(name){await page.getByRole('navigation',{name:'Delta career'}).getByRole('button',{name,exact:true}).click();}
 async function finish(){
+  const before = await read();
+  const index = before.draft?.frontierIndex;
+  const venue = index === undefined ? null : index >= 3 ? 'arena' : index >= 1 ? 'coastal' : 'municipal';
+  if (venue) {
+    const court = page.getByTestId('rally-court').locator('image[href$="-court.png"]');
+    await court.waitFor({state:'attached'});
+    assert.equal(await court.getAttribute('href'), '/assets/w13/'+venue+'-court.png', 'Live venue follows the saved frontier');
+  }
   await page.getByRole('button',{name:'See result',exact:true}).click();
   await page.getByTestId('delta-receipt').waitFor();
   const s=await read();
@@ -265,6 +273,8 @@ try {
     await player.getByTestId('delta-next-goal').filter({hasText:'first doubles set'}).waitFor();
     assert.equal(await player.getByText('Owner previews',{exact:true}).count(),0);
     await player.getByTestId('delta-story').getByRole('heading',{name:'The borrowed racket',exact:true}).waitFor();
+    await player.getByTestId('delta-story-dialogue').filter({hasText:'One set, Alex'}).waitFor();
+    await player.screenshot({path:out+'/player-opening-story.png',fullPage:true,animations:'disabled'});
     await player.getByTestId('delta-story-read').click();
     await player.reload({waitUntil:'networkidle'});
     assert.equal(await player.getByTestId('delta-story-read').count(),0,'Acknowledged opening does not repeat after reload');
@@ -295,7 +305,17 @@ try {
     await player.screenshot({path:out+'/player-home.png',animations:'disabled'});
     await player.getByRole('button',{name:'Head to court',exact:true}).click();
     await player.screenshot({path:out+'/player-court.png'});
+    await player.getByText(/Game plan:/).click();
+    await player.getByText(/Scout suggests/).waitFor();
+    const suggested = player.getByTestId('delta-scout-plan');
+    if (await suggested.isEnabled()) await suggested.click();
+    assert.equal(await suggested.isEnabled(),false,'Suggested plan is applied to the actual selector');
+    await player.getByText(/Game plan:/).click();
     await player.getByTestId('delta-play').click();
+    const openingCourt = player.getByTestId('rally-court').locator('image[href$="-court.png"]');
+    await openingCourt.waitFor({state:'attached'});
+    assert.equal(await openingCourt.getAttribute('href'),'/assets/w13/municipal-court.png');
+    await player.screenshot({path:out+'/player-live-match.png',animations:'disabled'});
     await player.getByRole('button',{name:'Mute match sound',exact:true}).click();
     await player.getByRole('button',{name:'Unmute match sound',exact:true}).waitFor();
     await player.getByRole('button',{name:'See result',exact:true}).click();
@@ -303,6 +323,8 @@ try {
     await player.screenshot({path:out+'/player-result.png'});
     await player.getByRole('button',{name:'Back to Court',exact:true}).click();
     await player.getByRole('button',{name:'Workshop',exact:true}).click();
+    await player.getByTestId('delta-gear-next').getByText(/Next tuning/).waitFor();
+    await player.getByTestId('delta-upgrade-1').getByText(/Gain: \+0\.06 P \/ \+0\.04 A \/ \+0\.08 C/).waitFor();
     await player.getByTestId('delta-upgrade-1').click();
     await player.getByTestId('delta-investment').filter({hasText:'1/15'}).waitFor();
     await player.screenshot({path:out+'/player-workshop.png',animations:'disabled'});
@@ -333,6 +355,31 @@ try {
   } finally {
     await player.close();
   }
+  // A separate player page reuses an actually earned career, not a manufactured title.
+  const veteranRaw = await page.evaluate(key=>localStorage.getItem(key),deltaKey);
+  assert.ok(veteranRaw);
+  const veteran = await browser.newPage({viewport:{width:393,height:852}});
+  try {
+    veteran.on('pageerror',e=>errors.push(e.message));
+    veteran.on('response',r=>{if(r.status()>=400) failed.push(r.status()+' '+r.url());});
+    await veteran.addInitScript(({key,raw,origin})=>{if(location.origin===origin)localStorage.setItem(key,raw);},
+      {key:deltaKey,raw:veteranRaw,origin:new URL(url).origin});
+    await veteran.clock.install({time:new Date(savedBefore.clockMs)});
+    await veteran.goto(new URL('/delta',url).href,{waitUntil:'networkidle'});
+    const shelf = veteran.getByTestId('delta-title-trail');
+    await shelf.waitFor();
+    assert.equal(await shelf.getByText('Won',{exact:true}).count(),Math.min(4,savedBefore.cleared));
+    await veteran.screenshot({path:out+'/player-veteran-home.png',fullPage:true,animations:'disabled'});
+    await veteran.getByRole('button',{name:'Workshop',exact:true}).click();
+    await veteran.getByTestId('delta-carbon-compare-overhead').waitFor();
+    await veteran.screenshot({path:out+'/player-veteran-workshop.png',fullPage:true,animations:'disabled'});
+    await veteran.getByRole('button',{name:'Court',exact:true}).click();
+    await veteran.getByTestId('delta-play').click();
+    const veteranCourt = veteran.getByTestId('rally-court').locator('image[href$="-court.png"]');
+    await veteranCourt.waitFor({state:'attached'});
+    assert.equal(await veteranCourt.getAttribute('href'), savedBefore.cleared>=3 ? '/assets/w13/arena-court.png' : '/assets/w13/coastal-court.png');
+    await veteran.screenshot({path:out+'/player-veteran-match.png',animations:'disabled'});
+  } finally { await veteran.close(); }
   assert.deepEqual(errors,[],'Browser runtime errors');
   assert.deepEqual(failed,[],'Browser HTTP errors');
   console.log(JSON.stringify({status:'PASS',sizes,results,canonicalCareerUnchanged:true,wallTimeMs:Math.round(performance.now()-browserStarted),firstSetWallMs,referenceWallMs,errors,failed},null,2));
