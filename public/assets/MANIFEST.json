@@ -208,7 +208,7 @@
       "path": "src/experimental/w19/DeltaLocation.tsx",
       "width": 320,
       "height": 180,
-      "source": "Original geometry for window lighting, athlete bag, lamp, trophy case, workshop shelves and drill basket. Existing listed furniture and scene plates retained.",
+      "source": "Original geometry for window lighting, athlete bag, lamp, trophy case, workshop shelves and drill basket. Existing listed furniture and scene plates retained. V6 adds modest-room practice calendar and perforated padel racket faces; no new third-party inputs.",
       "license": "Original geometry; retained asset permissions unchanged."
     },
     {
@@ -218,6 +218,15 @@
       "width": 32,
       "height": 32,
       "source": "Original geometric feedback icons (32px coordinate grid) and resource icons (24px coordinate grid); direct component rendering.",
+      "license": "Original project code-authored art; commercial clearance remains owner responsibility."
+    },
+    {
+      "id": "masterclass_v6_chapter_scene",
+      "type": "code-authored-inline-svg",
+      "path": "src/experimental/w19/DeltaStory.tsx",
+      "width": 320,
+      "height": 112,
+      "source": "Original V6 geometry: chapter-stage club interiors, window light, borrowed racket, old doubles photograph and display props. Uses existing original project athlete sprites; no external images or copied commercial artwork.",
       "license": "Original project code-authored art; commercial clearance remains owner responsibility."
     }
   ],
