@@ -1,4 +1,6 @@
 import { describe, expect, it } from 'vitest';
+import { simulatePracticeMatch } from '../../src/core/match/practiceMatch';
+import type { MatchPlan } from '../../src/core/match/rallyTrace';
 import {
   advanceDelta, buyDeltaGear, cancelDeltaGear, canPlayChampion, chooseDeltaPerk,
   collectDelta, createDelta, DELTA_ARENA_EVENTS, deltaCupObjective, deltaRival, DELTA_CAP_MS, deltaChapterCount, DELTA_CHAPTERS, dismissDeltaChapter, effectiveAxes,
@@ -95,6 +97,61 @@ describe('W19 Delta isolated career', () => {
     expect(advanceDelta(s,T+DELTA_CAP_MS).arenaMastery).toEqual(s.arenaMastery);
     expect(deserializeDelta(serializeDelta({...s,arenaMastery:['glass','glass']}))).toBeNull();
     expect(deserializeDelta(serializeDelta({...s,arenaMedals:['glass']}))).toBeNull();
+  });
+  it('compares V1 and V2 mastery on identical recorded sets across all three tactics', () => {
+    const initial = createDelta(T);
+    const athlete = { ...initial.athlete, axes: { power: 24, agility: 24, control: 24 },
+      readiness: { energy: 80, nutrition: 80, morale: 80, fatigue: 0 } };
+    const plans: MatchPlan[] = ['balanced', 'net_pressure', 'patient_defense'];
+    for (const event of DELTA_ARENA_EVENTS) {
+      const rival = deltaRival({ ...initial, cleared: 4 }, true, 'club', event);
+      const rows = plans.map(plan => {
+        const matches = Array.from({ length: 40 }, (_, seed) =>
+          simulatePracticeMatch(athlete, 'mastery-v5:' + seed, rival, plan));
+        const wins = matches.filter(match => match.winner === 'player_pair').length;
+        const legacy = matches.filter(match => deltaCupObjective(event, match, 1).achieved).length;
+        const candidate = matches.filter(match => deltaCupObjective(event, match, 2).achieved).length;
+        return { plan, matches: matches.length, wins, legacy, candidate };
+      });
+      console.log('B4_MATCHED_MASTERY', JSON.stringify({ event, rows }));
+      const sum = (key: 'wins' | 'legacy' | 'candidate') => rows.reduce((n, row) => n + row[key], 0);
+      expect(sum('candidate')).toBeGreaterThan(0);
+      expect(sum('candidate')).toBeLessThanOrEqual(sum('wins'));
+      if (event === 'overhead') expect(sum('candidate')).toBe(sum('legacy'));
+      else expect(sum('candidate')).toBeLessThan(sum('legacy'));
+    }
+  });
+  it('settles old Arena drafts with V1 rules and reloads V1 mastery receipts without revoking progress', () => {
+    let s = strong();
+    for (let i = 0; i < 120 && s.cleared < 4; i++) s = playDeltaMatch(s, canPlayChampion(s), 'balanced');
+    expect(s.cleared).toBe(4);
+    let legacyOnly = false;
+    for (let i = 0; i < 120 && !legacyOnly; i++) {
+      if (!canPlayChampion(s)) { s = playDeltaMatch(s, false, 'balanced'); continue; }
+      const prepared = prepareDeltaMatch(s, true, 'net_pressure', 'glass');
+      expect(prepared.draft?.arenaObjectiveVersion).toBe(2);
+      const draft = { ...prepared.draft! };
+      delete draft.arenaObjectiveVersion; // Represents a save made before V2.
+      const restored = deserializeDelta(serializeDelta({ ...prepared, draft }))!;
+      expect(restored.draft?.arenaObjectiveVersion).toBeUndefined();
+      const match = draft.choices.net_pressure;
+      if (!s.arenaMedals?.includes('glass')) {
+        s = settleDeltaMatch(restored, 'net_pressure');
+      } else if (deltaCupObjective('glass', match, 1).achieved && !deltaCupObjective('glass', match, 2).achieved) {
+        s = settleDeltaMatch(restored, 'net_pressure');
+        expect(s.last?.arenaMastered).toBe(true);
+        expect(s.last?.arenaObjectiveVersion).toBeUndefined();
+        expect(s.arenaMastery).toContain('glass');
+        expect(deserializeDelta(serializeDelta(s))?.arenaMastery).toEqual(s.arenaMastery);
+        expect(deserializeDelta(serializeDelta({ ...s, last: { ...s.last!, arenaObjectiveVersion: 2 } }))).toBeNull();
+        expect(settleDeltaMatch(s, 'net_pressure')).toBe(s);
+        legacyOnly = true;
+      } else {
+        // Use an ordinary explicit match to advance the deterministic seed without earning V1 mastery.
+        s = playDeltaMatch(s, false, 'balanced');
+      }
+    }
+    expect(legacyOnly).toBe(true);
   });
   it('unlocks story chapters only with sporting milestones and keeps acknowledgement reward-free', () => {
     const fresh = createDelta(1000);
