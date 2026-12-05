@@ -1,3 +1,4 @@
+import { validSponsorship } from '../../core/progression/sponsorship';
 import { validDevelopment } from '../../core/progression/developmentPrograms';
 /**
  * Isolated local-first versioned persistence for Padel: Road to Glory.
@@ -138,6 +139,7 @@ export function validateAthleteState(raw: unknown): raw is AthleteState {
   }
   if (s.schemaVersion === 2 && !migrateV2League(s.league, (s.story as AthleteState['story'] | undefined)?.completedTrainingSessions ?? 0)) return false;
   if (s.schemaVersion >= 3 && !isLeagueProgress(s.league)) return false;
+  if (s.sponsorship !== undefined && (s.schemaVersion < 3 || !validSponsorship(s.sponsorship, s as unknown as AthleteState))) return false;
   const visited=(s.story as Record<string,unknown>).coastalAcademyVisited;
   if(visited!==undefined&&(visited!==true||s.schemaVersion<3||!coastalAcademyOpen(s as unknown as AthleteState)))return false;
   const arenaVisited=(s.story as Record<string,unknown>).championsArenaVisited;

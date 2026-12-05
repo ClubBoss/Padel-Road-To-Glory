@@ -1,3 +1,4 @@
+import type { Sponsorship } from './progression/sponsorship';
 import type { DevelopmentReceipt, DevelopmentRun } from './progression/developmentPrograms';
 /**
  * Core domain types for Padel: Road to Glory (P00 Sports Foundation).
@@ -171,6 +172,7 @@ export interface OfflineSummary {
   cashDeltaCents: number;
   careerXpDelta: number;
   developmentCompleted?: DevelopmentReceipt;
+  sponsorCashCents?: number;
   stoppedQueueNotice?: StoppedQueueNotice;
 }
 
@@ -237,6 +239,7 @@ export interface AthleteState {
   discovery: DiscoveryState;
   settings: UserSettings;
   offlineSummary: OfflineSummary | null;
+  sponsorship?: Sponsorship;
   developmentRun?: DevelopmentRun;
   lastDevelopment?: DevelopmentReceipt;
   rngCounter: number;

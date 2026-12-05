@@ -29,4 +29,5 @@ export const ECONOMY = {
   },
   housing: { studio: 14500, loft: 34000, studioTradeIn: 11500 },
   leaguePrize: { court_opening: 1800, glass_challenge: 2400, club_final: 3200 },
+  sponsorship: { minimumFans: 35, installmentCents: 1200, installments: 3, intervalMs: 6 * 3600_000 },
 } as const;

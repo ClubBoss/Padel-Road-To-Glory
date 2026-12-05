@@ -1,3 +1,4 @@
+import { Sponsorship } from '../components/Sponsorship';
 import { canStartActivity } from '../../core/engine';
 import { canPlayLocalFixture, needsSeasonPreparation, leagueSeason, LOCAL_FIXTURES, nextLocalFixture, type CareerMatchReceipt } from '../../core/match/localLeague';
 import { RegionalCup } from '../components/RegionalCup';
@@ -110,6 +111,7 @@ export function CareerScreen() {
           </button>)}
         </section>
         <SeasonContracts />
+        <Sponsorship />
         <RegionalCup plan={plan} onReplay={r=>{setReceipt(undefined);setCupReceipt(r);setMatch(r.match);}} />
         {/* Free practice entry; career settlement is intentionally separate. */}
         <section

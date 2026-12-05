@@ -120,6 +120,9 @@ export function HomeScreen() {
                 {state.offlineSummary.developmentCompleted && (
                 <p>{DEVELOPMENT_PROGRAMS[state.offlineSummary.developmentCompleted.id].name} finished · +{state.offlineSummary.developmentCompleted.xp} skill XP</p>
               )}
+              {Boolean(state.offlineSummary.sponsorCashCents) && (
+                <p>Sponsor installments · +{formatCashCents(state.offlineSummary.sponsorCashCents!)}</p>
+              )}
               {state.offlineSummary.cashDeltaCents !== 0
                   ? `Cash ${state.offlineSummary.cashDeltaCents > 0 ? '+' : ''}${formatCashCents(state.offlineSummary.cashDeltaCents)}.`
                   : ''}

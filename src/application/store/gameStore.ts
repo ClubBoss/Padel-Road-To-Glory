@@ -1,3 +1,4 @@
+import { signSponsorship } from '../../core/progression/sponsorship';
 import { startDevelopment, type DevelopmentProgramId } from '../../core/progression/developmentPrograms';
 import { ARENA_EXCHANGE, COASTAL_EXCHANGE } from '../../core/world/worldJourney';
 import { partnerArt } from '../../game/assets/livingAthleteArt';
@@ -135,6 +136,7 @@ interface GameStoreState {
   cmdDismissOfflineSummary: () => void;
   cmdStartDevelopment: (id: DevelopmentProgramId) => void;
   cmdCancelDevelopment: () => void;
+  cmdSignSponsorship: () => void;
   cmdDismissStoppedQueueNotice: () => void;
   cmdToggleMute: () => void;
   cmdToggleReducedMotion: () => void;
@@ -462,7 +464,7 @@ export const useGameStore = create<GameStoreState>((set, get) => ({
       }
 
       // Commit meaningful activity/delivery completions promptly, rather than waiting for the routine debounce.
-      scheduleSave(get, set, Boolean(next.lastActivityReceipt && next.lastActivityReceipt.receiptId !== prevReceiptId) || next.ownedItemIds.length > prevOwnedCount || next.lastDevelopment !== prev.lastDevelopment);
+      scheduleSave(get, set, Boolean(next.lastActivityReceipt && next.lastActivityReceipt.receiptId !== prevReceiptId) || next.ownedItemIds.length > prevOwnedCount || next.lastDevelopment !== prev.lastDevelopment || next.sponsorship !== prev.sponsorship);
     }
   },
 
@@ -881,6 +883,14 @@ export const useGameStore = create<GameStoreState>((set, get) => ({
     if (isWriteLocked(get)) return;
     const nowMs = activeClock.now();
     const state = startDevelopment(processClockTick(get().state, nowMs), id, nowMs);
+    set({ state, nowMs });
+    scheduleSave(get, set, true);
+  },
+
+  cmdSignSponsorship: () => {
+    if (isWriteLocked(get)) return;
+    const nowMs = activeClock.now();
+    const state = signSponsorship(processClockTick(get().state, nowMs), nowMs);
     set({ state, nowMs });
     scheduleSave(get, set, true);
   },
