@@ -27,6 +27,8 @@ The first art pass is an in-engine checkpoint. Human playtesting, full matched s
 - [x] Windup, contact and recovery poses, staggered doubles positioning, and incoming glass trajectory gated by the next recorded stroke. Shots without recorded hand information retain a generic swing where appropriate.
 - [x] Athlete idle and recovery breathing, room movement, training cycle, kit cues, and co-player animation in named partner activities.
 - [x] Open racket and delivery from accessible room markers; move the primary action in front of auxiliary Home content.
+- [x] Replace the W11 venue placeholders with coordinated Coastal Academy and Champions Arena artwork and original mentor portraits. Use the recorded competition tier during league or cup playback.
+- [x] Bring blocked-match preparation into the fixture card and put focus on score or results as the match view changes.
 - [x] Refresh the physical furniture and gear accents across existing housing stages and highlight earned displays.
 - [ ] Verify changes visually in production at all target widths and compare equivalent W12 states.
 - [ ] Run the fresh-save real-time session. Record actions, starts, elapsed time and acceleration separately.
@@ -34,3 +36,16 @@ The first art pass is an in-engine checkpoint. Human playtesting, full matched s
 - [ ] Review main experience art cohesion, update Atlas mapping, and consolidate final evidence.
 
 The pre-match plan is an existing causal tactic choice. Present that choice before settlement. Preserve post-set review as read-only and preserve automatic playback.
+
+
+## Acceptance evidence and Atlas
+
+| Goal | W13 evidence |
+| --- | --- |
+| ART-01 | Three venues use the same court projection, warm-lit materials and the W08 athlete grid. Cargo, kit, wall panels, figures and result cues use existing game state. Town, cafe, gym and the loft retain their raster art. |
+| ART-02 | Local original PNG sources in the two art builders. Mentor portraits and 26 athlete poses share the atlas. The three theatres have full-court and activity crops. |
+| PLAY-01 | Fresh production browser session exercises a shift, wall training, compare/order/equip, recovery, three league fixtures, a personal project and partner drills. |
+| PLAY-02 | Existing 320/375/393/430 smoke checks plus explicit 44 px room pins, keyboard, 125% text, reduced motion and axe scans. |
+| PLAY-03 | Unmodified checksummed W12 save loaded in W13 from a separate browser context. Match history, replay output, equipped kit and balance form the migration assertions. |
+
+The long session and compatibility workflows upload JSON records and gameplay frames alongside the normal browser evidence. A human or physical-device review is separate. Legacy logs without per-stroke data use their original point summaries. Stored records carry court zone and shot family. Handedness and exact tracking coordinates are unavailable. Tactical choices apply through the existing pre-match plan; scoring is settled by the same simulation. Visual interpolation does not create an additional odds or reward path.

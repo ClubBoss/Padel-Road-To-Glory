@@ -1,3 +1,4 @@
+import type { CompetitionTier } from '../../core/match/competitionLadder';
 import type { CSSProperties } from 'react';
 import type { MatchScoreEvent } from '../../core/match/contracts';
 import { oppositePair, type RallyPair, type RallyShot, type RallyStroke, type RallyZone } from '../../core/match/rallyTrace';
@@ -42,11 +43,12 @@ export function rallyFlight(stroke: RallyStroke, nextStroke?: RallyStroke) {
 }
 
 export function RallyCourt({ stroke, nextStroke, point = 0, step = 0, moving = false, speed = 1, reducedMotion = false,
-  leftName, rightName, rivalNames, playerSide, result, formation = false, kitStage = 1 }: {
+  leftName, rightName, rivalNames, playerSide, result, formation = false, kitStage = 1, tier = 'local' }: {
   stroke?: RallyStroke; nextStroke?: RallyStroke; point?: number; step?: number; moving?: boolean; speed?: number; reducedMotion?: boolean;
   leftName: string; rightName: string; rivalNames: readonly string[]; playerSide: 'left' | 'right';
-  result?: MatchScoreEvent; formation?: boolean; kitStage?: number;
+  result?: MatchScoreEvent; formation?: boolean; kitStage?: number; tier?: CompetitionTier;
 }) {
+  const venue = tier === 'champion' ? 'arena' : tier === 'regional' ? 'coastal' : 'municipal';
   const targetPair = stroke?.pair === 'player_pair' ? 'opponent_pair' : 'player_pair';
   const path = stroke && rallyFlight(stroke, nextStroke);
   const animate = Boolean(stroke && moving && !reducedMotion);
@@ -75,7 +77,7 @@ export function RallyCourt({ stroke, nextStroke, point = 0, step = 0, moving = f
     aria-label={(formation ? 'Doubles formation' : 'Doubles court rally visualization') + '. Your pair: ' + leftName + ', ' + rightName + '.'}
     data-testid={formation ? 'court-formation' : 'rally-court'}>
     <rect width="300" height="330" fill="#142027"/>
-    <image href="/assets/w13/municipal-court.png" width="300" height="330" style={{ imageRendering: 'pixelated' }}/>
+    <image href={'/assets/w13/' + venue + '-court.png'} width="300" height="330" style={{ imageRendering: 'pixelated' }}/>
     <g aria-hidden="true">
       <rect x="56" y="174" width="188" height="10" fill="#132c36" opacity=".85"/>
       <path d="M56 177h188 M56 180h188" stroke="#618991" strokeWidth=".7"/>

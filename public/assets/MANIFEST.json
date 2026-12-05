@@ -51,6 +51,13 @@
       "source": "Training camera crop of the same authored club with a fixed net. Exported by scripts/build-municipal-court.py."
     },
     {
+      "id": "w13_tour_venues",
+      "type": "pixel-art-png",
+      "path": "/assets/w13/{coastal,arena}-{court,training}.png",
+      "count": 4,
+      "source": "Original coast and arena artwork sharing the municipal club court projection. Exported by scripts/build-municipal-court.py."
+    },
+    {
       "id": "w07_town",
       "type": "pixel-style-webp",
       "path": "/assets/w07/town.webp",
@@ -63,8 +70,8 @@
       "type": "pixel-art-png-atlas",
       "path": "/assets/w08/athletes.png",
       "width": 1248,
-      "height": 468,
-      "source": "Hand-authored pixel shapes and palettes in scripts/build-living-athlete-art.py; 26 poses by 9 identities",
+      "height": 572,
+      "source": "Hand-authored pixel shapes and palettes in scripts/build-living-athlete-art.py; 26 poses by 11 identities",
       "license": "Original project art"
     },
     {
@@ -73,7 +80,7 @@
       "path": "/assets/w08/*-portrait.png",
       "width": 48,
       "height": 48,
-      "count": 7,
+      "count": 9,
       "source": "Original palette-matched portraits exported by scripts/build-living-athlete-art.py",
       "license": "Original project art"
     },

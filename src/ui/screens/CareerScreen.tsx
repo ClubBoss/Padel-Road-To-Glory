@@ -70,7 +70,7 @@ export function CareerScreen() {
     <div className="flex flex-col flex-1 pb-4">
       <figure className="padel-chrome border-b">
         <div className="mx-auto max-w-[278px]">
-          <RallyCourt formation kitStage={kitStage} playerSide={preview.playerSide}
+          <RallyCourt formation tier={competition.tier.id} kitStage={kitStage} playerSide={preview.playerSide}
             leftName={preview.playerSide === 'left' ? preview.playerName : preview.partnerName}
             rightName={preview.playerSide === 'right' ? preview.playerName : preview.partnerName}
             rivalNames={['Rival A', 'Rival B']} />
@@ -100,6 +100,7 @@ export function CareerScreen() {
             </button>
             {unavailable && <div className="rounded-lg bg-[#141826] p-2" data-testid="match-recovery"><p className="text-xs text-[#E8A449]">{unavailable}</p>{!state.activeActivity && !locked && recoveryChoices.length > 0 && <div className="flex flex-wrap gap-1 mt-2">{recoveryChoices.map(a=><button key={a.id} type="button" onClick={()=>{startActivity(a.id);navigate('home');}} className="min-h-[44px] rounded-lg bg-[#29243C] px-3 text-xs font-bold">{a.label}</button>)}</div>}</div>}
           </>
+          <MatchPreparation urgent={Boolean(unavailable)}/>
           {state.league.results.length > 0 && <button type="button" aria-expanded={historyOpen} data-testid="toggle-match-history" onClick={() => setHistoryOpen(v => !v)} className="min-h-[44px] rounded-lg bg-[#141826] text-xs font-semibold">{historyOpen ? 'Hide replays' : 'Match history (' + state.league.results.length + ')'}</button>}
           {historyOpen && [...state.league.results].reverse().map(r => <button type="button" key={r.ordinal} data-testid={'replay-' + r.fixtureId + (r.ordinal >= 3 ? '-' + r.ordinal : '')}
             className="min-h-[44px] rounded-lg px-2 bg-[#141826] text-left text-xs"
@@ -107,7 +108,6 @@ export function CareerScreen() {
             S{Math.floor(r.ordinal / 3) + 1} · {r.competitionName ?? LOCAL_FIXTURES.find(f => f.id === r.fixtureId)?.name}: {r.match.finalScore.gamesPlayer}-{r.match.finalScore.gamesOpponent} · Replay
           </button>)}
         </section>
-        <MatchPreparation />
         <SeasonContracts />
         <RegionalCup plan={plan} onReplay={r=>{setReceipt(undefined);setCupReceipt(r);setMatch(r.match);}} />
         {/* Free practice entry; career settlement is intentionally separate. */}

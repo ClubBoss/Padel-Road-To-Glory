@@ -121,13 +121,62 @@ for x in (25, 267):
 
 out = Path(__file__).resolve().parents[1] / "public/assets/w13"
 out.mkdir(exist_ok=True)
-art.save(out / "municipal-court.png", optimize=True)
+def save_venue(scene, name, crop):
+    scene.save(out / (name + "-court.png"), optimize=True)
+    net = ImageDraw.Draw(scene)
+    net.rectangle((56, 174, 244, 184), fill="#23474d")
+    for x in range(58, 244, 4):
+        net.line((x, 175, x, 183), fill="#50767a")
+    net.line((56, 174, 244, 174), fill="#d2d0b4", width=2)
+    scene.crop(crop).resize((576, 448), Image.Resampling.NEAREST).save(
+        out / (name + "-training.png"), optimize=True
+    )
 
-# Same club in the wider activity camera; bake a net behind the athlete.
-draw.rectangle((56, 174, 244, 184), fill="#23474d")
-for x in range(58, 244, 4):
-    draw.line((x, 175, x, 183), fill="#50767a")
-draw.line((56, 174, 244, 174), fill="#d2d0b4", width=2)
-art.crop((0, 70, 300, 303)).resize((576, 448), Image.Resampling.NEAREST).save(
-    out / "municipal-training.png", optimize=True
-)
+
+def coastal(scene):
+    d = ImageDraw.Draw(scene)
+    for y in range(77):
+        d.line((0, y, 299, y), fill=(133 + y, 162 + y // 3, 188 - y // 3))
+    d.rectangle((0, 51, 299, 79), fill="#497b89")
+    d.polygon(((0, 66), (48, 48), (90, 51), (141, 80), (0, 81)), fill="#817878")
+    d.polygon(((0, 73), (49, 56), (85, 59), (126, 79), (0, 81)), fill="#b09a80")
+    for x in range(10, 298, 17):
+        y = rng.randrange(56, 77)
+        d.line((x, y, min(299, x + rng.randrange(6, 24)), y), fill="#90b8b5")
+    for x in range(12, 106, 8):
+        y = rng.randrange(62, 70)
+        d.rectangle((x, y, x + 4, 72), fill="#dbbc8f")
+    d.rectangle((0, 78, 299, 83), fill="#c49b74")
+    for x in (33, 268):
+        d.rectangle((x, 38, x + 2, 105), fill="#465259")
+        d.rectangle((x - 8, 37, x + 10, 43), fill="#354556")
+        d.rectangle((x - 7, 40, x + 9, 42), fill="#ffdf9e")
+    return scene
+
+
+def arena(scene):
+    d = ImageDraw.Draw(scene)
+    d.rectangle((0, 0, 299, 79), fill="#202635")
+    for y in range(26, 80, 9):
+        d.rectangle((0, y, 299, y + 6), fill="#374456")
+        d.line((0, y, 299, y), fill="#58677c")
+        for x in range(3 + y % 3, 295, 7):
+            if rng.random() < .68:
+                d.rectangle((x, y, x + 2, y + 2), fill=rng.choice(("#dcc1a3", "#9f735e", "#a7adbc")))
+                d.rectangle((x - 1, y + 3, x + 3, y + 5), fill=rng.choice(("#9f5768", "#685e90", "#456173")))
+    for x in (22, 239):
+        d.rectangle((x, 8, x + 40, 17), fill="#718193")
+        for i in range(0, 35, 6):
+            d.rectangle((x + 3 + i, 11, x + 6 + i, 15), fill="#f1d5a0")
+    d.rectangle((118, 17, 182, 54), fill="#434f67")
+    d.rectangle((121, 20, 179, 50), fill="#1e313b")
+    d.rectangle((128, 25, 172, 45), outline="#89c0ad")
+    d.line((150, 25, 150, 45), fill="#89c0ad")
+    d.line((136, 26, 136, 44), fill="#89c0ad")
+    d.line((164, 26, 164, 44), fill="#89c0ad")
+    return scene
+
+
+save_venue(coastal(art.copy()), "coastal", (0, 39, 300, 306))
+save_venue(arena(art.copy()), "arena", (0, 17, 300, 306))
+save_venue(art, "municipal", (0, 70, 300, 303))

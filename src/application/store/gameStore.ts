@@ -1,3 +1,4 @@
+import { ARENA_EXCHANGE, COASTAL_EXCHANGE } from '../../core/world/worldJourney';
 import { partnerArt } from '../../game/assets/livingAthleteArt';
 import { create } from 'zustand';
 import { selectPersonalProject,type PersonalProjectId } from '../../core/progression/personalProjects';
@@ -172,7 +173,9 @@ function buildRoomSnapshot(
 
   const activityId = activeAct?.id;
   const activePartner = PARTNERS_CATALOG[state.selectedPartnerId];
-  const scenePartner = activityId === 'train_pair_overheads' ? 'mateo'
+  const scenePartner = activityId === COASTAL_EXCHANGE ? 'mara'
+    : activityId === ARENA_EXCHANGE ? 'rafi'
+    : activityId === 'train_pair_overheads' ? 'mateo'
     : activityId === 'train_pair_coverage' ? 'sofia'
     : activityId === 'train_pair_placement' ? 'lucas'
     : activityId === 'train_bandeja_clinic' ? 'elena'

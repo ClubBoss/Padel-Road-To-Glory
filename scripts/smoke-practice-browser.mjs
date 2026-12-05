@@ -218,7 +218,7 @@ try {
     assert.equal(response.status(), 200, asset + ' visual asset');
     assert.match(response.headers()['content-type'], /^image\/webp/);
   }
-  for (const asset of ['municipal-court', 'municipal-training']) {
+  for (const asset of ['municipal-court', 'municipal-training', 'coastal-court', 'coastal-training', 'arena-court', 'arena-training']) {
     const response = await page.request.get(new URL('/assets/w13/' + asset + '.png', page.url()).href);
     assert.equal(response.status(), 200, asset + ' visual asset');
     assert.match(response.headers()['content-type'], /^image\/png/);
@@ -348,7 +348,8 @@ try {
   await page.getByTestId('contract-club_ambassador').click();
   await page.getByTestId('active-contract').waitFor();
   await audit('season-contracts');
-  await page.getByTestId('match-preparation-plans').locator('summary').click();
+  const preparation = page.getByTestId('match-preparation-plans');
+  if (await preparation.getAttribute('open') === null) await preparation.locator('summary').click();
   await page.getByTestId('preparation-quick').waitFor();
   await page.screenshot({path:evidence+'/07-adaptive-preparation.png',fullPage:true});
   await audit('preparation-plans');

@@ -22,6 +22,8 @@ PEOPLE = [
     ('elena', '#d59770', '#9f6250', '#342a38', '#7f5167', '#944e59', '#ebae86', 'tail'),
     ('rival_a', '#b98366', '#7e4839', '#332b33', '#64434b', '#ba6559', '#f4a575', 'curl'),
     ('rival_b', '#efb78c', '#aa6d5c', '#704a39', '#b4784f', '#b78842', '#efd084', 'short'),
+    ('mara', '#d49a75', '#8d5b45', '#483830', '#a37654', '#755c86', '#e1aeb1', 'tail'),
+    ('rafi', '#b27c58', '#794b3d', '#5c5556', '#a19789', '#426071', '#e3c198', 'short'),
 ]
 POSES = ['idle', 'ready', 'rear', 'step', 'swing', 'overhead', 'celebrate', 'reset',
          'barista', 'lift', 'run', 'eat', 'rest', 'study', 'run_stride', 'work_reach', 'lift_high', 'eat_sip', 'stretch',

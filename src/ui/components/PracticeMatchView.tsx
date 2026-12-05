@@ -122,6 +122,7 @@ export function PracticeMatchView({ match, kitStage, reducedMotion, onClose, rec
       </div>
       <div className="rounded-2xl overflow-hidden border border-[#7AB8EC]/25 bg-[#141826]">
         <RallyCourt stroke={activeStroke} nextStroke={upcoming?.rally?.strokes[step + 1]} point={shown} step={step} moving={playing} speed={speed} reducedMotion={reducedMotion}
+          tier={cupReceipt ? cupReceipt.tier === 'elite' ? 'champion' : 'regional' : receipt?.competitionTier}
           kitStage={kitStage} playerSide={match.playerSide} leftName={leftName} rightName={rightName} rivalNames={rivalNames} result={event}/>
         <div className="p-3 min-h-[82px]" aria-live={playing ? 'off' : 'polite'}>
           <div className="text-xs text-[#B5ABA0]">Point {shown}/{match.events.length} {score.isTieBreak ? ' - Tiebreak' : ''}{activeStroke ? ' | Shot ' + (step + 1) + '/' + upcoming?.rally?.strokes.length : ''}</div>

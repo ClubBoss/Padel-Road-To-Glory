@@ -77,8 +77,8 @@ export class RoomScene extends Phaser.Scene {
     for (const location of Object.keys(LOCATIONS)) {
       this.load.image('w08_' + location, location === 'court' ? '/assets/w13/municipal-training.png' : '/assets/w08/' + location + '.webp');
     }
-    this.load.image('w11_coastal', '/assets/w11/coastal-academy.svg');
-    this.load.image('w11_arena', '/assets/w11/champions-arena.svg');
+    this.load.image('w11_coastal', '/assets/w13/coastal-training.png');
+    this.load.image('w11_arena', '/assets/w13/arena-training.png');
     for (const asset of ROOM_SPRITE_ASSETS.filter(asset => !/^(vignette_|hero_|room_shell$)/.test(asset.id))) {
       if (!this.textures.exists(asset.id)) {
         this.load.image(asset.id, asset.url);
@@ -369,12 +369,11 @@ export class RoomScene extends Phaser.Scene {
       this.scenePartner.setFrame(athleteFrame(snap.scenePartner, partnerPose).index);
     }
     const drilling = this.followContainer.visible && snap?.activeLocation === 'court' && snap.activeCategory === 'training';
-    const courtDrill = drilling && snap.activeActivityId !== COASTAL_EXCHANGE && snap.activeActivityId !== ARENA_EXCHANGE;
-    this.courtBall.setVisible(courtDrill);
+    this.courtBall.setVisible(drilling);
     this.racketTrim.setVisible(drilling && (pose === 'ready' || pose === 'swing' || pose === 'step'));
     this.racketTrim.setPosition(this.followHero.x + (pose === 'swing' ? 35 : pose === 'step' ? 20 : 26),
       this.followHero.y - (pose === 'swing' ? 58 : 53));
-    if (courtDrill) {
+    if (drilling) {
       const t = ((this.poseTime + 720) % 1080) / 1080;
       const flight = Math.sin(Math.PI * t);
       this.courtBall.setPosition(this.followHero.x + 24 - 60 * flight, this.followHero.y - 36 - 160 * flight);
