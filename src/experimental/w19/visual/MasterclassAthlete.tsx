@@ -17,7 +17,7 @@ const identities: Record<AthleteArt, Identity> = {
 const ink = '#242c36';
 const swingPos: Partial<Record<AthletePose, readonly [number, number]>> = {
   overhead:[15,-40], lob:[15,-37], glass:[15,-16], serve:[15,-14], volley:[15,-27], swing:[15,-30],
-  ready:[13,-23], rear:[13,-23], step:[12,-25],
+  ready:[13,-23], rear:[13,-23], step:[12,-25], celebrate:[14,-42], reset:[13,-15],
 };
 const offCourt: readonly AthletePose[] = ['barista','lift','run','eat','rest','study','run_stride','work_reach','lift_high','eat_sip','stretch','rest_breathe','wave'];
 
@@ -32,14 +32,14 @@ export function MasterclassAthlete({ athlete, pose, scale = 1, flip = false, cla
   const lift = pose === 'lift' || pose === 'lift_high';
   const raised = pose === 'celebrate' || pose === 'wave' || pose === 'stretch' || pose === 'lift_high';
   const back = pose === 'rear';
-  const dy = crouch ? 3 : pose === 'rest' || pose === 'rest_breathe' ? 4 : 0;
+  const dy = crouch ? 3 : pose === 'rest' || pose === 'rest_breathe' || pose === 'reset' ? 4 : pose === 'run_stride' ? -2 : 0;
   const rx = swingPos[pose]?.[0] ?? 12, ry = swingPos[pose]?.[1] ?? -23;
-  const leftFoot = stride ? -13 : -8;
-  const rightFoot = stride ? 11 : 6;
+  const leftFoot = pose === 'run_stride' ? -5 : stride ? -13 : -8;
+  const rightFoot = pose === 'run_stride' ? 16 : stride ? 11 : 6;
   const racket = !offCourt.includes(pose);
   const armX = racket ? rx - 6 : raised ? 12 : 10;
   const armY = racket ? ry + 5 : raised ? -39 : lift ? -23 : -19;
-  return <g transform={'scale(' + (flip ? -scale : scale) + ' ' + scale + ')'} className={className} aria-hidden="true">
+  return <g transform={'scale(' + (flip ? -scale : scale) + ' ' + scale + ')'} className={className} aria-hidden="true" data-masterclass-athlete={athlete} data-masterclass-pose={pose}>
     <g shapeRendering="crispEdges">
       {/* Rear leg and shoes */}
       <path d={'M-7 -17h8l-2 8L'+(leftFoot+4)+' -4h-6v-5z'} fill={ink}/>
@@ -63,6 +63,7 @@ export function MasterclassAthlete({ athlete, pose, scale = 1, flip = false, cla
         <path d="M-8 -18H8v5h-1v3H1v-3h-3v3h-6z" fill={ink}/>
         <path d="M-6 -17H6v4H2v-1h-5v1h-3z" fill={p.shorts}/>
         <path d="M-6 -16h2v3h-2zM4 -16h2v3H4z" fill={p.seam} opacity=".75"/>
+        {pose === 'celebrate' && <path d="M-10 -30h-4v-6h-3v-8h4v6h4z" fill={p.skin} stroke={ink} strokeWidth="1"/>}
         {/* Head silhouette, distinctive hair and face */}
         <path d="M-6 -47H5v2h4v5h2v4H7v3H2v2h-5v-3h-5v-4h-2v-6h4z" fill={ink}/>
         <path d="M-5 -44H5v2h2v3h2v3H6v2H2v2h-4v-3h-4v-4h-2v-3h3z" fill={p.skin}/>
