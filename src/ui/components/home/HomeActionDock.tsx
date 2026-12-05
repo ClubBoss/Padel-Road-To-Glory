@@ -144,10 +144,10 @@ export function HomeActionDock({
               type="button"
               data-testid="primary-action-cta"
               onClick={() => runCommand(primary.command)}
-              className={`flex-1 min-h-[46px] px-4 rounded-xl active:scale-[0.99] text-[#14131A] text-sm font-bold transition-all ${
+              className={`flex-1 min-h-[46px] px-4 rounded-xl active:translate-y-[1px] text-sm font-extrabold transition-all ${
                 primary.id === 'first_league_opportunity' || primary.id === 'league_fixture'
-                  ? 'bg-[#62BF94] hover:bg-[#73CFA3]'
-                  : 'bg-[#E8A449] hover:bg-[#F2B560]'
+                  ? 'padel-cta-emerald'
+                  : 'padel-cta-gold'
               }`}
             >
               {primary.ctaLabel}
@@ -157,7 +157,7 @@ export function HomeActionDock({
               data-testid="open-actions-sheet"
               onClick={onOpenActions}
               aria-label="All athlete actions"
-              className="min-h-[46px] px-3.5 rounded-xl bg-[#262238] hover:bg-[#312C47] border border-[#FFE8C8]/12 text-xs font-semibold text-[#F5EFE6] inline-flex items-center gap-1.5 shrink-0 transition-colors"
+              className="min-h-[46px] px-3.5 rounded-xl padel-control text-xs font-bold inline-flex items-center gap-1.5 shrink-0"
             >
               <ListPlus className="w-4 h-4 text-[#E8A449]" aria-hidden="true" />
               <span>Actions</span>
@@ -170,12 +170,12 @@ export function HomeActionDock({
               type="button"
               data-testid="home-quick-recovery"
               onClick={cmdStartQuickRecovery}
-              className="min-h-[44px] w-full rounded-xl bg-[#182B25] hover:bg-[#1F3830] border border-[#62BF94]/45 px-3 py-2 text-left flex items-center justify-between gap-2 transition-colors"
+              className="min-h-[44px] w-full rounded-xl bg-[#163029] hover:bg-[#1E3E35] border border-[#57C492]/55 px-3 py-2 text-left flex items-center justify-between gap-2 transition-colors"
             >
               <span className="flex items-center gap-2 min-w-0">
                 <HeartPulse className="w-4 h-4 text-[#62BF94] shrink-0" aria-hidden="true" />
                 <span className="min-w-0">
-                  <span className="block text-xs font-bold text-[#F5EFE6]">
+                  <span className="block text-xs font-bold text-[var(--padel-paper)]">
                     Freshen up in one tap · {quickRecovery.seconds}s
                   </span>
                   <span className="block text-[11px] text-[#B8DFCE] truncate">
@@ -203,18 +203,18 @@ export function HomeActionDock({
                     onClick={() => runCommand(option.command)}
                     className={`min-h-[44px] rounded-xl px-2.5 py-1.5 border text-left transition-colors ${
                       isCourtHighlight
-                        ? 'border-[#62BF94]/50 bg-[#152520] hover:border-[#62BF94]'
-                        : 'border-[#FFE8C8]/15 bg-[#171521] hover:border-[#E8A449]/45'
+                        ? 'border-[#57C492]/60 bg-[#142A24] hover:border-[#62BF94]'
+                        : 'padel-inset hover:border-[var(--padel-sand)]/55'
                     }`}
                   >
                     <div
-                      className={`text-xs font-semibold ${
-                        isCourtHighlight ? 'text-[#8EE0B7]' : 'text-[#F5EFE6]'
+                      className={`text-xs font-bold ${
+                        isCourtHighlight ? 'text-[#8EE0B7]' : 'text-[var(--padel-paper)]'
                       }`}
                     >
                       {option.label}
                     </div>
-                    <div className="text-[11px] text-[#B5ABA0]">{option.detail}</div>
+                    <div className="text-[11px] text-[var(--padel-muted)]">{option.detail}</div>
                   </button>
                 );
               })}
@@ -226,10 +226,10 @@ export function HomeActionDock({
               type="button"
               data-testid="home-quick-upgrade"
               onClick={onOpenUpgrade}
-              className={`min-h-[44px] px-2 rounded-xl border text-[11px] font-semibold inline-flex items-center justify-center gap-1.5 transition-colors ${
+              className={`min-h-[44px] px-2 rounded-xl border text-[11px] font-bold inline-flex items-center justify-center gap-1.5 transition-colors ${
                 nextGear?.canOrderNow
-                  ? 'bg-[#211E17] hover:bg-[#2C271E] border-[#E8A449]/45 text-[#F7D496]'
-                  : 'bg-[#14121D] hover:bg-[#231F33] border-[#FFE8C8]/10 text-[#D4C9BC]'
+                  ? 'bg-[#242117] hover:bg-[#302B1E] border-[#E8A449]/60 text-[#F4C87A]'
+                  : 'padel-inset hover:border-[var(--padel-sand)]/50 text-[var(--padel-paper)]'
               }`}
             >
               <ShoppingBag className="w-3.5 h-3.5 text-[#E8A449] shrink-0" aria-hidden="true" />
@@ -239,7 +239,7 @@ export function HomeActionDock({
               type="button"
               data-testid="home-quick-goals"
               onClick={onOpenGoals}
-              className="min-h-[44px] px-2 rounded-xl bg-[#14121D] hover:bg-[#231F33] border border-[#FFE8C8]/10 text-[11px] font-semibold text-[#D4C9BC] inline-flex items-center justify-center gap-1.5"
+              className="min-h-[44px] px-2 rounded-xl padel-inset border hover:border-[var(--padel-sand)]/50 text-[11px] font-bold text-[var(--padel-paper)] inline-flex items-center justify-center gap-1.5 transition-colors"
             >
               <Target className="w-3.5 h-3.5 text-[#62BF94] shrink-0" aria-hidden="true" />
               <span className="truncate">Goals</span>
@@ -248,7 +248,7 @@ export function HomeActionDock({
               type="button"
               data-testid="home-quick-notes"
               onClick={onOpenFieldNotes}
-              className="min-h-[44px] px-2 rounded-xl bg-[#14121D] hover:bg-[#231F33] border border-[#FFE8C8]/10 text-[11px] font-semibold text-[#D4C9BC] inline-flex items-center justify-center gap-1.5"
+              className="min-h-[44px] px-2 rounded-xl padel-inset border hover:border-[var(--padel-sand)]/50 text-[11px] font-bold text-[var(--padel-paper)] inline-flex items-center justify-center gap-1.5 transition-colors"
             >
               <BookOpen className="w-3.5 h-3.5 text-[#7AB8EC] shrink-0" aria-hidden="true" />
               <span className="truncate">Guide</span>
@@ -259,7 +259,7 @@ export function HomeActionDock({
         /* BUSY: Relaxed Career Exploration First; Optional Queue Tucked Quietly */
         <div className="rounded-xl padel-panel border p-3 flex flex-col gap-2.5">
           <div className="flex items-center justify-between gap-2 text-xs">
-            <span className="font-semibold text-[#E6DDD2] truncate">
+            <span className="font-semibold text-[var(--padel-paper)] truncate">
               {state.activityQueue.length > 0
                 ? `Up next (${state.activityQueue.length}/2)`
                 : `While ${state.athleteName} is ${busyActivityVerb(activeDef?.category)}...`}
@@ -268,7 +268,7 @@ export function HomeActionDock({
               type="button"
               data-testid="open-actions-sheet"
               onClick={onOpenActions}
-              className="min-h-[44px] px-2 text-[11px] text-[#E8A449] font-semibold hover:underline shrink-0"
+              className="min-h-[44px] px-2 text-[11px] text-[#E8A449] font-bold hover:underline shrink-0"
             >
               {state.activityQueue.length >= 2
                 ? 'Edit plan'
@@ -285,9 +285,9 @@ export function HomeActionDock({
                 return (
                   <div
                     key={q.queueItemId}
-                    className="rounded-xl bg-[#13111B] border border-[#FFE8C8]/10 px-3 py-1 flex items-center justify-between gap-2 text-xs"
+                    className="rounded-xl padel-inset border px-3 py-1 flex items-center justify-between gap-2 text-xs"
                   >
-                    <span className="text-[#F5EFE6] truncate">
+                    <span className="text-[var(--padel-paper)] truncate">
                       <span className="font-mono-nums text-[#E8A449] mr-1.5">{idx + 1}.</span>
                       {act?.name ?? q.activityId}
                     </span>

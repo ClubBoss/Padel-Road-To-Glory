@@ -278,9 +278,13 @@ export function RallyCourt({
   leftName,
   rightName,
   rivalNames,
+  rivalSprites,
+  rivalAccent,
   playerSide,
   result,
   formation = false,
+  compact = false,
+  isShowcase = false,
   kitStage = 1,
   tier = 'local',
   tensionLabel,
@@ -295,9 +299,13 @@ export function RallyCourt({
   leftName: string;
   rightName: string;
   rivalNames: readonly string[];
+  rivalSprites?: readonly [import('../../game/assets/livingAthleteArt').AthleteArt, import('../../game/assets/livingAthleteArt').AthleteArt];
+  rivalAccent?: string;
   playerSide: 'left' | 'right';
   result?: MatchScoreEvent;
   formation?: boolean;
+  compact?: boolean;
+  isShowcase?: boolean;
   kitStage?: number;
   tier?: CompetitionTier;
   tensionLabel?: string;
@@ -447,6 +455,8 @@ export function RallyCourt({
   }, [key, stroke, path, moving, durMs, reducedMotion]);
 
   const initialSample = stroke && path ? sampleRallyBall(path, stroke, reducedMotion ? 0.62 : 0.52) : null;
+  const farSprites = rivalSprites ?? (['rival_a', 'rival_b'] as const);
+  const farBorderColor = rivalAccent ?? '#e9ab81';
 
   const actors = (['opponent_pair', 'player_pair'] as const).flatMap((pair) =>
     (['left', 'right'] as const).map((side, i) => {
@@ -480,7 +490,7 @@ export function RallyCourt({
         receiving,
         pose,
         art: far
-          ? ((i === 0 ? 'rival_a' : 'rival_b') as 'rival_a' | 'rival_b')
+          ? farSprites[i]!
           : side === playerSide
             ? heroArt(kitStage)
             : partnerArt(name),
@@ -492,11 +502,12 @@ export function RallyCourt({
 
   const shotBadge = stroke ? formatShotBadge(stroke) : null;
   const isPlayerHit = stroke?.pair === 'player_pair';
+  const svgViewBox = compact ? '0 14 300 282' : '0 0 300 330';
 
   return (
     <svg
-      viewBox="0 0 300 330"
-      className="mx-auto block w-full max-w-[360px] bg-[#142027]"
+      viewBox={svgViewBox}
+      className={`mx-auto block w-full bg-[#111b21] ${compact ? 'max-w-[300px] max-h-[218px]' : 'max-w-[360px]'}`}
       role="img"
       aria-label={
         (formation ? 'Doubles formation' : 'Doubles court rally visualization') +
@@ -507,16 +518,73 @@ export function RallyCourt({
         '.'
       }
       data-testid={formation ? 'court-formation' : 'rally-court'}
+      data-showcase={isShowcase ? 'true' : undefined}
     >
-      <rect width="300" height="330" fill="#142027" />
+      <defs>
+        <linearGradient id="w17-floodlight-l" x1="0" y1="0" x2="0.4" y2="1">
+          <stop offset="0%" stopColor={isShowcase ? '#FFE4A3' : '#BEEBFF'} stopOpacity={isShowcase ? '0.24' : '0.1'} />
+          <stop offset="100%" stopColor="#FFE4A3" stopOpacity="0" />
+        </linearGradient>
+        <linearGradient id="w17-floodlight-r" x1="1" y1="0" x2="0.6" y2="1">
+          <stop offset="0%" stopColor={isShowcase ? '#FFE4A3' : '#BEEBFF'} stopOpacity={isShowcase ? '0.24' : '0.1'} />
+          <stop offset="100%" stopColor="#FFE4A3" stopOpacity="0" />
+        </linearGradient>
+      </defs>
+
+      <rect width="300" height="330" fill="#111b21" />
       <image
         href={'/assets/w13/' + venue + '-court.png'}
         width="300"
         height="330"
         style={{ imageRendering: 'pixelated' }}
       />
-      {/* Subtle overhead stadium vignette for contrast so players & optic ball pop */}
-      <rect width="300" height="330" fill="#081219" opacity="0.1" pointerEvents="none" />
+
+      {/* Subtle atmospheric contrast & glass enclosure specular sheen */}
+      <rect width="300" height="330" fill="#081219" opacity={isShowcase ? '0.14' : '0.09'} pointerEvents="none" />
+
+      {/* Tempered Padel Glass Wall Reflections (back & side walls) */}
+      <g aria-hidden="true" pointerEvents="none" opacity="0.22">
+        <path d="M96 78 L112 78 L106 100 L90 100 Z" fill="#C9F7FF" />
+        <path d="M188 78 L200 78 L195 100 L183 100 Z" fill="#C9F7FF" />
+        <path d="M26 238 L34 214 L38 214 L30 238 Z" fill="#B5F2FF" />
+        <path d="M270 238 L262 214 L266 214 L274 238 Z" fill="#B5F2FF" />
+      </g>
+
+      {/* Stadium Floodlight Beams for Showcase Finales & Champions Arena */}
+      {(isShowcase || tier === 'champion') && (
+        <g aria-hidden="true" pointerEvents="none">
+          <polygon points="36,10 105,10 175,260 65,260" fill="url(#w17-floodlight-l)" />
+          <polygon points="195,10 264,10 235,260 125,260" fill="url(#w17-floodlight-r)" />
+        </g>
+      )}
+
+      {/* Showcase Finale Marquee Banner on Upper Back-Glass Rail */}
+      {isShowcase && !tensionLabel && !shotBadge && (
+        <g data-testid="court-showcase-banner" aria-hidden="true">
+          <rect
+            x="92"
+            y={compact ? '20' : '12'}
+            width="116"
+            height="17"
+            rx="4"
+            fill="#241B14"
+            stroke="#F4C87A"
+            strokeWidth="1.15"
+            opacity="0.95"
+          />
+          <text
+            x="150"
+            y={compact ? '31.5' : '23.5'}
+            textAnchor="middle"
+            fill="#FFE6A8"
+            fontSize="8.2"
+            fontWeight="800"
+            letterSpacing="0.8"
+          >
+            {tier === 'champion' ? 'CHAMPIONS SHOWCASE' : 'CIRCUIT SHOWCASE'}
+          </text>
+        </g>
+      )}
 
       {/* Tension Banner (Golden Point / Tiebreak / Match Point) */}
       {tensionLabel && !formation && (
@@ -580,7 +648,7 @@ export function RallyCourt({
         {Array.from({ length: 47 }, (_, i) => i * 4 + 58).map((x) => (
           <path key={x} d={`M${x} 175v9`} stroke="#618991" strokeWidth=".6" />
         ))}
-        <path d="M56 174h188" stroke="#f3e4bb" strokeWidth="1.6" />
+        <path d="M56 174h188" stroke={isShowcase ? '#F7D496' : '#f3e4bb'} strokeWidth="1.6" />
         <path d="M56 172v15 M244 172v15" stroke="#273f4b" strokeWidth="3" />
       </g>
 
@@ -664,8 +732,8 @@ export function RallyCourt({
               height="15"
               rx="3"
               fill="#11202A"
-              stroke={a.active ? '#E5FF2E' : a.far ? '#e9ab81' : '#a0cabc'}
-              strokeWidth={a.active ? '1.05' : '.6'}
+              stroke={a.active ? '#E5FF2E' : a.far ? farBorderColor : '#79d6ae'}
+              strokeWidth={a.active ? '1.1' : '.75'}
             />
             <svg x="-32" y="7" width="64" height="15" overflow="hidden">
               <text

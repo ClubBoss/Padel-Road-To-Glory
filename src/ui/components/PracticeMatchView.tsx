@@ -1,16 +1,41 @@
 import { useEffect, useLayoutEffect, useRef, useState } from 'react';
-import { ArrowRight, Flame, Info, Play, Pause, Shield, SkipForward, Sparkles, Compass, Trophy, Volume2, VolumeX } from 'lucide-react';
+import {
+  ArrowRight,
+  Flame,
+  Info,
+  Play,
+  Pause,
+  Shield,
+  SkipForward,
+  Sparkles,
+  Compass,
+  Trophy,
+  Volume2,
+  VolumeX,
+} from 'lucide-react';
 import { soundFx } from '../../adapters/audio/soundFx';
+import { loadUiPrefs, saveUiPrefs, type PlaybackSpeed } from '../../adapters/storage/uiPrefs';
 import { formatCashCents } from '../../core/economy/ledger';
-import { advancePlaybackPoint, highlightPoints, nextPlaybackPoint } from '../../core/match/highlights';
+import {
+  advancePlaybackPoint,
+  highlightPoints,
+  nextPlaybackPoint,
+} from '../../core/match/highlights';
 import type { CareerMatchReceipt } from '../../core/match/localLeague';
 import { initialPracticeScore, type PracticeMatch } from '../../core/match/practiceMatch';
-import { cupName, cupRoundCount, cupRoundName, type CupReceipt } from '../../core/match/regionalCup';
+import {
+  cupName,
+  cupRoundCount,
+  cupRoundName,
+  type CupReceipt,
+} from '../../core/match/regionalCup';
 import type { MatchPlan, RallyStroke } from '../../core/match/rallyTrace';
 import type { ComebackPlaybook, RivalProfile } from '../../core/match/rivalProfiles';
 import { formatShotBadge, RallyCourt, rallyFlight, strokeDurationMs } from './RallyCourt';
+import { RivalPairPortrait } from './RivalPairPortrait';
 
 const buttonStyle = 'min-h-[44px] rounded-xl px-3 py-2 text-xs font-bold padel-control';
+const SPEEDS: readonly PlaybackSpeed[] = [1, 2, 4];
 
 const PLAN_META: Record<
   MatchPlan,
@@ -132,7 +157,7 @@ export function PracticeMatchView({
   const [shown, setShown] = useState(0);
   const [playing, setPlaying] = useState(!reducedMotion);
   const [step, setStep] = useState(0);
-  const [speed, setSpeed] = useState(1);
+  const [speed, setSpeed] = useState<PlaybackSpeed>(() => loadUiPrefs().playbackSpeed);
   const [highlightMode, setHighlightMode] = useState(false);
   const [holding, setHolding] = useState(false);
   const [savingTactic, setSavingTactic] = useState(false);
@@ -144,6 +169,11 @@ export function PracticeMatchView({
   const resultRef = useRef<HTMLHeadingElement>(null);
   const jumpedToResult = useRef(false);
   const victorySoundPlayed = useRef(false);
+
+  const changeSpeed = (nextSpeed: PlaybackSpeed) => {
+    setSpeed(nextSpeed);
+    saveUiPrefs({ playbackSpeed: nextSpeed });
+  };
 
   useLayoutEffect(() => {
     window.scrollTo({ top: 0, behavior: 'instant' });
@@ -177,9 +207,10 @@ export function PracticeMatchView({
   const upcoming = match.events[shown];
   const stroke = upcoming?.rally?.strokes[step];
   const nextStroke = upcoming?.rally?.strokes[step + 1];
-  const activeStroke = !done && !awaitingTactic && !holding && (playing || step > 0) ? stroke : undefined;
+  const activeStroke =
+    !done && !awaitingTactic && !holding && (playing || step > 0) ? stroke : undefined;
 
-  // Shot-aware readable cadence at 1x, scaling cleanly for 2x and 4x
+  // Shot-aware readable cadence at 1x, scaling cleanly for 2x (W17 candidate default) and 4x
   useEffect(() => {
     if (!playing || done || awaitingTactic) return;
     const length = upcoming?.rally?.strokes.length ?? 0;
@@ -361,8 +392,12 @@ export function PracticeMatchView({
         : undefined;
 
   const activeShift = (!onTactic && match.tacticalShift) || chosenShift;
-  const justShifted =
-    Boolean(activeShift && shiftAppliedAtPoint !== null && shown >= shiftAppliedAtPoint && shown <= shiftAppliedAtPoint + 2);
+  const justShifted = Boolean(
+    activeShift &&
+      shiftAppliedAtPoint !== null &&
+      shown >= shiftAppliedAtPoint &&
+      shown <= shiftAppliedAtPoint + 2,
+  );
 
   // Changeover narrative summary from recorded first 2 games
   const changeoverHeadline =
@@ -385,11 +420,14 @@ export function PracticeMatchView({
   };
 
   return (
-    <section className="flex flex-col gap-3 px-3 py-3 text-[#F5EFE6]" data-testid="practice-match">
+    <section
+      className="flex flex-col gap-2.5 px-3 py-3 text-[var(--padel-paper)]"
+      data-testid="practice-match"
+    >
       {/* Match Header */}
       <div className="flex items-center justify-between gap-2">
         <div className="min-w-0">
-          <h2 ref={titleRef} tabIndex={-1} className="text-base font-bold leading-tight">
+          <h2 ref={titleRef} tabIndex={-1} className="text-base font-bold leading-tight truncate">
             {cupReceipt
               ? cupName(cupReceipt.tier) + ' - ' + cupRoundName(cupReceipt.tier, cupReceipt.round)
               : receipt
@@ -402,7 +440,7 @@ export function PracticeMatchView({
               {activeShift && (
                 <span
                   data-testid="active-tactical-shift"
-                  className="inline-flex items-center gap-1 rounded px-1.5 py-0.5 bg-[#2A2538] border border-[#E8A449]/60 text-[11px] font-bold text-[#F7D496]"
+                  className="inline-flex items-center gap-1 rounded px-1.5 py-0.5 bg-[#252218] border border-[var(--padel-sand)]/60 text-[11px] font-bold text-[#F7D496]"
                 >
                   → {PLAN_META[activeShift].title}
                 </span>
@@ -421,7 +459,7 @@ export function PracticeMatchView({
               className="min-w-[44px] min-h-[44px] rounded-xl padel-control inline-flex items-center justify-center"
             >
               {muted ? (
-                <VolumeX className="w-4 h-4 text-[#B5ABA0]" aria-hidden="true" />
+                <VolumeX className="w-4 h-4 text-[var(--padel-muted)]" aria-hidden="true" />
               ) : (
                 <Volume2 className="w-4 h-4 text-[#62BF94]" aria-hidden="true" />
               )}
@@ -447,7 +485,7 @@ export function PracticeMatchView({
         </div>
       </div>
 
-      {/* Live Scoreboard */}
+      {/* Live Scoreboard with Rival Identity Portrait */}
       <div className="match-scoreboard">
         <div
           className={`match-score match-score-home ${
@@ -470,12 +508,17 @@ export function PracticeMatchView({
             holding && event?.winningPair === 'opponent_pair' ? 'match-score-pulse' : ''
           }`}
         >
-          <div className="min-w-0">
-            <div className="text-xs font-semibold truncate">{match.opponentName}</div>
-            <div className="text-[10px] text-[#E5B8AD] truncate">
-              {rivalAxes
-                ? `PWR ${rivalAxes.power} · AGI ${rivalAxes.agility} · CTL ${rivalAxes.control}`
-                : 'Opponents'}
+          <div className="flex items-center gap-2 min-w-0">
+            {rivalProfile && <RivalPairPortrait profile={rivalProfile} size="sm" />}
+            <div className="min-w-0">
+              <div className="text-xs font-semibold truncate">{match.opponentName}</div>
+              <div className="text-[10px] text-[#E5B8AD] truncate">
+                {rivalProfile
+                  ? rivalProfile.styleLabel
+                  : rivalAxes
+                    ? `PWR ${rivalAxes.power} · AGI ${rivalAxes.agility} · CTL ${rivalAxes.control}`
+                    : 'Opponents'}
+              </div>
             </div>
           </div>
           <div className="text-2xl font-bold font-mono-nums shrink-0">
@@ -488,27 +531,31 @@ export function PracticeMatchView({
       {/* Dramatic Mid-Set Tactical Changeover Moment */}
       {awaitingTactic && (
         <div
-          className="rounded-2xl border-2 border-[#E8A449]/75 bg-gradient-to-b from-[#232032] to-[#151A24] p-3.5 shadow-[0_10px_28px_rgba(0,0,0,0.45)] flex flex-col gap-2.5"
+          className="rounded-2xl border-2 border-[var(--padel-sand)]/75 bg-gradient-to-b from-[#1e2d34] to-[#111b21] p-3.5 shadow-[0_10px_28px_rgba(0,0,0,0.45)] flex flex-col gap-2.5"
           data-testid="tactical-changeover"
         >
           <div className="flex items-center justify-between gap-2">
-            <span className="text-[11px] font-extrabold uppercase tracking-wider text-[#E8A449]">
-              Bench Changeover · 2 Games Played
-            </span>
-            <span className="text-[11px] font-mono-nums text-[#C6BCB0]">
-              {won}/{shown} pts won
+            <div className="flex items-center gap-2 min-w-0">
+              {rivalProfile && <RivalPairPortrait profile={rivalProfile} size="sm" />}
+              <span className="text-[11px] font-extrabold uppercase tracking-wider text-[var(--padel-sand)] truncate">
+                Bench Changeover · 2 Games Played
+              </span>
+            </div>
+            <span className="text-[11px] font-mono-nums text-[var(--padel-muted)] shrink-0">
+              {won}/{shown} pts
             </span>
           </div>
           <div>
-            <h3 className="font-bold text-base text-[#FFF1DD] leading-snug">
-              {changeoverHeadline}
-            </h3>
+            <h3 className="font-bold text-base text-[#FFF1DD] leading-snug">{changeoverHeadline}</h3>
             <p className="text-xs text-[#D8C1AC] mt-0.5 leading-snug">
-              First two games are locked in. Adjust your plan for the decisive stretch — your call
-              directly shapes shot selection and odds in the remaining games.
+              Adjust your plan for the decisive stretch — your call directly shapes shot selection
+              and odds for the rest of the set.
             </p>
             {rivalProfile && (
-              <p className="text-[11px] text-[#B8DFCE] mt-1 leading-snug" data-testid="changeover-rival-hint">
+              <p
+                className="text-[11px] text-[#B8DFCE] mt-1 leading-snug"
+                data-testid="changeover-rival-hint"
+              >
                 <strong className="text-[#F7D496]">{rivalProfile.styleLabel}:</strong>{' '}
                 {rivalProfile.counterHint}
               </p>
@@ -516,20 +563,20 @@ export function PracticeMatchView({
           </div>
 
           {/* Live First-2-Games Scouting Strip */}
-          <div className="grid grid-cols-3 gap-1.5 text-center rounded-xl bg-[#101620] border border-[#FFE8C8]/12 p-2">
+          <div className="grid grid-cols-3 gap-1.5 text-center rounded-xl padel-inset border p-2">
             <div>
               <div className="text-sm font-bold font-mono-nums text-[#62BF94]">{winners.length}</div>
-              <div className="text-[10px] text-[#B5ABA0]">Winners</div>
+              <div className="text-[10px] text-[var(--padel-muted)]">Winners</div>
             </div>
             <div>
               <div className="text-sm font-bold font-mono-nums text-[#E37A74]">{errors}</div>
-              <div className="text-[10px] text-[#B5ABA0]">Your errors</div>
+              <div className="text-[10px] text-[var(--padel-muted)]">Your errors</div>
             </div>
             <div>
               <div className="text-xs font-bold text-[#F7D496] truncate">
                 {leadingLoss ? leadingLoss[0].replaceAll('_', ' ') : 'Even play'}
               </div>
-              <div className="text-[10px] text-[#B5ABA0]">Rival threat</div>
+              <div className="text-[10px] text-[var(--padel-muted)]">Rival threat</div>
             </div>
           </div>
 
@@ -567,8 +614,8 @@ export function PracticeMatchView({
                   disabled={savingTactic}
                   data-testid={`changeover-choice-${id}`}
                   onClick={() => void chooseTactic(id)}
-                  className="min-h-[58px] w-full rounded-xl border bg-[#1B2530] hover:bg-[#24323F] active:scale-[0.99] px-3 py-2.5 text-left transition-all disabled:opacity-50 flex items-start gap-2.5"
-                  style={{ borderColor: isCurrent ? meta.accent : 'rgba(255, 232, 200, 0.16)' }}
+                  className="min-h-[58px] w-full rounded-xl border bg-[#16232a] hover:bg-[#1f313a] active:scale-[0.99] px-3 py-2.5 text-left transition-all disabled:opacity-50 flex items-start gap-2.5"
+                  style={{ borderColor: isCurrent ? meta.accent : 'rgba(244, 200, 122, 0.22)' }}
                 >
                   <span
                     className="w-8 h-8 rounded-lg flex items-center justify-center shrink-0 mt-0.5"
@@ -590,7 +637,9 @@ export function PracticeMatchView({
                     <span className="block text-[11px] text-[#E5DACB] leading-snug mt-0.5">
                       {meta.subtitle}
                     </span>
-                    <span className="block text-[10px] text-[#B5ABA0] mt-0.5">{meta.tradeoff}</span>
+                    <span className="block text-[10px] text-[var(--padel-muted)] mt-0.5">
+                      {meta.tradeoff}
+                    </span>
                   </span>
                 </button>
               );
@@ -601,8 +650,10 @@ export function PracticeMatchView({
 
       {/* Live Court + Play-by-Play Feed */}
       <div
-        className={`rounded-2xl overflow-hidden border bg-[#142027] ${
-          tensionLabel ? 'border-[#E8A449]/75 shadow-[0_0_24px_rgba(232,164,73,0.18)]' : 'border-[#7AB8EC]/28'
+        className={`rounded-2xl overflow-hidden border bg-[#0f1a20] ${
+          tensionLabel
+            ? 'border-[var(--padel-sand)]/80 shadow-[0_0_24px_rgba(244,200,122,0.2)]'
+            : 'border-[#7AB8EC]/30'
         }`}
       >
         <RallyCourt
@@ -625,18 +676,22 @@ export function PracticeMatchView({
           leftName={leftName}
           rightName={rightName}
           rivalNames={rivalNames}
+          rivalSprites={rivalProfile?.visual.courtSprites}
+          rivalAccent={rivalProfile?.visual.kitPrimary}
+          isShowcase={rivalProfile?.isHeadline}
           result={event}
           tensionLabel={tensionLabel}
         />
 
-        <div className="p-3 min-h-[88px] bg-[#131924] border-t border-[#FFE8C8]/10" aria-live={playing ? 'off' : 'polite'}>
-          <div className="flex items-center justify-between gap-2 text-xs text-[#B5ABA0]">
+        <div
+          className="p-3 min-h-[86px] bg-[#101a20] border-t border-[var(--padel-line)]/30"
+          aria-live={playing ? 'off' : 'polite'}
+        >
+          <div className="flex items-center justify-between gap-2 text-xs text-[var(--padel-muted)]">
             <span>
               Point {shown}/{match.events.length}
               {score.isTieBreak ? ' · Tiebreak' : ''}
-              {activeStroke
-                ? ` · Shot ${step + 1}/${upcoming?.rally?.strokes.length}`
-                : ''}
+              {activeStroke ? ` · Shot ${step + 1}/${upcoming?.rally?.strokes.length}` : ''}
             </span>
             {activeStroke && (
               <span className="font-mono-nums text-[11px] font-bold text-[#E5FF2E]">
@@ -645,7 +700,7 @@ export function PracticeMatchView({
             )}
           </div>
           <div
-            className="mt-1.5 h-1.5 rounded-full bg-[#2A3B38]"
+            className="mt-1.5 h-1.5 rounded-full bg-[#223437]"
             role="progressbar"
             aria-label="Match playback"
             aria-valuemin={0}
@@ -661,7 +716,7 @@ export function PracticeMatchView({
           {justShifted && activeShift && (
             <p
               data-testid="tactical-shift-callout"
-              className="mt-1.5 text-[11px] font-semibold text-[#F7D496] bg-[#262133] border border-[#E8A449]/40 rounded-lg px-2 py-1"
+              className="mt-1.5 text-[11px] font-semibold text-[#F7D496] bg-[#242016] border border-[var(--padel-sand)]/45 rounded-lg px-2 py-1"
             >
               {PLAN_META[activeShift].shiftCallout}
             </p>
@@ -690,7 +745,7 @@ export function PracticeMatchView({
             <p className="text-xs text-[#62BF94] mt-0.5">{event.coordination.summary}</p>
           )}
           {!activeStroke && event?.perkActivation && (
-            <p className="text-xs text-[#E8A449] mt-0.5 inline-flex items-center gap-1">
+            <p className="text-xs text-[var(--padel-sand)] mt-0.5 inline-flex items-center gap-1">
               <Sparkles className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
               <span>
                 {event.perkActivation.perkId.replace('perk_', '').replaceAll('_', ' ')}: chance
@@ -704,9 +759,9 @@ export function PracticeMatchView({
         </div>
       </div>
 
-      {/* Playback Controls */}
+      {/* Playback Controls with 1-Tap Segmented Speed Toggle */}
       {!done && (
-        <div className="flex flex-wrap gap-1.5" role="group" aria-label="Playback controls">
+        <div className="flex flex-wrap items-center gap-1.5" role="group" aria-label="Playback controls">
           <button
             type="button"
             disabled={awaitingTactic}
@@ -726,6 +781,7 @@ export function PracticeMatchView({
               </>
             )}
           </button>
+
           <button
             type="button"
             disabled={awaitingTactic}
@@ -738,18 +794,36 @@ export function PracticeMatchView({
             }}
           >
             <SkipForward className="w-3.5 h-3.5" aria-hidden="true" />
-            <span>{highlightMode ? 'Next highlight' : 'Next point'}</span>
+            <span>{highlightMode ? 'Next key' : 'Next'}</span>
           </button>
-          <select
+
+          <div
+            className="inline-flex items-center rounded-xl padel-inset border p-0.5 gap-0.5"
+            role="group"
             aria-label="Playback speed"
-            className={buttonStyle + ' min-w-[60px]'}
-            value={speed}
-            onChange={(ev) => setSpeed(Number(ev.currentTarget.value))}
+            data-testid="playback-speed-group"
           >
-            <option value={1}>1x</option>
-            <option value={2}>2x</option>
-            <option value={4}>4x</option>
-          </select>
+            {SPEEDS.map((s) => {
+              const active = speed === s;
+              return (
+                <button
+                  key={s}
+                  type="button"
+                  data-testid={`speed-${s}x`}
+                  aria-pressed={active}
+                  onClick={() => changeSpeed(s)}
+                  className={`min-h-[40px] min-w-[38px] px-2 rounded-lg text-xs font-bold font-mono-nums transition-colors ${
+                    active
+                      ? 'bg-[var(--padel-sand)] text-[#111b21]'
+                      : 'text-[var(--padel-muted)] hover:text-[var(--padel-paper)]'
+                  }`}
+                >
+                  {s}x
+                </button>
+              );
+            })}
+          </div>
+
           <button
             type="button"
             className={buttonStyle + ' ml-auto'}
@@ -767,7 +841,7 @@ export function PracticeMatchView({
             type="button"
             aria-pressed={!highlightMode}
             onClick={() => restart(false)}
-            className={buttonStyle + (!highlightMode ? ' border-[#E8A449]' : '')}
+            className={buttonStyle + (!highlightMode ? ' border-[var(--padel-sand)]' : '')}
           >
             Full set
           </button>
@@ -775,11 +849,11 @@ export function PracticeMatchView({
             type="button"
             aria-pressed={highlightMode}
             onClick={() => restart(true)}
-            className={buttonStyle + (highlightMode ? ' border-[#E8A449]' : '')}
+            className={buttonStyle + (highlightMode ? ' border-[var(--padel-sand)]' : '')}
           >
             Key points
           </button>
-          <span className="text-xs text-[#B5ABA0] ml-auto">
+          <span className="text-xs text-[var(--padel-muted)] ml-auto">
             {highlightMode ? (highlights?.length ?? 0) + ' highlights' : 'Every point'}
           </span>
         </div>
@@ -790,24 +864,26 @@ export function PracticeMatchView({
         <div
           className={`rounded-2xl p-4 border ${
             match.winner === 'player_pair'
-              ? 'bg-gradient-to-b from-[#1A332A] to-[#171A24] border-[#62BF94]/60'
-              : 'bg-gradient-to-b from-[#2B1F27] to-[#171A24] border-[#E37A74]/40'
+              ? 'bg-gradient-to-b from-[#173028] to-[#111b21] border-[#62BF94]/60'
+              : 'bg-gradient-to-b from-[#2a1d1f] to-[#111b21] border-[#E37A74]/45'
           }`}
         >
           <div className="flex items-center justify-between gap-2">
-            <div className="flex items-center gap-2">
-              {match.winner === 'player_pair' && (
-                <span className="w-8 h-8 rounded-xl bg-[#62BF94]/20 border border-[#62BF94]/50 flex items-center justify-center text-[#62BF94]">
+            <div className="flex items-center gap-2.5 min-w-0">
+              {match.winner === 'player_pair' ? (
+                <span className="w-9 h-9 rounded-xl bg-[#62BF94]/20 border border-[#62BF94]/50 flex items-center justify-center text-[#62BF94] shrink-0">
                   <Trophy className="w-4 h-4" aria-hidden="true" />
                 </span>
-              )}
-              <div>
+              ) : rivalProfile ? (
+                <RivalPairPortrait profile={rivalProfile} size="sm" />
+              ) : null}
+              <div className="min-w-0">
                 <h3 ref={resultRef} tabIndex={-1} className="font-bold text-lg leading-tight">
                   {match.winner === 'player_pair' ? 'Set won!' : 'Set lost'}
                 </h3>
                 <p className="text-xs text-[#C6BCB0]">
                   Final {match.finalScore.gamesPlayer}-{match.finalScore.gamesOpponent} · Points
-                  won: {won}/{shown} · Unforced errors: {errors}
+                  won: {won}/{shown} · Errors: {errors}
                 </p>
               </div>
             </div>
@@ -817,9 +893,9 @@ export function PracticeMatchView({
           {receipt && (
             <div
               data-testid="career-receipt"
-              className="mt-3 rounded-xl bg-[#122620] border border-[#62BF94]/45 px-3 py-2.5 flex flex-wrap items-center justify-between gap-2"
+              className="mt-3 rounded-xl bg-[#112520] border border-[#62BF94]/45 px-3 py-2.5 flex flex-wrap items-center justify-between gap-2"
             >
-              <span className="text-sm font-bold text-[#62BF94]">
+              <span className="text-sm font-bold text-[#62BF94] font-mono-nums">
                 {formatCashCents(receipt.cashCents)} · +{receipt.xp} XP · Rating{' '}
                 {receipt.ratingDelta > 0 ? '+' : ''}
                 {receipt.ratingDelta}
@@ -835,7 +911,7 @@ export function PracticeMatchView({
           {cupReceipt && (
             <p
               data-testid="cup-receipt"
-              className="mt-3 rounded-xl bg-[#122620] border border-[#62BF94]/45 px-3 py-2.5 text-sm font-bold text-[#62BF94]"
+              className="mt-3 rounded-xl bg-[#112520] border border-[#62BF94]/45 px-3 py-2.5 text-sm font-bold text-[#62BF94]"
             >
               {formatCashCents(cupReceipt.cashCents)} · +{cupReceipt.xp} XP ·{' '}
               {cupReceipt.match.winner === 'opponent_pair'
@@ -847,7 +923,10 @@ export function PracticeMatchView({
           )}
 
           {receipt?.contractReward && (
-            <p data-testid="contract-receipt" className="text-xs font-semibold text-[#E8A449] mt-2">
+            <p
+              data-testid="contract-receipt"
+              className="text-xs font-semibold text-[var(--padel-sand)] mt-2"
+            >
               Season contract:{' '}
               {receipt.contractReward.cashCents
                 ? formatCashCents(receipt.contractReward.cashCents) + ' earned!'
@@ -858,7 +937,7 @@ export function PracticeMatchView({
           {match.winner === 'opponent_pair' && comebackPlaybook && (
             <div
               data-testid="comeback-playbook"
-              className="mt-3 rounded-xl bg-[#13111B] border border-[#E8A449]/35 p-3 flex flex-col gap-1.5"
+              className="mt-3 rounded-xl padel-inset border border-[var(--padel-sand)]/40 p-3 flex flex-col gap-1.5"
             >
               <div className="text-xs font-bold text-[#F7D496]">
                 Comeback playbook · {comebackPlaybook.headline}
@@ -878,45 +957,47 @@ export function PracticeMatchView({
             className="grid grid-cols-3 gap-1.5 mt-3 text-center text-xs"
             data-testid="match-insights"
           >
-            <div className="rounded-lg bg-[#13111B] p-2 border border-[#FFE8C8]/10">
+            <div className="rounded-lg padel-inset p-2 border">
               <strong className="block text-lg font-mono-nums text-[#62BF94]">
                 {winners.length}
               </strong>
               Winners
             </div>
-            <div className="rounded-lg bg-[#13111B] p-2 border border-[#FFE8C8]/10">
+            <div className="rounded-lg padel-inset p-2 border">
               <strong className="block text-lg font-mono-nums text-[#7AB8EC]">
                 {longWon}/{longRallies.length}
               </strong>
               Long rallies
             </div>
-            <div className="rounded-lg bg-[#13111B] p-2 border border-[#FFE8C8]/10">
-              <strong className="block text-lg font-mono-nums text-[#E8A449]">{perkCount}</strong>
+            <div className="rounded-lg padel-inset p-2 border">
+              <strong className="block text-lg font-mono-nums text-[var(--padel-sand)]">
+                {perkCount}
+              </strong>
               Techniques
             </div>
           </div>
 
-          <p className="text-xs text-[#B5ABA0] mt-2">
+          <p className="text-xs text-[var(--padel-muted)] mt-2">
             Team coverage boosts: {teamCovers}. Side gaps: {teamGaps}.
           </p>
 
           {skillXp && Object.keys(skillXp).length > 0 && (
             <div
               data-testid="match-skill-experience"
-              className="mt-3 rounded-xl bg-[#13111B] border border-[#E8A449]/25 p-2.5"
+              className="mt-3 rounded-xl padel-inset border border-[var(--padel-sand)]/30 p-2.5"
             >
-              <h4 className="text-xs font-bold text-[#E8A449]">Experience from play</h4>
+              <h4 className="text-xs font-bold text-[var(--padel-sand)]">Experience from play</h4>
               <div className="mt-1.5 flex flex-wrap gap-1.5">
                 {Object.entries(skillXp).map(([id, xp]) => (
                   <span
                     key={id}
-                    className="rounded-md padel-inset border px-2 py-1 text-xs font-semibold text-[#F5EFE6]"
+                    className="rounded-md bg-[#16232a] border border-[var(--padel-line)]/45 px-2 py-1 text-xs font-semibold text-[var(--padel-paper)]"
                   >
                     {id.replaceAll('_', ' ')} +{xp} XP
                   </span>
                 ))}
               </div>
-              <p className="text-[11px] text-[#B5ABA0] mt-1">
+              <p className="text-[11px] text-[var(--padel-muted)] mt-1">
                 Earned from evaluated point contexts and team coverage. Already saved; replay does
                 not award it again.
               </p>
@@ -928,7 +1009,7 @@ export function PracticeMatchView({
               data-testid="return-setup-review"
               className="mt-2.5 rounded-lg padel-inset border px-2.5"
             >
-              <summary className="min-h-[44px] cursor-pointer flex items-center text-xs font-bold text-[#E8A449]">
+              <summary className="min-h-[44px] cursor-pointer flex items-center text-xs font-bold text-[var(--padel-sand)]">
                 Deep returns: {deepReturns}/{ownReturns.length}
               </summary>
               <p className="text-xs text-[#C6BCB0] pb-2">
@@ -939,8 +1020,8 @@ export function PracticeMatchView({
           )}
 
           {!(match.winner === 'opponent_pair' && comebackPlaybook) && leadingLoss ? (
-            <div className="mt-3 rounded-xl bg-[#13111B] border border-[#FFE8C8]/10 p-2.5">
-              <div className="text-xs font-semibold text-[#E8A449]">
+            <div className="mt-3 rounded-xl padel-inset border p-2.5">
+              <div className="text-xs font-semibold text-[var(--padel-sand)]">
                 Coach&apos;s takeaway · Most points lost to{' '}
                 {leadingLoss[0].replaceAll('_', ' ')} ({leadingLoss[1]})
               </div>
@@ -948,7 +1029,7 @@ export function PracticeMatchView({
             </div>
           ) : null}
 
-          <p className="text-[11px] text-[#B5ABA0] mt-2">
+          <p className="text-[11px] text-[var(--padel-muted)] mt-2">
             {receipt || cupReceipt
               ? 'Recorded in your career log. Replaying never grants duplicate rewards.'
               : 'Free club practice — no cash, XP or rating changed.'}
@@ -963,15 +1044,15 @@ export function PracticeMatchView({
                 nextStep.tone === 'emerald'
                   ? 'bg-[#173028] hover:bg-[#1E3D33] border-[#62BF94]/55 text-[#FFF1DD]'
                   : nextStep.tone === 'gold'
-                    ? 'bg-[#2B2214] hover:bg-[#382C1A] border-[#E8A449]/60 text-[#FFF1DD]'
-                    : 'bg-[#262033] hover:bg-[#312942] border-[#E8A449]/45 text-[#FFF1DD]'
+                    ? 'bg-[#2a2214] hover:bg-[#362c1a] border-[var(--padel-sand)]/60 text-[#FFF1DD]'
+                    : 'bg-[#1a2930] hover:bg-[#22353d] border-[var(--padel-sand)]/45 text-[#FFF1DD]'
               }`}
             >
               <span className="min-w-0">
                 <span className="block text-xs font-bold truncate">{nextStep.label}</span>
                 <span className="block text-[11px] text-[#D4C9BC] truncate">{nextStep.detail}</span>
               </span>
-              <ArrowRight className="w-4 h-4 text-[#E8A449] shrink-0" aria-hidden="true" />
+              <ArrowRight className="w-4 h-4 text-[var(--padel-sand)] shrink-0" aria-hidden="true" />
             </button>
           )}
 
@@ -979,7 +1060,7 @@ export function PracticeMatchView({
             <button
               type="button"
               onClick={onClose}
-              className="min-h-[44px] flex-1 rounded-xl bg-[#62BF94] text-[#14131A] px-4 py-2 text-xs font-bold"
+              className="min-h-[44px] flex-1 rounded-xl padel-cta-emerald px-4 py-2 text-xs font-bold"
             >
               Back to Court
             </button>

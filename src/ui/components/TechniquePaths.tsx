@@ -92,7 +92,7 @@ export function TechniquePaths() {
             {!learned&&target>0&&<div className="rounded-lg border border-[#FFE8C8]/15 p-2 flex flex-col gap-2">
               {perk.prerequisiteAxis&&<p className="text-xs text-[#C6BCB0]">{current.name} {state.axes[perk.prerequisiteAxis.axis]}/{perk.prerequisiteAxis.value}</p>}
               <p className="text-xs text-[#C6BCB0]">Practice {effort}/{target} units</p>
-              <div role="meter" aria-label={perk.name+' learning effort'} aria-valuemin={0} aria-valuemax={target} aria-valuenow={effort} className="h-2 rounded-full bg-[#29243C] overflow-hidden"><div className="h-full bg-[#7AB8EC]" style={{width:effort/target*100+'%'}}/></div>
+              <div role="meter" aria-label={perk.name+' learning effort'} aria-valuemin={0} aria-valuemax={target} aria-valuenow={effort} className="h-2 rounded-full bg-[#0e171c] overflow-hidden"><div className="h-full bg-[#7AB8EC]" style={{width:effort/target*100+'%'}}/></div>
             </div>}
             {routes.length>0&&<details data-testid={'technique-training-'+perk.id}>
               <summary className="min-h-[44px] cursor-pointer flex items-center text-xs font-bold text-[#E8A449]">Practice options ({routes.length}){routes.some(r=>r.activity.costCents===0)?' - free route available':''}</summary>
@@ -115,7 +115,7 @@ export function TechniquePaths() {
             {!available.unlocked&&<p className="text-xs text-[#E3A19A]">{available.reason}</p>}
             {learned&&!equipped&&full&&<p className="text-xs text-[#C6BCB0]">Free capacity by unequipping another technique.</p>}
             {learned&&progress&&<div className="text-xs text-[#C6BCB0]">Mastery Lv {progress.level}{maxed?' / Max':' / '+progress.xp+'/'+MASTERY_THRESHOLD}
-              <div className="mt-1 h-1.5 rounded-full bg-[#29243C] overflow-hidden" aria-hidden="true"><div className="h-full" style={{background:current.color,width:(maxed?100:Math.min(100,progress.xp/MASTERY_THRESHOLD*100))+'%'}}/></div>
+              <div className="mt-1 h-1.5 rounded-full bg-[#0e171c] overflow-hidden" aria-hidden="true"><div className="h-full" style={{background:current.color,width:(maxed?100:Math.min(100,progress.xp/MASTERY_THRESHOLD*100))+'%'}}/></div>
             </div>}
             <details><summary className="min-h-[44px] cursor-pointer flex items-center text-xs font-bold text-[#E8A449]">Technique details</summary>
               {(['perk_precision_lob','perk_overhead_placement','perk_low_ball_counter','perk_return_placement'].includes(perk.id))&&<p className="text-xs text-[#C6BCB0] mt-1">{perk.counterplay}</p>}

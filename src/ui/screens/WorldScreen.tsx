@@ -111,11 +111,12 @@ export function WorldScreen() {
                 <button
                   key={id}
                   type="button"
+                  aria-pressed={filter === id}
                   onClick={() => setFilter(id)}
-                  className={`min-h-[44px] min-w-[44px] px-2 rounded-lg text-[11px] font-semibold ${
+                  className={`min-h-[44px] min-w-[44px] px-2.5 rounded-lg text-[11px] font-bold transition-colors ${
                     filter === id
-                      ? 'bg-[#2C2742] text-[#E8A449]'
-                      : 'text-[#9A9086] hover:text-[#F5EFE6]'
+                      ? 'padel-control'
+                      : 'text-[var(--padel-muted)] hover:text-[var(--padel-paper)]'
                   }`}
                 >
                   {label}
@@ -193,7 +194,7 @@ export function WorldScreen() {
                         <img
                           src={thumbUrl}
                           alt={item.name}
-                          className="w-12 h-12 rounded-xl bg-[#12101A] object-contain p-1 shrink-0 [image-rendering:pixelated]"
+                          className="w-12 h-12 rounded-xl padel-inset border object-contain p-1 shrink-0 [image-rendering:pixelated]"
                         />
                       ) : null}
                       <div className="min-w-0">
@@ -272,7 +273,7 @@ export function WorldScreen() {
                       <button
                         type="button"
                         onClick={() => cmdEquipOwnedItem(item.id)}
-                        className="w-full min-h-[44px] rounded-xl bg-[#2A2540] hover:bg-[#E8A449] hover:text-[#14131A] text-xs font-bold text-[#F5EFE6] transition-colors"
+                        className="w-full min-h-[44px] rounded-xl padel-control hover:border-[var(--padel-sand)] text-xs font-bold transition-colors"
                       >
                         Equip {item.name}
                       </button>
@@ -285,7 +286,7 @@ export function WorldScreen() {
                         type="button"
                         disabled={!check.allowed}
                         onClick={() => cmdOrderEquipment(item.id)}
-                        className="w-full min-h-[44px] px-4 rounded-xl bg-[#E8A449] hover:bg-[#F2B560] disabled:bg-[#252134] disabled:text-[#8B827B] text-[#14131A] text-xs font-bold inline-flex items-center justify-center gap-1.5 transition-colors"
+                        className="w-full min-h-[44px] px-4 rounded-xl padel-cta-gold disabled:opacity-45 text-xs font-bold inline-flex items-center justify-center gap-1.5 transition-colors"
                       >
                         <ShoppingBag className="w-4 h-4" aria-hidden="true" />
                         <span>
@@ -314,8 +315,8 @@ export function WorldScreen() {
               <div className="text-sm font-bold text-[#F5EFE6]">{COACH_PROFILE.name}</div>
               <div className="text-[11px] font-semibold text-[#E8A449]">{COACH_PROFILE.role}</div>
               {talk && <p className="text-xs text-[#C6BCB0] leading-snug mt-1">&ldquo;{COACH_PROFILE.greeting}&rdquo;</p>}
-              <button type="button" data-testid="coach-talk" aria-expanded={talk} onClick={() => setTalk(v => !v)} className="mt-2 min-h-[44px] rounded-lg px-3 bg-[#29243C] text-xs font-bold">{talk ? 'Close advice' : 'Ask coach'}</button>
-              {talk && <div className="mt-2 text-xs text-[#F5EFE6]" data-testid="coach-advice"><p>{advice.text}</p><button type="button" disabled={!canStartActivity(state, advice.action).allowed} onClick={() => { startActivity(advice.action); navigate('home'); }} className="mt-2 min-h-[44px] rounded-lg px-3 bg-[#E8A449] text-[#14131A] font-bold disabled:opacity-50">{advice.label}</button></div>}
+              <button type="button" data-testid="coach-talk" aria-expanded={talk} onClick={() => setTalk(v => !v)} className="mt-2 min-h-[44px] rounded-lg px-3 padel-control text-xs font-bold">{talk ? 'Close advice' : 'Ask coach'}</button>
+              {talk && <div className="mt-2 text-xs text-[var(--padel-paper)]" data-testid="coach-advice"><p>{advice.text}</p><button type="button" disabled={!canStartActivity(state, advice.action).allowed} onClick={() => { startActivity(advice.action); navigate('home'); }} className="mt-2 min-h-[44px] rounded-lg px-3 padel-cta-gold font-bold disabled:opacity-50">{advice.label}</button></div>}
             </div>
           </article>
 
@@ -343,17 +344,17 @@ export function WorldScreen() {
                     Chem {chem}/100
                   </span>
                 </div>
-                <div className="flex items-center gap-2"><div className="h-2 flex-1 rounded-full bg-[#29243C]" role="meter" aria-label={partner.name + " chemistry"} aria-valuemin={0} aria-valuemax={100} aria-valuenow={chem}><div className="h-full rounded-full bg-[#62BF94]" style={{width: chem + "%"}}/></div><span className="text-xs text-[#62BF94]">{relationshipLabel(state, partner.id)}</span></div>
-                <details><summary className="min-h-[44px] flex items-center cursor-pointer text-xs text-[#E8A449]">Playing style &amp; availability</summary><p className="text-xs text-[#C6BCB0] leading-snug">{partner.synergyTip}</p><p className="mt-1 text-xs text-[#B5ABA0]">{partner.availabilityNote}</p></details>
-                {state.league.totalPlayed>0&&<details data-testid={'pair-history-'+partner.id} className="rounded-lg bg-[#141826] px-2">
+                <div className="flex items-center gap-2"><div className="h-2 flex-1 rounded-full bg-[#0e171c] border border-[var(--padel-line)]/35" role="meter" aria-label={partner.name + " chemistry"} aria-valuemin={0} aria-valuemax={100} aria-valuenow={chem}><div className="h-full rounded-full bg-[#62BF94]" style={{width: chem + "%"}}/></div><span className="text-xs text-[#62BF94]">{relationshipLabel(state, partner.id)}</span></div>
+                <details><summary className="min-h-[44px] flex items-center cursor-pointer text-xs text-[var(--padel-sand)]">Playing style &amp; availability</summary><p className="text-xs text-[#C6BCB0] leading-snug">{partner.synergyTip}</p><p className="mt-1 text-xs text-[var(--padel-muted)]">{partner.availabilityNote}</p></details>
+                {state.league.totalPlayed>0&&<details data-testid={'pair-history-'+partner.id} className="rounded-lg padel-inset border px-2">
                   <summary className="min-h-[44px] flex items-center cursor-pointer text-xs font-semibold">Shared career · {progress.played} matches</summary>
                   <p className="text-xs text-[#C6BCB0]">{progress.wins} wins · {progress.sessions} joint sessions (recorded from this update).</p>
-                  <p className="text-xs text-[#B5ABA0] mt-1">{partner.bio}</p>
-                  <p className="text-xs text-[#E8A449] mt-1">{progress.drillUnlocked?'Specialized drill unlocked':Math.min(progress.played,2)+'/2 matches · '+Math.min(progress.sessions,2)+'/2 joint sessions · '+Math.min(chem,60)+'/60 chemistry'}</p>
-                  {paired&&progress.drillUnlocked&&<button type="button" data-testid="special-partner-drill" disabled={!canStartActivity(state,drill).allowed} onClick={()=>{startActivity(drill);navigate('home');}} className="w-full min-h-[44px] my-1 rounded-lg bg-[#29243C] text-xs font-bold disabled:opacity-50">{ACTIVITIES_CATALOG[drill]?.shortLabel}</button>}
-                  {paired&&progress.socialUnlocked&&<button type="button" data-testid="partner-wind-down" disabled={!canStartActivity(state,SOCIAL_RECOVERY).allowed} onClick={()=>{startActivity(SOCIAL_RECOVERY);navigate('home');}} className="w-full min-h-[44px] my-1 rounded-lg bg-[#29243C] text-xs font-bold disabled:opacity-50">Club wind-down · morale</button>}
+                  <p className="text-xs text-[var(--padel-muted)] mt-1">{partner.bio}</p>
+                  <p className="text-xs text-[var(--padel-sand)] mt-1">{progress.drillUnlocked?'Specialized drill unlocked':Math.min(progress.played,2)+'/2 matches · '+Math.min(progress.sessions,2)+'/2 joint sessions · '+Math.min(chem,60)+'/60 chemistry'}</p>
+                  {paired&&progress.drillUnlocked&&<button type="button" data-testid="special-partner-drill" disabled={!canStartActivity(state,drill).allowed} onClick={()=>{startActivity(drill);navigate('home');}} className="w-full min-h-[44px] my-1 rounded-lg padel-control text-xs font-bold disabled:opacity-50">{ACTIVITIES_CATALOG[drill]?.shortLabel}</button>}
+                  {paired&&progress.socialUnlocked&&<button type="button" data-testid="partner-wind-down" disabled={!canStartActivity(state,SOCIAL_RECOVERY).allowed} onClick={()=>{startActivity(SOCIAL_RECOVERY);navigate('home');}} className="w-full min-h-[44px] my-1 rounded-lg padel-control text-xs font-bold disabled:opacity-50">Club wind-down · morale</button>}
                 </details>}
-                <div className="flex items-center justify-between gap-2 text-[11px] text-[#9A9086]">
+                <div className="flex items-center justify-between gap-2 text-[11px] text-[var(--padel-muted)]">
                   <span className="text-xs">{paired ? "Active partner" : "Available to pair"}</span>
                   {paired ? (
                     <button type="button" data-testid="train-with-partner" disabled={!canStartActivity(state, 'train_partner_session').allowed} onClick={() => { startActivity('train_partner_session'); navigate('home'); }} className="min-h-[44px] rounded-lg px-3 padel-control font-bold disabled:opacity-50">Train together</button>
@@ -361,7 +362,7 @@ export function WorldScreen() {
                     <button
                       type="button"
                       onClick={() => cmdSelectPartner(partner.id)}
-                      className="min-h-[44px] px-3 rounded-lg bg-[#27223B] hover:bg-[#E8A449] hover:text-[#14131A] text-xs font-bold text-[#F5EFE6]"
+                      className="min-h-[44px] px-3 rounded-lg padel-control hover:border-[var(--padel-sand)] text-xs font-bold"
                     >
                       Pair Up
                     </button>

@@ -65,14 +65,14 @@ export function ProfileSettingsSheet({
       subtitle={`${PRODUCT_ID} · Schema v${SAVE_SCHEMA_VERSION} · Local Save`}
     >
       {/* Athlete Summary */}
-      <div className="rounded-xl bg-[#13111B] border border-[#FFE8C8]/10 p-3 flex items-center gap-3">
+      <div className="rounded-xl padel-inset border p-3 flex items-center gap-3">
         <NpcPortrait portraitKey="portrait_hero" alt={state.athleteName} size={48} />
         <div className="min-w-0">
-          <div className="text-sm font-bold text-[#F5EFE6] truncate">{state.athleteName}</div>
-          <div className="text-xs text-[#B5ABA0] truncate">
+          <div className="text-sm font-bold text-[var(--padel-paper)] truncate">{state.athleteName}</div>
+          <div className="text-xs text-[var(--padel-muted)] truncate">
             {bg?.name ?? state.backgroundId} · Career Lv {state.careerLevel}
           </div>
-          <div className="text-[11px] font-mono-nums text-[#8F857B] mt-0.5">
+          <div className="text-[11px] font-mono-nums text-[var(--padel-muted)]/85 mt-0.5">
             Power {state.axes.power} · Agility {state.axes.agility} · Control {state.axes.control}
           </div>
         </div>
@@ -80,14 +80,14 @@ export function ProfileSettingsSheet({
 
       {/* Accessibility & Audio */}
       <div className="flex flex-col gap-2">
-        <div className="text-[11px] font-semibold uppercase tracking-wider text-[#9A9086]">
-          Display & Audio
+        <div className="text-[11px] font-semibold uppercase tracking-wider text-[var(--padel-muted)]">
+          Display &amp; Audio
         </div>
         <div className="grid grid-cols-2 gap-2">
           <button
             type="button"
             onClick={cmdToggleMute}
-            className="min-h-[44px] px-3 rounded-xl bg-[#232032] hover:bg-[#2C283E] text-xs font-semibold text-[#F5EFE6] flex items-center justify-center gap-1.5"
+            className="min-h-[44px] px-3 rounded-xl padel-control text-xs font-semibold flex items-center justify-center gap-1.5"
           >
             {state.settings.muted ? (
               <VolumeX className="w-4 h-4 text-[#E37A74]" aria-hidden="true" />
@@ -100,7 +100,7 @@ export function ProfileSettingsSheet({
           <button
             type="button"
             onClick={cmdToggleReducedMotion}
-            className="min-h-[44px] px-3 rounded-xl bg-[#232032] hover:bg-[#2C283E] text-xs font-semibold text-[#F5EFE6] flex items-center justify-center gap-1.5"
+            className="min-h-[44px] px-3 rounded-xl padel-control text-xs font-semibold flex items-center justify-center gap-1.5"
           >
             <Sparkles className="w-4 h-4 text-[#E8A449]" aria-hidden="true" />
             <span>{state.settings.reducedMotion ? 'Motion: Low' : 'Motion: Full'}</span>
@@ -110,7 +110,7 @@ export function ProfileSettingsSheet({
         <button
           type="button"
           onClick={cmdToggleTextScale}
-          className="min-h-[44px] px-3.5 rounded-xl bg-[#232032] hover:bg-[#2C283E] text-xs font-semibold text-[#F5EFE6] flex items-center justify-between"
+          className="min-h-[44px] px-3.5 rounded-xl padel-control text-xs font-semibold flex items-center justify-between"
         >
           <span>Text Size</span>
           <span className="text-[#E8A449]">
@@ -121,7 +121,7 @@ export function ProfileSettingsSheet({
         <button
           type="button"
           onClick={() => cmdSetGuidanceSkipped(!state.discovery.guidanceSkipped)}
-          className="min-h-[44px] px-3.5 rounded-xl bg-[#232032] hover:bg-[#2C283E] text-xs font-semibold text-[#F5EFE6] flex items-center justify-between"
+          className="min-h-[44px] px-3.5 rounded-xl padel-control text-xs font-semibold flex items-center justify-between"
         >
           <span className="inline-flex items-center gap-1.5">
             <Compass className="w-4 h-4 text-[#7AB8EC]" aria-hidden="true" />
@@ -134,15 +134,15 @@ export function ProfileSettingsSheet({
       </div>
 
       {/* Save Backup & Isolation */}
-      <div className="flex flex-col gap-2 pt-1 border-t border-[#FFE8C8]/10">
-        <div className="text-[11px] font-semibold uppercase tracking-wider text-[#9A9086]">
+      <div className="flex flex-col gap-2 pt-1 border-t border-[var(--padel-line-soft)]">
+        <div className="text-[11px] font-semibold uppercase tracking-wider text-[var(--padel-muted)]">
           Isolated Local Save (Rev {state.saveRevision})
         </div>
         <div className="grid grid-cols-2 gap-2">
           <button
             type="button"
             onClick={() => void handleExport()}
-            className="min-h-[44px] px-3 rounded-xl bg-[#232032] hover:bg-[#2C283E] text-xs font-semibold text-[#F5EFE6] inline-flex items-center justify-center gap-1.5"
+            className="min-h-[44px] px-3 rounded-xl padel-control text-xs font-semibold inline-flex items-center justify-center gap-1.5"
           >
             <Download className="w-3.5 h-3.5 text-[#62BF94]" aria-hidden="true" />
             <span>{exportCopied ? 'Copied JSON' : 'Export Save'}</span>
@@ -150,7 +150,7 @@ export function ProfileSettingsSheet({
           <button
             type="button"
             onClick={() => setShowImport((v) => !v)}
-            className="min-h-[44px] px-3 rounded-xl bg-[#232032] hover:bg-[#2C283E] text-xs font-semibold text-[#F5EFE6] inline-flex items-center justify-center gap-1.5"
+            className="min-h-[44px] px-3 rounded-xl padel-control text-xs font-semibold inline-flex items-center justify-center gap-1.5"
           >
             <Upload className="w-3.5 h-3.5 text-[#7AB8EC]" aria-hidden="true" />
             <span>Import Save</span>

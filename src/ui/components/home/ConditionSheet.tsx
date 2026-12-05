@@ -1,17 +1,20 @@
 import {
   AlertTriangle,
   BatteryCharging,
+  ChevronDown,
   Flame,
   HeartPulse,
   Moon,
   Smile,
   Utensils,
 } from 'lucide-react';
+import { useState } from 'react';
 import { useGameStore } from '../../../application/store/gameStore';
 import { ACTIVITIES_CATALOG } from '../../../content/catalogs/gameCatalog';
 import { t } from '../../../content/locales/en';
 import { formatCashCents, getDiscretionaryCashCents } from '../../../core/economy/ledger';
 import { activityDurationSec, canStartActivity } from '../../../core/engine';
+import { getHumanReadinessSummary } from '../../../core/progression/careerPresentation';
 import { quickRecoveryPlan } from '../../../core/progression/preparation';
 import type { ReadinessId } from '../../../core/types';
 import { BottomSheet } from '../BottomSheet';
@@ -34,7 +37,7 @@ const READINESS_DETAILS: {
   {
     id: 'nutrition',
     labelKey: 'readiness.nutrition',
-    color: '#4EA87E',
+    color: '#57C492',
     Icon: Utensils,
     help: 'Keeps stamina steady. Home Pasta Bowl is always free.',
   },
@@ -48,7 +51,7 @@ const READINESS_DETAILS: {
   {
     id: 'fatigue',
     labelKey: 'readiness.fatigue',
-    color: '#D95F59',
+    color: '#E37A74',
     Icon: Flame,
     help: 'Lower is better. Clear soreness with a free Stretch & Walk or Rest.',
     inverted: true,
@@ -73,20 +76,54 @@ export function ConditionSheet({ open, onClose }: { open: boolean; onClose: () =
   const cmdQueueActivity = useGameStore((s) => s.cmdQueueActivity);
   const cmdStartQuickRecovery = useGameStore((s) => s.cmdStartQuickRecovery);
 
+  const [showNumbers, setShowNumbers] = useState(false);
+
   const isBusy = Boolean(state.activeActivity);
+  const summary = getHumanReadinessSummary(state.readiness);
   const recoveryBundle = !isBusy ? quickRecoveryPlan(state, nowMs) : undefined;
   const quickIds = ['rest_bed_recovery', 'eat_pantry_bowl', 'rest_stretch_walk'];
   if (getDiscretionaryCashCents(state.economy) >= 1100) {
     quickIds.push('eat_recovery_meal');
   }
 
+  const toneBorder =
+    summary.tone === 'coral'
+      ? 'border-[#E37A74]/50 bg-[#251A1D]'
+      : summary.tone === 'emerald'
+        ? 'border-[#57C492]/50 bg-[#142723]'
+        : 'border-[#E8A449]/45 bg-[#221F18]';
+
+  const toneText =
+    summary.tone === 'coral'
+      ? 'text-[#E37A74]'
+      : summary.tone === 'emerald'
+        ? 'text-[#62BF94]'
+        : 'text-[#F4C87A]';
+
   return (
     <BottomSheet
       open={open}
       onClose={onClose}
       title="Athlete Form & Recovery"
-      subtitle="Your Power, Agility & Control never decay · Recovery is always free"
+      subtitle="Permanent stats never decay · Free recovery is always open"
     >
+      {/* Calm Human-Readable Headline State */}
+      <div className={`rounded-xl border p-3.5 flex flex-col gap-1.5 ${toneBorder}`}>
+        <div className="flex items-center justify-between gap-2">
+          <div className="flex items-center gap-2">
+            <HeartPulse className={`w-4 h-4 shrink-0 ${toneText}`} aria-hidden="true" />
+            <span className={`text-sm font-extrabold ${toneText}`} data-testid="condition-state-label">
+              {summary.level}
+            </span>
+          </div>
+          <span className="text-[11px] text-[var(--padel-muted)]">
+            {summary.needsMatchRecovery ? 'Break needed for league' : 'Match-eligible'}
+          </span>
+        </div>
+        <p className="text-xs font-semibold text-[var(--padel-paper)]">{summary.headline}</p>
+        <p className="text-[11px] text-[var(--padel-muted)] leading-snug">{summary.detail}</p>
+      </div>
+
       {/* 1-Tap Cozy Freshen Up Bundle */}
       {recoveryBundle && (
         <button
@@ -96,67 +133,29 @@ export function ConditionSheet({ open, onClose }: { open: boolean; onClose: () =
             cmdStartQuickRecovery();
             onClose();
           }}
-          className="w-full min-h-[54px] rounded-xl bg-[#183028] hover:bg-[#1F3D33] border border-[#62BF94]/60 px-3.5 py-2.5 text-left flex items-center justify-between gap-2.5 transition-colors"
+          className="w-full min-h-[54px] rounded-xl padel-cta-emerald px-3.5 py-2.5 text-left flex items-center justify-between gap-2.5 transition-all active:translate-y-[1px]"
         >
-          <div className="flex items-center gap-2.5 min-w-0">
-            <span className="w-9 h-9 rounded-xl bg-[#62BF94]/20 border border-[#62BF94]/45 flex items-center justify-center text-[#62BF94] shrink-0">
-              <HeartPulse className="w-4 h-4" aria-hidden="true" />
-            </span>
-            <div className="min-w-0">
-              <div className="text-xs font-bold text-[#FFF1DD]">
-                Freshen up in one tap · {recoveryBundle.seconds}s
-              </div>
-              <div className="text-[11px] text-[#B8DFCE] truncate">
-                {recoveryBundle.activities
-                  .map((id) => ACTIVITIES_CATALOG[id]?.shortLabel ?? id)
-                  .join(' → ')}{' '}
-                · $0 Free
-              </div>
+          <div className="min-w-0">
+            <div className="text-xs font-extrabold">
+              Freshen up in one tap · {recoveryBundle.seconds}s
+            </div>
+            <div className="text-[11px] opacity-85 truncate">
+              {recoveryBundle.activities
+                .map((id) => ACTIVITIES_CATALOG[id]?.shortLabel ?? id)
+                .join(' → ')}{' '}
+              · $0 Free
             </div>
           </div>
-          <span className="text-xs font-bold text-[#62BF94] shrink-0">Start</span>
+          <span className="text-xs font-extrabold shrink-0">Go</span>
         </button>
       )}
 
-      <div className="flex flex-col divide-y divide-[#FFE8C8]/8">
-        {READINESS_DETAILS.map(({ id, labelKey, color, Icon, help, inverted }) => {
-          const val = state.readiness[id];
-          const strained = inverted ? val >= 65 : val < 25;
-          return (
-            <div key={id} className="py-2.5 first:pt-0 flex flex-col gap-1.5">
-              <div className="flex items-center justify-between gap-2 text-xs">
-                <div className="flex items-center gap-1.5 font-semibold text-[#F5EFE6]">
-                  <Icon className="w-3.5 h-3.5 shrink-0" style={{ color }} aria-hidden="true" />
-                  <span>{t(labelKey)}</span>
-                  {strained && (
-                    <span className="inline-flex items-center gap-1 text-[11px] text-[#E37A74] font-medium">
-                      <AlertTriangle className="w-3 h-3" aria-hidden="true" />
-                      <span>Needs care</span>
-                    </span>
-                  )}
-                </div>
-                <span className="text-[11px] font-semibold text-[#D4C9BC]">
-                  {stateWord(val, inverted)}{' '}
-                  <span className="font-mono-nums text-[#9A9086]">({val})</span>
-                </span>
-              </div>
-              <div className="h-1.5 w-full rounded-full bg-[#262333] overflow-hidden">
-                <div
-                  className="h-full rounded-full"
-                  style={{ width: `${val}%`, backgroundColor: color }}
-                />
-              </div>
-              <p className="text-[11px] text-[#A89E94] leading-snug">{help}</p>
-            </div>
-          );
-        })}
-      </div>
-
-      <div className="pt-2 border-t border-[#FFE8C8]/10 flex flex-col gap-2">
-        <div className="text-xs font-semibold text-[#F5EFE6]">
+      {/* Calm Quick Breaks */}
+      <div className="flex flex-col gap-2">
+        <div className="text-xs font-bold text-[var(--padel-paper)]">
           {recoveryBundle ? 'Or pick a single break' : 'Quick breaks'}
         </div>
-        <div className="grid grid-cols-1 gap-2">
+        <div className="grid grid-cols-1 gap-1.5">
           {quickIds.map((id) => {
             const act = ACTIVITIES_CATALOG[id];
             if (!act) return null;
@@ -172,27 +171,80 @@ export function ConditionSheet({ open, onClose }: { open: boolean; onClose: () =
                   else cmdStartActivity(id);
                   onClose();
                 }}
-                className="min-h-[44px] px-3.5 py-2 rounded-xl bg-[#232032] hover:bg-[#2C283E] disabled:opacity-45 text-left flex items-center justify-between gap-2 transition-colors"
+                className="min-h-[44px] px-3 py-2 rounded-xl padel-control disabled:opacity-45 text-left flex items-center justify-between gap-2"
               >
                 <div className="flex items-center gap-2 min-w-0">
                   <Icon className="w-4 h-4 text-[#62BF94] shrink-0" aria-hidden="true" />
                   <div className="min-w-0">
-                    <div className="text-xs font-semibold text-[#F5EFE6] truncate">
+                    <div className="text-xs font-semibold text-[var(--padel-paper)] truncate">
                       {isBusy ? `Queue ${act.name}` : act.name}
                     </div>
-                    <div className="text-[11px] text-[#A89E94] font-mono-nums">
+                    <div className="text-[11px] text-[var(--padel-muted)] font-mono-nums">
                       {activityDurationSec(state, act)}s ·{' '}
                       {act.costCents > 0 ? formatCashCents(act.costCents) : '$0 Free'}
                     </div>
                   </div>
                 </div>
-                <span className="text-xs font-semibold text-[#E8A449] shrink-0">
+                <span className="text-xs font-bold text-[var(--padel-sand)] shrink-0">
                   {isBusy ? 'Queue' : 'Start'}
                 </span>
               </button>
             );
           })}
         </div>
+      </div>
+
+      {/* Expandable Detailed Meters for Players Who Want Exact Numbers */}
+      <div className="pt-1 border-t border-[var(--padel-line-soft)]">
+        <button
+          type="button"
+          data-testid="toggle-condition-details"
+          aria-expanded={showNumbers}
+          onClick={() => setShowNumbers((v) => !v)}
+          className="w-full min-h-[44px] px-2.5 rounded-lg padel-inset border text-xs font-semibold text-[var(--padel-muted)] hover:text-[var(--padel-paper)] flex items-center justify-between gap-2"
+        >
+          <span>{showNumbers ? 'Hide detailed breakdown' : 'View detailed breakdown'}</span>
+          <ChevronDown
+            className={`w-4 h-4 transition-transform ${showNumbers ? 'rotate-180' : ''}`}
+            aria-hidden="true"
+          />
+        </button>
+
+        {showNumbers && (
+          <div className="mt-2.5 flex flex-col divide-y divide-[var(--padel-line-soft)] rounded-xl padel-inset border px-3 py-1">
+            {READINESS_DETAILS.map(({ id, labelKey, color, Icon, help, inverted }) => {
+              const val = state.readiness[id];
+              const strained = inverted ? val >= 65 : val < 25;
+              return (
+                <div key={id} className="py-2.5 flex flex-col gap-1.5">
+                  <div className="flex items-center justify-between gap-2 text-xs">
+                    <div className="flex items-center gap-1.5 font-semibold text-[var(--padel-paper)]">
+                      <Icon className="w-3.5 h-3.5 shrink-0" style={{ color }} aria-hidden="true" />
+                      <span>{t(labelKey)}</span>
+                      {strained && (
+                        <span className="inline-flex items-center gap-1 text-[11px] text-[#E37A74] font-medium">
+                          <AlertTriangle className="w-3 h-3" aria-hidden="true" />
+                          <span>Low</span>
+                        </span>
+                      )}
+                    </div>
+                    <span className="text-[11px] font-semibold text-[var(--padel-paper)]">
+                      {stateWord(val, inverted)}{' '}
+                      <span className="font-mono-nums text-[var(--padel-muted)]">({val})</span>
+                    </span>
+                  </div>
+                  <div className="h-1.5 w-full rounded-full bg-[#1C2A32] overflow-hidden">
+                    <div
+                      className="h-full rounded-full"
+                      style={{ width: `${val}%`, backgroundColor: color }}
+                    />
+                  </div>
+                  <p className="text-[11px] text-[var(--padel-muted)] leading-snug">{help}</p>
+                </div>
+              );
+            })}
+          </div>
+        )}
       </div>
     </BottomSheet>
   );

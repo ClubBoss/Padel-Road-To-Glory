@@ -6,16 +6,28 @@
     --font-sans: 'Plus Jakarta Sans', system-ui, -apple-system, sans-serif;
     --font-mono: 'JetBrains Mono', ui-monospace, SFMono-Regular, monospace;
 
-    --bg-canvas: #14131a;
-    --bg-surface: #1e1c26;
-    --bg-elevated: #272432;
-    --border-subtle: rgba(255, 232, 200, 0.1);
-    --text-primary: #f5efe6;
-    --text-secondary: #b5aba0;
+    /* W17 Unified Nocturnal Padel Club Palette */
+    --padel-backdrop: #0b1217;
+    --padel-ink: #111b21;
+    --padel-panel: #18252c;
+    --padel-raised: #21333b;
+    --padel-inset: #0e171c;
+    --padel-line: #5b4b3f;
+    --padel-line-soft: rgba(244, 208, 150, 0.16);
+    --padel-sand: #f4c87a;
+    --padel-paper: #fdf3e3;
+    --padel-muted: #b7c3c5;
+
+    --bg-canvas: var(--padel-ink);
+    --bg-surface: var(--padel-panel);
+    --bg-elevated: var(--padel-raised);
+    --border-subtle: var(--padel-line-soft);
+    --text-primary: var(--padel-paper);
+    --text-secondary: var(--padel-muted);
     --accent-amber: #e8a449;
-    --accent-emerald: #4ea87e;
-    --accent-crimson: #d95f59;
-    --accent-sky: #5b9bd5;
+    --accent-emerald: #57c492;
+    --accent-crimson: #e37a74;
+    --accent-sky: #7ab8ec;
   }
 
   html,
@@ -24,8 +36,8 @@
     height: 100%;
     margin: 0;
     padding: 0;
-    background-color: var(--bg-canvas);
-    color: var(--text-primary);
+    background-color: var(--padel-backdrop);
+    color: var(--padel-paper);
     font-family: var(--font-sans);
     overflow-x: hidden;
     -webkit-tap-highlight-color: transparent;
@@ -80,32 +92,68 @@
   }
 }
 
-/* W07 visual language. Sandstone warmth over deep ink, with teal for play. */
-:root {
-  --padel-ink: #121b22;
-  --padel-panel: #1d2a30;
-  --padel-raised: #263638;
-  --padel-line: #6c5242;
-  --padel-sand: #f7d496;
-  --padel-paper: #fff1dd;
-  --padel-muted: #d8c1ac;
-}
-
+/* W17 Cohesive Clubhouse Surfaces & Pixel-Bevel Depth */
 .padel-chrome {
   background-color: var(--padel-ink);
   border-color: var(--padel-line);
+}
+
+.padel-panel {
+  background-color: var(--padel-panel);
+  border-color: var(--padel-line);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 241, 221, 0.07),
+    0 2px 0 rgba(7, 12, 16, 0.42);
+}
+
+.padel-inset {
+  background-color: var(--padel-inset);
+  border-color: rgba(132, 164, 160, 0.24);
 }
 
 .padel-control {
   background-color: var(--padel-panel);
   border: 1px solid var(--padel-line);
   color: var(--padel-paper);
+  box-shadow: inset 0 1px 0 rgba(255, 241, 221, 0.06);
+  transition: background-color 140ms ease, border-color 140ms ease, transform 100ms ease;
 }
 
-.padel-control:is([aria-pressed="true"], [aria-current="page"], [aria-selected="true"]) {
+.padel-control:hover:not(:disabled) {
+  background-color: var(--padel-raised);
+  border-color: rgba(244, 200, 122, 0.65);
+}
+
+.padel-control:is([aria-pressed="true"], [aria-current="page"], [aria-selected="true"], [aria-checked="true"]) {
   background-color: var(--padel-raised);
   border-color: var(--padel-sand);
   color: var(--padel-sand);
+}
+
+.padel-cta-emerald {
+  background: linear-gradient(180deg, #68d09f 0%, #4eb686 100%);
+  color: #0e1915;
+  border: 1px solid #96ebc2;
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.28),
+    0 3px 0 #265d46;
+}
+
+.padel-cta-emerald:hover:not(:disabled) {
+  filter: brightness(1.06);
+}
+
+.padel-cta-gold {
+  background: linear-gradient(180deg, #f3b55a 0%, #df9436 100%);
+  color: #16110b;
+  border: 1px solid #ffd899;
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.28),
+    0 3px 0 #7b4e18;
+}
+
+.padel-cta-gold:hover:not(:disabled) {
+  filter: brightness(1.06);
 }
 
 .town-scene {
@@ -151,7 +199,7 @@
   background: var(--padel-ink);
   border: 1px solid var(--padel-line);
   padding: 0.25em 0.5em;
-  border-radius: 0.3em;
+  border-radius: 0.35em;
   line-height: 1.12;
   font-size: 0.75rem;
   font-weight: 700;
@@ -168,27 +216,14 @@
 
 .title-neighborhood {
   width: 100%;
-  height: clamp(56px, 16svh, 136px);
+  height: clamp(64px, 16svh, 144px);
   border: 1px solid var(--padel-line);
   border-radius: 0.875rem;
   background: var(--padel-ink) url('/assets/w07/town.webp') center 24% / cover no-repeat;
+  box-shadow: 0 6px 24px rgba(0, 0, 0, 0.45);
 }
 
-.padel-control[aria-checked="true"] {
-  background-color: var(--padel-raised);
-  border-color: var(--padel-sand);
-}
-
-.padel-panel {
-  background-color: var(--padel-panel);
-  border-color: var(--padel-line);
-}
-
-.padel-inset {
-  background-color: var(--padel-ink);
-  border-color: #4c625d;
-}
-
+/* Rally court animations */
 .rally-position { transition: transform calc(var(--stroke-time) * .22) ease-out; }
 .rally-recover { animation: rally-recover var(--stroke-time) steps(1, end) both; }
 .rally-windup { animation: rally-windup var(--stroke-time) steps(1, end) both; }
@@ -209,59 +244,64 @@
 .celebration-banner { animation: celebration-slide .28s cubic-bezier(.22,1,.36,1) both; }
 @keyframes celebration-slide { from { opacity: 0; transform: translateY(-8px) scale(.98); } to { opacity: 1; transform: translateY(0) scale(1); } }
 
-.home-diorama { position: relative; margin: 0; overflow: hidden; background: var(--padel-ink); }
+/* Home diorama & interactive room pins */
+.home-diorama { position: relative; margin: 0; overflow: hidden; background: var(--padel-ink); border-bottom: 1px solid var(--padel-line); }
 .home-place {
   display: flex; align-items: center; gap: .35rem; position: absolute; left: .55rem; top: .55rem;
-  background: #122029f2; color: var(--padel-paper); border: 1px solid #bd9062; border-radius: .45rem;
-  padding: .35rem .5rem; font-size: .72rem; line-height: 1; font-weight: 700; pointer-events: none;
+  background: rgba(17, 27, 33, 0.92); color: var(--padel-paper); border: 1px solid rgba(244, 200, 122, 0.55); border-radius: .45rem;
+  padding: .35rem .55rem; font-size: .72rem; line-height: 1; font-weight: 700; pointer-events: none;
 }
 .room-pin {
   display: grid; place-items: center; position: absolute; width: 44px; height: 44px;
   background: transparent; color: #ffe6b3;
 }
 .room-pin :is(svg, span) {
-  box-sizing: content-box; padding: 4px; border-radius: 50%; background: #172a32ee; border: 1px solid #e5b178;
-  box-shadow: 0 2px 6px #181018a6;
+  box-sizing: content-box; padding: 4px; border-radius: 50%; background: rgba(17, 27, 33, 0.9); border: 1px solid rgba(244, 200, 122, 0.72);
+  box-shadow: 0 2px 6px rgba(7, 12, 16, 0.65);
 }
-.room-pin:is(:hover, :focus-visible) :is(svg, span) { background: #4d4939; border-color: #ffe6b3; }
-.room-pin-racket { left: 35%; top: 25%; }
-.room-pin-racket span { font-size: .68rem; font-weight: 700; border-radius: .35rem; }
+.room-pin:is(:hover, :focus-visible) :is(svg, span) { background: #2c4347; border-color: #ffe6b3; }
+.room-pin-racket { left: 26%; top: 24%; }
+.room-pin-racket span { font-size: .68rem; font-weight: 700; border-radius: .35rem; padding: 3px 5px; }
 .room-pin-parcel { left: 38%; bottom: 2%; }
-.home-diorama + [data-testid="home-action-dock"] { background: linear-gradient(#252d2d, var(--padel-ink)); }
+.home-diorama + [data-testid="home-action-dock"] { background: linear-gradient(180deg, #16232a 0%, var(--padel-ink) 36%); }
 .room-pin-bed { left: 11%; bottom: 22%; }
 .room-pin-desk { right: 6%; bottom: 27%; }
 .room-pin-door { left: 1%; bottom: 2%; }
+
 .activity-scene-bar {
-  display: flex; flex-direction: column; gap: .3rem; padding: .25rem .7rem .45rem;
-  background-color: #202e32; border-bottom: 1px solid #98724e;
+  display: flex; flex-direction: column; gap: .3rem; padding: .3rem .75rem .5rem;
+  background-color: #18282f; border-bottom: 1px solid var(--padel-line);
 }
 .home-next-title {
   display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: .2rem .6rem;
 }
-.home-next-title h2 { color: var(--padel-paper); font-size: .94rem; font-weight: 700; }
-.home-next-title span { color: var(--padel-sand); font-size: .69rem; }
+.home-next-title h2 { color: var(--padel-paper); font-size: .96rem; font-weight: 700; }
+.home-next-title span { color: var(--padel-sand); font-size: .69rem; font-weight: 600; }
 .home-career summary, .coach-message summary, .home-action-note summary {
   min-height: 44px; align-content: center; cursor: pointer; padding-inline: .3rem; color: var(--padel-muted);
   font-size: .75rem; font-weight: 600;
 }
 .home-action-note p { padding-inline: .3rem; margin-bottom: .35rem; font-size: .75rem; color: var(--padel-paper); }
+
 .athlete-locker {
   position: relative; isolation: isolate; overflow: hidden; display: flex; align-items: end; min-height: 9rem;
-  border: 1px solid var(--padel-line); border-radius: .8rem;
-  background: linear-gradient(90deg, #142028e8, #1420288c 55%, #1420284d), url('/assets/w08/gym.webp') 50% 53% / cover;
+  border: 1px solid var(--padel-line); border-radius: .85rem;
+  background: linear-gradient(90deg, rgba(17, 27, 33, 0.92), rgba(17, 27, 33, 0.58) 58%, rgba(17, 27, 33, 0.34)), url('/assets/w08/gym.webp') 50% 53% / cover;
 }
-.athlete-locker-sprite { flex: 0 0 38%; max-width: 7.8rem; padding: .35rem; }
-.athlete-locker-info { padding: .35rem .65rem .9rem; min-width: 0; color: var(--padel-paper); }
+.athlete-locker-sprite { flex: 0 0 36%; max-width: 7.4rem; padding: .35rem; }
+.athlete-locker-info { padding: .45rem .7rem .85rem; min-width: 0; color: var(--padel-paper); }
 .athlete-locker-info h2 { overflow-wrap: anywhere; font-size: 1.2rem; font-weight: 700; }
 .athlete-locker-info p { color: var(--padel-paper); font-size: .75rem; }
 .athlete-locker-info .athlete-kit-next { color: var(--padel-sand); margin-top: .18rem; font-weight: 600; }
+
 .match-scoreboard { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: .4rem; }
 .match-score {
-  display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: .1rem .5rem;
-  border-radius: .5rem; padding: .35rem .5rem; border: 1px solid; line-height: 1.1;
+  display: flex; justify-content: space-between; align-items: center; gap: .35rem;
+  border-radius: .65rem; padding: .4rem .55rem; border: 1px solid; line-height: 1.15;
 }
-.match-score-home { background: #23473d; border-color: #558d7d; }
-.match-score-away { background: #4a302e; border-color: #a57861; }
+.match-score-home { background: #18362e; border-color: #4f8c79; }
+.match-score-away { background: #362523; border-color: #9e6b58; }
+
 .match-rules { position: relative; z-index: 3; }
 .match-rules summary {
   display: grid; place-items: center; list-style: none; min-width: 44px; min-height: 44px;
@@ -269,10 +309,12 @@
 }
 .match-rules summary::-webkit-details-marker { display: none; }
 .match-rules p {
-  position: absolute; right: 0; top: calc(100% + .3rem); width: 12rem; max-width: 54vw;
-  border: 1px solid var(--padel-line); border-radius: .55rem; padding: .55rem .65rem;
+  position: absolute; right: 0; top: calc(100% + .3rem); width: 12.5rem; max-width: 56vw;
+  border: 1px solid var(--padel-line); border-radius: .6rem; padding: .6rem .7rem;
   background: var(--padel-ink); color: var(--padel-paper); font-size: .75rem;
+  box-shadow: 0 10px 24px rgba(0, 0, 0, 0.55);
 }
+
 .equipment-compare summary {
   min-height: 44px; align-content: center; cursor: pointer; padding-inline: .7rem; font-weight: 700;
   font-size: .75rem; color: var(--padel-sand);
@@ -285,6 +327,7 @@
   background: var(--padel-panel); padding: .4rem; color: var(--padel-muted); font-size: .69rem;
 }
 .equipment-rackets strong { color: var(--padel-paper); overflow-wrap: anywhere; }
+
 .activity-receipt { animation: activity-receipt .28s ease-out both; }
 @keyframes activity-receipt {
   from { opacity: .5; translate: 0 3px; border-color: #d7b070; }
@@ -293,7 +336,8 @@
 
 .home-housing-button {
   position: absolute; top: .35rem; right: .45rem; display: flex; align-items: center; gap: .35rem;
-  min-height: 44px; padding: .2rem .55rem; border-radius: .5rem; border: 1px solid #bd9062;
-  color: var(--padel-paper); background: #122029ed; font-size: .75rem; font-weight: 700;
+  min-height: 44px; padding: .2rem .6rem; border-radius: .5rem; border: 1px solid rgba(244, 200, 122, 0.55);
+  color: var(--padel-paper); background: rgba(17, 27, 33, 0.92); font-size: .75rem; font-weight: 700;
 }
+.home-housing-button:hover { background: var(--padel-raised); }
 .housing-preview { display: block; width: 100%; height: 100px; object-fit: cover; object-position: center 38%; }

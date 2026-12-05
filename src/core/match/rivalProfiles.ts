@@ -1,5 +1,6 @@
 /**
- * Data-driven rival scouting profiles, 3-step circuit rival ladder, and causal defeat playbooks.
+ * Data-driven rival scouting profiles, visual identities, 3-step circuit rival ladder,
+ * and causal defeat playbooks.
  * Pure derivations over existing competition tiers and match receipts (zero save-schema impact).
  */
 
@@ -12,6 +13,31 @@ import type { MatchPlan } from './rallyTrace';
 import type { AthleteState, PrimaryAxes } from '../types';
 
 export type RivalStyleKind = 'all_round' | 'glass_retrievers' | 'net_crushers';
+export type RivalSpriteKey =
+  | 'mateo'
+  | 'sofia'
+  | 'lucas'
+  | 'elena'
+  | 'rival_a'
+  | 'rival_b'
+  | 'mara'
+  | 'rafi';
+
+export interface RivalPortraitPerson {
+  readonly skin: string;
+  readonly hair: string;
+  readonly jersey: string;
+  readonly trim: string;
+  readonly hairStyle: 'short' | 'bob' | 'swept' | 'band';
+}
+
+export interface RivalVisualIdentity {
+  readonly monogram: string;
+  readonly kitPrimary: string;
+  readonly kitSecondary: string;
+  readonly courtSprites: readonly [RivalSpriteKey, RivalSpriteKey];
+  readonly duo: readonly [RivalPortraitPerson, RivalPortraitPerson];
+}
 
 export interface RivalProfile {
   readonly rivalName: string;
@@ -23,6 +49,7 @@ export interface RivalProfile {
   readonly recommendedPlan: MatchPlan;
   readonly recommendedPartnerId: 'partner_mateo' | 'partner_sofia' | 'partner_lucas';
   readonly recommendedDrillId: 'train_wall_drills' | 'train_park_run' | 'train_strength_circuit';
+  readonly visual: RivalVisualIdentity;
 }
 
 export interface CircuitLadderStep {
@@ -60,6 +87,16 @@ const RIVAL_PROFILES: Readonly<Record<string, RivalProfile>> = {
     recommendedPlan: 'balanced',
     recommendedPartnerId: 'partner_mateo',
     recommendedDrillId: 'train_wall_drills',
+    visual: {
+      monogram: 'ML',
+      kitPrimary: '#E38A67',
+      kitSecondary: '#F2CA7B',
+      courtSprites: ['rival_a', 'rival_b'],
+      duo: [
+        { skin: '#EAB892', hair: '#3B2724', jersey: '#D97859', trim: '#FCE2B8', hairStyle: 'bob' },
+        { skin: '#F0C7A1', hair: '#785035', jersey: '#D6A44B', trim: '#293740', hairStyle: 'short' },
+      ],
+    },
   },
   'Nora & Sam': {
     rivalName: 'Nora & Sam',
@@ -71,6 +108,16 @@ const RIVAL_PROFILES: Readonly<Record<string, RivalProfile>> = {
     recommendedPlan: 'net_pressure',
     recommendedPartnerId: 'partner_lucas',
     recommendedDrillId: 'train_strength_circuit',
+    visual: {
+      monogram: 'NS',
+      kitPrimary: '#76B5E8',
+      kitSecondary: '#9784D6',
+      courtSprites: ['mara', 'rafi'],
+      duo: [
+        { skin: '#F2C6A5', hair: '#2D243B', jersey: '#6B63A8', trim: '#CFE5FF', hairStyle: 'swept' },
+        { skin: '#C98F68', hair: '#2A2A32', jersey: '#5383A6', trim: '#F2D79B', hairStyle: 'short' },
+      ],
+    },
   },
   'Inez & Dani': {
     rivalName: 'Inez & Dani',
@@ -82,6 +129,16 @@ const RIVAL_PROFILES: Readonly<Record<string, RivalProfile>> = {
     recommendedPlan: 'patient_defense',
     recommendedPartnerId: 'partner_sofia',
     recommendedDrillId: 'train_park_run',
+    visual: {
+      monogram: 'ID',
+      kitPrimary: '#E66760',
+      kitSecondary: '#F4C87A',
+      courtSprites: ['elena', 'rival_a'],
+      duo: [
+        { skin: '#E5AE85', hair: '#2B1B1D', jersey: '#BA4A4D', trim: '#FAD48B', hairStyle: 'band' },
+        { skin: '#D49A72', hair: '#241B19', jersey: '#CC5A47', trim: '#FFF1DD', hairStyle: 'swept' },
+      ],
+    },
   },
 
   // Regional Circuit
@@ -95,6 +152,16 @@ const RIVAL_PROFILES: Readonly<Record<string, RivalProfile>> = {
     recommendedPlan: 'balanced',
     recommendedPartnerId: 'partner_mateo',
     recommendedDrillId: 'train_wall_drills',
+    visual: {
+      monogram: 'LH',
+      kitPrimary: '#4FB8C4',
+      kitSecondary: '#F0B66B',
+      courtSprites: ['rival_b', 'rafi'],
+      duo: [
+        { skin: '#F0C5A2', hair: '#6A3D29', jersey: '#3A94A3', trim: '#FCE2B8', hairStyle: 'bob' },
+        { skin: '#DBA47B', hair: '#2A2220', jersey: '#4E7D9E', trim: '#F4C87A', hairStyle: 'short' },
+      ],
+    },
   },
   'Mara & Elias': {
     rivalName: 'Mara & Elias',
@@ -106,6 +173,16 @@ const RIVAL_PROFILES: Readonly<Record<string, RivalProfile>> = {
     recommendedPlan: 'net_pressure',
     recommendedPartnerId: 'partner_lucas',
     recommendedDrillId: 'train_strength_circuit',
+    visual: {
+      monogram: 'ME',
+      kitPrimary: '#9B7BD4',
+      kitSecondary: '#62BF94',
+      courtSprites: ['mara', 'rival_b'],
+      duo: [
+        { skin: '#E3AE88', hair: '#2D2035', jersey: '#7B5EA8', trim: '#D8F2E5', hairStyle: 'swept' },
+        { skin: '#C78E6A', hair: '#252124', jersey: '#596B8C', trim: '#F4C87A', hairStyle: 'band' },
+      ],
+    },
   },
   'Alba & Nico': {
     rivalName: 'Alba & Nico',
@@ -117,6 +194,16 @@ const RIVAL_PROFILES: Readonly<Record<string, RivalProfile>> = {
     recommendedPlan: 'patient_defense',
     recommendedPartnerId: 'partner_sofia',
     recommendedDrillId: 'train_park_run',
+    visual: {
+      monogram: 'AN',
+      kitPrimary: '#E8A449',
+      kitSecondary: '#D95F59',
+      courtSprites: ['elena', 'rafi'],
+      duo: [
+        { skin: '#F3C8A4', hair: '#5A3422', jersey: '#D48C33', trim: '#FFF1DD', hairStyle: 'band' },
+        { skin: '#D49A74', hair: '#1E1D24', jersey: '#495266', trim: '#F4C87A', hairStyle: 'short' },
+      ],
+    },
   },
 
   // Champions Circuit
@@ -130,6 +217,16 @@ const RIVAL_PROFILES: Readonly<Record<string, RivalProfile>> = {
     recommendedPlan: 'balanced',
     recommendedPartnerId: 'partner_mateo',
     recommendedDrillId: 'train_wall_drills',
+    visual: {
+      monogram: 'VA',
+      kitPrimary: '#63C2A4',
+      kitSecondary: '#E8D2A6',
+      courtSprites: ['mara', 'rival_a'],
+      duo: [
+        { skin: '#F0C7A8', hair: '#8D663E', jersey: '#3A8270', trim: '#F7E7C4', hairStyle: 'bob' },
+        { skin: '#E0AE88', hair: '#47434B', jersey: '#3E5566', trim: '#9DE6C8', hairStyle: 'swept' },
+      ],
+    },
   },
   'Clara & Felix': {
     rivalName: 'Clara & Felix',
@@ -141,6 +238,16 @@ const RIVAL_PROFILES: Readonly<Record<string, RivalProfile>> = {
     recommendedPlan: 'net_pressure',
     recommendedPartnerId: 'partner_lucas',
     recommendedDrillId: 'train_strength_circuit',
+    visual: {
+      monogram: 'CF',
+      kitPrimary: '#8F9AE8',
+      kitSecondary: '#D9E4F2',
+      courtSprites: ['mara', 'rafi'],
+      duo: [
+        { skin: '#EAB996', hair: '#272638', jersey: '#5E68B0', trim: '#E4ECFA', hairStyle: 'swept' },
+        { skin: '#C88D68', hair: '#1E202A', jersey: '#48526B', trim: '#9EE0FF', hairStyle: 'band' },
+      ],
+    },
   },
   'Iris & Rafael': {
     rivalName: 'Iris & Rafael',
@@ -152,6 +259,16 @@ const RIVAL_PROFILES: Readonly<Record<string, RivalProfile>> = {
     recommendedPlan: 'patient_defense',
     recommendedPartnerId: 'partner_sofia',
     recommendedDrillId: 'train_park_run',
+    visual: {
+      monogram: 'IR',
+      kitPrimary: '#F7D496',
+      kitSecondary: '#D95F59',
+      courtSprites: ['elena', 'rival_b'],
+      duo: [
+        { skin: '#E8B38C', hair: '#26181A', jersey: '#B33B44', trim: '#FFE4A3', hairStyle: 'band' },
+        { skin: '#D99F76', hair: '#211B18', jersey: '#D9A03C', trim: '#192229', hairStyle: 'swept' },
+      ],
+    },
   },
 
   // Cup Rivals
@@ -165,6 +282,16 @@ const RIVAL_PROFILES: Readonly<Record<string, RivalProfile>> = {
     recommendedPlan: 'balanced',
     recommendedPartnerId: 'partner_mateo',
     recommendedDrillId: 'train_wall_drills',
+    visual: {
+      monogram: 'JR',
+      kitPrimary: '#5BBF9B',
+      kitSecondary: '#F0C778',
+      courtSprites: ['rival_a', 'rafi'],
+      duo: [
+        { skin: '#EBB995', hair: '#2B2124', jersey: '#418C73', trim: '#F7D496', hairStyle: 'bob' },
+        { skin: '#D49B74', hair: '#3B2820', jersey: '#C77A4A', trim: '#FFF1DD', hairStyle: 'short' },
+      ],
+    },
   },
   'Tess & Omar': {
     rivalName: 'Tess & Omar',
@@ -176,6 +303,16 @@ const RIVAL_PROFILES: Readonly<Record<string, RivalProfile>> = {
     recommendedPlan: 'net_pressure',
     recommendedPartnerId: 'partner_lucas',
     recommendedDrillId: 'train_strength_circuit',
+    visual: {
+      monogram: 'TO',
+      kitPrimary: '#76A6E0',
+      kitSecondary: '#E8A449',
+      courtSprites: ['mara', 'rival_b'],
+      duo: [
+        { skin: '#F0C7A5', hair: '#6A412C', jersey: '#4B78B0', trim: '#F4C87A', hairStyle: 'swept' },
+        { skin: '#C48A64', hair: '#211E22', jersey: '#475D73', trim: '#8CE0C4', hairStyle: 'short' },
+      ],
+    },
   },
   'Eva & Ben': {
     rivalName: 'Eva & Ben',
@@ -187,6 +324,16 @@ const RIVAL_PROFILES: Readonly<Record<string, RivalProfile>> = {
     recommendedPlan: 'patient_defense',
     recommendedPartnerId: 'partner_sofia',
     recommendedDrillId: 'train_park_run',
+    visual: {
+      monogram: 'EB',
+      kitPrimary: '#E37A74',
+      kitSecondary: '#F4C87A',
+      courtSprites: ['elena', 'rival_a'],
+      duo: [
+        { skin: '#EDBC98', hair: '#3B2320', jersey: '#C45252', trim: '#FFE4A3', hairStyle: 'band' },
+        { skin: '#DEAB86', hair: '#4F3524', jersey: '#BD7844', trim: '#FFF1DD', hairStyle: 'short' },
+      ],
+    },
   },
   'Dario & Sol': {
     rivalName: 'Dario & Sol',
@@ -198,6 +345,16 @@ const RIVAL_PROFILES: Readonly<Record<string, RivalProfile>> = {
     recommendedPlan: 'balanced',
     recommendedPartnerId: 'partner_mateo',
     recommendedDrillId: 'train_wall_drills',
+    visual: {
+      monogram: 'DS',
+      kitPrimary: '#E8B154',
+      kitSecondary: '#68B6D6',
+      courtSprites: ['rival_b', 'rafi'],
+      duo: [
+        { skin: '#D9A079', hair: '#262020', jersey: '#C48C37', trim: '#FFF1DD', hairStyle: 'swept' },
+        { skin: '#F0C5A2', hair: '#7D4E2E', jersey: '#4B88A8', trim: '#FCE2B8', hairStyle: 'bob' },
+      ],
+    },
   },
   'Kira & Tomas': {
     rivalName: 'Kira & Tomas',
@@ -209,6 +366,16 @@ const RIVAL_PROFILES: Readonly<Record<string, RivalProfile>> = {
     recommendedPlan: 'net_pressure',
     recommendedPartnerId: 'partner_lucas',
     recommendedDrillId: 'train_strength_circuit',
+    visual: {
+      monogram: 'KT',
+      kitPrimary: '#869CE8',
+      kitSecondary: '#79E0C4',
+      courtSprites: ['mara', 'rafi'],
+      duo: [
+        { skin: '#F2C9A8', hair: '#242230', jersey: '#5D6FA8', trim: '#A8F0DB', hairStyle: 'bob' },
+        { skin: '#CFA07C', hair: '#2E2623', jersey: '#3E6B78', trim: '#F4C87A', hairStyle: 'short' },
+      ],
+    },
   },
   'Noa & Bruno': {
     rivalName: 'Noa & Bruno',
@@ -220,6 +387,16 @@ const RIVAL_PROFILES: Readonly<Record<string, RivalProfile>> = {
     recommendedPlan: 'patient_defense',
     recommendedPartnerId: 'partner_sofia',
     recommendedDrillId: 'train_park_run',
+    visual: {
+      monogram: 'NB',
+      kitPrimary: '#DE6E5B',
+      kitSecondary: '#E8C587',
+      courtSprites: ['rival_a', 'elena'],
+      duo: [
+        { skin: '#E6B28B', hair: '#2E201D', jersey: '#B84D42', trim: '#F7D496', hairStyle: 'band' },
+        { skin: '#C48C67', hair: '#211D1E', jersey: '#524A5C', trim: '#F09D8B', hairStyle: 'short' },
+      ],
+    },
   },
   'Hana & Marco': {
     rivalName: 'Hana & Marco',
@@ -231,8 +408,57 @@ const RIVAL_PROFILES: Readonly<Record<string, RivalProfile>> = {
     recommendedPlan: 'patient_defense',
     recommendedPartnerId: 'partner_sofia',
     recommendedDrillId: 'train_wall_drills',
+    visual: {
+      monogram: 'HM',
+      kitPrimary: '#F7D496',
+      kitSecondary: '#62BF94',
+      courtSprites: ['elena', 'rival_b'],
+      duo: [
+        { skin: '#F2C8A6', hair: '#201D26', jersey: '#C9963A', trim: '#FFF5DC', hairStyle: 'band' },
+        { skin: '#D9A07A', hair: '#251E1B', jersey: '#2E6E5E', trim: '#F7D496', hairStyle: 'swept' },
+      ],
+    },
   },
 };
+
+function buildFallbackVisual(rivalName: string, styleKind: RivalStyleKind): RivalVisualIdentity {
+  const parts = rivalName.split('&').map((s) => s.trim());
+  const monogram = ((parts[0]?.[0] ?? 'R') + (parts[1]?.[0] ?? 'P')).toUpperCase();
+  if (styleKind === 'net_crushers') {
+    return {
+      monogram,
+      kitPrimary: '#E37A74',
+      kitSecondary: '#F4C87A',
+      courtSprites: ['elena', 'rival_a'],
+      duo: [
+        { skin: '#EBB995', hair: '#2C1E1C', jersey: '#BD4F4D', trim: '#F7D496', hairStyle: 'band' },
+        { skin: '#D69D76', hair: '#241E1C', jersey: '#C77A4A', trim: '#FFF1DD', hairStyle: 'short' },
+      ],
+    };
+  }
+  if (styleKind === 'glass_retrievers') {
+    return {
+      monogram,
+      kitPrimary: '#76B5E8',
+      kitSecondary: '#9784D6',
+      courtSprites: ['mara', 'rafi'],
+      duo: [
+        { skin: '#F0C6A4', hair: '#2B2438', jersey: '#5A6DA8', trim: '#CFE5FF', hairStyle: 'swept' },
+        { skin: '#CE9670', hair: '#25242B', jersey: '#4E7D9E', trim: '#F4C87A', hairStyle: 'short' },
+      ],
+    };
+  }
+  return {
+    monogram,
+    kitPrimary: '#E38A67',
+    kitSecondary: '#F2CA7B',
+    courtSprites: ['rival_a', 'rival_b'],
+    duo: [
+      { skin: '#EAB892', hair: '#3B2724', jersey: '#D97859', trim: '#FCE2B8', hairStyle: 'bob' },
+      { skin: '#F0C7A1', hair: '#785035', jersey: '#D6A44B', trim: '#293740', hairStyle: 'short' },
+    ],
+  };
+}
 
 export function getRivalProfile(rivalName: string, axes?: Readonly<PrimaryAxes>): RivalProfile {
   const known = RIVAL_PROFILES[rivalName];
@@ -250,6 +476,7 @@ export function getRivalProfile(rivalName: string, axes?: Readonly<PrimaryAxes>)
       recommendedPlan: 'patient_defense',
       recommendedPartnerId: 'partner_sofia',
       recommendedDrillId: 'train_park_run',
+      visual: buildFallbackVisual(rivalName, 'net_crushers'),
     };
   }
   if (axes && axes.agility >= axes.power + 2) {
@@ -263,6 +490,7 @@ export function getRivalProfile(rivalName: string, axes?: Readonly<PrimaryAxes>)
       recommendedPlan: 'net_pressure',
       recommendedPartnerId: 'partner_lucas',
       recommendedDrillId: 'train_strength_circuit',
+      visual: buildFallbackVisual(rivalName, 'glass_retrievers'),
     };
   }
   return {
@@ -275,6 +503,7 @@ export function getRivalProfile(rivalName: string, axes?: Readonly<PrimaryAxes>)
     recommendedPlan: 'balanced',
     recommendedPartnerId: 'partner_mateo',
     recommendedDrillId: 'train_wall_drills',
+    visual: buildFallbackVisual(rivalName, 'all_round'),
   };
 }
 

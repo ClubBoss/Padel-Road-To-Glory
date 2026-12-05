@@ -167,7 +167,7 @@ export function CharacterScreen() {
                         Lv {prog.level} · {prog.xp}/{threshold} XP
                       </span>
                     </div>
-                    <div className="h-1.5 w-full rounded-full bg-[#262336] overflow-hidden">
+                    <div className="h-1.5 w-full rounded-full bg-[#101C22] overflow-hidden">
                       <div className="h-full bg-[#62BF94]" style={{ width: `${pct}%` }} />
                     </div>
                   </div>
@@ -182,7 +182,7 @@ export function CharacterScreen() {
 
       {subTab === 'kit' && (
         <section className="flex flex-col gap-2">
-          <p className="text-xs text-[#B5ABA0] px-0.5">
+          <p className="text-xs text-[var(--padel-muted)] px-0.5">
             Swap owned rackets and room items freely. Each racket balances Power, Control,
             Maneuverability, and arm comfort differently.
           </p>
@@ -192,10 +192,10 @@ export function CharacterScreen() {
             return (
               <div
                 key={item.id}
-                className={`rounded-2xl p-3 border flex items-center justify-between gap-2.5 ${
+                className={`rounded-xl p-3 border flex items-center justify-between gap-2.5 ${
                   isEquipped
-                    ? 'bg-[#221E33] border-[#E8A449]/50'
-                    : 'bg-[#181524] border-[#FFE8C8]/10'
+                    ? 'padel-panel border-[var(--padel-sand)]/65'
+                    : 'padel-panel'
                 }`}
               >
                 <div className="flex items-center gap-2.5 min-w-0">
@@ -205,12 +205,12 @@ export function CharacterScreen() {
                     <img
                       src={thumbUrl}
                       alt={item.name}
-                      className="w-11 h-11 rounded-xl bg-[#13111B] object-contain p-1 shrink-0 [image-rendering:pixelated]"
+                      className="w-11 h-11 rounded-xl padel-inset border object-contain p-1 shrink-0 [image-rendering:pixelated]"
                     />
                   ) : null}
                   <div className="min-w-0">
-                    <div className="text-xs font-bold text-[#F5EFE6] truncate">{item.name}</div>
-                    <div className="text-[11px] text-[#B5ABA0] truncate">{item.effectSummary}</div>
+                    <div className="text-xs font-bold text-[var(--padel-paper)] truncate">{item.name}</div>
+                    <div className="text-[11px] text-[var(--padel-muted)] truncate">{item.effectSummary}</div>
                   </div>
                 </div>
                 {isEquipped ? (
@@ -222,7 +222,7 @@ export function CharacterScreen() {
                   <button
                     type="button"
                     onClick={() => cmdEquipOwnedItem(item.id)}
-                    className="min-h-[40px] px-3 rounded-xl bg-[#29243C] hover:bg-[#E8A449] hover:text-[#14131A] text-xs font-bold text-[#F5EFE6] shrink-0"
+                    className="min-h-[44px] px-3 rounded-xl padel-control text-xs font-bold shrink-0"
                   >
                     Equip
                   </button>

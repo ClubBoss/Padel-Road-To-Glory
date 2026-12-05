@@ -55,7 +55,7 @@ export function App() {
 
   if (!initialized) {
     return (
-      <div className="min-h-[100dvh] bg-[#14131A] text-[#F5EFE6] flex items-center justify-center text-sm">
+      <div className="min-h-[100dvh] bg-[var(--padel-ink)] text-[var(--padel-paper)] flex items-center justify-center text-sm">
         Loading Padel: Road to Glory...
       </div>
     );
@@ -66,8 +66,8 @@ export function App() {
   }
 
   return (
-    <div className="min-h-[100dvh] w-full bg-[#0E0D13] text-[#F5EFE6] flex justify-center">
-      <div className="w-full max-w-[460px] min-h-[100dvh] bg-[#14131A] flex flex-col relative shadow-[0_0_60px_rgba(0,0,0,0.65)]">
+    <div className="min-h-[100dvh] w-full bg-[var(--padel-backdrop)] text-[var(--padel-paper)] flex justify-center">
+      <div className="w-full max-w-[460px] min-h-[100dvh] bg-[var(--padel-ink)] flex flex-col relative shadow-[0_0_60px_rgba(0,0,0,0.65)]">
         <TopStatusBar
           onOpenProfile={() => setProfileOpen(true)}
           onOpenCondition={() => setConditionOpen(true)}

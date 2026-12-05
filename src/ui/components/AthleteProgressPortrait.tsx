@@ -1,5 +1,6 @@
 import type { AthleteState } from '../../core/types';
 import { CareerHonors } from './CareerHonors';
+import { getCareerStage } from '../../core/progression/careerPresentation';
 import { athleteVisualProgress } from '../../core/progression/visualProgress';
 import { heroArt } from '../../game/assets/livingAthleteArt';
 import { AthleteFrame } from './AthleteFrame';
@@ -8,6 +9,7 @@ const kitNames = ['Neighborhood kit', 'Club kit', 'Circuit kit'];
 
 export function AthleteProgressPortrait({ state }: { state: AthleteState }) {
   const progress = athleteVisualProgress(state);
+  const stage = getCareerStage(state);
   const nextKit = progress.kitStage === 1 ? 4 : progress.kitStage === 2 ? 8 : undefined;
 
   return <>
@@ -20,9 +22,15 @@ export function AthleteProgressPortrait({ state }: { state: AthleteState }) {
         </g>
       </svg>
       <div className="athlete-locker-info">
+        <div className="text-[11px] font-bold uppercase tracking-wider" style={{ color: stage.accent }}>
+          {stage.label}
+        </div>
         <h2>{state.athleteName}</h2>
         <p>{kitNames[progress.kitStage - 1]} · Lv {progress.level}</p>
-        <p>{progress.wins} wins · {progress.completedSeasons} seasons</p>
+        <p>
+          {progress.wins} {progress.wins === 1 ? 'win' : 'wins'} · {progress.completedSeasons}{' '}
+          {progress.completedSeasons === 1 ? 'season' : 'seasons'}
+        </p>
         {nextKit && <p className="athlete-kit-next">Next kit at Lv {nextKit}</p>}
       </div>
     </section>

@@ -16,6 +16,7 @@ import { gameBridge } from '../../game/bridge/gameBridge';
 import { NpcPortrait } from '../components/NpcPortrait';
 import { PhaserCanvasHost } from '../components/PhaserCanvasHost';
 import { AllActionsSheet } from '../components/home/AllActionsSheet';
+import { CareerRhythmStrip } from '../components/home/CareerRhythmStrip';
 import { FieldNotesSheet } from '../components/home/FieldNotesSheet';
 import { GoalsSheet } from '../components/home/GoalsSheet';
 import { HomeActionDock } from '../components/home/HomeActionDock';
@@ -238,12 +239,12 @@ export function HomeScreen() {
         <div
           role="status"
           data-testid="last-activity-receipt"
-          className="activity-receipt mx-3 mt-2 rounded-xl bg-[#181624] border border-[#FFE8C8]/8 px-3 py-2 flex items-center justify-between gap-2 text-[11px] text-[#B5ABA0]"
+          className="activity-receipt mx-3 mt-1 mb-2 rounded-xl padel-inset border px-3 py-2 flex items-center justify-between gap-2 text-[11px] text-[var(--padel-muted)]"
         >
           <div className="flex items-center gap-1.5 min-w-0">
             <CheckCircle2 className="w-3.5 h-3.5 text-[#62BF94] shrink-0" aria-hidden="true" />
             <span className="truncate">
-              Last: <strong className="text-[#F5EFE6]">{receipt.activityName}</strong> ({receipt.completedUnits}/{receipt.totalUnits})
+              Last: <strong className="text-[var(--padel-paper)]">{receipt.activityName}</strong> ({receipt.completedUnits}/{receipt.totalUnits})
             </span>
           </div>
           <span className="font-mono-nums text-[#62BF94] shrink-0">
@@ -252,13 +253,14 @@ export function HomeScreen() {
           </span>
         </div>
       )}
-      {!state.activeActivity && receipt && Object.entries(receipt.techniquePracticeGains ?? ((receipt.techniquePracticeEarned??0)>0?{perk_precision_lob:receipt.techniquePracticeEarned!}:{})).map(([id,earned])=><p key={id} role="status" className="mx-3 text-xs text-[#C6BCB0]">{PERKS_CATALOG[id]?.name??id}: +{earned} practice progress. Check Athlete techniques.</p>)}
+      {!state.activeActivity && receipt && Object.entries(receipt.techniquePracticeGains ?? ((receipt.techniquePracticeEarned??0)>0?{perk_precision_lob:receipt.techniquePracticeEarned!}:{})).map(([id,earned])=><p key={id} role="status" className="mx-3 mb-1.5 text-xs text-[var(--padel-muted)]">{PERKS_CATALOG[id]?.name??id}: +{earned} practice progress. Check Athlete techniques.</p>)}
 
-      {receipt?.activityId==='train_wall_drills' && !state.activeActivity && state.league.totalPlayed===0 && <details data-testid="first-lob-discovery" className="mx-3 rounded-lg padel-panel border px-3 py-1">
+      {receipt?.activityId==='train_wall_drills' && !state.activeActivity && state.league.totalPlayed===0 && <details data-testid="first-lob-discovery" className="mx-3 mb-2 rounded-xl padel-panel border px-3 py-1">
         <summary className="min-h-[44px] flex items-center cursor-pointer text-xs font-bold text-[#E8A449]">Court note: your first lob</summary>
-        <p className="text-xs text-[#C6BCB0] pb-2">A high, deep lob can push net players back and give your pair time to recover. Your athlete can already use basic shots in matches. Precision Lob is an optional advanced technique you can develop in the Athlete profile.</p>
+        <p className="text-xs text-[var(--padel-muted)] pb-2">A high, deep lob can push net players back and give your pair time to recover. Your athlete can already use basic shots in matches. Precision Lob is an optional advanced technique you can develop in the Athlete profile.</p>
       </details>}
 
+      <CareerRhythmStrip />
       <DevelopmentPrograms />
       <LifeOpportunities />
       {state.league.totalPlayed > 0 && isFeatureUnlocked(state, 'court_preview') &&

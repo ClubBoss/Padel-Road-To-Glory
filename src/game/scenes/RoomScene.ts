@@ -268,29 +268,54 @@ export class RoomScene extends Phaser.Scene {
 
     this.careerDisplay.clear();
     if (snap.leaguePlayed > 0) {
-      // The display only contains items represented by career state.
-      this.careerDisplay.fillStyle(0x302839, .78).fillRect(222, 103, 58, 32);
-      this.careerDisplay.fillStyle(0x443744).fillRect(225, 128, 54, 4);
+      // Wall display shifted cleanly right of the Kit room pin (x: 254..352) so pins never obscure earned memorabilia.
+      const hasTitles = snap.regionalTitles + snap.eliteTitles > 0;
+      const shelfX = 254;
+      const shelfY = 104;
+      const shelfW = hasTitles ? 98 : 74;
+
+      // Subtle warm wall glow for champions / trophy winners
+      if (snap.eliteTitles > 0) {
+        this.careerDisplay.fillStyle(0xf7d496, 0.14).fillRect(shelfX - 6, shelfY - 6, shelfW + 12, 46);
+      }
+
+      // Framed wooden display backing + shelf rail
+      this.careerDisplay.fillStyle(0x18252c, 0.88).fillRect(shelfX, shelfY, shelfW, 34);
+      this.careerDisplay.lineStyle(1, hasTitles ? 0xe8a449 : 0x8a6d52, 0.9).strokeRect(shelfX, shelfY, shelfW, 34);
+      this.careerDisplay.fillStyle(0x6c5242).fillRect(shelfX + 3, shelfY + 28, shelfW - 6, 4);
+
+      // Club Matchday Pennant (earned on first league match)
+      this.careerDisplay.fillStyle(0x3a7a68).fillRect(shelfX + 8, shelfY + 7, 14, 17);
+      this.careerDisplay.fillStyle(0xf7d496).fillRect(shelfX + 10, shelfY + 9, 10, 4);
+      this.careerDisplay.fillStyle(0xfff1dd).fillRect(shelfX + 13, shelfY + 15, 4, 6);
+
+      // Season Completion Plaque
       if (snap.careerSeasons > 0) {
-        this.careerDisplay.fillStyle(0x926c4c).fillRect(245, 114, 8, 13);
-        this.careerDisplay.fillStyle(0xa8bbca).fillRect(247, 116, 4, 8);
+        this.careerDisplay.fillStyle(0x926c4c).fillRect(shelfX + 27, shelfY + 9, 10, 16);
+        this.careerDisplay.fillStyle(0xa8d4c4).fillRect(shelfX + 29, shelfY + 11, 6, 10);
       }
-      this.careerDisplay.fillStyle(0xC4A57B).fillRect(231, 112, 14, 16);
-      this.careerDisplay.fillStyle(0xF2DFB2).fillRect(233, 114, 10, 11);
+
+      // Career Win Medals (1 per 3 wins, up to 3)
       for (let n = 0; n < snap.careerMedals; n++) {
-        const x = 259 + n * 8;
-        this.careerDisplay.fillStyle(0x627D9E).fillRect(x, 113, 3, 8);
-        this.careerDisplay.fillStyle(0xE8A449).fillRect(x - 2, 120, 7, 7);
-        this.careerDisplay.fillStyle(0xF7D96A).fillRect(x, 121, 3, 3);
+        const mx = shelfX + 43 + n * 10;
+        this.careerDisplay.fillStyle(0x5282a8).fillRect(mx + 2, shelfY + 9, 3, 8);
+        this.careerDisplay.fillStyle(0xe8a449).fillRect(mx, shelfY + 16, 7, 8);
+        this.careerDisplay.fillStyle(0xfde093).fillRect(mx + 2, shelfY + 18, 3, 4);
       }
+
+      // Regional & Champions Cup Gold Trophies
       const titleCount = Math.min(2, snap.regionalTitles + snap.eliteTitles);
       for (let n = 0; n < titleCount; n++) {
-        const x = 288 + n * 21;
-        const gold = n < snap.eliteTitles ? 0xfde093 : 0xe8a449;
-        this.careerDisplay.fillStyle(0x443744).fillRect(x - 3, 126, 20, 6);
-        this.careerDisplay.fillStyle(gold).fillRect(x, 107, 13, 9)
-          .fillRect(x + 3, 115, 7, 5).fillRect(x + 5, 120, 3, 7)
-          .fillRect(x - 3, 109, 3, 6).fillRect(x + 13, 109, 3, 6);
+        const tx = shelfX + 74 + n * 16;
+        const gold = n < snap.eliteTitles ? 0xffe49c : 0xe8a449;
+        this.careerDisplay.fillStyle(0x3a2d28).fillRect(tx - 1, shelfY + 23, 13, 5);
+        this.careerDisplay
+          .fillStyle(gold)
+          .fillRect(tx + 1, shelfY + 8, 9, 8)
+          .fillRect(tx + 3, shelfY + 16, 5, 4)
+          .fillRect(tx + 4, shelfY + 20, 3, 4)
+          .fillRect(tx - 1, shelfY + 10, 2, 5)
+          .fillRect(tx + 10, shelfY + 10, 2, 5);
       }
     }
 
