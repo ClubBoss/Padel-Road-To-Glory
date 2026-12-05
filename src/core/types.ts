@@ -244,6 +244,7 @@ export interface AthleteState {
   tacticalFixture?: TacticalFixtureDraft;
   developmentRun?: DevelopmentRun;
   lastDevelopment?: DevelopmentReceipt;
+  racketTuning?: Record<string, number>;
   rngCounter: number;
   league: LeagueProgress;
 }

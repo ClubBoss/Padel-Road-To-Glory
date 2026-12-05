@@ -1,5 +1,5 @@
 import { settleSponsorship } from './progression/sponsorship';
-import { DEVELOPMENT_PROGRAMS } from './progression/developmentPrograms';
+import { DEVELOPMENT_PROGRAMS, developmentCareerXp } from './progression/developmentPrograms';
 /**
  * Pure deterministic simulation engine for Padel: Road to Glory (P00 Sports Foundation).
  * Zero React, Phaser, browser timer, or Math.random dependencies.
@@ -736,8 +736,14 @@ export function processClockTick(
     : undefined;
   if (developmentCompleted) {
     const skill = DEVELOPMENT_PROGRAMS[developmentCompleted.id].skill;
-    cur = { ...cur, developmentRun: undefined, lastDevelopment: developmentCompleted,
-      skills: addSkillXp(cur.skills, { [skill]: developmentCompleted.xp }) };
+    const careerBonus = developmentCareerXp(developmentCompleted.xp);
+    cur = {
+      ...cur,
+      ...addCareerXp(cur.careerLevel, cur.careerXp, cur.unspentAxisPoints, careerBonus),
+      developmentRun: undefined,
+      lastDevelopment: developmentCompleted,
+      skills: addSkillXp(cur.skills, { [skill]: developmentCompleted.xp }),
+    };
   }
   cur = evaluateAndClaimChapterGoals(cur);
   cur = {

@@ -21,8 +21,8 @@ describe('bounded coaching development', () => {
     const returned = processClockTick(saved, NOW + 30 * 86_400_000, { recordOfflineSummaryIfSignificant: true });
     expect(returned.offlineSummary?.wasCapped).toBe(true);
     expect(returned.offlineSummary?.developmentCompleted).toEqual(returned.lastDevelopment);
-    expect(returned.lastDevelopment?.xp).toBe(12);
-    expect(returned.skills.court_technique.xp).toBe(initial.skills.court_technique.xp + 12);
+    expect(returned.lastDevelopment?.xp).toBe(24);
+    expect(returned.skills.court_technique.xp).toBe(initial.skills.court_technique.xp + 24);
     expect(returned.axes).toEqual(initial.axes);
     expect(returned.developmentRun).toBeUndefined();
     const reload = parseAndVerifyEnvelope(serializeEnvelope(returned, returned.lastTickAtMs)).state!;

@@ -1,5 +1,5 @@
 import { AthleteProgressPortrait } from '../components/AthleteProgressPortrait';
-import { Check, Compass, Dumbbell, Flame, Plus, Sparkles, Wind } from 'lucide-react';
+import { Check, Compass, Dumbbell, Flame, Plus, Sparkles, Wind, Wrench } from 'lucide-react';
 import { useState } from 'react';
 import { useGameStore } from '../../application/store/gameStore';
 import {
@@ -9,6 +9,13 @@ import {
 } from '../../content/catalogs/gameCatalog';
 import { t } from '../../content/locales/en';
 import { getLoadoutCapacityUsed } from '../../core/builds/builds';
+import { formatCashCents } from '../../core/economy/ledger';
+import {
+  canTuneRacket,
+  getRacketClassInfo,
+  getRacketTuningLevel,
+  racketMaxTuningLevel,
+} from '../../core/progression/racketTuning';
 import { TechniquePaths } from '../components/TechniquePaths';
 import type { PrimaryAxisId } from '../../core/types';
 import { getEquipmentThumbnailUrl } from '../../game/assets/spriteCatalog';
@@ -46,6 +53,7 @@ export function CharacterScreen() {
   const state = useGameStore((s) => s.state);
   const cmdAllocateAxis = useGameStore((s) => s.cmdAllocateAxis);
   const cmdEquipOwnedItem = useGameStore((s) => s.cmdEquipOwnedItem);
+  const cmdTuneRacket = useGameStore((s) => s.cmdTuneRacket);
 
   const [subTab, setSubTab] = useState<AthleteSubTab>('stats');
 
@@ -189,42 +197,64 @@ export function CharacterScreen() {
           {ownedItems.map((item) => {
             const isEquipped = state.equippedItems[item.slot] === item.id;
             const thumbUrl = getEquipmentThumbnailUrl(item.spriteKey);
+            const isRacket = Boolean(item.racketSpecs);
+            const lv = isRacket ? getRacketTuningLevel(state, item.id) : 0;
+            const maxLv = isRacket ? racketMaxTuningLevel(item.id) : 0;
+            const cls = isRacket ? getRacketClassInfo(item.id, lv) : null;
+            const tuneCheck = isRacket ? canTuneRacket(state, item.id) : null;
             return (
               <div
                 key={item.id}
-                className={`rounded-xl p-3 border flex items-center justify-between gap-2.5 ${
+                className={`rounded-xl p-3 border flex flex-col gap-2 ${
                   isEquipped
                     ? 'padel-panel border-[var(--padel-sand)]/65'
                     : 'padel-panel'
                 }`}
               >
-                <div className="flex items-center gap-2.5 min-w-0">
-                  {item.racketSpecs ? (
-                    <RacketThumbnail style={item.racketSpecs.visualStyle} size={44} />
-                  ) : thumbUrl ? (
-                    <img
-                      src={thumbUrl}
-                      alt={item.name}
-                      className="w-11 h-11 rounded-xl padel-inset border object-contain p-1 shrink-0 [image-rendering:pixelated]"
-                    />
-                  ) : null}
-                  <div className="min-w-0">
-                    <div className="text-xs font-bold text-[var(--padel-paper)] truncate">{item.name}</div>
-                    <div className="text-[11px] text-[var(--padel-muted)] truncate">{item.effectSummary}</div>
+                <div className="flex items-center justify-between gap-2.5">
+                  <div className="flex items-center gap-2.5 min-w-0">
+                    {item.racketSpecs ? (
+                      <RacketThumbnail style={item.racketSpecs.visualStyle} size={44} />
+                    ) : thumbUrl ? (
+                      <img
+                        src={thumbUrl}
+                        alt={item.name}
+                        className="w-11 h-11 rounded-xl padel-inset border object-contain p-1 shrink-0 [image-rendering:pixelated]"
+                      />
+                    ) : null}
+                    <div className="min-w-0">
+                      <div className="text-xs font-bold text-[var(--padel-paper)] truncate">{item.name}</div>
+                      <div className="text-[11px] text-[var(--padel-muted)] truncate">
+                        {cls ? `${cls.label} · Lv ${lv}/${maxLv}` : item.effectSummary}
+                      </div>
+                    </div>
                   </div>
+                  {isEquipped ? (
+                    <span className="inline-flex items-center gap-1 text-xs font-bold text-[#62BF94] shrink-0">
+                      <Check className="w-3.5 h-3.5" aria-hidden="true" />
+                      <span>Equipped</span>
+                    </span>
+                  ) : (
+                    <button
+                      type="button"
+                      onClick={() => cmdEquipOwnedItem(item.id)}
+                      className="min-h-[44px] px-3 rounded-xl padel-control text-xs font-bold shrink-0"
+                    >
+                      Equip
+                    </button>
+                  )}
                 </div>
-                {isEquipped ? (
-                  <span className="inline-flex items-center gap-1 text-xs font-bold text-[#62BF94] shrink-0">
-                    <Check className="w-3.5 h-3.5" aria-hidden="true" />
-                    <span>Equipped</span>
-                  </span>
-                ) : (
+                {isRacket && tuneCheck && tuneCheck.costCents !== null && (
                   <button
                     type="button"
-                    onClick={() => cmdEquipOwnedItem(item.id)}
-                    className="min-h-[44px] px-3 rounded-xl padel-control text-xs font-bold shrink-0"
+                    disabled={!tuneCheck.allowed}
+                    onClick={() => cmdTuneRacket(item.id)}
+                    className="min-h-[44px] w-full rounded-xl padel-control hover:border-[var(--padel-sand)] disabled:opacity-45 px-3 text-xs font-bold inline-flex items-center justify-center gap-1.5"
                   >
-                    Equip
+                    <Wrench className="w-3.5 h-3.5 text-[#E8A449] shrink-0" aria-hidden="true" />
+                    <span>
+                      Tune to Lv {lv + 1} · {formatCashCents(tuneCheck.costCents)}
+                    </span>
                   </button>
                 )}
               </div>

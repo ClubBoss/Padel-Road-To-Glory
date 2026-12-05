@@ -47,7 +47,7 @@ import { RivalPairPortrait } from '../components/RivalPairPortrait';
 import { athleteVisualProgress } from '../../core/progression/visualProgress';
 import { quickRecoveryPlan } from '../../core/progression/preparation';
 import { getNextImprovementPreview } from '../../core/progression/effects';
-import { getHumanReadinessSummary } from '../../core/progression/careerPresentation';
+import { getPartnerGrowth } from '../../core/progression/partnerGrowth';
 import { BottomSheet } from '../components/BottomSheet';
 import { RallyCourt } from '../components/RallyCourt';
 import { RacketThumbnail } from '../components/RacketThumbnail';
@@ -57,10 +57,10 @@ function describeMatchupEdge(
   partnerId: string,
   rivalAxes: { power: number; agility: number; control: number },
 ): string {
-  const partner = PARTNERS_CATALOG[partnerId];
-  const pairPower = (state.axes.power + (partner?.axes.power ?? state.axes.power)) / 2;
-  const pairAgility = (state.axes.agility + (partner?.axes.agility ?? state.axes.agility)) / 2;
-  const pairControl = (state.axes.control + (partner?.axes.control ?? state.axes.control)) / 2;
+  const partnerAxes = getPartnerGrowth(state, partnerId).effectiveAxes;
+  const pairPower = (state.axes.power + partnerAxes.power) / 2;
+  const pairAgility = (state.axes.agility + partnerAxes.agility) / 2;
+  const pairControl = (state.axes.control + partnerAxes.control) / 2;
 
   const diffs = [
     {
@@ -130,7 +130,6 @@ export function CareerScreen() {
   const unavailable = fixture ? canPlayLocalFixture(state, fixture.id) : undefined;
   const quickRecovery = !state.activeActivity ? quickRecoveryPlan(state, nowMs) : undefined;
   const seasonDrillNeeded = needsSeasonPreparation(state);
-  const humanReadiness = getHumanReadinessSummary(state.readiness);
 
   const recoveryChoices = [
     ...(state.readiness.energy < 25 ? [{ id: 'rest_bed_recovery', label: 'Rest' }] : []),
@@ -528,13 +527,13 @@ export function CareerScreen() {
                 aria-hidden="true"
               />
               <span className="truncate">
-                {preview.partnerName.split(' ')[0]} · {humanReadiness.shortLabel}
+                Setup · {preview.partnerName.split(' ')[0]}
               </span>
             </button>
           </div>
 
           <p className="text-[11px] text-[var(--padel-muted)] text-center leading-snug">
-            {activePlanTitle} plan · {preview.racketName} · Free entry, always earns XP &amp; fans
+            {activePlanTitle} plan · {preview.racketName} · Win {formatCashCents(fixture.prizeCents)} / Appearance {formatCashCents(fixture.appearanceCents)}
           </p>
 
           {/* 1-Tap Cozy Recovery or Season Warm-Up Ritual when Blocked */}
@@ -994,13 +993,20 @@ export function CareerScreen() {
                     </div>
 
                     <div className="flex items-center justify-between text-[11px] font-mono-nums padel-inset border rounded-lg px-2.5 py-1.5">
-                      <span className="text-[#D4C9BC]">
-                        PWR {partner.axes.power} · AGI {partner.axes.agility} · CTL{' '}
-                        {partner.axes.control}
-                      </span>
-                      <span className={naturalMatch ? 'text-[#62BF94]' : 'text-[var(--padel-sand)]'}>
-                        Chem {chem}/100
-                      </span>
+                      {(() => {
+                        const growth = getPartnerGrowth(state, partner.id);
+                        return (
+                          <>
+                            <span className="text-[#D4C9BC]">
+                              PWR {growth.effectiveAxes.power} · AGI {growth.effectiveAxes.agility} · CTL{' '}
+                              {growth.effectiveAxes.control}
+                            </span>
+                            <span className={naturalMatch ? 'text-[#62BF94]' : 'text-[var(--padel-sand)]'}>
+                              {growth.rankLabel} · {chem}/100
+                            </span>
+                          </>
+                        );
+                      })()}
                     </div>
 
                     <p className="text-xs text-[#C6BCB0] leading-snug">{partner.bio}</p>

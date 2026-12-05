@@ -1,6 +1,13 @@
-import { CURRENT_PAYOUT_VERSION, ECONOMY, payoutSchedule } from '../../content/catalogs/economyConfig';
+import {
+  CURRENT_PAYOUT_VERSION,
+  ECONOMY,
+  leagueMatchPayoutCents,
+  leagueMatchXp,
+  payoutSchedule,
+} from '../../content/catalogs/economyConfig';
 import { EQUIPMENT_CATALOG, PARTNERS_CATALOG } from '../../content/catalogs/gameCatalog';
 import { settleTechniqueMastery } from '../builds/mastery';
+import { getRacketTuningLevel, racketTuningMatchModifiers } from '../progression/racketTuning';
 import { recordPairProgress } from '../world/pairHistory';
 import { syncDiscoveryState } from '../discovery/discovery';
 import { creditCash } from '../economy/ledger';
@@ -55,11 +62,18 @@ export function nextLocalFixture(state: AthleteState) {
   const season = leagueSeason(state);
   const tier = competitionProgress(state).tier;
   const special = tierOpponent(tier.id, state.league.totalPlayed % LOCAL_FIXTURES.length);
-  // Cap each circuit independently: losses must not create runaway difficulty.
-  const boost = Math.min(tier.id === 'local' ? 2 : tier.id === 'regional' ? 4 : 6, season - 1);
+  // Smooth calibrated tier scaling: eliminates the W17 S4-S9 step-wall while keeping finals exciting.
+  const boost =
+    tier.id === 'local'
+      ? Math.min(1, Math.max(0, season - 1))
+      : tier.id === 'regional'
+        ? Math.min(2, Math.max(0, season - 2))
+        : Math.min(3, Math.max(1, season - 3));
+  const prizeCents = leagueMatchPayoutCents(ECONOMY, base.id, state.league.totalPlayed, tier.id, true);
+  const appearanceCents = leagueMatchPayoutCents(ECONOMY, base.id, state.league.totalPlayed, tier.id, false);
   return { ...base, name: special?.name ?? base.name, rival: special?.rival ?? base.rival, tier: tier.id,
     axes: { power: base.axes.power + boost + (special?.delta.power ?? 0), agility: base.axes.agility + boost + (special?.delta.agility ?? 0), control: base.axes.control + boost + (special?.delta.control ?? 0) },
-    prizeCents: base.prizeCents + Math.min(ECONOMY.leagueCurve.maxSteps, season - 1) * ECONOMY.leagueCurve.stepCents, ordinal: state.league.totalPlayed };
+    prizeCents, appearanceCents, ordinal: state.league.totalPlayed };
 }
 export function needsSeasonPreparation(state: AthleteState): boolean {
   return state.league.totalPlayed > 0 && state.league.totalPlayed % LOCAL_FIXTURES.length === 0
@@ -149,15 +163,17 @@ export function playLocalFixture(state: AthleteState, fixtureId: FixtureId, nowM
     : change ? previewLocalFixture(state, plan, change.tactic) : baseline;
   const partnerId = draft?.partnerId ?? state.selectedPartnerId;
   const won = match.winner === 'player_pair';
-  const cashCents = won ? fixture.prizeCents : 0;
-  const xp = won ? 36 : 20;
+  const cashCents = leagueMatchPayoutCents(ECONOMY, fixture.id, ordinal, fixture.tier, won);
+  const xp = leagueMatchXp(ECONOMY, fixture.tier, won);
   const ratingDelta = won ? 18 : -Math.min(8, state.league.rating);
   const skillXp = matchSkillExperience(match.events);
   let receipt: CareerMatchReceipt = { skillXp, fixtureId, ordinal, payoutVersion: CURRENT_PAYOUT_VERSION, competitionTier: fixture.tier, competitionName: fixture.name, settledAtMs: nowMs, match, cashCents, xp, ratingDelta };
   const economy = creditCash(state.economy, cashCents, 'local_fixture:' + ordinal + ':' + fixture.id).ledger;
   const partner = PARTNERS_CATALOG[partnerId];
   const chemistry = partner ? { ...state.partnerChemistry, [partner.id]: Math.min(100, (state.partnerChemistry[partner.id] ?? partner.baseChemistry) + 3) } : state.partnerChemistry;
-  const racket = EQUIPMENT_CATALOG[draft?.racketId ?? state.equippedItems.racket]?.racketSpecs;
+  const activeRacketId = draft?.racketId ?? state.equippedItems.racket;
+  const racket = EQUIPMENT_CATALOG[activeRacketId]?.racketSpecs;
+  const tuneMods = racketTuningMatchModifiers(activeRacketId, getRacketTuningLevel(state, activeRacketId));
   const all = [...state.league.results, receipt];
   const evicted = all.length > LEAGUE_HISTORY_LIMIT ? all.shift() : undefined;
   const totalPlayed = ordinal + 1;
@@ -167,7 +183,7 @@ export function playLocalFixture(state: AthleteState, fixtureId: FixtureId, nowM
     perkMastery: settleTechniqueMastery(state, match.events),
     skills: addSkillXp(state.skills, skillXp),
     story:recordPairProgress(state.story,partnerId,'match',won),
-    readiness: applyReadinessDelta(state.readiness, { energy: -18, nutrition: -12, fatigue: Math.max(8, 14 + (racket?.fatiguePerMatchMod ?? 0)), morale: won ? 6 : -2 }),
+    readiness: applyReadinessDelta(state.readiness, { energy: -18, nutrition: -12, fatigue: Math.max(8, 14 + (racket?.fatiguePerMatchMod ?? 0) + tuneMods.fatigueMod), morale: won ? 6 : -2 }),
     reputation: state.reputation + (won ? 2 : 1),
     league: { rating: state.league.rating + ratingDelta, totalPlayed, totalWins: state.league.totalWins + Number(won),
       historyStartRating: state.league.historyStartRating + (evicted?.ratingDelta ?? 0),
@@ -218,9 +234,10 @@ export function isLeagueProgress(value: unknown): value is LeagueProgress {
     recentWins += Number(won);
     const schedule = payoutSchedule(r.payoutVersion);
     if (!schedule) return false;
-    const { leagueCurve, leaguePrize } = schedule;
-    const prize = leaguePrize[f.id] + Math.min(leagueCurve.maxSteps, Math.floor(ordinal / LOCAL_FIXTURES.length)) * leagueCurve.stepCents;
-    if (r.cashCents !== (won ? prize : 0) || r.xp !== (won ? 36 : 20)
+    const tier = r.competitionTier ?? 'local';
+    const expectedCash = leagueMatchPayoutCents(schedule, f.id, ordinal, tier, won);
+    const expectedXp = leagueMatchXp(schedule, tier, won);
+    if (r.cashCents !== expectedCash || r.xp !== expectedXp
         || r.ratingDelta !== (won ? 18 : -Math.min(8, rating))) return false;
     rating += r.ratingDelta;
   }

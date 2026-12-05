@@ -1,5 +1,6 @@
-import { careerFans, signSponsorship } from '../../core/progression/sponsorship';
+import { careerFans, nextSponsorOfferTerms, signSponsorship } from '../../core/progression/sponsorship';
 import { DEVELOPMENT_PROGRAMS, startDevelopment, type DevelopmentProgramId } from '../../core/progression/developmentPrograms';
+import { getRacketClassInfo, tuneRacket } from '../../core/progression/racketTuning';
 import { ARENA_EXCHANGE, COASTAL_EXCHANGE } from '../../core/world/worldJourney';
 import { partnerArt } from '../../game/assets/livingAthleteArt';
 import { create } from 'zustand';
@@ -133,6 +134,7 @@ interface GameStoreState {
   cmdOrderEquipment: (itemId: string) => void;
   cmdCancelDelivery: (orderId: string) => void;
   cmdEquipOwnedItem: (itemId: string) => void;
+  cmdTuneRacket: (racketId: string) => void;
   cmdAllocateAxis: (axis: PrimaryAxisId) => void;
   cmdLearnPerk: (perkId: string) => void;
   cmdEquipPerk: (perkId: string) => void;
@@ -840,6 +842,37 @@ export const useGameStore = create<GameStoreState>((set, get) => ({
     scheduleSave(get, set);
   },
 
+  cmdTuneRacket: (racketId) => {
+    if (isWriteLocked(get)) return;
+    const nowMs = activeClock.now();
+    const res = tuneRacket(processClockTick(get().state, nowMs), racketId);
+    if (res.error || !res.newLevel) {
+      soundFx.playTone('error');
+      get().pushToast(res.error ?? 'Cannot tune racket right now.', 'warn');
+      return;
+    }
+    const item = EQUIPMENT_CATALOG[racketId];
+    const info = getRacketClassInfo(racketId, res.newLevel);
+    set({ state: res.state, nowMs });
+    publishRoomSnapshot(res.state, nowMs, get().roomCameraMode);
+    if (res.milestoneUnlocked) {
+      soundFx.playTone('victory');
+      get().pushCelebration(
+        info.label,
+        `${item?.name ?? racketId} · Lv ${res.newLevel}`,
+        info.traitSummary,
+        'gold',
+      );
+    } else {
+      soundFx.playTone('coin');
+      get().pushToast(
+        `Tuned ${item?.name ?? racketId} to Lv ${res.newLevel} (${formatCashCents(res.costCents ?? 0)})`,
+        'success',
+      );
+    }
+    scheduleSave(get, set, true);
+  },
+
   cmdAllocateAxis: (axis) => {
     if (isWriteLocked(get)) return;
     const res = allocateAxisPoint(get().state, axis);
@@ -1049,12 +1082,18 @@ export const useGameStore = create<GameStoreState>((set, get) => ({
     if (isWriteLocked(get)) return;
     const nowMs = activeClock.now();
     const before = get().state;
+    const offer = nextSponsorOfferTerms(before);
     const state = signSponsorship(processClockTick(before, nowMs), nowMs);
     set({ state, nowMs });
     scheduleSave(get, set, true);
     if (state.sponsorship && state.sponsorship !== before.sponsorship) {
       soundFx.playTone('sponsor');
-      get().pushCelebration('Sponsor Signed', 'Local Sponsorship Active', 'Automatic installments will arrive as your career continues.', 'gold');
+      get().pushCelebration(
+        'Sponsor Signed',
+        `${offer.tierLabel} Active`,
+        `${offer.installments} × ${formatCashCents(offer.installmentCents)} arriving every ${offer.intervalMs / 3_600_000}h.`,
+        'gold',
+      );
     }
   },
 

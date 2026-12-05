@@ -11,6 +11,6 @@ describe('Competition ladder', () => {
     expect(competitionProgress({ ...s, league: { ...league, totalPlayed: 12, totalWins: 7 } }).tier.id).toBe('champion');
     const winless = { ...s, league: { ...league, totalPlayed: 30, totalWins: 0 } };
     expect(competitionProgress(winless).tier.id).toBe('local');
-    expect(nextLocalFixture(winless).axes).toEqual({power:7, agility:7, control:7});
+    expect(nextLocalFixture(winless).axes).toEqual({power:6, agility:6, control:6});
   });
 });

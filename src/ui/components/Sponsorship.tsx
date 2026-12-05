@@ -1,8 +1,13 @@
 import { Handshake, Users } from 'lucide-react';
 import { useGameStore } from '../../application/store/gameStore';
-import { ECONOMY, payoutSchedule } from '../../content/catalogs/economyConfig';
+import { payoutSchedule } from '../../content/catalogs/economyConfig';
 import { formatCashCents } from '../../core/economy/ledger';
-import { canSignSponsorship, careerFans } from '../../core/progression/sponsorship';
+import {
+  canSignSponsorship,
+  careerFans,
+  nextSponsorOfferTerms,
+  sponsorDealInstallmentCents,
+} from '../../core/progression/sponsorship';
 
 export function Sponsorship() {
   const state = useGameStore((s) => s.state);
@@ -10,11 +15,13 @@ export function Sponsorship() {
   if (!state.league.totalPlayed) return null;
   const fans = careerFans(state);
   const deal = state.sponsorship;
-  const terms = ECONOMY.sponsorship;
+  const offer = nextSponsorOfferTerms(state);
   const signedTerms = deal && payoutSchedule(deal.payoutVersion)?.sponsorship;
+  const signedAmount = deal ? sponsorDealInstallmentCents(deal) : offer.installmentCents;
   const eligible = canSignSponsorship(state);
-  const fanPct = Math.min(100, Math.round((fans / Math.max(1, terms.minimumFans)) * 100));
+  const fanPct = Math.min(100, Math.round((fans / Math.max(1, offer.minimumFans)) * 100));
   const activeDeal = Boolean(deal && signedTerms && deal.paidInstallments < signedTerms.installments);
+  const activeIntervalHours = signedTerms ? signedTerms.intervalMs / 3_600_000 : offer.intervalMs / 3_600_000;
 
   return (
     <details
@@ -25,23 +32,23 @@ export function Sponsorship() {
       <summary className="min-h-[44px] flex items-center justify-between gap-2 cursor-pointer text-sm font-semibold">
         <span className="inline-flex items-center gap-1.5 min-w-0">
           <Users className="w-4 h-4 text-[#E8A449] shrink-0" aria-hidden="true" />
-          <span className="truncate">{fans} fans · Local sponsor</span>
+          <span className="truncate">{fans} fans · {offer.tierLabel}</span>
         </span>
         {eligible ? (
           <span className="text-[11px] font-bold text-[#E8A449] shrink-0">Offer ready</span>
         ) : activeDeal && signedTerms && deal ? (
           <span className="text-[11px] font-mono-nums text-[#62BF94] shrink-0">
-            {deal.paidInstallments}/{signedTerms.installments} paid
+            {deal.paidInstallments}/{signedTerms.installments} · {formatCashCents(signedAmount)}
           </span>
         ) : (
           <span className="text-[11px] font-mono-nums text-[#B5ABA0] shrink-0">
-            {fans}/{terms.minimumFans} fans
+            {fans}/{offer.minimumFans} fans
           </span>
         )}
       </summary>
       <div className="pb-3 flex flex-col gap-2 text-xs text-[var(--padel-paper)]">
         {/* Fan momentum meter */}
-        {fans < terms.minimumFans && (
+        {fans < offer.minimumFans && (
           <div>
             <div className="h-1.5 rounded-full bg-[#121B22] overflow-hidden">
               <div
@@ -50,7 +57,7 @@ export function Sponsorship() {
               />
             </div>
             <p className="mt-1 text-[11px] text-[#C6BCB0]">
-              Earn {terms.minimumFans} fans and win a league fixture to unlock your local club sponsor.
+              Earn {offer.minimumFans} fans and win a league fixture to unlock your {offer.tierLabel.toLowerCase()}.
             </p>
           </div>
         )}
@@ -59,12 +66,18 @@ export function Sponsorship() {
         {deal && signedTerms && (
           <div className="rounded-lg bg-[#121B22] border border-[#FFE8C8]/10 p-2">
             <div className="flex items-center justify-between text-[11px] mb-1.5">
-              <span className="font-semibold text-[#F5EFE6]">Sponsor payout track</span>
+              <span className="font-semibold text-[#F5EFE6]">
+                {formatCashCents(signedAmount)} every {activeIntervalHours}h
+              </span>
               <span className="font-mono-nums text-[#62BF94]">
-                {deal.paidInstallments}/{signedTerms.installments} installments paid
+                {deal.paidInstallments}/{signedTerms.installments} paid
               </span>
             </div>
-            <div className="grid grid-cols-4 gap-1" aria-hidden="true">
+            <div
+              className="grid gap-1"
+              style={{ gridTemplateColumns: `repeat(${signedTerms.installments}, minmax(0, 1fr))` }}
+              aria-hidden="true"
+            >
               {Array.from({ length: signedTerms.installments }).map((_, idx) => (
                 <div
                   key={idx}
@@ -86,15 +99,15 @@ export function Sponsorship() {
             >
               <Handshake className="w-4 h-4 shrink-0" aria-hidden="true" />
               <span>
-                Sign local sponsor · {terms.installments} × {formatCashCents(terms.installmentCents)}
+                Sign {offer.tierLabel.toLowerCase()} · {offer.installments} × {formatCashCents(offer.installmentCents)}
               </span>
             </button>
             <p className="text-[11px] text-[#C6BCB0]">
-              An installment arrives every {terms.intervalMs / 3_600_000} hours automatically — including while you&apos;re away.
+              {formatCashCents(offer.totalCents)} total over {(offer.installments * offer.intervalMs) / 3_600_000}h — arrives automatically while you play or step away.
             </p>
           </>
         ) : (
-          fans >= terms.minimumFans && (
+          fans >= offer.minimumFans && (
             <p className="text-[11px] text-[#C6BCB0]">
               After the deal pays out, one more league win earns a fresh renewal offer.
             </p>

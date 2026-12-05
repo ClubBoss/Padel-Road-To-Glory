@@ -1,6 +1,7 @@
 import { CURRENT_PAYOUT_VERSION, ECONOMY, payoutSchedule } from '../../content/catalogs/economyConfig';
 import {EQUIPMENT_CATALOG,PARTNERS_CATALOG} from '../../content/catalogs/gameCatalog';
 import {settleTechniqueMastery} from '../builds/mastery';
+import {getRacketTuningLevel,racketTuningMatchModifiers} from '../progression/racketTuning';
 import {recordPairProgress} from '../world/pairHistory';
 import {creditCash} from '../economy/ledger';
 import {addCareerXp,addSkillXp} from '../engine';
@@ -95,13 +96,14 @@ export function playCup(s:AthleteState,season:number,round:number,nowMs:number,p
  const skillXp=matchSkillExperience(match.events);
  const receipt:CupReceipt={skillXp,season,round:round as 0|1|2,tier:e.tier??'regional',match,payoutVersion:CURRENT_PAYOUT_VERSION,cashCents:champion?cupPrize(e.tier):0,xp:won?36:20,settledAtMs:nowMs};
  const partner=PARTNERS_CATALOG[s.selectedPartnerId],racket=EQUIPMENT_CATALOG[s.equippedItems.racket]?.racketSpecs;
+ const tuneMods=racketTuningMatchModifiers(s.equippedItems.racket,getRacketTuningLevel(s,s.equippedItems.racket));
  const next:AthleteState={...s,...addCareerXp(s.careerLevel,s.careerXp,s.unspentAxisPoints,receipt.xp),
    economy:creditCash(s.economy,receipt.cashCents,(e.tier==='elite'?'elite_cup:':'regional_cup:')+season+':'+round).ledger,
    reputation:s.reputation+(won?2:1),
    perkMastery:settleTechniqueMastery(s,match.events),
    skills:addSkillXp(s.skills,skillXp),
    partnerChemistry:partner?{...s.partnerChemistry,[partner.id]:Math.min(100,(s.partnerChemistry[partner.id]??partner.baseChemistry)+3)}:s.partnerChemistry,
-   readiness:applyReadinessDelta(s.readiness,{energy:-18,nutrition:-12,fatigue:Math.max(8,14+(racket?.fatiguePerMatchMod??0)),morale:won?6:-2}),
+   readiness:applyReadinessDelta(s.readiness,{energy:-18,nutrition:-12,fatigue:Math.max(8,14+(racket?.fatiguePerMatchMod??0)+tuneMods.fatigueMod),morale:won?6:-2}),
    story:{...recordPairProgress(s.story,s.selectedPartnerId,'match',won),cup:{...p,titles:p.titles+Number(champion),finals:p.finals+Number(won&&round===cupRoundCount(e.tier)-2),eliteTitles:(p.eliteTitles??0)+Number(champion&&e.tier==='elite'),latest:{...e,results:[...e.results,receipt]}}}};
  return {state:{...next,discovery:syncDiscoveryState(next)},receipt};
 }

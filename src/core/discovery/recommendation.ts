@@ -114,26 +114,14 @@ function selectCandidateRecommendation(
     };
   }
 
-  // 3. Minute-0 / First Step (preserve id 'first_work_shift' for invariants while inviting instant padel play via alternatives)
-  if (state.story.completedWorkShifts === 0 && state.story.completedTrainingSessions === 0 && state.league.totalPlayed === 0) {
-    return {
-      id: 'first_work_shift',
-      eyebrow: 'Day One · Your Career Begins',
-      title: 'Earn Racket Cash — or Hit the Court',
-      detail: `Work a quick cafe shift for ${formatCashCents(computeExpectedWorkPayCents(state, 'work_cafe_shift'))}, or jump right into a free padel drill below to unlock your first match.`,
-      ctaLabel: 'Cafe Shift (24s)',
-      command: { type: 'start_activity', activityId: 'work_cafe_shift' },
-    };
-  }
-
-  // 4. First Technical Training Drill
+  // 3. Minute-0 / First Step (W18 Sport-First H49: open with padel court drills, keep Cafe Shift optional)
   if (state.story.completedTrainingSessions === 0 && state.league.totalPlayed === 0 && !isFeatureUnlocked(state, 'court_preview')) {
     return {
       id: 'first_wall_drills',
-      eyebrow: 'Step Onto Court · Free',
-      title: 'Solo Wall Rally Drills',
-      detail: 'Warm up your racket touch and open the Doubles Court for your first match.',
-      ctaLabel: 'Warm Up (16s)',
+      eyebrow: 'Day One · Step Onto Court',
+      title: 'Warm Up on the Practice Wall',
+      detail: 'Run a quick 16s free drill to sharpen touch and open your first Doubles League match & Pro Shop.',
+      ctaLabel: 'Wall Drills (16s)',
       command: { type: 'start_activity', activityId: 'train_wall_drills' },
     };
   }
@@ -281,6 +269,9 @@ export function selectIdleAlternatives(state: AthleteState, primary: PrimaryReco
     addActivity('train_wall_drills', 'Hit the Court (16s)', state.league.totalPlayed === 0 && !isFeatureUnlocked(state, 'court_preview') ? 'Free drill · unlocks first match' : 'Free drill · sharpens Control');
     addActivity('train_strength_circuit', 'Power Circuit (22s)', 'Free drill · stronger smashes');
     addActivity('train_park_run', 'Seaside Run (20s)', 'Free drill · quicker court cover');
+  } else if (primary.id === 'first_wall_drills') {
+    addActivity('train_strength_circuit', 'Power Circuit (22s)', 'Free drill · stronger smashes');
+    addActivity(earnId, 'Optional Cafe Shift', `Earn ${formatCashCents(computeExpectedWorkPayCents(state, earnId))} anytime`);
   } else {
     addActivity('train_wall_drills', 'Technique', 'Build control for free');
     addActivity('train_park_run', 'Footwork', 'Build defensive agility');

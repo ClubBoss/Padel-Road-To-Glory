@@ -2,7 +2,7 @@ import { partnerMilestone, PARTNER_DRILLS, SOCIAL_RECOVERY } from '../../core/wo
 import { ACTIVITIES_CATALOG } from '../../content/catalogs/gameCatalog';
 import { coachAdvice, relationshipLabel } from '../../core/world/npcAdvice';
 import { canStartActivity } from '../../core/engine';
-import { Check, Package, ShoppingBag } from 'lucide-react';
+import { Check, Package, ShoppingBag, Wrench } from 'lucide-react';
 import { useState } from 'react';
 import { WorldJourney } from '../components/WorldJourney';
 import { TownMap } from '../components/TownMap';
@@ -15,6 +15,14 @@ import {
 import { canOrderEquipment, hasActiveDeliveryForItem } from '../../core/delivery/delivery';
 import { formatCashCents, getDiscretionaryCashCents } from '../../core/economy/ledger';
 import { previewEquipmentInstall } from '../../core/progression/effects';
+import { getPartnerGrowth } from '../../core/progression/partnerGrowth';
+import {
+  canTuneRacket,
+  getRacketClassInfo,
+  getRacketTuningLevel,
+  hasWorkshopDiscount,
+  racketMaxTuningLevel,
+} from '../../core/progression/racketTuning';
 import { getEquipmentThumbnailUrl } from '../../game/assets/spriteCatalog';
 import { ArchetypeBadge } from '../components/ArchetypeBadge';
 import { NpcPortrait } from '../components/NpcPortrait';
@@ -30,6 +38,7 @@ export function WorldScreen() {
   const cmdOrderEquipment = useGameStore((s) => s.cmdOrderEquipment);
   const cmdCancelDelivery = useGameStore((s) => s.cmdCancelDelivery);
   const cmdEquipOwnedItem = useGameStore((s) => s.cmdEquipOwnedItem);
+  const cmdTuneRacket = useGameStore((s) => s.cmdTuneRacket);
   const cmdSelectPartner = useGameStore((s) => s.cmdSelectPartner);
   const startActivity = useGameStore(s => s.cmdStartActivity);
   const navigate = useGameStore(s => s.setActiveTab);
@@ -263,6 +272,56 @@ export function WorldScreen() {
                     </p>
                   )}
 
+                  {item.racketSpecs && owned && (() => {
+                    const lv = getRacketTuningLevel(state, item.id);
+                    const maxLv = racketMaxTuningLevel(item.id);
+                    const cls = getRacketClassInfo(item.id, lv);
+                    const tuneCheck = canTuneRacket(state, item.id);
+                    const discounted = hasWorkshopDiscount(state, item.id);
+                    const pct = Math.round((lv / Math.max(1, maxLv)) * 100);
+                    return (
+                      <div
+                        data-testid={`racket-tuning-${item.id}`}
+                        className="rounded-xl padel-inset border border-[var(--padel-sand)]/25 p-2.5 flex flex-col gap-2"
+                      >
+                        <div className="flex items-center justify-between gap-2 text-xs">
+                          <span className="font-bold text-[#F7D496]">
+                            {cls.label} · Lv {lv}/{maxLv}
+                          </span>
+                          {cls.nextMilestoneLevel ? (
+                            <span className="text-[11px] text-[#C6BCB0]">
+                              Next: {cls.nextMilestoneLabel} (Lv {cls.nextMilestoneLevel})
+                            </span>
+                          ) : (
+                            <span className="text-[11px] font-bold text-[#62BF94]">Max class</span>
+                          )}
+                        </div>
+                        <div className="h-1.5 w-full rounded-full bg-[#0E171C] overflow-hidden">
+                          <div
+                            className="h-full rounded-full bg-[#E8A449] transition-all duration-300"
+                            style={{ width: `${pct}%` }}
+                          />
+                        </div>
+                        <p className="text-[11px] text-[#C6BCB0] leading-snug">{cls.traitSummary}</p>
+                        {tuneCheck.costCents !== null && (
+                          <button
+                            type="button"
+                            data-testid={`tune-racket-${item.id}`}
+                            disabled={!tuneCheck.allowed}
+                            onClick={() => cmdTuneRacket(item.id)}
+                            className="min-h-[44px] w-full rounded-xl padel-cta-gold disabled:opacity-45 px-3 text-xs font-bold inline-flex items-center justify-center gap-1.5"
+                          >
+                            <Wrench className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
+                            <span>
+                              Tune to Lv {lv + 1} · {formatCashCents(tuneCheck.costCents)}
+                              {discounted ? ' (25% off)' : ''}
+                            </span>
+                          </button>
+                        )}
+                      </div>
+                    );
+                  })()}
+
                   <div className="flex items-center justify-end pt-0.5">
                     {equipped ? (
                       <span className="inline-flex items-center gap-1.5 text-xs font-bold text-[#62BF94]">
@@ -324,6 +383,7 @@ export function WorldScreen() {
             const paired = state.selectedPartnerId === partner.id;
             const chem = state.partnerChemistry[partner.id] ?? partner.baseChemistry;
             const progress=partnerMilestone(state,partner.id);
+            const growth = getPartnerGrowth(state, partner.id);
             const drill=PARTNER_DRILLS[partner.id]!;
             return (
               <article
@@ -340,11 +400,27 @@ export function WorldScreen() {
                       <ArchetypeBadge archetype={partner.archetype} compact />
                     </div>
                   </div>
-                  <span className="text-[11px] font-mono-nums text-[#62BF94] shrink-0">
-                    Chem {chem}/100
-                  </span>
+                  <div className="text-right shrink-0">
+                    <div className="text-[11px] font-mono-nums text-[#62BF94]">Chem {chem}/100</div>
+                    <div className="text-[10px] font-bold text-[#F7D496]">{growth.rankLabel}</div>
+                  </div>
                 </div>
                 <div className="flex items-center gap-2"><div className="h-2 flex-1 rounded-full bg-[#0e171c] border border-[var(--padel-line)]/35" role="meter" aria-label={partner.name + " chemistry"} aria-valuemin={0} aria-valuemax={100} aria-valuenow={chem}><div className="h-full rounded-full bg-[#62BF94]" style={{width: chem + "%"}}/></div><span className="text-xs text-[#62BF94]">{relationshipLabel(state, partner.id)}</span></div>
+                <div className="flex items-center justify-between gap-2 text-[11px] font-mono-nums text-[#D4C9BC] rounded-lg padel-inset border px-2.5 py-1.5">
+                  <span>
+                    PWR {growth.effectiveAxes.power} · AGI {growth.effectiveAxes.agility} · CTL {growth.effectiveAxes.control}
+                  </span>
+                  {growth.rank > 0 ? (
+                    <span className="text-[#62BF94] font-bold">
+                      +{growth.bonusAxes.power + growth.bonusAxes.agility + growth.bonusAxes.control} earned
+                    </span>
+                  ) : (
+                    <span className="text-[#B5ABA0]">Rank 0/4</span>
+                  )}
+                </div>
+                {growth.nextMilestoneHint && (
+                  <p className="text-[11px] text-[#C6BCB0] leading-snug">{growth.nextMilestoneHint}</p>
+                )}
                 <details><summary className="min-h-[44px] flex items-center cursor-pointer text-xs text-[var(--padel-sand)]">Playing style &amp; availability</summary><p className="text-xs text-[#C6BCB0] leading-snug">{partner.synergyTip}</p><p className="mt-1 text-xs text-[var(--padel-muted)]">{partner.availabilityNote}</p></details>
                 {state.league.totalPlayed>0&&<details data-testid={'pair-history-'+partner.id} className="rounded-lg padel-inset border px-2">
                   <summary className="min-h-[44px] flex items-center cursor-pointer text-xs font-semibold">Shared career · {progress.played} matches</summary>

@@ -1,4 +1,6 @@
 import { EQUIPMENT_CATALOG, PARTNERS_CATALOG } from '../../content/catalogs/gameCatalog';
+import { getPartnerGrowth } from '../progression/partnerGrowth';
+import { getRacketTuningLevel, racketTuningMatchModifiers } from '../progression/racketTuning';
 import { CONTEXT_SKILL } from './matchExperience';
 import { evaluateReturnSetup, openingTransition, returnSetupAdvantage } from './returnSetup';
 import { selectTechniqueActivation } from '../builds/activationChoice';
@@ -55,15 +57,18 @@ export function simulatePracticeMatch(state: AthleteState, seed: string, opponen
   const openingRng = new Mulberry32Rng(seed + ':return-v1');
   const transitionRng = new Mulberry32Rng(seed + ':transition-v1');
   const partner = PARTNERS_CATALOG[state.selectedPartnerId] ?? PARTNERS_CATALOG.partner_mateo!;
-  const racket = EQUIPMENT_CATALOG[state.equippedItems.racket]?.racketSpecs;
+  const partnerAxes = getPartnerGrowth(state, partner.id).effectiveAxes;
+  const racketId = state.equippedItems.racket;
+  const racket = EQUIPMENT_CATALOG[racketId]?.racketSpecs;
+  const tuneMods = racketTuningMatchModifiers(racketId, getRacketTuningLevel(state, racketId));
   const chemistry = state.partnerChemistry[partner.id] ?? partner.baseChemistry;
   const natural = state.preferredSide !== partner.preferredSide;
   const ready = (state.readiness.energy + state.readiness.nutrition + state.readiness.morale) / 3;
   const condition = (ready - 65) / 30 - state.readiness.fatigue / 65;
   const equipment: PrimaryAxes = {
-    power: (racket?.powerMod ?? 0) / 10,
-    agility: (racket?.maneuverabilityMod ?? 0) / 10,
-    control: (racket?.controlMod ?? 0) / 10,
+    power: (racket?.powerMod ?? 0) / 10 + tuneMods.axes.power,
+    agility: (racket?.maneuverabilityMod ?? 0) / 10 + tuneMods.axes.agility,
+    control: (racket?.controlMod ?? 0) / 10 + tuneMods.axes.control,
   };
   const rivals = opponent?.axes ?? { power: 6, agility: 6, control: 6 };
   const events: MatchScoreEvent[] = [];
@@ -79,18 +84,18 @@ export function simulatePracticeMatch(state: AthleteState, seed: string, opponen
     const servingPair = tie ? tiebreakServer(server, p + o) : server;
     const pointPlan = gp + go >= 2 ? tacticalShift ?? plan : plan;
     const planned = chooseRallyContext(rng, pointPlan);
-    const fatigue = index / 95 * (1 + (racket?.fatiguePerMatchMod ?? 0) / 20);
+    const fatigue = index / 95 * (1 + ((racket?.fatiguePerMatchMod ?? 0) + tuneMods.fatigueMod) / 20);
     // Errors are an actual outcome branch, not a decorative label after selecting a winner.
-    const effectiveControl = (state.axes.control + equipment.control + condition) * 0.55 + partner.axes.control * 0.45;
-    const playerErrorChance = clamp(0.08 + (6 - effectiveControl) * 0.009 + fatigue * 0.012, 0.025, 0.22);
+    const effectiveControl = (state.axes.control + equipment.control + condition) * 0.55 + partnerAxes.control * 0.45;
+    const playerErrorChance = clamp(0.08 + (6 - effectiveControl) * 0.009 + fatigue * 0.012 + tuneMods.errorFloorMod, 0.02, 0.22);
     const rivalErrorChance = clamp(0.075 + (6 - rivals.control) * 0.009, 0.025, 0.18);
     const errorRoll = rng.next();
     const forcedWinner: Pair | undefined = errorRoll < playerErrorChance ? 'opponent_pair'
       : errorRoll < playerErrorChance + rivalErrorChance ? 'player_pair' : undefined;
     // Only extended non-error exchanges receive an evaluated opening return.
-    const pairAxes: PrimaryAxes = {power: (state.axes.power+equipment.power+partner.axes.power)/2,
-      agility: (state.axes.agility+equipment.agility+partner.axes.agility)/2,
-      control: (state.axes.control+equipment.control+partner.axes.control)/2};
+    const pairAxes: PrimaryAxes = {power: (state.axes.power+equipment.power+partnerAxes.power)/2,
+      agility: (state.axes.agility+equipment.agility+partnerAxes.agility)/2,
+      control: (state.axes.control+equipment.control+partnerAxes.control)/2};
     const opening = !forcedWinner && planned!=='serve' ? evaluateReturnSetup(servingPair,pairAxes,rivals,condition,fatigue,openingRng.next()) : undefined;
     const transition = opening && planned!=='serve' ? openingTransition(opening,planned,transitionRng.next()) : undefined;
     const returnSetup = opening && transition ? {...opening,transition} : undefined;
@@ -103,9 +108,12 @@ export function simulatePracticeMatch(state: AthleteState, seed: string, opponen
       ? (state.preferredSide === 'left' ? 0.7 : 0.5)
       : context === 'glass_return' || context === 'lob'
         ? (state.preferredSide === 'right' ? 0.7 : 0.5) : 0.6;
-    let advantage = heroShare * (hero + condition - fatigue) + (1 - heroShare) * weighted(partner.axes, weights)
+    let advantage = heroShare * (hero + condition - fatigue) + (1 - heroShare) * weighted(partnerAxes, weights)
       - weighted(rivals, { power: weights.agility, agility: weights.power, control: weights.control }) + (chemistry - 45) / 65 + (natural ? 0.15 : -0.35);
     if (context === 'serve') advantage += servingPair === 'player_pair' ? 1.2 : -1.2;
+    // Qualitative racket class milestone effects (Lv 6 / Lv 10)
+    if (tuneMods.overheadBonus > 0 && (context === 'smash' || context === 'vibora')) advantage += tuneMods.overheadBonus;
+    if (tuneMods.changeoverBonus > 0 && gp + go >= 2 && tacticalShift) advantage += tuneMods.changeoverBonus;
     // Attack challenges opponent coverage; retrieval challenges opponent power.
     if (pointPlan === 'net_pressure') advantage += a === 'power' ? 0.25 : -0.15;
     if (pointPlan === 'patient_defense') advantage += a === 'agility' ? 0.25 : -0.15;

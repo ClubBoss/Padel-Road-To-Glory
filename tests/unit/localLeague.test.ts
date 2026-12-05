@@ -86,12 +86,14 @@ it('migrates a V2 receipt exactly, keeping rewards and existing replay', () => {
 it('keeps legacy receipts under their original payout schedule and rejects an unknown schedule', () => {
   const played = playLocalFixture(initial(), 'court_opening', 2000, 0);
   const receipt = played.receipt!;
-  expect(receipt.payoutVersion).toBe(1);
-  const leagueWith = (payoutVersion: number | undefined) => ({
-    ...played.state.league, results: [{ ...receipt, payoutVersion }],
+  expect(receipt.payoutVersion).toBe(2);
+  const won = receipt.match.winner === 'player_pair';
+  const legacyV1Receipt = { ...receipt, payoutVersion: undefined, cashCents: won ? 1800 : 0, xp: won ? 36 : 20 };
+  const leagueWith = (r: typeof receipt) => ({
+    ...played.state.league, results: [r],
   });
-  expect(isLeagueProgress(leagueWith(undefined))).toBe(true);
-  expect(isLeagueProgress(leagueWith(999))).toBe(false);
-  const legacy = { ...played.state, league: leagueWith(undefined) };
+  expect(isLeagueProgress(leagueWith(legacyV1Receipt))).toBe(true);
+  expect(isLeagueProgress(leagueWith({ ...receipt, payoutVersion: 999 }))).toBe(false);
+  const legacy = { ...played.state, league: leagueWith(legacyV1Receipt) };
   expect(parseAndVerifyEnvelope(serializeEnvelope(legacy, 2000)).state?.economy).toEqual(legacy.economy);
 });

@@ -3,6 +3,7 @@ import {createInitialAthleteState,selectPartner} from '../../src/core/engine';
 import {enterCup,playCup,cupFinished,cupEntryAvailable,eliteQualified,cupBlocker,cupRoundCount} from '../../src/core/match/regionalCup';
 import {parseAndVerifyEnvelope,serializeEnvelope} from '../../src/adapters/storage/saveStorage';
 import type {AthleteState} from '../../src/core/types';
+import {ECONOMY} from '../../src/content/catalogs/economyConfig';
 function eligible(seed:number):AthleteState{
  // Qualification fixture: use a coherent empty history only for the qualification gate test; integration below uses actual league receipts.
  return {...createInitialAthleteState('cafe_runner',1000+seed),careerStarted:true};
@@ -77,7 +78,7 @@ describe('Champions Cup progression',()=>{
    for(let i=0;i<3;i++){
     s={...s,readiness:{energy:100,nutrition:100,morale:100,fatigue:0}};
     const r=playCup(s,4,i,4000+i);expect(r.receipt).toBeDefined();s=r.state;
-    expect(r.receipt!.cashCents).toBe(i===2&&r.receipt!.match.winner==='player_pair'?16000:0);
+    expect(r.receipt!.cashCents).toBe(i===2&&r.receipt!.match.winner==='player_pair'?ECONOMY.cupPrize.elite:0);
     const restored=parseAndVerifyEnvelope(serializeEnvelope(s,5000)).state;expect(restored).not.toBeNull();s=restored!;
     if(cupFinished(s.story.cup!.latest))break;
    }

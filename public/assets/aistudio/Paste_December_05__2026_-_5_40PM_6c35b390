@@ -1,0 +1,815 @@
+PADEL: ROAD TO GLORY
+
+W18 — INCREMENTAL ECONOMY & PROGRESSION MASTERCLASS
+
+0. Mission and authoritative baseline
+
+Continue autonomously from the complete W17 implementation.
+
+Repository:
+https://github.com/ClubBoss/Padel-Road-To-Glory
+
+Independently verified main checkpoint:
+ce38b69ceae68e014aeb79f218aa1a43c607e42a
+
+W16.1 ancestor:
+fa2379628c9668202d03e7ae985792cd17022289
+
+W17 has been synchronized to GitHub. Remote CI remains unconfirmed.
+
+Preserve all accumulated W01–W17 functionality, original artwork, match presentation, accessibility improvements, deterministic simulation, and existing valid saves.
+
+This wave is substantially broader than tuning the current economy.
+
+We must determine whether the current economic and progression architecture is the best foundation for a genuinely enjoyable, relaxing incremental sports RPG.
+
+Do not assume that the current architecture, the owner’s hypotheses, or previous AI recommendations are correct.
+
+Challenge assumptions independently.
+
+1. Fundamental product objective
+
+We want players to enjoy developing their athlete without feeling that playing the game is another job.
+
+The desired experience combines:
+
+* The satisfaction of incremental games.
+* The sporting identity and specialization depth of Punch Club.
+* The anticipation of overcoming strong opponents in idle battlers.
+* The relaxed pace of cozy games.
+* Meaningful permanent progression.
+* A coherent active and passive development cycle.
+
+A player should be able to:
+
+* Open the game for a few minutes.
+* Immediately understand their next meaningful objective.
+* Enjoy a match or make a useful improvement.
+* See their athlete becoming stronger.
+* Invest accumulated resources.
+* Anticipate the next major milestone.
+* Leave without anxiety or mandatory maintenance.
+* Return to meaningful progress.
+
+The player must not feel obligated to manage a collection of meters, jobs, schedules, or employees.
+
+Strategic depth should remain available but optional.
+
+Our priority is enjoyment, not realism for its own sake.
+
+2. Execute W18 as four connected stages
+
+W18.A — Deep research and economic architecture audit.
+
+W18.B — Reversible comparative gameplay and economy prototypes.
+
+W18.C — Implementation of the strongest supported coherent model.
+
+W18.D — Mathematical balancing and integrated validation.
+
+Do not stop after research, a design document, or the first successful prototype.
+
+Complete every stage that can safely proceed within the established product boundaries.
+
+3. W18.A — Research successful incremental systems
+
+Investigate actual mechanics from relevant games, including:
+
+* Tap Titans 2.
+* Idle Slayer.
+* Idle Champions.
+* Idle Hero TD and comparable idle battlers.
+* AdVenture Capitalist.
+* Clicker Heroes.
+* Melvor Idle.
+* Punch Club and Punch Club 2.
+* New Star Soccer.
+* Relevant Kairosoft sports games.
+* Successful incremental games with upgrade thresholds and qualitative milestones.
+
+Study Anthony Pecorella’s Math of Idle Games materials and relevant incremental economy design literature.
+
+Investigate:
+
+* Resource generators.
+* Resource production per unit of time.
+* Reinvestment cycles.
+* Upgrade cost growth.
+* Production growth.
+* Marginal return on investment.
+* Multiplicative versus additive progression.
+* Level thresholds such as 10, 25, 50 and similar milestones.
+* Qualitative transformations at upgrade thresholds.
+* Ordinary encounter farming.
+* Boss progression barriers.
+* Active versus passive gameplay.
+* Offline income.
+* Offline skill progression.
+* Unlock pacing.
+* Multiple viable investment paths.
+* Long-term economic sustainability.
+* Inflation and runaway compounding.
+* Waiting, grind and player fatigue.
+* Reasons players voluntarily return.
+
+Distinguish verified reference mechanics, design interpretations and speculative recommendations.
+
+Do not fabricate source links or claim to have personally played reference games.
+
+Do not blindly import prestige resets, exponential scaling, endless farming or monetization-driven friction into our finite sporting career.
+
+4. Independently audit the existing economy
+
+Map the complete current economic architecture.
+
+Identify all:
+
+* Income sources.
+* Cash sinks.
+* Equipment costs and benefits.
+* Housing costs and benefits.
+* Training costs and progression.
+* Match rewards.
+* Season rewards.
+* Sponsorship contracts.
+* Fan progression.
+* Development programs.
+* Attribute growth.
+* Partner chemistry and capabilities.
+* Rival scaling.
+* Recovery requirements.
+* Time-based activities.
+* Offline limits.
+* Unlock conditions.
+
+Determine which systems actually create meaningful decisions and which primarily create friction.
+
+Investigate whether the current relationship between active earnings and passive income makes background development practically irrelevant.
+
+Historically, a cafe shift could generate $30 in 24 seconds while an early sponsorship installment provided $12 after six hours.
+
+Verify the actual current values.
+
+Do not assume that technically available passive income is meaningful incremental progression.
+
+Measure affordability in terms of useful upgrades, not merely accumulated cash.
+
+5. Compare four fundamentally different economic models
+
+Model A — W17 control
+
+The existing Sport-First Rival-Driven Cozy RPG.
+
+Discrete equipment purchases, active matches, training, optional work, bounded coaching and existing sponsorship installments.
+
+Preserve this as the control.
+
+Model B — Incremental Sports RPG
+
+Keep active sporting matches but introduce a more continuous investment progression structure.
+
+Potential elements:
+
+* Equipment upgrade levels.
+* Frequent affordable improvements.
+* Qualitative milestone transformations.
+* Athlete development investments.
+* Meaningful specialization.
+* Stronger links between sporting performance and future opportunities.
+
+Determine whether this creates more satisfying progression than the existing equipment catalog.
+
+Model C — Sports Idle Battler
+
+Investigate an alternative inspired by games in which ordinary opponents generate resources and stronger bosses block progression.
+
+Potential loop:
+
+Ordinary sporting encounters → resource generation → reinvestment → stronger athlete and pair → champion challenge → next competitive level.
+
+Investigate whether ordinary encounters could operate automatically while important rival challenges remain deliberate player decisions.
+
+This is an explicitly unapproved production hypothesis.
+
+You may evaluate it through an isolated disposable simulator, non-production experimental mode, or reversible prototype with no access to canonical saves or production reward settlement.
+
+Do not integrate automatic match farming, auto-restart or unattended competitive progression into the canonical game without a separate owner decision.
+
+If this model outperforms the others, preserve the evidence and provide a recommendation.
+
+Continue with other independent work rather than silently crossing the established boundary.
+
+Model D — Contract-Driven Incremental RPG
+
+Active sporting achievements unlock progressively more valuable sports-related income opportunities.
+
+Possible sources:
+
+* Club support.
+* Athletic contracts.
+* Earned sponsorship.
+* Sporting reputation.
+* Appropriate club activities.
+
+Income and offline development fund permanent athlete improvements.
+
+New competitive achievements unlock better opportunities.
+
+Investigate whether this produces a satisfying incremental rhythm without devaluing active matches.
+
+Compare coherent combinations of Models B and D, and other justified combinations.
+
+Do not assume that a hybrid is automatically superior.
+
+6. H51 — Incremental equipment progression
+
+The current shop primarily uses discrete purchases of individual equipment items.
+
+The owner proposed an alternative:
+
+Rather than constantly replacing a racket, players invest resources into its development. At meaningful upgrade thresholds, the racket undergoes a qualitative class transformation.
+
+Compare at least three equipment structures:
+
+A. Current discrete equipment purchases.
+
+B. Continuous upgrade levels with periodic class transformations.
+
+C. A hybrid system with meaningful equipment families and incremental development within each family.
+
+Potential equipment families could emphasize power, control, maneuverability or balanced performance.
+
+Potential milestone levels include 10, 25, 50 and 100.
+
+These are illustrative candidates, not approved values.
+
+Investigate:
+
+* Frequency of affordable improvements.
+* Time to next milestone.
+* Visual evolution.
+* Equipment identity.
+* Actual sporting effects.
+* Meaningful trade-offs.
+* Switching equipment.
+* Transfer or preservation of previous investment.
+* Risk of trapping players in an inferior build.
+* Risk of a universally optimal equipment family.
+* Long-term cost growth.
+* Compatibility with existing inventory and delivery systems.
+* Existing save migration.
+
+Qualitative milestones should provide meaningful changes, not merely arbitrary percentage bonuses.
+
+Do not add an equipment rarity system, new currencies or crafting layers without strong evidence that they improve the core experience.
+
+Do not introduce levels into every existing object simply to increase the number of upgrade buttons.
+
+7. H52 — Reinvestment and resource generation
+
+This is a central research question.
+
+In conventional idle battlers, defeating ordinary enemies generates resources. The player reinvests those resources to increase combat effectiveness and future earnings.
+
+Determine what the natural equivalent is in Padel.
+
+Investigate:
+
+* Active ordinary match earnings.
+* Earned club contracts.
+* Sponsorship installments.
+* Performance-linked opportunities.
+* Appropriate sports-related work.
+* Offline development.
+* Isolated experimental automatic ordinary encounters.
+
+Compare income structures under equivalent earning opportunities and starting conditions.
+
+Evaluate whether player investments should improve:
+
+* Sporting performance.
+* Training efficiency.
+* Access to better contracts.
+* Meaningful development convenience.
+* Sustainable future earning opportunities.
+
+Avoid turning the game into an academy, employee-management or club-ownership tycoon unless comparative evidence establishes exceptional value and the owner separately approves the concept.
+
+The helper/manager progression loop found in business idle games is a reference analogy, not authorization to introduce employees.
+
+Use one coherent primary economic loop.
+
+Avoid passive income generating unlimited additional passive income without sporting achievements.
+
+Evaluate earned finite entitlements, frontier-based limits, capped income, and sustainable reinvestment.
+
+Distinguish legitimate growth in productivity from uncontrolled exponential compounding.
+
+8. Revisit H42–H50 as connected systems
+
+H42 — Rival progression
+
+The current three-rival circuit ladder is primarily derived from the existing league schedule.
+
+The next fixture advances after a match regardless of victory or defeat.
+
+Therefore, current showcase opponents are not equivalent to actual idle-battler bosses.
+
+Compare:
+
+* Existing calendar-driven progression.
+* Named optional rival milestones.
+* Victory-gated champion challenges.
+* Regular opponents used for preparation before a champion rematch.
+
+Determine whether victory-gated milestones improve anticipation or create frustrating progression walls.
+
+Avoid irreversible restrictions, compulsory repetitive grinding, and career softlocks.
+
+H43 — Defeat and comeback
+
+Preserve the existing Comeback Playbook and free sparring where useful.
+
+Verify that advice derives from actual causal match evidence, rather than misleading post-hoc explanations.
+
+Compare different comeback paths.
+
+Losing must not make continued development financially impossible.
+
+Avoid rewarding deliberate loss farming.
+
+H44 — Tactical decisions
+
+Retain meaningful optional tactical choices.
+
+Investigate whether frequent tactical interactions improve enjoyment or create excessive attention demands.
+
+Compare fixed-partner, hands-off, tactical and counter-picking approaches.
+
+Do not equate more decisions with better gameplay.
+
+H45 — Match duration and significance
+
+Compare shorter ordinary encounters with more significant championship encounters.
+
+Evaluate different scoring formats separately from playback acceleration.
+
+A faster playback setting is not necessarily equivalent to a better match format.
+
+Investigate 1x, 1.5x, 2x, 4x and highlights where appropriate.
+
+Preserve optional relaxed viewing.
+
+Do not require every casual match to consume several minutes.
+
+H46 — Direct controls
+
+Keep reflex-based controls deferred for this wave unless compelling contrary evidence emerges.
+
+Do not divert substantial engineering effort into arcade gameplay.
+
+H47 — Maintenance
+
+Reconsider the actual gameplay value of underlying energy, nutrition, fatigue, morale, recovery and scheduling requirements.
+
+W16 and W17 simplified presentation and interactions.
+
+They did not prove that every underlying requirement is necessary.
+
+Compare current upkeep against simplified policies, contextual recovery and optional earned convenience.
+
+Remove or simplify low-value requirements only after verifying the consequences.
+
+Preserve zero-cash recovery and meaningful preparation where it contributes to gameplay.
+
+H48 — Statistics
+
+Preserve the three primary underlying axes: Power, Agility and Control.
+
+Audit the value of every player-facing number and progression choice.
+
+Do not introduce an arbitrary collection of upgrade meters simply because incremental games contain many upgrades.
+
+H49 — Employment
+
+Compare:
+
+* Existing ordinary jobs.
+* Optional transitional employment.
+* A sport-only income path.
+
+Ordinary employment should not dominate the first impression or become a compulsory source of funding.
+
+Investigate whether an optional sporting path can sustain development during repeated defeats.
+
+Do not assume that making cafe shifts optional in recommendations proves they are economically optional across the whole career.
+
+H50 — Idle rhythm
+
+Investigate whether returning after a break produces a meaningful improvement opportunity.
+
+Evaluate:
+
+* Short active sessions.
+* 1h, 2h, 4h and 8h offline intervals.
+* Longer absence under the current cap.
+* Earned passive rewards.
+* Bounded skill development.
+* Convenient return-to-play.
+
+The player should return because development is satisfying, not because missing a timer is punished.
+
+9. W18.B — Build comparable reversible prototypes
+
+Compare Models A, B, C and D through shared infrastructure, isolated configurations or small playable vertical slices.
+
+Do not create four disconnected full games.
+
+Keep experimental changes reversible.
+
+Preserve W17 as a reliable control.
+
+For each model, use equivalent:
+
+* Starting resources.
+* Career backgrounds.
+* Sporting opportunities.
+* Random seeds.
+* Approximate earning potential.
+* Upgrade purchasing power.
+* Session budgets.
+
+Avoid choosing a winning model simply because it gives the player more money.
+
+Produce representative playable journeys showing:
+
+* The first useful investment.
+* The next meaningful upgrade.
+* An important rival encounter.
+* Defeat and comeback.
+* A return after an offline interval.
+* A meaningful career milestone.
+
+Compare the complete player experience, not only isolated economic formulas.
+
+Provide transparent recommendations and acknowledge uncertainty.
+
+If an experiment requires a production-policy change, retain it as an isolated experiment and report the decision required.
+
+10. Investigate the W17 progression cliff
+
+W17 reported:
+
+* Seasons 1–3: 37.8% win rate.
+* Seasons 4–6: 7.4% win rate.
+* Seasons 7–9: 5.2% win rate.
+
+Reported raw pair-axis gaps:
+
+* Early: -2.4.
+* Mid: -11.4.
+* Established: -12.1.
+
+Treat these findings as a serious warning, not proof of a single cause.
+
+The diagnostic strategy used limited training decisions and advanced match time by only one second.
+
+The raw axis comparison also does not fully capture equipment, chemistry, readiness, techniques, tactics and other effective match modifiers.
+
+Independently investigate:
+
+* Player progression speed.
+* Partner progression.
+* Static versus earned partner development.
+* Partner chemistry.
+* Equipment effectiveness.
+* Technique mastery.
+* Rival tier scaling.
+* Effective match attributes.
+* Reward affordability.
+* Training opportunities.
+* The relationship between competitive advancement and actual athlete strength.
+
+Run controlled experiments to isolate the effects.
+
+Compare:
+
+A. Current partner growth and opponent scaling.
+
+B. Gradually ramped rival difficulty.
+
+C. Bounded earned partner progression.
+
+D. Improved player investment opportunities.
+
+E. Justified combinations.
+
+Do not automatically add permanent partner axes, weaken every opponent, or inflate match rewards.
+
+Determine which changes solve the actual underlying problem.
+
+11. Correct benchmark integrity before making comparative claims
+
+W17 improved the modeled session-budget enforcement but remaining methodology limitations exist.
+
+In scripts/w17-ux-benchmark.ts, modeled match playback contributes to the session budget without consistently advancing the engine clock by the same elapsed duration.
+
+The first action is assigned a fixed two-second estimate.
+
+The reported 11.7-second first-match mean in one configuration requires checking null handling and unfinished encounters.
+
+Correct these issues.
+
+Separate:
+
+* Actual observed UI wall-clock duration.
+* Simulated elapsed engine time.
+* Match playback duration.
+* User interaction time.
+* Mandatory inputs.
+* Optional strategic decisions.
+* Completed encounters.
+* Unfinished encounters.
+* Explicitly censored metrics.
+* Actual settled rewards.
+
+Advance the simulated clock consistently.
+
+Ensure that unfinished matches do not incorrectly grant duplicate rewards, distort elapsed time or corrupt career progression.
+
+Do not label modeled interactions as observed human clicks.
+
+Verify that seed changes actually affect relevant match outcomes rather than merely changing reported timestamps.
+
+Use enough matched scenarios to characterize variability.
+
+Report medians, distributions and uncertainty where meaningful.
+
+Run separate controlled tests for:
+
+* Fixed-partner versus counter-swapping.
+* Automatic versus tactical viewing.
+* Equipment investment strategies.
+* Athlete specializations.
+* Rival scaling.
+* Different income sources.
+* Different recovery policies.
+
+Do not attribute differences to one variable when several variables change simultaneously.
+
+12. W18.C — Select and implement the strongest supported model
+
+Use a transparent comparative scorecard covering:
+
+* Relaxed gameplay.
+* Coherent sporting identity.
+* Meaningful passive progression.
+* Continuous satisfying development.
+* Low mandatory interaction burden.
+* Time to meaningful upgrades.
+* Anticipation of milestones.
+* Motivation after defeat.
+* Strategic build diversity.
+* Economic sustainability.
+* Career longevity.
+* Risk of repetitive farming.
+* Technical complexity.
+* Existing save compatibility.
+* Reversibility.
+
+Distinguish measured evidence from subjective design judgment.
+
+The owner wants genuine independent analysis, not automatic agreement with suggested ideas.
+
+You may reject incremental equipment levels if evidence shows that discrete purchases work better.
+
+You may reject automatic ordinary encounters if they undermine sporting engagement.
+
+You may reject further employment simplification if it destroys useful choices.
+
+You may recommend a more fundamental alternative when justified.
+
+Implement the strongest reversible improvements supported by the comparative research within approved production boundaries.
+
+Do not accumulate features from every model.
+
+Prefer a smaller, coherent gameplay system.
+
+If the strongest model requires owner approval for a fundamental boundary change, do not silently deploy it. Deliver the isolated experiment and implement independently supported, compatible improvements.
+
+13. W18.D — Mathematical economy and progression balancing
+
+Once the candidate architecture is selected, establish sustainable provisional balance.
+
+Investigate:
+
+* Upgrade cost functions.
+* Effective improvement per investment.
+* Marginal return on investment.
+* Time to the next meaningful upgrade.
+* Time to qualitative milestones.
+* Cash generation and spending.
+* Active versus passive contribution.
+* Skill growth.
+* Partner growth.
+* Rival scaling.
+* Tournament rewards.
+* Housing affordability.
+* Career progression.
+
+Evaluate the player-facing consequences of additive, multiplicative, linear, geometric and diminishing-return progression where appropriate.
+
+Do not introduce exponential growth solely because it is common in idle games.
+
+Keep the finite career meaningful.
+
+Evaluate at least:
+
+* First 5 minutes.
+* First 15 minutes.
+* First 30 minutes.
+* First hour.
+* Day 1.
+* Day 7.
+* Day 30.
+* Day 90.
+* Day 180.
+
+Use different realistic session schedules, including casual short sessions, longer active sessions, and irregular returns.
+
+Evaluate multiple backgrounds and specialization paths.
+
+Test:
+
+* Repeated losses.
+* Zero cash.
+* Poor initial investment decisions.
+* Delayed equipment purchases.
+* Fixed partner.
+* Partner switching.
+* Minimal training.
+* Training-focused development.
+* Automatic viewing.
+* Tactical viewing.
+* Maximum permitted offline progression.
+
+Investigate appropriate win-rate bands by career stage and opponent importance.
+
+Do not assume one universal win rate is desirable.
+
+Ordinary encounters, difficult rivals and championship milestones serve different purposes.
+
+Preserve the possibility of meaningful defeats without persistent frustration.
+
+Use centralized balance configuration and versioned economic terms.
+
+Do not silently change historical rewards or existing signed contracts.
+
+14. Preserve established constraints
+
+Production boundaries remain in force:
+
+* No unapproved unattended match farming.
+* No automatic match restarting.
+* No infinite stat generation.
+* No punitive stat decay.
+* No prestige resets.
+* No forced ordinary employment.
+* No compulsory daily obligations.
+* No absence punishment.
+* No artificial waiting intended to create monetization pressure.
+* No new advertisements or billing.
+* No pay-to-win.
+* No arbitrary mandatory cash reserve.
+* Free zero-cash recovery remains available.
+* Preserve deterministic match outcomes and replay integrity.
+* Preserve atomic, idempotent reward settlement.
+* Preserve bounded earned offline progression.
+
+Maintain SAVE_SCHEMA_VERSION = 3 where safely possible.
+
+Do not force incompatible new progression state into an existing schema merely to preserve its version number.
+
+If a proposed system genuinely requires a schema change, isolate it, document the migration strategy and obtain the required approval before production integration.
+
+15. UX integration
+
+Preserve the W17 visual improvements.
+
+Update only the surfaces affected by the selected gameplay architecture.
+
+Prioritize:
+
+* A clear next sporting objective.
+* Understandable current income sources.
+* Visible passive progress.
+* Meaningful upgrade affordability.
+* Simple improvement interactions.
+* Next milestone anticipation.
+* Low cognitive load.
+
+Do not produce another spreadsheet-like upgrade dashboard.
+
+The player should be able to understand what to improve and why without comparing a large collection of statistics.
+
+Keep the world, athlete and sporting journey central.
+
+Fix the known W17 text clipping issues while touching the relevant surfaces.
+
+Review the minute-zero Cafe Shift hierarchy and mandatory recovery presentation in the context of the selected model.
+
+16. Integrated validation
+
+After final implementation, execute all available checks:
+
+* TypeScript strict typecheck.
+* Static lint.
+* Unit tests.
+* Integration tests.
+* Production build.
+* Economy simulation.
+* Long-career simulation.
+* Zero-cash recovery.
+* Losing-streak recovery.
+* Save serialization and compatibility.
+* Historical payout version compatibility.
+* Deterministic match and replay integrity.
+* Duplicate reward prevention.
+* Offline cap and settlement.
+* Browser smoke tests.
+* Responsive mobile inspection.
+* Accessibility and enlarged text.
+
+Inspect actual gameplay screenshots and playable routes.
+
+Preserve existing visual assets and unrelated project isolation.
+
+Verify Git status and remote integration where available.
+
+Do not fabricate synchronization, commits, PRs, CI results or human playtests.
+
+17. Autonomous execution protocol
+
+Complete the research, comparative experiments, supported implementation and balancing as one integrated wave.
+
+Do not stop after proposing a plan.
+
+Do not stop after correcting the first numerical issue.
+
+Do not implement an untested hypothesis simply because the owner suggested it.
+
+Maintain an internal checklist.
+
+When one experiment fails, document why, preserve the stable baseline and continue with the remaining independent tasks.
+
+Continue until the strongest supported coherent result is implemented and validated within the approved boundaries.
+
+18. Consolidated final handover
+
+Deliver one detailed report containing:
+
+1. Authoritative starting and final application state.
+2. Verified reference research and source links.
+3. Complete economic architecture audit.
+4. Comparison of Models A, B, C and D.
+5. Individual conclusions for H42–H52.
+6. Comparative equipment progression results.
+7. Comparative passive-income and reinvestment results.
+8. Selected economic and gameplay architecture.
+9. Rejected or deferred alternatives and reasons.
+10. Actual implemented improvements.
+11. Corrected benchmark methodology.
+12. Progression cliff root-cause analysis.
+13. Before-and-after economy and gameplay measurements.
+14. 1/7/30/90/180-day progression results.
+15. Multiple viable build and income strategies.
+16. Before-and-after gameplay screenshots.
+17. Technical verification results.
+18. Save compatibility and reward-integrity evidence.
+19. Remaining assumptions and unresolved questions.
+20. Isolated experimental results requiring owner decisions.
+21. Recommended human comparative playtests.
+22. GitHub synchronization and CI status.
+23. Focused handover to W19.
+
+Do not claim that simulations establish human enjoyment or retention.
+
+Clearly distinguish technical evidence, design hypotheses and human-validated findings.
+
+Final principle
+
+A player should enjoy the process of becoming stronger.
+
+A player should look forward to the next improvement and the next sporting achievement.
+
+A player should be able to return after a break and experience meaningful progress.
+
+The economy should support the sport rather than turn the athlete’s career into administrative work.
+
+We are not optimizing the number of systems.
+
+We are optimizing the coherence, satisfaction, accessibility and longevity of the complete game.
+
+Complete W18 autonomously.
+
+Begin immediately.

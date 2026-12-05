@@ -46,9 +46,9 @@ describe('Progressive Discovery, Busy Agency & Exact Upgrade Previews', () => {
   it('provides contextual next action and guarantees >= 3 distinct busy management options', () => {
     let state = createInitialAthleteState('cafe_runner', T0, 'Alex');
     const rec0 = selectPrimaryRecommendation(state, T0);
-    expect(rec0.id).toBe('first_work_shift');
+    expect(rec0.id).toBe('first_wall_drills');
 
-    state = startActivity(state, 'work_cafe_shift', T0).state;
+    state = startActivity(state, 'train_wall_drills', T0).state;
     const busyOpts = selectBusyManagementRecommendations(state);
     expect(busyOpts.length).toBeGreaterThanOrEqual(3);
     const ids = new Set(busyOpts.map((o) => o.id));
@@ -60,7 +60,7 @@ describe('Progressive Discovery, Busy Agency & Exact Upgrade Previews', () => {
     const primary = selectPrimaryRecommendation(state, T0);
     const alternatives = selectIdleAlternatives(state, primary);
     expect(alternatives.length).toBe(2);
-    expect(alternatives.every(a => a.command.type === 'start_activity' && a.command.activityId !== 'work_cafe_shift')).toBe(true);
+    expect(alternatives.every(a => a.command.type === 'start_activity' && a.command.activityId !== 'train_wall_drills')).toBe(true);
     const free = { ...state, discovery: { ...state.discovery, guidanceSkipped: true } };
     expect(selectIdleAlternatives(free, selectPrimaryRecommendation(free, T0)).some(a => a.id === 'practice')).toBe(true);
     const busy = startActivity(state, 'work_cafe_shift', T0).state;

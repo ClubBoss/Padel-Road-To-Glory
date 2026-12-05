@@ -8,7 +8,11 @@ import {
   DEVELOPMENT_PROGRAMS,
   developmentAvailable,
 } from '../../../core/progression/developmentPrograms';
-import { canSignSponsorship, careerFans } from '../../../core/progression/sponsorship';
+import {
+  canSignSponsorship,
+  careerFans,
+  sponsorDealInstallmentCents,
+} from '../../../core/progression/sponsorship';
 
 /**
  * Calm, honest Career Stage & Active Idle Rhythm strip on Home.
@@ -107,7 +111,7 @@ export function CareerRhythmStrip() {
           </div>
           {activeSponsor && deal && signedTerms ? (
             <div className="font-bold text-[#62BF94] truncate font-mono-nums">
-              {deal.paidInstallments}/{signedTerms.installments} · {formatCashCents(signedTerms.installmentCents)}
+              {deal.paidInstallments}/{signedTerms.installments} · {formatCashCents(sponsorDealInstallmentCents(deal))}
             </div>
           ) : sponsorReady ? (
             <div className="font-bold text-[#F4C87A] truncate">Offer ready on Court</div>
@@ -117,7 +121,9 @@ export function CareerRhythmStrip() {
             </div>
           )}
           <div className="text-[10px] text-[var(--padel-muted)]/80 truncate">
-            {activeSponsor ? 'Auto-paid every 4h' : 'Earned via matches'}
+            {activeSponsor && signedTerms
+              ? `Auto-paid every ${signedTerms.intervalMs / 3_600_000}h`
+              : 'Earned via matches'}
           </div>
         </button>
       </div>

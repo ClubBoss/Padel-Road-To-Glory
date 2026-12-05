@@ -3,6 +3,7 @@ import { useGameStore } from '../../../application/store/gameStore';
 import {
   DEVELOPMENT_PROGRAMS,
   developmentAvailable,
+  developmentCareerXp,
   developmentXp,
   type DevelopmentProgramId,
 } from '../../../core/progression/developmentPrograms';
@@ -90,6 +91,9 @@ export function DevelopmentPrograms() {
             </p>
             {(Object.keys(DEVELOPMENT_PROGRAMS) as DevelopmentProgramId[]).map((id) => {
               const program = DEVELOPMENT_PROGRAMS[id];
+              const skillXp = developmentXp(state, id);
+              const careerXp = developmentCareerXp(skillXp);
+              const durLabel = program.minutes >= 60 ? `${program.minutes / 60}h` : `${program.minutes} min`;
               return (
                 <button
                   key={id}
@@ -100,11 +104,11 @@ export function DevelopmentPrograms() {
                   <span className="min-w-0">
                     <strong className="block text-[#FFF1DD]">{program.name}</strong>
                     <span className="text-[11px] text-[#C6BCB0]">
-                      {program.minutes} min · {program.skill.replaceAll('_', ' ')}
+                      {durLabel} · {program.skill.replaceAll('_', ' ')} (+{careerXp} career XP)
                     </span>
                   </span>
                   <span className="font-mono-nums font-bold text-[#62BF94] shrink-0">
-                    +{developmentXp(state, id)} XP
+                    +{skillXp} XP
                   </span>
                 </button>
               );

@@ -538,7 +538,7 @@ export function PracticeMatchView({
             <div className="flex items-center gap-2 min-w-0">
               {rivalProfile && <RivalPairPortrait profile={rivalProfile} size="sm" />}
               <span className="text-[11px] font-extrabold uppercase tracking-wider text-[var(--padel-sand)] truncate">
-                Bench Changeover · 2 Games Played
+                Bench Changeover · 2 Games
               </span>
             </div>
             <span className="text-[11px] font-mono-nums text-[var(--padel-muted)] shrink-0">
