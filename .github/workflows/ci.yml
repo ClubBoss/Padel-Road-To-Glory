@@ -42,3 +42,11 @@ jobs:
           test ! -d dist/assets/w17
           test -s dist/assets/club-furniture/bed_t1.png
           test -s dist/third-party-licenses.md
+
+      - name: Package verified Delta web candidate
+        if: github.event_name == 'pull_request' && github.head_ref == 'experiment/w19-delta'
+        uses: actions/upload-artifact@v4
+        with:
+          name: padel-delta-web-build
+          path: dist/
+          if-no-files-found: error
