@@ -1,3 +1,4 @@
+import { V6WorldArt } from './visual/V6WorldArt';
 import { MasterclassAthlete } from './visual/MasterclassAthlete';
 
 type Chapter = Readonly<{
@@ -61,13 +62,11 @@ export function DeltaStory({ chapters, seen, russian, active, onRead }: {
   return (
     <section data-testid="delta-story" aria-label={t('Career story', 'История карьеры')}
       className="masterclass-story rounded-lg p-2 flex flex-col gap-2">
-      {unread && <ChapterScene index={seen}/>}
+      {unread && (seen === 0 ? <V6WorldArt kind="opening" data-testid="delta-chapter-scene" className="block w-full aspect-[16/9] rounded-sm" /> : <ChapterScene index={seen}/>)}
       <div className="flex items-start gap-3">
-        <svg role="img" aria-label={t('Coach Elena', 'Тренер Елена')} viewBox="-16 -49 32 33" className="masterclass-story-portrait h-14 w-14 shrink-0">
-          <path d="M-16 -49h32v33h-32z" fill="#405d63"/>
-          <path d="M-15 -46h30v2h-30zM-13 -41h1v17h-1zM12 -41h1v17h-1z" fill="#90a499" opacity=".65"/>
-          <MasterclassAthlete athlete="elena" pose="wave"/>
-        </svg>
+        <div role="img" aria-label={t('Coach Elena', 'Тренер Елена')} className="masterclass-story-portrait h-14 w-14 shrink-0 overflow-hidden">
+          <V6WorldArt kind="elena" className="h-full w-full" />
+        </div>
         <div className="min-w-0">
           <p className="text-xs font-semibold text-[#f4c87a]">{t('Coach Elena', 'Тренер Елена')} · {t('Chapter', 'Глава')} {Math.min(seen + 1, chapters.length)}</p>
           <h3 className="font-bold leading-tight text-[#fff0d8]">{t(chapter.title, chapter.ruTitle)}</h3>

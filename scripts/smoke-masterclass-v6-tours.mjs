@@ -36,7 +36,7 @@ for(const event of DELTA_ARENA_EVENTS){
 }
 // Cash is obtained through the normal capped contract transition. Leave carbon at
 // entry level so its bulk upgrade is exercised in the browser, not in the fixture.
-for(let i=0;i<20;i++)fixture=buyDeltaGear(collectDelta(advanceDelta(fixture,fixture.clockMs+DELTA_CAP_MS)),100);
+for(let i=0;i<60;i++)fixture=buyDeltaGear(collectDelta(advanceDelta(fixture,fixture.clockMs+DELTA_CAP_MS)),100);
 fixture=collectDelta(advanceDelta(fixture,fixture.clockMs+DELTA_CAP_MS));
 fixture=improveDeltaEdition(fixture,'placement');
 fixture=improveDeltaEdition(fixture,'overhead');
@@ -117,6 +117,7 @@ async function round(event,format,elite){
     await qualify();
     await page.getByTestId('delta-champion').click();
     await page.getByRole('heading',{name:(elite?'Elite · ':'')+cupNames[event],exact:true}).waitFor();
+    await waitState(({key})=>Boolean(JSON.parse(JSON.parse(localStorage.getItem(key)).payload).draft),{});
     const draft=(await read()).draft;
     assert.equal(Boolean(draft.arenaElite),elite);
     assert.deepEqual(draft.rivalAxes,deltaRival(fixture,true,'club',event,elite).axes);
