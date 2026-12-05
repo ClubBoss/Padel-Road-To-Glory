@@ -75,7 +75,7 @@ try {
     assert.ok(choiceBox && choiceBox.y + choiceBox.height < 788, 'Changeover decisions stay above the bottom dock');
     await newcomer.screenshot({ path: evidence + '/w14-league-decision-393.png' });
     await decision.getByRole('button', { name: /Defend deep/ }).click();
-    await newcomer.getByText(/→ Defend deep/).waitFor();
+    await newcomer.getByTestId('active-tactical-shift').getByText(/Defend deep/).waitFor();
     await newcomer.getByRole('button',{name:'See result',exact:true}).click();
     await newcomer.getByTestId('career-receipt').waitFor();
     await newcomer.screenshot({path:evidence+'/00-first-competitive-result.png',fullPage:true});
@@ -333,7 +333,7 @@ try {
     await page.getByRole('button', { name: 'Next', exact: true }).click();
   }
   await changeover.getByRole('button', { name: /Defend deep/ }).click();
-  await page.getByText(/→ Defend deep/).waitFor();
+  await page.getByTestId('active-tactical-shift').getByText(/Defend deep/).waitFor();
   await page.screenshot({ path: evidence + '/w14-tactical-practice-393.png' });
   await page.getByRole('button', { name: 'Formation', exact: true }).click();
   await page.getByTestId('start-practice-match').click();
@@ -342,14 +342,19 @@ try {
   assert.ok(await page.evaluate(() => window.scrollY < 2), 'Live match starts at the score');
   const ball = page.getByTestId('rally-ball-core');
   await ball.waitFor({ state:'attached' });
-  assert.equal(await page.waitForFunction(() => new Promise(resolve => {
-    const courtBall = document.querySelector('[data-testid="rally-ball-core"]');
-    const x = courtBall?.getAttribute('cx');
-    const y = courtBall?.getAttribute('cy');
-    requestAnimationFrame(() => requestAnimationFrame(() => {
-      resolve(Boolean(courtBall?.isConnected && (courtBall.getAttribute('cx') !== x || courtBall.getAttribute('cy') !== y)));
-    }));
-  })).then(handle => handle.jsonValue()), true, 'Live play moves the ball across the court');
+  const moved = await page.evaluate(() => new Promise(resolve => {
+    const court = document.querySelector('[data-testid="rally-court"]');
+    const observer = new MutationObserver(records => {
+      if (records.some(record => record.target.matches('[data-testid="rally-ball-core"]') &&
+          record.target.getAttribute(record.attributeName) !== record.oldValue)) {
+        observer.disconnect();
+        resolve(true);
+      }
+    });
+    observer.observe(court, {subtree:true, attributes:true, attributeOldValue:true, attributeFilter:['cx','cy']});
+    setTimeout(() => { observer.disconnect(); resolve(false); }, 4000);
+  }));
+  assert.equal(moved, true, 'Live play moves the ball across the court');
   await page.getByTestId('rally-court').locator('[data-pose="serve"], [data-pose="swing"], [data-pose="overhead"]').first().waitFor({ state:'attached' });
   await page.screenshot({ path: evidence + '/match-live-393.png' });
   await page.getByRole('button', { name: 'Pause', exact: true }).click();
