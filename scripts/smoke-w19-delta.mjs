@@ -426,6 +426,16 @@ try {
     await veteranCourt.waitFor({state:'attached'});
     assert.equal(await veteranCourt.getAttribute('href'), savedBefore.cleared>=3 ? '/assets/w13/arena-court.png' : '/assets/w13/coastal-court.png');
     await veteran.screenshot({path:out+'/player-veteran-match.png',animations:'disabled'});
+    await veteran.goto(new URL('/delta?lang=ru',url).href,{waitUntil:'networkidle'});
+    await veteran.getByRole('button',{name:'Мастерская',exact:true}).click();
+    await veteran.getByText('Класс II · Карбон академии',{exact:true}).waitFor();
+    await veteran.getByTestId('delta-carbon-compare-overhead').getByText(/Относительно текущей ракетки/).waitFor();
+    await veteran.screenshot({path:out+'/player-veteran-workshop-ru.png',fullPage:true,animations:'disabled'});
+    await veteran.getByRole('button',{name:'Спортсмен',exact:true}).click();
+    await veteran.getByRole('heading',{name:'Фирменный приём',exact:true}).waitFor();
+    await veteran.getByRole('heading',{name:'Найти напарника',exact:true}).waitFor();
+    await veteran.setViewportSize({width:320,height:568});
+    assert.equal(await veteran.evaluate(()=>document.documentElement.scrollWidth>innerWidth+1),false,'Russian veteran controls fit 320px');
   } finally { await veteran.close(); }
   assert.deepEqual(errors,[],'Browser runtime errors');
   assert.deepEqual(failed,[],'Browser HTTP errors');
