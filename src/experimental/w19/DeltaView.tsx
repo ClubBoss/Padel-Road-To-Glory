@@ -218,8 +218,11 @@ export function DeltaView({ onBack, playerEntry = false }: { onBack: () => void;
   const rival = state.draft ? {name:state.draft.rivalName, axes:state.draft.rivalAxes, style:getRivalProfile(state.draft.rivalName,state.draft.rivalAxes).styleLabel} : deltaRival(state, canPlayChampion(state), 'club', arenaEvent);
   const cupName = (event: DeltaArenaEvent) => event === 'glass' ? t('Glass Cup','Кубок стекла') : event === 'overhead' ? t('Overhead Cup','Кубок атак сверху') : t('Precision Cup','Кубок точности');
   const cupHint = (event: DeltaArenaEvent) => event === 'glass' ? t('Long rallies and glass recovery','Длинные розыгрыши и защита от стекла') : event === 'overhead' ? t('Volleys and overhead pressure','Воллеи и давление сверху') : t('Placement and controlled tempo','Точность и контроль темпа');
-  const masteryHint = (event: DeltaArenaEvent) => event === 'glass' ? t('Win the set with 3 or more long rallies won (6+ shots).','Выиграйте сет и минимум 3 длинных розыгрыша (6+ ударов).') : event === 'overhead' ? t('Win the set with 3 or more smash or vibora winners.','Выиграйте сет с минимум 3 очками, завершёнными смэшем или виборой.') : t('Win the set with no more than 2 unforced errors.','Выиграйте сет, допустив не более 2 невынужденных ошибок.');
+  const masteryHint = (event: DeltaArenaEvent) => event === 'glass' ? t('Win the set with at least 3 glass-return winners.','Выиграйте сет с минимум 3 очками, завершёнными ударом от стекла.') : event === 'overhead' ? t('Win the set with 3 or more smash or vibora winners.','Выиграйте сет с минимум 3 очками, завершёнными смэшем или виборой.') : t('Win the set with at least 4 lob or bandeja winners and at most 2 unforced errors.','Выиграйте сет с минимум 4 очками, завершёнными свечой или бандехой, и не более 2 невынужденными ошибками.');
   const masteryLabel = (event: DeltaArenaEvent) => event === 'glass' ? t('Endurance master','Мастер длинных розыгрышей') : event === 'overhead' ? t('Overhead master','Мастер ударов сверху') : t('Precision master','Мастер точности');
+  // Always show progress toward the current objective, even for an older attempt.
+  const lastMasteryAttempt = arenaEvent && state.last?.arenaEvent === arenaEvent
+    ? deltaCupObjective(arenaEvent, state.last.match) : undefined;
   const ordinary = deltaRival(state,false);
   const cash = state.athlete.economy.cashCents;
   const axes = effectiveAxes(state);
@@ -370,7 +373,7 @@ export function DeltaView({ onBack, playerEntry = false }: { onBack: () => void;
       </details>}
       {arenaEvent && state.arenaMedals?.includes(arenaEvent) && !state.arenaMastery?.includes(arenaEvent) && <div data-testid="delta-mastery-goal" className="rounded-lg border border-[#e8a449]/40 p-2 text-xs">
         <strong className="block text-[#F7D496]">{masteryLabel(arenaEvent)}</strong>{masteryHint(arenaEvent)}
-        {state.last?.arenaEvent === arenaEvent && <span className="block mt-1">{t('Last attempt','Последняя попытка')}: {deltaCupObjective(arenaEvent,state.last.match).value} {arenaEvent === 'precision' ? '≤' : '≥'} {deltaCupObjective(arenaEvent,state.last.match).target}</span>}
+        {lastMasteryAttempt && <span className="block mt-1">{t('Last attempt','Последняя попытка')}: {lastMasteryAttempt.value} {lastMasteryAttempt.comparison === 'at_most' ? '≤' : '≥'} {lastMasteryAttempt.target}{lastMasteryAttempt.errors !== undefined && ' · ' + t('Errors','Ошибки') + ': ' + lastMasteryAttempt.errors + ' ≤ ' + lastMasteryAttempt.errorLimit}</span>}
       </div>}
       <div className="flex gap-3 items-center"><RivalPairPortrait profile={getRivalProfile(rival.name, rival.axes)} size="md" />
         <div className="min-w-0"><h2 className="font-bold">{rival.name}</h2><p className="text-sm">{rival.style}</p></div></div>
