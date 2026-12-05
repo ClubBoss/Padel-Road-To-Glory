@@ -17,7 +17,7 @@ import {
   advanceDelta, axisCost, buyDeltaCoaching, buyDeltaGear, cancelDeltaGear, cancelDeltaStudy, cancelDeltaTour, canPlayChampion,
   chooseDeltaPerk, collectDelta, createDelta, DELTA_ARENA_EVENTS, DELTA_ARENA_RIVALS, DELTA_AXES, DELTA_CAP_MS, DELTA_CHAPTERS,
   DELTA_COACH_COST_CENTS, DELTA_EDITIONS, DELTA_TIER_ENTRY_CENTS, DELTA_TIER_MAX, deltaChapterCount, deltaCupObjective, deltaEditionName,
-  deltaFrontier, deltaRival, deltaTierCost, deltaTourFeatured, deltaTourUnlocked, dismissDeltaChapter, effectiveAxes, equipDeltaEdition, gearClass,
+  deltaFrontier, deltaRival, deltaTierCost, deltaTourAllowedPlans, deltaTourFeatured, deltaTourUnlocked, dismissDeltaChapter, effectiveAxes, equipDeltaEdition, gearClass,
   gearCost, gearLimit, housingCost, improveDeltaAxis, improveDeltaEdition, improveDeltaHome, incomeCapacity,
   inviteDeltaTrial, quoteDeltaEdition, quoteDeltaGear, respecDeltaAxes,
   incomeRate, lockDeltaTactic, nextIncomeRate, pauseDeltaStudy, PERK_NAMES, playDeltaMatch, prepareDeltaMatch,
@@ -235,6 +235,9 @@ export function DeltaView({ onBack, playerEntry = false }: { onBack: () => void;
   const allMastery = (state.arenaMastery?.length ?? 0) === DELTA_ARENA_EVENTS.length;
   const tourActive = state.tour?.active;
   const featured = state.tour && tourActive?.format === 'styles' ? deltaTourFeatured(state.tour) : undefined;
+  const tourPlans = state.tour && tourActive && arenaEvent ? deltaTourAllowedPlans(state.tour, arenaEvent) : [];
+  const strandedTour = Boolean(state.tour && tourActive?.format === 'styles' && DELTA_ARENA_EVENTS.some(event =>
+    !tourActive.rounds.some(round => round.event === event) && !deltaTourAllowedPlans(state.tour!, event).length));
   const nextGoal = state.cleared >= 4 ? (tourActive ? 'Complete your optional Arena tour.' : allMastery ? 'All Arena distinctions earned. Choose another tour.' : allCups ? 'Earn the three optional Arena mastery distinctions.' : 'Earn all three Arena cups with your own style')
     : state.cleared === 1 ? 'Win the regional title to enter the carbon workshop'
     : state.cleared >= 2 ? 'Earn your invitation to Champions Arena'
@@ -385,6 +388,8 @@ export function DeltaView({ onBack, playerEntry = false }: { onBack: () => void;
           {tourActive ? <>
             <strong>{tourActive.format === 'styles' ? t('Styles tour','Тактический тур') : t('Mastery tour','Тур мастерства')} · {tourActive.rounds.length}/3</strong>
             <p>{tourActive.format === 'styles' ? t('Win each cup using a different final tactic.','Выиграйте каждый кубок с разной финальной тактикой.') : t('Win each cup and meet its mastery goal during this tour.','Выиграйте каждый кубок и выполните его условие мастерства в этом туре.')}</p>
+            {featured && arenaEvent && !tourActive.rounds.some(round => round.event === arenaEvent) && <p data-testid="delta-tour-legal-plans" className="text-[#F7D496]">{t('Final tactics that count for the selected cup','Зачётные финальные тактики выбранного кубка')}: {tourPlans.map(planName).join(' / ') || t('None','Нет')}. {t('Other tactics still play normal sets.','Другие тактики доступны в обычном матче.')}</p>}
+            {strandedTour && <p role="status">{t('This older tour has no valid remaining assignment. Leave and start a new tour; all career rewards remain yours.','В старом туре нет допустимого сочетания тактик. Выйдите и начните новый тур; награды карьеры сохранятся.')}</p>}
             {featured && <p className="text-[#F7D496]">{t('Featured challenge','Особое испытание')}: {cupName(featured.event)} · {t('use a final tactic other than','финальная тактика, кроме')} {planName(featured.usualPlan)}.</p>}
             {DELTA_ARENA_EVENTS.map(event => {
               const round = tourActive.rounds.find(r => r.event === event);
