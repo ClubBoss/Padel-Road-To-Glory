@@ -47,6 +47,25 @@ export function startDevelopment(state: AthleteState, id: DevelopmentProgramId, 
   return { ...state, developmentRun: { id, startedAtMs: nowMs, endsAtMs, xp: developmentXp(state, id) } };
 }
 
+function matchesTerm(run: DevelopmentRun, term: { minutes: number; xp: number }, active: boolean): boolean {
+  const bonus = run.xp - term.xp;
+  return [0, 2, 4, 6, 8].includes(bonus) && (!active ||
+    (Number.isSafeInteger(run.startedAtMs) && run.startedAtMs >= 0 && run.endsAtMs - run.startedAtMs === term.minutes * 60_000));
+}
+
+/**
+ * True when a persisted active run was started under legacy W14-W17 terms (12/16/20 base XP)
+ * rather than W18 terms (24/40/62/92 base XP). Ensures legacy runs settle strictly under
+ * legacy terms without retroactively crediting newly introduced W18 Career XP.
+ */
+export function isLegacyDevelopmentRun(run: DevelopmentRun): boolean {
+  if (!Object.hasOwn(DEVELOPMENT_PROGRAMS, run.id)) return false;
+  const def = DEVELOPMENT_PROGRAMS[run.id];
+  const legacy = LEGACY_DEVELOPMENT_TERMS[run.id];
+  if (!legacy) return false;
+  return !matchesTerm(run, def, true) && matchesTerm(run, legacy, true);
+}
+
 export function validDevelopment(value: unknown, active: boolean): boolean {
   if (value === undefined) return true;
   if (!value || typeof value !== 'object') return false;
@@ -54,10 +73,5 @@ export function validDevelopment(value: unknown, active: boolean): boolean {
   if (!Object.hasOwn(DEVELOPMENT_PROGRAMS, run.id) || !Number.isSafeInteger(run.endsAtMs) || run.endsAtMs < 0) return false;
   const def = DEVELOPMENT_PROGRAMS[run.id];
   const legacy = LEGACY_DEVELOPMENT_TERMS[run.id];
-  const matchesTerm = (term: { minutes: number; xp: number }) => {
-    const bonus = run.xp - term.xp;
-    return [0, 2, 4, 6, 8].includes(bonus) && (!active ||
-      (Number.isSafeInteger(run.startedAtMs) && run.startedAtMs >= 0 && run.endsAtMs - run.startedAtMs === term.minutes * 60_000));
-  };
-  return matchesTerm(def) || (legacy ? matchesTerm(legacy) : false);
+  return matchesTerm(run, def, active) || (legacy ? matchesTerm(run, legacy, active) : false);
 }

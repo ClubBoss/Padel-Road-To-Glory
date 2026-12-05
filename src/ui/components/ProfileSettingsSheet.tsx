@@ -18,9 +18,11 @@ import { NpcPortrait } from './NpcPortrait';
 export function ProfileSettingsSheet({
   open,
   onClose,
+  onOpenCompareLab,
 }: {
   open: boolean;
   onClose: () => void;
+  onOpenCompareLab?: () => void;
 }) {
   const state = useGameStore((s) => s.state);
   const cmdToggleMute = useGameStore((s) => s.cmdToggleMute);
@@ -220,6 +222,21 @@ export function ProfileSettingsSheet({
           </div>
         )}
       </div>
+
+      {/* Temporary Owner Comparative Playtest Entry (Strictly Isolated Sandbox) */}
+      {onOpenCompareLab && (
+        <div className="pt-1 border-t border-[var(--padel-line-soft)] flex flex-col gap-1.5">
+          <button
+            type="button"
+            data-testid="settings-open-w181-lab"
+            onClick={onOpenCompareLab}
+            className="min-h-[44px] px-3.5 rounded-xl padel-control text-xs font-semibold flex items-center justify-between"
+          >
+            <span>Compare Variants (W18.1 Sandbox)</span>
+            <span className="text-[#62BF94]">Save Safe</span>
+          </button>
+        </div>
+      )}
 
       {/* Local Diagnostics Toggle */}
       <div className="pt-1 border-t border-[#FFE8C8]/10 flex flex-col gap-2">

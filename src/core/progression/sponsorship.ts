@@ -85,13 +85,30 @@ export function settleSponsorship(state: AthleteState, nowMs: number): { state: 
     paidCents: economy.cashCents - state.economy.cashCents };
 }
 
+const TIER_RANK: Record<CompetitionTier, number> = {
+  local: 0,
+  regional: 1,
+  champion: 2,
+};
+
 export function validSponsorship(value: unknown, state: AthleteState): boolean {
   if (value === undefined) return true;
   if (!value || typeof value !== 'object') return false;
   const deal = value as Sponsorship;
+  const version = deal.payoutVersion ?? 1;
   const terms = payoutSchedule(deal.payoutVersion)?.sponsorship;
-  if (deal.tier !== undefined && !['local', 'regional', 'champion'].includes(deal.tier)) return false;
-  return !!terms && Number.isSafeInteger(deal.signedAtMs) && deal.signedAtMs >= state.createdAtMs
+  if (!terms) return false;
+  if (version === 1) {
+    // Historical V1 sponsorships had no tier field and always paid flat v1 terms
+    if (deal.tier !== undefined) return false;
+  } else {
+    // V2+ sponsorships must declare a valid tier not exceeding the athlete's earned tier
+    if (!deal.tier || !Object.hasOwn(TIER_RANK, deal.tier)) return false;
+    const earnedTier = competitionProgress(state).tier.id;
+    if (TIER_RANK[deal.tier] > TIER_RANK[earnedTier]) return false;
+  }
+  return careerFans(state) >= terms.minimumFans
+    && Number.isSafeInteger(deal.signedAtMs) && deal.signedAtMs >= state.createdAtMs
     && Number.isSafeInteger(deal.earnedAtWins) && deal.earnedAtWins > 0 && deal.earnedAtWins <= state.league.totalWins
     && Number.isInteger(deal.paidInstallments) && deal.paidInstallments >= 0
     && deal.paidInstallments <= terms.installments;

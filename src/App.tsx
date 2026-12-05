@@ -15,6 +15,9 @@ import { WorldScreen } from './ui/screens/WorldScreen';
 const CourtScreen = lazy(() =>
   import('./ui/screens/CareerScreen').then((m) => ({ default: m.CareerScreen })),
 );
+const ComparisonLabView = lazy(() =>
+  import('./experimental/w181/ComparisonLabView').then((m) => ({ default: m.ComparisonLabView })),
+);
 
 export function App() {
   const initialized = useGameStore((s) => s.initialized);
@@ -32,6 +35,7 @@ export function App() {
 
   const [profileOpen, setProfileOpen] = useState(false);
   const [conditionOpen, setConditionOpen] = useState(false);
+  const [labOpen, setLabOpen] = useState(false);
 
   useEffect(() => {
     installGlobalErrorDiagnostics();
@@ -61,8 +65,22 @@ export function App() {
     );
   }
 
+  if (labOpen) {
+    return (
+      <Suspense
+        fallback={
+          <div className="min-h-[100dvh] bg-[var(--padel-ink)] text-[var(--padel-paper)] flex items-center justify-center text-sm">
+            Opening W18.1 Comparison Sandbox...
+          </div>
+        }
+      >
+        <ComparisonLabView onExit={() => setLabOpen(false)} />
+      </Suspense>
+    );
+  }
+
   if (!careerStarted) {
-    return <TitleScreen />;
+    return <TitleScreen onOpenCompareLab={() => setLabOpen(true)} />;
   }
 
   return (
@@ -166,7 +184,14 @@ export function App() {
 
         {/* Global Sheets */}
         <ConditionSheet open={conditionOpen} onClose={() => setConditionOpen(false)} />
-        <ProfileSettingsSheet open={profileOpen} onClose={() => setProfileOpen(false)} />
+        <ProfileSettingsSheet
+          open={profileOpen}
+          onClose={() => setProfileOpen(false)}
+          onOpenCompareLab={() => {
+            setProfileOpen(false);
+            setLabOpen(true);
+          }}
+        />
 
         {/* Subtle Non-Blocking Compact Toast (compact width, never blocks top badges or match header) */}
         {toasts.length > 0 && !celebration && (

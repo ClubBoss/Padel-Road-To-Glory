@@ -8,7 +8,7 @@ import { NpcPortrait } from '../components/NpcPortrait';
 
 const BG_ORDER: BackgroundId[] = ['cafe_runner', 'club_intern', 'weekend_recreational'];
 
-export function TitleScreen() {
+export function TitleScreen({ onOpenCompareLab }: { onOpenCompareLab?: () => void } = {}) {
   const hasSavedCareer = useGameStore((s) => s.hasSavedCareer);
   const savedName = useGameStore((s) => s.state.athleteName);
   const savedLevel = useGameStore((s) => s.state.careerLevel);
@@ -144,8 +144,18 @@ export function TitleScreen() {
           </section>
         )}
 
-        <footer className="text-center text-[11px] text-[var(--padel-muted)]/75 pt-1">
-          Career saves on this device
+        <footer className="flex flex-col items-center gap-2 text-center text-[11px] text-[var(--padel-muted)]/75 pt-1">
+          <span>Career saves on this device</span>
+          {onOpenCompareLab && (
+            <button
+              type="button"
+              data-testid="open-w181-compare-lab"
+              onClick={onOpenCompareLab}
+              className="min-h-[36px] px-3 rounded-lg border border-[var(--padel-line-soft)] text-[11px] font-semibold text-[var(--padel-muted)] hover:text-[var(--padel-paper)] hover:border-[var(--padel-sand)]/50 transition-colors"
+            >
+              Compare Variants (W18.1 Sandbox)
+            </button>
+          )}
         </footer>
       </div>
     </main>
