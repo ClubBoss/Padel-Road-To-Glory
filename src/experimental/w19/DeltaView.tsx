@@ -343,7 +343,7 @@ export function DeltaView({ onBack, playerEntry = false }: { onBack: () => void;
       </button>)}
     </nav>
     {tab === 'court' && <section className={playerEntry ? "flex flex-col gap-3" : panel}>
-      <DeltaLocation art={'/assets/w13/' + venue + '-training.png'} title={t('Match day', 'Матчевый день')}
+      <DeltaLocation art={'/assets/w13/' + venue + '-training.png'} venue={venue} title={t('Match day', 'Матчевый день')}
         detail={t('Doubles court', 'Парный корт')} kit={kit} pose="ready" />
       <p className="text-sm text-[#F7D496]">{displayedGoal}</p>
       <p data-testid="delta-frontier" className="text-xs text-[#62BF94]">{russian ? ['1 · Муниципальный клуб','2 · Региональный тур','3 · Прибрежный мастерс','4 · Арена чемпионов'][frontier.index] : frontier.name} - {state.titles} {t('titles','титулов')}</p>
@@ -485,9 +485,9 @@ export function DeltaView({ onBack, playerEntry = false }: { onBack: () => void;
         onClick={() => action(improveDeltaHome)}>{housingCost(state) ? t('Improve home - ','Улучшить жильё - ') + money(housingCost(state)) : t('Home complete in this slice','Жильё улучшено до максимума')}</button>
     </section>}
     {tab === 'athlete' && <section className={playerEntry ? "flex flex-col gap-3" : panel}>
-      <DeltaLocation art={'/assets/w13/' + venue + '-training.png'} title={state.athlete.athleteName}
+      <DeltaLocation art={'/assets/w13/' + venue + '-training.png'} venue={venue} drill={!state.draft ? state.training?.axis : undefined} title={state.athlete.athleteName}
         detail={state.training ? t('Court drill','Тренировка на корте') : t('Player development','Подготовка спортсмена')}
-        kit={kit} pose={state.training ? 'swing' : 'ready'} />
+        kit={kit} pose={state.training && !state.draft ? state.training.axis === 'agility' ? 'run' : state.training.axis === 'power' ? 'ready' : 'swing' : 'ready'} />
       {partner && <div className="flex items-center gap-2 text-sm"><NpcPortrait portraitKey={partner.portraitKey} alt="" size={36} />
         <p>{t('Playing with','Играет с')} {partner.name}<br /><span className="text-xs text-[var(--padel-muted)]">{partner.strengths[0]}</span></p></div>}
       <p className="text-xs">{t('Build Power to finish at the net, or develop Agility and Control to retrieve and reset points.','Сила помогает завершать у сетки, ловкость и контроль — возвращать мяч и менять темп.')}</p>
