@@ -1,3 +1,4 @@
+import type { ReactNode } from 'react';
 import { V6WorldArt } from './visual/V6WorldArt';
 import { MasterclassAthlete } from './visual/MasterclassAthlete';
 
@@ -44,12 +45,13 @@ function ChapterScene({ index }: { index: number }) {
   </svg>;
 }
 
-export function DeltaStory({ chapters, seen, russian, active, onRead }: {
+export function DeltaStory({ chapters, seen, russian, active, onRead, openingAction }: {
   chapters: readonly Chapter[];
   seen: number;
   russian: boolean;
   active: boolean;
   onRead: () => void;
+  openingAction?: ReactNode;
 }) {
   const chapter = chapters[Math.min(seen, chapters.length - 1)];
   if (!chapter) return null;
@@ -78,8 +80,9 @@ export function DeltaStory({ chapters, seen, russian, active, onRead }: {
         {chapters.map((entry, i) => <span key={entry.title} className="masterclass-story-beat h-1 flex-1" style={{ background: i < seen ? '#80b9a2' : i === seen ? '#e5be7b' : '#52606a' }}/>)}
       </div>
       {unread && chapters.length - seen > 1 && <p className="text-xs text-[#f4c87a]">{chapters.length-seen} {t('unread chapters','непрочитанных глав')}</p>}
+      {openingAction && <div className="flex flex-col gap-1" data-testid="delta-opening-action">{openingAction}</div>}
       {unread && <button type="button" data-testid="delta-story-read" disabled={!active}
-        className="min-h-[44px] rounded-md bg-[#e2bd80] px-3 text-sm font-bold text-[#1d2a33] disabled:opacity-45"
+        className={'min-h-[44px] rounded-md px-3 text-sm font-bold disabled:opacity-45 ' + (openingAction ? 'border border-[#e2bd80]/50 text-[#f4c87a]' : 'bg-[#e2bd80] text-[#1d2a33]')}
         onClick={onRead}>{t('Continue / skip', 'Продолжить / пропустить')}</button>}
       <p className="text-xs text-[#f4c87a]"><strong>{t('Current chapter goal','Цель текущего этапа')}: </strong>{t(chapters[chapters.length - 1]!.next, chapters[chapters.length - 1]!.ruNext)}</p>
       <details className="border-t border-[#e8a449]/25 pt-1">

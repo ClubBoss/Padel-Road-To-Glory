@@ -88,8 +88,17 @@ export function MasterclassCourtBackdrop({ tier }: { tier: CompetitionTier }) {
         {Array.from({length: 7}, (_, j) => <rect key={j} x={edge + 7 + (300 - edge * 2 - 14) * j / 7} y={y + 3} width="2" height="1" fill="#afc8bc" opacity=".16"/>)}
       </g>;
     })}
+    {/* Venue lighting is decorative and remains under linework, actors and the ball. */}
+    <g data-testid="v6-court-lighting" shapeRendering="crispEdges">
+      <path d="M90 88h42l-25 200H36z" fill={arena ? '#93b7ca' : '#e0c491'} opacity=".10"/>
+      <path d="M174 88h36l51 200h-66z" fill={arena ? '#b4cbe0' : '#d3d9b2'} opacity=".09"/>
+      <path d="M82 86h136l3 12H79zM28 280h244v8H28z" fill="#182e38" opacity=".18"/>
+      {arena && <path d="M16 77h31l-30 174H2zM253 77h31l14 174h-15z" fill="#d5b780" opacity=".13"/>}
+    </g>
     <path d="M82 86h136l54 202H28zM71 126h158M41 239h218M150 126v113" fill="none" stroke="#e7e0c7" strokeWidth="1.8"/>
     <path d="M58 174h184" stroke="#152c38" strokeWidth="3" opacity=".8"/>
+    {/* Side-wall lamp reflections add depth without obscuring the sporting surface. */}
+    <path d="M35 118l9-31h8l-11 40zM251 88h7l9 33-5 6zM16 244l7-23 4 3-6 24zM273 222l4-3 7 24-4 5z" fill={t.trim} opacity=".28"/>
     {/* Glass architecture stays below the live athlete and ball layers. */}
     <path d="M82 86V48h136v38z" fill={t.glass} fillOpacity=".63"/>
     <path d="M82 48h136v38H82zM116 48v38M150 48v38M184 48v38" fill="none" stroke="#20333f" strokeWidth="2"/>

@@ -89,6 +89,7 @@ async function assertCourt(page,isCandidate) {
   if(isCandidate) {
     assert.equal(await court.locator('[data-masterclass-tier="local"]').count(),1,'Masterclass municipal stage');
     assert.ok(await court.locator('[data-masterclass-athlete]').count()>=4,'Original character layers');
+    assert.equal(await court.getByTestId('v6-court-lighting').count(),1,'New decorative lighting below active players');
   }
   const ball=await court.getByTestId('rally-ball-core').boundingBox();
   assert.ok(ball && ball.width>0 && ball.height>0,'Visible ball');
@@ -99,6 +100,15 @@ async function matched(base,label,isCandidate) {
   try {
     await noOverflow(page,label+' home');
     await screen(page,label+'-home-opening',true);
+    if(isCandidate){
+      const direct=page.getByTestId('delta-opening-action').getByRole('button',{name:'Head to court',exact:true});
+      const box=await direct.boundingBox();
+      assert.ok(box && box.y+box.height<=viewport.height,'Direct sporting entry fits first 393px viewport');
+      const story=await page.getByTestId('delta-story').boundingBox();
+      const room=await page.getByTestId('delta-room-art').boundingBox();
+      assert.ok(story && room && story.y<room.y,'Opening dialogue precedes room dashboard');
+      report.candidateChecks.push('Opening scene first, optional direct court entry above fold');
+    }
     await page.getByTestId('delta-story-read').click();
     await screen(page,label+'-home');
     await page.getByRole('button',{name:'Head to court',exact:true}).click();
@@ -112,7 +122,14 @@ async function matched(base,label,isCandidate) {
     const settled=await read(page);
     assert.ok(settled.state?.last?.match,'A real recorded set is settled');
     assert.equal(settled.canonical,null,'Independent Delta storage');
-    if(isCandidate) assert.ok(await receipt.getAttribute('data-reward-tone'),'Truthful reward component');
+    if(isCandidate) {
+      assert.ok(await receipt.getAttribute('data-reward-tone'),'Truthful reward component');
+      const scene=page.getByTestId('delta-result-scene');
+      await scene.waitFor();
+      assert.equal(await scene.getAttribute('data-outcome'),settled.state.last.match.winner==='player_pair'?'win':'loss');
+      assert.equal(await scene.getAttribute('data-celebration'),settled.state.last.match.winner==='player_pair'?'first':'defeat');
+      report.candidateChecks.push('Saved first result drives pair reaction vignette');
+    }
     const beforeReplay=progression(settled.state);
     await screen(page,label+'-first-result',true);
     await page.getByRole('button',{name:'Key points',exact:true}).click();

@@ -58,7 +58,9 @@ export function MasterclassAthlete({ athlete, pose, scale = 1, flip = false, cla
         <path d="M-7 -35h11v2h5v4h3v8H8v6H-9v-5h-2v-11h4z" fill={ink}/>
         <path d="M-7 -33H4v2h4v9H6v5H-7v-4h-2v-9h2z" fill={p.shirt}/>
         <path d="M-7 -33h4v3h-4zM5 -30h3v6H5zM-7 -20h13v2H-7z" fill={p.seam}/>
-        <path d="M-6 -29h3v7h-3z" fill={p.shade} opacity=".22"/>
+        <path d="M-6 -29h3v7h-3z" fill={p.shade} opacity=".34"/>
+        <path d="M-6 -32h7v1h-7zM4 -26h2v5H4z" fill="#f8ead2" opacity=".28"/>
+        <path d="M-7 -21h12v1H-7z" fill={ink} opacity=".25"/>
         {back ? <path d="M-3 -29h7v2H1v6h-2v-6h-2z" fill={p.seam}/> : <path d="M3 -28h3v3H3z" fill={p.seam}/>}
         <path d="M-8 -18H8v5h-1v3H1v-3h-3v3h-6z" fill={ink}/>
         <path d="M-6 -17H6v4H2v-1h-5v1h-3z" fill={p.shorts}/>
@@ -68,6 +70,7 @@ export function MasterclassAthlete({ athlete, pose, scale = 1, flip = false, cla
         <path d="M-6 -47H5v2h4v5h2v4H7v3H2v2h-5v-3h-5v-4h-2v-6h4z" fill={ink}/>
         <path d="M-5 -44H5v2h2v3h2v3H6v2H2v2h-4v-3h-4v-4h-2v-3h3z" fill={p.skin}/>
         <path d="M-6 -40h3v4h4v2h-3v-1h-4z" fill={p.shade}/>
+        <path d="M-3 -43h5v1h-5zM0 -39h2v2H0z" fill="#f7d3ab" opacity=".5"/>
         <path d="M-7 -46H5v2h3v3H3v-2H0v2h-4v5h-3v-3h-2v-5h2z" fill={p.hair}/>
         {back && <path d="M-6 -42H6v6H3v2H-4v-3h-2z" fill={p.hair}/>}
         {!back && <><path d={pose === 'reset' ? 'M3 -39h3v1H3z' : 'M3 -40h3v1H3z'} fill={ink}/><path d="M5 -38h2v1H5z" fill={p.shade}/>{pose === 'celebrate' && <path d="M3 -36h4v1H3z" fill="#f2dfc3"/>}</>}

@@ -298,6 +298,11 @@ export function DeltaView({ onBack, playerEntry = false }: { onBack: () => void;
   }, recent.match, recent.rivalAxes) : undefined;
   const focusAxis = comeback?.recommendedDrillId === 'train_strength_circuit' ? 'power' : comeback?.recommendedDrillId === 'train_park_run' ? 'agility' : 'control';
   const axisName = (a: typeof DELTA_AXES[number]) => a === 'power' ? t('Power','Сила') : a === 'agility' ? t('Agility','Ловкость') : t('Control','Контроль');
+  const openingStory = playerEntry && state.seenChapters === 0 && state.wins === 0 && !state.draft;
+  const courtAction = <button className={primary} onClick={() => setTab('court')}>{state.draft ? t('Return to your set','Вернуться в матч') : t('Head to court','На корт')}</button>;
+  const storyView = <DeltaStory chapters={DELTA_CHAPTERS.slice(0, deltaChapterCount(state))}
+    seen={state.seenChapters} russian={russian} active={active}
+    onRead={() => { void action(dismissDeltaChapter); }} openingAction={openingStory ? courtAction : undefined} />;
   if (replay && (state.draft || state.last)) {
     const d = state.draft;
     const r = state.last;
@@ -321,7 +326,7 @@ export function DeltaView({ onBack, playerEntry = false }: { onBack: () => void;
         muted={muted} onToggleMute={() => setMuted(value => !value)}
         reducedMotion={window.matchMedia('(prefers-reduced-motion: reduce)').matches}
         athleteAxes={athleteAxes} rivalAxes={rivalAxes}
-        experimentalReceipt={!d && r ? { cashCents:r.cashCents, xp:r.xp,
+        experimentalReceipt={!d && r ? { cashCents:r.cashCents, xp:r.xp, celebration:r.advanced ? 'title' : r.arenaMastered ? 'mastery' : firstRecognition ? 'first' : undefined,
           detail:r.arenaEvent && r.arenaMastered ? t('Mastery earned: ','Звание получено: ') + masteryLabel(r.arenaEvent) : r.arenaEvent && r.match.winner === 'player_pair' ? t('Cup won: ','Кубок завоёван: ') + cupName(r.arenaEvent) : r.advanced ? t('New circuit and higher contract unlocked!', 'Открыт следующий тур и повышен контракт!') :
             r.match.winner === 'player_pair' && state.wins === 1
               ? t('Your first continuing club contract is earned!', 'Вы заработали первый постоянный клубный контракт!')
@@ -537,18 +542,17 @@ export function DeltaView({ onBack, playerEntry = false }: { onBack: () => void;
       </section>}
     </section>}
     {tab === 'home' && <section className={playerEntry ? "flex flex-col gap-3" : panel}>
+      {openingStory && storyView}
       <DeltaLocation art={roomArt} homeTier={state.housing} titles={state.cleared} title={homeName} detail={state.study && !state.study.paused ? t('Studying match film','Разбор матча') : state.wins === 0 ? t('Elena is waiting at the club','Елена ждёт в клубе') : state.athlete.athleteName}
         kit={kit} pose={state.study && !state.study.paused ? 'study' : 'idle'} />
       {preview === null && returnCash > 0 && <div className="rounded-lg bg-[#163029] p-2 text-sm" role="status">
         {t('Welcome back. Your club contract earned ','С возвращением! Клубный контракт принёс ')}{money(returnCash)}{t(' while you were away.',' за время отсутствия.')}
         <button className={button + ' block mt-1'} onClick={() => setReturnCash(0)}>{t('Continue','Продолжить')}</button>
       </div>}
-      <button className={primary} onClick={() => setTab('court')}>{state.draft ? t('Return to your set','Вернуться в матч') : t('Head to court','На корт')}</button>
+      {!openingStory && courtAction}
       {playerEntry ? <MasterclassGoalRibbon label={t('Current goal','Текущая цель')}>{displayedGoal}</MasterclassGoalRibbon> :
         <p className="text-sm text-[#F7D496]" data-testid="delta-next-goal">{displayedGoal}</p>}
-      <DeltaStory chapters={DELTA_CHAPTERS.slice(0, deltaChapterCount(state))}
-        seen={state.seenChapters} russian={russian} active={active}
-        onRead={() => { void action(dismissDeltaChapter); }} />
+      {!openingStory && storyView}
       {playerEntry && state.wins > 0 && buyReady && !state.draft && <button className={button} onClick={() => setTab('workshop')}>{t('Tune your racket','Улучшить ракетку')} · {money(nextGearCost)}</button>}
       {playerEntry && state.wins > 0 && <div data-testid="delta-title-trail" className="rounded-lg padel-inset p-2">
         <div className="flex items-center justify-between gap-2"><strong>{t('Trophy shelf','Полка трофеев')}</strong><span className="text-xs">{state.titles} {t('titles','титулов')}</span></div>
