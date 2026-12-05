@@ -21,7 +21,7 @@ import {
   gearCost, gearLimit, housingCost, improveDeltaAxis, improveDeltaEdition, improveDeltaHome, incomeCapacity,
   inviteDeltaTrial, quoteDeltaGear, respecDeltaAxes,
   incomeRate, lockDeltaTactic, nextIncomeRate, pauseDeltaStudy, PERK_NAMES, playDeltaMatch, prepareDeltaMatch,
-  settleDeltaMatch, startDeltaStudy, startDeltaTraining, startDeltaTour, switchDeltaPartner, toggleDeltaManager,
+  selectDeltaSide, settleDeltaMatch, startDeltaStudy, startDeltaTraining, startDeltaTour, switchDeltaPartner, toggleDeltaManager,
   type DeltaArenaEvent, type DeltaState,
 } from './deltaEngine';
 
@@ -403,6 +403,7 @@ export function DeltaView({ onBack, playerEntry = false }: { onBack: () => void;
       </div>}
       <div className="flex gap-3 items-center"><RivalPairPortrait profile={getRivalProfile(rival.name, rival.axes)} size="md" />
         <div className="min-w-0"><h2 className="font-bold">{rival.name}</h2><p className="text-sm">{rival.style}</p></div></div>
+      {state.cleared > 0 && matchPartner && <p className="text-xs" data-testid="delta-side-fit">{t('Pair side fit','Совместимость сторон')}: {state.athlete.preferredSide !== matchPartner.preferredSide ? t('Natural','Естественная') : t('Adjusted · change your side in Athlete','Неоптимальная · смените сторону в разделе спортсмена')}</p>}
       <p className="text-sm">{canPlayChampion(state) ? state.cleared === 4 ? t('Cup ready. Test your build against the selected pair.','Кубок доступен. Испытайте свой билд против выбранной пары.') : t('Champion ready. Win to improve your contract and unlock new opportunities.', 'Можно сыграть с чемпионами. Победа повысит контракт и откроет новые возможности.') : t('Win ' + (2-state.localWins) + ' more club sets to challenge the champion.', 'До матча за титул осталось побед: ' + (2-state.localWins) + '.')}</p>
       {playerEntry && <progress className={progressStyle} aria-label={t('Wins toward champion','Победы для выхода на чемпиона')} max={2} value={Math.min(2,state.localWins)} />}
       {state.draft ? <button data-testid="delta-resume-match" className={primary} onClick={() => setReplay(true)}>{t('Resume saved match', 'Продолжить сет')}</button> :
@@ -554,6 +555,11 @@ export function DeltaView({ onBack, playerEntry = false }: { onBack: () => void;
         {DELTA_AXES.map(a => <button key={a} className={button} disabled={!active || state.equipped === a ||
           state.athlete.axes[a] < (a === 'control' ? 6 : 5) || (!state.learned.includes(a) && state.xp < 30)}
           onClick={() => action(s => chooseDeltaPerk(s,a))}>{russian ? (a === 'power' ? 'Перехват у сетки' : a === 'agility' ? 'Спасение от двойного стекла' : 'Точный лоб') : PERK_NAMES[a]} - {state.equipped === a ? t('Equipped','Выбран') : state.learned.includes(a) ? t('Equip free','Выбрать бесплатно') : t('Learn (30 XP)','Изучить (30 XP)')}</button>)}
+        <h3 className="font-bold">{t('Court side','Сторона корта')}</h3>
+        <p className="text-xs">{t('Play opposite your partner’s preferred side for natural pair fit. Change freely between matches.','Играйте на стороне, противоположной предпочтению напарника, для естественной сыгранности. Меняйте сторону между матчами бесплатно.')}</p>
+        <div className="flex gap-2" data-testid="delta-side-choice">{(['left','right'] as const).map(side => <button key={side} type="button" className={button + ' flex-1'}
+          aria-pressed={state.athlete.preferredSide === side} disabled={!active || Boolean(state.draft) || state.athlete.preferredSide === side}
+          onClick={() => action(s => selectDeltaSide(s, side))}>{side === 'left' ? t('Left','Слева') : t('Right','Справа')}{matchPartner && side !== matchPartner.preferredSide ? ' · ' + t('Natural fit','Совместимо') : ''}</button>)}</div>
         <h3 className="font-bold">{t('Find your doubles partner','Найти напарника')}</h3>
         {Object.values(PARTNERS_CATALOG).map(p => {
           const paired = p.id === state.athlete.selectedPartnerId;
@@ -561,7 +567,7 @@ export function DeltaView({ onBack, playerEntry = false }: { onBack: () => void;
           return <div className="rounded-lg padel-inset p-2 flex gap-2" key={p.id}>
             <NpcPortrait portraitKey={p.portraitKey} alt="" size={36} />
             <div className="min-w-0"><strong>{p.name} · {p.nickname}</strong>
-              <p className="text-xs">{p.strengths[0]} · {played} {t('shared sets','совместных сетов')} · {t('Chemistry','Сыгранность')} {state.athlete.partnerChemistry[p.id] ?? p.baseChemistry}</p>
+              <p className="text-xs">{p.strengths[0]} · {p.preferredSide === 'left' ? t('Prefers left','Предпочитает слева') : t('Prefers right','Предпочитает справа')} · {played} {t('shared sets','совместных сетов')} · {t('Chemistry','Сыгранность')} {state.athlete.partnerChemistry[p.id] ?? p.baseChemistry}</p>
               {paired ? <span className="text-xs text-[#62BF94]">{t('Current partner','Текущий напарник')}</span>
                 : <div className="flex flex-wrap gap-1 mt-1">
                   <button className={button} disabled={!active || Boolean(state.draft)}
