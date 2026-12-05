@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import {
   advanceDelta, buyDeltaGear, cancelDeltaGear, canPlayChampion, chooseDeltaPerk,
-  collectDelta, createDelta, DELTA_CAP_MS, deltaChapterCount, DELTA_CHAPTERS, dismissDeltaChapter, effectiveAxes,
+  collectDelta, createDelta, DELTA_ARENA_EVENTS, deltaRival, DELTA_CAP_MS, deltaChapterCount, DELTA_CHAPTERS, dismissDeltaChapter, effectiveAxes,
   equipDeltaEdition, gearCost, gearLimit, improveDeltaAxis, improveDeltaEdition, improveDeltaHome, incomeCapacity, incomeRate,
   inviteDeltaTrial, lockDeltaTactic, respecDeltaAxes, startDeltaTraining,
   pauseDeltaStudy, playDeltaMatch, prepareDeltaMatch, settleDeltaMatch, startDeltaStudy, switchDeltaPartner, toggleDeltaManager,
@@ -29,6 +29,48 @@ function championWin(): DeltaState {
   return s;
 }
 describe('W19 Delta isolated career', () => {
+  it('offers three post-Arena cups without changing legacy invitations or awarding unplayed medals', () => {
+    let s = strong();
+    expect(prepareDeltaMatch(s, true, 'balanced', 'precision')).toBe(s);
+    for (let i = 0; i < 120 && s.cleared < 4; i++) s = playDeltaMatch(s, canPlayChampion(s), 'balanced');
+    expect(s.cleared).toBe(4);
+    const qualify = (state: DeltaState) => {
+      let next = state;
+      for (let i = 0; i < 30 && !canPlayChampion(next); i++) next = playDeltaMatch(next, false, 'balanced');
+      expect(canPlayChampion(next)).toBe(true);
+      return next;
+    };
+    s = qualify(s);
+    const legacy = prepareDeltaMatch(s, true, 'balanced');
+    expect(legacy.draft?.arenaEvent).toBeUndefined();
+    expect(deserializeDelta(serializeDelta(legacy))?.draft).toEqual(legacy.draft);
+    const rivals = DELTA_ARENA_EVENTS.map(event => deltaRival(s, true, 'club', event));
+    expect(new Set(rivals.map(r => r.name)).size).toBe(3);
+    expect(new Set(rivals.map(r => JSON.stringify(r.axes))).size).toBe(3);
+    expect(prepareDeltaMatch(s, false, 'balanced', 'precision')).toBe(s);
+    for (const event of [...DELTA_ARENA_EVENTS, 'precision'] as const) {
+      const already = s.arenaMedals ?? [];
+      let won = false;
+      for (let i = 0; i < 30 && !won; i++) {
+        s = qualify(s);
+        const draft = prepareDeltaMatch(s, true, 'balanced', event);
+        expect(draft.arenaMedals).toEqual(s.arenaMedals);
+        expect(draft.draft?.rivalName).toBe(deltaRival(s, true, 'club', event).name);
+        const saved = deserializeDelta(serializeDelta(lockDeltaTactic(draft, 'balanced')))!;
+        expect(saved.draft?.arenaEvent).toBe(event);
+        const next = settleDeltaMatch(saved, 'balanced');
+        won = next.last?.match.winner === 'player_pair';
+        expect(next.arenaMedals ?? []).toEqual(won ? [...new Set([...already, event])] : already);
+        expect(settleDeltaMatch(next, 'balanced')).toBe(next);
+        expect(deserializeDelta(serializeDelta(next))).not.toBeNull();
+        s = next;
+      }
+      expect(won).toBe(true);
+    }
+    expect(s.arenaMedals).toEqual(DELTA_ARENA_EVENTS);
+    expect(advanceDelta(s, T + DELTA_CAP_MS).arenaMedals).toEqual(s.arenaMedals);
+    expect(deserializeDelta(serializeDelta({...s, arenaMedals: ['glass', 'glass']}))).toBeNull();
+  });
   it('unlocks story chapters only with sporting milestones and keeps acknowledgement reward-free', () => {
     const fresh = createDelta(1000);
     expect(deltaChapterCount(fresh)).toBe(1);
