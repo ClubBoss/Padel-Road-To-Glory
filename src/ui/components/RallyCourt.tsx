@@ -11,6 +11,7 @@ import {
 import { heroArt, partnerArt, type AthletePose } from '../../game/assets/livingAthleteArt';
 import { AthleteFrame } from './AthleteFrame';
 import { MasterclassCourtBackdrop } from '../../experimental/w19/visual/MasterclassCourt';
+import { MasterclassAthlete } from '../../experimental/w19/visual/MasterclassAthlete';
 
 function spot(pair: RallyPair, zone: RallyZone) {
   const near = pair === 'player_pair';
@@ -321,6 +322,7 @@ export function RallyCourt({
   tensionLabel?: string;
   deltaPresentation?: boolean;
 }) {
+  const Frame = deltaPresentation ? MasterclassAthlete : AthleteFrame;
   const venue = tier === 'champion' ? 'arena' : tier === 'regional' ? 'coastal' : 'municipal';
   const targetPair = stroke?.pair === 'player_pair' ? 'opponent_pair' : 'player_pair';
   const path = useMemo(() => stroke && rallyFlight(stroke, nextStroke), [stroke,nextStroke]);
@@ -734,7 +736,7 @@ export function RallyCourt({
               }
             >
               {animate && a.active && (
-                <AthleteFrame
+                <Frame
                   athlete={a.art}
                   pose="step"
                   scale={scale}
@@ -743,7 +745,7 @@ export function RallyCourt({
                 />
               )}
               {animate && a.active && (
-                <AthleteFrame
+                <Frame
                   athlete={a.art}
                   pose="reset"
                   scale={scale}
@@ -751,7 +753,7 @@ export function RallyCourt({
                   className="rally-recover"
                 />
               )}
-              <AthleteFrame
+              <Frame
                 athlete={a.art}
                 pose={a.pose}
                 scale={scale}
