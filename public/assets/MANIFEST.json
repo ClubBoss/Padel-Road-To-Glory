@@ -1,5 +1,5 @@
 {
-  "manifestVersion": "1.6.0",
+  "manifestVersion": "1.7.0-masterclass-visual",
   "productId": "padel-road-to-glory",
   "project": "Padel: Road to Glory",
   "policy": "Runtime visual assets are local rasters or code-authored pixel art. No runtime generation, external art URLs or reference files are shipped.",
@@ -183,6 +183,42 @@
       "height": 48,
       "source": "Original integer-grid veteran mentor portrait.",
       "license": "Original project art"
+    },
+    {
+      "id": "masterclass_delta_court",
+      "type": "code-authored-inline-svg",
+      "path": "src/experimental/w19/visual/MasterclassCourt.tsx",
+      "width": 300,
+      "height": 330,
+      "source": "Original deterministic geometric composition and venue palettes; rendered by RallyCourt only for Delta. Three tiers; no image inputs or third-party art.",
+      "license": "Original project code-authored art; commercial clearance remains owner responsibility."
+    },
+    {
+      "id": "masterclass_delta_athlete",
+      "type": "code-authored-inline-svg",
+      "path": "src/experimental/w19/visual/MasterclassAthlete.tsx",
+      "width": 48,
+      "height": 52,
+      "source": "Original geometric body, pose and identity palette; rendered at match feet anchor and in DeltaLocation and Elena portrait. Eleven identities; no external inputs.",
+      "license": "Original project code-authored art; commercial clearance remains owner responsibility."
+    },
+    {
+      "id": "masterclass_delta_scene_props",
+      "type": "code-authored-inline-svg",
+      "path": "src/experimental/w19/DeltaLocation.tsx",
+      "width": 320,
+      "height": 180,
+      "source": "Original geometry for window lighting, athlete bag, lamp, trophy case, workshop shelves and drill basket. Existing listed furniture and scene plates retained.",
+      "license": "Original geometry; retained asset permissions unchanged."
+    },
+    {
+      "id": "masterclass_delta_ui_icons",
+      "type": "code-authored-inline-svg",
+      "path": "src/experimental/w19/visual/MasterclassRewardFeedback.tsx; src/experimental/w19/visual/MasterclassHud.tsx",
+      "width": 32,
+      "height": 32,
+      "source": "Original geometric feedback icons (32px coordinate grid) and resource icons (24px coordinate grid); direct component rendering.",
+      "license": "Original project code-authored art; commercial clearance remains owner responsibility."
     }
   ],
   "excludedFromProductionBundle": [

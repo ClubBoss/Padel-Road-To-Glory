@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from 'react';
 import { Dumbbell, House, Swords, Trophy, Wrench } from 'lucide-react';
 import { DeltaLocation } from './DeltaLocation';
 import { DeltaStory } from './DeltaStory';
+import { MasterclassResourceStrip, MasterclassGoalRibbon } from './visual/MasterclassHud';
 import { EQUIPMENT_CATALOG, PARTNERS_CATALOG } from '../../content/catalogs/gameCatalog';
 import { DELTA_SAVE_KEY, deserializeDelta, serializeDelta } from './deltaStorage';
 import { soundFx } from '../../adapters/audio/soundFx';
@@ -349,10 +350,11 @@ export function DeltaView({ onBack, playerEntry = false }: { onBack: () => void;
     </header>
     {preview !== null && <p className="rounded-lg bg-[#302514] px-3 py-2 text-sm text-[#F7D496]">Owner preview · disposable scenario</p>}
     {error && <div role="alert" className={panel}>{error}<button className={button} onClick={stale ? returnCareer : restart}>{stale ? 'Reload Delta career' : 'Discard Delta save and start over'}</button></div>}
-    <div className={playerEntry ? "grid grid-cols-2 gap-2 rounded-lg border border-white/10 bg-[#102027] px-3 py-2" : "grid grid-cols-2 gap-2"}>
-      <div className={playerEntry ? "flex min-w-0 items-center justify-between gap-1 flex-wrap" : panel}><span className="text-xs">{t('Cash', 'Деньги')}</span><strong data-testid="delta-cash" className="text-lg text-[#F7D496]">{money(cash)}</strong></div>
-      <div className={playerEntry ? "flex min-w-0 items-center justify-end gap-2 flex-wrap border-l border-white/15 pl-2" : panel}><span className="text-xs">{playerEntry ? t('XP', 'Опыт') : t('Development XP', 'Опыт развития')}</span><strong className="text-lg">{state.xp}</strong></div>
-    </div>
+    {playerEntry ? <MasterclassResourceStrip cashLabel={t('Cash','Деньги')} cash={money(cash)} xpLabel={t('XP','Опыт')} xp={state.xp} /> :
+      <div className="grid grid-cols-2 gap-2">
+        <div className={panel}><span className="text-xs">{t('Cash', 'Деньги')}</span><strong data-testid="delta-cash" className="text-lg text-[#F7D496]">{money(cash)}</strong></div>
+        <div className={panel}><span className="text-xs">{t('Development XP', 'Опыт развития')}</span><strong className="text-lg">{state.xp}</strong></div>
+      </div>}
     <nav className="grid grid-cols-4 gap-1" aria-label={t('Delta career', 'Парная карьера')}>
       {CAREER_TABS.map(({id,label,ru,Icon}) => <button key={id} type="button" aria-pressed={tab === id}
         className={(tab === id ? primary : button) + ' !px-1 !text-xs !transition-none min-w-0 flex flex-col items-center justify-center gap-1'} onClick={() => setTab(id)}>
@@ -522,7 +524,8 @@ export function DeltaView({ onBack, playerEntry = false }: { onBack: () => void;
         <button className={button + ' block mt-1'} onClick={() => setReturnCash(0)}>{t('Continue','Продолжить')}</button>
       </div>}
       <button className={primary} onClick={() => setTab('court')}>{state.draft ? t('Return to your set','Вернуться в матч') : t('Head to court','На корт')}</button>
-      <p className="text-sm text-[#F7D496]" data-testid="delta-next-goal">{displayedGoal}</p>
+      {playerEntry ? <MasterclassGoalRibbon label={t('Current goal','Текущая цель')}>{displayedGoal}</MasterclassGoalRibbon> :
+        <p className="text-sm text-[#F7D496]" data-testid="delta-next-goal">{displayedGoal}</p>}
       <DeltaStory chapters={DELTA_CHAPTERS.slice(0, deltaChapterCount(state))}
         seen={state.seenChapters} russian={russian} active={active}
         onRead={() => { void action(dismissDeltaChapter); }} />
