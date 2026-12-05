@@ -29,6 +29,10 @@ const button = 'min-h-[44px] rounded-lg padel-control px-3 py-2 text-sm font-sem
 const primary = button + ' !bg-[#E8A449] !text-[#14131A]';
 const panel = 'rounded-xl padel-panel border p-3 flex flex-col gap-2';
 const money = formatCashCents;
+const suggestedCup = (s: DeltaState): DeltaArenaEvent => {
+  const legacy = s.titles % 2 === 0 ? 'glass' : 'overhead';
+  return !s.arenaMedals?.includes(legacy) ? legacy : DELTA_ARENA_EVENTS.find(event => !s.arenaMedals?.includes(event)) ?? legacy;
+};
 const progressStyle = 'block h-2 w-full overflow-hidden rounded-full [&::-webkit-progress-bar]:bg-[#332A34] [&::-webkit-progress-value]:bg-[#E8A449] [&::-moz-progress-bar]:bg-[#E8A449]';
 const CAREER_TABS = [
   { id: 'court', label: 'Court', ru: 'Корт', Icon: Swords },
@@ -199,7 +203,7 @@ export function DeltaView({ onBack, playerEntry = false }: { onBack: () => void;
   });
   const play = async (champion: boolean) => {
     const revision = session.current;
-    await action(s => prepareDeltaMatch(s, champion, plan, champion && s.cleared === 4 ? chosenCup ?? (playerEntry ? (s.titles % 2 === 0 ? 'glass' : 'overhead') : undefined) : undefined));
+    await action(s => prepareDeltaMatch(s, champion, plan, champion && s.cleared === 4 ? chosenCup ?? suggestedCup(s) : undefined));
     if (session.current === revision && current.current.draft) setReplay(true);
   };
   const buyGear = (count: number) => action(s => {
@@ -208,8 +212,8 @@ export function DeltaView({ onBack, playerEntry = false }: { onBack: () => void;
     return next;
   });
   const frontier = deltaFrontier(state);
-  const arenaEvent = state.cleared === 4 ? chosenCup ?? (state.titles % 2 === 0 ? 'glass' : 'overhead') : undefined;
-  const rival = deltaRival(state, canPlayChampion(state), 'club', arenaEvent);
+  const arenaEvent = state.cleared === 4 ? state.draft?.arenaEvent ?? chosenCup ?? suggestedCup(state) : undefined;
+  const rival = state.draft ? {name:state.draft.rivalName, axes:state.draft.rivalAxes, style:getRivalProfile(state.draft.rivalName,state.draft.rivalAxes).styleLabel} : deltaRival(state, canPlayChampion(state), 'club', arenaEvent);
   const cupName = (event: DeltaArenaEvent) => event === 'glass' ? t('Glass Cup','Кубок стекла') : event === 'overhead' ? t('Overhead Cup','Кубок атак сверху') : t('Precision Cup','Кубок точности');
   const cupHint = (event: DeltaArenaEvent) => event === 'glass' ? t('Long rallies and glass recovery','Длинные розыгрыши и защита от стекла') : event === 'overhead' ? t('Volleys and overhead pressure','Воллеи и давление сверху') : t('Placement and controlled tempo','Точность и контроль темпа');
   const ordinary = deltaRival(state,false);
@@ -236,7 +240,7 @@ export function DeltaView({ onBack, playerEntry = false }: { onBack: () => void;
     t('Rental studio', 'Студия'), t('Loft', 'Лофт'),
   ][state.housing] ?? 'Home';
   const partner = PARTNERS_CATALOG[state.athlete.selectedPartnerId];
-  const matchPartner = !canPlayChampion(state) && state.trialPartner ? PARTNERS_CATALOG[state.trialPartner] ?? partner : partner;
+  const matchPartner = state.draft ? PARTNERS_CATALOG[state.draft.partnerId] ?? partner : !canPlayChampion(state) && state.trialPartner ? PARTNERS_CATALOG[state.trialPartner] ?? partner : partner;
   const signed = (value: number) => (value >= 0 ? '+' : '') + value.toFixed(2);
   const nextGearCost = state.gearLevel < gearLimit(state) ? gearCost(state.gearLevel) : 0;
   const nextHomeCost = housingCost(state);
@@ -345,6 +349,19 @@ export function DeltaView({ onBack, playerEntry = false }: { onBack: () => void;
         <NpcPortrait portraitKey={matchPartner.portraitKey} alt="" size={36} />
         <p className="text-sm">{t('Your doubles partner','Ваш напарник')}<strong className="block">{matchPartner.name}</strong></p>
       </div>}
+      {state.cleared === 4 && <details data-testid="delta-arena-cups" open={!playerEntry || undefined} className="rounded-lg padel-inset px-3 py-1">
+        <summary className="min-h-[44px] flex items-center cursor-pointer font-semibold text-sm">{t('Arena invitations','Приглашения Арены')} · {(state.arenaMedals ?? []).length}/3{arenaEvent ? ' · '+cupName(arenaEvent) : ''}</summary>
+        <div className="flex flex-col gap-2 pb-2">
+        {!playerEntry && <p className="text-xs">Arena invitations alternate between the Glass Cup and Overhead Cup. Choose a cup to override the rotation.</p>}
+        <p className="text-xs">{t('Choose a rival style. Two club wins qualify you for a cup. Each distinct trophy is earned only once; repeat sets still pay the usual purse.','Выберите стиль соперника. Две победы в клубе дают допуск к кубку. Каждый трофей уникален; повторные сеты дают обычные призовые.')}</p>
+        {DELTA_ARENA_EVENTS.map(event => <button key={event} type="button" data-testid={'delta-cup-'+event}
+          className={button + ' text-left'} disabled={!active || Boolean(state.draft)} aria-pressed={arenaEvent === event}
+          onClick={() => setChosenCup(event)}>
+          <span className="flex items-center justify-between gap-2"><strong>{cupName(event)}</strong><span className="text-xs">{state.arenaMedals?.includes(event) ? t('Won','Взят') : arenaEvent === event ? t('Selected','Выбран') : t('Open','Открыт')}</span></span>
+          <span className="block text-xs">{DELTA_ARENA_RIVALS[event].name} · {cupHint(event)}</span>
+        </button>)}
+        </div>
+      </details>}
       <div className="flex gap-3 items-center"><RivalPairPortrait profile={getRivalProfile(rival.name, rival.axes)} size="md" />
         <div className="min-w-0"><h2 className="font-bold">{rival.name}</h2><p className="text-sm">{rival.style}</p></div></div>
       <p className="text-sm">{canPlayChampion(state) ? state.cleared === 4 ? t('Cup ready. Test your build against the selected pair.','Кубок доступен. Испытайте свой билд против выбранной пары.') : t('Champion ready. Win to improve your contract and unlock new opportunities.', 'Можно сыграть с чемпионами. Победа повысит контракт и откроет новые возможности.') : t('Win ' + (2-state.localWins) + ' more club sets to challenge the champion.', 'До матча за титул осталось побед: ' + (2-state.localWins) + '.')}</p>
@@ -370,17 +387,6 @@ export function DeltaView({ onBack, playerEntry = false }: { onBack: () => void;
           </details>
         </>}
       {state.trialPartner && <p className="text-sm text-[#62BF94]">{t('Your next club set is a doubles trial with ','Следующий клубный сет — пробная пара с ')}{PARTNERS_CATALOG[state.trialPartner]?.name}.</p>}
-      {state.cleared === 4 && <section data-testid="delta-arena-cups" className="rounded-lg padel-inset p-3 flex flex-col gap-2">
-        <h3 className="font-bold">{t('Arena invitations','Приглашения Арены')} · {(state.arenaMedals ?? []).length}/3</h3>
-        {!playerEntry && <p className="text-xs">Arena invitations alternate between the Glass Cup and Overhead Cup. Choose a cup to override the rotation.</p>}
-        <p className="text-xs">{t('Choose a rival style. Two club wins qualify you for a cup. Each distinct trophy is earned only once; repeat sets still pay the usual purse.','Выберите стиль соперника. Две победы в клубе дают допуск к кубку. Каждый трофей уникален; повторные сеты дают обычные призовые.')}</p>
-        {DELTA_ARENA_EVENTS.map(event => <button key={event} type="button" data-testid={'delta-cup-'+event}
-          className={button + ' text-left'} disabled={!active || Boolean(state.draft)} aria-pressed={arenaEvent === event}
-          onClick={() => setChosenCup(event)}>
-          <span className="flex items-center justify-between gap-2"><strong>{cupName(event)}</strong><span className="text-xs">{state.arenaMedals?.includes(event) ? t('Won','Взят') : arenaEvent === event ? t('Selected','Выбран') : t('Open','Открыт')}</span></span>
-          <span className="block text-xs">{DELTA_ARENA_RIVALS[event].name} · {cupHint(event)}</span>
-        </button>)}
-      </section>}
       {state.last && !state.draft && <button className={button} onClick={() => setReplay(true)}>Replay last {state.last.match.winner === 'player_pair' ? 'win' : 'defeat'}</button>}
     </section>}
     {tab === 'workshop' && <section className={playerEntry ? "flex flex-col gap-3" : panel}>
@@ -397,8 +403,8 @@ export function DeltaView({ onBack, playerEntry = false }: { onBack: () => void;
         <p className="text-xs">{t('Cash left to earn','Осталось накопить')}: {money(Math.max(0,nextGearCost-cash))}</p>
         <progress className={progressStyle} aria-label={t('Saving for next tuning','Накопление на улучшение')} max={nextGearCost} value={Math.min(cash,nextGearCost)} />
       </div>}
-      {state.pending ? <><p data-testid="delta-pending">Class fitting: {Math.ceil(state.pending.remainingMs / 1000)}s. Your current racket is usable.</p>
-        <button className={button} disabled={!active} onClick={() => action(cancelDeltaGear)}>Cancel fitting and refund {money(state.pending.costCents)}</button></> :
+      {state.pending ? <><p data-testid="delta-pending">{t('Class fitting:','Настройка класса:')} {Math.ceil(state.pending.remainingMs / 1000)}s. {t('Your current racket is usable.','Текущая ракетка доступна.')}</p>
+        <button className={button} disabled={!active} onClick={() => action(cancelDeltaGear)}>{t('Cancel fitting and refund','Отменить настройку и вернуть')} {money(state.pending.costCents)}</button></> :
         <><p className="text-sm">{state.gearLevel === gearLimit(state) ? 'Win a champion title to extend the workshop.' : 'Tune your original frame. Class milestones require a fitting.'}</p>
         <div className="grid grid-cols-2 gap-2">{workshopOrders.map(({label, count, id}) => {
           const quote = quoteDeltaGear(state, count);
@@ -483,7 +489,7 @@ export function DeltaView({ onBack, playerEntry = false }: { onBack: () => void;
       {partner && <div className="flex items-center gap-2 text-sm"><NpcPortrait portraitKey={partner.portraitKey} alt="" size={36} />
         <p>Playing with {partner.name}<br /><span className="text-xs text-[var(--padel-muted)]">{partner.strengths[0]}</span></p></div>}
       <p className="text-xs">{t('Build Power to finish at the net, or develop Agility and Control to retrieve and reset points.','Сила помогает завершать у сетки, ловкость и контроль — возвращать мяч и менять темп.')}</p>
-      {playerEntry && comeback && recent && <div data-testid="delta-comeback-prep" className="rounded-lg border border-[#e8a449]/45 bg-[#29251e] p-3 flex flex-col gap-2">
+      {comeback && recent && <div data-testid="delta-comeback-prep" className="rounded-lg border border-[#e8a449]/45 bg-[#29251e] p-3 flex flex-col gap-2">
         <strong className="text-[#F7D496]">{t('Prepare your comeback','Подготовка к реваншу')} · {recent.match.opponentName}</strong>
         <p className="text-xs">{t('Suggested focus','Рекомендуемый акцент')}: {axisName(focusAxis)} · {planName(comeback.recommendedPlan)}</p>
         {!russian && <p className="text-xs">{comeback.causeSummary}</p>}
@@ -533,13 +539,13 @@ export function DeltaView({ onBack, playerEntry = false }: { onBack: () => void;
       <p className="text-xs text-[var(--padel-muted)]">{t('No matches happen while away. Earned contracts survive defeats.','Матчи не проходят без вас. Поражения не отменяют заработанный контракт.')}</p>
       {nextIncomeRate(state) !== null && <p className="text-xs">Next contract: {money(nextIncomeRate(state)!)}/h after {state.wins ? 'the next champion victory' : 'your first win'}.</p>}
       {state.cleared > 0 && <button className={button} disabled={!active} aria-pressed={state.managerAutoCollect} onClick={() => action(toggleDeltaManager)}>
-        Manager auto-collection: {state.managerAutoCollect ? 'On' : 'Off'}</button>}
-      {state.managerAutoCollect && <p className="text-xs">Your manager collects on return or when an hour of income is stored. Same 8-hour cap.</p>}
+        {t('Manager auto-collection','Автосбор менеджером')}: {state.managerAutoCollect ? t('On','Вкл') : t('Off','Выкл')}</button>}
+      {state.managerAutoCollect && <p className="text-xs">{t('Your manager collects on return or when an hour of income is stored. Same 8-hour cap.','Менеджер собирает доход при возвращении или после накопления за час. Лимит 8 часов сохраняется.')}</p>}
     </section>}
     {(tab === 'home' || tab === 'athlete') && <section className={panel}>
       <strong>{t('Film review','Разбор матчей')}</strong><p className="text-xs">{t('Free nonphysical development, even during replay or delivery.','Бесплатное развитие даже во время повтора матча или доставки.')}</p>
-      {state.study ? <><p data-testid="delta-study">{state.study.paused ? 'Paused' : 'Review in progress'} - {Math.ceil(state.study.remainingMs/1000)}s / +{state.study.xp} XP</p>
-        <div className="grid grid-cols-2 gap-2"><button className={button} disabled={!active} onClick={() => action(pauseDeltaStudy)}>{state.study.paused ? 'Resume' : 'Pause'}</button>
+      {state.study ? <><p data-testid="delta-study">{state.study.paused ? t('Paused','Пауза') : t('Review in progress','Разбор в процессе')} - {Math.ceil(state.study.remainingMs/1000)}s / +{state.study.xp} XP</p>
+        <div className="grid grid-cols-2 gap-2"><button className={button} disabled={!active} onClick={() => action(pauseDeltaStudy)}>{state.study.paused ? t('Resume','Продолжить') : t('Pause','Пауза')}</button>
           <button className={button} disabled={!active} onClick={() => action(cancelDeltaStudy)}>Cancel</button></div></> :
         <button data-testid="delta-start-study" className={button} disabled={!active} onClick={() => action(startDeltaStudy)}>{t('Start free review','Начать бесплатный разбор')}</button>}
     </section>}
