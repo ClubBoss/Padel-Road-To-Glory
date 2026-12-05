@@ -372,8 +372,8 @@ export const DELTA_CHAPTERS = [
     ruText: 'Следующий титул приносит приглашение на Арену. Елена признаётся: погоня за личной славой разрушила её пару. Она оставляет фотографию тебе: «Заверши свою историю, не мою».',
     next: 'Challenge the Arena champions.', ruNext: 'Брось вызов чемпионам Арены.' },
   { title: 'Your own name', ruTitle: 'Твоё собственное имя',
-    text: 'Your name is on the club wall now. Elena smiles at the old racket: it brought you here, but the career is yours. The Glass Cup and Overhead Cup invite you to keep testing your partnership and style.',
-    ruText: 'Теперь твоё имя на стене клуба. Елена улыбается, глядя на старую ракетку: она привела тебя сюда, но карьера принадлежит тебе. Кубки стекла и атак сверху ждут новых испытаний.',
+    text: 'Your name is on the club wall now. Elena smiles at the old racket: it brought you here, but the career is yours. The Glass, Overhead and Precision Cups invite you to keep testing your partnership and style. Earn each trophy in your own way.',
+    ruText: 'Теперь твоё имя на стене клуба. Елена улыбается, глядя на старую ракетку: она привела тебя сюда, но карьера принадлежит тебе. Кубки стекла, атак сверху и точности ждут новых испытаний. Завоюй каждый трофей по-своему.',
     next: 'Choose your next Arena challenge.', ruNext: 'Выбери следующее испытание Арены.' },
 ] as const;
 export function dismissDeltaChapter(s: DeltaState): DeltaState {
