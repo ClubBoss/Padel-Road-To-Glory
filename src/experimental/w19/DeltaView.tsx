@@ -145,6 +145,8 @@ export function DeltaView({ onBack, playerEntry = false }: { onBack: () => void;
     }
     if (current.current.pending && next.gearLevel > current.current.gearLevel && !next.pending) soundFx.playTone('level_up');
     if (current.current.training && next.preparedAxis) soundFx.playTone('chime');
+    if (next.housing > current.current.housing) soundFx.playTone('level_up');
+    if (current.current.study && !next.study && next.xp > current.current.xp) soundFx.playTone('chime');
     current.current = next;
     setState(next);
   };
@@ -281,7 +283,7 @@ export function DeltaView({ onBack, playerEntry = false }: { onBack: () => void;
     const diagnosis = lost ? comeback : undefined;
     return <div className="min-h-[100dvh] bg-[var(--padel-ink)] text-[var(--padel-paper)] max-w-[460px] mx-auto p-2">
       <p className="text-xs px-3 text-[var(--padel-muted)]">{d ? (d.selected ? 'Tactic saved. Finish the set to claim its result.' : 'Opening saved. Choose a tactic at the changeover, or use See result.') : 'Delta result saved. Replay never grants duplicate rewards.'}</p>
-      <PracticeMatchView match={match} presentationTier={presentationTier} kitStage={Math.min(3, Math.floor(state.gearLevel / 5))}
+      <PracticeMatchView match={match} presentationTier={presentationTier} kitStage={kit}
         fixturePreview={matchCup ? cupName(matchCup) : champion ? t('Champion challenge', 'Матч за титул') : t('Club doubles', 'Клубный парный сет')} locale={russian ? 'ru' : 'en'}
         muted={muted} onToggleMute={() => setMuted(value => !value)}
         reducedMotion={window.matchMedia('(prefers-reduced-motion: reduce)').matches}
@@ -390,7 +392,7 @@ export function DeltaView({ onBack, playerEntry = false }: { onBack: () => void;
       {state.last && !state.draft && <button className={button} onClick={() => setReplay(true)}>Replay last {state.last.match.winner === 'player_pair' ? 'win' : 'defeat'}</button>}
     </section>}
     {tab === 'workshop' && <section className={playerEntry ? "flex flex-col gap-3" : panel}>
-      <DeltaLocation art="/assets/w13/pro-shop.png" workshopLevel={state.gearLevel} fitting={Boolean(state.pending)} title={t('Racket workshop','Мастерская ракеток')}
+      <DeltaLocation art="/assets/w13/pro-shop.png" workshopLevel={state.gearLevel} workshopEdition={state.workshop?.active ?? 'original'} fitting={Boolean(state.pending)} title={t('Racket workshop','Мастерская ракеток')}
         detail={state.pending ? t('Fitting in progress','Настройка ракетки') : t('Equipment bench','Верстак')} kit={kit} pose="study" />
       <div className="flex items-center gap-3"><RacketThumbnail size={64} style={EQUIPMENT_CATALOG[state.athlete.equippedItems.racket]?.racketSpecs?.visualStyle ?? 'starter'} />
         <div><h2 data-testid="delta-gear-class" className="font-bold">{state.workshop?.active && state.workshop.active !== 'original' ? deltaEditionName(state.workshop.active) : gearClass(state.gearLevel)}</h2><p data-testid="delta-investment" key={state.gearLevel} className="text-sm motion-safe:[animation:celebration-slide_220ms_ease-out]">
