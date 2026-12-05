@@ -37,3 +37,39 @@ jobs:
           name: practice-browser-evidence
           path: artifacts/practice
           if-no-files-found: warn
+
+  w13-session:
+    if: github.head_ref == 'work/w13-real-game'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - uses: oven-sh/setup-bun@v2
+        with:
+          bun-version: '1.4.5'
+      - run: bun install --frozen-lockfile
+      - run: bun run build
+      - name: Install isolated browser tooling
+        run: |
+          npm install --prefix "$RUNNER_TEMP/padel-browser" --no-save --no-package-lock playwright@1.51.1
+          node "$RUNNER_TEMP/padel-browser/node_modules/playwright/cli.js" install --with-deps chromium
+      - name: Play a fresh career in real time
+        env:
+          SMOKE_URL: http://127.0.0.1:4173
+        run: |
+          export PADEL_BROWSER_ROOT="$RUNNER_TEMP/padel-browser"
+          bun run preview --host 127.0.0.1 --port 4173 > "$RUNNER_TEMP/padel-preview.log" 2>&1 &
+          server=$!
+          trap 'kill "$server" 2>/dev/null || true' EXIT
+          for i in $(seq 1 30); do
+            if curl -fsS "$SMOKE_URL" > /dev/null; then break; fi
+            sleep 1
+          done
+          curl -fsS "$SMOKE_URL" > /dev/null
+          node scripts/audit-first-session.mjs
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: w13-first-session-evidence
+          path: artifacts/w13-session
+          if-no-files-found: warn
