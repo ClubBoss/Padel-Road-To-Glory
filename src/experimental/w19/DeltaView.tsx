@@ -198,7 +198,7 @@ export function DeltaView({ onBack }: { onBack: () => void }) {
         className={(tab === t ? primary : button) + ' !px-1 !text-xs min-w-0'} onClick={() => setTab(t)}>{t[0]!.toUpperCase() + t.slice(1)}</button>)}
     </nav>
     {tab === 'court' && <section className={panel}>
-      <p className="text-xs text-[#62BF94]">{frontier.name} - {state.titles} titles</p>
+      <p data-testid="delta-frontier" className="text-xs text-[#62BF94]">{frontier.name} - {state.titles} titles</p>
       <div className="flex gap-3 items-center"><RivalPairPortrait profile={getRivalProfile(rival.name, rival.axes)} size="md" />
         <div className="min-w-0"><h2 className="font-bold">{rival.name}</h2><p className="text-sm">{rival.style}</p></div></div>
       <p className="text-sm">{canPlayChampion(state) ? 'Champion ready. Win to improve your contract and unlock new opportunities.' : 'Win ' + (2-state.localWins) + ' more club sets to challenge the champion.'}</p>
@@ -221,7 +221,7 @@ export function DeltaView({ onBack }: { onBack: () => void }) {
     </section>}
     {tab === 'workshop' && <section className={panel}>
       <div className="flex items-center gap-3"><RacketThumbnail size={64} style={EQUIPMENT_CATALOG[state.athlete.equippedItems.racket]?.racketSpecs?.visualStyle ?? 'starter'} />
-        <div><h2 className="font-bold">{gearClass(state.gearLevel)}</h2><p className="text-sm">Investment {state.gearLevel}/{gearLimit(state)}</p></div></div>
+        <div><h2 data-testid="delta-gear-class" className="font-bold">{gearClass(state.gearLevel)}</h2><p className="text-sm">Investment {state.gearLevel}/{gearLimit(state)}</p></div></div>
       <progress className="w-full" max={gearLimit(state)} value={state.gearLevel} />
       <p className="text-sm">Effective axes: {axes.power.toFixed(2)} P / {axes.agility.toFixed(2)} A / {axes.control.toFixed(2)} C</p>
       {state.pending ? <><p data-testid="delta-pending">Class fitting: {Math.ceil(state.pending.remainingMs / 1000)}s. Your current racket is usable.</p>
@@ -236,13 +236,13 @@ export function DeltaView({ onBack }: { onBack: () => void }) {
       <h2 className="font-bold">{['Borrowed room','Study corner','Rental studio','Loft'][state.housing]}</h2>
       <img src={roomArt} alt="Your current athlete home" className="w-full rounded-lg [image-rendering:pixelated]" />
       <p className="text-sm">Study support: +{4*state.housing} XP per completed review.</p>
-      <button className={button} disabled={!active || !housingCost(state) || cash < housingCost(state)}
+      <button data-testid="delta-improve-home" className={button} disabled={!active || !housingCost(state) || cash < housingCost(state)}
         onClick={() => action(improveDeltaHome)}>{housingCost(state) ? 'Improve home - ' + money(housingCost(state)) : 'Home complete in this slice'}</button>
     </section>}
     {tab === 'athlete' && <section className={panel}>
       <h2 className="font-bold">Your athlete</h2>
       {DELTA_AXES.map(a => <div className="flex items-center justify-between gap-2" key={a}>
-        <span className="capitalize">{a}: {state.athlete.axes[a]}</span><button className={button}
+        <span className="capitalize">{a}: {state.athlete.axes[a]}</span><button data-testid={'delta-axis-'+a} className={button}
           disabled={!active || state.xp < axisCost(state,a) || state.athlete.axes[a] >= 30}
           onClick={() => action(s => improveDeltaAxis(s,a))}>+1 / {axisCost(state,a)} XP</button></div>)}
       {state.cleared > 0 ? <>
@@ -257,7 +257,7 @@ export function DeltaView({ onBack }: { onBack: () => void }) {
       </> : <p className="text-sm">Beat the municipal champions to discover new techniques and permanent partner options.</p>}
     </section>}
     <section className={panel}>
-      <div className="flex justify-between gap-2"><strong>Club contract</strong><span>{money(incomeRate(state))}/h</span></div>
+      <div className="flex justify-between gap-2"><strong>Club contract</strong><span data-testid="delta-rate">{money(incomeRate(state))}/h</span></div>
       <progress className="w-full" max={Math.max(1, incomeCapacity(state))} value={state.bankCents} />
       <p className="text-xs">{incomeRate(state) ? money(state.bankCents) + ' ready / ' + money(incomeCapacity(state)) + ' cap (8h)' : 'Win your first match to earn a continuing stipend.'}</p>
       <button data-testid="delta-collect" className={button} disabled={!active || !state.bankCents} onClick={() => action(collectDelta)}>Collect {money(state.bankCents)}</button>
