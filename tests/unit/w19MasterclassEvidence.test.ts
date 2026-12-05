@@ -192,6 +192,25 @@ describe('Masterclass V5 targeted gameplay evidence', () => {
       console.log('B3_FRAME_FIT', JSON.stringify({ edition, axes: athlete.axes, naturalWins: wins('left'), adjustedWins: wins('right'), samples: 40 }));
     }
   });
+  it('calibrates fixed veteran rivals across matched seeds without modifying standard cups', () => {
+    const s = saturatedFixture();
+    for (const boost of [0, 6, 9, 12, 15]) {
+      for (const event of DELTA_ARENA_EVENTS) {
+        const base = deltaRival(s, true, 'club', event);
+        const rival = { ...base, axes: { power: base.axes.power + boost, agility: base.axes.agility + boost, control: base.axes.control + boost } };
+        const rows = PLANS.map(plan => {
+          const chosen = equipDeltaEdition(s, event === 'overhead' ? 'overhead' : 'placement');
+          const athlete = { ...chosen.athlete, axes: effectiveAxes(chosen), selectedPartnerId: 'partner_lucas',
+            preferredSide: 'left' as const, readiness: { energy: 80, nutrition: 80, morale: 80, fatigue: 0 } };
+          const matches = Array.from({ length: 60 }, (_, seed) => simulatePracticeMatch(athlete, 'v5-elite-calibration:' + seed, rival, plan));
+          return { plan, wins: matches.filter(m => m.winner === 'player_pair').length,
+            mastery: matches.filter(m => deltaCupObjective(event, m).achieved).length,
+            pointPct: Math.round(1000 * matches.reduce((n,m) => n + m.events.filter(e => e.winningPair === 'player_pair').length / m.events.length, 0) / matches.length) / 10 };
+        });
+        console.log('B5_ELITE_CALIBRATION', JSON.stringify({ boost, event, rows, samplesPerPlan: 60 }));
+      }
+    }
+  });
   it('measures renewable career and optional coaching against finite post-career control', () => {
     const base = saturatedFixture();
     for (const policy of ['finite', 'tour', 'tour-coach'] as const) {
