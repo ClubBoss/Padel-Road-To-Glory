@@ -1,4 +1,5 @@
-import { nextLocalFixture, playLocalFixture, previewLocalFixture } from '../../src/core/match/localLeague';
+import { serializeEnvelope, parseAndVerifyEnvelope } from '../../src/adapters/storage/saveStorage';
+import { beginTacticalFixture, nextLocalFixture, playLocalFixture, previewLocalFixture } from '../../src/core/match/localLeague';
 import { expect, it } from 'vitest';
 import { createInitialAthleteState } from '../../src/core/engine';
 import { simulatePracticeMatch } from '../../src/core/match/practiceMatch';
@@ -35,4 +36,22 @@ it('settles a current league changeover exactly once and rejects an outdated pre
   expect(playLocalFixture(result.state, fixture.id, now, fixture.ordinal, 'balanced', change).state).toBe(result.state);
   const different = { ...state, athleteName: 'Changed athlete' };
   expect(playLocalFixture(different, fixture.id, now, fixture.ordinal, 'balanced', change).state).toBe(different);
+});
+
+
+it('keeps the same tactical opening through reload and later setup edits', () => {
+  const now = 1_765_000_000_000;
+  const initial = { ...createInitialAthleteState('cafe_runner', now), careerStarted: true };
+  const started = beginTacticalFixture(initial, 'balanced');
+  const draft = started.draft!;
+  expect(started.state.league.totalPlayed).toBe(0);
+  const loaded = parseAndVerifyEnvelope(serializeEnvelope(started.state, now)).state!;
+  const stronger = { ...loaded, axes: { ...loaded.axes, power: loaded.axes.power + 1 } };
+  expect(beginTacticalFixture(stronger, 'net_pressure').draft).toEqual(draft);
+  const fixture = nextLocalFixture(stronger);
+  const choice = { tactic: 'patient_defense', preview: draft.choices.balanced } as const;
+  const settled = playLocalFixture(stronger, fixture.id, now, fixture.ordinal, 'balanced', choice);
+  expect(settled.receipt?.match).toEqual(draft.choices.patient_defense);
+  expect(settled.state.tacticalFixture).toBeUndefined();
+  expect(playLocalFixture(settled.state, fixture.id, now, fixture.ordinal, 'balanced', choice).receipt).toBeUndefined();
 });

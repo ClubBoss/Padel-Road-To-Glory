@@ -1,6 +1,6 @@
 import { Sponsorship } from '../components/Sponsorship';
 import { canStartActivity } from '../../core/engine';
-import { canPlayLocalFixture, needsSeasonPreparation, leagueSeason, LOCAL_FIXTURES, nextLocalFixture, previewLocalFixture, type CareerMatchReceipt } from '../../core/match/localLeague';
+import { canPlayLocalFixture, needsSeasonPreparation, leagueSeason, LOCAL_FIXTURES, nextLocalFixture, type CareerMatchReceipt } from '../../core/match/localLeague';
 import { RegionalCup } from '../components/RegionalCup';
 import type { CupReceipt } from '../../core/match/regionalCup';
 import { MatchPreparation } from '../components/MatchPreparation';
@@ -42,6 +42,7 @@ export function CareerScreen() {
   const [receipt, setReceipt] = useState<CareerMatchReceipt | undefined>();
   const saving = useGameStore(s => s.careerMatchSaving);
   const cmdPlay = useGameStore(s => s.cmdPlayCareerMatch);
+  const beginTactical = useGameStore(s => s.cmdBeginTacticalFixture);
   const startActivity = useGameStore(s => s.cmdStartActivity);
   const navigate = useGameStore(s => s.setActiveTab);
   const locked = useGameStore(s => s.futureSchemaLocked || s.multiTabConflict);
@@ -113,15 +114,17 @@ export function CareerScreen() {
             <button type="button" data-testid="start-career-fixture" disabled={saving || locked || Boolean(unavailable)}
               className="min-h-[44px] rounded-xl bg-[#62BF94] text-[#14131A] text-sm font-bold disabled:opacity-50"
               onClick={async () => { const r = await cmdPlay(fixture.id, fixture.ordinal, plan); if (r) { setReceipt(r); setMatch(r.match); } }}>
-              {saving ? 'Saving match...' : 'Play league fixture'}
+              {saving ? 'Saving match...' : state.tacticalFixture ? 'Finish automatically' : 'Play league fixture'}
             </button>
             <button type="button" data-testid="start-tactical-fixture" disabled={saving || locked || Boolean(unavailable)}
               className="min-h-[44px] rounded-xl padel-control text-xs font-bold disabled:opacity-50"
-              onClick={() => {
+              onClick={async () => {
+                const draft = await beginTactical(plan);
+                if (!draft) return;
                 setReceipt(undefined);
                 setCompetitiveDecision(fixture);
-                setMatch(previewLocalFixture(state, plan));
-              }}>Play with a changeover decision</button>
+                setMatch(draft.choices[draft.plan]);
+              }}>{state.tacticalFixture ? 'Resume changeover fixture' : 'Play with a changeover decision'}</button>
             {unavailable && <div className="rounded-lg bg-[#141826] p-2" data-testid="match-recovery"><p className="text-xs text-[#E8A449]">{unavailable}</p>{!state.activeActivity && !locked && recoveryChoices.length > 0 && <div className="flex flex-wrap gap-1 mt-2">{recoveryChoices.map(a=><button key={a.id} type="button" onClick={()=>{startActivity(a.id);navigate('home');}} className="min-h-[44px] rounded-lg bg-[#29243C] px-3 text-xs font-bold">{a.label}</button>)}</div>}</div>}
           </>
           <MatchPreparation urgent={Boolean(unavailable)}/>

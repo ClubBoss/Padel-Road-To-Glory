@@ -82,6 +82,55 @@ export function previewLocalFixture(state: AthleteState, plan: MatchPlan, tactic
     { name: fixture.rival, axes: fixture.axes as PrimaryAxes }, plan, tactic);
 }
 
+const CHANGEOVER_PLANS = ['balanced', 'net_pressure', 'patient_defense'] as const;
+
+export interface TacticalFixtureDraft {
+  ordinal: number;
+  partnerId: string;
+  racketId: string;
+  plan: MatchPlan;
+  choices: Record<MatchPlan, PracticeMatch>;
+}
+
+export function beginTacticalFixture(state: AthleteState, plan: MatchPlan) {
+  if (state.tacticalFixture) return { state, draft: state.tacticalFixture };
+  const fixture = nextLocalFixture(state);
+  const error = canPlayLocalFixture(state, fixture.id);
+  if (error || !CHANGEOVER_PLANS.includes(plan)) return { state, error: error ?? 'Invalid match plan.' };
+  const draft: TacticalFixtureDraft = {
+    ordinal: fixture.ordinal, partnerId: state.selectedPartnerId, racketId: state.equippedItems.racket, plan,
+    choices: {
+      balanced: previewLocalFixture(state, plan, 'balanced'),
+      net_pressure: previewLocalFixture(state, plan, 'net_pressure'),
+      patient_defense: previewLocalFixture(state, plan, 'patient_defense'),
+    },
+  };
+  return { state: { ...state, tacticalFixture: draft }, draft };
+}
+
+export function validTacticalFixture(value: unknown, state: AthleteState): boolean {
+  if (value === undefined) return true;
+  if (!value || typeof value !== 'object') return false;
+  const draft = value as TacticalFixtureDraft;
+  if (!state.careerStarted || draft.ordinal !== state.league.totalPlayed ||
+    !Object.hasOwn(PARTNERS_CATALOG, draft.partnerId) || !Object.hasOwn(EQUIPMENT_CATALOG, draft.racketId) ||
+    EQUIPMENT_CATALOG[draft.racketId]?.slot !== 'racket' || !CHANGEOVER_PLANS.includes(draft.plan) ||
+    !draft.choices || typeof draft.choices !== 'object') return false;
+  const fixture = nextLocalFixture(state);
+  const expectedSeed = state.createdAtMs + ':local-league:' + fixture.ordinal + ':' + fixture.id;
+  const baseline = draft.choices[draft.plan];
+  if (!validRecordedMatch(baseline)) return false;
+  const endOpening = baseline.events.findIndex(e => e.scoreAfter.gamesPlayer + e.scoreAfter.gamesOpponent === 2) + 1;
+  if (!endOpening) return false;
+  const opening = JSON.stringify(baseline.events.slice(0, endOpening));
+  return CHANGEOVER_PLANS.every(tactic => {
+    const match = draft.choices[tactic];
+    return validRecordedMatch(match) && match.seed === expectedSeed && match.plan === draft.plan &&
+      match.tacticalShift === tactic && match.partnerName === PARTNERS_CATALOG[draft.partnerId]?.name &&
+      match.opponentName === fixture.rival && JSON.stringify(match.events.slice(0, endOpening)) === opening;
+  });
+}
+
 /** Simulate once and atomically return the entire settled state; callers must persist before revealing. */
 export function playLocalFixture(state: AthleteState, fixtureId: FixtureId, nowMs: number, ordinal: number, plan: MatchPlan = 'balanced',
   change?: { tactic: MatchPlan; preview: PracticeMatch }): {
@@ -91,11 +140,14 @@ export function playLocalFixture(state: AthleteState, fixtureId: FixtureId, nowM
   const error = canPlayLocalFixture(state, fixtureId);
   if (error) return { state, error };
   const fixture = nextLocalFixture(state)!;
-  const baseline = previewLocalFixture(state, plan);
-  if (change && JSON.stringify(change.preview) !== JSON.stringify(baseline)) {
+  const draft = state.tacticalFixture;
+  const baseline = draft?.choices[draft.plan] ?? previewLocalFixture(state, plan);
+  if (change && (!CHANGEOVER_PLANS.includes(change.tactic) || JSON.stringify(change.preview) !== JSON.stringify(baseline))) {
     return { state, error: 'Your match setup changed. Open the fixture again.' };
   }
-  const match = change ? previewLocalFixture(state, plan, change.tactic) : baseline;
+  const match = draft ? draft.choices[change?.tactic ?? draft.plan]
+    : change ? previewLocalFixture(state, plan, change.tactic) : baseline;
+  const partnerId = draft?.partnerId ?? state.selectedPartnerId;
   const won = match.winner === 'player_pair';
   const cashCents = won ? fixture.prizeCents : 0;
   const xp = won ? 36 : 20;
@@ -103,18 +155,18 @@ export function playLocalFixture(state: AthleteState, fixtureId: FixtureId, nowM
   const skillXp = matchSkillExperience(match.events);
   let receipt: CareerMatchReceipt = { skillXp, fixtureId, ordinal, payoutVersion: CURRENT_PAYOUT_VERSION, competitionTier: fixture.tier, competitionName: fixture.name, settledAtMs: nowMs, match, cashCents, xp, ratingDelta };
   const economy = creditCash(state.economy, cashCents, 'local_fixture:' + ordinal + ':' + fixture.id).ledger;
-  const partner = PARTNERS_CATALOG[state.selectedPartnerId];
+  const partner = PARTNERS_CATALOG[partnerId];
   const chemistry = partner ? { ...state.partnerChemistry, [partner.id]: Math.min(100, (state.partnerChemistry[partner.id] ?? partner.baseChemistry) + 3) } : state.partnerChemistry;
-  const racket = EQUIPMENT_CATALOG[state.equippedItems.racket]?.racketSpecs;
+  const racket = EQUIPMENT_CATALOG[draft?.racketId ?? state.equippedItems.racket]?.racketSpecs;
   const all = [...state.league.results, receipt];
   const evicted = all.length > LEAGUE_HISTORY_LIMIT ? all.shift() : undefined;
   const totalPlayed = ordinal + 1;
   const next: AthleteState = {
     ...state, ...addCareerXp(state.careerLevel, state.careerXp, state.unspentAxisPoints, xp),
-    economy, partnerChemistry: chemistry,
+    economy, tacticalFixture: undefined, partnerChemistry: chemistry,
     perkMastery: settleTechniqueMastery(state, match.events),
     skills: addSkillXp(state.skills, skillXp),
-    story:recordPairProgress(state.story,state.selectedPartnerId,'match',won),
+    story:recordPairProgress(state.story,partnerId,'match',won),
     readiness: applyReadinessDelta(state.readiness, { energy: -18, nutrition: -12, fatigue: Math.max(8, 14 + (racket?.fatiguePerMatchMod ?? 0)), morale: won ? 6 : -2 }),
     reputation: state.reputation + (won ? 2 : 1),
     league: { rating: state.league.rating + ratingDelta, totalPlayed, totalWins: state.league.totalWins + Number(won),

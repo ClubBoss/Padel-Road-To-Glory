@@ -135,7 +135,7 @@ export function PracticeMatchView({ match, kitStage, reducedMotion, onClose, rec
       <div className="flex items-center justify-between gap-2">
         <div className="min-w-0">
           <h2 ref={titleRef} tabIndex={-1} className="text-base font-bold">{cupReceipt ? cupName(cupReceipt.tier)+' - '+cupRoundName(cupReceipt.tier,cupReceipt.round) : receipt ? (receipt.competitionName ?? 'Local league') : 'Club practice'}</h2>
-          {match.plan && <p className="text-xs text-[var(--padel-muted)]">Plan: {match.plan.replaceAll('_', ' ')}{match.tacticalShift && ' · Then ' + match.tacticalShift.replaceAll('_', ' ')}</p>}
+          {match.plan && <p className="text-xs text-[var(--padel-muted)]">Plan: {match.plan.replaceAll('_', ' ')}{!onTactic && match.tacticalShift && ' · Then ' + match.tacticalShift.replaceAll('_', ' ')}</p>}
         </div>
         <div className="flex items-center gap-1 shrink-0">
           <details className="match-rules">

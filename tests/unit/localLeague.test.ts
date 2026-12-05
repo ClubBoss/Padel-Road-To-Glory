@@ -82,3 +82,16 @@ it('migrates a V2 receipt exactly, keeping rewards and existing replay', () => {
   expect(migrated.economy).toEqual(s.economy);
   expect(migrated.schemaVersion).toBe(3);
 });
+
+it('keeps legacy receipts under their original payout schedule and rejects an unknown schedule', () => {
+  const played = playLocalFixture(initial(), 'court_opening', 2000, 0);
+  const receipt = played.receipt!;
+  expect(receipt.payoutVersion).toBe(1);
+  const leagueWith = (payoutVersion: number | undefined) => ({
+    ...played.state.league, results: [{ ...receipt, payoutVersion }],
+  });
+  expect(isLeagueProgress(leagueWith(undefined))).toBe(true);
+  expect(isLeagueProgress(leagueWith(999))).toBe(false);
+  const legacy = { ...played.state, league: leagueWith(undefined) };
+  expect(parseAndVerifyEnvelope(serializeEnvelope(legacy, 2000)).state?.economy).toEqual(legacy.economy);
+});

@@ -1,3 +1,4 @@
+import type { TacticalFixtureDraft } from './match/localLeague';
 import type { Sponsorship } from './progression/sponsorship';
 import type { DevelopmentReceipt, DevelopmentRun } from './progression/developmentPrograms';
 /**
@@ -240,6 +241,7 @@ export interface AthleteState {
   settings: UserSettings;
   offlineSummary: OfflineSummary | null;
   sponsorship?: Sponsorship;
+  tacticalFixture?: TacticalFixtureDraft;
   developmentRun?: DevelopmentRun;
   lastDevelopment?: DevelopmentReceipt;
   rngCounter: number;

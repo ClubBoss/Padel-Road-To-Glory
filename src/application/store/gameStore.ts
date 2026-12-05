@@ -51,7 +51,7 @@ import {
 import type { MatchPlan } from '../../core/match/rallyTrace';
 import { enterCup,playCup,withdrawCup,type CupReceipt,type CupTier } from '../../core/match/regionalCup';
 import type { PracticeMatch } from '../../core/match/practiceMatch';
-import { playLocalFixture, type FixtureId, type CareerMatchReceipt } from '../../core/match/localLeague';
+import { beginTacticalFixture, playLocalFixture, type FixtureId, type CareerMatchReceipt, type TacticalFixtureDraft } from '../../core/match/localLeague';
 import type {
   AthleteState,
   BackgroundId,
@@ -130,6 +130,7 @@ interface GameStoreState {
   cmdEnterCup: (tier?:CupTier) => void;
   cmdWithdrawCup: () => void;
   cmdPlayCup: (season:number,round:number,plan:MatchPlan) => Promise<CupReceipt|null>;
+  cmdBeginTacticalFixture: (plan: MatchPlan) => Promise<TacticalFixtureDraft | null>;
   cmdPlayCareerMatch: (fixtureId: FixtureId, ordinal: number, plan?: MatchPlan, change?: { tactic: MatchPlan; preview: PracticeMatch }) => Promise<CareerMatchReceipt | null>;
   cmdSetGuidanceSkipped: (skipped: boolean) => void;
   cmdMarkFeatureSeen: (feature: FeatureId) => void;
@@ -832,6 +833,16 @@ export const useGameStore = create<GameStoreState>((set, get) => ({
     const nowMs=activeClock.now(),res=playCup(processClockTick(get().state,nowMs),season,round,nowMs,plan);
     if(!res.receipt){get().pushToast(res.error??'Cup round unavailable.','warn');return null;}
     return persistCareerChange(get,set,{state:res.state,receipt:res.receipt},nowMs);
+  },
+
+  cmdBeginTacticalFixture: async plan => {
+    if (isWriteLocked(get)) return null;
+    const nowMs = activeClock.now();
+    const state = processClockTick(get().state, nowMs);
+    const result = beginTacticalFixture(state, plan);
+    if (!result.draft) { get().pushToast(result.error ?? 'Fixture unavailable.', 'warn'); return null; }
+    if (state.tacticalFixture) return result.draft;
+    return persistCareerChange(get, set, { state: result.state, receipt: result.draft }, nowMs);
   },
 
   cmdPlayCareerMatch: async (fixtureId,ordinal,plan,change) => {

@@ -61,6 +61,10 @@ try {
     await newcomer.screenshot({path:evidence+'/00-training-first-choice.png',fullPage:true});
     await newcomer.getByTestId('primary-action-cta').click();
     await newcomer.getByTestId('start-tactical-fixture').click();
+    await newcomer.getByTestId('practice-match').waitFor();
+    await newcomer.reload({ waitUntil: 'networkidle' });
+    await newcomer.locator('nav[aria-label="Primary navigation"]').getByRole('button', { name: /Court/i }).click();
+    await newcomer.getByRole('button', { name: 'Resume changeover fixture' }).click();
     await newcomer.getByRole('button', { name: 'Pause', exact: true }).click();
     const decision = newcomer.getByTestId('tactical-changeover');
     for (let point = 0; point < 14 && !await decision.isVisible(); point++) {
