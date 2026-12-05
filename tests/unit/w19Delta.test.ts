@@ -3,7 +3,7 @@ import {
   advanceDelta, buyDeltaGear, cancelDeltaGear, canPlayChampion, chooseDeltaPerk,
   collectDelta, createDelta, DELTA_CAP_MS, dismissDeltaChapter, effectiveAxes,
   gearCost, gearLimit, improveDeltaAxis, improveDeltaHome, incomeCapacity, incomeRate,
-  pauseDeltaStudy, playDeltaMatch, startDeltaStudy, switchDeltaPartner,
+  pauseDeltaStudy, playDeltaMatch, prepareDeltaMatch, settleDeltaMatch, startDeltaStudy, switchDeltaPartner, toggleDeltaManager,
   type DeltaState,
 } from '../../src/experimental/w19/deltaEngine';
 import { DELTA_SAVE_KEY, deserializeDelta, serializeDelta } from '../../src/experimental/w19/deltaStorage';
@@ -80,6 +80,8 @@ describe('W19 Delta isolated career', () => {
     expect(cancelled.gearLevel).toBe(4);
     expect(cancelled.athlete.economy.cashCents-restored.athlete.economy.cashCents).toBe(gearCost(4));
     expect(cancelDeltaGear(cancelled)).toBe(cancelled);
+    expect(cancelled.athlete.economy.lifetimeEarnedCents).toBe(restored.athlete.economy.lifetimeEarnedCents);
+    expect(cancelled.athlete.economy.lifetimeSpentCents).toBe(restored.athlete.economy.lifetimeSpentCents-gearCost(4));
   });
   it('runs independent study and fitting; paused study does not progress, completion pays once', () => {
     let s = startDeltaStudy(buyDeltaGear(createDelta(T),10));
@@ -127,6 +129,45 @@ describe('W19 Delta isolated career', () => {
     const swapped = switchDeltaPartner(s,p);
     expect(swapped.athlete.story.pairHistory).toEqual(s.athlete.story.pairHistory);
     expect(swapped.athlete.partnerChemistry).toEqual(s.athlete.partnerChemistry);
+  });
+  it('saves a locked shared opening and settles only the selected continuation after reload', () => {
+    const s = strong();
+    const draft = prepareDeltaMatch(s,false,'balanced');
+    expect(draft.draft).not.toBeNull();
+    expect(draft.matchSeq).toBe(s.matchSeq);
+    expect(draft.athlete.economy).toEqual(s.athlete.economy);
+    expect(prepareDeltaMatch(draft,false,'net_pressure')).toBe(draft);
+    const restored = deserializeDelta(serializeDelta(draft));
+    expect(restored?.draft).toEqual(draft.draft);
+    const d = restored!.draft!;
+    const end = d.choices.balanced.events.findIndex(e => e.scoreAfter.gamesPlayer+e.scoreAfter.gamesOpponent===2)+1;
+    expect(end).toBeGreaterThan(0);
+    expect(d.choices.net_pressure.events.slice(0,end)).toEqual(d.choices.balanced.events.slice(0,end));
+    expect(d.choices.patient_defense.events.slice(0,end)).toEqual(d.choices.balanced.events.slice(0,end));
+    const after = settleDeltaMatch(restored!,'net_pressure');
+    expect(after.last?.match).toEqual(d.choices.net_pressure);
+    expect(after.draft).toBeNull();
+    expect(after.matchSeq).toBe(1);
+    expect(settleDeltaMatch(after,'patient_defense')).toBe(after);
+    expect(deserializeDelta(serializeDelta(after))).not.toBeNull();
+  });
+  it('keeps an earned manager optional and caps the first return even after a very long absence', () => {
+    expect(toggleDeltaManager(createDelta(T)).managerAutoCollect).toBe(false);
+    const s = championWin();
+    const managed = toggleDeltaManager(s);
+    expect(managed.managerAutoCollect).toBe(true);
+    const returned = advanceDelta(managed,T+50*DELTA_CAP_MS);
+    expect(returned.bankCents).toBe(0);
+    expect(returned.athlete.economy.cashCents - managed.athlete.economy.cashCents).toBe(incomeCapacity(s));
+    expect(returned.matchSeq).toBe(s.matchSeq);
+    expect(advanceDelta(returned,returned.clockMs)).toBe(returned);
+    expect(deserializeDelta(serializeDelta(returned))).not.toBeNull();
+  });
+  it('bounds percentage projections and keeps stored base axes unchanged', () => {
+    const s = { ...strong(), gearLevel: 55, cleared: 4 };
+    expect(effectiveAxes(s,'percentage')).toEqual({ power:36.6, agility:34.95, control:37.5 });
+    expect(s.athlete.axes).toEqual({power:30,agility:30,control:30});
+    expect(effectiveAxes(s,'additive')).toEqual({power:33.3,agility:32.2,control:34.4});
   });
   it('allows free progress from zero cash, retains base stats and preserves chapters', () => {
     const initial = createDelta(T);
