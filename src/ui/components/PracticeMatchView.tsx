@@ -128,6 +128,7 @@ export function PracticeMatchView({
   onClose,
   receipt,
   cupReceipt,
+  experimentalReceipt,
   onTactic,
   fixturePreview,
   athleteAxes,
@@ -145,6 +146,7 @@ export function PracticeMatchView({
   onClose: () => void;
   receipt?: CareerMatchReceipt;
   cupReceipt?: CupReceipt;
+  experimentalReceipt?: { cashCents: number; xp: number; detail: string };
   fixturePreview?: string;
   onTactic?: (plan: MatchPlan) => boolean | Promise<boolean>;
   athleteAxes?: { power: number; agility: number; control: number };
@@ -474,7 +476,7 @@ export function PracticeMatchView({
               points and counts them in the score.{' '}
               {fixturePreview && onTactic
                 ? 'The fixture is saved. Your result is recorded after the decision.'
-                : receipt || cupReceipt
+                : receipt || cupReceipt || experimentalReceipt
                   ? 'Result saved before playback.'
                   : 'No career rewards.'}
             </p>
@@ -922,6 +924,13 @@ export function PracticeMatchView({
             </p>
           )}
 
+          {experimentalReceipt && (
+            <div data-testid="delta-receipt" className="mt-3 rounded-xl bg-[#112520] border border-[#62BF94]/45 px-3 py-2.5 text-sm font-bold text-[#62BF94]">
+              {formatCashCents(experimentalReceipt.cashCents)} · +{experimentalReceipt.xp} Development XP
+              <p className="text-xs text-[#D4C9BC] mt-1">{experimentalReceipt.detail}</p>
+            </div>
+          )}
+
           {receipt?.contractReward && (
             <p
               data-testid="contract-receipt"
@@ -1030,7 +1039,7 @@ export function PracticeMatchView({
           ) : null}
 
           <p className="text-[11px] text-[var(--padel-muted)] mt-2">
-            {receipt || cupReceipt
+            {receipt || cupReceipt || experimentalReceipt
               ? 'Recorded in your career log. Replaying never grants duplicate rewards.'
               : 'Free club practice — no cash, XP or rating changed.'}
           </p>
