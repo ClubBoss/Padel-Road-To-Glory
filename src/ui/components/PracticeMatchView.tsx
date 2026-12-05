@@ -80,6 +80,7 @@ function describeStrokeLine(
   leftName: string,
   rightName: string,
   rivalNames: readonly string[],
+  locale: 'en' | 'ru' = 'en',
 ): string {
   const isLeft = stroke.from.startsWith('left');
   const hitter =
@@ -90,6 +91,13 @@ function describeStrokeLine(
       : isLeft
         ? (rivalNames[0] ?? 'Rival A')
         : (rivalNames[1] ?? 'Rival B');
+  if (locale === 'ru') {
+    const descriptions: Record<RallyStroke['shot'],string> = {
+      serve:'подаёт', smash:'завершает мощным смэшем', vibora:'закручивает вибору в угол', bandeja:'удерживает сетку бандехой',
+      lob:'поднимает высокую свечу', volley:'атакует воллеем', glass_return:'возвращает мяч от стекла', chiquita:'мягко направляет мяч в ноги', return:'принимает подачу',
+    };
+    return hitter + ' · ' + (descriptions[stroke.shot] ?? 'направляет мяч в корт');
+  }
   const badge = formatShotBadge(stroke).toLowerCase();
   switch (stroke.shot) {
     case 'serve':
@@ -163,6 +171,7 @@ export function PracticeMatchView({
   onSparRematch?: () => void;
   nextStep?: PostMatchNextStep;
 }) {
+  const t = (en: string, ru: string) => locale === 'ru' ? ru : en;
   const [shown, setShown] = useState(0);
   const [playing, setPlaying] = useState(!reducedMotion);
   const [step, setStep] = useState(0);
@@ -220,8 +229,9 @@ export function PracticeMatchView({
   const upcoming = match.events[shown];
   const stroke = upcoming?.rally?.strokes[step];
   const nextStroke = upcoming?.rally?.strokes[step + 1];
+  const previousStroke = step > 0 ? upcoming?.rally?.strokes[step - 1] : undefined;
   const activeStroke =
-    !done && !awaitingTactic && !holding && (playing || step > 0) ? stroke : undefined;
+    !done && !awaitingTactic && !holding && (playing || step > 0 || presentationTier !== undefined) ? stroke : undefined;
 
   // Shot-aware readable cadence at 1x, scaling cleanly for 2x (W17 candidate default) and 4x
   useEffect(() => {
@@ -400,11 +410,11 @@ export function PracticeMatchView({
         ((score.gamesPlayer >= 3 && score.pointDisplayPlayer === '40') ||
           (score.gamesOpponent >= 3 && score.pointDisplayOpponent === '40'))));
   const tensionLabel = isMatchPoint
-    ? 'MATCH POINT'
+    ? t('MATCH POINT','МАТЧБОЛ')
     : score.isTieBreak && !done
-      ? 'TIEBREAK'
+      ? t('TIEBREAK','ТАЙ-БРЕЙК')
       : isGoldenPoint
-        ? 'GOLDEN POINT'
+        ? t('GOLDEN POINT','РЕШАЮЩЕЕ ОЧКО')
         : undefined;
 
   const activeShift = (!onTactic && match.tacticalShift) || chosenShift;
@@ -666,7 +676,7 @@ export function PracticeMatchView({
 
       {/* Live Court + Play-by-Play Feed */}
       <div
-        className={`rounded-2xl overflow-hidden border bg-[#0f1a20] ${
+        className={`rounded-2xl overflow-hidden border bg-[#0f1a20] ${done && presentationTier ? 'hidden' : ''} ${
           tensionLabel
             ? 'border-[var(--padel-sand)]/80 shadow-[0_0_24px_rgba(244,200,122,0.2)]'
             : 'border-[#7AB8EC]/30'
@@ -675,6 +685,8 @@ export function PracticeMatchView({
         <RallyCourt
           stroke={activeStroke}
           nextStroke={nextStroke}
+          previousStroke={previousStroke}
+          locale={locale}
           point={shown}
           step={step}
           moving={playing}
@@ -712,7 +724,7 @@ export function PracticeMatchView({
             </span>
             {activeStroke && (
               <span className="font-mono-nums text-[11px] font-bold text-[#E5FF2E]">
-                {formatShotBadge(activeStroke)}
+                {formatShotBadge(activeStroke,locale)}
               </span>
             )}
           </div>
@@ -741,7 +753,7 @@ export function PracticeMatchView({
 
           <p className="font-semibold text-sm mt-1.5 text-[#FFF4E4] leading-snug">
             {activeStroke
-              ? describeStrokeLine(activeStroke, leftName, rightName, rivalNames)
+              ? describeStrokeLine(activeStroke, leftName, rightName, rivalNames, locale)
               : event?.commentary ?? 'Step up to the service line — ready to play.'}
           </p>
           {presentationTier && activeStroke && <p data-testid="delta-shot-route" className="text-xs text-[#a6e2ef] mt-1">
@@ -856,7 +868,7 @@ export function PracticeMatchView({
         </div>
       )}
 
-      {(!onTactic || done) && (
+      {(!onTactic || done) && (!presentationTier || !done) && (
         <div className="flex items-center gap-1.5" role="group" aria-label="Playback mode">
           <button
             type="button"
@@ -864,7 +876,7 @@ export function PracticeMatchView({
             onClick={() => restart(false)}
             className={buttonStyle + (!highlightMode ? ' border-[var(--padel-sand)]' : '')}
           >
-            Full set
+            {t('Full set','Весь сет')}
           </button>
           <button
             type="button"
@@ -872,10 +884,10 @@ export function PracticeMatchView({
             onClick={() => restart(true)}
             className={buttonStyle + (highlightMode ? ' border-[var(--padel-sand)]' : '')}
           >
-            Key points
+            {t('Key points','Ключевые очки')}
           </button>
           <span className="text-xs text-[var(--padel-muted)] ml-auto">
-            {highlightMode ? (highlights?.length ?? 0) + ' highlights' : 'Every point'}
+            {highlightMode ? (highlights?.length ?? 0) + t(' highlights',' моментов') : t('Every point','Каждое очко')}
           </span>
         </div>
       )}
@@ -903,8 +915,7 @@ export function PracticeMatchView({
                   {match.winner === 'player_pair' ? (locale === 'ru' ? 'Сет выигран!' : 'Set won!') : (locale === 'ru' ? 'Сет проигран' : 'Set lost')}
                 </h3>
                 <p className="text-xs text-[#C6BCB0]">
-                  Final {match.finalScore.gamesPlayer}-{match.finalScore.gamesOpponent} · Points
-                  won: {won}/{shown} · Errors: {errors}
+                  {t('Final','Итог')} {match.finalScore.gamesPlayer}-{match.finalScore.gamesOpponent} · {t('Points won','Очки')}: {won}/{shown} · {t('Errors','Ошибки')}: {errors}
                 </p>
               </div>
             </div>
@@ -945,7 +956,7 @@ export function PracticeMatchView({
 
           {experimentalReceipt && (
             <div data-testid="delta-receipt" className="mt-3 rounded-xl bg-[#112520] border border-[#62BF94]/45 px-3 py-2.5 text-sm font-bold text-[#62BF94]">
-              {formatCashCents(experimentalReceipt.cashCents)} · +{experimentalReceipt.xp} Development XP
+              {formatCashCents(experimentalReceipt.cashCents)} · +{experimentalReceipt.xp} {t('Development XP','XP развития')}
               <p className="text-xs text-[#D4C9BC] mt-1">{experimentalReceipt.detail}</p>
             </div>
           )}
@@ -989,24 +1000,24 @@ export function PracticeMatchView({
               <strong className="block text-lg font-mono-nums text-[#62BF94]">
                 {winners.length}
               </strong>
-              Winners
+              {t('Winners','Виннеры')}
             </div>
             <div className="rounded-lg padel-inset p-2 border">
               <strong className="block text-lg font-mono-nums text-[#7AB8EC]">
                 {longWon}/{longRallies.length}
               </strong>
-              Long rallies
+              {t('Long rallies','Длинные розыгрыши')}
             </div>
             <div className="rounded-lg padel-inset p-2 border">
               <strong className="block text-lg font-mono-nums text-[var(--padel-sand)]">
                 {perkCount}
               </strong>
-              Techniques
+              {t('Techniques','Приёмы')}
             </div>
           </div>
 
           <p className="text-xs text-[var(--padel-muted)] mt-2">
-            Team coverage boosts: {teamCovers}. Side gaps: {teamGaps}.
+            {t('Team coverage boosts','Удачная подстраховка')}: {teamCovers}. {t('Side gaps','Открытые зоны')}: {teamGaps}.
           </p>
 
           {skillXp && Object.keys(skillXp).length > 0 && (
@@ -1059,8 +1070,8 @@ export function PracticeMatchView({
 
           <p className="text-[11px] text-[var(--padel-muted)] mt-2">
             {receipt || cupReceipt || experimentalReceipt
-              ? 'Recorded in your career log. Replaying never grants duplicate rewards.'
-              : 'Free club practice — no cash, XP or rating changed.'}
+              ? t('Recorded in your career log. Replaying never grants duplicate rewards.','Записано в карьеру. Повтор не начисляет награды.')
+              : t('Free club practice — no cash, XP or rating changed.','Бесплатная практика — деньги, опыт и рейтинг не изменились.')}
           </p>
 
           {nextStep && (
@@ -1077,8 +1088,8 @@ export function PracticeMatchView({
               }`}
             >
               <span className="min-w-0">
-                <span className="block text-xs font-bold truncate">{nextStep.label}</span>
-                <span className="block text-[11px] text-[#D4C9BC] truncate">{nextStep.detail}</span>
+                <span className="block text-xs font-bold break-words">{nextStep.label}</span>
+                <span className="block text-[11px] text-[#D4C9BC] break-words">{nextStep.detail}</span>
               </span>
               <ArrowRight className="w-4 h-4 text-[var(--padel-sand)] shrink-0" aria-hidden="true" />
             </button>
@@ -1092,6 +1103,7 @@ export function PracticeMatchView({
             >
               {locale === 'ru' ? 'На корт' : 'Back to Court'}
             </button>
+            {presentationTier && <button type="button" className={buttonStyle} onClick={() => restart(true)}>{t('Key points','Ключевые очки')}</button>}
             {match.winner === 'opponent_pair' && onSparRematch && (
               <button
                 type="button"
@@ -1107,7 +1119,7 @@ export function PracticeMatchView({
               className={buttonStyle}
               onClick={() => restart(highlightMode)}
             >
-              Replay same set
+              {t('Replay same set','Повторить сет')}
             </button>
           </div>
         </div>
