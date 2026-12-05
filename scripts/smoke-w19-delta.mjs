@@ -277,6 +277,28 @@ try {
   await tab('Home');
   await page.getByTestId('delta-home-cups').getByText(/1\/3/).waitFor();
   await full('arena-trophy-collection');
+  await page.getByTestId('delta-mastery-collection').getByText('Mastery distinctions · 0/3',{exact:true}).waitFor();
+  await tab('Court');
+  await page.getByTestId('delta-mastery-goal').waitFor();
+  await full('precision-mastery-goal');
+  let masteryWon = false;
+  for (let attempt=0; attempt<12 && !masteryWon; attempt++) {
+    for (let i=0;i<12 && !await page.getByTestId('delta-champion').isEnabled();i++) {
+      await page.getByTestId('delta-play').click();
+      await page.getByRole('button',{name:'See result',exact:true}).click();
+      await page.getByTestId('delta-receipt').waitFor();
+      await page.getByRole('button',{name:'Back to Court',exact:true}).click();
+    }
+    await page.getByTestId('delta-champion').click();
+    await page.getByRole('button',{name:'See result',exact:true}).click();
+    await page.getByTestId('delta-receipt').waitFor();
+    masteryWon = await page.getByText('Mastery earned: Precision master',{exact:true}).isVisible();
+    await page.getByRole('button',{name:'Back to Court',exact:true}).click();
+  }
+  assert.equal(masteryWon,true,'Mastery requires a distinct completed qualifying victory');
+  await tab('Home');
+  await page.getByTestId('delta-mastery-collection').getByText('Mastery distinctions · 1/3',{exact:true}).waitFor();
+  await full('precision-mastery-earned');
   assert.deepEqual(await read(),savedBefore,'Disposable cup cannot change actual career');
   await page.locator('#delta-scenario').selectOption('-1');
   await page.getByTestId('w19-delta').getByRole('button',{name:'Back',exact:true}).click();
