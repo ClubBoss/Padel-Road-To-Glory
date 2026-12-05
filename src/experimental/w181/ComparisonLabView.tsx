@@ -22,6 +22,7 @@ import {
   Wrench,
 } from 'lucide-react';
 import { useEffect, useState } from 'react';
+import { DeltaView } from '../w19/DeltaView';
 import { EQUIPMENT_CATALOG, PARTNERS_CATALOG } from '../../content/catalogs/gameCatalog';
 import { formatCashCents } from '../../core/economy/ledger';
 import { allocateAxisPoint, processClockTick, selectPartner, setPreferredSide } from '../../core/engine';
@@ -90,6 +91,7 @@ const PLANS: readonly { id: MatchPlan; label: string }[] = [
 
 export function ComparisonLabView({ onExit }: { onExit: () => void }) {
   const [variant, setVariant] = useState<VariantId>('alpha');
+  const [deltaOpen, setDeltaOpen] = useState(false);
   const [scenarioId, setScenarioId] = useState<ScenarioId>('fresh_start');
   const [plan, setPlan] = useState<MatchPlan>('balanced');
   const [activeTab, setActiveTab] = useState<'play' | 'upgrade' | 'pair'>('play');
@@ -130,7 +132,7 @@ export function ComparisonLabView({ onExit }: { onExit: () => void }) {
 
   // Bounded automatic ordinary encounter ticker strictly for Variant Beta (never touches champions!)
   useEffect(() => {
-    if (variant !== 'beta' || beta.autoBlockRemaining <= 0 || liveMatch) return;
+    if (deltaOpen || variant !== 'beta' || beta.autoBlockRemaining <= 0 || liveMatch) return;
     const timer = window.setTimeout(() => {
       setBeta((prev) => {
         if (prev.autoBlockRemaining <= 0) return prev;
@@ -142,7 +144,7 @@ export function ComparisonLabView({ onExit }: { onExit: () => void }) {
       });
     }, 1800);
     return () => window.clearTimeout(timer);
-  }, [variant, beta.autoBlockRemaining, beta.encounterSeq, liveMatch, plan]);
+  }, [deltaOpen, variant, beta.autoBlockRemaining, beta.encounterSeq, liveMatch, plan]);
 
   const activeAthlete: AthleteState =
     variant === 'alpha' ? alpha : variant === 'beta' ? beta.athlete : gamma.athlete;
@@ -413,6 +415,8 @@ export function ComparisonLabView({ onExit }: { onExit: () => void }) {
     });
   };
 
+  if (deltaOpen) return <DeltaView onBack={() => setDeltaOpen(false)} />;
+
   // Full animated PracticeMatchView overlay using original Padel court presentation
   if (liveMatch) {
     const rivalProf = getRivalProfile(liveMatch.match.opponentName, liveMatch.rivalAxes);
@@ -526,6 +530,8 @@ export function ComparisonLabView({ onExit }: { onExit: () => void }) {
                 </button>
               ))}
             </div>
+
+            <button type="button" data-testid="w19-open-delta" className="min-h-[44px] w-full rounded-lg padel-control text-sm font-bold text-[#F7D496]" onClick={() => { setBeta(prev => stopAutoBlock(prev)); setDeltaOpen(true); }}>Play Variant Delta (W19 experiment)</button>
 
             {/* Equivalent Scenario Selector */}
             <div className="flex items-center justify-between gap-2">
