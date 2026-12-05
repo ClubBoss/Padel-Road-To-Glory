@@ -5,7 +5,7 @@ import { mkdir, writeFile } from 'node:fs/promises';
 import { createRequire } from 'node:module';
 import { resolve } from 'node:path';
 import {
-  advanceDelta, canPlayChampion, collectDelta, createDelta, DELTA_ARENA_EVENTS, DELTA_CAP_MS,
+  advanceDelta, buyDeltaGear, canPlayChampion, collectDelta, createDelta, DELTA_ARENA_EVENTS, DELTA_CAP_MS,
   deltaRival, improveDeltaEdition, playDeltaMatch, prepareDeltaMatch, settleDeltaMatch,
 } from '../src/experimental/w19/deltaEngine.ts';
 import { serializeDelta } from '../src/experimental/w19/deltaStorage.ts';
@@ -36,7 +36,8 @@ for(const event of DELTA_ARENA_EVENTS){
 }
 // Cash is obtained through the normal capped contract transition. Leave carbon at
 // entry level so its bulk upgrade is exercised in the browser, not in the fixture.
-for(let i=0;i<20;i++)fixture=collectDelta(advanceDelta(fixture,fixture.clockMs+DELTA_CAP_MS));
+for(let i=0;i<20;i++)fixture=buyDeltaGear(collectDelta(advanceDelta(fixture,fixture.clockMs+DELTA_CAP_MS)),100);
+fixture=collectDelta(advanceDelta(fixture,fixture.clockMs+DELTA_CAP_MS));
 fixture=improveDeltaEdition(fixture,'placement');
 fixture=improveDeltaEdition(fixture,'overhead');
 assert.equal(fixture.workshop?.placement,0);
@@ -63,6 +64,8 @@ async function selectPlan(plan){
   await select.selectOption(plan);
 }
 async function settle(){
+  await page.getByTestId('practice-match').waitFor();
+  await waitState(({key})=>Boolean(JSON.parse(JSON.parse(localStorage.getItem(key)).payload).draft),{});
   const before=await read();
   assert.ok(before.draft);
   await page.getByRole('button',{name:'See result',exact:true}).click();
@@ -104,7 +107,8 @@ async function round(event,format,elite){
   await page.getByTestId('delta-cup-'+event).click();
   if(format==='styles'){
     const legal=page.getByTestId('delta-tour-legal-plans');
-    await legal.getByText(new RegExp(labels[plan])).waitFor();
+    await legal.waitFor();
+    assert.match(await legal.innerText(),new RegExp(labels[plan]));
   }
   await selectPlan(plan);
   for(let i=0;i<40;i++){
