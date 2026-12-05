@@ -558,14 +558,13 @@ export function RallyCourt({
       </defs>
 
       <rect width="300" height="330" fill="#111b21" />
-      {deltaPresentation ? <MasterclassCourtBackdrop tier={tier} /> : (
-        <image
-          href={'/assets/w13/' + venue + '-court.png'}
-          width="300"
-          height="330"
-          style={{ imageRendering: 'pixelated' }}
-        />
-      )}
+      <image
+        href={'/assets/w13/' + venue + '-court.png'}
+        width="300"
+        height="330"
+        style={{ imageRendering: 'pixelated' }}
+      />
+      {deltaPresentation && <MasterclassCourtBackdrop tier={tier} />}
 
       {/* Subtle atmospheric contrast & glass enclosure specular sheen */}
       <rect width="300" height="330" fill="#081219" opacity={isShowcase ? '0.14' : '0.09'} pointerEvents="none" />
