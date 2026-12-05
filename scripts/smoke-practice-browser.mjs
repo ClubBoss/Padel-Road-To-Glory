@@ -301,7 +301,9 @@ try {
   await page.getByRole('button', { name: 'Formation', exact: true }).click();
   await page.getByTestId('start-practice-match').waitFor();
   await page.getByTestId('toggle-court-prep').click();
-  await page.getByRole('radio', { name: /Patient defense/ }).click();
+  const setup = page.getByRole('dialog', { name: 'Match setup' });
+  await setup.getByRole('radio', { name: /Patient defense/ }).click();
+  await setup.getByRole('button', { name: 'Close Match setup', exact: true }).click();
   await page.getByTestId('start-career-fixture').click();
   await match.waitFor();
   await page.getByRole('button', { name: 'See result', exact: true }).click();

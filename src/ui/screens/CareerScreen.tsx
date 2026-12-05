@@ -20,6 +20,7 @@ import type { CourtSide } from '../../core/types';
 import { ArchetypeBadge } from '../components/ArchetypeBadge';
 import { NpcPortrait } from '../components/NpcPortrait';
 import { athleteVisualProgress } from '../../core/progression/visualProgress';
+import { BottomSheet } from '../components/BottomSheet';
 import { RallyCourt } from '../components/RallyCourt';
 import { RacketThumbnail } from '../components/RacketThumbnail';
 
@@ -88,7 +89,7 @@ export function CareerScreen() {
           <p className="text-xs text-[#D4C9BC]">{state.league.totalPlayed % 3}/3 fixtures this season · {wins}/{state.league.totalPlayed} career wins</p>
           <div className="flex items-center justify-between gap-2 rounded-lg bg-[#141826] px-2.5 py-2">
             <div className="min-w-0"><p className="text-xs font-bold text-[#F5EFE6]">{preview.partnerName} · {preview.racketName}</p><p className="text-[11px] text-[#B5ABA0]">{plans.find(p => p.id === plan)?.title} · {preview.readinessStatus}</p></div>
-            <button type="button" data-testid="toggle-court-prep" aria-expanded={prepOpen} onClick={() => setPrepOpen(v => !v)} className="min-h-[44px] px-3 rounded-lg bg-[#29243C] text-xs font-bold shrink-0">{prepOpen ? 'Hide setup' : 'Change setup'}</button>
+            <button type="button" data-testid="toggle-court-prep" aria-haspopup="dialog" onClick={() => setPrepOpen(true)} className="min-h-[44px] px-3 rounded-lg bg-[#29243C] text-xs font-bold shrink-0">Change setup</button>
           </div>
           <>
             <div className="text-sm font-semibold">{fixture.name} vs {fixture.rival}</div>
@@ -130,7 +131,8 @@ export function CareerScreen() {
           </div>
         </section>
 
-        {prepOpen && <div data-testid="court-preparation" className="flex flex-col gap-3">
+        <BottomSheet open={prepOpen} title="Match setup" onClose={() => setPrepOpen(false)}>
+        <div data-testid="court-preparation" className="flex flex-col gap-3">
         <section className="rounded-xl bg-[#1C1929] border border-[#FFE8C8]/12 p-3" data-testid="match-plan">
           <h2 className="text-sm font-bold text-[#F5EFE6]">Game plan</h2>
           <p className="text-xs text-[#B5ABA0] mb-2">Choose how both practice and league matches are played. No guaranteed counter.</p>
@@ -282,7 +284,8 @@ export function CareerScreen() {
             );
           })}
         </section>
-        </div>}
+        </div>
+        </BottomSheet>
       </div>
     </div>
   );

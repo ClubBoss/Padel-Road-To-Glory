@@ -78,7 +78,7 @@ try {
   await navigate(/Court/);
   await click(by('toggle-court-prep'), 'Open game plan');
   await click(page.getByRole('radio', { name: /Patient defense/ }), 'Choose patient defense');
-  await click(by('toggle-court-prep'), 'Fold game plan');
+  await click(button('Close Match setup'), 'Close match setup');
   await capture('07-formation');
 
   async function play(kind, skip = false) {
@@ -88,8 +88,8 @@ try {
     await capture('08-live-' + (matches.length + 1));
     if (skip) await click(button('See result'), 'See automatic result');
     else {
-      await click(button('Playback speed 2x'), 'Change playback speed to 4x');
-      await click(button('Playback speed 4x'), 'Watch the full set at normal speed');
+      await page.getByRole('combobox', { name: 'Playback speed', exact: true }).selectOption('1');
+      interactions.push({ label: 'Select normal playback speed', atMs: Date.now() - started });
     }
     await by('match-insights').waitFor({ timeout: 245000 });
     const receipt = kind === 'league' ? await by('career-receipt').innerText() : null;
@@ -123,7 +123,7 @@ try {
   for (let i = 0; Date.now() - started < targetMs; i++) {
     await click(by('toggle-court-prep'), 'Open game plan');
     await click(page.getByRole('radio', { name: plans[i % plans.length] }), 'Try ' + plans[i % plans.length].source);
-    await click(by('toggle-court-prep'), 'Fold game plan');
+    await click(button('Close Match setup'), 'Close match setup');
     await play('practice');
   }
   await navigate(/Home/);

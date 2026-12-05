@@ -148,7 +148,12 @@ export function PracticeMatchView({ match, kitStage, reducedMotion, onClose, rec
       {!done && <div className="flex flex-wrap gap-1.5" role="group" aria-label="Playback controls">
         <button type="button" className={buttonStyle} onClick={() => setPlaying(v => !v)}>{playing ? 'Pause' : 'Play'}</button>
         <button type="button" className={buttonStyle} onClick={() => { setPlaying(false); setHolding(false); setStep(0); setShown(n => advancePlaybackPoint(n, match.events.length, highlights)); }}>{highlightMode ? 'Next highlight' : 'Next point'}</button>
-        <button type="button" className={buttonStyle + ' min-w-[44px]'} onClick={() => setSpeed(s => s === 1 ? 2 : s === 2 ? 4 : 1)} aria-label={'Playback speed ' + speed + 'x'}>{speed}x</button>
+        <select aria-label="Playback speed" className={buttonStyle + ' min-w-[60px]'} value={speed}
+          onChange={event => setSpeed(Number(event.currentTarget.value))}>
+          <option value={1}>1x</option>
+          <option value={2}>2x</option>
+          <option value={4}>4x</option>
+        </select>
         <button type="button" className={buttonStyle} onClick={() => { jumpedToResult.current = true; setPlaying(false); setHolding(false); setStep(0); setShown(match.events.length); }}>See result</button>
       </div>}
       <div className="flex items-center gap-1" role="group" aria-label="Playback mode"><button type="button" aria-pressed={!highlightMode} onClick={() => restart(false)} className={buttonStyle + (!highlightMode ? ' border-[#E8A449]' : '')}>Full set</button><button type="button" aria-pressed={highlightMode} onClick={() => restart(true)} className={buttonStyle + (highlightMode ? ' border-[#E8A449]' : '')}>Key points</button><span className="text-xs text-[#B5ABA0] ml-auto">{highlightMode ? (highlights?.length ?? 0) + ' highlights' : 'Every point'}</span></div>
