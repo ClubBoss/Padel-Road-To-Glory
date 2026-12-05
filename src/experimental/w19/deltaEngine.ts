@@ -19,6 +19,21 @@ const RATES = [0, 600, 1200, 2400, 4200, 6000] as const;
 export const DELTA_PLANS = ['balanced', 'net_pressure', 'patient_defense'] as const;
 export type DeltaIncomeScale = 0.5 | 1 | 1.5;
 export type DeltaModifierMode = 'additive' | 'percentage';
+export type DeltaOpening = 'w19' | 'club' | 'gentle';
+export type DeltaEdition = 'placement' | 'overhead';
+const EDITIONS = {
+  placement: { name: 'Placement Carbon', racket: 'racket_light_control', axes: { power: -0.65, agility: 0.45, control: 1.1 } },
+  overhead: { name: 'Overhead Carbon', racket: 'racket_heavy_power', axes: { power: 1.2, agility: -0.5, control: -0.35 } },
+} as const;
+export const DELTA_EDITIONS = ['placement', 'overhead'] as const;
+export const deltaEditionName = (edition: DeltaEdition) => EDITIONS[edition].name;
+export const DELTA_TIER_ENTRY_CENTS = 9_000;
+export const DELTA_TIER_MAX = 12;
+export type DeltaTierCostCurve = 'steady' | 'low-entry';
+export function deltaTierCost(level: number, curve: DeltaTierCostCurve = 'steady'): number {
+  return curve === 'low-entry' ? 700 + 550 * level + 155 * level * level : 1200 + 600 * level + 120 * level * level;
+}
+
 const PERKS = { power: 'perk_net_poach', agility: 'perk_glass_retriever', control: 'perk_precision_lob' } as const;
 export const PERK_NAMES = { power: 'Net Poach Timing', agility: 'Double-Glass Rescue', control: 'Precision Lob' } as const;
 export interface DeltaReceipt {
@@ -41,6 +56,8 @@ interface DeltaEncounter {
 }
 export interface DeltaMatchDraft extends DeltaEncounter {
   plan: MatchPlan;
+  selected?: MatchPlan;
+  opening?: DeltaOpening;
   choices: Record<MatchPlan, PracticeMatch>;
 }
 export interface DeltaState {
@@ -58,9 +75,13 @@ export interface DeltaState {
   managerAutoCollect: boolean;
   xp: number;
   gearLevel: number;
+  workshop?: { active: DeltaEdition | 'original'; placement?: number; overhead?: number };
   pending: { level: number; costCents: number; remainingMs: number } | null;
   housing: number;
   study: { remainingMs: number; xp: number; paused: boolean } | null;
+  training?: { axis: PrimaryAxisId; remainingMs: number };
+  preparedAxis?: PrimaryAxisId;
+  trialPartner?: string;
   learned: PrimaryAxisId[];
   equipped: PrimaryAxisId | null;
   seenChapters: number;
@@ -79,9 +100,22 @@ export function createDelta(now: number, background: BackgroundId = 'cafe_runner
 export function deltaFrontier(s: DeltaState) {
   return FRONTIERS[Math.min(s.cleared, FRONTIERS.length - 1)]!;
 }
-export function deltaRival(s: DeltaState, champion: boolean) {
+export function deltaRival(s: DeltaState, champion: boolean, opening: DeltaOpening = 'club') {
   const f = deltaFrontier(s);
-  return champion ? f.champion : f.ordinaryRivals[s.matchSeq % f.ordinaryRivals.length]!;
+  const slot = s.matchSeq % f.ordinaryRivals.length;
+  const rival = champion ? f.champion : f.ordinaryRivals[slot]!;
+  if (opening === 'w19') return rival;
+  if (champion && s.cleared === FRONTIERS.length) {
+    return s.titles % 2 === 0
+      ? { name: 'Yara & Noa', style: 'Glass Cup · Counterattack specialists', axes: { power: 14, agility: 18, control: 17 } }
+      : { name: 'Jules & Ren', style: 'Overhead Cup · Net pressure specialists', axes: { power: 19, agility: 14, control: 16 } };
+  }
+  if (champion || f.index !== 0) return rival;
+  // Club regulars are a starter fixture. The retrievers retain their defining speed.
+  const axes = slot === 0
+    ? { power: 4, agility: 4, control: opening === 'gentle' ? 3 : 4 }
+    : { power: 4, agility: opening === 'gentle' ? 6 : 7, control: 5 };
+  return { ...rival, axes };
 }
 export function incomeRate(s: DeltaState, scale: DeltaIncomeScale = 1): number {
   return Math.round(RATES[s.wins === 0 ? 0 : Math.min(5, s.cleared + 1)]! * scale);
@@ -99,14 +133,28 @@ export function gearClass(level: number): string {
   if (level < 15) return 'Club custom';
   if (level < 25) return 'Circuit carbon';
   if (level < 35) return 'Tour edition';
-  return 'Signature workshop';
+  if (level < 45) return 'Signature workshop';
+  if (level < 55) return 'Tour masterwork';
+  return 'Heritage final';
+
 }
 export function gearBonus(level: number): PrimaryAxes {
   return { power: level * 0.06, agility: level * 0.04, control: level * 0.08 };
 }
 export function effectiveAxes(s: DeltaState, mode: DeltaModifierMode = 'additive'): PrimaryAxes {
-  const bonus = gearBonus(s.gearLevel);
+  const original = gearBonus(s.gearLevel);
+  const edition = s.workshop?.active;
   const base = s.athlete.axes;
+  const prepared = s.preparedAxis;
+  const bonus = { ...original };
+  if (edition && edition !== 'original') {
+    const level = s.workshop?.[edition] ?? 0;
+    for (const axis of DELTA_AXES) {
+      const coefficient = EDITIONS[edition].axes[axis];
+      bonus[axis] = 0.8 * original[axis] + coefficient * (1 + level / DELTA_TIER_MAX);
+    }
+  }
+  if (prepared) bonus[prepared] += 0.8;
   if (mode === 'percentage') {
     // Same investments, alternative bounded 25% projection for experiments only.
     const multiplier = (coefficient: number) => 1 + Math.min(0.25, s.gearLevel * coefficient);
@@ -118,9 +166,33 @@ export function effectiveAxes(s: DeltaState, mode: DeltaModifierMode = 'additive
     agility: Math.round((base.agility + bonus.agility) * 100) / 100,
     control: Math.round((base.control + bonus.control) * 100) / 100 };
 }
+function legacyRacket(level: number): AthleteState['equippedItems']['racket'] {
+  return level >= 5 ? 'racket_balanced_hybrid' : 'racket_starter';
+}
+export function equipDeltaEdition(s: DeltaState, edition: DeltaEdition | 'original'): DeltaState {
+  if (!s.workshop || s.draft || s.workshop.active === edition ||
+      (edition !== 'original' && s.workshop[edition] === undefined)) return s;
+  const racket = edition === 'original'
+    ? (s.gearLevel < 5 ? createInitialAthleteState(s.athlete.backgroundId, s.athlete.createdAtMs).equippedItems.racket : legacyRacket(s.gearLevel))
+    : EDITIONS[edition].racket;
+  return { ...s, workshop: { ...s.workshop, active: edition },
+    athlete: { ...s.athlete, equippedItems: { ...s.athlete.equippedItems, racket } } };
+}
+export function improveDeltaEdition(s: DeltaState, edition: DeltaEdition, curve: DeltaTierCostCurve = 'steady'): DeltaState {
+  if (s.cleared < 2 || s.draft) return s;
+  const workshop = s.workshop ?? { active: 'original' as const };
+  const level = workshop[edition];
+  if (level === DELTA_TIER_MAX) return s;
+  const cost = level === undefined ? DELTA_TIER_ENTRY_CENTS : deltaTierCost(level, curve);
+  const paid = changeCash(s, cost, 'carbon-workshop', true);
+  if (paid === s) return s;
+  const racket = EDITIONS[edition].racket;
+  return { ...paid, workshop: { ...workshop, [edition]: level === undefined ? 0 : level + 1 },
+    athlete: { ...paid.athlete, ownedItemIds: [...new Set([...paid.athlete.ownedItemIds, racket])] } };
+}
 function installGear(s: DeltaState, level: number): DeltaState {
   if (level < 5) return { ...s, gearLevel: level };
-  const racket = 'racket_balanced_hybrid';
+  const racket = s.workshop?.active && s.workshop.active !== 'original' ? EDITIONS[s.workshop.active].racket : legacyRacket(level);
   return { ...s, gearLevel: level, athlete: { ...s.athlete,
     ownedItemIds: [...new Set([...s.athlete.ownedItemIds, racket])],
     equippedItems: { ...s.athlete.equippedItems, racket },
@@ -136,7 +208,7 @@ function changeCash(s: DeltaState, amount: number, reason: string, debit: boolea
 /** Clock high-water mark; excess elapsed time is discarded, not banked for reloads.
  * Local-first time is not trusted against deliberate forward clock edits.
  */
-export function advanceDelta(s: DeltaState, now: number, scale: DeltaIncomeScale = 1): DeltaState {
+export function advanceDelta(s: DeltaState, now: number, scale: DeltaIncomeScale = 1, duringMatch = Boolean(s.draft)): DeltaState {
   if (!Number.isSafeInteger(now) || now <= s.clockMs) return s;
   const elapsed = Math.min(DELTA_CAP_MS, now - s.clockMs);
   const raw = incomeRate(s, scale) * elapsed + s.incomeRemainder;
@@ -154,6 +226,12 @@ export function advanceDelta(s: DeltaState, now: number, scale: DeltaIncomeScale
     next = remainingMs === 0 ? { ...next, xp: Math.min(XP_CAP, next.xp + s.study.xp), study: null }
       : { ...next, study: { ...s.study, remainingMs } };
   }
+  if (s.training && !duringMatch) {
+    const remainingMs = s.training.remainingMs - elapsed;
+    next = remainingMs > 0
+      ? { ...next, training: { ...s.training, remainingMs } }
+      : { ...next, training: undefined, preparedAxis: s.training.axis, xp: Math.min(XP_CAP, next.xp + 24) };
+  }
   if (next.managerAutoCollect && next.cleared > 0 &&
       (elapsed >= 60000 || next.bankCents >= incomeRate(next, scale))) {
     next = collectDelta(next);
@@ -166,14 +244,16 @@ export function toggleDeltaManager(s: DeltaState): DeltaState {
   return next.managerAutoCollect ? collectDelta(next) : next;
 }
 export function collectDelta(s: DeltaState): DeltaState {
-  const amount = Math.min(s.bankCents, MAX_SAFE_LEDGER_CENTS - s.athlete.economy.cashCents);
+  const amount = Math.min(s.bankCents, MAX_SAFE_LEDGER_CENTS - s.athlete.economy.lifetimeEarnedCents);
   if (amount <= 0) return s;
   const paid = changeCash(s, amount, 'contract', false);
   return paid === s ? s : { ...paid, bankCents: s.bankCents - amount };
 }
 /** Buys as many steps as requested and affordable, stopping at the next delivery. */
-export function buyDeltaGear(s: DeltaState, count: number): DeltaState {
-  if (s.pending || !Number.isSafeInteger(count) || count <= 0) return s;
+export function quoteDeltaGear(s: DeltaState, count: number) {
+  if (s.pending || !Number.isSafeInteger(count) || count <= 0) {
+    return { level: s.gearLevel, total: 0, pending: null };
+  }
   let level = s.gearLevel;
   let total = 0;
   let pending: DeltaState['pending'] = null;
@@ -187,6 +267,10 @@ export function buyDeltaGear(s: DeltaState, count: number): DeltaState {
       break;
     }
   }
+  return { level, total, pending };
+}
+export function buyDeltaGear(s: DeltaState, count: number): DeltaState {
+  const { level, total, pending } = quoteDeltaGear(s, count);
   if (total === 0) return s;
   const paid = changeCash(s, total, 'workshop', true);
   if (paid === s) return s;
@@ -214,6 +298,10 @@ export function startDeltaStudy(s: DeltaState): DeltaState {
   if (s.study) return s;
   return { ...s, study: { remainingMs: 30000 + 30000 * s.cleared, xp: 12 + 4 * s.housing + 4 * s.cleared, paused: false } };
 }
+export function startDeltaTraining(s: DeltaState, axis: PrimaryAxisId): DeltaState {
+  if (!s.cleared || s.training || s.preparedAxis || s.draft) return s;
+  return { ...s, training: { axis, remainingMs: 60_000 } };
+}
 export function pauseDeltaStudy(s: DeltaState): DeltaState {
   return s.study ? { ...s, study: { ...s.study, paused: !s.study.paused } } : s;
 }
@@ -224,6 +312,20 @@ export function improveDeltaAxis(s: DeltaState, axis: PrimaryAxisId): DeltaState
   if (s.xp < cost || s.athlete.axes[axis] >= 30) return s;
   return { ...s, xp: s.xp - cost, athlete: { ...s.athlete, axes: { ...s.athlete.axes, [axis]: s.athlete.axes[axis] + 1 } } };
 }
+export function respecDeltaAxes(s: DeltaState): DeltaState {
+  if (s.draft) return s;
+  const base = createInitialAthleteState(s.athlete.backgroundId, s.athlete.createdAtMs).axes;
+  let refund = 0;
+  for (const axis of DELTA_AXES) {
+    for (let level = base[axis]; level < s.athlete.axes[axis]; level++) refund += 10 + 5 * level;
+  }
+  if (!refund || s.xp + refund > XP_CAP) return s;
+  return { ...s, xp: s.xp + refund, equipped: null, athlete: { ...s.athlete, axes: base } };
+}
+export function inviteDeltaTrial(s: DeltaState, id: string): DeltaState {
+  if (!s.cleared || s.draft || !Object.hasOwn(PARTNERS_CATALOG, id) || id === s.athlete.selectedPartnerId) return s;
+  return { ...s, trialPartner: s.trialPartner === id ? undefined : id };
+}
 export function chooseDeltaPerk(s: DeltaState, axis: PrimaryAxisId): DeltaState {
   if (!s.cleared || s.athlete.axes[axis] < (axis === 'control' ? 6 : 5)) return s;
   if (s.learned.includes(axis)) return { ...s, equipped: axis };
@@ -231,34 +333,37 @@ export function chooseDeltaPerk(s: DeltaState, axis: PrimaryAxisId): DeltaState 
   return { ...s, xp: s.xp - 30, learned: [...s.learned, axis], equipped: axis };
 }
 export function switchDeltaPartner(s: DeltaState, id: string): DeltaState {
-  if (!s.cleared || !PARTNERS_CATALOG[id]) return s;
-  return { ...s, athlete: { ...s.athlete, selectedPartnerId: id } };
+  if (!s.cleared || s.draft || !Object.hasOwn(PARTNERS_CATALOG, id) ||
+      !s.athlete.story.pairHistory?.[id]?.played) return s;
+  return { ...s, trialPartner: undefined, athlete: { ...s.athlete, selectedPartnerId: id } };
 }
 export function deltaChapterCount(s: DeltaState): number {
-  return 1 + (s.wins > 0 ? 1 : 0) + (s.cleared > 0 ? 1 : 0);
+  return 1 + Number(s.wins > 0) + Number(s.cleared > 0) + Number(s.cleared > 1);
 }
 export const DELTA_CHAPTERS = [
   { title: 'The borrowed racket', text: 'Elena hands you a scratched club racket. Its old owner never returned for the final. Put your own story on its grip.' },
   { title: 'Someone noticed', text: 'The club board saw your first win. They offer a development stipend. Elena says this is your first step, not your destination.' },
   { title: 'The missing partner', text: 'After your first title, Elena opens the old doubles photo. Your next partner might know why the pair split. Meet the other players and learn a signature technique.' },
+  { title: 'Elena’s second racket', text: 'Elena used to defend the glass while her partner hunted overheads. The academy opens its carbon workshop to regional champions. Try one of those two roles with a frame built for it.' },
 ] as const;
 export function dismissDeltaChapter(s: DeltaState): DeltaState {
   return { ...s, seenChapters: Math.min(deltaChapterCount(s), s.seenChapters + 1) };
 }
 export function canPlayChampion(s: DeltaState): boolean { return s.localWins >= 2; }
 /** Build a frozen, disposable match projection. No XP or cash is granted here. */
-function encounterSnapshot(s: DeltaState, champion: boolean, mode: DeltaModifierMode) {
+function encounterSnapshot(s: DeltaState, champion: boolean, mode: DeltaModifierMode, opening: DeltaOpening) {
   const f = deltaFrontier(s);
-  const rival = deltaRival(s, champion);
+  const rival = deltaRival(s, champion, opening);
   const axes = effectiveAxes(s, mode);
   const perk = s.equipped ? PERKS[s.equipped] : undefined;
   const athlete: AthleteState = { ...s.athlete, axes,
+    selectedPartnerId: !champion && s.trialPartner ? s.trialPartner : s.athlete.selectedPartnerId,
     readiness: { energy: 80, nutrition: 80, morale: 80, fatigue: 0 },
     loadout: perk ? { ...s.athlete.loadout, equippedPerkIds: [perk] } : s.athlete.loadout,
     perkMastery: perk ? { ...s.athlete.perkMastery, [perk]: { level: 1, xp: 0 } } : s.athlete.perkMastery };
   const encounter: DeltaEncounter = {
     seq: s.matchSeq + 1, frontierIndex: f.index, champion,
-    partnerId: s.athlete.selectedPartnerId, rivalName: rival.name,
+    partnerId: athlete.selectedPartnerId, rivalName: rival.name,
     rivalAxes: { ...rival.axes }, athleteAxes: axes,
   };
   return { athlete, rival, encounter, seed: s.athlete.createdAtMs + ':delta:' + encounter.seq };
@@ -269,7 +374,7 @@ function settleEncounter(s: DeltaState, e: DeltaEncounter, match: PracticeMatch)
   const f = deltaFrontier(s);
   const won = match.winner === 'player_pair';
   const purse = e.champion ? (won ? f.championWinCents : f.championLossCents) : (won ? f.ordinaryWinCents : f.ordinaryLossCents);
-  const cashCents = Math.min(purse, MAX_SAFE_LEDGER_CENTS - s.athlete.economy.cashCents);
+  const cashCents = Math.min(purse, MAX_SAFE_LEDGER_CENTS - s.athlete.economy.lifetimeEarnedCents);
   const xp = Math.min(XP_CAP - s.xp, e.champion ? (won ? 45 : 20) : (won ? 24 : 12));
   const paid = changeCash(s, cashCents, 'match', false);
   if (paid === s) return s;
@@ -280,6 +385,8 @@ function settleEncounter(s: DeltaState, e: DeltaEncounter, match: PracticeMatch)
     localWins: e.champion && won ? 0 : s.localWins + Number(!e.champion && won),
     cleared: s.cleared + Number(advanced), titles: s.titles + Number(e.champion && won),
     xp: s.xp + xp, draft: null,
+    ...(!e.champion && s.trialPartner ? { trialPartner: undefined } : {}),
+    ...(s.preparedAxis ? { preparedAxis: undefined } : {}),
     athlete: { ...paid.athlete, partnerChemistry: { ...paid.athlete.partnerChemistry, [partnerId]: Math.min(100, chemistry + (e.champion ? 4 : 2)) },
       story: recordPairProgress(paid.athlete.story, partnerId, 'match', won) },
     last: { match, rivalAxes: e.rivalAxes, athleteAxes: e.athleteAxes, champion: e.champion, cashCents, xp, advanced },
@@ -288,25 +395,36 @@ function settleEncounter(s: DeltaState, e: DeltaEncounter, match: PracticeMatch)
 /** The owner opens a deliberate set; the three canonical continuations share a frozen opening. */
 export function prepareDeltaMatch(s: DeltaState, champion: boolean, plan: MatchPlan): DeltaState {
   if (s.draft || (champion && !canPlayChampion(s))) return s;
-  const { athlete, rival, encounter, seed } = encounterSnapshot(s, champion, 'additive');
+  const { athlete, rival, encounter, seed } = encounterSnapshot(s, champion, 'additive', 'club');
   const choices = {
     balanced: simulatePracticeMatch(athlete, seed, rival, plan, 'balanced'),
     net_pressure: simulatePracticeMatch(athlete, seed, rival, plan, 'net_pressure'),
     patient_defense: simulatePracticeMatch(athlete, seed, rival, plan, 'patient_defense'),
   };
-  return { ...s, draft: { ...encounter, plan, choices } };
+  return { ...s, draft: { ...encounter, plan, choices, opening: 'club' } };
+}
+export function lockDeltaTactic(s: DeltaState, tactic: MatchPlan): DeltaState {
+  if (!s.draft || s.draft.selected || !DELTA_PLANS.includes(tactic)) return s;
+  return { ...s, draft: { ...s.draft, selected: tactic } };
 }
 /** Exactly one selected continuation is settled. Reloading or replaying cannot award it again. */
 export function settleDeltaMatch(s: DeltaState, tactic: MatchPlan): DeltaState {
   const d = s.draft;
-  if (!d || !DELTA_PLANS.includes(tactic)) return s;
+  if (!d || !DELTA_PLANS.includes(tactic) || (d.selected && d.selected !== tactic)) return s;
   return settleEncounter(s, d, d.choices[tactic]);
 }
 /** Explicit auto-result path for benchmarks and accessibility. Never invoked by the clock. */
 export function playDeltaMatch(s: DeltaState, champion: boolean, plan: MatchPlan, tactic?: MatchPlan,
-  mode: DeltaModifierMode = 'additive'): DeltaState {
+  mode: DeltaModifierMode = 'additive', timing?: {
+    durationMs: (match: PracticeMatch) => number;
+    deadlineMs: number;
+    scale: DeltaIncomeScale;
+    opening: DeltaOpening;
+  }): DeltaState {
   if (s.draft || (champion && !canPlayChampion(s))) return s;
-  const { athlete, rival, encounter, seed } = encounterSnapshot(s, champion, mode);
+  const { athlete, rival, encounter, seed } = encounterSnapshot(s, champion, mode, timing?.opening ?? 'club');
   const match = simulatePracticeMatch(athlete, seed, rival, plan, tactic);
-  return settleEncounter(s, encounter, match);
+  const end = timing ? s.clockMs + timing.durationMs(match) : s.clockMs;
+  if (timing && end > timing.deadlineMs) return s;
+  return settleEncounter(advanceDelta(s, end, timing?.scale, true), encounter, match);
 }

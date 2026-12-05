@@ -130,6 +130,7 @@ export function PracticeMatchView({
   cupReceipt,
   experimentalReceipt,
   onTactic,
+  onPlaybackComplete,
   fixturePreview,
   athleteAxes,
   rivalAxes,
@@ -148,7 +149,8 @@ export function PracticeMatchView({
   cupReceipt?: CupReceipt;
   experimentalReceipt?: { cashCents: number; xp: number; detail: string };
   fixturePreview?: string;
-  onTactic?: (plan: MatchPlan) => boolean | Promise<boolean>;
+  onTactic?: (plan: MatchPlan) => boolean | number | Promise<boolean | number>;
+  onPlaybackComplete?: () => void;
   athleteAxes?: { power: number; agility: number; control: number };
   rivalAxes?: { power: number; agility: number; control: number };
   rivalProfile?: RivalProfile;
@@ -201,6 +203,10 @@ export function PracticeMatchView({
       victorySoundPlayed.current = false;
     }
   }, [done, match.winner]);
+
+  useEffect(() => {
+    if (done) onPlaybackComplete?.();
+  }, [done, onPlaybackComplete]);
 
   const tacticalPoint = onTactic
     ? match.events.findIndex((e) => e.scoreAfter.gamesPlayer + e.scoreAfter.gamesOpponent === 2) + 1
@@ -307,10 +313,13 @@ export function PracticeMatchView({
   const chooseTactic = async (choice: MatchPlan, jump = false) => {
     if (savingTactic) return;
     soundFx.playTone('chime');
+    let resultLength = match.events.length;
     if (onTactic) {
       setSavingTactic(true);
       try {
-        if (!(await onTactic(choice))) return;
+        const selected = await onTactic(choice);
+        if (!selected) return;
+        if (typeof selected === 'number') resultLength = selected;
         setChosenShift(choice);
         setShiftAppliedAtPoint(shown);
       } finally {
@@ -322,7 +331,7 @@ export function PracticeMatchView({
       setPlaying(false);
       setHolding(false);
       setStep(0);
-      setShown(match.events.length);
+      setShown(resultLength);
     }
   };
 

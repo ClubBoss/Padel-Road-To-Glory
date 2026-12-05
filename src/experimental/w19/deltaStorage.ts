@@ -2,7 +2,7 @@ import { PARTNERS_CATALOG } from '../../content/catalogs/gameCatalog';
 import { computeChecksum, validateAthleteState } from '../../adapters/storage/saveStorage';
 import { MAX_SAFE_LEDGER_CENTS } from '../../core/economy/ledger';
 import { validRecordedMatch } from '../../core/match/recordedMatchValidation';
-import { DELTA_AXES, DELTA_PLANS, canPlayChampion, deltaChapterCount, deltaFrontier, deltaRival, gearCost, gearLimit, incomeCapacity, type DeltaState } from './deltaEngine';
+import { DELTA_AXES, DELTA_EDITIONS, DELTA_PLANS, DELTA_TIER_MAX, canPlayChampion, deltaChapterCount, deltaFrontier, deltaRival, gearCost, gearLimit, incomeCapacity, type DeltaState } from './deltaEngine';
 export const DELTA_SAVE_KEY = 'padel_road_to_glory_experiment_delta_v1';
 export function serializeDelta(state: DeltaState): string {
   const payload = JSON.stringify(state);
@@ -31,6 +31,20 @@ export function deserializeDelta(raw: string): DeltaState | null {
       (s.study !== null && (!Number.isSafeInteger(s.study.remainingMs) || s.study.remainingMs <= 0 ||
         s.study.remainingMs > 150000 || !Number.isSafeInteger(s.study.xp) || s.study.xp < 12 ||
         s.study.xp > 40 || typeof s.study.paused !== 'boolean'))) return null;
+    const economy = s.athlete.economy;
+    if (economy.cashCents !== economy.lifetimeEarnedCents - economy.lifetimeSpentCents ||
+        (s.training !== undefined && (!s.cleared || !DELTA_AXES.includes(s.training.axis) ||
+          !Number.isSafeInteger(s.training.remainingMs) || s.training.remainingMs < 1 ||
+          s.training.remainingMs > 60_000))) return null;
+    if (s.preparedAxis !== undefined && (!s.cleared || !DELTA_AXES.includes(s.preparedAxis) || s.training)) return null;
+    if (s.workshop !== undefined) {
+      const { active, placement, overhead } = s.workshop;
+      if (s.cleared < 2 ||
+          ![placement, overhead].every(level => level === undefined || (Number.isInteger(level) && level >= 0 && level <= DELTA_TIER_MAX)) ||
+          (active !== 'original' && (!DELTA_EDITIONS.includes(active) || s.workshop[active] === undefined))) return null;
+    }
+    if (s.trialPartner !== undefined && (!s.cleared || !Object.hasOwn(PARTNERS_CATALOG, s.trialPartner) ||
+      s.trialPartner === s.athlete.selectedPartnerId)) return null;
     let played = 0, wins = 0;
     for (const [id, p] of Object.entries(pairHistory ?? {})) {
       if (!PARTNERS_CATALOG[id] || ![p.played, p.wins, p.sessions].every(n => Number.isSafeInteger(n) && n >= 0) || p.wins > p.played) return null;
@@ -52,10 +66,10 @@ export function deserializeDelta(raw: string): DeltaState | null {
     } else if (s.matchSeq !== 0) return null;
     if (s.draft) {
       const d = s.draft;
-      const rival = deltaRival(s, d.champion);
-      if (d.seq !== s.matchSeq + 1 || d.frontierIndex !== deltaFrontier(s).index ||
+      const rival = deltaRival(s, d.champion, d.opening ?? 'w19');
+      if ((d.opening !== undefined && d.opening !== 'club') || d.seq !== s.matchSeq + 1 || d.frontierIndex !== deltaFrontier(s).index ||
           (d.champion && !canPlayChampion(s)) || typeof d.champion !== 'boolean' ||
-          !DELTA_PLANS.includes(d.plan) || !PARTNERS_CATALOG[d.partnerId] ||
+          !DELTA_PLANS.includes(d.plan) || (d.selected !== undefined && !DELTA_PLANS.includes(d.selected)) || !PARTNERS_CATALOG[d.partnerId] ||
           d.rivalName !== rival.name || DELTA_AXES.some(a => d.rivalAxes[a] !== rival.axes[a]) ||
           !DELTA_AXES.every(a => Number.isFinite(d.athleteAxes[a]) && d.athleteAxes[a] >= 1 && d.athleteAxes[a] <= 40)) return null;
       const baseline = d.choices[d.plan];

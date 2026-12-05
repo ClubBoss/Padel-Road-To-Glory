@@ -531,7 +531,7 @@ export function ComparisonLabView({ onExit }: { onExit: () => void }) {
               ))}
             </div>
 
-            <button type="button" data-testid="w19-open-delta" className="min-h-[44px] w-full rounded-lg padel-control text-sm font-bold text-[#F7D496]" onClick={() => { setBeta(prev => stopAutoBlock(prev)); setDeltaOpen(true); }}>Play Variant Delta (W19 experiment)</button>
+            <button type="button" data-testid="w19-open-delta" className="min-h-[44px] w-full rounded-lg padel-control text-sm font-bold text-[#F7D496]" onClick={() => { setBeta(prev => stopAutoBlock(prev)); setDeltaOpen(true); }}>Play Variant Delta</button>
 
             {/* Equivalent Scenario Selector */}
             <div className="flex items-center justify-between gap-2">

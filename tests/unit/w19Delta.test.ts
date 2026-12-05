@@ -2,7 +2,8 @@ import { describe, expect, it } from 'vitest';
 import {
   advanceDelta, buyDeltaGear, cancelDeltaGear, canPlayChampion, chooseDeltaPerk,
   collectDelta, createDelta, DELTA_CAP_MS, dismissDeltaChapter, effectiveAxes,
-  gearCost, gearLimit, improveDeltaAxis, improveDeltaHome, incomeCapacity, incomeRate,
+  equipDeltaEdition, gearCost, gearLimit, improveDeltaAxis, improveDeltaEdition, improveDeltaHome, incomeCapacity, incomeRate,
+  inviteDeltaTrial, lockDeltaTactic, respecDeltaAxes, startDeltaTraining,
   pauseDeltaStudy, playDeltaMatch, prepareDeltaMatch, settleDeltaMatch, startDeltaStudy, switchDeltaPartner, toggleDeltaManager,
   type DeltaState,
 } from '../../src/experimental/w19/deltaEngine';
@@ -126,9 +127,14 @@ describe('W19 Delta isolated career', () => {
     expect(back.xp).toBe(other.xp);
     expect(back.equipped).toBe('power');
     const p = Object.keys(s.athlete.partnerChemistry).find(id => id !== s.athlete.selectedPartnerId)!;
-    const swapped = switchDeltaPartner(s,p);
-    expect(swapped.athlete.story.pairHistory).toEqual(s.athlete.story.pairHistory);
-    expect(swapped.athlete.partnerChemistry).toEqual(s.athlete.partnerChemistry);
+    expect(switchDeltaPartner(s,p)).toBe(s);
+    const trial = playDeltaMatch(inviteDeltaTrial(s,p), false, 'balanced');
+    expect(trial.athlete.selectedPartnerId).toBe(s.athlete.selectedPartnerId);
+    expect(trial.athlete.story.pairHistory?.[p]?.played).toBe(1);
+    const swapped = switchDeltaPartner(trial,p);
+    expect(swapped.athlete.selectedPartnerId).toBe(p);
+    expect(swapped.athlete.story.pairHistory).toEqual(trial.athlete.story.pairHistory);
+    expect(swapped.athlete.partnerChemistry).toEqual(trial.athlete.partnerChemistry);
   });
   it('saves a locked shared opening and settles only the selected continuation after reload', () => {
     const s = strong();
@@ -171,7 +177,7 @@ describe('W19 Delta isolated career', () => {
   });
   it('allows free progress from zero cash, retains base stats and preserves chapters', () => {
     const initial = createDelta(T);
-    let s = { ...initial, athlete: { ...initial.athlete, economy: { ...initial.athlete.economy, cashCents: 0 } } };
+    let s = { ...initial, athlete: { ...initial.athlete, economy: { ...initial.athlete.economy, cashCents: 0, lifetimeSpentCents: initial.athlete.economy.cashCents } } };
     expect(buyDeltaGear(s,1)).toBe(s);
     expect(improveDeltaHome(s)).toBe(s);
     s = advanceDelta(startDeltaStudy(s),T+30000);
@@ -184,4 +190,62 @@ describe('W19 Delta isolated career', () => {
     expect(DELTA_SAVE_KEY).not.toBe(BACKUP_SAVE_KEY);
     expect(deserializeDelta(serializeDelta(s).replace('checksum','invalid'))).toBeNull();
   });
+  it('earns income only from the end of a timed victory and never from an unfinished set', () => {
+    const s = strong();
+    const timing = { durationMs: () => 90_000, deadlineMs: T + 90_000, scale: 1, opening: 'club' } as const;
+    expect(playDeltaMatch(s, false, 'balanced', undefined, 'additive', { ...timing, deadlineMs: T + 10_000 })).toBe(s);
+    const won = playDeltaMatch(s, false, 'balanced', undefined, 'additive', timing);
+    expect(won.wins).toBe(1);
+    expect(won.clockMs).toBe(T + 90_000);
+    expect(won.bankCents).toBe(0);
+    expect(advanceDelta(won, T + 150_000).bankCents).toBe(10);
+  });
+
+  it('saves tactics without settling and gates review, drills, and income independently', () => {
+    const before = championWin();
+    const s = startDeltaTraining(startDeltaStudy(before), 'agility');
+    const prep = advanceDelta(s, T + 10_000);
+    const draft = lockDeltaTactic(prepareDeltaMatch(prep, false, 'net_pressure'), 'patient_defense');
+    expect(draft.matchSeq).toBe(before.matchSeq);
+    const restored = deserializeDelta(serializeDelta(draft))!;
+    expect(restored.draft?.selected).toBe('patient_defense');
+    expect(settleDeltaMatch(restored, 'net_pressure')).toBe(restored);
+    const during = advanceDelta(restored, T + 90_000);
+    expect(during.training?.remainingMs).toBe(50_000);
+    expect(during.study).toBeNull();
+    expect(during.bankCents).toBe(30);
+    const finished = settleDeltaMatch(during, 'patient_defense');
+    expect(settleDeltaMatch(finished, 'patient_defense')).toBe(finished);
+    const trained = advanceDelta(finished, T + 140_000);
+    expect(trained.xp - finished.xp).toBe(24);
+    expect(trained.preparedAxis).toBe('agility');
+    expect(playDeltaMatch(trained, false, 'balanced').preparedAxis).toBeUndefined();
+  });
+
+  it('opens sidegrade frames after two titles and preserves the original tuning and save', () => {
+    let s = championWin();
+    expect(improveDeltaEdition(s,'placement')).toBe(s);
+    for (let i = 0; i < 30 && s.cleared < 2; i++) s = playDeltaMatch(s, canPlayChampion(s), 'balanced');
+    expect(s.cleared).toBe(2);
+    const original = buyDeltaGear(s, 2);
+    const ordered = improveDeltaEdition(original, 'placement');
+    expect(ordered.workshop?.placement).toBe(0);
+    const equipped = equipDeltaEdition(ordered, 'placement');
+    expect(equipped.athlete.equippedItems.racket).toBe('racket_light_control');
+    expect(effectiveAxes(equipped).control).toBeGreaterThan(effectiveAxes(original).control);
+    expect(effectiveAxes(equipped).power).toBeLessThan(effectiveAxes(original).power);
+    expect(deserializeDelta(serializeDelta(equipped))).not.toBeNull();
+    expect(equipDeltaEdition(equipped, 'original').athlete.equippedItems.racket).toBe(original.athlete.equippedItems.racket);
+    expect(equipped.gearLevel).toBe(original.gearLevel);
+  });
+
+  it('refunds only attribute purchases and does so once', () => {
+    const original = { ...createDelta(T), xp: 100 };
+    const upgraded = improveDeltaAxis(improveDeltaAxis(original, 'power'), 'agility');
+    const restored = respecDeltaAxes(upgraded);
+    expect(restored.xp).toBe(original.xp);
+    expect(restored.athlete.axes).toEqual(original.athlete.axes);
+    expect(respecDeltaAxes(restored)).toBe(restored);
+  });
+
 });
