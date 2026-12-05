@@ -69,7 +69,7 @@ export function CareerScreen() {
   const partners = Object.values(PARTNERS_CATALOG);
 
   const kitStage = athleteVisualProgress(state).kitStage;
-  if (match) return <PracticeMatchView match={match} kitStage={kitStage} reducedMotion={state.settings.reducedMotion || window.matchMedia('(prefers-reduced-motion: reduce)').matches} receipt={receipt} cupReceipt={cupReceipt}
+  if (match) return <PracticeMatchView match={match} kitStage={kitStage} reducedMotion={state.settings.reducedMotion || window.matchMedia('(prefers-reduced-motion: reduce)').matches} receipt={receipt} cupReceipt={cupReceipt} fixturePreview={competitiveDecision?.name}
     onTactic={competitiveDecision ? async choice => {
       const settled = await cmdPlay(competitiveDecision.id, competitiveDecision.ordinal, match.plan, { tactic: choice, preview: match });
       setCompetitiveDecision(null);

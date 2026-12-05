@@ -11,8 +11,8 @@ import { initialPracticeScore, type PracticeMatch } from '../../core/match/pract
 
 const buttonStyle = 'min-h-[44px] rounded-xl px-3 py-2 text-xs font-bold padel-control';
 
-export function PracticeMatchView({ match, kitStage, reducedMotion, onClose, receipt, cupReceipt, onTactic }: {
-  match: PracticeMatch; kitStage: number; reducedMotion: boolean; onClose: () => void; receipt?: CareerMatchReceipt; cupReceipt?:CupReceipt; onTactic?: (plan: MatchPlan) => boolean | Promise<boolean>;
+export function PracticeMatchView({ match, kitStage, reducedMotion, onClose, receipt, cupReceipt, onTactic, fixturePreview }: {
+  match: PracticeMatch; kitStage: number; reducedMotion: boolean; onClose: () => void; receipt?: CareerMatchReceipt; cupReceipt?:CupReceipt; fixturePreview?: string; onTactic?: (plan: MatchPlan) => boolean | Promise<boolean>;
 }) {
   const [shown, setShown] = useState(0);
   const [playing, setPlaying] = useState(!reducedMotion);
@@ -134,7 +134,7 @@ export function PracticeMatchView({ match, kitStage, reducedMotion, onClose, rec
     <section className="flex flex-col gap-3 px-3 py-3 text-[#F5EFE6]" data-testid="practice-match">
       <div className="flex items-center justify-between gap-2">
         <div className="min-w-0">
-          <h2 ref={titleRef} tabIndex={-1} className="text-base font-bold">{cupReceipt ? cupName(cupReceipt.tier)+' - '+cupRoundName(cupReceipt.tier,cupReceipt.round) : receipt ? (receipt.competitionName ?? 'Local league') : 'Club practice'}</h2>
+          <h2 ref={titleRef} tabIndex={-1} className="text-base font-bold">{cupReceipt ? cupName(cupReceipt.tier)+' - '+cupRoundName(cupReceipt.tier,cupReceipt.round) : receipt ? (receipt.competitionName ?? 'Local league') : (fixturePreview ?? 'Club practice')}</h2>
           {match.plan && <p className="text-xs text-[var(--padel-muted)]">Plan: {match.plan.replaceAll('_', ' ')}{!onTactic && match.tacticalShift && ' · Then ' + match.tacticalShift.replaceAll('_', ' ')}</p>}
         </div>
         <div className="flex items-center gap-1 shrink-0">
@@ -142,7 +142,7 @@ export function PracticeMatchView({ match, kitStage, reducedMotion, onClose, rec
             <summary aria-label="Match rules" title="Match rules" className="padel-control">
               <Info size={17} aria-hidden="true"/>
             </summary>
-            <p>Short set to 4, golden point, tiebreak at 4-4. Key points skips playback of ordinary points and counts them in the score. {receipt || cupReceipt ? 'Result saved before playback.' : 'No career rewards.'}</p>
+            <p>Short set to 4, golden point, tiebreak at 4-4. Key points skips playback of ordinary points and counts them in the score. {fixturePreview && onTactic ? 'The fixture is saved. Your result is recorded after the decision.' : receipt || cupReceipt ? 'Result saved before playback.' : 'No career rewards.'}</p>
           </details>
           <button type="button" onClick={onClose} className={buttonStyle}>Formation</button>
         </div>
@@ -153,6 +153,15 @@ export function PracticeMatchView({ match, kitStage, reducedMotion, onClose, rec
         <div className="match-score match-score-away"><div className="text-xs">{match.opponentName}</div>
           <div className="text-2xl font-bold font-mono-nums">{score.gamesOpponent} <span className="text-base">{score.pointDisplayOpponent}</span></div></div>
       </div>
+      {awaitingTactic && <div className="padel-panel border rounded-xl p-3" data-testid="tactical-changeover">
+        <h3 className="font-bold">Choose the next plan</h3>
+        <p className="text-xs text-[var(--padel-muted)]">The first two games are recorded. Your call changes the chances in the rest of the set.</p>
+        <div className="flex flex-wrap gap-1 mt-2">
+          <button type="button" className={buttonStyle} disabled={savingTactic} onClick={() => void chooseTactic('balanced')}>Balanced · mixed shots</button>
+          <button type="button" className={buttonStyle} disabled={savingTactic} onClick={() => void chooseTactic('net_pressure')}>Press the net · power</button>
+          <button type="button" className={buttonStyle} disabled={savingTactic} onClick={() => void chooseTactic('patient_defense')}>Defend deep · retrieval</button>
+        </div>
+      </div>}
       <div className="rounded-2xl overflow-hidden border border-[#7AB8EC]/25 bg-[#141826]">
         <RallyCourt stroke={activeStroke} nextStroke={upcoming?.rally?.strokes[step + 1]} point={shown} step={step} moving={playing} speed={speed} reducedMotion={reducedMotion}
           tier={cupReceipt ? cupReceipt.tier === 'elite' ? 'champion' : 'regional' : receipt?.competitionTier}
@@ -167,15 +176,6 @@ export function PracticeMatchView({ match, kitStage, reducedMotion, onClose, rec
           {!activeStroke && event?.perkActivation && <p className="text-xs text-[#E8A449]">{event.perkActivation.perkId.replace('perk_', '').replaceAll('_', ' ')}: chance boosted{event.perkActivation.synergyId==='recovery_reset'?' + Recovery & Reset':''}</p>}
         </div>
       </div>
-      {awaitingTactic && <div className="padel-panel border rounded-xl p-3" data-testid="tactical-changeover">
-        <h3 className="font-bold">Choose the next plan</h3>
-        <p className="text-xs text-[var(--padel-muted)]">The first two games are recorded. Your call changes the chances in the rest of the set.</p>
-        <div className="flex flex-wrap gap-1 mt-2">
-          <button type="button" className={buttonStyle} disabled={savingTactic} onClick={() => void chooseTactic('balanced')}>Balanced · mixed shots</button>
-          <button type="button" className={buttonStyle} disabled={savingTactic} onClick={() => void chooseTactic('net_pressure')}>Press the net · power</button>
-          <button type="button" className={buttonStyle} disabled={savingTactic} onClick={() => void chooseTactic('patient_defense')}>Defend deep · retrieval</button>
-        </div>
-      </div>}
       {!done && <div className="flex flex-wrap gap-1.5" role="group" aria-label="Playback controls">
         <button type="button" disabled={awaitingTactic} className={buttonStyle} onClick={() => setPlaying(v => !v)}>{playing ? 'Pause' : 'Play'}</button>
         <button type="button" disabled={awaitingTactic} className={buttonStyle} onClick={() => { setPlaying(false); setHolding(false); setStep(0); setShown(n => advancePlaybackPoint(n, match.events.length, highlights)); }}>{highlightMode ? 'Next highlight' : 'Next point'}</button>

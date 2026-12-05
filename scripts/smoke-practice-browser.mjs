@@ -70,6 +70,9 @@ try {
     for (let point = 0; point < 14 && !await decision.isVisible(); point++) {
       await newcomer.getByRole('button', { name: 'Next point', exact: true }).click();
     }
+    await newcomer.getByRole('heading', { name: 'Neighborhood Open', exact: true }).waitFor();
+    const choiceBox = await decision.getByRole('button', { name: /Defend deep/ }).boundingBox();
+    assert.ok(choiceBox && choiceBox.y + choiceBox.height < 788, 'Changeover decisions stay above the bottom dock');
     await newcomer.screenshot({ path: evidence + '/w14-league-decision-393.png' });
     await decision.getByRole('button', { name: /Defend deep/ }).click();
     await newcomer.getByText(/Then patient defense/).waitFor();
