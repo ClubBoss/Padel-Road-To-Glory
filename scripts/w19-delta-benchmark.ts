@@ -18,7 +18,6 @@ import type { PracticeMatch } from '../src/core/match/practiceMatch';
 import { competitionProgress } from '../src/core/match/competitionLadder';
 import { developmentAvailable, startDevelopment } from '../src/core/progression/developmentPrograms';
 import { moveHome } from '../src/core/progression/housing';
-import { getPartnerGrowth } from '../src/core/progression/partnerGrowth';
 import { quickRecoveryPlan, startQuickRecovery } from '../src/core/progression/preparation';
 import { canTuneRacket, getRacketTuningLevel, tuneRacket } from '../src/core/progression/racketTuning';
 import { contractOfferAvailable, signSeasonContract } from '../src/core/progression/seasonContracts';
@@ -286,7 +285,7 @@ function runCanonicalOrGamma(
           passiveEncounterSec += exhSec;
           completedEncounters += 1;
           if (exh.receipt.won) wins += 1;
-          optionalStrategicDecisions += 1;
+          mandatoryInputs += 1;
           continue;
         }
       }
@@ -653,7 +652,7 @@ for(const budget of [300,900,1800,3600]){
     const aggregate=aggregateRuns(label,runs);
     if(!aggregate.allLedgerOk)throw Error('Ledger mismatch '+label);
     compare.push({budget, ...aggregate});
-    console.log('SHORT',JSON.stringify({budget,label,matches:aggregate.completedEncounters,winRate:aggregate.winRatePct,inputs:aggregate.mandatoryInputs,activeCash:aggregate.activeCashDollars,offlineCash:aggregate.offline8hCashDollars,endingCash:aggregate.actualSpentDollars,upgrades:aggregate.upgradesCompleted}));
+    console.log('SHORT',JSON.stringify({budget,label,matches:aggregate.completedEncounters,winRate:aggregate.winRatePct,inputs:aggregate.mandatoryInputs,activeCash:aggregate.activeCashDollars,offlineCash:aggregate.offline8hCashDollars,spentCash:aggregate.actualSpentDollars,upgrades:aggregate.upgradesCompleted}));
   }
 }
 const policies:[Policy,number,number][]=[['balanced',1,1],['gear-first',1,3],['balanced',3,2],['athlete-first',1,2],['housing-first',1,1]];
