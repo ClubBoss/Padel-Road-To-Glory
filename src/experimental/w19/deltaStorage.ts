@@ -1,6 +1,8 @@
 import { PARTNERS_CATALOG } from '../../content/catalogs/gameCatalog';
 import { computeChecksum, validateAthleteState } from '../../adapters/storage/saveStorage';
-import { DELTA_AXES, deltaChapterCount, gearCost, gearLimit, incomeCapacity, type DeltaState } from './deltaEngine';
+import { MAX_SAFE_LEDGER_CENTS } from '../../core/economy/ledger';
+import { validRecordedMatch } from '../../core/match/recordedMatchValidation';
+import { DELTA_AXES, DELTA_PLANS, canPlayChampion, deltaChapterCount, deltaFrontier, deltaRival, gearCost, gearLimit, incomeCapacity, type DeltaState } from './deltaEngine';
 export const DELTA_SAVE_KEY = 'padel_road_to_glory_experiment_delta_v1';
 export function serializeDelta(state: DeltaState): string {
   const payload = JSON.stringify(state);
@@ -10,7 +12,8 @@ export function deserializeDelta(raw: string): DeltaState | null {
   try {
     const envelope = JSON.parse(raw) as { payload?: string; checksum?: string };
     if (typeof envelope.payload !== 'string' || computeChecksum(envelope.payload) !== envelope.checksum) return null;
-    const s = JSON.parse(envelope.payload) as DeltaState;
+    const parsed = JSON.parse(envelope.payload) as DeltaState;
+    const s: DeltaState = { ...parsed, draft: parsed.draft ?? null, managerAutoCollect: parsed.managerAutoCollect ?? false };
     // Delta pair history belongs to its own match ledger, not the canonical league.
     const { pairHistory, ...story } = s.athlete.story;
     if (!validateAthleteState({ ...s.athlete, story }) || s.version !== 1) return null;
@@ -34,6 +37,40 @@ export function deserializeDelta(raw: string): DeltaState | null {
       played += p.played; wins += p.wins;
     }
     if (played !== s.matchSeq || wins !== s.wins || !PARTNERS_CATALOG[s.athlete.selectedPartnerId]) return null;
+    if (typeof s.managerAutoCollect !== 'boolean' || (s.managerAutoCollect && !s.cleared) ||
+        !Number.isSafeInteger(s.athlete.createdAtMs) || s.clockMs < s.athlete.createdAtMs ||
+        !DELTA_AXES.every(a => s.athlete.axes[a] >= 1 && s.athlete.axes[a] <= 30) ||
+        ![s.athlete.economy.cashCents, s.athlete.economy.lifetimeEarnedCents, s.athlete.economy.lifetimeSpentCents]
+          .every(n => Number.isSafeInteger(n) && n >= 0 && n <= MAX_SAFE_LEDGER_CENTS) ||
+        !Array.isArray(s.athlete.economy.processedTxIds) || s.athlete.economy.processedTxIds.length > 200 ||
+        (s.pending && s.pending.level % 10 !== 5)) return null;
+    if (s.last) {
+      if (!validRecordedMatch(s.last.match) || s.matchSeq < 1 ||
+          s.last.match.seed !== s.athlete.createdAtMs + ':delta:' + s.matchSeq ||
+          ![s.last.cashCents, s.last.xp].every(n => Number.isSafeInteger(n) && n >= 0) ||
+          (s.last.advanced && (!s.last.champion || s.last.match.winner !== 'player_pair'))) return null;
+    } else if (s.matchSeq !== 0) return null;
+    if (s.draft) {
+      const d = s.draft;
+      const rival = deltaRival(s, d.champion);
+      if (d.seq !== s.matchSeq + 1 || d.frontierIndex !== deltaFrontier(s).index ||
+          (d.champion && !canPlayChampion(s)) || typeof d.champion !== 'boolean' ||
+          !DELTA_PLANS.includes(d.plan) || !PARTNERS_CATALOG[d.partnerId] ||
+          d.rivalName !== rival.name || DELTA_AXES.some(a => d.rivalAxes[a] !== rival.axes[a]) ||
+          !DELTA_AXES.every(a => Number.isFinite(d.athleteAxes[a]) && d.athleteAxes[a] >= 1 && d.athleteAxes[a] <= 40)) return null;
+      const baseline = d.choices[d.plan];
+      if (!validRecordedMatch(baseline)) return null;
+      const openingEnd = baseline.events.findIndex(e => e.scoreAfter.gamesPlayer + e.scoreAfter.gamesOpponent === 2) + 1;
+      if (!openingEnd) return null;
+      const opening = JSON.stringify(baseline.events.slice(0, openingEnd));
+      for (const tactic of DELTA_PLANS) {
+        const match = d.choices[tactic];
+        if (!validRecordedMatch(match) || match.seed !== s.athlete.createdAtMs + ':delta:' + d.seq ||
+            match.plan !== d.plan || match.tacticalShift !== tactic || match.opponentName !== d.rivalName ||
+            match.partnerName !== PARTNERS_CATALOG[d.partnerId]?.name ||
+            JSON.stringify(match.events.slice(0, openingEnd)) !== opening) return null;
+      }
+    }
     return s;
   } catch { return null; }
 }
