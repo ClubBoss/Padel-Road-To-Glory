@@ -290,6 +290,7 @@ export function DeltaView({ onBack, playerEntry = false }: { onBack: () => void;
     const athleteAxes = d?.athleteAxes ?? r!.athleteAxes;
     const champion = d?.champion ?? r!.champion;
     const matchCup = d?.arenaEvent ?? r?.arenaEvent;
+    const matchElite = d ? d.arenaElite === true : r?.arenaElite === true;
     // Preserve the venue of a just-completed title match when the frontier advances.
     const matchFrontier = d?.frontierIndex ?? Math.min(3, state.cleared - Number(Boolean(r?.advanced)));
     const presentationTier = matchFrontier >= 3 ? 'champion' : matchFrontier >= 1 ? 'regional' : 'local';
@@ -300,7 +301,7 @@ export function DeltaView({ onBack, playerEntry = false }: { onBack: () => void;
     return <div className="min-h-[100dvh] bg-[var(--padel-ink)] text-[var(--padel-paper)] max-w-[460px] mx-auto p-2">
       <p className="text-xs px-3 text-[var(--padel-muted)]">{d ? (d.selected ? t('Tactic saved. Finish the set to claim its result.','Тактика сохранена. Завершите сет, чтобы получить результат.') : t('Opening saved. Choose a tactic at the changeover, or use See result.','Начало сохранено. Выберите тактику при смене сторон или покажите итог.')) : t('Delta result saved. Replay never grants duplicate rewards.','Результат сохранён. Повтор не начисляет награды снова.')}</p>
       <PracticeMatchView match={match} presentationTier={presentationTier} kitStage={kit}
-        fixturePreview={matchCup ? cupName(matchCup) : champion ? t('Champion challenge', 'Матч за титул') : t('Club doubles', 'Клубный парный сет')} locale={russian ? 'ru' : 'en'}
+        fixturePreview={matchCup ? (matchElite ? t('Elite · ','Элита · ') : '') + cupName(matchCup) : champion ? t('Champion challenge', 'Матч за титул') : t('Club doubles', 'Клубный парный сет')} locale={russian ? 'ru' : 'en'}
         muted={muted} onToggleMute={() => setMuted(value => !value)}
         reducedMotion={window.matchMedia('(prefers-reduced-motion: reduce)').matches}
         athleteAxes={athleteAxes} rivalAxes={rivalAxes}
@@ -391,7 +392,7 @@ export function DeltaView({ onBack, playerEntry = false }: { onBack: () => void;
             <strong>{eliteActive ? t('Elite · ','Элита · ') : ''}{tourActive.format === 'styles' ? t('Styles tour','Тактический тур') : t('Mastery tour','Тур мастерства')} · {tourActive.rounds.length}/3</strong>
             {eliteActive && <p>{t('Elite cups have fixed stronger opponents. Normal cups remain available; only Elite victories count here.','В элитных кубках соперники имеют фиксированные усиленные характеристики. Обычные кубки доступны; здесь засчитываются только победы в Элите.')}</p>}
             <p>{tourActive.format === 'styles' ? t('Win each cup using a different final tactic.','Выиграйте каждый кубок с разной финальной тактикой.') : t('Win each cup and meet its mastery goal during this tour.','Выиграйте каждый кубок и выполните его условие мастерства в этом туре.')}</p>
-            {featured && arenaEvent && !tourActive.rounds.some(round => round.event === arenaEvent) && <p data-testid="delta-tour-legal-plans" className="text-[#F7D496]">{t('Final tactics that count for the selected cup','Зачётные финальные тактики выбранного кубка')}: {tourPlans.map(planName).join(' / ') || t('None','Нет')}. {t('Other tactics still play normal sets.','Другие тактики доступны в обычном матче.')}</p>}
+            {featured && arenaEvent && !tourActive.rounds.some(round => round.event === arenaEvent) && <p data-testid="delta-tour-legal-plans" className="text-[#F7D496]">{t('Final tactics that count for the selected cup','Зачётные финальные тактики выбранного кубка')}: {tourPlans.map(planName).join(' / ') || t('None','Нет')}. {t('Other tactics still play the match without tour credit.','С другими тактиками матч доступен, но не засчитывается в тур.')}</p>}
             {strandedTour && <p role="status">{t('This older tour has no valid remaining assignment. Leave and start a new tour; all career rewards remain yours.','В старом туре нет допустимого сочетания тактик. Выйдите и начните новый тур; награды карьеры сохранятся.')}</p>}
             {featured && <p className="text-[#F7D496]">{t('Featured challenge','Особое испытание')}: {cupName(featured.event)} · {t('use a final tactic other than','финальная тактика, кроме')} {planName(featured.usualPlan)}.</p>}
             {DELTA_ARENA_EVENTS.map(event => {
@@ -421,7 +422,8 @@ export function DeltaView({ onBack, playerEntry = false }: { onBack: () => void;
       {playerEntry && <progress className={progressStyle} aria-label={t('Wins toward champion','Победы для выхода на чемпиона')} max={2} value={Math.min(2,state.localWins)} />}
       {state.draft ? <button data-testid="delta-resume-match" className={primary} onClick={() => setReplay(true)}>{t('Resume saved match', 'Продолжить сет')}</button> :
         <>
-          {canPlayChampion(state) && <button data-testid="delta-champion" className={primary} disabled={!active} onClick={() => play(true)}>{t('Challenge', 'Вызвать')} {rival.name}</button>}
+          {canPlayChampion(state) && <button data-testid="delta-champion" className={primary} disabled={!active} onClick={() => play(true)}>{eliteActive ? t('Elite challenge','Элитный вызов') : t('Challenge', 'Вызвать')} {rival.name}</button>}
+          {canPlayChampion(state) && eliteActive && <button type="button" data-testid="delta-normal-cup" className={button} disabled={!active} onClick={() => play(true, true)}>{t('Play normal cup instead','Сыграть обычный кубок')}</button>}
           <button data-testid="delta-play" className={canPlayChampion(state) ? button : primary} disabled={!active} onClick={() => play(false)}>{t('Play club set vs', 'Сыграть против')} {ordinary.name}</button>
           {!playerEntry && !canPlayChampion(state) && <button data-testid="delta-champion" className={button} disabled>Champion locked - earn two wins</button>}
           <details className="rounded-lg padel-inset border p-2">
