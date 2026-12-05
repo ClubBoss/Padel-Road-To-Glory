@@ -46,6 +46,26 @@ async function noOverflow(page,label) {
   const broken=await page.evaluate(()=>Array.from(document.images).filter(i=>i.complete && i.naturalWidth===0).map(i=>i.src));
   assert.deepEqual(broken,[],label+' broken raster images');
 }
+async function navLabelBounds(page,label) {
+  const violations=await page.evaluate(()=>{
+    const buttons=Array.from(document.querySelectorAll('[data-testid="w19-delta"] > nav > button'));
+    return buttons.flatMap(button=>{
+      const box=button.getBoundingClientRect();
+      const walker=document.createTreeWalker(button,NodeFilter.SHOW_TEXT);
+      const bad=[];
+      while(walker.nextNode()){
+        const node=walker.currentNode;
+        if(!node.textContent?.trim())continue;
+        const range=document.createRange();range.selectNodeContents(node);
+        for(const rect of range.getClientRects()){
+          if(rect.left<box.left-1 || rect.right>box.right+1 || rect.top<box.top-1 || rect.bottom>box.bottom+1)bad.push(node.textContent.trim());
+        }
+      }
+      return bad;
+    });
+  });
+  assert.deepEqual(violations,[],label+' navigation text stays inside buttons');
+}
 async function read(page) {
   return page.evaluate(({deltaKey,canonicalKey})=>{
     const raw=localStorage.getItem(deltaKey);
@@ -105,6 +125,11 @@ async function matched(base,label,isCandidate) {
     await screen(page,label+'-workshop',true);
     await page.getByTestId('delta-upgrade-1').click();
     await page.getByTestId('delta-investment').filter({hasText:'1/15'}).waitFor();
+    if(isCandidate){
+      const cue=page.getByTestId('masterclass-location-earned');
+      await cue.waitFor({state:'attached'});
+      assert.equal(await cue.getAttribute('data-tone'),'routine','Actual tuning increase triggers a routine cue');
+    }
     await screen(page,label+'-workshop-investment',true);
     await page.getByRole('button',{name:'Athlete',exact:true}).click();
     await screen(page,label+'-athlete',true);
@@ -124,6 +149,7 @@ async function responsive(russian) {
       for(const [i,name] of names.entries()) {
         await page.getByRole('button',{name,exact:true}).click();
         await noOverflow(page,label+' '+name+' '+width);
+        await navLabelBounds(page,label+' '+name+' '+width);
         if(width===320 || width===430) await screen(page,label+'-'+width+'-'+['home','court','workshop','athlete'][i],true);
       }
     }
@@ -132,10 +158,24 @@ async function responsive(russian) {
     for(const name of names) {
       await page.getByRole('button',{name,exact:true}).click();
       await noOverflow(page,label+' large text '+name);
+      await navLabelBounds(page,label+' large text '+name);
     }
     await page.getByRole('button',{name:names[0],exact:true}).click();
     await screen(page,label+'-375-large-text',true);
-    report.candidateChecks.push(label+': five widths x four tabs + 125% text');
+    await page.evaluate(()=>document.documentElement.style.fontSize='');
+    await page.getByRole('button',{name:names[1],exact:true}).click();
+    await page.getByTestId('delta-play').click();
+    await assertCourt(page,true);
+    for(const width of widths){
+      await page.setViewportSize({width,height:width===320?568:852});
+      await noOverflow(page,label+' match '+width);
+      if(width===320 || width===430)await screen(page,label+'-'+width+'-match',true);
+    }
+    await page.setViewportSize({width:375,height:667});
+    await page.evaluate(()=>document.documentElement.style.fontSize='125%');
+    await noOverflow(page,label+' match 125%');
+    await screen(page,label+'-375-match-large-text',true);
+    report.candidateChecks.push(label+': five widths x four tabs, nav label bounds, match widths and 125% text');
   } finally { await context.close(); }
 }
 

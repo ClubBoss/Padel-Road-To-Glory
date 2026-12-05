@@ -23,8 +23,8 @@ const offCourt: readonly AthletePose[] = ['barista','lift','run','eat','rest','s
 
 // Original 48 x 52 sprite-scale geometry. Feet remain at the original renderer origin.
 // The portrait, room and match share identity colors and silhouette; poses are visual only.
-export function MasterclassAthlete({ athlete, pose, scale = 1, flip = false, className }: {
-  athlete: AthleteArt; pose: AthletePose; scale?: number; flip?: boolean; className?: string;
+export function MasterclassAthlete({ athlete, pose, scale = 1, flip = false, className, phase = 'a' }: {
+  athlete: AthleteArt; pose: AthletePose; scale?: number; flip?: boolean; className?: string; phase?: 'a' | 'b';
 }) {
   const p = identities[athlete];
   const crouch = pose === 'glass' || pose === 'serve' || pose === 'ready';
@@ -32,13 +32,13 @@ export function MasterclassAthlete({ athlete, pose, scale = 1, flip = false, cla
   const lift = pose === 'lift' || pose === 'lift_high';
   const raised = pose === 'celebrate' || pose === 'wave' || pose === 'stretch' || pose === 'lift_high';
   const back = pose === 'rear';
-  const dy = crouch ? 3 : pose === 'rest' || pose === 'rest_breathe' || pose === 'reset' ? 4 : pose === 'run_stride' ? -2 : pose === 'breathe' ? 1 : pose === 'work_reach' ? 2 : 0;
+  const dy = crouch ? 3 : pose === 'rest' || pose === 'rest_breathe' || pose === 'reset' ? 4 : pose === 'run_stride' ? -2 : pose === 'breathe' ? 1 : pose === 'work_reach' ? (phase === 'b' ? 1 : 2) : pose === 'study' && phase === 'b' ? 1 : 0;
   const rx = swingPos[pose]?.[0] ?? 12, ry = swingPos[pose]?.[1] ?? -23;
   const leftFoot = pose === 'run_stride' ? -5 : stride ? -13 : -8;
   const rightFoot = pose === 'run_stride' ? 16 : stride ? 11 : 6;
   const racket = !offCourt.includes(pose);
   const armX = racket ? rx - 6 : raised ? 12 : 10;
-  const armY = racket ? ry + 5 : raised ? -39 : lift ? -23 : pose === 'work_reach' ? -24 : -19;
+  const armY = racket ? ry + 5 : raised ? -39 : lift ? -23 : pose === 'work_reach' ? (phase === 'b' ? -27 : -24) : -19;
   return <g transform={'scale(' + (flip ? -scale : scale) + ' ' + scale + ')'} className={className} aria-hidden="true" data-masterclass-athlete={athlete} data-masterclass-pose={pose}>
     <g shapeRendering="crispEdges">
       {/* Rear leg and shoes */}
@@ -89,7 +89,7 @@ export function MasterclassAthlete({ athlete, pose, scale = 1, flip = false, cla
         <path d="M-7 -4h2v8h-2zM5 -4h2v8H5zM-4 0h8v1h-8z" fill="#99b1b0"/>
       </g>}
       {pose === 'study' && <g><path d="M6 -24h8l6 3v9l-7-3H6z" fill={ink}/><path d="M7 -23h6l5 3v6l-5-3H7z" fill="#e6c99c"/><path d="M13 -23v7M8 -21h3m-3 2h3m4-1 2 1" stroke="#927450" strokeWidth=".7"/></g>}
-      {pose === 'work_reach' && <g>
+      {pose === 'work_reach' && <g transform={phase === 'b' ? 'translate(1 -3)' : undefined}>
         <path d="M11 -25l6-7 3 1-5 8-2 2-3-2z" fill={ink}/>
         <path d="M13 -25l4-5 2 1-5 6z" fill="#c4b6a3"/>
         <path d="M17 -32l3-1 2 2-2 4-3-1 2-3z" fill="#9eaea6"/>

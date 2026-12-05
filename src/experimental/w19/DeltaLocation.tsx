@@ -1,4 +1,4 @@
-import type { ReactNode } from 'react';
+import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { heroArt, type AthletePose } from '../../game/assets/livingAthleteArt';
 import { MasterclassAthlete } from './visual/MasterclassAthlete';
 
@@ -161,6 +161,20 @@ export function DeltaLocation({ art, title, detail, kit, pose, children, homeTie
 }) {
   const primaryPose: AthletePose = drill === 'power' ? 'lift' : workshopLevel !== undefined ? 'work_reach' : pose;
   const alternate: AthletePose = drill === 'power' ? 'lift_high' : drill === 'agility' ? 'run_stride' : drill === 'control' ? 'volley' : workshopLevel !== undefined ? 'work_reach' : pose === 'study' ? 'study' : pose === 'ready' ? 'step' : 'breathe';
+  // Feedback reflects an observed increase in caller-owned progression only.
+  // Mounting an existing career, changing tabs, or a cancelled fitting does not award anything.
+  const previous = useRef({ homeTier, workshopLevel, titles });
+  const [earned, setEarned] = useState<{ sequence: number; tone: 'routine' | 'milestone' } | null>(null);
+  useEffect(() => {
+    const old = previous.current;
+    previous.current = { homeTier, workshopLevel, titles };
+    const homeUpgrade = homeTier !== undefined && old.homeTier !== undefined && homeTier > old.homeTier;
+    const titleEarned = homeTier !== undefined && old.homeTier !== undefined && titles > old.titles;
+    const tuning = workshopLevel !== undefined && old.workshopLevel !== undefined && workshopLevel > old.workshopLevel;
+    if (homeUpgrade || titleEarned || tuning) {
+      setEarned(current => ({ sequence: (current?.sequence ?? 0) + 1, tone: homeUpgrade || titleEarned ? 'milestone' : 'routine' }));
+    }
+  }, [homeTier, workshopLevel, titles]);
   const furnished = homeTier !== undefined && homeTier < 2;
   const advancedRoom = homeTier !== undefined && homeTier >= 2;
   return (
@@ -176,8 +190,9 @@ export function DeltaLocation({ art, title, detail, kit, pose, children, homeTie
         style={{ right: furnished || advancedRoom ? '37%' : drill ? '24%' : workshopLevel !== undefined ? '13%' : '5%' }}>
         <ellipse cx="0" cy="1" rx="17" ry="2.5" fill="#151f29" opacity=".6"/>
         <MasterclassAthlete athlete={heroArt(kit)} pose={primaryPose} className="masterclass-pose-primary"/>
-        <MasterclassAthlete athlete={heroArt(kit)} pose={alternate} className="masterclass-pose-alternate"/>
+        <MasterclassAthlete athlete={heroArt(kit)} pose={alternate} phase="b" className="masterclass-pose-alternate"/>
       </svg>
+      {earned && <div key={earned.sequence} aria-hidden="true" data-testid="masterclass-location-earned" data-tone={earned.tone} className="masterclass-location-earned pointer-events-none absolute inset-0 rounded-lg" />}
       <div className={`masterclass-location-caption absolute ${furnished || advancedRoom || workshopLevel !== undefined ? 'top-2 left-2' : 'bottom-3 left-3'} max-w-[65%] px-2.5 py-1.5 flex flex-col gap-1`}>
         <p className="text-xs font-semibold text-[#f4c87a]">{detail}</p>
         <h2 className="text-xl font-bold leading-tight text-[#fdf3e3]">{title}</h2>

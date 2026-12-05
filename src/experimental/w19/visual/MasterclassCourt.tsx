@@ -1,9 +1,9 @@
 import type { CompetitionTier } from '../../../core/match/competitionLadder';
 
 const themes = {
-  local: { sky: '#45434b', wall: '#69594f', beam: '#ad8461', turf: '#34747a', lane: '#2d666c', glass: '#355965', trim: '#c5af89', seat: '#524b4e' },
-  regional: { sky: '#364f65', wall: '#4c6b75', beam: '#b8a184', turf: '#327a8a', lane: '#2b687b', glass: '#376177', trim: '#c6d4ca', seat: '#3c5669' },
-  champion: { sky: '#242b42', wall: '#3d4054', beam: '#8a7057', turf: '#356d82', lane: '#2e6078', glass: '#3c536f', trim: '#e5bd76', seat: '#464053' },
+  local: { sky: '#45434b', wall: '#69594f', beam: '#ad8461', turf: '#34747a', lane: '#2d666c', glass: '#355965', trim: '#c5af89', seat: '#64504a', apron: '#725749', floor: '#57433e', grout: '#342f35', floorLight: '#a07a5d' },
+  regional: { sky: '#364f65', wall: '#4c6b75', beam: '#b8a184', turf: '#327a8a', lane: '#2b687b', glass: '#376177', trim: '#c6d4ca', seat: '#4c6370', apron: '#777064', floor: '#625b52', grout: '#41474b', floorLight: '#b2a18a' },
+  champion: { sky: '#242b42', wall: '#3d4054', beam: '#8a7057', turf: '#356d82', lane: '#2e6078', glass: '#3c536f', trim: '#e5bd76', seat: '#464053', apron: '#434653', floor: '#343643', grout: '#252b39', floorLight: '#837765' },
 } as const;
 
 // Original procedural environment, authored for the existing 300 x 330 rally coordinates.
@@ -23,6 +23,23 @@ export function MasterclassCourtBackdrop({ tier }: { tier: CompetitionTier }) {
       <path d="M8 12h24v2H8zM19 12h2v12h-2z" fill="#303e49"/>
       <path d="M3 38h33v4H3zM3 64h33v3H3z" fill={t.beam}/>
     </g>)}
+    {tier === 'local' && <g shapeRendering="crispEdges">
+      <rect width="300" height="46" fill="#755044"/>
+      {[0,1,2,3,4].map(row=><g key={row}>
+        <path d={'M0 '+(row*9+8)+'h300'} stroke="#4b3637" opacity=".72"/>
+        <path d={Array.from({length:16},(_,i)=>'M'+(i*20+(row%2)*10)+' '+(row*9)+'v8').join(' ')} stroke="#503a38" opacity=".65"/>
+        <path d={Array.from({length:10},(_,i)=>'M'+(i*31+row*7%13)+' '+(row*9+2)+'h9').join(' ')} stroke="#a07156" opacity=".45"/>
+      </g>)}
+      {[38,112,186].map(x=><g key={x}>
+        <rect x={x} y="6" width="65" height="34" fill="#352f36"/>
+        <rect x={x+3} y="9" width="59" height="28" fill="#bd8c69"/>
+        <rect x={x+3} y="9" width="59" height="5" fill="#e2b782"/>
+        <path d={'M'+(x+3)+' 31h59v6h-59z'} fill="#775b54"/>
+        <path d={'M'+(x+23)+' 9v28M'+(x+43)+' 9v28M'+(x+3)+' 22h59'} stroke="#604b45" strokeWidth="2"/>
+        <path d={'M'+(x-2)+' 40h69v3h-69z'} fill="#bc916c"/>
+      </g>)}
+      <path d="M0 43h300v3H0z" fill="#c4986b"/>
+    </g>}
     {tier === 'regional' && <g>
       <rect width="300" height="46" fill="#7597a7"/>
       <path d="M0 22h300v24H0z" fill="#427b8d"/>
@@ -51,9 +68,15 @@ export function MasterclassCourtBackdrop({ tier }: { tier: CompetitionTier }) {
     </g>)}
     <path d="M0 72h300v7H0z" fill="#253640"/>
     <path d="M0 75h300v2H0z" fill={t.trim}/>
-    <path d="M0 79h300v251H0z" fill="#303b43"/>
-    <path d="M12 85h276l12 245H0z" fill="#41505a"/>
-    {Array.from({length: 8}, (_, i) => <path key={i} d={'M0 ' + (90 + i * 34) + 'h300'} stroke="#273740" opacity=".55"/>)}
+    <path d="M0 79h300v251H0z" fill={t.floor}/>
+    <path d="M12 85h276l12 245H0z" fill={t.apron}/>
+    {[94,112,134,160,191,227,268,316].map((y,i)=><g key={y}>
+      <path d={'M0 '+y+'h300'} stroke={t.grout} opacity=".72"/>
+      <path d={'M0 '+(y+1)+'h300'} stroke={t.floorLight} opacity=".24"/>
+      <path d={Array.from({length:10},(_,j)=>'M'+(j*35+(i%2)*17)+' '+y+'v'+(i<3?12:20)).join(' ')} stroke={t.grout} opacity=".40"/>
+    </g>)}
+    <path d="M82 86L19 296H0V282L73 86zM218 86l63 210h19v-14L227 86z" fill={t.grout} opacity=".6"/>
+    <path d="M0 85h300v2H0zM0 320h300v2H0z" fill={t.floorLight} opacity=".52"/>
     <path d="M82 86h136l54 202H28z" fill="#172d3b" stroke="#1d2c36" strokeWidth="8"/>
     <path d="M82 86h136l54 202H28z" fill={t.turf}/>
     <path d="M82 86h136l24 88H58zM58 174h184l30 114H28z" fill={t.lane} opacity=".5"/>
@@ -85,6 +108,19 @@ export function MasterclassCourtBackdrop({ tier }: { tier: CompetitionTier }) {
     <path d="M8 301h48v6H8zM12 307h4v12h-4zM48 307h4v12h-4zM244 301h48v6h-48zM248 307h4v12h-4zM284 307h4v12h-4z" fill="#182932"/>
     <path d="M8 299h48v3H8zM244 299h48v3h-48z" fill={t.beam}/>
     <path d="M10 294h15v5H10zM274 293h12v6h-12z" fill="#a69d81"/>
+    {/* Small court-side equipment, outside the playable floor. */}
+    <g shapeRendering="crispEdges">
+      <path d="M6 199h29v5H6zM8 204h4v17H8zM29 204h4v17h-4z" fill="#262f36"/>
+      <path d="M5 196h31v4H5z" fill={t.floorLight}/>
+      <path d="M12 189h17v7H12z" fill="#375a5a"/>
+      <path d="M15 187h10v3H15z" fill="#b3c9b5"/>
+      <path d="M276 215h16l-2 18h-12z" fill="#243640" stroke={t.trim} strokeWidth=".7"/>
+      <path d="M279 219h10m-9 4h8m-7 4h6" stroke={t.trim} opacity=".65" strokeWidth=".7"/>
+      <circle cx="280" cy="214" r="2.5" fill="#d5e77d"/><circle cx="287" cy="213" r="2.5" fill="#d5e77d"/>
+      <path d="M5 257h17v13H5zM10 253h7v4h-2v-2h-3v2h-2z" fill="#273943"/>
+      <path d="M7 259h13v8H7z" fill={tier==='champion'?'#ae8f60':'#698c82'}/>
+      <path d="M7 263h13" stroke="#b2c8b5" strokeWidth=".7"/>
+    </g>
     <path d="M59 326h182v4H59z" fill="#253944"/>
     <g shapeRendering="crispEdges">
       <path d="M6 95h11v31H6zM283 95h11v31h-11z" fill="#20333e"/>

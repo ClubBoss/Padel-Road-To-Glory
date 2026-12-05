@@ -381,3 +381,35 @@
 @media (prefers-reduced-motion: reduce) {
   .masterclass-reward, .masterclass-pose-primary, .masterclass-pose-alternate { animation: none; }
 }
+
+/* Compact navigation is scoped to the experimental Delta root. No content or
+   interaction changes; a two-column layout is used when labels cannot fit. */
+[data-testid="w19-delta"] { container: masterclass-delta / inline-size; }
+[data-testid="w19-delta"] > nav > button {
+  min-inline-size: 0;
+  white-space: normal;
+  overflow-wrap: anywhere;
+  line-height: 1.2;
+}
+@media (max-width: 350px) {
+  [data-testid="w19-delta"] > nav { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  [data-testid="w19-delta"] > nav > button { flex-direction: row; gap: .45rem; }
+}
+@container masterclass-delta (max-width: 20.5rem) {
+  [data-testid="w19-delta"] > nav { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  [data-testid="w19-delta"] > nav > button { flex-direction: row; gap: .45rem; }
+}
+.masterclass-location-earned {
+  opacity: 0;
+  box-shadow: inset 0 0 0 3px #82bfaa, inset 0 0 18px #82bfaa80;
+}
+.masterclass-location-earned[data-tone="milestone"] {
+  box-shadow: inset 0 0 0 3px #e4bb7a, inset 0 0 24px #e4bb7a99;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .masterclass-location-earned { animation: masterclass-earned .7s ease-out both; }
+}
+@keyframes masterclass-earned {
+  0% { opacity: .9; }
+  100% { opacity: 0; }
+}
