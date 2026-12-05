@@ -2,12 +2,12 @@ import { describe, expect, it } from 'vitest';
 import { simulatePracticeMatch } from '../../src/core/match/practiceMatch';
 import type { MatchPlan } from '../../src/core/match/rallyTrace';
 import {
-  advanceDelta, buyDeltaGear, cancelDeltaGear, canPlayChampion, chooseDeltaPerk,
-  collectDelta, createDelta, DELTA_ARENA_EVENTS, deltaCupObjective, deltaRival, DELTA_CAP_MS, deltaChapterCount, DELTA_CHAPTERS, dismissDeltaChapter, effectiveAxes,
+  advanceDelta, buyDeltaCoaching, buyDeltaGear, cancelDeltaGear, cancelDeltaTour, canPlayChampion, chooseDeltaPerk,
+  collectDelta, createDelta, DELTA_ARENA_EVENTS, DELTA_COACH_COST_CENTS, deltaCupObjective, deltaTourFeatured, deltaTourUnlocked, deltaRival, DELTA_CAP_MS, deltaChapterCount, DELTA_CHAPTERS, dismissDeltaChapter, effectiveAxes,
   equipDeltaEdition, gearCost, gearLimit, improveDeltaAxis, improveDeltaEdition, improveDeltaHome, incomeCapacity, incomeRate,
-  inviteDeltaTrial, lockDeltaTactic, respecDeltaAxes, startDeltaTraining,
+  inviteDeltaTrial, lockDeltaTactic, respecDeltaAxes, selectDeltaSide, startDeltaTraining, startDeltaTour,
   pauseDeltaStudy, playDeltaMatch, prepareDeltaMatch, settleDeltaMatch, startDeltaStudy, switchDeltaPartner, toggleDeltaManager,
-  type DeltaState,
+  type DeltaArenaEvent, type DeltaState,
 } from '../../src/experimental/w19/deltaEngine';
 import { DELTA_SAVE_KEY, deserializeDelta, serializeDelta } from '../../src/experimental/w19/deltaStorage';
 import { PRIMARY_SAVE_KEY, BACKUP_SAVE_KEY } from '../../src/adapters/storage/saveStorage';
@@ -28,6 +28,26 @@ function championWin(): DeltaState {
   expect(canPlayChampion(s)).toBe(true);
   for (let i = 0; i < 20 && !s.cleared; i++) s = playDeltaMatch(s, true, 'balanced');
   expect(s.cleared).toBe(1);
+  return s;
+}
+function winCup(state: DeltaState, event: DeltaArenaEvent, plan: MatchPlan): DeltaState {
+  let s = state;
+  for (let i = 0; i < 90; i++) {
+    if (!canPlayChampion(s)) { s = playDeltaMatch(s, false, 'balanced'); continue; }
+    const before = s;
+    s = settleDeltaMatch(prepareDeltaMatch(s, true, plan, event), plan);
+    expect(s.matchSeq).toBe(before.matchSeq + 1);
+    expect(s.athlete.economy.cashCents - before.athlete.economy.cashCents).toBe(s.last?.cashCents);
+    if (s.last?.match.winner === 'player_pair') return s;
+  }
+  throw Error('Cup win unattained: ' + event);
+}
+function arenaMedalist(): DeltaState {
+  let s = strong();
+  for (let i = 0; i < 120 && s.cleared < 4; i++) s = playDeltaMatch(s, canPlayChampion(s), 'balanced');
+  expect(s.cleared).toBe(4);
+  for (const event of DELTA_ARENA_EVENTS) s = winCup(s, event, 'balanced');
+  expect(deltaTourUnlocked(s)).toBe(true);
   return s;
 }
 describe('W19 Delta isolated career', () => {
@@ -153,6 +173,88 @@ describe('W19 Delta isolated career', () => {
     }
     expect(legacyOnly).toBe(true);
   });
+  it('runs renewable Styles and Mastery tours through actual cup wins without resetting the career', () => {
+    const fresh = createDelta(T);
+    expect(startDeltaTour(fresh, 'styles')).toBe(fresh);
+    const base = arenaMedalist();
+    expect(deltaChapterCount(base)).toBe(7);
+    let s = startDeltaTour(base, 'styles');
+    expect(deltaTourFeatured(s.tour!)).toEqual({ event: 'glass', usualPlan: 'patient_defense' });
+    expect(startDeltaTour(s, 'mastery')).toBe(s);
+    s = winCup(s, 'glass', 'patient_defense');
+    expect(s.tour?.active?.rounds).toHaveLength(0);
+    s = winCup(s, 'glass', 'balanced');
+    expect(s.tour?.active?.rounds.map(r => r.event)).toEqual(['glass']);
+    const saved = deserializeDelta(serializeDelta(s))!;
+    expect(saved.tour).toEqual(s.tour);
+    const away = advanceDelta(saved, saved.clockMs + DELTA_CAP_MS);
+    expect(away.tour).toEqual(saved.tour);
+    expect(away.matchSeq).toBe(saved.matchSeq);
+    s = winCup(away, 'glass', 'net_pressure');
+    expect(s.tour?.active?.rounds).toHaveLength(1);
+    s = winCup(s, 'overhead', 'balanced');
+    expect(s.tour?.active?.rounds).toHaveLength(1);
+    s = winCup(s, 'overhead', 'net_pressure');
+    expect(s.tour?.active?.rounds).toHaveLength(2);
+    s = winCup(s, 'precision', 'patient_defense');
+    expect(s.tour).toEqual({ completed: { styles: 1, mastery: 0 } });
+    expect(settleDeltaMatch(s, 'balanced')).toBe(s);
+    expect(s.arenaMedals).toEqual(base.arenaMedals);
+    expect(s.cleared).toBe(base.cleared);
+    expect(s.athlete.axes).toEqual(base.athlete.axes);
+    expect(deserializeDelta(serializeDelta(s))?.tour).toEqual(s.tour);
+    expect(deserializeDelta(serializeDelta({ ...s, tour: { completed: { styles: 999999, mastery: 0 } } }))).toBeNull();
+    s = startDeltaTour(s, 'styles');
+    expect(deltaTourFeatured(s.tour!)).toEqual({ event: 'overhead', usualPlan: 'net_pressure' });
+    s = cancelDeltaTour(s);
+    expect(s.tour?.completed.styles).toBe(1);
+    s = startDeltaTour(s, 'mastery');
+    for (const event of DELTA_ARENA_EVENTS) {
+      const plan = event === 'glass' ? 'patient_defense' : event === 'overhead' ? 'net_pressure' : 'balanced';
+      for (let i = 0; i < 30; i++) {
+        s = winCup(s, event, plan);
+        if (s.tour?.active?.rounds.some(round => round.event === event) || !s.tour?.active) break;
+      }
+    }
+    expect(s.tour).toEqual({ completed: { styles: 1, mastery: 1 } });
+    expect(deserializeDelta(serializeDelta(s))?.tour).toEqual(s.tour);
+  });
+  it('offers earned-cash coaching without stacking, extra XP, or blocking zero-cash preparation', () => {
+    const early = firstWin();
+    expect(buyDeltaCoaching(early, 'power')).toBe(early);
+    let s = arenaMedalist();
+    const paid = buyDeltaCoaching(s, 'power');
+    expect(paid.athlete.economy.cashCents).toBe(s.athlete.economy.cashCents - DELTA_COACH_COST_CENTS);
+    expect(paid.xp).toBe(s.xp);
+    expect(paid.preparedAxis).toBe('power');
+    expect(effectiveAxes(paid).power - effectiveAxes(s).power).toBeCloseTo(0.8);
+    expect(buyDeltaCoaching(paid, 'agility')).toBe(paid);
+    expect(startDeltaTraining(paid, 'agility')).toBe(paid);
+    expect(deserializeDelta(serializeDelta(paid))?.preparedAxis).toBe('power');
+    const draft = prepareDeltaMatch(paid, false, 'balanced');
+    expect(draft.draft?.athleteAxes).toEqual(effectiveAxes(paid));
+    s = settleDeltaMatch(draft, 'balanced');
+    expect(s.preparedAxis).toBeUndefined();
+    const zero = { ...s, athlete: { ...s.athlete, economy: { ...s.athlete.economy,
+      cashCents: 0, lifetimeSpentCents: s.athlete.economy.lifetimeEarnedCents } } };
+    expect(buyDeltaCoaching(zero, 'agility')).toBe(zero);
+    const free = startDeltaTraining(zero, 'agility');
+    expect(free.training?.axis).toBe('agility');
+    expect(advanceDelta(free, free.clockMs + 60000).preparedAxis).toBe('agility');
+  });
+  it('switches court side freely only between sets, preserving the frozen match and save', () => {
+    const s = championWin();
+    const side = s.athlete.preferredSide === 'left' ? 'right' : 'left';
+    const changed = selectDeltaSide(s, side);
+    expect(changed.athlete.preferredSide).toBe(side);
+    expect(changed.athlete.economy).toEqual(s.athlete.economy);
+    expect(changed.xp).toBe(s.xp);
+    expect(deserializeDelta(serializeDelta(changed))?.athlete.preferredSide).toBe(side);
+    const draft = prepareDeltaMatch(changed, false, 'balanced');
+    expect(draft.draft?.choices.balanced.playerSide).toBe(side);
+    expect(selectDeltaSide(draft, s.athlete.preferredSide)).toBe(draft);
+    expect(selectDeltaSide(createDelta(T), side).cleared).toBe(0);
+  });
   it('unlocks story chapters only with sporting milestones and keeps acknowledgement reward-free', () => {
     const fresh = createDelta(1000);
     expect(deltaChapterCount(fresh)).toBe(1);
@@ -161,7 +263,7 @@ describe('W19 Delta isolated career', () => {
       ...[1, 2, 3, 4].map(cleared => ({ ...fresh, wins: 1, cleared })),
     ];
     expect(milestones.map(deltaChapterCount)).toEqual([2, 3, 4, 5, 6]);
-    expect(DELTA_CHAPTERS).toHaveLength(6);
+    expect(DELTA_CHAPTERS).toHaveLength(7);
     const read = dismissDeltaChapter(fresh);
     expect(read).toEqual({ ...fresh, seenChapters: 1 });
     expect(dismissDeltaChapter(read)).toEqual(read);
