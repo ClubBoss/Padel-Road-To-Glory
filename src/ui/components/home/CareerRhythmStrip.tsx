@@ -59,7 +59,12 @@ export function CareerRhythmStrip() {
         </div>
         <div
           className="flex items-center gap-1 pt-1 shrink-0"
-          aria-label={`Career stage ${stage.index} of 5`}
+          role="progressbar"
+          aria-label="Career stage"
+          aria-valuemin={1}
+          aria-valuemax={5}
+          aria-valuenow={stage.index}
+          aria-valuetext={`${stage.label}, stage ${stage.index} of 5`}
         >
           {[1, 2, 3, 4, 5].map((step) => (
             <span
