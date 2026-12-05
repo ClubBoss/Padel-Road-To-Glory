@@ -1,3 +1,4 @@
+import { DEVELOPMENT_PROGRAMS } from './progression/developmentPrograms';
 /**
  * Pure deterministic simulation engine for Padel: Road to Glory (P00 Sports Foundation).
  * Zero React, Phaser, browser timer, or Math.random dependencies.
@@ -726,6 +727,15 @@ export function processClockTick(
     deliveriesInstalled.push(EQUIPMENT_CATALOG[id]?.name ?? id);
   }
 
+  const run = cur.developmentRun;
+  const developmentCompleted = run && run.endsAtMs <= targetMs
+    ? { id: run.id, xp: run.xp, endsAtMs: run.endsAtMs }
+    : undefined;
+  if (developmentCompleted) {
+    const skill = DEVELOPMENT_PROGRAMS[developmentCompleted.id].skill;
+    cur = { ...cur, developmentRun: undefined, lastDevelopment: developmentCompleted,
+      skills: addSkillXp(cur.skills, { [skill]: developmentCompleted.xp }) };
+  }
   cur = evaluateAndClaimChapterGoals(cur);
   cur = {
     ...cur,
@@ -737,7 +747,7 @@ export function processClockTick(
   if (
     options?.recordOfflineSummaryIfSignificant &&
     rawElapsedMs >= 60_000 &&
-    (activitiesCompleted.length > 0 || deliveriesInstalled.length > 0 || Boolean(lastStoppedNotice))
+    (activitiesCompleted.length > 0 || deliveriesInstalled.length > 0 || Boolean(lastStoppedNotice) || Boolean(developmentCompleted))
   ) {
     const endXp = cur.careerXp + cur.careerLevel * 1000;
     cur = {
@@ -752,6 +762,7 @@ export function processClockTick(
         cashDeltaCents: cur.economy.cashCents - startCash,
         careerXpDelta: Math.max(0, endXp - startXp),
         stoppedQueueNotice: lastStoppedNotice,
+        developmentCompleted,
       },
     };
   }

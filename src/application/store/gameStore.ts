@@ -1,3 +1,4 @@
+import { startDevelopment, type DevelopmentProgramId } from '../../core/progression/developmentPrograms';
 import { ARENA_EXCHANGE, COASTAL_EXCHANGE } from '../../core/world/worldJourney';
 import { partnerArt } from '../../game/assets/livingAthleteArt';
 import { create } from 'zustand';
@@ -132,6 +133,8 @@ interface GameStoreState {
   cmdMarkFeatureSeen: (feature: FeatureId) => void;
   cmdMarkCoachIntroSeen: () => void;
   cmdDismissOfflineSummary: () => void;
+  cmdStartDevelopment: (id: DevelopmentProgramId) => void;
+  cmdCancelDevelopment: () => void;
   cmdDismissStoppedQueueNotice: () => void;
   cmdToggleMute: () => void;
   cmdToggleReducedMotion: () => void;
@@ -459,7 +462,7 @@ export const useGameStore = create<GameStoreState>((set, get) => ({
       }
 
       // Commit meaningful activity/delivery completions promptly, rather than waiting for the routine debounce.
-      scheduleSave(get, set, Boolean(next.lastActivityReceipt && next.lastActivityReceipt.receiptId !== prevReceiptId) || next.ownedItemIds.length > prevOwnedCount);
+      scheduleSave(get, set, Boolean(next.lastActivityReceipt && next.lastActivityReceipt.receiptId !== prevReceiptId) || next.ownedItemIds.length > prevOwnedCount || next.lastDevelopment !== prev.lastDevelopment);
     }
   },
 
@@ -872,6 +875,22 @@ export const useGameStore = create<GameStoreState>((set, get) => ({
       state: { ...s.state, story: { ...s.state.story, coachIntroSeen: true } },
     }));
     scheduleSave(get, set);
+  },
+
+  cmdStartDevelopment: (id) => {
+    if (isWriteLocked(get)) return;
+    const nowMs = activeClock.now();
+    const state = startDevelopment(processClockTick(get().state, nowMs), id, nowMs);
+    set({ state, nowMs });
+    scheduleSave(get, set, true);
+  },
+
+  cmdCancelDevelopment: () => {
+    if (isWriteLocked(get)) return;
+    const nowMs = activeClock.now();
+    const state = processClockTick(get().state, nowMs);
+    set({ state: { ...state, developmentRun: undefined }, nowMs });
+    scheduleSave(get, set, true);
   },
 
   cmdDismissOfflineSummary: () => {

@@ -1,3 +1,5 @@
+import { DEVELOPMENT_PROGRAMS } from '../../core/progression/developmentPrograms';
+import { DevelopmentPrograms } from '../components/home/DevelopmentPrograms';
 import { Bed, CheckCircle2, Clock, DoorOpen, House, MapPin, Monitor, Package, X } from 'lucide-react';
 import { useEffect, useState } from 'react';
 import { useGameStore } from '../../application/store/gameStore';
@@ -115,7 +117,10 @@ export function HomeScreen() {
                 {state.offlineSummary.deliveriesInstalled.length > 0
                   ? `Delivered: ${state.offlineSummary.deliveriesInstalled.join(', ')}. `
                   : ''}
-                {state.offlineSummary.cashDeltaCents !== 0
+                {state.offlineSummary.developmentCompleted && (
+                <p>{DEVELOPMENT_PROGRAMS[state.offlineSummary.developmentCompleted.id].name} finished · +{state.offlineSummary.developmentCompleted.xp} skill XP</p>
+              )}
+              {state.offlineSummary.cashDeltaCents !== 0
                   ? `Cash ${state.offlineSummary.cashDeltaCents > 0 ? '+' : ''}${formatCashCents(state.offlineSummary.cashDeltaCents)}.`
                   : ''}
               </div>
@@ -179,6 +184,7 @@ export function HomeScreen() {
         <p className="text-xs text-[#C6BCB0] pb-2">A high, deep lob can push net players back and give your pair time to recover. Your athlete can already use basic shots in matches. Precision Lob is an optional advanced technique you can develop in the Athlete profile.</p>
       </details>}
 
+      <DevelopmentPrograms />
       <LifeOpportunities />
       {state.league.totalPlayed > 0 && isFeatureUnlocked(state, 'court_preview') &&
         <details className="home-career mx-3 mb-2">

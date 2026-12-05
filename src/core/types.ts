@@ -1,3 +1,4 @@
+import type { DevelopmentReceipt, DevelopmentRun } from './progression/developmentPrograms';
 /**
  * Core domain types for Padel: Road to Glory (P00 Sports Foundation).
  * Pure TypeScript — zero React, Phaser, or browser runtime dependencies.
@@ -169,6 +170,7 @@ export interface OfflineSummary {
   deliveriesInstalled: string[];
   cashDeltaCents: number;
   careerXpDelta: number;
+  developmentCompleted?: DevelopmentReceipt;
   stoppedQueueNotice?: StoppedQueueNotice;
 }
 
@@ -235,6 +237,8 @@ export interface AthleteState {
   discovery: DiscoveryState;
   settings: UserSettings;
   offlineSummary: OfflineSummary | null;
+  developmentRun?: DevelopmentRun;
+  lastDevelopment?: DevelopmentReceipt;
   rngCounter: number;
   league: LeagueProgress;
 }

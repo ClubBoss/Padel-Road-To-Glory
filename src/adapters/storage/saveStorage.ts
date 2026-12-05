@@ -1,3 +1,4 @@
+import { validDevelopment } from '../../core/progression/developmentPrograms';
 /**
  * Isolated local-first versioned persistence for Padel: Road to Glory.
  *
@@ -111,6 +112,9 @@ export function validateAthleteState(raw: unknown): raw is AthleteState {
   ) {
     return false;
   }
+  const offlineDevelopment = (s.offlineSummary as Partial<AthleteState['offlineSummary']>)?.developmentCompleted;
+  if (!validDevelopment(s.developmentRun, true) || !validDevelopment(s.lastDevelopment, false)
+    || !validDevelopment(offlineDevelopment, false)) return false;
   if (!s.economy || typeof s.economy !== 'object') return false;
   const eco = s.economy as Record<string, unknown>;
   if (
