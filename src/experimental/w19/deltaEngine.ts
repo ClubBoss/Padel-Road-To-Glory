@@ -281,16 +281,32 @@ export function equipDeltaEdition(s: DeltaState, edition: DeltaEdition | 'origin
   return { ...s, workshop: { ...s.workshop, active: edition },
     athlete: { ...s.athlete, equippedItems: { ...s.athlete.equippedItems, racket } } };
 }
-export function improveDeltaEdition(s: DeltaState, edition: DeltaEdition, curve: DeltaTierCostCurve = 'steady'): DeltaState {
-  if (s.cleared < 2 || s.draft) return s;
-  const workshop = s.workshop ?? { active: 'original' as const };
-  const level = workshop[edition];
-  if (level === DELTA_TIER_MAX) return s;
-  const cost = level === undefined ? DELTA_TIER_ENTRY_CENTS : deltaTierCost(level, curve);
-  const paid = changeCash(s, cost, 'carbon-workshop', true);
+/** Quote only affordable, bounded carbon upgrades, with no invented discounts.
+ * An unowned frame is step one. The original one-step API remains the default. */
+export function quoteDeltaEdition(s: DeltaState, edition: DeltaEdition, count: number,
+  curve: DeltaTierCostCurve = 'steady') {
+  let level = s.workshop?.[edition];
+  let total = 0, steps = 0;
+  if (s.cleared < 2 || s.draft || !DELTA_EDITIONS.includes(edition) || !Number.isSafeInteger(count) || count <= 0) {
+    return { level, total, steps };
+  }
+  while ((level === undefined || level < DELTA_TIER_MAX) && steps < count) {
+    const cost = level === undefined ? DELTA_TIER_ENTRY_CENTS : deltaTierCost(level, curve);
+    if (total + cost > s.athlete.economy.cashCents) break;
+    total += cost;
+    level = level === undefined ? 0 : level + 1;
+    steps++;
+  }
+  return { level, total, steps };
+}
+export function improveDeltaEdition(s: DeltaState, edition: DeltaEdition, curve: DeltaTierCostCurve = 'steady', count = 1): DeltaState {
+  const quote = quoteDeltaEdition(s, edition, count, curve);
+  if (!quote.steps || quote.level === undefined) return s;
+  const paid = changeCash(s, quote.total, 'carbon-workshop', true);
   if (paid === s) return s;
+  const workshop = s.workshop ?? { active: 'original' as const };
   const racket = EDITIONS[edition].racket;
-  return { ...paid, workshop: { ...workshop, [edition]: level === undefined ? 0 : level + 1 },
+  return { ...paid, workshop: { ...workshop, [edition]: quote.level },
     athlete: { ...paid.athlete, ownedItemIds: [...new Set([...paid.athlete.ownedItemIds, racket])] } };
 }
 function installGear(s: DeltaState, level: number): DeltaState {
