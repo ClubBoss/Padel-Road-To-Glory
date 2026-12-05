@@ -224,6 +224,13 @@ try {
   await page.locator('#delta-scenario').selectOption('9');
   const savedBefore=await read();
   await full('partner-story-preview');
+  await page.locator('#delta-scenario').selectOption('6');
+  await tab('Athlete');
+  await page.getByTestId('delta-comeback-prep').waitFor();
+  await page.getByTestId('delta-comeback-review').click();
+  await page.getByTestId('delta-study').waitFor();
+  await full('focused-comeback-preparation');
+  assert.deepEqual(await read(),savedBefore,'Free comeback review in a disposable career cannot mutate the real save');
   await page.locator('#delta-scenario').selectOption('10');
   await full('offline-preview');
   assert.deepEqual(await read(),savedBefore);
@@ -241,22 +248,32 @@ try {
   const precision = page.getByTestId('delta-cup-precision');
   await precision.click();
   assert.equal(await precision.getAttribute('aria-pressed'),'true');
-  for(let i=0;i<12 && !await page.getByTestId('delta-champion').isEnabled();i++){
-    await page.getByTestId('delta-play').click();
+  let precisionWon = false;
+  for (let attempt=0; attempt<8 && !precisionWon; attempt++) {
+    for(let i=0;i<12 && !await page.getByTestId('delta-champion').isEnabled();i++){
+      await page.getByTestId('delta-play').click();
+      await page.getByRole('button',{name:'See result',exact:true}).click();
+      await page.getByTestId('delta-receipt').waitFor();
+      await page.getByRole('button',{name:'Back to Court',exact:true}).click();
+    }
+    assert.equal(await page.getByTestId('delta-champion').isEnabled(),true,'Two club wins qualify the disposable career for the cup');
+    await page.getByTestId('delta-champion').click();
+    await page.getByRole('heading',{name:'Precision Cup',exact:true}).waitFor();
+    await page.getByTestId('rally-court').locator('image[href="/assets/w13/arena-court.png"]').waitFor({state:'attached'});
+    if (attempt === 0) await full('precision-cup-live');
     await page.getByRole('button',{name:'See result',exact:true}).click();
     await page.getByTestId('delta-receipt').waitFor();
+    precisionWon = await page.getByText('Cup won: Precision Cup',{exact:true}).isVisible();
     await page.getByRole('button',{name:'Back to Court',exact:true}).click();
   }
-  assert.equal(await page.getByTestId('delta-champion').isEnabled(),true,'Two club wins qualify the disposable career for the cup');
-  await page.getByTestId('delta-champion').click();
-  await page.getByRole('heading',{name:'Precision Cup',exact:true}).waitFor();
-  await page.getByTestId('rally-court').locator('image[href="/assets/w13/arena-court.png"]').waitFor({state:'attached'});
-  await full('precision-cup-live');
+  assert.equal(precisionWon,true,'A real completed cup was won');
+  await precision.getByText('Won',{exact:true}).waitFor();
+  await page.getByRole('button',{name:'Replay last win',exact:true}).click();
   await page.getByRole('button',{name:'See result',exact:true}).click();
   await page.getByTestId('delta-receipt').waitFor();
   await page.getByRole('button',{name:'Back to Court',exact:true}).click();
   await tab('Home');
-  await page.getByTestId('delta-home-cups').waitFor();
+  await page.getByTestId('delta-home-cups').getByText(/1\/3/).waitFor();
   await full('arena-trophy-collection');
   assert.deepEqual(await read(),savedBefore,'Disposable cup cannot change actual career');
   await page.locator('#delta-scenario').selectOption('-1');
