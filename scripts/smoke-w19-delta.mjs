@@ -90,7 +90,7 @@ try {
   const pause=page.getByRole('button',{name:'Pause',exact:true});
   if(await pause.isVisible())await pause.click();
   const change=page.getByTestId('tactical-changeover');
-  for(let i=0;i<20&&!await change.isVisible();i++)await page.getByRole('button',{name:'Next point',exact:true}).click();
+  for(let i=0;i<20&&!await change.isVisible();i++)await page.getByRole('button',{name:'Next',exact:true}).click();
   await change.waitFor();
   await shot('saved-live-changeover');
   await change.getByRole('button',{name:/Defend deep/}).click();
