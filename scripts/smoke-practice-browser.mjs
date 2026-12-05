@@ -45,7 +45,7 @@ try {
     await newcomer.keyboard.press('Escape');
     await newcomer.getByRole('dialog', { name:'Recovery Bed' }).waitFor({ state:'hidden' });
 
-    await newcomer.getByTestId('home-alternative-train_wall_drills').click();
+    await newcomer.getByTestId('primary-action-cta').getByText('Wall Drills (16s)', { exact: true }).click();
     const location = newcomer.getByTestId('home-location');
     await newcomer.locator('[data-testid="home-location"][data-location="court"]').waitFor();
     await room.locator('canvas:is([data-athlete-pose="ready"], [data-athlete-pose="swing"], [data-athlete-pose="step"])').waitFor();
@@ -57,25 +57,25 @@ try {
     assert.equal(await location.getAttribute('data-location'), 'court');
     await newcomer.clock.fastForward(20000);
     await newcomer.getByTestId('last-activity-receipt').waitFor();
-    await newcomer.getByTestId('primary-action-cta').getByText('Explore court').waitFor();
+    await newcomer.getByTestId('primary-action-cta').getByText('Head to Court', { exact: true }).waitFor();
     await newcomer.screenshot({path:evidence+'/00-training-first-choice.png',fullPage:true});
     await newcomer.getByTestId('primary-action-cta').click();
     await newcomer.getByTestId('start-tactical-fixture').click();
     await newcomer.getByTestId('practice-match').waitFor();
     await newcomer.reload({ waitUntil: 'networkidle' });
     await newcomer.locator('nav[aria-label="Primary navigation"]').getByRole('button', { name: /Court/i }).click();
-    await newcomer.getByRole('button', { name: 'Resume changeover fixture' }).click();
+    await newcomer.getByRole('button', { name: 'Resume Changeover Match' }).click();
     await newcomer.getByRole('button', { name: 'Pause', exact: true }).click();
     const decision = newcomer.getByTestId('tactical-changeover');
     for (let point = 0; point < 14 && !await decision.isVisible(); point++) {
-      await newcomer.getByRole('button', { name: 'Next point', exact: true }).click();
+      await newcomer.getByRole('button', { name: 'Next', exact: true }).click();
     }
     await newcomer.getByRole('heading', { name: 'Neighborhood Open', exact: true }).waitFor();
     const choiceBox = await decision.getByRole('button', { name: /Defend deep/ }).boundingBox();
     assert.ok(choiceBox && choiceBox.y + choiceBox.height < 788, 'Changeover decisions stay above the bottom dock');
     await newcomer.screenshot({ path: evidence + '/w14-league-decision-393.png' });
     await decision.getByRole('button', { name: /Defend deep/ }).click();
-    await newcomer.getByText(/Then patient defense/).waitFor();
+    await newcomer.getByText(/→ Defend deep/).waitFor();
     await newcomer.getByRole('button',{name:'See result',exact:true}).click();
     await newcomer.getByTestId('career-receipt').waitFor();
     await newcomer.screenshot({path:evidence+'/00-first-competitive-result.png',fullPage:true});
@@ -86,7 +86,7 @@ try {
     await opportunity.locator('summary').click();
     await newcomer.screenshot({path:evidence+'/00-life-opportunity.png',fullPage:true});
     await newcomer.getByTestId('life-choice-recover').click();
-    await newcomer.getByText(/Up Next Queue/).waitFor();
+    await newcomer.getByRole('button', { name: 'Plan next', exact: true }).waitFor();
     await room.locator('canvas[data-athlete-pose="rest"]').waitFor();
     await newcomer.screenshot({ path:evidence+'/w08-activity-recovery-393.png' });
     await newcomer.clock.fastForward(20000);
@@ -109,7 +109,7 @@ try {
     await outgoing.goto(url, { waitUntil: 'networkidle' });
     await outgoing.clock.setFixedTime(careerEpoch);
     await outgoing.locator('[data-start="true"]').click();
-    await outgoing.getByTestId('home-alternative-train_wall_drills').click();
+    await outgoing.getByTestId('primary-action-cta').getByText('Wall Drills (16s)', { exact: true }).click();
     await outgoing.clock.setSystemTime(new Date(careerEpoch.getTime() + 20_000));
     await outgoing.clock.resume();
     const nav = outgoing.locator('nav[aria-label="Primary navigation"]');
@@ -164,7 +164,7 @@ try {
     await worker.goto(process.env.SMOKE_URL ?? 'http://127.0.0.1:4173', { waitUntil:'networkidle' });
     await worker.locator('[data-start="true"]').click();
     await worker.locator('[data-testid="room-phaser-host"][data-phaser-ready="true"]').waitFor();
-    await worker.getByTestId('primary-action-cta').click();
+    await worker.getByTestId('home-alternative-work_cafe_shift').click();
     await worker.locator('[data-testid="home-location"][data-location="cafe"]').waitFor();
     await worker.locator('canvas:is([data-athlete-pose="barista"], [data-athlete-pose="work_reach"])').waitFor();
     await worker.screenshot({ path:evidence+'/w08-activity-work-393.png' });
@@ -330,10 +330,10 @@ try {
   await page.getByRole('button', { name: 'Pause', exact: true }).click();
   const changeover = page.getByTestId('tactical-changeover');
   for (let point = 0; point < 14 && !await changeover.isVisible(); point++) {
-    await page.getByRole('button', { name: 'Next point', exact: true }).click();
+    await page.getByRole('button', { name: 'Next', exact: true }).click();
   }
   await changeover.getByRole('button', { name: /Defend deep/ }).click();
-  await page.getByText(/Then patient defense/).waitFor();
+  await page.getByText(/→ Defend deep/).waitFor();
   await page.screenshot({ path: evidence + '/w14-tactical-practice-393.png' });
   await page.getByRole('button', { name: 'Formation', exact: true }).click();
   await page.getByTestId('start-practice-match').click();
@@ -344,7 +344,7 @@ try {
   await page.getByTestId('rally-court').locator('[data-pose="serve"], [data-pose="swing"], [data-pose="overhead"]').first().waitFor({ state:'attached' });
   await page.screenshot({ path: evidence + '/match-live-393.png' });
   await page.getByRole('button', { name: 'Pause', exact: true }).click();
-  await page.getByRole('button', { name: 'Next point', exact: true }).click();
+  await page.getByRole('button', { name: 'Next', exact: true }).click();
   await page.getByTestId('point-reaction').waitFor();
   assert.equal(await page.getByTestId('rally-court').locator('[data-pose="celebrate"]').count(), 2);
   await page.screenshot({ path: evidence + '/02-match-393.png', fullPage: true });
@@ -398,7 +398,7 @@ try {
   assert.match(openingText,/Deep returns: \d+\/\d+/);
   assert.match(earnedSkills,/Experience from play/);
   await page.screenshot({path:evidence+'/w10-match-experience-393.png',fullPage:true});
-  assert.match(await match.innerText(), /Plan: patient defense/);
+  assert.match(await match.innerText(), /Defend deep/);
   const insight = await page.getByTestId('match-insights').innerText();
   await page.screenshot({ path: evidence + '/05-league-result.png', fullPage: true });
   await page.getByRole('button', { name: 'Formation', exact: true }).click();
@@ -412,7 +412,7 @@ try {
   assert.equal(await page.getByTestId('match-skill-experience').innerText(), earnedSkills);
   assert.equal(await page.getByTestId('return-setup-review').locator('summary').innerText(),openingText);
   assert.equal(await page.getByTestId('match-insights').innerText(), insight);
-  assert.match(await match.innerText(), /Plan: patient defense/);
+  assert.match(await match.innerText(), /Defend deep/);
   await page.getByRole('button', { name: 'Formation', exact: true }).click();
   assert.equal(await page.getByTestId('league-rating').innerText(), rating);
   await page.screenshot({ path: evidence + '/06-league-after-reload.png', fullPage: true });

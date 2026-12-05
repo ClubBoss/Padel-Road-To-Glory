@@ -28,30 +28,8 @@ jobs:
         with:
           name: w19-delta-browser
           path: artifacts/w19/browser
-  baseline-browser:
-    if: github.head_ref == 'experiment/w19-delta'
-    runs-on: ubuntu-24.04
-    timeout-minutes: 15
-    steps:
-      - uses: actions/checkout@v4
-        with:
-          ref: 9fbb82d4186e30f79e66156f4c70a0579eb097a0
-      - uses: oven-sh/setup-bun@v2
-        with:
-          bun-version: 1.4.5
-      - run: bun install --frozen-lockfile
-      - run: bun run build
-      - name: Browser dependencies
-        run: |
-          npm install --prefix "$RUNNER_TEMP/padel-browser" --no-save --no-package-lock playwright@1.51.1 axe-core@4.10.3
-          node "$RUNNER_TEMP/padel-browser/node_modules/playwright/cli.js" install --with-deps chromium
-      - name: Reproduce inherited browser smoke on W18.1
-        run: |
-          export PADEL_BROWSER_ROOT="$RUNNER_TEMP/padel-browser"
-          bun scripts/make-cup-fixture.ts
-          bun run preview --host 127.0.0.1 --port 4173 > /tmp/w18-preview.log 2>&1 &
-          for i in $(seq 1 30); do curl -fsS http://127.0.0.1:4173 >/dev/null && break; sleep 1; done
-          node scripts/smoke-practice-browser.mjs
+  # The original W18.1 smoke and its failure are preserved in run 47549219189.
+  # Practice browser smoke validates the candidate checkout on every PR.
   benchmark:
     if: github.head_ref == 'experiment/w19-delta'
     runs-on: ubuntu-24.04
