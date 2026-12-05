@@ -2,7 +2,7 @@ import { PARTNERS_CATALOG } from '../../content/catalogs/gameCatalog';
 import { computeChecksum, validateAthleteState } from '../../adapters/storage/saveStorage';
 import { MAX_SAFE_LEDGER_CENTS } from '../../core/economy/ledger';
 import { validRecordedMatch } from '../../core/match/recordedMatchValidation';
-import { DELTA_AXES, DELTA_EDITIONS, DELTA_PLANS, DELTA_TIER_MAX, canPlayChampion, deltaChapterCount, deltaFrontier, deltaRival, gearCost, gearLimit, incomeCapacity, type DeltaState } from './deltaEngine';
+import { DELTA_ARENA_EVENTS, DELTA_ARENA_RIVALS, DELTA_AXES, DELTA_EDITIONS, DELTA_PLANS, DELTA_TIER_MAX, canPlayChampion, deltaChapterCount, deltaFrontier, deltaRival, gearCost, gearLimit, incomeCapacity, type DeltaState } from './deltaEngine';
 export const DELTA_SAVE_KEY = 'padel_road_to_glory_experiment_delta_v1';
 export function serializeDelta(state: DeltaState): string {
   const payload = JSON.stringify(state);
@@ -31,6 +31,9 @@ export function deserializeDelta(raw: string): DeltaState | null {
       (s.study !== null && (!Number.isSafeInteger(s.study.remainingMs) || s.study.remainingMs <= 0 ||
         s.study.remainingMs > 150000 || !Number.isSafeInteger(s.study.xp) || s.study.xp < 12 ||
         s.study.xp > 40 || typeof s.study.paused !== 'boolean'))) return null;
+    if (s.arenaMedals !== undefined && (!Array.isArray(s.arenaMedals) || s.cleared !== 4 ||
+      s.arenaMedals.length > s.titles - 4 || new Set(s.arenaMedals).size !== s.arenaMedals.length ||
+      !s.arenaMedals.every(e => DELTA_ARENA_EVENTS.includes(e)))) return null;
     const economy = s.athlete.economy;
     if (economy.cashCents !== economy.lifetimeEarnedCents - economy.lifetimeSpentCents ||
         (s.training !== undefined && (!s.cleared || !DELTA_AXES.includes(s.training.axis) ||
@@ -63,10 +66,15 @@ export function deserializeDelta(raw: string): DeltaState | null {
           s.last.match.seed !== s.athlete.createdAtMs + ':delta:' + s.matchSeq ||
           ![s.last.cashCents, s.last.xp].every(n => Number.isSafeInteger(n) && n >= 0) ||
           (s.last.advanced && (!s.last.champion || s.last.match.winner !== 'player_pair'))) return null;
+      if (s.last.arenaEvent !== undefined && (s.cleared !== 4 || !s.last.champion || s.last.advanced ||
+        !DELTA_ARENA_EVENTS.includes(s.last.arenaEvent) || s.last.match.opponentName !== DELTA_ARENA_RIVALS[s.last.arenaEvent].name ||
+        (s.last.match.winner === 'player_pair' && !s.arenaMedals?.includes(s.last.arenaEvent)))) return null;
     } else if (s.matchSeq !== 0) return null;
     if (s.draft) {
       const d = s.draft;
-      const rival = deltaRival(s, d.champion, d.opening ?? 'w19');
+      if (d.arenaEvent !== undefined && (s.cleared !== 4 || !d.champion || d.opening !== 'club' ||
+        !DELTA_ARENA_EVENTS.includes(d.arenaEvent))) return null;
+      const rival = deltaRival(s, d.champion, d.opening ?? 'w19', d.arenaEvent);
       if ((d.opening !== undefined && d.opening !== 'club') || d.seq !== s.matchSeq + 1 || d.frontierIndex !== deltaFrontier(s).index ||
           (d.champion && !canPlayChampion(s)) || typeof d.champion !== 'boolean' ||
           !DELTA_PLANS.includes(d.plan) || (d.selected !== undefined && !DELTA_PLANS.includes(d.selected)) || !PARTNERS_CATALOG[d.partnerId] ||
