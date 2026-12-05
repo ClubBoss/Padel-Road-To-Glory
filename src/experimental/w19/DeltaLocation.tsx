@@ -1,4 +1,4 @@
-import type { ReactNode } from 'react';
+import type { CSSProperties, ReactNode } from 'react';
 import { ATHLETE_SHEET, FRAME_HEIGHT, FRAME_WIDTH, SHEET_HEIGHT, SHEET_WIDTH, athleteFrame, heroArt, type AthletePose } from '../../game/assets/livingAthleteArt';
 
 // Original Delta room composition. Furniture sprites are the project's existing
@@ -23,6 +23,7 @@ function DeltaRoom({ tier, titles }: { tier: number; titles: number }) {
     <rect x="194" y="21" width="93" height="67" fill="#324e65"/>
     <path d="M194 46h93v42h-93z" fill="#546f7a"/>
     <path d="M194 70h18V55h15v33h11V63h18v25h31V75h-10V60h-15V51h-8V39h-8v12h-9v14h-12V45h-9V58h-22z" fill="#263d4d"/>
+    <g fill="#d7b16a" opacity=".8"><rect x="218" y="59" width="3" height="4"/><rect x="248" y="68" width="3" height="4"/><rect x="266" y="64" width="3" height="4"/><rect x="271" y="75" width="3" height="4"/></g>
     <path d="M195 21h91v2h-91zM239 21h4v67h-4zM194 54h93v4h-93z" fill="#a88062"/>
     <rect x="188" y="89" width="106" height="5" fill="#b88b66"/>
     <path d="M183 13h115v4H183z" fill="#392e38"/>
@@ -74,6 +75,11 @@ function WorkshopProps({ level, fitting, edition }: { level: number; fitting: bo
   const frameColor = edition === 'placement' ? '#5a9c91' : edition === 'overhead' ? '#be7957' : tuned ? '#4b8986' : '#8b777a';
   return <svg aria-hidden="true" data-testid="delta-workbench-art" className="absolute inset-0 -z-10 h-full w-full" viewBox="0 0 320 180" preserveAspectRatio="xMidYMid slice" shapeRendering="crispEdges">
     <ellipse cx="163" cy="157" rx="91" ry="9" fill="#25212a" opacity=".5"/>
+    <rect x="74" y="31" width="113" height="55" fill="#352d36"/><rect x="77" y="34" width="107" height="49" fill="#966f53"/>
+    <g fill="#5a473f">{Array.from({length:4},(_,y)=>Array.from({length:12},(_,x)=><rect key={y*12+x} x={81+x*8} y={38+y*10} width="2" height="2"/>))}</g>
+    <path d="M87 42h4v24h-4zM83 42h12v5H83zM106 42h4v28h-4zM104 62h8v8h-8zM124 42h3v23h-3z" fill="#c6bbb1"/>
+    <path d="M86 62h6v10h-6zM105 62h7v8h-7z" fill="#4c7774"/>
+    <g transform="translate(161 51) rotate(16)"><rect x="-2" y="12" width="4" height="19" fill="#bda17b"/><ellipse rx="10" ry="14" fill="#455d64" stroke="#2b2c35" strokeWidth="3"/><path d="M-5-5h10M-5 0h10M-5 5h10M0-9v18" stroke="#a8c2bc" strokeWidth="1.2"/></g>
     <path d="M60 111h168v9H60zm8 9h8v36h-8zm144 0h8v36h-8z" fill="#372a31"/>
     <path d="M57 105h174v7H57z" fill="#ce9b68"/><path d="M64 112h160v5H64z" fill="#936046"/>
     <path d="M80 99h30v6H80zM84 93h22v6H84z" fill="#56787b"/>
@@ -86,7 +92,26 @@ function WorkshopProps({ level, fitting, edition }: { level: number; fitting: bo
   </svg>;
 }
 
-export function DeltaLocation({ art, title, detail, kit, pose, children, homeTier, titles = 0, workshopLevel, fitting = false, workshopEdition = 'original' }: {
+function CourtProps({ venue, drill }: { venue: 'municipal' | 'coastal' | 'arena'; drill?: 'power' | 'agility' | 'control' }) {
+  const accent = venue === 'arena' ? '#e4bf72' : venue === 'coastal' ? '#7cb6c8' : '#83b29c';
+  return <svg aria-hidden="true" data-testid="delta-club-props" className="absolute inset-0 -z-10 h-full w-full" viewBox="0 0 320 180" preserveAspectRatio="xMidYMid slice" shapeRendering="crispEdges">
+    <rect x="9" y="9" width="99" height="20" fill="#243139" stroke={accent} strokeWidth="1"/>
+    <path d="M15 14h12v10H15zm2 2h8v6h-8zM20 14v10" stroke={accent} fill="none" strokeWidth="1.5"/>
+    <path d="M32 15h63v2H32zm0 5h42v2H32z" fill={accent}/>
+    <g transform="translate(10 120)"><ellipse cx="25" cy="31" rx="24" ry="5" fill="#172a31" opacity=".6"/>
+      <path d="M5 8h39v7H5zm4 7h4v17H9zm27 0h4v17h-4z" fill="#2e333c"/>
+      <path d="M2 4h45v7H2z" fill="#b58a60"/><path d="M8 2h23v5H8z" fill="#547477"/>
+      <path d="M15 0h10v2H15z" fill="#b8d6c4"/>
+    </g>
+    {drill && <g data-testid="delta-drill-props">
+      {drill === 'agility' ? [0,1,2,3].map(i=><path key={i} d={`M${120+i*24} 139l5 -10 5 10z`} fill="#e5a34f"/>) :
+       drill === 'power' ? <g><rect x="125" y="139" width="47" height="4" fill="#b9c4b8"/><rect x="125" y="133" width="9" height="15" fill="#343940"/><rect x="163" y="133" width="9" height="15" fill="#343940"/></g> :
+       <g><rect x="125" y="129" width="31" height="23" fill="#263b41" stroke="#b9cfaa"/><path d="M128 132h25v17h-25zM140 132v17" stroke="#e5ba73" fill="none"/><circle cx="170" cy="146" r="3" fill="#d4ee69"/></g>}
+    </g>}
+  </svg>;
+}
+
+export function DeltaLocation({ art, title, detail, kit, pose, children, homeTier, titles = 0, workshopLevel, fitting = false, workshopEdition = 'original', venue, drill }: {
   art: string;
   title: string;
   detail: string;
@@ -98,25 +123,32 @@ export function DeltaLocation({ art, title, detail, kit, pose, children, homeTie
   workshopLevel?: number;
   fitting?: boolean;
   workshopEdition?: 'original' | 'placement' | 'overhead';
+  venue?: 'municipal' | 'coastal' | 'arena';
+  drill?: 'power' | 'agility' | 'control';
 }) {
   const frame = athleteFrame(heroArt(kit), pose);
+  const alternate = athleteFrame(heroArt(kit), drill === 'power' ? 'overhead' : drill === 'agility' ? 'step' : drill === 'control' ? 'volley' : pose === 'study' ? 'rest_breathe' : pose === 'ready' ? 'step' : 'breathe');
   const furnished = homeTier !== undefined && homeTier < 2;
   const advancedRoom = homeTier !== undefined && homeTier >= 2;
   return (
     <div className="relative isolate min-h-[11rem] aspect-video overflow-hidden rounded-xl border border-[#e8a449]/30 bg-[#18252c]">
       {furnished ? <DeltaRoom tier={homeTier!} titles={titles} /> : <img className="absolute inset-0 -z-20 h-full w-full object-cover object-center [image-rendering:pixelated]" src={art} alt="" />}
       {advancedRoom && <FurnishedPlate tier={homeTier!} titles={titles} />}
+      {venue && <CourtProps venue={venue} drill={drill} />}
       {workshopLevel !== undefined && <WorkshopProps level={workshopLevel} fitting={fitting} edition={workshopEdition} />}
       {!advancedRoom && workshopLevel === undefined && <div className="absolute inset-x-0 bottom-0 -z-10 h-2/5 bg-gradient-to-t from-[#0b141b]/70 to-transparent" />}
       <div aria-hidden="true" className="pointer-events-none absolute inset-0 rounded-xl border border-white/10" />
-      <div aria-hidden="true" className="pointer-events-none absolute bottom-0 [image-rendering:pixelated] motion-safe:animate-[delta-breathe_3.8s_ease-in-out_infinite]"
+      <div aria-hidden="true" className="pointer-events-none absolute bottom-0 [image-rendering:pixelated] motion-safe:animate-[delta-sprite_2.8s_steps(1,end)_infinite]"
         style={{
           right: furnished || advancedRoom ? '40%' : 8,
           width: FRAME_WIDTH * 2, height: FRAME_HEIGHT * 2,
           backgroundImage: `url(${ATHLETE_SHEET})`,
           backgroundSize: `${SHEET_WIDTH * 2}px ${SHEET_HEIGHT * 2}px`,
           backgroundPosition: `-${frame.x * 2}px -${frame.y * 2}px`,
-        }}
+          '--delta-frame-a': `-${frame.x * 2}px -${frame.y * 2}px`,
+          '--delta-frame-b': `-${alternate.x * 2}px -${alternate.y * 2}px`,
+          filter: 'drop-shadow(2px 2px 0 #17212a88)',
+        } as CSSProperties}
       />
       <div className={`absolute ${furnished || advancedRoom || workshopLevel !== undefined ? 'top-2 left-2' : 'bottom-3 left-3'} max-w-[65%] rounded-md border border-white/15 bg-[#0b141b]/95 px-3 py-2 flex flex-col gap-1`}>
         <p className="text-xs font-semibold text-[#f4c87a]">{detail}</p>
