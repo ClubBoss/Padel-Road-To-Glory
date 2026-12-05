@@ -3,6 +3,7 @@ import { Dumbbell, House, Swords, Trophy, Wrench } from 'lucide-react';
 import { DeltaLocation } from './DeltaLocation';
 import { DeltaStory } from './DeltaStory';
 import { MasterclassResourceStrip, MasterclassGoalRibbon } from './visual/MasterclassHud';
+import { MasterclassRewardFeedback } from './visual/MasterclassRewardFeedback';
 import { EQUIPMENT_CATALOG, PARTNERS_CATALOG } from '../../content/catalogs/gameCatalog';
 import { DELTA_SAVE_KEY, deserializeDelta, serializeDelta } from './deltaStorage';
 import { soundFx } from '../../adapters/audio/soundFx';
@@ -110,6 +111,7 @@ export function DeltaView({ onBack, playerEntry = false }: { onBack: () => void;
   const [plan, setPlan] = useState<MatchPlan>('balanced');
   const [chosenCup, setChosenCup] = useState<DeltaArenaEvent>();
   const [replay, setReplay] = useState(Boolean(boot.state.draft));
+  const [earnedCue, setEarnedCue] = useState<{ text: string; tone: 'routine' | 'milestone' } | null>(null);
   const [returnCash, setReturnCash] = useState(() => {
     if (!boot.raw || Date.now() - boot.state.clockMs < 60_000) return 0;
     const settled = advanceDelta(boot.state, Date.now());
@@ -148,6 +150,17 @@ export function DeltaView({ onBack, playerEntry = false }: { onBack: () => void;
         return;
       }
     }
+    // UI-only acknowledgment after the career write succeeds. Never run on
+    // load/replay or disposable scenario switches; it cannot award anything.
+    const old = current.current;
+    if (previewRef.current === null) {
+      const carbon = DELTA_EDITIONS.find(edition => (next.workshop?.[edition] ?? -1) > (old.workshop?.[edition] ?? -1));
+      if (next.housing > old.housing) setEarnedCue({tone:'milestone',text:t('Your home has improved. Future film reviews now earn more XP.','Ваш дом стал лучше. Разборы теперь приносят больше опыта.')});
+      else if (carbon) setEarnedCue({tone:(next.workshop?.[carbon] ?? 0) >= DELTA_TIER_MAX ? 'milestone' : 'routine',text:deltaEditionName(carbon) + ' · ' + t('Tuning','Настройка') + ' ' + (next.workshop?.[carbon] ?? 0) + '/' + DELTA_TIER_MAX});
+      else if (old.training && !next.training && next.preparedAxis) setEarnedCue({tone:'routine',text:t('Drill complete. +24 XP and next-set preparation ready.','Тренировка завершена. +24 XP и бонус к следующему сету.')});
+      else if (old.study && !next.study && next.xp > old.xp) setEarnedCue({tone:'routine',text:t('Film review complete.','Разбор завершён.')});
+      else if (old.pending && !next.pending && next.gearLevel > old.gearLevel) setEarnedCue({tone:'milestone',text:t('Your new racket class is ready.','Новый класс ракетки готов.') + ' · ' + gearClass(next.gearLevel)});
+    }
     if (current.current.pending && next.gearLevel > current.current.gearLevel && !next.pending) soundFx.playTone('level_up');
     if (current.current.training && next.preparedAxis) soundFx.playTone('chime');
     if (next.housing > current.current.housing) soundFx.playTone('level_up');
@@ -185,6 +198,7 @@ export function DeltaView({ onBack, playerEntry = false }: { onBack: () => void;
   }, []);
   const openPreview = (index: number) => {
     session.current++;
+    setEarnedCue(null);
     previewRef.current = index; setPreview(index); setChosenCup(undefined);
     setTab(index === 3 || index === 4 || index === 2 || index === 11 ? 'workshop' : index === 9 || index === 8 ? 'athlete' : 'court');
     commit(scenario(index, Date.now()));
@@ -193,6 +207,7 @@ export function DeltaView({ onBack, playerEntry = false }: { onBack: () => void;
   const returnCareer = () => {
     session.current++;
     const loaded = initial();
+    setEarnedCue(null);
     previewRef.current = null; setPreview(null); setChosenCup(undefined); blocked.current = Boolean(loaded.error);
     setStale(false); setError(loaded.error); current.current = loaded.state; setState(loaded.state);
     lastWritten.current = loaded.raw;
@@ -361,6 +376,11 @@ export function DeltaView({ onBack, playerEntry = false }: { onBack: () => void;
         <Icon size={15} aria-hidden="true" />{t(label, ru)}
       </button>)}
     </nav>
+    {playerEntry && earnedCue && <div role="status" data-testid="delta-earned-cue">
+      <MasterclassRewardFeedback tone={earnedCue.tone} reducedMotion={window.matchMedia('(prefers-reduced-motion: reduce)').matches}>
+        <div className="flex items-start justify-between gap-2"><span>{earnedCue.text}</span><button type="button" className="min-h-[44px] min-w-[44px] text-sm" aria-label={t('Dismiss reward message','Закрыть сообщение о награде')} onClick={()=>setEarnedCue(null)}>×</button></div>
+      </MasterclassRewardFeedback>
+    </div>}
     {tab === 'court' && <section className={playerEntry ? "flex flex-col gap-3" : panel}>
       <DeltaLocation art={'/assets/w13/' + venue + '-training.png'} venue={venue} title={t('Match day', 'Матчевый день')}
         detail={t('Doubles court', 'Парный корт')} kit={kit} pose="ready" />
@@ -517,7 +537,7 @@ export function DeltaView({ onBack, playerEntry = false }: { onBack: () => void;
       </section>}
     </section>}
     {tab === 'home' && <section className={playerEntry ? "flex flex-col gap-3" : panel}>
-      <DeltaLocation art={roomArt} homeTier={state.housing} titles={state.cleared} title={homeName} detail={state.study && !state.study.paused ? t('Studying match film','Разбор матча') : state.athlete.athleteName}
+      <DeltaLocation art={roomArt} homeTier={state.housing} titles={state.cleared} title={homeName} detail={state.study && !state.study.paused ? t('Studying match film','Разбор матча') : state.wins === 0 ? t('Elena is waiting at the club','Елена ждёт в клубе') : state.athlete.athleteName}
         kit={kit} pose={state.study && !state.study.paused ? 'study' : 'idle'} />
       {preview === null && returnCash > 0 && <div className="rounded-lg bg-[#163029] p-2 text-sm" role="status">
         {t('Welcome back. Your club contract earned ','С возвращением! Клубный контракт принёс ')}{money(returnCash)}{t(' while you were away.',' за время отсутствия.')}
