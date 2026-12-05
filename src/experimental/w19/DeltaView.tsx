@@ -256,8 +256,10 @@ export function DeltaView({ onBack, playerEntry = false }: { onBack: () => void;
         reducedMotion={window.matchMedia('(prefers-reduced-motion: reduce)').matches}
         athleteAxes={athleteAxes} rivalAxes={rivalAxes}
         experimentalReceipt={!d && r ? { cashCents:r.cashCents, xp:r.xp,
-          detail:r.advanced ? 'New circuit and higher contract unlocked!' :
-            r.match.winner === 'player_pair' && state.wins === 1 ? 'Your first continuing club contract is earned!' : 'Rewards saved in your Delta career.' } : undefined}
+          detail:r.advanced ? t('New circuit and higher contract unlocked!', 'Открыт следующий тур и повышен контракт!') :
+            r.match.winner === 'player_pair' && state.wins === 1
+              ? t('Your first continuing club contract is earned!', 'Вы заработали первый постоянный клубный контракт!')
+              : t('Rewards saved in your Delta career.', 'Награды сохранены в вашей карьере.') } : undefined}
         rivalProfile={profile}
         comebackPlaybook={diagnosis ? {...diagnosis, counterMoves: [
           profile.counterHint,
@@ -303,7 +305,7 @@ export function DeltaView({ onBack, playerEntry = false }: { onBack: () => void;
     </div>
     <nav className="grid grid-cols-4 gap-1" aria-label={t('Delta career', 'Парная карьера')}>
       {CAREER_TABS.map(({id,label,ru,Icon}) => <button key={id} type="button" aria-pressed={tab === id}
-        className={(tab === id ? primary : button) + ' !px-1 !text-xs min-w-0 flex flex-col items-center justify-center gap-1'} onClick={() => setTab(id)}>
+        className={(tab === id ? primary : button) + ' !px-1 !text-xs !transition-none min-w-0 flex flex-col items-center justify-center gap-1'} onClick={() => setTab(id)}>
         <Icon size={15} aria-hidden="true" />{t(label, ru)}
       </button>)}
     </nav>
@@ -314,7 +316,7 @@ export function DeltaView({ onBack, playerEntry = false }: { onBack: () => void;
       <p data-testid="delta-frontier" className="text-xs text-[#62BF94]">{frontier.name} - {state.titles} titles</p>
       <div className="flex gap-3 items-center"><RivalPairPortrait profile={getRivalProfile(rival.name, rival.axes)} size="md" />
         <div className="min-w-0"><h2 className="font-bold">{rival.name}</h2><p className="text-sm">{rival.style}</p></div></div>
-      <p className="text-sm">{canPlayChampion(state) ? 'Champion ready. Win to improve your contract and unlock new opportunities.' : 'Win ' + (2-state.localWins) + ' more club sets to challenge the champion.'}</p>
+      <p className="text-sm">{canPlayChampion(state) ? t('Champion ready. Win to improve your contract and unlock new opportunities.', 'Можно сыграть с чемпионами. Победа повысит контракт и откроет новые возможности.') : t('Win ' + (2-state.localWins) + ' more club sets to challenge the champion.', 'До матча за титул осталось побед: ' + (2-state.localWins) + '.')}</p>
       {playerEntry && <progress className={progressStyle} aria-label={t('Wins toward champion','Победы для выхода на чемпиона')} max={2} value={Math.min(2,state.localWins)} />}
       {state.draft ? <button data-testid="delta-resume-match" className={primary} onClick={() => setReplay(true)}>{t('Resume saved match', 'Продолжить сет')}</button> :
         <>

@@ -257,6 +257,10 @@ try {
   try {
     player.on('pageerror',e=>errors.push(e.message));
     player.on('response',r=>{if(r.status()>=400) failed.push(r.status()+' '+r.url());});
+    const externals = [];
+    player.on('request', request => {
+      if (new URL(request.url()).origin !== new URL(url).origin) externals.push(request.url());
+    });
     await player.goto(new URL('/delta',url).href,{waitUntil:'networkidle'});
     await player.getByTestId('delta-next-goal').filter({hasText:'first doubles set'}).waitFor();
     assert.equal(await player.getByText('Owner previews',{exact:true}).count(),0);
@@ -265,11 +269,23 @@ try {
       assert.equal(await player.evaluate(()=>document.documentElement.scrollWidth>innerWidth+1),false);
     }
     await player.setViewportSize({width:393,height:852});
+    await player.setViewportSize({width:320,height:568});
+    await player.addScriptTag({path:require.resolve('axe-core/axe.min.js')});
+    const accessibility = [];
+    for (const name of ['Home','Court','Workshop','Athlete']) {
+      await player.getByRole('button',{name,exact:true}).click();
+      const violations = await player.evaluate(async () =>
+        (await window.axe.run({runOnly:{type:'tag',values:['wcag2a','wcag2aa','wcag21aa']}}))
+          .violations.map(v => ({id:v.id, targets:v.nodes.map(n=>n.target)})),
+      );
+      accessibility.push({name,violations});
+      assert.deepEqual(violations,[],name+' accessibility');
+      await player.screenshot({path:out+'/320-'+name.toLowerCase()+'.png',animations:'disabled'});
+    }
+    await writeFile(out+'/player-accessibility.json',JSON.stringify(accessibility,null,2));
+    await player.getByRole('button',{name:'Home',exact:true}).click();
+    await player.setViewportSize({width:393,height:852});
     await player.screenshot({path:out+'/player-home.png',animations:'disabled'});
-    const externals = [];
-    player.on('request', request => {
-      if (new URL(request.url()).origin !== new URL(url).origin) externals.push(request.url());
-    });
     await player.getByRole('button',{name:'Head to court',exact:true}).click();
     await player.screenshot({path:out+'/player-court.png'});
     await player.getByTestId('delta-play').click();
