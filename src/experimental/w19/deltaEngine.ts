@@ -32,13 +32,40 @@ export const DELTA_ARENA_RIVALS = {
 } as const;
 // Optional post-trophy sporting objectives. These evaluate recorded points, not
 // another currency, a timer, equipment level, or a fabricated manual shot.
-export function deltaCupObjective(event: DeltaArenaEvent, match: PracticeMatch) {
+export type DeltaArenaObjectiveVersion = 1 | 2;
+export const DELTA_ARENA_OBJECTIVE_VERSION = 2 as const;
+interface DeltaCupObjectiveResult {
+  value: number;
+  target: number;
+  comparison: 'at_least' | 'at_most';
+  errors?: number;
+  errorLimit?: number;
+  achieved: boolean;
+}
+export function deltaCupObjective(event: DeltaArenaEvent, match: PracticeMatch,
+  version: DeltaArenaObjectiveVersion = DELTA_ARENA_OBJECTIVE_VERSION): DeltaCupObjectiveResult {
   const own = match.events.filter(point => point.winningPair === 'player_pair');
-  const value = event === 'glass' ? own.filter(point => point.rallyLength >= 6).length
-    : event === 'overhead' ? own.filter(point => point.shotType === 'smash' || point.shotType === 'vibora').length
-    : match.events.filter(point => point.winningPair === 'opponent_pair' && point.shotType === 'unforced_error').length;
-  const target = event === 'precision' ? 2 : 3;
-  return { value, target, achieved: match.winner === 'player_pair' && (event === 'precision' ? value <= target : value >= target) };
+  const errors = match.events.filter(point => point.winningPair === 'opponent_pair' && point.shotType === 'unforced_error').length;
+  const overhead = own.filter(point => point.shotType === 'smash' || point.shotType === 'vibora').length;
+  const won = match.winner === 'player_pair';
+  // V1 remains authoritative for already-recorded receipts and in-flight drafts.
+  if (version === 1) {
+    const value = event === 'glass' ? own.filter(point => point.rallyLength >= 6).length : event === 'overhead' ? overhead : errors;
+    const target = event === 'precision' ? 2 : 3;
+    const comparison = event === 'precision' ? 'at_most' : 'at_least';
+    return { value, target, comparison, achieved: won && (comparison === 'at_most' ? value <= target : value >= target) };
+  }
+  // Candidate V2 uses evaluated scoring outcomes, not illustrative rally strokes.
+  // Thresholds are experimental until matched-seed and human validation.
+  if (event === 'precision') {
+    const value = own.filter(point => point.shotType === 'lob' || point.shotType === 'bandeja').length;
+    const target = 4;
+    const errorLimit = 2;
+    return { value, target, comparison: 'at_least', errors, errorLimit, achieved: won && value >= target && errors <= errorLimit };
+  }
+  const value = event === 'glass' ? own.filter(point => point.shotType === 'glass_return').length : overhead;
+  const target = 3;
+  return { value, target, comparison: 'at_least', achieved: won && value >= target };
 }
 const EDITIONS = {
   placement: { name: 'Placement Carbon', racket: 'racket_light_control', axes: { power: -0.65, agility: 0.45, control: 1.1 } },
@@ -65,11 +92,13 @@ export interface DeltaReceipt {
   advanced: boolean;
   arenaEvent?: DeltaArenaEvent;
   arenaMastered?: boolean;
+  arenaObjectiveVersion?: DeltaArenaObjectiveVersion;
 }
 interface DeltaEncounter {
   seq: number;
   frontierIndex: number;
   arenaEvent?: DeltaArenaEvent;
+  arenaObjectiveVersion?: DeltaArenaObjectiveVersion;
   champion: boolean;
   partnerId: string;
   rivalName: string;
@@ -405,7 +434,7 @@ function encounterSnapshot(s: DeltaState, champion: boolean, mode: DeltaModifier
     perkMastery: perk ? { ...s.athlete.perkMastery, [perk]: { level: 1, xp: 0 } } : s.athlete.perkMastery };
   const encounter: DeltaEncounter = {
     seq: s.matchSeq + 1, frontierIndex: f.index, champion,
-    ...(arenaEvent ? { arenaEvent } : {}),
+    ...(arenaEvent ? { arenaEvent, arenaObjectiveVersion: DELTA_ARENA_OBJECTIVE_VERSION } : {}),
     partnerId: athlete.selectedPartnerId, rivalName: rival.name,
     rivalAxes: { ...rival.axes }, athleteAxes: axes,
   };
@@ -424,7 +453,7 @@ function settleEncounter(s: DeltaState, e: DeltaEncounter, match: PracticeMatch)
   const partnerId = e.partnerId;
   const chemistry = s.athlete.partnerChemistry[partnerId] ?? PARTNERS_CATALOG[partnerId]!.baseChemistry;
   const advanced = e.champion && won && s.cleared < FRONTIERS.length;
-  const mastered = Boolean(e.arenaEvent && s.arenaMedals?.includes(e.arenaEvent) && !s.arenaMastery?.includes(e.arenaEvent) && deltaCupObjective(e.arenaEvent,match).achieved);
+  const mastered = Boolean(e.arenaEvent && s.arenaMedals?.includes(e.arenaEvent) && !s.arenaMastery?.includes(e.arenaEvent) && deltaCupObjective(e.arenaEvent, match, e.arenaObjectiveVersion ?? 1).achieved);
   return { ...paid, matchSeq: e.seq, wins: s.wins + Number(won),
     localWins: e.champion && won ? 0 : s.localWins + Number(!e.champion && won),
     cleared: s.cleared + Number(advanced), titles: s.titles + Number(e.champion && won),
@@ -435,7 +464,7 @@ function settleEncounter(s: DeltaState, e: DeltaEncounter, match: PracticeMatch)
     ...(s.preparedAxis ? { preparedAxis: undefined } : {}),
     athlete: { ...paid.athlete, partnerChemistry: { ...paid.athlete.partnerChemistry, [partnerId]: Math.min(100, chemistry + (e.champion ? 4 : 2)) },
       story: recordPairProgress(paid.athlete.story, partnerId, 'match', won) },
-    last: { match, rivalAxes: e.rivalAxes, athleteAxes: e.athleteAxes, champion: e.champion, cashCents, xp, advanced, ...(e.arenaEvent ? { arenaEvent: e.arenaEvent } : {}), ...(mastered ? { arenaMastered: true } : {}) },
+    last: { match, rivalAxes: e.rivalAxes, athleteAxes: e.athleteAxes, champion: e.champion, cashCents, xp, advanced, ...(e.arenaEvent ? { arenaEvent: e.arenaEvent, ...(e.arenaObjectiveVersion !== undefined ? { arenaObjectiveVersion: e.arenaObjectiveVersion } : {}) } : {}), ...(mastered ? { arenaMastered: true } : {}) },
   };
 }
 /** The owner opens a deliberate set; the three canonical continuations share a frozen opening. */
