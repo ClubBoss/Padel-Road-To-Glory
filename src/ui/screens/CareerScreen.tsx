@@ -20,6 +20,7 @@ import type { CourtSide } from '../../core/types';
 import { ArchetypeBadge } from '../components/ArchetypeBadge';
 import { NpcPortrait } from '../components/NpcPortrait';
 import { athleteVisualProgress } from '../../core/progression/visualProgress';
+import { BottomSheet } from '../components/BottomSheet';
 import { RallyCourt } from '../components/RallyCourt';
 import { RacketThumbnail } from '../components/RacketThumbnail';
 
@@ -70,7 +71,7 @@ export function CareerScreen() {
     <div className="flex flex-col flex-1 pb-4">
       <figure className="padel-chrome border-b">
         <div className="mx-auto max-w-[278px]">
-          <RallyCourt formation kitStage={kitStage} playerSide={preview.playerSide}
+          <RallyCourt formation tier={competition.tier.id} kitStage={kitStage} playerSide={preview.playerSide}
             leftName={preview.playerSide === 'left' ? preview.playerName : preview.partnerName}
             rightName={preview.playerSide === 'right' ? preview.playerName : preview.partnerName}
             rivalNames={['Rival A', 'Rival B']} />
@@ -88,7 +89,7 @@ export function CareerScreen() {
           <p className="text-xs text-[#D4C9BC]">{state.league.totalPlayed % 3}/3 fixtures this season · {wins}/{state.league.totalPlayed} career wins</p>
           <div className="flex items-center justify-between gap-2 rounded-lg bg-[#141826] px-2.5 py-2">
             <div className="min-w-0"><p className="text-xs font-bold text-[#F5EFE6]">{preview.partnerName} · {preview.racketName}</p><p className="text-[11px] text-[#B5ABA0]">{plans.find(p => p.id === plan)?.title} · {preview.readinessStatus}</p></div>
-            <button type="button" data-testid="toggle-court-prep" aria-expanded={prepOpen} onClick={() => setPrepOpen(v => !v)} className="min-h-[44px] px-3 rounded-lg bg-[#29243C] text-xs font-bold shrink-0">{prepOpen ? 'Hide setup' : 'Change setup'}</button>
+            <button type="button" data-testid="toggle-court-prep" aria-haspopup="dialog" onClick={() => setPrepOpen(true)} className="min-h-[44px] px-3 rounded-lg bg-[#29243C] text-xs font-bold shrink-0">Change setup</button>
           </div>
           <>
             <div className="text-sm font-semibold">{fixture.name} vs {fixture.rival}</div>
@@ -100,6 +101,7 @@ export function CareerScreen() {
             </button>
             {unavailable && <div className="rounded-lg bg-[#141826] p-2" data-testid="match-recovery"><p className="text-xs text-[#E8A449]">{unavailable}</p>{!state.activeActivity && !locked && recoveryChoices.length > 0 && <div className="flex flex-wrap gap-1 mt-2">{recoveryChoices.map(a=><button key={a.id} type="button" onClick={()=>{startActivity(a.id);navigate('home');}} className="min-h-[44px] rounded-lg bg-[#29243C] px-3 text-xs font-bold">{a.label}</button>)}</div>}</div>}
           </>
+          <MatchPreparation urgent={Boolean(unavailable)}/>
           {state.league.results.length > 0 && <button type="button" aria-expanded={historyOpen} data-testid="toggle-match-history" onClick={() => setHistoryOpen(v => !v)} className="min-h-[44px] rounded-lg bg-[#141826] text-xs font-semibold">{historyOpen ? 'Hide replays' : 'Match history (' + state.league.results.length + ')'}</button>}
           {historyOpen && [...state.league.results].reverse().map(r => <button type="button" key={r.ordinal} data-testid={'replay-' + r.fixtureId + (r.ordinal >= 3 ? '-' + r.ordinal : '')}
             className="min-h-[44px] rounded-lg px-2 bg-[#141826] text-left text-xs"
@@ -107,7 +109,6 @@ export function CareerScreen() {
             S{Math.floor(r.ordinal / 3) + 1} · {r.competitionName ?? LOCAL_FIXTURES.find(f => f.id === r.fixtureId)?.name}: {r.match.finalScore.gamesPlayer}-{r.match.finalScore.gamesOpponent} · Replay
           </button>)}
         </section>
-        <MatchPreparation />
         <SeasonContracts />
         <RegionalCup plan={plan} onReplay={r=>{setReceipt(undefined);setCupReceipt(r);setMatch(r.match);}} />
         {/* Free practice entry; career settlement is intentionally separate. */}
@@ -130,7 +131,8 @@ export function CareerScreen() {
           </div>
         </section>
 
-        {prepOpen && <div data-testid="court-preparation" className="flex flex-col gap-3">
+        <BottomSheet open={prepOpen} title="Match setup" onClose={() => setPrepOpen(false)}>
+        <div data-testid="court-preparation" className="flex flex-col gap-3">
         <section className="rounded-xl bg-[#1C1929] border border-[#FFE8C8]/12 p-3" data-testid="match-plan">
           <h2 className="text-sm font-bold text-[#F5EFE6]">Game plan</h2>
           <p className="text-xs text-[#B5ABA0] mb-2">Choose how both practice and league matches are played. No guaranteed counter.</p>
@@ -282,7 +284,8 @@ export function CareerScreen() {
             );
           })}
         </section>
-        </div>}
+        </div>
+        </BottomSheet>
       </div>
     </div>
   );

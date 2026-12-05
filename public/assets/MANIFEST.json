@@ -1,5 +1,5 @@
 {
-  "manifestVersion": "1.4.0-w11",
+  "manifestVersion": "1.5.0-w13",
   "productId": "padel-road-to-glory",
   "project": "Padel: Road to Glory",
   "policy": "Runtime visual assets are local rasters or code-authored pixel art. No runtime generation, external art URLs or reference files are shipped.",
@@ -35,6 +35,37 @@
       "source": "W07 generated original background, cropped or scaled for runtime; see docs/w07-visual-redesign.md"
     },
     {
+      "id": "w13_municipal_court",
+      "type": "pixel-art-png",
+      "path": "/assets/w13/municipal-court.png",
+      "width": 300,
+      "height": 330,
+      "source": "Original authored perspective, architecture and palette. Exported by scripts/build-municipal-court.py."
+    },
+    {
+      "id": "w13_municipal_training",
+      "type": "pixel-art-png",
+      "path": "/assets/w13/municipal-training.png",
+      "width": 576,
+      "height": 448,
+      "source": "Training camera crop of the same authored club with a fixed net. Exported by scripts/build-municipal-court.py."
+    },
+    {
+      "id": "w13_pro_shop",
+      "type": "pixel-art-png",
+      "path": "/assets/w13/pro-shop.png",
+      "width": 576,
+      "height": 448,
+      "source": "Original grip bench and equipment vignette by scripts/build-municipal-court.py."
+    },
+    {
+      "id": "w13_tour_venues",
+      "type": "pixel-art-png",
+      "path": "/assets/w13/{coastal,arena}-{court,training}.png",
+      "count": 4,
+      "source": "Original coast and arena artwork sharing the municipal club court projection. Exported by scripts/build-municipal-court.py."
+    },
+    {
       "id": "w07_town",
       "type": "pixel-style-webp",
       "path": "/assets/w07/town.webp",
@@ -46,9 +77,9 @@
       "id": "w08_living_athletes",
       "type": "pixel-art-png-atlas",
       "path": "/assets/w08/athletes.png",
-      "width": 912,
-      "height": 468,
-      "source": "Hand-authored pixel shapes and palettes in scripts/build-living-athlete-art.py; 19 poses by 9 identities",
+      "width": 1248,
+      "height": 572,
+      "source": "Hand-authored pixel shapes and palettes in scripts/build-living-athlete-art.py; 26 poses by 11 identities",
       "license": "Original project art"
     },
     {
@@ -57,7 +88,7 @@
       "path": "/assets/w08/*-portrait.png",
       "width": 48,
       "height": 48,
-      "count": 7,
+      "count": 9,
       "source": "Original palette-matched portraits exported by scripts/build-living-athlete-art.py",
       "license": "Original project art"
     },

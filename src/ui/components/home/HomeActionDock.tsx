@@ -43,7 +43,7 @@ export function HomeActionDock({
 
   const isBusy = Boolean(state.activeActivity);
   const primary = selectPrimaryRecommendation(state, nowMs);
-  const busyOptions = selectBusyManagementRecommendations(state);
+  const busyOptions = selectBusyManagementRecommendations(state).filter(option => option.id !== 'plan_queue');
   const alternatives = selectIdleAlternatives(state, primary);
   const routines = availableRoutines(state);
 
@@ -107,16 +107,6 @@ export function HomeActionDock({
         </div>
       )}
 
-      {routines.length > 0 && !isBusy && state.activityQueue.length === 0 && (
-        <details className="rounded-xl padel-panel border px-3 py-2" data-testid="earned-routines">
-          <summary className="cursor-pointer min-h-[44px] text-sm font-semibold text-[#F5EFE6]">Routines <span className="text-xs text-[#62BF94]">Unlocked</span></summary>
-          <p className="text-xs text-[#B5ABA0] mb-2">One recovery, one free meal and one drill or shift. Stops after three activities or if requirements fail. No automatic spending.</p>
-          <div className="grid grid-cols-3 gap-1.5">
-            {routines.map(r => <button type="button" key={r.id} data-testid={'routine-' + r.id} onClick={() => cmdStartRoutine(r.id)}
-              className="min-h-[44px] rounded-lg padel-control text-xs font-bold text-[#F5EFE6]">{r.id === 'technical' ? 'Technique' : r.id === 'power' ? 'Power' : r.id === 'workday' ? 'Workday' : 'Agility'}</button>)}
-          </div>
-        </details>
-      )}
       {!isBusy ? (
         /* IDLE: Single Clear Primary Recommended Action + Quick Secondary Row */
         <div className="rounded-xl padel-panel border p-3 flex flex-col gap-2.5">
@@ -240,13 +230,11 @@ export function HomeActionDock({
             )}
           </div>
 
-          {/* Useful Management Shortcuts While Busy (Guaranteed >= 3 distinct actions) */}
+          {/* Queue entry is already in the header. */}
           <div className="grid grid-cols-2 gap-2">
             {busyOptions.map((opt) => {
               const Icon =
-                opt.id === 'plan_queue'
-                  ? ListPlus
-                  : opt.id === 'preview_upgrade'
+                opt.id === 'preview_upgrade'
                     ? ShoppingBag
                     : opt.id === 'goals_check'
                       ? Target
@@ -271,6 +259,16 @@ export function HomeActionDock({
             })}
           </div>
         </div>
+      )}
+      {routines.length > 0 && !isBusy && state.activityQueue.length === 0 && (
+        <details className="rounded-xl padel-panel border px-3 py-2" data-testid="earned-routines">
+          <summary className="cursor-pointer min-h-[44px] text-sm font-semibold text-[#F5EFE6]">Routines <span className="text-xs text-[#62BF94]">Unlocked</span></summary>
+          <p className="text-xs text-[#B5ABA0] mb-2">One recovery, one free meal and one drill or shift. Stops after three activities or if requirements fail. No automatic spending.</p>
+          <div className="grid grid-cols-3 gap-1.5">
+            {routines.map(r => <button type="button" key={r.id} data-testid={'routine-' + r.id} onClick={() => cmdStartRoutine(r.id)}
+              className="min-h-[44px] rounded-lg padel-control text-xs font-bold text-[#F5EFE6]">{r.id === 'technical' ? 'Technique' : r.id === 'power' ? 'Power' : r.id === 'workday' ? 'Workday' : 'Agility'}</button>)}
+          </div>
+        </details>
       )}
     </section>
   );

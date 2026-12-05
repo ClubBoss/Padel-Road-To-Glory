@@ -4,6 +4,7 @@
  * and dispatches interactive room hotspot taps back to React sheets.
  */
 
+import type { AthleteArt } from '../assets/livingAthleteArt';
 import type { HomeId } from '../../core/progression/housing';
 import type { ActivityCategory, ActivityLocation, RacketSpecs } from '../../core/types';
 
@@ -32,6 +33,7 @@ export interface RoomSceneSnapshot {
   activeLocation: ActivityLocation;
   activeActivityId: string | null;
   activeLabel: string | null;
+  scenePartner: AthleteArt | null;
   hasActiveDelivery: boolean;
   reducedMotion: boolean;
   cameraMode: RoomCameraMode;

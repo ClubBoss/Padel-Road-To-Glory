@@ -1,5 +1,5 @@
 import { AlertTriangle, RefreshCw } from 'lucide-react';
-import { lazy, Suspense, useEffect, useState } from 'react';
+import { lazy, Suspense, useEffect, useLayoutEffect, useState } from 'react';
 import { installGlobalErrorDiagnostics } from './adapters/diagnostics/localDiagnostics';
 import { useGameStore } from './application/store/gameStore';
 import { ActiveActivityBar } from './ui/components/ActiveActivityBar';
@@ -46,6 +46,10 @@ export function App() {
       document.documentElement.style.fontSize = '';
     };
   }, [textScale]);
+
+  useLayoutEffect(() => {
+    if (careerStarted) window.scrollTo({ top: 0, behavior: 'instant' });
+  }, [activeTab, careerStarted]);
 
   if (!initialized) {
     return (

@@ -1,4 +1,4 @@
-import { Bed, CheckCircle2, Clock, DoorOpen, House, MapPin, Monitor, X } from 'lucide-react';
+import { Bed, CheckCircle2, Clock, DoorOpen, House, MapPin, Monitor, Package, X } from 'lucide-react';
 import { useEffect, useState } from 'react';
 import { useGameStore } from '../../application/store/gameStore';
 import { ACTIVITIES_CATALOG, COACH_PROFILE, PERKS_CATALOG } from '../../content/catalogs/gameCatalog';
@@ -56,9 +56,10 @@ export function HomeScreen() {
   const activeDef = state.activeActivity ? ACTIVITIES_CATALOG[state.activeActivity.activityId] : null;
   const visibleLocation = roomCameraMode === 'follow_athlete' && activeDef ? activeDef.location : 'home';
   const isFollowingAway = visibleLocation !== 'home';
-  const place = isFollowingAway ? activeDef?.id===COASTAL_EXCHANGE?'Coastal Academy':activeDef?.id===ARENA_EXCHANGE?'Champions Arena':locationNames[visibleLocation] : HOMES[home].name;
+  const place = isFollowingAway ? activeDef?.id===COASTAL_EXCHANGE?'Coastal Academy':activeDef?.id===ARENA_EXCHANGE?'Champions Arena':activeDef?.id==='work_proshop_desk'?'Club pro shop':locationNames[visibleLocation] : HOMES[home].name;
 
   const receipt = state.lastActivityReceipt;
+  const deliveryActive = state.deliveries.some(d => d.status === 'ordered' || d.status === 'in_transit');
   const setActiveTab = useGameStore(s => s.setActiveTab);
 
   return (
@@ -73,6 +74,10 @@ export function HomeScreen() {
           <button type="button" data-testid="open-housing" className="home-housing-button" onClick={() => setUpgradeView('homes')}>
             <House size={15} aria-hidden="true"/> Homes
           </button>
+          <button type="button" className="room-pin room-pin-racket" onClick={() => setSelectedRoomHotspot('racket_rack')}
+            aria-label="Open the racket rack"><span aria-hidden="true">Kit</span></button>
+          {deliveryActive && <button type="button" className="room-pin room-pin-parcel" onClick={() => setSelectedRoomHotspot('parcel')}
+            aria-label="Check your delivery"><Package size={17} aria-hidden="true"/></button>}
           <button type="button" className="room-pin room-pin-bed" onClick={() => setSelectedRoomHotspot('bed')}
             aria-label="Use the bed"><Bed size={17} aria-hidden="true"/></button>
           <button type="button" className="room-pin room-pin-desk" onClick={() => setSelectedRoomHotspot('desk')}
@@ -82,6 +87,14 @@ export function HomeScreen() {
         </>}
       </figure>
       <ActiveActivityBar embedded />
+
+      {/* Primary Action Dock / Busy Management & Queue */}
+      <HomeActionDock
+        onOpenActions={() => setActionsOpen(true)}
+        onOpenUpgrade={() => setUpgradeView('gear')}
+        onOpenGoals={() => setGoalsOpen(true)}
+        onOpenFieldNotes={() => setNotesOpen(true)}
+      />
 
       {/* Bounded Offline Welcome-Back Summary */}
       {state.offlineSummary && (
@@ -165,14 +178,6 @@ export function HomeScreen() {
         <summary className="min-h-[44px] flex items-center cursor-pointer text-xs font-bold text-[#E8A449]">Court note: your first lob</summary>
         <p className="text-xs text-[#C6BCB0] pb-2">A high, deep lob can push net players back and give your pair time to recover. Your athlete can already use basic shots in matches. Precision Lob is an optional advanced technique you can develop in the Athlete profile.</p>
       </details>}
-
-      {/* Primary Action Dock / Busy Management & Queue */}
-      <HomeActionDock
-        onOpenActions={() => setActionsOpen(true)}
-        onOpenUpgrade={() => setUpgradeView('gear')}
-        onOpenGoals={() => setGoalsOpen(true)}
-        onOpenFieldNotes={() => setNotesOpen(true)}
-      />
 
       <LifeOpportunities />
       {state.league.totalPlayed > 0 && isFeatureUnlocked(state, 'court_preview') &&

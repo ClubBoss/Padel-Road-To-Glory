@@ -22,9 +22,12 @@ PEOPLE = [
     ('elena', '#d59770', '#9f6250', '#342a38', '#7f5167', '#944e59', '#ebae86', 'tail'),
     ('rival_a', '#b98366', '#7e4839', '#332b33', '#64434b', '#ba6559', '#f4a575', 'curl'),
     ('rival_b', '#efb78c', '#aa6d5c', '#704a39', '#b4784f', '#b78842', '#efd084', 'short'),
+    ('mara', '#d49a75', '#8d5b45', '#483830', '#a37654', '#755c86', '#e1aeb1', 'tail'),
+    ('rafi', '#b27c58', '#794b3d', '#5c5556', '#a19789', '#426071', '#e3c198', 'short'),
 ]
 POSES = ['idle', 'ready', 'rear', 'step', 'swing', 'overhead', 'celebrate', 'reset',
-         'barista', 'lift', 'run', 'eat', 'rest', 'study', 'run_stride', 'work_reach', 'lift_high', 'eat_sip', 'stretch']
+         'barista', 'lift', 'run', 'eat', 'rest', 'study', 'run_stride', 'work_reach', 'lift_high', 'eat_sip', 'stretch',
+         'breathe', 'volley', 'lob', 'glass', 'serve', 'rest_breathe', 'wave']
 
 
 def athlete(person, pose):
@@ -39,18 +42,20 @@ def athlete(person, pose):
         d.line(points, fill=INK, width=width + 2, joint='curve')
         d.line(points, fill=tone, width=width, joint='curve')
 
-    if pose == 'rest':
+    if pose in ('rest', 'rest_breathe'):
         plate([(5, 33), (27, 31), (38, 34), (43, 40), (42, 45), (9, 45), (4, 41)], kit)
         d.rectangle((9, 36, 28, 38), fill=trim)
         d.rectangle((24, 40, 40, 44), fill=PANTS)
         plate([(30, 29), (38, 28), (43, 32), (43, 38), (38, 41), (31, 39), (28, 34)], skin)
         d.rectangle((33, 29, 40, 31), fill=hair)
         d.line((33, 36, 35, 36), fill=INK)
+        if pose == 'rest_breathe':
+            d.line((12, 35, 25, 34), fill=trim)
         return im
 
     # Ground anchor stays at y=46 across all frames so motion cannot detach the shoes.
-    crouch = pose in ('ready', 'rear', 'step', 'swing', 'study', 'eat', 'eat_sip')
-    y = 10 + 3 * crouch
+    crouch = pose in ('ready', 'rear', 'step', 'swing', 'study', 'eat', 'eat_sip', 'glass', 'serve', 'volley')
+    y = 10 + 3 * crouch + (pose == 'breathe')
     lean = {'step': -3, 'swing': 2, 'run': 2, 'run_stride': 2, 'overhead': -1, 'reset': -1}.get(pose, 0)
     x = 23 + lean
     left, right = {'step': (10, 28), 'swing': (12, 33), 'run': (11, 32),
@@ -103,6 +108,9 @@ def athlete(person, pose):
         d.line((x - 4, y - 3, x + 1, y - 4), fill=hair_lit)
 
     hands = {
+        'volley': ((x-7,y+17),(x+16,y+14)), 'lob': ((x-9,y+22),(x+14,y+9)),
+        'glass': ((x-9,y+15),(x+13,y+24)), 'serve': ((x-14,y+22),(x+12,y+26)),
+        'wave': ((x-8,y+22),(x+12,y+5)),
         'ready': ((x-12, y+22), (x+12, y+19)), 'rear': ((x-12, y+22), (x+12, y+19)),
         'step': ((x-13, y+21), (x+11, y+17)), 'swing': ((x-11,y+21),(x+15,y+15)),
         'overhead': ((x-10,y+19),(x+11,y+7)), 'celebrate': ((x-10,y+10),(x+11,y+8)),
@@ -116,7 +124,7 @@ def athlete(person, pose):
     limb([(x-8,y+15), (x-9,y+19), left_hand], skin_low, 4)
     limb([(x+7,y+15), (x+9,y+18), right_hand], skin, 4)
     rx, ry = right_hand
-    if pose in ('ready', 'rear', 'step', 'swing', 'overhead', 'reset'):
+    if pose in ('ready', 'rear', 'step', 'swing', 'overhead', 'reset', 'volley', 'lob', 'glass', 'serve'):
         lift = 7 if pose in ('overhead', 'swing') else 5
         limb([(rx,ry),(rx+2,ry-lift)], '#b69170', 2)
         cx, cy = rx+2, ry-lift-3

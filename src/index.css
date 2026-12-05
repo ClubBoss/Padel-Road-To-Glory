@@ -189,14 +189,17 @@
   border-color: #4c625d;
 }
 
+.rally-position { transition: transform calc(var(--stroke-time) * .22) ease-out; }
+.rally-recover { animation: rally-recover var(--stroke-time) steps(1, end) both; }
 .rally-windup { animation: rally-windup var(--stroke-time) steps(1, end) both; }
 .rally-contact { animation: rally-contact var(--stroke-time) steps(1, end) both; }
 .rally-receiver { animation: rally-receiver var(--stroke-time) ease-out both; }
 .rally-impact { animation: rally-impact var(--stroke-time) ease-out both; }
-@keyframes rally-windup { 0% { opacity: 1; } 14%, 100% { opacity: 0; } }
-@keyframes rally-contact { 0% { opacity: 0; } 14%, 100% { opacity: 1; } }
+@keyframes rally-windup { 0% { opacity: 1; } 24%, 100% { opacity: 0; } }
+@keyframes rally-contact { 0% { opacity: 0; } 24% { opacity: 1; } 68%, 100% { opacity: 0; } }
+@keyframes rally-recover { 0% { opacity: 0; } 68%, 100% { opacity: 1; } }
 @keyframes rally-receiver { 0%, 30% { translate: 0; } 82% { translate: var(--lunge) -3px; } 100% { translate: 0; } }
-@keyframes rally-impact { 0%, 9% { opacity: 0; } 16% { opacity: 1; } 48%, 100% { opacity: 0; } }
+@keyframes rally-impact { 0%, 21% { opacity: 0; } 27% { opacity: 1; } 48%, 100% { opacity: 0; } }
 
 .home-diorama { position: relative; margin: 0; overflow: hidden; background: var(--padel-ink); }
 .home-place {
@@ -208,11 +211,15 @@
   display: grid; place-items: center; position: absolute; width: 44px; height: 44px;
   background: transparent; color: #ffe6b3;
 }
-.room-pin svg {
+.room-pin :is(svg, span) {
   box-sizing: content-box; padding: 4px; border-radius: 50%; background: #172a32ee; border: 1px solid #e5b178;
   box-shadow: 0 2px 6px #181018a6;
 }
-.room-pin:is(:hover, :focus-visible) svg { background: #4d4939; border-color: #ffe6b3; }
+.room-pin:is(:hover, :focus-visible) :is(svg, span) { background: #4d4939; border-color: #ffe6b3; }
+.room-pin-racket { left: 35%; top: 25%; }
+.room-pin-racket span { font-size: .68rem; font-weight: 700; border-radius: .35rem; }
+.room-pin-parcel { left: 38%; bottom: 2%; }
+.home-diorama + [data-testid="home-action-dock"] { background: linear-gradient(#252d2d, var(--padel-ink)); }
 .room-pin-bed { left: 11%; bottom: 22%; }
 .room-pin-desk { right: 6%; bottom: 27%; }
 .room-pin-door { left: 1%; bottom: 2%; }

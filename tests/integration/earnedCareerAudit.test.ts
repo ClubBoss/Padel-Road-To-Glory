@@ -168,6 +168,9 @@ describe('W12 earned complete career audit',()=>{
  });
 });
 
+// These two checks each simulate at least 18 complete careers.
+const multiCareerTimeoutMs = 15_000;
+
 describe('W12 paired preparation comparison',()=>{
  it('measures lean preparation and existing optional queues against identical starting careers',()=>{
   const results=policies.flatMap(p=>[0,1,2].flatMap(seed=>(['baseline','lean','queued'] as const).map(mode=>run(p,seed,mode))));
@@ -181,7 +184,7 @@ describe('W12 paired preparation comparison',()=>{
   expect(summaries[1]!.recovery).toBeLessThan(summaries[0]!.recovery);
   expect(summaries[2]!.plans).toBeGreaterThan(0);
   expect(results.every(r=>r.minCash>=5000&&r.matches===24)).toBe(true);
- });
+ }, multiCareerTimeoutMs);
 });
 
 describe('W12 isolated grouping experiment',()=>{
@@ -196,5 +199,5 @@ describe('W12 isolated grouping experiment',()=>{
   }
   expect(grouped).toBeLessThan(manual);
   console.log('W12_ISOLATED_GROUPING',JSON.stringify({careersPerMode:9,manual,grouped,plans,seconds,wins,eliteTitleCareers:titles}));
- });
+ }, multiCareerTimeoutMs);
 });

@@ -186,6 +186,13 @@ try {
     await lifestyle.screenshot({ path:evidence+'/w09-clinic-393.png' });
     await lifestyle.clock.fastForward(28000);
     await lifestyle.getByTestId('last-activity-receipt').getByText('Lead a Club Clinic', { exact:true }).waitFor();
+    await lifestyle.getByTestId('open-actions-sheet').click();
+    await lifestyle.getByTestId('action-work_proshop_desk').getByRole('button', { name: 'Start', exact: true }).click();
+    await lifestyle.locator('canvas[data-venue="pro_shop"]').waitFor();
+    await lifestyle.locator('canvas:is([data-athlete-pose="study"], [data-athlete-pose="work_reach"])').waitFor();
+    await lifestyle.screenshot({ path: evidence + '/w13-pro-shop-shift-393.png' });
+    await lifestyle.clock.fastForward(30000);
+    await lifestyle.getByTestId('last-activity-receipt').getByText('Club Pro-Shop Assistant', { exact: true }).waitFor();
     console.log('Housing progression, affordable improvement and saved recovery timing passed.');
   } finally { await lifestyle.close(); }
 
@@ -213,11 +220,18 @@ try {
   await page.getByRole('button', { name: /^Close /i }).click();
   await page.locator('nav[aria-label="Primary navigation"]').getByRole('button', { name: /Court/i }).click();
   await page.getByTestId('court-formation').waitFor();
-  for (const asset of ['home', 'town', 'court']) {
+  for (const asset of ['home', 'town']) {
     const response = await page.request.get(new URL('/assets/w07/' + asset + '.webp', page.url()).href);
     assert.equal(response.status(), 200, asset + ' visual asset');
     assert.match(response.headers()['content-type'], /^image\/webp/);
   }
+  for (const asset of ['municipal-court', 'municipal-training', 'coastal-court', 'coastal-training', 'arena-court', 'arena-training']) {
+    const response = await page.request.get(new URL('/assets/w13/' + asset + '.png', page.url()).href);
+    assert.equal(response.status(), 200, asset + ' visual asset');
+    assert.match(response.headers()['content-type'], /^image\/png/);
+  }
+  assert.equal(await page.getByTestId('court-formation').locator('image').first().getAttribute('href'),
+    '/assets/w13/municipal-court.png');
   for (const width of [320,375,393,430]) {
     await page.setViewportSize({ width, height:852 });
     const formation = await page.getByTestId('court-formation').boundingBox();
@@ -241,8 +255,9 @@ try {
   await page.getByTestId('start-practice-match').click();
   const match = page.getByTestId('practice-match');
   await match.waitFor();
+  assert.ok(await page.evaluate(() => window.scrollY < 2), 'Live match starts at the score');
   await page.getByTestId('rally-court').locator('animateMotion').first().waitFor({ state:'attached' });
-  await page.getByTestId('rally-court').locator('[data-pose="swing"], [data-pose="overhead"]').first().waitFor({ state:'attached' });
+  await page.getByTestId('rally-court').locator('[data-pose="serve"], [data-pose="swing"], [data-pose="overhead"]').first().waitFor({ state:'attached' });
   await page.screenshot({ path: evidence + '/match-live-393.png' });
   await page.getByRole('button', { name: 'Pause', exact: true }).click();
   await page.getByRole('button', { name: 'Next point', exact: true }).click();
@@ -273,6 +288,8 @@ try {
   await page.getByRole('button', {name:'Full set',exact:true}).click();
   await page.getByRole('button', {name:'See result',exact:true}).click();
   await page.getByRole('button', { name: 'Replay same set', exact: true }).click();
+  assert.ok(await page.evaluate(() => window.scrollY < 2 && document.activeElement?.tagName === 'H2'),
+    'Restart returns to the score and restores match focus');
   await page.getByRole('button', { name: 'See result', exact: true }).click();
   assert.equal(await result.innerText(), originalHeading);
   assert.equal(await match.locator('div.rounded-xl').last().innerText(), original);
@@ -284,7 +301,9 @@ try {
   await page.getByRole('button', { name: 'Formation', exact: true }).click();
   await page.getByTestId('start-practice-match').waitFor();
   await page.getByTestId('toggle-court-prep').click();
-  await page.getByRole('radio', { name: /Patient defense/ }).click();
+  const setup = page.getByRole('dialog', { name: 'Match setup' });
+  await setup.getByRole('radio', { name: /Patient defense/ }).click();
+  await setup.getByRole('button', { name: 'Close Match setup', exact: true }).click();
   await page.getByTestId('start-career-fixture').click();
   await match.waitFor();
   await page.getByRole('button', { name: 'See result', exact: true }).click();
@@ -340,7 +359,8 @@ try {
   await page.getByTestId('contract-club_ambassador').click();
   await page.getByTestId('active-contract').waitFor();
   await audit('season-contracts');
-  await page.getByTestId('match-preparation-plans').locator('summary').click();
+  const preparation = page.getByTestId('match-preparation-plans');
+  if (await preparation.getAttribute('open') === null) await preparation.locator('summary').click();
   await page.getByTestId('preparation-quick').waitFor();
   await page.screenshot({path:evidence+'/07-adaptive-preparation.png',fullPage:true});
   await audit('preparation-plans');
@@ -462,6 +482,15 @@ try {
   await journal.waitFor();
   await page.screenshot({path:evidence + '/14-home-journey.png',fullPage:true});
   await audit('home');
+  for (const width of [320, 375, 393, 430]) {
+    await page.setViewportSize({ width, height: 852 });
+    for (const label of ['Use the bed', 'Open the racket rack', 'Open the tactics desk', 'Open the sports bag']) {
+      const box = await page.getByRole('button', { name: label, exact: true }).boundingBox();
+      assert.ok(box && box.width >= 44 && box.height >= 44 && box.x >= 0 && box.x + box.width <= width + 1, label);
+    }
+    assert.equal(await page.evaluate(() => document.documentElement.scrollWidth > innerWidth + 1), false);
+  }
+  await page.setViewportSize({ width: 393, height: 852 });
   // Complete the signed second season using the adaptive plan, and verify its persisted payout.
   await page.locator('nav[aria-label="Primary navigation"]').getByRole('button',{name:/Court/i}).click();
   for(let i=0;i<2;i++){

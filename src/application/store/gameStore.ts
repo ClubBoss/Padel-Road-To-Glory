@@ -1,3 +1,5 @@
+import { ARENA_EXCHANGE, COASTAL_EXCHANGE } from '../../core/world/worldJourney';
+import { partnerArt } from '../../game/assets/livingAthleteArt';
 import { create } from 'zustand';
 import { selectPersonalProject,type PersonalProjectId } from '../../core/progression/personalProjects';
 import { startPreparationPlan, type PreparationMode } from '../../core/progression/preparation';
@@ -169,6 +171,18 @@ function buildRoomSnapshot(
   const isOffHome = Boolean(activeAct && activeAct.location !== 'home');
   const effectiveCamera: RoomCameraMode = isOffHome ? cameraMode : 'my_room';
 
+  const activityId = activeAct?.id;
+  const activePartner = PARTNERS_CATALOG[state.selectedPartnerId];
+  const scenePartner = activityId === COASTAL_EXCHANGE ? 'mara'
+    : activityId === ARENA_EXCHANGE ? 'rafi'
+    : activityId === 'train_pair_overheads' ? 'mateo'
+    : activityId === 'train_pair_coverage' ? 'sofia'
+    : activityId === 'train_pair_placement' ? 'lucas'
+    : activityId === 'train_bandeja_clinic' ? 'elena'
+    : activePartner && (activityId === 'train_partner_session' || activityId === 'rest_club_social')
+      ? partnerArt(activePartner.name)
+      : null;
+
   return {
     racketStyle: racketItem?.racketSpecs?.visualStyle ?? 'starter',
     racketName: racketItem?.name ?? 'Club Loaner',
@@ -183,6 +197,7 @@ function buildRoomSnapshot(
     activeLocation: activeAct?.location ?? 'home',
     activeActivityId: activeAct?.id ?? null,
     activeLabel: activeAct?.shortLabel ?? null,
+    scenePartner,
     hasActiveDelivery,
     reducedMotion: state.settings.reducedMotion,
     cameraMode: effectiveCamera,

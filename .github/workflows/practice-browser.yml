@@ -31,9 +31,67 @@ jobs:
           curl -fsS "$SMOKE_URL" > /dev/null
           bun scripts/make-cup-fixture.ts
           node scripts/smoke-practice-browser.mjs
+      - name: Verify a real W12 save in W13
+        if: github.head_ref == 'work/w13-real-game'
+        env:
+          SMOKE_URL: http://127.0.0.1:4173
+          SMOKE_BASELINE_URL: http://127.0.0.1:4174
+        run: |
+          export PADEL_BROWSER_ROOT="$RUNNER_TEMP/padel-browser"
+          w12=90102034560dccbfc2ff16d0edd0705bee496a1a
+          git fetch --depth=1 origin "$w12"
+          git worktree add --detach "$RUNNER_TEMP/padel-w12" "$w12"
+          ln -s "$PWD/node_modules" "$RUNNER_TEMP/padel-w12/node_modules"
+          (cd "$RUNNER_TEMP/padel-w12" && bun run build)
+          bun run preview --host 127.0.0.1 --port 4173 > "$RUNNER_TEMP/padel-preview.log" 2>&1 &
+          live=$!
+          (cd "$RUNNER_TEMP/padel-w12" && exec python3 -m http.server 4174 --bind 127.0.0.1 --directory dist) > "$RUNNER_TEMP/padel-w12-preview.log" 2>&1 &
+          base=$!
+          trap 'kill "$live" "$base" 2>/dev/null || true' EXIT
+          for i in $(seq 1 30); do
+            if curl -fsS "$SMOKE_URL" > /dev/null && curl -fsS "$SMOKE_BASELINE_URL" > /dev/null; then break; fi
+            sleep 1
+          done
+          node scripts/verify-w12-save.mjs
       - uses: actions/upload-artifact@v4
         if: always()
         with:
           name: practice-browser-evidence
           path: artifacts/practice
+          if-no-files-found: warn
+
+  w13-session:
+    if: github.head_ref == 'work/w13-real-game'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - uses: oven-sh/setup-bun@v2
+        with:
+          bun-version: '1.4.5'
+      - run: bun install --frozen-lockfile
+      - run: bun run build
+      - name: Install isolated browser tooling
+        run: |
+          npm install --prefix "$RUNNER_TEMP/padel-browser" --no-save --no-package-lock playwright@1.51.1
+          node "$RUNNER_TEMP/padel-browser/node_modules/playwright/cli.js" install --with-deps chromium
+      - name: Play a fresh career in real time
+        env:
+          SMOKE_URL: http://127.0.0.1:4173
+        run: |
+          export PADEL_BROWSER_ROOT="$RUNNER_TEMP/padel-browser"
+          bun run preview --host 127.0.0.1 --port 4173 > "$RUNNER_TEMP/padel-preview.log" 2>&1 &
+          server=$!
+          trap 'kill "$server" 2>/dev/null || true' EXIT
+          for i in $(seq 1 30); do
+            if curl -fsS "$SMOKE_URL" > /dev/null; then break; fi
+            sleep 1
+          done
+          curl -fsS "$SMOKE_URL" > /dev/null
+          node scripts/audit-first-session.mjs
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: w13-first-session-evidence
+          path: artifacts/w13-session
           if-no-files-found: warn
