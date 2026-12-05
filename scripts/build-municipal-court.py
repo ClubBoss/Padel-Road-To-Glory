@@ -1,0 +1,102 @@
+"""Draw the original municipal padel club on a 300 x 330 pixel grid."""
+from pathlib import Path
+from random import Random
+
+from PIL import Image, ImageDraw
+
+art = Image.new("RGB", (300, 330), "#242331")
+draw = ImageDraw.Draw(art)
+rng = Random(13)
+
+draw.rectangle((0, 22, 299, 153), fill="#7f4e47")
+for y in range(25, 140, 7):
+    for x in range(-12 + (y % 2) * 7, 300, 14):
+        draw.rectangle((x, y, x + 12, y + 5),
+                       fill=rng.choice(("#8e584c", "#a36552", "#95594f", "#ad7058")))
+        draw.line((x + 1, y, x + 11, y), fill="#b7785e")
+
+# Glazed clerestory and the coastal skyline above the far enclosure.
+for left, right in ((39, 103), (108, 191), (196, 260)):
+    draw.rectangle((left - 3, 30, right + 3, 75), fill="#352f38")
+    for y in range(33, 72):
+        color = (169 + y, 99 + y, 95 + y // 2)
+        draw.line((left, y, right, y), fill=color)
+    draw.rectangle((left, 65, right, 72), fill="#786277")
+    for x in range(left + 1, right - 5, 8):
+        height = rng.randint(3, 16)
+        draw.rectangle((x, 67 - height, x + 4, 71), fill="#766477")
+    for x in range(left, right, 18):
+        draw.rectangle((x, 32, x + 1, 73), fill="#423848")
+    draw.line((left, 51, right, 51), fill="#554351")
+    draw.rectangle((left - 4, 73, right + 4, 76), fill="#d29670")
+
+for y in (5, 18):
+    draw.rectangle((0, y, 299, y + 6), fill="#3c303c")
+    draw.line((0, y, 299, y), fill="#986d5c")
+for x in (15, 115, 182, 282):
+    draw.line((x, 0, x + (150 - x) // 4, 26), fill="#58404a", width=3)
+for x in (74, 150, 226):
+    draw.line((x, 8, x, 19), fill="#594751")
+    draw.rectangle((x - 12, 19, x + 12, 23), fill="#a87762")
+    draw.line((x - 9, 23, x + 9, 23), fill="#ffd6a0", width=2)
+
+# Concourse and two-tone turf. Keep the footprint shared by all match sprites.
+draw.polygon(((0, 107), (299, 107), (299, 329), (0, 329)), fill="#523e45")
+for y in range(119, 330, 12):
+    draw.line((0, y, 299, y), fill="#695049")
+draw.polygon(((83, 98), (217, 98), (294, 294), (6, 294)), fill="#0e292f")
+draw.polygon(((88, 102), (212, 102), (280, 282), (20, 282)), fill="#28636a")
+for y in range(103, 282):
+    inset = round(88 - (y - 102) * 68 / 180)
+    shade = 3 * ((y // 13) % 2)
+    draw.line((inset, y, 300 - inset, y), fill=(36 - shade, 97 - shade, 103 - shade))
+    for _ in range(7):
+        x = rng.randrange(inset + 2, 298 - inset)
+        draw.point((x, y), fill=rng.choice(("#38767a", "#2c6d73", "#22555d")))
+
+# Side and back glass. Reflections are authored separately from the court markings.
+for glass in [((25, 234), (87, 77), (87, 104), (25, 278)),
+              ((275, 234), (213, 77), (213, 104), (275, 278)),
+              ((87, 77), (213, 77), (213, 101), (87, 101))]:
+    pane = Image.new("RGBA", art.size)
+    pane_draw = ImageDraw.Draw(pane)
+    pane_draw.polygon(glass, fill=(104, 177, 176, 40), outline=(152, 201, 192, 180))
+    art.paste(pane, mask=pane.getchannel("A"))
+for x in (87, 113, 150, 187, 213):
+    draw.line((x, 77, x, 102), fill="#385258", width=2)
+    draw.line((x + 1, 80, x + 1, 97), fill="#84a8a1")
+for left, right, top, base in [(71, 229, 118, 147), (50, 250, 170, 206), (25, 275, 232, 282)]:
+    for x in (left, right):
+        draw.line((x, top, x, base), fill="#233a43", width=3)
+        draw.line((x + 1, top, x + 1, base - 3), fill="#89ada4")
+
+lines = "#b5d1bb"
+draw.line(((88, 102), (212, 102), (280, 282), (20, 282), (88, 102)), fill=lines, width=2)
+draw.line((77, 130, 223, 130), fill=lines, width=2)
+draw.line((36, 240, 264, 240), fill=lines, width=2)
+draw.line((150, 130, 150, 240), fill=lines, width=2)
+
+# Club benches and gear outside the playing area.
+for x in (8, 247):
+    draw.rectangle((x, 113, x + 44, 120), fill="#342f39")
+    draw.rectangle((x + 4, 119, x + 7, 126), fill="#272a35")
+    draw.rectangle((x + 36, 119, x + 39, 126), fill="#272a35")
+    draw.rectangle((x, 111, x + 44, 115), fill="#b08060")
+for x in (25, 267):
+    draw.rectangle((x, 303, x + 17, 321), fill="#342f3a")
+    draw.rectangle((x + 2, 302, x + 15, 308), fill="#b07660")
+    for dx, dy in ((2, 300), (-3, 293), (10, 291), (15, 298)):
+        draw.rectangle((x + dx, dy, x + dx + 7, dy + 3), fill="#517769")
+
+out = Path(__file__).resolve().parents[1] / "public/assets/w13"
+out.mkdir(exist_ok=True)
+art.save(out / "municipal-court.png", optimize=True)
+
+# Same club in the wider activity camera; bake a net behind the athlete.
+draw.rectangle((56, 174, 244, 184), fill="#23474d")
+for x in range(58, 244, 4):
+    draw.line((x, 175, x, 183), fill="#50767a")
+draw.line((56, 174, 244, 174), fill="#d2d0b4", width=2)
+art.crop((0, 70, 300, 303)).resize((576, 448), Image.Resampling.NEAREST).save(
+    out / "municipal-training.png", optimize=True
+)

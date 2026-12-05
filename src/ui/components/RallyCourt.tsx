@@ -55,7 +55,15 @@ export function RallyCourt({ stroke, point = 0, step = 0, moving = false, speed 
     aria-label={(formation ? 'Doubles formation' : 'Doubles court rally visualization') + '. Your pair: ' + leftName + ', ' + rightName + '.'}
     data-testid={formation ? 'court-formation' : 'rally-court'}>
     <rect width="300" height="330" fill="#142027"/>
-    <image href="/assets/w07/court.webp" width="300" height="330" preserveAspectRatio="none"/>
+    <image href="/assets/w13/municipal-court.png" width="300" height="330" style={{ imageRendering: 'pixelated' }}/>
+    <g aria-hidden="true">
+      <rect x="56" y="174" width="188" height="10" fill="#132c36" opacity=".85"/>
+      <path d="M56 177h188 M56 180h188" stroke="#618991" strokeWidth=".7"/>
+      {Array.from({ length: 47 }, (_, i) => i * 4 + 58).map(x =>
+        <path key={x} d={`M${x} 175v9`} stroke="#618991" strokeWidth=".6"/>)}
+      <path d="M56 174h188" stroke="#f3e4bb" strokeWidth="1.6"/>
+      <path d="M56 172v15 M244 172v15" stroke="#273f4b" strokeWidth="3"/>
+    </g>
     {actors.map(a => {
       const scale = a.far ? .85 : 1.05;
       const flip = a.side === 'right';

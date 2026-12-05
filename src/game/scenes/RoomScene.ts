@@ -65,7 +65,7 @@ export class RoomScene extends Phaser.Scene {
     for (const [home, src] of Object.entries(HOME_ART)) this.load.image('home_' + home, src);
     this.load.spritesheet(ATHLETE_TEXTURE, ATHLETE_SHEET, { frameWidth: FRAME_WIDTH, frameHeight: FRAME_HEIGHT });
     for (const location of Object.keys(LOCATIONS)) {
-      this.load.image('w08_' + location, location === 'court' ? '/assets/w07/court.webp' : '/assets/w08/' + location + '.webp');
+      this.load.image('w08_' + location, location === 'court' ? '/assets/w13/municipal-training.png' : '/assets/w08/' + location + '.webp');
     }
     this.load.image('w11_coastal', '/assets/w11/coastal-academy.svg');
     this.load.image('w11_arena', '/assets/w11/champions-arena.svg');
@@ -263,7 +263,7 @@ export class RoomScene extends Phaser.Scene {
       const academy=snap.activeActivityId===COASTAL_EXCHANGE;
       const arena=snap.activeActivityId===ARENA_EXCHANGE;
       this.followBgImg.setTexture(academy?'w11_coastal':arena?'w11_arena':'w08_'+location);
-      this.followBgImg.setDisplaySize(academy||arena?STAGE_W:location==='court'?STAGE_W:672,academy||arena?STAGE_H:location==='court'?634:STAGE_H);
+      this.followBgImg.setDisplaySize(academy || arena || location === 'court' ? STAGE_W : 672, STAGE_H);
       this.followHero.setPosition(academy?274:arena?310:scene.x,academy||arena?388:scene.y);
       this.followShadow.setPosition(this.followHero.x,this.followHero.y);
       this.frames = snap.activeCategory === 'food' ? ['eat', 'eat_sip']

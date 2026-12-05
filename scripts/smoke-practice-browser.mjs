@@ -213,11 +213,18 @@ try {
   await page.getByRole('button', { name: /^Close /i }).click();
   await page.locator('nav[aria-label="Primary navigation"]').getByRole('button', { name: /Court/i }).click();
   await page.getByTestId('court-formation').waitFor();
-  for (const asset of ['home', 'town', 'court']) {
+  for (const asset of ['home', 'town']) {
     const response = await page.request.get(new URL('/assets/w07/' + asset + '.webp', page.url()).href);
     assert.equal(response.status(), 200, asset + ' visual asset');
     assert.match(response.headers()['content-type'], /^image\/webp/);
   }
+  for (const asset of ['municipal-court', 'municipal-training']) {
+    const response = await page.request.get(new URL('/assets/w13/' + asset + '.png', page.url()).href);
+    assert.equal(response.status(), 200, asset + ' visual asset');
+    assert.match(response.headers()['content-type'], /^image\/png/);
+  }
+  assert.equal(await page.getByTestId('court-formation').locator('image').first().getAttribute('href'),
+    '/assets/w13/municipal-court.png');
   for (const width of [320,375,393,430]) {
     await page.setViewportSize({ width, height:852 });
     const formation = await page.getByTestId('court-formation').boundingBox();

@@ -1,5 +1,5 @@
 {
-  "manifestVersion": "1.4.0-w11",
+  "manifestVersion": "1.5.0-w13",
   "productId": "padel-road-to-glory",
   "project": "Padel: Road to Glory",
   "policy": "Runtime visual assets are local rasters or code-authored pixel art. No runtime generation, external art URLs or reference files are shipped.",
@@ -33,6 +33,22 @@
       "width": 600,
       "height": 660,
       "source": "W07 generated original background, cropped or scaled for runtime; see docs/w07-visual-redesign.md"
+    },
+    {
+      "id": "w13_municipal_court",
+      "type": "pixel-art-png",
+      "path": "/assets/w13/municipal-court.png",
+      "width": 300,
+      "height": 330,
+      "source": "Original authored perspective, architecture and palette. Exported by scripts/build-municipal-court.py."
+    },
+    {
+      "id": "w13_municipal_training",
+      "type": "pixel-art-png",
+      "path": "/assets/w13/municipal-training.png",
+      "width": 576,
+      "height": 448,
+      "source": "Training camera crop of the same authored club with a fixed net. Exported by scripts/build-municipal-court.py."
     },
     {
       "id": "w07_town",
