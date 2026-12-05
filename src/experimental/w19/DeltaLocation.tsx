@@ -32,12 +32,12 @@ function DeltaRoom({ tier, titles }: { tier: number; titles: number }) {
     <rect x="28" y="37" width="31" height="31" fill="#3d6b69"/>
     <path d="M31 65l6-23h12l7 23H31zm2-10h20m-9-13v23" fill="none" stroke="#b8d3b8" strokeWidth="1.5"/>
     <path d="M31 73h25v2H31zm5 4h15v2H36z" fill="#6c5144"/>
-    <rect x="80" y="70" width="84" height="4" fill="#352b34"/>
-    <rect x="82" y="66" width="80" height="4" fill="#aa7954"/>
-    <rect x="90" y="58" width="17" height="8" fill="#514c57"/>
-    <rect x="92" y="56" width="14" height="2" fill="#bfa58a"/>
-    <rect x="111" y="61" width="19" height="5" fill="#8c9b85"/>
-    {Array.from({ length: Math.min(4, titles) }, (_, i) => <g key={i} transform={`translate(${82+i*19} 44)`}><path d="M4 1h12v4h3v6h-5v4h-4v4h5v3H4v-3h5v-4H5v-4H1V5h3z" fill="#e8b65e"/><path d="M6 3h3v8H6z" fill="#f8dc8a"/></g>)}
+    <rect x="80" y="80" width="84" height="4" fill="#352b34"/>
+    <rect x="82" y="76" width="80" height="4" fill="#aa7954"/>
+    <rect x="90" y="68" width="17" height="8" fill="#514c57"/>
+    <rect x="92" y="66" width="14" height="2" fill="#bfa58a"/>
+    <rect x="111" y="71" width="19" height="5" fill="#8c9b85"/>
+    {Array.from({ length: Math.min(4, titles) }, (_, i) => <g key={i} transform={`translate(${82+i*19} 54)`}><path d="M4 1h12v4h3v6h-5v4h-4v4h5v3H4v-3h5v-4H5v-4H1V5h3z" fill="#e8b65e"/><path d="M6 3h3v8H6z" fill="#f8dc8a"/></g>)}
     <rect x="116" y="135" width="93" height="29" fill="#443d46"/>
     <path d="M118 137h89v25h-89z" fill="#496a6b"/><path d="M122 141h81v17h-81z" fill="#648582"/><path d="M129 144h68v11h-68z" fill="#496a6b"/>
     <image href="/assets/club-furniture/bed_t1.png" x="5" y="87" width="109" height="76" style={{ imageRendering: 'pixelated' }}/>
@@ -57,9 +57,9 @@ function FurnishedPlate({ tier, titles }: { tier: number; titles: number }) {
       <path d="M77 130h161l15 34H58z" fill={tier === 3 ? '#6d4840' : '#466565'} opacity=".92"/>
       <path d="M81 134h152l10 25H69z" fill={tier === 3 ? '#a16b51' : '#72928a'}/>
       <path d="M87 138h140l7 17H78z" fill={tier === 3 ? '#704a43' : '#496d6b'}/>
-      <rect x="23" y="50" width="105" height="5" fill="#392e38"/>
-      <rect x="25" y="46" width="101" height="4" fill="#b88b66"/>
-      {Array.from({length:Math.min(titles,4)},(_,i)=><g key={i} transform={`translate(${30+i*23} 24)`}><path d="M4 1h12v4h3v6h-5v4h-4v4h5v3H4v-3h5v-4H5v-4H1V5h3z" fill="#e7b45d"/><path d="M6 3h3v8H6z" fill="#ffe39a"/></g>)}
+      <rect x="103" y="78" width="105" height="5" fill="#392e38"/>
+      <rect x="105" y="74" width="101" height="4" fill="#b88b66"/>
+      {Array.from({length:Math.min(titles,4)},(_,i)=><g key={i} transform={`translate(${110+i*23} 52)`}><path d="M4 1h12v4h3v6h-5v4h-4v4h5v3H4v-3h5v-4H5v-4H1V5h3z" fill="#e7b45d"/><path d="M6 3h3v8H6z" fill="#ffe39a"/></g>)}
       <image href="/assets/club-furniture/bed_t2.png" x="4" y="82" width="112" height="79" style={{imageRendering:'pixelated'}}/>
       <image href="/assets/club-furniture/desk_t2.png" x="198" y="84" width="116" height="82" style={{imageRendering:'pixelated'}}/>
       <image href="/assets/club-furniture/pc_t2.png" x="237" y="71" width="49" height="42" style={{imageRendering:'pixelated'}}/>
@@ -69,8 +69,9 @@ function FurnishedPlate({ tier, titles }: { tier: number; titles: number }) {
   </svg>;
 }
 
-function WorkshopProps({ level, fitting }: { level: number; fitting: boolean }) {
+function WorkshopProps({ level, fitting, edition }: { level: number; fitting: boolean; edition: 'original' | 'placement' | 'overhead' }) {
   const tuned = level >= 5;
+  const frameColor = edition === 'placement' ? '#5a9c91' : edition === 'overhead' ? '#be7957' : tuned ? '#4b8986' : '#8b777a';
   return <svg aria-hidden="true" data-testid="delta-workbench-art" className="absolute inset-0 -z-10 h-full w-full" viewBox="0 0 320 180" preserveAspectRatio="xMidYMid slice" shapeRendering="crispEdges">
     <ellipse cx="163" cy="157" rx="91" ry="9" fill="#25212a" opacity=".5"/>
     <path d="M60 111h168v9H60zm8 9h8v36h-8zm144 0h8v36h-8z" fill="#372a31"/>
@@ -78,14 +79,14 @@ function WorkshopProps({ level, fitting }: { level: number; fitting: boolean }) 
     <path d="M80 99h30v6H80zM84 93h22v6H84z" fill="#56787b"/>
     <path d="M91 95h8v2h-8z" fill="#c9d8c0"/>
     <path d="M125 100l26-18 4 4-26 18z" fill="#ae8d68"/>
-    <ellipse cx="160" cy="79" rx="13" ry="19" transform="rotate(52 160 79)" fill={tuned ? '#4b8986' : '#8b777a'} stroke="#302d37" strokeWidth="3"/>
+    <ellipse cx="160" cy="79" rx="13" ry="19" transform="rotate(52 160 79)" fill={frameColor} stroke="#302d37" strokeWidth="3"/>
     <path d="M150 75l18 9m-20-4l17 9m-9-19l-5 16m11-13l-5 16" stroke="#c5d5c1" strokeWidth="1.4"/>
     <path d="M186 93h22v12h-22z" fill="#654b45"/><path d="M189 95h16v2h-16z" fill="#cbb38a"/>
     {fitting && <g><rect x="176" y="67" width="39" height="17" rx="2" fill="#142a31"/><path d="M180 71h31v9h-31z" fill="#cba45b"/><path d="M184 74h23v3h-23z" fill="#29454c"/></g>}
   </svg>;
 }
 
-export function DeltaLocation({ art, title, detail, kit, pose, children, homeTier, titles = 0, workshopLevel, fitting = false }: {
+export function DeltaLocation({ art, title, detail, kit, pose, children, homeTier, titles = 0, workshopLevel, fitting = false, workshopEdition = 'original' }: {
   art: string;
   title: string;
   detail: string;
@@ -96,6 +97,7 @@ export function DeltaLocation({ art, title, detail, kit, pose, children, homeTie
   titles?: number;
   workshopLevel?: number;
   fitting?: boolean;
+  workshopEdition?: 'original' | 'placement' | 'overhead';
 }) {
   const frame = athleteFrame(heroArt(kit), pose);
   const furnished = homeTier !== undefined && homeTier < 2;
@@ -104,7 +106,7 @@ export function DeltaLocation({ art, title, detail, kit, pose, children, homeTie
     <div className="relative isolate min-h-[11rem] aspect-video overflow-hidden rounded-xl border border-[#e8a449]/30 bg-[#18252c]">
       {furnished ? <DeltaRoom tier={homeTier!} titles={titles} /> : <img className="absolute inset-0 -z-20 h-full w-full object-cover object-center [image-rendering:pixelated]" src={art} alt="" />}
       {advancedRoom && <FurnishedPlate tier={homeTier!} titles={titles} />}
-      {workshopLevel !== undefined && <WorkshopProps level={workshopLevel} fitting={fitting} />}
+      {workshopLevel !== undefined && <WorkshopProps level={workshopLevel} fitting={fitting} edition={workshopEdition} />}
       {!advancedRoom && workshopLevel === undefined && <div className="absolute inset-x-0 bottom-0 -z-10 h-2/5 bg-gradient-to-t from-[#0b141b]/70 to-transparent" />}
       <div aria-hidden="true" className="pointer-events-none absolute inset-0 rounded-xl border border-white/10" />
       <div aria-hidden="true" className="pointer-events-none absolute bottom-0 [image-rendering:pixelated] motion-safe:animate-[delta-breathe_3.8s_ease-in-out_infinite]"
