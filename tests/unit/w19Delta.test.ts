@@ -1,0 +1,146 @@
+import { describe, expect, it } from 'vitest';
+import {
+  advanceDelta, buyDeltaGear, cancelDeltaGear, canPlayChampion, chooseDeltaPerk,
+  collectDelta, createDelta, DELTA_CAP_MS, dismissDeltaChapter, effectiveAxes,
+  gearCost, gearLimit, improveDeltaAxis, improveDeltaHome, incomeCapacity, incomeRate,
+  pauseDeltaStudy, playDeltaMatch, startDeltaStudy, switchDeltaPartner,
+  type DeltaState,
+} from '../../src/experimental/w19/deltaEngine';
+import { DELTA_SAVE_KEY, deserializeDelta, serializeDelta } from '../../src/experimental/w19/deltaStorage';
+import { PRIMARY_SAVE_KEY, BACKUP_SAVE_KEY } from '../../src/adapters/storage/saveStorage';
+const T = 1765100000000;
+function strong(): DeltaState {
+  const s = createDelta(T);
+  return { ...s, athlete: { ...s.athlete, axes: { power: 30, agility: 30, control: 30 } } };
+}
+function firstWin(): DeltaState {
+  let s = strong();
+  for (let i = 0; i < 20 && !s.wins; i++) s = playDeltaMatch(s, false, 'balanced');
+  expect(s.wins).toBeGreaterThan(0);
+  return s;
+}
+function championWin(): DeltaState {
+  let s = firstWin();
+  for (let i = 0; i < 20 && !canPlayChampion(s); i++) s = playDeltaMatch(s, false, 'balanced');
+  expect(canPlayChampion(s)).toBe(true);
+  for (let i = 0; i < 20 && !s.cleared; i++) s = playDeltaMatch(s, true, 'balanced');
+  expect(s.cleared).toBe(1);
+  return s;
+}
+describe('W19 Delta isolated career', () => {
+  it('starts without income and cannot advance the champion through time or unqualified attempts', () => {
+    const s = createDelta(T);
+    expect(incomeRate(s)).toBe(0);
+    expect(playDeltaMatch(s,true,'balanced')).toBe(s);
+    const away = advanceDelta(s, T + 20 * DELTA_CAP_MS);
+    expect(away.matchSeq).toBe(0);
+    expect(away.bankCents).toBe(0);
+    expect(away.cleared).toBe(0);
+  });
+  it('earns income from real victories and collects each capped balance exactly once', () => {
+    const s = firstWin();
+    expect(incomeRate(s)).toBe(600);
+    const away = advanceDelta(s, T + 20 * DELTA_CAP_MS);
+    expect(away.bankCents).toBe(incomeCapacity(s));
+    expect(away.matchSeq).toBe(s.matchSeq);
+    expect(advanceDelta(away, T)).toBe(away);
+    expect(advanceDelta(away, away.clockMs)).toBe(away);
+    const collected = collectDelta(away);
+    expect(collected.athlete.economy.cashCents - away.athlete.economy.cashCents).toBe(away.bankCents);
+    expect(collectDelta(collected)).toBe(collected);
+    expect(advanceDelta(collected, away.clockMs).bankCents).toBe(0);
+    const restored = deserializeDelta(serializeDelta(collected));
+    expect(restored).toEqual(JSON.parse(JSON.stringify(collected)));
+    expect(collectDelta(restored!)).toBe(restored);
+  });
+  it('retains fractional income across ticks and discards excess at the cap', () => {
+    const s = firstWin();
+    let ticked = s;
+    for (let i = 1; i <= 360; i++) ticked = advanceDelta(ticked, T + i*10000);
+    expect(ticked.bankCents).toBe(incomeRate(s));
+    expect(ticked.bankCents).toBe(advanceDelta(s, T+3600000).bankCents);
+    expect(advanceDelta(ticked, T+100*DELTA_CAP_MS).incomeRemainder).toBe(0);
+  });
+  it('bulk purchases match individual purchases, retain current gear, and survive reload/cancel', () => {
+    const s = createDelta(T);
+    const bulk = buyDeltaGear(s,10);
+    let single = s;
+    for (let i=0;i<5;i++) single=buyDeltaGear(single,1);
+    expect(bulk.gearLevel).toBe(4);
+    expect(bulk.pending).toEqual(single.pending);
+    expect(bulk.athlete.economy.cashCents).toBe(single.athlete.economy.cashCents);
+    expect(bulk.athlete.equippedItems.racket).toBe(s.athlete.equippedItems.racket);
+    const restored = deserializeDelta(serializeDelta(bulk))!;
+    const installed = advanceDelta(restored,T+10000);
+    expect(installed.gearLevel).toBe(5);
+    expect(installed.pending).toBeNull();
+    expect(installed.athlete.equippedItems.racket).toBe('racket_balanced_hybrid');
+    expect(advanceDelta(installed,T+10000)).toBe(installed);
+    const cancelled = cancelDeltaGear(restored);
+    expect(cancelled.gearLevel).toBe(4);
+    expect(cancelled.athlete.economy.cashCents-restored.athlete.economy.cashCents).toBe(gearCost(4));
+    expect(cancelDeltaGear(cancelled)).toBe(cancelled);
+  });
+  it('runs independent study and fitting; paused study does not progress, completion pays once', () => {
+    let s = startDeltaStudy(buyDeltaGear(createDelta(T),10));
+    const xp = s.xp;
+    s = pauseDeltaStudy(s);
+    s = advanceDelta(s,T+30000);
+    expect(s.gearLevel).toBe(5);
+    expect(s.study?.remainingMs).toBe(30000);
+    expect(s.xp).toBe(xp);
+    s = pauseDeltaStudy(s);
+    s = advanceDelta(s,T+60000);
+    expect(s.xp).toBe(xp+12);
+    expect(s.study).toBeNull();
+    expect(advanceDelta(s,T+90000).xp).toBe(xp+12);
+  });
+  it('keeps the same deterministic trace for the same state, gate and tactic', () => {
+    const s = strong();
+    const a = playDeltaMatch(s,false,'net_pressure','patient_defense');
+    const b = playDeltaMatch(s,false,'net_pressure','patient_defense');
+    expect(a).toEqual(b);
+    expect(a.last?.match.events.length).toBeGreaterThan(0);
+    expect(a.matchSeq).toBe(1);
+  });
+  it('a real champion victory advances exactly one circuit and improves the future income and workshop', () => {
+    const s = championWin();
+    expect(s.last?.advanced).toBe(true);
+    expect(s.last?.match.winner).toBe('player_pair');
+    expect(s.localWins).toBe(0);
+    expect(incomeRate(s)).toBe(1200);
+    expect(gearLimit(s)).toBe(25);
+    expect(advanceDelta(s,T+DELTA_CAP_MS).cleared).toBe(1);
+    expect(deserializeDelta(serializeDelta(s))).not.toBeNull();
+  });
+  it('uses base attributes, charges learning once, preserves partner history and has free switching', () => {
+    const s = championWin();
+    const low = { ...s, athlete: { ...s.athlete, axes: { power: 4, agility: 4, control: 4 } }, gearLevel: 20, xp: 300 };
+    expect(effectiveAxes(low).control).toBeGreaterThan(4);
+    expect(chooseDeltaPerk(low,'control')).toBe(low);
+    const learned = chooseDeltaPerk({ ...s, xp: 300 },'power');
+    const other = chooseDeltaPerk(learned,'agility');
+    const back = chooseDeltaPerk(other,'power');
+    expect(back.xp).toBe(other.xp);
+    expect(back.equipped).toBe('power');
+    const p = Object.keys(s.athlete.partnerChemistry).find(id => id !== s.athlete.selectedPartnerId)!;
+    const swapped = switchDeltaPartner(s,p);
+    expect(swapped.athlete.story.pairHistory).toEqual(s.athlete.story.pairHistory);
+    expect(swapped.athlete.partnerChemistry).toEqual(s.athlete.partnerChemistry);
+  });
+  it('allows free progress from zero cash, retains base stats and preserves chapters', () => {
+    const initial = createDelta(T);
+    let s = { ...initial, athlete: { ...initial.athlete, economy: { ...initial.athlete.economy, cashCents: 0 } } };
+    expect(buyDeltaGear(s,1)).toBe(s);
+    expect(improveDeltaHome(s)).toBe(s);
+    s = advanceDelta(startDeltaStudy(s),T+30000);
+    expect(s.xp).toBe(initial.xp+12);
+    s = improveDeltaAxis({ ...s, xp: 100 },'power');
+    expect(s.athlete.axes.power).toBe(initial.athlete.axes.power+1);
+    s = dismissDeltaChapter(s);
+    expect(deserializeDelta(serializeDelta(s))?.seenChapters).toBe(1);
+    expect(DELTA_SAVE_KEY).not.toBe(PRIMARY_SAVE_KEY);
+    expect(DELTA_SAVE_KEY).not.toBe(BACKUP_SAVE_KEY);
+    expect(deserializeDelta(serializeDelta(s).replace('checksum','invalid'))).toBeNull();
+  });
+});
