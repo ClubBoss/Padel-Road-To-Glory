@@ -2,7 +2,7 @@ import { advancePlaybackPoint, highlightPoints, nextPlaybackPoint } from '../../
 import { Info } from 'lucide-react';
 import { RallyCourt } from './RallyCourt';
 import { soundFx } from '../../adapters/audio/soundFx';
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { cupName,cupRoundName,cupRoundCount,type CupReceipt } from '../../core/match/regionalCup';
 import type { CareerMatchReceipt } from '../../core/match/localLeague';
 import { formatCashCents } from '../../core/economy/ledger';
@@ -21,6 +21,19 @@ export function PracticeMatchView({ match, kitStage, reducedMotion, onClose, rec
   const [holding, setHolding] = useState(false);
   const highlights = highlightMode ? highlightPoints(match.events) : null;
   const done = shown >= match.events.length;
+  const titleRef = useRef<HTMLHeadingElement>(null);
+  const resultRef = useRef<HTMLHeadingElement>(null);
+  const jumpedToResult = useRef(false);
+  useLayoutEffect(() => {
+    window.scrollTo({ top: 0, behavior: 'instant' });
+    titleRef.current?.focus({ preventScroll: true });
+  }, []);
+  useLayoutEffect(() => {
+    if (!done || !jumpedToResult.current) return;
+    jumpedToResult.current = false;
+    resultRef.current?.scrollIntoView({ block: 'center', behavior: 'instant' });
+    resultRef.current?.focus({ preventScroll: true });
+  }, [done]);
   const upcoming = match.events[shown];
   const stroke = upcoming?.rally?.strokes[step];
   const activeStroke = !done && !holding && (playing || step > 0) ? stroke : undefined;
@@ -43,7 +56,7 @@ export function PracticeMatchView({ match, kitStage, reducedMotion, onClose, rec
     const timer = window.setTimeout(() => {
       if (document.hidden) return;
       playedCue.current = cue;
-      soundFx.playTone(holding ? 'point' : activeStroke?.shot === 'glass_return' ? 'glass' : 'racket');
+      soundFx.playTone(holding ? 'point' : 'racket');
     }, holding ? 0 : 106 / speed);
     return () => window.clearTimeout(timer);
   }, [activeStroke, event, holding, playing, shown, speed, step]);
@@ -88,7 +101,7 @@ export function PracticeMatchView({ match, kitStage, reducedMotion, onClose, rec
     <section className="flex flex-col gap-3 px-3 py-3 text-[#F5EFE6]" data-testid="practice-match">
       <div className="flex items-center justify-between gap-2">
         <div className="min-w-0">
-          <h2 className="text-base font-bold">{cupReceipt ? cupName(cupReceipt.tier)+' - '+cupRoundName(cupReceipt.tier,cupReceipt.round) : receipt ? (receipt.competitionName ?? 'Local league') : 'Club practice'}</h2>
+          <h2 ref={titleRef} tabIndex={-1} className="text-base font-bold">{cupReceipt ? cupName(cupReceipt.tier)+' - '+cupRoundName(cupReceipt.tier,cupReceipt.round) : receipt ? (receipt.competitionName ?? 'Local league') : 'Club practice'}</h2>
           {match.plan && <p className="text-xs text-[var(--padel-muted)]">Plan: {match.plan.replaceAll('_', ' ')}</p>}
         </div>
         <div className="flex items-center gap-1 shrink-0">
@@ -124,11 +137,11 @@ export function PracticeMatchView({ match, kitStage, reducedMotion, onClose, rec
         <button type="button" className={buttonStyle} onClick={() => setPlaying(v => !v)}>{playing ? 'Pause' : 'Play'}</button>
         <button type="button" className={buttonStyle} onClick={() => { setPlaying(false); setHolding(false); setStep(0); setShown(n => advancePlaybackPoint(n, match.events.length, highlights)); }}>{highlightMode ? 'Next highlight' : 'Next point'}</button>
         <button type="button" className={buttonStyle + ' min-w-[44px]'} onClick={() => setSpeed(s => s === 1 ? 2 : s === 2 ? 4 : 1)} aria-label={'Playback speed ' + speed + 'x'}>{speed}x</button>
-        <button type="button" className={buttonStyle} onClick={() => { setPlaying(false); setHolding(false); setStep(0); setShown(match.events.length); }}>See result</button>
+        <button type="button" className={buttonStyle} onClick={() => { jumpedToResult.current = true; setPlaying(false); setHolding(false); setStep(0); setShown(match.events.length); }}>See result</button>
       </div>}
       <div className="flex items-center gap-1" role="group" aria-label="Playback mode"><button type="button" aria-pressed={!highlightMode} onClick={() => restart(false)} className={buttonStyle + (!highlightMode ? ' border-[#E8A449]' : '')}>Full set</button><button type="button" aria-pressed={highlightMode} onClick={() => restart(true)} className={buttonStyle + (highlightMode ? ' border-[#E8A449]' : '')}>Key points</button><span className="text-xs text-[#B5ABA0] ml-auto">{highlightMode ? (highlights?.length ?? 0) + ' highlights' : 'Every point'}</span></div>
       {done ? <div className="rounded-xl bg-[#1C1929] p-3">
-        <h3 className="font-bold text-lg">{match.winner === 'player_pair' ? 'Set won!' : 'Set lost'}</h3>
+        <h3 ref={resultRef} tabIndex={-1} className="font-bold text-lg">{match.winner === 'player_pair' ? 'Set won!' : 'Set lost'}</h3>
         <p className="text-sm">Points won: {won}/{shown}. Your unforced errors: {errors}.</p>
         <div className="grid grid-cols-3 gap-1 mt-2 text-center text-xs" data-testid="match-insights"><div className="rounded-lg bg-[#13111B] p-2"><strong className="block text-lg">{winners.length}</strong>Winners</div><div className="rounded-lg bg-[#13111B] p-2"><strong className="block text-lg">{longWon}/{longRallies.length}</strong>Long rallies</div><div className="rounded-lg bg-[#13111B] p-2"><strong className="block text-lg">{perkCount}</strong>Perks</div></div>
         <p className="text-xs text-[#B5ABA0] mt-2">Team coverage boosts: {teamCovers}. Side gaps: {teamGaps}.</p>

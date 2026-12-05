@@ -248,6 +248,7 @@ try {
   await page.getByTestId('start-practice-match').click();
   const match = page.getByTestId('practice-match');
   await match.waitFor();
+  assert.ok(await page.evaluate(() => window.scrollY < 2), 'Live match starts at the score');
   await page.getByTestId('rally-court').locator('animateMotion').first().waitFor({ state:'attached' });
   await page.getByTestId('rally-court').locator('[data-pose="serve"], [data-pose="swing"], [data-pose="overhead"]').first().waitFor({ state:'attached' });
   await page.screenshot({ path: evidence + '/match-live-393.png' });
@@ -469,6 +470,15 @@ try {
   await journal.waitFor();
   await page.screenshot({path:evidence + '/14-home-journey.png',fullPage:true});
   await audit('home');
+  for (const width of [320, 375, 393, 430]) {
+    await page.setViewportSize({ width, height: 852 });
+    for (const label of ['Use the bed', 'Open the racket rack', 'Open the tactics desk', 'Open the sports bag']) {
+      const box = await page.getByRole('button', { name: label, exact: true }).boundingBox();
+      assert.ok(box && box.width >= 44 && box.height >= 44 && box.x >= 0 && box.x + box.width <= width + 1, label);
+    }
+    assert.equal(await page.evaluate(() => document.documentElement.scrollWidth > innerWidth + 1), false);
+  }
+  await page.setViewportSize({ width: 393, height: 852 });
   // Complete the signed second season using the adaptive plan, and verify its persisted payout.
   await page.locator('nav[aria-label="Primary navigation"]').getByRole('button',{name:/Court/i}).click();
   for(let i=0;i<2;i++){
