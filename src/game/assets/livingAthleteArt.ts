@@ -5,7 +5,8 @@ export const FEET_Y = 46;
 
 const PEOPLE = ['hero', 'hero_club', 'hero_pro', 'mateo', 'sofia', 'lucas', 'elena', 'rival_a', 'rival_b'] as const;
 const POSES = ['idle', 'ready', 'rear', 'step', 'swing', 'overhead', 'celebrate', 'reset',
-  'barista', 'lift', 'run', 'eat', 'rest', 'study', 'run_stride', 'work_reach', 'lift_high', 'eat_sip', 'stretch'] as const;
+  'barista', 'lift', 'run', 'eat', 'rest', 'study', 'run_stride', 'work_reach', 'lift_high', 'eat_sip', 'stretch',
+  'breathe', 'volley', 'lob', 'glass', 'serve', 'rest_breathe', 'wave'] as const;
 
 export type AthleteArt = typeof PEOPLE[number];
 export type AthletePose = typeof POSES[number];

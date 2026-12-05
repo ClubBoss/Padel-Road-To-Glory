@@ -1,4 +1,4 @@
-import { activityDurationSec, computeExpectedWorkPayCents } from '../../../core/engine';
+import { canStartActivity, activityDurationSec, computeExpectedWorkPayCents } from '../../../core/engine';
 import { ArrowRight, Check, Dumbbell, Moon, Package, ShoppingBag, Utensils } from 'lucide-react';
 import { useGameStore } from '../../../application/store/gameStore';
 import { ACTIVITIES_CATALOG, EQUIPMENT_CATALOG } from '../../../content/catalogs/gameCatalog';
@@ -204,6 +204,7 @@ export function RoomObjectSheet({
         {meta.actions.map((actId) => {
           const act = ACTIVITIES_CATALOG[actId];
           if (!act) return null;
+          const gate = isBusy ? { allowed: state.activityQueue.length < 2 } : canStartActivity(state, actId);
           const Icon =
             act.category === 'rest'
               ? Moon
@@ -214,8 +215,9 @@ export function RoomObjectSheet({
             <button
               key={act.id}
               type="button"
+              disabled={!gate.allowed}
               onClick={() => triggerAct(act.id)}
-              className="min-h-[46px] px-3.5 py-2 rounded-xl bg-[#232032] hover:bg-[#2F2A45] text-left flex items-center justify-between gap-2 transition-colors"
+              className="min-h-[46px] px-3.5 py-2 rounded-xl bg-[#232032] hover:bg-[#2F2A45] disabled:opacity-60 text-left flex items-center justify-between gap-2 transition-colors"
             >
               <div className="flex items-center gap-2 min-w-0">
                 <Icon className="w-4 h-4 text-[#E8A449] shrink-0" aria-hidden="true" />

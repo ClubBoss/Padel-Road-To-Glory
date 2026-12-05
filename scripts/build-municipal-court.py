@@ -30,6 +30,20 @@ for left, right in ((39, 103), (108, 191), (196, 260)):
     draw.line((left, 51, right, 51), fill="#554351")
     draw.rectangle((left - 4, 73, right + 4, 76), fill="#d29670")
 
+# Warm light on the masonry, cooler corners below the exposed trusses.
+light = Image.new("RGBA", art.size)
+light_draw = ImageDraw.Draw(light)
+for left, right in ((38, 105), (108, 192), (195, 262)):
+    light_draw.polygon(((left, 74), (right, 74), (right + 13, 116), (left + 19, 116)),
+                       fill=(251, 176, 98, 38))
+art.paste(light, mask=light.getchannel("A"))
+for x in (8, 267):
+    draw.rectangle((x, 43, x + 23, 70), fill="#513743")
+    draw.rectangle((x + 2, 45, x + 21, 67), fill="#293e4a")
+    draw.rectangle((x + 5, 49, x + 18, 51), fill="#cea27a")
+    draw.line(((x + 9, 61), (x + 16, 54), (x + 18, 57), (x + 13, 63)), fill="#72b0a3", width=2)
+    draw.line((x + 9, 61, x + 6, 64), fill="#dac399", width=2)
+
 for y in (5, 18):
     draw.rectangle((0, y, 299, y + 6), fill="#3c303c")
     draw.line((0, y, 299, y), fill="#986d5c")
@@ -44,6 +58,14 @@ for x in (74, 150, 226):
 draw.polygon(((0, 107), (299, 107), (299, 329), (0, 329)), fill="#523e45")
 for y in range(119, 330, 12):
     draw.line((0, y, 299, y), fill="#695049")
+for side in (-1, 1):
+    for offset in (10, 30, 51):
+        x = 150 + side * (75 + offset)
+        end_x = 150 + side * (130 + offset)
+        draw.line((x, 113, end_x, 329), fill="#44343d")
+    for x in [11, 289] if side == 1 else [29, 271]:
+        draw.rectangle((x - 2, 140, x + 2, 204), fill="#8d6555")
+        draw.line((x + 2, 145, x + 2, 201), fill="#c68c68")
 draw.polygon(((83, 98), (217, 98), (294, 294), (6, 294)), fill="#0e292f")
 draw.polygon(((88, 102), (212, 102), (280, 282), (20, 282)), fill="#28636a")
 for y in range(103, 282):
@@ -65,6 +87,11 @@ for glass in [((25, 234), (87, 77), (87, 104), (25, 278)),
 for x in (87, 113, 150, 187, 213):
     draw.line((x, 77, x, 102), fill="#385258", width=2)
     draw.line((x + 1, 80, x + 1, 97), fill="#84a8a1")
+reflection = Image.new("RGBA", art.size)
+reflection_draw = ImageDraw.Draw(reflection)
+reflection_draw.polygon(((31, 244), (72, 132), (76, 128), (35, 247)), fill=(196, 228, 200, 66))
+reflection_draw.polygon(((269, 248), (228, 138), (224, 135), (266, 252)), fill=(198, 224, 202, 53))
+art.paste(reflection, mask=reflection.getchannel("A"))
 for left, right, top, base in [(71, 229, 118, 147), (50, 250, 170, 206), (25, 275, 232, 282)]:
     for x in (left, right):
         draw.line((x, top, x, base), fill="#233a43", width=3)
@@ -82,6 +109,10 @@ for x in (8, 247):
     draw.rectangle((x + 4, 119, x + 7, 126), fill="#272a35")
     draw.rectangle((x + 36, 119, x + 39, 126), fill="#272a35")
     draw.rectangle((x, 111, x + 44, 115), fill="#b08060")
+for x in (9, 273):
+    draw.rectangle((x, 198, x + 14, 213), fill="#302d3a")
+    draw.rectangle((x + 2, 199, x + 12, 209), fill="#39646b")
+    draw.rectangle((x + 3, 199, x + 11, 201), fill="#88a89e")
 for x in (25, 267):
     draw.rectangle((x, 303, x + 17, 321), fill="#342f3a")
     draw.rectangle((x + 2, 302, x + 15, 308), fill="#b07660")

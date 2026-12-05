@@ -249,7 +249,7 @@ try {
   const match = page.getByTestId('practice-match');
   await match.waitFor();
   await page.getByTestId('rally-court').locator('animateMotion').first().waitFor({ state:'attached' });
-  await page.getByTestId('rally-court').locator('[data-pose="swing"], [data-pose="overhead"]').first().waitFor({ state:'attached' });
+  await page.getByTestId('rally-court').locator('[data-pose="serve"], [data-pose="swing"], [data-pose="overhead"]').first().waitFor({ state:'attached' });
   await page.screenshot({ path: evidence + '/match-live-393.png' });
   await page.getByRole('button', { name: 'Pause', exact: true }).click();
   await page.getByRole('button', { name: 'Next point', exact: true }).click();

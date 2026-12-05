@@ -44,7 +44,7 @@ export function PracticeMatchView({ match, kitStage, reducedMotion, onClose, rec
       if (document.hidden) return;
       playedCue.current = cue;
       soundFx.playTone(holding ? 'point' : activeStroke?.shot === 'glass_return' ? 'glass' : 'racket');
-    }, holding ? 0 : 62 / speed);
+    }, holding ? 0 : 106 / speed);
     return () => window.clearTimeout(timer);
   }, [activeStroke, event, holding, playing, shown, speed, step]);
   const restart = (keyPoints: boolean) => { playedCue.current = undefined; setHighlightMode(keyPoints); setShown(0); setStep(0); setHolding(false); setPlaying(!reducedMotion); };
@@ -96,27 +96,19 @@ export function PracticeMatchView({ match, kitStage, reducedMotion, onClose, rec
             <summary aria-label="Match rules" title="Match rules" className="padel-control">
               <Info size={17} aria-hidden="true"/>
             </summary>
-            <p>Short set to 4, golden point, tiebreak at 4-4. {receipt || cupReceipt ? 'Result saved before playback.' : 'No career rewards.'}</p>
+            <p>Short set to 4, golden point, tiebreak at 4-4. Key points skips playback of ordinary points and counts them in the score. {receipt || cupReceipt ? 'Result saved before playback.' : 'No career rewards.'}</p>
           </details>
           <button type="button" onClick={onClose} className={buttonStyle}>Formation</button>
         </div>
       </div>
-      <div className="flex items-center gap-1" role="group" aria-label="Playback mode"><button type="button" aria-pressed={!highlightMode} onClick={() => restart(false)} className={buttonStyle + (!highlightMode ? ' border-[#E8A449]' : '')}>Full set</button><button type="button" aria-pressed={highlightMode} onClick={() => restart(true)} className={buttonStyle + (highlightMode ? ' border-[#E8A449]' : '')}>Key points</button><span className="text-xs text-[#B5ABA0] ml-auto">{highlightMode ? (highlights?.length ?? 0) + ' highlights' : 'Every point'}</span></div>
-      {highlightMode && <p className="text-xs text-[#C6BCB0]">Ordinary points are skipped; the score still includes every recorded point.</p>}
       <div className="match-scoreboard">
         <div className="match-score match-score-home"><div className="text-xs">Your pair</div>
           <div className="text-2xl font-bold font-mono-nums">{score.gamesPlayer} <span className="text-base">{score.pointDisplayPlayer}</span></div></div>
         <div className="match-score match-score-away"><div className="text-xs">{match.opponentName}</div>
           <div className="text-2xl font-bold font-mono-nums">{score.gamesOpponent} <span className="text-base">{score.pointDisplayOpponent}</span></div></div>
       </div>
-      {!done && <div className="flex flex-wrap gap-1.5" role="group" aria-label="Playback controls">
-        <button type="button" className={buttonStyle} onClick={() => setPlaying(v => !v)}>{playing ? 'Pause' : 'Play'}</button>
-        <button type="button" className={buttonStyle} onClick={() => { setPlaying(false); setHolding(false); setStep(0); setShown(n => advancePlaybackPoint(n, match.events.length, highlights)); }}>{highlightMode ? 'Next highlight' : 'Next point'}</button>
-        <button type="button" className={buttonStyle + ' min-w-[44px]'} onClick={() => setSpeed(s => s === 1 ? 2 : s === 2 ? 4 : 1)} aria-label={'Playback speed ' + speed + 'x'}>{speed}x</button>
-        <button type="button" className={buttonStyle} onClick={() => { setPlaying(false); setHolding(false); setStep(0); setShown(match.events.length); }}>See result</button>
-      </div>}
       <div className="rounded-2xl overflow-hidden border border-[#7AB8EC]/25 bg-[#141826]">
-        <RallyCourt stroke={activeStroke} point={shown} step={step} moving={playing} speed={speed} reducedMotion={reducedMotion}
+        <RallyCourt stroke={activeStroke} nextStroke={upcoming?.rally?.strokes[step + 1]} point={shown} step={step} moving={playing} speed={speed} reducedMotion={reducedMotion}
           kitStage={kitStage} playerSide={match.playerSide} leftName={leftName} rightName={rightName} rivalNames={rivalNames} result={event}/>
         <div className="p-3 min-h-[82px]" aria-live={playing ? 'off' : 'polite'}>
           <div className="text-xs text-[#B5ABA0]">Point {shown}/{match.events.length} {score.isTieBreak ? ' - Tiebreak' : ''}{activeStroke ? ' | Shot ' + (step + 1) + '/' + upcoming?.rally?.strokes.length : ''}</div>
@@ -128,6 +120,13 @@ export function PracticeMatchView({ match, kitStage, reducedMotion, onClose, rec
           {!activeStroke && event?.perkActivation && <p className="text-xs text-[#E8A449]">{event.perkActivation.perkId.replace('perk_', '').replaceAll('_', ' ')}: chance boosted{event.perkActivation.synergyId==='recovery_reset'?' + Recovery & Reset':''}</p>}
         </div>
       </div>
+      {!done && <div className="flex flex-wrap gap-1.5" role="group" aria-label="Playback controls">
+        <button type="button" className={buttonStyle} onClick={() => setPlaying(v => !v)}>{playing ? 'Pause' : 'Play'}</button>
+        <button type="button" className={buttonStyle} onClick={() => { setPlaying(false); setHolding(false); setStep(0); setShown(n => advancePlaybackPoint(n, match.events.length, highlights)); }}>{highlightMode ? 'Next highlight' : 'Next point'}</button>
+        <button type="button" className={buttonStyle + ' min-w-[44px]'} onClick={() => setSpeed(s => s === 1 ? 2 : s === 2 ? 4 : 1)} aria-label={'Playback speed ' + speed + 'x'}>{speed}x</button>
+        <button type="button" className={buttonStyle} onClick={() => { setPlaying(false); setHolding(false); setStep(0); setShown(match.events.length); }}>See result</button>
+      </div>}
+      <div className="flex items-center gap-1" role="group" aria-label="Playback mode"><button type="button" aria-pressed={!highlightMode} onClick={() => restart(false)} className={buttonStyle + (!highlightMode ? ' border-[#E8A449]' : '')}>Full set</button><button type="button" aria-pressed={highlightMode} onClick={() => restart(true)} className={buttonStyle + (highlightMode ? ' border-[#E8A449]' : '')}>Key points</button><span className="text-xs text-[#B5ABA0] ml-auto">{highlightMode ? (highlights?.length ?? 0) + ' highlights' : 'Every point'}</span></div>
       {done ? <div className="rounded-xl bg-[#1C1929] p-3">
         <h3 className="font-bold text-lg">{match.winner === 'player_pair' ? 'Set won!' : 'Set lost'}</h3>
         <p className="text-sm">Points won: {won}/{shown}. Your unforced errors: {errors}.</p>

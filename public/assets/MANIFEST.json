@@ -62,9 +62,9 @@
       "id": "w08_living_athletes",
       "type": "pixel-art-png-atlas",
       "path": "/assets/w08/athletes.png",
-      "width": 912,
+      "width": 1248,
       "height": 468,
-      "source": "Hand-authored pixel shapes and palettes in scripts/build-living-athlete-art.py; 19 poses by 9 identities",
+      "source": "Hand-authored pixel shapes and palettes in scripts/build-living-athlete-art.py; 26 poses by 9 identities",
       "license": "Original project art"
     },
     {

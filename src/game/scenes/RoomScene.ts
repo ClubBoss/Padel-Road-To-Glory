@@ -24,6 +24,9 @@ const LOCATIONS = {
 } as const;
 
 const ATHLETE_TEXTURE = 'living-athlete';
+const RACKET_TRIM = {
+  starter: 0x9fadc1, light_control: 0x8df3d3, balanced_hybrid: 0xf9be68, heavy_power: 0xf4866f,
+};
 
 export class RoomScene extends Phaser.Scene {
   private unsubscribe?: () => void;
@@ -48,6 +51,13 @@ export class RoomScene extends Phaser.Scene {
   private homeShadow!: Phaser.GameObjects.Ellipse;
   private followBgImg!: Phaser.GameObjects.Image;
   private followHero!: Phaser.GameObjects.Sprite;
+  private scenePartner!: Phaser.GameObjects.Sprite;
+  private roomDetails!: Phaser.GameObjects.Graphics;
+  private courtBall!: Phaser.GameObjects.Arc;
+  private racketTrim!: Phaser.GameObjects.Rectangle;
+  private travelOrigin?: { x: number; y: number };
+  private homeTarget = { x: 304, y: 360 };
+  private decorationKey = '';
   private followShadow!: Phaser.GameObjects.Ellipse;
   private eveningTint!: Phaser.GameObjects.Rectangle;
   private careerDisplay!: Phaser.GameObjects.Graphics;
@@ -89,12 +99,14 @@ export class RoomScene extends Phaser.Scene {
       .setOrigin(0.5, 0.5)
       .setDepth(10);
     this.roomContainer.add(this.shell);
+    this.roomDetails = this.add.graphics();
+    this.roomContainer.add(this.roomDetails);
 
     // 2. Wall-mounted Padel Racket Rack on upper-left solid wall (clear of window curtains)
     this.racketRackImg = this.add
       .image(170, 141, this.procTextures.racketWall.starter)
       .setOrigin(0.5, 0.5)
-      .setScale(1.06)
+      .setScale(1.28)
       .setDepth(18);
     this.roomContainer.add(this.racketRackImg);
 
@@ -157,7 +169,10 @@ export class RoomScene extends Phaser.Scene {
     this.followBgImg = this.add.image(STAGE_W / 2, STAGE_H / 2, 'w08_cafe');
     this.followShadow = this.add.ellipse(216, 363, 46, 12, 0x16252c, 0.55);
     this.followHero = this.add.sprite(216, 363, ATHLETE_TEXTURE).setOrigin(0.5, FEET_Y / FRAME_HEIGHT).setScale(2.05);
-    this.followContainer.add([this.followBgImg, this.followShadow, this.followHero]);
+    this.scenePartner = this.add.sprite(217, 210, ATHLETE_TEXTURE).setOrigin(.5, FEET_Y / FRAME_HEIGHT).setScale(1.55);
+    this.courtBall = this.add.circle(0, 0, 4, 0xefeb91).setStrokeStyle(1, 0x242f33);
+    this.racketTrim = this.add.rectangle(0, 0, 7, 3, RACKET_TRIM.starter);
+    this.followContainer.add([this.followBgImg, this.scenePartner, this.followShadow, this.followHero, this.racketTrim, this.courtBall]);
 
     this.isReady = true;
     this.unsubscribe = gameBridge.subscribeRoomSnapshot((snap) => {
@@ -212,9 +227,48 @@ export class RoomScene extends Phaser.Scene {
     this.decorImg.setTexture(snap.decorSprite);
     this.parcelImg.setVisible(snap.hasActiveDelivery);
     this.parcelHotspot.input!.enabled = snap.hasActiveDelivery;
+    const decorationKey = [snap.home, snap.bedTier, snap.trainingGearTier, snap.deskTier,
+      snap.leaguePlayed, snap.careerSeasons, snap.careerMedals, snap.regionalTitles, snap.eliteTitles].join(':');
+    if (this.decorationKey !== decorationKey) {
+      this.decorationKey = decorationKey;
+      this.drawRoomDetails(snap);
+    }
+
+    const isEvening = snap.clockHour >= 19 || snap.clockHour < 6;
+    this.eveningTint.setAlpha(isEvening ? 0.14 : 0.04);
+    this.updateVenue(snap);
+  }
+
+  private drawRoomDetails(snap: RoomSceneSnapshot): void {
+    const detail = this.roomDetails.clear();
+    if (snap.home === 'spare_room') {
+      detail.fillStyle(0x463a45, .76).fillRect(345, 168, 48, 33);
+      detail.fillStyle(0x624f54).fillRect(349, 171, 39, 9).fillRect(355, 181, 27, 15);
+      detail.fillStyle(0x916b52).fillRect(362, 177, 15, 4);
+    } else {
+      const loft = snap.home === 'loft';
+      detail.fillStyle(loft ? 0x963e35 : 0x456064, .88)
+        .fillPoints([[110, 374], [337, 374], [367, 415], [88, 415]]
+          .map(([x, y]) => new Phaser.Math.Vector2(x, y)), true);
+      detail.fillStyle(loft ? 0xe6aa6a : 0x92b6a7, .8)
+        .fillRect(109, 380, 232, 3).fillRect(98, 406, 257, 3);
+      if (loft) detail.fillStyle(0xd49560, .75).fillRect(218, 387, 19, 15).fillRect(226, 383, 4, 23);
+    }
+    if (snap.trainingGearTier === 2) {
+      detail.fillStyle(0x1d3842).fillRect(347, 347, 71, 35);
+      detail.fillStyle(0x73a99d).fillRect(347, 347, 71, 3).fillRect(347, 378, 71, 3);
+    }
+    if (snap.deskTier === 2) {
+      detail.fillStyle(0x352732).fillRect(438, 217, 65, 43);
+      detail.fillStyle(0xb88759).fillRect(441, 220, 59, 37);
+      detail.fillStyle(0x436b65).fillRect(444, 223, 53, 31);
+      detail.lineStyle(2, 0xa9c5ae).strokeRect(454, 228, 32, 20).lineBetween(470, 228, 470, 248);
+    }
+
     this.careerDisplay.clear();
     if (snap.leaguePlayed > 0) {
-      // Original pixel-style achievement shelf; only earned milestones are displayed.
+      // The display only contains items represented by career state.
+      this.careerDisplay.fillStyle(0x302839, .78).fillRect(222, 103, 58, 32);
       this.careerDisplay.fillStyle(0x443744).fillRect(225, 128, 54, 4);
       if (snap.careerSeasons > 0) {
         this.careerDisplay.fillStyle(0x926c4c).fillRect(245, 114, 8, 13);
@@ -239,9 +293,9 @@ export class RoomScene extends Phaser.Scene {
       }
     }
 
-    const isEvening = snap.clockHour >= 19 || snap.clockHour < 6;
-    this.eveningTint.setAlpha(isEvening ? 0.14 : 0.04);
+  }
 
+  private updateVenue(snap: RoomSceneSnapshot): void {
     const location = snap.activeLocation;
     const isAway = Boolean(snap.activeCategory && location !== 'home');
     const following = isAway && location !== 'home' && snap.cameraMode === 'follow_athlete';
@@ -253,10 +307,12 @@ export class RoomScene extends Phaser.Scene {
     this.heroImg.setVisible(!isAway);
     this.homeShadow.setVisible(!isAway && snap.activeCategory !== 'rest');
 
-    const poseKey = [snap.activeActivityId, snap.cameraMode, snap.kitStage, snap.reducedMotion].join(':');
+    this.racketTrim.setFillStyle(RACKET_TRIM[snap.racketStyle]);
+    const poseKey = [snap.activeActivityId, snap.cameraMode, snap.kitStage, snap.scenePartner, snap.reducedMotion].join(':');
     if (poseKey === this.lastPoseKey) return;
     this.lastPoseKey = poseKey;
     this.poseTime = 0;
+    const oldPosition = { x: this.heroImg.x, y: this.heroImg.y };
 
     if (following) {
       const scene = LOCATIONS[location];
@@ -267,11 +323,11 @@ export class RoomScene extends Phaser.Scene {
       this.followHero.setPosition(academy?274:arena?310:scene.x,academy||arena?388:scene.y);
       this.followShadow.setPosition(this.followHero.x,this.followHero.y);
       this.frames = snap.activeCategory === 'food' ? ['eat', 'eat_sip']
-        : snap.activeActivityId === 'rest_club_social' ? ['idle']
+        : snap.activeActivityId === 'rest_club_social' ? ['idle', 'wave', 'breathe']
         : snap.activeCategory === 'rest' ? ['stretch', 'idle'] : scene.frames;
     } else if (snap.activeCategory === 'rest') {
       this.heroImg.setPosition(151, 310);
-      this.frames = ['rest'];
+      this.frames = ['rest', 'rest_breathe'];
     } else if (snap.activeCategory === 'food') {
       this.heroImg.setPosition(308, 365);
       this.frames = ['eat', 'eat_sip'];
@@ -280,18 +336,49 @@ export class RoomScene extends Phaser.Scene {
       this.frames = ['ready', 'swing', 'reset'];
     } else if (snap.activeCategory === 'training') {
       this.heroImg.setPosition(390, 360);
-      this.frames = ['study', 'idle'];
+      this.frames = snap.activeActivityId === 'train_strength_circuit'
+        ? ['lift', 'lift_high'] : ['study', 'breathe'];
     } else {
       this.heroImg.setPosition(304, 360);
-      this.frames = ['idle'];
+      this.frames = ['idle', 'breathe'];
     }
-    this.homeShadow.setPosition(this.heroImg.x, this.heroImg.y);
+    this.homeTarget = { x: this.heroImg.x, y: this.heroImg.y };
+    this.travelOrigin = !isAway && !snap.reducedMotion && !this.systemMotion.matches
+      && (oldPosition.x !== this.homeTarget.x || oldPosition.y !== this.homeTarget.y)
+      ? oldPosition : undefined;
+    this.scenePartner.setVisible(following && snap.scenePartner !== null);
     this.drawPose(snap.kitStage, 0);
   }
 
   private drawPose(kitStage: number, index: number): void {
     const sprite = this.followContainer.visible ? this.followHero : this.heroImg;
-    const pose = this.frames[index] ?? 'idle';
+    const walking = this.travelOrigin && this.poseTime < 520;
+    const pose = walking ? (this.poseTime < 260 ? 'run_stride' : 'run') : this.frames[index] ?? 'idle';
+    if (!this.followContainer.visible) {
+      const mix = Math.min(1, this.poseTime / 520);
+      const origin = walking ? this.travelOrigin ?? this.homeTarget : this.homeTarget;
+      this.heroImg.setPosition(
+        origin.x + (this.homeTarget.x - origin.x) * mix,
+        origin.y + (this.homeTarget.y - origin.y) * mix,
+      );
+      this.homeShadow.setPosition(this.heroImg.x, this.heroImg.y);
+    }
+    const snap = this.latestSnapshot;
+    if (snap?.scenePartner && this.scenePartner.visible) {
+      const partnerPose = snap.activeCategory === 'rest' ? (index === 0 ? 'wave' : 'idle') : index === 0 ? 'swing' : 'ready';
+      this.scenePartner.setFrame(athleteFrame(snap.scenePartner, partnerPose).index);
+    }
+    const drilling = this.followContainer.visible && snap?.activeLocation === 'court' && snap.activeCategory === 'training';
+    const courtDrill = drilling && snap.activeActivityId !== COASTAL_EXCHANGE && snap.activeActivityId !== ARENA_EXCHANGE;
+    this.courtBall.setVisible(courtDrill);
+    this.racketTrim.setVisible(drilling && (pose === 'ready' || pose === 'swing' || pose === 'step'));
+    this.racketTrim.setPosition(this.followHero.x + (pose === 'swing' ? 35 : pose === 'step' ? 20 : 26),
+      this.followHero.y - (pose === 'swing' ? 58 : 53));
+    if (courtDrill) {
+      const t = ((this.poseTime + 720) % 1080) / 1080;
+      const flight = Math.sin(Math.PI * t);
+      this.courtBall.setPosition(this.followHero.x + 24 - 60 * flight, this.followHero.y - 36 - 160 * flight);
+    }
     const frame = athleteFrame(heroArt(kitStage), pose).index;
     if (String(sprite.frame.name) !== String(frame)) sprite.setFrame(frame);
     if (this.game.canvas.dataset.athletePose !== pose) this.game.canvas.dataset.athletePose = pose;
@@ -299,8 +386,9 @@ export class RoomScene extends Phaser.Scene {
 
   update(_time: number, delta: number): void {
     const snap = this.latestSnapshot;
-    if (!this.isReady || !this.sys.isActive() || !snap || this.frames.length < 2) return;
+    if (!this.isReady || !this.sys.isActive() || !snap) return;
     const still = snap.reducedMotion || this.systemMotion.matches;
+    if (still) this.travelOrigin = undefined;
     this.poseTime = still ? 0 : this.poseTime + delta;
     this.drawPose(snap.kitStage, Math.floor(this.poseTime / 360) % this.frames.length);
   }
