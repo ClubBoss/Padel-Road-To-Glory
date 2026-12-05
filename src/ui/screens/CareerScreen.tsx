@@ -1,6 +1,7 @@
 import { Sponsorship } from '../components/Sponsorship';
 import { activityDurationSec, canStartActivity } from '../../core/engine';
 import { canPlayLocalFixture, needsSeasonPreparation, leagueSeason, LOCAL_FIXTURES, nextLocalFixture, type CareerMatchReceipt } from '../../core/match/localLeague';
+import { diagnoseMatchDefeat, getCircuitRivalLadder, getRivalProfile } from '../../core/match/rivalProfiles';
 import { RegionalCup } from '../components/RegionalCup';
 import type { CupReceipt } from '../../core/match/regionalCup';
 import { MatchPreparation } from '../components/MatchPreparation';
@@ -13,11 +14,11 @@ import { type MatchPlan } from '../../core/match/rallyTrace';
 import { useState } from 'react';
 import { PracticeMatchView, type PostMatchNextStep } from '../components/PracticeMatchView';
 import { simulatePracticeMatch, type PracticeMatch } from '../../core/match/practiceMatch';
-import { Check, Compass, HeartPulse, Info, Shield, Sparkles, Users } from 'lucide-react';
+import { Check, Compass, HeartPulse, Info, Shield, Sparkles, Trophy, Users } from 'lucide-react';
 import { useGameStore } from '../../application/store/gameStore';
 import { ACTIVITIES_CATALOG, PARTNERS_CATALOG } from '../../content/catalogs/gameCatalog';
 import { createCourtPracticePreviewSnapshot } from '../../core/match/contracts';
-import type { AthleteState, CourtSide } from '../../core/types';
+import type { AthleteState, CourtSide, PrimaryAxes } from '../../core/types';
 import { ArchetypeBadge } from '../components/ArchetypeBadge';
 import { NpcPortrait } from '../components/NpcPortrait';
 import { athleteVisualProgress } from '../../core/progression/visualProgress';
@@ -61,6 +62,7 @@ export function CareerScreen() {
   const state = useGameStore((s) => s.state);
   const nowMs = useGameStore((s) => s.nowMs);
   const [match, setMatch] = useState<PracticeMatch | null>(null);
+  const [sparringTarget, setSparringTarget] = useState<{ name: string; axes: Readonly<PrimaryAxes> } | null>(null);
   const [competitiveDecision, setCompetitiveDecision] = useState<ReturnType<typeof nextLocalFixture> | null>(null);
   const [tacticalState, setTacticalState] = useState<AthleteState | null>(null);
   const [attempt, setAttempt] = useState(0);
@@ -79,6 +81,8 @@ export function CareerScreen() {
   const openShopFocused = useGameStore((s) => s.openShopFocused);
   const locked = useGameStore((s) => s.futureSchemaLocked || s.multiTabConflict);
   const fixture = nextLocalFixture(state);
+  const rivalLadder = getCircuitRivalLadder(state);
+  const rivalProfile = getRivalProfile(fixture.rival, fixture.axes);
   const unavailable = fixture ? canPlayLocalFixture(state, fixture.id) : undefined;
   const quickRecovery = !state.activeActivity ? quickRecoveryPlan(state, nowMs) : undefined;
   const seasonDrillNeeded = needsSeasonPreparation(state);
@@ -88,9 +92,9 @@ export function CareerScreen() {
     ...(state.readiness.fatigue > 70 ? [{ id: 'rest_stretch_walk', label: 'Stretch' }] : []),
     ...(seasonDrillNeeded
       ? [
-          { id: 'train_wall_drills', label: 'Technique' },
-          { id: 'train_strength_circuit', label: 'Power' },
-          { id: 'train_park_run', label: 'Footwork' },
+          { id: 'train_wall_drills', label: 'Technique (16s)' },
+          { id: 'train_park_run', label: 'Footwork (20s)' },
+          { id: 'train_strength_circuit', label: 'Power (22s)' },
         ]
       : []),
   ].filter((a) => canStartActivity(state, a.id).allowed);
@@ -112,11 +116,33 @@ export function CareerScreen() {
 
   const kitStage = athleteVisualProgress(state).kitStage;
 
+  const launchRivalSparring = (target: { name: string; axes: Readonly<PrimaryAxes> }, activePlan: MatchPlan) => {
+    const nextAttempt = attempt + 1;
+    setAttempt(nextAttempt);
+    setReceipt(undefined);
+    setCupReceipt(undefined);
+    setCompetitiveDecision(null);
+    setSparringTarget(target);
+    setTacticalState(state);
+    setMatch(
+      simulatePracticeMatch(
+        state,
+        `${state.createdAtMs}:spar:${target.name}:${nextAttempt}`,
+        target,
+        activePlan,
+      ),
+    );
+  };
+
   // Build constructive 1-tap next-step CTA for Post-Match Result card
-  const buildPostMatchNextStep = (activeMatch: PracticeMatch): PostMatchNextStep | undefined => {
+  const buildPostMatchNextStep = (
+    activeMatch: PracticeMatch,
+    playbook?: ReturnType<typeof diagnoseMatchDefeat>,
+  ): PostMatchNextStep | undefined => {
     if (locked) return undefined;
     const closeMatch = () => {
       setMatch(null);
+      setSparringTarget(null);
       setCompetitiveDecision(null);
       setTacticalState(null);
       setReceipt(undefined);
@@ -148,28 +174,16 @@ export function CareerScreen() {
       };
     }
     if (!isWin && !state.activeActivity) {
-      const lossCounts = activeMatch.events
-        .filter((e) => e.winningPair === 'opponent_pair')
-        .reduce<Record<string, number>>((acc, e) => {
-          acc[e.shotType] = (acc[e.shotType] ?? 0) + 1;
-          return acc;
-        }, {});
-      const topLoss = Object.entries(lossCounts).sort((a, b) => b[1] - a[1])[0]?.[0];
-      const drillId =
-        topLoss === 'smash' || topLoss === 'vibora'
-          ? 'train_strength_circuit'
-          : topLoss === 'glass_return'
-            ? 'train_park_run'
-            : 'train_wall_drills';
+      const drillId = playbook?.recommendedDrillId ?? 'train_wall_drills';
       const drill = ACTIVITIES_CATALOG[drillId];
       if (drill && canStartActivity(state, drill.id).allowed) {
         return {
           label: `Bounce Back: ${drill.shortLabel} (${activityDurationSec(state, drill)}s)`,
           detail:
             drillId === 'train_strength_circuit'
-              ? 'Free drill to answer their overheads with Power'
+              ? 'Free drill to answer their defense with Power'
               : drillId === 'train_park_run'
-                ? 'Free drill to chase down deep glass shots'
+                ? 'Free drill to chase down overheads & glass counters'
                 : 'Free drill to sharpen Control & cut errors',
           tone: 'amber',
           onAction: () => {
@@ -196,6 +210,21 @@ export function CareerScreen() {
   };
 
   if (match) {
+    const matchedStep = rivalLadder.find((step) => step.rivalName === match.opponentName);
+    const activeRivalAxes =
+      sparringTarget?.axes ??
+      competitiveDecision?.axes ??
+      matchedStep?.axes ??
+      fixture?.axes;
+    const activeRivalProfile = getRivalProfile(match.opponentName, activeRivalAxes);
+    const comebackPlaybook =
+      match.winner === 'opponent_pair'
+        ? diagnoseMatchDefeat(state, match, activeRivalAxes)
+        : undefined;
+    const rematchTarget =
+      sparringTarget ??
+      (activeRivalAxes ? { name: match.opponentName, axes: activeRivalAxes } : undefined);
+
     return (
       <PracticeMatchView
         match={match}
@@ -208,10 +237,21 @@ export function CareerScreen() {
         onToggleMute={toggleMute}
         receipt={receipt}
         cupReceipt={cupReceipt}
-        fixturePreview={competitiveDecision?.name}
+        fixturePreview={
+          sparringTarget
+            ? `Sparring vs ${sparringTarget.name}`
+            : competitiveDecision?.name
+        }
         athleteAxes={state.axes}
-        rivalAxes={competitiveDecision?.axes ?? fixture?.axes}
-        nextStep={buildPostMatchNextStep(match)}
+        rivalAxes={activeRivalAxes}
+        rivalProfile={activeRivalProfile}
+        comebackPlaybook={comebackPlaybook}
+        onSparRematch={
+          rematchTarget
+            ? () => launchRivalSparring(rematchTarget, comebackPlaybook?.recommendedPlan ?? plan)
+            : undefined
+        }
+        nextStep={buildPostMatchNextStep(match, comebackPlaybook)}
         onTactic={
           competitiveDecision
             ? async (choice) => {
@@ -232,7 +272,15 @@ export function CareerScreen() {
               }
             : tacticalState
               ? (choice) => {
-                  setMatch(simulatePracticeMatch(tacticalState, match.seed, undefined, match.plan, choice));
+                  setMatch(
+                    simulatePracticeMatch(
+                      tacticalState,
+                      match.seed,
+                      sparringTarget ?? undefined,
+                      match.plan,
+                      choice,
+                    ),
+                  );
                   setTacticalState(null);
                   return true;
                 }
@@ -240,6 +288,7 @@ export function CareerScreen() {
         }
         onClose={() => {
           setMatch(null);
+          setSparringTarget(null);
           setCompetitiveDecision(null);
           setTacticalState(null);
           setReceipt(undefined);
@@ -260,7 +309,7 @@ export function CareerScreen() {
             playerSide={preview.playerSide}
             leftName={preview.playerSide === 'left' ? preview.playerName : preview.partnerName}
             rightName={preview.playerSide === 'right' ? preview.playerName : preview.partnerName}
-            rivalNames={['Rival A', 'Rival B']}
+            rivalNames={fixture.rival.split(' & ')}
           />
         </div>
         <figcaption className="px-3 py-2 text-xs text-[var(--padel-muted)] text-center bg-[#121B22]">
@@ -330,16 +379,98 @@ export function CareerScreen() {
             </button>
           </div>
 
-          {/* Matchday Card & Plain-English Scout Note */}
-          <div className="rounded-xl bg-[#13221F] border border-[#62BF94]/25 p-3 flex flex-col gap-1.5">
+          {/* 3-Rival Circuit Ladder */}
+          <div
+            className="rounded-xl bg-[#141826] border border-[#FFE8C8]/10 divide-y divide-[#FFE8C8]/8"
+            data-testid="rival-ladder"
+          >
+            {rivalLadder.map((step) => {
+              const statusLabel =
+                step.status === 'played'
+                  ? step.seasonWon
+                    ? 'Won'
+                    : 'Played'
+                  : step.status === 'next'
+                    ? step.profile.isHeadline
+                      ? 'Finale · Next'
+                      : 'Next up'
+                    : step.profile.isHeadline
+                      ? 'Showcase'
+                      : 'Upcoming';
+              const statusColor =
+                step.status === 'played'
+                  ? step.seasonWon
+                    ? 'text-[#62BF94]'
+                    : 'text-[#B5ABA0]'
+                  : step.status === 'next'
+                    ? step.profile.isHeadline
+                      ? 'text-[#F7D496] font-bold'
+                      : 'text-[#62BF94] font-bold'
+                    : 'text-[#9A9086]';
+
+              return (
+                <div
+                  key={step.fixtureId}
+                  className={`px-2.5 py-2 flex items-center justify-between gap-2 text-xs ${
+                    step.status === 'next' ? 'bg-[#1A2926]' : ''
+                  }`}
+                >
+                  <div className="min-w-0">
+                    <div className="flex items-center gap-1.5 text-[#F5EFE6]">
+                      <span className="font-mono-nums text-[11px] text-[#9A9086]">
+                        {step.slot + 1}.
+                      </span>
+                      <span className={step.status === 'next' ? 'font-bold truncate' : 'font-medium truncate'}>
+                        {step.rivalName}
+                      </span>
+                      {step.profile.isHeadline && (
+                        <Trophy className="w-3 h-3 text-[#E8A449] shrink-0" aria-hidden="true" />
+                      )}
+                    </div>
+                    <div className="text-[11px] text-[#B5ABA0] truncate pl-4">
+                      {step.profile.styleLabel}
+                      {step.careerWins + step.careerLosses > 0
+                        ? ` · H2H ${step.careerWins}-${step.careerLosses}`
+                        : ` · ${step.eventName}`}
+                    </div>
+                  </div>
+                  <span className={`text-[11px] shrink-0 whitespace-nowrap ${statusColor}`}>
+                    {statusLabel}
+                  </span>
+                </div>
+              );
+            })}
+          </div>
+
+          {/* Matchday Card & Rival Scouting Note */}
+          <div
+            className={`rounded-xl border p-3 flex flex-col gap-1.5 ${
+              rivalProfile.isHeadline
+                ? 'bg-[#221D18] border-[#E8A449]/55'
+                : 'bg-[#13221F] border-[#62BF94]/25'
+            }`}
+          >
+            {rivalProfile.isHeadline && (
+              <div
+                className="text-[11px] font-bold text-[#F7D496] flex items-center gap-1.5"
+                data-testid="headline-match-kicker"
+              >
+                <Trophy className="w-3.5 h-3.5 text-[#E8A449] shrink-0" aria-hidden="true" />
+                <span>Circuit Finale · Showcase Encounter</span>
+              </div>
+            )}
             <div className="flex items-center justify-between gap-2">
               <div className="text-sm font-bold text-[#FFF4E4]">
                 {fixture.name} <span className="text-[#9AB5AA] font-normal">vs</span> {fixture.rival}
               </div>
-              <span className="text-xs font-bold text-[#E8A449] shrink-0">
+              <span className="text-xs font-bold text-[#E8A449] shrink-0 font-mono-nums">
                 Win {formatCashCents(fixture.prizeCents)}
               </span>
             </div>
+            <p className="text-[11px] text-[#E5DACB] leading-snug">
+              <strong className="text-[#F7D496]">{rivalProfile.styleLabel}:</strong>{' '}
+              {rivalProfile.signatureWeapon}
+            </p>
             <p className="text-xs text-[#C8DFD4] flex items-start gap-1.5 leading-snug" data-testid="matchup-scout">
               <Compass className="w-3.5 h-3.5 text-[#62BF94] shrink-0 mt-0.5" aria-hidden="true" />
               <span>{matchupScout}</span>
@@ -359,6 +490,7 @@ export function CareerScreen() {
               const draft = await beginTactical(plan);
               if (!draft) return;
               setReceipt(undefined);
+              setSparringTarget(null);
               setCompetitiveDecision(fixture);
               setMatch(draft.choices[draft.plan]);
             }}
@@ -367,7 +499,9 @@ export function CareerScreen() {
             <span>
               {state.tacticalFixture
                 ? 'Resume Changeover Match'
-                : 'Play Match · with Changeover'}
+                : rivalProfile.isHeadline
+                  ? 'Play Showcase · with Changeover'
+                  : 'Play Match · with Changeover'}
             </span>
           </button>
 
@@ -377,6 +511,7 @@ export function CareerScreen() {
             disabled={saving || locked || Boolean(unavailable)}
             className="min-h-[44px] rounded-xl padel-control text-xs font-bold disabled:opacity-45"
             onClick={async () => {
+              setSparringTarget(null);
               const r = await cmdPlay(fixture.id, fixture.ordinal, plan);
               if (r) {
                 setReceipt(r);
@@ -388,16 +523,34 @@ export function CareerScreen() {
               ? 'Saving match...'
               : state.tacticalFixture
                 ? 'Finish automatically'
-                : 'Quick Auto-Set (no changeover)'}
+                : 'Quick Auto-Set (watch hands-off)'}
           </button>
 
-          {/* 1-Tap Cozy Recovery or Quick Season Drill when Blocked */}
+          {/* 1-Tap Cozy Recovery or Season Warm-Up Ritual when Blocked */}
           {unavailable && (
             <div
               className="rounded-xl bg-[#141826] border border-[#E8A449]/35 p-3 flex flex-col gap-2"
               data-testid="match-recovery"
             >
-              <p className="text-xs text-[#F7D496] leading-snug">{unavailable}</p>
+              <p className="text-xs text-[#F7D496] leading-snug">
+                {seasonDrillNeeded
+                  ? `Season ${season} opens with one quick warm-up drill before facing ${fixture.rival}.`
+                  : unavailable}
+              </p>
+              {!state.activeActivity && !locked && seasonDrillNeeded && canStartActivity(state, 'train_wall_drills').allowed && (
+                <button
+                  type="button"
+                  data-testid="season-warmup-cta"
+                  onClick={() => {
+                    startActivity('train_wall_drills');
+                    navigate('home');
+                  }}
+                  className="min-h-[44px] w-full rounded-xl bg-[#1B332A] hover:bg-[#234237] border border-[#62BF94]/50 px-3 py-2 text-xs font-bold text-[#FFF1DD] inline-flex items-center justify-between gap-2"
+                >
+                  <span>Season {season} Warm-Up · Wall Drills (16s)</span>
+                  <span className="text-[#62BF94]">Free</span>
+                </button>
+              )}
               {!state.activeActivity && !locked && quickRecovery && !seasonDrillNeeded && (
                 <button
                   type="button"
@@ -417,19 +570,21 @@ export function CareerScreen() {
               )}
               {!state.activeActivity && !locked && recoveryChoices.length > 0 && (seasonDrillNeeded || !quickRecovery) && (
                 <div className="flex flex-wrap gap-1.5">
-                  {recoveryChoices.map((a) => (
-                    <button
-                      key={a.id}
-                      type="button"
-                      onClick={() => {
-                        startActivity(a.id);
-                        navigate('home');
-                      }}
-                      className="min-h-[44px] rounded-lg bg-[#29243C] hover:bg-[#352F4D] px-3 text-xs font-bold"
-                    >
-                      {a.label}
-                    </button>
-                  ))}
+                  {recoveryChoices
+                    .filter((a) => !(seasonDrillNeeded && a.id === 'train_wall_drills'))
+                    .map((a) => (
+                      <button
+                        key={a.id}
+                        type="button"
+                        onClick={() => {
+                          startActivity(a.id);
+                          navigate('home');
+                        }}
+                        className="min-h-[44px] rounded-lg bg-[#29243C] hover:bg-[#352F4D] px-3 text-xs font-bold"
+                      >
+                        {a.label}
+                      </button>
+                    ))}
                 </div>
               )}
             </div>
@@ -501,10 +656,21 @@ export function CareerScreen() {
             <div className="mt-2 flex flex-wrap gap-1.5">
               <button
                 type="button"
-                data-testid="start-practice-match"
+                data-testid="start-rival-sparring"
                 className="min-h-[44px] rounded-xl bg-[#E8A449] text-[#14131A] px-3.5 py-2 text-xs font-bold"
+                onClick={() =>
+                  launchRivalSparring({ name: fixture.rival, axes: fixture.axes }, plan)
+                }
+              >
+                Spar vs {fixture.rival}
+              </button>
+              <button
+                type="button"
+                data-testid="start-practice-match"
+                className="min-h-[44px] rounded-xl padel-control px-3 text-xs font-bold"
                 onClick={() => {
                   setReceipt(undefined);
+                  setSparringTarget(null);
                   setMatch(
                     simulatePracticeMatch(
                       state,
@@ -524,6 +690,7 @@ export function CareerScreen() {
                 className="min-h-[44px] rounded-xl padel-control px-3 text-xs font-bold"
                 onClick={() => {
                   setReceipt(undefined);
+                  setSparringTarget(null);
                   setTacticalState(state);
                   setMatch(
                     simulatePracticeMatch(

@@ -29,14 +29,14 @@ export function DevelopmentPrograms() {
       <summary className="min-h-[44px] cursor-pointer flex items-center justify-between gap-2 text-sm font-semibold">
         <span className="inline-flex items-center gap-1.5 min-w-0">
           <ClipboardCheck className="w-4 h-4 text-[#7AB8EC] shrink-0" aria-hidden="true" />
-          <span className="truncate">{run ? DEVELOPMENT_PROGRAMS[run.id].name : 'Coaching notes'}</span>
+          <span className="truncate">{run ? DEVELOPMENT_PROGRAMS[run.id].name : 'Coach Elena · Offline review'}</span>
         </span>
         {run ? (
           <span className="text-[11px] font-mono-nums text-[#7AB8EC] shrink-0">
             {minsLeft}m left · +{run.xp} XP
           </span>
         ) : (
-          <span className="text-[11px] font-semibold text-[#62BF94] shrink-0">Offline XP ready</span>
+          <span className="text-[11px] font-semibold text-[#62BF94] shrink-0">Free slot</span>
         )}
       </summary>
       <div className="flex flex-col gap-2 pb-3">
@@ -64,7 +64,7 @@ export function DevelopmentPrograms() {
               />
             </div>
             <p className="text-[11px] text-[var(--padel-muted)]">
-              Continues automatically while you play or close the app.
+              Runs calmly in the background while you play or step away.
             </p>
             <button
               type="button"
@@ -86,7 +86,7 @@ export function DevelopmentPrograms() {
               </div>
             )}
             <p className="text-xs text-[var(--padel-muted)]">
-              Send match notes to Coach Elena. Your coaching review continues while you play or are away.
+              Stepping away soon? Pick a free coaching review — Coach Elena finishes it while you play or close the app.
             </p>
             {(Object.keys(DEVELOPMENT_PROGRAMS) as DevelopmentProgramId[]).map((id) => {
               const program = DEVELOPMENT_PROGRAMS[id];

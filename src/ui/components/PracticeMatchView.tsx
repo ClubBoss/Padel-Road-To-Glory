@@ -7,6 +7,7 @@ import type { CareerMatchReceipt } from '../../core/match/localLeague';
 import { initialPracticeScore, type PracticeMatch } from '../../core/match/practiceMatch';
 import { cupName, cupRoundCount, cupRoundName, type CupReceipt } from '../../core/match/regionalCup';
 import type { MatchPlan, RallyStroke } from '../../core/match/rallyTrace';
+import type { ComebackPlaybook, RivalProfile } from '../../core/match/rivalProfiles';
 import { formatShotBadge, RallyCourt, rallyFlight, strokeDurationMs } from './RallyCourt';
 
 const buttonStyle = 'min-h-[44px] rounded-xl px-3 py-2 text-xs font-bold padel-control';
@@ -106,6 +107,9 @@ export function PracticeMatchView({
   fixturePreview,
   athleteAxes,
   rivalAxes,
+  rivalProfile,
+  comebackPlaybook,
+  onSparRematch,
   nextStep,
 }: {
   match: PracticeMatch;
@@ -120,6 +124,9 @@ export function PracticeMatchView({
   onTactic?: (plan: MatchPlan) => boolean | Promise<boolean>;
   athleteAxes?: { power: number; agility: number; control: number };
   rivalAxes?: { power: number; agility: number; control: number };
+  rivalProfile?: RivalProfile;
+  comebackPlaybook?: ComebackPlaybook;
+  onSparRematch?: () => void;
   nextStep?: PostMatchNextStep;
 }) {
   const [shown, setShown] = useState(0);
@@ -500,6 +507,12 @@ export function PracticeMatchView({
               First two games are locked in. Adjust your plan for the decisive stretch — your call
               directly shapes shot selection and odds in the remaining games.
             </p>
+            {rivalProfile && (
+              <p className="text-[11px] text-[#B8DFCE] mt-1 leading-snug" data-testid="changeover-rival-hint">
+                <strong className="text-[#F7D496]">{rivalProfile.styleLabel}:</strong>{' '}
+                {rivalProfile.counterHint}
+              </p>
+            )}
           </div>
 
           {/* Live First-2-Games Scouting Strip */}
@@ -842,6 +855,25 @@ export function PracticeMatchView({
             </p>
           )}
 
+          {match.winner === 'opponent_pair' && comebackPlaybook && (
+            <div
+              data-testid="comeback-playbook"
+              className="mt-3 rounded-xl bg-[#13111B] border border-[#E8A449]/35 p-3 flex flex-col gap-1.5"
+            >
+              <div className="text-xs font-bold text-[#F7D496]">
+                Comeback playbook · {comebackPlaybook.headline}
+              </div>
+              <p className="text-xs text-[#D4C9BC] leading-snug">{comebackPlaybook.causeSummary}</p>
+              <ul className="mt-0.5 flex flex-col gap-1 text-xs text-[#E5DACB] list-disc pl-4">
+                {comebackPlaybook.counterMoves.map((move) => (
+                  <li key={move} className="leading-snug">
+                    {move}
+                  </li>
+                ))}
+              </ul>
+            </div>
+          )}
+
           <div
             className="grid grid-cols-3 gap-1.5 mt-3 text-center text-xs"
             data-testid="match-insights"
@@ -906,7 +938,7 @@ export function PracticeMatchView({
             </details>
           )}
 
-          {leadingLoss && (
+          {!(match.winner === 'opponent_pair' && comebackPlaybook) && leadingLoss ? (
             <div className="mt-3 rounded-xl bg-[#13111B] border border-[#FFE8C8]/10 p-2.5">
               <div className="text-xs font-semibold text-[#E8A449]">
                 Coach&apos;s takeaway · Most points lost to{' '}
@@ -914,7 +946,7 @@ export function PracticeMatchView({
               </div>
               <p className="text-xs text-[#D4C9BC] mt-1">{practiceHints[leadingLoss[0]]}</p>
             </div>
-          )}
+          ) : null}
 
           <p className="text-[11px] text-[#B5ABA0] mt-2">
             {receipt || cupReceipt
@@ -951,6 +983,16 @@ export function PracticeMatchView({
             >
               Back to Court
             </button>
+            {match.winner === 'opponent_pair' && onSparRematch && (
+              <button
+                type="button"
+                data-testid="post-match-spar-rematch"
+                className={buttonStyle}
+                onClick={onSparRematch}
+              >
+                Spar rematch
+              </button>
+            )}
             <button
               type="button"
               className={buttonStyle}

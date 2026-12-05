@@ -5,6 +5,7 @@
 
 import { ACTIVITIES_CATALOG, EQUIPMENT_CATALOG } from '../../content/catalogs/gameCatalog';
 import { canPlayLocalFixture, nextLocalFixture, needsSeasonPreparation, leagueSeason } from '../match/localLeague';
+import { getRivalProfile } from '../match/rivalProfiles';
 import { activityDurationSec, canStartActivity, computeExpectedWorkPayCents } from '../engine';
 import { formatCashCents } from '../economy/ledger';
 import { getNextImprovementPreview } from '../progression/effects';
@@ -36,6 +37,23 @@ export interface BusyManagementOption {
   label: string;
   detail: string;
   command: RecommendationCommand;
+}
+
+function lowestAxisDrillId(state: AthleteState): 'train_wall_drills' | 'train_park_run' | 'train_strength_circuit' {
+  const { power, agility, control } = state.axes;
+  if (control <= power && control <= agility) return 'train_wall_drills';
+  if (agility <= power) return 'train_park_run';
+  return 'train_strength_circuit';
+}
+
+function preferredEarningActivityId(state: AthleteState): string {
+  if (state.skills.tactical_iq.level >= 2 && canStartActivity(state, 'work_club_clinic').allowed) {
+    return 'work_club_clinic';
+  }
+  if (state.skills.court_technique.level >= 2 && canStartActivity(state, 'work_proshop_desk').allowed) {
+    return 'work_proshop_desk';
+  }
+  return 'work_cafe_shift';
 }
 
 function selectCandidateRecommendation(
@@ -80,20 +98,17 @@ function selectCandidateRecommendation(
     };
   }
 
-  // 2. Active delivery in transit: suggest a parallel action so the player never idly waits
+  // 2. Active delivery in transit: suggest a quick padel drill while gear arrives
   if (activeDelivery) {
     const item = EQUIPMENT_CATALOG[activeDelivery.itemId];
     const remSec = Math.max(1, Math.ceil((activeDelivery.arrivalAtMs - nowMs) / 1000));
-    const parallelActId =
-      state.story.completedTrainingSessions <= state.story.completedWorkShifts
-        ? 'train_wall_drills'
-        : 'work_courier_run';
+    const parallelActId = lowestAxisDrillId(state);
     const parallelAct = ACTIVITIES_CATALOG[parallelActId]!;
     return {
       id: 'parallel_during_delivery',
       eyebrow: `Delivery on the way · ${remSec}s`,
       title: parallelAct.name,
-      detail: `${item?.name ?? 'Your gear'} is en route — run a quick session while it arrives.`,
+      detail: `${item?.name ?? 'Your gear'} is en route — squeeze in a quick free drill while it arrives.`,
       ctaLabel: `Start ${parallelAct.shortLabel}`,
       command: { type: 'start_activity', activityId: parallelAct.id },
     };
@@ -127,8 +142,10 @@ function selectCandidateRecommendation(
   if (state.careerStarted && state.league.totalPlayed === 0 &&
       state.story.completedWorkShifts + state.story.completedTrainingSessions > 0 &&
       isFeatureUnlocked(state, 'court_preview') && !canPlayLocalFixture(state, nextLocalFixture(state).id)) {
-    return { id: 'first_league_opportunity', eyebrow: 'Matchday Ready · Free Entry', title: nextLocalFixture(state).name,
-      detail: 'Pick your doubles partner and play your debut set. Win or lose, your career moves forward.',
+    const firstFixture = nextLocalFixture(state);
+    const rivalProfile = getRivalProfile(firstFixture.rival, firstFixture.axes);
+    return { id: 'first_league_opportunity', eyebrow: 'Matchday Ready · Free Entry', title: firstFixture.name,
+      detail: `Face ${firstFixture.rival} (${rivalProfile.styleLabel}) with your doubles partner. Win or lose, your career moves forward.`,
       ctaLabel: 'Head to Court', command: { type: 'navigate', tab: 'court' } };
   }
 
@@ -156,17 +173,18 @@ function selectCandidateRecommendation(
     };
   }
 
-  // Competition is a genuine career objective, not a compulsory action.
+  // Competition & rival progression lead the mid/late-career loop.
   if (isFeatureUnlocked(state, 'court_preview') && state.careerStarted) {
     const fixture = nextLocalFixture(state);
+    const rivalProfile = getRivalProfile(fixture.rival, fixture.axes);
     if (needsSeasonPreparation(state) && canStartActivity(state, 'train_wall_drills').allowed) {
-      return { id: 'season_prep', eyebrow: 'Next season', title: 'Prepare for season ' + leagueSeason(state),
-        detail: 'Complete a training session to enter the next season. Choose any drill.',
-        ctaLabel: 'Train technique', command: { type: 'start_activity', activityId: 'train_wall_drills' } };
+      return { id: 'season_prep', eyebrow: `Season ${leagueSeason(state)} Warm-Up · Free`, title: `Warm up for ${fixture.name}`,
+        detail: `Run a quick 16s drill to open Season ${leagueSeason(state)} against ${fixture.rival} (${rivalProfile.styleLabel}).`,
+        ctaLabel: 'Warm Up (16s)', command: { type: 'start_activity', activityId: 'train_wall_drills' } };
     }
     if (!canPlayLocalFixture(state, fixture.id)) {
-      return { id: 'league_fixture', eyebrow: 'Matchday Ready · Free', title: fixture.name,
-        detail: `Face ${fixture.rival} with your doubles partner. Every set builds experience and club buzz.`,
+      return { id: 'league_fixture', eyebrow: rivalProfile.isHeadline ? 'Circuit Finale · Free' : 'Next Rival · Free', title: `${fixture.name} vs ${fixture.rival}`,
+        detail: `${rivalProfile.styleLabel} — ${rivalProfile.counterHint}`,
         ctaLabel: 'Go to Matchday', command: { type: 'navigate', tab: 'court' } };
     }
   }
@@ -183,10 +201,13 @@ function selectCandidateRecommendation(
     };
   }
 
-  // 8. Balanced training / work loop
-  if (state.story.completedTrainingSessions <= state.story.completedWorkShifts) {
-    const drillId =
-      state.axes.agility <= state.axes.power ? 'train_park_run' : 'train_strength_circuit';
+  // 8. Sport-first development loop: prioritize targeted padel training; keep work optional/sport-aligned
+  const needsUpgradeFunds = Boolean(nextUpgrade && !nextUpgrade.canOrderNow && state.economy.cashCents < nextUpgrade.priceCents);
+  const canCoachOrShop = state.skills.tactical_iq.level >= 2 || state.skills.court_technique.level >= 2;
+  const shouldSuggestWork = needsUpgradeFunds && canCoachOrShop && state.story.completedTrainingSessions > state.story.completedWorkShifts + 2;
+
+  if (!shouldSuggestWork) {
+    const drillId = lowestAxisDrillId(state);
     const act = ACTIVITIES_CATALOG[drillId]!;
     return {
       id: 'balanced_training',
@@ -198,14 +219,13 @@ function selectCandidateRecommendation(
     };
   }
 
-  const proShopUnlocked = state.skills.court_technique.level >= 2;
-  const shiftId = proShopUnlocked ? 'work_proshop_desk' : 'work_cafe_shift';
+  const shiftId = preferredEarningActivityId(state);
   const shift = ACTIVITIES_CATALOG[shiftId]!;
   return {
     id: 'steady_shift',
-    eyebrow: 'Fund Next Gear',
+    eyebrow: shiftId === 'work_club_clinic' ? 'Club Coaching · Earn' : 'Club Earnings · Optional',
     title: shift.name,
-    detail: `Earn ${formatCashCents(computeExpectedWorkPayCents(state, shift.id))} toward your next racket or home upgrade.`,
+    detail: `Earn ${formatCashCents(computeExpectedWorkPayCents(state, shift.id))} toward ${nextUpgrade?.item.name ?? 'your next upgrade'}.`,
     ctaLabel: `Start ${shift.shortLabel}`,
     command: { type: 'start_activity', activityId: shift.id },
   };
@@ -250,20 +270,22 @@ export function selectIdleAlternatives(state: AthleteState, primary: PrimaryReco
     addActivity('rest_stretch_walk', 'Stretch', 'Ease fatigue');
   }
   if (state.readiness.nutrition < 45) addActivity('eat_pantry_bowl', 'Eat', 'Refuel for free');
+  const earnId = preferredEarningActivityId(state);
+  const earnAct = ACTIVITIES_CATALOG[earnId]!;
   if (primary.id === 'first_league_opportunity' || primary.id === 'league_fixture') {
     const gear = getNextImprovementPreview(state);
     if (gear?.canOrderNow) options.push({id:'gear_choice',label:'Compare gear',detail:'See the trade-offs before buying',command:{type:'open_upgrade_sheet'}});
-    addActivity('train_wall_drills', 'Technique', 'Improve shot control');
-    addActivity('work_cafe_shift', 'Earn cash', 'Fund future upgrades');
+    addActivity(lowestAxisDrillId(state), 'Sharpen form', 'Free drill before matchday');
+    addActivity(earnId, earnId === 'work_cafe_shift' ? 'Optional cash' : earnAct.shortLabel, earnId === 'work_cafe_shift' ? 'Cafe shift for gear' : 'Club income');
   } else if (primaryActivity && ACTIVITIES_CATALOG[primaryActivity]?.category === 'work') {
     addActivity('train_wall_drills', 'Hit the Court (16s)', state.league.totalPlayed === 0 && !isFeatureUnlocked(state, 'court_preview') ? 'Free drill · unlocks first match' : 'Free drill · sharpens Control');
     addActivity('train_strength_circuit', 'Power Circuit (22s)', 'Free drill · stronger smashes');
     addActivity('train_park_run', 'Seaside Run (20s)', 'Free drill · quicker court cover');
   } else {
-    addActivity('work_cafe_shift', 'Earn cash', 'Cafe shift');
     addActivity('train_wall_drills', 'Technique', 'Build control for free');
     addActivity('train_park_run', 'Footwork', 'Build defensive agility');
     addActivity('train_strength_circuit', 'Strength', 'Build overhead power');
+    addActivity(earnId, earnId === 'work_cafe_shift' ? 'Optional cash' : earnAct.shortLabel, earnId === 'work_cafe_shift' ? 'Cafe shift for gear' : 'Club income');
   }
   return options.slice(0, 2);
 }
