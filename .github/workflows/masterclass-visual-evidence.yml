@@ -79,3 +79,17 @@ jobs:
         with:
           name: masterclass-full-delta
           path: artifacts/w19/browser
+      - name: Dedicated V6 tour and Elite journey
+        if: github.head_ref == 'experiment/masterclass-v6'
+        run: |
+          export PADEL_BROWSER_ROOT="$RUNNER_TEMP/padel-browser"
+          bun run preview --host 127.0.0.1 --port 4175 > /tmp/masterclass-v6-tours.log 2>&1 &
+          export SMOKE_URL=http://127.0.0.1:4175
+          for i in $(seq 1 30); do curl -fsS "$SMOKE_URL" >/dev/null && break; sleep 1; done
+          bun scripts/smoke-masterclass-v6-tours.mjs
+      - uses: actions/upload-artifact@v4
+        if: always() && github.head_ref == 'experiment/masterclass-v6'
+        with:
+          name: masterclass-v6-tours
+          path: artifacts/masterclass-v6/tours
+          if-no-files-found: error
