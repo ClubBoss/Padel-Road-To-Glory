@@ -1,3 +1,4 @@
+import { MasterclassRewardFeedback } from '../../experimental/w19/visual/MasterclassRewardFeedback';
 import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import {
   ArrowRight,
@@ -901,7 +902,7 @@ export function PracticeMatchView({
       {/* Post-Match Result & Reward Celebration Card */}
       {done ? (
         <div
-          className={`rounded-2xl p-4 border ${
+          className={`rounded-2xl p-4 border ${presentationTier && !reducedMotion && match.winner === 'player_pair' ? 'masterclass-reward' : ''} ${
             match.winner === 'player_pair'
               ? 'bg-gradient-to-b from-[#173028] to-[#111b21] border-[#62BF94]/60'
               : 'bg-gradient-to-b from-[#2a1d1f] to-[#111b21] border-[#E37A74]/45'
@@ -961,10 +962,10 @@ export function PracticeMatchView({
           )}
 
           {experimentalReceipt && (
-            <div data-testid="delta-receipt" className="mt-3 rounded-xl bg-[#112520] border border-[#62BF94]/45 px-3 py-2.5 text-sm font-bold text-[#62BF94]">
+            <MasterclassRewardFeedback testId="delta-receipt" tone={match.winner === 'player_pair' ? 'milestone' : 'setback'} reducedMotion={reducedMotion}>
               {formatCashCents(experimentalReceipt.cashCents)} · +{experimentalReceipt.xp} {t('Development XP','XP развития')}
               <p className="text-xs text-[#D4C9BC] mt-1">{experimentalReceipt.detail}</p>
-            </div>
+            </MasterclassRewardFeedback>
           )}
 
           {receipt?.contractReward && (
