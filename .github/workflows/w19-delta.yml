@@ -3,7 +3,7 @@ on:
   pull_request:
 jobs:
   delta-browser:
-    if: github.head_ref == 'experiment/w19-delta' || (github.head_ref == 'experiment/masterclass-v5-integration' && github.base_ref == 'experiment/w19-delta' && github.event.pull_request.head.repo.full_name == github.repository)
+    if: github.head_ref == 'experiment/w19-delta' || (github.head_ref == 'experiment/masterclass-v5-integration' && github.base_ref == 'experiment/w19-delta' && github.event.pull_request.head.repo.full_name == github.repository) || (github.head_ref == 'experiment/masterclass-v6' && github.base_ref == 'experiment/masterclass-v5-integration' && github.event.pull_request.head.repo.full_name == github.repository)
     runs-on: ubuntu-24.04
     timeout-minutes: 15
     steps:
@@ -31,7 +31,7 @@ jobs:
   # The original W18.1 smoke and its failure are preserved in run 47549219189.
   # Practice browser smoke validates the candidate checkout on every PR.
   benchmark:
-    if: github.head_ref == 'experiment/w19-delta' || (github.head_ref == 'experiment/masterclass-v5-integration' && github.base_ref == 'experiment/w19-delta' && github.event.pull_request.head.repo.full_name == github.repository)
+    if: github.head_ref == 'experiment/w19-delta' || (github.head_ref == 'experiment/masterclass-v5-integration' && github.base_ref == 'experiment/w19-delta' && github.event.pull_request.head.repo.full_name == github.repository) || (github.head_ref == 'experiment/masterclass-v6' && github.base_ref == 'experiment/masterclass-v5-integration' && github.event.pull_request.head.repo.full_name == github.repository)
     runs-on: ubuntu-24.04
     timeout-minutes: 15
     steps:
