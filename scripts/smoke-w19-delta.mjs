@@ -96,6 +96,7 @@ try {
   await page.getByTestId('delta-improve-home').click();
   await page.getByTestId('delta-improve-home').click();
   await page.waitForFunction(key=>JSON.parse(JSON.parse(localStorage.getItem(key)).payload).housing===2,deltaKey);
+  await page.getByTestId('delta-furnished-plate').waitFor();
   await full('rental-home');
   await tab('Court');
   const firstSetStarted = performance.now();
@@ -237,7 +238,27 @@ try {
   await page.locator('#delta-scenario').selectOption('12');
   await page.getByText(/Arena invitations alternate/).waitFor();
   await full('arena-invitations-preview');
-  assert.deepEqual(await read(),savedBefore);
+  const precision = page.getByTestId('delta-cup-precision');
+  await precision.click();
+  assert.equal(await precision.getAttribute('aria-pressed'),'true');
+  for(let i=0;i<12 && !await page.getByTestId('delta-champion').isEnabled();i++){
+    await page.getByTestId('delta-play').click();
+    await page.getByRole('button',{name:'See result',exact:true}).click();
+    await page.getByTestId('delta-receipt').waitFor();
+    await page.getByRole('button',{name:'Back to Court',exact:true}).click();
+  }
+  assert.equal(await page.getByTestId('delta-champion').isEnabled(),true,'Two club wins qualify the disposable career for the cup');
+  await page.getByTestId('delta-champion').click();
+  await page.getByRole('heading',{name:'Precision Cup',exact:true}).waitFor();
+  await page.getByTestId('rally-court').locator('image[href="/assets/w13/arena-court.png"]').waitFor({state:'attached'});
+  await full('precision-cup-live');
+  await page.getByRole('button',{name:'See result',exact:true}).click();
+  await page.getByTestId('delta-receipt').waitFor();
+  await page.getByRole('button',{name:'Back to Court',exact:true}).click();
+  await tab('Home');
+  await page.getByTestId('delta-home-cups').waitFor();
+  await full('arena-trophy-collection');
+  assert.deepEqual(await read(),savedBefore,'Disposable cup cannot change actual career');
   await page.locator('#delta-scenario').selectOption('-1');
   await page.getByTestId('w19-delta').getByRole('button',{name:'Back',exact:true}).click();
   for(const id of ['alpha','beta','gamma']){
@@ -318,6 +339,10 @@ try {
     const openingCourt = player.getByTestId('rally-court').locator('image[href$="-court.png"]');
     await openingCourt.waitFor({state:'attached'});
     assert.equal(await openingCourt.getAttribute('href'),'/assets/w13/municipal-court.png');
+    assert.equal(await player.getByTestId('rally-court').locator('[data-actor]').count(),4);
+    assert.equal(await player.getByTestId('rally-court').locator('[data-player="true"]').count(),1);
+    await player.getByTestId('rally-receiving-zone').waitFor({state:'attached'});
+    await player.getByTestId('delta-shot-route').waitFor();
     await player.screenshot({path:out+'/player-live-match.png',animations:'disabled'});
     await player.getByRole('button',{name:'Mute match sound',exact:true}).click();
     await player.getByRole('button',{name:'Unmute match sound',exact:true}).waitFor();
@@ -326,6 +351,7 @@ try {
     await player.screenshot({path:out+'/player-result.png'});
     await player.getByRole('button',{name:'Back to Court',exact:true}).click();
     await player.getByRole('button',{name:'Workshop',exact:true}).click();
+    await player.getByTestId('delta-workbench-art').waitFor();
     await player.getByTestId('delta-gear-next').getByText(/Next tuning/).waitFor();
     await player.getByTestId('delta-upgrade-1').getByText(/Gain: \+0\.06 P \/ \+0\.04 A \/ \+0\.08 C/).waitFor();
     await player.getByTestId('delta-upgrade-1').click();
@@ -372,6 +398,7 @@ try {
     const shelf = veteran.getByTestId('delta-title-trail');
     await shelf.waitFor();
     assert.equal(await shelf.getByText('Won',{exact:true}).count(),Math.min(4,savedBefore.cleared));
+    await veteran.getByTestId('delta-furnished-plate').waitFor();
     await veteran.screenshot({path:out+'/player-veteran-home.png',fullPage:true,animations:'disabled'});
     await veteran.getByRole('button',{name:'Workshop',exact:true}).click();
     await veteran.getByTestId('delta-carbon-compare-overhead').waitFor();
