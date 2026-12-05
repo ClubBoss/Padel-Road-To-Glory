@@ -288,6 +288,8 @@ try {
   await page.getByRole('button', {name:'Full set',exact:true}).click();
   await page.getByRole('button', {name:'See result',exact:true}).click();
   await page.getByRole('button', { name: 'Replay same set', exact: true }).click();
+  assert.ok(await page.evaluate(() => window.scrollY < 2 && document.activeElement?.tagName === 'H2'),
+    'Restart returns to the score and restores match focus');
   await page.getByRole('button', { name: 'See result', exact: true }).click();
   assert.equal(await result.innerText(), originalHeading);
   assert.equal(await match.locator('div.rounded-xl').last().innerText(), original);

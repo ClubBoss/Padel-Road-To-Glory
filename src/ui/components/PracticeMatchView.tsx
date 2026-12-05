@@ -60,7 +60,18 @@ export function PracticeMatchView({ match, kitStage, reducedMotion, onClose, rec
     }, holding ? 0 : 106 / speed);
     return () => window.clearTimeout(timer);
   }, [activeStroke, event, holding, playing, shown, speed, step]);
-  const restart = (keyPoints: boolean) => { playedCue.current = undefined; setHighlightMode(keyPoints); setShown(0); setStep(0); setHolding(false); setPlaying(!reducedMotion); };
+  const restart = (keyPoints: boolean) => {
+    playedCue.current = undefined;
+    setHighlightMode(keyPoints);
+    setShown(0);
+    setStep(0);
+    setHolding(false);
+    setPlaying(!reducedMotion);
+    if (done) {
+      window.scrollTo({ top: 0, behavior: 'instant' });
+      titleRef.current?.focus({ preventScroll: true });
+    }
+  };
   const score = event?.scoreAfter ?? initialPracticeScore();
   const results = match.events.slice(0, shown);
   const won = results.filter(e => e.winningPair === 'player_pair').length;
