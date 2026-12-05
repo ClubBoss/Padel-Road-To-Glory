@@ -607,7 +607,7 @@ function aggregateRuns(label: string, runs: RunTelemetry[]) {
 // W19 uses the exact W18.1 reference runner and its explicit modeled time assumptions.
 // Delta uses the same trace-duration function; decisions and opponents are variant-specific.
 import { advanceDelta, buyDeltaGear, canPlayChampion, chooseDeltaPerk, collectDelta, createDelta,
-  DELTA_ARENA_EVENTS, DELTA_AXES, deltaChapterCount, deltaRival, equipDeltaEdition, gearLimit, improveDeltaAxis, improveDeltaEdition, improveDeltaHome, playDeltaMatch, startDeltaStudy, startDeltaTraining,
+  DELTA_ARENA_EVENTS, DELTA_AXES, deltaChapterCount, deltaCupObjective, deltaRival, equipDeltaEdition, gearLimit, improveDeltaAxis, improveDeltaEdition, improveDeltaHome, playDeltaMatch, startDeltaStudy, startDeltaTraining,
   type DeltaState, type DeltaIncomeScale, type DeltaModifierMode, type DeltaOpening, type DeltaTierCostCurve } from '../src/experimental/w19/deltaEngine';
 
 type Policy = 'balanced' | 'gear-first' | 'athlete-first' | 'housing-first';
@@ -724,9 +724,9 @@ function scopedBuildChecks() {
   };
   const scope = createDelta(BASE_T0);
   const arena = { ...scope, cleared: 4 };
-  const rivals = DELTA_ARENA_EVENTS.map(event => deltaRival(arena, true, 'club', event));
-  return rivals.flatMap(rival => Object.entries(builds).flatMap(([build, axes]) =>
+  return DELTA_ARENA_EVENTS.flatMap(event => Object.entries(builds).flatMap(([build, axes]) =>
     (['balanced', 'net_pressure', 'patient_defense'] as const).map(plan => {
+      const rival = deltaRival(arena, true, 'club', event);
       const samples = BACKGROUNDS.flatMap((background, i) => Array.from({ length: 20 }, (_, seed) => {
         const athlete = createDelta(BASE_T0, background).athlete;
         // Candidate role guidance lets the athlete always complement the current partner's preferred side.
@@ -739,12 +739,17 @@ function scopedBuildChecks() {
           readiness: { energy: 80, nutrition: 80, morale: 80, fatigue: 0 },
         };
         const matchSeed = 'w20-build-' + i + ':' + seed;
-        const outcome = (state: AthleteState) => simulatePracticeMatch(state, matchSeed, rival, plan).winner === 'player_pair';
+        const outcome = (state: AthleteState) => {
+          const match = simulatePracticeMatch(state, matchSeed, rival, plan);
+          return {won:match.winner === 'player_pair', mastery:deltaCupObjective(event,match).achieved};
+        };
         return { usual: outcome(normal), guided: outcome({ ...normal, preferredSide: 'left' }) };
       }));
-      return { rival: rival.name, build, plan, matches: samples.length,
-        defaultRoleWins: samples.filter(s => s.usual).length,
-        guidedRoleWins: samples.filter(s => s.guided).length };
+      return { event, rival: rival.name, build, plan, matches: samples.length,
+        defaultRoleWins: samples.filter(s => s.usual.won).length,
+        guidedRoleWins: samples.filter(s => s.guided.won).length,
+        defaultRoleMastery: samples.filter(s => s.usual.mastery).length,
+        guidedRoleMastery: samples.filter(s => s.guided.mastery).length };
     }),
   ));
 }
@@ -783,5 +788,11 @@ for(const r of long)console.log('LONG',JSON.stringify({bg:r.bg,policy:r.policy,f
 for(const r of sensitivity)console.log('SENSITIVITY',JSON.stringify({bg:r.bg,scale:r.scale,mode:r.mode,last:r.snapshots.at(-1)}));
 import {mkdirSync,writeFileSync} from 'node:fs';
 mkdirSync('artifacts/w19',{recursive:true});
-writeFileSync('artifacts/w19/benchmark.json',JSON.stringify({method:'Modeled elapsed time. 15 matched starts per configuration and budget. W19 opening uses original rivals, investment policy, and champion retry policy, with corrected settlement time. Beta ordinary auto uses the sandbox 1.8s scheduled tick. Gamma exhibitions use full modeled 2x playback. Neither is a wall-time measurement. Browser timing is reported separately. Inputs exclude navigation. Long runs are scripted visit schedules. Delta-scouted uses the existing rival recommendation instead of the balanced default at identical starting seeds and investment policy. Scoped build matrix includes three Arena cups.',compare,long,sensitivity,openingTail,builds:scopedBuildChecks()},null,2));
+const builds = scopedBuildChecks();
+for (const event of DELTA_ARENA_EVENTS) {
+  const cases = builds.filter(b=>b.event===event);
+  if (!cases.some(b=>b.defaultRoleMastery>0 || b.guidedRoleMastery>0)) throw Error('Unattainable mastery: '+event);
+  console.log('MASTERY',JSON.stringify({event,cases:cases.length,samples:cases.reduce((n,b)=>n+b.matches,0),wins:cases.reduce((n,b)=>n+b.defaultRoleWins,0),mastery:cases.reduce((n,b)=>n+b.defaultRoleMastery,0),best:cases.reduce((a,b)=>a.defaultRoleMastery>b.defaultRoleMastery?a:b)}));
+}
+writeFileSync('artifacts/w19/benchmark.json',JSON.stringify({method:'Modeled elapsed time. 15 matched starts per configuration and budget. W19 opening uses original rivals, investment policy, and champion retry policy, with corrected settlement time. Beta ordinary auto uses the sandbox 1.8s scheduled tick. Gamma exhibitions use full modeled 2x playback. Neither is a wall-time measurement. Browser timing is reported separately. Inputs exclude navigation. Long runs are scripted visit schedules. Delta-scouted uses the existing rival recommendation instead of the balanced default at identical starting seeds and investment policy. Scoped build matrix includes three Arena cups and measures optional mastery objective attainment for each recorded simulated set.',compare,long,sensitivity,openingTail,builds},null,2));
 console.log('W20 BENCHMARK INVARIANTS PASSED');
