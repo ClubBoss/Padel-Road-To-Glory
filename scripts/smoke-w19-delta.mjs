@@ -172,12 +172,13 @@ try {
   await page.clock.fastForward(90_000);
   assert.equal((await read()).training.remainingMs, paused);
   s = await finish();
-  const trainingStart = await page.evaluate(() => Date.now());
-  await page.goto('about:blank');
-  await page.clock.setSystemTime(new Date(trainingStart + 65_000));
-  await page.goto(url, {waitUntil:'networkidle'});
-  await openDelta();
-  await page.waitForFunction(key => JSON.parse(JSON.parse(localStorage.getItem(key)).payload).preparedAxis==='agility', deltaKey);
+  assert.equal(s.draft, null);
+  assert.equal(s.training.remainingMs, paused, 'Settlement resumes the remaining drill');
+  await page.clock.setSystemTime(new Date(s.clockMs + s.training.remainingMs + 2_000));
+  await tab('Athlete');
+  await page.getByTestId('delta-start-study').click();
+  await page.getByText('Next set · +0.8 agility', {exact:true}).waitFor();
+  assert.equal((await read()).preparedAxis, 'agility');
   for(let i=0;i<24 && s.cleared<2;i++){
     await tab('Athlete');
     for(const axis of ['control','agility','power']){
@@ -252,6 +253,11 @@ try {
   console.log(JSON.stringify({status:'PASS',sizes,results,canonicalCareerUnchanged:true,wallTimeMs:Math.round(performance.now()-browserStarted),firstSetWallMs,referenceWallMs,errors,failed},null,2));
   await writeFile(out+'/report.json',JSON.stringify({status:'PASS',sizes,results,canonicalCareerUnchanged:true,wallTimeMs:Math.round(performance.now()-browserStarted),firstSetWallMs,referenceWallMs,errors,failed},null,2));
 }catch(error){
+  const snapshot = await read().catch(() => null);
+  if (snapshot) console.error(JSON.stringify({
+    clockMs:snapshot.clockMs, matchSeq:snapshot.matchSeq, training:snapshot.training,
+    preparedAxis:snapshot.preparedAxis, hasDraft:Boolean(snapshot.draft),
+  }));
   await full('failure-state').catch(()=>{});
   await writeFile(out+'/report.json',JSON.stringify({status:'FAIL',error:String(error),sizes,results,errors,failed},null,2));
   throw error;
