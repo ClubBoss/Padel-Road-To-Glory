@@ -1,3 +1,4 @@
+import { MasterclassResultScene, type DeltaCelebration } from '../../experimental/w19/visual/MasterclassResultScene';
 import { MasterclassRewardFeedback } from '../../experimental/w19/visual/MasterclassRewardFeedback';
 import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import {
@@ -166,7 +167,7 @@ export function PracticeMatchView({
   onClose: () => void;
   receipt?: CareerMatchReceipt;
   cupReceipt?: CupReceipt;
-  experimentalReceipt?: { cashCents: number; xp: number; detail: string };
+  experimentalReceipt?: { cashCents: number; xp: number; detail: string; celebration?: DeltaCelebration };
   presentationTier?: CompetitionTier;
   fixturePreview?: string;
   onTactic?: (plan: MatchPlan) => boolean | number | Promise<boolean | number>;
@@ -926,6 +927,7 @@ export function PracticeMatchView({
                 </p>
               </div>
             </div>
+            {presentationTier && <MasterclassResultScene won={match.winner === 'player_pair'} celebration={experimentalReceipt?.celebration} kit={kitStage} partner={match.partnerName}/>}
           </div>
 
           {/* Career / Cup Reward Highlight Banner */}

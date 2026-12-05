@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { heroArt, type AthletePose } from '../../game/assets/livingAthleteArt';
+import { V6WorldArt } from './visual/V6WorldArt';
 import { MasterclassAthlete } from './visual/MasterclassAthlete';
 
 // Original Delta room composition. Furniture sprites are the project's existing
@@ -35,6 +36,11 @@ function DeltaRoom({ tier, titles }: { tier: number; titles: number }) {
     <path d="M194 18h6v70h-6zM283 18h5v70h-5z" fill="#985f50" opacity=".8"/>
     <path d="M183 13h115v4H183z" fill="#392e38"/>
     <path d="M184 17h10v67h-10zM288 17h9v67h-9z" fill="#b57557"/>
+    {/* Environmental storytelling: patched plaster, a small practice calendar and a folded kit. */}
+    <path d="M71 21h37v26H71z" fill="#47363a"/><path d="M73 23h33v22H73z" fill="#d0bd96"/>
+    <path d="M73 23h33v5H73z" fill="#aa6b52"/><path d="M77 32h24M77 36h24M77 40h24M83 29v14M89 29v14M95 29v14" stroke="#897a65" strokeWidth=".7"/>
+    <path d="M90 36h5v4h-5z" fill="#537975"/>
+    <path d="M15 105h39v4H15zM17 102h30v3H17z" fill="#a17e68" opacity=".5"/>
     <rect x="21" y="30" width="45" height="56" fill="#392e38"/>
     <rect x="24" y="33" width="39" height="50" fill="#d0ad77"/>
     <rect x="28" y="37" width="31" height="31" fill="#3d6b69"/>
@@ -60,7 +66,7 @@ function DeltaRoom({ tier, titles }: { tier: number; titles: number }) {
     </g>
     {tier === 0 ? <g><path d="M14 166h28v5H14zM17 162h18v4H17z" fill="#a8987d"/><path d="M18 164h14v1H18z" fill="#76695b"/></g> :
       <g><path d="M298 97h7v17h-7zM287 110h23v4h-23z" fill="#614a40"/><path d="M286 89h24l-5 13h-14z" fill="#d8ac68"/><path d="M289 92h18l-3 7h-12z" fill="#f5d08a"/></g>}
-    <path d="M166 110l9-18 3 1-9 19z" fill="#b89a75"/><ellipse cx="179" cy="89" rx="6" ry="9" transform="rotate(28 179 89)" fill="#d8ad70" stroke="#302e38" strokeWidth="2"/><path d="M175 86l7 5m-6-9l6 4" stroke="#4f6668" strokeWidth="1.5"/>
+    <path d="M166 110l9-18 3 1-9 19z" fill="#b89a75"/><ellipse cx="179" cy="89" rx="6" ry="9" transform="rotate(28 179 89)" fill="#d8ad70" stroke="#302e38" strokeWidth="2"/><g fill="#4f6668">{[[-2,-3],[1,-2],[-3,0],[0,1],[3,0],[-1,4]].map(([x,y],i)=><circle key={i} cx={179+x!} cy={89+y!} r=".8"/>)}</g>
   </svg>;
 }
 
@@ -90,33 +96,17 @@ function FurnishedPlate({ tier, titles }: { tier: number; titles: number }) {
 }
 
 function WorkshopProps({ level, fitting, edition }: { level: number; fitting: boolean; edition: 'original' | 'placement' | 'overhead' }) {
-  const tuned = level >= 5;
-  const frameColor = edition === 'placement' ? '#5a9c91' : edition === 'overhead' ? '#be7957' : tuned ? '#4b8986' : '#8b777a';
+  const frameColor = edition === 'placement' ? '#5a9c91' : edition === 'overhead' ? '#be7957' : level >= 5 ? '#4b8986' : '#8b777a';
   return <svg aria-hidden="true" data-testid="delta-workbench-art" className="absolute inset-0 -z-10 h-full w-full" viewBox="0 0 320 180" preserveAspectRatio="xMidYMid slice" shapeRendering="crispEdges">
-    <ellipse cx="163" cy="157" rx="91" ry="9" fill="#25212a" opacity=".5"/>
-    <path d="M68 28h125v4H68zM115 12h31v3h-31zM129 15h3v9h-3z" fill="#382f34"/>
-    <path d="M112 22h37v6h-37z" fill="#cda775"/>
-    <path d="M115 27h31l57 92H66z" fill="#f0c786" opacity=".10"/>
-    <rect x="74" y="31" width="113" height="55" fill="#352d36"/><rect x="77" y="34" width="107" height="49" fill="#966f53"/>
-    <g fill="#5a473f">{Array.from({length:4},(_,y)=>Array.from({length:12},(_,x)=><rect key={y*12+x} x={81+x*8} y={38+y*10} width="2" height="2"/>))}</g>
-    <path d="M87 42h4v24h-4zM83 42h12v5H83zM106 42h4v28h-4zM104 62h8v8h-8zM124 42h3v23h-3z" fill="#c6bbb1"/>
-    <path d="M86 62h6v10h-6zM105 62h7v8h-7z" fill="#4c7774"/>
-    <g transform="translate(161 51) rotate(16)"><rect x="-2" y="12" width="4" height="19" fill="#bda17b"/><ellipse rx="10" ry="14" fill="#455d64" stroke="#2b2c35" strokeWidth="3"/><path d="M-5-5h10M-5 0h10M-5 5h10M0-9v18" stroke="#a8c2bc" strokeWidth="1.2"/></g>
-    <path d="M60 111h168v9H60zm8 9h8v36h-8zm144 0h8v36h-8z" fill="#372a31"/>
-    <path d="M57 105h174v7H57z" fill="#ce9b68"/><path d="M64 112h160v5H64z" fill="#936046"/>
-    <path d="M80 99h30v6H80zM84 93h22v6H84z" fill="#56787b"/>
-    <path d="M91 95h8v2h-8z" fill="#c9d8c0"/>
-    <path d="M125 100l26-18 4 4-26 18z" fill="#ae8d68"/>
-    <ellipse cx="160" cy="79" rx="13" ry="19" transform="rotate(52 160 79)" fill={frameColor} stroke="#302d37" strokeWidth="3"/>
-    <path d="M150 75l18 9m-20-4l17 9m-9-19l-5 16m11-13l-5 16" stroke="#c5d5c1" strokeWidth="1.4"/>
-    <path d="M186 93h22v12h-22z" fill="#654b45"/><path d="M189 95h16v2h-16z" fill="#cbb38a"/>
-    <g transform="translate(20 90)">
-      <path d="M0 0h34v65H0z" fill="#2c303a"/><path d="M2 2h30v61H2z" fill="#5a514a"/>
-      {[8,27,46].map(y=><g key={y}><path d={'M2 '+y+'h30v3H2z'} fill="#ae815c"/><path d={'M7 '+(y-4)+'h8v4H7zM18 '+(y-5)+'h9v5h-9z'} fill="#70908a"/></g>)}
+    {/* The actual equipped frame is set on the bench, separate from display stock. */}
+    <g transform="translate(42 137) rotate(60)">
+      <path d="M-3 12h6v21h-6z" fill="#e2c6a3" stroke="#302e38" strokeWidth="2"/>
+      <ellipse rx="12" ry="17" fill={frameColor} stroke="#302e38" strokeWidth="3"/>
+      <g fill="#c5d5c1">{[-9,-3,3,9].flatMap(y=>[-5,0,5].map(x=><circle key={x+':'+y} cx={x} cy={y} r="1.1"/>))}</g>
+      {level >= 5 && <path d="M-8 -13h3v8h-3z" fill="#e7bf79"/>}
+      {level >= 10 && <path d="M5 -13h3v8H5z" fill="#e7bf79"/>}
     </g>
-    <path d="M79 122h64v25H79z" fill="#543e3d"/><path d="M82 124h58v5H82zm0 8h58v5H82zm0 8h58v5H82z" fill="#8f694d"/>
-    <path d="M107 126h10v1h-10zm0 8h10v1h-10zm0 8h10v1h-10z" fill="#c5ae8e"/>
-    {fitting && <g><rect x="176" y="67" width="39" height="17" rx="2" fill="#142a31"/><path d="M180 71h31v9h-31z" fill="#cba45b"/><path d="M184 74h23v3h-23z" fill="#29454c"/></g>}
+    {fitting && <g><rect x="66" y="132" width="40" height="17" rx="2" fill="#142a31"/><path d="M70 136h32v9H70z" fill="#cba45b"/><path d="M74 139h24v3H74z" fill="#29454c"/></g>}
   </svg>;
 }
 
@@ -144,7 +134,7 @@ function CourtProps({ venue, drill }: { venue: 'municipal' | 'coastal' | 'arena'
   </svg>;
 }
 
-export function DeltaLocation({ art, title, detail, kit, pose, children, homeTier, titles = 0, workshopLevel, fitting = false, workshopEdition = 'original', venue, drill }: {
+export function DeltaLocation({ art, title, detail, kit, pose, children, homeTier, titles = 0, workshopLevel, workshopTuning, fitting = false, workshopEdition = 'original', venue, drill }: {
   art: string;
   title: string;
   detail: string;
@@ -154,6 +144,7 @@ export function DeltaLocation({ art, title, detail, kit, pose, children, homeTie
   homeTier?: number;
   titles?: number;
   workshopLevel?: number;
+  workshopTuning?: number;
   fitting?: boolean;
   workshopEdition?: 'original' | 'placement' | 'overhead';
   venue?: 'municipal' | 'coastal' | 'arena';
@@ -163,26 +154,36 @@ export function DeltaLocation({ art, title, detail, kit, pose, children, homeTie
   const alternate: AthletePose = drill === 'power' ? 'lift_high' : drill === 'agility' ? 'run_stride' : drill === 'control' ? 'volley' : workshopLevel !== undefined ? 'work_reach' : pose === 'study' ? 'study' : pose === 'ready' ? 'step' : 'breathe';
   // Feedback reflects an observed increase in caller-owned progression only.
   // Mounting an existing career, changing tabs, or a cancelled fitting does not award anything.
-  const previous = useRef({ homeTier, workshopLevel, titles });
+  const previous = useRef({ homeTier, workshopLevel, workshopTuning, workshopEdition, titles });
   const [earned, setEarned] = useState<{ sequence: number; tone: 'routine' | 'milestone' } | null>(null);
   useEffect(() => {
     const old = previous.current;
-    previous.current = { homeTier, workshopLevel, titles };
+    previous.current = { homeTier, workshopLevel, workshopTuning, workshopEdition, titles };
     const homeUpgrade = homeTier !== undefined && old.homeTier !== undefined && homeTier > old.homeTier;
     const titleEarned = homeTier !== undefined && old.homeTier !== undefined && titles > old.titles;
     const tuning = workshopLevel !== undefined && old.workshopLevel !== undefined && workshopLevel > old.workshopLevel;
-    if (homeUpgrade || titleEarned || tuning) {
+    const carbonTuning = workshopEdition !== 'original' && workshopEdition === old.workshopEdition && workshopTuning !== undefined && old.workshopTuning !== undefined && workshopTuning > old.workshopTuning;
+    if (homeUpgrade || titleEarned || tuning || carbonTuning) {
       setEarned(current => ({ sequence: (current?.sequence ?? 0) + 1, tone: homeUpgrade || titleEarned ? 'milestone' : 'routine' }));
     }
-  }, [homeTier, workshopLevel, titles]);
+  }, [homeTier, workshopLevel, workshopTuning, workshopEdition, titles]);
   const furnished = homeTier !== undefined && homeTier < 2;
   const advancedRoom = homeTier !== undefined && homeTier >= 2;
   return (
     <div className="masterclass-location relative isolate min-h-[12rem] aspect-[16/10] overflow-hidden rounded-lg bg-[#18252c]">
       {furnished ? <DeltaRoom tier={homeTier!} titles={titles} /> : <img className="absolute inset-0 -z-20 h-full w-full object-cover object-center [image-rendering:pixelated]" src={art} alt="" />}
+      {furnished && <V6WorldArt kind="room" className="absolute inset-0 -z-10 h-full w-full" data-testid="v6-room-plate" />}
+      {furnished && homeTier! > 0 && <svg aria-hidden="true" className="absolute inset-0 -z-10 h-full w-full" viewBox="0 60 512 281" preserveAspectRatio="xMidYMid slice">
+        <g transform="translate(337 172)"><path d="M0 0h55v32H0z" fill="#23343b" stroke="#9c7b50" strokeWidth="3"/><path d="M4 4h47v24H4z" fill="#426c77"/><path d="M8 8h25v3H8zm0 6h37v2H8zm0 5h20v2H8z" fill="#a3c8ac"/><path d="M-5 32h65l5 6h-75z" fill="#87796b"/></g>
+      </svg>}
+      {furnished && titles > 0 && <svg aria-hidden="true" className="absolute inset-0 -z-10 h-full w-full" viewBox="0 60 512 281" preserveAspectRatio="xMidYMid slice">
+        {Array.from({length:Math.min(4,titles)},(_,i)=><g key={i} transform={'translate('+(320+i*24)+' 93)'}><path d="M3 0h13v5h4v7h-6v4h-4v6h7v4H2v-4h7v-6H5v-4H0V5h3z" fill="#d8aa55" stroke="#4c3a2b" strokeWidth="1.4"/><path d="M5 2h3v9H5z" fill="#f8d992"/></g>)}
+      </svg>}
+      {venue === 'municipal' && !drill && <V6WorldArt kind="club" className="absolute inset-0 -z-10 h-full w-full" data-testid="v6-club-plate" />}
+      {workshopLevel !== undefined && <V6WorldArt kind="workshop" className="absolute inset-0 -z-10 h-full w-full" data-testid="v6-workshop-plate" />}
       {advancedRoom && <FurnishedPlate tier={homeTier!} titles={titles} />}
       {venue && <CourtProps venue={venue} drill={drill} />}
-      {workshopLevel !== undefined && <WorkshopProps level={workshopLevel} fitting={fitting} edition={workshopEdition} />}
+      {workshopLevel !== undefined && <WorkshopProps level={workshopEdition === 'original' ? workshopLevel : workshopTuning ?? 0} fitting={fitting} edition={workshopEdition} />}
       {!advancedRoom && workshopLevel === undefined && <div className="absolute inset-x-0 bottom-0 -z-10 h-2/5 bg-gradient-to-t from-[#0b141b]/70 to-transparent" />}
       <div aria-hidden="true" className="pointer-events-none absolute inset-0 rounded-lg border border-[#bfa17a]/35" />
       <svg aria-hidden="true" data-testid="masterclass-location-athlete" viewBox="-28 -54 56 58"

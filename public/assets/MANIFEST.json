@@ -1,5 +1,5 @@
 {
-  "manifestVersion": "1.7.0-masterclass-visual",
+  "manifestVersion": "1.8.0-masterclass-v6",
   "productId": "padel-road-to-glory",
   "project": "Padel: Road to Glory",
   "policy": "Runtime visual assets are local rasters or code-authored pixel art. No runtime generation, external art URLs or reference files are shipped.",
@@ -208,7 +208,7 @@
       "path": "src/experimental/w19/DeltaLocation.tsx",
       "width": 320,
       "height": 180,
-      "source": "Original geometry for window lighting, athlete bag, lamp, trophy case, workshop shelves and drill basket. Existing listed furniture and scene plates retained.",
+      "source": "Original geometry for window lighting, athlete bag, lamp, trophy case, workshop shelves and drill basket. Existing listed furniture and scene plates retained. V6 adds modest-room practice calendar and perforated padel racket faces; no new third-party inputs.",
       "license": "Original geometry; retained asset permissions unchanged."
     },
     {
@@ -219,6 +219,34 @@
       "height": 32,
       "source": "Original geometric feedback icons (32px coordinate grid) and resource icons (24px coordinate grid); direct component rendering.",
       "license": "Original project code-authored art; commercial clearance remains owner responsibility."
+    },
+    {
+      "id": "masterclass_v6_chapter_scene",
+      "type": "code-authored-inline-svg",
+      "path": "src/experimental/w19/DeltaStory.tsx",
+      "width": 320,
+      "height": 112,
+      "source": "Original V6 geometry: chapter-stage club interiors, window light, borrowed racket, old doubles photograph and display props. Uses existing original project athlete sprites; no external images or copied commercial artwork.",
+      "license": "Original project code-authored art; commercial clearance remains owner responsibility."
+    },
+    {
+      "id": "v6_original_world_atlas",
+      "type": "generated-original-webp",
+      "path": "/assets/v6/world-atlas.webp",
+      "width": 1024,
+      "height": 682,
+      "bytes": 125178,
+      "source": "Original ChatGPT image generation, generation ID 7b860aec-c7e9-400d-8940-98fe5df9ce96, 2026-12-06. 1536x1024 source resized to 1024x682 with Lanczos and WebP quality 72. No commercial reference images supplied. Four quadrants: modest bedroom, municipal club, workshop, Elena and Alex opening; portrait crops. Runtime bedroom crop excludes decorative trophy. No external requests.",
+      "license": "Generated for this project; provenance recorded, commercial clearance and owner acceptance pending."
+    },
+    {
+      "id": "masterclass_v6_result_scene",
+      "type": "code-authored-inline-svg",
+      "path": "src/experimental/w19/visual/MasterclassResultScene.tsx",
+      "width": 120,
+      "height": 80,
+      "source": "Original local SVG vignette using existing project athlete art. Saved result controls body language; milestone flag distinguishes first recognition, title and mastery. No new third-party assets.",
+      "license": "Original project code-authored art; commercial clearance remains pending."
     }
   ],
   "excludedFromProductionBundle": [

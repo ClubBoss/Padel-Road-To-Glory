@@ -3,7 +3,7 @@ name: Masterclass visual evidence
 on:
   pull_request:
     types: [opened, synchronize, reopened]
-    branches: [experiment/w19-delta]
+    branches: [experiment/w19-delta, experiment/masterclass-v5-integration]
 permissions:
   contents: read
 concurrency:
@@ -11,7 +11,7 @@ concurrency:
   cancel-in-progress: true
 jobs:
   matched-browser:
-    if: (github.head_ref == 'experiment/masterclass-visual' || github.head_ref == 'experiment/masterclass-v5-integration') && github.event.pull_request.head.repo.full_name == github.repository
+    if: (github.head_ref == 'experiment/masterclass-visual' || github.head_ref == 'experiment/masterclass-v5-integration' || (github.head_ref == 'experiment/masterclass-v6' && github.base_ref == 'experiment/masterclass-v5-integration')) && github.event.pull_request.head.repo.full_name == github.repository
     runs-on: ubuntu-24.04
     timeout-minutes: 20
     steps:
@@ -21,7 +21,7 @@ jobs:
           path: candidate
       - uses: actions/checkout@v4
         with:
-          ref: e141ffccd8d7fe5bf3c68fde0a89845206e72889
+          ref: ${{ github.head_ref == 'experiment/masterclass-v6' && '031d81541e7db453d6ac89425906fc4225073e77' || 'e141ffccd8d7fe5bf3c68fde0a89845206e72889' }}
           path: baseline
       - uses: oven-sh/setup-bun@v2
         with:
@@ -52,7 +52,7 @@ jobs:
           name: masterclass-matched-browser
           path: candidate/artifacts/masterclass-visual/matched
   delta-full:
-    if: (github.head_ref == 'experiment/masterclass-visual' || github.head_ref == 'experiment/masterclass-v5-integration') && github.event.pull_request.head.repo.full_name == github.repository
+    if: (github.head_ref == 'experiment/masterclass-visual' || github.head_ref == 'experiment/masterclass-v5-integration' || (github.head_ref == 'experiment/masterclass-v6' && github.base_ref == 'experiment/masterclass-v5-integration')) && github.event.pull_request.head.repo.full_name == github.repository
     runs-on: ubuntu-24.04
     timeout-minutes: 20
     steps:
@@ -79,3 +79,16 @@ jobs:
         with:
           name: masterclass-full-delta
           path: artifacts/w19/browser
+      - name: Dedicated V6 tour and Elite journey
+        if: github.head_ref == 'experiment/masterclass-v6'
+        run: |
+          export PADEL_BROWSER_ROOT="$RUNNER_TEMP/padel-browser"
+          export SMOKE_URL=http://127.0.0.1:4173
+          curl -fsS "$SMOKE_URL" >/dev/null || { cat /tmp/masterclass-delta.log; exit 1; }
+          bun scripts/smoke-masterclass-v6-tours.mjs
+      - uses: actions/upload-artifact@v4
+        if: always() && github.head_ref == 'experiment/masterclass-v6'
+        with:
+          name: masterclass-v6-tours
+          path: artifacts/masterclass-v6/tours
+          if-no-files-found: error
