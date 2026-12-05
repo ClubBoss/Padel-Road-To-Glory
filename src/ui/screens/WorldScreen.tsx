@@ -92,14 +92,13 @@ export function WorldScreen() {
 
       {section === 'map' ? <><TownMap onShop={() => setSection('shop')}/><WorldJourney/></> : section === 'shop' ? (
         <>
-          {/* Spare Cash Header & Filter */}
+          {/* Available Cash Header & Filter */}
           <div className="flex items-center justify-between gap-2 text-xs px-0.5">
             <span className="text-[#C6BCB0]">
-              Spare Cash:{' '}
+              Available Cash:{' '}
               <strong className="font-mono-nums text-[#E8A449]">
                 {formatCashCents(spendable)}
               </strong>{' '}
-              <span className="text-[11px] text-[#8E857B]">($50 kept safe)</span>
             </span>
             <div className="flex items-center gap-1">
               {(

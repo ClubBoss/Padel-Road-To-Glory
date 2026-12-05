@@ -1,5 +1,4 @@
 import { describe, expect, it } from 'vitest';
-import { PROTECTED_LIVING_EXPENSES_CENTS } from '../../src/content/catalogs/gameCatalog';
 import {
   canAffordOrdinaryPurchase,
   createInitialLedger,
@@ -19,17 +18,17 @@ import {
 const T0 = 1_765_000_000_000;
 
 describe('Core Financial Ledger & Activity Invariants', () => {
-  it('enforces integer cents, idempotent transactions, and $50 protected living reserve', () => {
-    let ledger = createInitialLedger(10_000); // $100
-    expect(canAffordOrdinaryPurchase(ledger, 5000, true).allowed).toBe(true);
-    expect(canAffordOrdinaryPurchase(ledger, 5100, true).allowed).toBe(false);
+  it('enforces integer cents, idempotent transactions, and allows spending to zero even with a legacy reserve', () => {
+    const ledger = { ...createInitialLedger(10_000), protectedLivingCents: 5000 };
+    expect(canAffordOrdinaryPurchase(ledger, 10_000).allowed).toBe(true);
+    expect(canAffordOrdinaryPurchase(ledger, 10_001).allowed).toBe(false);
 
-    const d1 = debitCash(ledger, 4000, 'tx_1', true);
+    const d1 = debitCash(ledger, 4000, 'tx_1');
     expect(d1.applied).toBe(true);
     expect(d1.ledger.cashCents).toBe(6000);
 
     // Duplicate debit txId is strictly ignored
-    const dDup = debitCash(d1.ledger, 4000, 'tx_1', true);
+    const dDup = debitCash(d1.ledger, 4000, 'tx_1');
     expect(dDup.applied).toBe(false);
     expect(dDup.ledger.cashCents).toBe(6000);
 
@@ -39,7 +38,7 @@ describe('Core Financial Ledger & Activity Invariants', () => {
     expect(c1.applied).toBe(true);
     expect(cDup.applied).toBe(false);
     expect(cDup.ledger.cashCents).toBe(8500);
-    expect(cDup.ledger.protectedLivingCents).toBe(PROTECTED_LIVING_EXPENSES_CENTS);
+    expect(debitCash(cDup.ledger, 8500, 'tx_all').ledger.cashCents).toBe(0);
   });
 
   it('enforces single main athlete activity and settles discrete units truthfully on Stop', () => {

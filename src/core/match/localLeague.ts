@@ -1,3 +1,4 @@
+import { ECONOMY } from '../../content/catalogs/economyConfig';
 import { EQUIPMENT_CATALOG, PARTNERS_CATALOG } from '../../content/catalogs/gameCatalog';
 import { settleTechniqueMastery } from '../builds/mastery';
 import { recordPairProgress } from '../world/pairHistory';
@@ -14,9 +15,9 @@ import { validRecordedMatch } from './recordedMatchValidation';
 import { simulatePracticeMatch, type PracticeMatch } from './practiceMatch';
 
 export const LOCAL_FIXTURES = [
-  { id: 'court_opening', name: 'Neighborhood Open', rival: 'Mia & Leo', axes: { power: 5, agility: 5, control: 5 }, prizeCents: 1800 },
-  { id: 'glass_challenge', name: 'Glass Challenge', rival: 'Nora & Sam', axes: { power: 4, agility: 8, control: 6 }, prizeCents: 2400 },
-  { id: 'club_final', name: 'Club Showcase', rival: 'Inez & Dani', axes: { power: 8, agility: 5, control: 7 }, prizeCents: 3200 },
+  { id: 'court_opening', name: 'Neighborhood Open', rival: 'Mia & Leo', axes: { power: 5, agility: 5, control: 5 }, prizeCents: ECONOMY.leaguePrize.court_opening },
+  { id: 'glass_challenge', name: 'Glass Challenge', rival: 'Nora & Sam', axes: { power: 4, agility: 8, control: 6 }, prizeCents: ECONOMY.leaguePrize.glass_challenge },
+  { id: 'club_final', name: 'Club Showcase', rival: 'Inez & Dani', axes: { power: 8, agility: 5, control: 7 }, prizeCents: ECONOMY.leaguePrize.club_final },
 ] as const;
 export type FixtureId = typeof LOCAL_FIXTURES[number]['id'];
 export interface CareerMatchReceipt {

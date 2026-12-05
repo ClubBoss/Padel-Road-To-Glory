@@ -213,7 +213,7 @@ export function canStartActivity(
     };
   }
   if (act.costCents > 0) {
-    const afford = canAffordOrdinaryPurchase(state.economy, act.costCents, true);
+    const afford = canAffordOrdinaryPurchase(state.economy, act.costCents);
     if (!afford.allowed) {
       return { allowed: false, reason: afford.reason };
     }
@@ -235,7 +235,7 @@ export function startActivity(
   const instanceId = `act_${act.id}_${nowMs}_${state.rngCounter + 1}`;
 
   if (act.costCents > 0) {
-    const debited = debitCash(nextEconomy, act.costCents, `tx_act_cost_${instanceId}`, true);
+    const debited = debitCash(nextEconomy, act.costCents, `tx_act_cost_${instanceId}`);
     if (!debited.applied) {
       return { state, error: debited.error };
     }

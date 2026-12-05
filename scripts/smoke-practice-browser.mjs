@@ -117,7 +117,7 @@ try {
     await homes.click();
     const studio = lifestyle.getByTestId('move-home-rental');
     const loft = lifestyle.getByTestId('move-home-loft');
-    assert.equal(await studio.isDisabled(), true);
+    assert.equal(await studio.isDisabled(), false);
     assert.equal(await loft.isDisabled(), true);
     await lifestyle.screenshot({ path:evidence+'/w09-home-choice-393.png' });
     await lifestyle.getByRole('button', { name:'Close Next Kit & Home Upgrade' }).click();

@@ -46,7 +46,7 @@ export function UpgradePreviewSheet({
       open={open}
       onClose={onClose}
       title="Next Kit & Home Upgrade"
-      subtitle={`Spare Cash: ${formatCashCents(spendableCents)} · $50 reserve protected`}
+      subtitle={`Available cash: ${formatCashCents(spendableCents)}`}
     >
       <HousingChoices expanded={showHousing} onMoved={onClose} />
       {/* Active Deliveries */}
@@ -165,7 +165,7 @@ export function UpgradePreviewSheet({
           {preview.shortfallCents > 0 && (
             <div className="flex flex-col gap-1">
               <div className="flex items-center justify-between text-[11px] font-mono-nums">
-                <span className="text-[#B5ABA0]">Spare Cash Progress</span>
+                <span className="text-[#B5ABA0]">Purchase savings</span>
                 <span className="text-[#E8A449]">
                   {formatCashCents(preview.spendableCashCents)} /{' '}
                   {formatCashCents(preview.priceCents)}
@@ -178,8 +178,7 @@ export function UpgradePreviewSheet({
                 />
               </div>
               <p className="text-[11px] text-[#9A9086]">
-                Earn {formatCashCents(preview.shortfallCents)} more from shifts while keeping your
-                $50 living reserve protected.
+                Earn {formatCashCents(preview.shortfallCents)} more from shifts.
               </p>
             </div>
           )}

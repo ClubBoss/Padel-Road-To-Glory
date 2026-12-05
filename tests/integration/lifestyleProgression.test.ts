@@ -16,9 +16,9 @@ const afterActivity = (state: AthleteState, id: string) => {
 };
 
 describe('Lifestyle progression', () => {
-  it('can take the studio or save straight for the loft within the same reserve', () => {
+  it('can take the studio or save straight for the loft using available cash', () => {
     const initial = fresh();
-    expect(moveHome(initial, 'rental').state).toBe(initial);
+    expect(moveHome(initial, 'rental').state.economy.cashCents).toBe(4000);
     const funded = afterActivity(initial, 'work_cafe_shift');
     let direct = funded;
     let staged = moveHome(funded, 'rental').state;
@@ -39,7 +39,7 @@ describe('Lifestyle progression', () => {
     expect(homeId(staged)).toBe('loft');
     expect(direct.economy.cashCents - staged.economy.cashCents).toBe(3000);
     for (const state of [direct, staged]) {
-      expect(state.economy.cashCents).toBeGreaterThanOrEqual(5000);
+      expect(state.economy.cashCents).toBeGreaterThanOrEqual(0);
       expect(state.ownedItemIds).toEqual(initial.ownedItemIds);
       expect(parseAndVerifyEnvelope(serializeEnvelope(state, state.lastTickAtMs)).state?.story.home).toBe('loft');
     }

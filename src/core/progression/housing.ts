@@ -1,10 +1,11 @@
+import { ECONOMY } from '../../content/catalogs/economyConfig';
 import { canAffordOrdinaryPurchase, debitCash } from '../economy/ledger';
 import type { AthleteState } from '../types';
 
 export const HOMES = {
   spare_room: { name: 'Borrowed room', feeCents: 0, restSecondsSaved: 0 },
-  rental: { name: 'Rented studio', feeCents: 14500, restSecondsSaved: 2 },
-  loft: { name: 'Rooftop loft', feeCents: 34000, restSecondsSaved: 4 },
+  rental: { name: 'Rented studio', feeCents: ECONOMY.housing.studio, restSecondsSaved: 2 },
+  loft: { name: 'Rooftop loft', feeCents: ECONOMY.housing.loft, restSecondsSaved: 4 },
 } as const;
 
 export type HomeId = keyof typeof HOMES;
@@ -24,7 +25,7 @@ export function movingOptions(state: AthleteState) {
   const destinations: readonly MovingDestination[] =
     current === 'spare_room' ? ['rental', 'loft'] : current === 'rental' ? ['loft'] : [];
   return destinations.map(id => {
-    const creditCents = current === 'rental' ? 11500 : 0;
+    const creditCents = current === 'rental' ? ECONOMY.housing.studioTradeIn : 0;
     const costCents = HOMES[id].feeCents - creditCents;
     return { id, costCents, creditCents, ...HOMES[id], check: canAffordOrdinaryPurchase(state.economy, costCents) };
   });

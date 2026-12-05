@@ -1,3 +1,4 @@
+import { ECONOMY } from './economyConfig';
 /**
  * Data-driven starter catalog for Padel: Road to Glory (P00 Sports Foundation).
  * 100% original fictional sports world — zero poker terms, zero universal power scores,
@@ -16,14 +17,13 @@ import type {
   SkillId,
 } from '../../core/types';
 
-export const PROTECTED_LIVING_EXPENSES_CENTS = 5000; // $50.00 safety reserve
 
 export const BACKGROUNDS_CATALOG: Record<BackgroundId, BackgroundDef> = {
   cafe_runner: {
     id: 'cafe_runner',
     name: 'Neighborhood Runner',
     tagline: 'Extra savings from early cafe shifts & tireless court legs.',
-    startingCashCents: 18500, // $185.00 ($135 spare above $50 reserve)
+    startingCashCents: ECONOMY.startingCashCents.cafe_runner,
     axisBonuses: { agility: 2, control: 1 },
     preferredSideDefault: 'right',
     startingPerkId: 'perk_glass_retriever',
@@ -33,7 +33,7 @@ export const BACKGROUNDS_CATALOG: Record<BackgroundId, BackgroundDef> = {
     id: 'club_intern',
     name: 'Club Ball-Kid',
     tagline: 'Grew up sweeping courts and studying clean bandeja angles.',
-    startingCashCents: 15500, // $155.00 ($105 spare)
+    startingCashCents: ECONOMY.startingCashCents.club_intern,
     axisBonuses: { control: 2, power: 1 },
     preferredSideDefault: 'right',
     startingPerkId: 'perk_patient_bandeja',
@@ -43,7 +43,7 @@ export const BACKGROUNDS_CATALOG: Record<BackgroundId, BackgroundDef> = {
     id: 'weekend_recreational',
     name: 'Heavy Hitter',
     tagline: 'Raw overhead power from years of park wall rallies.',
-    startingCashCents: 16500, // $165.00 ($115 spare)
+    startingCashCents: ECONOMY.startingCashCents.weekend_recreational,
     axisBonuses: { power: 2, agility: 1 },
     preferredSideDefault: 'left',
     startingPerkId: 'perk_net_poach',
@@ -63,7 +63,7 @@ export const ACTIVITIES_CATALOG: Record<string, ActivityDef> = {
     durationSec: 24,
     discreteUnits: 4,
     costCents: 0,
-    basePayCents: 3000, // $30.00
+    basePayCents: ECONOMY.basePayCents.work_cafe_shift,
     careerXp: 16,
     reputationGain: 0,
     readinessDelta: { energy: -16, nutrition: -10, morale: -2, fatigue: 8 },
@@ -81,7 +81,7 @@ export const ACTIVITIES_CATALOG: Record<string, ActivityDef> = {
     durationSec: 18,
     discreteUnits: 3,
     costCents: 0,
-    basePayCents: 2200, // $22.00
+    basePayCents: ECONOMY.basePayCents.work_courier_run,
     careerXp: 14,
     reputationGain: 0,
     readinessDelta: { energy: -14, nutrition: -10, morale: 0, fatigue: 10 },
@@ -100,7 +100,7 @@ export const ACTIVITIES_CATALOG: Record<string, ActivityDef> = {
     durationSec: 28,
     discreteUnits: 4,
     costCents: 0,
-    basePayCents: 4600, // $46.00
+    basePayCents: ECONOMY.basePayCents.work_proshop_desk,
     careerXp: 24,
     reputationGain: 1,
     readinessDelta: { energy: -18, nutrition: -10, morale: 2, fatigue: 6 },
@@ -120,7 +120,7 @@ export const ACTIVITIES_CATALOG: Record<string, ActivityDef> = {
     durationSec: 26,
     discreteUnits: 4,
     costCents: 0,
-    basePayCents: 5400,
+    basePayCents: ECONOMY.basePayCents.work_club_clinic,
     careerXp: 20,
     reputationGain: 0,
     readinessDelta: { energy: -14, nutrition: -10, morale: 4, fatigue: 6 },
@@ -188,7 +188,7 @@ export const ACTIVITIES_CATALOG: Record<string, ActivityDef> = {
     description: 'Drills on glass rebounds, high defensive lobs, and calm net positioning.',
     durationSec: 22,
     discreteUnits: 4,
-    costCents: 1200, // $12.00 court bucket fee
+    costCents: ECONOMY.costCents.train_bandeja_clinic,
     basePayCents: 0,
     careerXp: 36,
     reputationGain: 1,
@@ -276,7 +276,7 @@ export const ACTIVITIES_CATALOG: Record<string, ActivityDef> = {
     description: 'Medicine ball rotations and overhead strength work for heavier finishers.',
     durationSec: 24,
     discreteUnits: 4,
-    costCents: 1400, // $14.00 day pass
+    costCents: ECONOMY.costCents.train_explosive_gym,
     basePayCents: 0,
     careerXp: 38,
     reputationGain: 1,
@@ -320,7 +320,7 @@ export const ACTIVITIES_CATALOG: Record<string, ActivityDef> = {
     description: 'Lateral quickness and transition sprints from back glass to the net.',
     durationSec: 20,
     discreteUnits: 4,
-    costCents: 800, // $8.00 open court slot
+    costCents: ECONOMY.costCents.train_agility_ladder,
     basePayCents: 0,
     careerXp: 32,
     reputationGain: 0,
@@ -461,7 +461,7 @@ export const ACTIVITIES_CATALOG: Record<string, ActivityDef> = {
     description: 'Fresh protein bowl and electrolyte drink for faster training turnaround.',
     durationSec: 12,
     discreteUnits: 2,
-    costCents: 1100, // $11.00
+    costCents: ECONOMY.costCents.eat_recovery_meal,
     basePayCents: 0,
     careerXp: 6,
     reputationGain: 0,
@@ -505,7 +505,7 @@ export const EQUIPMENT_CATALOG: Record<string, EquipmentItemDef> = {
     name: 'Brisa Feather Control',
     slot: 'racket',
     tier: 2,
-    priceCents: 5500, // $55.00
+    priceCents: ECONOMY.priceCents.racket_light_control,
     deliveryDurationSec: 12,
     dispatchWindowSec: 4,
     description: 'Round low-balance frame built for effortless glass defense, lobs, and fast volleys.',
@@ -531,7 +531,7 @@ export const EQUIPMENT_CATALOG: Record<string, EquipmentItemDef> = {
     name: 'Solana Teardrop Hybrid',
     slot: 'racket',
     tier: 2,
-    priceCents: 6500, // $65.00
+    priceCents: ECONOMY.priceCents.racket_balanced_hybrid,
     deliveryDurationSec: 14,
     dispatchWindowSec: 4,
     description: 'Versatile teardrop carbon blend bridging steady defense and sharp bandejas.',
@@ -557,7 +557,7 @@ export const EQUIPMENT_CATALOG: Record<string, EquipmentItemDef> = {
     name: 'Martillo Diamond Carbon',
     slot: 'racket',
     tier: 2,
-    priceCents: 7200, // $72.00
+    priceCents: ECONOMY.priceCents.racket_heavy_power,
     deliveryDurationSec: 15,
     dispatchWindowSec: 5,
     description: 'Head-heavy diamond frame engineered for punishing viboras and x3 smashes.',
@@ -598,7 +598,7 @@ export const EQUIPMENT_CATALOG: Record<string, EquipmentItemDef> = {
     name: 'Cedar Athlete Daybed',
     slot: 'bed',
     tier: 2,
-    priceCents: 4800, // $48.00
+    priceCents: ECONOMY.priceCents.bed_recovery_daybed,
     deliveryDurationSec: 14,
     dispatchWindowSec: 4,
     description: 'Supportive orthopedic mattress that speeds overnight and between-session recovery.',
@@ -625,7 +625,7 @@ export const EQUIPMENT_CATALOG: Record<string, EquipmentItemDef> = {
     name: 'Recovery Chair & Bands',
     slot: 'training_gear',
     tier: 2,
-    priceCents: 4200, // $42.00
+    priceCents: ECONOMY.priceCents.gear_mobility_kit,
     deliveryDurationSec: 12,
     dispatchWindowSec: 4,
     description: 'Ergonomic recovery seat with resistance bands for sharper home mobility drills.',
@@ -652,7 +652,7 @@ export const EQUIPMENT_CATALOG: Record<string, EquipmentItemDef> = {
     name: 'Walnut Tactics & Grip Bench',
     slot: 'desk',
     tier: 2,
-    priceCents: 5800, // $58.00
+    priceCents: ECONOMY.priceCents.desk_tactics_board,
     deliveryDurationSec: 16,
     dispatchWindowSec: 5,
     description: 'Dedicated match-charting bench with grip tools and video playback setup.',
@@ -679,7 +679,7 @@ export const EQUIPMENT_CATALOG: Record<string, EquipmentItemDef> = {
     name: 'Secondhand Reading Lamp',
     slot: 'decor',
     tier: 2,
-    priceCents: 1800,
+    priceCents: ECONOMY.priceCents.decor_thrift_lamp,
     deliveryDurationSec: 8,
     dispatchWindowSec: 3,
     description: 'A warmer corner for your padel notes and a quieter end to the day.',
@@ -692,7 +692,7 @@ export const EQUIPMENT_CATALOG: Record<string, EquipmentItemDef> = {
     name: 'Calm Reef Aquarium',
     slot: 'decor',
     tier: 2,
-    priceCents: 6800, // $68.00
+    priceCents: ECONOMY.priceCents.decor_calm_aquarium,
     deliveryDurationSec: 16,
     dispatchWindowSec: 5,
     description: 'Warm glowing aquarium that turns your modest home into a restorative sanctuary.',
@@ -887,7 +887,7 @@ export const CHAPTER_1_GOALS: ChapterGoalDef[] = [
   {
     id: 'goal_first_shift',
     title: 'Earn Your Court Budget',
-    description: 'Complete your first neighborhood shift while keeping your $50 reserve safe.',
+    description: 'Complete your first neighborhood shift.',
     pathTag: 'core',
     rewardCareerXp: 25,
     rewardReputation: 1,

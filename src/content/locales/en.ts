@@ -52,7 +52,6 @@ export const EN_LOCALE: Record<string, string> = {
 
   'banner.offline_title': 'Welcome back to your apartment',
   'banner.offline_capped': 'Offline progress capped at 8 hours.',
-  'banner.reserve_note': 'Your $50 living reserve stays protected.',
 };
 
 export function t(key: string): string {

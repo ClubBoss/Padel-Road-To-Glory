@@ -27,7 +27,7 @@ export function HousingChoices({ expanded, onMoved }: { expanded: boolean; onMov
           <p className="text-xs text-[var(--padel-muted)]">Bed rest takes {baseRest - choice.restSecondsSaved}s.</p>
           {choice.creditCents > 0 && <p className="text-xs text-[var(--padel-muted)]">Includes {formatCashCents(choice.creditCents)} credit for your studio.</p>}
           {!choice.check.allowed && <div className="flex flex-col gap-1">
-            <p className="text-xs text-[var(--padel-sand)]">{formatCashCents(choice.costCents - spare)} more above your living reserve</p>
+            <p className="text-xs text-[var(--padel-sand)]">{formatCashCents(choice.costCents - spare)} more needed</p>
             <progress className="w-full h-2 accent-[#e8a449]" max={choice.costCents} value={spare}
               aria-label={'Savings for ' + choice.name}/>
           </div>}

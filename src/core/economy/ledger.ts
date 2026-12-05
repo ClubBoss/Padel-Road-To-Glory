@@ -1,10 +1,8 @@
 /**
  * Integer-cents financial ledger for Padel: Road to Glory.
- * Guarantees no negative cash, safe integer bounds, idempotent transaction IDs,
- * and protected living expense reserves ($50.00).
+ * Guarantees nonnegative cash, safe integer bounds and idempotent transaction IDs.
  */
 
-import { PROTECTED_LIVING_EXPENSES_CENTS } from '../../content/catalogs/gameCatalog';
 import type { EconomyLedger } from '../types';
 
 export const MAX_SAFE_LEDGER_CENTS = 9_999_999_99; // ~$9.99M in integer cents
@@ -14,7 +12,7 @@ export function createInitialLedger(startingCashCents: number): EconomyLedger {
   return {
     cashCents: safeStart,
     committedCents: 0,
-    protectedLivingCents: PROTECTED_LIVING_EXPENSES_CENTS,
+    protectedLivingCents: 0,
     lifetimeEarnedCents: safeStart,
     lifetimeSpentCents: 0,
     processedTxIds: [],
@@ -42,13 +40,12 @@ export function formatCashCents(cents: number): string {
 }
 
 export function getDiscretionaryCashCents(ledger: EconomyLedger): number {
-  return Math.max(0, ledger.cashCents - ledger.protectedLivingCents);
+  return ledger.cashCents;
 }
 
 export function canAffordOrdinaryPurchase(
   ledger: EconomyLedger,
   costCents: number,
-  respectReserve = true,
 ): { allowed: boolean; reason?: string } {
   const safeCost = assertValidCents(costCents, 'costCents');
   if (safeCost === 0) return { allowed: true };
@@ -56,13 +53,6 @@ export function canAffordOrdinaryPurchase(
     return {
       allowed: false,
       reason: `Need ${formatCashCents(safeCost)} (have ${formatCashCents(ledger.cashCents)}).`,
-    };
-  }
-  if (respectReserve && ledger.cashCents - safeCost < ledger.protectedLivingCents) {
-    const spare = getDiscretionaryCashCents(ledger);
-    return {
-      allowed: false,
-      reason: `Keeps your ${formatCashCents(ledger.protectedLivingCents)} living reserve safe (spare: ${formatCashCents(spare)}).`,
     };
   }
   return { allowed: true };
@@ -108,13 +98,12 @@ export function debitCash(
   ledger: EconomyLedger,
   amountCents: number,
   txId: string,
-  respectReserve = true,
 ): { ledger: EconomyLedger; applied: boolean; error?: string } {
   const safeAmount = assertValidCents(amountCents, 'debitCash');
   if (hasProcessedTx(ledger, txId)) {
     return { ledger, applied: false };
   }
-  const check = canAffordOrdinaryPurchase(ledger, safeAmount, respectReserve);
+  const check = canAffordOrdinaryPurchase(ledger, safeAmount);
   if (!check.allowed) {
     return { ledger, applied: false, error: check.reason };
   }

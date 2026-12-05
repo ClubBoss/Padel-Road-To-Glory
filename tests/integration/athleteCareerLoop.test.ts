@@ -56,7 +56,7 @@ describe('End-to-End Padel Athlete Career Integration', () => {
   it('passes deterministic multi-path balance, zero-cash recovery, and 6h offline simulations', () => {
     const controlSim = runCareerSimulation('it_control', 'club_intern', 'control_focus', 900);
     expect(controlSim.softlocked).toBe(false);
-    expect(controlSim.protectedReserveBreached).toBe(false);
+    expect(controlSim.minCashCents).toBeGreaterThanOrEqual(0);
     expect(controlSim.firstUpgradeSec).not.toBeNull();
 
     const zeroCash = runZeroCashRecoverySimulation();

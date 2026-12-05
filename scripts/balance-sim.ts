@@ -1,7 +1,6 @@
 import {
   ACTIVITIES_CATALOG,
   EQUIPMENT_CATALOG,
-  PROTECTED_LIVING_EXPENSES_CENTS,
 } from '../src/content/catalogs/gameCatalog';
 import { canOrderEquipment, orderEquipment } from '../src/core/delivery/delivery';
 import { ALL_FEATURE_IDS, setGuidanceSkipped, syncDiscoveryState } from '../src/core/discovery/discovery';
@@ -32,7 +31,6 @@ export interface SimPathMetrics {
   firstUpgradeSec: number | null;
   upgradedItemsOwned: string[];
   goalsClaimed: string[];
-  protectedReserveBreached: boolean;
   softlocked: boolean;
 }
 
@@ -58,7 +56,6 @@ export function runCareerSimulation(
   const startingCashCents = state.economy.cashCents;
   let minCashCents = startingCashCents;
   let firstUpgradeSec: number | null = null;
-  let protectedReserveBreached = false;
   let idleTicksInRow = 0;
   let softlocked = false;
   let visitedCourt = false;
@@ -102,16 +99,9 @@ export function runCareerSimulation(
 
     for (const itemId of desiredUpgrades) {
       if (canOrderEquipment(state, itemId).allowed) {
-        const before = state.economy.cashCents;
         const ordered = orderEquipment(state, itemId, nowMs);
         if (!ordered.error) {
           state = ordered.state;
-          if (
-            state.economy.cashCents < PROTECTED_LIVING_EXPENSES_CENTS &&
-            before >= PROTECTED_LIVING_EXPENSES_CENTS
-          ) {
-            protectedReserveBreached = true;
-          }
           break;
         }
       }
@@ -203,7 +193,6 @@ export function runCareerSimulation(
     firstUpgradeSec,
     upgradedItemsOwned: state.ownedItemIds.filter((id) => (EQUIPMENT_CATALOG[id]?.tier ?? 1) >= 2),
     goalsClaimed: [...state.story.claimedGoalIds],
-    protectedReserveBreached,
     softlocked,
   };
 }
@@ -251,7 +240,7 @@ export function runZeroCashRecoverySimulation(): {
 
   return {
     recovered:
-      state.economy.cashCents >= 5000 &&
+      state.economy.cashCents > 0 &&
       state.readiness.energy >= 25 &&
       state.readiness.fatigue < 60,
     endingCashCents: state.economy.cashCents,
@@ -335,7 +324,7 @@ if (isCli) {
         `  Discovery: ${m.unlockedFeatureCount}/${ALL_FEATURE_IDS.length} | First Upgrade: ${m.firstUpgradeSec !== null ? `${m.firstUpgradeSec}s` : 'none'}`,
         `  Upgrades Owned (${m.upgradedItemsOwned.length}): ${m.upgradedItemsOwned.join(', ')}`,
         `  Goals Claimed (${m.goalsClaimed.length}): ${m.goalsClaimed.join(', ')}`,
-        `  Reserve Breached: ${m.protectedReserveBreached} | Softlocked: ${m.softlocked}`,
+        `  Softlocked: ${m.softlocked}`,
       ].join('\n'),
     );
   }
@@ -351,7 +340,7 @@ if (isCli) {
     paths.some(
       (p) =>
         p.softlocked ||
-        p.protectedReserveBreached ||
+        p.minCashCents < 0 ||
         p.firstUpgradeSec === null ||
         p.unlockedFeatureCount < ALL_FEATURE_IDS.length,
     ) ||
