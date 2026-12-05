@@ -509,8 +509,8 @@ export function PracticeMatchView({
           }`}
         >
           <div className="min-w-0">
-            <div className="text-xs font-semibold truncate">Your pair</div>
-            <div className="text-[10px] text-[#B8DFCE] truncate">
+            <div className="text-xs font-semibold truncate">{locale === 'ru' ? 'Ваша пара' : 'Your pair'}</div>
+            <div className={'text-[10px] text-[#B8DFCE] ' + (presentationTier ? 'break-words' : 'truncate')}>
               {leftName} &amp; {rightName}
             </div>
           </div>
@@ -525,9 +525,9 @@ export function PracticeMatchView({
           }`}
         >
           <div className="flex items-center gap-2 min-w-0">
-            {rivalProfile && <RivalPairPortrait profile={rivalProfile} size="sm" />}
+            {rivalProfile && !presentationTier && <RivalPairPortrait profile={rivalProfile} size="sm" />}
             <div className="min-w-0">
-              <div className="text-xs font-semibold truncate">{match.opponentName}</div>
+              <div className={'text-xs font-semibold ' + (presentationTier ? 'break-words' : 'truncate')}>{match.opponentName}</div>
               <div className="text-[10px] text-[#E5B8AD] truncate">
                 {rivalProfile
                   ? rivalProfile.styleLabel
@@ -697,6 +697,7 @@ export function PracticeMatchView({
           isShowcase={rivalProfile?.isHeadline}
           result={event}
           tensionLabel={tensionLabel}
+          deltaPresentation={presentationTier !== undefined}
         />
 
         <div
@@ -705,9 +706,9 @@ export function PracticeMatchView({
         >
           <div className="flex items-center justify-between gap-2 text-xs text-[var(--padel-muted)]">
             <span>
-              Point {shown}/{match.events.length}
-              {score.isTieBreak ? ' · Tiebreak' : ''}
-              {activeStroke ? ` · Shot ${step + 1}/${upcoming?.rally?.strokes.length}` : ''}
+              {locale === 'ru' ? 'Очко' : 'Point'} {shown}/{match.events.length}
+              {score.isTieBreak ? (locale === 'ru' ? ' · Тай-брейк' : ' · Tiebreak') : ''}
+              {activeStroke ? ` · ${locale === 'ru' ? 'Удар' : 'Shot'} ${step + 1}/${upcoming?.rally?.strokes.length}` : ''}
             </span>
             {activeStroke && (
               <span className="font-mono-nums text-[11px] font-bold text-[#E5FF2E]">
@@ -743,6 +744,10 @@ export function PracticeMatchView({
               ? describeStrokeLine(activeStroke, leftName, rightName, rivalNames)
               : event?.commentary ?? 'Step up to the service line — ready to play.'}
           </p>
+          {presentationTier && activeStroke && <p data-testid="delta-shot-route" className="text-xs text-[#a6e2ef] mt-1">
+            {activeStroke.from.startsWith('left') === activeStroke.to.startsWith('left') ? (locale === 'ru' ? 'По линии' : 'Down the line') : (locale === 'ru' ? 'По диагонали' : 'Crosscourt')}
+            {' · '}{activeStroke.to.endsWith('net') ? (locale === 'ru' ? 'К сетке' : 'Toward the net') : (locale === 'ru' ? 'В глубину' : 'Toward the back glass')}
+          </p>}
           {opening && (
             <p data-testid="return-setup-live" className="text-xs text-[#C6BCB0] mt-0.5">
               {opening.quality === 'deep'
@@ -788,12 +793,12 @@ export function PracticeMatchView({
             {playing ? (
               <>
                 <Pause className="w-3.5 h-3.5" aria-hidden="true" />
-                <span>Pause</span>
+                <span>{locale === 'ru' ? 'Пауза' : 'Pause'}</span>
               </>
             ) : (
               <>
                 <Play className="w-3.5 h-3.5" aria-hidden="true" />
-                <span>Play</span>
+                <span>{locale === 'ru' ? 'Играть' : 'Play'}</span>
               </>
             )}
           </button>
@@ -810,7 +815,7 @@ export function PracticeMatchView({
             }}
           >
             <SkipForward className="w-3.5 h-3.5" aria-hidden="true" />
-            <span>{highlightMode ? 'Next key' : 'Next'}</span>
+            <span>{locale === 'ru' ? (highlightMode ? 'Момент' : 'Далее') : highlightMode ? 'Next key' : 'Next'}</span>
           </button>
 
           <div
