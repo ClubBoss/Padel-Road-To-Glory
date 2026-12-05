@@ -73,14 +73,18 @@ export function deserializeDelta(raw: string): DeltaState | null {
       if (s.last.arenaEvent !== undefined && (s.cleared !== 4 || !s.last.champion || s.last.advanced ||
         !DELTA_ARENA_EVENTS.includes(s.last.arenaEvent) || s.last.match.opponentName !== DELTA_ARENA_RIVALS[s.last.arenaEvent].name ||
         (s.last.match.winner === 'player_pair' && !s.arenaMedals?.includes(s.last.arenaEvent)))) return null;
+      if (s.last.arenaObjectiveVersion !== undefined && (!s.last.arenaEvent ||
+        (s.last.arenaObjectiveVersion !== 1 && s.last.arenaObjectiveVersion !== 2))) return null;
       if (s.last.arenaMastered !== undefined && (s.last.arenaMastered !== true ||
         !s.last.arenaEvent || !s.arenaMastery?.includes(s.last.arenaEvent) ||
-        !deltaCupObjective(s.last.arenaEvent,s.last.match).achieved)) return null;
+        !deltaCupObjective(s.last.arenaEvent, s.last.match, s.last.arenaObjectiveVersion ?? 1).achieved)) return null;
     } else if (s.matchSeq !== 0) return null;
     if (s.draft) {
       const d = s.draft;
       if (d.arenaEvent !== undefined && (s.cleared !== 4 || !d.champion || d.opening !== 'club' ||
         !DELTA_ARENA_EVENTS.includes(d.arenaEvent))) return null;
+      if (d.arenaObjectiveVersion !== undefined && (!d.arenaEvent ||
+        (d.arenaObjectiveVersion !== 1 && d.arenaObjectiveVersion !== 2))) return null;
       const rival = deltaRival(s, d.champion, d.opening ?? 'w19', d.arenaEvent);
       if ((d.opening !== undefined && d.opening !== 'club') || d.seq !== s.matchSeq + 1 || d.frontierIndex !== deltaFrontier(s).index ||
           (d.champion && !canPlayChampion(s)) || typeof d.champion !== 'boolean' ||
