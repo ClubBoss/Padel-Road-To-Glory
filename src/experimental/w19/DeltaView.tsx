@@ -16,7 +16,7 @@ import { NpcPortrait } from '../../ui/components/NpcPortrait';
 import {
   advanceDelta, axisCost, buyDeltaGear, cancelDeltaGear, cancelDeltaStudy, canPlayChampion,
   chooseDeltaPerk, collectDelta, createDelta, DELTA_ARENA_EVENTS, DELTA_ARENA_RIVALS, DELTA_AXES, DELTA_CAP_MS, DELTA_CHAPTERS,
-  DELTA_EDITIONS, DELTA_TIER_ENTRY_CENTS, DELTA_TIER_MAX, deltaChapterCount, deltaEditionName,
+  DELTA_EDITIONS, DELTA_TIER_ENTRY_CENTS, DELTA_TIER_MAX, deltaChapterCount, deltaCupObjective, deltaEditionName,
   deltaFrontier, deltaRival, deltaTierCost, dismissDeltaChapter, effectiveAxes, equipDeltaEdition, gearClass,
   gearCost, gearLimit, housingCost, improveDeltaAxis, improveDeltaEdition, improveDeltaHome, incomeCapacity,
   inviteDeltaTrial, quoteDeltaGear, respecDeltaAxes,
@@ -31,7 +31,7 @@ const panel = 'rounded-xl padel-panel border p-3 flex flex-col gap-2';
 const money = formatCashCents;
 const suggestedCup = (s: DeltaState): DeltaArenaEvent => {
   const legacy = s.titles % 2 === 0 ? 'glass' : 'overhead';
-  return !s.arenaMedals?.includes(legacy) ? legacy : DELTA_ARENA_EVENTS.find(event => !s.arenaMedals?.includes(event)) ?? legacy;
+  return !s.arenaMedals?.includes(legacy) ? legacy : DELTA_ARENA_EVENTS.find(event => !s.arenaMedals?.includes(event)) ?? DELTA_ARENA_EVENTS.find(event => !s.arenaMastery?.includes(event)) ?? legacy;
 };
 const progressStyle = 'block h-2 w-full overflow-hidden rounded-full [&::-webkit-progress-bar]:bg-[#332A34] [&::-webkit-progress-value]:bg-[#E8A449] [&::-moz-progress-bar]:bg-[#E8A449]';
 const CAREER_TABS = [
@@ -218,12 +218,15 @@ export function DeltaView({ onBack, playerEntry = false }: { onBack: () => void;
   const rival = state.draft ? {name:state.draft.rivalName, axes:state.draft.rivalAxes, style:getRivalProfile(state.draft.rivalName,state.draft.rivalAxes).styleLabel} : deltaRival(state, canPlayChampion(state), 'club', arenaEvent);
   const cupName = (event: DeltaArenaEvent) => event === 'glass' ? t('Glass Cup','Кубок стекла') : event === 'overhead' ? t('Overhead Cup','Кубок атак сверху') : t('Precision Cup','Кубок точности');
   const cupHint = (event: DeltaArenaEvent) => event === 'glass' ? t('Long rallies and glass recovery','Длинные розыгрыши и защита от стекла') : event === 'overhead' ? t('Volleys and overhead pressure','Воллеи и давление сверху') : t('Placement and controlled tempo','Точность и контроль темпа');
+  const masteryHint = (event: DeltaArenaEvent) => event === 'glass' ? t('Win the set with 3 or more long rallies won (6+ shots).','Выиграйте сет и минимум 3 длинных розыгрыша (6+ ударов).') : event === 'overhead' ? t('Win the set with 3 or more smash or vibora winners.','Выиграйте сет с минимум 3 очками, завершёнными смэшем или виборой.') : t('Win the set with no more than 2 unforced errors.','Выиграйте сет, допустив не более 2 невынужденных ошибок.');
+  const masteryLabel = (event: DeltaArenaEvent) => event === 'glass' ? t('Endurance master','Мастер длинных розыгрышей') : event === 'overhead' ? t('Overhead master','Мастер ударов сверху') : t('Precision master','Мастер точности');
   const ordinary = deltaRival(state,false);
   const cash = state.athlete.economy.cashCents;
   const axes = effectiveAxes(state);
   const active = preview !== null || !error;
   const allCups = (state.arenaMedals?.length ?? 0) === DELTA_ARENA_EVENTS.length;
-  const nextGoal = state.cleared >= 4 ? (allCups ? 'All Arena cups won. Choose your next sporting challenge.' : 'Earn all three Arena cups with your own style')
+  const allMastery = (state.arenaMastery?.length ?? 0) === DELTA_ARENA_EVENTS.length;
+  const nextGoal = state.cleared >= 4 ? (allMastery ? 'All Arena distinctions earned. Play on your own terms.' : allCups ? 'Earn the three optional Arena mastery distinctions.' : 'Earn all three Arena cups with your own style')
     : state.cleared === 1 ? 'Win the regional title to enter the carbon workshop'
     : state.cleared >= 2 ? 'Earn your invitation to Champions Arena'
     : state.wins ? 'Win the club title to unlock drills and partner trials'
@@ -234,7 +237,7 @@ export function DeltaView({ onBack, playerEntry = false }: { onBack: () => void;
     : state.cleared === 0 ? t(nextGoal, 'Выиграйте клубный титул и откройте тренировки и пробные пары')
     : state.cleared === 1 ? t(nextGoal, 'Возьмите региональный титул и откройте карбоновую мастерскую')
     : state.cleared < 4 ? t(nextGoal, 'Заработайте приглашение на Арену чемпионов')
-    : t(nextGoal, allCups ? 'Все кубки Арены завоёваны. Выберите следующее испытание.' : 'Завоюйте три кубка Арены в своём стиле');
+    : t(nextGoal, allMastery ? 'Все награды Арены получены. Играйте в своём ритме.' : allCups ? 'Завоюйте три дополнительных звания мастера Арены.' : 'Завоюйте три кубка Арены в своём стиле');
   const kit = state.cleared >= 2 ? 3 : state.gearLevel >= 5 ? 2 : 1;
   const venue = state.cleared >= 3 ? 'arena' : state.cleared >= 1 ? 'coastal' : 'municipal';
   const homeName = [
@@ -289,7 +292,7 @@ export function DeltaView({ onBack, playerEntry = false }: { onBack: () => void;
         reducedMotion={window.matchMedia('(prefers-reduced-motion: reduce)').matches}
         athleteAxes={athleteAxes} rivalAxes={rivalAxes}
         experimentalReceipt={!d && r ? { cashCents:r.cashCents, xp:r.xp,
-          detail:r.arenaEvent && r.match.winner === 'player_pair' ? t('Cup won: ','Кубок завоёван: ') + cupName(r.arenaEvent) : r.advanced ? t('New circuit and higher contract unlocked!', 'Открыт следующий тур и повышен контракт!') :
+          detail:r.arenaEvent && r.arenaMastered ? t('Mastery earned: ','Звание получено: ') + masteryLabel(r.arenaEvent) : r.arenaEvent && r.match.winner === 'player_pair' ? t('Cup won: ','Кубок завоёван: ') + cupName(r.arenaEvent) : r.advanced ? t('New circuit and higher contract unlocked!', 'Открыт следующий тур и повышен контракт!') :
             r.match.winner === 'player_pair' && state.wins === 1
               ? t('Your first continuing club contract is earned!', 'Вы заработали первый постоянный клубный контракт!')
               : t('Rewards saved in your Delta career.', 'Награды сохранены в вашей карьере.') } : undefined}
@@ -361,9 +364,14 @@ export function DeltaView({ onBack, playerEntry = false }: { onBack: () => void;
           onClick={() => setChosenCup(event)}>
           <span className="flex items-center justify-between gap-2"><strong>{cupName(event)}</strong><span className="text-xs">{state.arenaMedals?.includes(event) ? t('Won','Взят') : arenaEvent === event ? t('Selected','Выбран') : t('Open','Открыт')}</span></span>
           <span className="block text-xs">{DELTA_ARENA_RIVALS[event].name} · {cupHint(event)}</span>
+          {state.arenaMedals?.includes(event) && <span className="block mt-1 text-xs text-[#F7D496]">{state.arenaMastery?.includes(event) ? masteryLabel(event) + ' ✓' : masteryHint(event)}</span>}
         </button>)}
         </div>
       </details>}
+      {arenaEvent && state.arenaMedals?.includes(arenaEvent) && !state.arenaMastery?.includes(arenaEvent) && <div data-testid="delta-mastery-goal" className="rounded-lg border border-[#e8a449]/40 p-2 text-xs">
+        <strong className="block text-[#F7D496]">{masteryLabel(arenaEvent)}</strong>{masteryHint(arenaEvent)}
+        {state.last?.arenaEvent === arenaEvent && <span className="block mt-1">{t('Last attempt','Последняя попытка')}: {deltaCupObjective(arenaEvent,state.last.match).value} {arenaEvent === 'precision' ? '≤' : '≥'} {deltaCupObjective(arenaEvent,state.last.match).target}</span>}
+      </div>}
       <div className="flex gap-3 items-center"><RivalPairPortrait profile={getRivalProfile(rival.name, rival.axes)} size="md" />
         <div className="min-w-0"><h2 className="font-bold">{rival.name}</h2><p className="text-sm">{rival.style}</p></div></div>
       <p className="text-sm">{canPlayChampion(state) ? state.cleared === 4 ? t('Cup ready. Test your build against the selected pair.','Кубок доступен. Испытайте свой билд против выбранной пары.') : t('Champion ready. Win to improve your contract and unlock new opportunities.', 'Можно сыграть с чемпионами. Победа повысит контракт и откроет новые возможности.') : t('Win ' + (2-state.localWins) + ' more club sets to challenge the champion.', 'До матча за титул осталось побед: ' + (2-state.localWins) + '.')}</p>
@@ -477,6 +485,9 @@ export function DeltaView({ onBack, playerEntry = false }: { onBack: () => void;
       {state.cleared === 4 && <div className="rounded-lg padel-inset p-3 flex flex-col gap-2" data-testid="delta-home-cups">
         <strong>{t('Arena trophy collection','Коллекция кубков Арены')} · {state.arenaMedals?.length ?? 0}/3</strong>
         {DELTA_ARENA_EVENTS.map(event => <div key={event} className="flex items-center justify-between gap-2 text-xs"><span>{cupName(event)}</span><span className={state.arenaMedals?.includes(event) ? 'text-[#F7D496]' : 'text-[var(--padel-muted)]'}>{state.arenaMedals?.includes(event) ? t('Won','Взят') : t('Not yet won','Ещё не взят')}</span></div>)}
+        <div data-testid="delta-mastery-collection" className="border-t border-white/15 pt-2 flex flex-col gap-1"><strong>{t('Mastery distinctions','Звания мастера')} · {state.arenaMastery?.length ?? 0}/3</strong>
+          {DELTA_ARENA_EVENTS.map(event => <p key={event} className="text-xs">{state.arenaMastery?.includes(event) ? '✓ ' : '○ '}{masteryLabel(event)}</p>)}
+          <p className="text-xs text-[var(--padel-muted)]">{t('Optional sporting achievements after the corresponding trophy. No additional cash or power.','Дополнительные спортивные достижения после соответствующего кубка. Без бонусов к деньгам или силе.')}</p></div>
         <button className={button} onClick={() => setTab('court')}>{t('Choose your next cup','Выбрать следующий кубок')}</button>
       </div>}
       <p className="text-sm">{t('Study support','Бонус разбора')}: +{4*state.housing} XP {t('per completed review','за завершённый разбор')}.</p>
