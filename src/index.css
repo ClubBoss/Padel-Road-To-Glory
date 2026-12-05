@@ -341,3 +341,17 @@
 }
 .home-housing-button:hover { background: var(--padel-raised); }
 .housing-preview { display: block; width: 100%; height: 100px; object-fit: cover; object-position: center 38%; }
+
+@keyframes delta-breathe {
+  0%, 100% { transform: translateY(0); }
+  50% { transform: translateY(-2px); }
+}
+
+/* Original Delta location sprite cycle, with the static frame as reduced-motion fallback. */
+@keyframes delta-sprite {
+  0%, 100% { background-position: var(--delta-frame-a); }
+  50% { background-position: var(--delta-frame-b); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .rally-point-banner, .rally-celebrate-ring, .match-score-pulse { animation: none; }
+}

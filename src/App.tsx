@@ -19,7 +19,22 @@ const ComparisonLabView = lazy(() =>
   import('./experimental/w181/ComparisonLabView').then((m) => ({ default: m.ComparisonLabView })),
 );
 
+const DeltaView = lazy(() =>
+  import('./experimental/w19/DeltaView').then((m) => ({ default: m.DeltaView })),
+);
+
 export function App() {
+  if (window.location.pathname.replace(/\/$/, '') === '/delta') {
+    return (
+      <Suspense fallback={<p className="p-4 text-center" role="status">Opening your padel career…</p>}>
+        <DeltaView onBack={() => window.location.assign('/')} playerEntry />
+      </Suspense>
+    );
+  }
+  return <CanonicalApp />;
+}
+
+function CanonicalApp() {
   const initialized = useGameStore((s) => s.initialized);
   const careerStarted = useGameStore((s) => s.state.careerStarted);
   const activeTab = useGameStore((s) => s.activeTab);

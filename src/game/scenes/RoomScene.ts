@@ -80,7 +80,7 @@ export class RoomScene extends Phaser.Scene {
     this.load.image('w11_coastal', '/assets/w13/coastal-training.png');
     this.load.image('w11_arena', '/assets/w13/arena-training.png');
     this.load.image('club_shop', '/assets/w13/pro-shop.png');
-    for (const asset of ROOM_SPRITE_ASSETS.filter(asset => !/^(vignette_|hero_|room_shell$)/.test(asset.id))) {
+    for (const asset of ROOM_SPRITE_ASSETS) {
       if (!this.textures.exists(asset.id)) {
         this.load.image(asset.id, asset.url);
       }
