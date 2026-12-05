@@ -226,6 +226,10 @@ try {
   await carbon.getByText('Tuning 0/12 · Equipped',{exact:true}).waitFor();
   await full('tier-ii-equipped');
   assert.deepEqual(await read(),savedBefore);
+  await page.locator('#delta-scenario').selectOption('12');
+  await page.getByText(/Arena invitations alternate/).waitFor();
+  await full('arena-invitations-preview');
+  assert.deepEqual(await read(),savedBefore);
   await page.locator('#delta-scenario').selectOption('-1');
   await page.getByTestId('w19-delta').getByRole('button',{name:'Back',exact:true}).click();
   for(const id of ['alpha','beta','gamma']){
@@ -248,6 +252,50 @@ try {
   await page.getByRole('button',{name:'Back to Court',exact:true}).click();
   await page.getByTestId('w181-exit-lab').click();
   assert.deepEqual(await canonical(),before,'Canonical career progression untouched');
+  const player = await browser.newPage({viewport:{width:393,height:852}});
+  const playerStarted = performance.now();
+  try {
+    player.on('pageerror',e=>errors.push(e.message));
+    player.on('response',r=>{if(r.status()>=400) failed.push(r.status()+' '+r.url());});
+    await player.goto(new URL('/delta',url).href,{waitUntil:'networkidle'});
+    await player.getByTestId('delta-next-goal').filter({hasText:'first doubles set'}).waitFor();
+    assert.equal(await player.getByText('Owner previews',{exact:true}).count(),0);
+    for (const width of [320,350,375,393,430,1440]) {
+      await player.setViewportSize({width,height:852});
+      assert.equal(await player.evaluate(()=>document.documentElement.scrollWidth>innerWidth+1),false);
+    }
+    await player.setViewportSize({width:393,height:852});
+    await player.screenshot({path:out+'/player-home.png'});
+    await player.getByRole('button',{name:'Head to court',exact:true}).click();
+    await player.screenshot({path:out+'/player-court.png'});
+    await player.getByTestId('delta-play').click();
+    await player.getByRole('button',{name:'Mute match sound',exact:true}).click();
+    await player.getByRole('button',{name:'Unmute match sound',exact:true}).waitFor();
+    await player.getByRole('button',{name:'See result',exact:true}).click();
+    await player.getByTestId('delta-receipt').waitFor();
+    await player.screenshot({path:out+'/player-result.png'});
+    await player.getByRole('button',{name:'Back to Court',exact:true}).click();
+    await player.getByRole('button',{name:'Workshop',exact:true}).click();
+    await player.getByTestId('delta-upgrade-1').click();
+    await player.getByTestId('delta-investment').filter({hasText:'1/15'}).waitFor();
+    await player.screenshot({path:out+'/player-workshop.png'});
+    await player.getByRole('button',{name:'Court',exact:true}).click();
+    await player.getByTestId('delta-play').click();
+    await player.getByRole('button',{name:'See result',exact:true}).click();
+    await player.getByTestId('delta-receipt').waitFor();
+    await player.reload({waitUntil:'networkidle'});
+    await player.getByTestId('w19-delta').waitFor();
+    const save = await player.evaluate(({deltaKey,canonicalKey}) => ({
+      canonical:localStorage.getItem(canonicalKey),
+      delta:JSON.parse(JSON.parse(localStorage.getItem(deltaKey)).payload)
+    }),{deltaKey,canonicalKey});
+    assert.equal(save.canonical,null,'Direct entry leaves canonical storage unopened');
+    assert.equal(save.delta.matchSeq,2);
+    assert.equal(save.delta.gearLevel,1);
+    referenceWallMs.playerEntryAndTwoSetLoop = Math.round(performance.now() - playerStarted);
+  } finally {
+    await player.close();
+  }
   assert.deepEqual(errors,[],'Browser runtime errors');
   assert.deepEqual(failed,[],'Browser HTTP errors');
   console.log(JSON.stringify({status:'PASS',sizes,results,canonicalCareerUnchanged:true,wallTimeMs:Math.round(performance.now()-browserStarted),firstSetWallMs,referenceWallMs,errors,failed},null,2));
