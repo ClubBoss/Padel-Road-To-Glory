@@ -1,4 +1,4 @@
-import { AlertTriangle, RefreshCw } from 'lucide-react';
+import { AlertTriangle, Award, RefreshCw, Sparkles, X } from 'lucide-react';
 import { lazy, Suspense, useEffect, useLayoutEffect, useState } from 'react';
 import { installGlobalErrorDiagnostics } from './adapters/diagnostics/localDiagnostics';
 import { useGameStore } from './application/store/gameStore';
@@ -25,6 +25,8 @@ export function App() {
   const multiTabConflict = useGameStore((s) => s.multiTabConflict);
   const storageNotice = useGameStore((s) => s.storageNotice);
   const toasts = useGameStore((s) => s.toasts);
+  const celebration = useGameStore((s) => s.celebration);
+  const dismissCelebration = useGameStore((s) => s.dismissCelebration);
   const boot = useGameStore((s) => s.boot);
   const reloadFromStorage = useGameStore((s) => s.reloadFromStorage);
 
@@ -71,7 +73,7 @@ export function App() {
           onOpenCondition={() => setConditionOpen(true)}
         />
 
-        {activeTab !== 'home' && <ActiveActivityBar /> }
+        {activeTab !== 'home' && <ActiveActivityBar />}
 
         {/* Read-Only Safety Banner (Future Schema or Cross-Tab Conflict) */}
         {(futureSchemaLocked || multiTabConflict) && storageNotice && (
@@ -90,6 +92,55 @@ export function App() {
             >
               <RefreshCw className="w-3.5 h-3.5" aria-hidden="true" />
               <span>Reload</span>
+            </button>
+          </div>
+        )}
+
+        {/* Non-Blocking Career Milestone Celebration Banner */}
+        {celebration && (
+          <div
+            role="status"
+            aria-live="polite"
+            data-testid="career-celebration"
+            className={`celebration-banner fixed top-[60px] left-1/2 -translate-x-1/2 z-50 w-[calc(100%-24px)] max-w-[436px] rounded-xl px-3 py-2.5 shadow-[0_12px_28px_rgba(0,0,0,0.55)] border flex items-center gap-2.5 ${
+              celebration.tone === 'emerald'
+                ? 'bg-[#132B23] border-[#62BF94]/70 text-[#F5EFE6]'
+                : celebration.tone === 'sky'
+                  ? 'bg-[#142333] border-[#7AB8EC]/70 text-[#F5EFE6]'
+                  : 'bg-[#282115] border-[#E8A449]/75 text-[#F5EFE6]'
+            }`}
+          >
+            <span
+              className={`w-8 h-8 rounded-lg flex items-center justify-center shrink-0 ${
+                celebration.tone === 'emerald'
+                  ? 'bg-[#62BF94]/20 text-[#62BF94]'
+                  : celebration.tone === 'sky'
+                    ? 'bg-[#7AB8EC]/20 text-[#7AB8EC]'
+                    : 'bg-[#E8A449]/20 text-[#E8A449]'
+              }`}
+            >
+              {celebration.tone === 'gold' ? (
+                <Award className="w-4 h-4" aria-hidden="true" />
+              ) : (
+                <Sparkles className="w-4 h-4" aria-hidden="true" />
+              )}
+            </span>
+            <div className="min-w-0 flex-1">
+              <div className="text-[10px] font-extrabold uppercase tracking-wider text-[#F7D496]">
+                {celebration.badge}
+              </div>
+              <div className="text-xs font-bold text-[#FFF7E6] truncate">{celebration.title}</div>
+              <div className="text-[11px] text-[#D8C1AC] leading-snug truncate">
+                {celebration.detail}
+              </div>
+            </div>
+            <button
+              type="button"
+              onClick={dismissCelebration}
+              aria-label="Dismiss milestone notice"
+              className="min-w-[36px] min-h-[36px] rounded-lg flex items-center justify-center text-[#C6BCB0] hover:text-[#FFF7E6] shrink-0"
+            >
+              <X className="w-4 h-4" aria-hidden="true" />
             </button>
           </div>
         )}
@@ -117,23 +168,23 @@ export function App() {
         <ConditionSheet open={conditionOpen} onClose={() => setConditionOpen(false)} />
         <ProfileSettingsSheet open={profileOpen} onClose={() => setProfileOpen(false)} />
 
-        {/* Subtle Non-Blocking Toasts */}
-        {toasts.length > 0 && (
+        {/* Subtle Non-Blocking Compact Toast (compact width, never blocks top badges or match header) */}
+        {toasts.length > 0 && !celebration && (
           <div
             aria-live="polite"
-            className="pointer-events-none fixed bottom-20 left-1/2 -translate-x-1/2 z-40 w-[calc(100%-24px)] max-w-[436px] flex flex-col gap-1.5"
+            className="pointer-events-none fixed bottom-[72px] left-1/2 -translate-x-1/2 z-40 max-w-[calc(100%-32px)] flex flex-col items-center gap-1"
           >
-            {toasts.map((toast) => (
+            {toasts.slice(-1).map((toast) => (
               <div
                 key={toast.id}
-                className={`rounded-xl px-3 py-2 text-xs font-semibold shadow-lg border ${
+                className={`rounded-xl px-3 py-1.5 text-[11px] font-semibold shadow-lg border backdrop-blur-sm ${
                   toast.tone === 'error'
-                    ? 'bg-[#2C1A20] border-[#E37A74]/50 text-[#F5EFE6]'
+                    ? 'bg-[#2C1A20]/92 border-[#E37A74]/55 text-[#F5EFE6]'
                     : toast.tone === 'warn'
-                      ? 'bg-[#2A2218] border-[#E8A449]/45 text-[#F5EFE6]'
+                      ? 'bg-[#2A2218]/92 border-[#E8A449]/50 text-[#F5EFE6]'
                       : toast.tone === 'success'
-                        ? 'bg-[#172620] border-[#4EA87E]/45 text-[#F5EFE6]'
-                        : 'bg-[#1F1C2E] border-[#FFE8C8]/16 text-[#F5EFE6]'
+                        ? 'bg-[#172620]/92 border-[#4EA87E]/50 text-[#F5EFE6]'
+                        : 'bg-[#1A1C28]/92 border-[#FFE8C8]/20 text-[#F5EFE6]'
                 }`}
               >
                 {toast.text}

@@ -142,13 +142,13 @@ export function CharacterScreen() {
           </section>
 
           {/* 6 Permanent Padel Skills */}
-          <details className="rounded-xl border padel-panel p-3.5 flex flex-col gap-2.5" data-testid="athlete-skills-details">
+          <details open className="rounded-xl border padel-panel p-3.5 flex flex-col gap-2.5" data-testid="athlete-skills-details">
             <summary className="min-h-[44px] cursor-pointer flex items-center gap-1.5">
               <Dumbbell className="w-4 h-4 text-[#E8A449]" aria-hidden="true" />
               <h2 className="text-xs font-bold uppercase tracking-wider text-[#F5EFE6]">
                 Training progress
               </h2>
-              <span className="ml-auto text-xs text-[#B5ABA0]">Automatic</span>
+              <span className="ml-auto text-xs text-[#62BF94] font-semibold">Grows from play</span>
             </summary>
 
             <p className="text-xs text-[#C6BCB0] mb-2">These skills grow through practice and play. No extra points to spend.</p>

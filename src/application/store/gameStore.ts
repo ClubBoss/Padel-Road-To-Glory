@@ -1,5 +1,5 @@
-import { signSponsorship } from '../../core/progression/sponsorship';
-import { startDevelopment, type DevelopmentProgramId } from '../../core/progression/developmentPrograms';
+import { careerFans, signSponsorship } from '../../core/progression/sponsorship';
+import { DEVELOPMENT_PROGRAMS, startDevelopment, type DevelopmentProgramId } from '../../core/progression/developmentPrograms';
 import { ARENA_EXCHANGE, COASTAL_EXCHANGE } from '../../core/world/worldJourney';
 import { partnerArt } from '../../game/assets/livingAthleteArt';
 import { create } from 'zustand';
@@ -20,7 +20,8 @@ import {
   SaveConflictError,
   type StorageAdapter,
 } from '../../adapters/storage/saveStorage';
-import { ACTIVITIES_CATALOG, EQUIPMENT_CATALOG, PARTNERS_CATALOG } from '../../content/catalogs/gameCatalog';
+import { ACTIVITIES_CATALOG, ALL_SKILL_IDS, EQUIPMENT_CATALOG, PARTNERS_CATALOG, PERKS_CATALOG } from '../../content/catalogs/gameCatalog';
+import { formatCashCents } from '../../core/economy/ledger';
 import { equipPerk, learnPerk, unequipPerk } from '../../core/builds/builds';
 import {
   cancelDeliveryOrder,
@@ -74,6 +75,14 @@ export interface ToastMessage {
   tone: 'info' | 'success' | 'warn' | 'error';
 }
 
+export interface CareerCelebration {
+  id: number;
+  badge: string;
+  title: string;
+  detail: string;
+  tone: 'gold' | 'emerald' | 'sky';
+}
+
 const TAB_SYNC_CHANNEL = 'padel_road_to_glory_tabs_v1';
 
 interface GameStoreState {
@@ -83,6 +92,7 @@ interface GameStoreState {
   nowMs: number;
   state: AthleteState;
   toasts: ToastMessage[];
+  celebration: CareerCelebration | null;
   recoveredFromBackup: boolean;
   futureSchemaLocked: boolean;
   futureSchemaVersion: number | null;
@@ -102,6 +112,8 @@ interface GameStoreState {
   cmdSetRoomCameraMode: (mode: RoomCameraMode) => void;
   pushToast: (text: string, tone?: ToastMessage['tone']) => void;
   dismissToast: (id: number) => void;
+  pushCelebration: (badge: string, title: string, detail: string, tone?: CareerCelebration['tone']) => void;
+  dismissCelebration: () => void;
 
   cmdStartCareer: (bg: BackgroundId, athleteName: string) => void;
   cmdContinueCareer: () => void;
@@ -155,6 +167,17 @@ let tickIntervalId: number | null = null;
 let saveDebounceId: number | null = null;
 let tabChannel: BroadcastChannel | null = null;
 let toastSeq = 1;
+let celebrationSeq = 1;
+let celebrationTimerId: number | null = null;
+
+function detectSkillLevelUp(prev: AthleteState, next: AthleteState): { label: string; level: number } | null {
+  for (const id of ALL_SKILL_IDS) {
+    if (next.skills[id].level > prev.skills[id].level) {
+      return { label: id.replaceAll('_', ' '), level: next.skills[id].level };
+    }
+  }
+  return null;
+}
 
 function buildRoomSnapshot(
   state: AthleteState,
@@ -315,6 +338,7 @@ export const useGameStore = create<GameStoreState>((set, get) => ({
   nowMs: Date.now(),
   state: createInitialAthleteState('cafe_runner', Date.now()),
   toasts: [],
+  celebration: null,
   recoveredFromBackup: false,
   futureSchemaLocked: false,
   futureSchemaVersion: null,
@@ -327,15 +351,38 @@ export const useGameStore = create<GameStoreState>((set, get) => ({
 
   pushToast: (text, tone = 'info') => {
     const id = toastSeq++;
-    set((s) => ({ toasts: [...s.toasts.slice(-2), { id, text, tone }] }));
+    set((s) => ({ toasts: [...s.toasts.slice(-1), { id, text, tone }] }));
     if (typeof window !== 'undefined') {
       window.setTimeout(() => {
         set((s) => ({ toasts: s.toasts.filter((t) => t.id !== id) }));
-      }, 3600);
+      }, 2800);
     }
   },
 
   dismissToast: (id) => set((s) => ({ toasts: s.toasts.filter((t) => t.id !== id) })),
+
+  pushCelebration: (badge, title, detail, tone = 'gold') => {
+    const id = celebrationSeq++;
+    if (celebrationTimerId !== null && typeof window !== 'undefined') {
+      window.clearTimeout(celebrationTimerId);
+      celebrationTimerId = null;
+    }
+    set({ celebration: { id, badge, title, detail, tone } });
+    if (typeof window !== 'undefined') {
+      celebrationTimerId = window.setTimeout(() => {
+        set((s) => (s.celebration?.id === id ? { celebration: null } : s));
+        celebrationTimerId = null;
+      }, 4600);
+    }
+  },
+
+  dismissCelebration: () => {
+    if (celebrationTimerId !== null && typeof window !== 'undefined') {
+      window.clearTimeout(celebrationTimerId);
+      celebrationTimerId = null;
+    }
+    set({ celebration: null });
+  },
 
   boot: async (clock, storage) => {
     if (clock) activeClock = clock;
@@ -453,12 +500,49 @@ export const useGameStore = create<GameStoreState>((set, get) => ({
         store.pushToast(`Finished ${r.activityName}${nextNote}`, 'success');
       }
 
+      if (next.careerLevel > prev.careerLevel) {
+        soundFx.playTone('level_up');
+        store.pushCelebration(
+          'Level Up',
+          `Athlete Lv ${next.careerLevel}`,
+          `+1 Attribute Point ready in Athlete profile.`,
+          'gold',
+        );
+      } else {
+        const skillUp = detectSkillLevelUp(prev, next);
+        if (skillUp) {
+          soundFx.playTone('level_up');
+          store.pushCelebration(
+            'Skill Improved',
+            `${skillUp.label.charAt(0).toUpperCase() + skillUp.label.slice(1)} Lv ${skillUp.level}`,
+            'Permanent match consistency boosted.',
+            'emerald',
+          );
+        }
+      }
+
+      if (next.lastDevelopment && next.lastDevelopment !== prev.lastDevelopment) {
+        const prog = DEVELOPMENT_PROGRAMS[next.lastDevelopment.id];
+        soundFx.playTone('unlock');
+        store.pushCelebration(
+          'Coaching Complete',
+          prog.name,
+          `+${next.lastDevelopment.xp} ${prog.skill.replaceAll('_', ' ')} XP credited.`,
+          'sky',
+        );
+      }
+
       if (next.ownedItemIds.length > prevOwnedCount) {
         const newestId = next.ownedItemIds[next.ownedItemIds.length - 1]!;
         const item = EQUIPMENT_CATALOG[newestId];
-        soundFx.playTone('chime');
+        soundFx.playTone('unlock');
         recordDiagnostic('delivery_installed', newestId, nowMs);
-        store.pushToast(`Delivered & ready: ${item?.name ?? newestId}`, 'success');
+        store.pushCelebration(
+          'Gear Delivered',
+          item?.name ?? newestId,
+          item?.effectSummary ?? 'Ready and active in your room.',
+          'gold',
+        );
       }
 
       if (next.discovery.unlockedIds.length > prevUnlockedCount) {
@@ -576,8 +660,8 @@ export const useGameStore = create<GameStoreState>((set, get) => ({
     }
     const saved = await persistCareerChange(get, set, { state: result.state, receipt: result.home }, nowMs);
     if (!saved) return false;
-    soundFx.playTone('chime');
-    get().pushToast('Moved in · ' + HOMES[saved].name, 'success');
+    soundFx.playTone('victory');
+    get().pushCelebration('Home Upgraded', HOMES[saved].name, 'New living space unlocked with upgraded atmosphere.', 'gold');
     return true;
   },
 
@@ -758,10 +842,11 @@ export const useGameStore = create<GameStoreState>((set, get) => ({
     const res = learnPerk(before, perkId);
     if (res.error) { get().pushToast(res.error, 'warn'); return; }
     if (res.state === before) return;
-    soundFx.playTone('tap');
+    soundFx.playTone('unlock');
     set({ state: res.state });
     scheduleSave(get, set);
-    get().pushToast('Technique learned. Equip it for your next match.', 'success');
+    const perkName = PERKS_CATALOG[perkId]?.name ?? 'New technique';
+    get().pushCelebration('Technique Learned', perkName, 'Equip it in your active match loadout.', 'sky');
   },
 
   cmdEquipPerk: (perkId) => {
@@ -830,9 +915,22 @@ export const useGameStore = create<GameStoreState>((set, get) => ({
 
   cmdPlayCup: async (season,round,plan) => {
     if(isWriteLocked(get))return null;
-    const nowMs=activeClock.now(),res=playCup(processClockTick(get().state,nowMs),season,round,nowMs,plan);
+    const before = get().state;
+    const nowMs=activeClock.now(),res=playCup(processClockTick(before,nowMs),season,round,nowMs,plan);
     if(!res.receipt){get().pushToast(res.error??'Cup round unavailable.','warn');return null;}
-    return persistCareerChange(get,set,{state:res.state,receipt:res.receipt},nowMs);
+    const committed = await persistCareerChange(get,set,{state:res.state,receipt:res.receipt},nowMs);
+    if (committed) {
+      const fanDelta = careerFans(res.state) - careerFans(before);
+      if (committed.match.winner === 'player_pair') {
+        get().pushCelebration(
+          'Cup Victory',
+          `${formatCashCents(committed.cashCents)} · +${committed.xp} XP`,
+          fanDelta > 0 ? `+${fanDelta} new fans cheering your cup run!` : 'Advanced in the cup bracket!',
+          'gold',
+        );
+      }
+    }
+    return committed;
   },
 
   cmdBeginTacticalFixture: async plan => {
@@ -847,9 +945,33 @@ export const useGameStore = create<GameStoreState>((set, get) => ({
 
   cmdPlayCareerMatch: async (fixtureId,ordinal,plan,change) => {
     if(isWriteLocked(get))return null;
-    const nowMs=activeClock.now(),res=playLocalFixture(processClockTick(get().state,nowMs),fixtureId,nowMs,ordinal,plan,change);
+    const before = get().state;
+    const nowMs=activeClock.now(),res=playLocalFixture(processClockTick(before,nowMs),fixtureId,nowMs,ordinal,plan,change);
     if(!res.receipt){get().pushToast(res.error??'Fixture unavailable.','warn');return null;}
-    return persistCareerChange(get,set,{state:res.state,receipt:res.receipt},nowMs);
+    const committed = await persistCareerChange(get,set,{state:res.state,receipt:res.receipt},nowMs);
+    if (committed) {
+      const fanDelta = careerFans(res.state) - careerFans(before);
+      const skillUp = detectSkillLevelUp(before, res.state);
+      if (res.state.careerLevel > before.careerLevel) {
+        soundFx.playTone('level_up');
+        get().pushCelebration('Level Up', `Athlete Lv ${res.state.careerLevel}`, '+1 Attribute Point earned from match play!', 'gold');
+      } else if (committed.match.winner === 'player_pair') {
+        get().pushCelebration(
+          'League Win',
+          `${formatCashCents(committed.cashCents)} · Rating +${committed.ratingDelta}`,
+          fanDelta > 0
+            ? `+${fanDelta} fans gained${skillUp ? ` · ${skillUp.label} Lv ${skillUp.level}` : ''}`
+            : skillUp
+              ? `${skillUp.label} reached Lv ${skillUp.level}!`
+              : `+${committed.xp} career XP logged.`,
+          'emerald',
+        );
+      } else if (skillUp) {
+        soundFx.playTone('level_up');
+        get().pushCelebration('Skill Improved', `${skillUp.label} Lv ${skillUp.level}`, 'Match play sharpened your game.', 'sky');
+      }
+    }
+    return committed;
   },
 
   cmdRecordCourtPreviewVisit: () => {
@@ -894,17 +1016,27 @@ export const useGameStore = create<GameStoreState>((set, get) => ({
   cmdStartDevelopment: (id) => {
     if (isWriteLocked(get)) return;
     const nowMs = activeClock.now();
-    const state = startDevelopment(processClockTick(get().state, nowMs), id, nowMs);
+    const before = get().state;
+    const state = startDevelopment(processClockTick(before, nowMs), id, nowMs);
     set({ state, nowMs });
     scheduleSave(get, set, true);
+    if (state.developmentRun && state.developmentRun !== before.developmentRun) {
+      soundFx.playTone('chime');
+      get().pushToast(`Coaching review started · ${DEVELOPMENT_PROGRAMS[id].name}`, 'success');
+    }
   },
 
   cmdSignSponsorship: () => {
     if (isWriteLocked(get)) return;
     const nowMs = activeClock.now();
-    const state = signSponsorship(processClockTick(get().state, nowMs), nowMs);
+    const before = get().state;
+    const state = signSponsorship(processClockTick(before, nowMs), nowMs);
     set({ state, nowMs });
     scheduleSave(get, set, true);
+    if (state.sponsorship && state.sponsorship !== before.sponsorship) {
+      soundFx.playTone('sponsor');
+      get().pushCelebration('Sponsor Signed', 'Local Sponsorship Active', 'Automatic installments will arrive as your career continues.', 'gold');
+    }
   },
 
   cmdCancelDevelopment: () => {

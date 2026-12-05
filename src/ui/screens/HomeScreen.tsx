@@ -99,66 +99,138 @@ export function HomeScreen() {
       />
 
       {/* Bounded Offline Welcome-Back Summary */}
-      {state.offlineSummary && (
-        <section
-          aria-label="Offline summary"
-          className="mx-3 mt-2.5 rounded-xl bg-[#1A2422] border border-[#4EA87E]/35 px-3 py-2.5 flex items-start justify-between gap-2 text-xs"
-        >
-          <div className="flex items-start gap-2 min-w-0">
-            <Clock className="w-4 h-4 text-[#62BF94] shrink-0 mt-0.5" aria-hidden="true" />
-            <div className="min-w-0">
-              <div className="font-bold text-[#F5EFE6]">
-                Welcome back{state.offlineSummary.wasCapped ? ' (capped at 8h)' : ''}
-              </div>
-              <div className="text-[11px] text-[#C6BCB0] mt-0.5">
-                {state.offlineSummary.activitiesCompleted.length > 0
-                  ? `Finished: ${state.offlineSummary.activitiesCompleted.join(', ')}. `
-                  : ''}
-                {state.offlineSummary.deliveriesInstalled.length > 0
-                  ? `Delivered: ${state.offlineSummary.deliveriesInstalled.join(', ')}. `
-                  : ''}
-                {state.offlineSummary.developmentCompleted && (
-                <p>{DEVELOPMENT_PROGRAMS[state.offlineSummary.developmentCompleted.id].name} finished · +{state.offlineSummary.developmentCompleted.xp} skill XP</p>
-              )}
-              {Boolean(state.offlineSummary.sponsorCashCents) && (
-                <p>Sponsor installments · +{formatCashCents(state.offlineSummary.sponsorCashCents!)}</p>
-              )}
-              {state.offlineSummary.cashDeltaCents !== 0
-                  ? `Cash ${state.offlineSummary.cashDeltaCents > 0 ? '+' : ''}${formatCashCents(state.offlineSummary.cashDeltaCents)}.`
-                  : ''}
-              </div>
-            </div>
-          </div>
-          <button
-            type="button"
-            onClick={cmdDismissOfflineSummary}
-            aria-label="Dismiss welcome back summary"
-            className="min-w-[34px] min-h-[34px] rounded-lg flex items-center justify-center text-[#B5ABA0] hover:text-[#F5EFE6]"
+      {state.offlineSummary && (() => {
+        const s = state.offlineSummary;
+        const minsAway = Math.max(1, Math.round(s.cappedMs / 60_000));
+        const awayLabel =
+          minsAway >= 60
+            ? `${Math.floor(minsAway / 60)}h ${minsAway % 60 ? `${minsAway % 60}m` : ''}`.trim()
+            : `${minsAway}m`;
+        const hasCourt = isFeatureUnlocked(state, 'court_preview');
+        return (
+          <section
+            aria-label="Offline summary"
+            data-testid="offline-summary"
+            className="mx-3 mt-2.5 rounded-2xl bg-gradient-to-b from-[#1B2C27] to-[#141D22] border border-[#62BF94]/55 p-3.5 flex flex-col gap-2.5 text-xs shadow-lg"
           >
-            <X className="w-4 h-4" aria-hidden="true" />
-          </button>
-        </section>
-      )}
+            <div className="flex items-start justify-between gap-2">
+              <div className="flex items-center gap-2 min-w-0">
+                <span className="w-8 h-8 rounded-xl bg-[#62BF94]/20 border border-[#62BF94]/45 flex items-center justify-center text-[#62BF94] shrink-0">
+                  <Clock className="w-4 h-4" aria-hidden="true" />
+                </span>
+                <div className="min-w-0">
+                  <div className="font-bold text-sm text-[#FFF1DD]">
+                    Welcome back · {awayLabel} away
+                  </div>
+                  <div className="text-[11px] text-[#B8DFCE]">
+                    {s.wasCapped
+                      ? 'Offline progress settled cleanly (capped at 8h).'
+                      : 'While you were away, your athlete stayed on schedule.'}
+                  </div>
+                </div>
+              </div>
+              <button
+                type="button"
+                onClick={cmdDismissOfflineSummary}
+                aria-label="Dismiss welcome back summary"
+                className="min-w-[36px] min-h-[36px] rounded-lg flex items-center justify-center text-[#B5ABA0] hover:text-[#F5EFE6] shrink-0"
+              >
+                <X className="w-4 h-4" aria-hidden="true" />
+              </button>
+            </div>
 
-      {/* Compact Coach Elena Minute-0 Orientation Whisper */}
+            <div className="rounded-xl bg-[#10181D] border border-[#FFE8C8]/10 p-2.5 flex flex-col gap-1.5 text-[11px] text-[#E6DDD2]">
+              {s.activitiesCompleted.length > 0 && (
+                <div className="flex items-start gap-1.5">
+                  <CheckCircle2 className="w-3.5 h-3.5 text-[#62BF94] shrink-0 mt-0.5" aria-hidden="true" />
+                  <span>
+                    <strong className="text-[#FFF1DD]">Completed:</strong>{' '}
+                    {s.activitiesCompleted.join(', ')}
+                  </span>
+                </div>
+              )}
+              {s.deliveriesInstalled.length > 0 && (
+                <div className="flex items-start gap-1.5">
+                  <Package className="w-3.5 h-3.5 text-[#E8A449] shrink-0 mt-0.5" aria-hidden="true" />
+                  <span>
+                    <strong className="text-[#FFF1DD]">Delivered &amp; ready:</strong>{' '}
+                    {s.deliveriesInstalled.join(', ')}
+                  </span>
+                </div>
+              )}
+              {s.developmentCompleted && (
+                <div className="flex items-start gap-1.5 text-[#9AD0F5]">
+                  <CheckCircle2 className="w-3.5 h-3.5 shrink-0 mt-0.5" aria-hidden="true" />
+                  <span>
+                    <strong>{DEVELOPMENT_PROGRAMS[s.developmentCompleted.id].name}</strong>{' '}
+                    finished · +{s.developmentCompleted.xp}{' '}
+                    {DEVELOPMENT_PROGRAMS[s.developmentCompleted.id].skill.replaceAll('_', ' ')} XP
+                  </span>
+                </div>
+              )}
+              {Boolean(s.sponsorCashCents) && (
+                <div className="flex items-start gap-1.5 text-[#F7D496]">
+                  <CheckCircle2 className="w-3.5 h-3.5 shrink-0 mt-0.5" aria-hidden="true" />
+                  <span>
+                    <strong>Sponsor installments:</strong> +{formatCashCents(s.sponsorCashCents!)}
+                  </span>
+                </div>
+              )}
+              {s.cashDeltaCents !== 0 && (
+                <div className="pt-1 mt-0.5 border-t border-[#FFE8C8]/10 flex items-center justify-between font-mono-nums">
+                  <span className="text-[#B5ABA0]">Net cash change</span>
+                  <span className={s.cashDeltaCents > 0 ? 'text-[#62BF94] font-bold' : 'text-[#E8A449] font-bold'}>
+                    {s.cashDeltaCents > 0 ? '+' : ''}
+                    {formatCashCents(s.cashDeltaCents)}
+                  </span>
+                </div>
+              )}
+            </div>
+
+            <div className="flex items-center gap-2">
+              {hasCourt && (
+                <button
+                  type="button"
+                  onClick={() => {
+                    cmdDismissOfflineSummary();
+                    setActiveTab('court');
+                  }}
+                  className="min-h-[40px] flex-1 rounded-xl bg-[#62BF94] text-[#14131A] font-bold text-xs px-3"
+                >
+                  Head to Court
+                </button>
+              )}
+              <button
+                type="button"
+                onClick={cmdDismissOfflineSummary}
+                className={`min-h-[40px] ${hasCourt ? 'px-3.5' : 'flex-1'} rounded-xl padel-control font-bold text-xs`}
+              >
+                Continue at Home
+              </button>
+            </div>
+          </section>
+        );
+      })()}
+
+      {/* Warm Coach Elena Minute-0 Orientation Whisper */}
       {showCoachIntro && (
-        <details className="mx-3 mt-1 coach-message">
-          <summary>Message from Coach Elena</summary>
-          <div className="flex items-center gap-2 px-2 pb-2">
-          <NpcPortrait portraitKey={COACH_PROFILE.portraitKey} alt={COACH_PROFILE.name} size={36} />
-          <p className="text-[11px] text-[#D4C9BC] leading-snug flex-1">
-            <strong className="text-[#F5EFE6]">Coach Elena:</strong> {COACH_PROFILE.greeting}
+        <section
+          aria-label="Message from Coach Elena"
+          className="mx-3 mt-1 rounded-xl bg-[#182329] border border-[#E8A449]/35 px-3 py-2.5 flex items-center gap-2.5"
+        >
+          <NpcPortrait portraitKey={COACH_PROFILE.portraitKey} alt={COACH_PROFILE.name} size={40} />
+          <p className="text-xs text-[#E5DACB] leading-snug flex-1">
+            <strong className="text-[#F7D496]">Coach Elena:</strong> {COACH_PROFILE.greeting}
           </p>
           <button
             type="button"
             onClick={cmdMarkCoachIntroSeen}
             aria-label="Dismiss coach note"
-            className="min-w-[32px] min-h-[32px] rounded-lg flex items-center justify-center text-[#9A9086] hover:text-[#F5EFE6] shrink-0"
+            className="min-w-[36px] min-h-[36px] rounded-lg flex items-center justify-center text-[#9A9086] hover:text-[#F5EFE6] shrink-0"
           >
             <X className="w-3.5 h-3.5" aria-hidden="true" />
           </button>
-          </div>
-        </details>
+        </section>
       )}
 
       {/* Recent completion (before next choice) (truthful unit & payout record) */}

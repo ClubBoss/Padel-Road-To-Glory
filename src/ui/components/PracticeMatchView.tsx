@@ -1,75 +1,265 @@
-import type { MatchPlan } from '../../core/match/rallyTrace';
-import { advancePlaybackPoint, highlightPoints, nextPlaybackPoint } from '../../core/match/highlights';
-import { Info } from 'lucide-react';
-import { RallyCourt } from './RallyCourt';
-import { soundFx } from '../../adapters/audio/soundFx';
 import { useEffect, useLayoutEffect, useRef, useState } from 'react';
-import { cupName,cupRoundName,cupRoundCount,type CupReceipt } from '../../core/match/regionalCup';
-import type { CareerMatchReceipt } from '../../core/match/localLeague';
+import { Flame, Info, Play, Pause, Shield, SkipForward, Sparkles, Compass, Trophy } from 'lucide-react';
+import { soundFx } from '../../adapters/audio/soundFx';
 import { formatCashCents } from '../../core/economy/ledger';
+import { advancePlaybackPoint, highlightPoints, nextPlaybackPoint } from '../../core/match/highlights';
+import type { CareerMatchReceipt } from '../../core/match/localLeague';
 import { initialPracticeScore, type PracticeMatch } from '../../core/match/practiceMatch';
+import { cupName, cupRoundCount, cupRoundName, type CupReceipt } from '../../core/match/regionalCup';
+import type { MatchPlan, RallyStroke } from '../../core/match/rallyTrace';
+import { formatShotBadge, RallyCourt, rallyFlight, strokeDurationMs } from './RallyCourt';
 
 const buttonStyle = 'min-h-[44px] rounded-xl px-3 py-2 text-xs font-bold padel-control';
 
-export function PracticeMatchView({ match, kitStage, reducedMotion, onClose, receipt, cupReceipt, onTactic, fixturePreview }: {
-  match: PracticeMatch; kitStage: number; reducedMotion: boolean; onClose: () => void; receipt?: CareerMatchReceipt; cupReceipt?:CupReceipt; fixturePreview?: string; onTactic?: (plan: MatchPlan) => boolean | Promise<boolean>;
+const PLAN_META: Record<
+  MatchPlan,
+  {
+    title: string;
+    subtitle: string;
+    shiftCallout: string;
+    tradeoff: string;
+    keyStat: string;
+    accent: string;
+  }
+> = {
+  balanced: {
+    title: 'Balanced',
+    subtitle: 'Mix pace, depth & steady placement',
+    shiftCallout: 'Staying balanced — mixing lobs, volleys, and clean depth.',
+    tradeoff: 'Steady rhythm · lowers unforced errors',
+    keyStat: 'All-round',
+    accent: '#7AB8EC',
+  },
+  net_pressure: {
+    title: 'Press the net',
+    subtitle: 'Attack early with volleys & overheads',
+    shiftCallout: 'Pressing the net — stepping forward for aggressive volleys & overheads!',
+    tradeoff: 'More winners · risks getting lobbed deep',
+    keyStat: 'Power',
+    accent: '#E8A449',
+  },
+  patient_defense: {
+    title: 'Defend deep',
+    subtitle: 'Absorb pace, float lobs & counter off glass',
+    shiftCallout: 'Defending deep — absorbing pace with high lobs & glass recoveries!',
+    tradeoff: 'Outlasts rivals · longer rallies',
+    keyStat: 'Agility + Control',
+    accent: '#62BF94',
+  },
+};
+
+function describeStrokeLine(
+  stroke: RallyStroke,
+  leftName: string,
+  rightName: string,
+  rivalNames: readonly string[],
+): string {
+  const isLeft = stroke.from.startsWith('left');
+  const hitter =
+    stroke.pair === 'player_pair'
+      ? isLeft
+        ? leftName
+        : rightName
+      : isLeft
+        ? (rivalNames[0] ?? 'Rival A')
+        : (rivalNames[1] ?? 'Rival B');
+  const badge = formatShotBadge(stroke).toLowerCase();
+  switch (stroke.shot) {
+    case 'serve':
+      return `${hitter} opens with a crisp serve`;
+    case 'smash':
+      return `${hitter} unleashes a heavy overhead smash!`;
+    case 'vibora':
+      return `${hitter} cuts a biting víbora into the corner`;
+    case 'bandeja':
+      return `${hitter} controls the net with a deep bandeja`;
+    case 'lob':
+      return `${hitter} lifts a soaring lob to push rivals back`;
+    case 'volley':
+      return `${hitter} punches a sharp volley at the net`;
+    case 'glass_return':
+      return `${hitter} reads the back glass and counters!`;
+    case 'chiquita':
+      return `${hitter} drops a soft chiquita at their feet`;
+    default:
+      return `${hitter} drives a clean ${badge} across court`;
+  }
+}
+
+export function PracticeMatchView({
+  match,
+  kitStage,
+  reducedMotion,
+  onClose,
+  receipt,
+  cupReceipt,
+  onTactic,
+  fixturePreview,
+  athleteAxes,
+  rivalAxes,
+}: {
+  match: PracticeMatch;
+  kitStage: number;
+  reducedMotion: boolean;
+  onClose: () => void;
+  receipt?: CareerMatchReceipt;
+  cupReceipt?: CupReceipt;
+  fixturePreview?: string;
+  onTactic?: (plan: MatchPlan) => boolean | Promise<boolean>;
+  athleteAxes?: { power: number; agility: number; control: number };
+  rivalAxes?: { power: number; agility: number; control: number };
 }) {
   const [shown, setShown] = useState(0);
   const [playing, setPlaying] = useState(!reducedMotion);
   const [step, setStep] = useState(0);
-  const [speed, setSpeed] = useState(2);
+  const [speed, setSpeed] = useState(1);
   const [highlightMode, setHighlightMode] = useState(false);
   const [holding, setHolding] = useState(false);
   const [savingTactic, setSavingTactic] = useState(false);
+  const [chosenShift, setChosenShift] = useState<MatchPlan | null>(null);
+  const [shiftAppliedAtPoint, setShiftAppliedAtPoint] = useState<number | null>(null);
   const highlights = highlightMode ? highlightPoints(match.events) : null;
   const done = shown >= match.events.length;
   const titleRef = useRef<HTMLHeadingElement>(null);
   const resultRef = useRef<HTMLHeadingElement>(null);
   const jumpedToResult = useRef(false);
+  const victorySoundPlayed = useRef(false);
+
   useLayoutEffect(() => {
     window.scrollTo({ top: 0, behavior: 'instant' });
     titleRef.current?.focus({ preventScroll: true });
   }, []);
+
   useLayoutEffect(() => {
     if (!done || !jumpedToResult.current) return;
     jumpedToResult.current = false;
     resultRef.current?.scrollIntoView({ block: 'center', behavior: 'instant' });
     resultRef.current?.focus({ preventScroll: true });
   }, [done]);
-  const tacticalPoint = onTactic ? match.events.findIndex(e => e.scoreAfter.gamesPlayer + e.scoreAfter.gamesOpponent === 2) + 1 : 0;
+
+  useEffect(() => {
+    if (done && !victorySoundPlayed.current) {
+      victorySoundPlayed.current = true;
+      if (match.winner === 'player_pair') {
+        soundFx.playTone('victory');
+      } else {
+        soundFx.playTone('point_loss');
+      }
+    } else if (!done) {
+      victorySoundPlayed.current = false;
+    }
+  }, [done, match.winner]);
+
+  const tacticalPoint = onTactic
+    ? match.events.findIndex((e) => e.scoreAfter.gamesPlayer + e.scoreAfter.gamesOpponent === 2) + 1
+    : 0;
   const awaitingTactic = Boolean(tacticalPoint && shown === tacticalPoint && !done);
   const upcoming = match.events[shown];
   const stroke = upcoming?.rally?.strokes[step];
+  const nextStroke = upcoming?.rally?.strokes[step + 1];
   const activeStroke = !done && !awaitingTactic && !holding && (playing || step > 0) ? stroke : undefined;
+
+  // Shot-aware readable cadence at 1x, scaling cleanly for 2x and 4x
   useEffect(() => {
     if (!playing || done || awaitingTactic) return;
     const length = upcoming?.rally?.strokes.length ?? 0;
+    const delayMs = holding
+      ? Math.max(260, Math.round(1050 / speed))
+      : length
+        ? strokeDurationMs(stroke, nextStroke, speed)
+        : Math.max(260, Math.round(860 / speed));
+
     const timer = window.setTimeout(() => {
-      if (holding) { setHolding(false); setShown(n => nextPlaybackPoint(n, match.events.length, highlightMode ? highlightPoints(match.events) : null)); }
-      else if (step + 1 < length) setStep(n => n + 1);
-      else { setStep(0); setShown(n => Math.min(n + 1, match.events.length)); setHolding(true); }
-    }, holding ? 750 / speed : length ? 520 / speed : 700 / speed);
+      if (holding) {
+        setHolding(false);
+        setShown((n) =>
+          nextPlaybackPoint(
+            n,
+            match.events.length,
+            highlightMode ? highlightPoints(match.events) : null,
+          ),
+        );
+      } else if (step + 1 < length) {
+        setStep((n) => n + 1);
+      } else {
+        setStep(0);
+        setShown((n) => Math.min(n + 1, match.events.length));
+        setHolding(true);
+      }
+    }, delayMs);
     return () => window.clearTimeout(timer);
-  }, [playing, done, shown, step, speed, upcoming, match.events, holding, highlightMode, awaitingTactic]);
+  }, [
+    playing,
+    done,
+    shown,
+    step,
+    speed,
+    upcoming,
+    stroke,
+    nextStroke,
+    match.events,
+    holding,
+    highlightMode,
+    awaitingTactic,
+  ]);
+
   const event = match.events[shown - 1];
   const playedCue = useRef<string | undefined>(undefined);
+
+  // Sync racket strike, glass rebound ping, and point win/loss tones to animation milestones
   useEffect(() => {
     if (!playing || speed === 4 || document.hidden) return;
-    const cue = holding && event ? 'point:' + shown : activeStroke ? 'stroke:' + shown + ':' + step : undefined;
+    const cue =
+      holding && event
+        ? 'point:' + shown
+        : activeStroke
+          ? 'stroke:' + shown + ':' + step
+          : undefined;
     if (!cue || cue === playedCue.current) return;
+
+    const durMs = strokeDurationMs(activeStroke, nextStroke, speed);
+    const contactDelay = holding ? 0 : Math.round(durMs * 0.22);
+    const flight = activeStroke ? rallyFlight(activeStroke, nextStroke) : undefined;
+
     const timer = window.setTimeout(() => {
       if (document.hidden) return;
       playedCue.current = cue;
-      soundFx.playTone(holding ? 'point' : 'racket');
-    }, holding ? 0 : 106 / speed);
-    return () => window.clearTimeout(timer);
-  }, [activeStroke, event, holding, playing, shown, speed, step]);
+      if (holding && event) {
+        soundFx.playTone(event.winningPair === 'player_pair' ? 'point_win' : 'point_loss');
+      } else if (activeStroke) {
+        if (activeStroke.shot === 'smash' || activeStroke.shot === 'vibora') {
+          soundFx.playTone('smash');
+        } else if (activeStroke.shot === 'lob') {
+          soundFx.playTone('lob');
+        } else {
+          soundFx.playTone('racket');
+        }
+      }
+    }, contactDelay);
+
+    let glassTimer: number | undefined;
+    if (!holding && flight?.glass) {
+      const glassDelay = Math.round(durMs * (0.22 + 0.78 * 0.68));
+      glassTimer = window.setTimeout(() => {
+        if (!document.hidden) soundFx.playTone('glass');
+      }, glassDelay);
+    }
+
+    return () => {
+      window.clearTimeout(timer);
+      if (glassTimer !== undefined) window.clearTimeout(glassTimer);
+    };
+  }, [activeStroke, nextStroke, event, holding, playing, shown, speed, step]);
+
   const chooseTactic = async (choice: MatchPlan, jump = false) => {
     if (savingTactic) return;
+    soundFx.playTone('chime');
     if (onTactic) {
       setSavingTactic(true);
       try {
-        if (!await onTactic(choice)) return;
+        if (!(await onTactic(choice))) return;
+        setChosenShift(choice);
+        setShiftAppliedAtPoint(shown);
       } finally {
         setSavingTactic(false);
       }
@@ -82,8 +272,10 @@ export function PracticeMatchView({ match, kitStage, reducedMotion, onClose, rec
       setShown(match.events.length);
     }
   };
+
   const restart = (keyPoints: boolean) => {
     playedCue.current = undefined;
+    victorySoundPlayed.current = false;
     setHighlightMode(keyPoints);
     setShown(0);
     setStep(0);
@@ -94,31 +286,72 @@ export function PracticeMatchView({ match, kitStage, reducedMotion, onClose, rec
       titleRef.current?.focus({ preventScroll: true });
     }
   };
+
   const score = event?.scoreAfter ?? initialPracticeScore();
   const results = match.events.slice(0, shown);
-  const won = results.filter(e => e.winningPair === 'player_pair').length;
-  const losses = results.filter(e => e.winningPair === 'opponent_pair');
-  const errors = losses.filter(e => e.shotType === 'unforced_error').length;
+  const won = results.filter((e) => e.winningPair === 'player_pair').length;
+  const losses = results.filter((e) => e.winningPair === 'opponent_pair');
+  const errors = losses.filter((e) => e.shotType === 'unforced_error').length;
   const leftName = match.playerSide === 'left' ? match.playerName : match.partnerName;
   const rightName = match.playerSide === 'right' ? match.playerName : match.partnerName;
   const rivalPair = match.opponentName.split(' & ');
   const rivalNames = rivalPair.length === 2 ? rivalPair : ['Rival A', 'Rival B'];
-  const lostByShot = Object.entries(losses.reduce<Record<string, number>>((counts, e) => {
-    counts[e.shotType] = (counts[e.shotType] ?? 0) + 1;
-    return counts;
-  }, {})).sort((a, b) => b[1] - a[1]);
+  const lostByShot = Object.entries(
+    losses.reduce<Record<string, number>>((counts, e) => {
+      counts[e.shotType] = (counts[e.shotType] ?? 0) + 1;
+      return counts;
+    }, {}),
+  ).sort((a, b) => b[1] - a[1]);
   const leadingLoss = lostByShot[0];
-  const winners = results.filter(e => e.winningPair === 'player_pair' && e.shotType !== 'unforced_error');
-  const longRallies = results.filter(e => e.rallyLength >= 6);
-  const longWon = longRallies.filter(e => e.winningPair === 'player_pair').length;
-  const perkCount = results.filter(e => e.perkActivation).length;
+  const winners = results.filter(
+    (e) => e.winningPair === 'player_pair' && e.shotType !== 'unforced_error',
+  );
+  const longRallies = results.filter((e) => e.rallyLength >= 6);
+  const longWon = longRallies.filter((e) => e.winningPair === 'player_pair').length;
+  const perkCount = results.filter((e) => e.perkActivation).length;
   const skillXp = receipt?.skillXp ?? cupReceipt?.skillXp;
-  const teamCovers = results.filter(e => e.coordination && e.coordination.kind !== 'side_gap').length;
-  const teamGaps = results.filter(e => e.coordination?.kind === 'side_gap').length;
-  const ownReturns=results.filter(e=>e.returnSetup?.receivingPair==='player_pair');
-  const deepReturns=ownReturns.filter(e=>e.returnSetup?.quality==='deep').length;
-  const opening=activeStroke&&step===1?upcoming?.returnSetup:undefined;
-  const reply=activeStroke&&step===2?upcoming?.returnSetup?.transition:undefined;
+  const teamCovers = results.filter(
+    (e) => e.coordination && e.coordination.kind !== 'side_gap',
+  ).length;
+  const teamGaps = results.filter((e) => e.coordination?.kind === 'side_gap').length;
+  const ownReturns = results.filter((e) => e.returnSetup?.receivingPair === 'player_pair');
+  const deepReturns = ownReturns.filter((e) => e.returnSetup?.quality === 'deep').length;
+  const opening = activeStroke && step === 1 ? upcoming?.returnSetup : undefined;
+  const reply = activeStroke && step === 2 ? upcoming?.returnSetup?.transition : undefined;
+
+  // Match tension readout (Golden Point / Tiebreak / Match Point)
+  const isGoldenPoint =
+    !done &&
+    !score.isTieBreak &&
+    score.pointDisplayPlayer === '40' &&
+    score.pointDisplayOpponent === '40';
+  const isMatchPoint =
+    !done &&
+    ((score.isTieBreak &&
+      (Number(score.pointDisplayPlayer) >= 6 || Number(score.pointDisplayOpponent) >= 6)) ||
+      (!score.isTieBreak &&
+        ((score.gamesPlayer >= 3 && score.pointDisplayPlayer === '40') ||
+          (score.gamesOpponent >= 3 && score.pointDisplayOpponent === '40'))));
+  const tensionLabel = isMatchPoint
+    ? 'MATCH POINT'
+    : score.isTieBreak && !done
+      ? 'TIEBREAK'
+      : isGoldenPoint
+        ? 'GOLDEN POINT'
+        : undefined;
+
+  const activeShift = (!onTactic && match.tacticalShift) || chosenShift;
+  const justShifted =
+    Boolean(activeShift && shiftAppliedAtPoint !== null && shown >= shiftAppliedAtPoint && shown <= shiftAppliedAtPoint + 2);
+
+  // Changeover narrative summary from recorded first 2 games
+  const changeoverHeadline =
+    score.gamesPlayer > score.gamesOpponent
+      ? `Ahead ${score.gamesPlayer}-${score.gamesOpponent} — keep them pinned`
+      : score.gamesPlayer < score.gamesOpponent
+        ? `Trailing ${score.gamesPlayer}-${score.gamesOpponent} — flip the momentum`
+        : `All square at ${score.gamesPlayer}-${score.gamesOpponent} — seize the set`;
+
   const practiceHints: Record<string, string> = {
     unforced_error: 'Try control drills or arrive fresher to reduce errors.',
     smash: 'Experiment with power training or a partner who covers overheads.',
@@ -130,85 +363,554 @@ export function PracticeMatchView({ match, kitStage, reducedMotion, onClose, rec
     serve: 'Try court technique training.',
     volley: 'Try court technique or a more stable net partner.',
   };
+
   return (
     <section className="flex flex-col gap-3 px-3 py-3 text-[#F5EFE6]" data-testid="practice-match">
+      {/* Match Header */}
       <div className="flex items-center justify-between gap-2">
         <div className="min-w-0">
-          <h2 ref={titleRef} tabIndex={-1} className="text-base font-bold">{cupReceipt ? cupName(cupReceipt.tier)+' - '+cupRoundName(cupReceipt.tier,cupReceipt.round) : receipt ? (receipt.competitionName ?? 'Local league') : (fixturePreview ?? 'Club practice')}</h2>
-          {match.plan && <p className="text-xs text-[var(--padel-muted)]">Plan: {match.plan.replaceAll('_', ' ')}{!onTactic && match.tacticalShift && ' · Then ' + match.tacticalShift.replaceAll('_', ' ')}</p>}
+          <h2 ref={titleRef} tabIndex={-1} className="text-base font-bold leading-tight">
+            {cupReceipt
+              ? cupName(cupReceipt.tier) + ' - ' + cupRoundName(cupReceipt.tier, cupReceipt.round)
+              : receipt
+                ? (receipt.competitionName ?? 'Local league')
+                : (fixturePreview ?? 'Club practice')}
+          </h2>
+          {match.plan && (
+            <p className="text-xs text-[var(--padel-muted)] flex flex-wrap items-center gap-1 mt-0.5">
+              <span>Plan: {PLAN_META[match.plan].title}</span>
+              {activeShift && (
+                <span
+                  data-testid="active-tactical-shift"
+                  className="inline-flex items-center gap-1 rounded px-1.5 py-0.5 bg-[#2A2538] border border-[#E8A449]/60 text-[11px] font-bold text-[#F7D496]"
+                >
+                  → {PLAN_META[activeShift].title}
+                </span>
+              )}
+            </p>
+          )}
         </div>
         <div className="flex items-center gap-1 shrink-0">
           <details className="match-rules">
             <summary aria-label="Match rules" title="Match rules" className="padel-control">
-              <Info size={17} aria-hidden="true"/>
+              <Info size={17} aria-hidden="true" />
             </summary>
-            <p>Short set to 4, golden point, tiebreak at 4-4. Key points skips playback of ordinary points and counts them in the score. {fixturePreview && onTactic ? 'The fixture is saved. Your result is recorded after the decision.' : receipt || cupReceipt ? 'Result saved before playback.' : 'No career rewards.'}</p>
+            <p>
+              Short set to 4, golden point, tiebreak at 4-4. Key points skips playback of ordinary
+              points and counts them in the score.{' '}
+              {fixturePreview && onTactic
+                ? 'The fixture is saved. Your result is recorded after the decision.'
+                : receipt || cupReceipt
+                  ? 'Result saved before playback.'
+                  : 'No career rewards.'}
+            </p>
           </details>
-          <button type="button" onClick={onClose} className={buttonStyle}>Formation</button>
+          <button type="button" onClick={onClose} className={buttonStyle}>
+            Formation
+          </button>
         </div>
       </div>
+
+      {/* Live Scoreboard */}
       <div className="match-scoreboard">
-        <div className="match-score match-score-home"><div className="text-xs">Your pair</div>
-          <div className="text-2xl font-bold font-mono-nums">{score.gamesPlayer} <span className="text-base">{score.pointDisplayPlayer}</span></div></div>
-        <div className="match-score match-score-away"><div className="text-xs">{match.opponentName}</div>
-          <div className="text-2xl font-bold font-mono-nums">{score.gamesOpponent} <span className="text-base">{score.pointDisplayOpponent}</span></div></div>
-      </div>
-      {awaitingTactic && <div className="padel-panel border rounded-xl p-3" data-testid="tactical-changeover">
-        <h3 className="font-bold">Choose the next plan</h3>
-        <p className="text-xs text-[var(--padel-muted)]">The first two games are recorded. Your call changes the chances in the rest of the set.</p>
-        <div className="flex flex-wrap gap-1 mt-2">
-          <button type="button" className={buttonStyle} disabled={savingTactic} onClick={() => void chooseTactic('balanced')}>Balanced · mixed shots</button>
-          <button type="button" className={buttonStyle} disabled={savingTactic} onClick={() => void chooseTactic('net_pressure')}>Press the net · power</button>
-          <button type="button" className={buttonStyle} disabled={savingTactic} onClick={() => void chooseTactic('patient_defense')}>Defend deep · retrieval</button>
+        <div
+          className={`match-score match-score-home ${
+            holding && event?.winningPair === 'player_pair' ? 'match-score-pulse' : ''
+          }`}
+        >
+          <div className="min-w-0">
+            <div className="text-xs font-semibold truncate">Your pair</div>
+            <div className="text-[10px] text-[#B8DFCE] truncate">
+              {leftName} &amp; {rightName}
+            </div>
+          </div>
+          <div className="text-2xl font-bold font-mono-nums shrink-0">
+            {score.gamesPlayer}{' '}
+            <span className="text-base text-[#E5FF2E]">{score.pointDisplayPlayer}</span>
+          </div>
         </div>
-      </div>}
-      <div className="rounded-2xl overflow-hidden border border-[#7AB8EC]/25 bg-[#141826]">
-        <RallyCourt stroke={activeStroke} nextStroke={upcoming?.rally?.strokes[step + 1]} point={shown} step={step} moving={playing} speed={speed} reducedMotion={reducedMotion}
-          tier={cupReceipt ? cupReceipt.tier === 'elite' ? 'champion' : 'regional' : receipt?.competitionTier}
-          kitStage={kitStage} playerSide={match.playerSide} leftName={leftName} rightName={rightName} rivalNames={rivalNames} result={event}/>
-        <div className="p-3 min-h-[82px]" aria-live={playing ? 'off' : 'polite'}>
-          <div className="text-xs text-[#B5ABA0]">Point {shown}/{match.events.length} {score.isTieBreak ? ' - Tiebreak' : ''}{activeStroke ? ' | Shot ' + (step + 1) + '/' + upcoming?.rally?.strokes.length : ''}</div>
-          <div className="mt-1 h-1.5 rounded-full bg-[#344942]" role="progressbar" aria-label="Match playback" aria-valuemin={0} aria-valuemax={match.events.length} aria-valuenow={shown}><div className="h-full rounded-full bg-[#62BF94]" style={{width:(100*shown/Math.max(1,match.events.length))+'%'}}/></div>
-          <p className="font-semibold text-sm mt-1">{activeStroke ? (activeStroke.pair === 'player_pair' ? 'Your pair' : 'Rivals') + ': ' + activeStroke.shot.replaceAll('_', ' ') : event?.commentary ?? 'Ready to serve.'}</p>
-          {opening&&<p data-testid="return-setup-live" className="text-xs text-[#C6BCB0]">{opening.quality==='deep'?'Deep return: receiving pair has more room.':'Short return: serving pair has an opening.'}</p>}
-          {reply&&<p data-testid="opening-response-live" className="text-xs text-[#C6BCB0]">{reply.response==='lob'?'A defensive lob resets the exchange.':'The serving pair steps in for a volley.'}</p>}
-          {!activeStroke && event?.coordination && <p className="text-xs text-[#62BF94]">{event.coordination.summary}</p>}
-          {!activeStroke && event?.perkActivation && <p className="text-xs text-[#E8A449]">{event.perkActivation.perkId.replace('perk_', '').replaceAll('_', ' ')}: chance boosted{event.perkActivation.synergyId==='recovery_reset'?' + Recovery & Reset':''}</p>}
+        <div
+          className={`match-score match-score-away ${
+            holding && event?.winningPair === 'opponent_pair' ? 'match-score-pulse' : ''
+          }`}
+        >
+          <div className="min-w-0">
+            <div className="text-xs font-semibold truncate">{match.opponentName}</div>
+            <div className="text-[10px] text-[#E5B8AD] truncate">
+              {rivalAxes
+                ? `PWR ${rivalAxes.power} · AGI ${rivalAxes.agility} · CTL ${rivalAxes.control}`
+                : 'Opponents'}
+            </div>
+          </div>
+          <div className="text-2xl font-bold font-mono-nums shrink-0">
+            {score.gamesOpponent}{' '}
+            <span className="text-base text-[#F7D496]">{score.pointDisplayOpponent}</span>
+          </div>
         </div>
       </div>
-      {!done && <div className="flex flex-wrap gap-1.5" role="group" aria-label="Playback controls">
-        <button type="button" disabled={awaitingTactic} className={buttonStyle} onClick={() => setPlaying(v => !v)}>{playing ? 'Pause' : 'Play'}</button>
-        <button type="button" disabled={awaitingTactic} className={buttonStyle} onClick={() => { setPlaying(false); setHolding(false); setStep(0); setShown(n => advancePlaybackPoint(n, match.events.length, highlights)); }}>{highlightMode ? 'Next highlight' : 'Next point'}</button>
-        <select aria-label="Playback speed" className={buttonStyle + ' min-w-[60px]'} value={speed}
-          onChange={event => setSpeed(Number(event.currentTarget.value))}>
-          <option value={1}>1x</option>
-          <option value={2}>2x</option>
-          <option value={4}>4x</option>
-        </select>
-        <button type="button" className={buttonStyle} disabled={savingTactic} onClick={() => void chooseTactic(match.plan ?? 'balanced', true)}>See result</button>
-      </div>}
-      {(!onTactic || done) && <div className="flex items-center gap-1" role="group" aria-label="Playback mode"><button type="button" aria-pressed={!highlightMode} onClick={() => restart(false)} className={buttonStyle + (!highlightMode ? ' border-[#E8A449]' : '')}>Full set</button><button type="button" aria-pressed={highlightMode} onClick={() => restart(true)} className={buttonStyle + (highlightMode ? ' border-[#E8A449]' : '')}>Key points</button><span className="text-xs text-[#B5ABA0] ml-auto">{highlightMode ? (highlights?.length ?? 0) + ' highlights' : 'Every point'}</span></div>}
-      {done ? <div className="rounded-xl bg-[#1C1929] p-3">
-        <h3 ref={resultRef} tabIndex={-1} className="font-bold text-lg">{match.winner === 'player_pair' ? 'Set won!' : 'Set lost'}</h3>
-        <p className="text-sm">Points won: {won}/{shown}. Your unforced errors: {errors}.</p>
-        <div className="grid grid-cols-3 gap-1 mt-2 text-center text-xs" data-testid="match-insights"><div className="rounded-lg bg-[#13111B] p-2"><strong className="block text-lg">{winners.length}</strong>Winners</div><div className="rounded-lg bg-[#13111B] p-2"><strong className="block text-lg">{longWon}/{longRallies.length}</strong>Long rallies</div><div className="rounded-lg bg-[#13111B] p-2"><strong className="block text-lg">{perkCount}</strong>Perks</div></div>
-        <p className="text-xs text-[#B5ABA0] mt-2">Team coverage boosts: {teamCovers}. Side gaps: {teamGaps}.</p>
-        {ownReturns.length>0&&<details data-testid="return-setup-review" className="mt-2 rounded-lg padel-inset border px-2.5">
-          <summary className="min-h-[44px] cursor-pointer flex items-center text-xs font-bold text-[#E8A449]">Deep returns: {deepReturns}/{ownReturns.length}</summary>
-          <p className="text-xs text-[#C6BCB0] pb-2">Deep returns can draw a defensive lob; short returns invite a volley. The opening affects the following point situation. Improve Control, Agility, recovery or your partner fit. This is the opening exchange model, not a full stroke simulator.</p>
-        </details>}
-        {leadingLoss && <div className="mt-3 rounded-lg bg-[#13111B] p-2.5"><div className="text-xs font-semibold text-[#E8A449]">Most frequent lost-point outcome: {leadingLoss[0].replaceAll('_', ' ')} ({leadingLoss[1]})</div><p className="text-xs mt-1">{practiceHints[leadingLoss[0]]}</p></div>}
-        <p className="text-xs text-[#B5ABA0] mt-2">Compare another partner, train, or recover before trying again. These are experiments, not guaranteed fixes. {receipt || cupReceipt ? 'Replay never grants rewards again.' : 'No cash, XP or rating.'}</p>
-        {cupReceipt && <p data-testid="cup-receipt" className="mt-2 text-sm font-bold text-[#62BF94]">{formatCashCents(cupReceipt.cashCents)} · +{cupReceipt.xp} XP · {cupReceipt.match.winner==='opponent_pair'?'Eliminated':cupReceipt.round===cupRoundCount(cupReceipt.tier)-1?'Cup champion':'Next round qualified'}</p>}
-        {skillXp && Object.keys(skillXp).length>0 && <div data-testid="match-skill-experience" className="mt-3 rounded-lg bg-[#13111B] p-2.5">
-          <h4 className="text-xs font-bold text-[#E8A449]">Experience from play</h4>
-          <div className="mt-1 flex flex-wrap gap-1.5">{Object.entries(skillXp).map(([id,xp])=><span key={id} className="rounded-md padel-inset border px-2 py-1 text-xs text-[#F5EFE6]">{id.replaceAll('_',' ')} +{xp} XP</span>)}</div>
-          <p className="text-xs text-[#B5ABA0] mt-1">Earned from evaluated point contexts and team coverage. Already saved; replay does not award it again.</p>
-        </div>}
-        {receipt?.contractReward && <p data-testid="contract-receipt" className="text-xs text-[#E8A449] mt-2">Season contract: {receipt.contractReward.cashCents ? formatCashCents(receipt.contractReward.cashCents) + ' earned' : 'Target not met. No penalty.'}</p>}
-        {receipt && <p data-testid="career-receipt" className="mt-2 text-sm font-bold text-[#62BF94]">{formatCashCents(receipt.cashCents)} · +{receipt.xp} XP · Rating {receipt.ratingDelta > 0 ? '+' : ''}{receipt.ratingDelta}</p>}
-      </div> : null}
-      {done && <button type="button" className={buttonStyle + ' self-start'} onClick={() => restart(highlightMode)}>Replay same set</button>}
+
+      {/* Dramatic Mid-Set Tactical Changeover Moment */}
+      {awaitingTactic && (
+        <div
+          className="rounded-2xl border-2 border-[#E8A449]/75 bg-gradient-to-b from-[#232032] to-[#151A24] p-3.5 shadow-[0_10px_28px_rgba(0,0,0,0.45)] flex flex-col gap-2.5"
+          data-testid="tactical-changeover"
+        >
+          <div className="flex items-center justify-between gap-2">
+            <span className="text-[11px] font-extrabold uppercase tracking-wider text-[#E8A449]">
+              Bench Changeover · 2 Games Played
+            </span>
+            <span className="text-[11px] font-mono-nums text-[#C6BCB0]">
+              {won}/{shown} pts won
+            </span>
+          </div>
+          <div>
+            <h3 className="font-bold text-base text-[#FFF1DD] leading-snug">
+              {changeoverHeadline}
+            </h3>
+            <p className="text-xs text-[#D8C1AC] mt-0.5 leading-snug">
+              First two games are locked in. Adjust your plan for the decisive stretch — your call
+              directly shapes shot selection and odds in the remaining games.
+            </p>
+          </div>
+
+          {/* Live First-2-Games Scouting Strip */}
+          <div className="grid grid-cols-3 gap-1.5 text-center rounded-xl bg-[#101620] border border-[#FFE8C8]/12 p-2">
+            <div>
+              <div className="text-sm font-bold font-mono-nums text-[#62BF94]">{winners.length}</div>
+              <div className="text-[10px] text-[#B5ABA0]">Winners</div>
+            </div>
+            <div>
+              <div className="text-sm font-bold font-mono-nums text-[#E37A74]">{errors}</div>
+              <div className="text-[10px] text-[#B5ABA0]">Your errors</div>
+            </div>
+            <div>
+              <div className="text-xs font-bold text-[#F7D496] truncate">
+                {leadingLoss ? leadingLoss[0].replaceAll('_', ' ') : 'Even play'}
+              </div>
+              <div className="text-[10px] text-[#B5ABA0]">Rival threat</div>
+            </div>
+          </div>
+
+          {/* 3 Expressive Tactical Decision Cards */}
+          <div className="flex flex-col gap-2">
+            {(
+              [
+                {
+                  id: 'balanced' as const,
+                  Icon: Compass,
+                  statHint: athleteAxes
+                    ? `PWR ${athleteAxes.power} · AGI ${athleteAxes.agility} · CTL ${athleteAxes.control}`
+                    : 'Steady all-round',
+                },
+                {
+                  id: 'net_pressure' as const,
+                  Icon: Flame,
+                  statHint: athleteAxes ? `Your Power ${athleteAxes.power}` : 'Tests Power & net',
+                },
+                {
+                  id: 'patient_defense' as const,
+                  Icon: Shield,
+                  statHint: athleteAxes
+                    ? `Your Agility ${athleteAxes.agility} · Control ${athleteAxes.control}`
+                    : 'Tests Agility & Control',
+                },
+              ] as const
+            ).map(({ id, Icon, statHint }) => {
+              const meta = PLAN_META[id];
+              const isCurrent = match.plan === id;
+              return (
+                <button
+                  key={id}
+                  type="button"
+                  disabled={savingTactic}
+                  data-testid={`changeover-choice-${id}`}
+                  onClick={() => void chooseTactic(id)}
+                  className="min-h-[58px] w-full rounded-xl border bg-[#1B2530] hover:bg-[#24323F] active:scale-[0.99] px-3 py-2.5 text-left transition-all disabled:opacity-50 flex items-start gap-2.5"
+                  style={{ borderColor: isCurrent ? meta.accent : 'rgba(255, 232, 200, 0.16)' }}
+                >
+                  <span
+                    className="w-8 h-8 rounded-lg flex items-center justify-center shrink-0 mt-0.5"
+                    style={{ backgroundColor: `${meta.accent}22`, color: meta.accent }}
+                  >
+                    <Icon className="w-4 h-4" aria-hidden="true" />
+                  </span>
+                  <span className="min-w-0 flex-1">
+                    <span className="flex items-center justify-between gap-2">
+                      <strong className="text-xs font-bold text-[#FFF1DD]">{meta.title}</strong>
+                      <span
+                        className="text-[10px] font-semibold shrink-0"
+                        style={{ color: meta.accent }}
+                      >
+                        {isCurrent ? 'Keep · ' : ''}
+                        {statHint}
+                      </span>
+                    </span>
+                    <span className="block text-[11px] text-[#E5DACB] leading-snug mt-0.5">
+                      {meta.subtitle}
+                    </span>
+                    <span className="block text-[10px] text-[#B5ABA0] mt-0.5">{meta.tradeoff}</span>
+                  </span>
+                </button>
+              );
+            })}
+          </div>
+        </div>
+      )}
+
+      {/* Live Court + Play-by-Play Feed */}
+      <div
+        className={`rounded-2xl overflow-hidden border bg-[#142027] ${
+          tensionLabel ? 'border-[#E8A449]/75 shadow-[0_0_24px_rgba(232,164,73,0.18)]' : 'border-[#7AB8EC]/28'
+        }`}
+      >
+        <RallyCourt
+          stroke={activeStroke}
+          nextStroke={nextStroke}
+          point={shown}
+          step={step}
+          moving={playing}
+          speed={speed}
+          reducedMotion={reducedMotion}
+          tier={
+            cupReceipt
+              ? cupReceipt.tier === 'elite'
+                ? 'champion'
+                : 'regional'
+              : receipt?.competitionTier
+          }
+          kitStage={kitStage}
+          playerSide={match.playerSide}
+          leftName={leftName}
+          rightName={rightName}
+          rivalNames={rivalNames}
+          result={event}
+          tensionLabel={tensionLabel}
+        />
+
+        <div className="p-3 min-h-[88px] bg-[#131924] border-t border-[#FFE8C8]/10" aria-live={playing ? 'off' : 'polite'}>
+          <div className="flex items-center justify-between gap-2 text-xs text-[#B5ABA0]">
+            <span>
+              Point {shown}/{match.events.length}
+              {score.isTieBreak ? ' · Tiebreak' : ''}
+              {activeStroke
+                ? ` · Shot ${step + 1}/${upcoming?.rally?.strokes.length}`
+                : ''}
+            </span>
+            {activeStroke && (
+              <span className="font-mono-nums text-[11px] font-bold text-[#E5FF2E]">
+                {formatShotBadge(activeStroke)}
+              </span>
+            )}
+          </div>
+          <div
+            className="mt-1.5 h-1.5 rounded-full bg-[#2A3B38]"
+            role="progressbar"
+            aria-label="Match playback"
+            aria-valuemin={0}
+            aria-valuemax={match.events.length}
+            aria-valuenow={shown}
+          >
+            <div
+              className="h-full rounded-full bg-[#62BF94] transition-all duration-200"
+              style={{ width: (100 * shown) / Math.max(1, match.events.length) + '%' }}
+            />
+          </div>
+
+          {justShifted && activeShift && (
+            <p
+              data-testid="tactical-shift-callout"
+              className="mt-1.5 text-[11px] font-semibold text-[#F7D496] bg-[#262133] border border-[#E8A449]/40 rounded-lg px-2 py-1"
+            >
+              {PLAN_META[activeShift].shiftCallout}
+            </p>
+          )}
+
+          <p className="font-semibold text-sm mt-1.5 text-[#FFF4E4] leading-snug">
+            {activeStroke
+              ? describeStrokeLine(activeStroke, leftName, rightName, rivalNames)
+              : event?.commentary ?? 'Step up to the service line — ready to play.'}
+          </p>
+          {opening && (
+            <p data-testid="return-setup-live" className="text-xs text-[#C6BCB0] mt-0.5">
+              {opening.quality === 'deep'
+                ? 'Deep return: receiving pair has more room.'
+                : 'Short return: serving pair has an opening.'}
+            </p>
+          )}
+          {reply && (
+            <p data-testid="opening-response-live" className="text-xs text-[#C6BCB0] mt-0.5">
+              {reply.response === 'lob'
+                ? 'A defensive lob resets the exchange.'
+                : 'The serving pair steps in for a volley.'}
+            </p>
+          )}
+          {!activeStroke && event?.coordination && (
+            <p className="text-xs text-[#62BF94] mt-0.5">{event.coordination.summary}</p>
+          )}
+          {!activeStroke && event?.perkActivation && (
+            <p className="text-xs text-[#E8A449] mt-0.5 inline-flex items-center gap-1">
+              <Sparkles className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
+              <span>
+                {event.perkActivation.perkId.replace('perk_', '').replaceAll('_', ' ')}: chance
+                boosted
+                {event.perkActivation.synergyId === 'recovery_reset'
+                  ? ' + Recovery & Reset'
+                  : ''}
+              </span>
+            </p>
+          )}
+        </div>
+      </div>
+
+      {/* Playback Controls */}
+      {!done && (
+        <div className="flex flex-wrap gap-1.5" role="group" aria-label="Playback controls">
+          <button
+            type="button"
+            disabled={awaitingTactic}
+            data-testid="match-play-pause"
+            className={`${buttonStyle} inline-flex items-center gap-1.5`}
+            onClick={() => setPlaying((v) => !v)}
+          >
+            {playing ? (
+              <>
+                <Pause className="w-3.5 h-3.5" aria-hidden="true" />
+                <span>Pause</span>
+              </>
+            ) : (
+              <>
+                <Play className="w-3.5 h-3.5" aria-hidden="true" />
+                <span>Play</span>
+              </>
+            )}
+          </button>
+          <button
+            type="button"
+            disabled={awaitingTactic}
+            className={`${buttonStyle} inline-flex items-center gap-1`}
+            onClick={() => {
+              setPlaying(false);
+              setHolding(false);
+              setStep(0);
+              setShown((n) => advancePlaybackPoint(n, match.events.length, highlights));
+            }}
+          >
+            <SkipForward className="w-3.5 h-3.5" aria-hidden="true" />
+            <span>{highlightMode ? 'Next highlight' : 'Next point'}</span>
+          </button>
+          <select
+            aria-label="Playback speed"
+            className={buttonStyle + ' min-w-[60px]'}
+            value={speed}
+            onChange={(ev) => setSpeed(Number(ev.currentTarget.value))}
+          >
+            <option value={1}>1x</option>
+            <option value={2}>2x</option>
+            <option value={4}>4x</option>
+          </select>
+          <button
+            type="button"
+            className={buttonStyle + ' ml-auto'}
+            disabled={savingTactic}
+            onClick={() => void chooseTactic(match.plan ?? 'balanced', true)}
+          >
+            See result
+          </button>
+        </div>
+      )}
+
+      {(!onTactic || done) && (
+        <div className="flex items-center gap-1.5" role="group" aria-label="Playback mode">
+          <button
+            type="button"
+            aria-pressed={!highlightMode}
+            onClick={() => restart(false)}
+            className={buttonStyle + (!highlightMode ? ' border-[#E8A449]' : '')}
+          >
+            Full set
+          </button>
+          <button
+            type="button"
+            aria-pressed={highlightMode}
+            onClick={() => restart(true)}
+            className={buttonStyle + (highlightMode ? ' border-[#E8A449]' : '')}
+          >
+            Key points
+          </button>
+          <span className="text-xs text-[#B5ABA0] ml-auto">
+            {highlightMode ? (highlights?.length ?? 0) + ' highlights' : 'Every point'}
+          </span>
+        </div>
+      )}
+
+      {/* Post-Match Result & Reward Celebration Card */}
+      {done ? (
+        <div
+          className={`rounded-2xl p-4 border ${
+            match.winner === 'player_pair'
+              ? 'bg-gradient-to-b from-[#1A332A] to-[#171A24] border-[#62BF94]/60'
+              : 'bg-gradient-to-b from-[#2B1F27] to-[#171A24] border-[#E37A74]/40'
+          }`}
+        >
+          <div className="flex items-center justify-between gap-2">
+            <div className="flex items-center gap-2">
+              {match.winner === 'player_pair' && (
+                <span className="w-8 h-8 rounded-xl bg-[#62BF94]/20 border border-[#62BF94]/50 flex items-center justify-center text-[#62BF94]">
+                  <Trophy className="w-4 h-4" aria-hidden="true" />
+                </span>
+              )}
+              <div>
+                <h3 ref={resultRef} tabIndex={-1} className="font-bold text-lg leading-tight">
+                  {match.winner === 'player_pair' ? 'Set won!' : 'Set lost'}
+                </h3>
+                <p className="text-xs text-[#C6BCB0]">
+                  Final {match.finalScore.gamesPlayer}-{match.finalScore.gamesOpponent} · Points
+                  won: {won}/{shown} · Unforced errors: {errors}
+                </p>
+              </div>
+            </div>
+          </div>
+
+          {/* Career / Cup Reward Highlight Banner */}
+          {receipt && (
+            <div
+              data-testid="career-receipt"
+              className="mt-3 rounded-xl bg-[#122620] border border-[#62BF94]/45 px-3 py-2.5 flex flex-wrap items-center justify-between gap-2"
+            >
+              <span className="text-sm font-bold text-[#62BF94]">
+                {formatCashCents(receipt.cashCents)} · +{receipt.xp} XP · Rating{' '}
+                {receipt.ratingDelta > 0 ? '+' : ''}
+                {receipt.ratingDelta}
+              </span>
+              {match.winner === 'player_pair' && (
+                <span className="text-[11px] font-bold text-[#F7D496]">
+                  +Fans &amp; club buzz
+                </span>
+              )}
+            </div>
+          )}
+
+          {cupReceipt && (
+            <p
+              data-testid="cup-receipt"
+              className="mt-3 rounded-xl bg-[#122620] border border-[#62BF94]/45 px-3 py-2.5 text-sm font-bold text-[#62BF94]"
+            >
+              {formatCashCents(cupReceipt.cashCents)} · +{cupReceipt.xp} XP ·{' '}
+              {cupReceipt.match.winner === 'opponent_pair'
+                ? 'Eliminated'
+                : cupReceipt.round === cupRoundCount(cupReceipt.tier) - 1
+                  ? 'Cup champion!'
+                  : 'Next round qualified!'}
+            </p>
+          )}
+
+          {receipt?.contractReward && (
+            <p data-testid="contract-receipt" className="text-xs font-semibold text-[#E8A449] mt-2">
+              Season contract:{' '}
+              {receipt.contractReward.cashCents
+                ? formatCashCents(receipt.contractReward.cashCents) + ' earned!'
+                : 'Target not met. No penalty.'}
+            </p>
+          )}
+
+          <div
+            className="grid grid-cols-3 gap-1.5 mt-3 text-center text-xs"
+            data-testid="match-insights"
+          >
+            <div className="rounded-lg bg-[#13111B] p-2 border border-[#FFE8C8]/10">
+              <strong className="block text-lg font-mono-nums text-[#62BF94]">
+                {winners.length}
+              </strong>
+              Winners
+            </div>
+            <div className="rounded-lg bg-[#13111B] p-2 border border-[#FFE8C8]/10">
+              <strong className="block text-lg font-mono-nums text-[#7AB8EC]">
+                {longWon}/{longRallies.length}
+              </strong>
+              Long rallies
+            </div>
+            <div className="rounded-lg bg-[#13111B] p-2 border border-[#FFE8C8]/10">
+              <strong className="block text-lg font-mono-nums text-[#E8A449]">{perkCount}</strong>
+              Techniques
+            </div>
+          </div>
+
+          <p className="text-xs text-[#B5ABA0] mt-2">
+            Team coverage boosts: {teamCovers}. Side gaps: {teamGaps}.
+          </p>
+
+          {skillXp && Object.keys(skillXp).length > 0 && (
+            <div
+              data-testid="match-skill-experience"
+              className="mt-3 rounded-xl bg-[#13111B] border border-[#E8A449]/25 p-2.5"
+            >
+              <h4 className="text-xs font-bold text-[#E8A449]">Experience from play</h4>
+              <div className="mt-1.5 flex flex-wrap gap-1.5">
+                {Object.entries(skillXp).map(([id, xp]) => (
+                  <span
+                    key={id}
+                    className="rounded-md padel-inset border px-2 py-1 text-xs font-semibold text-[#F5EFE6]"
+                  >
+                    {id.replaceAll('_', ' ')} +{xp} XP
+                  </span>
+                ))}
+              </div>
+              <p className="text-[11px] text-[#B5ABA0] mt-1">
+                Earned from evaluated point contexts and team coverage. Already saved; replay does
+                not award it again.
+              </p>
+            </div>
+          )}
+
+          {ownReturns.length > 0 && (
+            <details
+              data-testid="return-setup-review"
+              className="mt-2.5 rounded-lg padel-inset border px-2.5"
+            >
+              <summary className="min-h-[44px] cursor-pointer flex items-center text-xs font-bold text-[#E8A449]">
+                Deep returns: {deepReturns}/{ownReturns.length}
+              </summary>
+              <p className="text-xs text-[#C6BCB0] pb-2">
+                Deep returns can draw a defensive lob; short returns invite a volley. Improve
+                Control, Agility, recovery or your partner fit to dictate the opening exchange.
+              </p>
+            </details>
+          )}
+
+          {leadingLoss && (
+            <div className="mt-3 rounded-xl bg-[#13111B] border border-[#FFE8C8]/10 p-2.5">
+              <div className="text-xs font-semibold text-[#E8A449]">
+                Coach&apos;s takeaway · Most points lost to{' '}
+                {leadingLoss[0].replaceAll('_', ' ')} ({leadingLoss[1]})
+              </div>
+              <p className="text-xs text-[#D4C9BC] mt-1">{practiceHints[leadingLoss[0]]}</p>
+            </div>
+          )}
+
+          <p className="text-[11px] text-[#B5ABA0] mt-2">
+            {receipt || cupReceipt
+              ? 'Recorded in your career log. Replaying never grants duplicate rewards.'
+              : 'Free club practice — no cash, XP or rating changed.'}
+          </p>
+
+          <div className="mt-3 flex flex-wrap gap-2">
+            <button
+              type="button"
+              onClick={onClose}
+              className="min-h-[44px] flex-1 rounded-xl bg-[#62BF94] text-[#14131A] px-4 py-2 text-xs font-bold"
+            >
+              Back to Court
+            </button>
+            <button
+              type="button"
+              className={buttonStyle}
+              onClick={() => restart(highlightMode)}
+            >
+              Replay same set
+            </button>
+          </div>
+        </div>
+      ) : null}
     </section>
   );
 }

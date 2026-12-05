@@ -1,126 +1,840 @@
+import { useEffect, useRef, type CSSProperties } from 'react';
 import type { CompetitionTier } from '../../core/match/competitionLadder';
-import type { CSSProperties } from 'react';
 import type { MatchScoreEvent } from '../../core/match/contracts';
-import { oppositePair, type RallyPair, type RallyShot, type RallyStroke, type RallyZone } from '../../core/match/rallyTrace';
+import {
+  oppositePair,
+  type RallyPair,
+  type RallyShot,
+  type RallyStroke,
+  type RallyZone,
+} from '../../core/match/rallyTrace';
 import { heroArt, partnerArt, type AthletePose } from '../../game/assets/livingAthleteArt';
 import { AthleteFrame } from './AthleteFrame';
 
 function spot(pair: RallyPair, zone: RallyZone) {
   const near = pair === 'player_pair';
   const net = zone.endsWith('net');
-  const offset = near ? (net ? 48 : 62) : (net ? 45 : 37);
-  return { x: 150 + (zone.startsWith('left') ? -offset : offset), y: near ? (net ? 204 : 264) : (net ? 148 : 109) };
+  const offset = near ? (net ? 48 : 62) : net ? 45 : 37;
+  return {
+    x: 150 + (zone.startsWith('left') ? -offset : offset),
+    y: near ? (net ? 204 : 264) : net ? 148 : 109,
+  };
 }
 
 const strokePose: Partial<Record<RallyShot, AthletePose>> = {
-  smash: 'overhead', vibora: 'overhead', bandeja: 'overhead', lob: 'lob',
-  volley: 'volley', glass_return: 'glass', serve: 'serve',
+  smash: 'overhead',
+  vibora: 'overhead',
+  bandeja: 'overhead',
+  lob: 'lob',
+  volley: 'volley',
+  glass_return: 'glass',
+  serve: 'serve',
 };
-const contactHeight: Partial<Record<AthletePose, number>> = {
-  overhead: 40, lob: 37, glass: 16, serve: 14, volley: 27, swing: 30,
-};
-const apexByShot: Partial<Record<RallyShot, number>> = { lob: 70, bandeja: 29, vibora: 14, smash: 5, chiquita: 12 };
 
-export function rallyFlight(stroke: RallyStroke, nextStroke?: RallyStroke) {
+const contactHeight: Partial<Record<AthletePose, number>> = {
+  overhead: 40,
+  lob: 37,
+  glass: 16,
+  serve: 14,
+  volley: 27,
+  swing: 30,
+};
+
+const apexByShot: Partial<Record<RallyShot, number>> = {
+  lob: 74,
+  bandeja: 32,
+  vibora: 16,
+  smash: 7,
+  chiquita: 14,
+  serve: 20,
+  volley: 12,
+  glass_return: 24,
+};
+
+/** Shot-specific base duration (ms at 1x speed) so rallies feel readable and sporty. */
+export function strokeDurationMs(stroke?: RallyStroke, nextStroke?: RallyStroke, speed = 1): number {
+  const baseByShot: Partial<Record<RallyShot, number>> = {
+    smash: 680,
+    volley: 720,
+    vibora: 780,
+    serve: 820,
+    chiquita: 820,
+    bandeja: 860,
+    glass_return: 920,
+    lob: 1000,
+  };
+  let base = (stroke && baseByShot[stroke.shot]) ?? 820;
+  if (stroke && nextStroke) {
+    const targetPair = oppositePair(stroke.pair);
+    if (
+      nextStroke.shot === 'glass_return' &&
+      nextStroke.pair === targetPair &&
+      nextStroke.from === stroke.to
+    ) {
+      base += 160;
+    }
+  }
+  return Math.max(180, Math.round(base / Math.max(0.5, speed)));
+}
+
+export function formatShotBadge(stroke: RallyStroke): string {
+  switch (stroke.shot) {
+    case 'smash':
+      return 'SMASH';
+    case 'vibora':
+      return 'VÍBORA';
+    case 'bandeja':
+      return 'BANDEJA';
+    case 'lob':
+      return 'HIGH LOB';
+    case 'volley':
+      return 'VOLLEY';
+    case 'glass_return':
+      return 'OFF GLASS';
+    case 'chiquita':
+      return 'CHIQUITA';
+    case 'serve':
+      return 'SERVE';
+    default: {
+      // Distinguish forehand vs backhand cleanly from court side & stroke direction
+      const onLeft = stroke.from.startsWith('left');
+      const cross = stroke.from.startsWith('left') !== stroke.to.startsWith('left');
+      return onLeft !== cross ? 'BACKHAND' : 'FOREHAND';
+    }
+  }
+}
+
+export interface RallyFlightGeometry {
+  d: string;
+  from: { x: number; y: number };
+  to: { x: number; y: number };
+  glass?: { x: number; y: number };
+  fromFloor: { x: number; y: number };
+  toFloor: { x: number; y: number };
+  control1: { x: number; y: number };
+  apex: number;
+}
+
+export function rallyFlight(stroke: RallyStroke, nextStroke?: RallyStroke): RallyFlightGeometry {
   const targetPair = oppositePair(stroke.pair);
   const fromFeet = spot(stroke.pair, stroke.from);
   const toFeet = spot(targetPair, stroke.to);
   const face = stroke.from.startsWith('left') ? 1 : -1;
-  const scale = stroke.pair === 'player_pair' ? 1.05 : .85;
+  const scale = stroke.pair === 'player_pair' ? 1.05 : 0.85;
   const pose = strokePose[stroke.shot] ?? 'swing';
-  const from = { x: fromFeet.x + face * 15 * scale, y: fromFeet.y - (contactHeight[pose] ?? 22) * scale };
+  const from = {
+    x: fromFeet.x + face * 15 * scale,
+    y: fromFeet.y - (contactHeight[pose] ?? 22) * scale,
+  };
   const to = { x: toFeet.x, y: toFeet.y - 16 };
-  const apex = apexByShot[stroke.shot] ?? 18;
-  const meetsGlass = nextStroke?.shot === 'glass_return' && nextStroke.pair === targetPair && nextStroke.from === stroke.to;
-  const glass = meetsGlass ? {
-    x: to.x + (stroke.to.startsWith('left') ? -12 : 12),
-    y: targetPair === 'player_pair' ? 285 : 87,
-  } : undefined;
+  const apex = apexByShot[stroke.shot] ?? 20;
+  const meetsGlass =
+    nextStroke?.shot === 'glass_return' &&
+    nextStroke.pair === targetPair &&
+    nextStroke.from === stroke.to;
+  const glass = meetsGlass
+    ? {
+        x: to.x + (stroke.to.startsWith('left') ? -12 : 12),
+        y: targetPair === 'player_pair' ? 285 : 87,
+      }
+    : undefined;
   const target = glass ?? to;
-  const midpoint = Math.max(26, (from.y + target.y) / 2 - apex);
-  const flight = `M${from.x} ${from.y} Q${(from.x + target.x) / 2} ${midpoint} ${target.x} ${target.y}`;
-  return { d: glass ? `${flight} Q${glass.x} ${to.y} ${to.x} ${to.y}` : flight, from, to, glass };
+  const midpointY = Math.max(26, (from.y + target.y) / 2 - apex);
+  const control1 = { x: (from.x + target.x) / 2, y: midpointY };
+  const flight = `M${from.x} ${from.y} Q${control1.x} ${control1.y} ${target.x} ${target.y}`;
+  return {
+    d: glass ? `${flight} Q${glass.x} ${to.y} ${to.x} ${to.y}` : flight,
+    from,
+    to,
+    glass,
+    fromFloor: { x: from.x, y: fromFeet.y },
+    toFloor: { x: to.x, y: toFeet.y },
+    control1,
+    apex,
+  };
 }
 
-export function RallyCourt({ stroke, nextStroke, point = 0, step = 0, moving = false, speed = 1, reducedMotion = false,
-  leftName, rightName, rivalNames, playerSide, result, formation = false, kitStage = 1, tier = 'local' }: {
-  stroke?: RallyStroke; nextStroke?: RallyStroke; point?: number; step?: number; moving?: boolean; speed?: number; reducedMotion?: boolean;
-  leftName: string; rightName: string; rivalNames: readonly string[]; playerSide: 'left' | 'right';
-  result?: MatchScoreEvent; formation?: boolean; kitStage?: number; tier?: CompetitionTier;
+function quadPoint(
+  p0: { x: number; y: number },
+  p1: { x: number; y: number },
+  p2: { x: number; y: number },
+  t: number,
+) {
+  const inv = 1 - t;
+  return {
+    x: inv * inv * p0.x + 2 * inv * t * p1.x + t * t * p2.x,
+    y: inv * inv * p0.y + 2 * inv * t * p1.y + t * t * p2.y,
+  };
+}
+
+export interface SampledBallState {
+  x: number;
+  y: number;
+  shadowX: number;
+  shadowY: number;
+  radius: number;
+  elevation: number;
+  inFlight: boolean;
+  hitGlass: boolean;
+  bounced: boolean;
+  bouncePoint: { x: number; y: number };
+}
+
+/**
+ * Deterministically samples exact ball coordinates, ground shadow, and 3D depth radius
+ * for normalized stroke progress p ∈ [0, 1] (windup 0..0.22, flight 0.22..1.0).
+ */
+export function sampleRallyBall(
+  flight: RallyFlightGeometry,
+  stroke: RallyStroke,
+  progress: number,
+): SampledBallState {
+  const p = Math.max(0, Math.min(1, progress));
+  const contactEnd = 0.22;
+  const glassSplit = 0.68;
+
+  // Approximate court-floor bounce location before reaching receiver / back glass
+  const bounceT = flight.glass ? 0.56 : 0.68;
+  const bouncePoint = {
+    x: flight.fromFloor.x + (flight.toFloor.x - flight.fromFloor.x) * bounceT,
+    y: flight.fromFloor.y + (flight.toFloor.y - flight.fromFloor.y) * bounceT,
+  };
+
+  if (p <= contactEnd) {
+    // Windup at racket contact spot
+    const perspective = 0.92 + ((flight.from.y - 80) / 220) * 0.18;
+    return {
+      x: flight.from.x,
+      y: flight.from.y,
+      shadowX: flight.fromFloor.x,
+      shadowY: flight.fromFloor.y,
+      radius: 5.0 * perspective,
+      elevation: 0.25,
+      inFlight: false,
+      hitGlass: false,
+      bounced: false,
+      bouncePoint,
+    };
+  }
+
+  const u = (p - contactEnd) / (1 - contactEnd);
+  let pos: { x: number; y: number };
+  let shadowX: number;
+  let shadowY: number;
+  let elevation: number;
+  let hitGlass = false;
+
+  if (flight.glass) {
+    if (u <= glassSplit) {
+      const segT = u / glassSplit;
+      pos = quadPoint(flight.from, flight.control1, flight.glass, segT);
+      shadowX = flight.fromFloor.x + (flight.glass.x - flight.fromFloor.x) * segT;
+      shadowY = flight.fromFloor.y + (flight.glass.y - flight.fromFloor.y) * segT;
+      elevation = Math.sin(segT * Math.PI) * Math.min(1, flight.apex / 55 + 0.25);
+    } else {
+      hitGlass = true;
+      const segT = (u - glassSplit) / (1 - glassSplit);
+      const ctrl2 = { x: flight.glass.x, y: flight.to.y };
+      pos = quadPoint(flight.glass, ctrl2, flight.to, segT);
+      shadowX = flight.glass.x + (flight.toFloor.x - flight.glass.x) * segT;
+      shadowY = flight.glass.y + (flight.toFloor.y - flight.glass.y) * segT;
+      elevation = (1 - segT) * 0.35 + 0.1;
+    }
+  } else {
+    pos = quadPoint(flight.from, flight.control1, flight.to, u);
+    shadowX = flight.fromFloor.x + (flight.toFloor.x - flight.fromFloor.x) * u;
+    shadowY = flight.fromFloor.y + (flight.toFloor.y - flight.fromFloor.y) * u;
+    const lobBoost = stroke.shot === 'lob' ? 1.0 : stroke.shot === 'bandeja' ? 0.65 : 0.38;
+    elevation = Math.sin(u * Math.PI) * lobBoost;
+  }
+
+  // Keep ball boldly readable at all court depths (never tiny!)
+  const perspective = 0.92 + ((pos.y - 80) / 220) * 0.2;
+  const radius = Math.max(4.9, (5.2 + elevation * 1.9) * perspective);
+  const isAirShot = stroke.shot === 'volley' || stroke.shot === 'smash';
+
+  return {
+    x: pos.x,
+    y: pos.y,
+    shadowX,
+    shadowY,
+    radius,
+    elevation,
+    inFlight: true,
+    hitGlass,
+    bounced: !isAirShot && u >= bounceT - 0.04,
+    bouncePoint,
+  };
+}
+
+export function RallyCourt({
+  stroke,
+  nextStroke,
+  point = 0,
+  step = 0,
+  moving = false,
+  speed = 1,
+  reducedMotion = false,
+  leftName,
+  rightName,
+  rivalNames,
+  playerSide,
+  result,
+  formation = false,
+  kitStage = 1,
+  tier = 'local',
+  tensionLabel,
+}: {
+  stroke?: RallyStroke;
+  nextStroke?: RallyStroke;
+  point?: number;
+  step?: number;
+  moving?: boolean;
+  speed?: number;
+  reducedMotion?: boolean;
+  leftName: string;
+  rightName: string;
+  rivalNames: readonly string[];
+  playerSide: 'left' | 'right';
+  result?: MatchScoreEvent;
+  formation?: boolean;
+  kitStage?: number;
+  tier?: CompetitionTier;
+  tensionLabel?: string;
 }) {
   const venue = tier === 'champion' ? 'arena' : tier === 'regional' ? 'coastal' : 'municipal';
   const targetPair = stroke?.pair === 'player_pair' ? 'opponent_pair' : 'player_pair';
   const path = stroke && rallyFlight(stroke, nextStroke);
   const animate = Boolean(stroke && moving && !reducedMotion);
   const key = point + ':' + step;
-  const visualSpeed = (440 / speed) + 'ms';
-  const actors = (['opponent_pair', 'player_pair'] as const).flatMap(pair => (['left', 'right'] as const).map((side, i) => {
-    const zone = stroke?.pair === pair ? stroke.from : stroke && targetPair === pair ? stroke.to : undefined;
-    const depth = zone?.endsWith('net') ? 'net' : 'back';
-    const far = pair === 'opponent_pair';
-    const name = far ? (rivalNames[i] ?? 'Rival ' + (i + 1)) : (i === 0 ? leftName : rightName);
-    const active = stroke?.pair === pair && Boolean(stroke.from.startsWith(side));
-    const receiving = Boolean(stroke && targetPair === pair && stroke.to.startsWith(side));
-    const pose: AthletePose = active && stroke ? (strokePose[stroke.shot] ?? 'swing')
-      : result && !stroke ? (result.winningPair === pair ? 'celebrate' : 'reset') : far ? 'ready' : 'rear';
-    const position = spot(pair, (side + '_' + depth) as RallyZone);
-    if (zone && !active && !receiving) {
-      position.y += (far ? -1 : 1) * (depth === 'net' ? 12 : -15);
+  const durMs = strokeDurationMs(stroke, nextStroke, speed);
+  const visualSpeed = durMs + 'ms';
+
+  // Pause-aware RAF refs for buttery 60fps ball flight without SMIL timeline bugs
+  const progressRef = useRef<number>(0);
+  const lastKeyRef = useRef<string>('');
+  const ballGroupRef = useRef<SVGGElement>(null);
+  const ballHaloRef = useRef<SVGCircleElement>(null);
+  const ballBodyRef = useRef<SVGCircleElement>(null);
+  const ballShineRef = useRef<SVGCircleElement>(null);
+  const shadowRef = useRef<SVGEllipseElement>(null);
+  const trailRefs = useRef<(SVGCircleElement | null)[]>([]);
+  const impactRingRef = useRef<SVGCircleElement>(null);
+  const glassRingRef = useRef<SVGCircleElement>(null);
+  const bounceRingRef = useRef<SVGEllipseElement>(null);
+
+  if (lastKeyRef.current !== key) {
+    lastKeyRef.current = key;
+    progressRef.current = 0;
+  }
+
+  useEffect(() => {
+    if (!stroke || !path) return;
+
+    const applyVisuals = (p: number) => {
+      const sample = sampleRallyBall(path, stroke, p);
+      if (ballHaloRef.current) {
+        ballHaloRef.current.setAttribute('cx', sample.x.toFixed(2));
+        ballHaloRef.current.setAttribute('cy', sample.y.toFixed(2));
+        ballHaloRef.current.setAttribute('r', (sample.radius + 2.3).toFixed(2));
+      }
+      if (ballBodyRef.current) {
+        ballBodyRef.current.setAttribute('cx', sample.x.toFixed(2));
+        ballBodyRef.current.setAttribute('cy', sample.y.toFixed(2));
+        ballBodyRef.current.setAttribute('r', sample.radius.toFixed(2));
+      }
+      if (ballShineRef.current) {
+        ballShineRef.current.setAttribute('cx', (sample.x - sample.radius * 0.3).toFixed(2));
+        ballShineRef.current.setAttribute('cy', (sample.y - sample.radius * 0.32).toFixed(2));
+        ballShineRef.current.setAttribute('r', Math.max(1.3, sample.radius * 0.34).toFixed(2));
+      }
+      if (shadowRef.current) {
+        const shadowScale = 1 + sample.elevation * 0.55;
+        shadowRef.current.setAttribute('cx', sample.shadowX.toFixed(2));
+        shadowRef.current.setAttribute('cy', sample.shadowY.toFixed(2));
+        shadowRef.current.setAttribute('rx', (5.4 * shadowScale).toFixed(2));
+        shadowRef.current.setAttribute('ry', (2.3 * shadowScale).toFixed(2));
+        shadowRef.current.setAttribute(
+          'opacity',
+          Math.max(0.18, 0.56 - sample.elevation * 0.3).toFixed(2),
+        );
+      }
+      // Tapered 5-dot kinetic motion trail behind ball during flight
+      const trailStep = 0.048;
+      trailRefs.current.forEach((dot, idx) => {
+        if (!dot) return;
+        const tp = p - (idx + 1) * trailStep;
+        if (!sample.inFlight || reducedMotion || tp <= 0.22) {
+          dot.setAttribute('opacity', '0');
+          return;
+        }
+        const prevSample = sampleRallyBall(path, stroke, tp);
+        const fade = Math.max(0, 0.62 - idx * 0.12);
+        dot.setAttribute('cx', prevSample.x.toFixed(2));
+        dot.setAttribute('cy', prevSample.y.toFixed(2));
+        dot.setAttribute('r', Math.max(1.8, prevSample.radius * (0.72 - idx * 0.1)).toFixed(2));
+        dot.setAttribute('opacity', fade.toFixed(2));
+      });
+      // Contact impact ring burst at racket strike (p = 0.20..0.44)
+      if (impactRingRef.current) {
+        if (p >= 0.2 && p <= 0.46 && !reducedMotion) {
+          const t = (p - 0.2) / 0.26;
+          impactRingRef.current.setAttribute('r', (4.5 + t * 11).toFixed(2));
+          impactRingRef.current.setAttribute('opacity', (1 - t).toFixed(2));
+        } else {
+          impactRingRef.current.setAttribute('opacity', '0');
+        }
+      }
+      // Glass rebound flash when ball strikes the back glass wall
+      if (glassRingRef.current) {
+        if (path.glass && p >= 0.72 && p <= 0.98 && !reducedMotion) {
+          const t = (p - 0.72) / 0.26;
+          glassRingRef.current.setAttribute('r', (4 + t * 12).toFixed(2));
+          glassRingRef.current.setAttribute('opacity', (0.95 - t * 0.9).toFixed(2));
+        } else if (path.glass && reducedMotion) {
+          glassRingRef.current.setAttribute('r', '6');
+          glassRingRef.current.setAttribute('opacity', '0.75');
+        } else {
+          glassRingRef.current.setAttribute('opacity', '0');
+        }
+      }
+      // Court floor bounce ripple
+      if (bounceRingRef.current) {
+        const isAir = stroke.shot === 'volley' || stroke.shot === 'smash';
+        const bounceP = path.glass ? 0.64 : 0.73;
+        if (!isAir && !reducedMotion && p >= bounceP && p <= bounceP + 0.22) {
+          const t = (p - bounceP) / 0.22;
+          bounceRingRef.current.setAttribute('cx', sample.bouncePoint.x.toFixed(2));
+          bounceRingRef.current.setAttribute('cy', sample.bouncePoint.y.toFixed(2));
+          bounceRingRef.current.setAttribute('rx', (4 + t * 8.5).toFixed(2));
+          bounceRingRef.current.setAttribute('ry', (2 + t * 3.5).toFixed(2));
+          bounceRingRef.current.setAttribute('opacity', (0.75 * (1 - t)).toFixed(2));
+        } else {
+          bounceRingRef.current.setAttribute('opacity', '0');
+        }
+      }
+    };
+
+    // Reduced motion: place cleanly mid-flight so players can see trajectory + ball clearly
+    if (reducedMotion) {
+      applyVisuals(0.62);
+      return;
     }
-    return { pair, side, far, name, active, receiving, pose,
-      art: far ? (i === 0 ? 'rival_a' : 'rival_b') as 'rival_a' | 'rival_b'
-        : side === playerSide ? heroArt(kitStage) : partnerArt(name),
-      ...position };
-  }));
+
+    // Paused: preserve current exact flight position (or 0.62 if just stepped manually)
+    if (!moving) {
+      applyVisuals(progressRef.current > 0.05 ? progressRef.current : 0.62);
+      return;
+    }
+
+    // Active playback: smooth 60fps RAF synced to durMs, resuming cleanly from progressRef
+    let frameId = 0;
+    let lastTs = performance.now();
+    applyVisuals(progressRef.current);
+
+    const stepFrame = (now: number) => {
+      const dt = Math.min(64, Math.max(0, now - lastTs));
+      lastTs = now;
+      progressRef.current = Math.min(1, progressRef.current + dt / durMs);
+      applyVisuals(progressRef.current);
+      if (progressRef.current < 1) {
+        frameId = window.requestAnimationFrame(stepFrame);
+      }
+    };
+
+    frameId = window.requestAnimationFrame(stepFrame);
+    return () => window.cancelAnimationFrame(frameId);
+  }, [key, stroke, path, moving, durMs, reducedMotion]);
+
+  const initialSample = stroke && path ? sampleRallyBall(path, stroke, reducedMotion ? 0.62 : 0.52) : null;
+
+  const actors = (['opponent_pair', 'player_pair'] as const).flatMap((pair) =>
+    (['left', 'right'] as const).map((side, i) => {
+      const zone =
+        stroke?.pair === pair ? stroke.from : stroke && targetPair === pair ? stroke.to : undefined;
+      const depth = zone?.endsWith('net') ? 'net' : 'back';
+      const far = pair === 'opponent_pair';
+      const name = far ? (rivalNames[i] ?? 'Rival ' + (i + 1)) : i === 0 ? leftName : rightName;
+      const active = stroke?.pair === pair && Boolean(stroke.from.startsWith(side));
+      const receiving = Boolean(stroke && targetPair === pair && stroke.to.startsWith(side));
+      const pose: AthletePose =
+        active && stroke
+          ? (strokePose[stroke.shot] ?? 'swing')
+          : result && !stroke
+            ? result.winningPair === pair
+              ? 'celebrate'
+              : 'reset'
+            : far
+              ? 'ready'
+              : 'rear';
+      const position = spot(pair, (side + '_' + depth) as RallyZone);
+      if (zone && !active && !receiving) {
+        position.y += (far ? -1 : 1) * (depth === 'net' ? 12 : -15);
+      }
+      return {
+        pair,
+        side,
+        far,
+        name,
+        active,
+        receiving,
+        pose,
+        art: far
+          ? ((i === 0 ? 'rival_a' : 'rival_b') as 'rival_a' | 'rival_b')
+          : side === playerSide
+            ? heroArt(kitStage)
+            : partnerArt(name),
+        ...position,
+      };
+    }),
+  );
   actors.sort((a, b) => a.y - b.y);
-  return <svg viewBox="0 0 300 330" className="mx-auto block w-full max-w-[340px] bg-[#142027]" role="img"
-    aria-label={(formation ? 'Doubles formation' : 'Doubles court rally visualization') + '. Your pair: ' + leftName + ', ' + rightName + '.'}
-    data-testid={formation ? 'court-formation' : 'rally-court'}>
-    <rect width="300" height="330" fill="#142027"/>
-    <image href={'/assets/w13/' + venue + '-court.png'} width="300" height="330" style={{ imageRendering: 'pixelated' }}/>
-    <g aria-hidden="true">
-      <rect x="56" y="174" width="188" height="10" fill="#132c36" opacity=".85"/>
-      <path d="M56 177h188 M56 180h188" stroke="#618991" strokeWidth=".7"/>
-      {Array.from({ length: 47 }, (_, i) => i * 4 + 58).map(x =>
-        <path key={x} d={`M${x} 175v9`} stroke="#618991" strokeWidth=".6"/>)}
-      <path d="M56 174h188" stroke="#f3e4bb" strokeWidth="1.6"/>
-      <path d="M56 172v15 M244 172v15" stroke="#273f4b" strokeWidth="3"/>
-    </g>
-    {actors.map(a => {
-      const scale = a.far ? .85 : 1.05;
-      const flip = a.side === 'right';
-      const label = a.name.length > 11 ? a.name.slice(0,10) + '…' : a.name;
-      return <g key={a.pair + a.side} className={animate ? 'rally-position' : undefined}
-        style={{ transform: `translate(${a.x}px, ${a.y}px)`, '--stroke-time': visualSpeed } as CSSProperties}>
-        <ellipse cy="2" rx={a.far ? 12 : 15} ry="4" fill="#14242a" opacity=".64" />
-        {a.active && <ellipse cy="2" rx="17" ry="5" fill="none" stroke="#ffe59a" strokeWidth="1.4" />}
-        <g key={animate && (a.active || a.receiving) ? key : 'still'} data-pose={a.pose}
-          className={animate && a.receiving ? 'rally-receiver' : undefined}
-          style={{ '--stroke-time': visualSpeed, '--lunge': flip ? '-7px' : '7px' } as CSSProperties}>
-          {animate && a.active && <AthleteFrame athlete={a.art} pose="step" scale={scale} flip={flip} className="rally-windup"/>}
-          {animate && a.active && <AthleteFrame athlete={a.art} pose="reset" scale={scale} flip={flip} className="rally-recover"/>}
-          <AthleteFrame athlete={a.art} pose={a.pose} scale={scale} flip={flip} className={animate && a.active ? 'rally-contact' : undefined}/>
+
+  const shotBadge = stroke ? formatShotBadge(stroke) : null;
+  const isPlayerHit = stroke?.pair === 'player_pair';
+
+  return (
+    <svg
+      viewBox="0 0 300 330"
+      className="mx-auto block w-full max-w-[360px] bg-[#142027]"
+      role="img"
+      aria-label={
+        (formation ? 'Doubles formation' : 'Doubles court rally visualization') +
+        '. Your pair: ' +
+        leftName +
+        ', ' +
+        rightName +
+        '.'
+      }
+      data-testid={formation ? 'court-formation' : 'rally-court'}
+    >
+      <rect width="300" height="330" fill="#142027" />
+      <image
+        href={'/assets/w13/' + venue + '-court.png'}
+        width="300"
+        height="330"
+        style={{ imageRendering: 'pixelated' }}
+      />
+      {/* Subtle overhead stadium vignette for contrast so players & optic ball pop */}
+      <rect width="300" height="330" fill="#081219" opacity="0.1" pointerEvents="none" />
+
+      {/* Tension Banner (Golden Point / Tiebreak / Match Point) */}
+      {tensionLabel && !formation && (
+        <g data-testid="match-tension-badge" aria-hidden="true">
+          <rect
+            x="92"
+            y="8"
+            width="116"
+            height="19"
+            rx="5"
+            fill="#2B1A1E"
+            stroke="#F4B956"
+            strokeWidth="1.2"
+          />
+          <text
+            x="150"
+            y="20.5"
+            textAnchor="middle"
+            fill="#FFE6A3"
+            fontSize="8.8"
+            fontWeight="800"
+            letterSpacing="0.6"
+          >
+            {tensionLabel}
+          </text>
         </g>
-        <rect data-court-nameplate="" x="-34" y="7" width="68" height="15" rx="3" fill="#13232d" stroke={a.far ? '#e9ab81' : '#a0cabc'} strokeWidth=".55"/>
-        <svg x="-32" y="7" width="64" height="15" overflow="hidden">
-          <text x="32" y="10.7" fill="#fff1dd" fontSize="9.5" fontWeight="700" textAnchor="middle">{label}</text>
-        </svg>
-      </g>;
-    })}
-    {stroke && path && <g data-shot={stroke.shot}>
-      <path d={path.d} stroke="#ffe393" strokeWidth={animate ? 1.3 : 1.8} strokeDasharray="4 4" fill="none" opacity={animate ? '.48' : '.83'}/>
-      {path.glass && <circle data-glass-contact="" cx={path.glass.x} cy={path.glass.y} r="5"
-        fill="none" stroke="#b5e9e7" strokeWidth="1.5"/>}
-      {animate && <circle key={'impact:' + key} cx={path.from.x} cy={path.from.y} r="7" fill="none" stroke="#fff1a9"
-        className="rally-impact" style={{ '--stroke-time': visualSpeed } as CSSProperties}/>}
-      {animate ? <circle key={key} r="3.6" fill="#ffef82" stroke="#182630" strokeWidth="1"><animateMotion dur={visualSpeed} path={path.d} keyPoints="0;0;1" keyTimes="0;0.24;1" calcMode="linear" fill="freeze"/></circle>
-        : <circle cx={path.to.x} cy={path.to.y} r="3.6" fill="#ffef82" stroke="#182630" strokeWidth="1"/>}
-    </g>}
-    {result && !stroke && <g data-testid="point-reaction">
-      <rect x="99" y="289" width="102" height="24" rx="5" fill={result.winningPair === 'player_pair' ? '#245b46' : '#773f4b'} stroke="#ffd891"/>
-      <text x="150" y="305" textAnchor="middle" fill="#ffffff" fontSize="10" fontWeight="bold">
-        {result.winningPair === 'player_pair' ? 'YOUR POINT' : 'RIVALS’ POINT'}
-      </text>
-    </g>}
-  </svg>;
+      )}
+
+      {/* Active Shot Callout Tag */}
+      {shotBadge && !formation && (
+        <g data-testid="active-shot-badge" aria-hidden="true">
+          <rect
+            x="104"
+            y={tensionLabel ? '30' : '10'}
+            width="92"
+            height="18"
+            rx="4.5"
+            fill={isPlayerHit ? '#153930' : '#3E2228'}
+            stroke={isPlayerHit ? '#79E5B5' : '#F09D8B'}
+            strokeWidth="1"
+            opacity="0.94"
+          />
+          <text
+            x="150"
+            y={tensionLabel ? '42' : '22'}
+            textAnchor="middle"
+            fill="#FFF7E6"
+            fontSize="8.5"
+            fontWeight="800"
+            letterSpacing="0.55"
+          >
+            {shotBadge}
+          </text>
+        </g>
+      )}
+
+      {/* Padel Net */}
+      <g aria-hidden="true">
+        <rect x="56" y="174" width="188" height="10" fill="#132c36" opacity=".85" />
+        <path d="M56 177h188 M56 180h188" stroke="#618991" strokeWidth=".7" />
+        {Array.from({ length: 47 }, (_, i) => i * 4 + 58).map((x) => (
+          <path key={x} d={`M${x} 175v9`} stroke="#618991" strokeWidth=".6" />
+        ))}
+        <path d="M56 174h188" stroke="#f3e4bb" strokeWidth="1.6" />
+        <path d="M56 172v15 M244 172v15" stroke="#273f4b" strokeWidth="3" />
+      </g>
+
+      {/* Athletes sorted by depth (back to front) */}
+      {actors.map((a) => {
+        const scale = a.far ? 0.85 : 1.05;
+        const flip = a.side === 'right';
+        const label = a.name.length > 11 ? a.name.slice(0, 10) + '…' : a.name;
+        const isWinnerCelebrating = Boolean(result && !stroke && result.winningPair === a.pair);
+        return (
+          <g
+            key={a.pair + a.side}
+            className={animate ? 'rally-position' : undefined}
+            style={{ transform: `translate(${a.x}px, ${a.y}px)`, '--stroke-time': visualSpeed } as CSSProperties}
+          >
+            <ellipse cy="2" rx={a.far ? 12 : 15} ry="4" fill="#0B181E" opacity=".68" />
+            {a.active && (
+              <ellipse
+                cy="2"
+                rx="18"
+                ry="5.4"
+                fill="none"
+                stroke="#E5FF2E"
+                strokeWidth="1.6"
+                opacity="0.92"
+              />
+            )}
+            {isWinnerCelebrating && (
+              <ellipse
+                cy="2"
+                rx="19"
+                ry="5.8"
+                fill="none"
+                stroke={a.pair === 'player_pair' ? '#79E5B5' : '#F09D8B'}
+                strokeWidth="1.6"
+                className="rally-celebrate-ring"
+              />
+            )}
+            <g
+              key={animate && (a.active || a.receiving) ? key : 'still'}
+              data-pose={a.pose}
+              className={animate && a.receiving ? 'rally-receiver' : undefined}
+              style={
+                {
+                  '--stroke-time': visualSpeed,
+                  '--lunge': flip ? '-8px' : '8px',
+                } as CSSProperties
+              }
+            >
+              {animate && a.active && (
+                <AthleteFrame
+                  athlete={a.art}
+                  pose="step"
+                  scale={scale}
+                  flip={flip}
+                  className="rally-windup"
+                />
+              )}
+              {animate && a.active && (
+                <AthleteFrame
+                  athlete={a.art}
+                  pose="reset"
+                  scale={scale}
+                  flip={flip}
+                  className="rally-recover"
+                />
+              )}
+              <AthleteFrame
+                athlete={a.art}
+                pose={a.pose}
+                scale={scale}
+                flip={flip}
+                className={animate && a.active ? 'rally-contact' : undefined}
+              />
+            </g>
+            <rect
+              data-court-nameplate=""
+              x="-34"
+              y="7"
+              width="68"
+              height="15"
+              rx="3"
+              fill="#11202A"
+              stroke={a.active ? '#E5FF2E' : a.far ? '#e9ab81' : '#a0cabc'}
+              strokeWidth={a.active ? '1.05' : '.6'}
+            />
+            <svg x="-32" y="7" width="64" height="15" overflow="hidden">
+              <text
+                x="32"
+                y="10.7"
+                fill="#fff1dd"
+                fontSize="9.5"
+                fontWeight="700"
+                textAnchor="middle"
+              >
+                {label}
+              </text>
+            </svg>
+          </g>
+        );
+      })}
+
+      {/* High-Contrast Ball, Ground Shadow, Kinetic Trail, Glass Rebound & Impact Rings */}
+      {stroke && path && initialSample && (
+        <g data-shot={stroke.shot} data-testid="rally-ball-layer">
+          {/* Subtle flight arc guide */}
+          <path
+            d={path.d}
+            stroke={stroke.shot === 'lob' ? '#9EEBFF' : '#FFE875'}
+            strokeWidth={animate ? 1.5 : 2}
+            strokeDasharray="4 4"
+            fill="none"
+            opacity={animate ? '.42' : '.76'}
+          />
+
+          {/* Ground shadow on court plane */}
+          <ellipse
+            ref={shadowRef}
+            data-testid="rally-ball-shadow"
+            cx={initialSample.shadowX}
+            cy={initialSample.shadowY}
+            rx="5.6"
+            ry="2.4"
+            fill="#061015"
+            opacity="0.45"
+          />
+
+          {/* Court bounce ripple */}
+          <ellipse
+            ref={bounceRingRef}
+            cx={initialSample.bouncePoint.x}
+            cy={initialSample.bouncePoint.y}
+            rx="5"
+            ry="2.2"
+            fill="none"
+            stroke="#FFF4B8"
+            strokeWidth="1.4"
+            opacity="0"
+          />
+
+          {/* Back-glass rebound ring */}
+          {path.glass && (
+            <>
+              <circle
+                data-glass-contact=""
+                cx={path.glass.x}
+                cy={path.glass.y}
+                r="5.5"
+                fill="#7CF5FF"
+                fillOpacity="0.18"
+                stroke="#8CF7FF"
+                strokeWidth="1.6"
+              />
+              <circle
+                ref={glassRingRef}
+                cx={path.glass.x}
+                cy={path.glass.y}
+                r="6"
+                fill="none"
+                stroke="#B8FBFF"
+                strokeWidth="2"
+                opacity="0"
+              />
+            </>
+          )}
+
+          {/* Racket contact burst ring */}
+          <circle
+            ref={impactRingRef}
+            cx={path.from.x}
+            cy={path.from.y}
+            r="6"
+            fill="none"
+            stroke="#FFF4A3"
+            strokeWidth="2"
+            opacity="0"
+          />
+
+          {/* 5-dot tapered kinetic motion trail */}
+          {[0, 1, 2, 3, 4].map((idx) => (
+            <circle
+              key={idx}
+              ref={(el) => {
+                trailRefs.current[idx] = el;
+              }}
+              cx={initialSample.x}
+              cy={initialSample.y}
+              r={Math.max(1.8, 3.8 - idx * 0.5)}
+              fill="#D9FF33"
+              opacity="0"
+            />
+          ))}
+
+          {/* High-contrast optic yellow-lime padel ball */}
+          <g ref={ballGroupRef} data-testid="rally-ball">
+            <circle
+              ref={ballHaloRef}
+              cx={initialSample.x}
+              cy={initialSample.y}
+              r={initialSample.radius + 2.3}
+              fill="#071219"
+              opacity="0.82"
+            />
+            <circle
+              ref={ballBodyRef}
+              data-testid="rally-ball-core"
+              cx={initialSample.x}
+              cy={initialSample.y}
+              r={initialSample.radius}
+              fill="#E5FF2E"
+              stroke="#0C1921"
+              strokeWidth="1.4"
+            />
+            <circle
+              ref={ballShineRef}
+              cx={initialSample.x - 1.5}
+              cy={initialSample.y - 1.6}
+              r="1.8"
+              fill="#FFFFFF"
+              opacity="0.85"
+            />
+          </g>
+        </g>
+      )}
+
+      {/* Point Resolution Celebration Banner */}
+      {result && !stroke && (
+        <g data-testid="point-reaction" className="rally-point-banner">
+          <rect
+            x="64"
+            y="286"
+            width="172"
+            height="28"
+            rx="6"
+            fill={result.winningPair === 'player_pair' ? '#1B5E46' : '#6E2E3B'}
+            stroke={result.winningPair === 'player_pair' ? '#9CF2C7' : '#F5B5A8'}
+            strokeWidth="1.3"
+          />
+          <text
+            x="150"
+            y="303.5"
+            textAnchor="middle"
+            fill="#FFFFFF"
+            fontSize="10.2"
+            fontWeight="800"
+            letterSpacing="0.45"
+          >
+            {result.winningPair === 'player_pair' ? 'YOUR POINT' : "RIVALS' POINT"}
+            {result.shotType && result.shotType !== 'unforced_error'
+              ? ' · ' + result.shotType.replaceAll('_', ' ').toUpperCase()
+              : ''}
+          </text>
+        </g>
+      )}
+    </svg>
+  );
 }

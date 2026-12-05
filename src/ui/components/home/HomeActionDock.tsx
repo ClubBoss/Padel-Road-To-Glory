@@ -114,6 +114,7 @@ export function HomeActionDock({
             <h2>{primary.title}</h2>
             <span>{primary.eyebrow}</span>
           </div>
+          <p className="text-xs text-[#D8C1AC] leading-snug -mt-1">{primary.detail}</p>
           <div className="flex items-center gap-2">
             <button
               type="button"
@@ -141,7 +142,7 @@ export function HomeActionDock({
                 {alternatives.map(option => (
                   <button key={option.id} type="button" data-testid={`home-alternative-${option.id}`}
                     onClick={() => runCommand(option.command)}
-                    className="min-h-[44px] rounded-xl px-2.5 py-1.5 border border-[#FFE8C8]/15 bg-[#171521] text-left">
+                    className="min-h-[44px] rounded-xl px-2.5 py-1.5 border border-[#FFE8C8]/15 bg-[#171521] hover:border-[#E8A449]/45 text-left transition-colors">
                     <div className="text-xs font-semibold text-[#F5EFE6]">{option.label}</div>
                     <div className="text-[11px] text-[#B5ABA0]">{option.detail}</div>
                   </button>
@@ -149,10 +150,6 @@ export function HomeActionDock({
               </div>
             </div>
           )}
-          <details className="home-action-note">
-            <summary>About this suggestion</summary>
-            <p>{primary.detail}</p>
-          </details>
           <div className="grid grid-cols-3 gap-1.5 pt-0.5">
             <button
               type="button"
@@ -247,12 +244,12 @@ export function HomeActionDock({
                   type="button"
                   data-testid={`busy-opt-${opt.id}`}
                   onClick={() => runCommand(opt.command)}
-                  className="min-h-[44px] px-2 py-1 rounded-lg padel-control text-left flex items-center gap-2 transition-colors"
+                  className="min-h-[52px] px-2.5 py-2 rounded-xl padel-control text-left flex items-center gap-2 transition-colors hover:border-[#E8A449]/60"
                 >
                   <Icon className="w-4 h-4 text-[#E8A449] shrink-0" aria-hidden="true" />
                   <div className="min-w-0">
                     <div className="text-xs font-bold text-[#F5EFE6] truncate">{opt.label}</div>
-
+                    <div className="text-[10px] text-[#C6BCB0] truncate mt-0.5">{opt.detail}</div>
                   </div>
                 </button>
               );

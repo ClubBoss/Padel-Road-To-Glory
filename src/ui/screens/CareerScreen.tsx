@@ -70,6 +70,8 @@ export function CareerScreen() {
 
   const kitStage = athleteVisualProgress(state).kitStage;
   if (match) return <PracticeMatchView match={match} kitStage={kitStage} reducedMotion={state.settings.reducedMotion || window.matchMedia('(prefers-reduced-motion: reduce)').matches} receipt={receipt} cupReceipt={cupReceipt} fixturePreview={competitiveDecision?.name}
+    athleteAxes={state.axes}
+    rivalAxes={competitiveDecision?.axes ?? fixture?.axes}
     onTactic={competitiveDecision ? async choice => {
       const settled = await cmdPlay(competitiveDecision.id, competitiveDecision.ordinal, match.plan, { tactic: choice, preview: match });
       setCompetitiveDecision(null);
@@ -86,14 +88,14 @@ export function CareerScreen() {
 
   return (
     <div className="flex flex-col flex-1 pb-4">
-      <figure className="padel-chrome border-b">
-        <div className="mx-auto max-w-[278px]">
+      <figure className="padel-chrome border-b bg-[#142027]">
+        <div className="mx-auto max-w-[340px]">
           <RallyCourt formation tier={competition.tier.id} kitStage={kitStage} playerSide={preview.playerSide}
             leftName={preview.playerSide === 'left' ? preview.playerName : preview.partnerName}
             rightName={preview.playerSide === 'right' ? preview.playerName : preview.partnerName}
             rivalNames={['Rival A', 'Rival B']} />
         </div>
-        <figcaption className="px-3 py-2 text-xs text-[var(--padel-muted)] text-center">
+        <figcaption className="px-3 py-2 text-xs text-[var(--padel-muted)] text-center bg-[#121B22]">
           {careerVenue(competition.tier.id)} · {preview.sideFit === 'natural' ? 'Natural split' : 'Adjusted split'} · Chemistry {preview.chemistry}/100
         </figcaption>
       </figure>

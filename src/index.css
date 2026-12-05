@@ -200,6 +200,14 @@
 @keyframes rally-recover { 0% { opacity: 0; } 68%, 100% { opacity: 1; } }
 @keyframes rally-receiver { 0%, 30% { translate: 0; } 82% { translate: var(--lunge) -3px; } 100% { translate: 0; } }
 @keyframes rally-impact { 0%, 21% { opacity: 0; } 27% { opacity: 1; } 48%, 100% { opacity: 0; } }
+.rally-point-banner { animation: rally-point-pop .24s cubic-bezier(.22,1,.36,1) both; transform-origin: 150px 300px; }
+@keyframes rally-point-pop { from { opacity: 0; transform: scale(.92); } to { opacity: 1; transform: scale(1); } }
+.rally-celebrate-ring { animation: rally-ring-pulse .9s ease-out infinite; }
+@keyframes rally-ring-pulse { 0% { opacity: .9; } 100% { opacity: .2; } }
+.match-score-pulse { animation: score-flash .38s ease-out; }
+@keyframes score-flash { 0% { transform: scale(1); } 35% { transform: scale(1.03); border-color: #E5FF2E; } 100% { transform: scale(1); } }
+.celebration-banner { animation: celebration-slide .28s cubic-bezier(.22,1,.36,1) both; }
+@keyframes celebration-slide { from { opacity: 0; transform: translateY(-8px) scale(.98); } to { opacity: 1; transform: translateY(0) scale(1); } }
 
 .home-diorama { position: relative; margin: 0; overflow: hidden; background: var(--padel-ink); }
 .home-place {

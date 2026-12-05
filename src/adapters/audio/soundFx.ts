@@ -1,7 +1,24 @@
 /**
- * Lightweight, zero-asset Web Audio synth for cozy UI feedback.
+ * Lightweight, zero-asset Web Audio synth for warm sports & UI feedback.
  * Strictly respects user mute setting and browser autoplay policies.
  */
+export type SoundKind =
+  | 'tap'
+  | 'coin'
+  | 'chime'
+  | 'racket'
+  | 'smash'
+  | 'lob'
+  | 'glass'
+  | 'point'
+  | 'point_win'
+  | 'point_loss'
+  | 'victory'
+  | 'level_up'
+  | 'unlock'
+  | 'sponsor'
+  | 'error';
+
 class SoundFxService {
   private ctx: AudioContext | null = null;
   private muted = false;
@@ -13,7 +30,9 @@ class SoundFxService {
   private ensureContext(): AudioContext | null {
     if (this.muted || typeof window === 'undefined') return null;
     if (!this.ctx) {
-      const AudioCtx = window.AudioContext || (window as unknown as { webkitAudioContext?: typeof AudioContext }).webkitAudioContext;
+      const AudioCtx =
+        window.AudioContext ||
+        (window as unknown as { webkitAudioContext?: typeof AudioContext }).webkitAudioContext;
       if (!AudioCtx) return null;
       this.ctx = new AudioCtx();
     }
@@ -23,66 +42,104 @@ class SoundFxService {
     return this.ctx;
   }
 
-  playTone(kind: 'tap' | 'coin' | 'chime' | 'racket' | 'glass' | 'point' | 'error'): void {
+  private playNote(
+    ctx: AudioContext,
+    type: OscillatorType,
+    freqStart: number,
+    freqEnd: number,
+    startOffset: number,
+    duration: number,
+    peakGain: number,
+  ): void {
+    const now = ctx.currentTime + startOffset;
+    const osc = ctx.createOscillator();
+    const gain = ctx.createGain();
+    osc.type = type;
+    osc.frequency.setValueAtTime(freqStart, now);
+    if (freqEnd !== freqStart) {
+      osc.frequency.exponentialRampToValueAtTime(Math.max(40, freqEnd), now + duration);
+    }
+    gain.gain.setValueAtTime(0.0001, now);
+    gain.gain.linearRampToValueAtTime(peakGain, now + Math.min(0.012, duration * 0.25));
+    gain.gain.exponentialRampToValueAtTime(0.0008, now + duration);
+    osc.connect(gain);
+    gain.connect(ctx.destination);
+    osc.start(now);
+    osc.stop(now + duration + 0.01);
+  }
+
+  playTone(kind: SoundKind): void {
     const ctx = this.ensureContext();
     if (!ctx) return;
     try {
-      const now = ctx.currentTime;
-      const osc = ctx.createOscillator();
-      const gain = ctx.createGain();
-      osc.connect(gain);
-      gain.connect(ctx.destination);
-
-      if (kind === 'tap') {
-        osc.type = 'triangle';
-        osc.frequency.setValueAtTime(520, now);
-        osc.frequency.exponentialRampToValueAtTime(640, now + 0.04);
-        gain.gain.setValueAtTime(0.05, now);
-        gain.gain.exponentialRampToValueAtTime(0.001, now + 0.05);
-        osc.start(now);
-        osc.stop(now + 0.055);
-      } else if (kind === 'coin') {
-        osc.type = 'sine';
-        osc.frequency.setValueAtTime(660, now);
-        osc.frequency.setValueAtTime(880, now + 0.06);
-        gain.gain.setValueAtTime(0.06, now);
-        gain.gain.exponentialRampToValueAtTime(0.001, now + 0.16);
-        osc.start(now);
-        osc.stop(now + 0.17);
-      } else if (kind === 'chime') {
-        osc.type = 'sine';
-        osc.frequency.setValueAtTime(523.25, now);
-        osc.frequency.setValueAtTime(659.25, now + 0.08);
-        osc.frequency.setValueAtTime(783.99, now + 0.16);
-        gain.gain.setValueAtTime(0.06, now);
-        gain.gain.exponentialRampToValueAtTime(0.001, now + 0.3);
-        osc.start(now);
-        osc.stop(now + 0.31);
-      } else if (kind === 'glass' || kind === 'point') {
-        osc.type = 'sine';
-        const glass = kind === 'glass';
-        osc.frequency.setValueAtTime(glass ? 1450 : 466, now);
-        osc.frequency.exponentialRampToValueAtTime(glass ? 960 : 622, now + 0.065);
-        gain.gain.setValueAtTime(glass ? 0.025 : 0.043, now);
-        gain.gain.exponentialRampToValueAtTime(0.001, now + 0.12);
-        osc.start(now);
-        osc.stop(now + 0.125);
-      } else if (kind === 'racket') {
-        osc.type = 'triangle';
-        osc.frequency.setValueAtTime(340, now);
-        osc.frequency.exponentialRampToValueAtTime(190, now + 0.05);
-        gain.gain.setValueAtTime(0.045, now);
-        gain.gain.exponentialRampToValueAtTime(0.001, now + 0.06);
-        osc.start(now);
-        osc.stop(now + 0.065);
-      } else {
-        osc.type = 'sawtooth';
-        osc.frequency.setValueAtTime(210, now);
-        osc.frequency.linearRampToValueAtTime(150, now + 0.12);
-        gain.gain.setValueAtTime(0.04, now);
-        gain.gain.exponentialRampToValueAtTime(0.001, now + 0.13);
-        osc.start(now);
-        osc.stop(now + 0.14);
+      switch (kind) {
+        case 'tap':
+          this.playNote(ctx, 'triangle', 520, 640, 0, 0.045, 0.045);
+          break;
+        case 'coin':
+          this.playNote(ctx, 'sine', 660, 660, 0, 0.07, 0.055);
+          this.playNote(ctx, 'sine', 987.77, 987.77, 0.055, 0.13, 0.055);
+          break;
+        case 'chime':
+          this.playNote(ctx, 'sine', 523.25, 523.25, 0, 0.11, 0.055);
+          this.playNote(ctx, 'sine', 659.25, 659.25, 0.075, 0.12, 0.055);
+          this.playNote(ctx, 'sine', 783.99, 783.99, 0.15, 0.18, 0.055);
+          break;
+        case 'racket':
+          // Crisp carbon-fiber padel pop
+          this.playNote(ctx, 'triangle', 390, 175, 0, 0.055, 0.055);
+          this.playNote(ctx, 'sine', 820, 420, 0.004, 0.032, 0.024);
+          break;
+        case 'smash':
+          // Punchy overhead crack + bass thump
+          this.playNote(ctx, 'triangle', 260, 95, 0, 0.09, 0.075);
+          this.playNote(ctx, 'sawtooth', 620, 210, 0, 0.045, 0.032);
+          break;
+        case 'lob':
+          // Airy lifting arc
+          this.playNote(ctx, 'sine', 340, 560, 0, 0.085, 0.04);
+          break;
+        case 'glass':
+          // Bright tempered-glass wall rebound ping
+          this.playNote(ctx, 'sine', 1520, 1080, 0, 0.07, 0.034);
+          this.playNote(ctx, 'triangle', 2180, 1650, 0.006, 0.05, 0.018);
+          break;
+        case 'point':
+        case 'point_win':
+          this.playNote(ctx, 'sine', 523.25, 523.25, 0, 0.09, 0.048);
+          this.playNote(ctx, 'sine', 659.25, 659.25, 0.065, 0.14, 0.052);
+          break;
+        case 'point_loss':
+          this.playNote(ctx, 'triangle', 330, 260, 0, 0.09, 0.036);
+          this.playNote(ctx, 'triangle', 247, 220, 0.07, 0.11, 0.03);
+          break;
+        case 'victory':
+          this.playNote(ctx, 'triangle', 523.25, 523.25, 0, 0.12, 0.06);
+          this.playNote(ctx, 'triangle', 659.25, 659.25, 0.09, 0.12, 0.06);
+          this.playNote(ctx, 'triangle', 783.99, 783.99, 0.18, 0.14, 0.065);
+          this.playNote(ctx, 'sine', 1046.5, 1046.5, 0.28, 0.28, 0.07);
+          break;
+        case 'level_up':
+          this.playNote(ctx, 'sine', 587.33, 587.33, 0, 0.09, 0.055);
+          this.playNote(ctx, 'sine', 739.99, 739.99, 0.07, 0.09, 0.055);
+          this.playNote(ctx, 'sine', 880, 880, 0.14, 0.11, 0.06);
+          this.playNote(ctx, 'sine', 1174.66, 1174.66, 0.22, 0.22, 0.065);
+          break;
+        case 'unlock':
+          this.playNote(ctx, 'sine', 659.25, 659.25, 0, 0.08, 0.05);
+          this.playNote(ctx, 'sine', 987.77, 987.77, 0.07, 0.1, 0.055);
+          this.playNote(ctx, 'sine', 1318.5, 1318.5, 0.15, 0.2, 0.05);
+          break;
+        case 'sponsor':
+          this.playNote(ctx, 'triangle', 440, 440, 0, 0.11, 0.05);
+          this.playNote(ctx, 'sine', 554.37, 554.37, 0.08, 0.12, 0.055);
+          this.playNote(ctx, 'sine', 659.25, 659.25, 0.16, 0.14, 0.055);
+          this.playNote(ctx, 'sine', 880, 880, 0.24, 0.24, 0.06);
+          break;
+        case 'error':
+        default:
+          this.playNote(ctx, 'sawtooth', 210, 150, 0, 0.12, 0.035);
+          break;
       }
     } catch {
       // Ignore audio errors on headless browsers

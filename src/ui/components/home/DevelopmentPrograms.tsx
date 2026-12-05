@@ -1,37 +1,117 @@
+import { CheckCircle2, ClipboardCheck, Clock } from 'lucide-react';
 import { useGameStore } from '../../../application/store/gameStore';
 import {
-  DEVELOPMENT_PROGRAMS, developmentAvailable, developmentXp, type DevelopmentProgramId,
+  DEVELOPMENT_PROGRAMS,
+  developmentAvailable,
+  developmentXp,
+  type DevelopmentProgramId,
 } from '../../../core/progression/developmentPrograms';
 
 export function DevelopmentPrograms() {
-  const state = useGameStore(s => s.state);
-  const nowMs = useGameStore(s => s.nowMs);
-  const start = useGameStore(s => s.cmdStartDevelopment);
-  const cancel = useGameStore(s => s.cmdCancelDevelopment);
+  const state = useGameStore((s) => s.state);
+  const nowMs = useGameStore((s) => s.nowMs);
+  const start = useGameStore((s) => s.cmdStartDevelopment);
+  const cancel = useGameStore((s) => s.cmdCancelDevelopment);
   if (!developmentAvailable(state)) return null;
   const run = state.developmentRun;
   const last = state.lastDevelopment;
-  return <details className="mx-3 my-2 rounded-xl padel-panel border px-3" data-testid="development-programs">
-    <summary className="min-h-[44px] cursor-pointer content-center text-sm font-semibold">
-      {run ? DEVELOPMENT_PROGRAMS[run.id].name : 'Coaching notes'}
-    </summary>
-    <div className="flex flex-col gap-2 pb-3">
-      {run ? <>
-        <p className="text-xs text-[var(--padel-paper)]">
-          {Math.max(0, Math.ceil((run.endsAtMs - nowMs) / 60_000))} min left · +{run.xp} XP
-        </p>
-        <progress aria-label="Coaching review progress" max={run.endsAtMs - run.startedAtMs}
-          value={Math.max(0, Math.min(run.endsAtMs - run.startedAtMs, nowMs - run.startedAtMs))}/>
-        <button type="button" className="min-h-[44px] rounded-lg padel-control text-xs" onClick={cancel}>Cancel review</button>
-      </> : <>
-        {last && <p className="text-xs text-[#62BF94]">{DEVELOPMENT_PROGRAMS[last.id].name} finished · +{last.xp} XP</p>}
-        <p className="text-xs text-[var(--padel-muted)]">Send notes to your coach. The review continues while you play or are away.</p>
-        {(Object.keys(DEVELOPMENT_PROGRAMS) as DevelopmentProgramId[]).map(id => {
-          const program = DEVELOPMENT_PROGRAMS[id];
-          return <button key={id} type="button" className="min-h-[44px] rounded-lg padel-control px-2 text-left text-xs"
-            onClick={() => start(id)}>{program.name} · {program.minutes} min · +{developmentXp(state, id)} {program.skill.replaceAll('_', ' ')} XP</button>;
-        })}
-      </>}
-    </div>
-  </details>;
+  const minsLeft = run ? Math.max(0, Math.ceil((run.endsAtMs - nowMs) / 60_000)) : 0;
+  const duration = run ? Math.max(1, run.endsAtMs - run.startedAtMs) : 1;
+  const elapsed = run ? Math.max(0, Math.min(duration, nowMs - run.startedAtMs)) : 0;
+  const pct = Math.round((elapsed / duration) * 100);
+
+  return (
+    <details
+      open={Boolean(run)}
+      className="mx-3 my-2 rounded-xl padel-panel border px-3"
+      data-testid="development-programs"
+    >
+      <summary className="min-h-[44px] cursor-pointer flex items-center justify-between gap-2 text-sm font-semibold">
+        <span className="inline-flex items-center gap-1.5 min-w-0">
+          <ClipboardCheck className="w-4 h-4 text-[#7AB8EC] shrink-0" aria-hidden="true" />
+          <span className="truncate">{run ? DEVELOPMENT_PROGRAMS[run.id].name : 'Coaching notes'}</span>
+        </span>
+        {run ? (
+          <span className="text-[11px] font-mono-nums text-[#7AB8EC] shrink-0">
+            {minsLeft}m left · +{run.xp} XP
+          </span>
+        ) : (
+          <span className="text-[11px] font-semibold text-[#62BF94] shrink-0">Offline XP ready</span>
+        )}
+      </summary>
+      <div className="flex flex-col gap-2 pb-3">
+        {run ? (
+          <>
+            <div className="flex items-center justify-between text-xs text-[var(--padel-paper)]">
+              <span className="inline-flex items-center gap-1">
+                <Clock className="w-3.5 h-3.5 text-[#7AB8EC]" aria-hidden="true" />
+                {minsLeft} min left · +{run.xp}{' '}
+                {DEVELOPMENT_PROGRAMS[run.id].skill.replaceAll('_', ' ')} XP
+              </span>
+              <span className="font-mono-nums text-[#C6BCB0]">{pct}%</span>
+            </div>
+            <div
+              role="progressbar"
+              aria-label="Coaching review progress"
+              aria-valuemin={0}
+              aria-valuemax={duration}
+              aria-valuenow={elapsed}
+              className="h-2 rounded-full bg-[#121B22] overflow-hidden"
+            >
+              <div
+                className="h-full rounded-full bg-[#7AB8EC] transition-all duration-300"
+                style={{ width: `${pct}%` }}
+              />
+            </div>
+            <p className="text-[11px] text-[var(--padel-muted)]">
+              Continues automatically while you play or close the app.
+            </p>
+            <button
+              type="button"
+              className="min-h-[44px] rounded-lg padel-control text-xs font-semibold"
+              onClick={cancel}
+            >
+              Cancel review
+            </button>
+          </>
+        ) : (
+          <>
+            {last && (
+              <div className="rounded-lg bg-[#142621] border border-[#62BF94]/40 px-2.5 py-2 flex items-center gap-1.5 text-xs text-[#62BF94] font-semibold">
+                <CheckCircle2 className="w-4 h-4 shrink-0" aria-hidden="true" />
+                <span>
+                  {DEVELOPMENT_PROGRAMS[last.id].name} finished · +{last.xp}{' '}
+                  {DEVELOPMENT_PROGRAMS[last.id].skill.replaceAll('_', ' ')} XP
+                </span>
+              </div>
+            )}
+            <p className="text-xs text-[var(--padel-muted)]">
+              Send match notes to Coach Elena. Your coaching review continues while you play or are away.
+            </p>
+            {(Object.keys(DEVELOPMENT_PROGRAMS) as DevelopmentProgramId[]).map((id) => {
+              const program = DEVELOPMENT_PROGRAMS[id];
+              return (
+                <button
+                  key={id}
+                  type="button"
+                  className="min-h-[48px] rounded-xl padel-control px-3 py-2 text-left text-xs flex items-center justify-between gap-2"
+                  onClick={() => start(id)}
+                >
+                  <span className="min-w-0">
+                    <strong className="block text-[#FFF1DD]">{program.name}</strong>
+                    <span className="text-[11px] text-[#C6BCB0]">
+                      {program.minutes} min · {program.skill.replaceAll('_', ' ')}
+                    </span>
+                  </span>
+                  <span className="font-mono-nums font-bold text-[#62BF94] shrink-0">
+                    +{developmentXp(state, id)} XP
+                  </span>
+                </button>
+              );
+            })}
+          </>
+        )}
+      </div>
+    </details>
+  );
 }

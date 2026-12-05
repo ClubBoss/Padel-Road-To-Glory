@@ -34,6 +34,9 @@ export function TownMap({ onShop }: { onShop: () => void }) {
         </button>;
       })}
     </div>
+    <p className="text-xs text-[#C6BCB0] px-1">
+      Tap any neighborhood venue to work, train, shop for gear, or head to the padel club.
+    </p>
     <details className="rounded-xl bg-[#191624] px-3 py-2"><summary className="text-xs font-semibold min-h-[44px]">Places list</summary><div className="grid grid-cols-2 gap-1">
       {places.map(p => <button key={p.id} type="button" onClick={() => setSelected(p.id)} className="min-h-[44px] rounded-lg bg-[#29243C] text-xs">{p.name}</button>)}
     </div></details>
