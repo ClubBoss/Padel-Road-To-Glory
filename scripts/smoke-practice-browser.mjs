@@ -97,11 +97,34 @@ try {
   try {
     const url = process.env.SMOKE_URL ?? 'http://127.0.0.1:4173';
     const key = 'padel_road_to_glory_save_v1';
-    await outgoing.clock.install();
+    const careerEpoch = new Date(1765001300039);
+    await outgoing.clock.install({ time: careerEpoch });
     await outgoing.goto(url, { waitUntil: 'networkidle' });
+    await outgoing.clock.setFixedTime(careerEpoch);
     await outgoing.locator('[data-start="true"]').click();
     await outgoing.getByTestId('home-alternative-train_wall_drills').click();
-    await outgoing.clock.fastForward(20_000);
+    await outgoing.clock.setSystemTime(new Date(careerEpoch.getTime() + 20_000));
+    await outgoing.clock.resume();
+    const nav = outgoing.locator('nav[aria-label="Primary navigation"]');
+    await nav.getByRole('button', { name: /Court/i }).click();
+    for (let ordinal = 0; ordinal < 3; ordinal++) {
+      await outgoing.getByTestId('start-career-fixture').click();
+      await outgoing.getByRole('button', { name: 'See result', exact: true }).click();
+      await outgoing.getByTestId('career-receipt').waitFor();
+      await outgoing.getByRole('button', { name: 'Formation', exact: true }).click();
+    }
+    const sponsor = outgoing.getByTestId('sponsorship');
+    await sponsor.locator('summary').click();
+    await sponsor.getByRole('button', { name: /Sign local sponsor/ }).click();
+    await sponsor.getByText('0/3 installments paid.').waitFor();
+    await outgoing.screenshot({ path: evidence + '/w14-earned-sponsor-393.png' });
+    await nav.getByRole('button', { name: /Town/i }).click();
+    await outgoing.getByRole('tab', { name: /Pro & Room Shop/ }).click();
+    const filmDesk = outgoing.getByTestId('shop-item-desk_film_station');
+    await filmDesk.getByRole('button', { name: /Order Secondhand Film Station/ }).click();
+    await outgoing.clock.fastForward(15_000);
+    await outgoing.waitForFunction(key => JSON.parse(localStorage.getItem(key))?.state?.equippedItems?.desk === 'desk_film_station', key);
+    await nav.getByRole('button', { name: /Home/i }).click();
     const programs = outgoing.getByTestId('development-programs');
     await programs.locator('summary').click();
     await programs.getByRole('button', { name: /Placement film/ }).click();
@@ -120,6 +143,9 @@ try {
     await returning.waitForFunction(key => JSON.parse(localStorage.getItem(key))?.state?.lastDevelopment?.id === 'placement', key);
     const settled = await read();
     assert.equal(settled.developmentRun, undefined);
+    assert.equal(settled.lastDevelopment.xp, 18);
+    assert.equal(settled.sponsorship.paidInstallments, 3);
+    assert.equal(settled.economy.cashCents - JSON.parse(raw).state.economy.cashCents, 3600);
     await returning.reload({ waitUntil: 'networkidle' });
     assert.deepEqual((await read()).skills, settled.skills);
   } finally {

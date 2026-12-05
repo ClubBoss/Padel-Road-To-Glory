@@ -1,3 +1,4 @@
+import { CURRENT_PAYOUT_VERSION, ECONOMY, payoutSchedule } from '../../content/catalogs/economyConfig';
 import {EQUIPMENT_CATALOG,PARTNERS_CATALOG} from '../../content/catalogs/gameCatalog';
 import {settleTechniqueMastery} from '../builds/mastery';
 import {recordPairProgress} from '../world/pairHistory';
@@ -27,14 +28,14 @@ export type CupTier='regional'|'elite';
 export function cupName(tier:CupTier='regional'){return tier==='elite'?'Champions Cup':'Regional Cup';}
 export function cupRoundCount(tier:CupTier='regional'){return tier==='elite'?3:2;}
 export function cupRoundName(tier:CupTier='regional',round:number){return round===cupRoundCount(tier)-1?'Final':tier==='elite'&&round===0?'Quarterfinal':'Semifinal';}
-export function cupPrize(tier:CupTier='regional'){return tier==='elite'?16000:9000;}
+export function cupPrize(tier:CupTier='regional'){return ECONOMY.cupPrize[tier];}
 function eliteDrawDetails(seed:number,season:number){
  const rng=new Mulberry32Rng(seed+':elite-cup-draw:'+season);
  const semi=rng.nextInt(1,3),otherSemi1=rng.nextInt(3,5),otherSemi2=rng.nextInt(5,7);
  return {semi,otherSemi1,otherSemi2,final:rng.next()<0.5?otherSemi1:otherSemi2};
 }
 function eliteDraw(seed:number,season:number):number[]{const d=eliteDrawDetails(seed,season);return [0,d.semi,d.final];}
-export interface CupReceipt { season:number; round:0|1|2; tier?:CupTier; match:PracticeMatch; cashCents:number; xp:number; settledAtMs:number; skillXp?:MatchSkillXp; }
+export interface CupReceipt { season:number; round:0|1|2; tier?:CupTier; match:PracticeMatch; payoutVersion?:number; cashCents:number; xp:number; settledAtMs:number; skillXp?:MatchSkillXp; }
 export interface CupEdition {season:number; finalist:0|1; tier?:CupTier; partnerId?:string; draw?:number[]; withdrawn?:true; results:CupReceipt[];}
 export interface CupProgress {entered:number;titles:number;finals:number;eliteTitles?:number;latest:CupEdition;}
 export function cupSeason(s:AthleteState){return Math.floor(s.league.totalPlayed/3);}
@@ -92,7 +93,7 @@ export function playCup(s:AthleteState,season:number,round:number,nowMs:number,p
  const match=simulatePracticeMatch(s,s.createdAtMs+(e.tier==='elite'?':elite-cup:':':regional-cup:')+season+':'+round,rival,plan);
  const won=match.winner==='player_pair',champion=won&&round===cupRoundCount(e.tier)-1;
  const skillXp=matchSkillExperience(match.events);
- const receipt:CupReceipt={skillXp,season,round:round as 0|1|2,tier:e.tier??'regional',match,cashCents:champion?cupPrize(e.tier):0,xp:won?36:20,settledAtMs:nowMs};
+ const receipt:CupReceipt={skillXp,season,round:round as 0|1|2,tier:e.tier??'regional',match,payoutVersion:CURRENT_PAYOUT_VERSION,cashCents:champion?cupPrize(e.tier):0,xp:won?36:20,settledAtMs:nowMs};
  const partner=PARTNERS_CATALOG[s.selectedPartnerId],racket=EQUIPMENT_CATALOG[s.equippedItems.racket]?.racketSpecs;
  const next:AthleteState={...s,...addCareerXp(s.careerLevel,s.careerXp,s.unspentAxisPoints,receipt.xp),
    economy:creditCash(s.economy,receipt.cashCents,(e.tier==='elite'?'elite_cup:':'regional_cup:')+season+':'+round).ledger,
@@ -123,7 +124,8 @@ export function validCup(raw:unknown,s:AthleteState):raw is CupProgress{
   if((r.tier??'regional')!==(e.tier??'regional')||(e.partnerId&&m.partnerName!==PARTNERS_CATALOG[e.partnerId]?.name))return false;
   if(!validRecordedMatch(m)||!validMatchSkillXp(r.skillXp,m.events)||!m.events.every(v=>Boolean(v.rally)))return false;
   const won=m.winner==='player_pair';
-  if(r.cashCents!==(won&&i===cupRoundCount(e.tier)-1?cupPrize(e.tier):0)||r.xp!==(won?36:20))return false;
+  const schedule = payoutSchedule(r.payoutVersion);
+  if(!schedule || r.cashCents!==(won&&i===cupRoundCount(e.tier)-1?schedule.cupPrize[e.tier ?? 'regional']:0)||r.xp!==(won?36:20))return false;
  }
  const reached=e.results[cupRoundCount(e.tier)-2]?.match.winner==='player_pair'?1:0,champion=e.results[cupRoundCount(e.tier)-1]?.match.winner==='player_pair'?1:0;
  if(e.tier==='elite'&&champion>(p.eliteTitles??0))return false;
