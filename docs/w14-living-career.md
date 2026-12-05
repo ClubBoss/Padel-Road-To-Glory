@@ -6,7 +6,8 @@ W14 is stacked on work/w13-real-game.
 - [x] Allow spending to zero and keep the legacy ledger field readable.
 - [x] Centralize starter balances, paid activities, wages, equipment and housing prices, and base league prizes.
 - [ ] Finish category curves and versioned historical receipts for future price tuning.
-- [ ] Add bounded development programs, return receipts, and save/clock validation.
+- [x] Add bounded coaching programs and persistent return receipts. Tests cover rollback, long absence, cancel, repeated settlement and malformed save awards.
+- [ ] Confirm the scripted disconnect/reload scenario in browser CI.
 - [ ] Add causal tactical match choices with auditable settlement.
 - [ ] Connect earned fans and bounded sponsorship payouts.
 - [ ] Add investment alternatives and integrate the career loop.

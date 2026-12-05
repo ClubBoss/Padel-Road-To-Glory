@@ -84,6 +84,39 @@ try {
     assert.equal(await newcomer.getByTestId('life-opportunity').count(),0);
     console.log('First-session and persistent optional life choice passed without skipping discovery.');
   } finally {await newcomer.close();}
+  const outgoing = await browser.newPage({ viewport: { width: 393, height: 852 } });
+  const returning = await browser.newPage({ viewport: { width: 393, height: 852 } });
+  try {
+    const url = process.env.SMOKE_URL ?? 'http://127.0.0.1:4173';
+    const key = 'padel_road_to_glory_save_v1';
+    await outgoing.clock.install();
+    await outgoing.goto(url, { waitUntil: 'networkidle' });
+    await outgoing.locator('[data-start="true"]').click();
+    await outgoing.getByTestId('home-alternative-train_wall_drills').click();
+    await outgoing.clock.fastForward(20_000);
+    const programs = outgoing.getByTestId('development-programs');
+    await programs.locator('summary').click();
+    await programs.getByRole('button', { name: /Placement film/ }).click();
+    await outgoing.waitForFunction(key => JSON.parse(localStorage.getItem(key))?.state?.developmentRun?.id === 'placement', key);
+    await outgoing.screenshot({ path: evidence + '/w14-development-start-393.png' });
+    const raw = await outgoing.evaluate(key => localStorage.getItem(key), key);
+    await outgoing.close();
+    await returning.clock.install({ time: new Date(JSON.parse(raw).savedAtMs + 48 * 3600_000) });
+    await returning.addInitScript(({ key, raw }) => {
+      if (!localStorage.getItem(key)) localStorage.setItem(key, raw);
+    }, { key, raw });
+    await returning.goto(url, { waitUntil: 'networkidle' });
+    await returning.getByRole('region', { name: 'Offline summary' }).getByText(/Placement film finished/).waitFor();
+    await returning.screenshot({ path: evidence + '/w14-development-return-393.png' });
+    const read = () => returning.evaluate(key => JSON.parse(localStorage.getItem(key)).state, key);
+    await returning.waitForFunction(key => JSON.parse(localStorage.getItem(key))?.state?.lastDevelopment?.id === 'placement', key);
+    const settled = await read();
+    assert.equal(settled.developmentRun, undefined);
+    await returning.reload({ waitUntil: 'networkidle' });
+    assert.deepEqual((await read()).skills, settled.skills);
+  } finally {
+    await Promise.all([outgoing.close(), returning.close()]);
+  }
   const worker = await browser.newPage({ viewport:{ width:393, height:852 } });
   try {
     await worker.clock.install();

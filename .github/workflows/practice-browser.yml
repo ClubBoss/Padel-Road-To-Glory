@@ -32,13 +32,14 @@ jobs:
           bun scripts/make-cup-fixture.ts
           node scripts/smoke-practice-browser.mjs
       - name: Verify a real W12 save in W13
-        if: github.head_ref == 'work/w13-real-game'
+        if: github.head_ref == 'work/w13-real-game' || github.head_ref == 'work/w14-living-career'
         env:
           SMOKE_URL: http://127.0.0.1:4173
           SMOKE_BASELINE_URL: http://127.0.0.1:4174
         run: |
           export PADEL_BROWSER_ROOT="$RUNNER_TEMP/padel-browser"
           w12=90102034560dccbfc2ff16d0edd0705bee496a1a
+          if [ "$GITHUB_HEAD_REF" = work/w14-living-career ]; then w12=cd13de0b20dab18ac59a85eada8d308d598dae41; fi
           git fetch --depth=1 origin "$w12"
           git worktree add --detach "$RUNNER_TEMP/padel-w12" "$w12"
           ln -s "$PWD/node_modules" "$RUNNER_TEMP/padel-w12/node_modules"
