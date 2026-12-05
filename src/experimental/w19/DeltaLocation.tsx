@@ -159,7 +159,8 @@ export function DeltaLocation({ art, title, detail, kit, pose, children, homeTie
   venue?: 'municipal' | 'coastal' | 'arena';
   drill?: 'power' | 'agility' | 'control';
 }) {
-  const alternate: AthletePose = drill === 'power' ? 'lift_high' : drill === 'agility' ? 'run_stride' : drill === 'control' ? 'volley' : pose === 'study' ? 'rest_breathe' : pose === 'ready' ? 'step' : 'breathe';
+  const primaryPose: AthletePose = drill === 'power' ? 'lift' : workshopLevel !== undefined ? 'work_reach' : pose;
+  const alternate: AthletePose = drill === 'power' ? 'lift_high' : drill === 'agility' ? 'run_stride' : drill === 'control' ? 'volley' : workshopLevel !== undefined ? 'work_reach' : pose === 'study' ? 'study' : pose === 'ready' ? 'step' : 'breathe';
   const furnished = homeTier !== undefined && homeTier < 2;
   const advancedRoom = homeTier !== undefined && homeTier >= 2;
   return (
@@ -170,11 +171,11 @@ export function DeltaLocation({ art, title, detail, kit, pose, children, homeTie
       {workshopLevel !== undefined && <WorkshopProps level={workshopLevel} fitting={fitting} edition={workshopEdition} />}
       {!advancedRoom && workshopLevel === undefined && <div className="absolute inset-x-0 bottom-0 -z-10 h-2/5 bg-gradient-to-t from-[#0b141b]/70 to-transparent" />}
       <div aria-hidden="true" className="pointer-events-none absolute inset-0 rounded-lg border border-[#bfa17a]/35" />
-      <svg aria-hidden="true" data-testid="masterclass-location-athlete" viewBox="-24 -50 48 54"
+      <svg aria-hidden="true" data-testid="masterclass-location-athlete" viewBox="-28 -54 56 58"
         className="pointer-events-none absolute bottom-1 h-[58%] w-auto"
-        style={{ right: furnished || advancedRoom ? '37%' : '5%' }}>
+        style={{ right: furnished || advancedRoom ? '37%' : drill ? '24%' : workshopLevel !== undefined ? '13%' : '5%' }}>
         <ellipse cx="0" cy="1" rx="17" ry="2.5" fill="#151f29" opacity=".6"/>
-        <MasterclassAthlete athlete={heroArt(kit)} pose={pose} className="masterclass-pose-primary"/>
+        <MasterclassAthlete athlete={heroArt(kit)} pose={primaryPose} className="masterclass-pose-primary"/>
         <MasterclassAthlete athlete={heroArt(kit)} pose={alternate} className="masterclass-pose-alternate"/>
       </svg>
       <div className={`masterclass-location-caption absolute ${furnished || advancedRoom || workshopLevel !== undefined ? 'top-2 left-2' : 'bottom-3 left-3'} max-w-[65%] px-2.5 py-1.5 flex flex-col gap-1`}>
