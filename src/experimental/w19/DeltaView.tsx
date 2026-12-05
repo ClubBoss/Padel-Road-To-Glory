@@ -211,6 +211,12 @@ export function DeltaView({ onBack }: { onBack: () => void }) {
             r.match.winner === 'player_pair' && state.wins === 1 ? 'Your first continuing club contract is earned!' : 'Rewards saved in your Delta career.' } : undefined}
         rivalProfile={getRivalProfile(match.opponentName, rivalAxes)}
         comebackPlaybook={!d && match.winner !== 'player_pair' ? diagnoseMatchDefeat({...state.athlete,axes:athleteAxes}, match, rivalAxes) : undefined}
+        nextStep={!d && match.winner !== 'player_pair' ? {
+          label: 'Prepare for the next set',
+          detail: 'Spend earned XP or start a free review',
+          tone: 'amber',
+          onAction: () => { setReplay(false); setTab('athlete'); },
+        } : undefined}
         onTactic={d && !d.selected ? async choice => {
           await action(s => lockDeltaTactic(s, choice));
           const saved = current.current.draft;
