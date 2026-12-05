@@ -1,5 +1,6 @@
-import type { CSSProperties, ReactNode } from 'react';
-import { ATHLETE_SHEET, FRAME_HEIGHT, FRAME_WIDTH, SHEET_HEIGHT, SHEET_WIDTH, athleteFrame, heroArt, type AthletePose } from '../../game/assets/livingAthleteArt';
+import type { ReactNode } from 'react';
+import { heroArt, type AthletePose } from '../../game/assets/livingAthleteArt';
+import { MasterclassAthlete } from './visual/MasterclassAthlete';
 
 // Original Delta room composition. Furniture sprites are the project's existing
 // code-authored club-furniture assets; no donor art or external dependencies.
@@ -126,31 +127,25 @@ export function DeltaLocation({ art, title, detail, kit, pose, children, homeTie
   venue?: 'municipal' | 'coastal' | 'arena';
   drill?: 'power' | 'agility' | 'control';
 }) {
-  const frame = athleteFrame(heroArt(kit), pose);
-  const alternate = athleteFrame(heroArt(kit), drill === 'power' ? 'overhead' : drill === 'agility' ? 'step' : drill === 'control' ? 'volley' : pose === 'study' ? 'rest_breathe' : pose === 'ready' ? 'step' : 'breathe');
+  const alternate: AthletePose = drill === 'power' ? 'lift_high' : drill === 'agility' ? 'run_stride' : drill === 'control' ? 'volley' : pose === 'study' ? 'rest_breathe' : pose === 'ready' ? 'step' : 'breathe';
   const furnished = homeTier !== undefined && homeTier < 2;
   const advancedRoom = homeTier !== undefined && homeTier >= 2;
   return (
-    <div className="relative isolate min-h-[11rem] aspect-video overflow-hidden rounded-xl border border-[#e8a449]/30 bg-[#18252c]">
+    <div className="masterclass-location relative isolate min-h-[12rem] aspect-[16/10] overflow-hidden rounded-lg bg-[#18252c]">
       {furnished ? <DeltaRoom tier={homeTier!} titles={titles} /> : <img className="absolute inset-0 -z-20 h-full w-full object-cover object-center [image-rendering:pixelated]" src={art} alt="" />}
       {advancedRoom && <FurnishedPlate tier={homeTier!} titles={titles} />}
       {venue && <CourtProps venue={venue} drill={drill} />}
       {workshopLevel !== undefined && <WorkshopProps level={workshopLevel} fitting={fitting} edition={workshopEdition} />}
       {!advancedRoom && workshopLevel === undefined && <div className="absolute inset-x-0 bottom-0 -z-10 h-2/5 bg-gradient-to-t from-[#0b141b]/70 to-transparent" />}
-      <div aria-hidden="true" className="pointer-events-none absolute inset-0 rounded-xl border border-white/10" />
-      <div aria-hidden="true" className="pointer-events-none absolute bottom-0 [image-rendering:pixelated] motion-safe:animate-[delta-sprite_2.8s_steps(1,end)_infinite]"
-        style={{
-          right: furnished || advancedRoom ? '40%' : 8,
-          width: FRAME_WIDTH * 2, height: FRAME_HEIGHT * 2,
-          backgroundImage: `url(${ATHLETE_SHEET})`,
-          backgroundSize: `${SHEET_WIDTH * 2}px ${SHEET_HEIGHT * 2}px`,
-          backgroundPosition: `-${frame.x * 2}px -${frame.y * 2}px`,
-          '--delta-frame-a': `-${frame.x * 2}px -${frame.y * 2}px`,
-          '--delta-frame-b': `-${alternate.x * 2}px -${alternate.y * 2}px`,
-          filter: 'drop-shadow(2px 2px 0 #17212a88)',
-        } as CSSProperties}
-      />
-      <div className={`absolute ${furnished || advancedRoom || workshopLevel !== undefined ? 'top-2 left-2' : 'bottom-3 left-3'} max-w-[65%] rounded-md border border-white/15 bg-[#0b141b]/95 px-3 py-2 flex flex-col gap-1`}>
+      <div aria-hidden="true" className="pointer-events-none absolute inset-0 rounded-lg border border-[#bfa17a]/35" />
+      <svg aria-hidden="true" data-testid="masterclass-location-athlete" viewBox="-24 -50 48 54"
+        className="pointer-events-none absolute bottom-1 h-[58%] w-auto"
+        style={{ right: furnished || advancedRoom ? '37%' : '5%' }}>
+        <ellipse cx="0" cy="1" rx="17" ry="2.5" fill="#151f29" opacity=".6"/>
+        <MasterclassAthlete athlete={heroArt(kit)} pose={pose} className="masterclass-pose-primary"/>
+        <MasterclassAthlete athlete={heroArt(kit)} pose={alternate} className="masterclass-pose-alternate"/>
+      </svg>
+      <div className={`masterclass-location-caption absolute ${furnished || advancedRoom || workshopLevel !== undefined ? 'top-2 left-2' : 'bottom-3 left-3'} max-w-[65%] px-2.5 py-1.5 flex flex-col gap-1`}>
         <p className="text-xs font-semibold text-[#f4c87a]">{detail}</p>
         <h2 className="text-xl font-bold leading-tight text-[#fdf3e3]">{title}</h2>
         {children}
