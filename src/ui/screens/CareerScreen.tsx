@@ -17,7 +17,7 @@ import { Check, Info, Shield, Users } from 'lucide-react';
 import { useGameStore } from '../../application/store/gameStore';
 import { PARTNERS_CATALOG } from '../../content/catalogs/gameCatalog';
 import { createCourtPracticePreviewSnapshot } from '../../core/match/contracts';
-import type { CourtSide } from '../../core/types';
+import type { AthleteState, CourtSide } from '../../core/types';
 import { ArchetypeBadge } from '../components/ArchetypeBadge';
 import { NpcPortrait } from '../components/NpcPortrait';
 import { athleteVisualProgress } from '../../core/progression/visualProgress';
@@ -32,6 +32,7 @@ import { RacketThumbnail } from '../components/RacketThumbnail';
 export function CareerScreen() {
   const state = useGameStore((s) => s.state);
   const [match, setMatch] = useState<PracticeMatch | null>(null);
+  const [tacticalState, setTacticalState] = useState<AthleteState | null>(null);
   const [attempt, setAttempt] = useState(0);
   const [plan, setPlan] = useState<MatchPlan>('balanced');
   const [prepOpen, setPrepOpen] = useState(false);
@@ -66,7 +67,11 @@ export function CareerScreen() {
   const partners = Object.values(PARTNERS_CATALOG);
 
   const kitStage = athleteVisualProgress(state).kitStage;
-  if (match) return <PracticeMatchView match={match} kitStage={kitStage} reducedMotion={state.settings.reducedMotion || window.matchMedia('(prefers-reduced-motion: reduce)').matches} receipt={receipt} cupReceipt={cupReceipt} onClose={() => { setMatch(null); setReceipt(undefined); setCupReceipt(undefined); }} />;
+  if (match) return <PracticeMatchView match={match} kitStage={kitStage} reducedMotion={state.settings.reducedMotion || window.matchMedia('(prefers-reduced-motion: reduce)').matches} receipt={receipt} cupReceipt={cupReceipt}
+    onTactic={tacticalState ? choice => {
+      setMatch(simulatePracticeMatch(tacticalState, match.seed, undefined, match.plan, choice));
+      setTacticalState(null);
+    } : undefined} onClose={() => { setMatch(null); setTacticalState(null); setReceipt(undefined); setCupReceipt(undefined); }} />;
 
   return (
     <div className="flex flex-col flex-1 pb-4">
@@ -130,6 +135,14 @@ export function CareerScreen() {
               onClick={() => { setReceipt(undefined); setMatch(simulatePracticeMatch(state, String(state.createdAtMs) + ':practice:' + attempt, undefined, plan)); setAttempt(n => n + 1); }}>
               Play practice set
             </button>
+            <button type="button" data-testid="start-tactical-practice"
+              className="mt-2 min-h-[44px] rounded-xl padel-control px-3 text-xs font-bold"
+              onClick={() => {
+                setReceipt(undefined);
+                setTacticalState(state);
+                setMatch(simulatePracticeMatch(state, String(state.createdAtMs) + ':tactical-practice:' + attempt, undefined, plan));
+                setAttempt(n => n + 1);
+              }}>Tactical practice</button>
           </div>
         </section>
 

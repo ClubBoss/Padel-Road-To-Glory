@@ -285,6 +285,16 @@ try {
   assert.equal(await page.getByTestId('rally-court').locator('animateMotion').count(),0);
   await page.getByRole('button', { name:'Formation', exact:true }).click();
   await page.emulateMedia({ reducedMotion:'no-preference' });
+  await page.getByTestId('start-tactical-practice').click();
+  await page.getByRole('button', { name: 'Pause', exact: true }).click();
+  const changeover = page.getByTestId('tactical-changeover');
+  for (let point = 0; point < 8 && !await changeover.isVisible(); point++) {
+    await page.getByRole('button', { name: 'Next point', exact: true }).click();
+  }
+  await changeover.getByRole('button', { name: /Defend deep/ }).click();
+  await page.getByText(/Then patient defense/).waitFor();
+  await page.screenshot({ path: evidence + '/w14-tactical-practice-393.png' });
+  await page.getByRole('button', { name: 'Formation', exact: true }).click();
   await page.getByTestId('start-practice-match').click();
   const match = page.getByTestId('practice-match');
   await match.waitFor();

@@ -1,3 +1,4 @@
+import type { MatchPlan } from '../../core/match/rallyTrace';
 import { advancePlaybackPoint, highlightPoints, nextPlaybackPoint } from '../../core/match/highlights';
 import { Info } from 'lucide-react';
 import { RallyCourt } from './RallyCourt';
@@ -10,8 +11,8 @@ import { initialPracticeScore, type PracticeMatch } from '../../core/match/pract
 
 const buttonStyle = 'min-h-[44px] rounded-xl px-3 py-2 text-xs font-bold padel-control';
 
-export function PracticeMatchView({ match, kitStage, reducedMotion, onClose, receipt, cupReceipt }: {
-  match: PracticeMatch; kitStage: number; reducedMotion: boolean; onClose: () => void; receipt?: CareerMatchReceipt; cupReceipt?:CupReceipt;
+export function PracticeMatchView({ match, kitStage, reducedMotion, onClose, receipt, cupReceipt, onTactic }: {
+  match: PracticeMatch; kitStage: number; reducedMotion: boolean; onClose: () => void; receipt?: CareerMatchReceipt; cupReceipt?:CupReceipt; onTactic?: (plan: MatchPlan) => void;
 }) {
   const [shown, setShown] = useState(0);
   const [playing, setPlaying] = useState(!reducedMotion);
@@ -34,11 +35,13 @@ export function PracticeMatchView({ match, kitStage, reducedMotion, onClose, rec
     resultRef.current?.scrollIntoView({ block: 'center', behavior: 'instant' });
     resultRef.current?.focus({ preventScroll: true });
   }, [done]);
+  const tacticalPoint = onTactic ? match.events.findIndex(e => e.scoreAfter.gamesPlayer + e.scoreAfter.gamesOpponent === 2) + 1 : 0;
+  const awaitingTactic = Boolean(tacticalPoint && shown === tacticalPoint && !done);
   const upcoming = match.events[shown];
   const stroke = upcoming?.rally?.strokes[step];
-  const activeStroke = !done && !holding && (playing || step > 0) ? stroke : undefined;
+  const activeStroke = !done && !awaitingTactic && !holding && (playing || step > 0) ? stroke : undefined;
   useEffect(() => {
-    if (!playing || done) return;
+    if (!playing || done || awaitingTactic) return;
     const length = upcoming?.rally?.strokes.length ?? 0;
     const timer = window.setTimeout(() => {
       if (holding) { setHolding(false); setShown(n => nextPlaybackPoint(n, match.events.length, highlightMode ? highlightPoints(match.events) : null)); }
@@ -46,7 +49,7 @@ export function PracticeMatchView({ match, kitStage, reducedMotion, onClose, rec
       else { setStep(0); setShown(n => Math.min(n + 1, match.events.length)); setHolding(true); }
     }, holding ? 750 / speed : length ? 520 / speed : 700 / speed);
     return () => window.clearTimeout(timer);
-  }, [playing, done, shown, step, speed, upcoming, match.events, holding, highlightMode]);
+  }, [playing, done, shown, step, speed, upcoming, match.events, holding, highlightMode, awaitingTactic]);
   const event = match.events[shown - 1];
   const playedCue = useRef<string | undefined>(undefined);
   useEffect(() => {
@@ -113,7 +116,7 @@ export function PracticeMatchView({ match, kitStage, reducedMotion, onClose, rec
       <div className="flex items-center justify-between gap-2">
         <div className="min-w-0">
           <h2 ref={titleRef} tabIndex={-1} className="text-base font-bold">{cupReceipt ? cupName(cupReceipt.tier)+' - '+cupRoundName(cupReceipt.tier,cupReceipt.round) : receipt ? (receipt.competitionName ?? 'Local league') : 'Club practice'}</h2>
-          {match.plan && <p className="text-xs text-[var(--padel-muted)]">Plan: {match.plan.replaceAll('_', ' ')}</p>}
+          {match.plan && <p className="text-xs text-[var(--padel-muted)]">Plan: {match.plan.replaceAll('_', ' ')}{match.tacticalShift && ' · Then ' + match.tacticalShift.replaceAll('_', ' ')}</p>}
         </div>
         <div className="flex items-center gap-1 shrink-0">
           <details className="match-rules">
@@ -145,18 +148,27 @@ export function PracticeMatchView({ match, kitStage, reducedMotion, onClose, rec
           {!activeStroke && event?.perkActivation && <p className="text-xs text-[#E8A449]">{event.perkActivation.perkId.replace('perk_', '').replaceAll('_', ' ')}: chance boosted{event.perkActivation.synergyId==='recovery_reset'?' + Recovery & Reset':''}</p>}
         </div>
       </div>
+      {awaitingTactic && <div className="padel-panel border rounded-xl p-3" data-testid="tactical-changeover">
+        <h3 className="font-bold">Choose the next plan</h3>
+        <p className="text-xs text-[var(--padel-muted)]">The first two games are recorded. Your call changes the chances in the rest of the set.</p>
+        <div className="flex flex-wrap gap-1 mt-2">
+          <button type="button" className={buttonStyle} onClick={() => onTactic?.('balanced')}>Balanced · mixed shots</button>
+          <button type="button" className={buttonStyle} onClick={() => onTactic?.('net_pressure')}>Press the net · power</button>
+          <button type="button" className={buttonStyle} onClick={() => onTactic?.('patient_defense')}>Defend deep · retrieval</button>
+        </div>
+      </div>}
       {!done && <div className="flex flex-wrap gap-1.5" role="group" aria-label="Playback controls">
-        <button type="button" className={buttonStyle} onClick={() => setPlaying(v => !v)}>{playing ? 'Pause' : 'Play'}</button>
-        <button type="button" className={buttonStyle} onClick={() => { setPlaying(false); setHolding(false); setStep(0); setShown(n => advancePlaybackPoint(n, match.events.length, highlights)); }}>{highlightMode ? 'Next highlight' : 'Next point'}</button>
+        <button type="button" disabled={awaitingTactic} className={buttonStyle} onClick={() => setPlaying(v => !v)}>{playing ? 'Pause' : 'Play'}</button>
+        <button type="button" disabled={awaitingTactic} className={buttonStyle} onClick={() => { setPlaying(false); setHolding(false); setStep(0); setShown(n => advancePlaybackPoint(n, match.events.length, highlights)); }}>{highlightMode ? 'Next highlight' : 'Next point'}</button>
         <select aria-label="Playback speed" className={buttonStyle + ' min-w-[60px]'} value={speed}
           onChange={event => setSpeed(Number(event.currentTarget.value))}>
           <option value={1}>1x</option>
           <option value={2}>2x</option>
           <option value={4}>4x</option>
         </select>
-        <button type="button" className={buttonStyle} onClick={() => { jumpedToResult.current = true; setPlaying(false); setHolding(false); setStep(0); setShown(match.events.length); }}>See result</button>
+        <button type="button" className={buttonStyle} onClick={() => { jumpedToResult.current = true; setPlaying(false); setHolding(false); setStep(0); setShown(match.events.length); if (onTactic) onTactic(match.plan ?? 'balanced'); }}>See result</button>
       </div>}
-      <div className="flex items-center gap-1" role="group" aria-label="Playback mode"><button type="button" aria-pressed={!highlightMode} onClick={() => restart(false)} className={buttonStyle + (!highlightMode ? ' border-[#E8A449]' : '')}>Full set</button><button type="button" aria-pressed={highlightMode} onClick={() => restart(true)} className={buttonStyle + (highlightMode ? ' border-[#E8A449]' : '')}>Key points</button><span className="text-xs text-[#B5ABA0] ml-auto">{highlightMode ? (highlights?.length ?? 0) + ' highlights' : 'Every point'}</span></div>
+      {(!onTactic || done) && <div className="flex items-center gap-1" role="group" aria-label="Playback mode"><button type="button" aria-pressed={!highlightMode} onClick={() => restart(false)} className={buttonStyle + (!highlightMode ? ' border-[#E8A449]' : '')}>Full set</button><button type="button" aria-pressed={highlightMode} onClick={() => restart(true)} className={buttonStyle + (highlightMode ? ' border-[#E8A449]' : '')}>Key points</button><span className="text-xs text-[#B5ABA0] ml-auto">{highlightMode ? (highlights?.length ?? 0) + ' highlights' : 'Every point'}</span></div>}
       {done ? <div className="rounded-xl bg-[#1C1929] p-3">
         <h3 ref={resultRef} tabIndex={-1} className="font-bold text-lg">{match.winner === 'player_pair' ? 'Set won!' : 'Set lost'}</h3>
         <p className="text-sm">Points won: {won}/{shown}. Your unforced errors: {errors}.</p>

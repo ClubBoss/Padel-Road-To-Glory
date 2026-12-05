@@ -8,7 +8,8 @@ W14 is stacked on work/w13-real-game.
 - [ ] Finish category curves and versioned historical receipts for future price tuning.
 - [x] Add bounded coaching programs and persistent return receipts. Tests cover rollback, long absence, cancel, repeated settlement and malformed save awards.
 - [ ] Confirm the scripted disconnect/reload scenario in browser CI.
-- [ ] Add causal tactical match choices with auditable settlement.
+- [x] Add a causal mid-set plan change to opt-in, reward-free tactical practice. The first two games are preserved and the remaining event record is deterministic.
+- [ ] Extend tactical completion to a durable competitive attempt with one-time settlement.
 - [x] Connect fans to actual league wins, seasons and titles, and deliver a bounded local sponsor contract. A fresh win is required to renew. Local tests cover 180-day absence and duplicate payout prevention.
 - [ ] Add investment alternatives and integrate the career loop.
 - [ ] Extend the simulator for separate active and elapsed time at 1, 7, 30, 90 and 180 days.
