@@ -1,3 +1,4 @@
+import { Sponsorship } from '../components/Sponsorship';
 import { canStartActivity } from '../../core/engine';
 import { canPlayLocalFixture, needsSeasonPreparation, leagueSeason, LOCAL_FIXTURES, nextLocalFixture, type CareerMatchReceipt } from '../../core/match/localLeague';
 import { RegionalCup } from '../components/RegionalCup';
@@ -16,7 +17,7 @@ import { Check, Info, Shield, Users } from 'lucide-react';
 import { useGameStore } from '../../application/store/gameStore';
 import { PARTNERS_CATALOG } from '../../content/catalogs/gameCatalog';
 import { createCourtPracticePreviewSnapshot } from '../../core/match/contracts';
-import type { CourtSide } from '../../core/types';
+import type { AthleteState, CourtSide } from '../../core/types';
 import { ArchetypeBadge } from '../components/ArchetypeBadge';
 import { NpcPortrait } from '../components/NpcPortrait';
 import { athleteVisualProgress } from '../../core/progression/visualProgress';
@@ -31,6 +32,8 @@ import { RacketThumbnail } from '../components/RacketThumbnail';
 export function CareerScreen() {
   const state = useGameStore((s) => s.state);
   const [match, setMatch] = useState<PracticeMatch | null>(null);
+  const [competitiveDecision, setCompetitiveDecision] = useState<ReturnType<typeof nextLocalFixture> | null>(null);
+  const [tacticalState, setTacticalState] = useState<AthleteState | null>(null);
   const [attempt, setAttempt] = useState(0);
   const [plan, setPlan] = useState<MatchPlan>('balanced');
   const [prepOpen, setPrepOpen] = useState(false);
@@ -39,6 +42,7 @@ export function CareerScreen() {
   const [receipt, setReceipt] = useState<CareerMatchReceipt | undefined>();
   const saving = useGameStore(s => s.careerMatchSaving);
   const cmdPlay = useGameStore(s => s.cmdPlayCareerMatch);
+  const beginTactical = useGameStore(s => s.cmdBeginTacticalFixture);
   const startActivity = useGameStore(s => s.cmdStartActivity);
   const navigate = useGameStore(s => s.setActiveTab);
   const locked = useGameStore(s => s.futureSchemaLocked || s.multiTabConflict);
@@ -65,7 +69,20 @@ export function CareerScreen() {
   const partners = Object.values(PARTNERS_CATALOG);
 
   const kitStage = athleteVisualProgress(state).kitStage;
-  if (match) return <PracticeMatchView match={match} kitStage={kitStage} reducedMotion={state.settings.reducedMotion || window.matchMedia('(prefers-reduced-motion: reduce)').matches} receipt={receipt} cupReceipt={cupReceipt} onClose={() => { setMatch(null); setReceipt(undefined); setCupReceipt(undefined); }} />;
+  if (match) return <PracticeMatchView match={match} kitStage={kitStage} reducedMotion={state.settings.reducedMotion || window.matchMedia('(prefers-reduced-motion: reduce)').matches} receipt={receipt} cupReceipt={cupReceipt} fixturePreview={competitiveDecision?.name}
+    onTactic={competitiveDecision ? async choice => {
+      const settled = await cmdPlay(competitiveDecision.id, competitiveDecision.ordinal, match.plan, { tactic: choice, preview: match });
+      setCompetitiveDecision(null);
+      if (!settled) { setMatch(null); return false; }
+      setReceipt(settled);
+      setMatch(settled.match);
+      return true;
+    } : tacticalState ? choice => {
+      setMatch(simulatePracticeMatch(tacticalState, match.seed, undefined, match.plan, choice));
+      setTacticalState(null);
+      return true;
+    } : undefined}
+    onClose={() => { setMatch(null); setCompetitiveDecision(null); setTacticalState(null); setReceipt(undefined); setCupReceipt(undefined); }} />;
 
   return (
     <div className="flex flex-col flex-1 pb-4">
@@ -97,8 +114,17 @@ export function CareerScreen() {
             <button type="button" data-testid="start-career-fixture" disabled={saving || locked || Boolean(unavailable)}
               className="min-h-[44px] rounded-xl bg-[#62BF94] text-[#14131A] text-sm font-bold disabled:opacity-50"
               onClick={async () => { const r = await cmdPlay(fixture.id, fixture.ordinal, plan); if (r) { setReceipt(r); setMatch(r.match); } }}>
-              {saving ? 'Saving match...' : 'Play league fixture'}
+              {saving ? 'Saving match...' : state.tacticalFixture ? 'Finish automatically' : 'Play league fixture'}
             </button>
+            <button type="button" data-testid="start-tactical-fixture" disabled={saving || locked || Boolean(unavailable)}
+              className="min-h-[44px] rounded-xl padel-control text-xs font-bold disabled:opacity-50"
+              onClick={async () => {
+                const draft = await beginTactical(plan);
+                if (!draft) return;
+                setReceipt(undefined);
+                setCompetitiveDecision(fixture);
+                setMatch(draft.choices[draft.plan]);
+              }}>{state.tacticalFixture ? 'Resume changeover fixture' : 'Play with a changeover decision'}</button>
             {unavailable && <div className="rounded-lg bg-[#141826] p-2" data-testid="match-recovery"><p className="text-xs text-[#E8A449]">{unavailable}</p>{!state.activeActivity && !locked && recoveryChoices.length > 0 && <div className="flex flex-wrap gap-1 mt-2">{recoveryChoices.map(a=><button key={a.id} type="button" onClick={()=>{startActivity(a.id);navigate('home');}} className="min-h-[44px] rounded-lg bg-[#29243C] px-3 text-xs font-bold">{a.label}</button>)}</div>}</div>}
           </>
           <MatchPreparation urgent={Boolean(unavailable)}/>
@@ -110,6 +136,7 @@ export function CareerScreen() {
           </button>)}
         </section>
         <SeasonContracts />
+        <Sponsorship />
         <RegionalCup plan={plan} onReplay={r=>{setReceipt(undefined);setCupReceipt(r);setMatch(r.match);}} />
         {/* Free practice entry; career settlement is intentionally separate. */}
         <section
@@ -128,6 +155,14 @@ export function CareerScreen() {
               onClick={() => { setReceipt(undefined); setMatch(simulatePracticeMatch(state, String(state.createdAtMs) + ':practice:' + attempt, undefined, plan)); setAttempt(n => n + 1); }}>
               Play practice set
             </button>
+            <button type="button" data-testid="start-tactical-practice"
+              className="mt-2 min-h-[44px] rounded-xl padel-control px-3 text-xs font-bold"
+              onClick={() => {
+                setReceipt(undefined);
+                setTacticalState(state);
+                setMatch(simulatePracticeMatch(state, String(state.createdAtMs) + ':tactical-practice:' + attempt, undefined, plan));
+                setAttempt(n => n + 1);
+              }}>Tactical practice</button>
           </div>
         </section>
 

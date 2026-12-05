@@ -1,3 +1,6 @@
+import type { TacticalFixtureDraft } from './match/localLeague';
+import type { Sponsorship } from './progression/sponsorship';
+import type { DevelopmentReceipt, DevelopmentRun } from './progression/developmentPrograms';
 /**
  * Core domain types for Padel: Road to Glory (P00 Sports Foundation).
  * Pure TypeScript — zero React, Phaser, or browser runtime dependencies.
@@ -93,7 +96,7 @@ export interface BuildLoadout {
 export interface EconomyLedger {
   cashCents: number; // integer cents, never negative
   committedCents: number; // reserved for future tournament entry / delivery holds
-  protectedLivingCents: number; // $50.00 safety reserve
+  protectedLivingCents: number; // Legacy save field. Has no effect on affordability.
   lifetimeEarnedCents: number;
   lifetimeSpentCents: number;
   processedTxIds: string[];
@@ -169,6 +172,8 @@ export interface OfflineSummary {
   deliveriesInstalled: string[];
   cashDeltaCents: number;
   careerXpDelta: number;
+  developmentCompleted?: DevelopmentReceipt;
+  sponsorCashCents?: number;
   stoppedQueueNotice?: StoppedQueueNotice;
 }
 
@@ -235,6 +240,10 @@ export interface AthleteState {
   discovery: DiscoveryState;
   settings: UserSettings;
   offlineSummary: OfflineSummary | null;
+  sponsorship?: Sponsorship;
+  tacticalFixture?: TacticalFixtureDraft;
+  developmentRun?: DevelopmentRun;
+  lastDevelopment?: DevelopmentReceipt;
   rngCounter: number;
   league: LeagueProgress;
 }
@@ -309,6 +318,7 @@ export interface EquipmentModifiers {
   workPayBonusPct?: number;
   fatigueReliefBonus?: number;
   moraleRecoveryBonus?: number;
+  coachingReviewXp?: number;
 }
 
 export interface EquipmentItemDef {

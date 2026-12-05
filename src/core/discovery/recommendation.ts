@@ -177,7 +177,7 @@ function selectCandidateRecommendation(
       id: 'order_next_upgrade',
       eyebrow: 'Upgrade Affordable',
       title: nextUpgrade.item.name,
-      detail: `Spare cash covers ${formatCashCents(nextUpgrade.priceCents)} while keeping $50 safe.`,
+      detail: `Your balance covers ${formatCashCents(nextUpgrade.priceCents)}.`,
       ctaLabel: 'Preview Upgrade',
       command: { type: 'open_upgrade_sheet' },
     };

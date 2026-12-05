@@ -1,3 +1,5 @@
+import { signSponsorship } from '../../core/progression/sponsorship';
+import { startDevelopment, type DevelopmentProgramId } from '../../core/progression/developmentPrograms';
 import { ARENA_EXCHANGE, COASTAL_EXCHANGE } from '../../core/world/worldJourney';
 import { partnerArt } from '../../game/assets/livingAthleteArt';
 import { create } from 'zustand';
@@ -48,7 +50,8 @@ import {
 } from '../../core/engine';
 import type { MatchPlan } from '../../core/match/rallyTrace';
 import { enterCup,playCup,withdrawCup,type CupReceipt,type CupTier } from '../../core/match/regionalCup';
-import { playLocalFixture, type FixtureId, type CareerMatchReceipt } from '../../core/match/localLeague';
+import type { PracticeMatch } from '../../core/match/practiceMatch';
+import { beginTacticalFixture, playLocalFixture, type FixtureId, type CareerMatchReceipt, type TacticalFixtureDraft } from '../../core/match/localLeague';
 import type {
   AthleteState,
   BackgroundId,
@@ -127,11 +130,15 @@ interface GameStoreState {
   cmdEnterCup: (tier?:CupTier) => void;
   cmdWithdrawCup: () => void;
   cmdPlayCup: (season:number,round:number,plan:MatchPlan) => Promise<CupReceipt|null>;
-  cmdPlayCareerMatch: (fixtureId: FixtureId, ordinal: number, plan?: MatchPlan) => Promise<CareerMatchReceipt | null>;
+  cmdBeginTacticalFixture: (plan: MatchPlan) => Promise<TacticalFixtureDraft | null>;
+  cmdPlayCareerMatch: (fixtureId: FixtureId, ordinal: number, plan?: MatchPlan, change?: { tactic: MatchPlan; preview: PracticeMatch }) => Promise<CareerMatchReceipt | null>;
   cmdSetGuidanceSkipped: (skipped: boolean) => void;
   cmdMarkFeatureSeen: (feature: FeatureId) => void;
   cmdMarkCoachIntroSeen: () => void;
   cmdDismissOfflineSummary: () => void;
+  cmdStartDevelopment: (id: DevelopmentProgramId) => void;
+  cmdCancelDevelopment: () => void;
+  cmdSignSponsorship: () => void;
   cmdDismissStoppedQueueNotice: () => void;
   cmdToggleMute: () => void;
   cmdToggleReducedMotion: () => void;
@@ -459,7 +466,7 @@ export const useGameStore = create<GameStoreState>((set, get) => ({
       }
 
       // Commit meaningful activity/delivery completions promptly, rather than waiting for the routine debounce.
-      scheduleSave(get, set, Boolean(next.lastActivityReceipt && next.lastActivityReceipt.receiptId !== prevReceiptId) || next.ownedItemIds.length > prevOwnedCount);
+      scheduleSave(get, set, Boolean(next.lastActivityReceipt && next.lastActivityReceipt.receiptId !== prevReceiptId) || next.ownedItemIds.length > prevOwnedCount || next.lastDevelopment !== prev.lastDevelopment || next.sponsorship !== prev.sponsorship);
     }
   },
 
@@ -828,9 +835,19 @@ export const useGameStore = create<GameStoreState>((set, get) => ({
     return persistCareerChange(get,set,{state:res.state,receipt:res.receipt},nowMs);
   },
 
-  cmdPlayCareerMatch: async (fixtureId,ordinal,plan) => {
+  cmdBeginTacticalFixture: async plan => {
+    if (isWriteLocked(get)) return null;
+    const nowMs = activeClock.now();
+    const state = processClockTick(get().state, nowMs);
+    const result = beginTacticalFixture(state, plan);
+    if (!result.draft) { get().pushToast(result.error ?? 'Fixture unavailable.', 'warn'); return null; }
+    if (state.tacticalFixture) return result.draft;
+    return persistCareerChange(get, set, { state: result.state, receipt: result.draft }, nowMs);
+  },
+
+  cmdPlayCareerMatch: async (fixtureId,ordinal,plan,change) => {
     if(isWriteLocked(get))return null;
-    const nowMs=activeClock.now(),res=playLocalFixture(processClockTick(get().state,nowMs),fixtureId,nowMs,ordinal,plan);
+    const nowMs=activeClock.now(),res=playLocalFixture(processClockTick(get().state,nowMs),fixtureId,nowMs,ordinal,plan,change);
     if(!res.receipt){get().pushToast(res.error??'Fixture unavailable.','warn');return null;}
     return persistCareerChange(get,set,{state:res.state,receipt:res.receipt},nowMs);
   },
@@ -872,6 +889,30 @@ export const useGameStore = create<GameStoreState>((set, get) => ({
       state: { ...s.state, story: { ...s.state.story, coachIntroSeen: true } },
     }));
     scheduleSave(get, set);
+  },
+
+  cmdStartDevelopment: (id) => {
+    if (isWriteLocked(get)) return;
+    const nowMs = activeClock.now();
+    const state = startDevelopment(processClockTick(get().state, nowMs), id, nowMs);
+    set({ state, nowMs });
+    scheduleSave(get, set, true);
+  },
+
+  cmdSignSponsorship: () => {
+    if (isWriteLocked(get)) return;
+    const nowMs = activeClock.now();
+    const state = signSponsorship(processClockTick(get().state, nowMs), nowMs);
+    set({ state, nowMs });
+    scheduleSave(get, set, true);
+  },
+
+  cmdCancelDevelopment: () => {
+    if (isWriteLocked(get)) return;
+    const nowMs = activeClock.now();
+    const state = processClockTick(get().state, nowMs);
+    set({ state: { ...state, developmentRun: undefined }, nowMs });
+    scheduleSave(get, set, true);
   },
 
   cmdDismissOfflineSummary: () => {

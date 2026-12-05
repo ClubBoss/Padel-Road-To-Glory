@@ -33,6 +33,7 @@ const weighted = (stats: Readonly<PrimaryAxes>, w: PrimaryAxes) =>
 export interface PracticeMatch {
   readonly seed: string;
   readonly plan?: MatchPlan;
+  readonly tacticalShift?: MatchPlan;
   readonly playerName: string;
   readonly partnerName: string;
   readonly playerSide: AthleteState['preferredSide'];
@@ -48,7 +49,7 @@ export function initialPracticeScore(): MatchScoreState {
 }
 
 /** An isolated, non-rewarding short set. Never writes career state or grants XP. */
-export function simulatePracticeMatch(state: AthleteState, seed: string, opponent?: { name: string; axes: Readonly<PrimaryAxes> }, plan: MatchPlan = 'balanced'): PracticeMatch {
+export function simulatePracticeMatch(state: AthleteState, seed: string, opponent?: { name: string; axes: Readonly<PrimaryAxes> }, plan: MatchPlan = 'balanced', tacticalShift?: MatchPlan): PracticeMatch {
   const rng = new Mulberry32Rng(seed);
   const traceRng = new Mulberry32Rng(seed + ':trace');
   const openingRng = new Mulberry32Rng(seed + ':return-v1');
@@ -76,7 +77,8 @@ export function simulatePracticeMatch(state: AthleteState, seed: string, opponen
     const index = events.length;
     const tie = gp === 4 && go === 4;
     const servingPair = tie ? tiebreakServer(server, p + o) : server;
-    const planned = chooseRallyContext(rng, plan);
+    const pointPlan = gp + go >= 2 ? tacticalShift ?? plan : plan;
+    const planned = chooseRallyContext(rng, pointPlan);
     const fatigue = index / 95 * (1 + (racket?.fatiguePerMatchMod ?? 0) / 20);
     // Errors are an actual outcome branch, not a decorative label after selecting a winner.
     const effectiveControl = (state.axes.control + equipment.control + condition) * 0.55 + partner.axes.control * 0.45;
@@ -105,8 +107,8 @@ export function simulatePracticeMatch(state: AthleteState, seed: string, opponen
       - weighted(rivals, { power: weights.agility, agility: weights.power, control: weights.control }) + (chemistry - 45) / 65 + (natural ? 0.15 : -0.35);
     if (context === 'serve') advantage += servingPair === 'player_pair' ? 1.2 : -1.2;
     // Attack challenges opponent coverage; retrieval challenges opponent power.
-    if (plan === 'net_pressure') advantage += a === 'power' ? 0.25 : -0.15;
-    if (plan === 'patient_defense') advantage += a === 'agility' ? 0.25 : -0.15;
+    if (pointPlan === 'net_pressure') advantage += a === 'power' ? 0.25 : -0.15;
+    if (pointPlan === 'patient_defense') advantage += a === 'agility' ? 0.25 : -0.15;
     if(returnSetup) advantage+=returnSetupAdvantage(returnSetup);
     let coordination: PartnerCoordinationEvent | undefined;
     if (!forcedWinner && ['lob', 'glass_return', 'volley'].includes(context)) {
@@ -172,7 +174,7 @@ export function simulatePracticeMatch(state: AthleteState, seed: string, opponen
       ...(coordination ? { coordination } : {}),
     });
   }
-  return { seed, plan, playerName: state.athleteName, partnerName: partner.name,
+  return { seed, plan, ...(tacticalShift ? { tacticalShift } : {}), playerName: state.athleteName, partnerName: partner.name,
     playerSide: state.preferredSide, opponentName: opponent?.name ?? 'Municipal rivals', events, winner,
     finalScore: events[events.length - 1]!.scoreAfter };
 }

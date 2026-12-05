@@ -60,7 +60,22 @@ try {
     await newcomer.getByTestId('primary-action-cta').getByText('Explore court').waitFor();
     await newcomer.screenshot({path:evidence+'/00-training-first-choice.png',fullPage:true});
     await newcomer.getByTestId('primary-action-cta').click();
-    await newcomer.getByTestId('start-career-fixture').click();
+    await newcomer.getByTestId('start-tactical-fixture').click();
+    await newcomer.getByTestId('practice-match').waitFor();
+    await newcomer.reload({ waitUntil: 'networkidle' });
+    await newcomer.locator('nav[aria-label="Primary navigation"]').getByRole('button', { name: /Court/i }).click();
+    await newcomer.getByRole('button', { name: 'Resume changeover fixture' }).click();
+    await newcomer.getByRole('button', { name: 'Pause', exact: true }).click();
+    const decision = newcomer.getByTestId('tactical-changeover');
+    for (let point = 0; point < 14 && !await decision.isVisible(); point++) {
+      await newcomer.getByRole('button', { name: 'Next point', exact: true }).click();
+    }
+    await newcomer.getByRole('heading', { name: 'Neighborhood Open', exact: true }).waitFor();
+    const choiceBox = await decision.getByRole('button', { name: /Defend deep/ }).boundingBox();
+    assert.ok(choiceBox && choiceBox.y + choiceBox.height < 788, 'Changeover decisions stay above the bottom dock');
+    await newcomer.screenshot({ path: evidence + '/w14-league-decision-393.png' });
+    await decision.getByRole('button', { name: /Defend deep/ }).click();
+    await newcomer.getByText(/Then patient defense/).waitFor();
     await newcomer.getByRole('button',{name:'See result',exact:true}).click();
     await newcomer.getByTestId('career-receipt').waitFor();
     await newcomer.screenshot({path:evidence+'/00-first-competitive-result.png',fullPage:true});
@@ -84,6 +99,65 @@ try {
     assert.equal(await newcomer.getByTestId('life-opportunity').count(),0);
     console.log('First-session and persistent optional life choice passed without skipping discovery.');
   } finally {await newcomer.close();}
+  const outgoing = await browser.newPage({ viewport: { width: 393, height: 852 } });
+  const returning = await browser.newPage({ viewport: { width: 393, height: 852 } });
+  try {
+    const url = process.env.SMOKE_URL ?? 'http://127.0.0.1:4173';
+    const key = 'padel_road_to_glory_save_v1';
+    const careerEpoch = new Date(1765001300039);
+    await outgoing.clock.install({ time: careerEpoch });
+    await outgoing.goto(url, { waitUntil: 'networkidle' });
+    await outgoing.clock.setFixedTime(careerEpoch);
+    await outgoing.locator('[data-start="true"]').click();
+    await outgoing.getByTestId('home-alternative-train_wall_drills').click();
+    await outgoing.clock.setSystemTime(new Date(careerEpoch.getTime() + 20_000));
+    await outgoing.clock.resume();
+    const nav = outgoing.locator('nav[aria-label="Primary navigation"]');
+    await nav.getByRole('button', { name: /Court/i }).click();
+    for (let ordinal = 0; ordinal < 3; ordinal++) {
+      await outgoing.getByTestId('start-career-fixture').click();
+      await outgoing.getByRole('button', { name: 'See result', exact: true }).click();
+      await outgoing.getByTestId('career-receipt').waitFor();
+      await outgoing.getByRole('button', { name: 'Formation', exact: true }).click();
+    }
+    const sponsor = outgoing.getByTestId('sponsorship');
+    await sponsor.locator('summary').click();
+    await sponsor.getByRole('button', { name: /Sign local sponsor/ }).click();
+    await sponsor.getByText('0/3 installments paid.').waitFor();
+    await outgoing.screenshot({ path: evidence + '/w14-earned-sponsor-393.png' });
+    await nav.getByRole('button', { name: /Town/i }).click();
+    await outgoing.getByRole('tab', { name: /Pro & Room Shop/ }).click();
+    const filmDesk = outgoing.getByTestId('shop-item-desk_film_station');
+    await filmDesk.getByRole('button', { name: /Order Secondhand Film Station/ }).click();
+    await outgoing.clock.fastForward(15_000);
+    await outgoing.waitForFunction(key => JSON.parse(localStorage.getItem(key))?.state?.equippedItems?.desk === 'desk_film_station', key);
+    await nav.getByRole('button', { name: /Home/i }).click();
+    const programs = outgoing.getByTestId('development-programs');
+    await programs.locator('summary').click();
+    await programs.getByRole('button', { name: /Placement film/ }).click();
+    await outgoing.waitForFunction(key => JSON.parse(localStorage.getItem(key))?.state?.developmentRun?.id === 'placement', key);
+    await outgoing.screenshot({ path: evidence + '/w14-development-start-393.png' });
+    const raw = await outgoing.evaluate(key => localStorage.getItem(key), key);
+    await outgoing.close();
+    await returning.clock.install({ time: new Date(JSON.parse(raw).savedAtMs + 48 * 3600_000) });
+    await returning.addInitScript(({ key, raw }) => {
+      if (!localStorage.getItem(key)) localStorage.setItem(key, raw);
+    }, { key, raw });
+    await returning.goto(url, { waitUntil: 'networkidle' });
+    await returning.getByRole('region', { name: 'Offline summary' }).getByText(/Placement film finished/).waitFor();
+    await returning.screenshot({ path: evidence + '/w14-development-return-393.png' });
+    const read = () => returning.evaluate(key => JSON.parse(localStorage.getItem(key)).state, key);
+    await returning.waitForFunction(key => JSON.parse(localStorage.getItem(key))?.state?.lastDevelopment?.id === 'placement', key);
+    const settled = await read();
+    assert.equal(settled.developmentRun, undefined);
+    assert.equal(settled.lastDevelopment.xp, 18);
+    assert.equal(settled.sponsorship.paidInstallments, 3);
+    assert.equal(settled.economy.cashCents - JSON.parse(raw).state.economy.cashCents, 3600);
+    await returning.reload({ waitUntil: 'networkidle' });
+    assert.deepEqual((await read()).skills, settled.skills);
+  } finally {
+    await Promise.all([outgoing.close(), returning.close()]);
+  }
   const worker = await browser.newPage({ viewport:{ width:393, height:852 } });
   try {
     await worker.clock.install();
@@ -117,7 +191,7 @@ try {
     await homes.click();
     const studio = lifestyle.getByTestId('move-home-rental');
     const loft = lifestyle.getByTestId('move-home-loft');
-    assert.equal(await studio.isDisabled(), true);
+    assert.equal(await studio.isDisabled(), false);
     assert.equal(await loft.isDisabled(), true);
     await lifestyle.screenshot({ path:evidence+'/w09-home-choice-393.png' });
     await lifestyle.getByRole('button', { name:'Close Next Kit & Home Upgrade' }).click();
@@ -252,6 +326,16 @@ try {
   assert.equal(await page.getByTestId('rally-court').locator('animateMotion').count(),0);
   await page.getByRole('button', { name:'Formation', exact:true }).click();
   await page.emulateMedia({ reducedMotion:'no-preference' });
+  await page.getByTestId('start-tactical-practice').click();
+  await page.getByRole('button', { name: 'Pause', exact: true }).click();
+  const changeover = page.getByTestId('tactical-changeover');
+  for (let point = 0; point < 14 && !await changeover.isVisible(); point++) {
+    await page.getByRole('button', { name: 'Next point', exact: true }).click();
+  }
+  await changeover.getByRole('button', { name: /Defend deep/ }).click();
+  await page.getByText(/Then patient defense/).waitFor();
+  await page.screenshot({ path: evidence + '/w14-tactical-practice-393.png' });
+  await page.getByRole('button', { name: 'Formation', exact: true }).click();
   await page.getByTestId('start-practice-match').click();
   const match = page.getByTestId('practice-match');
   await match.waitFor();

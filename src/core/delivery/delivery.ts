@@ -32,7 +32,7 @@ export function canOrderEquipment(
   if (activeSameSlot) {
     return { allowed: false, reason: 'Another delivery for this slot is already in transit.' };
   }
-  const afford = canAffordOrdinaryPurchase(state.economy, item.priceCents, true);
+  const afford = canAffordOrdinaryPurchase(state.economy, item.priceCents);
   if (!afford.allowed) {
     return { allowed: false, reason: afford.reason };
   }
@@ -53,7 +53,7 @@ export function orderEquipment(
   const orderId = `ord_${item.id}_${nowMs}_${state.deliveries.length + 1}`;
   const txId = `tx_order_${orderId}`;
 
-  const debited = debitCash(state.economy, item.priceCents, txId, true);
+  const debited = debitCash(state.economy, item.priceCents, txId);
   if (!debited.applied) {
     return { state, error: debited.error ?? 'Could not debit purchase.' };
   }

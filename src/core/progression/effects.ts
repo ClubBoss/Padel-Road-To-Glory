@@ -117,6 +117,14 @@ export function previewEquipmentInstall(
     }
   }
 
+  const currentReviewXp = EQUIPMENT_CATALOG[state.equippedItems[candidate.slot]]?.modifiers.coachingReviewXp ?? 0;
+  const candidateReviewXp = candidate.modifiers.coachingReviewXp ?? 0;
+  if (currentReviewXp !== candidateReviewXp) {
+    const delta = candidateReviewXp - currentReviewXp;
+    lines.push({ label: 'XP per coaching review', currentDisplay: fmtSigned(currentReviewXp),
+      nextDisplay: fmtSigned(candidateReviewXp), deltaDisplay: fmtSigned(delta), isTradeoffNegative: delta < 0 });
+  }
+
   // 2. Room & Career modifier deltas
   const before = getEquipmentAggregateEffects(state.equippedItems);
   const after = getEquipmentAggregateEffects({

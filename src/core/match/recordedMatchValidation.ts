@@ -14,6 +14,7 @@ export function validRecordedMatch(m:PracticeMatch):boolean{
         && typeof e.commentary === 'string' && typeof e.shotType === 'string'
         && ['player_pair', 'opponent_pair'].includes(e.winningPair))) return false;
     if (m.plan !== undefined && !['balanced', 'net_pressure', 'patient_defense'].includes(m.plan)) return false;
+    if (m.tacticalShift !== undefined && !['balanced', 'net_pressure', 'patient_defense'].includes(m.tacticalShift)) return false;
     for (const event of m.events) {
       if (event.learningContext !== undefined && (!isLearningContext(event.learningContext) || event.shotType === 'unforced_error')) return false;
       if(event.returnSetup!==undefined && (!event.learningContext || event.learningContext==='serve' || (!validReturnSetup(event.returnSetup,event.rally)||!validOpeningTransition(event.returnSetup,event.rally,event.learningContext)))) return false;
