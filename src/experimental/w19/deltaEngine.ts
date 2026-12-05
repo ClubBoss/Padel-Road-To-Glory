@@ -72,6 +72,57 @@ const EDITIONS = {
   overhead: { name: 'Overhead Carbon', racket: 'racket_heavy_power', axes: { power: 1.2, agility: -0.5, control: -0.35 } },
 } as const;
 export const DELTA_EDITIONS = ['placement', 'overhead'] as const;
+export const DELTA_TOUR_FORMATS = ['styles', 'mastery'] as const;
+export type DeltaTourFormat = typeof DELTA_TOUR_FORMATS[number];
+export interface DeltaTourRound {
+  event: DeltaArenaEvent;
+  tactic: MatchPlan;
+  seq: number;
+}
+export interface DeltaTourState {
+  completed: Record<DeltaTourFormat, number>;
+  active?: { format: DeltaTourFormat; rounds: DeltaTourRound[] };
+}
+export const DELTA_COACH_COST_CENTS = 2500;
+const CUP_STYLE_PLAN: Record<DeltaArenaEvent, MatchPlan> = {
+  glass: 'patient_defense', overhead: 'net_pressure', precision: 'balanced',
+};
+/** A featured cup changes each completed Styles circuit. Its usual tactic is
+ * excluded only from the optional series score, never from normal match play. */
+export function deltaTourFeatured(tour: DeltaTourState): { event: DeltaArenaEvent; usualPlan: MatchPlan } {
+  const event = DELTA_ARENA_EVENTS[tour.completed.styles % DELTA_ARENA_EVENTS.length]!;
+  return { event, usualPlan: CUP_STYLE_PLAN[event] };
+}
+export function deltaTourUnlocked(s: DeltaState): boolean {
+  return s.cleared === FRONTIERS.length && DELTA_ARENA_EVENTS.every(event => s.arenaMedals?.includes(event));
+}
+export function startDeltaTour(s: DeltaState, format: DeltaTourFormat): DeltaState {
+  if (!deltaTourUnlocked(s) || s.draft || s.tour?.active || !DELTA_TOUR_FORMATS.includes(format)) return s;
+  const completed = s.tour?.completed ?? { styles: 0, mastery: 0 };
+  return { ...s, tour: { completed, active: { format, rounds: [] } } };
+}
+export function cancelDeltaTour(s: DeltaState): DeltaState {
+  if (!s.tour?.active || s.draft) return s;
+  return { ...s, tour: { completed: s.tour.completed } };
+}
+function recordDeltaTour(s: DeltaState, e: DeltaEncounter, match: PracticeMatch): DeltaTourState | undefined {
+  const tour = s.tour;
+  const active = tour?.active;
+  const event = e.arenaEvent;
+  const tactic = match.tacticalShift ?? match.plan;
+  if (!tour || !active || !event || !tactic || !DELTA_PLANS.includes(tactic) ||
+      match.winner !== 'player_pair' || active.rounds.some(round => round.event === event)) return tour;
+  if (active.format === 'mastery' && !deltaCupObjective(event, match, DELTA_ARENA_OBJECTIVE_VERSION).achieved) return tour;
+  if (active.format === 'styles') {
+    const featured = deltaTourFeatured(tour);
+    if (active.rounds.some(round => round.tactic === tactic) || (event === featured.event && tactic === featured.usualPlan)) return tour;
+  }
+  const rounds = [...active.rounds, { event, tactic, seq: e.seq }];
+  if (rounds.length === DELTA_ARENA_EVENTS.length) {
+    return { completed: { ...tour.completed, [active.format]: tour.completed[active.format] + 1 } };
+  }
+  return { ...tour, active: { ...active, rounds } };
+}
 export const deltaEditionName = (edition: DeltaEdition) => EDITIONS[edition].name;
 export const DELTA_TIER_ENTRY_CENTS = 9_000;
 export const DELTA_TIER_MAX = 12;
@@ -123,6 +174,7 @@ export interface DeltaState {
   titles: number;
   arenaMedals?: DeltaArenaEvent[];
   arenaMastery?: DeltaArenaEvent[];
+  tour?: DeltaTourState;
   bankCents: number;
   incomeRemainder: number;
   managerAutoCollect: boolean;
@@ -353,6 +405,13 @@ export function startDeltaTraining(s: DeltaState, axis: PrimaryAxisId): DeltaSta
   if (!s.cleared || s.training || s.preparedAxis || s.draft) return s;
   return { ...s, training: { axis, remainingMs: 60_000 } };
 }
+/** Earned-cash alternative to the free 60-second drill. Same temporary bonus,
+ * no stacking or XP grant; never required to enter a match. */
+export function buyDeltaCoaching(s: DeltaState, axis: PrimaryAxisId): DeltaState {
+  if (!deltaTourUnlocked(s) || s.draft || s.training || s.preparedAxis || !DELTA_AXES.includes(axis)) return s;
+  const paid = changeCash(s, DELTA_COACH_COST_CENTS, 'coach-preparation', true);
+  return paid === s ? s : { ...paid, preparedAxis: axis };
+}
 export function pauseDeltaStudy(s: DeltaState): DeltaState {
   return s.study ? { ...s, study: { ...s.study, paused: !s.study.paused } } : s;
 }
@@ -389,7 +448,7 @@ export function switchDeltaPartner(s: DeltaState, id: string): DeltaState {
   return { ...s, trialPartner: undefined, athlete: { ...s.athlete, selectedPartnerId: id } };
 }
 export function deltaChapterCount(s: DeltaState): number {
-  return 1 + Number(s.wins > 0) + Number(s.cleared > 0) + Number(s.cleared > 1) + Number(s.cleared > 2) + Number(s.cleared > 3);
+  return 1 + Number(s.wins > 0) + Number(s.cleared > 0) + Number(s.cleared > 1) + Number(s.cleared > 2) + Number(s.cleared > 3) + Number(deltaTourUnlocked(s));
 }
 export const DELTA_CHAPTERS = [
   { title: 'The borrowed racket', ruTitle: 'Одолженная ракетка',
@@ -416,6 +475,10 @@ export const DELTA_CHAPTERS = [
     text: 'Your name is on the club wall now. Elena smiles at the old racket: it brought you here, but the career is yours. The Glass, Overhead and Precision Cups invite you to keep testing your partnership and style. Earn each trophy in your own way.',
     ruText: 'Теперь твоё имя на стене клуба. Елена улыбается, глядя на старую ракетку: она привела тебя сюда, но карьера принадлежит тебе. Кубки стекла, атак сверху и точности ждут новых испытаний. Завоюй каждый трофей по-своему.',
     next: 'Choose your next Arena challenge.', ruNext: 'Выбери следующее испытание Арены.' },
+  { title: 'An open calendar', ruTitle: 'Открытый календарь',
+    text: 'With all three cups on your shelf, Elena offers you an open invitation. "Try a new tactical route, or master every cup in one tour. You keep every trophy you have earned. The next season is your choice."',
+    ruText: 'Когда все три кубка стоят на полке, Елена предлагает открытое приглашение: «Испытай новый тактический путь или стань мастером всех кубков за один тур. Все твои награды остаются с тобой. Следующий сезон — твой выбор».',
+    next: 'Choose an optional Arena tour.', ruNext: 'Выбери необязательный тур Арены.' },
 ] as const;
 export function dismissDeltaChapter(s: DeltaState): DeltaState {
   return { ...s, seenChapters: Math.min(deltaChapterCount(s), s.seenChapters + 1) };
@@ -459,6 +522,7 @@ function settleEncounter(s: DeltaState, e: DeltaEncounter, match: PracticeMatch)
     cleared: s.cleared + Number(advanced), titles: s.titles + Number(e.champion && won),
     ...(e.arenaEvent && won ? { arenaMedals: [...new Set([...(s.arenaMedals ?? []), e.arenaEvent])] } : {}),
     ...(e.arenaEvent && mastered ? { arenaMastery: [...(s.arenaMastery ?? []), e.arenaEvent] } : {}),
+    ...(s.tour ? { tour: recordDeltaTour(s, e, match) } : {}),
     xp: s.xp + xp, draft: null,
     ...(!e.champion && s.trialPartner ? { trialPartner: undefined } : {}),
     ...(s.preparedAxis ? { preparedAxis: undefined } : {}),
