@@ -2,6 +2,7 @@ import {
   AlertCircle,
   BookOpen,
   Compass,
+  HeartPulse,
   ListPlus,
   ShoppingBag,
   Sparkles,
@@ -10,6 +11,8 @@ import {
   X,
 } from 'lucide-react';
 import { availableRoutines } from '../../../core/progression/routines';
+import { quickRecoveryPlan } from '../../../core/progression/preparation';
+import { getNextImprovementPreview } from '../../../core/progression/effects';
 import { useGameStore } from '../../../application/store/gameStore';
 import { ACTIVITIES_CATALOG } from '../../../content/catalogs/gameCatalog';
 import {
@@ -26,6 +29,13 @@ interface HomeActionDockProps {
   onOpenFieldNotes: () => void;
 }
 
+function busyActivityVerb(category?: string): string {
+  if (category === 'training') return 'training';
+  if (category === 'work') return 'working';
+  if (category === 'rest' || category === 'food') return 'recharging';
+  return 'on the go';
+}
+
 export function HomeActionDock({
   onOpenActions,
   onOpenUpgrade,
@@ -36,16 +46,30 @@ export function HomeActionDock({
   const nowMs = useGameStore((s) => s.nowMs);
   const setActiveTab = useGameStore((s) => s.setActiveTab);
   const cmdStartActivity = useGameStore((s) => s.cmdStartActivity);
-  const cmdStartRoutine = useGameStore(s => s.cmdStartRoutine);
-  const cmdStartPreparation = useGameStore(s => s.cmdStartPreparation);
+  const cmdStartRoutine = useGameStore((s) => s.cmdStartRoutine);
+  const cmdStartPreparation = useGameStore((s) => s.cmdStartPreparation);
+  const cmdStartQuickRecovery = useGameStore((s) => s.cmdStartQuickRecovery);
   const cmdRemoveQueuedActivity = useGameStore((s) => s.cmdRemoveQueuedActivity);
   const cmdDismissStoppedQueueNotice = useGameStore((s) => s.cmdDismissStoppedQueueNotice);
 
   const isBusy = Boolean(state.activeActivity);
+  const activeDef = state.activeActivity
+    ? ACTIVITIES_CATALOG[state.activeActivity.activityId]
+    : null;
   const primary = selectPrimaryRecommendation(state, nowMs);
-  const busyOptions = selectBusyManagementRecommendations(state).filter(option => option.id !== 'plan_queue');
+  const busyOptions = selectBusyManagementRecommendations(state).filter(
+    (option) => option.id !== 'plan_queue',
+  );
   const alternatives = selectIdleAlternatives(state, primary);
   const routines = availableRoutines(state);
+  const quickRecovery = !isBusy ? quickRecoveryPlan(state, nowMs) : undefined;
+  const showQuickRecovery =
+    Boolean(quickRecovery && quickRecovery.activities.length >= 2) &&
+    ['recover_energy', 'flush_fatigue', 'refuel_home', 'legal_recovery_fallback'].includes(
+      primary.id,
+    ) &&
+    !alternatives.some((a) => a.id === 'fresh_preparation');
+  const nextGear = !isBusy ? getNextImprovementPreview(state) : null;
 
   const runCommand = (cmd: RecommendationCommand) => {
     switch (cmd.type) {
@@ -89,7 +113,7 @@ export function HomeActionDock({
             <AlertCircle className="w-4 h-4 text-[#E37A74] shrink-0 mt-0.5" aria-hidden="true" />
             <div className="min-w-0">
               <div className="font-semibold text-[#F5EFE6]">
-                Queue paused: {state.stoppedQueueNotice.activityName}
+                Plan paused: {state.stoppedQueueNotice.activityName}
               </div>
               <div className="text-[11px] text-[#C6BCB0] leading-snug">
                 {state.stoppedQueueNotice.reason}
@@ -108,7 +132,7 @@ export function HomeActionDock({
       )}
 
       {!isBusy ? (
-        /* IDLE: Single Clear Primary Recommended Action + Quick Secondary Row */
+        /* IDLE: Clear Cozy Opportunity + Expressive Alternatives */
         <div className="rounded-xl padel-panel border p-3 flex flex-col gap-2.5">
           <div className="home-next-title">
             <h2>{primary.title}</h2>
@@ -120,7 +144,11 @@ export function HomeActionDock({
               type="button"
               data-testid="primary-action-cta"
               onClick={() => runCommand(primary.command)}
-              className="flex-1 min-h-[46px] px-4 rounded-xl bg-[#E8A449] hover:bg-[#F2B560] active:scale-[0.99] text-[#14131A] text-sm font-bold transition-all"
+              className={`flex-1 min-h-[46px] px-4 rounded-xl active:scale-[0.99] text-[#14131A] text-sm font-bold transition-all ${
+                primary.id === 'first_league_opportunity' || primary.id === 'league_fixture'
+                  ? 'bg-[#62BF94] hover:bg-[#73CFA3]'
+                  : 'bg-[#E8A449] hover:bg-[#F2B560]'
+              }`}
             >
               {primary.ctaLabel}
             </button>
@@ -136,29 +164,76 @@ export function HomeActionDock({
             </button>
           </div>
 
+          {/* 1-Tap Cozy Recovery whenever 2+ free recovery steps are needed */}
+          {showQuickRecovery && quickRecovery && (
+            <button
+              type="button"
+              data-testid="home-quick-recovery"
+              onClick={cmdStartQuickRecovery}
+              className="min-h-[44px] w-full rounded-xl bg-[#182B25] hover:bg-[#1F3830] border border-[#62BF94]/45 px-3 py-2 text-left flex items-center justify-between gap-2 transition-colors"
+            >
+              <span className="flex items-center gap-2 min-w-0">
+                <HeartPulse className="w-4 h-4 text-[#62BF94] shrink-0" aria-hidden="true" />
+                <span className="min-w-0">
+                  <span className="block text-xs font-bold text-[#F5EFE6]">
+                    Freshen up in one tap · {quickRecovery.seconds}s
+                  </span>
+                  <span className="block text-[11px] text-[#B8DFCE] truncate">
+                    {quickRecovery.activities
+                      .map((id) => ACTIVITIES_CATALOG[id]?.shortLabel ?? id)
+                      .join(' → ')}{' '}
+                    · Free
+                  </span>
+                </span>
+              </span>
+              <span className="text-xs font-bold text-[#62BF94] shrink-0">Go</span>
+            </button>
+          )}
+
           {alternatives.length > 0 && (
-            <div className="flex flex-col gap-1.5">
-              <div className="grid grid-cols-2 gap-1.5">
-                {alternatives.map(option => (
-                  <button key={option.id} type="button" data-testid={`home-alternative-${option.id}`}
+            <div className="grid grid-cols-2 gap-1.5">
+              {alternatives.map((option) => {
+                const isCourtHighlight =
+                  option.id === 'train_wall_drills' && state.league.totalPlayed === 0;
+                return (
+                  <button
+                    key={option.id}
+                    type="button"
+                    data-testid={`home-alternative-${option.id}`}
                     onClick={() => runCommand(option.command)}
-                    className="min-h-[44px] rounded-xl px-2.5 py-1.5 border border-[#FFE8C8]/15 bg-[#171521] hover:border-[#E8A449]/45 text-left transition-colors">
-                    <div className="text-xs font-semibold text-[#F5EFE6]">{option.label}</div>
+                    className={`min-h-[44px] rounded-xl px-2.5 py-1.5 border text-left transition-colors ${
+                      isCourtHighlight
+                        ? 'border-[#62BF94]/50 bg-[#152520] hover:border-[#62BF94]'
+                        : 'border-[#FFE8C8]/15 bg-[#171521] hover:border-[#E8A449]/45'
+                    }`}
+                  >
+                    <div
+                      className={`text-xs font-semibold ${
+                        isCourtHighlight ? 'text-[#8EE0B7]' : 'text-[#F5EFE6]'
+                      }`}
+                    >
+                      {option.label}
+                    </div>
                     <div className="text-[11px] text-[#B5ABA0]">{option.detail}</div>
                   </button>
-                ))}
-              </div>
+                );
+              })}
             </div>
           )}
+
           <div className="grid grid-cols-3 gap-1.5 pt-0.5">
             <button
               type="button"
               data-testid="home-quick-upgrade"
               onClick={onOpenUpgrade}
-              className="min-h-[44px] px-2 rounded-xl bg-[#14121D] hover:bg-[#231F33] border border-[#FFE8C8]/10 text-[11px] font-semibold text-[#D4C9BC] inline-flex items-center justify-center gap-1.5"
+              className={`min-h-[44px] px-2 rounded-xl border text-[11px] font-semibold inline-flex items-center justify-center gap-1.5 transition-colors ${
+                nextGear?.canOrderNow
+                  ? 'bg-[#211E17] hover:bg-[#2C271E] border-[#E8A449]/45 text-[#F7D496]'
+                  : 'bg-[#14121D] hover:bg-[#231F33] border-[#FFE8C8]/10 text-[#D4C9BC]'
+              }`}
             >
               <ShoppingBag className="w-3.5 h-3.5 text-[#E8A449] shrink-0" aria-hidden="true" />
-              <span className="truncate">Gear</span>
+              <span className="truncate">{nextGear?.canOrderNow ? 'Gear!' : 'Gear'}</span>
             </button>
             <button
               type="button"
@@ -181,63 +256,66 @@ export function HomeActionDock({
           </div>
         </div>
       ) : (
-        /* BUSY: Up Next Queue Strip + >= 3 Useful Management Actions While Busy */
+        /* BUSY: Relaxed Career Exploration First; Optional Queue Tucked Quietly */
         <div className="rounded-xl padel-panel border p-3 flex flex-col gap-2.5">
-          {/* Up Next Queue Strip */}
-          <div className="flex flex-col gap-1.5">
-            <div className="flex items-center justify-between text-[11px]">
-              <span className="font-semibold uppercase tracking-wider text-[#9A9086]">
-                Up Next Queue ({state.activityQueue.length}/2)
-              </span>
-              <button
-                type="button"
-                data-testid="open-actions-sheet"
-                onClick={onOpenActions}
-                className="min-h-[44px] px-2 text-[#E8A449] font-semibold hover:underline"
-              >
-                {state.activityQueue.length >= 2 ? 'Edit Queue' : '+ Add Next'}
-              </button>
-            </div>
-
-            {state.activityQueue.length > 0 && (
-              <div className="flex flex-col gap-1.5">
-                {state.activityQueue.map((q, idx) => {
-                  const act = ACTIVITIES_CATALOG[q.activityId];
-                  return (
-                    <div
-                      key={q.queueItemId}
-                      className="rounded-xl bg-[#13111B] border border-[#FFE8C8]/10 px-3 py-1.5 flex items-center justify-between gap-2 text-xs"
-                    >
-                      <span className="text-[#F5EFE6] truncate">
-                        <span className="font-mono-nums text-[#E8A449] mr-1.5">{idx + 1}.</span>
-                        {act?.name ?? q.activityId}
-                      </span>
-                      <button
-                        type="button"
-                        onClick={() => cmdRemoveQueuedActivity(q.queueItemId)}
-                        aria-label={`Remove ${act?.name ?? q.activityId} from queue`}
-                        className="min-w-[44px] min-h-[44px] rounded-lg flex items-center justify-center text-[#9A9086] hover:text-[#E37A74]"
-                      >
-                        <Trash2 className="w-3.5 h-3.5" aria-hidden="true" />
-                      </button>
-                    </div>
-                  );
-                })}
-              </div>
-            )}
+          <div className="flex items-center justify-between gap-2 text-xs">
+            <span className="font-semibold text-[#E6DDD2] truncate">
+              {state.activityQueue.length > 0
+                ? `Up next (${state.activityQueue.length}/2)`
+                : `While ${state.athleteName} is ${busyActivityVerb(activeDef?.category)}...`}
+            </span>
+            <button
+              type="button"
+              data-testid="open-actions-sheet"
+              onClick={onOpenActions}
+              className="min-h-[44px] px-2 text-[11px] text-[#E8A449] font-semibold hover:underline shrink-0"
+            >
+              {state.activityQueue.length >= 2
+                ? 'Edit plan'
+                : state.activityQueue.length > 0
+                  ? '+ Add another'
+                  : 'Plan next'}
+            </button>
           </div>
 
-          {/* Queue entry is already in the header. */}
+          {state.activityQueue.length > 0 && (
+            <div className="flex flex-col gap-1.5 -mt-1">
+              {state.activityQueue.map((q, idx) => {
+                const act = ACTIVITIES_CATALOG[q.activityId];
+                return (
+                  <div
+                    key={q.queueItemId}
+                    className="rounded-xl bg-[#13111B] border border-[#FFE8C8]/10 px-3 py-1 flex items-center justify-between gap-2 text-xs"
+                  >
+                    <span className="text-[#F5EFE6] truncate">
+                      <span className="font-mono-nums text-[#E8A449] mr-1.5">{idx + 1}.</span>
+                      {act?.name ?? q.activityId}
+                    </span>
+                    <button
+                      type="button"
+                      onClick={() => cmdRemoveQueuedActivity(q.queueItemId)}
+                      aria-label={`Remove ${act?.name ?? q.activityId} from queue`}
+                      className="min-w-[44px] min-h-[44px] rounded-lg flex items-center justify-center text-[#9A9086] hover:text-[#E37A74]"
+                    >
+                      <Trash2 className="w-3.5 h-3.5" aria-hidden="true" />
+                    </button>
+                  </div>
+                );
+              })}
+            </div>
+          )}
+
+          {/* Enjoyable career moments while your athlete works/trains */}
           <div className="grid grid-cols-2 gap-2">
             {busyOptions.map((opt) => {
               const Icon =
                 opt.id === 'preview_upgrade'
-                    ? ShoppingBag
-                    : opt.id === 'goals_check'
-                      ? Target
-                      : opt.id === 'athlete_axes'
-                        ? Sparkles
-                        : Compass;
+                  ? ShoppingBag
+                  : opt.id === 'goals_check'
+                    ? Target
+                    : opt.id === 'athlete_axes'
+                      ? Sparkles
+                      : Compass;
               return (
                 <button
                   key={opt.id}
@@ -257,13 +335,34 @@ export function HomeActionDock({
           </div>
         </div>
       )}
+
       {routines.length > 0 && !isBusy && state.activityQueue.length === 0 && (
         <details className="rounded-xl padel-panel border px-3 py-2" data-testid="earned-routines">
-          <summary className="cursor-pointer min-h-[44px] text-sm font-semibold text-[#F5EFE6]">Routines <span className="text-xs text-[#62BF94]">Unlocked</span></summary>
-          <p className="text-xs text-[#B5ABA0] mb-2">One recovery, one free meal and one drill or shift. Stops after three activities or if requirements fail. No automatic spending.</p>
+          <summary className="cursor-pointer min-h-[44px] flex items-center justify-between text-sm font-semibold text-[#F5EFE6]">
+            <span>Saved routines</span>
+            <span className="text-xs text-[#62BF94]">1-tap combos</span>
+          </summary>
+          <p className="text-xs text-[#B5ABA0] mb-2">
+            Rest, eat, and train or work in one tap. Always free and stops cleanly after 3 steps.
+          </p>
           <div className="grid grid-cols-3 gap-1.5">
-            {routines.map(r => <button type="button" key={r.id} data-testid={'routine-' + r.id} onClick={() => cmdStartRoutine(r.id)}
-              className="min-h-[44px] rounded-lg padel-control text-xs font-bold text-[#F5EFE6]">{r.id === 'technical' ? 'Technique' : r.id === 'power' ? 'Power' : r.id === 'workday' ? 'Workday' : 'Agility'}</button>)}
+            {routines.map((r) => (
+              <button
+                type="button"
+                key={r.id}
+                data-testid={'routine-' + r.id}
+                onClick={() => cmdStartRoutine(r.id)}
+                className="min-h-[44px] rounded-lg padel-control text-xs font-bold text-[#F5EFE6]"
+              >
+                {r.id === 'technical'
+                  ? 'Technique'
+                  : r.id === 'power'
+                    ? 'Power'
+                    : r.id === 'workday'
+                      ? 'Workday'
+                      : 'Agility'}
+              </button>
+            ))}
           </div>
         </details>
       )}

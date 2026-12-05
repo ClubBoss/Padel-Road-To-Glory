@@ -1,5 +1,5 @@
 import { useEffect, useLayoutEffect, useRef, useState } from 'react';
-import { Flame, Info, Play, Pause, Shield, SkipForward, Sparkles, Compass, Trophy } from 'lucide-react';
+import { ArrowRight, Flame, Info, Play, Pause, Shield, SkipForward, Sparkles, Compass, Trophy, Volume2, VolumeX } from 'lucide-react';
 import { soundFx } from '../../adapters/audio/soundFx';
 import { formatCashCents } from '../../core/economy/ledger';
 import { advancePlaybackPoint, highlightPoints, nextPlaybackPoint } from '../../core/match/highlights';
@@ -86,10 +86,19 @@ function describeStrokeLine(
   }
 }
 
+export interface PostMatchNextStep {
+  label: string;
+  detail: string;
+  tone: 'emerald' | 'amber' | 'gold';
+  onAction: () => void;
+}
+
 export function PracticeMatchView({
   match,
   kitStage,
   reducedMotion,
+  muted,
+  onToggleMute,
   onClose,
   receipt,
   cupReceipt,
@@ -97,10 +106,13 @@ export function PracticeMatchView({
   fixturePreview,
   athleteAxes,
   rivalAxes,
+  nextStep,
 }: {
   match: PracticeMatch;
   kitStage: number;
   reducedMotion: boolean;
+  muted?: boolean;
+  onToggleMute?: () => void;
   onClose: () => void;
   receipt?: CareerMatchReceipt;
   cupReceipt?: CupReceipt;
@@ -108,6 +120,7 @@ export function PracticeMatchView({
   onTactic?: (plan: MatchPlan) => boolean | Promise<boolean>;
   athleteAxes?: { power: number; agility: number; control: number };
   rivalAxes?: { power: number; agility: number; control: number };
+  nextStep?: PostMatchNextStep;
 }) {
   const [shown, setShown] = useState(0);
   const [playing, setPlaying] = useState(!reducedMotion);
@@ -391,6 +404,22 @@ export function PracticeMatchView({
           )}
         </div>
         <div className="flex items-center gap-1 shrink-0">
+          {onToggleMute && (
+            <button
+              type="button"
+              data-testid="match-mute-toggle"
+              onClick={onToggleMute}
+              aria-label={muted ? 'Unmute match sound' : 'Mute match sound'}
+              title={muted ? 'Unmute match sound' : 'Mute match sound'}
+              className="min-w-[44px] min-h-[44px] rounded-xl padel-control inline-flex items-center justify-center"
+            >
+              {muted ? (
+                <VolumeX className="w-4 h-4 text-[#B5ABA0]" aria-hidden="true" />
+              ) : (
+                <Volume2 className="w-4 h-4 text-[#62BF94]" aria-hidden="true" />
+              )}
+            </button>
+          )}
           <details className="match-rules">
             <summary aria-label="Match rules" title="Match rules" className="padel-control">
               <Info size={17} aria-hidden="true" />
@@ -892,6 +921,27 @@ export function PracticeMatchView({
               ? 'Recorded in your career log. Replaying never grants duplicate rewards.'
               : 'Free club practice — no cash, XP or rating changed.'}
           </p>
+
+          {nextStep && (
+            <button
+              type="button"
+              data-testid="post-match-next-step"
+              onClick={nextStep.onAction}
+              className={`mt-3 w-full min-h-[50px] rounded-xl border px-3.5 py-2.5 text-left flex items-center justify-between gap-2 transition-colors ${
+                nextStep.tone === 'emerald'
+                  ? 'bg-[#173028] hover:bg-[#1E3D33] border-[#62BF94]/55 text-[#FFF1DD]'
+                  : nextStep.tone === 'gold'
+                    ? 'bg-[#2B2214] hover:bg-[#382C1A] border-[#E8A449]/60 text-[#FFF1DD]'
+                    : 'bg-[#262033] hover:bg-[#312942] border-[#E8A449]/45 text-[#FFF1DD]'
+              }`}
+            >
+              <span className="min-w-0">
+                <span className="block text-xs font-bold truncate">{nextStep.label}</span>
+                <span className="block text-[11px] text-[#D4C9BC] truncate">{nextStep.detail}</span>
+              </span>
+              <ArrowRight className="w-4 h-4 text-[#E8A449] shrink-0" aria-hidden="true" />
+            </button>
+          )}
 
           <div className="mt-3 flex flex-wrap gap-2">
             <button

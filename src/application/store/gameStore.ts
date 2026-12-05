@@ -4,7 +4,7 @@ import { ARENA_EXCHANGE, COASTAL_EXCHANGE } from '../../core/world/worldJourney'
 import { partnerArt } from '../../game/assets/livingAthleteArt';
 import { create } from 'zustand';
 import { selectPersonalProject,type PersonalProjectId } from '../../core/progression/personalProjects';
-import { startPreparationPlan, type PreparationMode } from '../../core/progression/preparation';
+import { startPreparationPlan, startQuickRecovery, type PreparationMode } from '../../core/progression/preparation';
 import { signSeasonContract, type SeasonContractId } from '../../core/progression/seasonContracts';
 import { chooseLifeEvent } from '../../core/story/lifeEvents';
 import type { LifeEventId } from '../../core/types';
@@ -123,6 +123,7 @@ interface GameStoreState {
   cmdSelectPersonalProject: (id:PersonalProjectId|null) => void;
   cmdSignSeasonContract: (id: SeasonContractId) => void;
   cmdStartPreparation: (mode: PreparationMode) => void;
+  cmdStartQuickRecovery: () => void;
   cmdChooseLifeEvent: (eventId: LifeEventId, choiceId: string) => void;
   cmdStopActivity: () => void;
   cmdQueueActivity: (activityId: string) => void;
@@ -622,6 +623,24 @@ export const useGameStore = create<GameStoreState>((set, get) => ({
     publishRoomSnapshot(result.state,nowMs,'my_room');
     scheduleSave(get,set,true);
     get().pushToast('Preparation scheduled. You can edit or stop it.','info');
+  },
+
+  cmdStartQuickRecovery: () => {
+    if (isWriteLocked(get)) return;
+    const nowMs = activeClock.now();
+    const result = startQuickRecovery(get().state, nowMs);
+    if (result.error || !result.plan) {
+      get().pushToast(result.error ?? 'Already feeling fresh.', 'info');
+      return;
+    }
+    soundFx.playTone('chime');
+    set({ state: result.state, nowMs, roomCameraMode: 'my_room' });
+    publishRoomSnapshot(result.state, nowMs, 'my_room');
+    scheduleSave(get, set, true);
+    get().pushToast(
+      `Freshening up (${result.plan.seconds}s · Free) — ready for court soon.`,
+      'success',
+    );
   },
 
   cmdSelectPersonalProject: (id) => {

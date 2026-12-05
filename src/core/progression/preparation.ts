@@ -43,3 +43,84 @@ export function startPreparationPlan(state:AthleteState,mode:PreparationMode,now
   }
   return result;
 }
+
+export interface QuickRecoveryPlan {
+  activities: string[];
+  seconds: number;
+  readiness: ReadinessState;
+}
+
+function isComfortablyRecovered(s: AthleteState): boolean {
+  return (
+    s.readiness.energy >= 60 &&
+    s.readiness.nutrition >= 50 &&
+    s.readiness.fatigue <= 38
+  );
+}
+
+/**
+ * Cozy 1-tap recovery available from Match 0 onward whenever the athlete is
+ * tired, hungry, sore, or blocked from competing. Never spends cash and never
+ * exceeds the legal 3-step (active + 2 queue) boundary.
+ */
+export function quickRecoveryPlan(
+  state: AthleteState,
+  nowMs = state.lastTickAtMs,
+): QuickRecoveryPlan | undefined {
+  if (state.activeActivity || state.activityQueue.length > 0) return undefined;
+  const fixtureBlocked = Boolean(canPlayLocalFixture(state, nextLocalFixture(state).id));
+  const needsCare =
+    fixtureBlocked ||
+    state.readiness.energy < 48 ||
+    state.readiness.nutrition < 38 ||
+    state.readiness.fatigue >= 52;
+  if (!needsCare || isComfortablyRecovered(state)) return undefined;
+
+  let bestFull: QuickRecoveryPlan | undefined;
+  let bestEligible: QuickRecoveryPlan | undefined;
+
+  function visit(s: AthleteState, ids: string[], seconds: number) {
+    if (ids.length > 0) {
+      if (isComfortablyRecovered(s)) {
+        if (!bestFull || seconds < bestFull.seconds) {
+          bestFull = { activities: ids, seconds, readiness: s.readiness };
+        }
+        return;
+      }
+      const eligible =
+        s.readiness.energy >= 28 &&
+        s.readiness.nutrition >= 24 &&
+        s.readiness.fatigue <= 65;
+      if (eligible && (!bestEligible || seconds < bestEligible.seconds)) {
+        bestEligible = { activities: ids, seconds, readiness: s.readiness };
+      }
+    }
+    if (ids.length >= 3 || (bestFull && seconds >= bestFull.seconds)) return;
+    for (const id of recovery) {
+      const act = ACTIVITIES_CATALOG[id]!;
+      if (act.costCents !== 0) continue;
+      const started = startActivity(s, id, nowMs + seconds * 1000);
+      if (started.error || !started.state.activeActivity) continue;
+      const next = processClockTick(started.state, started.state.activeActivity.endsAtMs);
+      visit(next, [...ids, id], seconds + started.state.activeActivity.durationMs / 1000);
+    }
+  }
+
+  visit(state, [], 0);
+  return bestFull ?? bestEligible;
+}
+
+export function startQuickRecovery(
+  state: AthleteState,
+  nowMs: number,
+): { state: AthleteState; plan?: QuickRecoveryPlan; error?: string } {
+  const plan = quickRecoveryPlan(state, nowMs);
+  if (!plan) return { state, error: 'You are already feeling fresh.' };
+  let result = startActivity(state, plan.activities[0]!, nowMs);
+  if (result.error) return { state, error: result.error };
+  for (const id of plan.activities.slice(1)) {
+    result = enqueueActivity(result.state, id, nowMs);
+    if (result.error) return { state, error: result.error };
+  }
+  return { state: result.state, plan };
+}

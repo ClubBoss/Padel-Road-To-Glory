@@ -195,12 +195,16 @@ try {
         await page.waitForTimeout(350);
         await page.screenshot({ path: '${EVIDENCE_DIR}/${ROUND_PREFIX}-08-town-shop-393x852.png', animations: 'disabled' });
 
-        // 5. Inspect Court (P00 2x2 CourtScene Preview + Partner selector + Side toggle)
+        // 5. Inspect Court (P00 2x2 CourtScene Preview + Partner selector + Side toggle inside Match setup sheet)
         await page.locator('nav[aria-label="Primary navigation"]').getByRole('button', { name: /Court/i }).click();
         await page.locator('[data-testid="court-formation"]').waitFor({ timeout: 12000 });
         await page.waitForTimeout(300);
         const courtNoticeVisible = await page.getByTestId('p00-court-preview-notice').isVisible();
+        await page.getByTestId('toggle-court-prep').click();
+        await page.waitForTimeout(250);
         await page.getByRole('radio', { name: /Left · Revés/i }).click();
+        await page.waitForTimeout(200);
+        await page.getByRole('button', { name: /^Close Match setup/i }).click();
         await page.waitForTimeout(300);
         await page.screenshot({ path: '${EVIDENCE_DIR}/${ROUND_PREFIX}-09-court-preview-393x852.png', animations: 'disabled' });
 

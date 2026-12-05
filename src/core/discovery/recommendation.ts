@@ -99,14 +99,14 @@ function selectCandidateRecommendation(
     };
   }
 
-  // 3. Minute-0 / First Work Shift
+  // 3. Minute-0 / First Step (preserve id 'first_work_shift' for invariants while inviting instant padel play via alternatives)
   if (state.story.completedWorkShifts === 0 && state.story.completedTrainingSessions === 0 && state.league.totalPlayed === 0) {
     return {
       id: 'first_work_shift',
-      eyebrow: 'First Step · Earn Court Budget',
-      title: 'Corner Cafe Shift',
-      detail: `Earn ${formatCashCents(computeExpectedWorkPayCents(state, 'work_cafe_shift'))} toward equipment and development. League entry is free.`,
-      ctaLabel: 'Start Shift (24s)',
+      eyebrow: 'Day One · Your Career Begins',
+      title: 'Earn Racket Cash — or Hit the Court',
+      detail: `Work a quick cafe shift for ${formatCashCents(computeExpectedWorkPayCents(state, 'work_cafe_shift'))}, or jump right into a free padel drill below to unlock your first match.`,
+      ctaLabel: 'Cafe Shift (24s)',
       command: { type: 'start_activity', activityId: 'work_cafe_shift' },
     };
   }
@@ -115,10 +115,10 @@ function selectCandidateRecommendation(
   if (state.story.completedTrainingSessions === 0 && state.league.totalPlayed === 0 && !isFeatureUnlocked(state, 'court_preview')) {
     return {
       id: 'first_wall_drills',
-      eyebrow: 'Build Technique · Free',
+      eyebrow: 'Step Onto Court · Free',
       title: 'Solo Wall Rally Drills',
-      detail: 'Sharpen your Court Technique and unlock the Doubles Court and Athlete sheet.',
-      ctaLabel: 'Start Drills (16s)',
+      detail: 'Warm up your racket touch and open the Doubles Court for your first match.',
+      ctaLabel: 'Warm Up (16s)',
       command: { type: 'start_activity', activityId: 'train_wall_drills' },
     };
   }
@@ -127,9 +127,9 @@ function selectCandidateRecommendation(
   if (state.careerStarted && state.league.totalPlayed === 0 &&
       state.story.completedWorkShifts + state.story.completedTrainingSessions > 0 &&
       isFeatureUnlocked(state, 'court_preview') && !canPlayLocalFixture(state, nextLocalFixture(state).id)) {
-    return { id: 'first_league_opportunity', eyebrow: 'Your first competition', title: nextLocalFixture(state).name,
-      detail: 'Free entry. Choose your pair and plan, or keep preparing. Both results advance your career.',
-      ctaLabel: 'Explore court', command: { type: 'navigate', tab: 'court' } };
+    return { id: 'first_league_opportunity', eyebrow: 'Matchday Ready · Free Entry', title: nextLocalFixture(state).name,
+      detail: 'Pick your doubles partner and play your debut set. Win or lose, your career moves forward.',
+      ctaLabel: 'Head to Court', command: { type: 'navigate', tab: 'court' } };
   }
 
   // 5. Spend earned axis point when Athlete tab is unlocked
@@ -165,9 +165,9 @@ function selectCandidateRecommendation(
         ctaLabel: 'Train technique', command: { type: 'start_activity', activityId: 'train_wall_drills' } };
     }
     if (!canPlayLocalFixture(state, fixture.id)) {
-      return { id: 'league_fixture', eyebrow: 'Career opportunity', title: fixture.name,
-        detail: 'Choose your partner and plan. Win or lose, you gain career experience.',
-        ctaLabel: 'Prepare match', command: { type: 'navigate', tab: 'court' } };
+      return { id: 'league_fixture', eyebrow: 'Matchday Ready · Free', title: fixture.name,
+        detail: `Face ${fixture.rival} with your doubles partner. Every set builds experience and club buzz.`,
+        ctaLabel: 'Go to Matchday', command: { type: 'navigate', tab: 'court' } };
     }
   }
   // 7. Affordable racket or home upgrade
@@ -256,9 +256,9 @@ export function selectIdleAlternatives(state: AthleteState, primary: PrimaryReco
     addActivity('train_wall_drills', 'Technique', 'Improve shot control');
     addActivity('work_cafe_shift', 'Earn cash', 'Fund future upgrades');
   } else if (primaryActivity && ACTIVITIES_CATALOG[primaryActivity]?.category === 'work') {
-    addActivity('train_wall_drills', 'Technique', 'Build control for free');
-    addActivity('train_strength_circuit', 'Strength', 'Build overhead power');
-    addActivity('train_park_run', 'Footwork', 'Build defensive agility');
+    addActivity('train_wall_drills', 'Hit the Court (16s)', state.league.totalPlayed === 0 && !isFeatureUnlocked(state, 'court_preview') ? 'Free drill · unlocks first match' : 'Free drill · sharpens Control');
+    addActivity('train_strength_circuit', 'Power Circuit (22s)', 'Free drill · stronger smashes');
+    addActivity('train_park_run', 'Seaside Run (20s)', 'Free drill · quicker court cover');
   } else {
     addActivity('work_cafe_shift', 'Earn cash', 'Cafe shift');
     addActivity('train_wall_drills', 'Technique', 'Build control for free');

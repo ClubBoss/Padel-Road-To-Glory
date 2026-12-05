@@ -1,5 +1,5 @@
 import { Sponsorship } from '../components/Sponsorship';
-import { canStartActivity } from '../../core/engine';
+import { activityDurationSec, canStartActivity } from '../../core/engine';
 import { canPlayLocalFixture, needsSeasonPreparation, leagueSeason, LOCAL_FIXTURES, nextLocalFixture, type CareerMatchReceipt } from '../../core/match/localLeague';
 import { RegionalCup } from '../components/RegionalCup';
 import type { CupReceipt } from '../../core/match/regionalCup';
@@ -11,26 +11,55 @@ import { competitionProgress, COMPETITION_TIERS } from '../../core/match/competi
 import { formatCashCents } from '../../core/economy/ledger';
 import { type MatchPlan } from '../../core/match/rallyTrace';
 import { useState } from 'react';
-import { PracticeMatchView } from '../components/PracticeMatchView';
+import { PracticeMatchView, type PostMatchNextStep } from '../components/PracticeMatchView';
 import { simulatePracticeMatch, type PracticeMatch } from '../../core/match/practiceMatch';
-import { Check, Info, Shield, Users } from 'lucide-react';
+import { Check, Compass, HeartPulse, Info, Shield, Sparkles, Users } from 'lucide-react';
 import { useGameStore } from '../../application/store/gameStore';
-import { PARTNERS_CATALOG } from '../../content/catalogs/gameCatalog';
+import { ACTIVITIES_CATALOG, PARTNERS_CATALOG } from '../../content/catalogs/gameCatalog';
 import { createCourtPracticePreviewSnapshot } from '../../core/match/contracts';
 import type { AthleteState, CourtSide } from '../../core/types';
 import { ArchetypeBadge } from '../components/ArchetypeBadge';
 import { NpcPortrait } from '../components/NpcPortrait';
 import { athleteVisualProgress } from '../../core/progression/visualProgress';
+import { quickRecoveryPlan } from '../../core/progression/preparation';
+import { getNextImprovementPreview } from '../../core/progression/effects';
 import { BottomSheet } from '../components/BottomSheet';
 import { RallyCourt } from '../components/RallyCourt';
 import { RacketThumbnail } from '../components/RacketThumbnail';
 
+function describeMatchupEdge(
+  state: AthleteState,
+  partnerId: string,
+  rivalAxes: { power: number; agility: number; control: number },
+): string {
+  const partner = PARTNERS_CATALOG[partnerId];
+  const pairPower = (state.axes.power + (partner?.axes.power ?? state.axes.power)) / 2;
+  const pairAgility = (state.axes.agility + (partner?.axes.agility ?? state.axes.agility)) / 2;
+  const pairControl = (state.axes.control + (partner?.axes.control ?? state.axes.control)) / 2;
+
+  const diffs = [
+    { axis: 'Power', delta: pairPower - rivalAxes.power, hint: 'net pressure & overheads favor your pair' },
+    { axis: 'Agility', delta: pairAgility - rivalAxes.agility, hint: 'quick court cover & glass counters favor you' },
+    { axis: 'Control', delta: pairControl - rivalAxes.control, hint: 'patient rallies & deep lobs favor your pair' },
+  ].sort((a, b) => b.delta - a.delta);
+
+  const strongest = diffs[0]!;
+  const weakest = diffs[diffs.length - 1]!;
+  if (strongest.delta >= 1.5) {
+    return `Your edge: ${strongest.axis} — ${strongest.hint}.`;
+  }
+  if (weakest.delta <= -2) {
+    return `Watch their ${weakest.axis} — adjust at the bench changeover to blunt their rhythm.`;
+  }
+  return 'Even matchup — your partner chemistry and changeover call can swing the set.';
+}
+
 /**
- * Court & Doubles Formation Screen (P00 Court Preview + Partner Synergy).
- * Formation preview plus non-rewarding automatic practice sets.
+ * Court & Matchday Hub Screen.
  */
 export function CareerScreen() {
   const state = useGameStore((s) => s.state);
+  const nowMs = useGameStore((s) => s.nowMs);
   const [match, setMatch] = useState<PracticeMatch | null>(null);
   const [competitiveDecision, setCompetitiveDecision] = useState<ReturnType<typeof nextLocalFixture> | null>(null);
   const [tacticalState, setTacticalState] = useState<AthleteState | null>(null);
@@ -38,22 +67,34 @@ export function CareerScreen() {
   const [plan, setPlan] = useState<MatchPlan>('balanced');
   const [prepOpen, setPrepOpen] = useState(false);
   const [historyOpen, setHistoryOpen] = useState(false);
-  const [cupReceipt,setCupReceipt]=useState<CupReceipt|undefined>();
+  const [cupReceipt, setCupReceipt] = useState<CupReceipt | undefined>();
   const [receipt, setReceipt] = useState<CareerMatchReceipt | undefined>();
-  const saving = useGameStore(s => s.careerMatchSaving);
-  const cmdPlay = useGameStore(s => s.cmdPlayCareerMatch);
-  const beginTactical = useGameStore(s => s.cmdBeginTacticalFixture);
-  const startActivity = useGameStore(s => s.cmdStartActivity);
-  const navigate = useGameStore(s => s.setActiveTab);
-  const locked = useGameStore(s => s.futureSchemaLocked || s.multiTabConflict);
+  const saving = useGameStore((s) => s.careerMatchSaving);
+  const cmdPlay = useGameStore((s) => s.cmdPlayCareerMatch);
+  const beginTactical = useGameStore((s) => s.cmdBeginTacticalFixture);
+  const startActivity = useGameStore((s) => s.cmdStartActivity);
+  const startQuickRecovery = useGameStore((s) => s.cmdStartQuickRecovery);
+  const toggleMute = useGameStore((s) => s.cmdToggleMute);
+  const navigate = useGameStore((s) => s.setActiveTab);
+  const openShopFocused = useGameStore((s) => s.openShopFocused);
+  const locked = useGameStore((s) => s.futureSchemaLocked || s.multiTabConflict);
   const fixture = nextLocalFixture(state);
   const unavailable = fixture ? canPlayLocalFixture(state, fixture.id) : undefined;
+  const quickRecovery = !state.activeActivity ? quickRecoveryPlan(state, nowMs) : undefined;
+  const seasonDrillNeeded = needsSeasonPreparation(state);
   const recoveryChoices = [
-    ...(state.readiness.energy < 25 ? [{id:'rest_bed_recovery',label:'Rest'}] : []),
-    ...(state.readiness.nutrition < 20 ? [{id:'eat_pantry_bowl',label:'Eat'}] : []),
-    ...(state.readiness.fatigue > 70 ? [{id:'rest_stretch_walk',label:'Stretch'}] : []),
-    ...(needsSeasonPreparation(state) ? [{id:'train_wall_drills',label:'Technique'},{id:'train_strength_circuit',label:'Power'},{id:'train_park_run',label:'Footwork'}] : []),
-  ].filter(a => canStartActivity(state,a.id).allowed);
+    ...(state.readiness.energy < 25 ? [{ id: 'rest_bed_recovery', label: 'Rest' }] : []),
+    ...(state.readiness.nutrition < 20 ? [{ id: 'eat_pantry_bowl', label: 'Eat' }] : []),
+    ...(state.readiness.fatigue > 70 ? [{ id: 'rest_stretch_walk', label: 'Stretch' }] : []),
+    ...(seasonDrillNeeded
+      ? [
+          { id: 'train_wall_drills', label: 'Technique' },
+          { id: 'train_strength_circuit', label: 'Power' },
+          { id: 'train_park_run', label: 'Footwork' },
+        ]
+      : []),
+  ].filter((a) => canStartActivity(state, a.id).allowed);
+
   const plans = [
     { id: 'balanced', title: 'Balanced', detail: 'Mix attack, placement and retrieval.' },
     { id: 'net_pressure', title: 'Net pressure', detail: 'More volleys and overheads; tests power and coverage.' },
@@ -67,104 +108,437 @@ export function CareerScreen() {
 
   const preview = createCourtPracticePreviewSnapshot(state);
   const partners = Object.values(PARTNERS_CATALOG);
+  const matchupScout = describeMatchupEdge(state, state.selectedPartnerId, fixture.axes);
 
   const kitStage = athleteVisualProgress(state).kitStage;
-  if (match) return <PracticeMatchView match={match} kitStage={kitStage} reducedMotion={state.settings.reducedMotion || window.matchMedia('(prefers-reduced-motion: reduce)').matches} receipt={receipt} cupReceipt={cupReceipt} fixturePreview={competitiveDecision?.name}
-    athleteAxes={state.axes}
-    rivalAxes={competitiveDecision?.axes ?? fixture?.axes}
-    onTactic={competitiveDecision ? async choice => {
-      const settled = await cmdPlay(competitiveDecision.id, competitiveDecision.ordinal, match.plan, { tactic: choice, preview: match });
+
+  // Build constructive 1-tap next-step CTA for Post-Match Result card
+  const buildPostMatchNextStep = (activeMatch: PracticeMatch): PostMatchNextStep | undefined => {
+    if (locked) return undefined;
+    const closeMatch = () => {
+      setMatch(null);
       setCompetitiveDecision(null);
-      if (!settled) { setMatch(null); return false; }
-      setReceipt(settled);
-      setMatch(settled.match);
-      return true;
-    } : tacticalState ? choice => {
-      setMatch(simulatePracticeMatch(tacticalState, match.seed, undefined, match.plan, choice));
       setTacticalState(null);
-      return true;
-    } : undefined}
-    onClose={() => { setMatch(null); setCompetitiveDecision(null); setTacticalState(null); setReceipt(undefined); setCupReceipt(undefined); }} />;
+      setReceipt(undefined);
+      setCupReceipt(undefined);
+    };
+    const isWin = activeMatch.winner === 'player_pair';
+    if (state.unspentAxisPoints > 0) {
+      return {
+        label: `Spend +${state.unspentAxisPoints} Attribute Pt`,
+        detail: 'Boost Power, Agility, or Control right away',
+        tone: 'gold',
+        onAction: () => {
+          closeMatch();
+          navigate('athlete');
+        },
+      };
+    }
+    const postRecovery = !state.activeActivity ? quickRecoveryPlan(state, nowMs) : undefined;
+    if (postRecovery && (!isWin || Boolean(canPlayLocalFixture(state, nextLocalFixture(state).id)))) {
+      return {
+        label: `Freshen Up · ${postRecovery.seconds}s`,
+        detail: 'Free 1-tap reset before your next set',
+        tone: 'emerald',
+        onAction: () => {
+          closeMatch();
+          startQuickRecovery();
+          navigate('home');
+        },
+      };
+    }
+    if (!isWin && !state.activeActivity) {
+      const lossCounts = activeMatch.events
+        .filter((e) => e.winningPair === 'opponent_pair')
+        .reduce<Record<string, number>>((acc, e) => {
+          acc[e.shotType] = (acc[e.shotType] ?? 0) + 1;
+          return acc;
+        }, {});
+      const topLoss = Object.entries(lossCounts).sort((a, b) => b[1] - a[1])[0]?.[0];
+      const drillId =
+        topLoss === 'smash' || topLoss === 'vibora'
+          ? 'train_strength_circuit'
+          : topLoss === 'glass_return'
+            ? 'train_park_run'
+            : 'train_wall_drills';
+      const drill = ACTIVITIES_CATALOG[drillId];
+      if (drill && canStartActivity(state, drill.id).allowed) {
+        return {
+          label: `Bounce Back: ${drill.shortLabel} (${activityDurationSec(state, drill)}s)`,
+          detail:
+            drillId === 'train_strength_circuit'
+              ? 'Free drill to answer their overheads with Power'
+              : drillId === 'train_park_run'
+                ? 'Free drill to chase down deep glass shots'
+                : 'Free drill to sharpen Control & cut errors',
+          tone: 'amber',
+          onAction: () => {
+            closeMatch();
+            startActivity(drill.id);
+            navigate('home');
+          },
+        };
+      }
+    }
+    const nextGear = getNextImprovementPreview(state);
+    if (nextGear?.canOrderNow) {
+      return {
+        label: `Upgrade Ready: ${nextGear.item.name}`,
+        detail: `You can afford it (${formatCashCents(nextGear.priceCents)}) in the Pro Shop`,
+        tone: 'gold',
+        onAction: () => {
+          closeMatch();
+          openShopFocused(nextGear.item.id);
+        },
+      };
+    }
+    return undefined;
+  };
+
+  if (match) {
+    return (
+      <PracticeMatchView
+        match={match}
+        kitStage={kitStage}
+        reducedMotion={
+          state.settings.reducedMotion ||
+          window.matchMedia('(prefers-reduced-motion: reduce)').matches
+        }
+        muted={state.settings.muted}
+        onToggleMute={toggleMute}
+        receipt={receipt}
+        cupReceipt={cupReceipt}
+        fixturePreview={competitiveDecision?.name}
+        athleteAxes={state.axes}
+        rivalAxes={competitiveDecision?.axes ?? fixture?.axes}
+        nextStep={buildPostMatchNextStep(match)}
+        onTactic={
+          competitiveDecision
+            ? async (choice) => {
+                const settled = await cmdPlay(
+                  competitiveDecision.id,
+                  competitiveDecision.ordinal,
+                  match.plan,
+                  { tactic: choice, preview: match },
+                );
+                setCompetitiveDecision(null);
+                if (!settled) {
+                  setMatch(null);
+                  return false;
+                }
+                setReceipt(settled);
+                setMatch(settled.match);
+                return true;
+              }
+            : tacticalState
+              ? (choice) => {
+                  setMatch(simulatePracticeMatch(tacticalState, match.seed, undefined, match.plan, choice));
+                  setTacticalState(null);
+                  return true;
+                }
+              : undefined
+        }
+        onClose={() => {
+          setMatch(null);
+          setCompetitiveDecision(null);
+          setTacticalState(null);
+          setReceipt(undefined);
+          setCupReceipt(undefined);
+        }}
+      />
+    );
+  }
 
   return (
     <div className="flex flex-col flex-1 pb-4">
       <figure className="padel-chrome border-b bg-[#142027]">
         <div className="mx-auto max-w-[340px]">
-          <RallyCourt formation tier={competition.tier.id} kitStage={kitStage} playerSide={preview.playerSide}
+          <RallyCourt
+            formation
+            tier={competition.tier.id}
+            kitStage={kitStage}
+            playerSide={preview.playerSide}
             leftName={preview.playerSide === 'left' ? preview.playerName : preview.partnerName}
             rightName={preview.playerSide === 'right' ? preview.playerName : preview.partnerName}
-            rivalNames={['Rival A', 'Rival B']} />
+            rivalNames={['Rival A', 'Rival B']}
+          />
         </div>
         <figcaption className="px-3 py-2 text-xs text-[var(--padel-muted)] text-center bg-[#121B22]">
-          {careerVenue(competition.tier.id)} · {preview.sideFit === 'natural' ? 'Natural split' : 'Adjusted split'} · Chemistry {preview.chemistry}/100
+          {careerVenue(competition.tier.id)} ·{' '}
+          {preview.sideFit === 'natural' ? 'Natural pair fit' : 'Adjusted pair fit'} · Chemistry{' '}
+          {preview.chemistry}/100
         </figcaption>
       </figure>
 
       <div className="px-3 pt-3 flex flex-col gap-3">
-        <section className="rounded-2xl bg-[#1C302B] border border-[#62BF94]/30 p-3 flex flex-col gap-2" data-testid="local-league">
-          <div className="flex items-center justify-between"><h2 className="text-sm font-bold text-[#F5EFE6]">{competition.tier.name} - Season {season}</h2><span className="text-xs text-[#62BF94]" data-testid="league-rating">Rating {state.league.rating}</span></div>
-          <div className="grid grid-cols-3 gap-1" data-testid="competition-ladder">{COMPETITION_TIERS.map(t => <div key={t.id} className={'rounded-lg px-1.5 py-2 text-center text-[10px] ' + (t.id === competition.tier.id ? 'bg-[#E8A449] text-[#14131A] font-bold' : 'bg-[#141826] text-[#B5ABA0]')}>{t.name}</div>)}</div>
-          <details className="text-xs"><summary className="min-h-[44px] flex items-center cursor-pointer text-[#E8A449] font-semibold">Promotion progress</summary><CareerJourney state={state}/></details>
-          <p className="text-xs text-[#D4C9BC]">{state.league.totalPlayed % 3}/3 fixtures this season · {wins}/{state.league.totalPlayed} career wins</p>
-          <div className="flex items-center justify-between gap-2 rounded-lg bg-[#141826] px-2.5 py-2">
-            <div className="min-w-0"><p className="text-xs font-bold text-[#F5EFE6]">{preview.partnerName} · {preview.racketName}</p><p className="text-[11px] text-[#B5ABA0]">{plans.find(p => p.id === plan)?.title} · {preview.readinessStatus}</p></div>
-            <button type="button" data-testid="toggle-court-prep" aria-haspopup="dialog" onClick={() => setPrepOpen(true)} className="min-h-[44px] px-3 rounded-lg bg-[#29243C] text-xs font-bold shrink-0">Change setup</button>
+        <section
+          className="rounded-2xl bg-[#1C302B] border border-[#62BF94]/35 p-3.5 flex flex-col gap-2.5"
+          data-testid="local-league"
+        >
+          <div className="flex items-center justify-between gap-2">
+            <div>
+              <h2 className="text-sm font-bold text-[#F5EFE6]">
+                {competition.tier.name} · Season {season}
+              </h2>
+              <p className="text-[11px] text-[#B8DFCE]">
+                Match {(state.league.totalPlayed % 3) + 1} of 3 · {wins} career{' '}
+                {wins === 1 ? 'win' : 'wins'}
+              </p>
+            </div>
+            <span
+              className="text-xs font-bold text-[#62BF94] bg-[#13221F] border border-[#62BF94]/30 px-2.5 py-1 rounded-lg shrink-0"
+              data-testid="league-rating"
+            >
+              Rating {state.league.rating}
+            </span>
           </div>
-          <>
-            <div className="text-sm font-semibold">{fixture.name} vs {fixture.rival}</div>
-            <p className="text-xs text-[#D4C9BC]">Free entry · win {formatCashCents(fixture.prizeCents)} · either result earns career XP. Energy -18, fuel -12.</p>
-            <button type="button" data-testid="start-career-fixture" disabled={saving || locked || Boolean(unavailable)}
-              className="min-h-[44px] rounded-xl bg-[#62BF94] text-[#14131A] text-sm font-bold disabled:opacity-50"
-              onClick={async () => { const r = await cmdPlay(fixture.id, fixture.ordinal, plan); if (r) { setReceipt(r); setMatch(r.match); } }}>
-              {saving ? 'Saving match...' : state.tacticalFixture ? 'Finish automatically' : 'Play league fixture'}
+
+          <div className="grid grid-cols-3 gap-1" data-testid="competition-ladder">
+            {COMPETITION_TIERS.map((t) => (
+              <div
+                key={t.id}
+                className={
+                  'rounded-lg px-1.5 py-1.5 text-center text-[10px] ' +
+                  (t.id === competition.tier.id
+                    ? 'bg-[#E8A449] text-[#14131A] font-bold'
+                    : 'bg-[#141826] text-[#B5ABA0]')
+                }
+              >
+                {t.name}
+              </div>
+            ))}
+          </div>
+
+          {/* Active Pair & Plan Strip */}
+          <div className="flex items-center justify-between gap-2 rounded-xl bg-[#141826] border border-[#FFE8C8]/10 px-2.5 py-2">
+            <div className="min-w-0">
+              <p className="text-xs font-bold text-[#F5EFE6] truncate">
+                {preview.partnerName} · {preview.racketName}
+              </p>
+              <p className="text-[11px] text-[#B5ABA0] truncate">
+                {plans.find((p) => p.id === plan)?.title} plan · Form: {preview.readinessStatus}
+              </p>
+            </div>
+            <button
+              type="button"
+              data-testid="toggle-court-prep"
+              aria-haspopup="dialog"
+              onClick={() => setPrepOpen(true)}
+              className="min-h-[44px] px-3 rounded-lg bg-[#29243C] hover:bg-[#352F4D] text-xs font-bold shrink-0 transition-colors"
+            >
+              Change setup
             </button>
-            <button type="button" data-testid="start-tactical-fixture" disabled={saving || locked || Boolean(unavailable)}
-              className="min-h-[44px] rounded-xl padel-control text-xs font-bold disabled:opacity-50"
-              onClick={async () => {
-                const draft = await beginTactical(plan);
-                if (!draft) return;
-                setReceipt(undefined);
-                setCompetitiveDecision(fixture);
-                setMatch(draft.choices[draft.plan]);
-              }}>{state.tacticalFixture ? 'Resume changeover fixture' : 'Play with a changeover decision'}</button>
-            {unavailable && <div className="rounded-lg bg-[#141826] p-2" data-testid="match-recovery"><p className="text-xs text-[#E8A449]">{unavailable}</p>{!state.activeActivity && !locked && recoveryChoices.length > 0 && <div className="flex flex-wrap gap-1 mt-2">{recoveryChoices.map(a=><button key={a.id} type="button" onClick={()=>{startActivity(a.id);navigate('home');}} className="min-h-[44px] rounded-lg bg-[#29243C] px-3 text-xs font-bold">{a.label}</button>)}</div>}</div>}
-          </>
-          <MatchPreparation urgent={Boolean(unavailable)}/>
-          {state.league.results.length > 0 && <button type="button" aria-expanded={historyOpen} data-testid="toggle-match-history" onClick={() => setHistoryOpen(v => !v)} className="min-h-[44px] rounded-lg bg-[#141826] text-xs font-semibold">{historyOpen ? 'Hide replays' : 'Match history (' + state.league.results.length + ')'}</button>}
-          {historyOpen && [...state.league.results].reverse().map(r => <button type="button" key={r.ordinal} data-testid={'replay-' + r.fixtureId + (r.ordinal >= 3 ? '-' + r.ordinal : '')}
-            className="min-h-[44px] rounded-lg px-2 bg-[#141826] text-left text-xs"
-            onClick={() => { setReceipt(r); setMatch(r.match); }}>
-            S{Math.floor(r.ordinal / 3) + 1} · {r.competitionName ?? LOCAL_FIXTURES.find(f => f.id === r.fixtureId)?.name}: {r.match.finalScore.gamesPlayer}-{r.match.finalScore.gamesOpponent} · Replay
-          </button>)}
+          </div>
+
+          {/* Matchday Card & Plain-English Scout Note */}
+          <div className="rounded-xl bg-[#13221F] border border-[#62BF94]/25 p-3 flex flex-col gap-1.5">
+            <div className="flex items-center justify-between gap-2">
+              <div className="text-sm font-bold text-[#FFF4E4]">
+                {fixture.name} <span className="text-[#9AB5AA] font-normal">vs</span> {fixture.rival}
+              </div>
+              <span className="text-xs font-bold text-[#E8A449] shrink-0">
+                Win {formatCashCents(fixture.prizeCents)}
+              </span>
+            </div>
+            <p className="text-xs text-[#C8DFD4] flex items-start gap-1.5 leading-snug" data-testid="matchup-scout">
+              <Compass className="w-3.5 h-3.5 text-[#62BF94] shrink-0 mt-0.5" aria-hidden="true" />
+              <span>{matchupScout}</span>
+            </p>
+            <p className="text-[11px] text-[#9EB5AA]">
+              Free entry · Every match earns career XP, skill growth &amp; club fans.
+            </p>
+          </div>
+
+          {/* Primary Interactive Match CTA + Quick Auto-Set Option */}
+          <button
+            type="button"
+            data-testid="start-tactical-fixture"
+            disabled={saving || locked || Boolean(unavailable)}
+            className="min-h-[48px] rounded-xl bg-[#62BF94] hover:bg-[#73CFA3] active:scale-[0.99] text-[#14131A] text-sm font-extrabold disabled:opacity-45 transition-all inline-flex items-center justify-center gap-1.5"
+            onClick={async () => {
+              const draft = await beginTactical(plan);
+              if (!draft) return;
+              setReceipt(undefined);
+              setCompetitiveDecision(fixture);
+              setMatch(draft.choices[draft.plan]);
+            }}
+          >
+            <Sparkles className="w-4 h-4 shrink-0" aria-hidden="true" />
+            <span>
+              {state.tacticalFixture
+                ? 'Resume Changeover Match'
+                : 'Play Match · with Changeover'}
+            </span>
+          </button>
+
+          <button
+            type="button"
+            data-testid="start-career-fixture"
+            disabled={saving || locked || Boolean(unavailable)}
+            className="min-h-[44px] rounded-xl padel-control text-xs font-bold disabled:opacity-45"
+            onClick={async () => {
+              const r = await cmdPlay(fixture.id, fixture.ordinal, plan);
+              if (r) {
+                setReceipt(r);
+                setMatch(r.match);
+              }
+            }}
+          >
+            {saving
+              ? 'Saving match...'
+              : state.tacticalFixture
+                ? 'Finish automatically'
+                : 'Quick Auto-Set (no changeover)'}
+          </button>
+
+          {/* 1-Tap Cozy Recovery or Quick Season Drill when Blocked */}
+          {unavailable && (
+            <div
+              className="rounded-xl bg-[#141826] border border-[#E8A449]/35 p-3 flex flex-col gap-2"
+              data-testid="match-recovery"
+            >
+              <p className="text-xs text-[#F7D496] leading-snug">{unavailable}</p>
+              {!state.activeActivity && !locked && quickRecovery && !seasonDrillNeeded && (
+                <button
+                  type="button"
+                  data-testid="court-quick-recovery"
+                  onClick={() => {
+                    startQuickRecovery();
+                    navigate('home');
+                  }}
+                  className="min-h-[44px] w-full rounded-xl bg-[#1B332A] hover:bg-[#234237] border border-[#62BF94]/50 px-3 py-2 text-xs font-bold text-[#FFF1DD] inline-flex items-center justify-between gap-2"
+                >
+                  <span className="inline-flex items-center gap-1.5">
+                    <HeartPulse className="w-4 h-4 text-[#62BF94]" aria-hidden="true" />
+                    <span>Freshen up in one tap · {quickRecovery.seconds}s</span>
+                  </span>
+                  <span className="text-[#62BF94]">Free</span>
+                </button>
+              )}
+              {!state.activeActivity && !locked && recoveryChoices.length > 0 && (seasonDrillNeeded || !quickRecovery) && (
+                <div className="flex flex-wrap gap-1.5">
+                  {recoveryChoices.map((a) => (
+                    <button
+                      key={a.id}
+                      type="button"
+                      onClick={() => {
+                        startActivity(a.id);
+                        navigate('home');
+                      }}
+                      className="min-h-[44px] rounded-lg bg-[#29243C] hover:bg-[#352F4D] px-3 text-xs font-bold"
+                    >
+                      {a.label}
+                    </button>
+                  ))}
+                </div>
+              )}
+            </div>
+          )}
+
+          <MatchPreparation urgent={Boolean(unavailable)} />
+
+          <div className="flex flex-col gap-1 pt-0.5">
+            <details className="text-xs">
+              <summary className="min-h-[44px] flex items-center cursor-pointer text-[#E8A449] font-semibold">
+                Promotion progress
+              </summary>
+              <CareerJourney state={state} />
+            </details>
+
+            {state.league.results.length > 0 && (
+              <button
+                type="button"
+                aria-expanded={historyOpen}
+                data-testid="toggle-match-history"
+                onClick={() => setHistoryOpen((v) => !v)}
+                className="min-h-[44px] rounded-lg bg-[#141826] text-xs font-semibold"
+              >
+                {historyOpen ? 'Hide replays' : `Match history (${state.league.results.length})`}
+              </button>
+            )}
+            {historyOpen &&
+              [...state.league.results].reverse().map((r) => (
+                <button
+                  type="button"
+                  key={r.ordinal}
+                  data-testid={'replay-' + r.fixtureId + (r.ordinal >= 3 ? '-' + r.ordinal : '')}
+                  className="min-h-[44px] rounded-lg px-2.5 bg-[#141826] text-left text-xs"
+                  onClick={() => {
+                    setReceipt(r);
+                    setMatch(r.match);
+                  }}
+                >
+                  S{Math.floor(r.ordinal / 3) + 1} ·{' '}
+                  {r.competitionName ?? LOCAL_FIXTURES.find((f) => f.id === r.fixtureId)?.name}:{' '}
+                  {r.match.finalScore.gamesPlayer}-{r.match.finalScore.gamesOpponent} · Replay
+                </button>
+              ))}
+          </div>
         </section>
+
         <SeasonContracts />
         <Sponsorship />
-        <RegionalCup plan={plan} onReplay={r=>{setReceipt(undefined);setCupReceipt(r);setMatch(r.match);}} />
+        <RegionalCup
+          plan={plan}
+          onReplay={(r) => {
+            setReceipt(undefined);
+            setCupReceipt(r);
+            setMatch(r.match);
+          }}
+        />
+
         {/* Free practice entry; career settlement is intentionally separate. */}
         <section
           data-testid="p00-court-preview-notice"
           className="rounded-xl bg-[#1A2030] border border-[#7AB8EC]/35 p-3 flex items-start gap-2.5"
         >
           <Info className="w-4 h-4 text-[#7AB8EC] shrink-0 mt-0.5" aria-hidden="true" />
-          <div className="min-w-0">
-            <div className="text-xs font-bold text-[#F5EFE6]">
-              Doubles practice
-            </div>
+          <div className="min-w-0 flex-1">
+            <div className="text-xs font-bold text-[#F5EFE6]">Friendly practice set</div>
             <p className="text-[11px] text-[#C6BCB0] leading-snug mt-0.5">
-              Play a short automatic doubles set with your current athlete, racket and partner. Practice is free and does not record career results.
+              Test a new partner, racket, or game plan anytime with zero energy cost.
             </p>
-            <button type="button" data-testid="start-practice-match" className="mt-2 min-h-[44px] rounded-xl bg-[#E8A449] text-[#14131A] px-4 py-2 text-xs font-bold"
-              onClick={() => { setReceipt(undefined); setMatch(simulatePracticeMatch(state, String(state.createdAtMs) + ':practice:' + attempt, undefined, plan)); setAttempt(n => n + 1); }}>
-              Play practice set
-            </button>
-            <button type="button" data-testid="start-tactical-practice"
-              className="mt-2 min-h-[44px] rounded-xl padel-control px-3 text-xs font-bold"
-              onClick={() => {
-                setReceipt(undefined);
-                setTacticalState(state);
-                setMatch(simulatePracticeMatch(state, String(state.createdAtMs) + ':tactical-practice:' + attempt, undefined, plan));
-                setAttempt(n => n + 1);
-              }}>Tactical practice</button>
+            <div className="mt-2 flex flex-wrap gap-1.5">
+              <button
+                type="button"
+                data-testid="start-practice-match"
+                className="min-h-[44px] rounded-xl bg-[#E8A449] text-[#14131A] px-3.5 py-2 text-xs font-bold"
+                onClick={() => {
+                  setReceipt(undefined);
+                  setMatch(
+                    simulatePracticeMatch(
+                      state,
+                      String(state.createdAtMs) + ':practice:' + attempt,
+                      undefined,
+                      plan,
+                    ),
+                  );
+                  setAttempt((n) => n + 1);
+                }}
+              >
+                Play practice set
+              </button>
+              <button
+                type="button"
+                data-testid="start-tactical-practice"
+                className="min-h-[44px] rounded-xl padel-control px-3 text-xs font-bold"
+                onClick={() => {
+                  setReceipt(undefined);
+                  setTacticalState(state);
+                  setMatch(
+                    simulatePracticeMatch(
+                      state,
+                      String(state.createdAtMs) + ':tactical-practice:' + attempt,
+                      undefined,
+                      plan,
+                    ),
+                  );
+                  setAttempt((n) => n + 1);
+                }}
+              >
+                Tactical practice
+              </button>
+            </div>
           </div>
         </section>
 

@@ -1,4 +1,4 @@
-import { BatteryCharging, Coins, Flame } from 'lucide-react';
+import { Coins, HeartPulse } from 'lucide-react';
 import { useGameStore } from '../../application/store/gameStore';
 import { formatCashCents } from '../../core/economy/ledger';
 import { getReadinessStatus } from '../../core/needs/needs';
@@ -14,12 +14,28 @@ export function TopStatusBar({ onOpenProfile, onOpenCondition }: TopStatusBarPro
   const state = useGameStore((s) => s.state);
   const readinessStatus = getReadinessStatus(state.readiness);
 
-  const statusColor =
-    readinessStatus === 'strained'
-      ? 'text-[#E37A74]'
-      : readinessStatus === 'ready'
-        ? 'text-[#62BF94]'
-        : 'text-[#E8A449]';
+  const isTired =
+    readinessStatus === 'strained' ||
+    state.readiness.energy < 25 ||
+    state.readiness.nutrition < 20 ||
+    state.readiness.fatigue >= 68;
+  const isFresh =
+    !isTired &&
+    readinessStatus === 'ready' &&
+    state.readiness.fatigue < 42 &&
+    state.readiness.nutrition >= 45;
+
+  const formLabel = isTired ? 'Tired' : isFresh ? 'Fresh' : 'Steady';
+  const statusColor = isTired
+    ? 'text-[#E37A74]'
+    : isFresh
+      ? 'text-[#62BF94]'
+      : 'text-[#E8A449]';
+  const dotColor = isTired
+    ? 'bg-[#E37A74]'
+    : isFresh
+      ? 'bg-[#62BF94]'
+      : 'bg-[#E8A449]';
 
   return (
     <header className="sticky top-0 z-30 padel-chrome border-b px-2.5 sm:px-3 py-2 flex items-center justify-between gap-1.5 sm:gap-2 shrink-0">
@@ -39,7 +55,7 @@ export function TopStatusBar({ onOpenProfile, onOpenCondition }: TopStatusBarPro
         </div>
       </button>
 
-      {/* Cash & Readiness Trigger */}
+      {/* Cash & Cozy Form Trigger */}
       <div className="flex items-center gap-1.5 sm:gap-2 shrink-0">
         <div
           data-testid="hud-cash"
@@ -55,22 +71,12 @@ export function TopStatusBar({ onOpenProfile, onOpenCondition }: TopStatusBarPro
           type="button"
           onClick={onOpenCondition}
           data-testid="hud-condition-btn"
-          aria-label={`Condition: Energy ${state.readiness.energy}, Fatigue ${state.readiness.fatigue}`}
-          className="min-h-[44px] px-2 sm:px-2.5 rounded-lg padel-control hover:brightness-125 flex items-center gap-1.5 sm:gap-2 transition-colors"
+          aria-label={`Condition: ${formLabel} (Energy ${state.readiness.energy}, Fatigue ${state.readiness.fatigue})`}
+          className="min-h-[44px] px-2.5 rounded-lg padel-control hover:brightness-125 flex items-center gap-1.5 transition-colors"
         >
-          <span className="inline-flex items-center gap-1 text-xs font-mono-nums font-bold text-[#F5EFE6]">
-            <BatteryCharging className={`w-3.5 h-3.5 ${statusColor}`} aria-hidden="true" />
-            <span>{state.readiness.energy}</span>
-          </span>
-          <span className="inline-flex items-center gap-0.5 text-[11px] font-mono-nums text-[#B5ABA0]">
-            <Flame
-              className={`w-3 h-3 ${
-                state.readiness.fatigue >= 65 ? 'text-[#E37A74]' : 'text-[#9A9086]'
-              }`}
-              aria-hidden="true"
-            />
-            <span>{state.readiness.fatigue}</span>
-          </span>
+          <HeartPulse className={`w-3.5 h-3.5 ${statusColor} shrink-0`} aria-hidden="true" />
+          <span className={`w-1.5 h-1.5 rounded-full ${dotColor} shrink-0`} aria-hidden="true" />
+          <span className="text-xs font-bold text-[#F5EFE6] whitespace-nowrap">{formLabel}</span>
         </button>
       </div>
     </header>

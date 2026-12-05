@@ -11,13 +11,13 @@ export function MatchPreparation({ urgent = false }: { urgent?: boolean }){
   if(!choices.length)return null;
   const distinct=choices.filter((p,i)=>i===0||p.activities.join(',')!==choices[0]!.activities.join(','));
   return <details open={urgent || undefined} data-testid="match-preparation-plans" className="rounded-xl bg-[#181F28] px-3 py-2 border border-[#7AB8EC]/25">
-    <summary className="min-h-[44px] flex items-center cursor-pointer text-sm font-bold">Prepare efficiently</summary>
-    <p className="text-xs text-[#C6BCB0]">Free, finite plans using your current condition. Edit or stop the queue whenever you want.</p>
+    <summary className="min-h-[44px] flex items-center cursor-pointer text-sm font-bold">1-tap match prep</summary>
+    <p className="text-xs text-[#C6BCB0]">Free, automatic warm-up &amp; recovery based on how you feel right now.</p>
     {distinct.map(p=><button key={p.mode} type="button" data-testid={'preparation-'+p.mode} disabled={locked}
-      onClick={()=>{start(p.mode as PreparationMode);navigate('home');}} className="w-full mt-2 min-h-[44px] rounded-lg bg-[#29243C] p-2 text-left disabled:opacity-50">
-      <span className="block text-sm font-bold">{p.mode==='quick'?'Quick eligibility':'Fresher start'} · {p.seconds}s</span>
-      <span className="block text-xs text-[#C6BCB0]">{p.activities.map(id=>ACTIVITIES_CATALOG[id]!.shortLabel).join(' > ')}</span>
-      <span className="block text-xs text-[#62BF94]">Projected energy {p.readiness.energy} · fuel {p.readiness.nutrition} · fatigue {p.readiness.fatigue}</span>
+      onClick={()=>{start(p.mode as PreparationMode);navigate('home');}} className="w-full mt-2 min-h-[44px] rounded-lg bg-[#29243C] p-2.5 text-left disabled:opacity-50">
+      <span className="block text-sm font-bold">{p.mode==='quick'?'Quick reset':'Full match form'} · {p.seconds}s</span>
+      <span className="block text-xs text-[#C6BCB0]">{p.activities.map(id=>ACTIVITIES_CATALOG[id]!.shortLabel).join(' → ')} · Free</span>
+      <span className="block text-xs text-[#62BF94] mt-0.5">{p.mode==='quick'?'Gets you eligible for court fast':'Restores fresh form for stronger rallies'}</span>
     </button>)}
   </details>;
 }
