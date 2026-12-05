@@ -2,7 +2,7 @@ import { PARTNERS_CATALOG } from '../../content/catalogs/gameCatalog';
 import { computeChecksum, validateAthleteState } from '../../adapters/storage/saveStorage';
 import { MAX_SAFE_LEDGER_CENTS } from '../../core/economy/ledger';
 import { validRecordedMatch } from '../../core/match/recordedMatchValidation';
-import { DELTA_ARENA_EVENTS, DELTA_ARENA_RIVALS, DELTA_AXES, DELTA_EDITIONS, DELTA_PLANS, DELTA_TIER_MAX, canPlayChampion, deltaChapterCount, deltaFrontier, deltaRival, gearCost, gearLimit, incomeCapacity, type DeltaState } from './deltaEngine';
+import { DELTA_ARENA_EVENTS, DELTA_ARENA_RIVALS, DELTA_AXES, DELTA_EDITIONS, DELTA_PLANS, DELTA_TIER_MAX, canPlayChampion, deltaChapterCount, deltaCupObjective, deltaFrontier, deltaRival, gearCost, gearLimit, incomeCapacity, type DeltaState } from './deltaEngine';
 export const DELTA_SAVE_KEY = 'padel_road_to_glory_experiment_delta_v1';
 export function serializeDelta(state: DeltaState): string {
   const payload = JSON.stringify(state);
@@ -34,6 +34,10 @@ export function deserializeDelta(raw: string): DeltaState | null {
     if (s.arenaMedals !== undefined && (!Array.isArray(s.arenaMedals) || s.cleared !== 4 ||
       s.arenaMedals.length > s.titles - 4 || new Set(s.arenaMedals).size !== s.arenaMedals.length ||
       !s.arenaMedals.every(e => DELTA_ARENA_EVENTS.includes(e)))) return null;
+    if (s.arenaMastery !== undefined && (!Array.isArray(s.arenaMastery) || s.cleared !== 4 ||
+      new Set(s.arenaMastery).size !== s.arenaMastery.length ||
+      s.arenaMastery.length + (s.arenaMedals?.length ?? 0) > s.titles - 4 ||
+      !s.arenaMastery.every(e => DELTA_ARENA_EVENTS.includes(e) && s.arenaMedals?.includes(e)))) return null;
     const economy = s.athlete.economy;
     if (economy.cashCents !== economy.lifetimeEarnedCents - economy.lifetimeSpentCents ||
         (s.training !== undefined && (!s.cleared || !DELTA_AXES.includes(s.training.axis) ||
@@ -69,6 +73,9 @@ export function deserializeDelta(raw: string): DeltaState | null {
       if (s.last.arenaEvent !== undefined && (s.cleared !== 4 || !s.last.champion || s.last.advanced ||
         !DELTA_ARENA_EVENTS.includes(s.last.arenaEvent) || s.last.match.opponentName !== DELTA_ARENA_RIVALS[s.last.arenaEvent].name ||
         (s.last.match.winner === 'player_pair' && !s.arenaMedals?.includes(s.last.arenaEvent)))) return null;
+      if (s.last.arenaMastered !== undefined && (s.last.arenaMastered !== true ||
+        !s.last.arenaEvent || !s.arenaMastery?.includes(s.last.arenaEvent) ||
+        !deltaCupObjective(s.last.arenaEvent,s.last.match).achieved)) return null;
     } else if (s.matchSeq !== 0) return null;
     if (s.draft) {
       const d = s.draft;
