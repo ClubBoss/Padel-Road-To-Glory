@@ -5,9 +5,9 @@ import type { MatchPlan } from '../../src/core/match/rallyTrace';
 import {
   advanceDelta, axisCost, buyDeltaCoaching, buyDeltaGear, canPlayChampion, chooseDeltaPerk,
   collectDelta, createDelta, DELTA_ARENA_EVENTS, DELTA_AXES, DELTA_CAP_MS, DELTA_COACH_COST_CENTS,
-  DELTA_TIER_MAX, deltaCupObjective, deltaRival, deltaTourFeatured, effectiveAxes, equipDeltaEdition,
+  DELTA_TIER_MAX, DELTA_ELITE_RIVAL_BOOST, deltaCupObjective, deltaEliteUnlocked, deltaRival, deltaTourAllowedPlans, deltaTourFeatured, effectiveAxes, equipDeltaEdition,
   gearLimit, improveDeltaAxis, improveDeltaEdition, improveDeltaHome, playDeltaMatch,
-  prepareDeltaMatch, quoteDeltaEdition, settleDeltaMatch, startDeltaStudy, startDeltaTour,
+  prepareDeltaMatch, quoteDeltaEdition, selectDeltaSide, settleDeltaMatch, startDeltaStudy, startDeltaTour,
   type DeltaArenaEvent, type DeltaState,
 } from '../../src/experimental/w19/deltaEngine';
 import { deserializeDelta, serializeDelta } from '../../src/experimental/w19/deltaStorage';
@@ -210,6 +210,74 @@ describe('Masterclass V5 targeted gameplay evidence', () => {
         console.log('B5_ELITE_CALIBRATION', JSON.stringify({ boost, event, rows, samplesPerPlan: 60 }));
       }
     }
+  });
+  it('completes separate Elite records with real stronger fixtures, normal fallback and exact-once settlement', () => {
+    let s = saturatedFixture();
+    expect(deltaEliteUnlocked(s)).toBe(false);
+    expect(startDeltaTour(s, 'styles', true)).toBe(s);
+    s = startDeltaTour(s, 'styles');
+    const firstPlans: Record<DeltaArenaEvent, MatchPlan> = { glass: 'balanced', overhead: 'net_pressure', precision: 'patient_defense' };
+    const qualify = (state: DeltaState): DeltaState => {
+      for (let i = 0; i < 60 && !canPlayChampion(state); i++) state = playDeltaMatch(state, false, 'balanced');
+      expect(canPlayChampion(state)).toBe(true);
+      return state;
+    };
+    for (const event of DELTA_ARENA_EVENTS) {
+      for (let i = 0; i < 60 && s.tour?.active && !s.tour.active.rounds.some(r => r.event === event); i++) {
+        s = explicitCup(qualify(s), event, firstPlans[event]);
+      }
+    }
+    expect(s.tour?.completed.styles).toBe(1);
+    expect(deltaEliteUnlocked(s)).toBe(true);
+    expect(deserializeDelta(serializeDelta(s))?.tour).toEqual(s.tour);
+    const standardRecord = s.tour?.completed;
+    s = startDeltaTour(s, 'styles', true);
+    expect(s.tour?.active?.elite).toBe(true);
+    s = qualify(s);
+    const normal = prepareDeltaMatch(s, true, 'balanced', 'glass');
+    expect(normal.draft?.arenaElite).toBeUndefined();
+    expect(normal.draft?.rivalAxes).toEqual(deltaRival(s, true, 'club', 'glass').axes);
+    s = settleDeltaMatch(normal, 'balanced');
+    expect(s.tour?.active?.rounds).toHaveLength(0);
+    const equipped = (state: DeltaState, event: DeltaArenaEvent) => selectDeltaSide(
+      equipDeltaEdition(state, event === 'overhead' ? 'overhead' : 'placement'), event === 'overhead' ? 'left' : 'right');
+    for (const format of ['styles', 'mastery'] as const) {
+      if (format === 'mastery') s = startDeltaTour(s, 'mastery', true);
+      let attempts = 0;
+      for (const event of DELTA_ARENA_EVENTS) {
+        const plan = format === 'styles' ? firstPlans[event] : CUP_PLAN[event];
+        for (let i = 0; i < 100 && s.tour?.active && !s.tour.active.rounds.some(r => r.event === event); i++) {
+          s = equipped(qualify(s), event);
+          if (format === 'styles') expect(deltaTourAllowedPlans(s.tour!, event)).toContain(plan);
+          const before = s;
+          const draft = prepareDeltaMatch(s, true, plan, event, true);
+          expect(draft.draft?.arenaElite).toBe(true);
+          const baseAxes = deltaRival(s, true, 'club', event).axes;
+          expect(draft.draft?.rivalAxes).toEqual({
+            power: baseAxes.power + DELTA_ELITE_RIVAL_BOOST,
+            agility: baseAxes.agility + DELTA_ELITE_RIVAL_BOOST,
+            control: baseAxes.control + DELTA_ELITE_RIVAL_BOOST,
+          });
+          const restored = deserializeDelta(serializeDelta(draft));
+          expect(restored?.draft).toEqual(draft.draft);
+          expect(deserializeDelta(serializeDelta({ ...draft, draft: { ...draft.draft!, rivalAxes: baseAxes } }))).toBeNull();
+          s = settleDeltaMatch(restored!, plan);
+          attempts++;
+          expect(s.matchSeq).toBe(before.matchSeq + 1);
+          expect(s.athlete.economy.cashCents - before.athlete.economy.cashCents).toBe(s.last?.cashCents);
+          expect(s.last?.arenaElite).toBe(true);
+          expect(settleDeltaMatch(s, plan)).toBe(s);
+          expect(deserializeDelta(serializeDelta(s))?.tour).toEqual(s.tour);
+        }
+      }
+      expect(s.tour?.active).toBeUndefined();
+      expect(s.tour?.eliteCompleted?.[format]).toBe(1);
+      expect(s.tour?.completed).toEqual(standardRecord);
+      console.log('B5_ELITE_REAL_TOUR', JSON.stringify({ format, attempts, completed: s.tour?.eliteCompleted }));
+    }
+    const repeat = startDeltaTour(s, 'styles', true);
+    expect(deltaTourFeatured(repeat.tour!).event).toBe('overhead');
+    expect(deserializeDelta(serializeDelta(repeat))?.tour).toEqual(repeat.tour);
   });
   it('measures renewable career and optional coaching against finite post-career control', () => {
     const base = saturatedFixture();
