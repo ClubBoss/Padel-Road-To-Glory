@@ -741,7 +741,7 @@ function scopedBuildChecks() {
         const matchSeed = 'w20-build-' + i + ':' + seed;
         const outcome = (state: AthleteState) => {
           const match = simulatePracticeMatch(state, matchSeed, rival, plan);
-          return {won:match.winner === 'player_pair', mastery:deltaCupObjective(event,match).achieved};
+          return {won:match.winner === 'player_pair', mastery:deltaCupObjective(event,match,2).achieved, legacyMastery:deltaCupObjective(event,match,1).achieved};
         };
         return { usual: outcome(normal), guided: outcome({ ...normal, preferredSide: 'left' }) };
       }));
@@ -749,7 +749,9 @@ function scopedBuildChecks() {
         defaultRoleWins: samples.filter(s => s.usual.won).length,
         guidedRoleWins: samples.filter(s => s.guided.won).length,
         defaultRoleMastery: samples.filter(s => s.usual.mastery).length,
-        guidedRoleMastery: samples.filter(s => s.guided.mastery).length };
+        guidedRoleMastery: samples.filter(s => s.guided.mastery).length,
+        legacyDefaultRoleMastery: samples.filter(s => s.usual.legacyMastery).length,
+        legacyGuidedRoleMastery: samples.filter(s => s.guided.legacyMastery).length };
     }),
   ));
 }
@@ -792,7 +794,7 @@ const builds = scopedBuildChecks();
 for (const event of DELTA_ARENA_EVENTS) {
   const cases = builds.filter(b=>b.event===event);
   if (!cases.some(b=>b.defaultRoleMastery>0 || b.guidedRoleMastery>0)) throw Error('Unattainable mastery: '+event);
-  console.log('MASTERY',JSON.stringify({event,cases:cases.length,samples:cases.reduce((n,b)=>n+b.matches,0),wins:cases.reduce((n,b)=>n+b.defaultRoleWins,0),mastery:cases.reduce((n,b)=>n+b.defaultRoleMastery,0),best:cases.reduce((a,b)=>a.defaultRoleMastery>b.defaultRoleMastery?a:b)}));
+  console.log('MASTERY',JSON.stringify({event,cases:cases.length,samples:cases.reduce((n,b)=>n+b.matches,0),wins:cases.reduce((n,b)=>n+b.defaultRoleWins,0),mastery:cases.reduce((n,b)=>n+b.defaultRoleMastery,0),legacyMastery:cases.reduce((n,b)=>n+b.legacyDefaultRoleMastery,0),best:cases.reduce((a,b)=>a.defaultRoleMastery>b.defaultRoleMastery?a:b)}));
 }
-writeFileSync('artifacts/w19/benchmark.json',JSON.stringify({method:'Modeled elapsed time. 15 matched starts per configuration and budget. W19 opening uses original rivals, investment policy, and champion retry policy, with corrected settlement time. Beta ordinary auto uses the sandbox 1.8s scheduled tick. Gamma exhibitions use full modeled 2x playback. Neither is a wall-time measurement. Browser timing is reported separately. Inputs exclude navigation. Long runs are scripted visit schedules. Delta-scouted uses the existing rival recommendation instead of the balanced default at identical starting seeds and investment policy. Scoped build matrix includes three Arena cups and measures optional mastery objective attainment for each recorded simulated set.',compare,long,sensitivity,openingTail,builds},null,2));
+writeFileSync('artifacts/w19/benchmark.json',JSON.stringify({method:'Modeled elapsed time. 15 matched starts per configuration and budget. W19 opening uses original rivals, investment policy, and champion retry policy, with corrected settlement time. Beta ordinary auto uses the sandbox 1.8s scheduled tick. Gamma exhibitions use full modeled 2x playback. Neither is a wall-time measurement. Browser timing is reported separately. Inputs exclude navigation. Long runs are scripted visit schedules. Delta-scouted uses the existing rival recommendation instead of the balanced default at identical starting seeds and investment policy. Scoped build matrix includes three Arena cups and measures optional mastery objective attainment for each recorded simulated set with V1 and V2 evaluated on identical traces. Scoped builds have equal axis sums, not equal XP expenditure.',compare,long,sensitivity,openingTail,builds},null,2));
 console.log('W20 BENCHMARK INVARIANTS PASSED');
