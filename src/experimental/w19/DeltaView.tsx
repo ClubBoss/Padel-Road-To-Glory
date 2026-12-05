@@ -174,7 +174,7 @@ export function DeltaView({ onBack, playerEntry = false }: { onBack: () => void;
   }, []);
   const openPreview = (index: number) => {
     session.current++;
-    previewRef.current = index; setPreview(index);
+    previewRef.current = index; setPreview(index); setChosenCup(undefined);
     setTab(index === 3 || index === 4 || index === 2 || index === 11 ? 'workshop' : index === 9 || index === 8 ? 'athlete' : 'court');
     commit(scenario(index, Date.now()));
     setReplay(false);
@@ -182,7 +182,7 @@ export function DeltaView({ onBack, playerEntry = false }: { onBack: () => void;
   const returnCareer = () => {
     session.current++;
     const loaded = initial();
-    previewRef.current = null; setPreview(null); blocked.current = Boolean(loaded.error);
+    previewRef.current = null; setPreview(null); setChosenCup(undefined); blocked.current = Boolean(loaded.error);
     setStale(false); setError(loaded.error); current.current = loaded.state; setState(loaded.state);
     lastWritten.current = loaded.raw;
     setTab('home'); setReplay(Boolean(loaded.state.draft));
@@ -216,7 +216,8 @@ export function DeltaView({ onBack, playerEntry = false }: { onBack: () => void;
   const cash = state.athlete.economy.cashCents;
   const axes = effectiveAxes(state);
   const active = preview !== null || !error;
-  const nextGoal = state.cleared >= 4 ? 'Earn all three Arena cups with your own style'
+  const allCups = (state.arenaMedals?.length ?? 0) === DELTA_ARENA_EVENTS.length;
+  const nextGoal = state.cleared >= 4 ? (allCups ? 'All Arena cups won. Choose your next sporting challenge.' : 'Earn all three Arena cups with your own style')
     : state.cleared === 1 ? 'Win the regional title to enter the carbon workshop'
     : state.cleared >= 2 ? 'Earn your invitation to Champions Arena'
     : state.wins ? 'Win the club title to unlock drills and partner trials'
@@ -227,7 +228,7 @@ export function DeltaView({ onBack, playerEntry = false }: { onBack: () => void;
     : state.cleared === 0 ? t(nextGoal, 'Выиграйте клубный титул и откройте тренировки и пробные пары')
     : state.cleared === 1 ? t(nextGoal, 'Возьмите региональный титул и откройте карбоновую мастерскую')
     : state.cleared < 4 ? t(nextGoal, 'Заработайте приглашение на Арену чемпионов')
-    : t(nextGoal, 'Завоюйте три кубка Арены в своём стиле');
+    : t(nextGoal, allCups ? 'Все кубки Арены завоёваны. Выберите следующее испытание.' : 'Завоюйте три кубка Арены в своём стиле');
   const kit = state.cleared >= 2 ? 3 : state.gearLevel >= 5 ? 2 : 1;
   const venue = state.cleared >= 3 ? 'arena' : state.cleared >= 1 ? 'coastal' : 'municipal';
   const homeName = [
@@ -374,7 +375,7 @@ export function DeltaView({ onBack, playerEntry = false }: { onBack: () => void;
       {state.last && !state.draft && <button className={button} onClick={() => setReplay(true)}>Replay last {state.last.match.winner === 'player_pair' ? 'win' : 'defeat'}</button>}
     </section>}
     {tab === 'workshop' && <section className={playerEntry ? "flex flex-col gap-3" : panel}>
-      <DeltaLocation art="/assets/w13/pro-shop.png" title={t('Racket workshop','Мастерская ракеток')}
+      <DeltaLocation art="/assets/w13/pro-shop.png" workshopLevel={state.gearLevel} fitting={Boolean(state.pending)} title={t('Racket workshop','Мастерская ракеток')}
         detail={state.pending ? t('Fitting in progress','Настройка ракетки') : t('Equipment bench','Верстак')} kit={kit} pose="study" />
       <div className="flex items-center gap-3"><RacketThumbnail size={64} style={EQUIPMENT_CATALOG[state.athlete.equippedItems.racket]?.racketSpecs?.visualStyle ?? 'starter'} />
         <div><h2 data-testid="delta-gear-class" className="font-bold">{state.workshop?.active && state.workshop.active !== 'original' ? deltaEditionName(state.workshop.active) : gearClass(state.gearLevel)}</h2><p data-testid="delta-investment" key={state.gearLevel} className="text-sm motion-safe:[animation:celebration-slide_220ms_ease-out]">
@@ -439,7 +440,7 @@ export function DeltaView({ onBack, playerEntry = false }: { onBack: () => void;
         kit={kit} pose={state.study && !state.study.paused ? 'study' : 'idle'} />
       {preview === null && returnCash > 0 && <div className="rounded-lg bg-[#163029] p-2 text-sm" role="status">
         {t('Welcome back. Your club contract earned ','С возвращением! Клубный контракт принёс ')}{money(returnCash)}{t(' while you were away.',' за время отсутствия.')}
-        <button className={button + ' block mt-1'} onClick={() => setReturnCash(0)}>Continue</button>
+        <button className={button + ' block mt-1'} onClick={() => setReturnCash(0)}>{t('Continue','Продолжить')}</button>
       </div>}
       <button className={primary} onClick={() => setTab('court')}>{state.draft ? t('Return to your set','Вернуться в матч') : t('Head to court','На корт')}</button>
       <p className="text-sm text-[#F7D496]" data-testid="delta-next-goal">{displayedGoal}</p>
@@ -455,6 +456,11 @@ export function DeltaView({ onBack, playerEntry = false }: { onBack: () => void;
             <span>{name}</span><span className="text-[var(--padel-muted)]">{index < state.cleared ? t('Won','Взят') : index === state.cleared ? t('Next','Далее') : t('Locked','Закрыт')}</span>
           </li>)}
         </ol>
+      </div>}
+      {state.cleared === 4 && <div className="rounded-lg padel-inset p-3 flex flex-col gap-2" data-testid="delta-home-cups">
+        <strong>{t('Arena trophy collection','Коллекция кубков Арены')} · {state.arenaMedals?.length ?? 0}/3</strong>
+        {DELTA_ARENA_EVENTS.map(event => <div key={event} className="flex items-center justify-between gap-2 text-xs"><span>{cupName(event)}</span><span className={state.arenaMedals?.includes(event) ? 'text-[#F7D496]' : 'text-[var(--padel-muted)]'}>{state.arenaMedals?.includes(event) ? t('Won','Взят') : t('Not yet won','Ещё не взят')}</span></div>)}
+        <button className={button} onClick={() => setTab('court')}>{t('Choose your next cup','Выбрать следующий кубок')}</button>
       </div>}
       <p className="text-sm">{t('Study support','Бонус разбора')}: +{4*state.housing} XP {t('per completed review','за завершённый разбор')}.</p>
       {playerEntry && nextHomeCost > 0 && <p className="text-xs">{t('Next home','Следующее жильё')}: {nextHomeName} · {money(nextHomeCost)} · +4 XP {t('per review','за разбор')}</p>}
