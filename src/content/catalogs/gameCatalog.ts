@@ -657,7 +657,7 @@ export const EQUIPMENT_CATALOG: Record<string, EquipmentItemDef> = {
     dispatchWindowSec: 5,
     description: 'Dedicated match-charting bench with grip tools and video playback setup.',
     effectSummary: '+14% Training XP · +10% Work Wages · +4 XP per coaching review',
-    modifiers: { trainingXpBonusPct: 14, workPayBonusPct: 10 },
+    modifiers: { trainingXpBonusPct: 14, workPayBonusPct: 10, coachingReviewXp: 4 },
     spriteKey: 'desk_t2',
   },
 
@@ -671,7 +671,7 @@ export const EQUIPMENT_CATALOG: Record<string, EquipmentItemDef> = {
     dispatchWindowSec: 4,
     description: 'A compact monitor and notebook stand. This desk specializes in coaching reviews.',
     effectSummary: '+6 XP per coaching review · baseline wages and active practice',
-    modifiers: {},
+    modifiers: { coachingReviewXp: 6 },
     spriteKey: 'desk_t2',
     sharedVisualNote: 'Uses the upgraded desk and monitor in your room.',
   },

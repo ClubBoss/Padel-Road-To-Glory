@@ -1,3 +1,4 @@
+import { EQUIPMENT_CATALOG } from '../../content/catalogs/gameCatalog';
 import type { AthleteState, SkillId } from '../types';
 
 export const DEVELOPMENT_PROGRAMS = {
@@ -20,8 +21,7 @@ export function developmentAvailable(state: AthleteState): boolean {
 }
 
 export function developmentXp(state: AthleteState, id: DevelopmentProgramId): number {
-  const desk = state.equippedItems.desk;
-  const deskBonus = desk === 'desk_film_station' ? 6 : desk === 'desk_tactics_board' ? 4 : 0;
+  const deskBonus = EQUIPMENT_CATALOG[state.equippedItems.desk]?.modifiers.coachingReviewXp ?? 0;
   return DEVELOPMENT_PROGRAMS[id].xp + deskBonus
     + (state.story.coastalAcademyVisited ? 2 : 0);
 }

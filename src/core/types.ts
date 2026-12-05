@@ -316,6 +316,7 @@ export interface EquipmentModifiers {
   workPayBonusPct?: number;
   fatigueReliefBonus?: number;
   moraleRecoveryBonus?: number;
+  coachingReviewXp?: number;
 }
 
 export interface EquipmentItemDef {
