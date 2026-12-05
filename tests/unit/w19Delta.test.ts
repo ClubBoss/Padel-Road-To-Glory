@@ -3,7 +3,7 @@ import { simulatePracticeMatch } from '../../src/core/match/practiceMatch';
 import type { MatchPlan } from '../../src/core/match/rallyTrace';
 import {
   advanceDelta, buyDeltaCoaching, buyDeltaGear, cancelDeltaGear, cancelDeltaTour, canPlayChampion, chooseDeltaPerk,
-  collectDelta, createDelta, DELTA_ARENA_EVENTS, DELTA_COACH_COST_CENTS, deltaCupObjective, deltaTourFeatured, deltaTourUnlocked, deltaRival, DELTA_CAP_MS, deltaChapterCount, DELTA_CHAPTERS, dismissDeltaChapter, effectiveAxes,
+  collectDelta, createDelta, DELTA_ARENA_EVENTS, DELTA_COACH_COST_CENTS, deltaCupObjective, deltaTourAllowedPlans, deltaTourFeatured, deltaTourUnlocked, deltaRival, DELTA_CAP_MS, deltaChapterCount, DELTA_CHAPTERS, dismissDeltaChapter, effectiveAxes,
   equipDeltaEdition, gearCost, gearLimit, improveDeltaAxis, improveDeltaEdition, improveDeltaHome, incomeCapacity, incomeRate,
   inviteDeltaTrial, lockDeltaTactic, respecDeltaAxes, selectDeltaSide, startDeltaTraining, startDeltaTour,
   pauseDeltaStudy, playDeltaMatch, prepareDeltaMatch, settleDeltaMatch, startDeltaStudy, switchDeltaPartner, toggleDeltaManager,
@@ -217,6 +217,22 @@ describe('W19 Delta isolated career', () => {
       }
     }
     expect(s.tour).toEqual({ completed: { styles: 1, mastery: 1 } });
+    expect(deserializeDelta(serializeDelta(s))?.tour).toEqual(s.tour);
+  });
+  it('keeps a completable Styles assignment when cups are played out of order', () => {
+    const base = arenaMedalist();
+    let s = startDeltaTour(base, 'styles');
+    expect(deltaTourAllowedPlans(s.tour!, 'overhead')).toEqual(['balanced', 'net_pressure', 'patient_defense']);
+    s = winCup(s, 'overhead', 'balanced');
+    expect(deltaTourAllowedPlans(s.tour!, 'precision')).toEqual(['patient_defense']);
+    expect(deltaTourAllowedPlans(s.tour!, 'glass')).toEqual(['net_pressure']);
+    const before = s;
+    s = winCup(s, 'precision', 'net_pressure');
+    expect(s.titles).toBe(before.titles + 1);
+    expect(s.tour?.active?.rounds).toEqual(before.tour?.active?.rounds);
+    s = winCup(s, 'precision', 'patient_defense');
+    s = winCup(s, 'glass', 'net_pressure');
+    expect(s.tour?.completed.styles).toBe(1);
     expect(deserializeDelta(serializeDelta(s))?.tour).toEqual(s.tour);
   });
   it('offers earned-cash coaching without stacking, extra XP, or blocking zero-cash preparation', () => {
