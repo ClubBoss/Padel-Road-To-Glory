@@ -121,6 +121,7 @@ export interface PostMatchNextStep {
 
 export function PracticeMatchView({
   match,
+  locale = 'en',
   kitStage,
   reducedMotion,
   muted,
@@ -140,6 +141,7 @@ export function PracticeMatchView({
   nextStep,
 }: {
   match: PracticeMatch;
+  locale?: 'en' | 'ru';
   kitStage: number;
   reducedMotion: boolean;
   muted?: boolean;
@@ -491,7 +493,7 @@ export function PracticeMatchView({
             </p>
           </details>
           <button type="button" onClick={onClose} className={buttonStyle}>
-            Formation
+            {locale === 'ru' ? 'Схема' : 'Formation'}
           </button>
         </div>
       </div>
@@ -841,7 +843,7 @@ export function PracticeMatchView({
             disabled={savingTactic}
             onClick={() => void chooseTactic(match.plan ?? 'balanced', true)}
           >
-            See result
+            {locale === 'ru' ? 'Показать итог' : 'See result'}
           </button>
         </div>
       )}
@@ -890,7 +892,7 @@ export function PracticeMatchView({
               ) : null}
               <div className="min-w-0">
                 <h3 ref={resultRef} tabIndex={-1} className="font-bold text-lg leading-tight">
-                  {match.winner === 'player_pair' ? 'Set won!' : 'Set lost'}
+                  {match.winner === 'player_pair' ? (locale === 'ru' ? 'Сет выигран!' : 'Set won!') : (locale === 'ru' ? 'Сет проигран' : 'Set lost')}
                 </h3>
                 <p className="text-xs text-[#C6BCB0]">
                   Final {match.finalScore.gamesPlayer}-{match.finalScore.gamesOpponent} · Points
@@ -1080,7 +1082,7 @@ export function PracticeMatchView({
               onClick={onClose}
               className="min-h-[44px] flex-1 rounded-xl padel-cta-emerald px-4 py-2 text-xs font-bold"
             >
-              Back to Court
+              {locale === 'ru' ? 'На корт' : 'Back to Court'}
             </button>
             {match.winner === 'opponent_pair' && onSparRematch && (
               <button

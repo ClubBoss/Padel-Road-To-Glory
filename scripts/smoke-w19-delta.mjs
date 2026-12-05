@@ -265,7 +265,11 @@ try {
       assert.equal(await player.evaluate(()=>document.documentElement.scrollWidth>innerWidth+1),false);
     }
     await player.setViewportSize({width:393,height:852});
-    await player.screenshot({path:out+'/player-home.png'});
+    await player.screenshot({path:out+'/player-home.png',animations:'disabled'});
+    const externals = [];
+    player.on('request', request => {
+      if (new URL(request.url()).origin !== new URL(url).origin) externals.push(request.url());
+    });
     await player.getByRole('button',{name:'Head to court',exact:true}).click();
     await player.screenshot({path:out+'/player-court.png'});
     await player.getByTestId('delta-play').click();
@@ -278,7 +282,9 @@ try {
     await player.getByRole('button',{name:'Workshop',exact:true}).click();
     await player.getByTestId('delta-upgrade-1').click();
     await player.getByTestId('delta-investment').filter({hasText:'1/15'}).waitFor();
-    await player.screenshot({path:out+'/player-workshop.png'});
+    await player.screenshot({path:out+'/player-workshop.png',animations:'disabled'});
+    await player.getByRole('button',{name:'Athlete',exact:true}).click();
+    await player.screenshot({path:out+'/player-training.png',animations:'disabled'});
     await player.getByRole('button',{name:'Court',exact:true}).click();
     await player.getByTestId('delta-play').click();
     await player.getByRole('button',{name:'See result',exact:true}).click();
@@ -292,6 +298,13 @@ try {
     assert.equal(save.canonical,null,'Direct entry leaves canonical storage unopened');
     assert.equal(save.delta.matchSeq,2);
     assert.equal(save.delta.gearLevel,1);
+    await player.getByRole('link',{name:'Русский',exact:true}).click();
+    await player.getByRole('button',{name:'На корт',exact:true}).click();
+    await player.getByTestId('delta-play').click();
+    await player.getByRole('button',{name:'Показать итог',exact:true}).click();
+    await player.getByRole('heading',{name:/Сет (выигран|проигран)/}).waitFor();
+    assert.equal(await player.locator('html').getAttribute('lang'),'ru');
+    assert.deepEqual(externals,[], 'Player loop has no third-party requests');
     referenceWallMs.playerEntryAndTwoSetLoop = Math.round(performance.now() - playerStarted);
   } finally {
     await player.close();
