@@ -121,9 +121,9 @@ try {
       await outgoing.getByRole('button', { name: 'Formation', exact: true }).click();
     }
     const sponsor = outgoing.getByTestId('sponsorship');
-    await sponsor.locator('summary').click();
+    if (!(await sponsor.evaluate(details => details.open))) await sponsor.locator('summary').click();
     await sponsor.getByRole('button', { name: /Sign local sponsor/ }).click();
-    await sponsor.getByText('0/3 installments paid.').waitFor();
+    await sponsor.getByText('0/4 paid', { exact: true }).waitFor();
     await outgoing.screenshot({ path: evidence + '/w14-earned-sponsor-393.png' });
     await nav.getByRole('button', { name: /Town/i }).click();
     await outgoing.getByRole('tab', { name: /Pro & Room Shop/ }).click();
@@ -150,9 +150,9 @@ try {
     await returning.waitForFunction(key => JSON.parse(localStorage.getItem(key))?.state?.lastDevelopment?.id === 'placement', key);
     const settled = await read();
     assert.equal(settled.developmentRun, undefined);
-    assert.equal(settled.lastDevelopment.xp, 18);
-    assert.equal(settled.sponsorship.paidInstallments, 3);
-    assert.equal(settled.economy.cashCents - JSON.parse(raw).state.economy.cashCents, 3600);
+    assert.equal(settled.lastDevelopment.xp, 30);
+    assert.equal(settled.sponsorship.paidInstallments, 4);
+    assert.equal(settled.economy.cashCents - JSON.parse(raw).state.economy.cashCents, 8800);
     await returning.reload({ waitUntil: 'networkidle' });
     assert.deepEqual((await read()).skills, settled.skills);
   } finally {
