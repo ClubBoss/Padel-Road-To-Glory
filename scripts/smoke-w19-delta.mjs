@@ -53,15 +53,18 @@ async function finish(){
   return s;
 }
 try {
-  await page.clock.install({time:new Date(1765100000000)});
+  const startTime = new Date(1765100000000);
+  await page.clock.install({time:startTime});
   await page.goto(url,{waitUntil:'networkidle'});
   await page.getByTestId('open-w181-compare-lab').waitFor();
   // The app initializes its own starter save asynchronously. Snapshot only after it exists.
   await page.waitForFunction(key=>Boolean(localStorage.getItem(key)),canonicalKey);
   const before=await canonical();
   assert.ok(before,'Canonical baseline exists before Delta');
+  await page.clock.setFixedTime(startTime);
   await openDelta();
   await page.getByTestId('w19-delta').waitFor();
+  await page.clock.setSystemTime(startTime);
   for(const [w,h] of [[320,568],[350,667],[375,667],[393,852],[430,932],[1440,900]])await screenCheck('fresh-'+w,w,h);
   await page.setViewportSize({width:393,height:852});
   await page.evaluate(()=>document.documentElement.style.fontSize='125%');
@@ -141,7 +144,12 @@ try {
   assert.ok(s.cleared>=1,'Earned champion progression in real browser');
   await full('earned-new-circuit');
   const matchCount=s.matchSeq;
-  await page.clock.fastForward(8*3600000);
+  const offlineStart = await page.evaluate(() => Date.now());
+  await page.goto('about:blank');
+  await page.clock.setSystemTime(new Date(offlineStart + 8 * 3600000 + 120_000));
+  await page.goto(url, {waitUntil:'networkidle'});
+  await openDelta();
+  await page.getByRole('status').getByText(/Welcome back/).waitFor();
   await page.waitForFunction(key=>JSON.parse(JSON.parse(localStorage.getItem(key)).payload).bankCents===9600,deltaKey);
   const returned=await read();
   assert.equal(returned.matchSeq,matchCount);
@@ -164,7 +172,11 @@ try {
   await page.clock.fastForward(90_000);
   assert.equal((await read()).training.remainingMs, paused);
   s = await finish();
-  await page.clock.fastForward(61_000);
+  const trainingStart = await page.evaluate(() => Date.now());
+  await page.goto('about:blank');
+  await page.clock.setSystemTime(new Date(trainingStart + 65_000));
+  await page.goto(url, {waitUntil:'networkidle'});
+  await openDelta();
   await page.waitForFunction(key => JSON.parse(JSON.parse(localStorage.getItem(key)).payload).preparedAxis==='agility', deltaKey);
   for(let i=0;i<24 && s.cleared<2;i++){
     await tab('Athlete');
