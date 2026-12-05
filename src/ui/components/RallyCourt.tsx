@@ -288,6 +288,7 @@ export function RallyCourt({
   kitStage = 1,
   tier = 'local',
   tensionLabel,
+  deltaPresentation = false,
 }: {
   stroke?: RallyStroke;
   nextStroke?: RallyStroke;
@@ -309,6 +310,7 @@ export function RallyCourt({
   kitStage?: number;
   tier?: CompetitionTier;
   tensionLabel?: string;
+  deltaPresentation?: boolean;
 }) {
   const venue = tier === 'champion' ? 'arena' : tier === 'regional' ? 'coastal' : 'municipal';
   const targetPair = stroke?.pair === 'player_pair' ? 'opponent_pair' : 'player_pair';
@@ -474,9 +476,11 @@ export function RallyCourt({
             ? result.winningPair === pair
               ? 'celebrate'
               : 'reset'
-            : far
+            : deltaPresentation && receiving
               ? 'ready'
-              : 'rear';
+              : far
+                ? 'ready'
+                : 'rear';
       const position = spot(pair, (side + '_' + depth) as RallyZone);
       if (zone && !active && !receiving) {
         position.y += (far ? -1 : 1) * (depth === 'net' ? 12 : -15);
@@ -661,6 +665,8 @@ export function RallyCourt({
         return (
           <g
             key={a.pair + a.side}
+            data-actor={a.pair + ':' + a.side}
+            data-player={a.pair === 'player_pair' && a.side === playerSide ? 'true' : undefined}
             className={animate ? 'rally-position' : undefined}
             style={{ transform: `translate(${a.x}px, ${a.y}px)`, '--stroke-time': visualSpeed } as CSSProperties}
           >
@@ -675,6 +681,10 @@ export function RallyCourt({
                 strokeWidth="1.6"
                 opacity="0.92"
               />
+            )}
+            {deltaPresentation && a.receiving && !a.active && (
+              <ellipse data-testid="rally-receiving-zone" cy="2" rx="18" ry="5.5" fill="none" stroke="#a6e2ef"
+                strokeWidth="1.3" strokeDasharray="3 2" opacity=".85" />
             )}
             {isWinnerCelebrating && (
               <ellipse
@@ -731,9 +741,9 @@ export function RallyCourt({
               width="68"
               height="15"
               rx="3"
-              fill="#11202A"
+              fill={deltaPresentation && a.pair === 'player_pair' && a.side === playerSide ? '#1b3931' : '#11202A'}
               stroke={a.active ? '#E5FF2E' : a.far ? farBorderColor : '#79d6ae'}
-              strokeWidth={a.active ? '1.1' : '.75'}
+              strokeWidth={a.active || (deltaPresentation && a.pair === 'player_pair' && a.side === playerSide) ? '1.3' : '.75'}
             />
             <svg x="-32" y="7" width="64" height="15" overflow="hidden">
               <text
