@@ -30,6 +30,16 @@ export const DELTA_ARENA_RIVALS = {
   overhead: { name: 'Jules & Ren', style: 'Overhead Cup · Net pressure specialists', axes: { power: 19, agility: 14, control: 16 } },
   precision: { name: 'Aya & Emil', style: 'Precision Cup · Placement specialists', axes: { power: 14, agility: 15, control: 20 } },
 } as const;
+// Optional post-trophy sporting objectives. These evaluate recorded points, not
+// another currency, a timer, equipment level, or a fabricated manual shot.
+export function deltaCupObjective(event: DeltaArenaEvent, match: PracticeMatch) {
+  const own = match.events.filter(point => point.winningPair === 'player_pair');
+  const value = event === 'glass' ? own.filter(point => point.rallyLength >= 6).length
+    : event === 'overhead' ? own.filter(point => point.shotType === 'smash' || point.shotType === 'vibora').length
+    : match.events.filter(point => point.winningPair === 'opponent_pair' && point.shotType === 'unforced_error').length;
+  const target = event === 'precision' ? 2 : 3;
+  return { value, target, achieved: match.winner === 'player_pair' && (event === 'precision' ? value <= target : value >= target) };
+}
 const EDITIONS = {
   placement: { name: 'Placement Carbon', racket: 'racket_light_control', axes: { power: -0.65, agility: 0.45, control: 1.1 } },
   overhead: { name: 'Overhead Carbon', racket: 'racket_heavy_power', axes: { power: 1.2, agility: -0.5, control: -0.35 } },
@@ -54,6 +64,7 @@ export interface DeltaReceipt {
   xp: number;
   advanced: boolean;
   arenaEvent?: DeltaArenaEvent;
+  arenaMastered?: boolean;
 }
 interface DeltaEncounter {
   seq: number;
@@ -82,6 +93,7 @@ export interface DeltaState {
   cleared: number;
   titles: number;
   arenaMedals?: DeltaArenaEvent[];
+  arenaMastery?: DeltaArenaEvent[];
   bankCents: number;
   incomeRemainder: number;
   managerAutoCollect: boolean;
@@ -412,16 +424,18 @@ function settleEncounter(s: DeltaState, e: DeltaEncounter, match: PracticeMatch)
   const partnerId = e.partnerId;
   const chemistry = s.athlete.partnerChemistry[partnerId] ?? PARTNERS_CATALOG[partnerId]!.baseChemistry;
   const advanced = e.champion && won && s.cleared < FRONTIERS.length;
+  const mastered = Boolean(e.arenaEvent && s.arenaMedals?.includes(e.arenaEvent) && !s.arenaMastery?.includes(e.arenaEvent) && deltaCupObjective(e.arenaEvent,match).achieved);
   return { ...paid, matchSeq: e.seq, wins: s.wins + Number(won),
     localWins: e.champion && won ? 0 : s.localWins + Number(!e.champion && won),
     cleared: s.cleared + Number(advanced), titles: s.titles + Number(e.champion && won),
     ...(e.arenaEvent && won ? { arenaMedals: [...new Set([...(s.arenaMedals ?? []), e.arenaEvent])] } : {}),
+    ...(e.arenaEvent && mastered ? { arenaMastery: [...(s.arenaMastery ?? []), e.arenaEvent] } : {}),
     xp: s.xp + xp, draft: null,
     ...(!e.champion && s.trialPartner ? { trialPartner: undefined } : {}),
     ...(s.preparedAxis ? { preparedAxis: undefined } : {}),
     athlete: { ...paid.athlete, partnerChemistry: { ...paid.athlete.partnerChemistry, [partnerId]: Math.min(100, chemistry + (e.champion ? 4 : 2)) },
       story: recordPairProgress(paid.athlete.story, partnerId, 'match', won) },
-    last: { match, rivalAxes: e.rivalAxes, athleteAxes: e.athleteAxes, champion: e.champion, cashCents, xp, advanced, ...(e.arenaEvent ? { arenaEvent: e.arenaEvent } : {}) },
+    last: { match, rivalAxes: e.rivalAxes, athleteAxes: e.athleteAxes, champion: e.champion, cashCents, xp, advanced, ...(e.arenaEvent ? { arenaEvent: e.arenaEvent } : {}), ...(mastered ? { arenaMastered: true } : {}) },
   };
 }
 /** The owner opens a deliberate set; the three canonical continuations share a frozen opening. */
