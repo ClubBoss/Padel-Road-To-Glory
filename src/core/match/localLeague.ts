@@ -75,17 +75,26 @@ export function canPlayLocalFixture(state: AthleteState, fixtureId: FixtureId): 
   return undefined;
 }
 
+export function previewLocalFixture(state: AthleteState, plan: MatchPlan, tactic?: MatchPlan): PracticeMatch {
+  const fixture = nextLocalFixture(state);
+  return simulatePracticeMatch(state, state.createdAtMs + ':local-league:' + fixture.ordinal + ':' + fixture.id,
+    { name: fixture.rival, axes: fixture.axes as PrimaryAxes }, plan, tactic);
+}
+
 /** Simulate once and atomically return the entire settled state; callers must persist before revealing. */
-export function playLocalFixture(state: AthleteState, fixtureId: FixtureId, nowMs: number, ordinal: number, plan: MatchPlan = 'balanced'): {
+export function playLocalFixture(state: AthleteState, fixtureId: FixtureId, nowMs: number, ordinal: number, plan: MatchPlan = 'balanced',
+  change?: { tactic: MatchPlan; preview: PracticeMatch }): {
   state: AthleteState; receipt?: CareerMatchReceipt; error?: string;
 } {
   if (ordinal !== state.league.totalPlayed) return { state, error: 'This match attempt is no longer current.' };
   const error = canPlayLocalFixture(state, fixtureId);
   if (error) return { state, error };
   const fixture = nextLocalFixture(state)!;
-  const match = simulatePracticeMatch(state, state.createdAtMs + ':local-league:' + ordinal + ':' + fixture.id, {
-    name: fixture.rival, axes: fixture.axes as PrimaryAxes,
-  }, plan);
+  const baseline = previewLocalFixture(state, plan);
+  if (change && JSON.stringify(change.preview) !== JSON.stringify(baseline)) {
+    return { state, error: 'Your match setup changed. Open the fixture again.' };
+  }
+  const match = change ? previewLocalFixture(state, plan, change.tactic) : baseline;
   const won = match.winner === 'player_pair';
   const cashCents = won ? fixture.prizeCents : 0;
   const xp = won ? 36 : 20;

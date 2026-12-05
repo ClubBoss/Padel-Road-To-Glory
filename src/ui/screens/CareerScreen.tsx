@@ -1,6 +1,6 @@
 import { Sponsorship } from '../components/Sponsorship';
 import { canStartActivity } from '../../core/engine';
-import { canPlayLocalFixture, needsSeasonPreparation, leagueSeason, LOCAL_FIXTURES, nextLocalFixture, type CareerMatchReceipt } from '../../core/match/localLeague';
+import { canPlayLocalFixture, needsSeasonPreparation, leagueSeason, LOCAL_FIXTURES, nextLocalFixture, previewLocalFixture, type CareerMatchReceipt } from '../../core/match/localLeague';
 import { RegionalCup } from '../components/RegionalCup';
 import type { CupReceipt } from '../../core/match/regionalCup';
 import { MatchPreparation } from '../components/MatchPreparation';
@@ -32,6 +32,7 @@ import { RacketThumbnail } from '../components/RacketThumbnail';
 export function CareerScreen() {
   const state = useGameStore((s) => s.state);
   const [match, setMatch] = useState<PracticeMatch | null>(null);
+  const [competitiveDecision, setCompetitiveDecision] = useState<ReturnType<typeof nextLocalFixture> | null>(null);
   const [tacticalState, setTacticalState] = useState<AthleteState | null>(null);
   const [attempt, setAttempt] = useState(0);
   const [plan, setPlan] = useState<MatchPlan>('balanced');
@@ -68,10 +69,19 @@ export function CareerScreen() {
 
   const kitStage = athleteVisualProgress(state).kitStage;
   if (match) return <PracticeMatchView match={match} kitStage={kitStage} reducedMotion={state.settings.reducedMotion || window.matchMedia('(prefers-reduced-motion: reduce)').matches} receipt={receipt} cupReceipt={cupReceipt}
-    onTactic={tacticalState ? choice => {
+    onTactic={competitiveDecision ? async choice => {
+      const settled = await cmdPlay(competitiveDecision.id, competitiveDecision.ordinal, match.plan, { tactic: choice, preview: match });
+      setCompetitiveDecision(null);
+      if (!settled) { setMatch(null); return false; }
+      setReceipt(settled);
+      setMatch(settled.match);
+      return true;
+    } : tacticalState ? choice => {
       setMatch(simulatePracticeMatch(tacticalState, match.seed, undefined, match.plan, choice));
       setTacticalState(null);
-    } : undefined} onClose={() => { setMatch(null); setTacticalState(null); setReceipt(undefined); setCupReceipt(undefined); }} />;
+      return true;
+    } : undefined}
+    onClose={() => { setMatch(null); setCompetitiveDecision(null); setTacticalState(null); setReceipt(undefined); setCupReceipt(undefined); }} />;
 
   return (
     <div className="flex flex-col flex-1 pb-4">
@@ -105,6 +115,13 @@ export function CareerScreen() {
               onClick={async () => { const r = await cmdPlay(fixture.id, fixture.ordinal, plan); if (r) { setReceipt(r); setMatch(r.match); } }}>
               {saving ? 'Saving match...' : 'Play league fixture'}
             </button>
+            <button type="button" data-testid="start-tactical-fixture" disabled={saving || locked || Boolean(unavailable)}
+              className="min-h-[44px] rounded-xl padel-control text-xs font-bold disabled:opacity-50"
+              onClick={() => {
+                setReceipt(undefined);
+                setCompetitiveDecision(fixture);
+                setMatch(previewLocalFixture(state, plan));
+              }}>Play with a changeover decision</button>
             {unavailable && <div className="rounded-lg bg-[#141826] p-2" data-testid="match-recovery"><p className="text-xs text-[#E8A449]">{unavailable}</p>{!state.activeActivity && !locked && recoveryChoices.length > 0 && <div className="flex flex-wrap gap-1 mt-2">{recoveryChoices.map(a=><button key={a.id} type="button" onClick={()=>{startActivity(a.id);navigate('home');}} className="min-h-[44px] rounded-lg bg-[#29243C] px-3 text-xs font-bold">{a.label}</button>)}</div>}</div>}
           </>
           <MatchPreparation urgent={Boolean(unavailable)}/>

@@ -1,3 +1,4 @@
+import { nextLocalFixture, playLocalFixture, previewLocalFixture } from '../../src/core/match/localLeague';
 import { expect, it } from 'vitest';
 import { createInitialAthleteState } from '../../src/core/engine';
 import { simulatePracticeMatch } from '../../src/core/match/practiceMatch';
@@ -19,4 +20,19 @@ it('preserves the opening games and deterministically changes the remaining rall
     expect(validRecordedMatch(defence)).toBe(true);
     expect(state.league.totalPlayed).toBe(0);
   }
+});
+
+
+it('settles a current league changeover exactly once and rejects an outdated preview', () => {
+  const now = 1_765_000_000_000;
+  const state = { ...createInitialAthleteState('cafe_runner', now), careerStarted: true };
+  const fixture = nextLocalFixture(state);
+  const preview = previewLocalFixture(state, 'balanced');
+  const change = { tactic: 'patient_defense', preview } as const;
+  const result = playLocalFixture(state, fixture.id, now, fixture.ordinal, 'balanced', change);
+  expect(result.receipt?.match.tacticalShift).toBe('patient_defense');
+  expect(result.state.league.totalPlayed).toBe(1);
+  expect(playLocalFixture(result.state, fixture.id, now, fixture.ordinal, 'balanced', change).state).toBe(result.state);
+  const different = { ...state, athleteName: 'Changed athlete' };
+  expect(playLocalFixture(different, fixture.id, now, fixture.ordinal, 'balanced', change).state).toBe(different);
 });

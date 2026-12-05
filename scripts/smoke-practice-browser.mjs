@@ -60,7 +60,15 @@ try {
     await newcomer.getByTestId('primary-action-cta').getByText('Explore court').waitFor();
     await newcomer.screenshot({path:evidence+'/00-training-first-choice.png',fullPage:true});
     await newcomer.getByTestId('primary-action-cta').click();
-    await newcomer.getByTestId('start-career-fixture').click();
+    await newcomer.getByTestId('start-tactical-fixture').click();
+    await newcomer.getByRole('button', { name: 'Pause', exact: true }).click();
+    const decision = newcomer.getByTestId('tactical-changeover');
+    for (let point = 0; point < 14 && !await decision.isVisible(); point++) {
+      await newcomer.getByRole('button', { name: 'Next point', exact: true }).click();
+    }
+    await newcomer.screenshot({ path: evidence + '/w14-league-decision-393.png' });
+    await decision.getByRole('button', { name: /Defend deep/ }).click();
+    await newcomer.getByText(/Then patient defense/).waitFor();
     await newcomer.getByRole('button',{name:'See result',exact:true}).click();
     await newcomer.getByTestId('career-receipt').waitFor();
     await newcomer.screenshot({path:evidence+'/00-first-competitive-result.png',fullPage:true});
@@ -288,7 +296,7 @@ try {
   await page.getByTestId('start-tactical-practice').click();
   await page.getByRole('button', { name: 'Pause', exact: true }).click();
   const changeover = page.getByTestId('tactical-changeover');
-  for (let point = 0; point < 8 && !await changeover.isVisible(); point++) {
+  for (let point = 0; point < 14 && !await changeover.isVisible(); point++) {
     await page.getByRole('button', { name: 'Next point', exact: true }).click();
   }
   await changeover.getByRole('button', { name: /Defend deep/ }).click();

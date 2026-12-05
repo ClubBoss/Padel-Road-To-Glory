@@ -50,6 +50,7 @@ import {
 } from '../../core/engine';
 import type { MatchPlan } from '../../core/match/rallyTrace';
 import { enterCup,playCup,withdrawCup,type CupReceipt,type CupTier } from '../../core/match/regionalCup';
+import type { PracticeMatch } from '../../core/match/practiceMatch';
 import { playLocalFixture, type FixtureId, type CareerMatchReceipt } from '../../core/match/localLeague';
 import type {
   AthleteState,
@@ -129,7 +130,7 @@ interface GameStoreState {
   cmdEnterCup: (tier?:CupTier) => void;
   cmdWithdrawCup: () => void;
   cmdPlayCup: (season:number,round:number,plan:MatchPlan) => Promise<CupReceipt|null>;
-  cmdPlayCareerMatch: (fixtureId: FixtureId, ordinal: number, plan?: MatchPlan) => Promise<CareerMatchReceipt | null>;
+  cmdPlayCareerMatch: (fixtureId: FixtureId, ordinal: number, plan?: MatchPlan, change?: { tactic: MatchPlan; preview: PracticeMatch }) => Promise<CareerMatchReceipt | null>;
   cmdSetGuidanceSkipped: (skipped: boolean) => void;
   cmdMarkFeatureSeen: (feature: FeatureId) => void;
   cmdMarkCoachIntroSeen: () => void;
@@ -833,9 +834,9 @@ export const useGameStore = create<GameStoreState>((set, get) => ({
     return persistCareerChange(get,set,{state:res.state,receipt:res.receipt},nowMs);
   },
 
-  cmdPlayCareerMatch: async (fixtureId,ordinal,plan) => {
+  cmdPlayCareerMatch: async (fixtureId,ordinal,plan,change) => {
     if(isWriteLocked(get))return null;
-    const nowMs=activeClock.now(),res=playLocalFixture(processClockTick(get().state,nowMs),fixtureId,nowMs,ordinal,plan);
+    const nowMs=activeClock.now(),res=playLocalFixture(processClockTick(get().state,nowMs),fixtureId,nowMs,ordinal,plan,change);
     if(!res.receipt){get().pushToast(res.error??'Fixture unavailable.','warn');return null;}
     return persistCareerChange(get,set,{state:res.state,receipt:res.receipt},nowMs);
   },

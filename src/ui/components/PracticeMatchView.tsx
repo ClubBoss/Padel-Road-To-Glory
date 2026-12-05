@@ -12,7 +12,7 @@ import { initialPracticeScore, type PracticeMatch } from '../../core/match/pract
 const buttonStyle = 'min-h-[44px] rounded-xl px-3 py-2 text-xs font-bold padel-control';
 
 export function PracticeMatchView({ match, kitStage, reducedMotion, onClose, receipt, cupReceipt, onTactic }: {
-  match: PracticeMatch; kitStage: number; reducedMotion: boolean; onClose: () => void; receipt?: CareerMatchReceipt; cupReceipt?:CupReceipt; onTactic?: (plan: MatchPlan) => void;
+  match: PracticeMatch; kitStage: number; reducedMotion: boolean; onClose: () => void; receipt?: CareerMatchReceipt; cupReceipt?:CupReceipt; onTactic?: (plan: MatchPlan) => boolean | Promise<boolean>;
 }) {
   const [shown, setShown] = useState(0);
   const [playing, setPlaying] = useState(!reducedMotion);
@@ -20,6 +20,7 @@ export function PracticeMatchView({ match, kitStage, reducedMotion, onClose, rec
   const [speed, setSpeed] = useState(2);
   const [highlightMode, setHighlightMode] = useState(false);
   const [holding, setHolding] = useState(false);
+  const [savingTactic, setSavingTactic] = useState(false);
   const highlights = highlightMode ? highlightPoints(match.events) : null;
   const done = shown >= match.events.length;
   const titleRef = useRef<HTMLHeadingElement>(null);
@@ -63,6 +64,24 @@ export function PracticeMatchView({ match, kitStage, reducedMotion, onClose, rec
     }, holding ? 0 : 106 / speed);
     return () => window.clearTimeout(timer);
   }, [activeStroke, event, holding, playing, shown, speed, step]);
+  const chooseTactic = async (choice: MatchPlan, jump = false) => {
+    if (savingTactic) return;
+    if (onTactic) {
+      setSavingTactic(true);
+      try {
+        if (!await onTactic(choice)) return;
+      } finally {
+        setSavingTactic(false);
+      }
+    }
+    if (jump) {
+      jumpedToResult.current = true;
+      setPlaying(false);
+      setHolding(false);
+      setStep(0);
+      setShown(match.events.length);
+    }
+  };
   const restart = (keyPoints: boolean) => {
     playedCue.current = undefined;
     setHighlightMode(keyPoints);
@@ -152,9 +171,9 @@ export function PracticeMatchView({ match, kitStage, reducedMotion, onClose, rec
         <h3 className="font-bold">Choose the next plan</h3>
         <p className="text-xs text-[var(--padel-muted)]">The first two games are recorded. Your call changes the chances in the rest of the set.</p>
         <div className="flex flex-wrap gap-1 mt-2">
-          <button type="button" className={buttonStyle} onClick={() => onTactic?.('balanced')}>Balanced · mixed shots</button>
-          <button type="button" className={buttonStyle} onClick={() => onTactic?.('net_pressure')}>Press the net · power</button>
-          <button type="button" className={buttonStyle} onClick={() => onTactic?.('patient_defense')}>Defend deep · retrieval</button>
+          <button type="button" className={buttonStyle} disabled={savingTactic} onClick={() => void chooseTactic('balanced')}>Balanced · mixed shots</button>
+          <button type="button" className={buttonStyle} disabled={savingTactic} onClick={() => void chooseTactic('net_pressure')}>Press the net · power</button>
+          <button type="button" className={buttonStyle} disabled={savingTactic} onClick={() => void chooseTactic('patient_defense')}>Defend deep · retrieval</button>
         </div>
       </div>}
       {!done && <div className="flex flex-wrap gap-1.5" role="group" aria-label="Playback controls">
@@ -166,7 +185,7 @@ export function PracticeMatchView({ match, kitStage, reducedMotion, onClose, rec
           <option value={2}>2x</option>
           <option value={4}>4x</option>
         </select>
-        <button type="button" className={buttonStyle} onClick={() => { jumpedToResult.current = true; setPlaying(false); setHolding(false); setStep(0); setShown(match.events.length); if (onTactic) onTactic(match.plan ?? 'balanced'); }}>See result</button>
+        <button type="button" className={buttonStyle} disabled={savingTactic} onClick={() => void chooseTactic(match.plan ?? 'balanced', true)}>See result</button>
       </div>}
       {(!onTactic || done) && <div className="flex items-center gap-1" role="group" aria-label="Playback mode"><button type="button" aria-pressed={!highlightMode} onClick={() => restart(false)} className={buttonStyle + (!highlightMode ? ' border-[#E8A449]' : '')}>Full set</button><button type="button" aria-pressed={highlightMode} onClick={() => restart(true)} className={buttonStyle + (highlightMode ? ' border-[#E8A449]' : '')}>Key points</button><span className="text-xs text-[#B5ABA0] ml-auto">{highlightMode ? (highlights?.length ?? 0) + ' highlights' : 'Every point'}</span></div>}
       {done ? <div className="rounded-xl bg-[#1C1929] p-3">
