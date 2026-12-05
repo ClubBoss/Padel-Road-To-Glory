@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import {
   advanceDelta, buyDeltaGear, cancelDeltaGear, canPlayChampion, chooseDeltaPerk,
-  collectDelta, createDelta, DELTA_CAP_MS, dismissDeltaChapter, effectiveAxes,
+  collectDelta, createDelta, DELTA_CAP_MS, deltaChapterCount, DELTA_CHAPTERS, dismissDeltaChapter, effectiveAxes,
   equipDeltaEdition, gearCost, gearLimit, improveDeltaAxis, improveDeltaEdition, improveDeltaHome, incomeCapacity, incomeRate,
   inviteDeltaTrial, lockDeltaTactic, respecDeltaAxes, startDeltaTraining,
   pauseDeltaStudy, playDeltaMatch, prepareDeltaMatch, settleDeltaMatch, startDeltaStudy, switchDeltaPartner, toggleDeltaManager,
@@ -29,6 +29,20 @@ function championWin(): DeltaState {
   return s;
 }
 describe('W19 Delta isolated career', () => {
+  it('unlocks story chapters only with sporting milestones and keeps acknowledgement reward-free', () => {
+    const fresh = createDelta(1000);
+    expect(deltaChapterCount(fresh)).toBe(1);
+    const milestones = [
+      { ...fresh, wins: 1 },
+      ...[1, 2, 3, 4].map(cleared => ({ ...fresh, wins: 1, cleared })),
+    ];
+    expect(milestones.map(deltaChapterCount)).toEqual([2, 3, 4, 5, 6]);
+    expect(DELTA_CHAPTERS).toHaveLength(6);
+    const read = dismissDeltaChapter(fresh);
+    expect(read).toEqual({ ...fresh, seenChapters: 1 });
+    expect(dismissDeltaChapter(read)).toEqual(read);
+    expect(deserializeDelta(serializeDelta(read))?.seenChapters).toBe(1);
+  });
   it('starts without income and cannot advance the champion through time or unqualified attempts', () => {
     const s = createDelta(T);
     expect(incomeRate(s)).toBe(0);

@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { Dumbbell, House, Swords, Wrench } from 'lucide-react';
 import { DeltaLocation } from './DeltaLocation';
+import { DeltaStory } from './DeltaStory';
 import { EQUIPMENT_CATALOG, PARTNERS_CATALOG } from '../../content/catalogs/gameCatalog';
 import { DELTA_SAVE_KEY, deserializeDelta, serializeDelta } from './deltaStorage';
 import { soundFx } from '../../adapters/audio/soundFx';
@@ -236,7 +237,6 @@ export function DeltaView({ onBack, playerEntry = false }: { onBack: () => void;
     { label: 'Next milestone', count: (15 - state.gearLevel % 10) % 10 || 10, id: 'milestone' },
     { label: 'Max affordable', count: 100, id: 100 },
   ];
-  const chapter = state.seenChapters < deltaChapterCount(state) ? DELTA_CHAPTERS[state.seenChapters] : undefined;
   const roomArt = state.housing < 2 ? HOME_ART.spare_room : state.housing === 2 ? HOME_ART.rental : HOME_ART.loft;
   if (replay && (state.draft || state.last)) {
     const d = state.draft;
@@ -390,13 +390,15 @@ export function DeltaView({ onBack, playerEntry = false }: { onBack: () => void;
     {tab === 'home' && <section className={panel}>
       <DeltaLocation art={roomArt} title={homeName} detail={state.study && !state.study.paused ? t('Studying match film','Разбор матча') : state.athlete.athleteName}
         kit={kit} pose={state.study && !state.study.paused ? 'study' : 'idle'} />
-      {playerEntry && !state.matchSeq && <p className="text-sm leading-snug"><strong className="text-[#f4c87a]">Elena</strong> · {t('I left you a racket. Your partner is waiting at the club.', 'Я оставила вам ракетку. Напарник уже ждёт в клубе.')}</p>}
       {preview === null && returnCash > 0 && <div className="rounded-lg bg-[#163029] p-2 text-sm" role="status">
         Welcome back. Your club contract earned {money(returnCash)} while you were away.
         <button className={button + ' block mt-1'} onClick={() => setReturnCash(0)}>Continue</button>
       </div>}
       <button className={primary} onClick={() => setTab('court')}>{state.draft ? t('Return to your set','Вернуться в матч') : t('Head to court','На корт')}</button>
       <p className="text-sm text-[#F7D496]" data-testid="delta-next-goal">{displayedGoal}</p>
+      <DeltaStory chapters={DELTA_CHAPTERS.slice(0, deltaChapterCount(state))}
+        seen={state.seenChapters} russian={russian} active={active}
+        onRead={() => { void action(dismissDeltaChapter); }} />
       <p className="text-sm">Study support: +{4*state.housing} XP per completed review.</p>
       <button data-testid="delta-improve-home" className={button} disabled={!active || !housingCost(state) || cash < housingCost(state)}
         onClick={() => action(improveDeltaHome)}>{housingCost(state) ? 'Improve home - ' + money(housingCost(state)) : 'Home complete in this slice'}</button>
@@ -450,9 +452,6 @@ export function DeltaView({ onBack, playerEntry = false }: { onBack: () => void;
         Manager auto-collection: {state.managerAutoCollect ? 'On' : 'Off'}</button>}
       {state.managerAutoCollect && <p className="text-xs">Your manager collects on return or when an hour of income is stored. Same 8-hour cap.</p>}
     </section>}
-    {tab === 'home' && chapter && <section className={panel + ' border-[#E8A449]/40'}><div className="flex gap-2"><NpcPortrait portraitKey="portrait_npc_clara" alt="Coach Elena" />
-      <div><h2 className="font-bold">{chapter.title}</h2><p className="text-sm">{chapter.text}</p></div></div>
-      <button className={button} disabled={!active} onClick={() => action(dismissDeltaChapter)}>Continue / skip</button></section>}
     {(tab === 'home' || tab === 'athlete') && <section className={panel}>
       <strong>Film review</strong><p className="text-xs">Free nonphysical development, even during replay or delivery.</p>
       {state.study ? <><p data-testid="delta-study">{state.study.paused ? 'Paused' : 'Review in progress'} - {Math.ceil(state.study.remainingMs/1000)}s / +{state.study.xp} XP</p>

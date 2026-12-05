@@ -338,13 +338,33 @@ export function switchDeltaPartner(s: DeltaState, id: string): DeltaState {
   return { ...s, trialPartner: undefined, athlete: { ...s.athlete, selectedPartnerId: id } };
 }
 export function deltaChapterCount(s: DeltaState): number {
-  return 1 + Number(s.wins > 0) + Number(s.cleared > 0) + Number(s.cleared > 1);
+  return 1 + Number(s.wins > 0) + Number(s.cleared > 0) + Number(s.cleared > 1) + Number(s.cleared > 2) + Number(s.cleared > 3);
 }
 export const DELTA_CHAPTERS = [
-  { title: 'The borrowed racket', text: 'Elena hands you a scratched club racket. Its old owner never returned for the final. Put your own story on its grip.' },
-  { title: 'Someone noticed', text: 'The club board saw your first win. They offer a development stipend. Elena says this is your first step, not your destination.' },
-  { title: 'The missing partner', text: 'After your first title, Elena opens the old doubles photo. Your next partner might know why the pair split. Meet the other players and learn a signature technique.' },
-  { title: 'Elena’s second racket', text: 'Elena used to defend the glass while her partner hunted overheads. The academy opens its carbon workshop to regional champions. Try one of those two roles with a frame built for it.' },
+  { title: 'The borrowed racket', ruTitle: 'Одолженная ракетка',
+    text: 'You have a borrowed room, a scratched racket and no club contract. Elena remembers being the outsider herself. “Give the club one reason to remember your name.”',
+    ruText: 'У тебя скромная комната, потёртая ракетка и ни одного контракта. Елена помнит, как сама была чужой в клубе: «Дай им повод запомнить твоё имя».',
+    next: 'Win your first doubles set.', ruNext: 'Выиграй первый парный сет.' },
+  { title: 'Someone noticed', ruTitle: 'Тебя заметили',
+    text: 'The board offers you a small continuing contract after your first win. Elena puts an old doubles photograph on the bench. “One win opens a door. A title earns you a place.”',
+    ruText: 'После первой победы клуб предлагает небольшой постоянный контракт. Елена кладёт на скамью старую фотографию пары: «Победа открывает дверь. Титул даёт тебе место».',
+    next: 'Earn your club title.', ruNext: 'Завоюй клубный титул.' },
+  { title: 'The missing partner', ruTitle: 'Исчезнувший напарник',
+    text: 'Elena was once a finalist with the player who owned your racket. They stopped playing together before the final. She asks you to learn what makes a doubles partnership last.',
+    ruText: 'Елена когда-то вышла в финал с владельцем твоей ракетки. Перед финалом их пара распалась. Она просит тебя понять, что делает спортивный союз прочным.',
+    next: 'Try a partner and win the regional title.', ruNext: 'Испытай нового напарника и возьми региональный титул.' },
+  { title: 'Elena’s second racket', ruTitle: 'Вторая ракетка Елены',
+    text: 'At the academy, Elena shows you how she defended the glass while her partner attacked overhead. Their rackets suited different roles. Now the carbon workshop is yours to explore.',
+    ruText: 'В академии Елена объясняет, как защищалась у стекла, пока напарник атаковал сверху. Их ракетки подходили разным ролям. Теперь тебе открыта карбоновая мастерская.',
+    next: 'Find your style and earn the next title.', ruNext: 'Найди свой стиль и завоюй следующий титул.' },
+  { title: 'The unfinished final', ruTitle: 'Несыгранный финал',
+    text: 'The next title earns an Arena invitation. Elena admits that chasing separate glory cost her the old partnership. She leaves the photograph with you: “Finish your own story, not mine.”',
+    ruText: 'Следующий титул приносит приглашение на Арену. Елена признаётся: погоня за личной славой разрушила её пару. Она оставляет фотографию тебе: «Заверши свою историю, не мою».',
+    next: 'Challenge the Arena champions.', ruNext: 'Брось вызов чемпионам Арены.' },
+  { title: 'Your own name', ruTitle: 'Твоё собственное имя',
+    text: 'Your name is on the club wall now. Elena smiles at the old racket: it brought you here, but the career is yours. The Glass Cup and Overhead Cup invite you to keep testing your partnership and style.',
+    ruText: 'Теперь твоё имя на стене клуба. Елена улыбается, глядя на старую ракетку: она привела тебя сюда, но карьера принадлежит тебе. Кубки стекла и атак сверху ждут новых испытаний.',
+    next: 'Choose your next Arena challenge.', ruNext: 'Выбери следующее испытание Арены.' },
 ] as const;
 export function dismissDeltaChapter(s: DeltaState): DeltaState {
   return { ...s, seenChapters: Math.min(deltaChapterCount(s), s.seenChapters + 1) };

@@ -264,6 +264,13 @@ try {
     await player.goto(new URL('/delta',url).href,{waitUntil:'networkidle'});
     await player.getByTestId('delta-next-goal').filter({hasText:'first doubles set'}).waitFor();
     assert.equal(await player.getByText('Owner previews',{exact:true}).count(),0);
+    await player.getByTestId('delta-story').getByRole('heading',{name:'The borrowed racket',exact:true}).waitFor();
+    await player.getByTestId('delta-story-read').click();
+    await player.reload({waitUntil:'networkidle'});
+    assert.equal(await player.getByTestId('delta-story-read').count(),0,'Acknowledged opening does not repeat after reload');
+    await player.getByText('Career journal · 1',{exact:true}).click();
+    await player.getByText('1. The borrowed racket',{exact:true}).waitFor();
+    await player.getByText('Career journal · 1',{exact:true}).click();
     for (const width of [320,350,375,393,430,1440]) {
       await player.setViewportSize({width,height:852});
       assert.equal(await player.evaluate(()=>document.documentElement.scrollWidth>innerWidth+1),false);
@@ -315,6 +322,7 @@ try {
     assert.equal(save.delta.matchSeq,2);
     assert.equal(save.delta.gearLevel,1);
     await player.getByRole('link',{name:'Русский',exact:true}).click();
+    await player.getByTestId('delta-story').getByText(/Дневник карьеры/).waitFor();
     await player.getByRole('button',{name:'На корт',exact:true}).click();
     await player.getByTestId('delta-play').click();
     await player.getByRole('button',{name:'Показать итог',exact:true}).click();
