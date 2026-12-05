@@ -81,7 +81,20 @@ export interface DeltaTourRound {
 }
 export interface DeltaTourState {
   completed: Record<DeltaTourFormat, number>;
-  active?: { format: DeltaTourFormat; rounds: DeltaTourRound[] };
+  eliteCompleted?: Record<DeltaTourFormat, number>;
+  active?: { format: DeltaTourFormat; rounds: DeltaTourRound[]; elite?: true };
+}
+export const DELTA_ELITE_RIVAL_BOOST = 6;
+export function deltaArenaRival(event: DeltaArenaEvent, elite = false) {
+  const rival = DELTA_ARENA_RIVALS[event];
+  return elite ? { ...rival, axes: {
+    power: rival.axes.power + DELTA_ELITE_RIVAL_BOOST,
+    agility: rival.axes.agility + DELTA_ELITE_RIVAL_BOOST,
+    control: rival.axes.control + DELTA_ELITE_RIVAL_BOOST,
+  } } : rival;
+}
+export function deltaEliteUnlocked(s: DeltaState): boolean {
+  return deltaTourUnlocked(s) && Boolean(s.tour && (s.tour.completed.styles > 0 || s.tour.completed.mastery > 0));
 }
 export const DELTA_COACH_COST_CENTS = 2500;
 const CUP_STYLE_PLAN: Record<DeltaArenaEvent, MatchPlan> = {
@@ -90,7 +103,8 @@ const CUP_STYLE_PLAN: Record<DeltaArenaEvent, MatchPlan> = {
 /** A featured cup changes each completed Styles circuit. Its usual tactic is
  * excluded only from the optional series score, never from normal match play. */
 export function deltaTourFeatured(tour: DeltaTourState): { event: DeltaArenaEvent; usualPlan: MatchPlan } {
-  const event = DELTA_ARENA_EVENTS[tour.completed.styles % DELTA_ARENA_EVENTS.length]!;
+  const index = tour.active?.elite ? tour.eliteCompleted?.styles ?? 0 : tour.completed.styles;
+  const event = DELTA_ARENA_EVENTS[index % DELTA_ARENA_EVENTS.length]!;
   return { event, usualPlan: CUP_STYLE_PLAN[event] };
 }
 /** Legal choices must leave a complete assignment for the remaining cups.
@@ -113,14 +127,16 @@ export function deltaTourAllowedPlans(tour: DeltaTourState, event: DeltaArenaEve
 export function deltaTourUnlocked(s: DeltaState): boolean {
   return s.cleared === FRONTIERS.length && DELTA_ARENA_EVENTS.every(event => s.arenaMedals?.includes(event));
 }
-export function startDeltaTour(s: DeltaState, format: DeltaTourFormat): DeltaState {
-  if (!deltaTourUnlocked(s) || s.draft || s.tour?.active || !DELTA_TOUR_FORMATS.includes(format)) return s;
-  const completed = s.tour?.completed ?? { styles: 0, mastery: 0 };
-  return { ...s, tour: { completed, active: { format, rounds: [] } } };
+export function startDeltaTour(s: DeltaState, format: DeltaTourFormat, elite = false): DeltaState {
+  if (!deltaTourUnlocked(s) || s.draft || s.tour?.active || !DELTA_TOUR_FORMATS.includes(format) ||
+      (elite && !deltaEliteUnlocked(s))) return s;
+  const tour = s.tour ?? { completed: { styles: 0, mastery: 0 } };
+  return { ...s, tour: { ...tour, active: { format, rounds: [], ...(elite ? { elite: true } : {}) } } };
 }
 export function cancelDeltaTour(s: DeltaState): DeltaState {
   if (!s.tour?.active || s.draft) return s;
-  return { ...s, tour: { completed: s.tour.completed } };
+  const { active: _active, ...record } = s.tour;
+  return { ...s, tour: record };
 }
 function recordDeltaTour(s: DeltaState, e: DeltaEncounter, match: PracticeMatch): DeltaTourState | undefined {
   const tour = s.tour;
@@ -128,6 +144,7 @@ function recordDeltaTour(s: DeltaState, e: DeltaEncounter, match: PracticeMatch)
   const event = e.arenaEvent;
   const tactic = match.tacticalShift ?? match.plan;
   if (!tour || !active || !event || !tactic || !DELTA_PLANS.includes(tactic) ||
+      Boolean(active.elite) !== Boolean(e.arenaElite) ||
       match.winner !== 'player_pair' || active.rounds.some(round => round.event === event)) return tour;
   if (active.format === 'mastery' && !deltaCupObjective(event, match, DELTA_ARENA_OBJECTIVE_VERSION).achieved) return tour;
   if (active.format === 'styles') {
@@ -135,7 +152,12 @@ function recordDeltaTour(s: DeltaState, e: DeltaEncounter, match: PracticeMatch)
   }
   const rounds = [...active.rounds, { event, tactic, seq: e.seq }];
   if (rounds.length === DELTA_ARENA_EVENTS.length) {
-    return { completed: { ...tour.completed, [active.format]: tour.completed[active.format] + 1 } };
+    const { active: _active, ...record } = tour;
+    if (active.elite) {
+      const counts = tour.eliteCompleted ?? { styles: 0, mastery: 0 };
+      return { ...record, eliteCompleted: { ...counts, [active.format]: counts[active.format] + 1 } };
+    }
+    return { ...record, completed: { ...tour.completed, [active.format]: tour.completed[active.format] + 1 } };
   }
   return { ...tour, active: { ...active, rounds } };
 }
@@ -159,12 +181,14 @@ export interface DeltaReceipt {
   advanced: boolean;
   arenaEvent?: DeltaArenaEvent;
   arenaMastered?: boolean;
+  arenaElite?: true;
   arenaObjectiveVersion?: DeltaArenaObjectiveVersion;
 }
 interface DeltaEncounter {
   seq: number;
   frontierIndex: number;
   arenaEvent?: DeltaArenaEvent;
+  arenaElite?: true;
   arenaObjectiveVersion?: DeltaArenaObjectiveVersion;
   champion: boolean;
   partnerId: string;
@@ -221,13 +245,13 @@ export function createDelta(now: number, background: BackgroundId = 'cafe_runner
 export function deltaFrontier(s: DeltaState) {
   return FRONTIERS[Math.min(s.cleared, FRONTIERS.length - 1)]!;
 }
-export function deltaRival(s: DeltaState, champion: boolean, opening: DeltaOpening = 'club', arenaEvent?: DeltaArenaEvent) {
+export function deltaRival(s: DeltaState, champion: boolean, opening: DeltaOpening = 'club', arenaEvent?: DeltaArenaEvent, elite = false) {
   const f = deltaFrontier(s);
   const slot = s.matchSeq % f.ordinaryRivals.length;
   const rival = champion ? f.champion : f.ordinaryRivals[slot]!;
   if (opening === 'w19') return rival;
   if (champion && s.cleared === FRONTIERS.length) {
-    return DELTA_ARENA_RIVALS[arenaEvent ?? (s.titles % 2 === 0 ? 'glass' : 'overhead')];
+    return deltaArenaRival(arenaEvent ?? (s.titles % 2 === 0 ? 'glass' : 'overhead'), Boolean(arenaEvent && elite));
   }
   if (champion || f.index !== 0) return rival;
   // Club regulars are a starter fixture. The retrievers retain their defining speed.
@@ -523,9 +547,9 @@ export function dismissDeltaChapter(s: DeltaState): DeltaState {
 }
 export function canPlayChampion(s: DeltaState): boolean { return s.localWins >= 2; }
 /** Build a frozen, disposable match projection. No XP or cash is granted here. */
-function encounterSnapshot(s: DeltaState, champion: boolean, mode: DeltaModifierMode, opening: DeltaOpening, arenaEvent?: DeltaArenaEvent) {
+function encounterSnapshot(s: DeltaState, champion: boolean, mode: DeltaModifierMode, opening: DeltaOpening, arenaEvent?: DeltaArenaEvent, elite = false) {
   const f = deltaFrontier(s);
-  const rival = deltaRival(s, champion, opening, arenaEvent);
+  const rival = deltaRival(s, champion, opening, arenaEvent, elite);
   const axes = effectiveAxes(s, mode);
   const perk = s.equipped ? PERKS[s.equipped] : undefined;
   const athlete: AthleteState = { ...s.athlete, axes,
@@ -535,7 +559,7 @@ function encounterSnapshot(s: DeltaState, champion: boolean, mode: DeltaModifier
     perkMastery: perk ? { ...s.athlete.perkMastery, [perk]: { level: 1, xp: 0 } } : s.athlete.perkMastery };
   const encounter: DeltaEncounter = {
     seq: s.matchSeq + 1, frontierIndex: f.index, champion,
-    ...(arenaEvent ? { arenaEvent, arenaObjectiveVersion: DELTA_ARENA_OBJECTIVE_VERSION } : {}),
+    ...(arenaEvent ? { arenaEvent, arenaObjectiveVersion: DELTA_ARENA_OBJECTIVE_VERSION, ...(elite ? { arenaElite: true as const } : {}) } : {}),
     partnerId: athlete.selectedPartnerId, rivalName: rival.name,
     rivalAxes: { ...rival.axes }, athleteAxes: axes,
   };
@@ -566,14 +590,15 @@ function settleEncounter(s: DeltaState, e: DeltaEncounter, match: PracticeMatch)
     ...(s.preparedAxis ? { preparedAxis: undefined } : {}),
     athlete: { ...paid.athlete, partnerChemistry: { ...paid.athlete.partnerChemistry, [partnerId]: Math.min(100, chemistry + (e.champion ? 4 : 2)) },
       story: recordPairProgress(paid.athlete.story, partnerId, 'match', won) },
-    last: { match, rivalAxes: e.rivalAxes, athleteAxes: e.athleteAxes, champion: e.champion, cashCents, xp, advanced, ...(e.arenaEvent ? { arenaEvent: e.arenaEvent, ...(e.arenaObjectiveVersion !== undefined ? { arenaObjectiveVersion: e.arenaObjectiveVersion } : {}) } : {}), ...(mastered ? { arenaMastered: true } : {}) },
+    last: { match, rivalAxes: e.rivalAxes, athleteAxes: e.athleteAxes, champion: e.champion, cashCents, xp, advanced, ...(e.arenaEvent ? { arenaEvent: e.arenaEvent, ...(e.arenaObjectiveVersion !== undefined ? { arenaObjectiveVersion: e.arenaObjectiveVersion } : {}) } : {}), ...(mastered ? { arenaMastered: true } : {}), ...(e.arenaElite ? { arenaElite: true } : {}) },
   };
 }
 /** The owner opens a deliberate set; the three canonical continuations share a frozen opening. */
-export function prepareDeltaMatch(s: DeltaState, champion: boolean, plan: MatchPlan, arenaEvent?: DeltaArenaEvent): DeltaState {
+export function prepareDeltaMatch(s: DeltaState, champion: boolean, plan: MatchPlan, arenaEvent?: DeltaArenaEvent, elite = false): DeltaState {
   if (s.draft || (champion && !canPlayChampion(s)) ||
-      (arenaEvent !== undefined && (!champion || s.cleared !== FRONTIERS.length || !DELTA_ARENA_EVENTS.includes(arenaEvent)))) return s;
-  const { athlete, rival, encounter, seed } = encounterSnapshot(s, champion, 'additive', 'club', arenaEvent);
+      (arenaEvent !== undefined && (!champion || s.cleared !== FRONTIERS.length || !DELTA_ARENA_EVENTS.includes(arenaEvent))) ||
+      (elite && (!arenaEvent || !s.tour?.active?.elite || !deltaEliteUnlocked(s)))) return s;
+  const { athlete, rival, encounter, seed } = encounterSnapshot(s, champion, 'additive', 'club', arenaEvent, elite);
   const choices = {
     balanced: simulatePracticeMatch(athlete, seed, rival, plan, 'balanced'),
     net_pressure: simulatePracticeMatch(athlete, seed, rival, plan, 'net_pressure'),
