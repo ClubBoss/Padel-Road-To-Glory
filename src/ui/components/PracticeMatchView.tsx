@@ -75,6 +75,12 @@ const PLAN_META: Record<
   },
 };
 
+const RU_PLAN_META: Record<MatchPlan, Pick<(typeof PLAN_META)[MatchPlan], 'title' | 'subtitle' | 'shiftCallout' | 'tradeoff' | 'keyStat'>> = {
+  balanced: {title:'Баланс', subtitle:'Чередовать темп, глубину и точность', shiftCallout:'Сбалансированная игра: свечи, воллеи и глубина.', tradeoff:'Стабильный темп · меньше ошибок', keyStat:'Все характеристики'},
+  net_pressure: {title:'Давить у сетки', subtitle:'Ранние атаки воллеями и ударами сверху', shiftCallout:'Давление у сетки: атакующие воллеи и удары сверху.', tradeoff:'Больше активных ударов · риск свечей', keyStat:'Сила'},
+  patient_defense: {title:'Защита сзади', subtitle:'Гасить темп, свечи и контратаки от стекла', shiftCallout:'Глубокая защита: свечи и возвраты от стекла.', tradeoff:'Длиннее розыгрыши · защита от давления', keyStat:'Ловкость и контроль'},
+};
+
 function describeStrokeLine(
   stroke: RallyStroke,
   leftName: string,
@@ -172,6 +178,7 @@ export function PracticeMatchView({
   nextStep?: PostMatchNextStep;
 }) {
   const t = (en: string, ru: string) => locale === 'ru' ? ru : en;
+  const planMeta = (plan: MatchPlan) => locale === 'ru' ? {...PLAN_META[plan], ...RU_PLAN_META[plan]} : PLAN_META[plan];
   const [shown, setShown] = useState(0);
   const [playing, setPlaying] = useState(!reducedMotion);
   const [step, setStep] = useState(0);
@@ -428,10 +435,10 @@ export function PracticeMatchView({
   // Changeover narrative summary from recorded first 2 games
   const changeoverHeadline =
     score.gamesPlayer > score.gamesOpponent
-      ? `Ahead ${score.gamesPlayer}-${score.gamesOpponent} — keep them pinned`
+      ? t(`Ahead ${score.gamesPlayer}-${score.gamesOpponent} — keep them pinned`, `Ведёте ${score.gamesPlayer}-${score.gamesOpponent} — удержите преимущество`)
       : score.gamesPlayer < score.gamesOpponent
-        ? `Trailing ${score.gamesPlayer}-${score.gamesOpponent} — flip the momentum`
-        : `All square at ${score.gamesPlayer}-${score.gamesOpponent} — seize the set`;
+        ? t(`Trailing ${score.gamesPlayer}-${score.gamesOpponent} — flip the momentum`, `Уступаете ${score.gamesPlayer}-${score.gamesOpponent} — измените ход сета`)
+        : t(`All square at ${score.gamesPlayer}-${score.gamesOpponent} — seize the set`, `Равный счёт ${score.gamesPlayer}-${score.gamesOpponent} — всё впереди`);
 
   const practiceHints: Record<string, string> = {
     unforced_error: 'Try control drills or arrive fresher to reduce errors.',
@@ -462,13 +469,13 @@ export function PracticeMatchView({
           </h2>
           {match.plan && (
             <p className="text-xs text-[var(--padel-muted)] flex flex-wrap items-center gap-1 mt-0.5">
-              <span>Plan: {PLAN_META[match.plan].title}</span>
+              <span>{t('Plan','Тактика')}: {planMeta(match.plan).title}</span>
               {activeShift && (
                 <span
                   data-testid="active-tactical-shift"
                   className="inline-flex items-center gap-1 rounded px-1.5 py-0.5 bg-[#252218] border border-[var(--padel-sand)]/60 text-[11px] font-bold text-[#F7D496]"
                 >
-                  → {PLAN_META[activeShift].title}
+                  → {planMeta(activeShift).title}
                 </span>
               )}
             </p>
@@ -564,7 +571,7 @@ export function PracticeMatchView({
             <div className="flex items-center gap-2 min-w-0">
               {rivalProfile && <RivalPairPortrait profile={rivalProfile} size="sm" />}
               <span className="text-[11px] font-extrabold uppercase tracking-wider text-[var(--padel-sand)] truncate">
-                Bench Changeover · 2 Games
+                {t('Bench Changeover · 2 Games','Смена сторон · 2 гейма')}
               </span>
             </div>
             <span className="text-[11px] font-mono-nums text-[var(--padel-muted)] shrink-0">
@@ -574,8 +581,7 @@ export function PracticeMatchView({
           <div>
             <h3 className="font-bold text-base text-[#FFF1DD] leading-snug">{changeoverHeadline}</h3>
             <p className="text-xs text-[#D8C1AC] mt-0.5 leading-snug">
-              Adjust your plan for the decisive stretch — your call directly shapes shot selection
-              and odds for the rest of the set.
+              {t('Adjust your plan for the decisive stretch — your call directly shapes shot selection and odds for the rest of the set.','Выберите план на оставшуюся часть сета. Тактика меняет выбор ударов и вероятность победы.')}
             </p>
             {rivalProfile && (
               <p
@@ -583,7 +589,7 @@ export function PracticeMatchView({
                 data-testid="changeover-rival-hint"
               >
                 <strong className="text-[#F7D496]">{rivalProfile.styleLabel}:</strong>{' '}
-                {rivalProfile.counterHint}
+                {locale === 'ru' ? t('Suggested plan: ','Совет: ') + planMeta(rivalProfile.recommendedPlan).title : rivalProfile.counterHint}
               </p>
             )}
           </div>
@@ -592,17 +598,17 @@ export function PracticeMatchView({
           <div className="grid grid-cols-3 gap-1.5 text-center rounded-xl padel-inset border p-2">
             <div>
               <div className="text-sm font-bold font-mono-nums text-[#62BF94]">{winners.length}</div>
-              <div className="text-[10px] text-[var(--padel-muted)]">Winners</div>
+              <div className="text-[10px] text-[var(--padel-muted)]">{t('Winners','Виннеры')}</div>
             </div>
             <div>
               <div className="text-sm font-bold font-mono-nums text-[#E37A74]">{errors}</div>
-              <div className="text-[10px] text-[var(--padel-muted)]">Your errors</div>
+              <div className="text-[10px] text-[var(--padel-muted)]">{t('Your errors','Ошибки')}</div>
             </div>
             <div>
               <div className="text-xs font-bold text-[#F7D496] truncate">
                 {leadingLoss ? leadingLoss[0].replaceAll('_', ' ') : 'Even play'}
               </div>
-              <div className="text-[10px] text-[var(--padel-muted)]">Rival threat</div>
+              <div className="text-[10px] text-[var(--padel-muted)]">{t('Rival threat','Угроза')}</div>
             </div>
           </div>
 
@@ -631,7 +637,7 @@ export function PracticeMatchView({
                 },
               ] as const
             ).map(({ id, Icon, statHint }) => {
-              const meta = PLAN_META[id];
+              const meta = planMeta(id);
               const isCurrent = match.plan === id;
               return (
                 <button
@@ -656,7 +662,7 @@ export function PracticeMatchView({
                         className="text-[10px] font-semibold shrink-0"
                         style={{ color: meta.accent }}
                       >
-                        {isCurrent ? 'Keep · ' : ''}
+                        {isCurrent ? t('Keep · ','Оставить · ') : ''}
                         {statHint}
                       </span>
                     </span>
@@ -747,14 +753,14 @@ export function PracticeMatchView({
               data-testid="tactical-shift-callout"
               className="mt-1.5 text-[11px] font-semibold text-[#F7D496] bg-[#242016] border border-[var(--padel-sand)]/45 rounded-lg px-2 py-1"
             >
-              {PLAN_META[activeShift].shiftCallout}
+              {planMeta(activeShift).shiftCallout}
             </p>
           )}
 
           <p className="font-semibold text-sm mt-1.5 text-[#FFF4E4] leading-snug">
             {activeStroke
               ? describeStrokeLine(activeStroke, leftName, rightName, rivalNames, locale)
-              : event?.commentary ?? 'Step up to the service line — ready to play.'}
+              : event ? (locale === 'ru' ? (event.winningPair === 'player_pair' ? 'Ваша пара взяла очко' : 'Очко соперников') : event.commentary) : t('Step up to the service line — ready to play.','Игроки готовы к подаче.')}
           </p>
           {presentationTier && activeStroke && <p data-testid="delta-shot-route" className="text-xs text-[#a6e2ef] mt-1">
             {activeStroke.from.startsWith('left') === activeStroke.to.startsWith('left') ? (locale === 'ru' ? 'По линии' : 'Down the line') : (locale === 'ru' ? 'По диагонали' : 'Crosscourt')}
@@ -763,15 +769,15 @@ export function PracticeMatchView({
           {opening && (
             <p data-testid="return-setup-live" className="text-xs text-[#C6BCB0] mt-0.5">
               {opening.quality === 'deep'
-                ? 'Deep return: receiving pair has more room.'
-                : 'Short return: serving pair has an opening.'}
+                ? t('Deep return: receiving pair has more room.','Глубокий приём: у принимающей пары больше пространства.')
+                : t('Short return: serving pair has an opening.','Короткий приём: у подающих есть возможность атаковать.')}
             </p>
           )}
           {reply && (
             <p data-testid="opening-response-live" className="text-xs text-[#C6BCB0] mt-0.5">
               {reply.response === 'lob'
-                ? 'A defensive lob resets the exchange.'
-                : 'The serving pair steps in for a volley.'}
+                ? t('A defensive lob resets the exchange.','Защитная свеча возвращает равновесие.')
+                : t('The serving pair steps in for a volley.','Подающая пара выходит на воллей.')}
             </p>
           )}
           {!activeStroke && event?.coordination && (
@@ -979,11 +985,11 @@ export function PracticeMatchView({
               className="mt-3 rounded-xl padel-inset border border-[var(--padel-sand)]/40 p-3 flex flex-col gap-1.5"
             >
               <div className="text-xs font-bold text-[#F7D496]">
-                Comeback playbook · {comebackPlaybook.headline}
+                {locale === 'ru' ? 'План реванша · ' + planMeta(comebackPlaybook.recommendedPlan).title : 'Comeback playbook · ' + comebackPlaybook.headline}
               </div>
-              <p className="text-xs text-[#D4C9BC] leading-snug">{comebackPlaybook.causeSummary}</p>
+              <p className="text-xs text-[#D4C9BC] leading-snug">{locale === 'ru' ? 'Учитывайте ошибки, стиль соперника и подстраховку партнёра. Выберите подготовку перед следующим сетом.' : comebackPlaybook.causeSummary}</p>
               <ul className="mt-0.5 flex flex-col gap-1 text-xs text-[#E5DACB] list-disc pl-4">
-                {comebackPlaybook.counterMoves.map((move) => (
+                {(locale === 'ru' ? ['Рекомендованная тактика: '+planMeta(comebackPlaybook.recommendedPlan).title, 'Используйте бесплатный разбор или тренировку.'] : comebackPlaybook.counterMoves).map((move) => (
                   <li key={move} className="leading-snug">
                     {move}
                   </li>
@@ -1049,11 +1055,10 @@ export function PracticeMatchView({
               className="mt-2.5 rounded-lg padel-inset border px-2.5"
             >
               <summary className="min-h-[44px] cursor-pointer flex items-center text-xs font-bold text-[var(--padel-sand)]">
-                Deep returns: {deepReturns}/{ownReturns.length}
+                {t('Deep returns','Глубокие приёмы')}: {deepReturns}/{ownReturns.length}
               </summary>
               <p className="text-xs text-[#C6BCB0] pb-2">
-                Deep returns can draw a defensive lob; short returns invite a volley. Improve
-                Control, Agility, recovery or your partner fit to dictate the opening exchange.
+                {t('Deep returns can draw a defensive lob; short returns invite a volley. Improve Control, Agility, recovery or your partner fit to dictate the opening exchange.','Глубокий приём может вынудить соперников сыграть свечу; короткий даёт им воллей. Развивайте контроль, ловкость и сыгранность.')}
               </p>
             </details>
           )}
@@ -1061,10 +1066,10 @@ export function PracticeMatchView({
           {!(match.winner === 'opponent_pair' && comebackPlaybook) && leadingLoss ? (
             <div className="mt-3 rounded-xl padel-inset border p-2.5">
               <div className="text-xs font-semibold text-[var(--padel-sand)]">
-                Coach&apos;s takeaway · Most points lost to{' '}
-                {leadingLoss[0].replaceAll('_', ' ')} ({leadingLoss[1]})
+                {t("Coach's takeaway · Most points lost to",'Совет тренера · Основной тип потерь')}{' '}
+                {locale === 'ru' ? (leadingLoss[0] === 'unforced_error' ? 'невынужденные ошибки' : formatShotBadge({pair:'player_pair',from:'left_back',to:'right_back',shot:leadingLoss[0] as RallyStroke['shot']},locale)) : leadingLoss[0].replaceAll('_', ' ')} ({leadingLoss[1]})
               </div>
-              <p className="text-xs text-[#D4C9BC] mt-1">{practiceHints[leadingLoss[0]]}</p>
+              <p className="text-xs text-[#D4C9BC] mt-1">{locale === 'ru' ? 'Разберите статистику и выберите подходящую тренировку перед следующим сетом.' : practiceHints[leadingLoss[0]]}</p>
             </div>
           ) : null}
 
