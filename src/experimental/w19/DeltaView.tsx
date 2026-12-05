@@ -19,7 +19,7 @@ import {
   DELTA_COACH_COST_CENTS, DELTA_EDITIONS, DELTA_TIER_ENTRY_CENTS, DELTA_TIER_MAX, deltaChapterCount, deltaCupObjective, deltaEditionName,
   deltaFrontier, deltaRival, deltaTierCost, deltaTourFeatured, deltaTourUnlocked, dismissDeltaChapter, effectiveAxes, equipDeltaEdition, gearClass,
   gearCost, gearLimit, housingCost, improveDeltaAxis, improveDeltaEdition, improveDeltaHome, incomeCapacity,
-  inviteDeltaTrial, quoteDeltaGear, respecDeltaAxes,
+  inviteDeltaTrial, quoteDeltaEdition, quoteDeltaGear, respecDeltaAxes,
   incomeRate, lockDeltaTactic, nextIncomeRate, pauseDeltaStudy, PERK_NAMES, playDeltaMatch, prepareDeltaMatch,
   selectDeltaSide, settleDeltaMatch, startDeltaStudy, startDeltaTraining, startDeltaTour, switchDeltaPartner, toggleDeltaManager,
   type DeltaArenaEvent, type DeltaState,
@@ -483,6 +483,15 @@ export function DeltaView({ onBack, playerEntry = false }: { onBack: () => void;
                   if (next !== s) soundFx.playTone((next.workshop?.[edition] ?? 0) % 3 === 0 ? 'level_up' : 'chime');
                   return next;
                 })}>{level === undefined ? t('Buy frame','Купить ракетку') : t('Tune','Настроить')} · {money(cost)}</button>}
+              {level !== undefined && level < DELTA_TIER_MAX && ([5, 13] as const).map(count => {
+                const quote = quoteDeltaEdition(state, edition, count);
+                return <button key={count} type="button" data-testid={'delta-carbon-' + edition + '-bulk-' + count} className={button}
+                  disabled={!active || quote.steps < 2} onClick={() => action(s => {
+                    const next = improveDeltaEdition(s, edition, 'steady', count);
+                    if (next !== s) soundFx.playTone('level_up');
+                    return next;
+                  })}>{count === 5 ? t('Tune x5','Настроить ×5') : t('Max affordable','Купить максимум')}{quote.steps >= 2 && <span className="block text-xs">{quote.steps} {t('steps','шагов')} · {money(quote.total)}</span>}</button>;
+              })}
               {level !== undefined && <button className={button} disabled={!active || equipped || Boolean(state.draft)}
                 onClick={() => action(s => equipDeltaEdition(s, edition))}>{t('Equip frame','Экипировать')}</button>}
             </div>
