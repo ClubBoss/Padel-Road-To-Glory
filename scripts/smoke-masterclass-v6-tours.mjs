@@ -9,12 +9,14 @@ import {
   deltaRival, improveDeltaEdition, playDeltaMatch, prepareDeltaMatch, settleDeltaMatch,
 } from '../src/experimental/w19/deltaEngine.ts';
 import { serializeDelta } from '../src/experimental/w19/deltaStorage.ts';
+import { applyEarnedPrize, enableLoot, lootSaveKey, lootState } from '../src/experimental/v8b/earnedLoot.ts';
+const mode=process.env.PADEL_LOOT_MODE==='bag'?'bag':process.env.PADEL_LOOT_MODE==='direct'?'direct':undefined;
 
 const require = createRequire(resolve(process.env.PADEL_BROWSER_ROOT ?? '.', 'package.json'));
 const { chromium } = require('playwright');
 const url = process.env.SMOKE_URL ?? 'http://127.0.0.1:4173';
-const out = 'artifacts/masterclass-v6/tours';
-const key = 'padel_road_to_glory_experiment_delta_v1';
+const out = mode ? 'artifacts/masterclass-v8b/tours-'+mode : 'artifacts/masterclass-v6/tours';
+const key = mode ? lootSaveKey(mode) : 'padel_road_to_glory_experiment_delta_v1';
 const canonical = 'padel_road_to_glory_save_v1';
 const plans = { glass:'balanced', overhead:'net_pressure', precision:'patient_defense' };
 const masteryPlans = { glass:'patient_defense', overhead:'net_pressure', precision:'balanced' };
@@ -24,7 +26,8 @@ const report = { status:'RUNNING', fixture:'Accelerated attributes; real engine-
 await mkdir(out,{recursive:true});
 let fixture = createDelta(1765200000000);
 fixture = {...fixture, athlete:{...fixture.athlete,axes:{power:30,agility:30,control:30}}};
-for(let i=0;i<120 && fixture.cleared<4;i++) fixture=playDeltaMatch(fixture,canPlayChampion(fixture),'balanced');
+if(mode)fixture=enableLoot(fixture,mode);
+for(let i=0;i<120 && fixture.cleared<4;i++) fixture=applyEarnedPrize(fixture,playDeltaMatch(fixture,canPlayChampion(fixture),'balanced'));
 assert.equal(fixture.cleared,4);
 for(const event of DELTA_ARENA_EVENTS){
   for(let i=0;i<90&&!fixture.arenaMedals?.includes(event);i++){
@@ -38,8 +41,8 @@ for(const event of DELTA_ARENA_EVENTS){
 // entry level so its bulk upgrade is exercised in the browser, not in the fixture.
 for(let i=0;i<60;i++)fixture=buyDeltaGear(collectDelta(advanceDelta(fixture,fixture.clockMs+DELTA_CAP_MS)),100);
 fixture=collectDelta(advanceDelta(fixture,fixture.clockMs+DELTA_CAP_MS));
-fixture=improveDeltaEdition(fixture,'placement');
-fixture=improveDeltaEdition(fixture,'overhead');
+if(fixture.workshop?.placement===undefined)fixture=improveDeltaEdition(fixture,'placement');
+if(fixture.workshop?.overhead===undefined)fixture=improveDeltaEdition(fixture,'overhead');
 assert.equal(fixture.workshop?.placement,0);
 assert.equal(fixture.workshop?.overhead,0);
 assert.ok(!fixture.tour?.active);
@@ -136,7 +139,7 @@ try{
   await page.route(probe,route=>route.fulfill({body:'<!doctype html><title>Fixture setup</title>',contentType:'text/html'}));
   await page.goto(probe);
   await page.evaluate(({key,raw})=>localStorage.setItem(key,raw),{key,raw:serializeDelta(fixture)});
-  await page.goto(new URL('/delta',url).href,{waitUntil:'networkidle'});
+  await page.goto(new URL('/delta'+(mode?'?loot='+mode:''),url).href,{waitUntil:'networkidle'});
   await page.getByTestId('w19-delta').waitFor();
   await tab('Workshop');
   for(const edition of ['placement','overhead']){
@@ -184,6 +187,7 @@ try{
   const completed=await read();
   assert.equal(completed.tour.eliteCompleted.mastery,1);
   assert.deepEqual(completed.tour.completed,{styles:1,mastery:1});
+  if(mode){assert.deepEqual(lootState(completed).prizes,lootState(fixture).prizes);report.checks.push('Normal and Elite repeated sporting rounds create no extra loot');}
   await page.getByRole('button',{name:/Replay last (win|defeat)/}).click();
   await page.getByRole('button',{name:'See result',exact:true}).click();
   await page.getByTestId('delta-receipt').waitFor();
