@@ -44,6 +44,7 @@ try{
     await fit(b.page);await shot(b.page,'v6-athlete-'+width);await b.ctx.close();
     const c=await open(process.env.SMOKE_URL,width,false);
     await c.page.getByTestId('v7-technique-development').waitFor();
+    await c.page.getByTestId('v7-partner-partner_mateo').waitFor();
     await fit(c.page);await shot(c.page,'v7-athlete-'+width);await c.ctx.close();
   }
   for(const width of [320,375,393,430]){
@@ -57,6 +58,7 @@ try{
   await page.waitForFunction(key=>JSON.parse(JSON.parse(localStorage.getItem(key)).payload).equipped==='control',key);
   const learned=await read(page);
   assert.equal(learned.xp,100);
+  assert.match(await page.getByTestId('v7-technique-control').innerText(),/Basic.*1\/3/s);
   await shot(page,'v7-learned-control');
   await page.getByRole('navigation').getByRole('button',{name:'Court',exact:true}).click();
   await page.getByTestId('delta-play').click();

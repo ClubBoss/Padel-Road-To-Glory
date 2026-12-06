@@ -46,6 +46,13 @@ describe('V7 permanent technique development',()=>{
     const badXp={...s,athlete:{...s.athlete,perkMastery:{...s.athlete.perkMastery,perk_precision_lob:{level:5,xp:1}}}};
     expect(deserializeDelta(serializeDelta(badXp))).toBeNull();
   });
+  it('crosses the tactical stage on an earned drill and preserves it after respec',()=>{
+    const s=unlocked();
+    const near={...s,athlete:{...s.athlete,perkMastery:{...s.athlete.perkMastery,perk_precision_lob:{level:2,xp:11}}}};
+    const finished=advanceDelta(startDeltaTraining(near,'control'),near.clockMs+60000);
+    expect(deltaTechniqueRank(finished,'control')).toEqual({level:3,xp:0});
+    expect(deltaTechniqueRank(respecDeltaAxes(finished),'control')).toEqual({level:3,xp:0});
+  });
   it('signature rank produces real contextual trace evidence without changing canonical default',()=>{
     const s=unlocked();
     const athlete={...s.athlete, axes:{power:8,agility:8,control:8}, loadout:{...s.athlete.loadout,equippedPerkIds:['perk_precision_lob']},perkMastery:{...s.athlete.perkMastery,perk_precision_lob:{level:5,xp:0}}};

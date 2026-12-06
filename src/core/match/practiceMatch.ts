@@ -142,8 +142,8 @@ export function simulatePracticeMatch(state: AthleteState, seed: string, opponen
         || (perkId === 'perk_glass_retriever' && coordination?.kind === 'switch_cover')
         || (perkId === 'perk_precision_lob' && coordination?.kind === 'lob_reset');
       const counter = perkId === 'perk_net_poach' ? rivals.agility : perkId === 'perk_glass_retriever' || perkId === 'perk_precision_lob' ? rivals.power : 0;
-      const tactical = contextualMastery && rank >= 3 && supported ? 0.18 : 0;
-      const adaptive = contextualMastery && rank >= 5 && supported && counter >= 8 ? 0.18 : 0;
+      const tactical = contextualMastery && rank >= 3 && supported ? 0.75 : 0;
+      const adaptive = contextualMastery && rank >= 5 && counter >= 8 ? 0.75 : 0;
       advantage += activation.effect + synergy + tactical + adaptive;
       lastPerk.set(perkId,index);
       const effectNote=perkId==='perk_overhead_placement'?'Overhead placement improved point chance; rival coverage and fatigue limit the effect.'

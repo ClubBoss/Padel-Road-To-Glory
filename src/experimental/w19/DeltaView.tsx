@@ -8,6 +8,7 @@ import { EQUIPMENT_CATALOG, PARTNERS_CATALOG } from '../../content/catalogs/game
 import { DELTA_SAVE_KEY, deserializeDelta, serializeDelta } from './deltaStorage';
 import { soundFx } from '../../adapters/audio/soundFx';
 import { formatCashCents } from '../../core/economy/ledger';
+import { getPartnerGrowth } from '../../core/progression/partnerGrowth';
 import { getRivalProfile, diagnoseMatchDefeat } from '../../core/match/rivalProfiles';
 import type { MatchPlan } from '../../core/match/rallyTrace';
 import { HOME_ART } from '../../game/assets/housingArt';
@@ -156,7 +157,7 @@ export function DeltaView({ onBack, playerEntry = false }: { onBack: () => void;
     if (previewRef.current === null) {
       const carbon = DELTA_EDITIONS.find(edition => (next.workshop?.[edition] ?? -1) > (old.workshop?.[edition] ?? -1));
       const milestone = DELTA_AXES.find(a => deltaTechniqueRank(next,a).level > Math.max(1,deltaTechniqueRank(old,a).level));
-      if (milestone) setEarnedCue({tone:'milestone',text:t('Permanent technique mastery advanced: ','Мастерство приёма выросло: ') + axisName(milestone) + ' · ' + deltaTechniqueRank(next,milestone).level + '/5'});
+      if (milestone) setEarnedCue({tone:'milestone',text:t('Permanent technique mastery advanced: ','Мастерство приёма выросло: ') + axisName(milestone) + ' · ' + (deltaTechniqueRank(next,milestone).level >= 5 ? t('Signature','Фирменный') : deltaTechniqueRank(next,milestone).level >= 3 ? t('Tactical','Тактический') : t('Basic','Базовый'))});
       else if (next.housing > old.housing) setEarnedCue({tone:'milestone',text:t('Your home has improved. Future film reviews now earn more XP.','Ваш дом стал лучше. Разборы теперь приносят больше опыта.')});
       else if (carbon) setEarnedCue({tone:(next.workshop?.[carbon] ?? 0) >= DELTA_TIER_MAX ? 'milestone' : 'routine',text:deltaEditionName(carbon) + ' · ' + t('Tuning','Настройка') + ' ' + (next.workshop?.[carbon] ?? 0) + '/' + DELTA_TIER_MAX});
       else if (old.training && !next.training && next.preparedAxis) setEarnedCue({tone:'routine',text:t('Drill complete. +24 XP and next-set preparation ready.','Тренировка завершена. +24 XP и бонус к следующему сету.') + (old.learned.includes(next.preparedAxis) && deltaTechniqueRank(old,next.preparedAxis).level < 5 ? ' '+t('Mastery +1.','Мастерство +1.') : '')});
@@ -576,7 +577,7 @@ export function DeltaView({ onBack, playerEntry = false }: { onBack: () => void;
         {deltaTourUnlocked(state) && <p className="text-xs">{t('Arena tours completed','Завершённые туры Арены')}: {t('Styles','Тактика')} {state.tour?.completed.styles ?? 0} · {t('Mastery','Мастерство')} {state.tour?.completed.mastery ?? 0}</p>}
         <button className={button} onClick={() => setTab('court')}>{t('Choose your next cup','Выбрать следующий кубок')}</button>
       </div>}
-      <p className="text-sm">{t('Study support','Бонус разбора')}: +{4*state.housing} XP {t('per completed review','за завершённый разбор')}.</p>
+      <p className="text-sm">{t('Home study support','Домашний разбор')}: +{4*state.housing} XP {t('per completed review','за завершённый разбор')}.</p>
       {playerEntry && nextHomeCost > 0 && <p className="text-xs">{t('Next home','Следующее жильё')}: {nextHomeName} · {money(nextHomeCost)} · +4 XP {t('per review','за разбор')}</p>}
       <button data-testid="delta-improve-home" className={button} disabled={!active || !housingCost(state) || cash < housingCost(state)}
         onClick={() => action(improveDeltaHome)}>{housingCost(state) ? t('Improve home - ','Улучшить жильё - ') + money(housingCost(state)) : t('Home complete in this slice','Жильё улучшено до максимума')}</button>
@@ -619,12 +620,14 @@ export function DeltaView({ onBack, playerEntry = false }: { onBack: () => void;
           <p className="text-xs">{t('Learn once with XP. Earn permanent mastery from real applications in sets (up to 3 credits) and matching free drills (1 credit). Resetting attributes never removes it.','Изучите за XP один раз. Мастерство растёт за применение в сетах (до 3 отметок) и соответствующие бесплатные тренировки (1 отметка). Сброс характеристик его не отнимает.')}</p>
           {DELTA_AXES.map(a => {
             const rank = deltaTechniqueRank(state,a);
-            const names = [t('Basic','Базовый'),t('Reliable','Надёжный'),t('Tactical','Тактический'),t('Refined','Отточенный'),t('Signature','Фирменный')];
+            const names = [t('Basic','Базовый'),t('Tactical','Тактический'),t('Signature','Фирменный')];
+            const stage = rank.level === 0 ? 0 : rank.level >= 5 ? 3 : rank.level >= 3 ? 2 : 1;
+            const progress = ((rank.level-1)%2)*12 + rank.xp;
             const name = russian ? (a === 'power' ? 'Перехват у сетки' : a === 'agility' ? 'Спасение от двойного стекла' : 'Точный лоб') : PERK_NAMES[a];
             return <div key={a} data-testid={'v7-technique-'+a} className="rounded-lg padel-panel p-2 flex flex-col gap-1">
-              <div className="flex flex-wrap items-baseline justify-between gap-1"><strong>{name}</strong>{rank.level > 0 && <span className="text-xs text-[#F7D496]">{names[rank.level-1]} · {rank.level}/5</span>}</div>
+              <div className="flex flex-wrap items-baseline justify-between gap-1"><strong>{name}</strong>{rank.level > 0 && <span className="text-xs text-[#F7D496]">{names[stage-1]} · {stage}/3</span>}</div>
               <p className="text-xs">{a === 'power' ? t('Net volleys and coordinated interceptions.','Воллеи и согласованные перехваты у сетки.') : a === 'agility' ? t('Glass recovery and coordinated coverage.','Возврат от стекла и подстраховка пары.') : t('Lobs and coordinated resets; rival overhead power matters.','Свечи и совместное восстановление позиции; важна сила соперника.')}</p>
-              {rank.level > 0 && rank.level < 5 && <><progress className={progressStyle} aria-label={t('Mastery progress','Прогресс мастерства')} max={12} value={rank.xp}/><p className="text-xs">{rank.xp}/12 · {t('Next','Далее')}: {names[rank.level]}</p></>}
+              {rank.level > 0 && rank.level < 5 && <><progress className={progressStyle} aria-label={t('Mastery progress','Прогресс мастерства')} max={24} value={progress}/><p className="text-xs">{progress}/24 · {t('Next','Далее')}: {names[stage]}</p></>}
               {rank.level >= 3 && <p className="text-xs text-[#62BF94]">{t('Extra effect during actual pair coordination.','Дополнительный эффект при реальной сыгранности пары.')}{rank.level === 5 && ' '+t('Stronger response against a strong counter.','Усиленный ответ против сильного соперника.')}</p>}
               <button className={button} data-testid={'v7-equip-'+a} disabled={!active || Boolean(state.draft) || state.equipped === a ||
                 (!rank.level && (state.athlete.axes[a] < (a === 'control' ? 6 : 5) || state.xp < 30))}
@@ -642,11 +645,15 @@ export function DeltaView({ onBack, playerEntry = false }: { onBack: () => void;
         <h3 className="font-bold">{t('Find your doubles partner','Найти напарника')}</h3>
         {Object.values(PARTNERS_CATALOG).map(p => {
           const paired = p.id === state.athlete.selectedPartnerId;
-          const played = state.athlete.story.pairHistory?.[p.id]?.played ?? 0;
+          const growth = getPartnerGrowth(state.athlete,p.id);
+          const played = growth.played;
+          const rankName = russian ? ['Новая пара','Сыгранная пара','Надёжная пара','Турнирный тандем','Чемпионская пара'][growth.rank] : growth.rankLabel;
           return <div className="rounded-lg padel-inset p-2 flex gap-2" key={p.id}>
             <NpcPortrait portraitKey={p.portraitKey} alt="" size={36} />
             <div className="min-w-0"><strong>{p.name} · {p.nickname}</strong>
-              <p className="text-xs">{p.strengths[0]} · {p.preferredSide === 'left' ? t('Prefers left','Предпочитает слева') : t('Prefers right','Предпочитает справа')} · {played} {t('shared sets','совместных сетов')} · {t('Chemistry','Сыгранность')} {state.athlete.partnerChemistry[p.id] ?? p.baseChemistry}</p>
+              <p className="text-xs">{p.id === 'partner_mateo' ? t('Power finisher','Атакующий') : p.id === 'partner_sofia' ? t('Glass defender','Защитник') : t('Placement specialist','Специалист по точности')} · {p.preferredSide === 'left' ? t('Prefers left','Предпочитает слева') : t('Prefers right','Предпочитает справа')} · {played} {t('shared sets','совместных сетов')} · {t('Chemistry','Сыгранность')} {state.athlete.partnerChemistry[p.id] ?? p.baseChemistry}</p>
+              <p data-testid={'v7-partner-'+p.id} className="text-xs text-[#F7D496]">{rankName} · {growth.rank}/4 · {DELTA_AXES.map(a=>axisName(a)+' '+growth.effectiveAxes[a]).join(' · ')}</p>
+              <p className="text-xs text-[var(--padel-muted)]">{t('Shared sets, wins and chemistry unlock lasting partner growth.','Совместные сеты, победы и сыгранность развивают напарника.')}</p>
               {paired ? <span className="text-xs text-[#62BF94]">{t('Current partner','Текущий напарник')}</span>
                 : <div className="flex flex-wrap gap-1 mt-1">
                   <button className={button} disabled={!active || Boolean(state.draft)}

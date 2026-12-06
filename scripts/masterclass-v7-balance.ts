@@ -37,6 +37,7 @@ const stats=(matches:ReturnType<typeof simulatePracticeMatch>[])=>{
   return {matches:matches.length,wins:matches.filter(m=>m.winner==='player_pair').length,points:events.length,pointsWon:events.filter(e=>e.winningPair==='player_pair').length,activations:events.filter(e=>e.perkActivation).length,coordination:events.filter(e=>e.perkActivation?.effectNote.includes('Coordinated mastery')).length,signature:events.filter(e=>e.perkActivation?.effectNote.includes('Signature response')).length,synergy:events.filter(e=>e.perkActivation?.synergyId).length,contexts};
 };
 const matrix=[];
+const roleMatrix=[];
 for(const build of builds){
   let s={...fixture,xp:budget,athlete:{...fixture.athlete,axes:{...initial.athlete.axes}}};
   const axis:PrimaryAxisId=build.axis??'control';
@@ -54,7 +55,7 @@ for(const build of builds){
   const baseAthlete={...s.athlete,axes:candidate.effectiveAxes(s),readiness:{energy:80,nutrition:80,morale:80,fatigue:0},loadout:{...s.athlete.loadout,equippedPerkIds:[perk]}};
   for(const rival of rivals){
     const variants=[];
-    for(const rank of [1,2,3,4,5]){
+    for(const rank of [1,3,5]){
       const athlete={...baseAthlete,perkMastery:{...baseAthlete.perkMastery,[perk]:{level:rank,xp:0}}};
       const matches=seeds.map(seed=>simulatePracticeMatch(athlete,seed,rival,build.plan,undefined,true));
       if(rank===1){
@@ -65,6 +66,37 @@ for(const build of builds){
       variants.push({variant:'V7-rank-'+rank,...stats(matches)});
     }
     matrix.push({build:build.name,axis,plan:build.plan,rival:rival.name,axes:s.athlete.axes,paidXp:budget-s.xp,remainingXp:s.xp,variants});
+  }
+}
+// Second controlled matrix: role-matched partner/side and full use of affordable XP.
+for(const build of builds){
+  let st={...fixture,xp:budget-30,athlete:{...initial.athlete}};
+  const axis:PrimaryAxisId=build.axis??'control';
+  for(let i=0;i<40;i++){
+    const ordered=[...axes].sort((a,b)=>candidate.axisCost(st,a)-candidate.axisCost(st,b));
+    const a=build.axis && candidate.axisCost(st,build.axis)<=st.xp ? build.axis : ordered[0]!;
+    const next=candidate.improveDeltaAxis(st,a);
+    if(next===st)break;st=next;
+  }
+  st=candidate.chooseDeltaPerk({...st,xp:st.xp+30},axis);
+  assert.equal(st.equipped,axis);
+  const perk=candidate.DELTA_PERKS[axis];
+  const partner=build.name==='attack'?'partner_sofia':build.name==='hybrid'?'partner_lucas':'partner_mateo';
+  const partnerDef=PARTNERS_CATALOG[partner]!;
+  const baseAthlete={...st.athlete,selectedPartnerId:partner,preferredSide:partnerDef.preferredSide==='left'?'right' as const:'left' as const,partnerChemistry:{...st.athlete.partnerChemistry,[partner]:45},axes:candidate.effectiveAxes(st),readiness:{energy:80,nutrition:80,morale:80,fatigue:0},loadout:{...st.athlete.loadout,equippedPerkIds:[perk]}};
+  for(const rival of rivals){
+    const variants=[];
+    for(const rank of [1,3,5]){
+      const athlete={...baseAthlete,perkMastery:{...baseAthlete.perkMastery,[perk]:{level:rank,xp:0}}};
+      const matches=seeds.map(seed=>simulatePracticeMatch(athlete,seed,rival,build.plan,undefined,true));
+      if(rank===1){
+        const v6=seeds.map(seed=>baselineMatch(athlete,seed,rival,build.plan));
+        assert.deepEqual(matches,v6);
+        variants.push({variant:'V6',...stats(v6)});
+      }
+      variants.push({variant:'V7-rank-'+rank,...stats(matches)});
+    }
+    roleMatrix.push({build:build.name,axis,plan:build.plan,partner,side:baseAthlete.preferredSide,rival:rival.name,axes:st.athlete.axes,paidXp:budget-st.xp,remainingXp:st.xp,variants});
   }
 }
 // One vs two existing slots, normalized same earned-rank fixtures. Two slots cost
@@ -116,6 +148,6 @@ const recovery=candidate.playDeltaMatch(empty,false,'balanced');
 assert.ok(recovery.athlete.economy.cashCents>0);
 assert.equal(recovery.matchSeq,1);
 await mkdir('artifacts/masterclass-v7',{recursive:true});
-const result={status:'PASS',baseline:'2b1baf872acbb1c0703ffe69f56a7037dc203b4b',seeds,budget,fixture:'Actual title unlocked with accelerated attributes; rank fixtures compare the mechanism, not equal earned time. Natural journeys separately use actual initial budgets.',matrix,pairMatrix,material,journeys,zeroCash:{cash:recovery.athlete.economy.cashCents,xp:recovery.xp,winner:recovery.last?.match.winner}};
+const result={status:'PASS',baseline:'2b1baf872acbb1c0703ffe69f56a7037dc203b4b',seeds,budget,fixture:'Actual title unlocked with accelerated attributes; rank fixtures compare the mechanism, not equal earned time. Natural journeys separately use actual initial budgets.',matrix,roleMatrix,pairMatrix,material,journeys,zeroCash:{cash:recovery.athlete.economy.cashCents,xp:recovery.xp,winner:recovery.last?.match.winner}};
 await writeFile('artifacts/masterclass-v7/balance.json',JSON.stringify(result,null,2));
 console.log(JSON.stringify({status:result.status,archetypes:builds.length,seedCount:seeds.length,matrixCells:matrix.length,journeys:journeys.map(j=>({version:j.version,policy:j.policy,last:j.checkpoints.at(-1)})),zeroCash:result.zeroCash}));
