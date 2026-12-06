@@ -297,7 +297,7 @@ async function equippedAndReload() {
 
 async function savedChangeoverAndModes() {
   for (const mode of ['cash','direct','bag','choice']) {
-    const query = url === base ? 'v8c=1' : 'v8d=1' + (mode === 'choice' ? '' : '&reward='+mode);
+    const query = 'v8d=1' + (mode === 'choice' ? '' : '&reward='+mode);
     const s = createDelta(time);
     const c = await open(live,393,{query,fixture:mode==='cash'?s:enableLoot(s,mode)});
     await c.tab('Court'); await c.start();

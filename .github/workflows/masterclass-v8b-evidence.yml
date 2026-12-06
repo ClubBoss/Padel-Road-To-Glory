@@ -52,6 +52,7 @@ jobs:
           path: candidate/artifacts/masterclass-v8b
           if-no-files-found: error
       - uses: actions/upload-artifact@v4
+        if: github.head_ref != 'experiment/masterclass-v8d-player-experience'
         with:
           name: v8b-private-build
           path: candidate/dist
