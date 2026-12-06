@@ -15,3 +15,4 @@ Add `&reveal=bag` to an earned equipment route for the optional bag, `&reward=ca
 
 1. Route isolation and exact ancestry verified. Preparation and equipment mechanics, contextual presentation and acceptance evidence follow.
 2. A three-review batch is opt-in, paused/cancelled as a unit and finite across offline reload. Each review snapshots its own duration and yield. Targeted route, parity and pause/resume tests pass. Earned frame settlement and UI remain next.
+3. Sporting awards, duplicate retention, explicit equip, localized kit/receipt and the three scoped V8.D corrections are implemented. Five targeted tests pass. Exact-build browser comparison, economy analysis and inherited CI remain next.

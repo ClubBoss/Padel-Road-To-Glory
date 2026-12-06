@@ -8,7 +8,7 @@ export function careerVariant(search: string) {
   const candidate = p.get('v8d') === '1';
   const preparation = v9a && p.get('prep') === 'auto';
   const earned = v9a && p.get('gear') === 'earned';
-  const reveal = earned && p.get('reveal') === 'bag' ? 'bag' : 'direct';
+  const reveal: 'direct' | 'bag' = earned && p.get('reveal') === 'bag' ? 'bag' : 'direct';
   const integrated = v9a || candidate || p.get('v8c') === '1';
   const guided = integrated ? p.get('guided') !== '0' : p.get('v8a') === '1' && !lootMode(search);
   const requested = p.get('reward');

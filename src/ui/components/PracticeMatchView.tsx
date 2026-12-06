@@ -1,3 +1,4 @@
+import type { RacketSpecs } from '../../core/types';
 import { MasterclassResultScene, type DeltaCelebration } from '../../experimental/w19/visual/MasterclassResultScene';
 import { MasterclassRewardFeedback } from '../../experimental/w19/visual/MasterclassRewardFeedback';
 import { useEffect, useLayoutEffect, useRef, useState, type ReactNode } from 'react';
@@ -162,6 +163,9 @@ export function PracticeMatchView({
   careerFeedback,
   careerStyle,
   resumeAtChangeover = false,
+  resumedOpening = false,
+  careerReplay,
+  heroEquipment,
 }: {
   match: PracticeMatch;
   locale?: 'en' | 'ru';
@@ -188,6 +192,9 @@ export function PracticeMatchView({
   careerFeedback?: ReactNode;
   careerStyle?: string;
   resumeAtChangeover?: boolean;
+  resumedOpening?: boolean;
+  careerReplay?: boolean;
+  heroEquipment?: {racketStyle?: RacketSpecs['visualStyle']; championShirt?: boolean};
 }) {
   const t = (en: string, ru: string) => locale === 'ru' ? ru : en;
   const planMeta = (plan: MatchPlan) => locale === 'ru' ? {...PLAN_META[plan], ...RU_PLAN_META[plan]} : PLAN_META[plan];
@@ -195,6 +202,7 @@ export function PracticeMatchView({
     ? match.events.findIndex(point => point.scoreAfter.gamesPlayer + point.scoreAfter.gamesOpponent === 2) + 1
     : 0);
   const [formationOpen, setFormationOpen] = useState(false);
+  const [repeatedPlayback,setRepeatedPlayback] = useState(false);
   const [playing, setPlaying] = useState(!reducedMotion);
   const [step, setStep] = useState(0);
   const [speed, setSpeed] = useState<PlaybackSpeed>(() => loadUiPrefs().playbackSpeed);
@@ -373,6 +381,7 @@ export function PracticeMatchView({
   };
 
   const restart = (keyPoints: boolean) => {
+    if (done && careerReplay !== undefined) setRepeatedPlayback(true);
     playedCue.current = undefined;
     victorySoundPlayed.current = false;
     setHighlightMode(keyPoints);
@@ -532,6 +541,9 @@ export function PracticeMatchView({
           </button>}
         </div>
       </div>
+      {!done && resumedOpening && <p className="text-xs text-[var(--padel-muted)]" data-testid="v9a-resume-opening">
+        {t('This saved set restarts from the opening. Its result is still pending.','Сохранённый сет начинается сначала. Итог ещё не записан.')}
+      </p>}
       {!done && formationOpen && <section id="match-formation" className="rounded-xl padel-inset p-3 text-sm" aria-label={t('Pair formation','Расстановка пары')}>
         <div className="grid grid-cols-2 gap-2 text-center">
           <div>{t('Left','Слева')}<strong className="block">{leftName}</strong></div>
@@ -740,6 +752,7 @@ export function PracticeMatchView({
           result={event}
           tensionLabel={tensionLabel}
           deltaPresentation={presentationTier !== undefined}
+          heroEquipment={heroEquipment}
         />
 
         <div
@@ -959,7 +972,7 @@ export function PracticeMatchView({
                 </p>
               </div>
             </div>
-            {presentationTier && <MasterclassResultScene won={match.winner === 'player_pair'} celebration={experimentalReceipt?.celebration} kit={kitStage} partner={match.partnerName}/>}
+            {presentationTier && <MasterclassResultScene won={match.winner === 'player_pair'} celebration={experimentalReceipt?.celebration} kit={kitStage} partner={match.partnerName} heroEquipment={heroEquipment}/>}
           </div>
 
           {/* Career / Cup Reward Highlight Banner */}
@@ -997,6 +1010,9 @@ export function PracticeMatchView({
 
           {experimentalReceipt && (
             <MasterclassRewardFeedback testId="delta-receipt" tone={match.winner === 'player_pair' ? 'milestone' : 'setback'} reducedMotion={reducedMotion}>
+              {(careerReplay || repeatedPlayback) && <p data-testid="v9a-already-earned" className="text-xs mb-1">
+                {t('Replay · already earned','Повтор · уже получено')}
+              </p>}
               {formatCashCents(experimentalReceipt.cashCents)} · +{experimentalReceipt.xp} {t('Development XP','XP развития')}
               {experimentalReceipt.detail && <p className="text-xs text-[#D4C9BC] mt-1">{experimentalReceipt.detail}</p>}
             </MasterclassRewardFeedback>

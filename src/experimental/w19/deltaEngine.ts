@@ -1,3 +1,4 @@
+import { CLUB_FRAMES, type ClubFrameId } from '../v9a/equipment';
 /**
  * W19 Delta experiment. Pure transitions; never imports storage or the game store.
  * Match achievements only enter through an explicitly initiated canonical simulation.
@@ -235,6 +236,7 @@ export interface DeltaState {
   managerAutoCollect: boolean;
   xp: number;
   gearLevel: number;
+  clubFrame?: ClubFrameId;
   workshop?: { active: DeltaEdition | 'original'; placement?: number; overhead?: number };
   pending: { level: number; costCents: number; remainingMs: number } | null;
   housing: number;
@@ -313,6 +315,9 @@ export function effectiveAxes(s: DeltaState, mode: DeltaModifierMode = 'additive
       bonus[axis] = 0.8 * original[axis] + coefficient * (1 + level / DELTA_TIER_MAX);
     }
   }
+  if (s.clubFrame && (!edition || edition === 'original')) {
+    for (const axis of DELTA_AXES) bonus[axis] += CLUB_FRAMES[s.clubFrame].axes[axis];
+  }
   if (prepared) bonus[prepared] += 0.8;
   if (mode === 'percentage') {
     // Same investments, alternative bounded 25% projection for experiments only.
@@ -329,12 +334,14 @@ function legacyRacket(level: number): AthleteState['equippedItems']['racket'] {
   return level >= 5 ? 'racket_balanced_hybrid' : 'racket_starter';
 }
 export function equipDeltaEdition(s: DeltaState, edition: DeltaEdition | 'original'): DeltaState {
-  if (!s.workshop || s.draft || s.workshop.active === edition ||
+  if (s.draft) return s;
+  if (edition === 'original' && s.clubFrame) return {...s, clubFrame:undefined};
+  if (!s.workshop || s.workshop.active === edition ||
       (edition !== 'original' && s.workshop[edition] === undefined)) return s;
   const racket = edition === 'original'
     ? (s.gearLevel < 5 ? createInitialAthleteState(s.athlete.backgroundId, s.athlete.createdAtMs).equippedItems.racket : legacyRacket(s.gearLevel))
     : EDITIONS[edition].racket;
-  return { ...s, workshop: { ...s.workshop, active: edition },
+  return { ...s, ...(s.clubFrame ? { clubFrame: undefined } : {}), workshop: { ...s.workshop, active: edition },
     athlete: { ...s.athlete, equippedItems: { ...s.athlete.equippedItems, racket } } };
 }
 /** Quote only affordable, bounded carbon upgrades, with no invented discounts.
@@ -360,10 +367,16 @@ export function improveDeltaEdition(s: DeltaState, edition: DeltaEdition, curve:
   if (!quote.steps || quote.level === undefined) return s;
   const paid = changeCash(s, quote.total, 'carbon-workshop', true);
   if (paid === s) return s;
+  return installDeltaEdition(paid,edition,quote.level);
+}
+export function grantDeltaEdition(s: DeltaState, edition: DeltaEdition): DeltaState {
+  return s.cleared >= 2 && !s.draft && s.workshop?.[edition] === undefined ? installDeltaEdition(s,edition,0) : s;
+}
+function installDeltaEdition(s: DeltaState, edition: DeltaEdition, level: number): DeltaState {
   const workshop = s.workshop ?? { active: 'original' as const };
   const racket = EDITIONS[edition].racket;
-  return { ...paid, workshop: { ...workshop, [edition]: quote.level },
-    athlete: { ...paid.athlete, ownedItemIds: [...new Set([...paid.athlete.ownedItemIds, racket])] } };
+  return { ...s, workshop: { ...workshop, [edition]: level },
+    athlete: { ...s.athlete, ownedItemIds: [...new Set([...s.athlete.ownedItemIds, racket])] } };
 }
 function installGear(s: DeltaState, level: number): DeltaState {
   if (level < 5) return { ...s, gearLevel: level };

@@ -1,3 +1,4 @@
+import type { RacketSpecs } from '../../../core/types';
 import { heroArt, partnerArt } from '../../../game/assets/livingAthleteArt';
 import { MasterclassAthlete } from './MasterclassAthlete';
 
@@ -5,8 +6,9 @@ export type DeltaCelebration = 'title' | 'mastery' | 'first';
 
 // A compact reaction vignette, never a source of rewards or sporting results.
 // Its distinction is determined by the actual saved match receipt.
-export function MasterclassResultScene({ won, celebration, kit, partner }: {
+export function MasterclassResultScene({ won, celebration, kit, partner, heroEquipment }: {
   won: boolean; celebration?: DeltaCelebration; kit: number; partner: string;
+  heroEquipment?: {racketStyle?: RacketSpecs['visualStyle']; championShirt?: boolean};
 }) {
   const milestone = won && Boolean(celebration);
   const trophy = won && (celebration === 'title' || celebration === 'mastery');
@@ -28,7 +30,7 @@ export function MasterclassResultScene({ won, celebration, kit, partner }: {
     </g>}
     <ellipse cx="36" cy="73" rx="19" ry="3" fill="#182b32" opacity=".7"/>
     <ellipse cx="84" cy="73" rx="19" ry="3" fill="#182b32" opacity=".7"/>
-    <g transform="translate(36 71)"><MasterclassAthlete athlete={heroArt(kit)} pose={won ? 'celebrate' : 'reset'} scale={1.2}/></g>
+    <g transform="translate(36 71)"><MasterclassAthlete athlete={heroArt(kit)} {...heroEquipment} pose={won ? 'celebrate' : 'reset'} scale={1.2}/></g>
     <g transform="translate(84 71)"><MasterclassAthlete athlete={partnerArt(partner)} pose={won ? 'celebrate' : 'reset'} scale={1.2} flip/></g>
   </svg>;
 }

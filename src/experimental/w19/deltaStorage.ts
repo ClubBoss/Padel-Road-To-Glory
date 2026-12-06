@@ -1,3 +1,4 @@
+import { isClubFrame } from '../v9a/equipment';
 import { MASTERY_MAX, MASTERY_THRESHOLD } from '../../core/builds/mastery';
 import { PARTNERS_CATALOG } from '../../content/catalogs/gameCatalog';
 import { computeChecksum, validateAthleteState } from '../../adapters/storage/saveStorage';
@@ -23,6 +24,7 @@ export function deserializeDelta(raw: string): DeltaState | null {
     if (!ints.every(n => Number.isSafeInteger(n) && n >= 0) || s.wins > s.matchSeq ||
       s.cleared > 4 || s.titles > s.wins || s.cleared > s.titles || s.localWins > s.wins ||
       s.bankCents > incomeCapacity(s) || s.incomeRemainder >= 3600000 || s.gearLevel > gearLimit(s) ||
+      (s.clubFrame !== undefined && !isClubFrame(s.clubFrame)) ||
       s.xp > 1000000 || s.housing > 3 || s.seenChapters > deltaChapterCount(s) ||
       !Array.isArray(s.learned) || !s.learned.every(a => DELTA_AXES.includes(a)) ||
       (s.equipped !== null && !s.learned.includes(s.equipped)) ||
