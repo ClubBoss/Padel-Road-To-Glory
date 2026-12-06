@@ -2,7 +2,7 @@ import type {PracticeMatch} from './practiceMatch';
 import {oppositePair} from './rallyTrace';
 import {validShortSet} from './scoreValidation';
 import {isLearningContext} from './matchExperience';
-import {validReturnSetup,validOpeningTransition} from './returnSetup';
+import {validReturnSetup,validOpeningTransition,returnSetupAdvantage} from './returnSetup';
 /** Shared structural validation for persisted league and cup replay logs. */
 export function validRecordedMatch(m:PracticeMatch):boolean{
   if(!m||typeof m!=='object')return false;
@@ -18,6 +18,13 @@ export function validRecordedMatch(m:PracticeMatch):boolean{
     for (const event of m.events) {
       if (event.learningContext !== undefined && (!isLearningContext(event.learningContext) || event.shotType === 'unforced_error')) return false;
       if(event.returnSetup!==undefined && (!event.learningContext || event.learningContext==='serve' || (!validReturnSetup(event.returnSetup,event.rally)||!validOpeningTransition(event.returnSetup,event.rally,event.learningContext)))) return false;
+      const development=event.developmentEffect;
+      if(development!==undefined && (!development || !Number.isFinite(development.advantage) || development.advantage<=0 || development.advantage>1.25
+        || event.shotType==='unforced_error' || !event.rally || (development.kind==='agility_recovery'
+          ? !['glass_return','chiquita'].includes(event.learningContext??'')
+          : development.kind==='control_setup'
+            ? !['lob','bandeja','chiquita'].includes(event.learningContext??'') || !event.returnSetup || returnSetupAdvantage(event.returnSetup)<=0
+            : true))) return false;
       if (!event.rally) continue; // Legacy V2 results remain replayable.
       const trace = event.rally;
       if (!Array.isArray(trace.strokes) || trace.strokes.length !== event.rallyLength || trace.strokes.length < 1 || trace.strokes.length > 12 || !['winner', 'error'].includes(trace.finish)) return false;

@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { advanceDelta, canPlayChampion, chooseDeltaPerk, createDelta, deltaTechniqueRank, lockDeltaTactic, playDeltaMatch, prepareDeltaMatch, respecDeltaAxes, settleDeltaMatch, startDeltaTraining, type DeltaState } from '../../src/experimental/w19/deltaEngine';
 import { deserializeDelta, serializeDelta } from '../../src/experimental/w19/deltaStorage';
+import { validRecordedMatch } from '../../src/core/match/recordedMatchValidation';
 import { simulatePracticeMatch } from '../../src/core/match/practiceMatch';
 const T = 1765100000000;
 function unlocked(): DeltaState {
@@ -52,6 +53,26 @@ describe('V7 permanent technique development',()=>{
     const finished=advanceDelta(startDeltaTraining(near,'control'),near.clockMs+60000);
     expect(deltaTechniqueRank(finished,'control')).toEqual({level:3,xp:0});
     expect(deltaTechniqueRank(respecDeltaAxes(finished),'control')).toEqual({level:3,xp:0});
+  });
+  it('records bounded situational defensive and control specialties and rejects forged effect shapes',()=>{
+    const s=unlocked();
+    const rival={name:'Power rival',axes:{power:9,agility:7,control:7}};
+    for(const [axes,kind] of [[{power:5,agility:13,control:6},'agility_recovery'],[{power:5,agility:6,control:13},'control_setup']] as const){
+      const athlete={...s.athlete,axes};
+      let seen=0;
+      for(let i=0;i<8;i++){
+        const match=simulatePracticeMatch(athlete,'specialty:'+i,rival,'patient_defense',undefined,true);
+        expect(validRecordedMatch(match)).toBe(true);
+        expect(simulatePracticeMatch(athlete,'specialty:'+i,rival,'patient_defense').events.some(e=>e.developmentEffect)).toBe(false);
+        const event=match.events.find(e=>e.developmentEffect?.kind===kind);
+        if(event){
+          seen++;
+          const forged={...match,events:match.events.map(e=>e===event?{...e,developmentEffect:{kind,advantage:99}}:e)};
+          expect(validRecordedMatch(forged)).toBe(false);
+        }
+      }
+      expect(seen).toBeGreaterThan(0);
+    }
   });
   it('signature rank produces real contextual trace evidence without changing canonical default',()=>{
     const s=unlocked();

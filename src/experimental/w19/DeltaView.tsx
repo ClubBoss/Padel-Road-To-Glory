@@ -156,7 +156,7 @@ export function DeltaView({ onBack, playerEntry = false }: { onBack: () => void;
     const old = current.current;
     if (previewRef.current === null) {
       const carbon = DELTA_EDITIONS.find(edition => (next.workshop?.[edition] ?? -1) > (old.workshop?.[edition] ?? -1));
-      const milestone = DELTA_AXES.find(a => deltaTechniqueRank(next,a).level > Math.max(1,deltaTechniqueRank(old,a).level));
+      const milestone = DELTA_AXES.find(a => { const rank=deltaTechniqueRank(next,a).level; return (rank===3||rank===5)&&rank>deltaTechniqueRank(old,a).level; });
       if (milestone) setEarnedCue({tone:'milestone',text:t('Permanent technique mastery advanced: ','Мастерство приёма выросло: ') + axisName(milestone) + ' · ' + (deltaTechniqueRank(next,milestone).level >= 5 ? t('Signature','Фирменный') : deltaTechniqueRank(next,milestone).level >= 3 ? t('Tactical','Тактический') : t('Basic','Базовый'))});
       else if (next.housing > old.housing) setEarnedCue({tone:'milestone',text:t('Your home has improved. Future film reviews now earn more XP.','Ваш дом стал лучше. Разборы теперь приносят больше опыта.')});
       else if (carbon) setEarnedCue({tone:(next.workshop?.[carbon] ?? 0) >= DELTA_TIER_MAX ? 'milestone' : 'routine',text:deltaEditionName(carbon) + ' · ' + t('Tuning','Настройка') + ' ' + (next.workshop?.[carbon] ?? 0) + '/' + DELTA_TIER_MAX});
@@ -324,6 +324,8 @@ export function DeltaView({ onBack, playerEntry = false }: { onBack: () => void;
     const diagnosis = lost ? comeback : undefined;
     const techniqueEvents = !d ? match.events.filter(e => e.perkActivation && Object.values(DELTA_PERKS).some(id => id === e.perkActivation?.perkId)) : [];
     const masteryEvents = techniqueEvents.filter(e => e.perkActivation?.effectNote.includes('Coordinated mastery')).length;
+    const signatureEvents = techniqueEvents.filter(e => e.perkActivation?.effectNote.includes('Signature response')).length;
+    const specialized = !d ? match.events.filter(e=>e.developmentEffect).length : 0;
     return <div className="min-h-[100dvh] bg-[var(--padel-ink)] text-[var(--padel-paper)] max-w-[460px] mx-auto p-2">
       <p className="text-xs px-3 text-[var(--padel-muted)]">{d ? (d.selected ? t('Tactic saved. Finish the set to claim its result.','Тактика сохранена. Завершите сет, чтобы получить результат.') : t('Opening saved. Choose a tactic at the changeover, or use See result.','Начало сохранено. Выберите тактику при смене сторон или покажите итог.')) : t('Delta result saved. Replay never grants duplicate rewards.','Результат сохранён. Повтор не начисляет награды снова.')}</p>
       <PracticeMatchView match={match} presentationTier={presentationTier} kitStage={kit}
@@ -332,10 +334,10 @@ export function DeltaView({ onBack, playerEntry = false }: { onBack: () => void;
         reducedMotion={window.matchMedia('(prefers-reduced-motion: reduce)').matches}
         athleteAxes={athleteAxes} rivalAxes={rivalAxes}
         experimentalReceipt={!d && r ? { cashCents:r.cashCents, xp:r.xp, celebration:r.advanced ? 'title' : r.arenaMastered ? 'mastery' : firstRecognition ? 'first' : undefined,
-          detail:r.arenaEvent && r.arenaMastered ? t('Mastery earned: ','Звание получено: ') + masteryLabel(r.arenaEvent) : r.arenaEvent && r.match.winner === 'player_pair' ? t('Cup won: ','Кубок завоёван: ') + cupName(r.arenaEvent) : r.advanced ? t('New circuit and higher contract unlocked!', 'Открыт следующий тур и повышен контракт!') :
+          detail:(r.arenaEvent && r.arenaMastered ? t('Mastery earned: ','Звание получено: ') + masteryLabel(r.arenaEvent) : r.arenaEvent && r.match.winner === 'player_pair' ? t('Cup won: ','Кубок завоёван: ') + cupName(r.arenaEvent) : r.advanced ? t('New circuit and higher contract unlocked!', 'Открыт следующий тур и повышен контракт!') :
             r.match.winner === 'player_pair' && state.wins === 1
               ? t('Your first continuing club contract is earned!', 'Вы заработали первый постоянный клубный контракт!')
-              : t('Rewards saved in your Delta career.', 'Награды сохранены в вашей карьере.') + (techniqueEvents.length ? ' '+t('Recorded technique applications: ','Применения приёма: ')+techniqueEvents.length+(masteryEvents?' · '+t('Coordinated mastery: ','Сыгранное мастерство: ')+masteryEvents:'') : '') } : undefined}
+              : t('Rewards saved in your Delta career.', 'Награды сохранены в вашей карьере.') + (techniqueEvents.length ? ' '+t('Recorded technique applications: ','Применения приёма: ')+techniqueEvents.length+(masteryEvents?' · '+t('Coordinated mastery: ','Сыгранное мастерство: ')+masteryEvents:'')+(signatureEvents?' · '+t('Signature response: ','Фирменный ответ: ')+signatureEvents:'') : '')) + (specialized?' · '+t('Specialized exchanges: ','Ситуативные розыгрыши: ')+specialized:'') } : undefined}
         rivalProfile={profile}
         comebackPlaybook={diagnosis ? {...diagnosis, counterMoves: [
           profile.counterHint,
@@ -595,7 +597,7 @@ export function DeltaView({ onBack, playerEntry = false }: { onBack: () => void;
           return state.athlete.axes[sorted[0]!] - state.athlete.axes[sorted[1]!] < 2 ? t('All-court hybrid','Универсал') :
             sorted[0] === 'power' ? t('Overhead attacker','Атакующий') : sorted[0] === 'agility' ? t('Glass defender','Защитник у стекла') : t('Placement tactician','Тактик точности');
         })()}</p>
-        <p className="text-xs">{t('Power: overhead finishing. Agility: glass recovery. Control: placement, lobs and fewer errors. Your partner and racket change the effective balance.','Сила: завершение сверху. Ловкость: возврат от стекла. Контроль: точность, свечи и меньше ошибок. Напарник и ракетка меняют баланс.')}</p>
+        <p className="text-xs">{t('Power: overhead finishing. Agility: glass recovery. Control: placement, lobs and fewer errors. A clear agility lead helps against power at the glass; a control lead exploits favorable return setups. Your partner and racket change the effective balance.','Сила: завершение сверху. Ловкость: возврат от стекла. Контроль: точность, свечи и меньше ошибок. Явное преимущество ловкости помогает против силы у стекла; преимущество контроля — при удачной подготовке розыгрыша. Напарник и ракетка меняют баланс.')}</p>
       </div>
       {comeback && recent && <div data-testid="delta-comeback-prep" className="rounded-lg border border-[#e8a449]/45 bg-[#29251e] p-3 flex flex-col gap-2">
         <strong className="text-[#F7D496]">{t('Prepare your comeback','Подготовка к реваншу')} · {recent.match.opponentName}</strong>

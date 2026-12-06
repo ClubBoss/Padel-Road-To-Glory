@@ -34,10 +34,11 @@ const stats=(matches:ReturnType<typeof simulatePracticeMatch>[])=>{
   const events=matches.flatMap(m=>[...m.events]);
   const contexts:Record<string,{points:number;won:number}>={};
   for(const e of events){const key=e.learningContext??'error';const c=contexts[key]??{points:0,won:0};c.points++;c.won+=Number(e.winningPair==='player_pair');contexts[key]=c;}
-  return {matches:matches.length,wins:matches.filter(m=>m.winner==='player_pair').length,points:events.length,pointsWon:events.filter(e=>e.winningPair==='player_pair').length,activations:events.filter(e=>e.perkActivation).length,coordination:events.filter(e=>e.perkActivation?.effectNote.includes('Coordinated mastery')).length,signature:events.filter(e=>e.perkActivation?.effectNote.includes('Signature response')).length,synergy:events.filter(e=>e.perkActivation?.synergyId).length,contexts};
+  return {matches:matches.length,wins:matches.filter(m=>m.winner==='player_pair').length,points:events.length,pointsWon:events.filter(e=>e.winningPair==='player_pair').length,activations:events.filter(e=>e.perkActivation).length,coordination:events.filter(e=>e.perkActivation?.effectNote.includes('Coordinated mastery')).length,signature:events.filter(e=>e.perkActivation?.effectNote.includes('Signature response')).length,synergy:events.filter(e=>e.perkActivation?.synergyId).length,agilityRecovery:events.filter(e=>e.developmentEffect?.kind==='agility_recovery').length,controlSetup:events.filter(e=>e.developmentEffect?.kind==='control_setup').length,contexts};
 };
 const matrix=[];
 const roleMatrix=[];
+const closeRivals=[{name:'Close Overhead',axes:{power:9,agility:6,control:7}},{name:'Close Glass',axes:{power:6,agility:9,control:7}},{name:'Close Placement',axes:{power:7,agility:6,control:9}}];
 for(const build of builds){
   let s={...fixture,xp:budget,athlete:{...fixture.athlete,axes:{...initial.athlete.axes}}};
   const axis:PrimaryAxisId=build.axis??'control';
@@ -60,7 +61,7 @@ for(const build of builds){
       const matches=seeds.map(seed=>simulatePracticeMatch(athlete,seed,rival,build.plan,undefined,true));
       if(rank===1){
         const v6=seeds.map(seed=>baselineMatch(athlete,seed,rival,build.plan));
-        assert.deepEqual(matches,v6,'Basic rank must preserve exact V6 trace');
+        if(!matches.some(m=>m.events.some(e=>e.developmentEffect)))assert.deepEqual(matches,v6,'Without a qualifying specialty, basic rank preserves V6 trace');
         variants.push({variant:'V6',...stats(v6)});
       }
       variants.push({variant:'V7-rank-'+rank,...stats(matches)});
@@ -84,14 +85,14 @@ for(const build of builds){
   const partner=build.name==='attack'?'partner_sofia':build.name==='hybrid'?'partner_lucas':'partner_mateo';
   const partnerDef=PARTNERS_CATALOG[partner]!;
   const baseAthlete={...st.athlete,selectedPartnerId:partner,preferredSide:partnerDef.preferredSide==='left'?'right' as const:'left' as const,partnerChemistry:{...st.athlete.partnerChemistry,[partner]:45},axes:candidate.effectiveAxes(st),readiness:{energy:80,nutrition:80,morale:80,fatigue:0},loadout:{...st.athlete.loadout,equippedPerkIds:[perk]}};
-  for(const rival of rivals){
+  for(const rival of [...rivals,...closeRivals]){
     const variants=[];
     for(const rank of [1,3,5]){
       const athlete={...baseAthlete,perkMastery:{...baseAthlete.perkMastery,[perk]:{level:rank,xp:0}}};
       const matches=seeds.map(seed=>simulatePracticeMatch(athlete,seed,rival,build.plan,undefined,true));
       if(rank===1){
         const v6=seeds.map(seed=>baselineMatch(athlete,seed,rival,build.plan));
-        assert.deepEqual(matches,v6);
+        if(!matches.some(m=>m.events.some(e=>e.developmentEffect)))assert.deepEqual(matches,v6);
         variants.push({variant:'V6',...stats(v6)});
       }
       variants.push({variant:'V7-rank-'+rank,...stats(matches)});

@@ -118,6 +118,21 @@ export function simulatePracticeMatch(state: AthleteState, seed: string, opponen
     if (pointPlan === 'net_pressure') advantage += a === 'power' ? 0.25 : -0.15;
     if (pointPlan === 'patient_defense') advantage += a === 'agility' ? 0.25 : -0.15;
     if(returnSetup) advantage+=returnSetupAdvantage(returnSetup);
+    // V7 experiment: reward specialization in a relevant exchange, never all points.
+    // Effective axes already include Delta equipment; canonical rules remain unchanged.
+    let developmentEffect: MatchScoreEvent['developmentEffect'];
+    if (contextualMastery && !forcedWinner) {
+      const focus = (id: keyof PrimaryAxes, a: keyof PrimaryAxes, b: keyof PrimaryAxes) =>
+        clamp((state.axes[id] - Math.max(state.axes[a],state.axes[b]) - 2)/5,0,1);
+      const agility = focus('agility','power','control');
+      const control = focus('control','power','agility');
+      if (agility > 0 && rivals.power >= 8 && (context === 'glass_return' || context === 'chiquita')) {
+        developmentEffect = {kind:'agility_recovery',advantage:1.25*agility*(context==='glass_return'?1:0.6)};
+      } else if (control > 0 && returnSetup && returnSetupAdvantage(returnSetup)>0 && (context==='lob'||context==='bandeja'||context==='chiquita')) {
+        developmentEffect = {kind:'control_setup',advantage:1.25*control};
+      }
+      if (developmentEffect) advantage += developmentEffect.advantage;
+    }
     let coordination: PartnerCoordinationEvent | undefined;
     if (!forcedWinner && ['lob', 'glass_return', 'volley'].includes(context)) {
       const coverChance = clamp(0.12 + chemistry / 230 + (state.skills.partner_sync.level - 1) * 0.025 + (natural ? 0.08 : -0.08), 0.08, 0.72);
@@ -189,6 +204,7 @@ export function simulatePracticeMatch(state: AthleteState, seed: string, opponen
       ...(returnSetup ? { returnSetup } : {}),
       ...(perkActivation ? { perkActivation } : {}),
       ...(coordination ? { coordination } : {}),
+      ...(developmentEffect ? { developmentEffect } : {}),
     });
   }
   return { seed, plan, ...(tacticalShift ? { tacticalShift } : {}), playerName: state.athleteName, partnerName: partner.name,

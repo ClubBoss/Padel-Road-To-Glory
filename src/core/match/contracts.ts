@@ -142,6 +142,8 @@ export interface MatchScoreEvent {
   readonly commentary: string;
   readonly coordination?: PartnerCoordinationEvent;
   readonly perkActivation?: PerkActivationRecord;
+  /** Delta-only evaluated situational specialization, not a stroke or guaranteed point. */
+  readonly developmentEffect?: { readonly kind: 'agility_recovery' | 'control_setup'; readonly advantage: number };
   readonly tacticalDecisionApplied?: MatchDecisionInput;
 }
 
