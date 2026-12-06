@@ -51,7 +51,7 @@ assert.equal(fixture.workshop?.placement,0);
 assert.equal(fixture.workshop?.overhead,0);
 assert.ok(!fixture.tour?.active);
 const origin=new URL(url).origin;
-const browser=await chromium.launch({headless:true,args:['--enable-unsafe-swiftshader']});
+const browser=await chromium.launch({headless:true, executablePath:process.env.PADEL_CHROMIUM,args:['--enable-unsafe-swiftshader']});
 const context=await browser.newContext({viewport:{width:393,height:852},reducedMotion:'reduce'});
 const page=await context.newPage();
 page.on('pageerror',e=>report.errors.push(e.message));
@@ -97,6 +97,8 @@ async function equip(event){
   const button=card.getByRole('button',{name:'Equip frame',exact:true});
   if(await button.isEnabled())await button.click();
   await tab('Athlete');
+  const pairing=page.getByText('Pair and court side',{exact:true});
+  if (!(await pairing.evaluate(e=>e.parentElement.open))) await pairing.click();
   const side=page.getByTestId('delta-side-choice').getByRole('button',{name:new RegExp(event==='overhead'?'^Left':'^Right')});
   if(await side.isEnabled())await side.click();
   await tab('Court');
@@ -157,6 +159,7 @@ try{
   report.checks.push('Carbon x5 and max affordable reached 12 on both frames via actual UI');
   await shot('carbon-bulk');
   await tab('Athlete');
+  await page.getByText('Court drills',{exact:true}).click();
   const coach=page.getByTestId('delta-coach-prep');
   const beforeCoach=await read();
   await coach.getByRole('button',{name:/Control/}).click();

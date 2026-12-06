@@ -1,0 +1,51 @@
+name: Masterclass V8D player experience
+on:
+  pull_request:
+    types: [opened, synchronize, reopened]
+    branches: [experiment/masterclass-v8c-integration]
+permissions:
+  contents: read
+concurrency:
+  group: v8d-evidence-${{ github.event.pull_request.number }}
+  cancel-in-progress: true
+jobs:
+  player-experience:
+    if: github.head_ref == 'experiment/masterclass-v8d-player-experience' && github.event.pull_request.head.repo.full_name == github.repository
+    runs-on: ubuntu-24.04
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.pull_request.head.sha }}
+          path: candidate
+      - uses: actions/checkout@v4
+        with:
+          ref: bea2f65a417610361c883e2810bd90a0efe97299
+          path: baseline
+      - uses: oven-sh/setup-bun@v2
+        with:
+          bun-version: 1.4.5
+      - name: Build exact baseline and candidate
+        run: |
+          for dir in candidate baseline; do (cd "$dir" && bun install --frozen-lockfile && bun run build); done
+      - name: Install browser tooling
+        run: |
+          npm install --prefix "$RUNNER_TEMP/padel-browser" --no-save --no-package-lock playwright@1.51.1
+          node "$RUNNER_TEMP/padel-browser/node_modules/playwright/cli.js" install --with-deps chromium
+      - name: Match V8.C and V8.D routes and play a fresh career
+        working-directory: candidate
+        env:
+          SMOKE_URL: http://127.0.0.1:4173
+          V8D_BASELINE_URL: http://127.0.0.1:4174
+        run: |
+          export PADEL_BROWSER_ROOT="$RUNNER_TEMP/padel-browser"
+          bun run preview --host 127.0.0.1 --port 4173 > "$RUNNER_TEMP/v8d-preview.log" 2>&1 &
+          (cd ../baseline && bun run preview --host 127.0.0.1 --port 4174) > "$RUNNER_TEMP/v8c-preview.log" 2>&1 &
+          for i in $(seq 1 30); do curl -fsS "$SMOKE_URL" >/dev/null && curl -fsS "$V8D_BASELINE_URL" >/dev/null && break; sleep 1; done
+          bun scripts/smoke-masterclass-v8d.mjs
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: v8d-matched-player-evidence
+          path: candidate/artifacts/masterclass-v8d
+          if-no-files-found: error

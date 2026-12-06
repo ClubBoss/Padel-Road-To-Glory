@@ -2,7 +2,7 @@ name: Masterclass V8C private integration evidence
 on:
   pull_request:
     types: [opened, synchronize, reopened]
-    branches: [experiment/masterclass-v7-development]
+    branches: [experiment/masterclass-v8c-integration, experiment/masterclass-v7-development]
 permissions:
   contents: read
 concurrency:
@@ -10,7 +10,7 @@ concurrency:
   cancel-in-progress: true
 jobs:
   matched-and-tours:
-    if: github.head_ref == 'experiment/masterclass-v8c-integration' && github.event.pull_request.head.repo.full_name == github.repository
+    if: (github.head_ref == 'experiment/masterclass-v8c-integration' || (github.head_ref == 'experiment/masterclass-v8d-player-experience' && github.base_ref == 'experiment/masterclass-v8c-integration' && github.event.pull_request.head.repo.full_name == github.repository)) && github.event.pull_request.head.repo.full_name == github.repository
     runs-on: ubuntu-24.04
     timeout-minutes: 35
     steps:
@@ -63,12 +63,13 @@ jobs:
           path: candidate/artifacts/masterclass-v8c
           if-no-files-found: error
       - uses: actions/upload-artifact@v4
+        if: github.head_ref == 'experiment/masterclass-v8c-integration'
         with:
           name: v8c-private-build
           path: candidate/dist
           if-no-files-found: error
   integrated-economy:
-    if: github.head_ref == 'experiment/masterclass-v8c-integration' && github.event.pull_request.head.repo.full_name == github.repository
+    if: (github.head_ref == 'experiment/masterclass-v8c-integration' || (github.head_ref == 'experiment/masterclass-v8d-player-experience' && github.base_ref == 'experiment/masterclass-v8c-integration' && github.event.pull_request.head.repo.full_name == github.repository)) && github.event.pull_request.head.repo.full_name == github.repository
     runs-on: ubuntu-24.04
     timeout-minutes: 20
     steps:

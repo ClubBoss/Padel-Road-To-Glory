@@ -15,7 +15,7 @@ const deltaKey = 'padel_road_to_glory_experiment_delta_v1';
 const canonicalKey = 'padel_road_to_glory_save_v1';
 const viewport = { width:393, height:852 };
 const widths = [320,375,393,430,1440];
-const browser = await chromium.launch({ headless:true, args:['--enable-unsafe-swiftshader'] });
+const browser = await chromium.launch({ headless:true, executablePath:process.env.PADEL_CHROMIUM, args:['--enable-unsafe-swiftshader'] });
 const report = { status:'RUNNING', fixedTime:fixedTime.toISOString(), matched:{}, candidateChecks:[], screenshots:[], errors:[] };
 await mkdir(out,{recursive:true});
 

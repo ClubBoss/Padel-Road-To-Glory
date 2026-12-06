@@ -24,7 +24,7 @@ function fixture(mode){
   assert.equal(s.cleared,1);assert.ok(canPlayChampion(s));
   return s;
 }
-const browser=await chromium.launch({headless:true,args:['--enable-unsafe-swiftshader']});
+const browser=await chromium.launch({headless:true, executablePath:process.env.PADEL_CHROMIUM,args:['--enable-unsafe-swiftshader']});
 const shot=async(page,name)=>{await page.screenshot({path:out+'/'+name+'.png',fullPage:true,animations:'disabled'});report.screenshots.push(name+'.png');};
 const fit=async(page)=>{const size=await page.evaluate(()=>({width:innerWidth,scroll:document.documentElement.scrollWidth}));assert.ok(size.scroll<=size.width+1,JSON.stringify(size));};
 async function open(base,mode,s,width=393,ru=false,large=false){
