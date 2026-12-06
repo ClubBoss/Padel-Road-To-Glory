@@ -19,7 +19,7 @@ import {
   advanceDelta, axisCost, buyDeltaCoaching, buyDeltaGear, cancelDeltaGear, cancelDeltaStudy, cancelDeltaTour, canPlayChampion,
   chooseDeltaPerk, collectDelta, createDelta, DELTA_ARENA_EVENTS, DELTA_ARENA_RIVALS, DELTA_AXES, DELTA_CAP_MS, DELTA_CHAPTERS,
   DELTA_COACH_COST_CENTS, DELTA_EDITIONS, DELTA_TIER_ENTRY_CENTS, DELTA_TIER_MAX, deltaChapterCount, deltaCupObjective, deltaEditionName,
-  deltaEliteUnlocked, deltaFrontier, deltaRival, deltaTierCost, deltaTourAllowedPlans, deltaTourFeatured, deltaTourUnlocked, dismissDeltaChapter, effectiveAxes, equipDeltaEdition, gearClass,
+  deltaEliteUnlocked, deltaTechniqueRank, deltaFrontier, deltaRival, deltaTierCost, deltaTourAllowedPlans, deltaTourFeatured, deltaTourUnlocked, dismissDeltaChapter, effectiveAxes, equipDeltaEdition, gearClass,
   gearCost, gearLimit, housingCost, improveDeltaAxis, improveDeltaEdition, improveDeltaHome, incomeCapacity,
   inviteDeltaTrial, quoteDeltaEdition, quoteDeltaGear, respecDeltaAxes,
   incomeRate, lockDeltaTactic, nextIncomeRate, pauseDeltaStudy, PERK_NAMES, playDeltaMatch, prepareDeltaMatch,
@@ -602,10 +602,26 @@ export function DeltaView({ onBack, playerEntry = false }: { onBack: () => void;
       <button className={button} disabled={!active || respecDeltaAxes(state) === state}
         onClick={() => action(respecDeltaAxes)}>{t('Reset attributes and reclaim XP','Сбросить характеристики и вернуть XP')}</button>
       {state.cleared > 0 ? <>
-        <h3 className="font-bold">{t('Signature technique','Фирменный приём')}</h3>
-        {DELTA_AXES.map(a => <button key={a} className={button} disabled={!active || state.equipped === a ||
-          state.athlete.axes[a] < (a === 'control' ? 6 : 5) || (!state.learned.includes(a) && state.xp < 30)}
-          onClick={() => action(s => chooseDeltaPerk(s,a))}>{russian ? (a === 'power' ? 'Перехват у сетки' : a === 'agility' ? 'Спасение от двойного стекла' : 'Точный лоб') : PERK_NAMES[a]} - {state.equipped === a ? t('Equipped','Выбран') : state.learned.includes(a) ? t('Equip free','Выбрать бесплатно') : t('Learn (30 XP)','Изучить (30 XP)')}</button>)}
+        <section data-testid="v7-technique-development" className="rounded-xl padel-inset p-3 flex flex-col gap-2">
+          <h3 className="font-bold">{t('Technique mastery','Мастерство приёмов')}</h3>
+          <p className="text-xs">{t('Learn once with XP. Earn permanent mastery from real applications in sets (up to 3 credits) and matching free drills (1 credit). Resetting attributes never removes it.','Изучите за XP один раз. Мастерство растёт за применение в сетах (до 3 отметок) и соответствующие бесплатные тренировки (1 отметка). Сброс характеристик его не отнимает.')}</p>
+          {DELTA_AXES.map(a => {
+            const rank = deltaTechniqueRank(state,a);
+            const names = [t('Basic','Базовый'),t('Reliable','Надёжный'),t('Tactical','Тактический'),t('Adaptive','Адаптивный'),t('Signature','Фирменный')];
+            const name = russian ? (a === 'power' ? 'Перехват у сетки' : a === 'agility' ? 'Спасение от двойного стекла' : 'Точный лоб') : PERK_NAMES[a];
+            return <div key={a} data-testid={'v7-technique-'+a} className="rounded-lg padel-panel p-2 flex flex-col gap-1">
+              <div className="flex flex-wrap items-baseline justify-between gap-1"><strong>{name}</strong>{rank.level > 0 && <span className="text-xs text-[#F7D496]">{names[rank.level-1]} · {rank.level}/5</span>}</div>
+              <p className="text-xs">{a === 'power' ? t('Net volleys and coordinated interceptions.','Воллеи и согласованные перехваты у сетки.') : a === 'agility' ? t('Glass recovery and coordinated coverage.','Возврат от стекла и подстраховка пары.') : t('Lobs and coordinated resets; rival overhead power matters.','Свечи и совместное восстановление позиции; важна сила соперника.')}</p>
+              {rank.level > 0 && rank.level < 5 && <><progress className={progressStyle} aria-label={t('Mastery progress','Прогресс мастерства')} max={12} value={rank.xp}/><p className="text-xs">{rank.xp}/12 · {t('Next','Далее')}: {names[rank.level]}</p></>}
+              {rank.level >= 3 && <p className="text-xs text-[#62BF94]">{t('Extra effect during actual pair coordination.','Дополнительный эффект при реальной сыгранности пары.')}{rank.level === 5 && ' '+t('Stronger response against a strong counter.','Усиленный ответ против сильного соперника.')}</p>}
+              <button className={button} data-testid={'v7-equip-'+a} disabled={!active || Boolean(state.draft) || state.equipped === a ||
+                (!rank.level && (state.athlete.axes[a] < (a === 'control' ? 6 : 5) || state.xp < 30))}
+                onClick={() => action(s => chooseDeltaPerk(s,a))}>{state.equipped === a ? t('Equipped','Выбран') : rank.level ? t('Equip free','Выбрать бесплатно') : t('Learn (30 XP)','Изучить (30 XP)')}</button>
+              {!rank.level && <p className="text-xs text-[var(--padel-muted)]">{t('Requires','Требуется')} {axisName(a)} {a === 'control' ? 6 : 5}</p>}
+            </div>;
+          })}
+          <p className="text-xs text-[var(--padel-muted)]">{t('One active technique. Tactical mastery adds a contextual bonus, not a guaranteed winning shot.','Один активный приём. Тактическое мастерство даёт ситуативный бонус, а не гарантированное очко.')}</p>
+        </section>
         <h3 className="font-bold">{t('Court side','Сторона корта')}</h3>
         <p className="text-xs">{t('Play opposite your partner’s preferred side for natural pair fit. Change freely between matches.','Играйте на стороне, противоположной предпочтению напарника, для естественной сыгранности. Меняйте сторону между матчами бесплатно.')}</p>
         <div className="flex gap-2" data-testid="delta-side-choice">{(['left','right'] as const).map(side => <button key={side} type="button" className={button + ' flex-1'}

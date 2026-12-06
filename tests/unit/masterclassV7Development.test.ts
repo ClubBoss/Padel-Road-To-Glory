@@ -1,0 +1,60 @@
+import { describe, expect, it } from 'vitest';
+import { advanceDelta, canPlayChampion, chooseDeltaPerk, createDelta, deltaTechniqueRank, lockDeltaTactic, playDeltaMatch, prepareDeltaMatch, respecDeltaAxes, settleDeltaMatch, startDeltaTraining, type DeltaState } from '../../src/experimental/w19/deltaEngine';
+import { deserializeDelta, serializeDelta } from '../../src/experimental/w19/deltaStorage';
+import { simulatePracticeMatch } from '../../src/core/match/practiceMatch';
+const T = 1765100000000;
+function unlocked(): DeltaState {
+  const fresh = createDelta(T);
+  let s = { ...fresh, athlete: { ...fresh.athlete, axes: {power:30,agility:30,control:30} } };
+  for(let i=0;i<60 && !s.cleared;i++) s=playDeltaMatch(s,canPlayChampion(s),'balanced');
+  expect(s.cleared).toBe(1);
+  return chooseDeltaPerk({...s,xp:300},'control');
+}
+describe('V7 permanent technique development',()=>{
+  it('credits only the recorded selected set, persists, respecs and re-equips free',()=>{
+    const s=unlocked();
+    const d=prepareDeltaMatch(s,false,'patient_defense');
+    expect(chooseDeltaPerk(d,'power')).toBe(d);
+    const settled=settleDeltaMatch(lockDeltaTactic(d,'patient_defense'),'patient_defense');
+    const credited=Math.min(3,settled.last!.match.events.filter(e=>e.perkActivation?.perkId==='perk_precision_lob').length);
+    expect(deltaTechniqueRank(settled,'control').xp).toBe(credited);
+    expect(settleDeltaMatch(settled,'patient_defense')).toBe(settled);
+    expect(deserializeDelta(serializeDelta(settled))).toEqual(settled);
+    const restored=respecDeltaAxes(settled);
+    expect(deltaTechniqueRank(restored,'control')).toEqual(deltaTechniqueRank(settled,'control'));
+    const reequipped=chooseDeltaPerk(restored,'control');
+    expect(reequipped.equipped).toBe('control');
+    expect(reequipped.xp).toBe(restored.xp);
+  });
+  it('credits one explicit matching drill at settlement and never again on return',()=>{
+    const s=unlocked();
+    const training=startDeltaTraining(s,'control');
+    const finished=advanceDelta(training,s.clockMs+60000);
+    expect(deltaTechniqueRank(finished,'control')).toEqual({level:1,xp:1});
+    expect(deltaTechniqueRank(advanceDelta(finished,s.clockMs+120000),'control').xp).toBe(1);
+    expect(startDeltaTraining(finished,'control')).toBe(finished);
+  });
+  it('legacy learned technique without mastery entry starts at basic',()=>{
+    const s=unlocked();
+    const perkMastery={...s.athlete.perkMastery};
+    delete perkMastery.perk_precision_lob;
+    const legacy={...s,athlete:{...s.athlete,perkMastery}};
+    expect(deltaTechniqueRank(legacy,'control')).toEqual({level:1,xp:0});
+    expect(deserializeDelta(serializeDelta(legacy))).not.toBeNull();
+  });
+  it('signature rank produces real contextual trace evidence without changing canonical default',()=>{
+    const s=unlocked();
+    const athlete={...s.athlete, loadout:{...s.athlete.loadout,equippedPerkIds:['perk_precision_lob']},perkMastery:{...s.athlete.perkMastery,perk_precision_lob:{level:5,xp:0}}};
+    const rival={name:'Counter',axes:{power:12,agility:12,control:12}};
+    let supported=0;
+    for(let i=0;i<12;i++){
+      const seed='v7-mastery:'+i;
+      const canonical=simulatePracticeMatch(athlete,seed,rival,'patient_defense');
+      expect(simulatePracticeMatch(athlete,seed,rival,'patient_defense',undefined,false)).toEqual(canonical);
+      const experimental=simulatePracticeMatch(athlete,seed,rival,'patient_defense',undefined,true);
+      expect(simulatePracticeMatch(athlete,seed,rival,'patient_defense',undefined,true)).toEqual(experimental);
+      supported+=experimental.events.filter(e=>e.perkActivation?.effectNote.includes('Signature response')).length;
+    }
+    expect(supported).toBeGreaterThan(0);
+  });
+});
