@@ -13,8 +13,9 @@ import { serializeDelta } from '../src/experimental/w19/deltaStorage.ts';
 const require = createRequire(resolve(process.env.PADEL_BROWSER_ROOT ?? '.', 'package.json'));
 const { chromium } = require('playwright');
 const url = process.env.SMOKE_URL ?? 'http://127.0.0.1:4173';
-const out = 'artifacts/masterclass-v6/tours';
-const key = 'padel_road_to_glory_experiment_delta_v1';
+const v8a = process.env.V8A_TOURS === '1';
+const out = v8a ? 'artifacts/masterclass-v8a/tours' : 'artifacts/masterclass-v6/tours';
+const key = v8a ? 'padel_road_to_glory_experiment_v8a_v1' : 'padel_road_to_glory_experiment_delta_v1';
 const canonical = 'padel_road_to_glory_save_v1';
 const plans = { glass:'balanced', overhead:'net_pressure', precision:'patient_defense' };
 const masteryPlans = { glass:'patient_defense', overhead:'net_pressure', precision:'balanced' };
@@ -136,7 +137,7 @@ try{
   await page.route(probe,route=>route.fulfill({body:'<!doctype html><title>Fixture setup</title>',contentType:'text/html'}));
   await page.goto(probe);
   await page.evaluate(({key,raw})=>localStorage.setItem(key,raw),{key,raw:serializeDelta(fixture)});
-  await page.goto(new URL('/delta',url).href,{waitUntil:'networkidle'});
+  await page.goto(new URL(v8a ? '/delta?v8a=1' : '/delta',url).href,{waitUntil:'networkidle'});
   await page.getByTestId('w19-delta').waitFor();
   await tab('Workshop');
   for(const edition of ['placement','overhead']){

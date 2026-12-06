@@ -6,6 +6,8 @@ import { MasterclassResourceStrip, MasterclassGoalRibbon } from './visual/Master
 import { MasterclassRewardFeedback } from './visual/MasterclassRewardFeedback';
 import { EQUIPMENT_CATALOG, PARTNERS_CATALOG } from '../../content/catalogs/gameCatalog';
 import { DELTA_SAVE_KEY, deserializeDelta, serializeDelta } from './deltaStorage';
+import { GuidedDevelopment, LivingHome } from '../v8a/ProgressionHome';
+import { V8A_SAVE_KEY } from '../v8a/progression';
 import { soundFx } from '../../adapters/audio/soundFx';
 import { formatCashCents } from '../../core/economy/ledger';
 import { getPartnerGrowth } from '../../core/progression/partnerGrowth';
@@ -54,9 +56,9 @@ const SCENARIOS = [
   'Qualitative unlock', 'Partner and story', 'Simulated 8h return', 'Carbon workshop', 'Arena invitations',
 ] as const;
 
-function initial() {
+function initial(saveKey: string) {
   try {
-    const raw = localStorage.getItem(DELTA_SAVE_KEY);
+    const raw = localStorage.getItem(saveKey);
     if (raw) {
       const saved = deserializeDelta(raw);
       if (saved) return { state: saved, error: '', raw };
@@ -92,7 +94,9 @@ function scenario(index: number, now: number): DeltaState {
   return advanceDelta(s,now);
 }
 export function DeltaView({ onBack, playerEntry = false }: { onBack: () => void; playerEntry?: boolean }) {
-  const [boot] = useState(initial);
+  const [guided] = useState(() => playerEntry && new URLSearchParams(window.location.search).get('v8a') === '1');
+  const saveKey = guided ? V8A_SAVE_KEY : DELTA_SAVE_KEY;
+  const [boot] = useState(() => initial(saveKey));
   const russian = playerEntry && new URLSearchParams(window.location.search).get('lang') === 'ru';
   const t = (en: string, ru: string) => russian ? ru : en;
   useEffect(() => {
@@ -137,13 +141,13 @@ export function DeltaView({ onBack, playerEntry = false }: { onBack: () => void;
     if (previewRef.current === null) {
       if (blocked.current) return;
       try {
-        const existing = localStorage.getItem(DELTA_SAVE_KEY);
+        const existing = localStorage.getItem(saveKey);
         if (existing !== lastWritten.current) {
           markStale();
           return;
         }
         const raw = serializeDelta(next);
-        localStorage.setItem(DELTA_SAVE_KEY, raw);
+        localStorage.setItem(saveKey, raw);
         lastWritten.current = raw;
       } catch {
         blocked.current = true;
@@ -177,7 +181,7 @@ export function DeltaView({ onBack, playerEntry = false }: { onBack: () => void;
       return;
     }
     const revision = session.current;
-    await navigator.locks.request(DELTA_SAVE_KEY, () => {
+    await navigator.locks.request(saveKey, () => {
       if (session.current === revision) run();
     });
   };
@@ -190,7 +194,7 @@ export function DeltaView({ onBack, playerEntry = false }: { onBack: () => void;
     tick();
     const timer = window.setInterval(tick, 1000);
     const otherTab = (event: StorageEvent) => {
-      if (event.key === DELTA_SAVE_KEY && previewRef.current === null) {
+      if (event.key === saveKey && previewRef.current === null) {
         markStale();
       }
     };
@@ -209,7 +213,7 @@ export function DeltaView({ onBack, playerEntry = false }: { onBack: () => void;
   };
   const returnCareer = () => {
     session.current++;
-    const loaded = initial();
+    const loaded = initial(saveKey);
     setEarnedCue(null);
     previewRef.current = null; setPreview(null); setChosenCup(undefined); blocked.current = Boolean(loaded.error);
     setStale(false); setError(loaded.error); current.current = loaded.state; setState(loaded.state);
@@ -218,11 +222,11 @@ export function DeltaView({ onBack, playerEntry = false }: { onBack: () => void;
   };
   const restart = () => write(() => {
     try {
-      if (localStorage.getItem(DELTA_SAVE_KEY) !== lastWritten.current) {
+      if (localStorage.getItem(saveKey) !== lastWritten.current) {
         markStale();
         return;
       }
-      localStorage.removeItem(DELTA_SAVE_KEY);
+      localStorage.removeItem(saveKey);
     } catch { return; }
     returnCareer();
   });
@@ -375,6 +379,7 @@ export function DeltaView({ onBack, playerEntry = false }: { onBack: () => void;
       <div className={playerEntry ? "min-w-0 flex-1 order-first" : "min-w-0 text-right"}><h1 className="font-bold text-lg text-[#F7D496]">{playerEntry ? 'Padel: Road to Glory' : 'Road to Glory: Delta'}</h1>
         <p className="text-xs text-[var(--padel-muted)]">{playerEntry ? state.athlete.athleteName + ' · ' + t('Doubles career','Парная карьера') : 'Experimental career · separate save'}</p></div>
     </header>
+    {guided && <p className="text-xs text-[var(--padel-muted)]">{t('V8.A · Guided development · Separate experimental career','V8.A · Развитие с подсказками · Отдельная экспериментальная карьера')}</p>}
     {preview !== null && <p className="rounded-lg bg-[#302514] px-3 py-2 text-sm text-[#F7D496]">Owner preview · disposable scenario</p>}
     {error && <div role="alert" className={panel}>{error}<button className={button} onClick={stale ? returnCareer : restart}>{stale ? 'Reload Delta career' : 'Discard Delta save and start over'}</button></div>}
     {playerEntry ? <MasterclassResourceStrip cashLabel={t('Cash','Деньги')} cash={money(cash)} xpLabel={t('XP','Опыт')} xp={state.xp} /> :
@@ -559,8 +564,9 @@ export function DeltaView({ onBack, playerEntry = false }: { onBack: () => void;
       {!openingStory && courtAction}
       {playerEntry ? <MasterclassGoalRibbon label={t('Current goal','Текущая цель')}>{displayedGoal}</MasterclassGoalRibbon> :
         <p className="text-sm text-[#F7D496]" data-testid="delta-next-goal">{displayedGoal}</p>}
+      {guided && <><LivingHome state={state} active={active} russian={russian} action={action} /><button className={button} onClick={()=>setTab('athlete')}>{t('Develop your athlete','Развивать спортсмена')}</button></>}
       {!openingStory && storyView}
-      {playerEntry && state.wins > 0 && buyReady && !state.draft && <button className={button} onClick={() => setTab('workshop')}>{t('Tune your racket','Улучшить ракетку')} · {money(nextGearCost)}</button>}
+      {!guided && playerEntry && state.wins > 0 && buyReady && !state.draft && <button className={button} onClick={() => setTab('workshop')}>{t('Tune your racket','Улучшить ракетку')} · {money(nextGearCost)}</button>}
       {playerEntry && state.wins > 0 && <div data-testid="delta-title-trail" className="rounded-lg padel-inset p-2">
         <div className="flex items-center justify-between gap-2"><strong>{t('Trophy shelf','Полка трофеев')}</strong><span className="text-xs">{state.titles} {t('titles','титулов')}</span></div>
         <ol className="grid grid-cols-4 gap-1 mt-2">
@@ -579,15 +585,16 @@ export function DeltaView({ onBack, playerEntry = false }: { onBack: () => void;
         {deltaTourUnlocked(state) && <p className="text-xs">{t('Arena tours completed','Завершённые туры Арены')}: {t('Styles','Тактика')} {state.tour?.completed.styles ?? 0} · {t('Mastery','Мастерство')} {state.tour?.completed.mastery ?? 0}</p>}
         <button className={button} onClick={() => setTab('court')}>{t('Choose your next cup','Выбрать следующий кубок')}</button>
       </div>}
-      <p className="text-sm">{t('Home study support','Домашний разбор')}: +{4*state.housing} XP {t('per completed review','за завершённый разбор')}.</p>
+      {!guided && <><p className="text-sm">{t('Home study support','Домашний разбор')}: +{4*state.housing} XP {t('per completed review','за завершённый разбор')}.</p>
       {playerEntry && nextHomeCost > 0 && <p className="text-xs">{t('Next home','Следующее жильё')}: {nextHomeName} · {money(nextHomeCost)} · +4 XP {t('per review','за разбор')}</p>}
       <button data-testid="delta-improve-home" className={button} disabled={!active || !housingCost(state) || cash < housingCost(state)}
-        onClick={() => action(improveDeltaHome)}>{housingCost(state) ? t('Improve home - ','Улучшить жильё - ') + money(housingCost(state)) : t('Home complete in this slice','Жильё улучшено до максимума')}</button>
+        onClick={() => action(improveDeltaHome)}>{housingCost(state) ? t('Improve home - ','Улучшить жильё - ') + money(housingCost(state)) : t('Home complete in this slice','Жильё улучшено до максимума')}</button></>}
     </section>}
     {tab === 'athlete' && <section className={playerEntry ? "flex flex-col gap-3" : panel}>
       <DeltaLocation art={'/assets/w13/' + venue + '-training.png'} venue={venue} drill={!state.draft ? state.training?.axis : undefined} title={state.athlete.athleteName}
         detail={state.training ? t('Court drill','Тренировка на корте') : t('Player development','Подготовка спортсмена')}
         kit={kit} pose={state.training && !state.draft ? state.training.axis === 'agility' ? 'run' : state.training.axis === 'power' ? 'ready' : 'swing' : 'ready'} />
+      {guided && <GuidedDevelopment state={state} active={active} russian={russian} action={action} />}
       {partner && <div className="flex items-center gap-2 text-sm"><NpcPortrait portraitKey={partner.portraitKey} alt="" size={36} />
         <p>{t('Playing with','Играет с')} {partner.name}<br /><span className="text-xs text-[var(--padel-muted)]">{partner.strengths[0]}</span></p></div>}
       <div data-testid="v7-athlete-identity" className="rounded-lg padel-inset p-2 text-sm">
@@ -610,12 +617,17 @@ export function DeltaView({ onBack, playerEntry = false }: { onBack: () => void;
         {state.preparedAxis && <p className="text-xs text-[#62BF94]">{t('Next set bonus ready','Бонус к следующему сету готов')}: +0.8 {axisName(state.preparedAxis)}</p>}
         <button type="button" className={button} onClick={() => { setPlan(comeback.recommendedPlan); setTab('court'); }}>{t('Return to court with suggested plan','На корт с рекомендованной тактикой')}</button>
       </div>}
+      {(() => {
+        const manual = <>
       {DELTA_AXES.map(a => <div className={'flex items-center justify-between gap-2 ' + (playerEntry && comeback && a === focusAxis ? 'rounded-lg border border-[#e8a449]/40 p-2' : '')} key={a}>
         <span className="capitalize">{axisName(a)}: {state.athlete.axes[a]}{playerEntry && <span className="block text-xs text-[var(--padel-muted)]">{a === 'power' ? t('Net finishing','Завершение у сетки') : a === 'agility' ? t('Court coverage','Движение по корту') : t('Placement','Точность')}</span>}</span><button data-testid={'delta-axis-'+a} className={button}
           disabled={!active || state.xp < axisCost(state,a) || state.athlete.axes[a] >= 30}
           onClick={() => action(s => improveDeltaAxis(s,a))}>+1 / {axisCost(state,a)} XP</button></div>)}
       <button className={button} disabled={!active || respecDeltaAxes(state) === state}
         onClick={() => action(respecDeltaAxes)}>{t('Reset attributes and reclaim XP','Сбросить характеристики и вернуть XP')}</button>
+        </>;
+        return guided ? <details className="rounded-lg padel-inset p-2"><summary className="min-h-[44px] cursor-pointer text-sm font-semibold">{t('Manual attributes and free respec','Ручная настройка и бесплатный сброс')}</summary>{manual}</details> : manual;
+      })()}
       {state.cleared > 0 ? <>
         <section data-testid="v7-technique-development" className="rounded-xl padel-inset p-3 flex flex-col gap-2">
           <h3 className="font-bold">{t('Technique mastery','Мастерство приёмов')}</h3>
@@ -679,7 +691,7 @@ export function DeltaView({ onBack, playerEntry = false }: { onBack: () => void;
         {t('Manager auto-collection','Автосбор менеджером')}: {state.managerAutoCollect ? t('On','Вкл') : t('Off','Выкл')}</button>}
       {state.managerAutoCollect && <p className="text-xs">{t('Your manager collects on return or when an hour of income is stored. Same 8-hour cap.','Менеджер собирает доход при возвращении или после накопления за час. Лимит 8 часов сохраняется.')}</p>}
     </section>}
-    {(tab === 'home' || tab === 'athlete') && <section className={panel}>
+    {!guided && (tab === 'home' || tab === 'athlete') && <section className={panel}>
       <strong>{t('Film review','Разбор матчей')}</strong><p className="text-xs">{t('Free nonphysical development, even during replay or delivery.','Бесплатное развитие даже во время повтора матча или доставки.')}</p>
       {state.study ? <><p data-testid="delta-study">{state.study.paused ? t('Paused','Пауза') : t('Review in progress','Разбор в процессе')} - {Math.ceil(state.study.remainingMs/1000)}s / +{state.study.xp} XP</p>
         <div className="grid grid-cols-2 gap-2"><button className={button} disabled={!active} onClick={() => action(pauseDeltaStudy)}>{state.study.paused ? t('Resume','Продолжить') : t('Pause','Пауза')}</button>
@@ -702,7 +714,7 @@ export function DeltaView({ onBack, playerEntry = false }: { onBack: () => void;
           onClick={() => action(s => buyDeltaCoaching(s, axis))}>{axisName(axis)} · {money(DELTA_COACH_COST_CENTS)}</button>)}
       </div>}
     </section>}
-    {playerEntry && <a className={button + ' self-end text-center'} href={russian ? '/delta' : '/delta?lang=ru'} hrefLang={russian ? 'en' : 'ru'}>{russian ? 'English' : 'Русский'}</a>}
+    {playerEntry && <a className={button + ' self-end text-center'} href={guided ? (russian ? '/delta?v8a=1' : '/delta?v8a=1&lang=ru') : (russian ? '/delta' : '/delta?lang=ru')} hrefLang={russian ? 'en' : 'ru'}>{russian ? 'English' : 'Русский'}</a>}
     {!playerEntry && <details className="rounded-lg padel-inset px-3 py-1" open={preview !== null || undefined}>
       <summary className="min-h-[44px] flex items-center cursor-pointer text-xs font-semibold">Owner previews</summary>
       <label className="text-xs" htmlFor="delta-scenario">Owner preview</label>
