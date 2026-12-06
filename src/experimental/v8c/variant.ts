@@ -4,7 +4,8 @@ import { lootMode, lootSaveKey, type LootMode } from '../v8b/earnedLoot';
 
 export function careerVariant(search: string) {
   const p = new URLSearchParams(search);
-  const visual = p.get('v10a') === '1';
+  const challenger = p.get('v10a2') === '1';
+  const visual = challenger || p.get('v10a') === '1';
   const v9a = visual || p.get('v9a') === '1';
   const candidate = p.get('v8d') === '1';
   const preparation = v9a && p.get('prep') === 'auto';
@@ -15,13 +16,13 @@ export function careerVariant(search: string) {
   const requested = p.get('reward');
   const mode: LootMode | undefined = earned ? (requested === 'cash' ? undefined : 'choice') : integrated ? requested === 'cash' ? undefined : requested === 'direct' || requested === 'bag' ? requested : 'choice' : lootMode(search);
   const key = v9a
-    ? [visual ? 'padel_road_to_glory_experiment_v10a_v1' : 'padel_road_to_glory_experiment_v9a_v1', guided ? 'guided' : 'manual', preparation ? 'queue' : 'single',
+    ? [challenger ? 'padel_road_to_glory_experiment_v10a2_v1' : visual ? 'padel_road_to_glory_experiment_v10a_v1' : 'padel_road_to_glory_experiment_v9a_v1', guided ? 'guided' : 'manual', preparation ? 'queue' : 'single',
       earned ? reveal : 'existing', mode ?? 'cash'].join('_')
     : integrated ? 'padel_road_to_glory_experiment_' + (candidate ? 'v8d' : 'v8c') + '_v1_' + (guided?'guided':'manual') + '_' + (mode ?? 'cash') : guided ? V8A_SAVE_KEY : mode ? lootSaveKey(mode) : DELTA_SAVE_KEY;
   const languageHref = (russian: boolean) => {
     const q = new URLSearchParams();
     if (v9a) {
-      q.set(visual ? 'v10a' : 'v9a','1');
+      q.set(challenger ? 'v10a2' : visual ? 'v10a' : 'v9a','1');
       if (preparation) q.set('prep','auto');
       if (earned) q.set('gear','earned');
       if (reveal === 'bag') q.set('reveal','bag');
@@ -33,5 +34,5 @@ export function careerVariant(search: string) {
     if (!russian) q.set('lang','ru');
     return '/delta' + (q.size ? '?' + q.toString() : '');
   };
-  return { integrated, guided, mode, key, languageHref, v9a, visual, preparation, earned, reveal };
+  return { integrated, guided, mode, key, languageHref, v9a, visual, preparation, earned, reveal, challenger };
 }
