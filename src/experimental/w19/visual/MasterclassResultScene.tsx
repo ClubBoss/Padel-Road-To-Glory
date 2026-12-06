@@ -6,8 +6,8 @@ export type DeltaCelebration = 'title' | 'mastery' | 'first';
 
 // A compact reaction vignette, never a source of rewards or sporting results.
 // Its distinction is determined by the actual saved match receipt.
-export function MasterclassResultScene({ won, celebration, kit, partner, heroEquipment }: {
-  won: boolean; celebration?: DeltaCelebration; kit: number; partner: string;
+export function MasterclassResultScene({ won, celebration, kit, partner, heroEquipment, visual }: {
+  visual?: boolean; won: boolean; celebration?: DeltaCelebration; kit: number; partner: string;
   heroEquipment?: {racketStyle?: RacketSpecs['visualStyle']; championShirt?: boolean};
 }) {
   const milestone = won && Boolean(celebration);
@@ -15,7 +15,7 @@ export function MasterclassResultScene({ won, celebration, kit, partner, heroEqu
   const light = won ? '#9bc7a7' : '#b18d88';
   return <svg aria-hidden="true" data-testid="delta-result-scene"
     data-outcome={won ? 'win' : 'loss'} data-celebration={won ? celebration ?? 'ordinary' : 'defeat'}
-    viewBox="0 0 120 80" className="block w-[104px] max-w-[36%] shrink-0 rounded-md border border-white/15"
+    viewBox="0 0 120 80" className={"block w-[104px] max-w-[36%] shrink-0 rounded-md border border-white/15"+(visual?" sunny-result-scene":"")}
     shapeRendering="crispEdges">
     <rect width="120" height="80" fill={won ? '#233e40' : '#3c343b'}/>
     <path d="M0 0h120v35H0z" fill={won ? '#395c60' : '#534b55'}/>

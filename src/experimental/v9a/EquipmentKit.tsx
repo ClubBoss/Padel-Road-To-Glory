@@ -1,10 +1,10 @@
 import { EQUIPMENT_CATALOG } from '../../content/catalogs/gameCatalog';
 import { formatCashCents } from '../../core/economy/ledger';
-import { getRacketTuningLevel, racketTuningMatchModifiers } from '../../core/progression/racketTuning';
+import { racketAxes } from '../v10a/racketProjection';
 import { RacketThumbnail } from '../../ui/components/RacketThumbnail';
 import { PrizeBag } from '../v8b/LootPanels';
 import { lootState, toggleChampionShirt } from '../v8b/earnedLoot';
-import { DELTA_AXES, effectiveAxes, equipDeltaEdition, type DeltaState } from '../w19/deltaEngine';
+import { DELTA_AXES, equipDeltaEdition, type DeltaState } from '../w19/deltaEngine';
 import { CARBON_REWARD_FRAMES, CLUB_FRAMES, careerAppearance, isClubFrame } from './equipment';
 import { earnedFrames, equipClubFrame, framePool, frameValue, nextFrameEvent, revealFrame, type EarnedFrameId, type FramePrize } from './earnedFrames';
 
@@ -20,18 +20,6 @@ const names = {
 const localized = (text: readonly [string,string], t: Localize) => t(text[0],text[1]);
 const name = (id: EarnedFrameId, t: Localize) => localized(isClubFrame(id) ? CLUB_FRAMES[id].name : CARBON_REWARD_FRAMES[id].name,t);
 const style = (id: EarnedFrameId) => isClubFrame(id) ? CLUB_FRAMES[id].visualStyle : EQUIPMENT_CATALOG[CARBON_REWARD_FRAMES[id].racketId]?.racketSpecs?.visualStyle;
-
-function racketAxes(s: DeltaState) {
-  const axes = effectiveAxes(s);
-  const racket = s.athlete.equippedItems.racket;
-  const specs = EQUIPMENT_CATALOG[racket]?.racketSpecs;
-  const tuning = racketTuningMatchModifiers(racket,getRacketTuningLevel(s.athlete,racket)).axes;
-  return {
-    power:axes.power + (specs?.powerMod ?? 0) / 10 + tuning.power,
-    agility:axes.agility + (specs?.maneuverabilityMod ?? 0) / 10 + tuning.agility,
-    control:axes.control + (specs?.controlMod ?? 0) / 10 + tuning.control,
-  };
-}
 
 export function FrameOpportunity({state,t}: {state:DeltaState;t:Localize}) {
   const event = nextFrameEvent(state);

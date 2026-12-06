@@ -29,8 +29,8 @@ export function PrizeBag() {
     <path d="M29 35h6v7h-6z" fill="#38545a"/>
   </svg>;
 }
-export function EarnedPrizePanel({ state, t, onChange, disabled, latestOnly = false, compact = false, feedback, compactLabel }: {
-  state: DeltaState; t: Localize; onChange: Action; disabled: boolean; latestOnly?: boolean; compact?: boolean; feedback?: ReactNode; compactLabel?: string
+export function EarnedPrizePanel({ state, t, onChange, disabled, latestOnly = false, compact = false, feedback, compactLabel, history = false }: {
+  state: DeltaState; t: Localize; onChange: Action; disabled: boolean; latestOnly?: boolean; compact?: boolean; feedback?: ReactNode; compactLabel?: string; history?: boolean
 }) {
   const l = lootState(state);
   const [animate, setAnimate] = useState('');
@@ -53,7 +53,7 @@ export function EarnedPrizePanel({ state, t, onChange, disabled, latestOnly = fa
           <div aria-hidden="true" className="text-3xl text-[#f4c87a]">{p.item==='club-pin'?'✦':'★'}</div>}
         <div className="min-w-0"><strong>{itemName(p.item,t)}</strong>
           <p className="text-xs">{p.choice === 'pending' ? t('Full cash received. Optional equipment choice.','Все призовые получены. Выбор ракетки необязателен.') : p.choice === 'cash' ? t('Full cash retained','Все призовые сохранены') : p.cashRetained ? t('Already owned — full Cash purse retained (including ','Уже есть — все призовые деньгами (включая ')+formatCashCents(p.cashRetained)+')' :
-            p.spent ? t('New frame owned; from title purse: ','Новая ракетка; из призовых: ')+formatCashCents(p.spent) : t('Cosmetic keepsake — no sporting power','Памятная награда без бонуса к игре')}</p>
+            p.spent ? (history ? t('Frame recorded · from title purse: ','Ракетка сохранена · из призовых: ') : t('New frame owned; from title purse: ','Новая ракетка; из призовых: '))+formatCashCents(p.spent) : t('Cosmetic keepsake — no sporting power','Памятная награда без бонуса к игре')}</p>
         </div>
       </div>}
       {p.choice === 'pending' && <div className="grid grid-cols-2 gap-1"><button className={button} disabled={disabled} onClick={()=>onChange(s=>resolvePrizeChoice(s,p.id,'cash'))}>{t('Keep cash','Оставить деньги')}</button><button className={button} disabled={disabled || Boolean(state.draft) || state.athlete.economy.cashCents < DELTA_TIER_ENTRY_CENTS || state.workshop?.[p.item as 'placement'|'overhead'] !== undefined} onClick={()=>onChange(s=>resolvePrizeChoice(s,p.id,'gear'), 'prize')}>{t('Get frame','Получить ракетку')} · $90</button></div>}
