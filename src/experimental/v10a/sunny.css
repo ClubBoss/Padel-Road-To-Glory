@@ -144,6 +144,9 @@ body:has([data-v10a]) { background: #e5dcc9; color-scheme: light; }
   [data-v10a] .match-score { display:grid; grid-template-columns:minmax(0,1fr); }
   [data-v10a] .sunny-kit { padding:.45rem; }
   [data-v10a] .sunny-result { padding:9px; }
+  [data-v10a] .sunny-reward { gap:6px; padding:10px; }
+  [data-v10a] .sunny-reward-art { width:58px; height:58px; }
+  [data-v10a] .sunny-reward-art img { max-width:100%; }
   [data-v10a] .sunny-result[data-outcome="win"] .sunny-medal { display:none; }
 }
 @media (prefers-reduced-motion:reduce) {

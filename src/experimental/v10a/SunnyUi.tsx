@@ -47,9 +47,9 @@ export function MatchDay({opponent,portrait,frontier,style,partner,side,progress
 
 export function PurseBreakdown({gross,exchange,t}: {gross:number;exchange:number;t:Localize}) {
   return <dl className="sunny-purse" data-testid="v10a-purse">
-    <div><dt>{t('Set purse','Призовые за сет')}</dt><dd>{formatCashCents(gross)}</dd></div>
+    <div><dt>{t('Set purse','Приз за сет')}</dt><dd>{formatCashCents(gross)}</dd></div>
     <div><dt>{t('For the racket','За ракетку')}</dt><dd>{exchange ? '−' : ''}{formatCashCents(exchange)}</dd></div>
-    <div><dt>{t('Cash received','Получено деньгами')}</dt><dd>{formatCashCents(gross-exchange)}</dd></div>
+    <div><dt>{t('Cash received','На руки')}</dt><dd>{formatCashCents(gross-exchange)}</dd></div>
   </dl>;
 }
 
