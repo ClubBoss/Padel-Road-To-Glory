@@ -1,0 +1,88 @@
+name: Masterclass V8C private integration evidence
+on:
+  pull_request:
+    types: [opened, synchronize, reopened]
+    branches: [experiment/masterclass-v7-development]
+permissions:
+  contents: read
+concurrency:
+  group: v8c-evidence-${{ github.event.pull_request.number }}
+  cancel-in-progress: true
+jobs:
+  matched-and-tours:
+    if: github.head_ref == 'experiment/masterclass-v8c-integration' && github.event.pull_request.head.repo.full_name == github.repository
+    runs-on: ubuntu-24.04
+    timeout-minutes: 35
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.pull_request.head.sha }}
+          path: candidate
+      - uses: actions/checkout@v4
+        with:
+          ref: bce4dab72a4242f50f462382ba1a47d4347ff174
+          path: baseline
+      - uses: actions/checkout@v4
+        with:
+          ref: 4f9d5f545e13849171fa739121beb9f69ddf28ad
+          path: a
+      - uses: actions/checkout@v4
+        with:
+          ref: f803d9d9b442b81641fe87df7921de727ef80f07
+          path: b
+      - uses: oven-sh/setup-bun@v2
+        with:
+          bun-version: 1.4.5
+      - name: Build all four exact checkpoints
+        run: |
+          for dir in candidate baseline a b; do (cd "$dir" && bun install --frozen-lockfile && bun run build); done
+      - name: Browser tooling
+        run: |
+          npm install --prefix "$RUNNER_TEMP/padel-browser" --no-save --no-package-lock playwright@1.51.1 axe-core@4.10.3
+          node "$RUNNER_TEMP/padel-browser/node_modules/playwright/cli.js" install --with-deps chromium
+      - name: Matched controls and integrated browser journey
+        working-directory: candidate
+        run: |
+          export PADEL_BROWSER_ROOT="$RUNNER_TEMP/padel-browser"
+          export SMOKE_URL=http://127.0.0.1:4173 BASELINE_URL=http://127.0.0.1:4174 A_URL=http://127.0.0.1:4175 B_URL=http://127.0.0.1:4176
+          bun run preview --host 127.0.0.1 --port 4173 > /tmp/v8c.log 2>&1 &
+          (cd ../baseline && bun run preview --host 127.0.0.1 --port 4174) > /tmp/v8c-v7.log 2>&1 &
+          (cd ../a && bun run preview --host 127.0.0.1 --port 4175) > /tmp/v8c-a.log 2>&1 &
+          (cd ../b && bun run preview --host 127.0.0.1 --port 4176) > /tmp/v8c-b.log 2>&1 &
+          for i in $(seq 1 30); do curl -fsS "$SMOKE_URL" >/dev/null && curl -fsS "$BASELINE_URL" >/dev/null && curl -fsS "$A_URL" >/dev/null && curl -fsS "$B_URL" >/dev/null && break; sleep 1; done
+          bun scripts/smoke-masterclass-v8c.mjs
+      - name: Integrated Normal and Elite Styles and Mastery tours
+        working-directory: candidate
+        run: |
+          export PADEL_BROWSER_ROOT="$RUNNER_TEMP/padel-browser" SMOKE_URL=http://127.0.0.1:4173
+          V8C_TOURS=1 bun scripts/smoke-masterclass-v6-tours.mjs
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: v8c-matched-browser-and-tours
+          path: candidate/artifacts/masterclass-v8c
+          if-no-files-found: error
+      - uses: actions/upload-artifact@v4
+        with:
+          name: v8c-private-build
+          path: candidate/dist
+          if-no-files-found: error
+  integrated-economy:
+    if: github.head_ref == 'experiment/masterclass-v8c-integration' && github.event.pull_request.head.repo.full_name == github.repository
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.pull_request.head.sha }}
+      - uses: oven-sh/setup-bun@v2
+        with:
+          bun-version: 1.4.5
+      - run: bun install --frozen-lockfile
+      - run: bun scripts/masterclass-v8c-economy.mjs
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: v8c-integrated-economy
+          path: artifacts/masterclass-v8c/economy.json
+          if-no-files-found: error
