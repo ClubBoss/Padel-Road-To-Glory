@@ -1,0 +1,141 @@
+name: Masterclass V8B private evidence
+on:
+  pull_request:
+    types: [opened, synchronize, reopened]
+    branches: [experiment/masterclass-v7-development]
+permissions:
+  contents: read
+concurrency:
+  group: v8b-evidence-${{ github.event.pull_request.number }}
+  cancel-in-progress: true
+jobs:
+  matched:
+    if: (github.head_ref == 'experiment/masterclass-v8b-loot-identity' || github.head_ref == 'experiment/masterclass-v8c-integration') && github.event.pull_request.head.repo.full_name == github.repository
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.pull_request.head.sha }}
+          path: candidate
+      - uses: actions/checkout@v4
+        with:
+          ref: bce4dab72a4242f50f462382ba1a47d4347ff174
+          path: baseline
+      - uses: oven-sh/setup-bun@v2
+        with:
+          bun-version: 1.4.5
+      - name: Build exact baseline
+        working-directory: baseline
+        run: bun install --frozen-lockfile && bun run build
+      - name: Build exact candidate
+        working-directory: candidate
+        run: bun install --frozen-lockfile && bun run build
+      - name: Browser tooling
+        run: |
+          npm install --prefix "$RUNNER_TEMP/padel-browser" --no-save --no-package-lock playwright@1.51.1 axe-core@4.10.3
+          node "$RUNNER_TEMP/padel-browser/node_modules/playwright/cli.js" install --with-deps chromium
+      - name: Matched V7 and V8B sporting rewards
+        working-directory: candidate
+        run: |
+          export PADEL_BROWSER_ROOT="$RUNNER_TEMP/padel-browser"
+          export BASELINE_URL=http://127.0.0.1:4174
+          export SMOKE_URL=http://127.0.0.1:4173
+          (cd ../baseline && bun run preview --host 127.0.0.1 --port 4174) > /tmp/v8b-baseline.log 2>&1 &
+          bun run preview --host 127.0.0.1 --port 4173 > /tmp/v8b-candidate.log 2>&1 &
+          for i in $(seq 1 30); do curl -fsS "$BASELINE_URL" >/dev/null && curl -fsS "$SMOKE_URL" >/dev/null && break; sleep 1; done
+          bun scripts/smoke-masterclass-v8b-loot.mjs
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: v8b-matched-browser
+          path: candidate/artifacts/masterclass-v8b
+          if-no-files-found: error
+      - uses: actions/upload-artifact@v4
+        with:
+          name: v8b-private-build
+          path: candidate/dist
+          if-no-files-found: error
+  delta-regression:
+    if: (github.head_ref == 'experiment/masterclass-v8b-loot-identity' || github.head_ref == 'experiment/masterclass-v8c-integration') && github.event.pull_request.head.repo.full_name == github.repository
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.pull_request.head.sha }}
+      - uses: oven-sh/setup-bun@v2
+        with:
+          bun-version: 1.4.5
+      - run: bun install --frozen-lockfile && bun run build
+      - name: Browser tooling
+        run: |
+          npm install --prefix "$RUNNER_TEMP/padel-browser" --no-save --no-package-lock playwright@1.51.1 axe-core@4.10.3
+          node "$RUNNER_TEMP/padel-browser/node_modules/playwright/cli.js" install --with-deps chromium
+      - name: Unmodified Delta browser regression
+        run: |
+          export PADEL_BROWSER_ROOT="$RUNNER_TEMP/padel-browser"
+          bun run preview --host 127.0.0.1 --port 4173 > /tmp/v8b-delta.log 2>&1 &
+          for i in $(seq 1 30); do curl -fsS http://127.0.0.1:4173 >/dev/null && break; sleep 1; done
+          node scripts/smoke-w19-delta.mjs
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: v8b-delta-regression
+          path: artifacts/w19/browser
+          if-no-files-found: error
+  benchmark:
+    if: (github.head_ref == 'experiment/masterclass-v8b-loot-identity' || github.head_ref == 'experiment/masterclass-v8c-integration') && github.event.pull_request.head.repo.full_name == github.repository
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.pull_request.head.sha }}
+      - uses: oven-sh/setup-bun@v2
+        with:
+          bun-version: 1.4.5
+      - run: bun install --frozen-lockfile
+      - run: bun scripts/w19-delta-benchmark.ts
+      - run: bun scripts/masterclass-v8b-balance.mjs
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: v8b-economy
+          path: artifacts/masterclass-v8b/balance.json
+          if-no-files-found: error
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: v8b-control-benchmark
+          path: artifacts/w19/benchmark.json
+          if-no-files-found: error
+  tour-journey:
+    if: (github.head_ref == 'experiment/masterclass-v8b-loot-identity' || github.head_ref == 'experiment/masterclass-v8c-integration') && github.event.pull_request.head.repo.full_name == github.repository
+    runs-on: ubuntu-24.04
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.pull_request.head.sha }}
+      - uses: oven-sh/setup-bun@v2
+        with:
+          bun-version: 1.4.5
+      - run: bun install --frozen-lockfile && bun run build
+      - name: Browser tooling
+        run: |
+          npm install --prefix "$RUNNER_TEMP/padel-browser" --no-save --no-package-lock playwright@1.51.1 axe-core@4.10.3
+          node "$RUNNER_TEMP/padel-browser/node_modules/playwright/cli.js" install --with-deps chromium
+      - name: Normal and Elite in bag mode
+        run: |
+          export PADEL_BROWSER_ROOT="$RUNNER_TEMP/padel-browser"
+          export SMOKE_URL=http://127.0.0.1:4173
+          bun run preview --host 127.0.0.1 --port 4173 > /tmp/v8b-tours.log 2>&1 &
+          for i in $(seq 1 30); do curl -fsS "$SMOKE_URL" >/dev/null && break; sleep 1; done
+          PADEL_LOOT_MODE=bag bun scripts/smoke-masterclass-v6-tours.mjs
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: v8b-bag-tours
+          path: artifacts/masterclass-v8b/tours-bag
+          if-no-files-found: error

@@ -2,6 +2,7 @@ import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { heroArt, type AthletePose } from '../../game/assets/livingAthleteArt';
 import { V6WorldArt } from './visual/V6WorldArt';
 import { MasterclassAthlete } from './visual/MasterclassAthlete';
+import type { RacketSpecs } from '../../core/types';
 
 // Original Delta room composition. Furniture sprites are the project's existing
 // code-authored club-furniture assets; no donor art or external dependencies.
@@ -134,7 +135,7 @@ function CourtProps({ venue, drill }: { venue: 'municipal' | 'coastal' | 'arena'
   </svg>;
 }
 
-export function DeltaLocation({ art, title, detail, kit, pose, children, homeTier, titles = 0, workshopLevel, workshopTuning, fitting = false, workshopEdition = 'original', venue, drill }: {
+export function DeltaLocation({ art, title, detail, kit, pose, children, homeTier, titles = 0, workshopLevel, workshopTuning, fitting = false, workshopEdition = 'original', venue, drill, racketStyle, championShirt }: {
   art: string;
   title: string;
   detail: string;
@@ -149,6 +150,8 @@ export function DeltaLocation({ art, title, detail, kit, pose, children, homeTie
   workshopEdition?: 'original' | 'placement' | 'overhead';
   venue?: 'municipal' | 'coastal' | 'arena';
   drill?: 'power' | 'agility' | 'control';
+  racketStyle?: RacketSpecs['visualStyle'];
+  championShirt?: boolean;
 }) {
   const primaryPose: AthletePose = drill === 'power' ? 'lift' : workshopLevel !== undefined ? 'work_reach' : pose;
   const alternate: AthletePose = drill === 'power' ? 'lift_high' : drill === 'agility' ? 'run_stride' : drill === 'control' ? 'volley' : workshopLevel !== undefined ? 'work_reach' : pose === 'study' ? 'study' : pose === 'ready' ? 'step' : 'breathe';
@@ -190,8 +193,8 @@ export function DeltaLocation({ art, title, detail, kit, pose, children, homeTie
         className="pointer-events-none absolute bottom-1 h-[58%] w-auto"
         style={{ right: furnished || advancedRoom ? '37%' : drill ? '24%' : workshopLevel !== undefined ? '13%' : '5%' }}>
         <ellipse cx="0" cy="1" rx="17" ry="2.5" fill="#151f29" opacity=".6"/>
-        <MasterclassAthlete athlete={heroArt(kit)} pose={primaryPose} className="masterclass-pose-primary"/>
-        <MasterclassAthlete athlete={heroArt(kit)} pose={alternate} phase="b" className="masterclass-pose-alternate"/>
+        <MasterclassAthlete athlete={heroArt(kit)} pose={primaryPose} racketStyle={racketStyle} championShirt={championShirt} className="masterclass-pose-primary"/>
+        <MasterclassAthlete athlete={heroArt(kit)} pose={alternate} phase="b" racketStyle={racketStyle} championShirt={championShirt} className="masterclass-pose-alternate"/>
       </svg>
       {earned && <div key={earned.sequence} aria-hidden="true" data-testid="masterclass-location-earned" data-tone={earned.tone} className="masterclass-location-earned pointer-events-none absolute inset-0 rounded-lg" />}
       <div className={`masterclass-location-caption absolute ${furnished || advancedRoom || workshopLevel !== undefined ? 'top-2 left-2' : 'bottom-3 left-3'} max-w-[65%] px-2.5 py-1.5 flex flex-col gap-1`}>

@@ -3,7 +3,7 @@ name: Masterclass visual evidence
 on:
   pull_request:
     types: [opened, synchronize, reopened]
-    branches: [experiment/w19-delta, experiment/masterclass-v5-integration, experiment/masterclass-v6]
+    branches: [experiment/w19-delta, experiment/masterclass-v5-integration, experiment/masterclass-v6, experiment/masterclass-v7-development]
 permissions:
   contents: read
 concurrency:
@@ -11,7 +11,7 @@ concurrency:
   cancel-in-progress: true
 jobs:
   matched-browser:
-    if: (github.head_ref == 'experiment/masterclass-visual' || github.head_ref == 'experiment/masterclass-v5-integration' || (github.head_ref == 'experiment/masterclass-v6' && github.base_ref == 'experiment/masterclass-v5-integration') || (github.head_ref == 'experiment/masterclass-v7-development' && github.base_ref == 'experiment/masterclass-v6')) && github.event.pull_request.head.repo.full_name == github.repository
+    if: (github.head_ref == 'experiment/masterclass-visual' || github.head_ref == 'experiment/masterclass-v5-integration' || (github.head_ref == 'experiment/masterclass-v6' && github.base_ref == 'experiment/masterclass-v5-integration') || (github.head_ref == 'experiment/masterclass-v7-development' && github.base_ref == 'experiment/masterclass-v6') || ((github.head_ref == 'experiment/masterclass-v8a-progression-home' || github.head_ref == 'experiment/masterclass-v8c-integration') && github.base_ref == 'experiment/masterclass-v7-development' && github.event.pull_request.head.repo.full_name == github.repository)) && github.event.pull_request.head.repo.full_name == github.repository
     runs-on: ubuntu-24.04
     timeout-minutes: 20
     steps:
@@ -21,7 +21,7 @@ jobs:
           path: candidate
       - uses: actions/checkout@v4
         with:
-          ref: ${{ github.head_ref == 'experiment/masterclass-v7-development' && '2b1baf872acbb1c0703ffe69f56a7037dc203b4b' || github.head_ref == 'experiment/masterclass-v6' && '031d81541e7db453d6ac89425906fc4225073e77' || 'e141ffccd8d7fe5bf3c68fde0a89845206e72889' }}
+          ref: ${{ (github.head_ref == 'experiment/masterclass-v8a-progression-home' || github.head_ref == 'experiment/masterclass-v8c-integration') && 'bce4dab72a4242f50f462382ba1a47d4347ff174' || github.head_ref == 'experiment/masterclass-v7-development' && '2b1baf872acbb1c0703ffe69f56a7037dc203b4b' || github.head_ref == 'experiment/masterclass-v6' && '031d81541e7db453d6ac89425906fc4225073e77' || 'e141ffccd8d7fe5bf3c68fde0a89845206e72889' }}
           path: baseline
       - uses: oven-sh/setup-bun@v2
         with:
@@ -40,6 +40,10 @@ jobs:
         if: github.head_ref == 'experiment/masterclass-v7-development'
         working-directory: candidate
         run: BASELINE_ROOT=../baseline bun scripts/masterclass-v7-balance.ts
+      - name: V8A economy trajectories
+        if: (github.head_ref == 'experiment/masterclass-v8a-progression-home' || github.head_ref == 'experiment/masterclass-v8c-integration')
+        working-directory: candidate
+        run: bun scripts/masterclass-v8a-economy.mjs
       - name: Matched-state visual evidence
         working-directory: candidate
         run: |
@@ -51,6 +55,7 @@ jobs:
           for i in $(seq 1 30); do curl -fsS "$BASELINE_URL" >/dev/null && curl -fsS "$SMOKE_URL" >/dev/null && break; sleep 1; done
           node scripts/smoke-masterclass-visual.mjs
           if [ "$GITHUB_HEAD_REF" = experiment/masterclass-v7-development ]; then bun scripts/smoke-masterclass-v7-development.mjs; fi
+          if [ "$GITHUB_HEAD_REF" = experiment/masterclass-v8a-progression-home ] || [ "$GITHUB_HEAD_REF" = experiment/masterclass-v8c-integration ]; then bun scripts/smoke-masterclass-v8a.mjs; fi
       - uses: actions/upload-artifact@v4
         if: always()
         with:
@@ -58,8 +63,9 @@ jobs:
           path: |
             candidate/artifacts/masterclass-visual/matched
             candidate/artifacts/masterclass-v7
+            candidate/artifacts/masterclass-v8a
   delta-full:
-    if: (github.head_ref == 'experiment/masterclass-visual' || github.head_ref == 'experiment/masterclass-v5-integration' || (github.head_ref == 'experiment/masterclass-v6' && github.base_ref == 'experiment/masterclass-v5-integration') || (github.head_ref == 'experiment/masterclass-v7-development' && github.base_ref == 'experiment/masterclass-v6')) && github.event.pull_request.head.repo.full_name == github.repository
+    if: (github.head_ref == 'experiment/masterclass-visual' || github.head_ref == 'experiment/masterclass-v5-integration' || (github.head_ref == 'experiment/masterclass-v6' && github.base_ref == 'experiment/masterclass-v5-integration') || (github.head_ref == 'experiment/masterclass-v7-development' && github.base_ref == 'experiment/masterclass-v6') || ((github.head_ref == 'experiment/masterclass-v8a-progression-home' || github.head_ref == 'experiment/masterclass-v8c-integration') && github.base_ref == 'experiment/masterclass-v7-development' && github.event.pull_request.head.repo.full_name == github.repository)) && github.event.pull_request.head.repo.full_name == github.repository
     runs-on: ubuntu-24.04
     timeout-minutes: 20
     steps:
@@ -87,15 +93,18 @@ jobs:
           name: masterclass-full-delta
           path: artifacts/w19/browser
       - name: Dedicated V6 tour and Elite journey
-        if: github.head_ref == 'experiment/masterclass-v6' || github.head_ref == 'experiment/masterclass-v7-development'
+        if: github.head_ref == 'experiment/masterclass-v6' || github.head_ref == 'experiment/masterclass-v7-development' || (github.head_ref == 'experiment/masterclass-v8a-progression-home' || github.head_ref == 'experiment/masterclass-v8c-integration')
         run: |
           export PADEL_BROWSER_ROOT="$RUNNER_TEMP/padel-browser"
           export SMOKE_URL=http://127.0.0.1:4173
           curl -fsS "$SMOKE_URL" >/dev/null || { cat /tmp/masterclass-delta.log; exit 1; }
           bun scripts/smoke-masterclass-v6-tours.mjs
+          if [ "$GITHUB_HEAD_REF" = experiment/masterclass-v8a-progression-home ] || [ "$GITHUB_HEAD_REF" = experiment/masterclass-v8c-integration ]; then V8A_TOURS=1 bun scripts/smoke-masterclass-v6-tours.mjs; fi
       - uses: actions/upload-artifact@v4
-        if: always() && (github.head_ref == 'experiment/masterclass-v6' || github.head_ref == 'experiment/masterclass-v7-development')
+        if: always() && (github.head_ref == 'experiment/masterclass-v6' || github.head_ref == 'experiment/masterclass-v7-development' || (github.head_ref == 'experiment/masterclass-v8a-progression-home' || github.head_ref == 'experiment/masterclass-v8c-integration'))
         with:
           name: masterclass-v6-tours
-          path: artifacts/masterclass-v6/tours
+          path: |
+            artifacts/masterclass-v6/tours
+            artifacts/masterclass-v8a/tours
           if-no-files-found: error
