@@ -411,7 +411,7 @@ export function DeltaView({ onBack, playerEntry = false }: { onBack: () => void;
         experimentalReceipt={!d && r ? { compact: true, title, cashCents:r.cashCents - (lootState(state)?.prizes.find(p=>p.seq===state.matchSeq)?.spent ?? 0)
           - (earnedFrames(state)?.prizes.find(p=>p.seq===state.matchSeq)?.exchangedCents ?? 0), xp:r.xp,
           extra: <>{latestFrame && <EarnedFrameReceipt prize={latestFrame} t={t} action={action} active={active} onKit={openKit}/>}
-            {mode && <EarnedPrizePanel state={state} t={t} onChange={action} disabled={!active} latestOnly compact={integrated} feedback={purchaseStatus('prize')} />}</>,
+            {mode && <EarnedPrizePanel state={state} t={t} onChange={action} disabled={!active} latestOnly compact={integrated} compactLabel={earned ? t('Career keepsake','Памятная награда') : undefined} feedback={purchaseStatus('prize')} />}</>,
           celebration:r.advanced ? 'title' : r.arenaMastered ? 'mastery' : firstRecognition ? 'first' : undefined,
           detail: r.arenaMastered && r.arenaEvent ? t('Mastery earned: ','Звание получено: ') + masteryLabel(r.arenaEvent) : r.arenaEvent && match.winner === 'player_pair' ? t('Cup won: ','Кубок завоёван: ') + cupName(r.arenaEvent)
             : r.advanced ? (state.cleared === 1 ? t('Regional circuit, court drills and partner trials are open.','Открыты региональный тур, тренировки и пробные пары.')

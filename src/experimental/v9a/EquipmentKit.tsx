@@ -2,6 +2,7 @@ import { EQUIPMENT_CATALOG } from '../../content/catalogs/gameCatalog';
 import { formatCashCents } from '../../core/economy/ledger';
 import { getRacketTuningLevel, racketTuningMatchModifiers } from '../../core/progression/racketTuning';
 import { RacketThumbnail } from '../../ui/components/RacketThumbnail';
+import { PrizeBag } from '../v8b/LootPanels';
 import { lootState, toggleChampionShirt } from '../v8b/earnedLoot';
 import { DELTA_AXES, effectiveAxes, equipDeltaEdition, type DeltaState } from '../w19/deltaEngine';
 import { CARBON_REWARD_FRAMES, CLUB_FRAMES, careerAppearance, isClubFrame } from './equipment';
@@ -61,8 +62,11 @@ export function EarnedFrameReceipt({prize,t,action,active,onKit}: {prize:FramePr
       </div>
       {onKit && !prize.duplicate && <button type="button" className={control} onClick={onKit}>{t('View your rackets','Посмотреть ракетки')}</button>}
     </> : <>
-      <strong className="text-[#F7D496]">{t('Earned racket bag','Заработанная сумка с ракеткой')}</strong>
-      <p className="text-xs">{t('Your prize is already saved. Open when you like.','Награда уже сохранена. Откройте в любое время.')}</p>
+      <div className="flex items-center gap-2">
+        <PrizeBag/>
+        <div><strong className="text-[#F7D496]">{t('Earned racket bag','Заработанная сумка с ракеткой')}</strong>
+          <p className="text-xs">{t('Your prize is already saved. Open when you like.','Награда уже сохранена. Откройте в любое время.')}</p></div>
+      </div>
       <button type="button" className={control} disabled={!active} onClick={()=>action(s=>revealFrame(s,prize.event))}>{t('Reveal racket prize','Показать награду')}</button>
     </>}
   </section>;

@@ -54,7 +54,7 @@ export function LivingHome({state,active,russian,action,feedback,preparation = f
     <p className="text-sm">{t('Film review','Разбор матчей')} · <strong data-testid="v8a-review-yield">+{quote.current} XP</strong> / {quote.durationSeconds} {t('sec','с')}</p>
     {state.study ? <>
       <p data-testid="delta-study" className="text-xs">{state.study.paused ? t('Paused','Пауза') : t('In progress','В процессе')} · {Math.ceil(state.study.remainingMs/1000)} {t('sec','с')} · +{state.study.xp} XP</p>
-      {preparation && <progress aria-label={t('Current review time remaining','Осталось времени на разбор')} className="h-2 w-full"
+      {preparation && <progress aria-label={t('Current review time remaining','Осталось времени на разбор')} className="h-2 w-full overflow-hidden rounded-full [&::-webkit-progress-bar]:bg-[#332A34] [&::-webkit-progress-value]:bg-[#E8A449] [&::-moz-progress-bar]:bg-[#E8A449]"
         max={quote.durationSeconds * 1000} value={state.study.remainingMs} />}
       {queued > 0 && <p className="text-xs" data-testid="v9a-queued-reviews">
         {t('Additional reviews queued','Разборов в очереди')} {queued} · +{queued * quote.current} XP

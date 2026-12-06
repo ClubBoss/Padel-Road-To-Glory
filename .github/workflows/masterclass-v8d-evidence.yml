@@ -2,7 +2,7 @@ name: Masterclass V8D player experience
 on:
   pull_request:
     types: [opened, synchronize, reopened]
-    branches: [experiment/masterclass-v8c-integration]
+    branches: [experiment/masterclass-v8c-integration, experiment/masterclass-v8d-player-experience]
 permissions:
   contents: read
 concurrency:
@@ -10,7 +10,7 @@ concurrency:
   cancel-in-progress: true
 jobs:
   player-experience:
-    if: github.head_ref == 'experiment/masterclass-v8d-player-experience' && github.event.pull_request.head.repo.full_name == github.repository
+    if: github.head_ref == 'experiment/masterclass-v8d-player-experience' && github.event.pull_request.head.repo.full_name == github.repository || (github.head_ref == 'experiment/masterclass-v9a-incremental-loot' && github.base_ref == 'experiment/masterclass-v8d-player-experience' && github.event.pull_request.head.repo.full_name == github.repository)
     runs-on: ubuntu-24.04
     timeout-minutes: 25
     steps:

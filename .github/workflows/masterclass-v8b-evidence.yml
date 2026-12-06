@@ -2,7 +2,7 @@ name: Masterclass V8B private evidence
 on:
   pull_request:
     types: [opened, synchronize, reopened]
-    branches: [experiment/masterclass-v8c-integration, experiment/masterclass-v7-development]
+    branches: [experiment/masterclass-v8c-integration, experiment/masterclass-v7-development, experiment/masterclass-v8d-player-experience]
 permissions:
   contents: read
 concurrency:
@@ -10,7 +10,7 @@ concurrency:
   cancel-in-progress: true
 jobs:
   matched:
-    if: (github.head_ref == 'experiment/masterclass-v8b-loot-identity' || github.head_ref == 'experiment/masterclass-v8c-integration' || (github.head_ref == 'experiment/masterclass-v8d-player-experience' && github.base_ref == 'experiment/masterclass-v8c-integration' && github.event.pull_request.head.repo.full_name == github.repository)) && github.event.pull_request.head.repo.full_name == github.repository
+    if: (github.head_ref == 'experiment/masterclass-v8b-loot-identity' || github.head_ref == 'experiment/masterclass-v8c-integration' || (github.head_ref == 'experiment/masterclass-v8d-player-experience' && github.base_ref == 'experiment/masterclass-v8c-integration' && github.event.pull_request.head.repo.full_name == github.repository)) && github.event.pull_request.head.repo.full_name == github.repository || (github.head_ref == 'experiment/masterclass-v9a-incremental-loot' && github.base_ref == 'experiment/masterclass-v8d-player-experience' && github.event.pull_request.head.repo.full_name == github.repository)
     runs-on: ubuntu-24.04
     timeout-minutes: 20
     steps:
@@ -52,13 +52,13 @@ jobs:
           path: candidate/artifacts/masterclass-v8b
           if-no-files-found: error
       - uses: actions/upload-artifact@v4
-        if: github.head_ref != 'experiment/masterclass-v8d-player-experience'
+        if: github.head_ref != 'experiment/masterclass-v8d-player-experience' && github.head_ref != 'experiment/masterclass-v9a-incremental-loot'
         with:
           name: v8b-private-build
           path: candidate/dist
           if-no-files-found: error
   delta-regression:
-    if: (github.head_ref == 'experiment/masterclass-v8b-loot-identity' || github.head_ref == 'experiment/masterclass-v8c-integration' || (github.head_ref == 'experiment/masterclass-v8d-player-experience' && github.base_ref == 'experiment/masterclass-v8c-integration' && github.event.pull_request.head.repo.full_name == github.repository)) && github.event.pull_request.head.repo.full_name == github.repository
+    if: (github.head_ref == 'experiment/masterclass-v8b-loot-identity' || github.head_ref == 'experiment/masterclass-v8c-integration' || (github.head_ref == 'experiment/masterclass-v8d-player-experience' && github.base_ref == 'experiment/masterclass-v8c-integration' && github.event.pull_request.head.repo.full_name == github.repository)) && github.event.pull_request.head.repo.full_name == github.repository || (github.head_ref == 'experiment/masterclass-v9a-incremental-loot' && github.base_ref == 'experiment/masterclass-v8d-player-experience' && github.event.pull_request.head.repo.full_name == github.repository)
     runs-on: ubuntu-24.04
     timeout-minutes: 20
     steps:
@@ -86,7 +86,7 @@ jobs:
           path: artifacts/w19/browser
           if-no-files-found: error
   benchmark:
-    if: (github.head_ref == 'experiment/masterclass-v8b-loot-identity' || github.head_ref == 'experiment/masterclass-v8c-integration' || (github.head_ref == 'experiment/masterclass-v8d-player-experience' && github.base_ref == 'experiment/masterclass-v8c-integration' && github.event.pull_request.head.repo.full_name == github.repository)) && github.event.pull_request.head.repo.full_name == github.repository
+    if: (github.head_ref == 'experiment/masterclass-v8b-loot-identity' || github.head_ref == 'experiment/masterclass-v8c-integration' || (github.head_ref == 'experiment/masterclass-v8d-player-experience' && github.base_ref == 'experiment/masterclass-v8c-integration' && github.event.pull_request.head.repo.full_name == github.repository)) && github.event.pull_request.head.repo.full_name == github.repository || (github.head_ref == 'experiment/masterclass-v9a-incremental-loot' && github.base_ref == 'experiment/masterclass-v8d-player-experience' && github.event.pull_request.head.repo.full_name == github.repository)
     runs-on: ubuntu-24.04
     timeout-minutes: 15
     steps:
@@ -112,7 +112,7 @@ jobs:
           path: artifacts/w19/benchmark.json
           if-no-files-found: error
   tour-journey:
-    if: (github.head_ref == 'experiment/masterclass-v8b-loot-identity' || github.head_ref == 'experiment/masterclass-v8c-integration' || (github.head_ref == 'experiment/masterclass-v8d-player-experience' && github.base_ref == 'experiment/masterclass-v8c-integration' && github.event.pull_request.head.repo.full_name == github.repository)) && github.event.pull_request.head.repo.full_name == github.repository
+    if: (github.head_ref == 'experiment/masterclass-v8b-loot-identity' || github.head_ref == 'experiment/masterclass-v8c-integration' || (github.head_ref == 'experiment/masterclass-v8d-player-experience' && github.base_ref == 'experiment/masterclass-v8c-integration' && github.event.pull_request.head.repo.full_name == github.repository)) && github.event.pull_request.head.repo.full_name == github.repository || (github.head_ref == 'experiment/masterclass-v9a-incremental-loot' && github.base_ref == 'experiment/masterclass-v8d-player-experience' && github.event.pull_request.head.repo.full_name == github.repository)
     runs-on: ubuntu-24.04
     timeout-minutes: 25
     steps:
