@@ -4,7 +4,7 @@ import { serializeDelta, deserializeDelta, DELTA_SAVE_KEY } from '../../src/expe
 import { applyGuided, guidedQuote, homeQuote, parseFocus, V8A_SAVE_KEY } from '../../src/experimental/v8a/progression';
 
 describe('V8A guided development',()=>{
-  const start=()=>createDelta(1000);
+  const start=()=>createDelta(1765100000000);
   it('isolates the save and validates preferences',()=>{
     expect(V8A_SAVE_KEY).not.toBe(DELTA_SAVE_KEY);
     expect(parseFocus('wrong')).toBe('balanced');
@@ -34,7 +34,9 @@ describe('V8A guided development',()=>{
     expect(q.next-q.current).toBe(4);
     const reviewing=startDeltaStudy(s);
     const upgraded=improveDeltaHome(reviewing);
-    if (!q.available) { expect(upgraded).toBe(reviewing); return; }
+    expect(q.available).toBe(true);
+    expect(upgraded.housing).toBe(s.housing+1);
+    expect(upgraded.athlete.economy.cashCents).toBe(s.athlete.economy.cashCents-q.cost);
     expect(upgraded.study).toEqual(reviewing.study);
     expect(homeQuote(upgraded).current).toBe(q.next);
     const done=advanceDelta(upgraded,s.clockMs+DELTA_CAP_MS);

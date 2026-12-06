@@ -379,6 +379,7 @@ export function DeltaView({ onBack, playerEntry = false }: { onBack: () => void;
       <div className={playerEntry ? "min-w-0 flex-1 order-first" : "min-w-0 text-right"}><h1 className="font-bold text-lg text-[#F7D496]">{playerEntry ? 'Padel: Road to Glory' : 'Road to Glory: Delta'}</h1>
         <p className="text-xs text-[var(--padel-muted)]">{playerEntry ? state.athlete.athleteName + ' · ' + t('Doubles career','Парная карьера') : 'Experimental career · separate save'}</p></div>
     </header>
+    {guided && <p className="text-xs text-[var(--padel-muted)]">{t('V8.A · Guided development · Separate experimental career','V8.A · Развитие с подсказками · Отдельная экспериментальная карьера')}</p>}
     {preview !== null && <p className="rounded-lg bg-[#302514] px-3 py-2 text-sm text-[#F7D496]">Owner preview · disposable scenario</p>}
     {error && <div role="alert" className={panel}>{error}<button className={button} onClick={stale ? returnCareer : restart}>{stale ? 'Reload Delta career' : 'Discard Delta save and start over'}</button></div>}
     {playerEntry ? <MasterclassResourceStrip cashLabel={t('Cash','Деньги')} cash={money(cash)} xpLabel={t('XP','Опыт')} xp={state.xp} /> :
@@ -563,7 +564,7 @@ export function DeltaView({ onBack, playerEntry = false }: { onBack: () => void;
       {!openingStory && courtAction}
       {playerEntry ? <MasterclassGoalRibbon label={t('Current goal','Текущая цель')}>{displayedGoal}</MasterclassGoalRibbon> :
         <p className="text-sm text-[#F7D496]" data-testid="delta-next-goal">{displayedGoal}</p>}
-      {guided && !openingStory && <LivingHome state={state} active={active} russian={russian} action={action} />}
+      {guided && <><LivingHome state={state} active={active} russian={russian} action={action} /><button className={button} onClick={()=>setTab('athlete')}>{t('Develop your athlete','Развивать спортсмена')}</button></>}
       {!openingStory && storyView}
       {!guided && playerEntry && state.wins > 0 && buyReady && !state.draft && <button className={button} onClick={() => setTab('workshop')}>{t('Tune your racket','Улучшить ракетку')} · {money(nextGearCost)}</button>}
       {playerEntry && state.wins > 0 && <div data-testid="delta-title-trail" className="rounded-lg padel-inset p-2">
@@ -593,6 +594,7 @@ export function DeltaView({ onBack, playerEntry = false }: { onBack: () => void;
       <DeltaLocation art={'/assets/w13/' + venue + '-training.png'} venue={venue} drill={!state.draft ? state.training?.axis : undefined} title={state.athlete.athleteName}
         detail={state.training ? t('Court drill','Тренировка на корте') : t('Player development','Подготовка спортсмена')}
         kit={kit} pose={state.training && !state.draft ? state.training.axis === 'agility' ? 'run' : state.training.axis === 'power' ? 'ready' : 'swing' : 'ready'} />
+      {guided && <GuidedDevelopment state={state} active={active} russian={russian} action={action} />}
       {partner && <div className="flex items-center gap-2 text-sm"><NpcPortrait portraitKey={partner.portraitKey} alt="" size={36} />
         <p>{t('Playing with','Играет с')} {partner.name}<br /><span className="text-xs text-[var(--padel-muted)]">{partner.strengths[0]}</span></p></div>}
       <div data-testid="v7-athlete-identity" className="rounded-lg padel-inset p-2 text-sm">
@@ -615,7 +617,6 @@ export function DeltaView({ onBack, playerEntry = false }: { onBack: () => void;
         {state.preparedAxis && <p className="text-xs text-[#62BF94]">{t('Next set bonus ready','Бонус к следующему сету готов')}: +0.8 {axisName(state.preparedAxis)}</p>}
         <button type="button" className={button} onClick={() => { setPlan(comeback.recommendedPlan); setTab('court'); }}>{t('Return to court with suggested plan','На корт с рекомендованной тактикой')}</button>
       </div>}
-      {guided && <GuidedDevelopment state={state} active={active} russian={russian} action={action} />}
       {(() => {
         const manual = <>
       {DELTA_AXES.map(a => <div className={'flex items-center justify-between gap-2 ' + (playerEntry && comeback && a === focusAxis ? 'rounded-lg border border-[#e8a449]/40 p-2' : '')} key={a}>
