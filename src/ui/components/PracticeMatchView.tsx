@@ -484,7 +484,7 @@ export function PracticeMatchView({
 
   return (
     <section
-      className="flex flex-col gap-2.5 px-3 py-3 text-[var(--padel-paper)]"
+      className={"flex flex-col gap-2.5 px-3 py-3 text-[var(--padel-paper)]" + (visual ? " sunny-match-shell" : "")}
       data-testid="practice-match"
     >
       {/* Match Header */}
@@ -959,10 +959,10 @@ export function PracticeMatchView({
               : 'bg-gradient-to-b from-[#2a1d1f] to-[#111b21] border-[#E37A74]/45'
           }`}
         >
-          <div className="flex items-center justify-between gap-2">
+          <div className={"flex items-center justify-between gap-2" + (visual ? " sunny-result-hero" : "")}>
             <div className="flex items-center gap-2.5 min-w-0">
               {match.winner === 'player_pair' ? (
-                <span className={'w-9 h-9 rounded-xl border flex items-center justify-center shrink-0 ' + (experimentalReceipt?.title
+                <span className={'w-9 h-9 rounded-xl border flex items-center justify-center shrink-0 ' + (visual ? 'sunny-medal ' : '') + (experimentalReceipt?.title
                   ? 'bg-[#4A3522] border-[var(--padel-sand)]/60 text-[var(--padel-sand)]'
                   : 'bg-[#62BF94]/20 border-[#62BF94]/50 text-[#62BF94]')}>
                   <Trophy className="w-4 h-4" aria-hidden="true" />

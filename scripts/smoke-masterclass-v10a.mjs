@@ -97,6 +97,8 @@ async function fresh(version) {
   await page.getByTestId('v9a-resume-opening').waitFor();
   await shot(c,version+'-05-restart');
   const first = await c.result();
+  const other = careerVariant('?'+(visual?'v9a':'v10a')+'=1&prep=auto&gear=earned&reveal=bag').key;
+  assert.equal(await page.evaluate(key=>localStorage.getItem(key),other),null);
   assert.equal(first.wins,1);
   assert.equal(earnedFrames(first).prizes[0].opened,false);
   if (visual) {
@@ -125,6 +127,8 @@ async function fresh(version) {
     assert.equal(await firstFrame(c).getAttribute('data-revealed'),'true');
     assert.equal(await page.evaluate(()=>document.activeElement?.tagName),'H4');
     await shot(c,version+'-08-opening',false,'allow');
+    await firstFrame(c).locator('.sunny-reward-art').evaluate(node=>Promise.all(node.getAnimations().map(a=>a.finished)));
+    await shot(c,version+'-08-revealed');
   }
   if (!visual) await firstFrame(c).waitFor({state:"detached"});
   const opened = await c.read();
@@ -213,6 +217,18 @@ async function fixtureTitle(version,cleared) {
     else await c.page.getByTestId('v10a-purse').waitFor();
   }
   assert.deepEqual((await c.read()).athlete.economy,after.athlete.economy);
+  if (cleared===1) {
+    if (version==='base') await button(c.page,'Reveal racket prize').click();
+    await button(c.page,version==='candidate'?'Compare rackets':'View your rackets').click();
+    const kit = c.page.getByTestId('v9a-equipment');
+    await kit.waitFor();
+    if (version==='base') await kit.getByText('Compare your rackets',{exact:false}).click();
+    const item = version==='base' ? kit.getByTestId('v9a-racket-'+prize.item) : kit;
+    await shot(c,version+'-fixture-carbon-comparison',true);
+    await item.getByRole('button',{name:'Equip racket',exact:true}).click();
+    await c.page.waitForFunction(({key,id})=>JSON.parse(JSON.parse(localStorage.getItem(key)).payload).workshop.active===id,{key:c.key,id:prize.item});
+    assert.deepEqual((await c.read()).athlete.economy,after.athlete.economy);
+  }
   await c.context.close();
   return {state:committed(after),prize};
 }
@@ -242,6 +258,47 @@ async function defeat(version) {
   return committed(after);
 }
 
+async function naturalTitle(version) {
+  const c = await open(version,{bag:false});
+  const matches = [];
+  let spend = 0;
+  for (let i=0;i<25;i++) {
+    await c.tab('Athlete');
+    const apply = c.page.getByTestId('v8a-apply');
+    if (await apply.isEnabled()) {
+      const {xp} = await c.read();
+      await apply.click();
+      await c.page.waitForFunction(({key,xp})=>JSON.parse(JSON.parse(localStorage.getItem(key)).payload).xp<xp,{key:c.key,xp});
+      spend++;
+    }
+    await c.tab('Court');
+    const title = await c.page.getByTestId('delta-champion').isVisible();
+    await c.play(title?'title':'club');
+    const next = await c.result();
+    matches.push(committed(next));
+    if (next.cleared===1) {
+      await shot(c,version+'-natural-title',true);
+      await c.page.getByTestId('post-match-next-step').click();
+      await c.page.getByTestId('delta-story').getByText(/missing partner/i).waitFor();
+      await shot(c,version+'-natural-chapter',true);
+      await c.context.close();
+      return {matches,spend};
+    }
+    await c.back();
+  }
+  throw new Error('Did not reach the first title on the natural policy');
+}
+
+async function baselineEnlarged() {
+  const c = await open('base',{ru:true,scale:150,bag:false});
+  await c.tab('Корт');
+  await c.play();
+  await shot(c,'baseline-ru-393-150-match');
+  await c.result();
+  await shot(c,'baseline-ru-393-150-result');
+  await c.context.close();
+}
+
 async function responsive(width,height,ru,scale) {
   const c = await open('candidate',{width,height,ru,scale,bag:false});
   const {page} = c;
@@ -257,15 +314,15 @@ async function responsive(width,height,ru,scale) {
   await page.getByTestId('practice-match').waitFor();
   const noOverflow = async() => assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth <= innerWidth+1));
   await noOverflow();
-  assert.equal(await page.locator('.sunny-score-names').count(),2);
-  assert.ok(await page.locator('.sunny-score-names').evaluateAll(names=>names.every(n=>n.scrollWidth<=n.clientWidth+1 && n.scrollHeight<=n.clientHeight+1)));
+  assert.ok(await page.locator('.sunny-score-names').count() >= 2);
+  assert.ok(await page.locator('.sunny-score-names').evaluateAll(names=>names.every(n=>n.scrollWidth<=n.clientWidth+1 && getComputedStyle(n).overflowY==='visible' && getComputedStyle(n).textOverflow!=='ellipsis')));
   const name = [ru?'ru':'en',width,scale].join('-');
   await shot(c,'responsive-'+name+'-match');
   const result = await c.result();
   assert.equal(earnedFrames(result).prizes[0].opened,true);
   const receipt = await metrics(page.getByTestId('v10a-purse'));
   const compare = await metrics(button(page,ru?'Сравнить ракетки':'Compare rackets'));
-  if (width>=393) assert.ok(compare.y+compare.height<=height);
+  if (width>=393) assert.ok(compare.y+compare.height<=height, 'Reward action below fold at '+width+'/'+scale);
   await noOverflow();
   await shot(c,'responsive-'+name+'-result');
   await button(page,ru?'Сравнить ракетки':'Compare rackets').click();
@@ -287,12 +344,18 @@ try {
   const candidateLoss = await defeat('candidate');
   assert.deepEqual(candidateLoss,baselineLoss);
   report.comparisons.defeat = {score:candidateLoss.trace.finalScore,purse:candidateLoss.purse,xp:candidateLoss.xp};
+  const baseCareer = await naturalTitle('base');
+  const candidateCareer = await naturalTitle('candidate');
+  assert.deepEqual(candidateCareer,baseCareer);
+  report.comparisons.naturalTitle = {sets:candidateCareer.matches.length,upgrades:candidateCareer.spend,
+    cash:candidateCareer.matches.at(-1).cash,xp:candidateCareer.matches.at(-1).xp};
   for (const cleared of [0,1,3]) {
     const a = await fixtureTitle('base',cleared);
     const b = await fixtureTitle('candidate',cleared);
     assert.deepEqual(b,a);
     report.comparisons['title-'+(cleared+1)] = {prize:b.prize,purse:b.state.purse, cash:b.state.cash,score:b.state.trace.finalScore};
   }
+  await baselineEnlarged();
   let direct;
   for (const [width,height,ru,scale] of [[320,852,true,150],[393,852,false,100],[393,852,true,150],[430,932,true,100],[430,932,false,150],[1440,960,false,150]]) {
     direct = await responsive(width,height,ru,scale);

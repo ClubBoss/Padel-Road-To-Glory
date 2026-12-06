@@ -110,9 +110,17 @@ body:has([data-v10a]) { background: #e5dcc9; color-scheme: light; }
 [data-v10a] .sunny-result { border:1px solid #b9cdb8; border-radius:18px; background:#f3f8eb; padding:.75rem; }
 [data-v10a] .sunny-result[data-outcome="loss"] { background:#f9eee3; border-color:#ddc0ab; }
 [data-v10a] .sunny-result[data-outcome="title"] { background:#fff1d3; border-color:#d6ac61; }
+[data-v10a] .sunny-medal { color:#365741; border-color:#abc3a9; background:#deeede; }
+[data-v10a] .sunny-result[data-outcome="title"] .sunny-medal { color:#754516; border-color:#d9a955; background:#ffdf95; }
 [data-v10a] .sunny-result-title { font:700 clamp(1.35rem,5vw,1.9rem)/1.03 var(--font-display); }
 [data-v10a] .sunny-result-score { font:750 1.8rem/1 var(--font-display); letter-spacing:.02em; margin:.22rem 0; }
-[data-v10a] .sunny-result-scene { width:126px; max-width:42%; }
+[data-v10a] .sunny-result-scene { width:126px; max-width:34%; }
+[data-v10a] .sunny-medal { width:38px; height:38px; }
+[data-v10a] .sunny-match-shell { padding:8px; }
+[data-v10a] .sunny-result-hero > div:first-child { gap:8px; }
+[data-v10a] .sunny-result [data-testid="delta-receipt"]:has(.sunny-purse) { display:block; padding:8px 10px; }
+[data-v10a] .sunny-result [data-testid="delta-receipt"]:has(.sunny-purse) > svg { display:none; }
+[data-v10a] .sunny-result [data-testid="delta-receipt"] > div { font-family:var(--font-sans); }
 [data-v10a] .sunny-result [data-testid="delta-receipt"] { color:#28433b!important; background:#fff9e9!important; border-color:#bba272!important; font-family:var(--font-sans); }
 [data-v10a] .sunny-result [data-testid="delta-receipt"] p { color:var(--padel-paper); }
 [data-v10a] .sunny-result [data-testid="post-match-next-step"] :is(span,svg) { color:inherit; }
@@ -135,6 +143,8 @@ body:has([data-v10a]) { background: #e5dcc9; color-scheme: light; }
   [data-v10a] .sunny-matchday { padding:.55rem; }
   [data-v10a] .match-score { display:grid; grid-template-columns:minmax(0,1fr); }
   [data-v10a] .sunny-kit { padding:.45rem; }
+  [data-v10a] .sunny-result { padding:9px; }
+  [data-v10a] .sunny-result[data-outcome="win"] .sunny-medal { display:none; }
 }
 @media (prefers-reduced-motion:reduce) {
   [data-v10a] .sunny-reward[data-revealed="true"] .sunny-reward-art { animation:none; }
