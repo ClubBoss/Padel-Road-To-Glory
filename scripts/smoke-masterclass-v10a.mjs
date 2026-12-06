@@ -10,7 +10,10 @@ import { earnedFrames, enableEarnedFrames, settleCareerAwards } from '../src/exp
 
 const { chromium } = createRequire(resolve(process.env.PADEL_BROWSER_ROOT ?? '.', 'package.json'))('playwright');
 const browser = await chromium.launch({ executablePath:process.env.PADEL_CHROMIUM, args:['--enable-unsafe-swiftshader'] });
-const output = process.env.V10A_OUTPUT ?? 'artifacts/masterclass-v10a';
+const challenger = process.env.V10A_CHALLENGER === '1';
+const isVisual = version => challenger || version==='candidate';
+const route = version => challenger ? version==='base'?'v10a':'v10a2' : version==='base'?'v9a':'v10a';
+const output = process.env.V10A_OUTPUT ?? (challenger ? 'artifacts/masterclass-v10a2' : 'artifacts/masterclass-v10a');
 const urls = {
   base:process.env.V10A_BASELINE_URL ?? 'http://127.0.0.1:4191',
   candidate:process.env.SMOKE_URL ?? 'http://127.0.0.1:3000',
@@ -25,7 +28,7 @@ async function open(version,{width=393,height=852,ru=false,scale=100,motion='red
   const page = await context.newPage();
   page.setDefaultTimeout(10000);
   page.on('pageerror',error=>report.errors.push(version+': '+error.message));
-  const query = (version==='base'?'v9a=1':'v10a=1') + '&prep=auto&gear=earned' + (bag?'&reveal=bag':'') + (ru?'&lang=ru':'');
+  const query = (route(version)+'=1') + '&prep=auto&gear=earned' + (bag?'&reveal=bag':'') + (ru?'&lang=ru':'');
   const key = careerVariant(query).key;
   if (state) {
     const raw = serializeDelta(state);
@@ -69,14 +72,30 @@ const committed = s => ({
   purse:s.last?.cashCents, ledger:s.athlete.economy, trace:s.last?.match, prizes:earnedFrames(s)?.prizes, axes:s.athlete.axes, frame:s.clubFrame, workshop:s.workshop,
 });
 const firstFrame = c => c.page.getByTestId('v9a-frame-prize-first-win');
+async function openPreparation(page) {
+  const preparation = page.getByTestId('v10a2-preparation');
+  if (await preparation.count() && await preparation.getAttribute('open') === null) {
+    await preparation.locator('summary').click();
+  }
+}
 
 async function fresh(version) {
-  const visual = version==='candidate';
+  const visual = isVisual(version);
   const c = await open(version,{motion:'no-preference'});
   const {page} = c;
   const head = button(page,'Head to court');
   await head.waitFor();
   const timings = {firstActionMs:Math.round(performance.now()-c.start),homeCta:await metrics(head)};
+  if (challenger && version==='candidate') {
+    const stage = page.locator('.journey-home-stage');
+    assert.ok(await stage.isVisible());
+    const dock = await metrics(page.getByRole('navigation'));
+    assert.ok(dock.y + dock.height <= 853 && dock.y >= 650);
+    assert.ok(timings.homeCta.y + timings.homeCta.height <= dock.y);
+    assert.equal(await page.getByTestId('v10a2-preparation').getAttribute('open'),null);
+    timings.dock = dock;
+    timings.athlete = await metrics(page.getByTestId('masterclass-location-athlete'));
+  }
   await shot(c,version+'-01-fresh-home');
   await head.click();
   const play = page.getByTestId('delta-play');
@@ -97,7 +116,7 @@ async function fresh(version) {
   await page.getByTestId('v9a-resume-opening').waitFor();
   await shot(c,version+'-05-restart');
   const first = await c.result();
-  const other = careerVariant('?'+(visual?'v9a':'v10a')+'=1&prep=auto&gear=earned&reveal=bag').key;
+  const other = careerVariant('?'+route(version==='candidate'?'base':'candidate')+'=1&prep=auto&gear=earned&reveal=bag').key;
   assert.equal(await page.evaluate(key=>localStorage.getItem(key),other),null);
   assert.equal(first.wins,1);
   assert.equal(earnedFrames(first).prizes[0].opened,false);
@@ -147,6 +166,13 @@ async function fresh(version) {
   await resumeHome(c);
   assert.equal((await c.read()).clubFrame,item);
   await shot(c,version+'-10-progressed-home');
+  if (challenger && version==='candidate') {
+    await page.getByRole('button',{name:/My racket/}).click();
+    await page.getByTestId('v9a-equipment').waitFor();
+    assert.equal((await c.read()).clubFrame,item);
+    await c.tab('Home');
+  }
+  await openPreparation(page);
   await page.getByTestId('v9a-review-batch').click();
   await page.getByTestId('delta-study').waitFor();
   await c.advance(10000);
@@ -159,6 +185,8 @@ async function fresh(version) {
   await button(page,'Pause').waitFor();
   await c.advance(24*3600000);
   await page.reload();
+  await page.getByRole('navigation').waitFor();
+  await openPreparation(page);
   await page.getByTestId('delta-start-study').waitFor();
   const reviewed = await c.read();
   assert.equal(reviewed.xp-opened.xp,36);
@@ -166,6 +194,7 @@ async function fresh(version) {
   assert.deepEqual(reviewed.athlete.axes,opened.athlete.axes);
   await page.getByTestId('v9a-review-batch').click();
   await button(page,'Stop all reviews').click();
+  await openPreparation(page);
   await page.getByTestId('delta-start-study').waitFor();
   assert.equal((await c.read()).queuedReviews,undefined);
   await c.tab('Court');
@@ -208,7 +237,7 @@ async function fixtureTitle(version,cleared) {
   const prize = earnedFrames(after).prizes.at(-1);
   await c.page.getByTestId('v9a-frame-prize-'+prize.event).waitFor();
   await shot(c,version+'-fixture-title-'+after.cleared,true);
-  if (version==='candidate') {
+  if (isVisual(version)) {
     await button(c.page,'Open racket bag').click();
     const reward = c.page.getByTestId('v9a-frame-prize-'+prize.event);
     await reward.getByRole('heading').waitFor();
@@ -218,12 +247,12 @@ async function fixtureTitle(version,cleared) {
   }
   assert.deepEqual((await c.read()).athlete.economy,after.athlete.economy);
   if (cleared===1) {
-    if (version==='base') await button(c.page,'Reveal racket prize').click();
-    await button(c.page,version==='candidate'?'Compare rackets':'View your rackets').click();
+    if (!isVisual(version)) await button(c.page,'Reveal racket prize').click();
+    await button(c.page,isVisual(version)?'Compare rackets':'View your rackets').click();
     const kit = c.page.getByTestId('v9a-equipment');
     await kit.waitFor();
-    if (version==='base') await kit.getByText('Compare your rackets',{exact:false}).click();
-    const item = version==='base' ? kit.getByTestId('v9a-racket-'+prize.item) : kit;
+    if (!isVisual(version)) await kit.getByText('Compare your rackets',{exact:false}).click();
+    const item = !isVisual(version) ? kit.getByTestId('v9a-racket-'+prize.item) : kit;
     await shot(c,version+'-fixture-carbon-comparison',true);
     await item.getByRole('button',{name:'Equip racket',exact:true}).click();
     await c.page.waitForFunction(({key,id})=>JSON.parse(JSON.parse(localStorage.getItem(key)).payload).workshop.active===id,{key:c.key,id:prize.item});
@@ -245,7 +274,7 @@ async function defeat(version) {
   await c.page.getByTestId('post-match-next-step').click();
   const comeback = c.page.getByTestId('delta-comeback-prep');
   await comeback.waitFor();
-  if (version==='candidate') {
+  if (isVisual(version)) {
     const batch = comeback.getByTestId('v9a-review-batch');
     await batch.waitFor();
     await shot(c,version+'-comeback',true);
@@ -308,6 +337,12 @@ async function responsive(width,height,ru,scale) {
   await page.keyboard.press('Enter');
   const start = page.getByTestId('delta-play');
   await start.waitFor();
+  if (challenger) {
+    const dock = await metrics(page.getByRole('navigation'));
+    const cta = await metrics(start);
+    assert.ok(cta.y + cta.height <= dock.y, 'Navigation obscures the court action');
+    assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth <= innerWidth+1));
+  }
   await page.evaluate(()=>document.fonts.ready);
   const court = await metrics(start);
   const name = [ru?'ru':'en',width,scale].join('-');
@@ -360,7 +395,7 @@ try {
   }
   await baselineEnlarged();
   let direct;
-  for (const [width,height,ru,scale] of [[320,852,true,150],[393,852,false,100],[393,852,true,150],[430,932,true,100],[430,932,false,150],[1440,960,false,150]]) {
+  for (const [width,height,ru,scale] of [[320,852,false,100],[320,852,true,150],[393,852,false,100],[393,852,true,150],[430,932,true,100],[430,932,false,150],[1440,960,false,150]]) {
     direct = await responsive(width,height,ru,scale);
   }
   const {opened:bagOpened,...bag} = after.first.prizes[0];
