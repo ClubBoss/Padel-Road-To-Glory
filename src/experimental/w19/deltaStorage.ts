@@ -1,8 +1,9 @@
+import { MASTERY_MAX, MASTERY_THRESHOLD } from '../../core/builds/mastery';
 import { PARTNERS_CATALOG } from '../../content/catalogs/gameCatalog';
 import { computeChecksum, validateAthleteState } from '../../adapters/storage/saveStorage';
 import { MAX_SAFE_LEDGER_CENTS } from '../../core/economy/ledger';
 import { validRecordedMatch } from '../../core/match/recordedMatchValidation';
-import { DELTA_ARENA_EVENTS, deltaArenaRival, DELTA_AXES, DELTA_EDITIONS, DELTA_PLANS, DELTA_TIER_MAX, DELTA_TOUR_FORMATS, canPlayChampion, deltaChapterCount, deltaCupObjective, deltaEliteUnlocked, deltaFrontier, deltaRival, deltaTourFeatured, deltaTourUnlocked, gearCost, gearLimit, incomeCapacity, type DeltaState } from './deltaEngine';
+import { DELTA_ARENA_EVENTS, deltaArenaRival, DELTA_AXES, DELTA_EDITIONS, DELTA_PERKS, DELTA_PLANS, DELTA_TIER_MAX, DELTA_TOUR_FORMATS, canPlayChampion, deltaChapterCount, deltaCupObjective, deltaEliteUnlocked, deltaFrontier, deltaRival, deltaTourFeatured, deltaTourUnlocked, gearCost, gearLimit, incomeCapacity, type DeltaState } from './deltaEngine';
 export const DELTA_SAVE_KEY = 'padel_road_to_glory_experiment_delta_v1';
 export function serializeDelta(state: DeltaState): string {
   const payload = JSON.stringify(state);
@@ -31,6 +32,15 @@ export function deserializeDelta(raw: string): DeltaState | null {
       (s.study !== null && (!Number.isSafeInteger(s.study.remainingMs) || s.study.remainingMs <= 0 ||
         s.study.remainingMs > 150000 || !Number.isSafeInteger(s.study.xp) || s.study.xp < 12 ||
         s.study.xp > 40 || typeof s.study.paused !== 'boolean'))) return null;
+    if (!s.athlete.perkMastery || typeof s.athlete.perkMastery !== 'object' ||
+        Array.isArray(s.athlete.perkMastery) || new Set(s.learned).size !== s.learned.length) return null;
+    for (const axis of s.learned) {
+      const rank = s.athlete.perkMastery[DELTA_PERKS[axis]];
+      // V6 learned entries did not necessarily have a stored mastery record.
+      if (rank !== undefined && (!rank || !Number.isInteger(rank.level) || rank.level < 1 ||
+        rank.level > MASTERY_MAX || !Number.isInteger(rank.xp) || rank.xp < 0 ||
+        rank.xp >= MASTERY_THRESHOLD || (rank.level === MASTERY_MAX && rank.xp !== 0))) return null;
+    }
     if (s.arenaMedals !== undefined && (!Array.isArray(s.arenaMedals) || s.cleared !== 4 ||
       s.arenaMedals.length > s.titles - 4 || new Set(s.arenaMedals).size !== s.arenaMedals.length ||
       !s.arenaMedals.every(e => DELTA_ARENA_EVENTS.includes(e)))) return null;

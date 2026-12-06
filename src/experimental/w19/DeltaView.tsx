@@ -8,6 +8,7 @@ import { EQUIPMENT_CATALOG, PARTNERS_CATALOG } from '../../content/catalogs/game
 import { DELTA_SAVE_KEY, deserializeDelta, serializeDelta } from './deltaStorage';
 import { soundFx } from '../../adapters/audio/soundFx';
 import { formatCashCents } from '../../core/economy/ledger';
+import { getPartnerGrowth } from '../../core/progression/partnerGrowth';
 import { getRivalProfile, diagnoseMatchDefeat } from '../../core/match/rivalProfiles';
 import type { MatchPlan } from '../../core/match/rallyTrace';
 import { HOME_ART } from '../../game/assets/housingArt';
@@ -18,8 +19,8 @@ import { NpcPortrait } from '../../ui/components/NpcPortrait';
 import {
   advanceDelta, axisCost, buyDeltaCoaching, buyDeltaGear, cancelDeltaGear, cancelDeltaStudy, cancelDeltaTour, canPlayChampion,
   chooseDeltaPerk, collectDelta, createDelta, DELTA_ARENA_EVENTS, DELTA_ARENA_RIVALS, DELTA_AXES, DELTA_CAP_MS, DELTA_CHAPTERS,
-  DELTA_COACH_COST_CENTS, DELTA_EDITIONS, DELTA_TIER_ENTRY_CENTS, DELTA_TIER_MAX, deltaChapterCount, deltaCupObjective, deltaEditionName,
-  deltaEliteUnlocked, deltaFrontier, deltaRival, deltaTierCost, deltaTourAllowedPlans, deltaTourFeatured, deltaTourUnlocked, dismissDeltaChapter, effectiveAxes, equipDeltaEdition, gearClass,
+  DELTA_COACH_COST_CENTS, DELTA_EDITIONS, DELTA_PERKS, DELTA_TIER_ENTRY_CENTS, DELTA_TIER_MAX, deltaChapterCount, deltaCupObjective, deltaEditionName,
+  deltaEliteUnlocked, deltaTechniqueRank, deltaFrontier, deltaRival, deltaTierCost, deltaTourAllowedPlans, deltaTourFeatured, deltaTourUnlocked, dismissDeltaChapter, effectiveAxes, equipDeltaEdition, gearClass,
   gearCost, gearLimit, housingCost, improveDeltaAxis, improveDeltaEdition, improveDeltaHome, incomeCapacity,
   inviteDeltaTrial, quoteDeltaEdition, quoteDeltaGear, respecDeltaAxes,
   incomeRate, lockDeltaTactic, nextIncomeRate, pauseDeltaStudy, PERK_NAMES, playDeltaMatch, prepareDeltaMatch,
@@ -155,9 +156,11 @@ export function DeltaView({ onBack, playerEntry = false }: { onBack: () => void;
     const old = current.current;
     if (previewRef.current === null) {
       const carbon = DELTA_EDITIONS.find(edition => (next.workshop?.[edition] ?? -1) > (old.workshop?.[edition] ?? -1));
-      if (next.housing > old.housing) setEarnedCue({tone:'milestone',text:t('Your home has improved. Future film reviews now earn more XP.','Ваш дом стал лучше. Разборы теперь приносят больше опыта.')});
+      const milestone = DELTA_AXES.find(a => { const rank=deltaTechniqueRank(next,a).level; return (rank===3||rank===5)&&rank>deltaTechniqueRank(old,a).level; });
+      if (milestone) setEarnedCue({tone:'milestone',text:t('Permanent technique mastery advanced: ','Мастерство приёма выросло: ') + axisName(milestone) + ' · ' + (deltaTechniqueRank(next,milestone).level >= 5 ? t('Signature','Фирменный') : deltaTechniqueRank(next,milestone).level >= 3 ? t('Tactical','Тактический') : t('Basic','Базовый'))});
+      else if (next.housing > old.housing) setEarnedCue({tone:'milestone',text:t('Your home has improved. Future film reviews now earn more XP.','Ваш дом стал лучше. Разборы теперь приносят больше опыта.')});
       else if (carbon) setEarnedCue({tone:(next.workshop?.[carbon] ?? 0) >= DELTA_TIER_MAX ? 'milestone' : 'routine',text:deltaEditionName(carbon) + ' · ' + t('Tuning','Настройка') + ' ' + (next.workshop?.[carbon] ?? 0) + '/' + DELTA_TIER_MAX});
-      else if (old.training && !next.training && next.preparedAxis) setEarnedCue({tone:'routine',text:t('Drill complete. +24 XP and next-set preparation ready.','Тренировка завершена. +24 XP и бонус к следующему сету.')});
+      else if (old.training && !next.training && next.preparedAxis) setEarnedCue({tone:'routine',text:t('Drill complete. +24 XP and next-set preparation ready.','Тренировка завершена. +24 XP и бонус к следующему сету.') + (old.learned.includes(next.preparedAxis) && deltaTechniqueRank(old,next.preparedAxis).level < 5 ? ' '+t('Mastery +1.','Мастерство +1.') : '')});
       else if (old.study && !next.study && next.xp > old.xp) setEarnedCue({tone:'routine',text:t('Film review complete.','Разбор завершён.')});
       else if (old.pending && !next.pending && next.gearLevel > old.gearLevel) setEarnedCue({tone:'milestone',text:t('Your new racket class is ready.','Новый класс ракетки готов.') + ' · ' + gearClass(next.gearLevel)});
     }
@@ -319,6 +322,10 @@ export function DeltaView({ onBack, playerEntry = false }: { onBack: () => void;
     const lost = !d && match.winner === 'opponent_pair';
     const firstRecognition = !d && match.winner === 'player_pair' && state.wins === 1 && state.seenChapters < 2;
     const diagnosis = lost ? comeback : undefined;
+    const techniqueEvents = !d ? match.events.filter(e => e.perkActivation && Object.values(DELTA_PERKS).some(id => id === e.perkActivation?.perkId)) : [];
+    const masteryEvents = techniqueEvents.filter(e => e.perkActivation?.effectNote.includes('Coordinated mastery')).length;
+    const signatureEvents = techniqueEvents.filter(e => e.perkActivation?.effectNote.includes('Signature response')).length;
+    const specialized = !d ? match.events.filter(e=>e.developmentEffect).length : 0;
     return <div className="min-h-[100dvh] bg-[var(--padel-ink)] text-[var(--padel-paper)] max-w-[460px] mx-auto p-2">
       <p className="text-xs px-3 text-[var(--padel-muted)]">{d ? (d.selected ? t('Tactic saved. Finish the set to claim its result.','Тактика сохранена. Завершите сет, чтобы получить результат.') : t('Opening saved. Choose a tactic at the changeover, or use See result.','Начало сохранено. Выберите тактику при смене сторон или покажите итог.')) : t('Delta result saved. Replay never grants duplicate rewards.','Результат сохранён. Повтор не начисляет награды снова.')}</p>
       <PracticeMatchView match={match} presentationTier={presentationTier} kitStage={kit}
@@ -327,10 +334,10 @@ export function DeltaView({ onBack, playerEntry = false }: { onBack: () => void;
         reducedMotion={window.matchMedia('(prefers-reduced-motion: reduce)').matches}
         athleteAxes={athleteAxes} rivalAxes={rivalAxes}
         experimentalReceipt={!d && r ? { cashCents:r.cashCents, xp:r.xp, celebration:r.advanced ? 'title' : r.arenaMastered ? 'mastery' : firstRecognition ? 'first' : undefined,
-          detail:r.arenaEvent && r.arenaMastered ? t('Mastery earned: ','Звание получено: ') + masteryLabel(r.arenaEvent) : r.arenaEvent && r.match.winner === 'player_pair' ? t('Cup won: ','Кубок завоёван: ') + cupName(r.arenaEvent) : r.advanced ? t('New circuit and higher contract unlocked!', 'Открыт следующий тур и повышен контракт!') :
+          detail:(r.arenaEvent && r.arenaMastered ? t('Mastery earned: ','Звание получено: ') + masteryLabel(r.arenaEvent) : r.arenaEvent && r.match.winner === 'player_pair' ? t('Cup won: ','Кубок завоёван: ') + cupName(r.arenaEvent) : r.advanced ? t('New circuit and higher contract unlocked!', 'Открыт следующий тур и повышен контракт!') :
             r.match.winner === 'player_pair' && state.wins === 1
               ? t('Your first continuing club contract is earned!', 'Вы заработали первый постоянный клубный контракт!')
-              : t('Rewards saved in your Delta career.', 'Награды сохранены в вашей карьере.') } : undefined}
+              : t('Rewards saved in your Delta career.', 'Награды сохранены в вашей карьере.') + (techniqueEvents.length ? ' '+t('Recorded technique applications: ','Применения приёма: ')+techniqueEvents.length+(masteryEvents?' · '+t('Coordinated mastery: ','Сыгранное мастерство: ')+masteryEvents:'')+(signatureEvents?' · '+t('Signature response: ','Фирменный ответ: ')+signatureEvents:'') : '')) + (specialized?' · '+t('Specialized exchanges: ','Ситуативные розыгрыши: ')+specialized:'') } : undefined}
         rivalProfile={profile}
         comebackPlaybook={diagnosis ? {...diagnosis, counterMoves: [
           profile.counterHint,
@@ -572,7 +579,7 @@ export function DeltaView({ onBack, playerEntry = false }: { onBack: () => void;
         {deltaTourUnlocked(state) && <p className="text-xs">{t('Arena tours completed','Завершённые туры Арены')}: {t('Styles','Тактика')} {state.tour?.completed.styles ?? 0} · {t('Mastery','Мастерство')} {state.tour?.completed.mastery ?? 0}</p>}
         <button className={button} onClick={() => setTab('court')}>{t('Choose your next cup','Выбрать следующий кубок')}</button>
       </div>}
-      <p className="text-sm">{t('Study support','Бонус разбора')}: +{4*state.housing} XP {t('per completed review','за завершённый разбор')}.</p>
+      <p className="text-sm">{t('Home study support','Домашний разбор')}: +{4*state.housing} XP {t('per completed review','за завершённый разбор')}.</p>
       {playerEntry && nextHomeCost > 0 && <p className="text-xs">{t('Next home','Следующее жильё')}: {nextHomeName} · {money(nextHomeCost)} · +4 XP {t('per review','за разбор')}</p>}
       <button data-testid="delta-improve-home" className={button} disabled={!active || !housingCost(state) || cash < housingCost(state)}
         onClick={() => action(improveDeltaHome)}>{housingCost(state) ? t('Improve home - ','Улучшить жильё - ') + money(housingCost(state)) : t('Home complete in this slice','Жильё улучшено до максимума')}</button>
@@ -583,7 +590,15 @@ export function DeltaView({ onBack, playerEntry = false }: { onBack: () => void;
         kit={kit} pose={state.training && !state.draft ? state.training.axis === 'agility' ? 'run' : state.training.axis === 'power' ? 'ready' : 'swing' : 'ready'} />
       {partner && <div className="flex items-center gap-2 text-sm"><NpcPortrait portraitKey={partner.portraitKey} alt="" size={36} />
         <p>{t('Playing with','Играет с')} {partner.name}<br /><span className="text-xs text-[var(--padel-muted)]">{partner.strengths[0]}</span></p></div>}
-      <p className="text-xs">{t('Build Power to finish at the net, or develop Agility and Control to retrieve and reset points.','Сила помогает завершать у сетки, ловкость и контроль — возвращать мяч и менять темп.')}</p>
+      <div data-testid="v7-athlete-identity" className="rounded-lg padel-inset p-2 text-sm">
+        <strong>{t('Your sporting identity','Ваш игровой стиль')}</strong>
+        <p className="text-[#F7D496]">{(() => {
+          const sorted = [...DELTA_AXES].sort((a,b)=>state.athlete.axes[b]-state.athlete.axes[a]);
+          return state.athlete.axes[sorted[0]!] - state.athlete.axes[sorted[1]!] < 2 ? t('All-court hybrid','Универсал') :
+            sorted[0] === 'power' ? t('Overhead attacker','Атакующий') : sorted[0] === 'agility' ? t('Glass defender','Защитник у стекла') : t('Placement tactician','Тактик точности');
+        })()}</p>
+        <p className="text-xs">{t('Power: overhead finishing. Agility: glass recovery. Control: placement, lobs and fewer errors. A clear agility lead helps against power at the glass; a control lead exploits favorable return setups. Your partner and racket change the effective balance.','Сила: завершение сверху. Ловкость: возврат от стекла. Контроль: точность, свечи и меньше ошибок. Явное преимущество ловкости помогает против силы у стекла; преимущество контроля — при удачной подготовке розыгрыша. Напарник и ракетка меняют баланс.')}</p>
+      </div>
       {comeback && recent && <div data-testid="delta-comeback-prep" className="rounded-lg border border-[#e8a449]/45 bg-[#29251e] p-3 flex flex-col gap-2">
         <strong className="text-[#F7D496]">{t('Prepare your comeback','Подготовка к реваншу')} · {recent.match.opponentName}</strong>
         <p className="text-xs">{t('Suggested focus','Рекомендуемый акцент')}: {axisName(focusAxis)} · {planName(comeback.recommendedPlan)}</p>
@@ -602,10 +617,28 @@ export function DeltaView({ onBack, playerEntry = false }: { onBack: () => void;
       <button className={button} disabled={!active || respecDeltaAxes(state) === state}
         onClick={() => action(respecDeltaAxes)}>{t('Reset attributes and reclaim XP','Сбросить характеристики и вернуть XP')}</button>
       {state.cleared > 0 ? <>
-        <h3 className="font-bold">{t('Signature technique','Фирменный приём')}</h3>
-        {DELTA_AXES.map(a => <button key={a} className={button} disabled={!active || state.equipped === a ||
-          state.athlete.axes[a] < (a === 'control' ? 6 : 5) || (!state.learned.includes(a) && state.xp < 30)}
-          onClick={() => action(s => chooseDeltaPerk(s,a))}>{russian ? (a === 'power' ? 'Перехват у сетки' : a === 'agility' ? 'Спасение от двойного стекла' : 'Точный лоб') : PERK_NAMES[a]} - {state.equipped === a ? t('Equipped','Выбран') : state.learned.includes(a) ? t('Equip free','Выбрать бесплатно') : t('Learn (30 XP)','Изучить (30 XP)')}</button>)}
+        <section data-testid="v7-technique-development" className="rounded-xl padel-inset p-3 flex flex-col gap-2">
+          <h3 className="font-bold">{t('Technique mastery','Мастерство приёмов')}</h3>
+          <p className="text-xs">{t('Learn once with XP. Earn permanent mastery from real applications in sets (up to 3 credits) and matching free drills (1 credit). Resetting attributes never removes it.','Изучите за XP один раз. Мастерство растёт за применение в сетах (до 3 отметок) и соответствующие бесплатные тренировки (1 отметка). Сброс характеристик его не отнимает.')}</p>
+          {DELTA_AXES.map(a => {
+            const rank = deltaTechniqueRank(state,a);
+            const names = [t('Basic','Базовый'),t('Tactical','Тактический'),t('Signature','Фирменный')];
+            const stage = rank.level === 0 ? 0 : rank.level >= 5 ? 3 : rank.level >= 3 ? 2 : 1;
+            const progress = ((rank.level-1)%2)*12 + rank.xp;
+            const name = russian ? (a === 'power' ? 'Перехват у сетки' : a === 'agility' ? 'Спасение от двойного стекла' : 'Точный лоб') : PERK_NAMES[a];
+            return <div key={a} data-testid={'v7-technique-'+a} className="rounded-lg padel-panel p-2 flex flex-col gap-1">
+              <div className="flex flex-wrap items-baseline justify-between gap-1"><strong>{name}</strong>{rank.level > 0 && <span className="text-xs text-[#F7D496]">{names[stage-1]} · {stage}/3</span>}</div>
+              <p className="text-xs">{a === 'power' ? t('Net volleys and coordinated interceptions.','Воллеи и согласованные перехваты у сетки.') : a === 'agility' ? t('Glass recovery and coordinated coverage.','Возврат от стекла и подстраховка пары.') : t('Lobs and coordinated resets; rival overhead power matters.','Свечи и совместное восстановление позиции; важна сила соперника.')}</p>
+              {rank.level > 0 && rank.level < 5 && <><progress className={progressStyle} aria-label={t('Mastery progress','Прогресс мастерства')} max={24} value={progress}/><p className="text-xs">{progress}/24 · {t('Next','Далее')}: {names[stage]}</p></>}
+              {rank.level >= 3 && <p className="text-xs text-[#62BF94]">{t('Extra effect during actual pair coordination.','Дополнительный эффект при реальной сыгранности пары.')}{rank.level === 5 && ' '+t('Stronger response against a strong counter.','Усиленный ответ против сильного соперника.')}</p>}
+              <button className={button} data-testid={'v7-equip-'+a} disabled={!active || Boolean(state.draft) || state.equipped === a ||
+                (!rank.level && (state.athlete.axes[a] < (a === 'control' ? 6 : 5) || state.xp < 30))}
+                onClick={() => action(s => chooseDeltaPerk(s,a))}>{state.equipped === a ? t('Equipped','Выбран') : rank.level ? t('Equip free','Выбрать бесплатно') : t('Learn (30 XP)','Изучить (30 XP)')}</button>
+              {!rank.level && <p className="text-xs text-[var(--padel-muted)]">{t('Requires','Требуется')} {axisName(a)} {a === 'control' ? 6 : 5}</p>}
+            </div>;
+          })}
+          <p className="text-xs text-[var(--padel-muted)]">{t('One active technique. Tactical mastery adds a contextual bonus, not a guaranteed winning shot.','Один активный приём. Тактическое мастерство даёт ситуативный бонус, а не гарантированное очко.')}</p>
+        </section>
         <h3 className="font-bold">{t('Court side','Сторона корта')}</h3>
         <p className="text-xs">{t('Play opposite your partner’s preferred side for natural pair fit. Change freely between matches.','Играйте на стороне, противоположной предпочтению напарника, для естественной сыгранности. Меняйте сторону между матчами бесплатно.')}</p>
         <div className="flex gap-2" data-testid="delta-side-choice">{(['left','right'] as const).map(side => <button key={side} type="button" className={button + ' flex-1'}
@@ -614,11 +647,15 @@ export function DeltaView({ onBack, playerEntry = false }: { onBack: () => void;
         <h3 className="font-bold">{t('Find your doubles partner','Найти напарника')}</h3>
         {Object.values(PARTNERS_CATALOG).map(p => {
           const paired = p.id === state.athlete.selectedPartnerId;
-          const played = state.athlete.story.pairHistory?.[p.id]?.played ?? 0;
+          const growth = getPartnerGrowth(state.athlete,p.id);
+          const played = growth.played;
+          const rankName = russian ? ['Новая пара','Сыгранная пара','Надёжная пара','Турнирный тандем','Чемпионская пара'][growth.rank] : growth.rankLabel;
           return <div className="rounded-lg padel-inset p-2 flex gap-2" key={p.id}>
             <NpcPortrait portraitKey={p.portraitKey} alt="" size={36} />
             <div className="min-w-0"><strong>{p.name} · {p.nickname}</strong>
-              <p className="text-xs">{p.strengths[0]} · {p.preferredSide === 'left' ? t('Prefers left','Предпочитает слева') : t('Prefers right','Предпочитает справа')} · {played} {t('shared sets','совместных сетов')} · {t('Chemistry','Сыгранность')} {state.athlete.partnerChemistry[p.id] ?? p.baseChemistry}</p>
+              <p className="text-xs">{p.id === 'partner_mateo' ? t('Power finisher','Атакующий') : p.id === 'partner_sofia' ? t('Glass defender','Защитник') : t('Placement specialist','Специалист по точности')} · {p.preferredSide === 'left' ? t('Prefers left','Предпочитает слева') : t('Prefers right','Предпочитает справа')} · {played} {t('shared sets','совместных сетов')} · {t('Chemistry','Сыгранность')} {state.athlete.partnerChemistry[p.id] ?? p.baseChemistry}</p>
+              <p data-testid={'v7-partner-'+p.id} className="text-xs text-[#F7D496]">{rankName} · {growth.rank}/4 · {DELTA_AXES.map(a=>axisName(a)+' '+growth.effectiveAxes[a]).join(' · ')}</p>
+              <p className="text-xs text-[var(--padel-muted)]">{t('Shared sets, wins and chemistry unlock lasting partner growth.','Совместные сеты, победы и сыгранность развивают напарника.')}</p>
               {paired ? <span className="text-xs text-[#62BF94]">{t('Current partner','Текущий напарник')}</span>
                 : <div className="flex flex-wrap gap-1 mt-1">
                   <button className={button} disabled={!active || Boolean(state.draft)}
@@ -652,6 +689,7 @@ export function DeltaView({ onBack, playerEntry = false }: { onBack: () => void;
     {tab === 'athlete' && state.cleared > 0 && <section className={panel}>
       <strong>{t('Court drills','Тренировки на корте')}</strong>
       <p className="text-sm">{t('Earn 24 XP and a boost to the selected attribute for your next set. Drills pause during a competitive set while film and fittings continue.','24 XP и бонус к выбранной характеристике на следующий сет. Во время матча тренировка приостанавливается; разбор и настройка ракетки продолжаются.')}</p>
+      <p className="text-xs">{t('A matching drill also advances a learned technique by one mastery credit.','Соответствующая тренировка также даёт изученному приёму одну отметку мастерства.')}</p>
       {state.preparedAxis ? <p className="text-sm text-[#62BF94]">{t('Next set','Следующий сет')} · +0.8 {russian ? axisName(state.preparedAxis) : state.preparedAxis}</p> : state.training
         ? <p data-testid="delta-training">{russian ? axisName(state.training.axis) : state.training.axis} · {Math.ceil(state.training.remainingMs / 1000)}s{state.draft ? t(' · paused for match',' · пауза на время матча') : ''}</p>
         : <div className="flex flex-wrap gap-2">{DELTA_AXES.map(axis =>
