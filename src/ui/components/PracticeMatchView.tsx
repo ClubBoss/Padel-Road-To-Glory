@@ -1,6 +1,6 @@
 import { MasterclassResultScene, type DeltaCelebration } from '../../experimental/w19/visual/MasterclassResultScene';
 import { MasterclassRewardFeedback } from '../../experimental/w19/visual/MasterclassRewardFeedback';
-import { useEffect, useLayoutEffect, useRef, useState } from 'react';
+import { useEffect, useLayoutEffect, useRef, useState, type ReactNode } from 'react';
 import {
   ArrowRight,
   Flame,
@@ -167,7 +167,7 @@ export function PracticeMatchView({
   onClose: () => void;
   receipt?: CareerMatchReceipt;
   cupReceipt?: CupReceipt;
-  experimentalReceipt?: { cashCents: number; xp: number; detail: string; celebration?: DeltaCelebration };
+  experimentalReceipt?: { cashCents: number; xp: number; detail: string; celebration?: DeltaCelebration; extra?: ReactNode };
   presentationTier?: CompetitionTier;
   fixturePreview?: string;
   onTactic?: (plan: MatchPlan) => boolean | number | Promise<boolean | number>;
@@ -969,6 +969,8 @@ export function PracticeMatchView({
               <p className="text-xs text-[#D4C9BC] mt-1">{experimentalReceipt.detail}</p>
             </MasterclassRewardFeedback>
           )}
+
+          {experimentalReceipt?.extra}
 
           {receipt?.contractReward && (
             <p

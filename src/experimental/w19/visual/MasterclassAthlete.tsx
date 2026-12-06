@@ -1,5 +1,9 @@
 import type { AthleteArt, AthletePose } from '../../../game/assets/livingAthleteArt';
 
+import type { RacketSpecs } from '../../../core/types';
+
+const framePalette = { starter: {rim:'#8c94aa', face:'#505969'}, light_control: {rim:'#48b5a3', face:'#247e73'}, balanced_hybrid: {rim:'#e8a449', face:'#a36624'}, heavy_power: {rim:'#d9534f', face:'#8c282b'} } as const;
+
 type Identity = { skin: string; shade: string; hair: string; shirt: string; seam: string; shorts: string; shoes: string; hairStyle: 'short' | 'long' | 'cap'; };
 const identities: Record<AthleteArt, Identity> = {
   hero:      {skin:'#e3b08a',shade:'#a76d58',hair:'#382a31',shirt:'#c7bd9c',seam:'#777665',shorts:'#384b59',shoes:'#e5d9bf',hairStyle:'short'},
@@ -23,10 +27,11 @@ const offCourt: readonly AthletePose[] = ['barista','lift','run','eat','rest','s
 
 // Original 48 x 52 sprite-scale geometry. Feet remain at the original renderer origin.
 // The portrait, room and match share identity colors and silhouette; poses are visual only.
-export function MasterclassAthlete({ athlete, pose, scale = 1, flip = false, className, phase = 'a' }: {
-  athlete: AthleteArt; pose: AthletePose; scale?: number; flip?: boolean; className?: string; phase?: 'a' | 'b';
+export function MasterclassAthlete({ athlete, pose, scale = 1, flip = false, className, phase = 'a', racketStyle, championShirt = false }: {
+  athlete: AthleteArt; pose: AthletePose; scale?: number; flip?: boolean; className?: string; phase?: 'a' | 'b'; racketStyle?: RacketSpecs['visualStyle']; championShirt?: boolean;
 }) {
-  const p = identities[athlete];
+  const p = championShirt ? { ...identities[athlete], shirt:'#9e5469', seam:'#f2d08b' } : identities[athlete];
+  const frame = racketStyle ? framePalette[racketStyle] : undefined;
   const crouch = pose === 'glass' || pose === 'serve' || pose === 'ready';
   const stride = pose === 'step' || pose === 'run' || pose === 'run_stride' || pose === 'swing' || pose === 'glass' || pose === 'volley';
   const lift = pose === 'lift' || pose === 'lift_high';
@@ -83,8 +88,8 @@ export function MasterclassAthlete({ athlete, pose, scale = 1, flip = false, cla
       {racket && <g transform={'translate('+rx+' '+ry+')'}>
         <path d="M-7 9l5-7 3 2-5 8z" fill={ink}/><path d="M-6 9l4-5 1 1-4 5z" fill="#d4b897"/>
         <path d="M-3 -9h7v2h3v4h1v6H5v3h-7V4h-3V-5h2z" fill={ink}/>
-        <path d="M-2 -7h5v2h3v6H3v3h-4V2h-2v-7h1z" fill={p.seam}/>
-        <path d="M-1 -5h4v2h1v4H2v2H0V1h-2v-4h1z" fill="#344e57"/>
+        <path d="M-2 -7h5v2h3v6H3v3h-4V2h-2v-7h1z" fill={frame?.rim ?? p.seam}/>
+        <path d="M-1 -5h4v2h1v4H2v2H0V1h-2v-4h1z" fill={frame?.face ?? "#344e57"}/>
         <path d="M0 -4h1v1H0zM2 -1h1v1H2zM0 1h1v1H0z" fill="#b7c6b5"/>
       </g>}
       {lift && <g transform={'translate(12 '+(raised ? -42 : -25)+')'}>
