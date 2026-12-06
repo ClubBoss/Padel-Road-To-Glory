@@ -142,6 +142,7 @@ export function DeltaView({ onBack, playerEntry = false }: { onBack: () => void;
   const [resumeAtChangeover, setResumeAtChangeover] = useState(Boolean(boot.state.draft?.selected));
   const reviewRef = useRef<HTMLDivElement>(null);
   const [reviewRequested, setReviewRequested] = useState(false);
+  const [journeyPrepOpen, setJourneyPrepOpen] = useState(false);
   const [resumedOpening,setResumedOpening] = useState(Boolean(boot.state.draft && !boot.state.draft.selected));
   const [historicalReplay,setHistoricalReplay] = useState(false);
   const kitRef = useRef<HTMLDivElement>(null);
@@ -729,7 +730,7 @@ export function DeltaView({ onBack, playerEntry = false }: { onBack: () => void;
       {v9a && (!visual || storyRequested) && storyView}
       {(guided || preparation) && (() => {
         const content = <div ref={reviewRef} id={visual?'sunny-preparation':undefined} tabIndex={-1}><LivingHome visual={visual} preparation={preparation} state={state} active={active} russian={russian} action={action} feedback={purchaseStatus('home')} /></div>;
-        return challenger ? <details className="journey-preparation" data-testid="v10a2-preparation" open={state.study || reviewRequested ? true : undefined}>
+        return challenger ? <details className="journey-preparation" data-testid="v10a2-preparation" open={journeyPrepOpen || Boolean(state.study) || reviewRequested} onToggle={event=>setJourneyPrepOpen(event.currentTarget.open)}>
           <summary><House size={19} aria-hidden="true"/><span><strong>{t('Preparation','Подготовка')}</strong><small>{state.study ? t('Film review underway','Разбор матча') : t('Review film or improve your home','Разобрать матч или улучшить дом')}</small></span></summary>
           {content}
         </details> : <>{content}{!visual && <button className={button} onClick={()=>setTab('athlete')}>{t('Develop your athlete','Развивать спортсмена')}</button>}</>;
