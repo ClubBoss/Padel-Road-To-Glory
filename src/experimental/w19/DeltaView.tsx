@@ -5,7 +5,9 @@ import { DeltaStory } from './DeltaStory';
 import { MasterclassResourceStrip, MasterclassGoalRibbon } from './visual/MasterclassHud';
 import { MasterclassRewardFeedback } from './visual/MasterclassRewardFeedback';
 import { EQUIPMENT_CATALOG, PARTNERS_CATALOG } from '../../content/catalogs/gameCatalog';
-import { DELTA_SAVE_KEY, deserializeDelta, serializeDelta } from './deltaStorage';
+import { DELTA_SAVE_KEY as V7_SAVE_KEY, deserializeDelta, serializeDelta } from './deltaStorage';
+import { applyEarnedPrize, deserializeLoot, enableLoot, lootMode, lootSaveKey, lootState } from '../v8b/earnedLoot';
+import { EarnedPrizePanel, LootIdentity } from '../v8b/LootPanels';
 import { soundFx } from '../../adapters/audio/soundFx';
 import { formatCashCents } from '../../core/economy/ledger';
 import { getPartnerGrowth } from '../../core/progression/partnerGrowth';
@@ -55,15 +57,18 @@ const SCENARIOS = [
 ] as const;
 
 function initial() {
+  const mode = lootMode(window.location.search);
+  const key = mode ? lootSaveKey(mode) : V7_SAVE_KEY;
+  const fresh = () => { const s = createDelta(Date.now()); return mode ? enableLoot(s, mode) : s; };
   try {
-    const raw = localStorage.getItem(DELTA_SAVE_KEY);
+    const raw = localStorage.getItem(key);
     if (raw) {
-      const saved = deserializeDelta(raw);
+      const saved = mode ? deserializeLoot(raw, mode) : deserializeDelta(raw);
       if (saved) return { state: saved, error: '', raw };
-      return { state: createDelta(Date.now()), error: 'Delta save could not be verified. Existing data was preserved; use a preview or restart explicitly.', raw };
+      return { state: fresh(), error: 'Delta save could not be verified. Existing data was preserved; use a preview or restart explicitly.', raw };
     }
-  } catch { return { state: createDelta(Date.now()), error: 'Delta storage unavailable. Preview mode only.', raw: null }; }
-  return { state: createDelta(Date.now()), error: '', raw: null };
+  } catch { return { state: fresh(), error: 'Delta storage unavailable. Preview mode only.', raw: null }; }
+  return { state: fresh(), error: '', raw: null };
 }
 /** Presets are clearly labeled disposable fixtures, never persisted to the career. */
 function scenario(index: number, now: number): DeltaState {
@@ -93,6 +98,8 @@ function scenario(index: number, now: number): DeltaState {
 }
 export function DeltaView({ onBack, playerEntry = false }: { onBack: () => void; playerEntry?: boolean }) {
   const [boot] = useState(initial);
+  const [mode] = useState(() => lootMode(window.location.search));
+  const DELTA_SAVE_KEY = mode ? lootSaveKey(mode) : V7_SAVE_KEY;
   const russian = playerEntry && new URLSearchParams(window.location.search).get('lang') === 'ru';
   const t = (en: string, ru: string) => russian ? ru : en;
   useEffect(() => {
@@ -182,7 +189,9 @@ export function DeltaView({ onBack, playerEntry = false }: { onBack: () => void;
     });
   };
   const action = (fn: (s: DeltaState) => DeltaState) => write(() => {
-    const next = fn(advanceDelta(current.current, Date.now()));
+    const before = advanceDelta(current.current, Date.now());
+    const result = fn(before);
+    const next = previewRef.current === null && mode ? applyEarnedPrize(before, result) : result;
     if (next !== current.current) commit(next);
   });
   useEffect(() => {
@@ -333,7 +342,7 @@ export function DeltaView({ onBack, playerEntry = false }: { onBack: () => void;
         muted={muted} onToggleMute={() => setMuted(value => !value)}
         reducedMotion={window.matchMedia('(prefers-reduced-motion: reduce)').matches}
         athleteAxes={athleteAxes} rivalAxes={rivalAxes}
-        experimentalReceipt={!d && r ? { cashCents:r.cashCents, xp:r.xp, celebration:r.advanced ? 'title' : r.arenaMastered ? 'mastery' : firstRecognition ? 'first' : undefined,
+        experimentalReceipt={!d && r ? { cashCents:r.cashCents - (lootState(state)?.prizes.find(p=>p.seq===state.matchSeq)?.spent ?? 0), xp:r.xp, celebration:r.advanced ? 'title' : r.arenaMastered ? 'mastery' : firstRecognition ? 'first' : undefined,
           detail:(r.arenaEvent && r.arenaMastered ? t('Mastery earned: ','Звание получено: ') + masteryLabel(r.arenaEvent) : r.arenaEvent && r.match.winner === 'player_pair' ? t('Cup won: ','Кубок завоёван: ') + cupName(r.arenaEvent) : r.advanced ? t('New circuit and higher contract unlocked!', 'Открыт следующий тур и повышен контракт!') :
             r.match.winner === 'player_pair' && state.wins === 1
               ? t('Your first continuing club contract is earned!', 'Вы заработали первый постоянный клубный контракт!')
@@ -365,6 +374,7 @@ export function DeltaView({ onBack, playerEntry = false }: { onBack: () => void;
           if (selected) void action(s => settleDeltaMatch(s, selected));
         } : undefined}
         onClose={() => { setReplay(false); setTab('court'); }} />
+      {!d && mode && <EarnedPrizePanel state={state} t={t} onChange={action} disabled={!active} latestOnly />}
     </div>;
   }
   return <div data-testid="w19-delta" className="min-h-[100dvh] max-w-[460px] mx-auto bg-[var(--padel-ink)] text-[var(--padel-paper)] flex flex-col gap-3 p-3">
@@ -393,6 +403,8 @@ export function DeltaView({ onBack, playerEntry = false }: { onBack: () => void;
         <div className="flex items-start justify-between gap-2"><span>{earnedCue.text}</span><button type="button" className="min-h-[44px] min-w-[44px] text-sm" aria-label={t('Dismiss reward message','Закрыть сообщение о награде')} onClick={()=>setEarnedCue(null)}>×</button></div>
       </MasterclassRewardFeedback>
     </div>}
+    {mode && preview === null && tab === 'home' && <EarnedPrizePanel state={state} t={t} onChange={action} disabled={!active} />}
+    {mode && preview === null && (tab === 'workshop' || tab === 'athlete') && <LootIdentity state={state} t={t} onChange={action} disabled={!active} kit={kit} />}
     {tab === 'court' && <section className={playerEntry ? "flex flex-col gap-3" : panel}>
       <DeltaLocation art={'/assets/w13/' + venue + '-training.png'} venue={venue} title={t('Match day', 'Матчевый день')}
         detail={t('Doubles court', 'Парный корт')} kit={kit} pose="ready" />
