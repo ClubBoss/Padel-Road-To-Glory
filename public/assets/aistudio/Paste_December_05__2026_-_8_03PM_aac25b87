@@ -1,0 +1,854 @@
+PADEL: ROAD TO GLORY
+
+W19 — CASUAL INCREMENTAL SPORTS RPG MASTERCLASS
+
+Concept Synthesis, Playable Vertical Slice & Long-Term Progression
+
+0. Authoritative baseline
+
+Repository:
+https://github.com/ClubBoss/Padel-Road-To-Glory
+
+Verified current main:
+9fbb82d4186e30f79e66156f4c70a0579eb097a0
+
+W18 ancestor:
+f65a2d0ba82d4c831687a2f7cb3e8a4c04319462
+
+W18.1 is conditionally accepted as a useful technical and experimental milestone.
+
+Preserve all existing production systems, historical compatibility, original artwork, match integrity and W18.1 production fixes.
+
+The owner has conducted an extensive additional design discussion while W18.1 was in progress.
+
+The product direction has evolved.
+
+We are not ready to select Alpha, Beta or Gamma as the final production concept because a fourth coherent candidate has emerged.
+
+Working name:
+
+Variant Delta — Achievement-Driven Casual Incremental Sports RPG.
+
+This is a candidate for comparative validation, not authorization for an irreversible production migration.
+
+Complete W19.A–W19.D as one connected mission.
+
+Do not simply implement every brainstorming idea.
+
+1. Product objective
+
+Create a commercially viable, accessible, enjoyable, long-lasting casual incremental game about becoming a successful padel athlete.
+
+The primary motivation should be:
+
+* Frequent satisfying improvements.
+* Visible athlete and lifestyle evolution.
+* Interesting sporting achievements.
+* Meaningful investment decisions.
+* Anticipation of new mechanics.
+* Distinct athlete builds.
+* A compelling reason to return.
+* A personal career story.
+* Long-term progression that does not become repetitive numerical inflation.
+
+Incremental progression should be the foundation.
+
+Sports RPG systems should provide personality and strategic depth.
+
+Avoid turning the game into a life-management simulator with incremental features added on top.
+
+Avoid turning it into an idle combat game where the sport becomes irrelevant.
+
+The player should primarily manage one athlete.
+
+2. W18.1 independent Manager findings
+
+W18.1 correctly withdrew the invalid W18 dismissal of the idle-battler concept.
+
+Variant Beta now uses real simulated outcomes, ledger settlement and champion-gated progression.
+
+However, remaining comparison limitations were independently identified in the repository:
+
+* Beta ordinary encounters are assigned 24 seconds in the benchmark but the sandbox auto ticker runs every 1.8 seconds.
+* Beta ordinary encounters do not consume energy or fatigue.
+* Gamma exhibition encounters do not apply normal readiness costs and are accessible while ordinary league play may be blocked.
+* Gamma uses easier opponents and shorter modeled playback.
+* Exhibition initiation is counted as an optional decision while league initiation is counted as mandatory input.
+* Beta income calibration adjusts cash but not equivalent XP earning opportunities.
+* Beta and Alpha do not use identical housing and investment policies.
+* Long-term sink exhaustion was demonstrated in one greedy cafe_runner policy, not a broad population of human players.
+* The long-horizon script begins with 60 minutes on Day 1 and subsequently uses 20-minute sessions and 23-hour clock jumps.
+* The W18.1 report again incorrectly reassigns several original hypothesis IDs.
+
+Do not claim Gamma is definitively superior based on higher win rate or lower maintenance counters.
+
+Preserve W18.1 as an informative experiment.
+
+Do not spend the whole next wave rebuilding old comparisons.
+
+The primary new objective is to evaluate Delta.
+
+3. Fundamental candidate gameplay loop
+
+The owner’s preferred direction is:
+
+1. Earn sporting achievements through deliberately initiated matches.
+2. Unlock a more valuable academy stipend, sporting contract or sponsorship.
+3. Accumulate earned income online and offline within understandable limits.
+4. Reinvest in athlete development, equipment and training environment.
+5. Improve sporting capability.
+6. Challenge stronger named opponents.
+7. Win new opportunities and higher income.
+8. Unlock new mechanics, environments, story chapters and equipment tiers.
+9. Continue developing the same athlete without compulsory resets.
+
+Automate income and appropriate development.
+
+Do not automate competitive achievement.
+
+Preserve hands-off viewing and optional tactical adjustments within a deliberately initiated match.
+
+No production auto-match farming or unattended champion progression.
+
+4. W19.A — Deep concept synthesis
+
+Research relevant successful incremental games, casual sports RPGs and progression systems.
+
+Reference candidates include:
+
+* Idle Miner Tycoon.
+* AdVenture Capitalist.
+* Idle Slayer.
+* Tap Titans 2.
+* Melvor Idle.
+* Clash of Clans.
+* Punch Club and Punch Club 2.
+* Fable: The Lost Chapters.
+* New Star Soccer.
+* Other relevant games discovered through research.
+
+Verify actual mechanics using reliable sources.
+
+Provide specific source URLs and separate verified mechanics from assumptions about retention or profitability.
+
+Investigate how these games achieve:
+
+* Frequent incremental feedback.
+* Long-term cost and income scaling.
+* Bulk purchasing.
+* Qualitative progression milestones.
+* Parallel development.
+* Progressive feature disclosure.
+* Athlete or character specialization.
+* Narrative anticipation.
+* Late-game variety.
+* Sustainable content production.
+* Optional commercial rewards.
+
+Do not copy proprietary artwork, characters, stories or UI.
+
+Extract transferable design principles.
+
+Identify conflicts and redundancies across H42–H71 before implementing anything.
+
+5. Economic architecture: earned continuing income
+
+Compare the current finite sponsorship model against continuing sporting income.
+
+Potential sources:
+
+* Sports academy funding.
+* Professional development stipends.
+* Sporting contracts.
+* Sponsorship retainers.
+
+The income rate should primarily reflect demonstrated sporting achievements.
+
+Prefer a previously earned competitive milestone over constantly fluctuating rating if this avoids a loss spiral.
+
+Evaluate:
+
+* Initial eligibility.
+* Income per hour.
+* Online and offline accumulation.
+* Maximum stored earnings.
+* Clear collection behavior.
+* Income progression after beating stronger opponents.
+* Whether renewal should be automatic or require a meaningful new achievement.
+* Active match purses alongside passive income.
+* Whether ordinary work remains useful or unnecessary.
+* Risk of passive waiting replacing active play.
+* Cash inflation and late-game purchasing power.
+
+Compare manual collection, automatic settlement and earned manager convenience.
+
+An optional manager may increase collection capacity or reduce administrative friction.
+
+Do not introduce employee management.
+
+No paid manager, billing, advertising SDK or paid competitive power.
+
+Preserve earned-resource integrity and an accessible zero-cash path.
+
+6. Equipment progression: micro-investments, levels, classes and tiers
+
+The owner proposes a substantially deeper incremental equipment system.
+
+Investigate:
+
+* Small, immediately satisfying paid improvements within a level.
+* Increasing improvement costs.
+* Multiple micro-investments completing one level.
+* Meaningful partial progress.
+* Optional bulk purchase x10, next milestone and maximum affordable.
+* Reusable animation and feedback rather than a new asset for every click.
+* Qualitative milestones with improved names, art and functional bonuses.
+* Longer bounded levels within a gear tier.
+
+Illustrative thresholds:
+
+Lv 10, 25, 50, 100 and 200.
+
+These are hypotheses, not required constants.
+
+After reaching the final class within an equipment tier, the athlete may earn access to a stronger equipment tier associated with higher sporting competition.
+
+Example:
+
+Tier I Amateur -> Club -> Advanced -> Professional -> Legendary.
+
+Tier II starts a new equipment development path with greater potential.
+
+Preserve the athlete, achievements and previously earned investments.
+
+This is not a mandatory prestige reset.
+
+Compare:
+
+* W18 Lv 0–10.
+* Longer equipment progression.
+* Tiered progression.
+* Discrete purchases combined with tuning.
+* Different family specialization and switching incentives.
+
+Do not simply add 190 additional levels with identical gameplay.
+
+Determine the optimal number of meaningful investment steps per career stage.
+
+7. Equipment effects and athlete statistics
+
+Compare additive, bounded percentage and hybrid equipment modifiers.
+
+Example:
+
+An athlete has base Power, and a racket increases effective Power by an understandable percentage.
+
+Investigate whether percentage effects create better long-term reinvestment relationships than flat bonuses.
+
+Avoid uncontrolled multiplicative stacking.
+
+Preserve meaningful athlete identity.
+
+Compare:
+
+* Current Power / Agility / Control.
+* A simplified presentation of those attributes.
+* Reduced explicit athlete-stat investment.
+* Equipment/perk-centric progression.
+
+Do not remove athlete statistics merely because fewer numbers appear simpler.
+
+Determine the distinct responsibility of each system:
+
+Athlete attributes represent capabilities.
+
+Equipment amplifies specialization.
+
+Perks change sporting behavior.
+
+Housing and training equipment improve development opportunities.
+
+Partners influence doubles effectiveness.
+
+Only add equipment categories if their effects are genuinely distinct.
+
+Racket and shoes are candidates, not a requirement for numerous inventory slots.
+
+8. Milestone anticipation without blocking play
+
+Explore rare equipment-class fulfillment timers.
+
+Most ordinary investments should be immediate.
+
+Major class transformations may require a short delivery or workshop period.
+
+Illustrative durations:
+
+10 seconds, 30 seconds, 1 minute, 5 minutes, or justified later durations.
+
+Do not treat these numbers as mandatory.
+
+While an upgrade is being prepared:
+
+* Previously usable equipment remains usable.
+* The player can improve other equipment.
+* Housing projects may continue.
+* Appropriate training may continue.
+* The player can initiate matches.
+
+Waiting should create anticipation, not force the player to stop playing.
+
+Do not use artificial waits as future monetization traps.
+
+Compare instant milestones and timed milestones.
+
+9. Fable-inspired athlete development and perk architecture
+
+Research Fable: The Lost Chapters accurately.
+
+Its General XP and specialized XP categories are inspiration, not a requirement to reproduce multiple currencies.
+
+Compare our current Career XP, axis points and skill mastery architecture against a simpler unified spendable XP model.
+
+Potential player experience:
+
+Earn XP through matches and training.
+
+Allocate it toward Power, Agility, Control or appropriate abilities.
+
+Unlock abilities when meaningful requirements are met.
+
+Investigate:
+
+* Stat prerequisites.
+* Achievement-gated perks.
+* XP-based learning.
+* Compact specialization paths.
+* Hybrid builds.
+* Optional accessible respec.
+* Preservation of earned progression when changing builds.
+
+Illustrative perk requirement:
+
+Power 6, Agility 4, Control 5.
+
+Use base attributes rather than temporary gear bonuses where appropriate.
+
+Do not require all unlock systems simultaneously for every perk.
+
+Build differences must affect actual sporting behavior.
+
+Examples:
+
+* Powerful attacking athlete: overhead finishing and smash behavior.
+* Agile athlete: defensive retrieval and movement.
+* Control athlete: placement, lobs and consistency.
+
+Visual signatures may include fire-like smash accents, movement trails or precision trajectory effects.
+
+These are stylized feedback, not a requirement for unrealistic magical gameplay.
+
+Preserve readable ball movement and authentic padel identity.
+
+10. Resource simplicity
+
+Investigate a clear economy based on:
+
+* One shared spendable Cash.
+* One XP or equivalent athlete-development resource.
+* Non-spendable sporting achievements/reputation.
+
+Compare shared cash allocation between:
+
+* Athlete equipment.
+* Home improvements.
+* Training support.
+* Partner development, if justified.
+
+Do not create separate currencies merely to avoid balancing investment trade-offs.
+
+The player should understand what each resource does.
+
+No mandatory protected cash reserve.
+
+Preserve free progression alternatives and zero-cash recovery.
+
+11. Parallel progression and reduced maintenance
+
+Compare current activity scheduling against a simpler independent-process architecture.
+
+Candidate:
+
+* Continuing earned income.
+* One selected athlete-development program.
+* One independent home or equipment improvement process.
+* Deliberately initiated sporting matches.
+
+Physical training may pause when a match starts and resume automatically when it ends.
+
+Independent nonphysical projects should continue.
+
+Do not require constant queue management.
+
+Do not allow logically impossible simultaneous physical activities.
+
+Investigate:
+
+* Removing hunger as a mandatory resource.
+* Removing or simplifying energy.
+* Reducing fatigue management.
+* Hiding or removing morale.
+* One simple readiness/form indicator.
+* Completely removing hard readiness gates if supported.
+
+Preserve sporting meaning without requiring repeated administrative actions.
+
+Test immediate rematch, zero cash, offline return and prolonged sessions.
+
+Maintain deterministic timers, save compatibility, cancellation semantics and idempotent settlement.
+
+12. Housing and visual incremental progression
+
+Explore housing as an independent satisfying progression track.
+
+The player starts in modest accommodation.
+
+Improves individual furniture and training facilities.
+
+Visibly transforms the room.
+
+Earns the opportunity to move to a better home.
+
+Investigate:
+
+* Meaningful improvement steps.
+* Training efficiency bonuses.
+* Visual trophies and memorabilia.
+* Equipment displays.
+* Better living environments.
+* Whether complete renovation should be required before moving.
+* Preservation or transfer of prior investments.
+
+Prefer visible, emotionally rewarding development.
+
+Avoid compulsory rent spirals, excessive furniture management and dominant house-to-combat multipliers.
+
+Preserve original W17 artwork and reuse it intelligently.
+
+13. One-athlete career and partner discovery
+
+Compare the existing immediately selectable partners against a more meaningful career progression.
+
+Candidate:
+
+Begin with one main athlete.
+
+Allow early solo drills and easily available temporary club partners for doubles.
+
+Later unlock a permanent partner search.
+
+Potential experiences:
+
+* Post a partner-wanted notice.
+* Meet candidates.
+* Understand their sporting styles.
+* Play a trial match.
+* Choose a regular teammate.
+* Build shared chemistry.
+* Earn pair achievements.
+* Change partners when appropriate.
+
+Actual doubles matches remain 2v2.
+
+The player should not be forced to manage two complete athletes.
+
+Compare four partner-depth models:
+
+A. Static partners progressively unlocked.
+
+B. Earned autonomous partner growth through shared experience.
+
+C. Limited partner role/perk choices, pair training or targeted equipment support.
+
+D. Replacing partners as career opportunities expand.
+
+Preserve useful shared history and avoid punishing experimentation.
+
+Do not add duplicate full inventory, attribute and perk management without strong evidence.
+
+Do not gate early sporting gameplay behind waiting for recruitment.
+
+14. Content and mechanics unlock map
+
+This is a central requirement of the new product vision.
+
+The game must not reveal every meaningful mechanic immediately and then spend months only increasing numbers.
+
+Design a progressive discovery map covering:
+
+* First 5 minutes.
+* First 15 minutes.
+* First 30 minutes.
+* First hour.
+* Day 1.
+* Day 7.
+* Day 30.
+* Day 90.
+* Day 180.
+* Day 365 and beyond.
+
+Distinguish quantitative improvements from qualitative new gameplay.
+
+Potential discoveries:
+
+* Equipment tuning.
+* New training methods.
+* First academy contract.
+* Permanent partner recruitment.
+* Perk specialization.
+* New match challenges.
+* Advanced rival styles.
+* New tournament structures.
+* New locations.
+* New equipment properties.
+* New coaching opportunities.
+* Meaningful long-term career decisions.
+
+These are candidates, not mandatory unlocks.
+
+Some mechanics should simplify or replace older activities rather than permanently increasing the number of mandatory tasks.
+
+The next interesting discovery should be understandable without spoiling the entire game.
+
+Plan sustainable content production through a combination of authored milestones, reusable variation and modular data-driven systems.
+
+Do not promise infinite unique content.
+
+15. Lightweight narrative-driven career
+
+Preserve and evaluate existing narrative foundations, including the unapproved The Last Partnership candidate.
+
+Design an original story that provides emotional motivation.
+
+The owner wants short meaningful story events, not a blockbuster narrative RPG.
+
+Explore:
+
+* A memorable origin for the athlete’s first racket.
+* A personal reason to pursue padel.
+* Modest beginnings.
+* Distinct mentor relationships.
+* Rivalries.
+* Partner discovery.
+* Sporting setbacks and comebacks.
+* Unexpected opportunities.
+* Credible plot twists.
+* Earned recognition.
+* New career chapters.
+
+Tie narrative events to real sporting goals and gameplay discoveries.
+
+Use short, skippable scenes.
+
+Avoid long mandatory exposition, repeated cutscenes or artificial narrative gates.
+
+Individual story arcs may conclude while the athlete’s career continues.
+
+Provide a narrative beat map aligned with the mechanics unlock map.
+
+Do not copy the story of Punch Club or any other game.
+
+16. Long-term renewable career architecture
+
+The owner wants players to be able to continue enjoying the same athlete’s career over a long period, potentially years.
+
+Compare:
+
+* Finite authored career followed by renewable seasons.
+* Repeatable competitive circuits with new sporting challenges.
+* Longer equipment and housing tiers.
+* Expanding career environments.
+* Sustainable optional content additions.
+
+Do not implement compulsory resets or meaningless infinite linear scaling.
+
+Maintain earned mastery, achievements and history.
+
+Investigate numeric representation and economic stability at high tiers.
+
+Test 1/7/30/90/180/365/730+ day horizons.
+
+Measure meaningful remaining goals, not merely positive cash and absence of softlocks.
+
+Avoid repeating an identical opponent with increasingly large numbers as the entire late game.
+
+Provide a sustainable distinction between generated variation and authored content.
+
+17. Commercial readiness — research only
+
+The owner favors a commercially viable F2P incremental product.
+
+Evaluate future optional:
+
+* Rewarded advertising on offline returns.
+* Illustrative x2 optional return rewards.
+* Training completion bonuses.
+* Cosmetic purchases.
+* Earnable manager convenience.
+* Supporter options.
+
+Design the base economy to remain enjoyable without advertisements or purchases.
+
+Do not introduce artificial inconvenience to sell relief.
+
+Do not introduce forced ads, paid-only competitive advantages, paid random recruitment, payments, billing, ad SDKs or monetization implementation.
+
+Commercial experimentation requires separate approval, appropriate platform/privacy review and actual retention evidence.
+
+18. W19.B — Deliver a coherent playable Delta vertical slice
+
+Do not stop after a research report.
+
+Build a genuinely playable isolated Delta prototype using existing assets and reliable production modules.
+
+Select the strongest compatible subset of hypotheses rather than implementing all 30 as separate systems.
+
+At minimum, demonstrate the connected experience of:
+
+* Earned continuing capped income.
+* Meaningful immediate incremental investment.
+* Athlete specialization.
+* A deliberate stronger rival challenge.
+* Victory-linked advancement and improved earning opportunities.
+* Relaxed parallel development.
+* Reduced administrative burden.
+* At least one meaningful qualitative unlock.
+* A memorable lightweight career narrative event.
+* An understandable next long-term goal.
+
+Where appropriate, include small playable demonstrations of partner discovery, gear class evolution and home improvement.
+
+Distinguish fully implemented systems from illustrative preview content.
+
+Use the existing W18.1 sandbox architecture or a better isolated equivalent.
+
+Do not touch canonical player saves.
+
+Do not make the prototype look like an engineering spreadsheet.
+
+Reuse existing world, home, athlete, court and shop presentation.
+
+Prioritize the actual experience of a casual player.
+
+If a production schema migration appears necessary, document the migration plan and keep the experiment isolated pending approval.
+
+19. W19.C — Mathematical and technical validation
+
+Compare Delta against actual W18 production Alpha and relevant W18.1 alternatives.
+
+Avoid comparing only fabricated or highly unequal policies.
+
+Use multiple backgrounds and matched deterministic seeds.
+
+Control or report differences in:
+
+* Starting state.
+* Cash and XP earning opportunities.
+* Total elapsed time.
+* Opponent difficulty.
+* Match playback duration.
+* Actual inputs.
+* Optional choices.
+* Investment strategies.
+* Gear purchase power.
+* Offline eligibility.
+* Recovery costs.
+* Progression requirements.
+
+Compare additive and percentage effects.
+
+Compare instant and milestone-timed gear progression.
+
+Evaluate different pacing and income calibrations.
+
+Use 5/15/30/60-minute and long-horizon scenarios.
+
+Include casual, active and irregular players.
+
+Measure:
+
+* Time to first enjoyable sporting action.
+* Time to first upgrade.
+* Meaningful upgrade cadence.
+* Time to next qualitative discovery.
+* Champion defeat/rematch outcomes.
+* Build diversity.
+* Income and spending.
+* Unspent currency.
+* Remaining meaningful goals.
+* Mandatory administrative actions.
+* Active vs passive development.
+* Numerical stability.
+* Save integrity.
+
+Separate actual observed browser timing from modeled simulation timing.
+
+Do not use higher win rates or larger numbers as proof of enjoyment.
+
+Report uncertainty and limitations.
+
+20. Original authoritative hypothesis registry
+
+Do not rename or redefine these IDs:
+
+H42 — Named rival ladder and champion progression.
+H43 — Meaningful defeat, targeted preparation and rematch.
+H44 — Tactical adjustments between games or sets.
+H45 — Match duration according to encounter importance.
+H46 — Optional direct athlete control.
+H47 — Simplification of queue and mandatory maintenance.
+H48 — Reduced exposed statistical complexity.
+H49 — Optional or sport-only employment.
+H50 — Relaxed idle rhythm and meaningful background progress.
+H51 — Equipment upgrade levels and qualitative milestones.
+H52 — Reinvestment of sporting earnings into effectiveness and opportunities.
+H53 — Continuing earned sporting income.
+H54 — Accumulation caps and manager convenience.
+H55 — Micro-investments and optional bulk purchases.
+H56 — Milestone-only fulfillment timers.
+H57 — Equipment modifiers and athlete-stat architecture.
+H58 — Unified XP inspired by Fable.
+H59 — Perk prerequisites, specialization, respec and visual signatures.
+H60 — Parallel development and pause/resume training.
+H61 — Incremental housing and visible improvements.
+H62 — Simplified or removed maintenance resources.
+H63 — Shared Cash and simple XP economy.
+H64 — Future voluntary commercial rewards.
+H65 — Renewable equipment tiers without progress resets.
+H66 — Long-term renewable career.
+H67 — Progressive mechanics discovery.
+H68 — Sustainable qualitative content variety.
+H69 — Single-athlete identity and partner recruitment.
+H70 — Alternative partner-growth depth models.
+H71 — Lightweight narrative-driven career motivation.
+
+Evaluate all 30 hypotheses.
+
+Group overlapping ideas into coherent systems.
+
+Classify each as:
+
+* Supported by technical evidence.
+* Promising, human validation required.
+* Inconclusive.
+* Rejected with evidence.
+* Deferred.
+
+A technically successful implementation is not proof of human retention.
+
+21. W19.D — Owner comparison and decision package
+
+Deliver an owner-playable Delta experience.
+
+Preserve accessible Alpha, Beta and Gamma references where useful.
+
+Do not require the owner to repeat long setup sequences.
+
+Provide equivalent scenarios for:
+
+* Fresh start.
+* Accumulated income.
+* First investment.
+* Gear milestone.
+* Parallel development.
+* Strong rival.
+* Defeat and preparation.
+* Victory and higher income.
+* New mechanic discovery.
+* Partner or narrative milestone.
+* Returning after a simulated absence.
+
+The owner should be able to experience the actual loop rather than review a numerical dashboard.
+
+Provide a clear comparison and recommendation.
+
+Do not promote Delta automatically to canonical production.
+
+Do not remove existing playable references before the owner decision.
+
+22. Technical and scope boundaries
+
+Preserve:
+
+* Existing production save compatibility.
+* Historical payout schedules.
+* Ledger integrity.
+* Deterministic match outcomes and replay integrity.
+* Original W01–W18.1 assets and functionality.
+* Free recovery and viable zero-cash alternatives.
+
+No production automatic match farming.
+
+No unattended champion advancement.
+
+No mandatory prestige resets.
+
+No real-money features.
+
+No unrelated repository changes.
+
+No unapproved irreversible production migration.
+
+Run:
+
+* Strict TypeScript checks.
+* Static lint.
+* Full unit and integration tests.
+* Production build.
+* Canonical balance simulation.
+* Experimental economy and long-horizon verification.
+* Reward and offline settlement tests.
+* Save isolation and compatibility tests.
+* Browser smoke and responsive validation.
+* Actual playable Delta visual inspection.
+
+Fix confirmed defects through small reversible changes.
+
+Do not fabricate human playtests, Git synchronization or CI results.
+
+23. Consolidated final handover
+
+Provide:
+
+1. Authoritative starting and final state.
+2. Verified external reference research.
+3. Integrated recommended product architecture.
+4. Explicit trade-offs and rejected alternatives.
+5. Actual playable Delta implementation.
+6. Comparison with Alpha, Beta and Gamma.
+7. Economic architecture and calibrated progression.
+8. Equipment, stats, perks and specialization findings.
+9. Parallel progression and maintenance findings.
+10. Partner architecture comparison.
+11. Progressive content unlock map.
+12. Narrative concept and chapter beat map.
+13. Renewable long-term career strategy.
+14. Long-horizon economic and meaningful-goal results.
+15. Classification of all original H42–H71.
+16. Before/after and actual Delta gameplay screenshots.
+17. Owner playtest instructions.
+18. Technical validation.
+19. Save and reward-integrity evidence.
+20. GitHub synchronization and remote CI status.
+21. Unresolved hypotheses and owner decisions.
+22. Recommended roadmap after the final concept decision.
+
+The objective is not maximum feature count.
+
+The objective is the strongest coherent casual incremental sports RPG.
+
+Deliver a playable product experience that makes improvement enjoyable, preserves the significance of padel achievements and creates genuine anticipation for the next stage.
+
+Complete W19.A–W19.D autonomously.
+
+Begin immediately.

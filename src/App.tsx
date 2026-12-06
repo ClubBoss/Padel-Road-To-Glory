@@ -18,8 +18,17 @@ const CourtScreen = lazy(() =>
 const ComparisonLabView = lazy(() =>
   import('./experimental/w181/ComparisonLabView').then((m) => ({ default: m.ComparisonLabView })),
 );
+const ArtLabApp = lazy(() =>
+  import('./art-lab/ArtLabApp').then((m) => ({ default: m.ArtLabApp })),
+);
+
+function shouldOpenGameDirectly(): boolean {
+  if (typeof window === 'undefined') return false;
+  return new URLSearchParams(window.location.search).get('mode') === 'game';
+}
 
 export function App() {
+  const [artLabOpen, setArtLabOpen] = useState(() => !shouldOpenGameDirectly());
   const initialized = useGameStore((s) => s.initialized);
   const careerStarted = useGameStore((s) => s.state.careerStarted);
   const activeTab = useGameStore((s) => s.activeTab);
@@ -38,13 +47,18 @@ export function App() {
   const [labOpen, setLabOpen] = useState(false);
 
   useEffect(() => {
+    if (artLabOpen) return;
     installGlobalErrorDiagnostics();
     void boot();
-  }, [boot]);
+  }, [artLabOpen, boot]);
 
   useEffect(() => {
+    if (artLabOpen) {
+      document.body.dataset.state = 'art-lab';
+      return;
+    }
     document.body.dataset.state = careerStarted ? 'playing' : 'title';
-  }, [careerStarted]);
+  }, [artLabOpen, careerStarted]);
 
   useEffect(() => {
     document.documentElement.style.fontSize = textScale === 'large' ? '112%' : '';
@@ -56,6 +70,20 @@ export function App() {
   useLayoutEffect(() => {
     if (careerStarted) window.scrollTo({ top: 0, behavior: 'instant' });
   }, [activeTab, careerStarted]);
+
+  if (artLabOpen) {
+    return (
+      <Suspense
+        fallback={
+          <div className="min-h-[100dvh] bg-[#0B1217] text-[#FDF3E3] flex items-center justify-center text-sm">
+            Loading Padel Art Lab...
+          </div>
+        }
+      >
+        <ArtLabApp onOpenExistingGame={() => setArtLabOpen(false)} />
+      </Suspense>
+    );
+  }
 
   if (!initialized) {
     return (
