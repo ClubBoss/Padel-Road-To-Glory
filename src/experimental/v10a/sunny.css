@@ -130,6 +130,9 @@ body:has([data-v10a]) { background: #e5dcc9; color-scheme: light; }
 }
 @media (max-width:359px) {
   [data-v10a] { padding:8px; }
+  [data-v10a][data-testid="w19-delta"], [data-v10a] .sunny-court { row-gap:10px; }
+  [data-v10a] .sunny-nav button { font-size:.69rem!important; gap:4px; }
+  [data-v10a] .sunny-matchday { padding:.55rem; }
   [data-v10a] .match-score { display:grid; grid-template-columns:minmax(0,1fr); }
   [data-v10a] .sunny-kit { padding:.45rem; }
 }

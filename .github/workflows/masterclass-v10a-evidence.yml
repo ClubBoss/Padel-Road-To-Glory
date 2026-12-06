@@ -1,0 +1,51 @@
+name: Masterclass V10A visual experience
+on:
+  pull_request:
+    types: [opened, synchronize, reopened]
+    branches: [experiment/masterclass-v9a-incremental-loot]
+permissions:
+  contents: read
+concurrency:
+  group: v10a-evidence-${{ github.event.pull_request.number }}
+  cancel-in-progress: true
+jobs:
+  matched-visual-career:
+    if: github.head_ref == 'experiment/masterclass-v10a-visual-ux' && github.event.pull_request.head.repo.full_name == github.repository
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.pull_request.head.sha }}
+          path: candidate
+      - uses: actions/checkout@v4
+        with:
+          ref: 3128ac9d6b7e2bd0d43c69d0b23249ef44a3a2a2
+          path: baseline
+      - uses: oven-sh/setup-bun@v2
+        with:
+          bun-version: 1.4.5
+      - name: Exact production builds
+        run: |
+          for dir in candidate baseline; do (cd "$dir" && bun install --frozen-lockfile && bun run build); done
+      - name: Browser tooling
+        run: |
+          npm install --prefix "$RUNNER_TEMP/padel-browser" --no-save --no-package-lock playwright@1.51.1
+          node "$RUNNER_TEMP/padel-browser/node_modules/playwright/cli.js" install --with-deps chromium
+      - name: Matched career, rewards and accessibility
+        working-directory: candidate
+        env:
+          SMOKE_URL: http://127.0.0.1:4173
+          V10A_BASELINE_URL: http://127.0.0.1:4174
+        run: |
+          export PADEL_BROWSER_ROOT="$RUNNER_TEMP/padel-browser"
+          bun run preview --host 127.0.0.1 --port 4173 > "$RUNNER_TEMP/v10a-preview.log" 2>&1 &
+          (cd ../baseline && bun run preview --host 127.0.0.1 --port 4174) > "$RUNNER_TEMP/v9a-preview.log" 2>&1 &
+          for i in $(seq 1 30); do curl -fsS "$SMOKE_URL" >/dev/null && curl -fsS "$V10A_BASELINE_URL" >/dev/null && break; sleep 1; done
+          bun scripts/smoke-masterclass-v10a.mjs
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: v10a-matched-visual-career
+          path: candidate/artifacts/masterclass-v10a
+          if-no-files-found: error

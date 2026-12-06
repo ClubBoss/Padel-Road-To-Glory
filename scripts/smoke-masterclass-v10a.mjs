@@ -1,0 +1,316 @@
+import assert from 'node:assert/strict';
+import { createRequire } from 'node:module';
+import { mkdir, writeFile } from 'node:fs/promises';
+import { resolve } from 'node:path';
+import { careerVariant } from '../src/experimental/v8c/variant.ts';
+import { canPlayChampion, createDelta, playDeltaMatch } from '../src/experimental/w19/deltaEngine.ts';
+import { deserializeDelta, serializeDelta } from '../src/experimental/w19/deltaStorage.ts';
+import { enableLoot } from '../src/experimental/v8b/earnedLoot.ts';
+import { earnedFrames, enableEarnedFrames, settleCareerAwards } from '../src/experimental/v9a/earnedFrames.ts';
+
+const { chromium } = createRequire(resolve(process.env.PADEL_BROWSER_ROOT ?? '.', 'package.json'))('playwright');
+const browser = await chromium.launch({ executablePath:process.env.PADEL_CHROMIUM, args:['--enable-unsafe-swiftshader'] });
+const output = process.env.V10A_OUTPUT ?? 'artifacts/masterclass-v10a';
+const urls = {
+  base:process.env.V10A_BASELINE_URL ?? 'http://127.0.0.1:4191',
+  candidate:process.env.SMOKE_URL ?? 'http://127.0.0.1:3000',
+};
+const time = 1765100000000;
+const report = { status:'RUNNING', seed:time, browser:browser.version(), comparisons:{}, responsive:[], screenshots:[], errors:[] };
+await mkdir(output,{recursive:true});
+
+const button = (page,name) => page.getByRole('button',{name,exact:true});
+async function open(version,{width=393,height=852,ru=false,scale=100,motion='reduce',bag=true,state,seed=time}={}) {
+  const context = await browser.newContext({viewport:{width,height},reducedMotion:motion});
+  const page = await context.newPage();
+  page.setDefaultTimeout(10000);
+  page.on('pageerror',error=>report.errors.push(version+': '+error.message));
+  const query = (version==='base'?'v9a=1':'v10a=1') + '&prep=auto&gear=earned' + (bag?'&reveal=bag':'') + (ru?'&lang=ru':'');
+  const key = careerVariant(query).key;
+  if (state) {
+    const raw = serializeDelta(state);
+    assert.deepEqual(deserializeDelta(raw),state);
+    await page.addInitScript(({key,raw})=>{
+      if (!localStorage.getItem(key)) localStorage.setItem(key,raw);
+    },{key,raw});
+  }
+  const advance = ms => page.clock.setFixedTime(new Date(seed+ms));
+  await advance(0);
+  const start = performance.now();
+  await page.goto(urls[version]+'/delta/?'+query);
+  const tab = name => page.getByRole('navigation').getByRole('button',{name,exact:true}).click();
+  const read = () => page.evaluate(k=>JSON.parse(JSON.parse(localStorage.getItem(k)).payload),key);
+  const play = kind => page.getByTestId(kind==='title'?'delta-champion':'delta-play').click();
+  const result = async()=> {
+    await button(page,ru?'Показать итог':'See result').click();
+    await page.getByTestId('delta-receipt').waitFor();
+    return read();
+  };
+  const back = () => button(page,ru?'На корт':'Back to Court').click();
+  if (scale!==100) await page.evaluate(n=>{document.documentElement.style.fontSize=n+'%'},scale);
+  return {tab,read,play,result,back,page,key,context,advance,start};
+}
+async function shot(c,name,fullPage=false,animations='disabled') {
+  await c.page.screenshot({path:output+'/'+name+'.png',fullPage,animations});
+  report.screenshots.push(name+'.png');
+}
+const metrics = async locator => {
+  const box = await locator.boundingBox();
+  assert.ok(box);
+  return Object.fromEntries(Object.entries(box).map(([k,v])=>[k,Math.round(v)]));
+};
+const resumeHome = async c => {
+  await c.page.reload();
+  await c.page.getByRole('navigation').waitFor();
+  assert.equal(await c.page.getByTestId('v9a-equipment').count(),0);
+};
+const committed = s => ({
+  matchSeq:s.matchSeq, wins:s.wins, titles:s.titles, cleared:s.cleared, xp:s.xp, cash:s.athlete.economy.cashCents,
+  purse:s.last?.cashCents, ledger:s.athlete.economy, trace:s.last?.match, prizes:earnedFrames(s)?.prizes, axes:s.athlete.axes, frame:s.clubFrame, workshop:s.workshop,
+});
+const firstFrame = c => c.page.getByTestId('v9a-frame-prize-first-win');
+
+async function fresh(version) {
+  const visual = version==='candidate';
+  const c = await open(version,{motion:'no-preference'});
+  const {page} = c;
+  const head = button(page,'Head to court');
+  await head.waitFor();
+  const timings = {firstActionMs:Math.round(performance.now()-c.start),homeCta:await metrics(head)};
+  await shot(c,version+'-01-fresh-home');
+  await head.click();
+  const play = page.getByTestId('delta-play');
+  timings.courtCta = await metrics(play);
+  await shot(c,version+'-02-court');
+  await c.play();
+  await page.getByTestId('rally-court').waitFor();
+  timings.firstLiveMs = Math.round(performance.now()-c.start);
+  await shot(c,version+'-03-live');
+  await button(page,'Formation').click();
+  await page.getByRole('region',{name:'Pair formation'}).waitFor();
+  await button(page,'Formation').click();
+  const change = page.getByTestId('tactical-changeover');
+  for (let i=0;i<30 && !(await change.isVisible());i++) await button(page,'Next').click();
+  await change.waitFor();
+  await shot(c,version+'-04-changeover');
+  await page.reload();
+  await page.getByTestId('v9a-resume-opening').waitFor();
+  await shot(c,version+'-05-restart');
+  const first = await c.result();
+  assert.equal(first.wins,1);
+  assert.equal(earnedFrames(first).prizes[0].opened,false);
+  if (visual) {
+    const purse = page.getByTestId('v10a-purse');
+    await purse.getByText('For the racket').waitFor();
+    assert.ok((await metrics(purse)).y<852);
+  }
+  await shot(c,version+'-06-win-unopened');
+  await c.back();
+  await resumeHome(c);
+  if (visual) {
+    const inbox = page.getByTestId('v10a-reward-inbox');
+    await inbox.locator('summary').waitFor();
+    await shot(c,version+'-07-unopened-after-reload');
+    await inbox.locator('summary').click();
+  } else {
+    await c.tab('Athlete');
+    await firstFrame(c).waitFor();
+    await shot(c,version+'-07-unopened-after-reload');
+  }
+  const openBag = button(page,visual?'Open racket bag':'Reveal racket prize');
+  await openBag.click();
+  const compare = button(page,visual?'Compare rackets':'View your rackets');
+  if (visual) {
+    await compare.waitFor();
+    assert.equal(await firstFrame(c).getAttribute('data-revealed'),'true');
+    assert.equal(await page.evaluate(()=>document.activeElement?.tagName),'H4');
+    await shot(c,version+'-08-opening',false,'allow');
+  }
+  if (!visual) await firstFrame(c).waitFor({state:"detached"});
+  const opened = await c.read();
+  assert.equal(earnedFrames(opened).prizes[0].opened,true);
+  assert.deepEqual(opened.athlete.economy,first.athlete.economy);
+  if (visual) await compare.click();
+  await page.getByTestId('v9a-equipment').waitFor();
+  if (!visual) await page.getByText('Compare your rackets',{exact:false}).click();
+  if (visual) await page.getByRole('table').getByText('Change',{exact:true}).waitFor();
+  await shot(c,version+'-09-equipment',true);
+  const item = earnedFrames(opened).prizes[0].item;
+  const equip = visual ? button(page,'Equip racket') : page.getByTestId('v9a-racket-'+item).getByRole('button',{name:'Equip racket'});
+  await equip.click();
+  await page.waitForFunction(({key,item})=>JSON.parse(JSON.parse(localStorage.getItem(key)).payload).clubFrame===item,{key:c.key,item});
+  assert.equal((await c.read()).clubFrame,item);
+  await resumeHome(c);
+  assert.equal((await c.read()).clubFrame,item);
+  await shot(c,version+'-10-progressed-home');
+  await page.getByTestId('v9a-review-batch').click();
+  await page.getByTestId('delta-study').waitFor();
+  await c.advance(10000);
+  await page.getByTestId('delta-study').getByText(/20 sec/).waitFor();
+  await button(page,'Pause').click();
+  await button(page,'Resume').waitFor();
+  await shot(c,version+'-11-preparation',true);
+  await c.advance(60000);
+  await button(page,'Resume').click();
+  await button(page,'Pause').waitFor();
+  await c.advance(24*3600000);
+  await page.reload();
+  await page.getByTestId('delta-start-study').waitFor();
+  const reviewed = await c.read();
+  assert.equal(reviewed.xp-opened.xp,36);
+  assert.equal(reviewed.study,null);
+  assert.deepEqual(reviewed.athlete.axes,opened.athlete.axes);
+  await page.getByTestId('v9a-review-batch').click();
+  await button(page,'Stop all reviews').click();
+  await page.getByTestId('delta-start-study').waitFor();
+  assert.equal((await c.read()).queuedReviews,undefined);
+  await c.tab('Court');
+  await button(page,'Replay last win').click();
+  await c.result();
+  await page.getByTestId('v9a-already-earned').waitFor();
+  assert.deepEqual(committed(await c.read()),committed(reviewed));
+  await shot(c,version+'-12-historical',true);
+  await c.back();
+  await c.play();
+  await button(page,'Leave set').click();
+  await c.tab('Athlete');
+  if (visual) {
+    await page.getByTestId('v10a-equip-locked').waitFor();
+    assert.equal(await button(page,'Equip racket').isDisabled(),true);
+  }
+  await shot(c,version+'-13-equip-restriction',true);
+  assert.equal((await c.read()).clubFrame,item);
+  await c.context.close();
+  return {first:committed(first),reviewed:committed(reviewed),timings,item};
+}
+
+function fixtureFor(predicate) {
+  let s = enableEarnedFrames(enableLoot(createDelta(time),'choice'),'bag');
+  s = {...s,athlete:{...s.athlete,axes:{power:30,agility:30,control:30}}};
+  for (let i=0;i<35;i++) {
+    if (predicate(s)) return s;
+    s = settleCareerAwards(s,playDeltaMatch(s,canPlayChampion(s),'balanced'));
+  }
+  throw new Error('Could not reach legal qualifying fixture');
+}
+
+async function fixtureTitle(version,cleared) {
+  const state = fixtureFor(s=>s.cleared===cleared && s.localWins===2);
+  const c = await open(version,{state});
+  await c.tab('Court');
+  await c.play('title');
+  const after = await c.result();
+  assert.equal(after.cleared,cleared+1);
+  const prize = earnedFrames(after).prizes.at(-1);
+  await c.page.getByTestId('v9a-frame-prize-'+prize.event).waitFor();
+  await shot(c,version+'-fixture-title-'+after.cleared,true);
+  if (version==='candidate') {
+    await button(c.page,'Open racket bag').click();
+    const reward = c.page.getByTestId('v9a-frame-prize-'+prize.event);
+    await reward.getByRole('heading').waitFor();
+    await shot(c,version+'-fixture-title-'+after.cleared+'-opened',true);
+    if (prize.duplicate) await reward.getByText(/full purse kept/).waitFor();
+    else await c.page.getByTestId('v10a-purse').waitFor();
+  }
+  assert.deepEqual((await c.read()).athlete.economy,after.athlete.economy);
+  await c.context.close();
+  return {state:committed(after),prize};
+}
+
+async function defeat(version) {
+  const c = await open(version,{seed:1765100000051});
+  await c.tab('Court');
+  await c.play();
+  const after = await c.result();
+  assert.equal(after.last.match.finalScore.gamesPlayer,0);
+  assert.equal(after.last.match.finalScore.gamesOpponent,4);
+  await c.page.getByTestId('comeback-playbook').waitFor();
+  await shot(c,version+'-loss',true);
+  await c.page.getByTestId('post-match-next-step').click();
+  const comeback = c.page.getByTestId('delta-comeback-prep');
+  await comeback.waitFor();
+  if (version==='candidate') {
+    const batch = comeback.getByTestId('v9a-review-batch');
+    await batch.waitFor();
+    await shot(c,version+'-comeback',true);
+    await batch.click();
+    await c.tab('Home');
+    await c.page.getByTestId('v9a-queued-reviews').waitFor();
+    assert.equal((await c.read()).queuedReviews,2);
+  } else await shot(c,version+'-comeback',true);
+  await c.context.close();
+  return committed(after);
+}
+
+async function responsive(width,height,ru,scale) {
+  const c = await open('candidate',{width,height,ru,scale,bag:false});
+  const {page} = c;
+  const head = button(page,ru?'На корт':'Head to court');
+  await head.waitFor();
+  await head.focus();
+  await page.keyboard.press('Enter');
+  const start = page.getByTestId('delta-play');
+  const court = await metrics(start);
+  assert.ok(court.y+court.height<=height,`Court action below fold at ${width}/${scale}`);
+  await start.focus();
+  await page.keyboard.press('Enter');
+  await page.getByTestId('practice-match').waitFor();
+  const noOverflow = async() => assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth <= innerWidth+1));
+  await noOverflow();
+  assert.equal(await page.locator('.sunny-score-names').count(),2);
+  assert.ok(await page.locator('.sunny-score-names').evaluateAll(names=>names.every(n=>n.scrollWidth<=n.clientWidth+1 && n.scrollHeight<=n.clientHeight+1)));
+  const name = [ru?'ru':'en',width,scale].join('-');
+  await shot(c,'responsive-'+name+'-match');
+  const result = await c.result();
+  assert.equal(earnedFrames(result).prizes[0].opened,true);
+  const receipt = await metrics(page.getByTestId('v10a-purse'));
+  const compare = await metrics(button(page,ru?'Сравнить ракетки':'Compare rackets'));
+  if (width>=393) assert.ok(compare.y+compare.height<=height);
+  await noOverflow();
+  await shot(c,'responsive-'+name+'-result');
+  await button(page,ru?'Сравнить ракетки':'Compare rackets').click();
+  await noOverflow();
+  await shot(c,'responsive-'+name+'-kit',true);
+  report.responsive.push({width,height,ru,scale,courtCta:court,receipt,compare});
+  await c.context.close();
+  return committed(result);
+}
+
+try {
+  const before = await fresh('base');
+  const after = await fresh('candidate');
+  assert.deepEqual(after.first,before.first);
+  assert.deepEqual(after.reviewed,before.reviewed);
+  report.comparisons.fresh = {before:before.timings,after:after.timings, score:after.first.trace.finalScore,
+    cash:after.first.cash, purse:after.first.purse, prize:after.item, reviewXp:after.reviewed.xp-after.first.xp};
+  const baselineLoss = await defeat('base');
+  const candidateLoss = await defeat('candidate');
+  assert.deepEqual(candidateLoss,baselineLoss);
+  report.comparisons.defeat = {score:candidateLoss.trace.finalScore,purse:candidateLoss.purse,xp:candidateLoss.xp};
+  for (const cleared of [0,1,3]) {
+    const a = await fixtureTitle('base',cleared);
+    const b = await fixtureTitle('candidate',cleared);
+    assert.deepEqual(b,a);
+    report.comparisons['title-'+(cleared+1)] = {prize:b.prize,purse:b.state.purse, cash:b.state.cash,score:b.state.trace.finalScore};
+  }
+  let direct;
+  for (const [width,height,ru,scale] of [[320,852,true,150],[393,852,false,100],[393,852,true,150],[430,932,true,100],[430,932,false,150],[1440,960,false,150]]) {
+    direct = await responsive(width,height,ru,scale);
+  }
+  const {opened:bagOpened,...bag} = after.first.prizes[0];
+  const {opened:directOpened,...directPrize} = direct.prizes[0];
+  assert.equal(bagOpened,false);
+  assert.equal(directOpened,true);
+  assert.deepEqual(bag,directPrize);
+  assert.deepEqual(after.first.ledger,direct.ledger);
+  assert.deepEqual(after.first.trace,direct.trace);
+  assert.deepEqual(report.errors,[]);
+  report.status = 'PASS';
+} catch (error) {
+  report.status = 'FAIL';
+  report.errors.push(String(error.stack ?? error));
+  throw error;
+} finally {
+  await writeFile(output+'/report.json',JSON.stringify(report,null,2)+'\n');
+  await browser.close();
+}
