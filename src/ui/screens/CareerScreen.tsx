@@ -298,6 +298,7 @@ export function CareerScreen() {
         muted={state.settings.muted}
         onToggleMute={toggleMute}
         receipt={receipt}
+        competitivePending={Boolean(competitiveDecision)}
         cupReceipt={cupReceipt}
         fixturePreview={
           sparringTarget

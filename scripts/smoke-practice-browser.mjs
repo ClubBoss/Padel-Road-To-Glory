@@ -8,7 +8,7 @@ const { chromium } = require('playwright');
 const axePath = require.resolve('axe-core/axe.min.js');
 const evidence = process.env.SMOKE_EVIDENCE_DIR ?? 'artifacts/practice';
 await mkdir(evidence, { recursive: true });
-const browser = await chromium.launch({ headless: true, args: ['--enable-unsafe-swiftshader'] });
+const browser = await chromium.launch({ headless: true, executablePath:process.env.PADEL_CHROMIUM, args: ['--enable-unsafe-swiftshader'] });
 try {
   // A real fresh player, without skipping discovery or seeding a save.
   const newcomer = await browser.newPage({viewport:{width:393,height:852}});
@@ -79,7 +79,7 @@ try {
     await newcomer.getByRole('button',{name:'See result',exact:true}).click();
     await newcomer.getByTestId('career-receipt').waitFor();
     await newcomer.screenshot({path:evidence+'/00-first-competitive-result.png',fullPage:true});
-    await newcomer.getByRole('button',{name:'Formation',exact:true}).click();
+    await newcomer.getByRole('button',{name:'Back to Court',exact:true}).click();
     await newcomer.locator('nav[aria-label="Primary navigation"]').getByRole('button',{name:/Home/i}).click();
     const opportunity=newcomer.getByTestId('life-opportunity');
     await opportunity.waitFor();
@@ -118,7 +118,7 @@ try {
       await outgoing.getByTestId('start-career-fixture').click();
       await outgoing.getByRole('button', { name: 'See result', exact: true }).click();
       await outgoing.getByTestId('career-receipt').waitFor();
-      await outgoing.getByRole('button', { name: 'Formation', exact: true }).click();
+      await outgoing.getByRole('button', { name: 'Back to Court', exact: true }).click();
     }
     const sponsor = outgoing.getByTestId('sponsorship');
     if (!(await sponsor.evaluate(details => details.open))) await sponsor.locator('summary').click();
@@ -324,7 +324,7 @@ try {
   await page.getByTestId('start-practice-match').click();
   await page.getByRole('button', { name:'Play', exact:true }).waitFor();
   assert.equal(await page.getByTestId('rally-ball-layer').count(),0);
-  await page.getByRole('button', { name:'Formation', exact:true }).click();
+  await page.getByRole('button', { name:'Back to Court', exact:true }).click();
   await page.emulateMedia({ reducedMotion:'no-preference' });
   await page.getByTestId('start-tactical-practice').click();
   await page.getByRole('button', { name: 'Pause', exact: true }).click();
@@ -335,7 +335,7 @@ try {
   await changeover.getByRole('button', { name: /Defend deep/ }).click();
   await page.getByTestId('active-tactical-shift').filter({hasText:/Defend deep/}).waitFor();
   await page.screenshot({ path: evidence + '/w14-tactical-practice-393.png' });
-  await page.getByRole('button', { name: 'Formation', exact: true }).click();
+  await page.getByRole('button', { name: 'Back to Court', exact: true }).click();
   await page.getByTestId('start-practice-match').click();
   const match = page.getByTestId('practice-match');
   await match.waitFor();
@@ -396,7 +396,7 @@ try {
     assert.equal(await page.evaluate(() => document.documentElement.scrollWidth > innerWidth + 1), false);
     await page.screenshot({ path: evidence + '/04-result-' + width + '.png', fullPage: true });
   }
-  await page.getByRole('button', { name: 'Formation', exact: true }).click();
+  await page.getByRole('button', { name: 'Back to Court', exact: true }).click();
   await page.getByTestId('start-practice-match').waitFor();
   await page.getByTestId('toggle-court-prep').click();
   const setup = page.getByRole('dialog', { name: 'Match setup' });
@@ -415,7 +415,7 @@ try {
   assert.match(await match.innerText(), /Defend deep/);
   const insight = await page.getByTestId('match-insights').innerText();
   await page.screenshot({ path: evidence + '/05-league-result.png', fullPage: true });
-  await page.getByRole('button', { name: 'Formation', exact: true }).click();
+  await page.getByRole('button', { name: 'Back to Court', exact: true }).click();
   const rating = await page.getByTestId('league-rating').innerText();
   await page.reload({ waitUntil: 'networkidle' });
   await page.locator('nav[aria-label="Primary navigation"]').getByRole('button', { name: /Court/i }).click();
@@ -427,7 +427,7 @@ try {
   assert.equal(await page.getByTestId('return-setup-review').locator('summary').innerText(),openingText);
   assert.equal(await page.getByTestId('match-insights').innerText(), insight);
   assert.match(await match.innerText(), /Defend deep/);
-  await page.getByRole('button', { name: 'Formation', exact: true }).click();
+  await page.getByRole('button', { name: 'Back to Court', exact: true }).click();
   assert.equal(await page.getByTestId('league-rating').innerText(), rating);
   await page.screenshot({ path: evidence + '/06-league-after-reload.png', fullPage: true });
   for (let i = 0; i < 2; i++) {
@@ -447,7 +447,7 @@ try {
     await page.getByTestId('start-career-fixture').click();
     await match.waitFor();
     await page.getByRole('button', { name: 'See result', exact: true }).click();
-    await page.getByRole('button', { name: 'Formation', exact: true }).click();
+    await page.getByRole('button', { name: 'Back to Court', exact: true }).click();
   }
   assert.match(await page.getByTestId('local-league').innerText(), /Season 2/);
   assert.equal(await page.getByTestId('start-career-fixture').isDisabled(), true);
@@ -475,7 +475,7 @@ try {
   await page.getByTestId('start-career-fixture').click();
   await match.waitFor();
   await page.getByRole('button', { name: 'See result', exact: true }).click();
-  await page.getByRole('button', { name: 'Formation', exact: true }).click();
+  await page.getByRole('button', { name: 'Back to Court', exact: true }).click();
   if (await page.getByTestId('toggle-match-history').getAttribute('aria-expanded') !== 'true') await page.getByTestId('toggle-match-history').click();
   await page.getByTestId('replay-court_opening-3').waitFor();
   await page.screenshot({ path: evidence + '/10-season-two.png', fullPage: true });
@@ -608,7 +608,7 @@ try {
       assert.match(await page.getByTestId('contract-receipt').innerText(),/\$32 earned/);
       await page.screenshot({path:evidence+'/15-contract-paid.png',fullPage:true});
     }
-    await page.getByRole('button',{name:'Formation',exact:true}).click();
+    await page.getByRole('button',{name:'Back to Court',exact:true}).click();
   }
   await page.reload({waitUntil:'networkidle'});
   await page.locator('nav[aria-label="Primary navigation"]').getByRole('button',{name:/Court/i}).click();
@@ -653,7 +653,7 @@ try {
       await cupPage.getByRole('button',{name:'See result',exact:true}).click();
       const receipt=await cupPage.getByTestId('cup-receipt').innerText();
       await cupPage.screenshot({path:evidence+'/17-cup-round-'+i+'.png',fullPage:true});
-      await cupPage.getByRole('button',{name:'Formation',exact:true}).click();
+      await cupPage.getByRole('button',{name:'Back to Court',exact:true}).click();
       await cupPage.getByTestId('regional-cup').locator('summary').click();
       if(receipt.includes('Eliminated'))break;
     }
@@ -760,7 +760,7 @@ try {
       await elitePage.getByRole('button',{name:'See result',exact:true}).click();
       const receipt=await elitePage.getByTestId('cup-receipt').innerText();
       await elitePage.screenshot({path:evidence+'/19-elite-round-'+i+'.png',fullPage:true});
-      await elitePage.getByRole('button',{name:'Formation',exact:true}).click();
+      await elitePage.getByRole('button',{name:'Back to Court',exact:true}).click();
       await elitePage.getByTestId('regional-cup').locator('summary').click();
       if(receipt.includes('Eliminated'))break;
     }

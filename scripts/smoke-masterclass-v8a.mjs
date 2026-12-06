@@ -18,7 +18,7 @@ fixture={...fixture,xp:130,athlete:{...fixture.athlete,axes:{power:6,agility:6,c
 const raw=serializeDelta(fixture);
 const report={status:'RUNNING',fixture:'Accelerated first title; identical starting state in both isolated origins.',screenshots:[],checks:[],errors:[]};
 await mkdir(out,{recursive:true});
-const browser=await chromium.launch({headless:true,args:['--enable-unsafe-swiftshader']});
+const browser=await chromium.launch({headless:true, executablePath:process.env.PADEL_CHROMIUM,args:['--enable-unsafe-swiftshader']});
 async function open(mode,width,ru=false,large=false){
   const base=mode==='A0'?process.env.BASELINE_URL:process.env.SMOKE_URL;
   assert.ok(base);
@@ -72,6 +72,7 @@ try{
   await page.getByTestId('v8a-focus-power').click();await page.getByTestId('v8a-apply').click();
   await page.waitForFunction(({key,level})=>JSON.parse(JSON.parse(localStorage.getItem(key)).payload).athlete.axes.power===level,{key:V8A_SAVE_KEY,level:studied.athlete.axes.power+1});
   const grown=await read(page);assert.equal(grown.xp,studied.xp-(10+5*studied.athlete.axes.power));
+  await page.getByTestId('v7-technique-development').locator('summary').click();
   await page.getByTestId('v7-equip-control').click();
   await page.waitForFunction(key=>JSON.parse(JSON.parse(localStorage.getItem(key)).payload).equipped==='control',V8A_SAVE_KEY);
   await tab(page,'Court');await page.getByTestId('delta-play').click();

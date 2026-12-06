@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useState, type ReactNode } from 'react';
 import { EQUIPMENT_CATALOG } from '../../content/catalogs/gameCatalog';
 import { formatCashCents } from '../../core/economy/ledger';
 import { heroArt } from '../../game/assets/livingAthleteArt';
@@ -9,7 +9,7 @@ import { lootState, openPrize, resolvePrizeChoice, PRIZE_CATALOG, toggleChampion
 
 const button = 'min-h-[44px] rounded-lg padel-control px-3 py-2 text-sm font-semibold disabled:opacity-45';
 const panel = 'rounded-xl border border-[#bfa17a]/35 bg-[#18252c] p-3 flex flex-col gap-2';
-type Action = (fn: (state: DeltaState) => DeltaState) => void;
+type Action = (fn: (state: DeltaState) => DeltaState, origin?: string) => void;
 type Localize = (en: string, ru: string) => string;
 const itemName = (item: PrizeItem, t: Localize) => ({
   'club-pin': t('First club pin','Значок первой победы'),
@@ -29,8 +29,8 @@ function PrizeBag() {
     <path d="M29 35h6v7h-6z" fill="#38545a"/>
   </svg>;
 }
-export function EarnedPrizePanel({ state, t, onChange, disabled, latestOnly = false, compact = false }: {
-  state: DeltaState; t: Localize; onChange: Action; disabled: boolean; latestOnly?: boolean; compact?: boolean
+export function EarnedPrizePanel({ state, t, onChange, disabled, latestOnly = false, compact = false, feedback }: {
+  state: DeltaState; t: Localize; onChange: Action; disabled: boolean; latestOnly?: boolean; compact?: boolean; feedback?: ReactNode
 }) {
   const l = lootState(state);
   const [animate, setAnimate] = useState('');
@@ -40,7 +40,7 @@ export function EarnedPrizePanel({ state, t, onChange, disabled, latestOnly = fa
   const body = <section className={panel} data-testid="v8b-prizes">
     <h2 className="font-bold text-[#f4c87a]">{t('Sporting prizes','Спортивные награды')}</h2>
     {!latestOnly && l.mode === 'choice' && <p className="text-xs">{t('Full cash is credited immediately. Eligible titles offer a fixed frame at its normal workshop price; keeping cash is always free.','Все призовые начисляются сразу. За подходящий титул можно выбрать ракетку по обычной цене мастерской или сохранить деньги.')}</p>}
-    {!latestOnly && l.mode !== 'choice' && <p className="text-xs">{t('First win and first title: keepsakes. Titles 2–4: one carbon frame from the existing $90 workshop range replaces $90 of that title purse, or the full Cash purse if already owned. The two frames alternate by career seed; no paid or repeat-match prizes.','Первая победа и первый титул: памятные награды. Титулы 2–4: ракетка за $90 из мастерской вместо $90 призовых, либо все призовые деньгами, если ракетка уже есть. Две модели чередуются по seed карьеры; без оплаты и фарма повторных матчей.')}</p>}
+    {!latestOnly && l.mode !== 'choice' && <p className="text-xs">{t('First win and first title: keepsakes. Titles 2–4: one carbon frame from the existing $90 workshop range replaces $90 of that title purse, or the full Cash purse if already owned. Each milestone prize can be earned once.','Первая победа и первый титул: памятные награды. Титулы 2–4: ракетка за $90 из мастерской вместо $90 призовых, либо все призовые деньгами, если ракетка уже есть. Каждая такая награда выдаётся один раз.')}</p>}
     {!latest.length && <p className="text-sm">{t('Win your first club set to earn a keepsake.','Выиграйте первый клубный сет, чтобы получить памятную награду.')}</p>}
     {latest.map(p => <div key={p.id} data-testid={'v8b-prize-'+p.id} className={'rounded-lg border border-white/15 p-2 flex flex-col gap-2 '+(animate===p.id && p.opened ? 'motion-safe:[animation:celebration-slide_220ms_ease-out]' : '')}>
       <p className="text-xs text-[#f4c87a]">{p.id==='first-win' ? t('First club victory','Первая победа клуба') : t('Career title ','Титул карьеры ')+p.id.slice(-1)}</p>
@@ -56,7 +56,8 @@ export function EarnedPrizePanel({ state, t, onChange, disabled, latestOnly = fa
             p.spent ? t('New frame owned; from title purse: ','Новая ракетка; из призовых: ')+formatCashCents(p.spent) : t('Cosmetic keepsake — no sporting power','Памятная награда без бонуса к игре')}</p>
         </div>
       </div>}
-      {p.choice === 'pending' && <div className="grid grid-cols-2 gap-1"><button className={button} disabled={disabled} onClick={()=>onChange(s=>resolvePrizeChoice(s,p.id,'cash'))}>{t('Keep cash','Оставить деньги')}</button><button className={button} disabled={disabled || Boolean(state.draft) || state.athlete.economy.cashCents < DELTA_TIER_ENTRY_CENTS || state.workshop?.[p.item as 'placement'|'overhead'] !== undefined} onClick={()=>onChange(s=>resolvePrizeChoice(s,p.id,'gear'))}>{t('Get frame','Получить ракетку')} · $90</button></div>}
+      {p.choice === 'pending' && <div className="grid grid-cols-2 gap-1"><button className={button} disabled={disabled} onClick={()=>onChange(s=>resolvePrizeChoice(s,p.id,'cash'))}>{t('Keep cash','Оставить деньги')}</button><button className={button} disabled={disabled || Boolean(state.draft) || state.athlete.economy.cashCents < DELTA_TIER_ENTRY_CENTS || state.workshop?.[p.item as 'placement'|'overhead'] !== undefined} onClick={()=>onChange(s=>resolvePrizeChoice(s,p.id,'gear'), 'prize')}>{t('Get frame','Получить ракетку')} · $90</button></div>}
+      {p.seq === state.matchSeq && feedback}
     </div>)}
   </section>;
   return compact && latestOnly ? <details className="rounded-lg padel-inset px-2"><summary className="min-h-[44px] flex items-center cursor-pointer text-sm font-semibold" data-testid="v8c-reward-summary">{t('Earned reward','Полученная награда')} · {latest.length}</summary>{body}</details> : body;
@@ -80,12 +81,12 @@ export function LootIdentity({ state, t, onChange, disabled, kit }: {
         <p className="text-xs">{t('Career jersey and pin do not change stats.','Форма и значок не меняют характеристики.')}</p></div>
     </div>
     {ownsShirt && <button type="button" className={button} disabled={disabled} aria-pressed={l.championShirt} onClick={()=>onChange(toggleChampionShirt)}>{l.championShirt?t('Wear original jersey','Надеть исходную форму'):t('Wear champion jersey','Надеть форму чемпиона')}</button>}
-    <p className="text-xs">{t('Carbon collection','Коллекция карбоновых ракеток')} · {Number(state.workshop?.placement!==undefined)+Number(state.workshop?.overhead!==undefined)}/2 · {t('No set bonus','Без бонуса комплекта')}</p>
+    <p className="text-xs">{t('Carbon collection','Коллекция карбоновых ракеток')} · {Number(state.workshop?.placement!==undefined)+Number(state.workshop?.overhead!==undefined)}/2</p>
     {(['placement','overhead'] as const).map(item=>{
       const owned=state.workshop?.[item]!==undefined;
       const profile=PRIZE_CATALOG[item];
       return <div key={item} className="rounded-lg border border-white/15 p-2 flex flex-col gap-1" data-testid={'v8b-owned-'+item}>
-        <div className="flex items-center gap-2"><RacketThumbnail style={profile.appearance}/><div className="min-w-0"><strong className="text-sm">{itemName(item,t)}</strong><p className="text-xs">{t('Career tier 2 · Rare','Карьерный тир 2 · Редкая')} · {item==='placement'?t('Control','Контроль'):t('Attack','Атака')}</p></div></div>
+        <div className="flex items-center gap-2"><RacketThumbnail style={profile.appearance}/><div className="min-w-0"><strong className="text-sm">{itemName(item,t)}</strong><p className="text-xs">{t('Academy carbon','Карбон академии')} · {item==='placement'?t('Control','Контроль'):t('Attack','Атака')}</p></div></div>
         <p className="text-xs">{owned ? active===item?t('Equipped','Экипирована'):t('Owned','В коллекции') : state.cleared<2?t('Unlock after title 2','После второго титула'):t('Available in workshop','Доступна в мастерской')+' · '+formatCashCents(DELTA_TIER_ENTRY_CENTS)}</p>
         {owned && active!==item && <button type="button" className={button} disabled={disabled||Boolean(state.draft)} onClick={()=>onChange(s=>equipDeltaEdition(s,item))}>{t('Equip','Экипировать')}</button>}
       </div>;

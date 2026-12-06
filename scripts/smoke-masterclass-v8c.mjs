@@ -18,7 +18,7 @@ const variants=[
 ];
 const report={status:'RUNNING',screenshots:[],checks:[],errors:[],fixture:'Accelerated attributes; identical seed and explicit real engine sets through first title and second-title qualification. Not a natural progression time claim.'};
 await mkdir(out,{recursive:true});
-const browser=await chromium.launch({headless:true,args:['--enable-unsafe-swiftshader']});
+const browser=await chromium.launch({headless:true, executablePath:process.env.PADEL_CHROMIUM,args:['--enable-unsafe-swiftshader']});
 function fixture(mode){
   let s=createDelta(T);s={...s,athlete:{...s.athlete,axes:{power:30,agility:30,control:30}}};
   if(mode)s=enableLoot(s,mode);

@@ -11,7 +11,7 @@ const url = process.env.SMOKE_URL ?? 'http://127.0.0.1:4173';
 const deltaKey = 'padel_road_to_glory_experiment_delta_v1';
 const canonicalKey = 'padel_road_to_glory_save_v1';
 await mkdir(out, { recursive: true });
-const browser = await chromium.launch({headless:true,args:['--enable-unsafe-swiftshader']});
+const browser = await chromium.launch({headless:true, executablePath:process.env.PADEL_CHROMIUM,args:['--enable-unsafe-swiftshader']});
 const context = await browser.newContext({viewport:{width:393,height:852}});
 const page = await context.newPage();
 const errors=[], failed=[], sizes=[], results=[];
@@ -81,7 +81,7 @@ try {
   await page.getByTestId('delta-start-study').click();
   await page.getByTestId('delta-study').waitFor();
   await tab('Workshop');
-  await page.getByTestId('delta-upgrade-10').click();
+  await page.getByTestId('delta-upgrade-100').click();
   await page.getByTestId('delta-pending').waitFor();
   assert.equal((await read()).gearLevel,4);
   assert.ok((await read()).pending && (await read()).study);
@@ -119,7 +119,7 @@ try {
   await change.getByRole('button',{name:/Defend deep/}).click();
   await page.waitForFunction(key=>JSON.parse(JSON.parse(localStorage.getItem(key)).payload).draft?.selected==='patient_defense',deltaKey);
   assert.equal((await read()).matchSeq,0, 'Selecting a tactic does not settle a match');
-  await page.getByRole('button',{name:'Formation',exact:true}).click();
+  await page.getByRole('button',{name:'Leave set',exact:true}).click();
   await page.getByTestId('delta-resume-match').click();
   await page.getByTestId('practice-match').waitFor();
   assert.equal((await read()).draft.selected,'patient_defense');
@@ -131,7 +131,7 @@ try {
   let s=await read();
   results.push({seq:s.matchSeq,won:s.last.match.winner==='player_pair',champion:false,advanced:false});
   const settled=s.athlete.economy.cashCents;
-  await page.getByRole('button',{name:'Replay same set',exact:true}).click();
+  await page.getByRole('button',{name:'Key points',exact:true}).click();
   await page.getByRole('button',{name:'See result',exact:true}).click();
   await page.getByTestId('delta-receipt').waitFor();
   assert.equal((await read()).athlete.economy.cashCents,settled);
@@ -141,7 +141,11 @@ try {
     await tab('Athlete');
     for(const axis of ['control','agility','power']){
       const upgrade=page.getByTestId('delta-axis-'+axis);
-      if(await upgrade.isEnabled())await upgrade.click();
+      if(await upgrade.isEnabled()){
+        const before = await read();
+        await upgrade.click();
+        await page.waitForFunction(({key,xp})=>JSON.parse(JSON.parse(localStorage.getItem(key)).payload).xp<xp,{key:deltaKey,xp:before.xp});
+      }
     }
     await tab('Court');
     const champ=page.getByTestId('delta-champion');
@@ -194,7 +198,11 @@ try {
     await tab('Athlete');
     for(const axis of ['control','agility','power']){
       const upgrade=page.getByTestId('delta-axis-'+axis);
-      if(await upgrade.isEnabled())await upgrade.click();
+      if(await upgrade.isEnabled()){
+        const before = await read();
+        await upgrade.click();
+        await page.waitForFunction(({key,xp})=>JSON.parse(JSON.parse(localStorage.getItem(key)).payload).xp<xp,{key:deltaKey,xp:before.xp});
+      }
     }
     await tab('Court');
     const champ=page.getByTestId('delta-champion');
@@ -343,9 +351,9 @@ try {
     await player.getByTestId('delta-story-read').click();
     await player.reload({waitUntil:'networkidle'});
     assert.equal(await player.getByTestId('delta-story-read').count(),0,'Acknowledged opening does not repeat after reload');
-    await player.getByText('Career journal · 1',{exact:true}).click();
+    await player.getByText('Career journal',{exact:true}).click();
     await player.getByText('1. The borrowed racket',{exact:true}).waitFor();
-    await player.getByText('Career journal · 1',{exact:true}).click();
+    await player.getByText('Career journal',{exact:true}).click();
     for (const width of [320,350,375,393,430,1440]) {
       await player.setViewportSize({width,height:852});
       assert.equal(await player.evaluate(()=>document.documentElement.scrollWidth>innerWidth+1),false);
@@ -410,7 +418,7 @@ try {
     await player.getByRole('button',{name:'Back to Court',exact:true}).click();
     await player.getByRole('button',{name:'Workshop',exact:true}).click();
     await player.getByTestId('delta-workbench-art').waitFor();
-    await player.getByTestId('delta-gear-next').getByText(/Next tuning/).waitFor();
+    await player.getByTestId('delta-upgrade-1').getByText(/Tune · 1 step/).waitFor();
     await player.getByTestId('delta-upgrade-1').getByText(/Gain: \+0\.06 P \/ \+0\.04 A \/ \+0\.08 C/).waitFor();
     await player.getByTestId('delta-upgrade-1').click();
     await player.getByTestId('delta-investment').filter({hasText:'1/15'}).waitFor();
@@ -473,9 +481,10 @@ try {
     await veteran.getByTestId('delta-carbon-compare-overhead').getByText(/Относительно текущей ракетки/).waitFor();
     await veteran.screenshot({path:out+'/player-veteran-workshop-ru.png',fullPage:true,animations:'disabled'});
     await veteran.getByRole('button',{name:'Спортсмен',exact:true}).click();
-    await veteran.getByRole('heading',{name:'Мастерство приёмов',exact:true}).waitFor();
+    await veteran.getByTestId('v7-technique-development').locator('summary').getByText('Мастерство приёмов',{exact:true}).click();
     assert.equal(await veteran.getByTestId('v7-technique-development').count(),1);
     assert.equal(await veteran.getByTestId('v7-equip-control').count(),1);
+    await veteran.getByText('Напарник и сторона корта',{exact:true}).click();
     await veteran.getByRole('heading',{name:'Найти напарника',exact:true}).waitFor();
     await veteran.setViewportSize({width:320,height:568});
     assert.equal(await veteran.evaluate(()=>document.documentElement.scrollWidth>innerWidth+1),false,'Russian veteran controls fit 320px');

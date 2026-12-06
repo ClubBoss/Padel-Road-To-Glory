@@ -11,15 +11,16 @@ import {
 import { serializeDelta } from '../src/experimental/w19/deltaStorage.ts';
 import { applyEarnedPrize, enableLoot, lootState } from '../src/experimental/v8b/earnedLoot.ts';
 import { careerVariant } from '../src/experimental/v8c/variant.ts';
+const v8d=process.env.V8D_TOURS==='1';
 const v8c=process.env.V8C_TOURS==='1';
 const v8a=process.env.V8A_TOURS==='1';
-const variant=careerVariant(v8c?'?v8c=1':v8a?'?v8a=1':process.env.PADEL_LOOT_MODE?'?loot='+process.env.PADEL_LOOT_MODE:'');
+const variant=careerVariant(v8d?'?v8d=1':v8c?'?v8c=1':v8a?'?v8a=1':process.env.PADEL_LOOT_MODE?'?loot='+process.env.PADEL_LOOT_MODE:'');
 const mode=variant.mode;
 
 const require = createRequire(resolve(process.env.PADEL_BROWSER_ROOT ?? '.', 'package.json'));
 const { chromium } = require('playwright');
 const url = process.env.SMOKE_URL ?? 'http://127.0.0.1:4173';
-const out = v8c ? 'artifacts/masterclass-v8c/tours' : v8a ? 'artifacts/masterclass-v8a/tours' : mode ? 'artifacts/masterclass-v8b/tours-'+mode : 'artifacts/masterclass-v6/tours';
+const out = v8d ? 'artifacts/masterclass-v8d/tours' : v8c ? 'artifacts/masterclass-v8c/tours' : v8a ? 'artifacts/masterclass-v8a/tours' : mode ? 'artifacts/masterclass-v8b/tours-'+mode : 'artifacts/masterclass-v6/tours';
 const key = variant.key;
 const canonical = 'padel_road_to_glory_save_v1';
 const plans = { glass:'balanced', overhead:'net_pressure', precision:'patient_defense' };
@@ -51,14 +52,14 @@ assert.equal(fixture.workshop?.placement,0);
 assert.equal(fixture.workshop?.overhead,0);
 assert.ok(!fixture.tour?.active);
 const origin=new URL(url).origin;
-const browser=await chromium.launch({headless:true,args:['--enable-unsafe-swiftshader']});
+const browser=await chromium.launch({headless:true, executablePath:process.env.PADEL_CHROMIUM,args:['--enable-unsafe-swiftshader']});
 const context=await browser.newContext({viewport:{width:393,height:852},reducedMotion:'reduce'});
 const page=await context.newPage();
 page.on('pageerror',e=>report.errors.push(e.message));
 page.on('response',r=>{if(r.status()>=400&&new URL(r.url()).origin===origin)report.errors.push(r.status()+' '+r.url());});
 const read=()=>page.evaluate(key=>JSON.parse(JSON.parse(localStorage.getItem(key)).payload),key);
 const waitState=(fn,arg)=>page.waitForFunction(fn,{key,...arg});
-const tab=name=>page.getByRole('navigation',{name:'Delta career'}).getByRole('button',{name,exact:true}).click();
+const tab=name=>page.getByRole('navigation',{name:'Career',exact:true}).getByRole('button',{name,exact:true}).click();
 const shot=name=>page.screenshot({path:out+'/'+name+'.png',fullPage:true,animations:'disabled'});
 async function details(testId){
   const loc=page.getByTestId(testId);await loc.waitFor();
@@ -97,6 +98,8 @@ async function equip(event){
   const button=card.getByRole('button',{name:'Equip frame',exact:true});
   if(await button.isEnabled())await button.click();
   await tab('Athlete');
+  const pairing=page.getByText('Pair and court side',{exact:true});
+  if (!(await pairing.evaluate(e=>e.parentElement.open))) await pairing.click();
   const side=page.getByTestId('delta-side-choice').getByRole('button',{name:new RegExp(event==='overhead'?'^Left':'^Right')});
   if(await side.isEnabled())await side.click();
   await tab('Court');
@@ -143,7 +146,7 @@ try{
   await page.route(probe,route=>route.fulfill({body:'<!doctype html><title>Fixture setup</title>',contentType:'text/html'}));
   await page.goto(probe);
   await page.evaluate(({key,raw})=>localStorage.setItem(key,raw),{key,raw:serializeDelta(fixture)});
-  await page.goto(new URL(v8c?'/delta?v8c=1':v8a?'/delta?v8a=1':'/delta'+(mode?'?loot='+mode:''),url).href,{waitUntil:'networkidle'});
+  await page.goto(new URL(v8d?'/delta?v8d=1':v8c?'/delta?v8c=1':v8a?'/delta?v8a=1':'/delta'+(mode?'?loot='+mode:''),url).href,{waitUntil:'networkidle'});
   await page.getByTestId('w19-delta').waitFor();
   await tab('Workshop');
   for(const edition of ['placement','overhead']){
@@ -157,6 +160,7 @@ try{
   report.checks.push('Carbon x5 and max affordable reached 12 on both frames via actual UI');
   await shot('carbon-bulk');
   await tab('Athlete');
+  await page.getByText('Court drills',{exact:true}).click();
   const coach=page.getByTestId('delta-coach-prep');
   const beforeCoach=await read();
   await coach.getByRole('button',{name:/Control/}).click();

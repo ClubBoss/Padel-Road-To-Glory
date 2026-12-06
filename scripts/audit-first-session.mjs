@@ -95,7 +95,7 @@ try {
     const receipt = kind === 'league' ? await by('career-receipt').innerText() : null;
     matches.push({ kind, receipt, watchMs: Date.now() - matchStarted, trackedFullSet: !skip });
     await capture('09-result-' + matches.length);
-    await click(button('Formation'), 'Return to court formation');
+    await click(button('Back to Court'), 'Return to court formation');
   }
 
   for (let i = 0; i < 3; i++) {
