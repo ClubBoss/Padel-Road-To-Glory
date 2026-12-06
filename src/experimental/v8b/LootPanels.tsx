@@ -18,7 +18,7 @@ const itemName = (item: PrizeItem, t: Localize) => ({
   overhead: t('Overhead Carbon','Карбон Атака'),
 })[item];
 
-function PrizeBag() {
+export function PrizeBag() {
   return <svg aria-hidden="true" width="64" height="64" viewBox="0 0 64 64" className="shrink-0" shapeRendering="crispEdges">
     <rect x="5" y="10" width="54" height="48" rx="7" fill="#101d27"/>
     <path d="M21 20v-8h22v8h-4v-4H25v4z" fill="#d9bc82"/>
@@ -29,8 +29,8 @@ function PrizeBag() {
     <path d="M29 35h6v7h-6z" fill="#38545a"/>
   </svg>;
 }
-export function EarnedPrizePanel({ state, t, onChange, disabled, latestOnly = false, compact = false, feedback }: {
-  state: DeltaState; t: Localize; onChange: Action; disabled: boolean; latestOnly?: boolean; compact?: boolean; feedback?: ReactNode
+export function EarnedPrizePanel({ state, t, onChange, disabled, latestOnly = false, compact = false, feedback, compactLabel }: {
+  state: DeltaState; t: Localize; onChange: Action; disabled: boolean; latestOnly?: boolean; compact?: boolean; feedback?: ReactNode; compactLabel?: string
 }) {
   const l = lootState(state);
   const [animate, setAnimate] = useState('');
@@ -60,7 +60,7 @@ export function EarnedPrizePanel({ state, t, onChange, disabled, latestOnly = fa
       {p.seq === state.matchSeq && feedback}
     </div>)}
   </section>;
-  return compact && latestOnly ? <details className="rounded-lg padel-inset px-2"><summary className="min-h-[44px] flex items-center cursor-pointer text-sm font-semibold" data-testid="v8c-reward-summary">{t('Earned reward','Полученная награда')} · {latest.length}</summary>{body}</details> : body;
+  return compact && latestOnly ? <details className="rounded-lg padel-inset px-2"><summary className="min-h-[44px] flex items-center cursor-pointer text-sm font-semibold" data-testid="v8c-reward-summary">{compactLabel ?? t('Earned reward','Полученная награда')} · {latest.length}</summary>{body}</details> : body;
 }
 export function LootIdentity({ state, t, onChange, disabled, kit }: {
   state: DeltaState; t: Localize; onChange: Action; disabled: boolean; kit: number

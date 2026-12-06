@@ -1,9 +1,10 @@
+import { isClubFrame } from '../v9a/equipment';
 import { MASTERY_MAX, MASTERY_THRESHOLD } from '../../core/builds/mastery';
 import { PARTNERS_CATALOG } from '../../content/catalogs/gameCatalog';
 import { computeChecksum, validateAthleteState } from '../../adapters/storage/saveStorage';
 import { MAX_SAFE_LEDGER_CENTS } from '../../core/economy/ledger';
 import { validRecordedMatch } from '../../core/match/recordedMatchValidation';
-import { DELTA_ARENA_EVENTS, deltaArenaRival, DELTA_AXES, DELTA_EDITIONS, DELTA_PERKS, DELTA_PLANS, DELTA_TIER_MAX, DELTA_TOUR_FORMATS, canPlayChampion, deltaChapterCount, deltaCupObjective, deltaEliteUnlocked, deltaFrontier, deltaRival, deltaTourFeatured, deltaTourUnlocked, gearCost, gearLimit, incomeCapacity, type DeltaState } from './deltaEngine';
+import { DELTA_ARENA_EVENTS, deltaArenaRival, DELTA_AXES, DELTA_EDITIONS, DELTA_PERKS, DELTA_PLANS, DELTA_TIER_MAX, DELTA_REVIEW_BATCH, DELTA_TOUR_FORMATS, canPlayChampion, deltaChapterCount, deltaCupObjective, deltaEliteUnlocked, deltaFrontier, deltaRival, deltaTourFeatured, deltaTourUnlocked, gearCost, gearLimit, incomeCapacity, type DeltaState } from './deltaEngine';
 export const DELTA_SAVE_KEY = 'padel_road_to_glory_experiment_delta_v1';
 export function serializeDelta(state: DeltaState): string {
   const payload = JSON.stringify(state);
@@ -23,12 +24,15 @@ export function deserializeDelta(raw: string): DeltaState | null {
     if (!ints.every(n => Number.isSafeInteger(n) && n >= 0) || s.wins > s.matchSeq ||
       s.cleared > 4 || s.titles > s.wins || s.cleared > s.titles || s.localWins > s.wins ||
       s.bankCents > incomeCapacity(s) || s.incomeRemainder >= 3600000 || s.gearLevel > gearLimit(s) ||
+      (s.clubFrame !== undefined && !isClubFrame(s.clubFrame)) ||
       s.xp > 1000000 || s.housing > 3 || s.seenChapters > deltaChapterCount(s) ||
       !Array.isArray(s.learned) || !s.learned.every(a => DELTA_AXES.includes(a)) ||
       (s.equipped !== null && !s.learned.includes(s.equipped)) ||
       (s.pending !== null && (s.pending.level !== s.gearLevel + 1 || s.pending.level > gearLimit(s) ||
         s.pending.costCents !== gearCost(s.gearLevel) || !Number.isSafeInteger(s.pending.remainingMs) ||
         s.pending.remainingMs <= 0 || s.pending.remainingMs > 30000)) ||
+      (s.queuedReviews !== undefined && (!s.study || !Number.isInteger(s.queuedReviews) ||
+        s.queuedReviews < 1 || s.queuedReviews >= DELTA_REVIEW_BATCH)) ||
       (s.study !== null && (!Number.isSafeInteger(s.study.remainingMs) || s.study.remainingMs <= 0 ||
         s.study.remainingMs > 150000 || !Number.isSafeInteger(s.study.xp) || s.study.xp < 12 ||
         s.study.xp > 40 || typeof s.study.paused !== 'boolean'))) return null;

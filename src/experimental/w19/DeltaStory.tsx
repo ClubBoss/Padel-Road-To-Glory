@@ -45,13 +45,14 @@ function ChapterScene({ index }: { index: number }) {
   </svg>;
 }
 
-export function DeltaStory({ chapters, seen, russian, active, onRead, openingAction, requested = false }: {
+export function DeltaStory({ chapters, seen, russian, active, onRead, openingAction, requested = false, compact = false }: {
   chapters: readonly Chapter[];
   seen: number;
   russian: boolean;
   active: boolean;
   onRead: () => void;
   openingAction?: ReactNode;
+  compact?: boolean;
   requested?: boolean;
 }) {
   const index = chapters.length - 1;
@@ -64,6 +65,25 @@ export function DeltaStory({ chapters, seen, russian, active, onRead, openingAct
   const quoteStart = narrative.search(/[“«"]/);
   const narration = quoteStart >= 0 ? narrative.slice(0, quoteStart).trim() : narrative;
   const dialogue = quoteStart >= 0 ? narrative.slice(quoteStart) : '';
+  if (compact) return (
+    <section data-testid="delta-story" className="masterclass-story rounded-lg p-2" aria-label={t('Career story','История карьеры')}>
+      {expanded && <details open={requested || undefined}>
+        <summary className="min-h-[44px] cursor-pointer py-2 text-sm font-bold text-[#f4c87a]">
+          {t(chapter.title,chapter.ruTitle)}
+        </summary>
+        <p className="mb-2 text-sm leading-relaxed text-[#fff0d8]">{narrative}</p>
+        <button type="button" data-testid="delta-story-read" className="min-h-[44px] rounded-lg padel-control px-3 text-sm font-bold"
+          disabled={!active} onClick={onRead}>{t('Continue / skip','Продолжить или пропустить')}</button>
+      </details>}
+      {chapters.length > Number(expanded) && <details>
+        <summary className="min-h-[44px] cursor-pointer py-2 text-sm font-bold">{t('Career journal','Дневник карьеры')}</summary>
+        {chapters.slice(0,chapters.length-Number(expanded)).map(entry=><details key={entry.title} className="px-2">
+          <summary className="min-h-[44px] cursor-pointer py-2 text-sm text-[#f4c87a]">{t(entry.title,entry.ruTitle)}</summary>
+          <p className="pb-2 text-sm leading-relaxed">{t(entry.text,entry.ruText)}</p>
+        </details>)}
+      </details>}
+    </section>
+  );
   return (
     <section data-testid="delta-story" aria-label={t('Career story', 'История карьеры')}
       className="masterclass-story rounded-lg p-2 flex flex-col gap-2">

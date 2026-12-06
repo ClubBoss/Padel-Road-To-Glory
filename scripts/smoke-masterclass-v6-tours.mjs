@@ -11,16 +11,18 @@ import {
 import { serializeDelta } from '../src/experimental/w19/deltaStorage.ts';
 import { applyEarnedPrize, enableLoot, lootState } from '../src/experimental/v8b/earnedLoot.ts';
 import { careerVariant } from '../src/experimental/v8c/variant.ts';
+import { earnedFrames, enableEarnedFrames, settleCareerAwards } from '../src/experimental/v9a/earnedFrames.ts';
+const v9a=process.env.V9A_TOURS==='1';
 const v8d=process.env.V8D_TOURS==='1';
 const v8c=process.env.V8C_TOURS==='1';
 const v8a=process.env.V8A_TOURS==='1';
-const variant=careerVariant(v8d?'?v8d=1':v8c?'?v8c=1':v8a?'?v8a=1':process.env.PADEL_LOOT_MODE?'?loot='+process.env.PADEL_LOOT_MODE:'');
+const variant=careerVariant(v9a?'?v9a=1&prep=auto&gear=earned':v8d?'?v8d=1':v8c?'?v8c=1':v8a?'?v8a=1':process.env.PADEL_LOOT_MODE?'?loot='+process.env.PADEL_LOOT_MODE:'');
 const mode=variant.mode;
 
 const require = createRequire(resolve(process.env.PADEL_BROWSER_ROOT ?? '.', 'package.json'));
 const { chromium } = require('playwright');
 const url = process.env.SMOKE_URL ?? 'http://127.0.0.1:4173';
-const out = v8d ? 'artifacts/masterclass-v8d/tours' : v8c ? 'artifacts/masterclass-v8c/tours' : v8a ? 'artifacts/masterclass-v8a/tours' : mode ? 'artifacts/masterclass-v8b/tours-'+mode : 'artifacts/masterclass-v6/tours';
+const out = v9a ? 'artifacts/masterclass-v9a/tours' : v8d ? 'artifacts/masterclass-v8d/tours' : v8c ? 'artifacts/masterclass-v8c/tours' : v8a ? 'artifacts/masterclass-v8a/tours' : mode ? 'artifacts/masterclass-v8b/tours-'+mode : 'artifacts/masterclass-v6/tours';
 const key = variant.key;
 const canonical = 'padel_road_to_glory_save_v1';
 const plans = { glass:'balanced', overhead:'net_pressure', precision:'patient_defense' };
@@ -32,7 +34,8 @@ await mkdir(out,{recursive:true});
 let fixture = createDelta(1765200000000);
 fixture = {...fixture, athlete:{...fixture.athlete,axes:{power:30,agility:30,control:30}}};
 if(mode)fixture=enableLoot(fixture,mode);
-for(let i=0;i<120 && fixture.cleared<4;i++) fixture=applyEarnedPrize(fixture,playDeltaMatch(fixture,canPlayChampion(fixture),'balanced'));
+if(v9a)fixture=enableEarnedFrames(fixture,'direct');
+for(let i=0;i<120 && fixture.cleared<4;i++) fixture=(v9a?settleCareerAwards:applyEarnedPrize)(fixture,playDeltaMatch(fixture,canPlayChampion(fixture),'balanced'));
 assert.equal(fixture.cleared,4);
 for(const event of DELTA_ARENA_EVENTS){
   for(let i=0;i<90&&!fixture.arenaMedals?.includes(event);i++){
@@ -146,7 +149,7 @@ try{
   await page.route(probe,route=>route.fulfill({body:'<!doctype html><title>Fixture setup</title>',contentType:'text/html'}));
   await page.goto(probe);
   await page.evaluate(({key,raw})=>localStorage.setItem(key,raw),{key,raw:serializeDelta(fixture)});
-  await page.goto(new URL(v8d?'/delta?v8d=1':v8c?'/delta?v8c=1':v8a?'/delta?v8a=1':'/delta'+(mode?'?loot='+mode:''),url).href,{waitUntil:'networkidle'});
+  await page.goto(new URL(v9a?'/delta?v9a=1&prep=auto&gear=earned':v8d?'/delta?v8d=1':v8c?'/delta?v8c=1':v8a?'/delta?v8a=1':'/delta'+(mode?'?loot='+mode:''),url).href,{waitUntil:'networkidle'});
   await page.getByTestId('w19-delta').waitFor();
   await tab('Workshop');
   for(const edition of ['placement','overhead']){
@@ -195,6 +198,7 @@ try{
   const completed=await read();
   assert.equal(completed.tour.eliteCompleted.mastery,1);
   assert.deepEqual(completed.tour.completed,{styles:1,mastery:1});
+  if(v9a) assert.deepEqual(earnedFrames(completed),earnedFrames(fixture));
   if(mode){assert.deepEqual(lootState(completed).prizes,lootState(fixture).prizes);report.checks.push('Normal and Elite repeated sporting rounds create no extra loot');}
   await page.getByRole('button',{name:/Replay last (win|defeat)/}).click();
   await page.getByRole('button',{name:'See result',exact:true}).click();

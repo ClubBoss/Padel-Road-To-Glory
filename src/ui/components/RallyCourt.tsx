@@ -1,3 +1,4 @@
+import type { RacketSpecs } from '../../core/types';
 import { useEffect, useMemo, useRef, type CSSProperties } from 'react';
 import type { CompetitionTier } from '../../core/match/competitionLadder';
 import type { MatchScoreEvent } from '../../core/match/contracts';
@@ -297,6 +298,7 @@ export function RallyCourt({
   tier = 'local',
   tensionLabel,
   deltaPresentation = false,
+  heroEquipment,
 }: {
   stroke?: RallyStroke;
   nextStroke?: RallyStroke;
@@ -321,6 +323,7 @@ export function RallyCourt({
   tier?: CompetitionTier;
   tensionLabel?: string;
   deltaPresentation?: boolean;
+  heroEquipment?: {racketStyle?: RacketSpecs['visualStyle']; championShirt?: boolean};
 }) {
   const Frame = deltaPresentation ? MasterclassAthlete : AthleteFrame;
   const venue = tier === 'champion' ? 'arena' : tier === 'regional' ? 'coastal' : 'municipal';
@@ -738,6 +741,7 @@ export function RallyCourt({
               {animate && a.active && (
                 <Frame
                   athlete={a.art}
+                  {...(a.pair === 'player_pair' && a.side === playerSide ? heroEquipment : undefined)}
                   pose="step"
                   scale={scale}
                   flip={flip}
@@ -747,6 +751,7 @@ export function RallyCourt({
               {animate && a.active && (
                 <Frame
                   athlete={a.art}
+                  {...(a.pair === 'player_pair' && a.side === playerSide ? heroEquipment : undefined)}
                   pose="reset"
                   scale={scale}
                   flip={flip}
@@ -755,6 +760,7 @@ export function RallyCourt({
               )}
               <Frame
                 athlete={a.art}
+                  {...(a.pair === 'player_pair' && a.side === playerSide ? heroEquipment : undefined)}
                 pose={a.pose}
                 scale={scale}
                 flip={flip}

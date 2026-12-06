@@ -1,0 +1,71 @@
+name: Masterclass V9A experiment
+on:
+  pull_request:
+    types: [opened, synchronize, reopened]
+    branches: [experiment/masterclass-v8d-player-experience]
+permissions:
+  contents: read
+concurrency:
+  group: v9a-evidence-${{ github.event.pull_request.number }}
+  cancel-in-progress: true
+jobs:
+  matrix-and-tours:
+    if: github.head_ref == 'experiment/masterclass-v9a-incremental-loot' && github.event.pull_request.head.repo.full_name == github.repository
+    runs-on: ubuntu-24.04
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.pull_request.head.sha }}
+          path: candidate
+      - uses: actions/checkout@v4
+        with:
+          ref: e45b0e3415218133379627ab6640258c7e7d5915
+          path: baseline
+      - uses: oven-sh/setup-bun@v2
+        with:
+          bun-version: 1.4.5
+      - name: Exact builds
+        run: |
+          for dir in candidate baseline; do (cd "$dir" && bun install --frozen-lockfile && bun run build); done
+      - name: Browser tooling
+        run: |
+          npm install --prefix "$RUNNER_TEMP/padel-browser" --no-save --no-package-lock playwright@1.51.1
+          node "$RUNNER_TEMP/padel-browser/node_modules/playwright/cli.js" install --with-deps chromium
+      - name: Fresh comparison matrix and Normal/Elite tour regression
+        working-directory: candidate
+        env:
+          SMOKE_URL: http://127.0.0.1:4173
+          V9A_BASELINE_URL: http://127.0.0.1:4174
+        run: |
+          export PADEL_BROWSER_ROOT="$RUNNER_TEMP/padel-browser"
+          bun run preview --host 127.0.0.1 --port 4173 > "$RUNNER_TEMP/v9a-preview.log" 2>&1 &
+          (cd ../baseline && bun run preview --host 127.0.0.1 --port 4174) > "$RUNNER_TEMP/v8d-preview.log" 2>&1 &
+          for i in $(seq 1 30); do curl -fsS "$SMOKE_URL" >/dev/null && curl -fsS "$V9A_BASELINE_URL" >/dev/null && break; sleep 1; done
+          bun scripts/smoke-masterclass-v9a.mjs
+          V9A_TOURS=1 bun scripts/smoke-masterclass-v6-tours.mjs
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: v9a-matched-browser-and-tours
+          path: candidate/artifacts/masterclass-v9a
+          if-no-files-found: error
+  economy:
+    if: github.head_ref == 'experiment/masterclass-v9a-incremental-loot' && github.event.pull_request.head.repo.full_name == github.repository
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.pull_request.head.sha }}
+      - uses: oven-sh/setup-bun@v2
+        with:
+          bun-version: 1.4.5
+      - run: bun install --frozen-lockfile
+      - run: bun scripts/masterclass-v9a-economy.mjs
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: v9a-economy
+          path: artifacts/masterclass-v9a/economy.json
+          if-no-files-found: error
