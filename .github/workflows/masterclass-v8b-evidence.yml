@@ -97,6 +97,13 @@ jobs:
           bun-version: 1.4.5
       - run: bun install --frozen-lockfile
       - run: bun scripts/w19-delta-benchmark.ts
+      - run: bun scripts/masterclass-v8b-balance.mjs
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: v8b-economy
+          path: artifacts/masterclass-v8b/balance.json
+          if-no-files-found: error
       - uses: actions/upload-artifact@v4
         if: always()
         with:
