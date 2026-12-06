@@ -342,7 +342,8 @@ export function DeltaView({ onBack, playerEntry = false }: { onBack: () => void;
         muted={muted} onToggleMute={() => setMuted(value => !value)}
         reducedMotion={window.matchMedia('(prefers-reduced-motion: reduce)').matches}
         athleteAxes={athleteAxes} rivalAxes={rivalAxes}
-        experimentalReceipt={!d && r ? { cashCents:r.cashCents - (lootState(state)?.prizes.find(p=>p.seq===state.matchSeq)?.spent ?? 0), xp:r.xp, celebration:r.advanced ? 'title' : r.arenaMastered ? 'mastery' : firstRecognition ? 'first' : undefined,
+        experimentalReceipt={!d && r ? { cashCents:r.cashCents - (lootState(state)?.prizes.find(p=>p.seq===state.matchSeq)?.spent ?? 0), xp:r.xp,
+          extra: mode ? <EarnedPrizePanel state={state} t={t} onChange={action} disabled={!active} latestOnly /> : undefined, celebration:r.advanced ? 'title' : r.arenaMastered ? 'mastery' : firstRecognition ? 'first' : undefined,
           detail:(r.arenaEvent && r.arenaMastered ? t('Mastery earned: ','Звание получено: ') + masteryLabel(r.arenaEvent) : r.arenaEvent && r.match.winner === 'player_pair' ? t('Cup won: ','Кубок завоёван: ') + cupName(r.arenaEvent) : r.advanced ? t('New circuit and higher contract unlocked!', 'Открыт следующий тур и повышен контракт!') :
             r.match.winner === 'player_pair' && state.wins === 1
               ? t('Your first continuing club contract is earned!', 'Вы заработали первый постоянный клубный контракт!')
@@ -374,7 +375,6 @@ export function DeltaView({ onBack, playerEntry = false }: { onBack: () => void;
           if (selected) void action(s => settleDeltaMatch(s, selected));
         } : undefined}
         onClose={() => { setReplay(false); setTab('court'); }} />
-      {!d && mode && <EarnedPrizePanel state={state} t={t} onChange={action} disabled={!active} latestOnly />}
     </div>;
   }
   return <div data-testid="w19-delta" className="min-h-[100dvh] max-w-[460px] mx-auto bg-[var(--padel-ink)] text-[var(--padel-paper)] flex flex-col gap-3 p-3">
@@ -403,8 +403,6 @@ export function DeltaView({ onBack, playerEntry = false }: { onBack: () => void;
         <div className="flex items-start justify-between gap-2"><span>{earnedCue.text}</span><button type="button" className="min-h-[44px] min-w-[44px] text-sm" aria-label={t('Dismiss reward message','Закрыть сообщение о награде')} onClick={()=>setEarnedCue(null)}>×</button></div>
       </MasterclassRewardFeedback>
     </div>}
-    {mode && preview === null && tab === 'home' && <EarnedPrizePanel state={state} t={t} onChange={action} disabled={!active} />}
-    {mode && preview === null && (tab === 'workshop' || tab === 'athlete') && <LootIdentity state={state} t={t} onChange={action} disabled={!active} kit={kit} />}
     {tab === 'court' && <section className={playerEntry ? "flex flex-col gap-3" : panel}>
       <DeltaLocation art={'/assets/w13/' + venue + '-training.png'} venue={venue} title={t('Match day', 'Матчевый день')}
         detail={t('Doubles court', 'Парный корт')} kit={kit} pose="ready" />
@@ -572,6 +570,7 @@ export function DeltaView({ onBack, playerEntry = false }: { onBack: () => void;
       {playerEntry ? <MasterclassGoalRibbon label={t('Current goal','Текущая цель')}>{displayedGoal}</MasterclassGoalRibbon> :
         <p className="text-sm text-[#F7D496]" data-testid="delta-next-goal">{displayedGoal}</p>}
       {!openingStory && storyView}
+      {mode && preview === null && <details className="rounded-lg padel-inset p-2"><summary className="min-h-[44px] flex items-center cursor-pointer font-semibold text-sm">{t('Sporting prizes','Спортивные награды')} · {lootState(state)?.prizes.length ?? 0}</summary><EarnedPrizePanel state={state} t={t} onChange={action} disabled={!active}/></details>}
       {playerEntry && state.wins > 0 && buyReady && !state.draft && <button className={button} onClick={() => setTab('workshop')}>{t('Tune your racket','Улучшить ракетку')} · {money(nextGearCost)}</button>}
       {playerEntry && state.wins > 0 && <div data-testid="delta-title-trail" className="rounded-lg padel-inset p-2">
         <div className="flex items-center justify-between gap-2"><strong>{t('Trophy shelf','Полка трофеев')}</strong><span className="text-xs">{state.titles} {t('titles','титулов')}</span></div>
@@ -600,6 +599,7 @@ export function DeltaView({ onBack, playerEntry = false }: { onBack: () => void;
       <DeltaLocation art={'/assets/w13/' + venue + '-training.png'} venue={venue} drill={!state.draft ? state.training?.axis : undefined} title={state.athlete.athleteName}
         detail={state.training ? t('Court drill','Тренировка на корте') : t('Player development','Подготовка спортсмена')}
         kit={kit} pose={state.training && !state.draft ? state.training.axis === 'agility' ? 'run' : state.training.axis === 'power' ? 'ready' : 'swing' : 'ready'} />
+      {mode && preview === null && <LootIdentity state={state} t={t} onChange={action} disabled={!active} kit={kit}/>}
       {partner && <div className="flex items-center gap-2 text-sm"><NpcPortrait portraitKey={partner.portraitKey} alt="" size={36} />
         <p>{t('Playing with','Играет с')} {partner.name}<br /><span className="text-xs text-[var(--padel-muted)]">{partner.strengths[0]}</span></p></div>}
       <div data-testid="v7-athlete-identity" className="rounded-lg padel-inset p-2 text-sm">
