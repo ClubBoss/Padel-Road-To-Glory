@@ -167,7 +167,7 @@ export function PracticeMatchView({
   onClose: () => void;
   receipt?: CareerMatchReceipt;
   cupReceipt?: CupReceipt;
-  experimentalReceipt?: { cashCents: number; xp: number; detail: string; celebration?: DeltaCelebration; extra?: ReactNode };
+  experimentalReceipt?: { cashCents: number; xp: number; detail: string; celebration?: DeltaCelebration; extra?: ReactNode; compact?: boolean };
   presentationTier?: CompetitionTier;
   fixturePreview?: string;
   onTactic?: (plan: MatchPlan) => boolean | number | Promise<boolean | number>;
@@ -970,6 +970,27 @@ export function PracticeMatchView({
             </MasterclassRewardFeedback>
           )}
 
+          {nextStep && experimentalReceipt?.compact && (
+            <button
+              type="button"
+              data-testid="post-match-next-step"
+              onClick={nextStep.onAction}
+              className={`mt-3 w-full min-h-[50px] rounded-xl border px-3.5 py-2.5 text-left flex items-center justify-between gap-2 transition-colors ${
+                nextStep.tone === 'emerald'
+                  ? 'bg-[#173028] hover:bg-[#1E3D33] border-[#62BF94]/55 text-[#FFF1DD]'
+                  : nextStep.tone === 'gold'
+                    ? 'bg-[#2a2214] hover:bg-[#362c1a] border-[var(--padel-sand)]/60 text-[#FFF1DD]'
+                    : 'bg-[#1a2930] hover:bg-[#22353d] border-[var(--padel-sand)]/45 text-[#FFF1DD]'
+              }`}
+            >
+              <span className="min-w-0">
+                <span className="block text-xs font-bold break-words">{nextStep.label}</span>
+                <span className="block text-[11px] text-[#D4C9BC] break-words">{nextStep.detail}</span>
+              </span>
+              <ArrowRight className="w-4 h-4 text-[var(--padel-sand)] shrink-0" aria-hidden="true" />
+            </button>
+          )}
+
           {experimentalReceipt?.extra}
 
           {receipt?.contractReward && (
@@ -1084,7 +1105,7 @@ export function PracticeMatchView({
               : t('Free club practice — no cash, XP or rating changed.','Бесплатная практика — деньги, опыт и рейтинг не изменились.')}
           </p>
 
-          {nextStep && (
+          {nextStep && !experimentalReceipt?.compact && (
             <button
               type="button"
               data-testid="post-match-next-step"

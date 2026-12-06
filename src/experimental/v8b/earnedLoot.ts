@@ -1,10 +1,10 @@
 import { DELTA_TIER_ENTRY_CENTS, improveDeltaEdition, type DeltaEdition, type DeltaState } from '../w19/deltaEngine';
 import { deserializeDelta } from '../w19/deltaStorage';
 
-export type LootMode = 'direct' | 'bag';
+export type LootMode = 'direct' | 'bag' | 'choice';
 export type PrizeId = 'first-win' | 'title-1' | 'title-2' | 'title-3' | 'title-4';
 export type PrizeItem = 'club-pin' | 'champion-shirt' | DeltaEdition;
-export interface Prize { id: PrizeId; seq: number; item: PrizeItem; cashRetained: number; spent: number; opened: boolean }
+export interface Prize { id: PrizeId; seq: number; item: PrizeItem; cashRetained: number; spent: number; opened: boolean; choice?: 'pending' | 'cash' | 'gear' }
 export interface LootState { version: 1; mode: LootMode; prizes: Prize[]; championShirt: boolean }
 type LootCareer = DeltaState & { v8b?: LootState };
 export const PRIZE_CATALOG = {
@@ -43,16 +43,30 @@ export function applyEarnedPrize(before: DeltaState, after: DeltaState): DeltaSt
   const item = prizeItem(id, before.athlete.createdAtMs);
   let next = after;
   let spent = 0, cashRetained = 0;
+  let choice: Prize['choice'];
   if (isFrame(item)) {
     if (after.cleared < 2 || after.last.cashCents < DELTA_TIER_ENTRY_CENTS) return after;
-    if (after.workshop?.[item] !== undefined) cashRetained = DELTA_TIER_ENTRY_CENTS;
+    if (after.workshop?.[item] !== undefined) { cashRetained = DELTA_TIER_ENTRY_CENTS; if (l.mode === 'choice') choice = 'cash'; }
+    else if (l.mode === 'choice') { cashRetained = DELTA_TIER_ENTRY_CENTS; choice = 'pending'; }
     else {
       next = improveDeltaEdition(after, item);
       if (next === after) return after;
       spent = DELTA_TIER_ENTRY_CENTS;
     }
   }
-  return withLoot(next, { ...l, prizes: [...l.prizes, { id, seq: after.matchSeq, item, spent, cashRetained, opened: l.mode === 'direct' }] });
+  return withLoot(next, { ...l, prizes: [...l.prizes, { id, seq: after.matchSeq, item, spent, cashRetained, opened: l.mode !== 'bag', ...(choice ? { choice } : {}) }] });
+}
+/** Full cash is credited at match settlement. An optional one-time offer exchanges existing cash at the normal workshop price; it never mints cash or gear. */
+export function resolvePrizeChoice(s: DeltaState, id: PrizeId, selection: 'cash' | 'gear'): DeltaState {
+  const l = lootState(s);
+  const p = l?.prizes.find(p => p.id === id);
+  if (!l || l.mode !== 'choice' || !p || p.choice !== 'pending' || !isFrame(p.item)) return s;
+  const item = p.item;
+  const gear = selection === 'gear' && s.workshop?.[item] === undefined;
+  if (gear && s.draft) return s;
+  const next = gear ? improveDeltaEdition(s, item) : s;
+  if (gear && next === s) return s;
+  return withLoot(next, { ...l, prizes: l.prizes.map(x => x.id === id ? { ...x, choice: gear ? 'gear' : 'cash', spent: gear ? DELTA_TIER_ENTRY_CENTS : 0, cashRetained: gear ? 0 : DELTA_TIER_ENTRY_CENTS } : x) });
 }
 export function openPrize(s: DeltaState, id: PrizeId): DeltaState {
   const l = lootState(s);
@@ -75,10 +89,13 @@ export function deserializeLoot(raw: string, mode: LootMode): DeltaState | null 
   if (l.prizes.length > expected.length || new Set(l.prizes.map(p => p.id)).size !== l.prizes.length) return null;
   if (!l.prizes.every((p, i) => p && expected.includes(p.id) && p.item === prizeItem(p.id, s.athlete.createdAtMs) &&
       Number.isSafeInteger(p.seq) && p.seq > (i ? l.prizes[i - 1]!.seq : 0) && p.seq <= s.matchSeq &&
-      typeof p.opened === 'boolean' && (mode !== 'direct' || p.opened) &&
-      (isFrame(p.item) ? (s.workshop?.[p.item] !== undefined && p.spent + p.cashRetained === DELTA_TIER_ENTRY_CENTS &&
-        [0, DELTA_TIER_ENTRY_CENTS].includes(p.spent) && [0, DELTA_TIER_ENTRY_CENTS].includes(p.cashRetained))
-        : p.spent === 0 && p.cashRetained === 0))) return null;
+      typeof p.opened === 'boolean' && (mode === 'bag' || p.opened) &&
+      (isFrame(p.item) ? (mode === 'choice' ?
+        ((p.choice === 'pending' || p.choice === 'cash') && p.spent === 0 && p.cashRetained === DELTA_TIER_ENTRY_CENTS ||
+          p.choice === 'gear' && s.workshop?.[p.item] !== undefined && p.spent === DELTA_TIER_ENTRY_CENTS && p.cashRetained === 0) :
+        (p.choice === undefined && s.workshop?.[p.item] !== undefined && p.spent + p.cashRetained === DELTA_TIER_ENTRY_CENTS &&
+        [0, DELTA_TIER_ENTRY_CENTS].includes(p.spent) && [0, DELTA_TIER_ENTRY_CENTS].includes(p.cashRetained)))
+        : p.choice === undefined && p.spent === 0 && p.cashRetained === 0))) return null;
   if (l.championShirt && !l.prizes.some(p => p.item === 'champion-shirt')) return null;
   return s;
 }
