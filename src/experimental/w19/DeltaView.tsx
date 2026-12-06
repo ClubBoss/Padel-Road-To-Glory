@@ -405,7 +405,7 @@ export function DeltaView({ onBack, playerEntry = false }: { onBack: () => void;
     </div>}
     {tab === 'court' && <section className={playerEntry ? "flex flex-col gap-3" : panel}>
       <DeltaLocation art={'/assets/w13/' + venue + '-training.png'} venue={venue} title={t('Match day', 'Матчевый день')}
-        detail={t('Doubles court', 'Парный корт')} kit={kit} pose="ready" />
+        detail={t('Doubles court', 'Парный корт')} kit={kit} pose="ready" racketStyle={mode && preview === null ? EQUIPMENT_CATALOG[state.athlete.equippedItems.racket]?.racketSpecs?.visualStyle : undefined} championShirt={mode && preview === null ? lootState(state)?.championShirt : undefined} />
       <p className="text-sm text-[#F7D496]">{displayedGoal}</p>
       <p data-testid="delta-frontier" className="text-xs text-[#62BF94]">{russian ? ['1 · Муниципальный клуб','2 · Региональный тур','3 · Прибрежный мастерс','4 · Арена чемпионов'][frontier.index] : frontier.name} - {state.titles} {t('titles','титулов')}</p>
       {playerEntry && matchPartner && <div className="flex items-center gap-2 border-b border-white/15 pb-2">
@@ -598,7 +598,9 @@ export function DeltaView({ onBack, playerEntry = false }: { onBack: () => void;
     {tab === 'athlete' && <section className={playerEntry ? "flex flex-col gap-3" : panel}>
       <DeltaLocation art={'/assets/w13/' + venue + '-training.png'} venue={venue} drill={!state.draft ? state.training?.axis : undefined} title={state.athlete.athleteName}
         detail={state.training ? t('Court drill','Тренировка на корте') : t('Player development','Подготовка спортсмена')}
-        kit={kit} pose={state.training && !state.draft ? state.training.axis === 'agility' ? 'run' : state.training.axis === 'power' ? 'ready' : 'swing' : 'ready'} />
+        kit={kit} pose={state.training && !state.draft ? state.training.axis === 'agility' ? 'run' : state.training.axis === 'power' ? 'ready' : 'swing' : 'ready'}
+        racketStyle={mode && preview === null ? EQUIPMENT_CATALOG[state.athlete.equippedItems.racket]?.racketSpecs?.visualStyle : undefined}
+        championShirt={mode && preview === null ? lootState(state)?.championShirt : undefined} />
       {mode && preview === null && <LootIdentity state={state} t={t} onChange={action} disabled={!active} kit={kit}/>}
       {partner && <div className="flex items-center gap-2 text-sm"><NpcPortrait portraitKey={partner.portraitKey} alt="" size={36} />
         <p>{t('Playing with','Играет с')} {partner.name}<br /><span className="text-xs text-[var(--padel-muted)]">{partner.strengths[0]}</span></p></div>}
@@ -714,7 +716,7 @@ export function DeltaView({ onBack, playerEntry = false }: { onBack: () => void;
           onClick={() => action(s => buyDeltaCoaching(s, axis))}>{axisName(axis)} · {money(DELTA_COACH_COST_CENTS)}</button>)}
       </div>}
     </section>}
-    {playerEntry && <a className={button + ' self-end text-center'} href={russian ? '/delta' : '/delta?lang=ru'} hrefLang={russian ? 'en' : 'ru'}>{russian ? 'English' : 'Русский'}</a>}
+    {playerEntry && <a className={button + ' self-end text-center'} href={mode ? `/delta?loot=${mode}${russian ? '' : '&lang=ru'}` : russian ? '/delta' : '/delta?lang=ru'} hrefLang={russian ? 'en' : 'ru'}>{russian ? 'English' : 'Русский'}</a>}
     {!playerEntry && <details className="rounded-lg padel-inset px-3 py-1" open={preview !== null || undefined}>
       <summary className="min-h-[44px] flex items-center cursor-pointer text-xs font-semibold">Owner previews</summary>
       <label className="text-xs" htmlFor="delta-scenario">Owner preview</label>
