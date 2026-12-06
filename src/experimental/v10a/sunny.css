@@ -153,3 +153,159 @@ body:has([data-v10a]) { background: #e5dcc9; color-scheme: light; }
 @media (prefers-reduced-motion:reduce) {
   [data-v10a] .sunny-reward[data-revealed="true"] .sunny-reward-art { animation:none; }
 }
+
+/* V10.A2: a scene-first career composition, not a new gameplay layer.
+   The existing V10.A route never matches these selectors. */
+[data-v10a2][data-journey-tab] {
+  padding-bottom: max(76px, calc(66px + env(safe-area-inset-bottom)));
+}
+[data-v10a2] .journey-stage {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  background: var(--padel-panel);
+  border: 1px solid var(--padel-line);
+  border-radius: 16px;
+  overflow: clip;
+}
+[data-v10a2] .journey-stage .masterclass-location {
+  border-radius: 0;
+  box-shadow: none;
+  aspect-ratio: 16/9;
+}
+[data-v10a2] .journey-home-stage [data-testid="masterclass-location-athlete"] {
+  height: 72%;
+  right: 30% !important;
+}
+[data-v10a2] .journey-home-stage .masterclass-location-caption {
+  max-width: 55%;
+  font-size: .8rem;
+}
+[data-v10a2] .journey-home-stage .sunny-objective,
+[data-v10a2] .journey-court-stage .sunny-matchday {
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+  padding: .8rem;
+}
+[data-v10a2] .journey-court-stage .masterclass-location {
+  aspect-ratio: 17/7;
+}
+[data-v10a2] .journey-kit-link,
+[data-v10a2] .journey-preparation > summary {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  align-items: center;
+  text-align: left;
+  gap: .55rem;
+  padding: .5rem .75rem;
+  min-height: 48px;
+  color: var(--padel-paper);
+}
+[data-v10a2] .journey-kit-link {
+  border: 0;
+  border-top: 1px solid var(--padel-line);
+  border-radius: 0;
+  width: 100%;
+}
+[data-v10a2] :is(.journey-kit-link, .journey-preparation > summary) small {
+  display: block;
+  color: var(--padel-muted);
+  line-height: 1.25;
+  font-size: .75rem;
+}
+[data-v10a2] .journey-preparation {
+  border: 1px solid var(--padel-line);
+  background: var(--padel-panel);
+  border-radius: 12px;
+}
+[data-v10a2] .journey-preparation > summary {
+  cursor: pointer;
+  list-style: none;
+}
+[data-v10a2] .journey-preparation > summary::-webkit-details-marker { display: none; }
+[data-v10a2] .journey-preparation > summary::after {
+  content: "+";
+  font-size: 1.25rem;
+  font-weight: 700;
+}
+[data-v10a2] .journey-preparation[open] > summary::after { content: "−"; }
+[data-v10a2] .journey-preparation[open] > summary { border-bottom: 1px solid var(--padel-line); }
+[data-v10a2] .journey-preparation > #sunny-preparation { padding: .35rem; }
+[data-v10a2][data-journey-tab] .sunny-nav {
+  position: fixed;
+  top: auto;
+  bottom: 0;
+  left: 50%;
+  transform: translateX(-50%);
+  width: min(100%, 540px);
+  border-radius: 13px 13px 0 0;
+  padding: 4px 4px max(4px, env(safe-area-inset-bottom));
+  z-index: 20;
+}
+[data-v10a2] :is(button, summary, a, #sunny-kit, #sunny-preparation) {
+  scroll-margin-bottom: 80px;
+}
+[data-v10a2] .sunny-athlete .masterclass-location {
+  aspect-ratio: 16/9;
+}
+[data-v10a2] .sunny-athlete [data-testid="masterclass-location-athlete"] {
+  height: 75%;
+  right: 17% !important;
+}
+@media (max-width: 359px) {
+  [data-v10a2] .journey-stage .sunny-objective,
+  [data-v10a2] .journey-stage .sunny-matchday { padding: .55rem; }
+  [data-v10a2] .journey-home-stage .masterclass-location-caption h2 { font-size: 1rem; }
+}
+@media (prefers-reduced-motion: reduce) {
+  [data-v10a2] .journey-stage *, [data-v10a2] .journey-kit-link {
+    transition: none !important;
+  }
+}
+
+/* A reaction stage is not an extra payout or an extra interaction. */
+[data-v10a2] .sunny-result-scene {
+  width: 144px;
+  max-width: 40%;
+  align-self: center;
+}
+[data-v10a2] .sunny-reward-art {
+  width: 80px;
+  height: 80px;
+}
+[data-v10a2] .sunny-reward-art > svg {
+  width: 76px;
+  height: 76px;
+  max-width: 100%;
+  max-height: 100%;
+}
+[data-v10a2] .sunny-item > svg {
+  width: 88px;
+  height: 88px;
+  max-width: 100%;
+}
+[data-v10a2] .journey-kit-link:focus-visible {
+  outline-offset: -3px;
+}
+html:has([data-v10a2][data-journey-tab]) {
+  scroll-padding-bottom: 82px;
+}
+@media (min-width: 420px) and (min-height: 880px) {
+  [data-v10a2] .sunny-result-hero {
+    flex-direction: column-reverse;
+    align-items: stretch;
+  }
+  [data-v10a2] .sunny-result-scene {
+    width: 100%;
+    max-width: 100%;
+    height: 104px;
+    background: #233e40;
+  }
+  [data-v10a2] .sunny-result-scene[data-outcome="loss"] { background: #3c343b; }
+}
+@media (max-width: 359px) {
+  [data-v10a2] .sunny-reward-art { width: 58px; height: 58px; }
+  [data-v10a2] .sunny-result-scene { max-width: 34%; }
+  [data-v10a2] .sunny-item > svg { width: 68px; height: 68px; }
+}

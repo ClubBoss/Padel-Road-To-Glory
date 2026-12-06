@@ -1,0 +1,62 @@
+name: Masterclass V10A2 experience challenger
+on:
+  pull_request:
+    types: [opened, synchronize, reopened]
+    branches: [experiment/masterclass-v10a-visual-ux]
+permissions:
+  contents: read
+concurrency:
+  group: v10a2-evidence-${{ github.event.pull_request.number }}
+  cancel-in-progress: true
+jobs:
+  matched-visual-career:
+    if: github.head_ref == 'experiment/masterclass-v10a2-experience-challenger' && github.event.pull_request.head.repo.full_name == github.repository
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.pull_request.head.sha }}
+          path: candidate
+      - uses: actions/checkout@v4
+        with:
+          ref: 4955c12477b0ec1f6a6da3e2f6b2e71bfc49c30f
+          path: baseline
+      - uses: oven-sh/setup-bun@v2
+        with:
+          bun-version: 1.4.5
+      - name: Exact production builds
+        run: |
+          for dir in candidate baseline; do (cd "$dir" && bun install --frozen-lockfile && bun run build); done
+      - name: Verify inherited checks and exact economy parity
+        run: |
+          (cd candidate && bun run typecheck && bun run lint && bun run test && bun run balance:sim > "$RUNNER_TEMP/candidate-balance.txt")
+          (cd baseline && bun run balance:sim > "$RUNNER_TEMP/baseline-balance.txt")
+          cmp "$RUNNER_TEMP/candidate-balance.txt" "$RUNNER_TEMP/baseline-balance.txt"
+      - name: Browser tooling
+        run: |
+          npm install --prefix "$RUNNER_TEMP/padel-browser" --no-save --no-package-lock playwright@1.51.1
+          node "$RUNNER_TEMP/padel-browser/node_modules/playwright/cli.js" install --with-deps chromium
+      - name: Matched career, rewards and accessibility
+        working-directory: candidate
+        env:
+          V10A_CHALLENGER: '1'
+          SMOKE_URL: http://127.0.0.1:4173
+          V10A_BASELINE_URL: http://127.0.0.1:4174
+        run: |
+          export PADEL_BROWSER_ROOT="$RUNNER_TEMP/padel-browser"
+          bun run preview --host 127.0.0.1 --port 4173 > "$RUNNER_TEMP/v10a-preview.log" 2>&1 &
+          (cd ../baseline && bun run preview --host 127.0.0.1 --port 4174) > "$RUNNER_TEMP/v9a-preview.log" 2>&1 &
+          for i in $(seq 1 30); do curl -fsS "$SMOKE_URL" >/dev/null && curl -fsS "$V10A_BASELINE_URL" >/dev/null && break; sleep 1; done
+          bun scripts/smoke-masterclass-v10a.mjs
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: v10a2-matched-visual-career
+          path: candidate/artifacts/masterclass-v10a2
+          if-no-files-found: error
+      - uses: actions/upload-artifact@v4
+        with:
+          name: v10a2-production-build
+          path: candidate/dist
+          if-no-files-found: error
