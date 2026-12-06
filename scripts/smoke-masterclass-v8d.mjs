@@ -250,6 +250,22 @@ async function decisiveAndClose() {
         report.checks.push({route:expected+' defeat fixture',score:state.last.match.finalScore,ctaBottom:await checkFold(c)});
       }
       await shot(c.page,label+'-'+expected+'-loss',true);
+      if (label === 'after') {
+        await c.page.getByTestId('post-match-next-step').click();
+        const prep = c.page.getByTestId('delta-comeback-prep');
+        await prep.waitFor();
+        assert.equal(await c.page.getByTestId('delta-comeback-drill').count(),0);
+        const focus = (await prep.getByText(/^Suggested focus/).innerText()).split(': ')[1].toLowerCase();
+        assert.equal(await c.page.getByTestId('v8a-focus-'+focus).getAttribute('aria-pressed'),'true');
+        const chosen = focus === 'power' ? 'agility' : 'power';
+        await c.page.getByTestId('v8a-focus-'+chosen).click();
+        await c.page.getByText(/Your chosen development focus is/).waitFor();
+        assert.equal((await c.read()).xp,state.xp);
+        await c.page.getByTestId('delta-comeback-review').click();
+        await button(c.page,'Open film review at home').click();
+        assert.ok(await c.page.getByTestId('delta-study').isVisible());
+        await shot(c.page,'after-'+expected+'-focused-preparation');
+      }
       await c.context.close();
     }
   }
@@ -344,6 +360,15 @@ try {
     await c.page.evaluate(()=>document.documentElement.style.fontSize='125%');
     for (const [tab,name] of [['Дом','home'],['Мастерская','workshop'],['Спортсмен','athlete']]) {
       await c.tab(tab); await fit(c.page); await shot(c.page,'after-ru-'+name+'-'+width,true);
+    }
+    if (width === 393 || width === 430) {
+      await c.tab('Корт');
+      await c.page.getByTestId('delta-play').click();
+      await button(c.page,'Показать итог').click();
+      await c.page.getByTestId('delta-receipt').waitFor();
+      await fit(c.page);
+      await checkFold(c);
+      await shot(c.page,'after-ru-result-'+width);
     }
     await c.context.close();
   }

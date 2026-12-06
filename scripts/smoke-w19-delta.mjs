@@ -141,7 +141,11 @@ try {
     await tab('Athlete');
     for(const axis of ['control','agility','power']){
       const upgrade=page.getByTestId('delta-axis-'+axis);
-      if(await upgrade.isEnabled())await upgrade.click();
+      if(await upgrade.isEnabled()){
+        const before = await read();
+        await upgrade.click();
+        await page.waitForFunction(({key,xp})=>JSON.parse(JSON.parse(localStorage.getItem(key)).payload).xp<xp,{key:deltaKey,xp:before.xp});
+      }
     }
     await tab('Court');
     const champ=page.getByTestId('delta-champion');
@@ -194,7 +198,11 @@ try {
     await tab('Athlete');
     for(const axis of ['control','agility','power']){
       const upgrade=page.getByTestId('delta-axis-'+axis);
-      if(await upgrade.isEnabled())await upgrade.click();
+      if(await upgrade.isEnabled()){
+        const before = await read();
+        await upgrade.click();
+        await page.waitForFunction(({key,xp})=>JSON.parse(JSON.parse(localStorage.getItem(key)).payload).xp<xp,{key:deltaKey,xp:before.xp});
+      }
     }
     await tab('Court');
     const champ=page.getByTestId('delta-champion');
@@ -473,9 +481,10 @@ try {
     await veteran.getByTestId('delta-carbon-compare-overhead').getByText(/Относительно текущей ракетки/).waitFor();
     await veteran.screenshot({path:out+'/player-veteran-workshop-ru.png',fullPage:true,animations:'disabled'});
     await veteran.getByRole('button',{name:'Спортсмен',exact:true}).click();
-    await veteran.getByRole('heading',{name:'Мастерство приёмов',exact:true}).waitFor();
+    await veteran.getByTestId('v7-technique-development').locator('summary').getByText('Мастерство приёмов',{exact:true}).click();
     assert.equal(await veteran.getByTestId('v7-technique-development').count(),1);
     assert.equal(await veteran.getByTestId('v7-equip-control').count(),1);
+    await veteran.getByText('Напарник и сторона корта',{exact:true}).click();
     await veteran.getByRole('heading',{name:'Найти напарника',exact:true}).waitFor();
     await veteran.setViewportSize({width:320,height:568});
     assert.equal(await veteran.evaluate(()=>document.documentElement.scrollWidth>innerWidth+1),false,'Russian veteran controls fit 320px');

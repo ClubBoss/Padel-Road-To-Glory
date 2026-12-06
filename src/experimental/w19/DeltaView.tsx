@@ -412,7 +412,9 @@ export function DeltaView({ onBack, playerEntry = false }: { onBack: () => void;
           detail: r?.advanced ? displayedGoal : firstRecognition ? t('Elena is waiting with news of your club contract.','Елена ждёт с новостями о клубном контракте.') : buyReady ? t('Tune your racket','Настройте ракетку') : displayedGoal,
           tone: r?.advanced ? 'gold' : 'emerald',
           onAction: () => {
-            setStoryRequested(Boolean(r?.advanced || firstRecognition));
+            const opensStory = Boolean(r?.advanced || firstRecognition);
+            setStoryRequested(opensStory);
+            if (opensStory) setEarnedCue(null);
             setReplay(false);
             setTab(r?.advanced || firstRecognition ? 'home' : buyReady ? 'workshop' : 'court');
           },
@@ -540,7 +542,7 @@ export function DeltaView({ onBack, playerEntry = false }: { onBack: () => void;
           </details>
         </>}
       {state.trialPartner && <p className="text-sm text-[#62BF94]">{t('Your next club set is a doubles trial with ','Следующий клубный сет — пробная пара с ')}{PARTNERS_CATALOG[state.trialPartner]?.name}.</p>}
-      {state.last && !state.draft && <button className={button} onClick={() => setReplay(true)}>{state.last.match.winner === 'player_pair' ? t('Replay last win','Повтор победы') : t('Replay last defeat','Повтор поражения')}</button>}
+      {state.last && !state.draft && <button className={button} onClick={() => { setResumeAtChangeover(false); setReplay(true); }}>{state.last.match.winner === 'player_pair' ? t('Replay last win','Повтор победы') : t('Replay last defeat','Повтор поражения')}</button>}
     </section>}
     {tab === 'workshop' && <section className={playerEntry ? "flex flex-col gap-3" : panel}>
       <DeltaLocation art="/assets/w13/pro-shop.png" workshopLevel={state.gearLevel} workshopTuning={state.workshop?.active === 'placement' ? state.workshop.placement : state.workshop?.active === 'overhead' ? state.workshop.overhead : undefined} workshopEdition={state.workshop?.active ?? 'original'} fitting={Boolean(state.pending)} title={t('Racket workshop','Мастерская ракеток')}
@@ -690,13 +692,13 @@ export function DeltaView({ onBack, playerEntry = false }: { onBack: () => void;
       {partner && <div className="flex items-center gap-2 text-sm"><NpcPortrait portraitKey={partner.portraitKey} alt="" size={36} />
         <p>{t('Playing with','Играет с')} {partner.name}<br /><span className="text-xs text-[var(--padel-muted)]">{partner.strengths[0]}</span></p></div>}
       <div data-testid="v7-athlete-identity" className="rounded-lg padel-inset p-2 text-sm">
-        <strong>{t('Your sporting identity','Ваш игровой стиль')}</strong>
+        <strong>{t('Trained attribute focus','Акцент тренировок')}</strong>
         <p className="text-[#F7D496]">{(() => {
           const sorted = [...DELTA_AXES].sort((a,b)=>state.athlete.axes[b]-state.athlete.axes[a]);
           return state.athlete.axes[sorted[0]!] - state.athlete.axes[sorted[1]!] < 2 ? t('All-court hybrid','Универсал') :
             sorted[0] === 'power' ? t('Overhead attacker','Атакующий') : sorted[0] === 'agility' ? t('Glass defender','Защитник у стекла') : t('Placement tactician','Тактик точности');
         })()}</p>
-        <p className="text-xs">{t('Power: overhead finishing. Agility: glass recovery. Control: placement, lobs and fewer errors. A clear agility lead helps against power at the glass; a control lead exploits favorable return setups. Your partner and racket change the effective balance.','Сила: завершение сверху. Ловкость: возврат от стекла. Контроль: точность, свечи и меньше ошибок. Явное преимущество ловкости помогает против силы у стекла; преимущество контроля — при удачной подготовке розыгрыша. Напарник и ракетка меняют баланс.')}</p>
+        <p className="text-xs">{t('Power helps finish overhead. Agility helps cover the court. Control helps place the ball.','Сила помогает завершать сверху. Ловкость помогает двигаться по корту. Контроль помогает направлять мяч.')}</p>
       </div>
       {(() => {
         const manual = <>

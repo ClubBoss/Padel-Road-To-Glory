@@ -158,6 +158,7 @@ export function PracticeMatchView({
   onSparRematch,
   nextStep,
   careerPlayback,
+  competitivePending,
   careerFeedback,
   careerStyle,
   resumeAtChangeover = false,
@@ -183,6 +184,7 @@ export function PracticeMatchView({
   onSparRematch?: () => void;
   nextStep?: PostMatchNextStep;
   careerPlayback?: 'pending' | 'saved' | 'blocked';
+  competitivePending?: boolean;
   careerFeedback?: ReactNode;
   careerStyle?: string;
   resumeAtChangeover?: boolean;
@@ -517,7 +519,7 @@ export function PracticeMatchView({
             <p>
               {t('Short set with golden points and a tiebreak at 4–4. Key points shows selected rallies and counts every point in the score.',
                 'Короткий сет с решающими очками и тай-брейком при 4:4. Режим ключевых очков показывает избранные розыгрыши, сохраняя полный счёт.')}
-              {!careerPlayback && !receipt && !cupReceipt && !experimentalReceipt &&
+              {!careerPlayback && !competitivePending && !receipt && !cupReceipt && !experimentalReceipt &&
                 ' ' + t('No career rewards.','Без карьерных наград.')}
             </p>
           </details>
@@ -609,7 +611,9 @@ export function PracticeMatchView({
                 data-testid="changeover-rival-hint"
               >
                 <strong className="text-[#F7D496]">{careerStyle ?? rivalProfile.styleLabel}:</strong>{' '}
-                {locale === 'ru' ? t('Suggested plan: ','Совет: ') + planMeta(rivalProfile.recommendedPlan).title : rivalProfile.counterHint}
+                {careerPlayback || locale === 'ru'
+                  ? t('Suggested plan: ','Рекомендуемая тактика: ') + planMeta(rivalProfile.recommendedPlan).title
+                  : rivalProfile.counterHint}
               </p>
             )}
           </div>
@@ -1064,7 +1068,7 @@ export function PracticeMatchView({
               {t('Winners','Виннеры')}
             </div>
             <div className="rounded-lg padel-inset p-2 border">
-              <strong className="block text-lg font-mono-nums text-[#7AB8EC]">
+              <strong className="block text-lg font-mono-nums text-[var(--padel-muted)]">
                 {longWon}/{longRallies.length}
               </strong>
               {t('Long rallies','Длинные розыгрыши')}
