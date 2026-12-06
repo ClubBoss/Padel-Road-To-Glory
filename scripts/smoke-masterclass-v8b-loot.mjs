@@ -111,10 +111,22 @@ try {
     await c.page.waitForFunction(k=>JSON.parse(JSON.parse(localStorage.getItem(k)).payload).v8b.championShirt,c.key);
     const jersey=await hero.screenshot({animations:'disabled'});
     assert.ok(palettePixels(jersey,'9e5469')>0,'actual rendered jersey pixels');
+    const scene=await c.page.getByTestId('masterclass-location-athlete').screenshot({animations:'disabled'});
+    assert.ok(palettePixels(scene,reward.item==='overhead'?'d9534f':'48b5a3')>0,'equipped frame visible in actual location');
+    assert.ok(palettePixels(scene,'9e5469')>0,'jersey visible in actual location');
     await shot(c.page,'v8b-'+mode+'-champion-jersey');
     assert.equal(await c.page.evaluate(k=>localStorage.getItem(k),DELTA_SAVE_KEY),controlBefore);
     assert.equal(await c.page.evaluate(k=>localStorage.getItem(k),canonical),null);
     report.checks.push({mode,seq:after.matchSeq,score:after.last.match.score,purse:after.last.cashCents,gearSpend:reward.spent,frame:reward.item,exactV7Trace:true,reload:true,canonicalIsolated:true,equippedPalettePixels:pixels});
+    const languageBefore=await c.read();
+    await c.page.getByRole('link',{name:'Русский',exact:true}).click();
+    await c.page.getByTestId('w19-delta').waitFor();
+    assert.equal(new URL(c.page.url()).searchParams.get('loot'),mode);
+    assert.equal(new URL(c.page.url()).searchParams.get('lang'),'ru');
+    assert.deepEqual((await c.read()).v8b,languageBefore.v8b);
+    await c.tab('Спортсмен');
+    await c.page.getByTestId('v8b-identity').waitFor();
+    await shot(c.page,'v8b-'+mode+'-language-switch');
     if(mode==='bag')bagSave=await c.read();
     await c.ctx.close();
   }
