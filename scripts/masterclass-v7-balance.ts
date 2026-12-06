@@ -6,7 +6,6 @@ import * as candidate from '../src/experimental/w19/deltaEngine';
 import { simulatePracticeMatch } from '../src/core/match/practiceMatch';
 import { PARTNERS_CATALOG } from '../src/content/catalogs/gameCatalog';
 import type { PrimaryAxisId } from '../src/core/types';
-import type { MatchPlan } from '../src/core/match/rallyTrace';
 const root=process.env.BASELINE_ROOT;
 if(!root) throw Error('BASELINE_ROOT must be the exact immutable V6 checkout');
 const baseline: typeof candidate=await import(resolve(root,'src/experimental/w19/deltaEngine.ts'));

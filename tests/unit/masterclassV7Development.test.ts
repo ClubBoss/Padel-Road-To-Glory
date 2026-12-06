@@ -48,9 +48,10 @@ describe('V7 permanent technique development',()=>{
   });
   it('signature rank produces real contextual trace evidence without changing canonical default',()=>{
     const s=unlocked();
-    const athlete={...s.athlete, loadout:{...s.athlete.loadout,equippedPerkIds:['perk_precision_lob']},perkMastery:{...s.athlete.perkMastery,perk_precision_lob:{level:5,xp:0}}};
+    const athlete={...s.athlete, axes:{power:8,agility:8,control:8}, loadout:{...s.athlete.loadout,equippedPerkIds:['perk_precision_lob']},perkMastery:{...s.athlete.perkMastery,perk_precision_lob:{level:5,xp:0}}};
     const rival={name:'Counter',axes:{power:12,agility:12,control:12}};
     let supported=0;
+    let changed=0;
     for(let i=0;i<12;i++){
       const seed='v7-mastery:'+i;
       const canonical=simulatePracticeMatch(athlete,seed,rival,'patient_defense');
@@ -58,7 +59,9 @@ describe('V7 permanent technique development',()=>{
       const experimental=simulatePracticeMatch(athlete,seed,rival,'patient_defense',undefined,true);
       expect(simulatePracticeMatch(athlete,seed,rival,'patient_defense',undefined,true)).toEqual(experimental);
       supported+=experimental.events.filter(e=>e.perkActivation?.effectNote.includes('Signature response')).length;
+      changed+=Number(experimental.events.map(e=>e.winningPair).join()!==canonical.events.map(e=>e.winningPair).join());
     }
     expect(supported).toBeGreaterThan(0);
+    expect(changed).toBeGreaterThan(0);
   });
 });
