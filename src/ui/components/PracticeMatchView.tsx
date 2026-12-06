@@ -1,3 +1,4 @@
+import { PurseBreakdown } from '../../experimental/v10a/SunnyUi';
 import type { RacketSpecs } from '../../core/types';
 import { MasterclassResultScene, type DeltaCelebration } from '../../experimental/w19/visual/MasterclassResultScene';
 import { MasterclassRewardFeedback } from '../../experimental/w19/visual/MasterclassRewardFeedback';
@@ -159,6 +160,7 @@ export function PracticeMatchView({
   onSparRematch,
   nextStep,
   careerPlayback,
+  visual = false,
   competitivePending,
   careerFeedback,
   careerStyle,
@@ -176,7 +178,7 @@ export function PracticeMatchView({
   onClose: () => void;
   receipt?: CareerMatchReceipt;
   cupReceipt?: CupReceipt;
-  experimentalReceipt?: { cashCents: number; xp: number; detail: string; title?: string; celebration?: DeltaCelebration; extra?: ReactNode; compact?: boolean };
+  experimentalReceipt?: { cashCents: number; xp: number; detail: string; title?: string; celebration?: DeltaCelebration; extra?: ReactNode | ((history: boolean) => ReactNode); compact?: boolean; purse?: {gross:number;exchange:number}; featuredReward?: boolean; };
   presentationTier?: CompetitionTier;
   fixturePreview?: string;
   onTactic?: (plan: MatchPlan) => boolean | number | Promise<boolean | number>;
@@ -190,6 +192,7 @@ export function PracticeMatchView({
   careerPlayback?: 'pending' | 'saved' | 'blocked';
   competitivePending?: boolean;
   careerFeedback?: ReactNode;
+  visual?: boolean;
   careerStyle?: string;
   resumeAtChangeover?: boolean;
   resumedOpening?: boolean;
@@ -396,6 +399,9 @@ export function PracticeMatchView({
   };
 
   const score = event?.scoreAfter ?? initialPracticeScore();
+  const history = Boolean(careerReplay || repeatedPlayback);
+  const extra = typeof experimentalReceipt?.extra === 'function' ? experimentalReceipt.extra(history) : experimentalReceipt?.extra;
+  const ResultDetails = visual ? 'details' : 'div';
   const results = match.events.slice(0, shown);
   const won = results.filter((e) => e.winningPair === 'player_pair').length;
   const losses = results.filter((e) => e.winningPair === 'opponent_pair');
@@ -561,7 +567,7 @@ export function PracticeMatchView({
         >
           <div className="min-w-0">
             <div className="text-xs font-semibold truncate">{locale === 'ru' ? 'Ваша пара' : 'Your pair'}</div>
-            <div className={'text-[10px] text-[#B8DFCE] ' + (presentationTier ? 'break-words' : 'truncate')}>
+            <div className={visual ? 'sunny-score-names font-semibold' : 'text-[10px] text-[#B8DFCE] ' + (presentationTier ? 'break-words' : 'truncate')}>
               {leftName} &amp; {rightName}
             </div>
           </div>
@@ -578,8 +584,8 @@ export function PracticeMatchView({
           <div className="flex items-center gap-2 min-w-0">
             {rivalProfile && !presentationTier && <RivalPairPortrait profile={rivalProfile} size="sm" />}
             <div className="min-w-0">
-              <div className={'text-xs font-semibold ' + (presentationTier ? 'break-words' : 'truncate')}>{match.opponentName}</div>
-              <div className="text-[10px] text-[#E5B8AD] truncate">
+              <div className={visual ? 'sunny-score-names font-semibold' : 'text-xs font-semibold ' + (presentationTier ? 'break-words' : 'truncate')}>{match.opponentName}</div>
+              <div className={visual ? 'sunny-score-names' : 'text-[10px] text-[#E5B8AD] truncate'}>
                 {rivalProfile
                   ? careerStyle ?? rivalProfile.styleLabel
                   : rivalAxes
@@ -598,13 +604,13 @@ export function PracticeMatchView({
       {/* Dramatic Mid-Set Tactical Changeover Moment */}
       {awaitingTactic && (
         <div
-          className="rounded-2xl border-2 border-[var(--padel-sand)]/75 bg-gradient-to-b from-[#1e2d34] to-[#111b21] p-3.5 shadow-[0_10px_28px_rgba(0,0,0,0.45)] flex flex-col gap-2.5"
+          className={(visual ? "sunny-changeover " : "") + "rounded-2xl border-2 border-[var(--padel-sand)]/75 bg-gradient-to-b from-[#1e2d34] to-[#111b21] p-3.5 shadow-[0_10px_28px_rgba(0,0,0,0.45)] flex flex-col gap-2.5"}
           data-testid="tactical-changeover"
         >
           <div className="flex items-center justify-between gap-2">
             <div className="flex items-center gap-2 min-w-0">
               {rivalProfile && <RivalPairPortrait profile={rivalProfile} size="sm" />}
-              <span className="text-[11px] font-extrabold uppercase tracking-wider text-[var(--padel-sand)] truncate">
+              <span className={'text-[11px] font-extrabold uppercase tracking-wider text-[var(--padel-sand)] '+(visual?'break-words':'truncate')}>
                 {t('Bench Changeover · 2 Games','Смена сторон · 2 гейма')}
               </span>
             </div>
@@ -642,7 +648,7 @@ export function PracticeMatchView({
             </div>
             <div>
               <div className="text-xs font-bold text-[#F7D496] truncate">
-                {leadingLoss ? leadingLoss[0].replaceAll('_', ' ') : 'Even play'}
+                {leadingLoss ? visual && locale === 'ru' ? (leadingLoss[0] === 'unforced_error' ? 'Ошибки' : formatShotBadge({pair:'player_pair',from:'left_back',to:'right_back',shot:leadingLoss[0] as RallyStroke['shot']},locale)) : leadingLoss[0].replaceAll('_', ' ') : visual ? t('Even play','Равная игра') : 'Even play'}
               </div>
               <div className="text-[10px] text-[var(--padel-muted)]">{t('Rival threat','Угроза')}</div>
             </div>
@@ -655,19 +661,19 @@ export function PracticeMatchView({
                 {
                   id: 'balanced' as const,
                   Icon: Compass,
-                  statHint: athleteAxes
+                  statHint: visual ? undefined : athleteAxes
                     ? `PWR ${athleteAxes.power} · AGI ${athleteAxes.agility} · CTL ${athleteAxes.control}`
                     : 'Steady all-round',
                 },
                 {
                   id: 'net_pressure' as const,
                   Icon: Flame,
-                  statHint: athleteAxes ? `Your Power ${athleteAxes.power}` : 'Tests Power & net',
+                  statHint: visual ? undefined : athleteAxes ? `Your Power ${athleteAxes.power}` : 'Tests Power & net',
                 },
                 {
                   id: 'patient_defense' as const,
                   Icon: Shield,
-                  statHint: athleteAxes
+                  statHint: visual ? undefined : athleteAxes
                     ? `Your Agility ${athleteAxes.agility} · Control ${athleteAxes.control}`
                     : 'Tests Agility & Control',
                 },
@@ -698,7 +704,7 @@ export function PracticeMatchView({
                         className="text-[10px] font-semibold shrink-0"
                         style={{ color: meta.accent }}
                       >
-                        {isCurrent ? t('Keep · ','Оставить · ') : ''}
+                        {isCurrent ? visual ? t('Current','Текущая') : t('Keep · ','Оставить · ') : ''}
                         {statHint}
                       </span>
                     </span>
@@ -756,7 +762,7 @@ export function PracticeMatchView({
         />
 
         <div
-          className="p-3 min-h-[86px] bg-[#101a20] border-t border-[var(--padel-line)]/30"
+          className={(visual?'sunny-rally-detail ':'')+"p-3 min-h-[86px] bg-[#101a20] border-t border-[var(--padel-line)]/30"}
           aria-live={playing ? 'off' : 'polite'}
         >
           <div className="flex items-center justify-between gap-2 text-xs text-[var(--padel-muted)]">
@@ -774,7 +780,7 @@ export function PracticeMatchView({
           {!careerPlayback && <div
             className="mt-1.5 h-1.5 rounded-full bg-[#223437]"
             role="progressbar"
-            aria-label="Match playback"
+            aria-label={visual ? t('Match playback','Просмотр матча') : 'Match playback'}
             aria-valuemin={0}
             aria-valuemax={match.events.length}
             aria-valuenow={shown}
@@ -837,7 +843,7 @@ export function PracticeMatchView({
 
       {/* Playback Controls with 1-Tap Segmented Speed Toggle */}
       {!done && (
-        <div className="flex flex-wrap items-center gap-1.5" role="group" aria-label="Playback controls">
+        <div className="flex flex-wrap items-center gap-1.5" role="group" aria-label={visual ? t('Playback controls','Управление показом матча') : 'Playback controls'}>
           <button
             type="button"
             disabled={awaitingTactic}
@@ -876,7 +882,7 @@ export function PracticeMatchView({
           <div
             className="inline-flex items-center rounded-xl padel-inset border p-0.5 gap-0.5"
             role="group"
-            aria-label="Playback speed"
+            aria-label={visual ? t('Playback speed','Скорость показа') : 'Playback speed'}
             data-testid="playback-speed-group"
           >
             {SPEEDS.map((s) => {
@@ -912,7 +918,7 @@ export function PracticeMatchView({
       )}
 
       {(!onTactic || done) && (!presentationTier || !done) && (
-        <div className="flex items-center gap-1.5" role="group" aria-label="Playback mode">
+        <div className="flex items-center gap-1.5" role="group" aria-label={visual ? t('Playback mode','Режим показа') : 'Playback mode'}>
           <button
             type="button"
             aria-pressed={!highlightMode}
@@ -945,7 +951,8 @@ export function PracticeMatchView({
         </div>
       ) : done ? (
         <div
-          className={`rounded-2xl p-4 border ${presentationTier && !reducedMotion && match.winner === 'player_pair' ? 'masterclass-reward' : ''} ${
+          data-outcome={experimentalReceipt?.title ? 'title' : match.winner === 'player_pair' ? 'win' : 'loss'}
+          className={visual ? 'sunny-result' : `rounded-2xl p-4 border ${presentationTier && !reducedMotion && match.winner === 'player_pair' ? 'masterclass-reward' : ''} ${
             experimentalReceipt?.title ? 'bg-gradient-to-b from-[#332719] to-[#171e24] border-[var(--padel-sand)]/65'
               : match.winner === 'player_pair'
               ? 'bg-gradient-to-b from-[#173028] to-[#111b21] border-[#62BF94]/60'
@@ -964,15 +971,18 @@ export function PracticeMatchView({
                 <RivalPairPortrait profile={rivalProfile} size="sm" />
               ) : null}
               <div className="min-w-0">
-                <h3 ref={resultRef} tabIndex={-1} className="font-bold text-lg leading-tight scroll-mt-2">
+                <h3 ref={resultRef} tabIndex={-1} className={visual ? 'sunny-result-title scroll-mt-2' : 'font-bold text-lg leading-tight scroll-mt-2'}>
                   {experimentalReceipt?.title ?? (match.winner === 'player_pair' ? (locale === 'ru' ? 'Сет выигран!' : 'Set won!') : (locale === 'ru' ? 'Сет проигран' : 'Set lost'))}
                 </h3>
-                <p className="text-xs text-[#C6BCB0]">
+                {visual ? <>
+                  <p className="sunny-result-score" aria-label={t('Final score','Итоговый счёт') + ' ' + match.finalScore.gamesPlayer + '–' + match.finalScore.gamesOpponent}>{match.finalScore.gamesPlayer}–{match.finalScore.gamesOpponent}</p>
+                  <p className="text-xs text-[var(--padel-muted)]">{t('Points won','Выиграно очков')} {won}/{shown} · {t('Errors','Ошибки')} {errors}</p>
+                </> : <p className="text-xs text-[#C6BCB0]">
                   {t('Final','Итог')} {match.finalScore.gamesPlayer}-{match.finalScore.gamesOpponent} · {t('Set points won','Выиграно очков за сет')}: {won}/{shown} · {t('Errors','Ошибки')}: {errors}
-                </p>
+                </p>}
               </div>
             </div>
-            {presentationTier && <MasterclassResultScene won={match.winner === 'player_pair'} celebration={experimentalReceipt?.celebration} kit={kitStage} partner={match.partnerName} heroEquipment={heroEquipment}/>}
+            {presentationTier && <MasterclassResultScene won={match.winner === 'player_pair'} celebration={experimentalReceipt?.celebration} kit={kitStage} partner={match.partnerName} heroEquipment={heroEquipment} visual={visual}/>}
           </div>
 
           {/* Career / Cup Reward Highlight Banner */}
@@ -1010,20 +1020,24 @@ export function PracticeMatchView({
 
           {experimentalReceipt && (
             <MasterclassRewardFeedback testId="delta-receipt" tone={match.winner === 'player_pair' ? 'milestone' : 'setback'} reducedMotion={reducedMotion}>
-              {(careerReplay || repeatedPlayback) && <p data-testid="v9a-already-earned" className="text-xs mb-1">
+              {history && <p data-testid="v9a-already-earned" className="text-xs mb-1">
                 {t('Replay · already earned','Повтор · уже получено')}
               </p>}
-              {formatCashCents(experimentalReceipt.cashCents)} · +{experimentalReceipt.xp} {t('Development XP','XP развития')}
+              {experimentalReceipt.purse ? <>
+                <PurseBreakdown {...experimentalReceipt.purse} t={t}/>
+                <span className="text-xs">+{experimentalReceipt.xp} XP</span>
+              </> : <>{formatCashCents(experimentalReceipt.cashCents)} · +{experimentalReceipt.xp} {t('Development XP','XP развития')}</>}
               {experimentalReceipt.detail && <p className="text-xs text-[#D4C9BC] mt-1">{experimentalReceipt.detail}</p>}
             </MasterclassRewardFeedback>
           )}
 
+          {visual && experimentalReceipt?.featuredReward && extra}
           {nextStep && experimentalReceipt?.compact && (
             <button
               type="button"
               data-testid="post-match-next-step"
               onClick={nextStep.onAction}
-              className={`mt-3 w-full min-h-[50px] rounded-xl border px-3.5 py-2.5 text-left flex items-center justify-between gap-2 transition-colors ${
+              className={`${visual && experimentalReceipt?.featuredReward ? "sunny-next-secondary " : ""}mt-3 w-full min-h-[50px] rounded-xl border px-3.5 py-2.5 text-left flex items-center justify-between gap-2 transition-colors ${
                 nextStep.tone === 'emerald'
                   ? 'bg-[#173028] hover:bg-[#1E3D33] border-[#62BF94]/55 text-[#FFF1DD]'
                   : nextStep.tone === 'gold'
@@ -1039,7 +1053,7 @@ export function PracticeMatchView({
             </button>
           )}
 
-          {experimentalReceipt?.extra}
+          {(!visual || !experimentalReceipt?.featuredReward) && extra}
           {careerFeedback}
 
           {receipt?.contractReward && (
@@ -1073,6 +1087,8 @@ export function PracticeMatchView({
             </div>
           )}
 
+          <ResultDetails className={visual ? 'sunny-result-details' : undefined}>
+          {visual && <summary>{t('Match review','Разбор сета')}</summary>}
           <div
             className="grid grid-cols-3 gap-1.5 mt-3 text-center text-xs"
             data-testid="match-insights"
@@ -1137,6 +1153,8 @@ export function PracticeMatchView({
               </p>
             </details>
           )}
+
+          </ResultDetails>
 
           {!careerPlayback && !(match.winner === 'opponent_pair' && comebackPlaybook) && leadingLoss ? (
             <div className="mt-3 rounded-xl padel-inset border p-2.5">
