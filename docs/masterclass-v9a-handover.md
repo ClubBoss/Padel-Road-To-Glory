@@ -14,3 +14,4 @@ Add `&reveal=bag` to an earned equipment route for the optional bag, `&reward=ca
 ## Checkpoints
 
 1. Route isolation and exact ancestry verified. Preparation and equipment mechanics, contextual presentation and acceptance evidence follow.
+2. A three-review batch is opt-in, paused/cancelled as a unit and finite across offline reload. Each review snapshots its own duration and yield. Targeted route, parity and pause/resume tests pass. Earned frame settlement and UI remain next.

@@ -16,6 +16,7 @@ export const DELTA_CAP_MS = 8 * 60 * 60 * 1000;
 export const DELTA_AXES = ['power', 'agility', 'control'] as const;
 const HOUR = 3600000;
 const XP_CAP = 1000000;
+export const DELTA_REVIEW_BATCH = 3;
 const RATES = [0, 600, 1200, 2400, 4200, 6000] as const;
 export const DELTA_PLANS = ['balanced', 'net_pressure', 'patient_defense'] as const;
 export type DeltaIncomeScale = 0.5 | 1 | 1.5;
@@ -238,6 +239,7 @@ export interface DeltaState {
   pending: { level: number; costCents: number; remainingMs: number } | null;
   housing: number;
   study: { remainingMs: number; xp: number; paused: boolean } | null;
+  queuedReviews?: number;
   training?: { axis: PrimaryAxisId; remainingMs: number };
   preparedAxis?: PrimaryAxisId;
   trialPartner?: string;
@@ -394,11 +396,7 @@ export function advanceDelta(s: DeltaState, now: number, scale: DeltaIncomeScale
     next = remainingMs === 0 ? { ...installGear(next, s.pending.level), pending: null }
       : { ...next, pending: { ...s.pending, remainingMs } };
   }
-  if (s.study && !s.study.paused) {
-    const remainingMs = Math.max(0, s.study.remainingMs - elapsed);
-    next = remainingMs === 0 ? { ...next, xp: Math.min(XP_CAP, next.xp + s.study.xp), study: null }
-      : { ...next, study: { ...s.study, remainingMs } };
-  }
+  next = advanceReviews(next, elapsed);
   if (s.training && !duringMatch) {
     const remainingMs = s.training.remainingMs - elapsed;
     next = remainingMs > 0
@@ -471,6 +469,20 @@ export function startDeltaStudy(s: DeltaState): DeltaState {
   if (s.study) return s;
   return { ...s, study: { remainingMs: 30000 + 30000 * s.cleared, xp: 12 + 4 * s.housing + 4 * s.cleared, paused: false } };
 }
+export function queueDeltaReviews(s: DeltaState): DeltaState {
+  return s.study ? s : { ...startDeltaStudy(s), queuedReviews: DELTA_REVIEW_BATCH - 1 };
+}
+function advanceReviews(s: DeltaState, elapsed: number): DeltaState {
+  while (s.study && !s.study.paused) {
+    const { remainingMs, xp } = s.study;
+    if (elapsed < remainingMs) return { ...s, study: { ...s.study, remainingMs: remainingMs - elapsed } };
+    elapsed -= remainingMs;
+    const queued = s.queuedReviews ?? 0;
+    s = { ...s, xp: Math.min(XP_CAP, s.xp + xp), study: null, queuedReviews: undefined };
+    if (queued) s = { ...startDeltaStudy(s), queuedReviews: queued > 1 ? queued - 1 : undefined };
+  }
+  return s;
+}
 export function startDeltaTraining(s: DeltaState, axis: PrimaryAxisId): DeltaState {
   if (!s.cleared || s.training || s.preparedAxis || s.draft || !DELTA_AXES.includes(axis)) return s;
   return { ...s, training: { axis, remainingMs: 60_000 } };
@@ -485,7 +497,7 @@ export function buyDeltaCoaching(s: DeltaState, axis: PrimaryAxisId): DeltaState
 export function pauseDeltaStudy(s: DeltaState): DeltaState {
   return s.study ? { ...s, study: { ...s.study, paused: !s.study.paused } } : s;
 }
-export function cancelDeltaStudy(s: DeltaState): DeltaState { return { ...s, study: null }; }
+export function cancelDeltaStudy(s: DeltaState): DeltaState { return { ...s, study: null, queuedReviews: undefined }; }
 export function axisCost(s: DeltaState, axis: PrimaryAxisId): number { return 10 + 5 * s.athlete.axes[axis]; }
 export function improveDeltaAxis(s: DeltaState, axis: PrimaryAxisId): DeltaState {
   const cost = axisCost(s, axis);

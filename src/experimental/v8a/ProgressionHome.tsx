@@ -1,6 +1,6 @@
 import { useState, type ReactNode } from 'react';
 import { formatCashCents } from '../../core/economy/ledger';
-import { improveDeltaHome, startDeltaStudy, pauseDeltaStudy, cancelDeltaStudy, type DeltaState } from '../w19/deltaEngine';
+import { improveDeltaHome, startDeltaStudy, queueDeltaReviews, DELTA_REVIEW_BATCH, pauseDeltaStudy, cancelDeltaStudy, type DeltaState } from '../w19/deltaEngine';
 import { applyGuided, FOCUSES, guidedQuote, homeQuote, parseFocus, V8A_FOCUS_KEY, type Focus } from './progression';
 
 type Props = { state: DeltaState; active: boolean; russian: boolean; action: (fn: (s: DeltaState) => DeltaState, origin?: string) => void; feedback?: ReactNode };
@@ -44,17 +44,29 @@ export function GuidedDevelopment({state,active,russian,action,feedback,suggeste
   </section>;
 }
 
-export function LivingHome({state,active,russian,action,feedback}: Props) {
+export function LivingHome({state,active,russian,action,feedback,preparation = false}: Props & { preparation?: boolean }) {
   const t = (en:string,ru:string) => russian ? ru : en;
   const quote = homeQuote(state);
   const names = [t('Video-review desk','Место для видеоразбора'),t('Dedicated review space','Отдельное место для разбора'),t('Complete review workspace','Полностью оборудованное место')];
+  const queued = state.queuedReviews ?? 0;
   return <section data-testid="v8a-home" className={card}>
     <h3 className="font-bold text-[#F7D496]">{t('Your preparation base','Ваша база подготовки')}</h3>
     <p className="text-sm">{t('Film review','Разбор матчей')} · <strong data-testid="v8a-review-yield">+{quote.current} XP</strong> / {quote.durationSeconds} {t('sec','с')}</p>
     {state.study ? <>
-      <p data-testid="delta-study" className="text-xs">{state.study.paused ? t('Paused','Пауза') : t('In progress','В процессе')} · {Math.ceil(state.study.remainingMs/1000)}s · +{state.study.xp} XP</p>
-      <div className="grid grid-cols-2 gap-1"><button className={btn} disabled={!active} onClick={()=>action(pauseDeltaStudy)}>{state.study.paused?t('Resume','Продолжить'):t('Pause','Пауза')}</button><button className={btn} disabled={!active} onClick={()=>action(cancelDeltaStudy)}>{t('Cancel','Отменить')}</button></div>
-    </> : <button data-testid="delta-start-study" className={main} disabled={!active} onClick={()=>action(startDeltaStudy)}>{t('Start free review','Начать бесплатный разбор')}</button>}
+      <p data-testid="delta-study" className="text-xs">{state.study.paused ? t('Paused','Пауза') : t('In progress','В процессе')} · {Math.ceil(state.study.remainingMs/1000)} {t('sec','с')} · +{state.study.xp} XP</p>
+      {preparation && <progress aria-label={t('Current review time remaining','Осталось времени на разбор')} className="h-2 w-full"
+        max={quote.durationSeconds * 1000} value={state.study.remainingMs} />}
+      {queued > 0 && <p className="text-xs" data-testid="v9a-queued-reviews">
+        {t('Additional reviews queued','Разборов в очереди')} {queued} · +{queued * quote.current} XP
+      </p>}
+      <div className="grid grid-cols-2 gap-1"><button className={btn} disabled={!active} onClick={()=>action(pauseDeltaStudy)}>{state.study.paused?t('Resume','Продолжить'):t('Pause','Пауза')}</button><button className={btn} disabled={!active} onClick={()=>action(cancelDeltaStudy)}>{queued ? t('Stop all reviews','Остановить все разборы') : t('Cancel','Отменить')}</button></div>
+    </> : <>
+      <button data-testid="delta-start-study" className={main} disabled={!active} onClick={()=>action(startDeltaStudy)}>{t('Start free review','Начать бесплатный разбор')}</button>
+      {preparation && <button type="button" className={btn} data-testid="v9a-review-batch" disabled={!active} onClick={()=>action(queueDeltaReviews)}>
+        {t('Queue 3 free reviews','Поставить 3 разбора в очередь')} · +{quote.current * DELTA_REVIEW_BATCH} XP
+        <span className="block text-xs">{quote.durationSeconds * DELTA_REVIEW_BATCH} {t('sec total','с всего')} · {t('Stops after this batch','Остановится после этой серии')}</span>
+      </button>}
+    </>}
     {quote.cost>0 ? <div className="border-t border-white/15 pt-2 flex flex-col gap-2">
       <strong>{names[state.housing]}</strong>
       <p className="text-xs">{t('Future reviews','Будущие разборы')}: +{quote.current} → +{quote.next} XP. {t('Review length depends on your circuit.','Длительность разбора зависит от уровня соревнований.')}</p>
