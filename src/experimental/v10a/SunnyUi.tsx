@@ -29,12 +29,13 @@ export function CareerObjective({goal,t,action}: {goal:string;t:Localize;action:
   </section>;
 }
 
-export function MatchDay({opponent,portrait,frontier,style,partner,side,progress,plan,ready,t}: {
-  opponent:string;portrait:ReactNode;frontier:string;style:string;partner?:string;side:string;progress:string;plan:string;ready?:string;t:Localize;
+export function MatchDay({opponent,portrait,frontier,style,partner,side,progress,plan,ready,action,t}: {
+  opponent:string;portrait:ReactNode;frontier:string;style:string;partner?:string;side:string;progress:string;plan:string;ready?:string;action:ReactNode;t:Localize;
 }) {
   return <section className="sunny-matchday" aria-label={t('Next match','Следующий матч')}>
     <div className="sunny-kicker"><Flag size={13} aria-hidden="true"/>{frontier}</div>
     <div className="sunny-matchup">{portrait}<div><h2>{opponent}</h2><p>{style}</p></div></div>
+    <div className="sunny-match-action">{action}</div>
     <div className="sunny-match-meta">
       {partner && <span>{t('With','В паре с')} <strong>{partner}</strong></span>}
       <span>{side}</span>

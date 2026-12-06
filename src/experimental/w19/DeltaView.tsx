@@ -524,7 +524,7 @@ export function DeltaView({ onBack, playerEntry = false }: { onBack: () => void;
     {tab === 'court' && <section className={playerEntry ? "flex flex-col gap-3 sunny-court" : panel}>
       <DeltaLocation art={'/assets/w13/' + venue + '-training.png'} venue={venue} title={t('Match day', 'Матчевый день')}
         detail={t('Doubles court', 'Парный корт')} kit={kit} pose="ready" racketStyle={appearance.racketStyle} championShirt={mode && preview === null ? lootState(state)?.championShirt : undefined} />
-      {visual ? <MatchDay
+      {visual ? <MatchDay action={courtPlay}
         opponent={rival.name} portrait={<RivalPairPortrait profile={scouting} size="md"/>}
         frontier={russian ? ['Муниципальный клуб','Региональный тур','Прибрежный мастерс','Арена чемпионов'][frontier.index]! : frontier.name.replace(/^Frontier \d+ · /,'')}
         style={careerRivalStyle(scouting,russian)} partner={matchPartner?.name}
@@ -540,7 +540,6 @@ export function DeltaView({ onBack, playerEntry = false }: { onBack: () => void;
         <NpcPortrait portraitKey={matchPartner.portraitKey} alt="" size={36} />
         <p className="text-sm">{t('Your doubles partner','Ваш напарник')}<strong className="block">{matchPartner.name}</strong></p>
       </div>}
-      {visual && courtPlay}
       {state.cleared === 4 && <details data-testid="delta-arena-cups" open={!playerEntry || undefined} className="rounded-lg padel-inset px-3 py-1">
         <summary className="min-h-[44px] flex items-center cursor-pointer font-semibold text-sm">{t('Arena invitations','Приглашения Арены')} · {(state.arenaMedals ?? []).length}/3{arenaEvent ? ' · '+cupName(arenaEvent) : ''}</summary>
         <div className="flex flex-col gap-2 pb-2">

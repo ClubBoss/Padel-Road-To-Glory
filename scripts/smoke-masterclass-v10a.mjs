@@ -307,8 +307,12 @@ async function responsive(width,height,ru,scale) {
   await head.focus();
   await page.keyboard.press('Enter');
   const start = page.getByTestId('delta-play');
+  await start.waitFor();
+  await page.evaluate(()=>document.fonts.ready);
   const court = await metrics(start);
-  assert.ok(court.y+court.height<=height,`Court action below fold at ${width}/${scale}`);
+  const name = [ru?'ru':'en',width,scale].join('-');
+  await shot(c,'responsive-'+name+'-court');
+  assert.ok(court.y>=0 && court.y+court.height<=height,`Court action outside the first viewport at ${width}/${scale}: ${JSON.stringify(court)}`);
   await start.focus();
   await page.keyboard.press('Enter');
   await page.getByTestId('practice-match').waitFor();
@@ -316,7 +320,6 @@ async function responsive(width,height,ru,scale) {
   await noOverflow();
   assert.ok(await page.locator('.sunny-score-names').count() >= 2);
   assert.ok(await page.locator('.sunny-score-names').evaluateAll(names=>names.every(n=>n.scrollWidth<=n.clientWidth+1 && getComputedStyle(n).overflowY==='visible' && getComputedStyle(n).textOverflow!=='ellipsis')));
-  const name = [ru?'ru':'en',width,scale].join('-');
   await shot(c,'responsive-'+name+'-match');
   const result = await c.result();
   assert.equal(earnedFrames(result).prizes[0].opened,true);

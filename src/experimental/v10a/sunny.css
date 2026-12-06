@@ -59,6 +59,7 @@ body:has([data-v10a]) { background: #e5dcc9; color-scheme: light; }
 [data-v10a] .sunny-matchup { display:flex; align-items:center; gap:.65rem; margin-top:.4rem; }
 [data-v10a] .sunny-matchup h2 { font:700 1.28rem/1.15 var(--font-display); }
 [data-v10a] .sunny-matchup p { font-size:.77rem; color:var(--padel-muted); }
+[data-v10a] .sunny-match-action { display:grid; gap:6px; margin-top:10px; }
 [data-v10a] .sunny-match-meta { display:flex; flex-wrap:wrap; gap:.25rem .65rem; border-top:1px solid #e6d9c4; margin-top:.5rem; padding-top:.5rem; font-size:.72rem; }
 [data-v10a] .sunny-stats { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:.35rem; margin:0; }
 [data-v10a] .sunny-stats div { padding:.48rem .25rem; background:#e4edde; border-radius:10px; text-align:center; }
