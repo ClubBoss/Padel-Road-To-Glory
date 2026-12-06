@@ -24,7 +24,9 @@ it('queues the same review yield as three manual starts and stops at the batch b
   for (let i=0;i<3;i++) manual = advanceDelta(startDeltaStudy(manual),time + (i+1)*30000);
   const queued = queueDeltaReviews(start);
   expect(deserializeDelta(serializeDelta(queued))).toEqual(queued);
-  expect(advanceDelta(queued,time+90000)).toEqual(manual);
+  expect(advanceDelta(queued,time+90000)).toStrictEqual(manual);
+  expect(deserializeDelta(serializeDelta(manual))).toStrictEqual(manual);
+  expect(deserializeDelta(serializeDelta(advanceDelta(queued,time+90000)))).toStrictEqual(manual);
   const returned = advanceDelta(queued,time+3*DELTA_CAP_MS);
   expect(returned.xp).toBe(start.xp + 36);
   expect(returned.study).toBeNull();

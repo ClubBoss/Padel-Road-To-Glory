@@ -335,13 +335,14 @@ function legacyRacket(level: number): AthleteState['equippedItems']['racket'] {
 }
 export function equipDeltaEdition(s: DeltaState, edition: DeltaEdition | 'original'): DeltaState {
   if (s.draft) return s;
-  if (edition === 'original' && s.clubFrame) return {...s, clubFrame:undefined};
+  const { clubFrame, ...base } = s;
+  if (edition === 'original' && clubFrame) return base;
   if (!s.workshop || s.workshop.active === edition ||
       (edition !== 'original' && s.workshop[edition] === undefined)) return s;
   const racket = edition === 'original'
     ? (s.gearLevel < 5 ? createInitialAthleteState(s.athlete.backgroundId, s.athlete.createdAtMs).equippedItems.racket : legacyRacket(s.gearLevel))
     : EDITIONS[edition].racket;
-  return { ...s, ...(s.clubFrame ? { clubFrame: undefined } : {}), workshop: { ...s.workshop, active: edition },
+  return { ...base, workshop: { ...s.workshop, active: edition },
     athlete: { ...s.athlete, equippedItems: { ...s.athlete.equippedItems, racket } } };
 }
 /** Quote only affordable, bounded carbon upgrades, with no invented discounts.
@@ -490,9 +491,12 @@ function advanceReviews(s: DeltaState, elapsed: number): DeltaState {
     const { remainingMs, xp } = s.study;
     if (elapsed < remainingMs) return { ...s, study: { ...s.study, remainingMs: remainingMs - elapsed } };
     elapsed -= remainingMs;
-    const queued = s.queuedReviews ?? 0;
-    s = { ...s, xp: Math.min(XP_CAP, s.xp + xp), study: null, queuedReviews: undefined };
-    if (queued) s = { ...startDeltaStudy(s), queuedReviews: queued > 1 ? queued - 1 : undefined };
+    const { queuedReviews, ...base } = s;
+    s = { ...base, xp: Math.min(XP_CAP, s.xp + xp), study: null };
+    if (queuedReviews) {
+      s = startDeltaStudy(s);
+      if (queuedReviews > 1) s = { ...s, queuedReviews: queuedReviews - 1 };
+    }
   }
   return s;
 }
@@ -510,7 +514,10 @@ export function buyDeltaCoaching(s: DeltaState, axis: PrimaryAxisId): DeltaState
 export function pauseDeltaStudy(s: DeltaState): DeltaState {
   return s.study ? { ...s, study: { ...s.study, paused: !s.study.paused } } : s;
 }
-export function cancelDeltaStudy(s: DeltaState): DeltaState { return { ...s, study: null, queuedReviews: undefined }; }
+export function cancelDeltaStudy(s: DeltaState): DeltaState {
+  const { queuedReviews, ...base } = s;
+  return { ...base, study: null };
+}
 export function axisCost(s: DeltaState, axis: PrimaryAxisId): number { return 10 + 5 * s.athlete.axes[axis]; }
 export function improveDeltaAxis(s: DeltaState, axis: PrimaryAxisId): DeltaState {
   const cost = axisCost(s, axis);
