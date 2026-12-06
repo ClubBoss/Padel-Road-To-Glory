@@ -472,7 +472,7 @@ export function startDeltaStudy(s: DeltaState): DeltaState {
   return { ...s, study: { remainingMs: 30000 + 30000 * s.cleared, xp: 12 + 4 * s.housing + 4 * s.cleared, paused: false } };
 }
 export function startDeltaTraining(s: DeltaState, axis: PrimaryAxisId): DeltaState {
-  if (!s.cleared || s.training || s.preparedAxis || s.draft) return s;
+  if (!s.cleared || s.training || s.preparedAxis || s.draft || !DELTA_AXES.includes(axis)) return s;
   return { ...s, training: { axis, remainingMs: 60_000 } };
 }
 /** Earned-cash alternative to the free 60-second drill. Same temporary bonus,
@@ -489,7 +489,7 @@ export function cancelDeltaStudy(s: DeltaState): DeltaState { return { ...s, stu
 export function axisCost(s: DeltaState, axis: PrimaryAxisId): number { return 10 + 5 * s.athlete.axes[axis]; }
 export function improveDeltaAxis(s: DeltaState, axis: PrimaryAxisId): DeltaState {
   const cost = axisCost(s, axis);
-  if (s.xp < cost || s.athlete.axes[axis] >= 30) return s;
+  if (s.draft || s.xp < cost || s.athlete.axes[axis] >= 30) return s;
   return { ...s, xp: s.xp - cost, athlete: { ...s.athlete, axes: { ...s.athlete.axes, [axis]: s.athlete.axes[axis] + 1 } } };
 }
 export function respecDeltaAxes(s: DeltaState): DeltaState {
@@ -568,11 +568,18 @@ function encounterSnapshot(s: DeltaState, champion: boolean, mode: DeltaModifier
   const rival = deltaRival(s, champion, opening, arenaEvent, elite);
   const axes = effectiveAxes(s, mode);
   const perk = s.equipped ? DELTA_PERKS[s.equipped] : undefined;
+  const baselineMastery = { ...s.athlete.perkMastery };
+  // The background technique remains available at its original rank when no
+  // learned technique is selected. Permanent mastery stays stored, not active.
+  if (!perk) for (const axis of s.learned) {
+    const id = DELTA_PERKS[axis];
+    if (s.athlete.loadout.equippedPerkIds.includes(id)) baselineMastery[id] = { level: 1, xp: 0 };
+  }
   const athlete: AthleteState = { ...s.athlete, axes,
     selectedPartnerId: !champion && s.trialPartner ? s.trialPartner : s.athlete.selectedPartnerId,
     readiness: { energy: 80, nutrition: 80, morale: 80, fatigue: 0 },
     loadout: perk ? { ...s.athlete.loadout, equippedPerkIds: [perk] } : s.athlete.loadout,
-    perkMastery: perk ? { ...s.athlete.perkMastery, [perk]: deltaTechniqueRank(s, s.equipped!) } : s.athlete.perkMastery };
+    perkMastery: perk ? { ...s.athlete.perkMastery, [perk]: deltaTechniqueRank(s, s.equipped!) } : baselineMastery };
   const encounter: DeltaEncounter = {
     seq: s.matchSeq + 1, frontierIndex: f.index, champion,
     ...(arenaEvent ? { arenaEvent, arenaObjectiveVersion: DELTA_ARENA_OBJECTIVE_VERSION, ...(elite ? { arenaElite: true as const } : {}) } : {}),

@@ -18,7 +18,7 @@ import { NpcPortrait } from '../../ui/components/NpcPortrait';
 import {
   advanceDelta, axisCost, buyDeltaCoaching, buyDeltaGear, cancelDeltaGear, cancelDeltaStudy, cancelDeltaTour, canPlayChampion,
   chooseDeltaPerk, collectDelta, createDelta, DELTA_ARENA_EVENTS, DELTA_ARENA_RIVALS, DELTA_AXES, DELTA_CAP_MS, DELTA_CHAPTERS,
-  DELTA_COACH_COST_CENTS, DELTA_EDITIONS, DELTA_TIER_ENTRY_CENTS, DELTA_TIER_MAX, deltaChapterCount, deltaCupObjective, deltaEditionName,
+  DELTA_COACH_COST_CENTS, DELTA_EDITIONS, DELTA_PERKS, DELTA_TIER_ENTRY_CENTS, DELTA_TIER_MAX, deltaChapterCount, deltaCupObjective, deltaEditionName,
   deltaEliteUnlocked, deltaTechniqueRank, deltaFrontier, deltaRival, deltaTierCost, deltaTourAllowedPlans, deltaTourFeatured, deltaTourUnlocked, dismissDeltaChapter, effectiveAxes, equipDeltaEdition, gearClass,
   gearCost, gearLimit, housingCost, improveDeltaAxis, improveDeltaEdition, improveDeltaHome, incomeCapacity,
   inviteDeltaTrial, quoteDeltaEdition, quoteDeltaGear, respecDeltaAxes,
@@ -155,9 +155,11 @@ export function DeltaView({ onBack, playerEntry = false }: { onBack: () => void;
     const old = current.current;
     if (previewRef.current === null) {
       const carbon = DELTA_EDITIONS.find(edition => (next.workshop?.[edition] ?? -1) > (old.workshop?.[edition] ?? -1));
-      if (next.housing > old.housing) setEarnedCue({tone:'milestone',text:t('Your home has improved. Future film reviews now earn more XP.','Ваш дом стал лучше. Разборы теперь приносят больше опыта.')});
+      const milestone = DELTA_AXES.find(a => deltaTechniqueRank(next,a).level > Math.max(1,deltaTechniqueRank(old,a).level));
+      if (milestone) setEarnedCue({tone:'milestone',text:t('Permanent technique mastery advanced: ','Мастерство приёма выросло: ') + axisName(milestone) + ' · ' + deltaTechniqueRank(next,milestone).level + '/5'});
+      else if (next.housing > old.housing) setEarnedCue({tone:'milestone',text:t('Your home has improved. Future film reviews now earn more XP.','Ваш дом стал лучше. Разборы теперь приносят больше опыта.')});
       else if (carbon) setEarnedCue({tone:(next.workshop?.[carbon] ?? 0) >= DELTA_TIER_MAX ? 'milestone' : 'routine',text:deltaEditionName(carbon) + ' · ' + t('Tuning','Настройка') + ' ' + (next.workshop?.[carbon] ?? 0) + '/' + DELTA_TIER_MAX});
-      else if (old.training && !next.training && next.preparedAxis) setEarnedCue({tone:'routine',text:t('Drill complete. +24 XP and next-set preparation ready.','Тренировка завершена. +24 XP и бонус к следующему сету.')});
+      else if (old.training && !next.training && next.preparedAxis) setEarnedCue({tone:'routine',text:t('Drill complete. +24 XP and next-set preparation ready.','Тренировка завершена. +24 XP и бонус к следующему сету.') + (old.learned.includes(next.preparedAxis) && deltaTechniqueRank(old,next.preparedAxis).level < 5 ? ' '+t('Mastery +1.','Мастерство +1.') : '')});
       else if (old.study && !next.study && next.xp > old.xp) setEarnedCue({tone:'routine',text:t('Film review complete.','Разбор завершён.')});
       else if (old.pending && !next.pending && next.gearLevel > old.gearLevel) setEarnedCue({tone:'milestone',text:t('Your new racket class is ready.','Новый класс ракетки готов.') + ' · ' + gearClass(next.gearLevel)});
     }
@@ -319,6 +321,8 @@ export function DeltaView({ onBack, playerEntry = false }: { onBack: () => void;
     const lost = !d && match.winner === 'opponent_pair';
     const firstRecognition = !d && match.winner === 'player_pair' && state.wins === 1 && state.seenChapters < 2;
     const diagnosis = lost ? comeback : undefined;
+    const techniqueEvents = !d ? match.events.filter(e => e.perkActivation && Object.values(DELTA_PERKS).some(id => id === e.perkActivation?.perkId)) : [];
+    const masteryEvents = techniqueEvents.filter(e => e.perkActivation?.effectNote.includes('Coordinated mastery')).length;
     return <div className="min-h-[100dvh] bg-[var(--padel-ink)] text-[var(--padel-paper)] max-w-[460px] mx-auto p-2">
       <p className="text-xs px-3 text-[var(--padel-muted)]">{d ? (d.selected ? t('Tactic saved. Finish the set to claim its result.','Тактика сохранена. Завершите сет, чтобы получить результат.') : t('Opening saved. Choose a tactic at the changeover, or use See result.','Начало сохранено. Выберите тактику при смене сторон или покажите итог.')) : t('Delta result saved. Replay never grants duplicate rewards.','Результат сохранён. Повтор не начисляет награды снова.')}</p>
       <PracticeMatchView match={match} presentationTier={presentationTier} kitStage={kit}
@@ -330,7 +334,7 @@ export function DeltaView({ onBack, playerEntry = false }: { onBack: () => void;
           detail:r.arenaEvent && r.arenaMastered ? t('Mastery earned: ','Звание получено: ') + masteryLabel(r.arenaEvent) : r.arenaEvent && r.match.winner === 'player_pair' ? t('Cup won: ','Кубок завоёван: ') + cupName(r.arenaEvent) : r.advanced ? t('New circuit and higher contract unlocked!', 'Открыт следующий тур и повышен контракт!') :
             r.match.winner === 'player_pair' && state.wins === 1
               ? t('Your first continuing club contract is earned!', 'Вы заработали первый постоянный клубный контракт!')
-              : t('Rewards saved in your Delta career.', 'Награды сохранены в вашей карьере.') } : undefined}
+              : t('Rewards saved in your Delta career.', 'Награды сохранены в вашей карьере.') + (techniqueEvents.length ? ' '+t('Recorded technique applications: ','Применения приёма: ')+techniqueEvents.length+(masteryEvents?' · '+t('Coordinated mastery: ','Сыгранное мастерство: ')+masteryEvents:'') : '') } : undefined}
         rivalProfile={profile}
         comebackPlaybook={diagnosis ? {...diagnosis, counterMoves: [
           profile.counterHint,
@@ -583,7 +587,15 @@ export function DeltaView({ onBack, playerEntry = false }: { onBack: () => void;
         kit={kit} pose={state.training && !state.draft ? state.training.axis === 'agility' ? 'run' : state.training.axis === 'power' ? 'ready' : 'swing' : 'ready'} />
       {partner && <div className="flex items-center gap-2 text-sm"><NpcPortrait portraitKey={partner.portraitKey} alt="" size={36} />
         <p>{t('Playing with','Играет с')} {partner.name}<br /><span className="text-xs text-[var(--padel-muted)]">{partner.strengths[0]}</span></p></div>}
-      <p className="text-xs">{t('Build Power to finish at the net, or develop Agility and Control to retrieve and reset points.','Сила помогает завершать у сетки, ловкость и контроль — возвращать мяч и менять темп.')}</p>
+      <div data-testid="v7-athlete-identity" className="rounded-lg padel-inset p-2 text-sm">
+        <strong>{t('Your sporting identity','Ваш игровой стиль')}</strong>
+        <p className="text-[#F7D496]">{(() => {
+          const sorted = [...DELTA_AXES].sort((a,b)=>state.athlete.axes[b]-state.athlete.axes[a]);
+          return state.athlete.axes[sorted[0]!] - state.athlete.axes[sorted[1]!] < 2 ? t('All-court hybrid','Универсал') :
+            sorted[0] === 'power' ? t('Overhead attacker','Атакующий') : sorted[0] === 'agility' ? t('Glass defender','Защитник у стекла') : t('Placement tactician','Тактик точности');
+        })()}</p>
+        <p className="text-xs">{t('Power: overhead finishing. Agility: glass recovery. Control: placement, lobs and fewer errors. Your partner and racket change the effective balance.','Сила: завершение сверху. Ловкость: возврат от стекла. Контроль: точность, свечи и меньше ошибок. Напарник и ракетка меняют баланс.')}</p>
+      </div>
       {comeback && recent && <div data-testid="delta-comeback-prep" className="rounded-lg border border-[#e8a449]/45 bg-[#29251e] p-3 flex flex-col gap-2">
         <strong className="text-[#F7D496]">{t('Prepare your comeback','Подготовка к реваншу')} · {recent.match.opponentName}</strong>
         <p className="text-xs">{t('Suggested focus','Рекомендуемый акцент')}: {axisName(focusAxis)} · {planName(comeback.recommendedPlan)}</p>
@@ -607,7 +619,7 @@ export function DeltaView({ onBack, playerEntry = false }: { onBack: () => void;
           <p className="text-xs">{t('Learn once with XP. Earn permanent mastery from real applications in sets (up to 3 credits) and matching free drills (1 credit). Resetting attributes never removes it.','Изучите за XP один раз. Мастерство растёт за применение в сетах (до 3 отметок) и соответствующие бесплатные тренировки (1 отметка). Сброс характеристик его не отнимает.')}</p>
           {DELTA_AXES.map(a => {
             const rank = deltaTechniqueRank(state,a);
-            const names = [t('Basic','Базовый'),t('Reliable','Надёжный'),t('Tactical','Тактический'),t('Adaptive','Адаптивный'),t('Signature','Фирменный')];
+            const names = [t('Basic','Базовый'),t('Reliable','Надёжный'),t('Tactical','Тактический'),t('Refined','Отточенный'),t('Signature','Фирменный')];
             const name = russian ? (a === 'power' ? 'Перехват у сетки' : a === 'agility' ? 'Спасение от двойного стекла' : 'Точный лоб') : PERK_NAMES[a];
             return <div key={a} data-testid={'v7-technique-'+a} className="rounded-lg padel-panel p-2 flex flex-col gap-1">
               <div className="flex flex-wrap items-baseline justify-between gap-1"><strong>{name}</strong>{rank.level > 0 && <span className="text-xs text-[#F7D496]">{names[rank.level-1]} · {rank.level}/5</span>}</div>
@@ -668,6 +680,7 @@ export function DeltaView({ onBack, playerEntry = false }: { onBack: () => void;
     {tab === 'athlete' && state.cleared > 0 && <section className={panel}>
       <strong>{t('Court drills','Тренировки на корте')}</strong>
       <p className="text-sm">{t('Earn 24 XP and a boost to the selected attribute for your next set. Drills pause during a competitive set while film and fittings continue.','24 XP и бонус к выбранной характеристике на следующий сет. Во время матча тренировка приостанавливается; разбор и настройка ракетки продолжаются.')}</p>
+      <p className="text-xs">{t('A matching drill also advances a learned technique by one mastery credit.','Соответствующая тренировка также даёт изученному приёму одну отметку мастерства.')}</p>
       {state.preparedAxis ? <p className="text-sm text-[#62BF94]">{t('Next set','Следующий сет')} · +0.8 {russian ? axisName(state.preparedAxis) : state.preparedAxis}</p> : state.training
         ? <p data-testid="delta-training">{russian ? axisName(state.training.axis) : state.training.axis} · {Math.ceil(state.training.remainingMs / 1000)}s{state.draft ? t(' · paused for match',' · пауза на время матча') : ''}</p>
         : <div className="flex flex-wrap gap-2">{DELTA_AXES.map(axis =>

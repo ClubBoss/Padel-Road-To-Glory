@@ -36,6 +36,10 @@ jobs:
         run: |
           npm install --prefix "$RUNNER_TEMP/padel-browser" --no-save --no-package-lock playwright@1.51.1 axe-core@4.10.3
           node "$RUNNER_TEMP/padel-browser/node_modules/playwright/cli.js" install --with-deps chromium
+      - name: V7 matched development and economy simulation
+        if: github.head_ref == 'experiment/masterclass-v7-development'
+        working-directory: candidate
+        run: BASELINE_ROOT=../baseline bun scripts/masterclass-v7-balance.ts
       - name: Matched-state visual evidence
         working-directory: candidate
         run: |
@@ -46,11 +50,14 @@ jobs:
           bun run preview --host 127.0.0.1 --port 4173 > /tmp/masterclass-candidate.log 2>&1 &
           for i in $(seq 1 30); do curl -fsS "$BASELINE_URL" >/dev/null && curl -fsS "$SMOKE_URL" >/dev/null && break; sleep 1; done
           node scripts/smoke-masterclass-visual.mjs
+          if [ "$GITHUB_HEAD_REF" = experiment/masterclass-v7-development ]; then bun scripts/smoke-masterclass-v7-development.mjs; fi
       - uses: actions/upload-artifact@v4
         if: always()
         with:
           name: masterclass-matched-browser
-          path: candidate/artifacts/masterclass-visual/matched
+          path: |
+            candidate/artifacts/masterclass-visual/matched
+            candidate/artifacts/masterclass-v7
   delta-full:
     if: (github.head_ref == 'experiment/masterclass-visual' || github.head_ref == 'experiment/masterclass-v5-integration' || (github.head_ref == 'experiment/masterclass-v6' && github.base_ref == 'experiment/masterclass-v5-integration') || (github.head_ref == 'experiment/masterclass-v7-development' && github.base_ref == 'experiment/masterclass-v6')) && github.event.pull_request.head.repo.full_name == github.repository
     runs-on: ubuntu-24.04

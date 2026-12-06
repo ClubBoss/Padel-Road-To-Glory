@@ -41,6 +41,10 @@ describe('V7 permanent technique development',()=>{
     const legacy={...s,athlete:{...s.athlete,perkMastery}};
     expect(deltaTechniqueRank(legacy,'control')).toEqual({level:1,xp:0});
     expect(deserializeDelta(serializeDelta(legacy))).not.toBeNull();
+    const bad={...s,athlete:{...s.athlete,perkMastery:{...s.athlete.perkMastery,perk_precision_lob:{level:6,xp:0}}}};
+    expect(deserializeDelta(serializeDelta(bad))).toBeNull();
+    const badXp={...s,athlete:{...s.athlete,perkMastery:{...s.athlete.perkMastery,perk_precision_lob:{level:5,xp:1}}}};
+    expect(deserializeDelta(serializeDelta(badXp))).toBeNull();
   });
   it('signature rank produces real contextual trace evidence without changing canonical default',()=>{
     const s=unlocked();
