@@ -43,6 +43,39 @@ export default defineConfig(() => {
           }
         },
       },
+      // Stream Art Lab ZIP archives directly from public/assets/art-lab on disk
+      // so Vite's cached publicFiles / SPA fallback can never return index.html (1 KB).
+      {
+        name: 'serve-art-lab-zip-archives',
+        configureServer(server) {
+          server.middlewares.use((req, res, next) => {
+            if (!req.url || (req.method !== 'GET' && req.method !== 'HEAD')) {
+              return next();
+            }
+            const pathname = req.url.split('?')[0];
+            if (!pathname.startsWith('/assets/art-lab/') || !pathname.endsWith('.zip')) {
+              return next();
+            }
+            const fileName = path.basename(pathname);
+            const filePath = path.resolve(rootDir, 'public/assets/art-lab', fileName);
+            if (!fs.existsSync(filePath)) {
+              return next();
+            }
+            const stat = fs.statSync(filePath);
+            res.statusCode = 200;
+            res.setHeader('Content-Type', 'application/zip');
+            res.setHeader('Content-Disposition', `attachment; filename="${fileName}"`);
+            res.setHeader('Content-Length', String(stat.size));
+            res.setHeader('Cache-Control', 'no-store');
+            res.setHeader('X-Content-Type-Options', 'nosniff');
+            if (req.method === 'HEAD') {
+              res.end();
+              return;
+            }
+            fs.createReadStream(filePath).pipe(res);
+          });
+        },
+      },
     ],
     resolve: {
       alias: {

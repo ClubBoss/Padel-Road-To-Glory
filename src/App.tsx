@@ -11,6 +11,8 @@ import { CharacterScreen } from './ui/screens/CharacterScreen';
 import { HomeScreen } from './ui/screens/HomeScreen';
 import { TitleScreen } from './ui/screens/TitleScreen';
 import { WorldScreen } from './ui/screens/WorldScreen';
+import { V9bVisualProvider } from './experimental/v9b/v9bVisualContext';
+import { V9bExperimentBar } from './experimental/v9b/V9bExperimentBar';
 
 const CourtScreen = lazy(() =>
   import('./ui/screens/CareerScreen').then((m) => ({ default: m.CareerScreen })),
@@ -18,17 +20,49 @@ const CourtScreen = lazy(() =>
 const ComparisonLabView = lazy(() =>
   import('./experimental/w181/ComparisonLabView').then((m) => ({ default: m.ComparisonLabView })),
 );
+
+const DeltaView = lazy(() =>
+  import('./experimental/w19/DeltaView').then((m) => ({ default: m.DeltaView })),
+);
 const ArtLabApp = lazy(() =>
   import('./art-lab/ArtLabApp').then((m) => ({ default: m.ArtLabApp })),
 );
 
-function shouldOpenGameDirectly(): boolean {
-  if (typeof window === 'undefined') return false;
-  return new URLSearchParams(window.location.search).get('mode') === 'game';
+export function App() {
+  const params = new URLSearchParams(window.location.search);
+  const modeParam = params.get('mode');
+  const [showArtLab, setShowArtLab] = useState(modeParam === 'artlab');
+
+  if (showArtLab) {
+    return (
+      <Suspense fallback={<p className="p-4 text-center" role="status">Loading Art Lab II…</p>}>
+        <ArtLabApp onOpenExistingGame={() => setShowArtLab(false)} />
+      </Suspense>
+    );
+  }
+
+  if (modeParam === 'canonical') {
+    return <CanonicalApp />;
+  }
+
+  const isDeltaPath = window.location.pathname.replace(/\/$/, '') === '/delta';
+  return (
+    <V9bVisualProvider defaultMode="unified_a">
+      <div className="min-h-[100dvh] w-full bg-[var(--padel-backdrop)]">
+        <V9bExperimentBar onOpenArtLab={() => setShowArtLab(true)} />
+        <Suspense fallback={<p className="p-4 text-center" role="status">Opening your padel career…</p>}>
+          <DeltaView
+            onBack={() => window.location.assign('/?mode=canonical')}
+            playerEntry
+            defaultVariantSearch={isDeltaPath ? '' : '?v8d=1'}
+          />
+        </Suspense>
+      </div>
+    </V9bVisualProvider>
+  );
 }
 
-export function App() {
-  const [artLabOpen, setArtLabOpen] = useState(() => !shouldOpenGameDirectly());
+function CanonicalApp() {
   const initialized = useGameStore((s) => s.initialized);
   const careerStarted = useGameStore((s) => s.state.careerStarted);
   const activeTab = useGameStore((s) => s.activeTab);
@@ -47,18 +81,13 @@ export function App() {
   const [labOpen, setLabOpen] = useState(false);
 
   useEffect(() => {
-    if (artLabOpen) return;
     installGlobalErrorDiagnostics();
     void boot();
-  }, [artLabOpen, boot]);
+  }, [boot]);
 
   useEffect(() => {
-    if (artLabOpen) {
-      document.body.dataset.state = 'art-lab';
-      return;
-    }
     document.body.dataset.state = careerStarted ? 'playing' : 'title';
-  }, [artLabOpen, careerStarted]);
+  }, [careerStarted]);
 
   useEffect(() => {
     document.documentElement.style.fontSize = textScale === 'large' ? '112%' : '';
@@ -70,20 +99,6 @@ export function App() {
   useLayoutEffect(() => {
     if (careerStarted) window.scrollTo({ top: 0, behavior: 'instant' });
   }, [activeTab, careerStarted]);
-
-  if (artLabOpen) {
-    return (
-      <Suspense
-        fallback={
-          <div className="min-h-[100dvh] bg-[#0B1217] text-[#FDF3E3] flex items-center justify-center text-sm">
-            Loading Padel Art Lab...
-          </div>
-        }
-      >
-        <ArtLabApp onOpenExistingGame={() => setArtLabOpen(false)} />
-      </Suspense>
-    );
-  }
 
   if (!initialized) {
     return (

@@ -419,6 +419,37 @@ const RIVAL_PROFILES: Readonly<Record<string, RivalProfile>> = {
       ],
     },
   },
+  // Delta post-career invitations. Original identities reuse licensed project sprites.
+  'Yara & Noa': {
+    rivalName: 'Yara & Noa', styleLabel: 'Glass Cup · Retrievers', styleKind: 'glass_retrievers', isHeadline: true,
+    signatureWeapon: 'Long glass recoveries that turn a short ball into a counterattack.',
+    counterHint: 'Finish at the net before they reset; overhead pressure is an option, not a guarantee.',
+    recommendedPlan: 'net_pressure', recommendedPartnerId: 'partner_lucas', recommendedDrillId: 'train_strength_circuit',
+    visual: { monogram:'YN', kitPrimary:'#76B5E8', kitSecondary:'#9784D6', courtSprites:['mara','rafi'], duo:[
+      { skin:'#D7A180', hair:'#292333', jersey:'#537DAD', trim:'#D7F1F5', hairStyle:'band' },
+      { skin:'#F0C4A0', hair:'#735039', jersey:'#7164A6', trim:'#CFE5FF', hairStyle:'bob' },
+    ] },
+  },
+  'Jules & Ren': {
+    rivalName: 'Jules & Ren', styleLabel: 'Overhead Cup · Net attackers', styleKind: 'net_crushers', isHeadline: true,
+    signatureWeapon: 'Pressure at the net and decisive overheads on short lobs.',
+    counterHint: 'Use deep returns and high lobs to make their attacking position less comfortable.',
+    recommendedPlan: 'patient_defense', recommendedPartnerId: 'partner_sofia', recommendedDrillId: 'train_park_run',
+    visual: { monogram:'JR', kitPrimary:'#E79561', kitSecondary:'#E4C779', courtSprites:['rival_a','elena'], duo:[
+      { skin:'#C98F69', hair:'#292220', jersey:'#C36C42', trim:'#F5D28F', hairStyle:'swept' },
+      { skin:'#E6B18B', hair:'#382423', jersey:'#A14D58', trim:'#FBE6AC', hairStyle:'short' },
+    ] },
+  },
+  'Aya & Emil': {
+    rivalName: 'Aya & Emil', styleLabel: 'Precision Cup · Placement specialists', styleKind: 'all_round', isHeadline: true,
+    signatureWeapon: 'Controlled placement and disciplined court coverage.',
+    counterHint: 'Build points patiently, keep returns deep, and change pace when a real opening appears.',
+    recommendedPlan: 'balanced', recommendedPartnerId: 'partner_mateo', recommendedDrillId: 'train_wall_drills',
+    visual: { monogram:'AE', kitPrimary:'#79C7A7', kitSecondary:'#E8CB86', courtSprites:['sofia','lucas'], duo:[
+      { skin:'#D5A180', hair:'#2B2835', jersey:'#398B78', trim:'#DAE8C5', hairStyle:'bob' },
+      { skin:'#EFC29B', hair:'#654637', jersey:'#668D72', trim:'#F2D28B', hairStyle:'swept' },
+    ] },
+  },
 };
 
 function buildFallbackVisual(rivalName: string, styleKind: RivalStyleKind): RivalVisualIdentity {

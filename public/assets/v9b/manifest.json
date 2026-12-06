@@ -1,0 +1,274 @@
+{
+  "schemaVersion": "3.0.0-v9b",
+  "experiment": "Masterclass V9.B — Unified Character In-Game Experiment",
+  "baseCommitSha": "e45b0e3415218133379627ab6640258c7e7d5915",
+  "targetBranch": "experiment/masterclass-v9b-unified-character",
+  "primaryCandidate": "Direction B Unified Character (Mode A — Pure Detailed Scaled)",
+  "ownerApprovalStatus": "OPEN",
+  "donorArchiveVerifiedSha256": "088d9c945ade44bf736ad0306f02cbb115dc92553071ac57e968676fcb93ba5e",
+  "coordinateSystem": {
+    "canvasWidth": 512,
+    "canvasHeight": 640,
+    "groundPivot": {
+      "x": 256,
+      "y": 616,
+      "normalizedX": 0.5,
+      "normalizedY": 0.9625
+    }
+  },
+  "sockets": {
+    "torso_hip": {
+      "x": 248,
+      "y": 287,
+      "width": 183,
+      "height": 298,
+      "anchorX": 0.5,
+      "anchorY": 0.5,
+      "rotationDeg": 0,
+      "zIndex": 4
+    },
+    "right_hand_grip": {
+      "x": 268,
+      "y": 312,
+      "width": 162,
+      "height": 214,
+      "anchorX": 0.16,
+      "anchorY": 0.87,
+      "rotationDeg": 26,
+      "zIndex": 6
+    },
+    "right_wrist": {
+      "x": 229,
+      "y": 296,
+      "width": 34,
+      "height": 36,
+      "anchorX": 0.5,
+      "anchorY": 0.5,
+      "rotationDeg": 112,
+      "zIndex": 8
+    },
+    "forehead_band": {
+      "x": 268,
+      "y": 78,
+      "width": 62,
+      "height": 22,
+      "anchorX": 0.5,
+      "anchorY": 0.5,
+      "rotationDeg": 5,
+      "zIndex": 8
+    },
+    "feet_pair": {
+      "x": 261,
+      "y": 616,
+      "width": 512,
+      "height": 640,
+      "anchorX": 0.5,
+      "anchorY": 0.9625,
+      "rotationDeg": 0,
+      "zIndex": 3
+    }
+  },
+  "modes": {
+    "unified_a": "Primary candidate: Original detailed Direction B scaled cleanly into Home, Athlete, Workshop, Court, 4P Match, and Result scenes.",
+    "unified_b": "Minimal court polish: Same Direction B proportions/face with subtle court contrast & outline separation.",
+    "match_lod_c": "Technical control only: Existing Art Lab II Match-LOD on court (retained for side-by-side comparison, NOT default).",
+    "control": "Exact unmodified V8.D SVG pixel renderer preserved as control."
+  },
+  "bundleImpact": {
+    "totalAssetFiles": 21,
+    "totalAssetBytes": 3192279,
+    "coreUnifiedAssetBytesExcludingControlC": 2854321,
+    "jsRuntimeDependenciesAdded": 0
+  },
+  "assets": {
+    "alex_base_body": {
+      "path": "/assets/v9b/b_base_body.png",
+      "file": "b_base_body.png",
+      "group": "modular_rig",
+      "bytes": 136163,
+      "sha256": "ad12ede0f550baa3b6a0e1ce8181654afc71bf8f61f9161b940ea981afee62ea",
+      "artLabSourcePath": "public/assets/art-lab/v2/b_base_body.png",
+      "artLabZipAlias": "layers/b_base_body.png"
+    },
+    "alex_front_arm": {
+      "path": "/assets/v9b/b_base_front_arm.png",
+      "file": "b_base_front_arm.png",
+      "group": "modular_rig",
+      "bytes": 32304,
+      "sha256": "8b5ff904edc9e0f907123fada177411065ea11b6063c93f8ef1ab6a9d2114f43",
+      "artLabSourcePath": "public/assets/art-lab/v2/b_base_front_arm.png",
+      "artLabZipAlias": "layers/b_base_front_arm.png"
+    },
+    "alex_grip_fingers": {
+      "path": "/assets/v9b/b_base_grip_fingers.png",
+      "file": "b_base_grip_fingers.png",
+      "group": "modular_rig",
+      "bytes": 14214,
+      "sha256": "4e5f31f9ae6deef017c7b2568e873eeaa8e00046982aa2998885313535ae9c57",
+      "artLabSourcePath": "public/assets/art-lab/v2/b_base_grip_fingers.png",
+      "artLabZipAlias": "layers/b_base_grip_fingers.png"
+    },
+    "outfit_club_teal": {
+      "path": "/assets/v9b/b_outfit_club.png",
+      "file": "b_outfit_club.png",
+      "group": "modular_outfit",
+      "bytes": 380673,
+      "sha256": "8ba3c61df5d53e51bcd5cdc513c774107cba812892b39a5789ea0a902735d190",
+      "artLabSourcePath": "public/assets/art-lab/v2/b_outfit_club.png",
+      "artLabZipAlias": "layers/b_outfit_club.png"
+    },
+    "outfit_pro_terracotta": {
+      "path": "/assets/v9b/b_outfit_pro.png",
+      "file": "b_outfit_pro.png",
+      "group": "modular_outfit",
+      "bytes": 400401,
+      "sha256": "54736f252bfccc372a03cfb265e9fa6515285fbbfebf9a92be6104cf704a7700",
+      "artLabSourcePath": "public/assets/art-lab/v2/b_outfit_pro.png",
+      "artLabZipAlias": "layers/b_outfit_pro.png"
+    },
+    "racket_obsidian_teardrop": {
+      "path": "/assets/v9b/b_racket_obsidian.png",
+      "file": "b_racket_obsidian.png",
+      "group": "modular_racket",
+      "bytes": 122970,
+      "sha256": "789ac4cb11190097ac99716370c3ce0cab4410097f7001a7f3d69eaf530e627b",
+      "artLabSourcePath": "public/assets/art-lab/v2/b_racket_obsidian.png",
+      "artLabZipAlias": "layers/b_racket_obsidian.png"
+    },
+    "racket_crimson_diamond": {
+      "path": "/assets/v9b/b_racket_crimson.png",
+      "file": "b_racket_crimson.png",
+      "group": "modular_racket",
+      "bytes": 131165,
+      "sha256": "52987ba1f583a2392fb0e3d9d2f849660c675632bcd0237bc0ec56554b69887e",
+      "artLabSourcePath": "public/assets/art-lab/v2/b_racket_crimson.png",
+      "artLabZipAlias": "layers/b_racket_crimson.png"
+    },
+    "footwear_club_white_teal": {
+      "path": "/assets/v9b/b_footwear_club_layer.png",
+      "file": "b_footwear_club_layer.png",
+      "group": "modular_footwear",
+      "bytes": 26143,
+      "sha256": "15f6cf0711487467f03f9732f5536557774b4af0b02246b9eb4a51eef4269291",
+      "artLabSourcePath": "public/assets/art-lab/v2/b_footwear_club_layer.png",
+      "artLabZipAlias": "layers/b_footwear_club_layer.png"
+    },
+    "footwear_pro_obsidian_gold": {
+      "path": "/assets/v9b/b_footwear_pro_layer.png",
+      "file": "b_footwear_pro_layer.png",
+      "group": "modular_footwear",
+      "bytes": 26237,
+      "sha256": "eaaff81fe4e9e8d9e3b9d1ca4e2b0393eb4839b275147dc4c1590cb766c02174",
+      "artLabSourcePath": "public/assets/art-lab/v2/b_footwear_pro_layer.png",
+      "artLabZipAlias": "layers/b_footwear_pro_layer.png"
+    },
+    "acc_wristband_amber": {
+      "path": "/assets/v9b/b_acc_wristband.png",
+      "file": "b_acc_wristband.png",
+      "group": "modular_accessory",
+      "bytes": 32499,
+      "sha256": "58bdbdbc1a9856f9cefbdd78ad4f475b605b604a23a085a108d300df95436430",
+      "artLabSourcePath": "public/assets/art-lab/v2/b_acc_wristband.png",
+      "artLabZipAlias": "layers/b_acc_wristband.png"
+    },
+    "acc_headband_coral_gold": {
+      "path": "/assets/v9b/b_acc_headband.png",
+      "file": "b_acc_headband.png",
+      "group": "modular_accessory",
+      "bytes": 52724,
+      "sha256": "1960404cf4875955768a192d8fed4aa7be321100422106861d43762fba727b89",
+      "artLabSourcePath": "public/assets/art-lab/v2/b_acc_headband.png",
+      "artLabZipAlias": "layers/b_acc_headband.png"
+    },
+    "alex_pose_idle": {
+      "path": "/assets/v9b/b_state_idle.png",
+      "file": "b_state_idle.png",
+      "group": "pose_state",
+      "bytes": 172182,
+      "sha256": "244e6570954c21ae994b09b2ea3db0a55b8ec05b12711c77165c18d28cea58f5",
+      "artLabSourcePath": "public/assets/art-lab/v2/b_state_idle.png",
+      "artLabZipAlias": "states/01_idle.png"
+    },
+    "alex_pose_ready": {
+      "path": "/assets/v9b/dir_b_alex_base.png",
+      "file": "dir_b_alex_base.png",
+      "group": "pose_state",
+      "bytes": 169522,
+      "sha256": "b8c5ae9ce30f556526b90338aacf8bd91340511d716218af6d76fc185d7c2267",
+      "artLabSourcePath": "public/assets/art-lab/dir_b_alex_base.png",
+      "artLabZipAlias": "states/02_ready.png"
+    },
+    "alex_pose_swing": {
+      "path": "/assets/v9b/b_state_swing.png",
+      "file": "b_state_swing.png",
+      "group": "pose_state",
+      "bytes": 216684,
+      "sha256": "87d4d66e685411ba08d7940086a40e132bc0c6661a5b5f061ed918bbd8ad596a",
+      "artLabSourcePath": "public/assets/art-lab/v2/b_state_swing.png",
+      "artLabZipAlias": "states/03_swing.png"
+    },
+    "alex_pose_victory": {
+      "path": "/assets/v9b/dir_b_alex_victory.png",
+      "file": "dir_b_alex_victory.png",
+      "group": "pose_state",
+      "bytes": 184988,
+      "sha256": "5b28c6557cc8a043163661816050ac1373dd758e82567c0d9412e472ca827a61",
+      "artLabSourcePath": "public/assets/art-lab/dir_b_alex_victory.png",
+      "artLabZipAlias": "states/04_victory.png"
+    },
+    "alex_pose_defeat": {
+      "path": "/assets/v9b/dir_b_alex_defeat.png",
+      "file": "dir_b_alex_defeat.png",
+      "group": "pose_state",
+      "bytes": 211826,
+      "sha256": "91a7de08b56cfd480d63491903146f948c391eef12bbfa52d84b2ea7f1e284aa",
+      "artLabSourcePath": "public/assets/art-lab/dir_b_alex_defeat.png",
+      "artLabZipAlias": "states/05_defeat.png"
+    },
+    "sofia_detailed": {
+      "path": "/assets/v9b/dir_b_sofia.png",
+      "file": "dir_b_sofia.png",
+      "group": "cast_detailed",
+      "bytes": 172640,
+      "sha256": "d4a6ffa60c2691746028cbe725401f5c5f64536b90ba128a578d5382b4e52e0b",
+      "artLabSourcePath": "public/assets/art-lab/dir_b_sofia.png",
+      "artLabZipAlias": "preview/assets/art-lab/dir_b_sofia.png"
+    },
+    "rival_dario": {
+      "path": "/assets/v9b/b_match_rival_dario.png",
+      "file": "b_match_rival_dario.png",
+      "group": "cast_rival",
+      "bytes": 195832,
+      "sha256": "2157005c357ce97cf8b611a060c1fafe568630bdadc1badb8f305cf16f726b7f",
+      "artLabSourcePath": "public/assets/art-lab/v2/b_match_rival_dario.png",
+      "artLabZipAlias": "lod-match/b_match_rival_dario.png"
+    },
+    "rival_valeria": {
+      "path": "/assets/v9b/b_match_rival_valeria.png",
+      "file": "b_match_rival_valeria.png",
+      "group": "cast_rival",
+      "bytes": 175154,
+      "sha256": "3794c55efcaa1f97739f21659e6336bcdf5c6d81dbe3f92651f00c54c128abee",
+      "artLabSourcePath": "public/assets/art-lab/v2/b_match_rival_valeria.png",
+      "artLabZipAlias": "lod-match/b_match_rival_valeria.png"
+    },
+    "control_c_alex_match_lod": {
+      "path": "/assets/v9b/b_match_alex.png",
+      "file": "b_match_alex.png",
+      "group": "technical_control_c",
+      "bytes": 167976,
+      "sha256": "a1f7989c154df5e97f5e9a5071e60fcf95d5d6ab13c4b3e1461744cace40479c",
+      "artLabSourcePath": "public/assets/art-lab/v2/b_match_alex.png",
+      "artLabZipAlias": "lod-match/b_match_alex.png"
+    },
+    "control_c_sofia_match_lod": {
+      "path": "/assets/v9b/b_match_sofia.png",
+      "file": "b_match_sofia.png",
+      "group": "technical_control_c",
+      "bytes": 169982,
+      "sha256": "7eb8a0050babe442154258efb89512d003c60567199baa92788c2ed1bd97b7a9",
+      "artLabSourcePath": "public/assets/art-lab/v2/b_match_sofia.png",
+      "artLabZipAlias": "lod-match/b_match_sofia.png"
+    }
+  }
+}

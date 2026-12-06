@@ -51,7 +51,7 @@ export function initialPracticeScore(): MatchScoreState {
 }
 
 /** An isolated, non-rewarding short set. Never writes career state or grants XP. */
-export function simulatePracticeMatch(state: AthleteState, seed: string, opponent?: { name: string; axes: Readonly<PrimaryAxes> }, plan: MatchPlan = 'balanced', tacticalShift?: MatchPlan): PracticeMatch {
+export function simulatePracticeMatch(state: AthleteState, seed: string, opponent?: { name: string; axes: Readonly<PrimaryAxes> }, plan: MatchPlan = 'balanced', tacticalShift?: MatchPlan, contextualMastery = false): PracticeMatch {
   const rng = new Mulberry32Rng(seed);
   const traceRng = new Mulberry32Rng(seed + ':trace');
   const openingRng = new Mulberry32Rng(seed + ':return-v1');
@@ -118,6 +118,21 @@ export function simulatePracticeMatch(state: AthleteState, seed: string, opponen
     if (pointPlan === 'net_pressure') advantage += a === 'power' ? 0.25 : -0.15;
     if (pointPlan === 'patient_defense') advantage += a === 'agility' ? 0.25 : -0.15;
     if(returnSetup) advantage+=returnSetupAdvantage(returnSetup);
+    // V7 experiment: reward specialization in a relevant exchange, never all points.
+    // Effective axes already include Delta equipment; canonical rules remain unchanged.
+    let developmentEffect: MatchScoreEvent['developmentEffect'];
+    if (contextualMastery && !forcedWinner) {
+      const focus = (id: keyof PrimaryAxes, a: keyof PrimaryAxes, b: keyof PrimaryAxes) =>
+        clamp((state.axes[id] - Math.max(state.axes[a],state.axes[b]) - 2)/5,0,1);
+      const agility = focus('agility','power','control');
+      const control = focus('control','power','agility');
+      if (agility > 0 && rivals.power >= 8 && (context === 'glass_return' || context === 'chiquita')) {
+        developmentEffect = {kind:'agility_recovery',advantage:1.25*agility*(context==='glass_return'?1:0.6)};
+      } else if (control > 0 && returnSetup && returnSetupAdvantage(returnSetup)>0 && (context==='lob'||context==='bandeja'||context==='chiquita')) {
+        developmentEffect = {kind:'control_setup',advantage:1.25*control};
+      }
+      if (developmentEffect) advantage += developmentEffect.advantage;
+    }
     let coordination: PartnerCoordinationEvent | undefined;
     if (!forcedWinner && ['lob', 'glass_return', 'volley'].includes(context)) {
       const coverChance = clamp(0.12 + chemistry / 230 + (state.skills.partner_sync.level - 1) * 0.025 + (natural ? 0.08 : -0.08), 0.08, 0.72);
@@ -135,14 +150,23 @@ export function simulatePracticeMatch(state: AthleteState, seed: string, opponen
     if (activation) {
       const perkId=activation.id;
       const synergy = recoveryResetAdvantage(state, perkId, coordination?.kind, rivals);
-      advantage += activation.effect + synergy;
+      // Optional Delta experiment. Canonical callers keep the original rules.
+      // Only real, evaluated coordination/counter situations receive the extra effect.
+      const rank = state.perkMastery[perkId]?.level ?? 1;
+      const supported = (perkId === 'perk_net_poach' && coordination?.kind === 'net_poach')
+        || (perkId === 'perk_glass_retriever' && coordination?.kind === 'switch_cover')
+        || (perkId === 'perk_precision_lob' && coordination?.kind === 'lob_reset');
+      const counter = perkId === 'perk_net_poach' ? rivals.agility : perkId === 'perk_glass_retriever' || perkId === 'perk_precision_lob' ? rivals.power : 0;
+      const tactical = contextualMastery && rank >= 3 && supported ? 0.75 : 0;
+      const adaptive = contextualMastery && rank >= 5 && counter >= 8 ? 0.75 : 0;
+      advantage += activation.effect + synergy + tactical + adaptive;
       lastPerk.set(perkId,index);
       const effectNote=perkId==='perk_overhead_placement'?'Overhead placement improved point chance; rival coverage and fatigue limit the effect.'
         :perkId==='perk_precision_lob'?'Lob precision improved point chance; rival overhead power limits the effect.'
         :perkId==='perk_low_ball_counter'?'Low-ball counter improved point chance; rival control and fatigue limit the effect.'
         :perkId==='perk_return_placement'?'Return placement improved point chance against the serving pair; rival power limits the effect.'
         :'Improved the chance of winning this point.';
-      perkActivation={eventIndex:index,perkId,athleteId:'hero',triggerContext:context,effectNote,...(synergy>0?{synergyId:RECOVERY_RESET.id}:{})};
+      perkActivation={eventIndex:index,perkId,athleteId:'hero',triggerContext:context,effectNote:effectNote+(tactical>0?' Coordinated mastery improved point chance.':'')+(adaptive>0?' Signature response to strong opposition.':''),...(synergy>0?{synergyId:RECOVERY_RESET.id}:{})};
     }
     const chance = clamp(1 / (1 + Math.exp(-advantage / 4.6)), 0.18, 0.82);
     const winningPair: Pair = forcedWinner ?? (rng.next() < chance ? 'player_pair' : 'opponent_pair');
@@ -180,6 +204,7 @@ export function simulatePracticeMatch(state: AthleteState, seed: string, opponen
       ...(returnSetup ? { returnSetup } : {}),
       ...(perkActivation ? { perkActivation } : {}),
       ...(coordination ? { coordination } : {}),
+      ...(developmentEffect ? { developmentEffect } : {}),
     });
   }
   return { seed, plan, ...(tacticalShift ? { tacticalShift } : {}), playerName: state.athleteName, partnerName: partner.name,

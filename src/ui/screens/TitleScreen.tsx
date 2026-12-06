@@ -153,7 +153,7 @@ export function TitleScreen({ onOpenCompareLab }: { onOpenCompareLab?: () => voi
               onClick={onOpenCompareLab}
               className="min-h-[36px] px-3 rounded-lg border border-[var(--padel-line-soft)] text-[11px] font-semibold text-[var(--padel-muted)] hover:text-[var(--padel-paper)] hover:border-[var(--padel-sand)]/50 transition-colors"
             >
-              Compare Variants (W19 Delta Sandbox)
+              Compare Variants (W18.1 Sandbox)
             </button>
           )}
         </footer>

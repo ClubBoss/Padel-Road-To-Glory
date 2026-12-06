@@ -1,0 +1,149 @@
+import { MASTERY_MAX, MASTERY_THRESHOLD } from '../../core/builds/mastery';
+import { PARTNERS_CATALOG } from '../../content/catalogs/gameCatalog';
+import { computeChecksum, validateAthleteState } from '../../adapters/storage/saveStorage';
+import { MAX_SAFE_LEDGER_CENTS } from '../../core/economy/ledger';
+import { validRecordedMatch } from '../../core/match/recordedMatchValidation';
+import { DELTA_ARENA_EVENTS, deltaArenaRival, DELTA_AXES, DELTA_EDITIONS, DELTA_PERKS, DELTA_PLANS, DELTA_TIER_MAX, DELTA_TOUR_FORMATS, canPlayChampion, deltaChapterCount, deltaCupObjective, deltaEliteUnlocked, deltaFrontier, deltaRival, deltaTourFeatured, deltaTourUnlocked, gearCost, gearLimit, incomeCapacity, type DeltaState } from './deltaEngine';
+export const DELTA_SAVE_KEY = 'padel_road_to_glory_experiment_delta_v1';
+export function serializeDelta(state: DeltaState): string {
+  const payload = JSON.stringify(state);
+  return JSON.stringify({ payload, checksum: computeChecksum(payload) });
+}
+export function deserializeDelta(raw: string): DeltaState | null {
+  try {
+    const envelope = JSON.parse(raw) as { payload?: string; checksum?: string };
+    if (typeof envelope.payload !== 'string' || computeChecksum(envelope.payload) !== envelope.checksum) return null;
+    const parsed = JSON.parse(envelope.payload) as DeltaState;
+    const s: DeltaState = { ...parsed, draft: parsed.draft ?? null, managerAutoCollect: parsed.managerAutoCollect ?? false };
+    // Delta pair history belongs to its own match ledger, not the canonical league.
+    const { pairHistory, ...story } = s.athlete.story;
+    if (!validateAthleteState({ ...s.athlete, story }) || s.version !== 1) return null;
+    const ints = [s.clockMs, s.txSeq, s.matchSeq, s.wins, s.localWins, s.cleared, s.titles, s.bankCents,
+      s.incomeRemainder, s.xp, s.gearLevel, s.housing, s.seenChapters];
+    if (!ints.every(n => Number.isSafeInteger(n) && n >= 0) || s.wins > s.matchSeq ||
+      s.cleared > 4 || s.titles > s.wins || s.cleared > s.titles || s.localWins > s.wins ||
+      s.bankCents > incomeCapacity(s) || s.incomeRemainder >= 3600000 || s.gearLevel > gearLimit(s) ||
+      s.xp > 1000000 || s.housing > 3 || s.seenChapters > deltaChapterCount(s) ||
+      !Array.isArray(s.learned) || !s.learned.every(a => DELTA_AXES.includes(a)) ||
+      (s.equipped !== null && !s.learned.includes(s.equipped)) ||
+      (s.pending !== null && (s.pending.level !== s.gearLevel + 1 || s.pending.level > gearLimit(s) ||
+        s.pending.costCents !== gearCost(s.gearLevel) || !Number.isSafeInteger(s.pending.remainingMs) ||
+        s.pending.remainingMs <= 0 || s.pending.remainingMs > 30000)) ||
+      (s.study !== null && (!Number.isSafeInteger(s.study.remainingMs) || s.study.remainingMs <= 0 ||
+        s.study.remainingMs > 150000 || !Number.isSafeInteger(s.study.xp) || s.study.xp < 12 ||
+        s.study.xp > 40 || typeof s.study.paused !== 'boolean'))) return null;
+    if (!s.athlete.perkMastery || typeof s.athlete.perkMastery !== 'object' ||
+        Array.isArray(s.athlete.perkMastery) || new Set(s.learned).size !== s.learned.length) return null;
+    for (const axis of s.learned) {
+      const rank = s.athlete.perkMastery[DELTA_PERKS[axis]];
+      // V6 learned entries did not necessarily have a stored mastery record.
+      if (rank !== undefined && (!rank || !Number.isInteger(rank.level) || rank.level < 1 ||
+        rank.level > MASTERY_MAX || !Number.isInteger(rank.xp) || rank.xp < 0 ||
+        rank.xp >= MASTERY_THRESHOLD || (rank.level === MASTERY_MAX && rank.xp !== 0))) return null;
+    }
+    if (s.arenaMedals !== undefined && (!Array.isArray(s.arenaMedals) || s.cleared !== 4 ||
+      s.arenaMedals.length > s.titles - 4 || new Set(s.arenaMedals).size !== s.arenaMedals.length ||
+      !s.arenaMedals.every(e => DELTA_ARENA_EVENTS.includes(e)))) return null;
+    if (s.arenaMastery !== undefined && (!Array.isArray(s.arenaMastery) || s.cleared !== 4 ||
+      new Set(s.arenaMastery).size !== s.arenaMastery.length ||
+      s.arenaMastery.length + (s.arenaMedals?.length ?? 0) > s.titles - 4 ||
+      !s.arenaMastery.every(e => DELTA_ARENA_EVENTS.includes(e) && s.arenaMedals?.includes(e)))) return null;
+    if (s.tour !== undefined) {
+      const tour = s.tour;
+      if (!tour || !deltaTourUnlocked(s) || !tour.completed ||
+          !DELTA_TOUR_FORMATS.every(format => Number.isSafeInteger(tour.completed[format]) && tour.completed[format] >= 0)) return null;
+      if (tour.eliteCompleted !== undefined && (!deltaEliteUnlocked(s) ||
+          !tour.eliteCompleted || !DELTA_TOUR_FORMATS.every(format =>
+            Number.isSafeInteger(tour.eliteCompleted![format]) && tour.eliteCompleted![format] >= 0))) return null;
+      const completed = tour.completed.styles + tour.completed.mastery +
+        (tour.eliteCompleted?.styles ?? 0) + (tour.eliteCompleted?.mastery ?? 0);
+      if (!Number.isSafeInteger(completed) || completed > Math.floor((s.titles - 7) / 3)) return null;
+      if (tour.active !== undefined) {
+        const a = tour.active;
+        if (!a || !DELTA_TOUR_FORMATS.includes(a.format) ||
+            (a.elite !== undefined && (a.elite !== true || !deltaEliteUnlocked(s))) || !Array.isArray(a.rounds) ||
+            a.rounds.length >= DELTA_ARENA_EVENTS.length ||
+            a.rounds.length + 3 * completed > s.titles - 7 ||
+            new Set(a.rounds.map(r => r.event)).size !== a.rounds.length ||
+            !a.rounds.every((r, i) => DELTA_ARENA_EVENTS.includes(r.event) &&
+              DELTA_PLANS.includes(r.tactic) && Number.isSafeInteger(r.seq) &&
+              r.seq > (i ? a.rounds[i - 1]!.seq : 0) && r.seq <= s.matchSeq)) return null;
+        if (a.format === 'styles') {
+          const featured = deltaTourFeatured(tour);
+          if (new Set(a.rounds.map(r => r.tactic)).size !== a.rounds.length ||
+              a.rounds.some(r => r.event === featured.event && r.tactic === featured.usualPlan)) return null;
+        }
+      }
+    }
+    const economy = s.athlete.economy;
+    if (economy.cashCents !== economy.lifetimeEarnedCents - economy.lifetimeSpentCents ||
+        (s.training !== undefined && (!s.cleared || !DELTA_AXES.includes(s.training.axis) ||
+          !Number.isSafeInteger(s.training.remainingMs) || s.training.remainingMs < 1 ||
+          s.training.remainingMs > 60_000))) return null;
+    if (s.preparedAxis !== undefined && (!s.cleared || !DELTA_AXES.includes(s.preparedAxis) || s.training)) return null;
+    if (s.workshop !== undefined) {
+      const { active, placement, overhead } = s.workshop;
+      if (s.cleared < 2 ||
+          ![placement, overhead].every(level => level === undefined || (Number.isInteger(level) && level >= 0 && level <= DELTA_TIER_MAX)) ||
+          (active !== 'original' && (!DELTA_EDITIONS.includes(active) || s.workshop[active] === undefined))) return null;
+    }
+    if (s.trialPartner !== undefined && (!s.cleared || !Object.hasOwn(PARTNERS_CATALOG, s.trialPartner) ||
+      s.trialPartner === s.athlete.selectedPartnerId)) return null;
+    let played = 0, wins = 0;
+    for (const [id, p] of Object.entries(pairHistory ?? {})) {
+      if (!PARTNERS_CATALOG[id] || ![p.played, p.wins, p.sessions].every(n => Number.isSafeInteger(n) && n >= 0) || p.wins > p.played) return null;
+      played += p.played; wins += p.wins;
+    }
+    if (played !== s.matchSeq || wins !== s.wins || !PARTNERS_CATALOG[s.athlete.selectedPartnerId]) return null;
+    if (typeof s.managerAutoCollect !== 'boolean' || (s.managerAutoCollect && !s.cleared) ||
+        !Number.isSafeInteger(s.athlete.createdAtMs) || s.clockMs < s.athlete.createdAtMs ||
+        !DELTA_AXES.every(a => s.athlete.axes[a] >= 1 && s.athlete.axes[a] <= 30) ||
+        ![s.athlete.economy.cashCents, s.athlete.economy.lifetimeEarnedCents, s.athlete.economy.lifetimeSpentCents]
+          .every(n => Number.isSafeInteger(n) && n >= 0 && n <= MAX_SAFE_LEDGER_CENTS) ||
+        !Array.isArray(s.athlete.economy.processedTxIds) || s.athlete.economy.processedTxIds.length > 200 ||
+        (s.pending && s.pending.level % 10 !== 5)) return null;
+    if (s.last) {
+      if (!validRecordedMatch(s.last.match) || s.matchSeq < 1 ||
+          s.last.match.seed !== s.athlete.createdAtMs + ':delta:' + s.matchSeq ||
+          ![s.last.cashCents, s.last.xp].every(n => Number.isSafeInteger(n) && n >= 0) ||
+          (s.last.advanced && (!s.last.champion || s.last.match.winner !== 'player_pair'))) return null;
+      if (s.last.arenaEvent !== undefined && (s.cleared !== 4 || !s.last.champion || s.last.advanced ||
+        !DELTA_ARENA_EVENTS.includes(s.last.arenaEvent) || s.last.match.opponentName !== deltaArenaRival(s.last.arenaEvent).name ||
+        (s.last.match.winner === 'player_pair' && !s.arenaMedals?.includes(s.last.arenaEvent)))) return null;
+      if (s.last.arenaElite !== undefined && (s.last.arenaElite !== true || !s.last.arenaEvent ||
+        !deltaEliteUnlocked(s) || !DELTA_AXES.every(a => s.last!.rivalAxes[a] === deltaArenaRival(s.last!.arenaEvent!, true).axes[a]))) return null;
+      if (s.last.arenaObjectiveVersion !== undefined && (!s.last.arenaEvent ||
+        (s.last.arenaObjectiveVersion !== 1 && s.last.arenaObjectiveVersion !== 2))) return null;
+      if (s.last.arenaMastered !== undefined && (s.last.arenaMastered !== true ||
+        !s.last.arenaEvent || !s.arenaMastery?.includes(s.last.arenaEvent) ||
+        !deltaCupObjective(s.last.arenaEvent, s.last.match, s.last.arenaObjectiveVersion ?? 1).achieved)) return null;
+    } else if (s.matchSeq !== 0) return null;
+    if (s.draft) {
+      const d = s.draft;
+      if (d.arenaEvent !== undefined && (s.cleared !== 4 || !d.champion || d.opening !== 'club' ||
+        !DELTA_ARENA_EVENTS.includes(d.arenaEvent))) return null;
+      if (d.arenaObjectiveVersion !== undefined && (!d.arenaEvent ||
+        (d.arenaObjectiveVersion !== 1 && d.arenaObjectiveVersion !== 2))) return null;
+      if (d.arenaElite !== undefined && (d.arenaElite !== true || !d.arenaEvent || !s.tour?.active?.elite || !deltaEliteUnlocked(s))) return null;
+      const rival = deltaRival(s, d.champion, d.opening ?? 'w19', d.arenaEvent, d.arenaElite === true);
+      if ((d.opening !== undefined && d.opening !== 'club') || d.seq !== s.matchSeq + 1 || d.frontierIndex !== deltaFrontier(s).index ||
+          (d.champion && !canPlayChampion(s)) || typeof d.champion !== 'boolean' ||
+          !DELTA_PLANS.includes(d.plan) || (d.selected !== undefined && !DELTA_PLANS.includes(d.selected)) || !PARTNERS_CATALOG[d.partnerId] ||
+          d.rivalName !== rival.name || DELTA_AXES.some(a => d.rivalAxes[a] !== rival.axes[a]) ||
+          !DELTA_AXES.every(a => Number.isFinite(d.athleteAxes[a]) && d.athleteAxes[a] >= 1 && d.athleteAxes[a] <= 40)) return null;
+      const baseline = d.choices[d.plan];
+      if (!validRecordedMatch(baseline)) return null;
+      const openingEnd = baseline.events.findIndex(e => e.scoreAfter.gamesPlayer + e.scoreAfter.gamesOpponent === 2) + 1;
+      if (!openingEnd) return null;
+      const opening = JSON.stringify(baseline.events.slice(0, openingEnd));
+      for (const tactic of DELTA_PLANS) {
+        const match = d.choices[tactic];
+        if (!validRecordedMatch(match) || match.seed !== s.athlete.createdAtMs + ':delta:' + d.seq ||
+            match.plan !== d.plan || match.tacticalShift !== tactic || match.opponentName !== d.rivalName ||
+            match.partnerName !== PARTNERS_CATALOG[d.partnerId]?.name ||
+            JSON.stringify(match.events.slice(0, openingEnd)) !== opening) return null;
+      }
+    }
+    return s;
+  } catch { return null; }
+}

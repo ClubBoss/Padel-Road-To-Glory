@@ -1,4 +1,4 @@
-import { useEffect, useRef, type CSSProperties } from 'react';
+import { useEffect, useMemo, useRef, type CSSProperties } from 'react';
 import type { CompetitionTier } from '../../core/match/competitionLadder';
 import type { MatchScoreEvent } from '../../core/match/contracts';
 import {
@@ -10,6 +10,11 @@ import {
 } from '../../core/match/rallyTrace';
 import { heroArt, partnerArt, type AthletePose } from '../../game/assets/livingAthleteArt';
 import { AthleteFrame } from './AthleteFrame';
+import { MasterclassCourtBackdrop } from '../../experimental/w19/visual/MasterclassCourt';
+import { MasterclassAthlete } from '../../experimental/w19/visual/MasterclassAthlete';
+import { UnifiedAthleteSprite } from '../../experimental/v9b/UnifiedAthleteSprite';
+import { useV9bVisual } from '../../experimental/v9b/v9bVisualContext';
+import type { RacketSpecs } from '../../core/types';
 
 function spot(pair: RallyPair, zone: RallyZone) {
   const near = pair === 'player_pair';
@@ -77,7 +82,11 @@ export function strokeDurationMs(stroke?: RallyStroke, nextStroke?: RallyStroke,
   return Math.max(180, Math.round(base / Math.max(0.5, speed)));
 }
 
-export function formatShotBadge(stroke: RallyStroke): string {
+export function formatShotBadge(stroke: RallyStroke, locale: 'en' | 'ru' = 'en'): string {
+  if (locale === 'ru') {
+    const labels: Partial<Record<RallyShot,string>> = { smash:'СМЭШ', vibora:'ВИБОРА', bandeja:'БАНДЕХА', lob:'СВЕЧА', volley:'ВОЛЛЕЙ', glass_return:'ОТ СТЕКЛА', chiquita:'ЧИКИТА', serve:'ПОДАЧА', return:'ПРИЁМ' };
+    return labels[stroke.shot] ?? 'УДАР';
+  }
   switch (stroke.shot) {
     case 'smash':
       return 'SMASH';
@@ -270,6 +279,8 @@ export function sampleRallyBall(
 export function RallyCourt({
   stroke,
   nextStroke,
+  previousStroke,
+  locale = 'en',
   point = 0,
   step = 0,
   moving = false,
@@ -288,9 +299,16 @@ export function RallyCourt({
   kitStage = 1,
   tier = 'local',
   tensionLabel,
+  deltaPresentation = false,
+  racketStyle,
+  championShirt,
+  workshopEdition,
+  gearLevel,
 }: {
   stroke?: RallyStroke;
   nextStroke?: RallyStroke;
+  previousStroke?: RallyStroke;
+  locale?: 'en' | 'ru';
   point?: number;
   step?: number;
   moving?: boolean;
@@ -309,10 +327,18 @@ export function RallyCourt({
   kitStage?: number;
   tier?: CompetitionTier;
   tensionLabel?: string;
+  deltaPresentation?: boolean;
+  racketStyle?: RacketSpecs['visualStyle'];
+  championShirt?: boolean;
+  workshopEdition?: 'original' | 'placement' | 'overhead';
+  gearLevel?: number;
 }) {
+  const v9b = useV9bVisual();
+  const useUnifiedV9b = deltaPresentation && v9b.mode !== 'control';
+  const Frame = deltaPresentation ? MasterclassAthlete : AthleteFrame;
   const venue = tier === 'champion' ? 'arena' : tier === 'regional' ? 'coastal' : 'municipal';
   const targetPair = stroke?.pair === 'player_pair' ? 'opponent_pair' : 'player_pair';
-  const path = stroke && rallyFlight(stroke, nextStroke);
+  const path = useMemo(() => stroke && rallyFlight(stroke, nextStroke), [stroke,nextStroke]);
   const animate = Boolean(stroke && moving && !reducedMotion);
   const key = point + ':' + step;
   const durMs = strokeDurationMs(stroke, nextStroke, speed);
@@ -431,7 +457,7 @@ export function RallyCourt({
 
     // Paused: preserve current exact flight position (or 0.62 if just stepped manually)
     if (!moving) {
-      applyVisuals(progressRef.current > 0.05 ? progressRef.current : 0.62);
+      applyVisuals(deltaPresentation ? progressRef.current : progressRef.current > 0.05 ? progressRef.current : 0.62);
       return;
     }
 
@@ -452,7 +478,7 @@ export function RallyCourt({
 
     frameId = window.requestAnimationFrame(stepFrame);
     return () => window.cancelAnimationFrame(frameId);
-  }, [key, stroke, path, moving, durMs, reducedMotion]);
+  }, [key, stroke, path, moving, durMs, reducedMotion, deltaPresentation]);
 
   const initialSample = stroke && path ? sampleRallyBall(path, stroke, reducedMotion ? 0.62 : 0.52) : null;
   const farSprites = rivalSprites ?? (['rival_a', 'rival_b'] as const);
@@ -474,12 +500,27 @@ export function RallyCourt({
             ? result.winningPair === pair
               ? 'celebrate'
               : 'reset'
-            : far
+            : deltaPresentation && receiving
               ? 'ready'
-              : 'rear';
+              : far
+                ? 'ready'
+                : 'rear';
+      // Recorded hitter/receiver positions remain exact ball-flight anchors.
+      // The other player covers the middle and follows the pair's depth instead of
+      // mirroring the active player mechanically. Preserve the canonical renderer.
       const position = spot(pair, (side + '_' + depth) as RallyZone);
       if (zone && !active && !receiving) {
-        position.y += (far ? -1 : 1) * (depth === 'net' ? 12 : -15);
+        if (deltaPresentation) {
+          const previousZone = previousStroke?.pair === pair ? previousStroke.from : previousStroke && oppositePair(previousStroke.pair) === pair ? previousStroke.to : undefined;
+          const previousDepth = previousZone?.endsWith('net') ? 'net' : 'back';
+          const supportDepth = stroke?.shot === 'serve' && stroke.pair === pair ? 'net' : depth;
+          const support = spot(pair, (side + '_' + supportDepth) as RallyZone);
+          const prior = spot(pair, (side + '_' + previousDepth) as RallyZone);
+          position.x = support.x + (side === 'left' ? 10 : -10);
+          position.y = support.y * .8 + prior.y * .2 + (far ? -1 : 1) * (supportDepth === 'net' ? 8 : -8);
+        } else {
+          position.y += (far ? -1 : 1) * (depth === 'net' ? 12 : -15);
+        }
       }
       return {
         pair,
@@ -500,7 +541,7 @@ export function RallyCourt({
   );
   actors.sort((a, b) => a.y - b.y);
 
-  const shotBadge = stroke ? formatShotBadge(stroke) : null;
+  const shotBadge = stroke ? formatShotBadge(stroke,locale) : null;
   const isPlayerHit = stroke?.pair === 'player_pair';
   const svgViewBox = compact ? '0 14 300 282' : '0 0 300 330';
 
@@ -538,6 +579,7 @@ export function RallyCourt({
         height="330"
         style={{ imageRendering: 'pixelated' }}
       />
+      {deltaPresentation && <MasterclassCourtBackdrop tier={tier} />}
 
       {/* Subtle atmospheric contrast & glass enclosure specular sheen */}
       <rect width="300" height="330" fill="#081219" opacity={isShowcase ? '0.14' : '0.09'} pointerEvents="none" />
@@ -648,7 +690,8 @@ export function RallyCourt({
         {Array.from({ length: 47 }, (_, i) => i * 4 + 58).map((x) => (
           <path key={x} d={`M${x} 175v9`} stroke="#618991" strokeWidth=".6" />
         ))}
-        <path d="M56 174h188" stroke={isShowcase ? '#F7D496' : '#f3e4bb'} strokeWidth="1.6" />
+        {deltaPresentation && <path d="M56 185h188" stroke="#102a36" strokeWidth="2" opacity=".7" />}
+        <path d="M56 174h188" stroke={isShowcase ? '#F7D496' : '#f3e4bb'} strokeWidth={deltaPresentation ? 2 : 1.6} />
         <path d="M56 172v15 M244 172v15" stroke="#273f4b" strokeWidth="3" />
       </g>
 
@@ -661,6 +704,9 @@ export function RallyCourt({
         return (
           <g
             key={a.pair + a.side}
+            data-actor={a.pair + ':' + a.side}
+            data-role={a.active ? 'hitter' : a.receiving ? 'receiver' : 'support'}
+            data-player={a.pair === 'player_pair' && a.side === playerSide ? 'true' : undefined}
             className={animate ? 'rally-position' : undefined}
             style={{ transform: `translate(${a.x}px, ${a.y}px)`, '--stroke-time': visualSpeed } as CSSProperties}
           >
@@ -676,6 +722,10 @@ export function RallyCourt({
                 opacity="0.92"
               />
             )}
+            {deltaPresentation && a.receiving && !a.active && (
+              <ellipse data-testid="rally-receiving-zone" cy="2" rx="18" ry="5.5" fill="none" stroke="#a6e2ef"
+                strokeWidth="1.3" strokeDasharray="3 2" opacity=".85" />
+            )}
             {isWinnerCelebrating && (
               <ellipse
                 cy="2"
@@ -684,7 +734,7 @@ export function RallyCourt({
                 fill="none"
                 stroke={a.pair === 'player_pair' ? '#79E5B5' : '#F09D8B'}
                 strokeWidth="1.6"
-                className="rally-celebrate-ring"
+                className={deltaPresentation && reducedMotion ? undefined : 'rally-celebrate-ring'}
               />
             )}
             <g
@@ -698,31 +748,87 @@ export function RallyCourt({
                 } as CSSProperties
               }
             >
-              {animate && a.active && (
-                <AthleteFrame
-                  athlete={a.art}
-                  pose="step"
-                  scale={scale}
-                  flip={flip}
-                  className="rally-windup"
-                />
+              {useUnifiedV9b ? (
+                <>
+                  {animate && a.active && (
+                    <UnifiedAthleteSprite
+                      athlete={a.art}
+                      pose="step"
+                      scale={scale}
+                      flip={flip}
+                      racketStyle={racketStyle}
+                      championShirt={championShirt}
+                      workshopEdition={workshopEdition}
+                      gearLevel={gearLevel}
+                      kitStage={kitStage}
+                      context="court"
+                      courtRole={a.pair === 'opponent_pair' ? (a.side === 'left' ? 'rival_left' : 'rival_right') : a.side === playerSide ? 'hero' : 'partner'}
+                      isActiveHitter
+                      className="rally-windup"
+                    />
+                  )}
+                  {animate && a.active && (
+                    <UnifiedAthleteSprite
+                      athlete={a.art}
+                      pose="ready"
+                      scale={scale}
+                      flip={flip}
+                      racketStyle={racketStyle}
+                      championShirt={championShirt}
+                      workshopEdition={workshopEdition}
+                      gearLevel={gearLevel}
+                      kitStage={kitStage}
+                      context="court"
+                      courtRole={a.pair === 'opponent_pair' ? (a.side === 'left' ? 'rival_left' : 'rival_right') : a.side === playerSide ? 'hero' : 'partner'}
+                      isActiveHitter
+                      className="rally-recover"
+                    />
+                  )}
+                  <UnifiedAthleteSprite
+                    athlete={a.art}
+                    pose={a.pose}
+                    scale={scale}
+                    flip={flip}
+                    racketStyle={racketStyle}
+                    championShirt={championShirt}
+                    workshopEdition={workshopEdition}
+                    gearLevel={gearLevel}
+                    kitStage={kitStage}
+                    context="court"
+                    courtRole={a.pair === 'opponent_pair' ? (a.side === 'left' ? 'rival_left' : 'rival_right') : a.side === playerSide ? 'hero' : 'partner'}
+                    isActiveHitter={a.active}
+                    className={animate && a.active ? 'rally-contact' : undefined}
+                  />
+                </>
+              ) : (
+                <>
+                  {animate && a.active && (
+                    <Frame
+                      athlete={a.art}
+                      pose="step"
+                      scale={scale}
+                      flip={flip}
+                      className="rally-windup"
+                    />
+                  )}
+                  {animate && a.active && (
+                    <Frame
+                      athlete={a.art}
+                      pose="reset"
+                      scale={scale}
+                      flip={flip}
+                      className="rally-recover"
+                    />
+                  )}
+                  <Frame
+                    athlete={a.art}
+                    pose={a.pose}
+                    scale={scale}
+                    flip={flip}
+                    className={animate && a.active ? 'rally-contact' : undefined}
+                  />
+                </>
               )}
-              {animate && a.active && (
-                <AthleteFrame
-                  athlete={a.art}
-                  pose="reset"
-                  scale={scale}
-                  flip={flip}
-                  className="rally-recover"
-                />
-              )}
-              <AthleteFrame
-                athlete={a.art}
-                pose={a.pose}
-                scale={scale}
-                flip={flip}
-                className={animate && a.active ? 'rally-contact' : undefined}
-              />
             </g>
             <rect
               data-court-nameplate=""
@@ -731,9 +837,9 @@ export function RallyCourt({
               width="68"
               height="15"
               rx="3"
-              fill="#11202A"
+              fill={deltaPresentation && a.pair === 'player_pair' && a.side === playerSide ? '#1b3931' : '#11202A'}
               stroke={a.active ? '#E5FF2E' : a.far ? farBorderColor : '#79d6ae'}
-              strokeWidth={a.active ? '1.1' : '.75'}
+              strokeWidth={a.active || (deltaPresentation && a.pair === 'player_pair' && a.side === playerSide) ? '1.3' : '.75'}
             />
             <svg x="-32" y="7" width="64" height="15" overflow="hidden">
               <text
@@ -757,9 +863,9 @@ export function RallyCourt({
           {/* Subtle flight arc guide */}
           <path
             d={path.d}
-            stroke={stroke.shot === 'lob' ? '#9EEBFF' : '#FFE875'}
+            stroke={deltaPresentation && stroke.shot === 'glass_return' ? '#a5e7e6' : stroke.shot === 'lob' ? '#9EEBFF' : '#FFE875'}
             strokeWidth={animate ? 1.5 : 2}
-            strokeDasharray="4 4"
+            strokeDasharray={deltaPresentation && stroke.shot === 'smash' ? '8 3' : deltaPresentation && stroke.shot === 'volley' ? '2 3' : '4 4'}
             fill="none"
             opacity={animate ? '.42' : '.76'}
           />
@@ -876,7 +982,7 @@ export function RallyCourt({
 
       {/* Point Resolution Celebration Banner */}
       {result && !stroke && (
-        <g data-testid="point-reaction" className="rally-point-banner">
+        <g data-testid="point-reaction" className={deltaPresentation && reducedMotion ? undefined : 'rally-point-banner'}>
           <rect
             x="64"
             y="286"
@@ -896,8 +1002,8 @@ export function RallyCourt({
             fontWeight="800"
             letterSpacing="0.45"
           >
-            {result.winningPair === 'player_pair' ? 'YOUR POINT' : "RIVALS' POINT"}
-            {result.shotType && result.shotType !== 'unforced_error'
+            {locale === 'ru' ? (result.winningPair === 'player_pair' ? 'ВАШЕ ОЧКО' : 'ОЧКО СОПЕРНИКОВ') : result.winningPair === 'player_pair' ? 'YOUR POINT' : "RIVALS' POINT"}
+            {locale === 'en' && result.shotType && result.shotType !== 'unforced_error'
               ? ' · ' + result.shotType.replaceAll('_', ' ').toUpperCase()
               : ''}
           </text>

@@ -232,7 +232,7 @@ export function ProfileSettingsSheet({
             onClick={onOpenCompareLab}
             className="min-h-[44px] px-3.5 rounded-xl padel-control text-xs font-semibold flex items-center justify-between"
           >
-            <span>Compare Variants (W19 Delta Sandbox)</span>
+            <span>Compare Variants (W18.1 Sandbox)</span>
             <span className="text-[#62BF94]">Save Safe</span>
           </button>
         </div>

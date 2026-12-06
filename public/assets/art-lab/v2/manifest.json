@@ -1,0 +1,269 @@
+{
+  "schemaVersion": "2.0.0",
+  "project": "Padel: Road to Glory — Art Lab II (Production Feasibility)",
+  "provisionalFrontrunner": "Direction B — Stylized 2D Illustrated",
+  "approvalStatus": "OPEN — awaiting owner approval",
+  "coordinateSystem": {
+    "canvasWidth": 512,
+    "canvasHeight": 640,
+    "origin": "top-left (0, 0)",
+    "groundPivot": {
+      "x": 256,
+      "y": 616,
+      "normalizedX": 0.5,
+      "normalizedY": 0.9625
+    },
+    "lodDisplayHeightsPx": {
+      "detailedHomeWorkshopAthlete": 160,
+      "matchNearCourt": 64,
+      "matchFarCourt": 40
+    }
+  },
+  "layerOrder": [
+    {
+      "zIndex": 1,
+      "id": "ground_shadow",
+      "label": "Ground Contact Shadow",
+      "type": "procedural_ellipse",
+      "pivot": {
+        "x": 256,
+        "y": 616
+      }
+    },
+    {
+      "zIndex": 2,
+      "id": "base_body",
+      "label": "Base Athlete Body (Neutral Undersuit)",
+      "asset": "v2/b_base_body.png",
+      "pivot": {
+        "x": 256,
+        "y": 616
+      }
+    },
+    {
+      "zIndex": 3,
+      "id": "footwear",
+      "label": "Footwear Slot (Ankle Sockets)",
+      "socket": "feet_pair",
+      "pivot": {
+        "x": 256,
+        "y": 616
+      }
+    },
+    {
+      "zIndex": 4,
+      "id": "outfit",
+      "label": "Independent Apparel / Kit Slot",
+      "socket": "torso_hip",
+      "pivot": {
+        "x": 248,
+        "y": 287
+      }
+    },
+    {
+      "zIndex": 5,
+      "id": "front_arm",
+      "label": "Base Body Foreground Right Arm",
+      "asset": "v2/b_base_front_arm.png",
+      "pivot": {
+        "x": 256,
+        "y": 616
+      }
+    },
+    {
+      "zIndex": 6,
+      "id": "racket",
+      "label": "Independent Held Padel Racket",
+      "socket": "right_hand_grip",
+      "pivot": {
+        "x": 268,
+        "y": 312
+      }
+    },
+    {
+      "zIndex": 7,
+      "id": "grip_fingers",
+      "label": "Right Hand Fingers Closing Over Grip",
+      "asset": "v2/b_base_grip_fingers.png",
+      "pivot": {
+        "x": 256,
+        "y": 616
+      }
+    },
+    {
+      "zIndex": 8,
+      "id": "accessories",
+      "label": "Independent Headband & Wristband",
+      "socket": "head_and_wrist",
+      "pivot": {
+        "x": 268,
+        "y": 78
+      }
+    }
+  ],
+  "sockets": {
+    "torso_hip": {
+      "x": 248,
+      "y": 287,
+      "width": 183,
+      "height": 298,
+      "rotationDeg": 0,
+      "anchorX": 0.5,
+      "anchorY": 0.5
+    },
+    "right_hand_grip": {
+      "x": 268,
+      "y": 312,
+      "width": 162,
+      "height": 214,
+      "rotationDeg": 26,
+      "anchorX": 0.16,
+      "anchorY": 0.87
+    },
+    "forehead_band": {
+      "x": 268,
+      "y": 78,
+      "width": 62,
+      "height": 22,
+      "rotationDeg": 5,
+      "anchorX": 0.5,
+      "anchorY": 0.5
+    },
+    "right_wrist": {
+      "x": 229,
+      "y": 296,
+      "width": 34,
+      "height": 36,
+      "rotationDeg": 112,
+      "anchorX": 0.5,
+      "anchorY": 0.5
+    },
+    "feet_pair": {
+      "x": 261,
+      "y": 616,
+      "width": 512,
+      "height": 640,
+      "rotationDeg": 0,
+      "anchorX": 0.5,
+      "anchorY": 0.9625
+    }
+  },
+  "modularCatalog": {
+    "outfits": [
+      {
+        "id": "club_teal",
+        "label": "Club Sea-Teal Polo & Navy Shorts",
+        "asset": "v2/b_outfit_club.png"
+      },
+      {
+        "id": "pro_terracotta",
+        "label": "Championship Cream-Terracotta Kit",
+        "asset": "v2/b_outfit_pro.png"
+      }
+    ],
+    "rackets": [
+      {
+        "id": "obsidian_teardrop",
+        "label": "Club Obsidian-Gold Teardrop",
+        "asset": "v2/b_racket_obsidian.png"
+      },
+      {
+        "id": "crimson_diamond",
+        "label": "Pro Crimson-Carbon Diamond",
+        "asset": "v2/b_racket_crimson.png"
+      }
+    ],
+    "footwear": [
+      {
+        "id": "club_white_teal",
+        "label": "Club White & Teal Court",
+        "catalogAsset": "v2/b_shoes_club_catalog.png",
+        "rigLayerAsset": "v2/b_footwear_club_layer.png"
+      },
+      {
+        "id": "pro_obsidian_gold",
+        "label": "Pro Obsidian & Gold Tour",
+        "catalogAsset": "v2/b_shoes_pro_catalog.png",
+        "rigLayerAsset": "v2/b_footwear_pro_layer.png"
+      }
+    ],
+    "accessories": [
+      {
+        "id": "wristband_amber",
+        "label": "Amber Club Wristband",
+        "asset": "v2/b_acc_wristband.png"
+      },
+      {
+        "id": "headband_coral_gold",
+        "label": "Coral-Gold Tour Headband",
+        "asset": "v2/b_acc_headband.png"
+      }
+    ]
+  },
+  "animationStates": [
+    {
+      "id": "idle",
+      "label": "Idle (Clubhouse / Home)",
+      "asset": "v2/b_state_idle.png",
+      "loop": true,
+      "cycleMs": 2200,
+      "breathAmpPx": 2.5,
+      "racketPivotDeg": -6
+    },
+    {
+      "id": "ready",
+      "label": "Ready (On-Court Split-Step)",
+      "asset": "dir_b_alex_base.png",
+      "loop": true,
+      "cycleMs": 900,
+      "breathAmpPx": 4,
+      "racketPivotDeg": 4
+    },
+    {
+      "id": "swing",
+      "label": "Swing (Forehand Drive)",
+      "asset": "v2/b_state_swing.png",
+      "loop": false,
+      "durationMs": 420,
+      "contactAtMs": 180,
+      "racketPivotDeg": 48
+    },
+    {
+      "id": "victory",
+      "label": "Victory (Match Point Celebration)",
+      "asset": "dir_b_alex_victory.png",
+      "loop": true,
+      "cycleMs": 1100,
+      "breathAmpPx": 5,
+      "racketPivotDeg": -38
+    },
+    {
+      "id": "defeat",
+      "label": "Defeat (Gritty Reset)",
+      "asset": "dir_b_alex_defeat.png",
+      "loop": true,
+      "cycleMs": 2400,
+      "breathAmpPx": 1.5,
+      "racketPivotDeg": 22
+    }
+  ],
+  "lodAssets": {
+    "detailed": {
+      "alex": "dir_b_alex_base.png",
+      "sofia": "dir_b_sofia.png"
+    },
+    "matchScale": {
+      "alex": "v2/b_match_alex.png",
+      "sofia": "v2/b_match_sofia.png",
+      "rivalDario": "v2/b_match_rival_dario.png",
+      "rivalValeria": "v2/b_match_rival_valeria.png",
+      "padelBall": "v2/b_padel_ball.png"
+    }
+  },
+  "environments": {
+    "home": "environments/home.webp",
+    "workshopGym": "environments/gym.webp",
+    "workshopProShop": "environments/pro-shop.png",
+    "court": "environments/court.webp"
+  }
+}

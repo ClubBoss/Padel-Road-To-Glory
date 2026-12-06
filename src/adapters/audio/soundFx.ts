@@ -23,6 +23,10 @@ class SoundFxService {
   private ctx: AudioContext | null = null;
   private muted = false;
 
+  isMuted(): boolean {
+    return this.muted;
+  }
+
   setMuted(muted: boolean): void {
     this.muted = muted;
   }

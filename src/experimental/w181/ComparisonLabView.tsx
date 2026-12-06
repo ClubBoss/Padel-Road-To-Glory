@@ -22,6 +22,7 @@ import {
   Wrench,
 } from 'lucide-react';
 import { useEffect, useState } from 'react';
+import { DeltaView } from '../w19/DeltaView';
 import { EQUIPMENT_CATALOG, PARTNERS_CATALOG } from '../../content/catalogs/gameCatalog';
 import { formatCashCents } from '../../core/economy/ledger';
 import { allocateAxisPoint, processClockTick, selectPartner, setPreferredSide } from '../../core/engine';
@@ -73,11 +74,8 @@ import {
   type MinimalHybridState,
 } from './minimalHybridEngine';
 import { buildScenarioBundle, W181_SCENARIOS, type ScenarioId } from './scenarios';
-import { DeltaExperiencePanel } from '../w19/DeltaExperiencePanel';
-import { buildDeltaScenario, W19_SCENARIOS, type DeltaScenarioId } from '../w19/deltaScenarios';
-import type { DeltaState } from '../w19/deltaEngine';
 
-type VariantId = 'alpha' | 'beta' | 'gamma' | 'delta';
+type VariantId = 'alpha' | 'beta' | 'gamma';
 
 const SPECIALIZED_RACKETS = [
   'racket_light_control',
@@ -92,26 +90,24 @@ const PLANS: readonly { id: MatchPlan; label: string }[] = [
 ];
 
 export function ComparisonLabView({ onExit }: { onExit: () => void }) {
-  const [variant, setVariant] = useState<VariantId>('delta');
+  const [variant, setVariant] = useState<VariantId>('alpha');
+  const [deltaOpen, setDeltaOpen] = useState(false);
   const [scenarioId, setScenarioId] = useState<ScenarioId>('fresh_start');
-  const [deltaScenarioId, setDeltaScenarioId] = useState<DeltaScenarioId>('fresh_start');
   const [plan, setPlan] = useState<MatchPlan>('balanced');
   const [activeTab, setActiveTab] = useState<'play' | 'upgrade' | 'pair'>('play');
 
   const [alpha, setAlpha] = useState<AthleteState>(() => buildScenarioBundle('fresh_start').alpha);
   const [beta, setBeta] = useState<IdleBattlerState>(() => buildScenarioBundle('fresh_start').beta);
   const [gamma, setGamma] = useState<MinimalHybridState>(() => buildScenarioBundle('fresh_start').gamma);
-  const [delta, setDelta] = useState<DeltaState>(() => buildDeltaScenario('fresh_start'));
   const [alphaOfflineNote, setAlphaOfflineNote] = useState<string | null>(null);
   const [statusNote, setStatusNote] = useState<string | null>(null);
 
-  // Live animated PracticeMatchView overlay for any match across Alpha / Beta / Gamma / Delta
+  // Live animated PracticeMatchView overlay for any match across Alpha / Beta / Gamma
   const [liveMatch, setLiveMatch] = useState<{
     match: PracticeMatch;
     receipt?: CareerMatchReceipt;
     rivalAxes: { power: number; agility: number; control: number };
     athleteAxes: { power: number; agility: number; control: number };
-    athleteForPlaybook?: AthleteState;
     title: string;
     isChampion?: boolean;
     onRematch?: () => void;
@@ -134,23 +130,9 @@ export function ComparisonLabView({ onExit }: { onExit: () => void }) {
     }
   };
 
-  const loadDeltaScenario = (nextId: DeltaScenarioId) => {
-    const meta = W19_SCENARIOS.find((s) => s.id === nextId) ?? W19_SCENARIOS[0]!;
-    setDeltaScenarioId(nextId);
-    setDelta(buildDeltaScenario(nextId));
-    const bundle = buildScenarioBundle(meta.mappedW181Scenario);
-    setScenarioId(meta.mappedW181Scenario);
-    setAlpha(bundle.alpha);
-    setBeta(bundle.beta);
-    setGamma(bundle.gamma);
-    setLiveMatch(null);
-    setStatusNote(null);
-    setAlphaOfflineNote(null);
-  };
-
   // Bounded automatic ordinary encounter ticker strictly for Variant Beta (never touches champions!)
   useEffect(() => {
-    if (variant !== 'beta' || beta.autoBlockRemaining <= 0 || liveMatch) return;
+    if (deltaOpen || variant !== 'beta' || beta.autoBlockRemaining <= 0 || liveMatch) return;
     const timer = window.setTimeout(() => {
       setBeta((prev) => {
         if (prev.autoBlockRemaining <= 0) return prev;
@@ -162,7 +144,7 @@ export function ComparisonLabView({ onExit }: { onExit: () => void }) {
       });
     }, 1800);
     return () => window.clearTimeout(timer);
-  }, [variant, beta.autoBlockRemaining, beta.encounterSeq, liveMatch, plan]);
+  }, [deltaOpen, variant, beta.autoBlockRemaining, beta.encounterSeq, liveMatch, plan]);
 
   const activeAthlete: AthleteState =
     variant === 'alpha' ? alpha : variant === 'beta' ? beta.athlete : gamma.athlete;
@@ -433,13 +415,15 @@ export function ComparisonLabView({ onExit }: { onExit: () => void }) {
     });
   };
 
+  if (deltaOpen) return <DeltaView onBack={() => setDeltaOpen(false)} />;
+
   // Full animated PracticeMatchView overlay using original Padel court presentation
   if (liveMatch) {
     const rivalProf = getRivalProfile(liveMatch.match.opponentName, liveMatch.rivalAxes);
     const playbook =
       liveMatch.match.winner !== 'player_pair'
         ? diagnoseMatchDefeat(
-            liveMatch.athleteForPlaybook ?? activeAthlete,
+            activeAthlete,
             liveMatch.match,
             liveMatch.rivalAxes,
           )
@@ -493,7 +477,7 @@ export function ComparisonLabView({ onExit }: { onExit: () => void }) {
           </button>
           <div className="text-center min-w-0">
             <div className="text-xs font-extrabold text-[var(--padel-paper)] truncate">
-              W19 Variant Comparison
+              W18.1 Variant Comparison
             </div>
             <div className="text-[11px] text-[#62BF94] truncate">
               Isolated Sandbox · Save Untouched
@@ -501,7 +485,7 @@ export function ComparisonLabView({ onExit }: { onExit: () => void }) {
           </div>
           <button
             type="button"
-            onClick={() => (variant === 'delta' ? loadDeltaScenario(deltaScenarioId) : loadScenario(scenarioId))}
+            onClick={() => loadScenario(scenarioId)}
             aria-label="Reset current scenario"
             className="min-h-[40px] px-2.5 rounded-lg padel-control text-xs font-semibold inline-flex items-center gap-1 whitespace-nowrap shrink-0"
           >
@@ -511,33 +495,32 @@ export function ComparisonLabView({ onExit }: { onExit: () => void }) {
         </header>
 
         <main className="flex-1 px-3.5 py-3 flex flex-col gap-3 overflow-y-auto">
-          {/* Neutral 4-Variant Switcher */}
+          {/* Neutral Variant Switcher */}
           <section className="flex flex-col gap-2">
             <div
               role="tablist"
               aria-label="Gameplay comparison variants"
-              className="grid grid-cols-4 gap-1 p-1 rounded-xl bg-[#101318] border border-[var(--padel-line-soft)]"
+              className="grid grid-cols-3 gap-1 p-1 rounded-xl bg-[#101318] border border-[var(--padel-line-soft)]"
             >
               {(
                 [
-                  ['alpha', 'Alpha', 'w181-variant-alpha'],
-                  ['beta', 'Beta', 'w181-variant-beta'],
-                  ['gamma', 'Gamma', 'w181-variant-gamma'],
-                  ['delta', 'Delta', 'w19-variant-delta'],
+                  ['alpha', 'Variant Alpha'],
+                  ['beta', 'Variant Beta'],
+                  ['gamma', 'Variant Gamma'],
                 ] as const
-              ).map(([id, label, testId]) => (
+              ).map(([id, label]) => (
                 <button
                   key={id}
                   type="button"
                   role="tab"
-                  data-testid={testId}
+                  data-testid={`w181-variant-${id}`}
                   aria-selected={variant === id}
                   onClick={() => {
                     setBeta((prev) => stopAutoBlock(prev));
                     setVariant(id);
                     setStatusNote(null);
                   }}
-                  className={`min-h-[40px] px-1.5 rounded-lg text-xs font-bold transition-colors whitespace-nowrap ${
+                  className={`min-h-[40px] px-2 rounded-lg text-xs font-bold transition-colors whitespace-nowrap ${
                     variant === id
                       ? 'bg-[#E8A449] text-[#14131A]'
                       : 'text-[var(--padel-muted)] hover:text-[var(--padel-paper)]'
@@ -548,139 +531,94 @@ export function ComparisonLabView({ onExit }: { onExit: () => void }) {
               ))}
             </div>
 
+            <button type="button" data-testid="w19-open-delta" className="min-h-[44px] w-full rounded-lg padel-control text-sm font-bold text-[#F7D496]" onClick={() => { setBeta(prev => stopAutoBlock(prev)); setDeltaOpen(true); }}>Play Variant Delta</button>
+
             {/* Equivalent Scenario Selector */}
-            {variant === 'delta' ? (
-              <>
-                <div className="flex items-center justify-between gap-2">
-                  <label htmlFor="w19-delta-scenario-select" className="text-xs font-semibold text-[var(--padel-muted)] shrink-0">
-                    Scenario
-                  </label>
-                  <select
-                    id="w19-delta-scenario-select"
-                    data-testid="w19-delta-scenario-select"
-                    value={deltaScenarioId}
-                    onChange={(e) => loadDeltaScenario(e.target.value as DeltaScenarioId)}
-                    className="flex-1 min-h-[40px] px-2.5 rounded-lg padel-control text-xs font-semibold text-[var(--padel-paper)] bg-[#171B22]"
-                  >
-                    {W19_SCENARIOS.map((sc) => (
-                      <option key={sc.id} value={sc.id}>
-                        {sc.label}
-                      </option>
-                    ))}
-                  </select>
-                </div>
-                <p className="text-[11px] text-[var(--padel-muted)] leading-snug">
-                  {(W19_SCENARIOS.find((s) => s.id === deltaScenarioId) ?? W19_SCENARIOS[0]!).shortHint}
-                </p>
-              </>
-            ) : (
-              <>
-                <div className="flex items-center justify-between gap-2">
-                  <label htmlFor="w181-scenario-select" className="text-xs font-semibold text-[var(--padel-muted)] shrink-0">
-                    Scenario
-                  </label>
-                  <select
-                    id="w181-scenario-select"
-                    data-testid="w181-scenario-select"
-                    value={scenarioId}
-                    onChange={(e) => loadScenario(e.target.value as ScenarioId)}
-                    className="flex-1 min-h-[40px] px-2.5 rounded-lg padel-control text-xs font-semibold text-[var(--padel-paper)] bg-[#171B22]"
-                  >
-                    {W181_SCENARIOS.map((sc) => (
-                      <option key={sc.id} value={sc.id}>
-                        {sc.label}
-                      </option>
-                    ))}
-                  </select>
-                </div>
-                <p className="text-[11px] text-[var(--padel-muted)] leading-snug">
-                  {scenarioDef.summary}
-                </p>
-              </>
-            )}
+            <div className="flex items-center justify-between gap-2">
+              <label htmlFor="w181-scenario-select" className="text-xs font-semibold text-[var(--padel-muted)] shrink-0">
+                Scenario
+              </label>
+              <select
+                id="w181-scenario-select"
+                data-testid="w181-scenario-select"
+                value={scenarioId}
+                onChange={(e) => loadScenario(e.target.value as ScenarioId)}
+                className="flex-1 min-h-[40px] px-2.5 rounded-lg padel-control text-xs font-semibold text-[var(--padel-paper)] bg-[#171B22]"
+              >
+                {W181_SCENARIOS.map((sc) => (
+                  <option key={sc.id} value={sc.id}>
+                    {sc.label}
+                  </option>
+                ))}
+              </select>
+            </div>
+            <p className="text-[11px] text-[var(--padel-muted)] leading-snug">
+              {scenarioDef.summary}
+            </p>
           </section>
 
-          {variant === 'delta' ? (
-            <DeltaExperiencePanel
-              state={delta}
-              onChange={setDelta}
-              plan={plan}
-              onPlanChange={setPlan}
-              onLaunchLiveMatch={(payload) => {
-                setLiveMatch({
-                  match: payload.receipt.match,
-                  rivalAxes: payload.rivalAxes,
-                  athleteAxes: payload.athleteAxes,
-                  athleteForPlaybook: payload.athleteAdapter,
-                  title: payload.title,
-                  isChampion: payload.receipt.isChampion,
-                });
-              }}
-            />
-          ) : (
-            <>
-              {/* Compact Athlete Telemetry Bar (Unboxed Metadata, Tabular Numerals) */}
-              <section className="rounded-xl padel-panel border px-3 py-2.5 flex flex-col gap-1.5">
-                <div className="flex items-baseline justify-between gap-2">
-                  <div className="text-sm font-bold text-[var(--padel-paper)] truncate">
-                    {activeAthlete.athleteName} · Lv {activeAthlete.careerLevel}
-                  </div>
-                  <div className="text-sm font-bold font-mono tabular-nums text-[#F4C87A] shrink-0" data-testid="w181-cash">
-                    {formatCashCents(activeAthlete.economy.cashCents)}
-                  </div>
-                </div>
-                <div className="text-[11px] font-mono tabular-nums text-[var(--padel-muted)] flex flex-wrap gap-x-2 gap-y-0.5">
-                  <span>PWR {activeAthlete.axes.power}</span>
-                  <span>·</span>
-                  <span>AGI {activeAthlete.axes.agility}</span>
-                  <span>·</span>
-                  <span>CTL {activeAthlete.axes.control}</span>
-                  {activeAthlete.unspentAxisPoints > 0 && (
-                    <span className="text-[#62BF94] font-semibold">
-                      (+{activeAthlete.unspentAxisPoints} pt ready)
-                    </span>
-                  )}
-                </div>
-                <div className="text-[11px] text-[var(--padel-muted)] truncate">
-                  {activeRacket?.name} · {tuningClass.label} Lv {tuningLv}/{tuningMax} · {partnerDef.name.split(' ')[0]} ({partnerGrowth.rankLabel})
-                </div>
-              </section>
-
-              {/* Status Feedback Line */}
-              {statusNote && (
-                <div
-                  role="status"
-                  data-testid="w181-status-note"
-                  className="rounded-xl bg-[#18221E] border border-[#62BF94]/40 px-3 py-2 text-xs text-[#E8F4EE] leading-snug"
-                >
-                  {statusNote}
-                </div>
-              )}
-
-              {/* Action Sub-Tabs */}
-              <div className="grid grid-cols-3 gap-1 border-b border-[var(--padel-line-soft)] pb-2">
-                {(
-                  [
-                    ['play', 'Court Loop'],
-                    ['upgrade', 'Gear & Stats'],
-                    ['pair', 'Pair & Prep'],
-                  ] as const
-                ).map(([id, label]) => (
-                  <button
-                    key={id}
-                    type="button"
-                    data-testid={`w181-subtab-${id}`}
-                    onClick={() => setActiveTab(id)}
-                    className={`min-h-[38px] rounded-lg text-xs font-semibold transition-colors ${
-                      activeTab === id
-                        ? 'bg-[#222833] text-[#F7D496] border border-[#E8A449]/45'
-                        : 'text-[var(--padel-muted)] hover:text-[var(--padel-paper)]'
-                    }`}
-                  >
-                    {label}
-                  </button>
-                ))}
+          {/* Compact Athlete Telemetry Bar (Unboxed Metadata, Tabular Numerals) */}
+          <section className="rounded-xl padel-panel border px-3 py-2.5 flex flex-col gap-1.5">
+            <div className="flex items-baseline justify-between gap-2">
+              <div className="text-sm font-bold text-[var(--padel-paper)] truncate">
+                {activeAthlete.athleteName} · Lv {activeAthlete.careerLevel}
               </div>
+              <div className="text-sm font-bold font-mono tabular-nums text-[#F4C87A] shrink-0" data-testid="w181-cash">
+                {formatCashCents(activeAthlete.economy.cashCents)}
+              </div>
+            </div>
+            <div className="text-[11px] font-mono tabular-nums text-[var(--padel-muted)] flex flex-wrap gap-x-2 gap-y-0.5">
+              <span>PWR {activeAthlete.axes.power}</span>
+              <span>·</span>
+              <span>AGI {activeAthlete.axes.agility}</span>
+              <span>·</span>
+              <span>CTL {activeAthlete.axes.control}</span>
+              {activeAthlete.unspentAxisPoints > 0 && (
+                <span className="text-[#62BF94] font-semibold">
+                  (+{activeAthlete.unspentAxisPoints} pt ready)
+                </span>
+              )}
+            </div>
+            <div className="text-[11px] text-[var(--padel-muted)] truncate">
+              {activeRacket?.name} · {tuningClass.label} Lv {tuningLv}/{tuningMax} · {partnerDef.name.split(' ')[0]} ({partnerGrowth.rankLabel})
+            </div>
+          </section>
+
+          {/* Status Feedback Line */}
+          {statusNote && (
+            <div
+              role="status"
+              data-testid="w181-status-note"
+              className="rounded-xl bg-[#18221E] border border-[#62BF94]/40 px-3 py-2 text-xs text-[#E8F4EE] leading-snug"
+            >
+              {statusNote}
+            </div>
+          )}
+
+          {/* Action Sub-Tabs */}
+          <div className="grid grid-cols-3 gap-1 border-b border-[var(--padel-line-soft)] pb-2">
+            {(
+              [
+                ['play', 'Court Loop'],
+                ['upgrade', 'Gear & Stats'],
+                ['pair', 'Pair & Prep'],
+              ] as const
+            ).map(([id, label]) => (
+              <button
+                key={id}
+                type="button"
+                data-testid={`w181-subtab-${id}`}
+                onClick={() => setActiveTab(id)}
+                className={`min-h-[38px] rounded-lg text-xs font-semibold transition-colors ${
+                  activeTab === id
+                    ? 'bg-[#222833] text-[#F7D496] border border-[#E8A449]/45'
+                    : 'text-[var(--padel-muted)] hover:text-[var(--padel-paper)]'
+                }`}
+              >
+                {label}
+              </button>
+            ))}
+          </div>
 
           {/* COURT LOOP PANEL */}
           {activeTab === 'play' && variant === 'beta' && (
@@ -1150,8 +1088,6 @@ export function ComparisonLabView({ onExit }: { onExit: () => void }) {
                 })}
               </div>
             </section>
-          )}
-            </>
           )}
         </main>
       </div>
