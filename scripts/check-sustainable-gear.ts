@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import {initializeFunctionalWorld,ELITE_CASE_CAP} from '../src/experimental/v10d/career';
-import {initializeEquipment,openEquipmentCase,equipFrame,tradeFrame,tradeValue,buyPointCase,availablePool,validEquipment,enableTargetResearch,buyKnownTarget,enableRenewalResearch} from '../src/experimental/v10b/rewards';
+import {initializeEquipment,openEquipmentCase,equipFrame,tradeFrame,buyPointCase,availablePool,validEquipment,enableTargetResearch,buyKnownTarget,enableRenewalResearch} from '../src/experimental/v10b/rewards';
 import {FRAMES,CASE_POINT_PRICE} from '../src/experimental/v10b/catalog';
 import {initializeDevelopment,startHomeProgram,FOCUSED_HOME_MS} from '../src/experimental/v10c/development';
 import {advanceDelta,createDelta,canPlayChampion,deltaRival,deltaTourAllowedPlans,improveDeltaAxis,buyHomeTrainingEquipment,prepareDeltaMatch,settleDeltaMatch,startDeltaTour,enablePostTitleResearch,type DeltaState,type DeltaArenaEvent} from '../src/experimental/w19/deltaEngine';
