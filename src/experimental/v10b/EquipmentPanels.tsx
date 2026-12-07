@@ -163,10 +163,9 @@ export function EquipmentLocker(props: PanelProps) {
   const { state, t, active, action } = props;
   const equipment = state.equipment!;
   const [selected, setSelected] = useState<FrameId>();
-  const [purchase, setPurchase] = useState<string>();
   const item = selected && equipment.owned.includes(selected) ? selected : equipment.equipped;
   const pool = availablePool(state);
-  const bought = equipment.cases.find(entry => entry.id === purchase);
+  const bought = equipment.purchases ? equipment.cases.find(entry => entry.id === 'pp:' + equipment.purchases) : undefined;
   const select = (id: FrameId) => { setSelected(id); void action(s => acknowledgeFrame(s,id)); };
   return <section className="v10b-locker" data-testid="v10b-locker">
     <div className="v10b-locker-title">
@@ -188,9 +187,8 @@ export function EquipmentLocker(props: PanelProps) {
       <summary>{t('Padel Points exchange','Обмен за очки падела')}</summary>
       <p>{t('Identical rackets you already own and voluntary trade-ins earn PP.','Дубликаты ракеток в экипировке и добровольный обмен приносят PP.')}</p>
       <p><strong>{poolName(pool,t)} · {CASE_POINT_PRICE} PP</strong></p>
-      <button className={control} disabled={!active || equipment.points < CASE_POINT_PRICE} onClick={() => {
-        setPurchase('pp:' + (equipment.purchases + 1)); void action(s => buyPointCase(s,equipment.revision,pool));
-      }}>{t('Get and open case','Получить и открыть кейс')}</button>
+      <button className={control} disabled={!active || equipment.points < CASE_POINT_PRICE}
+        onClick={() => action(s => buyPointCase(s,equipment.revision,pool))}>{t('Get and open case','Получить и открыть кейс')}</button>
       <PoolDetails pool={pool} t={t}/>
       {bought && <CaseCard key={bought.id} {...props} entry={bought}/>}
     </details>}

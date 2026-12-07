@@ -246,8 +246,11 @@ try {
   assert.ok((await progressedUi.read()).equipment.discovered.includes(toTrade));
   await progressedUi.page.reload();
   assert.ok((await progressedUi.read()).equipment.discovered.includes(toTrade));
+  await progressedUi.tap(/View and compare your kit/);
+  await progressedUi.page.getByText('Padel Points exchange',{exact:true}).tap();
+  await progressedUi.page.locator('[data-case-id="pp:'+bought.equipment.purchases+'"]').getByTestId('v10b-case-result').waitFor();
   await progressedUi.context.close();
-  checks.push('Progressed sporting save, PP purchase and duplicate fallback, trade preview, ownership/collection preserved after reload');
+  checks.push('Progressed sporting save, PP purchase and duplicate fallback, trade preview, purchase receipt and collection preserved after reload');
 
   for (const width of [320,375,393,430,1440]) {
     const runs = width === 320 ? [{ru:false,large:true},{ru:true,large:true}] : [{ru:false,large:false}];
