@@ -1,3 +1,5 @@
+import type { PrimaryAxisId } from '../../core/types';
+import type { FrameId } from '../v10b/catalog';
 import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { heroArt, type AthletePose } from '../../game/assets/livingAthleteArt';
 import { V6WorldArt } from './visual/V6WorldArt';
@@ -135,7 +137,7 @@ function CourtProps({ venue, drill }: { venue: 'municipal' | 'coastal' | 'arena'
   </svg>;
 }
 
-export function DeltaLocation({ art, title, detail, kit, pose, children, homeTier, titles = 0, workshopLevel, workshopTuning, fitting = false, workshopEdition = 'original', venue, drill, racketStyle, championShirt, homeInteractions }: {
+export function DeltaLocation({ art, title, detail, kit, pose, children, homeTier, titles = 0, workshopLevel, workshopTuning, fitting = false, workshopEdition = 'original', venue, drill, racketStyle, championShirt, homeInteractions, trainingGear, homeFrame }: {
   art: string;
   title: string;
   detail: string;
@@ -152,7 +154,9 @@ export function DeltaLocation({ art, title, detail, kit, pose, children, homeTie
   drill?: 'power' | 'agility' | 'control';
   racketStyle?: RacketSpecs['visualStyle'];
   championShirt?: boolean;
-  homeInteractions?: { desk?: () => void; kit: () => void; deskLabel: string; kitLabel: string };
+  trainingGear?: PrimaryAxisId[];
+  homeFrame?: FrameId;
+  homeInteractions?: { train?: () => void; trainLabel?: string; desk?: () => void; kit: () => void; deskLabel: string; kitLabel: string };
 }) {
   const primaryPose: AthletePose = drill === 'power' ? 'lift' : workshopLevel !== undefined ? 'work_reach' : pose;
   const alternate: AthletePose = drill === 'power' ? 'lift_high' : drill === 'agility' ? 'run_stride' : drill === 'control' ? 'volley' : workshopLevel !== undefined ? 'work_reach' : pose === 'study' ? 'study' : pose === 'ready' ? 'step' : 'breathe';
@@ -186,6 +190,12 @@ export function DeltaLocation({ art, title, detail, kit, pose, children, homeTie
       {venue === 'municipal' && !drill && <V6WorldArt kind="club" className="absolute inset-0 -z-10 h-full w-full" data-testid="v6-club-plate" />}
       {workshopLevel !== undefined && <V6WorldArt kind="workshop" className="absolute inset-0 -z-10 h-full w-full" data-testid="v6-workshop-plate" />}
       {advancedRoom && <FurnishedPlate tier={homeTier!} titles={titles} />}
+      {trainingGear && <svg data-testid="v10c-home-training-art" aria-hidden="true" className="absolute inset-0 -z-10 h-full w-full" viewBox="0 0 320 180" preserveAspectRatio="xMidYMid slice" shapeRendering="crispEdges">
+        {trainingGear.includes('power') && <g transform="translate(112 142)"><ellipse cx="12" cy="12" rx="13" ry="3" fill="#29383d"/><path d="M1 4h5v12H1zm17 0h5v12h-5z" fill="#34454d"/><path d="M6 8h12v4H6z" fill="#d1b18a"/><path d="M0 4h2v12H0zm23 0h2v12h-2z" fill="#73918b"/></g>}
+        {trainingGear.includes('agility') && <g transform="translate(151 145)"><path d="M0 0h39v15H0z" fill="#304a4b"/><path d="M2 1h35v2H2zm0 11h35v2H2zM4 1h2v13H4zm9 0h2v13h-2zm9 0h2v13h-2zm9 0h2v13h-2z" fill="#e5b770"/></g>}
+        {trainingGear.includes('control') && <g transform="translate(108 86)"><path d="M0 0h26v24H0z" fill="#453737"/><path d="M2 2h22v20H2z" fill="#698b82"/><path d="M7 5h12v14H7z" fill="#c8ad79"/><path d="M10 8h6v8h-6z" fill="#476361"/></g>}
+        {homeFrame && <image data-testid="v10c-home-frame" href={'/assets/v10b/'+homeFrame+'.png'} x="160" y="77" width="31" height="31" style={{imageRendering:'pixelated'}}/>}
+      </svg>}
       {venue && <CourtProps venue={venue} drill={drill} />}
       {workshopLevel !== undefined && <WorkshopProps level={workshopEdition === 'original' ? workshopLevel : workshopTuning ?? 0} fitting={fitting} edition={workshopEdition} />}
       {!advancedRoom && workshopLevel === undefined && <div className="absolute inset-x-0 bottom-0 -z-10 h-2/5 bg-gradient-to-t from-[#0b141b]/70 to-transparent" />}
@@ -199,6 +209,7 @@ export function DeltaLocation({ art, title, detail, kit, pose, children, homeTie
       </svg>
       {homeInteractions && <div className="pointer-events-none absolute inset-0" data-testid="living-home-anchors">
         <button type="button" data-testid="living-home-kit-anchor" className="pointer-events-auto absolute left-[38%] top-[38%] min-h-[44px] min-w-[44px] rounded-lg border border-[#d7bc85] bg-[#203b35]/95 px-2 text-xs font-semibold text-[#fff3dc] shadow-md focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#f4c87a] active:scale-95 motion-reduce:transform-none" onClick={homeInteractions.kit}>{homeInteractions.kitLabel}</button>
+        {homeInteractions.train && <button type="button" data-testid="v10c-train-anchor" className="pointer-events-auto absolute bottom-2 left-2 min-h-[44px] min-w-[44px] rounded-lg border border-[#d7bc85] bg-[#203b35]/95 px-2 text-xs font-semibold text-[#fff3dc]" onClick={homeInteractions.train}>{homeInteractions.trainLabel}</button>}
         {homeInteractions.desk && <button type="button" data-testid="living-home-desk-anchor" className="pointer-events-auto absolute bottom-2 right-2 min-h-[44px] min-w-[44px] rounded-lg border border-[#d7bc85] bg-[#203b35]/95 px-2 text-xs font-semibold text-[#fff3dc] shadow-md focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#f4c87a] active:scale-95 motion-reduce:transform-none" onClick={homeInteractions.desk}>{homeInteractions.deskLabel}</button>}
       </div>}
       {earned && <div key={earned.sequence} aria-hidden="true" data-testid="masterclass-location-earned" data-tone={earned.tone} className="masterclass-location-earned pointer-events-none absolute inset-0 rounded-lg" />}

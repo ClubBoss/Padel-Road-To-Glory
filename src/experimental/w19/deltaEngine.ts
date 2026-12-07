@@ -1,3 +1,4 @@
+import { advanceDevelopment, HOME_EQUIPMENT_COST, type Development } from '../v10c/development';
 import { attachEquipmentReward, frameProfile, type EquipmentProgress } from '../v10b/rewards';
 import type { FrameId } from '../v10b/catalog';
 import { CLUB_FRAMES, type ClubFrameId } from '../v9a/equipment';
@@ -178,9 +179,11 @@ export const DELTA_PERKS = { power: 'perk_net_poach', agility: 'perk_glass_retri
 /** Old learned entries were stored separately from the canonical mastery map. */
 export function deltaTechniqueRank(s: DeltaState, axis: PrimaryAxisId) {
   if (!s.learned.includes(axis)) return { level: 0, xp: 0 };
+  if (s.development) return { level: 1, xp: 0 };
   return s.athlete.perkMastery[DELTA_PERKS[axis]] ?? { level: 1, xp: 0 };
 }
 function creditDeltaDrill(s: DeltaState, axis: PrimaryAxisId): DeltaState {
+  if (s.development) return s;
   const old = deltaTechniqueRank(s, axis);
   if (!old.level || old.level >= MASTERY_MAX) return s;
   const xp = old.xp + 1;
@@ -241,6 +244,7 @@ export interface DeltaState {
   xp: number;
   gearLevel: number;
   equipment?: EquipmentProgress;
+  development?: Development;
   clubFrame?: ClubFrameId;
   workshop?: { active: DeltaEdition | 'original'; placement?: number; overhead?: number };
   pending: { level: number; costCents: number; remainingMs: number } | null;
@@ -420,6 +424,7 @@ export function advanceDelta(s: DeltaState, now: number, scale: DeltaIncomeScale
       : { ...next, pending: { ...s.pending, remainingMs } };
   }
   next = advanceReviews(next, elapsed);
+  next = advanceDevelopment(next, elapsed, duringMatch);
   if (s.training && !duringMatch) {
     const remainingMs = s.training.remainingMs - elapsed;
     next = remainingMs > 0
@@ -488,6 +493,12 @@ export function improveDeltaHome(s: DeltaState): DeltaState {
   const paid = changeCash(s, cost, 'home', true);
   return paid === s ? s : { ...paid, housing: s.housing + 1 };
 }
+export function buyHomeTrainingEquipment(s: DeltaState, axis: PrimaryAxisId): DeltaState {
+  const d = s.development;
+  if (!d || s.draft || !DELTA_AXES.includes(axis) || d.equipment.includes(axis)) return s;
+  const paid = changeCash(s, HOME_EQUIPMENT_COST, 'home-training-' + axis, true);
+  return paid === s ? s : { ...paid, development: { ...d, equipment: [...d.equipment, axis] } };
+}
 export function startDeltaStudy(s: DeltaState): DeltaState {
   if (s.study) return s;
   return { ...s, study: { remainingMs: 30000 + 30000 * s.cleared, xp: 12 + 4 * s.housing + 4 * s.cleared, paused: false } };
@@ -510,13 +521,13 @@ function advanceReviews(s: DeltaState, elapsed: number): DeltaState {
   return s;
 }
 export function startDeltaTraining(s: DeltaState, axis: PrimaryAxisId): DeltaState {
-  if (!s.cleared || s.training || s.preparedAxis || s.draft || !DELTA_AXES.includes(axis)) return s;
+  if (s.development || !s.cleared || s.training || s.preparedAxis || s.draft || !DELTA_AXES.includes(axis)) return s;
   return { ...s, training: { axis, remainingMs: 60_000 } };
 }
 /** Earned-cash alternative to the free 60-second drill. Same temporary bonus,
  * no stacking or XP grant; never required to enter a match. */
 export function buyDeltaCoaching(s: DeltaState, axis: PrimaryAxisId): DeltaState {
-  if (!deltaTourUnlocked(s) || s.draft || s.training || s.preparedAxis || !DELTA_AXES.includes(axis)) return s;
+  if (s.development || !deltaTourUnlocked(s) || s.draft || s.training || s.preparedAxis || !DELTA_AXES.includes(axis)) return s;
   const paid = changeCash(s, DELTA_COACH_COST_CENTS, 'coach-preparation', true);
   return paid === s ? s : { ...paid, preparedAxis: axis };
 }
@@ -531,10 +542,11 @@ export function axisCost(s: DeltaState, axis: PrimaryAxisId): number { return 10
 export function improveDeltaAxis(s: DeltaState, axis: PrimaryAxisId): DeltaState {
   const cost = axisCost(s, axis);
   if (s.draft || s.xp < cost || s.athlete.axes[axis] >= 30) return s;
-  return { ...s, xp: s.xp - cost, athlete: { ...s.athlete, axes: { ...s.athlete.axes, [axis]: s.athlete.axes[axis] + 1 } } };
+  return { ...s, xp: s.xp - cost, athlete: { ...s.athlete, axes: { ...s.athlete.axes, [axis]: s.athlete.axes[axis] + 1 } },
+    ...(s.development && s.athlete.axes[axis] === 29 ? { development: { ...s.development, effort: { ...s.development.effort, [axis]: 0 } } } : {}) };
 }
 export function respecDeltaAxes(s: DeltaState): DeltaState {
-  if (s.draft) return s;
+  if (s.development || s.draft) return s;
   const base = createInitialAthleteState(s.athlete.backgroundId, s.athlete.createdAtMs).axes;
   let refund = 0;
   for (const axis of DELTA_AXES) {
@@ -645,7 +657,7 @@ function settleEncounter(s: DeltaState, e: DeltaEncounter, match: PracticeMatch)
   // Apply only to deliberately equipped, learned techniques at guarded settlement.
   const selected = s.equipped && s.learned.includes(s.equipped) ? s.equipped : null;
   const perkId = selected ? DELTA_PERKS[selected] : undefined;
-  const perkMastery = perkId && selected ? settleTechniqueMastery({
+  const perkMastery = !s.development && perkId && selected ? settleTechniqueMastery({
     ...paid.athlete, loadout: { ...paid.athlete.loadout, equippedPerkIds: [perkId] },
     perkMastery: { ...paid.athlete.perkMastery, [perkId]: deltaTechniqueRank(s, selected) },
   }, match.events) : paid.athlete.perkMastery;
@@ -674,9 +686,9 @@ export function prepareDeltaMatch(s: DeltaState, champion: boolean, plan: MatchP
       (elite && (!arenaEvent || !s.tour?.active?.elite || !deltaEliteUnlocked(s)))) return s;
   const { athlete, rival, encounter, seed } = encounterSnapshot(s, champion, 'additive', 'club', arenaEvent, elite);
   const choices = {
-    balanced: simulatePracticeMatch(athlete, seed, rival, plan, 'balanced', true),
-    net_pressure: simulatePracticeMatch(athlete, seed, rival, plan, 'net_pressure', true),
-    patient_defense: simulatePracticeMatch(athlete, seed, rival, plan, 'patient_defense', true),
+    balanced: simulatePracticeMatch(athlete, seed, rival, plan, 'balanced', true, s.development && s.equipped ? {perkId:DELTA_PERKS[s.equipped],baseAxis:s.athlete.axes[s.equipped]} : undefined),
+    net_pressure: simulatePracticeMatch(athlete, seed, rival, plan, 'net_pressure', true, s.development && s.equipped ? {perkId:DELTA_PERKS[s.equipped],baseAxis:s.athlete.axes[s.equipped]} : undefined),
+    patient_defense: simulatePracticeMatch(athlete, seed, rival, plan, 'patient_defense', true, s.development && s.equipped ? {perkId:DELTA_PERKS[s.equipped],baseAxis:s.athlete.axes[s.equipped]} : undefined),
   };
   return { ...s, draft: { ...encounter, plan, choices, opening: 'club' } };
 }
@@ -700,7 +712,7 @@ export function playDeltaMatch(s: DeltaState, champion: boolean, plan: MatchPlan
   }): DeltaState {
   if (s.draft || (champion && !canPlayChampion(s))) return s;
   const { athlete, rival, encounter, seed } = encounterSnapshot(s, champion, mode, timing?.opening ?? 'club');
-  const match = simulatePracticeMatch(athlete, seed, rival, plan, tactic, true);
+  const match = simulatePracticeMatch(athlete, seed, rival, plan, tactic, true, s.development && s.equipped ? {perkId:DELTA_PERKS[s.equipped],baseAxis:s.athlete.axes[s.equipped]} : undefined);
   const end = timing ? s.clockMs + timing.durationMs(match) : s.clockMs;
   if (timing && end > timing.deadlineMs) return s;
   return settleEncounter(advanceDelta(s, end, timing?.scale, true), encounter, match);

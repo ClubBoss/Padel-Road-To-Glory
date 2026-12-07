@@ -51,7 +51,7 @@ export function initialPracticeScore(): MatchScoreState {
 }
 
 /** An isolated, non-rewarding short set. Never writes career state or grants XP. */
-export function simulatePracticeMatch(state: AthleteState, seed: string, opponent?: { name: string; axes: Readonly<PrimaryAxes> }, plan: MatchPlan = 'balanced', tacticalShift?: MatchPlan, contextualMastery = false): PracticeMatch {
+export function simulatePracticeMatch(state: AthleteState, seed: string, opponent?: { name: string; axes: Readonly<PrimaryAxes> }, plan: MatchPlan = 'balanced', tacticalShift?: MatchPlan, contextualMastery = false, signature?: { perkId: string; baseAxis: number }): PracticeMatch {
   const rng = new Mulberry32Rng(seed);
   const traceRng = new Mulberry32Rng(seed + ':trace');
   const openingRng = new Mulberry32Rng(seed + ':return-v1');
@@ -159,7 +159,8 @@ export function simulatePracticeMatch(state: AthleteState, seed: string, opponen
       const counter = perkId === 'perk_net_poach' ? rivals.agility : perkId === 'perk_glass_retriever' || perkId === 'perk_precision_lob' ? rivals.power : 0;
       const tactical = contextualMastery && rank >= 3 && supported ? 0.75 : 0;
       const adaptive = contextualMastery && rank >= 5 && counter >= 8 ? 0.75 : 0;
-      advantage += activation.effect + synergy + tactical + adaptive;
+      const signatureScale = signature?.perkId === perkId ? 1 + 0.5 * Math.max(0, Math.min(1, (signature.baseAxis - 1) / 29)) : 1;
+      advantage += activation.effect * signatureScale + synergy + tactical + adaptive;
       lastPerk.set(perkId,index);
       const effectNote=perkId==='perk_overhead_placement'?'Overhead placement improved point chance; rival coverage and fatigue limit the effect.'
         :perkId==='perk_precision_lob'?'Lob precision improved point chance; rival overhead power limits the effect.'
