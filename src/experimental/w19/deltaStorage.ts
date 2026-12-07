@@ -1,17 +1,23 @@
+import { validAthleteKit, validKitSnapshot } from '../v10h/athleteKit';
 import { validCareerWorld } from '../v10d/career';
 import { FRONTIERS } from '../w181/idleBattlerEngine';
 import { validDevelopment } from '../v10c/development';
-import { validEquipment } from '../v10b/rewards';
+import { PACKED_CASE_LIMIT, validEquipment } from '../v10b/rewards';
+import { packCases, unpackCases } from '../v10b/caseLedgerCodec';
 import { isClubFrame } from '../v9a/equipment';
 import { MASTERY_MAX, MASTERY_THRESHOLD } from '../../core/builds/mastery';
 import { PARTNERS_CATALOG } from '../../content/catalogs/gameCatalog';
 import { computeChecksum, validateAthleteState } from '../../adapters/storage/saveStorage';
 import { MAX_SAFE_LEDGER_CENTS } from '../../core/economy/ledger';
 import { validRecordedMatch } from '../../core/match/recordedMatchValidation';
-import { DELTA_ARENA_EVENTS, deltaArenaRival, DELTA_AXES, DELTA_EDITIONS, DELTA_PERKS, DELTA_PLANS, DELTA_TIER_MAX, DELTA_REVIEW_BATCH, DELTA_TOUR_FORMATS, canPlayChampion, deltaChapterCount, deltaCupObjective, deltaEliteUnlocked, deltaFrontier, deltaRival, deltaTourFeatured, deltaTourUnlocked, gearCost, gearLimit, incomeCapacity, type DeltaState } from './deltaEngine';
+import { DELTA_ARENA_EVENTS, deltaArenaRival, DELTA_AXES, DELTA_EDITIONS, DELTA_PERKS, DELTA_PLANS, DELTA_TIER_MAX, DELTA_REVIEW_BATCH, DELTA_TOUR_FORMATS, canPlayChampion, deltaChapterCount, deltaCupObjective, deltaEliteUnlocked, deltaFrontier, deltaRival, effectiveAxes, deltaTourFeatured, deltaTourUnlocked, gearCost, gearLimit, incomeCapacity, type DeltaState } from './deltaEngine';
 export const DELTA_SAVE_KEY = 'padel_road_to_glory_experiment_delta_v1';
 export function serializeDelta(state: DeltaState): string {
-  const payload = JSON.stringify(state);
+  let payload = JSON.stringify(state);
+  if (state.equipment?.caseLedger && validEquipment(state)) {
+    const {cases,...equipment}=state.equipment;
+    payload=JSON.stringify({...state,equipment:{...equipment,packedCases:packCases(cases)}});
+  }
   return JSON.stringify({ payload, checksum: computeChecksum(payload) });
 }
 export function deserializeDelta(raw: string): DeltaState | null {
@@ -19,6 +25,14 @@ export function deserializeDelta(raw: string): DeltaState | null {
     const envelope = JSON.parse(raw) as { payload?: string; checksum?: string };
     if (typeof envelope.payload !== 'string' || computeChecksum(envelope.payload) !== envelope.checksum) return null;
     const parsed = JSON.parse(envelope.payload) as DeltaState;
+    const equipment=parsed.equipment as (NonNullable<DeltaState['equipment']>&{packedCases?:unknown})|undefined;
+    if (equipment && Object.hasOwn(equipment,'packedCases')) {
+      if (!equipment.caseLedger || Object.hasOwn(equipment,'cases')) return null;
+      const cases=unpackCases(equipment.packedCases,PACKED_CASE_LIMIT);
+      if (!cases) return null;
+      delete equipment.packedCases;
+      equipment.cases=cases;
+    }
     const s: DeltaState = { ...parsed, draft: parsed.draft ?? null, managerAutoCollect: parsed.managerAutoCollect ?? false };
     // Delta pair history belongs to its own match ledger, not the canonical league.
     const { pairHistory, ...story } = s.athlete.story;
@@ -119,7 +133,7 @@ export function deserializeDelta(raw: string): DeltaState | null {
         !DELTA_ARENA_EVENTS.includes(s.last.arenaEvent) || s.last.match.opponentName !== deltaArenaRival(s.last.arenaEvent).name ||
         (s.last.match.winner === 'player_pair' && !s.arenaMedals?.includes(s.last.arenaEvent)))) return null;
       if (s.last.arenaElite !== undefined && (s.last.arenaElite !== true || !s.last.arenaEvent ||
-        !deltaEliteUnlocked(s) || !DELTA_AXES.every(a => s.last!.rivalAxes[a] === deltaArenaRival(s.last!.arenaEvent!, true).axes[a]))) return null;
+        !deltaEliteUnlocked(s) || !DELTA_AXES.every(a => s.last!.rivalAxes[a] === deltaArenaRival(s.last!.arenaEvent!, true, s.eliteCalibration).axes[a]))) return null;
       if (s.last.arenaObjectiveVersion !== undefined && (!s.last.arenaEvent ||
         (s.last.arenaObjectiveVersion !== 1 && s.last.arenaObjectiveVersion !== 2))) return null;
       if (s.last.arenaMastered !== undefined && (s.last.arenaMastered !== true ||
@@ -153,6 +167,11 @@ export function deserializeDelta(raw: string): DeltaState | null {
       }
     }
     if (s.equipment !== undefined && !validEquipment(s)) return null;
+    if(!validAthleteKit(s))return null;
+    if(s.last&&!validKitSnapshot(s,s.last.kitLoadout,s.matchSeq,false))return null;
+    if(s.draft&&(!validKitSnapshot(s,s.draft.kitLoadout,s.matchSeq+1,true)||s.athleteKit&&DELTA_AXES.some(a=>s.draft!.athleteAxes[a]!==effectiveAxes(s)[a])))return null;
+    if (s.eliteCalibration !== undefined && (s.eliteCalibration !== 'sport-first-v1' || !s.world?.functional || s.equipment?.architecture?.kind !== 'fixed')) return null;
+    if (s.sportResearch !== undefined && (s.sportResearch !== 'durable-arena' || !s.world?.functional)) return null;
     if (!validCareerWorld(s, [...FRONTIERS.flatMap(f => [f.champion.name, ...f.ordinaryRivals.map(r => r.name)]), ...DELTA_ARENA_EVENTS.map(e => deltaArenaRival(e).name)])) return null;
     if (!validDevelopment(s) || (s.development && !s.equipment)) return null;
     for (const record of [s.last, s.draft]) {

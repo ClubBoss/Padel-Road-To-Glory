@@ -27,10 +27,11 @@ const offCourt: readonly AthletePose[] = ['barista','lift','run','eat','rest','s
 
 // Original 48 x 52 sprite-scale geometry. Feet remain at the original renderer origin.
 // The portrait, room and match share identity colors and silhouette; poses are visual only.
-export function MasterclassAthlete({ athlete, pose, scale = 1, flip = false, className, phase = 'a', racketStyle, championShirt = false }: {
-  athlete: AthleteArt; pose: AthletePose; scale?: number; flip?: boolean; className?: string; phase?: 'a' | 'b'; racketStyle?: RacketSpecs['visualStyle']; championShirt?: boolean;
+export function MasterclassAthlete({ athlete, pose, scale = 1, flip = false, className, phase = 'a', racketStyle, championShirt = false, kitColors }: {
+  athlete: AthleteArt; pose: AthletePose; scale?: number; flip?: boolean; className?: string; phase?: 'a' | 'b'; racketStyle?: RacketSpecs['visualStyle']; championShirt?: boolean; kitColors?:{shirt:string;shoes:string;wrist:string;grip:string};
 }) {
-  const p = championShirt ? { ...identities[athlete], shirt:'#9e5469', seam:'#f2d08b' } : identities[athlete];
+  const identity = championShirt ? { ...identities[athlete], shirt:'#9e5469', seam:'#f2d08b' } : identities[athlete];
+  const p=kitColors?{...identity,shirt:kitColors.shirt,shoes:kitColors.shoes}:identity;
   const frame = racketStyle ? framePalette[racketStyle] : undefined;
   const crouch = pose === 'glass' || pose === 'serve' || pose === 'ready';
   const stride = pose === 'step' || pose === 'run' || pose === 'run_stride' || pose === 'swing' || pose === 'glass' || pose === 'volley';
@@ -85,8 +86,9 @@ export function MasterclassAthlete({ athlete, pose, scale = 1, flip = false, cla
       {/* Near arm bends toward the active tool or racket contact point. */}
       <path d={'M6 '+(-31+dy)+'L'+(armX+1)+' '+(armY-2)+'h4v5h-3L7 '+(-25+dy)+'h-3z'} fill={ink}/>
       <path d={'M7 '+(-29+dy)+'L'+(armX+1)+' '+armY+'h3v2h-3L7 '+(-26+dy)+'z'} fill={p.skin}/>
+      {kitColors&&<path d={'M'+armX+' '+(armY+1)+'h3v2h-3z'} fill={kitColors.wrist}/>}
       {racket && <g transform={'translate('+rx+' '+ry+')'}>
-        <path d="M-7 9l5-7 3 2-5 8z" fill={ink}/><path d="M-6 9l4-5 1 1-4 5z" fill="#d4b897"/>
+        <path d="M-7 9l5-7 3 2-5 8z" fill={ink}/><path d="M-6 9l4-5 1 1-4 5z" fill={kitColors?.grip??"#d4b897"}/>
         <path d="M-3 -9h7v2h3v4h1v6H5v3h-7V4h-3V-5h2z" fill={ink}/>
         <path d="M-2 -7h5v2h3v6H3v3h-4V2h-2v-7h1z" fill={frame?.rim ?? p.seam}/>
         <path d="M-1 -5h4v2h1v4H2v2H0V1h-2v-4h1z" fill={frame?.face ?? "#344e57"}/>

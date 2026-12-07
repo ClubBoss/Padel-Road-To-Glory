@@ -1,5 +1,5 @@
-import { CASE_POOLS, CASE_POINT_PRICE, FRAMES, type FrameId } from '../v10b/catalog';
-import { availablePool, tradeValue } from '../v10b/rewards';
+import { CASE_POOLS, FRAMES, type FrameId } from '../v10b/catalog';
+import { availablePool, tradeValue, pointPurchaseEligibility } from '../v10b/rewards';
 import type { DeltaState } from '../w19/deltaEngine';
 import { ELITE_CASE_CAP } from '../v10d/career';
 
@@ -15,6 +15,6 @@ export function equipmentAccess(s: DeltaState, item: FrameId) {
  const eliteRemaining=ELITE_CASE_CAP-e.cases.filter(c=>c.id.startsWith('milestone:elite:')).length;
  const futureSport=s.cleared<4 || (s.arenaMedals?.length??0)<3 || eliteRemaining>0;
  return {owned:e.owned.includes(item),discovered:e.discovered.includes(item),poolOdds:odds(pool),laterOdds,championOdds,unopened,points:e.points,tradeable,
-  ppReady:e.points>=CASE_POINT_PRICE, canFund:e.points+tradeable>=CASE_POINT_PRICE,
+  ppReady:pointPurchaseEligibility(s,e.revision,{pool}).allowed, canFund:pointPurchaseEligibility({...s,equipment:{...e,points:e.points+tradeable}},e.revision,{pool}).allowed,
   futureSport,eliteRemaining,deterministic:item==='sparrow'||item==='borrowed',rarity:FRAMES[item].rarity};
 }

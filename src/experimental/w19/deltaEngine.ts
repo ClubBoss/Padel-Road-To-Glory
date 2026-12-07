@@ -1,5 +1,7 @@
+import { kitBonus, type AthleteKit } from '../v10h/athleteKit';
 import { careerPartnerEligible, recordCareerWorld, usesTitleSeries, type CareerWorld } from '../v10d/career';
 import { advanceDevelopment, HOME_EQUIPMENT_COST, type Development } from '../v10c/development';
+import { architectureBonus } from '../v10b/architectureResearch';
 import { attachEquipmentReward, frameProfile, type EquipmentProgress } from '../v10b/rewards';
 import type { FrameId } from '../v10b/catalog';
 import { CLUB_FRAMES, type ClubFrameId } from '../v9a/equipment';
@@ -92,12 +94,15 @@ export interface DeltaTourState {
   active?: { format: DeltaTourFormat; rounds: DeltaTourRound[]; elite?: true };
 }
 export const DELTA_ELITE_RIVAL_BOOST = 6;
-export function deltaArenaRival(event: DeltaArenaEvent, elite = false) {
+export type EliteCalibration = 'sport-first-v1';
+export function deltaArenaRival(event: DeltaArenaEvent, elite = false, calibration?: EliteCalibration) {
+  // Fixed opponent roster for the isolated sport-first challenger; never depends on player performance.
+  const boost = calibration === 'sport-first-v1' ? 4 : DELTA_ELITE_RIVAL_BOOST;
   const rival = DELTA_ARENA_RIVALS[event];
   return elite ? { ...rival, axes: {
-    power: rival.axes.power + DELTA_ELITE_RIVAL_BOOST,
-    agility: rival.axes.agility + DELTA_ELITE_RIVAL_BOOST,
-    control: rival.axes.control + DELTA_ELITE_RIVAL_BOOST,
+    power: rival.axes.power + boost,
+    agility: rival.axes.agility + boost,
+    control: rival.axes.control + boost,
   } } : rival;
 }
 export function deltaEliteUnlocked(s: DeltaState): boolean {
@@ -201,6 +206,7 @@ export interface DeltaReceipt {
   cashCents: number;
   xp: number;
   equipmentFrame?: FrameId;
+  kitLoadout?: AthleteKit['active'];
   advanced: boolean;
   arenaEvent?: DeltaArenaEvent;
   arenaMastered?: boolean;
@@ -211,6 +217,7 @@ interface DeltaEncounter {
   seq: number;
   frontierIndex: number;
   equipmentFrame?: FrameId;
+  kitLoadout?: AthleteKit['active'];
   arenaEvent?: DeltaArenaEvent;
   arenaElite?: true;
   arenaObjectiveVersion?: DeltaArenaObjectiveVersion;
@@ -245,6 +252,9 @@ export interface DeltaState {
   xp: number;
   gearLevel: number;
   equipment?: EquipmentProgress;
+  athleteKit?: AthleteKit;
+  sportResearch?: 'durable-arena';
+  eliteCalibration?: EliteCalibration;
   development?: Development;
   world?: CareerWorld;
   clubFrame?: ClubFrameId;
@@ -281,7 +291,7 @@ export function deltaRival(s: DeltaState, champion: boolean, opening: DeltaOpeni
   const rival = champion ? f.champion : f.ordinaryRivals[slot]!;
   if (opening === 'w19') return rival;
   if (champion && s.cleared === FRONTIERS.length) {
-    return deltaArenaRival(arenaEvent ?? (s.titles % 2 === 0 ? 'glass' : 'overhead'), Boolean(arenaEvent && elite));
+    return deltaArenaRival(arenaEvent ?? (s.titles % 2 === 0 ? 'glass' : 'overhead'), Boolean(arenaEvent && elite), s.eliteCalibration);
   }
   if (champion || f.index !== 0) return rival;
   // Club regulars are a starter fixture. The retrievers retain their defining speed.
@@ -322,7 +332,8 @@ export function effectiveAxes(s: DeltaState, mode: DeltaModifierMode = 'additive
   const bonus = { ...original };
   if (s.equipment) {
     const profile = frameProfile(s, s.equipment.equipped);
-    for (const axis of DELTA_AXES) bonus[axis] = profile.tuning * original[axis] + profile.axes[axis];
+    const researchBonus=architectureBonus(s,s.equipment.equipped);
+    for (const axis of DELTA_AXES) bonus[axis] = (researchBonus?.[axis] ?? profile.tuning * original[axis]) + profile.axes[axis];
   } else if (edition && edition !== 'original') {
     const level = s.workshop?.[edition] ?? 0;
     for (const axis of DELTA_AXES) {
@@ -333,6 +344,7 @@ export function effectiveAxes(s: DeltaState, mode: DeltaModifierMode = 'additive
   if (s.clubFrame && (!edition || edition === 'original')) {
     for (const axis of DELTA_AXES) bonus[axis] += CLUB_FRAMES[s.clubFrame].axes[axis];
   }
+  if(s.athleteKit){const kit=kitBonus(s);for(const axis of DELTA_AXES)bonus[axis]+=kit[axis];}
   if (prepared) bonus[prepared] += 0.8;
   if (mode === 'percentage') {
     // Same investments, alternative bounded 25% projection for experiments only.
@@ -453,7 +465,7 @@ export function collectDelta(s: DeltaState): DeltaState {
 }
 /** Buys as many steps as requested and affordable, stopping at the next delivery. */
 export function quoteDeltaGear(s: DeltaState, count: number) {
-  if (s.pending || !Number.isSafeInteger(count) || count <= 0) {
+  if (s.equipment?.architecture || s.pending || !Number.isSafeInteger(count) || count <= 0) {
     return { level: s.gearLevel, total: 0, pending: null };
   }
   let level = s.gearLevel;
@@ -617,7 +629,13 @@ export const DELTA_CHAPTERS = [
 export function dismissDeltaChapter(s: DeltaState): DeltaState {
   return { ...s, seenChapters: Math.min(deltaChapterCount(s), s.seenChapters + 1) };
 }
-export function canPlayChampion(s: DeltaState): boolean { return s.localWins >= 2; }
+/** Research switch only; no runtime route enables it. Existing titles stay unchanged. */
+export function enablePostTitleResearch(s: DeltaState): DeltaState {
+  return !s.world?.functional || s.draft || s.sportResearch ? s : {...s,sportResearch:'durable-arena'};
+}
+export function canPlayChampion(s: DeltaState): boolean {
+  return s.localWins >= 2 || (s.sportResearch === 'durable-arena' && s.cleared === FRONTIERS.length);
+}
 /** Build a frozen, disposable match projection. No XP or cash is granted here. */
 function encounterSnapshot(s: DeltaState, champion: boolean, mode: DeltaModifierMode, opening: DeltaOpening, arenaEvent?: DeltaArenaEvent, elite = false, ordinaryName?: string) {
   const f = deltaFrontier(s);
@@ -639,6 +657,7 @@ function encounterSnapshot(s: DeltaState, champion: boolean, mode: DeltaModifier
   const encounter: DeltaEncounter = {
     seq: s.matchSeq + 1, frontierIndex: f.index, champion,
     ...(s.equipment ? { equipmentFrame: s.equipment.equipped } : {}),
+    ...(s.athleteKit?{kitLoadout:{...s.athleteKit.active}}:{}),
     ...(arenaEvent ? { arenaEvent, arenaObjectiveVersion: DELTA_ARENA_OBJECTIVE_VERSION, ...(elite ? { arenaElite: true as const } : {}) } : {}),
     partnerId: athlete.selectedPartnerId, rivalName: rival.name,
     rivalAxes: { ...rival.axes }, athleteAxes: axes,
@@ -681,7 +700,7 @@ function settleEncounter(s: DeltaState, e: DeltaEncounter, match: PracticeMatch)
     ...(s.preparedAxis ? { preparedAxis: undefined } : {}),
     athlete: { ...paid.athlete, perkMastery, partnerChemistry: { ...paid.athlete.partnerChemistry, [partnerId]: Math.min(100, chemistry + (e.champion ? 4 : 2)) },
       story: recordPairProgress(paid.athlete.story, partnerId, 'match', won) },
-    last: { match, rivalAxes: e.rivalAxes, athleteAxes: e.athleteAxes, champion: e.champion, cashCents, xp, advanced, ...(equipmentFrame ? { equipmentFrame } : {}), ...(e.arenaEvent ? { arenaEvent: e.arenaEvent, ...(e.arenaObjectiveVersion !== undefined ? { arenaObjectiveVersion: e.arenaObjectiveVersion } : {}) } : {}), ...(mastered ? { arenaMastered: true } : {}), ...(e.arenaElite ? { arenaElite: true } : {}) },
+    last: { match, rivalAxes: e.rivalAxes, athleteAxes: e.athleteAxes, champion: e.champion, cashCents, xp, advanced, ...(equipmentFrame ? { equipmentFrame } : {}), ...(e.kitLoadout?{kitLoadout:e.kitLoadout}:{}), ...(e.arenaEvent ? { arenaEvent: e.arenaEvent, ...(e.arenaObjectiveVersion !== undefined ? { arenaObjectiveVersion: e.arenaObjectiveVersion } : {}) } : {}), ...(mastered ? { arenaMastered: true } : {}), ...(e.arenaElite ? { arenaElite: true } : {}) },
   };
   return attachEquipmentReward(s, settled);
 }
