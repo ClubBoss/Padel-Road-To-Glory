@@ -6,7 +6,7 @@ import { formatCashCents } from '../../core/economy/ledger';
 import { axisDifference } from '../v10a/racketProjection';
 import { DELTA_AXES, effectiveAxes, type DeltaState } from '../w19/deltaEngine';
 import { BASIC_CASH_CENTS, CASE_POINT_PRICE, CASE_POOLS, FRAMES, type FrameId, type PoolId } from './catalog';
-import { acknowledgeFrame, availablePool, buyBasicFrame, buyPointCase, equipFrame, openEquipmentCase, tradeFrame, tradeValue, type EquipmentCase } from './rewards';
+import { acknowledgeFrame, availablePool, buyBasicFrame, buyKnownTarget, buyPointCase, equipFrame, openEquipmentCase, tradeFrame, tradeValue, type EquipmentCase } from './rewards';
 import './equipment.css';
 
 type Translate = (en: string, ru: string) => string;
@@ -167,6 +167,9 @@ export function EquipmentLocker(props: PanelProps) {
   const [selected, setSelected] = useState<FrameId>();
   const item = selected && equipment.owned.includes(selected) ? selected : equipment.equipped;
   const pool = availablePool(state);
+  const sportFirst=state.eliteCalibration==='sport-first-v1';
+  const poolComplete=CASE_POOLS[pool].every(([id])=>equipment.owned.includes(id));
+  const targets=Object.keys(FRAMES).filter(id=>FRAMES[id as FrameId].rarity==='rare'&&!equipment.owned.includes(id as FrameId)) as FrameId[];
   const bought = equipment.purchases ? equipment.cases.find(entry => entry.id === 'pp:' + equipment.purchases) : undefined;
   const select = (id: FrameId) => { setSelected(id); void action(s => acknowledgeFrame(s,id)); };
   return <section className="v10b-locker" data-testid="v10b-locker">
@@ -188,13 +191,19 @@ export function EquipmentLocker(props: PanelProps) {
     {(equipment.cases.length > 0 || equipment.points > 0) && <details className="v10b-inbox">
       <summary>{t('Padel Points exchange','Обмен за очки падела')}</summary>
       <p>{t('Identical rackets you already own and voluntary trade-ins earn PP.','Дубликаты ракеток в экипировке и добровольный обмен приносят PP.')}</p>
+      {sportFirst&&poolComplete?<p data-testid="sport-first-save-pp">{t('All models in this pool are owned. Save PP for future equipment.','Все модели этого пула уже получены. Сохраните PP для будущей экипировки.')}</p>:<>
       <p><strong>{poolName(pool,t)} · {CASE_POINT_PRICE} PP</strong></p>
       <button className={control} disabled={!active || equipment.points < CASE_POINT_PRICE}
         onClick={() => action(s => buyPointCase(s,equipment.revision,pool))}>{t('Get and open case','Получить и открыть кейс')}</button>
-      <PoolDetails pool={pool} t={t}/>
+      <PoolDetails pool={pool} t={t}/></>}
+      {sportFirst&&equipment.research&&targets.length>0&&<div className="border-t border-black/10 py-2" data-testid="sport-first-targets">
+        <strong>{t('Choose a missing rare racket','Выберите недостающую редкую ракетку')}</strong>
+        {state.cleared<2?<p className="text-xs">{t('Unlock after the regional title.','Откроется после регионального титула.')}</p>:targets.map(id=><button key={id} type="button" className={control} data-testid={'sport-first-target-'+id} disabled={!active||Boolean(state.draft)||equipment.points<equipment.research!.targetPrice} onClick={()=>action(s=>buyKnownTarget(s,id,equipment.revision))}>{translated(t,FRAMES[id].name)} · {equipment.research!.targetPrice} PP</button>)}
+        <p className="text-xs">{t('Rare rackets stay in your kit.','Редкие ракетки остаются в экипировке.')}</p>
+      </div>}
       {bought && <CaseCard key={bought.id} {...props} entry={bought}/>}
     </details>}
-    {state.world?.functional&&<details className="v10b-inbox" data-testid="v10f-gear-guide">
+    {state.world?.functional&&!sportFirst&&<details className="v10b-inbox" data-testid="v10f-gear-guide">
       <summary>{t('Find a racket','Как получить ракетку')}</summary>
       <p className="text-xs">{t('Known models have fixed sporting profiles. Earn cases, use the existing PP exchange, or buy Copper Sparrow with earned Cash. Random cases never guarantee a specific model.','У моделей фиксированные спортивные профили. Зарабатывайте кейсы, используйте обмен PP или купите Медного воробья за заработанные деньги. Случайный кейс не гарантирует конкретную модель.')}</p>
       {Object.keys(FRAMES).filter(id=>!equipment.owned.includes(id as FrameId)).map(id=>{const item=id as FrameId,a=equipmentAccess(state,item);return <div key={id} className="border-t border-black/10 py-2" data-testid={'v10f-access-'+id}>

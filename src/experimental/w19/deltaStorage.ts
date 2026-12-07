@@ -132,7 +132,7 @@ export function deserializeDelta(raw: string): DeltaState | null {
         !DELTA_ARENA_EVENTS.includes(s.last.arenaEvent) || s.last.match.opponentName !== deltaArenaRival(s.last.arenaEvent).name ||
         (s.last.match.winner === 'player_pair' && !s.arenaMedals?.includes(s.last.arenaEvent)))) return null;
       if (s.last.arenaElite !== undefined && (s.last.arenaElite !== true || !s.last.arenaEvent ||
-        !deltaEliteUnlocked(s) || !DELTA_AXES.every(a => s.last!.rivalAxes[a] === deltaArenaRival(s.last!.arenaEvent!, true).axes[a]))) return null;
+        !deltaEliteUnlocked(s) || !DELTA_AXES.every(a => s.last!.rivalAxes[a] === deltaArenaRival(s.last!.arenaEvent!, true, s.eliteCalibration).axes[a]))) return null;
       if (s.last.arenaObjectiveVersion !== undefined && (!s.last.arenaEvent ||
         (s.last.arenaObjectiveVersion !== 1 && s.last.arenaObjectiveVersion !== 2))) return null;
       if (s.last.arenaMastered !== undefined && (s.last.arenaMastered !== true ||
@@ -166,6 +166,7 @@ export function deserializeDelta(raw: string): DeltaState | null {
       }
     }
     if (s.equipment !== undefined && !validEquipment(s)) return null;
+    if (s.eliteCalibration !== undefined && (s.eliteCalibration !== 'sport-first-v1' || !s.world?.functional || s.equipment?.architecture?.kind !== 'fixed')) return null;
     if (s.sportResearch !== undefined && (s.sportResearch !== 'durable-arena' || !s.world?.functional)) return null;
     if (!validCareerWorld(s, [...FRONTIERS.flatMap(f => [f.champion.name, ...f.ordinaryRivals.map(r => r.name)]), ...DELTA_ARENA_EVENTS.map(e => deltaArenaRival(e).name)])) return null;
     if (!validDevelopment(s) || (s.development && !s.equipment)) return null;

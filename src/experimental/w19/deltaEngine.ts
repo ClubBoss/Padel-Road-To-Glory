@@ -93,12 +93,15 @@ export interface DeltaTourState {
   active?: { format: DeltaTourFormat; rounds: DeltaTourRound[]; elite?: true };
 }
 export const DELTA_ELITE_RIVAL_BOOST = 6;
-export function deltaArenaRival(event: DeltaArenaEvent, elite = false) {
+export type EliteCalibration = 'sport-first-v1';
+export function deltaArenaRival(event: DeltaArenaEvent, elite = false, calibration?: EliteCalibration) {
+  // Fixed opponent roster for the isolated sport-first challenger; never depends on player performance.
+  const boost = calibration === 'sport-first-v1' ? 4 : DELTA_ELITE_RIVAL_BOOST;
   const rival = DELTA_ARENA_RIVALS[event];
   return elite ? { ...rival, axes: {
-    power: rival.axes.power + DELTA_ELITE_RIVAL_BOOST,
-    agility: rival.axes.agility + DELTA_ELITE_RIVAL_BOOST,
-    control: rival.axes.control + DELTA_ELITE_RIVAL_BOOST,
+    power: rival.axes.power + boost,
+    agility: rival.axes.agility + boost,
+    control: rival.axes.control + boost,
   } } : rival;
 }
 export function deltaEliteUnlocked(s: DeltaState): boolean {
@@ -247,6 +250,7 @@ export interface DeltaState {
   gearLevel: number;
   equipment?: EquipmentProgress;
   sportResearch?: 'durable-arena';
+  eliteCalibration?: EliteCalibration;
   development?: Development;
   world?: CareerWorld;
   clubFrame?: ClubFrameId;
@@ -283,7 +287,7 @@ export function deltaRival(s: DeltaState, champion: boolean, opening: DeltaOpeni
   const rival = champion ? f.champion : f.ordinaryRivals[slot]!;
   if (opening === 'w19') return rival;
   if (champion && s.cleared === FRONTIERS.length) {
-    return deltaArenaRival(arenaEvent ?? (s.titles % 2 === 0 ? 'glass' : 'overhead'), Boolean(arenaEvent && elite));
+    return deltaArenaRival(arenaEvent ?? (s.titles % 2 === 0 ? 'glass' : 'overhead'), Boolean(arenaEvent && elite), s.eliteCalibration);
   }
   if (champion || f.index !== 0) return rival;
   // Club regulars are a starter fixture. The retrievers retain their defining speed.
