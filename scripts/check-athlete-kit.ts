@@ -5,7 +5,7 @@ import {FRAMES,frameIds,isTourFrame,type FrameId} from '../src/experimental/v10b
 import {frameRole} from '../src/experimental/v10b/architectureResearch';
 import {startHomeProgram,startCoach} from '../src/experimental/v10c/development';
 import {suggestDevelopmentAxis} from '../src/experimental/v10c/developmentResearch';
-import {advanceDelta,collectDelta,buyHomeTrainingEquipment,improveDeltaHome,canPlayChampion,deltaRival,deltaEliteUnlocked,deltaTourAllowedPlans,improveDeltaAxis,prepareDeltaMatch,settleDeltaMatch,startDeltaTour,startDeltaStudy,type DeltaArenaEvent,type DeltaState} from '../src/experimental/w19/deltaEngine';
+import {advanceDelta,collectDelta,buyHomeTrainingEquipment,improveDeltaHome,canPlayChampion,deltaRival,deltaEliteUnlocked,deltaTourAllowedPlans,improveDeltaAxis,prepareDeltaMatch,settleDeltaMatch,startDeltaTour,cancelDeltaTour,startDeltaStudy,deltaCupObjective,type DeltaArenaEvent,type DeltaState} from '../src/experimental/w19/deltaEngine';
 import {getRivalProfile} from '../src/core/match/rivalProfiles';
 import {serializeDelta,deserializeDelta} from '../src/experimental/w19/deltaStorage';
 import type {MatchPlan} from '../src/core/match/rallyTrace';
@@ -20,18 +20,22 @@ const arms=['P','K','K-common','K-recovery'] as const;
 
 const rows=[],profiles=[],allocation=[],gradeResults=[];
 const long=process.argv.includes('--long');
-const horizon=long?384:144;
-const causal=process.argv.includes('--sporting-candidate');
+const mastery=process.argv.includes('--mastery');
+const horizon=mastery?288:long?384:144;
+const calibrated=process.argv.includes('--sporting-calibrated');
+const heldout=process.argv.includes('--heldout');
+const causal=calibrated||process.argv.includes('--sporting-candidate');
 const sporting=causal||process.argv.includes('--sporting-baseline');
 for(const arm of arms)for(const engagement of ['low','ordinary','optimized'] as const){
+ if(mastery&&(arm!=='K'||engagement!=='optimized'))continue;
  if(sporting&&arm==='P')continue;
  if(arm==='K-recovery'&&engagement!=='low'||arm==='K-common'&&engagement!=='ordinary')continue;
  if(long&&(arm!=='K'||engagement!=='optimized'))continue;
  for(const build of ['power','agility','control','hybrid'] as const)for(let seed=0;seed<3;seed++){
   if(long&&(build!=='hybrid'||seed!==0))continue;
-  const now=1796600000800+seed+(['power','agility','control','hybrid'].indexOf(build)*3);
+  const now=(heldout?1796600025100:1796600000800)+seed+(['power','agility','control','hybrid'].indexOf(build)*3);
   const permanent=true;
-  let s=createSportFirst(now,true,arm!=='P',causal);
+  let s=createSportFirst(now,true,arm!=='P',calibrated?'causal_v2':causal);
   const initialAxes={...s.athlete.axes};
   const access:Record<string,number>={};let accessorySwitches=0,firstFunctional=0,fullKit=0,lastAnyNew=0,firstAccessoryLegend=0;
   const initial=s.athlete.economy.cashCents;
@@ -39,9 +43,10 @@ for(const arm of arms)for(const engagement of ['low','ordinary','optimized'] as 
   const desired:FrameId=build==='power'?'overhead':build==='agility'?'kingfisher':build==='control'?'placement':'kingfisher';
   const role=frameRole(favorite);
   const interval=engagement==='low'?12:engagement==='ordinary'?6:4;
-  let firstWin=0;
+  let firstWin=0,firstWinMs=0,firstTitleMs=0,crownMs=0,eligibleMs=0,eliteMs=0;
+  const objectiveStats={v1:0,v2:0,v3:0,arenaSets:0,wonArenaSets:0};
   let purse=0,contract=0,gear=0,home=0,props=0,basic=0,dupCash=0,earnedPP=0,spentPP=0,first=0,crown=0,eligible=0,elite=0,streak=0,maxLoss=0,preCrownMaxLoss=0,loss20=0,allHome=0,firstUseful=0,firstRare=0,firstDesired=0,firstTour=0,allRare=0,allTour=0,allCollection=0,sportCases=0,rareEligible=0,tourEligible=0,forced=0,rareForced=0,tourForced=0,newSport=0,dupSport=0,ppNew=0,ppDup=0,switches=0,trainingStarts=0,trainingMinutes=0,coachStarts=0,reviewStarts=0,gearActions=0,pointBuys=0,lastNew=0,maxNewGap=0,preCrownTour=0,eliteAttempts=0,eliteWins=0;
-  const checkpoints=[],entitlements=[],newSetSeq=[];
+  const checkpoints=[],entitlements=[],newSetSeq=[],masteryRows=[];
   const collect=(x:DeltaState)=>{const n=collectDelta(x);contract+=n.athlete.economy.cashCents-x.athlete.economy.cashCents;return n;};
   for(let m=0;m<horizon;m++){
    const focus=build==='hybrid'?axes[m%3]!:build;
@@ -59,12 +64,17 @@ for(const arm of arms)for(const engagement of ['low','ordinary','optimized'] as 
     s=collect(advanceDelta(s,s.clockMs+300000));
     if(engagement==='optimized'&&m%16===0){const b=s;s=startCoach(s,axis);coachStarts+=Number(b!==s);s=collect(advanceDelta(s,s.clockMs+30000));}
    }
-   if(s.cleared===4&&s.arenaMedals?.length===3&&!s.tour?.active)s=startDeltaTour(s,'styles',deltaEliteUnlocked(s));
+   if(mastery&&m===144&&s.tour?.active)s=cancelDeltaTour(s);
+   if(s.cleared===4&&s.arenaMedals?.length===3&&!s.tour?.active){
+    if(mastery&&m>=144){if(!s.tour?.completed.mastery)s=startDeltaTour(s,'mastery');else if(!s.tour?.eliteCompleted?.mastery)s=startDeltaTour(s,'mastery',deltaEliteUnlocked(s));}
+    else s=startDeltaTour(s,'styles',deltaEliteUnlocked(s));
+   }
    const champ=canPlayChampion(s),event:DeltaArenaEvent|undefined=champ&&s.cleared===4?(s.tour?.active?cups.find(e=>!s.tour!.active!.rounds.some(r=>r.event===e)):cups.find(e=>!s.arenaMedals?.includes(e))??cups[m%3]):undefined;
    const isElite=Boolean(event&&s.tour?.active?.elite);
    const rival=deltaRival(s,champ,'club',event,isElite),suggested=getRivalProfile(rival.name,rival.axes).recommendedPlan;
-   const plan:MatchPlan=engagement==='optimized'||streak>=3||build==='hybrid'?suggested:focus==='power'?'net_pressure':focus==='agility'?'patient_defense':'balanced';
-   const allowed=event&&s.tour?.active?deltaTourAllowedPlans(s.tour,event):[],tactic=allowed.includes(suggested)?suggested:allowed[0]??plan;
+   const masteryPlan:MatchPlan|undefined=mastery&&m>=144&&s.tour?.active?.format==='mastery'&&event?(event==='glass'?'patient_defense':event==='overhead'?'net_pressure':'balanced'):undefined;
+   const plan:MatchPlan=masteryPlan??(engagement==='optimized'||streak>=3||build==='hybrid'?suggested:focus==='power'?'net_pressure':focus==='agility'?'patient_defense':'balanced');
+   const allowed=event&&s.tour?.active?deltaTourAllowedPlans(s.tour,event):[],tactic=masteryPlan??(allowed.includes(suggested)?suggested:allowed[0]??plan);
    const commonOnly=arm==='K-common'||engagement==='low';
    const owned=s.equipment!.owned.filter(id=>!commonOnly||FRAMES[id].rarity!=='rare');
    const same=owned.filter(id=>frameRole(id)===role);
@@ -113,14 +123,29 @@ for(const arm of arms)for(const engagement of ['low','ordinary','optimized'] as 
      profiles.push({engagement,build,seed,seq:m+1,id,won:d.winner==='player_pair',points:own.length,attackPoints:own.filter(x=>['smash','vibora'].includes(x.shotType)).length,controlPoints:own.filter(x=>['lob','bandeja'].includes(x.shotType)).length,plan,tactic,profilePoints:own.filter(x=>accessory(id).slot==='shoes'?x.rallyLength>=6:['lob','bandeja'].includes(x.shotType)).length});
     }
    }
-   const before=s;s=settleDeltaMatch(prepareDeltaMatch(s,champ,plan,event,isElite),tactic);
+   const before=s;let prepared=prepareDeltaMatch(s,champ,plan,event,isElite);
+   if(mastery&&m>=144&&event){const restored=deserializeDelta(serializeDelta(prepared));assert.ok(restored);prepared=restored;}
+   s=settleDeltaMatch(prepared,tactic);
    assert.equal(s.matchSeq,before.matchSeq+1);purse+=s.last!.cashCents;assert.equal(settleDeltaMatch(s,tactic),s);
    const won=s.last!.match.winner==='player_pair';
-   if(won&&!firstWin)firstWin=m+1;
+   if(won&&!firstWin){firstWin=m+1;firstWinMs=s.clockMs-now;}
+   if(event){objectiveStats.arenaSets++;objectiveStats.wonArenaSets+=Number(won);objectiveStats.v1+=Number(deltaCupObjective(event,s.last!.match,1).achieved);objectiveStats.v2+=Number(deltaCupObjective(event,s.last!.match,2).achieved);objectiveStats.v3+=Number(deltaCupObjective(event,s.last!.match,3).achieved);}
+   if(mastery&&m>=144&&event){
+    const v1=deltaCupObjective(event,s.last!.match,1),v2=deltaCupObjective(event,s.last!.match,2),v3=deltaCupObjective(event,s.last!.match,3);
+    const expectedVersion=causal?3:2;assert.equal(s.last!.arenaObjectiveVersion,expectedVersion);
+    const obj=causal?v3:v2;
+    assert.equal(s.last!.arenaMastered??false,Boolean(before.arenaMedals?.includes(event)&&!before.arenaMastery?.includes(event)&&obj.achieved));
+    if(before.tour?.active?.format==='mastery'&&Boolean(before.tour.active.elite)===isElite&&!before.tour.active.rounds.some(r=>r.event===event)){
+     const progressed=(s.tour?.active?.rounds.length??0)>before.tour.active.rounds.length||(!s.tour?.active&&Boolean(obj.achieved));
+     assert.equal(progressed,obj.achieved);
+    }
+    assert.ok(deserializeDelta(serializeDelta(s)));
+    masteryRows.push({seq:m+1,event,plan,tactic,elite:isElite,won,v1,v2,v3,mastered:s.last!.arenaMastered??false,tourBefore:before.tour,tourAfter:s.tour,receiptVersion:s.last!.arenaObjectiveVersion});
+   }
    if(isElite){eliteAttempts++;eliteWins+=Number(won);}
    streak=won?0:streak+1;maxLoss=Math.max(maxLoss,streak);if(s.cleared<4)preCrownMaxLoss=Math.max(preCrownMaxLoss,streak);if(streak===20)loss20++;
-   if(s.cleared&&!first)first=m+1;if(s.cleared===4&&!crown)crown=m+1;
-   if(deltaEliteUnlocked(s)&&!eligible)eligible=m+1;if(s.tour?.eliteCompleted?.styles&&!elite)elite=m+1;
+   if(s.cleared&&!first){first=m+1;firstTitleMs=s.clockMs-now;}if(s.cleared===4&&!crown){crown=m+1;crownMs=s.clockMs-now;}
+   if(deltaEliteUnlocked(s)&&!eligible){eligible=m+1;eligibleMs=s.clockMs-now;}if(s.tour?.eliteCompleted?.styles&&!elite){elite=m+1;eliteMs=s.clockMs-now;}
    for(const c of s.equipment!.cases.filter(c=>!c.receipt)){
     const oldOwned=ownedAccessories(s);
     const b=s;s=openEquipmentCase(s,c.id);assert.notEqual(s,b);assert.equal(openEquipmentCase(s,c.id),s);
@@ -154,9 +179,9 @@ for(const arm of arms)for(const engagement of ['low','ordinary','optimized'] as 
    assert.equal(s.equipment!.points,earnedPP-spentPP);
    assert.ok(validEquipment(s));
    if(m%12===0||[47,71,143].includes(m)){const r=deserializeDelta(serializeDelta(s));assert.ok(r);s=r;}
-   if([23,47,71,95,143,horizon-1].includes(m))checkpoints.push({...(sporting?{firstWin,rivalName:rival.name,rivalAxes:rival.axes,partnerId:s.athlete.selectedPartnerId,signature:s.equipped??null,frame:s.equipment!.equipped,clockMs:s.clockMs}:{}),accessorySwitches,firstFunctional,fullKit,firstAccessoryLegend,accessories:ownedAccessories(s),access:{...access},kit:s.athleteKit?.active,kitBonus:kitBonus(s),effective:effectiveAxes(s),initialAxes,tailAnyNew:lastAnyNew?m+1-lastAnyNew:m+1,sets:m+1,first,crown,eligible,elite,streak,maxLoss,preCrownMaxLoss,loss20,purse,contract,dupCash,gear,home,props,basic,cash:s.athlete.economy.cashCents,earned:s.athlete.economy.lifetimeEarnedCents,axes:s.athlete.axes,allHome,firstUseful,firstRare,firstDesired,firstTour,allRare,allTour,allCollection,sportCases,rareEligible,tourEligible,forced,rareForced,tourForced,newSport,dupSport,ppNew,ppDup,switches,trainingStarts,trainingMinutes,coachStarts,reviewStarts,gearActions,pointBuys,earnedPP,spentPP,points:s.equipment!.points,owned:s.equipment!.owned,gearLevel:s.gearLevel,maxNewGap,tailWithoutNew:lastNew?m+1-lastNew:m+1,preCrownTour,eliteAttempts,eliteWins});
+   if([23,47,71,95,143,horizon-1].includes(m))checkpoints.push({...(sporting?{firstWin,firstWinMs,firstTitleMs,crownMs,eligibleMs,eliteMs,objectiveStats:{...objectiveStats},rivalName:rival.name,rivalAxes:rival.axes,partnerId:s.athlete.selectedPartnerId,signature:s.equipped??null,frame:s.equipment!.equipped,clockMs:s.clockMs}:{}),accessorySwitches,firstFunctional,fullKit,firstAccessoryLegend,accessories:ownedAccessories(s),access:{...access},kit:s.athleteKit?.active,kitBonus:kitBonus(s),effective:effectiveAxes(s),initialAxes,tailAnyNew:lastAnyNew?m+1-lastAnyNew:m+1,sets:m+1,first,crown,eligible,elite,streak,maxLoss,preCrownMaxLoss,loss20,purse,contract,dupCash,gear,home,props,basic,cash:s.athlete.economy.cashCents,earned:s.athlete.economy.lifetimeEarnedCents,axes:s.athlete.axes,allHome,firstUseful,firstRare,firstDesired,firstTour,allRare,allTour,allCollection,sportCases,rareEligible,tourEligible,forced,rareForced,tourForced,newSport,dupSport,ppNew,ppDup,switches,trainingStarts,trainingMinutes,coachStarts,reviewStarts,gearActions,pointBuys,earnedPP,spentPP,points:s.equipment!.points,owned:s.equipment!.owned,gearLevel:s.gearLevel,maxNewGap,tailWithoutNew:lastNew?m+1-lastNew:m+1,preCrownTour,eliteAttempts,eliteWins});
   }
-  rows.push({arm,engagement,build,seed,now,checkpoints,entitlements,newSetSeq});
+  rows.push({arm,engagement,build,seed,now,checkpoints,entitlements,newSetSeq,...(mastery?{masteryRows,finalTour:s.tour,arenaMastery:s.arenaMastery}: {})});
  }
 }
-console.log(JSON.stringify({horizon,...(sporting?{sportingEngine:causal?'causal_v1':'baseline'}:{}),rows,profiles,allocation,gradeResults},null,2));
+console.log(JSON.stringify({horizon,...(sporting?{sportingEngine:calibrated?'causal_v2':causal?'causal_v1':'baseline',cohort:heldout?'heldout':'original',...(mastery?{mastery:true}:{})}:{}),rows,profiles,allocation,gradeResults},null,2));

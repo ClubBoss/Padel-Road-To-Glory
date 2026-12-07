@@ -10,7 +10,7 @@ import { PARTNERS_CATALOG } from '../../content/catalogs/gameCatalog';
 import { computeChecksum, validateAthleteState } from '../../adapters/storage/saveStorage';
 import { MAX_SAFE_LEDGER_CENTS } from '../../core/economy/ledger';
 import { validRecordedMatch } from '../../core/match/recordedMatchValidation';
-import { DELTA_ARENA_EVENTS, deltaArenaRival, DELTA_AXES, DELTA_EDITIONS, DELTA_PERKS, DELTA_PLANS, DELTA_TIER_MAX, DELTA_REVIEW_BATCH, DELTA_TOUR_FORMATS, canPlayChampion, deltaChapterCount, deltaCupObjective, deltaEliteUnlocked, deltaFrontier, deltaRival, effectiveAxes, deltaTourFeatured, deltaTourUnlocked, gearCost, gearLimit, incomeCapacity, type DeltaState } from './deltaEngine';
+import { DELTA_ARENA_EVENTS, deltaArenaRival, DELTA_AXES, DELTA_EDITIONS, DELTA_PERKS, DELTA_PLANS, DELTA_TIER_MAX, DELTA_REVIEW_BATCH, DELTA_TOUR_FORMATS, canPlayChampion, deltaChapterCount, deltaCupObjective, deltaEliteUnlocked, deltaFrontier, deltaRival, effectiveAxes, deltaTourFeatured, deltaTourUnlocked, prepareDeltaMatch, gearCost, gearLimit, incomeCapacity, type DeltaState } from './deltaEngine';
 export const DELTA_SAVE_KEY = 'padel_road_to_glory_experiment_delta_v1';
 export function serializeDelta(state: DeltaState): string {
   let payload = JSON.stringify(state);
@@ -172,13 +172,19 @@ export function deserializeDelta(raw: string): DeltaState | null {
     if(s.draft&&(!validKitSnapshot(s,s.draft.kitLoadout,s.matchSeq+1,true)||s.athleteKit&&DELTA_AXES.some(a=>s.draft!.athleteAxes[a]!==effectiveAxes(s)[a])))return null;
     if (s.eliteCalibration !== undefined && (s.eliteCalibration !== 'sport-first-v1' || !s.world?.functional || s.equipment?.architecture?.kind !== 'fixed')) return null;
     if (s.sportResearch !== undefined && (s.sportResearch !== 'durable-arena' || !s.world?.functional)) return null;
-    if(s.sportingEngine!==undefined&&(s.sportingEngine!=='causal_v1'||!s.athleteKit))return null;
+    if(s.sportingEngine!==undefined&&((s.sportingEngine!=='causal_v1'&&s.sportingEngine!=='causal_v2')||!s.athleteKit))return null;
     if(s.last&&s.last.match.sportingEngine!==s.sportingEngine)return null;
     if(s.draft&&DELTA_PLANS.some(plan=>s.draft!.choices[plan].sportingEngine!==s.sportingEngine))return null;
     if (!validCareerWorld(s, [...FRONTIERS.flatMap(f => [f.champion.name, ...f.ordinaryRivals.map(r => r.name)]), ...DELTA_ARENA_EVENTS.map(e => deltaArenaRival(e).name)])) return null;
     if (!validDevelopment(s) || (s.development && !s.equipment)) return null;
     for (const record of [s.last, s.draft]) {
       if (record?.equipmentFrame !== undefined && !s.equipment?.discovered.includes(record.equipmentFrame)) return null;
+    }
+    if(s.sportingEngine==='causal_v2'){
+      const records=[...(s.last?[{axes:s.last.athleteAxes,rivals:s.last.rivalAxes,matches:[s.last.match]}]:[]),...(s.draft?[{axes:s.draft.athleteAxes,rivals:s.draft.rivalAxes,matches:Object.values(s.draft.choices)}]:[])];
+      if(records.some(r=>r.matches.some(m=>m.events.some(e=>{const f=e.causalExchange?.calibration?.input;return f&&DELTA_AXES.some(a=>f.hero[a]!==r.axes[a]||f.rival[a]!==r.rivals[a]);}))))return null;
+      if(s.draft){const d=s.draft;const regenerated=prepareDeltaMatch({...s,draft:null},d.champion,d.plan,d.arenaEvent,d.arenaElite===true,!d.champion?d.rivalName:undefined).draft;
+        if(!regenerated||JSON.stringify(regenerated.choices)!==JSON.stringify(d.choices))return null;}
     }
     return s;
   } catch { return null; }

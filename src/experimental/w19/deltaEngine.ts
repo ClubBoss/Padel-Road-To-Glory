@@ -265,7 +265,7 @@ export interface DeltaState {
   gearLevel: number;
   equipment?: EquipmentProgress;
   athleteKit?: AthleteKit;
-  sportingEngine?: 'causal_v1';
+  sportingEngine?: 'causal_v1' | 'causal_v2';
   sportResearch?: 'durable-arena';
   eliteCalibration?: EliteCalibration;
   development?: Development;
