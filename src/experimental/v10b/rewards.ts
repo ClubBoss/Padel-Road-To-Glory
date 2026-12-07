@@ -16,10 +16,13 @@ export interface EquipmentCase {
   pool: PoolId;
   seq?: number;
   receipt?: CaseReceipt;
+  /** Research-only deterministic case receipt, never drawn by the accepted route. */
+  target?: FrameId;
 }
 
 export interface EquipmentProgress {
   version: 1;
+  research?: { targetPrice: 52 | 57; protectRare: boolean; renewalBase?: { styles: number; mastery: number } };
   points: number;
   tradedPoints: number;
   purchases: number;
@@ -48,6 +51,14 @@ export function initializeEquipment(s: DeltaState, prizes: readonly FramePrize[]
   } };
 }
 
+export const RENEWAL_TRIAL_CAP = 3;
+const renewalAwards = (e: EquipmentProgress) => e.cases.filter(c => c.id.startsWith("milestone:renewal:")).length;
+// Preserve space for unearned original sporting entitlements and optional trial awards.
+const reserveSlots = (e: EquipmentProgress) =>
+  Math.max(0, 24 - e.cases.filter(c => c.seq !== undefined && !c.id.startsWith('milestone:renewal:')).length) +
+  (e.research?.renewalBase ? RENEWAL_TRIAL_CAP - renewalAwards(e) : 0);
+const hasPurchaseSlot = (e: EquipmentProgress) => e.cases.length < 64 - reserveSlots(e);
+
 const addUnique = <T>(entries: T[], value: T): T[] => entries.includes(value) ? entries : [...entries, value];
 const update = (s: DeltaState, current: EquipmentProgress, patch: Partial<EquipmentProgress>): DeltaState =>
   ({ ...s, equipment: { ...current, ...patch, revision: current.revision + 1 } });
@@ -58,9 +69,18 @@ function awardCase(before: DeltaState, after: DeltaState): EquipmentCase | undef
   if (before.world && before.tour?.active?.elite && !after.tour?.active) {
     const format = before.tour.active.format;
     const completed = after.tour?.eliteCompleted?.[format] ?? 0;
-    if (completed === (before.tour.eliteCompleted?.[format] ?? 0) + 1 &&
-        before.equipment!.cases.filter(c => c.id.startsWith('milestone:elite:')).length < ELITE_CASE_CAP) {
-      return { id: 'milestone:elite:' + format + ':' + completed, pool: 'title-1', seq };
+    if (completed === (before.tour.eliteCompleted?.[format] ?? 0) + 1) {
+      const equipment = before.equipment!;
+      if (equipment.cases.filter(c => c.id.startsWith('milestone:elite:')).length < ELITE_CASE_CAP) {
+        return { id: 'milestone:elite:' + format + ':' + completed, pool: 'title-1', seq };
+      }
+      const base = equipment.research?.renewalBase;
+      const awards = renewalAwards(equipment);
+      if (base && awards < RENEWAL_TRIAL_CAP && Math.min(
+          (after.tour?.eliteCompleted?.styles ?? 0) - base.styles,
+          (after.tour?.eliteCompleted?.mastery ?? 0) - base.mastery) > awards) {
+        return { id: 'milestone:renewal:' + (awards + 1), pool: 'title-1', seq };
+      }
     }
   }
   if (last.advanced) return { id: 'milestone:title:' + after.cleared, pool: after.cleared === 1 ? 'circuit-1' : 'title-1', seq };
@@ -87,6 +107,7 @@ export function attachEquipmentReward(before: DeltaState, after: DeltaState): De
 }
 
 export function drawFrame(seed: number, entitlement: EquipmentCase): FrameId {
+  if (entitlement.target !== undefined) return entitlement.target;
   let draw = new Mulberry32Rng(seed + ':equipment-v1:' + entitlement.id).nextInt(0, 100);
   for (const [item, weight] of CASE_POOLS[entitlement.pool]) {
     if (draw < weight) return item;
@@ -116,11 +137,41 @@ export const availablePool = (s: DeltaState): PoolId => s.cleared < 2 ? 'club-1'
 export function buyPointCase(s: DeltaState, revision: number, pool: PoolId): DeltaState {
   const current = s.equipment;
   if (!current || current.revision !== revision || current.points < CASE_POINT_PRICE || availablePool(s) !== pool) return s;
+  if (current.research && !hasPurchaseSlot(current)) return s;
   const purchases = current.purchases + 1;
   const id = 'pp:' + purchases;
   // Reserve the case and resolve it in the same transition. A stale purchase cannot debit again.
   return openEquipmentCase({ ...s, equipment: { ...current, purchases, points: current.points - CASE_POINT_PRICE,
     cases: [...current.cases, { id, pool }] } }, id);
+}
+
+/** Explicit experimental opt-in; no runtime caller or migration enables it. */
+export function enableTargetResearch(s: DeltaState, targetPrice: 52 | 57, protectRare = false): DeltaState {
+  const current = s.equipment;
+  if (!current || current.research || s.draft || (targetPrice !== 52 && targetPrice !== 57) ||
+      typeof protectRare !== 'boolean' || current.cases.length > 64 - reserveSlots(current)) return s;
+  return update(s, current, { research: { targetPrice, protectRare } });
+}
+
+/** Bounded trial, starts after existing cap; no retroactive rewards or clock reset. */
+export function enableRenewalResearch(s: DeltaState): DeltaState {
+  const e = s.equipment;
+  if (!e?.research || e.research.renewalBase || s.draft || e.cases.length > 64 - RENEWAL_TRIAL_CAP ||
+      e.cases.filter(c => c.id.startsWith('milestone:elite:')).length !== ELITE_CASE_CAP ||
+      !s.tour?.eliteCompleted) return s;
+  return update(s, e, { research: { ...e.research, renewalBase: {...s.tour.eliteCompleted} } });
+}
+
+/** Known-model earned PP purchase, atomic and stale-revision safe. */
+export function buyKnownTarget(s: DeltaState, item: FrameId, revision: number): DeltaState {
+  const e = s.equipment;
+  if (!e?.research || s.draft || s.cleared < 2 || e.revision !== revision ||
+      !isFrame(item) || FRAMES[item].rarity !== 'rare' || e.owned.includes(item) ||
+      e.points < e.research.targetPrice || !hasPurchaseSlot(e)) return s;
+  const purchases = e.purchases + 1;
+  const entry: EquipmentCase = { id: 'pp:' + purchases, pool: 'circuit-1', target: item };
+  return openEquipmentCase({ ...s, equipment: { ...e, purchases,
+    points: e.points - e.research.targetPrice, cases: [...e.cases, entry] } }, entry.id);
 }
 
 export function equipFrame(s: DeltaState, item: FrameId): DeltaState {
@@ -138,6 +189,7 @@ export function acknowledgeFrame(s: DeltaState, item: FrameId): DeltaState {
 export function tradeValue(s: DeltaState, item: FrameId): number {
   const current = s.equipment;
   if (!current || s.draft || current.equipped === item || current.owned.length < 2 || !current.owned.includes(item)) return 0;
+  if (current.research?.protectRare && FRAMES[item].rarity === 'rare') return 0;
   return FRAMES[item].value;
 }
 
@@ -182,17 +234,31 @@ export function validEquipment(s: DeltaState): boolean {
       !e.owned.every(id => e.discovered.includes(id)) || !e.newItems.every(id => e.owned.includes(id)) ||
       !Array.isArray(e.cases) || e.cases.length > 64) return false;
 
+  if (e.research !== undefined && (!e.research || ![52, 57].includes(e.research.targetPrice) ||
+      typeof e.research.protectRare !== 'boolean')) return false;
   const ids = new Set<string>();
   let latestSeq = 0;
   let purchases = 0;
   let duplicatePoints = 0;
+  let pointSpend = 0;
+  let renewed = 0;
+  const renewalBase = e.research?.renewalBase;
+  if (renewalBase && (!s.tour?.eliteCompleted || ![renewalBase.styles,renewalBase.mastery].every(isCount) ||
+      renewalBase.styles > s.tour.eliteCompleted.styles || renewalBase.mastery > s.tour.eliteCompleted.mastery ||
+      e.cases.filter(c => c.id.startsWith('milestone:elite:')).length !== ELITE_CASE_CAP)) return false;
   for (const entry of e.cases) {
     if (!entry || typeof entry.id !== 'string' || ids.has(entry.id) || !Object.hasOwn(CASE_POOLS, entry.pool)) return false;
     ids.add(entry.id);
     const [source, kind, tierOrEvent] = entry.id.split(':');
     if (source === 'pp') {
       if (entry.id !== 'pp:' + ++purchases || entry.seq !== undefined || !entry.receipt || entry.pool === 'title-1') return false;
+      if (entry.target !== undefined) {
+        if (!e.research || s.cleared < 2 || entry.pool !== 'circuit-1' || !isFrame(entry.target) ||
+            FRAMES[entry.target].rarity !== 'rare' || entry.receipt.points !== 0) return false;
+        pointSpend += e.research.targetPrice;
+      } else pointSpend += CASE_POINT_PRICE;
     } else {
+      if (entry.target !== undefined) return false;
       if (!isCount(entry.seq) || entry.seq <= latestSeq || entry.seq > s.matchSeq) return false;
       latestSeq = entry.seq;
       if (source === 'win') {
@@ -206,6 +272,11 @@ export function validEquipment(s: DeltaState): boolean {
         if (!s.world || !/^milestone:elite:(styles|mastery):[1-9][0-9]*$/.test(entry.id) ||
             Number(index) > (s.tour?.eliteCompleted?.[tierOrEvent as 'styles' | 'mastery'] ?? 0) ||
             entry.pool !== 'title-1' || [...ids].filter(id => id.startsWith('milestone:elite:')).length > ELITE_CASE_CAP) return false;
+      } else if (kind === 'renewal') {
+        if (!renewalBase || entry.id !== 'milestone:renewal:' + ++renewed || renewed > RENEWAL_TRIAL_CAP ||
+            entry.pool !== 'title-1' || !s.tour?.eliteCompleted ||
+            renewed > Math.min(s.tour.eliteCompleted.styles - renewalBase.styles,
+              s.tour.eliteCompleted.mastery - renewalBase.mastery)) return false;
       } else if (kind === 'title') {
         if (!/^milestone:title:[1-4]$/.test(entry.id) || Number(tierOrEvent) > s.cleared ||
             entry.pool !== (tierOrEvent === '1' ? 'circuit-1' : 'title-1')) return false;
@@ -221,6 +292,7 @@ export function validEquipment(s: DeltaState): boolean {
   }
   const maxTraded = e.discovered.reduce((total, item) => total + FRAMES[item].value, 0) +
     e.cases.reduce((total, entry) => total + (entry.receipt?.points === 0 ? FRAMES[entry.receipt.item].value : 0), 0);
-  return purchases === e.purchases && e.tradedPoints <= maxTraded &&
-    e.points === duplicatePoints + e.tradedPoints - CASE_POINT_PRICE * purchases;
+  return (!e.research || e.cases.length <= 64 - reserveSlots(e)) &&
+    purchases === e.purchases && e.tradedPoints <= maxTraded &&
+    e.points === duplicatePoints + e.tradedPoints - pointSpend;
 }

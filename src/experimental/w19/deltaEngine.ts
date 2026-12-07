@@ -245,6 +245,7 @@ export interface DeltaState {
   xp: number;
   gearLevel: number;
   equipment?: EquipmentProgress;
+  sportResearch?: 'durable-arena';
   development?: Development;
   world?: CareerWorld;
   clubFrame?: ClubFrameId;
@@ -617,7 +618,13 @@ export const DELTA_CHAPTERS = [
 export function dismissDeltaChapter(s: DeltaState): DeltaState {
   return { ...s, seenChapters: Math.min(deltaChapterCount(s), s.seenChapters + 1) };
 }
-export function canPlayChampion(s: DeltaState): boolean { return s.localWins >= 2; }
+/** Research switch only; no runtime route enables it. Existing titles stay unchanged. */
+export function enablePostTitleResearch(s: DeltaState): DeltaState {
+  return !s.world?.functional || s.draft || s.sportResearch ? s : {...s,sportResearch:'durable-arena'};
+}
+export function canPlayChampion(s: DeltaState): boolean {
+  return s.localWins >= 2 || (s.sportResearch === 'durable-arena' && s.cleared === FRONTIERS.length);
+}
 /** Build a frozen, disposable match projection. No XP or cash is granted here. */
 function encounterSnapshot(s: DeltaState, champion: boolean, mode: DeltaModifierMode, opening: DeltaOpening, arenaEvent?: DeltaArenaEvent, elite = false, ordinaryName?: string) {
   const f = deltaFrontier(s);
