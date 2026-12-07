@@ -110,7 +110,7 @@ function scenario(index: number, now: number): DeltaState {
 }
 export function DeltaView({ onBack, playerEntry = false }: { onBack: () => void; playerEntry?: boolean }) {
   const [variant] = useState(() => careerVariant(playerEntry ? window.location.search : ''));
-  const { integrated, guided, mode, preparation, v9a, earned, visual, challenger } = variant;
+  const { integrated, guided, mode, preparation, v9a, earned, visual, challenger, homeproof } = variant;
   const IdentityPanel = visual ? 'details' : 'div';
   const IdentityLabel = visual ? 'summary' : 'strong';
   const primary = visual ? button + ' sunny-primary' : primaryButton;
@@ -173,6 +173,13 @@ export function DeltaView({ onBack, playerEntry = false }: { onBack: () => void;
     }
     window.scrollTo({ top: 0, behavior: 'instant' });
   }, [tab, replay]);
+  // Same-tab object inspection must not depend on a navigation change.
+  useLayoutEffect(() => {
+    if (!homeproof || !reviewRequested || tab !== 'home' || replay || !reviewRef.current) return;
+    reviewRef.current.scrollIntoView({ behavior: 'instant', block: 'start' });
+    reviewRef.current.focus({ preventScroll: true });
+    setReviewRequested(false);
+  }, [homeproof, reviewRequested, tab, replay]);
   const [returnCash, setReturnCash] = useState(() => {
     if (!boot.raw || Date.now() - boot.state.clockMs < 60_000) return 0;
     const settled = advanceDelta(boot.state, Date.now());
@@ -350,6 +357,7 @@ export function DeltaView({ onBack, playerEntry = false }: { onBack: () => void;
   const appearance = careerAppearance(state,kit,lootState(state)?.championShirt ?? false);
   const latestFrame = earnedFrames(state)?.prizes.find(prize=>prize.seq === state.matchSeq);
   const openKit = (item?:RacketSelection) => { setComparedRacket(item); setReplay(false); setKitRequested(true); setTab('athlete'); };
+  const inspectHomeDesk = () => { setJourneyPrepOpen(true); setReviewRequested(true); };
   const venue = state.cleared >= 3 ? 'arena' : state.cleared >= 1 ? 'coastal' : 'municipal';
   const homeName = [
     t('Borrowed room', 'Съёмная комната'), t('Study corner', 'Уголок для разбора'),
@@ -712,7 +720,8 @@ export function DeltaView({ onBack, playerEntry = false }: { onBack: () => void;
       {!v9a && (openingStory || storyRequested || state.seenChapters < deltaChapterCount(state)) && storyView}
       <div className={challenger ? "journey-stage journey-home-stage" : "contents"}>
       <DeltaLocation art={roomArt} homeTier={state.housing} titles={state.cleared} title={homeName} detail={state.study && !state.study.paused ? t('Studying match film','Разбор матча') : state.wins === 0 ? t('Elena is waiting at the club','Елена ждёт в клубе') : state.athlete.athleteName}
-        kit={kit} pose={state.study && !state.study.paused ? 'study' : 'idle'} racketStyle={appearance.racketStyle} championShirt={mode && preview === null ? lootState(state)?.championShirt : undefined} />
+        kit={kit} pose={state.study && !state.study.paused ? 'study' : 'idle'} racketStyle={appearance.racketStyle} championShirt={mode && preview === null ? lootState(state)?.championShirt : undefined}
+        homeInteractions={homeproof ? { desk: guided || preparation ? inspectHomeDesk : undefined, kit: () => openKit(), deskLabel: t('Review desk','Видеоразбор'), kitLabel: t('Racket','Ракетка') } : undefined} />
       {preview === null && returnCash > 0 && <div className="rounded-lg bg-[#163029] p-2 text-sm" role="status">
         {t('Welcome back. Your club contract earned ','С возвращением! Клубный контракт принёс ')}{money(returnCash)}{t(' while you were away.',' за время отсутствия.')}
         <button className={button + ' block mt-1'} onClick={() => setReturnCash(0)}>{t('Continue','Продолжить')}</button>
@@ -729,7 +738,7 @@ export function DeltaView({ onBack, playerEntry = false }: { onBack: () => void;
       {visual && earned && <RewardInbox state={state} t={t} action={action} active={active} onCompare={openKit}/>}
       {v9a && (!visual || storyRequested) && storyView}
       {(guided || preparation) && (() => {
-        const content = <div ref={reviewRef} id={visual?'sunny-preparation':undefined} tabIndex={-1}><LivingHome visual={visual} preparation={preparation} state={state} active={active} russian={russian} action={action} feedback={purchaseStatus('home')} /></div>;
+        const content = <div ref={reviewRef} id={visual?'sunny-preparation':undefined} tabIndex={-1}><LivingHome visual={visual} preparation={preparation} guardUpgrade={homeproof} state={state} active={active} russian={russian} action={action} feedback={purchaseStatus('home')} /></div>;
         return challenger ? <details className="journey-preparation" data-testid="v10a2-preparation" open={journeyPrepOpen || Boolean(state.study) || reviewRequested} onToggle={event=>setJourneyPrepOpen(event.currentTarget.open)}>
           <summary><House size={19} aria-hidden="true"/><span><strong>{t('Preparation','Подготовка')}</strong><small>{state.study ? t('Film review underway','Разбор матча') : t('Review film or improve your home','Разобрать матч или улучшить дом')}</small></span></summary>
           {content}
