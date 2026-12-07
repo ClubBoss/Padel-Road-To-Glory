@@ -1,3 +1,4 @@
+import { architectureSpend, investedFrame, validArchitecture, type ArchitectureResearch } from './architectureResearch';
 import { ELITE_CASE_CAP } from '../v10d/career';
 import { Mulberry32Rng } from '../../adapters/rng/prng';
 import { debitCash } from '../../core/economy/ledger';
@@ -22,6 +23,7 @@ export interface EquipmentCase {
 
 export interface EquipmentProgress {
   version: 1;
+  architecture?: ArchitectureResearch;
   research?: { targetPrice: 52 | 57; protectRare: boolean; renewalBase?: { styles: number; mastery: number } };
   /** Explicit research-only lifetime ownership of discovered rare profiles. */
   rareArchive?: { restored: FrameId[] };
@@ -233,6 +235,7 @@ export function acknowledgeFrame(s: DeltaState, item: FrameId): DeltaState {
 export function tradeValue(s: DeltaState, item: FrameId): number {
   const current = s.equipment;
   if (!current || s.draft || current.equipped === item || current.owned.length < 2 || !current.owned.includes(item)) return 0;
+  if (investedFrame(s,item)) return 0;
   if ((current.research?.protectRare || current.rareArchive) && FRAMES[item].rarity === 'rare') return 0;
   return FRAMES[item].value;
 }
@@ -287,6 +290,7 @@ export function validEquipment(s: DeltaState): boolean {
       !e.owned.every(id => e.discovered.includes(id)) || !e.newItems.every(id => e.owned.includes(id)) ||
       !Array.isArray(e.cases) || e.cases.length > caseLimit(e)) return false;
 
+  if (!validArchitecture(s)) return false;
   if (e.frameResearch !== undefined && (e.frameResearch !== 'equal-career-tuning' || !s.world?.functional)) return false;
   if (e.caseLedger !== undefined && (!e.caseLedger || e.caseLedger.version !== 1 || !s.world?.functional)) return false;
   const singleBase=e.caseLedger?.eliteBase;
@@ -307,7 +311,7 @@ export function validEquipment(s: DeltaState): boolean {
   let latestSeq = 0;
   let purchases = 0;
   let duplicatePoints = 0;
-  let pointSpend = 0;
+  let pointSpend = e.architecture ? architectureSpend(e.architecture).pp : 0;
   let renewed = 0;
   const renewalBase = e.research?.renewalBase;
   if (renewalBase && (!s.tour?.eliteCompleted || ![renewalBase.styles,renewalBase.mastery].every(isCount) ||

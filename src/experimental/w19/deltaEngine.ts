@@ -1,5 +1,6 @@
 import { careerPartnerEligible, recordCareerWorld, usesTitleSeries, type CareerWorld } from '../v10d/career';
 import { advanceDevelopment, HOME_EQUIPMENT_COST, type Development } from '../v10c/development';
+import { architectureBonus } from '../v10b/architectureResearch';
 import { attachEquipmentReward, frameProfile, type EquipmentProgress } from '../v10b/rewards';
 import type { FrameId } from '../v10b/catalog';
 import { CLUB_FRAMES, type ClubFrameId } from '../v9a/equipment';
@@ -323,7 +324,8 @@ export function effectiveAxes(s: DeltaState, mode: DeltaModifierMode = 'additive
   const bonus = { ...original };
   if (s.equipment) {
     const profile = frameProfile(s, s.equipment.equipped);
-    for (const axis of DELTA_AXES) bonus[axis] = profile.tuning * original[axis] + profile.axes[axis];
+    const researchBonus=architectureBonus(s,s.equipment.equipped);
+    for (const axis of DELTA_AXES) bonus[axis] = (researchBonus?.[axis] ?? profile.tuning * original[axis]) + profile.axes[axis];
   } else if (edition && edition !== 'original') {
     const level = s.workshop?.[edition] ?? 0;
     for (const axis of DELTA_AXES) {
@@ -454,7 +456,7 @@ export function collectDelta(s: DeltaState): DeltaState {
 }
 /** Buys as many steps as requested and affordable, stopping at the next delivery. */
 export function quoteDeltaGear(s: DeltaState, count: number) {
-  if (s.pending || !Number.isSafeInteger(count) || count <= 0) {
+  if (s.equipment?.architecture || s.pending || !Number.isSafeInteger(count) || count <= 0) {
     return { level: s.gearLevel, total: 0, pending: null };
   }
   let level = s.gearLevel;
