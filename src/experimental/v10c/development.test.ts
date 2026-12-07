@@ -3,7 +3,7 @@ import { advanceDelta, buyHomeTrainingEquipment, chooseDeltaPerk, createDelta, d
 import { serializeDelta, deserializeDelta } from '../w19/deltaStorage';
 import { initializeEquipment } from '../v10b/rewards';
 import { careerVariant, PR41_KEY } from '../v8c/variant';
-import { COACH_MS, HOME_MS, COACH_RECHARGE_MS, HOME_EQUIPMENT_COST, initializeDevelopment, startHomeProgram, startCoach, toggleHomeProgram, effortGoal, homeEffort } from './development';
+import { COACH_MS, HOME_MS, EXTENDED_HOME_MS, COACH_RECHARGE_MS, HOME_EQUIPMENT_COST, initializeDevelopment, startHomeProgram, startCoach, toggleHomeProgram, effortGoal, homeEffort } from './development';
 
 const now = 1796600000000;
 const fresh = () => initializeDevelopment(initializeEquipment(createDelta(now)));
@@ -49,6 +49,16 @@ describe('V10.C isolated athlete development',()=>{
     expect(done.development!.effort.agility).toBe(12);
     expect(tick(done,HOME_MS).development!.effort).toEqual(done.development!.effort);
     expect(advanceDelta(done,done.clockMs-1)).toBe(done);
+  });
+  it('extended Home practice grants one finite earned completion across absence',()=>{
+    const s = startHomeProgram(fresh(),'power',true);
+    expect(s.development!.home!.durationMs).toBe(EXTENDED_HOME_MS);
+    expect(s.development!.home!.effort).toBe(60);
+    const done = load(tick(s,8*3600000));
+    expect(done.development!.home).toBeNull();
+    expect(done.athlete.axes.power).toBeGreaterThan(s.athlete.axes.power);
+    expect(done.xp).toBe(s.xp);
+    expect(tick(done,8*3600000).athlete.axes).toEqual(done.athlete.axes);
   });
   it('coaching uses one shared bank and exclusive physical time',()=>{
     const home=startHomeProgram(fresh(),'power');
@@ -119,6 +129,6 @@ describe('V10.C isolated athlete development',()=>{
     const s=fresh();
     expect(deserializeDelta(serializeDelta({...s,development:{...s.development!,appointments:3}}))).toBeNull();
     expect(deserializeDelta(serializeDelta({...s,development:{...s.development!,effort:{...s.development!.effort,power:effortGoal(s,'power')}}}))).toBeNull();
-    expect(deserializeDelta(serializeDelta({...s,development:{...s.development!,home:{axis:'power',remainingMs:HOME_MS+1,effort:12,paused:false}}}))).toBeNull();
+    expect(deserializeDelta(serializeDelta({...s,development:{...s.development!,home:{axis:'power',remainingMs:HOME_MS+1,durationMs:HOME_MS,effort:12,paused:false}}}))).toBeNull();
   });
 });

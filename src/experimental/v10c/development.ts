@@ -3,11 +3,12 @@ import type { DeltaState } from '../w19/deltaEngine';
 
 export const AXES = ['power', 'agility', 'control'] as const;
 export const HOME_MS = 60_000;
+export const EXTENDED_HOME_MS = 30 * 60_000;
 export const COACH_MS = 30_000;
 export const COACH_CAP = 2;
 export const COACH_RECHARGE_MS = 3_600_000;
 export const HOME_EQUIPMENT_COST = 2000;
-export type Program = { axis: PrimaryAxisId; remainingMs: number; effort: number; paused: boolean };
+export type Program = { axis: PrimaryAxisId; remainingMs: number; durationMs: number; effort: number; paused: boolean };
 export type Development = {
   version: 1;
   effort: PrimaryAxes;
@@ -30,10 +31,11 @@ export function effortGoal(s: DeltaState, axis: PrimaryAxisId) {
 export function homeEffort(s: DeltaState, axis: PrimaryAxisId) {
   return s.development?.equipment.includes(axis) ? 18 : 12;
 }
-export function startHomeProgram(s: DeltaState, axis: PrimaryAxisId): DeltaState {
+export function startHomeProgram(s: DeltaState, axis: PrimaryAxisId, extended = false): DeltaState {
   const d = s.development;
   if (!d || d.home || d.coach || s.training || s.draft || !AXES.includes(axis) || s.athlete.axes[axis] >= 30) return s;
-  return { ...s, development: { ...d, home: { axis, remainingMs: HOME_MS, effort: homeEffort(s, axis), paused: false } } };
+  const durationMs = extended ? EXTENDED_HOME_MS : HOME_MS;
+  return { ...s, development: { ...d, home: { axis, remainingMs: durationMs, durationMs, effort: homeEffort(s, axis) * (extended ? 5 : 1), paused: false } } };
 }
 export function toggleHomeProgram(s: DeltaState): DeltaState {
   const d = s.development;
@@ -48,7 +50,7 @@ export function startCoach(s: DeltaState, axis: PrimaryAxisId): DeltaState {
   const d = s.development;
   if (!d || d.coach || !d.appointments || s.training || s.draft || !AXES.includes(axis) || s.athlete.axes[axis] >= 30) return s;
   return { ...s, development: { ...d, appointments: d.appointments - 1,
-    coach: { axis, remainingMs: COACH_MS, effort: 24, paused: false } } };
+    coach: { axis, remainingMs: COACH_MS, durationMs: COACH_MS, effort: 24, paused: false } } };
 }
 function credit(s: DeltaState, p: Program): DeltaState {
   const d = s.development!;
@@ -90,6 +92,6 @@ export function validDevelopment(s: DeltaState): boolean {
       || !int(d.appointments,0,COACH_CAP) || !int(d.rechargeMs,0,COACH_RECHARGE_MS-1)
       || (d.appointments === COACH_CAP && d.rechargeMs !== 0) || (s.training && (d.home || d.coach))) return false;
   const valid = (p: Program | null, coach: boolean) => p === null || Boolean(p && AXES.includes(p.axis) &&
-    int(p.remainingMs,1,coach ? COACH_MS : HOME_MS) && (coach ? p.effort === 24 && p.paused === false : [12,18].includes(p.effort) && typeof p.paused === 'boolean'));
+    int(p.remainingMs,1,p.durationMs) && (coach ? p.durationMs === COACH_MS && p.effort === 24 && p.paused === false : (p.durationMs === HOME_MS ? [12,18].includes(p.effort) : p.durationMs === EXTENDED_HOME_MS && [60,90].includes(p.effort)) && typeof p.paused === 'boolean'));
   return valid(d.home,false) && valid(d.coach,true);
 }

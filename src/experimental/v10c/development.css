@@ -1,0 +1,5 @@
+/* V10.C only: keep labels intact at larger text sizes. */
+.v10c-focus-grid { display:grid; grid-template-columns:repeat(auto-fit,minmax(min(100%,6.2em),1fr)); gap:.25rem; }
+.v10c-focus-grid button { overflow-wrap:normal; word-break:normal; }
+.v10c-focus-grid button[aria-pressed="true"] { outline:2px solid #34796c; outline-offset:-2px; }
+#v10c-home-training > summary { justify-content:space-between; }

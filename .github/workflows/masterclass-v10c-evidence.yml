@@ -28,13 +28,14 @@ jobs:
       - name: Exact production builds
         run: |
           for dir in candidate baseline; do (cd "$dir" && bun install --frozen-lockfile && bun run build); done
-      - name: Inherited balance parity and V10.B economy simulation
+      - name: Inherited balance parity, V10.B regression and V10.C development simulation
         run: |
           mkdir -p candidate/artifacts/v10c
           (cd candidate && bun run --silent balance:sim > "$RUNNER_TEMP/candidate-balance.txt")
           (cd baseline && bun run --silent balance:sim > "$RUNNER_TEMP/baseline-balance.txt")
           cmp "$RUNNER_TEMP/candidate-balance.txt" "$RUNNER_TEMP/baseline-balance.txt"
-          (cd candidate && bun scripts/check-v10b-economy.ts > artifacts/v10c/economy.json)
+          (cd candidate && bun scripts/check-v10b-economy.ts > artifacts/v10c/equipment-regression.json)
+          (cd candidate && bun scripts/check-v10c-development.ts > artifacts/v10c/development.json)
       - name: Install Chromium
         run: |
           npm install --prefix "$RUNNER_TEMP/padel-browser" --no-save --no-package-lock playwright@1.65.2
@@ -46,8 +47,8 @@ jobs:
           V10C_BASELINE_URL: http://127.0.0.1:4290
         run: |
           export PADEL_BROWSER_ROOT="$RUNNER_TEMP/padel-browser"
-          bun run preview --host 127.0.0.1 --port 4291 > "$RUNNER_TEMP/v10b-preview.log" 2>&1 &
-          (cd ../baseline && bun run preview --host 127.0.0.1 --port 4290) > "$RUNNER_TEMP/pr40-preview.log" 2>&1 &
+          bun run preview --host 127.0.0.1 --port 4291 > "$RUNNER_TEMP/v10c-preview.log" 2>&1 &
+          (cd ../baseline && bun run preview --host 127.0.0.1 --port 4290) > "$RUNNER_TEMP/pr41-preview.log" 2>&1 &
           for i in $(seq 1 30); do curl -fsS "$SMOKE_URL" >/dev/null && curl -fsS "$V10C_BASELINE_URL" >/dev/null && break; sleep 1; done
           bun scripts/smoke-v10c.mjs
       - uses: actions/upload-artifact@v4
