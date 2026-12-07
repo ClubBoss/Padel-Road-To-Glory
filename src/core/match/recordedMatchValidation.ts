@@ -1,5 +1,6 @@
 import type {PracticeMatch} from './practiceMatch';
 import {oppositePair} from './rallyTrace';
+import {isCausalAction,validCausalExchange} from './causalRally';
 import {validShortSet} from './scoreValidation';
 import {isLearningContext} from './matchExperience';
 import {validReturnSetup,validOpeningTransition,returnSetupAdvantage} from './returnSetup';
@@ -15,7 +16,10 @@ export function validRecordedMatch(m:PracticeMatch):boolean{
         && ['player_pair', 'opponent_pair'].includes(e.winningPair))) return false;
     if (m.plan !== undefined && !['balanced', 'net_pressure', 'patient_defense'].includes(m.plan)) return false;
     if (m.tacticalShift !== undefined && !['balanced', 'net_pressure', 'patient_defense'].includes(m.tacticalShift)) return false;
+    if(m.sportingEngine!==undefined&&m.sportingEngine!=='causal_v1')return false;
     for (const event of m.events) {
+      if(event.causalExchange!==undefined&&(m.sportingEngine!=='causal_v1'||!validCausalExchange(event.causalExchange,event.rally,event.winningPair,event.returnSetup,event.learningContext,m.seed,event.eventIndex)))return false;
+      if(m.sportingEngine==='causal_v1'&&event.learningContext&&isCausalAction(event.learningContext)&&!event.causalExchange)return false;
       if (event.learningContext !== undefined && (!isLearningContext(event.learningContext) || event.shotType === 'unforced_error')) return false;
       if(event.returnSetup!==undefined && (!event.learningContext || event.learningContext==='serve' || (!validReturnSetup(event.returnSetup,event.rally)||!validOpeningTransition(event.returnSetup,event.rally,event.learningContext)))) return false;
       const development=event.developmentEffect;

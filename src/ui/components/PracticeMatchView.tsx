@@ -826,6 +826,16 @@ export function PracticeMatchView({
                 : t('The serving pair steps in for a volley.','Подающая пара выходит на воллей.')}
             </p>
           )}
+          {match.sportingEngine && (activeStroke ? upcoming?.causalExchange : event?.causalExchange) && (() => {
+            const exchange = (activeStroke ? upcoming?.causalExchange : event?.causalExchange)!;
+            if (activeStroke && (exchange.strokeIndex === null || step !== exchange.strokeIndex)) return null;
+            const who = exchange.actor === 'player_pair' ? t('Your pair','Ваша пара') : t('Rivals','Соперники');
+            const cue = exchange.action === 'lob' ? exchange.execution.success ? t('Deep lob: pushes opponents back','Глубокий лоб: соперники отступают') : t('Short lob: overhead opening','Короткий лоб: шанс для смеша')
+              : exchange.action === 'glass_return' ? exchange.execution.success ? t('Glass recovery: rally continues','Приём от стекла: розыгрыш продолжается') : t('Glass recovery failed under pressure','Не удалось принять от стекла')
+              : exchange.execution.success ? t('Smash converts a short lob','Смеш после короткого лоба') : t('Smash returned: rally continues','Смеш принят: розыгрыш продолжается');
+            return <p data-testid="causal-exchange-live" className="text-xs text-[#a6e2ef] mt-0.5">{who}: {cue}{exchange.signature ? ' · '+t('Signature assisted','Помог фирменный приём') : ''}</p>;
+          })()}
+          {match.sportingEngine && !activeStroke && event && !event.causalExchange && <p className="text-xs text-[#C6BCB0] mt-0.5">{t('Illustrative movement','Иллюстративное движение')}</p>}
           {!activeStroke && event?.coordination && (
             <p className="text-xs text-[#62BF94] mt-0.5">{event.coordination.summary}</p>
           )}

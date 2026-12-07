@@ -135,7 +135,7 @@ export function deserializeDelta(raw: string): DeltaState | null {
       if (s.last.arenaElite !== undefined && (s.last.arenaElite !== true || !s.last.arenaEvent ||
         !deltaEliteUnlocked(s) || !DELTA_AXES.every(a => s.last!.rivalAxes[a] === deltaArenaRival(s.last!.arenaEvent!, true, s.eliteCalibration).axes[a]))) return null;
       if (s.last.arenaObjectiveVersion !== undefined && (!s.last.arenaEvent ||
-        (s.last.arenaObjectiveVersion !== 1 && s.last.arenaObjectiveVersion !== 2))) return null;
+        (s.last.arenaObjectiveVersion !== 1 && s.last.arenaObjectiveVersion !== 2 && (s.last.arenaObjectiveVersion!==3||!s.sportingEngine)))) return null;
       if (s.last.arenaMastered !== undefined && (s.last.arenaMastered !== true ||
         !s.last.arenaEvent || !s.arenaMastery?.includes(s.last.arenaEvent) ||
         !deltaCupObjective(s.last.arenaEvent, s.last.match, s.last.arenaObjectiveVersion ?? 1).achieved)) return null;
@@ -145,7 +145,7 @@ export function deserializeDelta(raw: string): DeltaState | null {
       if (d.arenaEvent !== undefined && (s.cleared !== 4 || !d.champion || d.opening !== 'club' ||
         !DELTA_ARENA_EVENTS.includes(d.arenaEvent))) return null;
       if (d.arenaObjectiveVersion !== undefined && (!d.arenaEvent ||
-        (d.arenaObjectiveVersion !== 1 && d.arenaObjectiveVersion !== 2))) return null;
+        (d.arenaObjectiveVersion !== 1 && d.arenaObjectiveVersion !== 2 && (d.arenaObjectiveVersion!==3||!s.sportingEngine)))) return null;
       if (d.arenaElite !== undefined && (d.arenaElite !== true || !d.arenaEvent || !s.tour?.active?.elite || !deltaEliteUnlocked(s))) return null;
       const rival = deltaRival(s, d.champion, d.opening ?? 'w19', d.arenaEvent, d.arenaElite === true, s.world?.functional&&!d.champion?d.rivalName:undefined);
       if ((d.opening !== undefined && d.opening !== 'club') || d.seq !== s.matchSeq + 1 || d.frontierIndex !== deltaFrontier(s).index ||
@@ -172,6 +172,9 @@ export function deserializeDelta(raw: string): DeltaState | null {
     if(s.draft&&(!validKitSnapshot(s,s.draft.kitLoadout,s.matchSeq+1,true)||s.athleteKit&&DELTA_AXES.some(a=>s.draft!.athleteAxes[a]!==effectiveAxes(s)[a])))return null;
     if (s.eliteCalibration !== undefined && (s.eliteCalibration !== 'sport-first-v1' || !s.world?.functional || s.equipment?.architecture?.kind !== 'fixed')) return null;
     if (s.sportResearch !== undefined && (s.sportResearch !== 'durable-arena' || !s.world?.functional)) return null;
+    if(s.sportingEngine!==undefined&&(s.sportingEngine!=='causal_v1'||!s.athleteKit))return null;
+    if(s.last&&s.last.match.sportingEngine!==s.sportingEngine)return null;
+    if(s.draft&&DELTA_PLANS.some(plan=>s.draft!.choices[plan].sportingEngine!==s.sportingEngine))return null;
     if (!validCareerWorld(s, [...FRONTIERS.flatMap(f => [f.champion.name, ...f.ordinaryRivals.map(r => r.name)]), ...DELTA_ARENA_EVENTS.map(e => deltaArenaRival(e).name)])) return null;
     if (!validDevelopment(s) || (s.development && !s.equipment)) return null;
     for (const record of [s.last, s.draft]) {

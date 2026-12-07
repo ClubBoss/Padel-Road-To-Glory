@@ -13,6 +13,7 @@
 
 import type { RallyContext, RallyTrace } from './rallyTrace';
 import type { ReturnSetup } from './returnSetup';
+import type { CausalExchange } from './causalRally';
 import { EQUIPMENT_CATALOG, PARTNERS_CATALOG } from '../../content/catalogs/gameCatalog';
 import type {
   ArchetypeId,
@@ -127,6 +128,8 @@ export interface MatchScoreEvent {
   readonly learningContext?: RallyContext;
   /** Opening return evaluated before the point outcome; other strokes remain illustrative. */
   readonly returnSetup?: ReturnSetup;
+  /** Opt-in evaluated exchange; absent on immutable baseline replays. */
+  readonly causalExchange?: CausalExchange;
   readonly winningPair: 'player_pair' | 'opponent_pair';
   readonly shotType:
     | 'serve'
