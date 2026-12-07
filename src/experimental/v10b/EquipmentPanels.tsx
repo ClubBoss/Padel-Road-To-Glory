@@ -1,3 +1,4 @@
+import { equipmentAccess } from '../v10f/equipmentAccess';
 import { usesTitleSeries } from '../v10d/career';
 import { useLayoutEffect, useRef, useState } from 'react';
 import { ArrowRight, Check, LockKeyhole } from 'lucide-react';
@@ -73,7 +74,7 @@ function Racket({ state, item, action, active, t, exchange = false, compact = fa
         {state.draft && <p>{t('Finish your saved set to switch rackets.','Завершите сохранённый сет, чтобы сменить ракетку.')}</p>}
       </>}
     {offer && <div className="v10b-exchange" aria-label={t('Trade-in preview','Предпросмотр обмена')}>
-      <p>{t('Remove this racket from your kit for','Убрать ракетку из экипировки за')} <strong>+{offer.value} PP</strong>. {t('It stays in your collection.','Она сохранится в коллекции.')}</p>
+      <p>{t('Remove this racket from your kit for','Убрать ракетку из экипировки за')} <strong>+{offer.value} PP</strong>. {t('It stays in your collection.','Она сохранится в коллекции.')} {state.world?.functional&&t('Getting it back is not guaranteed.','Повторное получение не гарантировано.')}</p>
       <div className="v10b-buttons">
         <button className={primary} disabled={!active || trade !== offer.value || equipment.revision !== offer.revision}
           onClick={async () => { await action(s => tradeFrame(s,item,offer.revision)); setOffer(undefined); }}>{t('Confirm trade','Подтвердить обмен')}</button>
@@ -192,6 +193,17 @@ export function EquipmentLocker(props: PanelProps) {
         onClick={() => action(s => buyPointCase(s,equipment.revision,pool))}>{t('Get and open case','Получить и открыть кейс')}</button>
       <PoolDetails pool={pool} t={t}/>
       {bought && <CaseCard key={bought.id} {...props} entry={bought}/>}
+    </details>}
+    {state.world?.functional&&<details className="v10b-inbox" data-testid="v10f-gear-guide">
+      <summary>{t('Find a racket','Как получить ракетку')}</summary>
+      <p className="text-xs">{t('Known models have fixed sporting profiles. Earn cases, use the existing PP exchange, or buy Copper Sparrow with earned Cash. Random cases never guarantee a specific model.','У моделей фиксированные спортивные профили. Зарабатывайте кейсы, используйте обмен PP или купите Медного воробья за заработанные деньги. Случайный кейс не гарантирует конкретную модель.')}</p>
+      {Object.keys(FRAMES).filter(id=>!equipment.owned.includes(id as FrameId)).map(id=>{const item=id as FrameId,a=equipmentAccess(state,item);return <div key={id} className="border-t border-black/10 py-2" data-testid={'v10f-access-'+id}>
+        <strong>{translated(t,FRAMES[item].name)}</strong> · <small>{translated(t,FRAMES[item].use)}</small>
+        <p className="text-xs">{a.deterministic?t('Fixed Cash purchase in Shop','Фиксированная покупка в магазине'): (a.unopened?t('Eligible unopened cases: ','Подходящие неоткрытые кейсы: ')+a.unopened+' · ':'')+(a.poolOdds?t('Current PP case chance: ','Шанс в текущем кейсе PP: ')+a.poolOdds+'%':t('Not in current PP pool','Нет в текущем пуле PP'))}</p>
+        {!a.deterministic&&state.cleared<2&&a.poolOdds===0&&a.laterOdds>0&&<p className="text-xs">{t('After the Northglass title: ','После титула Северного стекла: ')}{a.laterOdds}% {t('in Circuit cases.','в кейсах тура.')}</p>}
+        {!a.deterministic&&state.cleared<4&&a.championOdds>0&&<p className="text-xs">{t('Eligible Champions cases: ','В чемпионских кейсах: ')}{a.championOdds}%</p>}
+        {!a.deterministic&&<p className="text-xs">{a.ppReady?t('You can open a PP case now.','Доступен кейс за PP.'):a.canFund?t('Trade-ins could fund a case; keep useful rackets.','Обмен может оплатить кейс; сохраняйте полезные ракетки.'):t('Not enough PP for a case.','Недостаточно PP для кейса.')} {!a.futureSport&&!a.unopened&&!a.canFund&&t('Sporting cases exhausted; no guaranteed way back.','Спортивные кейсы исчерпаны; гарантированного возврата нет.')}</p>}
+      </div>})}
     </details>}
     <details className="v10b-inbox">
       <summary>{t('Discovered rackets','Коллекция моделей')} · {equipment.discovered.length}/{Object.keys(FRAMES).length}</summary>

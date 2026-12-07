@@ -274,9 +274,10 @@ export function createDelta(now: number, background: BackgroundId = 'cafe_runner
 export function deltaFrontier(s: DeltaState) {
   return FRONTIERS[Math.min(s.cleared, FRONTIERS.length - 1)]!;
 }
-export function deltaRival(s: DeltaState, champion: boolean, opening: DeltaOpening = 'club', arenaEvent?: DeltaArenaEvent, elite = false) {
+export function deltaRival(s: DeltaState, champion: boolean, opening: DeltaOpening = 'club', arenaEvent?: DeltaArenaEvent, elite = false, ordinaryName?: string) {
   const f = deltaFrontier(s);
-  const slot = s.matchSeq % f.ordinaryRivals.length;
+  const choice = !champion&&s.world?.functional&&ordinaryName ? f.ordinaryRivals.findIndex(r=>r.name===ordinaryName) : -1;
+  const slot = choice>=0?choice:s.matchSeq % f.ordinaryRivals.length;
   const rival = champion ? f.champion : f.ordinaryRivals[slot]!;
   if (opening === 'w19') return rival;
   if (champion && s.cleared === FRONTIERS.length) {
@@ -618,9 +619,9 @@ export function dismissDeltaChapter(s: DeltaState): DeltaState {
 }
 export function canPlayChampion(s: DeltaState): boolean { return s.localWins >= 2; }
 /** Build a frozen, disposable match projection. No XP or cash is granted here. */
-function encounterSnapshot(s: DeltaState, champion: boolean, mode: DeltaModifierMode, opening: DeltaOpening, arenaEvent?: DeltaArenaEvent, elite = false) {
+function encounterSnapshot(s: DeltaState, champion: boolean, mode: DeltaModifierMode, opening: DeltaOpening, arenaEvent?: DeltaArenaEvent, elite = false, ordinaryName?: string) {
   const f = deltaFrontier(s);
-  const rival = deltaRival(s, champion, opening, arenaEvent, elite);
+  const rival = deltaRival(s, champion, opening, arenaEvent, elite, ordinaryName);
   const axes = effectiveAxes(s, mode);
   const perk = s.equipped ? DELTA_PERKS[s.equipped] : undefined;
   const baselineMastery = { ...s.athlete.perkMastery };
@@ -685,11 +686,12 @@ function settleEncounter(s: DeltaState, e: DeltaEncounter, match: PracticeMatch)
   return attachEquipmentReward(s, settled);
 }
 /** The owner opens a deliberate set; the three canonical continuations share a frozen opening. */
-export function prepareDeltaMatch(s: DeltaState, champion: boolean, plan: MatchPlan, arenaEvent?: DeltaArenaEvent, elite = false): DeltaState {
+export function prepareDeltaMatch(s: DeltaState, champion: boolean, plan: MatchPlan, arenaEvent?: DeltaArenaEvent, elite = false, ordinaryName?: string): DeltaState {
+  if (ordinaryName!==undefined&&(champion||!s.world?.functional||!deltaFrontier(s).ordinaryRivals.some(r=>r.name===ordinaryName)))return s;
   if (s.draft || (champion && !canPlayChampion(s)) ||
       (arenaEvent !== undefined && (!champion || s.cleared !== FRONTIERS.length || !DELTA_ARENA_EVENTS.includes(arenaEvent))) ||
       (elite && (!arenaEvent || !s.tour?.active?.elite || !deltaEliteUnlocked(s)))) return s;
-  const { athlete, rival, encounter, seed } = encounterSnapshot(s, champion, 'additive', 'club', arenaEvent, elite);
+  const { athlete, rival, encounter, seed } = encounterSnapshot(s, champion, 'additive', 'club', arenaEvent, elite, ordinaryName);
   const choices = {
     balanced: simulatePracticeMatch(athlete, seed, rival, plan, 'balanced', true, s.development && s.equipped ? {perkId:DELTA_PERKS[s.equipped],baseAxis:s.athlete.axes[s.equipped]} : undefined, Boolean(s.world && (!s.world.integrated || s.world.finishImportedSeries))),
     net_pressure: simulatePracticeMatch(athlete, seed, rival, plan, 'net_pressure', true, s.development && s.equipped ? {perkId:DELTA_PERKS[s.equipped],baseAxis:s.athlete.axes[s.equipped]} : undefined, Boolean(s.world && (!s.world.integrated || s.world.finishImportedSeries))),

@@ -1,0 +1,47 @@
+# V10.F — Functional playability / T06.03
+Baseline PR44 8d56e04d3efb47fda9d108864366f9974f2f6ae1. Branch experiment/masterclass-v10f-functional-playability. Atlas §47.113 authorizes functional completion within existing T06.03 before human playtest; Tasks remain Manager-owned. No deployment, main merge, art wave, new currency or commercial implementation.
+
+## Retro / context / alternatives / execution
+PR44 accepted technical foundation, but rotation offered no meaningful opponent choice, story lacked a complete arc, five separate short programs dominated the 30-minute option in equal-time effort, target gear reacquisition was not guaranteed, and post-loss preparation/discovery had misleading or indirect affordances. Inspect actual browser journey; reuse fixed profiles, existing clubs, UI, world, transaction engine and training. No separate phone wrapper: optional court selector is simpler. Keep PR44 one-set title, two-win qualification and chemistry A. Distinct-first choice is optional; mandatory distinct gate is rejected on current evidence (unbeaten-first policy yields same outcomes without it, rotation plus gate increases repeated qualifying wins). No added opponent requirement or fabricated wins. Existing art and inventory retained.
+
+## Implementation
+- Court: two eligible ordinary pairs in each club; names, existing fixed attributes, strengths/weaknesses, tactical hint, actual encounters/W/L and first-win marker; selection is optional and transient until start, then frozen in the saved match. Stale/foreign/champ names rejected; storage validates actual named profile. Home and post-result direct play continue with one tap; selection not required. Default rotation unchanged. Champion is still available with two wins; imported in-flight longer series honored. No booking or wait fee.
+- Partners: biography/availability, pending free trial confirmation, real selected partner/history preserved. No salary, extra inventory, forced recruitment. Existing three partners.
+- Story: original seven-chapter bilingual arc below, optional journal on Home and link from result if unread, unlock by actual sporting milestones only; mark read/through, revisit, never a resource reward or a match gate. No new artwork. Lore TEST.
+- Training: extended option in F is five minutes for existing +60/+90 effort; equals five separate one-minute +12/+18 programs at the same investment. Existing short option, coaching, three stats, signatures, income cap, pause during matches remain. No auto-repeat. Imported 30-minute active program retains remaining time. Provisional cadence not final calibration. Respec remains restricted.
+- Recovery: free targeted training directly after loss; clarify ongoing training vs review; block cancellation during frozen match. Correct misleading court-drill unlock message when development enabled.
+- Gear: show known fixed models, actual current PP pool odds, eligible unopened cases, later Circuit/Champions access, balance and trade affordability, remaining sporting case supply. Warn before irreversible trade that reacquisition is not guaranteed. Preserve all 8 profiles, owned/discovered distinction, protected equipped/last item, Cash, XP, exactly-once cases, closed PP sources.
+- Saves: separate v10f namespace; explicit PR44 copy, same-origin only; no write to source. Locale switching preserves candidate. No new schema requirement for historical versions.
+
+## Story bible (working candidate: The Unfinished Final)
+Premise: Alex begins at Backyard; Elena mentors him. Old photograph, empty score square, silver court-shaped invitation and missing signature are recurring clues. Elena and Marco once qualified for Crown but hid their concerns from each other. Marco now competes with Helena. Injury/safety, not a villain or magical object, explains the unplayed final. Their reconciliation is independent of Alex's equipment/partner; his earned title belongs to him. Keep coach Elena distinct from same-name Saltline rival. Supporting humor: Mia/Leo sweeping, Nora's clue, Sofia's lunchboxes, Lucas's notes, Mateo's smash challenge. No forced loss/victory, choice, racket or dialogue. Full EN/RU implemented in src/experimental/v10f/story.ts.
+| Chapter | Trigger | Payoff |
+|---|---|---|
+| The empty square | Fresh career | Blank score and photograph |
+| A name on the board | First win | Marco and missing signature |
+| The missing signature | Backyard title | Invitation and silence |
+| Two sides of the glass | Northglass title | Hidden wrist pain and miscommunication |
+| The other invitation | Coastal title | Voluntary withdrawal; own final |
+| Both signatures | Crown title | Actual champion and mentor reconciliation |
+| The next page | All three cups | Optional styles/mastery/Elite continuation |
+
+## Matched career comparison
+Six variants x six policies x 12 seeds x 96 sets = 41,472 sets, 432 careers. Same scheduled five-minute opportunity every four sets, same spend policy. E retains old 30-minute extended option (incomplete under this constrained schedule, not a claim about all PR44 players). E-short = five 60-second starts; F = one equivalent 5-minute start. F-choice prioritizes unbeaten current pair; F-distinct and F-distinct-rotation are scratch-only gate challengers, not shipped. Raw career.json. All 72 first titles reached in each arm.
+| Arm | Crown /72 | Distinct ordinary first wins | Repeated qualifying wins | All cups /72 |
+|---|---:|---:|---:|---:|
+| E constrained |32|454|201|2|
+| E-short |58|489|591|43|
+| F |58|489|591|43|
+| F-choice |60|576|515|43|
+| F-distinct |60|576|515|43|
+| F-distinct-rotation |58|576|614|42|
+E-short/F equal in all recorded fields except starts: 5509 vs 1110 (~79.9% reduction). F Crown by policy /12: no Home 1, free training 12, Power 12, Agility 12, Control 9, hybrid 12. Maximum losing streak 66 (Control), no-Home 54. Zero Elite tours in 96-set matrix; not proof of retention, pacing satisfaction or final balance. Earlier completed-30min E policy A remains parity comparator. Match count fixed by design, not measured human activity mix. Preserve existing rules and study Control, meaningful distinct milestones and late pacing at T09.04.
+
+## Target gear accessibility
+Six earned careers, 151–168 sets, all 24 sporting cases exhausted including 9 Elite awards; tenth Elite tour grants no case. 19–21 PP purchases. For each of three owned rares, independently trade it then search legal actual PP-case/trade paths. 18 conditional probes; 2 reacquire without further trade, 10 with additional legal trades, 8 have no path even with further trades. BFS finite bound not reached. This is conditional on voluntarily trading a rare after cap exhaustion, not a population estimate. All original targets owned in these six careers. Separate offline known-target PP challenger (scripts/v10f-target-challenger.ts), ledger projections only; 38/52/57/76 prices afford 18/14/3/0 of 18 respectively with post-trade balance, no additional trade. No direct PP grants, price > residual, no live serializer/transactions, no finalized price. A 38 PP guaranteed purchase could dominate random cases; investigate premium/earned repeatable non-farm sources with Manager/owner, T09.04. Current F preserves earned-only policy, improves transparency rather than silently replacing it. Not all desired equipment has a guaranteed free recovery route.
+
+## Validation / evidence
+Local full suite 247/247 (62 files), typecheck/lint/build PASS. Balance output byte-identical to exact PR44, inherited B/C/D/E simulations run; PR44 A raw rows parity. Inherited browser B10/C11/D13/E23 = 57 PASS. Dedicated F 27 Chromium scenarios, 39 screenshots, zero errors; JSON and screenshots in docs/evidence/v10f. First fresh match/receipt identical to PR44; 2 taps to result, 5 to equip. Actual played fresh connected sequence includes club-drive reward/equip, selected Nora & Sam, story reads, free five-minute training, $20 Home investment, loss/recovery and resumed selected match. Later club/title/partner/Elite/housing evidence uses explicitly labelled legitimately simulated earned fixtures, not continuous browser or injected reward; Crown at 26 sets in fixture, Elite at 59, seven chapters read, 24h capped return. EN/RU, 320/375/393/430/1440, RU enlarged text/keyboard, touch, reduced motion/mute, concurrent Web Locks and IndexedDB, replay settlement, PR44 progressed and in-flight import, PP purchase/trade, protected equipment. No physical Safari/VoiceOver/audio acceptance or real 5/15/30 minute human evidence. No new art provenance claim. Existing bundle warning remains.
+
+## Launch / commercial hypotheses / next
+After Manager review only: exact SHA checkout, bun install --frozen-lockfile; bun run build; bun run preview --host 127.0.0.1 --port 4691; /delta/?v10f=1 (&lang=ru, &import=pr44 explicit copy on same origin). Dedicated CI artifact will be available after run completes; old private PR44 build unchanged. No public deployment or new invite. No commercial change. Hypotheses: named rivals/first victories and meaningful next title motivate returning; targeted gear agency vs surprise; specialized athlete and useful Home items; narrative closure plus new sporting opportunities. Human WTP/retention unverified. Keep T06.03 open until Manager acceptance and actual authorized private access; T04.03 neutral human observation later; T09.04 balance/accessibility, T10.05 content gaps (more distinct playstyles, rivals, narrative depth, art/animation), no new queue. D08/D32 LOCKED.
