@@ -1,3 +1,5 @@
+import { validCareerWorld } from '../v10d/career';
+import { FRONTIERS } from '../w181/idleBattlerEngine';
 import { validDevelopment } from '../v10c/development';
 import { validEquipment } from '../v10b/rewards';
 import { isClubFrame } from '../v9a/equipment';
@@ -151,6 +153,7 @@ export function deserializeDelta(raw: string): DeltaState | null {
       }
     }
     if (s.equipment !== undefined && !validEquipment(s)) return null;
+    if (!validCareerWorld(s, [...FRONTIERS.flatMap(f => [f.champion.name, ...f.ordinaryRivals.map(r => r.name)]), ...DELTA_ARENA_EVENTS.map(e => deltaArenaRival(e).name)])) return null;
     if (!validDevelopment(s) || (s.development && !s.equipment)) return null;
     for (const record of [s.last, s.draft]) {
       if (record?.equipmentFrame !== undefined && !s.equipment?.discovered.includes(record.equipmentFrame)) return null;

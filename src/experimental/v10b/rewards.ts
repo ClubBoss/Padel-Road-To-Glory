@@ -1,3 +1,4 @@
+import { ELITE_CASE_CAP } from '../v10d/career';
 import { Mulberry32Rng } from '../../adapters/rng/prng';
 import { debitCash } from '../../core/economy/ledger';
 import type { PrimaryAxes } from '../../core/types';
@@ -54,6 +55,14 @@ const update = (s: DeltaState, current: EquipmentProgress, patch: Partial<Equipm
 function awardCase(before: DeltaState, after: DeltaState): EquipmentCase | undefined {
   const last = after.last!;
   const seq = after.matchSeq;
+  if (before.world && before.tour?.active?.elite && !after.tour?.active) {
+    const format = before.tour.active.format;
+    const completed = after.tour?.eliteCompleted?.[format] ?? 0;
+    if (completed === (before.tour.eliteCompleted?.[format] ?? 0) + 1 &&
+        before.equipment!.cases.filter(c => c.id.startsWith('milestone:elite:')).length < ELITE_CASE_CAP) {
+      return { id: 'milestone:elite:' + format + ':' + completed, pool: 'title-1', seq };
+    }
+  }
   if (last.advanced) return { id: 'milestone:title:' + after.cleared, pool: after.cleared === 1 ? 'circuit-1' : 'title-1', seq };
   if (last.arenaEvent && !last.arenaElite && !before.arenaMedals?.includes(last.arenaEvent)) {
     return { id: 'milestone:cup:' + last.arenaEvent, pool: 'title-1', seq };
@@ -192,6 +201,11 @@ export function validEquipment(s: DeltaState): boolean {
             entry.pool !== (tier < 2 ? 'club-1' : 'circuit-1')) return false;
       } else if (entry.id === 'milestone:first-win') {
         if (!s.wins || entry.pool !== 'club-1') return false;
+      } else if (kind === 'elite') {
+        const [,,, index] = entry.id.split(':');
+        if (!s.world || !/^milestone:elite:(styles|mastery):[1-9][0-9]*$/.test(entry.id) ||
+            Number(index) > (s.tour?.eliteCompleted?.[tierOrEvent as 'styles' | 'mastery'] ?? 0) ||
+            entry.pool !== 'title-1' || [...ids].filter(id => id.startsWith('milestone:elite:')).length > ELITE_CASE_CAP) return false;
       } else if (kind === 'title') {
         if (!/^milestone:title:[1-4]$/.test(entry.id) || Number(tierOrEvent) > s.cleared ||
             entry.pool !== (tierOrEvent === '1' ? 'circuit-1' : 'title-1')) return false;

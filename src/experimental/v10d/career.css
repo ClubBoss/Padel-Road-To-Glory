@@ -1,0 +1,19 @@
+.career-road { background:#202d38; border:1px solid #52616a; border-radius:12px; padding:12px; display:grid; gap:10px; color:#f5e9d7; font-size:.875rem; overflow-wrap:anywhere; }
+.career-road-head { display:grid; grid-template-columns:minmax(0,1fr) minmax(64px,26%); align-items:center; gap:8px; }
+.career-road h2 { font-size:1.1rem; font-weight:800; color:#f6d79f; }
+.career-road p { margin:0; }
+.career-eyebrow { display:block; font-size:.7rem; color:#cad5d0; letter-spacing:.03em; }
+.career-banner { width:100%; border:1px solid #81918c; border-radius:5px; }
+.career-score { display:flex; flex-wrap:wrap; align-items:center; justify-content:space-between; gap:8px; background:#16242e; border-radius:8px; padding:8px; }
+.career-score strong { font-size:1.2rem; color:#f6d79f; }
+.career-score p { width:100%; color:#f6d79f; }
+.career-road summary { min-height:44px; padding:8px 0; cursor:pointer; font-weight:650; }
+.career-route { display:grid; gap:8px; margin:0; padding:0; list-style:none; }
+.career-stop { display:grid; grid-template-columns:minmax(56px,22%) minmax(0,1fr); align-items:start; gap:8px; border-left:3px solid #73808b; background:#293944; border-radius:6px; padding:8px; }
+.career-stop[data-status=earned] { border-color:#88caa3; }
+.career-stop[data-status=current] { border-color:#f4ca82; }
+.career-stop-copy { min-width:0; }
+.career-stop-copy p,.career-note,.career-rival p { font-size:.75rem; color:#d0dcd8; }
+.career-rival { display:flex; align-items:center; gap:6px; padding:5px 0; }
+.career-rival>div { min-width:0; }
+.career-road summary:focus-visible { outline:2px solid #f6d79f; outline-offset:2px; }

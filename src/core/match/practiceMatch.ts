@@ -51,7 +51,7 @@ export function initialPracticeScore(): MatchScoreState {
 }
 
 /** An isolated, non-rewarding short set. Never writes career state or grants XP. */
-export function simulatePracticeMatch(state: AthleteState, seed: string, opponent?: { name: string; axes: Readonly<PrimaryAxes> }, plan: MatchPlan = 'balanced', tacticalShift?: MatchPlan, contextualMastery = false, signature?: { perkId: string; baseAxis: number }): PracticeMatch {
+export function simulatePracticeMatch(state: AthleteState, seed: string, opponent?: { name: string; axes: Readonly<PrimaryAxes> }, plan: MatchPlan = 'balanced', tacticalShift?: MatchPlan, contextualMastery = false, signature?: { perkId: string; baseAxis: number }, careerPair = false): PracticeMatch {
   const rng = new Mulberry32Rng(seed);
   const traceRng = new Mulberry32Rng(seed + ':trace');
   const openingRng = new Mulberry32Rng(seed + ':return-v1');
@@ -109,7 +109,7 @@ export function simulatePracticeMatch(state: AthleteState, seed: string, opponen
       : context === 'glass_return' || context === 'lob'
         ? (state.preferredSide === 'right' ? 0.7 : 0.5) : 0.6;
     let advantage = heroShare * (hero + condition - fatigue) + (1 - heroShare) * weighted(partnerAxes, weights)
-      - weighted(rivals, { power: weights.agility, agility: weights.power, control: weights.control }) + (chemistry - 45) / 65 + (natural ? 0.15 : -0.35);
+      - weighted(rivals, { power: weights.agility, agility: weights.power, control: weights.control }) + ((careerPair ? partner.baseChemistry : chemistry) - 45) / 65 + (natural ? 0.15 : -0.35);
     if (context === 'serve') advantage += servingPair === 'player_pair' ? 1.2 : -1.2;
     // Qualitative racket class milestone effects (Lv 6 / Lv 10)
     if (tuneMods.overheadBonus > 0 && (context === 'smash' || context === 'vibora')) advantage += tuneMods.overheadBonus;

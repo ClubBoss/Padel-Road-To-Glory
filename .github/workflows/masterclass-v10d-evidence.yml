@@ -1,0 +1,66 @@
+name: Masterclass V10.D evidence
+on:
+  pull_request:
+    types: [opened, synchronize, reopened]
+    branches: [experiment/masterclass-v10c-athlete-living-home]
+permissions:
+  contents: read
+concurrency:
+  group: v10d-evidence-${{ github.event.pull_request.number }}
+  cancel-in-progress: true
+jobs:
+  matched-world-career:
+    if: github.head_ref == 'experiment/masterclass-v10d-career-world' && github.event.pull_request.head.repo.full_name == github.repository
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.pull_request.head.sha }}
+          path: candidate
+      - uses: actions/checkout@v4
+        with:
+          ref: 5e0379209ce3f98a4575e4fa57d9231e4701b2aa
+          path: baseline
+      - uses: oven-sh/setup-bun@v2
+        with:
+          bun-version: '1.4.5'
+      - name: Exact production builds
+        run: |
+          for dir in candidate baseline; do (cd "$dir" && bun install --frozen-lockfile && bun run build); done
+      - name: Inherited balance parity, V10.B regression and V10.C development regression and V10.D career simulation
+        run: |
+          mkdir -p candidate/artifacts/v10d
+          (cd candidate && bun run --silent balance:sim > "$RUNNER_TEMP/candidate-balance.txt")
+          (cd baseline && bun run --silent balance:sim > "$RUNNER_TEMP/baseline-balance.txt")
+          cmp "$RUNNER_TEMP/candidate-balance.txt" "$RUNNER_TEMP/baseline-balance.txt"
+          (cd candidate && bun scripts/check-v10b-economy.ts > artifacts/v10d/equipment-regression.json)
+          (cd candidate && bun scripts/check-v10c-development.ts > artifacts/v10d/development-regression.json)
+          (cd candidate && bun scripts/check-v10d-career.ts > artifacts/v10d/career-simulation.json)
+      - name: Install Chromium
+        run: |
+          npm install --prefix "$RUNNER_TEMP/padel-browser" --no-save --no-package-lock playwright@1.65.2
+          node "$RUNNER_TEMP/padel-browser/node_modules/playwright/cli.js" install --with-deps chromium
+      - name: Matched Chromium journeys
+        working-directory: candidate
+        env:
+          SMOKE_URL: http://127.0.0.1:4291
+          V10D_BASELINE_URL: http://127.0.0.1:4290
+        run: |
+          export PADEL_BROWSER_ROOT="$RUNNER_TEMP/padel-browser"
+          bun run preview --host 127.0.0.1 --port 4291 > "$RUNNER_TEMP/v10d-preview.log" 2>&1 &
+          (cd ../baseline && bun run preview --host 127.0.0.1 --port 4290) > "$RUNNER_TEMP/pr42-preview.log" 2>&1 &
+          for i in $(seq 1 30); do curl -fsS "$SMOKE_URL" >/dev/null && curl -fsS "$V10D_BASELINE_URL" >/dev/null && break; sleep 1; done
+          bun scripts/smoke-v10d.mjs
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: v10d-matched-evidence
+          path: candidate/artifacts/v10d
+          if-no-files-found: error
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: v10d-production-build
+          path: candidate/dist
+          if-no-files-found: error
