@@ -20,6 +20,7 @@ import '../v10a/sunny.css';
 import { BasicFrameOffer, CaseCard, CaseInbox, EquipmentGoal, EquipmentLocker, FrameArt } from '../v10b/EquipmentPanels';
 import { FRAMES } from '../v10b/catalog';
 import { initializeEquipment } from '../v10b/rewards';
+import { withEquipmentWriteLock } from '../v10b/writeLock';
 import { careerVariant, PR40_KEY } from '../v8c/variant';
 import { soundFx } from '../../adapters/audio/soundFx';
 import { formatCashCents } from '../../core/economy/ledger';
@@ -270,14 +271,20 @@ export function DeltaView({ onBack, playerEntry = false }: { onBack: () => void;
     setState(next);
   };
   const write = async (run: () => void) => {
-    if (previewRef.current !== null || !navigator.locks) {
+    if (previewRef.current !== null || (!equipment && !navigator.locks)) {
       run();
       return;
     }
     const revision = session.current;
-    await navigator.locks.request(DELTA_SAVE_KEY, () => {
-      if (session.current === revision) run();
-    });
+    const writeCurrent = () => { if (session.current === revision) run(); };
+    try {
+      if (navigator.locks) await navigator.locks.request(DELTA_SAVE_KEY,writeCurrent);
+      else await withEquipmentWriteLock(DELTA_SAVE_KEY,writeCurrent);
+    } catch {
+      blocked.current = true;
+      setError(t('Career storage is unavailable. Reopen the career to try again.','Хранилище карьеры недоступно. Откройте карьеру заново.'));
+      setStale(true);
+    }
   };
   const action = (fn: (s: DeltaState) => DeltaState, origin?: string) => write(() => {
     const before = advanceDelta(current.current, Date.now());
@@ -366,7 +373,7 @@ export function DeltaView({ onBack, playerEntry = false }: { onBack: () => void;
   const strandedTour = Boolean(state.tour && tourActive?.format === 'styles' && DELTA_ARENA_EVENTS.some(event =>
     !tourActive.rounds.some(round => round.event === event) && !deltaTourAllowedPlans(state.tour!, event).length));
   const nextGoal = state.cleared >= 4 ? (tourActive ? 'Complete your optional Arena tour.' : allMastery ? 'All Arena distinctions earned. Choose another tour.' : allCups ? 'Earn the three optional Arena mastery distinctions.' : 'Earn all three Arena cups with your own style')
-    : state.cleared === 1 ? 'Win the regional title to enter the carbon workshop'
+    : state.cleared === 1 ? (equipment ? 'Win the regional title to unlock the Circuit case pool' : 'Win the regional title to enter the carbon workshop')
     : state.cleared >= 2 ? 'Earn your invitation to Champions Arena'
     : state.wins ? 'Win the club title to unlock drills and partner trials'
     : 'Win your first doubles set to earn a club contract';
@@ -374,7 +381,7 @@ export function DeltaView({ onBack, playerEntry = false }: { onBack: () => void;
   const displayedGoal = !state.wins
     ? t(nextGoal, 'Выиграйте первый парный сет и получите клубный контракт')
     : state.cleared === 0 ? t(nextGoal, 'Выиграйте клубный титул и откройте тренировки и пробные пары')
-    : state.cleared === 1 ? t(nextGoal, 'Возьмите региональный титул и откройте карбоновую мастерскую')
+    : state.cleared === 1 ? t(nextGoal, equipment ? 'Выиграйте региональный титул, чтобы открыть кейсы тура' : 'Возьмите региональный титул и откройте карбоновую мастерскую')
     : state.cleared < 4 ? t(nextGoal, 'Заработайте приглашение на Арену чемпионов')
     : t(nextGoal, tourActive ? 'Завершите необязательный тур Арены.' : allMastery ? 'Все награды Арены получены. Выберите новый тур.' : allCups ? 'Завоюйте три дополнительных звания мастера Арены.' : 'Завоюйте три кубка Арены в своём стиле');
   const kit = state.cleared >= 2 ? 3 : state.gearLevel >= 5 ? 2 : 1;
@@ -439,7 +446,13 @@ export function DeltaView({ onBack, playerEntry = false }: { onBack: () => void;
     setHistoricalReplay(false);
     setReplay(true);
   };
-  const storyView = <DeltaStory chapters={DELTA_CHAPTERS.slice(0, deltaChapterCount(state))}
+  const chapters = DELTA_CHAPTERS.slice(0,deltaChapterCount(state)).map((chapter,index) => {
+    if (equipment && index === 3) return { ...chapter,
+      text: 'At the academy, Elena tells you how she covered the glass while her partner finished overhead. They chose rackets for different jobs. There are new models in your racket locker to work toward.',
+      ruText: 'В академии Елена рассказывает, как защищалась у стекла, пока напарник завершал атаки сверху. Они выбирали ракетки под разные задачи. Теперь в шкафу есть новые модели, к которым можно стремиться.' };
+    return chapter;
+  });
+  const storyView = <DeltaStory chapters={chapters}
     compact={v9a} seen={state.seenChapters} requested={storyRequested} russian={russian} active={active}
     onRead={() => { setStoryRequested(false); void action(s => ({...s, seenChapters: deltaChapterCount(s)})); }} openingAction={openingStory ? courtAction : undefined} />;
   if (replay && (state.draft || state.last)) {
@@ -487,7 +500,7 @@ export function DeltaView({ onBack, playerEntry = false }: { onBack: () => void;
           celebration:r.advanced ? 'title' : r.arenaMastered ? 'mastery' : firstRecognition ? 'first' : undefined,
           detail: r.arenaMastered && r.arenaEvent ? t('Mastery earned: ','Звание получено: ') + masteryLabel(r.arenaEvent) : r.arenaEvent && match.winner === 'player_pair' ? t('Cup won: ','Кубок завоёван: ') + cupName(r.arenaEvent)
             : r.advanced ? (state.cleared === 1 ? t('Regional circuit, court drills and partner trials are open.','Открыты региональный тур, тренировки и пробные пары.')
-            : state.cleared === 2 ? t('The academy carbon workshop is open.','Открыта карбоновая мастерская академии.')
+            : state.cleared === 2 ? (equipment ? t('Circuit rackets are now in the PP exchange.','Ракетки тура появились в обмене за PP.') : t('The academy carbon workshop is open.','Открыта карбоновая мастерская академии.'))
             : state.cleared === 3 ? t('Your Arena invitation has arrived.','Получено приглашение на Арену.')
             : t('Three Arena cups are open.','Открыты три кубка Арены.')) + ' · ' + money(incomeRate(state)) + '/' + t('h contract','ч по контракту')
             : firstRecognition ? t('You earned your first club contract.','Вы заработали первый клубный контракт.') : '' } : undefined}
@@ -683,7 +696,7 @@ export function DeltaView({ onBack, playerEntry = false }: { onBack: () => void;
       </div>}
       {state.pending ? <><p data-testid="delta-pending">{t('Class fitting:','Настройка класса:')} {Math.ceil(state.pending.remainingMs / 1000)}s. {t('Your current racket is usable.','Текущая ракетка доступна.')}</p>
         <button className={button} disabled={!active} onClick={() => action(cancelDeltaGear)}>{t('Cancel fitting and refund','Отменить настройку и вернуть')} {money(state.pending.costCents)}</button></> :
-        <><p className="text-sm">{state.gearLevel === gearLimit(state) ? (state.cleared === 4 ? (visual ? t('Career tuning complete. Compare the Academy rackets.','Карьерная настройка завершена. Сравните ракетки академии.') : t('Original frame fully tuned. Try the carbon sidegrades.','Исходная ракетка полностью настроена. Попробуйте карбоновые варианты.')) : t('Win a champion title to extend the workshop.','Выиграйте титул, чтобы расширить мастерскую.')) : equipment ? t('Career tuning contributes to every frame.','Карьерная настройка действует на все ракетки.') : visual ? t('Career tuning carries across rackets. Academy frames retain 80%.','Карьерная настройка сохраняется при смене ракетки. Для карбоновых — 80%.') :
+        <><p className="text-sm">{state.gearLevel === gearLimit(state) ? (state.cleared === 4 ? (equipment ? t('Career tuning complete. Compare your rackets.','Карьерная настройка завершена. Сравните свои ракетки.') : visual ? t('Career tuning complete. Compare the Academy rackets.','Карьерная настройка завершена. Сравните ракетки академии.') : t('Original frame fully tuned. Try the carbon sidegrades.','Исходная ракетка полностью настроена. Попробуйте карбоновые варианты.')) : t('Win a champion title to extend the workshop.','Выиграйте титул, чтобы расширить мастерскую.')) : equipment ? t('Career tuning contributes to every frame.','Карьерная настройка действует на все ракетки.') : visual ? t('Career tuning carries across rackets. Academy frames retain 80%.','Карьерная настройка сохраняется при смене ракетки. Для карбоновых — 80%.') :
           t('Tune your original frame. Class milestones require a fitting.','Улучшайте исходную ракетку. Переход класса требует настройки.')}</p>
         <div className="grid grid-cols-1 gap-2">{workshopOrders.map(({ count, quote }) => {
           const installed = quote.pending ? quote.level - 1 : quote.level;

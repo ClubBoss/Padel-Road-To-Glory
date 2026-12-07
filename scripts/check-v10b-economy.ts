@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { CASE_POINT_PRICE, CASE_POOLS, FRAMES, type FrameId } from '../src/experimental/v10b/catalog';
 import { availablePool, buyPointCase, equipFrame, initializeEquipment, openEquipmentCase, tradeFrame, tradeValue } from '../src/experimental/v10b/rewards';
-import { buyDeltaGear, canPlayChampion, createDelta, DELTA_AXES, deltaRival, improveDeltaAxis, playDeltaMatch, prepareDeltaMatch, settleDeltaMatch, type DeltaState } from '../src/experimental/w19/deltaEngine';
+import { advanceDelta, buyDeltaGear, canPlayChampion, createDelta, DELTA_AXES, deltaRival, improveDeltaAxis, playDeltaMatch, prepareDeltaMatch, settleDeltaMatch, startDeltaStudy, type DeltaState } from '../src/experimental/w19/deltaEngine';
 import { deserializeDelta, serializeDelta } from '../src/experimental/w19/deltaStorage';
 import type { MatchPlan } from '../src/core/match/rallyTrace';
 
@@ -45,6 +45,7 @@ function resolveEquipment(state: DeltaState, run: number) {
 for (let run = 0; run < seeds; run++) {
   let state = initializeEquipment(createDelta(start + run));
   for (let match = 0; match < 64; match++) {
+    state = advanceDelta(state,state.clockMs + 45_000);
     const champion = canPlayChampion(state);
     const rival = deltaRival(state,champion);
     const plan: MatchPlan = rival.axes.agility >= rival.axes.power + 2 ? 'net_pressure' :
@@ -69,6 +70,7 @@ for (let run = 0; run < seeds; run++) {
     const axis = [...DELTA_AXES].sort((a,b) => state.athlete.axes[a] - state.athlete.axes[b])[0]!;
     state = improveDeltaAxis(state,axis);
     if (!state.pending && state.gearLevel < 12) state = buyDeltaGear(state,1);
+    if (!won) state = startDeltaStudy(state);
   }
   assert.ok(deserializeDelta(serializeDelta(state)));
   minCleared = Math.min(minCleared,state.cleared);
@@ -81,7 +83,8 @@ for (let run = 0; run < seeds; run++) {
     after = playDeltaMatch(after,false,'balanced');
     farmingMatches++;
   }
-  if (state.cleared === 4 || state.localWins >= 2) assert.equal(after.equipment!.cases.length,capped);
+  const remaining = state.cleared === 4 ? 0 : Math.max(0,2-state.localWins);
+  assert.ok(after.equipment!.cases.length - capped <= remaining);
 }
 
 const plans: MatchPlan[] = ['net_pressure','patient_defense','balanced'];

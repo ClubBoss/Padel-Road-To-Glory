@@ -45,7 +45,7 @@ function Comparison({ state, item, t }: Pick<PanelProps, 'state' | 't'> & { item
   </div>;
 }
 
-function Racket({ state, item, action, active, t, exchange = false }: PanelProps & { item: FrameId; exchange?: boolean }) {
+function Racket({ state, item, action, active, t, exchange = false, compact = false }: PanelProps & { item: FrameId; exchange?: boolean; compact?: boolean }) {
   const equipment = state.equipment!;
   const equipped = equipment.equipped === item;
   const [offer, setOffer] = useState<{ revision: number; value: number }>();
@@ -53,14 +53,14 @@ function Racket({ state, item, action, active, t, exchange = false }: PanelProps
   const trade = tradeValue(state, item);
   const owned = equipment.owned.includes(item);
   return <div className="v10b-racket" data-rarity={frame.rarity} data-testid={'v10b-racket-' + item}>
-    <div className="v10b-racket-heading">
+    {compact ? <p>{translated(t, frame.use)}</p> : <div className="v10b-racket-heading">
       <FrameArt item={item}/>
       <div className="min-w-0">
         <p className="v10b-rarity">{rarityName(item,t)}{equipment.newItems.includes(item) && ' · ' + t('New','Новая')}</p>
         <h3>{translated(t, frame.name)}</h3>
         <p>{translated(t, frame.use)}</p>
       </div>
-    </div>
+    </div>}
     {equipped ? <p className="v10b-equipped"><Check size={16} aria-hidden="true"/>{t('Equipped','Экипирована')}</p> :
       <>
         <Comparison state={state} item={item} t={t}/>
@@ -105,7 +105,11 @@ export function CaseCard({ state, action, active, t, entry, history = false }: P
   return <section className="v10b-case" data-testid="v10b-case" data-case-id={entry.id}
     data-exceptional={item !== undefined && FRAMES[item].rarity === 'rare'} data-reveal={Boolean(receipt && animate)}>
     <div className="v10b-case-stage">
-      {item ? <FrameArt item={item}/> : <img src="/assets/v10b/racket-case.png" width={88} height={64} alt="" draggable={false}/>}
+      <div className="v10b-case-art" aria-hidden="true">
+        {item && <FrameArt item={item}/>}
+        {(!item || animate) && <img className={item ? 'v10b-case-afterimage' : ''}
+          src="/assets/v10b/racket-case.png" width={88} height={64} alt="" draggable={false}/>}
+      </div>
       <div className="min-w-0">
         <p className="v10b-rarity">{item ? rarityName(item,t) : entry.seq ? t('Earned on court','Заработано на корте') : t('Padel Points','Очки падела')}</p>
         <h3>{item ? translated(t, FRAMES[item].name) : poolName(entry.pool,t)}</h3>
@@ -126,7 +130,7 @@ export function CaseCard({ state, action, active, t, entry, history = false }: P
       <button className={control} aria-expanded={compare} onClick={() => setCompare(value => !value)}>
         {compare ? t('Hide comparison','Скрыть сравнение') : t('Compare racket','Сравнить ракетку')} <ArrowRight size={15} aria-hidden="true"/>
       </button>
-      {compare && <Racket state={state} item={item} action={action} active={active} t={t}/>}
+      {compare && <Racket state={state} item={item} action={action} active={active} t={t} compact/>}
     </div>}
   </section>;
 }

@@ -10,7 +10,11 @@ import { buyBasicFrame, initializeEquipment, openEquipmentCase, tradeFrame } fro
 import { CASE_POINT_PRICE } from '../src/experimental/v10b/catalog';
 
 const { chromium } = createRequire(resolve(process.env.PADEL_BROWSER_ROOT ?? '.', 'package.json'))('playwright');
-const browser = await chromium.launch({ executablePath:process.env.PADEL_CHROMIUM, args:['--enable-unsafe-swiftshader'] });
+const isolatedBrowser = process.env.V10B_SINGLE_PROCESS === '1';
+const args = isolatedBrowser ? ['--single-process','--disable-gpu'] : ['--enable-unsafe-swiftshader'];
+const launch = () => chromium.launch({ executablePath:process.env.PADEL_CHROMIUM, args });
+const browser = await launch();
+const browsers = [browser];
 const out = process.env.V10B_OUTPUT ?? 'artifacts/v10b';
 const baseline = process.env.V10B_BASELINE_URL ?? 'http://127.0.0.1:4290';
 const candidate = process.env.SMOKE_URL ?? 'http://127.0.0.1:4291';
@@ -42,9 +46,15 @@ const record = (p) => {
 };
 
 async function open(options = {}) {
-  const { control = false, width = 393, ru = false, large = false, saved, oldRaw, reduce = true, desktop = false } = options;
-  const context = await browser.newContext({ viewport: {width,height:desktop ? 900 : 852}, hasTouch:!desktop, isMobile:!desktop,
+  const { control = false, width = 393, ru = false, large = false, saved, oldRaw, reduce = true, desktop = false, fallback = false } = options;
+  const host = isolatedBrowser && open.used ? await launch() : browser;
+  if (host !== browser) browsers.push(host);
+  open.used = true;
+  const context = await host.newContext({ viewport: {width,height:desktop ? 900 : 852}, hasTouch:!desktop, isMobile:!desktop,
     deviceScaleFactor:1, reducedMotion: reduce ? 'reduce' : 'no-preference' });
+  if (fallback) await context.addInitScript(() => {
+    Object.defineProperty(navigator,'locks',{configurable:true,value:undefined});
+  });
   const page = await context.newPage();
   record(page);
   const query = (control ? controlQuery : testQuery) + (ru ? '&lang=ru' : '') + (oldRaw ? '&import=pr40' : '');
@@ -57,10 +67,15 @@ async function open(options = {}) {
   await page.clock.setFixedTime(new Date(when));
   const url = (control ? baseline : candidate)+'/delta/?'+query;
   await page.goto(url);
+  await page.locator('[data-testid="w19-delta"], [data-testid="practice-match"]').first().waitFor();
   if (large) await page.evaluate(() => { document.documentElement.style.fontSize = '150%'; });
   const tap = (name) => desktop ? button(page,name).click() : button(page,name).tap();
   const tab = (name) => page.getByRole('navigation').getByRole('button',{name,exact:true}).click();
   const read = async () => page.evaluate(k=>JSON.parse(JSON.parse(localStorage.getItem(k)).payload),key);
+  const waitSaved = (path,value) => page.waitForFunction(({ key, path, value }) => {
+    const raw = localStorage.getItem(key);
+    return raw && path.reduce((entry,field) => entry?.[field],JSON.parse(JSON.parse(raw).payload)) === value;
+  },{ key,path,value });
   const play = async () => page.getByTestId('delta-play').tap();
   const finish = async () => {
     await tap(ru ? 'Показать итог' : 'See result');
@@ -69,9 +84,22 @@ async function open(options = {}) {
     assert.equal(value.draft,null);
     return value;
   };
-  const overflow = async () => assert.ok(await page.evaluate(() =>
-    document.documentElement.scrollWidth <= document.documentElement.clientWidth));
-  return { context,page,key,url,when,tap,tab,read,play,finish,overflow };
+  const overflow = async () => {
+    const clipped = await page.evaluate(() => {
+      const viewport = document.documentElement.clientWidth;
+      const elements = [...document.querySelectorAll('.v10b-locker *, .v10b-case *')];
+      return elements.filter(element => {
+        if (!element.getClientRects().length) return false;
+        const rect = element.getBoundingClientRect();
+        const area = element.closest('.v10b-locker, .v10b-case')?.getBoundingClientRect();
+        return rect.left < -1 || rect.right > viewport + 1 ||
+          (area && (rect.left < area.left - 1 || rect.right > area.right + 1));
+      }).map(element => element.tagName + ' ' + String(element.className));
+    });
+    assert.deepEqual(clipped,[]);
+    assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= document.documentElement.clientWidth));
+  };
+  return { context,page,key,url,when,tap,tab,read,waitSaved,play,finish,overflow };
 }
 
 function progressed() {
@@ -118,14 +146,17 @@ try {
   const caseReceipt = test.page.getByTestId('v10b-case-result');
   await caseReceipt.waitFor();
   assert.ok(await caseReceipt.evaluate(el => el === document.activeElement));
-  assert.equal(await test.page.getByTestId('v10b-case').locator('img').evaluate(el => getComputedStyle(el).animationName),'none');
+  assert.equal(await test.page.getByTestId('v10b-case').locator('.v10b-frame-art').first().evaluate(el => getComputedStyle(el).animationName),'none');
   await test.tap('Compare racket');
   await test.page.getByTestId('v10b-comparison').scrollIntoViewIfNeeded();
   await snapshot(test.page,'v10b-matched-compare-393');
   const item = (await test.read()).equipment.cases[0].receipt.item;
   await test.tap('Equip racket');
+  await test.waitSaved(['equipment','equipped'],item);
   assert.equal((await test.read()).equipment.equipped,item);
-  await test.tap('Play the next set');
+  await snapshot(test.page,'v10b-matched-equipped-393');
+  await test.tap(/Play the next set/);
+  await test.waitSaved(['draft','equipmentFrame'],item);
   assert.equal((await test.read()).draft?.equipmentFrame,item);
   await test.finish();
   assert.ok((await test.read()).matchSeq === 2);
@@ -152,6 +183,7 @@ try {
   await snapshot(loss.page,'v10b-loss-393');
   await loss.tap(/Prepare for the next set/);
   await loss.tap(/Review for free/);
+  await loss.waitSaved(['study','xp'],12);
   assert.ok((await loss.read()).study);
   await loss.context.close();
   checks.push('Actual loss, full loss Cash/XP, no case, free recovery from result');
@@ -159,6 +191,7 @@ try {
   const interrupt = await open();
   await interrupt.tap('Head to court');
   await interrupt.play();
+  await interrupt.waitSaved(['draft','seq'],1);
   const before = await interrupt.read();
   await interrupt.page.reload();
   const resumed = await interrupt.read();
@@ -185,6 +218,13 @@ try {
   const locker = progressedUi.page.getByTestId('v10b-locker');
   await locker.waitFor();
   await snapshot(progressedUi.page,'v10b-progressed-locker-393');
+  const rare = evolved.equipment.owned.find(id => ['overhead','placement','kingfisher'].includes(id));
+  if (rare) {
+    await progressedUi.page.locator('.v10b-frame-strip button').filter({has:progressedUi.page.locator('img[src$="/'+rare+'.png"]')}).tap();
+    const card = progressedUi.page.getByTestId('v10b-racket-'+rare);
+    await card.scrollIntoViewIfNeeded();
+    await snapshot(progressedUi.page,'v10b-rare-racket-393');
+  }
   await progressedUi.page.getByText('Padel Points exchange',{exact:true}).tap();
   const purchase = button(progressedUi.page,'Get and open case');
   await purchase.tap();
@@ -199,7 +239,9 @@ try {
   await progressedUi.page.locator('.v10b-frame-strip button').filter({has:progressedUi.page.locator('img[src$="/'+toTrade+'.png"]')}).tap();
   await progressedUi.tap(/Trade in/);
   await snapshot(progressedUi.page,'v10b-trade-preview-393');
+  const tradeRev = (await progressedUi.read()).equipment.revision;
   await progressedUi.tap('Confirm trade');
+  await progressedUi.waitSaved(['equipment','revision'],tradeRev+1);
   assert.ok(!(await progressedUi.read()).equipment.owned.includes(toTrade));
   assert.ok((await progressedUi.read()).equipment.discovered.includes(toTrade));
   await progressedUi.page.reload();
@@ -229,6 +271,7 @@ try {
   await migrating.finish();
   await migrating.tap('Back to Court');
   await migrating.play();
+  await migrating.waitSaved(['draft','seq'],2);
   const oldWithDraft = await migrating.read();
   const legacy = await migrating.page.evaluate(k=>localStorage.getItem(k),migrating.key);
   await migrating.context.close();
@@ -242,23 +285,37 @@ try {
   await imported.context.close();
   checks.push('Opt-in copied PR40 save and real in-flight match, comparator save bytes unchanged');
 
-  const race = await open();
-  await race.tap('Head to court');
-  await race.play();
-  const previous = await race.finish();
-  const other = await race.context.newPage();
-  record(other);
-  await other.clock.setFixedTime(new Date(race.when));
-  await other.goto(race.url);
-  await other.getByText('Unopened racket cases',{exact:false}).click();
-  await Promise.allSettled([button(race.page,'Open case').click({timeout:3000}),button(other,'Open case').click({timeout:3000})]);
-  const after = await race.read();
-  assert.equal(after.equipment.cases.length,1);
-  assert.equal(after.equipment.revision,previous.equipment.revision + 1);
-  assert.ok(after.equipment.cases[0].receipt);
-  assert.equal(after.athlete.economy.cashCents,previous.athlete.economy.cashCents);
-  await race.context.close();
-  checks.push('Concurrent case opening from two tabs, one write and one item');
+  for (const fallback of [false,true]) {
+    const race = await open({fallback});
+    await race.tap('Head to court');
+    await race.play();
+    const previous = await race.finish();
+    const other = await race.context.newPage();
+    record(other);
+    await other.clock.setFixedTime(new Date(race.when));
+    await other.goto(race.url);
+    await other.getByText('Unopened racket cases',{exact:false}).click();
+    await Promise.allSettled([button(race.page,'Open case').click({timeout:3000}),button(other,'Open case').click({timeout:3000})]);
+    await race.waitSaved(['equipment','revision'],previous.equipment.revision+1);
+    const after = await race.read();
+    assert.equal(after.equipment.cases.length,1);
+    assert.equal(after.equipment.revision,previous.equipment.revision + 1);
+    assert.ok(after.equipment.cases[0].receipt);
+    assert.equal(after.athlete.economy.cashCents,previous.athlete.economy.cashCents);
+    await race.context.close();
+    checks.push(fallback ? 'Concurrent case opening using the IndexedDB write lock fallback' :
+      'Concurrent case opening using Web Locks, one write and one item');
+  }
+
+  const motion = await open({width:375,reduce:false});
+  await motion.tap('Head to court');
+  await motion.play();
+  await motion.finish();
+  await motion.tap('Open case');
+  await motion.page.getByTestId('v10b-case-result').waitFor();
+  assert.equal(await motion.page.getByTestId('v10b-case').locator('.v10b-frame-art').evaluate(el => getComputedStyle(el).animationName),'v10b-reveal');
+  await motion.context.close();
+  checks.push('Optional standard reveal animates; availability and settlement are immediate');
 
   const secondSeed = seedFor('player_pair') + 1;
   const frozen = initializeEquipment(createDelta(secondSeed));
@@ -269,8 +326,9 @@ try {
   await afterTactic.context.close();
   checks.push('Stored tactical continuation resumes with selected tactic');
   assert.deepEqual(errors,[]);
+  console.log('Verified '+checks.length+' Chromium scenarios, '+screenshots.length+' screenshots, '+errors.length+' console errors.');
 } finally {
   await writeFile(out+'/browser.json',JSON.stringify({ browser:browser.version(),seed:seedFor('player_pair'),
     lossSeed:seedFor('opponent_pair'),checks,screenshots,errors },null,2)+'\n');
-  await browser.close();
+  await Promise.allSettled(browsers.map(host => host.close()));
 }
