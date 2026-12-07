@@ -1,3 +1,4 @@
+import { validDevelopment } from '../v10c/development';
 import { validEquipment } from '../v10b/rewards';
 import { isClubFrame } from '../v9a/equipment';
 import { MASTERY_MAX, MASTERY_THRESHOLD } from '../../core/builds/mastery';
@@ -150,6 +151,7 @@ export function deserializeDelta(raw: string): DeltaState | null {
       }
     }
     if (s.equipment !== undefined && !validEquipment(s)) return null;
+    if (!validDevelopment(s) || (s.development && !s.equipment)) return null;
     for (const record of [s.last, s.draft]) {
       if (record?.equipmentFrame !== undefined && !s.equipment?.discovered.includes(record.equipmentFrame)) return null;
     }
