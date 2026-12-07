@@ -80,9 +80,9 @@ const SCENARIOS = [
   'Qualitative unlock', 'Partner and story', 'Simulated 8h return', 'Carbon workshop', 'Arena invitations',
 ] as const;
 
-function initial(key: string, { mode, preparation, earned, reveal, equipment, importFoundation, development, importPR41, world, importPR42, product, importPR43, functional, importPR44, sportFirst, sportRewards, athleteKit }: ReturnType<typeof careerVariant>) {
+function initial(key: string, { mode, preparation, earned, reveal, equipment, importFoundation, development, importPR41, world, importPR42, product, importPR43, functional, importPR44, sportFirst, sportRewards, athleteKit, causal }: ReturnType<typeof careerVariant>) {
   const fresh = () => {
-    if(sportFirst)return createSportFirst(Date.now(),sportRewards,athleteKit);
+    if(sportFirst)return createSportFirst(Date.now(),sportRewards,athleteKit,causal);
     const start = createDelta(Date.now());
     const s = mode ? enableLoot(start, mode) : start;
     return functional ? initializeFunctionalWorld(initializeDevelopment(initializeEquipment(s))) : product ? initializeIntegratedWorld(initializeDevelopment(initializeEquipment(s))) : world ? initializeCareerWorld(initializeDevelopment(initializeEquipment(s))) : development ? initializeDevelopment(initializeEquipment(s)) : equipment ? initializeEquipment(s) : earned ? enableEarnedFrames(s,reveal) : s;
@@ -91,7 +91,7 @@ function initial(key: string, { mode, preparation, earned, reveal, equipment, im
     const raw = localStorage.getItem(key);
     if (raw) {
       const saved = mode ? deserializeLoot(raw, mode) : deserializeDelta(raw);
-      if (saved && Boolean(saved.eliteCalibration)===sportFirst && Boolean(saved.equipment?.rewardPolicy)===sportRewards && Boolean(saved.athleteKit)===athleteKit && (!sportFirst || saved.equipment?.research?.protectRare===true) && (preparation || saved.queuedReviews === undefined) &&
+      if (saved && Boolean(saved.eliteCalibration)===sportFirst && Boolean(saved.equipment?.rewardPolicy)===sportRewards && Boolean(saved.athleteKit)===athleteKit && Boolean(saved.sportingEngine)===causal && (!sportFirst || saved.equipment?.research?.protectRare===true) && (preparation || saved.queuedReviews === undefined) &&
           (equipment ? saved.equipment !== undefined && Boolean(saved.development) === development && Boolean(saved.world) === world && Boolean(saved.world?.integrated) === product && Boolean(saved.world?.functional)===functional : !saved.equipment && validEarnedFrames(saved,earned ? reveal : undefined))) {
         return { state: saved, error: '', raw };
       }
@@ -397,7 +397,7 @@ export function DeltaView({ onBack, playerEntry = false }: { onBack: () => void;
   const rival = state.draft ? {name:state.draft.rivalName, axes:state.draft.rivalAxes, } : canPlayChampion(state)?deltaRival(state,true,'club',arenaEvent,state.tour?.active?.elite===true):ordinary;
   const cupName = (event: DeltaArenaEvent) => event === 'glass' ? t('Glass Cup','Кубок стекла') : event === 'overhead' ? t('Overhead Cup','Кубок атак сверху') : t('Precision Cup','Кубок точности');
   const cupHint = (event: DeltaArenaEvent) => event === 'glass' ? t('Long rallies and glass recovery','Длинные розыгрыши и защита от стекла') : event === 'overhead' ? t('Volleys and overhead pressure','Воллеи и давление сверху') : t('Placement and controlled tempo','Точность и контроль темпа');
-  const masteryHint = (event: DeltaArenaEvent) => event === 'glass' ? t('Win the set with at least 3 glass-return winners.','Выиграйте сет с минимум 3 очками, завершёнными ударом от стекла.') : event === 'overhead' ? t('Win the set with 3 or more smash or vibora winners.','Выиграйте сет с минимум 3 очками, завершёнными смэшем или виборой.') : t('Win the set with at least 4 lob or bandeja winners and at most 2 unforced errors.','Выиграйте сет с минимум 4 очками, завершёнными свечой или бандехой, и не более 2 невынужденными ошибками.');
+  const masteryHint = (event: DeltaArenaEvent) => event === 'glass' ? variant.causal ? t('Win the set with 3 won points after successful glass recovery.','Выиграйте сет с 3 выигранными очками после спасения от стекла.') : t('Win the set with at least 3 glass-return winners.','Выиграйте сет с минимум 3 очками, завершёнными ударом от стекла.') : event === 'overhead' ? t('Win the set with 3 or more smash or vibora winners.','Выиграйте сет с минимум 3 очками, завершёнными смэшем или виборой.') : variant.causal ? t('Win the set with 4 won points after deep lobs or bandeja winners; at most 2 unforced errors.','Выиграйте сет с 4 очками после глубоких лобов или виннеров бандехой и максимум 2 невынужденными ошибками.') : t('Win the set with at least 4 lob or bandeja winners and at most 2 unforced errors.','Выиграйте сет с минимум 4 очками, завершёнными свечой или бандехой, и не более 2 невынужденными ошибками.');
   const masteryLabel = (event: DeltaArenaEvent) => event === 'glass' ? t('Endurance master','Мастер длинных розыгрышей') : event === 'overhead' ? t('Overhead master','Мастер ударов сверху') : t('Precision master','Мастер точности');
   // Always show progress toward the current objective, even for an older attempt.
   const lastMasteryAttempt = arenaEvent && state.last?.arenaEvent === arenaEvent

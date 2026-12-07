@@ -21,14 +21,17 @@ const arms=['P','K','K-common','K-recovery'] as const;
 const rows=[],profiles=[],allocation=[],gradeResults=[];
 const long=process.argv.includes('--long');
 const horizon=long?384:144;
+const causal=process.argv.includes('--sporting-candidate');
+const sporting=causal||process.argv.includes('--sporting-baseline');
 for(const arm of arms)for(const engagement of ['low','ordinary','optimized'] as const){
+ if(sporting&&arm==='P')continue;
  if(arm==='K-recovery'&&engagement!=='low'||arm==='K-common'&&engagement!=='ordinary')continue;
  if(long&&(arm!=='K'||engagement!=='optimized'))continue;
  for(const build of ['power','agility','control','hybrid'] as const)for(let seed=0;seed<3;seed++){
   if(long&&(build!=='hybrid'||seed!==0))continue;
   const now=1796600000800+seed+(['power','agility','control','hybrid'].indexOf(build)*3);
   const permanent=true;
-  let s=createSportFirst(now,true,arm!=='P');
+  let s=createSportFirst(now,true,arm!=='P',causal);
   const initialAxes={...s.athlete.axes};
   const access:Record<string,number>={};let accessorySwitches=0,firstFunctional=0,fullKit=0,lastAnyNew=0,firstAccessoryLegend=0;
   const initial=s.athlete.economy.cashCents;
@@ -36,6 +39,7 @@ for(const arm of arms)for(const engagement of ['low','ordinary','optimized'] as 
   const desired:FrameId=build==='power'?'overhead':build==='agility'?'kingfisher':build==='control'?'placement':'kingfisher';
   const role=frameRole(favorite);
   const interval=engagement==='low'?12:engagement==='ordinary'?6:4;
+  let firstWin=0;
   let purse=0,contract=0,gear=0,home=0,props=0,basic=0,dupCash=0,earnedPP=0,spentPP=0,first=0,crown=0,eligible=0,elite=0,streak=0,maxLoss=0,preCrownMaxLoss=0,loss20=0,allHome=0,firstUseful=0,firstRare=0,firstDesired=0,firstTour=0,allRare=0,allTour=0,allCollection=0,sportCases=0,rareEligible=0,tourEligible=0,forced=0,rareForced=0,tourForced=0,newSport=0,dupSport=0,ppNew=0,ppDup=0,switches=0,trainingStarts=0,trainingMinutes=0,coachStarts=0,reviewStarts=0,gearActions=0,pointBuys=0,lastNew=0,maxNewGap=0,preCrownTour=0,eliteAttempts=0,eliteWins=0;
   const checkpoints=[],entitlements=[],newSetSeq=[];
   const collect=(x:DeltaState)=>{const n=collectDelta(x);contract+=n.athlete.economy.cashCents-x.athlete.economy.cashCents;return n;};
@@ -72,7 +76,7 @@ for(const arm of arms)for(const engagement of ['low','ordinary','optimized'] as 
     const best=candidates.sort((a,b)=>weighted(b)-weighted(a))[0]!;
     const before=s;s=equipAccessory(s,best,s.athleteKit!.revision);accessorySwitches+=Number(before!==s);
    }
-   if(arm==='K'&&!long&&[23,47,71,119].includes(m)){
+   if(arm==='K'&&!long&&!sporting&&[23,47,71,119].includes(m)){
     // Actual engine, frozen earned state. Synthetic reallocation only, never settled/saved.
     const base=s.athlete.axes,eff=effectiveAxes(s),mass=axes.reduce((sum,a)=>sum+eff[a]-initialAxes[a],0);
     const gains=axes.map(a=>Math.max(0,base[a]-initialAxes[a])),gainTotal=gains.reduce((a,b)=>a+b,0);
@@ -112,6 +116,7 @@ for(const arm of arms)for(const engagement of ['low','ordinary','optimized'] as 
    const before=s;s=settleDeltaMatch(prepareDeltaMatch(s,champ,plan,event,isElite),tactic);
    assert.equal(s.matchSeq,before.matchSeq+1);purse+=s.last!.cashCents;assert.equal(settleDeltaMatch(s,tactic),s);
    const won=s.last!.match.winner==='player_pair';
+   if(won&&!firstWin)firstWin=m+1;
    if(isElite){eliteAttempts++;eliteWins+=Number(won);}
    streak=won?0:streak+1;maxLoss=Math.max(maxLoss,streak);if(s.cleared<4)preCrownMaxLoss=Math.max(preCrownMaxLoss,streak);if(streak===20)loss20++;
    if(s.cleared&&!first)first=m+1;if(s.cleared===4&&!crown)crown=m+1;
@@ -149,9 +154,9 @@ for(const arm of arms)for(const engagement of ['low','ordinary','optimized'] as 
    assert.equal(s.equipment!.points,earnedPP-spentPP);
    assert.ok(validEquipment(s));
    if(m%12===0||[47,71,143].includes(m)){const r=deserializeDelta(serializeDelta(s));assert.ok(r);s=r;}
-   if([23,47,71,95,143,horizon-1].includes(m))checkpoints.push({accessorySwitches,firstFunctional,fullKit,firstAccessoryLegend,accessories:ownedAccessories(s),access:{...access},kit:s.athleteKit?.active,kitBonus:kitBonus(s),effective:effectiveAxes(s),initialAxes,tailAnyNew:lastAnyNew?m+1-lastAnyNew:m+1,sets:m+1,first,crown,eligible,elite,streak,maxLoss,preCrownMaxLoss,loss20,purse,contract,dupCash,gear,home,props,basic,cash:s.athlete.economy.cashCents,earned:s.athlete.economy.lifetimeEarnedCents,axes:s.athlete.axes,allHome,firstUseful,firstRare,firstDesired,firstTour,allRare,allTour,allCollection,sportCases,rareEligible,tourEligible,forced,rareForced,tourForced,newSport,dupSport,ppNew,ppDup,switches,trainingStarts,trainingMinutes,coachStarts,reviewStarts,gearActions,pointBuys,earnedPP,spentPP,points:s.equipment!.points,owned:s.equipment!.owned,gearLevel:s.gearLevel,maxNewGap,tailWithoutNew:lastNew?m+1-lastNew:m+1,preCrownTour,eliteAttempts,eliteWins});
+   if([23,47,71,95,143,horizon-1].includes(m))checkpoints.push({...(sporting?{firstWin,rivalName:rival.name,rivalAxes:rival.axes,partnerId:s.athlete.selectedPartnerId,signature:s.equipped??null,frame:s.equipment!.equipped,clockMs:s.clockMs}:{}),accessorySwitches,firstFunctional,fullKit,firstAccessoryLegend,accessories:ownedAccessories(s),access:{...access},kit:s.athleteKit?.active,kitBonus:kitBonus(s),effective:effectiveAxes(s),initialAxes,tailAnyNew:lastAnyNew?m+1-lastAnyNew:m+1,sets:m+1,first,crown,eligible,elite,streak,maxLoss,preCrownMaxLoss,loss20,purse,contract,dupCash,gear,home,props,basic,cash:s.athlete.economy.cashCents,earned:s.athlete.economy.lifetimeEarnedCents,axes:s.athlete.axes,allHome,firstUseful,firstRare,firstDesired,firstTour,allRare,allTour,allCollection,sportCases,rareEligible,tourEligible,forced,rareForced,tourForced,newSport,dupSport,ppNew,ppDup,switches,trainingStarts,trainingMinutes,coachStarts,reviewStarts,gearActions,pointBuys,earnedPP,spentPP,points:s.equipment!.points,owned:s.equipment!.owned,gearLevel:s.gearLevel,maxNewGap,tailWithoutNew:lastNew?m+1-lastNew:m+1,preCrownTour,eliteAttempts,eliteWins});
   }
   rows.push({arm,engagement,build,seed,now,checkpoints,entitlements,newSetSeq});
  }
 }
-console.log(JSON.stringify({horizon,rows,profiles,allocation,gradeResults},null,2));
+console.log(JSON.stringify({horizon,...(sporting?{sportingEngine:causal?'causal_v1':'baseline'}:{}),rows,profiles,allocation,gradeResults},null,2));

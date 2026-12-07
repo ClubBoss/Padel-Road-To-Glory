@@ -41,7 +41,7 @@ export const DELTA_ARENA_RIVALS = {
 } as const;
 // Optional post-trophy sporting objectives. These evaluate recorded points, not
 // another currency, a timer, equipment level, or a fabricated manual shot.
-export type DeltaArenaObjectiveVersion = 1 | 2;
+export type DeltaArenaObjectiveVersion = 1 | 2 | 3;
 export const DELTA_ARENA_OBJECTIVE_VERSION = 2 as const;
 interface DeltaCupObjectiveResult {
   value: number;
@@ -52,7 +52,7 @@ interface DeltaCupObjectiveResult {
   achieved: boolean;
 }
 export function deltaCupObjective(event: DeltaArenaEvent, match: PracticeMatch,
-  version: DeltaArenaObjectiveVersion = DELTA_ARENA_OBJECTIVE_VERSION): DeltaCupObjectiveResult {
+  version: DeltaArenaObjectiveVersion = match.sportingEngine ? 3 : DELTA_ARENA_OBJECTIVE_VERSION): DeltaCupObjectiveResult {
   const own = match.events.filter(point => point.winningPair === 'player_pair');
   const errors = match.events.filter(point => point.winningPair === 'opponent_pair' && point.shotType === 'unforced_error').length;
   const overhead = own.filter(point => point.shotType === 'smash' || point.shotType === 'vibora').length;
@@ -63,6 +63,18 @@ export function deltaCupObjective(event: DeltaArenaEvent, match: PracticeMatch,
     const target = event === 'precision' ? 2 : 3;
     const comparison = event === 'precision' ? 'at_most' : 'at_least';
     return { value, target, comparison, achieved: won && (comparison === 'at_most' ? value <= target : value >= target) };
+  }
+  // V3 preserves thresholds but counts actual successful defensive/setup actions
+  // followed by a won point, rather than requiring a defensive shot to be a winner.
+  if (version === 3 && event !== 'overhead') {
+    const effective = (point: PracticeMatch['events'][number], action: 'lob' | 'glass_return') => {
+      const x=point.causalExchange;
+      return x?.actor==='player_pair'&&x.action===action&&x.execution.success;
+    };
+    const value=event==='glass'?own.filter(point=>effective(point,'glass_return')).length
+      :own.filter(point=>effective(point,'lob')||point.shotType==='bandeja').length;
+    const target=event==='glass'?3:4;
+    return {value,target,comparison:'at_least',...(event==='precision'?{errors,errorLimit:2}:{}),achieved:won&&value>=target&&(event==='glass'||errors<=2)};
   }
   // Candidate V2 uses evaluated scoring outcomes, not illustrative rally strokes.
   // Thresholds are experimental until matched-seed and human validation.
@@ -158,7 +170,7 @@ function recordDeltaTour(s: DeltaState, e: DeltaEncounter, match: PracticeMatch)
   if (!tour || !active || !event || !tactic || !DELTA_PLANS.includes(tactic) ||
       Boolean(active.elite) !== Boolean(e.arenaElite) ||
       match.winner !== 'player_pair' || active.rounds.some(round => round.event === event)) return tour;
-  if (active.format === 'mastery' && !deltaCupObjective(event, match, DELTA_ARENA_OBJECTIVE_VERSION).achieved) return tour;
+  if (active.format === 'mastery' && !deltaCupObjective(event, match, e.arenaObjectiveVersion ?? DELTA_ARENA_OBJECTIVE_VERSION).achieved) return tour;
   if (active.format === 'styles') {
     if (!deltaTourAllowedPlans(tour, event).includes(tactic)) return tour;
   }
@@ -253,6 +265,7 @@ export interface DeltaState {
   gearLevel: number;
   equipment?: EquipmentProgress;
   athleteKit?: AthleteKit;
+  sportingEngine?: 'causal_v1';
   sportResearch?: 'durable-arena';
   eliteCalibration?: EliteCalibration;
   development?: Development;
@@ -658,7 +671,7 @@ function encounterSnapshot(s: DeltaState, champion: boolean, mode: DeltaModifier
     seq: s.matchSeq + 1, frontierIndex: f.index, champion,
     ...(s.equipment ? { equipmentFrame: s.equipment.equipped } : {}),
     ...(s.athleteKit?{kitLoadout:{...s.athleteKit.active}}:{}),
-    ...(arenaEvent ? { arenaEvent, arenaObjectiveVersion: DELTA_ARENA_OBJECTIVE_VERSION, ...(elite ? { arenaElite: true as const } : {}) } : {}),
+    ...(arenaEvent ? { arenaEvent, arenaObjectiveVersion: s.sportingEngine ? 3 as const : DELTA_ARENA_OBJECTIVE_VERSION, ...(elite ? { arenaElite: true as const } : {}) } : {}),
     partnerId: athlete.selectedPartnerId, rivalName: rival.name,
     rivalAxes: { ...rival.axes }, athleteAxes: axes,
   };
@@ -712,9 +725,9 @@ export function prepareDeltaMatch(s: DeltaState, champion: boolean, plan: MatchP
       (elite && (!arenaEvent || !s.tour?.active?.elite || !deltaEliteUnlocked(s)))) return s;
   const { athlete, rival, encounter, seed } = encounterSnapshot(s, champion, 'additive', 'club', arenaEvent, elite, ordinaryName);
   const choices = {
-    balanced: simulatePracticeMatch(athlete, seed, rival, plan, 'balanced', true, s.development && s.equipped ? {perkId:DELTA_PERKS[s.equipped],baseAxis:s.athlete.axes[s.equipped]} : undefined, Boolean(s.world && (!s.world.integrated || s.world.finishImportedSeries))),
-    net_pressure: simulatePracticeMatch(athlete, seed, rival, plan, 'net_pressure', true, s.development && s.equipped ? {perkId:DELTA_PERKS[s.equipped],baseAxis:s.athlete.axes[s.equipped]} : undefined, Boolean(s.world && (!s.world.integrated || s.world.finishImportedSeries))),
-    patient_defense: simulatePracticeMatch(athlete, seed, rival, plan, 'patient_defense', true, s.development && s.equipped ? {perkId:DELTA_PERKS[s.equipped],baseAxis:s.athlete.axes[s.equipped]} : undefined, Boolean(s.world && (!s.world.integrated || s.world.finishImportedSeries))),
+    balanced: simulatePracticeMatch(athlete, seed, rival, plan, 'balanced', true, s.development && s.equipped ? {perkId:DELTA_PERKS[s.equipped],baseAxis:s.athlete.axes[s.equipped]} : undefined, Boolean(s.world && (!s.world.integrated || s.world.finishImportedSeries)), s.sportingEngine),
+    net_pressure: simulatePracticeMatch(athlete, seed, rival, plan, 'net_pressure', true, s.development && s.equipped ? {perkId:DELTA_PERKS[s.equipped],baseAxis:s.athlete.axes[s.equipped]} : undefined, Boolean(s.world && (!s.world.integrated || s.world.finishImportedSeries)), s.sportingEngine),
+    patient_defense: simulatePracticeMatch(athlete, seed, rival, plan, 'patient_defense', true, s.development && s.equipped ? {perkId:DELTA_PERKS[s.equipped],baseAxis:s.athlete.axes[s.equipped]} : undefined, Boolean(s.world && (!s.world.integrated || s.world.finishImportedSeries)), s.sportingEngine),
   };
   return { ...s, draft: { ...encounter, plan, choices, opening: 'club' } };
 }
@@ -738,7 +751,7 @@ export function playDeltaMatch(s: DeltaState, champion: boolean, plan: MatchPlan
   }): DeltaState {
   if (s.draft || (champion && !canPlayChampion(s))) return s;
   const { athlete, rival, encounter, seed } = encounterSnapshot(s, champion, mode, timing?.opening ?? 'club');
-  const match = simulatePracticeMatch(athlete, seed, rival, plan, tactic, true, s.development && s.equipped ? {perkId:DELTA_PERKS[s.equipped],baseAxis:s.athlete.axes[s.equipped]} : undefined, Boolean(s.world && (!s.world.integrated || s.world.finishImportedSeries)));
+  const match = simulatePracticeMatch(athlete, seed, rival, plan, tactic, true, s.development && s.equipped ? {perkId:DELTA_PERKS[s.equipped],baseAxis:s.athlete.axes[s.equipped]} : undefined, Boolean(s.world && (!s.world.integrated || s.world.finishImportedSeries)), s.sportingEngine);
   const end = timing ? s.clockMs + timing.durationMs(match) : s.clockMs;
   if (timing && end > timing.deadlineMs) return s;
   return settleEncounter(advanceDelta(s, end, timing?.scale, true), encounter, match);

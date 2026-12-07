@@ -1,0 +1,21 @@
+{
+  "results": [
+    {
+      "locale": "en",
+      "width": 393,
+      "cue": "Your pair: Short lob: overhead opening",
+      "draftReload": true,
+      "settledOnce": true,
+      "comparatorUnchanged": true
+    },
+    {
+      "locale": "ru",
+      "width": 320,
+      "cue": "Ваша пара: Короткий лоб: шанс для смеша",
+      "draftReload": true,
+      "settledOnce": true,
+      "comparatorUnchanged": true
+    }
+  ],
+  "errors": []
+}
