@@ -16,9 +16,9 @@ describe('Living Home proof isolation', () => {
   });
   it('preserves the proof and entitlement options when changing language', () => {
     const proof = careerVariant(control + '&homeproof=1');
-    const url = new URL(proof.languageHref(false), 'http://localhost');
-    const localized = careerVariant(url.search);
-    expect(url.searchParams.get('lang')).toBe('ru');
+    const query = proof.languageHref(false).split('?')[1] ?? '';
+    const localized = careerVariant(query);
+    expect(new URLSearchParams(query).get('lang')).toBe('ru');
     expect(localized.key).toBe(proof.key);
     expect(localized.homeproof).toBe(true);
   });
