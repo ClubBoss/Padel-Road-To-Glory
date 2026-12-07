@@ -46,7 +46,7 @@ export function GuidedDevelopment({state,active,russian,action,feedback,suggeste
   </section>;
 }
 
-export function LivingHome({state,active,russian,action,feedback,preparation = false,visual}: Props & { preparation?: boolean; visual?: boolean }) {
+export function LivingHome({state,active,russian,action,feedback,preparation = false,visual,guardUpgrade = false}: Props & { preparation?: boolean; visual?: boolean; guardUpgrade?: boolean }) {
   const t = (en:string,ru:string) => russian ? ru : en;
   const quote = homeQuote(state);
   const names = [t('Video-review desk','Место для видеоразбора'),t('Dedicated review space','Отдельное место для разбора'),t('Complete review workspace','Полностью оборудованное место')];
@@ -73,7 +73,7 @@ export function LivingHome({state,active,russian,action,feedback,preparation = f
     {quote.cost>0 ? <div className="border-t border-white/15 pt-2 flex flex-col gap-2">
       <strong>{names[state.housing]}</strong>
       <p className="text-xs">{t('Future reviews','Будущие разборы')}: +{quote.current} → +{quote.next} XP. {t('Review length depends on your circuit.','Длительность разбора зависит от уровня соревнований.')}</p>
-      <button data-testid="delta-improve-home" className={btn} disabled={!active || !quote.available} onClick={()=>action(improveDeltaHome,'home')}>{t('Install now','Установить сейчас')} · {formatCashCents(quote.cost)}</button>
+      <button data-testid="delta-improve-home" className={btn} disabled={!active || !quote.available} onClick={()=>action(guardUpgrade ? s => s.housing === state.housing ? improveDeltaHome(s) : s : improveDeltaHome,'home')}>{t('Install now','Установить сейчас')} · {formatCashCents(quote.cost)}</button>
       {state.study && <p className="text-xs">{t('Your current review keeps its original reward.','Текущий разбор сохраняет исходную награду.')}</p>}
     </div> : <p className="text-xs">{t('All review improvements installed.','Все улучшения места для разбора установлены.')}</p>}
     {feedback}
