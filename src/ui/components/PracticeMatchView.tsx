@@ -829,17 +829,18 @@ export function PracticeMatchView({
           {match.sportingEngine && (activeStroke ? upcoming?.causalExchange : event?.causalExchange) && (() => {
             const exchange = (activeStroke ? upcoming?.causalExchange : event?.causalExchange)!;
             if (activeStroke && (exchange.strokeIndex === null || step !== exchange.strokeIndex)) return null;
+            const calibrated=exchange.calibration;
             const who = exchange.actor === 'player_pair' ? t('Your pair','Ваша пара') : t('Rivals','Соперники');
             const cue = exchange.action === 'lob' ? exchange.execution.success ? t('Deep lob: pushes opponents back','Глубокий лоб: соперники отступают') : t('Short lob: overhead opening','Короткий лоб: шанс для смеша')
-              : exchange.action === 'glass_return' ? exchange.execution.success ? t('Glass recovery: rally continues','Приём от стекла: розыгрыш продолжается') : t('Glass recovery failed under pressure','Не удалось принять от стекла')
+              : exchange.action === 'glass_return' ? exchange.execution.success ? calibrated?.quality==='excellent'?t('Clean glass recovery: chance to reclaim the net','Чистое спасение: шанс вернуть сетку'):t('Glass recovery: rally continues','Приём от стекла: розыгрыш продолжается') : calibrated?.quality==='scramble'?t('Scraped back: still under pressure','Мяч спасён, но пара под давлением'):t('Glass recovery failed under pressure','Не удалось принять от стекла')
               : exchange.execution.success ? t('Smash converts a short lob','Смеш после короткого лоба') : t('Smash returned: rally continues','Смеш принят: розыгрыш продолжается');
-            return <p data-testid="causal-exchange-live" className="text-xs text-[#a6e2ef] mt-0.5">{who}: {cue}{exchange.signature ? ' · '+t('Signature assisted','Помог фирменный приём') : ''}</p>;
+            return <p data-testid="causal-exchange-live" className="text-xs text-[#a6e2ef] mt-0.5">{who}: {cue}{exchange.signature ? ' · '+t('Signature assisted','Помог фирменный приём') : ''}{calibrated?.initiative===exchange.actor&&exchange.action==='lob'? ' · '+t('Initiative gained','Перехват инициативы'):''}</p>;
           })()}
           {match.sportingEngine && !activeStroke && event && !event.causalExchange && <p className="text-xs text-[#C6BCB0] mt-0.5">{t('Illustrative movement','Иллюстративное движение')}</p>}
           {!activeStroke && event?.coordination && (
             <p className="text-xs text-[#62BF94] mt-0.5">{event.coordination.summary}</p>
           )}
-          {!activeStroke && event?.perkActivation && (
+          {!activeStroke && event?.perkActivation && event.causalExchange?.version!=='causal_v2' && (
             <p className="text-xs text-[var(--padel-sand)] mt-0.5 inline-flex items-center gap-1">
               <Sparkles className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
               <span>

@@ -2,6 +2,7 @@ import { Mulberry32Rng } from '../../adapters/rng/prng';
 import type { PrimaryAxes } from '../types';
 import { oppositePair, type RallyContext, type RallyPair, type RallyStroke, type RallyTrace, type RallyZone } from './rallyTrace';
 import type { ReturnSetup } from './returnSetup';
+import type { CalibrationRecord } from './calibratedRally';
 
 export type CausalAction = 'lob' | 'glass_return' | 'smash';
 export interface CausalRoll {
@@ -10,7 +11,8 @@ export interface CausalRoll {
   readonly success: boolean;
 }
 export interface CausalExchange {
-  readonly version: 'causal_v1';
+  readonly version: 'causal_v1' | 'causal_v2';
+  readonly calibration?: CalibrationRecord;
   readonly requested: CausalAction;
   readonly actor: RallyPair;
   readonly action: CausalAction;
@@ -24,6 +26,7 @@ export interface CausalExchange {
   readonly closing?: CausalRoll;
 }
 interface Input {
+  researchEffects?: boolean;
   seed: string;
   index: number;
   server: RallyPair;
@@ -75,7 +78,7 @@ export function resolveCausalRally(input: Input): { winningPair: RallyPair; rall
     : action === 'glass_return' ? own.agility * 0.75 + own.control * 0.25 - opposing.power
     : own.power * 0.75 + own.control * 0.25 - (opposing.agility * 0.75 + opposing.control * 0.25);
   const execution = rollAt(seed, index, 'execution', clamp((action === 'smash' ? 0.48 : action === 'lob' ? 0.57 : 0.65)
-    + difference * 0.045 + readiness * 0.025 + coverage * 0.04 + signatureBonus, 0.18, 0.88));
+    + difference * 0.045 + readiness * 0.025 + coverage * 0.04 + signatureBonus + (input.researchEffects ? (actor==='player_pair'?1:-1)*((input.chemistry-45)/65+(input.natural?.15:-.35))*0.045 : 0), 0.18, 0.88));
   const position: CausalExchange['position'] = action === 'lob' ? execution.success ? 'retreat' : 'exposed'
     : action === 'glass_return' ? execution.success ? 'reset' : 'exposed' : execution.success ? 'attack' : 'exposed';
   const base = {version:'causal_v1' as const, requested, actor, action, ...(openingLob ? {openingLob} : {}),
