@@ -135,7 +135,7 @@ function CourtProps({ venue, drill }: { venue: 'municipal' | 'coastal' | 'arena'
   </svg>;
 }
 
-export function DeltaLocation({ art, title, detail, kit, pose, children, homeTier, titles = 0, workshopLevel, workshopTuning, fitting = false, workshopEdition = 'original', venue, drill, racketStyle, championShirt }: {
+export function DeltaLocation({ art, title, detail, kit, pose, children, homeTier, titles = 0, workshopLevel, workshopTuning, fitting = false, workshopEdition = 'original', venue, drill, racketStyle, championShirt, homeInteractions }: {
   art: string;
   title: string;
   detail: string;
@@ -152,6 +152,7 @@ export function DeltaLocation({ art, title, detail, kit, pose, children, homeTie
   drill?: 'power' | 'agility' | 'control';
   racketStyle?: RacketSpecs['visualStyle'];
   championShirt?: boolean;
+  homeInteractions?: { desk?: () => void; kit: () => void; deskLabel: string; kitLabel: string };
 }) {
   const primaryPose: AthletePose = drill === 'power' ? 'lift' : workshopLevel !== undefined ? 'work_reach' : pose;
   const alternate: AthletePose = drill === 'power' ? 'lift_high' : drill === 'agility' ? 'run_stride' : drill === 'control' ? 'volley' : workshopLevel !== undefined ? 'work_reach' : pose === 'study' ? 'study' : pose === 'ready' ? 'step' : 'breathe';
@@ -175,11 +176,11 @@ export function DeltaLocation({ art, title, detail, kit, pose, children, homeTie
   return (
     <div className="masterclass-location relative isolate min-h-[12rem] aspect-[16/10] overflow-hidden rounded-lg bg-[#18252c]">
       {furnished ? <DeltaRoom tier={homeTier!} titles={titles} /> : <img className="absolute inset-0 -z-20 h-full w-full object-cover object-center [image-rendering:pixelated]" src={art} alt="" />}
-      {furnished && <V6WorldArt kind="room" className="absolute inset-0 -z-10 h-full w-full" data-testid="v6-room-plate" />}
-      {furnished && homeTier! > 0 && <svg aria-hidden="true" className="absolute inset-0 -z-10 h-full w-full" viewBox="0 60 512 281" preserveAspectRatio="xMidYMid slice">
+      {furnished && !homeInteractions && <V6WorldArt kind="room" className="absolute inset-0 -z-10 h-full w-full" data-testid="v6-room-plate" />}
+      {furnished && !homeInteractions && homeTier! > 0 && <svg aria-hidden="true" className="absolute inset-0 -z-10 h-full w-full" viewBox="0 60 512 281" preserveAspectRatio="xMidYMid slice">
         <g transform="translate(337 172)"><path d="M0 0h55v32H0z" fill="#23343b" stroke="#9c7b50" strokeWidth="3"/><path d="M4 4h47v24H4z" fill="#426c77"/><path d="M8 8h25v3H8zm0 6h37v2H8zm0 5h20v2H8z" fill="#a3c8ac"/><path d="M-5 32h65l5 6h-75z" fill="#87796b"/></g>
       </svg>}
-      {furnished && titles > 0 && <svg aria-hidden="true" className="absolute inset-0 -z-10 h-full w-full" viewBox="0 60 512 281" preserveAspectRatio="xMidYMid slice">
+      {furnished && !homeInteractions && titles > 0 && <svg aria-hidden="true" className="absolute inset-0 -z-10 h-full w-full" viewBox="0 60 512 281" preserveAspectRatio="xMidYMid slice">
         {Array.from({length:Math.min(4,titles)},(_,i)=><g key={i} transform={'translate('+(320+i*24)+' 93)'}><path d="M3 0h13v5h4v7h-6v4h-4v6h7v4H2v-4h7v-6H5v-4H0V5h3z" fill="#d8aa55" stroke="#4c3a2b" strokeWidth="1.4"/><path d="M5 2h3v9H5z" fill="#f8d992"/></g>)}
       </svg>}
       {venue === 'municipal' && !drill && <V6WorldArt kind="club" className="absolute inset-0 -z-10 h-full w-full" data-testid="v6-club-plate" />}
@@ -196,6 +197,10 @@ export function DeltaLocation({ art, title, detail, kit, pose, children, homeTie
         <MasterclassAthlete athlete={heroArt(kit)} pose={primaryPose} racketStyle={racketStyle} championShirt={championShirt} className="masterclass-pose-primary"/>
         <MasterclassAthlete athlete={heroArt(kit)} pose={alternate} phase="b" racketStyle={racketStyle} championShirt={championShirt} className="masterclass-pose-alternate"/>
       </svg>
+      {homeInteractions && <div className="pointer-events-none absolute inset-0" data-testid="living-home-anchors">
+        <button type="button" data-testid="living-home-kit-anchor" className="pointer-events-auto absolute left-[38%] top-[38%] min-h-[44px] min-w-[44px] rounded-lg border border-[#d7bc85] bg-[#203b35]/95 px-2 text-xs font-semibold text-[#fff3dc] shadow-md focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#f4c87a] active:scale-95 motion-reduce:transform-none" onClick={homeInteractions.kit}>{homeInteractions.kitLabel}</button>
+        {homeInteractions.desk && <button type="button" data-testid="living-home-desk-anchor" className="pointer-events-auto absolute bottom-2 right-2 min-h-[44px] min-w-[44px] rounded-lg border border-[#d7bc85] bg-[#203b35]/95 px-2 text-xs font-semibold text-[#fff3dc] shadow-md focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#f4c87a] active:scale-95 motion-reduce:transform-none" onClick={homeInteractions.desk}>{homeInteractions.deskLabel}</button>}
+      </div>}
       {earned && <div key={earned.sequence} aria-hidden="true" data-testid="masterclass-location-earned" data-tone={earned.tone} className="masterclass-location-earned pointer-events-none absolute inset-0 rounded-lg" />}
       <div className={`masterclass-location-caption absolute ${furnished || advancedRoom || workshopLevel !== undefined ? 'top-2 left-2' : 'bottom-3 left-3'} max-w-[65%] px-2.5 py-1.5 flex flex-col gap-1`}>
         <p className="text-xs font-semibold text-[#f4c87a]">{detail}</p>
