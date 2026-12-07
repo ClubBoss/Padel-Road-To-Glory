@@ -1,0 +1,48 @@
+/* Scoped integrated product tokens; historical visual flags stay unchanged. */
+[data-v10e] { --e-paper:#fff9ec; --e-ink:#203e38; --e-muted:#52665c; --e-gold:#80501c; --e-line:#d8c9ab; --e-green:#1e6755; --e-mint:#e1ede0; }
+[data-v10e] .career-road { background:var(--e-paper); color:var(--e-ink); border:1px solid var(--e-line); padding:12px; gap:8px; }
+[data-v10e] .career-road h2 {color:var(--e-ink);font:700 1.1rem/1.2 var(--font-display);}
+[data-v10e] .career-eyebrow,[data-v10e] .career-note,[data-v10e] .career-stop-copy p,[data-v10e] .career-rival p {color:var(--e-muted);}
+[data-v10e] .career-score {background:var(--e-mint);color:var(--e-ink);}
+[data-v10e] .career-score strong,[data-v10e] .career-score p {color:var(--e-green);}
+[data-v10e] .career-stop {background:#f4ead7;border-left-color:#c8b99e;}
+[data-v10e] .career-stop[data-status="current"] {border-left-color:var(--e-green);background:var(--e-mint);}
+[data-v10e] .career-stop[data-status="earned"] {border-left-color:#b48137;}
+[data-v10e] .career-road summary:focus-visible {outline-color:var(--e-green);}
+[data-v10e] .v10e-road-strip {display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:5px;}
+[data-v10e] .v10e-road-strip>div {display:grid;gap:3px;min-width:0;text-align:center;font-size:.66rem;line-height:1.2;overflow-wrap:anywhere;}
+[data-v10e] .v10e-road-strip .career-banner {border:2px solid transparent;}
+[data-v10e] .v10e-road-strip [data-current="true"] .career-banner {border-color:var(--e-green);}
+[data-v10e] .v10e-partner {display:flex;align-items:flex-start;gap:10px;padding:10px 0;border-bottom:1px solid var(--e-line);}
+[data-v10e] .v10e-partner:last-child {border-bottom:0;}
+[data-v10e] .v10e-partner>div {flex:1;min-width:0;}
+[data-v10e] .v10e-pair-axes {display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:4px;margin:6px 0;}
+[data-v10e] .v10e-pair-axes>div {display:flex;flex-wrap:wrap;align-items:baseline;gap:3px;background:var(--e-mint);border-radius:7px;padding:5px;}
+[data-v10e] .v10e-pair-axes small {width:100%;color:var(--e-muted);font-size:.67rem;}
+[data-v10e] .v10e-pair-axes strong {font-size:1.05rem;}
+[data-v10e] .v10e-pair-axes span {font-size:.72rem;font-weight:700;}
+[data-v10e] [data-difference="1"] {color:#166348;}
+[data-v10e] [data-difference="-1"] {color:#983d2c;}
+[data-v10e] .v10e-pair-history {font-size:.72rem;color:var(--e-muted);margin-bottom:5px;}
+[data-v10e] :is(.v10b-locker,.v10b-case,.v10b-inbox) {background:var(--e-paper);color:var(--e-ink);border-color:var(--e-line);}
+[data-v10e] .v10b-racket {background:#f1e8d4;}
+[data-v10e] :is(.v10b-racket[data-rarity="rare"],.v10b-case[data-exceptional="true"]) {background:#f7e6ba;border-color:#b8873e;}
+[data-v10e] :is(.v10b-locker-title strong,.v10b-rarity,.v10b-inbox>summary,.v10b-pool>summary,.v10b-goal,.v10b-case-saved,.v10b-comparison dt) {color:var(--e-gold);}
+[data-v10e] .v10b-comparison dd[data-direction="1"],[data-v10e] .v10b-equipped {color:#166348;}
+[data-v10e] .v10b-comparison dd[data-direction="-1"] {color:#983d2c;}
+[data-v10e] .v10b-frame-strip button {background:#f3ead8;border-color:var(--e-line);}
+[data-v10e] .v10b-frame-strip button[aria-pressed="true"] {background:var(--e-mint);border-color:var(--e-green);}
+[data-v10e] .v10b-frame-marker {color:var(--e-green);}
+[data-v10e] .v10b-case-art {background:#e9dbc0;border-radius:12px;padding:4px;}
+[data-v10e] .v10b-case[data-exceptional="true"] .v10b-case-art {background:#e8c889;}
+[data-v10e] :is(.padel-inset,.sunny-result,.sunny-matchday) :is(.text-\[\#F7D496\]) {color:var(--e-gold);}
+[data-v10e] :is(.padel-inset,.sunny-result,.sunny-matchday) :is(.text-\[\#62BF94\]) {color:var(--e-green);}
+[data-v10e] .masterclass-location[data-product-scene] {box-shadow:0 3px 0 #bfa88555;border-radius:14px;}
+[data-v10e] .journey-home-stage .masterclass-location-caption {max-width:62%;}
+[data-v10e] .journey-home-stage [data-testid="masterclass-location-athlete"] {right:36%!important;height:55%;}
+[data-v10e] .sunny-court .masterclass-location {aspect-ratio:16/8.7;}
+[data-v10e] .sunny-nav {padding-bottom:max(6px,env(safe-area-inset-bottom));}
+[data-v10e][data-journey-tab] {padding-bottom:100px;}
+[data-v10e] :is(button,summary,a):focus-visible {outline:2px solid #176150;outline-offset:2px;}
+@media(max-width:359px){[data-v10e][data-journey-tab]{padding-bottom:160px;}[data-v10e] .v10e-partner{gap:6px;}[data-v10e] .v10e-road-strip{grid-template-columns:repeat(2,minmax(0,1fr));}}
+@media(prefers-reduced-motion:reduce){[data-v10e] *{scroll-behavior:auto!important;}}

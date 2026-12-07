@@ -1,4 +1,4 @@
-import { CLUBS, ELITE_CASE_CAP } from './career';
+import { CLUBS, ELITE_CASE_CAP, usesTitleSeries } from './career';
 import { FRONTIERS } from '../w181/idleBattlerEngine';
 import { canPlayChampion, deltaRival, type DeltaState } from '../w19/deltaEngine';
 import { worldRivalProfile } from './rivals';
@@ -14,7 +14,7 @@ export function careerGoal(s: DeltaState, t: T): string {
     : t('Win all three Arena cups', 'Завоюйте три кубка Арены');
   const club = CLUBS[s.cleared]!;
   return s.localWins < 2 ? t('Qualify for ', 'Получите допуск: ') + t(club.event[0],club.event[1])
-    : (s.world?.series.won===1?t('Win one more set for ', 'Выиграйте ещё один сет: '):t('Win two sets for ', 'Выиграйте два сета: ')) + t(club.event[0],club.event[1]);
+    : (!usesTitleSeries(s)?t('Win ', 'Выиграйте: '):s.world?.series.won===1?t('Win one more set for ', 'Выиграйте ещё один сет: '):t('Win two sets for ', 'Выиграйте два сета: ')) + t(club.event[0],club.event[1]);
 }
 
 function ClubBanner({ index }: { index: number }) {
@@ -45,10 +45,11 @@ export function CareerRoad({state, russian}: {state: DeltaState; russian: boolea
       <ClubBanner index={Math.min(state.cleared,3)}/>
     </div>
     {state.cleared<4 ? <div className="career-score">
-      <span>{canPlayChampion(state)?t('Title series · best of three sets','Титульная серия · до двух побед'):t('Qualification · two club wins','Квалификация · две победы')}</span>
-      <strong data-testid="v10d-series">{canPlayChampion(state)?world.series.won+' : '+world.series.lost:Math.min(2,state.localWins)+'/2'}</strong>
+      <span>{canPlayChampion(state)?usesTitleSeries(state)?t('Title series · best of three sets','Титульная серия · до двух побед'):t('Title set ready','Матч за титул доступен'):t('Qualification · two club wins','Квалификация · две победы')}</span>
+      <strong data-testid="v10d-series">{canPlayChampion(state)?usesTitleSeries(state)?world.series.won+' : '+world.series.lost:t('Play','Играть'):Math.min(2,state.localWins)+'/2'}</strong>
       {last?.seq===state.matchSeq&&last.lost===2&&<p role="status">{t('Series lost. Your invitation remains; try again freely.','Серия проиграна. Допуск сохранён; можно повторить бесплатно.')}</p>}
     </div>:<div className="career-score"><span>{t('Crown champion · Arena cups','Чемпион Короны · Кубки Арены')}</span><strong>{state.arenaMedals?.length??0}/3</strong></div>}
+    {world.integrated&&<div className="v10e-road-strip" aria-label={t('Four club milestones','Четыре клуба')}>{CLUBS.map((c,i)=><div key={c.id} data-current={state.cleared===i}><ClubBanner index={i}/><strong>{t(c.name[0],c.name[1])}</strong><span>{state.cleared>i?'✓':state.cleared===i?t('Now','Сейчас'):t('Ahead','Впереди')}</span></div>)}</div>}
     <details>
       <summary>{t('Clubs, rivals and trophies','Клубы, соперники и трофеи')}</summary>
       <ol className="career-route">
@@ -58,7 +59,7 @@ export function CareerRoad({state, russian}: {state: DeltaState; russian: boolea
           return <li key={c.id} className="career-stop" data-status={done?'earned':available?'current':'future'}>
             <ClubBanner index={i}/><div className="career-stop-copy">
               <span className="career-eyebrow">{t(c.division[0],c.division[1])} · {done?t('Trophy earned','Трофей получен'):available?t('Current','Текущий'):t('Future','Впереди')}</span>
-              <strong>{t(c.name[0],c.name[1])}</strong><p>{t(c.event[0],c.event[1])}</p><p>{t(c.philosophy[0],c.philosophy[1])}</p>
+              <strong>{t(c.name[0],c.name[1])}</strong><p>{t(c.event[0],c.event[1])}</p>{!world.integrated&&<p>{t(c.philosophy[0],c.philosophy[1])}</p>}
               <p>{t('Unlocks: ','Открывает: ')}{t(c.unlock[0],c.unlock[1])}</p>
               <details><summary>{t('Rival pairs','Пары соперников')}</summary>
               {[...frontier.ordinaryRivals,frontier.champion].map((r,j)=>{
@@ -78,6 +79,6 @@ export function CareerRoad({state, russian}: {state: DeltaState; russian: boolea
       {world.importedSets>0&&<p className="career-note">{t('Earlier trophies and pair history are preserved; rival records begin with this career edition.','Прежние трофеи и история пар сохранены; история соперников ведётся с этой версии.')}</p>}
       <p className="career-note">{t('Elena: “The next club is not a new home. It is a new court.”','Елена: «Следующий клуб — не новый дом, а новый корт».')}</p>
     </details>
-    {state.cleared===4&&<p className="career-note" data-testid="v10d-elite-rewards">{t('Experimental earned cases: finish a full Elite tour of three distinct cups.','Экспериментальные кейсы: завершите элитный тур из трёх разных кубков.')} {eliteCases}/{ELITE_CASE_CAP}. {eliteCases===ELITE_CASE_CAP?t('Pilot reward limit reached. Tours remain playable.','Лимит пилота достигнут. Туры доступны.'):t('No calendar or replay rewards.','Без календаря и наград за повтор.')}</p>}
+    {state.cleared===4&&<p className="career-note" data-testid="v10d-elite-rewards">{world.integrated?t('Earn a case for a full three-cup Elite tour (pilot).','Кейс за полный элитный тур из трёх кубков (пилот).'):t('Experimental earned cases: finish a full Elite tour of three distinct cups.','Экспериментальные кейсы: завершите элитный тур из трёх разных кубков.')} {eliteCases}/{ELITE_CASE_CAP}. {eliteCases===ELITE_CASE_CAP?t('Pilot reward limit reached. Tours remain playable.','Лимит пилота достигнут. Туры доступны.'):t('No calendar or replay rewards.','Без календаря и наград за повтор.')}</p>}
   </section>;
 }

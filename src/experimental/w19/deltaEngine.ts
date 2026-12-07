@@ -1,4 +1,4 @@
-import { careerPartnerEligible, recordCareerWorld, type CareerWorld } from '../v10d/career';
+import { careerPartnerEligible, recordCareerWorld, usesTitleSeries, type CareerWorld } from '../v10d/career';
 import { advanceDevelopment, HOME_EQUIPMENT_COST, type Development } from '../v10c/development';
 import { attachEquipmentReward, frameProfile, type EquipmentProgress } from '../v10b/rewards';
 import type { FrameId } from '../v10b/catalog';
@@ -664,7 +664,7 @@ function settleEncounter(s: DeltaState, e: DeltaEncounter, match: PracticeMatch)
     perkMastery: { ...paid.athlete.perkMastery, [perkId]: deltaTechniqueRank(s, selected) },
   }, match.events) : paid.athlete.perkMastery;
   const world = recordCareerWorld(s, e.rivalName, e.champion, won);
-  const advanced = e.champion && won && s.cleared < FRONTIERS.length && (!world || s.world?.legacyTitleSeq === e.seq || world.lastSeries?.won === 2);
+  const advanced = e.champion && won && s.cleared < FRONTIERS.length && (!usesTitleSeries(s) || s.world?.legacyTitleSeq === e.seq || world?.lastSeries?.won === 2);
   const titleWon = e.champion && won && (!world || s.cleared === FRONTIERS.length || advanced);
   const mastered = Boolean(e.arenaEvent && s.arenaMedals?.includes(e.arenaEvent) && !s.arenaMastery?.includes(e.arenaEvent) && deltaCupObjective(e.arenaEvent, match, e.arenaObjectiveVersion ?? 1).achieved);
   const equipmentFrame = e.equipmentFrame ?? s.equipment?.equipped;
@@ -691,9 +691,9 @@ export function prepareDeltaMatch(s: DeltaState, champion: boolean, plan: MatchP
       (elite && (!arenaEvent || !s.tour?.active?.elite || !deltaEliteUnlocked(s)))) return s;
   const { athlete, rival, encounter, seed } = encounterSnapshot(s, champion, 'additive', 'club', arenaEvent, elite);
   const choices = {
-    balanced: simulatePracticeMatch(athlete, seed, rival, plan, 'balanced', true, s.development && s.equipped ? {perkId:DELTA_PERKS[s.equipped],baseAxis:s.athlete.axes[s.equipped]} : undefined, Boolean(s.world)),
-    net_pressure: simulatePracticeMatch(athlete, seed, rival, plan, 'net_pressure', true, s.development && s.equipped ? {perkId:DELTA_PERKS[s.equipped],baseAxis:s.athlete.axes[s.equipped]} : undefined, Boolean(s.world)),
-    patient_defense: simulatePracticeMatch(athlete, seed, rival, plan, 'patient_defense', true, s.development && s.equipped ? {perkId:DELTA_PERKS[s.equipped],baseAxis:s.athlete.axes[s.equipped]} : undefined, Boolean(s.world)),
+    balanced: simulatePracticeMatch(athlete, seed, rival, plan, 'balanced', true, s.development && s.equipped ? {perkId:DELTA_PERKS[s.equipped],baseAxis:s.athlete.axes[s.equipped]} : undefined, Boolean(s.world && (!s.world.integrated || s.world.finishImportedSeries))),
+    net_pressure: simulatePracticeMatch(athlete, seed, rival, plan, 'net_pressure', true, s.development && s.equipped ? {perkId:DELTA_PERKS[s.equipped],baseAxis:s.athlete.axes[s.equipped]} : undefined, Boolean(s.world && (!s.world.integrated || s.world.finishImportedSeries))),
+    patient_defense: simulatePracticeMatch(athlete, seed, rival, plan, 'patient_defense', true, s.development && s.equipped ? {perkId:DELTA_PERKS[s.equipped],baseAxis:s.athlete.axes[s.equipped]} : undefined, Boolean(s.world && (!s.world.integrated || s.world.finishImportedSeries))),
   };
   return { ...s, draft: { ...encounter, plan, choices, opening: 'club' } };
 }
@@ -717,7 +717,7 @@ export function playDeltaMatch(s: DeltaState, champion: boolean, plan: MatchPlan
   }): DeltaState {
   if (s.draft || (champion && !canPlayChampion(s))) return s;
   const { athlete, rival, encounter, seed } = encounterSnapshot(s, champion, mode, timing?.opening ?? 'club');
-  const match = simulatePracticeMatch(athlete, seed, rival, plan, tactic, true, s.development && s.equipped ? {perkId:DELTA_PERKS[s.equipped],baseAxis:s.athlete.axes[s.equipped]} : undefined, Boolean(s.world));
+  const match = simulatePracticeMatch(athlete, seed, rival, plan, tactic, true, s.development && s.equipped ? {perkId:DELTA_PERKS[s.equipped],baseAxis:s.athlete.axes[s.equipped]} : undefined, Boolean(s.world && (!s.world.integrated || s.world.finishImportedSeries)));
   const end = timing ? s.clockMs + timing.durationMs(match) : s.clockMs;
   if (timing && end > timing.deadlineMs) return s;
   return settleEncounter(advanceDelta(s, end, timing?.scale, true), encounter, match);

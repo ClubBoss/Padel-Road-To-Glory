@@ -1,0 +1,171 @@
+{
+  "results": [
+    {
+      "version": "PR43",
+      "firstMatchMs": 820,
+      "firstResultMs": 1098,
+      "firstResultTaps": 3,
+      "equippedTaps": 6
+    },
+    {
+      "version": "V10E",
+      "matchedFirst": true,
+      "firstMatchMs": 1136,
+      "firstResultMs": 1398,
+      "firstResultTaps": 2,
+      "equippedTaps": 5,
+      "connectedTaps": 15,
+      "homeInvestment": true,
+      "trainedAxes": {
+        "power": 5,
+        "agility": 6,
+        "control": 5
+      },
+      "item": "club-drive"
+    },
+    {
+      "courtDiscovery": true,
+      "taps": 1
+    },
+    {
+      "motion": true,
+      "mute": true,
+      "actors": 4,
+      "replayExactlyOnce": true,
+      "settled": 1
+    },
+    {
+      "actualLoss": true,
+      "freeRecovery": true
+    },
+    {
+      "width": 320,
+      "locale": "ru",
+      "largeText": true,
+      "keyboard": true,
+      "overflow": false
+    },
+    {
+      "width": 375,
+      "locale": "en",
+      "largeText": false,
+      "keyboard": true,
+      "overflow": false
+    },
+    {
+      "width": 393,
+      "locale": "en",
+      "largeText": false,
+      "keyboard": true,
+      "overflow": false
+    },
+    {
+      "width": 430,
+      "locale": "ru",
+      "largeText": false,
+      "keyboard": true,
+      "overflow": false
+    },
+    {
+      "width": 1440,
+      "locale": "en",
+      "largeText": false,
+      "keyboard": true,
+      "overflow": false
+    },
+    {
+      "singleTitle": true,
+      "resumed": true,
+      "club": 1,
+      "sets": 6
+    },
+    {
+      "importedInFlight": true,
+      "legacySeriesHonored": true,
+      "sourceUnchanged": true
+    },
+    {
+      "partnerTrial": true,
+      "switched": true,
+      "history": true
+    },
+    {
+      "concurrentTitle": true,
+      "lock": "web locks",
+      "once": true
+    },
+    {
+      "concurrentTitle": true,
+      "lock": "indexedDB",
+      "once": true
+    },
+    {
+      "earnedClubFixture": 2,
+      "sets": 11
+    },
+    {
+      "earnedClubFixture": 3,
+      "sets": 18
+    },
+    {
+      "earnedClubFixture": 4,
+      "sets": 26
+    },
+    {
+      "earnedHousingTier": 1,
+      "cash": 529200
+    },
+    {
+      "earnedHousingTier": 2,
+      "cash": 522200
+    },
+    {
+      "earnedHousingTier": 3,
+      "cash": 504200
+    },
+    {
+      "returnAfter24h": true,
+      "cappedIncome": true,
+      "homePreserved": true
+    },
+    {
+      "earnedLateFixture": true,
+      "sets": 59,
+      "elite": 1
+    }
+  ],
+  "errors": [],
+  "screens": [
+    "pr43-home.png",
+    "pr43-court.png",
+    "pr43-match.png",
+    "pr43-reward.png",
+    "v10e-home.png",
+    "v10e-match.png",
+    "v10e-reward.png",
+    "v10e-reveal.png",
+    "v10e-racket-comparison.png",
+    "v10e-home-investment.png",
+    "v10e-athlete.png",
+    "v10e-court.png",
+    "v10e-rally-motion.png",
+    "v10e-loss.png",
+    "v10e-free-recovery.png",
+    "v10e-road-320.png",
+    "v10e-road-375.png",
+    "v10e-road-393.png",
+    "v10e-road-430.png",
+    "v10e-road-1440.png",
+    "v10e-title.png",
+    "v10e-northglass.png",
+    "v10e-partners.png",
+    "v10e-club-2.png",
+    "v10e-club-3.png",
+    "v10e-club-4.png",
+    "v10e-home-tier-1.png",
+    "v10e-home-tier-2.png",
+    "v10e-home-tier-3.png",
+    "v10e-post-title.png",
+    "v10e-elite-eligibility.png"
+  ]
+}
