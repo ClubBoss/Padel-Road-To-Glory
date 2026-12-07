@@ -504,7 +504,7 @@ export function DeltaView({ onBack, playerEntry = false }: { onBack: () => void;
         <Icon size={15} aria-hidden="true" />{t(label, ru)}
       </button>)}
     </nav>;
-  return <div data-v10a={visual || undefined} data-v10a2={challenger || undefined} data-journey-tab={challenger ? tab : undefined} data-testid="w19-delta" className="min-h-[100dvh] max-w-[460px] mx-auto bg-[var(--padel-ink)] text-[var(--padel-paper)] flex flex-col gap-3 p-3">
+  return <div data-v10a={visual || undefined} data-v10a2={challenger || undefined} data-journey-tab={challenger ? tab : undefined} data-homeproof={homeproof || undefined} data-testid="w19-delta" className="min-h-[100dvh] max-w-[460px] mx-auto bg-[var(--padel-ink)] text-[var(--padel-paper)] flex flex-col gap-3 p-3">
     <header className="flex items-center justify-between gap-2">
       {!playerEntry && <button className={button} onClick={onBack}>{t('Back', 'Назад')}</button>}
       <button className={button + ' !px-2 !text-xs'} type="button" aria-pressed={muted} aria-label={visual ? t('Game sound muted','Звук игры выключен') : t('Mute game sound', 'Выключить звук')}

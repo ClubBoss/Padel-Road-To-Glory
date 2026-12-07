@@ -159,6 +159,15 @@ body:has([data-v10a]) { background: #e5dcc9; color-scheme: light; }
 [data-v10a2][data-journey-tab] {
   padding-bottom: max(76px, calc(66px + env(safe-area-inset-bottom)));
 }
+
+/* The app root scrolls behind the fixed dock. Scale its clearance with text. */
+#root:has([data-journey-tab][data-homeproof]) {
+  --living-home-dock-clearance: max(76px, calc(5.5rem + env(safe-area-inset-bottom)));
+  scroll-padding-bottom: var(--living-home-dock-clearance);
+}
+[data-v10a2][data-journey-tab][data-homeproof] {
+  padding-bottom: var(--living-home-dock-clearance);
+}
 [data-v10a2] .journey-stage {
   display: flex;
   flex-direction: column;
