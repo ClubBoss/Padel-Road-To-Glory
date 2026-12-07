@@ -5,8 +5,9 @@ import { ArrowRight, Check, LockKeyhole } from 'lucide-react';
 import { formatCashCents } from '../../core/economy/ledger';
 import { axisDifference } from '../v10a/racketProjection';
 import { DELTA_AXES, effectiveAxes, type DeltaState } from '../w19/deltaEngine';
-import { BASIC_CASH_CENTS, CASE_POINT_PRICE, CASE_POOLS, FRAMES, type FrameId, type PoolId } from './catalog';
-import { acknowledgeFrame, availablePool, buyBasicFrame, buyKnownTarget, buyPointCase, equipFrame, openEquipmentCase, tradeFrame, tradeValue, type EquipmentCase } from './rewards';
+import { BASIC_CASH_CENTS, CASE_POINT_PRICE, CASE_POOLS, FRAMES, frameIds, isTourFrame, type FrameId, type PoolId } from './catalog';
+import { acknowledgeFrame, availablePool, buyBasicFrame, buyKnownTarget, buyPointCase, equipFrame, openEquipmentCase, tradeFrame, tradeValue, pointPurchaseEligibility, type PurchaseBlock, type EquipmentCase } from './rewards';
+import {PP_CHANCE,PP_BONUS,GUARANTEE,TOUR_GUARANTEE,duplicateCash,permanentProgress} from './permanentRewards';
 import './equipment.css';
 
 type Translate = (en: string, ru: string) => string;
@@ -17,18 +18,19 @@ const control = 'padel-control v10b-control';
 const primary = control + ' sunny-primary';
 
 export function FrameArt({ item, className = '' }: { item: FrameId; className?: string }) {
-  return <img className={'v10b-frame-art ' + className} src={'/assets/v10b/' + item + '.png'} width={64} height={64} alt="" draggable={false}/>;
+  return <img className={'v10b-frame-art ' + className} src={'/assets/v10b/' + (item==='tour-touch'?'placement':item==='tour-drive'?'overhead':item) + '.png'} width={64} height={64} alt="" draggable={false}/>;
 }
 
 const labels = [['Power', 'Сила'], ['Agility', 'Ловкость'], ['Control', 'Контроль']] as const;
-const poolName = (pool: PoolId, t: Translate) => pool === 'club-1' ? t('Club racket case','Клубный кейс ракеток')
+const poolName = (pool: PoolId, t: Translate) => pool==='tour-1'?t('Tour class case','Кейс класса тура'):pool === 'club-1' ? t('Club racket case','Клубный кейс ракеток')
   : pool === 'circuit-1' ? t('Circuit racket case','Кейс ракеток тура') : t('Champions racket case','Чемпионский кейс ракеток');
-const rarityName = (item: FrameId, t: Translate) => FRAMES[item].rarity === 'rare' ? t('Rare','Редкая')
+const rarityName = (item: FrameId, t: Translate) => isTourFrame(item)?t('Tour class','Класс тура'):FRAMES[item].rarity === 'rare' ? t('Rare','Редкая')
   : FRAMES[item].rarity === 'club' ? t('Club','Клубная') : t('Basic','Базовая');
 
-function PoolDetails({ pool, t }: { pool: PoolId; t: Translate }) {
+function PoolDetails({ pool, t, permanent=false }: { pool: PoolId; t: Translate; permanent?:boolean }) {
   return <details className="v10b-pool">
     <summary>{t('Models and odds','Модели и шансы')}</summary>
+    {permanent&&<p>{t('Base odds before the missing-model guarantee.','Базовые шансы до гарантии недостающей модели.')}</p>}
     <ul>{CASE_POOLS[pool].map(([id, odds]) => <li key={id}><span>{translated(t, FRAMES[id].name)}</span><span>{odds}%</span></li>)}</ul>
   </details>;
 }
@@ -89,6 +91,7 @@ export function CaseCard({ state, action, active, t, entry, history = false }: P
   const [compare, setCompare] = useState(false);
   const receipt = entry.receipt;
   const item = receipt?.item;
+  const permanent=Boolean(state.equipment!.rewardPolicy);
   const owned = item !== undefined && state.equipment!.owned.includes(item);
   const opening = useRef(false);
   const receiptRef = useRef<HTMLParagraphElement>(null);
@@ -116,7 +119,7 @@ export function CaseCard({ state, action, active, t, entry, history = false }: P
         <p className="v10b-rarity">{item ? rarityName(item,t) : entry.seq ? t('Earned on court','Заработано на корте') : t('Padel Points','Очки падела')}</p>
         <h3>{item ? translated(t, FRAMES[item].name) : poolName(entry.pool,t)}</h3>
         {receipt && item && <p data-testid="v10b-case-result" role="status" ref={receiptRef} tabIndex={-1}>
-          {receipt.points ? t('Already owned','Уже есть') + ' · +' + receipt.points + ' PP' :
+          {permanent?(receipt.duplicate?t('Duplicate','Дубликат')+' · +'+formatCashCents(receipt.cash??0):t('Added to your collection','Добавлена в коллекцию'))+(receipt.points?' · +'+receipt.points+' PP':'')+(receipt.guaranteed?' · '+t('Guaranteed new model','Гарантированная новая модель'):''):receipt.points ? t('Already owned','Уже есть') + ' · +' + receipt.points + ' PP' :
             owned ? t('Added to your kit','Добавлена в экипировку') : t('Discovered','В коллекции')}
         </p>}
       </div>
@@ -126,7 +129,8 @@ export function CaseCard({ state, action, active, t, entry, history = false }: P
         <button className={primary} disabled={!active} onClick={() => open(true)}>{t('Open case','Открыть кейс')}</button>
         <button className={control} disabled={!active} onClick={() => open(false)}>{t('Quick open','Без анимации')}</button>
       </div>
-      <PoolDetails pool={entry.pool} t={t}/>
+      <PoolDetails pool={entry.pool} t={t} permanent={permanent}/>
+      {permanent&&entry.earnedTier!==undefined&&<p className="text-xs">{t('Duplicate compensation at this earning tier','Компенсация дубликата для этого уровня')}: {formatCashCents(Math.min(...CASE_POOLS[entry.pool].map(([id])=>duplicateCash(entry.earnedTier!,id))))}–{formatCashCents(Math.max(...CASE_POOLS[entry.pool].map(([id])=>duplicateCash(entry.earnedTier!,id))))} · {PP_CHANCE}% / +{PP_BONUS} PP</p>}
     </>}
     {item && owned && !history && <div>
       <button className={control} aria-expanded={compare} onClick={() => setCompare(value => !value)}>
@@ -169,7 +173,12 @@ export function EquipmentLocker(props: PanelProps) {
   const pool = availablePool(state);
   const sportFirst=state.eliteCalibration==='sport-first-v1';
   const poolComplete=CASE_POOLS[pool].every(([id])=>equipment.owned.includes(id));
-  const targets=Object.keys(FRAMES).filter(id=>FRAMES[id as FrameId].rarity==='rare'&&!equipment.owned.includes(id as FrameId)) as FrameId[];
+  const permanent=Boolean(equipment.rewardPolicy);
+  const ids=frameIds(permanent);
+  const progress=permanent?permanentProgress(equipment.cases):undefined;
+  const targets=ids.filter(id=>FRAMES[id].rarity==='rare'&&!equipment.owned.includes(id));
+  const randomQuote=pointPurchaseEligibility(state,equipment.revision,{pool});
+  const reason=(block:PurchaseBlock|undefined)=>block==='capacity'?t('Reserved space for future sporting rewards.','Место зарезервировано для будущих спортивных наград.'):block==='points'?t('Not enough PP.','Недостаточно PP.'):block==='locked'?t('Unlock through sporting titles.','Откроется после спортивных титулов.'):block==='match'?t('Finish the saved set first.','Сначала завершите сохранённый сет.'):t('Purchase unavailable.','Покупка недоступна.');
   const bought = equipment.purchases ? equipment.cases.find(entry => entry.id === 'pp:' + equipment.purchases) : undefined;
   const select = (id: FrameId) => { setSelected(id); void action(s => acknowledgeFrame(s,id)); };
   return <section className="v10b-locker" data-testid="v10b-locker">
@@ -177,7 +186,7 @@ export function EquipmentLocker(props: PanelProps) {
       <h2>{t('Racket locker','Шкаф ракеток')}</h2>
       <strong data-testid="v10b-point-balance" aria-live="polite" aria-label={t('Padel Points: ','Очки падела: ') + equipment.points}>{equipment.points} PP</strong>
     </div>
-    <Racket key={item} {...props} item={item} exchange/>
+    <Racket key={item} {...props} item={item} exchange={!permanent}/>
     {equipment.owned.length > 1 && <ul className="v10b-frame-strip">
       {equipment.owned.map(id => <li key={id}>
         <button type="button" aria-pressed={item === id} onClick={() => select(id)}>
@@ -188,25 +197,29 @@ export function EquipmentLocker(props: PanelProps) {
       </li>)}
     </ul>}
     <CaseInbox {...props}/>
+    {permanent&&<p data-testid="permanent-guarantee" className="text-xs">{t('At most','Не более')} {GUARANTEE} {t('eligible rare-model openings per missing rare model;','подходящих открытий на недостающую редкую модель;')} {TOUR_GUARANTEE} {t('Tour-class openings per missing Tour model. Club cases grant missing club models first. Once Tour is complete, those cases help finish the rare collection.','открытия кейсов класса тура на недостающую модель этого класса. Клубные кейсы сначала дают недостающие клубные модели. После сбора класса тура его кейсы помогают завершить редкую коллекцию.')}</p>}
+    {progress&&equipment.cases.length>0&&<p className="text-xs" data-testid="permanent-progress">{targets.some(id=>!isTourFrame(id))&&<>{t('Next new rare within','Следующая новая редкая модель не позднее чем за')} {GUARANTEE-progress.rareMisses} {t('eligible openings.','подходящих открытия.')}</>} {targets.some(isTourFrame)&&<>{t('Next new Tour model within','Следующая новая модель класса тура не позднее чем за')} {TOUR_GUARANTEE-progress.tourMisses} {t('Tour openings.','открытия класса тура.')}</>}</p>}
+
     {(equipment.cases.length > 0 || equipment.points > 0) && <details className="v10b-inbox">
       <summary>{t('Padel Points exchange','Обмен за очки падела')}</summary>
-      <p>{t('Identical rackets you already own and voluntary trade-ins earn PP.','Дубликаты ракеток в экипировке и добровольный обмен приносят PP.')}</p>
-      {sportFirst&&poolComplete?<p data-testid="sport-first-save-pp">{t('All models in this pool are owned. Save PP for future equipment.','Все модели этого пула уже получены. Сохраните PP для будущей экипировки.')}</p>:<>
+      <p>{permanent?t('Unique rackets stay forever. Sporting cases may grant PP independently; duplicates pay earned Cash.','Уникальные ракетки остаются навсегда. Спортивные кейсы могут независимо дать PP, дубликаты приносят деньги.'):t('Identical rackets you already own and voluntary trade-ins earn PP.','Дубликаты ракеток в экипировке и добровольный обмен приносят PP.')}</p>
+      {permanent? <p className="text-xs">{t('Save PP for known models. No random PP purchases.','Копите PP для известных моделей. Случайных покупок за PP нет.')}</p>:sportFirst&&poolComplete?<p data-testid="sport-first-save-pp">{t('All models in this pool are owned. Save PP for future equipment.','Все модели этого пула уже получены. Сохраните PP для будущей экипировки.')}</p>:<>
       <p><strong>{poolName(pool,t)} · {CASE_POINT_PRICE} PP</strong></p>
-      <button className={control} disabled={!active || equipment.points < CASE_POINT_PRICE}
+      <button className={control} disabled={!active || !randomQuote.allowed}
         onClick={() => action(s => buyPointCase(s,equipment.revision,pool))}>{t('Get and open case','Получить и открыть кейс')}</button>
+      {!randomQuote.allowed&&<p className="text-xs" data-testid="pp-random-block">{reason(randomQuote.reason)}</p>}
       <PoolDetails pool={pool} t={t}/></>}
       {sportFirst&&equipment.research&&targets.length>0&&<div className="border-t border-black/10 py-2" data-testid="sport-first-targets">
         <strong>{t('Choose a missing rare racket','Выберите недостающую редкую ракетку')}</strong>
-        {state.cleared<2?<p className="text-xs">{t('Unlock after the regional title.','Откроется после регионального титула.')}</p>:targets.map(id=><button key={id} type="button" className={control} data-testid={'sport-first-target-'+id} disabled={!active||Boolean(state.draft)||equipment.points<equipment.research!.targetPrice} onClick={()=>action(s=>buyKnownTarget(s,id,equipment.revision))}>{translated(t,FRAMES[id].name)} · {equipment.research!.targetPrice} PP</button>)}
-        <p className="text-xs">{t('Rare rackets stay in your kit.','Редкие ракетки остаются в экипировке.')}</p>
+        {targets.map(id=>{const q=pointPurchaseEligibility(state,equipment.revision,{item:id});return <div key={id}><button type="button" className={control} data-testid={'sport-first-target-'+id} disabled={!active||!q.allowed} onClick={()=>action(s=>buyKnownTarget(s,id,equipment.revision))}>{translated(t,FRAMES[id].name)} · {q.price} PP</button>{!q.allowed&&<p className="text-xs" data-testid={'pp-target-block-'+id}>{reason(q.reason)}</p>}</div>})}
+        <p className="text-xs">{permanent?t('All unique models stay in your collection.','Все уникальные модели остаются в коллекции.'):t('Rare rackets stay in your kit.','Редкие ракетки остаются в экипировке.')}</p>
       </div>}
       {bought && <CaseCard key={bought.id} {...props} entry={bought}/>}
     </details>}
     {state.world?.functional&&!sportFirst&&<details className="v10b-inbox" data-testid="v10f-gear-guide">
       <summary>{t('Find a racket','Как получить ракетку')}</summary>
       <p className="text-xs">{t('Known models have fixed sporting profiles. Earn cases, use the existing PP exchange, or buy Copper Sparrow with earned Cash. Random cases never guarantee a specific model.','У моделей фиксированные спортивные профили. Зарабатывайте кейсы, используйте обмен PP или купите Медного воробья за заработанные деньги. Случайный кейс не гарантирует конкретную модель.')}</p>
-      {Object.keys(FRAMES).filter(id=>!equipment.owned.includes(id as FrameId)).map(id=>{const item=id as FrameId,a=equipmentAccess(state,item);return <div key={id} className="border-t border-black/10 py-2" data-testid={'v10f-access-'+id}>
+      {ids.filter(id=>!equipment.owned.includes(id as FrameId)).map(id=>{const item=id as FrameId,a=equipmentAccess(state,item);return <div key={id} className="border-t border-black/10 py-2" data-testid={'v10f-access-'+id}>
         <strong>{translated(t,FRAMES[item].name)}</strong> · <small>{translated(t,FRAMES[item].use)}</small>
         <p className="text-xs">{a.deterministic?t('Fixed Cash purchase in Shop','Фиксированная покупка в магазине'): (a.unopened?t('Eligible unopened cases: ','Подходящие неоткрытые кейсы: ')+a.unopened+' · ':'')+(a.poolOdds?t('Current PP case chance: ','Шанс в текущем кейсе PP: ')+a.poolOdds+'%':t('Not in current PP pool','Нет в текущем пуле PP'))}</p>
         {!a.deterministic&&state.cleared<2&&a.poolOdds===0&&a.laterOdds>0&&<p className="text-xs">{t('After the Northglass title: ','После титула Северного стекла: ')}{a.laterOdds}% {t('in Circuit cases.','в кейсах тура.')}</p>}
@@ -215,11 +228,11 @@ export function EquipmentLocker(props: PanelProps) {
       </div>})}
     </details>}
     <details className="v10b-inbox">
-      <summary>{t('Discovered rackets','Коллекция моделей')} · {equipment.discovered.length}/{Object.keys(FRAMES).length}</summary>
+      <summary>{t('Discovered rackets','Коллекция моделей')} · {equipment.discovered.length}/{ids.length}</summary>
       <ul className="v10b-collection">
         {equipment.discovered.map(id => <li key={id}><FrameArt item={id}/><span>{translated(t, FRAMES[id].name)}</span>
           {!equipment.owned.includes(id) && <small>{t('Traded','Обменяна')}</small>}</li>)}
-        {Object.keys(FRAMES).filter(id => !equipment.discovered.includes(id as FrameId)).map(id => <li key={id}><LockKeyhole size={16} aria-hidden="true"/><span>{t('Undiscovered model','Неизвестная модель')}</span></li>)}
+        {ids.filter(id => !equipment.discovered.includes(id as FrameId)).map(id => <li key={id}><LockKeyhole size={16} aria-hidden="true"/><span>{t('Undiscovered model','Неизвестная модель')}</span></li>)}
       </ul>
     </details>
   </section>;

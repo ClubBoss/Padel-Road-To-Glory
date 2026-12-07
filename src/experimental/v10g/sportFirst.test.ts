@@ -5,7 +5,7 @@ import {advanceDelta,buyDeltaGear,buyHomeTrainingEquipment,canPlayChampion,creat
 import {initializeFunctionalWorld} from '../v10d/career';
 import {initializeDevelopment,startHomeProgram} from '../v10c/development';
 import {initializeEquipment,openEquipmentCase,equipFrame,tradeValue,buyKnownTarget} from '../v10b/rewards';
-import {FRAMES,type FrameId} from '../v10b/catalog';
+import {FRAMES,type FrameId,LEGACY_FRAME_IDS} from '../v10b/catalog';
 import {deserializeDelta,serializeDelta} from '../w19/deltaStorage';
 import {getRivalProfile} from '../../core/match/rivalProfiles';
 
@@ -62,7 +62,7 @@ describe('sport-first fresh career',()=>{
    const axis=(['power','agility','control'] as const).reduce((a,b)=>s.athlete.axes[a]<=s.athlete.axes[b]?a:b);
    s=improveDeltaAxis(s,axis);
    if(i%4===0)s=collectDelta(advanceDelta(startDeltaStudy(startHomeProgram(s,axis,true)),s.clockMs+300000));
-   const missing=(Object.keys(FRAMES) as FrameId[]).find(id=>FRAMES[id].rarity==='rare'&&!s.equipment!.owned.includes(id));
+   const missing=(LEGACY_FRAME_IDS as FrameId[]).find(id=>FRAMES[id].rarity==='rare'&&!s.equipment!.owned.includes(id));
    if(missing&&s.cleared>=2&&s.equipment!.points>=52){
     const before=s,rev=s.equipment!.revision;s=buyKnownTarget(s,missing,rev);
     expect(s.equipment!.owned).toContain(missing);

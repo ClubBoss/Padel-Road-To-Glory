@@ -7,7 +7,7 @@ import {createSportFirst} from '../src/experimental/v10g/sportFirst';
 import {initializeFunctionalWorld} from '../src/experimental/v10d/career';
 import {initializeDevelopment,startHomeProgram} from '../src/experimental/v10c/development';
 import {initializeEquipment,openEquipmentCase,equipFrame,buyKnownTarget} from '../src/experimental/v10b/rewards';
-import {FRAMES} from '../src/experimental/v10b/catalog';
+import {FRAMES,LEGACY_FRAME_IDS} from '../src/experimental/v10b/catalog';
 import {advanceDelta,collectDelta,canPlayChampion,createDelta,deltaRival,deltaEliteUnlocked,deltaTourAllowedPlans,improveDeltaAxis,prepareDeltaMatch,settleDeltaMatch,startDeltaTour,startDeltaStudy,incomeCapacity} from '../src/experimental/w19/deltaEngine';
 import {getRivalProfile} from '../src/core/match/rivalProfiles';
 import {serializeDelta,deserializeDelta} from '../src/experimental/w19/deltaStorage';
@@ -40,7 +40,7 @@ for(let n=0;n<18&&(!targetFixture||!late);n++){
   const preferred=[...s.equipment.owned].sort((a,b)=>FRAMES[b].axes[axis]-FRAMES[a].axes[axis])[0];
   s=equipFrame(s,preferred);
   assert.ok(deserializeDelta(serializeDelta(s)));
-  const missing=Object.keys(FRAMES).find(id=>FRAMES[id].rarity==='rare'&&!s.equipment.owned.includes(id));
+  const missing=LEGACY_FRAME_IDS.find(id=>FRAMES[id].rarity==='rare'&&!s.equipment.owned.includes(id));
   if(!targetFixture&&s.cleared>=2&&missing&&s.equipment.points>=52){targetFixture=s;targetId=missing;}
   if(!late&&s.tour?.eliteCompleted?.styles)late=s;
   if(targetFixture&&late)break;

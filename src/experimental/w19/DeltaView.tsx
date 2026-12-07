@@ -79,9 +79,9 @@ const SCENARIOS = [
   'Qualitative unlock', 'Partner and story', 'Simulated 8h return', 'Carbon workshop', 'Arena invitations',
 ] as const;
 
-function initial(key: string, { mode, preparation, earned, reveal, equipment, importFoundation, development, importPR41, world, importPR42, product, importPR43, functional, importPR44, sportFirst }: ReturnType<typeof careerVariant>) {
+function initial(key: string, { mode, preparation, earned, reveal, equipment, importFoundation, development, importPR41, world, importPR42, product, importPR43, functional, importPR44, sportFirst, sportRewards }: ReturnType<typeof careerVariant>) {
   const fresh = () => {
-    if(sportFirst)return createSportFirst(Date.now());
+    if(sportFirst)return createSportFirst(Date.now(),sportRewards);
     const start = createDelta(Date.now());
     const s = mode ? enableLoot(start, mode) : start;
     return functional ? initializeFunctionalWorld(initializeDevelopment(initializeEquipment(s))) : product ? initializeIntegratedWorld(initializeDevelopment(initializeEquipment(s))) : world ? initializeCareerWorld(initializeDevelopment(initializeEquipment(s))) : development ? initializeDevelopment(initializeEquipment(s)) : equipment ? initializeEquipment(s) : earned ? enableEarnedFrames(s,reveal) : s;
@@ -90,7 +90,7 @@ function initial(key: string, { mode, preparation, earned, reveal, equipment, im
     const raw = localStorage.getItem(key);
     if (raw) {
       const saved = mode ? deserializeLoot(raw, mode) : deserializeDelta(raw);
-      if (saved && Boolean(saved.eliteCalibration)===sportFirst && (!sportFirst || saved.equipment?.research?.protectRare===true) && (preparation || saved.queuedReviews === undefined) &&
+      if (saved && Boolean(saved.eliteCalibration)===sportFirst && Boolean(saved.equipment?.rewardPolicy)===sportRewards && (!sportFirst || saved.equipment?.research?.protectRare===true) && (preparation || saved.queuedReviews === undefined) &&
           (equipment ? saved.equipment !== undefined && Boolean(saved.development) === development && Boolean(saved.world) === world && Boolean(saved.world?.integrated) === product && Boolean(saved.world?.functional)===functional : !saved.equipment && validEarnedFrames(saved,earned ? reveal : undefined))) {
         return { state: saved, error: '', raw };
       }
@@ -157,7 +157,7 @@ function scenario(index: number, now: number): DeltaState {
 }
 export function DeltaView({ onBack, playerEntry = false }: { onBack: () => void; playerEntry?: boolean }) {
   const [variant] = useState(() => careerVariant(playerEntry ? window.location.search : ''));
-  const { integrated, guided, mode, preparation, v9a, earned, visual, challenger, homeproof, equipment, development, world, product, functional, sportFirst } = variant;
+  const { integrated, guided, mode, preparation, v9a, earned, visual, challenger, homeproof, equipment, development, world, product, functional, sportFirst, sportRewards } = variant;
   const IdentityPanel = visual ? 'details' : 'div';
   const IdentityLabel = visual ? 'summary' : 'strong';
   const primary = visual ? button + ' sunny-primary' : primaryButton;
@@ -298,7 +298,7 @@ export function DeltaView({ onBack, playerEntry = false }: { onBack: () => void;
     if (next.equipment && old.equipment && next.equipment !== old.equipment) {
       const revealed = next.equipment.cases.find(entry => entry.receipt &&
         !old.equipment?.cases.some(previous => previous.id === entry.id && previous.receipt));
-      if (revealed?.receipt) soundFx.playTone(FRAMES[revealed.receipt.item].rarity === 'rare' ? 'level_up' : 'chime');
+      if (revealed?.receipt) soundFx.playTone(FRAMES[revealed.receipt.item].rarity === 'rare' && !revealed.receipt.duplicate ? 'level_up' : 'chime');
       else if (next.equipment.equipped !== old.equipment.equipped) soundFx.playTone('chime');
     }
     if (current.current.pending && next.gearLevel > current.current.gearLevel && !next.pending) soundFx.playTone('level_up');
@@ -460,7 +460,8 @@ export function DeltaView({ onBack, playerEntry = false }: { onBack: () => void;
   const recent = state.last;
   const comebackRival = recent ? profileFor(recent.match.opponentName, recent.rivalAxes) : undefined;
   const comeback = recent?.match.winner === 'opponent_pair' && comebackRival ? defeatEvidence(recent.match, comebackRival) : undefined;
-  const focusAxis = comeback?.focus ?? 'control';
+  const recommendedAxis = comeback?.focus ?? 'control';
+  const focusAxis = sportRewards && state.athlete.axes[recommendedAxis]>=30 ? [...DELTA_AXES].sort((a,b)=>state.athlete.axes[a]-state.athlete.axes[b])[0]! : recommendedAxis;
   const drillReady = !development && state.cleared > 0 && !state.training && !state.preparedAxis && !state.draft;
   const nextPreparation = functional&&state.development ? (state.development.home||state.development.coach?t('Training already underway. You can play now.','Тренировка уже идёт. Можно играть сейчас.'):t('Try free targeted practice or review, or play again now.','Выберите бесплатную тренировку или разбор либо играйте снова.')) : drillReady ? t('Try a focused court drill.','Попробуйте целевую тренировку.')
     : state.preparedAxis ? t('Your next-set boost is ready.','Бонус к следующему сету готов.')
@@ -901,7 +902,7 @@ export function DeltaView({ onBack, playerEntry = false }: { onBack: () => void;
         <strong className={functional?"font-bold":"text-[#F7D496]"}>{t('Prepare your comeback','Подготовка к реваншу')} · {recent.match.opponentName}</strong>
         <p className="text-xs">{t('Suggested focus','Рекомендуемый акцент')}: {axisName(focusAxis)} </p>
         <p className="text-xs">{nextPreparation}</p>
-        {functional&&state.development&&<button type="button" data-testid="v10f-comeback-train" className={button} disabled={!active||Boolean(state.draft||state.development.home||state.development.coach||state.training)||state.athlete.axes[focusAxis]>=30} onClick={()=>action(s=>startHomeProgram(s,focusAxis))}>{t('Free targeted practice','Бесплатная целевая тренировка')} · {axisName(focusAxis)} +{homeEffort(state,focusAxis)} / 60s</button>}
+        {functional&&state.development&&<button type="button" data-testid="v10f-comeback-train" className={button} disabled={!active||Boolean(state.draft||state.development.home||state.development.coach||state.training)||state.athlete.axes[focusAxis]>=30} onClick={()=>action(s=>startHomeProgram(s,focusAxis,sportRewards))}>{t('Free targeted practice','Бесплатная целевая тренировка')} · {axisName(focusAxis)} +{homeEffort(state,focusAxis)*(sportRewards?5:1)} / {sportRewards?t('5 min','5 мин'):'60s'}</button>}
         {drillReady ? <button type="button" data-testid="delta-comeback-drill" className={button} disabled={!active || Boolean(state.draft)}
           onClick={() => action(s => startDeltaTraining(s,focusAxis))}>{t('Start focused drill','Начать целевую тренировку')} · +24 XP / +0.8 {axisName(focusAxis)}</button> :
           !state.study && <button type="button" data-testid="delta-comeback-review" className={button} disabled={!active}

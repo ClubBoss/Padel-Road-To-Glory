@@ -2,8 +2,8 @@ import { isFrame, type FrameId, type PoolId } from './catalog';
 import type { EquipmentCase } from './rewards';
 
 // Stable append-only dictionaries. Preserve explicit outcomes; never infer receipt points.
-const pools=['club-1','circuit-1','title-1'] as const satisfies readonly PoolId[];
-const frames=['borrowed','sparrow','club-touch','club-drive','club-blend','placement','overhead','kingfisher'] as const satisfies readonly FrameId[];
+const pools:readonly PoolId[]=['club-1','circuit-1','title-1'];
+const frames:readonly FrameId[]=['borrowed','sparrow','club-touch','club-drive','club-blend','placement','overhead','kingfisher'];
 export type PackedCase = [string | number,number,number | null,number | null,number | null,number | null];
 export function packCases(cases: readonly EquipmentCase[]): PackedCase[] {
   return cases.map(c=>[c.id.startsWith('pp:')?Number(c.id.slice(3)):c.id,pools.indexOf(c.pool),

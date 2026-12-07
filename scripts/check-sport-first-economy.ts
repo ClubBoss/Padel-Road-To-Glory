@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import {initializeFunctionalWorld} from '../src/experimental/v10d/career';
 import {initializeEquipment,openEquipmentCase,buyPointCase,availablePool,equipFrame,buyBasicFrame,enableFrameTuningResearch} from '../src/experimental/v10b/rewards';
-import {FRAMES,CASE_POINT_PRICE,type FrameId} from '../src/experimental/v10b/catalog';
+import {FRAMES,CASE_POINT_PRICE,type FrameId,LEGACY_FRAME_IDS} from '../src/experimental/v10b/catalog';
 import {enableArchitectureResearch} from '../src/experimental/v10b/architectureResearch';
 import {initializeDevelopment,startHomeProgram,startCoach} from '../src/experimental/v10c/development';
 import {suggestDevelopmentAxis} from '../src/experimental/v10c/developmentResearch';
@@ -104,7 +104,7 @@ for(const engagement of ['low','ordinary','optimized'] as const){
    if(deltaEliteUnlocked(s)&&!eligible)eligible=m+1;
    if(s.tour?.eliteCompleted?.styles&&!elite)elite=m+1;
    for(const c of s.equipment!.cases.filter(c=>!c.receipt)){s=openEquipmentCase(s,c.id);caseOpens++;assert.equal(openEquipmentCase(s,c.id),s);}
-   if(!Object.keys(FRAMES).filter(id=>id!=='borrowed'&&id!=='sparrow').every(id=>s.equipment!.owned.includes(id as FrameId))&&s.equipment!.points>=CASE_POINT_PRICE){const b=s;s=buyPointCase(s,s.equipment!.revision,availablePool(s));caseBuys+=Number(b!==s);}
+   if(!LEGACY_FRAME_IDS.filter(id=>id!=='borrowed'&&id!=='sparrow').every(id=>s.equipment!.owned.includes(id as FrameId))&&s.equipment!.points>=CASE_POINT_PRICE){const b=s;s=buyPointCase(s,s.equipment!.revision,availablePool(s));caseBuys+=Number(b!==s);}
    if(s.equipment!.owned.some(id=>id!=='borrowed')&&!firstUseful)firstUseful=m+1;
    if(s.equipment!.owned.includes(desired)&&!firstDesired)firstDesired=m+1;
    if(m%(engagement==='low'?3:engagement==='ordinary'?2:1)===0){const b=s;s=improveDeltaAxis(s,axis);xpActions+=Number(s!==b);}

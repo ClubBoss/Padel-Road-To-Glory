@@ -26,10 +26,16 @@ export const FRAMES = {
     axes: { power: 1.2, agility: -0.5, control: -0.35 }, rarity: 'rare', value: 27, visual: 'heavy_power' },
   kingfisher: { name: ['Tidal Kingfisher', 'Прибрежный зимородок'], use: ['Cover the glass and recover for the next ball', 'Защищайтесь у стекла и успевайте к следующему мячу'],
     axes: { power: -0.55, agility: 1.35, control: -0.2 }, rarity: 'rare', value: 25, visual: 'balanced_hybrid' },
+  'tour-touch': { name: ['Tour Precision','Тур Точность'], use: ['Tour class: deep placement and control','Класс тура: глубина и контроль'], axes: { power: -0.45, agility: 0.6, control: 2.5 }, rarity: 'rare', value: 27, visual: 'light_control' },
+  'tour-drive': { name: ['Tour Striker','Тур Атака'], use: ['Tour class: decisive overhead finishing','Класс тура: завершение сверху'], axes: { power: 2.6, agility: -0.35, control: -0.2 }, rarity: 'rare', value: 27, visual: 'heavy_power' },
 } as const satisfies Record<string, Frame>;
 
 export type FrameId = keyof typeof FRAMES;
 export const isFrame = (id: unknown): id is FrameId => typeof id === 'string' && Object.hasOwn(FRAMES, id);
+export const TOUR_FRAMES = ['tour-touch','tour-drive'] as const;
+export const isTourFrame = (id: unknown): id is typeof TOUR_FRAMES[number] => TOUR_FRAMES.some(x=>x===id);
+export const LEGACY_FRAME_IDS = (Object.keys(FRAMES) as FrameId[]).filter(id=>!isTourFrame(id));
+export const frameIds = (permanent: boolean):FrameId[] => permanent ? [...LEGACY_FRAME_IDS,...TOUR_FRAMES] : LEGACY_FRAME_IDS;
 export const BASIC_CASH_CENTS = 1800;
 
 // Immutable V1 draws. Future tuning must add a pool ID rather than editing a queued case.
@@ -37,6 +43,7 @@ export const CASE_POOLS = {
   'club-1': [['club-touch', 32], ['club-drive', 32], ['club-blend', 36]],
   'circuit-1': [['club-touch', 20], ['club-drive', 20], ['club-blend', 20], ['placement', 14], ['overhead', 14], ['kingfisher', 12]],
   'title-1': [['placement', 34], ['overhead', 34], ['kingfisher', 32]],
+  'tour-1': [['placement', 27], ['overhead', 27], ['kingfisher', 26], ['tour-touch', 10], ['tour-drive', 10]],
 } as const satisfies Record<string, ReadonlyArray<readonly [FrameId, number]>>;
 
 export type PoolId = keyof typeof CASE_POOLS;

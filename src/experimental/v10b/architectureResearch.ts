@@ -19,9 +19,9 @@ export const FIT_CASH=FIT_LEVELS.map((level,i)=>cumulative(level)-cumulative(FIT
 export const FIT_PP=[26,52,76] as const;
 export const ROLES:readonly FrameRole[]=['attack','mobility','placement','all-court'];
 export function frameRole(item:FrameId):FrameRole {
-  if(item==='overhead'||item==='club-drive')return 'attack';
+  if(item==='overhead'||item==='club-drive'||item==='tour-drive')return 'attack';
   if(item==='kingfisher'||item==='sparrow')return 'mobility';
-  if(item==='placement'||item==='club-touch')return 'placement';
+  if(item==='placement'||item==='club-touch'||item==='tour-touch')return 'placement';
   return 'all-court';
 }
 const keyFor=(a:ArchitectureResearch,item:FrameId)=>a.kind==='individual'?item:frameRole(item);

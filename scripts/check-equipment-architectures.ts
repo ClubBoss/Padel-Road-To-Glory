@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import {initializeFunctionalWorld} from '../src/experimental/v10d/career';
 import {initializeEquipment,openEquipmentCase,buyPointCase,availablePool,equipFrame,buyBasicFrame,enableFrameTuningResearch,validEquipment} from '../src/experimental/v10b/rewards';
-import {CASE_POINT_PRICE,FRAMES,type FrameId} from '../src/experimental/v10b/catalog';
+import {CASE_POINT_PRICE,FRAMES,type FrameId,LEGACY_FRAME_IDS} from '../src/experimental/v10b/catalog';
 import {enableArchitectureResearch,buyResearchFit,researchFitQuote,remainingFitSteps,fitRank,architectureSpend,frameRole,FIT_CASH,type GearArchitecture} from '../src/experimental/v10b/architectureResearch';
 import {suggestDevelopmentAxis} from '../src/experimental/v10c/developmentResearch';
 import {initializeDevelopment,startHomeProgram,startCoach} from '../src/experimental/v10c/development';
@@ -32,7 +32,7 @@ const equippedFor=(s:DeltaState,focus:PrimaryAxisId)=>[...s.equipment!.owned].so
  const x=effectiveAxes(equipFrame(s,a))[focus],y=effectiveAxes(equipFrame(s,b))[focus];
  return y-x||Number(b===s.equipment!.equipped)-Number(a===s.equipment!.equipped);
 })[0]!;
-const collected=(s:DeltaState)=>Object.keys(FRAMES).every(id=>s.equipment!.owned.includes(id as FrameId));
+const collected=(s:DeltaState)=>LEGACY_FRAME_IDS.every(id=>s.equipment!.owned.includes(id as FrameId));
 function matchSetup(s:DeltaState,m:number,focus:PrimaryAxisId,adaptive:boolean){
  const champion=canPlayChampion(s);
  const event:DeltaArenaEvent|undefined=champion&&s.cleared===4?(s.tour?.active?cups.find(e=>!s.tour!.active!.rounds.some(r=>r.event===e)):cups.find(e=>!s.arenaMedals?.includes(e))??cups[m%3]):undefined;
@@ -175,7 +175,7 @@ for(const policy of ['power','agility','control','hybrid'] as const)for(let n=0;
    assert.equal(openEquipmentCase(s,c.id),s);
   }
   // Rational completionist policy: never buy a case solely to receive another duplicate.
-  const poolComplete=Object.keys(FRAMES).filter(id=>id!=='borrowed'&&id!=='sparrow').every(id=>s.equipment!.owned.includes(id as FrameId));
+  const poolComplete=LEGACY_FRAME_IDS.filter(id=>id!=='borrowed'&&id!=='sparrow').every(id=>s.equipment!.owned.includes(id as FrameId));
   if(!poolComplete&&s.equipment!.points>=CASE_POINT_PRICE){
    const before=s;s=buyPointCase(s,s.equipment!.revision,availablePool(s));
    if(s!==before){caseBuys++;duplicatePP+=s.equipment!.points-before.equipment!.points+CASE_POINT_PRICE;}
