@@ -1,3 +1,4 @@
+import { validAthleteKit, validKitSnapshot } from '../v10h/athleteKit';
 import { validCareerWorld } from '../v10d/career';
 import { FRONTIERS } from '../w181/idleBattlerEngine';
 import { validDevelopment } from '../v10c/development';
@@ -9,7 +10,7 @@ import { PARTNERS_CATALOG } from '../../content/catalogs/gameCatalog';
 import { computeChecksum, validateAthleteState } from '../../adapters/storage/saveStorage';
 import { MAX_SAFE_LEDGER_CENTS } from '../../core/economy/ledger';
 import { validRecordedMatch } from '../../core/match/recordedMatchValidation';
-import { DELTA_ARENA_EVENTS, deltaArenaRival, DELTA_AXES, DELTA_EDITIONS, DELTA_PERKS, DELTA_PLANS, DELTA_TIER_MAX, DELTA_REVIEW_BATCH, DELTA_TOUR_FORMATS, canPlayChampion, deltaChapterCount, deltaCupObjective, deltaEliteUnlocked, deltaFrontier, deltaRival, deltaTourFeatured, deltaTourUnlocked, gearCost, gearLimit, incomeCapacity, type DeltaState } from './deltaEngine';
+import { DELTA_ARENA_EVENTS, deltaArenaRival, DELTA_AXES, DELTA_EDITIONS, DELTA_PERKS, DELTA_PLANS, DELTA_TIER_MAX, DELTA_REVIEW_BATCH, DELTA_TOUR_FORMATS, canPlayChampion, deltaChapterCount, deltaCupObjective, deltaEliteUnlocked, deltaFrontier, deltaRival, effectiveAxes, deltaTourFeatured, deltaTourUnlocked, gearCost, gearLimit, incomeCapacity, type DeltaState } from './deltaEngine';
 export const DELTA_SAVE_KEY = 'padel_road_to_glory_experiment_delta_v1';
 export function serializeDelta(state: DeltaState): string {
   let payload = JSON.stringify(state);
@@ -166,6 +167,9 @@ export function deserializeDelta(raw: string): DeltaState | null {
       }
     }
     if (s.equipment !== undefined && !validEquipment(s)) return null;
+    if(!validAthleteKit(s))return null;
+    if(s.last&&!validKitSnapshot(s,s.last.kitLoadout,s.matchSeq,false))return null;
+    if(s.draft&&(!validKitSnapshot(s,s.draft.kitLoadout,s.matchSeq+1,true)||s.athleteKit&&DELTA_AXES.some(a=>s.draft!.athleteAxes[a]!==effectiveAxes(s)[a])))return null;
     if (s.eliteCalibration !== undefined && (s.eliteCalibration !== 'sport-first-v1' || !s.world?.functional || s.equipment?.architecture?.kind !== 'fixed')) return null;
     if (s.sportResearch !== undefined && (s.sportResearch !== 'durable-arena' || !s.world?.functional)) return null;
     if (!validCareerWorld(s, [...FRONTIERS.flatMap(f => [f.champion.name, ...f.ordinaryRivals.map(r => r.name)]), ...DELTA_ARENA_EVENTS.map(e => deltaArenaRival(e).name)])) return null;

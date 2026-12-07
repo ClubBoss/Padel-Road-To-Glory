@@ -1,3 +1,4 @@
+import {accessory,awardAccessory} from '../v10h/athleteKit';
 import { equipmentAccess } from '../v10f/equipmentAccess';
 import { usesTitleSeries } from '../v10d/career';
 import { useLayoutEffect, useRef, useState } from 'react';
@@ -90,6 +91,7 @@ export function CaseCard({ state, action, active, t, entry, history = false }: P
   const [animate, setAnimate] = useState(false);
   const [compare, setCompare] = useState(false);
   const receipt = entry.receipt;
+  const extra=state.athleteKit&&entry.seq!==undefined?awardAccessory(state,entry.id):undefined;
   const item = receipt?.item;
   const permanent=Boolean(state.equipment!.rewardPolicy);
   const owned = item !== undefined && state.equipment!.owned.includes(item);
@@ -124,6 +126,7 @@ export function CaseCard({ state, action, active, t, entry, history = false }: P
         </p>}
       </div>
     </div>
+    {extra&&<p className="text-xs" data-testid="kit-reward-bonus">{receipt?t('Collected milestone bonus','Получена награда этапа'):t('Included milestone bonus','Дополнительная награда этапа')}: {translated(t,accessory(extra).name)}</p>}
     {!receipt && <>
       <div className="v10b-buttons">
         <button className={primary} disabled={!active} onClick={() => open(true)}>{t('Open case','Открыть кейс')}</button>
@@ -165,7 +168,7 @@ export function CaseInbox(props: PanelProps) {
   </details>;
 }
 
-export function EquipmentLocker(props: PanelProps) {
+export function EquipmentLocker(props: PanelProps & {storeOnly?:boolean}) {
   const { state, t, active, action } = props;
   const equipment = state.equipment!;
   const [selected, setSelected] = useState<FrameId>();
@@ -183,11 +186,11 @@ export function EquipmentLocker(props: PanelProps) {
   const select = (id: FrameId) => { setSelected(id); void action(s => acknowledgeFrame(s,id)); };
   return <section className="v10b-locker" data-testid="v10b-locker">
     <div className="v10b-locker-title">
-      <h2>{t('Racket locker','Шкаф ракеток')}</h2>
+      <h2>{props.storeOnly?t('Sporting rewards & PP','Спортивные награды и PP'):t('Racket locker','Шкаф ракеток')}</h2>
       <strong data-testid="v10b-point-balance" aria-live="polite" aria-label={t('Padel Points: ','Очки падела: ') + equipment.points}>{equipment.points} PP</strong>
     </div>
-    <Racket key={item} {...props} item={item} exchange={!permanent}/>
-    {equipment.owned.length > 1 && <ul className="v10b-frame-strip">
+    {!props.storeOnly&&<Racket key={item} {...props} item={item} exchange={!permanent}/>}
+    {!props.storeOnly&&equipment.owned.length > 1 && <ul className="v10b-frame-strip">
       {equipment.owned.map(id => <li key={id}>
         <button type="button" aria-pressed={item === id} onClick={() => select(id)}>
           <FrameArt item={id}/><span>{translated(t, FRAMES[id].name)}</span>
@@ -227,14 +230,14 @@ export function EquipmentLocker(props: PanelProps) {
         {!a.deterministic&&<p className="text-xs">{a.ppReady?t('You can open a PP case now.','Доступен кейс за PP.'):a.canFund?t('Trade-ins could fund a case; keep useful rackets.','Обмен может оплатить кейс; сохраняйте полезные ракетки.'):t('Not enough PP for a case.','Недостаточно PP для кейса.')} {!a.futureSport&&!a.unopened&&!a.canFund&&t('Sporting cases exhausted; no guaranteed way back.','Спортивные кейсы исчерпаны; гарантированного возврата нет.')}</p>}
       </div>})}
     </details>}
-    <details className="v10b-inbox">
+    {!props.storeOnly&&<details className="v10b-inbox">
       <summary>{t('Discovered rackets','Коллекция моделей')} · {equipment.discovered.length}/{ids.length}</summary>
       <ul className="v10b-collection">
         {equipment.discovered.map(id => <li key={id}><FrameArt item={id}/><span>{translated(t, FRAMES[id].name)}</span>
           {!equipment.owned.includes(id) && <small>{t('Traded','Обменяна')}</small>}</li>)}
         {ids.filter(id => !equipment.discovered.includes(id as FrameId)).map(id => <li key={id}><LockKeyhole size={16} aria-hidden="true"/><span>{t('Undiscovered model','Неизвестная модель')}</span></li>)}
       </ul>
-    </details>
+    </details>}
   </section>;
 }
 

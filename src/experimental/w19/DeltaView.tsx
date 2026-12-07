@@ -1,4 +1,5 @@
 import { startHomeProgram, homeEffort } from '../v10c/development';
+import { AthleteKitPanel } from '../v10h/AthleteKitPanel';
 import { createSportFirst } from '../v10g/sportFirst';
 import { FunctionalStory } from '../v10f/FunctionalStory';
 import '../v10e/product.css';
@@ -79,9 +80,9 @@ const SCENARIOS = [
   'Qualitative unlock', 'Partner and story', 'Simulated 8h return', 'Carbon workshop', 'Arena invitations',
 ] as const;
 
-function initial(key: string, { mode, preparation, earned, reveal, equipment, importFoundation, development, importPR41, world, importPR42, product, importPR43, functional, importPR44, sportFirst, sportRewards }: ReturnType<typeof careerVariant>) {
+function initial(key: string, { mode, preparation, earned, reveal, equipment, importFoundation, development, importPR41, world, importPR42, product, importPR43, functional, importPR44, sportFirst, sportRewards, athleteKit }: ReturnType<typeof careerVariant>) {
   const fresh = () => {
-    if(sportFirst)return createSportFirst(Date.now(),sportRewards);
+    if(sportFirst)return createSportFirst(Date.now(),sportRewards,athleteKit);
     const start = createDelta(Date.now());
     const s = mode ? enableLoot(start, mode) : start;
     return functional ? initializeFunctionalWorld(initializeDevelopment(initializeEquipment(s))) : product ? initializeIntegratedWorld(initializeDevelopment(initializeEquipment(s))) : world ? initializeCareerWorld(initializeDevelopment(initializeEquipment(s))) : development ? initializeDevelopment(initializeEquipment(s)) : equipment ? initializeEquipment(s) : earned ? enableEarnedFrames(s,reveal) : s;
@@ -90,7 +91,7 @@ function initial(key: string, { mode, preparation, earned, reveal, equipment, im
     const raw = localStorage.getItem(key);
     if (raw) {
       const saved = mode ? deserializeLoot(raw, mode) : deserializeDelta(raw);
-      if (saved && Boolean(saved.eliteCalibration)===sportFirst && Boolean(saved.equipment?.rewardPolicy)===sportRewards && (!sportFirst || saved.equipment?.research?.protectRare===true) && (preparation || saved.queuedReviews === undefined) &&
+      if (saved && Boolean(saved.eliteCalibration)===sportFirst && Boolean(saved.equipment?.rewardPolicy)===sportRewards && Boolean(saved.athleteKit)===athleteKit && (!sportFirst || saved.equipment?.research?.protectRare===true) && (preparation || saved.queuedReviews === undefined) &&
           (equipment ? saved.equipment !== undefined && Boolean(saved.development) === development && Boolean(saved.world) === world && Boolean(saved.world?.integrated) === product && Boolean(saved.world?.functional)===functional : !saved.equipment && validEarnedFrames(saved,earned ? reveal : undefined))) {
         return { state: saved, error: '', raw };
       }
@@ -157,7 +158,7 @@ function scenario(index: number, now: number): DeltaState {
 }
 export function DeltaView({ onBack, playerEntry = false }: { onBack: () => void; playerEntry?: boolean }) {
   const [variant] = useState(() => careerVariant(playerEntry ? window.location.search : ''));
-  const { integrated, guided, mode, preparation, v9a, earned, visual, challenger, homeproof, equipment, development, world, product, functional, sportFirst, sportRewards } = variant;
+  const { integrated, guided, mode, preparation, v9a, earned, visual, challenger, homeproof, equipment, development, world, product, functional, sportFirst, sportRewards, athleteKit } = variant;
   const IdentityPanel = visual ? 'details' : 'div';
   const IdentityLabel = visual ? 'summary' : 'strong';
   const primary = visual ? button + ' sunny-primary' : primaryButton;
@@ -893,11 +894,11 @@ export function DeltaView({ onBack, playerEntry = false }: { onBack: () => void;
         onClick={() => action(improveDeltaHome, 'home')}>{housingCost(state) ? t('Improve home - ','Улучшить жильё - ') + money(housingCost(state)) : t('Home fully upgraded','Жильё улучшено до максимума')}</button>{purchaseStatus('home')}</>}
     </section>}
     {tab === 'athlete' && <section className={playerEntry ? "flex flex-col gap-3 sunny-athlete" : panel}>
-      <DeltaLocation product={product} clubIndex={Math.min(state.cleared,3)} art={'/assets/w13/' + venue + '-training.png'} venue={venue} drill={!state.draft ? state.training?.axis : undefined} title={state.athlete.athleteName}
+      {athleteKit?<div ref={kitRef} id="sunny-kit" tabIndex={-1}><AthleteKitPanel {...lockerProps}/></div>:<DeltaLocation product={product} clubIndex={Math.min(state.cleared,3)} art={'/assets/w13/' + venue + '-training.png'} venue={venue} drill={!state.draft ? state.training?.axis : undefined} title={state.athlete.athleteName}
         detail={state.training ? t('Court drill','Тренировка на корте') : t('Player development','Подготовка спортсмена')}
         kit={kit} pose={state.training && !state.draft ? state.training.axis === 'agility' ? 'run' : state.training.axis === 'power' ? 'ready' : 'swing' : 'ready'}
         racketStyle={appearance.racketStyle}
-        championShirt={(mode || equipment) && preview === null ? lootState(state)?.championShirt : undefined} />
+        championShirt={(mode || equipment) && preview === null ? lootState(state)?.championShirt : undefined} />}
       {comeback && recent && <div data-testid="delta-comeback-prep" className={functional?"rounded-lg padel-inset p-3 flex flex-col gap-2":"rounded-lg border border-[#e8a449]/45 bg-[#29251e] p-3 flex flex-col gap-2"}>
         <strong className={functional?"font-bold":"text-[#F7D496]"}>{t('Prepare your comeback','Подготовка к реваншу')} · {recent.match.opponentName}</strong>
         <p className="text-xs">{t('Suggested focus','Рекомендуемый акцент')}: {axisName(focusAxis)} </p>
@@ -917,7 +918,7 @@ export function DeltaView({ onBack, playerEntry = false }: { onBack: () => void;
         <button type="button" className={button} onClick={() => setTab('court')}>{t('Back to Court','На корт')}</button>
       </div>}
       {guided && product && <GuidedDevelopment visual={visual} state={state} active={active} russian={russian} action={action} focusKey={integrated ? variant.key + '_focus' : undefined} suggestedFocus={comeback?.focus} feedback={purchaseStatus('guided')} />}
-      {equipmentFrame && <div ref={kitRef} id="sunny-kit" tabIndex={-1}><EquipmentLocker {...lockerProps}/></div>}
+      {equipmentFrame && !athleteKit && <div ref={kitRef} id="sunny-kit" tabIndex={-1}><EquipmentLocker {...lockerProps}/></div>}
       {development && <button className={button} onClick={()=>setTab('home')}>{t('Targeted home training','Целевая домашняя тренировка')}</button>}
       {guided && !product && <GuidedDevelopment visual={visual} state={state} active={active} russian={russian} action={action} focusKey={integrated ? variant.key + '_focus' : undefined} suggestedFocus={comeback?.focus} feedback={purchaseStatus('guided')} />}
       {visual && !equipment && <div ref={kitRef} id="sunny-kit" tabIndex={-1}><VisualKit state={state} t={t} action={action} active={active}

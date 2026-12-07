@@ -1,3 +1,4 @@
+import { kitBonus, type AthleteKit } from '../v10h/athleteKit';
 import { careerPartnerEligible, recordCareerWorld, usesTitleSeries, type CareerWorld } from '../v10d/career';
 import { advanceDevelopment, HOME_EQUIPMENT_COST, type Development } from '../v10c/development';
 import { architectureBonus } from '../v10b/architectureResearch';
@@ -205,6 +206,7 @@ export interface DeltaReceipt {
   cashCents: number;
   xp: number;
   equipmentFrame?: FrameId;
+  kitLoadout?: AthleteKit['active'];
   advanced: boolean;
   arenaEvent?: DeltaArenaEvent;
   arenaMastered?: boolean;
@@ -215,6 +217,7 @@ interface DeltaEncounter {
   seq: number;
   frontierIndex: number;
   equipmentFrame?: FrameId;
+  kitLoadout?: AthleteKit['active'];
   arenaEvent?: DeltaArenaEvent;
   arenaElite?: true;
   arenaObjectiveVersion?: DeltaArenaObjectiveVersion;
@@ -249,6 +252,7 @@ export interface DeltaState {
   xp: number;
   gearLevel: number;
   equipment?: EquipmentProgress;
+  athleteKit?: AthleteKit;
   sportResearch?: 'durable-arena';
   eliteCalibration?: EliteCalibration;
   development?: Development;
@@ -340,6 +344,7 @@ export function effectiveAxes(s: DeltaState, mode: DeltaModifierMode = 'additive
   if (s.clubFrame && (!edition || edition === 'original')) {
     for (const axis of DELTA_AXES) bonus[axis] += CLUB_FRAMES[s.clubFrame].axes[axis];
   }
+  if(s.athleteKit){const kit=kitBonus(s);for(const axis of DELTA_AXES)bonus[axis]+=kit[axis];}
   if (prepared) bonus[prepared] += 0.8;
   if (mode === 'percentage') {
     // Same investments, alternative bounded 25% projection for experiments only.
@@ -652,6 +657,7 @@ function encounterSnapshot(s: DeltaState, champion: boolean, mode: DeltaModifier
   const encounter: DeltaEncounter = {
     seq: s.matchSeq + 1, frontierIndex: f.index, champion,
     ...(s.equipment ? { equipmentFrame: s.equipment.equipped } : {}),
+    ...(s.athleteKit?{kitLoadout:{...s.athleteKit.active}}:{}),
     ...(arenaEvent ? { arenaEvent, arenaObjectiveVersion: DELTA_ARENA_OBJECTIVE_VERSION, ...(elite ? { arenaElite: true as const } : {}) } : {}),
     partnerId: athlete.selectedPartnerId, rivalName: rival.name,
     rivalAxes: { ...rival.axes }, athleteAxes: axes,
@@ -694,7 +700,7 @@ function settleEncounter(s: DeltaState, e: DeltaEncounter, match: PracticeMatch)
     ...(s.preparedAxis ? { preparedAxis: undefined } : {}),
     athlete: { ...paid.athlete, perkMastery, partnerChemistry: { ...paid.athlete.partnerChemistry, [partnerId]: Math.min(100, chemistry + (e.champion ? 4 : 2)) },
       story: recordPairProgress(paid.athlete.story, partnerId, 'match', won) },
-    last: { match, rivalAxes: e.rivalAxes, athleteAxes: e.athleteAxes, champion: e.champion, cashCents, xp, advanced, ...(equipmentFrame ? { equipmentFrame } : {}), ...(e.arenaEvent ? { arenaEvent: e.arenaEvent, ...(e.arenaObjectiveVersion !== undefined ? { arenaObjectiveVersion: e.arenaObjectiveVersion } : {}) } : {}), ...(mastered ? { arenaMastered: true } : {}), ...(e.arenaElite ? { arenaElite: true } : {}) },
+    last: { match, rivalAxes: e.rivalAxes, athleteAxes: e.athleteAxes, champion: e.champion, cashCents, xp, advanced, ...(equipmentFrame ? { equipmentFrame } : {}), ...(e.kitLoadout?{kitLoadout:e.kitLoadout}:{}), ...(e.arenaEvent ? { arenaEvent: e.arenaEvent, ...(e.arenaObjectiveVersion !== undefined ? { arenaObjectiveVersion: e.arenaObjectiveVersion } : {}) } : {}), ...(mastered ? { arenaMastered: true } : {}), ...(e.arenaElite ? { arenaElite: true } : {}) },
   };
   return attachEquipmentReward(s, settled);
 }

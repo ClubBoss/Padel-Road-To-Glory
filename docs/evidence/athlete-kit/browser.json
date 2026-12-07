@@ -1,0 +1,61 @@
+{
+  "results": [
+    {
+      "locale": "en",
+      "slots": 6,
+      "firstMatch": true,
+      "earnedShoe": true,
+      "shoeEffect": 0.8,
+      "racket": "club-blend",
+      "save": true,
+      "localeSwitch": true,
+      "comparatorsUnchanged": true
+    },
+    {
+      "locale": "ru",
+      "slots": 6,
+      "firstMatch": true,
+      "earnedShoe": true,
+      "shoeEffect": 0.8,
+      "racket": "club-blend",
+      "save": true,
+      "localeSwitch": true,
+      "comparatorsUnchanged": true
+    },
+    {
+      "locale": "en",
+      "viewport": 393,
+      "earnedFixtureSets": 14,
+      "owned": 11,
+      "crossTab": true,
+      "cosmeticNoPower": true,
+      "lockedItem": true
+    },
+    {
+      "locale": "ru",
+      "viewport": 320,
+      "earnedFixtureSets": 14,
+      "owned": 11,
+      "crossTab": true,
+      "cosmeticNoPower": true,
+      "lockedItem": true
+    },
+    {
+      "earnedTarget": "overhead",
+      "sets": 28,
+      "exactReceipt": true,
+      "noAccessoryBonus": true,
+      "pp": 0,
+      "save": true
+    }
+  ],
+  "errors": [],
+  "screens": [
+    "en-starter.png",
+    "en-shoes.png",
+    "ru-starter.png",
+    "ru-shoes.png",
+    "en-collection.png",
+    "ru-320-collection.png"
+  ]
+}

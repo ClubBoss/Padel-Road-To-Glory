@@ -1,3 +1,4 @@
+import {freshKit} from '../v10h/athleteKit';
 import { initializeEquipment, enableTargetResearch } from '../v10b/rewards';
 import { enableArchitectureResearch } from '../v10b/architectureResearch';
 import { initializeDevelopment } from '../v10c/development';
@@ -6,8 +7,9 @@ import { PERMANENT_REWARDS } from '../v10b/permanentRewards';
 import { createDelta, type DeltaState } from '../w19/deltaEngine';
 
 /** Explicit fresh-career challenger; never imports or converts a prior save. */
-export function createSportFirst(now:number,permanent=false):DeltaState {
+export function createSportFirst(now:number,permanent=false,athleteKit=false):DeltaState {
   const base=initializeFunctionalWorld(initializeDevelopment(initializeEquipment(createDelta(now))));
   const s={...enableTargetResearch(enableArchitectureResearch(base,'fixed'),52,true),eliteCalibration:'sport-first-v1' as const};
-  return permanent?{...s,equipment:{...s.equipment!,rewardPolicy:PERMANENT_REWARDS}}:s;
+  const baseRewards=permanent||athleteKit?{...s,equipment:{...s.equipment!,rewardPolicy:PERMANENT_REWARDS}}:s;
+  return athleteKit?{...baseRewards,athleteKit:freshKit()}:baseRewards;
 }
