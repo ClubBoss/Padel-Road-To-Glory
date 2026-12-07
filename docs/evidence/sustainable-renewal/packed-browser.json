@@ -1,0 +1,21 @@
+{
+  "results": [
+    {
+      "locale": "en",
+      "cases": 70,
+      "points": 51,
+      "caseId": "milestone:single-elite:mastery:6",
+      "once": true,
+      "reload": true
+    },
+    {
+      "locale": "ru",
+      "cases": 70,
+      "points": 51,
+      "caseId": "milestone:single-elite:mastery:6",
+      "once": true,
+      "reload": true
+    }
+  ],
+  "errors": []
+}

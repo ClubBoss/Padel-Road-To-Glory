@@ -1,7 +1,8 @@
 import { validCareerWorld } from '../v10d/career';
 import { FRONTIERS } from '../w181/idleBattlerEngine';
 import { validDevelopment } from '../v10c/development';
-import { validEquipment } from '../v10b/rewards';
+import { PACKED_CASE_LIMIT, validEquipment } from '../v10b/rewards';
+import { packCases, unpackCases } from '../v10b/caseLedgerCodec';
 import { isClubFrame } from '../v9a/equipment';
 import { MASTERY_MAX, MASTERY_THRESHOLD } from '../../core/builds/mastery';
 import { PARTNERS_CATALOG } from '../../content/catalogs/gameCatalog';
@@ -11,7 +12,11 @@ import { validRecordedMatch } from '../../core/match/recordedMatchValidation';
 import { DELTA_ARENA_EVENTS, deltaArenaRival, DELTA_AXES, DELTA_EDITIONS, DELTA_PERKS, DELTA_PLANS, DELTA_TIER_MAX, DELTA_REVIEW_BATCH, DELTA_TOUR_FORMATS, canPlayChampion, deltaChapterCount, deltaCupObjective, deltaEliteUnlocked, deltaFrontier, deltaRival, deltaTourFeatured, deltaTourUnlocked, gearCost, gearLimit, incomeCapacity, type DeltaState } from './deltaEngine';
 export const DELTA_SAVE_KEY = 'padel_road_to_glory_experiment_delta_v1';
 export function serializeDelta(state: DeltaState): string {
-  const payload = JSON.stringify(state);
+  let payload = JSON.stringify(state);
+  if (state.equipment?.caseLedger && validEquipment(state)) {
+    const {cases,...equipment}=state.equipment;
+    payload=JSON.stringify({...state,equipment:{...equipment,packedCases:packCases(cases)}});
+  }
   return JSON.stringify({ payload, checksum: computeChecksum(payload) });
 }
 export function deserializeDelta(raw: string): DeltaState | null {
@@ -19,6 +24,14 @@ export function deserializeDelta(raw: string): DeltaState | null {
     const envelope = JSON.parse(raw) as { payload?: string; checksum?: string };
     if (typeof envelope.payload !== 'string' || computeChecksum(envelope.payload) !== envelope.checksum) return null;
     const parsed = JSON.parse(envelope.payload) as DeltaState;
+    const equipment=parsed.equipment as (NonNullable<DeltaState['equipment']>&{packedCases?:unknown})|undefined;
+    if (equipment && Object.hasOwn(equipment,'packedCases')) {
+      if (!equipment.caseLedger || Object.hasOwn(equipment,'cases')) return null;
+      const cases=unpackCases(equipment.packedCases,PACKED_CASE_LIMIT);
+      if (!cases) return null;
+      delete equipment.packedCases;
+      equipment.cases=cases;
+    }
     const s: DeltaState = { ...parsed, draft: parsed.draft ?? null, managerAutoCollect: parsed.managerAutoCollect ?? false };
     // Delta pair history belongs to its own match ledger, not the canonical league.
     const { pairHistory, ...story } = s.athlete.story;
