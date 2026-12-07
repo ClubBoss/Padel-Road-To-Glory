@@ -1,3 +1,5 @@
+import { attachEquipmentReward, frameProfile, type EquipmentProgress } from '../v10b/rewards';
+import type { FrameId } from '../v10b/catalog';
 import { CLUB_FRAMES, type ClubFrameId } from '../v9a/equipment';
 /**
  * W19 Delta experiment. Pure transitions; never imports storage or the game store.
@@ -194,6 +196,7 @@ export interface DeltaReceipt {
   champion: boolean;
   cashCents: number;
   xp: number;
+  equipmentFrame?: FrameId;
   advanced: boolean;
   arenaEvent?: DeltaArenaEvent;
   arenaMastered?: boolean;
@@ -203,6 +206,7 @@ export interface DeltaReceipt {
 interface DeltaEncounter {
   seq: number;
   frontierIndex: number;
+  equipmentFrame?: FrameId;
   arenaEvent?: DeltaArenaEvent;
   arenaElite?: true;
   arenaObjectiveVersion?: DeltaArenaObjectiveVersion;
@@ -236,6 +240,7 @@ export interface DeltaState {
   managerAutoCollect: boolean;
   xp: number;
   gearLevel: number;
+  equipment?: EquipmentProgress;
   clubFrame?: ClubFrameId;
   workshop?: { active: DeltaEdition | 'original'; placement?: number; overhead?: number };
   pending: { level: number; costCents: number; remainingMs: number } | null;
@@ -308,7 +313,10 @@ export function effectiveAxes(s: DeltaState, mode: DeltaModifierMode = 'additive
   const base = s.athlete.axes;
   const prepared = s.preparedAxis;
   const bonus = { ...original };
-  if (edition && edition !== 'original') {
+  if (s.equipment) {
+    const profile = frameProfile(s, s.equipment.equipped);
+    for (const axis of DELTA_AXES) bonus[axis] = profile.tuning * original[axis] + profile.axes[axis];
+  } else if (edition && edition !== 'original') {
     const level = s.workshop?.[edition] ?? 0;
     for (const axis of DELTA_AXES) {
       const coefficient = EDITIONS[edition].axes[axis];
@@ -326,6 +334,7 @@ export function effectiveAxes(s: DeltaState, mode: DeltaModifierMode = 'additive
       agility: Math.round(base.agility * multiplier(0.003) * 100) / 100,
       control: Math.round(base.control * multiplier(0.005) * 100) / 100 };
   }
+  if (s.equipment) for (const axis of DELTA_AXES) bonus[axis] = Math.max(1 - base[axis], bonus[axis]);
   return { power: Math.round((base.power + bonus.power) * 100) / 100,
     agility: Math.round((base.agility + bonus.agility) * 100) / 100,
     control: Math.round((base.control + bonus.control) * 100) / 100 };
@@ -614,6 +623,7 @@ function encounterSnapshot(s: DeltaState, champion: boolean, mode: DeltaModifier
     perkMastery: perk ? { ...s.athlete.perkMastery, [perk]: deltaTechniqueRank(s, s.equipped!) } : baselineMastery };
   const encounter: DeltaEncounter = {
     seq: s.matchSeq + 1, frontierIndex: f.index, champion,
+    ...(s.equipment ? { equipmentFrame: s.equipment.equipped } : {}),
     ...(arenaEvent ? { arenaEvent, arenaObjectiveVersion: DELTA_ARENA_OBJECTIVE_VERSION, ...(elite ? { arenaElite: true as const } : {}) } : {}),
     partnerId: athlete.selectedPartnerId, rivalName: rival.name,
     rivalAxes: { ...rival.axes }, athleteAxes: axes,
@@ -641,7 +651,8 @@ function settleEncounter(s: DeltaState, e: DeltaEncounter, match: PracticeMatch)
   }, match.events) : paid.athlete.perkMastery;
   const advanced = e.champion && won && s.cleared < FRONTIERS.length;
   const mastered = Boolean(e.arenaEvent && s.arenaMedals?.includes(e.arenaEvent) && !s.arenaMastery?.includes(e.arenaEvent) && deltaCupObjective(e.arenaEvent, match, e.arenaObjectiveVersion ?? 1).achieved);
-  return { ...paid, matchSeq: e.seq, wins: s.wins + Number(won),
+  const equipmentFrame = e.equipmentFrame ?? s.equipment?.equipped;
+  const settled: DeltaState = { ...paid, matchSeq: e.seq, wins: s.wins + Number(won),
     localWins: e.champion && won ? 0 : s.localWins + Number(!e.champion && won),
     cleared: s.cleared + Number(advanced), titles: s.titles + Number(e.champion && won),
     ...(e.arenaEvent && won ? { arenaMedals: [...new Set([...(s.arenaMedals ?? []), e.arenaEvent])] } : {}),
@@ -652,8 +663,9 @@ function settleEncounter(s: DeltaState, e: DeltaEncounter, match: PracticeMatch)
     ...(s.preparedAxis ? { preparedAxis: undefined } : {}),
     athlete: { ...paid.athlete, perkMastery, partnerChemistry: { ...paid.athlete.partnerChemistry, [partnerId]: Math.min(100, chemistry + (e.champion ? 4 : 2)) },
       story: recordPairProgress(paid.athlete.story, partnerId, 'match', won) },
-    last: { match, rivalAxes: e.rivalAxes, athleteAxes: e.athleteAxes, champion: e.champion, cashCents, xp, advanced, ...(e.arenaEvent ? { arenaEvent: e.arenaEvent, ...(e.arenaObjectiveVersion !== undefined ? { arenaObjectiveVersion: e.arenaObjectiveVersion } : {}) } : {}), ...(mastered ? { arenaMastered: true } : {}), ...(e.arenaElite ? { arenaElite: true } : {}) },
+    last: { match, rivalAxes: e.rivalAxes, athleteAxes: e.athleteAxes, champion: e.champion, cashCents, xp, advanced, ...(equipmentFrame ? { equipmentFrame } : {}), ...(e.arenaEvent ? { arenaEvent: e.arenaEvent, ...(e.arenaObjectiveVersion !== undefined ? { arenaObjectiveVersion: e.arenaObjectiveVersion } : {}) } : {}), ...(mastered ? { arenaMastered: true } : {}), ...(e.arenaElite ? { arenaElite: true } : {}) },
   };
+  return attachEquipmentReward(s, settled);
 }
 /** The owner opens a deliberate set; the three canonical continuations share a frozen opening. */
 export function prepareDeltaMatch(s: DeltaState, champion: boolean, plan: MatchPlan, arenaEvent?: DeltaArenaEvent, elite = false): DeltaState {
