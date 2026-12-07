@@ -2,6 +2,8 @@ import type { DeltaState } from '../w19/deltaEngine';
 
 export interface CareerWorld {
   version: 1;
+  integrated?: true;
+  finishImportedSeries?: true;
   importedSets: number;
   legacyTitleSeq?: number;
   series: { won: number; lost: number };
@@ -11,6 +13,16 @@ export interface CareerWorld {
 export const ELITE_CASE_CAP = 9;
 export function initializeCareerWorld(s: DeltaState): DeltaState {
   return s.world ? s : { ...s, world: { version: 1, importedSets: s.matchSeq, ...(s.draft?.champion && s.cleared<4 ? {legacyTitleSeq:s.draft.seq} : {}), series: { won: 0, lost: 0 }, rivals: {} } };
+}
+export function usesTitleSeries(s: DeltaState): boolean {
+  return Boolean(s.world && (!s.world.integrated || s.world.finishImportedSeries));
+}
+export function initializeIntegratedWorld(s: DeltaState): DeltaState {
+  const next=initializeCareerWorld(s);
+  const w=next.world!;
+  if(w.integrated)return next;
+  const pending=Boolean(w.series.won||w.series.lost||(next.draft?.champion&&next.cleared<4&&!w.legacyTitleSeq));
+  return {...next,world:{...w,integrated:true,...(pending?{finishImportedSeries:true}: {})}};
 }
 export function recordCareerWorld(s: DeltaState, rival: string, champion: boolean, won: boolean): CareerWorld | undefined {
   if (!s.world) return undefined;
@@ -22,8 +34,10 @@ export function recordCareerWorld(s: DeltaState, rival: string, champion: boolea
     const {legacyTitleSeq: _legacy,...record}=world;
     return record;
   }
+  if (!usesTitleSeries(s)) return {...world,lastSeries:undefined};
   const score = { won: world.series.won + Number(won), lost: world.series.lost + Number(!won) };
-  return { ...world, series: score.won === 2 || score.lost === 2 ? { won: 0, lost: 0 } : score,
+  const finished=score.won===2||score.lost===2;
+  return { ...world, ...(finished ? {finishImportedSeries:undefined}:{}), series: score.won === 2 || score.lost === 2 ? { won: 0, lost: 0 } : score,
     lastSeries: { frontier: s.cleared, ...score, seq: s.matchSeq + 1 } };
 }
 export function careerPartnerEligible(s: DeltaState, id: string): boolean {
@@ -41,6 +55,8 @@ export function validCareerWorld(s: DeltaState, names: readonly string[]): boole
       ((w.series.won || w.series.lost) && (s.cleared >= 4 || s.localWins < 2)) ||
       !w.rivals || typeof w.rivals !== 'object' || Array.isArray(w.rivals)) return false;
   if (w.legacyTitleSeq !== undefined && (w.legacyTitleSeq !== w.importedSets+1 || w.legacyTitleSeq !== s.draft?.seq || !s.draft.champion || s.cleared>=4 || w.lastSeries || w.series.won || w.series.lost)) return false;
+  if ((w.integrated!==undefined&&w.integrated!==true)||(w.finishImportedSeries!==undefined&&(w.finishImportedSeries!==true||!w.integrated||(!w.series.won&&!w.series.lost&&!(s.draft?.champion&&s.cleared<4))))) return false;
+  if(w.integrated&&!w.finishImportedSeries&&(w.series.won||w.series.lost))return false;
   let played = 0, won = 0;
   for (const [name, row] of Object.entries(w.rivals)) {
     if (!names.includes(name) || !row || !count(row.played) || !count(row.won) || row.won > row.played || !row.played) return false;

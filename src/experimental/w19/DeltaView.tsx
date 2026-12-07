@@ -1,5 +1,6 @@
+import '../v10e/product.css';
 import { worldRivalProfile } from '../v10d/rivals';
-import { careerPartnerEligible, CLUBS, ELITE_CASE_CAP, initializeCareerWorld } from '../v10d/career';
+import { careerPartnerEligible, CLUBS, ELITE_CASE_CAP, initializeCareerWorld, initializeIntegratedWorld, usesTitleSeries } from '../v10d/career';
 import { CareerRoad, careerGoal } from '../v10d/CareerRoad';
 import { initializeDevelopment } from '../v10c/development';
 import { DevelopmentPanel } from '../v10c/DevelopmentPanel';
@@ -26,7 +27,7 @@ import { BasicFrameOffer, CaseCard, CaseInbox, EquipmentGoal, EquipmentLocker, F
 import { FRAMES } from '../v10b/catalog';
 import { initializeEquipment } from '../v10b/rewards';
 import { withEquipmentWriteLock } from '../v10b/writeLock';
-import { careerVariant, PR40_KEY, PR41_KEY, PR42_KEY } from '../v8c/variant';
+import { careerVariant, PR40_KEY, PR41_KEY, PR42_KEY, PR43_KEY } from '../v8c/variant';
 import { soundFx } from '../../adapters/audio/soundFx';
 import { formatCashCents } from '../../core/economy/ledger';
 import { getPartnerGrowth } from '../../core/progression/partnerGrowth';
@@ -75,21 +76,26 @@ const SCENARIOS = [
   'Qualitative unlock', 'Partner and story', 'Simulated 8h return', 'Carbon workshop', 'Arena invitations',
 ] as const;
 
-function initial(key: string, { mode, preparation, earned, reveal, equipment, importFoundation, development, importPR41, world, importPR42 }: ReturnType<typeof careerVariant>) {
+function initial(key: string, { mode, preparation, earned, reveal, equipment, importFoundation, development, importPR41, world, importPR42, product, importPR43 }: ReturnType<typeof careerVariant>) {
   const fresh = () => {
     const start = createDelta(Date.now());
     const s = mode ? enableLoot(start, mode) : start;
-    return world ? initializeCareerWorld(initializeDevelopment(initializeEquipment(s))) : development ? initializeDevelopment(initializeEquipment(s)) : equipment ? initializeEquipment(s) : earned ? enableEarnedFrames(s,reveal) : s;
+    return product ? initializeIntegratedWorld(initializeDevelopment(initializeEquipment(s))) : world ? initializeCareerWorld(initializeDevelopment(initializeEquipment(s))) : development ? initializeDevelopment(initializeEquipment(s)) : equipment ? initializeEquipment(s) : earned ? enableEarnedFrames(s,reveal) : s;
   };
   try {
     const raw = localStorage.getItem(key);
     if (raw) {
       const saved = mode ? deserializeLoot(raw, mode) : deserializeDelta(raw);
       if (saved && (preparation || saved.queuedReviews === undefined) &&
-          (equipment ? saved.equipment !== undefined && Boolean(saved.development) === development && Boolean(saved.world) === world : !saved.equipment && validEarnedFrames(saved,earned ? reveal : undefined))) {
+          (equipment ? saved.equipment !== undefined && Boolean(saved.development) === development && Boolean(saved.world) === world && Boolean(saved.world?.integrated) === product : !saved.equipment && validEarnedFrames(saved,earned ? reveal : undefined))) {
         return { state: saved, error: '', raw };
       }
       return { state: fresh(), error: 'Delta save could not be verified. Existing data was preserved; use a preview or restart explicitly.', raw };
+    }
+    if (importPR43) {
+      const raw=localStorage.getItem(PR43_KEY), old=raw&&deserializeDelta(raw);
+      if(old&&old.world&&!old.world.integrated)return {state:initializeIntegratedWorld(old),error:'',raw:null};
+      return {state:fresh(),error:'PR43 career could not be verified. Existing saves were preserved.',raw:null};
     }
     if (importPR42) {
       const oldRaw = localStorage.getItem(PR42_KEY);
@@ -142,7 +148,7 @@ function scenario(index: number, now: number): DeltaState {
 }
 export function DeltaView({ onBack, playerEntry = false }: { onBack: () => void; playerEntry?: boolean }) {
   const [variant] = useState(() => careerVariant(playerEntry ? window.location.search : ''));
-  const { integrated, guided, mode, preparation, v9a, earned, visual, challenger, homeproof, equipment, development, world } = variant;
+  const { integrated, guided, mode, preparation, v9a, earned, visual, challenger, homeproof, equipment, development, world, product } = variant;
   const IdentityPanel = visual ? 'details' : 'div';
   const IdentityLabel = visual ? 'summary' : 'strong';
   const primary = visual ? button + ' sunny-primary' : primaryButton;
@@ -334,7 +340,7 @@ export function DeltaView({ onBack, playerEntry = false }: { onBack: () => void;
     previewRef.current = index; setPreview(index); setChosenCup(undefined);
     setTab(index === 3 || index === 4 || index === 2 || index === 11 ? 'workshop' : index === 9 || index === 8 ? 'athlete' : 'court');
     const disposable = scenario(index, Date.now());
-    commit(world ? initializeCareerWorld(initializeDevelopment(initializeEquipment(disposable))) : development ? initializeDevelopment(initializeEquipment(disposable)) : equipment ? initializeEquipment(disposable) : disposable);
+    commit(product ? initializeIntegratedWorld(initializeDevelopment(initializeEquipment(disposable))) : world ? initializeCareerWorld(initializeDevelopment(initializeEquipment(disposable))) : development ? initializeDevelopment(initializeEquipment(disposable)) : equipment ? initializeEquipment(disposable) : disposable);
     setReplay(false);
   };
   const returnCareer = () => {
@@ -458,9 +464,9 @@ export function DeltaView({ onBack, playerEntry = false }: { onBack: () => void;
           {canPlayChampion(state) && eliteActive && <button type="button" data-testid="delta-normal-cup" className={button} disabled={!active} onClick={() => play(true, true)}>{t('Play normal cup instead','Сыграть обычный кубок')}</button>}
           <button data-testid="delta-play" className={canPlayChampion(state) ? button : primary} disabled={!active} onClick={() => play(false)}>{t('Play club set vs', 'Сыграть против')} {ordinary.name}</button>
         </>;
-  const courtAction = <button className={primary + (visual ? ' flex w-full items-center justify-center gap-2' : '')}
-    onClick={() => { setTab('court'); if (state.draft) resumeDraft(); }}>
-    {state.draft ? t('Return to your set','Вернуться в матч') : t('Head to court','На корт')}{visual && <ArrowRight size={18} aria-hidden="true"/>}
+  const courtAction = <button data-testid={product?"v10e-home-play":undefined} disabled={product&&!state.draft&&!active} className={primary + (visual ? ' flex w-full items-center justify-center gap-2' : '')}
+    onClick={() => { setTab('court'); if (state.draft) resumeDraft(); else if(product) play(canPlayChampion(state)); }}>
+    {state.draft ? t('Return to your set','Вернуться в матч') : product ? (canPlayChampion(state)?t('Challenge ','Вызов: ')+rival.name:t('Play vs ','Играть против ')+ordinary.name) : t('Head to court','На корт')}{visual && <ArrowRight size={18} aria-hidden="true"/>}
   </button>;
   const resumeDraft = () => {
     if (!state.draft) return;
@@ -511,9 +517,9 @@ export function DeltaView({ onBack, playerEntry = false }: { onBack: () => void;
 
     const title = r?.advanced && !d ? world ? t(CLUBS[state.cleared-1]!.event[0],CLUBS[state.cleared-1]!.event[1])+' · '+t('Won!','Победа!') : [t('Club champions!','Чемпионы клуба!'), t('Regional champions!','Чемпионы региона!'),
       t('Coastal Masters champions!','Чемпионы Прибрежного мастерса!'), t('Arena champions!','Чемпионы Арены!')][state.cleared - 1] : undefined;
-    return <div data-v10a={visual || undefined} data-v10a2={challenger || undefined} data-v10b={equipment || undefined} className="min-h-[100dvh] bg-[var(--padel-ink)] text-[var(--padel-paper)] max-w-[460px] mx-auto p-2">
-      <PracticeMatchView key={match.seed} visual={visual} match={match} presentationTier={presentationTier} kitStage={kit}
-        fixturePreview={state.world?.legacyTitleSeq===d?.seq && d ? t('Imported PR42 title · one set','Импортированный титул PR42 · один сет') : world && champion && matchFrontier<4 ? t(CLUBS[matchFrontier]!.event[0],CLUBS[matchFrontier]!.event[1]) + ' · ' + t('Title set','Титульный сет') : matchCup ? (matchElite ? t('Elite · ','Элита · ') : '') + cupName(matchCup) : champion ? t('Champion challenge', 'Матч за титул') : t('Club doubles', 'Клубный парный сет')} locale={russian ? 'ru' : 'en'}
+    return <div data-v10e={product||undefined} data-v10a={visual || undefined} data-v10a2={challenger || undefined} data-v10b={equipment || undefined} className="min-h-[100dvh] bg-[var(--padel-ink)] text-[var(--padel-paper)] max-w-[460px] mx-auto p-2">
+      <PracticeMatchView key={match.seed} visual={visual} match={match} presentationTier={presentationTier} productClub={product?matchFrontier:undefined} kitStage={kit}
+        fixturePreview={state.world?.legacyTitleSeq===d?.seq && d ? t('Imported PR42 title · one set','Импортированный титул PR42 · один сет') : world && champion && matchFrontier<4 ? t(CLUBS[matchFrontier]!.event[0],CLUBS[matchFrontier]!.event[1]) + ' · ' + (product&&usesTitleSeries(state)?t('Imported title series','Начатая титульная серия'):t('Title set','Титульный сет')) : matchCup ? (matchElite ? t('Elite · ','Элита · ') : '') + cupName(matchCup) : champion ? t('Champion challenge', 'Матч за титул') : t('Club doubles', 'Клубный парный сет')} locale={russian ? 'ru' : 'en'}
         muted={muted} onToggleMute={() => setMuted(value => !value)}
         reducedMotion={window.matchMedia('(prefers-reduced-motion: reduce)').matches}
         athleteAxes={athleteAxes} rivalAxes={rivalAxes}
@@ -589,7 +595,7 @@ export function DeltaView({ onBack, playerEntry = false }: { onBack: () => void;
         <Icon size={15} aria-hidden="true" />{t(label, ru)}
       </button>)}
     </nav>;
-  return <div data-v10a={visual || undefined} data-v10a2={challenger || undefined} data-journey-tab={challenger ? tab : undefined} data-homeproof={homeproof || undefined} data-v10b={equipment || undefined} data-testid="w19-delta" className="min-h-[100dvh] max-w-[460px] mx-auto bg-[var(--padel-ink)] text-[var(--padel-paper)] flex flex-col gap-3 p-3">
+  return <div data-v10e={product||undefined} data-v10a={visual || undefined} data-v10a2={challenger || undefined} data-journey-tab={challenger ? tab : undefined} data-homeproof={homeproof || undefined} data-v10b={equipment || undefined} data-testid="w19-delta" className="min-h-[100dvh] max-w-[460px] mx-auto bg-[var(--padel-ink)] text-[var(--padel-paper)] flex flex-col gap-3 p-3">
     <header className="flex items-center justify-between gap-2">
       {!playerEntry && <button className={button} onClick={onBack}>{t('Back', 'Назад')}</button>}
       <button className={button + ' !px-2 !text-xs'} type="button" aria-pressed={muted} aria-label={visual ? t('Game sound muted','Звук игры выключен') : t('Mute game sound', 'Выключить звук')}
@@ -619,7 +625,7 @@ export function DeltaView({ onBack, playerEntry = false }: { onBack: () => void;
     </div>}
     {tab === 'court' && <section className={playerEntry ? "flex flex-col gap-3 sunny-court" : panel}>
       <div className={challenger ? "journey-stage journey-court-stage" : "contents"}>
-      <DeltaLocation art={'/assets/w13/' + venue + '-training.png'} venue={venue} title={t('Match day', 'Матчевый день')}
+      <DeltaLocation product={product} clubIndex={Math.min(state.cleared,3)} art={'/assets/w13/' + venue + '-training.png'} venue={venue} title={t('Match day', 'Матчевый день')}
         detail={t('Doubles court', 'Парный корт')} kit={kit} pose="ready" racketStyle={appearance.racketStyle} championShirt={(mode || equipment) && preview === null ? lootState(state)?.championShirt : undefined} />
       {visual ? <MatchDay action={courtPlay}
         opponent={rival.name} portrait={<RivalPairPortrait profile={scouting} size="md"/>}
@@ -629,7 +635,7 @@ export function DeltaView({ onBack, playerEntry = false }: { onBack: () => void;
         ready={state.preparedAxis ? t('+0.8 ' + axisName(state.preparedAxis) + ' ready','Бонус к сету +0,8: ' + axisName(state.preparedAxis)) : undefined}
         side={state.athlete.preferredSide==='left'?t('Left side','Левая сторона'):t('Right side','Правая сторона')}
         progress={state.draft ? t('Set saved','Сет сохранён') :
-          canPlayChampion(state) ? world && state.cleared<4 ? t('Title series · ','Титульная серия · ')+state.world!.series.won+':'+state.world!.series.lost : t('Title match ready','Матч за титул доступен') :
+          canPlayChampion(state) ? usesTitleSeries(state) && state.cleared<4 ? t('Title series · ','Титульная серия · ')+state.world!.series.won+':'+state.world!.series.lost : t('Title match ready','Матч за титул доступен') :
           t(Math.min(2,state.localWins)+'/2 wins to qualify',Math.min(2,state.localWins)+'/2 победы до матча за титул')} t={t}/>
         : <p className="text-sm text-[#F7D496]">{displayedGoal}</p>}
       </div>
@@ -716,7 +722,7 @@ export function DeltaView({ onBack, playerEntry = false }: { onBack: () => void;
       {state.last && !state.draft && <button className={button} onClick={() => { setResumedOpening(false); setResumeAtChangeover(false); setHistoricalReplay(true); setReplay(true); }}>{state.last.match.winner === 'player_pair' ? t('Replay last win','Повтор победы') : t('Replay last defeat','Повтор поражения')}</button>}
     </section>}
     {tab === 'workshop' && <section className={playerEntry ? "flex flex-col gap-3" : panel}>
-      <DeltaLocation art="/assets/w13/pro-shop.png" workshopLevel={state.gearLevel} workshopTuning={state.workshop?.active === 'placement' ? state.workshop.placement : state.workshop?.active === 'overhead' ? state.workshop.overhead : undefined} workshopEdition={state.workshop?.active ?? 'original'} fitting={Boolean(state.pending)} title={t('Racket workshop','Мастерская ракеток')}
+      <DeltaLocation product={product} art="/assets/w13/pro-shop.png" workshopLevel={state.gearLevel} workshopTuning={state.workshop?.active === 'placement' ? state.workshop.placement : state.workshop?.active === 'overhead' ? state.workshop.overhead : undefined} workshopEdition={state.workshop?.active ?? 'original'} fitting={Boolean(state.pending)} title={t('Racket workshop','Мастерская ракеток')}
         detail={state.pending ? t('Fitting in progress','Настройка ракетки') : t('Equipment bench','Верстак')} kit={kit} pose="study" />
       {equipmentFrame && <><button className={button} onClick={() => openKit()}>{t('Open racket locker','Открыть шкаф ракеток')}</button><BasicFrameOffer {...lockerProps}/></>}
       <div className="flex items-center gap-3">{equipmentFrame ? <FrameArt item={equipmentFrame}/> : <RacketThumbnail size={64} style={appearance.racketStyle ?? 'starter'} />}
@@ -807,7 +813,7 @@ export function DeltaView({ onBack, playerEntry = false }: { onBack: () => void;
     {tab === 'home' && <section className={playerEntry ? "flex flex-col gap-3" : panel}>
       {!v9a && (openingStory || storyRequested || state.seenChapters < deltaChapterCount(state)) && storyView}
       <div className={challenger ? "journey-stage journey-home-stage" : "contents"}>
-      <DeltaLocation art={roomArt} homeTier={state.housing} titles={state.cleared} title={homeName} detail={state.development?.coach && !state.draft ? t('Coaching session','Занятие с тренером') : state.development?.home && !state.development.home.paused && !state.draft ? t('Home practice','Домашняя тренировка') : state.study && !state.study.paused ? t('Studying match film','Разбор матча') : state.wins === 0 ? t('Elena is waiting at the club','Елена ждёт в клубе') : state.athlete.athleteName}
+      <DeltaLocation product={product} art={roomArt} homeTier={state.housing} titles={state.cleared} title={homeName} detail={state.development?.coach && !state.draft ? t('Coaching session','Занятие с тренером') : state.development?.home && !state.development.home.paused && !state.draft ? t('Home practice','Домашняя тренировка') : state.study && !state.study.paused ? t('Studying match film','Разбор матча') : state.wins === 0 ? t('Elena is waiting at the club','Елена ждёт в клубе') : state.athlete.athleteName}
         kit={kit} drill={!state.draft ? state.development?.coach?.axis ?? (!state.development?.home?.paused ? state.development?.home?.axis : undefined) : undefined} pose={state.development && !state.draft && (state.development.coach || (state.development.home && !state.development.home.paused)) ? ((state.development.coach ?? state.development.home)?.axis === 'agility' ? 'run' : (state.development.coach ?? state.development.home)?.axis === 'control' ? 'swing' : 'ready') : state.study && !state.study.paused ? 'study' : 'idle'} trainingGear={state.development?.equipment} homeFrame={development ? equipmentFrame : undefined} racketStyle={appearance.racketStyle} championShirt={(mode || equipment) && preview === null ? lootState(state)?.championShirt : undefined}
         homeInteractions={homeproof ? { train: development ? () => { const el = document.getElementById('v10c-home-training') as HTMLDetailsElement | null; if (el) { el.open = true; el.scrollIntoView({block:'start',behavior:'instant'}); el.querySelector('summary')?.focus({preventScroll:true}); } } : undefined, trainLabel:t('Train','Тренировка'), desk: guided || preparation ? inspectHomeDesk : undefined, kit: () => openKit(), deskLabel: t('Review desk','Видеоразбор'), kitLabel: t('Racket','Ракетка') } : undefined} />
       {preview === null && returnCash > 0 && <div className={development ? "rounded-lg padel-panel p-2 text-sm" : "rounded-lg bg-[#163029] p-2 text-sm"} role="status">
@@ -817,7 +823,7 @@ export function DeltaView({ onBack, playerEntry = false }: { onBack: () => void;
       {!visual && (v9a || !openingStory) && courtAction}
       {visual ? <CareerObjective goal={displayedGoal} action={courtAction} t={t}/> : playerEntry ? <MasterclassGoalRibbon label={t('Current goal','Текущая цель')}>{displayedGoal}</MasterclassGoalRibbon> :
         <p className="text-sm text-[#F7D496]" data-testid="delta-next-goal">{displayedGoal}</p>}
-      {challenger && <button type="button" className="journey-kit-link padel-control" onClick={() => openKit()}>
+      {challenger && !product && <button type="button" className="journey-kit-link padel-control" onClick={() => openKit()}>
         {equipmentFrame ? <FrameArt item={equipmentFrame} className="size-11"/> : <RacketThumbnail size={44} style={appearance.racketStyle ?? 'starter'} />}
         <span><strong>{equipmentFrame ? t(FRAMES[equipmentFrame].name[0],FRAMES[equipmentFrame].name[1]) : t('My racket','Моя ракетка')}</strong><small>{t('View and compare your kit','Посмотреть и сравнить экипировку')}</small></span>
         <ArrowRight size={17} aria-hidden="true"/>
@@ -862,7 +868,7 @@ export function DeltaView({ onBack, playerEntry = false }: { onBack: () => void;
         onClick={() => action(improveDeltaHome, 'home')}>{housingCost(state) ? t('Improve home - ','Улучшить жильё - ') + money(housingCost(state)) : t('Home fully upgraded','Жильё улучшено до максимума')}</button>{purchaseStatus('home')}</>}
     </section>}
     {tab === 'athlete' && <section className={playerEntry ? "flex flex-col gap-3 sunny-athlete" : panel}>
-      <DeltaLocation art={'/assets/w13/' + venue + '-training.png'} venue={venue} drill={!state.draft ? state.training?.axis : undefined} title={state.athlete.athleteName}
+      <DeltaLocation product={product} clubIndex={Math.min(state.cleared,3)} art={'/assets/w13/' + venue + '-training.png'} venue={venue} drill={!state.draft ? state.training?.axis : undefined} title={state.athlete.athleteName}
         detail={state.training ? t('Court drill','Тренировка на корте') : t('Player development','Подготовка спортсмена')}
         kit={kit} pose={state.training && !state.draft ? state.training.axis === 'agility' ? 'run' : state.training.axis === 'power' ? 'ready' : 'swing' : 'ready'}
         racketStyle={appearance.racketStyle}
@@ -884,9 +890,10 @@ export function DeltaView({ onBack, playerEntry = false }: { onBack: () => void;
         {state.preparedAxis && <p className="text-xs text-[#62BF94]">{t('Next set bonus ready','Бонус к следующему сету готов')}: +0.8 {axisName(state.preparedAxis)}</p>}
         <button type="button" className={button} onClick={() => setTab('court')}>{t('Back to Court','На корт')}</button>
       </div>}
+      {guided && product && <GuidedDevelopment visual={visual} state={state} active={active} russian={russian} action={action} focusKey={integrated ? variant.key + '_focus' : undefined} suggestedFocus={comeback?.focus} feedback={purchaseStatus('guided')} />}
       {equipmentFrame && <div ref={kitRef} id="sunny-kit" tabIndex={-1}><EquipmentLocker {...lockerProps}/></div>}
       {development && <button className={button} onClick={()=>setTab('home')}>{t('Targeted home training','Целевая домашняя тренировка')}</button>}
-      {guided && <GuidedDevelopment visual={visual} state={state} active={active} russian={russian} action={action} focusKey={integrated ? variant.key + '_focus' : undefined} suggestedFocus={comeback?.focus} feedback={purchaseStatus('guided')} />}
+      {guided && !product && <GuidedDevelopment visual={visual} state={state} active={active} russian={russian} action={action} focusKey={integrated ? variant.key + '_focus' : undefined} suggestedFocus={comeback?.focus} feedback={purchaseStatus('guided')} />}
       {visual && !equipment && <div ref={kitRef} id="sunny-kit" tabIndex={-1}><VisualKit state={state} t={t} action={action} active={active}
         requested={comparedRacket} onResume={resumeDraft}/></div>}
       {!visual && earned && state.wins > 0 && <div ref={kitRef} tabIndex={-1}><EquipmentKit state={state} t={t} action={action} active={active} kit={kit}/></div>}
@@ -950,17 +957,18 @@ export function DeltaView({ onBack, playerEntry = false }: { onBack: () => void;
           const eligible = !world || careerPartnerEligible(state,p.id);
           const incumbent = getPartnerGrowth(state.athlete,state.athlete.selectedPartnerId);
           const rankName = russian ? ['Новая пара','Сыгранная пара','Надёжная пара','Турнирный тандем','Чемпионская пара'][growth.rank] : growth.rankLabel;
-          return <div className="rounded-lg padel-inset p-2 flex gap-2" key={p.id}>
-            <NpcPortrait portraitKey={p.portraitKey} alt="" size={36} />
+          return <div className={product?"v10e-partner":"rounded-lg padel-inset p-2 flex gap-2"} key={p.id}>
+            <NpcPortrait portraitKey={p.portraitKey} alt="" size={product?52:36} />
             <div className="min-w-0"><strong>{p.name} · {p.nickname}</strong>
-              <p className="text-xs">{p.id === 'partner_mateo' ? t('Power finisher','Атакующий') : p.id === 'partner_sofia' ? t('Glass defender','Защитник') : t('Placement specialist','Специалист по точности')} · {p.preferredSide === 'left' ? t('Prefers left','Предпочитает слева') : t('Prefers right','Предпочитает справа')} · {played} {t('shared sets','совместных сетов')} · {t('Chemistry','Сыгранность')} {state.athlete.partnerChemistry[p.id] ?? p.baseChemistry}</p>
-              <p data-testid={'v7-partner-'+p.id} className="text-xs text-[#F7D496]">{rankName} · {growth.rank}/4 · {DELTA_AXES.map(a=>axisName(a)+' '+growth.effectiveAxes[a]).join(' · ')}</p>
-              <p className="text-xs text-[var(--padel-muted)]">{t('Shared sets, wins and chemistry unlock lasting partner growth.','Совместные сеты, победы и сыгранность развивают напарника.')}</p>
-              {world && <><p className="text-xs">{p.id==='partner_mateo'?t('Carpenter with a thunderous overhead; needs steady setup.','Плотник с мощным ударом сверху; нужна надёжная подготовка.'):p.id==='partner_sofia'?t('Former sprinter who retrieves deep glass balls; modest smash.','Бывшая спринтерша: возвращает мячи от стекла; умеренный смэш.'):t('Former tennis coach; precise placement, slower wide coverage.','Бывший тренер по теннису: точность, меньшая скорость в углах.')}</p>
+              <p className="text-xs">{p.id === 'partner_mateo' ? t('Power finisher','Атакующий') : p.id === 'partner_sofia' ? t('Glass defender','Защитник') : t('Placement specialist','Специалист по точности')} · {p.preferredSide === 'left' ? t('Prefers left','Предпочитает слева') : t('Prefers right','Предпочитает справа')}{!product && <> · {played} {t('shared sets','совместных сетов')} · {t('Chemistry','Сыгранность')} {state.athlete.partnerChemistry[p.id] ?? p.baseChemistry}</>}</p>
+              <div data-testid={'v7-partner-'+p.id}>{product?<div className="v10e-pair-axes">{DELTA_AXES.map(a=>{const delta=growth.effectiveAxes[a]-incumbent.effectiveAxes[a];return <div key={a}><small>{axisName(a)}</small><strong>{growth.effectiveAxes[a]}</strong>{!paired&&<span data-difference={Math.sign(delta)}>{delta>0?'+':''}{delta}</span>}</div>})}</div>:<p className="text-xs text-[#F7D496]">{rankName} · {growth.rank}/4 · {DELTA_AXES.map(a=>axisName(a)+' '+growth.effectiveAxes[a]).join(' · ')}</p>}</div>
+              {!product&&<p className="text-xs text-[var(--padel-muted)]">{t('Shared sets, wins and chemistry unlock lasting partner growth.','Совместные сеты, победы и сыгранность развивают напарника.')}</p>}
+              {world && !product && <><p className="text-xs">{p.id==='partner_mateo'?t('Carpenter with a thunderous overhead; needs steady setup.','Плотник с мощным ударом сверху; нужна надёжная подготовка.'):p.id==='partner_sofia'?t('Former sprinter who retrieves deep glass balls; modest smash.','Бывшая спринтерша: возвращает мячи от стекла; умеренный смэш.'):t('Former tennis coach; precise placement, slower wide coverage.','Бывший тренер по теннису: точность, меньшая скорость в углах.')}</p>
               <p className="text-xs">{t('Starting fit','Начальная совместимость')} {p.baseChemistry} · {t('Earned familiarity','Накопленная сыгранность')} +{Math.max(0,growth.chemistry-p.baseChemistry)} · {growth.wins}/{growth.played} {t('shared wins','совместных побед')}</p>
               <p className="text-xs">{t('Court fit: ','Стороны корта: ')}{state.athlete.preferredSide!==p.preferredSide?t('Natural','Естественная'):t('Same-side preference','Одинаковые предпочтения')}</p>
               {!paired&&<p className="text-xs">{t('Vs current partner: ','Относительно текущего: ')}{DELTA_AXES.map(a=>{const n=growth.effectiveAxes[a]-incumbent.effectiveAxes[a];return axisName(a)+' '+(n>0?'+':'')+n;}).join(' · ')}</p>}
               {!eligible&&<p className="text-xs">{t('Introduction after the regional title.','Знакомство после регионального титула.')}</p>}</>}
+              {product&&<><p className="v10e-pair-history">{growth.wins}/{growth.played} {t('shared wins','совместных побед')} · {t('Fit','Совместимость')} {p.baseChemistry} · {t('Familiarity','Сыгранность')} +{Math.max(0,growth.chemistry-p.baseChemistry)}</p>{!eligible&&<p className="text-xs">{t('After the regional title','После регионального титула')}</p>}</>}
               {paired ? <span className="text-xs text-[#62BF94]">{t('Current partner','Текущий напарник')}</span>
                 : <div className="flex flex-wrap gap-1 mt-1">
                   <button className={button} disabled={!eligible || !active || Boolean(state.draft)}

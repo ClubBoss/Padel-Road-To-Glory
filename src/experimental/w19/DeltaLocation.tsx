@@ -1,3 +1,4 @@
+import { ClubDiorama, HomeDiorama } from '../v10e/ProductWorld';
 import type { PrimaryAxisId } from '../../core/types';
 import type { FrameId } from '../v10b/catalog';
 import { useEffect, useRef, useState, type ReactNode } from 'react';
@@ -137,7 +138,7 @@ function CourtProps({ venue, drill }: { venue: 'municipal' | 'coastal' | 'arena'
   </svg>;
 }
 
-export function DeltaLocation({ art, title, detail, kit, pose, children, homeTier, titles = 0, workshopLevel, workshopTuning, fitting = false, workshopEdition = 'original', venue, drill, racketStyle, championShirt, homeInteractions, trainingGear, homeFrame }: {
+export function DeltaLocation({ art, title, detail, kit, pose, children, homeTier, titles = 0, workshopLevel, workshopTuning, fitting = false, workshopEdition = 'original', venue, drill, racketStyle, championShirt, homeInteractions, trainingGear, homeFrame, product=false, clubIndex }: {
   art: string;
   title: string;
   detail: string;
@@ -156,6 +157,8 @@ export function DeltaLocation({ art, title, detail, kit, pose, children, homeTie
   championShirt?: boolean;
   trainingGear?: PrimaryAxisId[];
   homeFrame?: FrameId;
+  product?: boolean;
+  clubIndex?: number;
   homeInteractions?: { train?: () => void; trainLabel?: string; desk?: () => void; kit: () => void; deskLabel: string; kitLabel: string };
 }) {
   const primaryPose: AthletePose = drill === 'power' ? 'lift' : workshopLevel !== undefined ? 'work_reach' : pose;
@@ -178,8 +181,8 @@ export function DeltaLocation({ art, title, detail, kit, pose, children, homeTie
   const furnished = homeTier !== undefined && homeTier < 2;
   const advancedRoom = homeTier !== undefined && homeTier >= 2;
   return (
-    <div className="masterclass-location relative isolate min-h-[12rem] aspect-[16/10] overflow-hidden rounded-lg bg-[#18252c]">
-      {furnished ? <DeltaRoom tier={homeTier!} titles={titles} /> : <img className="absolute inset-0 -z-20 h-full w-full object-cover object-center [image-rendering:pixelated]" src={art} alt="" />}
+    <div data-product-scene={product||undefined} className="masterclass-location relative isolate min-h-[12rem] aspect-[16/10] overflow-hidden rounded-lg bg-[#18252c]">
+      {product && homeTier!==undefined ? <HomeDiorama tier={homeTier} titles={titles} className="absolute inset-0 -z-20 h-full w-full"/> : product && clubIndex!==undefined ? <ClubDiorama index={clubIndex} className="absolute inset-0 -z-20 h-full w-full"/> : furnished ? <DeltaRoom tier={homeTier!} titles={titles} /> : <img className="absolute inset-0 -z-20 h-full w-full object-cover object-center [image-rendering:pixelated]" src={art} alt="" />}
       {furnished && !homeInteractions && <V6WorldArt kind="room" className="absolute inset-0 -z-10 h-full w-full" data-testid="v6-room-plate" />}
       {furnished && !homeInteractions && homeTier! > 0 && <svg aria-hidden="true" className="absolute inset-0 -z-10 h-full w-full" viewBox="0 60 512 281" preserveAspectRatio="xMidYMid slice">
         <g transform="translate(337 172)"><path d="M0 0h55v32H0z" fill="#23343b" stroke="#9c7b50" strokeWidth="3"/><path d="M4 4h47v24H4z" fill="#426c77"/><path d="M8 8h25v3H8zm0 6h37v2H8zm0 5h20v2H8z" fill="#a3c8ac"/><path d="M-5 32h65l5 6h-75z" fill="#87796b"/></g>
@@ -187,16 +190,16 @@ export function DeltaLocation({ art, title, detail, kit, pose, children, homeTie
       {furnished && !homeInteractions && titles > 0 && <svg aria-hidden="true" className="absolute inset-0 -z-10 h-full w-full" viewBox="0 60 512 281" preserveAspectRatio="xMidYMid slice">
         {Array.from({length:Math.min(4,titles)},(_,i)=><g key={i} transform={'translate('+(320+i*24)+' 93)'}><path d="M3 0h13v5h4v7h-6v4h-4v6h7v4H2v-4h7v-6H5v-4H0V5h3z" fill="#d8aa55" stroke="#4c3a2b" strokeWidth="1.4"/><path d="M5 2h3v9H5z" fill="#f8d992"/></g>)}
       </svg>}
-      {venue === 'municipal' && !drill && <V6WorldArt kind="club" className="absolute inset-0 -z-10 h-full w-full" data-testid="v6-club-plate" />}
+      {!product && venue === 'municipal' && !drill && <V6WorldArt kind="club" className="absolute inset-0 -z-10 h-full w-full" data-testid="v6-club-plate" />}
       {workshopLevel !== undefined && <V6WorldArt kind="workshop" className="absolute inset-0 -z-10 h-full w-full" data-testid="v6-workshop-plate" />}
-      {advancedRoom && <FurnishedPlate tier={homeTier!} titles={titles} />}
+      {!product && advancedRoom && <FurnishedPlate tier={homeTier!} titles={titles} />}
       {trainingGear && <svg data-testid="v10c-home-training-art" aria-hidden="true" className="absolute inset-0 -z-10 h-full w-full" viewBox="0 0 320 180" preserveAspectRatio="xMidYMid slice" shapeRendering="crispEdges">
         {trainingGear.includes('power') && <g transform="translate(111 112) scale(1.2)"><ellipse cx="12" cy="12" rx="13" ry="3" fill="#29383d"/><path d="M1 4h5v12H1zm17 0h5v12h-5z" fill="#34454d"/><path d="M6 8h12v4H6z" fill="#d1b18a"/><path d="M0 4h2v12H0zm23 0h2v12h-2z" fill="#73918b"/></g>}
         {trainingGear.includes('agility') && <g transform="translate(190 142)"><path d="M0 0h39v15H0z" fill="#304a4b"/><path d="M2 1h35v2H2zm0 11h35v2H2zM4 1h2v13H4zm9 0h2v13h-2zm9 0h2v13h-2zm9 0h2v13h-2z" fill="#e5b770"/></g>}
         {trainingGear.includes('control') && <g transform="translate(114 62)"><path d="M0 0h26v24H0z" fill="#453737"/><path d="M2 2h22v20H2z" fill="#698b82"/><path d="M7 5h12v14H7z" fill="#c8ad79"/><path d="M10 8h6v8h-6z" fill="#476361"/></g>}
         {homeFrame && <image data-testid="v10c-home-frame" href={'/assets/v10b/'+homeFrame+'.png'} x="160" y="77" width="31" height="31" style={{imageRendering:'pixelated'}}/>}
       </svg>}
-      {venue && <CourtProps venue={venue} drill={drill} />}
+      {venue && (!product || drill) && <CourtProps venue={venue} drill={drill} />}
       {workshopLevel !== undefined && <WorkshopProps level={workshopEdition === 'original' ? workshopLevel : workshopTuning ?? 0} fitting={fitting} edition={workshopEdition} />}
       {!advancedRoom && workshopLevel === undefined && <div className="absolute inset-x-0 bottom-0 -z-10 h-2/5 bg-gradient-to-t from-[#0b141b]/70 to-transparent" />}
       <div aria-hidden="true" className="pointer-events-none absolute inset-0 rounded-lg border border-[#bfa17a]/35" />

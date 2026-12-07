@@ -299,6 +299,7 @@ export function RallyCourt({
   tensionLabel,
   deltaPresentation = false,
   heroEquipment,
+  productClub,
 }: {
   stroke?: RallyStroke;
   nextStroke?: RallyStroke;
@@ -323,6 +324,7 @@ export function RallyCourt({
   tier?: CompetitionTier;
   tensionLabel?: string;
   deltaPresentation?: boolean;
+  productClub?: number;
   heroEquipment?: {racketStyle?: RacketSpecs['visualStyle']; championShirt?: boolean};
 }) {
   const Frame = deltaPresentation ? MasterclassAthlete : AthleteFrame;
@@ -569,7 +571,7 @@ export function RallyCourt({
         height="330"
         style={{ imageRendering: 'pixelated' }}
       />
-      {deltaPresentation && <MasterclassCourtBackdrop tier={tier} />}
+      {deltaPresentation && <MasterclassCourtBackdrop tier={tier} productClub={productClub} />}
 
       {/* Subtle atmospheric contrast & glass enclosure specular sheen */}
       <rect width="300" height="330" fill="#081219" opacity={isShowcase ? '0.14' : '0.09'} pointerEvents="none" />
@@ -687,7 +689,7 @@ export function RallyCourt({
 
       {/* Athletes sorted by depth (back to front) */}
       {actors.map((a) => {
-        const scale = a.far ? 0.85 : 1.05;
+        const scale = productClub!==undefined ? (a.far ? .96 : 1.14) : a.far ? .85 : 1.05;
         const flip = a.side === 'right';
         const label = a.name.length > 11 ? a.name.slice(0, 10) + '…' : a.name;
         const isWinnerCelebrating = Boolean(result && !stroke && result.winningPair === a.pair);
@@ -804,7 +806,7 @@ export function RallyCourt({
             strokeWidth={animate ? 1.5 : 2}
             strokeDasharray={deltaPresentation && stroke.shot === 'smash' ? '8 3' : deltaPresentation && stroke.shot === 'volley' ? '2 3' : '4 4'}
             fill="none"
-            opacity={animate ? '.42' : '.76'}
+            opacity={animate ? (productClub!==undefined?'.18':'.42') : '.76'}
           />
 
           {/* Ground shadow on court plane */}

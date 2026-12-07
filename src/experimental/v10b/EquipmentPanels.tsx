@@ -1,3 +1,4 @@
+import { usesTitleSeries } from '../v10d/career';
 import { useLayoutEffect, useRef, useState } from 'react';
 import { ArrowRight, Check, LockKeyhole } from 'lucide-react';
 import { formatCashCents } from '../../core/economy/ledger';
@@ -140,7 +141,7 @@ export function EquipmentGoal({ state, t }: Pick<PanelProps, 'state' | 't'>) {
   return <p className="v10b-goal" data-testid="v10b-equipment-goal">{state.cleared >= 4
     ? t('First win in each Arena cup earns a Champions case.','Первая победа в каждом кубке Арены приносит чемпионский кейс.')
     : state.localWins >= 2
-      ? state.world ? t('Win the title series to earn a racket case.','Выиграйте титульную серию и получите кейс ракеток.') : t('Win the title match to earn a racket case.','Выиграйте матч за титул и получите кейс ракеток.')
+      ? usesTitleSeries(state) ? t('Win the title series to earn a racket case.','Выиграйте титульную серию и получите кейс ракеток.') : t('Win the title match to earn a racket case.','Выиграйте матч за титул и получите кейс ракеток.')
       : t('Your next qualifying win earns a racket case.','Следующая победа на пути к титулу принесёт кейс ракеток.')}</p>;
 }
 

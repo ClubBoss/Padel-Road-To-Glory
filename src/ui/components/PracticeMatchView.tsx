@@ -168,6 +168,7 @@ export function PracticeMatchView({
   resumedOpening = false,
   careerReplay,
   heroEquipment,
+  productClub,
 }: {
   match: PracticeMatch;
   locale?: 'en' | 'ru';
@@ -197,6 +198,7 @@ export function PracticeMatchView({
   resumeAtChangeover?: boolean;
   resumedOpening?: boolean;
   careerReplay?: boolean;
+  productClub?: number;
   heroEquipment?: {racketStyle?: RacketSpecs['visualStyle']; championShirt?: boolean};
 }) {
   const t = (en: string, ru: string) => locale === 'ru' ? ru : en;
@@ -757,6 +759,7 @@ export function PracticeMatchView({
           isShowcase={rivalProfile?.isHeadline}
           result={event}
           tensionLabel={tensionLabel}
+          productClub={productClub}
           deltaPresentation={presentationTier !== undefined}
           heroEquipment={heroEquipment}
         />
@@ -982,7 +985,7 @@ export function PracticeMatchView({
                 </p>}
               </div>
             </div>
-            {presentationTier && <MasterclassResultScene won={match.winner === 'player_pair'} celebration={experimentalReceipt?.celebration} kit={kitStage} partner={match.partnerName} heroEquipment={heroEquipment} visual={visual}/>}
+            {presentationTier && <MasterclassResultScene won={match.winner === 'player_pair'} celebration={experimentalReceipt?.celebration} kit={kitStage} partner={match.partnerName} heroEquipment={heroEquipment} visual={visual} product={productClub!==undefined}/>}
           </div>
 
           {/* Career / Cup Reward Highlight Banner */}

@@ -8,10 +8,11 @@ const themes = {
 
 // Original procedural environment, authored for the existing 300 x 330 rally coordinates.
 // The court geometry is decorative: never use it to determine sporting outcomes.
-export function MasterclassCourtBackdrop({ tier }: { tier: CompetitionTier }) {
-  const t = tier === 'champion' ? themes.champion : tier === 'regional' ? themes.regional : themes.local;
+export function MasterclassCourtBackdrop({ tier, productClub }: { tier: CompetitionTier; productClub?: number }) {
+  const base = tier === 'champion' ? themes.champion : tier === 'regional' ? themes.regional : themes.local;
+  const t=productClub===1?{...base,sky:'#7896a8',wall:'#68869a',beam:'#a5c9cf',turf:'#387e93',lane:'#306b81',glass:'#41758c',trim:'#cae2df'}:productClub===2?{...base,sky:'#b9a28b',wall:'#ac8663',beam:'#d0aa78',turf:'#438d8b',lane:'#357a79',glass:'#58919d',trim:'#ebd2a2'}:base;
   const arena = tier === 'champion';
-  return <g aria-hidden="true" pointerEvents="none" data-testid="masterclass-court-backdrop" data-masterclass-tier={tier}>
+  return <g aria-hidden="true" pointerEvents="none" data-testid="masterclass-court-backdrop" data-masterclass-tier={tier} data-product-club={productClub}>
     <rect width="300" height="330" fill="#18252e"/>
     <rect width="300" height="80" fill={t.sky}/>
     <path d="M0 0h300v7H0zM0 32h300v4H0zM0 74h300v5H0z" fill="#252c38"/>
@@ -40,7 +41,7 @@ export function MasterclassCourtBackdrop({ tier }: { tier: CompetitionTier }) {
       </g>)}
       <path d="M0 43h300v3H0z" fill="#c4986b"/>
     </g>}
-    {tier === 'regional' && <g>
+    {tier === 'regional' && productClub!==1 && <g>
       <rect width="300" height="46" fill="#7597a7"/>
       <path d="M0 22h300v24H0z" fill="#427b8d"/>
       <path d="M0 21h300v2H0zM21 29h29v1H21zM181 36h39v1h-39zM245 28h35v1h-35z" fill="#b6c7bf"/>
@@ -48,6 +49,7 @@ export function MasterclassCourtBackdrop({ tier }: { tier: CompetitionTier }) {
       <path d="M0 44h300v2H0z" fill="#d4b38a"/>
       <path d="M14 18h3v28h-3zM283 18h3v28h-3zM9 16h15v3H9zM277 16h15v3h-15z" fill="#314e5a"/>
     </g>}
+    {productClub===1&&<g shapeRendering="crispEdges"><rect width="300" height="46" fill="#547486"/>{[5,48,91,134,177,220,263].map(x=><g key={x}><rect x={x} y="5" width="36" height="34" fill="#9dbec9"/><path d={'M'+(x+3)+' 8h30v3h-30zM'+(x+17)+' 8v28'} fill="#dfebe5" stroke="#678595"/></g>)}<path d="M0 40h300v6H0z" fill="#344b5d"/></g>}
     {arena && <g shapeRendering="crispEdges">
       <path d="M0 9h300v24H0z" fill="#30384a"/>
       {[27,69,231,273].map(x=><g key={x}><rect x={x-14} y="10" width="28" height="11" fill="#202937"/><rect x={x-11} y="12" width="22" height="5" fill="#f5d69a"/><path d={'M'+(x-14)+' 22h28v2h-28z'} fill="#8e795c"/></g>)}
