@@ -2,13 +2,16 @@ import { DELTA_SAVE_KEY } from '../w19/deltaStorage';
 import { V8A_SAVE_KEY } from '../v8a/progression';
 import { lootMode, lootSaveKey, type LootMode } from '../v8b/earnedLoot';
 
+export const PR42_KEY = 'padel_road_to_glory_experiment_v10c_v1';
 export const PR41_KEY = 'padel_road_to_glory_experiment_v10b_v1';
 export const PR40_KEY = 'padel_road_to_glory_experiment_living_home_v1_guided_queue_bag_choice';
 
 export function careerVariant(search: string) {
   const p = new URLSearchParams(search);
-  const development = p.get('v10c') === '1';
-  const importPR41 = development && p.get('import') === 'pr41';
+  const world = p.get('v10d') === '1';
+  const importPR42 = world && p.get('import') === 'pr42';
+  const development = world || p.get('v10c') === '1';
+  const importPR41 = !world && development && p.get('import') === 'pr41';
   const equipment = development || p.get('v10b') === '1';
   const importFoundation = !development && equipment && p.get('import') === 'pr40';
   const challenger = equipment || p.get('v10a2') === '1';
@@ -23,14 +26,15 @@ export function careerVariant(search: string) {
   const guided = integrated ? p.get('guided') !== '0' : p.get('v8a') === '1' && !lootMode(search);
   const requested = p.get('reward');
   const mode: LootMode | undefined = equipment ? undefined : earned ? (requested === 'cash' ? undefined : 'choice') : integrated ? requested === 'cash' ? undefined : requested === 'direct' || requested === 'bag' ? requested : 'choice' : lootMode(search);
-  const key = development ? 'padel_road_to_glory_experiment_v10c_v1' : equipment ? PR41_KEY : v9a
+  const key = world ? 'padel_road_to_glory_experiment_v10d_v1' : development ? PR42_KEY : equipment ? PR41_KEY : v9a
     ? [homeproof ? 'padel_road_to_glory_experiment_living_home_v1' : challenger ? 'padel_road_to_glory_experiment_v10a2_v1' : visual ? 'padel_road_to_glory_experiment_v10a_v1' : 'padel_road_to_glory_experiment_v9a_v1', guided ? 'guided' : 'manual', preparation ? 'queue' : 'single',
       earned ? reveal : 'existing', mode ?? 'cash'].join('_')
     : integrated ? 'padel_road_to_glory_experiment_' + (candidate ? 'v8d' : 'v8c') + '_v1_' + (guided?'guided':'manual') + '_' + (mode ?? 'cash') : guided ? V8A_SAVE_KEY : mode ? lootSaveKey(mode) : DELTA_SAVE_KEY;
   const languageHref = (russian: boolean) => {
     const q = new URLSearchParams();
     if (equipment) {
-      q.set(development ? 'v10c' : 'v10b','1');
+      q.set(world ? 'v10d' : development ? 'v10c' : 'v10b','1');
+      if (importPR42) q.set('import','pr42');
       if (importPR41) q.set('import','pr41');
       if (importFoundation) q.set('import','pr40');
     } else if (v9a) {
@@ -47,5 +51,5 @@ export function careerVariant(search: string) {
     if (!russian) q.set('lang','ru');
     return '/delta' + (q.size ? '?' + q.toString() : '');
   };
-  return { integrated, guided, mode, key, languageHref, v9a, visual, preparation, earned, reveal, challenger, homeproof, equipment, importFoundation, development, importPR41 };
+  return { integrated, guided, mode, key, languageHref, v9a, visual, preparation, earned, reveal, challenger, homeproof, equipment, importFoundation, development, importPR41, world, importPR42 };
 }
