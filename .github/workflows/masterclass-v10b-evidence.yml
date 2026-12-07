@@ -1,0 +1,64 @@
+name: Masterclass V10.B evidence
+on:
+  pull_request:
+    types: [opened, synchronize, reopened]
+    branches: [fix/foundation-home-dock]
+permissions:
+  contents: read
+concurrency:
+  group: v10b-evidence-${{ github.event.pull_request.number }}
+  cancel-in-progress: true
+jobs:
+  matched-equipment-career:
+    if: github.head_ref == 'experiment/masterclass-v10b-equipment-rewards' && github.event.pull_request.head.repo.full_name == github.repository
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.pull_request.head.sha }}
+          path: candidate
+      - uses: actions/checkout@v4
+        with:
+          ref: a8f2df3538ffbc76b05b2feda8b00e93e6bcc6ff
+          path: baseline
+      - uses: oven-sh/setup-bun@v2
+        with:
+          bun-version: '1.4.5'
+      - name: Exact production builds
+        run: |
+          for dir in candidate baseline; do (cd "$dir" && bun install --frozen-lockfile && bun run build); done
+      - name: Inherited balance parity and V10.B economy simulation
+        run: |
+          mkdir -p candidate/artifacts/v10b
+          (cd candidate && bun run --silent balance:sim > "$RUNNER_TEMP/candidate-balance.txt")
+          (cd baseline && bun run --silent balance:sim > "$RUNNER_TEMP/baseline-balance.txt")
+          cmp "$RUNNER_TEMP/candidate-balance.txt" "$RUNNER_TEMP/baseline-balance.txt"
+          (cd candidate && bun scripts/check-v10b-economy.ts > artifacts/v10b/economy.json)
+      - name: Install Chromium
+        run: |
+          npm install --prefix "$RUNNER_TEMP/padel-browser" --no-save --no-package-lock playwright@1.65.2
+          node "$RUNNER_TEMP/padel-browser/node_modules/playwright/cli.js" install --with-deps chromium
+      - name: Matched Chromium journeys
+        working-directory: candidate
+        env:
+          SMOKE_URL: http://127.0.0.1:4291
+          V10B_BASELINE_URL: http://127.0.0.1:4290
+        run: |
+          export PADEL_BROWSER_ROOT="$RUNNER_TEMP/padel-browser"
+          bun run preview --host 127.0.0.1 --port 4291 > "$RUNNER_TEMP/v10b-preview.log" 2>&1 &
+          (cd ../baseline && bun run preview --host 127.0.0.1 --port 4290) > "$RUNNER_TEMP/pr40-preview.log" 2>&1 &
+          for i in $(seq 1 30); do curl -fsS "$SMOKE_URL" >/dev/null && curl -fsS "$V10B_BASELINE_URL" >/dev/null && break; sleep 1; done
+          bun scripts/smoke-v10b.mjs
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: v10b-matched-evidence
+          path: candidate/artifacts/v10b
+          if-no-files-found: error
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: v10b-production-build
+          path: candidate/dist
+          if-no-files-found: error

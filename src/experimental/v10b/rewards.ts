@@ -1,0 +1,212 @@
+import { Mulberry32Rng } from '../../adapters/rng/prng';
+import { debitCash } from '../../core/economy/ledger';
+import type { PrimaryAxes } from '../../core/types';
+import type { DeltaState } from '../w19/deltaEngine';
+import type { FramePrize } from '../v9a/earnedFrames';
+import { BASIC_CASH_CENTS, CASE_POINT_PRICE, CASE_POOLS, FRAMES, isFrame, type FrameId, type PoolId } from './catalog';
+
+interface CaseReceipt {
+  item: FrameId;
+  points: number;
+}
+
+export interface EquipmentCase {
+  id: string;
+  pool: PoolId;
+  seq?: number;
+  receipt?: CaseReceipt;
+}
+
+export interface EquipmentProgress {
+  version: 1;
+  points: number;
+  tradedPoints: number;
+  purchases: number;
+  revision: number;
+  equipped: FrameId;
+  owned: FrameId[];
+  discovered: FrameId[];
+  newItems: FrameId[];
+  cases: EquipmentCase[];
+}
+
+/** Map existing owned gear once. Legacy cosmetic receipts, Cash and drafts stay intact. */
+export function initializeEquipment(s: DeltaState, prizes: readonly FramePrize[] = []): DeltaState {
+  if (s.equipment) return s;
+  const { clubFrame, ...base } = s;
+  const frames = new Set<FrameId>(['borrowed', ...prizes.map(prize => prize.item)]);
+  if (s.workshop?.placement !== undefined) frames.add('placement');
+  if (s.workshop?.overhead !== undefined) frames.add('overhead');
+  if (clubFrame) frames.add(clubFrame);
+  const equipped = clubFrame ?? s.workshop?.active;
+  const owned = [...frames];
+  return { ...base, equipment: {
+    version: 1, points: 0, tradedPoints: 0, purchases: 0, revision: 0,
+    equipped: equipped && equipped !== 'original' ? equipped : 'borrowed',
+    owned, discovered: owned, newItems: [], cases: [],
+  } };
+}
+
+const addUnique = <T>(entries: T[], value: T): T[] => entries.includes(value) ? entries : [...entries, value];
+const update = (s: DeltaState, current: EquipmentProgress, patch: Partial<EquipmentProgress>): DeltaState =>
+  ({ ...s, equipment: { ...current, ...patch, revision: current.revision + 1 } });
+
+function awardCase(before: DeltaState, after: DeltaState): EquipmentCase | undefined {
+  const last = after.last!;
+  const seq = after.matchSeq;
+  if (last.advanced) return { id: 'milestone:title:' + after.cleared, pool: after.cleared === 1 ? 'circuit-1' : 'title-1', seq };
+  if (last.arenaEvent && !last.arenaElite && !before.arenaMedals?.includes(last.arenaEvent)) {
+    return { id: 'milestone:cup:' + last.arenaEvent, pool: 'title-1', seq };
+  }
+  if (last.champion || before.cleared >= 4) return;
+  const pool = before.cleared < 2 ? 'club-1' : 'circuit-1';
+  if (!before.wins) return { id: 'milestone:first-win', pool, seq };
+  // Only the wins that qualify a pair for a title shot. No clock resets, weak-venue
+  // choice, or farming after passing the sporting qualification.
+  if (after.localWins <= 2) return { id: 'win:' + before.cleared + ':' + after.localWins, pool, seq };
+}
+
+/** Included in the same save as the recorded match, purse, XP and sporting progress. */
+export function attachEquipmentReward(before: DeltaState, after: DeltaState): DeltaState {
+  const current = before.equipment;
+  if (!current || after.matchSeq !== before.matchSeq + 1 || after.draft ||
+      after.last?.match.winner !== 'player_pair' ||
+      after.last.match.seed !== before.athlete.createdAtMs + ':delta:' + after.matchSeq) return after;
+  const entitlement = awardCase(before, after);
+  if (!entitlement || current.cases.some(entry => entry.id === entitlement.id)) return after;
+  return update(after, current, { cases: [...current.cases, entitlement] });
+}
+
+export function drawFrame(seed: number, entitlement: EquipmentCase): FrameId {
+  let draw = new Mulberry32Rng(seed + ':equipment-v1:' + entitlement.id).nextInt(0, 100);
+  for (const [item, weight] of CASE_POOLS[entitlement.pool]) {
+    if (draw < weight) return item;
+    draw -= weight;
+  }
+  throw new Error('Equipment pool weights must total 100');
+}
+
+export function openEquipmentCase(s: DeltaState, id: string): DeltaState {
+  const current = s.equipment;
+  const entry = current?.cases.find(candidate => candidate.id === id);
+  if (!current || !entry || entry.receipt) return s;
+  const item = drawFrame(s.athlete.createdAtMs, entry);
+  const duplicate = current.owned.includes(item);
+  const points = duplicate ? FRAMES[item].value : 0;
+  return update(s, current, {
+    points: current.points + points,
+    cases: current.cases.map(candidate => candidate.id === id ? { ...entry, receipt: { item, points } } : candidate),
+    owned: addUnique(current.owned, item),
+    discovered: addUnique(current.discovered, item),
+    newItems: duplicate ? current.newItems : addUnique(current.newItems, item),
+  });
+}
+
+export const availablePool = (s: DeltaState): PoolId => s.cleared < 2 ? 'club-1' : 'circuit-1';
+
+export function buyPointCase(s: DeltaState, revision: number, pool: PoolId): DeltaState {
+  const current = s.equipment;
+  if (!current || current.revision !== revision || current.points < CASE_POINT_PRICE || availablePool(s) !== pool) return s;
+  const purchases = current.purchases + 1;
+  const id = 'pp:' + purchases;
+  // Reserve the case and resolve it in the same transition. A stale purchase cannot debit again.
+  return openEquipmentCase({ ...s, equipment: { ...current, purchases, points: current.points - CASE_POINT_PRICE,
+    cases: [...current.cases, { id, pool }] } }, id);
+}
+
+export function equipFrame(s: DeltaState, item: FrameId): DeltaState {
+  const current = s.equipment;
+  if (!current || s.draft || current.equipped === item || !current.owned.includes(item)) return s;
+  return update(s, current, { equipped: item, newItems: current.newItems.filter(id => id !== item) });
+}
+
+export function acknowledgeFrame(s: DeltaState, item: FrameId): DeltaState {
+  const current = s.equipment;
+  if (!current?.newItems.includes(item)) return s;
+  return update(s, current, { newItems: current.newItems.filter(id => id !== item) });
+}
+
+export function tradeValue(s: DeltaState, item: FrameId): number {
+  const current = s.equipment;
+  if (!current || s.draft || current.equipped === item || current.owned.length < 2 || !current.owned.includes(item)) return 0;
+  return FRAMES[item].value;
+}
+
+export function tradeFrame(s: DeltaState, item: FrameId, revision: number): DeltaState {
+  const current = s.equipment;
+  const value = tradeValue(s, item);
+  if (!current || current.revision !== revision || !value) return s;
+  return update(s, current, { points: current.points + value, tradedPoints: current.tradedPoints + value,
+    owned: current.owned.filter(id => id !== item), newItems: current.newItems.filter(id => id !== item) });
+}
+
+export function buyBasicFrame(s: DeltaState): DeltaState {
+  const current = s.equipment;
+  if (!current || s.draft || current.owned.includes('sparrow')) return s;
+  const seq = s.txSeq + 1;
+  const debit = debitCash(s.athlete.economy, BASIC_CASH_CENTS, 'delta:' + seq + ':basic-frame');
+  if (!debit.applied) return s;
+  return update({ ...s, txSeq: seq, athlete: { ...s.athlete, economy: debit.ledger } }, current, {
+    owned: [...current.owned, 'sparrow'], discovered: addUnique(current.discovered, 'sparrow'),
+    newItems: addUnique(current.newItems, 'sparrow'),
+  });
+}
+
+export function frameProfile(s: DeltaState, item: FrameId): { axes: PrimaryAxes; tuning: number } {
+  const base = FRAMES[item].axes;
+  // Only imported PR40 Academy tuning carries a historical per-frame multiplier.
+  if (item !== 'placement' && item !== 'overhead') return { axes: base, tuning: 1 };
+  const boost = 1 + (s.workshop?.[item] ?? 0) / 12;
+  return { axes: { power: base.power * boost, agility: base.agility * boost, control: base.control * boost }, tuning: 0.8 };
+}
+
+const isCount = (value: unknown): value is number => Number.isSafeInteger(value) && Number(value) >= 0;
+const validFrameList = (list: unknown): list is FrameId[] =>
+  Array.isArray(list) && list.every(isFrame) && new Set(list).size === list.length;
+
+export function validEquipment(s: DeltaState): boolean {
+  const e = s.equipment;
+  if (!e || e.version !== 1 || s.clubFrame !== undefined ||
+      ![e.points, e.tradedPoints, e.purchases, e.revision].every(isCount) ||
+      !validFrameList(e.discovered) || !validFrameList(e.owned) || !validFrameList(e.newItems) ||
+      !e.owned.includes('borrowed') || !e.owned.includes(e.equipped) ||
+      !e.owned.every(id => e.discovered.includes(id)) || !e.newItems.every(id => e.owned.includes(id)) ||
+      !Array.isArray(e.cases) || e.cases.length > 64) return false;
+
+  const ids = new Set<string>();
+  let latestSeq = 0;
+  let purchases = 0;
+  let duplicatePoints = 0;
+  for (const entry of e.cases) {
+    if (!entry || typeof entry.id !== 'string' || ids.has(entry.id) || !Object.hasOwn(CASE_POOLS, entry.pool)) return false;
+    ids.add(entry.id);
+    const [source, kind, tierOrEvent] = entry.id.split(':');
+    if (source === 'pp') {
+      if (entry.id !== 'pp:' + ++purchases || entry.seq !== undefined || !entry.receipt || entry.pool === 'title-1') return false;
+    } else {
+      if (!isCount(entry.seq) || entry.seq <= latestSeq || entry.seq > s.matchSeq) return false;
+      latestSeq = entry.seq;
+      if (source === 'win') {
+        const tier = Number(kind);
+        if (!/^(win:[0-3]:[12])$/.test(entry.id) || tier > s.cleared ||
+            entry.pool !== (tier < 2 ? 'club-1' : 'circuit-1')) return false;
+      } else if (entry.id === 'milestone:first-win') {
+        if (!s.wins || entry.pool !== 'club-1') return false;
+      } else if (kind === 'title') {
+        if (!/^milestone:title:[1-4]$/.test(entry.id) || Number(tierOrEvent) > s.cleared ||
+            entry.pool !== (tierOrEvent === '1' ? 'circuit-1' : 'title-1')) return false;
+      } else if (!/^milestone:cup:(glass|overhead|precision)$/.test(entry.id) ||
+          !s.arenaMedals?.some(event => event === tierOrEvent) || entry.pool !== 'title-1') return false;
+    }
+    if (entry.receipt !== undefined) {
+      const { item, points } = entry.receipt;
+      if (item !== drawFrame(s.athlete.createdAtMs, entry) || !e.discovered.includes(item) ||
+          (points !== 0 && points !== FRAMES[item].value)) return false;
+      duplicatePoints += points;
+    }
+  }
+  const maxTraded = e.discovered.reduce((total, item) => total + FRAMES[item].value, 0) +
+    e.cases.reduce((total, entry) => total + (entry.receipt?.points === 0 ? FRAMES[entry.receipt.item].value : 0), 0);
+  return purchases === e.purchases && e.tradedPoints <= maxTraded &&
+    e.points === duplicatePoints + e.tradedPoints - CASE_POINT_PRICE * purchases;
+}

@@ -1,3 +1,4 @@
+import { validEquipment } from '../v10b/rewards';
 import { isClubFrame } from '../v9a/equipment';
 import { MASTERY_MAX, MASTERY_THRESHOLD } from '../../core/builds/mastery';
 import { PARTNERS_CATALOG } from '../../content/catalogs/gameCatalog';
@@ -147,6 +148,10 @@ export function deserializeDelta(raw: string): DeltaState | null {
             match.partnerName !== PARTNERS_CATALOG[d.partnerId]?.name ||
             JSON.stringify(match.events.slice(0, openingEnd)) !== opening) return null;
       }
+    }
+    if (s.equipment !== undefined && !validEquipment(s)) return null;
+    for (const record of [s.last, s.draft]) {
+      if (record?.equipmentFrame !== undefined && !s.equipment?.discovered.includes(record.equipmentFrame)) return null;
     }
     return s;
   } catch { return null; }
