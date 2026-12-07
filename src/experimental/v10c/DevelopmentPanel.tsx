@@ -1,6 +1,6 @@
 import './development.css';
 import { useState } from 'react';
-import { AXES, COACH_CAP, COACH_RECHARGE_MS, HOME_EQUIPMENT_COST, HOME_MS, EXTENDED_HOME_MS, cancelHomeProgram, effortGoal, homeEffort, startCoach, startHomeProgram, toggleHomeProgram } from './development';
+import { AXES, COACH_CAP, COACH_RECHARGE_MS, HOME_EQUIPMENT_COST, HOME_MS, EXTENDED_HOME_MS, FOCUSED_HOME_MS, cancelHomeProgram, effortGoal, homeEffort, startCoach, startHomeProgram, toggleHomeProgram } from './development';
 import { buyHomeTrainingEquipment, type DeltaState } from '../w19/deltaEngine';
 import type { PrimaryAxisId } from '../../core/types';
 import { formatCashCents } from '../../core/economy/ledger';
@@ -35,10 +35,10 @@ export function DevelopmentPanel({state,active,russian,action}: Props) {
       <progress className="w-full h-2" aria-label={t('Training completion','Завершение тренировки')} max={current.durationMs} value={current.durationMs-current.remainingMs}/>
       <p className="text-xs">{state.draft?t('Paused for your match.','Пауза на время матча.'):current.paused?t('Paused.','На паузе.'):t('Permanent development on completion: ','Постоянное развитие после завершения: ')+'+'+current.effort}</p>
       {d.coach && d.home && !d.home.paused && <p className="text-xs">{t('Home practice resumes after coaching.','Домашняя тренировка продолжится после занятия с тренером.')}</p>}
-      {!d.coach && <div className="grid grid-cols-2 gap-1"><button className={btn} disabled={blocked} onClick={()=>action(toggleHomeProgram)}>{current.paused?t('Resume','Продолжить'):t('Pause','Пауза')}</button><button className={btn} disabled={!active} onClick={()=>action(cancelHomeProgram)}>{t('Cancel','Отменить')}</button></div>}
+      {!d.coach && <div className="grid grid-cols-2 gap-1"><button className={btn} disabled={blocked} onClick={()=>action(toggleHomeProgram)}>{current.paused?t('Resume','Продолжить'):t('Pause','Пауза')}</button><button className={btn} disabled={!active || Boolean(state.world?.functional&&state.draft)} onClick={()=>action(cancelHomeProgram)}>{t('Cancel','Отменить')}</button></div>}
     </div>}
     {state.training && <p className="text-xs">{t('Your previous court drill is finishing first.','Сначала завершится прежняя тренировка на корте.')}</p>}
-    {!current && <><button data-testid="v10c-start-home" className={btn+' sunny-primary'} disabled={blocked || target===30} onClick={()=>action(s=>startHomeProgram(s,axis))}>{t('Train free','Тренироваться бесплатно')} · +{homeEffort(state,axis)} / {HOME_MS/1000}s</button><button data-testid="v10c-start-extended" className={btn} disabled={blocked || target===30} onClick={()=>action(s=>startHomeProgram(s,axis,true))}>{t('Extended practice','Длительная тренировка')} · +{homeEffort(state,axis)*5} / {EXTENDED_HOME_MS/60000} {t('min','мин')}</button></>}
+    {!current && <><button data-testid="v10c-start-home" className={btn+' sunny-primary'} disabled={blocked || target===30} onClick={()=>action(s=>startHomeProgram(s,axis))}>{t('Train free','Тренироваться бесплатно')} · +{homeEffort(state,axis)} / {HOME_MS/1000}s</button><button data-testid="v10c-start-extended" className={btn} disabled={blocked || target===30} onClick={()=>action(s=>startHomeProgram(s,axis,true))}>{t('Extended practice','Длительная тренировка')} · +{homeEffort(state,axis)*5} / {(state.world?.functional?FOCUSED_HOME_MS:EXTENDED_HOME_MS)/60000} {t('min','мин')}</button></>}
     <details className="border-t border-white/15 pt-1">
       <summary className="min-h-[44px] cursor-pointer flex items-center justify-between text-sm font-bold">{t('Coach Elena','Тренер Елена')}<span>{d.appointments}/{COACH_CAP}</span></summary>
       <p className="text-xs">{t('Optional targeted coaching · +24 permanent progress / 30s. Free appointments restore over time; unused appointments do not expire.','Необязательное целевое занятие · +24 к развитию / 30 с. Бесплатные занятия восстанавливаются со временем и не сгорают.')}</p>

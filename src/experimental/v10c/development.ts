@@ -3,6 +3,7 @@ import type { DeltaState } from '../w19/deltaEngine';
 
 export const AXES = ['power', 'agility', 'control'] as const;
 export const HOME_MS = 60_000;
+export const FOCUSED_HOME_MS = 5 * 60_000;
 export const EXTENDED_HOME_MS = 30 * 60_000;
 export const COACH_MS = 30_000;
 export const COACH_CAP = 2;
@@ -34,7 +35,7 @@ export function homeEffort(s: DeltaState, axis: PrimaryAxisId) {
 export function startHomeProgram(s: DeltaState, axis: PrimaryAxisId, extended = false): DeltaState {
   const d = s.development;
   if (!d || d.home || d.coach || s.training || s.draft || !AXES.includes(axis) || s.athlete.axes[axis] >= 30) return s;
-  const durationMs = extended ? EXTENDED_HOME_MS : HOME_MS;
+  const durationMs = extended ? (s.world?.functional?FOCUSED_HOME_MS:EXTENDED_HOME_MS) : HOME_MS;
   return { ...s, development: { ...d, home: { axis, remainingMs: durationMs, durationMs, effort: homeEffort(s, axis) * (extended ? 5 : 1), paused: false } } };
 }
 export function toggleHomeProgram(s: DeltaState): DeltaState {
@@ -44,7 +45,7 @@ export function toggleHomeProgram(s: DeltaState): DeltaState {
 }
 export function cancelHomeProgram(s: DeltaState): DeltaState {
   const d = s.development;
-  return d?.home && !d.coach ? { ...s, development: { ...d, home: null } } : s;
+  return d?.home && !d.coach && !(s.world?.functional && s.draft) ? { ...s, development: { ...d, home: null } } : s;
 }
 export function startCoach(s: DeltaState, axis: PrimaryAxisId): DeltaState {
   const d = s.development;
@@ -92,6 +93,6 @@ export function validDevelopment(s: DeltaState): boolean {
       || !int(d.appointments,0,COACH_CAP) || !int(d.rechargeMs,0,COACH_RECHARGE_MS-1)
       || (d.appointments === COACH_CAP && d.rechargeMs !== 0) || (s.training && (d.home || d.coach))) return false;
   const valid = (p: Program | null, coach: boolean) => p === null || Boolean(p && AXES.includes(p.axis) &&
-    int(p.remainingMs,1,p.durationMs) && (coach ? p.durationMs === COACH_MS && p.effort === 24 && p.paused === false : (p.durationMs === HOME_MS ? [12,18].includes(p.effort) : p.durationMs === EXTENDED_HOME_MS && [60,90].includes(p.effort)) && typeof p.paused === 'boolean'));
+    int(p.remainingMs,1,p.durationMs) && (coach ? p.durationMs === COACH_MS && p.effort === 24 && p.paused === false : (p.durationMs === HOME_MS ? [12,18].includes(p.effort) : (p.durationMs === EXTENDED_HOME_MS || (s.world?.functional && p.durationMs===FOCUSED_HOME_MS)) && [60,90].includes(p.effort)) && typeof p.paused === 'boolean'));
   return valid(d.home,false) && valid(d.coach,true);
 }

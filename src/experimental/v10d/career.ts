@@ -3,6 +3,7 @@ import type { DeltaState } from '../w19/deltaEngine';
 export interface CareerWorld {
   version: 1;
   integrated?: true;
+  functional?: { storyRead: number };
   finishImportedSeries?: true;
   importedSets: number;
   legacyTitleSeq?: number;
@@ -23,6 +24,10 @@ export function initializeIntegratedWorld(s: DeltaState): DeltaState {
   if(w.integrated)return next;
   const pending=Boolean(w.series.won||w.series.lost||(next.draft?.champion&&next.cleared<4&&!w.legacyTitleSeq));
   return {...next,world:{...w,integrated:true,...(pending?{finishImportedSeries:true}: {})}};
+}
+export function initializeFunctionalWorld(s: DeltaState): DeltaState {
+  const next=initializeIntegratedWorld(s);
+  return next.world!.functional?next:{...next,world:{...next.world!,functional:{storyRead:0}}};
 }
 export function recordCareerWorld(s: DeltaState, rival: string, champion: boolean, won: boolean): CareerWorld | undefined {
   if (!s.world) return undefined;
@@ -57,6 +62,7 @@ export function validCareerWorld(s: DeltaState, names: readonly string[]): boole
   if (w.legacyTitleSeq !== undefined && (w.legacyTitleSeq !== w.importedSets+1 || w.legacyTitleSeq !== s.draft?.seq || !s.draft.champion || s.cleared>=4 || w.lastSeries || w.series.won || w.series.lost)) return false;
   if ((w.integrated!==undefined&&w.integrated!==true)||(w.finishImportedSeries!==undefined&&(w.finishImportedSeries!==true||!w.integrated||(!w.series.won&&!w.series.lost&&!(s.draft?.champion&&s.cleared<4))))) return false;
   if(w.integrated&&!w.finishImportedSeries&&(w.series.won||w.series.lost))return false;
+  if(w.functional!==undefined&&(!w.integrated||!w.functional||!count(w.functional.storyRead)||w.functional.storyRead>1+Number(s.wins>0)+s.cleared+Number(s.cleared===4&&s.arenaMedals?.length===3)))return false;
   let played = 0, won = 0;
   for (const [name, row] of Object.entries(w.rivals)) {
     if (!names.includes(name) || !row || !count(row.played) || !count(row.won) || row.won > row.played || !row.played) return false;

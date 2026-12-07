@@ -1,0 +1,69 @@
+name: Masterclass V10.F evidence
+on:
+  pull_request:
+    types: [opened, synchronize, reopened]
+    branches: [experiment/masterclass-v10e-integrated-product]
+permissions:
+  contents: read
+concurrency:
+  group: v10f-evidence-${{ github.event.pull_request.number }}
+  cancel-in-progress: true
+jobs:
+  integrated-product:
+    if: github.head_ref == 'experiment/masterclass-v10f-functional-playability' && github.event.pull_request.head.repo.full_name == github.repository
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.pull_request.head.sha }}
+          path: candidate
+      - uses: actions/checkout@v4
+        with:
+          ref: 8d56e04d3efb47fda9d108864366f9974f2f6ae1
+          path: baseline
+      - uses: oven-sh/setup-bun@v2
+        with:
+          bun-version: '1.4.5'
+      - name: Exact production builds
+        run: |
+          for dir in candidate baseline; do (cd "$dir" && bun install --frozen-lockfile && bun run build); done
+      - name: Factorial pacing and inherited simulations
+        run: |
+          mkdir -p candidate/artifacts/v10f
+          (cd candidate && bun run --silent balance:sim > "$RUNNER_TEMP/candidate-balance.txt")
+          (cd baseline && bun run --silent balance:sim > "$RUNNER_TEMP/baseline-balance.txt")
+          cmp "$RUNNER_TEMP/candidate-balance.txt" "$RUNNER_TEMP/baseline-balance.txt"
+          (cd candidate && node scripts/check-v10f-comparison.mjs)
+          (cd candidate && bun scripts/check-v10f-gear.ts > artifacts/v10f/gear-access.json)
+          (cd candidate && bun scripts/check-v10b-economy.ts > artifacts/v10f/economy.json)
+          (cd candidate && bun scripts/check-v10c-development.ts > artifacts/v10f/development.json)
+          (cd candidate && bun scripts/check-v10d-career.ts > artifacts/v10f/d-regression.json)
+          (cd candidate && bun scripts/check-v10e-pacing.ts A > artifacts/v10f/e-parity.json)
+      - name: Install Chromium
+        run: |
+          npm install --prefix "$RUNNER_TEMP/padel-browser" --no-save --no-package-lock playwright@1.65.2
+          node "$RUNNER_TEMP/padel-browser/node_modules/playwright/cli.js" install --with-deps chromium
+      - name: Matched Chromium journeys
+        working-directory: candidate
+        env:
+          SMOKE_URL: http://127.0.0.1:4691
+          V10F_BASELINE_URL: http://127.0.0.1:4690
+        run: |
+          export PADEL_BROWSER_ROOT="$RUNNER_TEMP/padel-browser"
+          bun run preview --host 127.0.0.1 --port 4691 > "$RUNNER_TEMP/v10f-preview.log" 2>&1 &
+          (cd ../baseline && bun run preview --host 127.0.0.1 --port 4690) > "$RUNNER_TEMP/pr44-preview.log" 2>&1 &
+          for i in $(seq 1 30); do curl -fsS "$SMOKE_URL" >/dev/null && curl -fsS "$V10F_BASELINE_URL" >/dev/null && break; sleep 1; done
+          bun scripts/smoke-v10f.mjs
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: v10f-matched-evidence
+          path: candidate/artifacts/v10f
+          if-no-files-found: error
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: v10f-production-build
+          path: candidate/dist
+          if-no-files-found: error
