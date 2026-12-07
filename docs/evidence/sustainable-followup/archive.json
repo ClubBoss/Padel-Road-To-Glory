@@ -1,0 +1,565 @@
+{
+  "scope": "six earned cap careers; immediate and spent-down rare trade recovery; protected lifetime ownership; no new PP",
+  "rows": [
+    {
+      "seed": 0,
+      "target": "placement",
+      "scenario": "immediate",
+      "missingBefore": true,
+      "points": 50,
+      "restored": [
+        "placement"
+      ],
+      "tradeBlocked": true,
+      "cashUnchanged": true,
+      "ppUnchanged": true,
+      "historyUnchanged": true
+    },
+    {
+      "seed": 0,
+      "target": "placement",
+      "scenario": "spent",
+      "missingBefore": true,
+      "points": 28,
+      "restored": [
+        "placement"
+      ],
+      "tradeBlocked": true,
+      "cashUnchanged": true,
+      "ppUnchanged": true,
+      "historyUnchanged": true
+    },
+    {
+      "seed": 0,
+      "target": "overhead",
+      "scenario": "immediate",
+      "missingBefore": true,
+      "points": 51,
+      "restored": [
+        "overhead"
+      ],
+      "tradeBlocked": true,
+      "cashUnchanged": true,
+      "ppUnchanged": true,
+      "historyUnchanged": true
+    },
+    {
+      "seed": 0,
+      "target": "overhead",
+      "scenario": "spent",
+      "missingBefore": true,
+      "points": 29,
+      "restored": [
+        "overhead"
+      ],
+      "tradeBlocked": true,
+      "cashUnchanged": true,
+      "ppUnchanged": true,
+      "historyUnchanged": true
+    },
+    {
+      "seed": 0,
+      "target": "kingfisher",
+      "scenario": "immediate",
+      "missingBefore": true,
+      "points": 49,
+      "restored": [
+        "kingfisher"
+      ],
+      "tradeBlocked": true,
+      "cashUnchanged": true,
+      "ppUnchanged": true,
+      "historyUnchanged": true
+    },
+    {
+      "seed": 0,
+      "target": "kingfisher",
+      "scenario": "spent",
+      "missingBefore": true,
+      "points": 27,
+      "restored": [
+        "kingfisher"
+      ],
+      "tradeBlocked": true,
+      "cashUnchanged": true,
+      "ppUnchanged": true,
+      "historyUnchanged": true
+    },
+    {
+      "seed": 0,
+      "scenario": "all-three",
+      "restored": [
+        "kingfisher",
+        "placement",
+        "overhead"
+      ],
+      "points": 102
+    },
+    {
+      "seed": 1,
+      "target": "placement",
+      "scenario": "immediate",
+      "missingBefore": true,
+      "points": 52,
+      "restored": [
+        "placement"
+      ],
+      "tradeBlocked": true,
+      "cashUnchanged": true,
+      "ppUnchanged": true,
+      "historyUnchanged": true
+    },
+    {
+      "seed": 1,
+      "target": "placement",
+      "scenario": "spent",
+      "missingBefore": true,
+      "points": 28,
+      "restored": [
+        "placement"
+      ],
+      "tradeBlocked": true,
+      "cashUnchanged": true,
+      "ppUnchanged": true,
+      "historyUnchanged": true
+    },
+    {
+      "seed": 1,
+      "target": "overhead",
+      "scenario": "immediate",
+      "missingBefore": true,
+      "points": 53,
+      "restored": [
+        "overhead"
+      ],
+      "tradeBlocked": true,
+      "cashUnchanged": true,
+      "ppUnchanged": true,
+      "historyUnchanged": true
+    },
+    {
+      "seed": 1,
+      "target": "overhead",
+      "scenario": "spent",
+      "missingBefore": true,
+      "points": 29,
+      "restored": [
+        "overhead"
+      ],
+      "tradeBlocked": true,
+      "cashUnchanged": true,
+      "ppUnchanged": true,
+      "historyUnchanged": true
+    },
+    {
+      "seed": 1,
+      "target": "kingfisher",
+      "scenario": "immediate",
+      "missingBefore": true,
+      "points": 51,
+      "restored": [
+        "kingfisher"
+      ],
+      "tradeBlocked": true,
+      "cashUnchanged": true,
+      "ppUnchanged": true,
+      "historyUnchanged": true
+    },
+    {
+      "seed": 1,
+      "target": "kingfisher",
+      "scenario": "spent",
+      "missingBefore": true,
+      "points": 27,
+      "restored": [
+        "kingfisher"
+      ],
+      "tradeBlocked": true,
+      "cashUnchanged": true,
+      "ppUnchanged": true,
+      "historyUnchanged": true
+    },
+    {
+      "seed": 1,
+      "scenario": "all-three",
+      "restored": [
+        "overhead",
+        "placement",
+        "kingfisher"
+      ],
+      "points": 104
+    },
+    {
+      "seed": 2,
+      "target": "placement",
+      "scenario": "immediate",
+      "missingBefore": true,
+      "points": 55,
+      "restored": [
+        "placement"
+      ],
+      "tradeBlocked": true,
+      "cashUnchanged": true,
+      "ppUnchanged": true,
+      "historyUnchanged": true
+    },
+    {
+      "seed": 2,
+      "target": "placement",
+      "scenario": "spent",
+      "missingBefore": true,
+      "points": 32,
+      "restored": [
+        "placement"
+      ],
+      "tradeBlocked": true,
+      "cashUnchanged": true,
+      "ppUnchanged": true,
+      "historyUnchanged": true
+    },
+    {
+      "seed": 2,
+      "target": "overhead",
+      "scenario": "immediate",
+      "missingBefore": true,
+      "points": 56,
+      "restored": [
+        "overhead"
+      ],
+      "tradeBlocked": true,
+      "cashUnchanged": true,
+      "ppUnchanged": true,
+      "historyUnchanged": true
+    },
+    {
+      "seed": 2,
+      "target": "overhead",
+      "scenario": "spent",
+      "missingBefore": true,
+      "points": 33,
+      "restored": [
+        "overhead"
+      ],
+      "tradeBlocked": true,
+      "cashUnchanged": true,
+      "ppUnchanged": true,
+      "historyUnchanged": true
+    },
+    {
+      "seed": 2,
+      "target": "kingfisher",
+      "scenario": "immediate",
+      "missingBefore": true,
+      "points": 54,
+      "restored": [
+        "kingfisher"
+      ],
+      "tradeBlocked": true,
+      "cashUnchanged": true,
+      "ppUnchanged": true,
+      "historyUnchanged": true
+    },
+    {
+      "seed": 2,
+      "target": "kingfisher",
+      "scenario": "spent",
+      "missingBefore": true,
+      "points": 31,
+      "restored": [
+        "kingfisher"
+      ],
+      "tradeBlocked": true,
+      "cashUnchanged": true,
+      "ppUnchanged": true,
+      "historyUnchanged": true
+    },
+    {
+      "seed": 2,
+      "scenario": "all-three",
+      "restored": [
+        "placement",
+        "kingfisher",
+        "overhead"
+      ],
+      "points": 107
+    },
+    {
+      "seed": 3,
+      "target": "placement",
+      "scenario": "immediate",
+      "missingBefore": true,
+      "points": 54,
+      "restored": [
+        "placement"
+      ],
+      "tradeBlocked": true,
+      "cashUnchanged": true,
+      "ppUnchanged": true,
+      "historyUnchanged": true
+    },
+    {
+      "seed": 3,
+      "target": "placement",
+      "scenario": "spent",
+      "missingBefore": true,
+      "points": 30,
+      "restored": [
+        "placement"
+      ],
+      "tradeBlocked": true,
+      "cashUnchanged": true,
+      "ppUnchanged": true,
+      "historyUnchanged": true
+    },
+    {
+      "seed": 3,
+      "target": "overhead",
+      "scenario": "immediate",
+      "missingBefore": true,
+      "points": 55,
+      "restored": [
+        "overhead"
+      ],
+      "tradeBlocked": true,
+      "cashUnchanged": true,
+      "ppUnchanged": true,
+      "historyUnchanged": true
+    },
+    {
+      "seed": 3,
+      "target": "overhead",
+      "scenario": "spent",
+      "missingBefore": true,
+      "points": 31,
+      "restored": [
+        "overhead"
+      ],
+      "tradeBlocked": true,
+      "cashUnchanged": true,
+      "ppUnchanged": true,
+      "historyUnchanged": true
+    },
+    {
+      "seed": 3,
+      "target": "kingfisher",
+      "scenario": "immediate",
+      "missingBefore": true,
+      "points": 53,
+      "restored": [
+        "kingfisher"
+      ],
+      "tradeBlocked": true,
+      "cashUnchanged": true,
+      "ppUnchanged": true,
+      "historyUnchanged": true
+    },
+    {
+      "seed": 3,
+      "target": "kingfisher",
+      "scenario": "spent",
+      "missingBefore": true,
+      "points": 29,
+      "restored": [
+        "kingfisher"
+      ],
+      "tradeBlocked": true,
+      "cashUnchanged": true,
+      "ppUnchanged": true,
+      "historyUnchanged": true
+    },
+    {
+      "seed": 3,
+      "scenario": "all-three",
+      "restored": [
+        "overhead",
+        "kingfisher",
+        "placement"
+      ],
+      "points": 106
+    },
+    {
+      "seed": 4,
+      "target": "placement",
+      "scenario": "immediate",
+      "missingBefore": true,
+      "points": 53,
+      "restored": [
+        "placement"
+      ],
+      "tradeBlocked": true,
+      "cashUnchanged": true,
+      "ppUnchanged": true,
+      "historyUnchanged": true
+    },
+    {
+      "seed": 4,
+      "target": "placement",
+      "scenario": "spent",
+      "missingBefore": false,
+      "points": 15,
+      "restored": [],
+      "tradeBlocked": true,
+      "cashUnchanged": true,
+      "ppUnchanged": true,
+      "historyUnchanged": true
+    },
+    {
+      "seed": 4,
+      "target": "overhead",
+      "scenario": "immediate",
+      "missingBefore": true,
+      "points": 54,
+      "restored": [
+        "overhead"
+      ],
+      "tradeBlocked": true,
+      "cashUnchanged": true,
+      "ppUnchanged": true,
+      "historyUnchanged": true
+    },
+    {
+      "seed": 4,
+      "target": "overhead",
+      "scenario": "spent",
+      "missingBefore": true,
+      "points": 19,
+      "restored": [
+        "overhead"
+      ],
+      "tradeBlocked": true,
+      "cashUnchanged": true,
+      "ppUnchanged": true,
+      "historyUnchanged": true
+    },
+    {
+      "seed": 4,
+      "target": "kingfisher",
+      "scenario": "immediate",
+      "missingBefore": true,
+      "points": 52,
+      "restored": [
+        "kingfisher"
+      ],
+      "tradeBlocked": true,
+      "cashUnchanged": true,
+      "ppUnchanged": true,
+      "historyUnchanged": true
+    },
+    {
+      "seed": 4,
+      "target": "kingfisher",
+      "scenario": "spent",
+      "missingBefore": true,
+      "points": 17,
+      "restored": [
+        "kingfisher"
+      ],
+      "tradeBlocked": true,
+      "cashUnchanged": true,
+      "ppUnchanged": true,
+      "historyUnchanged": true
+    },
+    {
+      "seed": 4,
+      "scenario": "all-three",
+      "restored": [
+        "overhead",
+        "placement",
+        "kingfisher"
+      ],
+      "points": 105
+    },
+    {
+      "seed": 5,
+      "target": "placement",
+      "scenario": "immediate",
+      "missingBefore": true,
+      "points": 60,
+      "restored": [
+        "placement"
+      ],
+      "tradeBlocked": true,
+      "cashUnchanged": true,
+      "ppUnchanged": true,
+      "historyUnchanged": true
+    },
+    {
+      "seed": 5,
+      "target": "placement",
+      "scenario": "spent",
+      "missingBefore": false,
+      "points": 22,
+      "restored": [],
+      "tradeBlocked": true,
+      "cashUnchanged": true,
+      "ppUnchanged": true,
+      "historyUnchanged": true
+    },
+    {
+      "seed": 5,
+      "target": "overhead",
+      "scenario": "immediate",
+      "missingBefore": true,
+      "points": 61,
+      "restored": [
+        "overhead"
+      ],
+      "tradeBlocked": true,
+      "cashUnchanged": true,
+      "ppUnchanged": true,
+      "historyUnchanged": true
+    },
+    {
+      "seed": 5,
+      "target": "overhead",
+      "scenario": "spent",
+      "missingBefore": true,
+      "points": 26,
+      "restored": [
+        "overhead"
+      ],
+      "tradeBlocked": true,
+      "cashUnchanged": true,
+      "ppUnchanged": true,
+      "historyUnchanged": true
+    },
+    {
+      "seed": 5,
+      "target": "kingfisher",
+      "scenario": "immediate",
+      "missingBefore": true,
+      "points": 59,
+      "restored": [
+        "kingfisher"
+      ],
+      "tradeBlocked": true,
+      "cashUnchanged": true,
+      "ppUnchanged": true,
+      "historyUnchanged": true
+    },
+    {
+      "seed": 5,
+      "target": "kingfisher",
+      "scenario": "spent",
+      "missingBefore": true,
+      "points": 24,
+      "restored": [
+        "kingfisher"
+      ],
+      "tradeBlocked": true,
+      "cashUnchanged": true,
+      "ppUnchanged": true,
+      "historyUnchanged": true
+    },
+    {
+      "seed": 5,
+      "scenario": "all-three",
+      "restored": [
+        "overhead",
+        "placement",
+        "kingfisher"
+      ],
+      "points": 112
+    }
+  ]
+}

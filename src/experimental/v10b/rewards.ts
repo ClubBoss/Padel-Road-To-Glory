@@ -23,6 +23,8 @@ export interface EquipmentCase {
 export interface EquipmentProgress {
   version: 1;
   research?: { targetPrice: 52 | 57; protectRare: boolean; renewalBase?: { styles: number; mastery: number } };
+  /** Explicit research-only lifetime ownership of discovered rare profiles. */
+  rareArchive?: { restored: FrameId[] };
   points: number;
   tradedPoints: number;
   purchases: number;
@@ -174,6 +176,20 @@ export function buyKnownTarget(s: DeltaState, item: FrameId, revision: number): 
     points: e.points - e.research.targetPrice, cases: [...e.cases, entry] } }, entry.id);
 }
 
+/**
+ * Research-only opt-in. Historical rare trade proceeds stay spent/earned as recorded.
+ * Reconcile missing discovered rares once, then prohibit their future trade-in.
+ * No new PP, Cash, case entitlement or receipt. No automatic migration.
+ */
+export function enableRareArchiveResearch(s: DeltaState): DeltaState {
+  const e = s.equipment;
+  if (!e || e.rareArchive || s.draft || !validEquipment(s)) return s;
+  const restored = e.discovered.filter(id => FRAMES[id].rarity === 'rare' && !e.owned.includes(id));
+  if (restored.reduce((sum,id) => sum + FRAMES[id].value,0) > e.tradedPoints) return s;
+  return update(s,e,{rareArchive:{restored},owned:[...e.owned,...restored],
+    newItems:[...e.newItems,...restored]});
+}
+
 export function equipFrame(s: DeltaState, item: FrameId): DeltaState {
   const current = s.equipment;
   if (!current || s.draft || current.equipped === item || !current.owned.includes(item)) return s;
@@ -189,7 +205,7 @@ export function acknowledgeFrame(s: DeltaState, item: FrameId): DeltaState {
 export function tradeValue(s: DeltaState, item: FrameId): number {
   const current = s.equipment;
   if (!current || s.draft || current.equipped === item || current.owned.length < 2 || !current.owned.includes(item)) return 0;
-  if (current.research?.protectRare && FRAMES[item].rarity === 'rare') return 0;
+  if ((current.research?.protectRare || current.rareArchive) && FRAMES[item].rarity === 'rare') return 0;
   return FRAMES[item].value;
 }
 
@@ -234,6 +250,11 @@ export function validEquipment(s: DeltaState): boolean {
       !e.owned.every(id => e.discovered.includes(id)) || !e.newItems.every(id => e.owned.includes(id)) ||
       !Array.isArray(e.cases) || e.cases.length > 64) return false;
 
+  if (e.rareArchive !== undefined && (!e.rareArchive ||
+      !validFrameList(e.rareArchive.restored) ||
+      e.rareArchive.restored.some(id => FRAMES[id].rarity !== 'rare' || !e.discovered.includes(id)) ||
+      e.discovered.some(id => FRAMES[id].rarity === 'rare' && !e.owned.includes(id)) ||
+      e.rareArchive.restored.reduce((sum,id) => sum + FRAMES[id].value,0) > e.tradedPoints)) return false;
   if (e.research !== undefined && (!e.research || ![52, 57].includes(e.research.targetPrice) ||
       typeof e.research.protectRare !== 'boolean')) return false;
   const ids = new Set<string>();
