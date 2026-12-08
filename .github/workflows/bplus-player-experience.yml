@@ -3,7 +3,7 @@ on:
   pull_request:
 jobs:
   candidate:
-    if: (github.head_ref == 'experiment/bplus-player-experience-refinement' || github.head_ref == 'experiment/bplus-collection-accessibility') && github.event.pull_request.head.repo.full_name == github.repository
+    if: (github.head_ref == 'experiment/bplus-player-experience-refinement' || github.head_ref == 'experiment/bplus-collection-accessibility' || github.head_ref == 'experiment/bplus-sporting-agency') && github.event.pull_request.head.repo.full_name == github.repository
     runs-on: ubuntu-24.04
     timeout-minutes: 20
     steps:
@@ -15,7 +15,17 @@ jobs:
           bun-version: '1.4.5'
       - run: git rev-parse HEAD && bun install --frozen-lockfile
       - run: bun run typecheck && bun run lint && PADEL_COMPLETE_VIEW=1 bun run test && bun run balance:sim && bun run build
+      - name: Sporting agency native screen
+        if: github.head_ref == 'experiment/bplus-sporting-agency'
+        run: node_modules/.bin/tsx scripts/check-bplus-sporting-agency.mjs
+      - uses: actions/upload-artifact@v4
+        if: github.head_ref == 'experiment/bplus-sporting-agency' && always()
+        with:
+          name: padel-sporting-agency-evidence
+          path: docs/evidence/bplus-sporting-agency/
+          if-no-files-found: error
       - name: Browser
+        if: github.head_ref != 'experiment/bplus-sporting-agency'
         run: |
           npm install --prefix "$RUNNER_TEMP/padel-browser" --no-save --no-package-lock playwright@1.51.1
           node "$RUNNER_TEMP/padel-browser/node_modules/playwright/cli.js" install --with-deps chromium
@@ -38,12 +48,13 @@ jobs:
             node_modules/.bin/tsx scripts/smoke-bplus-career.mjs
           fi
       - uses: actions/upload-artifact@v4
+        if: github.head_ref != 'experiment/bplus-sporting-agency'
         with:
           name: ${{ github.head_ref == 'experiment/bplus-collection-accessibility' && 'padel-bplus-collection-private-web' || 'padel-bplus-refinement-private-web' }}
           path: dist/
           if-no-files-found: error
       - uses: actions/upload-artifact@v4
-        if: always()
+        if: github.head_ref != 'experiment/bplus-sporting-agency' && always()
         with:
           name: ${{ github.head_ref == 'experiment/bplus-collection-accessibility' && 'padel-bplus-collection-evidence' || 'padel-bplus-refinement-evidence' }}
           path: ${{ github.head_ref == 'experiment/bplus-collection-accessibility' && 'docs/evidence/bplus-collection-accessibility/' || 'docs/evidence/bplus-player-experience/' }}
