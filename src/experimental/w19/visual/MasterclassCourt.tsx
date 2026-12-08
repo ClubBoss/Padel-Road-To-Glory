@@ -8,11 +8,12 @@ const themes = {
 
 // Original procedural environment, authored for the existing 300 x 330 rally coordinates.
 // The court geometry is decorative: never use it to determine sporting outcomes.
-export function MasterclassCourtBackdrop({ tier, productClub }: { tier: CompetitionTier; productClub?: number }) {
+export function MasterclassCourtBackdrop({ tier, productClub, artDirection }: { tier: CompetitionTier; productClub?: number;artDirection?:import('../../bplus/ArtSlice').ArtDirection }) {
   const base = tier === 'champion' ? themes.champion : tier === 'regional' ? themes.regional : themes.local;
-  const t=productClub===1?{...base,sky:'#7896a8',wall:'#68869a',beam:'#a5c9cf',turf:'#387e93',lane:'#306b81',glass:'#41758c',trim:'#cae2df'}:productClub===2?{...base,sky:'#b9a28b',wall:'#ac8663',beam:'#d0aa78',turf:'#438d8b',lane:'#357a79',glass:'#58919d',trim:'#ebd2a2'}:base;
+  const original=productClub===1?{...base,sky:'#7896a8',wall:'#68869a',beam:'#a5c9cf',turf:'#387e93',lane:'#306b81',glass:'#41758c',trim:'#cae2df'}:productClub===2?{...base,sky:'#b9a28b',wall:'#ac8663',beam:'#d0aa78',turf:'#438d8b',lane:'#357a79',glass:'#58919d',trim:'#ebd2a2'}:base;
+  const t=artDirection==='cinematic'?{...original,turf:'#397e88',lane:'#326e7c',glass:'#4d8494',trim:'#dfc7a0',floor:'#8c705a',floorLight:'#d1aa7e',grout:'#655446',apron:'#a07e61'}:artDirection==='sport'?{...original,turf:'#326c99',lane:'#2b608b',glass:'#75b2c6',trim:'#d7e6e8',floor:'#556d77',floorLight:'#9ab2ba',grout:'#3a5059',apron:'#65838b'}:original;
   const arena = tier === 'champion';
-  return <g aria-hidden="true" pointerEvents="none" data-testid="masterclass-court-backdrop" data-masterclass-tier={tier} data-product-club={productClub}>
+  return <g aria-hidden="true" pointerEvents="none" data-testid="masterclass-court-backdrop" data-masterclass-tier={tier} data-product-club={productClub} data-art-direction={artDirection}>
     <rect width="300" height="330" fill="#18252e"/>
     <rect width="300" height="80" fill={t.sky}/>
     <path d="M0 0h300v7H0zM0 32h300v4H0zM0 74h300v5H0z" fill="#252c38"/>
@@ -25,7 +26,7 @@ export function MasterclassCourtBackdrop({ tier, productClub }: { tier: Competit
       <path d="M3 38h33v4H3zM3 64h33v3H3z" fill={t.beam}/>
     </g>)}
     {tier === 'local' && <g shapeRendering="crispEdges">
-      <rect width="300" height="46" fill="#755044"/>
+      <rect width="300" height="46" fill={artDirection==="cinematic"?"#aa785b":artDirection==="sport"?"#587583":"#755044"}/>
       {[0,1,2,3,4].map(row=><g key={row}>
         <path d={'M0 '+(row*9+8)+'h300'} stroke="#4b3637" opacity=".72"/>
         <path d={Array.from({length:16},(_,i)=>'M'+(i*20+(row%2)*10)+' '+(row*9)+'v8').join(' ')} stroke="#503a38" opacity=".65"/>
@@ -33,8 +34,8 @@ export function MasterclassCourtBackdrop({ tier, productClub }: { tier: Competit
       </g>)}
       {[38,112,186].map(x=><g key={x}>
         <rect x={x} y="6" width="65" height="34" fill="#352f36"/>
-        <rect x={x+3} y="9" width="59" height="28" fill="#bd8c69"/>
-        <rect x={x+3} y="9" width="59" height="5" fill="#e2b782"/>
+        <rect x={x+3} y="9" width="59" height="28" fill={artDirection==="cinematic"?"#a8c0b9":artDirection==="sport"?"#b8d7e2":"#bd8c69"}/>
+        <rect x={x+3} y="9" width="59" height="5" fill={artDirection?"#edf0d7":"#e2b782"}/>
         <path d={'M'+(x+3)+' 31h59v6h-59z'} fill="#775b54"/>
         <path d={'M'+(x+23)+' 9v28M'+(x+43)+' 9v28M'+(x+3)+' 22h59'} stroke="#604b45" strokeWidth="2"/>
         <path d={'M'+(x-2)+' 40h69v3h-69z'} fill="#bc916c"/>

@@ -4,6 +4,7 @@ import type { FrameId } from '../v10b/catalog';
 import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { heroArt, type AthletePose } from '../../game/assets/livingAthleteArt';
 import { V6WorldArt } from './visual/V6WorldArt';
+import { RoomPlate, type ArtDirection, type ArtKit } from '../bplus/ArtSlice';
 import { MasterclassAthlete } from './visual/MasterclassAthlete';
 import type { RacketSpecs } from '../../core/types';
 
@@ -138,7 +139,8 @@ function CourtProps({ venue, drill }: { venue: 'municipal' | 'coastal' | 'arena'
   </svg>;
 }
 
-export function DeltaLocation({ art, title, detail, kit, pose, children, homeTier, titles = 0, workshopLevel, workshopTuning, fitting = false, workshopEdition = 'original', venue, drill, racketStyle, championShirt, homeInteractions, trainingGear, homeFrame, product=false, clubIndex }: {
+export function DeltaLocation({ art, title, detail, kit, pose, children, homeTier, titles = 0, workshopLevel, workshopTuning, fitting = false, workshopEdition = 'original', venue, drill, racketStyle, championShirt, homeInteractions, trainingGear, homeFrame, product=false, clubIndex, artDirection, visualKit }: {
+  artDirection?:ArtDirection; visualKit?:ArtKit;
   art: string;
   title: string;
   detail: string;
@@ -182,7 +184,7 @@ export function DeltaLocation({ art, title, detail, kit, pose, children, homeTie
   const advancedRoom = homeTier !== undefined && homeTier >= 2;
   return (
     <div data-product-scene={product||undefined} className="masterclass-location relative isolate min-h-[12rem] aspect-[16/10] overflow-hidden rounded-lg bg-[#18252c]">
-      {product && homeTier!==undefined ? <HomeDiorama tier={homeTier} titles={titles} className="absolute inset-0 -z-20 h-full w-full"/> : product && clubIndex!==undefined ? <ClubDiorama index={clubIndex} className="absolute inset-0 -z-20 h-full w-full"/> : furnished ? <DeltaRoom tier={homeTier!} titles={titles} /> : <img className="absolute inset-0 -z-20 h-full w-full object-cover object-center [image-rendering:pixelated]" src={art} alt="" />}
+      {artDirection && homeTier!==undefined ? <RoomPlate direction={artDirection} tier={homeTier} titles={titles}/> : product && homeTier!==undefined ? <HomeDiorama tier={homeTier} titles={titles} className="absolute inset-0 -z-20 h-full w-full"/> : product && clubIndex!==undefined ? <ClubDiorama index={clubIndex} className="absolute inset-0 -z-20 h-full w-full"/> : furnished ? <DeltaRoom tier={homeTier!} titles={titles} /> : <img className="absolute inset-0 -z-20 h-full w-full object-cover object-center [image-rendering:pixelated]" src={art} alt="" />}
       {furnished && !homeInteractions && <V6WorldArt kind="room" className="absolute inset-0 -z-10 h-full w-full" data-testid="v6-room-plate" />}
       {furnished && !homeInteractions && homeTier! > 0 && <svg aria-hidden="true" className="absolute inset-0 -z-10 h-full w-full" viewBox="0 60 512 281" preserveAspectRatio="xMidYMid slice">
         <g transform="translate(337 172)"><path d="M0 0h55v32H0z" fill="#23343b" stroke="#9c7b50" strokeWidth="3"/><path d="M4 4h47v24H4z" fill="#426c77"/><path d="M8 8h25v3H8zm0 6h37v2H8zm0 5h20v2H8z" fill="#a3c8ac"/><path d="M-5 32h65l5 6h-75z" fill="#87796b"/></g>
@@ -207,8 +209,8 @@ export function DeltaLocation({ art, title, detail, kit, pose, children, homeTie
         className="pointer-events-none absolute bottom-1 h-[58%] w-auto"
         style={{ right: furnished || advancedRoom ? '37%' : drill ? '24%' : workshopLevel !== undefined ? '13%' : '5%' }}>
         <ellipse cx="0" cy="1" rx="17" ry="2.5" fill="#151f29" opacity=".6"/>
-        <MasterclassAthlete athlete={heroArt(kit)} pose={primaryPose} racketStyle={racketStyle} championShirt={championShirt} className="masterclass-pose-primary"/>
-        <MasterclassAthlete athlete={heroArt(kit)} pose={alternate} phase="b" racketStyle={racketStyle} championShirt={championShirt} className="masterclass-pose-alternate"/>
+        <MasterclassAthlete athlete={heroArt(artDirection?1:kit)} {...visualKit} artDirection={artDirection} pose={primaryPose} racketStyle={racketStyle} championShirt={championShirt} className="masterclass-pose-primary"/>
+        <MasterclassAthlete athlete={heroArt(artDirection?1:kit)} {...visualKit} artDirection={artDirection} pose={alternate} phase="b" racketStyle={racketStyle} championShirt={championShirt} className="masterclass-pose-alternate"/>
       </svg>
       {homeInteractions && <div className="pointer-events-none absolute inset-0" data-testid="living-home-anchors">
         <button type="button" data-testid="living-home-kit-anchor" className={`pointer-events-auto absolute ${homeInteractions.train ? 'right-2 top-2' : 'left-[38%] top-[38%]'} min-h-[44px] min-w-[44px] rounded-lg border border-[#d7bc85] bg-[#203b35]/95 px-2 text-xs font-semibold text-[#fff3dc] shadow-md focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#f4c87a] active:scale-95 motion-reduce:transform-none`} onClick={homeInteractions.kit}>{homeInteractions.kitLabel}</button>
