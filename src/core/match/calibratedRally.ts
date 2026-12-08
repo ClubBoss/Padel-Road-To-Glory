@@ -6,6 +6,7 @@ import type {ReturnSetup} from './returnSetup';
 
 export interface ExecutionEffect { skill:number; development:number; equipment:number; perk?:{id:string;advantage:number} }
 export interface CalibrationInput {
+  volleyPerk?: {id:string;advantage:number};
   hero:PrimaryAxes; equipment:PrimaryAxes; partner:PrimaryAxes; rival:PrimaryAxes; side:CourtSide;
   condition:number; fatigue:number; chemistry:number; natural:boolean;
   playerPlan:MatchPlan; rivalPlan:MatchPlan;
@@ -20,7 +21,7 @@ export interface CalibrationRecord {
   selectedIntent:CausalAction;
 }
 export type SportingAblation = "opening" | "execution" | "quality" | "position" | "conversion" | "legacy" | "return" | "p0";
-export interface CalibrationInputEvent {seed:string;index:number;server:RallyPair;opening:ReturnSetup;requested:CausalAction;frozen:CalibrationInput;research?:SportingAblation}
+export interface CalibrationInputEvent {seed:string;index:number;server:RallyPair;opening:ReturnSetup;requested:CausalAction;frozen:CalibrationInput;research?:SportingAblation;rpg?:import('./rpgEffects').RpgMatchInput}
 const clamp=(n:number,lo:number,hi:number)=>Math.max(lo,Math.min(hi,n));
 const sigmoid=(n:number)=>1/(1+Math.exp(-n));
 const logit=(p:number)=>Math.log(p/(1-p));
@@ -111,6 +112,7 @@ export function validCalibrationInput(f:CalibrationInput):boolean{
   if(!f||!['left','right'].includes(f.side)||!plans.includes(f.playerPlan)||!plans.includes(f.rivalPlan)||typeof f.natural!=='boolean')return false;
   if(![f.hero,f.equipment,f.partner,f.rival].every((a,i)=>a&&keys.every(k=>Number.isFinite(a[k])&&a[k]>=(i===1?-20:0)&&a[k]<=60)))return false;
   if(!Number.isFinite(f.condition)||Math.abs(f.condition)>5||!Number.isFinite(f.fatigue)||f.fatigue<0||f.fatigue>100||!Number.isFinite(f.chemistry)||f.chemistry<0||f.chemistry>100)return false;
+  if(f.volleyPerk&&(f.volleyPerk.id!=='perk_net_poach'||!Number.isFinite(f.volleyPerk.advantage)||f.volleyPerk.advantage<0||f.volleyPerk.advantage>5))return false;
   return contexts.every(k=>{const e=f.effects?.[k];return e&&[e.skill,e.development,e.equipment].every(x=>Number.isFinite(x)&&x>=0&&x<=60)&&(!e.perk||typeof e.perk.id==='string'&&Number.isFinite(e.perk.advantage)&&e.perk.advantage>=0&&e.perk.advantage<=5);});
 }
 export function validCalibratedExchange(x:CausalExchange,trace:RallyTrace|undefined,winner:RallyPair,opening:ReturnSetup|undefined,context:string|undefined,seed:string,index:number):boolean{

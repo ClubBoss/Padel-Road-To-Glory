@@ -1,4 +1,5 @@
 import { startHomeProgram, homeEffort } from '../v10c/development';
+import { TalentTree, RpgDefeatFeedback, rpgDefeatObservation } from '../v10i/RpgPanel';
 import { AthleteKitPanel } from '../v10h/AthleteKitPanel';
 import { createSportFirst } from '../v10g/sportFirst';
 import { FunctionalStory } from '../v10f/FunctionalStory';
@@ -80,9 +81,9 @@ const SCENARIOS = [
   'Qualitative unlock', 'Partner and story', 'Simulated 8h return', 'Carbon workshop', 'Arena invitations',
 ] as const;
 
-function initial(key: string, { mode, preparation, earned, reveal, equipment, importFoundation, development, importPR41, world, importPR42, product, importPR43, functional, importPR44, sportFirst, sportRewards, athleteKit, causal, calibrated, net }: ReturnType<typeof careerVariant>) {
+function initial(key: string, { mode, preparation, earned, reveal, equipment, importFoundation, development, importPR41, world, importPR42, product, importPR43, functional, importPR44, sportFirst, sportRewards, athleteKit, causal, calibrated, net, rpg }: ReturnType<typeof careerVariant>) {
   const fresh = () => {
-    if(sportFirst)return createSportFirst(Date.now(),sportRewards,athleteKit,net?'causal_v3':calibrated?'causal_v2':causal);
+    if(sportFirst)return createSportFirst(Date.now(),sportRewards,athleteKit,rpg?'causal_v4':net?'causal_v3':calibrated?'causal_v2':causal);
     const start = createDelta(Date.now());
     const s = mode ? enableLoot(start, mode) : start;
     return functional ? initializeFunctionalWorld(initializeDevelopment(initializeEquipment(s))) : product ? initializeIntegratedWorld(initializeDevelopment(initializeEquipment(s))) : world ? initializeCareerWorld(initializeDevelopment(initializeEquipment(s))) : development ? initializeDevelopment(initializeEquipment(s)) : equipment ? initializeEquipment(s) : earned ? enableEarnedFrames(s,reveal) : s;
@@ -91,7 +92,7 @@ function initial(key: string, { mode, preparation, earned, reveal, equipment, im
     const raw = localStorage.getItem(key);
     if (raw) {
       const saved = mode ? deserializeLoot(raw, mode) : deserializeDelta(raw);
-      if (saved && Boolean(saved.eliteCalibration)===sportFirst && Boolean(saved.equipment?.rewardPolicy)===sportRewards && Boolean(saved.athleteKit)===athleteKit && saved.sportingEngine===(net?'causal_v3':calibrated?'causal_v2':causal?'causal_v1':undefined) && (!sportFirst || saved.equipment?.research?.protectRare===true) && (preparation || saved.queuedReviews === undefined) &&
+      if (saved && Boolean(saved.eliteCalibration)===sportFirst && Boolean(saved.equipment?.rewardPolicy)===sportRewards && Boolean(saved.athleteKit)===athleteKit && (!rpg||saved.rpg?.model==='A'&&saved.rpg.allocation==='T1') && saved.sportingEngine===(rpg?'causal_v4':net?'causal_v3':calibrated?'causal_v2':causal?'causal_v1':undefined) && (!sportFirst || saved.equipment?.research?.protectRare===true) && (preparation || saved.queuedReviews === undefined) &&
           (equipment ? saved.equipment !== undefined && Boolean(saved.development) === development && Boolean(saved.world) === world && Boolean(saved.world?.integrated) === product && Boolean(saved.world?.functional)===functional : !saved.equipment && validEarnedFrames(saved,earned ? reveal : undefined))) {
         return { state: saved, error: '', raw };
       }
@@ -461,7 +462,7 @@ export function DeltaView({ onBack, playerEntry = false }: { onBack: () => void;
   const recent = state.last;
   const comebackRival = recent ? profileFor(recent.match.opponentName, recent.rivalAxes) : undefined;
   const comeback = recent?.match.winner === 'opponent_pair' && comebackRival ? defeatEvidence(recent.match, comebackRival) : undefined;
-  const recommendedAxis = comeback?.focus ?? 'control';
+  const recommendedAxis = (state.rpg?rpgDefeatObservation(state)?.focus:undefined)??comeback?.focus ?? 'control';
   const focusAxis = sportRewards && state.athlete.axes[recommendedAxis]>=30 ? [...DELTA_AXES].sort((a,b)=>state.athlete.axes[a]-state.athlete.axes[b])[0]! : recommendedAxis;
   const drillReady = !development && state.cleared > 0 && !state.training && !state.preparedAxis && !state.draft;
   const nextPreparation = functional&&state.development ? (state.development.home||state.development.coach?t('Training already underway. You can play now.','Тренировка уже идёт. Можно играть сейчас.'):t('Try free targeted practice or review, or play again now.','Выберите бесплатную тренировку или разбор либо играйте снова.')) : drillReady ? t('Try a focused court drill.','Попробуйте целевую тренировку.')
@@ -903,6 +904,7 @@ export function DeltaView({ onBack, playerEntry = false }: { onBack: () => void;
         <strong className={functional?"font-bold":"text-[#F7D496]"}>{t('Prepare your comeback','Подготовка к реваншу')} · {recent.match.opponentName}</strong>
         <p className="text-xs">{t('Suggested focus','Рекомендуемый акцент')}: {axisName(focusAxis)} </p>
         <p className="text-xs">{nextPreparation}</p>
+        {state.rpg&&<RpgDefeatFeedback state={state} t={t}/>}
         {functional&&state.development&&<button type="button" data-testid="v10f-comeback-train" className={button} disabled={!active||Boolean(state.draft||state.development.home||state.development.coach||state.training)||state.athlete.axes[focusAxis]>=30} onClick={()=>action(s=>startHomeProgram(s,focusAxis,sportRewards))}>{t('Free targeted practice','Бесплатная целевая тренировка')} · {axisName(focusAxis)} +{homeEffort(state,focusAxis)*(sportRewards?5:1)} / {sportRewards?t('5 min','5 мин'):'60s'}</button>}
         {drillReady ? <button type="button" data-testid="delta-comeback-drill" className={button} disabled={!active || Boolean(state.draft)}
           onClick={() => action(s => startDeltaTraining(s,focusAxis))}>{t('Start focused drill','Начать целевую тренировку')} · +24 XP / +0.8 {axisName(focusAxis)}</button> :
@@ -917,10 +919,10 @@ export function DeltaView({ onBack, playerEntry = false }: { onBack: () => void;
         {state.preparedAxis && <p className="text-xs text-[#62BF94]">{t('Next set bonus ready','Бонус к следующему сету готов')}: +0.8 {axisName(state.preparedAxis)}</p>}
         <button type="button" className={button} onClick={() => setTab('court')}>{t('Back to Court','На корт')}</button>
       </div>}
-      {guided && product && <GuidedDevelopment visual={visual} state={state} active={active} russian={russian} action={action} focusKey={integrated ? variant.key + '_focus' : undefined} suggestedFocus={comeback?.focus} feedback={purchaseStatus('guided')} />}
+      {guided && product && <GuidedDevelopment visual={visual} state={state} active={active} russian={russian} action={action} focusKey={integrated ? variant.key + '_focus' : undefined} suggestedFocus={state.rpg&&comeback?focusAxis:comeback?.focus} feedback={purchaseStatus('guided')} />}
       {equipmentFrame && !athleteKit && <div ref={kitRef} id="sunny-kit" tabIndex={-1}><EquipmentLocker {...lockerProps}/></div>}
       {development && <button className={button} onClick={()=>setTab('home')}>{t('Targeted home training','Целевая домашняя тренировка')}</button>}
-      {guided && !product && <GuidedDevelopment visual={visual} state={state} active={active} russian={russian} action={action} focusKey={integrated ? variant.key + '_focus' : undefined} suggestedFocus={comeback?.focus} feedback={purchaseStatus('guided')} />}
+      {guided && !product && <GuidedDevelopment visual={visual} state={state} active={active} russian={russian} action={action} focusKey={integrated ? variant.key + '_focus' : undefined} suggestedFocus={state.rpg&&comeback?focusAxis:comeback?.focus} feedback={purchaseStatus('guided')} />}
       {visual && !equipment && <div ref={kitRef} id="sunny-kit" tabIndex={-1}><VisualKit state={state} t={t} action={action} active={active}
         requested={comparedRacket} onResume={resumeDraft}/></div>}
       {!visual && earned && state.wins > 0 && <div ref={kitRef} tabIndex={-1}><EquipmentKit state={state} t={t} action={action} active={active} kit={kit}/></div>}
@@ -947,8 +949,9 @@ export function DeltaView({ onBack, playerEntry = false }: { onBack: () => void;
         </>;
         return guided ? <details className="rounded-lg padel-inset p-2"><summary className="min-h-[44px] cursor-pointer text-sm font-semibold">{development?t('Permanent attributes','Постоянные характеристики'):t('Manual attributes and free respec','Ручная настройка и бесплатный сброс')}</summary>{manual}</details> : manual;
       })()}
+      {state.rpg&&<TalentTree state={state} active={active} action={action} t={t}/>}
       {state.cleared > 0 ? <>
-        <details data-testid="v7-technique-development" className="rounded-xl padel-inset p-3" open={!playerEntry || undefined}>
+        {!state.rpg&&<details data-testid="v7-technique-development" className="rounded-xl padel-inset p-3" open={!playerEntry || undefined}>
           <summary className="min-h-[44px] cursor-pointer font-bold">{development?t('Signature skills','Фирменные приёмы'):t('Technique mastery','Мастерство приёмов')}</summary>
           <p className="text-xs">{development?t('Learn once with XP. One equipped signature changes relevant match situations. Ordinary strokes remain available.','Изучите за XP один раз. Один выбранный фирменный приём влияет на подходящие игровые ситуации. Обычные удары доступны.'):t('Learn once with XP. Earn permanent mastery from real applications in sets (up to 3 credits) and matching free drills (1 credit). Resetting attributes never removes it.','Изучите за XP один раз. Мастерство растёт за применение в сетах (до 3 отметок) и соответствующие бесплатные тренировки (1 отметка). Сброс характеристик его не отнимает.')}</p>
           {DELTA_AXES.map(a => {
@@ -969,7 +972,7 @@ export function DeltaView({ onBack, playerEntry = false }: { onBack: () => void;
             </div>;
           })}
           <p className="text-xs text-[var(--padel-muted)]">{development?t('One signature. Context and attributes determine outcomes, never guaranteed points.','Один фирменный приём. Результат зависит от ситуации и характеристик, очко не гарантировано.'):t('One active technique. Tactical mastery adds a contextual bonus, not a guaranteed winning shot.','Один активный приём. Тактическое мастерство даёт ситуативный бонус, а не гарантированное очко.')}</p>
-        </details>
+        </details>}
         <details className="rounded-xl padel-inset p-3" open={!playerEntry || undefined}>
         <summary className="min-h-[44px] cursor-pointer font-bold">{t('Pair and court side','Напарник и сторона корта')}</summary>
         <p className="text-xs">{t('Play opposite your partner’s preferred side for natural pair fit. Change freely between matches.','Играйте на стороне, противоположной предпочтению напарника, для естественной сыгранности. Меняйте сторону между матчами бесплатно.')}</p>

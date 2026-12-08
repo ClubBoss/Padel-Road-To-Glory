@@ -1,0 +1,22 @@
+[
+  {
+    "control": "baseline",
+    "rows": 120,
+    "exactPriorFields": true
+  },
+  {
+    "control": "net",
+    "rows": 120,
+    "exactPriorFields": true
+  },
+  {
+    "control": "calibrated",
+    "rows": 120,
+    "exactPriorFields": true
+  },
+  {
+    "control": "candidate",
+    "rows": 120,
+    "exactPriorFields": true
+  }
+]

@@ -193,6 +193,7 @@ export function deltaTierCost(level: number, curve: DeltaTierCostCurve = 'steady
   return curve === 'low-entry' ? 700 + 550 * level + 155 * level * level : 1200 + 600 * level + 120 * level * level;
 }
 
+import {capacity,usedCapacity,rpgMatchInput,type RpgProgress} from '../v10i/rpg';
 export const DELTA_PERKS = { power: 'perk_net_poach', agility: 'perk_glass_retriever', control: 'perk_precision_lob' } as const;
 /** Old learned entries were stored separately from the canonical mastery map. */
 export function deltaTechniqueRank(s: DeltaState, axis: PrimaryAxisId) {
@@ -265,6 +266,7 @@ export interface DeltaState {
   gearLevel: number;
   equipment?: EquipmentProgress;
   athleteKit?: AthleteKit;
+  rpg?: RpgProgress;
   sportingEngine?: import('../../core/match/causalRally').SportingEngine;
   sportResearch?: 'durable-arena';
   eliteCalibration?: EliteCalibration;
@@ -589,6 +591,7 @@ export function inviteDeltaTrial(s: DeltaState, id: string): DeltaState {
 }
 export function chooseDeltaPerk(s: DeltaState, axis: PrimaryAxisId): DeltaState {
   if (!s.cleared || s.draft || !DELTA_AXES.includes(axis)) return s;
+  if(s.rpg&&usedCapacity(s)-(s.equipped?2:0)+2>capacity)return s;
   if (s.learned.includes(axis)) return s.equipped === axis ? s : { ...s, equipped: axis };
   if (s.athlete.axes[axis] < (axis === 'control' ? 6 : 5)) return s;
   if (s.xp < 30) return s;
@@ -665,7 +668,7 @@ function encounterSnapshot(s: DeltaState, champion: boolean, mode: DeltaModifier
   const athlete: AthleteState = { ...s.athlete, axes,
     selectedPartnerId: !champion && s.trialPartner ? s.trialPartner : s.athlete.selectedPartnerId,
     readiness: { energy: 80, nutrition: 80, morale: 80, fatigue: 0 },
-    loadout: perk ? { ...s.athlete.loadout, equippedPerkIds: [perk] } : s.athlete.loadout,
+    loadout: perk ? { ...s.athlete.loadout, equippedPerkIds: [perk] } : s.rpg?{...s.athlete.loadout,equippedPerkIds:[]}:s.athlete.loadout,
     perkMastery: perk ? { ...s.athlete.perkMastery, [perk]: deltaTechniqueRank(s, s.equipped!) } : baselineMastery };
   const encounter: DeltaEncounter = {
     seq: s.matchSeq + 1, frontierIndex: f.index, champion,
@@ -725,9 +728,9 @@ export function prepareDeltaMatch(s: DeltaState, champion: boolean, plan: MatchP
       (elite && (!arenaEvent || !s.tour?.active?.elite || !deltaEliteUnlocked(s)))) return s;
   const { athlete, rival, encounter, seed } = encounterSnapshot(s, champion, 'additive', 'club', arenaEvent, elite, ordinaryName);
   const choices = {
-    balanced: simulatePracticeMatch(athlete, seed, rival, plan, 'balanced', true, s.development && s.equipped ? {perkId:DELTA_PERKS[s.equipped],baseAxis:s.athlete.axes[s.equipped]} : undefined, Boolean(s.world && (!s.world.integrated || s.world.finishImportedSeries)), s.sportingEngine),
-    net_pressure: simulatePracticeMatch(athlete, seed, rival, plan, 'net_pressure', true, s.development && s.equipped ? {perkId:DELTA_PERKS[s.equipped],baseAxis:s.athlete.axes[s.equipped]} : undefined, Boolean(s.world && (!s.world.integrated || s.world.finishImportedSeries)), s.sportingEngine),
-    patient_defense: simulatePracticeMatch(athlete, seed, rival, plan, 'patient_defense', true, s.development && s.equipped ? {perkId:DELTA_PERKS[s.equipped],baseAxis:s.athlete.axes[s.equipped]} : undefined, Boolean(s.world && (!s.world.integrated || s.world.finishImportedSeries)), s.sportingEngine),
+    balanced: simulatePracticeMatch(athlete, seed, rival, plan, 'balanced', true, s.development && s.equipped ? {perkId:DELTA_PERKS[s.equipped],baseAxis:s.athlete.axes[s.equipped]} : undefined, Boolean(s.world && (!s.world.integrated || s.world.finishImportedSeries)), s.sportingEngine,undefined,rpgMatchInput(s)),
+    net_pressure: simulatePracticeMatch(athlete, seed, rival, plan, 'net_pressure', true, s.development && s.equipped ? {perkId:DELTA_PERKS[s.equipped],baseAxis:s.athlete.axes[s.equipped]} : undefined, Boolean(s.world && (!s.world.integrated || s.world.finishImportedSeries)), s.sportingEngine,undefined,rpgMatchInput(s)),
+    patient_defense: simulatePracticeMatch(athlete, seed, rival, plan, 'patient_defense', true, s.development && s.equipped ? {perkId:DELTA_PERKS[s.equipped],baseAxis:s.athlete.axes[s.equipped]} : undefined, Boolean(s.world && (!s.world.integrated || s.world.finishImportedSeries)), s.sportingEngine,undefined,rpgMatchInput(s)),
   };
   return { ...s, draft: { ...encounter, plan, choices, opening: 'club' } };
 }
@@ -751,7 +754,7 @@ export function playDeltaMatch(s: DeltaState, champion: boolean, plan: MatchPlan
   }): DeltaState {
   if (s.draft || (champion && !canPlayChampion(s))) return s;
   const { athlete, rival, encounter, seed } = encounterSnapshot(s, champion, mode, timing?.opening ?? 'club');
-  const match = simulatePracticeMatch(athlete, seed, rival, plan, tactic, true, s.development && s.equipped ? {perkId:DELTA_PERKS[s.equipped],baseAxis:s.athlete.axes[s.equipped]} : undefined, Boolean(s.world && (!s.world.integrated || s.world.finishImportedSeries)), s.sportingEngine);
+  const match = simulatePracticeMatch(athlete, seed, rival, plan, tactic, true, s.development && s.equipped ? {perkId:DELTA_PERKS[s.equipped],baseAxis:s.athlete.axes[s.equipped]} : undefined, Boolean(s.world && (!s.world.integrated || s.world.finishImportedSeries)), s.sportingEngine,undefined,rpgMatchInput(s));
   const end = timing ? s.clockMs + timing.durationMs(match) : s.clockMs;
   if (timing && end > timing.deadlineMs) return s;
   return settleEncounter(advanceDelta(s, end, timing?.scale, true), encounter, match);

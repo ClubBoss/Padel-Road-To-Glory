@@ -1,3 +1,5 @@
+import {talentBit,RPG_AXES} from '../../core/match/rpgEffects';
+import {validRpg} from '../v10i/rpg';
 import { validAthleteKit, validKitSnapshot } from '../v10h/athleteKit';
 import { validCareerWorld } from '../v10d/career';
 import { FRONTIERS } from '../w181/idleBattlerEngine';
@@ -172,15 +174,17 @@ export function deserializeDelta(raw: string): DeltaState | null {
     if(s.draft&&(!validKitSnapshot(s,s.draft.kitLoadout,s.matchSeq+1,true)||s.athleteKit&&DELTA_AXES.some(a=>s.draft!.athleteAxes[a]!==effectiveAxes(s)[a])))return null;
     if (s.eliteCalibration !== undefined && (s.eliteCalibration !== 'sport-first-v1' || !s.world?.functional || s.equipment?.architecture?.kind !== 'fixed')) return null;
     if (s.sportResearch !== undefined && (s.sportResearch !== 'durable-arena' || !s.world?.functional)) return null;
-    if(s.sportingEngine!==undefined&&((s.sportingEngine!=='causal_v1'&&s.sportingEngine!=='causal_v2'&&s.sportingEngine!=='causal_p0'&&s.sportingEngine!=='causal_v3')||!s.athleteKit))return null;
+    if(!validRpg(s))return null;
+    if(s.sportingEngine!==undefined&&((s.sportingEngine!=='causal_v1'&&s.sportingEngine!=='causal_v2'&&s.sportingEngine!=='causal_p0'&&s.sportingEngine!=='causal_v3'&&s.sportingEngine!=='causal_v4')||!s.athleteKit))return null;
     if(s.last&&s.last.match.sportingEngine!==s.sportingEngine)return null;
+    if(s.rpg&&s.last){const r=s.last.match.rpg;if(!r||r.model!==s.rpg.model||r.allocation!==s.rpg.allocation||(r.signature&&!s.learned.includes(r.signature))||RPG_AXES.some(a=>r.permanent[a]>s.athlete.axes[a]||((r.activeMask&talentBit(a))&&!s.rpg!.learned.includes(a))))return null;}
     if(s.draft&&DELTA_PLANS.some(plan=>s.draft!.choices[plan].sportingEngine!==s.sportingEngine))return null;
     if (!validCareerWorld(s, [...FRONTIERS.flatMap(f => [f.champion.name, ...f.ordinaryRivals.map(r => r.name)]), ...DELTA_ARENA_EVENTS.map(e => deltaArenaRival(e).name)])) return null;
     if (!validDevelopment(s) || (s.development && !s.equipment)) return null;
     for (const record of [s.last, s.draft]) {
       if (record?.equipmentFrame !== undefined && !s.equipment?.discovered.includes(record.equipmentFrame)) return null;
     }
-    if(s.sportingEngine==='causal_v2'||s.sportingEngine==='causal_p0'||s.sportingEngine==='causal_v3'){
+    if(s.sportingEngine==='causal_v2'||s.sportingEngine==='causal_p0'||s.sportingEngine==='causal_v3'||s.sportingEngine==='causal_v4'){
       const records=[...(s.last?[{axes:s.last.athleteAxes,rivals:s.last.rivalAxes,matches:[s.last.match]}]:[]),...(s.draft?[{axes:s.draft.athleteAxes,rivals:s.draft.rivalAxes,matches:Object.values(s.draft.choices)}]:[])];
       if(records.some(r=>r.matches.some(m=>m.events.some(e=>{const f=e.causalExchange?.calibration?.input;return f&&DELTA_AXES.some(a=>f.hero[a]!==r.axes[a]||f.rival[a]!==r.rivals[a]);}))))return null;
       if(s.draft){const d=s.draft;const regenerated=prepareDeltaMatch({...s,draft:null},d.champion,d.plan,d.arenaEvent,d.arenaElite===true,!d.champion?d.rivalName:undefined).draft;

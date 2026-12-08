@@ -1,3 +1,4 @@
+import {minorEffect,validRpgMatchInput,type RpgMatchInput} from './rpgEffects';
 import {Mulberry32Rng} from '../../adapters/rng/prng';
 import {validCalibrationInput,type CalibrationInputEvent} from './calibratedRally';
 import type {CausalAction,CausalExchange,CausalRoll} from './causalRally';
@@ -12,7 +13,7 @@ export interface NetState {net:Possession;ball:Ball}
 export interface NetStep {
   actor:RallyPair; before:NetState; after:NetState; intent:NetAction; legal:NetAction[];
   action:NetAction; roll:CausalRoll; quality:Quality; strokeIndex:number|null;
-  perk?:{id:string;bonus:number}; terminal?:RallyPair;
+  minor?:{axis:'power'|'agility'|'control';advantage:number;bonus:number}; perk?:{id:string;bonus:number}; terminal?:RallyPair;
 }
 export interface NetRecord {
   initial:NetState; setup:NetStep; steps:NetStep[];
@@ -40,12 +41,17 @@ export function resolveNetRally(i:CalibrationInputEvent):{winningPair:RallyPair;
  const f=i.frozen,server=i.server,receiver=oppositePair(server);
  // Net exchanges repeatedly change roles; a hero on the non-preferred side
  // still contributes substantially. Partner responsibility remains 28-42%.
+ const shareFor=(a:NetAction|'neutral')=>{
+  const preferred=a==='smash'||a==='bandeja'?f.side==='left':a==='lob'||a==='glass_return'?f.side==='right':undefined;
+  return preferred===undefined?.65:preferred?.72:.58;
+ };
  const stats=(pair:RallyPair,a:NetAction|'neutral')=>{
   if(pair==='opponent_pair')return f.rival;
-  const preferred=a==='smash'||a==='bandeja'?f.side==='left':a==='lob'||a==='glass_return'?f.side==='right':undefined;
-  const share=preferred===undefined?.65:preferred?.72:.58;
-  return {power:share*(f.hero.power+f.equipment.power)+(1-share)*f.partner.power,agility:share*(f.hero.agility+f.equipment.agility)+(1-share)*f.partner.agility,control:share*(f.hero.control+f.equipment.control)+(1-share)*f.partner.control};
+  const share=shareFor(a),base=i.rpg?.model==='C'?i.rpg.competence:undefined;
+  return {power:share*(base?.power??(f.hero.power+f.equipment.power))+(1-share)*f.partner.power,agility:share*(base?.agility??(f.hero.agility+f.equipment.agility))+(1-share)*f.partner.agility,control:share*(base?.control??(f.hero.control+f.equipment.control))+(1-share)*f.partner.control};
  };
+ // C routes gear once through the action-specific contact or coverage channel.
+ const gear=(pair:RallyPair,a:NetAction,axis:'power'|'agility'|'control')=>pair==='player_pair'&&i.rpg?.model==='C'?shareFor(a)*(f.hero[axis]-i.rpg.competence[axis]+f.equipment[axis]):0;
  const condition=(pair:RallyPair)=>pair==='player_pair'?f.condition-f.fatigue+clamp((f.chemistry-45)/65+(f.natural?.15:-.35),-.8,1):0;
  const advantage=(pair:RallyPair)=>condition(pair)-condition(oppositePair(pair));
  const strokes:RallyStroke[]=[];
@@ -57,7 +63,7 @@ export function resolveNetRally(i:CalibrationInputEvent):{winningPair:RallyPair;
  // ball or a genuine high-ball opportunity. Power does not create a short lob.
  const setupAction:NetAction=initial.ball==='deep'?'lob':'volley';
  const a=stats(server,setupAction),b=stats(receiver,setupAction);
- const setupRoll=test(i,'setup',sigmoid(logit(.63)+(a.control*.75+a.agility*.25-b.agility*.75-b.control*.25+advantage(server))/8));
+ const setupRoll=test(i,'setup',sigmoid(logit(.63)+(a.control*.75+a.agility*.25-b.agility*.75-b.control*.25+advantage(server)+gear(server,setupAction,'control')-gear(receiver,setupAction,'agility'))/8));
  const setupState:NetState=setupAction==='lob'
   ?setupRoll.success?{net:'neutral',ball:'deep_lob'}:{net:receiver,ball:'high'}
   :setupRoll.success?{net:server,ball:'deep'}:{net:'neutral',ball:'deep'};
@@ -79,11 +85,16 @@ export function resolveNetRally(i:CalibrationInputEvent):{winningPair:RallyPair;
   const ability=action==='glass_return'?.80*own.agility+.20*own.control:action==='lob'?.75*own.control+.25*own.agility:action==='smash'?.85*own.power+.15*own.control:action==='volley'?.65*own.power+.2*own.control+.15*own.agility:.50*own.power+.35*own.control+.15*own.agility;
   const opposition=action==='glass_return'?.70*opp.power+.30*opp.control:action==='lob'?.55*opp.power+.45*opp.agility:action==='smash'?.85*opp.agility+.15*opp.control:action==='volley'?.80*opp.agility+.20*opp.control:.55*opp.agility+.45*opp.power;
   const e=actor==='player_pair'&&isTarget(action)?f.effects[action]:undefined;
-  const perk=e?.perk&&!usedPerk?e.perk:undefined;
+  const candidate=e?.perk??(i.rpg&&actor==='player_pair'&&action==='volley'?f.volleyPerk:undefined);
+  const perk=candidate&&!usedPerk?candidate:undefined;
+  const minor=minorEffect(i.rpg,action,before,actor);
+  const ownAxis=action==='glass_return'?'agility':action==='lob'||action==='bandeja'?'control':'power';
+  const oppAxis=action==='glass_return'||action==='lob'?'power':'agility';
   const competence=clamp((ability-8)*.014,-.09,.18);
-  const raw=logit(base)+(ability-opposition+advantage(actor)+(e?e.skill+e.development+e.equipment:0))/6.6+competence;
+  const raw=logit(base)+(ability-opposition+advantage(actor)+(e?e.skill+e.development+e.equipment:0)+(minor?.advantage??0)+gear(actor,action,ownAxis)-gear(other,action,oppAxis))/6.6+competence;
   const roll=test(i,'execution:'+n,sigmoid(raw+(perk?.advantage??0)/6.6));
   const bonus=perk?Math.max(0,roll.probability-quant(sigmoid(raw))):0;
+  const minorBonus=minor?Math.round(Math.max(0,roll.probability-quant(sigmoid(raw-minor.advantage/6.6+(perk?.advantage??0)/6.6)))*1e9)/1e9:0;
   if(perk&&bonus>0)usedPerk=true;
   // Conditional quality uses the SAME execution draw. No second independent
   // Control multiplier. Recovery movement is Agility; attack finish is Power.
@@ -110,7 +121,7 @@ export function resolveNetRally(i:CalibrationInputEvent):{winningPair:RallyPair;
   // change of court control after the point has ended.
   const strokeIndex=winner===other?null:add(actor,action,zone(other,after.ball==='deep'||after.ball==='deep_lob'));
   if(winner)after=before;
-  steps.push({actor,before,after,intent:preferred,legal,action,roll,quality,strokeIndex,...(perk&&bonus>0?{perk:{id:perk.id,bonus}}:{}),...(winner?{terminal:winner}:{})});
+  steps.push({actor,before,after,intent:preferred,legal,action,roll,quality,strokeIndex,...(minor&&minorBonus>0?{minor:{...minor,bonus:minorBonus}}:{}),...(perk&&bonus>0?{perk:{id:perk.id,bonus}}:{}),...(winner?{terminal:winner}:{})});
   state=after;actor=other;
  }
  let closing:NetRecord['closing'];
@@ -119,7 +130,7 @@ export function resolveNetRally(i:CalibrationInputEvent):{winningPair:RallyPair;
   // pair contests conversion by coverage. Neutral points use next actor.
   const attackPair=state.net==='neutral'?actor:state.net,defender=oppositePair(attackPair);
   const own=stats(attackPair,'smash'),opp=stats(defender,'glass_return');
-  const p=sigmoid(((.72*own.power+.18*own.agility+.1*own.control)-(.70*opp.agility+.2*opp.power+.1*opp.control)+advantage(attackPair)+(state.net==='neutral'?0:1.6))/6.6);
+  const p=sigmoid(((.72*own.power+.18*own.agility+.1*own.control)-(.70*opp.agility+.2*opp.power+.1*opp.control) +gear(attackPair,'smash','power')-gear(defender,'glass_return','agility')+advantage(attackPair)+(state.net==='neutral'?0:1.6))/6.6);
   const roll=test(i,'terminal',p);
   winner=roll.success?attackPair:defender;
   const strokeIndex=strokes.length;
@@ -136,15 +147,15 @@ export function resolveNetRally(i:CalibrationInputEvent):{winningPair:RallyPair;
  const action=primary.action as CausalAction;
  const perkStep=steps.find(x=>x.perk);
  const signature:CausalExchange['signature']=primary.perk?.id==='perk_precision_lob'?'precision_lob':primary.perk?.id==='perk_glass_retriever'?'glass_retriever':undefined;
- const exchange:CausalExchange={version:'causal_v3',requested:i.requested,actor:primary.actor,action,execution:primary.roll,signatureBonus:primary.perk?.bonus??0,
+ const exchange:CausalExchange={version:i.rpg?'causal_v4':'causal_v3',requested:i.requested,actor:primary.actor,action,execution:primary.roll,signatureBonus:primary.perk?.bonus??0,
   ...(signature?{signature}:{}),strokeIndex:primary.strokeIndex,position:primary.after.net===primary.actor?'attack':primary.after.net==='neutral'?'reset':'exposed',
   finish:primary.terminal===oppositePair(primary.actor)?'retrieval_failed':action==='smash'&&primary.terminal===primary.actor?'smash_converted':winner===primary.actor?'closing_counter':'closing_attack',
   calibration:{input:f,quality:primary.quality,initiative:primary.after.net,opportunity:primary.legal.includes('smash'),selectedIntent:isTarget(primary.intent)?primary.intent:action},
-  net:{initial,setup,steps,...(closing?{closing}:{})},...(perkStep?.perk?{netPerk:{id:perkStep.perk.id,action:perkStep.action as CausalAction}}:{})};
+  net:{initial,setup,steps,...(closing?{closing}:{})},...(perkStep?.perk?{netPerk:{id:perkStep.perk.id,action:perkStep.action as CausalAction|'volley'}}:{})};
  return {winningPair:winner,rally:{strokes,finish:'winner'},exchange};
 }
-export function validNetExchange(x:CausalExchange,trace:RallyTrace|undefined,winner:RallyPair,opening:ReturnSetup|undefined,context:string|undefined,seed:string,index:number):boolean{
- if(x.version!=='causal_v3'||!trace||!opening||opening.transition||x.action!==context||!x.calibration||!validCalibrationInput(x.calibration.input)||!x.net)return false;
- const expected=resolveNetRally({seed,index,server:oppositePair(opening.receivingPair),opening,requested:x.requested,frozen:x.calibration.input});
+export function validNetExchange(x:CausalExchange,trace:RallyTrace|undefined,winner:RallyPair,opening:ReturnSetup|undefined,context:string|undefined,seed:string,index:number,rpg?:RpgMatchInput):boolean{
+ if(x.version!==(rpg?'causal_v4':'causal_v3')||(rpg&&!validRpgMatchInput(rpg))||!trace||!opening||opening.transition||x.action!==context||!x.calibration||!validCalibrationInput(x.calibration.input)||!x.net)return false;
+ const expected=resolveNetRally({seed,index,server:oppositePair(opening.receivingPair),opening,requested:x.requested,frozen:x.calibration.input,...(rpg?{rpg}:{})});
  return expected.winningPair===winner&&JSON.stringify(expected.exchange)===JSON.stringify(x)&&JSON.stringify(expected.rally)===JSON.stringify(trace);
 }
