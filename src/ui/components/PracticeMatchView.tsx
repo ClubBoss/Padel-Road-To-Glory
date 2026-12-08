@@ -170,6 +170,7 @@ export function PracticeMatchView({
   heroEquipment,
   productClub,
   consolidatedPresentation = false,
+  refinedPresentation = false,
 }: {
   match: PracticeMatch;
   locale?: 'en' | 'ru';
@@ -201,6 +202,7 @@ export function PracticeMatchView({
   careerReplay?: boolean;
   productClub?: number;
   consolidatedPresentation?: boolean;
+  refinedPresentation?: boolean;
   heroEquipment?: {racketStyle?: RacketSpecs['visualStyle']; championShirt?: boolean; kitColors?: {shirt:string;shoes:string;wrist:string;grip:string}};
 }) {
   const t = (en: string, ru: string) => locale === 'ru' ? ru : en;
@@ -209,6 +211,14 @@ export function PracticeMatchView({
     ? match.events.findIndex(point => point.scoreAfter.gamesPlayer + point.scoreAfter.gamesOpponent === 2) + 1
     : 0);
   const [formationOpen, setFormationOpen] = useState(false);
+  const [rulesOpen,setRulesOpen]=useState(false);
+  const rulesButton=useRef<HTMLButtonElement>(null);
+  useEffect(()=>{
+    if(!refinedPresentation||!rulesOpen)return;
+    const close=(e:KeyboardEvent)=>{if(e.key==='Escape'){setRulesOpen(false);rulesButton.current?.focus();}};
+    window.addEventListener('keydown',close);
+    return ()=>window.removeEventListener('keydown',close);
+  },[refinedPresentation,rulesOpen]);
   const [repeatedPlayback,setRepeatedPlayback] = useState(false);
   const [playing, setPlaying] = useState(!reducedMotion);
   const [step, setStep] = useState(0);
@@ -270,12 +280,15 @@ export function PracticeMatchView({
   const activeStroke =
     !done && !awaitingTactic && !holding && (playing || step > 0 || presentationTier !== undefined) ? stroke : undefined;
 
+  const priorPoint=match.events[shown-1];
+  const previousScore=match.events[shown-2]?.scoreAfter??initialPracticeScore();
+  const keyHold=Boolean(priorPoint&&(priorPoint.scoreAfter.gamesPlayer!==previousScore.gamesPlayer||priorPoint.scoreAfter.gamesOpponent!==previousScore.gamesOpponent||previousScore.isTieBreak||previousScore.pointDisplayPlayer==='40'&&previousScore.pointDisplayOpponent==='40'||priorPoint.perkActivation||priorPoint.causalExchange?.net?.steps.some(z=>z.action==='lob'&&z.actor==='player_pair'&&!z.terminal&&z.before.net!=='player_pair'&&z.after.net==='player_pair')));
   // Shot-aware readable cadence at 1x, scaling cleanly for 2x (W17 candidate default) and 4x
   useEffect(() => {
     if (!playing || done || awaitingTactic) return;
     const length = upcoming?.rally?.strokes.length ?? 0;
     const delayMs = holding
-      ? Math.max(260, Math.round(1050 / speed))
+      ? Math.max(260, Math.round((refinedPresentation&&!keyHold?640:1050) / speed))
       : length
         ? strokeDurationMs(stroke, nextStroke, speed)
         : Math.max(260, Math.round(860 / speed));
@@ -312,6 +325,7 @@ export function PracticeMatchView({
     holding,
     highlightMode,
     awaitingTactic,
+    refinedPresentation, keyHold,
   ]);
 
   const event = match.events[shown - 1];
@@ -324,7 +338,7 @@ export function PracticeMatchView({
   const minorNames = {power:t('Contact timing','Тайминг удара'),control:t('Deep placement','Глубина удара'),agility:t('Recovery footwork','Работа ног в защите')};
   const perkNames: Record<string,string> = {perk_net_poach:t('Net Poach Timing','Перехват у сетки'),perk_precision_lob:t('Precision Lob','Точный лоб'),perk_glass_retriever:t('Double-Glass Rescue','Спасение от двойного стекла')};
   const talentCue = consolidatedPresentation && lastEvaluated?.actor==='player_pair' && (lastEvaluated.perk ? perkNames[lastEvaluated.perk.id] : lastEvaluated.minor ? minorNames[lastEvaluated.minor.axis] : undefined);
-  const notable = consolidatedPresentation && lastEvaluated && (lastEvaluated.action === 'smash' && lastEvaluated.terminal === lastEvaluated.actor && lastEvaluated.roll.success ? t('Smash winner!','Победный смэш!') : lastEvaluated.action === 'glass_return' && lastEvaluated.quality === 'excellent' ? t('Great save!','Отличное спасение!') : lastEvaluated.action === 'lob' && lastEvaluated.quality === 'excellent' && lastEvaluated.after.ball === 'deep_lob' ? t('Excellent lob!','Отличный лоб!') : null);
+  const notable = consolidatedPresentation && lastEvaluated && (refinedPresentation&&lastEvaluated.actor==='player_pair'&&!lastEvaluated.terminal&&lastEvaluated.before.net!=='player_pair'&&lastEvaluated.after.net==='player_pair'&&lastEvaluated.action==='lob'?t('Net reclaimed!','Сетка возвращена!'):lastEvaluated.action === 'smash' && lastEvaluated.terminal === lastEvaluated.actor && lastEvaluated.roll.success ? t('Smash winner!','Победный смэш!') : lastEvaluated.action === 'glass_return' && lastEvaluated.quality === 'excellent' ? t('Great save!','Отличное спасение!') : lastEvaluated.action === 'lob' && lastEvaluated.quality === 'excellent' && lastEvaluated.after.ball === 'deep_lob' ? t('Excellent lob!','Отличный лоб!') : null);
   const playedCue = useRef<string | undefined>(undefined);
 
   // Sync racket strike, glass rebound ping, and point win/loss tones to animation milestones
@@ -347,6 +361,7 @@ export function PracticeMatchView({
       if (document.hidden) return;
       playedCue.current = cue;
       if (holding && event) {
+        if(refinedPresentation&&!keyHold)return;
         soundFx.playTone(event.winningPair === 'player_pair' ? 'point_win' : 'point_loss');
       } else if (activeStroke) {
         if (activeStroke.shot === 'smash' || activeStroke.shot === 'vibora') {
@@ -375,7 +390,7 @@ export function PracticeMatchView({
       if (glassTimer !== undefined) window.clearTimeout(glassTimer);
       if (bounceTimer !== undefined) window.clearTimeout(bounceTimer);
     };
-  }, [activeStroke, nextStroke, event, holding, playing, shown, speed, step, consolidatedPresentation, netStep, reducedMotion]);
+  }, [activeStroke, nextStroke, event, holding, playing, shown, speed, step, consolidatedPresentation, netStep, reducedMotion, refinedPresentation, keyHold]);
 
   const chooseTactic = async (choice: MatchPlan, jump = false) => {
     if (savingTactic) return;
@@ -461,17 +476,18 @@ export function PracticeMatchView({
   const isMatchPoint =
     !done &&
     ((score.isTieBreak &&
-      (Number(score.pointDisplayPlayer) >= 6 || Number(score.pointDisplayOpponent) >= 6)) ||
+      (refinedPresentation ? (Number(score.pointDisplayPlayer)>=6&&Number(score.pointDisplayPlayer)>Number(score.pointDisplayOpponent)||Number(score.pointDisplayOpponent)>=6&&Number(score.pointDisplayOpponent)>Number(score.pointDisplayPlayer)) : (Number(score.pointDisplayPlayer) >= 6 || Number(score.pointDisplayOpponent) >= 6))) ||
       (!score.isTieBreak &&
-        ((score.gamesPlayer >= 3 && score.pointDisplayPlayer === '40') ||
-          (score.gamesOpponent >= 3 && score.pointDisplayOpponent === '40'))));
+        ((score.gamesPlayer >= 3 && (!refinedPresentation||score.gamesPlayer>score.gamesOpponent) && score.pointDisplayPlayer === '40') ||
+          (score.gamesOpponent >= 3 && (!refinedPresentation||score.gamesOpponent>score.gamesPlayer) && score.pointDisplayOpponent === '40'))));
+  const breakPoint=refinedPresentation&&!done&&!score.isTieBreak&&(score.servingPair==='player_pair'?score.pointDisplayOpponent==='40':score.pointDisplayPlayer==='40');
   const tensionLabel = isMatchPoint
     ? t('MATCH POINT','МАТЧБОЛ')
     : score.isTieBreak && !done
       ? t('TIEBREAK','ТАЙ-БРЕЙК')
       : isGoldenPoint
         ? t('GOLDEN POINT','РЕШАЮЩЕЕ ОЧКО')
-        : undefined;
+        : breakPoint ? t('BREAK POINT','БРЕЙК-ПОЙНТ') : undefined;
 
   const activeShift = (!onTactic && match.tacticalShift) || chosenShift;
   const justShifted = Boolean(
@@ -546,7 +562,7 @@ export function PracticeMatchView({
               )}
             </button>
           )}
-          <details className="match-rules">
+          {refinedPresentation?<button ref={rulesButton} type="button" className={buttonStyle+' min-w-[44px]'} aria-label={t('Match rules','Правила матча')} aria-expanded={rulesOpen} aria-controls="refined-match-rules" onClick={()=>{setRulesOpen(x=>!x);setFormationOpen(false);}}><Info size={17} aria-hidden="true"/></button>:<details className="match-rules">
             <summary aria-label={t('Match rules','Правила матча')} className="padel-control">
               <Info size={17} aria-hidden="true" />
             </summary>
@@ -556,9 +572,9 @@ export function PracticeMatchView({
               {!careerPlayback && !competitivePending && !receipt && !cupReceipt && !experimentalReceipt &&
                 ' ' + t('No career rewards.','Без карьерных наград.')}
             </p>
-          </details>
+          </details>}
           {!done && <button type="button" aria-expanded={formationOpen} aria-controls="match-formation"
-            onClick={() => setFormationOpen(open => !open)} className={buttonStyle}>
+            onClick={() => {setFormationOpen(open => !open);if(refinedPresentation)setRulesOpen(false);}} className={buttonStyle}>
             {t('Formation','Расстановка')}
           </button>}
           {!done && <button type="button" onClick={onClose} className={buttonStyle}>
@@ -566,15 +582,16 @@ export function PracticeMatchView({
           </button>}
         </div>
       </div>
+      {refinedPresentation&&rulesOpen&&<section id="refined-match-rules" className="rounded-xl padel-inset p-3 text-sm"><p>{t('Short set: four games with a two-game lead, golden point at 40–40, tiebreak at 4–4. Key points show selected rallies; every point counts.','Короткий сет: четыре гейма с преимуществом в два, решающее очко при 40:40, тай-брейк при 4:4. В ключевых моментах учитываются все очки.')}</p><button className={buttonStyle} onClick={()=>{setRulesOpen(false);rulesButton.current?.focus();}}>{t('Close','Закрыть')}</button></section>}
       {!done && resumedOpening && <p className="text-xs text-[var(--padel-muted)]" data-testid="v9a-resume-opening">
-        {t('This saved set restarts from the opening. Its result is still pending.','Сохранённый сет начинается сначала. Итог ещё не записан.')}
+        {refinedPresentation?t('Saved opponent and build restored. Playback restarts; you can skip to the same result.','Соперник и подготовка сохранены. Показ начинается сначала; можно сразу увидеть тот же итог.'):t('This saved set restarts from the opening. Its result is still pending.','Сохранённый сет начинается сначала. Итог ещё не записан.')}
       </p>}
       {!done && formationOpen && <section id="match-formation" className="rounded-xl padel-inset p-3 text-sm" aria-label={t('Pair formation','Расстановка пары')}>
         <div className="grid grid-cols-2 gap-2 text-center">
           <div>{t('Left','Слева')}<strong className="block">{leftName}</strong></div>
           <div>{t('Right','Справа')}<strong className="block">{rightName}</strong></div>
         </div>
-        <p className="mt-2 text-xs text-[var(--padel-muted)]">{t('Court sides are set for this match.','Стороны пары зафиксированы на этот матч.')}</p>
+        <p className="mt-2 text-xs text-[var(--padel-muted)]">{t('Court sides are set for this match.','Стороны пары зафиксированы на этот матч.')}{refinedPresentation&&' '+t('Your permanent abilities and equipped gear shape pair execution together with your partner. Individual movement is illustrative.','Ваши постоянные характеристики и экипировка вместе с партнёром определяют исполнение пары. Индивидуальные движения иллюстративны.')}</p>
       </section>}
 
       {/* Live Scoreboard with Rival Identity Portrait */}
@@ -649,7 +666,7 @@ export function PracticeMatchView({
               >
                 <strong className="text-[#F7D496]">{careerStyle ?? rivalProfile.styleLabel}:</strong>{' '}
                 {careerPlayback || locale === 'ru'
-                  ? t('Suggested plan: ','Рекомендуемая тактика: ') + planMeta(rivalProfile.recommendedPlan).title
+                  ? (refinedPresentation?t('Style-based option: ','Вариант против стиля: '):t('Suggested plan: ','Рекомендуемая тактика: ')) + planMeta(rivalProfile.recommendedPlan).title
                   : rivalProfile.counterHint}
               </p>
             )}
@@ -782,6 +799,7 @@ export function PracticeMatchView({
           netPossession={netPosition}
           netTransition={consolidatedPresentation && activeStroke ? netStep : undefined}
           consolidatedPresentation={consolidatedPresentation}
+          refinedPresentation={refinedPresentation}
         />
 
         <div
@@ -846,6 +864,13 @@ export function PracticeMatchView({
                 : t('The serving pair steps in for a volley.','Подающая пара выходит на воллей.')}
             </p>
           )}
+          {refinedPresentation&&!activeStroke&&event?.causalExchange?.net&&holding&&(()=>{
+            const steps=event.causalExchange.net.steps;
+            const gain=steps.find(z=>z.actor==='player_pair'&&!z.terminal&&z.before.net!=='player_pair'&&z.after.net==='player_pair');
+            const short=steps.find(z=>z.actor==='player_pair'&&z.action==='lob'&&!z.roll.success&&z.after.ball==='high');
+            const cue=gain?t('Your pair took the net.','Ваша пара заняла сетку.'):short?t('A short lob gave rivals an overhead chance.','Короткая свеча дала соперникам шанс атаковать сверху.'):null;
+            return cue&&<p className="text-xs" data-testid="refined-point-recap">{cue}</p>;
+          })()}
           {(notable || talentCue) && <p data-testid="consolidation-event-cue" className="text-xs font-bold text-[#a6e2ef]">{notable || talentCue}{notable && talentCue ? ' · '+talentCue : ''}</p>}
           {!consolidatedPresentation && netRecord && netPosition && <p data-testid="causal-exchange-live" className="text-xs text-[#a6e2ef] mt-0.5">
             <span data-testid="net-possession-live">{netName(netPosition)}</span>
@@ -1027,6 +1052,8 @@ export function PracticeMatchView({
             {presentationTier && <MasterclassResultScene won={match.winner === 'player_pair'} celebration={experimentalReceipt?.celebration} kit={kitStage} partner={match.partnerName} heroEquipment={heroEquipment} visual={visual} product={productClub!==undefined}/>}
           </div>
 
+          {refinedPresentation&&match.sportingEngine==='causal_v4'&&<details className="rounded-lg padel-inset p-2" data-testid="refined-pair-contribution"><summary className="min-h-[44px] cursor-pointer font-semibold">{t('How your build played','Как сыграла ваша подготовка')}</summary><p className="text-xs">{t('Your attributes, racket and partner contribute to the evaluated pair actions; a recorded action does not identify the individual hitter.','Ваши характеристики, ракетка и партнёр влияют на оценённые действия пары; запись действия не определяет, кто именно ударил.')}</p>{(()=>{const evaluated=match.events.flatMap(e=>e.causalExchange?.net?.steps??[]).filter(z=>z.actor==='player_pair');return <p className="text-xs">{t('Evaluated actions with a talent effect','Оценённые действия с эффектом таланта')}: {evaluated.filter(z=>z.minor||z.perk).length}/{evaluated.length}</p>;})()}</details>}
+          {refinedPresentation&&experimentalReceipt?.title&&match.winner==='player_pair'&&<div className="refined-achievement" data-testid="refined-title-celebration"><Trophy size={28} aria-hidden="true"/><strong>{t('A title earned together','Титул завоёван вместе')}</strong><p>{t('Your training and partnership earned access to the next sporting challenge. Your trophy stays with you.','Тренировки и игра в паре открыли следующий спортивный вызов. Трофей останется с вами.')}</p></div>}
           {/* Career / Cup Reward Highlight Banner */}
           {receipt && (
             <div

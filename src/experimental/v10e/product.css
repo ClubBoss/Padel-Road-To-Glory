@@ -66,3 +66,12 @@
  [data-consolidation] .journey-home-stage [data-testid="masterclass-location-athlete"]{bottom:52px;height:44%;right:28%!important}
  [data-consolidation] [data-testid="living-home-anchors"] button{font-size:.7rem}
 }
+
+[data-refinement] .refined-achievement{border:1px solid #b8873e;border-radius:14px;padding:14px;background:linear-gradient(140deg,#f9e8be,#fff9ec);color:#674519;text-align:center;display:grid;justify-items:center;gap:5px}
+[data-refinement] .refined-achievement p{font-size:.85rem;color:#52665c}
+[data-refinement] .sunny-match-meta span{color:#203e38;background:#e1ede0;border-radius:5px;padding:3px 6px}
+[data-refinement] #refined-match-rules{overflow-wrap:anywhere}
+
+[data-refinement] [data-refined-reward][data-reveal="true"] .v10b-case-art{background:#e7d6a7;box-shadow:0 0 0 2px #b8873e55}
+[data-refinement] [data-refined-reward] .v10b-rarity{font-size:.82rem}
+[data-refinement] [data-testid="refined-kit-role"]{border:1px solid #c7b99e;color:#203e38}

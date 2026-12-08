@@ -313,6 +313,7 @@ export function RallyCourt({
   netPossession,
   netTransition,
   consolidatedPresentation = false,
+  refinedPresentation = false,
 }: {
   stroke?: RallyStroke;
   nextStroke?: RallyStroke;
@@ -341,6 +342,7 @@ export function RallyCourt({
   netPossession?: RallyPair|'neutral';
   netTransition?: NetStep;
   consolidatedPresentation?: boolean;
+  refinedPresentation?: boolean;
   heroEquipment?: {racketStyle?: RacketSpecs['visualStyle']; championShirt?: boolean; kitColors?: {shirt:string;shoes:string;wrist:string;grip:string}};
 }) {
   const Frame = deltaPresentation ? MasterclassAthlete : AthleteFrame;
@@ -724,6 +726,7 @@ export function RallyCourt({
             style={{ transform: `translate(${a.x}px, ${a.y}px)`, '--stroke-time': visualSpeed } as CSSProperties}
           >
             <ellipse cy="2" rx={a.far ? 12 : 15} ry="4" fill="#0B181E" opacity=".68" />
+            {refinedPresentation&&a.pair==='player_pair'&&a.side===playerSide&&<ellipse data-testid="refined-hero-marker" cy="2" rx="20" ry="7" fill="none" stroke="#f8c773" strokeWidth="2" opacity=".95"/>}
             {a.active && (
               <ellipse
                 cy="2"
@@ -798,7 +801,7 @@ export function RallyCourt({
               height="15"
               rx="3"
               fill={deltaPresentation && a.pair === 'player_pair' && a.side === playerSide ? '#1b3931' : '#11202A'}
-              stroke={a.active ? '#E5FF2E' : a.far ? farBorderColor : '#79d6ae'}
+              stroke={refinedPresentation&&a.pair==='player_pair'&&a.side===playerSide?'#f8c773':a.active ? '#E5FF2E' : a.far ? farBorderColor : '#79d6ae'}
               strokeWidth={a.active || (deltaPresentation && a.pair === 'player_pair' && a.side === playerSide) ? '1.3' : '.75'}
             />
             <svg x="-32" y="7" width="64" height="15" overflow="hidden">
@@ -810,7 +813,7 @@ export function RallyCourt({
                 fontWeight="700"
                 textAnchor="middle"
               >
-                {label}
+                {refinedPresentation&&a.pair==='player_pair'&&a.side===playerSide?(locale==='ru'?'ВЫ':'YOU'):label}
               </text>
             </svg>
           </g>
