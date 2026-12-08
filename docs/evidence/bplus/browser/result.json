@@ -1,0 +1,44 @@
+{
+  "results": [
+    {
+      "mode": "sport",
+      "width": 393,
+      "ru": false,
+      "large": false,
+      "checkpointSeq": 9,
+      "purchased": 12,
+      "equipped": [
+        "wristband"
+      ],
+      "reloaded": true,
+      "nativeSet": 10,
+      "legacyUnchanged": true
+    },
+    {
+      "mode": "focus",
+      "width": 320,
+      "ru": true,
+      "large": true,
+      "checkpointSeq": 9,
+      "purchased": 28,
+      "equipped": [
+        "wristband"
+      ],
+      "reloaded": true,
+      "nativeSet": 10,
+      "legacyUnchanged": true
+    },
+    {
+      "crossTab": true,
+      "attempts": 2,
+      "settled": 1,
+      "exactPP": true
+    },
+    {
+      "fresh": true,
+      "firstSet": 1,
+      "winner": "player_pair"
+    }
+  ],
+  "errors": []
+}

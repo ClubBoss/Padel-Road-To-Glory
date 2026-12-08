@@ -1,0 +1,47 @@
+name: B+ isolated native candidate
+on:
+  pull_request:
+jobs:
+  candidate:
+    if: github.head_ref == 'experiment/bplus-linear-archive' && github.event.pull_request.head.repo.full_name == github.repository
+    runs-on: ubuntu-24.04
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.pull_request.head.sha }}
+      - uses: oven-sh/setup-bun@v2
+        with:
+          bun-version: '1.4.5'
+      - run: git rev-parse HEAD && bun install --frozen-lockfile
+      - run: bun run typecheck && bun run lint && bun run test && bun run balance:sim && bun run build
+      - name: Native matched careers
+        run: |
+          node_modules/.bin/tsx scripts/check-bplus-native.ts
+          node_modules/.bin/tsx scripts/check-bplus-targeted.ts
+      - name: Browser
+        run: |
+          npm install --prefix "$RUNNER_TEMP/padel-browser" --no-save --no-package-lock playwright@1.51.1
+          node "$RUNNER_TEMP/padel-browser/node_modules/playwright/cli.js" install --with-deps chromium
+          export PADEL_BROWSER_ROOT="$RUNNER_TEMP/padel-browser"
+          export SMOKE_URL=http://127.0.0.1:4173
+          node_modules/.bin/vite preview --host 127.0.0.1 --port 4173 --strictPort > "$RUNNER_TEMP/padel-preview.log" 2>&1 &
+          server=$!
+          trap 'kill "$server" 2>/dev/null || true' EXIT
+          for i in $(seq 1 30); do
+            if curl -fsS "$SMOKE_URL" > /dev/null; then break; fi
+            sleep 1
+          done
+          curl -fsS "$SMOKE_URL" > /dev/null
+          node_modules/.bin/tsx scripts/smoke-bplus.mjs
+      - uses: actions/upload-artifact@v4
+        with:
+          name: padel-bplus-private-web
+          path: dist/
+          if-no-files-found: error
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: padel-bplus-evidence
+          path: docs/evidence/bplus/
+          if-no-files-found: error

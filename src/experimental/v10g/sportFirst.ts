@@ -6,6 +6,7 @@ import { initializeDevelopment } from '../v10c/development';
 import { initializeFunctionalWorld } from '../v10d/career';
 import { PERMANENT_REWARDS } from '../v10b/permanentRewards';
 import { createDelta, type DeltaState } from '../w19/deltaEngine';
+import { freshArchive, type ArchiveMode } from '../bplus/archive';
 
 /** Explicit fresh-career challenger; never imports or converts a prior save. */
 export function createSportFirst(now:number,permanent=false,athleteKit=false,causal:boolean|import('../../core/match/causalRally').SportingEngine=false):DeltaState {
@@ -13,4 +14,8 @@ export function createSportFirst(now:number,permanent=false,athleteKit=false,cau
   const s={...enableTargetResearch(enableArchitectureResearch(base,'fixed'),52,true),eliteCalibration:'sport-first-v1' as const};
   const baseRewards=permanent||athleteKit?{...s,equipment:{...s.equipment!,rewardPolicy:PERMANENT_REWARDS}}:s;
   return athleteKit?{...baseRewards,athleteKit:freshKit(),...(causal==='causal_v4'?{rpg:freshRpg()}:{}),...(causal?{sportingEngine:typeof causal==='string'?causal:'causal_v1' as const}:{})}:baseRewards;
+}
+
+export function createArchiveCareer(now: number, mode: ArchiveMode): DeltaState {
+  return { ...createSportFirst(now, true, true, 'causal_v4'), archive: freshArchive(mode) };
 }
