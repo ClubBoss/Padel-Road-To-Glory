@@ -19,6 +19,7 @@ interface PanelProps {
   experience?: boolean;
   careerView?: 'gear' | 'collection';
   collectionAccessibility?: boolean;
+  finalUx?: boolean;
 }
 const control = 'padel-control min-h-[44px] px-2';
 const slots = {
@@ -75,9 +76,11 @@ export function basicCollectionSlots(owned: readonly ArchiveCase['draws'][number
   }));
 }
 
-export function ArchiveLocker({ state, action, active, t, experience, careerView, collectionAccessibility }: PanelProps) {
+export function ArchiveLocker({ state, action, active, t, experience, careerView, collectionAccessibility, finalUx }: PanelProps) {
   const archive = state.archive!;
   const [tier, setTier] = useState<ArchiveTier | 0>(careerView ? archiveTier(state.cleared) : 0);
+  const [slotChoice,setSlotChoice]=useState<ArchiveSlot>('racket');
+  const slotModelsRef=useRef<HTMLElement>(null);
   const [grade,setGrade]=useState<typeof ARCHIVE_GRADES[number] | 'all'>('all');
   const stable = archive.mode === 'sport-stable';
   const latest = archive.cases.at(-1)?.draws.filter(x=>!x.duplicate).map(x=>x.id)??[];
@@ -85,15 +88,21 @@ export function ArchiveLocker({ state, action, active, t, experience, careerView
   const seriesModels = ARCHIVE_MODELS.filter(model=>model.tier===tier && (grade==='all'||model.grade===grade));
   return <section className="padel-panel rounded-xl p-3 flex flex-col gap-3" data-testid="archive-locker">
     {careerView!=='collection' && <><h2 className="font-bold">{t('Equipment', 'Экипировка')}</h2>
-    <ul className="grid grid-cols-2 gap-2">
+    <ul className="grid grid-cols-2 gap-2" data-testid={finalUx&&careerView==='gear'?'archive-slot-list':undefined}>
       {ARCHIVE_SLOTS.map(slot => {
         const id = archive.equipped[slot];
+        if(finalUx&&careerView==='gear')return <li key={slot} className="min-w-0"><button type="button" className={control+' w-full h-full rounded-lg text-left flex flex-col gap-1 py-2'} aria-pressed={slotChoice===slot} onClick={()=>{setSlotChoice(slot);requestAnimationFrame(()=>{slotModelsRef.current?.focus({preventScroll:true});slotModelsRef.current?.scrollIntoView({block:'start',behavior:'instant'});});}}><ArchiveArt slot={slot} id={id}/><strong>{localize(t,slots[slot])}</strong><span className="text-sm">{id?localize(t,identity[archiveModel(id).grade])+' · '+tierLabel(t,archiveModel(id).tier):t('Starter kit','Стартовый комплект')}</span></button></li>;
         return <li key={slot} className="padel-inset rounded-lg p-2 text-sm"><ArchiveArt slot={slot} id={stable?id:undefined}/>
           <strong>{localize(t, slots[slot])}</strong>
           <p>{id ? stable ? modelName(t,id,true) : localize(t, grades[archiveModel(id).grade]) + ' · ' + tierLabel(t, archiveModel(id).tier) : t('Starter kit', 'Стартовый комплект')}</p>
         </li>;
       })}
-    </ul></>}
+    </ul>{finalUx&&careerView==='gear'&&<section ref={slotModelsRef} tabIndex={-1} data-testid="archive-slot-models" className="flex flex-col gap-2">
+      <h3>{localize(t,slots[slotChoice])} · {t('Owned models','Полученные модели')}</h3>
+      {state.draft&&<p>{t('Finish the saved set to change equipment.','Завершите сохранённый сет, чтобы сменить экипировку.')}</p>}
+      {!archive.owned.some(id=>archiveModel(id).slot===slotChoice)&&<p>{t('No owned models in this slot yet.','В этой ячейке пока нет полученных моделей.')}</p>}
+      {archive.owned.filter(id=>archiveModel(id).slot===slotChoice).map(id=>{const model=archiveModel(id);const d=modelDelta(state,id);return <article key={id} className="padel-inset rounded-lg p-2" data-rarity={model.grade} data-testid="final-ux-gear-model" data-model={id}><div className="flex items-center gap-2"><ArchiveArt slot={model.slot} id={id}/><div className="min-w-0"><strong>{localize(t,series[model.tier])} · {localize(t,identity[model.grade])} {localize(t,slots[model.slot])}</strong><p className="text-sm">{localize(t,grades[model.grade])} · {tierLabel(t,model.tier)}</p></div></div>{d.current===id?<p>{t('Equipped','Экипировано')}</p>:<><p>{t('Power / Agility / Control','Сила / Ловкость / Контроль')}: {d.values.map(signed).join(' / ')}</p><button className={control} type="button" disabled={!active||Boolean(state.draft)} onClick={()=>void action(s=>equipArchiveModel(s,id,archive.revision))}>{t('Equip','Экипировать')}</button></>}</article>;})}
+      </section>}</>}
     {careerView!=='gear' && <>
     <h3 className="font-semibold">{t('Collection', 'Коллекция')} · {archive.owned.length}{stable && ' / '+ARCHIVE_MODELS.length}</h3>
     {collectionAccessibility && careerView==='collection' && <p className="text-sm">{t('Basic collections: own all 6 equipment slots in one tier, any rarity. No need to equip them.','Базовые коллекции: владейте предметами всех 6 слотов одного уровня, любой редкости. Экипировать их не нужно.')}</p>}
@@ -145,7 +154,7 @@ export function ArchiveLocker({ state, action, active, t, experience, careerView
   </section>;
 }
 
-export function ArchiveShop({ state, action, active, t, experience }: PanelProps) {
+export function ArchiveShop({ state, action, active, t, experience, finalUx }: PanelProps) {
   const archive = state.archive!;
 
   const revealRef = useRef<HTMLDivElement>(null);
@@ -161,8 +170,8 @@ export function ArchiveShop({ state, action, active, t, experience }: PanelProps
   let latest: ArchiveCase | undefined;
   for (const entry of archive.cases) if (entry.kind !== 'earned') latest = entry;
   return <section className="padel-panel rounded-xl p-3 flex flex-col gap-3" data-testid="archive-shop">
-    <h2 className="font-bold">{t('Equipment shop', 'Магазин экипировки')} · B+</h2>
-    {experience && latest && <div ref={revealRef} tabIndex={-1} className="scroll-mt-3"><ExperienceReceipt key={archive.cases.lastIndexOf(latest)} receipt={latest} state={state} action={action} active={active} t={t}/></div>}
+    <h2 className="font-bold">{t('Equipment shop', 'Магазин экипировки')}{!finalUx&&' · B+'}</h2>
+    {experience && latest && <div ref={revealRef} tabIndex={-1} className="scroll-mt-3"><ExperienceReceipt key={archive.cases.lastIndexOf(latest)} receipt={latest} state={state} action={action} active={active} t={t} finalUx={finalUx}/></div>}
     <p>{experience ? t('PP balance','Баланс PP') : t('Earned PP', 'Заработанные PP')}: <strong>{archive.ppHalf / 2}</strong> · {t('Sets toward next PP award', 'Сеты до следующей награды PP')} {(archive.eligibleSets??state.matchSeq) % 8}/8</p>
     {archive.mode==='sport-stable' && <p className="text-xs">{t('Career wins and losses with a won game count. Repeating a completed opponent after qualification is practice; practice and scoreless defeats still earn Cash and XP.','Победы и поражения с выигранным геймом в карьерных испытаниях засчитываются. Повтор пройденного соперника после допуска — практика; практика и сухие поражения всё равно дают Cash и XP.')}</p>}
     {state.draft && <p>{t('Finish the saved set to buy a case.', 'Завершите сохранённый сет, чтобы купить кейс.')}</p>}
@@ -176,6 +185,7 @@ export function ArchiveShop({ state, action, active, t, experience }: PanelProps
           onClick={() => void action(s => buyArchiveCase(s, tier, { kind: 'sport' }, archive.revision))}>
           {t('Buy & open Sport', 'Купить и открыть спортивный')}
         </button>
+        {finalUx && archive.ppHalf<2*archivePrice(tier,{kind:'sport'})&&<p className="text-sm">{t('Still needed','Не хватает')}: {archivePrice(tier,{kind:'sport'})-archive.ppHalf/2} PP</p>}
         {archive.mode === 'focus' && <FocusOffer state={state} tier={tier} active={active} t={t}
           choose={request => void action(s => buyArchiveCase(s, tier, request, archive.revision))}/>}
         <p className="mt-2 text-xs">{tier < 3 ? t('Base draw: Common 80%, Rare 19%, Epic 1%.', 'Базовые шансы: обычная 80%, редкая 19%, эпическая 1%.') :
@@ -211,7 +221,7 @@ function FocusOffer({ state, tier, active, t, choose }: Omit<PanelProps, 'action
   </div>;
 }
 
-export function ExperienceReceipt({receipt,state,action,active,t,history=false}: PanelProps & {receipt:ArchiveCase;history?:boolean}) {
+export function ExperienceReceipt({receipt,state,action,active,t,history=false,finalUx}: PanelProps & {receipt:ArchiveCase;history?:boolean}) {
   const [kept,setKept]=useState(false);
   const archive=state.archive!;
   const count=archive.owned.filter(id=>archiveModel(id).tier===receipt.tier).length;
@@ -223,10 +233,10 @@ export function ExperienceReceipt({receipt,state,action,active,t,history=false}:
   const axes=['power','agility','control'] as const;
   const labels=[t('Power','Сила'),t('Agility','Ловкость'),t('Control','Контроль')];
   const previous=comparison.current?archiveModel(comparison.current).bonus:{power:0,agility:0,control:0};
-  return <section className="padel-inset rounded-xl p-3 flex flex-col gap-2 break-words" data-testid="archive-receipt">
+  return <section className="padel-inset rounded-xl p-3 flex flex-col gap-2 break-words" data-testid="archive-receipt" data-rarity={finalUx?model.grade:undefined}>
     <div className="flex items-start gap-3" data-testid="archive-item-reveal">
       <div className="shrink-0 pt-1"><ArchiveArt slot={model.slot} id={model.id}/></div>
-      <div className="min-w-0"><p className="text-xs text-[var(--padel-muted)]">{draw.duplicate?t('Duplicate','Дубликат'):t('New model','Новая модель')} · {receipt.kind==='earned'?t('Earned case','Заработанный кейс'):t('Sport case','Спортивный кейс')}</p><h3 className="font-bold">{modelName(t,draw.id,true)}</h3></div>
+      <div className="min-w-0"><p className="text-xs text-[var(--padel-muted)]">{draw.duplicate?t('Duplicate','Дубликат'):t('New model','Новая модель')} · {receipt.kind==='earned'?t('Earned case','Заработанный кейс'):t('Sport case','Спортивный кейс')}</p><h3 className="font-bold">{finalUx?localize(t,series[model.tier])+' · '+localize(t,identity[model.grade])+' '+localize(t,slots[model.slot]):modelName(t,draw.id,true)}</h3>{finalUx&&<p className="text-sm">{localize(t,grades[model.grade])} · {tierLabel(t,model.tier)}</p>}</div>
     </div>
     {!draw.duplicate && <div className="text-sm" data-testid="archive-item-comparison">
       <p className="text-xs">{equipped?t('Equipped attributes','Характеристики экипировки'):t('Equipped → new','Текущая → новая')}</p>

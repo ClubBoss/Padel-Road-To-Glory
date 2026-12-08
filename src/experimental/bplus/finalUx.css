@@ -1,0 +1,50 @@
+[data-final-ux] .final-plan-context { display:grid; gap:.25rem; padding:.65rem; font-size:.78rem; line-height:1.4; border:1px solid currentColor; border-radius:.65rem; margin-top:.4rem; }
+[data-final-ux] .final-plan-context p { margin:0; overflow-wrap:break-word; }
+[data-final-ux] [data-testid="archive-item-reveal"] h3 {font-size:1rem; line-height:1.25; overflow-wrap:break-word;}
+[data-final-ux] [data-testid="archive-item-reveal"] {align-items:center;}
+[data-final-ux] [data-testid="archive-item-reveal"] svg {width:2.25rem;height:2.25rem;}
+[data-final-ux] [data-testid="archive-receipt"] {overflow-wrap:break-word;}
+[data-final-ux] [data-rarity="rare"] {border-left:3px solid #4384a5;}
+[data-final-ux] [data-rarity="epic"] {border-left:3px solid #8760a7;}
+[data-final-ux] [data-rarity="legendary"] {border-left:3px solid #c68a2a;}
+[data-final-ux] [data-testid="archive-locker"] button {white-space:normal;overflow-wrap:break-word;}
+[data-final-ux] [data-testid="archive-slot-list"] button[aria-pressed="true"] {outline:2px solid currentColor;outline-offset:-2px;}
+[data-final-ux][data-v10a] .sunny-result-title {font-size:1.2rem;line-height:1.15;overflow-wrap:break-word;}
+@media(max-width:359px){
+ [data-final-ux] [data-testid="archive-series-progress"],[data-final-ux] [data-testid="archive-six-piece-series"] > div {grid-template-columns:minmax(0,1fr);}
+ [data-final-ux] [data-testid="archive-locker"] {padding:.65rem;}
+ [data-final-ux] [data-testid="archive-slot-list"] {grid-template-columns:repeat(2,minmax(0,1fr));}
+ [data-final-ux][data-v10a] .sunny-result-title {font-size:1.1rem;}
+ [data-final-ux] .sunny-brand h1 {font-size:1.05rem;}
+}
+[data-final-ux] .final-observation-strip {font-size:.72rem;line-height:1.35;padding:.45rem .6rem;border-radius:.5rem;background:rgba(255,255,255,.45);}
+[data-final-ux] .final-observation-strip p {margin:.1rem 0;}
+[data-final-ux] .sunny-changeover {gap:.45rem;}
+[data-final-ux] [data-testid^="changeover-choice-"] {min-height:44px;padding:.5rem .6rem;}
+[data-final-ux] [data-testid^="changeover-choice-"] strong {font-size:.82rem;}
+[data-final-ux] [data-testid^="changeover-choice-"] strong + span {font-size:.65rem;}
+[data-final-ux] [data-testid^="changeover-choice-"] span > span.block {font-size:.72rem;}
+[data-final-ux] .final-athlete-identity {display:flex;align-items:center;gap:.6rem;}
+[data-final-ux] .final-athlete-art {width:3rem;height:3.4rem;flex-shrink:0;background:#e3eedc;border-radius:.5rem;}
+[data-final-ux][data-journey-tab]:not([data-journey-tab="home"]) .sunny-brand h1 {font-size:.88rem;}
+[data-final-ux] [data-testid="archive-slot-models"] {scroll-margin-top:8rem;}
+@media(max-width:359px){
+ [data-final-ux][data-journey-tab]:not([data-journey-tab="home"]) [data-career-resources] {padding:.4rem;gap:.4rem;}
+ [data-final-ux][data-journey-tab]:not([data-journey-tab="home"]) [data-career-resources] svg {display:none;}
+ [data-final-ux][data-journey-tab]:not([data-journey-tab="home"]) [data-career-resources] strong {font-size:.83rem;}
+ [data-final-ux] .final-athlete-identity {align-items:flex-start;padding:.55rem;}
+ [data-final-ux] .final-athlete-art {width:2.5rem;height:3rem;}
+ [data-final-ux] [data-testid="archive-item-reveal"] {display:grid;grid-template-columns:1.4rem minmax(0,1fr);gap:.3rem .45rem;align-items:start;}
+ [data-final-ux] [data-testid="archive-item-reveal"] > div:nth-child(2) {display:contents;}
+ [data-final-ux] [data-testid="archive-item-reveal"] h3,[data-final-ux] [data-testid="archive-item-reveal"] p:last-child {grid-column:1/-1;}
+ [data-final-ux] [data-testid="archive-item-reveal"] svg {width:1.35rem;height:1.35rem;}
+ [data-final-ux] .sunny-changeover {padding:.55rem;}
+}
+[data-final-ux] [data-testid="final-ux-gear-model"] strong {font-size:.85rem;line-height:1.3;overflow-wrap:break-word;}
+@media(max-width:359px){
+ [data-final-ux] .final-athlete-identity strong {font-size:.9rem;line-height:1.25;}
+ [data-final-ux] .final-athlete-identity p {font-size:.75rem;line-height:1.4;}
+ [data-final-ux] [data-testid="archive-slot-list"] button {padding:.4rem .25rem;}
+ [data-final-ux] [data-testid="archive-slot-list"] strong {font-size:.76rem;line-height:1.2;overflow-wrap:normal;word-break:normal;}
+ [data-final-ux] [data-testid="archive-slot-list"] button span {font-size:.7rem;}
+}
