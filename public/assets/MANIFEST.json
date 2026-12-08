@@ -270,6 +270,24 @@
       "type": "code-authored-svg",
       "source": "src/experimental/w19/visual/{MasterclassAthlete,MasterclassCourt,MasterclassResultScene}.tsx",
       "license": "Original project geometry and existing project renderer; state-bound modular kit, lighting and trophy scene. No new audio or external imagery."
+    },
+    {
+      "id": "bplus_art_quality_athlete",
+      "type": "original-generated-source-plus-authored-raster-atlas",
+      "path": "/assets/art-quality/athlete-atlas.png",
+      "width": 1536,
+      "height": 1280,
+      "source": "Original ChatGPT image generation ef1e2fbf-48a6-47e5-85e5-1a2c475b0281, 2026-12-09 Baku. 12 poses; source SHA256 6a40bda4d1009461c949ed72fe626fb217bc9e808a2fe2619758fd8d43b8bd71. Manually annotated masks, alpha cleanup, pose registration, wristband/cap overlays via scripts/build-art-quality-athlete.py. Runtime projection from real archive model IDs; no third-party input.",
+      "license": "Original project generation and authored processing; owner commercial clearance and final art approval OPEN."
+    },
+    {
+      "id": "bplus_art_quality_court",
+      "type": "registered-existing-original-raster",
+      "path": "/assets/art-quality/municipal-court.webp",
+      "width": 600,
+      "height": 660,
+      "source": "Existing documented W07 original /assets/w07/court.webp; piecewise registration to canonical PR61 court line, glass and net coordinates via scripts/build-art-quality-court.py. No imported third-party material.",
+      "license": "Inherits W07 project provenance; owner commercial clearance OPEN."
     }
   ],
   "excludedFromProductionBundle": [

@@ -5,7 +5,7 @@
 [data-art-slice] [data-testid="archive-item-reveal"] > div:nth-child(2) {display:block;}
 [data-art-slice] [data-testid="archive-item-reveal"] h3 {font-size:.92rem;line-height:1.25;}
 [data-art-slice] .final-athlete-art {width:4rem;height:4.4rem;background:#d8e4dc;}
-[data-art-slice="cinematic"] .masterclass-location {border:1px solid #c0a984;box-shadow:0 3px 0 #d0b891;}
+[data-art-slice="cinematic"] .masterclass-location,[data-art-slice="raster"] .masterclass-location {border:1px solid #c0a984;box-shadow:0 3px 0 #d0b891;}
 [data-art-slice="sport"] .masterclass-location {border:1px solid #8eb1b3;box-shadow:0 3px 0 #b0c4bf;}
 [data-art-slice] [data-art-match][data-art-changeover] > [data-art-live-court] svg {max-height:180px;}
 [data-art-slice] [data-art-match][data-art-changeover] > [data-art-live-court] > div {display:none;}

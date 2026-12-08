@@ -602,12 +602,12 @@ export function RallyCourt({
       <rect width="300" height="330" fill="#081219" opacity={isShowcase ? '0.14' : '0.09'} pointerEvents="none" />
 
       {/* Tempered Padel Glass Wall Reflections (back & side walls) */}
-      <g aria-hidden="true" pointerEvents="none" opacity="0.22">
+      {!(artDirection==='raster'&&tier==='local')&&<g aria-hidden="true" pointerEvents="none" opacity="0.22">
         <path d="M96 78 L112 78 L106 100 L90 100 Z" fill="#C9F7FF" />
         <path d="M188 78 L200 78 L195 100 L183 100 Z" fill="#C9F7FF" />
         <path d="M26 238 L34 214 L38 214 L30 238 Z" fill="#B5F2FF" />
         <path d="M270 238 L262 214 L266 214 L274 238 Z" fill="#B5F2FF" />
-      </g>
+      </g>}
 
       {/* Stadium Floodlight Beams for Showcase Finales & Champions Arena */}
       {(isShowcase || tier === 'champion') && (
@@ -700,8 +700,8 @@ export function RallyCourt({
         </g>
       )}
 
-      {/* Padel Net */}
-      <g aria-hidden="true">
+      {/* Padel Net: registered raster includes the exact static net. */}
+      {!(artDirection==='raster'&&tier==='local')&&<g aria-hidden="true">
         <rect x="56" y="174" width="188" height="10" fill="#132c36" opacity=".85" />
         <path d="M56 177h188 M56 180h188" stroke="#618991" strokeWidth=".7" />
         {Array.from({ length: 47 }, (_, i) => i * 4 + 58).map((x) => (
@@ -710,7 +710,7 @@ export function RallyCourt({
         {deltaPresentation && <path d="M56 185h188" stroke="#102a36" strokeWidth="2" opacity=".7" />}
         <path d="M56 174h188" stroke={isShowcase ? '#F7D496' : '#f3e4bb'} strokeWidth={deltaPresentation ? 2 : 1.6} />
         <path d="M56 172v15 M244 172v15" stroke="#273f4b" strokeWidth="3" />
-      </g>
+      </g>}
 
       {/* Athletes sorted by depth (back to front) */}
       {actors.map((a) => {

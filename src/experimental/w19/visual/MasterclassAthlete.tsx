@@ -1,3 +1,4 @@
+import {RasterAthlete,rasterPose,rasterIdentity} from './RasterAthlete';
 import type { ArtDirection, KitColors, ArtKit } from '../../bplus/ArtSlice';
 import type { AthleteArt, AthletePose } from '../../../game/assets/livingAthleteArt';
 
@@ -33,6 +34,8 @@ export function MasterclassAthlete({ athlete, pose, scale = 1, flip = false, cla
   athlete: AthleteArt; pose: AthletePose; scale?: number; flip?: boolean; className?: string; phase?: 'a' | 'b'; racketStyle?: RacketSpecs['visualStyle']; championShirt?: boolean; kitColors?:KitColors;
 }) {
   const identity = championShirt ? { ...identities[athlete], shirt:'#9e5469', seam:'#f2d08b' } : identities[athlete];
+  const raster=artDirection==='raster'&&rasterIdentity(athlete)?rasterPose(pose):undefined;
+  if(raster)return <RasterAthlete athlete={athlete} pose={raster} scale={scale} flip={flip} className={className} identity={identity} kitColors={kitColors} artLoadout={artLoadout}/>;
   const p=kitColors?{...identity,shirt:kitColors.shirt,shoes:kitColors.shoes,shorts:kitColors.shorts??identity.shorts,seam:kitColors.seam??identity.seam}:identity;
   const frame = kitColors?.rim ? {rim:kitColors.rim,face:kitColors.face??'#344e57'} : racketStyle ? framePalette[racketStyle] : undefined;
   const crouch = pose === 'glass' || pose === 'serve' || pose === 'ready';

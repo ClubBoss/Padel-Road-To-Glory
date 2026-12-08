@@ -1,0 +1,47 @@
+{
+  "method": "Nearest nontransparent annotated racket-mask pixel to existing flight start, actual near/far sprite scale; registration proxy, not a human motion rating.",
+  "rows": [
+    {
+      "pose": "serve",
+      "visualDistanceLogicalPx": {
+        "near": 2.98,
+        "far": 3.06
+      }
+    },
+    {
+      "pose": "volley",
+      "visualDistanceLogicalPx": {
+        "near": 0.79,
+        "far": 1.57
+      }
+    },
+    {
+      "pose": "lob",
+      "visualDistanceLogicalPx": {
+        "near": 0.23,
+        "far": 0.74
+      }
+    },
+    {
+      "pose": "overhead",
+      "visualDistanceLogicalPx": {
+        "near": 0.28,
+        "far": 1.25
+      }
+    },
+    {
+      "pose": "glass",
+      "visualDistanceLogicalPx": {
+        "near": 1.59,
+        "far": 1.66
+      }
+    },
+    {
+      "pose": "swing",
+      "visualDistanceLogicalPx": {
+        "near": 0.55,
+        "far": 0.94
+      }
+    }
+  ]
+}

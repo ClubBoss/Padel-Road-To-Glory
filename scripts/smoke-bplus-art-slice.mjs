@@ -12,7 +12,8 @@ import {toggleMinor} from '../src/experimental/v10i/rpg';
 import {serializeDelta,deserializeDelta} from '../src/experimental/w19/deltaStorage';
 const {chromium}=createRequire(resolve(process.env.PADEL_BROWSER_ROOT??'.','package.json'))('playwright');
 const root=process.env.SMOKE_URL??'http://127.0.0.1:4788',controlRoot=process.env.CONTROL_URL??root;
-const out=process.env.FINAL_UX_OUT??'docs/evidence/bplus-art-slice/browser';mkdirSync(out,{recursive:true});
+const quality=process.env.BPLUS_ART_QUALITY==='1';
+const out=process.env.FINAL_UX_OUT??(quality?'docs/evidence/bplus-art-quality/browser':'docs/evidence/bplus-art-slice/browser');mkdirSync(out,{recursive:true});
 const axes=['power','agility','control'],sport={kind:'sport'},seed=1796800400000;
 const sum=x=>x.power+x.agility+x.control;
 const settle=(s,ch,event,plan='balanced')=>settleDeltaMatch(lockDeltaTactic(prepareDeltaMatch(s,ch,plan,event),plan),plan);
@@ -32,7 +33,7 @@ for(let i=0;i<250;i++){
 }
 assert.ok(large&&crown&&affordable,'native fixture missing');
 for(let i=0;i<2;i++)large=improveDeltaHome(large);assert.ok(large.housing>=2);
-const beforeRoute='?sportfirst=bplus-sport-final-ux',afterRoute='?sportfirst=bplus-sport-art-slice';
+const beforeRoute=quality?'?sportfirst=bplus-sport-art-slice':'?sportfirst=bplus-sport-final-ux',afterRoute=quality?'?sportfirst=bplus-sport-art-quality':'?sportfirst=bplus-sport-art-slice';
 const beforeKey=careerVariant(beforeRoute).key,afterKey=careerVariant(afterRoute).key;
 assert.notEqual(beforeKey,afterKey);
 const b=await chromium.launch({executablePath:process.env.PADEL_CHROMIUM,headless:true});
@@ -53,18 +54,18 @@ async function open(state,kind,ru,extraMs=0){
 }
 function same(name,kind,state){const v=createHash('sha256').update(JSON.stringify(state)).digest('hex');if(kind==='before')hashes[name]=v;else{assert.equal(v,hashes[name],name+' exact state parity');parity[kind+'-'+name]='exact';}}
 try{
- for(const ru of [false,true])for(const kind of ['before','after','sport']){
+ for(const ru of [false,true])for(const kind of quality?['before','after']:['before','after','sport']){
   const lang=ru?'ru':'en';
   {const x=await open(fresh,kind,ru);try{
    const {p,nav,snap,wait}=x;
-   await snap('fresh-home');if(kind!=='before'){assert.equal(await p.getByTestId('art-room-plate').getAttribute('data-housing'),'0');assert.equal(await p.getByTestId('masterclass-location-athlete').locator('[data-art-loadout]').first().getAttribute('data-art-loadout'),'{}');}await nav('Court','Корт');const plan=p.locator('#delta-plan');await plan.locator('..').locator('summary').click().catch(async()=>{await p.getByText(ru?'Тактика: Баланс':'Game plan: Balanced',{exact:true}).click();});await plan.waitFor({state:'visible'});
+   await snap('fresh-home');if(quality&&kind==='after'){const a=p.getByTestId('masterclass-location-athlete').locator('[data-raster-athlete]');assert.ok(await a.count());assert.equal(await a.first().getAttribute('data-raster-layers'),'');}if(kind!=='before'){assert.equal(await p.getByTestId('art-room-plate').getAttribute('data-housing'),'0');assert.equal(await p.getByTestId('masterclass-location-athlete').locator('[data-art-loadout]').first().getAttribute('data-art-loadout'),'{}');}await nav('Court','Корт');const plan=p.locator('#delta-plan');await plan.locator('..').locator('summary').click().catch(async()=>{await p.getByText(ru?'Тактика: Баланс':'Game plan: Balanced',{exact:true}).click();});await plan.waitFor({state:'visible'});
    if(kind!=='before'){assert.equal(await p.getByTestId('delta-scout-plan').count(),0);await p.getByTestId('final-ux-plan-context').waitFor();}
    await snap('scout',plan);await plan.selectOption('balanced');
-   await p.getByTestId('delta-play').click();await p.getByTestId('rally-court').waitFor();await snap('live');
+   await p.getByTestId('delta-play').click();await p.getByTestId('rally-court').waitFor();await snap('live');if(quality&&kind==='after'){const court=p.getByTestId('rally-court');await court.locator('[data-raster-court]').waitFor({state:'attached'});for(const a of await court.locator('[data-actor]').all())assert.ok(await a.locator('[data-raster-athlete]').count());}
    if(kind!=='before'){await p.getByTestId('speed-2x').click();await p.getByTestId('match-play-pause').click();const cue=p.getByTestId('final-ux-live-position');await cue.waitFor({timeout:12000});await snap('live-position',cue);await p.getByTestId('rally-court').scrollIntoViewIfNeeded();await p.screenshot({path:out+'/'+kind+'-'+lang+'-motion-0.png'});await p.waitForTimeout(220);await p.screenshot({path:out+'/'+kind+'-'+lang+'-motion-1.png'});if(await p.getByTestId('match-play-pause').innerText()===(ru?'Пауза':'Pause'))await p.getByTestId('match-play-pause').click();}
    const change=p.getByTestId('tactical-changeover');for(let i=0;i<70&&!(await change.isVisible());i++){const next=p.getByRole('button',{name:ru?/^(Далее|Момент)$/:/^(Next|Next key)$/});await next.click();}
    await change.waitFor();if(kind!=='before'){await p.getByTestId('final-ux-prefix').waitFor();assert.doesNotMatch(await p.getByTestId('changeover-rival-hint').innerText(),/Suggested plan|Style-based option|Рекомендуемая тактика|Вариант против стиля/);}
-   await snap('changeover',kind==='before'?change:undefined);if(kind!=='before'&&ru){const preview=p.locator('.art-changeover-preview');await preview.locator('summary').click();await p.getByTestId('rally-court').waitFor({state:'visible'});assert.equal(await p.getByTestId('rally-court').locator('[data-actor]').count(),4);await snap('changeover-court',preview);await preview.locator('summary').click();}await p.getByTestId('changeover-choice-net_pressure').click();
+   await snap('changeover',kind==='before'&&!quality?change:undefined);if(kind!=='before'&&ru){const preview=p.locator('.art-changeover-preview');await preview.locator('summary').click();await p.getByTestId('rally-court').waitFor({state:'visible'});assert.equal(await p.getByTestId('rally-court').locator('[data-actor]').count(),4);await snap('changeover-court',preview);await preview.locator('summary').click();}await p.getByTestId('changeover-choice-net_pressure').click();
    const locked=await wait(q=>q.draft?.selected==='net_pressure');same(lang+'-locked',kind,locked.draft);
    await p.getByRole('button',{name:ru?'Показать итог':'See result',exact:true}).click();const result=await wait(q=>q.matchSeq===1&&!q.draft);await p.getByTestId('archive-set-feedback').waitFor();await snap('first-result');same(lang+'-first-set',kind,{match:result.last.match,archive:result.archive,xp:result.xp,cash:result.athlete.economy.cashCents});await x.isolated();
   }finally{await x.ctx.close();}}
@@ -75,7 +76,7 @@ try{
    await nav('Home','Дом');await p.getByTestId('v10e-home-play').waitFor();await snap('next-objective');await x.isolated();
   }finally{await x.ctx.close();}}
   {const away=startDeltaStudy(collectDelta(large));const x=await open(away,kind,ru,3600000);try{const {p,nav,snap,get}=x;await snap('offline-return');if(kind!=='before'){assert.equal(await p.getByTestId('art-room-plate').getAttribute('data-housing'),String(large.housing));assert.deepEqual(JSON.parse(await p.getByTestId('masterclass-location-athlete').locator('[data-art-loadout]').first().getAttribute('data-art-loadout')),large.archive.equipped);}if(kind!=='before')await p.getByTestId('final-ux-return').waitFor();
-   await nav('Athlete','Спортсмен');await p.getByTestId('athlete-panel-gear').waitFor();await snap('large-gear');if(kind!=='before')assert.deepEqual(JSON.parse(await p.getByTestId('athlete-overview').locator('[data-art-loadout]').getAttribute('data-art-loadout')),large.archive.equipped);if(kind!=='before'){const slots=p.getByTestId('archive-slot-list');await slots.waitFor();await slots.getByRole('button').first().click();await snap('slot-models',p.getByTestId('archive-slot-models'));}
+   await nav('Athlete','Спортсмен');await p.getByTestId('athlete-panel-gear').waitFor();await snap('large-gear');if(quality&&kind==='after'){const a=p.getByTestId('athlete-overview').locator('[data-raster-athlete]');assert.deepEqual(new Set((await a.getAttribute('data-raster-layers')).split(',').filter(Boolean)),new Set(Object.keys(large.archive.equipped)));}if(kind!=='before')assert.deepEqual(JSON.parse(await p.getByTestId('athlete-overview').locator('[data-art-loadout]').getAttribute('data-art-loadout')),large.archive.equipped);if(kind!=='before'){const slots=p.getByTestId('archive-slot-list');await slots.waitFor();await slots.getByRole('button').first().click();await snap('slot-models',p.getByTestId('archive-slot-models'));}
    await p.getByTestId('athlete-view-collection').click();const series=p.getByTestId('archive-six-piece-series');await series.waitFor();await snap('collection',series);for(const view of ['talents','partner']){await p.getByTestId('athlete-view-'+view).click();await p.getByTestId('athlete-panel-'+view).waitFor();await snap(view);}
    const current=await get();same(lang+'-offline',kind,{archive:current.archive,xp:current.xp,cash:current.athlete.economy.cashCents});
    if(kind!=='before'){await p.getByTestId('athlete-view-gear').click();const choices=p.getByTestId('archive-slot-list').getByRole('button');for(let i=0;i<6;i++){await choices.nth(i).click();const row=p.getByTestId('final-ux-gear-model').filter({has:p.getByRole('button',{name:ru?'Экипировать':'Equip',exact:true})}).first();if(await row.count()){const id=await row.getAttribute('data-model');await row.getByRole('button',{name:ru?'Экипировать':'Equip',exact:true}).click();const equipped=await x.wait(q=>q.archive.equipped[archiveModel(id).slot]===id);assert.deepEqual(equipped.archive,equipArchiveModel(current,id,current.archive.revision).archive);await snap('gear-equipped',row);rows.push({label:kind+'-'+lang+'-gear-native-equip',exact:true});break;}}assert.ok(rows.some(r=>r.label===kind+'-'+lang+'-gear-native-equip'));}
