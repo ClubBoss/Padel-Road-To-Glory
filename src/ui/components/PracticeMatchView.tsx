@@ -163,6 +163,7 @@ export function PracticeMatchView({
   visual = false,
   competitivePending,
   careerFeedback,
+  priorityFeedback,
   careerStyle,
   resumeAtChangeover = false,
   resumedOpening = false,
@@ -181,7 +182,7 @@ export function PracticeMatchView({
   onClose: () => void;
   receipt?: CareerMatchReceipt;
   cupReceipt?: CupReceipt;
-  experimentalReceipt?: { cashCents: number; xp: number; detail: string; title?: string; celebration?: DeltaCelebration; extra?: ReactNode | ((history: boolean) => ReactNode); compact?: boolean; purse?: {gross:number;exchange:number}; featuredReward?: boolean; };
+  experimentalReceipt?: { cashCents: number; xp: number; detail: string; title?: string; celebration?: DeltaCelebration; extra?: ReactNode | ((history: boolean) => ReactNode); compact?: boolean; purse?: {gross:number;exchange:number}; featuredReward?: boolean; priorityReward?: boolean; };
   presentationTier?: CompetitionTier;
   fixturePreview?: string;
   onTactic?: (plan: MatchPlan) => boolean | number | Promise<boolean | number>;
@@ -195,6 +196,7 @@ export function PracticeMatchView({
   careerPlayback?: 'pending' | 'saved' | 'blocked';
   competitivePending?: boolean;
   careerFeedback?: ReactNode;
+  priorityFeedback?: ReactNode;
   visual?: boolean;
   careerStyle?: string;
   resumeAtChangeover?: boolean;
@@ -1052,6 +1054,8 @@ export function PracticeMatchView({
             {presentationTier && <MasterclassResultScene won={match.winner === 'player_pair'} celebration={experimentalReceipt?.celebration} kit={kitStage} partner={match.partnerName} heroEquipment={heroEquipment} visual={visual} product={productClub!==undefined}/>}
           </div>
 
+          {experimentalReceipt?.priorityReward && extra}
+          {priorityFeedback}
           {refinedPresentation&&match.sportingEngine==='causal_v4'&&<details className="rounded-lg padel-inset p-2" data-testid="refined-pair-contribution"><summary className="min-h-[44px] cursor-pointer font-semibold">{t('How your build played','Как сыграла ваша подготовка')}</summary><p className="text-xs">{t('Your attributes, racket and partner contribute to the evaluated pair actions; a recorded action does not identify the individual hitter.','Ваши характеристики, ракетка и партнёр влияют на оценённые действия пары; запись действия не определяет, кто именно ударил.')}</p>{(()=>{const evaluated=match.events.flatMap(e=>e.causalExchange?.net?.steps??[]).filter(z=>z.actor==='player_pair');return <p className="text-xs">{t('Evaluated actions with a talent effect','Оценённые действия с эффектом таланта')}: {evaluated.filter(z=>z.minor||z.perk).length}/{evaluated.length}</p>;})()}</details>}
           {refinedPresentation&&experimentalReceipt?.title&&match.winner==='player_pair'&&<div className="refined-achievement" data-testid="refined-title-celebration"><Trophy size={28} aria-hidden="true"/><strong>{t('A title earned together','Титул завоёван вместе')}</strong><p>{t('Your training and partnership earned access to the next sporting challenge. Your trophy stays with you.','Тренировки и игра в паре открыли следующий спортивный вызов. Трофей останется с вами.')}</p></div>}
           {/* Career / Cup Reward Highlight Banner */}
@@ -1100,7 +1104,7 @@ export function PracticeMatchView({
             </MasterclassRewardFeedback>
           )}
 
-          {visual && experimentalReceipt?.featuredReward && extra}
+          {visual && experimentalReceipt?.featuredReward && !experimentalReceipt.priorityReward && extra}
           {nextStep && experimentalReceipt?.compact && (
             <button
               type="button"
@@ -1122,7 +1126,7 @@ export function PracticeMatchView({
             </button>
           )}
 
-          {(!visual || !experimentalReceipt?.featuredReward) && extra}
+          {(!visual || !experimentalReceipt?.featuredReward) && !experimentalReceipt?.priorityReward && extra}
           {careerFeedback}
 
           {receipt?.contractReward && (
