@@ -24,18 +24,26 @@ const mastery=process.argv.includes('--mastery');
 const horizon=mastery?288:long?384:144;
 const calibrated=process.argv.includes('--sporting-calibrated');
 const heldout=process.argv.includes('--heldout');
-const causal=calibrated||process.argv.includes('--sporting-candidate');
+const fresh=process.argv.includes('--fresh');
+const telemetry=process.argv.includes('--telemetry');
+const adaptive=process.argv.includes('--adaptive');
+const bridge=process.argv.includes('--bridge');
+const seedCount=fresh?6:3;
+const net=process.argv.includes('--sporting-net');
+const p0=process.argv.includes('--sporting-p0');
+const causal=net||p0||calibrated||process.argv.includes('--sporting-candidate');
 const sporting=causal||process.argv.includes('--sporting-baseline');
 for(const arm of arms)for(const engagement of ['low','ordinary','optimized'] as const){
  if(mastery&&(arm!=='K'||engagement!=='optimized'))continue;
+ if((bridge||adaptive)&&engagement!=='low')continue;
  if(sporting&&arm==='P')continue;
  if(arm==='K-recovery'&&engagement!=='low'||arm==='K-common'&&engagement!=='ordinary')continue;
  if(long&&(arm!=='K'||engagement!=='optimized'))continue;
- for(const build of ['power','agility','control','hybrid'] as const)for(let seed=0;seed<3;seed++){
+ for(const build of ['power','agility','control','hybrid'] as const)for(let seed=0;seed<seedCount;seed++){
   if(long&&(build!=='hybrid'||seed!==0))continue;
-  const now=(heldout?1796600025100:1796600000800)+seed+(['power','agility','control','hybrid'].indexOf(build)*3);
+  const now=(fresh?1796600097193:heldout?1796600025100:1796600000800)+seed+(['power','agility','control','hybrid'].indexOf(build)*seedCount);
   const permanent=true;
-  let s=createSportFirst(now,true,arm!=='P',calibrated?'causal_v2':causal);
+  let s=createSportFirst(now,true,arm!=='P',net?'causal_v3':p0?'causal_p0':calibrated?'causal_v2':causal);
   const initialAxes={...s.athlete.axes};
   const access:Record<string,number>={};let accessorySwitches=0,firstFunctional=0,fullKit=0,lastAnyNew=0,firstAccessoryLegend=0;
   const initial=s.athlete.economy.cashCents;
@@ -46,11 +54,12 @@ for(const arm of arms)for(const engagement of ['low','ordinary','optimized'] as 
   let firstWin=0,firstWinMs=0,firstTitleMs=0,crownMs=0,eligibleMs=0,eliteMs=0;
   const objectiveStats={v1:0,v2:0,v3:0,arenaSets:0,wonArenaSets:0};
   let purse=0,contract=0,gear=0,home=0,props=0,basic=0,dupCash=0,earnedPP=0,spentPP=0,first=0,crown=0,eligible=0,elite=0,streak=0,maxLoss=0,preCrownMaxLoss=0,loss20=0,allHome=0,firstUseful=0,firstRare=0,firstDesired=0,firstTour=0,allRare=0,allTour=0,allCollection=0,sportCases=0,rareEligible=0,tourEligible=0,forced=0,rareForced=0,tourForced=0,newSport=0,dupSport=0,ppNew=0,ppDup=0,switches=0,trainingStarts=0,trainingMinutes=0,coachStarts=0,reviewStarts=0,gearActions=0,pointBuys=0,lastNew=0,maxNewGap=0,preCrownTour=0,eliteAttempts=0,eliteWins=0;
-  const checkpoints=[],entitlements=[],newSetSeq=[],masteryRows=[];
+  const checkpoints=[],entitlements=[],newSetSeq=[],masteryRows=[],diagnostics=[];
+  let bridgeMatches=0,axisActions=0,axisSuccess=0;
   const collect=(x:DeltaState)=>{const n=collectDelta(x);contract+=n.athlete.economy.cashCents-x.athlete.economy.cashCents;return n;};
   for(let m=0;m<horizon;m++){
    const focus=build==='hybrid'?axes[m%3]!:build;
-   const axis=suggestDevelopmentAxis(s.athlete.axes,focus,'guided',streak)??focus;
+   const axis=adaptive&&engagement==='low'&&streak>=3?[...axes].sort((a,b)=>s.athlete.axes[a]-s.athlete.axes[b])[0]!:suggestDevelopmentAxis(s.athlete.axes,focus,'guided',streak)??focus;
    if(m&&m%12===0)s=collect(advanceDelta(s,s.clockMs+8*3600000));
    if(m%interval===0){
     for(const a of engagement==='optimized'?axes:[axis]){const b=s;s=buyHomeTrainingEquipment(s,a);props+=b.athlete.economy.cashCents-s.athlete.economy.cashCents;}
@@ -69,7 +78,8 @@ for(const arm of arms)for(const engagement of ['low','ordinary','optimized'] as 
     if(mastery&&m>=144){if(!s.tour?.completed.mastery)s=startDeltaTour(s,'mastery');else if(!s.tour?.eliteCompleted?.mastery)s=startDeltaTour(s,'mastery',deltaEliteUnlocked(s));}
     else s=startDeltaTour(s,'styles',deltaEliteUnlocked(s));
    }
-   const champ=canPlayChampion(s),event:DeltaArenaEvent|undefined=champ&&s.cleared===4?(s.tour?.active?cups.find(e=>!s.tour!.active!.rounds.some(r=>r.event===e)):cups.find(e=>!s.arenaMedals?.includes(e))??cups[m%3]):undefined;
+   const useBridge=bridge&&engagement==='low'&&s.cleared<4&&canPlayChampion(s)&&streak>=3;bridgeMatches+=Number(useBridge);
+   const champ=canPlayChampion(s)&&!useBridge,event:DeltaArenaEvent|undefined=champ&&s.cleared===4?(s.tour?.active?cups.find(e=>!s.tour!.active!.rounds.some(r=>r.event===e)):cups.find(e=>!s.arenaMedals?.includes(e))??cups[m%3]):undefined;
    const isElite=Boolean(event&&s.tour?.active?.elite);
    const rival=deltaRival(s,champ,'club',event,isElite),suggested=getRivalProfile(rival.name,rival.axes).recommendedPlan;
    const masteryPlan:MatchPlan|undefined=mastery&&m>=144&&s.tour?.active?.format==='mastery'&&event?(event==='glass'?'patient_defense':event==='overhead'?'net_pressure':'balanced'):undefined;
@@ -128,6 +138,7 @@ for(const arm of arms)for(const engagement of ['low','ordinary','optimized'] as 
    s=settleDeltaMatch(prepared,tactic);
    assert.equal(s.matchSeq,before.matchSeq+1);purse+=s.last!.cashCents;assert.equal(settleDeltaMatch(s,tactic),s);
    const won=s.last!.match.winner==='player_pair';
+   if(telemetry){const match=s.last!.match,own=match.events.filter(e=>e.winningPair==='player_pair'),xs=match.events.filter(e=>e.causalExchange);diagnostics.push({seq:m+1,frontier:before.cleared,rival:rival.name,rivalAxes:rival.axes,champ,event:event??null,elite:isElite,localWins:before.localWins,tour:before.tour,axes:before.athlete.axes,effective:effectiveAxes(before),xp:before.xp,owned:before.equipment!.owned,frame:before.equipment!.equipped,kit:before.athleteKit?.active,partner:match.partnerName,side:match.playerSide,learned:before.learned,equipped:before.equipped,plan,tactic,streakBefore:streak,won,points:match.events.length,ownPoints:own.length,ownErrors:match.events.filter(e=>e.winningPair==='opponent_pair'&&e.shotType==='unforced_error').length,causal:xs.length,causalWon:xs.filter(e=>e.winningPair==='player_pair').length,ixGlassLegal:xs.filter(e=>e.causalExchange?.actor==='player_pair'&&!e.causalExchange.calibration?.opportunity).length,ixGlassIntent:xs.filter(e=>e.causalExchange?.actor==='player_pair'&&e.causalExchange.calibration?.selectedIntent==='glass_return').length,glassAttempts:xs.filter(e=>e.causalExchange?.actor==='player_pair'&&e.causalExchange.action==='glass_return').length,glassClean:xs.filter(e=>e.causalExchange?.actor==='player_pair'&&e.causalExchange.action==='glass_return'&&e.causalExchange.execution.success).length,netGlassLegal:xs.reduce((n,e)=>n+(e.causalExchange?.net?.steps.filter(z=>z.actor==='player_pair'&&z.legal.includes('glass_return')).length??0),0),netGlassAttempts:xs.reduce((n,e)=>n+(e.causalExchange?.net?.steps.filter(z=>z.actor==='player_pair'&&z.action==='glass_return').length??0),0),netGlassClean:xs.reduce((n,e)=>n+(e.causalExchange?.net?.steps.filter(z=>z.actor==='player_pair'&&z.action==='glass_return'&&z.roll.success).length??0),0),netGlassWon:own.filter(e=>e.causalExchange?.net?.steps.some(z=>z.actor==='player_pair'&&z.action==='glass_return'&&z.roll.success)).length,glassWon:own.filter(e=>e.causalExchange?.actor==='player_pair'&&e.causalExchange.action==='glass_return'&&e.causalExchange.execution.success).length,trainingMinutes,trainingStarts,reviewStarts,coachStarts});}
    if(won&&!firstWin){firstWin=m+1;firstWinMs=s.clockMs-now;}
    if(event){objectiveStats.arenaSets++;objectiveStats.wonArenaSets+=Number(won);objectiveStats.v1+=Number(deltaCupObjective(event,s.last!.match,1).achieved);objectiveStats.v2+=Number(deltaCupObjective(event,s.last!.match,2).achieved);objectiveStats.v3+=Number(deltaCupObjective(event,s.last!.match,3).achieved);}
    if(mastery&&m>=144&&event){
@@ -174,14 +185,14 @@ for(const arm of arms)for(const engagement of ['low','ordinary','optimized'] as 
    if(['tour-touch','tour-drive'].every(id=>s.equipment!.owned.includes(id as FrameId))&&!allTour)allTour=m+1;
    if(s.athleteKit&&!fullKit&&ownedAccessories(s).length===accessoryIds.length&&frameIds(true).every(id=>s.equipment!.owned.includes(id)))fullKit=m+1;
    if(frameIds(permanent).every(id=>s.equipment!.owned.includes(id))&&!allCollection)allCollection=m+1;
-   if(m%(engagement==='low'?3:engagement==='ordinary'?2:1)===0)s=improveDeltaAxis(s,axis);
+   if(m%(engagement==='low'?3:engagement==='ordinary'?2:1)===0){axisActions++;const b=s;s=improveDeltaAxis(s,axis);axisSuccess+=Number(s!==b);}
    assert.equal(s.athlete.economy.cashCents,initial+purse+contract+dupCash-gear-home-props-basic);
    assert.equal(s.equipment!.points,earnedPP-spentPP);
    assert.ok(validEquipment(s));
    if(m%12===0||[47,71,143].includes(m)){const r=deserializeDelta(serializeDelta(s));assert.ok(r);s=r;}
-   if([23,47,71,95,143,horizon-1].includes(m))checkpoints.push({...(sporting?{firstWin,firstWinMs,firstTitleMs,crownMs,eligibleMs,eliteMs,objectiveStats:{...objectiveStats},rivalName:rival.name,rivalAxes:rival.axes,partnerId:s.athlete.selectedPartnerId,signature:s.equipped??null,frame:s.equipment!.equipped,clockMs:s.clockMs}:{}),accessorySwitches,firstFunctional,fullKit,firstAccessoryLegend,accessories:ownedAccessories(s),access:{...access},kit:s.athleteKit?.active,kitBonus:kitBonus(s),effective:effectiveAxes(s),initialAxes,tailAnyNew:lastAnyNew?m+1-lastAnyNew:m+1,sets:m+1,first,crown,eligible,elite,streak,maxLoss,preCrownMaxLoss,loss20,purse,contract,dupCash,gear,home,props,basic,cash:s.athlete.economy.cashCents,earned:s.athlete.economy.lifetimeEarnedCents,axes:s.athlete.axes,allHome,firstUseful,firstRare,firstDesired,firstTour,allRare,allTour,allCollection,sportCases,rareEligible,tourEligible,forced,rareForced,tourForced,newSport,dupSport,ppNew,ppDup,switches,trainingStarts,trainingMinutes,coachStarts,reviewStarts,gearActions,pointBuys,earnedPP,spentPP,points:s.equipment!.points,owned:s.equipment!.owned,gearLevel:s.gearLevel,maxNewGap,tailWithoutNew:lastNew?m+1-lastNew:m+1,preCrownTour,eliteAttempts,eliteWins});
+   if([23,47,71,95,143,horizon-1].includes(m))checkpoints.push({...(sporting?{firstWin,firstWinMs,firstTitleMs,crownMs,eligibleMs,eliteMs,objectiveStats:{...objectiveStats},axisActions,axisSuccess,bridgeMatches,rivalName:rival.name,rivalAxes:rival.axes,partnerId:s.athlete.selectedPartnerId,signature:s.equipped??null,frame:s.equipment!.equipped,clockMs:s.clockMs}:{}),accessorySwitches,firstFunctional,fullKit,firstAccessoryLegend,accessories:ownedAccessories(s),access:{...access},kit:s.athleteKit?.active,kitBonus:kitBonus(s),effective:effectiveAxes(s),initialAxes,tailAnyNew:lastAnyNew?m+1-lastAnyNew:m+1,sets:m+1,first,crown,eligible,elite,streak,maxLoss,preCrownMaxLoss,loss20,purse,contract,dupCash,gear,home,props,basic,cash:s.athlete.economy.cashCents,earned:s.athlete.economy.lifetimeEarnedCents,axes:s.athlete.axes,allHome,firstUseful,firstRare,firstDesired,firstTour,allRare,allTour,allCollection,sportCases,rareEligible,tourEligible,forced,rareForced,tourForced,newSport,dupSport,ppNew,ppDup,switches,trainingStarts,trainingMinutes,coachStarts,reviewStarts,gearActions,pointBuys,earnedPP,spentPP,points:s.equipment!.points,owned:s.equipment!.owned,gearLevel:s.gearLevel,maxNewGap,tailWithoutNew:lastNew?m+1-lastNew:m+1,preCrownTour,eliteAttempts,eliteWins});
   }
-  rows.push({arm,engagement,build,seed,now,checkpoints,entitlements,newSetSeq,...(mastery?{masteryRows,finalTour:s.tour,arenaMastery:s.arenaMastery}: {})});
+  rows.push({arm,engagement,build,seed,now,checkpoints,entitlements,newSetSeq,...(telemetry?{diagnostics}:{}),...(mastery?{masteryRows,finalTour:s.tour,arenaMastery:s.arenaMastery}: {})});
  }
 }
-console.log(JSON.stringify({horizon,...(sporting?{sportingEngine:calibrated?'causal_v2':causal?'causal_v1':'baseline',cohort:heldout?'heldout':'original',...(mastery?{mastery:true}:{})}:{}),rows,profiles,allocation,gradeResults},null,2));
+console.log(JSON.stringify({horizon,...(sporting?{sportingEngine:net?'causal_v3':p0?'causal_p0':calibrated?'causal_v2':causal?'causal_v1':'baseline',cohort:fresh?'fresh':heldout?'heldout':'original',...(mastery?{mastery:true}:{}),...(bridge?{bridge:true}:{}),...(adaptive?{adaptive:true}:{})}:{}),rows,profiles,allocation,gradeResults},null,2));

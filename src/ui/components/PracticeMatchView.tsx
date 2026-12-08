@@ -313,6 +313,11 @@ export function PracticeMatchView({
   ]);
 
   const event = match.events[shown - 1];
+  const netRecord=(activeStroke?upcoming:event)?.causalExchange?.net;
+  const netStep=netRecord&&(activeStroke?[netRecord.setup,...netRecord.steps].find(x=>x.strokeIndex===step):netRecord.steps.at(-1)??netRecord.setup);
+  const netClosing=netRecord?.closing;
+  const netPosition=activeStroke?(step>=2?(netStep?.before.net??(netClosing&&step>=netClosing.strokeIndex?netClosing.before.net:undefined)):undefined):netClosing?.before.net??netStep?.before.net;
+  const netName=(p:'player_pair'|'opponent_pair'|'neutral')=>p==='neutral'?t('Net contested','Борьба за сетку'):p==='player_pair'?t('Your pair at net','Ваша пара у сетки'):t('Rivals at net','Соперники у сетки');
   const playedCue = useRef<string | undefined>(undefined);
 
   // Sync racket strike, glass rebound ping, and point win/loss tones to animation milestones
@@ -762,6 +767,7 @@ export function PracticeMatchView({
           productClub={productClub}
           deltaPresentation={presentationTier !== undefined}
           heroEquipment={heroEquipment}
+          netPossession={netPosition}
         />
 
         <div
@@ -826,7 +832,13 @@ export function PracticeMatchView({
                 : t('The serving pair steps in for a volley.','Подающая пара выходит на воллей.')}
             </p>
           )}
-          {match.sportingEngine && (activeStroke ? upcoming?.causalExchange : event?.causalExchange) && (() => {
+          {netRecord && netPosition && <p data-testid="causal-exchange-live" className="text-xs text-[#a6e2ef] mt-0.5">
+            <span data-testid="net-possession-live">{netName(netPosition)}</span>
+            {netStep&&!netStep.terminal&&netStep.before.net!==netStep.after.net?' · '+netName(netStep.after.net):''}
+            {netStep?.quality==='scramble'?' · '+t('Saved under pressure','Спасение под давлением'):netStep?.action==='glass_return'&&netStep.roll.success?' · '+t('Glass recovery','Приём от стекла'):netStep?.action==='lob'&&netStep.roll.success?' · '+t('Deep lob','Глубокий лоб'):netStep?.action==='smash'?' · '+t('Overhead chance','Шанс для смеша'):''}
+            {netStep?.terminal?' · '+t('Point decided','Очко завершено'):netClosing&&activeStroke&&step>=netClosing.strokeIndex?' · '+t('Finishing contest','Завершающий обмен'):''}
+          </p>}
+          {match.sportingEngine && !netRecord && (activeStroke ? upcoming?.causalExchange : event?.causalExchange) && (() => {
             const exchange = (activeStroke ? upcoming?.causalExchange : event?.causalExchange)!;
             if (activeStroke && (exchange.strokeIndex === null || step !== exchange.strokeIndex)) return null;
             const calibrated=exchange.calibration;
@@ -840,7 +852,7 @@ export function PracticeMatchView({
           {!activeStroke && event?.coordination && (
             <p className="text-xs text-[#62BF94] mt-0.5">{event.coordination.summary}</p>
           )}
-          {!activeStroke && event?.perkActivation && event.causalExchange?.version!=='causal_v2' && (
+          {!activeStroke && event?.perkActivation && event.causalExchange?.version!=='causal_v2' && event.causalExchange?.version!=='causal_v3' && (
             <p className="text-xs text-[var(--padel-sand)] mt-0.5 inline-flex items-center gap-1">
               <Sparkles className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
               <span>
