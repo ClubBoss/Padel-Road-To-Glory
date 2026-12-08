@@ -2,6 +2,7 @@ import { Mulberry32Rng } from '../../adapters/rng/prng';
 import type { PrimaryAxes } from '../types';
 import { oppositePair, type RallyContext, type RallyPair, type RallyStroke, type RallyTrace, type RallyZone } from './rallyTrace';
 import type { ReturnSetup } from './returnSetup';
+import type { NetRecord } from './netRally';
 import type { CalibrationRecord } from './calibratedRally';
 
 export type CausalAction = 'lob' | 'glass_return' | 'smash';
@@ -10,8 +11,11 @@ export interface CausalRoll {
   readonly roll: number;
   readonly success: boolean;
 }
+export type SportingEngine = 'causal_v1' | 'causal_v2' | 'causal_p0' | 'causal_v3';
 export interface CausalExchange {
-  readonly version: 'causal_v1' | 'causal_v2';
+  readonly version: SportingEngine;
+  readonly net?: NetRecord;
+  readonly netPerk?: {id:string;action:CausalAction};
   readonly calibration?: CalibrationRecord;
   readonly requested: CausalAction;
   readonly actor: RallyPair;

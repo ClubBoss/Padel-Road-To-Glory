@@ -9,9 +9,10 @@ import { Mulberry32Rng } from '../../adapters/rng/prng';
 import type { AthleteState, PrimaryAxes } from '../types';
 import type { MatchScoreEvent, MatchScoreState, PartnerCoordinationEvent, PerkActivationRecord } from './contracts';
 
-import { resolveCalibratedRally, contextualPair, type CalibrationInput, type ExecutionEffect } from './calibratedRally';
+import { resolveCalibratedRally, contextualPair, type CalibrationInput, type ExecutionEffect, type SportingAblation } from './calibratedRally';
 import { getRivalProfile } from './rivalProfiles';
-import { isCausalAction, resolveCausalRally } from './causalRally';
+import { resolveNetRally } from './netRally';
+import { isCausalAction, resolveCausalRally, type SportingEngine } from './causalRally';
 import { buildRallyTrace, chooseRallyContext, tiebreakServer, type MatchPlan } from './rallyTrace';
 
 type Pair = MatchScoreEvent['winningPair'];
@@ -37,7 +38,7 @@ const weighted = (stats: Readonly<PrimaryAxes>, w: PrimaryAxes) =>
   stats.power * w.power + stats.agility * w.agility + stats.control * w.control;
 export interface PracticeMatch {
   readonly seed: string;
-  readonly sportingEngine?: 'causal_v1' | 'causal_v2';
+  readonly sportingEngine?: SportingEngine;
   readonly plan?: MatchPlan;
   readonly tacticalShift?: MatchPlan;
   readonly playerName: string;
@@ -55,7 +56,7 @@ export function initialPracticeScore(): MatchScoreState {
 }
 
 /** An isolated, non-rewarding short set. Never writes career state or grants XP. */
-export function simulatePracticeMatch(state: AthleteState, seed: string, opponent?: { name: string; axes: Readonly<PrimaryAxes> }, plan: MatchPlan = 'balanced', tacticalShift?: MatchPlan, contextualMastery = false, signature?: { perkId: string; baseAxis: number }, careerPair = false, sportingEngine?: 'causal_v1' | 'causal_v2', research?: 'indexed' | 'share' | 'effects'): PracticeMatch {
+export function simulatePracticeMatch(state: AthleteState, seed: string, opponent?: { name: string; axes: Readonly<PrimaryAxes> }, plan: MatchPlan = 'balanced', tacticalShift?: MatchPlan, contextualMastery = false, signature?: { perkId: string; baseAxis: number }, careerPair = false, sportingEngine?: SportingEngine, research?: 'indexed' | 'share' | 'effects' | SportingAblation): PracticeMatch {
   const rng = new Mulberry32Rng(seed);
   const traceRng = new Mulberry32Rng(seed + ':trace');
   const openingRng = new Mulberry32Rng(seed + ':return-v1');
@@ -75,7 +76,7 @@ export function simulatePracticeMatch(state: AthleteState, seed: string, opponen
     control: (racket?.controlMod ?? 0) / 10 + tuneMods.axes.control,
   };
   const rivals = opponent?.axes ?? { power: 6, agility: 6, control: 6 };
-  const rivalStyle=sportingEngine==='causal_v2'?getRivalProfile(opponent?.name??'Municipal rivals',rivals).styleKind:undefined;
+  const rivalStyle=sportingEngine&&sportingEngine!=='causal_v1'?getRivalProfile(opponent?.name??'Municipal rivals',rivals).styleKind:undefined;
   const rivalPlan:MatchPlan=rivalStyle==='net_crushers'?'net_pressure':rivalStyle==='glass_retrievers'?'patient_defense':'balanced';
   const events: MatchScoreEvent[] = [];
   const lastPerk = new Map<string, number>();
@@ -94,9 +95,10 @@ export function simulatePracticeMatch(state: AthleteState, seed: string, opponen
     const planned = chooseRallyContext(pointStream('context',rng), pointPlan);
     const fatigue = index / 95 * (1 + ((racket?.fatiguePerMatchMod ?? 0) + tuneMods.fatigueMod) / 20);
     // Errors are an actual outcome branch, not a decorative label after selecting a winner.
-    const effectiveControl = (state.axes.control + equipment.control + condition) * 0.55 + partnerAxes.control * 0.45;
+    const controlFor=(a:Readonly<PrimaryAxes>)=>research==='legacy'?(a.power+a.agility+a.control)/3:a.control;
+    const effectiveControl = (controlFor(state.axes) + controlFor(equipment) + condition) * 0.55 + controlFor(partnerAxes) * 0.45;
     const playerErrorChance = clamp(0.08 + (6 - effectiveControl) * 0.009 + fatigue * 0.012 + tuneMods.errorFloorMod, 0.02, 0.22);
-    const rivalErrorChance = clamp(0.075 + (6 - rivals.control) * 0.009, 0.025, 0.18);
+    const rivalErrorChance = clamp(0.075 + (6 - controlFor(rivals)) * 0.009, 0.025, 0.18);
     const errorRoll = pointStream('error',rng).next();
     const forcedWinner: Pair | undefined = errorRoll < playerErrorChance ? 'opponent_pair'
       : errorRoll < playerErrorChance + rivalErrorChance ? 'player_pair' : undefined;
@@ -111,11 +113,12 @@ export function simulatePracticeMatch(state: AthleteState, seed: string, opponen
       const scale=activation&&signature?.perkId===activation.id?1+.5*clamp((signature.baseAxis-1)/29,0,1):1;
       return {skill:(state.skills[CONTEXT_SKILL[context]].level-1)*.45,development,equipment:context==='smash'?Math.max(0,tuneMods.overheadBonus):0,...(activation?{perk:{id:activation.id,advantage:activation.effect*scale}}:{})};
     };
-    const frozen:CalibrationInput|undefined=sportingEngine==='causal_v2'?{hero:{...state.axes},equipment,partner:partnerAxes,rival:{...rivals},side:state.preferredSide,condition,fatigue,chemistry:careerPair?partner.baseChemistry:chemistry,natural,playerPlan:pointPlan,rivalPlan,effects:{lob:effect('lob'),glass_return:effect('glass_return'),smash:effect('smash')}}:undefined;
-    const opening = !forcedWinner && planned!=='serve' ? evaluateReturnSetup(servingPair,frozen?contextualPair(frozen,'lob'):pairAxes,rivals,condition,fatigue,pointStream('return',openingRng).next()) : undefined;
+    const frozen:CalibrationInput|undefined=sportingEngine&&sportingEngine!=='causal_v1'?{hero:{...state.axes},equipment,partner:partnerAxes,rival:{...rivals},side:state.preferredSide,condition,fatigue,chemistry:careerPair?partner.baseChemistry:chemistry,natural,playerPlan:pointPlan,rivalPlan,effects:{lob:effect('lob'),glass_return:effect('glass_return'),smash:effect('smash')}}:undefined;
+    const flatten=(a:Readonly<PrimaryAxes>)=>research==='return'?{...a,control:(a.power+a.agility+a.control)/3}:a;
+    const opening = !forcedWinner && planned!=='serve' ? evaluateReturnSetup(servingPair,flatten(frozen?contextualPair(frozen,'lob'):pairAxes),flatten(rivals),condition,fatigue,pointStream('return',openingRng).next()) : undefined;
     const transition = opening && planned!=='serve' ? openingTransition(opening,planned,pointStream('transition',transitionRng).next()) : undefined;
     const legacyContext = transition?.contest ?? planned;
-    const causal = sportingEngine && opening && isCausalAction(legacyContext) ? frozen?resolveCalibratedRally({seed,index,server:servingPair,opening,requested:legacyContext,frozen}):resolveCausalRally({
+    const causal = sportingEngine && opening && isCausalAction(legacyContext) ? frozen?(sportingEngine==='causal_v3'?resolveNetRally:resolveCalibratedRally)({seed,index,server:servingPair,opening,requested:legacyContext,frozen,...(sportingEngine==='causal_p0'?{research:'p0' as const}:research&&['opening','execution','quality','position','conversion'].includes(research)?{research:research as SportingAblation}:{})}):resolveCausalRally({
       seed,index,server:servingPair,opening,requested:legacyContext,player:research==='share'||research==='effects'?Object.fromEntries((['power','agility','control'] as const).map(k=>{const share=legacyContext==='smash'?(state.preferredSide==='left'?.7:.5):(state.preferredSide==='right'?.7:.5);return [k,share*(state.axes[k]+equipment[k])+(1-share)*partnerAxes[k]];})) as unknown as PrimaryAxes:pairAxes,rival:rivals,condition,fatigue,chemistry,natural,signature, ...(research==='effects'?{researchEffects:true}:{}),
     }) : undefined;
     const returnSetup = causal ? opening : opening && transition ? {...opening,transition} : undefined;
@@ -166,7 +169,9 @@ export function simulatePracticeMatch(state: AthleteState, seed: string, opponen
       }
     }
     let perkActivation: PerkActivationRecord | undefined;
-    if(causal?.exchange.version==='causal_v2'&&causal.exchange.actor==='player_pair'){
+    if(causal?.exchange.version==='causal_v3'&&causal.exchange.netPerk){
+      const perk=causal.exchange.netPerk;lastPerk.set(perk.id,index);perkActivation={eventIndex:index,perkId:perk.id,athleteId:'hero',triggerContext:perk.action,effectNote:'Evaluated positional execution benefit.'};
+    }else if((causal?.exchange.version==='causal_v2'||causal?.exchange.version==='causal_p0')&&causal.exchange.actor==='player_pair'){
       const perk=frozen!.effects[causal.exchange.action].perk;
       if(perk&&perk.advantage>0){lastPerk.set(perk.id,index);perkActivation={eventIndex:index,perkId:perk.id,athleteId:'hero',triggerContext:context,effectNote:'Evaluated execution benefit, not a guaranteed point.'};}
     }
@@ -193,6 +198,7 @@ export function simulatePracticeMatch(state: AthleteState, seed: string, opponen
         :'Improved the chance of winning this point.';
       perkActivation={eventIndex:index,perkId,athleteId:'hero',triggerContext:context,effectNote:effectNote+(tactical>0?' Coordinated mastery improved point chance.':'')+(adaptive>0?' Signature response to strong opposition.':''),...(synergy>0?{synergyId:RECOVERY_RESET.id}:{})};
     }
+    if(research==='legacy'&&!causal&&!forcedWinner){const h=controlFor(state.axes)+controlFor(equipment)-state.axes.control-equipment.control;advantage+=weights.control*(heroShare*h+(1-heroShare)*(controlFor(partnerAxes)-partnerAxes.control)-(controlFor(rivals)-rivals.control));}
     const chance = clamp(1 / (1 + Math.exp(-advantage / 4.6)), 0.18, 0.82);
     const legacyWinner: Pair = forcedWinner ?? (pointStream('terminal',rng).next() < chance ? 'player_pair' : 'opponent_pair');
     const winningPair: Pair = causal?.winningPair ?? legacyWinner;

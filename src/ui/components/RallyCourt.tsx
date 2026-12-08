@@ -300,6 +300,7 @@ export function RallyCourt({
   deltaPresentation = false,
   heroEquipment,
   productClub,
+  netPossession,
 }: {
   stroke?: RallyStroke;
   nextStroke?: RallyStroke;
@@ -325,6 +326,7 @@ export function RallyCourt({
   tensionLabel?: string;
   deltaPresentation?: boolean;
   productClub?: number;
+  netPossession?: RallyPair|'neutral';
   heroEquipment?: {racketStyle?: RacketSpecs['visualStyle']; championShirt?: boolean};
 }) {
   const Frame = deltaPresentation ? MasterclassAthlete : AthleteFrame;
@@ -480,7 +482,7 @@ export function RallyCourt({
     (['left', 'right'] as const).map((side, i) => {
       const zone =
         stroke?.pair === pair ? stroke.from : stroke && targetPair === pair ? stroke.to : undefined;
-      const depth = zone?.endsWith('net') ? 'net' : 'back';
+      const depth = zone ? zone.endsWith('net')?'net':'back' : netPossession===pair?'net':'back';
       const far = pair === 'opponent_pair';
       const name = far ? (rivalNames[i] ?? 'Rival ' + (i + 1)) : i === 0 ? leftName : rightName;
       const active = stroke?.pair === pair && Boolean(stroke.from.startsWith(side));
@@ -505,7 +507,7 @@ export function RallyCourt({
         if (deltaPresentation) {
           const previousZone = previousStroke?.pair === pair ? previousStroke.from : previousStroke && oppositePair(previousStroke.pair) === pair ? previousStroke.to : undefined;
           const previousDepth = previousZone?.endsWith('net') ? 'net' : 'back';
-          const supportDepth = stroke?.shot === 'serve' && stroke.pair === pair ? 'net' : depth;
+          const supportDepth = netPossession&&netPossession!=='neutral'?netPossession===pair?'net':'back':stroke?.shot === 'serve' && stroke.pair === pair ? 'net' : depth;
           const support = spot(pair, (side + '_' + supportDepth) as RallyZone);
           const prior = spot(pair, (side + '_' + previousDepth) as RallyZone);
           position.x = support.x + (side === 'left' ? 10 : -10);
