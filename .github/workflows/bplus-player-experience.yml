@@ -3,7 +3,7 @@ on:
   pull_request:
 jobs:
   candidate:
-    if: (github.head_ref == 'experiment/bplus-player-experience-refinement' || github.head_ref == 'experiment/bplus-collection-accessibility') && github.event.pull_request.head.repo.full_name == github.repository
+    if: (github.head_ref == 'experiment/bplus-player-experience-refinement' || github.head_ref == 'experiment/bplus-collection-accessibility' || github.head_ref == 'experiment/bplus-final-ux') && github.event.pull_request.head.repo.full_name == github.repository
     runs-on: ubuntu-24.04
     timeout-minutes: 20
     steps:
@@ -29,7 +29,10 @@ jobs:
             sleep 1
           done
           curl -fsS "$SMOKE_URL" > /dev/null
-          if [ "${{ github.head_ref }}" = "experiment/bplus-collection-accessibility" ]; then
+          if [ "${{ github.head_ref }}" = "experiment/bplus-final-ux" ]; then
+            BPLUS_FINAL_UX=1 node_modules/.bin/tsx scripts/smoke-bplus-refinement.mjs
+            node_modules/.bin/tsx scripts/smoke-bplus-final-ux.mjs
+          elif [ "${{ github.head_ref }}" = "experiment/bplus-collection-accessibility" ]; then
             BPLUS_COLLECTION=1 node_modules/.bin/tsx scripts/smoke-bplus-refinement.mjs
           else
             node_modules/.bin/tsx scripts/smoke-bplus-stable.mjs
@@ -39,12 +42,12 @@ jobs:
           fi
       - uses: actions/upload-artifact@v4
         with:
-          name: ${{ github.head_ref == 'experiment/bplus-collection-accessibility' && 'padel-bplus-collection-private-web' || 'padel-bplus-refinement-private-web' }}
+          name: ${{ github.head_ref == 'experiment/bplus-final-ux' && 'padel-bplus-final-ux-private-web' || github.head_ref == 'experiment/bplus-collection-accessibility' && 'padel-bplus-collection-private-web' || 'padel-bplus-refinement-private-web' }}
           path: dist/
           if-no-files-found: error
       - uses: actions/upload-artifact@v4
         if: always()
         with:
-          name: ${{ github.head_ref == 'experiment/bplus-collection-accessibility' && 'padel-bplus-collection-evidence' || 'padel-bplus-refinement-evidence' }}
-          path: ${{ github.head_ref == 'experiment/bplus-collection-accessibility' && 'docs/evidence/bplus-collection-accessibility/' || 'docs/evidence/bplus-player-experience/' }}
+          name: ${{ github.head_ref == 'experiment/bplus-final-ux' && 'padel-bplus-final-ux-evidence' || github.head_ref == 'experiment/bplus-collection-accessibility' && 'padel-bplus-collection-evidence' || 'padel-bplus-refinement-evidence' }}
+          path: ${{ github.head_ref == 'experiment/bplus-final-ux' && 'docs/evidence/bplus-final-ux/' || github.head_ref == 'experiment/bplus-collection-accessibility' && 'docs/evidence/bplus-collection-accessibility/' || 'docs/evidence/bplus-player-experience/' }}
           if-no-files-found: error

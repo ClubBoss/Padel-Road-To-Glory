@@ -1,3 +1,4 @@
+import { PlanContext, PrefixObservations, planDescription } from '../../experimental/bplus/SportingContext';
 import { PurseBreakdown } from '../../experimental/v10a/SunnyUi';
 import type { RacketSpecs } from '../../core/types';
 import { MasterclassResultScene, type DeltaCelebration } from '../../experimental/w19/visual/MasterclassResultScene';
@@ -173,6 +174,7 @@ export function PracticeMatchView({
   productClub,
   consolidatedPresentation = false,
   refinedPresentation = false,
+  finalUx = false,
 }: {
   match: PracticeMatch;
   locale?: 'en' | 'ru';
@@ -207,10 +209,11 @@ export function PracticeMatchView({
   productClub?: number;
   consolidatedPresentation?: boolean;
   refinedPresentation?: boolean;
+  finalUx?: boolean;
   heroEquipment?: {racketStyle?: RacketSpecs['visualStyle']; championShirt?: boolean; kitColors?: {shirt:string;shoes:string;wrist:string;grip:string}};
 }) {
   const t = (en: string, ru: string) => locale === 'ru' ? ru : en;
-  const planMeta = (plan: MatchPlan) => locale === 'ru' ? {...PLAN_META[plan], ...RU_PLAN_META[plan]} : PLAN_META[plan];
+  const planMeta = (plan: MatchPlan) => { const meta = locale === 'ru' ? {...PLAN_META[plan], ...RU_PLAN_META[plan]} : PLAN_META[plan]; return finalUx ? {...meta, subtitle:planDescription(plan,t), shiftCallout:t('Selected plan: ','Выбранная тактика: ')+meta.title} : meta; };
   const [shown, setShown] = useState(() => resumeAtChangeover
     ? match.events.findIndex(point => point.scoreAfter.gamesPlayer + point.scoreAfter.gamesOpponent === 2) + 1
     : 0);
@@ -502,7 +505,7 @@ export function PracticeMatchView({
   );
 
   // Changeover narrative summary from recorded first 2 games
-  const changeoverHeadline =
+  const changeoverHeadline = finalUx ? t('Games: ','Геймы: ')+score.gamesPlayer+'–'+score.gamesOpponent :
     score.gamesPlayer > score.gamesOpponent
       ? t(`Ahead ${score.gamesPlayer}-${score.gamesOpponent} — keep them pinned`, `Ведёте ${score.gamesPlayer}-${score.gamesOpponent} — удержите преимущество`)
       : score.gamesPlayer < score.gamesOpponent
@@ -661,7 +664,7 @@ export function PracticeMatchView({
           <div>
             <h3 className="font-bold text-base text-[#FFF1DD] leading-snug">{changeoverHeadline}</h3>
             <p className="text-xs text-[#D8C1AC] mt-0.5 leading-snug">
-              {t('Adjust your plan for the decisive stretch — your call directly shapes shot selection and odds for the rest of the set.','Выберите план на оставшуюся часть сета. Тактика меняет выбор ударов и вероятность победы.')}
+              {finalUx?t('Keep or change your plan.','Сохраните или смените тактику.'):t('Adjust your plan for the decisive stretch — your call directly shapes shot selection and odds for the rest of the set.','Выберите план на оставшуюся часть сета. Тактика меняет выбор ударов и вероятность победы.')}
             </p>
             {rivalProfile && (
               <p
@@ -669,15 +672,16 @@ export function PracticeMatchView({
                 data-testid="changeover-rival-hint"
               >
                 <strong className="text-[#F7D496]">{careerStyle ?? rivalProfile.styleLabel}:</strong>{' '}
-                {careerPlayback || locale === 'ru'
+                {finalUx ? t('No reliable counter by style alone.','Стиль не определяет контртактику.') : careerPlayback || locale === 'ru'
                   ? (refinedPresentation?t('Style-based option: ','Вариант против стиля: '):t('Suggested plan: ','Рекомендуемая тактика: ')) + planMeta(rivalProfile.recommendedPlan).title
                   : rivalProfile.counterHint}
               </p>
             )}
           </div>
 
+          {finalUx && <div className="final-observation-strip"><p>{t('Winners','Виннеры')}: {winners.length} · {t('Errors','Ошибки')}: {errors}</p><PrefixObservations events={match.events.slice(0,shown)} t={t}/></div>}
           {/* Live First-2-Games Scouting Strip */}
-          <div className="grid grid-cols-3 gap-1.5 text-center rounded-xl padel-inset border p-2">
+          {!finalUx && <div className="grid grid-cols-3 gap-1.5 text-center rounded-xl padel-inset border p-2">
             <div>
               <div className="text-sm font-bold font-mono-nums text-[#62BF94]">{winners.length}</div>
               <div className="text-[10px] text-[var(--padel-muted)]">{t('Winners','Виннеры')}</div>
@@ -690,9 +694,9 @@ export function PracticeMatchView({
               <div className="text-xs font-bold text-[#F7D496] truncate">
                 {leadingLoss ? visual && locale === 'ru' ? (leadingLoss[0] === 'unforced_error' ? 'Ошибки' : formatShotBadge({pair:'player_pair',from:'left_back',to:'right_back',shot:leadingLoss[0] as RallyStroke['shot']},locale)) : leadingLoss[0].replaceAll('_', ' ') : visual ? t('Even play','Равная игра') : 'Even play'}
               </div>
-              <div className="text-[10px] text-[var(--padel-muted)]">{t('Rival threat','Угроза')}</div>
+              <div className="text-[10px] text-[var(--padel-muted)]">{finalUx?t('Most points lost by','Частые проигрыши'):t('Rival threat','Угроза')}</div>
             </div>
-          </div>
+          </div>}
 
           {/* 3 Expressive Tactical Decision Cards */}
           <div className="flex flex-col gap-2">
@@ -726,6 +730,7 @@ export function PracticeMatchView({
                   key={id}
                   type="button"
                   disabled={savingTactic}
+                  aria-pressed={finalUx?isCurrent:undefined}
                   data-testid={`changeover-choice-${id}`}
                   onClick={() => void chooseTactic(id)}
                   className="min-h-[58px] w-full rounded-xl border bg-[#16232a] hover:bg-[#1f313a] active:scale-[0.99] px-3 py-2.5 text-left transition-all disabled:opacity-50 flex items-start gap-2.5"
@@ -751,14 +756,15 @@ export function PracticeMatchView({
                     <span className="block text-[11px] text-[#E5DACB] leading-snug mt-0.5">
                       {meta.subtitle}
                     </span>
-                    <span className="block text-[10px] text-[var(--padel-muted)] mt-0.5">
+                    {!finalUx&&<span className="block text-[10px] text-[var(--padel-muted)] mt-0.5">
                       {meta.tradeoff}
-                    </span>
+                    </span>}
                   </span>
                 </button>
               );
             })}
           </div>
+          {finalUx && athleteAxes && rivalAxes && <details><summary className="min-h-[44px] cursor-pointer text-sm">{t('Pair context','Контекст пары')}</summary><PlanContext t={t} plan={match.plan} player={athleteAxes} rival={rivalAxes} partner={match.partnerName} partnerAxes={results.find(e=>e.causalExchange?.calibration)?.causalExchange?.calibration?.input.partner} compact/></details>}
         </div>
       )}
 
@@ -847,9 +853,10 @@ export function PracticeMatchView({
 
           <p className="font-semibold text-sm mt-1.5 text-[#FFF4E4] leading-snug">
             {activeStroke
-              ? consolidatedPresentation ? null : describeStrokeLine(activeStroke, leftName, rightName, rivalNames, locale)
+              ? finalUx ? (activeStroke.pair==='player_pair'?t('Your pair','Ваша пара'):t('Opponents','Соперники'))+' · '+formatShotBadge(activeStroke,locale) : consolidatedPresentation ? null : describeStrokeLine(activeStroke, leftName, rightName, rivalNames, locale)
               : event ? (locale === 'ru' || consolidatedPresentation ? (event.winningPair === 'player_pair' ? t('Your pair won the point','Ваша пара взяла очко') : t('Opponents won the point','Очко соперников')) : event.commentary) : t('Step up to the service line — ready to play.','Игроки готовы к подаче.')}
           </p>
+          {finalUx && activeStroke && netPosition && <p data-testid="final-ux-live-position" className="text-xs text-[#a6e2ef]">{netPosition==='player_pair'?t('Your pair at net','Ваша пара у сетки'):netPosition==='opponent_pair'?t('Rivals at net','Соперники у сетки'):t('Net contested','Борьба за сетку')}</p>}
           {!consolidatedPresentation && presentationTier && activeStroke && <p data-testid="delta-shot-route" className="text-xs text-[#a6e2ef] mt-1">
             {activeStroke.from.startsWith('left') === activeStroke.to.startsWith('left') ? (locale === 'ru' ? 'По линии' : 'Down the line') : (locale === 'ru' ? 'По диагонали' : 'Crosscourt')}
             {' · '}{activeStroke.to.endsWith('net') ? (locale === 'ru' ? 'К сетке' : 'Toward the net') : (locale === 'ru' ? 'В глубину' : 'Toward the back glass')}

@@ -21,7 +21,8 @@ export const PR40_KEY = 'padel_road_to_glory_experiment_living_home_v1_guided_qu
 export function careerVariant(search: string) {
   const p = new URLSearchParams(search);
   const route = p.get('sportfirst');
-  const collectionAccessibility = route === 'bplus-sport-collection-accessibility';
+  const finalUx = route === 'bplus-sport-final-ux';
+  const collectionAccessibility = finalUx || route === 'bplus-sport-collection-accessibility';
   const archiveCareer = route === 'bplus-sport-career-consolidation' || collectionAccessibility;
   const archiveRefinement = route === 'bplus-sport-refinement' || archiveCareer;
   const archiveMode: ArchiveMode | undefined = route === 'bplus-sport' ? 'sport' : route === 'bplus-focus' ? 'focus' : (route === 'bplus-sport-stable' || archiveRefinement) ? 'sport-stable' : undefined;
@@ -56,13 +57,14 @@ export function careerVariant(search: string) {
   const guided = integrated ? p.get('guided') !== '0' : p.get('v8a') === '1' && !lootMode(search);
   const requested = p.get('reward');
   const mode: LootMode | undefined = equipment ? undefined : earned ? (requested === 'cash' ? undefined : 'choice') : integrated ? requested === 'cash' ? undefined : requested === 'direct' || requested === 'bag' ? requested : 'choice' : lootMode(search);
-  const key = collectionAccessibility ? 'padel_road_to_glory_experiment_bplus_collection_accessibility_v1' : archiveCareer ? 'padel_road_to_glory_experiment_bplus_sport_career_consolidation_v1' : archiveRefinement ? 'padel_road_to_glory_experiment_bplus_sport_refinement_v1' : archiveMode ? 'padel_road_to_glory_experiment_bplus_archive_v1_' + archiveMode : refinement ? REFINED_EXPERIENCE_KEY : consolidation ? CONSOLIDATED_EXPERIENCE_KEY : rpg ? INTEGRATED_RPG_KEY : net ? NET_INITIATIVE_KEY : calibrated ? CALIBRATED_SPORT_KEY : causal ? CAUSAL_SPORT_KEY : athleteKit ? ATHLETE_KIT_KEY : sportRewards ? SPORT_REWARDS_KEY : sportFirst ? SPORT_FIRST_KEY : functional ? 'padel_road_to_glory_experiment_v10f_v1' : product ? PR44_KEY : world ? PR43_KEY : development ? PR42_KEY : equipment ? PR41_KEY : v9a
+  const key = finalUx ? 'padel_road_to_glory_experiment_bplus_final_ux_v1' : collectionAccessibility ? 'padel_road_to_glory_experiment_bplus_collection_accessibility_v1' : archiveCareer ? 'padel_road_to_glory_experiment_bplus_sport_career_consolidation_v1' : archiveRefinement ? 'padel_road_to_glory_experiment_bplus_sport_refinement_v1' : archiveMode ? 'padel_road_to_glory_experiment_bplus_archive_v1_' + archiveMode : refinement ? REFINED_EXPERIENCE_KEY : consolidation ? CONSOLIDATED_EXPERIENCE_KEY : rpg ? INTEGRATED_RPG_KEY : net ? NET_INITIATIVE_KEY : calibrated ? CALIBRATED_SPORT_KEY : causal ? CAUSAL_SPORT_KEY : athleteKit ? ATHLETE_KIT_KEY : sportRewards ? SPORT_REWARDS_KEY : sportFirst ? SPORT_FIRST_KEY : functional ? 'padel_road_to_glory_experiment_v10f_v1' : product ? PR44_KEY : world ? PR43_KEY : development ? PR42_KEY : equipment ? PR41_KEY : v9a
     ? [homeproof ? 'padel_road_to_glory_experiment_living_home_v1' : challenger ? 'padel_road_to_glory_experiment_v10a2_v1' : visual ? 'padel_road_to_glory_experiment_v10a_v1' : 'padel_road_to_glory_experiment_v9a_v1', guided ? 'guided' : 'manual', preparation ? 'queue' : 'single',
       earned ? reveal : 'existing', mode ?? 'cash'].join('_')
     : integrated ? 'padel_road_to_glory_experiment_' + (candidate ? 'v8d' : 'v8c') + '_v1_' + (guided?'guided':'manual') + '_' + (mode ?? 'cash') : guided ? V8A_SAVE_KEY : mode ? lootSaveKey(mode) : DELTA_SAVE_KEY;
   const languageHref = (russian: boolean) => {
     const q = new URLSearchParams();
-    if (collectionAccessibility) q.set('sportfirst', 'bplus-sport-collection-accessibility');
+    if (finalUx) q.set('sportfirst', 'bplus-sport-final-ux');
+    else if (collectionAccessibility) q.set('sportfirst', 'bplus-sport-collection-accessibility');
     else if (archiveCareer) q.set('sportfirst', 'bplus-sport-career-consolidation');
     else if (archiveRefinement) q.set('sportfirst', 'bplus-sport-refinement');
     else if (archiveMode) q.set('sportfirst', 'bplus-' + archiveMode);
@@ -87,5 +89,5 @@ export function careerVariant(search: string) {
     if (!russian) q.set('lang','ru');
     return '/delta' + (q.size ? '?' + q.toString() : '');
   };
-  return { integrated, guided, mode, key, languageHref, v9a, visual, preparation, earned, reveal, challenger, homeproof, equipment, importFoundation, development, importPR41, world, importPR42, product, importPR43, functional, importPR44, sportFirst, sportRewards, athleteKit, causal, calibrated, net, rpg, consolidation, refinement, archiveMode, archiveRefinement, archiveCareer, collectionAccessibility };
+  return { integrated, guided, mode, key, languageHref, v9a, visual, preparation, earned, reveal, challenger, homeproof, equipment, importFoundation, development, importPR41, world, importPR42, product, importPR43, functional, importPR44, sportFirst, sportRewards, athleteKit, causal, calibrated, net, rpg, consolidation, refinement, archiveMode, archiveRefinement, archiveCareer, collectionAccessibility, finalUx };
 }
