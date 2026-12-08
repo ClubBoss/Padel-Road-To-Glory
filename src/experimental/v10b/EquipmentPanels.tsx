@@ -1,4 +1,4 @@
-import {accessory,awardAccessory} from '../v10h/athleteKit';
+import {accessory,awardAccessory,equipAccessory,ownedAccessories} from '../v10h/athleteKit';
 import { equipmentAccess } from '../v10f/equipmentAccess';
 import { usesTitleSeries } from '../v10d/career';
 import { useLayoutEffect, useRef, useState } from 'react';
@@ -87,7 +87,7 @@ function Racket({ state, item, action, active, t, exchange = false, compact = fa
   </div>;
 }
 
-export function CaseCard({ state, action, active, t, entry, history = false, consolidatedPresentation = false }: PanelProps & { entry: EquipmentCase; history?: boolean; consolidatedPresentation?: boolean }) {
+export function CaseCard({ state, action, active, t, entry, history = false, consolidatedPresentation = false, refinedPresentation=false }: PanelProps & { entry: EquipmentCase; history?: boolean; consolidatedPresentation?: boolean;refinedPresentation?:boolean }) {
   const [animate, setAnimate] = useState(false);
   const [compare, setCompare] = useState(false);
   const receipt = entry.receipt;
@@ -110,7 +110,7 @@ export function CaseCard({ state, action, active, t, entry, history = false, con
   };
   if (history && !receipt) return <p className="v10b-case-saved">{poolName(entry.pool,t)} · {t('Saved in your kit','Сохранён в экипировке')}</p>;
   return <section className="v10b-case" data-testid="v10b-case" data-case-id={entry.id}
-    data-exceptional={item !== undefined && FRAMES[item].rarity === 'rare'} data-reveal={Boolean(receipt && animate)}>
+    data-exceptional={item !== undefined && FRAMES[item].rarity === 'rare'} data-reveal={Boolean(receipt && animate)} data-refined-reward={refinedPresentation||undefined}>
     <div className="v10b-case-stage">
       <div className="v10b-case-art" aria-hidden="true">
         {item && <FrameArt item={item}/>}
@@ -126,7 +126,10 @@ export function CaseCard({ state, action, active, t, entry, history = false, con
         </p>}
       </div>
     </div>
-    {extra&&<p className="text-xs" data-testid="kit-reward-bonus">{receipt?t('Collected milestone bonus','Получена награда этапа'):t('Included milestone bonus','Дополнительная награда этапа')}: {translated(t,accessory(extra).name)}</p>}
+    {refinedPresentation&&receipt?.duplicate&&<p className="text-xs">{t('You already own this model. Your sporting progress remains earned; compensation is recorded above.','Эта модель уже есть. Спортивный прогресс сохранён; компенсация указана выше.')}</p>}
+    {refinedPresentation&&receipt?.points? <p className="text-xs">{t('Padel Points (PP) can buy known equipment models when unlocked.','Очки падела (PP) позволяют покупать известные модели экипировки после открытия доступа.')}</p>:null}
+    {extra&&<p className="text-xs" data-testid="kit-reward-bonus">{receipt?t('Collected milestone bonus','Получена награда этапа'):t('Included milestone bonus','Дополнительная награда этапа')}: {translated(t,accessory(extra).name)}{refinedPresentation?' · '+(accessory(extra).slot==='apparel'||accessory(extra).slot==='bag'||accessory(extra).slot==='wristband'?t('Visible athlete identity','Внешний вид спортсмена'):translated(t,accessory(extra).role)):''}</p>}
+    {refinedPresentation&&extra&&receipt&&state.athleteKit&&ownedAccessories(state).includes(extra)&&<button type="button" data-testid="refined-equip-milestone" className={control} disabled={!active||!!state.draft||state.athleteKit.active[accessory(extra).slot]===extra} onClick={()=>void action(s=>equipAccessory(s,extra,state.athleteKit!.revision))}>{state.athleteKit.active[accessory(extra).slot]===extra?t('Milestone item equipped','Награда этапа надета'):t('Equip milestone item','Надеть награду этапа')}</button>}
     {!receipt && <>
       <div className="v10b-buttons">
         <button className={primary} disabled={!active} onClick={() => open(true)}>{t('Open case','Открыть кейс')}</button>
@@ -157,7 +160,7 @@ export function EquipmentGoal({ state, t }: Pick<PanelProps, 'state' | 't'>) {
       : t('Your next qualifying win earns a racket case.','Следующая победа на пути к титулу принесёт кейс ракеток.')}</p>;
 }
 
-export function CaseInbox(props: PanelProps & {consolidatedPresentation?:boolean}) {
+export function CaseInbox(props: PanelProps & {consolidatedPresentation?:boolean;refinedPresentation?:boolean}) {
   const [revealed, setRevealed] = useState<string[]>([]);
   const cases = props.state.equipment!.cases;
   const visibleCases = cases.filter(entry => !entry.receipt || revealed.includes(entry.id));

@@ -1,5 +1,5 @@
 import {describe,it,expect} from 'vitest';
-import {careerVariant,INTEGRATED_RPG_KEY,CONSOLIDATED_EXPERIENCE_KEY} from '../v8c/variant';
+import {careerVariant,INTEGRATED_RPG_KEY,CONSOLIDATED_EXPERIENCE_KEY,REFINED_EXPERIENCE_KEY} from '../v8c/variant';
 import {createSportFirst} from '../v10g/sportFirst';
 import {prepareDeltaMatch} from '../w19/deltaEngine';
 import {recordedLobDepth,rallyFlight} from '../../ui/components/RallyCourt';
@@ -12,6 +12,12 @@ describe('Experience consolidation',()=>{
   expect(next.languageHref(false)).toContain('sportfirst=8');
   expect(next.languageHref(true)).toContain('sportfirst=8');
   expect(new Set([1,2,3,4,5,6,7,8].map(i=>careerVariant('?sportfirst='+i).key)).size).toBe(8);
+ });
+ it('refinement preserves route 8 gameplay flags and has unique save',()=>{
+  const base=careerVariant('?sportfirst=8'),next=careerVariant('?sportfirst=9');
+  expect(next).toEqual({...base,refinement:true,key:REFINED_EXPERIENCE_KEY,languageHref:next.languageHref});
+  expect(next.languageHref(false)).toContain('sportfirst=9');
+  expect(new Set(Array.from({length:9},(_,i)=>careerVariant('?sportfirst='+(i+1)).key)).size).toBe(9);
  });
  it('derives both lob trajectories from actual recorded match states only',()=>{
   const found=new Set<string>();

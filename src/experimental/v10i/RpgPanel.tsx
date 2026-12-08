@@ -54,8 +54,9 @@ export function rpgDefeatObservation(state:DeltaState){
  const focus=[...observed].sort((a,b)=>(count[b].attempts-count[b].clean)-(count[a].attempts-count[a].clean))[0]!;
  return {focus,...count[focus]};
 }
-export function RpgDefeatFeedback({state,t}:{state:DeltaState;t:T}){
+export function RpgDefeatFeedback({state,t,refinedPresentation=false}:{state:DeltaState;t:T;refinedPresentation?:boolean}){
  const x=rpgDefeatObservation(state);if(!x)return null;
  const focus=x.focus;
+ if(refinedPresentation&&x.attempts<5)return <div data-testid="rpg-defeat-evidence" className="text-xs"><strong>{t('Limited evidence','Мало наблюдений')}</strong><p>{x.clean}/{x.attempts} {t('clean actions in this sample. Too few to diagnose a weakness; train or play another club set.','чистых действий в выборке. Этого мало для вывода о слабости; потренируйтесь или сыграйте клубный сет.')}</p></div>;
  return <div data-testid="rpg-defeat-evidence" className="text-xs border-t border-white/15 pt-2"><strong>{t('Observed pair execution','Фактическое исполнение пары')}</strong><p>{text(t,branches[focus].title)}: {x.clean}/{x.attempts} {t('clean actions','чистых действий')}. {t('Try permanent development or matching owned gear; the rival stays unchanged.','Попробуйте постоянное развитие или подходящую полученную экипировку; соперник не меняется.')}</p><p>{t('Sample from evaluated actions, not proof of the only cause.','Выборка оценённых действий, не доказательство единственной причины.')}</p></div>;
 }

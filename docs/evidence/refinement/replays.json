@@ -1,0 +1,533 @@
+{
+  "deep": {
+    "point": 3,
+    "strokeIndex": 4,
+    "matchSeed": "1796700000800:delta:3",
+    "event": {
+      "eventIndex": 3,
+      "pointNumber": 4,
+      "rallyLength": 7,
+      "rally": {
+        "strokes": [
+          {
+            "pair": "player_pair",
+            "shot": "serve",
+            "from": "left_back",
+            "to": "right_back"
+          },
+          {
+            "pair": "opponent_pair",
+            "shot": "return",
+            "from": "right_back",
+            "to": "left_net"
+          },
+          {
+            "pair": "player_pair",
+            "shot": "volley",
+            "from": "left_net",
+            "to": "left_back"
+          },
+          {
+            "pair": "opponent_pair",
+            "shot": "glass_return",
+            "from": "left_back",
+            "to": "right_net"
+          },
+          {
+            "pair": "player_pair",
+            "shot": "lob",
+            "from": "right_net",
+            "to": "left_back"
+          },
+          {
+            "pair": "opponent_pair",
+            "shot": "lob",
+            "from": "left_back",
+            "to": "right_net"
+          },
+          {
+            "pair": "player_pair",
+            "shot": "smash",
+            "from": "right_net",
+            "to": "left_net"
+          }
+        ],
+        "finish": "winner"
+      },
+      "winningPair": "player_pair",
+      "shotType": "smash",
+      "scoreAfter": {
+        "setsWonPlayer": 0,
+        "setsWonOpponent": 0,
+        "gamesPlayer": 0,
+        "gamesOpponent": 0,
+        "pointDisplayPlayer": "40",
+        "pointDisplayOpponent": "15",
+        "isTieBreak": false,
+        "servingPair": "player_pair"
+      },
+      "commentary": "Your pair win with a smash.",
+      "learningContext": "lob",
+      "returnSetup": {
+        "version": "return_v1",
+        "receivingPair": "opponent_pair",
+        "quality": "short"
+      },
+      "causalExchange": {
+        "version": "causal_v4",
+        "requested": "lob",
+        "actor": "player_pair",
+        "action": "lob",
+        "execution": {
+          "probability": 0.69563398,
+          "roll": 0.14502526493743062,
+          "success": true
+        },
+        "signatureBonus": 0,
+        "strokeIndex": 4,
+        "position": "attack",
+        "finish": "closing_counter",
+        "calibration": {
+          "input": {
+            "hero": {
+              "power": 6.65,
+              "agility": 6.2,
+              "control": 5.5
+            },
+            "equipment": {
+              "power": 0,
+              "agility": 0,
+              "control": 0
+            },
+            "partner": {
+              "power": 8,
+              "agility": 5,
+              "control": 4
+            },
+            "rival": {
+              "power": 4,
+              "agility": 4,
+              "control": 4
+            },
+            "side": "right",
+            "condition": 0.5,
+            "fatigue": 0.031578947368421054,
+            "chemistry": 46,
+            "natural": true,
+            "playerPlan": "balanced",
+            "rivalPlan": "balanced",
+            "effects": {
+              "lob": {
+                "skill": 0,
+                "development": 0,
+                "equipment": 0
+              },
+              "glass_return": {
+                "skill": 0,
+                "development": 0,
+                "equipment": 0
+              },
+              "smash": {
+                "skill": 0,
+                "development": 0,
+                "equipment": 0
+              }
+            }
+          },
+          "quality": "excellent",
+          "initiative": "player_pair",
+          "opportunity": false,
+          "selectedIntent": "lob"
+        },
+        "net": {
+          "initial": {
+            "net": "player_pair",
+            "ball": "low"
+          },
+          "setup": {
+            "actor": "player_pair",
+            "before": {
+              "net": "player_pair",
+              "ball": "low"
+            },
+            "after": {
+              "net": "neutral",
+              "ball": "deep"
+            },
+            "intent": "volley",
+            "legal": [
+              "volley",
+              "bandeja"
+            ],
+            "action": "volley",
+            "roll": {
+              "probability": 0.681022282,
+              "roll": 0.688056908082217,
+              "success": false
+            },
+            "quality": "failed",
+            "strokeIndex": 2
+          },
+          "steps": [
+            {
+              "actor": "opponent_pair",
+              "before": {
+                "net": "neutral",
+                "ball": "deep"
+              },
+              "after": {
+                "net": "neutral",
+                "ball": "low"
+              },
+              "intent": "glass_return",
+              "legal": [
+                "glass_return",
+                "lob"
+              ],
+              "action": "glass_return",
+              "roll": {
+                "probability": 0.690541447,
+                "roll": 0.44790833233855665,
+                "success": true
+              },
+              "quality": "ordinary",
+              "strokeIndex": 3
+            },
+            {
+              "actor": "player_pair",
+              "before": {
+                "net": "neutral",
+                "ball": "low"
+              },
+              "after": {
+                "net": "player_pair",
+                "ball": "deep_lob"
+              },
+              "intent": "lob",
+              "legal": [
+                "lob",
+                "volley"
+              ],
+              "action": "lob",
+              "roll": {
+                "probability": 0.69563398,
+                "roll": 0.14502526493743062,
+                "success": true
+              },
+              "quality": "excellent",
+              "strokeIndex": 4
+            },
+            {
+              "actor": "opponent_pair",
+              "before": {
+                "net": "player_pair",
+                "ball": "deep_lob"
+              },
+              "after": {
+                "net": "player_pair",
+                "ball": "high"
+              },
+              "intent": "lob",
+              "legal": [
+                "bandeja",
+                "glass_return",
+                "lob"
+              ],
+              "action": "lob",
+              "roll": {
+                "probability": 0.510975422,
+                "roll": 0.7808907411526889,
+                "success": false
+              },
+              "quality": "failed",
+              "strokeIndex": 5
+            }
+          ],
+          "closing": {
+            "actor": "player_pair",
+            "before": {
+              "net": "player_pair",
+              "ball": "high"
+            },
+            "attackPair": "player_pair",
+            "legal": [
+              "smash",
+              "bandeja"
+            ],
+            "action": "smash",
+            "roll": {
+              "probability": 0.678925283,
+              "roll": 0.2283327025361359,
+              "success": true
+            },
+            "winner": "player_pair",
+            "strokeIndex": 6
+          }
+        }
+      }
+    },
+    "next": {
+      "actor": "opponent_pair",
+      "before": {
+        "net": "player_pair",
+        "ball": "deep_lob"
+      },
+      "after": {
+        "net": "player_pair",
+        "ball": "high"
+      },
+      "intent": "lob",
+      "legal": [
+        "bandeja",
+        "glass_return",
+        "lob"
+      ],
+      "action": "lob",
+      "roll": {
+        "probability": 0.510975422,
+        "roll": 0.7808907411526889,
+        "success": false
+      },
+      "quality": "failed",
+      "strokeIndex": 5
+    }
+  },
+  "short": {
+    "point": 9,
+    "strokeIndex": 3,
+    "matchSeed": "1796700000800:delta:1",
+    "event": {
+      "eventIndex": 9,
+      "pointNumber": 10,
+      "rallyLength": 5,
+      "rally": {
+        "strokes": [
+          {
+            "pair": "opponent_pair",
+            "shot": "serve",
+            "from": "left_back",
+            "to": "right_back"
+          },
+          {
+            "pair": "player_pair",
+            "shot": "return",
+            "from": "right_back",
+            "to": "left_back"
+          },
+          {
+            "pair": "opponent_pair",
+            "shot": "lob",
+            "from": "left_back",
+            "to": "left_back"
+          },
+          {
+            "pair": "player_pair",
+            "shot": "lob",
+            "from": "left_back",
+            "to": "right_net"
+          },
+          {
+            "pair": "opponent_pair",
+            "shot": "smash",
+            "from": "right_net",
+            "to": "left_back"
+          }
+        ],
+        "finish": "winner"
+      },
+      "winningPair": "opponent_pair",
+      "shotType": "smash",
+      "scoreAfter": {
+        "setsWonPlayer": 0,
+        "setsWonOpponent": 0,
+        "gamesPlayer": 1,
+        "gamesOpponent": 0,
+        "pointDisplayPlayer": "30",
+        "pointDisplayOpponent": "30",
+        "isTieBreak": false,
+        "servingPair": "opponent_pair"
+      },
+      "commentary": "Rivals win with a smash.",
+      "learningContext": "lob",
+      "returnSetup": {
+        "version": "return_v1",
+        "receivingPair": "player_pair",
+        "quality": "deep"
+      },
+      "causalExchange": {
+        "version": "causal_v4",
+        "requested": "glass_return",
+        "actor": "player_pair",
+        "action": "lob",
+        "execution": {
+          "probability": 0.680713266,
+          "roll": 0.7961956146173179,
+          "success": false
+        },
+        "signatureBonus": 0,
+        "strokeIndex": 3,
+        "position": "exposed",
+        "finish": "closing_attack",
+        "calibration": {
+          "input": {
+            "hero": {
+              "power": 5,
+              "agility": 6,
+              "control": 5
+            },
+            "equipment": {
+              "power": 0,
+              "agility": 0,
+              "control": 0
+            },
+            "partner": {
+              "power": 8,
+              "agility": 5,
+              "control": 4
+            },
+            "rival": {
+              "power": 4,
+              "agility": 4,
+              "control": 4
+            },
+            "side": "right",
+            "condition": 0.5,
+            "fatigue": 0.09473684210526316,
+            "chemistry": 42,
+            "natural": true,
+            "playerPlan": "balanced",
+            "rivalPlan": "balanced",
+            "effects": {
+              "lob": {
+                "skill": 0,
+                "development": 0,
+                "equipment": 0
+              },
+              "glass_return": {
+                "skill": 0,
+                "development": 0,
+                "equipment": 0
+              },
+              "smash": {
+                "skill": 0,
+                "development": 0,
+                "equipment": 0
+              }
+            }
+          },
+          "quality": "failed",
+          "initiative": "opponent_pair",
+          "opportunity": false,
+          "selectedIntent": "lob"
+        },
+        "net": {
+          "initial": {
+            "net": "neutral",
+            "ball": "deep"
+          },
+          "setup": {
+            "actor": "opponent_pair",
+            "before": {
+              "net": "neutral",
+              "ball": "deep"
+            },
+            "after": {
+              "net": "neutral",
+              "ball": "deep_lob"
+            },
+            "intent": "lob",
+            "legal": [
+              "glass_return",
+              "lob"
+            ],
+            "action": "lob",
+            "roll": {
+              "probability": 0.57072951,
+              "roll": 0.5061161168850958,
+              "success": true
+            },
+            "quality": "ordinary",
+            "strokeIndex": 2
+          },
+          "steps": [
+            {
+              "actor": "player_pair",
+              "before": {
+                "net": "neutral",
+                "ball": "deep_lob"
+              },
+              "after": {
+                "net": "opponent_pair",
+                "ball": "high"
+              },
+              "intent": "lob",
+              "legal": [
+                "bandeja",
+                "glass_return",
+                "lob"
+              ],
+              "action": "lob",
+              "roll": {
+                "probability": 0.680713266,
+                "roll": 0.7961956146173179,
+                "success": false
+              },
+              "quality": "failed",
+              "strokeIndex": 3
+            },
+            {
+              "actor": "opponent_pair",
+              "before": {
+                "net": "opponent_pair",
+                "ball": "high"
+              },
+              "after": {
+                "net": "opponent_pair",
+                "ball": "high"
+              },
+              "intent": "smash",
+              "legal": [
+                "smash",
+                "bandeja"
+              ],
+              "action": "smash",
+              "roll": {
+                "probability": 0.384628373,
+                "roll": 0.046999884536489844,
+                "success": true
+              },
+              "quality": "excellent",
+              "strokeIndex": 4,
+              "terminal": "opponent_pair"
+            }
+          ]
+        }
+      }
+    },
+    "next": {
+      "actor": "opponent_pair",
+      "before": {
+        "net": "opponent_pair",
+        "ball": "high"
+      },
+      "after": {
+        "net": "opponent_pair",
+        "ball": "high"
+      },
+      "intent": "smash",
+      "legal": [
+        "smash",
+        "bandeja"
+      ],
+      "action": "smash",
+      "roll": {
+        "probability": 0.384628373,
+        "roll": 0.046999884536489844,
+        "success": true
+      },
+      "quality": "excellent",
+      "strokeIndex": 4,
+      "terminal": "opponent_pair"
+    }
+  }
+}

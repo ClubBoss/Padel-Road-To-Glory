@@ -29,7 +29,7 @@ function meta(slot:Slot,id:string){
  if(slot==='racket'){const f=FRAMES[id as FrameId],m=racketMeta(id as FrameId);return {...m,name:f.name,use:f.use};}
  const a=accessory(id as AccessoryId);return {...a,use:a.role};
 }
-export function AthleteKitPanel({state,active,action,t,consolidatedPresentation=false}:{state:DeltaState;active:boolean;action:(fn:(s:DeltaState)=>DeltaState)=>Promise<void>;t:T;consolidatedPresentation?:boolean}){
+export function AthleteKitPanel({state,active,action,t,consolidatedPresentation=false,refinedPresentation=false}:{state:DeltaState;active:boolean;action:(fn:(s:DeltaState)=>DeltaState)=>Promise<void>;t:T;consolidatedPresentation?:boolean;refinedPresentation?:boolean}){
  const kit=state.athleteKit!,equipment=state.equipment!;
  const [slot,setSlot]=useState<Slot>('racket');
  const [selection,setSelection]=useState<string>();
@@ -56,9 +56,15 @@ export function AthleteKitPanel({state,active,action,t,consolidatedPresentation=
  };
  const detail=<div className="kit-detail" data-testid="kit-comparison">
    <div>{consolidatedPresentation&&<Art slot={slot} id={item} pixel/>}<strong>{model.maker} · {caption(t,model.name)}</strong><small>{caption(t,grades[model.grade])} · {t('Gen','Поколение')} {model.generation}</small></div>
-   <p>{caption(t,model.use)}</p>
+   <p>{refinedPresentation&&(slot==='apparel'||slot==='bag'||slot==='wristband')?t('Visible identity; no sporting bonus','Внешний вид; без спортивного бонуса'):caption(t,model.use)}</p>
    {state.rpg&&slot==='racket'&&<p className="text-xs">{t('Power: attacking finish · Handling: coverage · Precision: placement. Comparison shows changes vs equipped frame.','Мощность: завершение атаки · Манёвренность: покрытие · Точность: направление. Сравнение с текущей ракеткой.')}</p>}
-   {comparison?<div className="kit-axes">{DELTA_AXES.map((a,i)=>{const d=Math.round((comparison[a]-now[a])*100)/100;return <div key={a}><small>{caption(t,state.rpg&&slot==='racket'?equipmentLabels[i]!:labels[i]!)}</small><strong data-delta={Math.sign(d)}>{d>0?'+':''}{d}</strong></div>})}</div>:<p>{t('Not collected yet. Earn sporting rewards.','Ещё не получено. Зарабатывайте спортивные награды.')}</p>}
+   {refinedPresentation&&comparison&&item!==current(slot)&&(()=>{
+     const diffs=DELTA_AXES.map((axis,i)=>({axis,i,delta:Math.round((comparison[axis]-now[axis])*100)/100}));
+     const best=[...diffs].sort((a,b)=>b.delta-a.delta)[0]!,worst=[...diffs].sort((a,b)=>a.delta-b.delta)[0]!;
+     const name=(i:number)=>caption(t,[['Overhead finishing','Завершение сверху'],['Court coverage','Движение по корту'],['Placement','Точность']][i]! as [string,string]);
+     return <div data-testid="refined-kit-role" className="rounded-lg padel-panel p-2"><p>{best.delta>0?t('Better: ','Лучше: ')+name(best.i):t('No functional gain over equipped model','Нет функционального преимущества над текущей моделью')}</p><p>{worst.delta<0?t('Tradeoff: ','Компромисс: ')+name(worst.i):t('No lower attribute in this comparison','Нет снижения характеристик в этом сравнении')}</p></div>;
+   })()}
+   {refinedPresentation&&comparison?<details><summary className="min-h-[44px] cursor-pointer">{t('Numerical comparison','Числовое сравнение')}</summary>{comparison?<div className="kit-axes">{DELTA_AXES.map((a,i)=>{const d=Math.round((comparison[a]-now[a])*100)/100;return <div key={a}><small>{caption(t,state.rpg&&slot==='racket'?equipmentLabels[i]!:labels[i]!)}</small><strong data-delta={Math.sign(d)}>{d>0?'+':''}{d}</strong></div>})}</div>:<p>{t('Not collected yet. Earn sporting rewards.','Ещё не получено. Зарабатывайте спортивные награды.')}</p>}</details>:comparison?<div className="kit-axes">{DELTA_AXES.map((a,i)=>{const d=Math.round((comparison[a]-now[a])*100)/100;return <div key={a}><small>{caption(t,state.rpg&&slot==='racket'?equipmentLabels[i]!:labels[i]!)}</small><strong data-delta={Math.sign(d)}>{d>0?'+':''}{d}</strong></div>})}</div>:<p>{t('Not collected yet. Earn sporting rewards.','Ещё не получено. Зарабатывайте спортивные награды.')}</p>}
    {slot!=='racket'&&!own(item)&&accessory(item as AccessoryId).award&&<p className="kit-source">{t('Known sporting milestone','Известная спортивная награда')}: {milestoneLabel(t,accessory(item as AccessoryId).award!)}</p>}
    {slot==='racket'&&!own(item)&&<p>{t('See sporting rewards and known PP models below.','Спортивные награды и известные модели за PP ниже.')}</p>}
    <button type="button" className="padel-control sunny-primary" data-testid="kit-equip" disabled={!active||!!state.draft||!own(item)||item===current(slot)} onClick={async()=>{await action(s=>slot==='racket'?equipFrame(s,item as FrameId):equipAccessory(s,item as AccessoryId,kit.revision));if(consolidatedPresentation)setInspect(false);}}>{item===current(slot)?t('Equipped','Экипировано'):t('Equip','Экипировать')}</button>

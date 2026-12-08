@@ -1,0 +1,58 @@
+[
+  {
+    "route": 8,
+    "kind": "deep",
+    "matchSeed": "1796700000800:delta:3",
+    "point": 3,
+    "strokes": [
+      4,
+      5
+    ],
+    "frames": 10,
+    "distinctBallPositions": 10,
+    "actualRecord": true,
+    "captionFree": true
+  },
+  {
+    "route": 8,
+    "kind": "short",
+    "matchSeed": "1796700000800:delta:1",
+    "point": 9,
+    "strokes": [
+      3,
+      4
+    ],
+    "frames": 11,
+    "distinctBallPositions": 10,
+    "actualRecord": true,
+    "captionFree": true
+  },
+  {
+    "route": 9,
+    "kind": "deep",
+    "matchSeed": "1796700000800:delta:3",
+    "point": 3,
+    "strokes": [
+      4,
+      5
+    ],
+    "frames": 13,
+    "distinctBallPositions": 12,
+    "actualRecord": true,
+    "captionFree": true
+  },
+  {
+    "route": 9,
+    "kind": "short",
+    "matchSeed": "1796700000800:delta:1",
+    "point": 9,
+    "strokes": [
+      3,
+      4
+    ],
+    "frames": 11,
+    "distinctBallPositions": 11,
+    "actualRecord": true,
+    "captionFree": true
+  }
+]

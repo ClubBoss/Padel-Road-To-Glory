@@ -1,0 +1,147 @@
+{
+  "results": [
+    {
+      "route": 8,
+      "title": true,
+      "exactReceipt": true,
+      "actualReward": {
+        "item": "club-drive",
+        "points": 0,
+        "opened": 3,
+        "cash": 0,
+        "duplicate": false,
+        "guaranteed": false,
+        "rareMisses": 1,
+        "tourMisses": 0
+      },
+      "jerseyEquipped": false
+    },
+    {
+      "route": 9,
+      "title": true,
+      "exactReceipt": true,
+      "actualReward": {
+        "item": "club-drive",
+        "points": 0,
+        "opened": 3,
+        "cash": 0,
+        "duplicate": false,
+        "guaranteed": false,
+        "rareMisses": 1,
+        "tourMisses": 0
+      },
+      "jerseyEquipped": true
+    },
+    {
+      "route": 8,
+      "return": true,
+      "axes": {
+        "power": 5,
+        "agility": 6,
+        "control": 5
+      },
+      "summary": false,
+      "noExtraAward": true
+    },
+    {
+      "route": 9,
+      "return": true,
+      "axes": {
+        "power": 5,
+        "agility": 6,
+        "control": 5
+      },
+      "summary": true,
+      "noExtraAward": true
+    },
+    {
+      "route": 9,
+      "actualTalentCue": [
+        "Double-Glass Rescue"
+      ],
+      "recordedPoint": 1,
+      "recordedStep": 4,
+      "keyPoints": 22,
+      "totalPoints": 44,
+      "parity": true
+    },
+    {
+      "tiedRival": "Mia & Leo",
+      "corrected": true
+    }
+  ],
+  "errors": [],
+  "title": {
+    "match": 5,
+    "ownedBefore": [
+      "borrowed",
+      "club-touch",
+      "club-blend"
+    ],
+    "eligibleMissing": [
+      "placement",
+      "overhead",
+      "kingfisher"
+    ],
+    "rareMisses": 0,
+    "baseDuplicateOdds": 40,
+    "actualReceipt": {
+      "item": "club-drive",
+      "points": 0,
+      "opened": 3,
+      "cash": 0,
+      "duplicate": false,
+      "guaranteed": false,
+      "rareMisses": 1,
+      "tourMisses": 0
+    },
+    "earnedJersey": true
+  },
+  "visualParticipation": [
+    {
+      "name": "fresh",
+      "seed": "1796700000800:delta:1",
+      "visualHeroStrokes": 82,
+      "visualPartnerStrokes": 118,
+      "visualOpponentStrokes": 201,
+      "visualHeroShare": 0.41,
+      "individualAttribution": false
+    },
+    {
+      "name": "near",
+      "seed": "1796700000800:delta:3",
+      "visualHeroStrokes": 41,
+      "visualPartnerStrokes": 46,
+      "visualOpponentStrokes": 81,
+      "visualHeroShare": 0.47126436781609193,
+      "individualAttribution": false
+    },
+    {
+      "name": "intermediate",
+      "seed": "1796600000800:delta:29",
+      "visualHeroStrokes": 65,
+      "visualPartnerStrokes": 77,
+      "visualOpponentStrokes": 150,
+      "visualHeroShare": 0.45774647887323944,
+      "individualAttribution": false
+    },
+    {
+      "name": "gap",
+      "seed": "1796700000800:delta:29",
+      "visualHeroStrokes": 47,
+      "visualPartnerStrokes": 42,
+      "visualOpponentStrokes": 88,
+      "visualHeroShare": 0.5280898876404494,
+      "individualAttribution": false
+    },
+    {
+      "name": "advanced",
+      "seed": "1796700000800:delta:97",
+      "visualHeroStrokes": 34,
+      "visualPartnerStrokes": 29,
+      "visualOpponentStrokes": 54,
+      "visualHeroShare": 0.5396825396825397,
+      "individualAttribution": false
+    }
+  ]
+}
