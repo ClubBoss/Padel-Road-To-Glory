@@ -85,7 +85,11 @@ const addUnique = <T>(entries: T[], value: T): T[] => entries.includes(value) ? 
 const update = (s: DeltaState, current: EquipmentProgress, patch: Partial<EquipmentProgress>): DeltaState =>
   ({ ...s, equipment: { ...current, ...patch, revision: current.revision + 1 } });
 
-function awardCase(before: DeltaState, after: DeltaState): EquipmentCase | undefined {
+export function equipmentEntitlement(before: DeltaState, after: DeltaState): EquipmentCase | undefined {
+  const current = before.equipment;
+  if (!current || after.matchSeq !== before.matchSeq + 1 || after.draft ||
+      after.last?.match.winner !== 'player_pair' ||
+      after.last.match.seed !== before.athlete.createdAtMs + ':delta:' + after.matchSeq) return;
   const last = after.last!;
   const seq = after.matchSeq;
   if (before.world && before.tour?.active?.elite && !after.tour?.active) {
@@ -93,7 +97,10 @@ function awardCase(before: DeltaState, after: DeltaState): EquipmentCase | undef
     const completed = after.tour?.eliteCompleted?.[format] ?? 0;
     if (completed === (before.tour.eliteCompleted?.[format] ?? 0) + 1) {
       const equipment = before.equipment!;
-      if (equipment.cases.filter(c => c.id.startsWith('milestone:elite:')).length < ELITE_CASE_CAP) {
+      const eliteAwards = before.archive
+        ? before.archive.cases.filter(c => c.kind === 'earned' && c.milestone.startsWith('milestone:elite:')).length
+        : equipment.cases.filter(c => c.id.startsWith('milestone:elite:')).length;
+      if (eliteAwards < ELITE_CASE_CAP) {
         return { id: 'milestone:elite:' + format + ':' + completed, pool: 'title-1', seq };
       }
       if (equipment.caseLedger?.eliteBase && singleAwards(equipment) < SINGLE_ELITE_TRIAL_CAP) {
@@ -123,10 +130,8 @@ function awardCase(before: DeltaState, after: DeltaState): EquipmentCase | undef
 /** Included in the same save as the recorded match, purse, XP and sporting progress. */
 export function attachEquipmentReward(before: DeltaState, after: DeltaState): DeltaState {
   const current = before.equipment;
-  if (!current || after.matchSeq !== before.matchSeq + 1 || after.draft ||
-      after.last?.match.winner !== 'player_pair' ||
-      after.last.match.seed !== before.athlete.createdAtMs + ':delta:' + after.matchSeq) return after;
-  const entitlement = awardCase(before, after);
+  if (!current || before.archive) return after;
+  const entitlement = equipmentEntitlement(before, after);
   if (!entitlement || current.cases.some(entry => entry.id === entitlement.id)) return after;
   const entry=current.rewardPolicy?{...entitlement,pool:permanentPool(entitlement.pool,entitlement.id),earnedTier:earningTier(entitlement.id)}:entitlement;
   return update(after, current, { cases: [...current.cases, entry] });
@@ -176,7 +181,7 @@ export function pointPurchaseEligibility(s:DeltaState,revision:number,request:{p
  const e=s.equipment;
  const price='item' in request?(e?.rewardPolicy?targetCost(request.item):e?.research?.targetPrice??0):CASE_POINT_PRICE;
  const denied=(reason:PurchaseBlock)=>({allowed:false,price,reason});
- if(!e)return denied('unavailable');
+ if(!e||s.archive)return denied('unavailable');
  if(e.revision!==revision)return denied('stale');
  if('item' in request){
   const id=request.item;
@@ -292,7 +297,7 @@ export function tradeFrame(s: DeltaState, item: FrameId, revision: number): Delt
 
 export function buyBasicFrame(s: DeltaState): DeltaState {
   const current = s.equipment;
-  if (!current || s.draft || current.owned.includes('sparrow')) return s;
+  if (!current || s.archive || s.draft || current.owned.includes('sparrow')) return s;
   const seq = s.txSeq + 1;
   const debit = debitCash(s.athlete.economy, BASIC_CASH_CENTS, 'delta:' + seq + ':basic-frame');
   if (!debit.applied) return s;

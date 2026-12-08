@@ -1,4 +1,5 @@
 import {talentBit,RPG_AXES} from '../../core/match/rpgEffects';
+import { validArchive } from '../bplus/archive';
 import {validRpg} from '../v10i/rpg';
 import { validAthleteKit, validKitSnapshot } from '../v10h/athleteKit';
 import { validCareerWorld } from '../v10d/career';
@@ -181,6 +182,7 @@ export function deserializeDelta(raw: string): DeltaState | null {
     if(s.draft&&DELTA_PLANS.some(plan=>s.draft!.choices[plan].sportingEngine!==s.sportingEngine))return null;
     if (!validCareerWorld(s, [...FRONTIERS.flatMap(f => [f.champion.name, ...f.ordinaryRivals.map(r => r.name)]), ...DELTA_ARENA_EVENTS.map(e => deltaArenaRival(e).name)])) return null;
     if (!validDevelopment(s) || (s.development && !s.equipment)) return null;
+    if (!validArchive(s)) return null;
     for (const record of [s.last, s.draft]) {
       if (record?.equipmentFrame !== undefined && !s.equipment?.discovered.includes(record.equipmentFrame)) return null;
     }

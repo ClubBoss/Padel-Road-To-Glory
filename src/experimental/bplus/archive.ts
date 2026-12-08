@@ -1,0 +1,277 @@
+import { Mulberry32Rng } from '../../adapters/rng/prng';
+import { creditCash, MAX_SAFE_LEDGER_CENTS } from '../../core/economy/ledger';
+import type { PrimaryAxes } from '../../core/types';
+import { tierPurse, earningTier } from '../v10b/permanentRewards';
+import type { EquipmentCase } from '../v10b/rewards';
+import { ELITE_CASE_CAP } from '../v10d/career';
+import type { DeltaState } from '../w19/deltaEngine';
+
+export const ARCHIVE_TIERS = [1, 2, 3, 4] as const;
+export const ARCHIVE_SLOTS = ['racket', 'shoes', 'jersey', 'shorts', 'overgrip', 'wristband'] as const;
+export const ARCHIVE_GRADES = ['common', 'rare', 'epic', 'legendary'] as const;
+export type ArchiveMode = 'sport' | 'focus';
+export type ArchiveTier = typeof ARCHIVE_TIERS[number];
+export type ArchiveSlot = typeof ARCHIVE_SLOTS[number];
+type ArchiveGrade = typeof ARCHIVE_GRADES[number];
+type ModelId = `${ArchiveTier}:${ArchiveSlot}:${ArchiveGrade}`;
+export type ArchiveLoadout = Partial<Record<ArchiveSlot, ModelId>>;
+
+const VECTORS: Record<ArchiveSlot, PrimaryAxes> = {
+  racket: { power: .9, agility: .25, control: .85 },
+  shoes: { power: 0, agility: 1, control: .25 },
+  jersey: { power: 0, agility: .35, control: .15 },
+  shorts: { power: 0, agility: .45, control: .05 },
+  overgrip: { power: .2, agility: 0, control: .65 },
+  wristband: { power: 0, agility: 0, control: .35 },
+};
+const FACTOR = { common: 1, rare: 1.3, epic: 1.6, legendary: 1.9 };
+const DUPLICATE_PERCENT = { common: 10, rare: 15, epic: 20, legendary: 20 };
+
+export const ARCHIVE_MODELS = ARCHIVE_TIERS.flatMap(tier => ARCHIVE_SLOTS.flatMap(slot =>
+  ARCHIVE_GRADES.filter(grade => tier >= 3 || grade !== 'legendary').map(grade => {
+    const id: ModelId = `${tier}:${slot}:${grade}`;
+    const scale = FACTOR[grade] + .6 * (tier - 1);
+    const v = VECTORS[slot];
+    return { id, tier, slot, grade, bonus: { power: v.power * scale, agility: v.agility * scale, control: v.control * scale } };
+  })));
+const MODELS = new Map(ARCHIVE_MODELS.map(model => [model.id, model]));
+export const archiveModel = (id: ModelId) => MODELS.get(id)!;
+export const archiveTarget = (tier: ArchiveTier, slot: ArchiveSlot): ModelId => `${tier}:${slot}:rare`;
+export const archiveTier = (cleared: number) => ARCHIVE_TIERS[Math.min(cleared, 3)]!;
+
+export type ArchiveRequest = { kind: 'sport' } | { kind: 'focus'; slot: ArchiveSlot };
+type CaseSource = ArchiveRequest | { kind: 'earned'; milestone: string };
+type Draw = { id: ModelId; duplicate: boolean; protection?: 'slot' | 'dry' | 'focus' };
+export type ArchiveCase = CaseSource & {
+  seq: number;
+  tier: ArchiveTier;
+  draws: Draw[];
+  ppHalf: number;
+  cashCents: number;
+};
+
+export interface ArchiveProgress {
+  version: 1;
+  mode: ArchiveMode;
+  revision: number;
+  ppHalf: number;
+  carryHalf: number;
+  cases: ArchiveCase[];
+  owned: ModelId[];
+  equipped: ArchiveLoadout;
+  dry: Partial<Record<ArchiveTier, number>>;
+  focus: Partial<Record<ModelId, number>>;
+}
+
+export const freshArchive = (mode: ArchiveMode): ArchiveProgress => ({
+  version: 1, mode, revision: 0, ppHalf: 0, carryHalf: 0, cases: [], owned: [], equipped: {}, dry: {}, focus: {},
+});
+
+export function archiveBonus(loadout: ArchiveLoadout): PrimaryAxes {
+  const bonus = { power: 0, agility: 0, control: 0 };
+  for (const slot of ARCHIVE_SLOTS) {
+    const id = loadout[slot];
+    if (id === undefined) continue;
+    const model = archiveModel(id);
+    bonus.power += model.bonus.power;
+    bonus.agility += model.bonus.agility;
+    bonus.control += model.bonus.control;
+  }
+  return bonus;
+}
+
+export const archivePrice = (tier: ArchiveTier, request: ArchiveRequest) => tier * (request.kind === 'sport' ? 12 : 28);
+export function archivePurchaseAllowed(s: DeltaState, tier: ArchiveTier, request: ArchiveRequest, revision: number): boolean {
+  const p = s.archive;
+  return Boolean(p && !s.draft && p.revision === revision && ARCHIVE_TIERS.includes(tier) &&
+    tier <= archiveTier(s.cleared) && p.ppHalf >= 2 * archivePrice(tier, request) &&
+    (request.kind === 'sport' || request.kind === 'focus' && p.mode === 'focus' && ARCHIVE_SLOTS.includes(request.slot) &&
+      !p.owned.includes(archiveTarget(tier, request.slot))));
+}
+
+function ordinaryGrade(tier: ArchiveTier, roll: number): ArchiveGrade {
+  const common = tier < 3 ? 80 : 79;
+  if (roll < common) return 'common';
+  if (roll < common + 19) return 'rare';
+  return roll < common + 20 ? 'epic' : 'legendary';
+}
+
+function settleCase(p: ArchiveProgress, seed: number, source: CaseSource, tier: ArchiveTier, seq: number, cashRoom: number): ArchiveProgress {
+  const caseId = source.kind === 'earned' ? source.milestone : 'purchase:' + (p.cases.length + 1);
+  const rng = new Mulberry32Rng(`${seed}:archive-v1:${tier}:${caseId}`);
+  const owned = new Set(p.owned);
+  const focus = { ...p.focus };
+  const draw = (id: ModelId, protection?: Draw['protection']): Draw => {
+    const duplicate = owned.has(id);
+    owned.add(id);
+    delete focus[id];
+    return { id, duplicate, ...(protection ? { protection } : {}) };
+  };
+  const grade = ordinaryGrade(tier, rng.nextInt(0, 100));
+  const slot = ARCHIVE_SLOTS[rng.nextInt(0, ARCHIVE_SLOTS.length)]!;
+  const natural: ModelId = `${tier}:${slot}:${grade}`;
+  // Draw the natural second before any replacement consumes RNG.
+  const secondRoll = rng.nextInt(0, 100);
+  const ppRoll = rng.nextInt(0, 100);
+  let first = natural;
+  let protection: Draw['protection'];
+  if (grade !== 'legendary' && owned.has(first)) {
+    const missingSlots = ARCHIVE_SLOTS.filter(candidate => !p.owned.some(id => archiveModel(id).slot === candidate));
+    if (missingSlots.length) {
+      first = `${tier}:${missingSlots[rng.nextInt(0, missingSlots.length)]!}:common`;
+      protection = 'slot';
+    } else if ((p.dry[tier] ?? 0) >= 2) {
+      const eligible = ARCHIVE_MODELS.filter(model => model.tier === tier && model.grade !== 'legendary' && !owned.has(model.id));
+      if (eligible.length) {
+        first = eligible[rng.nextInt(0, eligible.length)]!.id;
+        protection = 'dry';
+      }
+    }
+  }
+  const draws = [draw(first, protection)];
+  if (source.kind === 'focus') {
+    const target = archiveTarget(tier, source.slot);
+    const secondGrade = secondRoll < 85 ? 'rare' : tier >= 3 && secondRoll === 99 ? 'legendary' : 'epic';
+    const misses = focus[target] ?? 0;
+    if (!owned.has(target) && misses === 2) draws.push(draw(target, 'focus'));
+    else {
+      draws.push(draw(`${tier}:${source.slot}:${secondGrade}`));
+      if (!owned.has(target)) focus[target] = misses + 1;
+    }
+  }
+  const ppHalf = source.kind === 'earned' ? 2 * tier * (ppRoll < 75 ? 3 : 7) : -2 * archivePrice(tier, source);
+  const cashCents = Math.min(cashRoom, draws.reduce((sum, item) => sum + (item.duplicate
+    ? Math.floor(tierPurse(tier - 1) * DUPLICATE_PERCENT[archiveModel(item.id).grade] / 100) : 0), 0));
+  const receipt: ArchiveCase = { ...source, tier, seq, draws, ppHalf, cashCents };
+  return { ...p, owned: [...owned], focus, ppHalf: p.ppHalf + ppHalf, cases: [...p.cases, receipt],
+    dry: { ...p.dry, [tier]: draws.every(item => item.duplicate) ? Math.min(2, (p.dry[tier] ?? 0) + 1) : 0 } };
+}
+
+// Each block of 8 sets pays 4 PP times the mean original tier. Adding one
+// half-unit per tier per set keeps mixed blocks exact across title transitions.
+function recordSets(p: ArchiveProgress, from: number, to: number, tier: ArchiveTier): ArchiveProgress {
+  if (to === from) return p;
+  const count = to - from;
+  const remainder = to % 8;
+  const total = p.carryHalf + count * tier;
+  if (Math.floor(to / 8) === Math.floor(from / 8)) return { ...p, carryHalf: total };
+  const partial = remainder * tier;
+  const payable = total - partial;
+  const whole = payable - payable % 2;
+  return { ...p, carryHalf: partial + payable % 2, ppHalf: p.ppHalf + whole };
+}
+
+function applyCase(s: DeltaState, p: ArchiveProgress, source: CaseSource, tier: ArchiveTier): DeltaState {
+  const room = MAX_SAFE_LEDGER_CENTS - s.athlete.economy.lifetimeEarnedCents;
+  const archive = settleCase(p, s.athlete.createdAtMs, source, tier, s.matchSeq, room);
+  const cash = archive.cases.at(-1)!.cashCents;
+  if (!cash) return { ...s, archive };
+  const txSeq = s.txSeq + 1;
+  const credit = creditCash(s.athlete.economy, cash, 'delta:' + txSeq + ':archive-duplicate');
+  return credit.applied ? { ...s, archive, txSeq, athlete: { ...s.athlete, economy: credit.ledger } } : s;
+}
+
+export function settleArchiveMatch(before: DeltaState, after: DeltaState, entitlement: EquipmentCase | undefined): DeltaState {
+  const p = before.archive!;
+  const tier = archiveTier(before.cleared);
+  const archive = { ...recordSets(p, before.matchSeq, after.matchSeq, tier), revision: p.revision + 1 };
+  if (!entitlement) return { ...after, archive };
+  const settled = applyCase(after, archive, { kind: 'earned', milestone: entitlement.id }, tier);
+  return settled === after ? before : settled;
+}
+
+export function buyArchiveCase(s: DeltaState, tier: ArchiveTier, request: ArchiveRequest, revision: number): DeltaState {
+  if (!archivePurchaseAllowed(s, tier, request, revision)) return s;
+  return applyCase(s, { ...s.archive!, revision: revision + 1 }, request, tier);
+}
+
+export function equipArchiveModel(s: DeltaState, id: ModelId, revision: number): DeltaState {
+  const p = s.archive;
+  if (!p || s.draft || revision !== p.revision || !p.owned.includes(id)) return s;
+  const slot = archiveModel(id).slot;
+  if (p.equipped[slot] === id) return s;
+  return { ...s, archive: { ...p, revision: revision + 1, equipped: { ...p.equipped, [slot]: id } } };
+}
+
+function nativeMilestones(s: DeltaState): Set<string> {
+  const expected = new Set<string>();
+  for (let chapter = 0; chapter < ARCHIVE_TIERS.length; chapter++) {
+    const qualifiers = chapter < s.cleared ? 2 : chapter === s.cleared ? Math.min(s.localWins, 2) : 0;
+    if (qualifiers) expected.add(chapter === 0 ? 'milestone:first-win' : `win:${chapter}:1`);
+    if (qualifiers === 2) expected.add(`win:${chapter}:2`);
+    if (chapter < s.cleared) expected.add(`milestone:title:${chapter + 1}`);
+  }
+  for (const cup of s.arenaMedals ?? []) expected.add('milestone:cup:' + cup);
+  return expected;
+}
+
+export function validArchive(s: DeltaState): boolean {
+  const p = s.archive;
+  if (p === undefined) return !s.draft?.archiveLoadout && !s.last?.archiveLoadout;
+  const e = s.equipment;
+  if (!p || p.version !== 1 || (p.mode !== 'sport' && p.mode !== 'focus') ||
+      s.sportingEngine !== 'causal_v4' || s.rpg?.model !== 'A' || s.rpg.allocation !== 'T1' || !s.world?.functional ||
+      s.world.importedSets !== 0 || s.sportResearch !== undefined || s.workshop !== undefined ||
+      !e?.rewardPolicy || e.equipped !== 'borrowed' || e.owned.length !== 1 || e.cases.length ||
+      e.frameResearch !== undefined || !Number.isSafeInteger(p.revision) ||
+      !Array.isArray(p.cases) || !Array.isArray(p.owned)) return false;
+
+  const expected = nativeMilestones(s);
+  const elite = { styles: 0, mastery: 0 };
+  const completed = s.tour?.eliteCompleted;
+  let replay = freshArchive(p.mode);
+  let seq = 0;
+  let cleared = 0;
+  let cash = 0;
+  for (const entry of p.cases) {
+    if (!entry || !Number.isSafeInteger(entry.seq) || entry.seq < seq || entry.seq > s.matchSeq) return false;
+    const tier = archiveTier(cleared);
+    replay = recordSets(replay, seq, entry.seq, tier);
+    let source: CaseSource;
+    let title = false;
+    if (entry.kind === 'earned') {
+      if (entry.seq <= seq || entry.tier !== tier || typeof entry.milestone !== 'string' || earningTier(entry.milestone) + 1 !== tier) return false;
+      const id = entry.milestone;
+      if (/^milestone:elite:(styles|mastery):[1-9][0-9]*$/.test(id)) {
+        const format = id.split(':')[2] as keyof typeof elite;
+        if (cleared !== 4 || id !== `milestone:elite:${format}:${++elite[format]}` || elite[format] > (completed?.[format] ?? 0)) return false;
+      } else if (!expected.delete(id)) return false;
+      const firstQualifier = cleared === 0 ? 'milestone:first-win' : `win:${cleared}:1`;
+      title = id === `milestone:title:${cleared + 1}`;
+      if ((title && expected.has(`win:${cleared}:2`)) ||
+          (id === `win:${cleared}:2` && expected.has(firstQualifier)) ||
+          (id.startsWith('milestone:cup:') && cleared !== 4)) return false;
+      source = { kind: 'earned', milestone: id };
+    } else {
+      if (entry.kind !== 'sport' && entry.kind !== 'focus') return false;
+      source = entry.kind === 'focus' ? { kind: 'focus', slot: entry.slot } : { kind: 'sport' };
+      if (!archivePurchaseAllowed({ ...s, cleared, draft: null, archive: replay }, entry.tier, source, replay.revision)) return false;
+    }
+    seq = entry.seq;
+    if (title) cleared++;
+    replay = settleCase(replay, s.athlete.createdAtMs, source, entry.tier, seq, MAX_SAFE_LEDGER_CENTS);
+    const actual = replay.cases.at(-1)!;
+    if (actual.ppHalf !== entry.ppHalf || JSON.stringify(actual.draws) !== JSON.stringify(entry.draws) ||
+        !Number.isSafeInteger(entry.cashCents) || entry.cashCents < 0 || entry.cashCents > actual.cashCents ||
+        (entry.cashCents !== actual.cashCents && s.athlete.economy.lifetimeEarnedCents !== MAX_SAFE_LEDGER_CENTS)) return false;
+    cash += entry.cashCents;
+  }
+  replay = recordSets(replay, seq, s.matchSeq, archiveTier(cleared));
+  if (expected.size || cleared !== s.cleared || elite.styles + elite.mastery !== Math.min(ELITE_CASE_CAP, (completed?.styles ?? 0) + (completed?.mastery ?? 0)) ||
+      cash > s.athlete.economy.lifetimeEarnedCents || p.revision < s.matchSeq + p.cases.filter(c => c.kind !== 'earned').length ||
+      replay.ppHalf !== p.ppHalf || replay.carryHalf !== p.carryHalf || JSON.stringify(replay.owned) !== JSON.stringify(p.owned) ||
+      JSON.stringify(replay.dry) !== JSON.stringify(p.dry) || JSON.stringify(replay.focus) !== JSON.stringify(p.focus)) return false;
+  const validLoadout = (loadout: ArchiveLoadout | undefined, owned: readonly ModelId[]) => Boolean(loadout &&
+    !Array.isArray(loadout) && typeof loadout === 'object' && Object.entries(loadout).every(([slot, id]) => MODELS.get(id)?.slot === slot && owned.includes(id)));
+  if (!validLoadout(p.equipped, p.owned)) return false;
+  if (s.draft && JSON.stringify(s.draft.archiveLoadout) !== JSON.stringify(p.equipped)) return false;
+  if (s.last) {
+    const priorOwned = p.cases.filter(c => c.seq < s.matchSeq).flatMap(c => c.draws.map(item => item.id));
+    if (!validLoadout(s.last.archiveLoadout, priorOwned)) return false;
+    const bonus = archiveBonus(s.last.archiveLoadout!);
+    const rpg = s.last.match.rpg;
+    if (!rpg || (['power', 'agility', 'control'] as const).some(axis =>
+      s.last!.athleteAxes[axis] !== Math.round((rpg.competence[axis] + bonus[axis]) * 100) / 100)) return false;
+  }
+  return true;
+}

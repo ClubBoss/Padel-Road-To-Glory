@@ -1,7 +1,7 @@
 import type { ReactNode } from 'react';
 
-type ResourceProps = { cashLabel: string; cash: string; xpLabel: string; xp: number; visual?: boolean };
-export function MasterclassResourceStrip({ cashLabel, cash, xpLabel, xp, visual }: ResourceProps) {
+type ResourceProps = { cashLabel: string; cash: string; xpLabel: string; xp: number; pp?: number; visual?: boolean };
+export function MasterclassResourceStrip({ cashLabel, cash, xpLabel, xp, pp, visual }: ResourceProps) {
   return <div className={"flex min-w-0 flex-wrap gap-x-4 gap-y-2 border-b border-[#a58a66]/45 bg-[#15252e] px-3 py-2.5" + (visual ? " sunny-resources" : "")}>
     <div className="flex flex-1 min-w-0 items-center gap-2">
       <svg viewBox="0 0 24 24" aria-hidden="true" className="h-6 w-6 shrink-0" shapeRendering="crispEdges">
@@ -17,6 +17,10 @@ export function MasterclassResourceStrip({ cashLabel, cash, xpLabel, xp, visual 
       </svg>
       <div className="min-w-0"><span className="block text-xs text-[#d5c7b2]">{xpLabel}</span><strong className="block break-words text-lg text-[#d4e7ce]">{xp}</strong></div>
     </div>
+    {pp !== undefined && <div className="min-w-0 flex-1">
+      <span className="block text-xs text-[#d5c7b2]">PP</span>
+      <strong data-testid="archive-pp" className="block break-words text-lg text-[#f4cc87]">{pp}</strong>
+    </div>}
   </div>;
 }
 

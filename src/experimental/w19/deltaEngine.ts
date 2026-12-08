@@ -2,7 +2,8 @@ import { kitBonus, type AthleteKit } from '../v10h/athleteKit';
 import { careerPartnerEligible, recordCareerWorld, usesTitleSeries, type CareerWorld } from '../v10d/career';
 import { advanceDevelopment, HOME_EQUIPMENT_COST, type Development } from '../v10c/development';
 import { architectureBonus } from '../v10b/architectureResearch';
-import { attachEquipmentReward, frameProfile, type EquipmentProgress } from '../v10b/rewards';
+import { attachEquipmentReward, equipmentEntitlement, frameProfile, type EquipmentProgress } from '../v10b/rewards';
+import { archiveBonus, settleArchiveMatch, type ArchiveLoadout, type ArchiveProgress } from '../bplus/archive';
 import type { FrameId } from '../v10b/catalog';
 import { CLUB_FRAMES, type ClubFrameId } from '../v9a/equipment';
 /**
@@ -220,6 +221,7 @@ export interface DeltaReceipt {
   xp: number;
   equipmentFrame?: FrameId;
   kitLoadout?: AthleteKit['active'];
+  archiveLoadout?: ArchiveLoadout;
   advanced: boolean;
   arenaEvent?: DeltaArenaEvent;
   arenaMastered?: boolean;
@@ -231,6 +233,7 @@ interface DeltaEncounter {
   frontierIndex: number;
   equipmentFrame?: FrameId;
   kitLoadout?: AthleteKit['active'];
+  archiveLoadout?: ArchiveLoadout;
   arenaEvent?: DeltaArenaEvent;
   arenaElite?: true;
   arenaObjectiveVersion?: DeltaArenaObjectiveVersion;
@@ -266,6 +269,7 @@ export interface DeltaState {
   gearLevel: number;
   equipment?: EquipmentProgress;
   athleteKit?: AthleteKit;
+  archive?: ArchiveProgress;
   rpg?: RpgProgress;
   sportingEngine?: import('../../core/match/causalRally').SportingEngine;
   sportResearch?: 'durable-arena';
@@ -345,7 +349,9 @@ export function effectiveAxes(s: DeltaState, mode: DeltaModifierMode = 'additive
   const base = s.athlete.axes;
   const prepared = s.preparedAxis;
   const bonus = { ...original };
-  if (s.equipment) {
+  if (s.archive) {
+    Object.assign(bonus, archiveBonus(s.archive.equipped));
+  } else if (s.equipment) {
     const profile = frameProfile(s, s.equipment.equipped);
     const researchBonus=architectureBonus(s,s.equipment.equipped);
     for (const axis of DELTA_AXES) bonus[axis] = (researchBonus?.[axis] ?? profile.tuning * original[axis]) + profile.axes[axis];
@@ -359,7 +365,7 @@ export function effectiveAxes(s: DeltaState, mode: DeltaModifierMode = 'additive
   if (s.clubFrame && (!edition || edition === 'original')) {
     for (const axis of DELTA_AXES) bonus[axis] += CLUB_FRAMES[s.clubFrame].axes[axis];
   }
-  if(s.athleteKit){const kit=kitBonus(s);for(const axis of DELTA_AXES)bonus[axis]+=kit[axis];}
+  if(s.athleteKit&&!s.archive){const kit=kitBonus(s);for(const axis of DELTA_AXES)bonus[axis]+=kit[axis];}
   if (prepared) bonus[prepared] += 0.8;
   if (mode === 'percentage') {
     // Same investments, alternative bounded 25% projection for experiments only.
@@ -674,6 +680,7 @@ function encounterSnapshot(s: DeltaState, champion: boolean, mode: DeltaModifier
     seq: s.matchSeq + 1, frontierIndex: f.index, champion,
     ...(s.equipment ? { equipmentFrame: s.equipment.equipped } : {}),
     ...(s.athleteKit?{kitLoadout:{...s.athleteKit.active}}:{}),
+    ...(s.archive ? { archiveLoadout: { ...s.archive.equipped } } : {}),
     ...(arenaEvent ? { arenaEvent, arenaObjectiveVersion: s.sportingEngine ? 3 as const : DELTA_ARENA_OBJECTIVE_VERSION, ...(elite ? { arenaElite: true as const } : {}) } : {}),
     partnerId: athlete.selectedPartnerId, rivalName: rival.name,
     rivalAxes: { ...rival.axes }, athleteAxes: axes,
@@ -718,6 +725,10 @@ function settleEncounter(s: DeltaState, e: DeltaEncounter, match: PracticeMatch)
       story: recordPairProgress(paid.athlete.story, partnerId, 'match', won) },
     last: { match, rivalAxes: e.rivalAxes, athleteAxes: e.athleteAxes, champion: e.champion, cashCents, xp, advanced, ...(equipmentFrame ? { equipmentFrame } : {}), ...(e.kitLoadout?{kitLoadout:e.kitLoadout}:{}), ...(e.arenaEvent ? { arenaEvent: e.arenaEvent, ...(e.arenaObjectiveVersion !== undefined ? { arenaObjectiveVersion: e.arenaObjectiveVersion } : {}) } : {}), ...(mastered ? { arenaMastered: true } : {}), ...(e.arenaElite ? { arenaElite: true } : {}) },
   };
+  if (s.archive) {
+    settled.last!.archiveLoadout = e.archiveLoadout;
+    return settleArchiveMatch(s, settled, equipmentEntitlement(s, settled));
+  }
   return attachEquipmentReward(s, settled);
 }
 /** The owner opens a deliberate set; the three canonical continuations share a frozen opening. */
@@ -741,7 +752,7 @@ export function lockDeltaTactic(s: DeltaState, tactic: MatchPlan): DeltaState {
 /** Exactly one selected continuation is settled. Reloading or replaying cannot award it again. */
 export function settleDeltaMatch(s: DeltaState, tactic: MatchPlan): DeltaState {
   const d = s.draft;
-  if (!d || !DELTA_PLANS.includes(tactic) || (d.selected && d.selected !== tactic)) return s;
+  if (!d || !DELTA_PLANS.includes(tactic) || (d.selected && d.selected !== tactic) || (s.archive && !d.selected)) return s;
   return settleEncounter(s, d, d.choices[tactic]);
 }
 /** Explicit auto-result path for benchmarks and accessibility. Never invoked by the clock. */
@@ -752,7 +763,7 @@ export function playDeltaMatch(s: DeltaState, champion: boolean, plan: MatchPlan
     scale: DeltaIncomeScale;
     opening: DeltaOpening;
   }): DeltaState {
-  if (s.draft || (champion && !canPlayChampion(s))) return s;
+  if (s.archive || s.draft || (champion && !canPlayChampion(s))) return s;
   const { athlete, rival, encounter, seed } = encounterSnapshot(s, champion, mode, timing?.opening ?? 'club');
   const match = simulatePracticeMatch(athlete, seed, rival, plan, tactic, true, s.development && s.equipped ? {perkId:DELTA_PERKS[s.equipped],baseAxis:s.athlete.axes[s.equipped]} : undefined, Boolean(s.world && (!s.world.integrated || s.world.finishImportedSeries)), s.sportingEngine,undefined,rpgMatchInput(s));
   const end = timing ? s.clockMs + timing.durationMs(match) : s.clockMs;

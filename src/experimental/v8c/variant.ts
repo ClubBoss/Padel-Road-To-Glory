@@ -1,6 +1,7 @@
 import { DELTA_SAVE_KEY } from '../w19/deltaStorage';
 import { V8A_SAVE_KEY } from '../v8a/progression';
 import { lootMode, lootSaveKey, type LootMode } from '../v8b/earnedLoot';
+import type { ArchiveMode } from '../bplus/archive';
 
 export const REFINED_EXPERIENCE_KEY = 'padel_road_to_glory_experiment_player_experience_v1';
 export const CONSOLIDATED_EXPERIENCE_KEY = 'padel_road_to_glory_experiment_consolidated_experience_v1';
@@ -19,7 +20,9 @@ export const PR40_KEY = 'padel_road_to_glory_experiment_living_home_v1_guided_qu
 
 export function careerVariant(search: string) {
   const p = new URLSearchParams(search);
-  const refinement=p.get('sportfirst')==='9';
+  const route = p.get('sportfirst');
+  const archiveMode: ArchiveMode | undefined = route === 'bplus-sport' ? 'sport' : route === 'bplus-focus' ? 'focus' : undefined;
+  const refinement=Boolean(archiveMode)||route==='9';
   const consolidation=refinement||p.get('sportfirst')==='8';
   const rpg=consolidation||p.get('sportfirst')==='7';
   const net=rpg||p.get('sportfirst')==='6';
@@ -50,13 +53,14 @@ export function careerVariant(search: string) {
   const guided = integrated ? p.get('guided') !== '0' : p.get('v8a') === '1' && !lootMode(search);
   const requested = p.get('reward');
   const mode: LootMode | undefined = equipment ? undefined : earned ? (requested === 'cash' ? undefined : 'choice') : integrated ? requested === 'cash' ? undefined : requested === 'direct' || requested === 'bag' ? requested : 'choice' : lootMode(search);
-  const key = refinement ? REFINED_EXPERIENCE_KEY : consolidation ? CONSOLIDATED_EXPERIENCE_KEY : rpg ? INTEGRATED_RPG_KEY : net ? NET_INITIATIVE_KEY : calibrated ? CALIBRATED_SPORT_KEY : causal ? CAUSAL_SPORT_KEY : athleteKit ? ATHLETE_KIT_KEY : sportRewards ? SPORT_REWARDS_KEY : sportFirst ? SPORT_FIRST_KEY : functional ? 'padel_road_to_glory_experiment_v10f_v1' : product ? PR44_KEY : world ? PR43_KEY : development ? PR42_KEY : equipment ? PR41_KEY : v9a
+  const key = archiveMode ? 'padel_road_to_glory_experiment_bplus_archive_v1_' + archiveMode : refinement ? REFINED_EXPERIENCE_KEY : consolidation ? CONSOLIDATED_EXPERIENCE_KEY : rpg ? INTEGRATED_RPG_KEY : net ? NET_INITIATIVE_KEY : calibrated ? CALIBRATED_SPORT_KEY : causal ? CAUSAL_SPORT_KEY : athleteKit ? ATHLETE_KIT_KEY : sportRewards ? SPORT_REWARDS_KEY : sportFirst ? SPORT_FIRST_KEY : functional ? 'padel_road_to_glory_experiment_v10f_v1' : product ? PR44_KEY : world ? PR43_KEY : development ? PR42_KEY : equipment ? PR41_KEY : v9a
     ? [homeproof ? 'padel_road_to_glory_experiment_living_home_v1' : challenger ? 'padel_road_to_glory_experiment_v10a2_v1' : visual ? 'padel_road_to_glory_experiment_v10a_v1' : 'padel_road_to_glory_experiment_v9a_v1', guided ? 'guided' : 'manual', preparation ? 'queue' : 'single',
       earned ? reveal : 'existing', mode ?? 'cash'].join('_')
     : integrated ? 'padel_road_to_glory_experiment_' + (candidate ? 'v8d' : 'v8c') + '_v1_' + (guided?'guided':'manual') + '_' + (mode ?? 'cash') : guided ? V8A_SAVE_KEY : mode ? lootSaveKey(mode) : DELTA_SAVE_KEY;
   const languageHref = (russian: boolean) => {
     const q = new URLSearchParams();
-    if (equipment) {
+    if (archiveMode) q.set('sportfirst', 'bplus-' + archiveMode);
+    else if (equipment) {
       q.set(sportFirst ? 'sportfirst' : functional ? 'v10f' : product ? 'v10e' : world ? 'v10d' : development ? 'v10c' : 'v10b',refinement?'9':consolidation?'8':rpg?'7':net?'6':calibrated?'5':causal?'4':athleteKit?'3':sportRewards?'2':'1');
       if (importPR44) q.set('import','pr44');
       if (importPR43) q.set('import','pr43');
@@ -77,5 +81,5 @@ export function careerVariant(search: string) {
     if (!russian) q.set('lang','ru');
     return '/delta' + (q.size ? '?' + q.toString() : '');
   };
-  return { integrated, guided, mode, key, languageHref, v9a, visual, preparation, earned, reveal, challenger, homeproof, equipment, importFoundation, development, importPR41, world, importPR42, product, importPR43, functional, importPR44, sportFirst, sportRewards, athleteKit, causal, calibrated, net, rpg, consolidation, refinement };
+  return { integrated, guided, mode, key, languageHref, v9a, visual, preparation, earned, reveal, challenger, homeproof, equipment, importFoundation, development, importPR41, world, importPR42, product, importPR43, functional, importPR44, sportFirst, sportRewards, athleteKit, causal, calibrated, net, rpg, consolidation, refinement, archiveMode };
 }

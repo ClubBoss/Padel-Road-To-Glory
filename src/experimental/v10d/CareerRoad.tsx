@@ -38,7 +38,9 @@ export function CareerRoad({state, russian}: {state: DeltaState; russian: boolea
   const world=state.world!;
   const club=CLUBS[Math.min(state.cleared,3)]!;
   const last=world.lastSeries;
-  const eliteCases=state.equipment?.cases.filter(c=>c.id.startsWith('milestone:elite:')).length??0;
+  const eliteCases = state.archive
+    ? state.archive.cases.filter(c => c.kind === 'earned' && c.milestone.startsWith('milestone:elite:')).length
+    : state.equipment?.cases.filter(c => c.id.startsWith('milestone:elite:')).length ?? 0;
   return <section className="career-road" data-testid="v10d-road" aria-label={t('Career Road','Путь чемпиона')}>
     <div className="career-road-head">
       <div><span className="career-eyebrow">{t('Career Road','Путь чемпиона')} · {state.cleared}/4</span><h2>{t(club.name[0],club.name[1])}</h2><p>{careerGoal(state,t)}</p></div>
@@ -60,7 +62,8 @@ export function CareerRoad({state, russian}: {state: DeltaState; russian: boolea
             <ClubBanner index={i}/><div className="career-stop-copy">
               <span className="career-eyebrow">{t(c.division[0],c.division[1])} · {done?t('Trophy earned','Трофей получен'):available?t('Current','Текущий'):t('Future','Впереди')}</span>
               <strong>{t(c.name[0],c.name[1])}</strong><p>{t(c.event[0],c.event[1])}</p>{!world.integrated&&<p>{t(c.philosophy[0],c.philosophy[1])}</p>}
-              <p>{t('Unlocks: ','Открывает: ')}{t(c.unlock[0],c.unlock[1])}</p>
+              <p>{t('Unlocks: ','Открывает: ')}{state.archive && i === 1 ? t('Academy · Lucas', 'Академия · Лукас') : t(c.unlock[0],c.unlock[1])}
+                {state.archive && i < 3 && ' · ' + t('Tier '+(i+2)+' equipment shop', 'Магазин экипировки '+(i+2)+'-го уровня')}</p>
               <details><summary>{t('Rival pairs','Пары соперников')}</summary>
               {[...frontier.ordinaryRivals,frontier.champion].map((r,j)=>{
                 const axes=i===0&&j<2?deltaRival({...state,cleared:0,matchSeq:j},false).axes:r.axes;
