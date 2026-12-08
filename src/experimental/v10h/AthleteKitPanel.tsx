@@ -16,9 +16,13 @@ const equipmentLabels=[['Power','Мощность'],['Handling','Манёвре�
 const labels=[['Power','Сила'],['Agility','Ловкость'],['Control','Контроль']] as const;
 const Icons={shoes:Footprints,apparel:Shirt,bag:BriefcaseBusiness,wristband:Watch,overgrip:Grip};
 const caption=(t:T,tuple:readonly [string,string])=>t(tuple[0],tuple[1]);
-function Art({slot,id}:{slot:Slot;id:string}){
+function Art({slot,id,pixel=false}:{slot:Slot;id:string;pixel?:boolean}){
  if(slot==='racket')return <FrameArt item={id as FrameId}/>;
  const Icon=Icons[slot],a=accessory(id as AccessoryId);
+ if(pixel){
+  const shapes={shoes:'M3 10h4V6h5v5h3v3H3z',apparel:'M3 3h4l2 2 2-2h4l3 5-4 2v7H4v-7L0 8z',bag:'M3 6h12v10H3z M6 2h6v4h-2V4H8v2H6z',wristband:'M4 5h10v10H4z',overgrip:'M6 2h6v14H6z'} as const;
+  return <svg viewBox="0 0 18 18" width="30" height="30" shapeRendering="crispEdges" aria-hidden="true"><path d={shapes[slot]} fill="#243b38" stroke="#243b38" strokeWidth="2"/><path d={shapes[slot]} fill={a.color}/><path d={slot==='shoes'?'M3 14h12':slot==='overgrip'?'M6 6h6M6 10h6M6 14h6':slot==='bag'?'M5 9h8M5 13h8':'M5 8h8'} stroke="#fff9ec" strokeOpacity=".75" strokeWidth="1.5"/></svg>;
+ }
  return <Icon size={25} strokeWidth={2} color={a.color} aria-hidden="true"/>;
 }
 function meta(slot:Slot,id:string){
@@ -47,20 +51,20 @@ export function AthleteKitPanel({state,active,action,t,consolidatedPresentation=
  const card=(s:Slot)=>{
   const id=current(s),m=meta(s,id);
   return <button key={s} data-testid={'kit-slot-'+s} type="button" className="kit-slot" data-grade={m.grade} aria-pressed={s===slot} onClick={()=>chooseSlot(s)}>
-   <Art slot={s} id={id}/><span>{caption(t,slots[s])}</span><small>{caption(t,m.name)}</small><small>{caption(t,grades[m.grade])}</small>
+   <Art slot={s} id={id} pixel={consolidatedPresentation}/><span>{caption(t,slots[s])}</span><small>{caption(t,m.name)}</small><small>{caption(t,grades[m.grade])}</small>
   </button>;
  };
  const detail=<div className="kit-detail" data-testid="kit-comparison">
-   <div><strong>{model.maker} · {caption(t,model.name)}</strong><small>{caption(t,grades[model.grade])} · {t('Gen','Поколение')} {model.generation}</small></div>
+   <div>{consolidatedPresentation&&<Art slot={slot} id={item} pixel/>}<strong>{model.maker} · {caption(t,model.name)}</strong><small>{caption(t,grades[model.grade])} · {t('Gen','Поколение')} {model.generation}</small></div>
    <p>{caption(t,model.use)}</p>
    {state.rpg&&slot==='racket'&&<p className="text-xs">{t('Power: attacking finish · Handling: coverage · Precision: placement. Comparison shows changes vs equipped frame.','Мощность: завершение атаки · Манёвренность: покрытие · Точность: направление. Сравнение с текущей ракеткой.')}</p>}
    {comparison?<div className="kit-axes">{DELTA_AXES.map((a,i)=>{const d=Math.round((comparison[a]-now[a])*100)/100;return <div key={a}><small>{caption(t,state.rpg&&slot==='racket'?equipmentLabels[i]!:labels[i]!)}</small><strong data-delta={Math.sign(d)}>{d>0?'+':''}{d}</strong></div>})}</div>:<p>{t('Not collected yet. Earn sporting rewards.','Ещё не получено. Зарабатывайте спортивные награды.')}</p>}
    {slot!=='racket'&&!own(item)&&accessory(item as AccessoryId).award&&<p className="kit-source">{t('Known sporting milestone','Известная спортивная награда')}: {milestoneLabel(t,accessory(item as AccessoryId).award!)}</p>}
    {slot==='racket'&&!own(item)&&<p>{t('See sporting rewards and known PP models below.','Спортивные награды и известные модели за PP ниже.')}</p>}
-   <button type="button" className="padel-control sunny-primary" data-testid="kit-equip" disabled={!active||!!state.draft||!own(item)||item===current(slot)} onClick={()=>action(s=>slot==='racket'?equipFrame(s,item as FrameId):equipAccessory(s,item as AccessoryId,kit.revision))}>{item===current(slot)?t('Equipped','Экипировано'):t('Equip','Экипировать')}</button>
+   <button type="button" className="padel-control sunny-primary" data-testid="kit-equip" disabled={!active||!!state.draft||!own(item)||item===current(slot)} onClick={async()=>{await action(s=>slot==='racket'?equipFrame(s,item as FrameId):equipAccessory(s,item as AccessoryId,kit.revision));if(consolidatedPresentation)setInspect(false);}}>{item===current(slot)?t('Equipped','Экипировано'):t('Equip','Экипировать')}</button>
    {state.draft&&<p>{t('Finish the saved set to switch equipment.','Завершите сохранённый сет для смены экипировки.')}</p>}
   </div>;
- return <section className="kit-panel" data-testid="athlete-kit">
+ return <section className="kit-panel" data-consolidated-kit={consolidatedPresentation||undefined} data-testid="athlete-kit">
   <div className="kit-title"><div><h2>{state.athlete.athleteName}</h2><small>{t('Athlete equipment','Экипировка спортсмена')}</small></div><span>{equipment.owned.length+owned.length}/{frameIds(true).length+accessoryIds.length}</span></div>
   <div className="kit-portrait">
    <div>{SLOTS.slice(0,3).map(card)}</div>
@@ -69,9 +73,9 @@ export function AthleteKitPanel({state,active,action,t,consolidatedPresentation=
   </div>
   {!state.rpg&&<div className="kit-axes">{DELTA_AXES.map((a,i)=><div key={a}><small>{caption(t,labels[i]!)}</small><strong>{now[a]}</strong><span>{state.athlete.axes[a]} {t('base','база')}</span></div>)}</div>}
   <div className="kit-section-title"><h3>{caption(t,slots[slot])}</h3><button type="button" className="padel-control" onClick={()=>setShowAll(x=>!x)}>{showAll?t('Owned','Полученные'):t('All models','Все модели')}</button></div>
-  <div className="kit-models">{items.map(id=>{const m=meta(slot,id);return <button type="button" key={id} data-testid={'kit-item-'+id} data-grade={m.grade} aria-pressed={item===id} onClick={()=>{setSelection(id);if(consolidatedPresentation)setInspect(true);}}><Art slot={slot} id={id}/><span>{caption(t,m.name)}</span><small>{caption(t,grades[m.grade])}</small>{current(slot)===id?<Check size={14}/>:!own(id)?<LockKeyhole size={14}/>:slot==='racket'&&equipment.newItems.includes(id as FrameId)?<span aria-label={t('New','Новая')}>●</span>:null}</button>})}</div>
+  <div className="kit-models">{items.map(id=>{const m=meta(slot,id);return <button type="button" key={id} data-testid={'kit-item-'+id} data-grade={m.grade} aria-pressed={item===id} onClick={()=>{setSelection(id);if(consolidatedPresentation)setInspect(true);}}><Art slot={slot} id={id} pixel={consolidatedPresentation}/><span>{caption(t,m.name)}</span><small>{caption(t,grades[m.grade])}</small>{current(slot)===id?<Check size={14}/>:!own(id)?<LockKeyhole size={14}/>:slot==='racket'&&equipment.newItems.includes(id as FrameId)?<span aria-label={t('New','Новая')}>●</span>:null}</button>})}</div>
   {consolidatedPresentation?<dialog ref={dialogRef} className="kit-compare-sheet" aria-label={t('Equipment details','Детали экипировки')} onClose={()=>setInspect(false)}><div className="kit-sheet-head"><strong>{t('Compare equipment','Сравнение экипировки')}</strong><button type="button" className="padel-control" onClick={()=>setInspect(false)}>{t('Close','Закрыть')}</button></div>{detail}</dialog>:detail}
-  <EquipmentLocker state={state} active={active} action={action} t={t} storeOnly/>
+  {consolidatedPresentation?<details className="kit-store"><summary>{t('Equipment shop & collection','Магазин и коллекция')}</summary><EquipmentLocker state={state} active={active} action={action} t={t} storeOnly/></details>:<EquipmentLocker state={state} active={active} action={action} t={t} storeOnly/>}
  </section>;
 }
 function milestoneLabel(t:T,id:string){

@@ -1,0 +1,49 @@
+name: Consolidation private playtest
+on:
+  pull_request:
+jobs:
+  candidate:
+    if: github.head_ref == 'experiment/integrated-experience-consolidation' && github.event.pull_request.head.repo.full_name == github.repository
+    runs-on: ubuntu-24.04
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.pull_request.head.sha }}
+      - uses: oven-sh/setup-bun@v2
+        with:
+          bun-version: '1.4.5'
+      - run: git rev-parse HEAD && bun install --frozen-lockfile
+      - run: bun run typecheck && bun run lint && bun run test && bun run balance:sim && bun run build
+      - name: Install isolated browser
+        run: |
+          npm install --prefix "$RUNNER_TEMP/padel-browser" --no-save --no-package-lock playwright@1.51.1
+          node "$RUNNER_TEMP/padel-browser/node_modules/playwright/cli.js" install --with-deps chromium
+      - name: Verify isolated candidate
+        env:
+          SMOKE_URL: http://127.0.0.1:4173
+        run: |
+          export PADEL_BROWSER_ROOT="$RUNNER_TEMP/padel-browser"
+          bun run preview --host 127.0.0.1 --port 4173 > "$RUNNER_TEMP/padel-preview.log" 2>&1 &
+          server=$!
+          trap 'kill "$server" 2>/dev/null || true' EXIT
+          for i in $(seq 1 30); do
+            if curl -fsS "$SMOKE_URL" > /dev/null; then break; fi
+            sleep 1
+          done
+          curl -fsS "$SMOKE_URL" > /dev/null
+          node_modules/.bin/tsx scripts/consolidation-checkpoints.ts
+          node_modules/.bin/tsx scripts/smoke-consolidation-final.mjs
+          node_modules/.bin/tsx scripts/consolidation-journey.mjs
+          node_modules/.bin/tsx scripts/check-consolidation.ts
+      - uses: actions/upload-artifact@v4
+        with:
+          name: padel-private-playtest-web
+          path: dist/
+          if-no-files-found: error
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: padel-consolidation-evidence
+          path: docs/evidence/consolidation/
+          if-no-files-found: error

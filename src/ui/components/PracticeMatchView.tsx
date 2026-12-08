@@ -36,7 +36,7 @@ import {
 } from '../../core/match/regionalCup';
 import type { MatchPlan, RallyStroke } from '../../core/match/rallyTrace';
 import type { ComebackPlaybook, RivalProfile } from '../../core/match/rivalProfiles';
-import { formatShotBadge, RallyCourt, rallyFlight, strokeDurationMs } from './RallyCourt';
+import { formatShotBadge, RallyCourt, rallyFlight, strokeDurationMs, recordedLobDepth } from './RallyCourt';
 import { RivalPairPortrait } from './RivalPairPortrait';
 
 const buttonStyle = 'min-h-[44px] rounded-xl px-3 py-2 text-xs font-bold padel-control';
@@ -321,6 +321,9 @@ export function PracticeMatchView({
   const netPosition=activeStroke?(step>=2?(netStep?.before.net??(netClosing&&step>=netClosing.strokeIndex?netClosing.before.net:undefined)):undefined):netClosing?.before.net??netStep?.before.net;
   const netName=(p:'player_pair'|'opponent_pair'|'neutral')=>p==='neutral'?t('Net contested','Борьба за сетку'):p==='player_pair'?t('Your pair at net','Ваша пара у сетки'):t('Rivals at net','Соперники у сетки');
   const lastEvaluated = netRecord && (activeStroke ? [netRecord.setup, ...netRecord.steps].find(x => x.strokeIndex === step - 1) : netRecord.steps.at(-1));
+  const minorNames = {power:t('Contact timing','Тайминг удара'),control:t('Deep placement','Глубина удара'),agility:t('Recovery footwork','Работа ног в защите')};
+  const perkNames: Record<string,string> = {perk_net_poach:t('Net Poach Timing','Перехват у сетки'),perk_precision_lob:t('Precision Lob','Точный лоб'),perk_glass_retriever:t('Double-Glass Rescue','Спасение от двойного стекла')};
+  const talentCue = consolidatedPresentation && lastEvaluated?.actor==='player_pair' && (lastEvaluated.perk ? perkNames[lastEvaluated.perk.id] : lastEvaluated.minor ? minorNames[lastEvaluated.minor.axis] : undefined);
   const notable = consolidatedPresentation && lastEvaluated && (lastEvaluated.action === 'smash' && lastEvaluated.terminal === lastEvaluated.actor && lastEvaluated.roll.success ? t('Smash winner!','Победный смэш!') : lastEvaluated.action === 'glass_return' && lastEvaluated.quality === 'excellent' ? t('Great save!','Отличное спасение!') : lastEvaluated.action === 'lob' && lastEvaluated.quality === 'excellent' && lastEvaluated.after.ball === 'deep_lob' ? t('Excellent lob!','Отличный лоб!') : null);
   const playedCue = useRef<string | undefined>(undefined);
 
@@ -337,7 +340,8 @@ export function PracticeMatchView({
 
     const durMs = strokeDurationMs(activeStroke, nextStroke, speed);
     const contactDelay = holding ? 0 : Math.round(durMs * 0.22);
-    const flight = activeStroke ? rallyFlight(activeStroke, nextStroke) : undefined;
+    const depth = consolidatedPresentation ? recordedLobDepth(activeStroke,netStep || undefined) : undefined;
+    const flight = activeStroke ? rallyFlight(activeStroke, nextStroke,depth) : undefined;
 
     const timer = window.setTimeout(() => {
       if (document.hidden) return;
@@ -363,11 +367,15 @@ export function PracticeMatchView({
       }, glassDelay);
     }
 
+    const bounceTimer = !holding && depth==='deep' && flight?.glass && !reducedMotion ? window.setTimeout(()=>{
+      if(!document.hidden) soundFx.playTone('bounce');
+    },Math.round(durMs*.64)) : undefined;
     return () => {
       window.clearTimeout(timer);
       if (glassTimer !== undefined) window.clearTimeout(glassTimer);
+      if (bounceTimer !== undefined) window.clearTimeout(bounceTimer);
     };
-  }, [activeStroke, nextStroke, event, holding, playing, shown, speed, step]);
+  }, [activeStroke, nextStroke, event, holding, playing, shown, speed, step, consolidatedPresentation, netStep, reducedMotion]);
 
   const chooseTactic = async (choice: MatchPlan, jump = false) => {
     if (savingTactic) return;
@@ -838,7 +846,7 @@ export function PracticeMatchView({
                 : t('The serving pair steps in for a volley.','Подающая пара выходит на воллей.')}
             </p>
           )}
-          {notable && <p data-testid="consolidation-event-cue" className="text-xs font-bold text-[#a6e2ef]">{notable}</p>}
+          {(notable || talentCue) && <p data-testid="consolidation-event-cue" className="text-xs font-bold text-[#a6e2ef]">{notable || talentCue}{notable && talentCue ? ' · '+talentCue : ''}</p>}
           {!consolidatedPresentation && netRecord && netPosition && <p data-testid="causal-exchange-live" className="text-xs text-[#a6e2ef] mt-0.5">
             <span data-testid="net-possession-live">{netName(netPosition)}</span>
             {netStep&&!netStep.terminal&&netStep.before.net!==netStep.after.net?' · '+netName(netStep.after.net):''}

@@ -17,7 +17,8 @@ export type SoundKind =
   | 'level_up'
   | 'unlock'
   | 'sponsor'
-  | 'error';
+  | 'error'
+  | 'bounce';
 
 class SoundFxService {
   private ctx: AudioContext | null = null;
@@ -102,6 +103,9 @@ class SoundFxService {
         case 'lob':
           // Airy lifting arc
           this.playNote(ctx, 'sine', 340, 560, 0, 0.085, 0.04);
+          break;
+        case 'bounce':
+          this.playNote(ctx, 'triangle', 180, 95, 0, 0.045, 0.026);
           break;
         case 'glass':
           // Bright tempered-glass wall rebound ping
