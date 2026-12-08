@@ -1,3 +1,4 @@
+import type { ArtDirection, KitColors, ArtKit } from '../../bplus/ArtSlice';
 import type { AthleteArt, AthletePose } from '../../../game/assets/livingAthleteArt';
 
 import type { RacketSpecs } from '../../../core/types';
@@ -27,12 +28,13 @@ const offCourt: readonly AthletePose[] = ['barista','lift','run','eat','rest','s
 
 // Original 48 x 52 sprite-scale geometry. Feet remain at the original renderer origin.
 // The portrait, room and match share identity colors and silhouette; poses are visual only.
-export function MasterclassAthlete({ athlete, pose, scale = 1, flip = false, className, phase = 'a', racketStyle, championShirt = false, kitColors }: {
-  athlete: AthleteArt; pose: AthletePose; scale?: number; flip?: boolean; className?: string; phase?: 'a' | 'b'; racketStyle?: RacketSpecs['visualStyle']; championShirt?: boolean; kitColors?:{shirt:string;shoes:string;wrist:string;grip:string};
+export function MasterclassAthlete({ athlete, pose, scale = 1, flip = false, className, phase = 'a', racketStyle, championShirt = false, kitColors, artDirection, artLoadout }: {
+  artDirection?:ArtDirection; artLoadout?:ArtKit['artLoadout'];
+  athlete: AthleteArt; pose: AthletePose; scale?: number; flip?: boolean; className?: string; phase?: 'a' | 'b'; racketStyle?: RacketSpecs['visualStyle']; championShirt?: boolean; kitColors?:KitColors;
 }) {
   const identity = championShirt ? { ...identities[athlete], shirt:'#9e5469', seam:'#f2d08b' } : identities[athlete];
-  const p=kitColors?{...identity,shirt:kitColors.shirt,shoes:kitColors.shoes}:identity;
-  const frame = racketStyle ? framePalette[racketStyle] : undefined;
+  const p=kitColors?{...identity,shirt:kitColors.shirt,shoes:kitColors.shoes,shorts:kitColors.shorts??identity.shorts,seam:kitColors.seam??identity.seam}:identity;
+  const frame = kitColors?.rim ? {rim:kitColors.rim,face:kitColors.face??'#344e57'} : racketStyle ? framePalette[racketStyle] : undefined;
   const crouch = pose === 'glass' || pose === 'serve' || pose === 'ready';
   const stride = pose === 'step' || pose === 'run' || pose === 'run_stride' || pose === 'swing' || pose === 'glass' || pose === 'volley';
   const lift = pose === 'lift' || pose === 'lift_high';
@@ -45,7 +47,7 @@ export function MasterclassAthlete({ athlete, pose, scale = 1, flip = false, cla
   const racket = !offCourt.includes(pose);
   const armX = racket ? rx - 6 : raised ? 12 : 10;
   const armY = racket ? ry + 5 : raised ? -39 : lift ? -23 : pose === 'work_reach' ? (phase === 'b' ? -27 : -24) : -19;
-  return <g transform={'scale(' + (flip ? -scale : scale) + ' ' + scale + ')'} className={className} aria-hidden="true" data-masterclass-athlete={athlete} data-masterclass-pose={pose}>
+  return <g transform={'scale(' + (flip ? -scale : scale) + ' ' + scale + ')'} className={className} aria-hidden="true" data-art-loadout={artLoadout?JSON.stringify(artLoadout):undefined} data-masterclass-athlete={athlete} data-masterclass-pose={pose}>
     <g shapeRendering="crispEdges">
       {/* Rear leg and shoes */}
       <path d={'M-7 -17h8l-2 8L'+(leftFoot+4)+' -4h-6v-5z'} fill={ink}/>
@@ -72,6 +74,7 @@ export function MasterclassAthlete({ athlete, pose, scale = 1, flip = false, cla
         <path d="M-6 -17H6v4H2v-1h-5v1h-3z" fill={p.shorts}/>
         <path d="M-6 -16h2v3h-2zM4 -16h2v3H4z" fill={p.seam} opacity=".75"/>
         {pose === 'celebrate' && <path d="M-10 -30h-4v-6h-3v-8h4v6h4z" fill={p.skin} stroke={ink} strokeWidth="1"/>}
+        {artDirection&&<g><path d="M-7 -32h9v1h-9zM-5 -27h1v6h-1z" fill="#fff1d6" opacity=".5"/><path d="M-6 -17h12v1H-6z" fill={p.seam}/></g>}
         {/* Head silhouette, distinctive hair and face */}
         <path d="M-6 -47H5v2h4v5h2v4H7v3H2v2h-5v-3h-5v-4h-2v-6h4z" fill={ink}/>
         <path d="M-5 -44H5v2h2v3h2v3H6v2H2v2h-4v-3h-4v-4h-2v-3h3z" fill={p.skin}/>
@@ -80,19 +83,19 @@ export function MasterclassAthlete({ athlete, pose, scale = 1, flip = false, cla
         <path d="M-7 -46H5v2h3v3H3v-2H0v2h-4v5h-3v-3h-2v-5h2z" fill={p.hair}/>
         {back && <path d="M-6 -42H6v6H3v2H-4v-3h-2z" fill={p.hair}/>}
         {!back && <><path d={pose === 'reset' ? 'M3 -39h3v1H3z' : 'M3 -40h3v1H3z'} fill={ink}/><path d="M5 -38h2v1H5z" fill={p.shade}/>{pose === 'celebrate' && <path d="M3 -36h4v1H3z" fill="#f2dfc3"/>}</>}
-        {p.hairStyle === 'long' && <path d="M-9 -43h3v9h-2v5h-5v-4h2v-8h2z" fill={p.hair}/>}
+        {artDirection&&!back&&<g><path d="M-4 -43h5v1h-5z" fill="#f7d6b5" opacity=".65"/><path d="M-6 -45h7v1h-7z" fill="#b08d70" opacity=".38"/><path d="M-2 -34h4v1h-4z" fill="#fff0d2" opacity=".55"/></g>}{p.hairStyle === 'long' && <path d="M-9 -43h3v9h-2v5h-5v-4h2v-8h2z" fill={p.hair}/>}
         {p.hairStyle === 'cap' && <><path d="M-9 -46H4v2h4v3H-9z" fill={p.seam}/><path d="M3 -42h10v2H3z" fill={p.shirt}/></>}
       </g>
       {/* Near arm bends toward the active tool or racket contact point. */}
       <path d={'M6 '+(-31+dy)+'L'+(armX+1)+' '+(armY-2)+'h4v5h-3L7 '+(-25+dy)+'h-3z'} fill={ink}/>
       <path d={'M7 '+(-29+dy)+'L'+(armX+1)+' '+armY+'h3v2h-3L7 '+(-26+dy)+'z'} fill={p.skin}/>
-      {kitColors&&<path d={'M'+armX+' '+(armY+1)+'h3v2h-3z'} fill={kitColors.wrist}/>}
+      {kitColors?.wrist&&<path d={'M'+armX+' '+(armY+1)+'h3v2h-3z'} fill={kitColors.wrist}/>}
       {racket && <g transform={'translate('+rx+' '+ry+')'}>
         <path d="M-7 9l5-7 3 2-5 8z" fill={ink}/><path d="M-6 9l4-5 1 1-4 5z" fill={kitColors?.grip??"#d4b897"}/>
         <path d="M-3 -9h7v2h3v4h1v6H5v3h-7V4h-3V-5h2z" fill={ink}/>
         <path d="M-2 -7h5v2h3v6H3v3h-4V2h-2v-7h1z" fill={frame?.rim ?? p.seam}/>
         <path d="M-1 -5h4v2h1v4H2v2H0V1h-2v-4h1z" fill={frame?.face ?? "#344e57"}/>
-        <path d="M0 -4h1v1H0zM2 -1h1v1H2zM0 1h1v1H0z" fill="#b7c6b5"/>
+        <path d="M0 -4h1v1H0zM2 -1h1v1H2zM0 1h1v1H0z" fill="#b7c6b5"/>{artDirection&&<g><path d="M-2 -7h5v1h-5zM5 -4h1v5H5z" fill={kitColors?.rimHighlight??p.seam}/><path d="M-5 8l3-4 1 1-3 4z" fill={kitColors?.gripTrim??"#d7c7aa"}/></g>}
       </g>}
       {lift && <g transform={'translate(12 '+(raised ? -42 : -25)+')'}>
         <path d="M-8 -5h4v4H4v-4h4V6H4V2h-8v4h-4z" fill={ink}/>

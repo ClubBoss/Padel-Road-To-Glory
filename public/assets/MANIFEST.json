@@ -247,6 +247,29 @@
       "height": 80,
       "source": "Original local SVG vignette using existing project athlete art. Saved result controls body language; milestone flag distinguishes first recognition, title and mastery. No new third-party assets.",
       "license": "Original project code-authored art; commercial clearance remains pending."
+    },
+    {
+      "id": "bplus_art_slice_item_portraits",
+      "type": "code-authored-svg",
+      "source": "src/experimental/bplus/ArtSlice.tsx",
+      "width": 64,
+      "height": 64,
+      "count": 6,
+      "license": "Original project code-authored geometry; six reusable slot templates, model ID projection. Commercial clearance subject to owner review."
+    },
+    {
+      "id": "bplus_art_slice_room",
+      "type": "code-authored-svg",
+      "source": "src/experimental/bplus/ArtSlice.tsx",
+      "width": 320,
+      "height": 180,
+      "license": "Original project code-authored geometry, no external image inputs. Sport comparator reuses existing club furniture."
+    },
+    {
+      "id": "bplus_art_slice_athlete_court_result",
+      "type": "code-authored-svg",
+      "source": "src/experimental/w19/visual/{MasterclassAthlete,MasterclassCourt,MasterclassResultScene}.tsx",
+      "license": "Original project geometry and existing project renderer; state-bound modular kit, lighting and trophy scene. No new audio or external imagery."
     }
   ],
   "excludedFromProductionBundle": [

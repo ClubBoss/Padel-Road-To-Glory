@@ -170,6 +170,7 @@ export function PracticeMatchView({
   resumeAtChangeover = false,
   resumedOpening = false,
   careerReplay,
+  artDirection,
   heroEquipment,
   productClub,
   consolidatedPresentation = false,
@@ -210,7 +211,8 @@ export function PracticeMatchView({
   consolidatedPresentation?: boolean;
   refinedPresentation?: boolean;
   finalUx?: boolean;
-  heroEquipment?: {racketStyle?: RacketSpecs['visualStyle']; championShirt?: boolean; kitColors?: {shirt:string;shoes:string;wrist:string;grip:string}};
+  artDirection?: import('../../experimental/bplus/ArtSlice').ArtDirection;
+  heroEquipment?: {racketStyle?: RacketSpecs['visualStyle']; championShirt?: boolean; kitColors?: import('../../experimental/bplus/ArtSlice').KitColors; artLoadout?: import('../../experimental/bplus/ArtSlice').ArtKit['artLoadout']};
 }) {
   const t = (en: string, ru: string) => locale === 'ru' ? ru : en;
   const planMeta = (plan: MatchPlan) => { const meta = locale === 'ru' ? {...PLAN_META[plan], ...RU_PLAN_META[plan]} : PLAN_META[plan]; return finalUx ? {...meta, subtitle:planDescription(plan,t), shiftCallout:t('Selected plan: ','Выбранная тактика: ')+meta.title} : meta; };
@@ -524,252 +526,9 @@ export function PracticeMatchView({
     volley: 'Try court technique or a more stable net partner.',
   };
 
-  return (
-    <section
-      className={"flex flex-col gap-2.5 px-3 py-3 text-[var(--padel-paper)]" + (visual ? " sunny-match-shell" : "")}
-      data-testid="practice-match" data-career-consolidation={careerConsolidation||undefined}
-    >
-      {/* Match Header */}
-      <div className="flex flex-wrap items-center justify-between gap-2">
-        <div className="min-w-0">
-          <h2 ref={titleRef} tabIndex={-1} className={"text-base font-bold leading-tight "+(careerConsolidation?"break-words":"truncate")}>
-            {cupReceipt
-              ? cupName(cupReceipt.tier) + ' - ' + cupRoundName(cupReceipt.tier, cupReceipt.round)
-              : receipt
-                ? (receipt.competitionName ?? 'Local league')
-                : (fixturePreview ?? 'Club practice')}
-          </h2>
-          {match.plan && (
-            <p className="text-xs text-[var(--padel-muted)] flex flex-wrap items-center gap-1 mt-0.5">
-              <span>{t('Plan','Тактика')}: {planMeta(match.plan).title}</span>
-              {activeShift && (!careerPlayback || activeShift !== match.plan) && (
-                <span
-                  data-testid="active-tactical-shift"
-                  className="inline-flex items-center gap-1 rounded px-1.5 py-0.5 bg-[#252218] border border-[var(--padel-sand)]/60 text-[11px] font-bold text-[#F7D496]"
-                >
-                  → {planMeta(activeShift).title}
-                </span>
-              )}
-            </p>
-          )}
-        </div>
-        <div className="flex items-center gap-1 shrink-0">
-          {onToggleMute && (
-            <button
-              type="button"
-              data-testid="match-mute-toggle"
-              onClick={onToggleMute}
-              aria-label={muted ? t('Unmute match sound','Включить звук матча') : t('Mute match sound','Выключить звук матча')}
-              className="min-w-[44px] min-h-[44px] rounded-xl padel-control inline-flex items-center justify-center"
-            >
-              {muted ? (
-                <VolumeX className="w-4 h-4 text-[var(--padel-muted)]" aria-hidden="true" />
-              ) : (
-                <Volume2 className="w-4 h-4 text-[#62BF94]" aria-hidden="true" />
-              )}
-            </button>
-          )}
-          {refinedPresentation?<button ref={rulesButton} type="button" className={buttonStyle+' min-w-[44px]'} aria-label={t('Match rules','Правила матча')} aria-expanded={rulesOpen} aria-controls="refined-match-rules" onClick={()=>{setRulesOpen(x=>!x);setFormationOpen(false);}}><Info size={17} aria-hidden="true"/></button>:<details className="match-rules">
-            <summary aria-label={t('Match rules','Правила матча')} className="padel-control">
-              <Info size={17} aria-hidden="true" />
-            </summary>
-            <p>
-              {t('Short set with golden points and a tiebreak at 4–4. Key points shows selected rallies and counts every point in the score.',
-                'Короткий сет с решающими очками и тай-брейком при 4:4. Режим ключевых очков показывает избранные розыгрыши, сохраняя полный счёт.')}
-              {!careerPlayback && !competitivePending && !receipt && !cupReceipt && !experimentalReceipt &&
-                ' ' + t('No career rewards.','Без карьерных наград.')}
-            </p>
-          </details>}
-          {!done && <button type="button" aria-expanded={formationOpen} aria-controls="match-formation"
-            onClick={() => {setFormationOpen(open => !open);if(refinedPresentation)setRulesOpen(false);}} className={buttonStyle}>
-            {t('Formation','Расстановка')}
-          </button>}
-          {!done && <button type="button" onClick={onClose} className={buttonStyle}>
-            {careerPlayback === 'pending' ? t('Leave set','Выйти из сета') : t('Back to Court','На корт')}
-          </button>}
-        </div>
-      </div>
-      {refinedPresentation&&rulesOpen&&<section id="refined-match-rules" className="rounded-xl padel-inset p-3 text-sm"><p>{t('Short set: four games with a two-game lead, golden point at 40–40, tiebreak at 4–4. Key points show selected rallies; every point counts.','Короткий сет: четыре гейма с преимуществом в два, решающее очко при 40:40, тай-брейк при 4:4. В ключевых моментах учитываются все очки.')}</p><button className={buttonStyle} onClick={()=>{setRulesOpen(false);rulesButton.current?.focus();}}>{t('Close','Закрыть')}</button></section>}
-      {!done && resumedOpening && <p className="text-xs text-[var(--padel-muted)]" data-testid="v9a-resume-opening">
-        {refinedPresentation?t('Saved opponent and build restored. Playback restarts; you can skip to the same result.','Соперник и подготовка сохранены. Показ начинается сначала; можно сразу увидеть тот же итог.'):t('This saved set restarts from the opening. Its result is still pending.','Сохранённый сет начинается сначала. Итог ещё не записан.')}
-      </p>}
-      {!done && formationOpen && <section id="match-formation" className="rounded-xl padel-inset p-3 text-sm" aria-label={t('Pair formation','Расстановка пары')}>
-        <div className="grid grid-cols-2 gap-2 text-center">
-          <div>{t('Left','Слева')}<strong className="block">{leftName}</strong></div>
-          <div>{t('Right','Справа')}<strong className="block">{rightName}</strong></div>
-        </div>
-        <p className="mt-2 text-xs text-[var(--padel-muted)]">{t('Court sides are set for this match.','Стороны пары зафиксированы на этот матч.')}{refinedPresentation&&' '+t('Your permanent abilities and equipped gear shape pair execution together with your partner. Individual movement is illustrative.','Ваши постоянные характеристики и экипировка вместе с партнёром определяют исполнение пары. Индивидуальные движения иллюстративны.')}</p>
-      </section>}
-
-      {/* Live Scoreboard with Rival Identity Portrait */}
-      <div className={done && careerPlayback ? 'hidden' : 'match-scoreboard'}>
-        <div
-          className={`match-score match-score-home ${
-            holding && event?.winningPair === 'player_pair' ? 'match-score-pulse' : ''
-          }`}
-        >
-          <div className="min-w-0">
-            <div className="text-xs font-semibold truncate">{locale === 'ru' ? 'Ваша пара' : 'Your pair'}</div>
-            <div className={visual ? 'sunny-score-names font-semibold' : 'text-[10px] text-[#B8DFCE] ' + (presentationTier ? 'break-words' : 'truncate')}>
-              {leftName} &amp; {rightName}
-            </div>
-          </div>
-          <div className="text-2xl font-bold font-mono-nums shrink-0">
-            {score.gamesPlayer}{' '}
-            <span className="text-base text-[var(--padel-sand)]">{score.pointDisplayPlayer}</span>
-          </div>
-        </div>
-        <div
-          className={`match-score match-score-away ${
-            holding && event?.winningPair === 'opponent_pair' ? 'match-score-pulse' : ''
-          }`}
-        >
-          <div className="flex items-center gap-2 min-w-0">
-            {rivalProfile && !presentationTier && <RivalPairPortrait profile={rivalProfile} size="sm" />}
-            <div className="min-w-0">
-              <div className={visual ? 'sunny-score-names font-semibold' : 'text-xs font-semibold ' + (presentationTier ? 'break-words' : 'truncate')}>{match.opponentName}</div>
-              <div className={visual ? 'sunny-score-names' : 'text-[10px] text-[#E5B8AD] truncate'}>
-                {rivalProfile
-                  ? careerStyle ?? rivalProfile.styleLabel
-                  : rivalAxes
-                    ? `PWR ${rivalAxes.power} · AGI ${rivalAxes.agility} · CTL ${rivalAxes.control}`
-                    : 'Opponents'}
-              </div>
-            </div>
-          </div>
-          <div className="text-2xl font-bold font-mono-nums shrink-0">
-            {score.gamesOpponent}{' '}
-            <span className="text-base text-[#F7D496]">{score.pointDisplayOpponent}</span>
-          </div>
-        </div>
-      </div>
-
-      {/* Dramatic Mid-Set Tactical Changeover Moment */}
-      {awaitingTactic && (
-        <div
-          className={(visual ? "sunny-changeover " : "") + "rounded-2xl border-2 border-[var(--padel-sand)]/75 bg-gradient-to-b from-[#1e2d34] to-[#111b21] p-3.5 shadow-[0_10px_28px_rgba(0,0,0,0.45)] flex flex-col gap-2.5"}
-          data-testid="tactical-changeover"
-        >
-          <div className="flex items-center justify-between gap-2">
-            <div className="flex items-center gap-2 min-w-0">
-              {rivalProfile && <RivalPairPortrait profile={rivalProfile} size="sm" />}
-              <span className={'text-[11px] font-extrabold uppercase tracking-wider text-[var(--padel-sand)] '+(visual?'break-words':'truncate')}>
-                {t('Bench Changeover · 2 Games','Смена сторон · 2 гейма')}
-              </span>
-            </div>
-            <span className="text-[11px] font-mono-nums text-[var(--padel-muted)] shrink-0">
-              {t('Points won','Выиграно очков')} {won}/{shown}
-            </span>
-          </div>
-          <div>
-            <h3 className="font-bold text-base text-[#FFF1DD] leading-snug">{changeoverHeadline}</h3>
-            <p className="text-xs text-[#D8C1AC] mt-0.5 leading-snug">
-              {finalUx?t('Keep or change your plan.','Сохраните или смените тактику.'):t('Adjust your plan for the decisive stretch — your call directly shapes shot selection and odds for the rest of the set.','Выберите план на оставшуюся часть сета. Тактика меняет выбор ударов и вероятность победы.')}
-            </p>
-            {rivalProfile && (
-              <p
-                className="text-[11px] text-[#B8DFCE] mt-1 leading-snug"
-                data-testid="changeover-rival-hint"
-              >
-                <strong className="text-[#F7D496]">{careerStyle ?? rivalProfile.styleLabel}:</strong>{' '}
-                {finalUx ? t('No reliable counter by style alone.','Стиль не определяет контртактику.') : careerPlayback || locale === 'ru'
-                  ? (refinedPresentation?t('Style-based option: ','Вариант против стиля: '):t('Suggested plan: ','Рекомендуемая тактика: ')) + planMeta(rivalProfile.recommendedPlan).title
-                  : rivalProfile.counterHint}
-              </p>
-            )}
-          </div>
-
-          {finalUx && <div className="final-observation-strip"><p>{t('Winners','Виннеры')}: {winners.length} · {t('Errors','Ошибки')}: {errors}</p><PrefixObservations events={match.events.slice(0,shown)} t={t}/></div>}
-          {/* Live First-2-Games Scouting Strip */}
-          {!finalUx && <div className="grid grid-cols-3 gap-1.5 text-center rounded-xl padel-inset border p-2">
-            <div>
-              <div className="text-sm font-bold font-mono-nums text-[#62BF94]">{winners.length}</div>
-              <div className="text-[10px] text-[var(--padel-muted)]">{t('Winners','Виннеры')}</div>
-            </div>
-            <div>
-              <div className="text-sm font-bold font-mono-nums text-[#E37A74]">{errors}</div>
-              <div className="text-[10px] text-[var(--padel-muted)]">{t('Your errors','Ошибки')}</div>
-            </div>
-            <div>
-              <div className="text-xs font-bold text-[#F7D496] truncate">
-                {leadingLoss ? visual && locale === 'ru' ? (leadingLoss[0] === 'unforced_error' ? 'Ошибки' : formatShotBadge({pair:'player_pair',from:'left_back',to:'right_back',shot:leadingLoss[0] as RallyStroke['shot']},locale)) : leadingLoss[0].replaceAll('_', ' ') : visual ? t('Even play','Равная игра') : 'Even play'}
-              </div>
-              <div className="text-[10px] text-[var(--padel-muted)]">{finalUx?t('Most points lost by','Частые проигрыши'):t('Rival threat','Угроза')}</div>
-            </div>
-          </div>}
-
-          {/* 3 Expressive Tactical Decision Cards */}
-          <div className="flex flex-col gap-2">
-            {(
-              [
-                {
-                  id: 'balanced' as const,
-                  Icon: Compass,
-                  statHint: visual ? undefined : athleteAxes
-                    ? `PWR ${athleteAxes.power} · AGI ${athleteAxes.agility} · CTL ${athleteAxes.control}`
-                    : 'Steady all-round',
-                },
-                {
-                  id: 'net_pressure' as const,
-                  Icon: Flame,
-                  statHint: visual ? undefined : athleteAxes ? `Your Power ${athleteAxes.power}` : 'Tests Power & net',
-                },
-                {
-                  id: 'patient_defense' as const,
-                  Icon: Shield,
-                  statHint: visual ? undefined : athleteAxes
-                    ? `Your Agility ${athleteAxes.agility} · Control ${athleteAxes.control}`
-                    : 'Tests Agility & Control',
-                },
-              ] as const
-            ).map(({ id, Icon, statHint }) => {
-              const meta = planMeta(id);
-              const isCurrent = match.plan === id;
-              return (
-                <button
-                  key={id}
-                  type="button"
-                  disabled={savingTactic}
-                  aria-pressed={finalUx?isCurrent:undefined}
-                  data-testid={`changeover-choice-${id}`}
-                  onClick={() => void chooseTactic(id)}
-                  className="min-h-[58px] w-full rounded-xl border bg-[#16232a] hover:bg-[#1f313a] active:scale-[0.99] px-3 py-2.5 text-left transition-all disabled:opacity-50 flex items-start gap-2.5"
-                  style={{ borderColor: isCurrent ? meta.accent : 'rgba(244, 200, 122, 0.22)' }}
-                >
-                  <span
-                    className="w-8 h-8 rounded-lg flex items-center justify-center shrink-0 mt-0.5"
-                    style={{ backgroundColor: `${meta.accent}22`, color: meta.accent }}
-                  >
-                    <Icon className="w-4 h-4" aria-hidden="true" />
-                  </span>
-                  <span className="min-w-0 flex-1">
-                    <span className="flex items-center justify-between gap-2">
-                      <strong className="text-xs font-bold text-[#FFF1DD]">{meta.title}</strong>
-                      <span
-                        className="text-[10px] font-semibold shrink-0"
-                        style={{ color: meta.accent }}
-                      >
-                        {isCurrent ? visual ? t('Current','Текущая') : t('Keep · ','Оставить · ') : ''}
-                        {statHint}
-                      </span>
-                    </span>
-                    <span className="block text-[11px] text-[#E5DACB] leading-snug mt-0.5">
-                      {meta.subtitle}
-                    </span>
-                    {!finalUx&&<span className="block text-[10px] text-[var(--padel-muted)] mt-0.5">
-                      {meta.tradeoff}
-                    </span>}
-                  </span>
-                </button>
-              );
-            })}
-          </div>
-          {finalUx && athleteAxes && rivalAxes && <details><summary className="min-h-[44px] cursor-pointer text-sm">{t('Pair context','Контекст пары')}</summary><PlanContext t={t} plan={match.plan} player={athleteAxes} rival={rivalAxes} partner={match.partnerName} partnerAxes={results.find(e=>e.causalExchange?.calibration)?.causalExchange?.calibration?.input.partner} compact/></details>}
-        </div>
-      )}
-
-      {/* Live Court + Play-by-Play Feed */}
-      <div
+  const liveCourt = (
+<div
+        data-art-live-court={artDirection||undefined}
         className={`rounded-2xl overflow-hidden border bg-[#0f1a20] ${done && presentationTier ? 'hidden' : ''} ${
           tensionLabel
             ? 'border-[var(--padel-sand)]/80 shadow-[0_0_24px_rgba(244,200,122,0.2)]'
@@ -777,6 +536,8 @@ export function PracticeMatchView({
         }`}
       >
         <RallyCourt
+          artDirection={artDirection}
+          compact={Boolean(artDirection&&awaitingTactic)}
           stroke={activeStroke}
           nextStroke={nextStroke}
           previousStroke={previousStroke}
@@ -918,6 +679,255 @@ export function PracticeMatchView({
           )}
         </div>
       </div>
+  );
+
+  return (
+    <section
+      className={"flex flex-col gap-2.5 px-3 py-3 text-[var(--padel-paper)]" + (visual ? " sunny-match-shell" : "")}
+      data-art-match={artDirection} data-art-changeover={artDirection&&awaitingTactic?true:undefined} data-testid="practice-match" data-career-consolidation={careerConsolidation||undefined}
+    >
+      {/* Match Header */}
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <div className="min-w-0">
+          <h2 ref={titleRef} tabIndex={-1} className={"text-base font-bold leading-tight "+(careerConsolidation?"break-words":"truncate")}>
+            {cupReceipt
+              ? cupName(cupReceipt.tier) + ' - ' + cupRoundName(cupReceipt.tier, cupReceipt.round)
+              : receipt
+                ? (receipt.competitionName ?? 'Local league')
+                : (fixturePreview ?? 'Club practice')}
+          </h2>
+          {match.plan && (
+            <p className="text-xs text-[var(--padel-muted)] flex flex-wrap items-center gap-1 mt-0.5">
+              <span>{t('Plan','Тактика')}: {planMeta(match.plan).title}</span>
+              {activeShift && (!careerPlayback || activeShift !== match.plan) && (
+                <span
+                  data-testid="active-tactical-shift"
+                  className="inline-flex items-center gap-1 rounded px-1.5 py-0.5 bg-[#252218] border border-[var(--padel-sand)]/60 text-[11px] font-bold text-[#F7D496]"
+                >
+                  → {planMeta(activeShift).title}
+                </span>
+              )}
+            </p>
+          )}
+        </div>
+        <div className="flex items-center gap-1 shrink-0">
+          {onToggleMute && (
+            <button
+              type="button"
+              data-testid="match-mute-toggle"
+              onClick={onToggleMute}
+              aria-label={muted ? t('Unmute match sound','Включить звук матча') : t('Mute match sound','Выключить звук матча')}
+              className="min-w-[44px] min-h-[44px] rounded-xl padel-control inline-flex items-center justify-center"
+            >
+              {muted ? (
+                <VolumeX className="w-4 h-4 text-[var(--padel-muted)]" aria-hidden="true" />
+              ) : (
+                <Volume2 className="w-4 h-4 text-[#62BF94]" aria-hidden="true" />
+              )}
+            </button>
+          )}
+          {refinedPresentation?<button ref={rulesButton} type="button" className={buttonStyle+' min-w-[44px]'} aria-label={t('Match rules','Правила матча')} aria-expanded={rulesOpen} aria-controls="refined-match-rules" onClick={()=>{setRulesOpen(x=>!x);setFormationOpen(false);}}><Info size={17} aria-hidden="true"/></button>:<details className="match-rules">
+            <summary aria-label={t('Match rules','Правила матча')} className="padel-control">
+              <Info size={17} aria-hidden="true" />
+            </summary>
+            <p>
+              {t('Short set with golden points and a tiebreak at 4–4. Key points shows selected rallies and counts every point in the score.',
+                'Короткий сет с решающими очками и тай-брейком при 4:4. Режим ключевых очков показывает избранные розыгрыши, сохраняя полный счёт.')}
+              {!careerPlayback && !competitivePending && !receipt && !cupReceipt && !experimentalReceipt &&
+                ' ' + t('No career rewards.','Без карьерных наград.')}
+            </p>
+          </details>}
+          {!done && <button type="button" aria-expanded={formationOpen} aria-controls="match-formation"
+            onClick={() => {setFormationOpen(open => !open);if(refinedPresentation)setRulesOpen(false);}} className={buttonStyle}>
+            {t('Formation','Расстановка')}
+          </button>}
+          {!done && <button type="button" onClick={onClose} className={buttonStyle}>
+            {careerPlayback === 'pending' ? t('Leave set','Выйти из сета') : t('Back to Court','На корт')}
+          </button>}
+        </div>
+      </div>
+      {refinedPresentation&&rulesOpen&&<section id="refined-match-rules" className="rounded-xl padel-inset p-3 text-sm"><p>{t('Short set: four games with a two-game lead, golden point at 40–40, tiebreak at 4–4. Key points show selected rallies; every point counts.','Короткий сет: четыре гейма с преимуществом в два, решающее очко при 40:40, тай-брейк при 4:4. В ключевых моментах учитываются все очки.')}</p><button className={buttonStyle} onClick={()=>{setRulesOpen(false);rulesButton.current?.focus();}}>{t('Close','Закрыть')}</button></section>}
+      {!done && resumedOpening && <p className="text-xs text-[var(--padel-muted)]" data-testid="v9a-resume-opening">
+        {refinedPresentation?t('Saved opponent and build restored. Playback restarts; you can skip to the same result.','Соперник и подготовка сохранены. Показ начинается сначала; можно сразу увидеть тот же итог.'):t('This saved set restarts from the opening. Its result is still pending.','Сохранённый сет начинается сначала. Итог ещё не записан.')}
+      </p>}
+      {!done && formationOpen && <section id="match-formation" className="rounded-xl padel-inset p-3 text-sm" aria-label={t('Pair formation','Расстановка пары')}>
+        <div className="grid grid-cols-2 gap-2 text-center">
+          <div>{t('Left','Слева')}<strong className="block">{leftName}</strong></div>
+          <div>{t('Right','Справа')}<strong className="block">{rightName}</strong></div>
+        </div>
+        <p className="mt-2 text-xs text-[var(--padel-muted)]">{t('Court sides are set for this match.','Стороны пары зафиксированы на этот матч.')}{refinedPresentation&&' '+t('Your permanent abilities and equipped gear shape pair execution together with your partner. Individual movement is illustrative.','Ваши постоянные характеристики и экипировка вместе с партнёром определяют исполнение пары. Индивидуальные движения иллюстративны.')}</p>
+      </section>}
+
+      {/* Live Scoreboard with Rival Identity Portrait */}
+      <div className={done && careerPlayback ? 'hidden' : 'match-scoreboard'}>
+        <div
+          className={`match-score match-score-home ${
+            holding && event?.winningPair === 'player_pair' ? 'match-score-pulse' : ''
+          }`}
+        >
+          <div className="min-w-0">
+            <div className="text-xs font-semibold truncate">{locale === 'ru' ? 'Ваша пара' : 'Your pair'}</div>
+            <div className={visual ? 'sunny-score-names font-semibold' : 'text-[10px] text-[#B8DFCE] ' + (presentationTier ? 'break-words' : 'truncate')}>
+              {leftName} &amp; {rightName}
+            </div>
+          </div>
+          <div className="text-2xl font-bold font-mono-nums shrink-0">
+            {score.gamesPlayer}{' '}
+            <span className="text-base text-[var(--padel-sand)]">{score.pointDisplayPlayer}</span>
+          </div>
+        </div>
+        <div
+          className={`match-score match-score-away ${
+            holding && event?.winningPair === 'opponent_pair' ? 'match-score-pulse' : ''
+          }`}
+        >
+          <div className="flex items-center gap-2 min-w-0">
+            {rivalProfile && !presentationTier && <RivalPairPortrait profile={rivalProfile} size="sm" />}
+            <div className="min-w-0">
+              <div className={visual ? 'sunny-score-names font-semibold' : 'text-xs font-semibold ' + (presentationTier ? 'break-words' : 'truncate')}>{match.opponentName}</div>
+              <div className={visual ? 'sunny-score-names' : 'text-[10px] text-[#E5B8AD] truncate'}>
+                {rivalProfile
+                  ? careerStyle ?? rivalProfile.styleLabel
+                  : rivalAxes
+                    ? `PWR ${rivalAxes.power} · AGI ${rivalAxes.agility} · CTL ${rivalAxes.control}`
+                    : 'Opponents'}
+              </div>
+            </div>
+          </div>
+          <div className="text-2xl font-bold font-mono-nums shrink-0">
+            {score.gamesOpponent}{' '}
+            <span className="text-base text-[#F7D496]">{score.pointDisplayOpponent}</span>
+          </div>
+        </div>
+      </div>
+
+      {artDirection&&awaitingTactic && (typeof window!=='undefined'&&window.matchMedia('(max-width:359px)').matches?<details className="art-changeover-preview"><summary className="min-h-[44px] cursor-pointer font-semibold">{t('Court view','Вид корта')}</summary>{liveCourt}</details>:liveCourt)}
+
+      {/* Dramatic Mid-Set Tactical Changeover Moment */}
+      {awaitingTactic && (
+        <div
+          className={(visual ? "sunny-changeover " : "") + "rounded-2xl border-2 border-[var(--padel-sand)]/75 bg-gradient-to-b from-[#1e2d34] to-[#111b21] p-3.5 shadow-[0_10px_28px_rgba(0,0,0,0.45)] flex flex-col gap-2.5"}
+          data-testid="tactical-changeover"
+        >
+          <div className="flex items-center justify-between gap-2">
+            <div className="flex items-center gap-2 min-w-0">
+              {rivalProfile && <RivalPairPortrait profile={rivalProfile} size="sm" />}
+              <span className={'text-[11px] font-extrabold uppercase tracking-wider text-[var(--padel-sand)] '+(visual?'break-words':'truncate')}>
+                {t('Bench Changeover · 2 Games','Смена сторон · 2 гейма')}
+              </span>
+            </div>
+            <span className="text-[11px] font-mono-nums text-[var(--padel-muted)] shrink-0">
+              {t('Points won','Выиграно очков')} {won}/{shown}
+            </span>
+          </div>
+          <div>
+            <h3 className="font-bold text-base text-[#FFF1DD] leading-snug">{changeoverHeadline}</h3>
+            <p className="text-xs text-[#D8C1AC] mt-0.5 leading-snug">
+              {finalUx?t('Keep or change your plan.','Сохраните или смените тактику.'):t('Adjust your plan for the decisive stretch — your call directly shapes shot selection and odds for the rest of the set.','Выберите план на оставшуюся часть сета. Тактика меняет выбор ударов и вероятность победы.')}
+            </p>
+            {rivalProfile && (
+              <p
+                className="text-[11px] text-[#B8DFCE] mt-1 leading-snug"
+                data-testid="changeover-rival-hint"
+              >
+                <strong className="text-[#F7D496]">{careerStyle ?? rivalProfile.styleLabel}:</strong>{' '}
+                {finalUx ? t('No reliable counter by style alone.','Стиль не определяет контртактику.') : careerPlayback || locale === 'ru'
+                  ? (refinedPresentation?t('Style-based option: ','Вариант против стиля: '):t('Suggested plan: ','Рекомендуемая тактика: ')) + planMeta(rivalProfile.recommendedPlan).title
+                  : rivalProfile.counterHint}
+              </p>
+            )}
+          </div>
+
+          {finalUx && <div className="final-observation-strip"><p>{t('Winners','Виннеры')}: {winners.length} · {t('Errors','Ошибки')}: {errors}</p><PrefixObservations events={match.events.slice(0,shown)} t={t}/></div>}
+          {/* Live First-2-Games Scouting Strip */}
+          {!finalUx && <div className="grid grid-cols-3 gap-1.5 text-center rounded-xl padel-inset border p-2">
+            <div>
+              <div className="text-sm font-bold font-mono-nums text-[#62BF94]">{winners.length}</div>
+              <div className="text-[10px] text-[var(--padel-muted)]">{t('Winners','Виннеры')}</div>
+            </div>
+            <div>
+              <div className="text-sm font-bold font-mono-nums text-[#E37A74]">{errors}</div>
+              <div className="text-[10px] text-[var(--padel-muted)]">{t('Your errors','Ошибки')}</div>
+            </div>
+            <div>
+              <div className="text-xs font-bold text-[#F7D496] truncate">
+                {leadingLoss ? visual && locale === 'ru' ? (leadingLoss[0] === 'unforced_error' ? 'Ошибки' : formatShotBadge({pair:'player_pair',from:'left_back',to:'right_back',shot:leadingLoss[0] as RallyStroke['shot']},locale)) : leadingLoss[0].replaceAll('_', ' ') : visual ? t('Even play','Равная игра') : 'Even play'}
+              </div>
+              <div className="text-[10px] text-[var(--padel-muted)]">{finalUx?t('Most points lost by','Частые проигрыши'):t('Rival threat','Угроза')}</div>
+            </div>
+          </div>}
+
+          {/* 3 Expressive Tactical Decision Cards */}
+          <div className="flex flex-col gap-2">
+            {(
+              [
+                {
+                  id: 'balanced' as const,
+                  Icon: Compass,
+                  statHint: visual ? undefined : athleteAxes
+                    ? `PWR ${athleteAxes.power} · AGI ${athleteAxes.agility} · CTL ${athleteAxes.control}`
+                    : 'Steady all-round',
+                },
+                {
+                  id: 'net_pressure' as const,
+                  Icon: Flame,
+                  statHint: visual ? undefined : athleteAxes ? `Your Power ${athleteAxes.power}` : 'Tests Power & net',
+                },
+                {
+                  id: 'patient_defense' as const,
+                  Icon: Shield,
+                  statHint: visual ? undefined : athleteAxes
+                    ? `Your Agility ${athleteAxes.agility} · Control ${athleteAxes.control}`
+                    : 'Tests Agility & Control',
+                },
+              ] as const
+            ).map(({ id, Icon, statHint }) => {
+              const meta = planMeta(id);
+              const isCurrent = match.plan === id;
+              return (
+                <button
+                  key={id}
+                  type="button"
+                  disabled={savingTactic}
+                  aria-pressed={finalUx?isCurrent:undefined}
+                  data-testid={`changeover-choice-${id}`}
+                  onClick={() => void chooseTactic(id)}
+                  className="min-h-[58px] w-full rounded-xl border bg-[#16232a] hover:bg-[#1f313a] active:scale-[0.99] px-3 py-2.5 text-left transition-all disabled:opacity-50 flex items-start gap-2.5"
+                  style={{ borderColor: isCurrent ? meta.accent : 'rgba(244, 200, 122, 0.22)' }}
+                >
+                  <span
+                    className="w-8 h-8 rounded-lg flex items-center justify-center shrink-0 mt-0.5"
+                    style={{ backgroundColor: `${meta.accent}22`, color: meta.accent }}
+                  >
+                    <Icon className="w-4 h-4" aria-hidden="true" />
+                  </span>
+                  <span className="min-w-0 flex-1">
+                    <span className="flex items-center justify-between gap-2">
+                      <strong className="text-xs font-bold text-[#FFF1DD]">{meta.title}</strong>
+                      <span
+                        className="text-[10px] font-semibold shrink-0"
+                        style={{ color: meta.accent }}
+                      >
+                        {isCurrent ? visual ? t('Current','Текущая') : t('Keep · ','Оставить · ') : ''}
+                        {statHint}
+                      </span>
+                    </span>
+                    <span className="block text-[11px] text-[#E5DACB] leading-snug mt-0.5">
+                      {meta.subtitle}
+                    </span>
+                    {!finalUx&&<span className="block text-[10px] text-[var(--padel-muted)] mt-0.5">
+                      {meta.tradeoff}
+                    </span>}
+                  </span>
+                </button>
+              );
+            })}
+          </div>
+          {finalUx && athleteAxes && rivalAxes && <details><summary className="min-h-[44px] cursor-pointer text-sm">{t('Pair context','Контекст пары')}</summary><PlanContext t={t} plan={match.plan} player={athleteAxes} rival={rivalAxes} partner={match.partnerName} partnerAxes={results.find(e=>e.causalExchange?.calibration)?.causalExchange?.calibration?.input.partner} compact/></details>}
+        </div>
+      )}
+
+      {!(artDirection&&awaitingTactic) && liveCourt}
 
       {/* Playback Controls with 1-Tap Segmented Speed Toggle */}
       {!done && (
@@ -1060,7 +1070,7 @@ export function PracticeMatchView({
                 </p>}
               </div>
             </div>
-            {presentationTier && <MasterclassResultScene won={match.winner === 'player_pair'} celebration={experimentalReceipt?.celebration} kit={kitStage} partner={match.partnerName} heroEquipment={heroEquipment} visual={visual} product={productClub!==undefined}/>}
+            {presentationTier && <MasterclassResultScene artDirection={artDirection} won={match.winner === 'player_pair'} celebration={experimentalReceipt?.celebration} kit={kitStage} partner={match.partnerName} heroEquipment={heroEquipment} visual={visual} product={productClub!==undefined}/>}
           </div>
 
           {experimentalReceipt?.priorityReward && extra}

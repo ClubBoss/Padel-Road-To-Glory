@@ -1,0 +1,22 @@
+[data-art-slice] .art-item-small {width:2.6rem;height:2.6rem;flex:none;}
+[data-art-slice] .art-item-large {width:4.5rem;height:4.5rem;flex:none;}
+[data-art-slice] [data-testid="archive-item-reveal"] .art-item-large {width:4.5rem;height:4.5rem;}
+[data-art-slice] [data-testid="archive-item-reveal"] {display:flex;align-items:center;gap:.5rem;}
+[data-art-slice] [data-testid="archive-item-reveal"] > div:nth-child(2) {display:block;}
+[data-art-slice] [data-testid="archive-item-reveal"] h3 {font-size:.92rem;line-height:1.25;}
+[data-art-slice] .final-athlete-art {width:4rem;height:4.4rem;background:#d8e4dc;}
+[data-art-slice="cinematic"] .masterclass-location {border:1px solid #c0a984;box-shadow:0 3px 0 #d0b891;}
+[data-art-slice="sport"] .masterclass-location {border:1px solid #8eb1b3;box-shadow:0 3px 0 #b0c4bf;}
+[data-art-slice] [data-art-match][data-art-changeover] > [data-art-live-court] svg {max-height:180px;}
+[data-art-slice] [data-art-match][data-art-changeover] > [data-art-live-court] > div {display:none;}
+[data-art-slice] [data-testid="delta-result-scene"][data-celebration="title"] {height:112px!important;width:100%;max-width:100%;background:#233e40;}
+@media(max-width:359px){
+ [data-art-slice] [data-testid="archive-item-reveal"] .art-item-large {width:3rem;height:3rem;}
+ [data-art-slice] .final-athlete-art {width:2.8rem;height:3.2rem;}
+}
+
+
+[data-art-slice] .art-changeover-preview {border:1px solid #adbbaf;border-radius:.6rem;padding:0 .65rem;background:#e2ebde;}
+[data-art-slice] .sunny-result[data-outcome="title"] .sunny-result-hero {display:flex;flex-direction:column;align-items:stretch;gap:.45rem;}
+[data-art-slice] .sunny-result[data-outcome="title"] .sunny-result-hero .sunny-result-scene {width:100%;max-width:none!important;height:110px!important;object-fit:contain;}
+@media(max-width:359px){[data-art-slice] .sunny-result[data-outcome="title"] .sunny-result-hero .sunny-result-scene {height:92px!important;}}

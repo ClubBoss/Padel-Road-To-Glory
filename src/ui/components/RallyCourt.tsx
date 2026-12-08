@@ -308,6 +308,7 @@ export function RallyCourt({
   tier = 'local',
   tensionLabel,
   deltaPresentation = false,
+  artDirection,
   heroEquipment,
   productClub,
   netPossession,
@@ -343,7 +344,8 @@ export function RallyCourt({
   netTransition?: NetStep;
   consolidatedPresentation?: boolean;
   refinedPresentation?: boolean;
-  heroEquipment?: {racketStyle?: RacketSpecs['visualStyle']; championShirt?: boolean; kitColors?: {shirt:string;shoes:string;wrist:string;grip:string}};
+  artDirection?: import('../../experimental/bplus/ArtSlice').ArtDirection;
+  heroEquipment?: {racketStyle?: RacketSpecs['visualStyle']; championShirt?: boolean; kitColors?: import('../../experimental/bplus/ArtSlice').KitColors; artLoadout?: import('../../experimental/bplus/ArtSlice').ArtKit['artLoadout']};
 }) {
   const Frame = deltaPresentation ? MasterclassAthlete : AthleteFrame;
   const venue = tier === 'champion' ? 'arena' : tier === 'regional' ? 'coastal' : 'municipal';
@@ -545,7 +547,7 @@ export function RallyCourt({
         art: far
           ? farSprites[i]!
           : side === playerSide
-            ? heroArt(kitStage)
+            ? heroArt(artDirection?1:kitStage)
             : partnerArt(name),
         ...position,
       };
@@ -555,7 +557,7 @@ export function RallyCourt({
 
   const shotBadge = stroke && !consolidatedPresentation ? formatShotBadge(stroke,locale) : null;
   const isPlayerHit = stroke?.pair === 'player_pair';
-  const svgViewBox = compact ? '0 14 300 282' : '0 0 300 330';
+  const svgViewBox = compact && artDirection ? '0 20 300 310' : compact ? '0 14 300 282' : '0 0 300 330';
 
   return (
     <svg
@@ -571,7 +573,7 @@ export function RallyCourt({
         '.'
       }
       data-testid={formation ? 'court-formation' : 'rally-court'}
-      data-showcase={isShowcase ? 'true' : undefined}
+      data-art-court={artDirection} data-showcase={isShowcase ? 'true' : undefined}
       data-lob-depth={lobDepth}
       data-playback-point={consolidatedPresentation?point:undefined}
       data-playback-stroke={consolidatedPresentation?step:undefined}
@@ -594,7 +596,7 @@ export function RallyCourt({
         height="330"
         style={{ imageRendering: 'pixelated' }}
       />
-      {deltaPresentation && <MasterclassCourtBackdrop tier={tier} productClub={productClub} />}
+      {deltaPresentation && <MasterclassCourtBackdrop tier={tier} productClub={productClub} artDirection={artDirection}/>}
 
       {/* Subtle atmospheric contrast & glass enclosure specular sheen */}
       <rect width="300" height="330" fill="#081219" opacity={isShowcase ? '0.14' : '0.09'} pointerEvents="none" />
@@ -767,6 +769,7 @@ export function RallyCourt({
               {animate && a.active && (
                 <Frame
                   athlete={a.art}
+                  {...(deltaPresentation?{artDirection}:undefined)}
                   {...(a.pair === 'player_pair' && a.side === playerSide ? heroEquipment : undefined)}
                   pose="step"
                   scale={scale}
@@ -777,6 +780,7 @@ export function RallyCourt({
               {animate && a.active && (
                 <Frame
                   athlete={a.art}
+                  {...(deltaPresentation?{artDirection}:undefined)}
                   {...(a.pair === 'player_pair' && a.side === playerSide ? heroEquipment : undefined)}
                   pose="reset"
                   scale={scale}
@@ -786,6 +790,7 @@ export function RallyCourt({
               )}
               <Frame
                 athlete={a.art}
+                  {...(deltaPresentation?{artDirection}:undefined)}
                   {...(a.pair === 'player_pair' && a.side === playerSide ? heroEquipment : undefined)}
                 pose={a.pose}
                 scale={scale}
