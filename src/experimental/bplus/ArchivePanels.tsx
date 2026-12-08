@@ -5,7 +5,7 @@ import { formatCashCents } from '../../core/economy/ledger';
 import { FrameArt } from '../v10b/EquipmentPanels';
 import type { DeltaState } from '../w19/deltaEngine';
 import {
-  ARCHIVE_MODELS, ARCHIVE_SLOTS, ARCHIVE_TIERS, archiveModel, archivePrice, archivePurchaseAllowed, archiveTarget, archiveTier,
+  ARCHIVE_MODELS, ARCHIVE_SLOTS, ARCHIVE_TIERS, ARCHIVE_GRADES, archiveModel, archivePrice, archivePurchaseAllowed, archiveTarget, archiveTier,
   buyArchiveCase, equipArchiveModel, type ArchiveCase, type ArchiveRequest, type ArchiveSlot, type ArchiveTier,
 } from './archive';
 
@@ -17,6 +17,7 @@ interface PanelProps {
   action: (change: (s: DeltaState) => DeltaState) => Promise<void>;
   t: Translate;
   experience?: boolean;
+  careerView?: 'gear' | 'collection';
 }
 const control = 'padel-control min-h-[44px] px-2';
 const slots = {
@@ -65,14 +66,16 @@ export function ArchiveReceipt({ receipt, t, state, onKit }: { receipt: ArchiveC
   </section>;
 }
 
-export function ArchiveLocker({ state, action, active, t, experience }: PanelProps) {
+export function ArchiveLocker({ state, action, active, t, experience, careerView }: PanelProps) {
   const archive = state.archive!;
-  const [tier, setTier] = useState<ArchiveTier | 0>(0);
+  const [tier, setTier] = useState<ArchiveTier | 0>(careerView ? archiveTier(state.cleared) : 0);
+  const [grade,setGrade]=useState<typeof ARCHIVE_GRADES[number] | 'all'>('all');
   const stable = archive.mode === 'sport-stable';
   const latest = archive.cases.at(-1)?.draws.filter(x=>!x.duplicate).map(x=>x.id)??[];
-  const filtered = archive.owned.filter(id => !tier || archiveModel(id).tier === tier);
+  const filtered = archive.owned.filter(id => (!tier || archiveModel(id).tier === tier) && (!careerView || grade==='all' || archiveModel(id).grade===grade));
+  const seriesModels = ARCHIVE_MODELS.filter(model=>model.tier===tier && (grade==='all'||model.grade===grade));
   return <section className="padel-panel rounded-xl p-3 flex flex-col gap-3" data-testid="archive-locker">
-    <h2 className="font-bold">{t('Equipment', 'Экипировка')}</h2>
+    {careerView!=='collection' && <><h2 className="font-bold">{t('Equipment', 'Экипировка')}</h2>
     <ul className="grid grid-cols-2 gap-2">
       {ARCHIVE_SLOTS.map(slot => {
         const id = archive.equipped[slot];
@@ -81,16 +84,22 @@ export function ArchiveLocker({ state, action, active, t, experience }: PanelPro
           <p>{id ? stable ? modelName(t,id,true) : localize(t, grades[archiveModel(id).grade]) + ' · ' + tierLabel(t, archiveModel(id).tier) : t('Starter kit', 'Стартовый комплект')}</p>
         </li>;
       })}
-    </ul>
+    </ul></>}
+    {careerView!=='gear' && <>
     <h3 className="font-semibold">{t('Collection', 'Коллекция')} · {archive.owned.length}{stable && ' / '+ARCHIVE_MODELS.length}</h3>
-    {experience && <div className="grid grid-cols-2 gap-2" data-testid="archive-series-progress">{ARCHIVE_TIERS.map(value => <button key={value} type="button" className={control+' text-left break-words'} aria-pressed={tier===value} onClick={()=>setTier(value)}>{localize(t,series[value])} · {archive.owned.filter(id=>archiveModel(id).tier===value).length}/{ARCHIVE_MODELS.filter(model=>model.tier===value).length}</button>)}</div>}
+    {experience && <div className="grid grid-cols-2 gap-2" data-testid="archive-series-progress">{ARCHIVE_TIERS.map(value => <button key={value} type="button" className={control+' text-left break-words'} aria-pressed={tier===value} onClick={()=>{setTier(value);setGrade('all');}}>{localize(t,series[value])} · {archive.owned.filter(id=>archiveModel(id).tier===value).length}/{ARCHIVE_MODELS.filter(model=>model.tier===value).length}</button>)}</div>}
     <label>
       <span className="sr-only">{t('Collection tier', 'Уровень предметов коллекции')}</span>
-      <select className={control} value={tier} onChange={e => setTier(Number(e.target.value) as ArchiveTier | 0)}>
+      <select className={control} value={tier} onChange={e => {setTier(Number(e.target.value) as ArchiveTier | 0);setGrade('all');}}>
         <option value={0}>{t('All tiers', 'Все уровни')}</option>
         {ARCHIVE_TIERS.map(value => <option key={value} value={value}>{tierLabel(t, value)}</option>)}
       </select>
     </label>
+    {careerView==='collection' && tier!==0 && <section className="padel-inset rounded-lg p-2 flex flex-col gap-2" data-testid="archive-six-piece-series">
+      <h3 className="font-semibold">{localize(t,series[tier])} · {t('Six-piece series','Серии из 6 предметов')}</h3>
+      <div className="grid grid-cols-2 gap-1">{ARCHIVE_GRADES.filter(g=>ARCHIVE_MODELS.some(m=>m.tier===tier&&m.grade===g)).map(g=>{const models=ARCHIVE_MODELS.filter(m=>m.tier===tier&&m.grade===g);const owned=models.filter(m=>archive.owned.includes(m.id)).length;return <button type="button" key={g} className={control+' text-left break-words'} aria-pressed={grade===g} onClick={()=>setGrade(grade===g?'all':g)}>{localize(t,grades[g])} · {owned}/{models.length}{owned===models.length?' ✓':''}</button>})}</div>
+      {grade!=='all' && <ul className="grid grid-cols-2 gap-1 text-xs" aria-label={t('Series checklist','Состав серии')}>{seriesModels.map(m=><li key={m.id}>{archive.owned.includes(m.id)?'✓ ':'○ '}{localize(t,slots[m.slot])} · {archive.owned.includes(m.id)?t('Owned','Есть'):t('Missing','Нет')}</li>)}</ul>}
+    </section>}
     {state.draft && <p>{t('Finish the saved set to change equipment.', 'Завершите сохранённый сет, чтобы сменить экипировку.')}</p>}
     {filtered.length === 0 && <p>{t('No models collected here yet.', 'Здесь пока нет предметов коллекции.')}</p>}
     <ul className="flex flex-col gap-2">
@@ -114,7 +123,7 @@ export function ArchiveLocker({ state, action, active, t, experience }: PanelPro
           </>}
         </li>;
       })}
-    </ul>
+    </ul></>}
   </section>;
 }
 

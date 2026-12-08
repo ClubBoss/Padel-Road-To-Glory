@@ -14,7 +14,7 @@ jobs:
         with:
           bun-version: '1.4.5'
       - run: git rev-parse HEAD && bun install --frozen-lockfile
-      - run: bun run typecheck && bun run lint && bun run test && bun run balance:sim && bun run build
+      - run: bun run typecheck && bun run lint && PADEL_COMPLETE_VIEW=1 bun run test && bun run balance:sim && bun run build
       - name: Browser
         run: |
           npm install --prefix "$RUNNER_TEMP/padel-browser" --no-save --no-package-lock playwright@1.51.1
@@ -31,6 +31,8 @@ jobs:
           curl -fsS "$SMOKE_URL" > /dev/null
           node_modules/.bin/tsx scripts/smoke-bplus-stable.mjs
           node_modules/.bin/tsx scripts/smoke-bplus-refinement.mjs
+          BPLUS_CAREER=1 node_modules/.bin/tsx scripts/smoke-bplus-refinement.mjs
+          node_modules/.bin/tsx scripts/smoke-bplus-career.mjs
       - uses: actions/upload-artifact@v4
         with:
           name: padel-bplus-refinement-private-web

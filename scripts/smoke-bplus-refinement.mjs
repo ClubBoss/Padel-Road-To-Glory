@@ -9,7 +9,10 @@ import {startHomeProgram} from '../src/experimental/v10c/development';
 import {serializeDelta,deserializeDelta} from '../src/experimental/w19/deltaStorage';
 const {chromium}=createRequire(resolve(process.env.PADEL_BROWSER_ROOT??'.','package.json'))('playwright');
 const root=process.env.SMOKE_URL??'http://127.0.0.1:4789';
-const out='docs/evidence/bplus-player-experience/browser';mkdirSync(out,{recursive:true});
+const career=process.env.BPLUS_CAREER==='1';
+const candidate=career?'bplus-sport-career-consolidation':'bplus-sport-refinement';
+const routeQuery='?sportfirst='+candidate;
+const out=career?'docs/evidence/bplus-player-experience/career-regression':'docs/evidence/bplus-player-experience/browser';mkdirSync(out,{recursive:true});
 const seed=1796700000800, axes=['power','agility','control'];
 const legacyKey=careerVariant('?sportfirst=9').key,legacy=serializeDelta(createSportFirst(seed,true,true,'causal_v4'));
 const checkpointKeys=['sport','focus'].map(m=>[careerVariant('?sportfirst=bplus-'+m).key,serializeDelta(createArchiveCareer(seed,m))]);
@@ -28,7 +31,7 @@ function earned(mode){let s=createArchiveCareer(seed,mode);for(let i=0;i<64;i++)
 }throw Error('No affordable native checkpoint');}
 try{
  for(const [mode,width,ru,large] of [['sport-stable',393,false,false],['sport-stable',320,true,true]]){
-  const route='?sportfirst=bplus-sport-refinement'+(ru?'&lang=ru':''),key=careerVariant(route).key;
+  const route=routeQuery+(ru?'&lang=ru':''),key=careerVariant(route).key;
   const s=earned(mode), raw=serializeDelta(s);assert.ok(deserializeDelta(raw));
   const ctx=await b.newContext({viewport:{width,height:852},isMobile:true,hasTouch:true,reducedMotion:'reduce',deviceScaleFactor:1});
   await ctx.tracing.start({screenshots:true,snapshots:true,sources:false});
@@ -48,8 +51,9 @@ try{
   const rect=await reveal.boundingBox();assert.ok(rect&&rect.y>=0&&rect.y+rect.height<=852,'purchased identity outside viewport');
   await p.screenshot({path:out+'/'+mode+(ru?'-ru':'-en')+'-reward-viewport.png',animations:'disabled'});
   let equip=p.getByTestId('archive-direct-equip');
+  if(career){const draw=bought.archive.cases.at(-1).draws[0];assert.equal(draw.duplicate,false);assert.equal(await equip.count(),1);}
   if(!(await equip.count())){await nav(p,ru?'Спортсмен':'Athlete');await p.getByTestId('archive-locker').waitFor();equip=p.getByTestId('archive-locker').getByRole('button',{name:ru?/^Экипировать /:/^Equip /}).first();}
-  await equip.click();const equipped=await wait(p,key,x=>Object.keys(x.archive.equipped).length>0);if(!(await p.getByTestId('archive-locker').count()))await nav(p,ru?'Спортсмен':'Athlete');await p.getByTestId('archive-series-progress').waitFor();await snap(p,mode+(ru?'-ru':'-en')+'-collection');await overflow(p);
+  await equip.click();const equipped=await wait(p,key,x=>Object.keys(x.archive.equipped).length>0);if(career){const id=bought.archive.cases.at(-1).draws[0].id;assert.ok(Object.values(equipped.archive.equipped).includes(id));}if(!(await p.getByTestId('archive-locker').count()))await nav(p,ru?'Спортсмен':'Athlete');if(career)await p.getByTestId('athlete-view-collection').click();await p.getByTestId('archive-series-progress').waitFor();await snap(p,mode+(ru?'-ru':'-en')+'-collection');await overflow(p);
   await p.reload();const restored=await wait(p,key,x=>x.archive.revision===equipped.archive.revision);assert.deepEqual(restored.archive,equipped.archive);
   assert.equal(await p.evaluate(k=>localStorage.getItem(k),legacyKey),legacy);for(const [k,v] of checkpointKeys)assert.equal(await p.evaluate(k=>localStorage.getItem(k),k),v);
   await nav(p,ru?'Дом':'Home');await p.getByTestId('v10e-home-play').click();await p.getByTestId('rally-court').waitFor();await overflow(p);await snap(p,mode+(ru?'-ru':'-en')+'-court');
@@ -65,12 +69,12 @@ try{
  }
  // Concurrent same-revision purchases, same origin and real shared storage.
  {
-  const key=careerVariant('?sportfirst=bplus-sport-refinement').key,s=earned('sport-stable'),raw=serializeDelta(s);
+  const key=careerVariant(routeQuery).key,s=earned('sport-stable'),raw=serializeDelta(s);
   const ctx=await b.newContext({viewport:{width:393,height:852},reducedMotion:'reduce'});
   await ctx.addInitScript(({key,raw})=>{if(!localStorage.getItem(key))localStorage.setItem(key,raw);},{key,raw});
   const pages=await Promise.all([ctx.newPage(),ctx.newPage()]);
   const buttons=[];
-  for(const p of pages){p.on('pageerror',e=>errors.push(e.message));await p.clock.setFixedTime(new Date(s.clockMs));await p.goto(root+'/delta/?sportfirst=bplus-sport-refinement');await nav(p,'Shop');
+  for(const p of pages){p.on('pageerror',e=>errors.push(e.message));await p.clock.setFixedTime(new Date(s.clockMs));await p.goto(root+'/delta/'+routeQuery);await nav(p,'Shop');
    const first=p.locator('[data-testid=archive-shop] details').first();if(!(await first.evaluate(e=>e.open)))await first.locator('summary').click();
    const button=first.getByRole('button',{name:'Buy & open Sport',exact:true});assert.ok(await button.isEnabled());buttons.push(button);}
   const old=await get(pages[0],key);
@@ -83,12 +87,12 @@ try{
  }
  // Two tabs resolving the same persisted encounter: exactly one settlement.
  {
-  const s=earned('sport-stable'),key=careerVariant('?sportfirst=bplus-sport-refinement').key;
+  const s=earned('sport-stable'),key=careerVariant(routeQuery).key;
   const draft=prepareDeltaMatch(s,canPlayChampion(s),'balanced'),raw=serializeDelta(draft);
   const ctx=await b.newContext({viewport:{width:393,height:852},reducedMotion:'reduce'});
   await ctx.addInitScript(({key,raw})=>{if(!localStorage.getItem(key))localStorage.setItem(key,raw);},{key,raw});
   const pages=await Promise.all([ctx.newPage(),ctx.newPage()]);
-  for(const p of pages){p.on('pageerror',e=>errors.push(e.message));await p.clock.setFixedTime(new Date(s.clockMs));await p.goto(root+'/delta/?sportfirst=bplus-sport-refinement');await p.getByTestId('rally-court').waitFor();}
+  for(const p of pages){p.on('pageerror',e=>errors.push(e.message));await p.clock.setFixedTime(new Date(s.clockMs));await p.goto(root+'/delta/'+routeQuery);await p.getByTestId('rally-court').waitFor();}
   await Promise.allSettled(pages.map(p=>p.getByRole('button',{name:'See result',exact:true}).click({timeout:3000})));
   const after=await wait(pages[0],key,x=>x.matchSeq===s.matchSeq+1&&!x.draft);
   const expected=settleDeltaMatch(lockDeltaTactic(draft,'balanced'),'balanced');
@@ -99,8 +103,8 @@ try{
  }
  // Clean, unseeded browser boot (not the earned checkpoint smoke).
  const ctx=await b.newContext({viewport:{width:393,height:852},isMobile:true,hasTouch:true,reducedMotion:'reduce'});
- const p=await ctx.newPage();p.on('pageerror',e=>errors.push(e.message));const key=careerVariant('?sportfirst=bplus-sport-refinement').key;
- await p.goto(root+'/delta/?sportfirst=bplus-sport-refinement');const fresh=await wait(p,key,s=>s.matchSeq===0);assert.equal(fresh.archive.ppHalf,0);
+ const p=await ctx.newPage();p.on('pageerror',e=>errors.push(e.message));const key=careerVariant(routeQuery).key;
+ await p.goto(root+'/delta/'+routeQuery);const fresh=await wait(p,key,s=>s.matchSeq===0);assert.equal(fresh.archive.ppHalf,0);
  await p.getByTestId('v10e-home-play').click();await p.getByTestId('rally-court').waitFor();
  await p.getByRole('button',{name:'See result',exact:true}).click();const first=await wait(p,key,s=>s.matchSeq===1&&!s.draft);
  await snap(p,'fresh-first-set');results.push({fresh:true,firstSet:first.matchSeq,winner:first.last.match.winner});await ctx.close();
@@ -114,11 +118,11 @@ try{
    if(scenario==='win'?m.winner==='player_pair':m.winner==='opponent_pair'&&(scenario==='close'?gp>=3&&go-gp<=1:go-gp>=3)){s=q;break;}
   }
   assert.ok(s,scenario);
-  const key=careerVariant('?sportfirst=bplus-sport-refinement').key,raw=serializeDelta(s);
+  const key=careerVariant(routeQuery).key,raw=serializeDelta(s);
   const ctx=await b.newContext({viewport:{width:393,height:852},isMobile:true,hasTouch:true,reducedMotion:'reduce'});
   await ctx.addInitScript(({key,raw})=>{if(!localStorage.getItem(key))localStorage.setItem(key,raw);},{key,raw});
   const p=await ctx.newPage();p.setDefaultTimeout(12000);p.on('pageerror',e=>errors.push(e.message));await p.clock.setFixedTime(new Date(s.clockMs));
-  await p.goto(root+'/delta/?sportfirst=bplus-sport-refinement');
+  await p.goto(root+'/delta/'+routeQuery);
   await p.getByTestId('v10e-home-play').click();await p.getByTestId('rally-court').waitFor();
   await p.getByRole('button',{name:'See result',exact:true}).click();
   const first=await wait(p,key,q=>q.matchSeq===1&&!q.draft);await snap(p,'journey-'+scenario+'-result');await overflow(p);
