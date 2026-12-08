@@ -18,6 +18,7 @@ interface PanelProps {
   t: Translate;
   experience?: boolean;
   careerView?: 'gear' | 'collection';
+  collectionAccessibility?: boolean;
 }
 const control = 'padel-control min-h-[44px] px-2';
 const slots = {
@@ -66,7 +67,15 @@ export function ArchiveReceipt({ receipt, t, state, onKit }: { receipt: ArchiveC
   </section>;
 }
 
-export function ArchiveLocker({ state, action, active, t, experience, careerView }: PanelProps) {
+// Presentation-only ownership projection; borrowed/equipped items never count independently.
+export function basicCollectionSlots(owned: readonly ArchiveCase['draws'][number]['id'][], tier: ArchiveTier) {
+  return ARCHIVE_SLOTS.filter(slot => owned.some(id => {
+    const item = archiveModel(id);
+    return item.tier === tier && item.slot === slot;
+  }));
+}
+
+export function ArchiveLocker({ state, action, active, t, experience, careerView, collectionAccessibility }: PanelProps) {
   const archive = state.archive!;
   const [tier, setTier] = useState<ArchiveTier | 0>(careerView ? archiveTier(state.cleared) : 0);
   const [grade,setGrade]=useState<typeof ARCHIVE_GRADES[number] | 'all'>('all');
@@ -87,7 +96,8 @@ export function ArchiveLocker({ state, action, active, t, experience, careerView
     </ul></>}
     {careerView!=='gear' && <>
     <h3 className="font-semibold">{t('Collection', 'Коллекция')} · {archive.owned.length}{stable && ' / '+ARCHIVE_MODELS.length}</h3>
-    {experience && <div className="grid grid-cols-2 gap-2" data-testid="archive-series-progress">{ARCHIVE_TIERS.map(value => <button key={value} type="button" className={control+' text-left break-words'} aria-pressed={tier===value} onClick={()=>{setTier(value);setGrade('all');}}>{localize(t,series[value])} · {archive.owned.filter(id=>archiveModel(id).tier===value).length}/{ARCHIVE_MODELS.filter(model=>model.tier===value).length}</button>)}</div>}
+    {collectionAccessibility && careerView==='collection' && <p className="text-sm">{t('Basic collections: own all 6 equipment slots in one tier, any rarity. No need to equip them.','Базовые коллекции: владейте предметами всех 6 слотов одного уровня, любой редкости. Экипировать их не нужно.')}</p>}
+    {experience && <div className="grid grid-cols-2 gap-2" data-testid="archive-series-progress">{ARCHIVE_TIERS.map(value => <button key={value} type="button" className={control+' text-left break-words'} aria-pressed={tier===value} onClick={()=>{setTier(value);setGrade('all');}}>{localize(t,series[value])} · {archive.owned.filter(id=>archiveModel(id).tier===value).length}/{ARCHIVE_MODELS.filter(model=>model.tier===value).length}{collectionAccessibility && careerView==='collection' && <span className="block text-xs" data-testid={'archive-basic-tier-'+value}>{t('Basic','Базовая')} · {basicCollectionSlots(archive.owned,value).length}/6{basicCollectionSlots(archive.owned,value).length===6?' ✓':''}</span>}</button>)}</div>}
     <label>
       <span className="sr-only">{t('Collection tier', 'Уровень предметов коллекции')}</span>
       <select className={control} value={tier} onChange={e => {setTier(Number(e.target.value) as ArchiveTier | 0);setGrade('all');}}>
@@ -95,8 +105,16 @@ export function ArchiveLocker({ state, action, active, t, experience, careerView
         {ARCHIVE_TIERS.map(value => <option key={value} value={value}>{tierLabel(t, value)}</option>)}
       </select>
     </label>
+    {collectionAccessibility && careerView==='collection' && tier!==0 && (() => {
+      const covered=basicCollectionSlots(archive.owned,tier);
+      return <section className="padel-inset rounded-lg p-2 flex flex-col gap-2" data-testid="archive-basic-collection">
+        <h3 className="font-semibold">{localize(t,series[tier])} · {t('Basic collection','Базовая коллекция')} · {covered.length}/6</h3>
+        {covered.length===6 && <p className="text-sm font-semibold" data-testid="archive-basic-complete">{t('Collection complete','Коллекция собрана')} ✓</p>}
+        <ul className="grid grid-cols-2 gap-1 text-xs" aria-label={t('Basic collection checklist','Состав базовой коллекции')}>{ARCHIVE_SLOTS.map(slot=><li key={slot} className="min-w-0 break-words" data-owned={covered.includes(slot)}>{covered.includes(slot)?'✓ ':'○ '}{localize(t,slots[slot])} · {covered.includes(slot)?t('Owned','Есть'):t('Missing','Нет')}</li>)}</ul>
+      </section>;
+    })()}
     {careerView==='collection' && tier!==0 && <section className="padel-inset rounded-lg p-2 flex flex-col gap-2" data-testid="archive-six-piece-series">
-      <h3 className="font-semibold">{localize(t,series[tier])} · {t('Six-piece series','Серии из 6 предметов')}</h3>
+      <h3 className="font-semibold">{localize(t,series[tier])} · {collectionAccessibility?t('Prestige series · exact rarity','Престижные серии · точная редкость'):t('Six-piece series','Серии из 6 предметов')}</h3>
       <div className="grid grid-cols-2 gap-1">{ARCHIVE_GRADES.filter(g=>ARCHIVE_MODELS.some(m=>m.tier===tier&&m.grade===g)).map(g=>{const models=ARCHIVE_MODELS.filter(m=>m.tier===tier&&m.grade===g);const owned=models.filter(m=>archive.owned.includes(m.id)).length;return <button type="button" key={g} className={control+' text-left break-words'} aria-pressed={grade===g} onClick={()=>setGrade(grade===g?'all':g)}>{localize(t,grades[g])} · {owned}/{models.length}{owned===models.length?' ✓':''}</button>})}</div>
       {grade!=='all' && <ul className="grid grid-cols-2 gap-1 text-xs" aria-label={t('Series checklist','Состав серии')}>{seriesModels.map(m=><li key={m.id}>{archive.owned.includes(m.id)?'✓ ':'○ '}{localize(t,slots[m.slot])} · {archive.owned.includes(m.id)?t('Owned','Есть'):t('Missing','Нет')}</li>)}</ul>}
     </section>}

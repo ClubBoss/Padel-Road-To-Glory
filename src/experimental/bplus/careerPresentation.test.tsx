@@ -3,8 +3,8 @@ import { mkdirSync, writeFileSync } from 'node:fs';
 import { renderToStaticMarkup } from 'react-dom/server';
 import { createArchiveCareer } from '../v10g/sportFirst';
 import { careerVariant } from '../v8c/variant';
-import { ARCHIVE_MODELS } from './archive';
-import { ArchiveLocker } from './ArchivePanels';
+import { ARCHIVE_MODELS, ARCHIVE_SLOTS } from './archive';
+import { ArchiveLocker, basicCollectionSlots } from './ArchivePanels';
 import { MasterclassResourceStrip } from '../w19/visual/MasterclassHud';
 
 describe('B+ career presentation', () => {
@@ -19,6 +19,41 @@ describe('B+ career presentation', () => {
     expect(old.archiveCareer).toBe(false);
     expect(v.languageHref(false)).toContain('sportfirst=bplus-sport-career-consolidation');
     expect(v.languageHref(true)).toContain('sportfirst=bplus-sport-career-consolidation');
+  });
+  it('isolates accessibility while preserving consolidation mode and locale', () => {
+    const v=careerVariant('?sportfirst=bplus-sport-collection-accessibility');
+    const old=careerVariant('?sportfirst=bplus-sport-career-consolidation');
+    expect(v.collectionAccessibility).toBe(true);
+    expect(old.collectionAccessibility).toBe(false);
+    expect(v.archiveMode).toBe(old.archiveMode);
+    expect(v.archiveCareer).toBe(true);
+    expect(v.key).not.toBe(old.key);
+    for(const russian of [true,false]) {
+      const href=v.languageHref(russian);
+      expect(href).toContain('sportfirst=bplus-sport-collection-accessibility');
+      expect(careerVariant(href.split('?')[1]!).key).toBe(v.key);
+    }
+  });
+  it('counts same-tier distinct owned slots across rarities, never other tiers or equipped-only', () => {
+    const ids=ARCHIVE_SLOTS.map((slot,i)=>ARCHIVE_MODELS.find(m=>m.tier===1&&m.slot===slot&&m.grade===(i%2?'rare':'common'))!.id);
+    const other=ARCHIVE_MODELS.find(m=>m.tier===2&&m.slot===ARCHIVE_SLOTS[5])!.id;
+    expect(basicCollectionSlots([...ids.slice(0,5),other,ids[0]!],1)).toHaveLength(5);
+    expect(basicCollectionSlots(ids,1)).toEqual(ARCHIVE_SLOTS);
+    expect(basicCollectionSlots(ids,2)).toHaveLength(0);
+    const fresh=createArchiveCareer(1796700000800,'sport-stable');
+    const state={...fresh,archive:{...fresh.archive!,owned:ids}};
+    const before=JSON.stringify(state);
+    const props={state,active:true,t:(en:string)=>en,action:async()=>{},experience:true,collectionAccessibility:true};
+    const collection=renderToStaticMarkup(<ArchiveLocker {...props} careerView="collection"/>);
+    expect(collection).toContain('archive-basic-complete');
+    expect(collection).toContain('Prestige series');
+    expect(collection).toContain('Common · 3/6');
+    expect(collection).toContain('Rare · 3/6');
+    expect(collection).not.toContain('Epic · 6/6');
+    expect(renderToStaticMarkup(<ArchiveLocker {...props} careerView="gear"/>)).not.toContain('archive-basic-collection');
+    expect(renderToStaticMarkup(<ArchiveLocker {...props} collectionAccessibility={false} careerView="collection"/>)).not.toContain('archive-basic-collection');
+    expect(renderToStaticMarkup(<ArchiveLocker {...props} t={(_en,ru)=>ru} careerView="collection"/>)).toContain('Коллекция собрана');
+    expect(JSON.stringify(state)).toBe(before);
   });
   it('renders a complete 84-model presentation-only fixture without exposing a catalogue in Gear', () => {
     const fresh=createArchiveCareer(1796700000800,'sport-stable');
