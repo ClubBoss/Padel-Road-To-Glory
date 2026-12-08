@@ -21,7 +21,7 @@ export const PR40_KEY = 'padel_road_to_glory_experiment_living_home_v1_guided_qu
 export function careerVariant(search: string) {
   const p = new URLSearchParams(search);
   const route = p.get('sportfirst');
-  const archiveMode: ArchiveMode | undefined = route === 'bplus-sport' ? 'sport' : route === 'bplus-focus' ? 'focus' : undefined;
+  const archiveMode: ArchiveMode | undefined = route === 'bplus-sport' ? 'sport' : route === 'bplus-focus' ? 'focus' : route === 'bplus-sport-stable' ? 'sport-stable' : undefined;
   const refinement=Boolean(archiveMode)||route==='9';
   const consolidation=refinement||p.get('sportfirst')==='8';
   const rpg=consolidation||p.get('sportfirst')==='7';

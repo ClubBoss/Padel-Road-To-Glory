@@ -1,9 +1,9 @@
 import {describe,it,expect} from 'vitest';
 import {createArchiveCareer} from '../v10g/sportFirst';
-import {advanceDelta,canPlayChampion,prepareDeltaMatch,lockDeltaTactic,settleDeltaMatch,improveDeltaAxis,effectiveAxes} from '../w19/deltaEngine';
+import {advanceDelta,deltaFrontier,canPlayChampion,prepareDeltaMatch,lockDeltaTactic,settleDeltaMatch,improveDeltaAxis,effectiveAxes} from '../w19/deltaEngine';
 import {startHomeProgram} from '../v10c/development';
 import {serializeDelta,deserializeDelta} from '../w19/deltaStorage';
-import {archivePrice,archiveTier,archiveTarget,archivePurchaseAllowed,buyArchiveCase,equipArchiveModel,archiveModel,validArchive} from './archive';
+import {archivePrice,archiveTier,archiveTarget,archivePurchaseAllowed,buyArchiveCase,equipArchiveModel,archiveModel,validArchive,ARCHIVE_MODELS} from './archive';
 import {careerVariant} from '../v8c/variant';
 import type {DeltaState} from '../w19/deltaEngine';
 
@@ -84,5 +84,72 @@ describe('B+ experimental archive integrity',()=>{
   const x={...witness!,cleared:1};
   expect(archivePurchaseAllowed(x,2,focus,x.archive!.revision)).toBe(true);
   expect(x.archive!.focus[archiveTarget(2,'racket')]).toBeUndefined();
+ });
+});
+
+describe('Sport stability isolated eligibility and recovery',()=>{
+ it('keeps checkpoint namespaces distinct and replays stable mixed-tier accounting',()=>{
+  expect(new Set(['9','bplus-sport','bplus-focus','bplus-sport-stable'].map(x=>careerVariant('?sportfirst='+x).key)).size).toBe(4);
+  let s=createArchiveCareer(1796700000800,'sport-stable'), half=0;
+  for(let i=0;i<96&&s.cleared<4;i++){
+   const before=s; s=play(s);
+   expect(s.matchSeq).toBe(before.matchSeq+1);
+   if(s.last!.archiveReward==='career')half+=archiveTier(before.cleared);
+   expect(s.archive!.ppHalf+s.archive!.carryHalf).toBe(s.archive!.cases.reduce((a,c)=>a+c.ppHalf,0)+half);
+   expect(deserializeDelta(serializeDelta(s))).not.toBeNull();
+   expect(settleDeltaMatch(s,'balanced')).toBe(s);
+  }
+  expect(s.cleared).toBe(4);
+  expect(deserializeDelta(serializeDelta({...s,archive:{...s.archive!,eligibleSets:s.archive!.eligibleSets!+1}}))).toBeNull();
+  const rev=s.archive!.revision;
+  const b=buyArchiveCase(s,1,sport,rev);
+  expect(b.archive!.ppHalf).toBe(s.archive!.ppHalf-24);
+  expect(buyArchiveCase(b,1,sport,rev)).toBe(b);
+  expect(deserializeDelta(serializeDelta(b))).not.toBeNull();
+ });
+ it('never pays repeat PP for a beaten ordinary rival after qualification',()=>{
+  let s=createArchiveCareer(1796700000800,'sport-stable');
+  const rival=deltaFrontier(s).ordinaryRivals[0]!;
+  const settle=(v:DeltaState)=>settleDeltaMatch(lockDeltaTactic(prepareDeltaMatch(v,false,'balanced',undefined,false,rival.name),'balanced'),'balanced');
+  for(let i=0;i<64&&!canPlayChampion(s);i++)s=settle(s);
+  expect(canPlayChampion(s)).toBe(true);
+  const pp=s.archive!.ppHalf,eligible=s.archive!.eligibleSets;
+  for(let i=0;i<16;i++){
+   s=settle(s);
+   expect(s.last!.archiveReward).not.toBe('career');
+   expect(s.last!.cashCents).toBeGreaterThan(0);
+   expect(s.last!.xp).toBeGreaterThan(0);
+   expect(deserializeDelta(serializeDelta(s))).not.toBeNull();
+  }
+  expect(s.archive!.ppHalf).toBe(pp);
+  expect(s.archive!.eligibleSets).toBe(eligible);
+ });
+ it('zero-cash/XP/PP fixture can enter native sport and recover without purchases',()=>{
+  // A deliberately depleted but ledger-consistent save; no claim of a naturally reached zero balance.
+  const q=createArchiveCareer(1796700000800,'sport-stable');
+  const e=q.athlete.economy;
+  let s={...q,xp:0,athlete:{...q.athlete,economy:{...e,cashCents:0,lifetimeSpentCents:e.lifetimeEarnedCents}}};
+  expect(deserializeDelta(serializeDelta(s))).not.toBeNull();
+  expect(buyArchiveCase(s,1,sport,0)).toBe(s);
+  s=settleDeltaMatch(lockDeltaTactic(prepareDeltaMatch(s,false,'balanced'),'balanced'),'balanced');
+  expect(s.matchSeq).toBe(1);
+  expect(s.athlete.economy.cashCents).toBeGreaterThan(0);
+  expect(s.xp).toBeGreaterThan(0);
+  expect(deserializeDelta(serializeDelta(s))).not.toBeNull();
+ });
+ it('exhausted current tier: every purchase consumes PP and preserves ownership',()=>{
+  // Synthetic funded fixture isolates exhaustion; not a native save validation claim.
+  let s=createArchiveCareer(1796700000800,'sport-stable');
+  const owned=ARCHIVE_MODELS.map(m=>m.id);
+  s={...s,cleared:4,archive:{...s.archive!,owned,ppHalf:9600}};
+  for(let i=0;i<100;i++){
+   const before=s; s=buyArchiveCase(s,4,sport,s.archive!.revision);
+   expect(s.archive!.ppHalf).toBe(before.archive!.ppHalf-96);
+   expect(s.archive!.owned).toEqual(owned);
+   expect(s.archive!.cases.at(-1)!.draws.every(d=>d.duplicate)).toBe(true);
+   expect(s.archive!.cases.at(-1)!.cashCents).toBeGreaterThan(0);
+  }
+  expect(s.archive!.ppHalf).toBe(0);
+  expect(buyArchiveCase(s,4,sport,s.archive!.revision)).toBe(s);
  });
 });
