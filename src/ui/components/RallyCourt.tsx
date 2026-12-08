@@ -1,6 +1,7 @@
 import type { RacketSpecs } from '../../core/types';
 import { useEffect, useMemo, useRef, type CSSProperties } from 'react';
 import type { CompetitionTier } from '../../core/match/competitionLadder';
+import type { NetStep } from '../../core/match/netRally';
 import type { MatchScoreEvent } from '../../core/match/contracts';
 import {
   oppositePair,
@@ -122,7 +123,14 @@ export interface RallyFlightGeometry {
   apex: number;
 }
 
-export function rallyFlight(stroke: RallyStroke, nextStroke?: RallyStroke): RallyFlightGeometry {
+// Presentation uses only the recorded shot and nonterminal ball state.
+export function recordedLobDepth(stroke: RallyStroke | undefined, transition: NetStep | undefined): 'deep' | 'short' | undefined {
+  if (!stroke || !transition || stroke.shot !== 'lob' || transition.action !== 'lob' || stroke.pair !== transition.actor || transition.terminal) return;
+  if (transition.roll.success && transition.after.ball === 'deep_lob' && stroke.to.endsWith('back')) return 'deep';
+  if (!transition.roll.success && transition.after.ball === 'high' && stroke.to.endsWith('net')) return 'short';
+}
+
+export function rallyFlight(stroke: RallyStroke, nextStroke?: RallyStroke, lobDepth?: 'deep' | 'short'): RallyFlightGeometry {
   const targetPair = oppositePair(stroke.pair);
   const fromFeet = spot(stroke.pair, stroke.from);
   const toFeet = spot(targetPair, stroke.to);
@@ -133,8 +141,10 @@ export function rallyFlight(stroke: RallyStroke, nextStroke?: RallyStroke): Rall
     x: fromFeet.x + face * 15 * scale,
     y: fromFeet.y - (contactHeight[pose] ?? 22) * scale,
   };
-  const to = { x: toFeet.x, y: toFeet.y - 16 };
-  const apex = apexByShot[stroke.shot] ?? 20;
+  const overheadContact = lobDepth === 'short' && nextStroke?.pair === targetPair && nextStroke.from === stroke.to && (nextStroke.shot === 'smash' || nextStroke.shot === 'bandeja');
+  const receiveScale = targetPair === 'player_pair' ? 1.05 : .85;
+  const to = overheadContact ? { x: toFeet.x + (stroke.to.startsWith('left') ? 1 : -1) * 15 * receiveScale, y: toFeet.y - 40 * receiveScale } : { x: toFeet.x, y: toFeet.y - 16 };
+  const apex = lobDepth === 'deep' ? 86 : lobDepth === 'short' ? 46 : apexByShot[stroke.shot] ?? 20;
   const meetsGlass =
     nextStroke?.shot === 'glass_return' &&
     nextStroke.pair === targetPair &&
@@ -301,6 +311,8 @@ export function RallyCourt({
   heroEquipment,
   productClub,
   netPossession,
+  netTransition,
+  consolidatedPresentation = false,
 }: {
   stroke?: RallyStroke;
   nextStroke?: RallyStroke;
@@ -327,12 +339,15 @@ export function RallyCourt({
   deltaPresentation?: boolean;
   productClub?: number;
   netPossession?: RallyPair|'neutral';
-  heroEquipment?: {racketStyle?: RacketSpecs['visualStyle']; championShirt?: boolean};
+  netTransition?: NetStep;
+  consolidatedPresentation?: boolean;
+  heroEquipment?: {racketStyle?: RacketSpecs['visualStyle']; championShirt?: boolean; kitColors?: {shirt:string;shoes:string;wrist:string;grip:string}};
 }) {
   const Frame = deltaPresentation ? MasterclassAthlete : AthleteFrame;
   const venue = tier === 'champion' ? 'arena' : tier === 'regional' ? 'coastal' : 'municipal';
   const targetPair = stroke?.pair === 'player_pair' ? 'opponent_pair' : 'player_pair';
-  const path = useMemo(() => stroke && rallyFlight(stroke, nextStroke), [stroke,nextStroke]);
+  const lobDepth = consolidatedPresentation ? recordedLobDepth(stroke, netTransition) : undefined;
+  const path = useMemo(() => stroke && rallyFlight(stroke, nextStroke, lobDepth), [stroke,nextStroke,lobDepth]);
   const animate = Boolean(stroke && moving && !reducedMotion);
   const key = point + ':' + step;
   const durMs = strokeDurationMs(stroke, nextStroke, speed);
@@ -507,7 +522,8 @@ export function RallyCourt({
         if (deltaPresentation) {
           const previousZone = previousStroke?.pair === pair ? previousStroke.from : previousStroke && oppositePair(previousStroke.pair) === pair ? previousStroke.to : undefined;
           const previousDepth = previousZone?.endsWith('net') ? 'net' : 'back';
-          const supportDepth = netPossession&&netPossession!=='neutral'?netPossession===pair?'net':'back':stroke?.shot === 'serve' && stroke.pair === pair ? 'net' : depth;
+          const after = consolidatedPresentation && netTransition && !netTransition.terminal ? netTransition.after.net : undefined;
+          const supportDepth = lobDepth === 'deep' && targetPair === pair ? 'back' : lobDepth === 'short' ? targetPair === pair ? 'net' : 'back' : after && after !== 'neutral' ? after === pair ? 'net' : 'back' : netPossession&&netPossession!=='neutral'?netPossession===pair?'net':'back':stroke?.shot === 'serve' && stroke.pair === pair ? 'net' : depth;
           const support = spot(pair, (side + '_' + supportDepth) as RallyZone);
           const prior = spot(pair, (side + '_' + previousDepth) as RallyZone);
           position.x = support.x + (side === 'left' ? 10 : -10);
@@ -535,7 +551,7 @@ export function RallyCourt({
   );
   actors.sort((a, b) => a.y - b.y);
 
-  const shotBadge = stroke ? formatShotBadge(stroke,locale) : null;
+  const shotBadge = stroke && !consolidatedPresentation ? formatShotBadge(stroke,locale) : null;
   const isPlayerHit = stroke?.pair === 'player_pair';
   const svgViewBox = compact ? '0 14 300 282' : '0 0 300 330';
 
@@ -554,6 +570,7 @@ export function RallyCourt({
       }
       data-testid={formation ? 'court-formation' : 'rally-court'}
       data-showcase={isShowcase ? 'true' : undefined}
+      data-lob-depth={lobDepth}
     >
       <defs>
         <linearGradient id="w17-floodlight-l" x1="0" y1="0" x2="0.4" y2="1">

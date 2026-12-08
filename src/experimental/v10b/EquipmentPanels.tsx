@@ -87,7 +87,7 @@ function Racket({ state, item, action, active, t, exchange = false, compact = fa
   </div>;
 }
 
-export function CaseCard({ state, action, active, t, entry, history = false }: PanelProps & { entry: EquipmentCase; history?: boolean }) {
+export function CaseCard({ state, action, active, t, entry, history = false, consolidatedPresentation = false }: PanelProps & { entry: EquipmentCase; history?: boolean; consolidatedPresentation?: boolean }) {
   const [animate, setAnimate] = useState(false);
   const [compare, setCompare] = useState(false);
   const receipt = entry.receipt;
@@ -135,6 +135,10 @@ export function CaseCard({ state, action, active, t, entry, history = false }: P
       <PoolDetails pool={entry.pool} t={t} permanent={permanent}/>
       {permanent&&entry.earnedTier!==undefined&&<p className="text-xs">{t('Duplicate compensation at this earning tier','Компенсация дубликата для этого уровня')}: {formatCashCents(Math.min(...CASE_POOLS[entry.pool].map(([id])=>duplicateCash(entry.earnedTier!,id))))}–{formatCashCents(Math.max(...CASE_POOLS[entry.pool].map(([id])=>duplicateCash(entry.earnedTier!,id))))} · {PP_CHANCE}% / +{PP_BONUS} PP</p>}
     </>}
+    {consolidatedPresentation && item && owned && !history && !receipt?.duplicate && <div className="v10b-buttons">
+      <button className={primary} disabled={!active || !!state.draft || state.equipment!.equipped===item} onClick={()=>void action(s=>equipFrame(s,item))}>{state.equipment!.equipped===item?t('Equipped','Экипировано'):t('Equip now','Экипировать сейчас')}</button>
+      <span className="text-xs">{t('Already stored in your collection','Уже сохранено в коллекции')}</span>
+    </div>}
     {item && owned && !history && <div>
       <button className={control} aria-expanded={compare} onClick={() => setCompare(value => !value)}>
         {compare ? t('Hide comparison','Скрыть сравнение') : t('Compare racket','Сравнить ракетку')} <ArrowRight size={15} aria-hidden="true"/>
@@ -153,7 +157,7 @@ export function EquipmentGoal({ state, t }: Pick<PanelProps, 'state' | 't'>) {
       : t('Your next qualifying win earns a racket case.','Следующая победа на пути к титулу принесёт кейс ракеток.')}</p>;
 }
 
-export function CaseInbox(props: PanelProps) {
+export function CaseInbox(props: PanelProps & {consolidatedPresentation?:boolean}) {
   const [revealed, setRevealed] = useState<string[]>([]);
   const cases = props.state.equipment!.cases;
   const visibleCases = cases.filter(entry => !entry.receipt || revealed.includes(entry.id));

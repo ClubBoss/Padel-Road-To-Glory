@@ -21,3 +21,8 @@
 .kit-detail{display:flex;flex-direction:column;gap:6px;padding:8px;border-radius:9px;border:1px solid #78988f55;font-size:12px}
 .kit-detail>div:first-child{display:flex;flex-direction:column;gap:2px}.kit-detail small{font-size:11px}.kit-detail button{min-height:44px}
 .kit-source{opacity:.85}
+
+.kit-compare-sheet{position:fixed;inset:auto 0 0;margin:0 auto;width:min(100%,460px);max-width:100%;max-height:82dvh;overflow:auto;background:#172e38;color:#e7f0ed;border:1px solid #4f7277;border-radius:20px 20px 0 0;padding:16px 16px max(20px,env(safe-area-inset-bottom));box-shadow:0 -12px 40px #0008}
+.kit-compare-sheet::backdrop{background:#071419b3}
+.kit-sheet-head{display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:12px}
+.kit-sheet-head button{min-height:44px}
