@@ -49,12 +49,32 @@ try{
   await p.reload();const restored=await wait(p,key,x=>x.archive.revision===equipped.archive.revision);assert.deepEqual(restored.archive,equipped.archive);
   assert.equal(await p.evaluate(k=>localStorage.getItem(k),legacyKey),legacy);
   await nav(p,ru?'Дом':'Home');await p.getByTestId('v10e-home-play').click();await p.getByTestId('rally-court').waitFor();await overflow(p);await snap(p,mode+'-court');
+  const frozen=await wait(p,key,x=>Boolean(x.draft)); await p.reload(); await p.getByTestId('rally-court').waitFor();
+  const resumed=await wait(p,key,x=>Boolean(x.draft));assert.deepEqual(resumed.draft,frozen.draft);assert.deepEqual(resumed.archive,frozen.archive);
   await p.getByRole('button',{name:ru?'Показать итог':'See result',exact:true}).click();
   const played=await wait(p,key,x=>x.matchSeq===s.matchSeq+1&&!x.draft);assert.ok(played.last.archiveLoadout);
   await snap(p,mode+'-settled');await p.reload();assert.equal((await wait(p,key,x=>x.matchSeq===played.matchSeq)).archive.cases.length,played.archive.cases.length);
   assert.equal(await p.evaluate(k=>localStorage.getItem(k),legacyKey),legacy);
   results.push({mode,width,ru,large,checkpointSeq:s.matchSeq,purchased:price,equipped:Object.keys(equipped.archive.equipped),reloaded:true,nativeSet:played.matchSeq,legacyUnchanged:true});
   await ctx.tracing.stop({path:out+'/'+mode+'-trace.zip'});await ctx.close();
+ }
+ // Concurrent same-revision purchases, same origin and real shared storage.
+ {
+  const key=careerVariant('?sportfirst=bplus-sport').key,s=earned('sport'),raw=serializeDelta(s);
+  const ctx=await b.newContext({viewport:{width:393,height:852},reducedMotion:'reduce'});
+  await ctx.addInitScript(({key,raw})=>{if(!localStorage.getItem(key))localStorage.setItem(key,raw);},{key,raw});
+  const pages=await Promise.all([ctx.newPage(),ctx.newPage()]);
+  const buttons=[];
+  for(const p of pages){p.on('pageerror',e=>errors.push(e.message));await p.clock.setFixedTime(new Date(s.clockMs));await p.goto(root+'/delta/?sportfirst=bplus-sport');await nav(p,'Shop');
+   const first=p.locator('[data-testid=archive-shop] details').first();if(!(await first.evaluate(e=>e.open)))await first.locator('summary').click();
+   const button=first.getByRole('button',{name:'Buy & open Sport',exact:true});assert.ok(await button.isEnabled());buttons.push(button);}
+  const old=await get(pages[0],key);
+  await Promise.allSettled(buttons.map(b=>b.click({timeout:3000})));
+  const after=await wait(pages[0],key,x=>x.archive.cases.length>=old.archive.cases.length+1);
+  await pages[0].waitForTimeout(500);
+  const final=await get(pages[0],key);assert.ok(final);assert.equal(final.archive.cases.length,old.archive.cases.length+1);
+  assert.equal(final.archive.ppHalf,old.archive.ppHalf-24);assert.equal(final.archive.revision,old.archive.revision+1);
+  assert.deepEqual(final.archive,after.archive);results.push({crossTab:true,attempts:2,settled:1,exactPP:true});await ctx.close();
  }
  // Clean, unseeded browser boot (not the earned checkpoint smoke).
  const ctx=await b.newContext({viewport:{width:393,height:852},isMobile:true,hasTouch:true,reducedMotion:'reduce'});

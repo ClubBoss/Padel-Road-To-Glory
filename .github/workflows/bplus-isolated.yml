@@ -16,7 +16,9 @@ jobs:
       - run: git rev-parse HEAD && bun install --frozen-lockfile
       - run: bun run typecheck && bun run lint && bun run test && bun run balance:sim && bun run build
       - name: Native matched careers
-        run: node_modules/.bin/tsx scripts/check-bplus-native.ts
+        run: |
+          node_modules/.bin/tsx scripts/check-bplus-native.ts
+          node_modules/.bin/tsx scripts/check-bplus-targeted.ts
       - name: Browser
         run: |
           npm install --prefix "$RUNNER_TEMP/padel-browser" --no-save --no-package-lock playwright@1.51.1

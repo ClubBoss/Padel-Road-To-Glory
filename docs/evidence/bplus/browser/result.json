@@ -29,6 +29,12 @@
       "legacyUnchanged": true
     },
     {
+      "crossTab": true,
+      "attempts": 2,
+      "settled": 1,
+      "exactPP": true
+    },
+    {
       "fresh": true,
       "firstSet": 1,
       "winner": "player_pair"
