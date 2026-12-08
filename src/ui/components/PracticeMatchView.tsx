@@ -36,7 +36,7 @@ import {
 } from '../../core/match/regionalCup';
 import type { MatchPlan, RallyStroke } from '../../core/match/rallyTrace';
 import type { ComebackPlaybook, RivalProfile } from '../../core/match/rivalProfiles';
-import { formatShotBadge, RallyCourt, rallyFlight, strokeDurationMs } from './RallyCourt';
+import { formatShotBadge, RallyCourt, rallyFlight, strokeDurationMs, recordedLobDepth } from './RallyCourt';
 import { RivalPairPortrait } from './RivalPairPortrait';
 
 const buttonStyle = 'min-h-[44px] rounded-xl px-3 py-2 text-xs font-bold padel-control';
@@ -169,6 +169,7 @@ export function PracticeMatchView({
   careerReplay,
   heroEquipment,
   productClub,
+  consolidatedPresentation = false,
 }: {
   match: PracticeMatch;
   locale?: 'en' | 'ru';
@@ -199,7 +200,8 @@ export function PracticeMatchView({
   resumedOpening?: boolean;
   careerReplay?: boolean;
   productClub?: number;
-  heroEquipment?: {racketStyle?: RacketSpecs['visualStyle']; championShirt?: boolean};
+  consolidatedPresentation?: boolean;
+  heroEquipment?: {racketStyle?: RacketSpecs['visualStyle']; championShirt?: boolean; kitColors?: {shirt:string;shoes:string;wrist:string;grip:string}};
 }) {
   const t = (en: string, ru: string) => locale === 'ru' ? ru : en;
   const planMeta = (plan: MatchPlan) => locale === 'ru' ? {...PLAN_META[plan], ...RU_PLAN_META[plan]} : PLAN_META[plan];
@@ -318,6 +320,11 @@ export function PracticeMatchView({
   const netClosing=netRecord?.closing;
   const netPosition=activeStroke?(step>=2?(netStep?.before.net??(netClosing&&step>=netClosing.strokeIndex?netClosing.before.net:undefined)):undefined):netClosing?.before.net??netStep?.before.net;
   const netName=(p:'player_pair'|'opponent_pair'|'neutral')=>p==='neutral'?t('Net contested','Борьба за сетку'):p==='player_pair'?t('Your pair at net','Ваша пара у сетки'):t('Rivals at net','Соперники у сетки');
+  const lastEvaluated = netRecord && (activeStroke ? [netRecord.setup, ...netRecord.steps].find(x => x.strokeIndex === step - 1) : netRecord.steps.at(-1));
+  const minorNames = {power:t('Contact timing','Тайминг удара'),control:t('Deep placement','Глубина удара'),agility:t('Recovery footwork','Работа ног в защите')};
+  const perkNames: Record<string,string> = {perk_net_poach:t('Net Poach Timing','Перехват у сетки'),perk_precision_lob:t('Precision Lob','Точный лоб'),perk_glass_retriever:t('Double-Glass Rescue','Спасение от двойного стекла')};
+  const talentCue = consolidatedPresentation && lastEvaluated?.actor==='player_pair' && (lastEvaluated.perk ? perkNames[lastEvaluated.perk.id] : lastEvaluated.minor ? minorNames[lastEvaluated.minor.axis] : undefined);
+  const notable = consolidatedPresentation && lastEvaluated && (lastEvaluated.action === 'smash' && lastEvaluated.terminal === lastEvaluated.actor && lastEvaluated.roll.success ? t('Smash winner!','Победный смэш!') : lastEvaluated.action === 'glass_return' && lastEvaluated.quality === 'excellent' ? t('Great save!','Отличное спасение!') : lastEvaluated.action === 'lob' && lastEvaluated.quality === 'excellent' && lastEvaluated.after.ball === 'deep_lob' ? t('Excellent lob!','Отличный лоб!') : null);
   const playedCue = useRef<string | undefined>(undefined);
 
   // Sync racket strike, glass rebound ping, and point win/loss tones to animation milestones
@@ -333,7 +340,8 @@ export function PracticeMatchView({
 
     const durMs = strokeDurationMs(activeStroke, nextStroke, speed);
     const contactDelay = holding ? 0 : Math.round(durMs * 0.22);
-    const flight = activeStroke ? rallyFlight(activeStroke, nextStroke) : undefined;
+    const depth = consolidatedPresentation ? recordedLobDepth(activeStroke,netStep || undefined) : undefined;
+    const flight = activeStroke ? rallyFlight(activeStroke, nextStroke,depth) : undefined;
 
     const timer = window.setTimeout(() => {
       if (document.hidden) return;
@@ -359,11 +367,15 @@ export function PracticeMatchView({
       }, glassDelay);
     }
 
+    const bounceTimer = !holding && depth==='deep' && flight?.glass && !reducedMotion ? window.setTimeout(()=>{
+      if(!document.hidden) soundFx.playTone('bounce');
+    },Math.round(durMs*.64)) : undefined;
     return () => {
       window.clearTimeout(timer);
       if (glassTimer !== undefined) window.clearTimeout(glassTimer);
+      if (bounceTimer !== undefined) window.clearTimeout(bounceTimer);
     };
-  }, [activeStroke, nextStroke, event, holding, playing, shown, speed, step]);
+  }, [activeStroke, nextStroke, event, holding, playing, shown, speed, step, consolidatedPresentation, netStep, reducedMotion]);
 
   const chooseTactic = async (choice: MatchPlan, jump = false) => {
     if (savingTactic) return;
@@ -768,6 +780,8 @@ export function PracticeMatchView({
           deltaPresentation={presentationTier !== undefined}
           heroEquipment={heroEquipment}
           netPossession={netPosition}
+          netTransition={consolidatedPresentation && activeStroke ? netStep : undefined}
+          consolidatedPresentation={consolidatedPresentation}
         />
 
         <div
@@ -778,9 +792,9 @@ export function PracticeMatchView({
             <span>
               {careerPlayback ? t('Points played','Сыграно очков') + ' ' + shown : t('Point','Очко') + ' ' + shown + '/' + match.events.length}
               {score.isTieBreak ? (locale === 'ru' ? ' · Тай-брейк' : ' · Tiebreak') : ''}
-              {activeStroke ? ` · ${locale === 'ru' ? 'Удар' : 'Shot'} ${step + 1}/${upcoming?.rally?.strokes.length}` : ''}
+              {activeStroke && !consolidatedPresentation ? ` · ${locale === 'ru' ? 'Удар' : 'Shot'} ${step + 1}/${upcoming?.rally?.strokes.length}` : ''}
             </span>
-            {activeStroke && (
+            {activeStroke && !consolidatedPresentation && (
               <span className="font-mono-nums text-[11px] font-bold text-[var(--padel-sand)]">
                 {formatShotBadge(activeStroke,locale)}
               </span>
@@ -811,35 +825,36 @@ export function PracticeMatchView({
 
           <p className="font-semibold text-sm mt-1.5 text-[#FFF4E4] leading-snug">
             {activeStroke
-              ? describeStrokeLine(activeStroke, leftName, rightName, rivalNames, locale)
-              : event ? (locale === 'ru' ? (event.winningPair === 'player_pair' ? 'Ваша пара взяла очко' : 'Очко соперников') : event.commentary) : t('Step up to the service line — ready to play.','Игроки готовы к подаче.')}
+              ? consolidatedPresentation ? null : describeStrokeLine(activeStroke, leftName, rightName, rivalNames, locale)
+              : event ? (locale === 'ru' || consolidatedPresentation ? (event.winningPair === 'player_pair' ? t('Your pair won the point','Ваша пара взяла очко') : t('Opponents won the point','Очко соперников')) : event.commentary) : t('Step up to the service line — ready to play.','Игроки готовы к подаче.')}
           </p>
-          {presentationTier && activeStroke && <p data-testid="delta-shot-route" className="text-xs text-[#a6e2ef] mt-1">
+          {!consolidatedPresentation && presentationTier && activeStroke && <p data-testid="delta-shot-route" className="text-xs text-[#a6e2ef] mt-1">
             {activeStroke.from.startsWith('left') === activeStroke.to.startsWith('left') ? (locale === 'ru' ? 'По линии' : 'Down the line') : (locale === 'ru' ? 'По диагонали' : 'Crosscourt')}
             {' · '}{activeStroke.to.endsWith('net') ? (locale === 'ru' ? 'К сетке' : 'Toward the net') : (locale === 'ru' ? 'В глубину' : 'Toward the back glass')}
           </p>}
-          {opening && (
+          {!consolidatedPresentation && opening && (
             <p data-testid="return-setup-live" className="text-xs text-[#C6BCB0] mt-0.5">
               {opening.quality === 'deep'
                 ? t('Deep return: receiving pair has more room.','Глубокий приём: у принимающей пары больше пространства.')
                 : t('Short return: serving pair has an opening.','Короткий приём: у подающих есть возможность атаковать.')}
             </p>
           )}
-          {reply && (
+          {!consolidatedPresentation && reply && (
             <p data-testid="opening-response-live" className="text-xs text-[#C6BCB0] mt-0.5">
               {reply.response === 'lob'
                 ? t('A defensive lob resets the exchange.','Защитная свеча возвращает равновесие.')
                 : t('The serving pair steps in for a volley.','Подающая пара выходит на воллей.')}
             </p>
           )}
-          {netRecord && netPosition && <p data-testid="causal-exchange-live" className="text-xs text-[#a6e2ef] mt-0.5">
+          {(notable || talentCue) && <p data-testid="consolidation-event-cue" className="text-xs font-bold text-[#a6e2ef]">{notable || talentCue}{notable && talentCue ? ' · '+talentCue : ''}</p>}
+          {!consolidatedPresentation && netRecord && netPosition && <p data-testid="causal-exchange-live" className="text-xs text-[#a6e2ef] mt-0.5">
             <span data-testid="net-possession-live">{netName(netPosition)}</span>
             {netStep&&!netStep.terminal&&netStep.before.net!==netStep.after.net?' · '+netName(netStep.after.net):''}
             {netStep?.quality==='scramble'?' · '+t('Saved under pressure','Спасение под давлением'):netStep?.action==='glass_return'&&netStep.roll.success?' · '+t('Glass recovery','Приём от стекла'):netStep?.action==='lob'&&netStep.roll.success?' · '+t('Deep lob','Глубокий лоб'):netStep?.action==='smash'?' · '+t('Overhead chance','Шанс для смеша'):''}
             {netStep?.minor?' · '+t('Talent assisted','Помог талант'):''}{netStep?.perk?' · '+t('Signature assisted','Помог фирменный приём'):''}
             {netStep?.terminal?' · '+t('Point decided','Очко завершено'):netClosing&&activeStroke&&step>=netClosing.strokeIndex?' · '+t('Finishing contest','Завершающий обмен'):''}
           </p>}
-          {match.sportingEngine && !netRecord && (activeStroke ? upcoming?.causalExchange : event?.causalExchange) && (() => {
+          {!consolidatedPresentation && match.sportingEngine && !netRecord && (activeStroke ? upcoming?.causalExchange : event?.causalExchange) && (() => {
             const exchange = (activeStroke ? upcoming?.causalExchange : event?.causalExchange)!;
             if (activeStroke && (exchange.strokeIndex === null || step !== exchange.strokeIndex)) return null;
             const calibrated=exchange.calibration;
@@ -850,7 +865,7 @@ export function PracticeMatchView({
             return <p data-testid="causal-exchange-live" className="text-xs text-[#a6e2ef] mt-0.5">{who}: {cue}{exchange.signature ? ' · '+t('Signature assisted','Помог фирменный приём') : ''}{calibrated?.initiative===exchange.actor&&exchange.action==='lob'? ' · '+t('Initiative gained','Перехват инициативы'):''}</p>;
           })()}
           {match.sportingEngine && !activeStroke && event && !event.causalExchange && <p className="text-xs text-[#C6BCB0] mt-0.5">{t('Illustrative movement','Иллюстративное движение')}</p>}
-          {!activeStroke && event?.coordination && (
+          {!consolidatedPresentation && !activeStroke && event?.coordination && (
             <p className="text-xs text-[#62BF94] mt-0.5">{event.coordination.summary}</p>
           )}
           {!activeStroke && event?.perkActivation && event.causalExchange?.version!=='causal_v2' && event.causalExchange?.version!=='causal_v3' && event.causalExchange?.version!=='causal_v4' && (

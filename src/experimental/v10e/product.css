@@ -46,3 +46,23 @@
 [data-v10e] :is(button,summary,a):focus-visible {outline:2px solid #176150;outline-offset:2px;}
 @media(max-width:359px){[data-v10e][data-journey-tab]{padding-bottom:160px;}[data-v10e] .v10e-partner{gap:6px;}[data-v10e] .v10e-road-strip{grid-template-columns:repeat(2,minmax(0,1fr));}}
 @media(prefers-reduced-motion:reduce){[data-v10e] *{scroll-behavior:auto!important;}}
+
+[data-consolidated-talents] .talent-root{margin:8px auto 0;padding:6px 12px;width:max-content;max-width:100%;border:1px solid #327360;border-radius:12px;background:#e1ede0;color:#203e38;font-weight:700;font-size:.78rem;position:relative}
+[data-consolidated-talents] .talent-root:after{content:"";display:block;position:absolute;top:100%;left:50%;height:8px;border-left:1px solid #327360}
+[data-consolidated-talents] button[aria-pressed="true"]{background:#dbeade;border-color:#327360}
+[data-consolidated-talents] button small{color:#52665c}
+[data-consolidation] .sunny-rally-detail{min-height:3.5rem;padding:.5rem .7rem}
+[data-consolidation] [data-testid="rally-court"]{max-width:none}
+[data-consolidation] [data-testid="playback-speed-group"] button{min-height:44px;min-width:44px}
+[data-consolidation] .rally-position{transition-duration:calc(var(--stroke-time) * .54)}
+@media(prefers-reduced-motion:reduce){[data-consolidation] .rally-position{transition:none}}
+[data-consolidation] .sunny-match-shell>div:first-child>div:last-child{flex-wrap:wrap;min-width:0;max-width:100%;flex-shrink:1}
+[data-consolidation] .sunny-match-shell>div:first-child>div:last-child button{white-space:normal;overflow-wrap:anywhere}
+@media(max-width:359px){
+ [data-consolidation] .journey-home-stage .masterclass-location{aspect-ratio:4/3;min-height:236px}
+ [data-consolidation] .journey-home-stage .masterclass-location-caption{max-width:57%;padding:6px;gap:2px}
+ [data-consolidation] .journey-home-stage .masterclass-location-caption h2{font-size:.82rem;overflow-wrap:anywhere}
+ [data-consolidation] .journey-home-stage .masterclass-location-caption p{font-size:.65rem}
+ [data-consolidation] .journey-home-stage [data-testid="masterclass-location-athlete"]{bottom:52px;height:44%;right:28%!important}
+ [data-consolidation] [data-testid="living-home-anchors"] button{font-size:.7rem}
+}

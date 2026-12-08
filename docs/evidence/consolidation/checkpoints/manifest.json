@@ -1,0 +1,92 @@
+{
+  "fresh": {
+    "seq": 0,
+    "cleared": 0,
+    "axes": {
+      "power": 4,
+      "agility": 6,
+      "control": 5
+    },
+    "xp": 20,
+    "wins": 0,
+    "bytes": 3628
+  },
+  "first-reward": {
+    "seq": 1,
+    "cleared": 0,
+    "axes": {
+      "power": 5,
+      "agility": 6,
+      "control": 5
+    },
+    "xp": 44,
+    "wins": 1,
+    "bytes": 132852,
+    "rival": "Mia & Leo"
+  },
+  "near": {
+    "seq": 2,
+    "cleared": 0,
+    "axes": {
+      "power": 7,
+      "agility": 6,
+      "control": 5
+    },
+    "xp": 56,
+    "wins": 1,
+    "bytes": 68936,
+    "rival": "Nora & Sam"
+  },
+  "gap": {
+    "seq": 28,
+    "cleared": 3,
+    "axes": {
+      "power": 17,
+      "agility": 18,
+      "control": 16
+    },
+    "xp": 31,
+    "wins": 11,
+    "bytes": 53050,
+    "rival": "Helena & Marco"
+  },
+  "advanced": {
+    "seq": 96,
+    "cleared": 4,
+    "axes": {
+      "power": 30,
+      "agility": 30,
+      "control": 30
+    },
+    "xp": 526,
+    "wins": 71,
+    "bytes": 50714,
+    "rival": "Santi & Clara"
+  },
+  "intermediate": {
+    "seq": 28,
+    "cleared": 2,
+    "axes": {
+      "power": 7,
+      "agility": 15,
+      "control": 8
+    },
+    "xp": 103,
+    "wins": 8,
+    "bytes": 38323,
+    "rival": "Valeria & Tomas"
+  },
+  "active-talent": {
+    "seq": 28,
+    "cleared": 2,
+    "axes": {
+      "power": 7,
+      "agility": 15,
+      "control": 8
+    },
+    "xp": 58,
+    "wins": 8,
+    "bytes": 38362,
+    "rival": "Valeria & Tomas"
+  }
+}
