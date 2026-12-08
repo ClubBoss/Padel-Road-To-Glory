@@ -1,0 +1,244 @@
+
+ RUN  v5.1.2 /Users/elmarsalimzade/padel-bplus-stabilization
+
+stdout | tests/unit/w19MasterclassEvidence.test.ts > Masterclass V5 targeted gameplay evidence > reports modeled first-session cadence under matched opening seeds
+B1_B2_MODELED_CADENCE {"minutes":5,"policy":"balanced","samples":15,"firstWinSec":76,"firstTitleSec":null,"firstInvestmentSec":0,"wonFirst":14,"titled":0,"medianMatches":3,"medianGear":4,"medianPurchaseActions":4,"maxLossStreak":2}
+B1_B2_MODELED_CADENCE {"minutes":5,"policy":"gear-first","samples":15,"firstWinSec":76,"firstTitleSec":296,"firstInvestmentSec":0,"wonFirst":15,"titled":3,"medianMatches":3,"medianGear":9,"medianPurchaseActions":3,"maxLossStreak":1}
+B1_B2_MODELED_CADENCE {"minutes":15,"policy":"balanced","samples":15,"firstWinSec":76,"firstTitleSec":593.5,"firstInvestmentSec":0,"wonFirst":15,"titled":14,"medianMatches":8,"medianGear":9,"medianPurchaseActions":9,"maxLossStreak":6}
+B1_B2_MODELED_CADENCE {"minutes":15,"policy":"gear-first","samples":15,"firstWinSec":76,"firstTitleSec":427,"firstInvestmentSec":0,"wonFirst":15,"titled":13,"medianMatches":8,"medianGear":12,"medianPurchaseActions":5,"maxLossStreak":6}
+B1_B2_MODELED_CADENCE {"minutes":30,"policy":"balanced","samples":15,"firstWinSec":76,"firstTitleSec":605,"firstInvestmentSec":0,"wonFirst":15,"titled":15,"medianMatches":17,"medianGear":14,"medianPurchaseActions":14,"maxLossStreak":9}
+B1_B2_MODELED_CADENCE {"minutes":30,"policy":"gear-first","samples":15,"firstWinSec":76,"firstTitleSec":585,"firstInvestmentSec":0,"wonFirst":15,"titled":15,"medianMatches":17,"medianGear":16,"medianPurchaseActions":9,"maxLossStreak":9}
+B1_B2_MODELED_CADENCE {"minutes":60,"policy":"balanced","samples":15,"firstWinSec":76,"firstTitleSec":605,"firstInvestmentSec":0,"wonFirst":15,"titled":15,"medianMatches":37,"medianGear":21,"medianPurchaseActions":21,"maxLossStreak":13}
+B1_B2_MODELED_CADENCE {"minutes":60,"policy":"gear-first","samples":15,"firstWinSec":76,"firstTitleSec":585,"firstInvestmentSec":0,"wonFirst":15,"titled":15,"medianMatches":37,"medianGear":21,"medianPurchaseActions":14,"maxLossStreak":15}
+
+stdout | tests/unit/w19MasterclassEvidence.test.ts > Masterclass V5 targeted gameplay evidence > compares equal XP budgets, causal tactics, carbon sidegrades, and partner-side fit
+B3_EQUAL_XP {"build":"balanced","budget":4200,"spent":4180,"axes":{"power":23,"agility":23,"control":23},"rows":[{"event":"glass","plan":"balanced","wins":10,"mastery":6},{"event":"glass","plan":"net_pressure","wins":6,"mastery":4},{"event":"glass","plan":"patient_defense","wins":11,"mastery":11},{"event":"overhead","plan":"balanced","wins":13,"mastery":6},{"event":"overhead","plan":"net_pressure","wins":13,"mastery":13},{"event":"overhead","plan":"patient_defense","wins":9,"mastery":3},{"event":"precision","plan":"balanced","wins":12,"mastery":10},{"event":"precision","plan":"net_pressure","wins":13,"mastery":5},{"event":"precision","plan":"patient_defense","wins":13,"mastery":10}]}
+B3_EQUAL_XP {"build":"power","budget":4200,"spent":4160,"axes":{"power":30,"agility":19,"control":18},"rows":[{"event":"glass","plan":"balanced","wins":10,"mastery":7},{"event":"glass","plan":"net_pressure","wins":7,"mastery":2},{"event":"glass","plan":"patient_defense","wins":10,"mastery":9},{"event":"overhead","plan":"balanced","wins":10,"mastery":4},{"event":"overhead","plan":"net_pressure","wins":12,"mastery":12},{"event":"overhead","plan":"patient_defense","wins":3,"mastery":2},{"event":"precision","plan":"balanced","wins":7,"mastery":5},{"event":"precision","plan":"net_pressure","wins":12,"mastery":5},{"event":"precision","plan":"patient_defense","wins":8,"mastery":5}]}
+B3_EQUAL_XP {"build":"agility","budget":4200,"spent":4160,"axes":{"power":19,"agility":30,"control":18},"rows":[{"event":"glass","plan":"balanced","wins":13,"mastery":12},{"event":"glass","plan":"net_pressure","wins":3,"mastery":2},{"event":"glass","plan":"patient_defense","wins":17,"mastery":17},{"event":"overhead","plan":"balanced","wins":9,"mastery":2},{"event":"overhead","plan":"net_pressure","wins":9,"mastery":9},{"event":"overhead","plan":"patient_defense","wins":11,"mastery":4},{"event":"precision","plan":"balanced","wins":11,"mastery":7},{"event":"precision","plan":"net_pressure","wins":5,"mastery":2},{"event":"precision","plan":"patient_defense","wins":15,"mastery":8}]}
+B3_EQUAL_XP {"build":"control","budget":4200,"spent":4160,"axes":{"power":19,"agility":18,"control":30},"rows":[{"event":"glass","plan":"balanced","wins":12,"mastery":6},{"event":"glass","plan":"net_pressure","wins":4,"mastery":2},{"event":"glass","plan":"patient_defense","wins":12,"mastery":10},{"event":"overhead","plan":"balanced","wins":12,"mastery":8},{"event":"overhead","plan":"net_pressure","wins":7,"mastery":7},{"event":"overhead","plan":"patient_defense","wins":7,"mastery":3},{"event":"precision","plan":"balanced","wins":11,"mastery":9},{"event":"precision","plan":"net_pressure","wins":9,"mastery":1},{"event":"precision","plan":"patient_defense","wins":9,"mastery":8}]}
+B3_FRAME_FIT {"edition":"original","axes":{"power":33.3,"agility":32.2,"control":34.4},"naturalWins":40,"adjustedWins":40,"samples":40}
+B3_FRAME_FIT {"edition":"placement","axes":{"power":31.34,"agility":32.66,"control":35.72},"naturalWins":40,"adjustedWins":40,"samples":40}
+B3_FRAME_FIT {"edition":"overhead","axes":{"power":35.04,"agility":30.76,"control":32.82},"naturalWins":40,"adjustedWins":40,"samples":40}
+
+stdout | tests/unit/w19MasterclassEvidence.test.ts > Masterclass V5 targeted gameplay evidence > calibrates fixed veteran rivals across matched seeds without modifying standard cups
+B5_ELITE_CALIBRATION {"boost":0,"event":"glass","rows":[{"plan":"balanced","wins":60,"mastery":20,"pointPct":80},{"plan":"net_pressure","wins":60,"mastery":6,"pointPct":81.7},{"plan":"patient_defense","wins":60,"mastery":44,"pointPct":80.1}],"samplesPerPlan":60}
+B5_ELITE_CALIBRATION {"boost":0,"event":"overhead","rows":[{"plan":"balanced","wins":60,"mastery":27,"pointPct":75},{"plan":"net_pressure","wins":60,"mastery":59,"pointPct":79.1},{"plan":"patient_defense","wins":60,"mastery":28,"pointPct":70.2}],"samplesPerPlan":60}
+B5_ELITE_CALIBRATION {"boost":0,"event":"precision","rows":[{"plan":"balanced","wins":60,"mastery":51,"pointPct":78.7},{"plan":"net_pressure","wins":60,"mastery":19,"pointPct":81.7},{"plan":"patient_defense","wins":60,"mastery":36,"pointPct":78.2}],"samplesPerPlan":60}
+B5_ELITE_CALIBRATION {"boost":6,"event":"glass","rows":[{"plan":"balanced","wins":34,"mastery":13,"pointPct":52.9},{"plan":"net_pressure","wins":42,"mastery":10,"pointPct":56.5},{"plan":"patient_defense","wins":36,"mastery":32,"pointPct":54.6}],"samplesPerPlan":60}
+B5_ELITE_CALIBRATION {"boost":6,"event":"overhead","rows":[{"plan":"balanced","wins":26,"mastery":14,"pointPct":49.6},{"plan":"net_pressure","wins":54,"mastery":54,"pointPct":63.3},{"plan":"patient_defense","wins":12,"mastery":10,"pointPct":42.2}],"samplesPerPlan":60}
+B5_ELITE_CALIBRATION {"boost":6,"event":"precision","rows":[{"plan":"balanced","wins":32,"mastery":27,"pointPct":51.8},{"plan":"net_pressure","wins":51,"mastery":15,"pointPct":60.5},{"plan":"patient_defense","wins":31,"mastery":18,"pointPct":51.4}],"samplesPerPlan":60}
+B5_ELITE_CALIBRATION {"boost":9,"event":"glass","rows":[{"plan":"balanced","wins":2,"mastery":0,"pointPct":34.8},{"plan":"net_pressure","wins":3,"mastery":0,"pointPct":37.6},{"plan":"patient_defense","wins":4,"mastery":4,"pointPct":38.1}],"samplesPerPlan":60}
+B5_ELITE_CALIBRATION {"boost":9,"event":"overhead","rows":[{"plan":"balanced","wins":1,"mastery":1,"pointPct":33.8},{"plan":"net_pressure","wins":23,"mastery":23,"pointPct":47.7},{"plan":"patient_defense","wins":0,"mastery":0,"pointPct":28.6}],"samplesPerPlan":60}
+B5_ELITE_CALIBRATION {"boost":9,"event":"precision","rows":[{"plan":"balanced","wins":2,"mastery":2,"pointPct":33.7},{"plan":"net_pressure","wins":7,"mastery":1,"pointPct":40.6},{"plan":"patient_defense","wins":4,"mastery":1,"pointPct":36.6}],"samplesPerPlan":60}
+B5_ELITE_CALIBRATION {"boost":12,"event":"glass","rows":[{"plan":"balanced","wins":0,"mastery":0,"pointPct":22.8},{"plan":"net_pressure","wins":0,"mastery":0,"pointPct":24},{"plan":"patient_defense","wins":0,"mastery":0,"pointPct":23.6}],"samplesPerPlan":60}
+B5_ELITE_CALIBRATION {"boost":12,"event":"overhead","rows":[{"plan":"balanced","wins":0,"mastery":0,"pointPct":25.1},{"plan":"net_pressure","wins":3,"mastery":3,"pointPct":36.1},{"plan":"patient_defense","wins":0,"mastery":0,"pointPct":22.8}],"samplesPerPlan":60}
+B5_ELITE_CALIBRATION {"boost":12,"event":"precision","rows":[{"plan":"balanced","wins":0,"mastery":0,"pointPct":22.8},{"plan":"net_pressure","wins":0,"mastery":0,"pointPct":27.3},{"plan":"patient_defense","wins":0,"mastery":0,"pointPct":23.2}],"samplesPerPlan":60}
+B5_ELITE_CALIBRATION {"boost":15,"event":"glass","rows":[{"plan":"balanced","wins":0,"mastery":0,"pointPct":18.5},{"plan":"net_pressure","wins":0,"mastery":0,"pointPct":18.8},{"plan":"patient_defense","wins":0,"mastery":0,"pointPct":18.7}],"samplesPerPlan":60}
+B5_ELITE_CALIBRATION {"boost":15,"event":"overhead","rows":[{"plan":"balanced","wins":0,"mastery":0,"pointPct":20.1},{"plan":"net_pressure","wins":0,"mastery":0,"pointPct":26.3},{"plan":"patient_defense","wins":0,"mastery":0,"pointPct":20.1}],"samplesPerPlan":60}
+B5_ELITE_CALIBRATION {"boost":15,"event":"precision","rows":[{"plan":"balanced","wins":0,"mastery":0,"pointPct":18.7},{"plan":"net_pressure","wins":0,"mastery":0,"pointPct":19.7},{"plan":"patient_defense","wins":0,"mastery":0,"pointPct":18.8}],"samplesPerPlan":60}
+
+stdout | tests/unit/w19MasterclassEvidence.test.ts > Masterclass V5 targeted gameplay evidence > completes separate Elite records with real stronger fixtures, normal fallback and exact-once settlement
+B5_ELITE_REAL_TOUR {"format":"styles","attempts":3,"completed":{"styles":1,"mastery":0}}
+B5_ELITE_REAL_TOUR {"format":"mastery","attempts":3,"completed":{"styles":1,"mastery":1}}
+
+stdout | tests/integration/economyRoutes.test.ts > Economy-inclusive career routes > compares four routes over 192 matches with purchases, real recovery and optional contracts
+ECONOMY ROUTES: {"power":{"wins":35,"seconds":1376,"spent":64800,"earned":338036,"cash":347236,"installed":12,"training":16,"contracts":115500},"agility":{"wins":40,"seconds":1080,"spent":58000,"earned":252568,"cash":268568,"installed":12,"training":16,"contracts":38400},"control":{"wins":45,"seconds":1736,"spent":62000,"earned":333012,"cash":345012,"installed":12,"training":40,"contracts":81600},"hybrid":{"wins":34,"seconds":1208,"spent":62000,"earned":251320,"cash":263320,"installed":12,"training":16,"contracts":38400}}
+
+ ✓ tests/integration/economyRoutes.test.ts (1 test) 966ms
+   ✓ Economy-inclusive career routes (1)
+     ✓ compares four routes over 192 matches with purchases, real recovery and optional contracts 965ms
+stdout | tests/unit/specializationPaths.test.ts > W10 specialization paths > compares equal capacity and rank across five builds, three plans and three rival styles
+W10_EQUAL_CAPACITY_MATRIX {"Power":[36,45,31,50,37,46,32,42,26],"Agility":[38,45,30,47,34,40,32,48,30],"Control":[35,42,32,46,33,44,30,39,28],"Recovery hybrid":[37,46,31,49,35,44,32,45,35],"Attack hybrid":[35,44,31,47,35,45,30,41,32]}
+
+ ✓ tests/unit/specializationPaths.test.ts (4 tests) 993ms
+   ✓ W10 specialization paths (4)
+     ✓ compares equal capacity and rank across five builds, three plans and three rival styles 985ms
+stdout | tests/unit/w19MasterclassEvidence.test.ts > Masterclass V5 targeted gameplay evidence > measures renewable career and optional coaching against finite post-career control
+B5_B6_POSTCAREER {"policy":"finite","day":1,"newMatches":3,"titles":1,"tours":0,"tactics":1,"coaching":0,"earnedCents":85600,"spentCents":0,"cashCents":154335,"deltaCashCents":85600}
+B5_B6_POSTCAREER {"policy":"finite","day":7,"newMatches":21,"titles":7,"tours":0,"tactics":3,"coaching":0,"earnedCents":599200,"spentCents":0,"cashCents":667935,"deltaCashCents":599200}
+B5_B6_POSTCAREER {"policy":"finite","day":30,"newMatches":90,"titles":30,"tours":0,"tactics":3,"coaching":0,"earnedCents":2568000,"spentCents":0,"cashCents":2636735,"deltaCashCents":2568000}
+B5_B6_POSTCAREER {"policy":"finite","day":90,"newMatches":270,"titles":90,"tours":0,"tactics":3,"coaching":0,"earnedCents":7704000,"spentCents":0,"cashCents":7772735,"deltaCashCents":7704000}
+B5_B6_POSTCAREER {"policy":"finite","day":180,"newMatches":540,"titles":180,"tours":0,"tactics":3,"coaching":0,"earnedCents":15408000,"spentCents":0,"cashCents":15476735,"deltaCashCents":15408000}
+B5_B6_POSTCAREER {"policy":"finite","day":365,"newMatches":1095,"titles":365,"tours":0,"tactics":3,"coaching":0,"earnedCents":31244000,"spentCents":0,"cashCents":31312735,"deltaCashCents":31244000}
+B5_B6_POSTCAREER {"policy":"tour","day":1,"newMatches":3,"titles":1,"tours":0,"tactics":1,"coaching":0,"earnedCents":85600,"spentCents":0,"cashCents":154335,"deltaCashCents":85600}
+B5_B6_POSTCAREER {"policy":"tour","day":7,"newMatches":21,"titles":7,"tours":2,"tactics":3,"coaching":0,"earnedCents":599200,"spentCents":0,"cashCents":667935,"deltaCashCents":599200}
+B5_B6_POSTCAREER {"policy":"tour","day":30,"newMatches":90,"titles":30,"tours":10,"tactics":3,"coaching":0,"earnedCents":2568000,"spentCents":0,"cashCents":2636735,"deltaCashCents":2568000}
+B5_B6_POSTCAREER {"policy":"tour","day":90,"newMatches":270,"titles":90,"tours":30,"tactics":3,"coaching":0,"earnedCents":7704000,"spentCents":0,"cashCents":7772735,"deltaCashCents":7704000}
+B5_B6_POSTCAREER {"policy":"tour","day":180,"newMatches":540,"titles":180,"tours":60,"tactics":3,"coaching":0,"earnedCents":15408000,"spentCents":0,"cashCents":15476735,"deltaCashCents":15408000}
+B5_B6_POSTCAREER {"policy":"tour","day":365,"newMatches":1095,"titles":365,"tours":121,"tactics":3,"coaching":0,"earnedCents":31244000,"spentCents":0,"cashCents":31312735,"deltaCashCents":31244000}
+B5_B6_POSTCAREER {"policy":"tour-coach","day":1,"newMatches":3,"titles":1,"tours":0,"tactics":1,"coaching":1,"earnedCents":85600,"spentCents":2500,"cashCents":151835,"deltaCashCents":83100}
+B5_B6_POSTCAREER {"policy":"tour-coach","day":7,"newMatches":21,"titles":7,"tours":2,"tactics":3,"coaching":7,"earnedCents":599200,"spentCents":17500,"cashCents":650435,"deltaCashCents":581700}
+B5_B6_POSTCAREER {"policy":"tour-coach","day":30,"newMatches":90,"titles":30,"tours":10,"tactics":3,"coaching":30,"earnedCents":2568000,"spentCents":75000,"cashCents":2561735,"deltaCashCents":2493000}
+B5_B6_POSTCAREER {"policy":"tour-coach","day":90,"newMatches":270,"titles":90,"tours":30,"tactics":3,"coaching":90,"earnedCents":7704000,"spentCents":225000,"cashCents":7547735,"deltaCashCents":7479000}
+B5_B6_POSTCAREER {"policy":"tour-coach","day":180,"newMatches":540,"titles":180,"tours":60,"tactics":3,"coaching":180,"earnedCents":15408000,"spentCents":450000,"cashCents":15026735,"deltaCashCents":14958000}
+B5_B6_POSTCAREER {"policy":"tour-coach","day":365,"newMatches":1095,"titles":365,"tours":121,"tactics":3,"coaching":365,"earnedCents":31244000,"spentCents":912500,"cashCents":30400235,"deltaCashCents":30331500}
+
+ ✓ tests/unit/w19MasterclassEvidence.test.ts (6 tests) 1101ms
+   ✓ Masterclass V5 targeted gameplay evidence (6)
+     ✓ reports modeled first-session cadence under matched opening seeds 468ms
+stdout | tests/integration/earnedCareerAudit.test.ts > W12 earned complete career audit > runs nine bounded careers with ordinary actions and no injected growth or rerolls
+W12_EARNED_CAREER_MATRIX [{"background":"cafe_runner","seed":0,"mode":"baseline","simulatedActivitySec":1840,"activities":127,"activityStarts":127,"plansStarted":0,"recovery":63,"training":51,"work":13,"matches":24,"wins":16,"cupMatches":18,"cupTitles":5,"eliteTitles":3,"firstMatchSec":130,"rentalSec":24,"loftSec":392,"academyMatch":6,"arenaMatch":12,"resolvedMatch":12,"firstTitleMatch":6,"firstCareerTitleSec":464,"home":"loft","cashCents":270920,"minCash":2744,"axes":{"power":9,"agility":12,"control":9},"careerLevel":10,"skillLevels":{"court_technique":4,"power_hitting":1,"footwork_speed":6,"tactical_iq":3,"partner_sync":4,"conditioning":5},"coaching":true,"delivered":true},{"background":"cafe_runner","seed":1,"mode":"baseline","simulatedActivitySec":1830,"activities":126,"activityStarts":126,"plansStarted":0,"recovery":62,"training":51,"work":13,"matches":24,"wins":22,"cupMatches":17,"cupTitles":2,"eliteTitles":1,"firstMatchSec":130,"rentalSec":24,"loftSec":392,"academyMatch":6,"arenaMatch":12,"resolvedMatch":12,"firstTitleMatch":9,"firstCareerTitleSec":720,"home":"loft","cashCents":245920,"minCash":2744,"axes":{"power":9,"agility":12,"control":9},"careerLevel":10,"skillLevels":{"court_technique":4,"power_hitting":1,"footwork_speed":6,"tactical_iq":3,"partner_sync":4,"conditioning":5},"coaching":true,"delivered":true},{"background":"cafe_runner","seed":2,"mode":"baseline","simulatedActivitySec":1820,"activities":125,"activityStarts":125,"plansStarted":0,"recovery":61,"training":51,"work":13,"matches":24,"wins":19,"cupMatches":16,"cupTitles":3,"eliteTitles":1,"firstMatchSec":130,"rentalSec":24,"loftSec":392,"academyMatch":6,"arenaMatch":12,"resolvedMatch":12,"firstTitleMatch":6,"firstCareerTitleSec":464,"home":"loft","cashCents":241304,"minCash":744,"axes":{"power":9,"agility":12,"control":9},"careerLevel":10,"skillLevels":{"court_technique":4,"power_hitting":1,"footwork_speed":6,"tactical_iq":3,"partner_sync":4,"conditioning":5},"coaching":true,"delivered":true},{"background":"club_intern","seed":0,"mode":"baseline","simulatedActivitySec":1888,"activities":130,"activityStarts":130,"plansStarted":0,"recovery":67,"training":51,"work":12,"matches":24,"wins":21,"cupMatches":18,"cupTitles":6,"eliteTitles":4,"firstMatchSec":96,"rentalSec":null,"loftSec":436,"academyMatch":6,"arenaMatch":12,"resolvedMatch":12,"firstTitleMatch":6,"firstCareerTitleSec":456,"home":"loft","cashCents":326952,"minCash":1944,"axes":{"power":9,"agility":9,"control":12},"careerLevel":10,"skillLevels":{"court_technique":7,"power_hitting":1,"footwork_speed":1,"tactical_iq":5,"partner_sync":4,"conditioning":1},"coaching":true,"delivered":true},{"background":"club_intern","seed":1,"mode":"baseline","simulatedActivitySec":1866,"activities":128,"activityStarts":128,"plansStarted":0,"recovery":65,"training":51,"work":12,"matches":24,"wins":18,"cupMatches":16,"cupTitles":4,"eliteTitles":2,"firstMatchSec":96,"rentalSec":null,"loftSec":436,"academyMatch":6,"arenaMatch":12,"resolvedMatch":12,"firstTitleMatch":6,"firstCareerTitleSec":456,"home":"loft","cashCents":254204,"minCash":1944,"axes":{"power":9,"agility":9,"control":12},"careerLevel":10,"skillLevels":{"court_technique":7,"power_hitting":1,"footwork_speed":1,"tactical_iq":5,"partner_sync":4,"conditioning":1},"coaching":true,"delivered":true},{"background":"club_intern","seed":2,"mode":"baseline","simulatedActivitySec":1856,"activities":127,"activityStarts":127,"plansStarted":0,"recovery":64,"training":51,"work":12,"matches":24,"wins":21,"cupMatches":15,"cupTitles":2,"eliteTitles":0,"firstMatchSec":96,"rentalSec":null,"loftSec":436,"academyMatch":6,"arenaMatch":12,"resolvedMatch":12,"firstTitleMatch":6,"firstCareerTitleSec":456,"home":"loft","cashCents":224820,"minCash":1944,"axes":{"power":9,"agility":9,"control":12},"careerLevel":10,"skillLevels":{"court_technique":7,"power_hitting":1,"footwork_speed":1,"tactical_iq":5,"partner_sync":4,"conditioning":1},"coaching":true,"delivered":true},{"background":"weekend_recreational","seed":0,"mode":"baseline","simulatedActivitySec":2092,"activities":139,"activityStarts":139,"plansStarted":0,"recovery":76,"training":51,"work":12,"matches":24,"wins":21,"cupMatches":17,"cupTitles":4,"eliteTitles":2,"firstMatchSec":98,"rentalSec":null,"loftSec":1126,"academyMatch":6,"arenaMatch":12,"resolvedMatch":12,"firstTitleMatch":6,"firstCareerTitleSec":510,"home":"loft","cashCents":274326,"minCash":9300,"axes":{"power":12,"agility":9,"control":9},"careerLevel":10,"skillLevels":{"court_technique":4,"power_hitting":6,"footwork_speed":1,"tactical_iq":3,"partner_sync":4,"conditioning":4},"coaching":true,"delivered":true},{"background":"weekend_recreational","seed":1,"mode":"baseline","simulatedActivitySec":2094,"activities":139,"activityStarts":139,"plansStarted":0,"recovery":76,"training":51,"work":12,"matches":24,"wins":17,"cupMatches":17,"cupTitles":6,"eliteTitles":4,"firstMatchSec":98,"rentalSec":null,"loftSec":1150,"academyMatch":6,"arenaMatch":12,"resolvedMatch":12,"firstTitleMatch":6,"firstCareerTitleSec":510,"home":"loft","cashCents":307099,"minCash":9300,"axes":{"power":12,"agility":9,"control":9},"careerLevel":10,"skillLevels":{"court_technique":4,"power_hitting":6,"footwork_speed":1,"tactical_iq":3,"partner_sync":4,"conditioning":4},"coaching":true,"delivered":true},{"background":"weekend_recreational","seed":2,"mode":"baseline","simulatedActivitySec":2080,"activities":138,"activityStarts":138,"plansStarted":0,"recovery":75,"training":51,"work":12,"matches":24,"wins":19,"cupMatches":16,"cupTitles":2,"eliteTitles":1,"firstMatchSec":98,"rentalSec":null,"loftSec":1114,"academyMatch":6,"arenaMatch":12,"resolvedMatch":12,"firstTitleMatch":12,"firstCareerTitleSec":1030,"home":"loft","cashCents":221746,"minCash":9300,"axes":{"power":12,"agility":9,"control":9},"careerLevel":10,"skillLevels":{"court_technique":4,"power_hitting":6,"footwork_speed":1,"tactical_iq":3,"partner_sync":4,"conditioning":4},"coaching":true,"delivered":true}]
+
+ ✓ src/experimental/v10d/career.test.ts (6 tests) 1602ms
+   ✓ V10.D career proof (6)
+     ✓ plays through the championship, distinct cups and elite tour using real earned settlements 1301ms
+ ✓ src/experimental/v10f/functional.test.ts (8 tests) 486ms
+   ✓ V10.F functional career (8)
+     ✓ reads only real unlocked chapters in order, never awards resources or changes match state 314ms
+ ✓ tests/unit/practiceMatch.test.ts (7 tests) 512ms
+   ✓ Rally trace and tactics (3)
+     ✓ stores alternating continuous strokes and a coherent final actor 411ms
+ ✓ tests/unit/regionalCup.test.ts (3 tests) 653ms
+   ✓ Regional knockout cup (2)
+     ✓ qualifies, persists each round and pays only champions without changing league standings 361ms
+ ✓ src/core/match/calibratedRally.test.ts (7 tests) 280ms
+ ✓ src/core/match/netRally.test.ts (7 tests) 353ms
+ ✓ src/experimental/bplus/archive.test.ts (7 tests) 502ms
+stdout | tests/unit/matchDiversity.test.ts > Match diversity and coordination > runs equal-budget builds through a reproducible three-rival matrix
+MATCH CELL: {"build":"power","plan":"balanced","fixture":"court_opening","wins":102,"points":60}
+MATCH CELL: {"build":"power","plan":"balanced","fixture":"glass_challenge","wins":80,"points":53}
+MATCH CELL: {"build":"power","plan":"balanced","fixture":"club_final","wins":55,"points":50}
+MATCH CELL: {"build":"power","plan":"net_pressure","fixture":"court_opening","wins":106,"points":64}
+MATCH CELL: {"build":"power","plan":"net_pressure","fixture":"glass_challenge","wins":89,"points":57}
+MATCH CELL: {"build":"power","plan":"net_pressure","fixture":"club_final","wins":87,"points":57}
+MATCH CELL: {"build":"power","plan":"patient_defense","fixture":"court_opening","wins":99,"points":58}
+MATCH CELL: {"build":"power","plan":"patient_defense","fixture":"glass_challenge","wins":75,"points":53}
+MATCH CELL: {"build":"power","plan":"patient_defense","fixture":"club_final","wins":30,"points":44}
+MATCH CELL: {"build":"agility","plan":"balanced","fixture":"court_opening","wins":106,"points":61}
+MATCH CELL: {"build":"agility","plan":"balanced","fixture":"glass_challenge","wins":78,"points":54}
+MATCH CELL: {"build":"agility","plan":"balanced","fixture":"club_final","wins":62,"points":50}
+MATCH CELL: {"build":"agility","plan":"net_pressure","fixture":"court_opening","wins":103,"points":62}
+MATCH CELL: {"build":"agility","plan":"net_pressure","fixture":"glass_challenge","wins":68,"points":53}
+MATCH CELL: {"build":"agility","plan":"net_pressure","fixture":"club_final","wins":78,"points":53}
+MATCH CELL: {"build":"agility","plan":"patient_defense","fixture":"court_opening","wins":110,"points":62}
+MATCH CELL: {"build":"agility","plan":"patient_defense","fixture":"glass_challenge","wins":97,"points":59}
+MATCH CELL: {"build":"agility","plan":"patient_defense","fixture":"club_final","wins":66,"points":50}
+MATCH CELL: {"build":"control","plan":"balanced","fixture":"court_opening","wins":111,"points":63}
+MATCH CELL: {"build":"control","plan":"balanced","fixture":"glass_challenge","wins":85,"points":56}
+MATCH CELL: {"build":"control","plan":"balanced","fixture":"club_final","wins":63,"points":52}
+MATCH CELL: {"build":"control","plan":"net_pressure","fixture":"court_opening","wins":112,"points":63}
+MATCH CELL: {"build":"control","plan":"net_pressure","fixture":"glass_challenge","wins":72,"points":54}
+MATCH CELL: {"build":"control","plan":"net_pressure","fixture":"club_final","wins":79,"points":55}
+MATCH CELL: {"build":"control","plan":"patient_defense","fixture":"court_opening","wins":114,"points":62}
+MATCH CELL: {"build":"control","plan":"patient_defense","fixture":"glass_challenge","wins":98,"points":58}
+MATCH CELL: {"build":"control","plan":"patient_defense","fixture":"club_final","wins":54,"points":49}
+MATCH MATRIX: [{"build":"power","plan":"balanced","opening":85,"glass":67,"showcase":46},{"build":"power","plan":"net_pressure","opening":88,"glass":74,"showcase":73},{"build":"power","plan":"patient_defense","opening":83,"glass":63,"showcase":25},{"build":"agility","plan":"balanced","opening":88,"glass":65,"showcase":52},{"build":"agility","plan":"net_pressure","opening":86,"glass":57,"showcase":65},{"build":"agility","plan":"patient_defense","opening":92,"glass":81,"showcase":55},{"build":"control","plan":"balanced","opening":93,"glass":71,"showcase":53},{"build":"control","plan":"net_pressure","opening":93,"glass":60,"showcase":66},{"build":"control","plan":"patient_defense","opening":95,"glass":82,"showcase":45}]
+
+ ✓ tests/unit/matchDiversity.test.ts (2 tests) 244ms
+ ✓ tests/unit/returnSetup.test.ts (5 tests) 260ms
+stdout | tests/unit/w19Delta.test.ts > W19 Delta isolated career > compares V1 and V2 mastery on identical recorded sets across all three tactics
+B4_MATCHED_MASTERY {"event":"glass","rows":[{"plan":"balanced","matches":40,"wins":34,"legacy":34,"candidate":26},{"plan":"net_pressure","matches":40,"wins":29,"legacy":29,"candidate":15},{"plan":"patient_defense","matches":40,"wins":38,"legacy":38,"candidate":37}]}
+B4_MATCHED_MASTERY {"event":"overhead","rows":[{"plan":"balanced","matches":40,"wins":33,"legacy":13,"candidate":13},{"plan":"net_pressure","matches":40,"wins":32,"legacy":32,"candidate":32},{"plan":"patient_defense","matches":40,"wins":31,"legacy":11,"candidate":11}]}
+B4_MATCHED_MASTERY {"event":"precision","rows":[{"plan":"balanced","matches":40,"wins":34,"legacy":34,"candidate":29},{"plan":"net_pressure","matches":40,"wins":33,"legacy":33,"candidate":12},{"plan":"patient_defense","matches":40,"wins":35,"legacy":35,"candidate":22}]}
+
+ ✓ src/experimental/v10g/permanentRewards.test.ts (7 tests) 303ms
+ ✓ tests/unit/w19Delta.test.ts (24 tests) 277ms
+ ✓ src/experimental/v10i/rpg.test.ts (5 tests) 427ms
+ ✓ src/experimental/v10b/rewards.test.ts (7 tests) 325ms
+ ✓ tests/unit/seasonContracts.test.ts (2 tests) 105ms
+stdout | tests/integration/longCareer.test.ts > Long career and save integrity > plays ten seasons per specialization using legal activities and save roundtrips
+CAREER PATH: {"axis":"power","seed":0,"wins":21,"level":8,"cashCents":222000,"axes":{"power":15,"agility":6,"control":5},"minutes":29}
+CAREER PATH: {"axis":"power","seed":1,"wins":18,"level":8,"cashCents":209200,"axes":{"power":15,"agility":6,"control":5},"minutes":29}
+CAREER PATH: {"axis":"power","seed":2,"wins":19,"level":8,"cashCents":200800,"axes":{"power":15,"agility":6,"control":5},"minutes":29}
+CAREER PATH: {"axis":"power","seed":3,"wins":20,"level":8,"cashCents":212900,"axes":{"power":15,"agility":6,"control":5},"minutes":29}
+CAREER PATH: {"axis":"power","seed":4,"wins":20,"level":8,"cashCents":222680,"axes":{"power":15,"agility":6,"control":5},"minutes":29}
+CAREER PATH: {"axis":"agility","seed":0,"wins":21,"level":8,"cashCents":212100,"axes":{"power":5,"agility":15,"control":6},"minutes":28.666666666666668}
+CAREER PATH: {"axis":"agility","seed":1,"wins":19,"level":8,"cashCents":202400,"axes":{"power":5,"agility":15,"control":6},"minutes":28.666666666666668}
+CAREER PATH: {"axis":"agility","seed":2,"wins":16,"level":8,"cashCents":185180,"axes":{"power":5,"agility":15,"control":6},"minutes":28.666666666666668}
+CAREER PATH: {"axis":"agility","seed":3,"wins":16,"level":8,"cashCents":184680,"axes":{"power":5,"agility":15,"control":6},"minutes":28.666666666666668}
+CAREER PATH: {"axis":"agility","seed":4,"wins":20,"level":8,"cashCents":202600,"axes":{"power":5,"agility":15,"control":6},"minutes":28.666666666666668}
+CAREER PATH: {"axis":"control","seed":0,"wins":24,"level":9,"cashCents":232100,"axes":{"power":6,"agility":5,"control":15},"minutes":28.666666666666668}
+CAREER PATH: {"axis":"control","seed":1,"wins":21,"level":8,"cashCents":216700,"axes":{"power":6,"agility":5,"control":15},"minutes":28.666666666666668}
+CAREER PATH: {"axis":"control","seed":2,"wins":21,"level":8,"cashCents":222100,"axes":{"power":6,"agility":5,"control":15},"minutes":28.666666666666668}
+CAREER PATH: {"axis":"control","seed":3,"wins":18,"level":8,"cashCents":209480,"axes":{"power":6,"agility":5,"control":15},"minutes":28.666666666666668}
+CAREER PATH: {"axis":"control","seed":4,"wins":22,"level":8,"cashCents":218600,"axes":{"power":6,"agility":5,"control":15},"minutes":28.666666666666668}
+CAREER AGGREGATE: {"power":{"wins":98,"runs":5,"champions":5},"agility":{"wins":92,"runs":5,"champions":5},"control":{"wins":106,"runs":5,"champions":5}}
+
+ ✓ tests/integration/longCareer.test.ts (2 tests) 3202ms
+   ✓ Long career and save integrity (2)
+     ✓ plays ten seasons per specialization using legal activities and save roundtrips 3198ms
+ ✓ src/experimental/v10e/product.test.ts (3 tests) 350ms
+   ✓ V10.E conservative sporting policy (3)
+     ✓ uses separate key and preserves PR42 sporting receipts over real earned progression 306ms
+ ✓ tests/unit/localLeague.test.ts (7 tests) 98ms
+ ✓ tests/unit/techniqueMastery.test.ts (3 tests) 73ms
+ ✓ src/experimental/v10b/architectureResearch.test.ts (5 tests) 148ms
+ ✓ tests/unit/matchExperience.test.ts (3 tests) 93ms
+ ✓ tests/unit/techniqueSynergy.test.ts (3 tests) 109ms
+ ✓ tests/unit/masterclassV8BLoot.test.ts (4 tests) 47ms
+ ✓ src/core/match/causalRally.test.ts (6 tests) 89ms
+ ✓ src/experimental/v10g/sportFirst.test.ts (4 tests) 49ms
+ ✓ src/experimental/v10i/consolidation.test.ts (3 tests) 47ms
+ ✓ src/experimental/w19/visual/masterclassVisual.test.tsx (7 tests) 84ms
+ ✓ tests/unit/masterclassV7Development.test.ts (6 tests) 95ms
+ ✓ src/experimental/v10h/athleteKit.test.ts (5 tests) 127ms
+ ✓ src/experimental/v10c/development.test.ts (9 tests) 63ms
+ ✓ tests/unit/worldJourney.test.ts (6 tests) 88ms
+ ✓ tests/unit/w181IntegrityAndIsolation.test.ts (6 tests) 40ms
+ ✓ tests/unit/firstSessionAgency.test.ts (2 tests) 34ms
+ ✓ tests/unit/highlights.test.ts (2 tests) 45ms
+ ✓ tests/unit/lifeEvents.test.ts (3 tests) 22ms
+ ✓ tests/unit/discoveryAndUx.test.ts (4 tests) 28ms
+ ✓ tests/unit/tacticalChangeover.test.ts (3 tests) 51ms
+ ✓ tests/unit/masterclassV8C.test.ts (2 tests) 31ms
+ ✓ tests/integration/lifestyleProgression.test.ts (4 tests) 50ms
+ ✓ src/experimental/v10b/caseLedgerCodec.test.ts (4 tests) 33ms
+ ✓ tests/integration/athleteCareerLoop.test.ts (2 tests) 37ms
+ ✓ tests/unit/routines.test.ts (2 tests) 37ms
+ ✓ tests/unit/preparation.test.ts (3 tests) 34ms
+ ✓ tests/unit/coreInvariants.test.ts (4 tests) 33ms
+ ✓ tests/unit/advancedTechnique.test.ts (3 tests) 26ms
+ ✓ tests/unit/masterclassV9A.test.ts (5 tests) 37ms
+ ✓ tests/unit/rivalLadderAndComeback.test.ts (4 tests) 24ms
+ ✓ src/experimental/v10b/rareArchive.test.ts (3 tests) 14ms
+ ✓ tests/unit/w18EconomyAndProgression.test.ts (5 tests) 23ms
+ ✓ tests/unit/cozyGameplayLoop.test.ts (2 tests) 16ms
+ ✓ tests/unit/masterclassV10A.test.ts (3 tests) 42ms
+ ✓ tests/unit/lobPractice.test.ts (4 tests) 18ms
+ ✓ tests/unit/w17UxAndPrefs.test.ts (7 tests) 8ms
+ ✓ tests/unit/personalProjects.test.ts (1 test) 28ms
+ ✓ tests/unit/storageAndIsolation.test.ts (5 tests) 7ms
+ ✓ src/experimental/v10b/frameTuningResearch.test.ts (2 tests) 10ms
+ ✓ tests/unit/pairHistory.test.ts (2 tests) 20ms
+ ✓ tests/unit/catalogAndSportsDomain.test.ts (4 tests) 4ms
+ ✓ tests/unit/masterclassV10A2.test.ts (1 test) 7ms
+ ✓ tests/unit/masterclassV8A.test.ts (7 tests) 18ms
+ ✓ tests/unit/careerJourney.test.ts (1 test) 20ms
+ ✓ tests/unit/clockAndOffline.test.ts (4 tests) 7ms
+ ✓ tests/unit/sponsorship.test.ts (1 test) 3ms
+ ✓ tests/unit/developmentPrograms.test.ts (2 tests) 6ms
+ ✓ tests/unit/visualProgress.test.ts (1 test) 4ms
+ ✓ tests/unit/npcAdvice.test.ts (2 tests) 4ms
+ ✓ tests/unit/masterclassV8D.test.ts (5 tests) 7ms
+ ✓ tests/unit/competitionLadder.test.ts (1 test) 7ms
+ ✓ tests/unit/rallyPresentation.test.ts (3 tests) 7ms
+ ✓ src/experimental/v10c/developmentResearch.test.ts (3 tests) 3ms
+ ✓ tests/unit/townPlaces.test.ts (1 test) 4ms
+ ✓ src/experimental/v8c/livingHomeVariant.test.ts (2 tests) 3ms
+stdout | tests/integration/earnedCareerAudit.test.ts > W12 paired preparation comparison > measures lean preparation and existing optional queues against identical starting careers
+W12_PREPARATION_COMPARISON [{"mode":"baseline","careers":9,"activities":1179,"starts":1179,"plans":0,"recovery":609,"seconds":17366,"wins":174,"cupMatches":150,"arena":9,"story":9,"elite":8,"minCash":744},{"mode":"lean","careers":9,"activities":1124,"starts":1124,"plans":0,"recovery":554,"seconds":16778,"wins":166,"cupMatches":145,"arena":9,"story":9,"elite":8,"minCash":744},{"mode":"queued","careers":9,"activities":1138,"starts":1092,"plans":143,"recovery":568,"seconds":16912,"wins":166,"cupMatches":142,"arena":9,"story":9,"elite":8,"minCash":744}]
+
+stdout | tests/integration/naturalCupRoutes.test.ts > Natural career-to-cup progression > uses only legal activities, purchases and earned axis points for 18 careers of 24 league matches
+NATURAL CUP ROUTES: {"power":{"careers":6,"regionalEntries":12,"regionalTitles":9,"eliteEntries":30,"eliteTitles":8,"activitySeconds":20844},"agility":{"careers":6,"regionalEntries":12,"regionalTitles":10,"eliteEntries":30,"eliteTitles":18,"activitySeconds":20952},"control":{"careers":6,"regionalEntries":12,"regionalTitles":10,"eliteEntries":30,"eliteTitles":12,"activitySeconds":21060}}
+
+ ✓ tests/integration/naturalCupRoutes.test.ts (3 tests) 7908ms
+   ✓ Natural career-to-cup progression (3)
+     ✓ uses only legal activities, purchases and earned axis points for 18 careers of 24 league matches 7905ms
+stdout | tests/integration/earnedCareerAudit.test.ts > W12 isolated grouping experiment > preserves identical earned outcomes when the same planned recovery is grouped
+W12_ISOLATED_GROUPING {"careersPerMode":9,"manual":1138,"grouped":1092,"plans":143,"seconds":16912,"wins":166,"eliteTitleCareers":8}
+
+ ✓ tests/integration/earnedCareerAudit.test.ts (3 tests) 10693ms
+   ✓ W12 earned complete career audit (1)
+     ✓ runs nine bounded careers with ordinary actions and no injected growth or rerolls 1602ms
+   ✓ W12 paired preparation comparison (1)
+     ✓ measures lean preparation and existing optional queues against identical starting careers 4888ms
+   ✓ W12 isolated grouping experiment (1)
+     ✓ preserves identical earned outcomes when the same planned recovery is grouped 4200ms
+
+ Test Files  76 passed (76)
+      Tests  315 passed (315)
+   Start at  22:24:46
+   Duration  10.99s (tests 86%, import 9%, transform 3%, worker 1%)
+
+    Isolate  76 workers spawned · ~137ms startup each (spawn + environment, per file)
+             at least ~1.35s faster with isolate: false — reuses workers across files instead of one per file

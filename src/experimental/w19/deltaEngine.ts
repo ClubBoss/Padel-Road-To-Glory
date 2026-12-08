@@ -222,6 +222,7 @@ export interface DeltaReceipt {
   equipmentFrame?: FrameId;
   kitLoadout?: AthleteKit['active'];
   archiveLoadout?: ArchiveLoadout;
+  archiveReward?: 'career' | 'practice' | 'shutout';
   advanced: boolean;
   arenaEvent?: DeltaArenaEvent;
   arenaMastered?: boolean;
@@ -687,14 +688,43 @@ function encounterSnapshot(s: DeltaState, champion: boolean, mode: DeltaModifier
   };
   return { athlete, rival, encounter, seed: s.athlete.createdAtMs + ':delta:' + encounter.seq };
 }
+/** Stable Sport only. Eligibility follows a real career objective, not playback speed.
+ * A played but irrelevant repeat remains useful practice; a scoreless loss retains
+ * consolation. Never changes opponent strength, match outcome, or earned entitlements. */
+function archiveSportReward(s: DeltaState, e: DeltaEncounter, match: PracticeMatch) {
+  const f = deltaFrontier(s);
+  const won = match.winner === 'player_pair';
+  const event = e.arenaEvent;
+  const active = s.tour?.active;
+  const tactic = match.tacticalShift ?? match.plan ?? 'balanced';
+  const tourAttempt = Boolean(event && active && Boolean(active.elite) === Boolean(e.arenaElite) &&
+    deltaTourAllowedPlans(s.tour!, event).includes(tactic));
+  const newMastery = Boolean(event && !s.arenaMastery?.includes(event) &&
+    deltaCupObjective(event, match, e.arenaObjectiveVersion).achieved);
+  const relevant = e.champion
+    ? s.cleared < FRONTIERS.length || Boolean(event && !s.arenaMedals?.includes(event)) || tourAttempt || newMastery
+    : !canPlayChampion(s) || !s.world?.rivals[e.rivalName]?.won;
+  const gp = match.finalScore.gamesPlayer, go = match.finalScore.gamesOpponent;
+  const lossCash = e.champion ? f.championLossCents : f.ordinaryLossCents;
+  const lossXP = e.champion ? 20 : 12;
+  const eligible = relevant && (won || gp > 0);
+  if (eligible) return { kind: 'career' as const, purse: won ? (e.champion ? f.championWinCents : f.ordinaryWinCents) : lossCash,
+    xp: won ? (e.champion ? 45 : 24) : lossXP };
+  // Scale consolation by the number of games actually contested, with a positive floor.
+  // No real-time delay, daily cap, or reward penalty for using See result.
+  const fraction = (Math.min(gp, go) + 1) / (Math.max(gp, go) + 1);
+  return { kind: (!won && gp === 0 ? 'shutout' : 'practice') as 'shutout' | 'practice',
+    purse: Math.ceil(lossCash * fraction), xp: Math.ceil(lossXP * fraction) };
+}
 function settleEncounter(s: DeltaState, e: DeltaEncounter, match: PracticeMatch): DeltaState {
   if (e.seq !== s.matchSeq + 1 || e.frontierIndex !== deltaFrontier(s).index ||
       (e.champion && !canPlayChampion(s))) return s;
   const f = deltaFrontier(s);
   const won = match.winner === 'player_pair';
-  const purse = e.champion ? (won ? f.championWinCents : f.championLossCents) : (won ? f.ordinaryWinCents : f.ordinaryLossCents);
+  const sportReward = s.archive?.mode === 'sport-stable' ? archiveSportReward(s, e, match) : undefined;
+  const purse = sportReward?.purse ?? (e.champion ? (won ? f.championWinCents : f.championLossCents) : (won ? f.ordinaryWinCents : f.ordinaryLossCents));
   const cashCents = Math.min(purse, MAX_SAFE_LEDGER_CENTS - s.athlete.economy.lifetimeEarnedCents);
-  const xp = Math.min(XP_CAP - s.xp, e.champion ? (won ? 45 : 20) : (won ? 24 : 12));
+  const xp = Math.min(XP_CAP - s.xp, sportReward?.xp ?? (e.champion ? (won ? 45 : 20) : (won ? 24 : 12)));
   const paid = changeCash(s, cashCents, 'match', false);
   if (paid === s) return s;
   const partnerId = e.partnerId;
@@ -727,6 +757,7 @@ function settleEncounter(s: DeltaState, e: DeltaEncounter, match: PracticeMatch)
   };
   if (s.archive) {
     settled.last!.archiveLoadout = e.archiveLoadout;
+    if (sportReward) settled.last!.archiveReward = sportReward.kind;
     return settleArchiveMatch(s, settled, equipmentEntitlement(s, settled));
   }
   return attachEquipmentReward(s, settled);

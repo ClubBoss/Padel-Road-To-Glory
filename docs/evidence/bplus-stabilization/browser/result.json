@@ -1,0 +1,72 @@
+{
+  "results": [
+    {
+      "mode": "sport-stable",
+      "width": 393,
+      "ru": false,
+      "large": false,
+      "checkpointSeq": 9,
+      "purchased": 12,
+      "equipped": [
+        "wristband"
+      ],
+      "reloaded": true,
+      "nativeSet": 10,
+      "legacyUnchanged": true
+    },
+    {
+      "mode": "sport-stable",
+      "width": 320,
+      "ru": true,
+      "large": true,
+      "checkpointSeq": 9,
+      "purchased": 12,
+      "equipped": [
+        "wristband"
+      ],
+      "reloaded": true,
+      "nativeSet": 10,
+      "legacyUnchanged": true
+    },
+    {
+      "crossTab": true,
+      "attempts": 2,
+      "settled": 1,
+      "exactPP": true
+    },
+    {
+      "crossTabSettlement": true,
+      "attempts": 2,
+      "settled": 1,
+      "exactPP": true,
+      "exactCash": true,
+      "exactXP": true
+    },
+    {
+      "fresh": true,
+      "firstSet": 1,
+      "winner": "player_pair"
+    },
+    {
+      "journey": "win",
+      "earned": 1,
+      "equipped": [
+        "wristband"
+      ],
+      "nextDraft": true
+    },
+    {
+      "journey": "close",
+      "rematch": true,
+      "cash": 600,
+      "xp": 12
+    },
+    {
+      "journey": "decisive",
+      "freeTraining": true,
+      "cash": 600,
+      "xp": 12
+    }
+  ],
+  "errors": []
+}
