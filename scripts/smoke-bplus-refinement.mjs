@@ -124,15 +124,16 @@ try{
   const first=await wait(p,key,q=>q.matchSeq===1&&!q.draft);await snap(p,'journey-'+scenario+'-result');await overflow(p);
   if(scenario==='win'){
    assert.equal(first.last.match.winner,'player_pair');assert.ok(first.archive.cases.length);
-   await p.getByRole('button',{name:'Compare equipment',exact:true}).first().click();
-   await p.getByTestId('archive-locker').waitFor();
-   await p.getByTestId('archive-locker').getByRole('button',{name:/^Equip /}).first().click();
+   await p.getByTestId('archive-item-reveal').waitFor();
+   await p.getByTestId('archive-direct-equip').click();
    const equipped=await wait(p,key,q=>Object.keys(q.archive.equipped).length>0);await snap(p,'journey-win-equipped');
-   await nav(p,'Home');await p.getByTestId('v10e-home-play').click();await p.getByTestId('rally-court').waitFor();
+   await p.getByTestId('post-match-next-step').click();await p.getByTestId('rally-court').waitFor();
    const next=await wait(p,key,q=>Boolean(q.draft));assert.equal(next.matchSeq,1);assert.deepEqual(next.archive.equipped,equipped.archive.equipped);
    results.push({journey:scenario,earned:first.archive.cases.length,equipped:Object.keys(equipped.archive.equipped),nextDraft:true});
   }else if(scenario==='close'){
    assert.equal(first.last.match.winner,'opponent_pair');
+   await p.getByTestId('archive-set-feedback').waitFor();
+   assert.match(await p.getByTestId('archive-set-feedback').innerText(),/\+1 eligible set/);
    await p.getByRole('button',{name:/Rematch now/}).first().click();await p.getByTestId('rally-court').waitFor();
    const next=await wait(p,key,q=>Boolean(q.draft));assert.equal(next.draft.rivalName,first.last.match.opponentName);
    results.push({journey:scenario,rematch:true,cash:first.last.cashCents,xp:first.last.xp});

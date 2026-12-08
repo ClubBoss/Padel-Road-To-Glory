@@ -202,8 +202,8 @@ export function ExperienceReceipt({receipt,state,action,active,t,history=false}:
       <div className="min-w-0"><p className="text-xs text-[var(--padel-muted)]">{draw.duplicate?t('Duplicate','Дубликат'):t('New model','Новая модель')} · {receipt.kind==='earned'?t('Earned case','Заработанный кейс'):t('Sport case','Спортивный кейс')}</p><h3 className="font-bold">{modelName(t,draw.id,true)}</h3></div>
     </div>
     {!draw.duplicate && <div className="text-sm" data-testid="archive-item-comparison">
-      <p className="text-xs">{t('Equipped → new','Текущая → новая')}</p>
-      {axes.map((axis,i)=><p key={axis}>{labels[i]}: {Number(previous[axis].toFixed(2))} → {Number(model.bonus[axis].toFixed(2))} ({signed(comparison.values[i]!)})</p>)}
+      <p className="text-xs">{equipped?t('Equipped attributes','Характеристики экипировки'):t('Equipped → new','Текущая → новая')}</p>
+      {axes.map((axis,i)=><p key={axis}>{labels[i]}: {equipped?Number(model.bonus[axis].toFixed(2)):<>{Number(previous[axis].toFixed(2))} → {Number(model.bonus[axis].toFixed(2))} ({signed(comparison.values[i]!)})</>}</p>)}
     </div>}
     {!draw.duplicate && !history && !equipped && !kept && <div className="flex flex-wrap gap-2">
       <button type="button" className={control+' font-bold'} data-testid="archive-direct-equip" disabled={!active||Boolean(state.draft)} onClick={()=>void action(s=>equipArchiveModel(s,draw.id,archive.revision))}>{t('Equip','Экипировать')}</button>

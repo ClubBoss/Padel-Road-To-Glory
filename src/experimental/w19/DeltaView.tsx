@@ -498,12 +498,13 @@ export function DeltaView({ onBack, playerEntry = false }: { onBack: () => void;
     role="status" data-testid={'purchase-confirmation-' + id}>{purchaseCue?.id === id ? purchaseCue.message : ''}</p>;
   const axisName = (a: typeof DELTA_AXES[number]) => a === 'power' ? t('Power','Сила') : a === 'agility' ? t('Agility','Ловкость') : t('Control','Контроль');
   const openingStory = playerEntry && state.seenChapters === 0 && state.wins === 0 && !state.draft;
-  const rewardCategory = (champion:boolean, normal=false, name=ordinary.name, event=arenaEvent) => {
-    if(!variant.archiveRefinement)return null;
+  const rewardCategoryLabel = (champion:boolean, normal=false, name=ordinary.name, event=arenaEvent) => {
+    if(!variant.archiveRefinement)return '';
     const relevant=champion ? state.cleared<4||Boolean(event&&!state.arenaMedals?.includes(event)) : !canPlayChampion(state)||!state.world?.rivals[name]?.won;
-    const conditional=champion&&Boolean(event)&&(!state.arenaMastery?.includes(event!)||Boolean(state.tour?.active&&Boolean(state.tour.active.elite)===Boolean(!normal&&eliteActive)));
-    return <span className="block text-xs font-normal break-words" data-testid="archive-launch-category">{relevant?t('Career · win a game to count','Карьера · выиграйте гейм для зачёта'):conditional?t('Cup · career reward conditional on objective','Кубок · награда зависит от цели'):t('Practice · reduced Cash/XP, no renewable PP','Практика · меньше Cash/XP, без возобновляемых PP')}</span>;
+    const conditional=champion&&event&&(!state.arenaMastery?.includes(event)||Boolean(state.tour?.active&&Boolean(state.tour.active.elite)===Boolean(!normal&&eliteActive)&&deltaTourAllowedPlans(state.tour,event).length));
+    return relevant?t('Career · win a game to count','Карьера · выиграйте гейм для зачёта'):conditional?t('Cup · career reward conditional on objective','Кубок · награда зависит от цели'):t('Practice · reduced Cash/XP, no renewable PP','Практика · меньше Cash/XP, без возобновляемых PP');
   };
+  const rewardCategory = (champion:boolean, normal=false, name=ordinary.name, event=arenaEvent) => variant.archiveRefinement?<span className="block text-xs font-normal break-words" data-testid="archive-launch-category">{rewardCategoryLabel(champion,normal,name,event)}</span>:null;
   const courtPlay = state.draft ? <button data-testid="delta-resume-match" className={primary} onClick={()=>resumeDraft()}>
         {state.draft.selected ? t('Continue from changeover','Продолжить со смены сторон') : t('Return to set opening','Вернуться к началу сета')}</button> :
         <>
@@ -513,7 +514,7 @@ export function DeltaView({ onBack, playerEntry = false }: { onBack: () => void;
         </>;
   const courtAction = <button data-testid={product?"v10e-home-play":undefined} disabled={product&&!state.draft&&!active} className={primary + (visual ? ' flex w-full items-center justify-center gap-2' : '')}
     onClick={() => { setTab('court'); if (state.draft) resumeDraft(); else if(product) play(canPlayChampion(state),false,functional&&!canPlayChampion(state)?ordinary.name:undefined); }}>
-    {state.draft ? t('Return to your set','Вернуться в матч') : product ? (canPlayChampion(state)?t('Challenge ','Вызов: ')+rival.name:t('Play vs ','Играть против ')+ordinary.name) : t('Head to court','На корт')}{visual && <ArrowRight size={18} aria-hidden="true"/>}{!state.draft&&rewardCategory(canPlayChampion(state))}
+    <span className="min-w-0 break-words">{state.draft ? t('Return to your set','Вернуться в матч') : product ? (canPlayChampion(state)?t('Challenge ','Вызов: ')+rival.name:t('Play vs ','Играть против ')+ordinary.name) : t('Head to court','На корт')}{!state.draft&&rewardCategory(canPlayChampion(state))}</span>{visual && <ArrowRight size={18} className="shrink-0" aria-hidden="true"/>}
   </button>;
   const resumeDraft = () => {
     if (!state.draft) return;
@@ -614,7 +615,7 @@ export function DeltaView({ onBack, playerEntry = false }: { onBack: () => void;
         </section> || (functional&&!d&&!historicalReplay&&state.world!.functional!.storyRead<deltaChapterCount(state) && <button type="button" data-testid="v10f-new-chapter-link" className={button} onClick={()=>{setReplay(false);setTab('home');}}>{t('New chapter in your journal','Новая глава в дневнике')}</button>)}</>}
         nextStep={lost && state.archive?.mode==='sport-stable' && comeback?.close && rematchAvailable && recent ? {
           label: t('Rematch now','Реванш сейчас'),
-          detail: recent.match.opponentName + (variant.archiveRefinement ? (recent.champion ? t(' · Cup rewards depend on objective',' · Награда зависит от цели') : !canPlayChampion(state)||!state.world?.rivals[recent.match.opponentName]?.won ? t(' · Career: win a game to count',' · Карьера: выиграйте гейм для зачёта') : t(' · Practice: reduced rewards',' · Практика: меньше наград')) : ''),
+          detail: recent.match.opponentName + (variant.archiveRefinement ? ' · '+rewardCategoryLabel(recent.champion,!recent.arenaElite,recent.match.opponentName,recent.arenaEvent) : ''),
           tone: 'emerald',
           onAction: () => { void play(recent.champion,!recent.arenaElite,recent.champion?undefined:recent.match.opponentName,recent.arenaEvent); },
         } : lost ? {
@@ -624,7 +625,7 @@ export function DeltaView({ onBack, playerEntry = false }: { onBack: () => void;
           onAction: () => { setReplay(false); setTab('athlete'); },
         } : !d && equipment ? {
           label: variant.refinement&&r?.advanced?t('Continue to the next challenge','К следующему спортивному вызову'):t('Play the next set','Сыграть следующий сет'),
-          detail: (canPlayChampion(state) ? rival.name : ordinary.name) + (variant.archiveRefinement ? (canPlayChampion(state) ? t(' · Career reward conditional',' · Условная карьерная награда') : t(' · Career: win a game to count',' · Карьера: выиграйте гейм для зачёта')) : ''),
+          detail: (canPlayChampion(state) ? rival.name : ordinary.name) + (variant.archiveRefinement ? ' · '+rewardCategoryLabel(canPlayChampion(state)) : ''),
           tone: 'emerald',
           onAction: () => { void play(canPlayChampion(state),false,functional&&!canPlayChampion(state)?ordinary.name:undefined); },
         } : !d ? {
@@ -960,7 +961,7 @@ export function DeltaView({ onBack, playerEntry = false }: { onBack: () => void;
           {comeback.decisive&&<p>{t('Build up through free training and club sets before another title attempt.','Развивайтесь в бесплатных тренировках и клубных сетах перед новой попыткой взять титул.')}</p>}
         </div>}
         {state.rpg&&<RpgDefeatFeedback state={state} t={t} refinedPresentation={variant.refinement}/>}
-        {variant.refinement&&comeback.decisive&&!state.draft&&<button className={button} disabled={!active} onClick={()=>void play(false,false,ordinary.name)}>{t('Build experience in a club set','Набраться опыта в клубном сете')} · {ordinary.name}</button>}
+        {variant.refinement&&comeback.decisive&&!state.draft&&<button className={button} disabled={!active} onClick={()=>void play(false,false,ordinary.name)}>{t('Build experience in a club set','Набраться опыта в клубном сете')} · {ordinary.name}{rewardCategory(false)}</button>}
         {variant.refinement&&state.development?.home&&!state.development.home.paused&&<p role="status" data-testid="refined-training-active">{t('Training underway — you can play now.','Тренировка идёт — можно играть сейчас.')}</p>}
         {functional&&state.development&&<button type="button" data-testid="v10f-comeback-train" className={button} disabled={!active||Boolean(state.draft||state.development.home||state.development.coach||state.training)||state.athlete.axes[focusAxis]>=30} onClick={()=>action(s=>startHomeProgram(s,focusAxis,sportRewards))}>{t('Free targeted practice','Бесплатная целевая тренировка')} · {axisName(focusAxis)} +{homeEffort(state,focusAxis)*(sportRewards?5:1)} / {sportRewards?t('5 min','5 мин'):'60s'}</button>}
         {drillReady ? <button type="button" data-testid="delta-comeback-drill" className={button} disabled={!active || Boolean(state.draft)}
@@ -974,7 +975,7 @@ export function DeltaView({ onBack, playerEntry = false }: { onBack: () => void;
           {t('Open film review at home','Открыть домашний разбор')}
         </button>}
         {state.preparedAxis && <p className="text-xs text-[#62BF94]">{t('Next set bonus ready','Бонус к следующему сету готов')}: +0.8 {axisName(state.preparedAxis)}</p>}
-        {rematchAvailable && recent ? <button type="button" data-testid="consolidation-rematch" className={primary} disabled={!active} onClick={()=>void play(recent.champion,!recent.arenaElite,recent.champion?undefined:recent.match.opponentName,recent.arenaEvent)}>{t('Rematch','Реванш')} · {recent.match.opponentName}</button> : <button type="button" className={button} onClick={() => setTab('court')}>{t('Back to Court','На корт')}</button>}
+        {rematchAvailable && recent ? <button type="button" data-testid="consolidation-rematch" className={primary} disabled={!active} onClick={()=>void play(recent.champion,!recent.arenaElite,recent.champion?undefined:recent.match.opponentName,recent.arenaEvent)}>{t('Rematch','Реванш')} · {recent.match.opponentName}{rewardCategory(recent.champion,!recent.arenaElite,recent.match.opponentName,recent.arenaEvent)}</button> : <button type="button" className={button} onClick={() => setTab('court')}>{t('Back to Court','На корт')}</button>}
       </div>}
       {guided && product && <GuidedDevelopment visual={visual} state={state} active={active} russian={russian} action={action} focusKey={integrated ? variant.key + '_focus' : undefined} suggestedFocus={state.rpg&&comeback?focusAxis:comeback?.focus} feedback={purchaseStatus('guided')} />}
       {variant.consolidation && athleteKitView}
