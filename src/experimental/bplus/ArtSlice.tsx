@@ -1,5 +1,5 @@
 import { archiveModel, type ArchiveLoadout, type ArchiveSlot } from './archive';
-export type ArtDirection = 'cinematic' | 'sport';
+export type ArtDirection = 'cinematic' | 'sport' | 'raster';
 type ModelId = NonNullable<ArchiveLoadout[ArchiveSlot]>;
 const series = ['#b56d43','#3f8c9c','#478b73','#ad8545'] as const;
 const grades = {common:'#e5d3aa',rare:'#96d8e8',epic:'#caace8',legendary:'#f5cd75'} as const;
@@ -53,7 +53,7 @@ function RoomFurniture({tier}:{tier:number}){
  </g>
 }
 export function RoomPlate({tier,titles,direction}:{tier:number;titles:number;direction:ArtDirection}){
- const warm=direction==='cinematic', upgraded=tier>=2, loft=tier>=3;
+ const warm=direction!=='sport', upgraded=tier>=2, loft=tier>=3;
  const wood=warm?'#a57a56':'#8c9286', edge=warm?'#654c40':'#495c59', wall=warm?(upgraded?'#dfc8a3':'#c8b499'):'#c7d5ce', shade=warm?'#b09a84':'#91aaa4';
  return <svg aria-hidden="true" data-testid="art-room-plate" data-housing={tier} data-titles={titles} data-direction={direction} className="absolute inset-0 -z-20 w-full h-full" viewBox="0 0 320 180" preserveAspectRatio="xMidYMid slice" shapeRendering="crispEdges">
  <rect width="320" height="180" fill={edge}/>

@@ -7,12 +7,13 @@ import {createArchiveCareer} from '../src/experimental/v10g/sportFirst';
 import {prepareDeltaMatch} from '../src/experimental/w19/deltaEngine';
 import {serializeDelta,deserializeDelta} from '../src/experimental/w19/deltaStorage';
 const {chromium}=createRequire(resolve(process.env.PADEL_BROWSER_ROOT??'.','package.json'))('playwright');
-const out='docs/evidence/bplus-art-slice/motion';mkdirSync(out,{recursive:true});
+const quality=process.env.BPLUS_ART_QUALITY==='1';
+const out=quality?'docs/evidence/bplus-art-quality/motion':'docs/evidence/bplus-art-slice/motion';mkdirSync(out,{recursive:true});
 const root=process.env.SMOKE_URL??'http://127.0.0.1:4789',control=process.env.CONTROL_URL??root;
 const b=await chromium.launch({executablePath:process.env.PADEL_CHROMIUM,headless:true});
 const rows=[],errors=[],seed=1796800400000;
 const base=createArchiveCareer(seed,'sport-stable');
-const route=(kind)=>'?sportfirst=bplus-sport-'+(kind==='before'?'final-ux':'art-slice');
+const route=(kind)=>'?sportfirst=bplus-sport-'+(quality?(kind==='before'?'art-slice':'art-quality'):(kind==='before'?'final-ux':'art-slice'));
 const stat=(values)=>{const sorted=[...values].sort((a,b)=>a-b);return {count:sorted.length,p50:sorted[Math.floor(sorted.length*.5)]??0,p95:sorted[Math.floor(sorted.length*.95)]??0,max:sorted.at(-1)??0};};
 try {
  for(const kind of ['before','after'])for(const plan of ['balanced','net_pressure','patient_defense']){
@@ -21,6 +22,7 @@ try {
   await ctx.addInitScript(({key,raw})=>{if(!localStorage.getItem(key))localStorage.setItem(key,raw);},{key,raw});
   const p=await ctx.newPage();p.on('pageerror',e=>errors.push(e.message));await p.clock.setFixedTime(new Date(state.clockMs));await p.goto((kind==='before'?control:root)+'/delta/'+route(kind));await p.getByTestId('rally-court').waitFor();
   await p.getByTestId('speed-1x').click();
+  if(quality&&kind==='after'){const court=p.getByTestId('rally-court');await court.locator('[data-raster-court]').waitFor({state:'attached'});for(const a of await court.locator('[data-actor]').all())assert.ok(await a.locator('[data-raster-athlete]').count());}
   const observations=await p.evaluate(async()=>{
    const start=performance.now(),result=[];let prior=start;
    while(performance.now()-start<3200){
@@ -46,7 +48,7 @@ try {
   const player=evaluated.filter(e=>e.actor==='player_pair');
   const counts={evaluatedPoints:prefix.filter(e=>e.causalExchange?.net).length,totalPoints:prefix.length,netGains:player.filter(e=>!e.terminal&&e.before.net!=='player_pair'&&e.after.net==='player_pair').length,glassReturns:player.filter(e=>e.action==='glass_return'&&e.roll.success).length};
   let representative;
-  if(kind==='after'){
+  if(kind==='after'||quality){
    const targetShot=plan==='net_pressure'?'smash':plan==='patient_defense'?'glass_return':'lob';
    const target=prefix.flatMap((e,point)=>e.causalExchange?.net?.steps.filter(z=>z.actor==='player_pair'&&z.action===targetShot&&z.strokeIndex!==null&&e.rally?.strokes[z.strokeIndex]?.shot===targetShot).map(z=>({point,step:z.strokeIndex,action:z.action,netBefore:z.before.net,netAfter:z.after.net}))??[]).find(z=>z.point>=2);
    assert.ok(target,plan+' has no native representative action in prefix');
@@ -55,9 +57,28 @@ try {
    let point=Number(await p.getByTestId('rally-court').getAttribute('data-playback-point'));
    while(point<target.point){await p.getByRole('button',{name:'Next',exact:true}).click();point=Number(await p.getByTestId('rally-court').getAttribute('data-playback-point'));}
    assert.equal(point,target.point);
+   let recorder, captures=[];
+   if(quality&&plan==='net_pressure'&&process.env.PADEL_ART_VIDEO==='1'){
+    recorder=await ctx.newCDPSession(p);
+    recorder.on('Page.screencastFrame',({data,metadata,sessionId})=>{
+     captures.push({data,time:metadata.timestamp});void recorder.send('Page.screencastFrameAck',{sessionId}).catch(()=>{});
+    });
+    await recorder.send('Page.startScreencast',{format:'jpeg',quality:90,maxWidth:393,maxHeight:852,everyNthFrame:1});
+   }
    await p.getByTestId('match-play-pause').click();
-   await p.waitForFunction(({point,step,action})=>{const c=document.querySelector('[data-testid="rally-court"]');return Number(c?.getAttribute('data-playback-point'))===point&&Number(c?.getAttribute('data-playback-stroke'))===step&&c?.querySelector('[data-shot]')?.getAttribute('data-shot')===action;},target,{timeout:20000});
+   await p.waitForFunction(({point,step,action})=>{const c=document.querySelector('[data-testid="rally-court"]');const contact=c?.querySelector('[data-role="hitter"] .rally-contact');return Number(c?.getAttribute('data-playback-point'))===point&&Number(c?.getAttribute('data-playback-stroke'))===step&&c?.querySelector('[data-shot]')?.getAttribute('data-shot')===action&&(!contact||Number(getComputedStyle(contact).opacity)>.5);},target,{timeout:20000});
    await p.screenshot({path:out+'/'+label+'-representative.png'});
+   if(recorder){
+    await p.waitForTimeout(650);await recorder.send('Page.stopScreencast');await recorder.detach();
+    const folder=out+'/'+label+'-recording';mkdirSync(folder,{recursive:true});
+    const manifest=captures.map((f,i)=>{
+     const name='frame-'+String(i).padStart(5,'0')+'.jpg';writeFileSync(folder+'/'+name,Buffer.from(f.data,'base64'));
+     return {name,t:f.time};
+    });
+    assert.ok(manifest.length>8,'actual screencast frames absent');
+    writeFileSync(folder+'/timestamps.json',JSON.stringify(manifest,null,2));
+    writeFileSync(folder+'/concat.txt',manifest.map((f,i)=>"file '"+f.name+"'\nduration "+Math.max(.016,Math.min(1,(manifest[i+1]?.t??f.t+.04)-f.t)).toFixed(4)).join('\n')+"\nfile '"+manifest.at(-1).name+"'\n");
+   }
    representative=target;
   }
   const row={kind,plan,representative,actualFrames:observations.length,frameMs:stat(observations.map(x=>x.dt)),observedShots:[...new Set(observations.map(v=>v.shot))],intraStrokeMotion:changed,exactRecordedShotAndHitter:true,exactDraft:true,firstTwoGames:counts,frames,samples:observations.filter((_,i)=>i%8===0)};
