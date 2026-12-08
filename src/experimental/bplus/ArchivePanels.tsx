@@ -1,10 +1,11 @@
-import { useState } from 'react';
+import { useLayoutEffect, useRef, useState } from 'react';
+import { archiveSetProgress } from './presentation';
 import { Footprints, Shirt, Watch, Grip, Scissors } from 'lucide-react';
 import { formatCashCents } from '../../core/economy/ledger';
 import { FrameArt } from '../v10b/EquipmentPanels';
 import type { DeltaState } from '../w19/deltaEngine';
 import {
-  ARCHIVE_MODELS, ARCHIVE_SLOTS, ARCHIVE_TIERS, archiveModel, archivePrice, archivePurchaseAllowed, archiveTarget, archiveTier,
+  ARCHIVE_MODELS, ARCHIVE_SLOTS, ARCHIVE_TIERS, ARCHIVE_GRADES, archiveModel, archivePrice, archivePurchaseAllowed, archiveTarget, archiveTier,
   buyArchiveCase, equipArchiveModel, type ArchiveCase, type ArchiveRequest, type ArchiveSlot, type ArchiveTier,
 } from './archive';
 
@@ -15,6 +16,8 @@ interface PanelProps {
   active: boolean;
   action: (change: (s: DeltaState) => DeltaState) => Promise<void>;
   t: Translate;
+  experience?: boolean;
+  careerView?: 'gear' | 'collection';
 }
 const control = 'padel-control min-h-[44px] px-2';
 const slots = {
@@ -63,14 +66,16 @@ export function ArchiveReceipt({ receipt, t, state, onKit }: { receipt: ArchiveC
   </section>;
 }
 
-export function ArchiveLocker({ state, action, active, t }: PanelProps) {
+export function ArchiveLocker({ state, action, active, t, experience, careerView }: PanelProps) {
   const archive = state.archive!;
-  const [tier, setTier] = useState<ArchiveTier | 0>(0);
+  const [tier, setTier] = useState<ArchiveTier | 0>(careerView ? archiveTier(state.cleared) : 0);
+  const [grade,setGrade]=useState<typeof ARCHIVE_GRADES[number] | 'all'>('all');
   const stable = archive.mode === 'sport-stable';
   const latest = archive.cases.at(-1)?.draws.filter(x=>!x.duplicate).map(x=>x.id)??[];
-  const filtered = archive.owned.filter(id => !tier || archiveModel(id).tier === tier);
+  const filtered = archive.owned.filter(id => (!tier || archiveModel(id).tier === tier) && (!careerView || grade==='all' || archiveModel(id).grade===grade));
+  const seriesModels = ARCHIVE_MODELS.filter(model=>model.tier===tier && (grade==='all'||model.grade===grade));
   return <section className="padel-panel rounded-xl p-3 flex flex-col gap-3" data-testid="archive-locker">
-    <h2 className="font-bold">{t('Equipment', 'Экипировка')}</h2>
+    {careerView!=='collection' && <><h2 className="font-bold">{t('Equipment', 'Экипировка')}</h2>
     <ul className="grid grid-cols-2 gap-2">
       {ARCHIVE_SLOTS.map(slot => {
         const id = archive.equipped[slot];
@@ -79,15 +84,22 @@ export function ArchiveLocker({ state, action, active, t }: PanelProps) {
           <p>{id ? stable ? modelName(t,id,true) : localize(t, grades[archiveModel(id).grade]) + ' · ' + tierLabel(t, archiveModel(id).tier) : t('Starter kit', 'Стартовый комплект')}</p>
         </li>;
       })}
-    </ul>
+    </ul></>}
+    {careerView!=='gear' && <>
     <h3 className="font-semibold">{t('Collection', 'Коллекция')} · {archive.owned.length}{stable && ' / '+ARCHIVE_MODELS.length}</h3>
+    {experience && <div className="grid grid-cols-2 gap-2" data-testid="archive-series-progress">{ARCHIVE_TIERS.map(value => <button key={value} type="button" className={control+' text-left break-words'} aria-pressed={tier===value} onClick={()=>{setTier(value);setGrade('all');}}>{localize(t,series[value])} · {archive.owned.filter(id=>archiveModel(id).tier===value).length}/{ARCHIVE_MODELS.filter(model=>model.tier===value).length}</button>)}</div>}
     <label>
       <span className="sr-only">{t('Collection tier', 'Уровень предметов коллекции')}</span>
-      <select className={control} value={tier} onChange={e => setTier(Number(e.target.value) as ArchiveTier | 0)}>
+      <select className={control} value={tier} onChange={e => {setTier(Number(e.target.value) as ArchiveTier | 0);setGrade('all');}}>
         <option value={0}>{t('All tiers', 'Все уровни')}</option>
         {ARCHIVE_TIERS.map(value => <option key={value} value={value}>{tierLabel(t, value)}</option>)}
       </select>
     </label>
+    {careerView==='collection' && tier!==0 && <section className="padel-inset rounded-lg p-2 flex flex-col gap-2" data-testid="archive-six-piece-series">
+      <h3 className="font-semibold">{localize(t,series[tier])} · {t('Six-piece series','Серии из 6 предметов')}</h3>
+      <div className="grid grid-cols-2 gap-1">{ARCHIVE_GRADES.filter(g=>ARCHIVE_MODELS.some(m=>m.tier===tier&&m.grade===g)).map(g=>{const models=ARCHIVE_MODELS.filter(m=>m.tier===tier&&m.grade===g);const owned=models.filter(m=>archive.owned.includes(m.id)).length;return <button type="button" key={g} className={control+' text-left break-words'} aria-pressed={grade===g} onClick={()=>setGrade(grade===g?'all':g)}>{localize(t,grades[g])} · {owned}/{models.length}{owned===models.length?' ✓':''}</button>})}</div>
+      {grade!=='all' && <ul className="grid grid-cols-2 gap-1 text-xs" aria-label={t('Series checklist','Состав серии')}>{seriesModels.map(m=><li key={m.id}>{archive.owned.includes(m.id)?'✓ ':'○ '}{localize(t,slots[m.slot])} · {archive.owned.includes(m.id)?t('Owned','Есть'):t('Missing','Нет')}</li>)}</ul>}
+    </section>}
     {state.draft && <p>{t('Finish the saved set to change equipment.', 'Завершите сохранённый сет, чтобы сменить экипировку.')}</p>}
     {filtered.length === 0 && <p>{t('No models collected here yet.', 'Здесь пока нет предметов коллекции.')}</p>}
     <ul className="flex flex-col gap-2">
@@ -111,18 +123,29 @@ export function ArchiveLocker({ state, action, active, t }: PanelProps) {
           </>}
         </li>;
       })}
-    </ul>
+    </ul></>}
   </section>;
 }
 
-export function ArchiveShop({ state, action, active, t }: PanelProps) {
+export function ArchiveShop({ state, action, active, t, experience }: PanelProps) {
   const archive = state.archive!;
 
+  const revealRef = useRef<HTMLDivElement>(null);
+  const observed = useRef(archive.cases.length);
+  useLayoutEffect(() => {
+    const purchased = archive.cases.length > observed.current && archive.cases.at(-1)?.kind !== 'earned';
+    observed.current = archive.cases.length;
+    if (experience && purchased && revealRef.current) {
+      revealRef.current.focus({preventScroll:true});
+      revealRef.current.scrollIntoView({block:'start',behavior:'instant'});
+    }
+  }, [archive.cases, experience]);
   let latest: ArchiveCase | undefined;
   for (const entry of archive.cases) if (entry.kind !== 'earned') latest = entry;
   return <section className="padel-panel rounded-xl p-3 flex flex-col gap-3" data-testid="archive-shop">
     <h2 className="font-bold">{t('Equipment shop', 'Магазин экипировки')} · B+</h2>
-    <p>{t('Earned PP', 'Заработанные PP')}: <strong>{archive.ppHalf / 2}</strong> · {t('Sets toward next PP award', 'Сеты до следующей награды PP')} {(archive.eligibleSets??state.matchSeq) % 8}/8</p>
+    {experience && latest && <div ref={revealRef} tabIndex={-1} className="scroll-mt-3"><ExperienceReceipt key={archive.cases.lastIndexOf(latest)} receipt={latest} state={state} action={action} active={active} t={t}/></div>}
+    <p>{experience ? t('PP balance','Баланс PP') : t('Earned PP', 'Заработанные PP')}: <strong>{archive.ppHalf / 2}</strong> · {t('Sets toward next PP award', 'Сеты до следующей награды PP')} {(archive.eligibleSets??state.matchSeq) % 8}/8</p>
     {archive.mode==='sport-stable' && <p className="text-xs">{t('Career wins and losses with a won game count. Repeating a completed opponent after qualification is practice; practice and scoreless defeats still earn Cash and XP.','Победы и поражения с выигранным геймом в карьерных испытаниях засчитываются. Повтор пройденного соперника после допуска — практика; практика и сухие поражения всё равно дают Cash и XP.')}</p>}
     {state.draft && <p>{t('Finish the saved set to buy a case.', 'Завершите сохранённый сет, чтобы купить кейс.')}</p>}
     {ARCHIVE_TIERS.map(tier => <details key={tier} className="padel-inset rounded-lg p-2" open={tier === archiveTier(state.cleared) || undefined}>
@@ -142,7 +165,7 @@ export function ArchiveShop({ state, action, active, t }: PanelProps) {
         <p className="text-xs">{t('Duplicate protection: a duplicate non-Legendary first draw may fill a missing slot; after two all-duplicate cases in this tier it may award an unowned non-Legendary model.', 'Защита: дубликат первого предмета ниже легендарного может заполнить пустую ячейку; после двух кейсов только с дубликатами на этом уровне может выпасть новый предмет ниже легендарного.')}</p>
       </>}
     </details>)}
-    {latest && <div role="status"><ArchiveReceipt receipt={latest} t={t} state={state}/></div>}
+    {!experience && latest && <div role="status"><ArchiveReceipt receipt={latest} t={t} state={state}/></div>}
   </section>;
 }
 
@@ -168,4 +191,48 @@ function FocusOffer({ state, tier, active, t, choose }: Omit<PanelProps, 'action
     <button type="button" className={control} disabled={!active || !archivePurchaseAllowed(state, tier, request, archive.revision)}
       onClick={() => choose(request)}>{t('Buy & open Focus', 'Купить и открыть целевой')}</button>
   </div>;
+}
+
+export function ExperienceReceipt({receipt,state,action,active,t,history=false}: PanelProps & {receipt:ArchiveCase;history?:boolean}) {
+  const [kept,setKept]=useState(false);
+  const archive=state.archive!;
+  const count=archive.owned.filter(id=>archiveModel(id).tier===receipt.tier).length;
+  const total=ARCHIVE_MODELS.filter(model=>model.tier===receipt.tier).length;
+  const draw=receipt.draws[0]!;
+  const model=archiveModel(draw.id);
+  const comparison=modelDelta(state,draw.id);
+  const equipped=comparison.current===draw.id;
+  const axes=['power','agility','control'] as const;
+  const labels=[t('Power','Сила'),t('Agility','Ловкость'),t('Control','Контроль')];
+  const previous=comparison.current?archiveModel(comparison.current).bonus:{power:0,agility:0,control:0};
+  return <section className="padel-inset rounded-xl p-3 flex flex-col gap-2 break-words" data-testid="archive-receipt">
+    <div className="flex items-start gap-3" data-testid="archive-item-reveal">
+      <div className="shrink-0 pt-1"><ArchiveArt slot={model.slot} id={model.id}/></div>
+      <div className="min-w-0"><p className="text-xs text-[var(--padel-muted)]">{draw.duplicate?t('Duplicate','Дубликат'):t('New model','Новая модель')} · {receipt.kind==='earned'?t('Earned case','Заработанный кейс'):t('Sport case','Спортивный кейс')}</p><h3 className="font-bold">{modelName(t,draw.id,true)}</h3></div>
+    </div>
+    {!draw.duplicate && <div className="text-sm" data-testid="archive-item-comparison">
+      <p className="text-xs">{equipped?t('Equipped attributes','Характеристики экипировки'):t('Equipped → new','Текущая → новая')}</p>
+      {axes.map((axis,i)=><p key={axis}>{labels[i]}: {equipped?Number(model.bonus[axis].toFixed(2)):<>{Number(previous[axis].toFixed(2))} → {Number(model.bonus[axis].toFixed(2))} ({signed(comparison.values[i]!)})</>}</p>)}
+    </div>}
+    {!draw.duplicate && !history && !equipped && !kept && <div className="flex flex-wrap gap-2">
+      <button type="button" className={control+' font-bold'} data-testid="archive-direct-equip" disabled={!active||Boolean(state.draft)} onClick={()=>void action(s=>equipArchiveModel(s,draw.id,archive.revision))}>{t('Equip','Экипировать')}</button>
+      <button type="button" className={control} onClick={()=>setKept(true)}>{t('Keep current','Оставить текущую')}</button>
+    </div>}
+    {!draw.duplicate && (equipped||kept) && <p className="text-sm">{equipped?t('Equipped','Экипировано'):t('Current equipment kept','Текущая экипировка сохранена')}</p>}
+    <p className="text-sm">{localize(t,series[receipt.tier])} · {count}/{total} {t('collected','в коллекции')}</p>
+    <p className="text-xs">{receipt.ppHalf>0?'+':''}{receipt.ppHalf/2} PP{draw.duplicate?' · +'+formatCashCents(receipt.cashCents)+' '+t('duplicate compensation','компенсация за дубликат'):''}</p>
+  </section>;
+}
+
+export function ArchiveSetFeedback({state,t}:Pick<PanelProps,'state'|'t'>) {
+  const progress=archiveSetProgress(state);
+  if(!progress)return null;
+  const category=state.last?.archiveReward;
+  return <section className="padel-inset rounded-xl p-2 text-sm" data-testid="archive-set-feedback">
+    <strong>{category==='career'?t('Career set','Карьерный сет'):category==='shutout'?t('Scoreless defeat','Сухое поражение'):t('Practice set','Тренировочный сет')}</strong>
+    <p>{progress.advanced?t('+1 eligible set','+1 зачётный сет'):t('No eligible set added','Без зачётного сета')} · +{progress.awarded} PP {t('from sets','за сеты')}</p>
+    <progress className="block w-full h-2" max={8} value={progress.remainder} aria-label={t('Eligible sets toward next PP reward','Зачётные сеты до следующей награды PP')}/>
+    <p>{progress.remainder}/8 · {8-progress.remainder} {t('eligible sets to next reward','зачётных сетов до награды')}</p>
+    {category!=='career' && <p>{t('Cash and XP consolation; no renewable PP for this set.','Утешительные Cash и XP; без возобновляемых PP за этот сет.')}</p>}
+  </section>;
 }

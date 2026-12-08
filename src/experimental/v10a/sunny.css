@@ -318,3 +318,21 @@ html:has([data-v10a2][data-journey-tab]) {
   [data-v10a2] .sunny-result-scene { max-width: 34%; }
   [data-v10a2] .sunny-item > svg { width: 68px; height: 68px; }
 }
+
+/* Career challenger only: intrinsically sized balances and non-overlapping result columns. */
+[data-career-resources] > div { flex: 1 1 auto; min-width: max-content; }
+[data-career-resources] strong { white-space: nowrap; font-variant-numeric: tabular-nums; }
+[data-career-resources] > div:first-child { flex: 2 1 auto; }
+[data-career-consolidation] .sunny-result-hero { display:grid; grid-template-columns:minmax(0,1fr) minmax(0,30%); align-items:start; }
+[data-career-consolidation] .sunny-result-hero > div:first-child { min-width:0; align-items:flex-start; }
+[data-career-consolidation] .sunny-result-title { overflow-wrap:anywhere; }
+[data-career-consolidation] .sunny-result-scene { width:100%; max-width:100%; align-self:center; }
+@media (max-width:359px) {
+  [data-career-consolidation] .sunny-result[data-outcome="title"] .sunny-result-hero { grid-template-columns:minmax(0,1fr); }
+  [data-career-consolidation] .sunny-result[data-outcome="title"] .sunny-result-scene { width:100%; height:72px; background:#233e40; }
+}
+
+.career-athlete-nav button { font-size:.82rem; line-height:1.25; padding:.45rem .3rem; min-height:44px; overflow-wrap:normal; }
+
+.career-athlete-nav { position:sticky; top:0; z-index:15; background:var(--padel-ink); padding:.25rem 0; }
+[data-testid^="athlete-panel-"] :is(button,summary,select) { scroll-margin-top:116px; }

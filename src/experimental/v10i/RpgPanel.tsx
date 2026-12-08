@@ -4,7 +4,7 @@ import {chooseDeltaPerk} from '../w19/deltaEngine';
 import {capacity,clearSignature,toggleMinor,usedCapacity,TALENT_COST} from './rpg';
 import {RPG_AXES,type TalentAxis} from '../../core/match/rpgEffects';
 type T=(en:string,ru:string)=>string;
-type Props={state:DeltaState;active:boolean;action:(fn:(s:DeltaState)=>DeltaState)=>Promise<void>;t:T;consolidatedPresentation?:boolean};
+type Props={state:DeltaState;active:boolean;action:(fn:(s:DeltaState)=>DeltaState)=>Promise<void>;t:T;consolidatedPresentation?:boolean;initiallyOpen?:boolean};
 const branches={
  power:{title:['Attack','Атака'],minor:['Contact timing','Тайминг удара'],desc:['Smash and volley execution','Исполнение смеша и воллея'],signature:['Net Poach Timing','Перехват у сетки'],major:['Contextual volley execution','Ситуативное исполнение воллея']},
  control:{title:['Control','Контроль'],minor:['Deep placement','Глубина удара'],desc:['Lob execution when not at net','Лоб без владения сеткой'],signature:['Precision Lob','Точный лоб'],major:['Contextual lob execution','Ситуативное исполнение лоба']},
@@ -12,13 +12,13 @@ const branches={
 } as const;
 const text=(t:T,a:readonly [string,string])=>t(a[0],a[1]);
 const btn='padel-control min-h-[44px] rounded-lg px-2 py-1 text-xs font-bold';
-export function TalentTree({state,active,action,t,consolidatedPresentation=false}:Props){
+export function TalentTree({state,active,action,t,consolidatedPresentation=false,initiallyOpen=false}:Props){
  const [branch,setBranch]=useState<TalentAxis>('power');
  const r=state.rpg!,used=usedCapacity(state),disabled=!active||Boolean(state.draft);
  if(!state.cleared)return <section data-testid="rpg-talents-locked" className="rounded-lg padel-inset p-3"><strong>{t('Specialization','Специализация')}</strong><p className="text-xs">{t('Win your first title to learn talents. Develop your permanent attributes first.','Выиграйте первый титул, чтобы изучать таланты. Сначала развивайте постоянные характеристики.')}</p></section>;
  const b=branches[branch],learned=r.learned.includes(branch),minor=r.active.includes(branch),known=state.learned.includes(branch),sig=state.equipped===branch;
  const needed=branch==='control'?6:5;
- return <details data-testid="rpg-talents" className="rounded-xl padel-inset p-3" data-consolidated-talents={consolidatedPresentation||undefined}>
+ return <details open={initiallyOpen||undefined} data-testid="rpg-talents" className="rounded-xl padel-inset p-3" data-consolidated-talents={consolidatedPresentation||undefined}>
   <summary className="min-h-[44px] cursor-pointer font-bold">{t('Sporting specialization','Спортивная специализация')} · {used}/{capacity}</summary>
   <p className="text-xs">{t('Learn once with XP. Activate freely between sets. One shared capacity; knowledge stays with you.','Изучайте за XP один раз. Меняйте бесплатно между сетами. Общая ёмкость; знания сохраняются.')}</p>
   <div className="flex gap-1 my-2" aria-label={t('Active capacity','Активная ёмкость')}>{Array.from({length:capacity},(_,i)=><span key={i} className={'h-2 flex-1 rounded '+(i<used?'bg-[#62BF94]':'bg-white/15')}/>)}</div>

@@ -1,0 +1,82 @@
+{
+  "results": [
+    {
+      "test": "purchase",
+      "which": "base",
+      "key": "new",
+      "ru": false,
+      "model": "1:shorts:common",
+      "duplicate": false,
+      "cash": 0,
+      "pp": -12,
+      "visible": false,
+      "rect": {
+        "x": 24,
+        "y": 1163.5,
+        "width": 345,
+        "height": 116
+      },
+      "clicks": 3,
+      "exactNative": true
+    },
+    {
+      "test": "cup-negative",
+      "which": "next",
+      "label": "Challenge Yara & Noa\nCup · career reward conditional on objective",
+      "feedback": "Practice set\n\nNo eligible set added · +0 PP from sets\n\n0/8 · 8 eligible sets to next reward\n\nCash and XP consolation; no renewable PP for this set.",
+      "score": {
+        "setsWonPlayer": 0,
+        "setsWonOpponent": 1,
+        "gamesPlayer": 3,
+        "gamesOpponent": 5,
+        "pointDisplayPlayer": "0",
+        "pointDisplayOpponent": "0",
+        "isTieBreak": false,
+        "servingPair": "player_pair"
+      },
+      "category": "practice",
+      "cash": 4000,
+      "xp": 14,
+      "pp": {
+        "advanced": false,
+        "remainder": 0,
+        "awarded": 0
+      },
+      "carryBefore": 1,
+      "carryAfter": 1,
+      "eligibleBefore": 32,
+      "eligibleAfter": 32,
+      "exactNative": true
+    },
+    {
+      "test": "odd-boundary",
+      "which": "next",
+      "label": "Play club set vs Lina & Hugo\nCareer · win a game to count",
+      "feedback": "Career set\n\n+1 eligible set · +5 PP from sets\n\n0/8 · 8 eligible sets to next reward",
+      "score": {
+        "setsWonPlayer": 1,
+        "setsWonOpponent": 0,
+        "gamesPlayer": 4,
+        "gamesOpponent": 0,
+        "pointDisplayPlayer": "0",
+        "pointDisplayOpponent": "0",
+        "isTieBreak": false,
+        "servingPair": "player_pair"
+      },
+      "category": "career",
+      "cash": 3200,
+      "xp": 24,
+      "pp": {
+        "advanced": true,
+        "remainder": 0,
+        "awarded": 5
+      },
+      "carryBefore": 9,
+      "carryAfter": 1,
+      "eligibleBefore": 7,
+      "eligibleAfter": 8,
+      "exactNative": true
+    }
+  ],
+  "errors": []
+}
