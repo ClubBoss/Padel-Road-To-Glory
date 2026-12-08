@@ -3,19 +3,22 @@ import {createRequire} from 'node:module';
 import {resolve} from 'node:path';
 import {mkdirSync,writeFileSync} from 'node:fs';
 import {careerVariant} from '../src/experimental/v8c/variant';
+import {archiveModel,ARCHIVE_SLOTS,buyArchiveCase} from '../src/experimental/bplus/archive';
 import {createArchiveCareer,createSportFirst} from '../src/experimental/v10g/sportFirst';
 import {advanceDelta,canPlayChampion,prepareDeltaMatch,lockDeltaTactic,settleDeltaMatch,improveDeltaAxis} from '../src/experimental/w19/deltaEngine';
 import {startHomeProgram} from '../src/experimental/v10c/development';
 import {serializeDelta,deserializeDelta} from '../src/experimental/w19/deltaStorage';
 const {chromium}=createRequire(resolve(process.env.PADEL_BROWSER_ROOT??'.','package.json'))('playwright');
 const root=process.env.SMOKE_URL??'http://127.0.0.1:4789';
-const career=process.env.BPLUS_CAREER==='1';
-const candidate=career?'bplus-sport-career-consolidation':'bplus-sport-refinement';
+const accessibility=process.env.BPLUS_COLLECTION==='1';
+const career=accessibility||process.env.BPLUS_CAREER==='1';
+const candidate=accessibility?'bplus-sport-collection-accessibility':career?'bplus-sport-career-consolidation':'bplus-sport-refinement';
 const routeQuery='?sportfirst='+candidate;
-const out=career?'docs/evidence/bplus-player-experience/career-regression':'docs/evidence/bplus-player-experience/browser';mkdirSync(out,{recursive:true});
+const out=accessibility?'docs/evidence/bplus-collection-accessibility/browser':career?'docs/evidence/bplus-player-experience/career-regression':'docs/evidence/bplus-player-experience/browser';mkdirSync(out,{recursive:true});
 const seed=1796700000800, axes=['power','agility','control'];
 const legacyKey=careerVariant('?sportfirst=9').key,legacy=serializeDelta(createSportFirst(seed,true,true,'causal_v4'));
 const checkpointKeys=['sport','focus'].map(m=>[careerVariant('?sportfirst=bplus-'+m).key,serializeDelta(createArchiveCareer(seed,m))]);
+if(accessibility)checkpointKeys.push([careerVariant('?sportfirst=bplus-sport-career-consolidation').key,serializeDelta(createArchiveCareer(seed,'sport-stable'))]);
 const b=await chromium.launch({executablePath:process.env.PADEL_CHROMIUM,headless:true});
 const results=[],errors=[];
 const get=async(p,k)=>deserializeDelta(await p.evaluate(key=>localStorage.getItem(key),k)??'');
@@ -46,14 +49,34 @@ try{
   }
   assert.ok(await button.isEnabled());await button.click();const price=(mode==='focus'?28:12);
   const bought=await wait(p,key,x=>x.archive.cases.length===old.archive.cases.length+1);
-  assert.equal(bought.archive.ppHalf,old.archive.ppHalf-2*price);await snap(p,mode+(ru?'-ru':'-en')+'-reward');await overflow(p);
+  assert.equal(bought.archive.ppHalf,old.archive.ppHalf-2*price);
+  if(accessibility)assert.deepEqual(bought.archive,buyArchiveCase(old,1,{kind:'sport'},old.archive.revision).archive);await snap(p,mode+(ru?'-ru':'-en')+'-reward');await overflow(p);
   const reveal=p.getByTestId('archive-item-reveal');await reveal.waitFor();
   const rect=await reveal.boundingBox();assert.ok(rect&&rect.y>=0&&rect.y+rect.height<=852,'purchased identity outside viewport');
   await p.screenshot({path:out+'/'+mode+(ru?'-ru':'-en')+'-reward-viewport.png',animations:'disabled'});
   let equip=p.getByTestId('archive-direct-equip');
   if(career){const draw=bought.archive.cases.at(-1).draws[0];assert.equal(draw.duplicate,false);assert.equal(await equip.count(),1);}
   if(!(await equip.count())){await nav(p,ru?'Спортсмен':'Athlete');await p.getByTestId('archive-locker').waitFor();equip=p.getByTestId('archive-locker').getByRole('button',{name:ru?/^Экипировать /:/^Equip /}).first();}
-  await equip.click();const equipped=await wait(p,key,x=>Object.keys(x.archive.equipped).length>0);if(career){const id=bought.archive.cases.at(-1).draws[0].id;assert.ok(Object.values(equipped.archive.equipped).includes(id));}if(!(await p.getByTestId('archive-locker').count()))await nav(p,ru?'Спортсмен':'Athlete');if(career)await p.getByTestId('athlete-view-collection').click();await p.getByTestId('archive-series-progress').waitFor();await snap(p,mode+(ru?'-ru':'-en')+'-collection');await overflow(p);
+  await equip.click();const equipped=await wait(p,key,x=>Object.keys(x.archive.equipped).length>0);if(career){const id=bought.archive.cases.at(-1).draws[0].id;assert.ok(Object.values(equipped.archive.equipped).includes(id));}if(!(await p.getByTestId('archive-locker').count()))await nav(p,ru?'Спортсмен':'Athlete');if(career)await p.getByTestId('athlete-view-collection').click();await p.getByTestId('archive-series-progress').waitFor();
+  if(accessibility){
+   for(const t of [1,2,3,4]){
+    const expected=ARCHIVE_SLOTS.filter(slot=>equipped.archive.owned.some(id=>archiveModel(id).tier===t&&archiveModel(id).slot===slot)).length;
+    const chip=p.getByTestId('archive-basic-tier-'+t);
+    assert.match(await chip.innerText(),new RegExp(expected+'/6'));
+    await chip.locator('..').click();
+    const basic=p.getByTestId('archive-basic-collection');
+    assert.equal(await basic.locator('[data-owned=true]').count(),expected);
+    assert.equal(await basic.getByRole('listitem').count(),6);
+    assert.equal(await basic.getByTestId('archive-basic-complete').count(),Number(expected===6));
+    const prestige=p.getByTestId('archive-six-piece-series');
+    assert.equal(await prestige.getByRole('button').count(),t<3?3:4);
+    await prestige.getByRole('button').first().click();
+    assert.equal(await prestige.getByRole('listitem').count(),6);
+    await overflow(p);
+   }
+   assert.deepEqual((await get(p,key)).archive,equipped.archive);
+  }
+  await snap(p,mode+(ru?'-ru':'-en')+'-collection');await overflow(p);
   await p.reload();const restored=await wait(p,key,x=>x.archive.revision===equipped.archive.revision);assert.deepEqual(restored.archive,equipped.archive);
   assert.equal(await p.evaluate(k=>localStorage.getItem(k),legacyKey),legacy);for(const [k,v] of checkpointKeys)assert.equal(await p.evaluate(k=>localStorage.getItem(k),k),v);
   await nav(p,ru?'Дом':'Home');await p.getByTestId('v10e-home-play').click();await p.getByTestId('rally-court').waitFor();await overflow(p);await snap(p,mode+(ru?'-ru':'-en')+'-court');
@@ -64,7 +87,7 @@ try{
   await p.getByTestId('archive-set-feedback').waitFor();
   await snap(p,mode+(ru?'-ru':'-en')+'-settled');await p.reload();assert.equal((await wait(p,key,x=>x.matchSeq===played.matchSeq)).archive.cases.length,played.archive.cases.length);
   assert.equal(await p.evaluate(k=>localStorage.getItem(k),legacyKey),legacy);for(const [k,v] of checkpointKeys)assert.equal(await p.evaluate(k=>localStorage.getItem(k),k),v);
-  results.push({mode,width,ru,large,checkpointSeq:s.matchSeq,purchased:price,equipped:Object.keys(equipped.archive.equipped),reloaded:true,nativeSet:played.matchSeq,legacyUnchanged:true});
+  results.push({mode,width,ru,large,checkpointSeq:s.matchSeq,purchased:price,equipped:Object.keys(equipped.archive.equipped),reloaded:true,nativeSet:played.matchSeq,legacyUnchanged:true,collectionAccessibility:accessibility});
   await ctx.tracing.stop({path:out+'/'+mode+(ru?'-ru':'-en')+'-trace.zip'});await ctx.close();
  }
  // Concurrent same-revision purchases, same origin and real shared storage.
