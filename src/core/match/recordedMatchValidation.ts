@@ -2,6 +2,7 @@ import type {PracticeMatch} from './practiceMatch';
 import {Mulberry32Rng} from '../../adapters/rng/prng';
 import {oppositePair,chooseRallyContext} from './rallyTrace';
 import {isCausalAction,validCausalExchange} from './causalRally';
+import {validRpgMatchInput} from './rpgEffects';
 import {validNetExchange} from './netRally';
 import {validCalibratedExchange,contextualPair} from './calibratedRally';
 import {validShortSet} from './scoreValidation';
@@ -19,9 +20,10 @@ export function validRecordedMatch(m:PracticeMatch):boolean{
         && ['player_pair', 'opponent_pair'].includes(e.winningPair))) return false;
     if (m.plan !== undefined && !['balanced', 'net_pressure', 'patient_defense'].includes(m.plan)) return false;
     if (m.tacticalShift !== undefined && !['balanced', 'net_pressure', 'patient_defense'].includes(m.tacticalShift)) return false;
-    if(m.sportingEngine!==undefined&&m.sportingEngine!=='causal_v1'&&m.sportingEngine!=='causal_v2'&&m.sportingEngine!=='causal_p0'&&m.sportingEngine!=='causal_v3')return false;
+    if(m.sportingEngine!==undefined&&m.sportingEngine!=='causal_v1'&&m.sportingEngine!=='causal_v2'&&m.sportingEngine!=='causal_p0'&&m.sportingEngine!=='causal_v3'&&m.sportingEngine!=='causal_v4')return false;
+    if(m.sportingEngine==='causal_v4'?!validRpgMatchInput(m.rpg):m.rpg!==undefined)return false;
     for (const event of m.events) {
-      if(event.causalExchange!==undefined&&(m.sportingEngine!==event.causalExchange.version||!(m.sportingEngine==='causal_v3'?validNetExchange:m.sportingEngine==='causal_v2'||m.sportingEngine==='causal_p0'?validCalibratedExchange:validCausalExchange)(event.causalExchange,event.rally,event.winningPair,event.returnSetup,event.learningContext,m.seed,event.eventIndex)))return false;
+      if(event.causalExchange!==undefined&&(m.sportingEngine!==event.causalExchange.version||!(m.sportingEngine==='causal_v3'||m.sportingEngine==='causal_v4'?validNetExchange(event.causalExchange,event.rally,event.winningPair,event.returnSetup,event.learningContext,m.seed,event.eventIndex,m.rpg):(m.sportingEngine==='causal_v2'||m.sportingEngine==='causal_p0'?validCalibratedExchange:validCausalExchange)(event.causalExchange,event.rally,event.winningPair,event.returnSetup,event.learningContext,m.seed,event.eventIndex))))return false;
       if(event.causalExchange&&event.causalExchange.version!=='causal_v1'){
         const x=event.causalExchange,f=x.calibration!.input,previous=m.events[event.eventIndex-1]?.scoreAfter;
         const plan=(previous&&previous.gamesPlayer+previous.gamesOpponent>=2?m.tacticalShift??m.plan:m.plan)??'balanced';
@@ -31,7 +33,13 @@ export function validRecordedMatch(m:PracticeMatch):boolean{
         if(f.side!==m.playerSide||f.playerPlan!==plan||planned==='serve'||JSON.stringify(event.returnSetup)!==JSON.stringify(opening)
           ||openingTransition(opening,planned,stream('transition').next()).contest!==x.requested)return false;
       }
-      if(event.causalExchange?.version==='causal_v3'){
+      if(m.rpg){
+        const active=m.rpg.signature==='power'?'perk_net_poach':m.rpg.signature==='agility'?'perk_glass_retriever':m.rpg.signature==='control'?'perk_precision_lob':undefined;
+        const f=event.causalExchange?.calibration?.input;
+        if(event.perkActivation&&event.perkActivation.perkId!==active)return false;
+        if(f&&[f.volleyPerk,...[f.effects.lob,f.effects.glass_return,f.effects.smash].map(e=>e.perk)].some(p=>p&&p.id!==active))return false;
+      }
+      if(event.causalExchange?.version==='causal_v3'||event.causalExchange?.version==='causal_v4'){
         const p=event.causalExchange.netPerk,a=event.perkActivation;
         if(p?(!a||a.perkId!==p.id||a.triggerContext!==p.action||a.eventIndex!==event.eventIndex||a.athleteId!=='hero'):a!==undefined)return false;
       }

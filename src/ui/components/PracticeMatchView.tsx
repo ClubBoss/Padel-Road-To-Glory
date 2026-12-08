@@ -836,6 +836,7 @@ export function PracticeMatchView({
             <span data-testid="net-possession-live">{netName(netPosition)}</span>
             {netStep&&!netStep.terminal&&netStep.before.net!==netStep.after.net?' · '+netName(netStep.after.net):''}
             {netStep?.quality==='scramble'?' · '+t('Saved under pressure','Спасение под давлением'):netStep?.action==='glass_return'&&netStep.roll.success?' · '+t('Glass recovery','Приём от стекла'):netStep?.action==='lob'&&netStep.roll.success?' · '+t('Deep lob','Глубокий лоб'):netStep?.action==='smash'?' · '+t('Overhead chance','Шанс для смеша'):''}
+            {netStep?.minor?' · '+t('Talent assisted','Помог талант'):''}{netStep?.perk?' · '+t('Signature assisted','Помог фирменный приём'):''}
             {netStep?.terminal?' · '+t('Point decided','Очко завершено'):netClosing&&activeStroke&&step>=netClosing.strokeIndex?' · '+t('Finishing contest','Завершающий обмен'):''}
           </p>}
           {match.sportingEngine && !netRecord && (activeStroke ? upcoming?.causalExchange : event?.causalExchange) && (() => {
@@ -852,7 +853,7 @@ export function PracticeMatchView({
           {!activeStroke && event?.coordination && (
             <p className="text-xs text-[#62BF94] mt-0.5">{event.coordination.summary}</p>
           )}
-          {!activeStroke && event?.perkActivation && event.causalExchange?.version!=='causal_v2' && event.causalExchange?.version!=='causal_v3' && (
+          {!activeStroke && event?.perkActivation && event.causalExchange?.version!=='causal_v2' && event.causalExchange?.version!=='causal_v3' && event.causalExchange?.version!=='causal_v4' && (
             <p className="text-xs text-[var(--padel-sand)] mt-0.5 inline-flex items-center gap-1">
               <Sparkles className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
               <span>

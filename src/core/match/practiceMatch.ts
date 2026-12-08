@@ -11,6 +11,7 @@ import type { MatchScoreEvent, MatchScoreState, PartnerCoordinationEvent, PerkAc
 
 import { resolveCalibratedRally, contextualPair, type CalibrationInput, type ExecutionEffect, type SportingAblation } from './calibratedRally';
 import { getRivalProfile } from './rivalProfiles';
+import type { RpgMatchInput } from './rpgEffects';
 import { resolveNetRally } from './netRally';
 import { isCausalAction, resolveCausalRally, type SportingEngine } from './causalRally';
 import { buildRallyTrace, chooseRallyContext, tiebreakServer, type MatchPlan } from './rallyTrace';
@@ -39,6 +40,7 @@ const weighted = (stats: Readonly<PrimaryAxes>, w: PrimaryAxes) =>
 export interface PracticeMatch {
   readonly seed: string;
   readonly sportingEngine?: SportingEngine;
+  readonly rpg?: RpgMatchInput;
   readonly plan?: MatchPlan;
   readonly tacticalShift?: MatchPlan;
   readonly playerName: string;
@@ -56,7 +58,7 @@ export function initialPracticeScore(): MatchScoreState {
 }
 
 /** An isolated, non-rewarding short set. Never writes career state or grants XP. */
-export function simulatePracticeMatch(state: AthleteState, seed: string, opponent?: { name: string; axes: Readonly<PrimaryAxes> }, plan: MatchPlan = 'balanced', tacticalShift?: MatchPlan, contextualMastery = false, signature?: { perkId: string; baseAxis: number }, careerPair = false, sportingEngine?: SportingEngine, research?: 'indexed' | 'share' | 'effects' | SportingAblation): PracticeMatch {
+export function simulatePracticeMatch(state: AthleteState, seed: string, opponent?: { name: string; axes: Readonly<PrimaryAxes> }, plan: MatchPlan = 'balanced', tacticalShift?: MatchPlan, contextualMastery = false, signature?: { perkId: string; baseAxis: number }, careerPair = false, sportingEngine?: SportingEngine, research?: 'indexed' | 'share' | 'effects' | SportingAblation, rpg?:RpgMatchInput): PracticeMatch {
   const rng = new Mulberry32Rng(seed);
   const traceRng = new Mulberry32Rng(seed + ':trace');
   const openingRng = new Mulberry32Rng(seed + ':return-v1');
@@ -106,19 +108,21 @@ export function simulatePracticeMatch(state: AthleteState, seed: string, opponen
     const pairAxes: PrimaryAxes = {power: (state.axes.power+equipment.power+partnerAxes.power)/2,
       agility: (state.axes.agility+equipment.agility+partnerAxes.agility)/2,
       control: (state.axes.control+equipment.control+partnerAxes.control)/2};
+    const developmentAxes=rpg?.permanent??state.axes;
     const effect=(context:'lob'|'glass_return'|'smash'):ExecutionEffect=>{
       const activation=selectTechniqueActivation(state,context,servingPair,index,lastPerk,rivals,fatigue);
-      const focus=context==='glass_return'?clamp((state.axes.agility-Math.max(state.axes.power,state.axes.control)-2)/5,0,1):context==='lob'?clamp((state.axes.control-Math.max(state.axes.power,state.axes.agility)-2)/5,0,1):0;
+      const focus=context==='glass_return'?clamp((developmentAxes.agility-Math.max(developmentAxes.power,developmentAxes.control)-2)/5,0,1):context==='lob'?clamp((developmentAxes.control-Math.max(developmentAxes.power,developmentAxes.agility)-2)/5,0,1):0;
       const development=contextualMastery&&rivals.power>=8?1.25*focus:0;
       const scale=activation&&signature?.perkId===activation.id?1+.5*clamp((signature.baseAxis-1)/29,0,1):1;
       return {skill:(state.skills[CONTEXT_SKILL[context]].level-1)*.45,development,equipment:context==='smash'?Math.max(0,tuneMods.overheadBonus):0,...(activation?{perk:{id:activation.id,advantage:activation.effect*scale}}:{})};
     };
-    const frozen:CalibrationInput|undefined=sportingEngine&&sportingEngine!=='causal_v1'?{hero:{...state.axes},equipment,partner:partnerAxes,rival:{...rivals},side:state.preferredSide,condition,fatigue,chemistry:careerPair?partner.baseChemistry:chemistry,natural,playerPlan:pointPlan,rivalPlan,effects:{lob:effect('lob'),glass_return:effect('glass_return'),smash:effect('smash')}}:undefined;
+    const volleyActivation=rpg?selectTechniqueActivation(state,'volley',servingPair,index,lastPerk,rivals,fatigue):undefined;
+    const frozen:CalibrationInput|undefined=sportingEngine&&sportingEngine!=='causal_v1'?{hero:{...state.axes},equipment,partner:partnerAxes,rival:{...rivals},side:state.preferredSide,condition,fatigue,chemistry:careerPair?partner.baseChemistry:chemistry,natural,playerPlan:pointPlan,rivalPlan,effects:{lob:effect('lob'),glass_return:effect('glass_return'),smash:effect('smash')},...(volleyActivation?{volleyPerk:{id:volleyActivation.id,advantage:volleyActivation.effect*(1+.5*clamp(((signature?.baseAxis??1)-1)/29,0,1))}}:{})}:undefined;
     const flatten=(a:Readonly<PrimaryAxes>)=>research==='return'?{...a,control:(a.power+a.agility+a.control)/3}:a;
     const opening = !forcedWinner && planned!=='serve' ? evaluateReturnSetup(servingPair,flatten(frozen?contextualPair(frozen,'lob'):pairAxes),flatten(rivals),condition,fatigue,pointStream('return',openingRng).next()) : undefined;
     const transition = opening && planned!=='serve' ? openingTransition(opening,planned,pointStream('transition',transitionRng).next()) : undefined;
     const legacyContext = transition?.contest ?? planned;
-    const causal = sportingEngine && opening && isCausalAction(legacyContext) ? frozen?(sportingEngine==='causal_v3'?resolveNetRally:resolveCalibratedRally)({seed,index,server:servingPair,opening,requested:legacyContext,frozen,...(sportingEngine==='causal_p0'?{research:'p0' as const}:research&&['opening','execution','quality','position','conversion'].includes(research)?{research:research as SportingAblation}:{})}):resolveCausalRally({
+    const causal = sportingEngine && opening && isCausalAction(legacyContext) ? frozen?(sportingEngine==='causal_v3'||sportingEngine==='causal_v4'?resolveNetRally:resolveCalibratedRally)({seed,index,server:servingPair,opening,requested:legacyContext,frozen,...(rpg?{rpg}:{}),...(sportingEngine==='causal_p0'?{research:'p0' as const}:research&&['opening','execution','quality','position','conversion'].includes(research)?{research:research as SportingAblation}:{})}):resolveCausalRally({
       seed,index,server:servingPair,opening,requested:legacyContext,player:research==='share'||research==='effects'?Object.fromEntries((['power','agility','control'] as const).map(k=>{const share=legacyContext==='smash'?(state.preferredSide==='left'?.7:.5):(state.preferredSide==='right'?.7:.5);return [k,share*(state.axes[k]+equipment[k])+(1-share)*partnerAxes[k]];})) as unknown as PrimaryAxes:pairAxes,rival:rivals,condition,fatigue,chemistry,natural,signature, ...(research==='effects'?{researchEffects:true}:{}),
     }) : undefined;
     const returnSetup = causal ? opening : opening && transition ? {...opening,transition} : undefined;
@@ -146,7 +150,7 @@ export function simulatePracticeMatch(state: AthleteState, seed: string, opponen
     let developmentEffect: MatchScoreEvent['developmentEffect'];
     if (contextualMastery && !forcedWinner && !causal) {
       const focus = (id: keyof PrimaryAxes, a: keyof PrimaryAxes, b: keyof PrimaryAxes) =>
-        clamp((state.axes[id] - Math.max(state.axes[a],state.axes[b]) - 2)/5,0,1);
+        clamp((developmentAxes[id] - Math.max(developmentAxes[a],developmentAxes[b]) - 2)/5,0,1);
       const agility = focus('agility','power','control');
       const control = focus('control','power','agility');
       if (agility > 0 && rivals.power >= 8 && (context === 'glass_return' || context === 'chiquita')) {
@@ -169,7 +173,7 @@ export function simulatePracticeMatch(state: AthleteState, seed: string, opponen
       }
     }
     let perkActivation: PerkActivationRecord | undefined;
-    if(causal?.exchange.version==='causal_v3'&&causal.exchange.netPerk){
+    if((causal?.exchange.version==='causal_v3'||causal?.exchange.version==='causal_v4')&&causal.exchange.netPerk){
       const perk=causal.exchange.netPerk;lastPerk.set(perk.id,index);perkActivation={eventIndex:index,perkId:perk.id,athleteId:'hero',triggerContext:perk.action,effectNote:'Evaluated positional execution benefit.'};
     }else if((causal?.exchange.version==='causal_v2'||causal?.exchange.version==='causal_p0')&&causal.exchange.actor==='player_pair'){
       const perk=frozen!.effects[causal.exchange.action].perk;
@@ -240,7 +244,7 @@ export function simulatePracticeMatch(state: AthleteState, seed: string, opponen
       ...(developmentEffect ? { developmentEffect } : {}),
     });
   }
-  return { seed, ...(sportingEngine ? {sportingEngine} : {}), plan, ...(tacticalShift ? { tacticalShift } : {}), playerName: state.athleteName, partnerName: partner.name,
+  return { seed, ...(rpg?{rpg}:{}), ...(sportingEngine ? {sportingEngine} : {}), plan, ...(tacticalShift ? { tacticalShift } : {}), playerName: state.athleteName, partnerName: partner.name,
     playerSide: state.preferredSide, opponentName: opponent?.name ?? 'Municipal rivals', events, winner,
     finalScore: events[events.length - 1]!.scoreAfter };
 }
