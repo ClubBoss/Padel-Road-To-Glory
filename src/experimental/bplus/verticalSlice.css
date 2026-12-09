@@ -1,0 +1,49 @@
+/* Isolated Warm Dark working theme. Existing art and motion remain unchanged. */
+[data-vertical-slice][data-v10a] {
+ --padel-ink:#171923;--padel-panel:#242835;--padel-inset:#202430;--padel-raised:#303744;
+ --padel-line:#444b57;--padel-paper:#f6f0e6;--padel-muted:#bdc5c8;--padel-sand:#efb35e;
+ --sun-green:#efb35e;--sun-gold:#efb35e;--sun-shadow:#0003;
+ --e-paper:#242835;--e-ink:#f6f0e6;--e-muted:#bdc5c8;--e-gold:#efb35e;--e-line:#444b57;--e-green:#9edcc9;--e-mint:#303b42;
+ background:var(--padel-ink);color:var(--padel-paper);box-shadow:none;max-width:460px;
+}
+body:has([data-vertical-slice]){background:#11131b;color-scheme:dark}
+[data-vertical-slice] :is(.padel-control,.padel-panel,.padel-inset,.sunny-resources,.sunny-objective,.sunny-card,.sunny-matchday,.sunny-result,.sunny-nav,.journey-preparation,.journey-stage,.career-stop,.art-changeover-preview){background:var(--padel-panel);color:var(--padel-paper);border-color:var(--padel-line);box-shadow:none}
+[data-vertical-slice] .sunny-primary,[data-vertical-slice] [data-testid="post-match-next-step"]{background:#efb35e!important;color:#201a16!important;border-color:#efb35e!important;box-shadow:none!important}
+[data-vertical-slice] .sunny-primary:hover:not(:disabled){background:#ffc67b!important}
+[data-vertical-slice] .padel-control:hover:not(:disabled){background:#343b48}
+[data-vertical-slice] .sunny-nav button[aria-pressed="true"],[data-vertical-slice] .career-athlete-nav button[aria-pressed="true"]{background:#35434a!important;color:#a8e3d2!important;border-color:#8dbfaf!important;box-shadow:none}
+[data-vertical-slice] :is(.sunny-kicker,.slice-kicker){color:#9edcc9;font-weight:700;font-size:.75rem;letter-spacing:.03em}
+[data-vertical-slice] .sunny-brand-mark{display:none}
+[data-vertical-slice] .sunny-brand h1{font-family:var(--font-sans);font-size:1rem;overflow-wrap:anywhere}
+[data-vertical-slice] .journey-home-stage .masterclass-location{aspect-ratio:1.18;min-height:230px;border-radius:12px}
+[data-vertical-slice] .journey-home-stage .masterclass-location-caption{background:#171923e8;color:#f6f0e6;max-width:85%}
+[data-vertical-slice] .journey-home-stage .masterclass-location-caption p{color:#d0d9d6}
+[data-vertical-slice] .slice-shortcuts{padding:.5rem}
+[data-vertical-slice] .final-athlete-art{width:5.4rem;height:6rem;background:#1c202b}
+[data-vertical-slice] .career-athlete-nav{grid-template-columns:repeat(4,minmax(0,1fr));position:static}
+[data-vertical-slice] .career-athlete-nav button{font-size:.76rem;padding:.35rem .2rem}
+[data-vertical-slice] .sunny-result[data-outcome]{background:#242835;border-color:#444b57}
+[data-vertical-slice] .sunny-result [data-testid="delta-receipt"]{background:#303744!important;color:#f6f0e6!important;border-color:#444b57!important}
+[data-vertical-slice] .sunny-result [data-testid="delta-receipt"] p{color:#d7dfdf!important}
+[data-vertical-slice] .sunny-result-title,[data-vertical-slice] .sunny-result-score{font-family:var(--font-sans)}
+[data-vertical-slice] .sunny-match-shell{padding:.4rem;gap:.45rem}
+[data-vertical-slice] .sunny-match-shell .match-scoreboard{gap:.35rem}
+[data-vertical-slice] .sunny-match-shell .match-score{padding:.45rem}
+[data-vertical-slice] .sunny-match-shell .sunny-score-names{color:#e5ece7}
+[data-vertical-slice] .final-observation-strip{background:#303744}
+[data-vertical-slice] .sunny-nav{width:min(100%,460px)!important}
+[data-vertical-slice] :is(button,summary,a):focus-visible{outline:2px solid #9edcc9;outline-offset:2px}
+[data-vertical-slice] :is(button,summary){min-height:44px}
+[data-vertical-slice] :is(.slice-stat,.sunny-nav,.career-athlete-nav) button{overflow-wrap:anywhere;min-width:0}
+@media(max-width:359px){[data-vertical-slice] .career-athlete-nav{grid-template-columns:repeat(2,minmax(0,1fr))}[data-vertical-slice] .final-athlete-art{width:3.5rem;height:4rem}[data-vertical-slice] .sunny-match-shell{padding:.2rem}[data-vertical-slice] .slice-shortcuts{grid-template-columns:repeat(2,minmax(0,1fr))}}
+
+/* Preserve readable score and location captions under the dark palette. */
+[data-vertical-slice] .masterclass-location-caption{background:#171923e8;color:var(--padel-paper)}
+[data-vertical-slice] .masterclass-location-caption h2{color:var(--padel-paper)}
+[data-vertical-slice] .masterclass-location-caption p{color:#d0d9d6}
+[data-vertical-slice] :is(.masterclass-story,.sunny-stats div){background:var(--padel-panel);color:var(--padel-paper);border-color:var(--padel-line)}
+[data-vertical-slice] .sunny-match-shell .match-score-home{background:#263a36;color:#f6f0e6;border-color:#527469}
+[data-vertical-slice] .sunny-match-shell .match-score-away{background:#392e33;color:#f6f0e6;border-color:#735961}
+[data-vertical-slice] .sunny-match-shell .match-score strong{color:#f6f0e6}
+[data-vertical-slice] .sunny-result [data-testid="archive-receipt"]{border:1px solid var(--padel-line);border-radius:.75rem;padding:.75rem;background:var(--padel-panel)}
+[data-vertical-slice] button[data-testid="archive-direct-equip"]{background:#efb35e;color:#201a16;border-color:#efb35e}

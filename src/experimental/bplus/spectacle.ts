@@ -4,6 +4,7 @@ import type {NetStep} from '../../core/match/netRally';
 export type SpectacleMode='A'|'B'|'C'|'D'|'H';
 export function spectacleMode(search:string):SpectacleMode|undefined{
  const q=new URLSearchParams(search);
+ if(q.get('sportfirst')==='bplus-sport-vertical-slice')return 'H';
  if(q.get('sportfirst')!=='bplus-sport-formative-vfx')return;
  const v=q.get('vfx');
  return v==='B'||v==='C'||v==='D'||v==='H'?v:'A';
