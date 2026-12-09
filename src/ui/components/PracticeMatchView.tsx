@@ -292,6 +292,15 @@ export function PracticeMatchView({
   const priorPoint=match.events[shown-1];
   const previousScore=match.events[shown-2]?.scoreAfter??initialPracticeScore();
   const keyHold=Boolean(priorPoint&&(priorPoint.scoreAfter.gamesPlayer!==previousScore.gamesPlayer||priorPoint.scoreAfter.gamesOpponent!==previousScore.gamesOpponent||previousScore.isTieBreak||previousScore.pointDisplayPlayer==='40'&&previousScore.pointDisplayOpponent==='40'||priorPoint.perkActivation||priorPoint.causalExchange?.net?.steps.some(z=>z.action==='lob'&&z.actor==='player_pair'&&!z.terminal&&z.before.net!=='player_pair'&&z.after.net==='player_pair')));
+  // Isolated pilot: one normalized presentation phase for progression and court.
+  // No mutation of recorded events, scoring or persistence.
+  const motionRig = artDirection==='raster' && typeof window!=='undefined' && new URLSearchParams(window.location.search).get('sportfirst')==='bplus-sport-motion-rig';
+  const motionPhase = useRef(0);
+  const motionDisplayed = useRef(0);
+  const motionPaused = useRef(false);
+  const motionKey = shown+':'+step+':'+holding;
+  const priorMotionKey = useRef('');
+  if(priorMotionKey.current!==motionKey){priorMotionKey.current=motionKey;motionPhase.current=0;motionDisplayed.current=0;}
   // Shot-aware readable cadence at 1x, scaling cleanly for 2x (W17 candidate default) and 4x
   useEffect(() => {
     if (!playing || done || awaitingTactic) return;
@@ -302,7 +311,7 @@ export function PracticeMatchView({
         ? strokeDurationMs(stroke, nextStroke, speed)
         : Math.max(260, Math.round(860 / speed));
 
-    const timer = window.setTimeout(() => {
+    const advance = () => {
       if (holding) {
         setHolding(false);
         setShown((n) =>
@@ -319,7 +328,20 @@ export function PracticeMatchView({
         setShown((n) => Math.min(n + 1, match.events.length));
         setHolding(true);
       }
-    }, delayMs);
+    };
+    if(motionRig){
+      motionPaused.current=false;
+      let raf=0,last=performance.now();
+      const tick=(now:number)=>{
+        if(motionPaused.current)return;
+        motionPhase.current=Math.min(1,motionPhase.current+Math.max(0,Math.min(64,now-last))/delayMs);
+        last=now;
+        if(motionPhase.current>=1)advance();else raf=window.requestAnimationFrame(tick);
+      };
+      raf=window.requestAnimationFrame(tick);
+      return ()=>window.cancelAnimationFrame(raf);
+    }
+    const timer=window.setTimeout(advance,delayMs);
     return () => window.clearTimeout(timer);
   }, [
     playing,
@@ -334,7 +356,7 @@ export function PracticeMatchView({
     holding,
     highlightMode,
     awaitingTactic,
-    refinedPresentation, keyHold,
+    refinedPresentation, keyHold, motionRig,
   ]);
 
   const event = match.events[shown - 1];
@@ -352,7 +374,7 @@ export function PracticeMatchView({
 
   // Sync racket strike, glass rebound ping, and point win/loss tones to animation milestones
   useEffect(() => {
-    if (!playing || speed === 4 || document.hidden) return;
+    if (motionRig || !playing || speed === 4 || document.hidden) return;
     const cue =
       holding && event
         ? 'point:' + shown
@@ -537,6 +559,8 @@ export function PracticeMatchView({
       >
         <RallyCourt
           artDirection={artDirection}
+          motionPhase={motionRig?motionPhase:undefined}
+          motionDisplayed={motionRig?motionDisplayed:undefined}
           compact={Boolean(artDirection&&awaitingTactic)}
           stroke={activeStroke}
           nextStroke={nextStroke}
@@ -937,7 +961,10 @@ export function PracticeMatchView({
             disabled={awaitingTactic}
             data-testid="match-play-pause"
             className={`${buttonStyle} inline-flex items-center gap-1.5`}
-            onClick={() => setPlaying((v) => !v)}
+            onClick={() => {
+              if(motionRig&&playing){motionPaused.current=true;if(!reducedMotion)motionPhase.current=motionDisplayed.current;}
+              setPlaying((v) => !v);
+            }}
           >
             {playing ? (
               <>

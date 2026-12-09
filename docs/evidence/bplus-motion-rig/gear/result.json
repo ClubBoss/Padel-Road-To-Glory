@@ -1,0 +1,97 @@
+{
+  "scope": "renderer preview with actual catalog IDs; no acquisition, equip or save mutation",
+  "kitA": {
+    "jersey": "1:jersey:common",
+    "racket": "2:racket:rare"
+  },
+  "kitB": {
+    "jersey": "2:jersey:rare",
+    "racket": "3:racket:epic"
+  },
+  "rows": [
+    {
+      "scale": 1.14,
+      "frame": 0,
+      "changedPixels": 244,
+      "width": 73,
+      "height": 73
+    },
+    {
+      "scale": 1.14,
+      "frame": 4,
+      "changedPixels": 356,
+      "width": 73,
+      "height": 73
+    },
+    {
+      "scale": 1.14,
+      "frame": 6,
+      "changedPixels": 309,
+      "width": 73,
+      "height": 73
+    },
+    {
+      "scale": 1.14,
+      "frame": 10,
+      "changedPixels": 320,
+      "width": 73,
+      "height": 73
+    },
+    {
+      "scale": 1.14,
+      "frame": 16,
+      "changedPixels": 225,
+      "width": 73,
+      "height": 73
+    },
+    {
+      "scale": 1.14,
+      "frame": 24,
+      "changedPixels": 244,
+      "width": 73,
+      "height": 73
+    },
+    {
+      "scale": 0.96,
+      "frame": 0,
+      "changedPixels": 176,
+      "width": 61,
+      "height": 61
+    },
+    {
+      "scale": 0.96,
+      "frame": 4,
+      "changedPixels": 250,
+      "width": 61,
+      "height": 61
+    },
+    {
+      "scale": 0.96,
+      "frame": 6,
+      "changedPixels": 220,
+      "width": 61,
+      "height": 61
+    },
+    {
+      "scale": 0.96,
+      "frame": 10,
+      "changedPixels": 230,
+      "width": 61,
+      "height": 61
+    },
+    {
+      "scale": 0.96,
+      "frame": 16,
+      "changedPixels": 157,
+      "width": 61,
+      "height": 61
+    },
+    {
+      "scale": 0.96,
+      "frame": 24,
+      "changedPixels": 176,
+      "width": 61,
+      "height": 61
+    }
+  ]
+}
