@@ -1,0 +1,36 @@
+{
+  "contact": [
+    {
+      "case": "runtime/393-1x-samples.json",
+      "phase": 0.2286,
+      "actor": "player_pair:left",
+      "source": "blender",
+      "racketMaskDistanceScreenPx": 0.1369432840661842,
+      "rootDriftScreenPx": 0.0,
+      "plantSamples": 13
+    },
+    {
+      "case": "runtime/393-4x-samples.json",
+      "phase": 0.2238,
+      "actor": "player_pair:left",
+      "source": "blender",
+      "racketMaskDistanceScreenPx": 0.26705262762210136,
+      "rootDriftScreenPx": 0.0,
+      "plantSamples": 4
+    },
+    {
+      "case": "runtime/far/393-1x-samples.json",
+      "phase": 0.2103,
+      "actor": "opponent_pair:left",
+      "source": "blender",
+      "racketMaskDistanceScreenPx": 2.352827531508362,
+      "rootDriftScreenPx": 0.0,
+      "plantSamples": 10
+    }
+  ],
+  "authoredProjectedToeDrift192px": {
+    "footL": 0.00010000000000331966,
+    "footR": 0.0
+  },
+  "limitations": "Mask nearest-pixel and root drift proxies, not physical collision. Authored toe targets are not independent evaluated shoe-surface measurements."
+}

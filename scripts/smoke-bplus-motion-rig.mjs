@@ -11,7 +11,8 @@ const {chromium}=createRequire(resolve(process.env.PADEL_BROWSER_ROOT??'.','pack
 const root=resolve('dist'),out=resolve(process.env.MOTION_OUT??'docs/evidence/bplus-motion-rig/runtime');mkdirSync(out,{recursive:true});
 const far=process.env.MOTION_FAR==='1';
 const fixture=JSON.parse(readFileSync(process.env.MOTION_FIXTURES??'docs/evidence/bplus-motion-rig/source/fixtures.json','utf8')).fixtures[far?0:1];
-const raw=fixture.raw,key='padel_road_to_glory_experiment_bplus_motion_rig_v1',oldKey='padel_road_to_glory_experiment_bplus_art_quality_v1';
+const blender=process.env.MOTION_BLENDER==='1',route=blender?'bplus-sport-blender-motion':'bplus-sport-motion-rig';
+const raw=fixture.raw,key=blender?'padel_road_to_glory_experiment_bplus_blender_motion_v1':'padel_road_to_glory_experiment_bplus_motion_rig_v1',oldKey='padel_road_to_glory_experiment_bplus_art_quality_v1';
 const state=deserializeDelta(raw);assert.ok(state?.draft);
 const match=state.draft.choices[fixture.plan];
 const hash=createHash('sha256').update(JSON.stringify(match.events)).digest('hex');assert.equal(hash,fixture.sha);
@@ -27,7 +28,7 @@ const ctx=await browser.newContext({viewport:{width:cfg.width,height:852},device
 await ctx.addInitScript(({key,oldKey,raw})=>{if(!localStorage.getItem(key))localStorage.setItem(key,raw);localStorage.setItem(oldKey,raw);},{key,oldKey,raw});
 const p=await ctx.newPage();p.on('pageerror',e=>errors.push(e.message));p.setDefaultTimeout(15000);
 await p.clock.setFixedTime(new Date(state.clockMs));
-await p.goto('http://127.0.0.1:'+server.address().port+'/delta/?sportfirst=bplus-sport-motion-rig');const court=p.getByTestId('rally-court');await court.waitFor();
+await p.goto('http://127.0.0.1:'+server.address().port+'/delta/?sportfirst='+route);const court=p.getByTestId('rally-court');await court.waitFor();
 assert.equal(await court.getAttribute('data-motion-pilot'),'authentic-rig');
 await p.getByTestId('speed-'+cfg.speed+'x').click();
 const btn=p.getByTestId('match-play-pause');
@@ -45,7 +46,7 @@ await p.evaluate(({target,smashStep,pause})=>{
  const tick=t=>{
  const c=document.querySelector('[data-testid="rally-court"]'),b=c?.querySelector('[data-testid="rally-ball-core"]'),point=Number(c?.getAttribute('data-playback-point')),step=Number(c?.getAttribute('data-playback-stroke')),phase=Number(c?.getAttribute('data-motion-phase'));
  if(c&&b&&point===target&&c.getAttribute('data-motion-event-key')===point+':'+step){
- const rigs=[...c.querySelectorAll('[data-rig-stage]')].map(a=>{const g=a.querySelector('[data-rig-frame]'),m=g?.getScreenCTM(),bm=b.getScreenCTM();return {stage:a.getAttribute('data-rig-stage'),actor:a.getAttribute('data-actor'),frame:Number(g?.getAttribute('data-rig-frame')),transform:a.style.transform,screen:m?[m.a,m.b,m.c,m.d,m.e,m.f]:null,ballScreen:bm?[bm.a*Number(b.getAttribute('cx'))+bm.c*Number(b.getAttribute('cy'))+bm.e,bm.b*Number(b.getAttribute('cx'))+bm.d*Number(b.getAttribute('cy'))+bm.f]:null,rows:[...g?.querySelectorAll('[data-rig-row]')??[]].map(l=>l.getAttribute('viewBox'))};});
+ const rigs=[...c.querySelectorAll('[data-rig-stage]')].map(a=>{const g=a.querySelector('[data-rig-frame]'),m=g?.getScreenCTM(),bm=b.getScreenCTM();return {stage:a.getAttribute('data-rig-stage'),source:g?.getAttribute('data-rig-source'),actor:a.getAttribute('data-actor'),frame:Number(g?.getAttribute('data-rig-frame')),transform:a.style.transform,screen:m?[m.a,m.b,m.c,m.d,m.e,m.f]:null,ballScreen:bm?[bm.a*Number(b.getAttribute('cx'))+bm.c*Number(b.getAttribute('cy'))+bm.e,bm.b*Number(b.getAttribute('cx'))+bm.d*Number(b.getAttribute('cy'))+bm.f]:null,rows:[...g?.querySelectorAll('[data-rig-row]')??[]].map(l=>l.getAttribute('viewBox'))};});
  window.__pilotRows.push({t:t-start,dt:t-prior,point,step,phase,shot:c.querySelector('[data-shot]')?.getAttribute('data-shot'),x:Number(b.getAttribute('cx')),y:Number(b.getAttribute('cy')),actors:c.querySelectorAll('[data-actor]').length,hitter:c.querySelector('[data-role="hitter"]')?.getAttribute('data-actor'),rigs});
  if(pause&&step===smashStep&&phase>.32&&phase<.65&&!window.__pilotPause){const button=document.querySelector('[data-testid="match-play-pause"]');button.click();window.__pilotPause={phase,frame:rigs[0]?.frame,x:Number(b.getAttribute('cx')),y:Number(b.getAttribute('cy'))};setTimeout(()=>{const q=document.querySelector('[data-testid="rally-court"]'),ball=q?.querySelector('[data-testid="rally-ball-core"]');window.__pilotPause.after={phase:Number(q?.getAttribute('data-motion-phase')),frame:Number(q?.querySelector('[data-rig-frame]')?.getAttribute('data-rig-frame')),x:Number(ball?.getAttribute('cx')),y:Number(ball?.getAttribute('cy'))};button.click();},600);}
  }
@@ -67,6 +68,7 @@ for(const s of samples){
 }
 assert.ok(ballError<.15,'ball path mismatch '+ballError);
 const strike=samples.filter(s=>s.step===smashStep&&s.rigs.some(r=>r.stage==='strike'));
+if(!cfg.reduce)assert.ok(strike.every(s=>s.rigs.filter(r=>r.stage==='strike').every(r=>r.source===(blender?'blender':'cutout'))));
 const framesUsed=[...new Set(strike.flatMap(s=>s.rigs.map(r=>r.frame)))];
 if(!cfg.reduce){assert.ok(framesUsed.length>=3);if(cfg.speed===1)assert.ok(framesUsed.includes(6),'registered contact frame missing');}
 else assert.equal(samples.flatMap(s=>s.rigs).length,0);
@@ -86,4 +88,4 @@ const row={id:cfg.id,far,samples:samples.length,dtP50:dts[Math.floor(dts.length*
 rows.push(row);console.log(JSON.stringify(row));await ctx.close();
 }
 assert.deepEqual(errors,[]);
-}finally{writeFileSync(out+'/result.json',JSON.stringify({control:'e47b7320ed54f182d7bbdb084e54309001afed7d',fixtureSha:hash,target,smashStep,strokes,rows,errors},null,2));await browser.close();server.close();}
+}finally{writeFileSync(out+'/result.json',JSON.stringify({control:'e47b7320ed54f182d7bbdb084e54309001afed7d',fixtureSha:hash,route,target,smashStep,strokes,rows,errors},null,2));await browser.close();server.close();}

@@ -9,13 +9,14 @@ import {MasterclassAthlete} from '../src/experimental/w19/visual/MasterclassAthl
 import {artKit} from '../src/experimental/bplus/ArtSlice';
 import type {ArchiveLoadout} from '../src/experimental/bplus/archive';
 const {chromium}=createRequire(resolve(process.env.PADEL_BROWSER_ROOT??'.','package.json'))('playwright');
+const blender=process.env.MOTION_BLENDER==='1';
 const out=resolve(process.env.MOTION_GEAR_OUT??'docs/evidence/bplus-motion-rig/gear');mkdirSync(out,{recursive:true});
 const kitA:ArchiveLoadout={jersey:'1:jersey:common',racket:'2:racket:rare'};
 const kitB:ArchiveLoadout={jersey:'2:jersey:rare',racket:'3:racket:epic'};
 const frames=[0,4,6,10,16,24];
-const html=renderToStaticMarkup(<html><head><style>{'body{margin:0;background:#456473;color:white;font:12px system-ui}.row{display:flex;gap:8px;align-items:center;padding:5px}.sprite{background:#456473;display:block}.tag{width:40px}.columns{display:flex;gap:8px}'}</style></head><body><p>Actual renderer / catalog preview only / identical frames</p>{[1.14,.96].map(scale=><section key={scale}><p>{scale===1.14?'Near':'Far'} - kit A / kit B</p>{frames.map(frame=><div className="row" key={frame}><span className="tag">{frame}</span>{[kitA,kitB].map((kit,i)=><svg id={'gear-'+scale+'-'+frame+'-'+i} className="sprite" key={i} width={Math.round(64*scale)} height={Math.round(64*scale)} viewBox="-32 -59 64 64"><MasterclassAthlete athlete="hero" pose="overhead" artDirection="raster" motionRig motionFrame={frame} {...artKit(kit)}/></svg>)}</div>)}</section>)}</body></html>);
+const html=renderToStaticMarkup(<html><head><style>{'body{margin:0;background:#456473;color:white;font:12px system-ui}.row{display:flex;gap:8px;align-items:center;padding:5px}.sprite{background:#456473;display:block}.tag{width:40px}.columns{display:flex;gap:8px}'}</style></head><body><p>Actual renderer / catalog preview only / identical frames</p>{[1.14,.96].map(scale=><section key={scale}><p>{scale===1.14?'Near':'Far'} - kit A / kit B</p>{frames.map(frame=><div className="row" key={frame}><span className="tag">{frame}</span>{[kitA,kitB].map((kit,i)=><svg id={'gear-'+scale+'-'+frame+'-'+i} className="sprite" key={i} width={Math.round(64*scale)} height={Math.round(64*scale)} viewBox="-32 -59 64 64"><MasterclassAthlete athlete="hero" pose="overhead" artDirection="raster" motionRig motionFrame={frame} motionSource={blender?"blender":undefined} {...artKit(kit)}/></svg>)}</div>)}</section>)}</body></html>);
 const server=createServer((q,r)=>{
- if(q.url==='/assets/motion-rig/smash-atlas.png'){r.setHeader('content-type','image/png');r.end(readFileSync('public/assets/motion-rig/smash-atlas.png'));}
+ if(q.url==='/assets/motion-rig/smash-atlas.png'||q.url==='/assets/motion-rig/blender-smash-atlas.png'){r.setHeader('content-type','image/png');r.end(readFileSync('public'+q.url));}
  else{r.setHeader('content-type','text/html; charset=utf-8');r.end('<!doctype html>'+html);}
 });await new Promise<void>(r=>server.listen(0,'127.0.0.1',r));
 const browser=await chromium.launch({executablePath:process.env.PADEL_CHROMIUM,headless:true});

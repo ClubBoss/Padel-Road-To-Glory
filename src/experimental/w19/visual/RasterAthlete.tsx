@@ -17,9 +17,10 @@ function tones(color:string,accent:string|undefined,index:number){
  // Keep the authored raster shading; only the brightest pixels carry rarity accents.
  return [0,base*.23,base*.53,base*.84,Math.min(1,base*.66+hi*.34)].join(' ');
 }
-export function RasterAthlete({athlete,pose,scale,flip,className,identity,kitColors,artLoadout,motionRig=false,motionFrame=0}:{
- athlete:AthleteArt;pose:RasterPose;scale:number;flip:boolean;className?:string;identity:Identity;kitColors?:KitColors;artLoadout?:ArtKit['artLoadout'];motionRig?:boolean;motionFrame?:number;
+export function RasterAthlete({athlete,pose,scale,flip,className,identity,kitColors,artLoadout,motionRig=false,motionFrame=0,motionSource}:{
+ athlete:AthleteArt;pose:RasterPose;scale:number;flip:boolean;className?:string;identity:Identity;kitColors?:KitColors;artLoadout?:ArtKit['artLoadout'];motionRig?:boolean;motionFrame?:number;motionSource?:'blender';
 }){
+ const blender=motionRig&&(motionSource==='blender'||typeof window!=='undefined'&&new URLSearchParams(window.location.search).get('sportfirst')==='bplus-sport-blender-motion');
  const unique=useId().replace(/[^a-zA-Z0-9_-]/g,'');
  const col=motionRig?Math.max(0,Math.min(24,Math.round(motionFrame))):frames.indexOf(pose),hero=athlete.startsWith('hero');
  const layers:{name:Layer;color:string;accent?:string}[]=[];
@@ -36,11 +37,11 @@ export function RasterAthlete({athlete,pose,scale,flip,className,identity,kitCol
  }
  const crop=(row:number,filter?:string)=>(
   <svg key={row} data-rig-row={motionRig?row:undefined} x="-32" y="-59" width="64" height="64" viewBox={col*128+' '+row*128+' 128 128'} overflow="hidden">
-   <image href={motionRig?'/assets/motion-rig/smash-atlas.png':sheet} width={motionRig?3200:1536} height="1280" filter={filter} preserveAspectRatio="none"/>
+   <image href={motionRig?blender?'/assets/motion-rig/blender-smash-atlas.png':'/assets/motion-rig/smash-atlas.png':sheet} width={motionRig?3200:1536} height="1280" filter={filter} preserveAspectRatio="none"/>
   </svg>
  );
  return <g transform={'scale('+(flip?-scale:scale)+' '+scale+')'} className={className} aria-hidden="true"
-  data-rig-frame={motionRig?col:undefined} data-raster-athlete={athlete} data-masterclass-athlete={athlete} data-masterclass-pose={pose} data-art-loadout={artLoadout?JSON.stringify(artLoadout):undefined}
+  data-rig-source={motionRig?(blender?'blender':'cutout'):undefined} data-rig-frame={motionRig?col:undefined} data-raster-athlete={athlete} data-masterclass-athlete={athlete} data-masterclass-pose={pose} data-art-loadout={artLoadout?JSON.stringify(artLoadout):undefined}
   data-raster-layers={layers.map(x=>x.name).join(',')}>
   <defs>{layers.map(({name,color,accent})=><filter key={name} id={unique+'-'+name} filterUnits="userSpaceOnUse" data-rig-filter={motionRig?name:undefined} x={col*128} y={rows[name]*128} width="128" height="128" colorInterpolationFilters="sRGB"><feComponentTransfer>
    <feFuncR type="table" tableValues={tones(color,accent,0)}/><feFuncG type="table" tableValues={tones(color,accent,1)}/><feFuncB type="table" tableValues={tones(color,accent,2)}/>
