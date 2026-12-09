@@ -294,7 +294,7 @@ export function PracticeMatchView({
   const keyHold=Boolean(priorPoint&&(priorPoint.scoreAfter.gamesPlayer!==previousScore.gamesPlayer||priorPoint.scoreAfter.gamesOpponent!==previousScore.gamesOpponent||previousScore.isTieBreak||previousScore.pointDisplayPlayer==='40'&&previousScore.pointDisplayOpponent==='40'||priorPoint.perkActivation||priorPoint.causalExchange?.net?.steps.some(z=>z.action==='lob'&&z.actor==='player_pair'&&!z.terminal&&z.before.net!=='player_pair'&&z.after.net==='player_pair')));
   // Isolated pilot: one normalized presentation phase for progression and court.
   // No mutation of recorded events, scoring or persistence.
-  const motionRig = artDirection==='raster' && typeof window!=='undefined' && new URLSearchParams(window.location.search).get('sportfirst')==='bplus-sport-motion-rig';
+  const motionRig = artDirection==='raster' && typeof window!=='undefined' && ['bplus-sport-motion-rig','bplus-sport-blender-motion'].includes(new URLSearchParams(window.location.search).get('sportfirst')??'');
   const motionPhase = useRef(0);
   const motionDisplayed = useRef(0);
   const motionPaused = useRef(false);

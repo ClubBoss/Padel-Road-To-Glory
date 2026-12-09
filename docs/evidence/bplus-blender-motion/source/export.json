@@ -1,0 +1,107 @@
+{
+  "sourceResolution": 192,
+  "logicalFrame": 64,
+  "rawFrame": 128,
+  "frameCount": 25,
+  "rowCount": 10,
+  "frameTimes": [
+    0.0,
+    0.03666666666666667,
+    0.07333333333333333,
+    0.11,
+    0.14666666666666667,
+    0.18333333333333335,
+    0.22,
+    0.2633333333333333,
+    0.30666666666666664,
+    0.35,
+    0.3933333333333333,
+    0.43666666666666665,
+    0.48,
+    0.5233333333333333,
+    0.5666666666666667,
+    0.61,
+    0.6533333333333333,
+    0.6966666666666667,
+    0.74,
+    0.7833333333333333,
+    0.8266666666666667,
+    0.87,
+    0.9133333333333333,
+    0.9566666666666667,
+    1.0
+  ],
+  "fixedProjection": {
+    "scale": 0.5521028043026751,
+    "translate": [
+      13.853302834254258,
+      23.431828933706612
+    ],
+    "feetAnchor": [
+      64,
+      118
+    ],
+    "contactRacketProjected": [
+      94.84054546376808,
+      38.000000000000014
+    ],
+    "target": [
+      94,
+      38
+    ]
+  },
+  "counts": {
+    "base": {
+      "min": 1014,
+      "max": 1353,
+      "contact": 1353
+    },
+    "jersey": {
+      "min": 192,
+      "max": 456,
+      "contact": 456
+    },
+    "shorts": {
+      "min": 161,
+      "max": 220,
+      "contact": 212
+    },
+    "shoes": {
+      "min": 81,
+      "max": 96,
+      "contact": 88
+    },
+    "racket": {
+      "min": 12,
+      "max": 117,
+      "contact": 117
+    },
+    "overgrip": {
+      "min": 1,
+      "max": 11,
+      "contact": 9
+    },
+    "wristband": {
+      "min": 0,
+      "max": 4,
+      "contact": 4
+    },
+    "hair": {
+      "min": 50,
+      "max": 65,
+      "contact": 61
+    },
+    "skin": {
+      "min": 328,
+      "max": 406,
+      "contact": 363
+    },
+    "cap": {
+      "min": 0,
+      "max": 0,
+      "contact": 0
+    }
+  },
+  "sha256": "f85eb406f4b6c19a696015c457c3a654ee7d49876f9b630a7683705c01a8f13f",
+  "knownLimit": "cap row absent; existing cap identities are not reproduced by this original model"
+}

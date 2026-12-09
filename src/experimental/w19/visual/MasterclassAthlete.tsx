@@ -29,13 +29,13 @@ const offCourt: readonly AthletePose[] = ['barista','lift','run','eat','rest','s
 
 // Original 48 x 52 sprite-scale geometry. Feet remain at the original renderer origin.
 // The portrait, room and match share identity colors and silhouette; poses are visual only.
-export function MasterclassAthlete({ athlete, pose, scale = 1, flip = false, className, phase = 'a', racketStyle, championShirt = false, kitColors, artDirection, artLoadout, motionRig=false, motionFrame=0 }: {
-  artDirection?:ArtDirection; artLoadout?:ArtKit['artLoadout']; motionRig?:boolean; motionFrame?:number;
+export function MasterclassAthlete({ athlete, pose, scale = 1, flip = false, className, phase = 'a', racketStyle, championShirt = false, kitColors, artDirection, artLoadout, motionRig=false, motionFrame=0, motionSource }: {
+  artDirection?:ArtDirection; artLoadout?:ArtKit['artLoadout']; motionRig?:boolean; motionFrame?:number; motionSource?:'blender';
   athlete: AthleteArt; pose: AthletePose; scale?: number; flip?: boolean; className?: string; phase?: 'a' | 'b'; racketStyle?: RacketSpecs['visualStyle']; championShirt?: boolean; kitColors?:KitColors;
 }) {
   const identity = championShirt ? { ...identities[athlete], shirt:'#9e5469', seam:'#f2d08b' } : identities[athlete];
   const raster=artDirection==='raster'&&rasterIdentity(athlete)?rasterPose(pose):undefined;
-  if(raster)return <RasterAthlete athlete={athlete} pose={raster} scale={scale} flip={flip} className={className} identity={identity} kitColors={kitColors} artLoadout={artLoadout} motionRig={motionRig} motionFrame={motionFrame}/>;
+  if(raster)return <RasterAthlete athlete={athlete} pose={raster} scale={scale} flip={flip} className={className} identity={identity} kitColors={kitColors} artLoadout={artLoadout} motionRig={motionRig} motionFrame={motionFrame} motionSource={motionSource}/>;
   const p=kitColors?{...identity,shirt:kitColors.shirt,shoes:kitColors.shoes,shorts:kitColors.shorts??identity.shorts,seam:kitColors.seam??identity.seam}:identity;
   const frame = kitColors?.rim ? {rim:kitColors.rim,face:kitColors.face??'#344e57'} : racketStyle ? framePalette[racketStyle] : undefined;
   const crouch = pose === 'glass' || pose === 'serve' || pose === 'ready';
