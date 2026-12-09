@@ -47,3 +47,9 @@ body:has([data-vertical-slice]){background:#11131b;color-scheme:dark}
 [data-vertical-slice] .sunny-match-shell .match-score strong{color:#f6f0e6}
 [data-vertical-slice] .sunny-result [data-testid="archive-receipt"]{border:1px solid var(--padel-line);border-radius:.75rem;padding:.75rem;background:var(--padel-panel)}
 [data-vertical-slice] button[data-testid="archive-direct-equip"]{background:#efb35e;color:#201a16;border-color:#efb35e}
+
+/* PR66 acceptance: selected tabs are quiet dark controls, never amber CTAs.
+   Keep all descendants of the amber next-set action in the same contrast pair. */
+[data-art-acceptance][data-vertical-slice] [data-testid="post-match-next-step"] :is(span,svg){color:#201a16!important}
+[data-art-acceptance][data-vertical-slice] .career-athlete-nav button[aria-pressed="true"]{background:#35434a!important;color:#a8e3d2!important;border-color:#8dbfaf!important}
+[data-art-acceptance][data-vertical-slice] .career-athlete-nav button[aria-pressed="true"]:hover:not(:disabled){background:#3c4b51!important;color:#a8e3d2!important}
