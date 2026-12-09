@@ -13,6 +13,8 @@ import {
 import { heroArt, partnerArt, type AthletePose } from '../../game/assets/livingAthleteArt';
 import { AthleteFrame } from './AthleteFrame';
 import { MasterclassCourtBackdrop } from '../../experimental/w19/visual/MasterclassCourt';
+import { spectacleMode,spectacleSpec } from '../../experimental/bplus/spectacle';
+import { SpectacleLayer,applySpectacle } from '../../experimental/bplus/SpectacleLayer';
 import { MasterclassAthlete } from '../../experimental/w19/visual/MasterclassAthlete';
 
 function spot(pair: RallyPair, zone: RallyZone) {
@@ -368,6 +370,9 @@ export function RallyCourt({
   const previousTargets=useRef<Record<string,{x:number;y:number}>>({});
   const startTargets=useRef<Record<string,{x:number;y:number}>>({});
   const targetKey=useRef('');
+  const vfxMode=motionPhase&&typeof window!=='undefined'?spectacleMode(window.location.search):undefined;
+  const vfx=useMemo(()=>vfxMode&&stroke?spectacleSpec(vfxMode,stroke,netTransition,reducedMotion):undefined,[vfxMode,stroke,netTransition,reducedMotion]);
+  const vfxRef=useRef<SVGGElement>(null);
   const ballGroupRef = useRef<SVGGElement>(null);
   const ballHaloRef = useRef<SVGCircleElement>(null);
   const ballBodyRef = useRef<SVGCircleElement>(null);
@@ -388,6 +393,7 @@ export function RallyCourt({
 
     const applyVisuals = (p: number) => {
       const sample = sampleRallyBall(path, stroke, p);
+      if(vfx)applySpectacle(vfxRef.current,vfx,p,path,q=>sampleRallyBall(path,stroke,q));
       if(motionPhase && courtRef.current){
         if(motionDisplayed)motionDisplayed.current=p;
         courtRef.current.setAttribute('data-motion-phase',p.toFixed(4));
@@ -534,7 +540,7 @@ export function RallyCourt({
 
     frameId = window.requestAnimationFrame(stepFrame);
     return () => window.cancelAnimationFrame(frameId);
-  }, [key, stroke, path, moving, durMs, reducedMotion, deltaPresentation, consolidatedPresentation, lobDepth, nextStroke,motionPhase,motionDisplayed]);
+  }, [key, stroke, path, moving, durMs, reducedMotion, deltaPresentation, consolidatedPresentation, lobDepth, nextStroke,motionPhase,motionDisplayed,vfx]);
 
   const initialSample = stroke && path ? sampleRallyBall(path, stroke, reducedMotion ? 0.62 : 0.52) : null;
   const farSprites = rivalSprites ?? (['rival_a', 'rival_b'] as const);
@@ -611,6 +617,7 @@ export function RallyCourt({
     <svg
       ref={courtRef}
       data-motion-pilot={motionPhase?'authentic-rig':undefined}
+      data-spectacle-mode={vfxMode}
       viewBox={svgViewBox}
       className={`mx-auto block w-full bg-[#111b21] ${compact ? 'max-w-[300px] max-h-[218px]' : 'max-w-[360px]'}`}
       role="img"
@@ -975,6 +982,7 @@ export function RallyCourt({
             />
           ))}
 
+          {vfx&&<SpectacleLayer spec={vfx} locale={locale} layerRef={vfxRef}/>}
           {/* High-contrast optic yellow-lime padel ball */}
           <g ref={ballGroupRef} data-testid="rally-ball">
             <circle

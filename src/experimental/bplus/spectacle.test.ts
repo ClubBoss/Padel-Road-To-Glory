@@ -1,0 +1,35 @@
+import {describe,it,expect} from 'vitest';
+import {spectacleMode,spectacleSpec,spectacleEvent} from './spectacle';
+import {careerVariant} from '../v8c/variant';
+import type {RallyStroke} from '../../core/match/rallyTrace';
+import type {NetStep} from '../../core/match/netRally';
+const shot:RallyStroke={shot:'smash',pair:'player_pair',from:'left_net',to:'right_back'};
+const volley:RallyStroke={...shot,shot:'volley'};
+const activation:NetStep={actor:'player_pair',before:{net:'player_pair',ball:'low'},after:{net:'opponent_pair',ball:'deep'},intent:'volley',action:'volley',legal:['volley'],quality:'failed',strokeIndex:4,roll:{probability:.5,roll:.7,success:false},perk:{id:'perk_net_poach',bonus:.025}};
+describe('formative spectacle - presentation only',()=>{
+ it('isolates route and save without changing PR63 career flags',()=>{
+  const {key:oldKey,languageHref:oldLang,...control}=careerVariant('?sportfirst=bplus-sport-motion-rig');
+  const {key,languageHref,...candidate}=careerVariant('?sportfirst=bplus-sport-formative-vfx&vfx=D');
+  expect(candidate).toEqual(control);expect(key).not.toBe(oldKey);expect(languageHref(false)).toContain('vfx=D');expect(oldLang(false)).toContain('sportfirst=bplus-sport-motion-rig');
+  expect(spectacleMode('?sportfirst=bplus-sport-motion-rig&vfx=D')).toBeUndefined();expect(spectacleMode('?sportfirst=bplus-sport-formative-vfx&vfx=bogus')).toBe('A');
+ });
+ it('keeps A and reduced motion visually off; B<C<D for smashes independent of winner',()=>{
+  expect(spectacleSpec('A',shot).level).toBe(0);
+  for(const mode of ['A','B','C','D','H'] as const)expect(spectacleSpec(mode,shot,undefined,true).level).toBe(0);
+  expect(spectacleSpec('B',shot).width).toBeLessThan(spectacleSpec('C',shot).width);
+  expect(spectacleSpec('C',shot).width).toBeLessThan(spectacleSpec('D',shot).width);
+ });
+ it('hybrid keeps high impact but makes routine contacts quiet',()=>{
+  expect(spectacleSpec('H',shot)).toEqual(spectacleSpec('C',shot));
+  expect(spectacleSpec('H',{...shot,shot:'serve'}).level).toBe(0);
+  expect(spectacleSpec('H',volley)).toEqual(spectacleSpec('B',volley));
+  expect(spectacleSpec('H',volley,activation)).toEqual(spectacleSpec('C',volley,activation));
+ });
+ it('only recognizes real matching pair-level talent records and never implies success',()=>{
+  expect(spectacleEvent(volley,activation)).toEqual({kind:'talent',talent:{id:'perk_net_poach',pair:'player_pair',success:false}});
+  for(const mode of ['A','B','C','D','H'] as const)expect(spectacleSpec(mode,volley,activation).aura).toBe(0);
+  expect(spectacleEvent({...volley,pair:'opponent_pair'},activation).talent).toBeUndefined();
+  expect(spectacleEvent(shot,activation).talent).toBeUndefined();
+  expect(spectacleEvent(volley,{...activation,perk:{id:'perk_net_poach',bonus:0}}).talent).toBeUndefined();
+ });
+});
