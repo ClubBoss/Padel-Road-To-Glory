@@ -1,0 +1,602 @@
+{
+  "base": "6a569a8cc0203ca61145772da4f7f682a0f27dd5",
+  "modes": [
+    "C",
+    "D",
+    "A"
+  ],
+  "cases": [
+    "normal",
+    "recovery-winner",
+    "talent"
+  ],
+  "rows": [
+    {
+      "mode": "C",
+      "case": "normal",
+      "fixtureSha": "476fef4efb3cb8f2f03f518e321f8b758294109edfa2f77db292530470f44919",
+      "backdrop": "w07-registered",
+      "pointRange": [
+        1,
+        4
+      ],
+      "width": 393,
+      "speed": 1,
+      "reduced": false,
+      "samples": 1245,
+      "strokes": 23,
+      "tally": {
+        "ordinary": 17,
+        "smash": 1,
+        "deep-lob": 3,
+        "recovery": 0,
+        "glass": 2,
+        "talent": 0
+      },
+      "coverageHash": "4876f886b964f8625573a9d813fd0c33f92cbff4c04d71c83070a47dde27979c",
+      "ballError": 0.02223954083707398,
+      "dtP50": 16,
+      "dtP95": 17,
+      "dtMax": 29,
+      "durationMs": 21209,
+      "effectFraction": 0.7734939759036145,
+      "burstFraction": 0.19759036144578312,
+      "auraFraction": 0.07389558232931727,
+      "maxVisible": 15,
+      "talentEvents": [],
+      "images": [
+        {
+          "name": "deep-lob",
+          "phase": 0.347,
+          "targetPhase": 0.34,
+          "frameTimeOffsetMs": 16.217947006225586,
+          "point": 1,
+          "step": 3
+        },
+        {
+          "name": "glass",
+          "phase": 0.3446,
+          "targetPhase": 0.34,
+          "frameTimeOffsetMs": 11.235237121582031,
+          "point": 1,
+          "step": 5
+        },
+        {
+          "name": "ordinary",
+          "phase": 0.3486,
+          "targetPhase": 0.34,
+          "frameTimeOffsetMs": 15.83099365234375,
+          "point": 2,
+          "step": 2
+        },
+        {
+          "name": "returned-smash",
+          "phase": 0.3485,
+          "targetPhase": 0.34,
+          "frameTimeOffsetMs": 15.640735626220703,
+          "point": 3,
+          "step": 5
+        },
+        {
+          "name": "returned-tail",
+          "phase": 0.6324,
+          "targetPhase": 0.64,
+          "frameTimeOffsetMs": 11.70206069946289,
+          "point": 3,
+          "step": 5
+        }
+      ],
+      "videoFrames": 615,
+      "overflow": false
+    },
+    {
+      "mode": "C",
+      "case": "recovery-winner",
+      "fixtureSha": "476fef4efb3cb8f2f03f518e321f8b758294109edfa2f77db292530470f44919",
+      "backdrop": "w07-registered",
+      "pointRange": [
+        34,
+        35
+      ],
+      "width": 393,
+      "speed": 1,
+      "reduced": false,
+      "samples": 369,
+      "strokes": 7,
+      "tally": {
+        "ordinary": 4,
+        "smash": 2,
+        "deep-lob": 0,
+        "recovery": 1,
+        "glass": 0,
+        "talent": 0
+      },
+      "coverageHash": "e8b5b5f094d094bc3f4070c04ebb1ade9cf8d5d112f8832fbdddfc4c70f08633",
+      "ballError": 0.01355877360698579,
+      "dtP50": 16,
+      "dtP95": 17,
+      "dtMax": 19,
+      "durationMs": 5884,
+      "effectFraction": 0.7940379403794038,
+      "burstFraction": 0.2086720867208672,
+      "auraFraction": 0.15718157181571815,
+      "maxVisible": 15,
+      "talentEvents": [],
+      "images": [
+        {
+          "name": "near-returned-smash",
+          "phase": 0.3405,
+          "targetPhase": 0.34,
+          "frameTimeOffsetMs": 9.685039520263672,
+          "point": 34,
+          "step": 4
+        },
+        {
+          "name": "recovery",
+          "phase": 0.3457,
+          "targetPhase": 0.34,
+          "frameTimeOffsetMs": 11.262893676757812,
+          "point": 34,
+          "step": 5
+        },
+        {
+          "name": "winning-smash",
+          "phase": 0.3471,
+          "targetPhase": 0.34,
+          "frameTimeOffsetMs": 12.21609115600586,
+          "point": 34,
+          "step": 6
+        },
+        {
+          "name": "winning-tail",
+          "phase": 0.6309,
+          "targetPhase": 0.64,
+          "frameTimeOffsetMs": 13.12708854675293,
+          "point": 34,
+          "step": 6
+        }
+      ],
+      "videoFrames": 174,
+      "overflow": false
+    },
+    {
+      "mode": "C",
+      "case": "talent",
+      "fixtureSha": "fb3543583c19b37db60093f973b409a0249772dc33c7a226841c310c76aecf22",
+      "backdrop": "regional",
+      "pointRange": [
+        14,
+        15
+      ],
+      "width": 393,
+      "speed": 1,
+      "reduced": false,
+      "samples": 439,
+      "strokes": 8,
+      "tally": {
+        "ordinary": 5,
+        "smash": 0,
+        "deep-lob": 1,
+        "recovery": 0,
+        "glass": 1,
+        "talent": 1
+      },
+      "coverageHash": "c0f91833b215c7ee6770be19d2e25949a4ab47eb2a56636d42dffcb7fc10c01f",
+      "ballError": 0.01639779714257489,
+      "dtP50": 16,
+      "dtP95": 18,
+      "dtMax": 26,
+      "durationMs": 7000,
+      "effectFraction": 0.765375854214123,
+      "burstFraction": 0.19817767653758542,
+      "auraFraction": 0.05466970387243736,
+      "maxVisible": 15,
+      "talentEvents": [
+        "14:4"
+      ],
+      "images": [
+        {
+          "name": "failed-pair-talent",
+          "phase": 0.3042,
+          "targetPhase": 0.31,
+          "frameTimeOffsetMs": 2.028942108154297,
+          "point": 14,
+          "step": 4
+        }
+      ],
+      "videoFrames": 207,
+      "overflow": false
+    },
+    {
+      "mode": "D",
+      "case": "normal",
+      "fixtureSha": "476fef4efb3cb8f2f03f518e321f8b758294109edfa2f77db292530470f44919",
+      "backdrop": "w07-registered",
+      "pointRange": [
+        1,
+        4
+      ],
+      "width": 393,
+      "speed": 1,
+      "reduced": false,
+      "samples": 1245,
+      "strokes": 23,
+      "tally": {
+        "ordinary": 17,
+        "smash": 1,
+        "deep-lob": 3,
+        "recovery": 0,
+        "glass": 2,
+        "talent": 0
+      },
+      "coverageHash": "4876f886b964f8625573a9d813fd0c33f92cbff4c04d71c83070a47dde27979c",
+      "ballError": 0.03048919129930276,
+      "dtP50": 16,
+      "dtP95": 17,
+      "dtMax": 26,
+      "durationMs": 21207,
+      "effectFraction": 0.8690763052208835,
+      "burstFraction": 0.3759036144578313,
+      "auraFraction": 0.4939759036144578,
+      "maxVisible": 21,
+      "talentEvents": [],
+      "images": [
+        {
+          "name": "deep-lob",
+          "phase": 0.346,
+          "targetPhase": 0.34,
+          "frameTimeOffsetMs": 0.8280277252197266,
+          "point": 1,
+          "step": 3
+        },
+        {
+          "name": "glass",
+          "phase": 0.3467,
+          "targetPhase": 0.34,
+          "frameTimeOffsetMs": 6.70623779296875,
+          "point": 1,
+          "step": 5
+        },
+        {
+          "name": "ordinary",
+          "phase": 0.3292,
+          "targetPhase": 0.34,
+          "frameTimeOffsetMs": 0.7748603820800781,
+          "point": 2,
+          "step": 2
+        },
+        {
+          "name": "returned-smash",
+          "phase": 0.35,
+          "targetPhase": 0.34,
+          "frameTimeOffsetMs": 16.414880752563477,
+          "point": 3,
+          "step": 5
+        },
+        {
+          "name": "returned-tail",
+          "phase": 0.6338,
+          "targetPhase": 0.64,
+          "frameTimeOffsetMs": 7.426023483276367,
+          "point": 3,
+          "step": 5
+        }
+      ],
+      "videoFrames": 615,
+      "overflow": false
+    },
+    {
+      "mode": "D",
+      "case": "recovery-winner",
+      "fixtureSha": "476fef4efb3cb8f2f03f518e321f8b758294109edfa2f77db292530470f44919",
+      "backdrop": "w07-registered",
+      "pointRange": [
+        34,
+        35
+      ],
+      "width": 393,
+      "speed": 1,
+      "reduced": false,
+      "samples": 369,
+      "strokes": 7,
+      "tally": {
+        "ordinary": 4,
+        "smash": 2,
+        "deep-lob": 0,
+        "recovery": 1,
+        "glass": 0,
+        "talent": 0
+      },
+      "coverageHash": "e8b5b5f094d094bc3f4070c04ebb1ade9cf8d5d112f8832fbdddfc4c70f08633",
+      "ballError": 0.016876284208349947,
+      "dtP50": 16,
+      "dtP95": 17,
+      "dtMax": 18,
+      "durationMs": 5890,
+      "effectFraction": 0.8617886178861789,
+      "burstFraction": 0.3712737127371274,
+      "auraFraction": 0.48509485094850946,
+      "maxVisible": 21,
+      "talentEvents": [],
+      "images": [
+        {
+          "name": "near-returned-smash",
+          "phase": 0.3417,
+          "targetPhase": 0.34,
+          "frameTimeOffsetMs": 15.057802200317383,
+          "point": 34,
+          "step": 4
+        },
+        {
+          "name": "recovery",
+          "phase": 0.3435,
+          "targetPhase": 0.34,
+          "frameTimeOffsetMs": 6.891012191772461,
+          "point": 34,
+          "step": 5
+        },
+        {
+          "name": "winning-smash",
+          "phase": 0.3294,
+          "targetPhase": 0.34,
+          "frameTimeOffsetMs": 7.177114486694336,
+          "point": 34,
+          "step": 6
+        },
+        {
+          "name": "winning-tail",
+          "phase": 0.6338,
+          "targetPhase": 0.64,
+          "frameTimeOffsetMs": 0.8347034454345703,
+          "point": 34,
+          "step": 6
+        }
+      ],
+      "videoFrames": 175,
+      "overflow": false
+    },
+    {
+      "mode": "D",
+      "case": "talent",
+      "fixtureSha": "fb3543583c19b37db60093f973b409a0249772dc33c7a226841c310c76aecf22",
+      "backdrop": "regional",
+      "pointRange": [
+        14,
+        15
+      ],
+      "width": 393,
+      "speed": 1,
+      "reduced": false,
+      "samples": 438,
+      "strokes": 8,
+      "tally": {
+        "ordinary": 5,
+        "smash": 0,
+        "deep-lob": 1,
+        "recovery": 0,
+        "glass": 1,
+        "talent": 1
+      },
+      "coverageHash": "c0f91833b215c7ee6770be19d2e25949a4ab47eb2a56636d42dffcb7fc10c01f",
+      "ballError": 0.01527499904880516,
+      "dtP50": 16,
+      "dtP95": 17,
+      "dtMax": 27,
+      "durationMs": 6994,
+      "effectFraction": 0.8538812785388128,
+      "burstFraction": 0.3698630136986301,
+      "auraFraction": 0.4360730593607306,
+      "maxVisible": 21,
+      "talentEvents": [
+        "14:4"
+      ],
+      "images": [
+        {
+          "name": "failed-pair-talent",
+          "phase": 0.3042,
+          "targetPhase": 0.31,
+          "frameTimeOffsetMs": 1.8131732940673828,
+          "point": 14,
+          "step": 4
+        }
+      ],
+      "videoFrames": 207,
+      "overflow": false
+    },
+    {
+      "mode": "A",
+      "case": "normal",
+      "fixtureSha": "476fef4efb3cb8f2f03f518e321f8b758294109edfa2f77db292530470f44919",
+      "backdrop": "w07-registered",
+      "pointRange": [
+        1,
+        4
+      ],
+      "width": 393,
+      "speed": 1,
+      "reduced": false,
+      "samples": 1247,
+      "strokes": 23,
+      "tally": {
+        "ordinary": 17,
+        "smash": 1,
+        "deep-lob": 3,
+        "recovery": 0,
+        "glass": 2,
+        "talent": 0
+      },
+      "coverageHash": "4876f886b964f8625573a9d813fd0c33f92cbff4c04d71c83070a47dde27979c",
+      "ballError": 0.023941236519891267,
+      "dtP50": 16,
+      "dtP95": 18,
+      "dtMax": 20,
+      "durationMs": 21249,
+      "effectFraction": 0,
+      "burstFraction": 0,
+      "auraFraction": 0,
+      "maxVisible": 0,
+      "talentEvents": [],
+      "images": [
+        {
+          "name": "deep-lob",
+          "phase": 0.335,
+          "targetPhase": 0.34,
+          "frameTimeOffsetMs": 6.298065185546875,
+          "point": 1,
+          "step": 3
+        },
+        {
+          "name": "glass",
+          "phase": 0.3391,
+          "targetPhase": 0.34,
+          "frameTimeOffsetMs": 14.910697937011719,
+          "point": 1,
+          "step": 5
+        },
+        {
+          "name": "ordinary",
+          "phase": 0.3472,
+          "targetPhase": 0.34,
+          "frameTimeOffsetMs": 6.353139877319336,
+          "point": 2,
+          "step": 2
+        },
+        {
+          "name": "returned-smash",
+          "phase": 0.3279,
+          "targetPhase": 0.34,
+          "frameTimeOffsetMs": 7.542133331298828,
+          "point": 3,
+          "step": 5
+        },
+        {
+          "name": "returned-tail",
+          "phase": 0.6353,
+          "targetPhase": 0.64,
+          "frameTimeOffsetMs": 0.11181831359863281,
+          "point": 3,
+          "step": 5
+        }
+      ],
+      "videoFrames": 610,
+      "overflow": false
+    },
+    {
+      "mode": "A",
+      "case": "recovery-winner",
+      "fixtureSha": "476fef4efb3cb8f2f03f518e321f8b758294109edfa2f77db292530470f44919",
+      "backdrop": "w07-registered",
+      "pointRange": [
+        34,
+        35
+      ],
+      "width": 393,
+      "speed": 1,
+      "reduced": false,
+      "samples": 369,
+      "strokes": 7,
+      "tally": {
+        "ordinary": 4,
+        "smash": 2,
+        "deep-lob": 0,
+        "recovery": 1,
+        "glass": 0,
+        "talent": 0
+      },
+      "coverageHash": "e8b5b5f094d094bc3f4070c04ebb1ade9cf8d5d112f8832fbdddfc4c70f08633",
+      "ballError": 0.017401451077369727,
+      "dtP50": 16,
+      "dtP95": 18,
+      "dtMax": 27,
+      "durationMs": 5888,
+      "effectFraction": 0,
+      "burstFraction": 0,
+      "auraFraction": 0,
+      "maxVisible": 0,
+      "talentEvents": [],
+      "images": [
+        {
+          "name": "near-returned-smash",
+          "phase": 0.3357,
+          "targetPhase": 0.34,
+          "frameTimeOffsetMs": 3.025054931640625,
+          "point": 34,
+          "step": 4
+        },
+        {
+          "name": "recovery",
+          "phase": 0.3435,
+          "targetPhase": 0.34,
+          "frameTimeOffsetMs": 0.7421970367431641,
+          "point": 34,
+          "step": 5
+        },
+        {
+          "name": "winning-smash",
+          "phase": 0.3294,
+          "targetPhase": 0.34,
+          "frameTimeOffsetMs": 0.5438327789306641,
+          "point": 34,
+          "step": 6
+        },
+        {
+          "name": "winning-tail",
+          "phase": 0.6338,
+          "targetPhase": 0.64,
+          "frameTimeOffsetMs": 7.467031478881836,
+          "point": 34,
+          "step": 6
+        }
+      ],
+      "videoFrames": 172,
+      "overflow": false
+    },
+    {
+      "mode": "A",
+      "case": "talent",
+      "fixtureSha": "fb3543583c19b37db60093f973b409a0249772dc33c7a226841c310c76aecf22",
+      "backdrop": "regional",
+      "pointRange": [
+        14,
+        15
+      ],
+      "width": 393,
+      "speed": 1,
+      "reduced": false,
+      "samples": 439,
+      "strokes": 8,
+      "tally": {
+        "ordinary": 5,
+        "smash": 0,
+        "deep-lob": 1,
+        "recovery": 0,
+        "glass": 1,
+        "talent": 1
+      },
+      "coverageHash": "c0f91833b215c7ee6770be19d2e25949a4ab47eb2a56636d42dffcb7fc10c01f",
+      "ballError": 0.01639779714257489,
+      "dtP50": 16,
+      "dtP95": 17,
+      "dtMax": 20,
+      "durationMs": 7009,
+      "effectFraction": 0,
+      "burstFraction": 0,
+      "auraFraction": 0,
+      "maxVisible": 0,
+      "talentEvents": [],
+      "images": [
+        {
+          "name": "failed-pair-talent",
+          "phase": 0.3069,
+          "targetPhase": 0.31,
+          "frameTimeOffsetMs": 12.540817260742188,
+          "point": 14,
+          "step": 4
+        }
+      ],
+      "videoFrames": 207,
+      "overflow": false
+    }
+  ],
+  "errors": []
+}
