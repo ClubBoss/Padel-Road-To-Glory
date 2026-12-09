@@ -315,6 +315,8 @@ export function RallyCourt({
   netTransition,
   consolidatedPresentation = false,
   refinedPresentation = false,
+  motionPhase,
+  motionDisplayed,
 }: {
   stroke?: RallyStroke;
   nextStroke?: RallyStroke;
@@ -344,6 +346,8 @@ export function RallyCourt({
   netTransition?: NetStep;
   consolidatedPresentation?: boolean;
   refinedPresentation?: boolean;
+  motionPhase?: {current:number};
+  motionDisplayed?: {current:number};
   artDirection?: import('../../experimental/bplus/ArtSlice').ArtDirection;
   heroEquipment?: {racketStyle?: RacketSpecs['visualStyle']; championShirt?: boolean; kitColors?: import('../../experimental/bplus/ArtSlice').KitColors; artLoadout?: import('../../experimental/bplus/ArtSlice').ArtKit['artLoadout']};
 }) {
@@ -360,6 +364,10 @@ export function RallyCourt({
   // Pause-aware RAF refs for buttery 60fps ball flight without SMIL timeline bugs
   const progressRef = useRef<number>(0);
   const lastKeyRef = useRef<string>('');
+  const courtRef=useRef<SVGSVGElement>(null);
+  const previousTargets=useRef<Record<string,{x:number;y:number}>>({});
+  const startTargets=useRef<Record<string,{x:number;y:number}>>({});
+  const targetKey=useRef('');
   const ballGroupRef = useRef<SVGGElement>(null);
   const ballHaloRef = useRef<SVGCircleElement>(null);
   const ballBodyRef = useRef<SVGCircleElement>(null);
@@ -380,6 +388,41 @@ export function RallyCourt({
 
     const applyVisuals = (p: number) => {
       const sample = sampleRallyBall(path, stroke, p);
+      if(motionPhase && courtRef.current){
+        if(motionDisplayed)motionDisplayed.current=p;
+        courtRef.current.setAttribute('data-motion-phase',p.toFixed(4));
+        courtRef.current.setAttribute('data-motion-event-key',key);
+        for(const actor of courtRef.current.querySelectorAll<SVGGElement>('[data-actor]')){
+          const stage=actor.getAttribute('data-rig-stage');
+          const target=previousTargets.current[actor.getAttribute('data-actor')??''];
+          const origin=startTargets.current[actor.getAttribute('data-actor')??''];
+          if(target&&origin&&!reducedMotion){
+            const u=Math.min(1,p/(stage==='prepare'?.72:.22));
+            const e=u*u*(3-2*u);
+            actor.style.transform='translate('+(origin.x+(target.x-origin.x)*e)+'px, '+(origin.y+(target.y-origin.y)*e)+'px)';
+          }
+          if(stage){
+            const t=stage==='prepare'?Math.min(.14,p*.14/.72):stage==='recover'?1:p<=.22?.14+p*.08/.22:p;
+            const frame=Math.max(0,Math.min(24,Math.round(t<=.22?t/.22*6:6+(t-.22)/.78*18)));
+            const rig=actor.querySelector('[data-rig-frame]');
+            if(rig){
+              rig.setAttribute('data-rig-frame',String(frame));
+              for(const filter of rig.querySelectorAll('[data-rig-filter]'))filter.setAttribute('x',String(frame*128));
+              for(const layer of rig.querySelectorAll('[data-rig-row]')){
+                layer.setAttribute('viewBox',(frame*128)+' '+(Number(layer.getAttribute('data-rig-row'))*128)+' 128 128');
+              }
+            }
+          }else{
+            const active=actor.querySelector('[data-clock-pose]');
+            if(active){
+              for(const el of active.querySelectorAll<SVGGElement>('.rally-windup,.rally-contact,.rally-recover')){
+                el.style.animation='none';
+                el.style.opacity=el.classList.contains(p<.22?'rally-windup':p<.68?'rally-contact':'rally-recover')?'1':'0';
+              }
+            }
+          }
+        }
+      }
       if (ballHaloRef.current) {
         ballHaloRef.current.setAttribute('cx', sample.x.toFixed(2));
         ballHaloRef.current.setAttribute('cy', sample.y.toFixed(2));
@@ -411,7 +454,7 @@ export function RallyCourt({
       trailRefs.current.forEach((dot, idx) => {
         if (!dot) return;
         const tp = p - (idx + 1) * trailStep;
-        if (!sample.inFlight || reducedMotion || tp <= 0.22) {
+        if (motionPhase || !sample.inFlight || reducedMotion || tp <= 0.22) {
           dot.setAttribute('opacity', '0');
           return;
         }
@@ -424,7 +467,7 @@ export function RallyCourt({
       });
       // Contact impact ring burst at racket strike (p = 0.20..0.44)
       if (impactRingRef.current) {
-        if (p >= 0.2 && p <= 0.46 && !reducedMotion) {
+        if (!motionPhase && p >= 0.2 && p <= 0.46 && !reducedMotion) {
           const t = (p - 0.2) / 0.26;
           impactRingRef.current.setAttribute('r', (4.5 + t * 11).toFixed(2));
           impactRingRef.current.setAttribute('opacity', (1 - t).toFixed(2));
@@ -434,7 +477,7 @@ export function RallyCourt({
       }
       // Glass rebound flash when ball strikes the back glass wall
       if (glassRingRef.current) {
-        if (path.glass && p >= 0.72 && p <= 0.98 && !reducedMotion) {
+        if (!motionPhase && path.glass && p >= 0.72 && p <= 0.98 && !reducedMotion) {
           const t = (p - 0.72) / 0.26;
           glassRingRef.current.setAttribute('r', (4 + t * 12).toFixed(2));
           glassRingRef.current.setAttribute('opacity', (0.95 - t * 0.9).toFixed(2));
@@ -449,7 +492,7 @@ export function RallyCourt({
       if (bounceRingRef.current) {
         const isAir = stroke.shot === 'volley' || stroke.shot === 'smash' || lobDepth === 'short' && nextStroke?.shot === 'smash' || lobDepth === 'short' && nextStroke?.shot === 'bandeja';
         const bounceP = path.glass ? 0.64 : 0.73;
-        if (!isAir && !reducedMotion && p >= bounceP && p <= bounceP + 0.22) {
+        if (!motionPhase && !isAir && !reducedMotion && p >= bounceP && p <= bounceP + 0.22) {
           const t = (p - bounceP) / 0.22;
           bounceRingRef.current.setAttribute('cx', sample.bouncePoint.x.toFixed(2));
           bounceRingRef.current.setAttribute('cy', sample.bouncePoint.y.toFixed(2));
@@ -470,19 +513,19 @@ export function RallyCourt({
 
     // Paused: preserve current exact flight position (or 0.62 if just stepped manually)
     if (!moving) {
-      applyVisuals(deltaPresentation ? progressRef.current : progressRef.current > 0.05 ? progressRef.current : 0.62);
+      applyVisuals(motionPhase?motionPhase.current:deltaPresentation ? progressRef.current : progressRef.current > 0.05 ? progressRef.current : 0.62);
       return;
     }
 
     // Active playback: smooth 60fps RAF synced to durMs, resuming cleanly from progressRef
     let frameId = 0;
     let lastTs = performance.now();
-    applyVisuals(progressRef.current);
+    applyVisuals(motionPhase?motionPhase.current:progressRef.current);
 
     const stepFrame = (now: number) => {
       const dt = Math.min(64, Math.max(0, now - lastTs));
       lastTs = now;
-      progressRef.current = Math.min(1, progressRef.current + dt / durMs);
+      progressRef.current = motionPhase?motionPhase.current:Math.min(1, progressRef.current + dt / durMs);
       applyVisuals(progressRef.current);
       if (progressRef.current < 1) {
         frameId = window.requestAnimationFrame(stepFrame);
@@ -491,7 +534,7 @@ export function RallyCourt({
 
     frameId = window.requestAnimationFrame(stepFrame);
     return () => window.cancelAnimationFrame(frameId);
-  }, [key, stroke, path, moving, durMs, reducedMotion, deltaPresentation, consolidatedPresentation, lobDepth, nextStroke]);
+  }, [key, stroke, path, moving, durMs, reducedMotion, deltaPresentation, consolidatedPresentation, lobDepth, nextStroke,motionPhase,motionDisplayed]);
 
   const initialSample = stroke && path ? sampleRallyBall(path, stroke, reducedMotion ? 0.62 : 0.52) : null;
   const farSprites = rivalSprites ?? (['rival_a', 'rival_b'] as const);
@@ -554,6 +597,11 @@ export function RallyCourt({
     }),
   );
   actors.sort((a, b) => a.y - b.y);
+  if(motionPhase && targetKey.current!==key){
+    targetKey.current=key;
+    startTargets.current=previousTargets.current;
+    previousTargets.current=Object.fromEntries(actors.map(a=>[a.pair+':'+a.side,{x:a.x,y:a.y}]));
+  }
 
   const shotBadge = stroke && !consolidatedPresentation ? formatShotBadge(stroke,locale) : null;
   const isPlayerHit = stroke?.pair === 'player_pair';
@@ -561,6 +609,8 @@ export function RallyCourt({
 
   return (
     <svg
+      ref={courtRef}
+      data-motion-pilot={motionPhase?'authentic-rig':undefined}
       viewBox={svgViewBox}
       className={`mx-auto block w-full bg-[#111b21] ${compact ? 'max-w-[300px] max-h-[218px]' : 'max-w-[360px]'}`}
       role="img"
@@ -716,15 +766,22 @@ export function RallyCourt({
       {actors.map((a) => {
         const scale = productClub!==undefined ? (a.far ? .96 : 1.14) : a.far ? .85 : 1.05;
         const flip = a.side === 'right';
+        const rigStage=motionPhase&&!reducedMotion&&artDirection==='raster'&&stroke?
+          a.active&&stroke.shot==='smash'?'strike':
+          a.receiving&&nextStroke?.shot==='smash'&&nextStroke.pair===a.pair&&nextStroke.from.startsWith(a.side)?'prepare':
+          a.receiving&&previousStroke?.shot==='smash'&&previousStroke.pair===a.pair&&previousStroke.from.startsWith(a.side)?'recover':undefined:undefined;
+        const useRig=Boolean(rigStage&& (a.art.startsWith('hero')||['mateo','rival_a','rival_b'].includes(a.art)));
+        const timedPose=(animate||Boolean(motionPhase&&!reducedMotion))&&a.active&&!useRig;
         const label = a.name.length > 11 ? a.name.slice(0, 10) + '…' : a.name;
         const isWinnerCelebrating = Boolean(result && !stroke && result.winningPair === a.pair);
         return (
           <g
             key={a.pair + a.side}
             data-actor={a.pair + ':' + a.side}
+            data-rig-stage={useRig?rigStage:undefined}
             data-role={a.active ? 'hitter' : a.receiving ? 'receiver' : 'support'}
             data-player={a.pair === 'player_pair' && a.side === playerSide ? 'true' : undefined}
-            className={animate ? 'rally-position' : undefined}
+            className={animate && !motionPhase ? 'rally-position' : undefined}
             style={{ transform: `translate(${a.x}px, ${a.y}px)`, '--stroke-time': visualSpeed } as CSSProperties}
           >
             <ellipse cy="2" rx={a.far ? 12 : 15} ry="4" fill="#0B181E" opacity=".68" />
@@ -752,13 +809,14 @@ export function RallyCourt({
                 fill="none"
                 stroke={a.pair === 'player_pair' ? '#79E5B5' : '#F09D8B'}
                 strokeWidth="1.6"
-                className={deltaPresentation && reducedMotion ? undefined : 'rally-celebrate-ring'}
+                className={motionPhase || deltaPresentation && reducedMotion ? undefined : 'rally-celebrate-ring'}
               />
             )}
             <g
-              key={animate && (a.active || a.receiving) ? key : 'still'}
+              key={(animate||motionPhase) && (a.active || a.receiving) ? key : 'still'}
               data-pose={a.pose}
-              className={animate && a.receiving ? 'rally-receiver' : undefined}
+              data-clock-pose={motionPhase&&!useRig?'':undefined}
+              className={animate && a.receiving && !motionPhase ? 'rally-receiver' : undefined}
               style={
                 {
                   '--stroke-time': visualSpeed,
@@ -766,7 +824,7 @@ export function RallyCourt({
                 } as CSSProperties
               }
             >
-              {animate && a.active && (
+              {timedPose && (
                 <Frame
                   athlete={a.art}
                   {...(deltaPresentation?{artDirection}:undefined)}
@@ -777,7 +835,7 @@ export function RallyCourt({
                   className="rally-windup"
                 />
               )}
-              {animate && a.active && (
+              {timedPose && (
                 <Frame
                   athlete={a.art}
                   {...(deltaPresentation?{artDirection}:undefined)}
@@ -792,10 +850,11 @@ export function RallyCourt({
                 athlete={a.art}
                   {...(deltaPresentation?{artDirection}:undefined)}
                   {...(a.pair === 'player_pair' && a.side === playerSide ? heroEquipment : undefined)}
-                pose={a.pose}
+                pose={useRig?'overhead':a.pose}
+                {...(useRig?{motionRig:true}:undefined)}
                 scale={scale}
                 flip={flip}
-                className={animate && a.active ? 'rally-contact' : undefined}
+                className={timedPose ? 'rally-contact' : undefined}
               />
             </g>
             <rect
