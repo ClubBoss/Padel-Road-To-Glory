@@ -142,3 +142,19 @@ body:has([data-vertical-slice]){background:#11131b;color-scheme:dark}
  [data-premium-diorama] [data-testid="v10e-home-play"]{padding:.3rem .4rem;line-height:1.15;font-size:.82rem}
  [data-premium-diorama] [data-testid="archive-launch-category"]{font-size:.65rem;line-height:1.2;overflow-wrap:normal}
 }
+
+/* Canonical approved square PNG: identical B1 footprint, no crop or resampling.
+   Marker graphics are 24px; their independent accessible targets remain 44px. */
+[data-premium-diorama] .living-world-room[data-room-variant="canonical"]:not([data-room-variant="control"]) .living-world-plate{
+ width:auto;height:100%;aspect-ratio:1;clip-path:none;object-fit:contain
+}
+[data-premium-diorama] .living-world-room[data-room-variant="canonical"] .living-world-anchor{
+ background:transparent;border:0;box-shadow:none
+}
+[data-premium-diorama] .living-world-room[data-room-variant="canonical"] .living-world-marker{
+ width:24px;height:24px;display:grid;place-items:center;border-radius:50%;
+ background:#203b38;color:#f5efe0;border:1px solid #aeccbd;box-shadow:0 1px 3px #17192388;pointer-events:none
+}
+[data-premium-diorama] .living-world-room[data-room-variant="canonical"]:not([data-room-variant="control"]) .living-world-kit{left:43%;top:62%;bottom:auto;transform:translate(-50%,-50%)}
+[data-premium-diorama] .living-world-room[data-room-variant="canonical"]:not([data-room-variant="control"]) .living-world-desk{left:72%;top:49%;right:auto;transform:translate(-50%,-50%)}
+[data-premium-diorama] .living-world-room[data-room-variant="canonical"]:not([data-room-variant="control"]) .living-world-train{left:35%;top:83%;bottom:auto;right:auto;transform:translate(-50%,-50%)}
