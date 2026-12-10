@@ -8,7 +8,7 @@ import { execFileSync } from 'node:child_process';
 import fs from 'node:fs';
 import path from 'node:path';
 
-const APP_URL = process.env.SMOKE_URL || 'http://localhost:3000';
+const APP_URL = new URL('/legacy', process.env.SMOKE_URL || 'http://localhost:3000').href;
 const EVIDENCE_DIR = process.env.SMOKE_EVIDENCE_DIR || 'docs/evidence/p00';
 const ROUND_PREFIX = process.env.SMOKE_PREFIX || 'r1';
 const SESSION = 'prtg_p00';

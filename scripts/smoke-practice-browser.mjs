@@ -14,7 +14,7 @@ try {
   const newcomer = await browser.newPage({viewport:{width:393,height:852}});
   try {
     await newcomer.clock.install();
-    await newcomer.goto(process.env.SMOKE_URL ?? 'http://127.0.0.1:4173',{waitUntil:'networkidle'});
+    await newcomer.goto(new URL('/legacy', process.env.SMOKE_URL ?? 'http://127.0.0.1:4173').href,{waitUntil:'networkidle'});
     await newcomer.screenshot({ path: evidence + '/title-393.png' });
     await newcomer.locator('[data-start="true"]').click();
     const room = newcomer.locator('[data-testid="room-phaser-host"][data-phaser-ready="true"]');
@@ -102,7 +102,7 @@ try {
   const outgoing = await browser.newPage({ viewport: { width: 393, height: 852 } });
   const returning = await browser.newPage({ viewport: { width: 393, height: 852 } });
   try {
-    const url = process.env.SMOKE_URL ?? 'http://127.0.0.1:4173';
+    const url = new URL('/legacy', process.env.SMOKE_URL ?? 'http://127.0.0.1:4173').href;
     const key = 'padel_road_to_glory_save_v1';
     const careerEpoch = new Date(1765001300039);
     await outgoing.clock.install({ time: careerEpoch });
@@ -161,7 +161,7 @@ try {
   const worker = await browser.newPage({ viewport:{ width:393, height:852 } });
   try {
     await worker.clock.install();
-    await worker.goto(process.env.SMOKE_URL ?? 'http://127.0.0.1:4173', { waitUntil:'networkidle' });
+    await worker.goto(new URL('/legacy', process.env.SMOKE_URL ?? 'http://127.0.0.1:4173').href, { waitUntil:'networkidle' });
     await worker.locator('[data-start="true"]').click();
     await worker.locator('[data-testid="room-phaser-host"][data-phaser-ready="true"]').waitFor();
     await worker.getByTestId('home-alternative-work_cafe_shift').click();
@@ -175,7 +175,7 @@ try {
   const lifestyle = await browser.newPage({ viewport:{ width:393, height:852 } });
   try {
     await lifestyle.clock.install();
-    await lifestyle.goto(process.env.SMOKE_URL ?? 'http://127.0.0.1:4173', { waitUntil:'networkidle' });
+    await lifestyle.goto(new URL('/legacy', process.env.SMOKE_URL ?? 'http://127.0.0.1:4173').href, { waitUntil:'networkidle' });
     await lifestyle.locator('[data-start="true"]').click();
     const place = id => lifestyle.locator('canvas[data-home="' + id + '"]');
     await place('spare_room').waitFor();
@@ -286,7 +286,7 @@ try {
   }
   page.on('pageerror', e => errors.push(e.message));
   await page.clock.install();
-  await page.goto(process.env.SMOKE_URL ?? 'http://127.0.0.1:4173', { waitUntil: 'networkidle' });
+  await page.goto(new URL('/legacy', process.env.SMOKE_URL ?? 'http://127.0.0.1:4173').href, { waitUntil: 'networkidle' });
   await page.locator('[data-start="true"]').click();
   await page.locator('[data-testid="room-phaser-host"][data-phaser-ready="true"]').waitFor();
   await page.getByRole('button', { name: /Open athlete profile and settings/i }).click();
@@ -626,7 +626,7 @@ try {
       if(!localStorage.getItem('padel_road_to_glory_save_v1'))localStorage.setItem('padel_road_to_glory_save_v1',raw);
     },raw);
     await cupPage.clock.install();
-    await cupPage.goto(process.env.SMOKE_URL??'http://127.0.0.1:4173',{waitUntil:'networkidle'});
+    await cupPage.goto(new URL('/legacy', process.env.SMOKE_URL ?? 'http://127.0.0.1:4173').href,{waitUntil:'networkidle'});
     const nav=cupPage.locator('nav[aria-label="Primary navigation"]');
     await nav.getByRole('button',{name:/Court/i}).click();
     await nav.getByRole('button',{name:/Town/i}).click();
@@ -674,7 +674,7 @@ try {
       if(!localStorage.getItem('padel_road_to_glory_save_v1'))localStorage.setItem('padel_road_to_glory_save_v1',raw);
     },raw);
     await academyPage.clock.install();
-    await academyPage.goto(process.env.SMOKE_URL??'http://127.0.0.1:4173',{waitUntil:'networkidle'});
+    await academyPage.goto(new URL('/legacy', process.env.SMOKE_URL ?? 'http://127.0.0.1:4173').href,{waitUntil:'networkidle'});
     const nav=academyPage.locator('nav[aria-label="Primary navigation"]');
     const invitation=academyPage.getByTestId('home-alternative-world_invitation');
     assert.match(await invitation.innerText(),/Visit academy/);
@@ -707,7 +707,7 @@ try {
       if(!localStorage.getItem('padel_road_to_glory_save_v1'))localStorage.setItem('padel_road_to_glory_save_v1',raw);
     },raw);
     await arenaPage.clock.install();
-    await arenaPage.goto(process.env.SMOKE_URL??'http://127.0.0.1:4173',{waitUntil:'networkidle'});
+    await arenaPage.goto(new URL('/legacy', process.env.SMOKE_URL ?? 'http://127.0.0.1:4173').href,{waitUntil:'networkidle'});
     const nav=arenaPage.locator('nav[aria-label="Primary navigation"]');
     await nav.getByRole('button',{name:/Town/i}).click();
     await arenaPage.getByTestId('champions-arena').waitFor();
@@ -742,7 +742,7 @@ try {
       if(!localStorage.getItem('padel_road_to_glory_save_v1'))localStorage.setItem('padel_road_to_glory_save_v1',raw);
     },raw);
     await elitePage.clock.install();
-    await elitePage.goto(process.env.SMOKE_URL??'http://127.0.0.1:4173',{waitUntil:'networkidle'});
+    await elitePage.goto(new URL('/legacy', process.env.SMOKE_URL ?? 'http://127.0.0.1:4173').href,{waitUntil:'networkidle'});
     const nav=elitePage.locator('nav[aria-label="Primary navigation"]');
     await nav.getByRole('button',{name:/Court/i}).click();
     await elitePage.getByTestId('regional-cup').locator('summary').click();
@@ -779,7 +779,7 @@ try {
       if(!localStorage.getItem('padel_road_to_glory_save_v1'))localStorage.setItem('padel_road_to_glory_save_v1',raw);
     },raw);
     await pairPage.clock.install();
-    await pairPage.goto(process.env.SMOKE_URL??'http://127.0.0.1:4173',{waitUntil:'networkidle'});
+    await pairPage.goto(new URL('/legacy', process.env.SMOKE_URL ?? 'http://127.0.0.1:4173').href,{waitUntil:'networkidle'});
     const nav=pairPage.locator('nav[aria-label="Primary navigation"]');
     for(let i=0;i<2;i++){
       await nav.getByRole('button',{name:/Town/i}).click();

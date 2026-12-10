@@ -1157,7 +1157,7 @@ export function DeltaView({ onBack, playerEntry = false }: { onBack: () => void;
           onClick={() => action(s => buyDeltaCoaching(s, axis))}>{axisName(axis)} · {money(DELTA_COACH_COST_CENTS)}</button>)}
       </div>}
     </details>}
-    {playerEntry && <a className={button + ' self-end text-center'} href={variant.languageHref(russian)} hrefLang={russian ? 'en' : 'ru'}>{russian ? 'English' : 'Русский'}</a>}
+    {playerEntry && <a className={button + ' self-end text-center'} href={window.location.pathname === '/' ? variant.languageHref(russian).replace(/^\/delta/, '/') : variant.languageHref(russian)} hrefLang={russian ? 'en' : 'ru'}>{russian ? 'English' : 'Русский'}</a>}
     {challenger && navigation}
     {!playerEntry && <details className="rounded-lg padel-inset px-3 py-1" open={preview !== null || undefined}>
       <summary className="min-h-[44px] flex items-center cursor-pointer text-xs font-semibold">Owner previews</summary>

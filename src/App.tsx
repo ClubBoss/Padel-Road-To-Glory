@@ -24,10 +24,11 @@ const DeltaView = lazy(() =>
 );
 
 export function App() {
-  if (window.location.pathname.replace(/\/$/, '') === '/delta') {
+  const path = window.location.pathname.replace(/\/$/, '');
+  if (path === '' || path === '/delta') {
     return (
       <Suspense fallback={<p className="p-4 text-center" role="status">Opening your padel career…</p>}>
-        <DeltaView onBack={() => window.location.assign('/')} playerEntry />
+        <DeltaView onBack={() => window.location.assign('/legacy')} playerEntry />
       </Suspense>
     );
   }
