@@ -30,6 +30,15 @@ describe('formative spectacle - presentation only',()=>{
   expect(controlHref(true)).toContain('sportfirst=bplus-sport-living-world');
   expect(spectacleMode('?sportfirst=bplus-sport-premium-diorama&vfx=D')).toBe('H');
  });
+ it('isolates canonical Home while preserving PR69 career flags and H',()=>{
+  const {key:controlKey,languageHref:controlHref,...control}=careerVariant('?sportfirst=bplus-sport-premium-diorama');
+  const {key,languageHref,...candidate}=careerVariant('?sportfirst=bplus-sport-canonical-home&room=large');
+  expect(candidate).toEqual(control);expect(key).not.toBe(controlKey);
+  expect(languageHref(true)).toContain('sportfirst=bplus-sport-canonical-home');
+  expect(languageHref(true)).not.toContain('room=');
+  expect(controlHref(true)).toContain('sportfirst=bplus-sport-premium-diorama');
+  expect(spectacleMode('?sportfirst=bplus-sport-canonical-home&vfx=D')).toBe('H');
+ });
  it('keeps A and reduced motion visually off; B<C<D for smashes independent of winner',()=>{
   expect(spectacleSpec('A',shot).level).toBe(0);
   for(const mode of ['A','B','C','D','H'] as const)expect(spectacleSpec(mode,shot,undefined,true).level).toBe(0);

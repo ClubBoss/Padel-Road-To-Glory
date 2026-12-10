@@ -16,10 +16,11 @@ const out=resolve(process.env.SLICE_OUT??'docs/evidence/bplus-vertical-slice/bro
 const serve=root=>createServer((q,r)=>{let f=resolve(root,'.'+new URL(q.url,'http://localhost').pathname);if(!f.startsWith(root+'/')||!existsSync(f)||!statSync(f).isFile())f=resolve(root,'index.html');r.setHeader('content-type',({'.html':'text/html','.js':'text/javascript','.css':'text/css','.png':'image/png','.jpg':'image/jpeg','.webp':'image/webp','.svg':'image/svg+xml'})[extname(f)]??'application/octet-stream');r.end(readFileSync(f));});
 const server=serve(resolve('dist')),controlServer=process.env.SLICE_CONTROL_DIST?serve(resolve(process.env.SLICE_CONTROL_DIST)):server;
 await new Promise(r=>server.listen(0,'127.0.0.1',r));if(controlServer!==server)await new Promise(r=>controlServer.listen(0,'127.0.0.1',r));
-const premium=process.env.SLICE_PREMIUM==='1';
+const canonical=process.env.SLICE_CANONICAL==='1';
+const premium=canonical||process.env.SLICE_PREMIUM==='1';
 const living=premium||process.env.SLICE_LIVING==='1';
 const acceptance=living?'living':process.env.SLICE_ACCEPTANCE;
-const base=premium?'?sportfirst=bplus-sport-living-world':living?'?sportfirst=bplus-sport-art-acceptance':acceptance?'?sportfirst=bplus-sport-vertical-slice':'?sportfirst=bplus-sport-formative-vfx&vfx=H',slice=premium?'?sportfirst=bplus-sport-premium-diorama':living?'?sportfirst=bplus-sport-living-world':acceptance==='candidate'?'?sportfirst=bplus-sport-art-acceptance':'?sportfirst=bplus-sport-vertical-slice',seed=1796800400000,fixture=createArchiveCareer(seed,'sport-stable');
+const base=canonical?'?sportfirst=bplus-sport-premium-diorama':premium?'?sportfirst=bplus-sport-living-world':living?'?sportfirst=bplus-sport-art-acceptance':acceptance?'?sportfirst=bplus-sport-vertical-slice':'?sportfirst=bplus-sport-formative-vfx&vfx=H',slice=canonical?'?sportfirst=bplus-sport-canonical-home':premium?'?sportfirst=bplus-sport-premium-diorama':living?'?sportfirst=bplus-sport-living-world':acceptance==='candidate'?'?sportfirst=bplus-sport-art-acceptance':'?sportfirst=bplus-sport-vertical-slice',seed=1796800400000,fixture=createArchiveCareer(seed,'sport-stable');
 const hash=x=>createHash('sha256').update(JSON.stringify(x)).digest('hex');
 const native=s=>settleDeltaMatch(lockDeltaTactic(prepareDeltaMatch(s,false,'balanced',undefined,false,'Mia & Leo'),'balanced'),'balanced');
 const win=native(fixture);assert.equal(hash(win.last.match.events),'476fef4efb3cb8f2f03f518e321f8b758294109edfa2f77db292530470f44919');assert.equal(win.last.match.winner,'player_pair');
@@ -38,7 +39,7 @@ if(acceptance==='candidate'){
 }
 const b=await chromium.launch({executablePath:process.env.PADEL_CHROMIUM,headless:true});
 const rows=[],errors=[];
-const manifest=()=>writeFileSync(out+'/result.json',JSON.stringify({control:premium?'877aa83ee45f2a83dd53a18e340fa655bcdace5f':living?'03a7409da8ef5492c50a2755b43f07da05ff129f':acceptance?'5ed6b4b814c327a311894cbcb991ed7f0a568cf0':'6876c89d2414a2a4f06637a967dfb2d12bf1508e',acceptance,seed,lossSeed,rows,errors},null,2));
+const manifest=()=>writeFileSync(out+'/result.json',JSON.stringify({control:canonical?'4732ebe68763a3b2bc7de7ffb2a3f66c4bbc1ca4':premium?'877aa83ee45f2a83dd53a18e340fa655bcdace5f':living?'03a7409da8ef5492c50a2755b43f07da05ff129f':acceptance?'5ed6b4b814c327a311894cbcb991ed7f0a568cf0':'6876c89d2414a2a4f06637a967dfb2d12bf1508e',acceptance,seed,lossSeed,rows,errors},null,2));
 const projection=s=>({cash:s.athlete.economy.cashCents,xp:s.xp,axes:s.athlete.axes,archive:s.archive,wins:s.wins,localWins:s.localWins,matchSeq:s.matchSeq,last:s.last,draft:s.draft});
 async function run(cfg){
  const route=cfg.control?base:slice,key=careerVariant(route).key,other=careerVariant(cfg.control?slice:base).key,initial=cfg.duplicate?duplicate.before:createArchiveCareer(cfg.loss?lossSeed:seed,'sport-stable'),raw=serializeDelta(initial);
@@ -55,10 +56,12 @@ async function run(cfg){
  const checkContrast=async(loc,label)=>{await loc.scrollIntoViewIfNeeded();await p.waitForTimeout(250);const measured=await loc.evaluate(el=>{
   const lum=x=>x.slice(0,3).map(v=>{const a=v/255;return a<=.04045?a/12.92:((a+.055)/1.055)**2.4;}).reduce((a,v,i)=>a+v*[.2126,.7152,.0722][i],0);
   const rgb=x=>(x.match(/[\d.]+/g)||[]).map(Number);
-  const bg=rgb(getComputedStyle(el).backgroundColor);
+  const marker=el.querySelector('.living-world-marker');
+  const surface=marker&&getComputedStyle(marker).backgroundColor!=='rgba(0, 0, 0, 0)'?marker:el;
+  const bg=rgb(getComputedStyle(surface).backgroundColor);
   const colors=[el,...el.querySelectorAll('span')].filter(e=>[...e.childNodes].some(n=>n.nodeType===3&&n.textContent.trim())).map(e=>{const color=rgb(getComputedStyle(e).color),a=lum(bg),b=lum(color);return {text:e.textContent.trim(),color:getComputedStyle(e).color,ratio:(Math.max(a,b)+.05)/(Math.min(a,b)+.05)};});
   if(!colors.length&&el.getAttribute('aria-label')){const color=rgb(getComputedStyle(el).color),a=lum(bg),b=lum(color);colors.push({text:el.getAttribute('aria-label'),color:getComputedStyle(el).color,ratio:(Math.max(a,b)+.05)/(Math.min(a,b)+.05)});}
-  return {background:getComputedStyle(el).backgroundColor,colors,width:el.getBoundingClientRect().width,height:el.getBoundingClientRect().height};
+  return {background:getComputedStyle(surface).backgroundColor,colors,width:el.getBoundingClientRect().width,height:el.getBoundingClientRect().height};
  });contrast.push({label,...measured});console.log('CONTRAST',cfg.id,label,JSON.stringify(measured));if(acceptance==='candidate'||living&&!cfg.control){assert.ok(measured.colors.length);assert.ok(measured.colors.every(c=>c.ratio>=4.5),label+' contrast');assert.ok(measured.height>=44,label+' touch height');}await snap(label);};
 let start=performance.now();
  const snap=async(name)=>{await p.waitForTimeout(150);const layout=await p.evaluate(()=>({overflow:document.documentElement.scrollWidth>document.documentElement.clientWidth+1,width:document.documentElement.clientWidth,rootFont:getComputedStyle(document.documentElement).fontSize,scrollHeight:document.documentElement.scrollHeight}));await p.screenshot({path:out+'/'+cfg.id+'-'+name+'.png',animations:'disabled'});shots.push({name,...layout});assert.equal(layout.overflow,false,cfg.id+' '+name+' overflow');};
