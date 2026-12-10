@@ -164,3 +164,24 @@ body:has([data-vertical-slice]){background:#11131b;color-scheme:dark}
 [data-vertical-slice] .kit-identity-art {width:clamp(96px,34vw,136px);height:auto;aspect-ratio:52/58;flex:none;background:#1c202b;border-radius:.5rem;}
 [data-vertical-slice] .kit-identity-overview {align-items:center;}
 [data-vertical-slice] .kit-identity-receipt {display:flex;align-items:center;gap:.55rem;min-width:0;}
+
+/* Athlete identity challenger: compact composition with the original registered art. */
+[data-vertical-slice] .identity-compact-overview {display:grid;grid-template-columns:clamp(84px,28vw,112px) minmax(0,1fr);gap:.6rem;align-items:center;}
+[data-vertical-slice] .identity-compact-overview .final-athlete-art {width:100%;height:auto;aspect-ratio:52/58;}
+[data-vertical-slice] .identity-compact-overview .identity-name {display:block;font-size:1.2em;}
+[data-vertical-slice] .identity-axis-grid {display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:.25rem;}
+[data-vertical-slice] .identity-axis-grid div {display:flex;flex-direction:column;min-width:0;}
+[data-vertical-slice] .identity-axis-grid span {font-size:.75em;overflow-wrap:anywhere;color:var(--padel-muted);}
+[data-vertical-slice] .identity-axis-grid strong {font-size:.8em;font-variant-numeric:tabular-nums;}
+[data-vertical-slice] .identity-compact-receipt {display:grid;grid-template-columns:minmax(86px,31%) minmax(0,1fr);gap:.45rem .65rem;}
+[data-vertical-slice] .identity-compact-receipt > * {grid-column:1/-1;min-width:0;}
+[data-vertical-slice] .identity-compact-receipt .kit-identity-receipt {grid-column:1;display:flex;flex-direction:column;align-items:center;text-align:center;gap:.2rem;}
+[data-vertical-slice] .identity-compact-receipt .kit-identity-art {width:100%;max-width:110px;height:auto;}
+[data-vertical-slice] .identity-compact-receipt [data-testid="archive-item-comparison"] {grid-column:2;align-self:center;}
+@media(max-width:359px){
+ [data-vertical-slice] .identity-compact-overview .identity-overview-copy {display:contents;}
+ [data-vertical-slice] .identity-person {grid-column:2;min-width:0;}
+ [data-vertical-slice] .identity-progression {grid-column:1/-1;min-width:0;}
+ [data-vertical-slice] .identity-axis-grid {grid-template-columns:repeat(3,minmax(0,1fr));gap:.35rem;}
+ [data-vertical-slice] .identity-axis-grid strong {white-space:normal;}
+}

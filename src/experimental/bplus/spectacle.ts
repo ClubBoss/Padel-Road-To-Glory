@@ -4,7 +4,7 @@ import type {NetStep} from '../../core/match/netRally';
 export type SpectacleMode='A'|'B'|'C'|'D'|'H';
 export function spectacleMode(search:string):SpectacleMode|undefined{
  const q=new URLSearchParams(search);
- if(['bplus-sport-vertical-slice','bplus-sport-art-acceptance','bplus-sport-living-world','bplus-sport-premium-diorama','bplus-sport-canonical-home','bplus-sport-premium-equipment','bplus-sport-premium-racket','bplus-sport-collection-identity','bplus-sport-shoes-art','bplus-sport-representative-kit'].includes(q.get('sportfirst')??''))return 'H';
+ if(['bplus-sport-vertical-slice','bplus-sport-art-acceptance','bplus-sport-living-world','bplus-sport-premium-diorama','bplus-sport-canonical-home','bplus-sport-premium-equipment','bplus-sport-premium-racket','bplus-sport-collection-identity','bplus-sport-shoes-art','bplus-sport-representative-kit','bplus-sport-athlete-identity'].includes(q.get('sportfirst')??''))return 'H';
  if(q.get('sportfirst')!=='bplus-sport-formative-vfx')return;
  const v=q.get('vfx');
  return v==='B'||v==='C'||v==='D'||v==='H'?v:'A';
