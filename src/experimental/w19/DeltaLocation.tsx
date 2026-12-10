@@ -139,8 +139,8 @@ function CourtProps({ venue, drill }: { venue: 'municipal' | 'coastal' | 'arena'
   </svg>;
 }
 
-export function DeltaLocation({ art, title, detail, kit, pose, children, homeTier, titles = 0, workshopLevel, workshopTuning, fitting = false, workshopEdition = 'original', venue, drill, racketStyle, championShirt, homeInteractions, trainingGear, homeFrame, product=false, clubIndex, artDirection, visualKit }: {
-  artDirection?:ArtDirection; visualKit?:ArtKit;
+export function DeltaLocation({ art, title, detail, kit, pose, children, homeTier, titles = 0, workshopLevel, workshopTuning, fitting = false, workshopEdition = 'original', venue, drill, racketStyle, championShirt, homeInteractions, trainingGear, homeFrame, product=false, clubIndex, artDirection, visualKit, livingWorld=false }: {
+  artDirection?:ArtDirection; visualKit?:ArtKit; livingWorld?:boolean;
   art: string;
   title: string;
   detail: string;
@@ -182,6 +182,25 @@ export function DeltaLocation({ art, title, detail, kit, pose, children, homeTie
   }, [homeTier, workshopLevel, workshopTuning, workshopEdition, titles]);
   const furnished = homeTier !== undefined && homeTier < 2;
   const advancedRoom = homeTier !== undefined && homeTier >= 2;
+  // Only the verified borrowed-room state uses this authored plate. Later
+  // housing, earned titles, training equipment and changed rackets keep native art.
+  const newRoom=livingWorld&&homeTier===0&&titles===0&&!trainingGear?.length&&!visualKit?.artLoadout.racket&&(!homeFrame||homeFrame==='borrowed')&&homeInteractions;
+  if(newRoom) return <section className="living-world-room padel-panel rounded-xl" data-testid="living-world-room" data-housing={homeTier} data-titles={titles}>
+    <header className="living-world-caption"><h2>{title}</h2><p>{detail}</p>{children}</header>
+    <div className="living-world-canvas">
+      <img src="/assets/living-world/borrowed-room.svg" data-testid="living-world-room-art" alt="" className="living-world-plate"/>
+      <svg aria-hidden="true" data-testid="masterclass-location-athlete" viewBox="-28 -54 56 58" className="living-world-athlete">
+        <ellipse cx="0" cy="1" rx="17" ry="2.5" fill="#151f29" opacity=".6"/>
+        <MasterclassAthlete athlete={heroArt(artDirection?1:kit)} {...visualKit} artDirection={artDirection} pose={primaryPose} racketStyle={racketStyle} championShirt={championShirt} className="masterclass-pose-primary"/>
+        <MasterclassAthlete athlete={heroArt(artDirection?1:kit)} {...visualKit} artDirection={artDirection} pose={alternate} phase="b" racketStyle={racketStyle} championShirt={championShirt} className="masterclass-pose-alternate"/>
+      </svg>
+      <div className="living-world-anchors" data-testid="living-home-anchors">
+        <button type="button" data-testid="living-home-kit-anchor" className="living-world-anchor living-world-kit" onClick={homeInteractions.kit}>{homeInteractions.kitLabel}</button>
+        {homeInteractions.train&&<button type="button" data-testid="v10c-train-anchor" className="living-world-anchor living-world-train" onClick={homeInteractions.train}>{homeInteractions.trainLabel}</button>}
+        {homeInteractions.desk&&<button type="button" data-testid="living-home-desk-anchor" className="living-world-anchor living-world-desk" onClick={homeInteractions.desk}>{homeInteractions.deskLabel}</button>}
+      </div>
+    </div>
+  </section>;
   return (
     <div data-product-scene={product||undefined} className="masterclass-location relative isolate min-h-[12rem] aspect-[16/10] overflow-hidden rounded-lg bg-[#18252c]">
       {artDirection && homeTier!==undefined ? <RoomPlate direction={artDirection} tier={homeTier} titles={titles}/> : product && homeTier!==undefined ? <HomeDiorama tier={homeTier} titles={titles} className="absolute inset-0 -z-20 h-full w-full"/> : product && clubIndex!==undefined ? <ClubDiorama index={clubIndex} className="absolute inset-0 -z-20 h-full w-full"/> : furnished ? <DeltaRoom tier={homeTier!} titles={titles} /> : <img className="absolute inset-0 -z-20 h-full w-full object-cover object-center [image-rendering:pixelated]" src={art} alt="" />}
