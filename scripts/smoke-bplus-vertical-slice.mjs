@@ -150,8 +150,25 @@ let start=performance.now();
    await snap('collection');
    await click(p.getByTestId('slice-nav-home'),'home');await click(p.getByTestId('v10e-home-play'),'next native set');await p.getByTestId('rally-court').waitFor();const next=await wait(s=>!!s.draft);assert.equal(next.draft.seq,initial.matchSeq+1);assert.deepEqual(next.draft.archiveLoadout,expected.archive.equipped);assert.equal(next.draft.archiveLoadout.overgrip,'1:overgrip:common');assert.equal(next.draft.archiveLoadout.shorts,'1:shorts:common');assert.equal(next.draft.archiveLoadout.racket,cfg.keep?undefined:id);assert.equal(await p.getByTestId('rally-court').getAttribute('data-spectacle-mode'),'H');assert.equal(await p.getByTestId('rally-court').locator('[data-actor]').count(),4);await snap('next-match');
    await p.reload();await p.getByTestId('v10e-home-play').or(p.getByTestId('rally-court')).first().waitFor();assert.deepEqual(projection(await read()),projection(next));if(!(await p.getByTestId('rally-court').isVisible()))await click(p.getByTestId('v10e-home-play'),'resume saved set');await p.getByTestId('rally-court').waitFor();assert.deepEqual(projection(await read()),projection(next));await snap('resume');
-   const athleteLayers=await p.getByTestId('rally-court').locator('[data-player="true"] [data-art-loadout]').evaluateAll(es=>es.map(e=>({loadout:JSON.parse(e.getAttribute('data-art-loadout')),layers:e.getAttribute('data-raster-layers')})));
-   assert.ok(athleteLayers.length);for(const entry of athleteLayers){assert.deepEqual(entry.loadout,expected.archive.equipped);assert.ok(entry.layers.includes('racket')&&entry.layers.includes('overgrip')&&entry.layers.includes('shorts'));}
+   // RasterAthlete's base row already contains starter equipment. data-raster-layers
+   // describes only the independent archive recolor masks, not every visible object.
+   const heroRaster=p.getByTestId('rally-court').locator('[data-player="true"] [data-raster-athlete][data-art-loadout]');
+   await heroRaster.first().waitFor({state:'attached'});
+   const athleteLayers=await heroRaster.evaluateAll(es=>es.map(e=>({
+    loadout:JSON.parse(e.getAttribute('data-art-loadout')),
+    layers:e.getAttribute('data-raster-layers'),
+    base:[...e.querySelectorAll(':scope > svg')].filter(v=>!v.querySelector('image')?.hasAttribute('filter')).map(v=>({viewBox:v.getAttribute('viewBox'),href:v.querySelector('image')?.getAttribute('href')}))
+   })));
+   const expectedLayers=['shorts',...(cfg.keep?[]:['racket']),'overgrip'];
+   assert.ok(athleteLayers.length,'controlled raster athlete must be mounted');
+   for(const entry of athleteLayers){
+    assert.deepEqual(entry.loadout,expected.archive.equipped,'restored athlete loadout');
+    assert.deepEqual(entry.layers.split(','),expectedLayers,'exact archive recolor layers: '+cfg.id);
+    assert.equal(entry.base.length,1,'one unfiltered base pose with starter equipment');
+    assert.match(entry.base[0].viewBox,/^\d+ 0 128 128$/);
+    assert.ok(['/assets/art-quality/athlete-atlas.png','/assets/motion-rig/smash-atlas.png'].includes(entry.base[0].href),'registered base atlas');
+   }
+   console.log('RASTER CONTRACT',cfg.id,JSON.stringify({expectedLoadout:expected.archive.equipped,expectedLayers,actual:athleteLayers}));
    let replayProof;
    if(cfg.racketReplay){
     const nativeResult=settleDeltaMatch(lockDeltaTactic(next,'balanced'),'balanced');
