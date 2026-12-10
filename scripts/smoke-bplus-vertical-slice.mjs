@@ -16,12 +16,13 @@ const out=resolve(process.env.SLICE_OUT??'docs/evidence/bplus-vertical-slice/bro
 const serve=root=>createServer((q,r)=>{let f=resolve(root,'.'+new URL(q.url,'http://localhost').pathname);if(!f.startsWith(root+'/')||!existsSync(f)||!statSync(f).isFile())f=resolve(root,'index.html');r.setHeader('content-type',({'.html':'text/html','.js':'text/javascript','.css':'text/css','.png':'image/png','.jpg':'image/jpeg','.webp':'image/webp','.svg':'image/svg+xml'})[extname(f)]??'application/octet-stream');r.end(readFileSync(f));});
 const server=serve(resolve('dist')),controlServer=process.env.SLICE_CONTROL_DIST?serve(resolve(process.env.SLICE_CONTROL_DIST)):server;
 await new Promise(r=>server.listen(0,'127.0.0.1',r));if(controlServer!==server)await new Promise(r=>controlServer.listen(0,'127.0.0.1',r));
-const equipmentPilot=process.env.SLICE_EQUIPMENT==='1';
+const racketPilot=process.env.SLICE_RACKET==='1';
+const equipmentPilot=racketPilot||process.env.SLICE_EQUIPMENT==='1';
 const canonical=equipmentPilot||process.env.SLICE_CANONICAL==='1';
 const premium=canonical||process.env.SLICE_PREMIUM==='1';
 const living=premium||process.env.SLICE_LIVING==='1';
 const acceptance=living?'living':process.env.SLICE_ACCEPTANCE;
-const base=equipmentPilot?'?sportfirst=bplus-sport-canonical-home':canonical?'?sportfirst=bplus-sport-premium-diorama':premium?'?sportfirst=bplus-sport-living-world':living?'?sportfirst=bplus-sport-art-acceptance':acceptance?'?sportfirst=bplus-sport-vertical-slice':'?sportfirst=bplus-sport-formative-vfx&vfx=H',slice=equipmentPilot?'?sportfirst=bplus-sport-premium-equipment':canonical?'?sportfirst=bplus-sport-canonical-home':premium?'?sportfirst=bplus-sport-premium-diorama':living?'?sportfirst=bplus-sport-living-world':acceptance==='candidate'?'?sportfirst=bplus-sport-art-acceptance':'?sportfirst=bplus-sport-vertical-slice',seed=1796800400000,fixture=createArchiveCareer(seed,'sport-stable');
+const base=racketPilot?'?sportfirst=bplus-sport-premium-equipment':equipmentPilot?'?sportfirst=bplus-sport-canonical-home':canonical?'?sportfirst=bplus-sport-premium-diorama':premium?'?sportfirst=bplus-sport-living-world':living?'?sportfirst=bplus-sport-art-acceptance':acceptance?'?sportfirst=bplus-sport-vertical-slice':'?sportfirst=bplus-sport-formative-vfx&vfx=H',slice=racketPilot?'?sportfirst=bplus-sport-premium-racket':equipmentPilot?'?sportfirst=bplus-sport-premium-equipment':canonical?'?sportfirst=bplus-sport-canonical-home':premium?'?sportfirst=bplus-sport-premium-diorama':living?'?sportfirst=bplus-sport-living-world':acceptance==='candidate'?'?sportfirst=bplus-sport-art-acceptance':'?sportfirst=bplus-sport-vertical-slice',seed=1796800400000,fixture=createArchiveCareer(seed,'sport-stable');
 const hash=x=>createHash('sha256').update(JSON.stringify(x)).digest('hex');
 const native=s=>settleDeltaMatch(lockDeltaTactic(prepareDeltaMatch(s,false,'balanced',undefined,false,'Mia & Leo'),'balanced'),'balanced');
 const win=native(fixture);assert.equal(hash(win.last.match.events),'476fef4efb3cb8f2f03f518e321f8b758294109edfa2f77db292530470f44919');assert.equal(win.last.match.winner,'player_pair');
@@ -38,15 +39,28 @@ if(acceptance==='candidate'||equipmentPilot&&process.env.SLICE_CASES?.includes('
  }
  assert.ok(duplicate,'native duplicate fixture missing');
 }
+let racketFixture;
+if(racketPilot){
+ const request={kind:'sport'},axes=['power','agility','control'];let s=createArchiveCareer(seed+4,'sport-stable');
+ for(let i=0;i<10;i++){
+  const a=[...axes].sort((a,b)=>s.athlete.axes[a]-s.athlete.axes[b])[0];s=advanceDelta(startHomeProgram(s,a,true),s.clockMs+300000);s=improveDeltaAxis(s,a);
+  const champion=canPlayChampion(s);s=settleDeltaMatch(lockDeltaTactic(prepareDeltaMatch(s,champion,'balanced',champion&&s.cleared===4?'glass':undefined),'balanced'),'balanced');
+  if(archivePurchaseAllowed(s,1,request,s.archive.revision)){
+   if(i===9){for(const id of ['1:shorts:common','1:overgrip:common'])s=equipArchiveModel(s,id,s.archive.revision);const n=buyArchiveCase(s,1,request,s.archive.revision);assert.equal(n.archive.cases.at(-1).draws[0].id,'1:racket:common');assert.equal(n.archive.cases.at(-1).draws[0].duplicate,false);assert.ok(!s.archive.owned.includes('1:racket:common'));racketFixture={before:s,after:n};}
+   else s=buyArchiveCase(s,1,request,s.archive.revision);
+  }
+ }
+ assert.ok(racketFixture);console.log('RACKET FIXTURE',JSON.stringify({seed:seed+4,seq:racketFixture.before.matchSeq,owned:racketFixture.before.archive.owned,equipped:racketFixture.before.archive.equipped,receipt:racketFixture.after.archive.cases.at(-1)}));
+}
 const b=await chromium.launch({executablePath:process.env.PADEL_CHROMIUM,headless:true});
 const rows=[],errors=[];
-const manifest=()=>writeFileSync(out+'/result.json',JSON.stringify({control:equipmentPilot?'0c893b4435ce91d0ff9b239325cc472085f33d8b':canonical?'4732ebe68763a3b2bc7de7ffb2a3f66c4bbc1ca4':premium?'877aa83ee45f2a83dd53a18e340fa655bcdace5f':living?'03a7409da8ef5492c50a2755b43f07da05ff129f':acceptance?'5ed6b4b814c327a311894cbcb991ed7f0a568cf0':'6876c89d2414a2a4f06637a967dfb2d12bf1508e',acceptance,seed,lossSeed,rows,errors},null,2));
+const manifest=()=>writeFileSync(out+'/result.json',JSON.stringify({control:racketPilot?'0a07bf6030af49263d05425872796dcc7282494c':equipmentPilot?'0c893b4435ce91d0ff9b239325cc472085f33d8b':canonical?'4732ebe68763a3b2bc7de7ffb2a3f66c4bbc1ca4':premium?'877aa83ee45f2a83dd53a18e340fa655bcdace5f':living?'03a7409da8ef5492c50a2755b43f07da05ff129f':acceptance?'5ed6b4b814c327a311894cbcb991ed7f0a568cf0':'6876c89d2414a2a4f06637a967dfb2d12bf1508e',acceptance,seed,lossSeed,rows,errors},null,2));
 const projection=s=>({cash:s.athlete.economy.cashCents,xp:s.xp,axes:s.athlete.axes,archive:s.archive,wins:s.wins,localWins:s.localWins,matchSeq:s.matchSeq,last:s.last,draft:s.draft});
 async function run(cfg){
- const route=cfg.control?base:slice,key=careerVariant(route).key,other=careerVariant(cfg.control?slice:base).key,initial=cfg.duplicate?duplicate.before:createArchiveCareer(cfg.loss?lossSeed:seed,'sport-stable'),raw=serializeDelta(initial);
+ const route=cfg.control?base:slice,key=careerVariant(route).key,other=careerVariant(cfg.control?slice:base).key,initial=cfg.racket?racketFixture.before:cfg.duplicate?duplicate.before:createArchiveCareer(cfg.loss?lossSeed:seed,'sport-stable'),raw=serializeDelta(initial);
  const ctx=await b.newContext({viewport:{width:cfg.ru?320:393,height:852},deviceScaleFactor:equipmentPilot&&cfg.hidpi?3:1,isMobile:true,hasTouch:true,reducedMotion:cfg.ru?'reduce':'no-preference'});
- await ctx.addInitScript(({key,other,raw,ru,duplicate})=>{if(duplicate&&!localStorage.getItem(key))localStorage.setItem(key,raw);if(other!==key&&!localStorage.getItem(other))localStorage.setItem(other,raw);if(ru)document.addEventListener('DOMContentLoaded',()=>document.documentElement.style.fontSize='150%');},{key,other,raw,ru:cfg.ru??false,duplicate:cfg.duplicate??false});
- const p=await ctx.newPage();p.setDefaultTimeout(12000);p.on('pageerror',e=>errors.push(cfg.id+': '+e.message));
+ await ctx.addInitScript(({key,other,raw,ru,duplicate})=>{if(duplicate&&!localStorage.getItem(key))localStorage.setItem(key,raw);if(other!==key&&!localStorage.getItem(other))localStorage.setItem(other,raw);if(ru)document.addEventListener('DOMContentLoaded',()=>document.documentElement.style.fontSize='150%');},{key,other,raw,ru:cfg.ru??false,duplicate:cfg.duplicate||cfg.racket||false});
+ const p=await ctx.newPage();const racketRequests=[];if(cfg.racket)p.on('requestfinished',req=>{if(req.url().includes('/assets/premium-equipment/backyard-rally-racket-')){const timing=req.timing();racketRequests.push({path:new URL(req.url()).pathname,responseMs:timing.responseEnd});}});p.setDefaultTimeout(12000);p.on('pageerror',e=>errors.push(cfg.id+': '+e.message));
  await p.clock.setFixedTime(new Date(initial.clockMs));
  const url='http://127.0.0.1:'+(cfg.control?controlServer:server).address().port+'/delta/'+route+(cfg.ru?'&lang=ru':'');
  const read=async()=>deserializeDelta(await p.evaluate(k=>localStorage.getItem(k),key)??'');
@@ -76,12 +90,12 @@ let start=performance.now();
    const resource=performance.getEntriesByName(url).at(-1);
    return {id:e.getAttribute('data-model-id'),premium:e.getAttribute('data-premium-item'),path:new URL(url).pathname,width:r.width,height:r.height,naturalWidth:e.naturalWidth,naturalHeight:e.naturalHeight,dpr:devicePixelRatio,cachedDecodeMs,rafP95Ms:intervals[28],resourceDurationMs:resource?.duration??null,transferSize:resource?.transferSize??null};
   });
-  assert.equal(measured.id,'1:shorts:common');assert.equal(measured.premium,cfg.control?null:'true');assert.ok(Math.abs(measured.width-measured.height)<.1);
-  const expected=cfg.control?'/assets/living-world/backyard-rally-shorts.svg':'/assets/premium-equipment/backyard-rally-shorts-'+(cfg.hidpi?'512':'256')+'.png';
+  assert.equal(measured.id,'1:shorts:common');assert.equal(measured.premium,cfg.control&&!racketPilot?null:'true');assert.ok(Math.abs(measured.width-measured.height)<.1);
+  const expected=cfg.control&&!racketPilot?'/assets/living-world/backyard-rally-shorts.svg':'/assets/premium-equipment/backyard-rally-shorts-'+(cfg.hidpi?'512':'256')+'.png';
   assert.equal(measured.path,expected);
   const response=await ctx.request.get(new URL(expected,url).href);assert.equal(response.status(),200);const bytes=await response.body();measured.bytes=bytes.length;measured.sha256=createHash('sha256').update(bytes).digest('hex');
-  if(!cfg.control)assert.equal(measured.sha256,cfg.hidpi?'226e18346f29c603eb82ae646e273b3022885195978d762d95acc41729f46100':'20195fda8e6145855803a28dac4438ab4dcf21e6a7370c9954be157a4dc4611b');
-  assert.equal(await p.locator('[data-premium-item]:not([data-model-id="1:shorts:common"])').count(),0);
+  if(!cfg.control||racketPilot)assert.equal(measured.sha256,cfg.hidpi?'226e18346f29c603eb82ae646e273b3022885195978d762d95acc41729f46100':'20195fda8e6145855803a28dac4438ab4dcf21e6a7370c9954be157a4dc4611b');
+  assert.equal(await p.locator('[data-premium-item]:not([data-model-id="1:shorts:common"]):not([data-model-id="1:racket:common"])').count(),0);
   itemProbes.push({label,...measured});console.log('ITEM',cfg.id,label,JSON.stringify(measured));
   await item.screenshot({path:out+'/'+cfg.id+'-item-'+label+'.png',animations:'disabled'});
  };
@@ -89,7 +103,7 @@ let start=performance.now();
  const text=(en,ru)=>cfg.ru?ru:en;
  try{
   await p.goto(url);await p.getByTestId('v10e-home-play').waitFor();await snap('home');
-  if(living&&!cfg.duplicate){
+  if(living&&!cfg.duplicate&&!cfg.racket){
    const initialState=(await read())??initial;assert.deepEqual(projection(initialState),projection(initial));
    const room=p.getByTestId('living-world-room');assert.equal(await room.count(),cfg.control&&!premium?0:1);
    if(!cfg.control){
@@ -107,6 +121,50 @@ let start=performance.now();
    }
   }
 
+  if(cfg.racket){
+   const id='1:racket:common',sel='[data-model-id="'+id+'"]';
+   const assertShorts=async()=>{const el=p.locator('[data-model-id="1:shorts:common"][data-premium-item]').first();assert.ok(await el.count());await el.evaluate(e=>e.decode());assert.ok((await el.getAttribute('src')).includes('backyard-rally-shorts-256'));};
+   const inspectRacket=async(item,label)=>{
+    await item.scrollIntoViewIfNeeded();const measured=await item.evaluate(async e=>{const r=e.getBoundingClientRect();let result={tag:e.tagName,width:r.width,height:r.height,dpr:devicePixelRatio,id:e.getAttribute('data-model-id'),path:null,cachedDecodeMs:null};if(e instanceof HTMLImageElement){await e.decode();const t=performance.now();await e.decode();result.cachedDecodeMs=performance.now()-t;result.path=new URL(e.currentSrc).pathname;}const times=[];let last=performance.now();for(let i=0;i<30;i++)await new Promise(resolve=>requestAnimationFrame(t=>{times.push(t-last);last=t;resolve()}));times.sort((a,b)=>a-b);return {...result,rafP95Ms:times[28]};});
+    assert.equal(measured.id,id);assert.ok(Math.abs(measured.width-measured.height)<.1);
+    if(cfg.control)assert.equal(measured.tag.toLowerCase(),'svg');else{const hd=cfg.hidpi;assert.equal(measured.path,'/assets/premium-equipment/backyard-rally-racket-'+(hd?'512':'256')+'.png');const resp=await ctx.request.get(new URL(measured.path,url).href);assert.equal(resp.status(),200);const bytes=await resp.body();measured.bytes=bytes.length;measured.sha256=createHash('sha256').update(bytes).digest('hex');assert.equal(measured.sha256,hd?'45390003a6ffc5d6e6faac4829a0fa825f084d38c54e27d610c9545bbb443af7':'3adfed2cdb1bd292e14d13522e98461a2ded8b4bd5dbb6647313c060e9f54020');}
+    assert.equal(await p.locator('[data-premium-item]:not([data-model-id="1:shorts:common"]):not([data-model-id="1:racket:common"])').count(),0);
+    itemProbes.push({label,...measured});await item.screenshot({path:out+'/'+cfg.id+'-item-'+label+'.png'});console.log('RACKET ITEM',cfg.id,label,JSON.stringify(measured));
+   };
+   assert.deepEqual(projection(await read()),projection(initial));
+   assert.equal(await p.locator(sel).count(),0);assert.equal(racketRequests.length,0);
+   await click(p.getByTestId('slice-shop'),'open shop');
+   const first=p.getByTestId('archive-shop').locator('details').first();if(!(await first.evaluate(e=>e.open)))await first.locator('summary').click();
+   await click(first.getByRole('button',{name:text('Buy & open Sport','Купить и открыть спортивный'),exact:true}),'native Sport Case');
+   const bought=await wait(s=>s.archive.cases.length===initial.archive.cases.length+1);assert.deepEqual(projection(bought),projection(racketFixture.after));assert.ok(bought.archive.owned.includes(id));
+   const receipt=p.getByTestId('archive-receipt');await receipt.waitFor();await inspectRacket(receipt.locator(sel),'reward');if(!cfg.control)assert.ok(racketRequests.length>0);await receipt.scrollIntoViewIfNeeded();await receipt.screenshot({path:out+'/'+cfg.id+'-reward-card.png'});await snap('reward');
+   const expected=cfg.keep?bought:equipArchiveModel(bought,id,bought.archive.revision);
+   if(cfg.keep)await click(receipt.getByRole('button',{name:text('Keep current','Оставить текущую'),exact:true}),'keep current');else await click(receipt.getByTestId('archive-direct-equip'),'equip racket');
+   await wait(s=>s.archive.equipped.racket===expected.archive.equipped.racket);assert.deepEqual(projection(await read()),projection(expected));await snap('decision');
+   await p.reload();await p.getByTestId('v10e-home-play').waitFor();assert.deepEqual(projection(await read()),projection(expected));await snap('reload');
+   await click(p.getByTestId('slice-nav-athlete'),'athlete');await click(p.getByTestId('athlete-view-gear'),'gear');await assertShorts();
+   const slot=p.getByTestId('archive-slot-list').getByRole('button',{name:cfg.ru?/Ракетка/:/Racket/});await click(slot,'racket slot');const model=p.getByTestId('archive-slot-models').locator('[data-model="'+id+'"]');await inspectRacket(model.locator(sel),'gear');await model.scrollIntoViewIfNeeded();await snap('gear');await model.screenshot({path:out+'/'+cfg.id+'-gear-card.png'});if(!cfg.keep)await inspectRacket(slot.locator(sel),'equipped-slot');
+   await click(p.getByTestId('athlete-view-collection'),'collection');await p.getByLabel(text('Collection tier','Уровень предметов коллекции')).selectOption('0');await assertShorts();
+   const row=p.locator('li').filter({hasText:cfg.ru?/Задний двор.*Ралли.*Ракетка/:/Backyard.*Rally.*Racket/}).last();
+   if(!cfg.control){await inspectRacket(p.locator(sel).first(),'collection');await p.locator(sel).first().locator('..').screenshot({path:out+'/'+cfg.id+'-collection-card.png'});}else{assert.equal(await p.locator(sel).count(),0);await row.scrollIntoViewIfNeeded();await row.screenshot({path:out+'/'+cfg.id+'-collection-card.png'});}
+   await snap('collection');
+   await click(p.getByTestId('slice-nav-home'),'home');await click(p.getByTestId('v10e-home-play'),'next native set');await p.getByTestId('rally-court').waitFor();const next=await wait(s=>!!s.draft);assert.equal(next.draft.seq,initial.matchSeq+1);assert.deepEqual(next.draft.archiveLoadout,expected.archive.equipped);assert.equal(next.draft.archiveLoadout.overgrip,'1:overgrip:common');assert.equal(next.draft.archiveLoadout.shorts,'1:shorts:common');assert.equal(next.draft.archiveLoadout.racket,cfg.keep?undefined:id);assert.equal(await p.getByTestId('rally-court').getAttribute('data-spectacle-mode'),'H');assert.equal(await p.getByTestId('rally-court').locator('[data-actor]').count(),4);await snap('next-match');
+   await p.reload();await p.getByTestId('v10e-home-play').or(p.getByTestId('rally-court')).first().waitFor();assert.deepEqual(projection(await read()),projection(next));if(!(await p.getByTestId('rally-court').isVisible()))await click(p.getByTestId('v10e-home-play'),'resume saved set');await p.getByTestId('rally-court').waitFor();assert.deepEqual(projection(await read()),projection(next));await snap('resume');
+   const athleteLayers=await p.getByTestId('rally-court').locator('[data-player="true"] [data-art-loadout]').evaluateAll(es=>es.map(e=>({loadout:JSON.parse(e.getAttribute('data-art-loadout')),layers:e.getAttribute('data-raster-layers')})));
+   assert.ok(athleteLayers.length);for(const entry of athleteLayers){assert.deepEqual(entry.loadout,expected.archive.equipped);assert.ok(entry.layers.includes('racket')&&entry.layers.includes('overgrip')&&entry.layers.includes('shorts'));}
+   let replayProof;
+   if(cfg.racketReplay){
+    const nativeResult=settleDeltaMatch(lockDeltaTactic(next,'balanced'),'balanced');
+    await click(p.getByRole('button',{name:text('See result','Показать итог'),exact:true}),'settle equipped racket match');
+    const change=p.getByTestId('tactical-changeover');if(await change.isVisible())await click(change.getByRole('button',{name:text('See result','Показать итог'),exact:true}),'keep balanced at changeover');
+    const settled=await wait(s=>s.matchSeq===next.draft.seq&&!s.draft);assert.deepEqual(projection(settled),projection(nativeResult));await p.getByTestId('delta-receipt').waitFor();await snap('settled');
+    await click(p.getByRole('button',{name:text('Replay same set','Повторить сет'),exact:true}),'replay racket match');
+    await p.getByTestId('rally-court').waitFor();await click(p.getByRole('button',{name:text('See result','Показать итог'),exact:true}),'review historical result');await p.getByTestId('v9a-already-earned').waitFor();assert.deepEqual(projection(await read()),projection(settled));await snap('replay-no-reward');
+    replayProof={settled:projection(settled),noDuplicateReward:true};
+   }
+   assert.equal(await p.evaluate(k=>localStorage.getItem(k),other),raw);
+   rows.push({id:cfg.id,actions,shots,contrast,itemProbes,receipt:bought.archive.cases.at(-1),before:projection(initial),after:projection(expected),final:projection(next),athleteLayers,racketRequests,replayProof,traceSha256:hash(next.draft.choices.balanced.events)});manifest();console.log('PASS',cfg.id,'trace',rows.at(-1).traceSha256);return;
+  }
   if(cfg.duplicate){
    await click(p.getByTestId('slice-shop'),'open shop');const first=p.getByTestId('archive-shop').locator('details').first();if(!(await first.evaluate(e=>e.open)))await first.locator('summary').click();
    const old=await read(),buy=first.getByRole('button',{name:text('Buy & open Sport','Купить и открыть спортивный'),exact:true});await click(buy,'buy actual sport case');
@@ -178,6 +236,6 @@ if(acceptance)await checkContrast(p.getByTestId('post-match-next-step'),'next-ct
  await ctx.close();}
 }
 try{
- for(const c of [{id:'control-en',control:true},{id:'control-ru',control:true,ru:true},{id:'control-equip-en',control:true,upgrade:true},{id:'control-equip-ru',control:true,upgrade:true,ru:true},{id:'slice-hidpi-en',direct:true,hidpi:true},{id:'slice-equip-en',upgrade:true,video:true},{id:'slice-keep-en',replay:true},{id:'slice-direct-en',direct:true},{id:'slice-scale-en',direct:true,scale:true},{id:'slice-loss-en',loss:true},{id:'slice-equip-ru',upgrade:true,ru:true,context:living},{id:'slice-keep-ru',ru:true},{id:'slice-loss-ru',loss:true,ru:true},{id:'slice-practice-en',loss:true,practice:true},{id:'slice-practice-ru',loss:true,practice:true,ru:true},{id:'slice-duplicate-en',duplicate:true},{id:'slice-duplicate-ru',duplicate:true,ru:true}].filter(c=>(equipmentPilot||!['control-equip-en','control-equip-ru','slice-hidpi-en'].includes(c.id))&&(living||!['control-ru','slice-keep-ru'].includes(c.id))&&((!c.scale&&!c.practice&&!c.duplicate)||process.env.SLICE_CASES)&&(!process.env.SLICE_CASES||process.env.SLICE_CASES.split(',').includes(c.id))))await run(c);
+ for(const c of [{id:'racket-replay-control',racket:true,control:true,racketReplay:true},{id:'racket-replay-en',racket:true,racketReplay:true},{id:'racket-control-en',racket:true,control:true},{id:'racket-control-ru',racket:true,control:true,ru:true},{id:'racket-equip-en',racket:true},{id:'racket-equip-ru',racket:true,ru:true},{id:'racket-keep-hidpi',racket:true,keep:true,hidpi:true},{id:'racket-control-keep',racket:true,control:true,keep:true},{id:'control-en',control:true},{id:'control-ru',control:true,ru:true},{id:'control-equip-en',control:true,upgrade:true},{id:'control-equip-ru',control:true,upgrade:true,ru:true},{id:'slice-hidpi-en',direct:true,hidpi:true},{id:'slice-equip-en',upgrade:true,video:true},{id:'slice-keep-en',replay:true},{id:'slice-direct-en',direct:true},{id:'slice-scale-en',direct:true,scale:true},{id:'slice-loss-en',loss:true},{id:'slice-equip-ru',upgrade:true,ru:true,context:living},{id:'slice-keep-ru',ru:true},{id:'slice-loss-ru',loss:true,ru:true},{id:'slice-practice-en',loss:true,practice:true},{id:'slice-practice-ru',loss:true,practice:true,ru:true},{id:'slice-duplicate-en',duplicate:true},{id:'slice-duplicate-ru',duplicate:true,ru:true}].filter(c=>(racketPilot||!c.racket)&&(equipmentPilot||!['control-equip-en','control-equip-ru','slice-hidpi-en'].includes(c.id))&&(living||!['control-ru','slice-keep-ru'].includes(c.id))&&((!c.scale&&!c.practice&&!c.duplicate)||process.env.SLICE_CASES)&&(!process.env.SLICE_CASES||process.env.SLICE_CASES.split(',').includes(c.id))))await run(c);
  assert.deepEqual(errors,[]);
 }finally{manifest();await b.close();server.close();if(controlServer!==server)controlServer.close();}

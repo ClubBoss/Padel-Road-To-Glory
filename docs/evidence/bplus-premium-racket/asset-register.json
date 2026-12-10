@@ -1,0 +1,85 @@
+{
+  "master": {
+    "size": [
+      1254,
+      1254
+    ],
+    "mode": "RGBA",
+    "alphaRange": [
+      0,
+      255
+    ],
+    "alphaZero": 1080480,
+    "alphaBBox128": [
+      264,
+      19,
+      974,
+      1211
+    ],
+    "alphaBBox1": [
+      49,
+      15,
+      1138,
+      1220
+    ],
+    "bytes": 1109685,
+    "sha256": "b4be236c136c3f51900a53a94204fa282b3d060bc19ee813f6ca044f5c8fe3d4"
+  },
+  "derivatives": [
+    {
+      "size": [
+        256,
+        256
+      ],
+      "mode": "RGBA",
+      "alphaRange": [
+        0,
+        255
+      ],
+      "alphaZero": 48319,
+      "alphaBBox128": [
+        61,
+        17,
+        192,
+        235
+      ],
+      "alphaBBox1": [
+        23,
+        14,
+        194,
+        238
+      ],
+      "bytes": 48676,
+      "sha256": "3adfed2cdb1bd292e14d13522e98461a2ded8b4bd5dbb6647313c060e9f54020",
+      "filename": "backyard-rally-racket-256.png"
+    },
+    {
+      "size": [
+        512,
+        512
+      ],
+      "mode": "RGBA",
+      "alphaRange": [
+        0,
+        255
+      ],
+      "alphaZero": 194928,
+      "alphaBBox128": [
+        122,
+        32,
+        383,
+        470
+      ],
+      "alphaBBox1": [
+        43,
+        29,
+        401,
+        474
+      ],
+      "bytes": 165630,
+      "sha256": "45390003a6ffc5d6e6faac4829a0fa825f084d38c54e27d610c9545bbb443af7",
+      "filename": "backyard-rally-racket-512.png"
+    }
+  ],
+  "method": "Whole square premultiplied-alpha Lanczos resize, centered on transparent square, 90% linear footprint; no crop, no color change, no generation. Pillow 12.2.0"
+}

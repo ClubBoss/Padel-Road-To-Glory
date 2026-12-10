@@ -170,7 +170,7 @@ function scenario(index: number, now: number): DeltaState {
 }
 export function DeltaView({ onBack, playerEntry = false }: { onBack: () => void; playerEntry?: boolean }) {
   const [variant] = useState(() => careerVariant(playerEntry ? window.location.search : ''));
-  const canonicalHome=playerEntry&&['bplus-sport-canonical-home','bplus-sport-premium-equipment'].includes(new URLSearchParams(window.location.search).get('sportfirst')??'');
+  const canonicalHome=playerEntry&&['bplus-sport-canonical-home','bplus-sport-premium-equipment','bplus-sport-premium-racket'].includes(new URLSearchParams(window.location.search).get('sportfirst')??'');
   const premiumDiorama=canonicalHome||playerEntry&&new URLSearchParams(window.location.search).get('sportfirst')==='bplus-sport-premium-diorama';
   const livingWorld=premiumDiorama||playerEntry&&new URLSearchParams(window.location.search).get('sportfirst')==='bplus-sport-living-world';
   const roomStudy=new URLSearchParams(window.location.search).get('room');
