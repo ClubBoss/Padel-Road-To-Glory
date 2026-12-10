@@ -1,14 +1,16 @@
 """Verified master -> alpha-preserving, optically padded PNG derivatives."""
 from pathlib import Path
 from PIL import Image, ImageDraw
-import hashlib,json
+import hashlib,json,sys
 ROOT=Path(__file__).resolve().parents[1]
-E=ROOT/'docs/evidence/bplus-premium-equipment'
+racket='--racket' in sys.argv
+E=ROOT/('docs/evidence/bplus-premium-racket' if racket else 'docs/evidence/bplus-premium-equipment')
 P=ROOT/'public/assets/premium-equipment'
-M=E/'source/Padel_Backyard_Rally_Shorts_Master_1254.png'
+M=E/'source'/('Padel_Backyard_Rally_Racket_Master_1254.png' if racket else 'Padel_Backyard_Rally_Shorts_Master_1254.png')
+slug='backyard-rally-racket' if racket else 'backyard-rally-shorts'
 sha=lambda p:hashlib.sha256(p.read_bytes()).hexdigest()
-assert sha(M)=='a34d987e68b12075c5bf2c9fad5f31305ecb7e4d216f53c1d723ad5d147efd90'
-assert M.stat().st_size==1979017
+assert sha(M)==('b4be236c136c3f51900a53a94204fa282b3d060bc19ee813f6ca044f5c8fe3d4' if racket else 'a34d987e68b12075c5bf2c9fad5f31305ecb7e4d216f53c1d723ad5d147efd90')
+assert M.stat().st_size==(1109685 if racket else 1979017)
 im=Image.open(M);assert im.size==(1254,1254) and im.mode=='RGBA'
 def measure(i):
  a=i.getchannel('A')
@@ -18,13 +20,13 @@ for n in [256,512]:
  side=round(n*.90);off=(n-side)//2
  canvas=Image.new('RGBA',(n,n),(0,0,0,0))
  canvas.paste(im.resize((side,side),Image.Resampling.LANCZOS),(off,off))
- f=P/f'backyard-rally-shorts-{n}.png';canvas.save(f,optimize=True)
+ f=P/f'{slug}-{n}.png';canvas.save(f,optimize=True)
  q=Image.open(f);a=q.getchannel('A');assert a.getextrema()[0]==0 and a.getbbox()[0]>0 and a.getbbox()[2]<n and a.getbbox()[3]<n
  data['derivatives'].append({**measure(q),'bytes':f.stat().st_size,'sha256':sha(f),'filename':f.name})
 (E/'asset-register.json').write_text(json.dumps(data,indent=2)+'\n')
 # Actual display size composites; preserve the same background as existing item portrait.
 board=Image.new('RGB',(520,340),'#171923');d=ImageDraw.Draw(board)
-for y,(label,src) in enumerate([('Master with same 90% footprint',im),('256px derivative',Image.open(P/'backyard-rally-shorts-256.png')),('512px derivative',Image.open(P/'backyard-rally-shorts-512.png'))]):
+for y,(label,src) in enumerate([('Master with same 90% footprint',im),('256px derivative',Image.open(P/f'{slug}-256.png')),('512px derivative',Image.open(P/f'{slug}-512.png'))]):
  d.text((8,y*110+3),label,fill='white')
  for x,n in zip([15,115,225,350],[42,62,82,88]):
   tile=Image.new('RGBA',(n,n),'#252c31')

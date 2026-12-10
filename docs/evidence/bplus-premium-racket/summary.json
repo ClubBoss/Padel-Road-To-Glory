@@ -1,0 +1,5175 @@
+{
+  "control": "0a07bf6030af49263d05425872796dcc7282494c",
+  "sourceUrl": "https://drive.google.com/file/d/1RtSkQ8sLVaS2ABiCtksZh8uo-9p1oZzF/view",
+  "assetRegister": {
+    "master": {
+      "size": [
+        1254,
+        1254
+      ],
+      "mode": "RGBA",
+      "alphaRange": [
+        0,
+        255
+      ],
+      "alphaZero": 1080480,
+      "alphaBBox128": [
+        264,
+        19,
+        974,
+        1211
+      ],
+      "alphaBBox1": [
+        49,
+        15,
+        1138,
+        1220
+      ],
+      "bytes": 1109685,
+      "sha256": "b4be236c136c3f51900a53a94204fa282b3d060bc19ee813f6ca044f5c8fe3d4"
+    },
+    "derivatives": [
+      {
+        "size": [
+          256,
+          256
+        ],
+        "mode": "RGBA",
+        "alphaRange": [
+          0,
+          255
+        ],
+        "alphaZero": 48319,
+        "alphaBBox128": [
+          61,
+          17,
+          192,
+          235
+        ],
+        "alphaBBox1": [
+          23,
+          14,
+          194,
+          238
+        ],
+        "bytes": 48676,
+        "sha256": "3adfed2cdb1bd292e14d13522e98461a2ded8b4bd5dbb6647313c060e9f54020",
+        "filename": "backyard-rally-racket-256.png"
+      },
+      {
+        "size": [
+          512,
+          512
+        ],
+        "mode": "RGBA",
+        "alphaRange": [
+          0,
+          255
+        ],
+        "alphaZero": 194928,
+        "alphaBBox128": [
+          122,
+          32,
+          383,
+          470
+        ],
+        "alphaBBox1": [
+          43,
+          29,
+          401,
+          474
+        ],
+        "bytes": 165630,
+        "sha256": "45390003a6ffc5d6e6faac4829a0fa825f084d38c54e27d610c9545bbb443af7",
+        "filename": "backyard-rally-racket-512.png"
+      }
+    ],
+    "method": "Whole square premultiplied-alpha Lanczos resize, centered on transparent square, 90% linear footprint; no crop, no color change, no generation. Pillow 12.2.0"
+  },
+  "acquisitionSeed": 1796800400004,
+  "nativeSets": 10,
+  "matchedPairs": [
+    [
+      "racket-control-en",
+      "racket-equip-en"
+    ],
+    [
+      "racket-control-ru",
+      "racket-equip-ru"
+    ],
+    [
+      "racket-control-keep",
+      "racket-keep-hidpi"
+    ],
+    [
+      "racket-replay-control",
+      "racket-replay-en"
+    ]
+  ],
+  "exactParity": true,
+  "replayParity": true,
+  "viewportScreenshots": 76,
+  "scriptedActions": 84,
+  "itemProbes": 27,
+  "errors": [],
+  "rawSha256": "ac5ff1d5825a359b95e44c97c13b144f479c6100a815ec8f84e22a85e1fad4bd",
+  "cases": [
+    {
+      "id": "racket-control-en",
+      "actions": [
+        {
+          "label": "open shop",
+          "tMs": 717
+        },
+        {
+          "label": "native Sport Case",
+          "tMs": 792
+        },
+        {
+          "label": "equip racket",
+          "tMs": 1925
+        },
+        {
+          "label": "athlete",
+          "tMs": 2834
+        },
+        {
+          "label": "gear",
+          "tMs": 2862
+        },
+        {
+          "label": "racket slot",
+          "tMs": 2907
+        },
+        {
+          "label": "collection",
+          "tMs": 4417
+        },
+        {
+          "label": "home",
+          "tMs": 4772
+        },
+        {
+          "label": "next native set",
+          "tMs": 4817
+        }
+      ],
+      "shots": [
+        {
+          "name": "home",
+          "overflow": false,
+          "width": 393,
+          "rootFont": "16px",
+          "scrollHeight": 852
+        },
+        {
+          "name": "reward",
+          "overflow": false,
+          "width": 393,
+          "rootFont": "16px",
+          "scrollHeight": 852
+        },
+        {
+          "name": "decision",
+          "overflow": false,
+          "width": 393,
+          "rootFont": "16px",
+          "scrollHeight": 852
+        },
+        {
+          "name": "reload",
+          "overflow": false,
+          "width": 393,
+          "rootFont": "16px",
+          "scrollHeight": 852
+        },
+        {
+          "name": "gear",
+          "overflow": false,
+          "width": 393,
+          "rootFont": "16px",
+          "scrollHeight": 852
+        },
+        {
+          "name": "collection",
+          "overflow": false,
+          "width": 393,
+          "rootFont": "16px",
+          "scrollHeight": 852
+        },
+        {
+          "name": "next-match",
+          "overflow": false,
+          "width": 393,
+          "rootFont": "16px",
+          "scrollHeight": 852
+        },
+        {
+          "name": "resume",
+          "overflow": false,
+          "width": 393,
+          "rootFont": "16px",
+          "scrollHeight": 852
+        }
+      ],
+      "contrast": [],
+      "itemProbes": [
+        {
+          "label": "reward",
+          "tag": "svg",
+          "width": 72,
+          "height": 72,
+          "dpr": 1,
+          "id": "1:racket:common",
+          "path": null,
+          "cachedDecodeMs": null,
+          "rafP95Ms": 18
+        },
+        {
+          "label": "gear",
+          "tag": "svg",
+          "width": 41.59375,
+          "height": 41.59375,
+          "dpr": 1,
+          "id": "1:racket:common",
+          "path": null,
+          "cachedDecodeMs": null,
+          "rafP95Ms": 18
+        },
+        {
+          "label": "equipped-slot",
+          "tag": "svg",
+          "width": 41.59375,
+          "height": 41.59375,
+          "dpr": 1,
+          "id": "1:racket:common",
+          "path": null,
+          "cachedDecodeMs": null,
+          "rafP95Ms": 18
+        }
+      ],
+      "receipt": {
+        "kind": "sport",
+        "tier": 1,
+        "seq": 10,
+        "draws": [
+          {
+            "id": "1:racket:common",
+            "duplicate": false,
+            "protection": "slot"
+          }
+        ],
+        "ppHalf": -24,
+        "cashCents": 0
+      },
+      "before": {
+        "cash": 42800,
+        "xp": 58,
+        "axes": {
+          "power": 10,
+          "agility": 10,
+          "control": 10
+        },
+        "matchSeq": 10,
+        "archive": {
+          "version": 1,
+          "mode": "sport-stable",
+          "revision": 13,
+          "ppHalf": 26,
+          "carryHalf": 5,
+          "eligibility": "1111111111",
+          "eligibleSets": 10,
+          "cases": [
+            {
+              "kind": "earned",
+              "milestone": "milestone:first-win",
+              "tier": 1,
+              "seq": 1,
+              "draws": [
+                {
+                  "id": "1:overgrip:common",
+                  "duplicate": false
+                }
+              ],
+              "ppHalf": 6,
+              "cashCents": 0
+            },
+            {
+              "kind": "earned",
+              "milestone": "win:0:2",
+              "tier": 1,
+              "seq": 2,
+              "draws": [
+                {
+                  "id": "1:wristband:common",
+                  "duplicate": false
+                }
+              ],
+              "ppHalf": 6,
+              "cashCents": 0
+            },
+            {
+              "kind": "earned",
+              "milestone": "milestone:title:1",
+              "tier": 1,
+              "seq": 7,
+              "draws": [
+                {
+                  "id": "1:jersey:common",
+                  "duplicate": false
+                }
+              ],
+              "ppHalf": 6,
+              "cashCents": 0
+            },
+            {
+              "kind": "sport",
+              "tier": 1,
+              "seq": 8,
+              "draws": [
+                {
+                  "id": "1:shorts:common",
+                  "duplicate": false
+                }
+              ],
+              "ppHalf": -24,
+              "cashCents": 0
+            },
+            {
+              "kind": "earned",
+              "milestone": "win:1:1",
+              "tier": 2,
+              "seq": 9,
+              "draws": [
+                {
+                  "id": "2:shorts:common",
+                  "duplicate": false
+                }
+              ],
+              "ppHalf": 12,
+              "cashCents": 0
+            },
+            {
+              "kind": "earned",
+              "milestone": "win:1:2",
+              "tier": 2,
+              "seq": 10,
+              "draws": [
+                {
+                  "id": "2:shoes:common",
+                  "duplicate": false
+                }
+              ],
+              "ppHalf": 12,
+              "cashCents": 0
+            }
+          ],
+          "owned": [
+            "1:overgrip:common",
+            "1:wristband:common",
+            "1:jersey:common",
+            "1:shorts:common",
+            "2:shorts:common",
+            "2:shoes:common"
+          ],
+          "equipped": {
+            "shorts": "1:shorts:common",
+            "overgrip": "1:overgrip:common"
+          },
+          "dry": {
+            "1": 0,
+            "2": 0
+          },
+          "focus": {}
+        },
+        "draftLoadout": null
+      },
+      "after": {
+        "cash": 42800,
+        "xp": 58,
+        "axes": {
+          "power": 10,
+          "agility": 10,
+          "control": 10
+        },
+        "matchSeq": 10,
+        "archive": {
+          "version": 1,
+          "mode": "sport-stable",
+          "revision": 15,
+          "ppHalf": 2,
+          "carryHalf": 5,
+          "eligibility": "1111111111",
+          "eligibleSets": 10,
+          "cases": [
+            {
+              "kind": "earned",
+              "milestone": "milestone:first-win",
+              "tier": 1,
+              "seq": 1,
+              "draws": [
+                {
+                  "id": "1:overgrip:common",
+                  "duplicate": false
+                }
+              ],
+              "ppHalf": 6,
+              "cashCents": 0
+            },
+            {
+              "kind": "earned",
+              "milestone": "win:0:2",
+              "tier": 1,
+              "seq": 2,
+              "draws": [
+                {
+                  "id": "1:wristband:common",
+                  "duplicate": false
+                }
+              ],
+              "ppHalf": 6,
+              "cashCents": 0
+            },
+            {
+              "kind": "earned",
+              "milestone": "milestone:title:1",
+              "tier": 1,
+              "seq": 7,
+              "draws": [
+                {
+                  "id": "1:jersey:common",
+                  "duplicate": false
+                }
+              ],
+              "ppHalf": 6,
+              "cashCents": 0
+            },
+            {
+              "kind": "sport",
+              "tier": 1,
+              "seq": 8,
+              "draws": [
+                {
+                  "id": "1:shorts:common",
+                  "duplicate": false
+                }
+              ],
+              "ppHalf": -24,
+              "cashCents": 0
+            },
+            {
+              "kind": "earned",
+              "milestone": "win:1:1",
+              "tier": 2,
+              "seq": 9,
+              "draws": [
+                {
+                  "id": "2:shorts:common",
+                  "duplicate": false
+                }
+              ],
+              "ppHalf": 12,
+              "cashCents": 0
+            },
+            {
+              "kind": "earned",
+              "milestone": "win:1:2",
+              "tier": 2,
+              "seq": 10,
+              "draws": [
+                {
+                  "id": "2:shoes:common",
+                  "duplicate": false
+                }
+              ],
+              "ppHalf": 12,
+              "cashCents": 0
+            },
+            {
+              "kind": "sport",
+              "tier": 1,
+              "seq": 10,
+              "draws": [
+                {
+                  "id": "1:racket:common",
+                  "duplicate": false,
+                  "protection": "slot"
+                }
+              ],
+              "ppHalf": -24,
+              "cashCents": 0
+            }
+          ],
+          "owned": [
+            "1:overgrip:common",
+            "1:wristband:common",
+            "1:jersey:common",
+            "1:shorts:common",
+            "2:shorts:common",
+            "2:shoes:common",
+            "1:racket:common"
+          ],
+          "equipped": {
+            "shorts": "1:shorts:common",
+            "overgrip": "1:overgrip:common",
+            "racket": "1:racket:common"
+          },
+          "dry": {
+            "1": 0,
+            "2": 0
+          },
+          "focus": {}
+        },
+        "draftLoadout": null
+      },
+      "final": {
+        "cash": 42800,
+        "xp": 58,
+        "axes": {
+          "power": 10,
+          "agility": 10,
+          "control": 10
+        },
+        "matchSeq": 10,
+        "archive": {
+          "version": 1,
+          "mode": "sport-stable",
+          "revision": 15,
+          "ppHalf": 2,
+          "carryHalf": 5,
+          "eligibility": "1111111111",
+          "eligibleSets": 10,
+          "cases": [
+            {
+              "kind": "earned",
+              "milestone": "milestone:first-win",
+              "tier": 1,
+              "seq": 1,
+              "draws": [
+                {
+                  "id": "1:overgrip:common",
+                  "duplicate": false
+                }
+              ],
+              "ppHalf": 6,
+              "cashCents": 0
+            },
+            {
+              "kind": "earned",
+              "milestone": "win:0:2",
+              "tier": 1,
+              "seq": 2,
+              "draws": [
+                {
+                  "id": "1:wristband:common",
+                  "duplicate": false
+                }
+              ],
+              "ppHalf": 6,
+              "cashCents": 0
+            },
+            {
+              "kind": "earned",
+              "milestone": "milestone:title:1",
+              "tier": 1,
+              "seq": 7,
+              "draws": [
+                {
+                  "id": "1:jersey:common",
+                  "duplicate": false
+                }
+              ],
+              "ppHalf": 6,
+              "cashCents": 0
+            },
+            {
+              "kind": "sport",
+              "tier": 1,
+              "seq": 8,
+              "draws": [
+                {
+                  "id": "1:shorts:common",
+                  "duplicate": false
+                }
+              ],
+              "ppHalf": -24,
+              "cashCents": 0
+            },
+            {
+              "kind": "earned",
+              "milestone": "win:1:1",
+              "tier": 2,
+              "seq": 9,
+              "draws": [
+                {
+                  "id": "2:shorts:common",
+                  "duplicate": false
+                }
+              ],
+              "ppHalf": 12,
+              "cashCents": 0
+            },
+            {
+              "kind": "earned",
+              "milestone": "win:1:2",
+              "tier": 2,
+              "seq": 10,
+              "draws": [
+                {
+                  "id": "2:shoes:common",
+                  "duplicate": false
+                }
+              ],
+              "ppHalf": 12,
+              "cashCents": 0
+            },
+            {
+              "kind": "sport",
+              "tier": 1,
+              "seq": 10,
+              "draws": [
+                {
+                  "id": "1:racket:common",
+                  "duplicate": false,
+                  "protection": "slot"
+                }
+              ],
+              "ppHalf": -24,
+              "cashCents": 0
+            }
+          ],
+          "owned": [
+            "1:overgrip:common",
+            "1:wristband:common",
+            "1:jersey:common",
+            "1:shorts:common",
+            "2:shorts:common",
+            "2:shoes:common",
+            "1:racket:common"
+          ],
+          "equipped": {
+            "shorts": "1:shorts:common",
+            "overgrip": "1:overgrip:common",
+            "racket": "1:racket:common"
+          },
+          "dry": {
+            "1": 0,
+            "2": 0
+          },
+          "focus": {}
+        },
+        "draftLoadout": {
+          "shorts": "1:shorts:common",
+          "overgrip": "1:overgrip:common",
+          "racket": "1:racket:common"
+        }
+      },
+      "traceSha256": "04c33c7dab7586c3dcfb4150c991563ee5e5ac7ff7a95c5a2fab0cb1489c22e9"
+    },
+    {
+      "id": "racket-control-ru",
+      "actions": [
+        {
+          "label": "open shop",
+          "tMs": 625
+        },
+        {
+          "label": "native Sport Case",
+          "tMs": 715
+        },
+        {
+          "label": "equip racket",
+          "tMs": 1714
+        },
+        {
+          "label": "athlete",
+          "tMs": 3089
+        },
+        {
+          "label": "gear",
+          "tMs": 3156
+        },
+        {
+          "label": "racket slot",
+          "tMs": 3198
+        },
+        {
+          "label": "collection",
+          "tMs": 4731
+        },
+        {
+          "label": "home",
+          "tMs": 5059
+        },
+        {
+          "label": "next native set",
+          "tMs": 5125
+        }
+      ],
+      "shots": [
+        {
+          "name": "home",
+          "overflow": false,
+          "width": 320,
+          "rootFont": "24px",
+          "scrollHeight": 852
+        },
+        {
+          "name": "reward",
+          "overflow": false,
+          "width": 320,
+          "rootFont": "24px",
+          "scrollHeight": 852
+        },
+        {
+          "name": "decision",
+          "overflow": false,
+          "width": 320,
+          "rootFont": "24px",
+          "scrollHeight": 852
+        },
+        {
+          "name": "reload",
+          "overflow": false,
+          "width": 320,
+          "rootFont": "24px",
+          "scrollHeight": 852
+        },
+        {
+          "name": "gear",
+          "overflow": false,
+          "width": 320,
+          "rootFont": "24px",
+          "scrollHeight": 852
+        },
+        {
+          "name": "collection",
+          "overflow": false,
+          "width": 320,
+          "rootFont": "24px",
+          "scrollHeight": 1073
+        },
+        {
+          "name": "next-match",
+          "overflow": false,
+          "width": 320,
+          "rootFont": "24px",
+          "scrollHeight": 852
+        },
+        {
+          "name": "resume",
+          "overflow": false,
+          "width": 320,
+          "rootFont": "24px",
+          "scrollHeight": 852
+        }
+      ],
+      "contrast": [],
+      "itemProbes": [
+        {
+          "label": "reward",
+          "tag": "svg",
+          "width": 72,
+          "height": 72,
+          "dpr": 1,
+          "id": "1:racket:common",
+          "path": null,
+          "cachedDecodeMs": null,
+          "rafP95Ms": 18
+        },
+        {
+          "label": "gear",
+          "tag": "svg",
+          "width": 62.390625,
+          "height": 62.390625,
+          "dpr": 1,
+          "id": "1:racket:common",
+          "path": null,
+          "cachedDecodeMs": null,
+          "rafP95Ms": 18
+        },
+        {
+          "label": "equipped-slot",
+          "tag": "svg",
+          "width": 62.390625,
+          "height": 62.390625,
+          "dpr": 1,
+          "id": "1:racket:common",
+          "path": null,
+          "cachedDecodeMs": null,
+          "rafP95Ms": 18
+        }
+      ],
+      "receipt": {
+        "kind": "sport",
+        "tier": 1,
+        "seq": 10,
+        "draws": [
+          {
+            "id": "1:racket:common",
+            "duplicate": false,
+            "protection": "slot"
+          }
+        ],
+        "ppHalf": -24,
+        "cashCents": 0
+      },
+      "before": {
+        "cash": 42800,
+        "xp": 58,
+        "axes": {
+          "power": 10,
+          "agility": 10,
+          "control": 10
+        },
+        "matchSeq": 10,
+        "archive": {
+          "version": 1,
+          "mode": "sport-stable",
+          "revision": 13,
+          "ppHalf": 26,
+          "carryHalf": 5,
+          "eligibility": "1111111111",
+          "eligibleSets": 10,
+          "cases": [
+            {
+              "kind": "earned",
+              "milestone": "milestone:first-win",
+              "tier": 1,
+              "seq": 1,
+              "draws": [
+                {
+                  "id": "1:overgrip:common",
+                  "duplicate": false
+                }
+              ],
+              "ppHalf": 6,
+              "cashCents": 0
+            },
+            {
+              "kind": "earned",
+              "milestone": "win:0:2",
+              "tier": 1,
+              "seq": 2,
+              "draws": [
+                {
+                  "id": "1:wristband:common",
+                  "duplicate": false
+                }
+              ],
+              "ppHalf": 6,
+              "cashCents": 0
+            },
+            {
+              "kind": "earned",
+              "milestone": "milestone:title:1",
+              "tier": 1,
+              "seq": 7,
+              "draws": [
+                {
+                  "id": "1:jersey:common",
+                  "duplicate": false
+                }
+              ],
+              "ppHalf": 6,
+              "cashCents": 0
+            },
+            {
+              "kind": "sport",
+              "tier": 1,
+              "seq": 8,
+              "draws": [
+                {
+                  "id": "1:shorts:common",
+                  "duplicate": false
+                }
+              ],
+              "ppHalf": -24,
+              "cashCents": 0
+            },
+            {
+              "kind": "earned",
+              "milestone": "win:1:1",
+              "tier": 2,
+              "seq": 9,
+              "draws": [
+                {
+                  "id": "2:shorts:common",
+                  "duplicate": false
+                }
+              ],
+              "ppHalf": 12,
+              "cashCents": 0
+            },
+            {
+              "kind": "earned",
+              "milestone": "win:1:2",
+              "tier": 2,
+              "seq": 10,
+              "draws": [
+                {
+                  "id": "2:shoes:common",
+                  "duplicate": false
+                }
+              ],
+              "ppHalf": 12,
+              "cashCents": 0
+            }
+          ],
+          "owned": [
+            "1:overgrip:common",
+            "1:wristband:common",
+            "1:jersey:common",
+            "1:shorts:common",
+            "2:shorts:common",
+            "2:shoes:common"
+          ],
+          "equipped": {
+            "shorts": "1:shorts:common",
+            "overgrip": "1:overgrip:common"
+          },
+          "dry": {
+            "1": 0,
+            "2": 0
+          },
+          "focus": {}
+        },
+        "draftLoadout": null
+      },
+      "after": {
+        "cash": 42800,
+        "xp": 58,
+        "axes": {
+          "power": 10,
+          "agility": 10,
+          "control": 10
+        },
+        "matchSeq": 10,
+        "archive": {
+          "version": 1,
+          "mode": "sport-stable",
+          "revision": 15,
+          "ppHalf": 2,
+          "carryHalf": 5,
+          "eligibility": "1111111111",
+          "eligibleSets": 10,
+          "cases": [
+            {
+              "kind": "earned",
+              "milestone": "milestone:first-win",
+              "tier": 1,
+              "seq": 1,
+              "draws": [
+                {
+                  "id": "1:overgrip:common",
+                  "duplicate": false
+                }
+              ],
+              "ppHalf": 6,
+              "cashCents": 0
+            },
+            {
+              "kind": "earned",
+              "milestone": "win:0:2",
+              "tier": 1,
+              "seq": 2,
+              "draws": [
+                {
+                  "id": "1:wristband:common",
+                  "duplicate": false
+                }
+              ],
+              "ppHalf": 6,
+              "cashCents": 0
+            },
+            {
+              "kind": "earned",
+              "milestone": "milestone:title:1",
+              "tier": 1,
+              "seq": 7,
+              "draws": [
+                {
+                  "id": "1:jersey:common",
+                  "duplicate": false
+                }
+              ],
+              "ppHalf": 6,
+              "cashCents": 0
+            },
+            {
+              "kind": "sport",
+              "tier": 1,
+              "seq": 8,
+              "draws": [
+                {
+                  "id": "1:shorts:common",
+                  "duplicate": false
+                }
+              ],
+              "ppHalf": -24,
+              "cashCents": 0
+            },
+            {
+              "kind": "earned",
+              "milestone": "win:1:1",
+              "tier": 2,
+              "seq": 9,
+              "draws": [
+                {
+                  "id": "2:shorts:common",
+                  "duplicate": false
+                }
+              ],
+              "ppHalf": 12,
+              "cashCents": 0
+            },
+            {
+              "kind": "earned",
+              "milestone": "win:1:2",
+              "tier": 2,
+              "seq": 10,
+              "draws": [
+                {
+                  "id": "2:shoes:common",
+                  "duplicate": false
+                }
+              ],
+              "ppHalf": 12,
+              "cashCents": 0
+            },
+            {
+              "kind": "sport",
+              "tier": 1,
+              "seq": 10,
+              "draws": [
+                {
+                  "id": "1:racket:common",
+                  "duplicate": false,
+                  "protection": "slot"
+                }
+              ],
+              "ppHalf": -24,
+              "cashCents": 0
+            }
+          ],
+          "owned": [
+            "1:overgrip:common",
+            "1:wristband:common",
+            "1:jersey:common",
+            "1:shorts:common",
+            "2:shorts:common",
+            "2:shoes:common",
+            "1:racket:common"
+          ],
+          "equipped": {
+            "shorts": "1:shorts:common",
+            "overgrip": "1:overgrip:common",
+            "racket": "1:racket:common"
+          },
+          "dry": {
+            "1": 0,
+            "2": 0
+          },
+          "focus": {}
+        },
+        "draftLoadout": null
+      },
+      "final": {
+        "cash": 42800,
+        "xp": 58,
+        "axes": {
+          "power": 10,
+          "agility": 10,
+          "control": 10
+        },
+        "matchSeq": 10,
+        "archive": {
+          "version": 1,
+          "mode": "sport-stable",
+          "revision": 15,
+          "ppHalf": 2,
+          "carryHalf": 5,
+          "eligibility": "1111111111",
+          "eligibleSets": 10,
+          "cases": [
+            {
+              "kind": "earned",
+              "milestone": "milestone:first-win",
+              "tier": 1,
+              "seq": 1,
+              "draws": [
+                {
+                  "id": "1:overgrip:common",
+                  "duplicate": false
+                }
+              ],
+              "ppHalf": 6,
+              "cashCents": 0
+            },
+            {
+              "kind": "earned",
+              "milestone": "win:0:2",
+              "tier": 1,
+              "seq": 2,
+              "draws": [
+                {
+                  "id": "1:wristband:common",
+                  "duplicate": false
+                }
+              ],
+              "ppHalf": 6,
+              "cashCents": 0
+            },
+            {
+              "kind": "earned",
+              "milestone": "milestone:title:1",
+              "tier": 1,
+              "seq": 7,
+              "draws": [
+                {
+                  "id": "1:jersey:common",
+                  "duplicate": false
+                }
+              ],
+              "ppHalf": 6,
+              "cashCents": 0
+            },
+            {
+              "kind": "sport",
+              "tier": 1,
+              "seq": 8,
+              "draws": [
+                {
+                  "id": "1:shorts:common",
+                  "duplicate": false
+                }
+              ],
+              "ppHalf": -24,
+              "cashCents": 0
+            },
+            {
+              "kind": "earned",
+              "milestone": "win:1:1",
+              "tier": 2,
+              "seq": 9,
+              "draws": [
+                {
+                  "id": "2:shorts:common",
+                  "duplicate": false
+                }
+              ],
+              "ppHalf": 12,
+              "cashCents": 0
+            },
+            {
+              "kind": "earned",
+              "milestone": "win:1:2",
+              "tier": 2,
+              "seq": 10,
+              "draws": [
+                {
+                  "id": "2:shoes:common",
+                  "duplicate": false
+                }
+              ],
+              "ppHalf": 12,
+              "cashCents": 0
+            },
+            {
+              "kind": "sport",
+              "tier": 1,
+              "seq": 10,
+              "draws": [
+                {
+                  "id": "1:racket:common",
+                  "duplicate": false,
+                  "protection": "slot"
+                }
+              ],
+              "ppHalf": -24,
+              "cashCents": 0
+            }
+          ],
+          "owned": [
+            "1:overgrip:common",
+            "1:wristband:common",
+            "1:jersey:common",
+            "1:shorts:common",
+            "2:shorts:common",
+            "2:shoes:common",
+            "1:racket:common"
+          ],
+          "equipped": {
+            "shorts": "1:shorts:common",
+            "overgrip": "1:overgrip:common",
+            "racket": "1:racket:common"
+          },
+          "dry": {
+            "1": 0,
+            "2": 0
+          },
+          "focus": {}
+        },
+        "draftLoadout": {
+          "shorts": "1:shorts:common",
+          "overgrip": "1:overgrip:common",
+          "racket": "1:racket:common"
+        }
+      },
+      "traceSha256": "04c33c7dab7586c3dcfb4150c991563ee5e5ac7ff7a95c5a2fab0cb1489c22e9"
+    },
+    {
+      "id": "racket-equip-en",
+      "actions": [
+        {
+          "label": "open shop",
+          "tMs": 1117
+        },
+        {
+          "label": "native Sport Case",
+          "tMs": 1206
+        },
+        {
+          "label": "equip racket",
+          "tMs": 2242
+        },
+        {
+          "label": "athlete",
+          "tMs": 3645
+        },
+        {
+          "label": "gear",
+          "tMs": 3676
+        },
+        {
+          "label": "racket slot",
+          "tMs": 3722
+        },
+        {
+          "label": "collection",
+          "tMs": 5231
+        },
+        {
+          "label": "home",
+          "tMs": 6094
+        },
+        {
+          "label": "next native set",
+          "tMs": 6133
+        }
+      ],
+      "shots": [
+        {
+          "name": "home",
+          "overflow": false,
+          "width": 393,
+          "rootFont": "16px",
+          "scrollHeight": 852
+        },
+        {
+          "name": "reward",
+          "overflow": false,
+          "width": 393,
+          "rootFont": "16px",
+          "scrollHeight": 852
+        },
+        {
+          "name": "decision",
+          "overflow": false,
+          "width": 393,
+          "rootFont": "16px",
+          "scrollHeight": 852
+        },
+        {
+          "name": "reload",
+          "overflow": false,
+          "width": 393,
+          "rootFont": "16px",
+          "scrollHeight": 852
+        },
+        {
+          "name": "gear",
+          "overflow": false,
+          "width": 393,
+          "rootFont": "16px",
+          "scrollHeight": 852
+        },
+        {
+          "name": "collection",
+          "overflow": false,
+          "width": 393,
+          "rootFont": "16px",
+          "scrollHeight": 852
+        },
+        {
+          "name": "next-match",
+          "overflow": false,
+          "width": 393,
+          "rootFont": "16px",
+          "scrollHeight": 852
+        },
+        {
+          "name": "resume",
+          "overflow": false,
+          "width": 393,
+          "rootFont": "16px",
+          "scrollHeight": 852
+        }
+      ],
+      "contrast": [],
+      "itemProbes": [
+        {
+          "label": "reward",
+          "tag": "IMG",
+          "width": 72,
+          "height": 72,
+          "dpr": 1,
+          "id": "1:racket:common",
+          "path": "/assets/premium-equipment/backyard-rally-racket-256.png",
+          "cachedDecodeMs": 0,
+          "rafP95Ms": 17,
+          "bytes": 48676,
+          "sha256": "3adfed2cdb1bd292e14d13522e98461a2ded8b4bd5dbb6647313c060e9f54020"
+        },
+        {
+          "label": "gear",
+          "tag": "IMG",
+          "width": 41.59375,
+          "height": 41.59375,
+          "dpr": 1,
+          "id": "1:racket:common",
+          "path": "/assets/premium-equipment/backyard-rally-racket-256.png",
+          "cachedDecodeMs": 0,
+          "rafP95Ms": 18,
+          "bytes": 48676,
+          "sha256": "3adfed2cdb1bd292e14d13522e98461a2ded8b4bd5dbb6647313c060e9f54020"
+        },
+        {
+          "label": "equipped-slot",
+          "tag": "IMG",
+          "width": 41.59375,
+          "height": 41.59375,
+          "dpr": 1,
+          "id": "1:racket:common",
+          "path": "/assets/premium-equipment/backyard-rally-racket-256.png",
+          "cachedDecodeMs": 0,
+          "rafP95Ms": 18,
+          "bytes": 48676,
+          "sha256": "3adfed2cdb1bd292e14d13522e98461a2ded8b4bd5dbb6647313c060e9f54020"
+        },
+        {
+          "label": "collection",
+          "tag": "IMG",
+          "width": 41.59375,
+          "height": 41.59375,
+          "dpr": 1,
+          "id": "1:racket:common",
+          "path": "/assets/premium-equipment/backyard-rally-racket-256.png",
+          "cachedDecodeMs": 0,
+          "rafP95Ms": 18,
+          "bytes": 48676,
+          "sha256": "3adfed2cdb1bd292e14d13522e98461a2ded8b4bd5dbb6647313c060e9f54020"
+        }
+      ],
+      "receipt": {
+        "kind": "sport",
+        "tier": 1,
+        "seq": 10,
+        "draws": [
+          {
+            "id": "1:racket:common",
+            "duplicate": false,
+            "protection": "slot"
+          }
+        ],
+        "ppHalf": -24,
+        "cashCents": 0
+      },
+      "before": {
+        "cash": 42800,
+        "xp": 58,
+        "axes": {
+          "power": 10,
+          "agility": 10,
+          "control": 10
+        },
+        "matchSeq": 10,
+        "archive": {
+          "version": 1,
+          "mode": "sport-stable",
+          "revision": 13,
+          "ppHalf": 26,
+          "carryHalf": 5,
+          "eligibility": "1111111111",
+          "eligibleSets": 10,
+          "cases": [
+            {
+              "kind": "earned",
+              "milestone": "milestone:first-win",
+              "tier": 1,
+              "seq": 1,
+              "draws": [
+                {
+                  "id": "1:overgrip:common",
+                  "duplicate": false
+                }
+              ],
+              "ppHalf": 6,
+              "cashCents": 0
+            },
+            {
+              "kind": "earned",
+              "milestone": "win:0:2",
+              "tier": 1,
+              "seq": 2,
+              "draws": [
+                {
+                  "id": "1:wristband:common",
+                  "duplicate": false
+                }
+              ],
+              "ppHalf": 6,
+              "cashCents": 0
+            },
+            {
+              "kind": "earned",
+              "milestone": "milestone:title:1",
+              "tier": 1,
+              "seq": 7,
+              "draws": [
+                {
+                  "id": "1:jersey:common",
+                  "duplicate": false
+                }
+              ],
+              "ppHalf": 6,
+              "cashCents": 0
+            },
+            {
+              "kind": "sport",
+              "tier": 1,
+              "seq": 8,
+              "draws": [
+                {
+                  "id": "1:shorts:common",
+                  "duplicate": false
+                }
+              ],
+              "ppHalf": -24,
+              "cashCents": 0
+            },
+            {
+              "kind": "earned",
+              "milestone": "win:1:1",
+              "tier": 2,
+              "seq": 9,
+              "draws": [
+                {
+                  "id": "2:shorts:common",
+                  "duplicate": false
+                }
+              ],
+              "ppHalf": 12,
+              "cashCents": 0
+            },
+            {
+              "kind": "earned",
+              "milestone": "win:1:2",
+              "tier": 2,
+              "seq": 10,
+              "draws": [
+                {
+                  "id": "2:shoes:common",
+                  "duplicate": false
+                }
+              ],
+              "ppHalf": 12,
+              "cashCents": 0
+            }
+          ],
+          "owned": [
+            "1:overgrip:common",
+            "1:wristband:common",
+            "1:jersey:common",
+            "1:shorts:common",
+            "2:shorts:common",
+            "2:shoes:common"
+          ],
+          "equipped": {
+            "shorts": "1:shorts:common",
+            "overgrip": "1:overgrip:common"
+          },
+          "dry": {
+            "1": 0,
+            "2": 0
+          },
+          "focus": {}
+        },
+        "draftLoadout": null
+      },
+      "after": {
+        "cash": 42800,
+        "xp": 58,
+        "axes": {
+          "power": 10,
+          "agility": 10,
+          "control": 10
+        },
+        "matchSeq": 10,
+        "archive": {
+          "version": 1,
+          "mode": "sport-stable",
+          "revision": 15,
+          "ppHalf": 2,
+          "carryHalf": 5,
+          "eligibility": "1111111111",
+          "eligibleSets": 10,
+          "cases": [
+            {
+              "kind": "earned",
+              "milestone": "milestone:first-win",
+              "tier": 1,
+              "seq": 1,
+              "draws": [
+                {
+                  "id": "1:overgrip:common",
+                  "duplicate": false
+                }
+              ],
+              "ppHalf": 6,
+              "cashCents": 0
+            },
+            {
+              "kind": "earned",
+              "milestone": "win:0:2",
+              "tier": 1,
+              "seq": 2,
+              "draws": [
+                {
+                  "id": "1:wristband:common",
+                  "duplicate": false
+                }
+              ],
+              "ppHalf": 6,
+              "cashCents": 0
+            },
+            {
+              "kind": "earned",
+              "milestone": "milestone:title:1",
+              "tier": 1,
+              "seq": 7,
+              "draws": [
+                {
+                  "id": "1:jersey:common",
+                  "duplicate": false
+                }
+              ],
+              "ppHalf": 6,
+              "cashCents": 0
+            },
+            {
+              "kind": "sport",
+              "tier": 1,
+              "seq": 8,
+              "draws": [
+                {
+                  "id": "1:shorts:common",
+                  "duplicate": false
+                }
+              ],
+              "ppHalf": -24,
+              "cashCents": 0
+            },
+            {
+              "kind": "earned",
+              "milestone": "win:1:1",
+              "tier": 2,
+              "seq": 9,
+              "draws": [
+                {
+                  "id": "2:shorts:common",
+                  "duplicate": false
+                }
+              ],
+              "ppHalf": 12,
+              "cashCents": 0
+            },
+            {
+              "kind": "earned",
+              "milestone": "win:1:2",
+              "tier": 2,
+              "seq": 10,
+              "draws": [
+                {
+                  "id": "2:shoes:common",
+                  "duplicate": false
+                }
+              ],
+              "ppHalf": 12,
+              "cashCents": 0
+            },
+            {
+              "kind": "sport",
+              "tier": 1,
+              "seq": 10,
+              "draws": [
+                {
+                  "id": "1:racket:common",
+                  "duplicate": false,
+                  "protection": "slot"
+                }
+              ],
+              "ppHalf": -24,
+              "cashCents": 0
+            }
+          ],
+          "owned": [
+            "1:overgrip:common",
+            "1:wristband:common",
+            "1:jersey:common",
+            "1:shorts:common",
+            "2:shorts:common",
+            "2:shoes:common",
+            "1:racket:common"
+          ],
+          "equipped": {
+            "shorts": "1:shorts:common",
+            "overgrip": "1:overgrip:common",
+            "racket": "1:racket:common"
+          },
+          "dry": {
+            "1": 0,
+            "2": 0
+          },
+          "focus": {}
+        },
+        "draftLoadout": null
+      },
+      "final": {
+        "cash": 42800,
+        "xp": 58,
+        "axes": {
+          "power": 10,
+          "agility": 10,
+          "control": 10
+        },
+        "matchSeq": 10,
+        "archive": {
+          "version": 1,
+          "mode": "sport-stable",
+          "revision": 15,
+          "ppHalf": 2,
+          "carryHalf": 5,
+          "eligibility": "1111111111",
+          "eligibleSets": 10,
+          "cases": [
+            {
+              "kind": "earned",
+              "milestone": "milestone:first-win",
+              "tier": 1,
+              "seq": 1,
+              "draws": [
+                {
+                  "id": "1:overgrip:common",
+                  "duplicate": false
+                }
+              ],
+              "ppHalf": 6,
+              "cashCents": 0
+            },
+            {
+              "kind": "earned",
+              "milestone": "win:0:2",
+              "tier": 1,
+              "seq": 2,
+              "draws": [
+                {
+                  "id": "1:wristband:common",
+                  "duplicate": false
+                }
+              ],
+              "ppHalf": 6,
+              "cashCents": 0
+            },
+            {
+              "kind": "earned",
+              "milestone": "milestone:title:1",
+              "tier": 1,
+              "seq": 7,
+              "draws": [
+                {
+                  "id": "1:jersey:common",
+                  "duplicate": false
+                }
+              ],
+              "ppHalf": 6,
+              "cashCents": 0
+            },
+            {
+              "kind": "sport",
+              "tier": 1,
+              "seq": 8,
+              "draws": [
+                {
+                  "id": "1:shorts:common",
+                  "duplicate": false
+                }
+              ],
+              "ppHalf": -24,
+              "cashCents": 0
+            },
+            {
+              "kind": "earned",
+              "milestone": "win:1:1",
+              "tier": 2,
+              "seq": 9,
+              "draws": [
+                {
+                  "id": "2:shorts:common",
+                  "duplicate": false
+                }
+              ],
+              "ppHalf": 12,
+              "cashCents": 0
+            },
+            {
+              "kind": "earned",
+              "milestone": "win:1:2",
+              "tier": 2,
+              "seq": 10,
+              "draws": [
+                {
+                  "id": "2:shoes:common",
+                  "duplicate": false
+                }
+              ],
+              "ppHalf": 12,
+              "cashCents": 0
+            },
+            {
+              "kind": "sport",
+              "tier": 1,
+              "seq": 10,
+              "draws": [
+                {
+                  "id": "1:racket:common",
+                  "duplicate": false,
+                  "protection": "slot"
+                }
+              ],
+              "ppHalf": -24,
+              "cashCents": 0
+            }
+          ],
+          "owned": [
+            "1:overgrip:common",
+            "1:wristband:common",
+            "1:jersey:common",
+            "1:shorts:common",
+            "2:shorts:common",
+            "2:shoes:common",
+            "1:racket:common"
+          ],
+          "equipped": {
+            "shorts": "1:shorts:common",
+            "overgrip": "1:overgrip:common",
+            "racket": "1:racket:common"
+          },
+          "dry": {
+            "1": 0,
+            "2": 0
+          },
+          "focus": {}
+        },
+        "draftLoadout": {
+          "shorts": "1:shorts:common",
+          "overgrip": "1:overgrip:common",
+          "racket": "1:racket:common"
+        }
+      },
+      "traceSha256": "04c33c7dab7586c3dcfb4150c991563ee5e5ac7ff7a95c5a2fab0cb1489c22e9"
+    },
+    {
+      "id": "racket-equip-ru",
+      "actions": [
+        {
+          "label": "open shop",
+          "tMs": 599
+        },
+        {
+          "label": "native Sport Case",
+          "tMs": 690
+        },
+        {
+          "label": "equip racket",
+          "tMs": 1674
+        },
+        {
+          "label": "athlete",
+          "tMs": 3032
+        },
+        {
+          "label": "gear",
+          "tMs": 3096
+        },
+        {
+          "label": "racket slot",
+          "tMs": 3139
+        },
+        {
+          "label": "collection",
+          "tMs": 4646
+        },
+        {
+          "label": "home",
+          "tMs": 5532
+        },
+        {
+          "label": "next native set",
+          "tMs": 5600
+        }
+      ],
+      "shots": [
+        {
+          "name": "home",
+          "overflow": false,
+          "width": 320,
+          "rootFont": "24px",
+          "scrollHeight": 852
+        },
+        {
+          "name": "reward",
+          "overflow": false,
+          "width": 320,
+          "rootFont": "24px",
+          "scrollHeight": 852
+        },
+        {
+          "name": "decision",
+          "overflow": false,
+          "width": 320,
+          "rootFont": "24px",
+          "scrollHeight": 852
+        },
+        {
+          "name": "reload",
+          "overflow": false,
+          "width": 320,
+          "rootFont": "24px",
+          "scrollHeight": 852
+        },
+        {
+          "name": "gear",
+          "overflow": false,
+          "width": 320,
+          "rootFont": "24px",
+          "scrollHeight": 852
+        },
+        {
+          "name": "collection",
+          "overflow": false,
+          "width": 320,
+          "rootFont": "24px",
+          "scrollHeight": 1073
+        },
+        {
+          "name": "next-match",
+          "overflow": false,
+          "width": 320,
+          "rootFont": "24px",
+          "scrollHeight": 852
+        },
+        {
+          "name": "resume",
+          "overflow": false,
+          "width": 320,
+          "rootFont": "24px",
+          "scrollHeight": 852
+        }
+      ],
+      "contrast": [],
+      "itemProbes": [
+        {
+          "label": "reward",
+          "tag": "IMG",
+          "width": 72,
+          "height": 72,
+          "dpr": 1,
+          "id": "1:racket:common",
+          "path": "/assets/premium-equipment/backyard-rally-racket-256.png",
+          "cachedDecodeMs": 0,
+          "rafP95Ms": 17,
+          "bytes": 48676,
+          "sha256": "3adfed2cdb1bd292e14d13522e98461a2ded8b4bd5dbb6647313c060e9f54020"
+        },
+        {
+          "label": "gear",
+          "tag": "IMG",
+          "width": 62.390625,
+          "height": 62.390625,
+          "dpr": 1,
+          "id": "1:racket:common",
+          "path": "/assets/premium-equipment/backyard-rally-racket-256.png",
+          "cachedDecodeMs": 0,
+          "rafP95Ms": 17,
+          "bytes": 48676,
+          "sha256": "3adfed2cdb1bd292e14d13522e98461a2ded8b4bd5dbb6647313c060e9f54020"
+        },
+        {
+          "label": "equipped-slot",
+          "tag": "IMG",
+          "width": 62.390625,
+          "height": 62.390625,
+          "dpr": 1,
+          "id": "1:racket:common",
+          "path": "/assets/premium-equipment/backyard-rally-racket-256.png",
+          "cachedDecodeMs": 1,
+          "rafP95Ms": 18,
+          "bytes": 48676,
+          "sha256": "3adfed2cdb1bd292e14d13522e98461a2ded8b4bd5dbb6647313c060e9f54020"
+        },
+        {
+          "label": "collection",
+          "tag": "IMG",
+          "width": 62.390625,
+          "height": 62.390625,
+          "dpr": 1,
+          "id": "1:racket:common",
+          "path": "/assets/premium-equipment/backyard-rally-racket-256.png",
+          "cachedDecodeMs": 0,
+          "rafP95Ms": 18,
+          "bytes": 48676,
+          "sha256": "3adfed2cdb1bd292e14d13522e98461a2ded8b4bd5dbb6647313c060e9f54020"
+        }
+      ],
+      "receipt": {
+        "kind": "sport",
+        "tier": 1,
+        "seq": 10,
+        "draws": [
+          {
+            "id": "1:racket:common",
+            "duplicate": false,
+            "protection": "slot"
+          }
+        ],
+        "ppHalf": -24,
+        "cashCents": 0
+      },
+      "before": {
+        "cash": 42800,
+        "xp": 58,
+        "axes": {
+          "power": 10,
+          "agility": 10,
+          "control": 10
+        },
+        "matchSeq": 10,
+        "archive": {
+          "version": 1,
+          "mode": "sport-stable",
+          "revision": 13,
+          "ppHalf": 26,
+          "carryHalf": 5,
+          "eligibility": "1111111111",
+          "eligibleSets": 10,
+          "cases": [
+            {
+              "kind": "earned",
+              "milestone": "milestone:first-win",
+              "tier": 1,
+              "seq": 1,
+              "draws": [
+                {
+                  "id": "1:overgrip:common",
+                  "duplicate": false
+                }
+              ],
+              "ppHalf": 6,
+              "cashCents": 0
+            },
+            {
+              "kind": "earned",
+              "milestone": "win:0:2",
+              "tier": 1,
+              "seq": 2,
+              "draws": [
+                {
+                  "id": "1:wristband:common",
+                  "duplicate": false
+                }
+              ],
+              "ppHalf": 6,
+              "cashCents": 0
+            },
+            {
+              "kind": "earned",
+              "milestone": "milestone:title:1",
+              "tier": 1,
+              "seq": 7,
+              "draws": [
+                {
+                  "id": "1:jersey:common",
+                  "duplicate": false
+                }
+              ],
+              "ppHalf": 6,
+              "cashCents": 0
+            },
+            {
+              "kind": "sport",
+              "tier": 1,
+              "seq": 8,
+              "draws": [
+                {
+                  "id": "1:shorts:common",
+                  "duplicate": false
+                }
+              ],
+              "ppHalf": -24,
+              "cashCents": 0
+            },
+            {
+              "kind": "earned",
+              "milestone": "win:1:1",
+              "tier": 2,
+              "seq": 9,
+              "draws": [
+                {
+                  "id": "2:shorts:common",
+                  "duplicate": false
+                }
+              ],
+              "ppHalf": 12,
+              "cashCents": 0
+            },
+            {
+              "kind": "earned",
+              "milestone": "win:1:2",
+              "tier": 2,
+              "seq": 10,
+              "draws": [
+                {
+                  "id": "2:shoes:common",
+                  "duplicate": false
+                }
+              ],
+              "ppHalf": 12,
+              "cashCents": 0
+            }
+          ],
+          "owned": [
+            "1:overgrip:common",
+            "1:wristband:common",
+            "1:jersey:common",
+            "1:shorts:common",
+            "2:shorts:common",
+            "2:shoes:common"
+          ],
+          "equipped": {
+            "shorts": "1:shorts:common",
+            "overgrip": "1:overgrip:common"
+          },
+          "dry": {
+            "1": 0,
+            "2": 0
+          },
+          "focus": {}
+        },
+        "draftLoadout": null
+      },
+      "after": {
+        "cash": 42800,
+        "xp": 58,
+        "axes": {
+          "power": 10,
+          "agility": 10,
+          "control": 10
+        },
+        "matchSeq": 10,
+        "archive": {
+          "version": 1,
+          "mode": "sport-stable",
+          "revision": 15,
+          "ppHalf": 2,
+          "carryHalf": 5,
+          "eligibility": "1111111111",
+          "eligibleSets": 10,
+          "cases": [
+            {
+              "kind": "earned",
+              "milestone": "milestone:first-win",
+              "tier": 1,
+              "seq": 1,
+              "draws": [
+                {
+                  "id": "1:overgrip:common",
+                  "duplicate": false
+                }
+              ],
+              "ppHalf": 6,
+              "cashCents": 0
+            },
+            {
+              "kind": "earned",
+              "milestone": "win:0:2",
+              "tier": 1,
+              "seq": 2,
+              "draws": [
+                {
+                  "id": "1:wristband:common",
+                  "duplicate": false
+                }
+              ],
+              "ppHalf": 6,
+              "cashCents": 0
+            },
+            {
+              "kind": "earned",
+              "milestone": "milestone:title:1",
+              "tier": 1,
+              "seq": 7,
+              "draws": [
+                {
+                  "id": "1:jersey:common",
+                  "duplicate": false
+                }
+              ],
+              "ppHalf": 6,
+              "cashCents": 0
+            },
+            {
+              "kind": "sport",
+              "tier": 1,
+              "seq": 8,
+              "draws": [
+                {
+                  "id": "1:shorts:common",
+                  "duplicate": false
+                }
+              ],
+              "ppHalf": -24,
+              "cashCents": 0
+            },
+            {
+              "kind": "earned",
+              "milestone": "win:1:1",
+              "tier": 2,
+              "seq": 9,
+              "draws": [
+                {
+                  "id": "2:shorts:common",
+                  "duplicate": false
+                }
+              ],
+              "ppHalf": 12,
+              "cashCents": 0
+            },
+            {
+              "kind": "earned",
+              "milestone": "win:1:2",
+              "tier": 2,
+              "seq": 10,
+              "draws": [
+                {
+                  "id": "2:shoes:common",
+                  "duplicate": false
+                }
+              ],
+              "ppHalf": 12,
+              "cashCents": 0
+            },
+            {
+              "kind": "sport",
+              "tier": 1,
+              "seq": 10,
+              "draws": [
+                {
+                  "id": "1:racket:common",
+                  "duplicate": false,
+                  "protection": "slot"
+                }
+              ],
+              "ppHalf": -24,
+              "cashCents": 0
+            }
+          ],
+          "owned": [
+            "1:overgrip:common",
+            "1:wristband:common",
+            "1:jersey:common",
+            "1:shorts:common",
+            "2:shorts:common",
+            "2:shoes:common",
+            "1:racket:common"
+          ],
+          "equipped": {
+            "shorts": "1:shorts:common",
+            "overgrip": "1:overgrip:common",
+            "racket": "1:racket:common"
+          },
+          "dry": {
+            "1": 0,
+            "2": 0
+          },
+          "focus": {}
+        },
+        "draftLoadout": null
+      },
+      "final": {
+        "cash": 42800,
+        "xp": 58,
+        "axes": {
+          "power": 10,
+          "agility": 10,
+          "control": 10
+        },
+        "matchSeq": 10,
+        "archive": {
+          "version": 1,
+          "mode": "sport-stable",
+          "revision": 15,
+          "ppHalf": 2,
+          "carryHalf": 5,
+          "eligibility": "1111111111",
+          "eligibleSets": 10,
+          "cases": [
+            {
+              "kind": "earned",
+              "milestone": "milestone:first-win",
+              "tier": 1,
+              "seq": 1,
+              "draws": [
+                {
+                  "id": "1:overgrip:common",
+                  "duplicate": false
+                }
+              ],
+              "ppHalf": 6,
+              "cashCents": 0
+            },
+            {
+              "kind": "earned",
+              "milestone": "win:0:2",
+              "tier": 1,
+              "seq": 2,
+              "draws": [
+                {
+                  "id": "1:wristband:common",
+                  "duplicate": false
+                }
+              ],
+              "ppHalf": 6,
+              "cashCents": 0
+            },
+            {
+              "kind": "earned",
+              "milestone": "milestone:title:1",
+              "tier": 1,
+              "seq": 7,
+              "draws": [
+                {
+                  "id": "1:jersey:common",
+                  "duplicate": false
+                }
+              ],
+              "ppHalf": 6,
+              "cashCents": 0
+            },
+            {
+              "kind": "sport",
+              "tier": 1,
+              "seq": 8,
+              "draws": [
+                {
+                  "id": "1:shorts:common",
+                  "duplicate": false
+                }
+              ],
+              "ppHalf": -24,
+              "cashCents": 0
+            },
+            {
+              "kind": "earned",
+              "milestone": "win:1:1",
+              "tier": 2,
+              "seq": 9,
+              "draws": [
+                {
+                  "id": "2:shorts:common",
+                  "duplicate": false
+                }
+              ],
+              "ppHalf": 12,
+              "cashCents": 0
+            },
+            {
+              "kind": "earned",
+              "milestone": "win:1:2",
+              "tier": 2,
+              "seq": 10,
+              "draws": [
+                {
+                  "id": "2:shoes:common",
+                  "duplicate": false
+                }
+              ],
+              "ppHalf": 12,
+              "cashCents": 0
+            },
+            {
+              "kind": "sport",
+              "tier": 1,
+              "seq": 10,
+              "draws": [
+                {
+                  "id": "1:racket:common",
+                  "duplicate": false,
+                  "protection": "slot"
+                }
+              ],
+              "ppHalf": -24,
+              "cashCents": 0
+            }
+          ],
+          "owned": [
+            "1:overgrip:common",
+            "1:wristband:common",
+            "1:jersey:common",
+            "1:shorts:common",
+            "2:shorts:common",
+            "2:shoes:common",
+            "1:racket:common"
+          ],
+          "equipped": {
+            "shorts": "1:shorts:common",
+            "overgrip": "1:overgrip:common",
+            "racket": "1:racket:common"
+          },
+          "dry": {
+            "1": 0,
+            "2": 0
+          },
+          "focus": {}
+        },
+        "draftLoadout": {
+          "shorts": "1:shorts:common",
+          "overgrip": "1:overgrip:common",
+          "racket": "1:racket:common"
+        }
+      },
+      "traceSha256": "04c33c7dab7586c3dcfb4150c991563ee5e5ac7ff7a95c5a2fab0cb1489c22e9"
+    },
+    {
+      "id": "racket-keep-hidpi",
+      "actions": [
+        {
+          "label": "open shop",
+          "tMs": 1184
+        },
+        {
+          "label": "native Sport Case",
+          "tMs": 1274
+        },
+        {
+          "label": "keep current",
+          "tMs": 2408
+        },
+        {
+          "label": "athlete",
+          "tMs": 3329
+        },
+        {
+          "label": "gear",
+          "tMs": 3361
+        },
+        {
+          "label": "racket slot",
+          "tMs": 3408
+        },
+        {
+          "label": "collection",
+          "tMs": 4411
+        },
+        {
+          "label": "home",
+          "tMs": 5361
+        },
+        {
+          "label": "next native set",
+          "tMs": 5398
+        }
+      ],
+      "shots": [
+        {
+          "name": "home",
+          "overflow": false,
+          "width": 393,
+          "rootFont": "16px",
+          "scrollHeight": 852
+        },
+        {
+          "name": "reward",
+          "overflow": false,
+          "width": 393,
+          "rootFont": "16px",
+          "scrollHeight": 852
+        },
+        {
+          "name": "decision",
+          "overflow": false,
+          "width": 393,
+          "rootFont": "16px",
+          "scrollHeight": 852
+        },
+        {
+          "name": "reload",
+          "overflow": false,
+          "width": 393,
+          "rootFont": "16px",
+          "scrollHeight": 852
+        },
+        {
+          "name": "gear",
+          "overflow": false,
+          "width": 393,
+          "rootFont": "16px",
+          "scrollHeight": 852
+        },
+        {
+          "name": "collection",
+          "overflow": false,
+          "width": 393,
+          "rootFont": "16px",
+          "scrollHeight": 852
+        },
+        {
+          "name": "next-match",
+          "overflow": false,
+          "width": 393,
+          "rootFont": "16px",
+          "scrollHeight": 852
+        },
+        {
+          "name": "resume",
+          "overflow": false,
+          "width": 393,
+          "rootFont": "16px",
+          "scrollHeight": 852
+        }
+      ],
+      "contrast": [],
+      "itemProbes": [
+        {
+          "label": "reward",
+          "tag": "IMG",
+          "width": 72,
+          "height": 72,
+          "dpr": 3,
+          "id": "1:racket:common",
+          "path": "/assets/premium-equipment/backyard-rally-racket-512.png",
+          "cachedDecodeMs": 0,
+          "rafP95Ms": 18,
+          "bytes": 165630,
+          "sha256": "45390003a6ffc5d6e6faac4829a0fa825f084d38c54e27d610c9545bbb443af7"
+        },
+        {
+          "label": "gear",
+          "tag": "IMG",
+          "width": 41.59375,
+          "height": 41.59375,
+          "dpr": 3,
+          "id": "1:racket:common",
+          "path": "/assets/premium-equipment/backyard-rally-racket-512.png",
+          "cachedDecodeMs": 0,
+          "rafP95Ms": 18,
+          "bytes": 165630,
+          "sha256": "45390003a6ffc5d6e6faac4829a0fa825f084d38c54e27d610c9545bbb443af7"
+        },
+        {
+          "label": "collection",
+          "tag": "IMG",
+          "width": 41.59375,
+          "height": 41.59375,
+          "dpr": 3,
+          "id": "1:racket:common",
+          "path": "/assets/premium-equipment/backyard-rally-racket-512.png",
+          "cachedDecodeMs": 0,
+          "rafP95Ms": 18,
+          "bytes": 165630,
+          "sha256": "45390003a6ffc5d6e6faac4829a0fa825f084d38c54e27d610c9545bbb443af7"
+        }
+      ],
+      "receipt": {
+        "kind": "sport",
+        "tier": 1,
+        "seq": 10,
+        "draws": [
+          {
+            "id": "1:racket:common",
+            "duplicate": false,
+            "protection": "slot"
+          }
+        ],
+        "ppHalf": -24,
+        "cashCents": 0
+      },
+      "before": {
+        "cash": 42800,
+        "xp": 58,
+        "axes": {
+          "power": 10,
+          "agility": 10,
+          "control": 10
+        },
+        "matchSeq": 10,
+        "archive": {
+          "version": 1,
+          "mode": "sport-stable",
+          "revision": 13,
+          "ppHalf": 26,
+          "carryHalf": 5,
+          "eligibility": "1111111111",
+          "eligibleSets": 10,
+          "cases": [
+            {
+              "kind": "earned",
+              "milestone": "milestone:first-win",
+              "tier": 1,
+              "seq": 1,
+              "draws": [
+                {
+                  "id": "1:overgrip:common",
+                  "duplicate": false
+                }
+              ],
+              "ppHalf": 6,
+              "cashCents": 0
+            },
+            {
+              "kind": "earned",
+              "milestone": "win:0:2",
+              "tier": 1,
+              "seq": 2,
+              "draws": [
+                {
+                  "id": "1:wristband:common",
+                  "duplicate": false
+                }
+              ],
+              "ppHalf": 6,
+              "cashCents": 0
+            },
+            {
+              "kind": "earned",
+              "milestone": "milestone:title:1",
+              "tier": 1,
+              "seq": 7,
+              "draws": [
+                {
+                  "id": "1:jersey:common",
+                  "duplicate": false
+                }
+              ],
+              "ppHalf": 6,
+              "cashCents": 0
+            },
+            {
+              "kind": "sport",
+              "tier": 1,
+              "seq": 8,
+              "draws": [
+                {
+                  "id": "1:shorts:common",
+                  "duplicate": false
+                }
+              ],
+              "ppHalf": -24,
+              "cashCents": 0
+            },
+            {
+              "kind": "earned",
+              "milestone": "win:1:1",
+              "tier": 2,
+              "seq": 9,
+              "draws": [
+                {
+                  "id": "2:shorts:common",
+                  "duplicate": false
+                }
+              ],
+              "ppHalf": 12,
+              "cashCents": 0
+            },
+            {
+              "kind": "earned",
+              "milestone": "win:1:2",
+              "tier": 2,
+              "seq": 10,
+              "draws": [
+                {
+                  "id": "2:shoes:common",
+                  "duplicate": false
+                }
+              ],
+              "ppHalf": 12,
+              "cashCents": 0
+            }
+          ],
+          "owned": [
+            "1:overgrip:common",
+            "1:wristband:common",
+            "1:jersey:common",
+            "1:shorts:common",
+            "2:shorts:common",
+            "2:shoes:common"
+          ],
+          "equipped": {
+            "shorts": "1:shorts:common",
+            "overgrip": "1:overgrip:common"
+          },
+          "dry": {
+            "1": 0,
+            "2": 0
+          },
+          "focus": {}
+        },
+        "draftLoadout": null
+      },
+      "after": {
+        "cash": 42800,
+        "xp": 58,
+        "axes": {
+          "power": 10,
+          "agility": 10,
+          "control": 10
+        },
+        "matchSeq": 10,
+        "archive": {
+          "version": 1,
+          "mode": "sport-stable",
+          "revision": 14,
+          "ppHalf": 2,
+          "carryHalf": 5,
+          "eligibility": "1111111111",
+          "eligibleSets": 10,
+          "cases": [
+            {
+              "kind": "earned",
+              "milestone": "milestone:first-win",
+              "tier": 1,
+              "seq": 1,
+              "draws": [
+                {
+                  "id": "1:overgrip:common",
+                  "duplicate": false
+                }
+              ],
+              "ppHalf": 6,
+              "cashCents": 0
+            },
+            {
+              "kind": "earned",
+              "milestone": "win:0:2",
+              "tier": 1,
+              "seq": 2,
+              "draws": [
+                {
+                  "id": "1:wristband:common",
+                  "duplicate": false
+                }
+              ],
+              "ppHalf": 6,
+              "cashCents": 0
+            },
+            {
+              "kind": "earned",
+              "milestone": "milestone:title:1",
+              "tier": 1,
+              "seq": 7,
+              "draws": [
+                {
+                  "id": "1:jersey:common",
+                  "duplicate": false
+                }
+              ],
+              "ppHalf": 6,
+              "cashCents": 0
+            },
+            {
+              "kind": "sport",
+              "tier": 1,
+              "seq": 8,
+              "draws": [
+                {
+                  "id": "1:shorts:common",
+                  "duplicate": false
+                }
+              ],
+              "ppHalf": -24,
+              "cashCents": 0
+            },
+            {
+              "kind": "earned",
+              "milestone": "win:1:1",
+              "tier": 2,
+              "seq": 9,
+              "draws": [
+                {
+                  "id": "2:shorts:common",
+                  "duplicate": false
+                }
+              ],
+              "ppHalf": 12,
+              "cashCents": 0
+            },
+            {
+              "kind": "earned",
+              "milestone": "win:1:2",
+              "tier": 2,
+              "seq": 10,
+              "draws": [
+                {
+                  "id": "2:shoes:common",
+                  "duplicate": false
+                }
+              ],
+              "ppHalf": 12,
+              "cashCents": 0
+            },
+            {
+              "kind": "sport",
+              "tier": 1,
+              "seq": 10,
+              "draws": [
+                {
+                  "id": "1:racket:common",
+                  "duplicate": false,
+                  "protection": "slot"
+                }
+              ],
+              "ppHalf": -24,
+              "cashCents": 0
+            }
+          ],
+          "owned": [
+            "1:overgrip:common",
+            "1:wristband:common",
+            "1:jersey:common",
+            "1:shorts:common",
+            "2:shorts:common",
+            "2:shoes:common",
+            "1:racket:common"
+          ],
+          "equipped": {
+            "shorts": "1:shorts:common",
+            "overgrip": "1:overgrip:common"
+          },
+          "dry": {
+            "1": 0,
+            "2": 0
+          },
+          "focus": {}
+        },
+        "draftLoadout": null
+      },
+      "final": {
+        "cash": 42800,
+        "xp": 58,
+        "axes": {
+          "power": 10,
+          "agility": 10,
+          "control": 10
+        },
+        "matchSeq": 10,
+        "archive": {
+          "version": 1,
+          "mode": "sport-stable",
+          "revision": 14,
+          "ppHalf": 2,
+          "carryHalf": 5,
+          "eligibility": "1111111111",
+          "eligibleSets": 10,
+          "cases": [
+            {
+              "kind": "earned",
+              "milestone": "milestone:first-win",
+              "tier": 1,
+              "seq": 1,
+              "draws": [
+                {
+                  "id": "1:overgrip:common",
+                  "duplicate": false
+                }
+              ],
+              "ppHalf": 6,
+              "cashCents": 0
+            },
+            {
+              "kind": "earned",
+              "milestone": "win:0:2",
+              "tier": 1,
+              "seq": 2,
+              "draws": [
+                {
+                  "id": "1:wristband:common",
+                  "duplicate": false
+                }
+              ],
+              "ppHalf": 6,
+              "cashCents": 0
+            },
+            {
+              "kind": "earned",
+              "milestone": "milestone:title:1",
+              "tier": 1,
+              "seq": 7,
+              "draws": [
+                {
+                  "id": "1:jersey:common",
+                  "duplicate": false
+                }
+              ],
+              "ppHalf": 6,
+              "cashCents": 0
+            },
+            {
+              "kind": "sport",
+              "tier": 1,
+              "seq": 8,
+              "draws": [
+                {
+                  "id": "1:shorts:common",
+                  "duplicate": false
+                }
+              ],
+              "ppHalf": -24,
+              "cashCents": 0
+            },
+            {
+              "kind": "earned",
+              "milestone": "win:1:1",
+              "tier": 2,
+              "seq": 9,
+              "draws": [
+                {
+                  "id": "2:shorts:common",
+                  "duplicate": false
+                }
+              ],
+              "ppHalf": 12,
+              "cashCents": 0
+            },
+            {
+              "kind": "earned",
+              "milestone": "win:1:2",
+              "tier": 2,
+              "seq": 10,
+              "draws": [
+                {
+                  "id": "2:shoes:common",
+                  "duplicate": false
+                }
+              ],
+              "ppHalf": 12,
+              "cashCents": 0
+            },
+            {
+              "kind": "sport",
+              "tier": 1,
+              "seq": 10,
+              "draws": [
+                {
+                  "id": "1:racket:common",
+                  "duplicate": false,
+                  "protection": "slot"
+                }
+              ],
+              "ppHalf": -24,
+              "cashCents": 0
+            }
+          ],
+          "owned": [
+            "1:overgrip:common",
+            "1:wristband:common",
+            "1:jersey:common",
+            "1:shorts:common",
+            "2:shorts:common",
+            "2:shoes:common",
+            "1:racket:common"
+          ],
+          "equipped": {
+            "shorts": "1:shorts:common",
+            "overgrip": "1:overgrip:common"
+          },
+          "dry": {
+            "1": 0,
+            "2": 0
+          },
+          "focus": {}
+        },
+        "draftLoadout": {
+          "shorts": "1:shorts:common",
+          "overgrip": "1:overgrip:common"
+        }
+      },
+      "traceSha256": "269d1a484cde3ccd4eaa363ce02ba3501347e67f60998c2bd27a75fed52924fb"
+    },
+    {
+      "id": "racket-control-keep",
+      "actions": [
+        {
+          "label": "open shop",
+          "tMs": 593
+        },
+        {
+          "label": "native Sport Case",
+          "tMs": 682
+        },
+        {
+          "label": "keep current",
+          "tMs": 1717
+        },
+        {
+          "label": "athlete",
+          "tMs": 3004
+        },
+        {
+          "label": "gear",
+          "tMs": 3036
+        },
+        {
+          "label": "racket slot",
+          "tMs": 3083
+        },
+        {
+          "label": "collection",
+          "tMs": 3970
+        },
+        {
+          "label": "home",
+          "tMs": 4325
+        },
+        {
+          "label": "next native set",
+          "tMs": 4357
+        }
+      ],
+      "shots": [
+        {
+          "name": "home",
+          "overflow": false,
+          "width": 393,
+          "rootFont": "16px",
+          "scrollHeight": 852
+        },
+        {
+          "name": "reward",
+          "overflow": false,
+          "width": 393,
+          "rootFont": "16px",
+          "scrollHeight": 852
+        },
+        {
+          "name": "decision",
+          "overflow": false,
+          "width": 393,
+          "rootFont": "16px",
+          "scrollHeight": 852
+        },
+        {
+          "name": "reload",
+          "overflow": false,
+          "width": 393,
+          "rootFont": "16px",
+          "scrollHeight": 852
+        },
+        {
+          "name": "gear",
+          "overflow": false,
+          "width": 393,
+          "rootFont": "16px",
+          "scrollHeight": 852
+        },
+        {
+          "name": "collection",
+          "overflow": false,
+          "width": 393,
+          "rootFont": "16px",
+          "scrollHeight": 852
+        },
+        {
+          "name": "next-match",
+          "overflow": false,
+          "width": 393,
+          "rootFont": "16px",
+          "scrollHeight": 852
+        },
+        {
+          "name": "resume",
+          "overflow": false,
+          "width": 393,
+          "rootFont": "16px",
+          "scrollHeight": 852
+        }
+      ],
+      "contrast": [],
+      "itemProbes": [
+        {
+          "label": "reward",
+          "tag": "svg",
+          "width": 72,
+          "height": 72,
+          "dpr": 1,
+          "id": "1:racket:common",
+          "path": null,
+          "cachedDecodeMs": null,
+          "rafP95Ms": 19
+        },
+        {
+          "label": "gear",
+          "tag": "svg",
+          "width": 41.59375,
+          "height": 41.59375,
+          "dpr": 1,
+          "id": "1:racket:common",
+          "path": null,
+          "cachedDecodeMs": null,
+          "rafP95Ms": 18
+        }
+      ],
+      "receipt": {
+        "kind": "sport",
+        "tier": 1,
+        "seq": 10,
+        "draws": [
+          {
+            "id": "1:racket:common",
+            "duplicate": false,
+            "protection": "slot"
+          }
+        ],
+        "ppHalf": -24,
+        "cashCents": 0
+      },
+      "before": {
+        "cash": 42800,
+        "xp": 58,
+        "axes": {
+          "power": 10,
+          "agility": 10,
+          "control": 10
+        },
+        "matchSeq": 10,
+        "archive": {
+          "version": 1,
+          "mode": "sport-stable",
+          "revision": 13,
+          "ppHalf": 26,
+          "carryHalf": 5,
+          "eligibility": "1111111111",
+          "eligibleSets": 10,
+          "cases": [
+            {
+              "kind": "earned",
+              "milestone": "milestone:first-win",
+              "tier": 1,
+              "seq": 1,
+              "draws": [
+                {
+                  "id": "1:overgrip:common",
+                  "duplicate": false
+                }
+              ],
+              "ppHalf": 6,
+              "cashCents": 0
+            },
+            {
+              "kind": "earned",
+              "milestone": "win:0:2",
+              "tier": 1,
+              "seq": 2,
+              "draws": [
+                {
+                  "id": "1:wristband:common",
+                  "duplicate": false
+                }
+              ],
+              "ppHalf": 6,
+              "cashCents": 0
+            },
+            {
+              "kind": "earned",
+              "milestone": "milestone:title:1",
+              "tier": 1,
+              "seq": 7,
+              "draws": [
+                {
+                  "id": "1:jersey:common",
+                  "duplicate": false
+                }
+              ],
+              "ppHalf": 6,
+              "cashCents": 0
+            },
+            {
+              "kind": "sport",
+              "tier": 1,
+              "seq": 8,
+              "draws": [
+                {
+                  "id": "1:shorts:common",
+                  "duplicate": false
+                }
+              ],
+              "ppHalf": -24,
+              "cashCents": 0
+            },
+            {
+              "kind": "earned",
+              "milestone": "win:1:1",
+              "tier": 2,
+              "seq": 9,
+              "draws": [
+                {
+                  "id": "2:shorts:common",
+                  "duplicate": false
+                }
+              ],
+              "ppHalf": 12,
+              "cashCents": 0
+            },
+            {
+              "kind": "earned",
+              "milestone": "win:1:2",
+              "tier": 2,
+              "seq": 10,
+              "draws": [
+                {
+                  "id": "2:shoes:common",
+                  "duplicate": false
+                }
+              ],
+              "ppHalf": 12,
+              "cashCents": 0
+            }
+          ],
+          "owned": [
+            "1:overgrip:common",
+            "1:wristband:common",
+            "1:jersey:common",
+            "1:shorts:common",
+            "2:shorts:common",
+            "2:shoes:common"
+          ],
+          "equipped": {
+            "shorts": "1:shorts:common",
+            "overgrip": "1:overgrip:common"
+          },
+          "dry": {
+            "1": 0,
+            "2": 0
+          },
+          "focus": {}
+        },
+        "draftLoadout": null
+      },
+      "after": {
+        "cash": 42800,
+        "xp": 58,
+        "axes": {
+          "power": 10,
+          "agility": 10,
+          "control": 10
+        },
+        "matchSeq": 10,
+        "archive": {
+          "version": 1,
+          "mode": "sport-stable",
+          "revision": 14,
+          "ppHalf": 2,
+          "carryHalf": 5,
+          "eligibility": "1111111111",
+          "eligibleSets": 10,
+          "cases": [
+            {
+              "kind": "earned",
+              "milestone": "milestone:first-win",
+              "tier": 1,
+              "seq": 1,
+              "draws": [
+                {
+                  "id": "1:overgrip:common",
+                  "duplicate": false
+                }
+              ],
+              "ppHalf": 6,
+              "cashCents": 0
+            },
+            {
+              "kind": "earned",
+              "milestone": "win:0:2",
+              "tier": 1,
+              "seq": 2,
+              "draws": [
+                {
+                  "id": "1:wristband:common",
+                  "duplicate": false
+                }
+              ],
+              "ppHalf": 6,
+              "cashCents": 0
+            },
+            {
+              "kind": "earned",
+              "milestone": "milestone:title:1",
+              "tier": 1,
+              "seq": 7,
+              "draws": [
+                {
+                  "id": "1:jersey:common",
+                  "duplicate": false
+                }
+              ],
+              "ppHalf": 6,
+              "cashCents": 0
+            },
+            {
+              "kind": "sport",
+              "tier": 1,
+              "seq": 8,
+              "draws": [
+                {
+                  "id": "1:shorts:common",
+                  "duplicate": false
+                }
+              ],
+              "ppHalf": -24,
+              "cashCents": 0
+            },
+            {
+              "kind": "earned",
+              "milestone": "win:1:1",
+              "tier": 2,
+              "seq": 9,
+              "draws": [
+                {
+                  "id": "2:shorts:common",
+                  "duplicate": false
+                }
+              ],
+              "ppHalf": 12,
+              "cashCents": 0
+            },
+            {
+              "kind": "earned",
+              "milestone": "win:1:2",
+              "tier": 2,
+              "seq": 10,
+              "draws": [
+                {
+                  "id": "2:shoes:common",
+                  "duplicate": false
+                }
+              ],
+              "ppHalf": 12,
+              "cashCents": 0
+            },
+            {
+              "kind": "sport",
+              "tier": 1,
+              "seq": 10,
+              "draws": [
+                {
+                  "id": "1:racket:common",
+                  "duplicate": false,
+                  "protection": "slot"
+                }
+              ],
+              "ppHalf": -24,
+              "cashCents": 0
+            }
+          ],
+          "owned": [
+            "1:overgrip:common",
+            "1:wristband:common",
+            "1:jersey:common",
+            "1:shorts:common",
+            "2:shorts:common",
+            "2:shoes:common",
+            "1:racket:common"
+          ],
+          "equipped": {
+            "shorts": "1:shorts:common",
+            "overgrip": "1:overgrip:common"
+          },
+          "dry": {
+            "1": 0,
+            "2": 0
+          },
+          "focus": {}
+        },
+        "draftLoadout": null
+      },
+      "final": {
+        "cash": 42800,
+        "xp": 58,
+        "axes": {
+          "power": 10,
+          "agility": 10,
+          "control": 10
+        },
+        "matchSeq": 10,
+        "archive": {
+          "version": 1,
+          "mode": "sport-stable",
+          "revision": 14,
+          "ppHalf": 2,
+          "carryHalf": 5,
+          "eligibility": "1111111111",
+          "eligibleSets": 10,
+          "cases": [
+            {
+              "kind": "earned",
+              "milestone": "milestone:first-win",
+              "tier": 1,
+              "seq": 1,
+              "draws": [
+                {
+                  "id": "1:overgrip:common",
+                  "duplicate": false
+                }
+              ],
+              "ppHalf": 6,
+              "cashCents": 0
+            },
+            {
+              "kind": "earned",
+              "milestone": "win:0:2",
+              "tier": 1,
+              "seq": 2,
+              "draws": [
+                {
+                  "id": "1:wristband:common",
+                  "duplicate": false
+                }
+              ],
+              "ppHalf": 6,
+              "cashCents": 0
+            },
+            {
+              "kind": "earned",
+              "milestone": "milestone:title:1",
+              "tier": 1,
+              "seq": 7,
+              "draws": [
+                {
+                  "id": "1:jersey:common",
+                  "duplicate": false
+                }
+              ],
+              "ppHalf": 6,
+              "cashCents": 0
+            },
+            {
+              "kind": "sport",
+              "tier": 1,
+              "seq": 8,
+              "draws": [
+                {
+                  "id": "1:shorts:common",
+                  "duplicate": false
+                }
+              ],
+              "ppHalf": -24,
+              "cashCents": 0
+            },
+            {
+              "kind": "earned",
+              "milestone": "win:1:1",
+              "tier": 2,
+              "seq": 9,
+              "draws": [
+                {
+                  "id": "2:shorts:common",
+                  "duplicate": false
+                }
+              ],
+              "ppHalf": 12,
+              "cashCents": 0
+            },
+            {
+              "kind": "earned",
+              "milestone": "win:1:2",
+              "tier": 2,
+              "seq": 10,
+              "draws": [
+                {
+                  "id": "2:shoes:common",
+                  "duplicate": false
+                }
+              ],
+              "ppHalf": 12,
+              "cashCents": 0
+            },
+            {
+              "kind": "sport",
+              "tier": 1,
+              "seq": 10,
+              "draws": [
+                {
+                  "id": "1:racket:common",
+                  "duplicate": false,
+                  "protection": "slot"
+                }
+              ],
+              "ppHalf": -24,
+              "cashCents": 0
+            }
+          ],
+          "owned": [
+            "1:overgrip:common",
+            "1:wristband:common",
+            "1:jersey:common",
+            "1:shorts:common",
+            "2:shorts:common",
+            "2:shoes:common",
+            "1:racket:common"
+          ],
+          "equipped": {
+            "shorts": "1:shorts:common",
+            "overgrip": "1:overgrip:common"
+          },
+          "dry": {
+            "1": 0,
+            "2": 0
+          },
+          "focus": {}
+        },
+        "draftLoadout": {
+          "shorts": "1:shorts:common",
+          "overgrip": "1:overgrip:common"
+        }
+      },
+      "traceSha256": "269d1a484cde3ccd4eaa363ce02ba3501347e67f60998c2bd27a75fed52924fb"
+    },
+    {
+      "id": "slice-keep-en",
+      "actions": [
+        {
+          "label": "start first set",
+          "tMs": 1129
+        },
+        {
+          "label": "see result",
+          "tMs": 1389
+        },
+        {
+          "label": "keep current",
+          "tMs": 3587
+        },
+        {
+          "label": "replay settled set",
+          "tMs": 3625
+        },
+        {
+          "label": "review replay result",
+          "tMs": 3658
+        },
+        {
+          "label": "next eligible set",
+          "tMs": 3886
+        }
+      ],
+      "shots": [
+        {
+          "name": "home",
+          "overflow": false,
+          "width": 393,
+          "rootFont": "16px",
+          "scrollHeight": 852
+        },
+        {
+          "name": "match",
+          "overflow": false,
+          "width": 393,
+          "rootFont": "16px",
+          "scrollHeight": 852
+        },
+        {
+          "name": "result",
+          "overflow": false,
+          "width": 393,
+          "rootFont": "16px",
+          "scrollHeight": 852
+        },
+        {
+          "name": "reward-visible",
+          "overflow": false,
+          "width": 393,
+          "rootFont": "16px",
+          "scrollHeight": 852
+        },
+        {
+          "name": "equip-cta",
+          "overflow": false,
+          "width": 393,
+          "rootFont": "16px",
+          "scrollHeight": 852
+        },
+        {
+          "name": "next-cta",
+          "overflow": false,
+          "width": 393,
+          "rootFont": "16px",
+          "scrollHeight": 852
+        },
+        {
+          "name": "replay-no-reward",
+          "overflow": false,
+          "width": 393,
+          "rootFont": "16px",
+          "scrollHeight": 852
+        },
+        {
+          "name": "next-match",
+          "overflow": false,
+          "width": 393,
+          "rootFont": "16px",
+          "scrollHeight": 852
+        }
+      ],
+      "contrast": [
+        {
+          "label": "equip-cta",
+          "background": "rgb(239, 179, 94)",
+          "colors": [
+            {
+              "text": "Equip",
+              "color": "rgb(32, 26, 22)",
+              "ratio": 9.24000505772775
+            }
+          ],
+          "width": 148.109375,
+          "height": 44
+        },
+        {
+          "label": "next-cta",
+          "background": "rgb(239, 179, 94)",
+          "colors": [
+            {
+              "text": "Play next eligible set",
+              "color": "rgb(32, 26, 22)",
+              "ratio": 9.24000505772775
+            },
+            {
+              "text": "Nora & Sam",
+              "color": "rgb(32, 26, 22)",
+              "ratio": 9.24000505772775
+            }
+          ],
+          "width": 330.21875,
+          "height": 54.5
+        }
+      ],
+      "itemProbes": [
+        {
+          "label": "reward",
+          "id": "1:shorts:common",
+          "premium": "true",
+          "path": "/assets/premium-equipment/backyard-rally-shorts-256.png",
+          "width": 88,
+          "height": 88,
+          "naturalWidth": 256,
+          "naturalHeight": 256,
+          "dpr": 1,
+          "cachedDecodeMs": 0,
+          "rafP95Ms": 18,
+          "resourceDurationMs": null,
+          "transferSize": null,
+          "bytes": 80324,
+          "sha256": "20195fda8e6145855803a28dac4438ab4dcf21e6a7370c9954be157a4dc4611b"
+        }
+      ],
+      "receipt": {
+        "cash": 2000,
+        "xp": 24,
+        "score": {
+          "setsWonPlayer": 1,
+          "setsWonOpponent": 0,
+          "gamesPlayer": 5,
+          "gamesOpponent": 3,
+          "pointDisplayPlayer": "0",
+          "pointDisplayOpponent": "0",
+          "isTieBreak": false,
+          "servingPair": "player_pair"
+        },
+        "points": 48,
+        "archive": {
+          "version": 1,
+          "mode": "sport-stable",
+          "revision": 1,
+          "ppHalf": 6,
+          "carryHalf": 1,
+          "eligibility": "1",
+          "eligibleSets": 1,
+          "cases": [
+            {
+              "kind": "earned",
+              "milestone": "milestone:first-win",
+              "tier": 1,
+              "seq": 1,
+              "draws": [
+                {
+                  "id": "1:shorts:common",
+                  "duplicate": false
+                }
+              ],
+              "ppHalf": 6,
+              "cashCents": 0
+            }
+          ],
+          "owned": [
+            "1:shorts:common"
+          ],
+          "equipped": {},
+          "dry": {
+            "1": 0
+          },
+          "focus": {}
+        },
+        "localWins": 1
+      },
+      "final": {
+        "cash": 20500,
+        "xp": 44,
+        "matchSeq": 1,
+        "archive": {
+          "version": 1,
+          "mode": "sport-stable",
+          "revision": 1,
+          "ppHalf": 6,
+          "carryHalf": 1,
+          "eligibility": "1",
+          "eligibleSets": 1,
+          "cases": [
+            {
+              "kind": "earned",
+              "milestone": "milestone:first-win",
+              "tier": 1,
+              "seq": 1,
+              "draws": [
+                {
+                  "id": "1:shorts:common",
+                  "duplicate": false
+                }
+              ],
+              "ppHalf": 6,
+              "cashCents": 0
+            }
+          ],
+          "owned": [
+            "1:shorts:common"
+          ],
+          "equipped": {},
+          "dry": {
+            "1": 0
+          },
+          "focus": {}
+        }
+      }
+    },
+    {
+      "id": "racket-replay-control",
+      "actions": [
+        {
+          "label": "open shop",
+          "tMs": 749
+        },
+        {
+          "label": "native Sport Case",
+          "tMs": 827
+        },
+        {
+          "label": "equip racket",
+          "tMs": 1943
+        },
+        {
+          "label": "athlete",
+          "tMs": 2850
+        },
+        {
+          "label": "gear",
+          "tMs": 2879
+        },
+        {
+          "label": "racket slot",
+          "tMs": 2925
+        },
+        {
+          "label": "collection",
+          "tMs": 4419
+        },
+        {
+          "label": "home",
+          "tMs": 4768
+        },
+        {
+          "label": "next native set",
+          "tMs": 4802
+        },
+        {
+          "label": "settle equipped racket match",
+          "tMs": 6162
+        },
+        {
+          "label": "replay racket match",
+          "tMs": 6504
+        },
+        {
+          "label": "review historical result",
+          "tMs": 6550
+        }
+      ],
+      "shots": [
+        {
+          "name": "home",
+          "overflow": false,
+          "width": 393,
+          "rootFont": "16px",
+          "scrollHeight": 852
+        },
+        {
+          "name": "reward",
+          "overflow": false,
+          "width": 393,
+          "rootFont": "16px",
+          "scrollHeight": 852
+        },
+        {
+          "name": "decision",
+          "overflow": false,
+          "width": 393,
+          "rootFont": "16px",
+          "scrollHeight": 852
+        },
+        {
+          "name": "reload",
+          "overflow": false,
+          "width": 393,
+          "rootFont": "16px",
+          "scrollHeight": 852
+        },
+        {
+          "name": "gear",
+          "overflow": false,
+          "width": 393,
+          "rootFont": "16px",
+          "scrollHeight": 852
+        },
+        {
+          "name": "collection",
+          "overflow": false,
+          "width": 393,
+          "rootFont": "16px",
+          "scrollHeight": 852
+        },
+        {
+          "name": "next-match",
+          "overflow": false,
+          "width": 393,
+          "rootFont": "16px",
+          "scrollHeight": 852
+        },
+        {
+          "name": "resume",
+          "overflow": false,
+          "width": 393,
+          "rootFont": "16px",
+          "scrollHeight": 852
+        },
+        {
+          "name": "settled",
+          "overflow": false,
+          "width": 393,
+          "rootFont": "16px",
+          "scrollHeight": 852
+        },
+        {
+          "name": "replay-no-reward",
+          "overflow": false,
+          "width": 393,
+          "rootFont": "16px",
+          "scrollHeight": 852
+        }
+      ],
+      "contrast": [],
+      "itemProbes": [
+        {
+          "label": "reward",
+          "tag": "svg",
+          "width": 72,
+          "height": 72,
+          "dpr": 1,
+          "id": "1:racket:common",
+          "path": null,
+          "cachedDecodeMs": null,
+          "rafP95Ms": 17
+        },
+        {
+          "label": "gear",
+          "tag": "svg",
+          "width": 41.59375,
+          "height": 41.59375,
+          "dpr": 1,
+          "id": "1:racket:common",
+          "path": null,
+          "cachedDecodeMs": null,
+          "rafP95Ms": 17
+        },
+        {
+          "label": "equipped-slot",
+          "tag": "svg",
+          "width": 41.59375,
+          "height": 41.59375,
+          "dpr": 1,
+          "id": "1:racket:common",
+          "path": null,
+          "cachedDecodeMs": null,
+          "rafP95Ms": 17
+        }
+      ],
+      "receipt": {
+        "kind": "sport",
+        "tier": 1,
+        "seq": 10,
+        "draws": [
+          {
+            "id": "1:racket:common",
+            "duplicate": false,
+            "protection": "slot"
+          }
+        ],
+        "ppHalf": -24,
+        "cashCents": 0
+      },
+      "before": {
+        "cash": 42800,
+        "xp": 58,
+        "axes": {
+          "power": 10,
+          "agility": 10,
+          "control": 10
+        },
+        "matchSeq": 10,
+        "archive": {
+          "version": 1,
+          "mode": "sport-stable",
+          "revision": 13,
+          "ppHalf": 26,
+          "carryHalf": 5,
+          "eligibility": "1111111111",
+          "eligibleSets": 10,
+          "cases": [
+            {
+              "kind": "earned",
+              "milestone": "milestone:first-win",
+              "tier": 1,
+              "seq": 1,
+              "draws": [
+                {
+                  "id": "1:overgrip:common",
+                  "duplicate": false
+                }
+              ],
+              "ppHalf": 6,
+              "cashCents": 0
+            },
+            {
+              "kind": "earned",
+              "milestone": "win:0:2",
+              "tier": 1,
+              "seq": 2,
+              "draws": [
+                {
+                  "id": "1:wristband:common",
+                  "duplicate": false
+                }
+              ],
+              "ppHalf": 6,
+              "cashCents": 0
+            },
+            {
+              "kind": "earned",
+              "milestone": "milestone:title:1",
+              "tier": 1,
+              "seq": 7,
+              "draws": [
+                {
+                  "id": "1:jersey:common",
+                  "duplicate": false
+                }
+              ],
+              "ppHalf": 6,
+              "cashCents": 0
+            },
+            {
+              "kind": "sport",
+              "tier": 1,
+              "seq": 8,
+              "draws": [
+                {
+                  "id": "1:shorts:common",
+                  "duplicate": false
+                }
+              ],
+              "ppHalf": -24,
+              "cashCents": 0
+            },
+            {
+              "kind": "earned",
+              "milestone": "win:1:1",
+              "tier": 2,
+              "seq": 9,
+              "draws": [
+                {
+                  "id": "2:shorts:common",
+                  "duplicate": false
+                }
+              ],
+              "ppHalf": 12,
+              "cashCents": 0
+            },
+            {
+              "kind": "earned",
+              "milestone": "win:1:2",
+              "tier": 2,
+              "seq": 10,
+              "draws": [
+                {
+                  "id": "2:shoes:common",
+                  "duplicate": false
+                }
+              ],
+              "ppHalf": 12,
+              "cashCents": 0
+            }
+          ],
+          "owned": [
+            "1:overgrip:common",
+            "1:wristband:common",
+            "1:jersey:common",
+            "1:shorts:common",
+            "2:shorts:common",
+            "2:shoes:common"
+          ],
+          "equipped": {
+            "shorts": "1:shorts:common",
+            "overgrip": "1:overgrip:common"
+          },
+          "dry": {
+            "1": 0,
+            "2": 0
+          },
+          "focus": {}
+        },
+        "draftLoadout": null
+      },
+      "after": {
+        "cash": 42800,
+        "xp": 58,
+        "axes": {
+          "power": 10,
+          "agility": 10,
+          "control": 10
+        },
+        "matchSeq": 10,
+        "archive": {
+          "version": 1,
+          "mode": "sport-stable",
+          "revision": 15,
+          "ppHalf": 2,
+          "carryHalf": 5,
+          "eligibility": "1111111111",
+          "eligibleSets": 10,
+          "cases": [
+            {
+              "kind": "earned",
+              "milestone": "milestone:first-win",
+              "tier": 1,
+              "seq": 1,
+              "draws": [
+                {
+                  "id": "1:overgrip:common",
+                  "duplicate": false
+                }
+              ],
+              "ppHalf": 6,
+              "cashCents": 0
+            },
+            {
+              "kind": "earned",
+              "milestone": "win:0:2",
+              "tier": 1,
+              "seq": 2,
+              "draws": [
+                {
+                  "id": "1:wristband:common",
+                  "duplicate": false
+                }
+              ],
+              "ppHalf": 6,
+              "cashCents": 0
+            },
+            {
+              "kind": "earned",
+              "milestone": "milestone:title:1",
+              "tier": 1,
+              "seq": 7,
+              "draws": [
+                {
+                  "id": "1:jersey:common",
+                  "duplicate": false
+                }
+              ],
+              "ppHalf": 6,
+              "cashCents": 0
+            },
+            {
+              "kind": "sport",
+              "tier": 1,
+              "seq": 8,
+              "draws": [
+                {
+                  "id": "1:shorts:common",
+                  "duplicate": false
+                }
+              ],
+              "ppHalf": -24,
+              "cashCents": 0
+            },
+            {
+              "kind": "earned",
+              "milestone": "win:1:1",
+              "tier": 2,
+              "seq": 9,
+              "draws": [
+                {
+                  "id": "2:shorts:common",
+                  "duplicate": false
+                }
+              ],
+              "ppHalf": 12,
+              "cashCents": 0
+            },
+            {
+              "kind": "earned",
+              "milestone": "win:1:2",
+              "tier": 2,
+              "seq": 10,
+              "draws": [
+                {
+                  "id": "2:shoes:common",
+                  "duplicate": false
+                }
+              ],
+              "ppHalf": 12,
+              "cashCents": 0
+            },
+            {
+              "kind": "sport",
+              "tier": 1,
+              "seq": 10,
+              "draws": [
+                {
+                  "id": "1:racket:common",
+                  "duplicate": false,
+                  "protection": "slot"
+                }
+              ],
+              "ppHalf": -24,
+              "cashCents": 0
+            }
+          ],
+          "owned": [
+            "1:overgrip:common",
+            "1:wristband:common",
+            "1:jersey:common",
+            "1:shorts:common",
+            "2:shorts:common",
+            "2:shoes:common",
+            "1:racket:common"
+          ],
+          "equipped": {
+            "shorts": "1:shorts:common",
+            "overgrip": "1:overgrip:common",
+            "racket": "1:racket:common"
+          },
+          "dry": {
+            "1": 0,
+            "2": 0
+          },
+          "focus": {}
+        },
+        "draftLoadout": null
+      },
+      "final": {
+        "cash": 42800,
+        "xp": 58,
+        "axes": {
+          "power": 10,
+          "agility": 10,
+          "control": 10
+        },
+        "matchSeq": 10,
+        "archive": {
+          "version": 1,
+          "mode": "sport-stable",
+          "revision": 15,
+          "ppHalf": 2,
+          "carryHalf": 5,
+          "eligibility": "1111111111",
+          "eligibleSets": 10,
+          "cases": [
+            {
+              "kind": "earned",
+              "milestone": "milestone:first-win",
+              "tier": 1,
+              "seq": 1,
+              "draws": [
+                {
+                  "id": "1:overgrip:common",
+                  "duplicate": false
+                }
+              ],
+              "ppHalf": 6,
+              "cashCents": 0
+            },
+            {
+              "kind": "earned",
+              "milestone": "win:0:2",
+              "tier": 1,
+              "seq": 2,
+              "draws": [
+                {
+                  "id": "1:wristband:common",
+                  "duplicate": false
+                }
+              ],
+              "ppHalf": 6,
+              "cashCents": 0
+            },
+            {
+              "kind": "earned",
+              "milestone": "milestone:title:1",
+              "tier": 1,
+              "seq": 7,
+              "draws": [
+                {
+                  "id": "1:jersey:common",
+                  "duplicate": false
+                }
+              ],
+              "ppHalf": 6,
+              "cashCents": 0
+            },
+            {
+              "kind": "sport",
+              "tier": 1,
+              "seq": 8,
+              "draws": [
+                {
+                  "id": "1:shorts:common",
+                  "duplicate": false
+                }
+              ],
+              "ppHalf": -24,
+              "cashCents": 0
+            },
+            {
+              "kind": "earned",
+              "milestone": "win:1:1",
+              "tier": 2,
+              "seq": 9,
+              "draws": [
+                {
+                  "id": "2:shorts:common",
+                  "duplicate": false
+                }
+              ],
+              "ppHalf": 12,
+              "cashCents": 0
+            },
+            {
+              "kind": "earned",
+              "milestone": "win:1:2",
+              "tier": 2,
+              "seq": 10,
+              "draws": [
+                {
+                  "id": "2:shoes:common",
+                  "duplicate": false
+                }
+              ],
+              "ppHalf": 12,
+              "cashCents": 0
+            },
+            {
+              "kind": "sport",
+              "tier": 1,
+              "seq": 10,
+              "draws": [
+                {
+                  "id": "1:racket:common",
+                  "duplicate": false,
+                  "protection": "slot"
+                }
+              ],
+              "ppHalf": -24,
+              "cashCents": 0
+            }
+          ],
+          "owned": [
+            "1:overgrip:common",
+            "1:wristband:common",
+            "1:jersey:common",
+            "1:shorts:common",
+            "2:shorts:common",
+            "2:shoes:common",
+            "1:racket:common"
+          ],
+          "equipped": {
+            "shorts": "1:shorts:common",
+            "overgrip": "1:overgrip:common",
+            "racket": "1:racket:common"
+          },
+          "dry": {
+            "1": 0,
+            "2": 0
+          },
+          "focus": {}
+        },
+        "draftLoadout": {
+          "shorts": "1:shorts:common",
+          "overgrip": "1:overgrip:common",
+          "racket": "1:racket:common"
+        }
+      },
+      "traceSha256": "04c33c7dab7586c3dcfb4150c991563ee5e5ac7ff7a95c5a2fab0cb1489c22e9",
+      "athleteLayers": [
+        {
+          "loadout": {
+            "shorts": "1:shorts:common",
+            "overgrip": "1:overgrip:common",
+            "racket": "1:racket:common"
+          },
+          "layers": "shorts,racket,overgrip"
+        }
+      ],
+      "racketRequests": [],
+      "replayProof": {
+        "noDuplicateReward": true,
+        "score": {
+          "setsWonPlayer": 0,
+          "setsWonOpponent": 1,
+          "gamesPlayer": 4,
+          "gamesOpponent": 5,
+          "pointDisplayPlayer": "5",
+          "pointDisplayOpponent": "7",
+          "isTieBreak": false,
+          "servingPair": "player_pair"
+        },
+        "seq": 11,
+        "cash": 45600,
+        "xp": 78,
+        "archive": {
+          "version": 1,
+          "mode": "sport-stable",
+          "revision": 16,
+          "ppHalf": 2,
+          "carryHalf": 7,
+          "eligibility": "11111111111",
+          "eligibleSets": 11,
+          "cases": [
+            {
+              "kind": "earned",
+              "milestone": "milestone:first-win",
+              "tier": 1,
+              "seq": 1,
+              "draws": [
+                {
+                  "id": "1:overgrip:common",
+                  "duplicate": false
+                }
+              ],
+              "ppHalf": 6,
+              "cashCents": 0
+            },
+            {
+              "kind": "earned",
+              "milestone": "win:0:2",
+              "tier": 1,
+              "seq": 2,
+              "draws": [
+                {
+                  "id": "1:wristband:common",
+                  "duplicate": false
+                }
+              ],
+              "ppHalf": 6,
+              "cashCents": 0
+            },
+            {
+              "kind": "earned",
+              "milestone": "milestone:title:1",
+              "tier": 1,
+              "seq": 7,
+              "draws": [
+                {
+                  "id": "1:jersey:common",
+                  "duplicate": false
+                }
+              ],
+              "ppHalf": 6,
+              "cashCents": 0
+            },
+            {
+              "kind": "sport",
+              "tier": 1,
+              "seq": 8,
+              "draws": [
+                {
+                  "id": "1:shorts:common",
+                  "duplicate": false
+                }
+              ],
+              "ppHalf": -24,
+              "cashCents": 0
+            },
+            {
+              "kind": "earned",
+              "milestone": "win:1:1",
+              "tier": 2,
+              "seq": 9,
+              "draws": [
+                {
+                  "id": "2:shorts:common",
+                  "duplicate": false
+                }
+              ],
+              "ppHalf": 12,
+              "cashCents": 0
+            },
+            {
+              "kind": "earned",
+              "milestone": "win:1:2",
+              "tier": 2,
+              "seq": 10,
+              "draws": [
+                {
+                  "id": "2:shoes:common",
+                  "duplicate": false
+                }
+              ],
+              "ppHalf": 12,
+              "cashCents": 0
+            },
+            {
+              "kind": "sport",
+              "tier": 1,
+              "seq": 10,
+              "draws": [
+                {
+                  "id": "1:racket:common",
+                  "duplicate": false,
+                  "protection": "slot"
+                }
+              ],
+              "ppHalf": -24,
+              "cashCents": 0
+            }
+          ],
+          "owned": [
+            "1:overgrip:common",
+            "1:wristband:common",
+            "1:jersey:common",
+            "1:shorts:common",
+            "2:shorts:common",
+            "2:shoes:common",
+            "1:racket:common"
+          ],
+          "equipped": {
+            "shorts": "1:shorts:common",
+            "overgrip": "1:overgrip:common",
+            "racket": "1:racket:common"
+          },
+          "dry": {
+            "1": 0,
+            "2": 0
+          },
+          "focus": {}
+        }
+      }
+    },
+    {
+      "id": "racket-replay-en",
+      "actions": [
+        {
+          "label": "open shop",
+          "tMs": 1092
+        },
+        {
+          "label": "native Sport Case",
+          "tMs": 1183
+        },
+        {
+          "label": "equip racket",
+          "tMs": 2232
+        },
+        {
+          "label": "athlete",
+          "tMs": 3608
+        },
+        {
+          "label": "gear",
+          "tMs": 3639
+        },
+        {
+          "label": "racket slot",
+          "tMs": 3684
+        },
+        {
+          "label": "collection",
+          "tMs": 5161
+        },
+        {
+          "label": "home",
+          "tMs": 6054
+        },
+        {
+          "label": "next native set",
+          "tMs": 6095
+        },
+        {
+          "label": "settle equipped racket match",
+          "tMs": 7005
+        },
+        {
+          "label": "replay racket match",
+          "tMs": 7363
+        },
+        {
+          "label": "review historical result",
+          "tMs": 7406
+        }
+      ],
+      "shots": [
+        {
+          "name": "home",
+          "overflow": false,
+          "width": 393,
+          "rootFont": "16px",
+          "scrollHeight": 852
+        },
+        {
+          "name": "reward",
+          "overflow": false,
+          "width": 393,
+          "rootFont": "16px",
+          "scrollHeight": 852
+        },
+        {
+          "name": "decision",
+          "overflow": false,
+          "width": 393,
+          "rootFont": "16px",
+          "scrollHeight": 852
+        },
+        {
+          "name": "reload",
+          "overflow": false,
+          "width": 393,
+          "rootFont": "16px",
+          "scrollHeight": 852
+        },
+        {
+          "name": "gear",
+          "overflow": false,
+          "width": 393,
+          "rootFont": "16px",
+          "scrollHeight": 852
+        },
+        {
+          "name": "collection",
+          "overflow": false,
+          "width": 393,
+          "rootFont": "16px",
+          "scrollHeight": 852
+        },
+        {
+          "name": "next-match",
+          "overflow": false,
+          "width": 393,
+          "rootFont": "16px",
+          "scrollHeight": 852
+        },
+        {
+          "name": "resume",
+          "overflow": false,
+          "width": 393,
+          "rootFont": "16px",
+          "scrollHeight": 852
+        },
+        {
+          "name": "settled",
+          "overflow": false,
+          "width": 393,
+          "rootFont": "16px",
+          "scrollHeight": 852
+        },
+        {
+          "name": "replay-no-reward",
+          "overflow": false,
+          "width": 393,
+          "rootFont": "16px",
+          "scrollHeight": 852
+        }
+      ],
+      "contrast": [],
+      "itemProbes": [
+        {
+          "label": "reward",
+          "tag": "IMG",
+          "width": 72,
+          "height": 72,
+          "dpr": 1,
+          "id": "1:racket:common",
+          "path": "/assets/premium-equipment/backyard-rally-racket-256.png",
+          "cachedDecodeMs": 0,
+          "rafP95Ms": 18,
+          "bytes": 48676,
+          "sha256": "3adfed2cdb1bd292e14d13522e98461a2ded8b4bd5dbb6647313c060e9f54020"
+        },
+        {
+          "label": "gear",
+          "tag": "IMG",
+          "width": 41.59375,
+          "height": 41.59375,
+          "dpr": 1,
+          "id": "1:racket:common",
+          "path": "/assets/premium-equipment/backyard-rally-racket-256.png",
+          "cachedDecodeMs": 0,
+          "rafP95Ms": 17,
+          "bytes": 48676,
+          "sha256": "3adfed2cdb1bd292e14d13522e98461a2ded8b4bd5dbb6647313c060e9f54020"
+        },
+        {
+          "label": "equipped-slot",
+          "tag": "IMG",
+          "width": 41.59375,
+          "height": 41.59375,
+          "dpr": 1,
+          "id": "1:racket:common",
+          "path": "/assets/premium-equipment/backyard-rally-racket-256.png",
+          "cachedDecodeMs": 0,
+          "rafP95Ms": 17,
+          "bytes": 48676,
+          "sha256": "3adfed2cdb1bd292e14d13522e98461a2ded8b4bd5dbb6647313c060e9f54020"
+        },
+        {
+          "label": "collection",
+          "tag": "IMG",
+          "width": 41.59375,
+          "height": 41.59375,
+          "dpr": 1,
+          "id": "1:racket:common",
+          "path": "/assets/premium-equipment/backyard-rally-racket-256.png",
+          "cachedDecodeMs": 0,
+          "rafP95Ms": 19,
+          "bytes": 48676,
+          "sha256": "3adfed2cdb1bd292e14d13522e98461a2ded8b4bd5dbb6647313c060e9f54020"
+        }
+      ],
+      "receipt": {
+        "kind": "sport",
+        "tier": 1,
+        "seq": 10,
+        "draws": [
+          {
+            "id": "1:racket:common",
+            "duplicate": false,
+            "protection": "slot"
+          }
+        ],
+        "ppHalf": -24,
+        "cashCents": 0
+      },
+      "before": {
+        "cash": 42800,
+        "xp": 58,
+        "axes": {
+          "power": 10,
+          "agility": 10,
+          "control": 10
+        },
+        "matchSeq": 10,
+        "archive": {
+          "version": 1,
+          "mode": "sport-stable",
+          "revision": 13,
+          "ppHalf": 26,
+          "carryHalf": 5,
+          "eligibility": "1111111111",
+          "eligibleSets": 10,
+          "cases": [
+            {
+              "kind": "earned",
+              "milestone": "milestone:first-win",
+              "tier": 1,
+              "seq": 1,
+              "draws": [
+                {
+                  "id": "1:overgrip:common",
+                  "duplicate": false
+                }
+              ],
+              "ppHalf": 6,
+              "cashCents": 0
+            },
+            {
+              "kind": "earned",
+              "milestone": "win:0:2",
+              "tier": 1,
+              "seq": 2,
+              "draws": [
+                {
+                  "id": "1:wristband:common",
+                  "duplicate": false
+                }
+              ],
+              "ppHalf": 6,
+              "cashCents": 0
+            },
+            {
+              "kind": "earned",
+              "milestone": "milestone:title:1",
+              "tier": 1,
+              "seq": 7,
+              "draws": [
+                {
+                  "id": "1:jersey:common",
+                  "duplicate": false
+                }
+              ],
+              "ppHalf": 6,
+              "cashCents": 0
+            },
+            {
+              "kind": "sport",
+              "tier": 1,
+              "seq": 8,
+              "draws": [
+                {
+                  "id": "1:shorts:common",
+                  "duplicate": false
+                }
+              ],
+              "ppHalf": -24,
+              "cashCents": 0
+            },
+            {
+              "kind": "earned",
+              "milestone": "win:1:1",
+              "tier": 2,
+              "seq": 9,
+              "draws": [
+                {
+                  "id": "2:shorts:common",
+                  "duplicate": false
+                }
+              ],
+              "ppHalf": 12,
+              "cashCents": 0
+            },
+            {
+              "kind": "earned",
+              "milestone": "win:1:2",
+              "tier": 2,
+              "seq": 10,
+              "draws": [
+                {
+                  "id": "2:shoes:common",
+                  "duplicate": false
+                }
+              ],
+              "ppHalf": 12,
+              "cashCents": 0
+            }
+          ],
+          "owned": [
+            "1:overgrip:common",
+            "1:wristband:common",
+            "1:jersey:common",
+            "1:shorts:common",
+            "2:shorts:common",
+            "2:shoes:common"
+          ],
+          "equipped": {
+            "shorts": "1:shorts:common",
+            "overgrip": "1:overgrip:common"
+          },
+          "dry": {
+            "1": 0,
+            "2": 0
+          },
+          "focus": {}
+        },
+        "draftLoadout": null
+      },
+      "after": {
+        "cash": 42800,
+        "xp": 58,
+        "axes": {
+          "power": 10,
+          "agility": 10,
+          "control": 10
+        },
+        "matchSeq": 10,
+        "archive": {
+          "version": 1,
+          "mode": "sport-stable",
+          "revision": 15,
+          "ppHalf": 2,
+          "carryHalf": 5,
+          "eligibility": "1111111111",
+          "eligibleSets": 10,
+          "cases": [
+            {
+              "kind": "earned",
+              "milestone": "milestone:first-win",
+              "tier": 1,
+              "seq": 1,
+              "draws": [
+                {
+                  "id": "1:overgrip:common",
+                  "duplicate": false
+                }
+              ],
+              "ppHalf": 6,
+              "cashCents": 0
+            },
+            {
+              "kind": "earned",
+              "milestone": "win:0:2",
+              "tier": 1,
+              "seq": 2,
+              "draws": [
+                {
+                  "id": "1:wristband:common",
+                  "duplicate": false
+                }
+              ],
+              "ppHalf": 6,
+              "cashCents": 0
+            },
+            {
+              "kind": "earned",
+              "milestone": "milestone:title:1",
+              "tier": 1,
+              "seq": 7,
+              "draws": [
+                {
+                  "id": "1:jersey:common",
+                  "duplicate": false
+                }
+              ],
+              "ppHalf": 6,
+              "cashCents": 0
+            },
+            {
+              "kind": "sport",
+              "tier": 1,
+              "seq": 8,
+              "draws": [
+                {
+                  "id": "1:shorts:common",
+                  "duplicate": false
+                }
+              ],
+              "ppHalf": -24,
+              "cashCents": 0
+            },
+            {
+              "kind": "earned",
+              "milestone": "win:1:1",
+              "tier": 2,
+              "seq": 9,
+              "draws": [
+                {
+                  "id": "2:shorts:common",
+                  "duplicate": false
+                }
+              ],
+              "ppHalf": 12,
+              "cashCents": 0
+            },
+            {
+              "kind": "earned",
+              "milestone": "win:1:2",
+              "tier": 2,
+              "seq": 10,
+              "draws": [
+                {
+                  "id": "2:shoes:common",
+                  "duplicate": false
+                }
+              ],
+              "ppHalf": 12,
+              "cashCents": 0
+            },
+            {
+              "kind": "sport",
+              "tier": 1,
+              "seq": 10,
+              "draws": [
+                {
+                  "id": "1:racket:common",
+                  "duplicate": false,
+                  "protection": "slot"
+                }
+              ],
+              "ppHalf": -24,
+              "cashCents": 0
+            }
+          ],
+          "owned": [
+            "1:overgrip:common",
+            "1:wristband:common",
+            "1:jersey:common",
+            "1:shorts:common",
+            "2:shorts:common",
+            "2:shoes:common",
+            "1:racket:common"
+          ],
+          "equipped": {
+            "shorts": "1:shorts:common",
+            "overgrip": "1:overgrip:common",
+            "racket": "1:racket:common"
+          },
+          "dry": {
+            "1": 0,
+            "2": 0
+          },
+          "focus": {}
+        },
+        "draftLoadout": null
+      },
+      "final": {
+        "cash": 42800,
+        "xp": 58,
+        "axes": {
+          "power": 10,
+          "agility": 10,
+          "control": 10
+        },
+        "matchSeq": 10,
+        "archive": {
+          "version": 1,
+          "mode": "sport-stable",
+          "revision": 15,
+          "ppHalf": 2,
+          "carryHalf": 5,
+          "eligibility": "1111111111",
+          "eligibleSets": 10,
+          "cases": [
+            {
+              "kind": "earned",
+              "milestone": "milestone:first-win",
+              "tier": 1,
+              "seq": 1,
+              "draws": [
+                {
+                  "id": "1:overgrip:common",
+                  "duplicate": false
+                }
+              ],
+              "ppHalf": 6,
+              "cashCents": 0
+            },
+            {
+              "kind": "earned",
+              "milestone": "win:0:2",
+              "tier": 1,
+              "seq": 2,
+              "draws": [
+                {
+                  "id": "1:wristband:common",
+                  "duplicate": false
+                }
+              ],
+              "ppHalf": 6,
+              "cashCents": 0
+            },
+            {
+              "kind": "earned",
+              "milestone": "milestone:title:1",
+              "tier": 1,
+              "seq": 7,
+              "draws": [
+                {
+                  "id": "1:jersey:common",
+                  "duplicate": false
+                }
+              ],
+              "ppHalf": 6,
+              "cashCents": 0
+            },
+            {
+              "kind": "sport",
+              "tier": 1,
+              "seq": 8,
+              "draws": [
+                {
+                  "id": "1:shorts:common",
+                  "duplicate": false
+                }
+              ],
+              "ppHalf": -24,
+              "cashCents": 0
+            },
+            {
+              "kind": "earned",
+              "milestone": "win:1:1",
+              "tier": 2,
+              "seq": 9,
+              "draws": [
+                {
+                  "id": "2:shorts:common",
+                  "duplicate": false
+                }
+              ],
+              "ppHalf": 12,
+              "cashCents": 0
+            },
+            {
+              "kind": "earned",
+              "milestone": "win:1:2",
+              "tier": 2,
+              "seq": 10,
+              "draws": [
+                {
+                  "id": "2:shoes:common",
+                  "duplicate": false
+                }
+              ],
+              "ppHalf": 12,
+              "cashCents": 0
+            },
+            {
+              "kind": "sport",
+              "tier": 1,
+              "seq": 10,
+              "draws": [
+                {
+                  "id": "1:racket:common",
+                  "duplicate": false,
+                  "protection": "slot"
+                }
+              ],
+              "ppHalf": -24,
+              "cashCents": 0
+            }
+          ],
+          "owned": [
+            "1:overgrip:common",
+            "1:wristband:common",
+            "1:jersey:common",
+            "1:shorts:common",
+            "2:shorts:common",
+            "2:shoes:common",
+            "1:racket:common"
+          ],
+          "equipped": {
+            "shorts": "1:shorts:common",
+            "overgrip": "1:overgrip:common",
+            "racket": "1:racket:common"
+          },
+          "dry": {
+            "1": 0,
+            "2": 0
+          },
+          "focus": {}
+        },
+        "draftLoadout": {
+          "shorts": "1:shorts:common",
+          "overgrip": "1:overgrip:common",
+          "racket": "1:racket:common"
+        }
+      },
+      "traceSha256": "04c33c7dab7586c3dcfb4150c991563ee5e5ac7ff7a95c5a2fab0cb1489c22e9",
+      "athleteLayers": [
+        {
+          "loadout": {
+            "shorts": "1:shorts:common",
+            "overgrip": "1:overgrip:common",
+            "racket": "1:racket:common"
+          },
+          "layers": "shorts,racket,overgrip"
+        }
+      ],
+      "racketRequests": [
+        {
+          "path": "/assets/premium-equipment/backyard-rally-racket-256.png",
+          "responseMs": 2.449
+        },
+        {
+          "path": "/assets/premium-equipment/backyard-rally-racket-256.png",
+          "responseMs": 1.364
+        }
+      ],
+      "replayProof": {
+        "noDuplicateReward": true,
+        "score": {
+          "setsWonPlayer": 0,
+          "setsWonOpponent": 1,
+          "gamesPlayer": 4,
+          "gamesOpponent": 5,
+          "pointDisplayPlayer": "5",
+          "pointDisplayOpponent": "7",
+          "isTieBreak": false,
+          "servingPair": "player_pair"
+        },
+        "seq": 11,
+        "cash": 45600,
+        "xp": 78,
+        "archive": {
+          "version": 1,
+          "mode": "sport-stable",
+          "revision": 16,
+          "ppHalf": 2,
+          "carryHalf": 7,
+          "eligibility": "11111111111",
+          "eligibleSets": 11,
+          "cases": [
+            {
+              "kind": "earned",
+              "milestone": "milestone:first-win",
+              "tier": 1,
+              "seq": 1,
+              "draws": [
+                {
+                  "id": "1:overgrip:common",
+                  "duplicate": false
+                }
+              ],
+              "ppHalf": 6,
+              "cashCents": 0
+            },
+            {
+              "kind": "earned",
+              "milestone": "win:0:2",
+              "tier": 1,
+              "seq": 2,
+              "draws": [
+                {
+                  "id": "1:wristband:common",
+                  "duplicate": false
+                }
+              ],
+              "ppHalf": 6,
+              "cashCents": 0
+            },
+            {
+              "kind": "earned",
+              "milestone": "milestone:title:1",
+              "tier": 1,
+              "seq": 7,
+              "draws": [
+                {
+                  "id": "1:jersey:common",
+                  "duplicate": false
+                }
+              ],
+              "ppHalf": 6,
+              "cashCents": 0
+            },
+            {
+              "kind": "sport",
+              "tier": 1,
+              "seq": 8,
+              "draws": [
+                {
+                  "id": "1:shorts:common",
+                  "duplicate": false
+                }
+              ],
+              "ppHalf": -24,
+              "cashCents": 0
+            },
+            {
+              "kind": "earned",
+              "milestone": "win:1:1",
+              "tier": 2,
+              "seq": 9,
+              "draws": [
+                {
+                  "id": "2:shorts:common",
+                  "duplicate": false
+                }
+              ],
+              "ppHalf": 12,
+              "cashCents": 0
+            },
+            {
+              "kind": "earned",
+              "milestone": "win:1:2",
+              "tier": 2,
+              "seq": 10,
+              "draws": [
+                {
+                  "id": "2:shoes:common",
+                  "duplicate": false
+                }
+              ],
+              "ppHalf": 12,
+              "cashCents": 0
+            },
+            {
+              "kind": "sport",
+              "tier": 1,
+              "seq": 10,
+              "draws": [
+                {
+                  "id": "1:racket:common",
+                  "duplicate": false,
+                  "protection": "slot"
+                }
+              ],
+              "ppHalf": -24,
+              "cashCents": 0
+            }
+          ],
+          "owned": [
+            "1:overgrip:common",
+            "1:wristband:common",
+            "1:jersey:common",
+            "1:shorts:common",
+            "2:shorts:common",
+            "2:shoes:common",
+            "1:racket:common"
+          ],
+          "equipped": {
+            "shorts": "1:shorts:common",
+            "overgrip": "1:overgrip:common",
+            "racket": "1:racket:common"
+          },
+          "dry": {
+            "1": 0,
+            "2": 0
+          },
+          "focus": {}
+        }
+      }
+    }
+  ]
+}

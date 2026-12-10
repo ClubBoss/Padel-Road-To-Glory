@@ -1,0 +1,24 @@
+NATIVE {"win":{"cash":2000,"xp":24,"archive":{"version":1,"mode":"sport-stable","revision":1,"ppHalf":6,"carryHalf":1,"eligibility":"1","eligibleSets":1,"cases":[{"kind":"earned","milestone":"milestone:first-win","tier":1,"seq":1,"draws":[{"id":"1:shorts:common","duplicate":false}],"ppHalf":6,"cashCents":0}],"owned":["1:shorts:common"],"equipped":{},"dry":{"1":0},"focus":{}}},"lossSeed":1796800400005,"loss":{"cash":600,"xp":12,"score":{"setsWonPlayer":0,"setsWonOpponent":1,"gamesPlayer":4,"gamesOpponent":5,"pointDisplayPlayer":"6","pointDisplayOpponent":"8","isTieBreak":false,"servingPair":"player_pair"}}}
+RACKET FIXTURE {"seed":1796800400004,"seq":10,"owned":["1:overgrip:common","1:wristband:common","1:jersey:common","1:shorts:common","2:shorts:common","2:shoes:common"],"equipped":{"shorts":"1:shorts:common","overgrip":"1:overgrip:common"},"receipt":{"kind":"sport","tier":1,"seq":10,"draws":[{"id":"1:racket:common","duplicate":false,"protection":"slot"}],"ppHalf":-24,"cashCents":0}}
+RACKET ITEM racket-keep-hidpi reward {"tag":"IMG","width":72,"height":72,"dpr":3,"id":"1:racket:common","path":"/assets/premium-equipment/backyard-rally-racket-512.png","cachedDecodeMs":0,"rafP95Ms":18,"bytes":165630,"sha256":"45390003a6ffc5d6e6faac4829a0fa825f084d38c54e27d610c9545bbb443af7"}
+RACKET ITEM racket-keep-hidpi gear {"tag":"IMG","width":41.59375,"height":41.59375,"dpr":3,"id":"1:racket:common","path":"/assets/premium-equipment/backyard-rally-racket-512.png","cachedDecodeMs":0,"rafP95Ms":18,"bytes":165630,"sha256":"45390003a6ffc5d6e6faac4829a0fa825f084d38c54e27d610c9545bbb443af7"}
+RACKET ITEM racket-keep-hidpi collection {"tag":"IMG","width":41.59375,"height":41.59375,"dpr":3,"id":"1:racket:common","path":"/assets/premium-equipment/backyard-rally-racket-512.png","cachedDecodeMs":0,"rafP95Ms":17,"bytes":165630,"sha256":"45390003a6ffc5d6e6faac4829a0fa825f084d38c54e27d610c9545bbb443af7"}
+BEFORE FIX {"case":"racket-keep-hidpi","expected":{"shorts":"1:shorts:common","overgrip":"1:overgrip:common"},"owned":["1:overgrip:common","1:wristband:common","1:jersey:common","1:shorts:common","2:shorts:common","2:shoes:common","1:racket:common"],"actual":[{"loadout":{"shorts":"1:shorts:common","overgrip":"1:overgrip:common"},"layers":"shorts,overgrip"}],"base":[{"viewBox":"128 0 128 128","href":"/assets/art-quality/athlete-atlas.png","filter":null},{"viewBox":"128 256 128 128","href":"/assets/art-quality/athlete-atlas.png","filter":"url(#_r_2_-shorts)"},{"viewBox":"128 640 128 128","href":"/assets/art-quality/athlete-atlas.png","filter":"url(#_r_2_-overgrip)"}]}
+node:internal/modules/run_main:105
+    triggerUncaughtException(
+    ^
+
+AssertionError [ERR_ASSERTION]: The expression evaluated to a falsy value:
+
+  assert.ok(entry.layers.includes('racket')&&entry.layers.includes('overgrip')&&entry.layers.includes('shorts'))
+
+    at run (file:///private/tmp/padel-motion-pilot.m7ag2I/premium-racket/scripts/.diagnose-pr72.mjs:154:545)
+    at async file:///private/tmp/padel-motion-pilot.m7ag2I/premium-racket/scripts/.diagnose-pr72.mjs:239:1517 {
+  generatedMessage: true,
+  code: 'ERR_ASSERTION',
+  actual: false,
+  expected: true,
+  operator: '=='
+}
+
+Node.js v24.2.0
