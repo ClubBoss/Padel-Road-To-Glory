@@ -1,0 +1,2612 @@
+{
+  "control": "877aa83ee45f2a83dd53a18e340fa655bcdace5f",
+  "sourceUrl": "https://chatgpt.com/s/m_6b1a6ec6ef688191b4b8f6140f851077",
+  "sourceSha256": "3e359262e60a519e93164f0b6e9f86e80a065ff7280f3082de27391dd667843c",
+  "seed": 1796800400000,
+  "firstTraceSha256": "476fef4efb3cb8f2f03f518e321f8b758294109edfa2f77db292530470f44919",
+  "homeProbes": [
+    {
+      "w": 393,
+      "ru": false,
+      "v": "exact-pr68",
+      "rootFont": "16px",
+      "overflow": false,
+      "canvas": {
+        "x": 14,
+        "y": 198.4375,
+        "w": 365,
+        "h": 292,
+        "bottom": 490.4375
+      },
+      "image": {
+        "x": 14,
+        "y": 198.4375,
+        "w": 365,
+        "h": 292,
+        "bottom": 490.4375,
+        "naturalWidth": 440,
+        "naturalHeight": 352,
+        "transferSize": null
+      },
+      "actor": {
+        "x": 158.6953125,
+        "y": 326.921875,
+        "w": 90.203125,
+        "h": 93.4375,
+        "bottom": 420.359375
+      },
+      "actorLoadout": [
+        "{}",
+        "{}"
+      ],
+      "play": {
+        "x": 25.796875,
+        "y": 612.203125,
+        "w": 341.40625,
+        "h": 54,
+        "bottom": 666.203125
+      },
+      "nav": {
+        "x": 0,
+        "y": 792.859375,
+        "w": 393,
+        "h": 59.140625,
+        "bottom": 852
+      },
+      "controls": [
+        {
+          "label": "Racket",
+          "rect": {
+            "x": 24.9375,
+            "y": 431.84375,
+            "w": 54.296875,
+            "h": 44,
+            "bottom": 475.84375
+          }
+        },
+        {
+          "label": "Train",
+          "rect": {
+            "x": 320.40625,
+            "y": 431.84375,
+            "w": 44,
+            "h": 44,
+            "bottom": 475.84375
+          }
+        },
+        {
+          "label": "Review desk",
+          "rect": {
+            "x": 285.3125,
+            "y": 253.90625,
+            "w": 86.390625,
+            "h": 44,
+            "bottom": 297.90625
+          }
+        }
+      ],
+      "shortcuts": [
+        {
+          "text": "Train",
+          "rect": {
+            "x": 21,
+            "y": 499.4375,
+            "w": 111.65625,
+            "h": 44,
+            "bottom": 543.4375
+          },
+          "wordBreak": "normal",
+          "overflowWrap": "anywhere",
+          "scrollWidth": 110,
+          "clientWidth": 110
+        },
+        {
+          "text": "Gear",
+          "rect": {
+            "x": 140.65625,
+            "y": 499.4375,
+            "w": 111.671875,
+            "h": 44,
+            "bottom": 543.4375
+          },
+          "wordBreak": "normal",
+          "overflowWrap": "anywhere",
+          "scrollWidth": 110,
+          "clientWidth": 110
+        },
+        {
+          "text": "Review",
+          "rect": {
+            "x": 260.328125,
+            "y": 499.4375,
+            "w": 111.65625,
+            "h": 44,
+            "bottom": 543.4375
+          },
+          "wordBreak": "normal",
+          "overflowWrap": "anywhere",
+          "scrollWidth": 110,
+          "clientWidth": 110
+        }
+      ],
+      "rafMedianMs": 16,
+      "rafP95Ms": 17,
+      "rafMaxMs": 18,
+      "roomDisclaimer": null
+    },
+    {
+      "w": 393,
+      "ru": false,
+      "v": "control",
+      "rootFont": "16px",
+      "overflow": false,
+      "canvas": {
+        "x": 14,
+        "y": 198.4375,
+        "w": 365,
+        "h": 292,
+        "bottom": 490.4375
+      },
+      "image": {
+        "x": 14,
+        "y": 198.4375,
+        "w": 365,
+        "h": 292,
+        "bottom": 490.4375,
+        "naturalWidth": 440,
+        "naturalHeight": 352,
+        "transferSize": null
+      },
+      "actor": {
+        "x": 158.6953125,
+        "y": 326.921875,
+        "w": 90.203125,
+        "h": 93.4375,
+        "bottom": 420.359375
+      },
+      "actorLoadout": [
+        "{}",
+        "{}"
+      ],
+      "play": {
+        "x": 25.796875,
+        "y": 577.140625,
+        "w": 341.40625,
+        "h": 54,
+        "bottom": 631.140625
+      },
+      "nav": {
+        "x": 0,
+        "y": 792.859375,
+        "w": 393,
+        "h": 59.140625,
+        "bottom": 852
+      },
+      "controls": [
+        {
+          "label": "Racket",
+          "rect": {
+            "x": 101.59375,
+            "y": 288.953125,
+            "w": 44,
+            "h": 44,
+            "bottom": 332.953125
+          }
+        },
+        {
+          "label": "Train",
+          "rect": {
+            "x": 251.0625,
+            "y": 423.078125,
+            "w": 44,
+            "h": 44,
+            "bottom": 467.078125
+          }
+        },
+        {
+          "label": "Review desk",
+          "rect": {
+            "x": 283.90625,
+            "y": 326.90625,
+            "w": 44,
+            "h": 44,
+            "bottom": 370.90625
+          }
+        }
+      ],
+      "shortcuts": [
+        {
+          "text": "Train",
+          "rect": {
+            "x": 21,
+            "y": 651.9375,
+            "w": 111.65625,
+            "h": 44,
+            "bottom": 695.9375
+          },
+          "wordBreak": "normal",
+          "overflowWrap": "normal",
+          "scrollWidth": 110,
+          "clientWidth": 110
+        },
+        {
+          "text": "Gear",
+          "rect": {
+            "x": 140.65625,
+            "y": 651.9375,
+            "w": 111.671875,
+            "h": 44,
+            "bottom": 695.9375
+          },
+          "wordBreak": "normal",
+          "overflowWrap": "normal",
+          "scrollWidth": 110,
+          "clientWidth": 110
+        },
+        {
+          "text": "Review",
+          "rect": {
+            "x": 260.328125,
+            "y": 651.9375,
+            "w": 111.65625,
+            "h": 44,
+            "bottom": 695.9375
+          },
+          "wordBreak": "normal",
+          "overflowWrap": "normal",
+          "scrollWidth": 110,
+          "clientWidth": 110
+        }
+      ],
+      "rafMedianMs": 16,
+      "rafP95Ms": 18,
+      "rafMaxMs": 19,
+      "roomDisclaimer": "Room props are not earned gear"
+    },
+    {
+      "w": 393,
+      "ru": false,
+      "v": "small",
+      "rootFont": "16px",
+      "overflow": false,
+      "canvas": {
+        "x": 14,
+        "y": 198.4375,
+        "w": 365,
+        "h": 292,
+        "bottom": 490.4375
+      },
+      "image": {
+        "x": -81.59375,
+        "y": 198.4375,
+        "w": 556.1875,
+        "h": 292,
+        "bottom": 490.4375,
+        "naturalWidth": 1200,
+        "naturalHeight": 630,
+        "transferSize": null
+      },
+      "actor": {
+        "x": 165.421875,
+        "y": 324.015625,
+        "w": 98.65625,
+        "h": 102.1875,
+        "bottom": 426.203125
+      },
+      "actorLoadout": [
+        "{}",
+        "{}"
+      ],
+      "play": {
+        "x": 25.796875,
+        "y": 577.140625,
+        "w": 341.40625,
+        "h": 54,
+        "bottom": 631.140625
+      },
+      "nav": {
+        "x": 0,
+        "y": 792.859375,
+        "w": 393,
+        "h": 59.140625,
+        "bottom": 852
+      },
+      "controls": [
+        {
+          "label": "Racket",
+          "rect": {
+            "x": 145.390625,
+            "y": 300.625,
+            "w": 44,
+            "h": 44,
+            "bottom": 344.625
+          }
+        },
+        {
+          "label": "Train",
+          "rect": {
+            "x": 127.140625,
+            "y": 426,
+            "w": 44,
+            "h": 44,
+            "bottom": 470
+          }
+        },
+        {
+          "label": "Review desk",
+          "rect": {
+            "x": 265.84375,
+            "y": 338.59375,
+            "w": 44,
+            "h": 44,
+            "bottom": 382.59375
+          }
+        }
+      ],
+      "shortcuts": [
+        {
+          "text": "Train",
+          "rect": {
+            "x": 21,
+            "y": 651.9375,
+            "w": 111.65625,
+            "h": 44,
+            "bottom": 695.9375
+          },
+          "wordBreak": "normal",
+          "overflowWrap": "normal",
+          "scrollWidth": 110,
+          "clientWidth": 110
+        },
+        {
+          "text": "Gear",
+          "rect": {
+            "x": 140.65625,
+            "y": 651.9375,
+            "w": 111.671875,
+            "h": 44,
+            "bottom": 695.9375
+          },
+          "wordBreak": "normal",
+          "overflowWrap": "normal",
+          "scrollWidth": 110,
+          "clientWidth": 110
+        },
+        {
+          "text": "Review",
+          "rect": {
+            "x": 260.328125,
+            "y": 651.9375,
+            "w": 111.65625,
+            "h": 44,
+            "bottom": 695.9375
+          },
+          "wordBreak": "normal",
+          "overflowWrap": "normal",
+          "scrollWidth": 110,
+          "clientWidth": 110
+        }
+      ],
+      "rafMedianMs": 16,
+      "rafP95Ms": 18,
+      "rafMaxMs": 19,
+      "roomDisclaimer": "Room props are not earned gear"
+    },
+    {
+      "w": 393,
+      "ru": false,
+      "v": "large",
+      "rootFont": "16px",
+      "overflow": false,
+      "canvas": {
+        "x": 14,
+        "y": 198.4375,
+        "w": 365,
+        "h": 292,
+        "bottom": 490.4375
+      },
+      "image": {
+        "x": -81.59375,
+        "y": 198.4375,
+        "w": 556.1875,
+        "h": 292,
+        "bottom": 490.4375,
+        "naturalWidth": 1200,
+        "naturalHeight": 630,
+        "transferSize": null
+      },
+      "actor": {
+        "x": 154.1484375,
+        "y": 300.65625,
+        "w": 121.203125,
+        "h": 125.546875,
+        "bottom": 426.203125
+      },
+      "actorLoadout": [
+        "{}",
+        "{}"
+      ],
+      "play": {
+        "x": 25.796875,
+        "y": 577.140625,
+        "w": 341.40625,
+        "h": 54,
+        "bottom": 631.140625
+      },
+      "nav": {
+        "x": 0,
+        "y": 792.859375,
+        "w": 393,
+        "h": 59.140625,
+        "bottom": 852
+      },
+      "controls": [
+        {
+          "label": "Racket",
+          "rect": {
+            "x": 145.390625,
+            "y": 300.625,
+            "w": 44,
+            "h": 44,
+            "bottom": 344.625
+          }
+        },
+        {
+          "label": "Train",
+          "rect": {
+            "x": 127.140625,
+            "y": 426,
+            "w": 44,
+            "h": 44,
+            "bottom": 470
+          }
+        },
+        {
+          "label": "Review desk",
+          "rect": {
+            "x": 265.84375,
+            "y": 338.59375,
+            "w": 44,
+            "h": 44,
+            "bottom": 382.59375
+          }
+        }
+      ],
+      "shortcuts": [
+        {
+          "text": "Train",
+          "rect": {
+            "x": 21,
+            "y": 651.9375,
+            "w": 111.65625,
+            "h": 44,
+            "bottom": 695.9375
+          },
+          "wordBreak": "normal",
+          "overflowWrap": "normal",
+          "scrollWidth": 110,
+          "clientWidth": 110
+        },
+        {
+          "text": "Gear",
+          "rect": {
+            "x": 140.65625,
+            "y": 651.9375,
+            "w": 111.671875,
+            "h": 44,
+            "bottom": 695.9375
+          },
+          "wordBreak": "normal",
+          "overflowWrap": "normal",
+          "scrollWidth": 110,
+          "clientWidth": 110
+        },
+        {
+          "text": "Review",
+          "rect": {
+            "x": 260.328125,
+            "y": 651.9375,
+            "w": 111.65625,
+            "h": 44,
+            "bottom": 695.9375
+          },
+          "wordBreak": "normal",
+          "overflowWrap": "normal",
+          "scrollWidth": 110,
+          "clientWidth": 110
+        }
+      ],
+      "rafMedianMs": 16,
+      "rafP95Ms": 18,
+      "rafMaxMs": 19,
+      "roomDisclaimer": "Room props are not earned gear"
+    },
+    {
+      "w": 320,
+      "ru": true,
+      "v": "exact-pr68",
+      "rootFont": "24px",
+      "overflow": false,
+      "canvas": {
+        "x": 10,
+        "y": 411.0625,
+        "w": 300,
+        "h": 240,
+        "bottom": 651.0625
+      },
+      "image": {
+        "x": 10,
+        "y": 411.0625,
+        "w": 300,
+        "h": 240,
+        "bottom": 651.0625,
+        "naturalWidth": 440,
+        "naturalHeight": 352,
+        "transferSize": null
+      },
+      "actor": {
+        "x": 128.9296875,
+        "y": 516.671875,
+        "w": 74.140625,
+        "h": 76.796875,
+        "bottom": 593.46875
+      },
+      "actorLoadout": [
+        "{}",
+        "{}"
+      ],
+      "play": {
+        "x": 22.1875,
+        "y": 945.234375,
+        "w": 275.625,
+        "h": 134,
+        "bottom": 1079.234375
+      },
+      "nav": {
+        "x": 0,
+        "y": 738,
+        "w": 320,
+        "h": 114,
+        "bottom": 852
+      },
+      "controls": [
+        {
+          "label": "Ракетка",
+          "rect": {
+            "x": 19,
+            "y": 595.0625,
+            "w": 84.875,
+            "h": 44,
+            "bottom": 639.0625
+          }
+        },
+        {
+          "label": "Тренировка",
+          "rect": {
+            "x": 179.484375,
+            "y": 595.0625,
+            "w": 118.515625,
+            "h": 44,
+            "bottom": 639.0625
+          }
+        },
+        {
+          "label": "Видеоразбор",
+          "rect": {
+            "x": 173.203125,
+            "y": 456.65625,
+            "w": 130.796875,
+            "h": 44,
+            "bottom": 500.65625
+          }
+        }
+      ],
+      "shortcuts": [
+        {
+          "text": "Тренировка",
+          "rect": {
+            "x": 21,
+            "y": 664.0625,
+            "w": 133,
+            "h": 86,
+            "bottom": 750.0625
+          },
+          "wordBreak": "normal",
+          "overflowWrap": "anywhere",
+          "scrollWidth": 131,
+          "clientWidth": 131
+        },
+        {
+          "text": "Комплект",
+          "rect": {
+            "x": 166,
+            "y": 664.0625,
+            "w": 133,
+            "h": 86,
+            "bottom": 750.0625
+          },
+          "wordBreak": "normal",
+          "overflowWrap": "anywhere",
+          "scrollWidth": 131,
+          "clientWidth": 131
+        },
+        {
+          "text": "Разбор",
+          "rect": {
+            "x": 21,
+            "y": 762.0625,
+            "w": 133,
+            "h": 56,
+            "bottom": 818.0625
+          },
+          "wordBreak": "normal",
+          "overflowWrap": "anywhere",
+          "scrollWidth": 131,
+          "clientWidth": 131
+        }
+      ],
+      "rafMedianMs": 16,
+      "rafP95Ms": 18,
+      "rafMaxMs": 19,
+      "roomDisclaimer": null
+    },
+    {
+      "w": 320,
+      "ru": true,
+      "v": "control",
+      "rootFont": "24px",
+      "overflow": false,
+      "canvas": {
+        "x": 10,
+        "y": 255.3125,
+        "w": 300,
+        "h": 240,
+        "bottom": 495.3125
+      },
+      "image": {
+        "x": 10,
+        "y": 255.3125,
+        "w": 300,
+        "h": 240,
+        "bottom": 495.3125,
+        "naturalWidth": 440,
+        "naturalHeight": 352,
+        "transferSize": null
+      },
+      "actor": {
+        "x": 128.9296875,
+        "y": 360.921875,
+        "w": 74.140625,
+        "h": 76.796875,
+        "bottom": 437.71875
+      },
+      "actorLoadout": [
+        "{}",
+        "{}"
+      ],
+      "play": {
+        "x": 18.59375,
+        "y": 615.765625,
+        "w": 282.8125,
+        "h": 76.421875,
+        "bottom": 692.1875
+      },
+      "nav": {
+        "x": 0,
+        "y": 738,
+        "w": 320,
+        "h": 114,
+        "bottom": 852
+      },
+      "controls": [
+        {
+          "label": "Ракетка",
+          "rect": {
+            "x": 82,
+            "y": 329.703125,
+            "w": 44,
+            "h": 44,
+            "bottom": 373.703125
+          }
+        },
+        {
+          "label": "Тренировка",
+          "rect": {
+            "x": 197,
+            "y": 432.125,
+            "w": 44,
+            "h": 44,
+            "bottom": 476.125
+          }
+        },
+        {
+          "label": "Видеоразбор",
+          "rect": {
+            "x": 224,
+            "y": 360.90625,
+            "w": 44,
+            "h": 44,
+            "bottom": 404.90625
+          }
+        }
+      ],
+      "shortcuts": [
+        {
+          "text": "Тренинг",
+          "rect": {
+            "x": 16.1875,
+            "y": 708.96875,
+            "w": 93.203125,
+            "h": 44,
+            "bottom": 752.96875
+          },
+          "wordBreak": "normal",
+          "overflowWrap": "normal",
+          "scrollWidth": 91,
+          "clientWidth": 91
+        },
+        {
+          "text": "Экип.",
+          "rect": {
+            "x": 113.390625,
+            "y": 708.96875,
+            "w": 93.203125,
+            "h": 44,
+            "bottom": 752.96875
+          },
+          "wordBreak": "normal",
+          "overflowWrap": "normal",
+          "scrollWidth": 91,
+          "clientWidth": 91
+        },
+        {
+          "text": "Разбор",
+          "rect": {
+            "x": 210.59375,
+            "y": 708.96875,
+            "w": 93.21875,
+            "h": 44,
+            "bottom": 752.96875
+          },
+          "wordBreak": "normal",
+          "overflowWrap": "normal",
+          "scrollWidth": 91,
+          "clientWidth": 91
+        }
+      ],
+      "rafMedianMs": 16,
+      "rafP95Ms": 18,
+      "rafMaxMs": 19,
+      "roomDisclaimer": "Декор, не экипировка"
+    },
+    {
+      "w": 320,
+      "ru": true,
+      "v": "small",
+      "rootFont": "24px",
+      "overflow": false,
+      "canvas": {
+        "x": 10,
+        "y": 255.3125,
+        "w": 300,
+        "h": 240,
+        "bottom": 495.3125
+      },
+      "image": {
+        "x": -68.5703125,
+        "y": 255.3125,
+        "w": 457.140625,
+        "h": 240,
+        "bottom": 495.3125,
+        "naturalWidth": 1200,
+        "naturalHeight": 630,
+        "transferSize": null
+      },
+      "actor": {
+        "x": 134.453125,
+        "y": 358.515625,
+        "w": 81.09375,
+        "h": 84,
+        "bottom": 442.515625
+      },
+      "actorLoadout": [
+        "{}",
+        "{}"
+      ],
+      "play": {
+        "x": 18.59375,
+        "y": 615.765625,
+        "w": 282.8125,
+        "h": 76.421875,
+        "bottom": 692.1875
+      },
+      "nav": {
+        "x": 0,
+        "y": 738,
+        "w": 320,
+        "h": 114,
+        "bottom": 852
+      },
+      "controls": [
+        {
+          "label": "Ракетка",
+          "rect": {
+            "x": 118,
+            "y": 339.3125,
+            "w": 44,
+            "h": 44,
+            "bottom": 383.3125
+          }
+        },
+        {
+          "label": "Тренировка",
+          "rect": {
+            "x": 103,
+            "y": 434.515625,
+            "w": 44,
+            "h": 44,
+            "bottom": 478.515625
+          }
+        },
+        {
+          "label": "Видеоразбор",
+          "rect": {
+            "x": 217,
+            "y": 370.5,
+            "w": 44,
+            "h": 44,
+            "bottom": 414.5
+          }
+        }
+      ],
+      "shortcuts": [
+        {
+          "text": "Тренинг",
+          "rect": {
+            "x": 16.1875,
+            "y": 708.96875,
+            "w": 93.203125,
+            "h": 44,
+            "bottom": 752.96875
+          },
+          "wordBreak": "normal",
+          "overflowWrap": "normal",
+          "scrollWidth": 91,
+          "clientWidth": 91
+        },
+        {
+          "text": "Экип.",
+          "rect": {
+            "x": 113.390625,
+            "y": 708.96875,
+            "w": 93.203125,
+            "h": 44,
+            "bottom": 752.96875
+          },
+          "wordBreak": "normal",
+          "overflowWrap": "normal",
+          "scrollWidth": 91,
+          "clientWidth": 91
+        },
+        {
+          "text": "Разбор",
+          "rect": {
+            "x": 210.59375,
+            "y": 708.96875,
+            "w": 93.21875,
+            "h": 44,
+            "bottom": 752.96875
+          },
+          "wordBreak": "normal",
+          "overflowWrap": "normal",
+          "scrollWidth": 91,
+          "clientWidth": 91
+        }
+      ],
+      "rafMedianMs": 16,
+      "rafP95Ms": 18,
+      "rafMaxMs": 19,
+      "roomDisclaimer": "Декор, не экипировка"
+    },
+    {
+      "w": 320,
+      "ru": true,
+      "v": "large",
+      "rootFont": "24px",
+      "overflow": false,
+      "canvas": {
+        "x": 10,
+        "y": 255.3125,
+        "w": 300,
+        "h": 240,
+        "bottom": 495.3125
+      },
+      "image": {
+        "x": -68.5703125,
+        "y": 255.3125,
+        "w": 457.140625,
+        "h": 240,
+        "bottom": 495.3125,
+        "naturalWidth": 1200,
+        "naturalHeight": 630,
+        "transferSize": null
+      },
+      "actor": {
+        "x": 125.1875,
+        "y": 339.328125,
+        "w": 99.625,
+        "h": 103.1875,
+        "bottom": 442.515625
+      },
+      "actorLoadout": [
+        "{}",
+        "{}"
+      ],
+      "play": {
+        "x": 18.59375,
+        "y": 615.765625,
+        "w": 282.8125,
+        "h": 76.421875,
+        "bottom": 692.1875
+      },
+      "nav": {
+        "x": 0,
+        "y": 738,
+        "w": 320,
+        "h": 114,
+        "bottom": 852
+      },
+      "controls": [
+        {
+          "label": "Ракетка",
+          "rect": {
+            "x": 118,
+            "y": 339.3125,
+            "w": 44,
+            "h": 44,
+            "bottom": 383.3125
+          }
+        },
+        {
+          "label": "Тренировка",
+          "rect": {
+            "x": 103,
+            "y": 434.515625,
+            "w": 44,
+            "h": 44,
+            "bottom": 478.515625
+          }
+        },
+        {
+          "label": "Видеоразбор",
+          "rect": {
+            "x": 217,
+            "y": 370.5,
+            "w": 44,
+            "h": 44,
+            "bottom": 414.5
+          }
+        }
+      ],
+      "shortcuts": [
+        {
+          "text": "Тренинг",
+          "rect": {
+            "x": 16.1875,
+            "y": 708.96875,
+            "w": 93.203125,
+            "h": 44,
+            "bottom": 752.96875
+          },
+          "wordBreak": "normal",
+          "overflowWrap": "normal",
+          "scrollWidth": 91,
+          "clientWidth": 91
+        },
+        {
+          "text": "Экип.",
+          "rect": {
+            "x": 113.390625,
+            "y": 708.96875,
+            "w": 93.203125,
+            "h": 44,
+            "bottom": 752.96875
+          },
+          "wordBreak": "normal",
+          "overflowWrap": "normal",
+          "scrollWidth": 91,
+          "clientWidth": 91
+        },
+        {
+          "text": "Разбор",
+          "rect": {
+            "x": 210.59375,
+            "y": 708.96875,
+            "w": 93.21875,
+            "h": 44,
+            "bottom": 752.96875
+          },
+          "wordBreak": "normal",
+          "overflowWrap": "normal",
+          "scrollWidth": 91,
+          "clientWidth": 91
+        }
+      ],
+      "rafMedianMs": 16,
+      "rafP95Ms": 18,
+      "rafMaxMs": 19,
+      "roomDisclaimer": "Декор, не экипировка"
+    }
+  ],
+  "cases": [
+    {
+      "id": "control-en",
+      "actions": [
+        {
+          "label": "start first set",
+          "tMs": 699
+        },
+        {
+          "label": "see result",
+          "tMs": 1215
+        }
+      ],
+      "shots": [
+        {
+          "name": "home",
+          "overflow": false,
+          "width": 393,
+          "rootFont": "16px",
+          "scrollHeight": 852
+        },
+        {
+          "name": "match",
+          "overflow": false,
+          "width": 393,
+          "rootFont": "16px",
+          "scrollHeight": 852
+        },
+        {
+          "name": "result",
+          "overflow": false,
+          "width": 393,
+          "rootFont": "16px",
+          "scrollHeight": 852
+        },
+        {
+          "name": "reward-visible",
+          "overflow": false,
+          "width": 393,
+          "rootFont": "16px",
+          "scrollHeight": 852
+        },
+        {
+          "name": "next-cta",
+          "overflow": false,
+          "width": 393,
+          "rootFont": "16px",
+          "scrollHeight": 852
+        }
+      ],
+      "contrast": [
+        {
+          "label": "next-cta",
+          "background": "rgb(239, 179, 94)",
+          "colors": [
+            {
+              "text": "Play next eligible set",
+              "color": "rgb(32, 26, 22)",
+              "ratio": 9.24000505772775
+            },
+            {
+              "text": "Nora & Sam",
+              "color": "rgb(32, 26, 22)",
+              "ratio": 9.24000505772775
+            }
+          ],
+          "width": 330.21875,
+          "height": 54.5
+        }
+      ],
+      "receipt": {
+        "cash": 2000,
+        "xp": 24,
+        "score": {
+          "setsWonPlayer": 1,
+          "setsWonOpponent": 0,
+          "gamesPlayer": 5,
+          "gamesOpponent": 3,
+          "pointDisplayPlayer": "0",
+          "pointDisplayOpponent": "0",
+          "isTieBreak": false,
+          "servingPair": "player_pair"
+        },
+        "points": 48,
+        "archive": {
+          "version": 1,
+          "mode": "sport-stable",
+          "revision": 1,
+          "ppHalf": 6,
+          "carryHalf": 1,
+          "eligibility": "1",
+          "eligibleSets": 1,
+          "cases": [
+            {
+              "kind": "earned",
+              "milestone": "milestone:first-win",
+              "tier": 1,
+              "seq": 1,
+              "draws": [
+                {
+                  "id": "1:shorts:common",
+                  "duplicate": false
+                }
+              ],
+              "ppHalf": 6,
+              "cashCents": 0
+            }
+          ],
+          "owned": [
+            "1:shorts:common"
+          ],
+          "equipped": {},
+          "dry": {
+            "1": 0
+          },
+          "focus": {}
+        },
+        "localWins": 1
+      },
+      "final": {
+        "cash": 20500,
+        "xp": 44,
+        "axes": {
+          "power": 4,
+          "agility": 6,
+          "control": 5
+        },
+        "matchSeq": 1,
+        "nextDraftSeq": null,
+        "nextDraftArchiveLoadout": null,
+        "archive": {
+          "version": 1,
+          "mode": "sport-stable",
+          "revision": 1,
+          "ppHalf": 6,
+          "carryHalf": 1,
+          "eligibility": "1",
+          "eligibleSets": 1,
+          "cases": [
+            {
+              "kind": "earned",
+              "milestone": "milestone:first-win",
+              "tier": 1,
+              "seq": 1,
+              "draws": [
+                {
+                  "id": "1:shorts:common",
+                  "duplicate": false
+                }
+              ],
+              "ppHalf": 6,
+              "cashCents": 0
+            }
+          ],
+          "owned": [
+            "1:shorts:common"
+          ],
+          "equipped": {},
+          "dry": {
+            "1": 0
+          },
+          "focus": {}
+        }
+      }
+    },
+    {
+      "id": "control-ru",
+      "actions": [
+        {
+          "label": "start first set",
+          "tMs": 1119
+        },
+        {
+          "label": "see result",
+          "tMs": 1370
+        }
+      ],
+      "shots": [
+        {
+          "name": "home",
+          "overflow": false,
+          "width": 320,
+          "rootFont": "24px",
+          "scrollHeight": 852
+        },
+        {
+          "name": "match",
+          "overflow": false,
+          "width": 320,
+          "rootFont": "24px",
+          "scrollHeight": 852
+        },
+        {
+          "name": "result",
+          "overflow": false,
+          "width": 320,
+          "rootFont": "24px",
+          "scrollHeight": 852
+        },
+        {
+          "name": "reward-visible",
+          "overflow": false,
+          "width": 320,
+          "rootFont": "24px",
+          "scrollHeight": 852
+        },
+        {
+          "name": "next-cta",
+          "overflow": false,
+          "width": 320,
+          "rootFont": "24px",
+          "scrollHeight": 852
+        }
+      ],
+      "contrast": [
+        {
+          "label": "next-cta",
+          "background": "rgb(239, 179, 94)",
+          "colors": [
+            {
+              "text": "Сыграть следующий доступный сет",
+              "color": "rgb(32, 26, 22)",
+              "ratio": 9.24000505772775
+            },
+            {
+              "text": "Nora & Sam",
+              "color": "rgb(32, 26, 22)",
+              "ratio": 9.24000505772775
+            }
+          ],
+          "width": 274.40625,
+          "height": 96.5
+        }
+      ],
+      "receipt": {
+        "cash": 2000,
+        "xp": 24,
+        "score": {
+          "setsWonPlayer": 1,
+          "setsWonOpponent": 0,
+          "gamesPlayer": 5,
+          "gamesOpponent": 3,
+          "pointDisplayPlayer": "0",
+          "pointDisplayOpponent": "0",
+          "isTieBreak": false,
+          "servingPair": "player_pair"
+        },
+        "points": 48,
+        "archive": {
+          "version": 1,
+          "mode": "sport-stable",
+          "revision": 1,
+          "ppHalf": 6,
+          "carryHalf": 1,
+          "eligibility": "1",
+          "eligibleSets": 1,
+          "cases": [
+            {
+              "kind": "earned",
+              "milestone": "milestone:first-win",
+              "tier": 1,
+              "seq": 1,
+              "draws": [
+                {
+                  "id": "1:shorts:common",
+                  "duplicate": false
+                }
+              ],
+              "ppHalf": 6,
+              "cashCents": 0
+            }
+          ],
+          "owned": [
+            "1:shorts:common"
+          ],
+          "equipped": {},
+          "dry": {
+            "1": 0
+          },
+          "focus": {}
+        },
+        "localWins": 1
+      },
+      "final": {
+        "cash": 20500,
+        "xp": 44,
+        "axes": {
+          "power": 4,
+          "agility": 6,
+          "control": 5
+        },
+        "matchSeq": 1,
+        "nextDraftSeq": null,
+        "nextDraftArchiveLoadout": null,
+        "archive": {
+          "version": 1,
+          "mode": "sport-stable",
+          "revision": 1,
+          "ppHalf": 6,
+          "carryHalf": 1,
+          "eligibility": "1",
+          "eligibleSets": 1,
+          "cases": [
+            {
+              "kind": "earned",
+              "milestone": "milestone:first-win",
+              "tier": 1,
+              "seq": 1,
+              "draws": [
+                {
+                  "id": "1:shorts:common",
+                  "duplicate": false
+                }
+              ],
+              "ppHalf": 6,
+              "cashCents": 0
+            }
+          ],
+          "owned": [
+            "1:shorts:common"
+          ],
+          "equipped": {},
+          "dry": {
+            "1": 0
+          },
+          "focus": {}
+        }
+      }
+    },
+    {
+      "id": "slice-equip-en",
+      "actions": [
+        {
+          "label": "start first set",
+          "tMs": 1131
+        },
+        {
+          "label": "see result",
+          "tMs": 7426
+        },
+        {
+          "label": "equip earned shorts",
+          "tMs": 10042
+        },
+        {
+          "label": "optional development",
+          "tMs": 10394
+        },
+        {
+          "label": "power +1",
+          "tMs": 10623
+        },
+        {
+          "label": "access athlete",
+          "tMs": 11727
+        },
+        {
+          "label": "access career",
+          "tMs": 11944
+        },
+        {
+          "label": "athlete sections",
+          "tMs": 12157
+        },
+        {
+          "label": "access gear",
+          "tMs": 12191
+        },
+        {
+          "label": "inspect equipped shorts",
+          "tMs": 12874
+        },
+        {
+          "label": "access collection",
+          "tMs": 13172
+        },
+        {
+          "label": "access talents",
+          "tMs": 13615
+        },
+        {
+          "label": "access partner",
+          "tMs": 13840
+        },
+        {
+          "label": "shop",
+          "tMs": 14060
+        },
+        {
+          "label": "home",
+          "tMs": 14276
+        },
+        {
+          "label": "next set",
+          "tMs": 14311
+        }
+      ],
+      "shots": [
+        {
+          "name": "home",
+          "overflow": false,
+          "width": 393,
+          "rootFont": "16px",
+          "scrollHeight": 852
+        },
+        {
+          "name": "match",
+          "overflow": false,
+          "width": 393,
+          "rootFont": "16px",
+          "scrollHeight": 852
+        },
+        {
+          "name": "result",
+          "overflow": false,
+          "width": 393,
+          "rootFont": "16px",
+          "scrollHeight": 852
+        },
+        {
+          "name": "reward-visible",
+          "overflow": false,
+          "width": 393,
+          "rootFont": "16px",
+          "scrollHeight": 852
+        },
+        {
+          "name": "equip-cta",
+          "overflow": false,
+          "width": 393,
+          "rootFont": "16px",
+          "scrollHeight": 852
+        },
+        {
+          "name": "next-cta",
+          "overflow": false,
+          "width": 393,
+          "rootFont": "16px",
+          "scrollHeight": 852
+        },
+        {
+          "name": "equipped",
+          "overflow": false,
+          "width": 393,
+          "rootFont": "16px",
+          "scrollHeight": 852
+        },
+        {
+          "name": "stats-before",
+          "overflow": false,
+          "width": 393,
+          "rootFont": "16px",
+          "scrollHeight": 852
+        },
+        {
+          "name": "stats-after",
+          "overflow": false,
+          "width": 393,
+          "rootFont": "16px",
+          "scrollHeight": 852
+        },
+        {
+          "name": "reload",
+          "overflow": false,
+          "width": 393,
+          "rootFont": "16px",
+          "scrollHeight": 852
+        },
+        {
+          "name": "progressed-home",
+          "overflow": false,
+          "width": 393,
+          "rootFont": "16px",
+          "scrollHeight": 852
+        },
+        {
+          "name": "athlete",
+          "overflow": false,
+          "width": 393,
+          "rootFont": "16px",
+          "scrollHeight": 852
+        },
+        {
+          "name": "career",
+          "overflow": false,
+          "width": 393,
+          "rootFont": "16px",
+          "scrollHeight": 852
+        },
+        {
+          "name": "gear",
+          "overflow": false,
+          "width": 393,
+          "rootFont": "16px",
+          "scrollHeight": 852
+        },
+        {
+          "name": "selected-gear",
+          "overflow": false,
+          "width": 393,
+          "rootFont": "16px",
+          "scrollHeight": 852
+        },
+        {
+          "name": "gear-shorts",
+          "overflow": false,
+          "width": 393,
+          "rootFont": "16px",
+          "scrollHeight": 852
+        },
+        {
+          "name": "collection",
+          "overflow": false,
+          "width": 393,
+          "rootFont": "16px",
+          "scrollHeight": 852
+        },
+        {
+          "name": "collection-shorts",
+          "overflow": false,
+          "width": 393,
+          "rootFont": "16px",
+          "scrollHeight": 852
+        },
+        {
+          "name": "talents",
+          "overflow": false,
+          "width": 393,
+          "rootFont": "16px",
+          "scrollHeight": 852
+        },
+        {
+          "name": "partner",
+          "overflow": false,
+          "width": 393,
+          "rootFont": "16px",
+          "scrollHeight": 852
+        },
+        {
+          "name": "shop",
+          "overflow": false,
+          "width": 393,
+          "rootFont": "16px",
+          "scrollHeight": 852
+        },
+        {
+          "name": "next-match",
+          "overflow": false,
+          "width": 393,
+          "rootFont": "16px",
+          "scrollHeight": 852
+        }
+      ],
+      "contrast": [
+        {
+          "label": "equip-cta",
+          "background": "rgb(239, 179, 94)",
+          "colors": [
+            {
+              "text": "Equip",
+              "color": "rgb(32, 26, 22)",
+              "ratio": 9.24000505772775
+            }
+          ],
+          "width": 148.109375,
+          "height": 44
+        },
+        {
+          "label": "next-cta",
+          "background": "rgb(239, 179, 94)",
+          "colors": [
+            {
+              "text": "Play next eligible set",
+              "color": "rgb(32, 26, 22)",
+              "ratio": 9.24000505772775
+            },
+            {
+              "text": "Nora & Sam",
+              "color": "rgb(32, 26, 22)",
+              "ratio": 9.24000505772775
+            }
+          ],
+          "width": 330.21875,
+          "height": 54.5
+        },
+        {
+          "label": "selected-gear",
+          "background": "rgb(60, 75, 81)",
+          "colors": [
+            {
+              "text": "Gear",
+              "color": "rgb(168, 227, 210)",
+              "ratio": 6.292984547289948
+            }
+          ],
+          "width": 86.25,
+          "height": 44
+        }
+      ],
+      "receipt": {
+        "cash": 2000,
+        "xp": 24,
+        "score": {
+          "setsWonPlayer": 1,
+          "setsWonOpponent": 0,
+          "gamesPlayer": 5,
+          "gamesOpponent": 3,
+          "pointDisplayPlayer": "0",
+          "pointDisplayOpponent": "0",
+          "isTieBreak": false,
+          "servingPair": "player_pair"
+        },
+        "points": 48,
+        "archive": {
+          "version": 1,
+          "mode": "sport-stable",
+          "revision": 1,
+          "ppHalf": 6,
+          "carryHalf": 1,
+          "eligibility": "1",
+          "eligibleSets": 1,
+          "cases": [
+            {
+              "kind": "earned",
+              "milestone": "milestone:first-win",
+              "tier": 1,
+              "seq": 1,
+              "draws": [
+                {
+                  "id": "1:shorts:common",
+                  "duplicate": false
+                }
+              ],
+              "ppHalf": 6,
+              "cashCents": 0
+            }
+          ],
+          "owned": [
+            "1:shorts:common"
+          ],
+          "equipped": {},
+          "dry": {
+            "1": 0
+          },
+          "focus": {}
+        },
+        "localWins": 1
+      },
+      "final": {
+        "cash": 20500,
+        "xp": 14,
+        "axes": {
+          "power": 5,
+          "agility": 6,
+          "control": 5
+        },
+        "matchSeq": 1,
+        "nextDraftSeq": 2,
+        "nextDraftArchiveLoadout": {
+          "shorts": "1:shorts:common"
+        },
+        "archive": {
+          "version": 1,
+          "mode": "sport-stable",
+          "revision": 2,
+          "ppHalf": 6,
+          "carryHalf": 1,
+          "eligibility": "1",
+          "eligibleSets": 1,
+          "cases": [
+            {
+              "kind": "earned",
+              "milestone": "milestone:first-win",
+              "tier": 1,
+              "seq": 1,
+              "draws": [
+                {
+                  "id": "1:shorts:common",
+                  "duplicate": false
+                }
+              ],
+              "ppHalf": 6,
+              "cashCents": 0
+            }
+          ],
+          "owned": [
+            "1:shorts:common"
+          ],
+          "equipped": {
+            "shorts": "1:shorts:common"
+          },
+          "dry": {
+            "1": 0
+          },
+          "focus": {}
+        }
+      }
+    },
+    {
+      "id": "slice-keep-en",
+      "actions": [
+        {
+          "label": "start first set",
+          "tMs": 1101
+        },
+        {
+          "label": "see result",
+          "tMs": 1374
+        },
+        {
+          "label": "keep current",
+          "tMs": 2973
+        },
+        {
+          "label": "replay settled set",
+          "tMs": 3011
+        },
+        {
+          "label": "review replay result",
+          "tMs": 3043
+        },
+        {
+          "label": "next eligible set",
+          "tMs": 3271
+        }
+      ],
+      "shots": [
+        {
+          "name": "home",
+          "overflow": false,
+          "width": 393,
+          "rootFont": "16px",
+          "scrollHeight": 852
+        },
+        {
+          "name": "match",
+          "overflow": false,
+          "width": 393,
+          "rootFont": "16px",
+          "scrollHeight": 852
+        },
+        {
+          "name": "result",
+          "overflow": false,
+          "width": 393,
+          "rootFont": "16px",
+          "scrollHeight": 852
+        },
+        {
+          "name": "reward-visible",
+          "overflow": false,
+          "width": 393,
+          "rootFont": "16px",
+          "scrollHeight": 852
+        },
+        {
+          "name": "equip-cta",
+          "overflow": false,
+          "width": 393,
+          "rootFont": "16px",
+          "scrollHeight": 852
+        },
+        {
+          "name": "next-cta",
+          "overflow": false,
+          "width": 393,
+          "rootFont": "16px",
+          "scrollHeight": 852
+        },
+        {
+          "name": "replay-no-reward",
+          "overflow": false,
+          "width": 393,
+          "rootFont": "16px",
+          "scrollHeight": 852
+        },
+        {
+          "name": "next-match",
+          "overflow": false,
+          "width": 393,
+          "rootFont": "16px",
+          "scrollHeight": 852
+        }
+      ],
+      "contrast": [
+        {
+          "label": "equip-cta",
+          "background": "rgb(239, 179, 94)",
+          "colors": [
+            {
+              "text": "Equip",
+              "color": "rgb(32, 26, 22)",
+              "ratio": 9.24000505772775
+            }
+          ],
+          "width": 148.109375,
+          "height": 44
+        },
+        {
+          "label": "next-cta",
+          "background": "rgb(239, 179, 94)",
+          "colors": [
+            {
+              "text": "Play next eligible set",
+              "color": "rgb(32, 26, 22)",
+              "ratio": 9.24000505772775
+            },
+            {
+              "text": "Nora & Sam",
+              "color": "rgb(32, 26, 22)",
+              "ratio": 9.24000505772775
+            }
+          ],
+          "width": 330.21875,
+          "height": 54.5
+        }
+      ],
+      "receipt": {
+        "cash": 2000,
+        "xp": 24,
+        "score": {
+          "setsWonPlayer": 1,
+          "setsWonOpponent": 0,
+          "gamesPlayer": 5,
+          "gamesOpponent": 3,
+          "pointDisplayPlayer": "0",
+          "pointDisplayOpponent": "0",
+          "isTieBreak": false,
+          "servingPair": "player_pair"
+        },
+        "points": 48,
+        "archive": {
+          "version": 1,
+          "mode": "sport-stable",
+          "revision": 1,
+          "ppHalf": 6,
+          "carryHalf": 1,
+          "eligibility": "1",
+          "eligibleSets": 1,
+          "cases": [
+            {
+              "kind": "earned",
+              "milestone": "milestone:first-win",
+              "tier": 1,
+              "seq": 1,
+              "draws": [
+                {
+                  "id": "1:shorts:common",
+                  "duplicate": false
+                }
+              ],
+              "ppHalf": 6,
+              "cashCents": 0
+            }
+          ],
+          "owned": [
+            "1:shorts:common"
+          ],
+          "equipped": {},
+          "dry": {
+            "1": 0
+          },
+          "focus": {}
+        },
+        "localWins": 1
+      },
+      "final": {
+        "cash": 20500,
+        "xp": 44,
+        "axes": {
+          "power": 4,
+          "agility": 6,
+          "control": 5
+        },
+        "matchSeq": 1,
+        "nextDraftSeq": 2,
+        "nextDraftArchiveLoadout": {},
+        "archive": {
+          "version": 1,
+          "mode": "sport-stable",
+          "revision": 1,
+          "ppHalf": 6,
+          "carryHalf": 1,
+          "eligibility": "1",
+          "eligibleSets": 1,
+          "cases": [
+            {
+              "kind": "earned",
+              "milestone": "milestone:first-win",
+              "tier": 1,
+              "seq": 1,
+              "draws": [
+                {
+                  "id": "1:shorts:common",
+                  "duplicate": false
+                }
+              ],
+              "ppHalf": 6,
+              "cashCents": 0
+            }
+          ],
+          "owned": [
+            "1:shorts:common"
+          ],
+          "equipped": {},
+          "dry": {
+            "1": 0
+          },
+          "focus": {}
+        }
+      }
+    },
+    {
+      "id": "slice-direct-en",
+      "actions": [
+        {
+          "label": "start first set",
+          "tMs": 1150
+        },
+        {
+          "label": "see result",
+          "tMs": 1435
+        },
+        {
+          "label": "next eligible set",
+          "tMs": 3033
+        }
+      ],
+      "shots": [
+        {
+          "name": "home",
+          "overflow": false,
+          "width": 393,
+          "rootFont": "16px",
+          "scrollHeight": 852
+        },
+        {
+          "name": "match",
+          "overflow": false,
+          "width": 393,
+          "rootFont": "16px",
+          "scrollHeight": 852
+        },
+        {
+          "name": "result",
+          "overflow": false,
+          "width": 393,
+          "rootFont": "16px",
+          "scrollHeight": 852
+        },
+        {
+          "name": "reward-visible",
+          "overflow": false,
+          "width": 393,
+          "rootFont": "16px",
+          "scrollHeight": 852
+        },
+        {
+          "name": "equip-cta",
+          "overflow": false,
+          "width": 393,
+          "rootFont": "16px",
+          "scrollHeight": 852
+        },
+        {
+          "name": "next-cta",
+          "overflow": false,
+          "width": 393,
+          "rootFont": "16px",
+          "scrollHeight": 852
+        },
+        {
+          "name": "next-match",
+          "overflow": false,
+          "width": 393,
+          "rootFont": "16px",
+          "scrollHeight": 852
+        }
+      ],
+      "contrast": [
+        {
+          "label": "equip-cta",
+          "background": "rgb(239, 179, 94)",
+          "colors": [
+            {
+              "text": "Equip",
+              "color": "rgb(32, 26, 22)",
+              "ratio": 9.24000505772775
+            }
+          ],
+          "width": 148.109375,
+          "height": 44
+        },
+        {
+          "label": "next-cta",
+          "background": "rgb(239, 179, 94)",
+          "colors": [
+            {
+              "text": "Play next eligible set",
+              "color": "rgb(32, 26, 22)",
+              "ratio": 9.24000505772775
+            },
+            {
+              "text": "Nora & Sam",
+              "color": "rgb(32, 26, 22)",
+              "ratio": 9.24000505772775
+            }
+          ],
+          "width": 330.21875,
+          "height": 54.5
+        }
+      ],
+      "receipt": {
+        "cash": 2000,
+        "xp": 24,
+        "score": {
+          "setsWonPlayer": 1,
+          "setsWonOpponent": 0,
+          "gamesPlayer": 5,
+          "gamesOpponent": 3,
+          "pointDisplayPlayer": "0",
+          "pointDisplayOpponent": "0",
+          "isTieBreak": false,
+          "servingPair": "player_pair"
+        },
+        "points": 48,
+        "archive": {
+          "version": 1,
+          "mode": "sport-stable",
+          "revision": 1,
+          "ppHalf": 6,
+          "carryHalf": 1,
+          "eligibility": "1",
+          "eligibleSets": 1,
+          "cases": [
+            {
+              "kind": "earned",
+              "milestone": "milestone:first-win",
+              "tier": 1,
+              "seq": 1,
+              "draws": [
+                {
+                  "id": "1:shorts:common",
+                  "duplicate": false
+                }
+              ],
+              "ppHalf": 6,
+              "cashCents": 0
+            }
+          ],
+          "owned": [
+            "1:shorts:common"
+          ],
+          "equipped": {},
+          "dry": {
+            "1": 0
+          },
+          "focus": {}
+        },
+        "localWins": 1
+      },
+      "final": {
+        "cash": 20500,
+        "xp": 44,
+        "axes": {
+          "power": 4,
+          "agility": 6,
+          "control": 5
+        },
+        "matchSeq": 1,
+        "nextDraftSeq": 2,
+        "nextDraftArchiveLoadout": {},
+        "archive": {
+          "version": 1,
+          "mode": "sport-stable",
+          "revision": 1,
+          "ppHalf": 6,
+          "carryHalf": 1,
+          "eligibility": "1",
+          "eligibleSets": 1,
+          "cases": [
+            {
+              "kind": "earned",
+              "milestone": "milestone:first-win",
+              "tier": 1,
+              "seq": 1,
+              "draws": [
+                {
+                  "id": "1:shorts:common",
+                  "duplicate": false
+                }
+              ],
+              "ppHalf": 6,
+              "cashCents": 0
+            }
+          ],
+          "owned": [
+            "1:shorts:common"
+          ],
+          "equipped": {},
+          "dry": {
+            "1": 0
+          },
+          "focus": {}
+        }
+      }
+    },
+    {
+      "id": "slice-equip-ru",
+      "actions": [
+        {
+          "label": "room racket",
+          "tMs": 1569
+        },
+        {
+          "label": "return Home",
+          "tMs": 1598
+        },
+        {
+          "label": "room review",
+          "tMs": 2139
+        },
+        {
+          "label": "room training",
+          "tMs": 2816
+        },
+        {
+          "label": "start first set",
+          "tMs": 3075
+        },
+        {
+          "label": "see result",
+          "tMs": 3313
+        },
+        {
+          "label": "equip earned shorts",
+          "tMs": 4896
+        },
+        {
+          "label": "optional development",
+          "tMs": 5214
+        },
+        {
+          "label": "power +1",
+          "tMs": 5444
+        },
+        {
+          "label": "access athlete",
+          "tMs": 6564
+        },
+        {
+          "label": "access career",
+          "tMs": 6786
+        },
+        {
+          "label": "athlete sections",
+          "tMs": 6998
+        },
+        {
+          "label": "access gear",
+          "tMs": 7032
+        },
+        {
+          "label": "inspect equipped shorts",
+          "tMs": 7730
+        },
+        {
+          "label": "access collection",
+          "tMs": 8000
+        },
+        {
+          "label": "access talents",
+          "tMs": 8433
+        },
+        {
+          "label": "access partner",
+          "tMs": 8663
+        },
+        {
+          "label": "shop",
+          "tMs": 8863
+        },
+        {
+          "label": "home",
+          "tMs": 9098
+        },
+        {
+          "label": "next set",
+          "tMs": 9169
+        }
+      ],
+      "shots": [
+        {
+          "name": "home",
+          "overflow": false,
+          "width": 320,
+          "rootFont": "24px",
+          "scrollHeight": 852
+        },
+        {
+          "name": "living-home-kit-anchor",
+          "overflow": false,
+          "width": 320,
+          "rootFont": "24px",
+          "scrollHeight": 852
+        },
+        {
+          "name": "living-home-desk-anchor",
+          "overflow": false,
+          "width": 320,
+          "rootFont": "24px",
+          "scrollHeight": 852
+        },
+        {
+          "name": "desk-access",
+          "overflow": false,
+          "width": 320,
+          "rootFont": "24px",
+          "scrollHeight": 1385
+        },
+        {
+          "name": "v10c-train-anchor",
+          "overflow": false,
+          "width": 320,
+          "rootFont": "24px",
+          "scrollHeight": 1385
+        },
+        {
+          "name": "train-access",
+          "overflow": false,
+          "width": 320,
+          "rootFont": "24px",
+          "scrollHeight": 2414
+        },
+        {
+          "name": "match",
+          "overflow": false,
+          "width": 320,
+          "rootFont": "24px",
+          "scrollHeight": 852
+        },
+        {
+          "name": "result",
+          "overflow": false,
+          "width": 320,
+          "rootFont": "24px",
+          "scrollHeight": 852
+        },
+        {
+          "name": "reward-visible",
+          "overflow": false,
+          "width": 320,
+          "rootFont": "24px",
+          "scrollHeight": 852
+        },
+        {
+          "name": "equip-cta",
+          "overflow": false,
+          "width": 320,
+          "rootFont": "24px",
+          "scrollHeight": 852
+        },
+        {
+          "name": "next-cta",
+          "overflow": false,
+          "width": 320,
+          "rootFont": "24px",
+          "scrollHeight": 852
+        },
+        {
+          "name": "equipped",
+          "overflow": false,
+          "width": 320,
+          "rootFont": "24px",
+          "scrollHeight": 852
+        },
+        {
+          "name": "stats-before",
+          "overflow": false,
+          "width": 320,
+          "rootFont": "24px",
+          "scrollHeight": 1253
+        },
+        {
+          "name": "stats-after",
+          "overflow": false,
+          "width": 320,
+          "rootFont": "24px",
+          "scrollHeight": 1325
+        },
+        {
+          "name": "reload",
+          "overflow": false,
+          "width": 320,
+          "rootFont": "24px",
+          "scrollHeight": 852
+        },
+        {
+          "name": "progressed-home",
+          "overflow": false,
+          "width": 320,
+          "rootFont": "24px",
+          "scrollHeight": 852
+        },
+        {
+          "name": "athlete",
+          "overflow": false,
+          "width": 320,
+          "rootFont": "24px",
+          "scrollHeight": 1253
+        },
+        {
+          "name": "career",
+          "overflow": false,
+          "width": 320,
+          "rootFont": "24px",
+          "scrollHeight": 852
+        },
+        {
+          "name": "gear",
+          "overflow": false,
+          "width": 320,
+          "rootFont": "24px",
+          "scrollHeight": 852
+        },
+        {
+          "name": "selected-gear",
+          "overflow": false,
+          "width": 320,
+          "rootFont": "24px",
+          "scrollHeight": 852
+        },
+        {
+          "name": "gear-shorts",
+          "overflow": false,
+          "width": 320,
+          "rootFont": "24px",
+          "scrollHeight": 852
+        },
+        {
+          "name": "collection",
+          "overflow": false,
+          "width": 320,
+          "rootFont": "24px",
+          "scrollHeight": 1073
+        },
+        {
+          "name": "collection-shorts",
+          "overflow": false,
+          "width": 320,
+          "rootFont": "24px",
+          "scrollHeight": 1073
+        },
+        {
+          "name": "talents",
+          "overflow": false,
+          "width": 320,
+          "rootFont": "24px",
+          "scrollHeight": 852
+        },
+        {
+          "name": "partner",
+          "overflow": false,
+          "width": 320,
+          "rootFont": "24px",
+          "scrollHeight": 852
+        },
+        {
+          "name": "shop",
+          "overflow": false,
+          "width": 320,
+          "rootFont": "24px",
+          "scrollHeight": 852
+        },
+        {
+          "name": "next-match",
+          "overflow": false,
+          "width": 320,
+          "rootFont": "24px",
+          "scrollHeight": 852
+        }
+      ],
+      "contrast": [
+        {
+          "label": "living-home-kit-anchor",
+          "background": "rgb(32, 59, 56)",
+          "colors": [
+            {
+              "text": "Ракетка",
+              "color": "rgb(245, 239, 224)",
+              "ratio": 10.495612968449157
+            }
+          ],
+          "width": 44,
+          "height": 44
+        },
+        {
+          "label": "living-home-desk-anchor",
+          "background": "rgb(32, 59, 56)",
+          "colors": [
+            {
+              "text": "Видеоразбор",
+              "color": "rgb(245, 239, 224)",
+              "ratio": 10.495612968449157
+            }
+          ],
+          "width": 44,
+          "height": 44
+        },
+        {
+          "label": "v10c-train-anchor",
+          "background": "rgb(32, 59, 56)",
+          "colors": [
+            {
+              "text": "Тренировка",
+              "color": "rgb(245, 239, 224)",
+              "ratio": 10.495612968449157
+            }
+          ],
+          "width": 44,
+          "height": 44
+        },
+        {
+          "label": "equip-cta",
+          "background": "rgb(239, 179, 94)",
+          "colors": [
+            {
+              "text": "Экипировать",
+              "color": "rgb(32, 26, 22)",
+              "ratio": 9.24000505772775
+            }
+          ],
+          "width": 236.40625,
+          "height": 57.1875
+        },
+        {
+          "label": "next-cta",
+          "background": "rgb(239, 179, 94)",
+          "colors": [
+            {
+              "text": "Сыграть следующий доступный сет",
+              "color": "rgb(32, 26, 22)",
+              "ratio": 9.24000505772775
+            },
+            {
+              "text": "Nora & Sam",
+              "color": "rgb(32, 26, 22)",
+              "ratio": 9.24000505772775
+            }
+          ],
+          "width": 274.40625,
+          "height": 96.5
+        },
+        {
+          "label": "selected-gear",
+          "background": "rgb(60, 75, 81)",
+          "colors": [
+            {
+              "text": "Комплект",
+              "color": "rgb(168, 227, 210)",
+              "ratio": 6.292984547289948
+            }
+          ],
+          "width": 146,
+          "height": 44
+        }
+      ],
+      "receipt": {
+        "cash": 2000,
+        "xp": 24,
+        "score": {
+          "setsWonPlayer": 1,
+          "setsWonOpponent": 0,
+          "gamesPlayer": 5,
+          "gamesOpponent": 3,
+          "pointDisplayPlayer": "0",
+          "pointDisplayOpponent": "0",
+          "isTieBreak": false,
+          "servingPair": "player_pair"
+        },
+        "points": 48,
+        "archive": {
+          "version": 1,
+          "mode": "sport-stable",
+          "revision": 1,
+          "ppHalf": 6,
+          "carryHalf": 1,
+          "eligibility": "1",
+          "eligibleSets": 1,
+          "cases": [
+            {
+              "kind": "earned",
+              "milestone": "milestone:first-win",
+              "tier": 1,
+              "seq": 1,
+              "draws": [
+                {
+                  "id": "1:shorts:common",
+                  "duplicate": false
+                }
+              ],
+              "ppHalf": 6,
+              "cashCents": 0
+            }
+          ],
+          "owned": [
+            "1:shorts:common"
+          ],
+          "equipped": {},
+          "dry": {
+            "1": 0
+          },
+          "focus": {}
+        },
+        "localWins": 1
+      },
+      "final": {
+        "cash": 20500,
+        "xp": 14,
+        "axes": {
+          "power": 5,
+          "agility": 6,
+          "control": 5
+        },
+        "matchSeq": 1,
+        "nextDraftSeq": 2,
+        "nextDraftArchiveLoadout": {
+          "shorts": "1:shorts:common"
+        },
+        "archive": {
+          "version": 1,
+          "mode": "sport-stable",
+          "revision": 2,
+          "ppHalf": 6,
+          "carryHalf": 1,
+          "eligibility": "1",
+          "eligibleSets": 1,
+          "cases": [
+            {
+              "kind": "earned",
+              "milestone": "milestone:first-win",
+              "tier": 1,
+              "seq": 1,
+              "draws": [
+                {
+                  "id": "1:shorts:common",
+                  "duplicate": false
+                }
+              ],
+              "ppHalf": 6,
+              "cashCents": 0
+            }
+          ],
+          "owned": [
+            "1:shorts:common"
+          ],
+          "equipped": {
+            "shorts": "1:shorts:common"
+          },
+          "dry": {
+            "1": 0
+          },
+          "focus": {}
+        }
+      }
+    }
+  ],
+  "errors": [],
+  "viewportScreenshots": 82,
+  "scriptedActions": 49,
+  "rawSha256": "38106525e2701967571c1f7a58ea26bad70e0d77f37e66114d52d1610390dd74"
+}

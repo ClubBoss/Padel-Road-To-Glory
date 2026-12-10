@@ -82,3 +82,63 @@ body:has([data-vertical-slice]){background:#11131b;color-scheme:dark}
 [data-living-world] [data-testid="archive-receipt"]:has([data-living-world-item]) h3{font-family:inherit}
 [data-living-world] [data-testid="archive-receipt"]:has([data-living-world-item]) > div:has(>[data-testid="archive-direct-equip"]) > button{flex:1;min-width:0;white-space:normal;overflow-wrap:anywhere;padding:.4rem .55rem}
 @media(max-width:359px){[data-living-world] [data-testid="archive-receipt"]:has([data-living-world-item]) > div:has(>[data-testid="archive-direct-equip"]){flex-direction:column}}
+
+/* Isolated raster integration. The source JPEG remains byte-identical.
+   Its central 630x630 image is shown at natural aspect, black sidebars clipped. */
+[data-premium-diorama] .living-world-room[data-room-variant] .living-world-canvas{aspect-ratio:440/352;overflow:hidden}
+[data-premium-diorama] .living-world-room[data-room-variant]:not([data-room-variant="control"]) .living-world-plate{
+ position:absolute;max-width:none;width:calc(100% * 1200 / 630 * 352 / 440);height:100%;left:50%;transform:translateX(-50%);object-fit:fill
+}
+[data-premium-diorama] .living-world-room[data-room-variant]:not([data-room-variant="control"]) .living-world-canvas [data-testid="masterclass-location-athlete"]{left:55%;bottom:22%!important;height:35%!important}
+[data-premium-diorama] .living-world-room[data-room-variant="large"] .living-world-canvas [data-testid="masterclass-location-athlete"]{height:43%!important}
+[data-premium-diorama] .living-world-room[data-room-variant] .living-world-anchor{display:grid;place-items:center;width:44px;height:44px;min-width:44px;min-height:44px;max-width:none;padding:0;border-radius:50%;background:#203b38;color:#f5efe0}
+[data-premium-diorama] .living-world-room[data-room-variant] .living-world-anchor:focus-visible{outline-offset:3px}
+[data-premium-diorama] .living-world-room[data-room-variant]:not([data-room-variant="control"]) .living-world-kit{left:36%;top:35%;bottom:auto}
+[data-premium-diorama] .living-world-room[data-room-variant]:not([data-room-variant="control"]) .living-world-desk{left:69%;top:48%;right:auto}
+[data-premium-diorama] .living-world-room[data-room-variant]:not([data-room-variant="control"]) .living-world-train{left:31%;bottom:7%;right:auto}
+[data-premium-diorama] .living-world-room[data-room-variant="control"] .living-world-kit{left:24%;top:31%;bottom:auto}
+[data-premium-diorama] .living-world-room[data-room-variant="control"] .living-world-desk{right:14%;top:44%}
+[data-premium-diorama] .living-world-room[data-room-variant="control"] .living-world-train{right:23%;bottom:8%}
+[data-premium-diorama] .premium-room-note{padding:.2rem .65rem .45rem;color:#bdc5c8;font-size:.7rem;line-height:1.3;overflow-wrap:normal;word-break:normal}
+[data-premium-diorama] .slice-shortcuts button,[data-premium-diorama] [data-testid="archive-item-reveal"] :is(p,h3),[data-premium-diorama] [data-testid="archive-receipt"] button{overflow-wrap:normal;word-break:normal;hyphens:none}
+[data-premium-diorama] .slice-shortcuts button{white-space:normal;min-width:0;padding:.35rem .2rem}
+[data-premium-diorama] [data-testid="archive-item-reveal"] > div:nth-child(2){min-width:0}
+@media(max-width:359px){
+ [data-premium-diorama] > header{display:grid;grid-template-columns:minmax(0,1fr) 44px auto;gap:4px;align-items:center}
+ [data-premium-diorama] > header .sunny-brand{grid-column:1/-1;order:-1;display:block}
+ [data-premium-diorama] > header .sunny-brand h1{font-size:.92rem;overflow-wrap:normal}
+ [data-premium-diorama] > header .sunny-brand p{font-size:.72rem;overflow-wrap:normal}
+ [data-premium-diorama] > header > button:first-of-type{grid-column:2}
+ [data-premium-diorama] > header > button[data-testid="slice-shop"]{grid-column:3;padding:.25rem .45rem}
+ [data-premium-diorama] .sunny-resources[data-career-resources]{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:.25rem;padding:.35rem .4rem}
+ [data-premium-diorama] .sunny-resources[data-career-resources] > div{min-width:0;display:block}
+ [data-premium-diorama] .sunny-resources[data-career-resources] svg{display:none}
+ [data-premium-diorama] .sunny-resources span,[data-premium-diorama] .sunny-resources strong{overflow-wrap:normal;word-break:normal}
+ [data-premium-diorama] .slice-shortcuts{grid-template-columns:repeat(3,minmax(0,1fr));gap:4px;padding:.3rem}
+ [data-premium-diorama] .slice-shortcuts button{font-size:.68rem}
+ [data-premium-diorama] [data-testid="archive-item-reveal"]{flex-wrap:wrap}
+ [data-premium-diorama] [data-testid="archive-item-reveal"] > div:nth-child(2){flex:1 1 100%}
+ [data-premium-diorama] [data-testid="archive-item-reveal"] h3{font-size:.85rem}
+ [data-premium-diorama] .journey-home-stage{display:flex;flex-direction:column}
+ [data-premium-diorama] .journey-home-stage .sunny-objective{order:1}
+ [data-premium-diorama] .journey-home-stage .slice-shortcuts{order:2}
+}
+
+[data-premium-diorama] .living-world-room[data-room-variant]:not([data-room-variant="control"]) .living-world-canvas{background:#17141e}
+[data-premium-diorama] .living-world-room[data-room-variant]:not([data-room-variant="control"]) .living-world-plate{clip-path:inset(0 23.75%);object-fit:fill}
+[data-premium-diorama] .living-world-room[data-room-variant="large"]:not([data-room-variant="control"]) .living-world-canvas [data-testid="masterclass-location-athlete"]{height:43%!important}
+@media(max-width:359px){
+ [data-premium-diorama] > header .sunny-brand,[data-premium-diorama] > header .sunny-brand > div{display:contents}
+ [data-premium-diorama] > header .sunny-brand h1{grid-column:1/-1;grid-row:1}
+ [data-premium-diorama] > header .sunny-brand p{grid-column:1;grid-row:2;line-height:1.2}
+ [data-premium-diorama] > header > button{grid-row:2}
+ [data-premium-diorama] .living-world-caption{padding:.32rem .5rem .15rem}
+ [data-premium-diorama] .living-world-caption h2{font-size:.95rem}
+ [data-premium-diorama] .premium-room-note{padding:.15rem .5rem .3rem}
+ [data-premium-diorama] .journey-home-stage .sunny-objective{padding:.4rem;gap:.3rem;order:0}
+ [data-premium-diorama] .sunny-objective-copy{gap:.25rem;font-size:.85rem;line-height:1.2}
+ [data-premium-diorama] .sunny-objective-copy svg{display:none}
+ [data-premium-diorama] .sunny-objective-copy .sunny-kicker{font-size:.65rem;margin-bottom:.1rem}
+ [data-premium-diorama] [data-testid="v10e-home-play"]{padding:.3rem .4rem;line-height:1.15;font-size:.82rem}
+ [data-premium-diorama] [data-testid="archive-launch-category"]{font-size:.65rem;line-height:1.2;overflow-wrap:normal}
+}
