@@ -1,3 +1,4 @@
+import {hybridCourtMode} from './HybridCourtAthlete';
 import type { CompetitionTier } from '../../../core/match/competitionLadder';
 
 const themes = {
@@ -9,7 +10,7 @@ const themes = {
 // Original procedural environment, authored for the existing 300 x 330 rally coordinates.
 // The court geometry is decorative: never use it to determine sporting outcomes.
 export function MasterclassCourtBackdrop({ tier, productClub, artDirection }: { tier: CompetitionTier; productClub?: number;artDirection?:import('../../bplus/ArtSlice').ArtDirection }) {
-  if(artDirection==='raster'&&tier==='local')return <g aria-hidden="true" pointerEvents="none" data-testid="masterclass-court-backdrop" data-art-direction="raster" data-raster-court="w07-registered"><image href="/assets/art-quality/municipal-court.webp" width="300" height="330" preserveAspectRatio="none"/></g>;
+  if(artDirection==='raster'&&tier==='local')return <g aria-hidden="true" pointerEvents="none" data-testid="masterclass-court-backdrop" data-art-direction="raster" data-raster-court="w07-registered"><image href={typeof window!=='undefined'&&hybridCourtMode(window.location.search)==='C'?'/assets/hybrid-art/municipal-court.webp':'/assets/art-quality/municipal-court.webp'} width="300" height="330" preserveAspectRatio="none"/></g>;
   const base = tier === 'champion' ? themes.champion : tier === 'regional' ? themes.regional : themes.local;
   const original=productClub===1?{...base,sky:'#7896a8',wall:'#68869a',beam:'#a5c9cf',turf:'#387e93',lane:'#306b81',glass:'#41758c',trim:'#cae2df'}:productClub===2?{...base,sky:'#b9a28b',wall:'#ac8663',beam:'#d0aa78',turf:'#438d8b',lane:'#357a79',glass:'#58919d',trim:'#ebd2a2'}:base;
   const t=artDirection==='cinematic'||artDirection==='raster'?{...original,turf:'#397e88',lane:'#326e7c',glass:'#4d8494',trim:'#dfc7a0',floor:'#8c705a',floorLight:'#d1aa7e',grout:'#655446',apron:'#a07e61'}:artDirection==='sport'?{...original,turf:'#326c99',lane:'#2b608b',glass:'#75b2c6',trim:'#d7e6e8',floor:'#556d77',floorLight:'#9ab2ba',grout:'#3a5059',apron:'#65838b'}:original;

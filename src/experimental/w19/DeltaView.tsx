@@ -170,9 +170,9 @@ function scenario(index: number, now: number): DeltaState {
 }
 export function DeltaView({ onBack, playerEntry = false }: { onBack: () => void; playerEntry?: boolean }) {
   const [variant] = useState(() => careerVariant(playerEntry ? window.location.search : ''));
-  const kitIdentity=playerEntry&&['bplus-sport-representative-kit','bplus-sport-athlete-identity'].includes(new URLSearchParams(window.location.search).get('sportfirst')??'');
-  const compactIdentity=kitIdentity&&new URLSearchParams(window.location.search).get('sportfirst')==='bplus-sport-athlete-identity';
-  const canonicalHome=playerEntry&&['bplus-sport-canonical-home','bplus-sport-premium-equipment','bplus-sport-premium-racket','bplus-sport-collection-identity','bplus-sport-shoes-art','bplus-sport-representative-kit','bplus-sport-athlete-identity'].includes(new URLSearchParams(window.location.search).get('sportfirst')??'');
+  const kitIdentity=playerEntry&&['bplus-sport-representative-kit','bplus-sport-athlete-identity','bplus-sport-hybrid-art'].includes(new URLSearchParams(window.location.search).get('sportfirst')??'');
+  const compactIdentity=kitIdentity&&['bplus-sport-athlete-identity','bplus-sport-hybrid-art'].includes(new URLSearchParams(window.location.search).get('sportfirst')??'');
+  const canonicalHome=playerEntry&&['bplus-sport-canonical-home','bplus-sport-premium-equipment','bplus-sport-premium-racket','bplus-sport-collection-identity','bplus-sport-shoes-art','bplus-sport-representative-kit','bplus-sport-athlete-identity','bplus-sport-hybrid-art'].includes(new URLSearchParams(window.location.search).get('sportfirst')??'');
   const premiumDiorama=canonicalHome||playerEntry&&new URLSearchParams(window.location.search).get('sportfirst')==='bplus-sport-premium-diorama';
   const livingWorld=premiumDiorama||playerEntry&&new URLSearchParams(window.location.search).get('sportfirst')==='bplus-sport-living-world';
   const roomStudy=new URLSearchParams(window.location.search).get('room');

@@ -16,6 +16,7 @@ import { MasterclassCourtBackdrop } from '../../experimental/w19/visual/Mastercl
 import { spectacleMode,spectacleSpec } from '../../experimental/bplus/spectacle';
 import { SpectacleLayer,applySpectacle } from '../../experimental/bplus/SpectacleLayer';
 import { MasterclassAthlete } from '../../experimental/w19/visual/MasterclassAthlete';
+import {hybridCourtFrame,hybridCourtMode} from '../../experimental/w19/visual/HybridCourtAthlete';
 
 function spot(pair: RallyPair, zone: RallyZone) {
   const near = pair === 'player_pair';
@@ -354,6 +355,7 @@ export function RallyCourt({
   heroEquipment?: {racketStyle?: RacketSpecs['visualStyle']; championShirt?: boolean; kitColors?: import('../../experimental/bplus/ArtSlice').KitColors; artLoadout?: import('../../experimental/bplus/ArtSlice').ArtKit['artLoadout']};
 }) {
   const Frame = deltaPresentation ? MasterclassAthlete : AthleteFrame;
+  const hybrid=deltaPresentation&&artDirection==='raster'&&typeof window!=='undefined'?hybridCourtMode(window.location.search):undefined;
   const venue = tier === 'champion' ? 'arena' : tier === 'regional' ? 'coastal' : 'municipal';
   const targetPair = stroke?.pair === 'player_pair' ? 'opponent_pair' : 'player_pair';
   const lobDepth = consolidatedPresentation ? recordedLobDepth(stroke, netTransition) : undefined;
@@ -616,6 +618,7 @@ export function RallyCourt({
   return (
     <svg
       ref={courtRef}
+      data-hybrid-court={hybrid}
       data-motion-pilot={motionPhase?'authentic-rig':undefined}
       data-spectacle-mode={vfxMode}
       viewBox={svgViewBox}
@@ -781,6 +784,15 @@ export function RallyCourt({
         const timedPose=(animate||Boolean(motionPhase&&!reducedMotion))&&a.active&&!useRig;
         const label = a.name.length > 11 ? a.name.slice(0, 10) + '…' : a.name;
         const isWinnerCelebrating = Boolean(result && !stroke && result.winningPair === a.pair);
+        const hero=a.pair==='player_pair'&&a.side===playerSide;
+        const original=hero?heroEquipment:undefined;
+        const origin=startTargets.current[a.pair+':'+a.side];
+        const runDirection=origin?a.x-origin.x:undefined;
+        const renderFrame=(pose:AthletePose,className?:string,rig=false)=>{
+          const shotKind=stroke?.shot==='return'&&a.active?(formatShotBadge(stroke,'en')==='BACKHAND'?'backhand':'forehand'):undefined;
+          const adopted=hybrid&&!rig?hybridCourtFrame({name:a.name,hero,far:a.far,pose,scale,className,loadout:original?.artLoadout,strokeKind:shotKind,runDirection,contact:pose==='swing'&&a.active&&path?{x:path.from.x-a.x,y:path.from.y-a.y}:undefined}):undefined;
+          return adopted??<Frame athlete={a.art} {...(deltaPresentation?{artDirection}:undefined)} {...original} pose={pose} scale={scale} flip={flip} className={className} {...(rig?{motionRig:true}:undefined)}/>;
+        };
         return (
           <g
             key={a.pair + a.side}
@@ -831,38 +843,9 @@ export function RallyCourt({
                 } as CSSProperties
               }
             >
-              {timedPose && (
-                <Frame
-                  athlete={a.art}
-                  {...(deltaPresentation?{artDirection}:undefined)}
-                  {...(a.pair === 'player_pair' && a.side === playerSide ? heroEquipment : undefined)}
-                  pose="step"
-                  scale={scale}
-                  flip={flip}
-                  className="rally-windup"
-                />
-              )}
-              {timedPose && (
-                <Frame
-                  athlete={a.art}
-                  {...(deltaPresentation?{artDirection}:undefined)}
-                  {...(a.pair === 'player_pair' && a.side === playerSide ? heroEquipment : undefined)}
-                  pose="reset"
-                  scale={scale}
-                  flip={flip}
-                  className="rally-recover"
-                />
-              )}
-              <Frame
-                athlete={a.art}
-                  {...(deltaPresentation?{artDirection}:undefined)}
-                  {...(a.pair === 'player_pair' && a.side === playerSide ? heroEquipment : undefined)}
-                pose={useRig?'overhead':a.pose}
-                {...(useRig?{motionRig:true}:undefined)}
-                scale={scale}
-                flip={flip}
-                className={timedPose ? 'rally-contact' : undefined}
-              />
+              {timedPose && renderFrame('step','rally-windup')}
+              {timedPose && renderFrame('reset','rally-recover')}
+              {renderFrame(useRig?'overhead':a.pose,timedPose?'rally-contact':undefined,useRig)}
             </g>
             <rect
               data-court-nameplate=""
