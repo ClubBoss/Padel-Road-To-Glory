@@ -1,0 +1,91 @@
+{
+  "master": {
+    "size": [
+      1254,
+      1254
+    ],
+    "mode": "RGBA",
+    "alphaRange": [
+      0,
+      255
+    ],
+    "alphaZero": 939023,
+    "alphaBBox128": [
+      42,
+      247,
+      1225,
+      1051
+    ],
+    "alphaBBox1": [
+      0,
+      101,
+      1229,
+      1254
+    ],
+    "bytes": 1590858,
+    "sha256": "6f58b64cf77102c100f1ad8f3252d090ecbecdcb54f1d9228933155be2057fef"
+  },
+  "derivatives": [
+    {
+      "size": [
+        256,
+        256
+      ],
+      "mode": "RGBA",
+      "alphaRange": [
+        0,
+        255
+      ],
+      "alphaZero": 41190,
+      "alphaBBox128": [
+        13,
+        49,
+        243,
+        206
+      ],
+      "alphaBBox1": [
+        13,
+        49,
+        243,
+        206
+      ],
+      "bytes": 71383,
+      "sha256": "5418719ce12f7413750ef691836293fc97a5e32a2a08144c3add5cb9b6079e99",
+      "filename": "backyard-rally-shoes-256.png"
+    },
+    {
+      "size": [
+        512,
+        512
+      ],
+      "mode": "RGBA",
+      "alphaRange": [
+        0,
+        255
+      ],
+      "alphaZero": 166308,
+      "alphaBBox128": [
+        26,
+        100,
+        485,
+        412
+      ],
+      "alphaBBox1": [
+        25,
+        99,
+        486,
+        413
+      ],
+      "bytes": 251237,
+      "sha256": "f75930711aba197d5963f16e393acdc2d4fbde86c8781af48d8f0ae91bccef4a",
+      "filename": "backyard-rally-shoes-512.png"
+    }
+  ],
+  "method": "Alpha>=8 trim with one pixel margin; 90% longest-side fit; alpha-preserving Lanczos; zero rotation",
+  "trim": [
+    40,
+    245,
+    1227,
+    1054
+  ]
+}
