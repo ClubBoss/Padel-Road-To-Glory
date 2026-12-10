@@ -143,7 +143,7 @@ export function ArchiveLocker({ state, action, active, t, experience, careerView
           return (value > 0 ? '+' : '') + value;
         };
         return <li key={id} className="padel-inset rounded-lg p-2 text-sm">
-          {typeof window!=='undefined'&&new URLSearchParams(window.location.search).get('sportfirst')==='bplus-sport-living-world'&&id==='1:shorts:common'&&<ArchiveArt artDirection={artDirection} slot={model.slot} id={id}/>}<strong>{modelName(t, id, stable)}</strong>{stable && latest.includes(id) && <span className="ml-1 text-xs text-[#f4cc87]">{t('New','Новое')}</span>}
+          {typeof window!=='undefined'&&['bplus-sport-living-world','bplus-sport-premium-diorama'].includes(new URLSearchParams(window.location.search).get('sportfirst')??'')&&id==='1:shorts:common'&&<ArchiveArt artDirection={artDirection} slot={model.slot} id={id}/>}<strong>{modelName(t, id, stable)}</strong>{stable && latest.includes(id) && <span className="ml-1 text-xs text-[#f4cc87]">{t('New','Новое')}</span>}
           {equipped ? <p>{t('Equipped', 'Экипировано')}</p> : <>
             <p>{stable && <span className="font-semibold">{modelDelta(state,id).upgrade ? t('Upgrade · ','Улучшение · ') : t('Collection · ','Коллекция · ')}</span>}{t('Power', 'Сила')} {delta('power')} · {t('Agility', 'Ловкость')} {delta('agility')} · {t('Control', 'Контроль')} {delta('control')}</p>
             <button type="button" className={control} aria-label={t('Equip', 'Экипировать') + ' ' + modelName(t, id, stable)}

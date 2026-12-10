@@ -13,12 +13,13 @@ import {careerVariant} from '../src/experimental/v8c/variant';
 import {serializeDelta,deserializeDelta} from '../src/experimental/w19/deltaStorage';
 const {chromium}=createRequire(resolve(process.env.PADEL_BROWSER_ROOT??'.','package.json'))('playwright');
 const out=resolve(process.env.SLICE_OUT??'docs/evidence/bplus-vertical-slice/browser');mkdirSync(out,{recursive:true});
-const serve=root=>createServer((q,r)=>{let f=resolve(root,'.'+new URL(q.url,'http://localhost').pathname);if(!f.startsWith(root+'/')||!existsSync(f)||!statSync(f).isFile())f=resolve(root,'index.html');r.setHeader('content-type',({'.html':'text/html','.js':'text/javascript','.css':'text/css','.png':'image/png','.webp':'image/webp','.svg':'image/svg+xml'})[extname(f)]??'application/octet-stream');r.end(readFileSync(f));});
+const serve=root=>createServer((q,r)=>{let f=resolve(root,'.'+new URL(q.url,'http://localhost').pathname);if(!f.startsWith(root+'/')||!existsSync(f)||!statSync(f).isFile())f=resolve(root,'index.html');r.setHeader('content-type',({'.html':'text/html','.js':'text/javascript','.css':'text/css','.png':'image/png','.jpg':'image/jpeg','.webp':'image/webp','.svg':'image/svg+xml'})[extname(f)]??'application/octet-stream');r.end(readFileSync(f));});
 const server=serve(resolve('dist')),controlServer=process.env.SLICE_CONTROL_DIST?serve(resolve(process.env.SLICE_CONTROL_DIST)):server;
 await new Promise(r=>server.listen(0,'127.0.0.1',r));if(controlServer!==server)await new Promise(r=>controlServer.listen(0,'127.0.0.1',r));
-const living=process.env.SLICE_LIVING==='1';
+const premium=process.env.SLICE_PREMIUM==='1';
+const living=premium||process.env.SLICE_LIVING==='1';
 const acceptance=living?'living':process.env.SLICE_ACCEPTANCE;
-const base=living?'?sportfirst=bplus-sport-art-acceptance':acceptance?'?sportfirst=bplus-sport-vertical-slice':'?sportfirst=bplus-sport-formative-vfx&vfx=H',slice=living?'?sportfirst=bplus-sport-living-world':acceptance==='candidate'?'?sportfirst=bplus-sport-art-acceptance':'?sportfirst=bplus-sport-vertical-slice',seed=1796800400000,fixture=createArchiveCareer(seed,'sport-stable');
+const base=premium?'?sportfirst=bplus-sport-living-world':living?'?sportfirst=bplus-sport-art-acceptance':acceptance?'?sportfirst=bplus-sport-vertical-slice':'?sportfirst=bplus-sport-formative-vfx&vfx=H',slice=premium?'?sportfirst=bplus-sport-premium-diorama':living?'?sportfirst=bplus-sport-living-world':acceptance==='candidate'?'?sportfirst=bplus-sport-art-acceptance':'?sportfirst=bplus-sport-vertical-slice',seed=1796800400000,fixture=createArchiveCareer(seed,'sport-stable');
 const hash=x=>createHash('sha256').update(JSON.stringify(x)).digest('hex');
 const native=s=>settleDeltaMatch(lockDeltaTactic(prepareDeltaMatch(s,false,'balanced',undefined,false,'Mia & Leo'),'balanced'),'balanced');
 const win=native(fixture);assert.equal(hash(win.last.match.events),'476fef4efb3cb8f2f03f518e321f8b758294109edfa2f77db292530470f44919');assert.equal(win.last.match.winner,'player_pair');
@@ -37,7 +38,7 @@ if(acceptance==='candidate'){
 }
 const b=await chromium.launch({executablePath:process.env.PADEL_CHROMIUM,headless:true});
 const rows=[],errors=[];
-const manifest=()=>writeFileSync(out+'/result.json',JSON.stringify({control:living?'03a7409da8ef5492c50a2755b43f07da05ff129f':acceptance?'5ed6b4b814c327a311894cbcb991ed7f0a568cf0':'6876c89d2414a2a4f06637a967dfb2d12bf1508e',acceptance,seed,lossSeed,rows,errors},null,2));
+const manifest=()=>writeFileSync(out+'/result.json',JSON.stringify({control:premium?'877aa83ee45f2a83dd53a18e340fa655bcdace5f':living?'03a7409da8ef5492c50a2755b43f07da05ff129f':acceptance?'5ed6b4b814c327a311894cbcb991ed7f0a568cf0':'6876c89d2414a2a4f06637a967dfb2d12bf1508e',acceptance,seed,lossSeed,rows,errors},null,2));
 const projection=s=>({cash:s.athlete.economy.cashCents,xp:s.xp,axes:s.athlete.axes,archive:s.archive,wins:s.wins,localWins:s.localWins,matchSeq:s.matchSeq,last:s.last,draft:s.draft});
 async function run(cfg){
  const route=cfg.control?base:slice,key=careerVariant(route).key,other=careerVariant(cfg.control?slice:base).key,initial=cfg.duplicate?duplicate.before:createArchiveCareer(cfg.loss?lossSeed:seed,'sport-stable'),raw=serializeDelta(initial);
@@ -56,6 +57,7 @@ async function run(cfg){
   const rgb=x=>(x.match(/[\d.]+/g)||[]).map(Number);
   const bg=rgb(getComputedStyle(el).backgroundColor);
   const colors=[el,...el.querySelectorAll('span')].filter(e=>[...e.childNodes].some(n=>n.nodeType===3&&n.textContent.trim())).map(e=>{const color=rgb(getComputedStyle(e).color),a=lum(bg),b=lum(color);return {text:e.textContent.trim(),color:getComputedStyle(e).color,ratio:(Math.max(a,b)+.05)/(Math.min(a,b)+.05)};});
+  if(!colors.length&&el.getAttribute('aria-label')){const color=rgb(getComputedStyle(el).color),a=lum(bg),b=lum(color);colors.push({text:el.getAttribute('aria-label'),color:getComputedStyle(el).color,ratio:(Math.max(a,b)+.05)/(Math.min(a,b)+.05)});}
   return {background:getComputedStyle(el).backgroundColor,colors,width:el.getBoundingClientRect().width,height:el.getBoundingClientRect().height};
  });contrast.push({label,...measured});console.log('CONTRAST',cfg.id,label,JSON.stringify(measured));if(acceptance==='candidate'||living&&!cfg.control){assert.ok(measured.colors.length);assert.ok(measured.colors.every(c=>c.ratio>=4.5),label+' contrast');assert.ok(measured.height>=44,label+' touch height');}await snap(label);};
 let start=performance.now();
@@ -66,7 +68,7 @@ let start=performance.now();
   await p.goto(url);await p.getByTestId('v10e-home-play').waitFor();await snap('home');
   if(living){
    const initialState=(await read())??initial;assert.deepEqual(projection(initialState),projection(initial));
-   const room=p.getByTestId('living-world-room');assert.equal(await room.count(),cfg.control?0:1);
+   const room=p.getByTestId('living-world-room');assert.equal(await room.count(),cfg.control&&!premium?0:1);
    if(!cfg.control){
     const img=room.getByTestId('living-world-room-art');assert.ok(await img.evaluate(e=>e.complete&&e.naturalWidth>0));
     if(cfg.context){
@@ -114,7 +116,7 @@ let start=performance.now();
   const settled=await wait(s=>s.matchSeq===1&&!s.draft);assert.deepEqual(projection(settled),projection(cfg.loss?loss:win));await p.getByTestId('delta-receipt').waitFor();await snap('result');
   if(living&&!cfg.loss){
    const reveal=p.getByTestId('archive-item-reveal'),item=reveal.locator('[data-model-id="1:shorts:common"]');assert.equal(await item.count(),1);
-   assert.equal(await item.getAttribute('data-living-world-item'),cfg.control?null:'true');
+   assert.equal(await item.getAttribute('data-living-world-item'),cfg.control&&!premium?null:'true');
    if(!cfg.control)assert.ok(await item.evaluate(e=>e.complete&&e.naturalWidth>0));
    const receipt=p.getByTestId('archive-receipt');await receipt.scrollIntoViewIfNeeded();await snap('reward-visible');
    await receipt.screenshot({path:out+'/'+cfg.id+'-reward-card.png',animations:'disabled'});
@@ -124,7 +126,7 @@ if(acceptance)await checkContrast(p.getByTestId('post-match-next-step'),'next-ct
   if(cfg.upgrade){
    await click(p.getByTestId('archive-direct-equip'),'equip earned shorts');const equipped=await wait(s=>s.archive.equipped.shorts==='1:shorts:common');assert.deepEqual(projection(equipped),projection(equipArchiveModel(win,'1:shorts:common',win.archive.revision)));await snap('equipped');
    await click(p.getByTestId('slice-develop'),'optional development');await p.getByTestId('athlete-panel-stats').waitFor();await snap('stats-before');await click(p.getByTestId('slice-upgrade-power'),'power +1');const grown=await wait(s=>s.athlete.axes.power===5);assert.deepEqual(projection(grown),projection(improveDeltaAxis(equipped,'power')));assert.equal(grown.xp,14);await snap('stats-after');
-   await p.reload();await p.getByTestId('v10e-home-play').waitFor();assert.deepEqual(projection(await read()),projection(grown));await snap('reload');if(living){assert.equal(await p.getByTestId('living-world-room').count(),1);await snap('progressed-home');}
+   await p.reload();await p.getByTestId('v10e-home-play').waitFor();assert.deepEqual(projection(await read()),projection(grown));await snap('reload');if(living){assert.equal(await p.getByTestId('living-world-room').count(),1);await snap('progressed-home');if(premium){const actor=p.getByTestId('living-world-room').getByTestId('masterclass-location-athlete');const layers=await actor.locator('[data-art-loadout]').evaluateAll(es=>es.map(e=>JSON.parse(e.getAttribute('data-art-loadout'))));assert.ok(layers.length>=1&&layers.every(x=>x.shorts==='1:shorts:common'));}}
    for(const [id,name] of [['athlete','athlete'],['career','career']]){await click(p.getByTestId('slice-nav-'+id),'access '+name);await snap(name);}
    await click(p.getByTestId('slice-nav-athlete'),'athlete sections');
    for(const v of ['gear','collection','talents','partner']){await click(p.getByTestId('athlete-view-'+v),'access '+v);await snap(v);if(acceptance&&v==='gear')await checkContrast(p.getByTestId('athlete-view-gear'),'selected-gear');if(living&&v==='gear'){const shorts=p.getByTestId('archive-slot-list').getByRole('button',{name:cfg.ru?/Шорты/:/Shorts/});await click(shorts,'inspect equipped shorts');const item=p.getByTestId('archive-slot-models').locator('[data-model-id="1:shorts:common"][data-living-world-item]');assert.equal(await item.count(),1);await item.scrollIntoViewIfNeeded();await snap('gear-shorts');}if(living&&v==='collection'){assert.ok(await p.locator('[data-model-id="1:shorts:common"][data-living-world-item]').count()>0);await snap('collection-shorts');}}
