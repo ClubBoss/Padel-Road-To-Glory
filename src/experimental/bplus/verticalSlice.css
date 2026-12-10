@@ -158,3 +158,9 @@ body:has([data-vertical-slice]){background:#11131b;color-scheme:dark}
 [data-premium-diorama] .living-world-room[data-room-variant="canonical"]:not([data-room-variant="control"]) .living-world-kit{left:43%;top:62%;bottom:auto;transform:translate(-50%,-50%)}
 [data-premium-diorama] .living-world-room[data-room-variant="canonical"]:not([data-room-variant="control"]) .living-world-desk{left:72%;top:49%;right:auto;transform:translate(-50%,-50%)}
 [data-premium-diorama] .living-world-room[data-room-variant="canonical"]:not([data-room-variant="control"]) .living-world-train{left:35%;top:83%;bottom:auto;right:auto;transform:translate(-50%,-50%)}
+
+/* Representative kit: bounded actual-equipped portrait enlargement, no Home/court changes. */
+[data-vertical-slice] .kit-identity-overview .final-athlete-art,
+[data-vertical-slice] .kit-identity-art {width:clamp(96px,34vw,136px);height:auto;aspect-ratio:52/58;flex:none;background:#1c202b;border-radius:.5rem;}
+[data-vertical-slice] .kit-identity-overview {align-items:center;}
+[data-vertical-slice] .kit-identity-receipt {display:flex;align-items:center;gap:.55rem;min-width:0;}

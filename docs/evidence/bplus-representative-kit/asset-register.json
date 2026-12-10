@@ -1,0 +1,137 @@
+{
+  "1:jersey:common": {
+    "master": {
+      "filename": "Padel_Backyard_Rally_Jersey_Master_1254.png",
+      "bytes": 1855168,
+      "sha256": "83f5e03044b0054410f43ab42ef82291d5a0b4e16daf2c8c17f63f491c58e712"
+    },
+    "trim": [
+      92,
+      42,
+      1158,
+      1219
+    ],
+    "derivatives": [
+      {
+        "filename": "backyard-rally-jersey-256.png",
+        "size": [
+          256,
+          256
+        ],
+        "bytes": 74657,
+        "sha256": "3967a4cb4be9a8e796095fdf4c779a413f04a6ad4a7ca202e17aa301c267481c",
+        "alphaBBox": [
+          24,
+          13,
+          232,
+          243
+        ]
+      },
+      {
+        "filename": "backyard-rally-jersey-512.png",
+        "size": [
+          512,
+          512
+        ],
+        "bytes": 259424,
+        "sha256": "96836a2119de0abfe4f74ae5903f494ff8eedbaf4783207d1cdac9e697a1c5ed",
+        "alphaBBox": [
+          47,
+          25,
+          465,
+          486
+        ]
+      }
+    ]
+  },
+  "1:overgrip:common": {
+    "master": {
+      "filename": "Padel_Backyard_Rally_Overgrip_Master_1254.png",
+      "bytes": 1309061,
+      "sha256": "d012b331209cbb9c298fa75bdae3cc7a32e15cfdfeb70da7251cc98c214265c6"
+    },
+    "trim": [
+      138,
+      303,
+      1102,
+      1049
+    ],
+    "derivatives": [
+      {
+        "filename": "backyard-rally-overgrip-256.png",
+        "size": [
+          256,
+          256
+        ],
+        "bytes": 80230,
+        "sha256": "3a64abed66faebe8c7ac988ef84fdcc14d2ea56288ed26e33e93e2c2ff56dbf8",
+        "alphaBBox": [
+          13,
+          39,
+          243,
+          217
+        ]
+      },
+      {
+        "filename": "backyard-rally-overgrip-512.png",
+        "size": [
+          512,
+          512
+        ],
+        "bytes": 287908,
+        "sha256": "3c97440ff33ac5d181dd60a80bd6722026ab6ac37d278b39050c31806b614c61",
+        "alphaBBox": [
+          25,
+          77,
+          486,
+          434
+        ]
+      }
+    ]
+  },
+  "1:wristband:common": {
+    "master": {
+      "filename": "Padel_Backyard_Rally_Wristband_Master_1254.png",
+      "bytes": 1684772,
+      "sha256": "6564a7930eeb6c11a05508fe9a8a292ffab426b19c1ac39c4e1487bbbd078199"
+    },
+    "trim": [
+      166,
+      144,
+      1083,
+      1103
+    ],
+    "derivatives": [
+      {
+        "filename": "backyard-rally-wristband-256.png",
+        "size": [
+          256,
+          256
+        ],
+        "bytes": 120464,
+        "sha256": "17246e22b2ee1b039658821f97d3c666664ceaab6c2b4cb39db6f59669db7570",
+        "alphaBBox": [
+          18,
+          13,
+          238,
+          243
+        ]
+      },
+      {
+        "filename": "backyard-rally-wristband-512.png",
+        "size": [
+          512,
+          512
+        ],
+        "bytes": 434775,
+        "sha256": "239e155675ce943406ae4a754ec1da6af6f8d5982b35636d7fb38292c313a663",
+        "alphaBBox": [
+          35,
+          25,
+          476,
+          486
+        ]
+      }
+    ]
+  }
+}

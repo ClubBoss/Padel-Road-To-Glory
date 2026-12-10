@@ -71,6 +71,14 @@ describe('formative spectacle - presentation only',()=>{
   expect(controlHref(true)).toContain('sportfirst=bplus-sport-collection-identity');
   expect(spectacleMode('?sportfirst=bplus-sport-shoes-art&vfx=D')).toBe('H');
  });
+ it('isolates representative kit while preserving PR74 flags and H',()=>{
+  const {key:controlKey,languageHref:controlHref,...control}=careerVariant('?sportfirst=bplus-sport-shoes-art');
+  const {key,languageHref,...candidate}=careerVariant('?sportfirst=bplus-sport-representative-kit');
+  expect(candidate).toEqual(control);expect(key).not.toBe(controlKey);
+  expect(languageHref(true)).toContain('sportfirst=bplus-sport-representative-kit');
+  expect(controlHref(true)).toContain('sportfirst=bplus-sport-shoes-art');
+  expect(spectacleMode('?sportfirst=bplus-sport-representative-kit&vfx=D')).toBe('H');
+ });
  it('keeps A and reduced motion visually off; B<C<D for smashes independent of winner',()=>{
   expect(spectacleSpec('A',shot).level).toBe(0);
   for(const mode of ['A','B','C','D','H'] as const)expect(spectacleSpec(mode,shot,undefined,true).level).toBe(0);
