@@ -13,6 +13,14 @@ describe('formative spectacle - presentation only',()=>{
   expect(candidate).toEqual(control);expect(key).not.toBe(oldKey);expect(languageHref(false)).toContain('vfx=D');expect(oldLang(false)).toContain('sportfirst=bplus-sport-motion-rig');
   expect(spectacleMode('?sportfirst=bplus-sport-motion-rig&vfx=D')).toBeUndefined();expect(spectacleMode('?sportfirst=bplus-sport-formative-vfx&vfx=bogus')).toBe('A');
  });
+ it('isolates living-world art without changing PR67 functional flags or spectacle',()=>{
+  const {key:controlKey,languageHref:controlHref,...control}=careerVariant('?sportfirst=bplus-sport-art-acceptance');
+  const {key,languageHref,...candidate}=careerVariant('?sportfirst=bplus-sport-living-world');
+  expect(candidate).toEqual(control);expect(key).not.toBe(controlKey);
+  expect(languageHref(true)).toContain('sportfirst=bplus-sport-living-world');
+  expect(controlHref(true)).toContain('sportfirst=bplus-sport-art-acceptance');
+  expect(spectacleMode('?sportfirst=bplus-sport-living-world&vfx=D')).toBe('H');
+ });
  it('keeps A and reduced motion visually off; B<C<D for smashes independent of winner',()=>{
   expect(spectacleSpec('A',shot).level).toBe(0);
   for(const mode of ['A','B','C','D','H'] as const)expect(spectacleSpec(mode,shot,undefined,true).level).toBe(0);

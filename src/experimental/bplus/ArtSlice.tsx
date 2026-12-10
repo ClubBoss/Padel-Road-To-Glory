@@ -13,6 +13,8 @@ export function artKit(loadout:ArchiveLoadout|undefined) {
 export type ArtKit = ReturnType<typeof artKit>;
 export type KitColors = {shirt:string;shoes:string;wrist?:string;grip:string;shorts?:string;rim?:string;face?:string;seam?:string;shortsTrim?:string;shoeTrim?:string;wristTrim?:string;gripTrim?:string;rimHighlight?:string};
 export function ItemPortrait({slot,id,large=false}:{slot:ArchiveSlot;id?:ModelId;large?:boolean}){
+ const livingWorld=typeof window!=='undefined'&&new URLSearchParams(window.location.search).get('sportfirst')==='bplus-sport-living-world';
+ if(livingWorld&&id==='1:shorts:common')return <img src="/assets/living-world/backyard-rally-shorts.svg" alt="" aria-hidden="true" data-testid="art-item-portrait" data-model-id={id} data-grade="common" data-living-world-item="true" className={(large?'art-item-large':'art-item-small')+' living-world-item'}/>;
  const model=id?archiveModel(id):undefined, c=color(id,'#899496'), a=accent(id,'#c5c4b9'), ink='#24373a', light='#fff0ce';
  return <svg aria-hidden="true" data-testid="art-item-portrait" data-model-id={id??'starter:'+slot} data-grade={model?.grade} viewBox="0 0 64 64" className={large?'art-item-large':'art-item-small'} shapeRendering="crispEdges">
  <rect x="2" y="2" width="60" height="60" rx="4" fill="#e9e1d0"/><path d="M7 49h50v8H7z" fill="#c8bda7"/><path d="M14 53h36v2H14z" fill="#9d9988"/>

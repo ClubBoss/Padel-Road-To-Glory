@@ -53,3 +53,32 @@ body:has([data-vertical-slice]){background:#11131b;color-scheme:dark}
 [data-art-acceptance][data-vertical-slice] [data-testid="post-match-next-step"] :is(span,svg){color:#201a16!important}
 [data-art-acceptance][data-vertical-slice] .career-athlete-nav button[aria-pressed="true"]{background:#35434a!important;color:#a8e3d2!important;border-color:#8dbfaf!important}
 [data-art-acceptance][data-vertical-slice] .career-athlete-nav button[aria-pressed="true"]:hover:not(:disabled){background:#3c4b51!important;color:#a8e3d2!important}
+
+/* Art-only living world. State, character renderer and interaction handlers are inherited. */
+[data-living-world] .living-world-room{background:#1b1d28;overflow:hidden;border:1px solid #444b57}
+[data-living-world] .living-world-caption{padding:.45rem .65rem .2rem;color:#f6f0e6}
+[data-living-world] .living-world-caption h2{font-weight:700;font-size:1.05rem}
+[data-living-world] .living-world-caption p{font-size:.75rem;color:#b9d9cc}
+[data-living-world] .living-world-canvas{position:relative;aspect-ratio:440/352;isolation:isolate}
+[data-living-world] .living-world-plate{width:100%;height:100%;object-fit:contain;display:block}
+[data-living-world] .living-world-athlete{position:absolute;left:50%;bottom:19%;height:26%;width:auto;transform:translateX(-50%);pointer-events:none}
+[data-living-world] .living-world-anchors{position:absolute;inset:0;pointer-events:none}
+[data-living-world] .living-world-anchor{pointer-events:auto;position:absolute;min-width:44px;min-height:44px;border:1px solid #aeccbd;background:#263b38;color:#f5efe0;box-shadow:0 2px 4px #1117;font-size:.72rem;font-weight:650;border-radius:.45rem;padding:.25rem .4rem;max-width:42%;overflow-wrap:anywhere}
+[data-living-world] .living-world-kit{left:4%;top:21%}
+[data-living-world] .living-world-desk{right:2%;top:42%}
+[data-living-world] .living-world-train{right:4%;bottom:5%}
+[data-living-world] .living-world-item{object-fit:contain;background:#252c31;border:1px solid #7a6651;border-radius:.55rem}
+[data-living-world] [data-testid="archive-item-reveal"]:has([data-living-world-item]){align-items:center;border:1px solid #675747;border-radius:.65rem;padding:.5rem;background:#2a2b30}
+[data-living-world] [data-testid="archive-item-reveal"] .living-world-item{width:5.5rem;height:5.5rem}
+[data-living-world] [data-testid="archive-item-comparison"]{display:grid;gap:.15rem}
+@media(max-width:359px){[data-living-world] .living-world-anchor{font-size:.63rem;padding:.2rem .35rem;max-width:48%}[data-living-world] [data-testid="archive-item-reveal"] .living-world-item{width:3.4rem;height:3.4rem}}
+
+[data-living-world] .journey-home-stage .living-world-canvas [data-testid="masterclass-location-athlete"]{right:auto!important;left:52%;height:32%!important;bottom:24%!important;width:auto}
+[data-living-world] .living-world-caption h2{font-family:inherit}
+
+/* Preserve the room focal point at enlarged text, without reducing target size. */
+[data-living-world] .living-world-kit{left:3%;top:auto;bottom:5%}
+[data-living-world] .living-world-desk{right:2%;top:19%}
+[data-living-world] [data-testid="archive-receipt"]:has([data-living-world-item]) h3{font-family:inherit}
+[data-living-world] [data-testid="archive-receipt"]:has([data-living-world-item]) > div:has(>[data-testid="archive-direct-equip"]) > button{flex:1;min-width:0;white-space:normal;overflow-wrap:anywhere;padding:.4rem .55rem}
+@media(max-width:359px){[data-living-world] [data-testid="archive-receipt"]:has([data-living-world-item]) > div:has(>[data-testid="archive-direct-equip"]){flex-direction:column}}
