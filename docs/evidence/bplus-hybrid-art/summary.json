@@ -1,0 +1,569 @@
+{
+  "baseline": "359a9f07536886abe011e40505194fefef6fdbe1",
+  "exactSettlementAndDraftParity": true,
+  "exactReducedPhaseAndBallFeetParity": true,
+  "runs": {
+    "browser": {
+      "cases": [
+        "hybrid-A",
+        "hybrid-B",
+        "hybrid-C"
+      ],
+      "screens": 43,
+      "actions": 9,
+      "errors": [],
+      "overflows": 0
+    },
+    "regression": {
+      "cases": [
+        "hybrid-racket-backyard",
+        "hybrid-racket-keep",
+        "hybrid-racket-northglass",
+        "kit-jersey-equip",
+        "kit-jersey-keep",
+        "kit-jersey-ru",
+        "racket-keep-hidpi",
+        "slice-keep-en",
+        "slice-equip-ru",
+        "slice-loss-ru"
+      ],
+      "screens": 102,
+      "actions": 107,
+      "errors": [],
+      "overflows": 0
+    },
+    "matched-ru": {
+      "cases": [
+        "hybrid-A-ru",
+        "hybrid-B-ru",
+        "hybrid-C-ru"
+      ],
+      "screens": 18,
+      "actions": 9,
+      "errors": [],
+      "overflows": 0
+    },
+    "contact": {
+      "cases": [
+        "hybrid-contact-B"
+      ],
+      "screens": 13,
+      "actions": 3,
+      "errors": [],
+      "overflows": 0
+    }
+  },
+  "playback": {
+    "A": {
+      "frames": 563,
+      "rafP95Ms": 17,
+      "adoptedCount": {
+        "0": 563
+      },
+      "contactPhaseSamples": 205,
+      "newContactSamples": 0,
+      "events": [
+        "0:0:serve",
+        "1:0:serve",
+        "1:1:return",
+        "1:2:lob",
+        "1:3:lob",
+        "1:4:lob",
+        "1:5:glass_return",
+        "1:6:volley",
+        "1:7:volley",
+        "2:0:serve"
+      ],
+      "acceleratedProbeStates": [
+        {
+          "point": 2,
+          "step": 1,
+          "phase": 0.8488,
+          "shot": "return"
+        },
+        {
+          "point": 2,
+          "step": 4,
+          "phase": 0,
+          "shot": "volley"
+        },
+        {
+          "point": 2,
+          "step": 6,
+          "phase": 0.3073,
+          "shot": "chiquita"
+        },
+        {
+          "point": 3,
+          "step": 0,
+          "phase": 0.1756,
+          "shot": "serve"
+        },
+        {
+          "point": 3,
+          "step": 3,
+          "phase": 0.4696,
+          "shot": "glass_return"
+        },
+        {
+          "point": 3,
+          "step": 5,
+          "phase": 0.5222,
+          "shot": "smash"
+        },
+        {
+          "point": 4,
+          "step": 2,
+          "phase": 0,
+          "shot": "lob"
+        }
+      ]
+    },
+    "B": {
+      "frames": 563,
+      "rafP95Ms": 17,
+      "adoptedCount": {
+        "4": 146,
+        "2": 82,
+        "3": 335
+      },
+      "contactPhaseSamples": 209,
+      "newContactSamples": 0,
+      "events": [
+        "0:0:serve",
+        "1:0:serve",
+        "1:1:return",
+        "1:2:lob",
+        "1:3:lob",
+        "1:4:lob",
+        "1:5:glass_return",
+        "1:6:volley",
+        "1:7:volley",
+        "2:0:serve"
+      ],
+      "acceleratedProbeStates": [
+        {
+          "point": 2,
+          "step": 1,
+          "phase": 0.8341,
+          "shot": "return"
+        },
+        {
+          "point": 2,
+          "step": 3,
+          "phase": 0.896,
+          "shot": "lob"
+        },
+        {
+          "point": 2,
+          "step": 6,
+          "phase": 0.2293,
+          "shot": "chiquita"
+        },
+        {
+          "point": 3,
+          "step": 0,
+          "phase": 0.0537,
+          "shot": "serve"
+        },
+        {
+          "point": 3,
+          "step": 2,
+          "phase": 0.2682,
+          "shot": "volley"
+        },
+        {
+          "point": 3,
+          "step": 5,
+          "phase": 0.2611,
+          "shot": "smash"
+        }
+      ]
+    },
+    "C": {
+      "frames": 564,
+      "rafP95Ms": 17,
+      "adoptedCount": {
+        "3": 329,
+        "4": 154,
+        "2": 81
+      },
+      "contactPhaseSamples": 207,
+      "newContactSamples": 0,
+      "events": [
+        "0:0:serve",
+        "1:0:serve",
+        "1:1:return",
+        "1:2:lob",
+        "1:3:lob",
+        "1:4:lob",
+        "1:5:glass_return",
+        "1:6:volley",
+        "1:7:volley",
+        "2:0:serve"
+      ],
+      "acceleratedProbeStates": [
+        {
+          "point": 2,
+          "step": 1,
+          "phase": 0.7024,
+          "shot": "return"
+        },
+        {
+          "point": 2,
+          "step": 3,
+          "phase": 0.896,
+          "shot": "lob"
+        },
+        {
+          "point": 2,
+          "step": 6,
+          "phase": 0.2195,
+          "shot": "chiquita"
+        },
+        {
+          "point": 3,
+          "step": 0,
+          "phase": 0.0488,
+          "shot": "serve"
+        },
+        {
+          "point": 3,
+          "step": 2,
+          "phase": 0.1364,
+          "shot": "volley"
+        },
+        {
+          "point": 3,
+          "step": 5,
+          "phase": 0.25,
+          "shot": "smash"
+        }
+      ]
+    }
+  },
+  "racketOnly": {
+    "hybrid-racket-backyard": {
+      "receipt": {
+        "kind": "sport",
+        "tier": 1,
+        "seq": 10,
+        "draws": [
+          {
+            "id": "1:racket:common",
+            "duplicate": false,
+            "protection": "slot"
+          }
+        ],
+        "ppHalf": -24,
+        "cashCents": 0
+      },
+      "layers": [
+        {
+          "id": "1:racket:common",
+          "loadout": {
+            "racket": "1:racket:common"
+          },
+          "pose": "alex-rear-ready",
+          "image": "/assets/hybrid-art/racket-backyard.png"
+        }
+      ],
+      "restored": [
+        {
+          "id": "1:racket:common",
+          "loadout": {
+            "racket": "1:racket:common"
+          },
+          "pose": "alex-rear-ready",
+          "image": "/assets/hybrid-art/racket-backyard.png"
+        }
+      ],
+      "traceSha256": "15bbabbee56643cdd98723b74fc8546ca34d0501999be78b7d16052488e3f8a9",
+      "hybridRequests": [
+        {
+          "path": "/assets/hybrid-art/alex-rear-ready.png",
+          "responseMs": 5.437
+        },
+        {
+          "path": "/assets/hybrid-art/racket-backyard.png",
+          "responseMs": 5.719
+        },
+        {
+          "path": "/assets/hybrid-art/mateo-rear-ready.png",
+          "responseMs": 7.899
+        },
+        {
+          "path": "/assets/hybrid-art/racket-starter.png",
+          "responseMs": 9.284
+        },
+        {
+          "path": "/assets/hybrid-art/alex-rear-ready.png",
+          "responseMs": 0.97
+        },
+        {
+          "path": "/assets/hybrid-art/racket-backyard.png",
+          "responseMs": 1.014
+        },
+        {
+          "path": "/assets/hybrid-art/mateo-rear-ready.png",
+          "responseMs": 0.853
+        },
+        {
+          "path": "/assets/hybrid-art/racket-starter.png",
+          "responseMs": 0.888
+        }
+      ]
+    },
+    "hybrid-racket-keep": {
+      "receipt": {
+        "kind": "sport",
+        "tier": 1,
+        "seq": 10,
+        "draws": [
+          {
+            "id": "1:racket:common",
+            "duplicate": false,
+            "protection": "slot"
+          }
+        ],
+        "ppHalf": -24,
+        "cashCents": 0
+      },
+      "layers": [
+        {
+          "id": "starter:racket",
+          "loadout": {},
+          "pose": "alex-rear-ready",
+          "image": "/assets/hybrid-art/racket-starter.png"
+        }
+      ],
+      "restored": [
+        {
+          "id": "starter:racket",
+          "loadout": {},
+          "pose": "alex-rear-ready",
+          "image": "/assets/hybrid-art/racket-starter.png"
+        }
+      ],
+      "traceSha256": "3438f60bf6d13a0f9a1b4200651fe7091971bb7b4eea847c5e3b5253d8b420ad",
+      "hybridRequests": [
+        {
+          "path": "/assets/hybrid-art/alex-rear-ready.png",
+          "responseMs": 1.227
+        },
+        {
+          "path": "/assets/hybrid-art/racket-starter.png",
+          "responseMs": 1.5
+        },
+        {
+          "path": "/assets/hybrid-art/mateo-rear-ready.png",
+          "responseMs": 1.519
+        },
+        {
+          "path": "/assets/hybrid-art/alex-rear-ready.png",
+          "responseMs": 0.948
+        },
+        {
+          "path": "/assets/hybrid-art/racket-starter.png",
+          "responseMs": 0.981
+        },
+        {
+          "path": "/assets/hybrid-art/mateo-rear-ready.png",
+          "responseMs": 0.811
+        }
+      ]
+    },
+    "hybrid-racket-northglass": {
+      "receipt": {
+        "kind": "sport",
+        "tier": 2,
+        "seq": 36,
+        "draws": [
+          {
+            "id": "2:racket:common",
+            "duplicate": false
+          }
+        ],
+        "ppHalf": -48,
+        "cashCents": 0
+      },
+      "layers": [
+        {
+          "id": "2:racket:common",
+          "loadout": {
+            "racket": "2:racket:common"
+          },
+          "pose": "alex-rear-ready",
+          "image": "/assets/hybrid-art/racket-northglass.png"
+        }
+      ],
+      "restored": [
+        {
+          "id": "2:racket:common",
+          "loadout": {
+            "racket": "2:racket:common"
+          },
+          "pose": "alex-rear-ready",
+          "image": "/assets/hybrid-art/racket-northglass.png"
+        }
+      ],
+      "traceSha256": "6ae24bc53ca8eb358e34693dc986a194d119d24e770c0230dcf8a4b00288afe7",
+      "hybridRequests": [
+        {
+          "path": "/assets/hybrid-art/alex-rear-ready.png",
+          "responseMs": 2.769
+        },
+        {
+          "path": "/assets/hybrid-art/racket-northglass.png",
+          "responseMs": 2.781
+        },
+        {
+          "path": "/assets/hybrid-art/mateo-rear-ready.png",
+          "responseMs": 2.796
+        },
+        {
+          "path": "/assets/hybrid-art/racket-starter.png",
+          "responseMs": 3.498
+        },
+        {
+          "path": "/assets/hybrid-art/alex-rear-ready.png",
+          "responseMs": 1.077
+        },
+        {
+          "path": "/assets/hybrid-art/racket-northglass.png",
+          "responseMs": 1.051
+        },
+        {
+          "path": "/assets/hybrid-art/mateo-rear-ready.png",
+          "responseMs": 1.012
+        },
+        {
+          "path": "/assets/hybrid-art/racket-starter.png",
+          "responseMs": 1.122
+        }
+      ]
+    }
+  },
+  "contact": [
+    {
+      "label": "backhand",
+      "point": 1,
+      "step": 1,
+      "phase": 0.3061,
+      "shot": "return",
+      "ball": [
+        164.73,
+        97.73
+      ],
+      "hitter": "opponent_pair:right",
+      "source": "PR76",
+      "registered": null,
+      "stroke": {
+        "pair": "opponent_pair",
+        "shot": "return",
+        "from": "right_back",
+        "to": "left_back"
+      }
+    },
+    {
+      "label": "lob",
+      "point": 1,
+      "step": 2,
+      "phase": 0.297,
+      "shot": "lob",
+      "ball": [
+        104.66,
+        196.8
+      ],
+      "hitter": "player_pair:left",
+      "source": "PR76",
+      "registered": null,
+      "stroke": {
+        "pair": "player_pair",
+        "shot": "lob",
+        "from": "left_back",
+        "to": "left_back"
+      }
+    },
+    {
+      "label": "glass-rebound",
+      "point": 1,
+      "step": 4,
+      "phase": 0.7845,
+      "shot": "lob",
+      "ball": [
+        101.22,
+        88.53
+      ],
+      "hitter": "player_pair:right",
+      "source": "alex-rear",
+      "registered": null,
+      "stroke": {
+        "pair": "player_pair",
+        "shot": "lob",
+        "from": "right_back",
+        "to": "left_back"
+      }
+    },
+    {
+      "label": "glass-return",
+      "point": 1,
+      "step": 5,
+      "phase": 0.2891,
+      "shot": "glass_return",
+      "ball": [
+        132.15,
+        99.73
+      ],
+      "hitter": "opponent_pair:left",
+      "source": "PR76",
+      "registered": null,
+      "stroke": {
+        "pair": "opponent_pair",
+        "shot": "glass_return",
+        "from": "left_back",
+        "to": "right_net"
+      }
+    },
+    {
+      "label": "forehand",
+      "point": 2,
+      "step": 1,
+      "phase": 0.3073,
+      "shot": "return",
+      "ball": [
+        176.91,
+        91.22
+      ],
+      "hitter": "opponent_pair:right",
+      "source": "PR76",
+      "registered": null,
+      "stroke": {
+        "pair": "opponent_pair",
+        "from": "right_back",
+        "to": "right_net",
+        "shot": "return"
+      }
+    },
+    {
+      "label": "overhead",
+      "point": 3,
+      "step": 5,
+      "phase": 0.3265,
+      "shot": "smash",
+      "ball": [
+        130.62,
+        130.64
+      ],
+      "hitter": "opponent_pair:left",
+      "source": "PR76",
+      "registered": null,
+      "stroke": {
+        "pair": "opponent_pair",
+        "shot": "smash",
+        "from": "left_net",
+        "to": "right_back"
+      }
+    }
+  ]
+}

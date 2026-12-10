@@ -16,7 +16,8 @@ const out=resolve(process.env.SLICE_OUT??'docs/evidence/bplus-vertical-slice/bro
 const serve=root=>createServer((q,r)=>{let f=resolve(root,'.'+new URL(q.url,'http://localhost').pathname);if(!f.startsWith(root+'/')||!existsSync(f)||!statSync(f).isFile())f=resolve(root,'index.html');r.setHeader('content-type',({'.html':'text/html','.js':'text/javascript','.css':'text/css','.png':'image/png','.jpg':'image/jpeg','.webp':'image/webp','.svg':'image/svg+xml'})[extname(f)]??'application/octet-stream');r.end(readFileSync(f));});
 const server=serve(resolve('dist')),controlServer=process.env.SLICE_CONTROL_DIST?serve(resolve(process.env.SLICE_CONTROL_DIST)):server;
 await new Promise(r=>server.listen(0,'127.0.0.1',r));if(controlServer!==server)await new Promise(r=>controlServer.listen(0,'127.0.0.1',r));
-const athletePilot=process.env.SLICE_ATHLETE==='1';
+const hybridPilot=process.env.SLICE_HYBRID==='1';
+const athletePilot=hybridPilot||process.env.SLICE_ATHLETE==='1';
 const kitPilot=athletePilot||process.env.SLICE_KIT==='1';
 const shoesPilot=kitPilot||process.env.SLICE_SHOES==='1';
 const identityPilot=shoesPilot||process.env.SLICE_IDENTITY==='1';
@@ -26,7 +27,7 @@ const canonical=equipmentPilot||process.env.SLICE_CANONICAL==='1';
 const premium=canonical||process.env.SLICE_PREMIUM==='1';
 const living=premium||process.env.SLICE_LIVING==='1';
 const acceptance=living?'living':process.env.SLICE_ACCEPTANCE;
-const base=athletePilot?'?sportfirst=bplus-sport-representative-kit':kitPilot?'?sportfirst=bplus-sport-shoes-art':shoesPilot?'?sportfirst=bplus-sport-collection-identity':identityPilot?'?sportfirst=bplus-sport-premium-racket':racketPilot?'?sportfirst=bplus-sport-premium-equipment':equipmentPilot?'?sportfirst=bplus-sport-canonical-home':canonical?'?sportfirst=bplus-sport-premium-diorama':premium?'?sportfirst=bplus-sport-living-world':living?'?sportfirst=bplus-sport-art-acceptance':acceptance?'?sportfirst=bplus-sport-vertical-slice':'?sportfirst=bplus-sport-formative-vfx&vfx=H',slice=athletePilot?'?sportfirst=bplus-sport-athlete-identity':kitPilot?'?sportfirst=bplus-sport-representative-kit':shoesPilot?'?sportfirst=bplus-sport-shoes-art':identityPilot?'?sportfirst=bplus-sport-collection-identity':racketPilot?'?sportfirst=bplus-sport-premium-racket':equipmentPilot?'?sportfirst=bplus-sport-premium-equipment':canonical?'?sportfirst=bplus-sport-canonical-home':premium?'?sportfirst=bplus-sport-premium-diorama':living?'?sportfirst=bplus-sport-living-world':acceptance==='candidate'?'?sportfirst=bplus-sport-art-acceptance':'?sportfirst=bplus-sport-vertical-slice',seed=1796800400000,fixture=createArchiveCareer(seed,'sport-stable');
+const base=hybridPilot?'?sportfirst=bplus-sport-athlete-identity':athletePilot?'?sportfirst=bplus-sport-representative-kit':kitPilot?'?sportfirst=bplus-sport-shoes-art':shoesPilot?'?sportfirst=bplus-sport-collection-identity':identityPilot?'?sportfirst=bplus-sport-premium-racket':racketPilot?'?sportfirst=bplus-sport-premium-equipment':equipmentPilot?'?sportfirst=bplus-sport-canonical-home':canonical?'?sportfirst=bplus-sport-premium-diorama':premium?'?sportfirst=bplus-sport-living-world':living?'?sportfirst=bplus-sport-art-acceptance':acceptance?'?sportfirst=bplus-sport-vertical-slice':'?sportfirst=bplus-sport-formative-vfx&vfx=H',slice=hybridPilot?'?sportfirst=bplus-sport-hybrid-art':athletePilot?'?sportfirst=bplus-sport-athlete-identity':kitPilot?'?sportfirst=bplus-sport-representative-kit':shoesPilot?'?sportfirst=bplus-sport-shoes-art':identityPilot?'?sportfirst=bplus-sport-collection-identity':racketPilot?'?sportfirst=bplus-sport-premium-racket':equipmentPilot?'?sportfirst=bplus-sport-premium-equipment':canonical?'?sportfirst=bplus-sport-canonical-home':premium?'?sportfirst=bplus-sport-premium-diorama':living?'?sportfirst=bplus-sport-living-world':acceptance==='candidate'?'?sportfirst=bplus-sport-art-acceptance':'?sportfirst=bplus-sport-vertical-slice',seed=1796800400000,fixture=createArchiveCareer(seed,'sport-stable');
 const hash=x=>createHash('sha256').update(JSON.stringify(x)).digest('hex');
 const native=s=>settleDeltaMatch(lockDeltaTactic(prepareDeltaMatch(s,false,'balanced',undefined,false,'Mia & Leo'),'balanced'),'balanced');
 const win=native(fixture);assert.equal(hash(win.last.match.events),'476fef4efb3cb8f2f03f518e321f8b758294109edfa2f77db292530470f44919');assert.equal(win.last.match.winner,'player_pair');
@@ -43,14 +44,14 @@ if(acceptance==='candidate'||equipmentPilot&&process.env.SLICE_CASES?.includes('
  }
  assert.ok(duplicate,'native duplicate fixture missing');
 }
-let racketFixture;
+let racketFixture;const hybridRacketFixtures={};
 if(racketPilot){
  const request={kind:'sport'},axes=['power','agility','control'];let s=createArchiveCareer(seed+4,'sport-stable');
  for(let i=0;i<10;i++){
   const a=[...axes].sort((a,b)=>s.athlete.axes[a]-s.athlete.axes[b])[0];s=advanceDelta(startHomeProgram(s,a,true),s.clockMs+300000);s=improveDeltaAxis(s,a);
   const champion=canPlayChampion(s);s=settleDeltaMatch(lockDeltaTactic(prepareDeltaMatch(s,champion,'balanced',champion&&s.cleared===4?'glass':undefined),'balanced'),'balanced');
   if(archivePurchaseAllowed(s,1,request,s.archive.revision)){
-   if(i===9){for(const id of ['1:shorts:common','1:overgrip:common'])s=equipArchiveModel(s,id,s.archive.revision);const n=buyArchiveCase(s,1,request,s.archive.revision);assert.equal(n.archive.cases.at(-1).draws[0].id,'1:racket:common');assert.equal(n.archive.cases.at(-1).draws[0].duplicate,false);assert.ok(!s.archive.owned.includes('1:racket:common'));racketFixture={before:s,after:n};}
+   if(i===9){if(hybridPilot){const only=buyArchiveCase(s,1,request,s.archive.revision);assert.equal(only.archive.cases.at(-1).draws[0].id,'1:racket:common');assert.deepEqual(s.archive.equipped,{});hybridRacketFixtures['1:racket:common']={before:s,after:only,tier:1};}for(const id of ['1:shorts:common','1:overgrip:common'])s=equipArchiveModel(s,id,s.archive.revision);const n=buyArchiveCase(s,1,request,s.archive.revision);assert.equal(n.archive.cases.at(-1).draws[0].id,'1:racket:common');assert.equal(n.archive.cases.at(-1).draws[0].duplicate,false);assert.ok(!s.archive.owned.includes('1:racket:common'));racketFixture={before:s,after:n};}
    else s=buyArchiveCase(s,1,request,s.archive.revision);
   }
  }
@@ -70,6 +71,7 @@ if(identityPilot){
    for(const tier of [1,2]){
     if(!archivePurchaseAllowed(s,tier,request,s.archive.revision))continue;
     if(i===sets-1&&tier===target){
+     if(hybridPilot&&id==='2:racket:common'){const only=buyArchiveCase(s,tier,request,s.archive.revision);assert.equal(only.archive.cases.at(-1).draws[0].id,id);assert.deepEqual(s.archive.equipped,{});hybridRacketFixtures[id]={before:s,after:only,tier};}
      for(const equipped of (id in kitAssets?['racket','shorts','shoes','jersey','overgrip','wristband'].filter(slot=>!id.includes(':'+slot+':')).map(slot=>'1:'+slot+':common'):['1:shorts:common','1:overgrip:common','1:racket:common']))s=equipArchiveModel(s,equipped,s.archive.revision);
      const n=buyArchiveCase(s,tier,request,s.archive.revision);assert.equal(n.archive.cases.at(-1).draws[0].id,id);assert.equal(n.archive.cases.at(-1).draws[0].duplicate,false);assert.ok(!s.archive.owned.includes(id));identityFixtures[id]={before:s,after:n,tier};break;
     }
@@ -81,15 +83,15 @@ if(identityPilot){
 }
 const b=await chromium.launch({executablePath:process.env.PADEL_CHROMIUM,headless:true});
 const rows=[],errors=[];
-const manifest=()=>writeFileSync(out+'/result.json',JSON.stringify({control:athletePilot?'1dc081ede5d5d38c40e5f9a29b869cbde33bbc88':kitPilot?'31e5a352f995e19364a7171a2c1afa0a9cd85c1d':shoesPilot?'f1931b45e9505589632f4a6487ec8262fe913b80':identityPilot?'c1dd3f730670165acf39556153068bdeefa2fd8c':racketPilot?'0a07bf6030af49263d05425872796dcc7282494c':equipmentPilot?'0c893b4435ce91d0ff9b239325cc472085f33d8b':canonical?'4732ebe68763a3b2bc7de7ffb2a3f66c4bbc1ca4':premium?'877aa83ee45f2a83dd53a18e340fa655bcdace5f':living?'03a7409da8ef5492c50a2755b43f07da05ff129f':acceptance?'5ed6b4b814c327a311894cbcb991ed7f0a568cf0':'6876c89d2414a2a4f06637a967dfb2d12bf1508e',acceptance,seed,lossSeed,rows,errors},null,2));
+const manifest=()=>writeFileSync(out+'/result.json',JSON.stringify({control:hybridPilot?'359a9f07536886abe011e40505194fefef6fdbe1':athletePilot?'1dc081ede5d5d38c40e5f9a29b869cbde33bbc88':kitPilot?'31e5a352f995e19364a7171a2c1afa0a9cd85c1d':shoesPilot?'f1931b45e9505589632f4a6487ec8262fe913b80':identityPilot?'c1dd3f730670165acf39556153068bdeefa2fd8c':racketPilot?'0a07bf6030af49263d05425872796dcc7282494c':equipmentPilot?'0c893b4435ce91d0ff9b239325cc472085f33d8b':canonical?'4732ebe68763a3b2bc7de7ffb2a3f66c4bbc1ca4':premium?'877aa83ee45f2a83dd53a18e340fa655bcdace5f':living?'03a7409da8ef5492c50a2755b43f07da05ff129f':acceptance?'5ed6b4b814c327a311894cbcb991ed7f0a568cf0':'6876c89d2414a2a4f06637a967dfb2d12bf1508e',acceptance,seed,lossSeed,rows,errors},null,2));
 const projection=s=>({cash:s.athlete.economy.cashCents,xp:s.xp,axes:s.athlete.axes,archive:s.archive,wins:s.wins,localWins:s.localWins,matchSeq:s.matchSeq,last:s.last,draft:s.draft});
 async function run(cfg){
- const route=cfg.control?base:slice,key=careerVariant(route).key,other=careerVariant(cfg.control?slice:base).key,activeFixture=cfg.identity?identityFixtures[cfg.identity]:racketFixture,initial=cfg.racket?activeFixture.before:cfg.duplicate?duplicate.before:createArchiveCareer(cfg.loss?lossSeed:seed,'sport-stable'),raw=serializeDelta(initial);
+ const route=cfg.hybridA?base:cfg.hybridC?slice+'&court=C':cfg.control?base:slice,key=careerVariant(route).key,other=careerVariant(cfg.control?slice:base).key,activeFixture=cfg.racketOnly?hybridRacketFixtures[cfg.identity]:cfg.identity?identityFixtures[cfg.identity]:racketFixture,initial=cfg.racket?activeFixture.before:cfg.duplicate?duplicate.before:createArchiveCareer(cfg.loss?lossSeed:seed,'sport-stable'),raw=serializeDelta(initial);
  const ctx=await b.newContext({viewport:{width:cfg.ru?320:393,height:852},deviceScaleFactor:equipmentPilot&&cfg.hidpi?3:1,isMobile:true,hasTouch:true,reducedMotion:cfg.ru?'reduce':'no-preference'});
  await ctx.addInitScript(({key,other,raw,ru,duplicate})=>{if(duplicate&&!localStorage.getItem(key))localStorage.setItem(key,raw);if(other!==key&&!localStorage.getItem(other))localStorage.setItem(other,raw);if(ru)document.addEventListener('DOMContentLoaded',()=>document.documentElement.style.fontSize='150%');},{key,other,raw,ru:cfg.ru??false,duplicate:cfg.duplicate||cfg.racket||false});
- const p=await ctx.newPage();const identityRequests=[];if(identityPilot)p.on('requestfinished',req=>{if(/\/assets\/premium-equipment\/(backyard-pro-racket|northglass-rally-racket|backyard-rally-racket-a30|backyard-rally-shoes|backyard-rally-jersey|backyard-rally-overgrip|backyard-rally-wristband)-/.test(req.url()))identityRequests.push(req.url());});const racketRequests=[];if(cfg.racket)p.on('requestfinished',req=>{if(req.url().includes('/assets/premium-equipment/'+(cfg.identity?slugs[cfg.identity]:'backyard-rally-racket')+'-')){const timing=req.timing();racketRequests.push({path:new URL(req.url()).pathname,responseMs:timing.responseEnd});}});p.setDefaultTimeout(12000);p.on('pageerror',e=>errors.push(cfg.id+': '+e.message));
+ const p=await ctx.newPage();const hybridRequests=[];if(hybridPilot)p.on('requestfinished',req=>{if(req.url().includes('/assets/hybrid-art/'))hybridRequests.push({path:new URL(req.url()).pathname,responseMs:req.timing().responseEnd});});const identityRequests=[];if(identityPilot)p.on('requestfinished',req=>{if(/\/assets\/premium-equipment\/(backyard-pro-racket|northglass-rally-racket|backyard-rally-racket-a30|backyard-rally-shoes|backyard-rally-jersey|backyard-rally-overgrip|backyard-rally-wristband)-/.test(req.url()))identityRequests.push(req.url());});const racketRequests=[];if(cfg.racket)p.on('requestfinished',req=>{if(req.url().includes('/assets/premium-equipment/'+(cfg.identity?slugs[cfg.identity]:'backyard-rally-racket')+'-')){const timing=req.timing();racketRequests.push({path:new URL(req.url()).pathname,responseMs:timing.responseEnd});}});p.setDefaultTimeout(12000);p.on('pageerror',e=>errors.push(cfg.id+': '+e.message));
  await p.clock.setFixedTime(new Date(initial.clockMs));
- const url='http://127.0.0.1:'+(cfg.control?controlServer:server).address().port+'/delta/'+route+(cfg.ru?'&lang=ru':'');
+ const url='http://127.0.0.1:'+((cfg.control||cfg.hybridA)?controlServer:server).address().port+'/delta/'+route+(cfg.ru?'&lang=ru':'');
  const read=async()=>deserializeDelta(await p.evaluate(k=>localStorage.getItem(k),key)??'');
  const wait=async(fn)=>{for(let i=0;i<100;i++){const s=await read();if(s&&fn(s))return s;await p.waitForTimeout(100);}throw Error(cfg.id+' state timeout '+(await p.locator('body').innerText()).slice(0,500));};
  const cdp=cfg.video&&!process.env.SLICE_NO_VIDEO?await ctx.newCDPSession(p):null,frames=[];
@@ -148,6 +150,42 @@ let start=performance.now();
    }
   }
 
+  if(cfg.racketOnly){
+   const id=cfg.identity,expectedModel=cfg.keep?'starter:racket':id;
+   assert.deepEqual(projection(await read()),projection(initial));assert.deepEqual(initial.archive.equipped,{});
+   assert.equal(hybridRequests.length,0,'no hybrid art preloading on Home');
+   await click(p.getByTestId('slice-shop'),'open shop');
+   const first=p.getByTestId('archive-shop').locator('details').nth(activeFixture.tier-1);
+   if(!(await first.evaluate(e=>e.open)))await first.locator('summary').click();
+   await click(first.getByRole('button',{name:text('Buy & open Sport','Купить и открыть спортивный'),exact:true}),'native Sport Case');
+   const bought=await wait(s=>s.archive.cases.length===initial.archive.cases.length+1);assert.deepEqual(projection(bought),projection(activeFixture.after));
+   assert.equal(bought.archive.cases.at(-1).draws[0].id,id);assert.equal(bought.archive.cases.at(-1).draws[0].duplicate,false);
+   const receipt=p.getByTestId('archive-receipt');await receipt.waitFor();assert.equal(await receipt.locator('[data-model-id="'+id+'"][data-premium-item]').count(),1);await receipt.scrollIntoViewIfNeeded();await snap('reward');
+   const expected=cfg.keep?bought:equipArchiveModel(bought,id,bought.archive.revision);
+   await click(cfg.keep?receipt.getByRole('button',{name:'Keep current',exact:true}):receipt.getByTestId('archive-direct-equip'),cfg.keep?'keep current':'equip exact model');
+   await wait(s=>s.archive.equipped.racket===expected.archive.equipped.racket);assert.deepEqual(projection(await read()),projection(expected));await snap('decision');
+   await p.reload();await p.getByTestId('v10e-home-play').waitFor();assert.deepEqual(projection(await read()),projection(expected));await snap('reload');
+   await click(p.getByTestId('v10e-home-play'),'next native set');
+   const court=p.getByTestId('rally-court');await court.waitFor();const draft=await wait(s=>!!s.draft);assert.deepEqual(draft.draft.archiveLoadout,expected.archive.equipped);
+   const observe=async(label)=>{
+    await p.waitForFunction(model=>[...document.querySelectorAll('[data-testid=rally-court] [data-player=true] [data-hybrid-racket]')].some(e=>e.getAttribute('data-hybrid-racket')===model&&Number(getComputedStyle(e).opacity)>.5),expectedModel,{timeout:30000});
+    const layer=court.locator('[data-player=true] [data-hybrid-racket="'+expectedModel+'"]').first();
+    const frames=await court.locator('[data-player=true] [data-hybrid-racket="'+expectedModel+'"]').evaluateAll(es=>es.map(e=>({id:e.getAttribute('data-hybrid-racket'),loadout:JSON.parse(e.getAttribute('data-art-loadout')),pose:e.getAttribute('data-hybrid-pose'),image:e.querySelector('[data-hybrid-grip] image')?.getAttribute('href')})));
+    assert.ok(frames.length);for(const f of frames){assert.deepEqual(f.loadout,expected.archive.equipped);assert.equal(f.image,'/assets/hybrid-art/racket-'+(cfg.keep?'starter':id==='1:racket:common'?'backyard':'northglass')+'.png');}
+    assert.equal(await layer.count(),1);await court.screenshot({path:out+'/'+cfg.id+'-'+label+'.png'});return frames;
+   };
+   const layers=await observe('court-equipped');
+   await p.reload();await p.getByTestId('v10e-home-play').or(court).first().waitFor();assert.deepEqual(projection(await read()),projection(draft));if(!(await court.isVisible()))await click(p.getByTestId('v10e-home-play'),'resume saved draft');await court.waitFor();
+   const restored=await observe('court-restored');
+   const nativeResult=settleDeltaMatch(lockDeltaTactic(draft,'balanced'),'balanced');
+   await click(p.getByRole('button',{name:'See result',exact:true}),'settle actual set');
+   const change=p.getByTestId('tactical-changeover');if(await change.isVisible())await click(change.getByRole('button',{name:'See result',exact:true}),'keep balanced at changeover');
+   const settled=await wait(s=>s.matchSeq===draft.draft.seq&&!s.draft);assert.deepEqual(projection(settled),projection(nativeResult));await snap('settled');
+   await click(p.getByRole('button',{name:'Replay same set',exact:true}),'replay');await court.waitFor();await click(p.getByRole('button',{name:'See result',exact:true}),'historical result');await p.getByTestId('v9a-already-earned').waitFor();assert.deepEqual(projection(await read()),projection(settled));await snap('replay');
+   if(other!==key)assert.equal(await p.evaluate(k=>localStorage.getItem(k),other),raw);
+   rows.push({id:cfg.id,actions,shots,contrast,itemProbes,receipt:bought.archive.cases.at(-1),before:projection(initial),after:projection(expected),final:projection(settled),traceSha256:hash(draft.draft.choices.balanced.events),layers,restored,hybridRequests});
+   manifest();console.log('PASS',cfg.id,expectedModel,JSON.stringify(layers));return;
+  }
   if(cfg.racket){
    const id=cfg.identity??'1:racket:common',targetSlot=cfg.kit?cfg.identity.split(':')[1]:cfg.shoes?'shoes':'racket',sel='[data-model-id="'+id+'"]';
    const assertShorts=async()=>{const el=p.locator('[data-model-id="1:shorts:common"][data-premium-item]').first();assert.ok(await el.count());await el.evaluate(e=>e.decode());assert.ok((await el.getAttribute('src')).includes('backyard-rally-shorts-256'));};
@@ -257,6 +295,56 @@ let start=performance.now();
   await click(p.getByTestId('v10e-home-play'),'start first set');await p.getByTestId('rally-court').waitFor();
   const draft=await wait(s=>!!s.draft);assert.equal(hash(draft.draft.choices.balanced.events),hash((cfg.loss?loss:win).last.match.events));assert.equal(await p.getByTestId('rally-court').getAttribute('data-spectacle-mode'),'H');assert.equal(await p.getByTestId('rally-court').locator('[data-actor]').count(),4);
   await snap('match');
+  if(cfg.hybridContact){
+   const court=p.getByTestId('rally-court'),pause=p.getByTestId('match-play-pause');
+   await p.getByTestId('speed-1x').click();
+   const targets=[['backhand',1,1,.24,.68],['lob',1,2,.24,.68],['glass-rebound',1,4,.76,.96],['glass-return',1,5,.24,.68],['forehand',2,1,.24,.68],['overhead',3,5,.24,.68]],observations=[];
+   for(const [label,point,step,lo,hi] of targets){
+    const stroke=draft.draft.choices.balanced.events[point].rally.strokes[step];
+    await p.waitForFunction(({point,step,lo})=>{const c=document.querySelector('[data-testid=rally-court]');return c&&Number(c.getAttribute('data-playback-point'))===point&&Number(c.getAttribute('data-playback-stroke'))===step&&Number(c.getAttribute('data-motion-phase'))>=lo;},{point,step,lo},{timeout:45000});
+    await pause.click();
+    const proof=await court.evaluate(c=>{const hitter=c.querySelector('[data-role=hitter]'),b=c.querySelector('[data-testid=rally-ball-core]');const active=[...hitter.querySelectorAll('[data-hybrid-identity]')].find(n=>Number(getComputedStyle(n).opacity)>.5);return {point:+c.getAttribute('data-playback-point'),step:+c.getAttribute('data-playback-stroke'),phase:+c.getAttribute('data-motion-phase'),shot:c.querySelector('[data-shot]')?.getAttribute('data-shot'),ball:[+b.getAttribute('cx'),+b.getAttribute('cy')],hitter:hitter.getAttribute('data-actor'),source:active?.getAttribute('data-hybrid-identity')??'PR76',registered:active?.getAttribute('data-hybrid-contact')??null};});
+    assert.equal(proof.point,point);assert.equal(proof.step,step);assert.equal(proof.shot,stroke.shot);assert.ok(proof.phase>=lo&&proof.phase<=hi,label+': '+proof.phase);
+    observations.push({label,...proof,stroke});await snap('contact-'+label);await pause.click();
+   }
+   writeFileSync(out+'/'+cfg.id+'-contact.json',JSON.stringify(observations,null,2));
+   console.log('CONTACT',JSON.stringify(observations));
+  }
+  if(cfg.hybridReduced){
+   const court=p.getByTestId('rally-court');await p.waitForFunction(()=>document.querySelector('[data-testid=rally-court]')?.getAttribute('data-motion-phase')==='0.6200');
+   const proof=await court.evaluate(c=>{const ball=c.querySelector('[data-testid=rally-ball-core]');return {point:c.getAttribute('data-playback-point'),step:c.getAttribute('data-playback-stroke'),phase:c.getAttribute('data-motion-phase'),ball:[ball.getAttribute('cx'),ball.getAttribute('cy')],actors:[...c.querySelectorAll('[data-actor]')].map(a=>({id:a.getAttribute('data-actor'),feet:a.style.transform})),effects:c.querySelector('[data-testid=spectacle-layer]')?.getAttribute('data-active'),mode:c.getAttribute('data-hybrid-court'),plate:c.querySelector('[data-raster-court] image')?.getAttribute('href')};});
+   assert.equal(proof.effects,'0');assert.equal(proof.mode,cfg.hybridA?null:cfg.hybridC?'C':'B');assert.equal(proof.actors.length,4);
+   await snap('matched-reduced');writeFileSync(out+'/'+cfg.id+'-matched.json',JSON.stringify(proof));
+  }
+  let hybridPlayback;
+  if(cfg.hybridEvidence){
+   const court=p.getByTestId('rally-court');
+   await p.getByTestId('speed-1x').click();
+   await p.waitForFunction(()=>document.querySelector('[data-testid=rally-court]')?.getAttribute('data-playback-point')==='0');
+   const frames=await court.evaluate(async c=>{
+    const start=performance.now();let last=start;const frames=[],intervals=[];
+    const read=()=>{const m=c.getScreenCTM(),core=c.querySelector('[data-testid=rally-ball-core]'),hitter=c.querySelector('[data-role=hitter]'),active=[...c.querySelectorAll('[data-actor]')].map(a=>{const f=[...a.querySelectorAll('[data-hybrid-identity]')].find(n=>Number(getComputedStyle(n).opacity)>.5);return {actor:a.getAttribute('data-actor'),source:f?.getAttribute('data-hybrid-identity')??'PR76',pose:f?.getAttribute('data-hybrid-pose'),contact:f?.getAttribute('data-hybrid-contact'),racket:f?.getAttribute('data-hybrid-racket'),feet:a.style.transform};});return {point:Number(c.getAttribute('data-playback-point')),step:Number(c.getAttribute('data-playback-stroke')),phase:Number(c.getAttribute('data-motion-phase')),shot:c.querySelector('[data-shot]')?.getAttribute('data-shot'),ball:core?[+core.getAttribute('cx'),+core.getAttribute('cy')]:null,hitter:hitter?.getAttribute('data-actor'),active,scale:m.a};};
+    return await new Promise(resolve=>{const tick=t=>{intervals.push(t-last);last=t;frames.push(read());if(t-start>=9000||!c.isConnected)resolve({frames,rafP95Ms:intervals.sort((a,b)=>a-b)[Math.floor(intervals.length*.95)]});else requestAnimationFrame(tick);};requestAnimationFrame(tick);});
+   });
+   hybridPlayback=frames;
+   const covered=[...new Set(frames.frames.filter(f=>f.shot).map(f=>f.point+':'+f.step+':'+f.shot))];
+   console.log('HYBRID LIVE',cfg.id,'samples',frames.frames.length,'events',covered,'p95',frames.rafP95Ms);
+   assert.ok(frames.frames.length>100);assert.ok(covered.length>=5);
+   await snap('live-1x');
+   // Capture the same existing trace at 4x to cover later native shots, with actual renderer.
+   await p.getByTestId('speed-4x').click();
+   const probes=[];
+   for(let j=0;j<12;j++){
+    await p.waitForTimeout(250);
+    const state=await court.evaluate(c=>({point:Number(c.getAttribute('data-playback-point')),step:Number(c.getAttribute('data-playback-stroke')),phase:Number(c.getAttribute('data-motion-phase')),shot:c.querySelector('[data-shot]')?.getAttribute('data-shot')}));
+    if(state.shot&&!probes.some(a=>a.shot===state.shot)){probes.push(state);await snap('shot-'+state.shot);}
+   }
+   hybridPlayback.probes=probes;
+   hybridPlayback.resources=hybridRequests;
+   assert.equal(await court.getAttribute('data-hybrid-court'),cfg.hybridA?null:cfg.hybridC?'C':'B');
+   if(!cfg.hybridA)assert.ok(frames.frames.some(f=>f.active.filter(a=>a.source!=='PR76').length>=3),'coherent named cast expected');
+   writeFileSync(out+'/'+cfg.id+'-playback.json',JSON.stringify(hybridPlayback));
+  }
   if(cfg.scale){
    const court=p.getByTestId('rally-court'),pause=p.getByTestId('match-play-pause');
    if((await pause.innerText()).trim()==='Pause')await pause.click();
@@ -305,7 +393,7 @@ if(acceptance)await checkContrast(p.getByTestId('post-match-next-step'),'next-ct
    const next=await wait(s=>!!s.draft);assert.equal(next.draft.seq,2);assert.deepEqual(next.draft.archiveLoadout,{});assert.equal(next.xp,settled.xp);await snap('next-match');
   }
   if(other!==key)assert.equal(await p.evaluate(k=>localStorage.getItem(k),other),raw);
-  rows.push({id:cfg.id,actions,shots,contrast,itemProbes,receipt:{cash:settled.last.cashCents,xp:settled.last.xp,score:settled.last.match.finalScore,points:settled.last.match.events.length,archive:settled.archive,localWins:settled.localWins},final:projection(await read())});
+  rows.push({id:cfg.id,actions,shots,contrast,itemProbes,hybridEvidence:cfg.hybridEvidence??false,receipt:{cash:settled.last.cashCents,xp:settled.last.xp,score:settled.last.match.finalScore,points:settled.last.match.events.length,archive:settled.archive,localWins:settled.localWins},final:projection(await read())});
   console.log('PASS',cfg.id,shots.length,'screens',actions.length,'actions');manifest();
  }finally{
  if(cdp){await cdp.send('Page.stopScreencast');await cdp.detach();const folder=out+'/'+cfg.id+'-frames';mkdirSync(folder,{recursive:true});
@@ -316,6 +404,6 @@ if(acceptance)await checkContrast(p.getByTestId('post-match-next-step'),'next-ct
  await ctx.close();}
 }
 try{
- for(const c of [{id:'athlete-ru-control',identity:'1:jersey:common',kit:true,racket:true,control:true,ru:true,hidpi:true,racketReplay:true},{id:'kit-jersey-equip-control',identity:'1:jersey:common',kit:true,racket:true,control:true,racketReplay:true},{id:'kit-jersey-equip',identity:'1:jersey:common',kit:true,racket:true,racketReplay:true},{id:'kit-jersey-keep-control',identity:'1:jersey:common',kit:true,racket:true,control:true,keep:true,racketReplay:true},{id:'kit-jersey-keep',identity:'1:jersey:common',kit:true,racket:true,keep:true,racketReplay:true},{id:'kit-jersey-ru',identity:'1:jersey:common',kit:true,racket:true,ru:true,hidpi:true,racketReplay:true},{id:'kit-overgrip-equip',identity:'1:overgrip:common',kit:true,racket:true},{id:'kit-overgrip-keep',identity:'1:overgrip:common',kit:true,racket:true,keep:true},{id:'kit-wristband-equip',identity:'1:wristband:common',kit:true,racket:true},{id:'kit-wristband-keep',identity:'1:wristband:common',kit:true,racket:true,keep:true},{id:'shoes-equip-control',identity:'1:shoes:common',shoes:true,racket:true,control:true,racketReplay:true},{id:'shoes-equip-en',identity:'1:shoes:common',shoes:true,racket:true,racketReplay:true},{id:'shoes-keep-control',identity:'1:shoes:common',shoes:true,racket:true,control:true,keep:true,ru:true,hidpi:true,racketReplay:true},{id:'shoes-keep-ru',identity:'1:shoes:common',shoes:true,racket:true,keep:true,ru:true,hidpi:true,racketReplay:true},{id:'identity-epic-control',identity:'1:racket:epic',racket:true,control:true,racketReplay:true},{id:'identity-epic-keep-control',identity:'1:racket:epic',racket:true,control:true,keep:true,hidpi:true},{id:'identity-epic-equip',identity:'1:racket:epic',racket:true,racketReplay:true},{id:'identity-epic-keep',identity:'1:racket:epic',racket:true,keep:true,hidpi:true},{id:'identity-north-control',identity:'2:racket:common',racket:true,control:true,ru:true,racketReplay:true},{id:'identity-north-keep-control',identity:'2:racket:common',racket:true,control:true,keep:true,hidpi:true},{id:'identity-north-equip',identity:'2:racket:common',racket:true,ru:true,racketReplay:true},{id:'identity-north-keep',identity:'2:racket:common',racket:true,keep:true,hidpi:true},{id:'racket-replay-control',racket:true,control:true,racketReplay:true},{id:'racket-replay-en',racket:true,racketReplay:true},{id:'racket-control-en',racket:true,control:true},{id:'racket-control-ru',racket:true,control:true,ru:true},{id:'racket-equip-en',racket:true},{id:'racket-equip-ru',racket:true,ru:true},{id:'racket-keep-hidpi',racket:true,keep:true,hidpi:true},{id:'racket-control-keep',racket:true,control:true,keep:true},{id:'control-en',control:true},{id:'control-ru',control:true,ru:true},{id:'control-equip-en',control:true,upgrade:true},{id:'control-equip-ru',control:true,upgrade:true,ru:true},{id:'slice-hidpi-en',direct:true,hidpi:true},{id:'slice-equip-en',upgrade:true,video:true},{id:'slice-keep-en',replay:true},{id:'slice-direct-en',direct:true},{id:'slice-scale-en',direct:true,scale:true},{id:'slice-loss-en',loss:true},{id:'slice-equip-ru',upgrade:true,ru:true,context:living},{id:'slice-keep-ru',ru:true},{id:'slice-loss-ru',loss:true,ru:true},{id:'slice-practice-en',loss:true,practice:true},{id:'slice-practice-ru',loss:true,practice:true,ru:true},{id:'slice-duplicate-en',duplicate:true},{id:'slice-duplicate-ru',duplicate:true,ru:true}].filter(c=>(athletePilot||c.id!=='athlete-ru-control')&&(kitPilot||!c.kit)&&(shoesPilot||!c.shoes)&&(identityPilot||!c.identity)&&(racketPilot||!c.racket)&&(equipmentPilot||!['control-equip-en','control-equip-ru','slice-hidpi-en'].includes(c.id))&&(living||!['control-ru','slice-keep-ru'].includes(c.id))&&((!c.scale&&!c.practice&&!c.duplicate)||process.env.SLICE_CASES)&&(!process.env.SLICE_CASES||process.env.SLICE_CASES.split(',').includes(c.id))))await run(c);
+ for(const c of [{id:'hybrid-contact-B',hybridContact:true,direct:true},{id:'hybrid-A-ru',hybridA:true,hybridReduced:true,ru:true,hidpi:true,loss:true,direct:true},{id:'hybrid-B-ru',hybridReduced:true,ru:true,hidpi:true,loss:true,direct:true},{id:'hybrid-C-ru',hybridC:true,hybridReduced:true,ru:true,hidpi:true,loss:true,direct:true},{id:'hybrid-racket-backyard',racket:true,racketOnly:true,identity:'1:racket:common'},{id:'hybrid-racket-keep',racket:true,racketOnly:true,identity:'1:racket:common',keep:true},{id:'hybrid-racket-northglass',racket:true,racketOnly:true,identity:'2:racket:common'},{id:'hybrid-A',hybridA:true,hybridEvidence:true,direct:true,video:true},{id:'hybrid-B',hybridEvidence:true,direct:true,video:true},{id:'hybrid-C',hybridC:true,hybridEvidence:true,direct:true,video:true},{id:'athlete-ru-control',identity:'1:jersey:common',kit:true,racket:true,control:true,ru:true,hidpi:true,racketReplay:true},{id:'kit-jersey-equip-control',identity:'1:jersey:common',kit:true,racket:true,control:true,racketReplay:true},{id:'kit-jersey-equip',identity:'1:jersey:common',kit:true,racket:true,racketReplay:true},{id:'kit-jersey-keep-control',identity:'1:jersey:common',kit:true,racket:true,control:true,keep:true,racketReplay:true},{id:'kit-jersey-keep',identity:'1:jersey:common',kit:true,racket:true,keep:true,racketReplay:true},{id:'kit-jersey-ru',identity:'1:jersey:common',kit:true,racket:true,ru:true,hidpi:true,racketReplay:true},{id:'kit-overgrip-equip',identity:'1:overgrip:common',kit:true,racket:true},{id:'kit-overgrip-keep',identity:'1:overgrip:common',kit:true,racket:true,keep:true},{id:'kit-wristband-equip',identity:'1:wristband:common',kit:true,racket:true},{id:'kit-wristband-keep',identity:'1:wristband:common',kit:true,racket:true,keep:true},{id:'shoes-equip-control',identity:'1:shoes:common',shoes:true,racket:true,control:true,racketReplay:true},{id:'shoes-equip-en',identity:'1:shoes:common',shoes:true,racket:true,racketReplay:true},{id:'shoes-keep-control',identity:'1:shoes:common',shoes:true,racket:true,control:true,keep:true,ru:true,hidpi:true,racketReplay:true},{id:'shoes-keep-ru',identity:'1:shoes:common',shoes:true,racket:true,keep:true,ru:true,hidpi:true,racketReplay:true},{id:'identity-epic-control',identity:'1:racket:epic',racket:true,control:true,racketReplay:true},{id:'identity-epic-keep-control',identity:'1:racket:epic',racket:true,control:true,keep:true,hidpi:true},{id:'identity-epic-equip',identity:'1:racket:epic',racket:true,racketReplay:true},{id:'identity-epic-keep',identity:'1:racket:epic',racket:true,keep:true,hidpi:true},{id:'identity-north-control',identity:'2:racket:common',racket:true,control:true,ru:true,racketReplay:true},{id:'identity-north-keep-control',identity:'2:racket:common',racket:true,control:true,keep:true,hidpi:true},{id:'identity-north-equip',identity:'2:racket:common',racket:true,ru:true,racketReplay:true},{id:'identity-north-keep',identity:'2:racket:common',racket:true,keep:true,hidpi:true},{id:'racket-replay-control',racket:true,control:true,racketReplay:true},{id:'racket-replay-en',racket:true,racketReplay:true},{id:'racket-control-en',racket:true,control:true},{id:'racket-control-ru',racket:true,control:true,ru:true},{id:'racket-equip-en',racket:true},{id:'racket-equip-ru',racket:true,ru:true},{id:'racket-keep-hidpi',racket:true,keep:true,hidpi:true},{id:'racket-control-keep',racket:true,control:true,keep:true},{id:'control-en',control:true},{id:'control-ru',control:true,ru:true},{id:'control-equip-en',control:true,upgrade:true},{id:'control-equip-ru',control:true,upgrade:true,ru:true},{id:'slice-hidpi-en',direct:true,hidpi:true},{id:'slice-equip-en',upgrade:true,video:true},{id:'slice-keep-en',replay:true},{id:'slice-direct-en',direct:true},{id:'slice-scale-en',direct:true,scale:true},{id:'slice-loss-en',loss:true},{id:'slice-equip-ru',upgrade:true,ru:true,context:living},{id:'slice-keep-ru',ru:true},{id:'slice-loss-ru',loss:true,ru:true},{id:'slice-practice-en',loss:true,practice:true},{id:'slice-practice-ru',loss:true,practice:true,ru:true},{id:'slice-duplicate-en',duplicate:true},{id:'slice-duplicate-ru',duplicate:true,ru:true}].filter(c=>(hybridPilot||!c.hybridEvidence&&!c.racketOnly&&!c.hybridReduced&&!c.hybridContact)&&(athletePilot||c.id!=='athlete-ru-control')&&(kitPilot||!c.kit)&&(shoesPilot||!c.shoes)&&(identityPilot||!c.identity)&&(racketPilot||!c.racket)&&(equipmentPilot||!['control-equip-en','control-equip-ru','slice-hidpi-en'].includes(c.id))&&(living||!['control-ru','slice-keep-ru'].includes(c.id))&&((!c.scale&&!c.practice&&!c.duplicate)||process.env.SLICE_CASES)&&(!process.env.SLICE_CASES||process.env.SLICE_CASES.split(',').includes(c.id))))await run(c);
  assert.deepEqual(errors,[]);
 }finally{manifest();await b.close();server.close();if(controlServer!==server)controlServer.close();}
