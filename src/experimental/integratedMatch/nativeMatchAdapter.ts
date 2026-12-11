@@ -525,7 +525,7 @@ export function getIntegratedStrokeAudioCues(
     // Incoming surface contacts occurring during pre-contact arrival [prev.splitU .. 1.0]
     const prevPlan = buildStrokeFlightSpec(strokes, strokeIndex - 1, neutralIds, framing, false);
     for (const knot of prevPlan.knots) {
-      if (!knot.audioCue || knot.audioCue === 'net') continue;
+      if (!knot.audioCue) continue;
       if (knot.u > prevPlan.splitU && knot.u < 1.0) {
         const approachFrac = (knot.u - prevPlan.splitU) / Math.max(0.01, 1 - prevPlan.splitU);
         const phaseAtKnot = approachFrac * cp;
@@ -538,7 +538,7 @@ export function getIntegratedStrokeAudioCues(
   const isErrorFinish = strokeIndex === strokes.length - 1 && finish === 'error';
   const currPlan = buildStrokeFlightSpec(strokes, strokeIndex, neutralIds, framing, isErrorFinish);
   for (const knot of currPlan.knots) {
-    if (!knot.audioCue || knot.audioCue === 'net') continue;
+    if (!knot.audioCue) continue;
     if (knot.u > 0 && knot.u <= currPlan.splitU) {
       const postFrac = knot.u / Math.max(0.01, currPlan.splitU);
       const phaseAtKnot = cp + postFrac * (1 - cp);
@@ -825,11 +825,26 @@ export function buildLiveNativeMatchFrame(input: LiveNativeFrameInput): Integrat
   );
 
   // Holding / post-point resolution beat (brief grounded celebration/reset; NO strike event!)
-  // Starts seamlessly from the exact end-of-last-stroke boundary positions (zero jump!)
+  // Starts seamlessly from exact end-of-last-stroke positions (zero jump!).
+  // On winning points, the ball stays visibly resting on the opponent's turf (no mid-air vanish!).
+  // On unspecified native errors, the ball already faded neutrally during the terminal stroke.
   if (holding || !strokes.length) {
     const lastIdx = Math.max(0, strokes.length - 1);
     const finalPositions = allBoundaries[strokes.length] ?? allBoundaries[0]!;
     const winner = completedEvent?.winningPair;
+    const completedFinish =
+      completedEvent?.rally?.finish ??
+      (completedEvent?.shotType === 'unforced_error' ? 'error' : 'winner');
+    const lastWinnerFlight =
+      holding && strokes.length > 0 && completedFinish !== 'error'
+        ? buildStrokeFlightSpec(strokes, lastIdx, identityMap, framing, false)
+        : null;
+    const restingBall = lastWinnerFlight ? lastWinnerFlight.sampleAt(1.0) : null;
+    const restingOpacity = restingBall
+      ? phase <= 0.62
+        ? 1
+        : clamp(1 - (phase - 0.62) / 0.38, 0, 1)
+      : 0;
 
     const actors: PresentationActorState[] = actorDefs.map((d) => {
       const p = finalPositions[d.id] ?? zoneToWorldMeters(d.pair, `${d.side}_back` as RallyZone);
@@ -867,8 +882,11 @@ export function buildLiveNativeMatchFrame(input: LiveNativeFrameInput): Integrat
       isHoldingPoint: true,
       actors,
       ball: {
-        position: { mode: 'world-3d', x: 0, y: 0.065, z: 0 },
-        visible: false,
+        position: restingBall
+          ? { mode: 'world-3d', x: restingBall.x, y: restingBall.y, z: restingBall.z }
+          : { mode: 'world-3d', x: 0, y: COURT_WORLD.BALL_RADIUS, z: 0 },
+        visible: Boolean(restingBall && restingOpacity > 0.02),
+        opacity: restingOpacity,
         squash: 1,
         trailColor: '#fef08a',
         trail: [],
@@ -934,6 +952,7 @@ export function buildLiveNativeMatchFrame(input: LiveNativeFrameInput): Integrat
   let ballY = fromContact.y;
   let ballZ = fromContact.z;
   let ballSquash = 1;
+  let ballOpacity = 1;
   let serveSubPhase: ServeSubPhase = 'none';
   let glassMarker: IntegratedMatchFrame['glass'];
   let impactBurst: IntegratedMatchFrame['impactBurst'];
@@ -947,7 +966,11 @@ export function buildLiveNativeMatchFrame(input: LiveNativeFrameInput): Integrat
   ): void => {
     // Draw turf bounce ripples and rear-glass impact glow strictly from the shared ordered contact knots!
     for (const knot of flight.knots) {
-      if (knot.kind === 'floor_bounce' && u >= knot.u && u <= knot.u + 0.24) {
+      if (
+        (knot.kind === 'floor_bounce' || knot.kind === 'second_bounce_settle') &&
+        u >= knot.u &&
+        u <= knot.u + 0.24
+      ) {
         floorBounces.push({
           x: knot.x,
           z: knot.z,
@@ -955,11 +978,7 @@ export function buildLiveNativeMatchFrame(input: LiveNativeFrameInput): Integrat
           color: flight.meetsRearGlass ? '#59bdd1' : '#e2f2fe',
         });
       }
-      if (
-        (knot.kind === 'rear_glass' || knot.kind === 'out_glass_fault') &&
-        u >= knot.u &&
-        u <= knot.u + 0.18
-      ) {
+      if (knot.kind === 'rear_glass' && u >= knot.u && u <= knot.u + 0.18) {
         glassMarker = {
           active: true,
           plane: flight.targetPair === 'opponent_pair' ? 'rear_far' : 'rear_near',
@@ -1026,6 +1045,7 @@ export function buildLiveNativeMatchFrame(input: LiveNativeFrameInput): Integrat
       ballY = sample.y;
       ballZ = sample.z;
       ballSquash = sample.squash;
+      ballOpacity = sample.opacity;
       if (prevFlight.meetsRearGlass || prevStroke?.shot === 'glass_return') {
         ballTrailColor = '#59bdd1';
       }
@@ -1044,6 +1064,7 @@ export function buildLiveNativeMatchFrame(input: LiveNativeFrameInput): Integrat
     ballY = sample.y;
     ballZ = sample.z;
     ballSquash = sample.squash;
+    ballOpacity = sample.opacity;
 
     if (!reducedMotion && flightU <= 0.22) {
       impactBurst = {
@@ -1217,7 +1238,8 @@ export function buildLiveNativeMatchFrame(input: LiveNativeFrameInput): Integrat
     actors,
     ball: {
       position: { mode: 'world-3d', x: ballX, y: ballY, z: ballZ },
-      visible: true,
+      visible: ballOpacity > 0.02,
+      opacity: ballOpacity,
       squash: ballSquash,
       trailColor: ballTrailColor,
       trail,

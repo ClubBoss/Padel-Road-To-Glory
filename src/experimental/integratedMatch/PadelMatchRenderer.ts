@@ -317,13 +317,14 @@ export class PadelMatchRenderer {
 
     // Calibrated ground shadow for the ball
     if (frame.ball.visible) {
+      const ballAlpha = frame.ball.opacity ?? 1;
       const pos = frame.ball.position;
       if (pos.mode === 'world-3d') {
         const ballGround = projectCourtToStage(pos.x, 0, pos.z, stage, framing);
         const hFactor = Math.max(0.32, 1 - pos.y * 0.16);
         const brx = Math.max(2.1, stage.width * 0.0102 * ballGround.scale * hFactor);
         ctx.save();
-        ctx.fillStyle = `rgba(6, 14, 26, ${0.48 * hFactor})`;
+        ctx.fillStyle = `rgba(6, 14, 26, ${0.48 * hFactor * ballAlpha})`;
         ctx.beginPath();
         ctx.ellipse(ballGround.x, ballGround.y, brx, brx * 0.44, 0, 0, Math.PI * 2);
         ctx.fill();
@@ -332,7 +333,7 @@ export class PadelMatchRenderer {
         const sh = projectNativeLogicalToStage(pos.shadowX, pos.shadowY, stage, framing);
         const brx = Math.max(2.1, stage.width * 0.0102 * sh.scale);
         ctx.save();
-        ctx.fillStyle = 'rgba(6, 14, 26, 0.42)';
+        ctx.fillStyle = `rgba(6, 14, 26, ${0.42 * ballAlpha})`;
         ctx.beginPath();
         ctx.ellipse(sh.x, sh.y, brx, brx * 0.44, 0, 0, Math.PI * 2);
         ctx.fill();
@@ -687,9 +688,10 @@ export class PadelMatchRenderer {
     stage: StageRect,
     framing: CourtFramingMode,
   ): void {
+    const ballAlpha = frame.ball.opacity ?? 1;
     const trail = frame.ball.trail;
     const maxSegments = Math.min(trail.length - 1, 8);
-    if (maxSegments > 0) {
+    if (maxSegments > 0 && ballAlpha > 0.02) {
       for (let i = 0; i < maxSegments; i++) {
         const a = trail[i]!;
         const b = trail[i + 1]!;
@@ -704,7 +706,7 @@ export class PadelMatchRenderer {
         const frac = 1 - i / maxSegments;
         ctx.save();
         ctx.strokeStyle = frame.ball.trailColor;
-        ctx.globalAlpha = frac * 0.42;
+        ctx.globalAlpha = frac * 0.42 * ballAlpha;
         ctx.lineWidth = Math.max(1, 3.8 * pa.scale * frac);
         ctx.lineCap = 'round';
         ctx.beginPath();
@@ -715,10 +717,13 @@ export class PadelMatchRenderer {
       }
     }
 
+    // Visual screen-readability ball radius (2.6–5.0 CSS px), strictly independent of
+    // physical FIP Rule 3 ball radius (`COURT_WORLD.BALL_RADIUS = 0.0328 m`).
     const radius = Math.max(2.6, Math.min(5.0, stage.width * 0.0102 * bp.scale));
     const squash = frame.ball.squash || 1;
 
     ctx.save();
+    ctx.globalAlpha = ballAlpha;
     ctx.translate(bp.x, bp.y);
     ctx.scale(2 - squash, squash);
 

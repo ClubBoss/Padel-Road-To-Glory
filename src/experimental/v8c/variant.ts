@@ -18,6 +18,11 @@ export const PR42_KEY = 'padel_road_to_glory_experiment_v10c_v1';
 export const PR41_KEY = 'padel_road_to_glory_experiment_v10b_v1';
 export const PR40_KEY = 'padel_road_to_glory_experiment_living_home_v1_guided_queue_bag_choice';
 
+export function isIntegratedMatchRoute(search: string): boolean {
+  const route = new URLSearchParams(search).get('sportfirst');
+  return route === 'bplus-sport-hybrid-art' || route === 'bplus-sport-integrated-match';
+}
+
 export function careerVariant(search: string) {
   const p = new URLSearchParams(search);
   const route = p.get('sportfirst');
@@ -79,8 +84,8 @@ export function careerVariant(search: string) {
     : integrated ? 'padel_road_to_glory_experiment_' + (candidate ? 'v8d' : 'v8c') + '_v1_' + (guided?'guided':'manual') + '_' + (mode ?? 'cash') : guided ? V8A_SAVE_KEY : mode ? lootSaveKey(mode) : DELTA_SAVE_KEY;
   const languageHref = (russian: boolean) => {
     const q = new URLSearchParams();
-    if(integratedMatch){q.set('sportfirst','bplus-sport-integrated-match');if(p.get('framing')==='B')q.set('framing','B');if(p.get('renderer')==='legacy')q.set('renderer','legacy');if(p.get('matchDebug')==='1')q.set('matchDebug','1');}
-    else if(hybridArt){q.set('sportfirst','bplus-sport-hybrid-art');if(p.get('court')==='C')q.set('court','C');}
+    if(integratedMatch){q.set('sportfirst','bplus-sport-integrated-match');if(p.get('framing'))q.set('framing',p.get('framing')!);if(p.get('renderer')==='legacy')q.set('renderer','legacy');if(p.get('matchDebug')==='1')q.set('matchDebug','1');}
+    else if(hybridArt){q.set('sportfirst','bplus-sport-hybrid-art');if(p.get('court')==='C')q.set('court','C');if(p.get('framing'))q.set('framing',p.get('framing')!);if(p.get('renderer')==='legacy')q.set('renderer','legacy');if(p.get('matchDebug')==='1')q.set('matchDebug','1');}
     else if(athleteIdentity)q.set('sportfirst','bplus-sport-athlete-identity');
     else if(representativeKit)q.set('sportfirst','bplus-sport-representative-kit');
     else if(shoesArt)q.set('sportfirst','bplus-sport-shoes-art');
@@ -122,5 +127,5 @@ export function careerVariant(search: string) {
     if (!russian) q.set('lang','ru');
     return '/delta' + (q.size ? '?' + q.toString() : '');
   };
-  return { integrated, guided, mode, key, languageHref, v9a, visual, preparation, earned, reveal, challenger, homeproof, equipment, importFoundation, development, importPR41, world, importPR42, product, importPR43, functional, importPR44, sportFirst, sportRewards, athleteKit, causal, calibrated, net, rpg, consolidation, refinement, archiveMode, archiveRefinement, archiveCareer, collectionAccessibility, finalUx, artDirection, integratedMatch };
+  return { integrated, guided, mode, key, languageHref, v9a, visual, preparation, earned, reveal, challenger, homeproof, equipment, importFoundation, development, importPR41, world, importPR42, product, importPR43, functional, importPR44, sportFirst, sportRewards, athleteKit, causal, calibrated, net, rpg, consolidation, refinement, archiveMode, archiveRefinement, archiveCareer, collectionAccessibility, finalUx, artDirection };
 }

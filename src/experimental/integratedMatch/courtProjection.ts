@@ -21,7 +21,12 @@ export const COURT_WORLD = {
   NET_HEIGHT_POST: 0.92, // FIP regulation post net height
   SERVICE_LINE_Z: 6.95, // Regulation 6.95m from net (3.05m from back glass)
   BACK_GLASS_H: 3.0,
-  BALL_RADIUS: 0.065,
+  /** FIP Rule 3 official ball diameter: 6.35–6.77 cm (nominal 6.56 cm = 0.0656 m). */
+  BALL_DIAMETER: 0.0656,
+  /** Official physical ball radius = BALL_DIAMETER / 2 (3.28 cm = 0.0328 m), separate from screen readability radius. */
+  BALL_RADIUS: 0.0328,
+  /** Physical trajectory clearance safety buffer above (netTop + BALL_RADIUS), kept separate from physical ball size. */
+  NET_CLEARANCE_SAFETY_MARGIN: 0.035,
 } as const;
 
 export const NATIVE_COURT_SPEC = {

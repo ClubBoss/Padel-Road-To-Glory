@@ -23,7 +23,16 @@ const DEFAULT_IDENTITIES = {
   'opponent_pair:right': 'leo',
 } as const;
 
-describe('Sporting Authenticity — FIP Rules 6-9 / 12-14 Trajectory & Contact Validation', () => {
+describe('Sporting Authenticity — FIP Rules 3, 6-9 / 12-14 Trajectory & Contact Validation', () => {
+  it('uses official FIP Rule 3 physical ball diameter/radius separate from net clearance safety margin', () => {
+    // FIP 2026 Rule 3: diameter 6.35–6.77 cm -> radius 3.175–3.385 cm
+    expect(COURT_WORLD.BALL_DIAMETER).toBeGreaterThanOrEqual(0.0635);
+    expect(COURT_WORLD.BALL_DIAMETER).toBeLessThanOrEqual(0.0677);
+    expect(COURT_WORLD.BALL_RADIUS).toBeCloseTo(COURT_WORLD.BALL_DIAMETER / 2, 6);
+    expect(COURT_WORLD.NET_CLEARANCE_SAFETY_MARGIN).toBeGreaterThan(0);
+    expect(minimumNetClearanceY(0)).toBeCloseTo(0.88 + COURT_WORLD.BALL_RADIUS, 6);
+  });
+
   it('enforces FIP legal and illegal surface-contact ordering including serve-to-fence and return-of-serve exceptions', () => {
     // Legal rally sequences
     expect(evaluateFipSurfaceSequence([], { isServe: false, receiverVolleyed: true }).legalForContinuation).toBe(true);
@@ -158,13 +167,12 @@ describe('Sporting Authenticity — FIP Rules 6-9 / 12-14 Trajectory & Contact V
           // Diagonal receiving box check
           const serverLeft = st.from.startsWith('left');
           expect(floorKnot.x * (serverLeft ? 1 : -1)).toBeGreaterThan(0);
-          expect(verdict.netCrossY!).toBeGreaterThanOrEqual(verdict.netRequiredY!);
+          expect(verdict.netCrossY!).toBeGreaterThanOrEqual(verdict.netRequiredPhysicalY!);
         }
 
         if (plan.pattern === 'air_to_volley_or_overhead') {
           airVolleysChecked++;
           expect(plan.knots.some((k) => k.kind === 'floor_bounce')).toBe(false);
-          // Receiving volley produces ZERO bounce audio cue for that stroke's outgoing flight
           const cues = getIntegratedStrokeAudioCues(strokes, s, 1, finish, 'Cplus');
           const contactMs = Math.round(
             getStrokeContactPhase(st.shot) * integratedStrokeDurationMs(st, strokes[s + 1], 1),
@@ -185,13 +193,43 @@ describe('Sporting Authenticity — FIP Rules 6-9 / 12-14 Trajectory & Contact V
         if (isLast && !isError) {
           terminalWinnersChecked++;
           const fk = plan.knots.find((k) => k.kind === 'floor_bounce');
+          const settle = plan.knots.find((k) => k.kind === 'second_bounce_settle');
           expect(fk?.courtHalf).toBe('opponent');
+          expect(settle?.courtHalf).toBe('opponent');
+          // Ball settles cleanly on opponent's turf (zero mid-air disappearance!)
+          expect(verdict.endY).toBeCloseTo(COURT_WORLD.BALL_RADIUS, 4);
+          // Holding frame keeps ball visibly resting on the opponent's turf at start of resolution
+          const holdStart = buildLiveNativeMatchFrame({
+            match,
+            pointIndex: p + 1,
+            strokeIndex: 0,
+            phase: 0.1,
+            holding: true,
+            reducedMotion: false,
+            framing: 'Cplus',
+          });
+          expect(holdStart.ball.visible).toBe(true);
+          expect(holdStart.ball.opacity).toBe(1);
+          if (holdStart.ball.position.mode === 'world-3d') {
+            expect(holdStart.ball.position.y).toBeCloseTo(COURT_WORLD.BALL_RADIUS, 4);
+          }
         }
 
         if (isError) {
           terminalErrorsChecked++;
-          expect(plan.terminalCauseOrigin).toBe('illustrative-error-unspecified');
-          expect(plan.knots.some((k) => k.kind === 'floor_bounce' && k.courtHalf === 'opponent')).toBe(false);
+          // Unspecified native error: neutral open-air resolution with ZERO invented fault surfaces!
+          expect(plan.pattern).toBe('terminal_error_neutral');
+          expect(plan.terminalCauseOrigin).toBe('neutral-unspecified-error');
+          expect(plan.knots.some((k) => k.surface !== 'air')).toBe(false);
+          expect(verdict.firstFloorHalf).toBeNull();
+          expect(verdict.netCrossY).toBeNull();
+          expect(plan.sampleAt(1.0).opacity).toBe(0);
+          // Zero invented post-contact surface audio cues on unspecified error
+          const errCues = getIntegratedStrokeAudioCues(strokes, s, 1, 'error', 'Cplus');
+          const contactMs = Math.round(
+            getStrokeContactPhase(st.shot) * integratedStrokeDurationMs(st, undefined, 1),
+          );
+          expect(errCues.filter((c) => c.delayMs >= contactMs)).toHaveLength(0);
           const frame = buildLiveNativeMatchFrame({
             match,
             pointIndex: p,
@@ -206,7 +244,7 @@ describe('Sporting Authenticity — FIP Rules 6-9 / 12-14 Trajectory & Contact V
       }
     }
 
-    // Specific regression checks from Atlas §47.170:
+    // Specific regression checks from Atlas §47.170 & §47.171:
     // 1. Point 2, Stroke 2 (return right_back -> left_net followed by Mateo volley): zero own-court bounce & clears net!
     const p2Strokes = match.events[1]!.rally!.strokes;
     const p2s2 = buildStrokeFlightSpec(p2Strokes, 1, DEFAULT_IDENTITIES, 'Cplus', false);
@@ -225,12 +263,12 @@ describe('Sporting Authenticity — FIP Rules 6-9 / 12-14 Trajectory & Contact V
     expect(validateFlightPlan(p20GlassSetup).valid).toBe(true);
     expect(validateFlightPlan(p20GlassReply).valid).toBe(true);
 
-    // 3. Point 48 (unforced_error lob): sails directly to opponent rear glass without legal in-bounds floor bounce!
+    // 3. Point 48 (unforced_error lob): neutral resolution with ZERO invented fault surfaces (no net/glass/floor contact)!
     const p48Strokes = match.events[47]!.rally!.strokes;
     const p48Last = buildStrokeFlightSpec(p48Strokes, p48Strokes.length - 1, DEFAULT_IDENTITIES, 'Cplus', true);
-    expect(p48Last.pattern).toBe('terminal_error_direct_glass');
-    expect(p48Last.knots.some((k) => k.kind === 'floor_bounce')).toBe(false);
-    expect(p48Last.knots.some((k) => k.kind === 'out_glass_fault')).toBe(true);
+    expect(p48Last.pattern).toBe('terminal_error_neutral');
+    expect(p48Last.knots.every((k) => k.surface === 'air')).toBe(true);
+    expect(validateFlightPlan(p48Last).valid).toBe(true);
 
     expect(servesChecked).toBe(65);
     expect(airVolleysChecked).toBeGreaterThan(50);

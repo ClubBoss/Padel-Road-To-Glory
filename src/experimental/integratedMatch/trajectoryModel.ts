@@ -8,15 +8,19 @@ import { COURT_WORLD } from './courtProjection';
  * - Ball 3D trajectory (`sampleAt(u)`)
  * - Motion trails
  * - Turf bounce ripples & rear-glass impact highlights
- * - Synchronized surface audio cues (bounce / glass / net)
- * - Deterministic FIP Rules 6-9 / 12-14 legality validation
+ * - Synchronized surface audio cues (bounce / glass)
+ * - Deterministic FIP Rules 3, 6-9, 12-14 legality validation
  *
  * Authenticity First, Spectacle Second:
+ * - Uses official FIP Rule 3 physical ball radius (`0.0328 m` = half of `6.56 cm` nominal diameter),
+ *   strictly separate from visual pixel readability radius and `NET_CLEARANCE_SAFETY_MARGIN`.
  * - Never produces an own-court floor bounce followed by a continuing rally.
- * - Guarantees net clearance (including ball radius `0.065m`) over the modeled net curve
- *   (`0.88m` center -> `0.92m` posts) for every continuing stroke and terminal winner.
- * - Keeps native outcomes, scores, and shot sequences strictly read-only.
- * - Discloses underspecified terminal error surfaces honestly (`illustrative-error-unspecified`).
+ * - Guarantees net clearance (physical ball radius + safety margin) over the modeled net curve
+ *   (`0.88 m` center -> `0.92 m` posts) for every continuing stroke and terminal winner.
+ * - Never invents a specific fault surface (net/glass/fence/own-floor) when the native trace
+ *   records only an unspecified error (`finish === 'error'`).
+ * - Settles terminal winning shots cleanly onto the opponent's turf (first legal bounce -> grounded
+ *   second-bounce settle) so the ball never vanishes mid-air.
  */
 
 export type FlightPatternKind =
@@ -24,20 +28,19 @@ export type FlightPatternKind =
   | 'bounce_to_groundstroke'
   | 'floor_to_rear_glass_recovery'
   | 'terminal_winner_landing'
-  | 'terminal_error_net'
-  | 'terminal_error_direct_glass';
+  | 'terminal_error_neutral';
 
 export type ContactKnotKind =
   | 'strike'
   | 'net_cross'
   | 'floor_bounce'
+  | 'second_bounce_settle'
   | 'rear_glass'
-  | 'net_fault'
-  | 'out_glass_fault'
   | 'receiver_strike'
-  | 'terminal_settle';
+  | 'terminal_settle'
+  | 'neutral_error_end';
 
-export type SurfaceOriginKind = 'native-event' | 'presentation-derived' | 'illustrative-error-unspecified';
+export type SurfaceOriginKind = 'native-event' | 'presentation-derived' | 'neutral-unspecified-error';
 
 export interface PresentationContactKnot {
   readonly u: number; // normalized flight progress [0..1]
@@ -48,7 +51,7 @@ export interface PresentationContactKnot {
   readonly courtHalf: 'hitter' | 'opponent' | 'net';
   readonly surface: 'air' | 'floor' | 'rear_glass' | 'net';
   readonly legal: boolean;
-  readonly audioCue?: 'bounce' | 'glass' | 'net';
+  readonly audioCue?: 'bounce' | 'glass';
 }
 
 export interface Point3D {
@@ -59,6 +62,7 @@ export interface Point3D {
 
 export interface SampledBallPoint extends Point3D {
   readonly squash: number;
+  readonly opacity: number;
 }
 
 export interface PresentationFlightPlan {
@@ -102,8 +106,9 @@ export interface FlightValidationResult {
   readonly valid: boolean;
   readonly violations: ReadonlyArray<string>;
   readonly netCrossY: number | null;
-  readonly netRequiredY: number | null;
+  readonly netRequiredPhysicalY: number | null;
   readonly firstFloorHalf: 'hitter' | 'opponent' | 'net' | null;
+  readonly endY: number;
 }
 
 function clamp(v: number, lo: number, hi: number): number {
@@ -115,8 +120,8 @@ function lerp(a: number, b: number, t: number): number {
 }
 
 /**
- * FIP regulation net height curve across court width x in [-5, +5]m:
- * 0.88m at center, rising smoothly to 0.92m at the side posts.
+ * FIP regulation net height curve across court width x in [-5, +5] m:
+ * 0.88 m at center, rising smoothly to 0.92 m at the side posts.
  */
 export function netTopHeightAtX(x: number): number {
   const frac = clamp(Math.abs(x) / COURT_WORLD.HALF_W, 0, 1);
@@ -127,7 +132,8 @@ export function netTopHeightAtX(x: number): number {
 }
 
 /**
- * Minimum center-of-ball height at z=0 to clear the net cleanly including ball radius (0.065m).
+ * Physical minimum center-of-ball height at z = 0 to clear the net top including
+ * official FIP physical ball radius (`0.0328 m`), optionally plus separate clearance margin.
  */
 export function minimumNetClearanceY(x: number, extraMarginM = 0): number {
   return netTopHeightAtX(x) + COURT_WORLD.BALL_RADIUS + extraMarginM;
@@ -187,12 +193,13 @@ function preferredLiftForShot(shot: RallyShot, isAirToAir: boolean): number {
 }
 
 function netMarginForShot(shot: RallyShot): number {
-  if (shot === 'lob') return 2.25;
-  if (shot === 'bandeja') return 0.75;
-  if (shot === 'glass_return') return 0.38;
-  if (shot === 'serve') return 0.16;
-  if (shot === 'volley' || shot === 'smash') return 0.14;
-  return 0.22;
+  const safety = COURT_WORLD.NET_CLEARANCE_SAFETY_MARGIN;
+  if (shot === 'lob') return safety + 2.25;
+  if (shot === 'bandeja') return safety + 0.75;
+  if (shot === 'glass_return') return safety + 0.38;
+  if (shot === 'serve') return safety + 0.16;
+  if (shot === 'volley' || shot === 'smash') return safety + 0.14;
+  return safety + 0.22;
 }
 
 /**
@@ -209,106 +216,24 @@ export function buildPresentationFlightPlan(input: BuildFlightPlanInput): Presen
     nextStroke && nextStroke.shot === 'glass_return' && nextStroke.pair === targetPair,
   );
 
-  // ==================== CASE 5: TERMINAL ERROR (TRUTHFUL NEUTRAL ENDING) ====================
+  // ==================== CASE 5: TERMINAL UNSPECIFIED ERROR (TRUTHFUL NEUTRAL RESOLUTION) ====================
+  // Native trace records only `finish: 'error'` without a specific fault surface.
+  // Do NOT invent a net collision, back-glass collision, fence collision, own-floor bounce,
+  // or misleading in-bounds opponent landing: launch a brief open-air arc staying strictly
+  // clear of every surface and fade smoothly into neutral point resolution.
   if (isTerminal && isErrorFinish) {
-    // Native record provides finish='error' without a recorded fault surface.
-    // Never show an illegal in-bounds landing followed by disappearance:
-    // - Lobs sail on the fly directly onto opponent's back glass (no prior floor bounce -> FIP Rule 13 out).
-    // - Other shots strike the net mesh below the top tape and drop dead at the net base.
-    if (stroke.shot === 'lob') {
-      const glassZ = oppSign * (COURT_WORLD.HALF_L - 0.12);
-      const glassX = clamp(toContact.x, -COURT_WORLD.HALF_W + 0.55, COURT_WORLD.HALF_W - 0.55);
-      const glassHit: Point3D = { x: glassX, y: 1.55, z: glassZ };
-      const glassU = 0.78;
-      const tNet = Math.abs(fromContact.z) / Math.max(0.1, Math.abs(fromContact.z) + Math.abs(glassZ));
-      const xNet = lerp(fromContact.x, glassX, tNet);
-      const lift = solveArcLiftForNetClearance(
-        fromContact.y,
-        glassHit.y,
-        tNet,
-        minimumNetClearanceY(xNet, 1.85),
-        2.95,
-      );
-      const netPoint = evalParabolicLeg(fromContact, glassHit, lift, tNet);
-      const dropEnd: Point3D = {
-        x: glassX,
-        y: COURT_WORLD.BALL_RADIUS,
-        z: glassZ - oppSign * 0.65,
-      };
-
-      const knots: PresentationContactKnot[] = [
-        {
-          u: 0,
-          kind: 'strike',
-          ...fromContact,
-          courtHalf: 'hitter',
-          surface: 'air',
-          legal: true,
-        },
-        {
-          u: tNet * glassU,
-          kind: 'net_cross',
-          ...netPoint,
-          courtHalf: 'net',
-          surface: 'air',
-          legal: true,
-        },
-        {
-          u: glassU,
-          kind: 'out_glass_fault',
-          ...glassHit,
-          courtHalf: 'opponent',
-          surface: 'rear_glass',
-          legal: false,
-          audioCue: 'glass',
-        },
-        {
-          u: 1.0,
-          kind: 'terminal_settle',
-          ...dropEnd,
-          courtHalf: 'opponent',
-          surface: 'floor',
-          legal: false,
-        },
-      ];
-
-      return {
-        pattern: 'terminal_error_direct_glass',
-        hitterPair: stroke.pair,
-        targetPair,
-        shot: stroke.shot,
-        fromContact,
-        toContact: dropEnd,
-        isTerminal: true,
-        isErrorFinish: true,
-        meetsRearGlass: false,
-        terminalCauseOrigin: 'illustrative-error-unspecified',
-        splitU: 1.0,
-        knots,
-        sampleAt: (uRaw: number): SampledBallPoint => {
-          const u = clamp(uRaw, 0, 1);
-          if (u <= glassU) {
-            const t = u / glassU;
-            const p = evalParabolicLeg(fromContact, glassHit, lift, t);
-            return { ...p, squash: t > 0.93 ? 0.8 : 1 };
-          }
-          const t = (u - glassU) / (1 - glassU);
-          return {
-            x: lerp(glassHit.x, dropEnd.x, t),
-            y: Math.max(COURT_WORLD.BALL_RADIUS, lerp(glassHit.y, COURT_WORLD.BALL_RADIUS, t * t)),
-            z: lerp(glassHit.z, dropEnd.z, t),
-            squash: t < 0.14 ? 0.82 : 1,
-          };
-        },
-      };
-    }
-
-    // Net-mesh error: hits net tape/mesh cleanly below net top and drops straight to net base (never crosses!)
-    const netHitU = 0.62;
-    const netX = clamp(lerp(fromContact.x, toContact.x, 0.5), -COURT_WORLD.HALF_W + 0.55, COURT_WORLD.HALF_W - 0.55);
-    const netHitY = Math.min(netTopHeightAtX(netX) - 0.24, Math.max(0.45, fromContact.y * 0.55));
-    const netHit: Point3D = { x: netX, y: netHitY, z: hitterSign * 0.08 };
-    const settlePoint: Point3D = { x: netX, y: COURT_WORLD.BALL_RADIUS, z: hitterSign * 0.42 };
+    const startAbsZ = Math.abs(fromContact.z);
+    // Keep strictly on hitter's half (>= 1.15 m short of net plane z = 0) and well clear of rear/side walls
+    const endAbsZ = clamp(startAbsZ * 0.62, 1.25, Math.max(1.25, startAbsZ - 0.85));
+    const endZ = hitterSign * endAbsZ;
+    const endX = clamp(
+      lerp(fromContact.x, toContact.x, 0.28),
+      -COURT_WORLD.HALF_W + 0.75,
+      COURT_WORLD.HALF_W - 0.75,
+    );
+    const endY = stroke.shot === 'lob' ? Math.max(fromContact.y + 0.95, 2.05) : Math.max(0.78, fromContact.y * 0.86);
+    const arcLift = stroke.shot === 'lob' ? 0.55 : 0.22;
+    const neutralEnd: Point3D = { x: endX, y: endY, z: endZ };
 
     const knots: PresentationContactKnot[] = [
       {
@@ -320,50 +245,40 @@ export function buildPresentationFlightPlan(input: BuildFlightPlanInput): Presen
         legal: true,
       },
       {
-        u: netHitU,
-        kind: 'net_fault',
-        ...netHit,
-        courtHalf: 'net',
-        surface: 'net',
-        legal: false,
-        audioCue: 'net',
-      },
-      {
         u: 1.0,
-        kind: 'terminal_settle',
-        ...settlePoint,
+        kind: 'neutral_error_end',
+        ...neutralEnd,
         courtHalf: 'hitter',
-        surface: 'floor',
+        surface: 'air',
         legal: false,
       },
     ];
 
     return {
-      pattern: 'terminal_error_net',
+      pattern: 'terminal_error_neutral',
       hitterPair: stroke.pair,
       targetPair,
       shot: stroke.shot,
       fromContact,
-      toContact: settlePoint,
+      toContact: neutralEnd,
       isTerminal: true,
       isErrorFinish: true,
       meetsRearGlass: false,
-      terminalCauseOrigin: 'illustrative-error-unspecified',
+      terminalCauseOrigin: 'neutral-unspecified-error',
       splitU: 1.0,
       knots,
       sampleAt: (uRaw: number): SampledBallPoint => {
         const u = clamp(uRaw, 0, 1);
-        if (u <= netHitU) {
-          const t = u / netHitU;
-          const p = evalParabolicLeg(fromContact, netHit, 0.14, t);
-          return { ...p, squash: t > 0.92 ? 0.78 : 1 };
-        }
-        const t = (u - netHitU) / (1 - netHitU);
+        // Smooth ease-out open-air travel with neutral opacity fade over [0.58 .. 1.0]
+        const travelT = 1 - (1 - u) * (1 - u) * 0.45;
+        const p = evalParabolicLeg(fromContact, neutralEnd, arcLift, clamp(travelT * u, 0, 1));
+        const opacity = u <= 0.58 ? 1 : clamp(1 - (u - 0.58) / 0.42, 0, 1);
         return {
-          x: lerp(netHit.x, settlePoint.x, t),
-          y: Math.max(COURT_WORLD.BALL_RADIUS, lerp(netHit.y, COURT_WORLD.BALL_RADIUS, t * t)),
-          z: lerp(netHit.z, settlePoint.z, t),
-          squash: t < 0.15 ? 0.8 : 1,
+          x: p.x,
+          y: Math.max(0.55, p.y),
+          z: p.z,
+          squash: 1,
+          opacity,
         };
       },
     };
@@ -466,22 +381,21 @@ export function buildPresentationFlightPlan(input: BuildFlightPlanInput): Presen
         if (u <= bounceU) {
           const t = u / bounceU;
           const p = evalParabolicLeg(fromContact, floorPoint, leg1Lift, t);
-          return { ...p, squash: t > 0.92 ? 0.78 : 1 };
+          return { ...p, squash: t > 0.92 ? 0.78 : 1, opacity: 1 };
         }
         if (u <= rearGlassU) {
           const t = (u - bounceU) / (rearGlassU - bounceU);
           const p = evalParabolicLeg(floorPoint, rearGlassPoint, 0.38, t);
-          return { ...p, squash: t < 0.1 || t > 0.92 ? 0.82 : 1 };
+          return { ...p, squash: t < 0.1 || t > 0.92 ? 0.82 : 1, opacity: 1 };
         }
         const t = (u - rearGlassU) / (1 - rearGlassU);
         const p = evalParabolicLeg(rearGlassPoint, toContact, 0.18, t);
-        return { ...p, squash: 1 };
+        return { ...p, squash: 1, opacity: 1 };
       },
     };
   }
 
   // ==================== CASE 1: CONTINUING AIR-TO-VOLLEY / OVERHEAD (NO FLOOR BOUNCE!) ====================
-  // Legal ONLY on non-serve shots when the receiving stroke is a volley or overhead (FIP Rules 6-7, 12).
   if (nextStroke && !isServe && isAirReceptionShot(nextStroke.shot)) {
     const tNet =
       Math.abs(fromContact.z) / Math.max(0.1, Math.abs(fromContact.z) + Math.abs(toContact.z));
@@ -537,36 +451,38 @@ export function buildPresentationFlightPlan(input: BuildFlightPlanInput): Presen
       knots,
       sampleAt: (uRaw: number): SampledBallPoint => {
         const p = evalParabolicLeg(fromContact, toContact, arcLift, uRaw);
-        return { ...p, squash: 1 };
+        return { ...p, squash: 1, opacity: 1 };
       },
     };
   }
 
-  // ==================== CASE 4: TERMINAL WINNER (GUARANTEED NET CLEARANCE + LEGAL OPPONENT LANDING) ====================
+  // ==================== CASE 4: TERMINAL WINNER (LEGAL LANDING -> GROUNDED DEAD-BALL SETTLE) ====================
+  // Avoids mid-air disappearance: clears net -> legal first floor bounce in opponent court ->
+  // bounded post-bounce arc -> grounded second bounce (FIP Rule 13 dead ball) -> brief turf roll to rest!
   if (isTerminal) {
-    let bounceX: number;
-    let bounceZ: number;
+    let bounce1X: number;
+    let bounce1Z: number;
     if (isServe) {
       // Serve ace: lands strictly inside the diagonal receiving service box (FIP Rule 6)
       const serverLeft = stroke.from.startsWith('left');
       const diagXSign = serverLeft ? 1 : -1;
-      bounceX = clamp(
+      bounce1X = clamp(
         diagXSign * Math.max(1.35, Math.abs(toContact.x)),
-        -COURT_WORLD.HALF_W + 0.55,
-        COURT_WORLD.HALF_W - 0.55,
+        -COURT_WORLD.HALF_W + 0.65,
+        COURT_WORLD.HALF_W - 0.65,
       );
-      bounceZ = oppSign * 5.35;
+      bounce1Z = oppSign * 5.25;
     } else {
-      bounceX = clamp(toContact.x, -COURT_WORLD.HALF_W + 0.55, COURT_WORLD.HALF_W - 0.55);
-      const rawZAbs = Math.abs(toContact.z);
-      bounceZ = oppSign * clamp(rawZAbs, 2.35, 8.35);
+      bounce1X = clamp(toContact.x, -COURT_WORLD.HALF_W + 0.65, COURT_WORLD.HALF_W - 0.65);
+      bounce1Z = oppSign * clamp(Math.abs(toContact.z), 2.35, 7.65);
     }
 
-    const floorPoint: Point3D = { x: bounceX, y: COURT_WORLD.BALL_RADIUS, z: bounceZ };
-    const bounceU = 0.62;
+    const floor1Point: Point3D = { x: bounce1X, y: COURT_WORLD.BALL_RADIUS, z: bounce1Z };
+    const bounce1U = 0.52;
+    const bounce2U = 0.86;
     const tNet =
-      Math.abs(fromContact.z) / Math.max(0.1, Math.abs(fromContact.z) + Math.abs(bounceZ));
-    const xNet = lerp(fromContact.x, bounceX, tNet);
+      Math.abs(fromContact.z) / Math.max(0.1, Math.abs(fromContact.z) + Math.abs(bounce1Z));
+    const xNet = lerp(fromContact.x, bounce1X, tNet);
     const leg1Lift = solveArcLiftForNetClearance(
       fromContact.y,
       COURT_WORLD.BALL_RADIUS,
@@ -574,17 +490,19 @@ export function buildPresentationFlightPlan(input: BuildFlightPlanInput): Presen
       minimumNetClearanceY(xNet, netMarginForShot(stroke.shot)),
       preferredLiftForShot(stroke.shot, false),
     );
-    const netPoint = evalParabolicLeg(fromContact, floorPoint, leg1Lift, tNet);
+    const netPoint = evalParabolicLeg(fromContact, floor1Point, leg1Lift, tNet);
 
-    // Post-bounce carry strictly inside court enclosure (shows clear legal bounce + unreturned carry)
-    const carryZ = oppSign * clamp(Math.abs(bounceZ) + (stroke.shot === 'smash' ? 1.85 : 1.35), 3.6, COURT_WORLD.HALF_L - 0.28);
-    const carryX = clamp(bounceX + (bounceX - fromContact.x) * 0.12, -COURT_WORLD.HALF_W + 0.35, COURT_WORLD.HALF_W - 0.35);
-    const carryPeakY = stroke.shot === 'smash' ? 1.55 : stroke.shot === 'lob' ? 1.15 : 0.72;
-    const settlePoint: Point3D = {
-      x: carryX,
-      y: stroke.shot === 'smash' ? 1.35 : 0.38,
-      z: carryZ,
-    };
+    // Bounded in-court second bounce strictly inside opponent floor bounds (no invented wall/fence contact)
+    const dirX = bounce1X - fromContact.x;
+    const bounce2Z = oppSign * clamp(Math.abs(bounce1Z) + (stroke.shot === 'smash' ? 1.55 : 1.25), 3.4, COURT_WORLD.HALF_L - 0.72);
+    const bounce2X = clamp(bounce1X + dirX * 0.09, -COURT_WORLD.HALF_W + 0.52, COURT_WORLD.HALF_W - 0.52);
+    const floor2Point: Point3D = { x: bounce2X, y: COURT_WORLD.BALL_RADIUS, z: bounce2Z };
+    const leg2Lift = stroke.shot === 'smash' ? 0.92 : stroke.shot === 'lob' ? 0.72 : 0.44;
+
+    // Gentle grounded turf roll after second bounce -> stays visibly resting on turf into holding!
+    const restZ = oppSign * clamp(Math.abs(bounce2Z) + 0.34, 3.6, COURT_WORLD.HALF_L - 0.42);
+    const restX = clamp(bounce2X + dirX * 0.03, -COURT_WORLD.HALF_W + 0.45, COURT_WORLD.HALF_W - 0.45);
+    const restPoint: Point3D = { x: restX, y: COURT_WORLD.BALL_RADIUS, z: restZ };
 
     const knots: PresentationContactKnot[] = [
       {
@@ -596,7 +514,7 @@ export function buildPresentationFlightPlan(input: BuildFlightPlanInput): Presen
         legal: true,
       },
       {
-        u: tNet * bounceU,
+        u: tNet * bounce1U,
         kind: 'net_cross',
         ...netPoint,
         courtHalf: 'net',
@@ -604,9 +522,18 @@ export function buildPresentationFlightPlan(input: BuildFlightPlanInput): Presen
         legal: true,
       },
       {
-        u: bounceU,
+        u: bounce1U,
         kind: 'floor_bounce',
-        ...floorPoint,
+        ...floor1Point,
+        courtHalf: 'opponent',
+        surface: 'floor',
+        legal: true,
+        audioCue: 'bounce',
+      },
+      {
+        u: bounce2U,
+        kind: 'second_bounce_settle',
+        ...floor2Point,
         courtHalf: 'opponent',
         surface: 'floor',
         legal: true,
@@ -615,9 +542,9 @@ export function buildPresentationFlightPlan(input: BuildFlightPlanInput): Presen
       {
         u: 1.0,
         kind: 'terminal_settle',
-        ...settlePoint,
+        ...restPoint,
         courtHalf: 'opponent',
-        surface: 'air',
+        surface: 'floor',
         legal: true,
       },
     ];
@@ -628,7 +555,7 @@ export function buildPresentationFlightPlan(input: BuildFlightPlanInput): Presen
       targetPair,
       shot: stroke.shot,
       fromContact,
-      toContact: settlePoint,
+      toContact: restPoint,
       isTerminal: true,
       isErrorFinish: false,
       meetsRearGlass: false,
@@ -637,40 +564,46 @@ export function buildPresentationFlightPlan(input: BuildFlightPlanInput): Presen
       knots,
       sampleAt: (uRaw: number): SampledBallPoint => {
         const u = clamp(uRaw, 0, 1);
-        if (u <= bounceU) {
-          const t = u / bounceU;
-          const p = evalParabolicLeg(fromContact, floorPoint, leg1Lift, t);
-          return { ...p, squash: t > 0.92 ? 0.76 : 1 };
+        if (u <= bounce1U) {
+          const t = u / bounce1U;
+          const p = evalParabolicLeg(fromContact, floor1Point, leg1Lift, t);
+          return { ...p, squash: t > 0.92 ? 0.76 : 1, opacity: 1 };
         }
-        const t = (u - bounceU) / (1 - bounceU);
-        const p = evalParabolicLeg(floorPoint, settlePoint, carryPeakY * 0.45, t);
-        return { ...p, squash: t < 0.14 ? 0.8 : 1 };
+        if (u <= bounce2U) {
+          const t = (u - bounce1U) / (bounce2U - bounce1U);
+          const p = evalParabolicLeg(floor1Point, floor2Point, leg2Lift, t);
+          return { ...p, squash: t < 0.12 || t > 0.92 ? 0.82 : 1, opacity: 1 };
+        }
+        // Decelerating grounded roll on opponent turf (y === BALL_RADIUS)
+        const t = (u - bounce2U) / (1 - bounce2U);
+        const rollT = 1 - (1 - t) * (1 - t);
+        return {
+          x: lerp(floor2Point.x, restPoint.x, rollT),
+          y: COURT_WORLD.BALL_RADIUS,
+          z: lerp(floor2Point.z, restPoint.z, rollT),
+          squash: t < 0.2 ? 0.88 : 1,
+          opacity: 1,
+        };
       },
     };
   }
 
   // ==================== CASE 2: CONTINUING LEGAL OPPONENT-FLOOR BOUNCE -> GROUNDSTROKE ====================
-  // Covers:
-  // - Serve -> Return (FIP Rule 6: diagonal receiving service box, strictly |z| <= 6.95m, opposite X half!)
-  // - Rally groundstroke / lob / volley / smash -> Backcourt return / lob / chiquita
   let bounceZ: number;
   let bounceX: number;
   const toAbsZ = Math.abs(toContact.z);
 
   if (isServe) {
-    // Strictly inside diagonal receiving box: |z| in [3.8, 6.45] (< 6.95m service line), opposite lateral side from server
     const serverLeft = stroke.from.startsWith('left');
     const diagSign = serverLeft ? 1 : -1;
     bounceZ = oppSign * clamp(toAbsZ * 0.72, 4.2, COURT_WORLD.SERVICE_LINE_Z - 0.5);
     const alpha = (bounceZ - fromContact.z) / Math.max(0.1, toContact.z - fromContact.z);
     const rawX = lerp(fromContact.x, toContact.x, clamp(alpha, 0.65, 0.92));
-    // Guarantee strictly on diagonal receiving half (away from center line and side fence)
     bounceX =
       diagSign > 0
         ? clamp(Math.max(0.55, rawX), 0.55, COURT_WORLD.HALF_W - 0.55)
         : clamp(Math.min(-0.55, rawX), -COURT_WORLD.HALF_W + 0.55, -0.55);
   } else {
-    // Strictly on opponent's half (oppSign) and in front of receiver's contact point!
     const bounceAbsZ =
       toAbsZ > 4.2
         ? clamp(toAbsZ - 2.15, 2.2, 6.45)
@@ -687,7 +620,6 @@ export function buildPresentationFlightPlan(input: BuildFlightPlanInput): Presen
   const floorPoint: Point3D = { x: bounceX, y: COURT_WORLD.BALL_RADIUS, z: bounceZ };
   const leg1Dist = Math.hypot(bounceX - fromContact.x, bounceZ - fromContact.z);
   const leg2Dist = Math.hypot(toContact.x - bounceX, toContact.z - bounceZ);
-  // Natural post-bounce slowdown: give post-bounce rise at least 22% of normalized flight time
   const bounceU = clamp(leg1Dist / Math.max(0.1, leg1Dist + leg2Dist * 1.45), 0.58, 0.78);
 
   const tNet =
@@ -756,7 +688,7 @@ export function buildPresentationFlightPlan(input: BuildFlightPlanInput): Presen
       if (u <= bounceU) {
         const t = u / bounceU;
         const p = evalParabolicLeg(fromContact, floorPoint, leg1Lift, t);
-        return { ...p, squash: t > 0.93 ? 0.76 : 1 };
+        return { ...p, squash: t > 0.93 ? 0.76 : 1, opacity: 1 };
       }
       const t = (u - bounceU) / (1 - bounceU);
       const riseCurve = Math.sin(t * Math.PI * 0.65) / Math.sin(Math.PI * 0.65);
@@ -766,6 +698,7 @@ export function buildPresentationFlightPlan(input: BuildFlightPlanInput): Presen
         y: Math.max(COURT_WORLD.BALL_RADIUS, y),
         z: lerp(bounceZ, toContact.z, t),
         squash: t < 0.12 ? 0.8 : 1,
+        opacity: 1,
       };
     },
   };
@@ -773,8 +706,6 @@ export function buildPresentationFlightPlan(input: BuildFlightPlanInput): Presen
 
 /**
  * Pure FIP Rules 6-9 / 12-14 surface-contact sequence legality evaluator.
- * Used for explicit legal/illegal regression fixtures (including serve-to-fence exception,
- * own-glass-first rally validity, return-of-serve bounce requirement, and own-floor fault).
  */
 export function evaluateFipSurfaceSequence(
   events: ReadonlyArray<FipSurfaceEvent>,
@@ -801,7 +732,6 @@ export function evaluateFipSurfaceSequence(
         if (options.isServe) {
           return { legalForContinuation: false, reason: 'FIP Rule 6: serve cannot strike own glass before crossing net' };
         }
-        // Own glass before crossing net is legal in rally play (FIP Rule 12) provided valid opponent landing follows
         continue;
       }
     }
@@ -842,15 +772,16 @@ export function evaluateFipSurfaceSequence(
 }
 
 /**
- * Samples and validates a constructed `PresentationFlightPlan` against physical net clearance
- * (including ball radius) and FIP landing legality.
+ * Samples and validates a constructed `PresentationFlightPlan` against FIP physical net clearance
+ * (`netTop + 0.0328 m` ball radius), landing legality, neutral unspecified-error honesty, and
+ * grounded winner resolution (no mid-air disappearance).
  */
 export function validateFlightPlan(plan: PresentationFlightPlan, samples = 96): FlightValidationResult {
   const violations: string[] = [];
   const hitterSign = plan.hitterPair === 'player_pair' ? 1 : -1;
   const oppSign = -hitterSign;
   let netCrossY: number | null = null;
-  let netRequiredY: number | null = null;
+  let netRequiredPhysicalY: number | null = null;
   let firstFloorHalf: 'hitter' | 'opponent' | 'net' | null = null;
 
   let prev = plan.sampleAt(0);
@@ -863,9 +794,9 @@ export function validateFlightPlan(plan: PresentationFlightPlan, samples = 96): 
       const nx = lerp(prev.x, curr.x, frac);
       const ny = lerp(prev.y, curr.y, frac);
       netCrossY = ny;
-      netRequiredY = netTopHeightAtX(nx) + COURT_WORLD.BALL_RADIUS;
-      if (!plan.isErrorFinish && ny < netRequiredY - 0.002) {
-        violations.push(`net_clearance_failed: y=${ny.toFixed(3)}m < req=${netRequiredY.toFixed(3)}m`);
+      netRequiredPhysicalY = netTopHeightAtX(nx) + COURT_WORLD.BALL_RADIUS;
+      if (!plan.isErrorFinish && ny < netRequiredPhysicalY - 0.002) {
+        violations.push(`net_clearance_failed: y=${ny.toFixed(3)}m < req=${netRequiredPhysicalY.toFixed(3)}m`);
       }
     }
 
@@ -876,6 +807,7 @@ export function validateFlightPlan(plan: PresentationFlightPlan, samples = 96): 
     prev = curr;
   }
 
+  const endSample = plan.sampleAt(1.0);
   const floorKnots = plan.knots.filter((k) => k.kind === 'floor_bounce');
   const glassKnots = plan.knots.filter((k) => k.kind === 'rear_glass');
 
@@ -897,18 +829,41 @@ export function validateFlightPlan(plan: PresentationFlightPlan, samples = 96): 
       violations.push('rear_glass_missing_prior_floor');
     }
   }
-  if (plan.isTerminal && !plan.isErrorFinish && floorKnots.length === 0) {
-    violations.push('terminal_winner_missing_legal_landing');
+  if (plan.isTerminal && !plan.isErrorFinish) {
+    if (floorKnots.length === 0) {
+      violations.push('terminal_winner_missing_legal_landing');
+    }
+    if (endSample.y > COURT_WORLD.BALL_RADIUS + 0.015) {
+      violations.push(`terminal_winner_disappears_mid_air: endY=${endSample.y.toFixed(3)}m`);
+    }
+    if (endSample.z * oppSign <= 0) {
+      violations.push(`terminal_winner_wrong_half_settle: endZ=${endSample.z.toFixed(3)}m`);
+    }
   }
-  if (plan.isTerminal && plan.isErrorFinish && floorKnots.some((k) => k.courtHalf === 'opponent')) {
-    violations.push('terminal_error_shows_legal_opponent_bounce');
+  if (plan.isTerminal && plan.isErrorFinish) {
+    if (plan.pattern !== 'terminal_error_neutral') {
+      violations.push(`terminal_error_not_neutral: pattern=${plan.pattern}`);
+    }
+    if (plan.knots.some((k) => k.surface !== 'air')) {
+      violations.push('terminal_error_invented_surface_contact');
+    }
+    if (firstFloorHalf !== null) {
+      violations.push(`terminal_error_touched_floor: half=${firstFloorHalf}`);
+    }
+    if (netCrossY !== null) {
+      violations.push('terminal_error_crossed_net_without_fault_record');
+    }
+    if (Math.abs(endSample.z) >= COURT_WORLD.HALF_L - 0.5) {
+      violations.push('terminal_error_touched_rear_glass');
+    }
   }
 
   return {
     valid: violations.length === 0,
     violations,
     netCrossY,
-    netRequiredY,
+    netRequiredPhysicalY,
     firstFloorHalf,
+    endY: endSample.y,
   };
 }

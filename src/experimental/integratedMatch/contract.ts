@@ -116,6 +116,7 @@ export type PresentationBallPosition =
 export interface PresentationBallState {
   readonly position: PresentationBallPosition;
   readonly visible: boolean;
+  readonly opacity?: number;
   readonly squash: number;
   readonly trailColor: string;
   readonly trail: ReadonlyArray<

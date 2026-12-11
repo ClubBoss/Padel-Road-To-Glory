@@ -6,35 +6,41 @@ import { validArchive } from '../bplus/archive';
 import { artKit } from '../bplus/ArtSlice';
 import { spectacleMode } from '../bplus/spectacle';
 import { createArchiveCareer } from '../v10g/sportFirst';
-import { careerVariant } from '../v8c/variant';
+import { careerVariant, isIntegratedMatchRoute } from '../v8c/variant';
 import { lockDeltaTactic, prepareDeltaMatch, settleDeltaMatch } from '../w19/deltaEngine';
 import { deserializeDelta, serializeDelta } from '../w19/deltaStorage';
 
 describe('Integrated Native Match Challenger — Parity, Save Isolation & UI', () => {
-  it('inherits PR76/PR77 gameplay semantics with isolated save key and EN/RU query preservation', () => {
+  it('integrates into the authoritative working-main route/save namespace while keeping experimental saves isolated and recoverable', () => {
     const {
-      key: pr77Key,
-      languageHref: pr77Href,
-      integratedMatch: pr77Flag,
-      ...pr77Base
-    } = careerVariant('?sportfirst=bplus-sport-hybrid-art');
+      key: mainKey,
+      languageHref: mainHref,
+      ...mainBase
+    } = careerVariant('?sportfirst=bplus-sport-hybrid-art&framing=Cplus');
     const {
-      key: chKey,
-      languageHref: chHref,
-      integratedMatch: chFlag,
-      ...chBase
+      key: expKey,
+      languageHref: expHref,
+      ...expBase
     } = careerVariant('?sportfirst=bplus-sport-integrated-match&framing=B&matchDebug=1');
 
-    expect(chBase).toEqual(pr77Base);
-    expect(pr77Flag).toBe(false);
-    expect(chFlag).toBe(true);
-    expect(chKey).toBe('padel_road_to_glory_experiment_bplus_integrated_match_v1');
-    expect(chKey).not.toBe(pr77Key);
-    expect(pr77Href(true)).toContain('bplus-sport-hybrid-art');
-    expect(chHref(false)).toContain('bplus-sport-integrated-match');
-    expect(chHref(false)).toContain('framing=B');
-    expect(chHref(false)).toContain('matchDebug=1');
-    expect(chHref(false)).toContain('lang=ru');
+    // Exact gameplay parity across main and isolated experimental routes
+    expect(expBase).toEqual(mainBase);
+    // Authoritative main route uses existing working-main save key and enables C+ match renderer
+    expect(mainKey).toBe('padel_road_to_glory_experiment_bplus_hybrid_art_v1');
+    expect(isIntegratedMatchRoute('?sportfirst=bplus-sport-hybrid-art')).toBe(true);
+    // Experimental saves remain isolated & recoverable under their dedicated namespace
+    expect(expKey).toBe('padel_road_to_glory_experiment_bplus_integrated_match_v1');
+    expect(expKey).not.toBe(mainKey);
+    expect(isIntegratedMatchRoute('?sportfirst=bplus-sport-integrated-match')).toBe(true);
+    // PR76 route remains untouched
+    expect(isIntegratedMatchRoute('?sportfirst=bplus-sport-athlete-identity')).toBe(false);
+
+    expect(mainHref(true)).toContain('bplus-sport-hybrid-art');
+    expect(expHref(false)).toContain('bplus-sport-integrated-match');
+    expect(expHref(false)).toContain('framing=B');
+    expect(expHref(false)).toContain('matchDebug=1');
+    expect(expHref(false)).toContain('lang=ru');
+    expect(spectacleMode('?sportfirst=bplus-sport-hybrid-art')).toBe('H');
     expect(spectacleMode('?sportfirst=bplus-sport-integrated-match')).toBe('H');
   });
 
