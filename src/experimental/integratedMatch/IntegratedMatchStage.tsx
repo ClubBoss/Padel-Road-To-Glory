@@ -12,7 +12,7 @@ import {
   getCourtCalibration,
   type CourtFramingMode,
 } from './courtProjection';
-import { buildLiveNativeMatchFrame } from './nativeMatchAdapter';
+import { buildLiveNativeMatchFrame, getStrokeContactPhase } from './nativeMatchAdapter';
 import { PadelMatchRenderer } from './PadelMatchRenderer';
 import { loadPadelSpritePack, type PadelSpritePack } from './spriteAtlas';
 
@@ -37,6 +37,46 @@ export interface IntegratedMatchStageProps {
   readonly matchDebug: boolean;
   readonly forceLegacy?: boolean;
   readonly legacyFallback: ReactNode;
+}
+
+interface RuntimeFrameTiming {
+  readonly sampleCount: number;
+  readonly meanFps: number;
+  readonly medianFrameMs: number;
+  readonly p95FrameMs: number;
+  readonly maxFrameMs: number;
+  readonly framesOver33ms: number;
+}
+
+function summarizeRuntimeTiming(deltasMs: ReadonlyArray<number>): RuntimeFrameTiming {
+  if (!deltasMs.length) {
+    return {
+      sampleCount: 0,
+      meanFps: 0,
+      medianFrameMs: 0,
+      p95FrameMs: 0,
+      maxFrameMs: 0,
+      framesOver33ms: 0,
+    };
+  }
+  const sorted = [...deltasMs].sort((a, b) => a - b);
+  const sum = sorted.reduce((acc, v) => acc + v, 0);
+  const meanMs = sum / sorted.length;
+  const mid = Math.floor(sorted.length / 2);
+  const medianFrameMs =
+    sorted.length % 2 === 1 ? sorted[mid]! : (sorted[mid - 1]! + sorted[mid]!) / 2;
+  const p95Idx = Math.min(sorted.length - 1, Math.floor(sorted.length * 0.95));
+  const p95FrameMs = sorted[p95Idx]!;
+  const maxFrameMs = sorted[sorted.length - 1]!;
+  const framesOver33ms = sorted.filter((d) => d > 33.4).length;
+  return {
+    sampleCount: sorted.length,
+    meanFps: Math.round((1000 / Math.max(1, meanMs)) * 10) / 10,
+    medianFrameMs: Math.round(medianFrameMs * 100) / 100,
+    p95FrameMs: Math.round(p95FrameMs * 100) / 100,
+    maxFrameMs: Math.round(maxFrameMs * 100) / 100,
+    framesOver33ms,
+  };
 }
 
 interface DebugTelemetrySummary {
@@ -105,6 +145,9 @@ export function IntegratedMatchStage({
   const [fallbackActive, setFallbackActive] = useState<boolean>(forceLegacy);
   const [size, setSize] = useState<{ w: number; h: number }>({ w: 380, h: 480 });
   const strikeLogRef = useRef<Map<string, RenderedContactTelemetry>>(new Map());
+  const rafDeltasRef = useRef<number[]>([]);
+  const lastRafTsRef = useRef<number | null>(null);
+  const lastStrokePhaseRef = useRef<{ key: string; phase: number }>({ key: '', phase: 0 });
   const [debugSummary, setDebugSummary] = useState<DebugTelemetrySummary | null>(null);
 
   const cal = getCourtCalibration(framing);
@@ -136,6 +179,8 @@ export function IntegratedMatchStage({
 
   useEffect(() => {
     strikeLogRef.current.clear();
+    rafDeltasRef.current = [];
+    lastRafTsRef.current = null;
     if (matchDebug) {
       setDebugSummary(summarizeContacts([]));
     }
@@ -148,7 +193,9 @@ export function IntegratedMatchStage({
     const updateSize = () => {
       const rect = el.getBoundingClientRect();
       const w = Math.max(260, Math.round(rect.width));
-      const h = Math.max(280, Math.round(w / cal.aspectRatio));
+      const idealH = Math.round(w / cal.aspectRatio);
+      const boundedH = rect.height > 120 ? Math.min(idealH, Math.round(rect.height)) : idealH;
+      const h = Math.max(240, boundedH);
       setSize((prev) => (prev.w === w && prev.h === h ? prev : { w, h }));
     };
 
@@ -193,7 +240,20 @@ export function IntegratedMatchStage({
     let rafId = 0;
     const startTs = performance.now();
 
-    const drawOnce = (now: number) => {
+    const drawOnce = (now: number, fromRaf: boolean) => {
+      if (fromRaf && matchDebug) {
+        if (lastRafTsRef.current !== null) {
+          const dt = now - lastRafTsRef.current;
+          if (dt > 0 && dt < 250) {
+            rafDeltasRef.current.push(dt);
+            if (rafDeltasRef.current.length > 2400) {
+              rafDeltasRef.current.shift();
+            }
+          }
+        }
+        lastRafTsRef.current = now;
+      }
+
       const currentPhase = reducedMotion ? (holding ? 0.5 : 0.46) : phaseRef.current;
       const frame = buildLiveNativeMatchFrame({
         match,
@@ -219,37 +279,100 @@ export function IntegratedMatchStage({
       });
       ctx.restore();
 
-      // Record ONLY exact strike events (never idle, reset, or holding frames!)
-      if (matchDebug && telemetry && telemetry.isStrikeEvent) {
-        const key = `${telemetry.pointIndex}:${telemetry.strokeIndex}`;
-        const prev = strikeLogRef.current.get(key);
-        // Keep the closest measurement inside the narrow strike window for that stroke event
-        if (!prev || telemetry.separationStagePx < prev.separationStagePx) {
-          strikeLogRef.current.set(key, telemetry);
+      // Detect both in-window strike samples AND exact contactPhase crossings (never misses fast strokes!)
+      if (matchDebug && telemetry && !frame.isHoldingPoint) {
+        const strokeKey = `${telemetry.pointIndex}:${telemetry.strokeIndex}`;
+        const prevState = lastStrokePhaseRef.current;
+        const contactPhase = getStrokeContactPhase(telemetry.shot);
+        const crossedContact =
+          prevState.key === strokeKey &&
+          prevState.phase < contactPhase &&
+          currentPhase >= contactPhase;
+        lastStrokePhaseRef.current = { key: strokeKey, phase: currentPhase };
+
+        if (telemetry.isStrikeEvent || crossedContact) {
+          const record: RenderedContactTelemetry = telemetry.isStrikeEvent
+            ? telemetry
+            : { ...telemetry, isStrikeEvent: true };
+          const prev = strikeLogRef.current.get(strokeKey);
+          if (!prev || record.separationStagePx < prev.separationStagePx) {
+            strikeLogRef.current.set(strokeKey, record);
+            const summary = summarizeContacts(Array.from(strikeLogRef.current.values()));
+            setDebugSummary(summary);
+          }
+        }
+
+        if (fromRaf && rafDeltasRef.current.length % 10 === 0) {
           const summary = summarizeContacts(Array.from(strikeLogRef.current.values()));
-          setDebugSummary(summary);
           (window as unknown as Record<string, unknown>).__INTEGRATED_MATCH_TELEMETRY__ = {
             framing,
             seed: match.seed,
             stageWidthPx: Math.round(stage.width),
             stageHeightPx: Math.round(stage.height),
             playableCourtHeightPct: Math.round((cal.nearY - cal.farY) * 1000) / 10,
+            measurementOrigin: 'presentation-derived',
+            nativeImpactTimestampRecorded: false,
             equipmentCoverage: equipmentReport,
+            runtimeTiming: summarizeRuntimeTiming(rafDeltasRef.current),
             contacts: summary,
           };
         }
       }
     };
 
-    drawOnce(performance.now());
-    if (!playing || reducedMotion) return;
+    drawOnce(performance.now(), false);
+
+    if (matchDebug && pack?.ready) {
+      (window as unknown as Record<string, unknown>).__INTEGRATED_MATCH_DEBUG_AUDIT__ = (
+        auditMatch: PracticeMatch,
+        auditPointIdx: number,
+        auditStrokeIdx: number,
+        auditPhase: number,
+        auditFraming: CourtFramingMode = framing,
+      ) => {
+        const auditCal = getCourtCalibration(auditFraming);
+        const auditW = size.w;
+        const auditH = Math.round(auditW / auditCal.aspectRatio);
+        const auditStage = computeCourtStageRect(auditW, auditH, auditFraming);
+        const off = document.createElement('canvas');
+        off.width = auditW;
+        off.height = auditH;
+        const octx = off.getContext('2d');
+        if (!octx) return null;
+        const auditFrame = buildLiveNativeMatchFrame({
+          match: auditMatch,
+          pointIndex: auditPointIdx,
+          strokeIndex: auditStrokeIdx,
+          phase: auditPhase,
+          holding: false,
+          reducedMotion: false,
+          framing: auditFraming,
+          heroEquipment,
+          locale,
+        });
+        return renderer.render(octx, auditFrame, pack, auditW, auditH, auditStage, {
+          reducedMotion: false,
+          showContactOverlay: false,
+          elapsedSec: 0,
+          locale,
+        });
+      };
+    }
+
+    if (!playing || reducedMotion) {
+      lastRafTsRef.current = null;
+      return;
+    }
 
     const loop = (now: number) => {
-      drawOnce(now);
+      drawOnce(now, true);
       rafId = window.requestAnimationFrame(loop);
     };
     rafId = window.requestAnimationFrame(loop);
-    return () => window.cancelAnimationFrame(rafId);
+    return () => {
+      window.cancelAnimationFrame(rafId);
+      lastRafTsRef.current = null;
+    };
   }, [
     fallbackActive,
     pack,
@@ -321,7 +444,7 @@ export function IntegratedMatchStage({
           aria-label="Developer match diagnostics"
         >
           <span>
-            DEV · Framing {framing} · {size.w}×{size.h} · Strikes:{' '}
+            DEV · Framing {framing} · {size.w}×{size.h} · Pres-Strikes:{' '}
             {debugSummary?.count ?? 0}
             {debugSummary && debugSummary.count > 0
               ? ` · Med Δ${debugSummary.medianPx}px · Max Δ${debugSummary.maxPx}px`

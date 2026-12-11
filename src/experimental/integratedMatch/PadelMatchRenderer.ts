@@ -191,6 +191,8 @@ export class PadelMatchRenderer {
           identitySupported: m.actor.identitySupported,
           action: m.actor.action,
           poseStatus: m.poseStatus,
+          measurementOrigin: frame.contact?.measurementOrigin ?? 'presentation-derived',
+          nativeImpactTimestampRecorded: Boolean(frame.contact?.nativeImpactTimestampRecorded),
           sweetSpotStageX: m.sweetSpotX,
           sweetSpotStageY: m.sweetSpotY,
           ballStageX: ballScreen.x,
@@ -199,7 +201,7 @@ export class PadelMatchRenderer {
           stageWidthPx: Math.round(stage.width),
           stageHeightPx: Math.round(stage.height),
           isStrikeEvent,
-          exactImpact: Boolean(frame.contact?.exactImpactMeasured && isStrikeEvent),
+          exactImpact: Boolean(frame.contact?.nativeImpactTimestampRecorded && isStrikeEvent),
         };
         this.lastContactTelemetry = telemetry;
 
@@ -291,7 +293,7 @@ export class PadelMatchRenderer {
       const ground = this.projectActorGround(actor, stage, framing);
       const jumpY = actor.position.mode === 'world-3d' ? actor.position.jumpY : 0;
       const jumpShrink = Math.max(0.55, 1 - jumpY * 0.45);
-      const scaleRatio = framing === 'C' ? 0.044 : 0.052;
+      const scaleRatio = framing === 'B' ? 0.052 : framing === 'Cplus' ? 0.047 : 0.044;
       const rx = stage.width * scaleRatio * ground.scale * jumpShrink;
       const ry = rx * 0.34;
 

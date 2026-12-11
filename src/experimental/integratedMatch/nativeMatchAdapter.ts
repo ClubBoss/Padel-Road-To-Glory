@@ -99,13 +99,14 @@ export function getCalibratedContactOffset(
   action: AthleteActionKind,
   framing: CourtFramingMode = 'C',
 ): CalibratedContactOffset {
-  // Framing B uses 0.158/0.134 = 1.179x larger sprite height -> proportionally wider reach offset
-  const scaleMul = framing === 'B' ? 1.16 : 1.0;
+  // Scale reach proportionally to sprite-to-court-width ratio across framings B, C, and Cplus
+  const scaleMul = framing === 'B' ? 1.16 : framing === 'Cplus' ? 1.07 : 1.0;
 
   if (team === 'near') {
     switch (action) {
       case 'serve':
-        // FIP Rule 6: struck below individual server waist (~1.00-1.02m) after turf bounce
+        // Approximate waist-height strike constant (~0.96m) for underhand presentation;
+        // native engine does not record individualized server waist height or FIP physical telemetry.
         return { dx: (identity === 'mateo' ? 0.84 : 0.94) * scaleMul, dz: -0.06, strikeY: 0.96 };
       case 'forehand':
         return { dx: (identity === 'mateo' ? 0.80 : 0.96) * scaleMul, dz: -0.08, strikeY: 1.24 };
@@ -120,7 +121,11 @@ export function getCalibratedContactOffset(
       case 'glass_recover_bh':
         return { dx: (identity === 'mateo' ? -0.82 : -0.66) * scaleMul, dz: -0.08, strikeY: 1.32 };
       case 'bandeja':
-        return { dx: 0.62 * scaleMul, dz: -0.06, strikeY: 1.76 };
+        return {
+          dx: (identity === 'mateo' ? 0.44 : 0.62) * scaleMul,
+          dz: -0.06,
+          strikeY: identity === 'mateo' ? 2.28 : 1.76,
+        };
       case 'smash':
         return {
           dx: (identity === 'mateo' ? 0.42 : 0.72) * scaleMul,
@@ -405,16 +410,299 @@ function computeStrokeAnchorPositions(
     z: recvPartnerBase.z,
   };
 
-  // If next stroke is immediately struck by recvId, bias their end-of-stroke destination toward next contact stance
-  if (next && actorIdOf(next.pair, zoneToSide(next.from)) === recvId) {
-    const nextAction = classifyNativeStrokeAction(next);
-    const nextIdentity = identities[recvId] ?? 'unknown';
-    const nextContact = strokeBallContactPoint(next, nextAction, nextIdentity, framing);
-    const nextTeam = next.pair === 'player_pair' ? 'near' : 'far';
-    pos[recvId] = plantedFeetForContact(nextContact, nextTeam, nextIdentity, nextAction, framing);
+  // If next stroke exists, align the actual following hitter's tactical anchor (by next.from)
+  // rather than assuming stroke.to always equals next.from.
+  if (next) {
+    const nextHitterId = actorIdOf(next.pair, zoneToSide(next.from));
+    if (nextHitterId !== hitterId) {
+      const nextAction = classifyNativeStrokeAction(next);
+      const nextIdentity = identities[nextHitterId] ?? 'unknown';
+      const nextContact = strokeBallContactPoint(next, nextAction, nextIdentity, framing);
+      const nextTeam = next.pair === 'player_pair' ? 'near' : 'far';
+      pos[nextHitterId] = plantedFeetForContact(nextContact, nextTeam, nextIdentity, nextAction, framing);
+    }
   }
 
   return pos;
+}
+
+interface StrokeFlightSpec {
+  readonly fromContact: { x: number; y: number; z: number };
+  readonly toContact: { x: number; y: number; z: number };
+  readonly targetPair: RallyPair;
+  readonly isAirShot: boolean;
+  readonly meetsRearGlass: boolean;
+  readonly bounceU: number;
+  readonly rearGlassU: number;
+  readonly rearGlassX: number;
+  readonly rearGlassY: number;
+  readonly rearGlassZ: number;
+  readonly splitU: number;
+  readonly sampleAt: (uRaw: number) => { x: number; y: number; z: number; squash: number };
+}
+
+/**
+ * Pure flight builder shared by both stroke `k` (post-contact: u in [0, splitU])
+ * and stroke `k+1` (pre-contact arrival: u in [splitU, 1.0]).
+ *
+ * Partitioning `splitU` by exact time ratio `postDur_k / (postDur_k + preDur_{k+1})`
+ * guarantees ZERO positional discontinuity (`0.000m` jump) AND continuous velocity across
+ * consecutive stroke boundaries without any backward rewind or artificial acceleration.
+ */
+function buildStrokeFlightSpec(
+  strokes: ReadonlyArray<RallyStroke>,
+  idx: number,
+  identities: Readonly<Record<string, AthleteIdentityId>>,
+  framing: CourtFramingMode,
+  isErrorFinish: boolean,
+): StrokeFlightSpec {
+  const stroke = strokes[idx]!;
+  const nextStroke = strokes[idx + 1];
+  const nextNextStroke = strokes[idx + 2];
+
+  const hitterId = actorIdOf(stroke.pair, zoneToSide(stroke.from));
+  const hitterIdentity = identities[hitterId] ?? 'unknown';
+  const hitterAction = classifyNativeStrokeAction(stroke);
+  const fromContact = strokeBallContactPoint(stroke, hitterAction, hitterIdentity, framing);
+
+  const targetPair = oppositePair(stroke.pair);
+  const nextHitterId = nextStroke
+    ? actorIdOf(nextStroke.pair, zoneToSide(nextStroke.from))
+    : actorIdOf(targetPair, zoneToSide(stroke.to));
+  const nextHitterIdentity = identities[nextHitterId] ?? 'unknown';
+  const nextAction = nextStroke ? classifyNativeStrokeAction(nextStroke) : 'forehand';
+
+  const toContact = nextStroke
+    ? strokeBallContactPoint(nextStroke, nextAction, nextHitterIdentity, framing)
+    : (() => {
+        const destBase = zoneToWorldMeters(targetPair, stroke.to);
+        if (isErrorFinish) {
+          return stroke.shot === 'lob'
+            ? { x: destBase.x, y: 1.5, z: targetPair === 'opponent_pair' ? -9.85 : 9.85 }
+            : { x: lerp(fromContact.x, destBase.x, 0.5), y: 0.72, z: 0 };
+        }
+        return { x: destBase.x, y: 0.35, z: destBase.z };
+      })();
+
+  const isServe = stroke.shot === 'serve';
+  const meetsRearGlass = Boolean(
+    nextStroke &&
+      nextStroke.shot === 'glass_return' &&
+      nextStroke.pair === targetPair &&
+      nextStroke.from === stroke.to,
+  );
+  const isAirShot = stroke.shot === 'volley' || stroke.shot === 'smash';
+  const bounceU = isServe ? 0.60 : meetsRearGlass ? 0.44 : 0.64;
+  const rearGlassU = 0.70;
+  const rearGlassZ =
+    targetPair === 'opponent_pair' ? -COURT_WORLD.HALF_L + 0.1 : COURT_WORLD.HALF_L - 0.1;
+  const rearGlassX = clamp(
+    lerp(fromContact.x, toContact.x, 0.85),
+    -COURT_WORLD.HALF_W + 0.45,
+    COURT_WORLD.HALF_W - 0.45,
+  );
+  const rearGlassY = stroke.shot === 'lob' ? 1.52 : 1.18;
+
+  // Constant-speed boundary handoff ratio between stroke `idx` and stroke `idx + 1`
+  let splitU = 1.0;
+  if (nextStroke) {
+    const durCurr = integratedStrokeDurationMs(stroke, nextStroke, 1);
+    const durNext = integratedStrokeDurationMs(nextStroke, nextNextStroke, 1);
+    const cpCurr = getStrokeContactPhase(stroke.shot);
+    const cpNext = getStrokeContactPhase(nextStroke.shot);
+    const postTime = durCurr * (1 - cpCurr);
+    const preTime = durNext * cpNext;
+    splitU = clamp(postTime / Math.max(1, postTime + preTime), 0.55, 0.90);
+  }
+
+  const sampleAt = (uRaw: number): { x: number; y: number; z: number; squash: number } => {
+    const u = clamp(uRaw, 0, 1);
+
+    if (meetsRearGlass) {
+      const floorX = lerp(fromContact.x, rearGlassX, 0.76);
+      const floorZ = lerp(fromContact.z, rearGlassZ, 0.76);
+      if (u <= bounceU) {
+        const t = u / bounceU;
+        const arcPeak = stroke.shot === 'lob' ? 3.45 : stroke.shot === 'bandeja' ? 2.15 : 1.65;
+        const y = lerp(fromContact.y, COURT_WORLD.BALL_RADIUS, t) + Math.sin(t * Math.PI) * arcPeak;
+        const squash = t > 0.92 ? 0.78 : 1;
+        return {
+          x: lerp(fromContact.x, floorX, t),
+          y: Math.max(COURT_WORLD.BALL_RADIUS, y),
+          z: lerp(fromContact.z, floorZ, t),
+          squash,
+        };
+      }
+      if (u <= rearGlassU) {
+        const t = (u - bounceU) / (rearGlassU - bounceU);
+        const y = lerp(COURT_WORLD.BALL_RADIUS, rearGlassY, t) + Math.sin(t * Math.PI) * 0.45;
+        const squash = t < 0.1 || t > 0.92 ? 0.82 : 1;
+        return {
+          x: lerp(floorX, rearGlassX, t),
+          y: Math.max(COURT_WORLD.BALL_RADIUS, y),
+          z: lerp(floorZ, rearGlassZ, t),
+          squash,
+        };
+      }
+      const t = (u - rearGlassU) / (1 - rearGlassU);
+      const y = lerp(rearGlassY, toContact.y, t) + Math.sin(t * Math.PI) * 0.22;
+      return {
+        x: lerp(rearGlassX, toContact.x, t),
+        y: Math.max(COURT_WORLD.BALL_RADIUS, y),
+        z: lerp(rearGlassZ, toContact.z, t),
+        squash: 1,
+      };
+    }
+
+    if (isAirShot) {
+      const arcPeak = stroke.shot === 'smash' ? 0.55 : 0.42;
+      const netClearLift = Math.sin(u * Math.PI) * arcPeak;
+      const y = lerp(fromContact.y, toContact.y, u) + netClearLift;
+      return {
+        x: lerp(fromContact.x, toContact.x, u),
+        y: Math.max(COURT_WORLD.BALL_RADIUS, y),
+        z: lerp(fromContact.z, toContact.z, u),
+        squash: 1,
+      };
+    }
+
+    const bounceX = lerp(fromContact.x, toContact.x, bounceU);
+    const bounceZ = lerp(fromContact.z, toContact.z, bounceU);
+    if (u <= bounceU) {
+      const t = u / bounceU;
+      const arcPeak =
+        stroke.shot === 'lob'
+          ? 3.35
+          : stroke.shot === 'bandeja'
+            ? 1.95
+            : stroke.shot === 'serve'
+              ? 1.15
+              : stroke.shot === 'glass_return'
+                ? 1.85
+                : 1.35;
+      const y = lerp(fromContact.y, COURT_WORLD.BALL_RADIUS, t) + Math.sin(t * Math.PI) * arcPeak;
+      const squash = t > 0.93 ? 0.76 : 1;
+      return {
+        x: lerp(fromContact.x, bounceX, t),
+        y: Math.max(COURT_WORLD.BALL_RADIUS, y),
+        z: lerp(fromContact.z, bounceZ, t),
+        squash,
+      };
+    }
+
+    const t = (u - bounceU) / (1 - bounceU);
+    const riseCurve = Math.sin(t * Math.PI * 0.65) / Math.sin(Math.PI * 0.65);
+    const y = lerp(COURT_WORLD.BALL_RADIUS, toContact.y, riseCurve);
+    const squash = t < 0.12 ? 0.8 : 1;
+    return {
+      x: lerp(bounceX, toContact.x, t),
+      y: Math.max(COURT_WORLD.BALL_RADIUS, y),
+      z: lerp(bounceZ, toContact.z, t),
+      squash,
+    };
+  };
+
+  return {
+    fromContact,
+    toContact,
+    targetPair,
+    isAirShot,
+    meetsRearGlass,
+    bounceU,
+    rearGlassU,
+    rearGlassX,
+    rearGlassY,
+    rearGlassZ,
+    splitU,
+    sampleAt,
+  };
+}
+
+/**
+ * Computes exact shared world positions for all 4 actors at every stroke boundary `0..strokes.length`
+ * so `actorPos(stroke k, phase=1.0) === actorPos(stroke k+1, phase=0.0)` with ZERO teleport or snap.
+ */
+function computeContinuousActorBoundaries(
+  strokes: ReadonlyArray<RallyStroke>,
+  identities: Readonly<Record<string, AthleteIdentityId>>,
+  framing: CourtFramingMode,
+  netPossession?: RallyPair | 'neutral',
+): {
+  anchors: Array<Record<string, { x: number; z: number }>>;
+  boundaries: Array<Record<string, { x: number; z: number }>>;
+} {
+  const actorIds = [
+    'player_pair:left',
+    'player_pair:right',
+    'opponent_pair:left',
+    'opponent_pair:right',
+  ] as const;
+
+  if (!strokes.length) {
+    const base = computeStrokeAnchorPositions(strokes, 0, identities, framing, netPossession);
+    return { anchors: [base], boundaries: [base, base] };
+  }
+
+  const anchors = strokes.map((_, i) =>
+    computeStrokeAnchorPositions(strokes, i, identities, framing, netPossession),
+  );
+
+  const boundaries: Array<Record<string, { x: number; z: number }>> = [];
+  // Boundary 0: start of point (serve ready stance)
+  boundaries.push({ ...anchors[0]! });
+
+  for (let b = 1; b < strokes.length; b++) {
+    const prevStroke = strokes[b - 1]!;
+    const nextStroke = strokes[b]!;
+    const prevHitterId = actorIdOf(prevStroke.pair, zoneToSide(prevStroke.from));
+    const nextHitterId = actorIdOf(nextStroke.pair, zoneToSide(nextStroke.from));
+    const prevAnchor = anchors[b - 1]!;
+    const nextAnchor = anchors[b]!;
+    const prevBoundary = boundaries[b - 1]!;
+
+    const bPos: Record<string, { x: number; z: number }> = {};
+    for (const id of actorIds) {
+      const aPrev = prevAnchor[id]!;
+      const aNext = nextAnchor[id]!;
+      const bPrev = prevBoundary[id]!;
+      if (id === nextHitterId) {
+        // Next hitter has nearly arrived into their planted contact stance (~90% across boundary)
+        // so they finish a short grounded deceleration step during early preparation [0..plantPhase]
+        const dist = Math.hypot(aNext.x - bPrev.x, aNext.z - bPrev.z);
+        const arrivalFrac = dist < 0.25 ? 1.0 : 0.90;
+        bPos[id] = {
+          x: lerp(bPrev.x, aNext.x, arrivalFrac),
+          z: lerp(bPrev.z, aNext.z, arrivalFrac),
+        };
+      } else if (id === prevHitterId) {
+        // Previous hitter stays planted through follow-through (0.68), then takes first recovery step
+        bPos[id] = {
+          x: lerp(aPrev.x, aNext.x, 0.35),
+          z: lerp(aPrev.z, aNext.z, 0.35),
+        };
+      } else {
+        // Non-hitting partners shift smoothly toward next doubles formation
+        bPos[id] = {
+          x: lerp(aPrev.x, aNext.x, 0.65),
+          z: lerp(aPrev.z, aNext.z, 0.65),
+        };
+      }
+    }
+    boundaries.push(bPos);
+  }
+
+  // Final boundary N: end of last stroke -> directly enters holding celebration with zero jump
+  const lastIdx = strokes.length - 1;
+  const lastStroke = strokes[lastIdx]!;
+  const lastHitterId = actorIdOf(lastStroke.pair, zoneToSide(lastStroke.from));
+  const lastAnchor = anchors[lastIdx]!;
+  const endPos: Record<string, { x: number; z: number }> = {};
+  for (const id of actorIds) {
+    endPos[id] = id === lastHitterId ? { ...lastAnchor[id]! } : { ...lastAnchor[id]! };
+  }
+  boundaries.push(endPos);
+
+  return { anchors, boundaries };
 }
 
 export interface LiveNativeFrameInput {
@@ -432,9 +720,10 @@ export interface LiveNativeFrameInput {
 }
 
 /**
- * Computes Alex's actual recorded strokes & involvement up to `completedPoints` (read-only).
- * Never fabricates hero attribution: only counts strokes where `stroke.pair === 'player_pair'`
- * AND `stroke.from` matches `match.playerSide`, plus actual recorded `perkActivation`.
+ * Estimates court-side stroke counts up to `completedPoints` (read-only).
+ * IMPORTANT PROVENANCE DISCLOSURE: Native `PracticeMatch` records pair + court zone (`left_*`/`right_*`),
+ * NOT independently recorded individual actor IDs, and `perkActivation` is pair-level.
+ * Do NOT present these counts as independently recorded individual athlete statistics in the UI.
  */
 export function summarizeHeroContribution(
   match: PracticeMatch,
@@ -444,6 +733,8 @@ export function summarizeHeroContribution(
   partnerStrokes: number;
   heroFinishingShots: number;
   perkTriggers: number;
+  attributionBasis: 'court-side-inferred';
+  perkAttributionBasis: 'pair-level';
 } {
   let heroStrokes = 0;
   let partnerStrokes = 0;
@@ -470,7 +761,14 @@ export function summarizeHeroContribution(
     }
   }
 
-  return { heroStrokes, partnerStrokes, heroFinishingShots, perkTriggers };
+  return {
+    heroStrokes,
+    partnerStrokes,
+    heroFinishingShots,
+    perkTriggers,
+    attributionBasis: 'court-side-inferred',
+    perkAttributionBasis: 'pair-level',
+  };
 }
 
 /**
@@ -588,15 +886,22 @@ export function buildLiveNativeMatchFrame(input: LiveNativeFrameInput): Integrat
   for (const d of actorDefs) identityMap[d.id] = d.identity;
 
   const strokes = activeEvent?.rally?.strokes ?? [];
+  const { anchors: allAnchors, boundaries: allBoundaries } = computeContinuousActorBoundaries(
+    strokes,
+    identityMap,
+    framing,
+    netPossession,
+  );
 
   // Holding / post-point resolution beat (brief grounded celebration/reset; NO strike event!)
+  // Starts seamlessly from the exact end-of-last-stroke boundary positions (zero jump!)
   if (holding || !strokes.length) {
     const lastIdx = Math.max(0, strokes.length - 1);
-    const finalAnchors = computeStrokeAnchorPositions(strokes, lastIdx, identityMap, framing, netPossession);
+    const finalPositions = allBoundaries[strokes.length] ?? allBoundaries[0]!;
     const winner = completedEvent?.winningPair;
 
     const actors: PresentationActorState[] = actorDefs.map((d) => {
-      const p = finalAnchors[d.id] ?? zoneToWorldMeters(d.pair, `${d.side}_back` as RallyZone);
+      const p = finalPositions[d.id] ?? zoneToWorldMeters(d.pair, `${d.side}_back` as RallyZone);
       const action: AthleteActionKind = winner
         ? d.pair === winner
           ? 'celebrate'
@@ -669,48 +974,30 @@ export function buildLiveNativeMatchFrame(input: LiveNativeFrameInput): Integrat
   const hitterAction = classifyNativeStrokeAction(stroke);
 
   const targetPair = oppositePair(stroke.pair);
-  const receiverSide = zoneToSide(stroke.to);
-  const receiverId = actorIdOf(targetPair, receiverSide);
-  const receiverIdentity = identityMap[receiverId] ?? 'unknown';
+  // Align receiver identity with the ACTUAL next stroke hitter (next.from) whenever a follow-up stroke exists!
+  const receiverId = nextStroke
+    ? actorIdOf(nextStroke.pair, zoneToSide(nextStroke.from))
+    : actorIdOf(targetPair, zoneToSide(stroke.to));
 
   const contactPhase = getStrokeContactPhase(stroke.shot);
   const isServe = stroke.shot === 'serve';
   const isLastStroke = safeIdx === strokes.length - 1;
   const isErrorFinish = isLastStroke && activeEvent?.rally?.finish === 'error';
-  const meetsRearGlass = Boolean(
-    nextStroke &&
-      nextStroke.shot === 'glass_return' &&
-      nextStroke.pair === targetPair &&
-      nextStroke.from === stroke.to,
-  );
 
-  // Exact contact point for current stroke & target destination for flight
-  const fromContact = strokeBallContactPoint(stroke, hitterAction, hitterIdentity, framing);
-  const nextAction = nextStroke ? classifyNativeStrokeAction(nextStroke) : 'forehand';
-  const toContact = nextStroke
-    ? strokeBallContactPoint(nextStroke, nextAction, receiverIdentity, framing)
-    : (() => {
-        const destBase = zoneToWorldMeters(targetPair, stroke.to);
-        if (isErrorFinish) {
-          // Authentic error visual: ball clips net tape or sails deep onto back glass
-          return stroke.shot === 'lob'
-            ? { x: destBase.x, y: 1.5, z: targetPair === 'opponent_pair' ? -9.85 : 9.85 }
-            : { x: lerp(fromContact.x, destBase.x, 0.5), y: 0.72, z: 0 };
-        }
-        return { x: destBase.x, y: 0.35, z: destBase.z };
-      })();
+  // Shared C0+C1 flight specs for current stroke and previous stroke (zero rewind at boundary!)
+  const currFlight = buildStrokeFlightSpec(strokes, safeIdx, identityMap, framing, isErrorFinish);
+  const prevFlight =
+    prevStroke && safeIdx > 0
+      ? buildStrokeFlightSpec(strokes, safeIdx - 1, identityMap, framing, false)
+      : null;
 
-  // Continuous anchor positions across previous -> current -> next strokes (eliminates abrupt teleports!)
-  const prevAnchors =
-    safeIdx > 0
-      ? computeStrokeAnchorPositions(strokes, safeIdx - 1, identityMap, framing, netPossession)
-      : computeStrokeAnchorPositions(strokes, 0, identityMap, framing, netPossession);
-  const currAnchors = computeStrokeAnchorPositions(strokes, safeIdx, identityMap, framing, netPossession);
-  const nextAnchors = nextStroke
-    ? computeStrokeAnchorPositions(strokes, safeIdx + 1, identityMap, framing, netPossession)
-    : currAnchors;
+  const { fromContact, meetsRearGlass } = currFlight;
 
-  // --- BALL TRAJECTORY & NATURAL SERVE PRESENTATION ---
+  const startBoundary = allBoundaries[safeIdx]!;
+  const currAnchors = allAnchors[safeIdx]!;
+  const endBoundary = allBoundaries[safeIdx + 1]!;
+
+  // --- BALL TRAJECTORY & NATURAL SERVE PRESENTATION (ZERO BOUNDARY REWIND!) ---
   const floorBounces: FloorBounceMarker[] = [];
   let ballX = fromContact.x;
   let ballY = fromContact.y;
@@ -720,95 +1007,50 @@ export function buildLiveNativeMatchFrame(input: LiveNativeFrameInput): Integrat
   let glassMarker: IntegratedMatchFrame['glass'];
   let impactBurst: IntegratedMatchFrame['impactBurst'];
   const trail: Array<{ mode: 'world-3d'; x: number; y: number; z: number }> = [];
+  let ballTrailColor = stroke.shot === 'glass_return' || meetsRearGlass ? '#59bdd1' : '#fef08a';
 
-  const isAirShot = stroke.shot === 'volley' || stroke.shot === 'smash';
-  const bounceU = isServe ? 0.62 : meetsRearGlass ? 0.44 : 0.66;
-  const rearGlassU = 0.70;
-  const rearGlassZ = targetPair === 'opponent_pair' ? -COURT_WORLD.HALF_L + 0.1 : COURT_WORLD.HALF_L - 0.1;
-  const rearGlassX = clamp(lerp(fromContact.x, toContact.x, 0.85), -COURT_WORLD.HALF_W + 0.45, COURT_WORLD.HALF_W - 0.45);
-  const rearGlassY = stroke.shot === 'lob' ? 1.52 : 1.18;
-
-  const sampleFlightAt = (uRaw: number): { x: number; y: number; z: number; squash: number } => {
-    const u = clamp(uRaw, 0, 1);
-
-    if (meetsRearGlass) {
-      // Leg 1: racket -> floor bounce (0..bounceU)
-      const floorX = lerp(fromContact.x, rearGlassX, 0.76);
-      const floorZ = lerp(fromContact.z, rearGlassZ, 0.76);
-      if (u <= bounceU) {
-        const t = u / bounceU;
-        const arcPeak = stroke.shot === 'lob' ? 3.45 : stroke.shot === 'bandeja' ? 2.15 : 1.65;
-        const y = lerp(fromContact.y, COURT_WORLD.BALL_RADIUS, t) + Math.sin(t * Math.PI) * arcPeak;
-        const squash = t > 0.92 ? 0.78 : 1;
-        return { x: lerp(fromContact.x, floorX, t), y: Math.max(COURT_WORLD.BALL_RADIUS, y), z: lerp(fromContact.z, floorZ, t), squash };
-      }
-      // Leg 2: floor bounce -> rear glass wall (bounceU..rearGlassU)
-      if (u <= rearGlassU) {
-        const t = (u - bounceU) / (rearGlassU - bounceU);
-        const y = lerp(COURT_WORLD.BALL_RADIUS, rearGlassY, t) + Math.sin(t * Math.PI) * 0.45;
-        const squash = t < 0.1 || t > 0.92 ? 0.82 : 1;
-        return { x: lerp(floorX, rearGlassX, t), y: Math.max(COURT_WORLD.BALL_RADIUS, y), z: lerp(floorZ, rearGlassZ, t), squash };
-      }
-      // Leg 3: rear glass wall -> defender's planted strike point (rearGlassU..1.0)
-      const t = (u - rearGlassU) / (1 - rearGlassU);
-      const y = lerp(rearGlassY, toContact.y, t) + Math.sin(t * Math.PI) * 0.22;
-      return { x: lerp(rearGlassX, toContact.x, t), y: Math.max(COURT_WORLD.BALL_RADIUS, y), z: lerp(rearGlassZ, toContact.z, t), squash: 1 };
+  const appendFlightSurfaceEvents = (
+    flight: StrokeFlightSpec,
+    u: number,
+    withTrail: boolean,
+  ): void => {
+    if (!flight.isAirShot && u >= flight.bounceU && u <= flight.bounceU + 0.24) {
+      const bx = flight.meetsRearGlass
+        ? lerp(flight.fromContact.x, flight.rearGlassX, 0.76)
+        : lerp(flight.fromContact.x, flight.toContact.x, flight.bounceU);
+      const bz = flight.meetsRearGlass
+        ? lerp(flight.fromContact.z, flight.rearGlassZ, 0.76)
+        : lerp(flight.fromContact.z, flight.toContact.z, flight.bounceU);
+      floorBounces.push({
+        x: bx,
+        z: bz,
+        progress: clamp((u - flight.bounceU) / 0.24, 0, 1),
+        color: flight.meetsRearGlass ? '#59bdd1' : '#e2f2fe',
+      });
     }
 
-    if (isAirShot) {
-      // Crisp direct air trajectory clearing the 0.88m net
-      const arcPeak = stroke.shot === 'smash' ? 0.55 : 0.42;
-      const netClearLift = Math.sin(u * Math.PI) * arcPeak;
-      const y = lerp(fromContact.y, toContact.y, u) + netClearLift;
-      return {
-        x: lerp(fromContact.x, toContact.x, u),
-        y: Math.max(COURT_WORLD.BALL_RADIUS, y),
-        z: lerp(fromContact.z, toContact.z, u),
-        squash: 1,
+    if (flight.meetsRearGlass && Math.abs(u - flight.rearGlassU) < 0.11) {
+      glassMarker = {
+        active: true,
+        plane: flight.targetPair === 'opponent_pair' ? 'rear_far' : 'rear_near',
+        position: { mode: 'world-3d', x: flight.rearGlassX, y: flight.rearGlassY, z: flight.rearGlassZ },
+        intensity: clamp(1 - Math.abs(u - flight.rearGlassU) / 0.11, 0, 1),
       };
     }
 
-    // Groundstrokes, serves, lobs, bandejas, chiquitas: clean parabolic flight with single turf bounce!
-    const bounceX = lerp(fromContact.x, toContact.x, bounceU);
-    const bounceZ = lerp(fromContact.z, toContact.z, bounceU);
-    if (u <= bounceU) {
-      const t = u / bounceU;
-      const arcPeak =
-        stroke.shot === 'lob'
-          ? 3.35
-          : stroke.shot === 'bandeja'
-            ? 1.95
-            : stroke.shot === 'serve'
-              ? 1.15
-              : stroke.shot === 'glass_return'
-                ? 1.85
-                : 1.35;
-      const y = lerp(fromContact.y, COURT_WORLD.BALL_RADIUS, t) + Math.sin(t * Math.PI) * arcPeak;
-      const squash = t > 0.93 ? 0.76 : 1;
-      return {
-        x: lerp(fromContact.x, bounceX, t),
-        y: Math.max(COURT_WORLD.BALL_RADIUS, y),
-        z: lerp(fromContact.z, bounceZ, t),
-        squash,
-      };
+    if (withTrail && !reducedMotion) {
+      for (let i = 0; i < 6; i++) {
+        const tu = u - i * 0.036;
+        if (tu < 0) break;
+        const tp = flight.sampleAt(tu);
+        trail.push({ mode: 'world-3d', x: tp.x, y: tp.y, z: tp.z });
+      }
     }
-
-    // Post-bounce rise cleanly into receiver's contact height
-    const t = (u - bounceU) / (1 - bounceU);
-    const riseCurve = Math.sin(t * Math.PI * 0.65) / Math.sin(Math.PI * 0.65);
-    const y = lerp(COURT_WORLD.BALL_RADIUS, toContact.y, riseCurve);
-    const squash = t < 0.12 ? 0.8 : 1;
-    return {
-      x: lerp(bounceX, toContact.x, t),
-      y: Math.max(COURT_WORLD.BALL_RADIUS, y),
-      z: lerp(bounceZ, toContact.z, t),
-      squash,
-    };
   };
 
   if (isServe && phase < contactPhase) {
-    // NATURAL FIP UNDERHAND SERVE: zero mid-air suspension!
-    // Left-hand release sits close to server's planted torso, then drops under gravity, bounces on turf, rises to sweet spot.
+    // Natural underhand serve presentation: hold in left hand -> gravity drop -> turf bounce -> rise to strike.
+    // Strike height uses approximate constant (~0.96m); native engine does not record individualized server waist height.
     const serverFeet = currAnchors[hitterId]!;
     const leftHandX = serverFeet.x + (hitterTeam === 'near' ? -0.22 : 0.22);
     const leftHandZ = serverFeet.z + (hitterTeam === 'near' ? -0.18 : 0.18);
@@ -816,7 +1058,6 @@ export function buildLiveNativeMatchFrame(input: LiveNativeFrameInput): Integrat
 
     if (phase < 0.16) {
       serveSubPhase = 'ready_hold';
-      // Smoothly move ball from left hand out toward drop point during release prep
       const prepT = smoothstep(phase / 0.16);
       ballX = lerp(leftHandX, fromContact.x, prepT * 0.85);
       ballZ = lerp(leftHandZ, fromContact.z, prepT * 0.85);
@@ -824,7 +1065,6 @@ export function buildLiveNativeMatchFrame(input: LiveNativeFrameInput): Integrat
     } else if (phase < 0.34) {
       serveSubPhase = 'drop';
       const dropT = (phase - 0.16) / 0.18;
-      // Gravity acceleration: y = y0 - (y0 - r) * t^2
       ballX = lerp(lerp(leftHandX, fromContact.x, 0.85), fromContact.x, dropT);
       ballZ = lerp(lerp(leftHandZ, fromContact.z, 0.85), fromContact.z, dropT);
       ballY = lerp(releaseY + 0.04, COURT_WORLD.BALL_RADIUS, dropT * dropT);
@@ -832,7 +1072,6 @@ export function buildLiveNativeMatchFrame(input: LiveNativeFrameInput): Integrat
     } else {
       serveSubPhase = 'bounce_rise';
       const riseT = (phase - 0.34) / (contactPhase - 0.34);
-      // Decelerating elastic rebound from turf up into waist-level racket sweet spot
       const decel = 1 - (1 - riseT) * (1 - riseT);
       ballX = fromContact.x;
       ballZ = fromContact.z;
@@ -846,21 +1085,20 @@ export function buildLiveNativeMatchFrame(input: LiveNativeFrameInput): Integrat
       });
     }
   } else if (phase < contactPhase) {
-    // Non-serve incoming arrival into hitter's racket sweet spot (bridges smoothly from previous stroke!)
-    // Instead of freezing suspended in air for 22% of the stroke, the ball completes the final approach
-    // into exact contact at `contactPhase`.
-    const approachT = phase / Math.max(0.01, contactPhase);
-    if (prevStroke) {
-      const prevHitterId = actorIdOf(prevStroke.pair, zoneToSide(prevStroke.from));
-      const prevAction = classifyNativeStrokeAction(prevStroke);
-      const prevFrom = strokeBallContactPoint(prevStroke, prevAction, identityMap[prevHitterId] ?? 'unknown', framing);
-      // Final 14% of arrival into contact point so the ball smoothly enters the racket face!
-      const leadX = lerp(fromContact.x, prevFrom.x, 0.14 * (1 - approachT));
-      const leadZ = lerp(fromContact.z, prevFrom.z, 0.14 * (1 - approachT));
-      const leadY = fromContact.y + (1 - approachT) * (stroke.shot === 'smash' ? 0.18 : -0.10);
-      ballX = leadX;
-      ballY = Math.max(COURT_WORLD.BALL_RADIUS, leadY);
-      ballZ = leadZ;
+    // Seamless continuation of previous stroke's trajectory over u in [prevFlight.splitU .. 1.0].
+    // Guarantees ball(k, phase=1.0) === ball(k+1, phase=0.0) and identical flight velocity across boundary!
+    if (prevFlight) {
+      const approachT = clamp(phase / Math.max(0.01, contactPhase), 0, 1);
+      const u = lerp(prevFlight.splitU, 1.0, approachT);
+      const sample = prevFlight.sampleAt(u);
+      ballX = sample.x;
+      ballY = sample.y;
+      ballZ = sample.z;
+      ballSquash = sample.squash;
+      if (prevFlight.meetsRearGlass || prevStroke?.shot === 'glass_return') {
+        ballTrailColor = '#59bdd1';
+      }
+      appendFlightSurfaceEvents(prevFlight, u, true);
     } else {
       ballX = fromContact.x;
       ballY = fromContact.y;
@@ -868,14 +1106,14 @@ export function buildLiveNativeMatchFrame(input: LiveNativeFrameInput): Integrat
     }
   } else {
     if (isServe) serveSubPhase = 'strike_flight';
-    const flightU = clamp((phase - contactPhase) / Math.max(0.01, 1 - contactPhase), 0, 1);
-    const sample = sampleFlightAt(flightU);
+    const postT = clamp((phase - contactPhase) / Math.max(0.01, 1 - contactPhase), 0, 1);
+    const flightU = lerp(0, currFlight.splitU, postT);
+    const sample = currFlight.sampleAt(flightU);
     ballX = sample.x;
     ballY = sample.y;
     ballZ = sample.z;
     ballSquash = sample.squash;
 
-    // Subtle impact ring right at racket strike
     if (!reducedMotion && flightU <= 0.22) {
       impactBurst = {
         x: fromContact.x,
@@ -886,56 +1124,22 @@ export function buildLiveNativeMatchFrame(input: LiveNativeFrameInput): Integrat
       };
     }
 
-    // Court floor bounce ripple when ball hits the turf
-    if (!isAirShot && flightU >= bounceU && flightU <= bounceU + 0.24) {
-      const bx = meetsRearGlass
-        ? lerp(fromContact.x, rearGlassX, 0.76)
-        : lerp(fromContact.x, toContact.x, bounceU);
-      const bz = meetsRearGlass
-        ? lerp(fromContact.z, rearGlassZ, 0.76)
-        : lerp(fromContact.z, toContact.z, bounceU);
-      floorBounces.push({
-        x: bx,
-        z: bz,
-        progress: clamp((flightU - bounceU) / 0.24, 0, 1),
-        color: meetsRearGlass ? '#59bdd1' : '#e2f2fe',
-      });
-    }
-
-    // Rear glass rebound highlight when ball strikes back glass
-    if (meetsRearGlass && Math.abs(flightU - rearGlassU) < 0.11) {
-      glassMarker = {
-        active: true,
-        plane: targetPair === 'opponent_pair' ? 'rear_far' : 'rear_near',
-        position: { mode: 'world-3d', x: rearGlassX, y: rearGlassY, z: rearGlassZ },
-        intensity: clamp(1 - Math.abs(flightU - rearGlassU) / 0.11, 0, 1),
-      };
-    }
-
-    // Crisp tapered motion trail behind the flying ball
-    if (!reducedMotion) {
-      for (let i = 0; i < 6; i++) {
-        const tu = flightU - i * 0.036;
-        if (tu < 0) break;
-        const tp = sampleFlightAt(tu);
-        trail.push({ mode: 'world-3d', x: tp.x, y: tp.y, z: tp.z });
-      }
-    }
+    appendFlightSurfaceEvents(currFlight, flightU, true);
   }
 
-  // --- CONTINUOUS ATHLETIC ACTOR KINEMATICS & FOOTWORK ---
+  // --- CONTINUOUS ATHLETIC ACTOR KINEMATICS & FOOTWORK (ZERO BOUNDARY TELEPORT!) ---
   const actors: PresentationActorState[] = actorDefs.map((d) => {
-    const startP = prevAnchors[d.id]!;
-    const targetP = currAnchors[d.id]!;
-    const nextP = nextAnchors[d.id]!;
+    const startP = startBoundary[d.id]!;
+    const anchorP = currAnchors[d.id]!;
+    const endP = endBoundary[d.id]!;
 
     const isHitter = d.id === hitterId;
     const isReceiver = d.id === receiverId;
     const isWatchingGlass =
       meetsRearGlass && isReceiver && phase >= contactPhase + (1 - contactPhase) * 0.35;
 
-    let fx = targetP.x;
-    let fz = targetP.z;
+    let fx = anchorP.x;
+    let fz = anchorP.z;
     let jumpY = 0;
     let action: AthleteActionKind = 'ready';
     let actionProgress = 0;
@@ -945,22 +1149,34 @@ export function buildLiveNativeMatchFrame(input: LiveNativeFrameInput): Integrat
     let isPlanted = true;
 
     if (isHitter) {
-      // Hitter is already planted before contact (feet locked on turf during strike!),
-      // then smoothly begins athletic recovery after follow-through (phase > 0.68)
-      const arrivalT = isServe ? 1 : smoothstep(phase / Math.max(0.08, contactPhase * 0.6));
-      if (phase <= 0.68) {
-        fx = lerp(startP.x, targetP.x, arrivalT);
-        fz = lerp(startP.z, targetP.z, arrivalT);
-        isPlanted = arrivalT >= 0.96;
+      // Phase [0 .. plantPhase]: short grounded deceleration into exact planted stance `anchorP`
+      // Phase [plantPhase .. 0.68]: 100% locked planted feet during coil, contact, and follow-through
+      // Phase [0.68 .. 1.0]: smooth athletic recovery into shared `endP` (= next stroke's `startP`)
+      const plantPhase = isServe ? 0 : contactPhase * 0.62;
+      const recoverStart = 0.68;
+
+      if (phase < plantPhase && plantPhase > 0) {
+        const decelT = smoothstep(phase / plantPhase);
+        fx = lerp(startP.x, anchorP.x, decelT);
+        fz = lerp(startP.z, anchorP.z, decelT);
+        isPlanted = Math.hypot(anchorP.x - startP.x, anchorP.z - startP.z) < 0.12 || decelT >= 0.92;
+      } else if (phase <= recoverStart) {
+        fx = anchorP.x;
+        fz = anchorP.z;
+        isPlanted = true;
       } else {
-        const recT = smoothstep((phase - 0.68) / 0.32);
-        fx = lerp(targetP.x, nextP.x, recT * 0.45);
-        fz = lerp(targetP.z, nextP.z, recT * 0.45);
-        isPlanted = Math.hypot(nextP.x - targetP.x, nextP.z - targetP.z) < 0.2;
+        const recT = smoothstep((phase - recoverStart) / (1 - recoverStart));
+        fx = lerp(anchorP.x, endP.x, recT);
+        fz = lerp(anchorP.z, endP.z, recT);
+        isPlanted = Math.hypot(endP.x - anchorP.x, endP.z - anchorP.z) < 0.15;
       }
 
-      // Map stroke phase smoothly onto the 5-frame sequence so contactProgress aligns with contactPhase!
-      const seqContactP = hitterAction === 'volley_fh' || hitterAction === 'volley_bh' ? 0.44 : 0.46;
+      const seqContactP =
+        hitterIdentity === 'alex'
+          ? 0.46
+          : hitterAction === 'volley_fh' || hitterAction === 'volley_bh'
+            ? 0.44
+            : 0.46;
       if (isServe) {
         if (phase < 0.16) {
           action = 'ready';
@@ -974,7 +1190,6 @@ export function buildLiveNativeMatchFrame(input: LiveNativeFrameInput): Integrat
             serveSpan <= contactInSpan
               ? (serveSpan / contactInSpan) * seqContactP
               : seqContactP + ((serveSpan - contactInSpan) / (1 - contactInSpan)) * (1 - seqContactP);
-          // Grounded knee load on bounce, smooth weight shift into contact
           crouchPx = serveSpan < contactInSpan ? Math.sin((serveSpan / contactInSpan) * Math.PI) * 2.2 : 0;
           leanRad = (actionProgress - seqContactP) * 0.08;
         }
@@ -989,24 +1204,22 @@ export function buildLiveNativeMatchFrame(input: LiveNativeFrameInput): Integrat
           actionProgress = clamp(seqContactP + postU * (1 - seqContactP), 0, 1);
           leanRad = Math.sin(postU * Math.PI) * 0.06;
         }
-        // Subtle authentic vertical leap on overhead smash only (grounded takeoff & landing!)
         if (hitterAction === 'smash' && !reducedMotion && phase > 0.1 && phase < 0.56) {
           const leapU = (phase - 0.1) / 0.46;
           jumpY = Math.sin(leapU * Math.PI) * 0.24;
         }
       }
     } else {
-      // Non-hitting athletes: anticipation split-step -> continuous footwork to next position!
-      const moveStart = isServe ? contactPhase : 0.18;
-      const moveDur = isServe ? 1 - contactPhase : 0.72;
-      const moveU = clamp((phase - moveStart) / Math.max(0.1, moveDur), 0, 1);
+      // Non-hitting athletes move monotonically from `startP` (at phase=0) to `endP` (at phase=1)
+      const moveStart = isServe ? contactPhase : 0.06;
+      const moveEnd = 0.98;
+      const moveU = clamp((phase - moveStart) / Math.max(0.1, moveEnd - moveStart), 0, 1);
       const eased = smoothstep(moveU);
-      const dest = isReceiver && nextStroke ? nextP : targetP;
-      fx = lerp(startP.x, dest.x, eased);
-      fz = lerp(startP.z, dest.z, eased);
+      fx = lerp(startP.x, endP.x, eased);
+      fz = lerp(startP.z, endP.z, eased);
 
-      const dxMove = dest.x - startP.x;
-      const dzMove = dest.z - startP.z;
+      const dxMove = endP.x - startP.x;
+      const dzMove = endP.z - startP.z;
       const distMove = Math.hypot(dxMove, dzMove);
       const isActivelyRunning = !reducedMotion && distMove > 0.35 && moveU > 0.04 && moveU < 0.94;
 
@@ -1021,7 +1234,6 @@ export function buildLiveNativeMatchFrame(input: LiveNativeFrameInput): Integrat
         leanRad = clamp(dxMove * 0.02, -0.055, 0.055);
         isPlanted = false;
       } else if (isReceiver && phase >= contactPhase * 0.65 && phase <= contactPhase + 0.14) {
-        // Authentic doubles split-step anticipation right as opponent strikes!
         action = 'split_step';
         const splitU = clamp((phase - contactPhase * 0.65) / 0.22, 0, 1);
         actionProgress = splitU;
@@ -1051,7 +1263,8 @@ export function buildLiveNativeMatchFrame(input: LiveNativeFrameInput): Integrat
     };
   });
 
-  // Exact strike event is TRUE strictly within the narrow active impact window (never idle/reset/holding!)
+  // Presentation strike window: TRUE strictly within narrow window around presentation `contactPhase`
+  // (never idle, reset, or holding). Native engine records discrete stroke events, NOT physical impact timestamps.
   const isStrikeEvent = Math.abs(phase - contactPhase) <= 0.035;
   const hitterDef = actorDefs.find((d) => d.id === hitterId);
   const contactStatus: PoseCoverageStatus = !hitterDef?.identitySupported
@@ -1075,7 +1288,7 @@ export function buildLiveNativeMatchFrame(input: LiveNativeFrameInput): Integrat
       position: { mode: 'world-3d', x: ballX, y: ballY, z: ballZ },
       visible: true,
       squash: ballSquash,
-      trailColor: stroke.shot === 'glass_return' || meetsRearGlass ? '#59bdd1' : '#fef08a',
+      trailColor: ballTrailColor,
       trail,
       serveSubPhase,
     },
@@ -1084,9 +1297,11 @@ export function buildLiveNativeMatchFrame(input: LiveNativeFrameInput): Integrat
       shot: stroke.shot,
       status: contactStatus,
       isStrikeEvent,
-      exactImpactMeasured: isStrikeEvent,
+      nativeImpactTimestampRecorded: false,
+      measurementOrigin: 'presentation-derived',
+      exactImpactMeasured: false,
       contactPhase,
-      note: `Live native stroke ${safeIdx + 1}/${strokes.length} (${stroke.shot})`,
+      note: `Presentation-derived contact window for native stroke ${safeIdx + 1}/${strokes.length} (${stroke.shot})`,
     },
     glass: glassMarker,
     floorBounces,
@@ -1096,6 +1311,8 @@ export function buildLiveNativeMatchFrame(input: LiveNativeFrameInput): Integrat
     diagnostics: {
       interpolatedBetweenSamples: false,
       missingFields: [
+        'nativeIndividualActorId',
+        'nativePhysicalImpactTimestamp',
         'native3dBallHeight',
         'nativeActorFeetCoordinates',
         ...(hitterDef?.identitySupported ? [] : ['unauthoredIdentityFallback']),
@@ -1305,6 +1522,8 @@ export function buildPr77Point2Frame(
       shot: stroke.shot,
       status: stroke.shot === 'glass_return' || stroke.shot === 'return' || stroke.shot === 'volley' ? 'registered' : 'approximate',
       isStrikeEvent,
+      nativeImpactTimestampRecorded: false,
+      measurementOrigin: 'pr77-event-replay',
       exactImpactMeasured: false, // PR77 point2 has event-level strokes only, no raw impact timestamps
       contactPhase: NATIVE_COURT_SPEC.contactHoldPhase,
       note: 'PR77 read-only event replay (scoreAfter withheld until point resolution)',
@@ -1421,6 +1640,8 @@ export function buildPr77ObservedSampleFrame(
       shot: sampleA.shot,
       status: 'approximate',
       isStrikeEvent: false,
+      nativeImpactTimestampRecorded: false,
+      measurementOrigin: 'pr77-sample-sparse',
       exactImpactMeasured: false,
       contactPhase: NATIVE_COURT_SPEC.contactHoldPhase,
       note: 'Sparse PR77 observed sample (4 phases/stroke); exact impact timestamp not recorded',
@@ -1535,6 +1756,8 @@ export function buildPr77ContactProbeFrame(
       shot: probe.shot,
       status: probe.registered === true ? 'registered' : 'approximate',
       isStrikeEvent: false, // Observation probe phase (~0.29-0.33), not exact strike instant
+      nativeImpactTimestampRecorded: false,
+      measurementOrigin: 'pr77-probe-unmodified',
       exactImpactMeasured: false,
       contactPhase: NATIVE_COURT_SPEC.contactHoldPhase,
       note: `PR77 probe "${probe.label}" (φ=${probe.phase}; registered=${String(probe.registered)}; ball unmodified)`,

@@ -8,6 +8,82 @@
   padding: 0.35rem 0.25rem 0.5rem;
 }
 
+/* Framing C+: court-first compact vertical rhythm, reclaimed width & single-row 44px dock */
+.integrated-match-shell-cplus {
+  gap: 0.3rem;
+  padding: 0.14rem 0.08rem 0.2rem;
+}
+
+.integrated-match-shell-cplus .integrated-score-header {
+  border-radius: 0.72rem;
+  padding: 0.28rem 0.4rem;
+  gap: 0.22rem;
+}
+
+.integrated-match-shell-cplus .integrated-header-title {
+  font-size: 0.76rem;
+}
+
+.integrated-match-shell-cplus .integrated-score-row {
+  padding: 0.19rem 0.44rem;
+}
+
+.integrated-match-shell-cplus .integrated-score-games {
+  font-size: 0.9rem;
+}
+
+.integrated-match-shell-cplus .integrated-score-pts {
+  font-size: 0.86rem;
+}
+
+.integrated-match-shell-cplus .integrated-court-frame {
+  border-radius: 0.78rem;
+}
+
+.integrated-match-shell-cplus .integrated-court-stage {
+  max-block-size: min(560px, calc(100dvh - 230px));
+}
+
+.integrated-match-shell-cplus .integrated-hero-strip {
+  padding: 0.24rem 0.46rem;
+  border-radius: 0.58rem;
+  font-size: 0.69rem;
+  flex-wrap: nowrap;
+}
+
+.integrated-hero-identity {
+  min-inline-size: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.integrated-match-shell-cplus .integrated-controls-dock {
+  display: grid;
+  grid-template-columns: auto auto auto auto minmax(0, 1fr);
+  align-items: center;
+  gap: 0.2rem;
+}
+
+.integrated-match-shell-cplus .integrated-ctrl-btn {
+  min-inline-size: 44px;
+  min-block-size: 44px;
+  padding: 0 0.38rem;
+  font-size: 0.69rem;
+  white-space: nowrap;
+}
+
+.integrated-match-shell-cplus .integrated-ctrl-btn.ml-auto {
+  margin-inline-start: 0;
+  inline-size: 100%;
+}
+
+.integrated-match-shell-cplus .integrated-speed-btn {
+  min-inline-size: 27px;
+  min-block-size: 40px;
+  font-size: 0.68rem;
+}
+
 .integrated-score-header {
   border-radius: 0.85rem;
   border: 1px solid rgba(122, 184, 236, 0.24);
@@ -414,18 +490,37 @@
   pointer-events: none;
 }
 
-@container integrated-match (inline-size <= 336px) {
+@container integrated-match (inline-size <= 355px) {
   .integrated-score-header {
-    padding: 0.38rem 0.42rem;
+    padding: 0.24rem 0.34rem;
+  }
+
+  .integrated-match-shell-cplus .integrated-controls-dock {
+    gap: 0.15rem;
+  }
+
+  .integrated-match-shell-cplus .integrated-ctrl-text {
+    display: none;
+  }
+
+  .integrated-match-shell-cplus .integrated-ctrl-btn {
+    min-inline-size: 40px;
+    padding: 0 0.26rem;
+    font-size: 0.65rem;
+  }
+
+  .integrated-match-shell-cplus .integrated-speed-btn {
+    min-inline-size: 24px;
+    font-size: 0.64rem;
   }
 
   .integrated-ctrl-btn {
-    padding: 0 0.46rem;
-    font-size: 0.7rem;
+    padding: 0 0.4rem;
+    font-size: 0.66rem;
   }
 
   .integrated-speed-btn {
-    min-inline-size: 30px;
+    min-inline-size: 25px;
   }
 }
 

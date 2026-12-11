@@ -125,12 +125,22 @@ export interface PresentationBallState {
   readonly serveSubPhase?: ServeSubPhase;
 }
 
+export type ContactMeasurementOrigin =
+  | 'presentation-derived'
+  | 'pr77-probe-unmodified'
+  | 'pr77-sample-sparse'
+  | 'pr77-event-replay';
+
 export interface ContactEventMarker {
   readonly actorId: string;
   readonly shot: string;
   readonly status: PoseCoverageStatus;
-  /** True ONLY at the actual strike instant of an active stroke (never reset, idle, or holding). */
+  /** True ONLY at the presentation strike window of an active stroke (never reset, idle, or holding). */
   readonly isStrikeEvent: boolean;
+  /** Always false when native engine only records discrete stroke events without sub-stroke physical impact timestamps. */
+  readonly nativeImpactTimestampRecorded: boolean;
+  /** Explicit provenance distinguishing reconstructed presentation contacts from recorded native timestamps. */
+  readonly measurementOrigin: ContactMeasurementOrigin;
   readonly exactImpactMeasured: boolean;
   readonly contactPhase: number;
   readonly note?: string;
@@ -205,6 +215,8 @@ export interface RenderedContactTelemetry {
   readonly identitySupported: boolean;
   readonly action: AthleteActionKind;
   readonly poseStatus: PoseCoverageStatus;
+  readonly measurementOrigin: ContactMeasurementOrigin;
+  readonly nativeImpactTimestampRecorded: boolean;
   readonly sweetSpotStageX: number;
   readonly sweetSpotStageY: number;
   readonly ballStageX: number;
@@ -213,6 +225,7 @@ export interface RenderedContactTelemetry {
   readonly stageWidthPx: number;
   readonly stageHeightPx: number;
   readonly isStrikeEvent: boolean;
+  /** True only when measured at a recorded native impact timestamp (false for presentation-derived live contacts). */
   readonly exactImpact: boolean;
 }
 

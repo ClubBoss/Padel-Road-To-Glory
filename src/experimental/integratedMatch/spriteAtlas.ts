@@ -661,15 +661,15 @@ function buildAlexActionBank(
       wristArcRad: 0.26,
     },
     volley_fh: {
-      frames: [fsCompactRecover, fsBackswingCoil, fsFhVolley, fsFhExtend],
+      frames: [fsCompactRecover, fsBackswingCoil, fsFhVolley, fsFhExtend, fsCompactRecover],
       status: 'registered',
-      contactProgress: 0.44,
+      contactProgress: 0.46,
       wristArcRad: 0.18,
     },
     volley_bh: {
-      frames: [fsCompactRecover, bgGlassWatch, fsBhLeft, fsCompactRecover],
+      frames: [fsCompactRecover, bgGlassWatch, fsBhLeft, fsFhWrap, fsCompactRecover],
       status: 'registered',
-      contactProgress: 0.44,
+      contactProgress: 0.46,
       wristArcRad: 0.18,
     },
     lob: {

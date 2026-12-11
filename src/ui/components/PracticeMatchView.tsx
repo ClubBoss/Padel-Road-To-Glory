@@ -47,7 +47,6 @@ import {
 import {
   getStrokeContactPhase,
   integratedStrokeDurationMs,
-  summarizeHeroContribution,
 } from '../../experimental/integratedMatch/nativeMatchAdapter';
 import '../../experimental/integratedMatch/integratedMatch.css';
 
@@ -329,7 +328,13 @@ export function PracticeMatchView({
         'bplus-sport-integrated-match',
       ].includes(new URLSearchParams(window.location.search).get('sportfirst') ?? ''));
   const integratedSearch = typeof window !== 'undefined' ? new URLSearchParams(window.location.search) : null;
-  const integratedFraming = integratedSearch?.get('framing') === 'B' ? ('B' as const) : ('C' as const);
+  const framingParam = integratedSearch?.get('framing');
+  const integratedFraming =
+    framingParam === 'B'
+      ? ('B' as const)
+      : framingParam === 'C'
+        ? ('C' as const)
+        : ('Cplus' as const);
   const integratedMatchDebug = integratedSearch?.get('matchDebug') === '1';
   const integratedForceLegacy = integratedSearch?.get('renderer') === 'legacy';
   const motionPhase = useRef(0);
@@ -603,7 +608,6 @@ export function PracticeMatchView({
   const integratedEquipReport = integratedMatch
     ? buildEquipmentCoverageReport(integratedEquipment)
     : [];
-  const heroContrib = integratedMatch ? summarizeHeroContribution(match, shown) : null;
   const integratedTitle = cupReceipt
     ? cupName(cupReceipt.tier) + ' - ' + cupRoundName(cupReceipt.tier, cupReceipt.round)
     : receipt
@@ -834,12 +838,13 @@ export function PracticeMatchView({
     <section
       className={
         integratedMatch && !done
-          ? 'integrated-match-shell text-[var(--padel-paper)]'
+          ? `integrated-match-shell ${integratedFraming === 'Cplus' ? 'integrated-match-shell-cplus' : ''} text-[var(--padel-paper)]`
           : 'flex flex-col gap-2.5 px-3 py-3 text-[var(--padel-paper)]' +
             (visual ? ' sunny-match-shell' : '')
       }
       data-art-match={artDirection}
       data-integrated-match={integratedMatch ? 'true' : undefined}
+      data-integrated-framing={integratedMatch ? integratedFraming : undefined}
       data-art-changeover={artDirection && awaitingTactic ? true : undefined}
       data-testid="practice-match"
       data-career-consolidation={careerConsolidation || undefined}
@@ -1032,9 +1037,9 @@ export function PracticeMatchView({
                     `Выберите план для ${match.playerName} на остаток сета — ${partnerFirstName} подстроится автоматически.`,
                   )}
                 </p>
-                {athleteAxes && heroContrib && (
+                {athleteAxes && (
                   <p className="text-[11px] text-[#a9e6f2] mt-1">
-                    {match.playerName}: {t('PWR', 'СИЛ')} {athleteAxes.power} · {t('AGI', 'ЛОВ')} {athleteAxes.agility} · {t('CTL', 'КНТ')} {athleteAxes.control} · {integratedRacketLabel} · {heroContrib.heroStrokes} {t('strokes', 'ударов')}
+                    {match.playerName}: {t('PWR', 'СИЛ')} {athleteAxes.power} · {t('AGI', 'ЛОВ')} {athleteAxes.agility} · {t('CTL', 'КНТ')} {athleteAxes.control} · {integratedRacketLabel}
                   </p>
                 )}
               </div>
@@ -1110,15 +1115,15 @@ export function PracticeMatchView({
             </div>
           )}
 
-          {/* Slim Single-Athlete Focus Strip */}
-          {!awaitingTactic && heroContrib && (
+          {/* Slim Single-Athlete Identity Strip (recorded native loadout, build axes & point counter only) */}
+          {!awaitingTactic && (
             <div className="integrated-hero-strip" data-testid="integrated-hero-strip">
-              <span>
+              <span className="integrated-hero-identity">
                 <strong>{match.playerName}</strong> · {integratedRacketLabel}
                 {athleteAxes ? ` · ${t('PWR', 'СИЛ')} ${athleteAxes.power} ${t('AGI', 'ЛОВ')} ${athleteAxes.agility} ${t('CTL', 'КНТ')} ${athleteAxes.control}` : ''}
               </span>
-              <span className="font-mono-nums text-[#a9e6f2]">
-                {t('Pt', 'Очк')} {shown}/{match.events.length} · {heroContrib.heroStrokes} {t('hits', 'уд.')}
+              <span className="font-mono-nums text-[#a9e6f2] shrink-0">
+                {t('Pt', 'Очк')} {shown}/{match.events.length}
               </span>
             </div>
           )}
@@ -1133,6 +1138,7 @@ export function PracticeMatchView({
               type="button"
               disabled={awaitingTactic}
               data-testid="match-play-pause"
+              aria-label={playing ? (locale === 'ru' ? 'Пауза' : 'Pause') : (locale === 'ru' ? 'Играть' : 'Play')}
               className="integrated-ctrl-btn"
               onClick={() => {
                 if (motionRig && playing) {
@@ -1143,13 +1149,13 @@ export function PracticeMatchView({
             >
               {playing ? (
                 <>
-                  <Pause className="w-3.5 h-3.5" aria-hidden="true" />
-                  <span>{locale === 'ru' ? 'Пауза' : 'Pause'}</span>
+                  <Pause className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
+                  <span className="integrated-ctrl-text">{locale === 'ru' ? 'Пауза' : 'Pause'}</span>
                 </>
               ) : (
                 <>
-                  <Play className="w-3.5 h-3.5" aria-hidden="true" />
-                  <span>{locale === 'ru' ? 'Играть' : 'Play'}</span>
+                  <Play className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
+                  <span className="integrated-ctrl-text">{locale === 'ru' ? 'Играть' : 'Play'}</span>
                 </>
               )}
             </button>
@@ -1157,6 +1163,7 @@ export function PracticeMatchView({
             <button
               type="button"
               disabled={awaitingTactic}
+              aria-label={locale === 'ru' ? (highlightMode ? 'Следующий момент' : 'Следующее очко') : highlightMode ? 'Next key point' : 'Next point'}
               className="integrated-ctrl-btn"
               onClick={() => {
                 setPlaying(false);
@@ -1165,8 +1172,8 @@ export function PracticeMatchView({
                 setShown((n) => advancePlaybackPoint(n, match.events.length, highlights));
               }}
             >
-              <SkipForward className="w-3.5 h-3.5" aria-hidden="true" />
-              <span>{locale === 'ru' ? (highlightMode ? 'Момент' : 'Далее') : highlightMode ? 'Key' : 'Next'}</span>
+              <SkipForward className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
+              <span className="integrated-ctrl-text">{locale === 'ru' ? (highlightMode ? 'Момент' : 'Далее') : highlightMode ? 'Key' : 'Next'}</span>
             </button>
 
             <div

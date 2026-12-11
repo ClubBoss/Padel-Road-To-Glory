@@ -37,7 +37,7 @@ export const NATIVE_COURT_SPEC = {
   backGlassSplitU: 0.68,
 } as const;
 
-export type CourtFramingMode = 'B' | 'C';
+export type CourtFramingMode = 'B' | 'C' | 'Cplus';
 
 export interface StageRect {
   x: number;
@@ -107,6 +107,18 @@ export const COURT_FRAMING_PRESETS: Record<CourtFramingMode, FramingCropSpec> = 
     athleteHeightRatio: 0.134,
     racketHeightRatio: 0.048,
   },
+  // Option C+: Reclaimed lower screen space + bolder athlete readability without distorting court geometry
+  Cplus: {
+    mode: 'Cplus',
+    left: 0.036,
+    right: 0.036,
+    top: 0.105,
+    bottom: 0.004,
+    width: 0.928,
+    height: 0.891,
+    athleteHeightRatio: 0.140,
+    racketHeightRatio: 0.050,
+  },
 };
 
 export interface CalibratedCourtGeometry {
@@ -162,6 +174,7 @@ function buildCalibration(mode: CourtFramingMode): CalibratedCourtGeometry {
 export const COURT_CALIBRATIONS: Record<CourtFramingMode, CalibratedCourtGeometry> = {
   B: buildCalibration('B'),
   C: buildCalibration('C'),
+  Cplus: buildCalibration('Cplus'),
 };
 
 export function getCourtCalibration(mode: CourtFramingMode = 'C'): CalibratedCourtGeometry {

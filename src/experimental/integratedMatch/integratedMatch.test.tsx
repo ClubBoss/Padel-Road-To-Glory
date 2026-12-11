@@ -63,6 +63,14 @@ describe('Integrated Native Match Challenger — Parity, Save Isolation & UI', (
     expect(settledB.last?.xp).toBe(settledA.last?.xp);
     expect(settledB.archive?.ppHalf).toBe(settledA.archive?.ppHalf);
     expect(settledB.archive?.cases).toEqual(settledA.archive?.cases);
+
+    // Exactly-once settlement guarantee: re-invoking settleDeltaMatch after reload/replay MUST NOT duplicate rewards!
+    const settledTwice = settleDeltaMatch(settledB, 'net_pressure');
+    expect(settledTwice).toEqual(settledB);
+    expect(settledTwice.bankCents).toBe(settledB.bankCents);
+    expect(settledTwice.xp).toBe(settledB.xp);
+    expect(settledTwice.matchSeq).toBe(settledB.matchSeq);
+    expect(settledTwice.archive?.ppHalf).toBe(settledB.archive?.ppHalf);
   });
 
   it('renders consolidated single-athlete match HUD in EN and RU, hides dev diagnostics by default, and supports reduced motion', () => {
@@ -111,6 +119,8 @@ describe('Integrated Native Match Challenger — Parity, Save Isolation & UI', (
     expect(enHtml).toContain('data-testid="integrated-hero-strip"');
     expect(enHtml).toContain('Alex');
     expect(enHtml).toContain('Backyard Rally');
+    // Truthful identity: MUST NOT display side-inferred personal hit counts as recorded athlete stats
+    expect(enHtml).not.toContain(' hits');
     // Dev-only diagnostics MUST NOT appear by default
     expect(enHtml).not.toContain('data-testid="integrated-match-debug"');
 
@@ -137,6 +147,7 @@ describe('Integrated Native Match Challenger — Parity, Save Isolation & UI', (
     expect(ruHtml).toContain('Бэкъярд Ралли');
     expect(ruHtml).toContain('Играть'); // Reduced motion starts paused cleanly
     expect(ruHtml).toContain('Итог');
+    expect(ruHtml).not.toContain(' уд.');
     expect(ruHtml).not.toContain('data-testid="integrated-match-debug"');
   });
 });

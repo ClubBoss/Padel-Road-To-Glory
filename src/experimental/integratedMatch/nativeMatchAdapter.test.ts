@@ -53,8 +53,8 @@ describe('Integrated Match Presentation — Internal Native-Trace Gate', () => {
     );
   });
 
-  it('calibrates 20x10m projection net landmarks identically across Framing B and Framing C', () => {
-    for (const framing of ['B', 'C'] as const) {
+  it('calibrates 20x10m projection net landmarks identically across Framing B, C, and Cplus', () => {
+    for (const framing of ['B', 'C', 'Cplus'] as const) {
       const stage = computeCourtStageRect(393, 620, framing);
       const cal = getCourtCalibration(framing);
 
@@ -66,11 +66,14 @@ describe('Integrated Match Presentation — Internal Native-Trace Gate', () => {
       expect(netTop.y).toBeCloseTo(stage.y + cal.netTopY * stage.height, 2);
     }
 
-    // Framing C devotes strictly more vertical stage span to the 20x10m playable court than Framing B
+    // Framing C devotes strictly more vertical stage span to the 20x10m playable court than Framing B;
+    // Framing Cplus preserves bold athlete readability (>= C) while expanding stage height via taller crop.
     const calB = getCourtCalibration('B');
     const calC = getCourtCalibration('C');
+    const calCplus = getCourtCalibration('Cplus');
     expect(calC.nearY - calC.farY).toBeGreaterThan(calB.nearY - calB.farY);
     expect(calC.crop.athleteHeightRatio).toBeLessThan(calB.crop.athleteHeightRatio);
+    expect(calCplus.crop.athleteHeightRatio).toBeGreaterThanOrEqual(calC.crop.athleteHeightRatio);
   });
 
   it('replays PR77 point2 chronologically without premature score or winner reveal', () => {
@@ -133,7 +136,7 @@ describe('Integrated Match Presentation — Internal Native-Trace Gate', () => {
     }
   });
 
-  it('drives natural FIP underhand serve (hold -> drop -> turf bounce -> waist strike -> flight) on live native match without mutation', () => {
+  it('drives natural underhand serve (hold -> drop -> turf bounce -> approximate waist strike -> flight) with honest provenance', () => {
     const career = createArchiveCareer(1_700_000_000_000, 'sport-stable');
     const match = simulatePracticeMatch(
       career.athlete,
@@ -215,13 +218,18 @@ describe('Integrated Match Presentation — Internal Native-Trace Gate', () => {
       expect(bounceFrame.ball.position.y).toBeLessThan(0.35);
       expect(bounceFrame.floorBounces?.length).toBeGreaterThan(0);
       expect(strikeFrame.ball.position.y).toBeGreaterThan(bounceFrame.ball.position.y);
-      expect(strikeFrame.ball.position.y).toBeLessThanOrEqual(1.0); // Legal waist-level serve contact (FIP Rule 6)
+      expect(strikeFrame.ball.position.y).toBeLessThanOrEqual(1.0); // Approximate presentation strike height
     }
 
-    // Strike event fires ONLY at actual contact, never during hold/drop/flight/holding
+    // Strike event fires ONLY at presentation strike window, and explicitly discloses presentation-derived origin
     expect(holdFrame.contact?.isStrikeEvent).toBe(false);
     expect(dropFrame.contact?.isStrikeEvent).toBe(false);
     expect(strikeFrame.contact?.isStrikeEvent).toBe(true);
+    expect(strikeFrame.contact?.measurementOrigin).toBe('presentation-derived');
+    expect(strikeFrame.contact?.nativeImpactTimestampRecorded).toBe(false);
+    expect(strikeFrame.contact?.exactImpactMeasured).toBe(false);
+    expect(strikeFrame.diagnostics.missingFields).toContain('nativeIndividualActorId');
+    expect(strikeFrame.diagnostics.missingFields).toContain('nativePhysicalImpactTimestamp');
     expect(flightFrame.contact?.isStrikeEvent).toBe(false);
 
     // Truthful score chronology: score is 0-0 during point 0 rally, updates only during holding
@@ -312,5 +320,156 @@ describe('Integrated Match Presentation — Internal Native-Trace Gate', () => {
       0,
     );
     expect(contrib.heroStrokes + contrib.partnerStrokes).toBe(totalPlayerPairStrokes);
+    expect(contrib.attributionBasis).toBe('court-side-inferred');
+    expect(contrib.perkAttributionBasis).toBe('pair-level');
+  });
+
+  it('guarantees zero ball rewind, zero actor teleport, and planted hitter feet across every consecutive stroke boundary', () => {
+    const career = createArchiveCareer(1_700_000_000_000, 'sport-stable');
+    const scenarios = [
+      { seed: 'cont-seed-bal-mia', rival: 'Mia & Leo', plan: 'balanced' as const },
+      { seed: 'cont-seed-net-mia', rival: 'Mia & Leo', plan: 'net_pressure' as const },
+      { seed: 'cont-seed-def-nora', rival: 'Nora & Sam', plan: 'patient_defense' as const },
+      { seed: 'cont-seed-net-nora', rival: 'Nora & Sam', plan: 'net_pressure' as const },
+    ];
+
+    let checkedBoundaries = 0;
+    let maxBallBoundaryJumpM = 0;
+    let maxActorBoundaryJumpM = 0;
+    let maxHitterFootSlideM = 0;
+
+    for (const sc of scenarios) {
+      const match = simulatePracticeMatch(
+        career.athlete,
+        sc.seed,
+        { name: sc.rival, axes: { power: 5, agility: 5, control: 5 } },
+        sc.plan,
+        undefined,
+        false,
+        undefined,
+        true,
+        'causal_v4',
+      );
+
+      for (let p = 0; p < Math.min(12, match.events.length); p++) {
+        const strokes = match.events[p]?.rally?.strokes ?? [];
+        if (strokes.length < 2) continue;
+
+        for (let s = 0; s < strokes.length; s++) {
+          const cp = getStrokeContactPhase(strokes[s]!.shot);
+
+          // Check planted hitter feet across contact window (zero foot sliding!)
+          const preStrike = buildLiveNativeMatchFrame({
+            match,
+            pointIndex: p,
+            strokeIndex: s,
+            phase: cp,
+            holding: false,
+            reducedMotion: false,
+            framing: 'Cplus',
+          });
+          const postStrike = buildLiveNativeMatchFrame({
+            match,
+            pointIndex: p,
+            strokeIndex: s,
+            phase: Math.min(0.67, cp + 0.12),
+            holding: false,
+            reducedMotion: false,
+            framing: 'Cplus',
+          });
+          const hitterPre = preStrike.actors.find((a) => a.id === preStrike.activeActorId)!;
+          const hitterPost = postStrike.actors.find((a) => a.id === postStrike.activeActorId)!;
+          expect(hitterPre.kinematics?.isPlanted).toBe(true);
+          if (hitterPre.position.mode === 'world-3d' && hitterPost.position.mode === 'world-3d') {
+            const slide = Math.hypot(
+              hitterPost.position.x - hitterPre.position.x,
+              hitterPost.position.z - hitterPre.position.z,
+            );
+            maxHitterFootSlideM = Math.max(maxHitterFootSlideM, slide);
+            expect(slide).toBeLessThan(0.001);
+          }
+
+          // Check boundary transition s (phase=1.0) -> s+1 (phase=0.0)
+          if (s + 1 < strokes.length) {
+            const endCurr = buildLiveNativeMatchFrame({
+              match,
+              pointIndex: p,
+              strokeIndex: s,
+              phase: 1.0,
+              holding: false,
+              reducedMotion: false,
+              framing: 'Cplus',
+            });
+            const startNext = buildLiveNativeMatchFrame({
+              match,
+              pointIndex: p,
+              strokeIndex: s + 1,
+              phase: 0.0,
+              holding: false,
+              reducedMotion: false,
+              framing: 'Cplus',
+            });
+
+            if (endCurr.ball.position.mode === 'world-3d' && startNext.ball.position.mode === 'world-3d') {
+              const ballJump = Math.hypot(
+                startNext.ball.position.x - endCurr.ball.position.x,
+                startNext.ball.position.y - endCurr.ball.position.y,
+                startNext.ball.position.z - endCurr.ball.position.z,
+              );
+              maxBallBoundaryJumpM = Math.max(maxBallBoundaryJumpM, ballJump);
+              expect(ballJump).toBeLessThan(0.001);
+            }
+
+            for (const actorEnd of endCurr.actors) {
+              const actorStart = startNext.actors.find((a) => a.id === actorEnd.id)!;
+              if (actorEnd.position.mode === 'world-3d' && actorStart.position.mode === 'world-3d') {
+                const actorJump = Math.hypot(
+                  actorStart.position.x - actorEnd.position.x,
+                  actorStart.position.z - actorEnd.position.z,
+                );
+                maxActorBoundaryJumpM = Math.max(maxActorBoundaryJumpM, actorJump);
+                expect(actorJump).toBeLessThan(0.001);
+              }
+            }
+            checkedBoundaries++;
+          }
+        }
+
+        // Check transition from final stroke (phase=1.0) into holding resolution (phase=0.0)
+        const lastEnd = buildLiveNativeMatchFrame({
+          match,
+          pointIndex: p,
+          strokeIndex: strokes.length - 1,
+          phase: 1.0,
+          holding: false,
+          reducedMotion: false,
+          framing: 'Cplus',
+        });
+        const holdStart = buildLiveNativeMatchFrame({
+          match,
+          pointIndex: p + 1,
+          strokeIndex: 0,
+          phase: 0.0,
+          holding: true,
+          reducedMotion: false,
+          framing: 'Cplus',
+        });
+        for (const actorEnd of lastEnd.actors) {
+          const actorHold = holdStart.actors.find((a) => a.id === actorEnd.id)!;
+          if (actorEnd.position.mode === 'world-3d' && actorHold.position.mode === 'world-3d') {
+            const holdJump = Math.hypot(
+              actorHold.position.x - actorEnd.position.x,
+              actorHold.position.z - actorEnd.position.z,
+            );
+            expect(holdJump).toBeLessThan(0.001);
+          }
+        }
+      }
+    }
+
+    expect(checkedBoundaries).toBeGreaterThan(80);
+    expect(maxBallBoundaryJumpM).toBeLessThan(0.001);
+    expect(maxActorBoundaryJumpM).toBeLessThan(0.001);
+    expect(maxHitterFootSlideM).toBeLessThan(0.001);
   });
 });
