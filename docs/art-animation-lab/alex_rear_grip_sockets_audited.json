@@ -1,0 +1,158 @@
+{
+ "ALEX_FS_CELLS.readyRear": {
+  "registered": {
+   "handX": 0.85,
+   "handY": 0.49
+  },
+  "audited": {
+   "handX": 0.871,
+   "handY": 0.528
+  },
+  "status": "ok",
+  "deltaPctHeight": 4.0
+ },
+ "ALEX_FS_CELLS.fhExtend": {
+  "registered": {
+   "handX": 0.95,
+   "handY": 0.29
+  },
+  "audited": {
+   "handX": 0.959,
+   "handY": 0.216
+  },
+  "status": "mismatch",
+  "deltaPctHeight": 7.5
+ },
+ "ALEX_FS_CELLS.fhFollowWrap": {
+  "registered": {
+   "handX": 0.26,
+   "handY": 0.19
+  },
+  "audited": {
+   "handX": 0.888,
+   "handY": 0.14
+  },
+  "status": "mismatch",
+  "deltaPctHeight": 26.3
+ },
+ "ALEX_FS_CELLS.lowServe": {
+  "registered": {
+   "handX": 0.91,
+   "handY": 0.61
+  },
+  "audited": {
+   "handX": 0.988,
+   "handY": 0.562
+  },
+  "status": "mismatch",
+  "deltaPctHeight": 6.4
+ },
+ "ALEX_FS_CELLS.fhVolleyImpact": {
+  "registered": {
+   "handX": 0.95,
+   "handY": 0.3
+  },
+  "audited": {
+   "handX": 0.94,
+   "handY": 0.175
+  },
+  "status": "mismatch",
+  "deltaPctHeight": 12.5
+ },
+ "ALEX_FS_CELLS.backswingCoil": {
+  "registered": {
+   "handX": 0.95,
+   "handY": 0.36
+  },
+  "audited": {
+   "handX": 0.942,
+   "handY": 0.231
+  },
+  "status": "mismatch",
+  "deltaPctHeight": 12.9
+ },
+ "ALEX_FS_CELLS.bhImpactLeft": {
+  "registered": {
+   "handX": 0.24,
+   "handY": 0.25
+  },
+  "audited": {
+   "handX": 0.888,
+   "handY": 0.14
+  },
+  "status": "mismatch",
+  "deltaPctHeight": 28.9
+ },
+ "ALEX_FS_CELLS.overheadReach": {
+  "registered": {
+   "handX": 0.95,
+   "handY": 0.08
+  },
+  "audited": {
+   "handX": 0.91,
+   "handY": 0.062
+  },
+  "status": "ok",
+  "deltaPctHeight": 3.2
+ },
+ "ALEX_FS_CELLS.compactRecover": {
+  "registered": {
+   "handX": 0.85,
+   "handY": 0.42
+  },
+  "audited": {
+   "handX": 0.983,
+   "handY": 0.261
+  },
+  "status": "mismatch",
+  "deltaPctHeight": 17.0
+ },
+ "ALEX_BG_REAR_CELLS.lowDriveRight": {
+  "registered": {
+   "handX": 0.94,
+   "handY": 0.38
+  },
+  "audited": {
+   "handX": 0.932,
+   "handY": 0.279
+  },
+  "status": "mismatch",
+  "deltaPctHeight": 10.1
+ },
+ "ALEX_BG_REAR_CELLS.impactRight": {
+  "registered": {
+   "handX": 0.95,
+   "handY": 0.26
+  },
+  "audited": {
+   "handX": 0.925,
+   "handY": 0.23
+  },
+  "status": "ok",
+  "deltaPctHeight": 3.6
+ },
+ "ALEX_BG_REAR_CELLS.glassWatchCoil": {
+  "registered": {
+   "handX": 0.78,
+   "handY": 0.46
+  },
+  "audited": {
+   "handX": 0.735,
+   "handY": 0.227
+  },
+  "status": "mismatch",
+  "deltaPctHeight": 23.4
+ },
+ "ALEX_BG_REAR_CELLS.glassScoopUp": {
+  "registered": {
+   "handX": 0.92,
+   "handY": 0.12
+  },
+  "audited": {
+   "handX": 0.882,
+   "handY": 0.057
+  },
+  "status": "mismatch",
+  "deltaPctHeight": 6.6
+ }
+}
