@@ -1,4 +1,5 @@
 import type { AthleteActionKind } from '../integratedMatch/contract';
+import { COURT_WORLD } from '../integratedMatch/courtProjection';
 import { advanceBall, advanceDead, driveTo, otherTeam, sideOf, type Ball, type Contact, type PointResult, type Team } from './ball';
 
 export const STEP = 1 / 60;
@@ -25,12 +26,15 @@ export const KERNEL = {
   reaction: true,
   /** Reaction is individual and graded: each receiver starts reading the shot at contact and commits fully after their own reaction time. */
   anticipation: true,
+  /** Distance covered inside a point builds exertion: long rallies slow athletes and widen their scatter (Agility resists). */
+  fatigue: true,
 };
 export type Scenario = typeof SCENARIOS[number];
 /** Start states that are never shown in the UI: used only to check that tuning on the visible scenarios generalizes. */
 export const HOLDOUT_SCENARIOS = ['wide', 'short', 'high'] as const;
 export type HoldoutScenario = typeof HOLDOUT_SCENARIOS[number];
-export type ScenarioId = Scenario | HoldoutScenario;
+/** 'serve' starts the point with an underhand serve (see ServeSpec) instead of a fed ball. */
+export type ScenarioId = Scenario | HoldoutScenario | 'serve';
 /** Tactical identities reuse the career taxonomy: Balanced, Net Pressure (attacking) and Patient Defense (defensive). */
 export const STYLES = ['balanced', 'attacking', 'defensive'] as const;
 export type Style = typeof STYLES[number];
@@ -75,7 +79,8 @@ export interface Aim { x: number; y: number }
 export interface TickInput { tick: number; move: Direction | null; aim?: Aim | null }
 export type Gesture = 'pressure' | 'finesse' | 'placed';
 /** Practice-only athlete expression on the existing three axes (1-10, 5 is neutral). It acts through mechanics, never win probability. */
-export interface Build { power: number; agility: number; control: number }
+/** Match axes on the kernel scale (1-10, 5 neutral). `sync` is the partner's pair chemistry (0-100), read only for the second athlete of a pair. */
+export interface Build { power: number; agility: number; control: number; sync?: number }
 export const NEUTRAL_BUILD: Build = { power: 5, agility: 5, control: 5 };
 export const BUILD_PRESETS = {
   balanced: { power: 5, agility: 5, control: 5 },
@@ -85,8 +90,13 @@ export const BUILD_PRESETS = {
 } as const satisfies Record<string, Build>;
 export type Builds = Partial<Record<ActorId, Build>>;
 const axis = (v: number) => (Math.max(1, Math.min(10, v)) - 5) / 5;
-const speedOf = (a: { build: Build }) => SPEED * (1 + 0.08 * axis(a.build.agility));
-const accelOf = (a: { build: Build }) => ACCELERATION * (1 + 0.12 * axis(a.build.agility));
+/** Exertion in a point, 0..1: metres run over FATIGUE_METERS, softened by Agility. */
+export const FATIGUE_METERS = 80;
+const exertion = (a: { build: Build; travel?: number }) => KERNEL.fatigue ? Math.min(1, (a.travel ?? 0) / FATIGUE_METERS) * (1 - 0.25 * axis(a.build.agility)) : 0;
+const speedOf = (a: { build: Build; travel?: number }) => SPEED * (1 + 0.08 * axis(a.build.agility)) * (1 - 0.14 * exertion(a));
+const accelOf = (a: { build: Build; travel?: number }) => ACCELERATION * (1 + 0.12 * axis(a.build.agility)) * (1 - 0.1 * exertion(a));
+/** Chemistry shortens (above 60) or lengthens (below 60) a partner's reading of the shot by up to a tick or two. */
+const syncTicks = (a: { build: Build }) => a.build.sync === undefined ? 0 : Math.max(-2, Math.min(2, Math.round((a.build.sync - 60) / 25)));
 const reachOf = (a: { build: Build }) => REACH * (1 + 0.05 * axis(a.build.agility));
 export const AIM_BUFFER_TICKS = 120;
 export const PRESSURE_ARC = 0.46;
@@ -110,6 +120,8 @@ export interface Athlete extends Direction {
   vz: number;
   facing: number;
   stride: number;
+  /** Metres run in this point; drives exertion. */
+  travel: number;
   intent: Direction;
   stroke: Stroke | null;
 }
@@ -117,6 +129,7 @@ export type PracticeEvent =
   | ({ kind: 'surface'; tick: number } & Contact)
   | { kind: 'stroke'; tick: number; actor: ActorId; action: AthleteActionKind; x: number; y: number; z: number; reach: number; offGlass: boolean; speed: number; requested?: Gesture; resolved?: Gesture | 'auto' }
   | ({ kind: 'point'; tick: number } & PointResult)
+  | { kind: 'serve'; tick: number; actor: ActorId; attempt: 1 | 2; deuce: boolean; x: number; y: number; z: number; speed: number; requested?: Gesture }
   | { kind: 'authority'; tick: number; authority: Authority; x: number; z: number; vx: number; vz: number }
   | { kind: 'coverage'; tick: number; chaser: ActorId; cover: ActorId; target: Direction };
 
@@ -142,7 +155,7 @@ const FOLLOW_THROUGH = 15;
 const READY_TICKS = 72;
 const IDLE: Direction = { x: 0, z: 0 };
 
-const SCENARIO_START: Record<ScenarioId, { ball: Omit<Ball, 'hitter' | 'bounced' | 'offGlass'>; alex: Direction; mateo: Direction }> = {
+const SCENARIO_START: Record<Exclude<ScenarioId, 'serve'>, { ball: Omit<Ball, 'hitter' | 'bounced' | 'offGlass'>; alex: Direction; mateo: Direction }> = {
   reach: { ball: { x: -2.5, y: 1.48, z: 1.2, vx: -0.85, vy: -1.25, vz: 10.6 },
     alex: { x: -0.85, z: 6.55 }, mateo: { x: 2.85, z: 5.2 } },
   glass: { ball: { x: -2.6, y: 1.85, z: 2.1, vx: -0.15, vy: -0.7, vz: 12.55 },
@@ -157,8 +170,21 @@ const SCENARIO_START: Record<ScenarioId, { ball: Omit<Ball, 'hitter' | 'bounced'
     alex: { x: -1.3, z: 5.6 }, mateo: { x: 2.0, z: 5.0 } },
 };
 
+/**
+ * One serve attempt. The server drops the ball, lets it bounce behind the service line, strikes it below the waist and
+ * must land it, on its first bounce, in the diagonal service box. Anything else is a fault.
+ * `deuce` means the server stands on the +x half of the court and serves into the -x box.
+ */
+export interface ServeSpec { server: ActorId; attempt: 1 | 2; deuce: boolean }
+export const SERVICE_LINE = 6.95;
+const SERVE_BASE_DEPTH = 8.4;
+const SERVE_HAND = 1.05;
+const SERVE_RADIUS = COURT_WORLD.BALL_RADIUS;
+const SERVE_CONTACT_MAX = 0.9;
+const TEAM_OF: Record<ActorId, Team> = { alex: 'near', mateo: 'near', mia: 'far', leo: 'far' };
+
 function athlete(id: ActorId, team: Team, lane: -1 | 1, position: Direction, build: Build = NEUTRAL_BUILD): Athlete {
-  return { id, team, lane, build, ...position, vx: 0, vz: 0, stride: 0,
+  return { id, team, lane, build, ...position, vx: 0, vz: 0, stride: 0, travel: 0,
     facing: team === 'near' ? Math.PI : 0, intent: IDLE, stroke: null };
 }
 
@@ -191,11 +217,14 @@ function moveAthlete(actor: Athlete, direction: Direction, ball: Ball): void {
   if (position.z !== z) actor.vz = 0;
   actor.x = position.x;
   actor.z = position.z;
+  actor.travel += Math.hypot(actor.vx, actor.vz) * STEP;
   actor.stride = (actor.stride + Math.hypot(actor.vx, actor.vz) * STEP / 0.95) % 1;
   if (!actor.stroke) actor.facing = Math.atan2(ball.x - actor.x, ball.z - actor.z);
 }
 
-function playable(ball: Ball, team: Team): boolean {
+function playable(ball: Ball, team: Team, serveLive = false): boolean {
+  // A serve must bounce in the box before it may be returned.
+  if (serveLive && !ball.bounced) return false;
   return ball.hitter !== team && sideOf(ball.z) === team
     && Math.abs(ball.z) >= MIN_Z && ball.y >= MIN_HEIGHT && ball.y <= MAX_HEIGHT;
 }
@@ -218,7 +247,7 @@ function stance(team: Team, ball: Ball): Direction {
 
 // Reuse R7's forward flight probe, interceptor selection and deliberate deep glass recovery pattern.
 // Reach remains a separate check against the actual live ball and actual athlete on the impact tick.
-function findIntercept(ball: Ball, pair: Athlete[]): Intercept | undefined {
+function findIntercept(ball: Ball, pair: Athlete[], serveLive = false): Intercept | undefined {
   const probe = { ...ball };
   let nearest: Intercept | undefined;
   let beforeGlass: Intercept | undefined;
@@ -228,7 +257,7 @@ function findIntercept(ball: Ball, pair: Athlete[]): Intercept | undefined {
       if (contact.surface === 'floor' && Math.abs(contact.z) >= 7.1) deepBounce = true;
     });
     if (ended) break;
-    if (!playable(probe, pair[0].team)) continue;
+    if (!playable(probe, pair[0].team, serveLive)) continue;
     const target = stance(pair[0].team, probe);
     const arrival = (a: Athlete) => {
       const dx = target.x - a.x;
@@ -276,9 +305,10 @@ export class PracticePoint {
   private perceptionRng = 0x9e3779b9;
   private coverage: { chaser: ActorId; target: Direction } | undefined;
   private lastHit = -60;
+  private serveState: { spec: ServeSpec; phase: 'ready' | 'drop' | 'flight'; impact: number; settled: boolean; returnTeam: Team } | undefined;
 
-  constructor(readonly scenario: ScenarioId, readonly seed = DEFAULT_SEED, readonly styles: Styles = { near: 'balanced', far: 'balanced' }, readonly builds: Builds = {}, readonly receiver: Team = 'near') {
-    const start = SCENARIO_START[scenario];
+  constructor(readonly scenario: ScenarioId, readonly seed = DEFAULT_SEED, readonly styles: Styles = { near: 'balanced', far: 'balanced' }, readonly builds: Builds = {}, readonly receiver: Team = 'near', readonly serve?: ServeSpec) {
+    const start = SCENARIO_START[scenario === 'serve' ? 'reach' : scenario];
     // A far-side reception is the same start rotated half a turn: the near pair feeds, the far pair receives.
     const flip = receiver === 'far' ? -1 : 1;
     const rot = (d: Direction): Direction => ({ x: d.x * flip, z: d.z * flip });
@@ -295,7 +325,27 @@ export class PracticePoint {
       athlete('mia', 'far', -1, { x: -2.4, z: -5.4 }, builds.mia),
       athlete('leo', 'far', 1, { x: 2.55, z: -5.2 }, builds.leo),
     ];
+    if (serve) this.setUpServe(serve);
     this.rng = seed >>> 0 || 1;
+  }
+
+  /** Legal serving positions: server behind the service line, partner at the net, diagonal receivers. */
+  private setUpServe(serve: ServeSpec): void {
+    const team = TEAM_OF[serve.server];
+    const s = serve.deuce ? 1 : -1;
+    const sg = sideSign(team);
+    const place = (a: Athlete, x: number, z: number, lane: -1 | 1) => Object.assign(a, { x, z, lane, facing: sg > 0 ? Math.PI : 0 });
+    const returnTeam = otherTeam(team);
+    for (const a of this.athletes) {
+      if (a.team === team) {
+        if (a.id === serve.server) place(a, s * 1.6, sg * SERVE_BASE_DEPTH, s as -1 | 1);
+        else place(a, -s * 2.3, sg * 2.4, -s as -1 | 1);
+      } else if (a.lane === -s) place(a, -s * 2.4, -sg * 8.0, a.lane);
+      else place(a, s * 2.4, -sg * 2.6, a.lane);
+    }
+    const server = this.athletes.find(a => a.id === serve.server)!;
+    Object.assign(this.ball, { x: server.x + 0.32, y: SERVE_HAND, z: server.z - sg * 0.18, vx: 0, vy: 0, vz: 0, hitter: team, bounced: false, offGlass: false });
+    this.serveState = { spec: serve, phase: 'ready', impact: 0, settled: false, returnTeam };
   }
 
   get ready() { return this.tick < READY_TICKS; }
@@ -331,14 +381,15 @@ export class PracticePoint {
       this.events.push({ kind: 'authority', tick: this.tick, authority, x, z, vx, vz });
     }
     if (this.tick <= READY_TICKS) return;
+    if (this.serveState && this.serveState.phase !== 'flight') { this.serveStep(); return; }
 
     const receiving = otherTeam(this.ball.hitter);
     const pair = this.athletes.filter(a => a.team === receiving);
     const quickest = Math.max(...pair.map(a => axis(a.build.agility)));
     const age = this.tick - this.lastHit;
-    const tauOf = (a: Athlete) => KERNEL.reaction ? REACTION_TICKS - Math.round(2 * axis(a.build.agility)) : 12;
+    const tauOf = (a: Athlete) => KERNEL.reaction ? REACTION_TICKS - Math.round(2 * axis(a.build.agility)) - syncTicks(a) : 12;
     const reacting = age < Math.min(...pair.map(tauOf));
-    if ((KERNEL.anticipation || !reacting) && (!this.plan || this.tick % 4 === 0)) this.plan = findIntercept(this.perceived(pair, quickest), pair);
+    if ((KERNEL.anticipation || !reacting) && (!this.plan || this.tick % 4 === 0)) this.plan = findIntercept(this.perceived(pair, quickest), pair, this.serveUnsettled());
     const plan = this.plan;
     const chaser = plan?.chaser ?? pair[0];
     const cover = pair.find(a => a !== chaser)!;
@@ -366,9 +417,20 @@ export class PracticePoint {
       moveAthlete(actor, actor.intent, this.ball);
     }
 
-    const result = advanceBall(this.ball, STEP, contact => {
+    let first: Contact | undefined;
+    let result = advanceBall(this.ball, STEP, contact => {
       this.events.push({ kind: 'surface', tick: this.tick, ...contact });
+      first ??= contact;
     });
+    const serving = this.serveState;
+    if (serving && !serving.settled && first) {
+      // The first surface the served ball meets decides it: it must be the diagonal box on its first bounce.
+      const sign = serving.spec.deuce ? 1 : -1;
+      const ok = first.surface === 'floor' && first.team === serving.returnTeam && Math.abs(first.z) <= SERVICE_LINE + 0.04
+        && first.x * -sign >= -0.04 && Math.abs(first.x) <= 5.04;
+      if (ok) serving.settled = true;
+      else result = { winner: serving.returnTeam, reason: 'service_fault' };
+    }
     if (result) {
       this.result = result;
       this.events.push({ kind: 'point', tick: this.tick, ...result });
@@ -377,7 +439,7 @@ export class PracticePoint {
 
     for (const actor of pair) {
       const stroke = actor.stroke;
-      if (stroke?.impact !== this.tick || !playable(this.ball, actor.team)) continue;
+      if (stroke?.impact !== this.tick || !playable(this.ball, actor.team, this.serveUnsettled())) continue;
       const reach = distance(actor, this.ball);
       if (reach > reachOf(actor)) continue;
       const { x, y, z, offGlass } = this.ball;
@@ -392,7 +454,7 @@ export class PracticePoint {
     const waitingForGlass = plan?.ball.offGlass && !this.ball.offGlass;
     if (reacting || waitingForGlass || pair.some(a => a.stroke && a.stroke.impact > this.tick)) return;
     const probe = { ...this.ball };
-    if (advanceBall(probe, STEP * WINDUP) || !playable(probe, receiving)) return;
+    if (advanceBall(probe, STEP * WINDUP) || !playable(probe, receiving, this.serveUnsettled())) return;
     const striker = pair.filter(a => !a.stroke)
       .map(actor => {
         const stroke = { action: chooseStroke(actor, probe, STYLE_PROFILES[this.styles[actor.team]].lobDepth, this.rivalsAtNet(actor.team)), start: this.tick,
@@ -404,6 +466,82 @@ export class PracticePoint {
       .sort((a, b) => a.meters - b.meters)[0];
     if (!striker || striker.meters > reachOf(striker.actor)) return;
     striker.actor.stroke = striker.stroke;
+  }
+
+  /** Ball drop, bounce and the underhand strike. Nothing else moves while the server prepares. */
+  private serveStep(): void {
+    const st = this.serveState!;
+    const server = this.athletes.find(a => a.id === st.spec.server)!;
+    for (const a of this.athletes) {
+      if (a.stroke && this.tick >= a.stroke.end) a.stroke = null;
+      moveAthlete(a, IDLE, this.ball);
+    }
+    const drop = (b: Ball, state: { bounced: boolean }) => {
+      b.vy -= 9.81 * STEP;
+      b.y += b.vy * STEP;
+      if (b.y <= SERVE_RADIUS) { b.y = SERVE_RADIUS; b.vy = -b.vy * 0.72; state.bounced = true; }
+    };
+    if (st.phase === 'ready') {
+      st.phase = 'drop';
+      const probe = { ...this.ball };
+      const state = { bounced: false };
+      let steps = 0;
+      do { steps += 1; drop(probe, state); } while (!(state.bounced && probe.vy < 0 && probe.y <= SERVE_CONTACT_MAX) && steps < 240);
+      st.impact = this.tick + steps - 1;
+      server.stroke = { action: 'forehand', start: st.impact - WINDUP, impact: st.impact, end: st.impact + FOLLOW_THROUGH, madeContact: false };
+      this.dropState = { bounced: false };
+    }
+    drop(this.ball, this.dropState!);
+    if (this.tick < st.impact) return;
+    this.serveHit(server, st);
+    st.phase = 'flight';
+  }
+
+  private serveUnsettled(): boolean { return !!this.serveState && !this.serveState.settled; }
+
+  private dropState: { bounced: boolean } | undefined;
+
+  private serveHit(server: Athlete, st: NonNullable<PracticePoint['serveState']>): void {
+    const first = st.spec.attempt === 1;
+    const style = STYLE_PROFILES[this.styles[server.team]];
+    const power = axis(server.build.power);
+    const control = axis(server.build.control);
+    const sign = st.spec.deuce ? 1 : -1;
+    const depthDir = -sideSign(server.team);
+    const returner = this.athletes.find(a => a.team === st.returnTeam && a.lane === -sign)!;
+    // Aim: away from the returner on the first serve, towards the safer middle of the box on the second.
+    const wideX = -sign * 3.7;
+    const tX = -sign * 1.0;
+    const away = Math.abs(returner.x - wideX) >= Math.abs(returner.x - tX) ? wideX : tX;
+    let targetX = first ? (this.random() < 0.3 ? (away === wideX ? tX : wideX) : away) : -sign * 2.4;
+    let depth = first ? 6.3 : 5.9;
+    let flight = first ? 0.66 - 0.04 * power : 0.9;
+    let requested: Gesture | undefined;
+    const intent = server.id === 'alex' && this.aimIntent && this.tick <= this.aimUntil ? this.aimIntent : null;
+    if (intent) {
+      // A manual serve states lateral placement and risk: pressure = deeper and flatter, finesse = shorter and safer.
+      requested = intent.y <= -GESTURE_THRESHOLD ? 'pressure' : intent.y >= GESTURE_THRESHOLD ? 'finesse' : 'placed';
+      const reach = Math.abs(intent.x) * 4.2;
+      targetX = -sign * Math.max(0.5, reach);
+      if (requested === 'pressure') { depth += 0.55; flight -= 0.08; }
+      else if (requested === 'finesse') { depth -= 0.7; flight += 0.12; }
+      if (this.aimUntil !== Infinity) this.aimIntent = null;
+    }
+    const width = (first ? 1.5 : 0.9) * style.risk * (1 - 0.22 * control);
+    const long = (first ? 2.3 : 2.3) * style.risk * (1 - 0.15 * control);
+    const { x, y, z } = this.ball;
+    const tx = targetX + (this.random() - 0.5) * width;
+    const tz = depthDir * (depth + (this.random() - 0.5) * long);
+    driveTo(this.ball, tx, tz, flight, server.team);
+    this.events.push({ kind: 'serve', tick: this.tick, actor: server.id, attempt: st.spec.attempt, deuce: st.spec.deuce, x, y, z,
+      speed: Math.hypot(this.ball.vx, this.ball.vy, this.ball.vz), ...(requested ? { requested } : {}) });
+    this.events.push({ kind: 'stroke', tick: this.tick, actor: server.id, action: 'forehand', x, y, z, reach: 0, offGlass: false,
+      speed: Math.hypot(this.ball.vx, this.ball.vy, this.ball.vz), ...(requested ? { requested, resolved: requested } : {}) });
+    if (server.stroke) server.stroke.madeContact = true;
+    this.hits += 1;
+    this.lastHit = this.tick;
+    this.misread = { x: this.perceive() * 2.4, z: this.perceive() * 2 * PERCEPTION_ERROR * this.ball.vz };
+    this.plan = undefined;
   }
 
   /**
@@ -497,7 +635,7 @@ export class PracticePoint {
     // Aiming scatter grows with stretched contacts, fast incoming balls and risk; Control narrows it.
     const running = Math.hypot(actor.vx, actor.vz);
     const glassHarder = KERNEL.glassDifficulty && offGlass ? 1.8 : 1;
-    const spread = ((loft ? 0.62 : 0.8) + 1.55 * stretch * stretch + 0.021 * pace + hard * 0.035 * running) * profile.risk * (1 - 0.22 * control) * glassHarder;
+    const spread = ((loft ? 0.62 : 0.8) + 1.55 * stretch * stretch + 0.021 * pace + hard * 0.035 * running) * profile.risk * (1 - 0.22 * control) * glassHarder * (1 + 0.5 * exertion(actor));
     if (!intent && KERNEL.riskAwareAim) {
       // Auto keeps the aim away from the side glass by half its own expected scatter plus the style's safety margin.
       const xMax = Math.max(1.5, 4.93 - spread / 2 - profile.safety);
@@ -518,7 +656,7 @@ export class PracticePoint {
         target = { x: clamp(best.x, -xMax, xMax), z: best.z };
       }
     }
-    const depthSpread = (1.2 + (KERNEL.contactCost ? DEPTH_SCATTER * stretch * stretch + 0.06 * running : 0)) * glassHarder * (1 - 0.15 * control);
+    const depthSpread = (1.2 + (KERNEL.contactCost ? DEPTH_SCATTER * stretch * stretch + 0.06 * running : 0)) * glassHarder * (1 - 0.15 * control) * (1 + 0.5 * exertion(actor));
     const targetX = target.x + (this.random() - 0.5) * spread;
     const targetZ = target.z + depth * (this.random() - 0.5) * depthSpread;
     driveTo(this.ball, targetX, targetZ, arc, actor.team);
@@ -540,14 +678,14 @@ export class PracticePoint {
   }
 
   replayData() {
-    return { version: RULES_VERSION, scenario: this.scenario, seed: this.seed, styles: this.styles, builds: this.builds, receiver: this.receiver, ticks: this.tick,
+    return { version: RULES_VERSION, scenario: this.scenario, seed: this.seed, styles: this.styles, builds: this.builds, receiver: this.receiver, ...(this.serve ? { serve: this.serve } : {}), ticks: this.tick,
       inputs: this.inputs, events: this.events };
   }
 }
 
-export function replayPoint(record: Pick<ReturnType<PracticePoint['replayData']>, 'version' | 'scenario' | 'seed' | 'ticks' | 'inputs'> & { styles?: Styles; builds?: Builds; receiver?: Team }) {
+export function replayPoint(record: Pick<ReturnType<PracticePoint['replayData']>, 'version' | 'scenario' | 'seed' | 'ticks' | 'inputs'> & { styles?: Styles; builds?: Builds; receiver?: Team; serve?: ServeSpec }) {
   if (record.version !== RULES_VERSION) throw new Error('Unsupported practice replay version');
-  const point = new PracticePoint(record.scenario, record.seed, record.styles, record.builds, record.receiver);
+  const point = new PracticePoint(record.scenario, record.seed, record.styles, record.builds, record.receiver, record.serve);
   let index = 0;
   let move: Direction | null = null;
   let aim: Aim | null = null;

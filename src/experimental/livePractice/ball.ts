@@ -4,7 +4,7 @@ import { netTopHeightAtX } from '../integratedMatch/trajectoryModel';
 export type Team = 'near' | 'far';
 export type Surface = 'floor' | 'net' | 'glass' | 'mesh' | 'out';
 export type Wall = 'rear_near' | 'rear_far' | 'side_left' | 'side_right';
-export type Finish = 'second_bounce' | 'own_floor' | 'direct_wall' | 'own_mesh' | 'net' | 'out';
+export type Finish = 'second_bounce' | 'own_floor' | 'direct_wall' | 'own_mesh' | 'net' | 'out' | 'service_fault';
 export interface Position { x: number; y: number; z: number }
 export interface Ball extends Position {
   vx: number;

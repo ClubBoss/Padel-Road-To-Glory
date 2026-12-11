@@ -6,15 +6,16 @@ import { computeCourtStageRect } from '../integratedMatch/courtProjection';
 import { loadPadelSpritePack, type PadelSpritePack } from '../integratedMatch/spriteAtlas';
 import { soundFx } from '../../adapters/audio/soundFx';
 import { CourtJoystick } from './joystick';
+import { LiveSet } from './liveSet';
 import { LocomotionTracker, resolveAll } from './locomotion';
 import { practiceFrame, type BallGuide, type ContactEvent } from './practiceFrame';
-import { HOLDOUT_SCENARIOS, PointClosure, PracticePoint, replayPoint, SCENARIOS, STEP, STYLES, BUILD_PRESETS, type Authority, type Scenario, type ScenarioId, type Style, type Styles } from './simulation';
+import { HOLDOUT_SCENARIOS, type ActorId, PointClosure, PracticePoint, replayPoint, SCENARIOS, STEP, STYLES, BUILD_PRESETS, type Authority, type Scenario, type ScenarioId, type Style, type Styles } from './simulation';
 import type { Finish, PointResult } from './ball';
 import './livePractice.css';
 
 type Locale = 'en' | 'ru';
 type Phase = 'loading' | 'ready' | 'live' | 'paused' | 'ended' | 'error';
-type Cue = 'floor' | 'rearGlass' | 'recovery' | 'downgrade' | 'smash' | 'recoveryWin' | 'winner';
+type Cue = 'fault' | 'floor' | 'rearGlass' | 'recovery' | 'downgrade' | 'smash' | 'recoveryWin' | 'winner';
 type Tier = 'normal' | 'strong' | 'exceptional';
 const copy = {
   en: {
@@ -26,9 +27,14 @@ const copy = {
     buildTitle: 'Alex build', builds: { balanced: 'Balanced', power: 'Power', agility: 'Agility', control: 'Control' },
     styleTitle: 'Tactics', styleNear: 'Alex & Mateo', styleFar: 'Mia & Leo',
     styleNames: { balanced: 'Balanced', attacking: 'Net Pressure', defensive: 'Patient Defense' },
-    modeTitle: 'Mode', modeNames: { scenario: 'Scenario', match: 'Match to 7' }, newMatch: 'New match',
+    modeTitle: 'Mode', modeNames: { scenario: 'Scenario', match: 'Match to 7', set: 'Live set' }, newMatch: 'New match',
     matchWon: (a: number, b: number) => `Alex & Mateo win the match ${a}–${b}`, matchLost: (a: number, b: number) => `Mia & Leo win the match ${b}–${a}`,
     feedNote: 'Feeds alternate; this is not a legal serve.',
+    fault: 'Fault',
+    setNote: 'Underhand serve into the diagonal box, two serves, short set to four games with a tie-break.',
+    serves: (name: string, attempt: number) => `${name} serves · ${attempt === 1 ? '1st' : '2nd'} serve`, faultNote: 'Fault', doubleFault: 'Double fault',
+    gamesWord: 'Games', tieBreakWord: 'Tie-break', setWon: (a: number, b: number) => `Alex & Mateo win the set ${a}–${b}`, setLost: (a: number, b: number) => `Mia & Leo win the set ${b}–${a}`, newSet: 'New set',
+    names: { alex: 'Alex', mateo: 'Mateo', mia: 'Mia', leo: 'Leo' },
     youMove: 'Left: move', aimHint: 'Right: aim · up pressure · down soft', feedback: 'Sound and haptics', playAgain: 'Play again', pause: 'Pause', resume: 'Resume', restart: 'Restart',
     error: 'The court couldn’t load.', reload: 'Reload',
     arena: 'Live practice court', nearWin: 'Alex & Mateo win the point', farWin: 'Mia & Leo win the point',
@@ -41,6 +47,7 @@ const copy = {
       coverage: ['Partner Coverage', 'Move Alex left, then release and watch Mateo cover the opening.'],
     },
     finish: {
+      service_fault: 'Service fault: the serve did not land in the diagonal service box.',
       second_bounce: 'The receiving pair did not return the ball before its second bounce.',
       own_floor: 'The shot landed on the hitter’s side.',
       direct_wall: 'The ball hit the wall before bouncing on the receiving side.',
@@ -58,9 +65,14 @@ const copy = {
     buildTitle: 'Сборка Алекса', builds: { balanced: 'Ровная', power: 'Сила', agility: 'Ловкость', control: 'Контроль' },
     styleTitle: 'Тактика', styleNear: 'Алекс и Матео', styleFar: 'Мия и Лео',
     styleNames: { balanced: 'Сбалансированная', attacking: 'Давление у сетки', defensive: 'Терпеливая защита' },
-    modeTitle: 'Режим', modeNames: { scenario: 'Упражнение', match: 'Матч до 7' }, newMatch: 'Новый матч',
+    modeTitle: 'Режим', modeNames: { scenario: 'Упражнение', match: 'Матч до 7', set: 'Живой сет' }, newMatch: 'Новый матч',
     matchWon: (a: number, b: number) => `Алекс и Матео выиграли матч ${a}–${b}`, matchLost: (a: number, b: number) => `Мия и Лео выиграли матч ${b}–${a}`,
     feedNote: 'Подачи чередуются; это не настоящая подача.',
+    fault: 'Ошибка подачи',
+    setNote: 'Подача снизу по диагонали, две попытки, короткий сет до четырёх геймов с тай-брейком.',
+    serves: (name: string, attempt: number) => `Подаёт ${name} · ${attempt}-я подача`, faultNote: 'Ошибка', doubleFault: 'Двойная ошибка',
+    gamesWord: 'Геймы', tieBreakWord: 'Тай-брейк', setWon: (a: number, b: number) => `Алекс и Матео выиграли сет ${a}–${b}`, setLost: (a: number, b: number) => `Мия и Лео выиграли сет ${b}–${a}`, newSet: 'Новый сет',
+    names: { alex: 'Алекс', mateo: 'Матео', mia: 'Мия', leo: 'Лео' },
     youMove: 'Слева: движение', aimHint: 'Справа: прицел · вверх сильно · вниз мягко', feedback: 'Звук и вибрация', playAgain: 'Сыграть снова', pause: 'Пауза', resume: 'Продолжить', restart: 'Начать заново',
     error: 'Не удалось загрузить корт.', reload: 'Перезагрузить',
     arena: 'Корт для тренировки', nearWin: 'Алекс и Матео выиграли очко', farWin: 'Мия и Лео выиграли очко',
@@ -73,6 +85,7 @@ const copy = {
       coverage: ['Подстраховка', 'Уведите Алекса влево, отпустите и посмотрите, как Матео закрывает свободную зону.'],
     },
     finish: {
+      service_fault: 'Ошибка подачи: мяч не попал в диагональный квадрат подачи.',
       second_bounce: 'Принимающая пара не успела к мячу до второго отскока.',
       own_floor: 'Мяч приземлился на стороне бьющей пары.',
       direct_wall: 'Мяч попал в стену на стороне соперников до отскока от пола.',
@@ -94,11 +107,14 @@ interface PracticeHud {
   shots: number;
   matchWinner?: 'near' | 'far';
   result?: PointResult;
+  /** Live-set state shown on the court: games, current point labels, who serves and which serve. */
+  set?: { games: [number, number]; points: [string, string]; tieBreak: boolean; server: ActorId; attempt: 1 | 2; winner?: 'near' | 'far'; fault?: 'fault' | 'double' };
 }
 
 interface Controls {
   start: (scenario: Scenario) => void;
   startMatch: () => void;
+  startSet: () => void;
   togglePause: () => void;
 }
 
@@ -165,7 +181,7 @@ export function LivePractice() {
   const lastFrameReset = useRef<(() => void) | null>(null);
   const buildRef = useRef(alexBuild);
   useEffect(() => { buildRef.current = alexBuild; }, [alexBuild]);
-  const [mode, setMode] = useState<'scenario' | 'match'>(() => params().get('mode') === 'match' ? 'match' : 'scenario');
+  const [mode, setMode] = useState<'scenario' | 'match' | 'set'>(() => { const m = params().get('mode'); return m === 'match' || m === 'set' ? m : 'scenario'; });
   const modeRef = useRef(mode);
   useEffect(() => { modeRef.current = mode; }, [mode]);
   const [moments, setMoments] = useState<'restrained' | 'enhanced'>(() => params().get('moments') === 'enhanced' ? 'enhanced' : 'restrained');
@@ -200,6 +216,7 @@ export function LivePractice() {
     let closure: PointClosure | null = null;
     let closureDoneAt = 0;
     let matchIndex = 0;
+    let liveSet: LiveSet | null = null;
     let point = new PracticePoint('reach', undefined, stylesRef.current, { alex: BUILD_PRESETS[buildRef.current] });
     let display = INITIAL_HUD;
     let contacts: ContactEvent[] = [];
@@ -249,6 +266,11 @@ export function LivePractice() {
         matchIndex = 0;
         begin('reach', { match: true, keepScore: false });
       },
+      startSet() {
+        matchIndex = 0;
+        liveSet = new LiveSet(params().get('first') === 'far' ? 'far' : 'near');
+        begin('reach', { match: false, keepScore: false, set: true });
+      },
       start(scenario) {
         begin(scenario, { match: false, keepScore: scenario === display.scenario });
       },
@@ -260,7 +282,14 @@ export function LivePractice() {
       },
     };
 
-    function begin(scenario: Scenario, opts: { match: boolean; keepScore: boolean }) {
+    const setStatus = (set: LiveSet, fault?: 'fault' | 'double'): NonNullable<PracticeHud['set']> => {
+      const next = set.next();
+      const label = (n: number) => set.tieBreak ? String(n) : ['0', '15', '30', '40'][n] ?? '';
+      return { games: [set.games.near, set.games.far], points: [label(set.points.near), label(set.points.far)], tieBreak: set.tieBreak,
+        server: next.server, attempt: next.attempt, ...(set.winner ? { winner: set.winner } : {}), ...(fault ? { fault } : {}) };
+    };
+
+    function begin(scenario: Scenario, opts: { match: boolean; keepScore: boolean; set?: boolean }) {
       {
         if (!pack) return;
         const same = opts.keepScore;
@@ -269,7 +298,10 @@ export function LivePractice() {
         closure = null;
         const feed: ScenarioId = opts.match ? MATCH_ORDER[matchIndex % MATCH_ORDER.length] : scenario;
         const receiver = opts.match && matchIndex % 2 === 1 ? 'far' : 'near';
-        point = new PracticePoint(feed, opts.match ? 16 + matchIndex * 7 : undefined, stylesRef.current, { alex: BUILD_PRESETS[buildRef.current] }, receiver);
+        const spec = opts.set && liveSet ? liveSet.next() : undefined;
+        point = spec
+          ? new PracticePoint('serve', 16 + matchIndex * 7, stylesRef.current, { alex: BUILD_PRESETS[buildRef.current] }, 'near', { server: spec.server, attempt: spec.attempt, deuce: spec.deuce })
+          : new PracticePoint(feed, opts.match ? 16 + matchIndex * 7 : undefined, stylesRef.current, { alex: BUILD_PRESETS[buildRef.current] }, receiver);
         tracker.reset();
         contacts = [];
         eventIndex = 0;
@@ -280,7 +312,8 @@ export function LivePractice() {
         }
         lastTime = null;
         accumulator = 0;
-        update({ ...INITIAL_HUD, cue: undefined, result: undefined, matchWinner: undefined, phase: 'ready', scenario, near: same ? display.near : 0, far: same ? display.far : 0 });
+        update({ ...INITIAL_HUD, cue: undefined, result: undefined, matchWinner: undefined, phase: 'ready', scenario, near: same ? display.near : 0, far: same ? display.far : 0,
+          ...(spec && liveSet ? { set: setStatus(liveSet) } : {}) });
       }
     }
 
@@ -330,6 +363,15 @@ export function LivePractice() {
             else if (momentsRef.current === 'enhanced') update({ cue: 'winner', cueTier: 'strong' });
           }
           const over = modeRef.current === 'match' && Math.max(near, far) >= MATCH_TARGET;
+          if (liveSet && modeRef.current === 'set') {
+            const before = liveSet.next().attempt;
+            const entry = liveSet.record(point.result, point.hits);
+            const fault = point.result.reason === 'service_fault' ? (entry ? 'double' : 'fault') : undefined;
+            if (fault) update({ cue: 'fault' });
+            update({ phase: 'ended', authority: 'auto', result: point.result, shots: point.hits, near: liveSet.games.near, far: liveSet.games.far,
+              set: setStatus(liveSet, fault), cue: fault ? 'fault' : display.cue });
+            void before;
+          } else
           update({ phase: 'ended', authority: 'auto', result: point.result, shots: point.hits, near, far,
             matchWinner: over ? (near > far ? 'near' : 'far') : undefined });
           // Natural closure: the point is scored and frozen; the ball and athletes settle on their own.
@@ -344,6 +386,9 @@ export function LivePractice() {
         if (closure.done && !closureDoneAt) closureDoneAt = now;
         if (closure.done && modeRef.current === 'match' && !display.matchWinner && now - closureDoneAt > NEXT_POINT_DELAY_MS) {
           begin('reach', { match: true, keepScore: true });
+        }
+        if (closure.done && modeRef.current === 'set' && liveSet && !liveSet.winner && now - closureDoneAt > NEXT_POINT_DELAY_MS) {
+          begin('reach', { match: false, keepScore: true, set: true });
         }
       }
       const locale = rendererLocale.current;
@@ -374,6 +419,7 @@ export function LivePractice() {
       update({ phase: 'ready' });
       raf = requestAnimationFrame(render);
       if (modeRef.current === 'match') controls.current?.startMatch();
+      else if (modeRef.current === 'set') controls.current?.startSet();
     }).catch(() => {
       if (!abort.signal.aborted) update({ phase: 'error' });
     });
@@ -406,6 +452,7 @@ export function LivePractice() {
           <a href={locale === 'ru' ? '/?lang=ru' : '/'} aria-label={t.back}><ArrowLeft size={18} aria-hidden="true" /></a>
           <div className="live-practice-score" role="status" aria-label={`${t.near} ${hud.near}, ${t.far} ${hud.far}`}>
             <span>{hud.near}</span><i aria-hidden="true">–</i><span>{hud.far}</span>
+            {hud.set && <small className="live-practice-points" data-tie={hud.set.tieBreak}>{hud.set.tieBreak ? t.tieBreakWord + ' ' : ''}{hud.set.points[0]}–{hud.set.points[1]}</small>}
             <div data-mode={hud.authority} className="live-practice-authority" aria-label={hud.authority === 'auto' ? t.auto : t.manual}>
               <i aria-hidden="true" />{hud.authority === 'auto' ? '' : t.manual}
             </div>
@@ -421,6 +468,7 @@ export function LivePractice() {
           </div>
         </header>
         {hud.phase === 'loading' && <span className="live-practice-float" role="status">{t.loading}</span>}
+        {hud.set && !hud.set.winner && (hud.phase === 'ready' || hud.phase === 'live') && <span className="live-practice-serve" role="status">{t.serves(t.names[hud.set.server], hud.set.attempt)}</span>}
         {hud.phase === 'ready' && <span className="live-practice-float live-practice-hint">{t.youMove}</span>}
         {hud.phase === 'ready' && <span className="live-practice-aim-hint" aria-hidden="true">{t.aimHint}</span>}
         {hud.phase === 'paused' && !menuOpen && <button type="button" className="live-practice-float live-practice-float-button"
@@ -431,8 +479,10 @@ export function LivePractice() {
         {hud.result && <div className="live-practice-result" role="status">
           <strong>{hud.result.winner === 'near' ? t.nearWin : t.farWin}</strong>
           <span>{t.finish[hud.result.reason]}{hud.shots >= 15 ? ` · ${hud.shots} ${t.longRally}` : ''}</span>
+          {hud.set?.fault && <strong>{hud.set.fault === 'double' ? t.doubleFault : t.faultNote}</strong>}
+          {hud.set?.winner && <strong>{hud.set.winner === 'near' ? t.setWon(hud.near, hud.far) : t.setLost(hud.near, hud.far)}</strong>}
           {hud.matchWinner && <strong>{hud.matchWinner === 'near' ? t.matchWon(hud.near, hud.far) : t.matchLost(hud.near, hud.far)}</strong>}
-          {(mode === 'scenario' || hud.matchWinner) && <button type="button" onClick={() => mode === 'match' ? controls.current?.startMatch() : controls.current?.start(hud.scenario)}><RotateCcw size={16} aria-hidden="true" />{mode === 'match' ? t.newMatch : t.playAgain}</button>}
+          {(mode === 'scenario' || hud.matchWinner || hud.set?.winner) && <button type="button" onClick={() => mode === 'set' ? controls.current?.startSet() : mode === 'match' ? controls.current?.startMatch() : controls.current?.start(hud.scenario)}><RotateCcw size={16} aria-hidden="true" />{mode === 'set' ? t.newSet : mode === 'match' ? t.newMatch : t.playAgain}</button>}
         </div>}
         {hud.phase === 'error' && <p className="live-practice-help">{t.error}</p>}
       </div>
@@ -452,10 +502,11 @@ export function LivePractice() {
         <p className="live-practice-goal">{t.scenarios[hud.scenario][1]}</p>
         <p className="live-practice-help">{t.controls}</p>
         <fieldset><legend>{t.modeTitle}</legend>
-          {(['scenario', 'match'] as const).map(m => <button key={m} type="button" data-mode-choice={m} aria-pressed={mode === m}
-            onClick={() => { setMode(m); modeRef.current = m; setMenuOpen(false); if (m === 'match') controls.current?.startMatch(); else controls.current?.start(hud.scenario); }}>{t.modeNames[m]}</button>)}
+          {(['scenario', 'match', 'set'] as const).map(m => <button key={m} type="button" data-mode-choice={m} aria-pressed={mode === m}
+            onClick={() => { setMode(m); modeRef.current = m; setMenuOpen(false); if (m === 'match') controls.current?.startMatch(); else if (m === 'set') controls.current?.startSet(); else controls.current?.start(hud.scenario); }}>{t.modeNames[m]}</button>)}
         </fieldset>
         {mode === 'match' && <p className="live-practice-help">{t.feedNote}</p>}
+        {mode === 'set' && <p className="live-practice-help">{t.setNote}</p>}
         <fieldset><legend>{t.guide}</legend>
           {(['off', 'landing', 'path'] as const).map(g => <button key={g} type="button" aria-pressed={guide === g} onClick={() => setGuide(g)}>{t.guideNames[g]}</button>)}
         </fieldset>
