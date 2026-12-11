@@ -1,0 +1,15 @@
+const { chromium } = require('playwright'); const fs=require('fs');
+(async()=>{const b=await chromium.launch();
+const ctx=await b.newContext({viewport:{width:393,height:852},recordVideo:{dir:'/tmp/video',size:{width:393,height:852}}});
+const p=await ctx.newPage();
+const raw=JSON.parse(fs.readFileSync('/tmp/states/mid.json')).raw;
+await p.addInitScript(([k,r])=>{if(!localStorage.getItem(k))localStorage.setItem(k,r)},['padel_road_to_glory_experiment_bplus_hybrid_art_v1',raw]);
+await p.goto('http://localhost:3000/?sportfirst=bplus-sport-hybrid-art&premium=1');await p.waitForTimeout(1500);
+const nav=n=>p.getByRole('navigation').getByRole('button',{name:n,exact:true}).click();
+await nav('Play');await p.waitForTimeout(1500);
+await nav('Athlete');await p.waitForTimeout(1200);
+const u=p.getByTestId('slice-upgrade-power');if(await u.isEnabled())await u.click();await p.waitForTimeout(1500);
+await p.getByTestId('slice-shop').click();await p.waitForTimeout(1500);
+await nav('Career');await p.waitForTimeout(1800);
+await nav('Home');await p.waitForTimeout(1500);
+await ctx.close();await b.close()})();

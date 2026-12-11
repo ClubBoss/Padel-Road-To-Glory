@@ -6,3 +6,5 @@ export { GrowthPanel } from './GrowthPanel';
 export { RewardStage } from './RewardStage';
 export { AmbitionGallery } from './AmbitionGallery';
 export { QuickActions } from './QuickActions';
+export { IdentityStrip } from './IdentityStrip';
+export { ReturnCard } from './ReturnCard';
