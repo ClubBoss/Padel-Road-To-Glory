@@ -7,6 +7,24 @@ import {
 } from './index';
 import type {ClosurePlan, Particle, PoseTransform, PointEnding, SpriteFrame, StrokeKind, Temperament, ReactionKind, EffectKind} from './index';
 
+import fsMan from '../../../public/lab/art-animation/authored/alex-rear-fs/manifest.json';
+import bgMan from '../../../public/lab/art-animation/authored/alex-rear-bg/manifest.json';
+
+interface PackFrame {file: string; w: number; h: number; foot: [number, number]; hand: [number, number]; handDetected?: [number, number]; handStatus?: string; racketAngleRad: number; racketBehind: boolean}
+const PACKS: Record<string, {dir: string; frames: Record<string, PackFrame>}> = {
+  fs: {dir: './authored/alex-rear-fs/', frames: (fsMan as unknown as {frames: Record<string, PackFrame>}).frames},
+  bg: {dir: './authored/alex-rear-bg/', frames: (bgMan as unknown as {frames: Record<string, PackFrame>}).frames},
+};
+const authImgs = new Map<string, HTMLImageElement>();
+/** One authored key pose: pack + frame id. */
+type Key = {pack: 'fs' | 'bg'; id: string; jump?: number};
+const SMASH_KEYS: {until: number; key: Key}[] = [ // u = stroke progress; contact (overheadReach) spans 0.42–0.62 around CONTACT_AT.smash
+  {until: 0.22, key: {pack: 'fs', id: 'compactRecover'}},
+  {until: 0.46, key: {pack: 'bg', id: 'glassScoopUp', jump: 12}},
+  {until: 0.58, key: {pack: 'fs', id: 'overheadReach', jump: 7}},
+  {until: 0.78, key: {pack: 'fs', id: 'fhExtend'}},
+  {until: 1.01, key: {pack: 'fs', id: 'fhFollowWrap'}},
+];
 const BASE = '../../assets/hybrid-art/';
 const W = 600, H = 660;
 type Who = 'alex' | 'mateo' | 'leo' | 'mia';
@@ -17,12 +35,14 @@ const FILES: Record<Who, Partial<Record<SpriteFrame, string>>> = {
   mia: {ready: 'mia-front-ready', runA: 'mia-front-runA', forehand: 'mia-front-forehand'},
 };
 const imgs = new Map<string, HTMLImageElement>();
-let court: HTMLImageElement;
+let court: HTMLImageElement; let racketImg: HTMLImageElement;
 function load(src: string): Promise<HTMLImageElement> {
   return new Promise((res, rej) => { const i = new Image(); i.onload = () => res(i); i.onerror = rej; i.src = src; });
 }
 export async function ready(): Promise<void> {
   court = await load(BASE + 'municipal-court.webp');
+  racketImg = await load(BASE + 'racket-northglass.png');
+  for (const [pk, P] of Object.entries(PACKS)) await Promise.all(Object.values(P.frames).map(async (f) => authImgs.set(pk + f.file, await load(P.dir + f.file))));
   const names = new Set<string>();
   Object.values(FILES).forEach((m) => Object.values(m).forEach((n) => n && names.add(n)));
   await Promise.all([...names].map(async (n) => imgs.set(n, await load(BASE + n + '.png'))));
@@ -36,6 +56,7 @@ interface Actor {
   id: string; who: Who; near: boolean; temperament: Temperament;
   pos(ts: number): {x: number; y: number; speed: number};
   strokes: {kind: StrokeKind; t0: number; len: number; side: 1 | -1}[];
+  authored?: boolean;
 }
 interface Scenario {
   id: string; title: string; ending: PointEnding; contact: number; decisiveKind: 'smash' | 'glass' | 'ordinary' | 'recovery';
@@ -80,6 +101,22 @@ const SMASH: Scenario = {
   },
   land: {t: 1.47, x: 214, y: 268},
 };
+// Ball contact is DERIVED from the registered racket head of the authored contact frame (never the other way round).
+function authoredContact(sockets: Opts['sockets']): {x: number; y: number; z: number} {
+  const f = PACKS.fs.frames.overheadReach, scale = 0.9, k = AUTH_H / f.h, gp = {x: 312, y: 520};
+  const h = racketHeadOf(f, {sockets} as Opts, k, gp, -7 * scale);
+  return {x: h.x, y: gp.y - 14, z: gp.y - 14 - h.y};
+}
+const SMASH_AUTH: Scenario = {...SMASH, id: 'smash_authored', title: 'Smash: authored key poses + audited racket sockets', contact: 1.092,
+  actors: SMASH.actors.map((a) => a.id === 'alex' ? {...a, authored: true} : a),
+  ball(ts) {
+    const c = authoredContact(currentSockets); const tc = 1.092;
+    if (ts < 0) return null;
+    if (ts <= tc) return flight([300, 236, 40], [c.x, c.y, c.z], 0, tc, 150)(ts);
+    if (ts <= 1.47) return flight([c.x, c.y, c.z], [214, 268, 0], tc, 1.47, -12)(ts);
+    return SMASH.ball(ts);
+  }};
+let currentSockets: Opts['sockets'] = 'audited';
 const GLASS: Scenario = {
   id: 'glass', title: 'Glass scramble → net error', ending: 'error_net', contact: 1.62, decisiveKind: 'recovery',
   winner: 'leo', loser: 'mateo', cause: 'own_error', score: ['0', '15'],
@@ -105,25 +142,26 @@ const GALLERY: Scenario = {
   actors: GALLERY_T.map((g, i) => ({id: g.who, who: g.who, near: i < 2, temperament: g.t, pos: still(g.x, g.y), strokes: []})),
   ball: () => null,
 };
-export const SCENARIOS = [SMASH, GLASS, GALLERY];
+export const SCENARIOS = [SMASH, SMASH_AUTH, GLASS, GALLERY];
 
 // ------------- time warp (hit-stop + bounded slow-mo), precomputed deterministic -------------
-function buildWarp(sc: Scenario, plan: ClosurePlan, mode: string, reduced: boolean) {
-  const stop = mode === 'baseline' ? 0 : hitStopMs(sc.decisiveKind === 'smash' ? 'smash' : 'forehand', {decisive: sc.decisiveKind === 'smash' || sc.decisiveKind === 'glass', reduced}) / 1000;
+const TIER_STOP = {A: 0, B: 1, C: 1.4} as const;
+function buildWarp(sc: Scenario, plan: ClosurePlan, mode: string, reduced: boolean, tier: 'A' | 'B' | 'C') {
+  const stop = mode === 'baseline' ? 0 : TIER_STOP[tier] * hitStopMs(sc.decisiveKind === 'smash' ? 'smash' : 'forehand', {decisive: sc.decisiveKind === 'smash' || sc.decisiveKind === 'glass', reduced}) / 1000;
   const dt = 1 / 240, table: number[] = []; // real t → scenario ts
-  let ts = 0;
+  let ts = 0, freezeLeft = stop, froze = false;
   for (let r = 0; r < 14; r += dt) {
     table.push(ts);
     const sinceContact = ts - sc.contact;
-    if (mode !== 'baseline' && sinceContact >= 0 && sinceContact < stop) { ts += 0; } // freeze via accumulated real time
+    if (mode !== 'baseline' && !froze && sinceContact >= 0) froze = true; // hit-stop begins once, exactly at first contact crossing
+    if (froze && freezeLeft > 0) { freezeLeft -= dt; continue; }
     const scale = mode === 'baseline' ? 1 : timeScaleAt(plan, Math.max(0, sinceContact - stop));
-    const frozen = mode !== 'baseline' && sinceContact >= 0 && table.filter((v) => Math.abs(v - sc.contact) < dt * 0.5).length * dt < stop;
-    if (!frozen) ts += dt * scale;
+    ts += dt * scale;
   }
   return (t: number) => table[Math.min(table.length - 1, Math.max(0, Math.round(t / dt)))];
 }
 
-interface Opts {mode: 'lab' | 'baseline'; reduced: boolean; seed: number; debug: boolean}
+interface Opts {mode: 'lab' | 'baseline'; reduced: boolean; seed: number; debug: boolean; tier: 'A' | 'B' | 'C'; sockets: 'registry' | 'audited'; showAnchors: boolean}
 const warps = new Map<string, (t: number) => number>();
 
 function drawActor(ctx: CanvasRenderingContext2D, a: Actor, ts: number, sc: Scenario, plan: ClosurePlan, o: Opts, time: number, react: {winner: boolean; loser: boolean}) {
@@ -155,6 +193,12 @@ function drawActor(ctx: CanvasRenderingContext2D, a: Actor, ts: number, sc: Scen
       frame = frameFor({moving: true, stridePhase: ph});
     }
   }
+  if (a.authored && stroke && st !== undefined) {
+    const k = SMASH_KEYS.find((x) => st < x.until)!.key;
+    drawAuthored(ctx, k, p, scale, pose, o, ts, st > 0.46 && st < 0.58);
+    return;
+  }
+  if (a.authored && !stroke && !reacting) { drawAuthored(ctx, {pack: 'fs', id: 'compactRecover'}, p, scale, pose, o, ts, false); return; }
   const img = sprite(a.who, frame);
   const w = img.width * scale, h = img.height * scale;
   // shadow
@@ -174,6 +218,34 @@ function drawActor(ctx: CanvasRenderingContext2D, a: Actor, ts: number, sc: Scen
     if (local > 0.1 && local < plan2.duration && plan2.emote) drawEmote(ctx, plan2.emote, p.x + w * 0.32, p.y - h - 4, local);
   }
 }
+const AUTH_H = 140; // on-court height (px) of the authored sprite at near scale 0.9 → same as C+ frames
+export function racketHeadOf(f: PackFrame, o: Opts, k: number, p: {x: number; y: number}, extraY: number): {x: number; y: number} {
+  const hand = o.sockets === 'audited' && f.handDetected ? f.handDetected : f.hand;
+  const hx = p.x + (hand[0] - f.foot[0]) * k, hy = p.y + extraY + (hand[1] - f.foot[1]) * k;
+  const L = 0.42 * AUTH_H, a = f.racketAngleRad;
+  return {x: hx + Math.sin(a) * L * 0.78, y: hy - Math.cos(a) * L * 0.78};
+}
+function drawAuthored(ctx: CanvasRenderingContext2D, key: Key, p: {x: number; y: number}, scale: number, pose: PoseTransform, o: Opts, ts: number, contact: boolean) {
+  const f = PACKS[key.pack].frames[key.id]; const img = authImgs.get(key.pack + f.file)!;
+  const k = (AUTH_H * scale / 0.9) / f.h; // px per sprite px; foot anchored at p
+  const lift = -(key.jump ?? 0) * scale;
+  ctx.save(); ctx.translate(p.x, p.y);
+  const air = Math.max(0, -lift) / 14;
+  ctx.fillStyle = 'rgba(8,16,32,0.34)'; ctx.beginPath(); ctx.ellipse(0, 0, f.w * k * 0.34 * (1 - 0.2 * air), 4.5 * scale * (1 - 0.2 * air), 0, 0, Math.PI * 2); ctx.fill();
+  ctx.translate(pose.dx * scale, pose.dy * scale + lift); ctx.rotate(pose.rot * 0.5); ctx.scale(pose.scaleX, pose.scaleY);
+  ctx.imageSmoothingEnabled = true; ctx.imageSmoothingQuality = 'high';
+  const hand = o.sockets === 'audited' && f.handDetected ? f.handDetected : f.hand;
+  const drawRacket = () => {
+    const L = 0.42 * AUTH_H * (scale / 0.9), rw = L * (50 / 84);
+    ctx.save(); ctx.translate((hand[0] - f.foot[0]) * k, (hand[1] - f.foot[1]) * k); ctx.rotate(f.racketAngleRad);
+    ctx.drawImage(racketImg, -rw / 2, -L * 0.93, rw, L); ctx.restore();
+  };
+  if (f.racketBehind) drawRacket();
+  ctx.drawImage(img, -f.foot[0] * k, -f.foot[1] * k, f.w * k, f.h * k);
+  if (!f.racketBehind) drawRacket();
+  if (o.showAnchors) { ctx.strokeStyle = '#ff0'; ctx.strokeRect(-3, -3, 6, 6); ctx.strokeStyle = '#0ff'; ctx.strokeRect((hand[0] - f.foot[0]) * k - 3, (hand[1] - f.foot[1]) * k - 3, 6, 6); }
+  ctx.restore(); void ts; void contact;
+}
 function drawEmote(ctx: CanvasRenderingContext2D, e: string, x: number, y: number, t: number) {
   const glyph = {star: '★', sweat: '💧', spark: '✦', dots: '…'}[e] ?? '';
   ctx.save(); ctx.globalAlpha = Math.max(0, 1 - t * 0.9); ctx.font = 'bold 15px system-ui'; ctx.fillStyle = e === 'star' || e === 'spark' ? '#FFE5A3' : '#CFF3FF';
@@ -191,18 +263,19 @@ function drawParticles(ctx: CanvasRenderingContext2D, ps: Particle[]) {
 }
 
 export function render(canvas: HTMLCanvasElement, scId: string, tReal: number, opts: Partial<Opts> = {}): void {
-  const o: Opts = {mode: 'lab', reduced: false, seed: 1, debug: false, ...opts};
+  const o: Opts = {mode: 'lab', reduced: false, seed: 1, debug: false, tier: 'B', sockets: 'audited', showAnchors: false, ...opts};
   const sc = SCENARIOS.find((s) => s.id === scId) ?? SCENARIOS[0];
+  currentSockets = o.sockets;
   const ctx = canvas.getContext('2d')!;
   canvas.width = W; canvas.height = H;
   const baseline = o.mode === 'baseline';
-  const plan = planClosure(sc.ending, {matchPoint: sc.matchPoint, reduced: o.reduced, hitStopMs: baseline ? 0 : hitStopMs(sc.decisiveKind === 'smash' ? 'smash' : 'forehand', {decisive: true, reduced: o.reduced})});
-  const key = `${sc.id}|${o.mode}|${o.reduced}`;
-  if (!warps.has(key)) warps.set(key, buildWarp(sc, plan, o.mode, o.reduced));
+  const plan = planClosure(sc.ending, {matchPoint: sc.matchPoint, reduced: o.reduced, hitStopMs: baseline ? 0 : TIER_STOP[o.tier] * hitStopMs(sc.decisiveKind === 'smash' ? 'smash' : 'forehand', {decisive: true, reduced: o.reduced})});
+  const key = `${sc.id}|${o.mode}|${o.reduced}|${o.tier}`;
+  if (!warps.has(key)) warps.set(key, buildWarp(sc, plan, o.mode, o.reduced, o.tier));
   const gallery = sc.id === 'reactions';
   const ts = gallery ? 0 : warps.get(key)!(tReal);
   const since = ts - sc.contact;
-  const push = baseline || gallery ? 0 : cameraPushAt(plan, Math.max(0, since));
+  const push = baseline || gallery ? 0 : cameraPushAt(plan, Math.max(0, since)) * ({A: 0, B: 0.6, C: 1.15}[o.tier]);
   const focus = sc.land ?? sc.net ?? {x: 300, y: 330};
   ctx.save();
   const z = 1 + 0.12 * push;
@@ -261,14 +334,24 @@ export function render(canvas: HTMLCanvasElement, scId: string, tReal: number, o
       ps = ps.concat(live);
     };
     const budget = {rallyCount: 0, sinceLast: 9};
-    if (sc.decisiveKind === 'smash') fire(selectEffect({kind: 'smash', decisive: true, reduced: o.reduced, budget}), sc.contact, 312, 478 - 118 - 3, 1);
-    if (sc.land) fire(selectEffect({kind: 'ordinary', decisive: true, reduced: o.reduced, budget: {rallyCount: 1, sinceLast: 0.5}}), sc.land.t, sc.land.x, sc.land.y, 2);
-    if (sc.net && !o.reduced) fire('net_ripple', sc.net.t, sc.net.x, sc.net.t ? 366 : 366, 3);
-    if (sc.decisiveKind === 'recovery') fire(selectEffect({kind: 'recovery', decisive: false, reduced: o.reduced, budget}), sc.contact, 262, 548 - 70, 4);
+    const effKind = (k: 'smash' | 'ordinary' | 'recovery', decisive = true) => o.tier === 'A' ? null : selectEffect({kind: k, decisive, reduced: o.reduced, budget});
+    if (sc.decisiveKind === 'smash') { const cb = sc.ball(sc.contact + 0.0001); const cx = cb ? cb.x : 312, cy = cb ? cb.y - cb.z - 3 : 357; fire(effKind('smash'), sc.contact, cx, cy, 1); }
+    if (sc.land) fire(effKind('ordinary'), sc.land.t, sc.land.x, sc.land.y, 2);
+    if (sc.net && !o.reduced && o.tier !== 'A') fire('net_ripple', sc.net.t, sc.net.x, sc.net.t ? 366 : 366, 3);
+    if (sc.decisiveKind === 'recovery') fire(effKind('recovery', false), sc.contact, 262, 548 - 70, 4);
     drawParticles(ctx, ps);
+    if (o.tier === 'C' && !o.reduced && sc.decisiveKind === 'smash' && ts >= sc.contact && ts < sc.contact + 0.22) {
+      const cb = sc.ball(sc.contact + 0.0001)!; const u = (ts - sc.contact) / 0.22; const cx = cb.x, cy = cb.y - cb.z - 3;
+      const g = ctx.createRadialGradient(cx, cy, 0, cx, cy, 14 + 46 * u); g.addColorStop(0, `rgba(255,244,200,${0.95 * (1 - u)})`); g.addColorStop(0.4, `rgba(255,135,58,${0.5 * (1 - u)})`); g.addColorStop(1, 'rgba(255,135,58,0)');
+      ctx.fillStyle = g; ctx.fillRect(cx - 70, cy - 70, 140, 140);
+    }
   }
   ctx.restore();
 
+  if (o.tier === 'C' && !o.reduced && !gallery && since > -0.1 && since < 0.9) {
+    const a = Math.sin(Math.PI * Math.min(1, Math.max(0, (since + 0.1) / 1.0))) * 0.35;
+    const g = ctx.createRadialGradient(W / 2, H / 2, H * 0.3, W / 2, H / 2, H * 0.75); g.addColorStop(0, 'rgba(0,0,0,0)'); g.addColorStop(1, `rgba(6,12,28,${a})`); ctx.fillStyle = g; ctx.fillRect(0, 0, W, H);
+  }
   // scoreboard (changes only after closure beat in lab mode; snaps at contact in baseline)
   if (!gallery) {
     const when = baseline ? sc.contact : sc.contact + plan.scoreAt;
@@ -278,7 +361,7 @@ export function render(canvas: HTMLCanvasElement, scId: string, tReal: number, o
     if (ts >= when && ts < when + 0.5 && !baseline) { ctx.strokeStyle = '#FFE5A3'; ctx.globalAlpha = 1 - (ts - when) / 0.5; ctx.strokeRect(9, 9, 114, 42); ctx.globalAlpha = 1; }
   }
   ctx.fillStyle = 'rgba(10,20,36,.7)'; ctx.fillRect(0, H - 22, W, 22); ctx.fillStyle = '#fff'; ctx.font = '12px system-ui'; ctx.textAlign = 'left';
-  ctx.fillText(`${sc.title} · ${baseline ? 'BASELINE (snap)' : 'LAB'}${o.reduced ? ' · reduced motion' : ''} · t=${tReal.toFixed(2)}s`, 8, H - 7);
+  ctx.fillText(`${sc.title} · ${baseline ? 'BASELINE (snap)' : 'LAB tier ' + o.tier}${o.reduced ? ' · reduced motion' : ''} · t=${tReal.toFixed(2)}s`, 8, H - 7);
   void mulberry32; void CONTACT_AT;
 }
 export const duration = (scId: string): number => scId === 'reactions' ? 6.4 : 5.2;

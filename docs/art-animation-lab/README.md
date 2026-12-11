@@ -27,3 +27,6 @@ Footage (rendered with Playwright/Chromium, encoded with ffmpeg VP9): `smash_lab
 - Tuning is by eye from stills/video, not playtested. Reaction readability, hit-stop feel and slow-down need human playtest (Atlas: human/physical gates OPEN).
 - Effects are original procedural shapes; no third-party assets used. Court/sprites are the owner-attested assets (see `docs/integrated-match-asset-provenance.md`).
 - Tools actually used: Playwright Chromium for rendering, ffmpeg for encoding, esbuild for the bundle, Pillow for contact sheets. No image-generation or animation tool was used.
+
+---
+**Masterclass II (authored sequence, pipeline, tiers, PR79 contract):** see [MASTERCLASS_II.md](MASTERCLASS_II.md).

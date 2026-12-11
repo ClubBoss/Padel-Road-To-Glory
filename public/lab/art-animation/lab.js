@@ -316,7 +316,366 @@
   }
   var alphaOf = (p) => p.age < 0 ? 0 : Math.max(0, 1 - p.age / p.life);
 
+  // public/lab/art-animation/authored/alex-rear-fs/manifest.json
+  var manifest_default = {
+    schema: "padel-art-pack/1",
+    athlete: "alex",
+    view: "rear",
+    source: {
+      file: "alex_forehand_strokes_sheet_1796937149137.jpg",
+      sha256: "b71991c8999c4137ddb70d747cb7ea199c568614b7dbbc49dd9141c1598def20",
+      provenance: "Owner-attested original project asset (Google AI Studio export); see docs/integrated-match-asset-provenance.md. Commercial clearance OPEN (T10.07)."
+    },
+    anchors: {
+      foot: "px from sprite top-left, bottom-centre sneaker contact",
+      hand: "right-hand racket grip socket, px from sprite top-left",
+      racketAngleRad: "0 = upright (tip up), + = clockwise on screen"
+    },
+    frames: {
+      readyRear: {
+        file: "readyRear.png",
+        w: 256,
+        h: 384,
+        foot: [
+          133.7,
+          383
+        ],
+        hand: [
+          217.6,
+          188.2
+        ],
+        racketAngleRad: 0.44,
+        racketBehind: false,
+        clippedAtCellEdge: [],
+        handDetected: [
+          223,
+          202.8
+        ],
+        handDeltaPx: 15.5,
+        handDeltaPctHeight: 4,
+        handStatus: "ok"
+      },
+      fhExtend: {
+        file: "fhExtend.png",
+        w: 279,
+        h: 399,
+        foot: [
+          58,
+          398
+        ],
+        hand: [
+          265.1,
+          115.7
+        ],
+        racketAngleRad: 1.04,
+        racketBehind: false,
+        clippedAtCellEdge: [
+          "right"
+        ],
+        handDetected: [
+          267.5,
+          86
+        ],
+        handDeltaPx: 29.8,
+        handDeltaPctHeight: 7.5,
+        handStatus: "mismatch"
+      },
+      fhFollowWrap: {
+        file: "fhFollowWrap.png",
+        w: 165,
+        h: 401,
+        foot: [
+          52.3,
+          400
+        ],
+        hand: [
+          42.9,
+          76.2
+        ],
+        racketAngleRad: -0.78,
+        racketBehind: false,
+        clippedAtCellEdge: [],
+        handDetected: [
+          146.6,
+          56.1
+        ],
+        handDeltaPx: 105.6,
+        handDeltaPctHeight: 26.3,
+        handStatus: "mismatch"
+      },
+      lowServe: {
+        file: "lowServe.png",
+        w: 211,
+        h: 387,
+        foot: [
+          87.3,
+          386
+        ],
+        hand: [
+          192,
+          236.1
+        ],
+        racketAngleRad: 1.52,
+        racketBehind: false,
+        clippedAtCellEdge: [],
+        handDetected: [
+          208.5,
+          217.4
+        ],
+        handDeltaPx: 24.9,
+        handDeltaPctHeight: 6.4,
+        handStatus: "mismatch"
+      },
+      fhVolleyImpact: {
+        file: "fhVolleyImpact.png",
+        w: 251,
+        h: 394,
+        foot: [
+          117.2,
+          393
+        ],
+        hand: [
+          238.4,
+          118.2
+        ],
+        racketAngleRad: 0.92,
+        racketBehind: false,
+        clippedAtCellEdge: [],
+        handDetected: [
+          236,
+          69
+        ],
+        handDeltaPx: 49.3,
+        handDeltaPctHeight: 12.5,
+        handStatus: "mismatch"
+      },
+      backswingCoil: {
+        file: "backswingCoil.png",
+        w: 305,
+        h: 392,
+        foot: [
+          131.9,
+          391
+        ],
+        hand: [
+          289.8,
+          141.1
+        ],
+        racketAngleRad: 1.24,
+        racketBehind: false,
+        clippedAtCellEdge: [
+          "right"
+        ],
+        handDetected: [
+          287.3,
+          90.7
+        ],
+        handDeltaPx: 50.5,
+        handDeltaPctHeight: 12.9,
+        handStatus: "mismatch"
+      },
+      bhImpactLeft: {
+        file: "bhImpactLeft.png",
+        w: 165,
+        h: 401,
+        foot: [
+          52.3,
+          400
+        ],
+        hand: [
+          39.6,
+          100.2
+        ],
+        racketAngleRad: -1.32,
+        racketBehind: false,
+        clippedAtCellEdge: [],
+        handDetected: [
+          146.6,
+          56.1
+        ],
+        handDeltaPx: 115.7,
+        handDeltaPctHeight: 28.9,
+        handStatus: "mismatch"
+      },
+      overheadReach: {
+        file: "overheadReach.png",
+        w: 265,
+        h: 412,
+        foot: [
+          118.3,
+          411
+        ],
+        hand: [
+          251.8,
+          33
+        ],
+        racketAngleRad: 0.38,
+        racketBehind: false,
+        clippedAtCellEdge: [],
+        handDetected: [
+          241.1,
+          25.6
+        ],
+        handDeltaPx: 13,
+        handDeltaPctHeight: 3.2,
+        handStatus: "ok"
+      },
+      compactRecover: {
+        file: "compactRecover.png",
+        w: 179,
+        h: 392,
+        foot: [
+          63,
+          391
+        ],
+        hand: [
+          152.2,
+          164.6
+        ],
+        racketAngleRad: 0.36,
+        racketBehind: false,
+        clippedAtCellEdge: [],
+        handDetected: [
+          175.9,
+          102.5
+        ],
+        handDeltaPx: 66.5,
+        handDeltaPctHeight: 17,
+        handStatus: "mismatch"
+      }
+    }
+  };
+
+  // public/lab/art-animation/authored/alex-rear-bg/manifest.json
+  var manifest_default2 = {
+    schema: "padel-art-pack/1",
+    athlete: "alex",
+    view: "rear",
+    source: {
+      file: "alex_backhand_glass_sheet_1796937153206.jpg",
+      sha256: "c64f13cbb2f52c31e00999560d3961b9857c8fcef68fab235e310362207415b1",
+      provenance: "Owner-attested original project asset (Google AI Studio export); see docs/integrated-match-asset-provenance.md. Commercial clearance OPEN (T10.07)."
+    },
+    anchors: {
+      foot: "px from sprite top-left, bottom-centre sneaker contact",
+      hand: "right-hand racket grip socket, px from sprite top-left",
+      racketAngleRad: "0 = upright (tip up), + = clockwise on screen"
+    },
+    frames: {
+      lowDriveRight: {
+        file: "lowDriveRight.png",
+        w: 298,
+        h: 388,
+        foot: [
+          165.6,
+          387
+        ],
+        hand: [
+          280.1,
+          147.4
+        ],
+        racketAngleRad: 1.18,
+        racketBehind: false,
+        clippedAtCellEdge: [
+          "right"
+        ],
+        handDetected: [
+          277.8,
+          108.4
+        ],
+        handDeltaPx: 39.1,
+        handDeltaPctHeight: 10.1,
+        handStatus: "mismatch"
+      },
+      impactRight: {
+        file: "impactRight.png",
+        w: 288,
+        h: 380,
+        foot: [
+          128.7,
+          379
+        ],
+        hand: [
+          273.6,
+          98.8
+        ],
+        racketAngleRad: 0.95,
+        racketBehind: false,
+        clippedAtCellEdge: [
+          "left",
+          "right"
+        ],
+        handDetected: [
+          266.3,
+          87.5
+        ],
+        handDeltaPx: 13.5,
+        handDeltaPctHeight: 3.6,
+        handStatus: "ok"
+      },
+      glassWatchCoil: {
+        file: "glassWatchCoil.png",
+        w: 200,
+        h: 397,
+        foot: [
+          112.8,
+          396
+        ],
+        hand: [
+          156,
+          182.6
+        ],
+        racketAngleRad: -0.38,
+        racketBehind: true,
+        clippedAtCellEdge: [],
+        handDetected: [
+          146.9,
+          90
+        ],
+        handDeltaPx: 93.1,
+        handDeltaPctHeight: 23.4,
+        handStatus: "mismatch"
+      },
+      glassScoopUp: {
+        file: "glassScoopUp.png",
+        w: 228,
+        h: 431,
+        foot: [
+          76.7,
+          430
+        ],
+        hand: [
+          209.8,
+          51.7
+        ],
+        racketAngleRad: 0.36,
+        racketBehind: false,
+        clippedAtCellEdge: [],
+        handDetected: [
+          201.1,
+          24.6
+        ],
+        handDeltaPx: 28.5,
+        handDeltaPctHeight: 6.6,
+        handStatus: "mismatch"
+      }
+    }
+  };
+
   // src/lab/artAnimation/lab.ts
+  var PACKS = {
+    fs: { dir: "./authored/alex-rear-fs/", frames: manifest_default.frames },
+    bg: { dir: "./authored/alex-rear-bg/", frames: manifest_default2.frames }
+  };
+  var authImgs = /* @__PURE__ */ new Map();
+  var SMASH_KEYS = [
+    // u = stroke progress; contact (overheadReach) spans 0.42–0.62 around CONTACT_AT.smash
+    { until: 0.22, key: { pack: "fs", id: "compactRecover" } },
+    { until: 0.46, key: { pack: "bg", id: "glassScoopUp", jump: 12 } },
+    { until: 0.58, key: { pack: "fs", id: "overheadReach", jump: 7 } },
+    { until: 0.78, key: { pack: "fs", id: "fhExtend" } },
+    { until: 1.01, key: { pack: "fs", id: "fhFollowWrap" } }
+  ];
   var BASE2 = "../../assets/hybrid-art/";
   var W = 600;
   var H = 660;
@@ -328,6 +687,7 @@
   };
   var imgs = /* @__PURE__ */ new Map();
   var court;
+  var racketImg;
   function load(src) {
     return new Promise((res, rej) => {
       const i = new Image();
@@ -338,6 +698,8 @@
   }
   async function ready() {
     court = await load(BASE2 + "municipal-court.webp");
+    racketImg = await load(BASE2 + "racket-northglass.png");
+    for (const [pk, P] of Object.entries(PACKS)) await Promise.all(Object.values(P.frames).map(async (f) => authImgs.set(pk + f.file, await load(P.dir + f.file))));
     const names = /* @__PURE__ */ new Set();
     Object.values(FILES).forEach((m) => Object.values(m).forEach((n) => n && names.add(n)));
     await Promise.all([...names].map(async (n) => imgs.set(n, await load(BASE2 + n + ".png"))));
@@ -383,6 +745,27 @@
     },
     land: { t: 1.47, x: 214, y: 268 }
   };
+  function authoredContact(sockets) {
+    const f = PACKS.fs.frames.overheadReach, scale = 0.9, k = AUTH_H / f.h, gp = { x: 312, y: 520 };
+    const h = racketHeadOf(f, { sockets }, k, gp, -7 * scale);
+    return { x: h.x, y: gp.y - 14, z: gp.y - 14 - h.y };
+  }
+  var SMASH_AUTH = {
+    ...SMASH,
+    id: "smash_authored",
+    title: "Smash: authored key poses + audited racket sockets",
+    contact: 1.092,
+    actors: SMASH.actors.map((a) => a.id === "alex" ? { ...a, authored: true } : a),
+    ball(ts) {
+      const c = authoredContact(currentSockets);
+      const tc = 1.092;
+      if (ts < 0) return null;
+      if (ts <= tc) return flight([300, 236, 40], [c.x, c.y, c.z], 0, tc, 150)(ts);
+      if (ts <= 1.47) return flight([c.x, c.y, c.z], [214, 268, 0], tc, 1.47, -12)(ts);
+      return SMASH.ball(ts);
+    }
+  };
+  var currentSockets = "audited";
   var GLASS = {
     id: "glass",
     title: "Glass scramble \u2192 net error",
@@ -426,20 +809,22 @@
     actors: GALLERY_T.map((g, i) => ({ id: g.who, who: g.who, near: i < 2, temperament: g.t, pos: still(g.x, g.y), strokes: [] })),
     ball: () => null
   };
-  var SCENARIOS = [SMASH, GLASS, GALLERY];
-  function buildWarp(sc, plan, mode, reduced) {
-    const stop = mode === "baseline" ? 0 : hitStopMs(sc.decisiveKind === "smash" ? "smash" : "forehand", { decisive: sc.decisiveKind === "smash" || sc.decisiveKind === "glass", reduced }) / 1e3;
+  var SCENARIOS = [SMASH, SMASH_AUTH, GLASS, GALLERY];
+  var TIER_STOP = { A: 0, B: 1, C: 1.4 };
+  function buildWarp(sc, plan, mode, reduced, tier) {
+    const stop = mode === "baseline" ? 0 : TIER_STOP[tier] * hitStopMs(sc.decisiveKind === "smash" ? "smash" : "forehand", { decisive: sc.decisiveKind === "smash" || sc.decisiveKind === "glass", reduced }) / 1e3;
     const dt = 1 / 240, table = [];
-    let ts = 0;
+    let ts = 0, freezeLeft = stop, froze = false;
     for (let r = 0; r < 14; r += dt) {
       table.push(ts);
       const sinceContact = ts - sc.contact;
-      if (mode !== "baseline" && sinceContact >= 0 && sinceContact < stop) {
-        ts += 0;
+      if (mode !== "baseline" && !froze && sinceContact >= 0) froze = true;
+      if (froze && freezeLeft > 0) {
+        freezeLeft -= dt;
+        continue;
       }
       const scale = mode === "baseline" ? 1 : timeScaleAt(plan, Math.max(0, sinceContact - stop));
-      const frozen = mode !== "baseline" && sinceContact >= 0 && table.filter((v) => Math.abs(v - sc.contact) < dt * 0.5).length * dt < stop;
-      if (!frozen) ts += dt * scale;
+      ts += dt * scale;
     }
     return (t) => table[Math.min(table.length - 1, Math.max(0, Math.round(t / dt)))];
   }
@@ -478,6 +863,15 @@
         frame = frameFor({ moving: true, stridePhase: ph });
       }
     }
+    if (a.authored && stroke && st !== void 0) {
+      const k = SMASH_KEYS.find((x) => st < x.until).key;
+      drawAuthored(ctx, k, p, scale, pose, o, ts, st > 0.46 && st < 0.58);
+      return;
+    }
+    if (a.authored && !stroke && !reacting) {
+      drawAuthored(ctx, { pack: "fs", id: "compactRecover" }, p, scale, pose, o, ts, false);
+      return;
+    }
     const img = sprite(a.who, frame);
     const w = img.width * scale, h = img.height * scale;
     ctx.save();
@@ -497,6 +891,52 @@
       const local = sinceContact - reactStart - plan2.delay;
       if (local > 0.1 && local < plan2.duration && plan2.emote) drawEmote(ctx, plan2.emote, p.x + w * 0.32, p.y - h - 4, local);
     }
+  }
+  var AUTH_H = 140;
+  function racketHeadOf(f, o, k, p, extraY) {
+    const hand = o.sockets === "audited" && f.handDetected ? f.handDetected : f.hand;
+    const hx = p.x + (hand[0] - f.foot[0]) * k, hy = p.y + extraY + (hand[1] - f.foot[1]) * k;
+    const L = 0.42 * AUTH_H, a = f.racketAngleRad;
+    return { x: hx + Math.sin(a) * L * 0.78, y: hy - Math.cos(a) * L * 0.78 };
+  }
+  function drawAuthored(ctx, key, p, scale, pose, o, ts, contact) {
+    const f = PACKS[key.pack].frames[key.id];
+    const img = authImgs.get(key.pack + f.file);
+    const k = AUTH_H * scale / 0.9 / f.h;
+    const lift = -(key.jump ?? 0) * scale;
+    ctx.save();
+    ctx.translate(p.x, p.y);
+    const air = Math.max(0, -lift) / 14;
+    ctx.fillStyle = "rgba(8,16,32,0.34)";
+    ctx.beginPath();
+    ctx.ellipse(0, 0, f.w * k * 0.34 * (1 - 0.2 * air), 4.5 * scale * (1 - 0.2 * air), 0, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.translate(pose.dx * scale, pose.dy * scale + lift);
+    ctx.rotate(pose.rot * 0.5);
+    ctx.scale(pose.scaleX, pose.scaleY);
+    ctx.imageSmoothingEnabled = true;
+    ctx.imageSmoothingQuality = "high";
+    const hand = o.sockets === "audited" && f.handDetected ? f.handDetected : f.hand;
+    const drawRacket = () => {
+      const L = 0.42 * AUTH_H * (scale / 0.9), rw = L * (50 / 84);
+      ctx.save();
+      ctx.translate((hand[0] - f.foot[0]) * k, (hand[1] - f.foot[1]) * k);
+      ctx.rotate(f.racketAngleRad);
+      ctx.drawImage(racketImg, -rw / 2, -L * 0.93, rw, L);
+      ctx.restore();
+    };
+    if (f.racketBehind) drawRacket();
+    ctx.drawImage(img, -f.foot[0] * k, -f.foot[1] * k, f.w * k, f.h * k);
+    if (!f.racketBehind) drawRacket();
+    if (o.showAnchors) {
+      ctx.strokeStyle = "#ff0";
+      ctx.strokeRect(-3, -3, 6, 6);
+      ctx.strokeStyle = "#0ff";
+      ctx.strokeRect((hand[0] - f.foot[0]) * k - 3, (hand[1] - f.foot[1]) * k - 3, 6, 6);
+    }
+    ctx.restore();
+    void ts;
+    void contact;
   }
   function drawEmote(ctx, e, x, y, t) {
     const glyph = { star: "\u2605", sweat: "\u{1F4A7}", spark: "\u2726", dots: "\u2026" }[e] ?? "";
@@ -534,19 +974,20 @@
     }
   }
   function render(canvas, scId, tReal, opts = {}) {
-    const o = { mode: "lab", reduced: false, seed: 1, debug: false, ...opts };
+    const o = { mode: "lab", reduced: false, seed: 1, debug: false, tier: "B", sockets: "audited", showAnchors: false, ...opts };
     const sc = SCENARIOS.find((s) => s.id === scId) ?? SCENARIOS[0];
+    currentSockets = o.sockets;
     const ctx = canvas.getContext("2d");
     canvas.width = W;
     canvas.height = H;
     const baseline = o.mode === "baseline";
-    const plan = planClosure(sc.ending, { matchPoint: sc.matchPoint, reduced: o.reduced, hitStopMs: baseline ? 0 : hitStopMs(sc.decisiveKind === "smash" ? "smash" : "forehand", { decisive: true, reduced: o.reduced }) });
-    const key = `${sc.id}|${o.mode}|${o.reduced}`;
-    if (!warps.has(key)) warps.set(key, buildWarp(sc, plan, o.mode, o.reduced));
+    const plan = planClosure(sc.ending, { matchPoint: sc.matchPoint, reduced: o.reduced, hitStopMs: baseline ? 0 : TIER_STOP[o.tier] * hitStopMs(sc.decisiveKind === "smash" ? "smash" : "forehand", { decisive: true, reduced: o.reduced }) });
+    const key = `${sc.id}|${o.mode}|${o.reduced}|${o.tier}`;
+    if (!warps.has(key)) warps.set(key, buildWarp(sc, plan, o.mode, o.reduced, o.tier));
     const gallery = sc.id === "reactions";
     const ts = gallery ? 0 : warps.get(key)(tReal);
     const since = ts - sc.contact;
-    const push = baseline || gallery ? 0 : cameraPushAt(plan, Math.max(0, since));
+    const push = baseline || gallery ? 0 : cameraPushAt(plan, Math.max(0, since)) * { A: 0, B: 0.6, C: 1.15 }[o.tier];
     const focus = sc.land ?? sc.net ?? { x: 300, y: 330 };
     ctx.save();
     const z = 1 + 0.12 * push;
@@ -635,13 +1076,37 @@
         ps = ps.concat(live);
       };
       const budget = { rallyCount: 0, sinceLast: 9 };
-      if (sc.decisiveKind === "smash") fire(selectEffect({ kind: "smash", decisive: true, reduced: o.reduced, budget }), sc.contact, 312, 478 - 118 - 3, 1);
-      if (sc.land) fire(selectEffect({ kind: "ordinary", decisive: true, reduced: o.reduced, budget: { rallyCount: 1, sinceLast: 0.5 } }), sc.land.t, sc.land.x, sc.land.y, 2);
-      if (sc.net && !o.reduced) fire("net_ripple", sc.net.t, sc.net.x, sc.net.t ? 366 : 366, 3);
-      if (sc.decisiveKind === "recovery") fire(selectEffect({ kind: "recovery", decisive: false, reduced: o.reduced, budget }), sc.contact, 262, 548 - 70, 4);
+      const effKind = (k, decisive = true) => o.tier === "A" ? null : selectEffect({ kind: k, decisive, reduced: o.reduced, budget });
+      if (sc.decisiveKind === "smash") {
+        const cb = sc.ball(sc.contact + 1e-4);
+        const cx = cb ? cb.x : 312, cy = cb ? cb.y - cb.z - 3 : 357;
+        fire(effKind("smash"), sc.contact, cx, cy, 1);
+      }
+      if (sc.land) fire(effKind("ordinary"), sc.land.t, sc.land.x, sc.land.y, 2);
+      if (sc.net && !o.reduced && o.tier !== "A") fire("net_ripple", sc.net.t, sc.net.x, sc.net.t ? 366 : 366, 3);
+      if (sc.decisiveKind === "recovery") fire(effKind("recovery", false), sc.contact, 262, 548 - 70, 4);
       drawParticles(ctx, ps);
+      if (o.tier === "C" && !o.reduced && sc.decisiveKind === "smash" && ts >= sc.contact && ts < sc.contact + 0.22) {
+        const cb = sc.ball(sc.contact + 1e-4);
+        const u = (ts - sc.contact) / 0.22;
+        const cx = cb.x, cy = cb.y - cb.z - 3;
+        const g = ctx.createRadialGradient(cx, cy, 0, cx, cy, 14 + 46 * u);
+        g.addColorStop(0, `rgba(255,244,200,${0.95 * (1 - u)})`);
+        g.addColorStop(0.4, `rgba(255,135,58,${0.5 * (1 - u)})`);
+        g.addColorStop(1, "rgba(255,135,58,0)");
+        ctx.fillStyle = g;
+        ctx.fillRect(cx - 70, cy - 70, 140, 140);
+      }
     }
     ctx.restore();
+    if (o.tier === "C" && !o.reduced && !gallery && since > -0.1 && since < 0.9) {
+      const a = Math.sin(Math.PI * Math.min(1, Math.max(0, (since + 0.1) / 1))) * 0.35;
+      const g = ctx.createRadialGradient(W / 2, H / 2, H * 0.3, W / 2, H / 2, H * 0.75);
+      g.addColorStop(0, "rgba(0,0,0,0)");
+      g.addColorStop(1, `rgba(6,12,28,${a})`);
+      ctx.fillStyle = g;
+      ctx.fillRect(0, 0, W, H);
+    }
     if (!gallery) {
       const when = baseline ? sc.contact : sc.contact + plan.scoreAt;
       const shown = ts >= when ? sc.score : ["0", "0"];
@@ -663,7 +1128,7 @@
     ctx.fillStyle = "#fff";
     ctx.font = "12px system-ui";
     ctx.textAlign = "left";
-    ctx.fillText(`${sc.title} \xB7 ${baseline ? "BASELINE (snap)" : "LAB"}${o.reduced ? " \xB7 reduced motion" : ""} \xB7 t=${tReal.toFixed(2)}s`, 8, H - 7);
+    ctx.fillText(`${sc.title} \xB7 ${baseline ? "BASELINE (snap)" : "LAB tier " + o.tier}${o.reduced ? " \xB7 reduced motion" : ""} \xB7 t=${tReal.toFixed(2)}s`, 8, H - 7);
     void mulberry32;
     void CONTACT_AT;
   }

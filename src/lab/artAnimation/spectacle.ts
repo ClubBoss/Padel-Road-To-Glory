@@ -84,3 +84,21 @@ export function stepParticles(ps: Particle[], dt: number): Particle[] {
   return out;
 }
 export const alphaOf = (p: Particle): number => (p.age < 0 ? 0 : Math.max(0, 1 - p.age / p.life));
+
+/**
+ * Effect-budget reconciliation (art-layer contract for PR79).
+ * 1. `selectEffect` rally cap (2) and 1.2 s cooldown apply to NON-decisive contacts only.
+ * 2. A decisive (point-ending) contact may ALWAYS play its one effect, but never more than one per point
+ *    and never under reduced motion.
+ * 3. "Signature" presentation (flash + vignette + camera emphasis) is rarer still: smash/match-point only,
+ *    <= SIGNATURE_PER_MATCH per match, >= SIGNATURE_COOLDOWN_S apart (match point exempt from the cooldown, not the cap).
+ */
+export const SIGNATURE_PER_MATCH = 3;
+export const SIGNATURE_COOLDOWN_S = 20;
+export type PresentationTier = 'restrained' | 'selective' | 'signature';
+export function presentationTier(c: {kind: SpectacleInput; decisive: boolean; matchPoint?: boolean; reduced?: boolean; signaturesUsed: number; sinceLastSignature: number}): PresentationTier {
+  if (c.reduced) return 'restrained';
+  const eligible = c.decisive && (c.kind === 'smash' || !!c.matchPoint);
+  if (eligible && c.signaturesUsed < SIGNATURE_PER_MATCH && (c.matchPoint || c.sinceLastSignature >= SIGNATURE_COOLDOWN_S)) return 'signature';
+  return c.decisive || c.kind !== 'ordinary' ? 'selective' : 'restrained';
+}

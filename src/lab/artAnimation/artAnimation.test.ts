@@ -1,7 +1,7 @@
 import {describe, expect, it} from 'vitest';
 import {
   CONTACT_AT, ballSettle, cameraPushAt, emit, frameFor, hitStopMs, pickLoserReaction, pickWinnerReaction, planClosure,
-  reactionPose, runCycle, selectEffect, stepParticles, strokePose, timeScaleAt, mulberry32, splitStep,
+  presentationTier, SIGNATURE_PER_MATCH, reactionPose, runCycle, selectEffect, stepParticles, strokePose, timeScaleAt, mulberry32, splitStep,
 } from './index';
 
 describe('stroke motion', () => {
@@ -116,5 +116,22 @@ describe('selective spectacle', () => {
     let ps = a; for (let i = 0; i < 100; i++) ps = stepParticles(ps, 0.02);
     expect(ps.length).toBe(0);
     expect(mulberry32(1)()).toBe(mulberry32(1)());
+  });
+});
+
+describe('presentation tiers (effect-budget reconciliation)', () => {
+  const base = {kind: 'smash' as const, decisive: true, signaturesUsed: 0, sinceLastSignature: 99};
+  it('signature only for decisive smash or match point', () => {
+    expect(presentationTier(base)).toBe('signature');
+    expect(presentationTier({...base, kind: 'glass'})).toBe('selective');
+    expect(presentationTier({...base, kind: 'glass', matchPoint: true})).toBe('signature');
+    expect(presentationTier({...base, decisive: false})).toBe('selective');
+    expect(presentationTier({...base, kind: 'ordinary', decisive: false})).toBe('restrained');
+  });
+  it('respects per-match cap, cooldown and reduced motion', () => {
+    expect(presentationTier({...base, signaturesUsed: SIGNATURE_PER_MATCH})).toBe('selective');
+    expect(presentationTier({...base, sinceLastSignature: 5})).toBe('selective');
+    expect(presentationTier({...base, sinceLastSignature: 5, matchPoint: true})).toBe('signature');
+    expect(presentationTier({...base, reduced: true})).toBe('restrained');
   });
 });
