@@ -1,7 +1,9 @@
 import { DEFAULT_HERO_EQUIPMENT, DEFAULT_PARTNER_EQUIPMENT, DEFAULT_RIVAL_EQUIPMENT } from '../integratedMatch/contract';
 import type { MatchRenderFrame } from '../integratedMatch/PadelMatchRenderer';
 import { resolveIdentityActionBank, type PadelSpritePack } from '../integratedMatch/spriteAtlas';
-import { type PracticePoint, type PracticeEvent } from './simulation';
+import { advanceBall } from './ball';
+import type { Locomotion } from './locomotion';
+import { type PracticePoint, type PracticeEvent, STEP } from './simulation';
 
 export type ContactEvent = Extract<PracticeEvent, { kind: 'surface' }>;
 
@@ -10,8 +12,22 @@ const NAMES = {
   ru: { alex: 'Алекс', mateo: 'Матео', mia: 'Мия', leo: 'Лео' },
 } as const;
 
+/** Where an unbounced ball will first touch the floor, so its landing can be read before it arrives. */
+export function predictLanding(point: PracticePoint): { x: number; z: number; ticks: number } | undefined {
+  if (point.ready || point.result || point.ball.bounced) return undefined;
+  const probe = { ...point.ball };
+  let landing: { x: number; z: number; ticks: number } | undefined;
+  for (let i = 1; i <= 150 && !landing; i += 1) {
+    if (advanceBall(probe, STEP, c => { if (c.surface === 'floor') landing ??= { x: c.x, z: c.z, ticks: i }; })) break;
+    if (probe.bounced && !landing) break;
+  }
+  return landing;
+}
+
 export function practiceFrame(point: PracticePoint, pointIndex: number, pack: PadelSpritePack,
-  contacts: readonly ContactEvent[], locale: keyof typeof NAMES): MatchRenderFrame {
+  contacts: readonly ContactEvent[], locale: keyof typeof NAMES,
+  loco: ReadonlyMap<string, Locomotion>, trail: ReadonlyArray<{ x: number; y: number; z: number }> = []): MatchRenderFrame {
+  const landing = predictLanding(point);
   const latest = point.events.at(-1);
   const strike = latest?.kind === 'stroke' && latest.tick === point.tick ? latest : undefined;
   const glass = contacts.filter(ev => ev.surface === 'glass' && point.tick - ev.tick < 23).at(-1);
@@ -29,8 +45,8 @@ export function practiceFrame(point: PracticePoint, pointIndex: number, pack: Pa
       const hero = actor.id === 'alex';
       const equipment = hero ? DEFAULT_HERO_EQUIPMENT :
         actor.team === 'near' ? DEFAULT_PARTNER_EQUIPMENT : DEFAULT_RIVAL_EQUIPMENT;
-      const moving = Math.hypot(actor.vx, actor.vz) > 0.35;
-      const action = actor.stroke?.action ?? (moving ? (actor.vx < 0 ? 'run_left' : 'run_right') : 'ready');
+      const motion = loco.get(actor.id)!;
+      const action = motion.action;
       let actionProgress = 0;
       if (actor.stroke) {
         const { start, impact, end } = actor.stroke;
@@ -43,8 +59,8 @@ export function practiceFrame(point: PracticePoint, pointIndex: number, pack: Pa
       return {
         id: actor.id, identity: actor.id, identitySupported: true, isHero: hero, displayName: NAMES[locale][actor.id],
         team: actor.team, handedness: 'right', position: { mode: 'world-3d', x: actor.x, z: actor.z, jumpY: 0 },
-        action, actionProgress, stridePhase: actor.stride * 4,
-        kinematics: { leanRad: actor.vx * 0.009, crouchPx: 0, isPlanted: !moving },
+        action, actionProgress, stridePhase: motion.stridePhase,
+        kinematics: { leanRad: motion.leanRad, crouchPx: 0, isPlanted: !motion.moving },
         equipment,
       };
     }),
@@ -53,10 +69,13 @@ export function practiceFrame(point: PracticePoint, pointIndex: number, pack: Pa
       visible: !point.ready,
       squash: 0,
       trailColor: '#fff3a6',
-      trail: [],
+      trail: trail.map(p => ({ mode: 'world-3d' as const, ...p })),
     },
-    floorBounces: contacts.filter(ev => ev.surface === 'floor' && point.tick - ev.tick < 24)
-      .map(ev => ({ x: ev.x, z: ev.z, progress: (point.tick - ev.tick) / 24, color: '#ffefac' })),
+    floorBounces: [
+      ...contacts.filter(ev => ev.surface === 'floor' && point.tick - ev.tick < 24)
+        .map(ev => ({ x: ev.x, z: ev.z, progress: (point.tick - ev.tick) / 24, color: '#ffefac' })),
+      ...(landing ? [{ x: landing.x, z: landing.z, progress: 0.3 + 0.2 * (1 - Math.min(1, landing.ticks / 90)), color: '#a1ead6' }] : []),
+    ],
     glass: glass?.wall ? {
       active: true, plane: glass.wall,
       position: { mode: 'world-3d', x: glass.x, y: glass.y, z: glass.z },

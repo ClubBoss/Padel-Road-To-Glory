@@ -8,7 +8,7 @@ const require = createRequire(resolve(process.env.PADEL_BROWSER_ROOT ?? '.', 'pa
 const { chromium } = require('playwright');
 const evidence = resolve(process.env.SMOKE_EVIDENCE_DIR ?? 'output/playwright/live-practice');
 const base = process.env.SMOKE_URL ?? 'http://127.0.0.1:4173';
-const url = new URL('/practice/live?proof=1', base).href;
+const url = new URL('/practice/live?proof=1&pace=1', base).href;
 const browser = await chromium.launch({ executablePath: process.env.PADEL_CHROMIUM });
 const report = { browser: browser.version(), points: {}, layouts: [], lifecycle: {} };
 await mkdir(evidence, { recursive: true });
@@ -21,7 +21,13 @@ const atTick = (page, min) => page.waitForFunction(tick => (
   JSON.parse(document.querySelector('[data-testid=live-practice-proof]')?.value || '{}').ticks >= tick
 ), min, { timeout: 8000 });
 const mode = (page, auth) => page.locator(`.live-practice-authority[data-mode="${auth}"]`).waitFor();
-const scenario = (page, id) => page.locator(`[data-scenario=${id}]`).click();
+const openMenu = async page => {
+  if (!await page.locator('.live-practice-menu').count()) await page.locator('.live-practice-tools button[aria-expanded]').click();
+};
+const scenario = async (page, id) => {
+  await openMenu(page);
+  await page.locator(`[data-scenario=${id}]`).click();
+};
 const screenshot = (page, name) => stage(page).screenshot({ path: resolve(evidence, name) });
 
 async function touch(page) {
@@ -242,7 +248,7 @@ try {
             viewport: innerWidth, scroll: document.documentElement.scrollWidth,
             court: document.querySelector('canvas').getBoundingClientRect().width,
             lang: document.documentElement.lang,
-            pauseBottom: document.querySelector('.live-practice-actions button').getBoundingClientRect().bottom,
+            pauseBottom: document.querySelector('.live-practice-tools button').getBoundingClientRect().bottom,
           }));
           assert.equal(sizes.viewport, width);
           assert.equal(sizes.lang, lang);
@@ -251,6 +257,7 @@ try {
           assert.ok(sizes.pauseBottom <= (width === 320 ? 568 : 852), JSON.stringify(sizes));
           report.layouts.push({ width, lang, scenario: id, court: sizes.court, pauseBottom: sizes.pauseBottom });
         }
+        await openMenu(page);
         await page.getByRole('button', { name: lang === 'ru' ? 'English' : 'Русский' }).click();
         await page.getByRole('heading', { name: lang === 'ru' ? 'Live padel practice' : 'Живая тренировка' }).waitFor();
         await page.getByRole('button', { name: lang === 'ru' ? 'Русский' : 'English' }).click();

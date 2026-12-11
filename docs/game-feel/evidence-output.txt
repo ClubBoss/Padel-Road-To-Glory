@@ -1,0 +1,19 @@
+## Locomotion: sprite-pose changes per athlete-second (auto rallies, 3 scenarios x 24 seeds)
+legacy 3.49/s (left<->right flips 1.01/s)
+tracked 1.64/s (left<->right flips 0.01/s)
+
+## Rally pace (simulation is unchanged; presentation pace multiplies wall-clock time)
+pace 1.00x: mean point 18.5 s on screen, 1.29 strokes/s
+pace 0.85x: mean point 21.8 s on screen, 1.10 strokes/s
+pace 0.75x: mean point 24.7 s on screen, 0.97 strokes/s
+
+## Tactical styles: win % of row style vs column style (sides averaged, 3 scenarios x 80 seeds) and mean point length
+balanced   bala 50% / 19s | atta 44% / 21s | defe 39% / 16s
+attacking  bala 56% / 21s | atta 50% / 26s | defe 59% / 16s
+defensive  bala 61% / 16s | atta 41% / 16s | defe 50% / 11s
+
+## Positive agency: Alex-only manual policy vs competent Auto from identical start states (balanced vs balanced, 300 seeds)
+Auto                                       reach 51% | glass 62% | coverage 56%
+Hold the back, shadow the ball side        reach 73% | glass 82% | coverage 70%
+Rush the net after hitting                 reach 32% | glass 22% | coverage 32%
+Walk away from the ball (poor decision)    reach 0% | glass 0% | coverage 48%

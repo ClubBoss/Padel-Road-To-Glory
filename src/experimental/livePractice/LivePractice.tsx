@@ -1,11 +1,13 @@
 import { useEffect, useRef, useState } from 'react';
-import { ArrowLeft, Pause, Play, RotateCcw } from 'lucide-react';
+import { ArrowLeft, Pause, Play, RotateCcw, Settings, X } from 'lucide-react';
 import { PadelMatchRenderer } from '../integratedMatch/PadelMatchRenderer';
+import type { StageRect } from '../integratedMatch/courtProjection';
 import { computeCourtStageRect } from '../integratedMatch/courtProjection';
 import { loadPadelSpritePack, type PadelSpritePack } from '../integratedMatch/spriteAtlas';
 import { CourtJoystick } from './joystick';
+import { LocomotionTracker, resolveAll } from './locomotion';
 import { practiceFrame, type ContactEvent } from './practiceFrame';
-import { PracticePoint, replayPoint, SCENARIOS, STEP, type Authority, type Scenario } from './simulation';
+import { PracticePoint, replayPoint, SCENARIOS, STEP, STYLES, type Authority, type Scenario, type Style, type Styles } from './simulation';
 import type { Finish, PointResult } from './ball';
 import './livePractice.css';
 
@@ -18,7 +20,10 @@ const copy = {
     near: 'Alex / Mateo', far: 'Mia / Leo', auto: 'Auto', manual: 'You move Alex',
     ready: 'Get ready', loading: 'Loading court…', paused: 'Paused',
     controls: 'Drag on the court to move Alex. Release to hand movement back to AI. Strokes are automatic.',
-    playAgain: 'Play again', pause: 'Pause', resume: 'Resume', restart: 'Restart',
+    menu: 'Menu', close: 'Close', pace: 'Pace', paceNames: { '1': 'Fast 1.0×', '0.85': 'Steady 0.85×', '0.75': 'Calm 0.75×' },
+    styleTitle: 'Tactics', styleNear: 'Alex & Mateo', styleFar: 'Mia & Leo',
+    styleNames: { balanced: 'Balanced', attacking: 'Net Pressure', defensive: 'Patient Defense' },
+    youMove: 'Drag to move', playAgain: 'Play again', pause: 'Pause', resume: 'Resume', restart: 'Restart',
     error: 'The court couldn’t load.', reload: 'Reload',
     arena: 'Live practice court', nearWin: 'Alex & Mateo win the point', farWin: 'Mia & Leo win the point',
     floor: 'First bounce', rearGlass: 'Rear glass', recovery: 'Returned off glass',
@@ -41,7 +46,10 @@ const copy = {
     near: 'Алекс / Матео', far: 'Мия / Лео', auto: 'Авто', manual: 'Вы управляете Алексом',
     ready: 'Приготовьтесь', loading: 'Загрузка корта…', paused: 'Пауза',
     controls: 'Ведите пальцем по корту, чтобы двигать Алекса. Отпустите, и управление вернётся ИИ. Удары автоматические.',
-    playAgain: 'Сыграть снова', pause: 'Пауза', resume: 'Продолжить', restart: 'Начать заново',
+    menu: 'Меню', close: 'Закрыть', pace: 'Темп', paceNames: { '1': 'Быстрый 1.0×', '0.85': 'Ровный 0.85×', '0.75': 'Спокойный 0.75×' },
+    styleTitle: 'Тактика', styleNear: 'Алекс и Матео', styleFar: 'Мия и Лео',
+    styleNames: { balanced: 'Сбалансированная', attacking: 'Давление у сетки', defensive: 'Терпеливая защита' },
+    youMove: 'Ведите пальцем', playAgain: 'Сыграть снова', pause: 'Пауза', resume: 'Продолжить', restart: 'Начать заново',
     error: 'Не удалось загрузить корт.', reload: 'Перезагрузить',
     arena: 'Корт для тренировки', nearWin: 'Алекс и Матео выиграли очко', farWin: 'Мия и Лео выиграли очко',
     floor: 'Первый отскок', rearGlass: 'Заднее стекло', recovery: 'Возврат от стекла',
@@ -77,6 +85,25 @@ interface Controls {
 }
 
 const INITIAL_HUD: PracticeHud = { scenario: 'reach', phase: 'loading', authority: 'auto', near: 0, far: 0 };
+const PACES = ['1', '0.85', '0.75'] as const;
+const DEFAULT_PACE = 0.85;
+const params = () => new URLSearchParams(location.search);
+const getPace = () => {
+  const raw = Number(params().get('pace'));
+  return raw >= 0.5 && raw <= 1.25 ? raw : DEFAULT_PACE;
+};
+const getStyle = (key: string): Style => {
+  const raw = params().get(key);
+  return (STYLES as readonly string[]).includes(raw ?? '') ? raw as Style : 'balanced';
+};
+/** Court-first fixed framing: the accepted C+ stage, scaled just enough to reclaim empty margins without cropping any court line. */
+export const COURT_FIRST_SCALE = 1.07;
+export function courtFirstStage(width: number, height: number, base: StageRect): StageRect {
+  if (base.x > 0.5) return base; // height-limited (wide) viewports keep the unscaled stage
+  const w = base.width * COURT_FIRST_SCALE;
+  const h = base.height * COURT_FIRST_SCALE;
+  return { x: (width - w) / 2, y: (height - h) / 2, width: w, height: h };
+}
 const getLocale = (): Locale => new URLSearchParams(location.search).get('lang') === 'ru' ? 'ru' : 'en';
 
 export function LivePractice() {
@@ -89,6 +116,13 @@ export function LivePractice() {
   const proof = useRef<HTMLOutputElement>(null);
   const isProof = new URLSearchParams(location.search).get('proof') === '1';
   const rendererLocale = useRef(locale);
+  const [menuOpen, setMenuOpen] = useState(false);
+  const [pace, setPace] = useState(getPace);
+  const [styles, setStyles] = useState<Styles>(() => ({ near: getStyle('near'), far: getStyle('far') }));
+  const paceRef = useRef(pace);
+  const stylesRef = useRef(styles);
+  useEffect(() => { paceRef.current = pace; }, [pace]);
+  useEffect(() => { stylesRef.current = styles; }, [styles]);
   const t = copy[locale];
 
   useEffect(() => {
@@ -110,7 +144,8 @@ export function LivePractice() {
     const renderer = new PadelMatchRenderer();
     const reduced = matchMedia('(prefers-reduced-motion: reduce)');
     let pack: PadelSpritePack | null = null;
-    let point = new PracticePoint('reach');
+    const tracker = new LocomotionTracker();
+    let point = new PracticePoint('reach', undefined, stylesRef.current);
     let display = INITIAL_HUD;
     let contacts: ContactEvent[] = [];
     let eventIndex = 0;
@@ -154,7 +189,8 @@ export function LivePractice() {
         if (!pack) return;
         const same = scenario === display.scenario;
         joystick.release();
-        point = new PracticePoint(scenario);
+        point = new PracticePoint(scenario, undefined, stylesRef.current);
+        tracker.reset();
         contacts = [];
         eventIndex = 0;
         auditTick = -1;
@@ -180,7 +216,7 @@ export function LivePractice() {
       const elapsed = lastTime === null ? 0 : Math.min(0.1, (now - lastTime) / 1000);
       lastTime = now;
       if (display.phase === 'ready' || display.phase === 'live') {
-        accumulator += elapsed;
+        accumulator += elapsed * paceRef.current;
         while (accumulator >= STEP && !point.result) {
           point.step(joystick.sample());
           accumulator -= STEP;
@@ -210,8 +246,9 @@ export function LivePractice() {
         && lastFrame.locale === locale && lastFrame.reducedMotion === reducedMotion) return;
       lastFrame = { point, tick: point.tick, locale, reducedMotion };
       ctx!.setTransform(dpr, 0, 0, dpr, 0, 0);
-      const frame = practiceFrame(point, display.near + display.far - Number(Boolean(point.result)), pack, contacts, locale);
-      renderer.render(ctx!, frame, pack, width, height, computeCourtStageRect(width, height, 'Cplus'), {
+      const frame = practiceFrame(point, display.near + display.far - Number(Boolean(point.result)), pack, contacts, locale,
+        resolveAll(tracker, point), tracker.ballTrail(point));
+      renderer.render(ctx!, frame, pack, width, height, courtFirstStage(width, height, computeCourtStageRect(width, height, 'Cplus')), {
         locale, reducedMotion, showContactOverlay: false, elapsedSec: point.tick * STEP,
       });
       if (audit && auditTick !== point.tick) {
@@ -248,62 +285,78 @@ export function LivePractice() {
   }, []);
 
   const available = hud.phase !== 'loading' && hud.phase !== 'error';
+  const live = hud.phase === 'live' || hud.phase === 'ready';
+  const restart = (scenario: Scenario) => { setMenuOpen(false); controls.current?.start(scenario); };
   return (
-    <main className="live-practice" lang={locale} data-phase={hud.phase}>
-      <header className="live-practice-top">
-        <a href={locale === 'ru' ? '/?lang=ru' : '/'}><ArrowLeft size={15} aria-hidden="true" />{t.back}</a>
-        <div className="live-practice-language" aria-label={locale === 'en' ? 'Language' : 'Язык'}>
-          <button type="button" lang="en" aria-label="English" aria-pressed={locale === 'en'} onClick={() => setLocale('en')}>EN</button>
-          <button type="button" lang="ru" aria-label="Русский" aria-pressed={locale === 'ru'} onClick={() => setLocale('ru')}>RU</button>
-        </div>
-      </header>
-      <h1>{t.title}</h1>
-      <div className="live-practice-scenarios" role="group" aria-label={t.choose}>
-        {SCENARIOS.map(id => (
-          <button key={id} type="button" data-scenario={id} aria-pressed={id === hud.scenario}
-            disabled={!available} onClick={() => { if (id !== hud.scenario) controls.current?.start(id); }}>
-            {t.scenarios[id][0]}
-          </button>
-        ))}
-      </div>
-      <p className="live-practice-goal">{t.scenarios[hud.scenario][1]}</p>
-      <section className="live-practice-board" aria-label={t.arena}>
-        <div className="live-practice-score">
-          <div><span>{t.near}</span><b>{hud.near}</b></div>
-          <div data-mode={hud.authority} className="live-practice-authority">
-            <i aria-hidden="true" />{hud.authority === 'auto' ? t.auto : t.manual}
+    <main className="live-practice" lang={locale} data-phase={hud.phase} data-menu={menuOpen}>
+      <div className="live-practice-court" data-testid="live-practice-court" ref={surface} aria-label={t.arena}>
+        <canvas ref={canvas} aria-hidden="true" />
+        <div className="live-practice-stick" ref={stick} hidden aria-hidden="true" />
+        <header className="live-practice-top">
+          <a href={locale === 'ru' ? '/?lang=ru' : '/'} aria-label={t.back}><ArrowLeft size={18} aria-hidden="true" /></a>
+          <div className="live-practice-score" role="status" aria-label={`${t.near} ${hud.near}, ${t.far} ${hud.far}`}>
+            <span>{hud.near}</span><i aria-hidden="true">–</i><span>{hud.far}</span>
+            <div data-mode={hud.authority} className="live-practice-authority" aria-label={hud.authority === 'auto' ? t.auto : t.manual}>
+              <i aria-hidden="true" />{hud.authority === 'auto' ? '' : t.manual}
+            </div>
           </div>
-          <div><b>{hud.far}</b><span>{t.far}</span></div>
-        </div>
-        <div className="live-practice-court" data-testid="live-practice-court" ref={surface}>
-          <canvas ref={canvas} aria-hidden="true" />
-          <div className="live-practice-stick" ref={stick} hidden aria-hidden="true" />
-          {hud.phase === 'loading' && <span className="live-practice-float" role="status">{t.loading}</span>}
-          {hud.phase === 'ready' && <span className="live-practice-float">{t.ready}</span>}
-          {hud.phase === 'paused' && <button type="button" className="live-practice-float live-practice-float-button"
-            onClick={() => controls.current?.togglePause()}><Play size={15} aria-hidden="true" />{t.resume}</button>}
-          {hud.phase === 'error' && <button type="button" className="live-practice-float live-practice-float-button"
-            onClick={() => location.reload()}>{t.reload}</button>}
-          {hud.cue && hud.phase === 'live' && <span className="live-practice-cue">{t[hud.cue]}</span>}
-        </div>
-      </section>
-      <div className="live-practice-actions">
-        {hud.phase === 'ended'
-          ? <button type="button" onClick={() => controls.current?.start(hud.scenario)}><RotateCcw size={16} aria-hidden="true" />{t.playAgain}</button>
-          : <button type="button" disabled={!available} onClick={() => controls.current?.togglePause()}>
-            {hud.phase === 'paused' ? <Play size={16} aria-hidden="true" /> : <Pause size={16} aria-hidden="true" />}
-            {hud.phase === 'paused' ? t.resume : t.pause}
-          </button>}
-        {hud.phase !== 'ended' && <button type="button" disabled={!available} onClick={() => controls.current?.start(hud.scenario)}>
-          <RotateCcw size={15} aria-hidden="true" />{t.restart}
-        </button>}
-      </div>
-      {hud.result
-        ? <div className="live-practice-result" role="status">
+          <div className="live-practice-tools">
+            <button type="button" disabled={!available || hud.phase === 'ended'} aria-label={hud.phase === 'paused' ? t.resume : t.pause}
+              onClick={() => controls.current?.togglePause()}>
+              {hud.phase === 'paused' ? <Play size={17} aria-hidden="true" /> : <Pause size={17} aria-hidden="true" />}
+            </button>
+            <button type="button" aria-label={t.menu} aria-expanded={menuOpen} onClick={() => { if (!menuOpen && live) controls.current?.togglePause(); setMenuOpen(o => !o); }}>
+              <Settings size={17} aria-hidden="true" />
+            </button>
+          </div>
+        </header>
+        {hud.phase === 'loading' && <span className="live-practice-float" role="status">{t.loading}</span>}
+        {hud.phase === 'ready' && <span className="live-practice-float live-practice-hint">{t.youMove}</span>}
+        {hud.phase === 'paused' && !menuOpen && <button type="button" className="live-practice-float live-practice-float-button"
+          onClick={() => controls.current?.togglePause()}><Play size={15} aria-hidden="true" />{t.resume}</button>}
+        {hud.phase === 'error' && <button type="button" className="live-practice-float live-practice-float-button"
+          onClick={() => location.reload()}>{t.reload}</button>}
+        {hud.cue && hud.phase === 'live' && <span className="live-practice-cue">{t[hud.cue]}</span>}
+        {hud.result && <div className="live-practice-result" role="status">
           <strong>{hud.result.winner === 'near' ? t.nearWin : t.farWin}</strong>
           <span>{t.finish[hud.result.reason]}</span>
+          <button type="button" onClick={() => controls.current?.start(hud.scenario)}><RotateCcw size={16} aria-hidden="true" />{t.playAgain}</button>
+        </div>}
+        {hud.phase === 'error' && <p className="live-practice-help">{t.error}</p>}
+      </div>
+      {menuOpen && <aside className="live-practice-menu" aria-label={t.menu}>
+        <div className="live-practice-menu-head">
+          <h1>{t.title}</h1>
+          <button type="button" aria-label={t.close} onClick={() => setMenuOpen(false)}><X size={18} aria-hidden="true" /></button>
         </div>
-        : <p className="live-practice-help">{hud.phase === 'error' ? t.error : t.controls}</p>}
+        <div className="live-practice-scenarios" role="group" aria-label={t.choose}>
+          {SCENARIOS.map(id => (
+            <button key={id} type="button" data-scenario={id} aria-pressed={id === hud.scenario}
+              disabled={!available} onClick={() => { if (id !== hud.scenario) restart(id); }}>
+              {t.scenarios[id][0]}
+            </button>
+          ))}
+        </div>
+        <p className="live-practice-goal">{t.scenarios[hud.scenario][1]}</p>
+        <p className="live-practice-help">{t.controls}</p>
+        <fieldset><legend>{t.pace}</legend>
+          {PACES.map(p => <button key={p} type="button" aria-pressed={Number(p) === pace} onClick={() => setPace(Number(p))}>{t.paceNames[p]}</button>)}
+        </fieldset>
+        {(['near', 'far'] as const).map(team => (
+          <fieldset key={team}><legend>{t.styleTitle} · {team === 'near' ? t.styleNear : t.styleFar}</legend>
+            {STYLES.map(st => <button key={st} type="button" data-style={`${team}-${st}`} aria-pressed={styles[team] === st}
+              onClick={() => setStyles(prev => ({ ...prev, [team]: st }))}>{t.styleNames[st]}</button>)}
+          </fieldset>
+        ))}
+        <div className="live-practice-menu-foot">
+          <button type="button" disabled={!available} onClick={() => restart(hud.scenario)}><RotateCcw size={15} aria-hidden="true" />{t.restart}</button>
+          <div className="live-practice-language" aria-label={locale === 'en' ? 'Language' : 'Язык'}>
+            <button type="button" lang="en" aria-label="English" aria-pressed={locale === 'en'} onClick={() => setLocale('en')}>EN</button>
+            <button type="button" lang="ru" aria-label="Русский" aria-pressed={locale === 'ru'} onClick={() => setLocale('ru')}>RU</button>
+          </div>
+          <button type="button" onClick={() => { setMenuOpen(false); if (hud.phase === 'paused') controls.current?.togglePause(); }}><Play size={15} aria-hidden="true" />{t.resume}</button>
+        </div>
+      </aside>}
       {isProof && <output hidden ref={proof} data-testid="live-practice-proof" />}
     </main>
   );

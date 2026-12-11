@@ -22,6 +22,7 @@ export class CourtJoystick {
 
   private down = (event: PointerEvent) => {
     if (this.pointer || !this.enabled() || event.button !== 0 || !event.isPrimary) return;
+    if ((event.target as Element | null)?.closest?.('button, a')) return;
     this.court.setPointerCapture(event.pointerId);
     this.pointer = { id: event.pointerId, began: event.timeStamp, x: event.clientX, y: event.clientY, dragged: false };
     const rect = this.court.getBoundingClientRect();

@@ -6,6 +6,33 @@ export const RULES_VERSION = 1;
 export const DEFAULT_SEED = 16;
 export const SCENARIOS = ['reach', 'glass', 'coverage'] as const;
 export type Scenario = typeof SCENARIOS[number];
+/** Tactical identities reuse the career taxonomy: Balanced, Net Pressure (attacking) and Patient Defense (defensive). */
+export const STYLES = ['balanced', 'attacking', 'defensive'] as const;
+export type Style = typeof STYLES[number];
+export type Styles = Record<Team, Style>;
+interface StyleProfile {
+  /** Resting depth behind the net (m) when the ball is low / high. */
+  restLow: number; restHigh: number;
+  /** Net occupation: a ball struck from closer than this is treated as an attacking chance. */
+  attackDepth: number;
+  /** Willingness to attack a ball above this height. */
+  attackHeight: number;
+  /** Flat drive arc when attacking / defending; lower = flatter and riskier. */
+  attackArc: number; safeArc: number;
+  /** Aim scatter multiplier: risk tolerance. */
+  risk: number;
+  /** Depth (m) beyond which a low ball is lobbed; defenders lob earlier. */
+  lobDepth: number;
+  /** Whether attacking shots may target the short corners. */
+  shortCorners: boolean;
+  /** Partner coverage: how far the cover player sits off the chaser, in meters of lateral width. */
+  coverWidth: number;
+}
+export const STYLE_PROFILES: Record<Style, StyleProfile> = {
+  balanced: { restLow: 4.6, restHigh: 6.5, attackDepth: 4.75, attackHeight: 1.05, attackArc: 0.57, safeArc: 0.86, risk: 1, lobDepth: 7.4, shortCorners: true, coverWidth: 2.35 },
+  attacking: { restLow: 4.0, restHigh: 5.6, attackDepth: 5.4, attackHeight: 0.95, attackArc: 0.62, safeArc: 0.86, risk: 0.9, lobDepth: 8.6, shortCorners: false, coverWidth: 2.1 },
+  defensive: { restLow: 5.2, restHigh: 6.9, attackDepth: 4.75, attackHeight: 1.05, attackArc: 0.57, safeArc: 0.95, risk: 1.3, lobDepth: 6.4, shortCorners: true, coverWidth: 2.5 },
+};
 export type ActorId = 'alex' | 'mateo' | 'mia' | 'leo';
 
 export interface Direction { x: number; z: number }
@@ -101,12 +128,12 @@ function playable(ball: Ball, team: Team): boolean {
     && Math.abs(ball.z) >= MIN_Z && ball.y >= MIN_HEIGHT && ball.y <= MAX_HEIGHT;
 }
 
-function chooseStroke(actor: Athlete, ball: Ball): AthleteActionKind {
+function chooseStroke(actor: Athlete, ball: Ball, lobDepth: number): AthleteActionKind {
   const right = (ball.x - actor.x) * sideSign(actor.team) < 0;
   if (ball.offGlass) return right ? 'glass_recover_fh' : 'glass_recover_bh';
   if (ball.y > 1.65) return 'bandeja';
   if (!ball.bounced && Math.abs(actor.z) < 4) return right ? 'volley_fh' : 'volley_bh';
-  if (Math.abs(actor.z) > 7.4 && ball.y < 0.76) return 'lob';
+  if (Math.abs(actor.z) > lobDepth && ball.y < 0.76) return 'lob';
   return right ? 'forehand' : 'backhand';
 }
 
@@ -148,11 +175,11 @@ function findIntercept(ball: Ball, pair: Athlete[]): Intercept | undefined {
   return beforeGlass ?? nearest;
 }
 
-function coverageTarget(cover: Athlete, partner: Athlete, chase: Direction): Direction {
+function coverageTarget(cover: Athlete, partner: Athlete, chase: Direction, width: number): Direction {
   const openSide = chase.x < -0.7 ? 1 : chase.x > 0.7 ? -1 : cover.lane;
   // The covering player responds to both the intercept and their partner's actual displacement.
   const offset = clamp(-partner.x * 0.28, -0.85, 0.85);
-  return bounds(cover.team, { x: openSide * 2.35 + offset,
+  return bounds(cover.team, { x: openSide * width + offset,
     z: sideSign(cover.team) * clamp(Math.abs(chase.z) - 1.6, 3.3, 7.5) });
 }
 
@@ -171,7 +198,7 @@ export class PracticePoint {
   private coverage: { chaser: ActorId; target: Direction } | undefined;
   private lastHit = -60;
 
-  constructor(readonly scenario: Scenario, readonly seed = DEFAULT_SEED) {
+  constructor(readonly scenario: Scenario, readonly seed = DEFAULT_SEED, readonly styles: Styles = { near: 'balanced', far: 'balanced' }) {
     const start = SCENARIO_START[scenario];
     this.ball = { ...start.ball, hitter: 'far', bounced: false, offGlass: false };
     this.athletes = [
@@ -213,7 +240,7 @@ export class PracticePoint {
     const chaser = plan?.chaser ?? pair[0];
     const cover = pair.find(a => a !== chaser)!;
     const chaseTarget = plan ? stance(receiving, plan.ball) : chaser;
-    const coverTarget = coverageTarget(cover, chaser, chaseTarget);
+    const coverTarget = coverageTarget(cover, chaser, chaseTarget, STYLE_PROFILES[this.styles[receiving]].coverWidth);
     if (plan && (!this.coverage || this.coverage.chaser !== chaser.id || distance(this.coverage.target, coverTarget) >= 0.35)) {
       this.events.push({ kind: 'coverage', tick: this.tick, chaser: chaser.id, cover: cover.id, target: coverTarget });
       this.coverage = { chaser: chaser.id, target: coverTarget };
@@ -221,9 +248,10 @@ export class PracticePoint {
 
     for (const actor of this.athletes) {
       if (actor.stroke && this.tick >= actor.stroke.end) actor.stroke = null;
+      const profile = STYLE_PROFILES[this.styles[actor.team]];
       const target = plan && actor === chaser ? chaseTarget : plan && actor === cover ? coverTarget : {
         x: actor.lane * 2.25 + this.ball.x * 0.16,
-        z: sideSign(actor.team) * (this.ball.y > 2.6 ? 6.5 : 4.6),
+        z: sideSign(actor.team) * (this.ball.y > 2.6 ? profile.restHigh : profile.restLow),
       };
       actor.intent = actor === alex && input ? input : arrive(actor, target);
       moveAthlete(actor, actor.intent, this.ball);
@@ -257,7 +285,7 @@ export class PracticePoint {
     if (advanceBall(probe, STEP * WINDUP) || !playable(probe, receiving)) return;
     const striker = pair.filter(a => !a.stroke)
       .map(actor => {
-        const stroke = { action: chooseStroke(actor, probe), start: this.tick,
+        const stroke = { action: chooseStroke(actor, probe, STYLE_PROFILES[this.styles[actor.team]].lobDepth), start: this.tick,
           impact: this.tick + WINDUP, end: this.tick + WINDUP + FOLLOW_THROUGH, madeContact: false };
         const projected = { ...actor, stroke };
         for (let i = 0; i < WINDUP; i += 1) moveAthlete(projected, actor.intent, probe);
@@ -278,38 +306,39 @@ export class PracticePoint {
   private hit(actor: Athlete, stroke: Stroke): void {
     const rivals = this.athletes.filter(a => a.team !== actor.team);
     const offGlass = this.ball.offGlass;
-    const attacking = this.ball.y > 1.05 || Math.abs(actor.z) < 4.75;
+    const profile = STYLE_PROFILES[this.styles[actor.team]];
+    const attacking = this.ball.y > profile.attackHeight || Math.abs(actor.z) < profile.attackDepth;
     const loft = stroke.action === 'lob' || offGlass;
     const depth = -sideSign(actor.team);
     const corners = [
       { x: -4.18, z: depth * 8.72 }, { x: 4.18, z: depth * 8.72 },
       { x: -4.15, z: depth * 3.7 }, { x: 4.15, z: depth * 3.7 },
     ];
-    const targets = loft || !attacking ? corners.slice(0, 2) : corners;
+    const targets = loft || !attacking || !profile.shortCorners ? corners.slice(0, 2) : corners;
     const openness = (target: Direction) => Math.min(...rivals.map(rival => distance(rival, target)));
     const open = targets.reduce((best, target) => openness(target) > openness(best) ? target : best);
     // Aiming scatter increases on stretched contacts and fast incoming balls.
     // The shot still travels through the real net, floor and wall checks.
     const stretch = distance(actor, this.ball) / REACH;
     const pace = Math.hypot(this.ball.vx, this.ball.vz);
-    const spread = (loft ? 0.62 : 0.8) + 1.55 * stretch ** 2 + 0.021 * pace;
+    const spread = ((loft ? 0.62 : 0.8) + 1.55 * stretch ** 2 + 0.021 * pace) * profile.risk;
     const targetX = open.x + (this.random() - 0.5) * spread;
     const targetZ = open.z + depth * (this.random() - 0.5) * 1.2;
-    driveTo(this.ball, targetX, targetZ, loft ? 1.52 : attacking ? 0.57 : 0.86, actor.team);
+    driveTo(this.ball, targetX, targetZ, loft ? 1.52 : attacking ? profile.attackArc : profile.safeArc, actor.team);
     this.lastHit = this.tick;
     this.plan = undefined;
     this.coverage = undefined;
   }
 
   replayData() {
-    return { version: RULES_VERSION, scenario: this.scenario, seed: this.seed, ticks: this.tick,
+    return { version: RULES_VERSION, scenario: this.scenario, seed: this.seed, styles: this.styles, ticks: this.tick,
       inputs: this.inputs, events: this.events };
   }
 }
 
-export function replayPoint(record: Pick<ReturnType<PracticePoint['replayData']>, 'version' | 'scenario' | 'seed' | 'ticks' | 'inputs'>) {
+export function replayPoint(record: Pick<ReturnType<PracticePoint['replayData']>, 'version' | 'scenario' | 'seed' | 'ticks' | 'inputs'> & { styles?: Styles }) {
   if (record.version !== RULES_VERSION) throw new Error('Unsupported practice replay version');
-  const point = new PracticePoint(record.scenario, record.seed);
+  const point = new PracticePoint(record.scenario, record.seed, record.styles);
   let index = 0;
   let move: Direction | null = null;
   for (let tick = 1; tick <= record.ticks && !point.result; tick += 1) {
