@@ -1,0 +1,77 @@
+import type { Direction } from './simulation';
+
+const DEAD_ZONE = 8;
+const MAX_THROW = 48;
+
+/** Pointer ownership is scoped to the court. The simulation samples intent at its own clock. */
+export class CourtJoystick {
+  private intent: Direction | null = null;
+  private sampledManual = false;
+  private releasePending = false;
+  private pointer: { id: number; began: number; x: number; y: number; dragged: boolean } | null = null;
+  private readonly listeners = new AbortController();
+
+  constructor(private readonly court: HTMLElement, private readonly stick: HTMLElement, private readonly enabled: () => boolean) {
+    const options = { signal: this.listeners.signal };
+    court.addEventListener('pointerdown', this.down, options);
+    court.addEventListener('pointermove', this.move, options);
+    court.addEventListener('pointerup', this.end, options);
+    court.addEventListener('pointercancel', this.end, options);
+    court.addEventListener('lostpointercapture', this.end, options);
+  }
+
+  private down = (event: PointerEvent) => {
+    if (this.pointer || !this.enabled() || event.button !== 0 || !event.isPrimary) return;
+    this.court.setPointerCapture(event.pointerId);
+    this.pointer = { id: event.pointerId, began: event.timeStamp, x: event.clientX, y: event.clientY, dragged: false };
+    const rect = this.court.getBoundingClientRect();
+    this.stick.style.left = `${Math.max(36, Math.min(rect.width - 36, event.clientX - rect.left))}px`;
+    this.stick.style.top = `${Math.max(36, Math.min(rect.height - 36, event.clientY - rect.top))}px`;
+    this.stick.hidden = false;
+  };
+
+  private move = (event: PointerEvent) => {
+    const pointer = this.pointer;
+    if (!pointer || pointer.id !== event.pointerId || event.timeStamp < pointer.began) return;
+    const x = event.clientX - pointer.x;
+    const z = event.clientY - pointer.y;
+    const length = Math.hypot(x, z);
+    pointer.dragged ||= length >= DEAD_ZONE;
+    if (!pointer.dragged) return;
+    // An intentional drag owns movement until release. Returning to center commands braking.
+    const power = Math.min(1, Math.max(0, (length - DEAD_ZONE) / (MAX_THROW - DEAD_ZONE)));
+    const scale = power / Math.max(1, length);
+    this.intent = { x: x * scale, z: z * scale };
+    this.stick.style.setProperty('--stick-x', `${this.intent.x * 23}px`);
+    this.stick.style.setProperty('--stick-y', `${this.intent.z * 23}px`);
+  };
+
+  private end = (event: PointerEvent) => {
+    if (this.pointer?.id !== event.pointerId || event.timeStamp < this.pointer.began) return;
+    if (event.type === 'lostpointercapture' && this.court.hasPointerCapture(event.pointerId)) return;
+    this.release();
+  };
+
+  sample(): Direction | null {
+    const intent = this.releasePending ? null : this.intent;
+    this.releasePending = false;
+    this.sampledManual = intent !== null;
+    return intent;
+  }
+
+  release(): void {
+    const pointer = this.pointer;
+    this.pointer = null;
+    this.intent = null;
+    this.releasePending ||= this.sampledManual;
+    if (pointer && this.court.hasPointerCapture(pointer.id)) this.court.releasePointerCapture(pointer.id);
+    this.stick.hidden = true;
+    this.stick.style.removeProperty('--stick-x');
+    this.stick.style.removeProperty('--stick-y');
+  }
+
+  destroy(): void {
+    this.release();
+    this.listeners.abort();
+  }
+}

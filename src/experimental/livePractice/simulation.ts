@@ -1,0 +1,320 @@
+import type { AthleteActionKind } from '../integratedMatch/contract';
+import { advanceBall, driveTo, otherTeam, sideOf, type Ball, type Contact, type PointResult, type Team } from './ball';
+
+export const STEP = 1 / 60;
+export const RULES_VERSION = 1;
+export const DEFAULT_SEED = 16;
+export const SCENARIOS = ['reach', 'glass', 'coverage'] as const;
+export type Scenario = typeof SCENARIOS[number];
+export type ActorId = 'alex' | 'mateo' | 'mia' | 'leo';
+
+export interface Direction { x: number; z: number }
+export type Authority = 'auto' | 'manual';
+export interface TickInput { tick: number; move: Direction | null }
+type Stroke = {
+  readonly action: AthleteActionKind;
+  readonly start: number;
+  readonly impact: number;
+  readonly end: number;
+  madeContact: boolean;
+};
+export interface Athlete extends Direction {
+  readonly id: ActorId;
+  readonly team: Team;
+  readonly lane: -1 | 1;
+  vx: number;
+  vz: number;
+  facing: number;
+  stride: number;
+  intent: Direction;
+  stroke: Stroke | null;
+}
+export type PracticeEvent =
+  | ({ kind: 'surface'; tick: number } & Contact)
+  | { kind: 'stroke'; tick: number; actor: ActorId; action: AthleteActionKind; x: number; y: number; z: number; reach: number; offGlass: boolean }
+  | ({ kind: 'point'; tick: number } & PointResult)
+  | { kind: 'authority'; tick: number; authority: Authority; x: number; z: number; vx: number; vz: number }
+  | { kind: 'coverage'; tick: number; chaser: ActorId; cover: ActorId; target: Direction };
+
+const SPEED = 5.65;
+const ACCELERATION = 20;
+const MIN_Z = 0.42;
+const MAX_Z = 9.6;
+const MAX_X = 4.63;
+const REACH = 0.98;
+const MIN_HEIGHT = 0.19;
+const MAX_HEIGHT = 2.42;
+const WINDUP = 5;
+const FOLLOW_THROUGH = 15;
+const READY_TICKS = 72;
+const IDLE: Direction = { x: 0, z: 0 };
+
+const SCENARIO_START: Record<Scenario, { ball: Omit<Ball, 'hitter' | 'bounced' | 'offGlass'>; alex: Direction; mateo: Direction }> = {
+  reach: { ball: { x: -2.5, y: 1.48, z: 1.2, vx: -0.85, vy: -1.25, vz: 10.6 },
+    alex: { x: -0.85, z: 6.55 }, mateo: { x: 2.85, z: 5.2 } },
+  glass: { ball: { x: -2.6, y: 1.85, z: 2.1, vx: -0.15, vy: -0.7, vz: 12.55 },
+    alex: { x: -0.3, z: 7.95 }, mateo: { x: 2.55, z: 5.4 } },
+  coverage: { ball: { x: -0.7, y: 1.59, z: 1.3, vx: 0.15, vy: -0.75, vz: 9.2 },
+    alex: { x: -1.8, z: 6.5 }, mateo: { x: 1.0, z: 6.45 } },
+};
+
+function athlete(id: ActorId, team: Team, lane: -1 | 1, position: Direction): Athlete {
+  return { id, team, lane, ...position, vx: 0, vz: 0, stride: 0,
+    facing: team === 'near' ? Math.PI : 0, intent: IDLE, stroke: null };
+}
+
+const clamp = (n: number, min: number, max: number) => Math.max(min, Math.min(max, n));
+const sideSign = (team: Team) => team === 'near' ? 1 : -1;
+const distance = (a: Direction, b: Direction) => Math.hypot(a.x - b.x, a.z - b.z);
+
+function arrive(actor: Athlete, target: Direction): Direction {
+  const scale = Math.max(0.9, distance(actor, target));
+  return { x: (target.x - actor.x) / scale, z: (target.z - actor.z) / scale };
+}
+
+function bounds(team: Team, target: Direction): Direction {
+  return { x: clamp(target.x, -MAX_X, MAX_X),
+    z: sideSign(team) * clamp(sideSign(team) * target.z, MIN_Z, MAX_Z) };
+}
+
+function moveAthlete(actor: Athlete, direction: Direction, ball: Ball): void {
+  const magnitude = Math.max(1, Math.hypot(direction.x, direction.z));
+  const speed = SPEED * (actor.stroke ? 0.47 : 1);
+  const dx = direction.x * speed / magnitude - actor.vx;
+  const dz = direction.z * speed / magnitude - actor.vz;
+  const fraction = Math.min(1, ACCELERATION * STEP / Math.max(1e-9, Math.hypot(dx, dz)));
+  actor.vx += dx * fraction;
+  actor.vz += dz * fraction;
+  const x = actor.x + actor.vx * STEP;
+  const z = actor.z + actor.vz * STEP;
+  const position = bounds(actor.team, { x, z });
+  if (position.x !== x) actor.vx = 0;
+  if (position.z !== z) actor.vz = 0;
+  actor.x = position.x;
+  actor.z = position.z;
+  actor.stride = (actor.stride + Math.hypot(actor.vx, actor.vz) * STEP / 0.95) % 1;
+  if (!actor.stroke) actor.facing = Math.atan2(ball.x - actor.x, ball.z - actor.z);
+}
+
+function playable(ball: Ball, team: Team): boolean {
+  return ball.hitter !== team && sideOf(ball.z) === team
+    && Math.abs(ball.z) >= MIN_Z && ball.y >= MIN_HEIGHT && ball.y <= MAX_HEIGHT;
+}
+
+function chooseStroke(actor: Athlete, ball: Ball): AthleteActionKind {
+  const right = (ball.x - actor.x) * sideSign(actor.team) < 0;
+  if (ball.offGlass) return right ? 'glass_recover_fh' : 'glass_recover_bh';
+  if (ball.y > 1.65) return 'bandeja';
+  if (!ball.bounced && Math.abs(actor.z) < 4) return right ? 'volley_fh' : 'volley_bh';
+  if (Math.abs(actor.z) > 7.4 && ball.y < 0.76) return 'lob';
+  return right ? 'forehand' : 'backhand';
+}
+
+interface Intercept { ball: Ball; chaser: Athlete }
+function stance(team: Team, ball: Ball): Direction {
+  return bounds(team, { x: ball.x, z: ball.z + sideSign(team) * (ball.offGlass ? -0.48 : 0.52) });
+}
+
+// Reuse R7's forward flight probe, interceptor selection and deliberate deep glass recovery pattern.
+// Reach remains a separate check against the actual live ball and actual athlete on the impact tick.
+function findIntercept(ball: Ball, pair: Athlete[]): Intercept | undefined {
+  const probe = { ...ball };
+  let nearest: Intercept | undefined;
+  let beforeGlass: Intercept | undefined;
+  let deepBounce = ball.bounced && Math.abs(ball.z) >= 7.1 && ball.z * ball.vz > 0;
+  for (let ticks = 3; ticks <= 144; ticks += 3) {
+    const ended = advanceBall(probe, STEP * 3, contact => {
+      if (contact.surface === 'floor' && Math.abs(contact.z) >= 7.1) deepBounce = true;
+    });
+    if (ended) break;
+    if (!playable(probe, pair[0].team)) continue;
+    const target = stance(pair[0].team, probe);
+    const arrival = (a: Athlete) => {
+      const dx = target.x - a.x;
+      const dz = target.z - a.z;
+      const meters = Math.hypot(dx, dz);
+      const closingSpeed = (dx * a.vx + dz * a.vz) / Math.max(0.1, meters);
+      return meters - closingSpeed * 0.14;
+    };
+    const chaser = arrival(pair[0]) <= arrival(pair[1]) ? pair[0] : pair[1];
+    const candidate = { ball: { ...probe }, chaser };
+    nearest = candidate;
+    const time = ticks * STEP;
+    if (arrival(chaser) > 0.61 + SPEED * Math.max(0, time - 0.13)) continue;
+    beforeGlass ??= candidate;
+    if (!deepBounce && !probe.bounced && Math.abs(probe.z) > 7.1 && probe.z * probe.vz > 0) continue;
+    if (!deepBounce || probe.offGlass || probe.z * probe.vz < 0) return candidate;
+  }
+  return beforeGlass ?? nearest;
+}
+
+function coverageTarget(cover: Athlete, partner: Athlete, chase: Direction): Direction {
+  const openSide = chase.x < -0.7 ? 1 : chase.x > 0.7 ? -1 : cover.lane;
+  // The covering player responds to both the intercept and their partner's actual displacement.
+  const offset = clamp(-partner.x * 0.28, -0.85, 0.85);
+  return bounds(cover.team, { x: openSide * 2.35 + offset,
+    z: sideSign(cover.team) * clamp(Math.abs(chase.z) - 1.6, 3.3, 7.5) });
+}
+
+export class PracticePoint {
+  readonly athletes: Athlete[];
+  readonly events: PracticeEvent[] = [];
+  readonly inputs: TickInput[] = [];
+  readonly ball: Ball;
+  tick = 0;
+  authority: Authority = 'auto';
+  result: PointResult | undefined;
+  hits = 0;
+  private rng: number;
+  private plan: Intercept | undefined;
+  private lastMove: Direction | null = null;
+  private coverage: { chaser: ActorId; target: Direction } | undefined;
+  private lastHit = -60;
+
+  constructor(readonly scenario: Scenario, readonly seed = DEFAULT_SEED) {
+    const start = SCENARIO_START[scenario];
+    this.ball = { ...start.ball, hitter: 'far', bounced: false, offGlass: false };
+    this.athletes = [
+      athlete('alex', 'near', -1, start.alex),
+      athlete('mateo', 'near', 1, start.mateo),
+      athlete('mia', 'far', -1, { x: -2.4, z: -5.4 }),
+      athlete('leo', 'far', 1, { x: 2.55, z: -5.2 }),
+    ];
+    this.rng = seed >>> 0 || 1;
+  }
+
+  get ready() { return this.tick < READY_TICKS; }
+
+  step(manual: Direction | null): void {
+    if (this.result) return;
+    this.tick += 1;
+    const input = manual && {
+      x: Math.round(clamp(manual.x, -1, 1) * 1024) / 1024,
+      z: Math.round(clamp(manual.z, -1, 1) * 1024) / 1024,
+    };
+    if (input?.x !== this.lastMove?.x || input?.z !== this.lastMove?.z) {
+      this.inputs.push({ tick: this.tick, move: input });
+      this.lastMove = input;
+    }
+    const alex = this.athletes[0];
+    const authority = input ? 'manual' : 'auto';
+    if (authority !== this.authority) {
+      this.authority = authority;
+      const { x, z, vx, vz } = alex;
+      this.events.push({ kind: 'authority', tick: this.tick, authority, x, z, vx, vz });
+    }
+    if (this.tick <= READY_TICKS) return;
+
+    const receiving = otherTeam(this.ball.hitter);
+    const pair = this.athletes.filter(a => a.team === receiving);
+    const reacting = this.tick - this.lastHit < 12;
+    if (!reacting && (!this.plan || this.tick % 4 === 0)) this.plan = findIntercept(this.ball, pair);
+    const plan = this.plan;
+    const chaser = plan?.chaser ?? pair[0];
+    const cover = pair.find(a => a !== chaser)!;
+    const chaseTarget = plan ? stance(receiving, plan.ball) : chaser;
+    const coverTarget = coverageTarget(cover, chaser, chaseTarget);
+    if (plan && (!this.coverage || this.coverage.chaser !== chaser.id || distance(this.coverage.target, coverTarget) >= 0.35)) {
+      this.events.push({ kind: 'coverage', tick: this.tick, chaser: chaser.id, cover: cover.id, target: coverTarget });
+      this.coverage = { chaser: chaser.id, target: coverTarget };
+    }
+
+    for (const actor of this.athletes) {
+      if (actor.stroke && this.tick >= actor.stroke.end) actor.stroke = null;
+      const target = plan && actor === chaser ? chaseTarget : plan && actor === cover ? coverTarget : {
+        x: actor.lane * 2.25 + this.ball.x * 0.16,
+        z: sideSign(actor.team) * (this.ball.y > 2.6 ? 6.5 : 4.6),
+      };
+      actor.intent = actor === alex && input ? input : arrive(actor, target);
+      moveAthlete(actor, actor.intent, this.ball);
+    }
+
+    const result = advanceBall(this.ball, STEP, contact => {
+      this.events.push({ kind: 'surface', tick: this.tick, ...contact });
+    });
+    if (result) {
+      this.result = result;
+      this.events.push({ kind: 'point', tick: this.tick, ...result });
+      return;
+    }
+
+    for (const actor of pair) {
+      const stroke = actor.stroke;
+      if (stroke?.impact !== this.tick || !playable(this.ball, actor.team)) continue;
+      const reach = distance(actor, this.ball);
+      if (reach > REACH) continue;
+      const { x, y, z, offGlass } = this.ball;
+      this.events.push({ kind: 'stroke', tick: this.tick, actor: actor.id, action: stroke.action, x, y, z, reach, offGlass });
+      stroke.madeContact = true;
+      this.hits += 1;
+      this.hit(actor, stroke);
+      return;
+    }
+
+    const waitingForGlass = plan?.ball.offGlass && !this.ball.offGlass;
+    if (reacting || waitingForGlass || pair.some(a => a.stroke && a.stroke.impact > this.tick)) return;
+    const probe = { ...this.ball };
+    if (advanceBall(probe, STEP * WINDUP) || !playable(probe, receiving)) return;
+    const striker = pair.filter(a => !a.stroke)
+      .map(actor => {
+        const stroke = { action: chooseStroke(actor, probe), start: this.tick,
+          impact: this.tick + WINDUP, end: this.tick + WINDUP + FOLLOW_THROUGH, madeContact: false };
+        const projected = { ...actor, stroke };
+        for (let i = 0; i < WINDUP; i += 1) moveAthlete(projected, actor.intent, probe);
+        return { actor, stroke, meters: distance(projected, probe) };
+      })
+      .sort((a, b) => a.meters - b.meters)[0];
+    if (!striker || striker.meters > REACH) return;
+    striker.actor.stroke = striker.stroke;
+  }
+
+  private random(): number {
+    this.rng ^= this.rng << 13;
+    this.rng ^= this.rng >>> 17;
+    this.rng ^= this.rng << 5;
+    return (this.rng >>> 0) / 0x100000000;
+  }
+
+  private hit(actor: Athlete, stroke: Stroke): void {
+    const rivals = this.athletes.filter(a => a.team !== actor.team);
+    const offGlass = this.ball.offGlass;
+    const attacking = this.ball.y > 1.05 || Math.abs(actor.z) < 4.75;
+    const loft = stroke.action === 'lob' || offGlass;
+    const depth = -sideSign(actor.team);
+    const corners = [
+      { x: -4.18, z: depth * 8.72 }, { x: 4.18, z: depth * 8.72 },
+      { x: -4.15, z: depth * 3.7 }, { x: 4.15, z: depth * 3.7 },
+    ];
+    const targets = loft || !attacking ? corners.slice(0, 2) : corners;
+    const openness = (target: Direction) => Math.min(...rivals.map(rival => distance(rival, target)));
+    const open = targets.reduce((best, target) => openness(target) > openness(best) ? target : best);
+    // Aiming scatter increases on stretched contacts and fast incoming balls.
+    // The shot still travels through the real net, floor and wall checks.
+    const stretch = distance(actor, this.ball) / REACH;
+    const pace = Math.hypot(this.ball.vx, this.ball.vz);
+    const spread = (loft ? 0.62 : 0.8) + 1.55 * stretch ** 2 + 0.021 * pace;
+    const targetX = open.x + (this.random() - 0.5) * spread;
+    const targetZ = open.z + depth * (this.random() - 0.5) * 1.2;
+    driveTo(this.ball, targetX, targetZ, loft ? 1.52 : attacking ? 0.57 : 0.86, actor.team);
+    this.lastHit = this.tick;
+    this.plan = undefined;
+    this.coverage = undefined;
+  }
+
+  replayData() {
+    return { version: RULES_VERSION, scenario: this.scenario, seed: this.seed, ticks: this.tick,
+      inputs: this.inputs, events: this.events };
+  }
+}
+
+export function replayPoint(record: Pick<ReturnType<PracticePoint['replayData']>, 'version' | 'scenario' | 'seed' | 'ticks' | 'inputs'>) {
+  if (record.version !== RULES_VERSION) throw new Error('Unsupported practice replay version');
+  const point = new PracticePoint(record.scenario, record.seed);
+  let index = 0;
+  let move: Direction | null = null;
+  for (let tick = 1; tick <= record.ticks && !point.result; tick += 1) {
+    if (record.inputs[index]?.tick === tick) move = record.inputs[index++].move;
+    point.step(move);
+  }
+  return point;
+}

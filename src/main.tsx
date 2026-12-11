@@ -10,4 +10,9 @@ if (entryUrl.pathname === '/' && !entryUrl.searchParams.has('sportfirst')) {
   window.history.replaceState(window.history.state, '', entryUrl);
 }
 
-createRoot(document.getElementById('root')!).render(<App />);
+const root = createRoot(document.getElementById('root')!);
+if (entryUrl.pathname === '/practice/live' || entryUrl.pathname === '/practice/live/') {
+  void import('./experimental/livePractice/LivePractice').then(({ LivePractice }) => root.render(<LivePractice />));
+} else {
+  root.render(<App />);
+}

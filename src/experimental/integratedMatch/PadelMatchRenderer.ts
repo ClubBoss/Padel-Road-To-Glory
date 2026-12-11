@@ -22,6 +22,10 @@ import {
   type ProcessedSprite,
 } from './spriteAtlas';
 
+export type MatchRenderFrame = Omit<IntegratedMatchFrame, 'source' | 'diagnostics'> & {
+  readonly source: IntegratedMatchFrame['source'] | 'live-practice';
+};
+
 export interface RendererOptions {
   readonly reducedMotion: boolean;
   readonly showContactOverlay: boolean;
@@ -78,7 +82,7 @@ export class PadelMatchRenderer {
 
   public render(
     ctx: CanvasRenderingContext2D,
-    frame: IntegratedMatchFrame,
+    frame: MatchRenderFrame,
     pack: PadelSpritePack | null,
     cssWidth: number,
     cssHeight: number,
@@ -247,7 +251,7 @@ export class PadelMatchRenderer {
   }
 
   private projectBall(
-    frame: IntegratedMatchFrame,
+    frame: MatchRenderFrame,
     stage: StageRect,
     framing: CourtFramingMode,
   ): ProjectedPoint {
@@ -258,7 +262,7 @@ export class PadelMatchRenderer {
     return projectNativeLogicalToStage(pos.x, pos.y, stage, framing);
   }
 
-  private isBallOnFarHalf(frame: IntegratedMatchFrame): boolean {
+  private isBallOnFarHalf(frame: MatchRenderFrame): boolean {
     const pos = frame.ball.position;
     if (pos.mode === 'world-3d') return pos.z < 0;
     return pos.y < NATIVE_COURT_SPEC.netY;
@@ -266,7 +270,7 @@ export class PadelMatchRenderer {
 
   private renderGroundLayer(
     ctx: CanvasRenderingContext2D,
-    frame: IntegratedMatchFrame,
+    frame: MatchRenderFrame,
     stage: StageRect,
     framing: CourtFramingMode,
     options: RendererOptions,
@@ -347,7 +351,7 @@ export class PadelMatchRenderer {
     actor: PresentationActorState,
     foot: ProjectedPoint,
     ballScreen: ProjectedPoint,
-    frame: IntegratedMatchFrame,
+    frame: MatchRenderFrame,
     pack: PadelSpritePack | null,
     stage: StageRect,
     framing: CourtFramingMode,
@@ -442,7 +446,7 @@ export class PadelMatchRenderer {
     // Bounded anatomical wrist alignment (±26 deg) right at the active strike window so the
     // racket face squares cleanly onto the incoming ball without stretching or detaching the grip!
     if (
-      frame.source === 'native-live-match' &&
+      (frame.source === 'native-live-match' || frame.source === 'live-practice') &&
       isStroke &&
       frame.activeActorId === actor.id &&
       frame.ball.visible &&
@@ -623,7 +627,7 @@ export class PadelMatchRenderer {
 
   private renderImpactBurst(
     ctx: CanvasRenderingContext2D,
-    frame: IntegratedMatchFrame,
+    frame: MatchRenderFrame,
     stage: StageRect,
     framing: CourtFramingMode,
     options: RendererOptions,
@@ -644,7 +648,7 @@ export class PadelMatchRenderer {
 
   private renderGlassPlaneHighlight(
     ctx: CanvasRenderingContext2D,
-    frame: IntegratedMatchFrame,
+    frame: MatchRenderFrame,
     stage: StageRect,
     framing: CourtFramingMode,
     plane: 'rear_near' | 'rear_far' | 'side_left' | 'side_right',
@@ -683,7 +687,7 @@ export class PadelMatchRenderer {
 
   private renderBallAndTrail(
     ctx: CanvasRenderingContext2D,
-    frame: IntegratedMatchFrame,
+    frame: MatchRenderFrame,
     bp: ProjectedPoint,
     stage: StageRect,
     framing: CourtFramingMode,

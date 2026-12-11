@@ -1,0 +1,310 @@
+import { useEffect, useRef, useState } from 'react';
+import { ArrowLeft, Pause, Play, RotateCcw } from 'lucide-react';
+import { PadelMatchRenderer } from '../integratedMatch/PadelMatchRenderer';
+import { computeCourtStageRect } from '../integratedMatch/courtProjection';
+import { loadPadelSpritePack, type PadelSpritePack } from '../integratedMatch/spriteAtlas';
+import { CourtJoystick } from './joystick';
+import { practiceFrame, type ContactEvent } from './practiceFrame';
+import { PracticePoint, replayPoint, SCENARIOS, STEP, type Authority, type Scenario } from './simulation';
+import type { Finish, PointResult } from './ball';
+import './livePractice.css';
+
+type Locale = 'en' | 'ru';
+type Phase = 'loading' | 'ready' | 'live' | 'paused' | 'ended' | 'error';
+type Cue = 'floor' | 'rearGlass' | 'recovery';
+const copy = {
+  en: {
+    title: 'Live padel practice', back: 'Back to club', choose: 'Practice scenario',
+    near: 'Alex / Mateo', far: 'Mia / Leo', auto: 'Auto', manual: 'You move Alex',
+    ready: 'Get ready', loading: 'Loading court…', paused: 'Paused',
+    controls: 'Drag on the court to move Alex. Release to hand movement back to AI. Strokes are automatic.',
+    playAgain: 'Play again', pause: 'Pause', resume: 'Resume', restart: 'Restart',
+    error: 'The court couldn’t load.', reload: 'Reload',
+    arena: 'Live practice court', nearWin: 'Alex & Mateo win the point', farWin: 'Mia & Leo win the point',
+    floor: 'First bounce', rearGlass: 'Rear glass', recovery: 'Returned off glass',
+    scenarios: {
+      reach: ['Reach vs Miss', 'Get to the wide ball before its second bounce.'],
+      glass: ['Glass Recovery', 'Read the floor bounce, then meet the ball off the rear glass.'],
+      coverage: ['Partner Coverage', 'Move Alex left, then release and watch Mateo cover the opening.'],
+    },
+    finish: {
+      second_bounce: 'The receiving pair did not return the ball before its second bounce.',
+      own_floor: 'The shot landed on the hitter’s side.',
+      direct_wall: 'The ball hit the wall before bouncing on the receiving side.',
+      own_mesh: 'The shot hit the mesh on the hitter’s side.',
+      net: 'The ball stayed in the net.',
+      out: 'The ball left the court.',
+    },
+  },
+  ru: {
+    title: 'Живая тренировка', back: 'В клуб', choose: 'Упражнение',
+    near: 'Алекс / Матео', far: 'Мия / Лео', auto: 'Авто', manual: 'Вы управляете Алексом',
+    ready: 'Приготовьтесь', loading: 'Загрузка корта…', paused: 'Пауза',
+    controls: 'Ведите пальцем по корту, чтобы двигать Алекса. Отпустите, и управление вернётся ИИ. Удары автоматические.',
+    playAgain: 'Сыграть снова', pause: 'Пауза', resume: 'Продолжить', restart: 'Начать заново',
+    error: 'Не удалось загрузить корт.', reload: 'Перезагрузить',
+    arena: 'Корт для тренировки', nearWin: 'Алекс и Матео выиграли очко', farWin: 'Мия и Лео выиграли очко',
+    floor: 'Первый отскок', rearGlass: 'Заднее стекло', recovery: 'Возврат от стекла',
+    scenarios: {
+      reach: ['Успеть к мячу', 'Успейте к мячу до второго отскока.'],
+      glass: ['Игра от стекла', 'Дождитесь отскока от пола и примите мяч после заднего стекла.'],
+      coverage: ['Подстраховка', 'Уведите Алекса влево, отпустите и посмотрите, как Матео закрывает свободную зону.'],
+    },
+    finish: {
+      second_bounce: 'Принимающая пара не успела к мячу до второго отскока.',
+      own_floor: 'Мяч приземлился на стороне бьющей пары.',
+      direct_wall: 'Мяч попал в стену на стороне соперников до отскока от пола.',
+      own_mesh: 'Мяч попал в сетку ограждения на стороне бьющей пары.',
+      net: 'Мяч не перелетел через сетку.',
+      out: 'Мяч вылетел за пределы корта.',
+    },
+  },
+} satisfies Record<Locale, { finish: Record<Finish, string> } & Record<string, unknown>>;
+
+interface PracticeHud {
+  scenario: Scenario;
+  phase: Phase;
+  near: number;
+  far: number;
+  authority: Authority;
+  cue?: Cue;
+  result?: PointResult;
+}
+
+interface Controls {
+  start: (scenario: Scenario) => void;
+  togglePause: () => void;
+}
+
+const INITIAL_HUD: PracticeHud = { scenario: 'reach', phase: 'loading', authority: 'auto', near: 0, far: 0 };
+const getLocale = (): Locale => new URLSearchParams(location.search).get('lang') === 'ru' ? 'ru' : 'en';
+
+export function LivePractice() {
+  const [locale, setLocale] = useState(getLocale);
+  const [hud, setHud] = useState(INITIAL_HUD);
+  const controls = useRef<Controls | null>(null);
+  const surface = useRef<HTMLDivElement>(null);
+  const canvas = useRef<HTMLCanvasElement>(null);
+  const stick = useRef<HTMLDivElement>(null);
+  const proof = useRef<HTMLOutputElement>(null);
+  const isProof = new URLSearchParams(location.search).get('proof') === '1';
+  const rendererLocale = useRef(locale);
+  const t = copy[locale];
+
+  useEffect(() => {
+    rendererLocale.current = locale;
+    document.documentElement.lang = locale;
+    document.title = copy[locale].title + ' · Padel';
+  }, [locale]);
+
+  useEffect(() => {
+    const court = surface.current!;
+    const courtCanvas = canvas.current!;
+    const ctx = courtCanvas.getContext('2d');
+    if (!ctx) {
+      setHud({ ...INITIAL_HUD, phase: 'error' });
+      return;
+    }
+    const audit = proof.current;
+    const abort = new AbortController();
+    const renderer = new PadelMatchRenderer();
+    const reduced = matchMedia('(prefers-reduced-motion: reduce)');
+    let pack: PadelSpritePack | null = null;
+    let point = new PracticePoint('reach');
+    let display = INITIAL_HUD;
+    let contacts: ContactEvent[] = [];
+    let eventIndex = 0;
+    let auditTick = -1;
+    let lastTime: number | null = null;
+    let accumulator = 0;
+    let raf = 0;
+    let width = 0;
+    let height = 0;
+    let dpr = 1;
+    let lastFrame: { point: PracticePoint; tick: number; locale: Locale; reducedMotion: boolean } | null = null;
+
+    function update(change: Partial<PracticeHud>) {
+      display = { ...display, ...change };
+      setHud(display);
+    }
+
+    function resize() {
+      ({ width, height } = court.getBoundingClientRect());
+      dpr = Math.min(2, devicePixelRatio || 1);
+      courtCanvas.width = Math.round(width * dpr);
+      courtCanvas.height = Math.round(height * dpr);
+      lastFrame = null;
+    }
+
+    const joystick = new CourtJoystick(court, stick.current!, () => display.phase === 'ready' || display.phase === 'live');
+    const observer = new ResizeObserver(resize);
+    observer.observe(court);
+    resize();
+
+    function pause() {
+      joystick.release();
+      if (display.phase !== 'live' && display.phase !== 'ready') return;
+      update({ phase: 'paused', authority: 'auto' });
+      lastTime = null;
+      accumulator = 0;
+    }
+
+    controls.current = {
+      start(scenario) {
+        if (!pack) return;
+        const same = scenario === display.scenario;
+        joystick.release();
+        point = new PracticePoint(scenario);
+        contacts = [];
+        eventIndex = 0;
+        auditTick = -1;
+        if (audit) {
+          audit.value = '';
+          delete audit.dataset.replay;
+        }
+        lastTime = null;
+        accumulator = 0;
+        update({ ...INITIAL_HUD, cue: undefined, result: undefined, phase: 'ready', scenario, near: same ? display.near : 0, far: same ? display.far : 0 });
+      },
+      togglePause() {
+        if (display.phase === 'paused') {
+          update({ phase: point.ready ? 'ready' : 'live' });
+          lastTime = null;
+        } else pause();
+      },
+    };
+
+    function render(now: number) {
+      raf = requestAnimationFrame(render);
+      if (!pack || !width || !height) return;
+      const elapsed = lastTime === null ? 0 : Math.min(0.1, (now - lastTime) / 1000);
+      lastTime = now;
+      if (display.phase === 'ready' || display.phase === 'live') {
+        accumulator += elapsed;
+        while (accumulator >= STEP && !point.result) {
+          point.step(joystick.sample());
+          accumulator -= STEP;
+        }
+        if (display.authority !== point.authority) update({ authority: point.authority });
+        if (display.phase === 'ready' && !point.ready) update({ phase: 'live' });
+        for (; eventIndex < point.events.length; eventIndex += 1) {
+          const event = point.events[eventIndex];
+          if (event.kind === 'surface') {
+            contacts.push(event);
+            if (event.surface === 'floor' && !point.result && !display.cue) update({ cue: 'floor' });
+            if (event.surface === 'glass' && event.wall?.startsWith('rear') && !point.result) update({ cue: 'rearGlass' });
+          }
+          if (event.kind === 'stroke' && event.offGlass) update({ cue: 'recovery' });
+        }
+        contacts = contacts.filter(contact => point.tick - contact.tick < 24);
+        if (point.result) {
+          joystick.release();
+          update({ phase: 'ended', authority: 'auto', result: point.result,
+            near: display.near + Number(point.result.winner === 'near'),
+            far: display.far + Number(point.result.winner === 'far') });
+        }
+      }
+      const locale = rendererLocale.current;
+      const reducedMotion = reduced.matches;
+      if (lastFrame?.point === point && lastFrame.tick === point.tick
+        && lastFrame.locale === locale && lastFrame.reducedMotion === reducedMotion) return;
+      lastFrame = { point, tick: point.tick, locale, reducedMotion };
+      ctx!.setTransform(dpr, 0, 0, dpr, 0, 0);
+      const frame = practiceFrame(point, display.near + display.far - Number(Boolean(point.result)), pack, contacts, locale);
+      renderer.render(ctx!, frame, pack, width, height, computeCourtStageRect(width, height, 'Cplus'), {
+        locale, reducedMotion, showContactOverlay: false, elapsedSec: point.tick * STEP,
+      });
+      if (audit && auditTick !== point.tick) {
+        const trace = (p: PracticePoint) => JSON.stringify({ ...p.replayData(), result: p.result, athletes: p.athletes, ball: p.ball });
+        const live = trace(point);
+        audit.value = live;
+        if (point.result) audit.dataset.replay = String(live === trace(replayPoint(point.replayData())));
+        else delete audit.dataset.replay;
+        auditTick = point.tick;
+      }
+    }
+
+    loadPadelSpritePack().then(loaded => {
+      if (abort.signal.aborted) return;
+      pack = loaded;
+      update({ phase: 'ready' });
+      raf = requestAnimationFrame(render);
+    }).catch(() => {
+      if (!abort.signal.aborted) update({ phase: 'error' });
+    });
+
+    const options = { signal: abort.signal };
+    window.addEventListener('blur', pause, options);
+    window.addEventListener('pagehide', pause, options);
+    window.addEventListener('orientationchange', pause, options);
+    document.addEventListener('visibilitychange', () => { if (document.hidden) pause(); }, options);
+    return () => {
+      abort.abort();
+      observer.disconnect();
+      joystick.destroy();
+      cancelAnimationFrame(raf);
+      controls.current = null;
+    };
+  }, []);
+
+  const available = hud.phase !== 'loading' && hud.phase !== 'error';
+  return (
+    <main className="live-practice" lang={locale} data-phase={hud.phase}>
+      <header className="live-practice-top">
+        <a href={locale === 'ru' ? '/?lang=ru' : '/'}><ArrowLeft size={15} aria-hidden="true" />{t.back}</a>
+        <div className="live-practice-language" aria-label={locale === 'en' ? 'Language' : 'Язык'}>
+          <button type="button" lang="en" aria-label="English" aria-pressed={locale === 'en'} onClick={() => setLocale('en')}>EN</button>
+          <button type="button" lang="ru" aria-label="Русский" aria-pressed={locale === 'ru'} onClick={() => setLocale('ru')}>RU</button>
+        </div>
+      </header>
+      <h1>{t.title}</h1>
+      <div className="live-practice-scenarios" role="group" aria-label={t.choose}>
+        {SCENARIOS.map(id => (
+          <button key={id} type="button" data-scenario={id} aria-pressed={id === hud.scenario}
+            disabled={!available} onClick={() => { if (id !== hud.scenario) controls.current?.start(id); }}>
+            {t.scenarios[id][0]}
+          </button>
+        ))}
+      </div>
+      <p className="live-practice-goal">{t.scenarios[hud.scenario][1]}</p>
+      <section className="live-practice-board" aria-label={t.arena}>
+        <div className="live-practice-score">
+          <div><span>{t.near}</span><b>{hud.near}</b></div>
+          <div data-mode={hud.authority} className="live-practice-authority">
+            <i aria-hidden="true" />{hud.authority === 'auto' ? t.auto : t.manual}
+          </div>
+          <div><b>{hud.far}</b><span>{t.far}</span></div>
+        </div>
+        <div className="live-practice-court" data-testid="live-practice-court" ref={surface}>
+          <canvas ref={canvas} aria-hidden="true" />
+          <div className="live-practice-stick" ref={stick} hidden aria-hidden="true" />
+          {hud.phase === 'loading' && <span className="live-practice-float" role="status">{t.loading}</span>}
+          {hud.phase === 'ready' && <span className="live-practice-float">{t.ready}</span>}
+          {hud.phase === 'paused' && <button type="button" className="live-practice-float live-practice-float-button"
+            onClick={() => controls.current?.togglePause()}><Play size={15} aria-hidden="true" />{t.resume}</button>}
+          {hud.phase === 'error' && <button type="button" className="live-practice-float live-practice-float-button"
+            onClick={() => location.reload()}>{t.reload}</button>}
+          {hud.cue && hud.phase === 'live' && <span className="live-practice-cue">{t[hud.cue]}</span>}
+        </div>
+      </section>
+      <div className="live-practice-actions">
+        {hud.phase === 'ended'
+          ? <button type="button" onClick={() => controls.current?.start(hud.scenario)}><RotateCcw size={16} aria-hidden="true" />{t.playAgain}</button>
+          : <button type="button" disabled={!available} onClick={() => controls.current?.togglePause()}>
+            {hud.phase === 'paused' ? <Play size={16} aria-hidden="true" /> : <Pause size={16} aria-hidden="true" />}
+            {hud.phase === 'paused' ? t.resume : t.pause}
+          </button>}
+        {hud.phase !== 'ended' && <button type="button" disabled={!available} onClick={() => controls.current?.start(hud.scenario)}>
+          <RotateCcw size={15} aria-hidden="true" />{t.restart}
+        </button>}
+      </div>
+      {hud.result
+        ? <div className="live-practice-result" role="status">
+          <strong>{hud.result.winner === 'near' ? t.nearWin : t.farWin}</strong>
+          <span>{t.finish[hud.result.reason]}</span>
+        </div>
+        : <p className="live-practice-help">{hud.phase === 'error' ? t.error : t.controls}</p>}
+      {isProof && <output hidden ref={proof} data-testid="live-practice-proof" />}
+    </main>
+  );
+}
