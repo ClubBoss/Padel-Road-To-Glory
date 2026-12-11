@@ -152,3 +152,15 @@
 @media (prefers-reduced-motion: no-preference) { .pc-return { animation:pc-rise .5s both; } }
 
 .pc-chip-xp small { display:none; } .pc-chip strong { font-size:.9rem; } .pc-chip-cash { flex:2 1 0; } .pc-chips { gap:5px; }
+
+/* ---------- living home hero: room bleeds edge to edge and the objective rises over it ---------- */
+[data-premium-career] .living-world-room { border:0 !important; border-radius:0 0 26px 26px !important; background:transparent !important; box-shadow:none !important; overflow:hidden; position:relative; }
+[data-premium-career] .living-world-room::before { content:''; position:absolute; inset:0; z-index:2; pointer-events:none; background:radial-gradient(120% 80% at 50% 40%, transparent 55%, #0000006a 100%), linear-gradient(180deg,#14131a55,transparent 22%,transparent 62%,#14131a 100%); }
+[data-premium-career] .living-world-room > :is(button,[role="button"],a) { z-index:3; }
+[data-premium-career] .living-world-room + .pc-identity, [data-premium-career] .living-world-room ~ .pc-identity { position:relative; z-index:4; margin-top:-4px; }
+[data-premium-career] .pc-identity ~ .pc-objective { margin-top:0; }
+[data-premium-career] .journey-stage { border:0 !important; background:transparent !important; box-shadow:none !important; padding:0 !important; display:flex; flex-direction:column; gap:12px; }
+[data-premium-career] .journey-home-stage { margin:0 -12px; }
+[data-premium-career] .journey-home-stage > :not(.living-world-room) { margin-left:12px; margin-right:12px; }
+[data-premium-career] .journey-home-stage .living-world-room { margin:0; }
+[data-premium-career] .journey-home-stage .living-world-caption { background:linear-gradient(180deg,#14131ab0,transparent); border:0; }
