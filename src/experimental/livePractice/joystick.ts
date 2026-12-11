@@ -11,7 +11,8 @@ export class CourtJoystick {
   private pointer: { id: number; began: number; x: number; y: number; dragged: boolean } | null = null;
   private readonly listeners = new AbortController();
 
-  constructor(private readonly court: HTMLElement, private readonly stick: HTMLElement, private readonly enabled: () => boolean) {
+  constructor(private readonly court: HTMLElement, private readonly stick: HTMLElement, private readonly enabled: () => boolean,
+    private readonly zone: (fractionX: number) => boolean = () => true) {
     const options = { signal: this.listeners.signal };
     court.addEventListener('pointerdown', this.down, options);
     court.addEventListener('pointermove', this.move, options);
@@ -21,8 +22,10 @@ export class CourtJoystick {
   }
 
   private down = (event: PointerEvent) => {
-    if (this.pointer || !this.enabled() || event.button !== 0 || !event.isPrimary) return;
+    if (this.pointer || !this.enabled() || event.button !== 0) return;
     if ((event.target as Element | null)?.closest?.('button, a')) return;
+    const bounds = this.court.getBoundingClientRect();
+    if (!this.zone((event.clientX - bounds.left) / Math.max(1, bounds.width))) return;
     this.court.setPointerCapture(event.pointerId);
     this.pointer = { id: event.pointerId, began: event.timeStamp, x: event.clientX, y: event.clientY, dragged: false };
     const rect = this.court.getBoundingClientRect();

@@ -27,6 +27,10 @@ export function predictLanding(point: PracticePoint): { x: number; z: number; ti
 export function practiceFrame(point: PracticePoint, pointIndex: number, pack: PadelSpritePack,
   contacts: readonly ContactEvent[], locale: keyof typeof NAMES,
   loco: ReadonlyMap<string, Locomotion>, trail: ReadonlyArray<{ x: number; y: number; z: number }> = []): MatchRenderFrame {
+  const aim = point.aimPreview();
+  // Trail warms only while a genuinely fast shot (real simulated ball speed) is in flight.
+  const lastStroke = [...point.events].reverse().find(ev => ev.kind === 'stroke');
+  const powerful = lastStroke?.kind === 'stroke' && lastStroke.speed > 21 && point.tick - lastStroke.tick < 50;
   const landing = predictLanding(point);
   const latest = point.events.at(-1);
   const strike = latest?.kind === 'stroke' && latest.tick === point.tick ? latest : undefined;
@@ -68,12 +72,13 @@ export function practiceFrame(point: PracticePoint, pointIndex: number, pack: Pa
       position: { mode: 'world-3d', x: point.ball.x, y: point.ball.y, z: point.ball.z },
       visible: !point.ready,
       squash: 0,
-      trailColor: '#fff3a6',
+      trailColor: powerful ? '#ffb070' : '#fff3a6',
       trail: trail.map(p => ({ mode: 'world-3d' as const, ...p })),
     },
     floorBounces: [
       ...contacts.filter(ev => ev.surface === 'floor' && point.tick - ev.tick < 24)
         .map(ev => ({ x: ev.x, z: ev.z, progress: (point.tick - ev.tick) / 24, color: '#ffefac' })),
+      ...(aim ? [{ x: aim.x, z: aim.z, progress: 0.42, color: aim.gesture === 'pressure' ? '#ff9a5a' : aim.gesture === 'finesse' ? '#9ac8ff' : '#ffe08a' }] : []),
       ...(landing ? [{ x: landing.x, z: landing.z, progress: 0.3 + 0.2 * (1 - Math.min(1, landing.ticks / 90)), color: '#a1ead6' }] : []),
     ],
     glass: glass?.wall ? {

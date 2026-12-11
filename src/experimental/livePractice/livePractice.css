@@ -53,7 +53,7 @@
   padding: 6px 12px; border-radius: 8px; border: 1px solid #576679; color: #f4f8fd;
   background: #152330e8; white-space: nowrap; font-weight: 650; pointer-events: none;
 }
-.live-practice-hint { top: auto; bottom: 8%; transform: translateX(-50%); color: var(--practice-muted); font-weight: 550; }
+.live-practice-hint { top: auto; bottom: 8%; left: 12px; transform: none; color: var(--practice-muted); font-weight: 550; }
 .live-practice button.live-practice-float-button { min-height: 44px; display: flex; align-items: center; gap: 7px; pointer-events: auto; }
 .live-practice-cue { top: auto; bottom: 8%; transform: translateX(-50%); font-size: 12px; }
 .live-practice-stick {
@@ -89,3 +89,8 @@
 .live-practice-language { display: flex; gap: 4px; }
 .live-practice-language button { min-width: 44px; min-height: 44px; font-size: 12px; }
 @media (min-width: 700px) { .live-practice-menu { left: auto; width: 420px; border-radius: 16px 0 0 0; } }
+
+.live-practice-aim { border-color: #ffc27ad6; background: #3a2a13a6; }
+.live-practice-aim::after { background: #ffc27a; border-color: #fff0d6; }
+.live-practice-aim-hint { position: absolute; right: 12px; bottom: 8%; color: var(--practice-muted); font-size: 12px; text-align: right; max-width: 38%; pointer-events: none; }
+.live-practice fieldset.live-practice-four { grid-template-columns: repeat(4, minmax(0, 1fr)); }

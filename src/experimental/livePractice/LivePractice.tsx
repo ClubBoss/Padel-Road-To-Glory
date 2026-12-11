@@ -4,10 +4,11 @@ import { PadelMatchRenderer } from '../integratedMatch/PadelMatchRenderer';
 import type { StageRect } from '../integratedMatch/courtProjection';
 import { computeCourtStageRect } from '../integratedMatch/courtProjection';
 import { loadPadelSpritePack, type PadelSpritePack } from '../integratedMatch/spriteAtlas';
+import { soundFx } from '../../adapters/audio/soundFx';
 import { CourtJoystick } from './joystick';
 import { LocomotionTracker, resolveAll } from './locomotion';
 import { practiceFrame, type ContactEvent } from './practiceFrame';
-import { PracticePoint, replayPoint, SCENARIOS, STEP, STYLES, type Authority, type Scenario, type Style, type Styles } from './simulation';
+import { PracticePoint, replayPoint, SCENARIOS, STEP, STYLES, BUILD_PRESETS, type Authority, type Scenario, type Style, type Styles } from './simulation';
 import type { Finish, PointResult } from './ball';
 import './livePractice.css';
 
@@ -21,9 +22,10 @@ const copy = {
     ready: 'Get ready', loading: 'Loading court…', paused: 'Paused',
     controls: 'Drag on the court to move Alex. Release to hand movement back to AI. Strokes are automatic.',
     menu: 'Menu', close: 'Close', pace: 'Pace', paceNames: { '1': 'Fast 1.0×', '0.85': 'Steady 0.85×', '0.75': 'Calm 0.75×' },
+    buildTitle: 'Alex build', builds: { balanced: 'Balanced', power: 'Power', agility: 'Agility', control: 'Control' },
     styleTitle: 'Tactics', styleNear: 'Alex & Mateo', styleFar: 'Mia & Leo',
     styleNames: { balanced: 'Balanced', attacking: 'Net Pressure', defensive: 'Patient Defense' },
-    youMove: 'Drag to move', playAgain: 'Play again', pause: 'Pause', resume: 'Resume', restart: 'Restart',
+    youMove: 'Left: move', aimHint: 'Right: aim · up pressure · down soft', feedback: 'Sound and haptics', playAgain: 'Play again', pause: 'Pause', resume: 'Resume', restart: 'Restart',
     error: 'The court couldn’t load.', reload: 'Reload',
     arena: 'Live practice court', nearWin: 'Alex & Mateo win the point', farWin: 'Mia & Leo win the point',
     floor: 'First bounce', rearGlass: 'Rear glass', recovery: 'Returned off glass',
@@ -47,9 +49,10 @@ const copy = {
     ready: 'Приготовьтесь', loading: 'Загрузка корта…', paused: 'Пауза',
     controls: 'Ведите пальцем по корту, чтобы двигать Алекса. Отпустите, и управление вернётся ИИ. Удары автоматические.',
     menu: 'Меню', close: 'Закрыть', pace: 'Темп', paceNames: { '1': 'Быстрый 1.0×', '0.85': 'Ровный 0.85×', '0.75': 'Спокойный 0.75×' },
+    buildTitle: 'Сборка Алекса', builds: { balanced: 'Ровная', power: 'Сила', agility: 'Ловкость', control: 'Контроль' },
     styleTitle: 'Тактика', styleNear: 'Алекс и Матео', styleFar: 'Мия и Лео',
     styleNames: { balanced: 'Сбалансированная', attacking: 'Давление у сетки', defensive: 'Терпеливая защита' },
-    youMove: 'Ведите пальцем', playAgain: 'Сыграть снова', pause: 'Пауза', resume: 'Продолжить', restart: 'Начать заново',
+    youMove: 'Слева: движение', aimHint: 'Справа: прицел · вверх сильно · вниз мягко', feedback: 'Звук и вибрация', playAgain: 'Сыграть снова', pause: 'Пауза', resume: 'Продолжить', restart: 'Начать заново',
     error: 'Не удалось загрузить корт.', reload: 'Перезагрузить',
     arena: 'Корт для тренировки', nearWin: 'Алекс и Матео выиграли очко', farWin: 'Мия и Лео выиграли очко',
     floor: 'Первый отскок', rearGlass: 'Заднее стекло', recovery: 'Возврат от стекла',
@@ -104,6 +107,18 @@ export function courtFirstStage(width: number, height: number, base: StageRect):
   const h = base.height * COURT_FIRST_SCALE;
   return { x: (width - w) / 2, y: (height - h) / 2, width: w, height: h };
 }
+/** Split between the movement zone and the aiming zone, as a fraction of court width. */
+const AIM_ZONE_START = 0.6;
+/** Sound and haptics are driven only by real simulation events; ordinary ball bounces stay silent. */
+function cueFeedback(event: PracticePoint['events'][number], point: PracticePoint) {
+  if (event.kind === 'stroke') {
+    const strong = event.resolved === 'pressure' || event.speed > 21;
+    soundFx.playTone(event.action === 'lob' ? 'lob' : strong ? 'smash' : 'racket');
+    if (event.actor === 'alex' && typeof navigator.vibrate === 'function') navigator.vibrate(strong ? [18, 30, 12] : 10);
+  } else if (event.kind === 'surface' && event.surface === 'glass') soundFx.playTone('glass');
+  else if (event.kind === 'point') soundFx.playTone(event.winner === 'near' ? 'point_win' : 'point_loss');
+  void point;
+}
 const getLocale = (): Locale => new URLSearchParams(location.search).get('lang') === 'ru' ? 'ru' : 'en';
 
 export function LivePractice() {
@@ -113,12 +128,19 @@ export function LivePractice() {
   const surface = useRef<HTMLDivElement>(null);
   const canvas = useRef<HTMLCanvasElement>(null);
   const stick = useRef<HTMLDivElement>(null);
+  const aimStick = useRef<HTMLDivElement>(null);
+  const [feedback, setFeedback] = useState(() => params().get('fx') !== '0');
+  const feedbackRef = useRef(feedback);
+  useEffect(() => { feedbackRef.current = feedback; soundFx.setMuted(!feedback); }, [feedback]);
   const proof = useRef<HTMLOutputElement>(null);
   const isProof = new URLSearchParams(location.search).get('proof') === '1';
   const rendererLocale = useRef(locale);
   const [menuOpen, setMenuOpen] = useState(false);
   const [pace, setPace] = useState(getPace);
   const [styles, setStyles] = useState<Styles>(() => ({ near: getStyle('near'), far: getStyle('far') }));
+  const [alexBuild, setAlexBuild] = useState<keyof typeof BUILD_PRESETS>(() => { const b = params().get('build'); return b && b in BUILD_PRESETS ? b as keyof typeof BUILD_PRESETS : 'balanced'; });
+  const buildRef = useRef(alexBuild);
+  useEffect(() => { buildRef.current = alexBuild; }, [alexBuild]);
   const paceRef = useRef(pace);
   const stylesRef = useRef(styles);
   useEffect(() => { paceRef.current = pace; }, [pace]);
@@ -145,7 +167,7 @@ export function LivePractice() {
     const reduced = matchMedia('(prefers-reduced-motion: reduce)');
     let pack: PadelSpritePack | null = null;
     const tracker = new LocomotionTracker();
-    let point = new PracticePoint('reach', undefined, stylesRef.current);
+    let point = new PracticePoint('reach', undefined, stylesRef.current, { alex: BUILD_PRESETS[buildRef.current] });
     let display = INITIAL_HUD;
     let contacts: ContactEvent[] = [];
     let eventIndex = 0;
@@ -171,13 +193,17 @@ export function LivePractice() {
       lastFrame = null;
     }
 
-    const joystick = new CourtJoystick(court, stick.current!, () => display.phase === 'ready' || display.phase === 'live');
+    const active = () => display.phase === 'ready' || display.phase === 'live';
+    // Independent pointer ownership: left of the split steers Alex, right of it aims his next shot.
+    const joystick = new CourtJoystick(court, stick.current!, active, x => x < AIM_ZONE_START);
+    const aimer = new CourtJoystick(court, aimStick.current!, active, x => x >= AIM_ZONE_START);
     const observer = new ResizeObserver(resize);
     observer.observe(court);
     resize();
 
     function pause() {
       joystick.release();
+      aimer.release();
       if (display.phase !== 'live' && display.phase !== 'ready') return;
       update({ phase: 'paused', authority: 'auto' });
       lastTime = null;
@@ -189,7 +215,8 @@ export function LivePractice() {
         if (!pack) return;
         const same = scenario === display.scenario;
         joystick.release();
-        point = new PracticePoint(scenario, undefined, stylesRef.current);
+        aimer.release();
+        point = new PracticePoint(scenario, undefined, stylesRef.current, { alex: BUILD_PRESETS[buildRef.current] });
         tracker.reset();
         contacts = [];
         eventIndex = 0;
@@ -218,7 +245,8 @@ export function LivePractice() {
       if (display.phase === 'ready' || display.phase === 'live') {
         accumulator += elapsed * paceRef.current;
         while (accumulator >= STEP && !point.result) {
-          point.step(joystick.sample());
+          const aimSample = aimer.sample();
+          point.step(joystick.sample(), aimSample && { x: aimSample.x, y: aimSample.z });
           accumulator -= STEP;
         }
         if (display.authority !== point.authority) update({ authority: point.authority });
@@ -231,10 +259,12 @@ export function LivePractice() {
             if (event.surface === 'glass' && event.wall?.startsWith('rear') && !point.result) update({ cue: 'rearGlass' });
           }
           if (event.kind === 'stroke' && event.offGlass) update({ cue: 'recovery' });
+          if (feedbackRef.current) cueFeedback(event, point);
         }
         contacts = contacts.filter(contact => point.tick - contact.tick < 24);
         if (point.result) {
           joystick.release();
+          aimer.release();
           update({ phase: 'ended', authority: 'auto', result: point.result,
             near: display.near + Number(point.result.winner === 'near'),
             far: display.far + Number(point.result.winner === 'far') });
@@ -279,6 +309,7 @@ export function LivePractice() {
       abort.abort();
       observer.disconnect();
       joystick.destroy();
+      aimer.destroy();
       cancelAnimationFrame(raf);
       controls.current = null;
     };
@@ -292,6 +323,7 @@ export function LivePractice() {
       <div className="live-practice-court" data-testid="live-practice-court" ref={surface} aria-label={t.arena}>
         <canvas ref={canvas} aria-hidden="true" />
         <div className="live-practice-stick" ref={stick} hidden aria-hidden="true" />
+        <div className="live-practice-stick live-practice-aim" ref={aimStick} hidden aria-hidden="true" />
         <header className="live-practice-top">
           <a href={locale === 'ru' ? '/?lang=ru' : '/'} aria-label={t.back}><ArrowLeft size={18} aria-hidden="true" /></a>
           <div className="live-practice-score" role="status" aria-label={`${t.near} ${hud.near}, ${t.far} ${hud.far}`}>
@@ -312,6 +344,7 @@ export function LivePractice() {
         </header>
         {hud.phase === 'loading' && <span className="live-practice-float" role="status">{t.loading}</span>}
         {hud.phase === 'ready' && <span className="live-practice-float live-practice-hint">{t.youMove}</span>}
+        {hud.phase === 'ready' && <span className="live-practice-aim-hint" aria-hidden="true">{t.aimHint}</span>}
         {hud.phase === 'paused' && !menuOpen && <button type="button" className="live-practice-float live-practice-float-button"
           onClick={() => controls.current?.togglePause()}><Play size={15} aria-hidden="true" />{t.resume}</button>}
         {hud.phase === 'error' && <button type="button" className="live-practice-float live-practice-float-button"
@@ -339,8 +372,15 @@ export function LivePractice() {
         </div>
         <p className="live-practice-goal">{t.scenarios[hud.scenario][1]}</p>
         <p className="live-practice-help">{t.controls}</p>
+        <fieldset><legend>{t.feedback}</legend>
+          <button type="button" aria-pressed={feedback} onClick={() => setFeedback(f => !f)}>{feedback ? 'On' : 'Off'}</button>
+        </fieldset>
         <fieldset><legend>{t.pace}</legend>
           {PACES.map(p => <button key={p} type="button" aria-pressed={Number(p) === pace} onClick={() => setPace(Number(p))}>{t.paceNames[p]}</button>)}
+        </fieldset>
+        <fieldset className="live-practice-four"><legend>{t.buildTitle}</legend>
+          {(Object.keys(BUILD_PRESETS) as Array<keyof typeof BUILD_PRESETS>).map(b => <button key={b} type="button" data-build={b} aria-pressed={alexBuild === b}
+            onClick={() => setAlexBuild(b)}>{t.builds[b]}</button>)}
         </fieldset>
         {(['near', 'far'] as const).map(team => (
           <fieldset key={team}><legend>{t.styleTitle} · {team === 'near' ? t.styleNear : t.styleFar}</legend>
