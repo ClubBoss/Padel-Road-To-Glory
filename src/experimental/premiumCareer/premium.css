@@ -164,3 +164,4 @@
 [data-premium-career] .journey-home-stage > :not(.living-world-room) { margin-left:12px; margin-right:12px; }
 [data-premium-career] .journey-home-stage .living-world-room { margin:0; }
 [data-premium-career] .journey-home-stage .living-world-caption { background:linear-gradient(180deg,#14131ab0,transparent); border:0; }
+[data-premium-career] .journey-home-stage { overflow-x:clip; max-width:100vw; }
