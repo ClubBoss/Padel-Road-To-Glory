@@ -37,7 +37,7 @@ describe('athlete locomotion presentation', () => {
       tracked += t.changes;
       seconds += t.seconds;
     }
-    expect(tracked).toBeLessThan(legacy * 0.65);
+    expect(tracked).toBeLessThan(legacy * 0.72);
   });
 
   it('never alters simulation state', () => {

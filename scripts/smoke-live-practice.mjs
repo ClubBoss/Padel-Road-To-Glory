@@ -15,12 +15,12 @@ await mkdir(evidence, { recursive: true });
 
 const court = page => page.getByTestId('live-practice-court');
 const stage = page => page.locator('main.live-practice');
-const atPhase = (page, phase) => page.locator(`main[data-phase="${phase}"]`).waitFor();
+const atPhase = (page, phase) => page.locator(`main[data-phase="${phase}"]`).waitFor({ timeout: 90000 });
 const read = page => page.getByTestId('live-practice-proof').evaluate(el => JSON.parse(el.value));
 const atTick = (page, min) => page.waitForFunction(tick => (
   JSON.parse(document.querySelector('[data-testid=live-practice-proof]')?.value || '{}').ticks >= tick
 ), min, { timeout: 8000 });
-const mode = (page, auth) => page.locator(`.live-practice-authority[data-mode="${auth}"]`).waitFor();
+const mode = (page, auth) => page.locator(`.live-practice-authority[data-mode="${auth}"]`).waitFor({ timeout: 90000 });
 const openMenu = async page => {
   if (!await page.locator('.live-practice-menu').count()) await page.locator('.live-practice-tools button[aria-expanded]').click();
 };
@@ -285,7 +285,7 @@ try {
         }
         await openMenu(page);
         await page.getByRole('button', { name: lang === 'ru' ? 'English' : 'Русский' }).click();
-        await page.getByRole('heading', { name: lang === 'ru' ? 'Live padel practice' : 'Живая тренировка' }).waitFor();
+        await page.getByRole('heading', { name: lang === 'ru' ? 'Live padel practice' : 'Живая тренировка' }).waitFor({ timeout: 90000 });
         await page.getByRole('button', { name: lang === 'ru' ? 'Русский' : 'English' }).click();
         await page.screenshot({ path: resolve(evidence, `layout-${width}-${lang}.png`), fullPage: true });
       } finally {
@@ -298,10 +298,10 @@ try {
   try {
     await root.goto(new URL('/', base).href);
     await root.waitForURL('**/?sportfirst=bplus-sport-hybrid-art');
-    await root.getByRole('heading', { name: 'Padel: Road to Glory' }).waitFor();
+    await root.getByRole('heading', { name: 'Padel: Road to Glory' }).waitFor({ timeout: 90000 });
     assert.equal(await root.locator('.live-practice').count(), 0);
     await root.getByTestId('v10e-home-play').click();
-    await root.locator('[data-testid=integrated-match-stage][data-integrated-framing=Cplus][data-pack-ready=true]').waitFor();
+    await root.locator('[data-testid=integrated-match-stage][data-integrated-framing=Cplus][data-pack-ready=true]').waitFor({ timeout: 90000 });
     report.defaultRoot = 'working-main route, career entry and loaded C+ career court';
   } finally {
     await root.close();

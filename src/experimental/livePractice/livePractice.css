@@ -94,3 +94,10 @@
 .live-practice-aim::after { background: #ffc27a; border-color: #fff0d6; }
 .live-practice-aim-hint { position: absolute; right: 12px; bottom: 8%; color: var(--practice-muted); font-size: 12px; text-align: right; max-width: 38%; pointer-events: none; }
 .live-practice fieldset.live-practice-four { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+
+.live-practice-cue[data-tier="strong"] { border-color: #ffc27a; color: #ffe4c2; }
+.live-practice-cue[data-tier="exceptional"] { border-color: #ffd36e; color: #fff3cf; background: #3a2a13f2; font-size: 14px; bottom: 14%; }
+@media (prefers-reduced-motion: no-preference) {
+  .live-practice-cue[data-tier="exceptional"] { animation: practice-pop .45s ease-out; }
+  @keyframes practice-pop { from { transform: translateX(-50%) scale(.85); opacity: .2; } to { transform: translateX(-50%) scale(1); opacity: 1; } }
+}

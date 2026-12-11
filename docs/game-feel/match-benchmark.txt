@@ -1,0 +1,3 @@
+match-benchmark matches=200 target=7 feeds=alternating order=reach,glass,coverage,wide,short,high timeouts=107
+near wins 45%  points p10/50/90 9/12/14  match length s p10/50/90 144/233/316  margin p50 3
+receiver wins the point: near 48%  far 50%

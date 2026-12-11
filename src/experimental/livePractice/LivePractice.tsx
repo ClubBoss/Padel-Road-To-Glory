@@ -8,13 +8,14 @@ import { soundFx } from '../../adapters/audio/soundFx';
 import { CourtJoystick } from './joystick';
 import { LocomotionTracker, resolveAll } from './locomotion';
 import { practiceFrame, type BallGuide, type ContactEvent } from './practiceFrame';
-import { PracticePoint, replayPoint, SCENARIOS, STEP, STYLES, BUILD_PRESETS, type Authority, type Scenario, type Style, type Styles } from './simulation';
+import { HOLDOUT_SCENARIOS, PointClosure, PracticePoint, replayPoint, SCENARIOS, STEP, STYLES, BUILD_PRESETS, type Authority, type Scenario, type ScenarioId, type Style, type Styles } from './simulation';
 import type { Finish, PointResult } from './ball';
 import './livePractice.css';
 
 type Locale = 'en' | 'ru';
 type Phase = 'loading' | 'ready' | 'live' | 'paused' | 'ended' | 'error';
-type Cue = 'floor' | 'rearGlass' | 'recovery' | 'downgrade' | 'smash' | 'recoveryWin';
+type Cue = 'floor' | 'rearGlass' | 'recovery' | 'downgrade' | 'smash' | 'recoveryWin' | 'winner';
+type Tier = 'normal' | 'strong' | 'exceptional';
 const copy = {
   en: {
     title: 'Live padel practice', back: 'Back to club', choose: 'Practice scenario',
@@ -25,11 +26,14 @@ const copy = {
     buildTitle: 'Alex build', builds: { balanced: 'Balanced', power: 'Power', agility: 'Agility', control: 'Control' },
     styleTitle: 'Tactics', styleNear: 'Alex & Mateo', styleFar: 'Mia & Leo',
     styleNames: { balanced: 'Balanced', attacking: 'Net Pressure', defensive: 'Patient Defense' },
+    modeTitle: 'Mode', modeNames: { scenario: 'Scenario', match: 'Match to 7' }, newMatch: 'New match',
+    matchWon: (a: number, b: number) => `Alex & Mateo win the match ${a}–${b}`, matchLost: (a: number, b: number) => `Mia & Leo win the match ${b}–${a}`,
+    feedNote: 'Feeds alternate; this is not a legal serve.',
     youMove: 'Left: move', aimHint: 'Right: aim · up pressure · down soft', feedback: 'Sound and haptics', playAgain: 'Play again', pause: 'Pause', resume: 'Resume', restart: 'Restart',
     error: 'The court couldn’t load.', reload: 'Reload',
     arena: 'Live practice court', nearWin: 'Alex & Mateo win the point', farWin: 'Mia & Leo win the point',
     floor: 'First bounce', rearGlass: 'Rear glass', recovery: 'Returned off glass',
-    downgrade: 'Pressure not possible here: placed shot', smash: 'Smash', recoveryWin: 'Great recovery',
+    downgrade: 'Pressure not possible here: placed shot', smash: 'Smash', recoveryWin: 'Great recovery', winner: 'Winner', moments: 'Moments', momentNames: { restrained: 'Restrained', enhanced: 'Enhanced' },
     guide: 'Ball guide', guideNames: { off: 'Off', landing: 'Landing', path: 'Path' }, longRally: 'shots in the rally',
     scenarios: {
       reach: ['Reach vs Miss', 'Get to the wide ball before its second bounce.'],
@@ -54,11 +58,14 @@ const copy = {
     buildTitle: 'Сборка Алекса', builds: { balanced: 'Ровная', power: 'Сила', agility: 'Ловкость', control: 'Контроль' },
     styleTitle: 'Тактика', styleNear: 'Алекс и Матео', styleFar: 'Мия и Лео',
     styleNames: { balanced: 'Сбалансированная', attacking: 'Давление у сетки', defensive: 'Терпеливая защита' },
+    modeTitle: 'Режим', modeNames: { scenario: 'Упражнение', match: 'Матч до 7' }, newMatch: 'Новый матч',
+    matchWon: (a: number, b: number) => `Алекс и Матео выиграли матч ${a}–${b}`, matchLost: (a: number, b: number) => `Мия и Лео выиграли матч ${b}–${a}`,
+    feedNote: 'Подачи чередуются; это не настоящая подача.',
     youMove: 'Слева: движение', aimHint: 'Справа: прицел · вверх сильно · вниз мягко', feedback: 'Звук и вибрация', playAgain: 'Сыграть снова', pause: 'Пауза', resume: 'Продолжить', restart: 'Начать заново',
     error: 'Не удалось загрузить корт.', reload: 'Перезагрузить',
     arena: 'Корт для тренировки', nearWin: 'Алекс и Матео выиграли очко', farWin: 'Мия и Лео выиграли очко',
     floor: 'Первый отскок', rearGlass: 'Заднее стекло', recovery: 'Возврат от стекла',
-    downgrade: 'Сильный удар здесь невозможен: обычный удар', smash: 'Смэш', recoveryWin: 'Отличный возврат',
+    downgrade: 'Сильный удар здесь невозможен: обычный удар', smash: 'Смэш', recoveryWin: 'Отличный возврат', winner: 'Победный удар', moments: 'Эффекты', momentNames: { restrained: 'Сдержанно', enhanced: 'Ярче' },
     guide: 'Подсказка мяча', guideNames: { off: 'Выкл', landing: 'Приземление', path: 'Траектория' }, longRally: 'ударов в розыгрыше',
     scenarios: {
       reach: ['Успеть к мячу', 'Успейте к мячу до второго отскока.'],
@@ -83,12 +90,15 @@ interface PracticeHud {
   far: number;
   authority: Authority;
   cue?: Cue;
+  cueTier?: Tier;
   shots: number;
+  matchWinner?: 'near' | 'far';
   result?: PointResult;
 }
 
 interface Controls {
   start: (scenario: Scenario) => void;
+  startMatch: () => void;
   togglePause: () => void;
 }
 
@@ -124,6 +134,11 @@ function cueFeedback(event: PracticePoint['events'][number], point: PracticePoin
   else if (event.kind === 'point') soundFx.playTone(event.winner === 'near' ? 'point_win' : 'point_loss');
   void point;
 }
+/** Match-like slice: alternating feeds (not a legal serve) over six start states, first to MATCH_TARGET points. */
+const MATCH_TARGET = 7;
+const MATCH_ORDER: readonly ScenarioId[] = [...SCENARIOS, ...HOLDOUT_SCENARIOS];
+/** Real-time pause between a settled point and the next feed in match mode. */
+const NEXT_POINT_DELAY_MS = 700;
 const getLocale = (): Locale => new URLSearchParams(location.search).get('lang') === 'ru' ? 'ru' : 'en';
 
 export function LivePractice() {
@@ -150,6 +165,12 @@ export function LivePractice() {
   const lastFrameReset = useRef<(() => void) | null>(null);
   const buildRef = useRef(alexBuild);
   useEffect(() => { buildRef.current = alexBuild; }, [alexBuild]);
+  const [mode, setMode] = useState<'scenario' | 'match'>(() => params().get('mode') === 'match' ? 'match' : 'scenario');
+  const modeRef = useRef(mode);
+  useEffect(() => { modeRef.current = mode; }, [mode]);
+  const [moments, setMoments] = useState<'restrained' | 'enhanced'>(() => params().get('moments') === 'enhanced' ? 'enhanced' : 'restrained');
+  const momentsRef = useRef(moments);
+  useEffect(() => { momentsRef.current = moments; }, [moments]);
   const paceRef = useRef(pace);
   const stylesRef = useRef(styles);
   useEffect(() => { paceRef.current = pace; }, [pace]);
@@ -176,6 +197,9 @@ export function LivePractice() {
     const reduced = matchMedia('(prefers-reduced-motion: reduce)');
     let pack: PadelSpritePack | null = null;
     const tracker = new LocomotionTracker();
+    let closure: PointClosure | null = null;
+    let closureDoneAt = 0;
+    let matchIndex = 0;
     let point = new PracticePoint('reach', undefined, stylesRef.current, { alex: BUILD_PRESETS[buildRef.current] });
     let display = INITIAL_HUD;
     let contacts: ContactEvent[] = [];
@@ -190,7 +214,7 @@ export function LivePractice() {
     let lastFrame: { point: PracticePoint; tick: number; locale: Locale; reducedMotion: boolean } | null = null;
 
     function update(change: Partial<PracticeHud>) {
-      display = { ...display, ...change };
+      display = { ...display, ...(change.cue !== undefined && !('cueTier' in change) ? { cueTier: undefined, ...change } : change) };
       setHud(display);
     }
 
@@ -221,12 +245,31 @@ export function LivePractice() {
     }
 
     controls.current = {
+      startMatch() {
+        matchIndex = 0;
+        begin('reach', { match: true, keepScore: false });
+      },
       start(scenario) {
+        begin(scenario, { match: false, keepScore: scenario === display.scenario });
+      },
+      togglePause() {
+        if (display.phase === 'paused') {
+          update({ phase: point.ready ? 'ready' : 'live' });
+          lastTime = null;
+        } else pause();
+      },
+    };
+
+    function begin(scenario: Scenario, opts: { match: boolean; keepScore: boolean }) {
+      {
         if (!pack) return;
-        const same = scenario === display.scenario;
+        const same = opts.keepScore;
         joystick.release();
         aimer.release();
-        point = new PracticePoint(scenario, undefined, stylesRef.current, { alex: BUILD_PRESETS[buildRef.current] });
+        closure = null;
+        const feed: ScenarioId = opts.match ? MATCH_ORDER[matchIndex % MATCH_ORDER.length] : scenario;
+        const receiver = opts.match && matchIndex % 2 === 1 ? 'far' : 'near';
+        point = new PracticePoint(feed, opts.match ? 16 + matchIndex * 7 : undefined, stylesRef.current, { alex: BUILD_PRESETS[buildRef.current] }, receiver);
         tracker.reset();
         contacts = [];
         eventIndex = 0;
@@ -237,15 +280,9 @@ export function LivePractice() {
         }
         lastTime = null;
         accumulator = 0;
-        update({ ...INITIAL_HUD, cue: undefined, result: undefined, phase: 'ready', scenario, near: same ? display.near : 0, far: same ? display.far : 0 });
-      },
-      togglePause() {
-        if (display.phase === 'paused') {
-          update({ phase: point.ready ? 'ready' : 'live' });
-          lastTime = null;
-        } else pause();
-      },
-    };
+        update({ ...INITIAL_HUD, cue: undefined, result: undefined, matchWinner: undefined, phase: 'ready', scenario, near: same ? display.near : 0, far: same ? display.far : 0 });
+      }
+    }
 
     function render(now: number) {
       raf = requestAnimationFrame(render);
@@ -273,28 +310,53 @@ export function LivePractice() {
           if (event.kind === 'stroke') {
             // Authentic cues only: each comes from a real contact, never from presentation alone.
             if (event.actor === 'alex' && event.requested === 'pressure' && event.resolved !== 'pressure') update({ cue: 'downgrade' });
-            else if (event.action === 'bandeja' && event.speed > 24) update({ cue: 'smash' });
+            else {
+              // Intensity comes from the real ball speed of the real contact: normal, strong (over 24 m/s), exceptional (over 30).
+              const tier: Tier = event.speed > 30 ? 'exceptional' : event.speed > 24 ? 'strong' : 'normal';
+              if (tier === 'exceptional' || (tier === 'strong' && momentsRef.current === 'enhanced')) update({ cue: 'smash', cueTier: tier });
+            }
           }
         }
         contacts = contacts.filter(contact => point.tick - contact.tick < 24);
         if (point.result) {
           joystick.release();
           aimer.release();
-          update({ phase: 'ended', authority: 'auto', result: point.result, shots: point.hits,
-            near: display.near + Number(point.result.winner === 'near'),
-            far: display.far + Number(point.result.winner === 'far') });
+          const near = display.near + Number(point.result.winner === 'near');
+          const far = display.far + Number(point.result.winner === 'far');
+          const lastStroke = [...point.events].reverse().find(e => e.kind === 'stroke');
+          if (lastStroke?.kind === 'stroke' && point.result.reason === 'second_bounce') {
+            if (lastStroke.offGlass) update({ cue: 'recoveryWin', cueTier: 'exceptional' });
+            else if (lastStroke.speed > 30) update({ cue: 'winner', cueTier: 'exceptional' });
+            else if (momentsRef.current === 'enhanced') update({ cue: 'winner', cueTier: 'strong' });
+          }
+          const over = modeRef.current === 'match' && Math.max(near, far) >= MATCH_TARGET;
+          update({ phase: 'ended', authority: 'auto', result: point.result, shots: point.hits, near, far,
+            matchWinner: over ? (near > far ? 'near' : 'far') : undefined });
+          // Natural closure: the point is scored and frozen; the ball and athletes settle on their own.
+          closure = new PointClosure(point);
+          closureDoneAt = 0;
+          matchIndex += 1;
+        }
+      }
+      if (display.phase === 'ended' && closure) {
+        accumulator += elapsed * paceRef.current;
+        while (accumulator >= STEP && !closure.done) { closure.step(); accumulator -= STEP; }
+        if (closure.done && !closureDoneAt) closureDoneAt = now;
+        if (closure.done && modeRef.current === 'match' && !display.matchWinner && now - closureDoneAt > NEXT_POINT_DELAY_MS) {
+          begin('reach', { match: true, keepScore: true });
         }
       }
       const locale = rendererLocale.current;
       const reducedMotion = reduced.matches;
-      if (lastFrame?.point === point && lastFrame.tick === point.tick
+      const shown = closure && display.phase === 'ended' ? closure.view() : point;
+      if (lastFrame?.point === point && lastFrame.tick === shown.tick
         && lastFrame.locale === locale && lastFrame.reducedMotion === reducedMotion) return;
-      lastFrame = { point, tick: point.tick, locale, reducedMotion };
+      lastFrame = { point, tick: shown.tick, locale, reducedMotion };
       ctx!.setTransform(dpr, 0, 0, dpr, 0, 0);
-      const frame = practiceFrame(point, display.near + display.far - Number(Boolean(point.result)), pack, contacts, locale,
-        resolveAll(tracker, point), tracker.ballTrail(point), guideRef.current);
+      const frame = practiceFrame(shown, display.near + display.far - Number(Boolean(point.result)), pack, contacts, locale,
+        resolveAll(tracker, shown), tracker.ballTrail(shown), guideRef.current);
       renderer.render(ctx!, frame, pack, width, height, courtFirstStage(width, height, computeCourtStageRect(width, height, 'Cplus')), {
-        locale, reducedMotion, showContactOverlay: false, elapsedSec: point.tick * STEP,
+        locale, reducedMotion, showContactOverlay: false, elapsedSec: shown.tick * STEP,
       });
       if (audit && auditTick !== point.tick) {
         const trace = (p: PracticePoint) => JSON.stringify({ ...p.replayData(), result: p.result, athletes: p.athletes, ball: p.ball });
@@ -311,6 +373,7 @@ export function LivePractice() {
       pack = loaded;
       update({ phase: 'ready' });
       raf = requestAnimationFrame(render);
+      if (modeRef.current === 'match') controls.current?.startMatch();
     }).catch(() => {
       if (!abort.signal.aborted) update({ phase: 'error' });
     });
@@ -364,11 +427,12 @@ export function LivePractice() {
           onClick={() => controls.current?.togglePause()}><Play size={15} aria-hidden="true" />{t.resume}</button>}
         {hud.phase === 'error' && <button type="button" className="live-practice-float live-practice-float-button"
           onClick={() => location.reload()}>{t.reload}</button>}
-        {hud.cue && hud.phase === 'live' && <span className="live-practice-cue">{t[hud.cue]}</span>}
+        {hud.cue && (hud.phase === 'live' || (hud.phase === 'ended' && hud.cueTier)) && <span className="live-practice-cue" data-tier={hud.cueTier ?? 'normal'}>{t[hud.cue]}</span>}
         {hud.result && <div className="live-practice-result" role="status">
           <strong>{hud.result.winner === 'near' ? t.nearWin : t.farWin}</strong>
           <span>{t.finish[hud.result.reason]}{hud.shots >= 15 ? ` · ${hud.shots} ${t.longRally}` : ''}</span>
-          <button type="button" onClick={() => controls.current?.start(hud.scenario)}><RotateCcw size={16} aria-hidden="true" />{t.playAgain}</button>
+          {hud.matchWinner && <strong>{hud.matchWinner === 'near' ? t.matchWon(hud.near, hud.far) : t.matchLost(hud.near, hud.far)}</strong>}
+          {(mode === 'scenario' || hud.matchWinner) && <button type="button" onClick={() => mode === 'match' ? controls.current?.startMatch() : controls.current?.start(hud.scenario)}><RotateCcw size={16} aria-hidden="true" />{mode === 'match' ? t.newMatch : t.playAgain}</button>}
         </div>}
         {hud.phase === 'error' && <p className="live-practice-help">{t.error}</p>}
       </div>
@@ -387,8 +451,16 @@ export function LivePractice() {
         </div>
         <p className="live-practice-goal">{t.scenarios[hud.scenario][1]}</p>
         <p className="live-practice-help">{t.controls}</p>
+        <fieldset><legend>{t.modeTitle}</legend>
+          {(['scenario', 'match'] as const).map(m => <button key={m} type="button" data-mode-choice={m} aria-pressed={mode === m}
+            onClick={() => { setMode(m); modeRef.current = m; setMenuOpen(false); if (m === 'match') controls.current?.startMatch(); else controls.current?.start(hud.scenario); }}>{t.modeNames[m]}</button>)}
+        </fieldset>
+        {mode === 'match' && <p className="live-practice-help">{t.feedNote}</p>}
         <fieldset><legend>{t.guide}</legend>
           {(['off', 'landing', 'path'] as const).map(g => <button key={g} type="button" aria-pressed={guide === g} onClick={() => setGuide(g)}>{t.guideNames[g]}</button>)}
+        </fieldset>
+        <fieldset><legend>{t.moments}</legend>
+          {(['restrained', 'enhanced'] as const).map(m => <button key={m} type="button" aria-pressed={moments === m} onClick={() => setMoments(m)}>{t.momentNames[m]}</button>)}
         </fieldset>
         <fieldset><legend>{t.feedback}</legend>
           <button type="button" aria-pressed={feedback} onClick={() => setFeedback(f => !f)}>{feedback ? 'On' : 'Off'}</button>
