@@ -1,9 +1,9 @@
 # Integrated Match Raster Asset Provenance Manifest
 
 Scope: T06.03 working-main integration candidate (`src/assets/integrated-match/*.jpg`).  
-Status: **Local / private integration inventory only — commercial clearance and public redistribution rights remain UNRESOLVED (T10.07 OPEN).**
+Status: **Owner-attested original project inputs; approved for working public development repository under Atlas §47.171. Commercial clearance remains OPEN (T10.07).**
 
-> **Restriction notice:** These 12 raster JPEG assets are **not** covered by `dist/third-party-licenses.md` (which covers npm code dependencies only). Do **not** upload or publish these files to a public repository, public CI artifact store, CDN, or store listing without explicit rights verification and publication authorization.
+> **Restriction notice:** These 12 raster JPEG assets are **not** covered by `dist/third-party-licenses.md` (which covers npm code dependencies only). The owner has authorized working public repository development with these assets based on the attestation below. This is not a commercial release authorization or a legal opinion; no independent copyright registration or exclusivity claim is made.
 
 ---
 
@@ -13,9 +13,9 @@ Status: **Local / private integration inventory only — commercial clearance an
 |---|---|
 | **Original source package** | Owner-supplied export archive `padel-clash-3d-animation-dec-11-2026-2-40-21-am.zip` (SHA-256 `62981039d621c4030b17a7f6d841dcb59f2df475ffee9926af192e169d2268cb`), exported from Google AI Studio app `"PADEL CLASH — Premier Arena"` (`ai.studio/apps/6cd43eec-6ff7-4119-8120-5789c3c1140d`, `metadata.json` lists `MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API`). |
 | **Generation method** | AI-generated raster JPEG sprite sheets and indoor court backdrop created in the Owner's Google AI Studio session (filenames carry session timestamps `1796925986122`–`1796937159593`). Exact model IDs, generation seeds, and per-asset prompts were **not bundled** in the export archive and are not independently verifiable from local files. |
-| **Reference inputs & provenance** | No input reference images or prompt logs were included in the zip archive. Depicted subjects correspond to the project's existing fictional characters (`Alex`, `Mateo`, `Mia`, `Leo`, `Nora`, `Sam`), indoor club court, and fictional rackets (`Northglass`, `Backyard Rally`, `Graphite Pro`), but whether any third-party reference images were supplied during generation is **unverified** from the archive alone. |
-| **Applicable usage terms** | Governed by the Google AI Studio / Gemini API Terms of Service applicable to the Owner's generating account at creation time (not verified locally; no separate license file accompanied the archive). Not covered by repository MIT/Apache npm dependency notices. |
-| **Known restrictions & unresolved rights** | 1. No verified commercial distribution license or copyright/registrability clearance on file.<br>2. Generation account tier (free vs. paid/enterprise) and exact Terms of Service version are unverified.<br>3. Upstream prompt/reference-image history is absent from the archive.<br>4. Public repository push, public hosting, or commercial release of these assets remains **HOLD** until Owner/legal clearance is recorded. |
+| **Reference inputs & provenance** | The R7 archive contains a reference preview and working image artifacts; the separate project reference pack contains original masters and project visual references. Per-asset prompt/input linkage was not bundled. Depicted subjects correspond to the project's existing fictional characters (`Alex`, `Mateo`, `Mia`, `Leo`, `Nora`, `Sam`), indoor club court, and fictional rackets (`Northglass`, `Backyard Rally`, `Graphite Pro`), The owner confirms on 12 December 2026 that all uploaded artistic references were the project’s own AI-generated materials and project screenshots, with no third-party reference materials. This is an owner attestation, not independently reconstructed per-image generation history. |
+| **Applicable usage terms** | Google AI Studio / Gemini API Additional Terms of Service, effective 23 March 2026, reviewed 12 December 2026: https://aistudio.google.com/docs/terms (Use of Generated Content). Google does not claim ownership of original generated content; similar output may be generated for others, and users remain responsible for lawful use. Exact account tier and per-asset generation logs remain unverified. Not covered by repository MIT/Apache npm dependency notices. |
+| **Known restrictions & unresolved rights** | 1. No verified commercial distribution license or copyright/registrability clearance on file.<br>2. Generation account tier (free vs. paid/enterprise) and exact Terms of Service version are unverified.<br>3. Upstream prompt/reference-image history is absent from the archive.<br>4. Working public repository development is owner-authorized; commercial distribution and legal review remain OPEN before release. |
 
 ---
 
@@ -42,6 +42,6 @@ All 12 files reside in `src/assets/integrated-match/` and are imported strictly 
 
 ## 3. Clearance Actions Required Before Public / Commercial Use
 
-1. Confirm generating account tier and applicable Google AI Studio / Gemini Terms of Service permitting commercial game distribution.
-2. Confirm whether any third-party reference images were used during generation; replace any asset with unverified inputs before public release.
-3. Keep all 12 files off public remotes/deployments until Owner records explicit rights sign-off under T10.07.
+1. Preserve owner attestation and original source archive hashes; no third-party references declared.
+2. Review account-specific terms, generation history, and any remaining commercial rights risks before release under T10.07.
+3. No production deployment or store publication is authorized by this development acceptance.
