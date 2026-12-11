@@ -56,10 +56,10 @@ Alex varied, others Auto, 450 points per policy, discovery / holdout win rate ov
 | Aim only: pressure to open side | 52% | 50% |
 | Aim only: finesse to open side | 50% | 53% |
 | Aim only: open side at the 0.6 / 1.0 margin | 37% / 38% | 40% / 43% |
-| Move only: hold back / take net when rivals pushed back / rush net | 24% / 45% / 45% | 31% / see file / see file |
+| Move only: hold back / take net when rivals pushed back / rush net | 24% / 45% / 45% | 31% / 52% / 50% |
 | Move + Aim: hold back + pressure | 31% | 38% |
 
-Honest reading: Auto is now competent enough that simple scripted Move policies do not beat it, so Move-only takeover has **no demonstrated positive scenario** yet. Pressure aim gives a small gain (6 points discovery, 1 holdout), not a robust one, and does not clearly distinguish open space from the centre (both win about 13 to 16 percent winners), meaning open-space exploitation by human aim is weak and needs more scenario work. Aim at the line without a safety margin hurts because Auto already absorbs its scatter; that is a real risk-reward trade, not a bug. Aim now does not compensate for poor Auto, but it also is not yet compelling.
+Honest reading: Auto is now competent enough that simple scripted Move policies do not reliably beat it. The best, taking the net once rivals are pushed back, is 45% against Auto's 46% in discovery and 52% against 49% in holdout, which is within noise (about 2 to 3 points at these sample sizes). Move-only takeover therefore has **no demonstrated positive scenario** yet. Pressure aim gives a small gain (6 points discovery, 1 holdout), not a robust one, and does not clearly distinguish open space from the centre (both win about 13 to 16 percent winners), meaning open-space exploitation by human aim is weak and needs more scenario work. Aim at the line without a safety margin hurts because Auto already absorbs its scatter; that is a real risk-reward trade, not a bug. Aim now does not compensate for poor Auto, but it also is not yet compelling.
 
 Pressure shots use flight time 0.44 s minus up to 0.07 s per Power axis step; below 0.40 s every pressure shot is unreachable regardless of placement, above 0.50 s none are, so the usable band is narrow. This cliff comes from reaction time (0.37 s) plus reach, and should be smoothed with anticipation in the next iteration.
 
