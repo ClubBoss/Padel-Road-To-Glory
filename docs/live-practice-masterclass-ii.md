@@ -1,5 +1,8 @@
 # Live practice: Masterclass II (integrated sporting experience)
 
+> **Superseded in part by Masterclass III (`live-practice-masterclass-iii.md`).** The kernel numbers below were measured before reaction time, risk-aware Auto aim and the other kernel mechanics, so they describe the old error-driven kernel. One interpretation was wrong: the table row "Balanced vs Attacking 23%" is the win rate of **Balanced**, so Attacking won about 77% of decided points against Balanced. The sentence saying Attacking "does badly against Balanced" and the matching open item are incorrect. The scripts `style-benchmark.ts` and the old `agency-benchmark` outputs were replaced by `kernel-benchmark.ts` and the new agency outputs.
+
+
 Branch `claude/project-thread-6awhnt`. Checkpoints preserved: main `d67ece5`, proof `d180e6f`, Game Feel I `49c8f2d` (verified as remote HEAD before starting). Everything here is isolated to `src/experimental/livePractice` plus scripts and docs. No career balance, save, dependency or asset changes (`balance:sim` output identical to baseline).
 
 Reproduce: `bun scripts/style-benchmark.ts`, `bun scripts/agency-benchmark.ts`, `bun scripts/game-feel-evidence.ts` (outputs saved in `docs/game-feel/`). Play: `bun run dev`, open `/practice/live`. Options: `?pace=`, `?near=` / `?far=` (balanced, attacking, defensive), `?build=` (balanced, power, agility, control), `?fx=0`, `?lang=ru`.
@@ -49,7 +52,7 @@ Aim-only already removes most faults. Pressure adds winners (unreachable balls) 
 | Attacking vs Defensive | 82% | 1% | Attacking wins on net pressure |
 | Attacking mirror | 50% | 25% | lob duels make long points |
 
-This is not rock-paper-scissors by design but a lob-versus-net structure did emerge. Attacking does badly against Balanced; I left that because it follows from the lob rule, and flag it for your decision. Styles are still a representative cut that does not read `rivalProfiles.ts`.
+This is not rock-paper-scissors by design but a lob-versus-net structure did emerge. (Correction: the first column is the first style's win rate, so Attacking beat Balanced about 77% of the time here. This was misread in the original text.) Styles are still a representative cut that does not read `rivalProfiles.ts`.
 
 ## Stage E: builds
 

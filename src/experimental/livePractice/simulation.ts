@@ -5,7 +5,30 @@ export const STEP = 1 / 60;
 export const RULES_VERSION = 1;
 export const DEFAULT_SEED = 16;
 export const SCENARIOS = ['reach', 'glass', 'coverage'] as const;
+/** Kernel mechanics, individually switchable so benchmarks can ablate them. All on is the shipped behaviour. */
+export const KERNEL = {
+  /** Athletes misread a fresh shot and correct as it nears, instead of knowing the exact trajectory. */
+  perception: true,
+  /** Auto keeps its aim inside the side glass by the scatter its own execution will have. */
+  riskAwareAim: true,
+  /** Glass recoveries are harder to execute accurately. */
+  glassDifficulty: true,
+  /** Auto attacks open space with flat fast shots when the contact allows it. */
+  openSpaceAttack: true,
+  /** High balls struck from a forward position are smashed flat into open space. */
+  overhead: true,
+  /** Resting depth follows the opponents: step in when they are pushed back, drop back when they crowd the net. */
+  adaptiveDepth: true,
+  /** Stretched, running contacts cost accuracy (including depth) and recovery time. */
+  contactCost: true,
+  /** Receivers need a human reaction time (0.37 s, less with Agility) before committing to a fresh shot. */
+  reaction: true,
+};
 export type Scenario = typeof SCENARIOS[number];
+/** Start states that are never shown in the UI: used only to check that tuning on the visible scenarios generalizes. */
+export const HOLDOUT_SCENARIOS = ['wide', 'short', 'high'] as const;
+export type HoldoutScenario = typeof HOLDOUT_SCENARIOS[number];
+export type ScenarioId = Scenario | HoldoutScenario;
 /** Tactical identities reuse the career taxonomy: Balanced, Net Pressure (attacking) and Patient Defense (defensive). */
 export const STYLES = ['balanced', 'attacking', 'defensive'] as const;
 export type Style = typeof STYLES[number];
@@ -29,11 +52,17 @@ interface StyleProfile {
   coverWidth: number;
   /** Lateral aim margin (m from the centreline) for corner targets; wider is riskier near the side glass. */
   margin: number;
+  /** Extra metres Auto keeps between its aim and the side glass beyond its expected scatter. */
+  safety: number;
+  /** Distance (m) from the nearest rival at which a corner counts as open enough to attack with a flat shot. */
+  openSpace: number;
+  /** How strongly resting depth follows the opponents' depth (Balanced adapts most; the specialists stay closer to type). */
+  adapt: number;
 }
 export const STYLE_PROFILES: Record<Style, StyleProfile> = {
-  balanced: { restLow: 5.0, restHigh: 6.5, attackDepth: 4.75, attackHeight: 1.05, attackArc: 0.57, safeArc: 0.86, risk: 1, lobDepth: 7.4, shortCorners: true, coverWidth: 2.35, margin: 4.18 },
-  attacking: { restLow: 3.2, restHigh: 5.6, attackDepth: 5.4, attackHeight: 0.95, attackArc: 0.62, safeArc: 0.86, risk: 0.9, lobDepth: 8.6, shortCorners: false, coverWidth: 2.1, margin: 4.22 },
-  defensive: { restLow: 5.2, restHigh: 6.9, attackDepth: 4.75, attackHeight: 1.05, attackArc: 0.57, safeArc: 0.95, risk: 1.3, lobDepth: 6.4, shortCorners: true, coverWidth: 2.5, margin: 4.1 },
+  balanced: { restLow: 5.0, restHigh: 6.5, attackDepth: 4.75, attackHeight: 1.05, attackArc: 0.57, safeArc: 0.86, risk: 1, lobDepth: 7.4, shortCorners: true, coverWidth: 2.35, margin: 4.18, safety: 0.25, openSpace: 2.8, adapt: 1.0 },
+  attacking: { restLow: 3.2, restHigh: 5.6, attackDepth: 5.4, attackHeight: 0.95, attackArc: 0.62, safeArc: 0.86, risk: 0.9, lobDepth: 8.6, shortCorners: false, coverWidth: 2.1, margin: 4.22, safety: 0.1, openSpace: 2.2, adapt: 0.35 },
+  defensive: { restLow: 5.2, restHigh: 6.9, attackDepth: 4.75, attackHeight: 1.05, attackArc: 0.57, safeArc: 0.95, risk: 1.3, lobDepth: 6.4, shortCorners: true, coverWidth: 2.5, margin: 4.1, safety: 0.4, openSpace: 3.6, adapt: 0.35 },
 };
 export type ActorId = 'alex' | 'mateo' | 'mia' | 'leo';
 
@@ -58,14 +87,14 @@ const speedOf = (a: { build: Build }) => SPEED * (1 + 0.08 * axis(a.build.agilit
 const accelOf = (a: { build: Build }) => ACCELERATION * (1 + 0.12 * axis(a.build.agility));
 const reachOf = (a: { build: Build }) => REACH * (1 + 0.05 * axis(a.build.agility));
 export const AIM_BUFFER_TICKS = 120;
-export const PRESSURE_ARC = 0.36;
+export const PRESSURE_ARC = 0.44;
 const PRESSURE_DEPTH = 7.0;
 export const GESTURE_THRESHOLD = 0.45;
 type Stroke = {
   readonly action: AthleteActionKind;
   readonly start: number;
   readonly impact: number;
-  readonly end: number;
+  end: number;
   madeContact: boolean;
 };
 export interface Athlete extends Direction {
@@ -92,6 +121,10 @@ const ACCELERATION = 20;
 const MIN_Z = 0.42;
 /** Rivals this close to the net (m) are being pressed; a lob is the padel answer. */
 const NET_ZONE = 3.9;
+/** Fraction of a fresh shot's speed that receivers misjudge at first (peak, before fading). */
+const PERCEPTION_ERROR = 0.35;
+const REACTION_TICKS = 22;
+const DEPTH_SCATTER = 3.5;
 const MAX_Z = 9.6;
 const MAX_X = 4.63;
 const REACH = 0.98;
@@ -102,13 +135,19 @@ const FOLLOW_THROUGH = 15;
 const READY_TICKS = 72;
 const IDLE: Direction = { x: 0, z: 0 };
 
-const SCENARIO_START: Record<Scenario, { ball: Omit<Ball, 'hitter' | 'bounced' | 'offGlass'>; alex: Direction; mateo: Direction }> = {
+const SCENARIO_START: Record<ScenarioId, { ball: Omit<Ball, 'hitter' | 'bounced' | 'offGlass'>; alex: Direction; mateo: Direction }> = {
   reach: { ball: { x: -2.5, y: 1.48, z: 1.2, vx: -0.85, vy: -1.25, vz: 10.6 },
     alex: { x: -0.85, z: 6.55 }, mateo: { x: 2.85, z: 5.2 } },
   glass: { ball: { x: -2.6, y: 1.85, z: 2.1, vx: -0.15, vy: -0.7, vz: 12.55 },
     alex: { x: -0.3, z: 7.95 }, mateo: { x: 2.55, z: 5.4 } },
   coverage: { ball: { x: -0.7, y: 1.59, z: 1.3, vx: 0.15, vy: -0.75, vz: 9.2 },
     alex: { x: -1.8, z: 6.5 }, mateo: { x: 1.0, z: 6.45 } },
+  wide: { ball: { x: 3.4, y: 1.5, z: 1.2, vx: 1.1, vy: -1.1, vz: 10.2 },
+    alex: { x: -1.2, z: 6.0 }, mateo: { x: 2.4, z: 5.8 } },
+  short: { ball: { x: 0.6, y: 1.05, z: 1.0, vx: -0.3, vy: -0.4, vz: 6.8 },
+    alex: { x: -1.6, z: 5.0 }, mateo: { x: 1.9, z: 5.4 } },
+  high: { ball: { x: -1.0, y: 2.6, z: 1.4, vx: 0.2, vy: 0.4, vz: 8.4 },
+    alex: { x: -1.3, z: 5.6 }, mateo: { x: 2.0, z: 5.0 } },
 };
 
 function athlete(id: ActorId, team: Team, lane: -1 | 1, position: Direction, build: Build = NEUTRAL_BUILD): Athlete {
@@ -226,10 +265,12 @@ export class PracticePoint {
   private lastAim: Aim | null = null;
   private aimIntent: Aim | null = null;
   private aimUntil = -1;
+  private misread = { x: 0, z: 0 };
+  private perceptionRng = 0x9e3779b9;
   private coverage: { chaser: ActorId; target: Direction } | undefined;
   private lastHit = -60;
 
-  constructor(readonly scenario: Scenario, readonly seed = DEFAULT_SEED, readonly styles: Styles = { near: 'balanced', far: 'balanced' }, readonly builds: Builds = {}) {
+  constructor(readonly scenario: ScenarioId, readonly seed = DEFAULT_SEED, readonly styles: Styles = { near: 'balanced', far: 'balanced' }, readonly builds: Builds = {}) {
     const start = SCENARIO_START[scenario];
     this.ball = { ...start.ball, hitter: 'far', bounced: false, offGlass: false };
     this.athletes = [
@@ -277,8 +318,9 @@ export class PracticePoint {
 
     const receiving = otherTeam(this.ball.hitter);
     const pair = this.athletes.filter(a => a.team === receiving);
-    const reacting = this.tick - this.lastHit < 12;
-    if (!reacting && (!this.plan || this.tick % 4 === 0)) this.plan = findIntercept(this.ball, pair);
+    const quickest = Math.max(...pair.map(a => axis(a.build.agility)));
+    const reacting = this.tick - this.lastHit < (KERNEL.reaction ? REACTION_TICKS - Math.round(2 * quickest) : 12);
+    if (!reacting && (!this.plan || this.tick % 4 === 0)) this.plan = findIntercept(this.perceived(pair, quickest), pair);
     const plan = this.plan;
     const chaser = plan?.chaser ?? pair[0];
     const cover = pair.find(a => a !== chaser)!;
@@ -294,7 +336,7 @@ export class PracticePoint {
       const profile = STYLE_PROFILES[this.styles[actor.team]];
       const target = plan && actor === chaser ? chaseTarget : plan && actor === cover ? coverTarget : {
         x: actor.lane * 2.25 + this.ball.x * 0.16,
-        z: sideSign(actor.team) * (this.ball.y > 2.6 ? profile.restHigh : profile.restLow),
+        z: sideSign(actor.team) * this.restDepth(actor.team, profile),
       };
       actor.intent = actor === alex && input ? input : arrive(actor, target);
       moveAthlete(actor, actor.intent, this.ball);
@@ -340,9 +382,37 @@ export class PracticePoint {
     striker.actor.stroke = striker.stroke;
   }
 
+  /**
+   * What the receiving pair believes the ball is doing. A fresh shot is misjudged in speed and direction
+   * (error grows with ball speed) and the error fades as the ball closes in, so late corrections are still possible.
+   */
+  private perceived(pair: Athlete[], quickest: number): Ball {
+    if (!KERNEL.perception) return this.ball;
+    const b = this.ball;
+    const near = Math.min(...pair.map(a => Math.hypot(a.x - b.x, a.z - b.z)));
+    const fade = Math.max(0, Math.min(1, (near - 1.5) / 7));
+    const k = fade * (1 - 0.25 * quickest);
+    return { ...b, vx: b.vx + this.misread.x * k, vz: b.vz + this.misread.z * k };
+  }
+
+  private restDepth(team: Team, profile: StyleProfile): number {
+    const base = this.ball.y > 2.6 ? profile.restHigh : profile.restLow;
+    if (!KERNEL.adaptiveDepth) return base;
+    const rivals = this.athletes.filter(a => a.team !== team);
+    const rivalDepth = (Math.abs(rivals[0].z) + Math.abs(rivals[1].z)) / 2;
+    return clamp(base - profile.adapt * (rivalDepth - 5.0), 2.8, 7.2);
+  }
+
   private rivalsAtNet(team: Team): boolean {
     const rivals = this.athletes.filter(a => a.team !== team);
     return rivals.every(r => Math.abs(r.z) < NET_ZONE);
+  }
+
+  private perceive(): number {
+    this.perceptionRng ^= this.perceptionRng << 13;
+    this.perceptionRng ^= this.perceptionRng >>> 17;
+    this.perceptionRng ^= this.perceptionRng << 5;
+    return (this.perceptionRng >>> 0) / 0x100000000 - 0.5;
   }
 
   private random(): number {
@@ -364,6 +434,7 @@ export class PracticePoint {
       { x: -profile.margin + 0.03, z: depth * 3.7 }, { x: profile.margin - 0.03, z: depth * 3.7 },
     ];
     const targets = loft || !attacking || !profile.shortCorners ? corners.slice(0, 2) : corners;
+    const hard = KERNEL.contactCost ? 1 : 0;
     const openness = (target: Direction) => Math.min(...rivals.map(rival => distance(rival, target)));
     const open = targets.reduce((best, target) => openness(target) > openness(best) ? target : best);
     const stretch = distance(actor, this.ball) / reachOf(actor);
@@ -398,11 +469,35 @@ export class PracticePoint {
     }
     const pace = Math.hypot(this.ball.vx, this.ball.vz);
     // Aiming scatter grows with stretched contacts, fast incoming balls and risk; Control narrows it.
-    const spread = ((loft ? 0.62 : 0.8) + 1.55 * stretch ** 2 + 0.021 * pace) * profile.risk * (1 - 0.22 * control);
+    const running = Math.hypot(actor.vx, actor.vz);
+    const glassHarder = KERNEL.glassDifficulty && offGlass ? 1.8 : 1;
+    const spread = ((loft ? 0.62 : 0.8) + 1.55 * stretch ** 2 + 0.021 * pace + hard * 0.035 * running) * profile.risk * (1 - 0.22 * control) * glassHarder;
+    if (!intent && KERNEL.riskAwareAim) {
+      // Auto keeps the aim away from the side glass by half its own expected scatter plus the style's safety margin.
+      const xMax = Math.max(1.5, 4.93 - spread / 2 - profile.safety);
+      target = { x: clamp(target.x, -xMax, xMax), z: target.z };
+    }
+    if (!intent && KERNEL.overhead && !loft && this.ball.y > 1.9 && stretch < 0.8 && Math.abs(actor.z) < 7.4) {
+      const best = corners.reduce((a, b) => openness(b) > openness(a) ? b : a);
+      arc = Math.max(0.28, 0.34 - 0.05 * power);
+      const xMax = Math.max(1.5, 4.93 - spread / 2 - profile.safety);
+      target = { x: clamp(best.x, -xMax, xMax), z: best.z };
+    } else if (!intent && KERNEL.openSpaceAttack && !loft && stretch < 0.8 && this.ball.y > 0.5 && Math.abs(actor.z) < 7.2) {
+      // Open-space attack: if a corner is far from both rivals, hit it flat and fast.
+      const deep = [{ x: -profile.margin, z: depth * PRESSURE_DEPTH }, { x: profile.margin, z: depth * PRESSURE_DEPTH }, ...corners.slice(2)];
+      const best = deep.reduce((a, b) => openness(b) > openness(a) ? b : a);
+      if (openness(best) > profile.openSpace) {
+        arc = Math.max(0.3, PRESSURE_ARC - 0.07 * power);
+        const xMax = Math.max(1.5, 4.93 - spread / 2 - profile.safety);
+        target = { x: clamp(best.x, -xMax, xMax), z: best.z };
+      }
+    }
     const targetX = target.x + (this.random() - 0.5) * spread;
-    const targetZ = target.z + depth * (this.random() - 0.5) * 1.2;
+    const targetZ = target.z + depth * (this.random() - 0.5) * (1.2 + (KERNEL.contactCost ? DEPTH_SCATTER * stretch ** 2 + 0.06 * running : 0)) * glassHarder;
     driveTo(this.ball, targetX, targetZ, arc, actor.team);
+    if (KERNEL.contactCost) stroke.end += Math.round(8 * stretch ** 2 * (1 - 0.3 * axis(actor.build.agility)));
     this.lastHit = this.tick;
+    this.misread = { x: this.perceive() * 2 * PERCEPTION_ERROR * this.ball.vx + this.perceive() * 2.4, z: this.perceive() * 2 * PERCEPTION_ERROR * this.ball.vz };
     this.plan = undefined;
     this.coverage = undefined;
     return intent ? { requested, resolved } : {};

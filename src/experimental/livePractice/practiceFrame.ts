@@ -24,14 +24,29 @@ export function predictLanding(point: PracticePoint): { x: number; z: number; ti
   return landing;
 }
 
+export type BallGuide = 'off' | 'landing' | 'path';
+
+/** Explicit prediction (optional): the ball's next 0.7 s of flight, sampled every 3 ticks. */
+export function predictPath(point: PracticePoint): Array<{ x: number; y: number; z: number }> {
+  if (point.ready || point.result) return [];
+  const probe = { ...point.ball };
+  const path = [{ x: probe.x, y: probe.y, z: probe.z }];
+  for (let i = 0; i < 14; i += 1) {
+    if (advanceBall(probe, STEP * 3)) break;
+    path.push({ x: probe.x, y: probe.y, z: probe.z });
+  }
+  return path;
+}
+
 export function practiceFrame(point: PracticePoint, pointIndex: number, pack: PadelSpritePack,
   contacts: readonly ContactEvent[], locale: keyof typeof NAMES,
-  loco: ReadonlyMap<string, Locomotion>, trail: ReadonlyArray<{ x: number; y: number; z: number }> = []): MatchRenderFrame {
+  loco: ReadonlyMap<string, Locomotion>, trail: ReadonlyArray<{ x: number; y: number; z: number }> = [], guide: BallGuide = 'landing'): MatchRenderFrame {
   const aim = point.aimPreview();
   // Trail warms only while a genuinely fast shot (real simulated ball speed) is in flight.
   const lastStroke = [...point.events].reverse().find(ev => ev.kind === 'stroke');
   const powerful = lastStroke?.kind === 'stroke' && lastStroke.speed > 21 && point.tick - lastStroke.tick < 50;
-  const landing = predictLanding(point);
+  const landing = guide === 'off' ? undefined : predictLanding(point);
+  const ahead = guide === 'path' ? predictPath(point) : [];
   const latest = point.events.at(-1);
   const strike = latest?.kind === 'stroke' && latest.tick === point.tick ? latest : undefined;
   const glass = contacts.filter(ev => ev.surface === 'glass' && point.tick - ev.tick < 23).at(-1);
@@ -72,8 +87,8 @@ export function practiceFrame(point: PracticePoint, pointIndex: number, pack: Pa
       position: { mode: 'world-3d', x: point.ball.x, y: point.ball.y, z: point.ball.z },
       visible: !point.ready,
       squash: 0,
-      trailColor: powerful ? '#ffb070' : '#fff3a6',
-      trail: trail.map(p => ({ mode: 'world-3d' as const, ...p })),
+      trailColor: guide === 'path' ? '#a1ead6' : powerful ? '#ffb070' : '#fff3a6',
+      trail: (guide === 'path' ? ahead : trail).map(p => ({ mode: 'world-3d' as const, ...p })),
     },
     floorBounces: [
       ...contacts.filter(ev => ev.surface === 'floor' && point.tick - ev.tick < 24)

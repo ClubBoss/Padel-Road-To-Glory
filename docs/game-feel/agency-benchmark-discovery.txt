@@ -1,0 +1,25 @@
+agency-benchmark set=discovery scenarios=reach,glass,coverage seeds=1..150 points/policy=450 limit=60s Balanced vs Balanced, Alex varied
+Scripted heuristics: they show what the mechanics allow, not how well a person plays.
+
+Auto                                           win/all 46%  win/decided 46%  TO 2%  Alex winners 7%  Alex faults 20%  shots/pt 17.5
+Aim only: open side (0.6)                      win/all 37%  win/decided 38%  TO 2%  Alex winners 2%  Alex faults 33%  shots/pt 16.9
+Aim only: open side at the line (1.0)          win/all 38%  win/decided 38%  TO 2%  Alex winners 0%  Alex faults 28%  shots/pt 16.6
+Aim only: pressure to open side                win/all 52%  win/decided 53%  TO 2%  Alex winners 16%  Alex faults 20%  shots/pt 16.7
+Aim only: finesse to open side                 win/all 50%  win/decided 50%  TO 1%  Alex winners 0%  Alex faults 2%  shots/pt 15.8
+Aim only: pressure, centre (poor)              win/all 53%  win/decided 54%  TO 1%  Alex winners 13%  Alex faults 12%  shots/pt 17.3
+Aim only: into nearer rival (poor)             win/all 45%  win/decided 46%  TO 2%  Alex winners 0%  Alex faults 7%  shots/pt 17.1
+Move only: hold back, shadow ball side         win/all 24%  win/decided 24%  TO 0%  Alex winners 3%  Alex faults 10%  shots/pt 7.9
+Move only: take the net when rivals are pushed back win/all 45%  win/decided 45%  TO 1%  Alex winners 10%  Alex faults 24%  shots/pt 17.0
+Move only: rush the net (poor)                 win/all 45%  win/decided 45%  TO 0%  Alex winners 9%  Alex faults 13%  shots/pt 9.2
+Move only: walk away (poor)                    win/all 7%  win/decided 7%  TO 0%  Alex winners 0%  Alex faults 2%  shots/pt 2.9
+Move + Aim: hold back + pressure open side     win/all 31%  win/decided 31%  TO 0%  Alex winners 5%  Alex faults 12%  shots/pt 9.4
+
+Builds (Alex only), Auto and Aim-only-pressure-to-open-side:
+balanced   Auto: win/all 46%  win/decided 46%  TO 2%  Alex winners 7%  Alex faults 20%  shots/pt 17.5
+           Aim : win/all 52%  win/decided 53%  TO 2%  Alex winners 16%  Alex faults 20%  shots/pt 16.7
+power      Auto: win/all 49%  win/decided 49%  TO 1%  Alex winners 10%  Alex faults 22%  shots/pt 16.8
+           Aim : win/all 56%  win/decided 57%  TO 1%  Alex winners 23%  Alex faults 19%  shots/pt 15.3
+agility    Auto: win/all 46%  win/decided 47%  TO 2%  Alex winners 10%  Alex faults 23%  shots/pt 17.8
+           Aim : win/all 44%  win/decided 45%  TO 2%  Alex winners 12%  Alex faults 28%  shots/pt 19.4
+control    Auto: win/all 48%  win/decided 49%  TO 2%  Alex winners 7%  Alex faults 17%  shots/pt 17.3
+           Aim : win/all 49%  win/decided 50%  TO 1%  Alex winners 12%  Alex faults 26%  shots/pt 15.1

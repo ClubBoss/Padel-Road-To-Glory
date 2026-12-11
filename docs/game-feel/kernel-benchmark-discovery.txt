@@ -1,0 +1,55 @@
+kernel-benchmark set=discovery scenarios=reach,glass,coverage seeds=1..100 sides=mirrored limit=60s
+
+## Style pairings (row style is the reported side; wins/losses are the row style)
+balanced vs balanced
+  points 600  wins 294  losses 294  timeouts 12  win/all 49%  win/decided 50%
+  causes (all points): direct_wall 60%, second_bounce 29%, net 9%  | faults 69% unreached-winners 29%
+  length s p10/50/90 6/14/36  shots p10/50/90 4/15/39  depth 5.2m net 6% lobs/pt 0.43
+  glass recovery: attempts 1557, faulted 18, ball unreached 87
+balanced vs attacking
+  points 600  wins 263  losses 333  timeouts 4  win/all 44%  win/decided 44%
+  causes (all points): second_bounce 49%, direct_wall 41%, net 10%  | faults 50% unreached-winners 49%
+  length s p10/50/90 5/12/28  shots p10/50/90 2/10/28  depth 5.9m net 3% lobs/pt 1.20
+  glass recovery: attempts 1322, faulted 25, ball unreached 120
+balanced vs defensive
+  points 600  wins 282  losses 296  timeouts 22  win/all 47%  win/decided 49%
+  causes (all points): direct_wall 65%, second_bounce 28%, net 4%  | faults 69% unreached-winners 28%
+  length s p10/50/90 5/15/37  shots p10/50/90 4/15/40  depth 4.9m net 5% lobs/pt 0.00
+  glass recovery: attempts 1099, faulted 4, ball unreached 66
+attacking vs attacking
+  points 600  wins 300  losses 300  timeouts 0  win/all 50%  win/decided 50%
+  causes (all points): second_bounce 56%, direct_wall 37%, net 6%  | faults 44% unreached-winners 56%
+  length s p10/50/90 3/8/18  shots p10/50/90 2/6/16  depth 4.4m net 12% lobs/pt 0.20
+  glass recovery: attempts 890, faulted 5, ball unreached 166
+attacking vs defensive
+  points 600  wins 335  losses 261  timeouts 4  win/all 56%  win/decided 56%
+  causes (all points): second_bounce 55%, direct_wall 38%, net 6%  | faults 44% unreached-winners 55%
+  length s p10/50/90 5/11/29  shots p10/50/90 3/10/28  depth 4.1m net 28% lobs/pt 0.00
+  glass recovery: attempts 1156, faulted 8, ball unreached 174
+defensive vs defensive
+  points 600  wins 296  losses 296  timeouts 8  win/all 49%  win/decided 50%
+  causes (all points): direct_wall 73%, second_bounce 23%, net 3%  | faults 75% unreached-winners 23%
+  length s p10/50/90 5/13/35  shots p10/50/90 2/13/38  depth 5.4m net 1% lobs/pt 0.17
+  glass recovery: attempts 1512, faulted 8, ball unreached 70
+
+## Builds: build on both Alex and Mateo vs neutral opponents (Balanced), near side reported
+near balanced
+  points 300  wins 140  losses 154  timeouts 6  win/all 47%  win/decided 48%
+  causes (all points): direct_wall 60%, second_bounce 29%, net 9%  | faults 69% unreached-winners 29%
+  length s p10/50/90 6/14/36  shots p10/50/90 4/15/39  depth 5.4m net 4% lobs/pt 0.50
+  glass recovery: attempts 832, faulted 8, ball unreached 44
+near power
+  points 300  wins 148  losses 148  timeouts 4  win/all 49%  win/decided 50%
+  causes (all points): direct_wall 59%, second_bounce 31%, net 8%  | faults 67% unreached-winners 31%
+  length s p10/50/90 5/12/32  shots p10/50/90 3/11/33  depth 5.4m net 4% lobs/pt 0.38
+  glass recovery: attempts 656, faulted 13, ball unreached 43
+near agility
+  points 300  wins 144  losses 149  timeouts 7  win/all 48%  win/decided 49%
+  causes (all points): direct_wall 65%, second_bounce 28%, net 5%  | faults 69% unreached-winners 28%
+  length s p10/50/90 5/14/44  shots p10/50/90 4/13/49  depth 5.3m net 5% lobs/pt 0.45
+  glass recovery: attempts 702, faulted 12, ball unreached 28
+near control
+  points 300  wins 139  losses 159  timeouts 2  win/all 46%  win/decided 47%
+  causes (all points): direct_wall 58%, second_bounce 32%, net 9%  | faults 67% unreached-winners 32%
+  length s p10/50/90 5/12/31  shots p10/50/90 2/12/34  depth 5.5m net 4% lobs/pt 0.50
+  glass recovery: attempts 768, faulted 6, ball unreached 66
