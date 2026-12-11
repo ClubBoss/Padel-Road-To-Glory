@@ -1,0 +1,470 @@
+{
+  "source": "PR77 hybrid-B-playback.json.gz; compact transcription, not complete trace",
+  "units": "native logical court px",
+  "samples": [
+    {
+      "point": 1,
+      "step": 1,
+      "phase": 0,
+      "shot": "return",
+      "hitter": "opponent_pair:right",
+      "ball": [
+        174.25,
+        83.5
+      ],
+      "actorFeet": {
+        "opponent_pair:left": [
+          113,
+          109
+        ],
+        "opponent_pair:right": [
+          187,
+          109
+        ],
+        "player_pair:left": [
+          88,
+          264
+        ],
+        "player_pair:right": [
+          212,
+          264
+        ]
+      }
+    },
+    {
+      "point": 1,
+      "step": 1,
+      "phase": 0.25,
+      "shot": "return",
+      "hitter": "opponent_pair:right",
+      "ball": [
+        170.93,
+        88.35
+      ],
+      "actorFeet": {
+        "opponent_pair:left": [
+          123,
+          117
+        ],
+        "opponent_pair:right": [
+          187,
+          109
+        ],
+        "player_pair:left": [
+          88,
+          264
+        ],
+        "player_pair:right": [
+          202,
+          256
+        ]
+      }
+    },
+    {
+      "point": 1,
+      "step": 1,
+      "phase": 0.5024,
+      "shot": "return",
+      "hitter": "opponent_pair:right",
+      "ball": [
+        143.02,
+        133.83
+      ],
+      "actorFeet": {
+        "opponent_pair:left": [
+          123,
+          117
+        ],
+        "opponent_pair:right": [
+          187,
+          109
+        ],
+        "player_pair:left": [
+          88,
+          264
+        ],
+        "player_pair:right": [
+          202,
+          256
+        ]
+      }
+    },
+    {
+      "point": 1,
+      "step": 1,
+      "phase": 0.7561,
+      "shot": "return",
+      "hitter": "opponent_pair:right",
+      "ball": [
+        114.97,
+        187.96
+      ],
+      "actorFeet": {
+        "opponent_pair:left": [
+          123,
+          117
+        ],
+        "opponent_pair:right": [
+          187,
+          109
+        ],
+        "player_pair:left": [
+          88,
+          264
+        ],
+        "player_pair:right": [
+          202,
+          256
+        ]
+      }
+    },
+    {
+      "point": 1,
+      "step": 2,
+      "phase": 0,
+      "shot": "lob",
+      "hitter": "player_pair:left",
+      "ball": [
+        103.75,
+        225.15
+      ],
+      "actorFeet": {
+        "opponent_pair:left": [
+          123,
+          117
+        ],
+        "opponent_pair:right": [
+          187,
+          109
+        ],
+        "player_pair:left": [
+          88,
+          264
+        ],
+        "player_pair:right": [
+          202,
+          256
+        ]
+      }
+    },
+    {
+      "point": 1,
+      "step": 2,
+      "phase": 0.25,
+      "shot": "lob",
+      "hitter": "player_pair:left",
+      "ball": [
+        104.11,
+        213.71
+      ],
+      "actorFeet": {
+        "opponent_pair:left": [
+          113,
+          109
+        ],
+        "opponent_pair:right": [
+          177,
+          117
+        ],
+        "player_pair:left": [
+          88,
+          264
+        ],
+        "player_pair:right": [
+          202,
+          256
+        ]
+      }
+    },
+    {
+      "point": 1,
+      "step": 2,
+      "phase": 0.508,
+      "shot": "lob",
+      "hitter": "player_pair:left",
+      "ball": [
+        107.17,
+        136.3
+      ],
+      "actorFeet": {
+        "opponent_pair:left": [
+          113,
+          109
+        ],
+        "opponent_pair:right": [
+          177,
+          117
+        ],
+        "player_pair:left": [
+          88,
+          264
+        ],
+        "player_pair:right": [
+          202,
+          256
+        ]
+      }
+    },
+    {
+      "point": 1,
+      "step": 2,
+      "phase": 0.764,
+      "shot": "lob",
+      "hitter": "player_pair:left",
+      "ball": [
+        110.2,
+        96.69
+      ],
+      "actorFeet": {
+        "opponent_pair:left": [
+          113,
+          109
+        ],
+        "opponent_pair:right": [
+          177,
+          117
+        ],
+        "player_pair:left": [
+          88,
+          264
+        ],
+        "player_pair:right": [
+          202,
+          256
+        ]
+      }
+    },
+    {
+      "point": 1,
+      "step": 4,
+      "phase": 0,
+      "shot": "lob",
+      "hitter": "player_pair:right",
+      "ball": [
+        196.25,
+        225.15
+      ],
+      "actorFeet": {
+        "opponent_pair:left": [
+          113,
+          109
+        ],
+        "opponent_pair:right": [
+          177,
+          117
+        ],
+        "player_pair:left": [
+          98,
+          256
+        ],
+        "player_pair:right": [
+          212,
+          264
+        ]
+      }
+    },
+    {
+      "point": 1,
+      "step": 4,
+      "phase": 0.2586,
+      "shot": "lob",
+      "hitter": "player_pair:right",
+      "ball": [
+        189.31,
+        203.48
+      ],
+      "actorFeet": {
+        "opponent_pair:left": [
+          113,
+          109
+        ],
+        "opponent_pair:right": [
+          177,
+          117
+        ],
+        "player_pair:left": [
+          98,
+          256
+        ],
+        "player_pair:right": [
+          212,
+          264
+        ]
+      }
+    },
+    {
+      "point": 1,
+      "step": 4,
+      "phase": 0.5078,
+      "shot": "lob",
+      "hitter": "player_pair:right",
+      "ball": [
+        144.57,
+        107.51
+      ],
+      "actorFeet": {
+        "opponent_pair:left": [
+          113,
+          109
+        ],
+        "opponent_pair:right": [
+          177,
+          117
+        ],
+        "player_pair:left": [
+          98,
+          256
+        ],
+        "player_pair:right": [
+          212,
+          264
+        ]
+      }
+    },
+    {
+      "point": 1,
+      "step": 4,
+      "phase": 0.7569,
+      "shot": "lob",
+      "hitter": "player_pair:right",
+      "ball": [
+        101.01,
+        87.31
+      ],
+      "actorFeet": {
+        "opponent_pair:left": [
+          113,
+          109
+        ],
+        "opponent_pair:right": [
+          177,
+          117
+        ],
+        "player_pair:left": [
+          98,
+          256
+        ],
+        "player_pair:right": [
+          212,
+          264
+        ]
+      }
+    },
+    {
+      "point": 1,
+      "step": 5,
+      "phase": 0,
+      "shot": "glass_return",
+      "hitter": "opponent_pair:left",
+      "ball": [
+        125.75,
+        95.4
+      ],
+      "actorFeet": {
+        "opponent_pair:left": [
+          113,
+          109
+        ],
+        "opponent_pair:right": [
+          177,
+          117
+        ],
+        "player_pair:left": [
+          98,
+          256
+        ],
+        "player_pair:right": [
+          212,
+          264
+        ]
+      }
+    },
+    {
+      "point": 1,
+      "step": 5,
+      "phase": 0.2565,
+      "shot": "glass_return",
+      "hitter": "opponent_pair:left",
+      "ball": [
+        129.13,
+        97.59
+      ],
+      "actorFeet": {
+        "opponent_pair:left": [
+          113,
+          109
+        ],
+        "opponent_pair:right": [
+          177,
+          117
+        ],
+        "player_pair:left": [
+          112,
+          224
+        ],
+        "player_pair:right": [
+          198,
+          204
+        ]
+      }
+    },
+    {
+      "point": 1,
+      "step": 5,
+      "phase": 0.5,
+      "shot": "glass_return",
+      "hitter": "opponent_pair:left",
+      "ball": [
+        151.69,
+        117.6
+      ],
+      "actorFeet": {
+        "opponent_pair:left": [
+          113,
+          109
+        ],
+        "opponent_pair:right": [
+          177,
+          117
+        ],
+        "player_pair:left": [
+          112,
+          224
+        ],
+        "player_pair:right": [
+          198,
+          204
+        ]
+      }
+    },
+    {
+      "point": 1,
+      "step": 5,
+      "phase": 0.7587,
+      "shot": "glass_return",
+      "hitter": "opponent_pair:left",
+      "ball": [
+        175.65,
+        149.1
+      ],
+      "actorFeet": {
+        "opponent_pair:left": [
+          113,
+          109
+        ],
+        "opponent_pair:right": [
+          177,
+          117
+        ],
+        "player_pair:left": [
+          112,
+          224
+        ],
+        "player_pair:right": [
+          198,
+          204
+        ]
+      }
+    }
+  ]
+}

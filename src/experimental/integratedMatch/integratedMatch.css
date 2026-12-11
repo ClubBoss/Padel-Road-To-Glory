@@ -1,0 +1,436 @@
+/* Integrated Native Match Experience — Court-First Spatial Composition & Consolidated HUD */
+
+.integrated-match-shell {
+  container: integrated-match / inline-size;
+  display: flex;
+  flex-direction: column;
+  gap: 0.45rem;
+  padding: 0.35rem 0.25rem 0.5rem;
+}
+
+.integrated-score-header {
+  border-radius: 0.85rem;
+  border: 1px solid rgba(122, 184, 236, 0.24);
+  background: #101924;
+  padding: 0.45rem 0.55rem;
+  color: #eef3f8;
+  display: flex;
+  flex-direction: column;
+  gap: 0.35rem;
+}
+
+.integrated-header-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.35rem;
+  min-inline-size: 0;
+}
+
+.integrated-header-meta {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.3rem;
+  min-inline-size: 0;
+  flex: 1 1 auto;
+}
+
+.integrated-header-title {
+  font-size: 0.82rem;
+  font-weight: 800;
+  line-height: 1.2;
+  color: #f8f1e4;
+  text-wrap: balance;
+  overflow-wrap: break-word;
+}
+
+.integrated-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.22rem;
+  border-radius: 0.4rem;
+  padding: 0.12rem 0.38rem;
+  font-size: 0.66rem;
+  font-weight: 700;
+  letter-spacing: 0.02em;
+  line-height: 1.25;
+  white-space: nowrap;
+}
+
+.integrated-pill-plan {
+  background: rgba(89, 189, 209, 0.14);
+  border: 1px solid rgba(89, 189, 209, 0.35);
+  color: #a9e6f2;
+}
+
+.integrated-pill-tension {
+  background: rgba(244, 185, 86, 0.18);
+  border: 1px solid rgba(244, 185, 86, 0.65);
+  color: #ffe6a8;
+}
+
+.integrated-header-actions {
+  display: flex;
+  align-items: center;
+  gap: 0.25rem;
+  flex-shrink: 0;
+}
+
+.integrated-icon-btn {
+  min-inline-size: 44px;
+  min-block-size: 44px;
+  border-radius: 0.65rem;
+  border: 1px solid rgba(148, 179, 204, 0.28);
+  background: #182534;
+  color: #e6eef7;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.25rem;
+  padding: 0 0.45rem;
+  font-size: 0.72rem;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.integrated-icon-btn:hover {
+  background: #223346;
+}
+
+.integrated-scorebug {
+  border-radius: 0.6rem;
+  border: 1px solid rgba(72, 102, 130, 0.35);
+  background: #0b121c;
+  overflow: hidden;
+}
+
+.integrated-score-row {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 2.2rem 2.55rem;
+  align-items: center;
+  padding: 0.28rem 0.5rem;
+  gap: 0.25rem;
+  transition: background-color 180ms ease;
+}
+
+.integrated-score-row + .integrated-score-row {
+  border-top: 1px solid rgba(58, 82, 108, 0.32);
+}
+
+.integrated-score-row-hero {
+  background: rgba(16, 42, 54, 0.45);
+}
+
+.integrated-score-row-pulse {
+  background: rgba(98, 191, 148, 0.24);
+}
+
+.integrated-score-row-rival-pulse {
+  background: rgba(227, 122, 116, 0.22);
+}
+
+.integrated-pair-cell {
+  display: flex;
+  align-items: center;
+  gap: 0.35rem;
+  min-inline-size: 0;
+}
+
+.integrated-bar {
+  inline-size: 3px;
+  block-size: 0.95rem;
+  border-radius: 99px;
+  flex-shrink: 0;
+}
+
+.integrated-bar-hero {
+  background: #f4c87a;
+}
+
+.integrated-bar-rival {
+  background: #e38646;
+}
+
+.integrated-pair-label {
+  min-inline-size: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: 0.78rem;
+  font-weight: 700;
+  color: #f4efe6;
+}
+
+.integrated-pair-partner {
+  font-weight: 500;
+  color: #9ab5cc;
+  font-size: 0.72rem;
+}
+
+.integrated-serve-dot {
+  inline-size: 0.42rem;
+  block-size: 0.42rem;
+  border-radius: 99px;
+  background: #e6f43c;
+  flex-shrink: 0;
+}
+
+.integrated-score-games {
+  text-align: center;
+  font-variant-numeric: tabular-nums;
+  font-size: 0.96rem;
+  font-weight: 800;
+  color: #f8f1e4;
+}
+
+.integrated-score-pts {
+  text-align: center;
+  font-variant-numeric: tabular-nums;
+  font-size: 0.92rem;
+  font-weight: 800;
+}
+
+.integrated-score-pts-hero {
+  color: #7ad8e8;
+}
+
+.integrated-score-pts-rival {
+  color: #f4b27e;
+}
+
+/* Hero Full-Width Court Stage */
+.integrated-court-frame {
+  border-radius: 0.9rem;
+  overflow: hidden;
+  border: 1px solid rgba(122, 184, 236, 0.3);
+  background: #0e141e;
+}
+
+.integrated-court-frame-tension {
+  border-color: rgba(244, 200, 122, 0.8);
+  box-shadow: 0 0 18px rgba(244, 200, 122, 0.16);
+}
+
+.integrated-court-stage {
+  position: relative;
+  inline-size: 100%;
+  background: #0e141e;
+  overflow: hidden;
+}
+
+.integrated-court-canvas {
+  display: block;
+  inline-size: 100%;
+  block-size: 100%;
+}
+
+.integrated-court-banner {
+  position: absolute;
+  inset-block-start: 0.4rem;
+  inset-inline-start: 50%;
+  transform: translateX(-50%);
+  max-inline-size: calc(100% - 1rem);
+  border-radius: 0.55rem;
+  padding: 0.22rem 0.58rem;
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+  font-size: 0.72rem;
+  font-weight: 700;
+  pointer-events: none;
+  backdrop-filter: blur(4px);
+  box-shadow: 0 4px 14px rgba(0, 0, 0, 0.42);
+}
+
+.integrated-banner-hero {
+  background: rgba(16, 46, 42, 0.9);
+  border: 1px solid rgba(98, 191, 148, 0.72);
+  color: #eefbf5;
+}
+
+.integrated-banner-rival {
+  background: rgba(54, 24, 28, 0.9);
+  border: 1px solid rgba(232, 134, 118, 0.7);
+  color: #fdebe8;
+}
+
+.integrated-banner-gold {
+  background: rgba(46, 34, 16, 0.92);
+  border: 1px solid rgba(244, 200, 122, 0.8);
+  color: #fff2ce;
+}
+
+.integrated-banner-neutral {
+  background: rgba(15, 25, 38, 0.88);
+  border: 1px solid rgba(122, 184, 236, 0.55);
+  color: #e6f2fc;
+}
+
+.integrated-banner-title {
+  white-space: nowrap;
+}
+
+.integrated-banner-detail {
+  color: #d6e4f0;
+  font-weight: 600;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* Slim Single-Athlete Focus Strip */
+.integrated-hero-strip {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.35rem;
+  border-radius: 0.7rem;
+  border: 1px solid rgba(244, 200, 122, 0.22);
+  background: #121c27;
+  padding: 0.35rem 0.55rem;
+  font-size: 0.72rem;
+  color: #d6e3ee;
+}
+
+.integrated-hero-strip strong {
+  color: #fde6b0;
+}
+
+/* Single Compact Playback Dock */
+.integrated-controls-dock {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.24rem;
+}
+
+.integrated-ctrl-btn {
+  min-block-size: 44px;
+  border-radius: 0.65rem;
+  border: 1px solid rgba(148, 179, 204, 0.28);
+  background: #182534;
+  color: #f4efe6;
+  padding: 0 0.48rem;
+  font-size: 0.71rem;
+  font-weight: 700;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.22rem;
+  cursor: pointer;
+}
+
+.integrated-ctrl-btn:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+}
+
+.integrated-ctrl-btn-active {
+  border-color: rgba(244, 200, 122, 0.8);
+  background: rgba(244, 200, 122, 0.16);
+  color: #ffe6a8;
+}
+
+.integrated-speed-group {
+  display: inline-flex;
+  align-items: center;
+  border-radius: 0.65rem;
+  border: 1px solid rgba(148, 179, 204, 0.25);
+  background: #0d1621;
+  padding: 2px;
+  gap: 1px;
+}
+
+.integrated-speed-btn {
+  min-block-size: 40px;
+  min-inline-size: 30px;
+  border-radius: 0.5rem;
+  border: none;
+  background: transparent;
+  color: #9ab2c8;
+  font-size: 0.7rem;
+  font-weight: 800;
+  font-variant-numeric: tabular-nums;
+  cursor: pointer;
+}
+
+.integrated-speed-btn-active {
+  background: #e8a449;
+  color: #111b21;
+}
+
+/* Match Details Drawer (Rules + Formation + Honest Equipment Coverage) */
+.integrated-details-sheet {
+  border-radius: 0.8rem;
+  border: 1px solid rgba(122, 184, 236, 0.28);
+  background: #121c27;
+  padding: 0.65rem 0.75rem;
+  font-size: 0.76rem;
+  color: #d9e4ee;
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+}
+
+.integrated-details-sheet h3 {
+  font-size: 0.78rem;
+  font-weight: 800;
+  color: #fde6b0;
+  margin: 0;
+}
+
+.integrated-equip-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0.35rem;
+}
+
+.integrated-equip-cell {
+  border-radius: 0.5rem;
+  background: #0d1520;
+  border: 1px solid rgba(122, 184, 236, 0.16);
+  padding: 0.32rem 0.45rem;
+  min-inline-size: 0;
+}
+
+/* Dev-Only Diagnostics Strip (only rendered when ?matchDebug=1) */
+.integrated-debug-strip {
+  position: absolute;
+  inset-block-end: 0.25rem;
+  inset-inline-start: 0.25rem;
+  inset-inline-end: 0.25rem;
+  border-radius: 0.45rem;
+  background: rgba(8, 13, 21, 0.88);
+  border: 1px solid rgba(56, 189, 248, 0.45);
+  color: #bae6fd;
+  padding: 0.22rem 0.42rem;
+  font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+  font-size: 0.64rem;
+  display: flex;
+  flex-direction: column;
+  gap: 0.1rem;
+  pointer-events: none;
+}
+
+@container integrated-match (inline-size <= 336px) {
+  .integrated-score-header {
+    padding: 0.38rem 0.42rem;
+  }
+
+  .integrated-ctrl-btn {
+    padding: 0 0.46rem;
+    font-size: 0.7rem;
+  }
+
+  .integrated-speed-btn {
+    min-inline-size: 30px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .integrated-score-row {
+    transition: none;
+  }
+}

@@ -39,6 +39,17 @@ import type { MatchPlan, RallyStroke } from '../../core/match/rallyTrace';
 import type { ComebackPlaybook, RivalProfile } from '../../core/match/rivalProfiles';
 import { formatShotBadge, RallyCourt, rallyFlight, strokeDurationMs, recordedLobDepth } from './RallyCourt';
 import { RivalPairPortrait } from './RivalPairPortrait';
+import { IntegratedMatchStage } from '../../experimental/integratedMatch/IntegratedMatchStage';
+import {
+  buildEquipmentCoverageReport,
+  mapNativeArchiveToEquipmentLoadout,
+} from '../../experimental/integratedMatch/contract';
+import {
+  getStrokeContactPhase,
+  integratedStrokeDurationMs,
+  summarizeHeroContribution,
+} from '../../experimental/integratedMatch/nativeMatchAdapter';
+import '../../experimental/integratedMatch/integratedMatch.css';
 
 const buttonStyle = 'min-h-[44px] rounded-xl px-3 py-2 text-xs font-bold padel-control';
 const SPEEDS: readonly PlaybackSpeed[] = [1, 2, 4];
@@ -176,6 +187,7 @@ export function PracticeMatchView({
   consolidatedPresentation = false,
   refinedPresentation = false,
   finalUx = false,
+  integratedMatch = false,
 }: {
   match: PracticeMatch;
   locale?: 'en' | 'ru';
@@ -211,6 +223,7 @@ export function PracticeMatchView({
   consolidatedPresentation?: boolean;
   refinedPresentation?: boolean;
   finalUx?: boolean;
+  integratedMatch?: boolean;
   artDirection?: import('../../experimental/bplus/ArtSlice').ArtDirection;
   heroEquipment?: {racketStyle?: RacketSpecs['visualStyle']; championShirt?: boolean; kitColors?: import('../../experimental/bplus/ArtSlice').KitColors; artLoadout?: import('../../experimental/bplus/ArtSlice').ArtKit['artLoadout']};
 }) {
@@ -294,7 +307,31 @@ export function PracticeMatchView({
   const keyHold=Boolean(priorPoint&&(priorPoint.scoreAfter.gamesPlayer!==previousScore.gamesPlayer||priorPoint.scoreAfter.gamesOpponent!==previousScore.gamesOpponent||previousScore.isTieBreak||previousScore.pointDisplayPlayer==='40'&&previousScore.pointDisplayOpponent==='40'||priorPoint.perkActivation||priorPoint.causalExchange?.net?.steps.some(z=>z.action==='lob'&&z.actor==='player_pair'&&!z.terminal&&z.before.net!=='player_pair'&&z.after.net==='player_pair')));
   // Isolated pilot: one normalized presentation phase for progression and court.
   // No mutation of recorded events, scoring or persistence.
-  const motionRig = artDirection==='raster' && typeof window!=='undefined' && ['bplus-sport-motion-rig','bplus-sport-formative-vfx','bplus-sport-vertical-slice','bplus-sport-art-acceptance','bplus-sport-living-world','bplus-sport-premium-diorama','bplus-sport-canonical-home','bplus-sport-premium-equipment','bplus-sport-premium-racket','bplus-sport-collection-identity','bplus-sport-shoes-art','bplus-sport-representative-kit','bplus-sport-athlete-identity','bplus-sport-hybrid-art'].includes(new URLSearchParams(window.location.search).get('sportfirst')??'');
+  const motionRig =
+    integratedMatch ||
+    (artDirection === 'raster' &&
+      typeof window !== 'undefined' &&
+      [
+        'bplus-sport-motion-rig',
+        'bplus-sport-formative-vfx',
+        'bplus-sport-vertical-slice',
+        'bplus-sport-art-acceptance',
+        'bplus-sport-living-world',
+        'bplus-sport-premium-diorama',
+        'bplus-sport-canonical-home',
+        'bplus-sport-premium-equipment',
+        'bplus-sport-premium-racket',
+        'bplus-sport-collection-identity',
+        'bplus-sport-shoes-art',
+        'bplus-sport-representative-kit',
+        'bplus-sport-athlete-identity',
+        'bplus-sport-hybrid-art',
+        'bplus-sport-integrated-match',
+      ].includes(new URLSearchParams(window.location.search).get('sportfirst') ?? ''));
+  const integratedSearch = typeof window !== 'undefined' ? new URLSearchParams(window.location.search) : null;
+  const integratedFraming = integratedSearch?.get('framing') === 'B' ? ('B' as const) : ('C' as const);
+  const integratedMatchDebug = integratedSearch?.get('matchDebug') === '1';
+  const integratedForceLegacy = integratedSearch?.get('renderer') === 'legacy';
   const motionPhase = useRef(0);
   const motionDisplayed = useRef(0);
   const motionPaused = useRef(false);
@@ -308,7 +345,9 @@ export function PracticeMatchView({
     const delayMs = holding
       ? Math.max(260, Math.round((refinedPresentation&&!keyHold?640:1050) / speed))
       : length
-        ? strokeDurationMs(stroke, nextStroke, speed)
+        ? integratedMatch
+          ? integratedStrokeDurationMs(stroke, nextStroke, speed)
+          : strokeDurationMs(stroke, nextStroke, speed)
         : Math.max(260, Math.round(860 / speed));
 
     const advance = () => {
@@ -356,7 +395,7 @@ export function PracticeMatchView({
     holding,
     highlightMode,
     awaitingTactic,
-    refinedPresentation, keyHold, motionRig,
+    refinedPresentation, keyHold, motionRig, integratedMatch,
   ]);
 
   const event = match.events[shown - 1];
@@ -374,7 +413,7 @@ export function PracticeMatchView({
 
   // Sync racket strike, glass rebound ping, and point win/loss tones to animation milestones
   useEffect(() => {
-    if (motionRig || !playing || speed === 4 || document.hidden) return;
+    if ((motionRig && !integratedMatch) || !playing || speed === 4 || document.hidden) return;
     const cue =
       holding && event
         ? 'point:' + shown
@@ -383,8 +422,12 @@ export function PracticeMatchView({
           : undefined;
     if (!cue || cue === playedCue.current) return;
 
-    const durMs = strokeDurationMs(activeStroke, nextStroke, speed);
-    const contactDelay = holding ? 0 : Math.round(durMs * 0.22);
+    const durMs = integratedMatch
+      ? integratedStrokeDurationMs(activeStroke, nextStroke, speed)
+      : strokeDurationMs(activeStroke, nextStroke, speed);
+    const contactRatio =
+      integratedMatch && activeStroke ? getStrokeContactPhase(activeStroke.shot) : 0.22;
+    const contactDelay = holding ? 0 : Math.round(durMs * contactRatio);
     const depth = consolidatedPresentation ? recordedLobDepth(activeStroke,netStep || undefined) : undefined;
     const flight = activeStroke ? rallyFlight(activeStroke, nextStroke,depth) : undefined;
 
@@ -407,11 +450,18 @@ export function PracticeMatchView({
 
     let glassTimer: number | undefined;
     if (!holding && flight?.glass) {
-      const glassDelay = Math.round(durMs * (0.22 + 0.78 * 0.68));
+      const glassDelay = Math.round(durMs * (contactRatio + (1 - contactRatio) * 0.68));
       glassTimer = window.setTimeout(() => {
         if (!document.hidden) soundFx.playTone('glass');
       }, glassDelay);
     }
+
+    const serveBounceTimer =
+      integratedMatch && !holding && activeStroke?.shot === 'serve' && !reducedMotion
+        ? window.setTimeout(() => {
+            if (!document.hidden) soundFx.playTone('bounce');
+          }, Math.round(durMs * 0.34))
+        : undefined;
 
     const bounceTimer = !holding && depth==='deep' && flight?.glass && !reducedMotion ? window.setTimeout(()=>{
       if(!document.hidden) soundFx.playTone('bounce');
@@ -419,9 +469,10 @@ export function PracticeMatchView({
     return () => {
       window.clearTimeout(timer);
       if (glassTimer !== undefined) window.clearTimeout(glassTimer);
+      if (serveBounceTimer !== undefined) window.clearTimeout(serveBounceTimer);
       if (bounceTimer !== undefined) window.clearTimeout(bounceTimer);
     };
-  }, [activeStroke, nextStroke, event, holding, playing, shown, speed, step, consolidatedPresentation, netStep, reducedMotion, refinedPresentation, keyHold]);
+  }, [activeStroke, nextStroke, event, holding, playing, shown, speed, step, consolidatedPresentation, netStep, reducedMotion, refinedPresentation, keyHold, motionRig, integratedMatch]);
 
   const chooseTactic = async (choice: MatchPlan, jump = false) => {
     if (savingTactic) return;
@@ -548,6 +599,118 @@ export function PracticeMatchView({
     volley: 'Try court technique or a more stable net partner.',
   };
 
+  const integratedEquipment = mapNativeArchiveToEquipmentLoadout(heroEquipment?.artLoadout);
+  const integratedEquipReport = integratedMatch
+    ? buildEquipmentCoverageReport(integratedEquipment)
+    : [];
+  const heroContrib = integratedMatch ? summarizeHeroContribution(match, shown) : null;
+  const integratedTitle = cupReceipt
+    ? cupName(cupReceipt.tier) + ' - ' + cupRoundName(cupReceipt.tier, cupReceipt.round)
+    : receipt
+      ? (receipt.competitionName ?? t('Local league', 'Местная лига'))
+      : (fixturePreview ?? t('Club doubles', 'Клубный парный сет'));
+  const integratedRacketLabel =
+    integratedEquipment.racket === 'backyard'
+      ? t('Backyard Rally', 'Бэкъярд Ралли')
+      : integratedEquipment.racket === 'graphite_pro'
+        ? t('Graphite Pro', 'Графит Про')
+        : t('Northglass', 'Северное стекло');
+  const partnerFirstName = match.partnerName.split(' ')[0] ?? match.partnerName;
+  const activeHitterName = activeStroke
+    ? activeStroke.pair === 'player_pair'
+      ? activeStroke.from.startsWith(match.playerSide)
+        ? match.playerName
+        : partnerFirstName
+      : activeStroke.from.startsWith('left')
+        ? (rivalNames[0] ?? t('Rival A', 'Соперник 1'))
+        : (rivalNames[1] ?? t('Rival B', 'Соперник 2'))
+    : null;
+  const integratedBanner = (() => {
+    if (holding && event) {
+      const wonPoint = event.winningPair === 'player_pair';
+      return {
+        title: wonPoint ? t('+1 PT', '+1 ОЧКО') : t('Rivals +1', 'Соперники +1'),
+        detail: wonPoint
+          ? `${match.playerName} & ${partnerFirstName}`
+          : match.opponentName,
+        tone: wonPoint ? ('hero' as const) : ('rival' as const),
+      };
+    }
+    if (notable || talentCue) {
+      return {
+        title: (notable || talentCue) as string,
+        detail: notable && talentCue ? talentCue : undefined,
+        tone: 'gold' as const,
+      };
+    }
+    if (activeStroke && activeHitterName) {
+      const isHeroStroke =
+        activeStroke.pair === 'player_pair' && activeStroke.from.startsWith(match.playerSide);
+      const isSpecialShot =
+        activeStroke.shot === 'smash' ||
+        activeStroke.shot === 'vibora' ||
+        activeStroke.shot === 'bandeja' ||
+        activeStroke.shot === 'glass_return' ||
+        activeStroke.shot === 'lob' ||
+        activeStroke.shot === 'serve';
+      if (isHeroStroke || isSpecialShot) {
+        return {
+          title: activeHitterName,
+          detail: formatShotBadge(activeStroke, locale),
+          tone:
+            activeStroke.pair === 'player_pair'
+              ? isHeroStroke
+                ? ('hero' as const)
+                : ('neutral' as const)
+              : ('rival' as const),
+        };
+      }
+    }
+    return null;
+  })();
+
+  const legacySvgCourt = (
+    <RallyCourt
+      artDirection={artDirection}
+      motionPhase={motionRig ? motionPhase : undefined}
+      motionDisplayed={motionRig ? motionDisplayed : undefined}
+      compact={Boolean(artDirection && awaitingTactic)}
+      stroke={activeStroke}
+      nextStroke={nextStroke}
+      previousStroke={previousStroke}
+      locale={locale}
+      point={shown}
+      step={step}
+      moving={playing}
+      speed={speed}
+      reducedMotion={reducedMotion}
+      tier={
+        cupReceipt
+          ? cupReceipt.tier === 'elite'
+            ? 'champion'
+            : 'regional'
+          : (receipt?.competitionTier ?? presentationTier)
+      }
+      kitStage={kitStage}
+      playerSide={match.playerSide}
+      leftName={leftName}
+      rightName={rightName}
+      rivalNames={rivalNames}
+      rivalSprites={rivalProfile?.visual.courtSprites}
+      rivalAccent={rivalProfile?.visual.kitPrimary}
+      isShowcase={rivalProfile?.isHeadline}
+      result={event}
+      tensionLabel={tensionLabel}
+      productClub={productClub}
+      deltaPresentation={presentationTier !== undefined}
+      heroEquipment={heroEquipment}
+      netPossession={netPosition}
+      netTransition={consolidatedPresentation && activeStroke ? netStep : undefined}
+      consolidatedPresentation={consolidatedPresentation}
+      refinedPresentation={refinedPresentation}
+    />
+  );
+
   const liveCourt = (
 <div
         data-art-live-court={artDirection||undefined}
@@ -557,45 +720,7 @@ export function PracticeMatchView({
             : 'border-[#7AB8EC]/30'
         }`}
       >
-        <RallyCourt
-          artDirection={artDirection}
-          motionPhase={motionRig?motionPhase:undefined}
-          motionDisplayed={motionRig?motionDisplayed:undefined}
-          compact={Boolean(artDirection&&awaitingTactic)}
-          stroke={activeStroke}
-          nextStroke={nextStroke}
-          previousStroke={previousStroke}
-          locale={locale}
-          point={shown}
-          step={step}
-          moving={playing}
-          speed={speed}
-          reducedMotion={reducedMotion}
-          tier={
-            cupReceipt
-              ? cupReceipt.tier === 'elite'
-                ? 'champion'
-                : 'regional'
-              : receipt?.competitionTier ?? presentationTier
-          }
-          kitStage={kitStage}
-          playerSide={match.playerSide}
-          leftName={leftName}
-          rightName={rightName}
-          rivalNames={rivalNames}
-          rivalSprites={rivalProfile?.visual.courtSprites}
-          rivalAccent={rivalProfile?.visual.kitPrimary}
-          isShowcase={rivalProfile?.isHeadline}
-          result={event}
-          tensionLabel={tensionLabel}
-          productClub={productClub}
-          deltaPresentation={presentationTier !== undefined}
-          heroEquipment={heroEquipment}
-          netPossession={netPosition}
-          netTransition={consolidatedPresentation && activeStroke ? netStep : undefined}
-          consolidatedPresentation={consolidatedPresentation}
-          refinedPresentation={refinedPresentation}
-        />
+        {legacySvgCourt}
 
         <div
           className={(visual?'sunny-rally-detail ':'')+"p-3 min-h-[86px] bg-[#101a20] border-t border-[var(--padel-line)]/30"}
@@ -707,11 +832,390 @@ export function PracticeMatchView({
 
   return (
     <section
-      className={"flex flex-col gap-2.5 px-3 py-3 text-[var(--padel-paper)]" + (visual ? " sunny-match-shell" : "")}
-      data-art-match={artDirection} data-art-changeover={artDirection&&awaitingTactic?true:undefined} data-testid="practice-match" data-career-consolidation={careerConsolidation||undefined}
+      className={
+        integratedMatch && !done
+          ? 'integrated-match-shell text-[var(--padel-paper)]'
+          : 'flex flex-col gap-2.5 px-3 py-3 text-[var(--padel-paper)]' +
+            (visual ? ' sunny-match-shell' : '')
+      }
+      data-art-match={artDirection}
+      data-integrated-match={integratedMatch ? 'true' : undefined}
+      data-art-changeover={artDirection && awaitingTactic ? true : undefined}
+      data-testid="practice-match"
+      data-career-consolidation={careerConsolidation || undefined}
     >
-      {/* Match Header */}
-      <div className="flex flex-wrap items-center justify-between gap-2">
+      {integratedMatch && !done ? (
+        <>
+          {/* Consolidated Broadcast Score Header (Single-Athlete Centered) */}
+          <header className="integrated-score-header" data-testid="integrated-score-header">
+            <div className="integrated-header-top">
+              <div className="integrated-header-meta">
+                <h2 ref={titleRef} tabIndex={-1} className="integrated-header-title">
+                  {integratedTitle}
+                </h2>
+                {match.plan && (
+                  <span className="integrated-pill integrated-pill-plan" data-testid="integrated-active-plan">
+                    {planMeta(activeShift ?? match.plan).title}
+                  </span>
+                )}
+                {tensionLabel && (
+                  <span className="integrated-pill integrated-pill-tension" data-testid="match-tension-badge">
+                    {tensionLabel}
+                  </span>
+                )}
+              </div>
+              <div className="integrated-header-actions">
+                {onToggleMute && (
+                  <button
+                    type="button"
+                    data-testid="match-mute-toggle"
+                    onClick={onToggleMute}
+                    aria-label={muted ? t('Unmute match sound', 'Включить звук матча') : t('Mute match sound', 'Выключить звук матча')}
+                    className="integrated-icon-btn"
+                  >
+                    {muted ? (
+                      <VolumeX className="w-4 h-4 text-[var(--padel-muted)]" aria-hidden="true" />
+                    ) : (
+                      <Volume2 className="w-4 h-4 text-[#62BF94]" aria-hidden="true" />
+                    )}
+                  </button>
+                )}
+                <button
+                  ref={rulesButton}
+                  type="button"
+                  className="integrated-icon-btn"
+                  aria-label={t('Match details and gear', 'Детали матча и экипировка')}
+                  aria-expanded={rulesOpen}
+                  aria-controls="integrated-match-details"
+                  onClick={() => setRulesOpen((x) => !x)}
+                >
+                  <Info className="w-4 h-4" aria-hidden="true" />
+                </button>
+                <button
+                  type="button"
+                  onClick={onClose}
+                  className="integrated-icon-btn"
+                  aria-label={careerPlayback === 'pending' ? t('Leave set', 'Выйти из сета') : t('Back to Court', 'На корт')}
+                >
+                  <span>{careerPlayback === 'pending' ? t('Leave', 'Выйти') : t('Back', 'Назад')}</span>
+                </button>
+              </div>
+            </div>
+
+            <div className="integrated-scorebug" role="region" aria-label={t('Live score', 'Текущий счёт')}>
+              <div
+                className={`integrated-score-row integrated-score-row-hero ${
+                  holding && event?.winningPair === 'player_pair' ? 'integrated-score-row-pulse' : ''
+                }`}
+              >
+                <div className="integrated-pair-cell">
+                  <span className="integrated-bar integrated-bar-hero" aria-hidden="true" />
+                  <span className="integrated-pair-label">
+                    {match.playerName}{' '}
+                    <span className="integrated-pair-partner">· {partnerFirstName}</span>
+                  </span>
+                  {score.servingPair === 'player_pair' && (
+                    <span className="integrated-serve-dot" title={t('Serving', 'Подача')} aria-label={t('Serving', 'Подача')} />
+                  )}
+                </div>
+                <span className="integrated-score-games" data-testid="integrated-games-player">
+                  {score.gamesPlayer}
+                </span>
+                <span className="integrated-score-pts integrated-score-pts-hero" data-testid="integrated-pts-player">
+                  {score.pointDisplayPlayer}
+                </span>
+              </div>
+              <div
+                className={`integrated-score-row ${
+                  holding && event?.winningPair === 'opponent_pair' ? 'integrated-score-row-rival-pulse' : ''
+                }`}
+              >
+                <div className="integrated-pair-cell">
+                  <span className="integrated-bar integrated-bar-rival" aria-hidden="true" />
+                  <span className="integrated-pair-label">{match.opponentName}</span>
+                  {score.servingPair === 'opponent_pair' && (
+                    <span className="integrated-serve-dot" title={t('Serving', 'Подача')} aria-label={t('Serving', 'Подача')} />
+                  )}
+                </div>
+                <span className="integrated-score-games" data-testid="integrated-games-opponent">
+                  {score.gamesOpponent}
+                </span>
+                <span className="integrated-score-pts integrated-score-pts-rival" data-testid="integrated-pts-opponent">
+                  {score.pointDisplayOpponent}
+                </span>
+              </div>
+            </div>
+          </header>
+
+          {resumedOpening && (
+            <p className="text-xs text-[var(--padel-muted)] px-1" data-testid="v9a-resume-opening">
+              {t(
+                'Saved opponent and preparation restored. Playback restarts; you can skip to the same result.',
+                'Соперник и подготовка сохранены. Показ начинается сначала; можно сразу увидеть тот же итог.',
+              )}
+            </p>
+          )}
+
+          {rulesOpen && (
+            <section
+              id="integrated-match-details"
+              className="integrated-details-sheet"
+              data-testid="integrated-match-details"
+            >
+              <div className="flex items-center justify-between gap-2">
+                <h3>{t(`${match.playerName}'s Match Setup`, `Подготовка: ${match.playerName}`)}</h3>
+                <button
+                  type="button"
+                  className="integrated-icon-btn"
+                  onClick={() => {
+                    setRulesOpen(false);
+                    rulesButton.current?.focus();
+                  }}
+                >
+                  {t('Close', 'Закрыть')}
+                </button>
+              </div>
+              <p className="leading-snug">
+                {t(
+                  `Court side: ${match.playerSide === 'left' ? 'Left (Revés)' : 'Right (Drive)'} · Partner: ${match.partnerName} (autonomous teammate). Short set to 4 games, golden point at 40–40, tiebreak at 4–4.`,
+                  `Сторона корта: ${match.playerSide === 'left' ? 'Слева' : 'Справа'} · Партнёр: ${match.partnerName} (автономный напарник). Короткий сет до 4 геймов, решающее очко при 40–40, тай-брейк при 4–4.`,
+                )}
+              </p>
+              {athleteAxes && (
+                <p className="text-xs text-[#a9e6f2]">
+                  {match.playerName}: {t('PWR', 'СИЛ')} {athleteAxes.power} · {t('AGI', 'ЛОВ')} {athleteAxes.agility} · {t('CTL', 'КНТ')} {athleteAxes.control}
+                </p>
+              )}
+              <div>
+                <h3 className="mb-1">{t('On-Court Gear Visual Coverage', 'Отображение экипировки на корте')}</h3>
+                <div className="integrated-equip-grid">
+                  {integratedEquipReport.map((slot) => (
+                    <div key={slot.channel} className="integrated-equip-cell" data-equip-slot={slot.channel} data-equip-mode={slot.renderMode}>
+                      <div className="text-[11px] font-bold capitalize text-[#f4efe6]">
+                        {slot.channel}: <span className="text-[#a9e6f2]">{slot.visualId.replaceAll('_', ' ')}</span>
+                      </div>
+                      <div className="text-[10px] text-[#9bb3c9]">
+                        {slot.renderMode === 'authored_geometry'
+                          ? t('Authored art', 'Уникальная графика')
+                          : slot.renderMode === 'palette_layer'
+                            ? t('Color layer', 'Цветовой слой')
+                            : slot.renderMode === 'fallback_base'
+                              ? t('Base fallback', 'Базовая замена')
+                              : t('Base sprite (unsupported)', 'Базовый спрайт (без слоя)')}
+                      </div>
+                    </div>
+                  ))}
+                </div>
+              </div>
+            </section>
+          )}
+
+          {/* Mid-Set Bench Changeover Framed Around Alex's Personal Build & Game */}
+          {awaitingTactic && (
+            <div
+              className="rounded-2xl border-2 border-[var(--padel-sand)]/75 bg-gradient-to-b from-[#1a2833] to-[#101922] p-3 shadow-[0_10px_28px_rgba(0,0,0,0.45)] flex flex-col gap-2"
+              data-testid="tactical-changeover"
+            >
+              <div className="flex items-center justify-between gap-2">
+                <span className="text-[11px] font-extrabold uppercase tracking-wider text-[var(--padel-sand)]">
+                  {t('Bench Changeover · 2 Games', 'Смена сторон · 2 гейма')}
+                </span>
+                <span className="text-[11px] font-mono-nums text-[var(--padel-muted)]">
+                  {t('Points', 'Очки')} {won}/{shown}
+                </span>
+              </div>
+              <div>
+                <h3 className="font-bold text-sm text-[#FFF1DD] leading-snug">{changeoverHeadline}</h3>
+                <p className="text-xs text-[#D8C1AC] mt-0.5 leading-snug">
+                  {t(
+                    `Call ${match.playerName}'s approach for the rest of the set while ${partnerFirstName} supports.`,
+                    `Выберите план для ${match.playerName} на остаток сета — ${partnerFirstName} подстроится автоматически.`,
+                  )}
+                </p>
+                {athleteAxes && heroContrib && (
+                  <p className="text-[11px] text-[#a9e6f2] mt-1">
+                    {match.playerName}: {t('PWR', 'СИЛ')} {athleteAxes.power} · {t('AGI', 'ЛОВ')} {athleteAxes.agility} · {t('CTL', 'КНТ')} {athleteAxes.control} · {integratedRacketLabel} · {heroContrib.heroStrokes} {t('strokes', 'ударов')}
+                  </p>
+                )}
+              </div>
+              <div className="flex flex-col gap-1.5">
+                {(
+                  [
+                    { id: 'balanced' as const, Icon: Compass },
+                    { id: 'net_pressure' as const, Icon: Flame },
+                    { id: 'patient_defense' as const, Icon: Shield },
+                  ] as const
+                ).map(({ id, Icon }) => {
+                  const meta = planMeta(id);
+                  const isCurrent = match.plan === id;
+                  return (
+                    <button
+                      key={id}
+                      type="button"
+                      disabled={savingTactic}
+                      aria-pressed={isCurrent}
+                      data-testid={`changeover-choice-${id}`}
+                      onClick={() => void chooseTactic(id)}
+                      className="min-h-[52px] w-full rounded-xl border bg-[#16232a] hover:bg-[#1f313a] px-3 py-2 text-left disabled:opacity-50 flex items-start gap-2.5"
+                      style={{ borderColor: isCurrent ? meta.accent : 'rgba(244, 200, 122, 0.22)' }}
+                    >
+                      <span
+                        className="w-7 h-7 rounded-lg flex items-center justify-center shrink-0 mt-0.5"
+                        style={{ backgroundColor: `${meta.accent}22`, color: meta.accent }}
+                      >
+                        <Icon className="w-4 h-4" aria-hidden="true" />
+                      </span>
+                      <span className="min-w-0 flex-1">
+                        <span className="flex items-center justify-between gap-2">
+                          <strong className="text-xs font-bold text-[#FFF1DD]">{meta.title}</strong>
+                          <span className="text-[10px] font-semibold shrink-0" style={{ color: meta.accent }}>
+                            {isCurrent ? t('Current', 'Текущая') : meta.keyStat}
+                          </span>
+                        </span>
+                        <span className="block text-[11px] text-[#E5DACB] leading-snug mt-0.5">
+                          {meta.subtitle}
+                        </span>
+                      </span>
+                    </button>
+                  );
+                })}
+              </div>
+            </div>
+          )}
+
+          {/* Hero Court-First 2.5D Stage (with automatic legacy SVG fallback) */}
+          {!awaitingTactic && (
+            <div
+              className={`integrated-court-frame ${tensionLabel ? 'integrated-court-frame-tension' : ''}`}
+              data-art-live-court={artDirection || undefined}
+            >
+              <IntegratedMatchStage
+                match={match}
+                pointIndex={shown}
+                strokeIndex={step}
+                phaseRef={motionPhase}
+                holding={holding}
+                playing={playing}
+                reducedMotion={reducedMotion}
+                framing={integratedFraming}
+                heroEquipment={integratedEquipment}
+                netPossession={netPosition}
+                netTransition={consolidatedPresentation && activeStroke ? netStep : undefined}
+                locale={locale}
+                activeBanner={integratedBanner}
+                matchDebug={integratedMatchDebug}
+                forceLegacy={integratedForceLegacy}
+                legacyFallback={legacySvgCourt}
+              />
+            </div>
+          )}
+
+          {/* Slim Single-Athlete Focus Strip */}
+          {!awaitingTactic && heroContrib && (
+            <div className="integrated-hero-strip" data-testid="integrated-hero-strip">
+              <span>
+                <strong>{match.playerName}</strong> · {integratedRacketLabel}
+                {athleteAxes ? ` · ${t('PWR', 'СИЛ')} ${athleteAxes.power} ${t('AGI', 'ЛОВ')} ${athleteAxes.agility} ${t('CTL', 'КНТ')} ${athleteAxes.control}` : ''}
+              </span>
+              <span className="font-mono-nums text-[#a9e6f2]">
+                {t('Pt', 'Очк')} {shown}/{match.events.length} · {heroContrib.heroStrokes} {t('hits', 'уд.')}
+              </span>
+            </div>
+          )}
+
+          {/* Single Compact Playback Dock */}
+          <div
+            className="integrated-controls-dock"
+            role="group"
+            aria-label={t('Playback controls', 'Управление показом матча')}
+          >
+            <button
+              type="button"
+              disabled={awaitingTactic}
+              data-testid="match-play-pause"
+              className="integrated-ctrl-btn"
+              onClick={() => {
+                if (motionRig && playing) {
+                  motionPaused.current = true;
+                }
+                setPlaying((v) => !v);
+              }}
+            >
+              {playing ? (
+                <>
+                  <Pause className="w-3.5 h-3.5" aria-hidden="true" />
+                  <span>{locale === 'ru' ? 'Пауза' : 'Pause'}</span>
+                </>
+              ) : (
+                <>
+                  <Play className="w-3.5 h-3.5" aria-hidden="true" />
+                  <span>{locale === 'ru' ? 'Играть' : 'Play'}</span>
+                </>
+              )}
+            </button>
+
+            <button
+              type="button"
+              disabled={awaitingTactic}
+              className="integrated-ctrl-btn"
+              onClick={() => {
+                setPlaying(false);
+                setHolding(false);
+                setStep(0);
+                setShown((n) => advancePlaybackPoint(n, match.events.length, highlights));
+              }}
+            >
+              <SkipForward className="w-3.5 h-3.5" aria-hidden="true" />
+              <span>{locale === 'ru' ? (highlightMode ? 'Момент' : 'Далее') : highlightMode ? 'Key' : 'Next'}</span>
+            </button>
+
+            <div
+              className="integrated-speed-group"
+              role="group"
+              aria-label={t('Playback speed', 'Скорость показа')}
+              data-testid="playback-speed-group"
+            >
+              {SPEEDS.map((s) => {
+                const active = speed === s;
+                return (
+                  <button
+                    key={s}
+                    type="button"
+                    data-testid={`speed-${s}x`}
+                    aria-pressed={active}
+                    onClick={() => changeSpeed(s)}
+                    className={`integrated-speed-btn ${active ? 'integrated-speed-btn-active' : ''}`}
+                  >
+                    {s}x
+                  </button>
+                );
+              })}
+            </div>
+
+            <button
+              type="button"
+              aria-pressed={highlightMode}
+              onClick={() => restart(!highlightMode)}
+              className={`integrated-ctrl-btn ${highlightMode ? 'integrated-ctrl-btn-active' : ''}`}
+              title={t('Toggle key points mode', 'Переключить ключевые очки')}
+            >
+              {highlightMode ? t('Key', 'Ключ.') : t('Full', 'Весь')}
+            </button>
+
+            <button
+              type="button"
+              className="integrated-ctrl-btn ml-auto"
+              disabled={savingTactic}
+              onClick={() => void chooseTactic(match.plan ?? 'balanced', true)}
+            >
+              {locale === 'ru' ? 'Итог' : 'Result'}
+            </button>
+          </div>
+        </>
+      ) : (
+        <>
+          {/* Match Header */}
+          <div className="flex flex-wrap items-center justify-between gap-2">
         <div className="min-w-0">
           <h2 ref={titleRef} tabIndex={-1} className={"text-base font-bold leading-tight "+(careerConsolidation?"break-words":"truncate")}>
             {cupReceipt
@@ -1054,6 +1558,8 @@ export function PracticeMatchView({
             {highlightMode ? (highlights?.length ?? 0) + t(' highlights',' моментов') : t('Every point','Каждое очко')}
           </span>
         </div>
+      )}
+        </>
       )}
 
       {/* Post-Match Result & Reward Celebration Card */}

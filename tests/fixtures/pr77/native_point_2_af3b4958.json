@@ -1,0 +1,70 @@
+{
+  "eventIndex": 1,
+  "pointNumber": 2,
+  "rallyLength": 8,
+  "rally": {
+    "strokes": [
+      {
+        "pair": "player_pair",
+        "shot": "serve",
+        "from": "left_back",
+        "to": "right_back"
+      },
+      {
+        "pair": "opponent_pair",
+        "shot": "return",
+        "from": "right_back",
+        "to": "left_back"
+      },
+      {
+        "pair": "player_pair",
+        "shot": "lob",
+        "from": "left_back",
+        "to": "left_back"
+      },
+      {
+        "pair": "opponent_pair",
+        "shot": "lob",
+        "from": "left_back",
+        "to": "right_back"
+      },
+      {
+        "pair": "player_pair",
+        "shot": "lob",
+        "from": "right_back",
+        "to": "left_back"
+      },
+      {
+        "pair": "opponent_pair",
+        "shot": "glass_return",
+        "from": "left_back",
+        "to": "right_net"
+      },
+      {
+        "pair": "player_pair",
+        "shot": "volley",
+        "from": "right_net",
+        "to": "left_net"
+      },
+      {
+        "pair": "opponent_pair",
+        "shot": "volley",
+        "from": "left_net",
+        "to": "right_back"
+      }
+    ],
+    "finish": "winner"
+  },
+  "winningPair": "opponent_pair",
+  "shotType": "volley",
+  "scoreAfter": {
+    "setsWonPlayer": 0,
+    "setsWonOpponent": 0,
+    "gamesPlayer": 0,
+    "gamesOpponent": 0,
+    "pointDisplayPlayer": "15",
+    "pointDisplayOpponent": "15",
+    "isTieBreak": false,
+    "servingPair": "player_pair"
+  }
+}

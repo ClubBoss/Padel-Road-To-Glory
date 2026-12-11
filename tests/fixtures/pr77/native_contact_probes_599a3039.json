@@ -1,0 +1,122 @@
+[
+  {
+    "label": "backhand",
+    "point": 1,
+    "step": 1,
+    "phase": 0.3061,
+    "shot": "return",
+    "ball": [
+      164.73,
+      97.73
+    ],
+    "hitter": "opponent_pair:right",
+    "source": "PR76",
+    "registered": null,
+    "stroke": {
+      "pair": "opponent_pair",
+      "shot": "return",
+      "from": "right_back",
+      "to": "left_back"
+    }
+  },
+  {
+    "label": "lob",
+    "point": 1,
+    "step": 2,
+    "phase": 0.297,
+    "shot": "lob",
+    "ball": [
+      104.66,
+      196.8
+    ],
+    "hitter": "player_pair:left",
+    "source": "PR76",
+    "registered": null,
+    "stroke": {
+      "pair": "player_pair",
+      "shot": "lob",
+      "from": "left_back",
+      "to": "left_back"
+    }
+  },
+  {
+    "label": "glass-rebound",
+    "point": 1,
+    "step": 4,
+    "phase": 0.7845,
+    "shot": "lob",
+    "ball": [
+      101.22,
+      88.53
+    ],
+    "hitter": "player_pair:right",
+    "source": "alex-rear",
+    "registered": null,
+    "stroke": {
+      "pair": "player_pair",
+      "shot": "lob",
+      "from": "right_back",
+      "to": "left_back"
+    }
+  },
+  {
+    "label": "glass-return",
+    "point": 1,
+    "step": 5,
+    "phase": 0.2891,
+    "shot": "glass_return",
+    "ball": [
+      132.15,
+      99.73
+    ],
+    "hitter": "opponent_pair:left",
+    "source": "PR76",
+    "registered": null,
+    "stroke": {
+      "pair": "opponent_pair",
+      "shot": "glass_return",
+      "from": "left_back",
+      "to": "right_net"
+    }
+  },
+  {
+    "label": "forehand",
+    "point": 2,
+    "step": 1,
+    "phase": 0.3073,
+    "shot": "return",
+    "ball": [
+      176.91,
+      91.22
+    ],
+    "hitter": "opponent_pair:right",
+    "source": "PR76",
+    "registered": null,
+    "stroke": {
+      "pair": "opponent_pair",
+      "shot": "return",
+      "from": "right_back",
+      "to": "right_net"
+    }
+  },
+  {
+    "label": "overhead",
+    "point": 3,
+    "step": 5,
+    "phase": 0.3265,
+    "shot": "smash",
+    "ball": [
+      130.62,
+      130.64
+    ],
+    "hitter": "opponent_pair:left",
+    "source": "PR76",
+    "registered": null,
+    "stroke": {
+      "pair": "opponent_pair",
+      "shot": "smash",
+      "from": "left_net",
+      "to": "right_back"
+    }
+  }
+]
