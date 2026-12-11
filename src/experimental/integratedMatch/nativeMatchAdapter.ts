@@ -23,6 +23,10 @@ import {
   type ServeSubPhase,
 } from './contract';
 import { COURT_WORLD, NATIVE_COURT_SPEC, type CourtFramingMode } from './courtProjection';
+import {
+  buildPresentationFlightPlan,
+  type PresentationFlightPlan,
+} from './trajectoryModel';
 
 /**
  * Immutable SHA-256 digests of the verbatim owner-supplied PR77 reference JSON fixtures.
@@ -192,11 +196,7 @@ export function integratedStrokeDurationMs(
   let base = (stroke && baseByShot[stroke.shot]) ?? 840;
   if (stroke && nextStroke) {
     const targetPair = oppositePair(stroke.pair);
-    if (
-      nextStroke.shot === 'glass_return' &&
-      nextStroke.pair === targetPair &&
-      nextStroke.from === stroke.to
-    ) {
+    if (nextStroke.shot === 'glass_return' && nextStroke.pair === targetPair) {
       base += 180;
     }
   }
@@ -426,36 +426,21 @@ function computeStrokeAnchorPositions(
   return pos;
 }
 
-interface StrokeFlightSpec {
-  readonly fromContact: { x: number; y: number; z: number };
-  readonly toContact: { x: number; y: number; z: number };
-  readonly targetPair: RallyPair;
-  readonly isAirShot: boolean;
-  readonly meetsRearGlass: boolean;
-  readonly bounceU: number;
-  readonly rearGlassU: number;
-  readonly rearGlassX: number;
-  readonly rearGlassY: number;
-  readonly rearGlassZ: number;
-  readonly splitU: number;
-  readonly sampleAt: (uRaw: number) => { x: number; y: number; z: number; squash: number };
-}
-
 /**
- * Pure flight builder shared by both stroke `k` (post-contact: u in [0, splitU])
- * and stroke `k+1` (pre-contact arrival: u in [splitU, 1.0]).
+ * Shared FIP-validated flight plan builder used by both stroke `k` (post-contact: u in [0, splitU])
+ * and stroke `k+1` (pre-contact arrival: u in [splitU, 1.0]), as well as synchronized audio cues.
  *
  * Partitioning `splitU` by exact time ratio `postDur_k / (postDur_k + preDur_{k+1})`
- * guarantees ZERO positional discontinuity (`0.000m` jump) AND continuous velocity across
- * consecutive stroke boundaries without any backward rewind or artificial acceleration.
+ * guarantees ZERO positional discontinuity (`0.000m` jump) across consecutive stroke boundaries
+ * while enforcing legal FIP net clearance, opponent-half first landings, and ordered surface contacts.
  */
-function buildStrokeFlightSpec(
+export function buildStrokeFlightSpec(
   strokes: ReadonlyArray<RallyStroke>,
   idx: number,
   identities: Readonly<Record<string, AthleteIdentityId>>,
   framing: CourtFramingMode,
   isErrorFinish: boolean,
-): StrokeFlightSpec {
+): PresentationFlightPlan {
   const stroke = strokes[idx]!;
   const nextStroke = strokes[idx + 1];
   const nextNextStroke = strokes[idx + 2];
@@ -476,32 +461,8 @@ function buildStrokeFlightSpec(
     ? strokeBallContactPoint(nextStroke, nextAction, nextHitterIdentity, framing)
     : (() => {
         const destBase = zoneToWorldMeters(targetPair, stroke.to);
-        if (isErrorFinish) {
-          return stroke.shot === 'lob'
-            ? { x: destBase.x, y: 1.5, z: targetPair === 'opponent_pair' ? -9.85 : 9.85 }
-            : { x: lerp(fromContact.x, destBase.x, 0.5), y: 0.72, z: 0 };
-        }
         return { x: destBase.x, y: 0.35, z: destBase.z };
       })();
-
-  const isServe = stroke.shot === 'serve';
-  const meetsRearGlass = Boolean(
-    nextStroke &&
-      nextStroke.shot === 'glass_return' &&
-      nextStroke.pair === targetPair &&
-      nextStroke.from === stroke.to,
-  );
-  const isAirShot = stroke.shot === 'volley' || stroke.shot === 'smash';
-  const bounceU = isServe ? 0.60 : meetsRearGlass ? 0.44 : 0.64;
-  const rearGlassU = 0.70;
-  const rearGlassZ =
-    targetPair === 'opponent_pair' ? -COURT_WORLD.HALF_L + 0.1 : COURT_WORLD.HALF_L - 0.1;
-  const rearGlassX = clamp(
-    lerp(fromContact.x, toContact.x, 0.85),
-    -COURT_WORLD.HALF_W + 0.45,
-    COURT_WORLD.HALF_W - 0.45,
-  );
-  const rearGlassY = stroke.shot === 'lob' ? 1.52 : 1.18;
 
   // Constant-speed boundary handoff ratio between stroke `idx` and stroke `idx + 1`
   let splitU = 1.0;
@@ -515,107 +476,77 @@ function buildStrokeFlightSpec(
     splitU = clamp(postTime / Math.max(1, postTime + preTime), 0.55, 0.90);
   }
 
-  const sampleAt = (uRaw: number): { x: number; y: number; z: number; squash: number } => {
-    const u = clamp(uRaw, 0, 1);
-
-    if (meetsRearGlass) {
-      const floorX = lerp(fromContact.x, rearGlassX, 0.76);
-      const floorZ = lerp(fromContact.z, rearGlassZ, 0.76);
-      if (u <= bounceU) {
-        const t = u / bounceU;
-        const arcPeak = stroke.shot === 'lob' ? 3.45 : stroke.shot === 'bandeja' ? 2.15 : 1.65;
-        const y = lerp(fromContact.y, COURT_WORLD.BALL_RADIUS, t) + Math.sin(t * Math.PI) * arcPeak;
-        const squash = t > 0.92 ? 0.78 : 1;
-        return {
-          x: lerp(fromContact.x, floorX, t),
-          y: Math.max(COURT_WORLD.BALL_RADIUS, y),
-          z: lerp(fromContact.z, floorZ, t),
-          squash,
-        };
-      }
-      if (u <= rearGlassU) {
-        const t = (u - bounceU) / (rearGlassU - bounceU);
-        const y = lerp(COURT_WORLD.BALL_RADIUS, rearGlassY, t) + Math.sin(t * Math.PI) * 0.45;
-        const squash = t < 0.1 || t > 0.92 ? 0.82 : 1;
-        return {
-          x: lerp(floorX, rearGlassX, t),
-          y: Math.max(COURT_WORLD.BALL_RADIUS, y),
-          z: lerp(floorZ, rearGlassZ, t),
-          squash,
-        };
-      }
-      const t = (u - rearGlassU) / (1 - rearGlassU);
-      const y = lerp(rearGlassY, toContact.y, t) + Math.sin(t * Math.PI) * 0.22;
-      return {
-        x: lerp(rearGlassX, toContact.x, t),
-        y: Math.max(COURT_WORLD.BALL_RADIUS, y),
-        z: lerp(rearGlassZ, toContact.z, t),
-        squash: 1,
-      };
-    }
-
-    if (isAirShot) {
-      const arcPeak = stroke.shot === 'smash' ? 0.55 : 0.42;
-      const netClearLift = Math.sin(u * Math.PI) * arcPeak;
-      const y = lerp(fromContact.y, toContact.y, u) + netClearLift;
-      return {
-        x: lerp(fromContact.x, toContact.x, u),
-        y: Math.max(COURT_WORLD.BALL_RADIUS, y),
-        z: lerp(fromContact.z, toContact.z, u),
-        squash: 1,
-      };
-    }
-
-    const bounceX = lerp(fromContact.x, toContact.x, bounceU);
-    const bounceZ = lerp(fromContact.z, toContact.z, bounceU);
-    if (u <= bounceU) {
-      const t = u / bounceU;
-      const arcPeak =
-        stroke.shot === 'lob'
-          ? 3.35
-          : stroke.shot === 'bandeja'
-            ? 1.95
-            : stroke.shot === 'serve'
-              ? 1.15
-              : stroke.shot === 'glass_return'
-                ? 1.85
-                : 1.35;
-      const y = lerp(fromContact.y, COURT_WORLD.BALL_RADIUS, t) + Math.sin(t * Math.PI) * arcPeak;
-      const squash = t > 0.93 ? 0.76 : 1;
-      return {
-        x: lerp(fromContact.x, bounceX, t),
-        y: Math.max(COURT_WORLD.BALL_RADIUS, y),
-        z: lerp(fromContact.z, bounceZ, t),
-        squash,
-      };
-    }
-
-    const t = (u - bounceU) / (1 - bounceU);
-    const riseCurve = Math.sin(t * Math.PI * 0.65) / Math.sin(Math.PI * 0.65);
-    const y = lerp(COURT_WORLD.BALL_RADIUS, toContact.y, riseCurve);
-    const squash = t < 0.12 ? 0.8 : 1;
-    return {
-      x: lerp(bounceX, toContact.x, t),
-      y: Math.max(COURT_WORLD.BALL_RADIUS, y),
-      z: lerp(bounceZ, toContact.z, t),
-      squash,
-    };
-  };
-
-  return {
+  return buildPresentationFlightPlan({
+    stroke,
+    nextStroke,
     fromContact,
     toContact,
     targetPair,
-    isAirShot,
-    meetsRearGlass,
-    bounceU,
-    rearGlassU,
-    rearGlassX,
-    rearGlassY,
-    rearGlassZ,
+    isErrorFinish,
     splitU,
-    sampleAt,
+  });
+}
+
+export interface IntegratedAudioCue {
+  readonly delayMs: number;
+  readonly tone: 'bounce' | 'glass';
+}
+
+/**
+ * Derives surface audio cue timings (`bounce` / `glass`) strictly from the exact same
+ * shared `PresentationFlightPlan` contact knots rendered on screen (including pre-hit
+ * serve turf drop at phase 0.34 and cross-boundary incoming bounces).
+ */
+export function getIntegratedStrokeAudioCues(
+  strokes: ReadonlyArray<RallyStroke>,
+  strokeIndex: number,
+  speed: number,
+  finish: 'winner' | 'error' = 'winner',
+  framing: CourtFramingMode = 'Cplus',
+): IntegratedAudioCue[] {
+  const stroke = strokes[strokeIndex];
+  if (!stroke) return [];
+  const nextStroke = strokes[strokeIndex + 1];
+  const prevStroke = strokeIndex > 0 ? strokes[strokeIndex - 1] : undefined;
+  const durMs = integratedStrokeDurationMs(stroke, nextStroke, speed);
+  const cp = getStrokeContactPhase(stroke.shot);
+  const cues: IntegratedAudioCue[] = [];
+  const neutralIds: Record<string, AthleteIdentityId> = {
+    'player_pair:left': 'mateo',
+    'player_pair:right': 'alex',
+    'opponent_pair:left': 'mia',
+    'opponent_pair:right': 'leo',
   };
+
+  // Pre-hit serve turf bounce (phase = 0.34)
+  if (stroke.shot === 'serve') {
+    cues.push({ delayMs: Math.round(durMs * 0.34), tone: 'bounce' });
+  } else if (prevStroke) {
+    // Incoming surface contacts occurring during pre-contact arrival [prev.splitU .. 1.0]
+    const prevPlan = buildStrokeFlightSpec(strokes, strokeIndex - 1, neutralIds, framing, false);
+    for (const knot of prevPlan.knots) {
+      if (!knot.audioCue || knot.audioCue === 'net') continue;
+      if (knot.u > prevPlan.splitU && knot.u < 1.0) {
+        const approachFrac = (knot.u - prevPlan.splitU) / Math.max(0.01, 1 - prevPlan.splitU);
+        const phaseAtKnot = approachFrac * cp;
+        cues.push({ delayMs: Math.round(durMs * phaseAtKnot), tone: knot.audioCue });
+      }
+    }
+  }
+
+  // Current stroke post-contact surface contacts occurring in [0 .. curr.splitU]
+  const isErrorFinish = strokeIndex === strokes.length - 1 && finish === 'error';
+  const currPlan = buildStrokeFlightSpec(strokes, strokeIndex, neutralIds, framing, isErrorFinish);
+  for (const knot of currPlan.knots) {
+    if (!knot.audioCue || knot.audioCue === 'net') continue;
+    if (knot.u > 0 && knot.u <= currPlan.splitU) {
+      const postFrac = knot.u / Math.max(0.01, currPlan.splitU);
+      const phaseAtKnot = cp + postFrac * (1 - cp);
+      cues.push({ delayMs: Math.round(durMs * phaseAtKnot), tone: knot.audioCue });
+    }
+  }
+
+  return cues;
 }
 
 /**
@@ -1010,32 +941,32 @@ export function buildLiveNativeMatchFrame(input: LiveNativeFrameInput): Integrat
   let ballTrailColor = stroke.shot === 'glass_return' || meetsRearGlass ? '#59bdd1' : '#fef08a';
 
   const appendFlightSurfaceEvents = (
-    flight: StrokeFlightSpec,
+    flight: PresentationFlightPlan,
     u: number,
     withTrail: boolean,
   ): void => {
-    if (!flight.isAirShot && u >= flight.bounceU && u <= flight.bounceU + 0.24) {
-      const bx = flight.meetsRearGlass
-        ? lerp(flight.fromContact.x, flight.rearGlassX, 0.76)
-        : lerp(flight.fromContact.x, flight.toContact.x, flight.bounceU);
-      const bz = flight.meetsRearGlass
-        ? lerp(flight.fromContact.z, flight.rearGlassZ, 0.76)
-        : lerp(flight.fromContact.z, flight.toContact.z, flight.bounceU);
-      floorBounces.push({
-        x: bx,
-        z: bz,
-        progress: clamp((u - flight.bounceU) / 0.24, 0, 1),
-        color: flight.meetsRearGlass ? '#59bdd1' : '#e2f2fe',
-      });
-    }
-
-    if (flight.meetsRearGlass && Math.abs(u - flight.rearGlassU) < 0.11) {
-      glassMarker = {
-        active: true,
-        plane: flight.targetPair === 'opponent_pair' ? 'rear_far' : 'rear_near',
-        position: { mode: 'world-3d', x: flight.rearGlassX, y: flight.rearGlassY, z: flight.rearGlassZ },
-        intensity: clamp(1 - Math.abs(u - flight.rearGlassU) / 0.11, 0, 1),
-      };
+    // Draw turf bounce ripples and rear-glass impact glow strictly from the shared ordered contact knots!
+    for (const knot of flight.knots) {
+      if (knot.kind === 'floor_bounce' && u >= knot.u && u <= knot.u + 0.24) {
+        floorBounces.push({
+          x: knot.x,
+          z: knot.z,
+          progress: clamp((u - knot.u) / 0.24, 0, 1),
+          color: flight.meetsRearGlass ? '#59bdd1' : '#e2f2fe',
+        });
+      }
+      if (
+        (knot.kind === 'rear_glass' || knot.kind === 'out_glass_fault') &&
+        u >= knot.u &&
+        u <= knot.u + 0.18
+      ) {
+        glassMarker = {
+          active: true,
+          plane: flight.targetPair === 'opponent_pair' ? 'rear_far' : 'rear_near',
+          position: { mode: 'world-3d', x: knot.x, y: knot.y, z: knot.z },
+          intensity: clamp(1 - (u - knot.u) / 0.18, 0, 1),
+        };
+      }
     }
 
     if (withTrail && !reducedMotion) {
@@ -1315,6 +1246,7 @@ export function buildLiveNativeMatchFrame(input: LiveNativeFrameInput): Integrat
         'nativePhysicalImpactTimestamp',
         'native3dBallHeight',
         'nativeActorFeetCoordinates',
+        ...(isErrorFinish ? ['nativeTerminalFaultSurface'] : []),
         ...(hitterDef?.identitySupported ? [] : ['unauthoredIdentityFallback']),
       ],
       glassScope: 'native-rear-only',

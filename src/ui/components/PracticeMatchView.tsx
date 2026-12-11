@@ -45,6 +45,7 @@ import {
   mapNativeArchiveToEquipmentLoadout,
 } from '../../experimental/integratedMatch/contract';
 import {
+  getIntegratedStrokeAudioCues,
   getStrokeContactPhase,
   integratedStrokeDurationMs,
 } from '../../experimental/integratedMatch/nativeMatchAdapter';
@@ -453,31 +454,47 @@ export function PracticeMatchView({
       }
     }, contactDelay);
 
-    let glassTimer: number | undefined;
-    if (!holding && flight?.glass) {
-      const glassDelay = Math.round(durMs * (contactRatio + (1 - contactRatio) * 0.68));
-      glassTimer = window.setTimeout(() => {
-        if (!document.hidden) soundFx.playTone('glass');
-      }, glassDelay);
-    }
-
-    const serveBounceTimer =
-      integratedMatch && !holding && activeStroke?.shot === 'serve' && !reducedMotion
-        ? window.setTimeout(() => {
+    const surfaceTimers: number[] = [];
+    if (integratedMatch) {
+      // Derive bounce & glass audio cues strictly from the exact same shared presentation contact knots!
+      if (!holding && !reducedMotion && upcoming?.rally?.strokes) {
+        const cues = getIntegratedStrokeAudioCues(
+          upcoming.rally.strokes,
+          step,
+          speed,
+          upcoming.rally.finish,
+          integratedFraming,
+        );
+        for (const c of cues) {
+          surfaceTimers.push(
+            window.setTimeout(() => {
+              if (!document.hidden) soundFx.playTone(c.tone);
+            }, c.delayMs),
+          );
+        }
+      }
+    } else {
+      if (!holding && flight?.glass) {
+        const glassDelay = Math.round(durMs * (contactRatio + (1 - contactRatio) * 0.68));
+        surfaceTimers.push(
+          window.setTimeout(() => {
+            if (!document.hidden) soundFx.playTone('glass');
+          }, glassDelay),
+        );
+      }
+      if (!holding && depth === 'deep' && flight?.glass && !reducedMotion) {
+        surfaceTimers.push(
+          window.setTimeout(() => {
             if (!document.hidden) soundFx.playTone('bounce');
-          }, Math.round(durMs * 0.34))
-        : undefined;
-
-    const bounceTimer = !holding && depth==='deep' && flight?.glass && !reducedMotion ? window.setTimeout(()=>{
-      if(!document.hidden) soundFx.playTone('bounce');
-    },Math.round(durMs*.64)) : undefined;
+          }, Math.round(durMs * 0.64)),
+        );
+      }
+    }
     return () => {
       window.clearTimeout(timer);
-      if (glassTimer !== undefined) window.clearTimeout(glassTimer);
-      if (serveBounceTimer !== undefined) window.clearTimeout(serveBounceTimer);
-      if (bounceTimer !== undefined) window.clearTimeout(bounceTimer);
+      for (const id of surfaceTimers) window.clearTimeout(id);
     };
-  }, [activeStroke, nextStroke, event, holding, playing, shown, speed, step, consolidatedPresentation, netStep, reducedMotion, refinedPresentation, keyHold, motionRig, integratedMatch]);
+  }, [activeStroke, nextStroke, upcoming, event, holding, playing, shown, speed, step, consolidatedPresentation, netStep, reducedMotion, refinedPresentation, keyHold, motionRig, integratedMatch, integratedFraming]);
 
   const chooseTactic = async (choice: MatchPlan, jump = false) => {
     if (savingTactic) return;
