@@ -1,0 +1,33 @@
+# Independent visual & interaction audit — PR79 (live sporting) and PR81 (premium career)
+
+Auditor: PR80 art thread. **No implementation branch was edited**: PR79 `69c1aed` and PR81 `10206c4` were checked out as detached read-only worktrees and run as dev builds (Vite) in Playwright Chromium, 393×852 touch viewport. Evidence in `docs/art-animation-lab/audit/`. This is a visual/interaction audit by one reviewer from rendered output; it does **not** measure human enjoyment, real-device performance or hosted CI.
+
+## Method and coverage
+- PR79 `/practice/live`: 110 s real-time match run (Match to 7, Enhanced moments, touch device), screenshots at ~3 Hz plus an unattended screen recording (`pr79_live_match_first_40s.webm`, first ~29 s survived encoding). 3 point endings observed; manual drag control and scenarios not re-tested (covered by PR79's own smoke).
+- PR81 `?sportfirst=bplus-sport-hybrid-art` with and without `&premium=1`; PR81's deterministic fixtures (fresh / early / mid / late and 4 reward states) generated with its own `states.ts` (read-only), 4 tabs each, plus the Pro shop reward screens. Match entry from the career was not played.
+- Not covered: sound/haptics, Russian locale, tablet/desktop, 320/430 widths, long sessions.
+
+## Ranked findings
+Severity: **P1** fix before showing to players; **P2** clear weakness; **P3** polish. Owner in brackets.
+
+| # | Sev | Finding | Evidence | Suggested direction |
+|---|---|---|---|---|
+| 1 | P1 | **Alex is a different person on every surface.** Fresh home room: white polo, high-res isometric render. Athlete/Play tabs and late home: tan shirt, low-res pixel. Pro shop banner: crude, blocky, upscaled sprite. Court (PR79): teal polo. Career "5/6 worn" never reaches the court. [PR81 + PR79 + art] | `pr81_fresh_premium_tabs.jpg`, `pr81_late_premium_over_baseline.jpg`, `pr81_rewards_premium.jpg`, `pr79_mobile_framing_393x852.jpg` | One identity lock: use the authored Alex sheets (teal polo, cream panel, navy shorts) as the reference for all career renders; make court kit follow the equipped loadout once `SportingSetup` lands. Replace the shop sprite. |
+| 2 | P1 | **Live rallies are too long to watch.** Observed endings after 21, 88 (≈77 s) and 20 shots. At 3 points per 110 s the match is slow and the 88-shot rally reads as a stalled sim, not padel. (Domain judgment: real padel rallies are far shorter; no benchmark measured here.) Ties to the 4–7 % timeout item. [PR79] | `pr79_long_rally_endings.jpg` (88 and 20 shots), `pr79_point_end_sequence.jpg` (21) | Investigate why defensive exchanges persist (lob/glass loops), not a forced error; a soft fatigue or pressure mechanism is a sporting decision for PR79. |
+| 3 | P1 | **Points end flat.** After closure the ball settles correctly and a text card plus "Winner/Smash" chip appears, but all four athletes stay in idle stance: no celebration, frustration or acknowledgement, even after an 88-shot rally. [PR79 + art] | `pr79_point_end_sequence.jpg`, `pr79_long_rally_endings.jpg` | Adopt posture reactions (`reactions.ts`, reference only) now; authored reaction frames via the external art route (`reference-pack/missing_frames_spec.json`). |
+| 4 | P2 | **Mobile framing wastes the screen and shrinks the action.** Court + room occupy ≈55 % of 852 px; ≈150 px dead band above and ≈140 px below; figures ≈40 px tall, ball ≈8 px, near corners cut at the screen edges. Racket-ball contact cannot be judged at 1×. [PR79] | `pr79_mobile_framing_393x852.jpg`, `pr79_rally_crops.jpg` | Taller crop or camera ease toward the ball half, larger ball with dark outline, raise near-court legibility; keep the full court available as an option. |
+| 5 | P2 | **Late-career home regresses in fidelity.** With 6 titles / 20 wins the premium home shows a cropped low-res "Borrowed room" scene with a large clipped Alex, unlike the fresh isometric hero; the lifestyle does not visibly progress. [PR81] | `pr81_late_premium_over_baseline.jpg` (top) vs `pr81_fresh_premium_tabs.jpg` | Keep the premium isometric language for all states and show earned trophies/upgrades inside it; fix the title (still "Borrowed room"). |
+| 6 | P2 | **Reward feedback is a static card.** Premium adds rarity chips and attribute pills (good), but an Epic item differs from Common only by a purple border; no reveal or equip payoff, duplicate compensation is small print. [PR81] | `pr81_rewards_premium.jpg` vs `pr81_rewards_baseline.jpg` | Short reveal + equip-to-athlete moment; keep reduced-motion variant. |
+| 7 | P2 | **Racket grip registration** was off the fist in 6/13 Alex rear cells (6.5–12.8 % of height) — likely visible as the racket floating off the hand mid-stroke on court. Handed to PR79 with a corrected table. Not re-verified frame by frame in the live build. [PR79] | `PR79_HANDOFF.md`, `alex_rear_grip_sockets_audited.json` | Apply table, then verify with an anchor overlay at 2×. |
+| 8 | P3 | **Spectacle is text-only in Enhanced mode** in the sampled frames: "Smash" / "Winner" chips, no visible flash, shake or particles at 3 Hz sampling (a short effect could be missed). Authentic restraint is respected. [PR79] | `pr79_point_end_sequence.jpg` | If more emphasis is wanted: tier B/C from the PR80 lab, decisive points only, off under reduced motion. |
+| 9 | P3 | **Career CTA wording is repeated and vague:** two buttons carry "Career · win a game to count" and the Practice line ("reduced Cash/XP, no renewable PP") is dense. [PR81] | `pr81_late_premium_over_baseline.jpg` | One-line consequence per button, tooltip for detail. |
+
+## What works (keep)
+- PR79: dead-ball closure (ball settles before the result), readable court, labelled athletes, clear result card, ball guide, working reduced-motion and sound toggles, no runtime errors in the 110 s run.
+- PR81 premium over baseline: single dominant amber CTA, identity strip with six equipment slots, next-objective card with rival attribute bars vs the hero, clearer Career road, no horizontal overflow in 8 state/tab combinations, zero console errors.
+
+## Cross-experience consistency
+Sporting and career surfaces currently look like three art generations (hybrid pixel court, high-res isometric home, low-res pixel athlete/shop). Priority order for unification: (1) Alex identity + loadout on court, (2) shop sprite, (3) late-state home. The authored sheets plus `tools/art-pipeline` are the practical source for consistent athlete renders; new frames require the owner's external art route.
+
+## Limits of this audit
+Dev builds, headless software rendering, screenshot sampling at ~3 Hz (screenshots slow the run, so timing is approximate); one match seed; no human playtest; hosted CI and real-device performance unmeasured.
