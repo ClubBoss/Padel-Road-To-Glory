@@ -1,5 +1,7 @@
 # PADEL: ROAD TO GLORY — Masterplan (v1.0)
 
+> **Historical record (P00 / early project):** see [CURRENT_STATE](CURRENT_STATE.md) for the current baseline, Atlas authority and active streams. This document is retained for history, not current decisions or task scheduling.
+
 ## 1. Product Vision
 **Padel: Road to Glory** is an independent, mobile-first, cozy pixel-art incremental sports career RPG (**Punch Club × The Sims × New Star Soccer**) set in a fictional padel world.
 

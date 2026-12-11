@@ -1,5 +1,7 @@
 # Padel: Road to Glory
 
+> **Current development context (2026-12-12):** see [CURRENT_STATE](docs/CURRENT_STATE.md) and [AGENTS.md](AGENTS.md). The milestone section below is historical P00 foundation material, not the current roadmap. Live Atlas is authoritative.
+
 A local-first, mobile-portrait, cozy pixel-art incremental padel career RPG built with **React 19 + strict TypeScript + Vite 8 + Phaser 4 + Zustand 5 + Vitest 5**.
 
 > Start as nobody. Train your way. Become a champion.

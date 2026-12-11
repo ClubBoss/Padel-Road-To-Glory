@@ -1,5 +1,7 @@
 # PADEL: ROAD TO GLORY — Product Backlog
 
+> **Historical record (P00 / early project):** see [CURRENT_STATE](CURRENT_STATE.md) for the current baseline, Atlas authority and active streams. This document is retained for history, not current decisions or task scheduling.
+
 | ID | Wave | Item | Status | Notes |
 | :--- | :--- | :--- | :--- | :--- |
 | `P00.ISOLATION` | P00 | Independent product identity, isolated storage/IDB/BroadcastChannel/diagnostics, complete removal of executable poker systems & donor evidence | **DONE** | Zero poker references verified by static lint + `dist/` check. |
