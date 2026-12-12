@@ -104,7 +104,7 @@ export function DisposableCareer() {
     return <LivePractice disposable={{
       loaded: { setup: current.setup, builds: setupBuilds(current.setup, physical ? physicalScale : undefined), source: 'career',
         equipment: mapNativeArchiveToEquipmentLoadout(current.snapshot.save.delta.draft?.archiveLoadout) },
-      checkpoint: current.snapshot.save.interrupted?.checkpoint, physical, physicalScale, onAttempt: recordAttempt, notice: noticeText,
+      checkpoint: current.snapshot.save.interrupted?.checkpoint, physical, physicalScale, fastForward: power, onAttempt: recordAttempt, notice: noticeText,
       onBack: () => { setPlaying(false); setBusy(true); void queue.current.then(refresh); },
     }} />;
   }
