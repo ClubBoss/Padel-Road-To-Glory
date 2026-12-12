@@ -1,0 +1,42 @@
+name: Unified candidate browser suite
+on:
+  pull_request:
+    types: [opened, synchronize, reopened]
+jobs:
+  deep:
+    if: github.head_ref == 'experiment/unified-premium-playable' && github.event.pull_request.head.repo.full_name == github.repository
+    runs-on: ubuntu-24.04
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.pull_request.head.sha }}
+      - uses: oven-sh/setup-bun@v2
+        with:
+          bun-version: '1.4.5'
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - run: bun install --frozen-lockfile
+      - name: Install isolated browser tooling
+        run: |
+          npm install --prefix "$RUNNER_TEMP/padel-browser" --no-save --no-package-lock playwright@1.51.1 @axe-core/playwright@4.10.2
+          node "$RUNNER_TEMP/padel-browser/node_modules/playwright/cli.js" install --with-deps chromium firefox webkit
+      - name: Run FAST, DEEP and authority race scenarios
+        env:
+          CANDIDATE_SHA: ${{ github.event.pull_request.head.sha }}
+        run: |
+          export PADEL_BROWSER_ROOT="$RUNNER_TEMP/padel-browser"
+          export OUT="$RUNNER_TEMP/padel-evidence"
+          scripts/qa/deep.sh
+      - name: Publish exact-head browser evidence
+        uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: unified-candidate-browser-evidence
+          path: |
+            ${{ runner.temp }}/padel-evidence/**/fast-*
+            ${{ runner.temp }}/padel-evidence/**/deep-*
+            ${{ runner.temp }}/padel-evidence/**/authority-*
+            ${{ runner.temp }}/padel-evidence/**/verdict*
+          if-no-files-found: error

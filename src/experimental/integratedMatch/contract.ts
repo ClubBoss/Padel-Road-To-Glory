@@ -100,6 +100,20 @@ export interface PresentationActorState {
   readonly actionProgress: number; // 0..1 normalized progress through stroke/motion
   readonly stridePhase: number;
   readonly equipment: Readonly<EquipmentLoadout>;
+  /**
+   * Presentation-only strike target for a scheduled stroke, in world metres.
+   * Before impact it is a read-only forecast of the kernel ball at the scheduled
+   * impact tick; after a real contact it is the recorded kernel contact. Absent
+   * when no stroke is scheduled or the kernel recorded no contact.
+   */
+  readonly strike?: {
+    readonly x: number;
+    readonly y: number;
+    readonly z: number;
+    /** Ticks until the scheduled impact (negative after it). */
+    readonly ticksToImpact: number;
+    readonly madeContact: boolean;
+  };
 }
 
 export type PresentationBallPosition =
@@ -127,6 +141,7 @@ export interface PresentationBallState {
 }
 
 export type ContactMeasurementOrigin =
+  | 'live-kernel-tick'
   | 'presentation-derived'
   | 'pr77-probe-unmodified'
   | 'pr77-sample-sparse'
@@ -144,6 +159,7 @@ export interface ContactEventMarker {
   readonly measurementOrigin: ContactMeasurementOrigin;
   readonly exactImpactMeasured: boolean;
   readonly contactPhase: number;
+  readonly kernelContact?: { readonly tick: number; readonly renderTick: number; readonly x: number; readonly y: number; readonly z: number };
   readonly note?: string;
 }
 
@@ -218,6 +234,10 @@ export interface RenderedContactTelemetry {
   readonly poseStatus: PoseCoverageStatus;
   readonly measurementOrigin: ContactMeasurementOrigin;
   readonly nativeImpactTimestampRecorded: boolean;
+  readonly gripStageX?: number;
+  readonly gripStageY?: number;
+  readonly frameIndex?: number;
+  readonly kernelContact?: ContactEventMarker['kernelContact'];
   readonly sweetSpotStageX: number;
   readonly sweetSpotStageY: number;
   readonly ballStageX: number;

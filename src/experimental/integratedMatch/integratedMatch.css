@@ -503,8 +503,9 @@
     display: none;
   }
 
+  /* Icon-only at this width: keep the 44px touch target; the dock wraps if needed (QF-06). */
   .integrated-match-shell-cplus .integrated-ctrl-btn {
-    min-inline-size: 40px;
+    min-inline-size: 44px;
     padding: 0 0.26rem;
     font-size: 0.65rem;
   }
@@ -528,4 +529,15 @@
   .integrated-score-row {
     transition: none;
   }
+}
+
+/* QF-06: in Russian, with large text or at 320 px the five controls do not fit one row. Wrap the row instead of letting
+   Result run past the right edge; at normal sizes the layout is unchanged (Result still fills the remaining width). */
+.integrated-match-shell-cplus .integrated-controls-dock {
+  display: flex;
+  flex-wrap: wrap;
+}
+.integrated-match-shell-cplus .integrated-ctrl-btn.ml-auto {
+  flex: 1 0 auto;
+  inline-size: auto;
 }

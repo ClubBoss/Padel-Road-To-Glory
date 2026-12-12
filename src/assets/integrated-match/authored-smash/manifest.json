@@ -1,0 +1,172 @@
+{
+  "schema": "padel-art-pack/1",
+  "athlete": "alex",
+  "view": "rear",
+  "source": {
+    "sha256": "e8bee4a957f9f3af12abcbef6504eaafb8635e33a4bba27102f58bd858d88e00",
+    "provenance": "Owner-supplied Sport archive, public/assets/stage1-smash-pack/runtime_290px",
+    "normalization": "Neutralize dark magenta pixels within three pixels of the transparent edge (R and B set to local RGB luminance); alpha, dimensions and anchor coordinates preserved."
+  },
+  "anchors": {
+    "foot": "pixels from the top-left",
+    "hand": "right-hand grip in pixels from the top-left"
+  },
+  "requiredPoses": [
+    "overhead_load",
+    "overhead_contact_extended",
+    "overhead_follow",
+    "overhead_land_recover",
+    "serve_drop",
+    "serve_contact_low",
+    "serve_follow"
+  ],
+  "supportedKits": [
+    "starter:navy"
+  ],
+  "frames": {
+    "overhead_load": {
+      "file": "overhead_load.png",
+      "sha256": "4e11fa8d7f512a53cb7f60e2628957ca3814e4c7f79283e1c4a20dea0d396404",
+      "w": 182,
+      "h": 306,
+      "foot": [
+        109,
+        304
+      ],
+      "hand": [
+        159,
+        67
+      ],
+      "handStatus": "ok",
+      "handDeltaPctHeight": 0.0,
+      "racketAngleRad": -2.181661564992912,
+      "racketBehind": true,
+      "sourceSha256": "b15f135f1c52d117681bed453195f95041970f4083e83eb6110cc8bbe8b83b67",
+      "sourcePath": "public/assets/stage2-production-pack/smash_refined/runtime_290px/overhead_load.png",
+      "despilledEdgePixels": 1
+    },
+    "overhead_contact_extended": {
+      "file": "overhead_contact_extended.png",
+      "sha256": "596bb57c4fd0d1f9aa4b61b33fb339c8d011b30ae9c2793d7c9a23633d01d382",
+      "w": 144,
+      "h": 347,
+      "foot": [
+        54,
+        344
+      ],
+      "hand": [
+        131,
+        13
+      ],
+      "handStatus": "ok",
+      "handDeltaPctHeight": 0.0,
+      "racketAngleRad": 0.24434609527920614,
+      "racketBehind": false,
+      "sourceSha256": "239bea8f5472acc4155648071a0e7350ee76c497ae886585ee4a02b592b89cad",
+      "despilledEdgePixels": 252
+    },
+    "overhead_follow": {
+      "file": "overhead_follow.png",
+      "sha256": "bb04387f8933c3612279a22ba96540814fd79e174fb8365210ba6044b83e6837",
+      "w": 166,
+      "h": 296,
+      "foot": [
+        66,
+        293
+      ],
+      "hand": [
+        157,
+        127
+      ],
+      "handStatus": "ok",
+      "handDeltaPctHeight": 0.33783783783783783,
+      "racketAngleRad": 2.4085543677521746,
+      "racketBehind": false,
+      "sourceSha256": "050d58393906788c15c8a41b729b70c2ec98d8644051cc8cc589d7f801fdbedc",
+      "despilledEdgePixels": 248
+    },
+    "overhead_land_recover": {
+      "file": "overhead_land_recover.png",
+      "sha256": "c3811c8a1b355859afe5ea542773106f1855c12a2961604ba0fd26fa639c6659",
+      "w": 167,
+      "h": 296,
+      "foot": [
+        89,
+        293
+      ],
+      "hand": [
+        155,
+        163
+      ],
+      "handStatus": "ok",
+      "handDeltaPctHeight": 0.33783783783783783,
+      "racketAngleRad": 0.3839724354387525,
+      "racketBehind": false,
+      "sourceSha256": "4c7cd62ffeef249ba6e4b19282ba0ef566c335ca0881d40859f2edc5e78d4296",
+      "despilledEdgePixels": 166
+    },
+    "serve_drop": {
+      "file": "serve_drop.png",
+      "sha256": "1228b9bcde8d9f3799b0409e1e19d6f0b9a57f46512281b02b72cb0914f6a550",
+      "w": 144,
+      "h": 293,
+      "foot": [
+        62,
+        291
+      ],
+      "hand": [
+        107,
+        161
+      ],
+      "handStatus": "ok",
+      "handDeltaPctHeight": 0.0,
+      "racketAngleRad": 2.530727415391778,
+      "racketBehind": false,
+      "sourceSha256": "4ae1d7f55b367cb2c20e14785081542d11bd3af6cc9f06d5248e09fdcb607ba2",
+      "sourcePath": "public/assets/stage2-production-pack/serve_sequence/runtime_290px/serve_drop.png",
+      "despilledEdgePixels": 3
+    },
+    "serve_contact_low": {
+      "file": "serve_contact_low.png",
+      "sha256": "8a6fa5e884b042d5eb097264e1870f0b7f8a0009ffab04b6a59d14d12f067b2c",
+      "w": 167,
+      "h": 294,
+      "foot": [
+        71,
+        292
+      ],
+      "hand": [
+        153,
+        160
+      ],
+      "handStatus": "ok",
+      "handDeltaPctHeight": 0.0,
+      "racketAngleRad": 1.9547687622336491,
+      "racketBehind": false,
+      "sourceSha256": "944b8b94c07f701ae89051522eb7832354b872172577c2e9406208faf7ad4b23",
+      "sourcePath": "public/assets/stage2-production-pack/serve_sequence/runtime_290px/serve_contact_low.png",
+      "despilledEdgePixels": 3
+    },
+    "serve_follow": {
+      "file": "serve_follow.png",
+      "sha256": "804cfae8ae8f214585a36698e6bb34d246fa641e7c1fc92dbc7aaac28a995d35",
+      "w": 150,
+      "h": 293,
+      "foot": [
+        67,
+        291
+      ],
+      "hand": [
+        138,
+        50
+      ],
+      "handStatus": "ok",
+      "handDeltaPctHeight": 0.0,
+      "racketAngleRad": -0.3839724354387525,
+      "racketBehind": false,
+      "sourceSha256": "56098c917f5703673efb7bea736c04292aaa3ab86a5d66c2c4b5f44d14d0f817",
+      "sourcePath": "public/assets/stage2-production-pack/serve_sequence/runtime_290px/serve_follow.png",
+      "despilledEdgePixels": 1
+    }
+  }
+}

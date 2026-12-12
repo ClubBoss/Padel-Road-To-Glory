@@ -2,6 +2,7 @@ import { MasterclassAthlete } from '../w19/visual/MasterclassAthlete';
 import { ItemPortrait, artKit, type ArtDirection } from './ArtSlice';
 import { useLayoutEffect, useRef, useState } from 'react';
 import { archiveSetProgress } from './presentation';
+import { isPremiumCareer, RewardStage } from '../premiumCareer';
 import { Footprints, Shirt, Watch, Grip, Scissors } from 'lucide-react';
 import { formatCashCents } from '../../core/economy/ledger';
 import { FrameArt } from '../v10b/EquipmentPanels';
@@ -36,7 +37,7 @@ const icons = { shoes: Footprints, jersey: Shirt, shorts: Scissors, overgrip: Gr
 const tierLabel = (t: Translate, tier: number) => t('Tier', 'Уровень') + ' ' + tier;
 const series = { 1: ['Backyard', 'Задний двор'], 2: ['Northglass', 'Северное стекло'], 3: ['Saltline', 'Солтлайн'], 4: ['Crown', 'Корона'] } as const;
 const identity = { common: ['Rally', 'Ралли'], rare: ['Match', 'Матч'], epic: ['Pro', 'Про'], legendary: ['Signature', 'Сигнатура'] } as const;
-const modelName = (t: Translate, id: ArchiveCase['draws'][number]['id'], stable = false) => {
+export const archiveModelName = (t: Translate, id: ArchiveCase['draws'][number]['id'], stable = false) => {
   const item = archiveModel(id);
   return (stable ? localize(t, series[item.tier]) + ' ' + localize(t, identity[item.grade]) + ' ' + localize(t, slots[item.slot]) : localize(t, slots[item.slot])) + ' · ' + localize(t, grades[item.grade]) + ' · ' + tierLabel(t, item.tier);
 };
@@ -62,7 +63,7 @@ export function ArchiveReceipt({ receipt, t, state, onKit }: { receipt: ArchiveC
     <h3 className="font-semibold">{receipt.kind === 'earned' ? t('Earned case', 'Заработанный кейс') :
       receipt.kind === 'focus' ? t('Focus case', 'Целевой кейс') : t('Sport case', 'Спортивный кейс')} · {tierLabel(t, receipt.tier)}</h3>
     <ul>{receipt.draws.map((item, index) => <li key={index}>
-      {modelName(t, item.id, stable)} · {item.duplicate ? t('Duplicate', 'Дубликат') : t('Added to collection', 'Добавлено в коллекцию')}
+      {archiveModelName(t, item.id, stable)} · {item.duplicate ? t('Duplicate', 'Дубликат') : t('Added to collection', 'Добавлено в коллекцию')}
       {item.protection === 'focus' && ' · ' + t('Focus guarantee', 'Целевая гарантия')}
       {stable && !item.duplicate && state && (() => { const d = modelDelta(state,item.id); return <p className="text-xs mt-1">{d.current===item.id ? t('Equipped','Экипировано') : d.upgrade ? t('Upgrade vs equipped: ','Улучшение к текущему: ') + t('P/A/C ','С/Л/К ') + d.values.map(signed).join(' / ') : t('Collection model · no sporting upgrade','Модель для коллекции · без спортивного улучшения')}</p>; })()}
     </li>)}</ul>
@@ -98,7 +99,7 @@ export function ArchiveLocker({ state, action, active, t, experience, careerView
         if(finalUx&&careerView==='gear')return <li key={slot} className="min-w-0"><button type="button" className={control+' w-full h-full rounded-lg text-left flex flex-col gap-1 py-2'} aria-pressed={slotChoice===slot} onClick={()=>{setSlotChoice(slot);requestAnimationFrame(()=>{slotModelsRef.current?.focus({preventScroll:true});slotModelsRef.current?.scrollIntoView({block:'start',behavior:'instant'});});}}><ArchiveArt artDirection={artDirection} slot={slot} id={id}/><strong>{localize(t,slots[slot])}</strong><span className="text-sm">{id?localize(t,identity[archiveModel(id).grade])+' · '+tierLabel(t,archiveModel(id).tier):t('Starter kit','Стартовый комплект')}</span></button></li>;
         return <li key={slot} className="padel-inset rounded-lg p-2 text-sm"><ArchiveArt artDirection={artDirection} slot={slot} id={stable?id:undefined}/>
           <strong>{localize(t, slots[slot])}</strong>
-          <p>{id ? stable ? modelName(t,id,true) : localize(t, grades[archiveModel(id).grade]) + ' · ' + tierLabel(t, archiveModel(id).tier) : t('Starter kit', 'Стартовый комплект')}</p>
+          <p>{id ? stable ? archiveModelName(t,id,true) : localize(t, grades[archiveModel(id).grade]) + ' · ' + tierLabel(t, archiveModel(id).tier) : t('Starter kit', 'Стартовый комплект')}</p>
         </li>;
       })}
     </ul>{finalUx&&careerView==='gear'&&<section ref={slotModelsRef} tabIndex={-1} data-testid="archive-slot-models" className="flex flex-col gap-2">
@@ -144,10 +145,10 @@ export function ArchiveLocker({ state, action, active, t, experience, careerView
           return (value > 0 ? '+' : '') + value;
         };
         return <li key={id} className="padel-inset rounded-lg p-2 text-sm">
-          {typeof window!=='undefined'&&['bplus-sport-living-world','bplus-sport-premium-diorama','bplus-sport-canonical-home','bplus-sport-premium-equipment','bplus-sport-premium-racket','bplus-sport-collection-identity','bplus-sport-shoes-art','bplus-sport-representative-kit','bplus-sport-athlete-identity','bplus-sport-hybrid-art','bplus-sport-integrated-match'].includes(new URLSearchParams(window.location.search).get('sportfirst')??'')&&(id==='1:shorts:common'||id==='1:racket:common'&&['bplus-sport-premium-racket','bplus-sport-collection-identity','bplus-sport-shoes-art','bplus-sport-representative-kit','bplus-sport-athlete-identity','bplus-sport-hybrid-art','bplus-sport-integrated-match'].includes(new URLSearchParams(window.location.search).get('sportfirst')??'')||['1:racket:epic','2:racket:common'].includes(id)&&['bplus-sport-collection-identity','bplus-sport-shoes-art','bplus-sport-representative-kit','bplus-sport-athlete-identity','bplus-sport-hybrid-art','bplus-sport-integrated-match'].includes(new URLSearchParams(window.location.search).get('sportfirst')??'')||id==='1:shoes:common'&&['bplus-sport-shoes-art','bplus-sport-representative-kit','bplus-sport-athlete-identity','bplus-sport-hybrid-art','bplus-sport-integrated-match'].includes(new URLSearchParams(window.location.search).get('sportfirst')??'')||['1:jersey:common','1:overgrip:common','1:wristband:common'].includes(id)&&['bplus-sport-representative-kit','bplus-sport-athlete-identity','bplus-sport-hybrid-art','bplus-sport-integrated-match'].includes(new URLSearchParams(window.location.search).get('sportfirst')??''))&&<ArchiveArt artDirection={artDirection} slot={model.slot} id={id}/>}<strong>{modelName(t, id, stable)}</strong>{stable && latest.includes(id) && <span className="ml-1 text-xs text-[#f4cc87]">{t('New','Новое')}</span>}
+          {typeof window!=='undefined'&&['bplus-sport-living-world','bplus-sport-premium-diorama','bplus-sport-canonical-home','bplus-sport-premium-equipment','bplus-sport-premium-racket','bplus-sport-collection-identity','bplus-sport-shoes-art','bplus-sport-representative-kit','bplus-sport-athlete-identity','bplus-sport-hybrid-art','bplus-sport-integrated-match'].includes(new URLSearchParams(window.location.search).get('sportfirst')??'')&&(id==='1:shorts:common'||id==='1:racket:common'&&['bplus-sport-premium-racket','bplus-sport-collection-identity','bplus-sport-shoes-art','bplus-sport-representative-kit','bplus-sport-athlete-identity','bplus-sport-hybrid-art','bplus-sport-integrated-match'].includes(new URLSearchParams(window.location.search).get('sportfirst')??'')||['1:racket:epic','2:racket:common'].includes(id)&&['bplus-sport-collection-identity','bplus-sport-shoes-art','bplus-sport-representative-kit','bplus-sport-athlete-identity','bplus-sport-hybrid-art','bplus-sport-integrated-match'].includes(new URLSearchParams(window.location.search).get('sportfirst')??'')||id==='1:shoes:common'&&['bplus-sport-shoes-art','bplus-sport-representative-kit','bplus-sport-athlete-identity','bplus-sport-hybrid-art','bplus-sport-integrated-match'].includes(new URLSearchParams(window.location.search).get('sportfirst')??'')||['1:jersey:common','1:overgrip:common','1:wristband:common'].includes(id)&&['bplus-sport-representative-kit','bplus-sport-athlete-identity','bplus-sport-hybrid-art','bplus-sport-integrated-match'].includes(new URLSearchParams(window.location.search).get('sportfirst')??''))&&<ArchiveArt artDirection={artDirection} slot={model.slot} id={id}/>}<strong>{archiveModelName(t, id, stable)}</strong>{stable && latest.includes(id) && <span className="ml-1 text-xs text-[#f4cc87]">{t('New','Новое')}</span>}
           {equipped ? <p>{t('Equipped', 'Экипировано')}</p> : <>
             <p>{stable && <span className="font-semibold">{modelDelta(state,id).upgrade ? t('Upgrade · ','Улучшение · ') : t('Collection · ','Коллекция · ')}</span>}{t('Power', 'Сила')} {delta('power')} · {t('Agility', 'Ловкость')} {delta('agility')} · {t('Control', 'Контроль')} {delta('control')}</p>
-            <button type="button" className={control} aria-label={t('Equip', 'Экипировать') + ' ' + modelName(t, id, stable)}
+            <button type="button" className={control} aria-label={t('Equip', 'Экипировать') + ' ' + archiveModelName(t, id, stable)}
               disabled={!active || Boolean(state.draft)} onClick={() => void action(s => equipArchiveModel(s, id, archive.revision))}>
               {t('Equip', 'Экипировать')}
             </button>
@@ -175,7 +176,7 @@ export function ArchiveShop({ state, action, active, t, experience, finalUx, art
   for (const entry of archive.cases) if (entry.kind !== 'earned') latest = entry;
   return <section className="padel-panel rounded-xl p-3 flex flex-col gap-3" data-testid="archive-shop">
     <h2 className="font-bold">{t('Equipment shop', 'Магазин экипировки')}{!finalUx&&' · B+'}</h2>
-    {experience && latest && <div ref={revealRef} tabIndex={-1} className="scroll-mt-3"><ExperienceReceipt key={archive.cases.lastIndexOf(latest)} receipt={latest} state={state} action={action} active={active} t={t} finalUx={finalUx} artDirection={artDirection}/></div>}
+    {experience && latest && <div ref={revealRef} tabIndex={-1} className="scroll-mt-3">{isPremiumCareer(window.location.search)?<RewardStage receipt={latest} state={state} t={t}><ExperienceReceipt key={archive.cases.lastIndexOf(latest)} receipt={latest} state={state} action={action} active={active} t={t} finalUx={finalUx} artDirection={artDirection}/></RewardStage>:<ExperienceReceipt key={archive.cases.lastIndexOf(latest)} receipt={latest} state={state} action={action} active={active} t={t} finalUx={finalUx} artDirection={artDirection}/>}</div>}
     <p>{experience ? t('PP balance','Баланс PP') : t('Earned PP', 'Заработанные PP')}: <strong>{archive.ppHalf / 2}</strong> · {t('Sets toward next PP award', 'Сеты до следующей награды PP')} {(archive.eligibleSets??state.matchSeq) % 8}/8</p>
     {archive.mode==='sport-stable' && <p className="text-xs">{t('Career wins and losses with a won game count. Repeating a completed opponent after qualification is practice; practice and scoreless defeats still earn Cash and XP.','Победы и поражения с выигранным геймом в карьерных испытаниях засчитываются. Повтор пройденного соперника после допуска — практика; практика и сухие поражения всё равно дают Cash и XP.')}</p>}
     {state.draft && <p>{t('Finish the saved set to buy a case.', 'Завершите сохранённый сет, чтобы купить кейс.')}</p>}
@@ -216,7 +217,7 @@ function FocusOffer({ state, tier, active, t, choose }: Omit<PanelProps, 'action
       </select>
     </label>
     <p className="text-xs">{owned ? t('This tier’s target is already collected.', 'Целевой предмет этого уровня уже в коллекции.') :
-      t('Declared target: ', 'Целевой предмет: ') + modelName(t, target) + ' · ' + misses + '/2 ' +
+      t('Declared target: ', 'Целевой предмет: ') + archiveModelName(t, target) + ' · ' + misses + '/2 ' +
       t('misses before the next Focus second-draw guarantee', 'промахов до гарантии во втором розыгрыше')}</p>
     <p className="text-xs">{tier < 3 ? t('Natural second draw: Rare 85%, Epic 15%.', 'Второй розыгрыш: редкая 85%, эпическая 15%.') :
       t('Natural second draw: Rare 85%, Epic 14%, Legendary 1%.', 'Второй розыгрыш: редкая 85%, эпическая 14%, легендарная 1%.')}</p>
@@ -242,7 +243,7 @@ export function ExperienceReceipt({receipt,state,action,active,t,history=false,f
   return <section className={"padel-inset rounded-xl p-3 flex flex-col gap-2 break-words"+(compactIdentity&&draw.id==='1:jersey:common'&&!draw.duplicate&&!history?" identity-compact-receipt":"")} data-testid="archive-receipt" data-rarity={finalUx?model.grade:undefined}>
     <div className="flex items-start gap-3" data-testid="archive-item-reveal">
       <div className="shrink-0 pt-1"><ArchiveArt artDirection={artDirection} slot={model.slot} id={model.id} large/></div>
-      <div className="min-w-0"><p className="text-xs text-[var(--padel-muted)]">{draw.duplicate?t('Duplicate','Дубликат'):t('New model','Новая модель')} · {receipt.kind==='earned'?t('Earned case','Заработанный кейс'):t('Sport case','Спортивный кейс')}</p><h3 className="font-bold">{finalUx?localize(t,series[model.tier])+' · '+localize(t,identity[model.grade])+' '+localize(t,slots[model.slot]):modelName(t,draw.id,true)}</h3>{finalUx&&<p className="text-sm">{localize(t,grades[model.grade])} · {tierLabel(t,model.tier)}</p>}</div>
+      <div className="min-w-0"><p className="text-xs text-[var(--padel-muted)]">{draw.duplicate?t('Duplicate','Дубликат'):t('New model','Новая модель')} · {receipt.kind==='earned'?t('Earned case','Заработанный кейс'):t('Sport case','Спортивный кейс')}</p><h3 className="font-bold">{finalUx?localize(t,series[model.tier])+' · '+localize(t,identity[model.grade])+' '+localize(t,slots[model.slot]):archiveModelName(t,draw.id,true)}</h3>{finalUx&&<p className="text-sm">{localize(t,grades[model.grade])} · {tierLabel(t,model.tier)}</p>}</div>
     </div>
     {identityProof&&draw.id==='1:jersey:common'&&!draw.duplicate&&!history&&<div className="kit-identity-receipt" data-testid="kit-identity-receipt"><svg viewBox="-26 -55 52 58" aria-hidden="true" className="kit-identity-art"><MasterclassAthlete athlete="hero" pose="ready" artDirection={artDirection} {...artKit(archive.equipped)}/></svg><div className="min-w-0"><strong>{state.athlete.athleteName}</strong><p className="text-sm">{compactIdentity?t('Wearing now','Сейчас надето'):t('Current equipped kit','Текущий комплект')}</p><p className="text-xs" aria-live="polite">{compactIdentity?(equipped?t('New jersey','Новая футболка'):t('Previous jersey','Прежняя футболка')):equipped?t('Backyard Rally Jersey equipped','Футболка Backyard Rally надета'):t('Jersey not equipped','Новая футболка не надета')}</p></div></div>}
     {!draw.duplicate && <div className="text-sm" data-testid="archive-item-comparison">

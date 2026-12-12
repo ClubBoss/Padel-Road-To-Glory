@@ -1,0 +1,12 @@
+ablation: discovery scenarios, seeds 1..100, mirrored
+all mechanics on             timeouts   7%  faults  46%  unreached winners  47%  shots p50/p90 20/73  glass faults 2/1269
+without perception           timeouts  14%  faults  47%  unreached winners  39%  shots p50/p90 38/80  glass faults 0/1830
+without riskAwareAim         timeouts   3%  faults  65%  unreached winners  32%  shots p50/p90 18/50  glass faults 21/1231
+without glassDifficulty      timeouts   7%  faults  46%  unreached winners  47%  shots p50/p90 20/71  glass faults 6/1516
+without openSpaceAttack      timeouts   1%  faults  63%  unreached winners  36%  shots p50/p90 14/40  glass faults 4/1258
+without overhead             timeouts  21%  faults  54%  unreached winners  26%  shots p50/p90 37/89  glass faults 10/1007
+without adaptiveDepth        timeouts  39%  faults  38%  unreached winners  23%  shots p50/p90 68/90  glass faults 17/2615
+without contactCost          timeouts  22%  faults   3%  unreached winners  75%  shots p50/p90 38/81  glass faults 0/2466
+without reaction             timeouts  28%  faults  35%  unreached winners  38%  shots p50/p90 40/86  glass faults 11/1788
+without anticipation         timeouts   2%  faults  49%  unreached winners  49%  shots p50/p90 16/37  glass faults 22/1841
+all mechanics off (legacy)   timeouts   5%  faults  94%  unreached winners   1%  shots p50/p90 16/57  glass faults 0/1136

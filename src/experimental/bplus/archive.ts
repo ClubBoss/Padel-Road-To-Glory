@@ -181,10 +181,10 @@ function applyCase(s: DeltaState, p: ArchiveProgress, source: CaseSource, tier: 
   return credit.applied ? { ...s, archive, txSeq, athlete: { ...s.athlete, economy: credit.ledger } } : s;
 }
 
-export function settleArchiveMatch(before: DeltaState, after: DeltaState, entitlement: EquipmentCase | undefined): DeltaState {
+export function settleArchiveMatch(before: DeltaState, after: DeltaState, entitlement: EquipmentCase | undefined, reward = after.last?.archiveReward): DeltaState {
   const p = before.archive!;
   const tier = archiveTier(before.cleared);
-  const history = p.mode === 'sport-stable' ? p.eligibility! + (after.last?.archiveReward === 'career' ? '1' : '0') : undefined;
+  const history = p.mode === 'sport-stable' ? p.eligibility! + (reward === 'career' ? '1' : '0') : undefined;
   const archive = { ...recordSets(p, before.matchSeq, after.matchSeq, tier, history), revision: p.revision + 1 };
   if (!entitlement) return { ...after, archive };
   const settled = applyCase(after, archive, { kind: 'earned', milestone: entitlement.id }, tier);

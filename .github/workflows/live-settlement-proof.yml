@@ -1,0 +1,27 @@
+name: Live settlement proof
+on:
+  pull_request:
+    paths:
+      - 'src/experimental/liveSettlement/**'
+      - 'scripts/live-settlement-*'
+      - '.github/workflows/live-settlement-proof.yml'
+jobs:
+  race:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v4
+      - uses: oven-sh/setup-bun@v2
+        with:
+          bun-version: '1.4.5'
+      - run: bun install --frozen-lockfile
+      - name: Install isolated browser tooling
+        run: |
+          npm install --prefix "$RUNNER_TEMP/padel-browser" --no-save --no-package-lock playwright@1.51.1
+          node "$RUNNER_TEMP/padel-browser/node_modules/playwright/cli.js" install --with-deps chromium
+      - name: Two-tab exactly-once race proof
+        env:
+          ROUNDS: '30'
+        run: |
+          export PADEL_BROWSER_ROOT="$RUNNER_TEMP/padel-browser"
+          node scripts/live-settlement-race.mjs

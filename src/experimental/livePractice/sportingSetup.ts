@@ -1,0 +1,149 @@
+import { getRivalProfile } from '../../core/match/rivalProfiles';
+import type { MatchPlan } from '../../core/match/rallyTrace';
+import { rpgMatchInput } from '../v10i/rpg';
+import { PARTNERS_CATALOG } from '../../content/catalogs/gameCatalog';
+import { getPartnerGrowth } from '../../core/progression/partnerGrowth';
+import type { PrimaryAxes } from '../../core/types';
+import { canPlayChampion, prepareDeltaMatch, type DeltaArenaEvent, type DeltaState } from '../w19/deltaEngine';
+import { CONTEXTUAL_SCALE, contextualBuild } from './contextualV1';
+import type { Build, Builds, Style, Styles } from './simulation';
+
+/**
+ * Frozen sporting setup derived, read-only, from an existing career (B+ architecture):
+ * permanent Power/Agility/Control, one additive effective triple that already contains all six equipment slots,
+ * the existing partner and rival contracts, and talent eligibility from permanent attributes alone.
+ * No career state is changed: the projection is the same disposable draft the Auto match path builds.
+ */
+export const SPORTING_SETUP_VERSION = 1 as const;
+
+export type ScaleId = 'raw-clamp' | 'field-relative' | 'field-steep' | 'rival-anchored' | 'pair-relative' | typeof CONTEXTUAL_SCALE;
+/** The core Auto engine weights the hero 0.6 and the partner 0.4 in a pair's strength (practiceMatch heroShare). */
+export const HERO_SHARE = 0.6;
+/** Gap (career axis points) that maps to about 76% of the kernel range; larger is gentler. */
+export const PAIR_GAIN = 10;
+export interface SetupAthlete {
+  readonly id: 'hero' | 'partner' | 'rival_a' | 'rival_b';
+  readonly name: string;
+  /** Permanent athlete axes. Alone decide talent eligibility. */
+  readonly permanent: Readonly<PrimaryAxes>;
+  /** Permanent plus additive gear, one triple. Never add slot bonuses again. */
+  readonly effective: Readonly<PrimaryAxes>;
+}
+export interface SportingSetup {
+  readonly version: typeof SPORTING_SETUP_VERSION;
+  readonly seq: number;
+  readonly seed: string;
+  readonly ruleset: 'short-set-v1';
+  readonly champion: boolean;
+  readonly frontierIndex: number;
+  readonly rivalName: string;
+  readonly rivalStyleKind: string;
+  readonly partnerId: string;
+  readonly chemistry: number;
+  readonly playerSide: 'left' | 'right';
+  readonly athletes: readonly [SetupAthlete, SetupAthlete, SetupAthlete, SetupAthlete];
+  readonly styles: Styles;
+  readonly talents: { readonly eligible: readonly string[]; readonly active: readonly string[]; readonly signature?: string; readonly kernelEffect: 'none' };
+  readonly sportingEngine?: string;
+}
+
+const AXES = ['power', 'agility', 'control'] as const;
+const mean = (values: number[]) => values.reduce((a, b) => a + b, 0) / values.length;
+const clamp = (n: number, lo: number, hi: number) => Math.max(lo, Math.min(hi, n));
+
+/** Kernel style from the existing rival style contract. */
+export function styleForRival(kind: string): Style {
+  return kind === 'net_crushers' ? 'attacking' : kind === 'glass_retrievers' ? 'defensive' : 'balanced';
+}
+export function styleForPlan(plan: MatchPlan): Style {
+  return plan === 'net_pressure' ? 'attacking' : plan === 'patient_defense' ? 'defensive' : 'balanced';
+}
+
+/**
+ * Map career axes (about 4 to 20+) onto the kernel's 1-10 scale. The kernel scale is relative: 5 is "as strong as the field".
+ *  - raw-clamp: the naive mapping; saturates from the intermediate stage on and erases late-career differences.
+ *  - field-relative: tanh of the gap to the four-athlete field mean, per axis. Late-career levels do not reset: an athlete
+ *    keeps the same expression whether the whole field is 8 or 18, and a real gap always shows.
+ *  - field-steep: the same with a steeper gain (gap/2.5), so moderate career gaps reach the kernel's expressive range.
+ *  - rival-anchored: tanh of the gap to the rival pair, per axis.
+ */
+export function toBuild(effective: PrimaryAxes, field: PrimaryAxes[], rivals: PrimaryAxes[], scale: ScaleId, sync?: number): Build {
+  const out = { power: 5, agility: 5, control: 5 } as Record<typeof AXES[number], number>;
+  for (const axis of AXES) {
+    const v = effective[axis];
+    out[axis] = scale === 'raw-clamp' ? clamp(Math.round(v), 1, 10)
+      : 5 + 7.5 * Math.tanh((v - mean((scale === 'rival-anchored' ? rivals : field).map(a => a[axis]))) / (scale === 'field-steep' ? 2.5 : 6));
+  }
+  return { ...out, ...(sync === undefined ? {} : { sync }) };
+}
+
+/**
+ * pair-relative: both partners share the pair's edge over the rival pair (hero-weighted like the core engine), and each keeps half
+ * of their own deviation from their pair's strength. A strong hero carries a modest partner instead of the rivals simply targeting the weaker athlete.
+ */
+function pairRelative(hero: PrimaryAxes, partner: PrimaryAxes, rival: PrimaryAxes, chemistry: number): Builds {
+  const strength = (axis: typeof AXES[number]) => HERO_SHARE * hero[axis] + (1 - HERO_SHARE) * partner[axis];
+  const one = (own: PrimaryAxes, ownTeam: (a: typeof AXES[number]) => number, oppTeam: (a: typeof AXES[number]) => number, sync?: number): Build => {
+    const out = { power: 5, agility: 5, control: 5 } as Record<typeof AXES[number], number>;
+    for (const axis of AXES) out[axis] = 5 + 7.5 * Math.tanh(((ownTeam(axis) - oppTeam(axis)) + 0.5 * (own[axis] - ownTeam(axis))) / PAIR_GAIN);
+    return { ...out, ...(sync === undefined ? {} : { sync }) };
+  };
+  const mine = strength, theirs = (axis: typeof AXES[number]) => rival[axis];
+  return { alex: one(hero, mine, theirs), mateo: one(partner, mine, theirs, chemistry), mia: one(rival, theirs, mine), leo: one(rival, theirs, mine) };
+}
+
+/** Kernel builds for the four athletes of a setup. */
+export function setupBuilds(setup: SportingSetup, scale: ScaleId = 'pair-relative', pointIndex = 0, lastSignature = -100): Builds {
+  const [hero, partner, a, b] = setup.athletes.map(x => x.effective) as PrimaryAxes[];
+  if (scale === 'pair-relative' || scale === CONTEXTUAL_SCALE) {
+    const builds = pairRelative(hero!, partner!, a!, setup.chemistry);
+    if (scale === CONTEXTUAL_SCALE) builds.alex = { ...builds.alex!, contextual: contextualBuild(setup, pointIndex, lastSignature) };
+    return builds;
+  }
+  const field = [hero!, partner!, a!, b!];
+  const rivals = [a!, b!];
+  return {
+    alex: toBuild(hero!, field, rivals, scale),
+    mateo: toBuild(partner!, field, rivals, scale, setup.chemistry),
+    mia: toBuild(a!, field, rivals, scale),
+    leo: toBuild(b!, field, rivals, scale),
+  };
+}
+
+/** Read-only projection of the next ordinary or champion match of a career. Does not change the career. */
+export function sportingSetupFromCareer(career: DeltaState, plan: MatchPlan = 'balanced', fixture?: { ordinaryName?: string; arenaEvent?: DeltaArenaEvent; elite?: boolean }): SportingSetup | null {
+  const champion = canPlayChampion(career);
+  const prepared = career.draft ? career : prepareDeltaMatch(career, champion, plan, fixture?.arenaEvent, fixture?.elite, fixture?.ordinaryName);
+  const draft = prepared.draft;
+  if (!draft) return null;
+  const partner = PARTNERS_CATALOG[draft.partnerId] ?? PARTNERS_CATALOG.partner_mateo!;
+  const partnerAxes = getPartnerGrowth(career.athlete, partner.id).effectiveAxes;
+  const rival = getRivalProfile(draft.rivalName, draft.rivalAxes);
+  const rpg = rpgMatchInput(career);
+  const permanent = career.athlete.axes;
+  const eligible = rpg ? AXES.filter(a => rpg.permanent[a] >= 5) : [];
+  const active = rpg ? AXES.filter(a => (rpg.activeMask & (1 << AXES.indexOf(a))) !== 0) : [];
+  const rivalStyle = rival.styleKind;
+  return {
+    version: SPORTING_SETUP_VERSION,
+    seq: draft.seq,
+    seed: career.athlete.createdAtMs + ':delta:' + draft.seq,
+    ruleset: 'short-set-v1',
+    champion: draft.champion,
+    frontierIndex: draft.frontierIndex,
+    rivalName: draft.rivalName,
+    rivalStyleKind: rivalStyle,
+    partnerId: partner.id,
+    chemistry: career.athlete.partnerChemistry[partner.id] ?? partner.baseChemistry,
+    playerSide: career.athlete.preferredSide as 'left' | 'right',
+    athletes: [
+      { id: 'hero', name: career.athlete.athleteName, permanent: { ...permanent }, effective: { ...draft.athleteAxes } },
+      { id: 'partner', name: partner.name, permanent: { ...partnerAxes }, effective: { ...partnerAxes } },
+      { id: 'rival_a', name: draft.rivalName, permanent: { ...draft.rivalAxes }, effective: { ...draft.rivalAxes } },
+      { id: 'rival_b', name: draft.rivalName, permanent: { ...draft.rivalAxes }, effective: { ...draft.rivalAxes } },
+    ],
+    styles: { near: styleForPlan(draft.selected ?? draft.plan), far: styleForRival(rivalStyle) },
+    talents: { eligible, active, ...(rpg?.signature ? { signature: rpg.signature } : {}), kernelEffect: 'none' },
+    ...(career.sportingEngine ? { sportingEngine: career.sportingEngine } : {}),
+  };
+}

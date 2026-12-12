@@ -1,0 +1,174 @@
+[
+ {
+  "scenario": "livelive-locks",
+  "webLocks": [
+   "web-locks",
+   "web-locks"
+  ],
+  "rounds": 60,
+  "liveWon": 60,
+  "autoWon": 0,
+  "notExactlyOneSettlement": 0,
+  "claimDisagrees": 0,
+  "liveToldAppliedButLost": 0,
+  "statuses": {
+   "conflict": 60,
+   "applied": 60
+  },
+  "pageErrors": 0
+ },
+ {
+  "scenario": "livelegacy-locks",
+  "webLocks": [
+   "web-locks",
+   "web-locks"
+  ],
+  "rounds": 60,
+  "liveWon": 54,
+  "autoWon": 6,
+  "notExactlyOneSettlement": 0,
+  "claimDisagrees": 0,
+  "liveToldAppliedButLost": 0,
+  "statuses": {
+   "superseded": 6,
+   "auto": 6,
+   "applied": 54,
+   "auto-rejected": 54
+  },
+  "pageErrors": 0
+ },
+ {
+  "scenario": "livestale-locks",
+  "webLocks": [
+   "web-locks",
+   "web-locks"
+  ],
+  "rounds": 60,
+  "liveWon": 0,
+  "autoWon": 60,
+  "notExactlyOneSettlement": 0,
+  "claimDisagrees": 0,
+  "liveToldAppliedButLost": 47,
+  "statuses": {
+   "superseded": 13,
+   "auto-stale": 60,
+   "applied": 47
+  },
+  "pageErrors": 0
+ },
+ {
+  "scenario": "livelive-nolocks",
+  "webLocks": [
+   "none",
+   "none"
+  ],
+  "rounds": 60,
+  "liveWon": 60,
+  "autoWon": 0,
+  "notExactlyOneSettlement": 0,
+  "claimDisagrees": 0,
+  "liveToldAppliedButLost": 0,
+  "statuses": {
+   "applied": 60,
+   "conflict": 60
+  },
+  "pageErrors": 0
+ },
+ {
+  "scenario": "livelegacy-nolocks",
+  "webLocks": [
+   "none",
+   "none"
+  ],
+  "rounds": 60,
+  "liveWon": 48,
+  "autoWon": 12,
+  "notExactlyOneSettlement": 0,
+  "claimDisagrees": 0,
+  "liveToldAppliedButLost": 0,
+  "statuses": {
+   "superseded": 12,
+   "auto": 12,
+   "applied": 48,
+   "auto-rejected": 48
+  },
+  "pageErrors": 0
+ },
+ {
+  "scenario": "livestale-nolocks",
+  "webLocks": [
+   "none",
+   "none"
+  ],
+  "rounds": 60,
+  "liveWon": 0,
+  "autoWon": 60,
+  "notExactlyOneSettlement": 0,
+  "claimDisagrees": 0,
+  "liveToldAppliedButLost": 51,
+  "statuses": {
+   "superseded": 9,
+   "auto-stale": 60,
+   "applied": 51
+  },
+  "pageErrors": 0
+ },
+ {
+  "scenario": "tabkilled-nolocks",
+  "webLocks": [
+   "none",
+   "none"
+  ],
+  "rounds": 60,
+  "liveWon": 60,
+  "autoWon": 0,
+  "notExactlyOneSettlement": 0,
+  "claimDisagrees": 0,
+  "liveToldAppliedButLost": 0,
+  "statuses": {
+   "killed": 60
+  },
+  "pageErrors": 0
+ },
+ {
+  "scenario": "authority-all-adopt",
+  "mechanism": "IndexedDB career authority + claims in one transaction",
+  "rounds": 60,
+  "notExactlyOneSettlement": 0,
+  "liveToldAppliedButLost": 0,
+  "otherMutationsLost": 0,
+  "mirrorMismatchAfterSync": 0,
+  "mirrorRepairedRounds": 0,
+  "staleRetries": 16,
+  "liveWon": 31,
+  "autoWon": 29,
+  "pageErrors": 0
+ },
+ {
+  "scenario": "authority-with-rogue",
+  "mechanism": "IndexedDB career authority + claims in one transaction",
+  "rounds": 60,
+  "notExactlyOneSettlement": 0,
+  "liveToldAppliedButLost": 0,
+  "otherMutationsLost": 0,
+  "mirrorMismatchAfterSync": 0,
+  "mirrorRepairedRounds": 40,
+  "staleRetries": 3,
+  "liveWon": 60,
+  "autoWon": 0,
+  "pageErrors": 0
+ },
+ {
+  "scenario": "control-revision-recheck-only",
+  "rounds": 60,
+  "roundsWhereBothTabsBelievedTheySettled": 60
+ },
+ {
+  "replayCostMs": {
+   "n": 20,
+   "median": 11.700000000011642,
+   "p95": 23.400000000023283,
+   "max": 23.400000000023283
+  }
+ }
+]

@@ -1,0 +1,21 @@
+style-diagnosis sets=50 seeds=1..50; rows = Net Pressure (near) vs Patient Defense (far) and vs Balanced
+as shipped (risk 0.9 / 1.0 / 1.3)
+  NP vs PD: set win 80%  point share 55.9%  winners 25% errors 75%  hits/pt 13.7
+  NP vs Bal: set win 58%  point share 51.9%  winners 27% errors 73%  hits/pt 14.7
+  Bal vs PD: set win 68%  point share 53.7%  winners 31% errors 69%  hits/pt 11.4
+equal risk (all 1.0)
+  NP vs PD: set win 68%  point share 54.4%  winners 26% errors 74%  hits/pt 14.0
+  NP vs Bal: set win 58%  point share 51.9%  winners 27% errors 73%  hits/pt 14.7
+  Bal vs PD: set win 66%  point share 53.6%  winners 32% errors 68%  hits/pt 11.6
+aggression costs accuracy (attacking 1.15, defensive 0.9)
+  NP vs PD: set win 72%  point share 54.2%  winners 27% errors 73%  hits/pt 14.3
+  NP vs Bal: set win 54%  point share 51.0%  winners 27% errors 73%  hits/pt 15.0
+  Bal vs PD: set win 68%  point share 53.7%  winners 31% errors 69%  hits/pt 11.4
+equal position (attacking rest as balanced)
+  NP vs PD: set win 58%  point share 51.2%  winners 33% errors 67%  hits/pt 13.3
+  NP vs Bal: set win 40%  point share 47.0%  winners 33% errors 67%  hits/pt 13.6
+  Bal vs PD: set win 68%  point share 53.7%  winners 31% errors 69%  hits/pt 11.4
+equal risk and position
+  NP vs PD: set win 78%  point share 55.0%  winners 31% errors 69%  hits/pt 13.6
+  NP vs Bal: set win 40%  point share 47.0%  winners 33% errors 67%  hits/pt 13.6
+  Bal vs PD: set win 66%  point share 53.6%  winners 32% errors 68%  hits/pt 11.6

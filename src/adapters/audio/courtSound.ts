@@ -1,0 +1,90 @@
+import { buildCourtImpulses, IMPACT_SAMPLE_RATE, type CourtImpact, type CourtImpactKind } from './courtImpacts';
+import { soundFx, type SoundKind } from './soundFx';
+
+export type CourtAudioMode = 'synth' | 'court';
+const MAX_VOICES = 5;
+
+const PEAK_LEVEL: Readonly<Record<CourtImpactKind, number>> = {
+  racket: 0.075, hard_racket: 0.102, soft_racket: 0.051,
+  glass: 0.057, turf: 0.04, net: 0.04, step: 0.018,
+};
+
+/** Live exhibition comparison owns a gain bus and a fixed-size sample bank. */
+export class CourtSound {
+  private ctx?: AudioContext;
+  private bus?: GainNode;
+  private readonly buffers = new Map<CourtImpactKind, AudioBuffer>();
+  private readonly voices = new Set<AudioBufferSourceNode>();
+  private mode: CourtAudioMode = 'synth';
+  private volume = 1;
+
+  activate(): void {
+    try {
+      const ctx = soundFx.activate();
+      if (!ctx) return;
+      this.ctx = ctx;
+      if (this.mode === 'court' && this.volume > 0) this.prepare();
+    } catch {
+      // An unavailable audio output never interrupts the set.
+    }
+  }
+
+  configure(mode: CourtAudioMode, volume: number): void {
+    if (mode !== this.mode || volume === 0) this.stop();
+    this.mode = mode;
+    this.volume = volume;
+    if (this.bus && this.ctx) this.bus.gain.setTargetAtTime(volume, this.ctx.currentTime, 0.012);
+  }
+
+  play(baseline?: SoundKind, court?: CourtImpact): void {
+    if (this.volume === 0 || !this.ctx || this.ctx.state !== 'running' || document.hidden) return;
+    if (this.mode === 'synth' ? !baseline : !court && !baseline) return;
+    try {
+      if (!this.bus) {
+        this.bus = this.ctx.createGain();
+        this.bus.gain.value = this.volume;
+        this.bus.connect(this.ctx.destination);
+      }
+      if (this.mode === 'synth' || !court) {
+        if (baseline) soundFx.playTone(baseline, this.bus);
+        return;
+      }
+      this.prepare();
+      if (this.voices.size >= MAX_VOICES) return;
+      const source = this.ctx.createBufferSource();
+      const level = this.ctx.createGain();
+      source.buffer = this.buffers.get(court.kind)!;
+      source.playbackRate.value = 0.88 + court.strength * 0.22;
+      level.gain.value = PEAK_LEVEL[court.kind] * (0.55 + court.strength * 0.45);
+      source.connect(level);
+      level.connect(this.bus);
+      source.onended = () => {
+        source.disconnect();
+        level.disconnect();
+        this.voices.delete(source);
+      };
+      source.start();
+      this.voices.add(source);
+    } catch {
+      // The output device can disappear between the availability check and play.
+    }
+  }
+
+  stop(): void {
+    for (const voice of this.voices) voice.stop();
+    this.voices.clear();
+    this.bus?.disconnect();
+    this.bus = undefined;
+  }
+
+  private prepare(): void {
+    if (!this.ctx || this.buffers.size) return;
+    const buffers = new Map<CourtImpactKind, AudioBuffer>();
+    for (const [kind, pcm] of buildCourtImpulses()) {
+      const buffer = this.ctx.createBuffer(1, pcm.length, IMPACT_SAMPLE_RATE);
+      buffer.copyToChannel(pcm, 0);
+      buffers.set(kind, buffer);
+    }
+    for (const [kind, buffer] of buffers) this.buffers.set(kind, buffer);
+  }
+}

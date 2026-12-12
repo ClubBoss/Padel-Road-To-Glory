@@ -124,6 +124,9 @@ export function careerVariant(search: string) {
     } else if (integrated) { q.set(candidate ? 'v8d' : 'v8c','1'); if (!guided) q.set('guided','0'); if (mode !== 'choice') q.set('reward', mode ?? 'cash'); }
     else if (guided) q.set('v8a','1');
     else if (mode) q.set('loot', mode);
+    const premium = p.get('premium');
+    if (premium === '1' || premium === '0') q.set('premium', premium);
+    if (hybridArt && p.get('runtimeSprites') === '1') q.set('runtimeSprites', '1');
     if (!russian) q.set('lang','ru');
     return '/delta' + (q.size ? '?' + q.toString() : '');
   };

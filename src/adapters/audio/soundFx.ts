@@ -32,8 +32,8 @@ class SoundFxService {
     this.muted = muted;
   }
 
-  private ensureContext(): AudioContext | null {
-    if (this.muted || typeof window === 'undefined') return null;
+  private ensureContext(ignoreMute = false): AudioContext | null {
+    if ((this.muted && !ignoreMute) || typeof window === 'undefined') return null;
     if (!this.ctx) {
       const AudioCtx =
         window.AudioContext ||
@@ -41,14 +41,20 @@ class SoundFxService {
       if (!AudioCtx) return null;
       this.ctx = new AudioCtx();
     }
-    if (this.ctx.state === 'suspended') {
+    if (this.ctx.state === 'suspended' || this.ctx.state === 'interrupted') {
       void this.ctx.resume().catch(() => {});
     }
     return this.ctx;
   }
 
+  /** Call from a user gesture before starting the isolated audio comparison. */
+  activate(): AudioContext | null {
+    return this.ensureContext(true);
+  }
+
   private playNote(
-    ctx: AudioContext,
+    ctx: BaseAudioContext,
+    destination: AudioNode,
     type: OscillatorType,
     freqStart: number,
     freqEnd: number,
@@ -68,85 +74,90 @@ class SoundFxService {
     gain.gain.linearRampToValueAtTime(peakGain, now + Math.min(0.012, duration * 0.25));
     gain.gain.exponentialRampToValueAtTime(0.0008, now + duration);
     osc.connect(gain);
-    gain.connect(ctx.destination);
+    gain.connect(destination);
+    osc.onended = () => {
+      osc.disconnect();
+      gain.disconnect();
+    };
     osc.start(now);
     osc.stop(now + duration + 0.01);
   }
 
-  playTone(kind: SoundKind): void {
-    const ctx = this.ensureContext();
+  playTone(kind: SoundKind, output?: GainNode): void {
+    const ctx = output?.context ?? this.ensureContext();
     if (!ctx) return;
+    const destination = output ?? ctx.destination;
     try {
       switch (kind) {
         case 'tap':
-          this.playNote(ctx, 'triangle', 520, 640, 0, 0.045, 0.045);
+          this.playNote(ctx, destination, 'triangle', 520, 640, 0, 0.045, 0.045);
           break;
         case 'coin':
-          this.playNote(ctx, 'sine', 660, 660, 0, 0.07, 0.055);
-          this.playNote(ctx, 'sine', 987.77, 987.77, 0.055, 0.13, 0.055);
+          this.playNote(ctx, destination, 'sine', 660, 660, 0, 0.07, 0.055);
+          this.playNote(ctx, destination, 'sine', 987.77, 987.77, 0.055, 0.13, 0.055);
           break;
         case 'chime':
-          this.playNote(ctx, 'sine', 523.25, 523.25, 0, 0.11, 0.055);
-          this.playNote(ctx, 'sine', 659.25, 659.25, 0.075, 0.12, 0.055);
-          this.playNote(ctx, 'sine', 783.99, 783.99, 0.15, 0.18, 0.055);
+          this.playNote(ctx, destination, 'sine', 523.25, 523.25, 0, 0.11, 0.055);
+          this.playNote(ctx, destination, 'sine', 659.25, 659.25, 0.075, 0.12, 0.055);
+          this.playNote(ctx, destination, 'sine', 783.99, 783.99, 0.15, 0.18, 0.055);
           break;
         case 'racket':
           // Crisp carbon-fiber padel pop
-          this.playNote(ctx, 'triangle', 390, 175, 0, 0.055, 0.055);
-          this.playNote(ctx, 'sine', 820, 420, 0.004, 0.032, 0.024);
+          this.playNote(ctx, destination, 'triangle', 390, 175, 0, 0.055, 0.055);
+          this.playNote(ctx, destination, 'sine', 820, 420, 0.004, 0.032, 0.024);
           break;
         case 'smash':
           // Punchy overhead crack + bass thump
-          this.playNote(ctx, 'triangle', 260, 95, 0, 0.09, 0.075);
-          this.playNote(ctx, 'sawtooth', 620, 210, 0, 0.045, 0.032);
+          this.playNote(ctx, destination, 'triangle', 260, 95, 0, 0.09, 0.075);
+          this.playNote(ctx, destination, 'sawtooth', 620, 210, 0, 0.045, 0.032);
           break;
         case 'lob':
           // Airy lifting arc
-          this.playNote(ctx, 'sine', 340, 560, 0, 0.085, 0.04);
+          this.playNote(ctx, destination, 'sine', 340, 560, 0, 0.085, 0.04);
           break;
         case 'bounce':
-          this.playNote(ctx, 'triangle', 180, 95, 0, 0.045, 0.026);
+          this.playNote(ctx, destination, 'triangle', 180, 95, 0, 0.045, 0.026);
           break;
         case 'glass':
           // Bright tempered-glass wall rebound ping
-          this.playNote(ctx, 'sine', 1520, 1080, 0, 0.07, 0.034);
-          this.playNote(ctx, 'triangle', 2180, 1650, 0.006, 0.05, 0.018);
+          this.playNote(ctx, destination, 'sine', 1520, 1080, 0, 0.07, 0.034);
+          this.playNote(ctx, destination, 'triangle', 2180, 1650, 0.006, 0.05, 0.018);
           break;
         case 'point':
         case 'point_win':
-          this.playNote(ctx, 'sine', 523.25, 523.25, 0, 0.09, 0.048);
-          this.playNote(ctx, 'sine', 659.25, 659.25, 0.065, 0.14, 0.052);
+          this.playNote(ctx, destination, 'sine', 523.25, 523.25, 0, 0.09, 0.048);
+          this.playNote(ctx, destination, 'sine', 659.25, 659.25, 0.065, 0.14, 0.052);
           break;
         case 'point_loss':
-          this.playNote(ctx, 'triangle', 330, 260, 0, 0.09, 0.036);
-          this.playNote(ctx, 'triangle', 247, 220, 0.07, 0.11, 0.03);
+          this.playNote(ctx, destination, 'triangle', 330, 260, 0, 0.09, 0.036);
+          this.playNote(ctx, destination, 'triangle', 247, 220, 0.07, 0.11, 0.03);
           break;
         case 'victory':
-          this.playNote(ctx, 'triangle', 523.25, 523.25, 0, 0.12, 0.06);
-          this.playNote(ctx, 'triangle', 659.25, 659.25, 0.09, 0.12, 0.06);
-          this.playNote(ctx, 'triangle', 783.99, 783.99, 0.18, 0.14, 0.065);
-          this.playNote(ctx, 'sine', 1046.5, 1046.5, 0.28, 0.28, 0.07);
+          this.playNote(ctx, destination, 'triangle', 523.25, 523.25, 0, 0.12, 0.06);
+          this.playNote(ctx, destination, 'triangle', 659.25, 659.25, 0.09, 0.12, 0.06);
+          this.playNote(ctx, destination, 'triangle', 783.99, 783.99, 0.18, 0.14, 0.065);
+          this.playNote(ctx, destination, 'sine', 1046.5, 1046.5, 0.28, 0.28, 0.07);
           break;
         case 'level_up':
-          this.playNote(ctx, 'sine', 587.33, 587.33, 0, 0.09, 0.055);
-          this.playNote(ctx, 'sine', 739.99, 739.99, 0.07, 0.09, 0.055);
-          this.playNote(ctx, 'sine', 880, 880, 0.14, 0.11, 0.06);
-          this.playNote(ctx, 'sine', 1174.66, 1174.66, 0.22, 0.22, 0.065);
+          this.playNote(ctx, destination, 'sine', 587.33, 587.33, 0, 0.09, 0.055);
+          this.playNote(ctx, destination, 'sine', 739.99, 739.99, 0.07, 0.09, 0.055);
+          this.playNote(ctx, destination, 'sine', 880, 880, 0.14, 0.11, 0.06);
+          this.playNote(ctx, destination, 'sine', 1174.66, 1174.66, 0.22, 0.22, 0.065);
           break;
         case 'unlock':
-          this.playNote(ctx, 'sine', 659.25, 659.25, 0, 0.08, 0.05);
-          this.playNote(ctx, 'sine', 987.77, 987.77, 0.07, 0.1, 0.055);
-          this.playNote(ctx, 'sine', 1318.5, 1318.5, 0.15, 0.2, 0.05);
+          this.playNote(ctx, destination, 'sine', 659.25, 659.25, 0, 0.08, 0.05);
+          this.playNote(ctx, destination, 'sine', 987.77, 987.77, 0.07, 0.1, 0.055);
+          this.playNote(ctx, destination, 'sine', 1318.5, 1318.5, 0.15, 0.2, 0.05);
           break;
         case 'sponsor':
-          this.playNote(ctx, 'triangle', 440, 440, 0, 0.11, 0.05);
-          this.playNote(ctx, 'sine', 554.37, 554.37, 0.08, 0.12, 0.055);
-          this.playNote(ctx, 'sine', 659.25, 659.25, 0.16, 0.14, 0.055);
-          this.playNote(ctx, 'sine', 880, 880, 0.24, 0.24, 0.06);
+          this.playNote(ctx, destination, 'triangle', 440, 440, 0, 0.11, 0.05);
+          this.playNote(ctx, destination, 'sine', 554.37, 554.37, 0.08, 0.12, 0.055);
+          this.playNote(ctx, destination, 'sine', 659.25, 659.25, 0.16, 0.14, 0.055);
+          this.playNote(ctx, destination, 'sine', 880, 880, 0.24, 0.24, 0.06);
           break;
         case 'error':
         default:
-          this.playNote(ctx, 'sawtooth', 210, 150, 0, 0.12, 0.035);
+          this.playNote(ctx, destination, 'sawtooth', 210, 150, 0, 0.12, 0.035);
           break;
       }
     } catch {

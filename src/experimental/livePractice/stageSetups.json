@@ -1,0 +1,256 @@
+{
+ "early": {
+  "version": 1,
+  "seq": 1,
+  "seed": "1796800400000:delta:1",
+  "ruleset": "short-set-v1",
+  "champion": false,
+  "frontierIndex": 0,
+  "rivalName": "Mia & Leo",
+  "rivalStyleKind": "all_round",
+  "partnerId": "partner_mateo",
+  "chemistry": 42,
+  "playerSide": "right",
+  "athletes": [
+   {
+    "id": "hero",
+    "name": "Alex",
+    "permanent": {
+     "power": 4,
+     "agility": 6,
+     "control": 5
+    },
+    "effective": {
+     "power": 4,
+     "agility": 6,
+     "control": 5
+    }
+   },
+   {
+    "id": "partner",
+    "name": "Mateo Vega",
+    "permanent": {
+     "power": 8,
+     "agility": 5,
+     "control": 4
+    },
+    "effective": {
+     "power": 8,
+     "agility": 5,
+     "control": 4
+    }
+   },
+   {
+    "id": "rival_a",
+    "name": "Mia & Leo",
+    "permanent": {
+     "power": 4,
+     "agility": 4,
+     "control": 4
+    },
+    "effective": {
+     "power": 4,
+     "agility": 4,
+     "control": 4
+    }
+   },
+   {
+    "id": "rival_b",
+    "name": "Mia & Leo",
+    "permanent": {
+     "power": 4,
+     "agility": 4,
+     "control": 4
+    },
+    "effective": {
+     "power": 4,
+     "agility": 4,
+     "control": 4
+    }
+   }
+  ],
+  "styles": {
+   "near": "balanced",
+   "far": "balanced"
+  },
+  "talents": {
+   "eligible": [
+    "agility",
+    "control"
+   ],
+   "active": [],
+   "kernelEffect": "none"
+  },
+  "sportingEngine": "causal_v4"
+ },
+ "intermediate": {
+  "version": 1,
+  "seq": 31,
+  "seed": "1796800400000:delta:31",
+  "ruleset": "short-set-v1",
+  "champion": true,
+  "frontierIndex": 2,
+  "rivalName": "Valeria & Tomas",
+  "rivalStyleKind": "all_round",
+  "partnerId": "partner_mateo",
+  "chemistry": 100,
+  "playerSide": "right",
+  "athletes": [
+   {
+    "id": "hero",
+    "name": "Alex",
+    "permanent": {
+     "power": 10,
+     "agility": 10,
+     "control": 8
+    },
+    "effective": {
+     "power": 12.42,
+     "agility": 13.06,
+     "control": 12.72
+    }
+   },
+   {
+    "id": "partner",
+    "name": "Mateo Vega",
+    "permanent": {
+     "power": 10,
+     "agility": 6,
+     "control": 5
+    },
+    "effective": {
+     "power": 10,
+     "agility": 6,
+     "control": 5
+    }
+   },
+   {
+    "id": "rival_a",
+    "name": "Valeria & Tomas",
+    "permanent": {
+     "power": 14,
+     "agility": 13,
+     "control": 13
+    },
+    "effective": {
+     "power": 14,
+     "agility": 13,
+     "control": 13
+    }
+   },
+   {
+    "id": "rival_b",
+    "name": "Valeria & Tomas",
+    "permanent": {
+     "power": 14,
+     "agility": 13,
+     "control": 13
+    },
+    "effective": {
+     "power": 14,
+     "agility": 13,
+     "control": 13
+    }
+   }
+  ],
+  "styles": {
+   "near": "balanced",
+   "far": "balanced"
+  },
+  "talents": {
+   "eligible": [
+    "power",
+    "agility",
+    "control"
+   ],
+   "active": [],
+   "kernelEffect": "none"
+  },
+  "sportingEngine": "causal_v4"
+ },
+ "advanced": {
+  "version": 1,
+  "seq": 91,
+  "seed": "1796800400000:delta:91",
+  "ruleset": "short-set-v1",
+  "champion": false,
+  "frontierIndex": 3,
+  "rivalName": "Bruno & Alba",
+  "rivalStyleKind": "all_round",
+  "partnerId": "partner_mateo",
+  "chemistry": 100,
+  "playerSide": "right",
+  "athletes": [
+   {
+    "id": "hero",
+    "name": "Alex",
+    "permanent": {
+     "power": 15,
+     "agility": 14,
+     "control": 15
+    },
+    "effective": {
+     "power": 18.08,
+     "agility": 19.14,
+     "control": 21.44
+    }
+   },
+   {
+    "id": "partner",
+    "name": "Mateo Vega",
+    "permanent": {
+     "power": 10,
+     "agility": 6,
+     "control": 6
+    },
+    "effective": {
+     "power": 10,
+     "agility": 6,
+     "control": 6
+    }
+   },
+   {
+    "id": "rival_a",
+    "name": "Bruno & Alba",
+    "permanent": {
+     "power": 14,
+     "agility": 14,
+     "control": 13
+    },
+    "effective": {
+     "power": 14,
+     "agility": 14,
+     "control": 13
+    }
+   },
+   {
+    "id": "rival_b",
+    "name": "Bruno & Alba",
+    "permanent": {
+     "power": 14,
+     "agility": 14,
+     "control": 13
+    },
+    "effective": {
+     "power": 14,
+     "agility": 14,
+     "control": 13
+    }
+   }
+  ],
+  "styles": {
+   "near": "balanced",
+   "far": "balanced"
+  },
+  "talents": {
+   "eligible": [
+    "power",
+    "agility",
+    "control"
+   ],
+   "active": [],
+   "kernelEffect": "none"
+  },
+  "sportingEngine": "causal_v4"
+ }
+}

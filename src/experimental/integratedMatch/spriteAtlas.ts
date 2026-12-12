@@ -8,6 +8,11 @@ import type {
   WristbandVisualId,
 } from './contract';
 
+import { PrebakedSpriteSource, fetchPrebakedManifest, prebakedEnabled, prebakedUrl } from './prebakedSprites';
+import authoredRackets from '../../assets/integrated-match/authored-rackets/manifest.json';
+const racketUrls = import.meta.glob('../../assets/integrated-match/authored-rackets/*.png', { eager: true, query: '?url', import: 'default' }) as Record<string, string>;
+import smashManifest from '../../assets/integrated-match/authored-smash/manifest.json';
+const smashUrls = import.meta.glob('../../assets/integrated-match/authored-smash/*.png', { eager: true, query: '?url', import: 'default' }) as Record<string, string>;
 import courtUrl from '../../assets/integrated-match/indoor_padel_court_1796925986122.jpg';
 import alexRearUrl from '../../assets/integrated-match/alex_rear_actions_1796925987486.jpg';
 import alexFrontUrl from '../../assets/integrated-match/alex_front_hero_1796925989466.jpg';
@@ -101,7 +106,8 @@ export interface IdentityCoverageSummary {
 export interface PadelSpritePack {
   readonly courtImage: HTMLImageElement;
   readonly alexByJersey: Record<JerseyVisualId, Partial<Record<WristbandVisualId, IdentityActionBank>>>;
-  readonly alexSourceImgs: {
+  readonly prebaked?: PrebakedSpriteSource;
+  readonly alexSourceImgs?: {
     readonly rear: HTMLImageElement;
     readonly front: HTMLImageElement;
     readonly bg: HTMLImageElement;
@@ -149,7 +155,6 @@ const ALEX_FS_CELLS = {
   lowServe: { rx: 0.76, ry: 0.01, rw: 0.23, rh: 0.49, handX: 0.91, handY: 0.61, racketAngle: 1.52, racketOrientation: 'angled' as const, drawGripOverlay: true },
   fhVolleyImpact: { rx: 0.02, ry: 0.50, rw: 0.24, rh: 0.49, handX: 0.95, handY: 0.30, racketAngle: 0.92, racketOrientation: 'angled' as const, drawGripOverlay: true },
   backswingCoil: { rx: 0.26, ry: 0.50, rw: 0.26, rh: 0.49, handX: 0.95, handY: 0.36, racketAngle: 1.24, racketOrientation: 'angled' as const, drawGripOverlay: true },
-  bhImpactLeft: { rx: 0.54, ry: 0.01, rw: 0.20, rh: 0.49, handX: 0.24, handY: 0.25, racketAngle: -1.32, racketOrientation: 'angled' as const, drawGripOverlay: true },
   overheadReach: { rx: 0.54, ry: 0.50, rw: 0.24, rh: 0.49, handX: 0.95, handY: 0.08, racketAngle: 0.38, racketOrientation: 'angled' as const, drawGripOverlay: true },
   compactRecover: { rx: 0.78, ry: 0.50, rw: 0.20, rh: 0.49, handX: 0.85, handY: 0.42, racketAngle: 0.36, drawGripOverlay: true },
 };
@@ -601,6 +606,8 @@ function extractSpec(
   });
 }
 
+type AuthoredAlexFrames = Record<keyof typeof smashManifest.frames, ProcessedSprite>;
+
 function buildAlexActionBank(
   alexRearImg: HTMLImageElement,
   alexFrontImg: HTMLImageElement,
@@ -608,6 +615,7 @@ function buildAlexActionBank(
   alexFsImg: HTMLImageElement,
   jerseyTint: JerseyVisualId,
   wristbandTint: WristbandVisualId,
+  authoredAlexFrames?: AuthoredAlexFrames,
 ): IdentityActionBank {
   const extra: Partial<ExtractOptions> = { jerseyTint, wristbandTint };
 
@@ -629,7 +637,6 @@ function buildAlexActionBank(
   const fsLowServe = extractSpec(alexFsImg, ALEX_FS_CELLS.lowServe, extra);
   const fsFhVolley = extractSpec(alexFsImg, ALEX_FS_CELLS.fhVolleyImpact, extra);
   const fsBackswingCoil = extractSpec(alexFsImg, ALEX_FS_CELLS.backswingCoil, extra);
-  const fsBhLeft = extractSpec(alexFsImg, ALEX_FS_CELLS.bhImpactLeft, extra);
   const fsOverheadReach = extractSpec(alexFsImg, ALEX_FS_CELLS.overheadReach, extra);
   const fsCompactRecover = extractSpec(alexFsImg, ALEX_FS_CELLS.compactRecover, extra);
 
@@ -649,13 +656,15 @@ function buildAlexActionBank(
       wristArcRad: 0.28,
     },
     backhand: {
-      frames: [fsReady, bgGlassWatch, fsBhLeft, fsFhWrap, fsCompactRecover],
-      status: 'registered',
+      frames: [fsReady, bgGlassWatch, bgGlassWatch, fsCompactRecover],
+      status: 'approximate',
       contactProgress: 0.46,
       wristArcRad: 0.25,
     },
     serve: {
-      frames: [fsReady, fsLowServe, bgLowDrive, fsFhExtend, fsFhWrap],
+      frames: authoredAlexFrames
+        ? [fsReady, authoredAlexFrames.serve_drop, authoredAlexFrames.serve_contact_low, authoredAlexFrames.serve_follow, fsCompactRecover]
+        : [fsReady, fsLowServe, bgLowDrive, fsFhExtend, fsFhWrap],
       status: 'registered',
       contactProgress: 0.46,
       wristArcRad: 0.26,
@@ -667,8 +676,8 @@ function buildAlexActionBank(
       wristArcRad: 0.18,
     },
     volley_bh: {
-      frames: [fsCompactRecover, bgGlassWatch, fsBhLeft, fsFhWrap, fsCompactRecover],
-      status: 'registered',
+      frames: [fsCompactRecover, bgGlassWatch, bgGlassWatch, fsCompactRecover],
+      status: 'approximate',
       contactProgress: 0.46,
       wristArcRad: 0.18,
     },
@@ -678,14 +687,19 @@ function buildAlexActionBank(
       contactProgress: 0.46,
       wristArcRad: 0.28,
     },
+    // Contact lands on the overhead reach (index 2 at contactProgress 0.45), as in every
+    // other identity's bandeja; the wide lunge is the follow-through, not the contact.
     bandeja: {
-      frames: [fsCompactRecover, fsOverheadReach, rearWide, fsFhWrap, fsCompactRecover],
+      frames: [fsCompactRecover, fsOverheadReach, fsOverheadReach, rearWide, fsFhWrap],
       status: 'registered',
       contactProgress: 0.45,
       wristArcRad: 0.24,
     },
     smash: {
-      frames: [fsCompactRecover, bgGlassScoop, fsOverheadReach, fsFhExtend, fsFhWrap],
+      frames: authoredAlexFrames
+        ? [fsCompactRecover, authoredAlexFrames.overhead_load, authoredAlexFrames.overhead_contact_extended,
+          authoredAlexFrames.overhead_follow, authoredAlexFrames.overhead_land_recover]
+        : [fsCompactRecover, bgGlassScoop, fsOverheadReach, fsFhExtend, fsFhWrap],
       status: 'registered',
       contactProgress: 0.46,
       wristArcRad: 0.3,
@@ -703,8 +717,8 @@ function buildAlexActionBank(
       wristArcRad: 0.26,
     },
     glass_recover_bh: {
-      frames: [bgGlassWatch, fsCompactRecover, fsBhLeft, fsFhWrap, fsCompactRecover],
-      status: 'registered',
+      frames: [bgGlassWatch, fsCompactRecover, bgGlassWatch, fsCompactRecover],
+      status: 'approximate',
       contactProgress: 0.46,
       wristArcRad: 0.24,
     },
@@ -956,17 +970,16 @@ export function resolveIdentityActionBank(
   wristband: string,
 ): { bank: IdentityActionBank; supportedIdentity: boolean } {
   if (identity === 'alex') {
-    const j: JerseyVisualId =
-      jersey === 'backyard' || jersey === 'club_slate' ? jersey : 'starter';
-    const wb: WristbandVisualId =
-      wristband === 'teal' || wristband === 'amber' ? wristband : 'navy';
+    const [j, wb] = normalizedKit(jersey, wristband);
     let bank = pack.alexByJersey[j][wb];
     if (!bank) {
+      const source = pack.alexSourceImgs;
+      if (!source) throw new Error(`Match kit was not loaded: ${j}/${wb}`);
       bank = buildAlexActionBank(
-        pack.alexSourceImgs.rear,
-        pack.alexSourceImgs.front,
-        pack.alexSourceImgs.bg,
-        pack.alexSourceImgs.fs,
+        source.rear,
+        source.front,
+        source.bg,
+        source.fs,
         j,
         wb,
       );
@@ -998,9 +1011,135 @@ export function resolveRacketSet(
   return pack.rackets[rKey][gKey];
 }
 
+// The authored bank represents only the canonical starter teal/navy kit.
+async function loadAuthoredAlexFrames(): Promise<AuthoredAlexFrames> {
+  const sprites = await Promise.all(Object.entries(smashManifest.frames).map(async ([id, frame]) => {
+    const image = await loadImage(smashUrls[`../../assets/integrated-match/authored-smash/${frame.file}`]!);
+    const canvas = document.createElement('canvas');
+    canvas.width = frame.w;
+    canvas.height = frame.h;
+    canvas.getContext('2d')!.drawImage(image, 0, 0);
+    const sprite: ProcessedSprite = {
+      canvas, width: frame.w, height: frame.h, anchorX: frame.foot[0]!, anchorY: frame.foot[1]!,
+      handX: frame.hand[0]!, handY: frame.hand[1]!, racketAngle: frame.racketAngleRad,
+      racketOrientation: 'angled', racketBehind: frame.racketBehind, drawGripOverlay: true,
+      heightScale: frame.h / 290, sweetSpotOffsetX: 0, sweetSpotOffsetY: 0,
+    };
+    return [id, sprite] as const;
+  }));
+  return Object.fromEntries(sprites) as AuthoredAlexFrames;
+}
+
+async function loadAuthoredRackets(): Promise<Partial<Record<RacketVisualId, ProcessedRacketSet>>> {
+  const models = await Promise.all(Object.entries(authoredRackets.models).map(async ([model, faces]) => {
+    const draws = await Promise.all((['upright', 'angled'] as const).map(async orientation => {
+      const face = faces[orientation];
+      const image = await loadImage(racketUrls[`../../assets/integrated-match/authored-rackets/${face.file}`]!);
+      if (image.width !== face.width || image.height !== face.height) throw new Error(`Invalid authored face: ${face.file}`);
+      const canvas = document.createElement('canvas');
+      canvas.width = face.width;
+      canvas.height = face.height;
+      canvas.getContext('2d')!.drawImage(image, 0, 0);
+      const [anchorX, anchorY] = face.anchor;
+      return {
+        canvas, width: face.width, height: face.height, anchorX: anchorX!, anchorY: anchorY!, handX: anchorX!, handY: anchorY!,
+        racketAngle: 0, racketOrientation: orientation, racketBehind: false, drawGripOverlay: false, heightScale: 1,
+        sweetSpotOffsetX: face.sweetSpot[0]! - anchorX!, sweetSpotOffsetY: face.sweetSpot[1]! - anchorY!,
+      } satisfies ProcessedSprite;
+    }));
+    return [model, { upright: draws[0]!, angled: draws[1]! }] as const;
+  }));
+  return Object.fromEntries(models);
+}
+
 let cachedPackPromise: Promise<PadelSpritePack> | null = null;
 
-export function loadPadelSpritePack(): Promise<PadelSpritePack> {
+let prebakedPackPromise: Promise<PadelSpritePack> | null = null;
+const kitLoads = new WeakMap<PrebakedSpriteSource, Map<string, Promise<void>>>();
+
+function normalizedKit(jersey?: string, band?: string): [JerseyVisualId, WristbandVisualId] {
+  return [jersey === 'backyard' || jersey === 'club_slate' ? jersey : 'starter',
+    band === 'teal' || band === 'amber' ? band : 'navy'];
+}
+
+function requiredAtlasUrl(name: string): string {
+  const url = prebakedUrl(name);
+  if (!url) throw new Error(`Missing prebaked atlas: ${name}`);
+  return url;
+}
+
+async function ensurePrebakedKit(pack: PadelSpritePack, jersey: JerseyVisualId, wristband: WristbandVisualId) {
+  const src = pack.prebaked!;
+  if (pack.alexByJersey[jersey][wristband]) return;
+  let loads = kitLoads.get(src);
+  if (!loads) { loads = new Map(); kitLoads.set(src, loads); }
+  const name = `kit-${jersey}-${wristband}`;
+  const existing = loads.get(name);
+  if (existing) return existing;
+  const loading = loadImage(requiredAtlasUrl(name)).then(image => {
+    src.addAtlas(name, image);
+    pack.alexByJersey[jersey][wristband] = src.bank(src.manifest.layout.alexByJersey[jersey]![wristband]!);
+  }).finally(() => loads.delete(name));
+  loads.set(name, loading);
+  return loading;
+}
+
+async function loadPrebakedPack(): Promise<PadelSpritePack> {
+  const [manifest, courtImage, core] = await Promise.all([
+    fetchPrebakedManifest(),
+    loadImage(requiredAtlasUrl('court')),
+    loadImage(requiredAtlasUrl('core')),
+  ]);
+  if (courtImage.naturalWidth !== manifest.court.w || courtImage.naturalHeight !== manifest.court.h) {
+    throw new Error('Invalid prebaked court dimensions');
+  }
+  const src = new PrebakedSpriteSource(manifest, new Map([['core', core]]));
+  const L = manifest.layout;
+  const rackets = Object.fromEntries(
+    Object.entries(L.rackets).map(([r, byOg]) => [
+      r,
+      Object.fromEntries(Object.entries(byOg).map(([og, rec]) => [og, src.racketSet(rec)])),
+    ]),
+  ) as unknown as PadelSpritePack['rackets'];
+  return {
+    courtImage,
+    alexByJersey: { starter: { navy: src.bank(L.alexByJersey.starter!.navy!) }, backyard: {}, club_slate: {} },
+    alexFrontHero: src.sprite(L.alexFrontHero),
+    mateo: src.bank(L.mateo),
+    mia: src.bank(L.mia),
+    leo: src.bank(L.leo),
+    nora: src.bank(L.nora),
+    sam: src.bank(L.sam),
+    rackets,
+    coverage: L.coverage as IdentityCoverageSummary[],
+    ready: true,
+    prebaked: src,
+  };
+}
+
+/**
+ * Loads the match sprite pack. Build-time atlases are used when present (opt out: ?runtimeSprites=1);
+ * the optional kit hint makes the returned promise also wait for the hero's non-default kit atlas.
+ */
+export async function loadPadelSpritePack(kit?: { jersey?: string; wristband?: string }): Promise<PadelSpritePack> {
+  const [jersey, wristband] = normalizedKit(kit?.jersey, kit?.wristband);
+  if (prebakedEnabled()) {
+    const loading = prebakedPackPromise ??= loadPrebakedPack();
+    try {
+      const pack = await loading;
+      await ensurePrebakedKit(pack, jersey, wristband);
+      return pack;
+    } catch (error) {
+      if (prebakedPackPromise === loading) prebakedPackPromise = null;
+      console.warn('[spriteAtlas] using runtime extraction for requested kit', error);
+    }
+  }
+  const runtime = await loadRuntimeSpritePack();
+  resolveIdentityActionBank(runtime, 'alex', 'near', jersey, wristband);
+  return runtime;
+}
+
+function loadRuntimeSpritePack(): Promise<PadelSpritePack> {
   if (cachedPackPromise) return cachedPackPromise;
 
   cachedPackPromise = Promise.all([
@@ -1016,6 +1155,8 @@ export function loadPadelSpritePack(): Promise<PadelSpritePack> {
     loadImage(INTEGRATED_ASSET_PATHS.miaLeoMotion),
     loadImage(INTEGRATED_ASSET_PATHS.noraSamRivals),
     loadImage(INTEGRATED_ASSET_PATHS.racketsPro),
+    loadAuthoredAlexFrames().catch(() => undefined),
+    loadAuthoredRackets().catch(() => undefined),
   ])
     .then(
       ([
@@ -1031,6 +1172,8 @@ export function loadPadelSpritePack(): Promise<PadelSpritePack> {
         miaLeoMotionImg,
         noraSamImg,
         racketsProImg,
+        authoredAlexFrames,
+        authoredFaces,
       ]) => {
         const alexByJersey: Record<JerseyVisualId, Partial<Record<WristbandVisualId, IdentityActionBank>>> = {
           starter: {},
@@ -1044,6 +1187,7 @@ export function loadPadelSpritePack(): Promise<PadelSpritePack> {
           alexFsImg,
           'starter',
           'navy',
+          authoredAlexFrames,
         );
         alexByJersey.starter.navy = defaultAlexBank;
 
@@ -1081,6 +1225,9 @@ export function loadPadelSpritePack(): Promise<PadelSpritePack> {
             og,
           );
         }
+
+        if (authoredFaces?.northglass) rackets.northglass.cream = authoredFaces.northglass;
+        if (authoredFaces?.backyard) rackets.backyard.cream = authoredFaces.backyard;
 
         const coverage: IdentityCoverageSummary[] = [
           summarizeBankCoverage(
