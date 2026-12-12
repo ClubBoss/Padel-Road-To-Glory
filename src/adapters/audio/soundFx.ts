@@ -75,6 +75,10 @@ class SoundFxService {
     gain.gain.exponentialRampToValueAtTime(0.0008, now + duration);
     osc.connect(gain);
     gain.connect(destination);
+    osc.onended = () => {
+      osc.disconnect();
+      gain.disconnect();
+    };
     osc.start(now);
     osc.stop(now + duration + 0.01);
   }

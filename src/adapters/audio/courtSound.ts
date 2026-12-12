@@ -5,7 +5,8 @@ export type CourtAudioMode = 'synth' | 'court';
 const MAX_VOICES = 5;
 
 const PEAK_LEVEL: Readonly<Record<CourtImpactKind, number>> = {
-  racket: 0.13, hard_racket: 0.18, soft_racket: 0.09, glass: 0.1, turf: 0.07, net: 0.07, step: 0.032,
+  racket: 0.075, hard_racket: 0.102, soft_racket: 0.051,
+  glass: 0.057, turf: 0.04, net: 0.04, step: 0.018,
 };
 
 /** Live exhibition comparison owns a gain bus and a fixed-size sample bank. */
