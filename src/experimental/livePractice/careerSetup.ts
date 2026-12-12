@@ -1,6 +1,9 @@
 import { deserializeDelta } from '../w19/deltaStorage';
 import stages from './stageSetups.json';
 import { setupBuilds, sportingSetupFromCareer, type SportingSetup } from './sportingSetup';
+import { DELTA_ARENA_EVENTS, DELTA_PLANS, type DeltaArenaEvent } from '../w19/deltaEngine';
+import type { MatchPlan } from '../../core/match/rallyTrace';
+import { careerVariant } from '../v8c/variant';
 import type { Builds } from './simulation';
 
 /** B+ archive save keys (read only here: this route never writes any save). */
@@ -31,4 +34,23 @@ export function careerSetup(storage: Pick<Storage, 'getItem'> = localStorage, ex
 export function loadSetup(param: string | null, saveKey?: string | null): LoadedSetup | null {
   if (param === 'career') return careerSetup(localStorage, saveKey ?? undefined);
   return (STAGE_IDS as readonly string[]).includes(param ?? '') ? stageSetup(param as StageId) : null;
+}
+
+/** Player-facing route reads only the same B+ namespace as the root entry. */
+export function unifiedCareerSetup(query: URLSearchParams): LoadedSetup | null {
+  try {
+    const raw = localStorage.getItem(careerVariant('?sportfirst=bplus-sport-hybrid-art').key);
+    const career = raw && deserializeDelta(raw);
+    if (!career) return null;
+    const plan = query.get('plan') as MatchPlan;
+    const arenaEvent = query.get('cup') as DeltaArenaEvent;
+    const setup = sportingSetupFromCareer(career, DELTA_PLANS.includes(plan) ? plan : 'balanced', {
+      ordinaryName: query.get('rival') ?? undefined,
+      arenaEvent: DELTA_ARENA_EVENTS.includes(arenaEvent) ? arenaEvent : undefined,
+      elite: query.get('elite') === '1',
+    });
+    return setup ? { setup, builds: setupBuilds(setup), source: 'career' } : null;
+  } catch {
+    return null;
+  }
 }

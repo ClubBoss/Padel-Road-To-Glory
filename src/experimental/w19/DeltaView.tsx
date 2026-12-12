@@ -540,6 +540,13 @@ export function DeltaView({ onBack, playerEntry = false }: { onBack: () => void;
     onClick={() => { setTab('court'); if (state.draft) resumeDraft(); else if(product) play(canPlayChampion(state),false,functional&&!canPlayChampion(state)?ordinary.name:undefined); }}>
     <span className="min-w-0 break-words">{state.draft ? t('Return to your set','Вернуться в матч') : product ? (canPlayChampion(state)?t('Challenge ','Вызов: ')+rival.name:t('Play vs ','Играть против ')+ordinary.name) : t('Head to court','На корт')}{!state.draft&&rewardCategory(canPlayChampion(state))}</span>{visual && <ArrowRight size={18} className="shrink-0" aria-hidden="true"/>}
   </button>;
+  const liveQuery = new URLSearchParams({ entry: 'career', plan });
+  if (russian) liveQuery.set('lang', 'ru');
+  if (!canPlayChampion(state)) liveQuery.set('rival', ordinary.name);
+  else if (arenaEvent) {
+    liveQuery.set('cup', arenaEvent);
+    if (eliteActive) liveQuery.set('elite', '1');
+  }
   const resumeDraft = () => {
     if (!state.draft) return;
     setResumedOpening(!state.draft.selected);
@@ -802,6 +809,10 @@ export function DeltaView({ onBack, playerEntry = false }: { onBack: () => void;
       {!visual && earned && !state.wins && <FrameOpportunity state={state} t={t}/>}
       {playerEntry && !visual && <progress className={progressStyle} aria-label={t('Wins toward champion','Победы для выхода на чемпиона')} max={2} value={Math.min(2,state.localWins)} />}
       {!visual && courtPlay}
+      {premium && window.location.pathname === '/' && !state.draft && <div className="rounded-lg padel-inset p-3">
+        <a className={button + ' block text-center'} data-testid="career-live-entry" href={'/practice/live?' + liveQuery}>{t('Play a live exhibition', 'Сыграть показательный сет')}</a>
+        <p className="mt-1 text-xs">{t('Auto with optional movement and aiming. No career rewards.', 'Авто с ручным движением и прицелом по желанию. Наград карьеры нет.')}</p>
+      </div>}
       {!state.draft && <>
           {visual && <p className="text-xs text-[var(--padel-muted)]">{displayedGoal}</p>}
           {equipmentFrame && !state.archive && <EquipmentGoal state={state} t={t}/>}

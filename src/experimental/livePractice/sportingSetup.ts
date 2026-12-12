@@ -4,7 +4,7 @@ import { rpgMatchInput } from '../v10i/rpg';
 import { PARTNERS_CATALOG } from '../../content/catalogs/gameCatalog';
 import { getPartnerGrowth } from '../../core/progression/partnerGrowth';
 import type { PrimaryAxes } from '../../core/types';
-import { canPlayChampion, prepareDeltaMatch, type DeltaState } from '../w19/deltaEngine';
+import { canPlayChampion, prepareDeltaMatch, type DeltaArenaEvent, type DeltaState } from '../w19/deltaEngine';
 import type { Build, Builds, Style, Styles } from './simulation';
 
 /**
@@ -106,9 +106,9 @@ export function setupBuilds(setup: SportingSetup, scale: ScaleId = 'pair-relativ
 }
 
 /** Read-only projection of the next ordinary or champion match of a career. Does not change the career. */
-export function sportingSetupFromCareer(career: DeltaState, plan: MatchPlan = 'balanced'): SportingSetup | null {
+export function sportingSetupFromCareer(career: DeltaState, plan: MatchPlan = 'balanced', fixture?: { ordinaryName?: string; arenaEvent?: DeltaArenaEvent; elite?: boolean }): SportingSetup | null {
   const champion = canPlayChampion(career);
-  const prepared = career.draft ? career : prepareDeltaMatch(career, champion, plan);
+  const prepared = career.draft ? career : prepareDeltaMatch(career, champion, plan, fixture?.arenaEvent, fixture?.elite, fixture?.ordinaryName);
   const draft = prepared.draft;
   if (!draft) return null;
   const partner = PARTNERS_CATALOG[draft.partnerId] ?? PARTNERS_CATALOG.partner_mateo!;
@@ -137,7 +137,7 @@ export function sportingSetupFromCareer(career: DeltaState, plan: MatchPlan = 'b
       { id: 'rival_a', name: draft.rivalName, permanent: { ...draft.rivalAxes }, effective: { ...draft.rivalAxes } },
       { id: 'rival_b', name: draft.rivalName, permanent: { ...draft.rivalAxes }, effective: { ...draft.rivalAxes } },
     ],
-    styles: { near: styleForPlan(plan), far: styleForRival(rivalStyle) },
+    styles: { near: styleForPlan(draft.selected ?? draft.plan), far: styleForRival(rivalStyle) },
     talents: { eligible, active, ...(rpg?.signature ? { signature: rpg.signature } : {}), kernelEffect: 'none' },
     ...(career.sportingEngine ? { sportingEngine: career.sportingEngine } : {}),
   };
