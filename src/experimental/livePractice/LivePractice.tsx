@@ -174,8 +174,8 @@ export interface DisposableLiveSet {
   physicalScale?: ScaleId;
   /** Wave VI.A: experimental 1x/2x/3x Auto fast-forward (scheduling only, default off). */
   fastForward?: boolean;
-  /** Wave VI.B: experimental visual game feel feedback (presentation only, default off). */
-  visualFeedback?: boolean;
+  /** Wave VI.B / VII: experimental visual presentation mode (presentation only, default off). */
+  visualMode?: 'feedback-v1' | 'premium-v1';
   onAttempt: (checkpoint: RecorderCheckpoint, finished?: LiveMatchRecord) => void;
   onBack: () => void;
   notice: string;
@@ -185,7 +185,7 @@ export function LivePractice({ disposable }: { disposable?: DisposableLiveSet } 
   const [locale, setLocale] = useState(getLocale);
   const [hud, setHud] = useState(INITIAL_HUD);
   const fastForward = Boolean(disposable?.fastForward);
-  const visualMode = disposable?.visualFeedback ? ('feedback-v1' as const) : undefined;
+  const visualMode = disposable?.visualMode;
   const visualModeRef = useRef(visualMode);
   visualModeRef.current = visualMode;
   const [pacing, setPacing] = useState<{ speed: PlaybackSpeed; locked: boolean }>({ speed: 1, locked: false });

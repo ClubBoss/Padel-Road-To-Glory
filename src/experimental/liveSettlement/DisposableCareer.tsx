@@ -7,6 +7,7 @@ import { setupBuilds } from '../livePractice/sportingSetup';
 import { canPlayChampion, DELTA_ARENA_EVENTS, DELTA_AXES, DELTA_PLANS, deltaTourUnlocked, type DeltaArenaEvent } from '../w19/deltaEngine';
 import type { MatchPlan } from '../../core/match/rallyTrace';
 import { CandidateCareer, type CandidateAction, type CandidateSnapshot, type CandidateWrite } from './candidateCareer';
+import { AthleteEquipmentPreview } from './AthleteEquipmentPreview';
 import { IdbAuthority } from './authority';
 import { CANDIDATE_DB } from './candidateSave';
 import { preparedLiveSetup } from './deltaAdapter';
@@ -32,7 +33,8 @@ export function DisposableCareer() {
   const physicalParam = query.get('physical');
   const physical = physicalParam === '1' || physicalParam === '2';
   const power = physical && query.get('execution') === 'power-v1';
-  const visualFeedback = power && query.get('visual') === 'feedback-v1';
+  const visualParam = query.get('visual');
+  const visualMode: 'feedback-v1' | 'premium-v1' | undefined = power && (visualParam === 'feedback-v1' || visualParam === 'premium-v1') ? visualParam : undefined;
   const physicalScale = physicalParam === '2'
     ? (power ? PHYSICAL_POWER_V2_SCALE : PHYSICAL_PROGRESSION_SCALE)
     : (power ? PHYSICAL_POWER_V1_SCALE : PHYSICAL_COORDINATION_SCALE);
@@ -105,7 +107,7 @@ export function DisposableCareer() {
     return <LivePractice disposable={{
       loaded: { setup: current.setup, builds: setupBuilds(current.setup, physical ? physicalScale : undefined), source: 'career',
         equipment: mapNativeArchiveToEquipmentLoadout(current.snapshot.save.delta.draft?.archiveLoadout) },
-      checkpoint: current.snapshot.save.interrupted?.checkpoint, physical, physicalScale, fastForward: power, visualFeedback, onAttempt: recordAttempt, notice: noticeText,
+      checkpoint: current.snapshot.save.interrupted?.checkpoint, physical, physicalScale, fastForward: power, visualMode, onAttempt: recordAttempt, notice: noticeText,
       onBack: () => { setPlaying(false); setBusy(true); void queue.current.then(refresh); },
     }} />;
   }
@@ -125,7 +127,7 @@ export function DisposableCareer() {
   const axisNames = { power: t('Power', 'Сила'), agility: t('Agility', 'Ловкость'), control: t('Control', 'Контроль') };
   const cupNames = { glass: t('Glass', 'Стекло'), overhead: t('Overhead', 'Верхние удары'), precision: t('Precision', 'Точность') };
   const back = ru ? '/?lang=ru' : '/';
-  return <main className="disposable-career" lang={ru ? 'ru' : 'en'}>
+  return <main className="disposable-career" lang={ru ? 'ru' : 'en'} data-visual={visualMode}>
     <a href={back}>{t('Back to career', 'Назад в карьеру')}</a>
     <h1>{t('Disposable live career', 'Тестовая живая карьера')}</h1>
     <p>{t('This career has its own save. Play live or settle a canonical set with the same earned rewards.',
@@ -134,6 +136,16 @@ export function DisposableCareer() {
     {busy && <p role="status">{t('Reading career…', 'Загрузка карьеры…')}</p>}
     {s && <fieldset disabled={busy}>
       <legend>{t('Career progress', 'Прогресс карьеры')}</legend>
+      {visualMode === 'premium-v1' && (
+        <AthleteEquipmentPreview
+          state={s}
+          loadoutSource={draft?.archiveLoadout ?? archive?.equipped}
+          ru={ru}
+          t={t}
+          rivalName={draft?.rivalName}
+          planLabel={draft ? planNames[draft.selected ?? draft.plan] : undefined}
+        />
+      )}
       <dl><dt>{t('Sets', 'Сеты')}</dt><dd data-testid="candidate-seq">{s.matchSeq}</dd>
         <dt>{t('Wins', 'Победы')}</dt><dd>{s.wins}</dd><dt>{t('Titles', 'Титулы')}</dt><dd>{s.titles}</dd>
         <dt>{t('Cash', 'Деньги')}</dt><dd>{(s.athlete.economy.cashCents / 100).toFixed(2)}</dd>

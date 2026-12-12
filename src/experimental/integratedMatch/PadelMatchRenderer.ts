@@ -193,7 +193,9 @@ export class PadelMatchRenderer {
       const sh = pack.courtImage.naturalHeight * cal.crop.height;
       ctx.drawImage(pack.courtImage, sx, sy, sw, sh, stage.x, stage.y, stage.width, stage.height);
 
-      if (!options.reducedMotion) {
+      if (frame.visualMode === 'premium-v1') {
+        this.renderPremiumCourtAtmosphere(ctx, stage, framing, options);
+      } else if (!options.reducedMotion) {
         const lampPulse = 0.032 + Math.sin(options.elapsedSec * 1.8) * 0.01;
         const grad = ctx.createRadialGradient(
           stage.x + stage.width * 0.5,
@@ -237,13 +239,13 @@ export class PadelMatchRenderer {
     this.renderGlassPlaneHighlight(ctx, frame, stage, framing, 'rear_near');
 
     // LAYER 7: Subtle Foreground Near Rear-Glass Glaze
-    this.renderForegroundNearGlassGlaze(ctx, stage, framing);
+    this.renderForegroundNearGlassGlaze(ctx, stage, framing, frame.visualMode === 'premium-v1');
 
     // LAYER 8: Crisp Turf Nameplates + Optional Dev-Only Contact Overlay
     for (const actor of frame.actors) {
       const drawn = layouts.find((l) => l.actor.id === actor.id);
       const foot = drawn?.foot ?? this.projectActorFoot(actor, stage, framing);
-      this.renderTurfNameplate(ctx, actor, foot, stage, options.locale ?? 'en');
+      this.renderTurfNameplate(ctx, actor, foot, stage, options.locale ?? 'en', frame.visualMode === 'premium-v1');
     }
 
     // Measure actual rendered racket sweet-spot to ball separation WITHOUT modifying ball coordinates!
@@ -417,30 +419,52 @@ export class PadelMatchRenderer {
       const ry = rx * 0.34;
 
       ctx.save();
-      ctx.fillStyle = `rgba(6, 15, 28, ${0.44 * jumpShrink})`;
-      ctx.beginPath();
-      ctx.ellipse(ground.x, ground.y + 1, rx, ry, 0, 0, Math.PI * 2);
-      ctx.fill();
+      const premium = frame.visualMode === 'premium-v1';
+      if (premium) {
+        // Layered ambient occlusion + grounded contact shadow for stronger turf separation at mobile size.
+        ctx.fillStyle = `rgba(4, 10, 22, ${0.24 * jumpShrink})`;
+        ctx.beginPath();
+        ctx.ellipse(ground.x, ground.y + 1.6, rx * 1.28, ry * 1.32, 0, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.fillStyle = `rgba(5, 12, 24, ${0.52 * jumpShrink})`;
+        ctx.beginPath();
+        ctx.ellipse(ground.x, ground.y + 1, rx * 0.94, ry * 0.96, 0, 0, Math.PI * 2);
+        ctx.fill();
+      } else {
+        ctx.fillStyle = `rgba(6, 15, 28, ${0.44 * jumpShrink})`;
+        ctx.beginPath();
+        ctx.ellipse(ground.x, ground.y + 1, rx, ry, 0, 0, Math.PI * 2);
+        ctx.fill();
+      }
 
       // Restrained personal identity & control authority cue beneath Alex's feet (never on partner or opponents!)
       if (actor.isHero) {
         const isActive = frame.activeActorId === actor.id;
         const isManual = Boolean(frame.visualMode) && frame.authority === 'manual';
-        if (isManual && !isActive) {
-          ctx.strokeStyle = 'rgba(161, 234, 214, 0.28)';
+        if ((isManual || (premium && isActive)) && !options.reducedMotion) {
+          ctx.strokeStyle = isActive ? 'rgba(244, 200, 122, 0.34)' : 'rgba(161, 234, 214, 0.32)';
           ctx.lineWidth = 2.6;
           ctx.beginPath();
           ctx.ellipse(ground.x, ground.y + 1.2, rx * 1.4, ry * 1.44, 0, 0, Math.PI * 2);
           ctx.stroke();
         }
         ctx.strokeStyle = isActive
-          ? (frame.visualMode ? 'rgba(244, 200, 122, 0.92)' : 'rgba(244, 200, 122, 0.85)')
+          ? (frame.visualMode ? 'rgba(244, 200, 122, 0.95)' : 'rgba(244, 200, 122, 0.85)')
           : isManual
-            ? 'rgba(161, 234, 214, 0.92)'
-            : (frame.visualMode ? 'rgba(89, 189, 209, 0.56)' : 'rgba(89, 189, 209, 0.62)');
-        ctx.lineWidth = isActive || isManual ? (frame.visualMode ? 1.85 : 1.8) : 1.3;
+            ? 'rgba(161, 234, 214, 0.94)'
+            : premium
+              ? 'rgba(244, 206, 134, 0.72)'
+              : (frame.visualMode ? 'rgba(89, 189, 209, 0.56)' : 'rgba(89, 189, 209, 0.62)');
+        ctx.lineWidth = isActive || isManual ? (frame.visualMode ? 1.85 : 1.8) : premium ? 1.55 : 1.3;
         ctx.beginPath();
         ctx.ellipse(ground.x, ground.y + 1.2, rx * 1.24, ry * 1.28, 0, 0, Math.PI * 2);
+        ctx.stroke();
+      } else if (premium) {
+        // Subtle team-side ground rim arc to distinguish partner vs opponents at mobile scale without competing with Alex.
+        ctx.strokeStyle = actor.team === 'near' ? 'rgba(89, 189, 209, 0.34)' : 'rgba(232, 134, 86, 0.32)';
+        ctx.lineWidth = 1.05;
+        ctx.beginPath();
+        ctx.ellipse(ground.x, ground.y + 1.2, rx * 1.15, ry * 1.18, 0, 0, Math.PI * 2);
         ctx.stroke();
       }
       ctx.restore();
@@ -905,7 +929,7 @@ export class PadelMatchRenderer {
     type Item = { key: number; order: number; draw: () => void };
     const items: Item[] = [];
     const netKey = this.netDepthKey(frame, stage, framing);
-    items.push({ key: netKey, order: 1, draw: () => this.renderForegroundNetOverlay(ctx, stage, framing) });
+    items.push({ key: netKey, order: 1, draw: () => this.renderForegroundNetOverlay(ctx, stage, framing, frame.visualMode === 'premium-v1') });
 
     const drawBall = () => this.renderBallAndTrail(ctx, frame, ballScreen, stage, framing, options);
     let between: AthleteLayout | null = null;
@@ -1076,10 +1100,66 @@ export class PadelMatchRenderer {
     }
   }
 
+  private renderPremiumCourtAtmosphere(
+    ctx: CanvasRenderingContext2D,
+    stage: StageRect,
+    framing: CourtFramingMode,
+    options: RendererOptions,
+  ): void {
+    ctx.save();
+    // 1. Warm overhead club tungsten pool centered over the court.
+    const pulse = options.reducedMotion ? 0 : Math.sin(options.elapsedSec * 1.4) * 0.008;
+    const lamp = ctx.createRadialGradient(
+      stage.x + stage.width * 0.5,
+      stage.y + stage.height * 0.08,
+      6,
+      stage.x + stage.width * 0.5,
+      stage.y + stage.height * 0.24,
+      stage.width * 0.58,
+    );
+    lamp.addColorStop(0, `rgba(255, 208, 132, ${0.095 + pulse})`);
+    lamp.addColorStop(0.55, `rgba(255, 190, 108, ${0.032 + pulse * 0.5})`);
+    lamp.addColorStop(1, 'rgba(255, 190, 108, 0)');
+    ctx.fillStyle = lamp;
+    ctx.fillRect(stage.x, stage.y, stage.width, stage.height * 0.52);
+
+    // 2. Subtle specular turf sheen along the central playing corridor for material depth.
+    const center = projectCourtToStage(0, 0, 0, stage, framing);
+    const sheen = ctx.createRadialGradient(
+      center.x,
+      center.y,
+      stage.width * 0.04,
+      center.x,
+      center.y,
+      stage.width * 0.44,
+    );
+    sheen.addColorStop(0, 'rgba(130, 218, 246, 0.07)');
+    sheen.addColorStop(0.65, 'rgba(72, 166, 208, 0.025)');
+    sheen.addColorStop(1, 'rgba(14, 24, 38, 0)');
+    ctx.fillStyle = sheen;
+    ctx.fillRect(stage.x, stage.y + stage.height * 0.22, stage.width, stage.height * 0.68);
+
+    // 3. Soft architectural perimeter vignette so players and ball read cleanly against brick & glass edges.
+    const vig = ctx.createRadialGradient(
+      stage.x + stage.width * 0.5,
+      stage.y + stage.height * 0.52,
+      stage.width * 0.34,
+      stage.x + stage.width * 0.5,
+      stage.y + stage.height * 0.52,
+      stage.width * 0.72,
+    );
+    vig.addColorStop(0, 'rgba(8, 14, 24, 0)');
+    vig.addColorStop(1, 'rgba(6, 12, 22, 0.22)');
+    ctx.fillStyle = vig;
+    ctx.fillRect(stage.x, stage.y, stage.width, stage.height);
+    ctx.restore();
+  }
+
   private renderForegroundNetOverlay(
     ctx: CanvasRenderingContext2D,
     stage: StageRect,
     framing: CourtFramingMode,
+    premium = false,
   ): void {
     const leftBase = projectCourtToStage(-COURT_WORLD.HALF_W, 0, 0, stage, framing);
     const rightBase = projectCourtToStage(COURT_WORLD.HALF_W, 0, 0, stage, framing);
@@ -1090,7 +1170,7 @@ export class PadelMatchRenderer {
     const baseY = leftBase.y;
 
     ctx.save();
-    ctx.fillStyle = 'rgba(13, 24, 38, 0.22)';
+    ctx.fillStyle = premium ? 'rgba(10, 20, 34, 0.26)' : 'rgba(13, 24, 38, 0.22)';
     ctx.beginPath();
     ctx.moveTo(leftTop.x, leftTop.y);
     ctx.quadraticCurveTo(
@@ -1104,7 +1184,7 @@ export class PadelMatchRenderer {
     ctx.closePath();
     ctx.fill();
 
-    ctx.strokeStyle = 'rgba(18, 32, 48, 0.24)';
+    ctx.strokeStyle = premium ? 'rgba(18, 34, 52, 0.30)' : 'rgba(18, 32, 48, 0.24)';
     ctx.lineWidth = 1;
     for (let y = topY + 4; y < baseY; y += 4.5) {
       ctx.beginPath();
@@ -1113,8 +1193,20 @@ export class PadelMatchRenderer {
       ctx.stroke();
     }
 
-    ctx.strokeStyle = 'rgba(242, 246, 250, 0.9)';
-    ctx.lineWidth = 2.1;
+    if (premium) {
+      // Subtle taut net posts for architectural grounding.
+      ctx.strokeStyle = 'rgba(28, 42, 58, 0.85)';
+      ctx.lineWidth = 2.4;
+      ctx.beginPath();
+      ctx.moveTo(leftBase.x, baseY);
+      ctx.lineTo(leftTop.x, leftTop.y - 1);
+      ctx.moveTo(rightBase.x, baseY);
+      ctx.lineTo(rightTop.x, rightTop.y - 1);
+      ctx.stroke();
+    }
+
+    ctx.strokeStyle = premium ? 'rgba(250, 248, 240, 0.96)' : 'rgba(242, 246, 250, 0.9)';
+    ctx.lineWidth = premium ? 2.3 : 2.1;
     ctx.beginPath();
     ctx.moveTo(leftTop.x, leftTop.y);
     ctx.quadraticCurveTo(
@@ -1131,6 +1223,7 @@ export class PadelMatchRenderer {
     ctx: CanvasRenderingContext2D,
     stage: StageRect,
     framing: CourtFramingMode,
+    premium = false,
   ): void {
     const nearLeft = projectCourtToStage(-COURT_WORLD.HALF_W, 0, COURT_WORLD.HALF_L, stage, framing);
     const nearRight = projectCourtToStage(COURT_WORLD.HALF_W, 0, COURT_WORLD.HALF_L, stage, framing);
@@ -1139,11 +1232,19 @@ export class PadelMatchRenderer {
 
     ctx.save();
     const grad = ctx.createLinearGradient(0, topY, 0, topY + h);
-    grad.addColorStop(0, 'rgba(150, 212, 238, 0.10)');
+    grad.addColorStop(0, premium ? 'rgba(170, 224, 248, 0.14)' : 'rgba(150, 212, 238, 0.10)');
     grad.addColorStop(0.5, 'rgba(120, 195, 226, 0.03)');
-    grad.addColorStop(1, 'rgba(120, 195, 226, 0.08)');
+    grad.addColorStop(1, premium ? 'rgba(120, 195, 226, 0.11)' : 'rgba(120, 195, 226, 0.08)');
     ctx.fillStyle = grad;
     ctx.fillRect(nearLeft.x, topY, nearRight.x - nearLeft.x, h);
+    if (premium) {
+      ctx.strokeStyle = 'rgba(210, 240, 255, 0.24)';
+      ctx.lineWidth = 1;
+      ctx.beginPath();
+      ctx.moveTo(nearLeft.x, topY + 0.5);
+      ctx.lineTo(nearRight.x, topY + 0.5);
+      ctx.stroke();
+    }
     ctx.restore();
   }
 
@@ -1188,6 +1289,19 @@ export class PadelMatchRenderer {
     ctx.beginPath();
     ctx.arc(p.x, p.y, r, 0, Math.PI * 2);
     ctx.stroke();
+    if (frame.visualMode === 'premium-v1' && strength >= 0.7 && b.progress < 0.65) {
+      // Subtle 4-tick directional crisp burst on strong/smash contacts.
+      const tickFade = 1 - b.progress / 0.65;
+      ctx.globalAlpha = tickFade * 0.72;
+      ctx.lineWidth = Math.max(1, 1.3 * p.scale);
+      for (let i = 0; i < 4; i++) {
+        const ang = Math.PI * 0.25 + i * Math.PI * 0.5;
+        ctx.beginPath();
+        ctx.moveTo(p.x + Math.cos(ang) * (r * 0.92), p.y + Math.sin(ang) * (r * 0.92));
+        ctx.lineTo(p.x + Math.cos(ang) * (r * 1.28), p.y + Math.sin(ang) * (r * 1.28));
+        ctx.stroke();
+      }
+    }
     ctx.restore();
   }
 
@@ -1289,6 +1403,14 @@ export class PadelMatchRenderer {
     ctx.translate(bp.x, bp.y);
     ctx.scale(2 - squash, squash);
 
+    if (frame.visualMode === 'premium-v1') {
+      // Subtle luminous halo improves optic-yellow ball tracking over dark net mesh & brick walls.
+      ctx.fillStyle = 'rgba(238, 250, 92, 0.26)';
+      ctx.beginPath();
+      ctx.arc(0, 0, radius + 2.4, 0, Math.PI * 2);
+      ctx.fill();
+    }
+
     ctx.fillStyle = '#151c27';
     ctx.beginPath();
     ctx.arc(0, 0, radius + 0.95, 0, Math.PI * 2);
@@ -1322,6 +1444,7 @@ export class PadelMatchRenderer {
     foot: ProjectedPoint,
     stage: StageRect,
     locale: 'en' | 'ru',
+    premium = false,
   ): void {
     const isHero = actor.isHero;
     const fontSize = Math.max(8.5, Math.round((isHero ? 10.5 : 9.2) * (0.74 + 0.28 * foot.scale)));
@@ -1337,9 +1460,15 @@ export class PadelMatchRenderer {
     const bx = Math.max(stage.x + 4, Math.min(stage.x + stage.width - boxW - 4, foot.x - boxW * 0.5));
     const by = Math.min(stage.y + stage.height - boxH - 4, foot.y + 4.5 * foot.scale);
 
-    ctx.fillStyle = isHero ? 'rgba(13, 30, 38, 0.92)' : 'rgba(13, 21, 32, 0.84)';
-    ctx.strokeStyle = isHero ? 'rgba(244, 200, 122, 0.88)' : 'rgba(65, 86, 112, 0.62)';
-    ctx.lineWidth = isHero ? 1.2 : 0.9;
+    ctx.fillStyle = isHero
+      ? (premium ? 'rgba(12, 26, 36, 0.94)' : 'rgba(13, 30, 38, 0.92)')
+      : (premium ? 'rgba(11, 18, 28, 0.88)' : 'rgba(13, 21, 32, 0.84)');
+    ctx.strokeStyle = isHero
+      ? 'rgba(244, 200, 122, 0.92)'
+      : premium
+        ? (actor.team === 'near' ? 'rgba(89, 189, 209, 0.62)' : 'rgba(232, 134, 86, 0.62)')
+        : 'rgba(65, 86, 112, 0.62)';
+    ctx.lineWidth = isHero ? 1.25 : premium ? 1.05 : 0.9;
     ctx.beginPath();
     if (isHero) {
       // A pointer on the plate connects the "You" tag to this athlete without relying on kit colour.
