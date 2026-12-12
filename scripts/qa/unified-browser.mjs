@@ -241,6 +241,11 @@ try {
     await open(page);
     await page.getByRole('button', { name: 'Discard save and restart', exact: true }).click();
     await page.getByRole('button', { name: 'Confirm discard', exact: true }).click();
+    await page.getByRole('alert').filter({ hasText: 'Career data could not' }).waitFor({ state: 'hidden' });
+    // A fresh career is written on its first action. Confirm through the native journal.
+    await page.getByTestId('v10f-story').locator('summary').first().click();
+    await page.getByTestId('v10f-chapter-0').locator('summary').click();
+    await page.getByTestId('v10f-read').first().click();
     await waitSave(page, ['matchSeq'], 0);
     assert.equal(await page.evaluate(k => localStorage.getItem(k), legacy), legacyRaw);
     assert.equal((await state(page)).archive.cases.length, 0);

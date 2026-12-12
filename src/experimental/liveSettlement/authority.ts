@@ -37,7 +37,8 @@ export type AtomicResult =
   | { status: 'duplicate'; row: ClaimRow }
   | { status: 'conflict'; row: ClaimRow }
   | { status: 'superseded' }
-  | { status: 'orphaned' };
+  | { status: 'orphaned' }
+  | { status: 'missing' };
 
 export function commitDecision(row: CareerRow | undefined, expectedRev: number, payload: string, careerId: string): { next?: CareerRow; result: CommitResult } {
   if (!row) return { result: { ok: false, reason: 'missing', currentRev: null } };
@@ -47,7 +48,7 @@ export function commitDecision(row: CareerRow | undefined, expectedRev: number, 
 }
 
 export function settleDecision(claim: ClaimRow | undefined, career: CareerRow | undefined, a: SettleArgs): { claim?: ClaimRow; career?: CareerRow; result: AtomicResult } {
-  if (!career) return { result: { status: 'orphaned' } };
+  if (!career) return { result: { status: 'missing' } };
   // A v1 orphaned claim never committed a mutation. It can be attempted after recovery.
   if (claim && claim.state !== 'orphaned') return { result: claim.matchId === a.matchId ? { status: 'duplicate', row: claim } : { status: 'conflict', row: claim } };
   const base: ClaimRow = { slot: a.slot, matchId: a.matchId, outcomeDigest: a.outcomeDigest, state: 'claimed', owner: a.owner, leaseAt: a.at, at: a.at };
@@ -88,7 +89,9 @@ export class MemoryAuthority implements CareerAuthority {
   async adopt(id: string, payload: string) { const cur = this.careers.get(id); if (cur?.retired) throw new AuthorityError('unavailable'); if (cur) return cur; const row = { careerId: id, rev: 1, payload }; this.careers.set(id, row); return row; }
   async commit(id: string, expectedRev: number, payload: string) { const { next, result } = commitDecision(active(this.careers.get(id)), expectedRev, payload, id); if (next) this.careers.set(id, next); return result; }
   async settle(a: SettleArgs) {
-    const { claim, career, result } = settleDecision(this.claims.get(a.slot), active(this.careers.get(a.careerId)), a);
+    const current = this.careers.get(a.careerId);
+    if (current?.retired) return { status: 'orphaned' } as const;
+    const { claim, career, result } = settleDecision(this.claims.get(a.slot), current, a);
     if (claim) this.claims.set(a.slot, claim);
     if (career) this.careers.set(a.careerId, career);
     return result;
@@ -166,7 +169,8 @@ export class IdbAuthority implements CareerAuthority {
   }
   settle(a: SettleArgs) {
     return this.txn<AtomicResult>(['career', 'claims'], (s, done) => this.get<ClaimRow>(s.claims, a.slot, claim => this.get<StoredCareer>(s.career, a.careerId, career => {
-      const d = settleDecision(claim, active(career), a);
+      if (career?.retired) { done({ status: 'orphaned' }); return; }
+      const d = settleDecision(claim, career, a);
       if (d.claim) s.claims.put(d.claim);
       if (d.career) s.career.put(d.career);
       done(d.result);
@@ -188,6 +192,10 @@ export class IdbAuthority implements CareerAuthority {
 
 export type KVLike = Pick<Storage, 'getItem' | 'setItem'>;
 export const authorityMirrorKey = (careerId: string) => 'acareer:' + careerId;
+function mirrorIdentity(payload: string): unknown {
+  try { return JSON.parse(payload)?.identity; } catch { return undefined; }
+}
+
 export type MirrorResult = 'same' | 'repaired' | 'unavailable' | 'write_failed' | 'identity_conflict' | { error: AuthorityIssue };
 
 /** Repair only the mirror for this exact career generation. Foreign data is left available for recovery. */
@@ -196,15 +204,12 @@ export async function syncMirror(authority: CareerAuthority, careerId: string, k
   try { row = await authority.read(careerId); }
   catch (error) { return { error: authorityIssue(error) }; }
   if (!row) return 'unavailable';
+  if (mirrorIdentity(row.payload) !== careerId) return 'identity_conflict';
   const key = authorityMirrorKey(careerId);
   try {
     const current = kv.getItem(key);
     if (current === row.payload) return 'same';
-    if (current !== null) {
-      let identity: unknown;
-      try { identity = JSON.parse(current)?.identity; } catch { return 'identity_conflict'; }
-      if (identity !== careerId) return 'identity_conflict';
-    }
+    if (current !== null && mirrorIdentity(current) !== careerId) return 'identity_conflict';
     kv.setItem(key, row.payload);
     return 'repaired';
   } catch { return 'write_failed'; }

@@ -57,7 +57,7 @@ describe('shared career-write authority', () => {
     expect((await state(au)).ledger).toHaveLength(1);
   });
 
-  it('the slot consumed through the authority by Auto makes live superseded; a reset career is orphaned', async () => {
+  it('the slot consumed through the authority by Auto makes live superseded; missing authority remains pending', async () => {
     const au = await setupAuth();
     await mutateCareer(au, id, p => { const s = JSON.parse(p); return JSON.stringify({ ...s, matchSeq: setup.seq, ledger: [{ source: 'auto', matchId: 'auto:1', seq: setup.seq }] }); });
     expect(await settleLiveAtomic(a, au)).toMatchObject({ status: 'superseded' });
@@ -65,7 +65,7 @@ describe('shared career-write authority', () => {
     const reset = new MemoryAuthority();
     await reset.adopt(id, JSON.stringify({ ...fresh(), identity: 'other' }));
     expect(await settleLiveAtomic(a, reset)).toMatchObject({ status: 'superseded' });
-    expect(await settleLiveAtomic(b, new MemoryAuthority())).toMatchObject({ status: 'orphaned' });
+    expect(await settleLiveAtomic(b, new MemoryAuthority())).toMatchObject({ status: 'pending', reason: 'authority_missing' });
   });
 
   it('a stale non-adopting writer clobbering the localStorage copy is repaired from the authority: the live result is NOT lost', async () => {
@@ -126,7 +126,7 @@ describe('shared career-write authority', () => {
     const au = new MemoryAuthority();
     const kv = new Kv();
     kv.setItem(mirrorKey, JSON.stringify({ ...fresh(), identity: 'another-generation' }));
-    expect(await settleLiveAtomic(a, au, { kv })).toMatchObject({ status: 'orphaned' });
+    expect(await settleLiveAtomic(a, au, { kv })).toMatchObject({ status: 'pending', reason: 'authority_missing' });
     expect(await au.claim(a.slot)).toBeUndefined();
     expect(await syncMirror(au, id, kv)).toBe('unavailable');
     await au.adopt(id, JSON.stringify(fresh()));
@@ -155,7 +155,7 @@ describe('shared career-write authority', () => {
     const evicted = new MemoryAuthority();
     expect(await evicted.commit(id, 3, '{}')).toMatchObject({ ok: false, reason: 'missing' });
     expect(await mutateCareer(evicted, id, p => p)).toMatchObject({ ok: false, reason: 'missing' });
-    expect(await settleLiveAtomic(b, evicted)).toMatchObject({ status: 'orphaned' });
+    expect(await settleLiveAtomic(b, evicted)).toMatchObject({ status: 'pending', reason: 'authority_missing' });
     // Re-adoption from the mirror restores a row; a stale tab holding a high revision is rejected, not trusted.
     await evicted.adopt(id, JSON.stringify(fresh()));
     expect(await evicted.commit(id, 7, '{}')).toMatchObject({ ok: false, reason: 'stale', currentRev: 1 });

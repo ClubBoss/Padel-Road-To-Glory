@@ -9,6 +9,8 @@ jobs:
     timeout-minutes: 10
     steps:
       - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.pull_request.head.sha }}
       - uses: oven-sh/setup-bun@v2
         with:
           bun-version: '1.4.5'
@@ -21,6 +23,7 @@ jobs:
       - name: Root entry smoke
         env:
           SMOKE_URL: http://127.0.0.1:4173
+          CANDIDATE_SHA: ${{ github.event.pull_request.head.sha }}
         run: |
           export PADEL_BROWSER_ROOT="$RUNNER_TEMP/padel-browser"
           mkdir -p artifacts/root-smoke
@@ -38,4 +41,4 @@ jobs:
         with:
           name: root-smoke-evidence
           path: artifacts/root-smoke
-          if-no-files-found: warn
+          if-no-files-found: error

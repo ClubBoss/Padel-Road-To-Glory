@@ -17,7 +17,7 @@ export type SettleStatus =
   | { status: 'conflict'; matchId: string; winnerMatchId: string }   // a different match owns the slot: quarantine as superseded
   | { status: 'superseded'; matchId: string }                        // the career slot was consumed by another writer (legacy Auto or a reset)
   | { status: 'orphaned'; matchId: string }                          // the career identity is gone
-  | { status: 'pending'; matchId: string; reason: 'retry' | 'error' } // claimed, not applied: reconciliation will finish it
+  | { status: 'pending'; matchId: string; reason: 'retry' | 'error' | 'authority_missing' } // pending recovery or retry
   | { status: 'rejected'; reason: RejectReason; recoverable: boolean };
 
 export interface SettleDeps {
@@ -108,5 +108,6 @@ export async function settleLiveAtomic(record: LiveMatchRecord, authority: Caree
     case 'conflict': return { status: 'conflict', matchId: record.matchId, winnerMatchId: res.row.matchId };
     case 'superseded': return { status: 'superseded', matchId: record.matchId };
     case 'orphaned': return { status: 'orphaned', matchId: record.matchId };
+    case 'missing': return { status: 'pending', matchId: record.matchId, reason: 'authority_missing' };
   }
 }

@@ -11,7 +11,7 @@ export CANDIDATE_SHA="$requested_sha"
 export FIXTURES="$OUT/fixtures.json"
 bun run build > "$OUT/build.log" 2>&1
 node --import tsx scripts/qa/journey-fixtures.ts "$FIXTURES"
-node --test scripts/qa/deep-verdict.test.mjs > "$OUT/verdict-negative-tests.log"
+node --test scripts/qa/deep-verdict-cases.mjs > "$OUT/verdict-negative-tests.log"
 printf 'Evidence %s\n' "$OUT"
 failed=0
 for browser in chromium firefox webkit; do
