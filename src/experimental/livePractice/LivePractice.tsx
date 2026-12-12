@@ -5,6 +5,7 @@ import type { StageRect } from '../integratedMatch/courtProjection';
 import { computeCourtStageRect } from '../integratedMatch/courtProjection';
 import { loadPadelSpritePack, type PadelSpritePack } from '../integratedMatch/spriteAtlas';
 import { soundFx } from '../../adapters/audio/soundFx';
+import { CourtSound, type CourtAudioMode } from '../../adapters/audio/courtSound';
 import { CourtJoystick } from './joystick';
 import { LiveMatchRecorder, type RecorderCheckpoint, type LiveMatchRecord } from '../liveSettlement/record';
 import { restoreCheckpoint } from '../liveSettlement/isolation';
@@ -14,6 +15,7 @@ import { LocomotionTracker, resolveAll } from './locomotion';
 import { practiceFrame, type BallGuide, type ContactEvent } from './practiceFrame';
 import { HOLDOUT_SCENARIOS, type ActorId, PointClosure, PracticePoint, replayPoint, SCENARIOS, STEP, STYLES, BUILD_PRESETS, type Authority, type Scenario, type ScenarioId, type Style, type Styles } from './simulation';
 import type { Finish, PointResult } from './ball';
+import { baselineTone, courtImpact, FootstepTracker, racketHaptic } from './sportingFeedback';
 import './livePractice.css';
 
 type Locale = 'en' | 'ru';
@@ -143,15 +145,9 @@ export function courtFirstStage(width: number, height: number, base: StageRect):
 }
 /** Split between the movement zone and the aiming zone, as a fraction of court width. */
 const AIM_ZONE_START = 0.6;
-/** Sound and haptics are driven only by real simulation events; ordinary ball bounces stay silent. */
-function cueFeedback(event: PracticePoint['events'][number], point: PracticePoint) {
-  if (event.kind === 'stroke') {
-    const strong = event.resolved === 'pressure' || event.speed > 21;
-    soundFx.playTone(event.action === 'lob' ? 'lob' : strong ? 'smash' : 'racket');
-    if (event.actor === 'alex' && typeof navigator.vibrate === 'function') navigator.vibrate(strong ? [18, 30, 12] : 10);
-  } else if (event.kind === 'surface' && event.surface === 'glass') soundFx.playTone('glass');
-  else if (event.kind === 'point') soundFx.playTone(event.winner === 'near' ? 'point_win' : 'point_loss');
-  void point;
+function vibrate(pattern: number | number[]): void {
+  if (typeof navigator.vibrate !== 'function' || (pattern !== 0 && document.hidden)) return;
+  try { navigator.vibrate(pattern); } catch { /* Optional platform feedback. */ }
 }
 /** Match-like slice: alternating feeds (not a legal serve) over six start states, first to MATCH_TARGET points. */
 const MATCH_TARGET = 7;
@@ -178,7 +174,21 @@ export function LivePractice({ disposable }: { disposable?: DisposableLiveSet } 
   const aimStick = useRef<HTMLDivElement>(null);
   const [feedback, setFeedback] = useState(() => params().get('fx') !== '0');
   const feedbackRef = useRef(feedback);
-  useEffect(() => { feedbackRef.current = feedback; soundFx.setMuted(!feedback); }, [feedback]);
+  const [compareAudio] = useState(() => params().get('audio') === 'compare');
+  const [audioMode, setAudioMode] = useState<CourtAudioMode>('synth');
+  const [volume, setVolume] = useState(100);
+  const [muted, setMuted] = useState(() => params().get('fx') === '0');
+  const [haptics, setHaptics] = useState(false);
+  const hapticsRef = useRef(false);
+  const audioSession = useRef<CourtSound | null>(null);
+  useEffect(() => {
+    feedbackRef.current = feedback;
+    if (!compareAudio) soundFx.setMuted(!feedback);
+  }, [compareAudio, feedback]);
+  useEffect(() => {
+    hapticsRef.current = haptics;
+    if (compareAudio && !haptics) vibrate(0);
+  }, [compareAudio, haptics]);
   const proof = useRef<HTMLOutputElement>(null);
   const isProof = new URLSearchParams(location.search).get('proof') === '1';
   const rendererLocale = useRef(locale);
@@ -237,6 +247,9 @@ export function LivePractice({ disposable }: { disposable?: DisposableLiveSet } 
     const reduced = matchMedia('(prefers-reduced-motion: reduce)');
     let pack: PadelSpritePack | null = null;
     const tracker = new LocomotionTracker();
+    const audio = compareAudio ? new CourtSound() : null;
+    audioSession.current = audio;
+    const feet = new FootstepTracker();
     let closure: PointClosure | null = null;
     let closureDoneAt = 0;
     let matchIndex = 0;
@@ -278,6 +291,8 @@ export function LivePractice({ disposable }: { disposable?: DisposableLiveSet } 
     resize();
 
     function pause() {
+      audio?.stop();
+      if (audio && hapticsRef.current) vibrate(0);
       joystick.release();
       aimer.release();
       if (display.phase !== 'live' && display.phase !== 'ready') return;
@@ -334,6 +349,7 @@ export function LivePractice({ disposable }: { disposable?: DisposableLiveSet } 
           ? new PracticePoint('serve', 16 + matchIndex * 7, loaded.current?.setup.styles ?? stylesRef.current, loaded.current?.builds ?? { alex: BUILD_PRESETS[buildRef.current] }, 'near', { server: spec.server, attempt: spec.attempt, deuce: spec.deuce })
           : new PracticePoint(feed, opts.match ? 16 + matchIndex * 7 : undefined, stylesRef.current, { alex: BUILD_PRESETS[buildRef.current] }, receiver);
         tracker.reset();
+        feet.reset();
         contacts = [];
         eventIndex = 0;
         auditTick = -1;
@@ -358,6 +374,10 @@ export function LivePractice({ disposable }: { disposable?: DisposableLiveSet } 
         while (accumulator >= STEP && !point.result) {
           const aimSample = aimer.sample();
           point.step(joystick.sample(), aimSample && { x: aimSample.x, y: aimSample.z });
+          if (audio && !point.ready && !point.result) {
+            const footstep = feet.step(point.athletes[0]!);
+            if (footstep) audio.play(undefined, footstep);
+          }
           accumulator -= STEP;
         }
         if (display.authority !== point.authority) update({ authority: point.authority });
@@ -370,7 +390,18 @@ export function LivePractice({ disposable }: { disposable?: DisposableLiveSet } 
             if (event.surface === 'glass' && event.wall?.startsWith('rear') && !point.result) update({ cue: 'rearGlass' });
           }
           if (event.kind === 'stroke' && event.offGlass) update({ cue: 'recovery' });
-          if (feedbackRef.current) cueFeedback(event, point);
+          if (audio) {
+            audio.play(baselineTone(event), courtImpact(event));
+            if (hapticsRef.current) {
+              const pattern = racketHaptic(event);
+              if (pattern) vibrate(pattern);
+            }
+          } else if (feedbackRef.current) {
+            const tone = baselineTone(event);
+            if (tone) soundFx.playTone(tone);
+            const pattern = racketHaptic(event);
+            if (pattern) vibrate(pattern);
+          }
           if (event.kind === 'stroke') {
             // Authentic cues only: each comes from a real contact, never from presentation alone.
             if (event.actor === 'alex' && event.requested === 'pressure' && event.resolved !== 'pressure') update({ cue: 'downgrade' });
@@ -462,19 +493,32 @@ export function LivePractice({ disposable }: { disposable?: DisposableLiveSet } 
     });
 
     const options = { signal: abort.signal };
+    if (audio) {
+      const activate = (event: Event) => {
+        if (event.isTrusted) audio.activate();
+      };
+      document.addEventListener('pointerup', activate, options);
+      document.addEventListener('keydown', activate, options);
+    }
     window.addEventListener('blur', pause, options);
     window.addEventListener('pagehide', pause, options);
     window.addEventListener('orientationchange', pause, options);
     document.addEventListener('visibilitychange', () => { if (document.hidden) pause(); }, options);
     return () => {
       abort.abort();
+      audio?.stop();
+      audioSession.current = null;
       observer.disconnect();
       joystick.destroy();
       aimer.destroy();
       cancelAnimationFrame(raf);
       controls.current = null;
     };
-  }, []);
+  }, [compareAudio]);
+
+  useEffect(() => {
+    audioSession.current?.configure(audioMode, muted ? 0 : volume / 100);
+  }, [audioMode, muted, volume]);
 
   const exhibitionSetup = careerEntry ? loadedSetup?.setup : undefined;
   const translated = (en: string, ru: string) => locale === 'ru' ? ru : en;
@@ -495,8 +539,10 @@ export function LivePractice({ disposable }: { disposable?: DisposableLiveSet } 
           <a href={disposable ? (locale === 'ru' ? '/?liveCareer=1&lang=ru' : '/?liveCareer=1') : (locale === 'ru' ? '/?lang=ru' : '/')}
             onClick={disposable && (event => { event.preventDefault(); disposable.onBack(); })}
             aria-label={t.back}><ArrowLeft size={18} aria-hidden="true" /></a>
-          <div className="live-practice-score" role="status" aria-label={`${nearName} ${hud.near}, ${farName} ${hud.far}`}>
-            <span>{hud.near}</span><i aria-hidden="true">–</i><span>{hud.far}</span>
+          <div className="live-practice-score" role="status" aria-label={`${translated('Your pair', 'Ваша пара')} (${nearName}) ${hud.near}, ${farName} ${hud.far}`}>
+            <span className="live-practice-own-score">
+              <small aria-hidden="true">{translated('You', 'Вы')}</small>{hud.near}
+            </span><i aria-hidden="true">–</i><span>{hud.far}</span>
             {hud.set && <small className="live-practice-points" data-tie={hud.set.tieBreak}>{hud.set.tieBreak ? t.tieBreakWord + ' ' : ''}{hud.set.points[0]}–{hud.set.points[1]}</small>}
             <div data-mode={hud.authority} className="live-practice-authority" aria-label={hud.authority === 'auto' ? t.auto : t.manual}>
               <i aria-hidden="true" />{hud.authority === 'auto' ? '' : t.manual}
@@ -563,9 +609,22 @@ export function LivePractice({ disposable }: { disposable?: DisposableLiveSet } 
         <fieldset><legend>{t.moments}</legend>
           {(['restrained', 'enhanced'] as const).map(m => <button key={m} type="button" aria-pressed={moments === m} onClick={() => setMoments(m)}>{t.momentNames[m]}</button>)}
         </fieldset>
-        <fieldset><legend>{t.feedback}</legend>
-          <button type="button" aria-pressed={feedback} onClick={() => setFeedback(f => !f)}>{feedback ? 'On' : 'Off'}</button>
-        </fieldset>
+        {compareAudio ? <>
+          <fieldset><legend>{translated('Court sound', 'Звук корта')}</legend>
+            <button type="button" aria-pressed={audioMode === 'synth'} onClick={() => setAudioMode('synth')}>{translated('Original synth', 'Исходный звук')}</button>
+            <button type="button" aria-pressed={audioMode === 'court'} onClick={() => setAudioMode('court')}>{translated('Court impacts', 'Звуки ударов')}</button>
+            <button type="button" aria-pressed={muted} onClick={() => setMuted(value => !value)}>{translated('Mute', 'Без звука')}</button>
+          </fieldset>
+          <label className="live-practice-volume">
+            {translated('Volume', 'Громкость')}
+            <input type="range" min={0} max={100} value={volume} onChange={event => setVolume(Number(event.target.value))} />
+          </label>
+          {typeof navigator.vibrate === 'function' && <fieldset><legend>{translated('Racket haptics', 'Вибрация при ударе')}</legend>
+            <button type="button" aria-pressed={haptics} onClick={() => setHaptics(value => !value)}>{haptics ? translated('On', 'Вкл') : translated('Off', 'Выкл')}</button>
+          </fieldset>}
+        </> : <fieldset><legend>{t.feedback}</legend>
+          <button type="button" aria-pressed={feedback} onClick={() => setFeedback(f => !f)}>{feedback ? translated('On', 'Вкл') : translated('Off', 'Выкл')}</button>
+        </fieldset>}
         <fieldset><legend>{t.pace}</legend>
           {PACES.map(p => <button key={p} type="button" aria-pressed={Number(p) === pace} onClick={() => setPace(Number(p))}>{t.paceNames[p]}</button>)}
         </fieldset>

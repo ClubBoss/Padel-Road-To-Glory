@@ -1,0 +1,54 @@
+import type { CourtImpact } from '../../adapters/audio/courtImpacts';
+import type { SoundKind } from '../../adapters/audio/soundFx';
+import type { Athlete, PracticeEvent } from './simulation';
+
+export function baselineTone(event: PracticeEvent): SoundKind | undefined {
+  if (event.kind === 'stroke') return event.action === 'lob' ? 'lob' : strongContact(event) ? 'smash' : 'racket';
+  if (event.kind === 'surface' && event.surface === 'glass') return 'glass';
+  if (event.kind === 'point') return event.winner === 'near' ? 'point_win' : 'point_loss';
+}
+
+function strongContact(event: Extract<PracticeEvent, { kind: 'stroke' }>): boolean {
+  return event.resolved === 'pressure' || event.speed > 21;
+}
+
+export function racketHaptic(event: PracticeEvent): number | number[] | undefined {
+  if (event.kind === 'stroke' && event.actor === 'alex') return strongContact(event) ? [18, 30, 12] : 10;
+}
+
+export function courtImpact(event: PracticeEvent): CourtImpact | undefined {
+  if (event.kind === 'stroke') {
+    const kind = strongContact(event) ? 'hard_racket' : event.action === 'lob' || event.speed < 12 ? 'soft_racket' : 'racket';
+    return { kind, strength: Math.max(0, Math.min(1, (event.speed - 6) / 26)) };
+  }
+  if (event.kind === 'surface') {
+    if (event.surface === 'glass') return { kind: 'glass', strength: event.wall?.startsWith('rear') ? 0.85 : 0.6 };
+    if (event.surface === 'floor') return { kind: 'turf', strength: 0.65 };
+    if (event.surface === 'net') return { kind: 'net', strength: 0.55 };
+  }
+}
+
+/** Presentation cue for Alex's real court displacement, sampled once per kernel tick. */
+export class FootstepTracker {
+  private last?: { x: number; z: number };
+  private travel = 0;
+
+  reset(): void {
+    this.last = undefined;
+    this.travel = 0;
+  }
+
+  step(athlete: Pick<Athlete, 'x' | 'z' | 'vx' | 'vz'>): CourtImpact | undefined {
+    const last = this.last;
+    this.last = { x: athlete.x, z: athlete.z };
+    const speed = Math.hypot(athlete.vx, athlete.vz);
+    if (!last || speed < 0.8) {
+      this.travel = 0;
+      return;
+    }
+    this.travel += Math.hypot(athlete.x - last.x, athlete.z - last.z);
+    if (this.travel < 0.62) return;
+    this.travel -= 0.62;
+    return { kind: 'step', strength: Math.min(1, speed / 5.5) };
+  }
+}

@@ -1,0 +1,74 @@
+import { describe, expect, it } from 'vitest';
+import { buildCourtImpulses } from '../../adapters/audio/courtImpacts';
+import { baselineTone, courtImpact, FootstepTracker, racketHaptic } from './sportingFeedback';
+import { PracticePoint, SCENARIOS, type PracticeEvent } from './simulation';
+
+describe('sporting audio comparison', () => {
+  it('maps the same kernel ticks to bounded material cues without changing the point', () => {
+    const challenger = new Set<string>();
+    const baseline = new Set<string>();
+    for (const scenario of SCENARIOS) {
+      for (const seed of [8, 16, 112, 239, 347, 587, 837]) {
+        const point = new PracticePoint(scenario, seed);
+        const steps = new FootstepTracker();
+        for (let i = 0; i < 3600 && !point.result; i += 1) {
+          point.step(null);
+          if (!point.ready && !point.result && steps.step(point.athletes[0]!)) challenger.add('step');
+        }
+        const events = JSON.stringify(point.events);
+        for (const event of point.events) {
+          const cue = courtImpact(event);
+          const tone = baselineTone(event);
+          const haptic = racketHaptic(event);
+          if (cue) {
+            challenger.add(cue.kind);
+            expect(cue.strength).toBeGreaterThanOrEqual(0);
+            expect(cue.strength).toBeLessThanOrEqual(1);
+          }
+          if (tone) baseline.add(tone);
+          if (haptic) expect(event).toMatchObject({ kind: 'stroke', actor: 'alex' });
+        }
+        expect(JSON.stringify(point.events)).toBe(events);
+        expect(point.result).toBeDefined();
+      }
+    }
+    expect(challenger).toEqual(new Set(['racket', 'hard_racket', 'soft_racket', 'glass', 'turf', 'net', 'step']));
+    expect(baseline).toEqual(new Set(['racket', 'smash', 'lob', 'glass', 'point_win', 'point_loss']));
+  });
+
+  it('maps only the serve stroke, keeps mesh silent, and preserves point-tone cues', () => {
+    const events: PracticeEvent[] = [
+      { kind: 'serve', tick: 1, actor: 'alex', attempt: 1, deuce: true, x: 2, y: 0.42, z: 6, speed: 16 },
+      { kind: 'surface', tick: 2, surface: 'mesh', team: 'near', x: 5, y: 2, z: 7 },
+      { kind: 'point', tick: 2, winner: 'far', reason: 'own_mesh' },
+    ];
+    expect(events.map(courtImpact)).toEqual([undefined, undefined, undefined]);
+    expect(events.map(baselineTone)).toEqual([undefined, undefined, 'point_loss']);
+  });
+
+  it('derives a footstep from displacement and clears distance on a stop or reset', () => {
+    const tracker = new FootstepTracker();
+    const moving = { x: 0, z: 0, vx: 3, vz: 0 };
+    expect(tracker.step(moving)).toBeUndefined();
+    for (let i = 0; i < 9; i += 1) expect(tracker.step(moving)).toBeUndefined();
+    expect(tracker.step({ ...moving, x: 0.61 })).toBeUndefined();
+    expect(tracker.step({ ...moving, x: 0.63, vx: 0 })).toBeUndefined();
+    expect(tracker.step({ ...moving, x: 1.25 })).toMatchObject({ kind: 'step' });
+    tracker.reset();
+    expect(tracker.step({ ...moving, x: 2 })).toBeUndefined();
+  });
+
+  it('builds a deterministic, zero-edge impulse bank within 64 KB of mono PCM', () => {
+    const first = buildCourtImpulses();
+    const second = buildCourtImpulses();
+    let bytes = 0;
+    for (const [kind, pcm] of first) {
+      bytes += pcm.byteLength;
+      expect(Math.abs(pcm[0]!)).toBe(0);
+      expect(Math.abs(pcm[pcm.length - 1]!)).toBe(0);
+      expect(pcm.every(sample => Number.isFinite(sample) && Math.abs(sample) <= 1)).toBe(true);
+      expect(pcm).toEqual(second.get(kind));
+    }
+    expect(bytes).toBeLessThan(64 * 1024);
+  });
+});
