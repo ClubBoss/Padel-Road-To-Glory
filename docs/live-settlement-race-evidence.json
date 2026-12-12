@@ -1,0 +1,105 @@
+[
+ {
+  "scenario": "duplicate-locks",
+  "mechanism": "IndexedDB atomic claim",
+  "webLocks": [
+   "web-locks",
+   "web-locks"
+  ],
+  "rounds": 100,
+  "tally": {
+   "applied": 100,
+   "duplicate": 100,
+   "conflict": 0,
+   "stale": 0,
+   "other": 0
+  },
+  "roundsWithNotExactlyOneWinner": 0,
+  "roundsWithNotExactlyOneCareerWrite": 0,
+  "pageErrors": 0
+ },
+ {
+  "scenario": "distinct-same-base-locks",
+  "mechanism": "IndexedDB atomic claim",
+  "webLocks": [
+   "web-locks",
+   "web-locks"
+  ],
+  "rounds": 100,
+  "tally": {
+   "applied": 100,
+   "duplicate": 0,
+   "conflict": 100,
+   "stale": 0,
+   "other": 0
+  },
+  "roundsWithNotExactlyOneWinner": 0,
+  "roundsWithNotExactlyOneCareerWrite": 0,
+  "pageErrors": 0
+ },
+ {
+  "scenario": "duplicate-nolocks",
+  "mechanism": "IndexedDB atomic claim",
+  "webLocks": [
+   "none",
+   "none"
+  ],
+  "rounds": 100,
+  "tally": {
+   "applied": 100,
+   "duplicate": 100,
+   "conflict": 0,
+   "stale": 0,
+   "other": 0
+  },
+  "roundsWithNotExactlyOneWinner": 0,
+  "roundsWithNotExactlyOneCareerWrite": 0,
+  "pageErrors": 0
+ },
+ {
+  "scenario": "distinct-same-base-nolocks",
+  "mechanism": "IndexedDB atomic claim",
+  "webLocks": [
+   "none",
+   "none"
+  ],
+  "rounds": 100,
+  "tally": {
+   "applied": 100,
+   "duplicate": 0,
+   "conflict": 100,
+   "stale": 0,
+   "other": 0
+  },
+  "roundsWithNotExactlyOneWinner": 0,
+  "roundsWithNotExactlyOneCareerWrite": 0,
+  "pageErrors": 0
+ },
+ {
+  "scenario": "control-distinct-naive-nolocks",
+  "mechanism": "revision recheck only (control)",
+  "webLocks": [
+   "none",
+   "none"
+  ],
+  "rounds": 100,
+  "tally": {
+   "applied": 200,
+   "duplicate": 0,
+   "conflict": 0,
+   "stale": 0,
+   "other": 0
+  },
+  "roundsWithNotExactlyOneWinner": 100,
+  "roundsWithNotExactlyOneCareerWrite": 0,
+  "pageErrors": 0
+ },
+ {
+  "replayCostMs": {
+   "n": 20,
+   "median": 26.800000000046566,
+   "p95": 45.300000000046566,
+   "max": 45.300000000046566
+  }
+ }
+]
