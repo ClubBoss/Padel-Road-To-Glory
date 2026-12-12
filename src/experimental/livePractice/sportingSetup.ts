@@ -6,6 +6,7 @@ import { getPartnerGrowth } from '../../core/progression/partnerGrowth';
 import type { PrimaryAxes } from '../../core/types';
 import { canPlayChampion, prepareDeltaMatch, type DeltaArenaEvent, type DeltaState } from '../w19/deltaEngine';
 import { CONTEXTUAL_SCALE, contextualBuild } from './contextualV1';
+import { physicalBuildsV1 } from './physicalV1';
 import type { Build, Builds, Style, Styles } from './simulation';
 
 /**
@@ -16,7 +17,9 @@ import type { Build, Builds, Style, Styles } from './simulation';
  */
 export const SPORTING_SETUP_VERSION = 1 as const;
 
-export type ScaleId = 'raw-clamp' | 'field-relative' | 'field-steep' | 'rival-anchored' | 'pair-relative' | typeof CONTEXTUAL_SCALE;
+/** Wave IV.B: actor-local absolute physical projection (effective axes incl. equipment) executed under racket-coordination-v1. Disposable career only. */
+export const PHYSICAL_COORDINATION_SCALE = 'physical-coordination-v1' as const;
+export type ScaleId = 'raw-clamp' | 'field-relative' | 'field-steep' | 'rival-anchored' | 'pair-relative' | typeof CONTEXTUAL_SCALE | typeof PHYSICAL_COORDINATION_SCALE;
 /** The core Auto engine weights the hero 0.6 and the partner 0.4 in a pair's strength (practiceMatch heroShare). */
 export const HERO_SHARE = 0.6;
 /** Gap (career axis points) that maps to about 76% of the kernel range; larger is gentler. */
@@ -94,6 +97,7 @@ function pairRelative(hero: PrimaryAxes, partner: PrimaryAxes, rival: PrimaryAxe
 
 /** Kernel builds for the four athletes of a setup. */
 export function setupBuilds(setup: SportingSetup, scale: ScaleId = 'pair-relative', pointIndex = 0, lastSignature = -100): Builds {
+  if (scale === PHYSICAL_COORDINATION_SCALE) return physicalBuildsV1(setup);
   const [hero, partner, a, b] = setup.athletes.map(x => x.effective) as PrimaryAxes[];
   if (scale === 'pair-relative' || scale === CONTEXTUAL_SCALE) {
     const builds = pairRelative(hero!, partner!, a!, setup.chemistry);

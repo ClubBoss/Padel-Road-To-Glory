@@ -11,6 +11,7 @@ import { IdbAuthority } from './authority';
 import { CANDIDATE_DB } from './candidateSave';
 import { preparedLiveSetup } from './deltaAdapter';
 import { restoreCheckpoint } from './isolation';
+import { PHYSICAL_COORDINATION_SCALE } from '../livePractice/sportingSetup';
 import type { LiveMatchRecord, RecorderCheckpoint } from './record';
 import './disposableCareer.css';
 
@@ -26,6 +27,8 @@ export function DisposableCareer() {
   const [notice, setNotice] = useState<CandidateWrite | 'corrupt' | 'saved' | null>(null);
   const [confirmReset, setConfirmReset] = useState(false);
   const ru = new URLSearchParams(location.search).get('lang') === 'ru';
+  // Experimental, default-off: ?physical=1 plays and records the physical racket-coordination-v1 execution.
+  const physical = new URLSearchParams(location.search).get('physical') === '1';
   const t = (en: string, translated: string) => ru ? translated : en;
 
   async function refresh() {
@@ -93,9 +96,9 @@ export function DisposableCareer() {
   if (playing && court.current) {
     const current = court.current;
     return <LivePractice disposable={{
-      loaded: { setup: current.setup, builds: setupBuilds(current.setup), source: 'career',
+      loaded: { setup: current.setup, builds: setupBuilds(current.setup, physical ? PHYSICAL_COORDINATION_SCALE : undefined), source: 'career',
         equipment: mapNativeArchiveToEquipmentLoadout(current.snapshot.save.delta.draft?.archiveLoadout) },
-      checkpoint: current.snapshot.save.interrupted?.checkpoint, onAttempt: recordAttempt, notice: noticeText,
+      checkpoint: current.snapshot.save.interrupted?.checkpoint, physical, onAttempt: recordAttempt, notice: noticeText,
       onBack: () => { setPlaying(false); setBusy(true); void queue.current.then(refresh); },
     }} />;
   }
@@ -146,7 +149,7 @@ export function DisposableCareer() {
         <p>{draft.rivalName} · {planNames[draft.selected ?? draft.plan]}</p>
         {setup && !finished && <button type="button" onClick={() => {
           if (!snapshot) return;
-          if (pending && !restoreCheckpoint(pending, setup)) { setNotice('unavailable'); return; }
+          if (pending && !restoreCheckpoint(pending, setup, physical ? PHYSICAL_COORDINATION_SCALE : undefined)) { setNotice('unavailable'); return; }
           court.current = { snapshot, setup };
           setNotice(null);
           setPlaying(true);
