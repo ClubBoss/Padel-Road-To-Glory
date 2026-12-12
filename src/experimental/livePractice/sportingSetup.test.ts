@@ -30,14 +30,14 @@ describe('SportingSetup from real career state', () => {
   it('frozen early, intermediate and advanced setups keep their ordering and do not saturate on the relative scale', () => {
     for (const stage of STAGE_IDS) {
       const { setup, builds } = stageSetup(stage);
-      for (const id of ['alex', 'mateo', 'mia', 'leo'] as const) for (const v of [builds[id]!.power, builds[id]!.agility, builds[id]!.control]) { expect(v).toBeGreaterThan(0); expect(v).toBeLessThan(10); }
+      for (const id of ['alex', 'mateo', 'mia', 'leo'] as const) for (const v of [builds[id]!.power, builds[id]!.agility, builds[id]!.control]) { expect(v).toBeGreaterThan(-2.5); expect(v).toBeLessThan(12.5); }
       expect(setup.athletes[0].effective.power).toBeGreaterThanOrEqual(setup.athletes[0].permanent.power);
     }
     const early = stageSetup('early').setup.athletes[0].effective, advanced = stageSetup('advanced').setup.athletes[0].effective;
     expect(advanced.control).toBeGreaterThan(early.control);
     // The naive clamp erases the advanced difference entirely; the relative scale keeps the hero above the rival.
     const adv = stageSetup('advanced').setup;
-    const raw = setupBuilds(adv, 'raw-clamp'), rel = setupBuilds(adv, 'field-relative');
+    const raw = setupBuilds(adv, 'raw-clamp'), rel = setupBuilds(adv);
     expect(raw.alex!.control).toBe(raw.mia!.control);
     expect(rel.alex!.control).toBeGreaterThan(rel.mia!.control + 2);
   });

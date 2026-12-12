@@ -1,0 +1,31 @@
+style-diagnosis sets=50 seeds=1..50; rows = Net Pressure (near) vs Patient Defense (far) and vs Balanced
+as shipped (risk 0.9 / 1.0 / 1.3)
+  NP vs PD: set win 100%  point share 75.9%  winners 20% errors 80%  hits/pt 22.8
+  NP vs Bal: set win 100%  point share 67.7%  winners 25% errors 75%  hits/pt 27.2
+  Bal vs PD: set win 86%  point share 57.3%  winners 11% errors 89%  hits/pt 19.0
+equal risk (all 1.0)
+  NP vs PD: set win 100%  point share 75.2%  winners 20% errors 80%  hits/pt 23.1
+  NP vs Bal: set win 100%  point share 67.7%  winners 25% errors 75%  hits/pt 27.2
+  Bal vs PD: set win 70%  point share 53.5%  winners 12% errors 88%  hits/pt 18.5
+aggression costs accuracy (attacking 1.15, defensive 0.9)
+  NP vs PD: set win 100%  point share 71.4%  winners 22% errors 78%  hits/pt 24.2
+  NP vs Bal: set win 100%  point share 70.2%  winners 21% errors 79%  hits/pt 25.2
+  Bal vs PD: set win 86%  point share 57.3%  winners 11% errors 89%  hits/pt 19.0
+equal position (attacking rest as balanced)
+  NP vs PD: set win 100%  point share 67.5%  winners 19% errors 81%  hits/pt 21.5
+  NP vs Bal: set win 92%  point share 58.7%  winners 29% errors 71%  hits/pt 28.3
+  Bal vs PD: set win 86%  point share 57.3%  winners 11% errors 89%  hits/pt 19.0
+equal risk and position
+  NP vs PD: set win 100%  point share 69.0%  winners 19% errors 81%  hits/pt 22.1
+  NP vs Bal: set win 92%  point share 58.7%  winners 29% errors 71%  hits/pt 28.3
+  Bal vs PD: set win 70%  point share 53.5%  winners 12% errors 88%  hits/pt 18.5
+
+## Position probe (scripts/style-position-probe.ts, 40 sets, matched seeds, current kernel)
+PD variant                         Net Pressure vs PD (set win, point share)   Balanced vs PD
+shipped (restLow 5.2)              100%, 75%                                   88%
+risk 0.7                           100%, 72%                                   75%
+adapt 1.0 / 1.5 (steps in when rivals are pushed back)   100%, 71%             90% / 88%
+restLow 4.0, restHigh 5.6          65%, 53%                                    33%
+restLow 4.0 + attackDepth 5.4      65%, 53%                                    33%
+PD = Balanced                      100%, 67%                                   60%
+Reading: resting depth (net occupancy) decides the matchup; accuracy (risk) and depth adaptation barely move it. See docs/live-practice-masterclass-v.md.

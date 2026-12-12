@@ -25,7 +25,7 @@ Kernel `Build` is 1-10 with 5 neutral. Career effective axes reach about 21 for 
 | advanced (18.1/19.1/21.4 vs 14/14/13) | 98% | 37% | 53% | 58% | 52% |
 
 Raw clamp saturates 10 of 12 axes from the intermediate stage and is non-monotonic (advanced 37% below early). The relative mappings keep ordering
-without resets or tier boundaries. Shipped default: `field-relative` (tanh of the gap to the four-athlete field mean, gain 1/6).
+without resets or tier boundaries. Superseded by the Masterclass V convergence update: default is `pair-relative` (see `docs/live-practice-masterclass-v.md`): early 62%, intermediate 0%, advanced 68% against Auto 63/15/98.
 Honest limit: even the steep mapping cannot reproduce a 98% advanced advantage. The kernel's attribute effects are small by design (single axis at 10 is worth about 5-6 points),
 so the live set under-expresses late-career strength. That is an integration decision (kernel gain), not something tuned here to match Auto.
 

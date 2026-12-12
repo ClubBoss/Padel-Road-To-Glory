@@ -44,3 +44,24 @@ adoption is on hold until the art thread's reconciled table is confirmed and run
 4. Rally length and Agility expression; Auto rarely takes the net.
 5. Control `high` outlier is a fixed-geometry cliff (validation thread: with 1 m start jitter all builds sit at 45-47%); serve-started sets vary the first contact, and set results show no outlier.
 6. Real-device touch, audio, haptics unverified; grip sockets pending the reconciled table.
+
+## Convergence update (Strategic Manager priorities)
+1. **Career-strength expression.** The kernel axis range now extends to -2.5..12.5 for career-derived builds (practice presets stay 1-10), and a `pair-relative` mapping is the default: both partners share the pair's
+   edge over the rivals (hero weighted 0.6 like the core engine) and keep half of their own deviation. Calibration (50 sets per cell, `docs/game-feel/setup-calibration.txt`):
+   early 62% (Auto 63%), intermediate 0% (Auto 15%), advanced 68% (Auto 98%). Ordering matches the Auto engine and the advanced edge is now clearly expressed (was 53-58%), without targeting 98%.
+   Honest limits: the intermediate disadvantage is harsher than Auto (Auto clamps point odds to 0.18-0.82), the kernel ignores skill levels the Auto engine adds, and the earlier field-relative mapping made the partner a target and lost.
+2. **Net Pressure dominance diagnosed.** Resting depth (net occupancy) decides it: Patient Defense at 4.0 m instead of 5.2 m turns 100% into 65%; accuracy (`risk`) and depth adaptation barely matter
+   (`docs/game-feel/style-diagnosis.txt`). The old `risk` values were also inverted (defensive 1.3 meant a *less* accurate defender); they are now 1.0/1.0/0.9. After the pace tradeoff below, Net Pressure beats Balanced and Patient Defense in nearly every set (100%/100% in 60 sets).
+   The kernel has no way for the deep side to win the net back (no lob-to-transition), which is what Patient Defense needs as its real identity. Not tuned: this is a design decision, not a parameter.
+3. **High-ball families.** `smash` needs a ball at least 2.0 m struck from within 5.8 m of the net; everything else high is a controlled `bandeja` (deep corners only, arc at least 0.8, capped at 22 m/s). Smash is capped at 34 m/s (measured band). Terminal events now carry the real family.
+4. **Pace and stretch versus execution.** Shots needing more than 18 m/s widen their scatter (Power softens it) and can lose their net margin (stretch, pace; Control helps), so pace can net the ball. Auto accounts for the widened scatter when aiming near the glass.
+   Effect on the mirror: net errors 0% to about 21%, winners 38% to about 24%, median rally 16 to 23 shots (longer, a regression for watchability).
+5. **Lob, glass, anticipation, agility.** Lobs are chosen against net-crowding rivals for balls under 1.5 m (was 1.3). No other change this round: glass recovery is rare as a winner and Agility is still weakly expressed.
+
+## Event contract for objectives (stable, v1)
+- `stroke` events: `actor`, `action` (real family: forehand, backhand, volley_fh/bh, lob, bandeja, smash, glass_recover_fh/bh), `offGlass`, `speed`, `stretch`, `incoming`.
+- `point` event: `winner`, `reason`, `terminal` = `{kind: winner | unforced_error | forced_error | service_fault, actor, team, action}`. Unforced means stretch < 0.7 of reach and incoming ball < 20 m/s.
+- `serve` event: `actor`, `attempt`, `deuce`, contact position and speed.
+- `readLiveObjectives(points, pair)` (`liveObjectives.ts`, version `live-event-objective-v1`) counts glass, overhead (smash only; **vibora is not played so it can never qualify**) and precision points once each, both partners, plus unforced errors. It never reads causalExchange.
+- Measured on 80 sets (`docs/game-feel/live-objective-reader.txt`): in won sets the glass threshold (3) is met in 40 of 40, precision (4 with at most 2 unforced) in 40 of 40, overhead (3) in 4 of 40.
+  Thresholds therefore do not discriminate for glass and precision and are rarely reachable for overhead; unforced errors are rare by definition (about 0.35 per won set). Overhead is available only as smash-only. Thresholds are the Manager's to set from this evidence.

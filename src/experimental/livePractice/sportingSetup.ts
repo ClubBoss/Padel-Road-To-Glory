@@ -15,7 +15,11 @@ import type { Build, Builds, Style, Styles } from './simulation';
  */
 export const SPORTING_SETUP_VERSION = 1 as const;
 
-export type ScaleId = 'raw-clamp' | 'field-relative' | 'field-steep' | 'rival-anchored';
+export type ScaleId = 'raw-clamp' | 'field-relative' | 'field-steep' | 'rival-anchored' | 'pair-relative';
+/** The core Auto engine weights the hero 0.6 and the partner 0.4 in a pair's strength (practiceMatch heroShare). */
+export const HERO_SHARE = 0.6;
+/** Gap (career axis points) that maps to about 76% of the kernel range; larger is gentler. */
+export const PAIR_GAIN = 10;
 export interface SetupAthlete {
   readonly id: 'hero' | 'partner' | 'rival_a' | 'rival_b';
   readonly name: string;
@@ -67,14 +71,30 @@ export function toBuild(effective: PrimaryAxes, field: PrimaryAxes[], rivals: Pr
   for (const axis of AXES) {
     const v = effective[axis];
     out[axis] = scale === 'raw-clamp' ? clamp(Math.round(v), 1, 10)
-      : 5 + 4.5 * Math.tanh((v - mean((scale === 'rival-anchored' ? rivals : field).map(a => a[axis]))) / (scale === 'field-steep' ? 2.5 : 6));
+      : 5 + 7.5 * Math.tanh((v - mean((scale === 'rival-anchored' ? rivals : field).map(a => a[axis]))) / (scale === 'field-steep' ? 2.5 : 6));
   }
   return { ...out, ...(sync === undefined ? {} : { sync }) };
 }
 
+/**
+ * pair-relative: both partners share the pair's edge over the rival pair (hero-weighted like the core engine), and each keeps half
+ * of their own deviation from their pair's strength. A strong hero carries a modest partner instead of the rivals simply targeting the weaker athlete.
+ */
+function pairRelative(hero: PrimaryAxes, partner: PrimaryAxes, rival: PrimaryAxes, chemistry: number): Builds {
+  const strength = (axis: typeof AXES[number]) => HERO_SHARE * hero[axis] + (1 - HERO_SHARE) * partner[axis];
+  const one = (own: PrimaryAxes, ownTeam: (a: typeof AXES[number]) => number, oppTeam: (a: typeof AXES[number]) => number, sync?: number): Build => {
+    const out = { power: 5, agility: 5, control: 5 } as Record<typeof AXES[number], number>;
+    for (const axis of AXES) out[axis] = 5 + 7.5 * Math.tanh(((ownTeam(axis) - oppTeam(axis)) + 0.5 * (own[axis] - ownTeam(axis))) / PAIR_GAIN);
+    return { ...out, ...(sync === undefined ? {} : { sync }) };
+  };
+  const mine = strength, theirs = (axis: typeof AXES[number]) => rival[axis];
+  return { alex: one(hero, mine, theirs), mateo: one(partner, mine, theirs, chemistry), mia: one(rival, theirs, mine), leo: one(rival, theirs, mine) };
+}
+
 /** Kernel builds for the four athletes of a setup. */
-export function setupBuilds(setup: SportingSetup, scale: ScaleId = 'field-relative'): Builds {
+export function setupBuilds(setup: SportingSetup, scale: ScaleId = 'pair-relative'): Builds {
   const [hero, partner, a, b] = setup.athletes.map(x => x.effective) as PrimaryAxes[];
+  if (scale === 'pair-relative') return pairRelative(hero!, partner!, a!, setup.chemistry);
   const field = [hero!, partner!, a!, b!];
   const rivals = [a!, b!];
   return {
