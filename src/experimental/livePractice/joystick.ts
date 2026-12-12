@@ -1,4 +1,4 @@
-import type { Direction } from './simulation';
+import type { Direction, RacketInput } from './simulation';
 
 const DEAD_ZONE = 8;
 const MAX_THROW = 48;
@@ -7,12 +7,14 @@ const MAX_THROW = 48;
 export class CourtJoystick {
   private intent: Direction | null = null;
   private sampledManual = false;
+  private pendingSwing: Direction | null | undefined;
   private releasePending = false;
   private pointer: { id: number; began: number; x: number; y: number; dragged: boolean } | null = null;
   private readonly listeners = new AbortController();
 
   constructor(private readonly court: HTMLElement, private readonly stick: HTMLElement, private readonly enabled: () => boolean,
-    private readonly zone: (fractionX: number) => boolean = () => true) {
+    private readonly zone: (fractionX: number) => boolean = () => true,
+    private readonly racket = false) {
     const options = { signal: this.listeners.signal };
     court.addEventListener('pointerdown', this.down, options);
     court.addEventListener('pointermove', this.move, options);
@@ -53,8 +55,22 @@ export class CourtJoystick {
   private end = (event: PointerEvent) => {
     if (this.pointer?.id !== event.pointerId || event.timeStamp < this.pointer.began) return;
     if (event.type === 'lostpointercapture' && this.court.hasPointerCapture(event.pointerId)) return;
+    const pointer = this.pointer;
+    const direction = this.intent;
     this.release();
+    // Only a normal pointer-up commits a shot. Lost capture and cancellation never do.
+    if (this.racket && event.type === 'pointerup') {
+      if (!pointer.dragged) this.pendingSwing = null;
+      else if (direction && Math.hypot(direction.x, direction.z) > 0) this.pendingSwing = direction;
+    }
   };
+
+  sampleRacket(): RacketInput {
+    const swing = this.pendingSwing;
+    this.pendingSwing = undefined;
+    return { held: this.pointer !== null,
+      ...(swing === undefined ? {} : { swing: swing && { x: swing.x, y: swing.z } }) };
+  }
 
   sample(): Direction | null {
     const intent = this.releasePending ? null : this.intent;
@@ -66,6 +82,7 @@ export class CourtJoystick {
   release(): void {
     const pointer = this.pointer;
     this.pointer = null;
+    this.pendingSwing = undefined;
     this.intent = null;
     this.releasePending ||= this.sampledManual;
     if (pointer && this.court.hasPointerCapture(pointer.id)) this.court.releasePointerCapture(pointer.id);

@@ -147,7 +147,7 @@ export class LiveMatchRecorder {
     if (!point.result) throw new Error('point not finished');
     if (this.finished) throw new Error('set already finished');
     const n = this.next();
-    const foreign = point.scenario !== 'serve' || point.seed !== n.seed || point.receiver !== n.receiver
+    const foreign = Boolean(point.racketVersion) || point.scenario !== 'serve' || point.seed !== n.seed || point.receiver !== n.receiver
       || canonicalJson(point.styles) !== canonicalJson(n.styles) || canonicalJson(point.builds) !== canonicalJson(n.builds)
       || !point.serve || point.serve.server !== n.spec.server || point.serve.attempt !== n.spec.attempt || point.serve.deuce !== n.spec.deuce;
     if (foreign) throw new Error('point was not created by this recorder');
@@ -214,6 +214,7 @@ export function attemptsWithinBudget(attempts: readonly unknown[]): boolean {
   for (const a of attempts) {
     const x = a as Partial<AttemptRecord>;
     if (!isObj(a) || !Array.isArray(x.inputs) || !Number.isInteger(x.ticks) || x.ticks! < 1 || x.ticks! > LIMITS.maxTicksPerAttempt || x.inputs.length > LIMITS.maxInputsPerAttempt) return false;
+    if (x.inputs.some(input => isObj(input) && 'racket' in input)) return false;
     inputs += x.inputs.length;
     ticks += x.ticks!;
     if (inputs > LIMITS.maxInputsTotal || ticks > LIMITS.maxTicksTotal) return false;

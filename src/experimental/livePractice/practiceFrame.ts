@@ -4,7 +4,7 @@ import type { MatchRenderFrame } from '../integratedMatch/PadelMatchRenderer';
 import { resolveIdentityActionBank, type PadelSpritePack } from '../integratedMatch/spriteAtlas';
 import { advanceBall } from './ball';
 import type { Locomotion } from './locomotion';
-import { type Athlete, type PracticePoint, type PracticeEvent, STEP } from './simulation';
+import { type Athlete, type PracticePoint, type PracticeEvent, reachOf, STEP } from './simulation';
 
 export type ContactEvent = Extract<PracticeEvent, { kind: 'surface' }>;
 
@@ -56,6 +56,7 @@ export function predictStrike(point: PracticePoint, actor: Athlete, serving: boo
   } else {
     for (let i = 0; i < ticksToImpact; i += 1) if (advanceBall(probe, STEP)) return undefined;
   }
+  if (stroke.explicit && (Math.hypot(probe.x - actor.x, probe.z - actor.z) > reachOf(actor) + Math.hypot(actor.vx, actor.vz) * ticksToImpact * STEP || probe.hitter === actor.team)) return undefined;
   return { x: probe.x, y: probe.y, z: probe.z, ticksToImpact, madeContact: false };
 }
 
