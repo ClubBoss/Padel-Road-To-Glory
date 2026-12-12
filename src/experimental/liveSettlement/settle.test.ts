@@ -75,7 +75,7 @@ describe('settlement exactly-once', () => {
   });
 
   it('works when Web Locks is unavailable', async () => {
-    expect(webLocksOrNone(undefined).kind).toBe('none');
+    expect(webLocksOrNone(null).kind).toBe('none');
     expect(webLocksOrNone({}).kind).toBe('none');
     expect(webLocksOrNone({ locks: { request: async (_n, cb) => cb() } }).kind).toBe('web-locks');
   });

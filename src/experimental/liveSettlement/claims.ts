@@ -123,7 +123,9 @@ export class IdbClaims implements ClaimBackend {
 
 /** Optional serialiser. Falls back to a pass-through when Web Locks is missing; callers must not rely on it. */
 export interface LockProvider { run<T>(name: string, fn: () => Promise<T>): Promise<T>; readonly kind: 'web-locks' | 'none' }
-export function webLocksOrNone(nav: { locks?: { request: (name: string, cb: () => Promise<unknown>) => Promise<unknown> } } | undefined = typeof navigator === 'undefined' ? undefined : navigator as never): LockProvider {
+type NavLike = { locks?: { request: (name: string, cb: () => Promise<unknown>) => Promise<unknown> } };
+/** Pass `null` to force the no-locks path (explicit `undefined` would select the default navigator). */
+export function webLocksOrNone(nav: NavLike | null = typeof navigator === 'undefined' ? null : navigator as unknown as NavLike): LockProvider {
   const locks = nav?.locks;
   if (!locks || typeof locks.request !== 'function') return { kind: 'none', run: (_n, fn) => fn() };
   return { kind: 'web-locks', run: <T,>(name: string, fn: () => Promise<T>) => locks.request('padel-live-settle:' + name, fn) as Promise<T> };
