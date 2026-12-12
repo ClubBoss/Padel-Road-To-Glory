@@ -10,10 +10,10 @@ const HOUSING_TITLES = {
 // Calibrated per housing plate so Alex's feet lock onto the floor/rug plane with natural
 // human-to-furniture scale (waist ~ desk height, head ~ window sill / mid-shelf).
 const ROOM_ANCHORS = [
-  { athlete: { left: 48, bottom: 25, height: 34 }, wardrobe: { left: 37, top: 24 }, train: { left: 73, top: 53 } },
-  { athlete: { left: 49, bottom: 25, height: 34 }, wardrobe: { left: 37, top: 24 }, train: { left: 73, top: 53 } },
-  { athlete: { left: 55, bottom: 24, height: 34 }, wardrobe: { left: 39, top: 30 }, train: { left: 70, top: 50 } },
-  { athlete: { left: 51, bottom: 25, height: 34 }, wardrobe: { left: 40, top: 28 }, train: { left: 75, top: 52 } },
+  { athlete: { left: 48, bottom: 25, height: 31.5 }, wardrobe: { left: 36, top: 22 }, train: { left: 77, top: 52 } },
+  { athlete: { left: 49, bottom: 25, height: 31.5 }, wardrobe: { left: 36, top: 22 }, train: { left: 77, top: 52 } },
+  { athlete: { left: 55, bottom: 24, height: 31.5 }, wardrobe: { left: 39, top: 29 }, train: { left: 73, top: 50 } },
+  { athlete: { left: 51, bottom: 25, height: 31.5 }, wardrobe: { left: 40, top: 27 }, train: { left: 76, top: 52 } },
 ] as const;
 
 export function WaveXLivingRoom({

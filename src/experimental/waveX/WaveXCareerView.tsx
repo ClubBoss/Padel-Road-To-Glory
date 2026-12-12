@@ -9,6 +9,7 @@ import {
   buyArchiveCase,
   equipArchiveModel,
 } from '../bplus/archive';
+import { startHomeProgram } from '../v10c/development';
 import {
   canPlayChampion,
   deltaFrontier,
@@ -180,7 +181,7 @@ export function WaveXCareerView({
             disabled={disabled}
             onEquip={(id: ModelId) => void onDevelop(s => s.archive ? equipArchiveModel(s, id, s.archive.revision) : s)}
             onBuyCase={() => void onDevelop(s => s.archive ? buyArchiveCase(s, archiveTier(s.cleared), { kind: 'sport' }, s.archive.revision) : s)}
-            onTrainAxis={(axis: PrimaryAxisId) => void onDevelop(s => startDeltaTraining(s, axis))}
+            onTrainAxis={(axis: PrimaryAxisId) => void onDevelop(s => (s.development ? startHomeProgram(s, axis) : startDeltaTraining(s, axis)))}
             onImproveAxis={(axis: PrimaryAxisId) => void onDevelop(s => improveDeltaAxis(s, axis))}
           />
         )}
