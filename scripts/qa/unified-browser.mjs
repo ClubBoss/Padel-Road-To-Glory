@@ -259,7 +259,7 @@ try {
     await page.context().addInitScript(() => {
       if (!location.pathname.startsWith('/practice/live')) return;
       let tick = performance.now();
-      window.requestAnimationFrame = cb => setTimeout(() => cb(tick += window.__qaFastFrames ? 96 : 16), window.__qaFastFrames ? 0 : 16);
+      window.requestAnimationFrame = cb => setTimeout(() => cb(tick += window.__qaFastFrames ? 96 : 0), window.__qaFastFrames ? 0 : 16);
       window.cancelAnimationFrame = clearTimeout;
     });
     await page.getByTestId('slice-nav-court').click();
@@ -271,8 +271,8 @@ try {
     const bounds = await court.boundingBox();
     await page.mouse.move(bounds.x + bounds.width * .27, bounds.y + bounds.height * .65);
     await page.mouse.down();
-    await page.mouse.move(bounds.x + bounds.width * .37, bounds.y + bounds.height * .68, { steps: 5 });
     await page.locator('.live-practice-stick:not([hidden])').first().waitFor();
+    await page.mouse.move(bounds.x + bounds.width * .37, bounds.y + bounds.height * .68, { steps: 5 });
     await page.mouse.up();
     await page.locator('.live-practice-stick:not([hidden])').first().waitFor({ state: 'hidden' });
     await page.evaluate(() => { window.__qaFastFrames = true; });

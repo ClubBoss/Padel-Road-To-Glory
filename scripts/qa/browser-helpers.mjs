@@ -25,7 +25,7 @@ export async function serve(dist,{cache='none'}={}){
 // Phone-like presets. 'phone4g' is a modelled condition, not a device measurement.
 export const NET={phone4g:{offline:false,latency:150,downloadThroughput:9e6/8,uploadThroughput:3e6/8}}; // 9/3 Mbit/s, 150 ms RTT
 export async function newPage(browser,{width=393,height=852,dpr=3,locale='en-US',reducedMotion='no-preference',storageState,recordVideo}={}){
-  const ctx=await browser.newContext({viewport:{width,height},deviceScaleFactor:dpr,isMobile:browser.browserType().name() !== 'firefox',hasTouch:true,locale,reducedMotion,storageState,recordVideo});
+  const ctx=await browser.newContext({viewport:{width,height},deviceScaleFactor:dpr,isMobile:browser.browserType().name() !== 'firefox',hasTouch:browser.browserType().name() !== 'firefox',locale,reducedMotion,storageState,recordVideo});
   await ctx.addInitScript(()=>{ // count canvas backing memory created by the page
     const c0=document.createElement.bind(document);window.__canvas=[];
     document.createElement=function(t,o){const el=c0(t,o);if(String(t).toLowerCase()==='canvas')window.__canvas.push(new WeakRef(el));return el;};

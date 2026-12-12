@@ -315,8 +315,8 @@ try {
   const root = await browser.newPage();
   try {
     await root.goto(new URL('/', base).href);
-    await root.waitForURL('**/?sportfirst=bplus-sport-hybrid-art');
-    await root.getByRole('heading', { name: 'Padel: Road to Glory' }).waitFor({ timeout: 90000 });
+    await root.waitForURL(url => url.pathname === '/' && url.searchParams.get('sportfirst') === 'bplus-sport-hybrid-art' && url.searchParams.get('premium') === '1');
+    await root.getByTestId('premium-header').waitFor({ timeout: 90000 });
     assert.equal(await root.locator('.live-practice').count(), 0);
     await root.getByTestId('v10e-home-play').click();
     await root.locator('[data-testid=integrated-match-stage][data-integrated-framing=Cplus][data-pack-ready=true]').waitFor({ timeout: 90000 });
