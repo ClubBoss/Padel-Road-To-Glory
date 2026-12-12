@@ -1,76 +1,40 @@
-import type { PracticeEvent } from '../livePractice/simulation';
 import type { Team } from '../livePractice/ball';
+import { LIVE_OBJECTIVE_VERSION as READER_VERSION, type LiveObjectiveCounts } from '../livePractice/liveObjectives';
 
 /**
- * Live-event cup objective reader (version 1). It reads only what the live kernel actually records: stroke, surface and
- * point events. It never reads or fabricates `causalExchange`, and legacy objective versions 1-3 are untouched.
+ * Cup objective adapter. The READER is owned by PR79 (`livePractice/liveObjectives.ts`, `readLiveObjectives`); this module
+ * owns only the cup policy on top of its counts: thresholds, the set-win requirement and availability. There is exactly
+ * one place that reads kernel events. Legacy objective versions 1-3 and `causalExchange` are untouched and never used.
  *
- * A required classification the kernel cannot make reliably makes the objective UNAVAILABLE for rewarded live play.
- * It never returns zero and never grants arbitrary credit. Thresholds are the existing experimental ones.
+ * Thresholds are the existing experimental ones (3, 3, 4 with at most 2 unforced errors) and stay unvalidated.
  */
-export const LIVE_OBJECTIVE_VERSION = 1 as const;
 export type LiveCup = 'glass' | 'overhead' | 'precision';
 export const LIVE_TARGET: Record<LiveCup, number> = { glass: 3, overhead: 3, precision: 4 };
 export const PRECISION_ERROR_LIMIT = 2;
 
-export interface LiveCapability { readonly available: boolean; readonly reason?: string }
-/** What the current kernel (rules version 1, PR79 9b57594) can reliably distinguish. Flip only with evidence. */
-export const LIVE_CAPABILITIES: Readonly<Record<LiveCup, LiveCapability>> = {
-  glass: { available: true },
-  overhead: { available: false, reason: 'kernel_has_no_terminal_smash_or_vibora_stroke: high balls are all "bandeja"' },
-  precision: { available: false, reason: 'kernel_cannot_distinguish_qualifying_bandeja_or_unforced_errors' },
-};
-
-/** Per scored point. A field is `undefined` when the kernel cannot classify it. */
-export interface PointFacts {
-  readonly winner: Team;
-  readonly glassRecovery: boolean;
-  readonly terminalOverhead?: boolean;
-  readonly lobOrBandeja?: boolean;
-  readonly unforcedError?: boolean;
-}
-
-const NEAR = new Set(['alex', 'mateo']);
-const isGlassRecovery = (a: string) => a === 'glass_recover_fh' || a === 'glass_recover_bh';
-
 /**
- * Facts for one scored point from the kernel's own events. A glass recovery counts only when it is a legal contact by
- * either partner of the player's pair AND the rally was not lost directly by that stroke (the next stroke is the
- * opponents', or the player's pair won the point). Auto and manual authority events are ignored: identical eligibility.
+ * Rewarded availability is a POLICY input, not something this adapter decides. The kernel plays `smash` but no `vibora`, so
+ * Overhead can only ever be a smash-only objective. Until the owner accepts smash-only, it is reported as available only
+ * with `support: 'smash-only'` and rewarded play must gate on `overheadSmashOnlyAccepted`.
  */
-export function pointFacts(events: readonly PracticeEvent[]): PointFacts | undefined {
-  const point = events.find(e => e.kind === 'point');
-  if (!point || point.kind !== 'point') return undefined;
-  const strokes = events.filter(e => e.kind === 'stroke');
-  let glassRecovery = false;
-  strokes.forEach((s, i) => {
-    if (s.kind !== 'stroke' || !NEAR.has(s.actor) || !isGlassRecovery(s.action) || !s.offGlass) return;
-    const next = strokes[i + 1];
-    const rallyContinued = next ? next.kind === 'stroke' && !NEAR.has(next.actor) : point.winner === 'near';
-    if (rallyContinued) glassRecovery = true;
-  });
-  return { winner: point.winner, glassRecovery };
-}
+export interface LivePolicy { readonly overheadSmashOnlyAccepted: boolean }
+export const DEFAULT_POLICY: LivePolicy = { overheadSmashOnlyAccepted: false };
 
 export type LiveObjectiveResult =
-  | { readonly version: typeof LIVE_OBJECTIVE_VERSION; readonly cup: LiveCup; readonly status: 'available'; readonly value: number; readonly target: number; readonly errors?: number; readonly errorLimit?: number; readonly achieved: boolean }
-  | { readonly version: typeof LIVE_OBJECTIVE_VERSION; readonly cup: LiveCup; readonly status: 'unavailable'; readonly reason: string };
+  | { readonly readerVersion: typeof READER_VERSION; readonly cup: LiveCup; readonly status: 'available'; readonly value: number; readonly target: number;
+      readonly errors?: number; readonly errorLimit?: number; readonly support?: 'smash-only'; readonly achieved: boolean }
+  | { readonly readerVersion: typeof READER_VERSION; readonly cup: LiveCup; readonly status: 'unavailable'; readonly reason: string };
 
-/** Each qualifying point is counted once; both partners count; the set must be won by the player's pair. */
-export function liveCupObjective(cup: LiveCup, points: readonly PointFacts[], setWinner: Team,
-  capabilities: Readonly<Record<LiveCup, LiveCapability>> = LIVE_CAPABILITIES): LiveObjectiveResult {
-  const cap = capabilities[cup];
-  if (!cap.available) return { version: LIVE_OBJECTIVE_VERSION, cup, status: 'unavailable', reason: cap.reason ?? 'unsupported' };
-  const own = points.filter(p => p.winner === 'near');
-  const need = cup === 'glass' ? 'glassRecovery' : cup === 'overhead' ? 'terminalOverhead' : 'lobOrBandeja';
-  const unclassified = (cup === 'glass' ? [] : points).some(p => p[need] === undefined || (cup === 'precision' && p.unforcedError === undefined));
-  if (unclassified) return { version: LIVE_OBJECTIVE_VERSION, cup, status: 'unavailable', reason: 'unclassified_point' };
-  const value = own.filter(p => p[need] === true).length;
-  const target = LIVE_TARGET[cup];
-  if (cup === 'precision') {
-    const errors = points.filter(p => p.winner === 'far' && p.unforcedError === true).length;
-    return { version: LIVE_OBJECTIVE_VERSION, cup, status: 'available', value, target, errors, errorLimit: PRECISION_ERROR_LIMIT,
-      achieved: setWinner === 'near' && value >= target && errors <= PRECISION_ERROR_LIMIT };
+/** Each qualifying point is counted once (the reader counts per point); both partners count; the set must be won by the near pair. */
+export function liveCupObjective(cup: LiveCup, counts: LiveObjectiveCounts, setWinner: Team, policy: LivePolicy = DEFAULT_POLICY): LiveObjectiveResult {
+  const unavailable = (reason: string): LiveObjectiveResult => ({ readerVersion: counts.version, cup, status: 'unavailable', reason });
+  if (counts.version !== READER_VERSION) return unavailable('unknown_reader_version');
+  const won = setWinner === 'near';
+  if (cup === 'glass') return { readerVersion: counts.version, cup, status: 'available', value: counts.glass, target: LIVE_TARGET.glass, achieved: won && counts.glass >= LIVE_TARGET.glass };
+  if (cup === 'overhead') {
+    if (!policy.overheadSmashOnlyAccepted) return unavailable('smash_only_not_accepted: kernel has no vibora stroke');
+    return { readerVersion: counts.version, cup, status: 'available', value: counts.overhead, target: LIVE_TARGET.overhead, support: counts.overheadSupport, achieved: won && counts.overhead >= LIVE_TARGET.overhead };
   }
-  return { version: LIVE_OBJECTIVE_VERSION, cup, status: 'available', value, target, achieved: setWinner === 'near' && value >= target };
+  return { readerVersion: counts.version, cup, status: 'available', value: counts.precision, target: LIVE_TARGET.precision, errors: counts.unforcedErrors, errorLimit: PRECISION_ERROR_LIMIT,
+    achieved: won && counts.precision >= LIVE_TARGET.precision && counts.unforcedErrors <= PRECISION_ERROR_LIMIT };
 }

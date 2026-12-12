@@ -5,7 +5,8 @@ import { LiveSet } from '../livePractice/liveSet';
 import { stageSetup, STAGE_IDS } from '../livePractice/careerSetup';
 import { digestOf } from './digest';
 import { playLiveSet } from './driver';
-import { LIVE_ENGINE, LiveMatchRecorder, checkRecordShape, rewardInput, verifyLiveRecord, type LiveMatchRecord } from './record';
+import { LIVE_ENGINE, LiveMatchRecorder, checkRecordShape, kernelFingerprint, registerKernel, rewardInput, verifyLiveRecord, type LiveMatchRecord } from './record';
+import { PracticePoint, replayPoint } from '../livePractice/simulation';
 
 const clone = <T,>(v: T): T => JSON.parse(JSON.stringify(v));
 /** Re-seal a tampered record so its digests are self-consistent: only replay can catch it. */
@@ -84,11 +85,44 @@ describe('live match record', () => {
     expect(verifyLiveRecord('x')).toMatchObject({ ok: false });
   });
 
+  it('refuses a point the recorder did not hand out (the UI cannot choose seeds, styles, builds or serve)', () => {
+    const setup = stageSetup('early').setup;
+    const rec = new LiveMatchRecorder(setup);
+    const n = rec.next();
+    const run = (p: PracticePoint) => { for (let t = 0; t < 6000 && !p.result; t += 1) p.step(null); return p; };
+    expect(() => rec.complete(run(new PracticePoint('serve', 16, n.styles, n.builds, 'near', n.spec)))).toThrow('not created by this recorder');
+    expect(() => rec.complete(run(new PracticePoint('serve', n.seed, { near: 'attacking', far: 'attacking' }, n.builds, 'near', n.spec)))).toThrow('not created');
+    expect(() => rec.complete(run(new PracticePoint('serve', n.seed, n.styles, { alex: { power: 10, agility: 10, control: 10 } }, 'near', n.spec)))).toThrow('not created');
+    expect(rec.attempts).toHaveLength(0);
+    expect(() => rec.complete(run(rec.newPoint()))).not.toThrow();
+    expect(rec.attempts).toHaveLength(1);
+  });
+
   it('derives seeds, so a record cannot be assembled from chosen seeds', () => {
     const rec = new LiveMatchRecorder(stageSetup('early').setup);
     const a = rec.next(), b = new LiveMatchRecorder(stageSetup('early').setup).next();
     expect(a.seed).toBe(b.seed);
     expect(a.seed).toBeGreaterThan(0);
+  });
+});
+
+describe('replay compatibility across kernel versions', () => {
+  const rec = playLiveSet(stageSetup('early').setup);
+  it('pins the kernel by behavioural fingerprint, stable within a run', () => {
+    expect(kernelFingerprint()).toBe(kernelFingerprint());
+    expect(rec.kernel).toBe(kernelFingerprint());
+  });
+  it('keeps (recoverable) a record minted under a different kernel instead of misjudging it', () => {
+    const old = { ...clone(rec), kernel: 'deadbeefdeadbe' };
+    expect(verifyLiveRecord(old)).toMatchObject({ ok: false, reason: 'kernel_mismatch', recoverable: true });
+  });
+  it('verifies an old-kernel record once its replayer is registered', () => {
+    const old = { ...clone(rec), kernel: 'oldkernel000001' };
+    registerKernel('oldkernel000001', replayPoint);
+    expect(verifyLiveRecord(old).ok).toBe(true);
+  });
+  it('a behaviour change that keeps RULES_VERSION would still be caught: tampered kernel field is not trusted', () => {
+    expect(verifyLiveRecord({ ...clone(rec), kernel: undefined })).toMatchObject({ ok: false, reason: 'kernel_mismatch' });
   });
 });
 

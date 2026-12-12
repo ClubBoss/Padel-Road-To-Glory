@@ -1,5 +1,5 @@
 import type { RecorderCheckpoint, LiveMatchRecord } from './record';
-import { LIMITS, LiveMatchRecorder, setupDigestOf } from './record';
+import { DEFAULT_SCALE, LIMITS, LiveMatchRecorder, setupDigestOf } from './record';
 import { PracticePoint } from '../livePractice/simulation';
 import type { ScaleId, SportingSetup } from '../livePractice/sportingSetup';
 import { liveSeed } from './digest';
@@ -31,7 +31,7 @@ export const clearCheckpoint = (kv: KV) => { try { kv.removeItem(KEYS.inProgress
  * Resume by replaying the completed serve attempts. The interrupted point itself is discarded and replayed fresh
  * (no penalty). Any mismatch (other setup, bad data, version change) discards the checkpoint instead of guessing.
  */
-export function resumeRecorder(kv: KV, setup: SportingSetup, scale: ScaleId = 'field-relative'): LiveMatchRecorder | null {
+export function resumeRecorder(kv: KV, setup: SportingSetup, scale: ScaleId = DEFAULT_SCALE): LiveMatchRecorder | null {
   const raw = safeGet(kv, KEYS.inProgress);
   if (!raw) return null;
   try {

@@ -11,7 +11,9 @@
  * Protocol (outbox style):  claim -> apply (idempotent, keyed by matchId) -> markApplied.
  * A crash between claim and markApplied leaves state 'claimed'; recovery takes a short lease so exactly one tab re-applies.
  */
-export type ClaimState = 'claimed' | 'recovering' | 'applied';
+export type ClaimState = 'claimed' | 'recovering' | 'applied' | 'superseded' | 'orphaned';
+/** Terminal states: 'applied' (career holds the receipt), 'superseded' (another writer consumed the slot), 'orphaned' (career identity gone or reset). */
+export type FinalState = 'applied' | 'superseded' | 'orphaned';
 export interface ClaimRow { slot: string; matchId: string; outcomeDigest: string; state: ClaimState; owner?: string; leaseAt?: number; at: number }
 export type ClaimResult =
   | { outcome: 'won'; row: ClaimRow }
@@ -19,44 +21,46 @@ export type ClaimResult =
   | { outcome: 'conflict'; row: ClaimRow };   // a DIFFERENT match owns the slot: this one lost
 
 export interface ClaimBackend {
-  claim(slot: string, matchId: string, outcomeDigest: string, at: number): Promise<ClaimResult>;
-  markApplied(slot: string, matchId: string): Promise<boolean>;
-  /** Take the right to re-apply an unfinished claim. At most one caller wins; stale leases may be retaken. */
-  takeRecovery(slot: string, owner: string, now: number, ttlMs: number): Promise<ClaimRow | undefined>;
+  /** The claim carries the claimer's lease: a fresh claim cannot be taken over by recovery until the lease is stale. */
+  claim(slot: string, matchId: string, outcomeDigest: string, at: number, owner: string): Promise<ClaimResult>;
+  finish(slot: string, matchId: string, state: FinalState): Promise<boolean>;
+  /** Take the right to (re)apply. Unfinished claims need a stale lease; `includeApplied` lets reconciliation reopen a claim whose receipt is missing. */
+  takeRecovery(slot: string, owner: string, now: number, ttlMs: number, includeApplied?: boolean): Promise<ClaimRow | undefined>;
   get(slot: string): Promise<ClaimRow | undefined>;
-  unfinished(): Promise<ClaimRow[]>;
+  list(): Promise<ClaimRow[]>;
 }
 
-function decide(existing: ClaimRow | undefined, slot: string, matchId: string, digest: string, at: number): { next?: ClaimRow; result: ClaimResult } {
-  if (!existing) { const row: ClaimRow = { slot, matchId, outcomeDigest: digest, state: 'claimed', at }; return { next: row, result: { outcome: 'won', row } }; }
+function decide(existing: ClaimRow | undefined, slot: string, matchId: string, digest: string, at: number, owner: string): { next?: ClaimRow; result: ClaimResult } {
+  if (!existing) { const row: ClaimRow = { slot, matchId, outcomeDigest: digest, state: 'claimed', owner, leaseAt: at, at }; return { next: row, result: { outcome: 'won', row } }; }
   return { result: { outcome: existing.matchId === matchId ? 'duplicate' : 'conflict', row: existing } };
 }
-function recover(row: ClaimRow | undefined, owner: string, now: number, ttlMs: number): ClaimRow | undefined {
-  if (!row || row.state === 'applied') return undefined;
-  if (row.state === 'recovering' && row.leaseAt !== undefined && now - row.leaseAt <= ttlMs) return undefined;
+function recover(row: ClaimRow | undefined, owner: string, now: number, ttlMs: number, includeApplied: boolean): ClaimRow | undefined {
+  if (!row || row.state === 'superseded' || row.state === 'orphaned') return undefined;
+  if (row.state === 'applied') return includeApplied ? { ...row, state: 'recovering', owner, leaseAt: now } : undefined;
+  if (row.leaseAt !== undefined && now - row.leaseAt <= ttlMs) return undefined;
   return { ...row, state: 'recovering', owner, leaseAt: now };
 }
 
 export class MemoryClaims implements ClaimBackend {
   private rows = new Map<string, ClaimRow>();
-  async claim(slot: string, matchId: string, digest: string, at: number): Promise<ClaimResult> {
-    const { next, result } = decide(this.rows.get(slot), slot, matchId, digest, at);
+  async claim(slot: string, matchId: string, digest: string, at: number, owner: string): Promise<ClaimResult> {
+    const { next, result } = decide(this.rows.get(slot), slot, matchId, digest, at, owner);
     if (next) this.rows.set(slot, next);
     return result;
   }
-  async markApplied(slot: string, matchId: string): Promise<boolean> {
+  async finish(slot: string, matchId: string, state: FinalState): Promise<boolean> {
     const row = this.rows.get(slot);
     if (!row || row.matchId !== matchId) return false;
-    this.rows.set(slot, { ...row, state: 'applied' });
+    this.rows.set(slot, { ...row, state });
     return true;
   }
-  async takeRecovery(slot: string, owner: string, now: number, ttlMs: number) {
-    const next = recover(this.rows.get(slot), owner, now, ttlMs);
+  async takeRecovery(slot: string, owner: string, now: number, ttlMs: number, includeApplied = false) {
+    const next = recover(this.rows.get(slot), owner, now, ttlMs, includeApplied);
     if (next) this.rows.set(slot, next);
     return next;
   }
   async get(slot: string) { return this.rows.get(slot); }
-  async unfinished() { return [...this.rows.values()].filter(r => r.state !== 'applied'); }
+  async list() { return [...this.rows.values()]; }
 }
 
 const STORE = 'claims';
@@ -83,29 +87,29 @@ export class IdbClaims implements ClaimBackend {
       body(tx.objectStore(STORE), v => { value = v; });
     });
   }
-  claim(slot: string, matchId: string, digest: string, at: number) {
+  claim(slot: string, matchId: string, digest: string, at: number, owner: string) {
     return this.txn<ClaimResult>((store, done) => {
       store.get(slot).onsuccess = ev => {
-        const { next, result } = decide((ev.target as IDBRequest<ClaimRow | undefined>).result, slot, matchId, digest, at);
+        const { next, result } = decide((ev.target as IDBRequest<ClaimRow | undefined>).result, slot, matchId, digest, at, owner);
         if (next) store.put(next);
         done(result);
       };
     });
   }
-  markApplied(slot: string, matchId: string) {
+  finish(slot: string, matchId: string, state: FinalState) {
     return this.txn<boolean>((store, done) => {
       store.get(slot).onsuccess = ev => {
         const row = (ev.target as IDBRequest<ClaimRow | undefined>).result;
         if (!row || row.matchId !== matchId) { done(false); return; }
-        store.put({ ...row, state: 'applied' });
+        store.put({ ...row, state });
         done(true);
       };
     });
   }
-  takeRecovery(slot: string, owner: string, now: number, ttlMs: number) {
+  takeRecovery(slot: string, owner: string, now: number, ttlMs: number, includeApplied = false) {
     return this.txn<ClaimRow | undefined>((store, done) => {
       store.get(slot).onsuccess = ev => {
-        const next = recover((ev.target as IDBRequest<ClaimRow | undefined>).result, owner, now, ttlMs);
+        const next = recover((ev.target as IDBRequest<ClaimRow | undefined>).result, owner, now, ttlMs, includeApplied);
         if (next) store.put(next);
         done(next);
       };
@@ -115,9 +119,9 @@ export class IdbClaims implements ClaimBackend {
     const db = await this.open();
     return new Promise<ClaimRow | undefined>((resolve, reject) => { const r = db.transaction(STORE).objectStore(STORE).get(slot); r.onsuccess = () => resolve(r.result); r.onerror = () => reject(r.error); });
   }
-  async unfinished() {
+  async list() {
     const db = await this.open();
-    return new Promise<ClaimRow[]>((resolve, reject) => { const r = db.transaction(STORE).objectStore(STORE).getAll(); r.onsuccess = () => resolve((r.result as ClaimRow[]).filter(x => x.state !== 'applied')); r.onerror = () => reject(r.error); });
+    return new Promise<ClaimRow[]>((resolve, reject) => { const r = db.transaction(STORE).objectStore(STORE).getAll(); r.onsuccess = () => resolve(r.result as ClaimRow[]); r.onerror = () => reject(r.error); });
   }
 }
 

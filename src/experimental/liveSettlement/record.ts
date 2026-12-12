@@ -1,10 +1,11 @@
-import { replayPoint, RULES_VERSION, type ServeSpec, type TickInput } from '../livePractice/simulation';
+import { PracticePoint, replayPoint, RULES_VERSION, type ServeSpec, type TickInput } from '../livePractice/simulation';
 import { LiveSet } from '../livePractice/liveSet';
 import type { Team } from '../livePractice/ball';
 import { setupBuilds, SPORTING_SETUP_VERSION, type ScaleId, type SportingSetup } from '../livePractice/sportingSetup';
 import type { MatchScoreState } from '../../core/match/contracts';
-import { digestOf, liveSeed } from './digest';
-import { pointFacts, type PointFacts } from './objectives';
+import { canonicalJson, digestOf, liveSeed } from './digest';
+import { readLiveObjectives, type LiveObjectiveCounts } from '../livePractice/liveObjectives';
+import type { LivePoint } from '../livePractice/liveObjectives';
 
 /**
  * Versioned live match record. It carries its own truthful engine identity and is NEVER a `PracticeMatch`:
@@ -14,6 +15,34 @@ import { pointFacts, type PointFacts } from './objectives';
 export const LIVE_RECORD_SCHEMA = 'padel.live-match' as const;
 export const LIVE_RECORD_VERSION = 1 as const;
 export const LIVE_ENGINE = 'live_kernel_v1' as const;
+
+/** The scale a record is minted with. Follows the kernel owner's default so recorder and UI cannot disagree. */
+export const DEFAULT_SCALE: ScaleId = 'pair-relative';
+
+/**
+ * Kernel identity. PR79 changed kernel behaviour after RULES_VERSION was already 1 (pair-relative builds, stroke families,
+ * pace/stretch), so a version number alone cannot tell whether an old record still replays. The fingerprint is computed from
+ * the running kernel itself (outcomes of a fixed battery of serve points), so any behavioural change changes it without
+ * anyone remembering to bump a constant. Outcome-level only, so it is the same on JSC and V8.
+ */
+let fingerprintCache: string | undefined;
+export function kernelFingerprint(): string {
+  if (fingerprintCache) return fingerprintCache;
+  const rows: unknown[] = [];
+  const builds = [{}, { alex: { power: 9, agility: 3, control: 6 }, mia: { power: 4, agility: 8, control: 7 } }, { alex: { power: 2, agility: 9, control: 9 }, leo: { power: 9, agility: 2, control: 2 } }];
+  for (let i = 0; i < 9; i += 1) {
+    const point = new PracticePoint('serve', 101 + i * 13, { near: i % 2 ? 'attacking' : 'balanced', far: i % 3 === 0 ? 'defensive' : 'balanced' }, builds[i % 3], 'near',
+      { server: (['alex', 'mateo', 'mia', 'leo'] as const)[i % 4]!, attempt: 1, deuce: i % 2 === 0 });
+    for (let t = 0; t < 4000 && !point.result; t += 1) point.step(null);
+    rows.push([point.result?.winner, point.result?.reason, point.tick, point.hits]);
+  }
+  return fingerprintCache = digestOf(rows);
+}
+type Replayer = typeof replayPoint;
+const KERNELS = new Map<string, Replayer>();
+/** Register a replayer for a past kernel fingerprint so records minted under it keep verifying after the kernel changes. */
+export function registerKernel(fingerprint: string, replay: Replayer): void { KERNELS.set(fingerprint, replay); }
+const replayerFor = (fingerprint: string): Replayer | undefined => KERNELS.get(fingerprint) ?? (fingerprint === kernelFingerprint() ? replayPoint : undefined);
 
 export const LIMITS = {
   /** A short set is at most ~25 scored points plus faults; the kernel test harness itself caps at 400 attempts. */
@@ -30,6 +59,8 @@ export interface LiveMatchRecord {
   readonly version: typeof LIVE_RECORD_VERSION;
   readonly engine: typeof LIVE_ENGINE;
   readonly rulesVersion: number;
+  /** Behavioural fingerprint of the kernel the record was minted under. */
+  readonly kernel: string;
   readonly setupVersion: number;
   readonly scale: ScaleId;
   readonly setup: SportingSetup;
@@ -55,7 +86,7 @@ export interface RecorderCheckpoint { readonly slot: string; readonly setupDiges
 export class LiveMatchRecorder {
   readonly set = new LiveSet('near');
   readonly attempts: AttemptRecord[] = [];
-  constructor(readonly setup: SportingSetup, readonly scale: ScaleId = 'field-relative') {}
+  constructor(readonly setup: SportingSetup, readonly scale: ScaleId = DEFAULT_SCALE) {}
 
   get finished(): boolean { return this.set.winner !== undefined; }
   get slot(): string { return this.setup.seed; }
@@ -67,13 +98,23 @@ export class LiveMatchRecorder {
     return { spec, seed: liveSeed(this.setup.seed, index), styles: this.setup.styles, builds: setupBuilds(this.setup, this.scale), receiver: 'near' as Team };
   }
 
-  /** Accept the finished point (result must exist). Returns true when the set is over. */
-  complete(point: { result: { winner: Team; reason: string } | undefined; tick: number; inputs: readonly TickInput[]; hits: number }): boolean {
+  /** The kernel point for the next serve. The UI must play THIS point: seed, styles, builds and serve come from the recorder, never from the UI. */
+  newPoint(): PracticePoint {
+    const n = this.next();
+    return new PracticePoint('serve', n.seed, n.styles, n.builds, n.receiver, n.spec);
+  }
+
+  /** Accept the finished point. Refuses a point the recorder did not hand out (foreign seed, styles, builds or serve). */
+  complete(point: PracticePoint): boolean {
     if (!point.result) throw new Error('point not finished');
     if (this.finished) throw new Error('set already finished');
-    const spec = strip(this.set.next());
-    this.attempts.push({ spec, ticks: point.tick, inputs: point.inputs.map(i => ({ ...i })) });
-    this.set.record(point.result as Parameters<LiveSet['record']>[0], point.hits);
+    const n = this.next();
+    const foreign = point.scenario !== 'serve' || point.seed !== n.seed || point.receiver !== n.receiver
+      || canonicalJson(point.styles) !== canonicalJson(n.styles) || canonicalJson(point.builds) !== canonicalJson(n.builds)
+      || !point.serve || point.serve.server !== n.spec.server || point.serve.attempt !== n.spec.attempt || point.serve.deuce !== n.spec.deuce;
+    if (foreign) throw new Error('point was not created by this recorder');
+    this.attempts.push({ spec: n.spec, ticks: point.tick, inputs: point.inputs.map(i => ({ ...i })) });
+    this.set.record(point.result, point.hits);
     return this.finished;
   }
 
@@ -83,16 +124,16 @@ export class LiveMatchRecorder {
     if (!this.finished) throw new Error('set not finished');
     const outcome: LiveOutcome = { winner: this.set.winner!, finalScore: this.set.scoreAfter(), scoredPoints: this.set.history.length };
     const setupDigest = setupDigestOf(this.setup, this.scale);
-    return { schema: LIVE_RECORD_SCHEMA, version: LIVE_RECORD_VERSION, engine: LIVE_ENGINE, rulesVersion: RULES_VERSION, setupVersion: SPORTING_SETUP_VERSION,
+    return { schema: LIVE_RECORD_SCHEMA, version: LIVE_RECORD_VERSION, engine: LIVE_ENGINE, rulesVersion: RULES_VERSION, kernel: kernelFingerprint(), setupVersion: SPORTING_SETUP_VERSION,
       scale: this.scale, setup: this.setup, setupDigest, slot: this.slot, matchId: matchIdOf(setupDigest, this.attempts, outcome),
       attempts: this.attempts, outcome, outcomeDigest: digestOf(outcome) };
   }
 }
 
-export type RejectReason = 'not_an_object' | 'schema' | 'unsupported_version' | 'engine_mismatch' | 'limits' | 'setup_digest' | 'slot' | 'match_id'
+export type RejectReason = 'not_an_object' | 'schema' | 'unsupported_version' | 'kernel_mismatch' | 'engine_mismatch' | 'limits' | 'setup_digest' | 'slot' | 'match_id'
   | 'schedule' | 'replay_unfinished' | 'tick_mismatch' | 'not_finished' | 'extra_attempts' | 'outcome_mismatch' | 'outcome_digest';
 export type VerifyResult =
-  | { readonly ok: true; readonly outcome: LiveOutcome; readonly facts: readonly PointFacts[]; readonly replayMs: number }
+  | { readonly ok: true; readonly outcome: LiveOutcome; readonly points: readonly LivePoint[]; readonly objectives: LiveObjectiveCounts; readonly replayMs: number }
   | { readonly ok: false; readonly reason: RejectReason; readonly attempt?: number; readonly recoverable: boolean };
 
 const reject = (reason: RejectReason, attempt?: number, recoverable = false): VerifyResult => ({ ok: false, reason, ...(attempt === undefined ? {} : { attempt }), recoverable });
@@ -106,6 +147,8 @@ export function checkRecordShape(raw: unknown): VerifyResult | LiveMatchRecord {
   if (r.engine !== LIVE_ENGINE) return reject('engine_mismatch');
   // An unknown or older rules/record version is kept (recoverable) rather than reinterpreted with current rules.
   if (r.version !== LIVE_RECORD_VERSION || r.rulesVersion !== RULES_VERSION || r.setupVersion !== SPORTING_SETUP_VERSION) return reject('unsupported_version', undefined, true);
+  // A record from a different kernel is kept (recoverable) unless a replayer for that kernel is registered.
+  if (typeof r.kernel !== 'string' || !replayerFor(r.kernel)) return reject('kernel_mismatch', undefined, true);
   if (r.attempts.length === 0 || r.attempts.length > LIMITS.maxAttempts) return reject('limits');
   let inputs = 0;
   for (const a of r.attempts as readonly unknown[]) {
@@ -134,23 +177,24 @@ export function verifyLiveRecord(raw: unknown, now: () => number = () => Date.no
   const t0 = now();
   const set = new LiveSet('near');
   const builds = setupBuilds(r.setup, r.scale);
-  const facts: PointFacts[] = [];
+  const points: LivePoint[] = [];
+  const replay = replayerFor(r.kernel)!;
   for (let i = 0; i < r.attempts.length; i += 1) {
     const a = r.attempts[i]!;
     if (set.winner) return reject('extra_attempts', i);
     const expected = strip(set.next());
     if (expected.server !== a.spec.server || expected.attempt !== a.spec.attempt || expected.deuce !== a.spec.deuce) return reject('schedule', i);
-    const point = replayPoint({ version: RULES_VERSION, scenario: 'serve', seed: liveSeed(r.setup.seed, i), ticks: a.ticks, inputs: a.inputs as TickInput[],
+    const point = replay({ version: RULES_VERSION, scenario: 'serve', seed: liveSeed(r.setup.seed, i), ticks: a.ticks, inputs: a.inputs as TickInput[],
       styles: r.setup.styles, builds, receiver: 'near', serve: expected });
     if (!point.result) return reject('replay_unfinished', i);
     if (point.tick !== a.ticks) return reject('tick_mismatch', i);
     const scored = set.record(point.result, point.hits);
-    if (scored) { const f = pointFacts(point.events); if (f) facts.push(f); }
+    if (scored) points.push({ events: point.events, result: point.result });
   }
   if (!set.winner) return reject('not_finished');
   const outcome: LiveOutcome = { winner: set.winner, finalScore: set.scoreAfter(), scoredPoints: set.history.length };
   if (digestOf(outcome) !== r.outcomeDigest || digestOf(outcome) !== digestOf(r.outcome)) return reject('outcome_mismatch');
-  return { ok: true, outcome, facts, replayMs: now() - t0 };
+  return { ok: true, outcome, points, objectives: readLiveObjectives(points, 'near'), replayMs: now() - t0 };
 }
 
 /** The only fields an existing reward path needs: nothing else about a live record may influence rewards. */

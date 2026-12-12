@@ -33,3 +33,30 @@ Replay per set (about 24 to 28 serve attempts): 20 to 27 ms median, 45 ms p95 in
 - `apply` is a stub; no reward path is connected. Seed adoption in `LivePractice.tsx` is PR79 work.
 - Anti-cheat is out of scope: replay proves legality and consistency, not that inputs were human.
 - Gameplay calibration (98% Auto vs 53 to 58% live) is the PR79 thread's work and is not touched.
+
+
+## Hardening round (after PR79 b94c1f8; rewards still HOLD)
+Merged PR79 `b94c1f8` into this branch. What changed and was proven:
+
+- **One objective reader.** PR79 now owns `readLiveObjectives` (real strokes plus point `terminal`). `objectives.ts` is only the cup policy on its counts (thresholds 3/3/4, error limit 2, set win). Glass and Precision are available. Overhead is smash-only (the kernel plays no vibora): reported unavailable until the owner accepts smash-only (`overheadSmashOnlyAccepted`).
+- **Kernel identity.** PR79 changed kernel behaviour while `RULES_VERSION` stayed 1, so a version number cannot say whether an old record still replays. Records now pin a behavioural kernel fingerprint (outcomes of 9 fixed points, same on JSC and V8). A mismatch is kept as recoverable `kernel_mismatch`; `registerKernel` lets an old kernel's replayer be supplied later.
+- **Recorder-owned seeds.** `LiveMatchRecorder.newPoint()` hands out the point; `complete()` refuses any point with a foreign seed, styles, builds or serve. PR79's UI (`16 + matchIndex * 7`) must switch to `newPoint()` before any rewarded record. Default scale follows PR79 (`pair-relative`).
+- **Career application is not just the claim** (`career.ts`, `settle.ts`). Identity check, receipt check by `matchId`, the engine's own slot guard (`matchSeq + 1 === setup.seq`), one synchronous write carrying receipt and sequence together, read-back verification with bounded retry, and `reconcile` for crashed or lost claims. Claims carry a lease, so recovery cannot preempt a fresh active apply; stale leases are retaken by exactly one caller. Terminal states: `applied`, `superseded` (slot consumed by Auto or another writer), `orphaned` (reset or missing career). Storage failure and claim-store failure leave a recoverable pending claim and never throw.
+- **Important limit.** localStorage read-modify-write cannot be made atomic against a legacy writer that takes no lock. The protocol makes the outcome safe instead (never double-settled), but a live tab can be told `applied` and later superseded when a stale legacy tab overwrites the whole save. In the 60-round stale-writer proof this happened in 41 rounds (with Web Locks) and 40 (without). The final career was always correct; the live result was simply dropped. So the UI must treat `applied` as provisional until reconciliation confirms, and the production change must make the legacy Auto writer re-read before writing and preserve the receipt list.
+
+### Multi-tab evidence (Chromium, 60 rounds per scenario, with and without Web Locks)
+Invariant checked on the career save after both tabs reconcile: exactly one settlement (`matchSeq` advanced once, one ledger entry), and the claim row agrees with the winner.
+| Scenario | Live won | Auto won | Rounds not exactly one settlement | Claim disagreements |
+|---|---|---|---|---|
+| live vs live, distinct matches (locks / none) | 60 / 60 | 0 / 0 | 0 / 0 | 0 / 0 |
+| live vs cooperative legacy Auto (locks / none) | 44 / 41 | 16 / 19 | 0 / 0 | 0 / 0 |
+| live vs STALE legacy overwrite (locks / none) | 0 / 1 | 60 / 59 | 0 / 0 | 0 / 0 |
+| tab killed after claim, before career write (none) | 60 | 0 | 0 | 0 |
+| control: revision recheck only | both tabs believed they settled in 60/60 rounds | | | |
+
+Unit tests (37) cover crash before and after the career write, recovery against a slow active apply, stale leases, Auto consuming the slot first, lost updates re-applied or superseded, read-back retry, identity mismatch and reset, missing save, storage failure, claim-store failure and sequence advance.
+
+## Still open before any persistent settlement
+- Production changes (separately authorised): `matchSeq` plus a receipt list in the career save in the same write, and a re-read-before-write legacy Auto path.
+- Policy: accept or reject smash-only Overhead; decide how to show a provisional `applied`.
+- PR79 UI adoption of `newPoint()`; PR79 kernel stabilisation (the fingerprint will change when it does, which is intended).

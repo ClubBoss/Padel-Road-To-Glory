@@ -1,105 +1,139 @@
 [
  {
-  "scenario": "duplicate-locks",
-  "mechanism": "IndexedDB atomic claim",
+  "scenario": "livelive-locks",
   "webLocks": [
    "web-locks",
    "web-locks"
   ],
-  "rounds": 100,
-  "tally": {
-   "applied": 100,
-   "duplicate": 100,
-   "conflict": 0,
-   "stale": 0,
-   "other": 0
+  "rounds": 60,
+  "liveWon": 60,
+  "autoWon": 0,
+  "notExactlyOneSettlement": 0,
+  "claimDisagrees": 0,
+  "statuses": {
+   "conflict": 60,
+   "applied": 60
   },
-  "roundsWithNotExactlyOneWinner": 0,
-  "roundsWithNotExactlyOneCareerWrite": 0,
   "pageErrors": 0
  },
  {
-  "scenario": "distinct-same-base-locks",
-  "mechanism": "IndexedDB atomic claim",
+  "scenario": "livelegacy-locks",
   "webLocks": [
    "web-locks",
    "web-locks"
   ],
-  "rounds": 100,
-  "tally": {
-   "applied": 100,
-   "duplicate": 0,
-   "conflict": 100,
-   "stale": 0,
-   "other": 0
+  "rounds": 60,
+  "liveWon": 44,
+  "autoWon": 16,
+  "notExactlyOneSettlement": 0,
+  "claimDisagrees": 0,
+  "statuses": {
+   "superseded": 16,
+   "auto": 16,
+   "applied": 44,
+   "auto-rejected": 44
   },
-  "roundsWithNotExactlyOneWinner": 0,
-  "roundsWithNotExactlyOneCareerWrite": 0,
   "pageErrors": 0
  },
  {
-  "scenario": "duplicate-nolocks",
-  "mechanism": "IndexedDB atomic claim",
+  "scenario": "livestale-locks",
+  "webLocks": [
+   "web-locks",
+   "web-locks"
+  ],
+  "rounds": 60,
+  "liveWon": 0,
+  "autoWon": 60,
+  "notExactlyOneSettlement": 0,
+  "claimDisagrees": 0,
+  "statuses": {
+   "applied": 41,
+   "auto-stale": 60,
+   "superseded": 19
+  },
+  "pageErrors": 0
+ },
+ {
+  "scenario": "livelive-nolocks",
   "webLocks": [
    "none",
    "none"
   ],
-  "rounds": 100,
-  "tally": {
-   "applied": 100,
-   "duplicate": 100,
-   "conflict": 0,
-   "stale": 0,
-   "other": 0
+  "rounds": 60,
+  "liveWon": 60,
+  "autoWon": 0,
+  "notExactlyOneSettlement": 0,
+  "claimDisagrees": 0,
+  "statuses": {
+   "applied": 60,
+   "conflict": 60
   },
-  "roundsWithNotExactlyOneWinner": 0,
-  "roundsWithNotExactlyOneCareerWrite": 0,
   "pageErrors": 0
  },
  {
-  "scenario": "distinct-same-base-nolocks",
-  "mechanism": "IndexedDB atomic claim",
+  "scenario": "livelegacy-nolocks",
   "webLocks": [
    "none",
    "none"
   ],
-  "rounds": 100,
-  "tally": {
-   "applied": 100,
-   "duplicate": 0,
-   "conflict": 100,
-   "stale": 0,
-   "other": 0
+  "rounds": 60,
+  "liveWon": 41,
+  "autoWon": 19,
+  "notExactlyOneSettlement": 0,
+  "claimDisagrees": 0,
+  "statuses": {
+   "applied": 41,
+   "auto-rejected": 41,
+   "superseded": 19,
+   "auto": 19
   },
-  "roundsWithNotExactlyOneWinner": 0,
-  "roundsWithNotExactlyOneCareerWrite": 0,
   "pageErrors": 0
  },
  {
-  "scenario": "control-distinct-naive-nolocks",
-  "mechanism": "revision recheck only (control)",
+  "scenario": "livestale-nolocks",
   "webLocks": [
    "none",
    "none"
   ],
-  "rounds": 100,
-  "tally": {
-   "applied": 200,
-   "duplicate": 0,
-   "conflict": 0,
-   "stale": 0,
-   "other": 0
+  "rounds": 60,
+  "liveWon": 1,
+  "autoWon": 59,
+  "notExactlyOneSettlement": 0,
+  "claimDisagrees": 0,
+  "statuses": {
+   "applied": 40,
+   "auto-stale": 60,
+   "superseded": 20
   },
-  "roundsWithNotExactlyOneWinner": 100,
-  "roundsWithNotExactlyOneCareerWrite": 0,
   "pageErrors": 0
+ },
+ {
+  "scenario": "tabkilled-nolocks",
+  "webLocks": [
+   "none",
+   "none"
+  ],
+  "rounds": 60,
+  "liveWon": 60,
+  "autoWon": 0,
+  "notExactlyOneSettlement": 0,
+  "claimDisagrees": 0,
+  "statuses": {
+   "killed": 60
+  },
+  "pageErrors": 0
+ },
+ {
+  "scenario": "control-revision-recheck-only",
+  "rounds": 60,
+  "roundsWhereBothTabsBelievedTheySettled": 60
  },
  {
   "replayCostMs": {
    "n": 20,
-   "median": 26.800000000046566,
-   "p95": 45.300000000046566,
-   "max": 45.300000000046566
+   "median": 18.100000000034925,
+   "p95": 30.20000000001164,
+   "max": 30.20000000001164
   }
  }
 ]

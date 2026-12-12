@@ -1,9 +1,11 @@
-import { type ClaimBackend, type ClaimRow, type LockProvider, webLocksOrNone } from './claims';
+import { type ClaimBackend, type ClaimRow, type FinalState, type LockProvider, webLocksOrNone } from './claims';
+import type { ApplyResult } from './career';
+import { hasReceipt, type CareerStore } from './career';
 import { verifyLiveRecord, type LiveMatchRecord, type LiveOutcome, type RejectReason } from './record';
 
 /**
- * Settlement orchestration. In THIS branch persistent live rewards are disabled: `apply` is supplied by the caller
- * (tests pass a recording stub) and nothing here imports or writes any career save.
+ * Settlement orchestration. In THIS branch persistent live rewards are disabled: the career application only records a
+ * receipt (see career.ts) and nothing here imports or writes a real career save.
  */
 export const REWARDS_ENABLED = false as const;
 
@@ -11,14 +13,31 @@ export type SettleStatus =
   | { status: 'applied'; matchId: string }
   | { status: 'duplicate'; matchId: string; applied: boolean }       // same match already claimed; only the claim winner applies
   | { status: 'conflict'; matchId: string; winnerMatchId: string }   // a different match owns the slot: quarantine as superseded
+  | { status: 'superseded'; matchId: string }                        // the career slot was consumed by another writer (legacy Auto or a reset)
+  | { status: 'orphaned'; matchId: string }                          // the career identity is gone
+  | { status: 'pending'; matchId: string; reason: 'retry' | 'error' } // claimed, not applied: reconciliation will finish it
   | { status: 'rejected'; reason: RejectReason; recoverable: boolean };
 
 export interface SettleDeps {
   backend: ClaimBackend;
-  /** Idempotent by `matchId`. In this branch it must not write real career rewards. */
-  apply: (record: LiveMatchRecord, outcome: LiveOutcome) => Promise<void> | void;
+  /** Idempotent by `matchId`. Returns the career-application result. */
+  apply: (record: LiveMatchRecord, outcome: LiveOutcome) => Promise<ApplyResult> | ApplyResult;
   lock?: LockProvider;
   now?: () => number;
+  owner?: string;
+}
+
+const FINAL: Partial<Record<ApplyResult, FinalState>> = { applied: 'applied', already: 'applied', superseded: 'superseded', orphaned: 'orphaned' };
+let counter = 0;
+const newOwner = () => 'o' + Date.now().toString(36) + (counter += 1).toString(36) + Math.random().toString(36).slice(2, 6);
+
+async function resolveApply(deps: SettleDeps, record: LiveMatchRecord, outcome: LiveOutcome): Promise<SettleStatus> {
+  let result: ApplyResult;
+  try { result = await deps.apply(record, outcome); } catch { return { status: 'pending', matchId: record.matchId, reason: 'error' }; }
+  const final = FINAL[result];
+  if (!final) return { status: 'pending', matchId: record.matchId, reason: 'retry' };
+  try { await deps.backend.finish(record.slot, record.matchId, final); } catch { return { status: 'pending', matchId: record.matchId, reason: 'error' }; }
+  return result === 'superseded' ? { status: 'superseded', matchId: record.matchId } : result === 'orphaned' ? { status: 'orphaned', matchId: record.matchId } : { status: 'applied', matchId: record.matchId };
 }
 
 export async function settleLiveMatch(record: LiveMatchRecord, deps: SettleDeps): Promise<SettleStatus> {
@@ -26,29 +45,42 @@ export async function settleLiveMatch(record: LiveMatchRecord, deps: SettleDeps)
   if (!verified.ok) return { status: 'rejected', reason: verified.reason, recoverable: verified.recoverable };
   const lock = deps.lock ?? webLocksOrNone();
   const now = deps.now ?? (() => Date.now());
+  const owner = deps.owner ?? newOwner();
   return lock.run(record.slot, async () => {
-    const claim = await deps.backend.claim(record.slot, record.matchId, record.outcomeDigest, now());
+    let claim;
+    try { claim = await deps.backend.claim(record.slot, record.matchId, record.outcomeDigest, now(), owner); } catch { return { status: 'pending', matchId: record.matchId, reason: 'error' } as const; }
     if (claim.outcome === 'conflict') return { status: 'conflict', matchId: record.matchId, winnerMatchId: claim.row.matchId } as const;
     if (claim.outcome === 'duplicate') return { status: 'duplicate', matchId: record.matchId, applied: claim.row.state === 'applied' } as const;
-    await deps.apply(record, verified.outcome);
-    await deps.backend.markApplied(record.slot, record.matchId);
-    return { status: 'applied', matchId: record.matchId } as const;
+    return resolveApply(deps, record, verified.outcome);
   });
 }
 
-/** Startup recovery of claims left unfinished by a crash. Exactly one tab wins each lease. */
-export async function recoverUnfinished(deps: SettleDeps & { owner: string; leaseMs?: number; load: (row: ClaimRow) => Promise<LiveMatchRecord | undefined> }): Promise<string[]> {
-  const done: string[] = [];
+export interface ReconcileDeps extends SettleDeps {
+  owner: string;
+  career: CareerStore;
+  leaseMs?: number;
+  load: (row: ClaimRow) => Promise<LiveMatchRecord | undefined>;
+}
+/**
+ * Startup reconciliation. Finishes claims left unfinished by a crash (stale lease only) and reopens 'applied' claims whose
+ * receipt is missing from the career (a lost update from a non-cooperating writer). Exactly one caller wins each lease.
+ * A claim whose slot was consumed by someone else ends 'superseded' instead of being applied a second time.
+ */
+export async function reconcile(deps: ReconcileDeps): Promise<{ finished: string[]; superseded: string[]; skipped: number }> {
+  const out = { finished: [] as string[], superseded: [] as string[], skipped: 0 };
   const now = deps.now ?? (() => Date.now());
-  for (const row of await deps.backend.unfinished()) {
-    const taken = await deps.backend.takeRecovery(row.slot, deps.owner, now(), deps.leaseMs ?? 15000);
-    if (!taken) continue;
+  for (const row of await deps.backend.list()) {
+    if (row.state === 'superseded' || row.state === 'orphaned') continue;
+    if (row.state === 'applied' && hasReceipt(deps.career, row.matchId)) continue;
+    const taken = await deps.backend.takeRecovery(row.slot, deps.owner, now(), deps.leaseMs ?? 15000, true);
+    if (!taken) { out.skipped += 1; continue; }
     const record = await deps.load(taken);
     const verified = record && record.matchId === taken.matchId ? verifyLiveRecord(record) : undefined;
-    if (!record || !verified?.ok) continue;
-    await deps.apply(record, verified.outcome);
-    await deps.backend.markApplied(taken.slot, taken.matchId);
-    done.push(taken.matchId);
+    if (!record || !verified?.ok) { out.skipped += 1; continue; }
+    const res = await resolveApply(deps, record, verified.outcome);
+    if (res.status === 'applied') out.finished.push(taken.matchId);
+    else if (res.status === 'superseded') out.superseded.push(taken.matchId);
+    else out.skipped += 1;
   }
-  return done;
+  return out;
 }
