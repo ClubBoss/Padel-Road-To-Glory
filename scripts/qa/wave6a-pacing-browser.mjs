@@ -192,6 +192,7 @@ try {
       assert.equal(swings.length, 0, 'no unintended swing after cancellation');
       // 4. Lifecycle: losing focus pauses, speed choice is kept and no input is stale on resume.
       await setSpeed(page, 2);
+      await waitLive(page); // blur pauses a live or ready point only
       await page.evaluate(() => window.dispatchEvent(new Event('blur')));
       await page.waitForFunction(() => document.querySelector('main')?.dataset.phase === 'paused');
       steps.push({ step: 'blur pauses', phase: 'paused', speed: await speedOf(page) });
