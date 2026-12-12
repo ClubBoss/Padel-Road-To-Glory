@@ -224,8 +224,10 @@ export class PadelMatchRenderer {
     // LAYER 2: Ground FX — Turf bounce ripples, ground shadows, Alex own-athlete turf marker
     this.renderGroundLayer(ctx, frame, stage, framing, options, layouts);
 
-    // Far-side rear glass impact reflection (behind every athlete and the ball)
+    // Far-side and side-wall glass impact reflections
     this.renderGlassPlaneHighlight(ctx, frame, stage, framing, 'rear_far');
+    this.renderGlassPlaneHighlight(ctx, frame, stage, framing, 'side_left');
+    this.renderGlassPlaneHighlight(ctx, frame, stage, framing, 'side_right');
 
     // LAYERS 3–6: athletes, ball, net and impact effects in camera-relative depth order.
     this.renderDepthSorted(ctx, frame, layouts, ballScreen, stage, framing, options);
@@ -337,19 +339,57 @@ export class PadelMatchRenderer {
     options: RendererOptions,
     layouts: readonly AthleteLayout[] = [],
   ): void {
-    // Grounded turf bounce ripples (serve pre-strike bounce + rally floor bounce)
+    // Grounded turf bounce ripples, predicted landing ring, and aim target
     if (frame.floorBounces && !options.reducedMotion) {
       for (const b of frame.floorBounces) {
         const p = projectCourtToStage(b.x, 0, b.z, stage, framing);
-        const rx = (5 + b.progress * 15) * p.scale;
-        const ry = rx * 0.38;
         ctx.save();
         ctx.strokeStyle = b.color;
-        ctx.globalAlpha = Math.max(0, (1 - b.progress) * 0.65);
-        ctx.lineWidth = Math.max(1, 1.7 * p.scale);
-        ctx.beginPath();
-        ctx.ellipse(p.x, p.y, rx, ry, 0, 0, Math.PI * 2);
-        ctx.stroke();
+        if (b.kind === 'landing') {
+          const rx = (11 - b.progress * 4.5) * p.scale;
+          const ry = rx * 0.38;
+          ctx.globalAlpha = 0.52 + b.progress * 0.24;
+          ctx.lineWidth = Math.max(1, 1.35 * p.scale);
+          ctx.setLineDash([Math.max(2, 3 * p.scale), Math.max(2, 2.5 * p.scale)]);
+          ctx.beginPath();
+          ctx.ellipse(p.x, p.y, rx, ry, 0, 0, Math.PI * 2);
+          ctx.stroke();
+          ctx.setLineDash([]);
+          ctx.fillStyle = b.color;
+          ctx.globalAlpha = 0.55;
+          ctx.beginPath();
+          ctx.ellipse(p.x, p.y, Math.max(1.2, 1.8 * p.scale), Math.max(0.6, 0.85 * p.scale), 0, 0, Math.PI * 2);
+          ctx.fill();
+        } else if (b.kind === 'aim') {
+          const rx = 10.5 * p.scale;
+          const ry = rx * 0.38;
+          ctx.globalAlpha = 0.72;
+          ctx.lineWidth = Math.max(1.1, 1.6 * p.scale);
+          ctx.beginPath();
+          ctx.ellipse(p.x, p.y, rx, ry, 0, 0, Math.PI * 2);
+          ctx.stroke();
+          ctx.fillStyle = b.color;
+          ctx.globalAlpha = 0.85;
+          ctx.beginPath();
+          ctx.ellipse(p.x, p.y, Math.max(1.5, 2.2 * p.scale), Math.max(0.7, 1.0 * p.scale), 0, 0, Math.PI * 2);
+          ctx.fill();
+        } else {
+          const rx = (5 + b.progress * 16) * p.scale;
+          const ry = rx * 0.38;
+          ctx.globalAlpha = Math.max(0, (1 - b.progress) * 0.72);
+          ctx.lineWidth = Math.max(1, 1.85 * p.scale);
+          ctx.beginPath();
+          ctx.ellipse(p.x, p.y, rx, ry, 0, 0, Math.PI * 2);
+          ctx.stroke();
+          if (b.progress < 0.35) {
+            const coreAlpha = (1 - b.progress / 0.35) * 0.65;
+            ctx.fillStyle = b.color;
+            ctx.globalAlpha = coreAlpha;
+            ctx.beginPath();
+            ctx.ellipse(p.x, p.y, Math.max(1.8, 3.2 * p.scale), Math.max(0.8, 1.3 * p.scale), 0, 0, Math.PI * 2);
+            ctx.fill();
+          }
+        }
         ctx.restore();
       }
     }
@@ -371,11 +411,23 @@ export class PadelMatchRenderer {
       ctx.ellipse(ground.x, ground.y + 1, rx, ry, 0, 0, Math.PI * 2);
       ctx.fill();
 
-      // Restrained personal identity cue beneath Alex's feet (never on partner or opponents!)
+      // Restrained personal identity & control authority cue beneath Alex's feet (never on partner or opponents!)
       if (actor.isHero) {
         const isActive = frame.activeActorId === actor.id;
-        ctx.strokeStyle = isActive ? 'rgba(244, 200, 122, 0.85)' : 'rgba(89, 189, 209, 0.62)';
-        ctx.lineWidth = isActive ? 1.8 : 1.3;
+        const isManual = frame.authority === 'manual';
+        if (isManual && !isActive) {
+          ctx.strokeStyle = 'rgba(161, 234, 214, 0.28)';
+          ctx.lineWidth = 2.6;
+          ctx.beginPath();
+          ctx.ellipse(ground.x, ground.y + 1.2, rx * 1.4, ry * 1.44, 0, 0, Math.PI * 2);
+          ctx.stroke();
+        }
+        ctx.strokeStyle = isActive
+          ? 'rgba(244, 200, 122, 0.92)'
+          : isManual
+            ? 'rgba(161, 234, 214, 0.92)'
+            : 'rgba(89, 189, 209, 0.56)';
+        ctx.lineWidth = isActive || isManual ? 1.85 : 1.3;
         ctx.beginPath();
         ctx.ellipse(ground.x, ground.y + 1.2, rx * 1.24, ry * 1.28, 0, 0, Math.PI * 2);
         ctx.stroke();
@@ -389,10 +441,15 @@ export class PadelMatchRenderer {
       const pos = frame.ball.position;
       if (pos.mode === 'world-3d') {
         const ballGround = projectCourtToStage(pos.x, 0, pos.z, stage, framing);
-        const hFactor = Math.max(0.32, 1 - pos.y * 0.16);
-        const brx = Math.max(2.1, stage.width * 0.0102 * ballGround.scale * hFactor);
+        const hFactor = Math.max(0.36, 1 - pos.y * 0.14);
+        const brx = Math.max(2.3, stage.width * 0.011 * ballGround.scale * hFactor);
         ctx.save();
-        ctx.fillStyle = `rgba(6, 14, 26, ${0.48 * hFactor * ballAlpha})`;
+        // Soft penumbra + crisp inner core improves ball height readability over dark turf.
+        ctx.fillStyle = `rgba(6, 14, 26, ${0.24 * hFactor * ballAlpha})`;
+        ctx.beginPath();
+        ctx.ellipse(ballGround.x, ballGround.y, brx * 1.45, brx * 0.62, 0, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.fillStyle = `rgba(4, 10, 20, ${0.58 * hFactor * ballAlpha})`;
         ctx.beginPath();
         ctx.ellipse(ballGround.x, ballGround.y, brx, brx * 0.44, 0, 0, Math.PI * 2);
         ctx.fill();
@@ -1077,12 +1134,23 @@ export class PadelMatchRenderer {
   ): void {
     if (!frame.impactBurst || options.reducedMotion) return;
     const b = frame.impactBurst;
+    const strength = b.strength ?? 0.6;
     const p = projectCourtToStage(b.x, b.y, b.z, stage, framing);
-    const r = (4 + b.progress * 11) * p.scale;
+    const r = (3.5 + b.progress * (9.5 + strength * 5.5)) * p.scale;
+    const fade = Math.max(0, 1 - b.progress);
     ctx.save();
+    // Brief sweet-spot contact flash core on the first 40% of the burst.
+    if (b.progress < 0.4) {
+      const coreFade = 1 - b.progress / 0.4;
+      ctx.fillStyle = '#ffffff';
+      ctx.globalAlpha = coreFade * (0.55 + strength * 0.35);
+      ctx.beginPath();
+      ctx.arc(p.x, p.y, (2.2 + strength * 2.2) * p.scale * (0.7 + coreFade * 0.3), 0, Math.PI * 2);
+      ctx.fill();
+    }
     ctx.strokeStyle = b.color;
-    ctx.globalAlpha = Math.max(0, (1 - b.progress) * 0.78);
-    ctx.lineWidth = Math.max(1.2, 1.8 * p.scale);
+    ctx.globalAlpha = fade * (0.62 + strength * 0.28);
+    ctx.lineWidth = Math.max(1.1, (1.4 + strength * 1.1) * p.scale * (0.55 + fade * 0.45));
     ctx.beginPath();
     ctx.arc(p.x, p.y, r, 0, Math.PI * 2);
     ctx.stroke();
@@ -1137,7 +1205,7 @@ export class PadelMatchRenderer {
   ): void {
     const ballAlpha = frame.ball.opacity ?? 1;
     const trail = frame.ball.trail;
-    const maxSegments = Math.min(trail.length - 1, 8);
+    const maxSegments = Math.min(trail.length - 1, 10);
     if (maxSegments > 0 && ballAlpha > 0.02) {
       for (let i = 0; i < maxSegments; i++) {
         const a = trail[i]!;
@@ -1151,11 +1219,20 @@ export class PadelMatchRenderer {
             ? projectCourtToStage(b.x, b.y, b.z, stage, framing)
             : projectNativeLogicalToStage(b.x, b.y, stage, framing);
         const frac = 1 - i / maxSegments;
+        const w = Math.max(1, 4.1 * pa.scale * frac);
         ctx.save();
-        ctx.strokeStyle = frame.ball.trailColor;
-        ctx.globalAlpha = frac * 0.42 * ballAlpha;
-        ctx.lineWidth = Math.max(1, 3.8 * pa.scale * frac);
         ctx.lineCap = 'round';
+        // Subtle dark backing keeps the trajectory readable over bright court lines and net tape.
+        ctx.strokeStyle = '#0c1622';
+        ctx.globalAlpha = frac * 0.24 * ballAlpha;
+        ctx.lineWidth = w + 1.4;
+        ctx.beginPath();
+        ctx.moveTo(pa.x, pa.y);
+        ctx.lineTo(pb.x, pb.y);
+        ctx.stroke();
+        ctx.strokeStyle = frame.ball.trailColor;
+        ctx.globalAlpha = frac * 0.58 * ballAlpha;
+        ctx.lineWidth = w;
         ctx.beginPath();
         ctx.moveTo(pa.x, pa.y);
         ctx.lineTo(pb.x, pb.y);
