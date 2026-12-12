@@ -100,7 +100,6 @@ function rotate(v: ReachVec, a: number): ReachVec {
 
 export function solveStrokeReach(input: StrokeReachInput): StrokeReachSolution {
   const { athlete, target, targetScreen: t, bounds } = input;
-  const sweetLen0 = Math.hypot(input.sweetLocal.x, input.sweetLocal.y);
 
   let lean = 0;
   let stepX = 0;
