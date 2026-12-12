@@ -119,7 +119,7 @@ export function AthleteEquipmentPreview({
   planLabel?: string;
 }) {
   const canvasRef = useRef<HTMLCanvasElement>(null);
-  const [pack, setPack] = useState<PadelSpritePack | null>(null);
+  const [loadedPack, setLoadedPack] = useState<{ key: string; pack: PadelSpritePack } | null>(null);
   const equipment = mapNativeArchiveToEquipmentLoadout(loadoutSource);
   const coverage = buildEquipmentCoverageReport(equipment);
   const perm = state.athlete.axes;
@@ -142,7 +142,7 @@ export function AthleteEquipmentPreview({
   useEffect(() => {
     let active = true;
     void loadPadelSpritePack(equipment).then(loaded => {
-      if (active) setPack(loaded);
+      if (active) setLoadedPack({ key: kitKey, pack: loaded });
     }).catch(() => { /* Keep fallback frame if sprites fail to load. */ });
     return () => { active = false; };
   // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -150,7 +150,7 @@ export function AthleteEquipmentPreview({
 
   useEffect(() => {
     const canvas = canvasRef.current;
-    if (!canvas || !pack?.ready) return;
+    if (!canvas || !loadedPack || loadedPack.key !== kitKey || !loadedPack.pack.ready) return;
     const dpr = Math.min(2, devicePixelRatio || 1);
     const w = 112;
     const h = 128;
@@ -159,9 +159,9 @@ export function AthleteEquipmentPreview({
     const ctx = canvas.getContext('2d');
     if (!ctx) return;
     ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-    drawHeroPreview(ctx, pack, equipment, w, h);
+    drawHeroPreview(ctx, loadedPack.pack, equipment, w, h);
   // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [pack, kitKey]);
+  }, [loadedPack, kitKey]);
 
   const stats = [
     { id: 'power', label: t('Power', 'Сила'), perm: perm.power, eff: eff.power },
