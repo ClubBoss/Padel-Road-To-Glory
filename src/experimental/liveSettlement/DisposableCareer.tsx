@@ -41,6 +41,10 @@ export function DisposableCareer() {
   }
 
   useEffect(() => { void refresh(); }, [career]);
+  useEffect(() => {
+    document.documentElement.lang = ru ? 'ru' : 'en';
+    document.title = ru ? 'Тестовая живая карьера · Padel' : 'Disposable live career · Padel';
+  }, [ru, playing]);
 
   async function run(operation: (s: CandidateSnapshot) => Promise<CandidateWrite>) {
     const current = latest.current;

@@ -1,8 +1,9 @@
 import { describe, expect, it } from 'vitest';
 import { computeChecksum } from '../../adapters/storage/saveStorage';
+import { archivePurchaseAllowed, archiveTier } from '../bplus/archive';
 import { createArchiveCareer } from '../v10g/sportFirst';
 import { deserializeDelta, serializeDelta } from '../w19/deltaStorage';
-import { canPlayChampion, lockDeltaTactic, prepareDeltaMatch, settleDeltaMatch } from '../w19/deltaEngine';
+import { canPlayChampion, lockDeltaTactic, prepareDeltaMatch, settleDeltaMatch, settleDeltaSportingScore } from '../w19/deltaEngine';
 import { MemoryAuthority } from './authority';
 import { CandidateCareer } from './candidateCareer';
 import { CANDIDATE_SLOT, decodeCandidate, encodeCandidate } from './candidateSave';
@@ -119,6 +120,33 @@ describe('disposable career authority', () => {
     expect(canonical).toBe('applied');
     expect((await career.settle(record, second.reservation)).status).toBe('orphaned');
     expect((await career.open()).save.result?.source).toBe('canonical');
+  });
+
+  it('settles a matched score with the same B+ state for both sources', () => {
+    const fresh = createArchiveCareer(NOW, 'sport-stable');
+    const draft = lockDeltaTactic(prepareDeltaMatch(fresh, false, 'balanced'), 'balanced');
+    const canonical = settleDeltaMatch(draft, 'balanced');
+    const score = canonical.last!.match;
+    expect(settleDeltaSportingScore(draft, { winner: score.winner, finalScore: score.finalScore }))
+      .toEqual({ ...canonical, last: null });
+  });
+
+  it('fences a stale purchase after training and preserves both accepted mutations', async () => {
+    const career = new CandidateCareer(new MemoryAuthority());
+    let state = createArchiveCareer(NOW, 'sport-stable');
+    const eligible = () => archivePurchaseAllowed(state, archiveTier(state.cleared), { kind: 'sport' }, state.archive!.revision);
+    for (let i = 0; i < 40 && !eligible(); i++) state = auto(state);
+    expect(eligible()).toBe(true);
+    expect(await career.importCanonical(serializeDelta(state), (await career.open(NOW)).row.rev)).toBe('applied');
+    const snapshot = await career.open();
+    expect(await career.write(snapshot, { type: 'train', axis: 'power' })).toBe('applied');
+    expect(await career.write(snapshot, { type: 'buy' })).toBe('stale');
+    const fresh = await career.open();
+    expect(await career.write(fresh, { type: 'buy' })).toBe('applied');
+    const next = (await career.open()).save.delta;
+    expect(next.development).toEqual(fresh.save.delta.development);
+    expect(next.archive?.cases.length).toBe(state.archive!.cases.length + 1);
+    expect(next.archive?.ppHalf).toBeLessThan(state.archive!.ppHalf);
   });
 
   it('preserves progress on failed writes and fails closed on corrupt storage', async () => {
