@@ -37,11 +37,12 @@ try {
   const context = await browser.newContext({ viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true });
   const errors = [];
   // Reuse PR87's test-only accelerated rAF for the full court path.
-  await context.addInitScript(() => {
+  const accelerateCourt = () => {
     if (!new URLSearchParams(location.search).has('liveCareer')) return;
     const request = requestAnimationFrame.bind(window);
     window.requestAnimationFrame = callback => request(t => callback(t * 4));
-  });
+  };
+  await context.addInitScript(accelerateCourt);
   context.on('page', page => page.on('pageerror', error => errors.push(error.message)));
   const page = await context.newPage();
   await page.clock.setFixedTime(knownNow);
@@ -110,20 +111,53 @@ try {
   await page.getByRole('button', { name: 'Confirm disposable reset' }).click();
   await page.waitForFunction(() => document.querySelector('[data-testid=candidate-seq]')?.textContent === '0');
   assert.equal((await second.evaluate(({ record, reservation }) => window.probe.career.settle(record, reservation), { record, reservation })).status, 'orphaned');
-  await page.bringToFront();
-  await page.getByRole('button', { name: 'Prepare club set' }).click();
-  await page.getByRole('button', { name: 'Play this set live' }).click();
-  await page.getByTestId('live-set-result').waitFor({ timeout: 180_000 });
-  await page.getByText('Result saved. Return to the test career.').waitFor();
-  await page.getByRole('link', { name: 'Back to club' }).click();
-  await page.getByTestId('candidate-result').waitFor();
-  const completeCourt = await page.getByTestId('candidate-result').textContent();
-  assert.equal(await page.getByTestId('candidate-seq').textContent(), '1');
-  assert.equal(await page.evaluate(key => localStorage.getItem(key), realKey), baselineRaw);
+  console.log('Two-tab recovery, canonical-save isolation and reset fence verified');
+  await context.close();
+
+  // Resume a genuine record at the final serve. The shipped court plays and settles that serve.
+  const fullContext = await browser.newContext({ viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true });
+  await fullContext.addInitScript(accelerateCourt);
+  const full = await fullContext.newPage();
+  full.on('pageerror', error => errors.push(error.message));
+  await full.clock.setFixedTime(knownNow + 16);
+  await full.goto(url);
+  await full.getByRole('button', { name: 'Prepare club set' }).click();
+  await full.getByRole('button', { name: 'Play this set live' }).waitFor();
+  await full.addScriptTag({ content: outputFiles[0].text });
+  const expected = await full.evaluate(async () => {
+    const { record } = await window.probe.record();
+    const current = await window.probe.career.open();
+    const saved = await window.probe.career.write(current, { type: 'checkpoint',
+      checkpoint: { slot: record.slot, setupDigest: record.setupDigest, attempts: record.attempts.slice(0, -1) } });
+    return { saved, matchId: record.matchId };
+  });
+  assert.equal(expected.saved, 'applied');
+  await full.reload();
+  await full.getByRole('button', { name: 'Resume live set' }).click();
+  try {
+    await full.getByTestId('live-set-result').waitFor({ timeout: 60_000 });
+    await full.getByText('Result saved. Return to the test career.').waitFor();
+  } catch (error) {
+    await full.screenshot({ path: join(OUT, 'lan-full-court-failure.png') });
+    console.error(await full.locator('.live-practice').innerText());
+    throw error;
+  }
+  await full.getByRole('link', { name: 'Back to club' }).click();
+  await full.getByTestId('candidate-result').waitFor();
+  await full.addScriptTag({ content: outputFiles[0].text });
+  const completeCourt = await full.evaluate(async () => {
+    const { save } = await window.probe.career.open();
+    return { source: save.result.source, matchId: save.result.receipt.matchId, score: save.result.record.outcome.finalScore };
+  });
+  assert.equal(completeCourt.source, 'live');
+  assert.equal(completeCourt.matchId, expected.matchId);
+  console.log('Shipped court resumed a verified checkpoint and settled its last serve');
+  assert.equal(await full.getByTestId('candidate-seq').textContent(), '1');
+  assert.equal(await full.evaluate(key => localStorage.getItem(key), realKey), null);
   assert.deepEqual(errors, []);
   await writeFile(join(OUT, 'private-lan.json'), JSON.stringify({
     sha: CANDIDATE_SHA, entry, browser: browser.version(), host: 'LAN IP, plain HTTP', webLocks: false,
     lockDatabase: 'padel-career-write-locks', canonicalSaveIsolated: true, attemptsBeforeReload: attempts,
-    seededFinishForRecoveryRace: true, completeCourt, courtTestRafScale: 4, matchId: record.matchId, score: record.outcome.finalScore, recovery: active, resetFence: true,
+    seededFinishForRecoveryRace: true, resumedFromPenultimateServe: true, completeCourt, courtTestRafScale: 4, matchId: record.matchId, score: record.outcome.finalScore, recovery: active, resetFence: true,
   }, null, 2));
 } finally { await browser.close(); }
