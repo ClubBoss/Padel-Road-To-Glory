@@ -41,7 +41,7 @@ export type Scenario = typeof SCENARIOS[number];
 export const HOLDOUT_SCENARIOS = ['wide', 'short', 'high'] as const;
 export type HoldoutScenario = typeof HOLDOUT_SCENARIOS[number];
 /** 'serve' starts the point with an underhand serve (see ServeSpec) instead of a fed ball. */
-export type ScenarioId = Scenario | HoldoutScenario | 'serve';
+export type ScenarioId = Scenario | HoldoutScenario | 'serve' | 'prep_attack' | 'prep_volley';
 /** Tactical identities reuse the career taxonomy: Balanced, Net Pressure (attacking) and Patient Defense (defensive). */
 export const STYLES = ['balanced', 'attacking', 'defensive'] as const;
 export type Style = typeof STYLES[number];
@@ -83,7 +83,23 @@ export interface Direction { x: number; z: number }
 export type Authority = 'auto' | 'manual';
 /** Optional shot intent. x: lateral placement (-1 left .. 1 right). y: gesture, up (-1) requests pressure, down (+1) a softer, higher shot. */
 export interface Aim { x: number; y: number }
-export interface TickInput { tick: number; move: Direction | null; aim?: Aim | null }
+export interface RacketInput { held: boolean; swing?: Aim | null }
+export const RACKET_V1 = 'racket-release-v1' as const;
+export const RACKET_HELD_V1 = 'racket-held-v1' as const;
+export const RACKET_PREP_B = 'racket-prep-b-v1' as const;
+export const RACKET_PREP_C = 'racket-prep-c-v1' as const;
+export type RacketVersion = typeof RACKET_V1 | typeof RACKET_HELD_V1 | typeof RACKET_PREP_B | typeof RACKET_PREP_C;
+export const isPreparation = (v?: RacketVersion) => v === RACKET_PREP_B || v === RACKET_PREP_C;
+export const PREP_TICKS = 24;
+const AIM_HYSTERESIS = 46 / 256;
+/** Preserve the selected hemisphere in the small horizontal transition band. */
+export function hemisphereAim(aim: Aim, previous: Aim | null): Aim {
+  const y = Math.abs(aim.y) >= AIM_HYSTERESIS ? aim.y : (previous && previous.y > 0 ? 1 : -1) * AIM_HYSTERESIS;
+  return { x: aim.x, y };
+}
+export const preparationMobility = (p: number) => 1 - 0.28 * Math.max(0, Math.min(1, (p - 0.55) / 0.45));
+
+export interface TickInput { tick: number; move: Direction | null; aim?: Aim | null; racket?: RacketInput }
 export type Gesture = 'pressure' | 'finesse' | 'placed';
 /** Practice-only athlete expression on the existing three axes (1-10, 5 is neutral). It acts through mechanics, never win probability. */
 /** Match axes on the kernel scale (1-10, 5 neutral). `sync` is the partner's pair chemistry (0-100), read only for the second athlete of a pair. */
@@ -105,7 +121,7 @@ const speedOf = (a: { build: Build; travel?: number }) => SPEED * (1 + 0.08 * ax
 const accelOf = (a: { build: Build; travel?: number }) => ACCELERATION * (1 + 0.12 * axis(a.build.agility)) * (1 - 0.1 * exertion(a));
 /** Chemistry shortens (above 60) or lengthens (below 60) a partner's reading of the shot by up to a tick or two. */
 const syncTicks = (a: { build: Build }) => a.build.sync === undefined ? 0 : Math.max(-2, Math.min(2, Math.round((a.build.sync - 60) / 25)));
-const reachOf = (a: { build: Build }) => REACH * (1 + 0.05 * axis(a.build.agility));
+export const reachOf = (a: { build: Build }) => REACH * (1 + 0.05 * axis(a.build.agility));
 export const AIM_BUFFER_TICKS = 120;
 export const PRESSURE_ARC = 0.46;
 const PRESSURE_DEPTH = 7.0;
@@ -118,6 +134,8 @@ type Stroke = {
   readonly impact: number;
   end: number;
   madeContact: boolean;
+  explicit?: true;
+  preparation?: number;
 };
 export interface Athlete extends Direction {
   readonly id: ActorId;
@@ -132,6 +150,9 @@ export interface Athlete extends Direction {
   travel: number;
   intent: Direction;
   stroke: Stroke | null;
+  preparation?: number;
+  preparationAction?: AthleteActionKind;
+  preparationMobility?: number;
 }
 /**
  * How a point ended, per athlete and pair, for objective readers (cups) and records. Event contract (stable, v1):
@@ -144,10 +165,11 @@ export interface Athlete extends Direction {
 export interface Terminal { kind: 'winner' | 'unforced_error' | 'forced_error' | 'service_fault'; actor: ActorId; team: Team; action: AthleteActionKind }
 export type PracticeEvent =
   | ({ kind: 'surface'; tick: number } & Contact)
-  | { kind: 'stroke'; tick: number; actor: ActorId; action: AthleteActionKind; x: number; y: number; z: number; reach: number; offGlass: boolean; speed: number; stretch: number; incoming: number; requested?: Gesture; resolved?: Gesture | 'auto'; contextual?: ContextualContact }
+  | { kind: 'stroke'; tick: number; actor: ActorId; action: AthleteActionKind; x: number; y: number; z: number; reach: number; offGlass: boolean; speed: number; stretch: number; incoming: number; requested?: Gesture; resolved?: Gesture | 'auto'; contextual?: ContextualContact; target?: Direction; preparation?: number; recoveryTicks?: number }
   | ({ kind: 'point'; tick: number; terminal?: Terminal } & PointResult)
   | { kind: 'serve'; tick: number; actor: ActorId; attempt: 1 | 2; deuce: boolean; x: number; y: number; z: number; speed: number; requested?: Gesture }
   | { kind: 'authority'; tick: number; authority: Authority; x: number; z: number; vx: number; vz: number }
+  | { kind: 'whiff'; tick: number; actor: ActorId; reason: 'unreachable' | 'illegal_contact' }
   | { kind: 'coverage'; tick: number; chaser: ActorId; cover: ActorId; target: Direction };
 
 const SPEED = 5.65;
@@ -197,6 +219,10 @@ const SCENARIO_START: Record<Exclude<ScenarioId, 'serve'>, { ball: Omit<Ball, 'h
     alex: { x: -1.2, z: 6.0 }, mateo: { x: 2.4, z: 5.8 } },
   short: { ball: { x: 0.6, y: 1.05, z: 1.0, vx: -0.3, vy: -0.4, vz: 6.8 },
     alex: { x: -1.6, z: 5.0 }, mateo: { x: 1.9, z: 5.4 } },
+  prep_attack: { ball: { x: -1.4, y: 3.3, z: -2.4, vx: 0.1, vy: 3.2, vz: 5.4 },
+    alex: { x: -1.3, z: 3.8 }, mateo: { x: 2.3, z: 4.1 } },
+  prep_volley: { ball: { x: -1.5, y: 1.3, z: 0.8, vx: 0.1, vy: 0.2, vz: 12 },
+    alex: { x: -1.5, z: 2.8 }, mateo: { x: 2.3, z: 3.3 } },
   high: { ball: { x: -1.0, y: 2.6, z: 1.4, vx: 0.2, vy: 0.4, vz: 8.4 },
     alex: { x: -1.3, z: 5.6 }, mateo: { x: 2.0, z: 5.0 } },
 };
@@ -235,10 +261,11 @@ function bounds(team: Team, target: Direction): Direction {
 
 function moveAthlete(actor: Athlete, direction: Direction, ball: Ball): void {
   const magnitude = Math.max(1, Math.hypot(direction.x, direction.z));
-  const speed = speedOf(actor) * (actor.stroke ? 0.47 : 1);
+  const mobility = actor.preparationMobility ?? 1;
+  const speed = speedOf(actor) * (actor.stroke ? 0.47 : mobility);
   const dx = direction.x * speed / magnitude - actor.vx;
   const dz = direction.z * speed / magnitude - actor.vz;
-  const fraction = Math.min(1, accelOf(actor) * STEP / Math.max(1e-9, Math.hypot(dx, dz)));
+  const fraction = Math.min(1, accelOf(actor) * (actor.stroke ? 1 : mobility) * STEP / Math.max(1e-9, Math.hypot(dx, dz)));
   actor.vx += dx * fraction;
   actor.vz += dz * fraction;
   const x = actor.x + actor.vx * STEP;
@@ -332,6 +359,10 @@ export class PracticePoint {
   private plan: Intercept | undefined;
   private lastMove: Direction | null = null;
   private lastAim: Aim | null = null;
+  private racketHeld = false;
+  private heldConsumed = false;
+  private heldTicks = 0;
+  private selectedAim: Aim | null = null;
   private aimIntent: Aim | null = null;
   private aimUntil = -1;
   private misread = { x: 0, z: 0 };
@@ -342,7 +373,7 @@ export class PracticePoint {
   private usedContextualSignature = false;
   private serveState: { spec: ServeSpec; phase: 'ready' | 'drop' | 'flight'; impact: number; settled: boolean; returnTeam: Team } | undefined;
 
-  constructor(readonly scenario: ScenarioId, readonly seed = DEFAULT_SEED, readonly styles: Styles = { near: 'balanced', far: 'balanced' }, readonly builds: Builds = {}, readonly receiver: Team = 'near', readonly serve?: ServeSpec) {
+  constructor(readonly scenario: ScenarioId, readonly seed = DEFAULT_SEED, readonly styles: Styles = { near: 'balanced', far: 'balanced' }, readonly builds: Builds = {}, readonly receiver: Team = 'near', readonly serve?: ServeSpec, readonly racketVersion?: RacketVersion) {
     const start = SCENARIO_START[scenario === 'serve' ? 'reach' : scenario];
     // A far-side reception is the same start rotated half a turn: the near pair feeds, the far pair receives.
     const flip = receiver === 'far' ? -1 : 1;
@@ -388,29 +419,52 @@ export class PracticePoint {
 
   get ready() { return this.tick < READY_TICKS; }
 
-  step(manual: Direction | null, aimInput: Aim | null = null): void {
+  step(manual: Direction | null, aimInput: Aim | null = null, racket?: RacketInput): void {
     if (this.result) return;
     this.tick += 1;
     const input = manual && {
       x: Math.round(clamp(manual.x, -1, 1) * 1024) / 1024,
       z: Math.round(clamp(manual.z, -1, 1) * 1024) / 1024,
     };
-    const aim = aimInput && {
+    let aim = aimInput && {
       x: Math.round(clamp(aimInput.x, -1, 1) * 256) / 256,
       y: Math.round(clamp(aimInput.y, -1, 1) * 256) / 256,
     };
+    const preparing = isPreparation(this.racketVersion);
+    const heldNow = Boolean(this.racketVersion && racket?.held);
+    if (preparing) {
+      if (!heldNow) this.selectedAim = null;
+      else if (aim && Math.hypot(aim.x, aim.y) > 0) this.selectedAim = hemisphereAim(aim, this.selectedAim);
+      if (heldNow && aim && Math.hypot(aim.x, aim.y) > 0) aim = this.selectedAim;
+    }
     const moveChanged = input?.x !== this.lastMove?.x || input?.z !== this.lastMove?.z;
     const aimChanged = aim?.x !== this.lastAim?.x || aim?.y !== this.lastAim?.y;
-    if (moveChanged || aimChanged) {
+    const held = Boolean(this.racketVersion && racket?.held);
+    const rawSwing = this.racketVersion ? racket?.swing : undefined;
+    const swing = rawSwing && {
+      x: Math.round(clamp(rawSwing.x, -1, 1) * 256) / 256,
+      y: Math.round(clamp(rawSwing.y, -1, 1) * 256) / 256,
+    };
+    const racketChanged = held !== this.racketHeld || swing !== undefined;
+    if (moveChanged || aimChanged || racketChanged) {
       const record: TickInput = { tick: this.tick, move: input };
       if (aim || this.lastAim) record.aim = aim;
+      if (racketChanged) record.racket = { held, ...(swing === undefined ? {} : { swing }) };
       this.inputs.push(record);
       this.lastMove = input;
       this.lastAim = aim;
     }
-    // Buffered intent: a held aim stays live; a released aim stays available for the next contact for a short time.
-    if (aim) { this.aimIntent = aim; this.aimUntil = Infinity; }
-    else if (this.aimUntil === Infinity) this.aimUntil = this.tick + AIM_BUFFER_TICKS;
+    // A consumed held gesture owns exactly one stroke. Its release cannot commit another.
+    const released = this.racketHeld && !held;
+    const consumedRelease = released && this.heldConsumed;
+    if (held !== this.racketHeld) this.heldConsumed = false;
+    this.racketHeld = held;
+    this.heldTicks = held ? this.heldTicks + 1 : 0;
+    if (!this.racketVersion) {
+      // Legacy buffered aim is unchanged.
+      if (aim) { this.aimIntent = aim; this.aimUntil = Infinity; }
+      else if (this.aimUntil === Infinity) this.aimUntil = this.tick + AIM_BUFFER_TICKS;
+    }
     const alex = this.athletes[0];
     const authority = input ? 'manual' : 'auto';
     if (authority !== this.authority) {
@@ -457,6 +511,17 @@ export class PracticePoint {
         // Retreating from a ball played over the head: the athlete first has to turn and gather speed.
         actor.intent = { x: actor.intent.x * TURN_SPEED, z: actor.intent.z * TURN_SPEED };
       }
+      if (preparing) {
+        const userOwns = actor === alex && held;
+        // Auto uses the same finite preparation state; it commits only when its
+        // predicted stance is close, not while sprinting to the interception.
+        const autoPrepare = !userOwns && actor === chaser && plan && actor.team === receiving
+          && !reacting && distance(actor, chaseTarget) < 1.15 && (!plan.ball.offGlass || this.ball.offGlass);
+        const wants = !actor.stroke && (userOwns ? !this.heldConsumed : autoPrepare);
+        actor.preparation = wants && !(actor === alex && released) ? Math.min(1, (actor.preparation ?? 0) + 1 / PREP_TICKS) : 0;
+        actor.preparationMobility = this.racketVersion === RACKET_PREP_C ? preparationMobility(actor.preparation) : 1;
+        actor.preparationAction = wants ? this.intentStroke(actor, plan?.ball ?? this.ball, userOwns ? aim : null) : undefined;
+      }
       moveAthlete(actor, actor.intent, this.ball);
     }
 
@@ -489,16 +554,45 @@ export class PracticePoint {
       return;
     }
 
+    // A release commits one real windup. No proximity check here: contact can honestly miss.
+    // Do not override an existing automatic or explicit stroke, including its recovery.
+    if (this.racketVersion && swing !== undefined && !consumedRelease && !alex.stroke && (!preparing || swing === null)) {
+      const probe = { ...this.ball };
+      advanceBall(probe, STEP * WINDUP);
+      alex.stroke = { action: swing && swing.y >= GESTURE_THRESHOLD && !probe.offGlass && probe.y <= 1.65 ? 'lob' : chooseStroke(alex, probe, STYLE_PROFILES[this.styles.near].lobDepth, this.rivalsAtNet('near')),
+        start: this.tick, impact: this.tick + WINDUP, end: this.tick + WINDUP + FOLLOW_THROUGH, madeContact: false, explicit: true, ...(preparing ? { preparation: 0 } : {}) };
+      if (preparing) { alex.preparation = 0; alex.preparationMobility = 1; alex.preparationAction = undefined; }
+      this.aimIntent = swing;
+      this.aimUntil = alex.stroke.impact;
+    }
+
+    // A committed swing is observable even if the incoming ball belongs to the other team.
+    const explicit = alex.stroke;
+    if (explicit?.explicit && explicit.impact === this.tick) {
+      const legal = playable(this.ball, alex.team, this.serveUnsettled());
+      if (!legal || distance(alex, this.ball) > reachOf(alex)) {
+        this.events.push({ kind: 'whiff', tick: this.tick, actor: 'alex', reason: legal ? 'unreachable' : 'illegal_contact' });
+        this.aimIntent = null;
+      }
+    }
     for (const actor of pair) {
-      const stroke = actor.stroke;
+      let stroke = actor.stroke;
       if (stroke?.impact !== this.tick || !playable(this.ball, actor.team, this.serveUnsettled())) continue;
       const reach = distance(actor, this.ball);
       if (reach > reachOf(actor)) continue;
+      if (this.racketVersion && stroke.action === 'smash' && (this.ball.y < 2 || Math.abs(actor.z) >= 5.8)) {
+        stroke = { ...stroke, action: chooseStroke(actor, this.ball, STYLE_PROFILES[this.styles[actor.team]].lobDepth, this.rivalsAtNet(actor.team)) };
+        actor.stroke = stroke;
+      }
+      if (preparing && actor === alex && stroke.explicit && this.aimIntent) {
+        stroke = { ...stroke, action: this.intentStroke(actor, this.ball, this.aimIntent) };
+        actor.stroke = stroke;
+      }
       const { x, y, z, offGlass } = this.ball;
       const incoming = Math.hypot(this.ball.vx, this.ball.vy, this.ball.vz);
       const shot = this.hit(actor, stroke);
       this.events.push({ kind: 'stroke', tick: this.tick, actor: actor.id, action: stroke.action, x, y, z, reach, offGlass,
-        speed: Math.hypot(this.ball.vx, this.ball.vy, this.ball.vz), stretch: reach / reachOf(actor), incoming, ...shot });
+        speed: Math.hypot(this.ball.vx, this.ball.vy, this.ball.vz), stretch: reach / reachOf(actor), incoming, ...shot, ...(preparing ? { preparation: stroke.preparation ?? 0, recoveryTicks: stroke.end - stroke.impact } : {}) });
       stroke.madeContact = true;
       this.hits += 1;
       return;
@@ -508,17 +602,38 @@ export class PracticePoint {
     if (reacting || waitingForGlass || pair.some(a => a.stroke && a.stroke.impact > this.tick)) return;
     const probe = { ...this.ball };
     if (advanceBall(probe, STEP * WINDUP) || !playable(probe, receiving, this.serveUnsettled())) return;
-    const striker = pair.filter(a => !a.stroke)
+    const heldAim = (this.racketVersion === RACKET_HELD_V1 || preparing) && held && !this.heldConsumed && aim && Math.hypot(aim.x, aim.y) > 0 ? aim : null;
+    const heldReady = Boolean(heldAim || (preparing && held && !this.heldConsumed && this.heldTicks >= 9));
+    const striker = pair.filter(a => !a.stroke && !(this.racketVersion && a === alex && held && !heldReady))
       .map(actor => {
         const stroke = { action: chooseStroke(actor, probe, STYLE_PROFILES[this.styles[actor.team]].lobDepth, this.rivalsAtNet(actor.team)), start: this.tick,
-          impact: this.tick + WINDUP, end: this.tick + WINDUP + FOLLOW_THROUGH, madeContact: false };
+          impact: this.tick + WINDUP, end: this.tick + WINDUP + FOLLOW_THROUGH, madeContact: false, ...(preparing ? { preparation: actor.preparation ?? 0 } : {}) };
         const projected = { ...actor, stroke };
         for (let i = 0; i < WINDUP; i += 1) moveAthlete(projected, actor.intent, probe);
         return { actor, stroke, meters: distance(projected, probe) };
       })
       .sort((a, b) => a.meters - b.meters)[0];
     if (!striker || striker.meters > reachOf(striker.actor)) return;
-    striker.actor.stroke = striker.stroke;
+    if (striker.actor === alex && heldReady) {
+      striker.actor.stroke = { ...striker.stroke, action: preparing ? this.intentStroke(alex, probe, heldAim) : heldAim && heldAim.y >= GESTURE_THRESHOLD && !probe.offGlass && probe.y <= 1.65 ? 'lob' : striker.stroke.action, explicit: true };
+      this.heldConsumed = true;
+      this.aimIntent = heldAim;
+      this.aimUntil = striker.stroke.impact;
+    } else striker.actor.stroke = striker.stroke;
+    if (preparing) {
+      striker.actor.preparation = 0;
+      striker.actor.preparationMobility = 1;
+      striker.actor.preparationAction = undefined;
+    }
+  }
+
+  private intentStroke(actor: Athlete, ball: Ball, aim: Aim | null): AthleteActionKind {
+    const contextual = chooseStroke(actor, ball, STYLE_PROFILES[this.styles[actor.team]].lobDepth, this.rivalsAtNet(actor.team));
+    if (!aim || ball.offGlass || ball.y > 1.65) return contextual;
+    if (aim.y > 0) return 'lob';
+    if (contextual !== 'lob') return contextual;
+    const right = (ball.x - actor.x) * sideSign(actor.team) < 0;
+    return !ball.bounced && Math.abs(actor.z) < 4 ? (right ? 'volley_fh' : 'volley_bh') : (right ? 'forehand' : 'backhand');
   }
 
   /** Ball drop, bounce and the underhand strike. Nothing else moves while the server prepares. */
@@ -647,21 +762,63 @@ export class PracticePoint {
     return (this.rng >>> 0) / 0x100000000;
   }
 
-  private hit(actor: Athlete, stroke: Stroke): { requested?: Gesture; resolved?: Gesture | 'auto'; contextual?: ContextualContact } {
+  private targetContext(actor: Athlete, ball: Ball, action: AthleteActionKind) {
     const rivals = this.athletes.filter(a => a.team !== actor.team);
-    const offGlass = this.ball.offGlass;
     const profile = STYLE_PROFILES[this.styles[actor.team]];
-    const attacking = this.ball.y > profile.attackHeight || Math.abs(actor.z) < profile.attackDepth;
-    let loft = stroke.action === 'lob' || offGlass;
+    const attacking = ball.y > profile.attackHeight || Math.abs(actor.z) < profile.attackDepth;
+    const loft = action === 'lob' || ball.offGlass;
     const depth = -sideSign(actor.team);
     const corners = [
       { x: -profile.margin, z: depth * 8.72 }, { x: profile.margin, z: depth * 8.72 },
       { x: -profile.margin + 0.03, z: depth * 3.7 }, { x: profile.margin - 0.03, z: depth * 3.7 },
     ];
-    const targets = loft || stroke.action === 'bandeja' || !attacking || !profile.shortCorners ? corners.slice(0, 2) : corners;
-    const hard = KERNEL.contactCost ? 1 : 0;
+    const targets = loft || action === 'bandeja' || !attacking || !profile.shortCorners ? corners.slice(0, 2) : corners;
     const openness = (target: Direction) => Math.min(...rivals.map(rival => distance(rival, target)));
     const open = targets.reduce((best, target) => openness(target) > openness(best) ? target : best);
+    return { profile, attacking, loft, depth, corners, openness, open };
+  }
+
+  private directedTarget(actor: Athlete, ball: Ball, action: AthleteActionKind, intent: Aim) {
+    const { profile, attacking, loft: initialLoft, depth, open } = this.targetContext(actor, ball, action);
+    const stretch = distance(actor, ball) / reachOf(actor);
+    const comfort = Math.max(0, Math.min(1, 1 - stretch / 0.95));
+    const power = axis(actor.build.power);
+    let loft = initialLoft;
+    let arc = loft ? 1.52 : attacking ? Math.max(0.42, profile.attackArc * (1 - 0.06 * power)) : profile.safeArc;
+    if (isPreparation(this.racketVersion)) {
+      const depthIntent = clamp((Math.abs(intent.y) - AIM_HYSTERESIS) / (1 - AIM_HYSTERESIS), 0, 1);
+      const requested: Gesture = intent.y > 0 ? 'finesse' : 'pressure';
+      const x = clamp(intent.x, -1, 1) * 4.1;
+      if (requested === 'finesse') return { requested, resolved: requested, target: { x, z: depth * (4.8 + 3.9 * depthIntent) }, loft: true, arc: 1.45 + 0.28 * depthIntent };
+      const feasible = !initialLoft && stretch < 0.95 && ball.y > 0.5 && Math.abs(actor.z) < 7.4;
+      return { requested, resolved: feasible ? 'pressure' as const : 'placed' as const,
+        target: { x, z: depth * (3.4 + 4.8 * depthIntent) }, loft: initialLoft,
+        arc: feasible ? Math.max(0.30, (action === 'smash' ? 0.34 : PRESSURE_ARC) - 0.07 * power) + COMFORT_PRESSURE * (1 - comfort) : arc };
+    }
+    const requested: Gesture = intent.y <= -GESTURE_THRESHOLD ? 'pressure' : intent.y >= GESTURE_THRESHOLD ? 'finesse' : 'placed';
+    const lateral = clamp(intent.x, -1, 1) * 4.1;
+    let resolved: Gesture = 'placed';
+    let target = { x: lateral, z: open.z };
+    if (requested === 'pressure') {
+      if (!loft && stretch < 0.95 && ball.y > 0.5 && Math.abs(actor.z) < 7.4) {
+        resolved = 'pressure';
+        arc = Math.max(0.3, PRESSURE_ARC - 0.07 * power) + COMFORT_PRESSURE * (1 - comfort);
+        target = { x: lateral, z: depth * pressureDepth(intent.y) };
+      }
+    } else if (requested === 'finesse') {
+      resolved = 'finesse';
+      loft = true;
+      arc = this.racketVersion ? 1.3 + 0.5 * Math.max(0, (intent.y - GESTURE_THRESHOLD) / (1 - GESTURE_THRESHOLD)) : 1.3;
+      target = { x: lateral * 0.8, z: depth * 7.8 };
+    }
+    return { requested, resolved, target, loft, arc };
+  }
+
+  private hit(actor: Athlete, stroke: Stroke): { requested?: Gesture; resolved?: Gesture | 'auto'; contextual?: ContextualContact; target?: Direction } {
+    const { profile, attacking, loft: initialLoft, depth, corners, openness, open } = this.targetContext(actor, this.ball, stroke.action);
+    const offGlass = this.ball.offGlass;
+    let loft = initialLoft;
+    const hard = KERNEL.contactCost ? 1 : 0;
     const stretch = distance(actor, this.ball) / reachOf(actor);
     const power = axis(actor.build.power);
     // Contact comfort: 1 for a ball in the hitting zone, falling to 0 as the athlete stretches. Fast shots need comfort, continuously.
@@ -674,24 +831,7 @@ export class PracticePoint {
     // Manual intent. It states what the player wants; the engine resolves what this contact can actually do.
     const intent = actor.id === 'alex' && this.aimIntent && this.tick <= this.aimUntil ? this.aimIntent : null;
     if (intent) {
-      requested = intent.y <= -GESTURE_THRESHOLD ? 'pressure' : intent.y >= GESTURE_THRESHOLD ? 'finesse' : 'placed';
-      const lateral = clamp(intent.x, -1, 1) * 4.1;
-      resolved = 'placed';
-      target = { x: lateral, z: open.z };
-      if (requested === 'pressure') {
-        // Feasible only on a playable, not stretched ball struck from a forward enough position.
-        const feasible = !loft && stretch < 0.95 && this.ball.y > 0.5 && Math.abs(actor.z) < 7.4;
-        if (feasible) {
-          resolved = 'pressure';
-          arc = Math.max(0.3, PRESSURE_ARC - 0.07 * power) + COMFORT_PRESSURE * (1 - comfort);
-          target = { x: lateral, z: depth * pressureDepth(intent.y) };
-        }
-      } else if (requested === 'finesse') {
-        resolved = 'finesse';
-        loft = true;
-        arc = 1.3;
-        target = { x: lateral * 0.8, z: depth * 7.8 };
-      }
+      ({ requested, resolved, target, loft, arc } = this.directedTarget(actor, this.ball, stroke.action, intent));
       if (this.aimUntil !== Infinity) this.aimIntent = null; // a released, buffered intent is used once
     }
     const context = this.builds.alex?.contextual;
@@ -706,7 +846,8 @@ export class PracticePoint {
     // Aiming scatter grows with stretched contacts, fast incoming balls and risk; Control narrows it.
     const running = Math.hypot(actor.vx, actor.vz);
     const glassHarder = KERNEL.glassDifficulty && offGlass ? 1.8 : 1;
-    const spread = ((loft ? 0.62 : 0.8) + 1.55 * stretch * stretch + 0.021 * pace + hard * 0.035 * running) * profile.risk * (1 - 0.22 * control) * glassHarder * (1 + 0.5 * exertion(actor));
+    const preparation = isPreparation(this.racketVersion) ? clamp(stroke.preparation ?? 0, 0, 1) : 1;
+    const spread = ((loft ? 0.62 : 0.8) + 1.55 * stretch * stretch + 0.021 * pace + hard * 0.035 * running) * (this.racketVersion ? 1 : profile.risk) * (1 - 0.22 * control) * glassHarder * (1 + 0.5 * exertion(actor)) * (1 + (loft ? 0.10 : 0.05) * (1 - preparation));
     if (!intent && KERNEL.riskAwareAim) {
       // Auto keeps the aim away from the side glass by half its own expected scatter plus the style's safety margin.
       const xMax = Math.max(1.5, 4.93 - spread / 2 - profile.safety);
@@ -730,15 +871,20 @@ export class PracticePoint {
     const depthSpread = (1.2 + (KERNEL.contactCost ? DEPTH_SCATTER * stretch * stretch + 0.06 * running : 0)) * glassHarder * (1 - 0.15 * control) * (1 + 0.5 * exertion(actor));
     // Families by contact: a bandeja is controlled and slower; a smash is fast but bounded by what a human arm produces (about 34 m/s).
     if (stroke.action === 'bandeja' && !intent) arc = Math.max(arc, 0.8);
+    if (isPreparation(this.racketVersion) && !loft) {
+      const compact = stroke.action === 'volley_fh' || stroke.action === 'volley_bh' || offGlass || stroke.action === 'bandeja';
+      // Longer flight lowers horizontal pace while preserving the chosen landing target.
+      // Preparation helps most on comfortable attacking contacts, not stretched saves.
+      arc *= 1 + (compact ? 0.10 : 0.48) * (1 - preparation) * (0.35 + 0.65 * comfort);
+    }
     const paceCap = stroke.action === 'smash' ? PACE_CAP_SMASH : stroke.action === 'bandeja' ? PACE_CAP_BANDEJA : Infinity;
     const probe = { ...this.ball };
     driveTo(probe, target.x, target.z, arc, actor.team);
     let needed = Math.hypot(probe.vx, probe.vy, probe.vz);
     while (needed > paceCap && arc < 2.4) { arc += 0.04; driveTo(probe, target.x, target.z, arc, actor.team); needed = Math.hypot(probe.vx, probe.vy, probe.vz); }
     // Pace and stretch versus execution: scatter widens with the speed this shot needs, and the net margin can be lost (Power and Control help).
-    const paceError = KERNEL.paceError ? Math.max(0, needed - PACE_FREE) : 0;
-    const paceFactor = 1 + 0.05 * paceError * (1 - 0.15 * power);
-    const sloppy = KERNEL.paceError ? this.random() * (0.3 * stretch * stretch + 0.014 * paceError * (1 - 0.15 * power)) * (1 - 0.2 * control) : 0;
+    let paceError = KERNEL.paceError ? Math.max(0, needed - PACE_FREE) : 0;
+    let paceFactor = 1 + 0.05 * paceError * (1 - 0.15 * power);
     if (!intent && KERNEL.riskAwareAim) {
       // Auto knows its pace costs accuracy: keep the aim inside the glass by the scatter this shot will really have.
       const xMax = Math.max(1.5, 4.93 - spread * paceFactor / 2 - profile.safety);
@@ -746,44 +892,78 @@ export class PracticePoint {
       const zMax = KERNEL.depthAwareAim ? Math.max(4.5, 9.85 - depthSpread * paceFactor * DEPTH_RISK - DEPTH_SAFETY) : Infinity;
       target = { x: clamp(target.x, -xMax, xMax), z: depth * Math.min(Math.abs(target.z), zMax) };
     }
+    if (this.racketVersion) {
+      // After the decision policy (including Auto safety), execution depends only on the
+      // final target, arc, contact and actor. No input-authority or tactical accuracy bonus.
+      driveTo(probe, target.x, target.z, arc, actor.team);
+      needed = Math.hypot(probe.vx, probe.vy, probe.vz);
+      while (needed > paceCap && arc < 2.4) { arc += 0.04; driveTo(probe, target.x, target.z, arc, actor.team); needed = Math.hypot(probe.vx, probe.vy, probe.vz); }
+      paceError = KERNEL.paceError ? Math.max(0, needed - PACE_FREE) : 0;
+      paceFactor = 1 + 0.05 * paceError * (1 - 0.15 * power);
+    }
+    const sloppy = KERNEL.paceError ? this.random() * (0.3 * stretch * stretch + 0.014 * paceError * (1 - 0.15 * power)) * (1 - 0.2 * control) : 0;
     const targetX = target.x + (this.random() - 0.5) * spread * paceFactor;
     const targetZ = target.z + depth * (this.random() - 0.5) * depthSpread * paceFactor;
     driveTo(this.ball, targetX, targetZ, arc, actor.team, NET_MARGIN - sloppy);
     // A deep lob or a fast attacking shot takes the initiative; the other side then has to retreat and the shot's owner may advance.
     if (loft && Math.abs(targetZ) >= 7.0) this.initiative = actor.team;
     else if (needed >= INITIATIVE_PACE) this.initiative = actor.team;
+    if (isPreparation(this.racketVersion) && !loft) stroke.end += Math.round(5 * preparation * comfort);
     if (KERNEL.contactCost) stroke.end += Math.round(8 * stretch * stretch * (1 - 0.3 * axis(actor.build.agility)));
     this.lastHit = this.tick;
     this.misread = { x: this.perceive() * 2 * PERCEPTION_ERROR * this.ball.vx + this.perceive() * 2.4, z: this.perceive() * 2 * PERCEPTION_ERROR * this.ball.vz };
     this.plan = undefined;
     this.coverage = undefined;
-    return { ...(intent ? { requested, resolved } : {}), ...(contextual ? { contextual } : {}) };
+    return { ...(intent ? { requested, resolved } : {}), ...(contextual ? { contextual } : {}), ...(this.racketVersion ? { target } : {}) };
   }
 
   /** Where the current (held or buffered) aim intends to send the next shot, for the on-court target preview. */
   aimPreview(): { x: number; z: number; gesture: Gesture } | null {
-    const intent = this.aimIntent;
-    if (!intent || this.tick > this.aimUntil) return null;
+    if (this.racketVersion) {
+      const stroke = this.athletes[0]!.stroke;
+      if (stroke?.explicit && stroke.madeContact) {
+        const event = this.events.find(e => e.kind === 'stroke' && e.actor === 'alex' && e.tick === stroke.impact);
+        if (event?.kind === 'stroke' && event.target && event.resolved && event.resolved !== 'auto')
+          return { ...event.target, gesture: event.resolved };
+      }
+    }
+    const intent = this.racketVersion && this.racketHeld && !this.heldConsumed ? this.lastAim : this.aimIntent;
+    if (!intent || (!(this.racketVersion && this.racketHeld) && this.tick > this.aimUntil)) return null;
+    if (this.racketVersion) {
+      const actor = this.athletes[0]!;
+      const ball = { ...this.ball };
+      const ticks = actor.stroke?.explicit ? Math.max(0, actor.stroke.impact - this.tick) : WINDUP;
+      if (ticks) advanceBall(ball, STEP * ticks);
+      const action = isPreparation(this.racketVersion) ? this.intentStroke(actor, ball, intent) : actor.stroke?.explicit ? actor.stroke.action : chooseStroke(actor, ball, STYLE_PROFILES[this.styles.near].lobDepth, this.rivalsAtNet('near'));
+      const plan = this.directedTarget(actor, ball, action, intent);
+      return { ...plan.target, gesture: plan.resolved };
+    }
     const gesture: Gesture = intent.y <= -GESTURE_THRESHOLD ? 'pressure' : intent.y >= GESTURE_THRESHOLD ? 'finesse' : 'placed';
     const depth = -sideSign(this.athletes[0].team);
     return { x: clamp(intent.x, -1, 1) * 4.1, z: depth * (gesture === 'pressure' ? pressureDepth(intent.y) : gesture === 'finesse' ? 7.8 : 6.2), gesture };
   }
 
   replayData() {
-    return { version: RULES_VERSION, scenario: this.scenario, seed: this.seed, styles: this.styles, builds: this.builds, receiver: this.receiver, ...(this.serve ? { serve: this.serve } : {}), ticks: this.tick,
+    return { version: RULES_VERSION, scenario: this.scenario, seed: this.seed, styles: this.styles, builds: this.builds, receiver: this.receiver, ...(this.serve ? { serve: this.serve } : {}), ...(this.racketVersion ? { racketVersion: this.racketVersion } : {}), ticks: this.tick,
       inputs: this.inputs, events: this.events };
   }
 }
 
-export function replayPoint(record: Pick<ReturnType<PracticePoint['replayData']>, 'version' | 'scenario' | 'seed' | 'ticks' | 'inputs'> & { styles?: Styles; builds?: Builds; receiver?: Team; serve?: ServeSpec }) {
-  if (record.version !== RULES_VERSION) throw new Error('Unsupported practice replay version');
-  const point = new PracticePoint(record.scenario, record.seed, record.styles, record.builds, record.receiver, record.serve);
+export function replayPoint(record: Pick<ReturnType<PracticePoint['replayData']>, 'version' | 'scenario' | 'seed' | 'ticks' | 'inputs'> & { styles?: Styles; builds?: Builds; receiver?: Team; serve?: ServeSpec; racketVersion?: RacketVersion }) {
+  if (record.version !== RULES_VERSION || (record.racketVersion !== undefined && record.racketVersion !== RACKET_V1 && record.racketVersion !== RACKET_HELD_V1 && !isPreparation(record.racketVersion))) throw new Error('Unsupported practice replay version');
+  const point = new PracticePoint(record.scenario, record.seed, record.styles, record.builds, record.receiver, record.serve, record.racketVersion);
   let index = 0;
   let move: Direction | null = null;
   let aim: Aim | null = null;
+  let held = false;
   for (let tick = 1; tick <= record.ticks && !point.result; tick += 1) {
-    if (record.inputs[index]?.tick === tick) { const input = record.inputs[index++]; move = input.move; aim = input.aim ?? null; }
-    point.step(move, aim);
+    let swing: Aim | null | undefined;
+    if (record.inputs[index]?.tick === tick) {
+      const input = record.inputs[index++];
+      move = input.move; aim = input.aim ?? null;
+      if (input.racket) { held = input.racket.held; swing = input.racket.swing; }
+    }
+    point.step(move, aim, record.racketVersion ? { held, ...(swing === undefined ? {} : { swing }) } : undefined);
   }
   return point;
 }

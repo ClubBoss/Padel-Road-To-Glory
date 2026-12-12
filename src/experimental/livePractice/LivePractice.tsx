@@ -10,17 +10,19 @@ import { CourtJoystick } from './joystick';
 import { LiveMatchRecorder, type RecorderCheckpoint, type LiveMatchRecord } from '../liveSettlement/record';
 import { restoreCheckpoint } from '../liveSettlement/isolation';
 import { loadSetup, unifiedCareerSetup, type LoadedSetup } from './careerSetup';
+import { PHYSICAL_V1, physicalBuildsV1, upgradePhysicalFixture } from './physicalV1';
+import { canDiscoverLob, discoverLob, readLobLearning, learnedAim, learnedRacket, type LobLearningMode } from './lobLearningV1';
 import { LiveSet } from './liveSet';
 import { LocomotionTracker, resolveAll } from './locomotion';
 import { practiceFrame, type BallGuide, type ContactEvent } from './practiceFrame';
-import { HOLDOUT_SCENARIOS, type ActorId, PointClosure, PracticePoint, replayPoint, SCENARIOS, STEP, STYLES, BUILD_PRESETS, type Authority, type Scenario, type ScenarioId, type Style, type Styles } from './simulation';
+import { HOLDOUT_SCENARIOS, type ActorId, PointClosure, PracticePoint, replayPoint, RACKET_V1, RACKET_HELD_V1, RACKET_PREP_B, RACKET_PREP_C, isPreparation, SCENARIOS, STEP, STYLES, BUILD_PRESETS, type Authority, type Scenario, type ScenarioId, type Style, type Styles } from './simulation';
 import type { Finish, PointResult } from './ball';
 import { baselineTone, courtImpact, FootstepTracker, racketHaptic } from './sportingFeedback';
 import './livePractice.css';
 
 type Locale = 'en' | 'ru';
 type Phase = 'loading' | 'ready' | 'live' | 'paused' | 'ended' | 'error';
-type Cue = 'fault' | 'floor' | 'rearGlass' | 'recovery' | 'downgrade' | 'smash' | 'recoveryWin' | 'winner';
+type Cue = 'lob' | 'whiff' | 'fault' | 'floor' | 'rearGlass' | 'recovery' | 'downgrade' | 'smash' | 'recoveryWin' | 'winner';
 type Tier = 'normal' | 'strong' | 'exceptional';
 const copy = {
   en: {
@@ -43,7 +45,7 @@ const copy = {
     youMove: 'Left: move', aimHint: 'Right: aim · up pressure · down soft', feedback: 'Sound and haptics', playAgain: 'Play again', pause: 'Pause', resume: 'Resume', restart: 'Restart',
     error: 'The court couldn’t load.', reload: 'Reload',
     arena: 'Live practice court', nearWin: 'Alex & Mateo win the point', farWin: 'Mia & Leo win the point',
-    floor: 'First bounce', rearGlass: 'Rear glass', recovery: 'Returned off glass',
+    lob: 'Lob', whiff: 'Missed swing', floor: 'First bounce', rearGlass: 'Rear glass', recovery: 'Returned off glass',
     downgrade: 'Pressure not possible here: placed shot', smash: 'Smash', recoveryWin: 'Great recovery', winner: 'Winner', moments: 'Moments', momentNames: { restrained: 'Restrained', enhanced: 'Enhanced' },
     guide: 'Ball guide', guideNames: { off: 'Off', landing: 'Landing', path: 'Path' }, longRally: 'shots in the rally',
     scenarios: {
@@ -81,7 +83,7 @@ const copy = {
     youMove: 'Слева: движение', aimHint: 'Справа: прицел · вверх сильно · вниз мягко', feedback: 'Звук и вибрация', playAgain: 'Сыграть снова', pause: 'Пауза', resume: 'Продолжить', restart: 'Начать заново',
     error: 'Не удалось загрузить корт.', reload: 'Перезагрузить',
     arena: 'Корт для тренировки', nearWin: 'Алекс и Матео выиграли очко', farWin: 'Мия и Лео выиграли очко',
-    floor: 'Первый отскок', rearGlass: 'Заднее стекло', recovery: 'Возврат от стекла',
+    lob: 'Свеча', whiff: 'Промах', floor: 'Первый отскок', rearGlass: 'Заднее стекло', recovery: 'Возврат от стекла',
     downgrade: 'Сильный удар здесь невозможен: обычный удар', smash: 'Смэш', recoveryWin: 'Отличный возврат', winner: 'Победный удар', moments: 'Эффекты', momentNames: { restrained: 'Сдержанно', enhanced: 'Ярче' },
     guide: 'Подсказка мяча', guideNames: { off: 'Выкл', landing: 'Приземление', path: 'Траектория' }, longRally: 'ударов в розыгрыше',
     scenarios: {
@@ -204,8 +206,21 @@ export function LivePractice({ disposable }: { disposable?: DisposableLiveSet } 
   const buildRef = useRef(alexBuild);
   useEffect(() => { buildRef.current = alexBuild; }, [alexBuild]);
   const careerEntry = Boolean(disposable) || params().get('entry') === 'career';
-  const [loadedSetup] = useState(() => disposable?.loaded ?? (careerEntry ? unifiedCareerSetup(params()) : loadSetup(params().get('setup'), params().get('savekey'))));
+  const [loadedSetup] = useState(() => {
+    const query = params();
+    const base = disposable?.loaded ?? (careerEntry ? unifiedCareerSetup(query) : loadSetup(query.get('setup'), query.get('savekey')));
+    // Only frozen, unrewarded practice fixtures may select this candidate. Never use a real save or a recorder.
+    if (!base || careerEntry || base.source === 'career' || query.get('wave3') !== PHYSICAL_V1) return base;
+    const setup = upgradePhysicalFixture(base.setup, query.get('upgrade'));
+    return { ...base, setup, builds: physicalBuildsV1(setup) };
+  });
   const loaded = useRef(loadedSetup);
+  const physicalCandidate = !careerEntry && Boolean(loadedSetup && loadedSetup.source !== 'career') && params().get('wave3') === PHYSICAL_V1;
+  const frozenComparison = !careerEntry && Boolean(loadedSetup && loadedSetup.source !== 'career') && (physicalCandidate || params().get('wave3') === 'control');
+  const lobMode: LobLearningMode = params().get('lob') === 'unlock' ? 'unlock' : 'guided';
+  const [lobLearned, setLobLearned] = useState(() => physicalCandidate && readLobLearning(localStorage));
+  const lobLearnedRef = useRef(lobLearned);
+  const racketVersion = physicalCandidate ? (params().get('prep') === 'b' ? RACKET_PREP_B : params().get('prep') === 'c' ? RACKET_PREP_C : params().get('racket') === 'release' ? RACKET_V1 : RACKET_HELD_V1) : undefined;
   const careerEntryRef = useRef(careerEntry);
   const [exhibition] = useState(() => {
     if (!loadedSetup?.equipment) return undefined;
@@ -286,7 +301,7 @@ export function LivePractice({ disposable }: { disposable?: DisposableLiveSet } 
     const active = () => display.phase === 'ready' || display.phase === 'live';
     // Independent pointer ownership: left of the split steers Alex, right of it aims his next shot.
     const joystick = new CourtJoystick(court, stick.current!, active, x => x < AIM_ZONE_START);
-    const aimer = new CourtJoystick(court, aimStick.current!, active, x => x >= AIM_ZONE_START);
+    const aimer = new CourtJoystick(court, aimStick.current!, active, x => x >= AIM_ZONE_START, physicalCandidate, isPreparation(racketVersion));
     const observer = new ResizeObserver(resize);
     observer.observe(court);
     resize();
@@ -343,12 +358,15 @@ export function LivePractice({ disposable }: { disposable?: DisposableLiveSet } 
         joystick.release();
         aimer.release();
         closure = null;
-        const feed: ScenarioId = opts.match ? MATCH_ORDER[matchIndex % MATCH_ORDER.length] : scenario;
+        const drill = physicalCandidate && scenario === 'reach' ? params().get('drill') : null;
+        const feed: ScenarioId = opts.match ? MATCH_ORDER[matchIndex % MATCH_ORDER.length] : drill === 'attack' ? 'prep_attack' : drill === 'volley' ? 'prep_volley' : drill === 'high' ? 'high' : scenario;
         const receiver = opts.match && matchIndex % 2 === 1 ? 'far' : 'near';
         const spec = opts.set && liveSet ? liveSet.next() : undefined;
         point = recorder && opts.set ? recorder.newPoint() : spec
-          ? new PracticePoint('serve', 16 + matchIndex * 7, loaded.current?.setup.styles ?? stylesRef.current, loaded.current?.builds ?? { alex: BUILD_PRESETS[buildRef.current] }, 'near', { server: spec.server, attempt: spec.attempt, deuce: spec.deuce })
-          : new PracticePoint(feed, opts.match ? 16 + matchIndex * 7 : undefined, stylesRef.current, { alex: BUILD_PRESETS[buildRef.current] }, receiver);
+          ? new PracticePoint('serve', 16 + matchIndex * 7, loaded.current?.setup.styles ?? stylesRef.current, loaded.current?.builds ?? { alex: BUILD_PRESETS[buildRef.current] }, 'near', { server: spec.server, attempt: spec.attempt, deuce: spec.deuce }, racketVersion)
+          : new PracticePoint(feed, opts.match ? 16 + matchIndex * 7 : undefined,
+              frozenComparison ? loaded.current?.setup.styles : stylesRef.current,
+              frozenComparison ? loaded.current?.builds : { alex: BUILD_PRESETS[buildRef.current] }, receiver, undefined, racketVersion);
         tracker.reset();
         feet.reset();
         contacts = [];
@@ -374,7 +392,10 @@ export function LivePractice({ disposable }: { disposable?: DisposableLiveSet } 
         accumulator += elapsed * paceRef.current;
         while (accumulator >= STEP && !point.result) {
           const aimSample = aimer.sample();
-          point.step(joystick.sample(), aimSample && { x: aimSample.x, y: aimSample.z });
+          const direction = aimSample && { x: aimSample.x, y: aimSample.z };
+          point.step(joystick.sample(),
+            physicalCandidate ? learnedAim(direction, lobMode, lobLearnedRef.current, isPreparation(racketVersion)) : direction,
+            physicalCandidate ? learnedRacket(aimer.sampleRacket(), lobMode, lobLearnedRef.current) : undefined);
           if (audio && !point.ready && !point.result) {
             const footstep = feet.step(point.athletes[0]!);
             if (footstep) audio.play(undefined, footstep);
@@ -397,6 +418,7 @@ export function LivePractice({ disposable }: { disposable?: DisposableLiveSet } 
             if (event.surface === 'floor' && !point.result && !display.cue) update({ cue: 'floor' });
             if (event.surface === 'glass' && event.wall?.startsWith('rear') && !point.result) update({ cue: 'rearGlass' });
           }
+          if (event.kind === 'whiff') update({ cue: 'whiff' });
           if (event.kind === 'stroke' && event.offGlass) update({ cue: 'recovery' });
           if (audio) {
             audio.play(baselineTone(event), courtImpact(event));
@@ -413,10 +435,11 @@ export function LivePractice({ disposable }: { disposable?: DisposableLiveSet } 
           if (event.kind === 'stroke') {
             // Authentic cues only: each comes from a real contact, never from presentation alone.
             if (event.actor === 'alex' && event.requested === 'pressure' && event.resolved !== 'pressure') update({ cue: 'downgrade' });
+            else if (physicalCandidate && event.actor === 'alex' && event.resolved === 'finesse') update({ cue: 'lob' });
             else {
               // Intensity comes from the real ball speed of the real contact: normal, strong (over 24 m/s), exceptional (over 30).
               const tier: Tier = event.speed > 30 ? 'exceptional' : event.speed > 24 ? 'strong' : 'normal';
-              if (tier === 'exceptional' || (tier === 'strong' && momentsRef.current === 'enhanced')) update({ cue: 'smash', cueTier: tier });
+              if ((!physicalCandidate || event.action === 'smash') && (tier === 'exceptional' || (tier === 'strong' && momentsRef.current === 'enhanced'))) update({ cue: 'smash', cueTier: tier });
             }
           }
         }
@@ -496,6 +519,7 @@ export function LivePractice({ disposable }: { disposable?: DisposableLiveSet } 
       raf = requestAnimationFrame(render);
       if (modeRef.current === 'match') controls.current?.startMatch();
       else if (modeRef.current === 'set') controls.current?.startSet();
+      else if (frozenComparison) controls.current?.start('reach');
     }).catch(() => {
       if (!abort.signal.aborted) update({ phase: 'error' });
     });
@@ -538,7 +562,7 @@ export function LivePractice({ disposable }: { disposable?: DisposableLiveSet } 
   const live = hud.phase === 'live' || hud.phase === 'ready';
   const restart = (scenario: Scenario) => { setMenuOpen(false); controls.current?.start(scenario); };
   return (
-    <main className="live-practice" lang={locale} data-phase={hud.phase} data-menu={menuOpen} data-exhibition={careerEntry && !disposable || undefined}>
+    <main className="live-practice" lang={locale} data-phase={hud.phase} data-menu={menuOpen} data-exhibition={careerEntry && !disposable || undefined} data-wave3={physicalCandidate ? racketVersion : undefined}>
       <div className="live-practice-court" data-testid="live-practice-court" ref={surface} aria-label={t.arena}>
         <canvas ref={canvas} aria-hidden="true" />
         <div className="live-practice-stick" ref={stick} hidden aria-hidden="true" />
@@ -570,7 +594,7 @@ export function LivePractice({ disposable }: { disposable?: DisposableLiveSet } 
         {hud.phase === 'loading' && <span className="live-practice-float" role="status">{t.loading}</span>}
         {hud.set && !hud.set.winner && (hud.phase === 'ready' || hud.phase === 'live') && <span className="live-practice-serve" role="status">{t.serves(exhibition?.names[hud.set.server] ?? t.names[hud.set.server], hud.set.attempt)}{loaded.current ? ` · ${loaded.current.setup.rivalName}` : ''}</span>}
         {hud.phase === 'ready' && <span className="live-practice-float live-practice-hint">{t.youMove}</span>}
-        {hud.phase === 'ready' && <span className="live-practice-aim-hint" aria-hidden="true">{t.aimHint}</span>}
+        {hud.phase === 'ready' && <span className="live-practice-aim-hint" aria-hidden="true">{physicalCandidate ? (isPreparation(racketVersion) ? translated('Right: tap or hold · up direct · down lob', 'Справа: взмах или удержание · вверх удар · вниз свеча') : racketVersion === RACKET_HELD_V1 ? translated('Right: tap to swing · hold aim for contact', 'Справа: взмах · удерживать прицел для удара') : translated('Right: tap to swing · drag and release to aim', 'Справа: нажать для взмаха · направить и отпустить')) : t.aimHint}</span>}
         {hud.phase === 'paused' && !menuOpen && <button type="button" className="live-practice-float live-practice-float-button"
           onClick={() => controls.current?.togglePause()}><Play size={15} aria-hidden="true" />{t.resume}</button>}
         {hud.phase === 'error' && <button type="button" className="live-practice-float live-practice-float-button"
@@ -604,8 +628,18 @@ export function LivePractice({ disposable }: { disposable?: DisposableLiveSet } 
             </button>
           ))}
         </div>
-        <p className="live-practice-goal">{t.scenarios[hud.scenario][1]}</p>
-        <p className="live-practice-help">{t.controls}</p>
+        <p className="live-practice-goal">{physicalCandidate && hud.scenario === 'reach' && params().get('drill') === 'attack' ? translated('Weak lob: position, prepare, attack.', 'Слабая свеча: позиция, подготовка, атака.') : physicalCandidate && hud.scenario === 'reach' && params().get('drill') === 'volley' ? translated('React with a compact volley.', 'Ответьте коротким ударом с лёта.') : t.scenarios[hud.scenario][1]}</p>
+        <p className="live-practice-help">{physicalCandidate ? translated('Left: move. Right: tap for a swing, drag to aim. Without right input strokes stay automatic.', 'Слева: движение. Справа: взмах или прицел. Без правого стика удары автоматические.') : t.controls}</p>
+        {physicalCandidate && loadedSetup && <fieldset>
+          <legend>{translated('Lob discovery', 'Освоение свечи')}</legend>
+          <p className="live-practice-help" data-testid="wave3-lob-state">{lobLearned ? translated('Learned permanently in this practice profile.', 'Освоено навсегда в этом тренировочном профиле.') : lobMode === 'unlock' ? translated('Learn free to intentionally aim high. Natural lobs remain available.', 'Освойте бесплатно, чтобы намеренно направлять свечу. Обычные свечи доступны.') : translated('Downward aim already works. Discover the technique to recognize your progress.', 'Прицел вниз уже работает. Освойте технику, чтобы отметить прогресс.')}</p>
+          {!lobLearned && <button type="button" disabled={!canDiscoverLob(loadedSetup.setup.athletes[0].permanent)} onClick={() => {
+            const learned = discoverLob(localStorage, loadedSetup.setup.athletes[0].permanent);
+            lobLearnedRef.current = learned;
+            setLobLearned(learned);
+          }}>{translated('Discover Lob', 'Освоить свечу')}</button>}
+          {lobLearned && <button type="button" onClick={() => { setMode('scenario'); modeRef.current = 'scenario'; setMenuOpen(false); controls.current?.start('reach'); }}>{translated('Try in a rally', 'Попробовать в розыгрыше')}</button>}
+        </fieldset>}
         <fieldset><legend>{t.modeTitle}</legend>
           {(['scenario', 'match', 'set'] as const).map(m => <button key={m} type="button" data-mode-choice={m} aria-pressed={mode === m}
             onClick={() => { setMode(m); modeRef.current = m; setMenuOpen(false); if (m === 'match') controls.current?.startMatch(); else if (m === 'set') controls.current?.startSet(); else controls.current?.start(hud.scenario); }}>{t.modeNames[m]}</button>)}
@@ -638,7 +672,10 @@ export function LivePractice({ disposable }: { disposable?: DisposableLiveSet } 
         <fieldset><legend>{t.pace}</legend>
           {PACES.map(p => <button key={p} type="button" aria-pressed={Number(p) === pace} onClick={() => setPace(Number(p))}>{t.paceNames[p]}</button>)}
         </fieldset>
-        {!careerEntry && <><fieldset className="live-practice-four"><legend>{t.buildTitle}</legend>
+        {frozenComparison && loadedSetup && <fieldset><legend>{translated('Career fixture', 'Карьерная конфигурация')}</legend>
+          <p className="live-practice-help">{loadedSetup.source} · P {loadedSetup.setup.athletes[0].effective.power.toFixed(1)} · A {loadedSetup.setup.athletes[0].effective.agility.toFixed(1)} · C {loadedSetup.setup.athletes[0].effective.control.toFixed(1)}</p>
+        </fieldset>}
+        {!careerEntry && !frozenComparison && <><fieldset className="live-practice-four"><legend>{t.buildTitle}</legend>
           {(Object.keys(BUILD_PRESETS) as Array<keyof typeof BUILD_PRESETS>).map(b => <button key={b} type="button" data-build={b} aria-pressed={alexBuild === b}
             onClick={() => setAlexBuild(b)}>{t.builds[b]}</button>)}
         </fieldset>
