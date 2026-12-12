@@ -7,12 +7,12 @@ import type { PrimaryAxes } from '../../core/types';
 
 type Props = {
   t: (en: string, ru: string) => string; goal: string; clubIndex: number; rivalName: string; rivalAxes: Readonly<PrimaryAxes>;
-  you: Readonly<PrimaryAxes>; action: ReactNode; compact?: boolean; chips?: string[];
+  you: Readonly<PrimaryAxes>; action: ReactNode; compact?: boolean; chips?: string[]; note?: string;
 };
 const AXES = [['power', 'Power', 'Сила'], ['agility', 'Agility', 'Ловкость'], ['control', 'Control', 'Контроль']] as const;
 
 /** Presents the next opponent as a desirable, readable challenge using only existing rival and athlete data. */
-export function PremiumObjective({ t, goal, clubIndex, rivalName, rivalAxes, you, action, compact, chips }: Props) {
+export function PremiumObjective({ t, goal, clubIndex, rivalName, rivalAxes, you, action, compact, chips, note }: Props) {
   const club = CLUBS[Math.min(clubIndex, CLUBS.length - 1)]!;
   const profile = worldRivalProfile(rivalName, rivalAxes);
   const max = Math.max(12, ...AXES.map(([a]) => Math.max(you[a], rivalAxes[a]))) * 1.1;
@@ -35,6 +35,7 @@ export function PremiumObjective({ t, goal, clubIndex, rivalName, rivalAxes, you
       <p className="pc-hint">{profile.counterHint}</p>
     </>}
     <div className="pc-cta">{action}</div>
+    {note && <p className="pc-note">{note}</p>}
     {chips && chips.length > 0 && <ul className="pc-chiprow">{chips.map(c => <li key={c}>{c}</li>)}</ul>}
   </section>;
 }

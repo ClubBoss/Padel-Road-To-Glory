@@ -1,4 +1,4 @@
-import type { ReactNode } from 'react';
+import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { Lock, Sparkles } from 'lucide-react';
 import type { PrimaryAxes } from '../../core/types';
 
@@ -17,14 +17,20 @@ const CAP = 30;
 
 /** Replaces the attribute spreadsheet with a visual development view. Same data, same purchase action. */
 export function GrowthPanel({ t, xp, base, gear, cost, canBuy, onUpgrade, status, qualifier, extra }: Props) {
+  // Reflects an observed rise in the permanent attribute only (never on mount or tab change).
+  const prev = useRef(base); const [rose, setRose] = useState<Axis | null>(null);
+  useEffect(() => {
+    const up = (['power', 'agility', 'control'] as const).find(a => base[a] > prev.current[a]); prev.current = base;
+    if (!up) return; setRose(up); const id = window.setTimeout(() => setRose(null), 1400); return () => window.clearTimeout(id);
+  }, [base]);
   return <div className="pc-growth" data-testid="premium-growth">
     <div className="pc-xp"><Sparkles size={18} aria-hidden="true" /><div><strong>{xp} XP</strong><small>{t('Spend on permanent attributes. They never decay.', 'Тратьте на постоянные характеристики. Они не сгорают.')}</small></div></div>
     {(['power', 'agility', 'control'] as const).map(a => {
       const m = META[a], price = cost(a), affordable = canBuy && xp >= price && base[a] < CAP;
       const eff = Number((base[a] + gear[a]).toFixed(2));
       const talent = base[a] >= m.gate;
-      return <article key={a} className="pc-axis" data-axis={a}>
-        <div className="pc-axis-top"><h3>{t(m.en, m.ru)}</h3><p data-testid={'slice-axis-' + a} className="pc-axis-num"><strong>{eff}</strong><small>{base[a]} + {Number(gear[a].toFixed(2))} {t('gear', 'экип.')}</small></p></div>
+      return <article key={a} className={'pc-axis' + (rose === a ? ' is-up' : '')} data-axis={a}>
+        <div className="pc-axis-top"><h3>{t(m.en, m.ru)}</h3><p data-testid={'slice-axis-' + a} className="pc-axis-num"><strong>{eff}</strong>{rose === a && <em className="pc-axis-plus" aria-hidden="true">+1</em>}<small>{base[a]} + {Number(gear[a].toFixed(2))} {t('gear', 'экип.')}</small></p></div>
         <div className="pc-axis-track" role="img" aria-label={t(m.en, m.ru) + ' ' + eff + ' / ' + CAP}>
           <i className="pc-axis-base" style={{ width: base[a] / CAP * 100 + '%' }} />
           <i className="pc-axis-gear" style={{ left: base[a] / CAP * 100 + '%', width: Math.min(gear[a], CAP - base[a]) / CAP * 100 + '%' }} />

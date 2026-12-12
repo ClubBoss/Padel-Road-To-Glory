@@ -165,3 +165,28 @@
 [data-premium-career] .journey-home-stage .living-world-room { margin:0; }
 [data-premium-career] .journey-home-stage .living-world-caption { background:linear-gradient(180deg,#14131ab0,transparent); border:0; }
 [data-premium-career] .journey-home-stage { overflow-x:clip; max-width:100vw; }
+
+.pc-room-earned { position:absolute; left:12px; bottom:14px; z-index:3; display:flex; align-items:center; gap:5px; margin:0; padding:5px 9px; list-style:none; border-radius:999px; background:#14131acc; border:1px solid #f7d49655; backdrop-filter:blur(4px); color:var(--pc-gold); font-size:.75rem; font-weight:800; }
+.pc-cup { width:14px; height:16px; background:linear-gradient(180deg,#ffe3a5,#c98a33); clip-path:polygon(15% 0,85% 0,85% 35%,70% 62%,58% 72%,58% 84%,78% 90%,78% 100%,22% 100%,22% 90%,42% 84%,42% 72%,30% 62%,15% 35%); }
+.pc-room-gear { color:var(--pc-text); }
+
+/* ---------- one visual language across Play / Gear / Athlete / Career (restyles existing panels, adds no elements) ---------- */
+[data-premium-career] .padel-panel { background:linear-gradient(180deg,#232233,#1b1a26) !important; border:1px solid var(--pc-line) !important; border-radius:18px !important; box-shadow:0 6px 18px #0005; }
+[data-premium-career] .padel-inset { background:#0000003d !important; border:1px solid #ffffff12 !important; border-radius:14px !important; }
+[data-premium-career] .padel-control { border-radius:12px; border:1px solid var(--pc-line); }
+[data-premium-career] :is(.padel-panel,.padel-inset) :is(h2,h3).font-bold, [data-premium-career] :is(h2,h3).font-bold { font-family:Georgia,'Times New Roman',serif; }
+[data-premium-career] .career-athlete-nav { display:grid; grid-template-columns:repeat(auto-fit,minmax(92px,1fr)); gap:6px; padding:3px; border-radius:22px; background:#0000003d; }
+[data-premium-career] .career-athlete-nav > button { flex:1 0 auto; min-height:44px; border-radius:999px !important; border:0 !important; background:transparent !important; box-shadow:none !important; font-weight:800; }
+[data-premium-career] .career-athlete-nav > button[aria-pressed="true"] { background:var(--pc-amber) !important; color:var(--pc-ink) !important; }
+[data-premium-career] .sunny-nav { border-radius:20px; background:#14131af2; border:1px solid var(--pc-line); backdrop-filter:blur(8px); }
+[data-premium-career] .sunny-nav button[aria-pressed="true"] { background:#e8a44926 !important; color:var(--pc-gold) !important; box-shadow:inset 0 -2px 0 var(--pc-amber); }
+[data-premium-career] details > summary { font-weight:800; }
+
+.pc-note { margin:0; font-size:.8rem; color:#d6cfe0; line-height:1.35; }
+.pc-axis-num { position:relative; } .pc-axis-plus { position:absolute; right:0; top:-14px; font-style:normal; font-weight:900; color:#8be0b5; }
+@media (prefers-reduced-motion: no-preference) {
+  .pc-axis.is-up { animation:pc-flash 1.1s ease-out 1; } .pc-axis.is-up .pc-axis-base { animation:pc-grow .7s ease-out 1; } .pc-axis-plus { animation:pc-float 1.2s ease-out 1 both; }
+}
+@keyframes pc-flash { 0% { box-shadow:0 0 0 0 #8be0b5aa } 100% { box-shadow:0 0 0 14px #8be0b500 } }
+@keyframes pc-grow { from { filter:brightness(1.8) } to { filter:none } }
+@keyframes pc-float { from { opacity:1; transform:translateY(8px) } to { opacity:0; transform:translateY(-10px) } }

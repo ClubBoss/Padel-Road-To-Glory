@@ -27,3 +27,12 @@ Not touched: `integratedMatch/*`, `core/match/*`, `ui/components/PracticeMatchVi
 ## Reproduce
 `bun run dev`; `npx tsx scripts/premium-career/states.ts /tmp/states` (deterministic saves); then `node scripts/premium-career/capture.cjs|rewards.cjs|qa.cjs` (Playwright, from a directory where `playwright` resolves).
 Mobile emulation only; not physical-device acceptance (T06.03).
+
+## Wave 2 additions
+Identity strip, welcome-back card, living home hero (isometric room kept for all tier-0 states with earned trophies and gear count overlaid), first-session note, growth-rise feedback, one panel/nav visual language. Touchpoints added: `DeltaLocation.tsx` (`premiumHero`, `earnedGear` props; default behaviour unchanged).
+
+## Art requirements that cannot be met without new art (recorded for an authorized external route)
+1. One consistent Alex render set (isometric home, pixel athlete, shop banner, court) wearing the same loadout; today the baked fresh-room Alex is a white polo while the sprite uses tan/teal kits.
+2. A higher-fidelity Pro shop banner sprite (current one is a crude upscaled sprite).
+3. Isometric room variants for housing tiers 1+ (only tier 0 has the authored plate; later tiers fall back to native low-res art).
+4. Equipment-on-athlete reveal frames (equip moment) matching the authored sheets.
