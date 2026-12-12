@@ -86,9 +86,13 @@ try {
         assert.equal(await speedOf(page), '3');
         const header = await page.evaluate(() => {
           const r = s => document.querySelector(s)?.getBoundingClientRect();
-          const [score, tools, back] = [r('.live-practice-score'), r('.live-practice-tools'), r('.live-practice-top a')];
+          const [score, tools, back, speed, serve] = [r('.live-practice-score'), r('.live-practice-tools'), r('.live-practice-top a'), r('.live-practice-speed'), r('.live-practice-serve')];
+          const hit = (a, b) => Boolean(a && b) && a.left < b.right && b.left < a.right && a.top < b.bottom && b.top < a.bottom;
+          const buttons = [...document.querySelectorAll('.live-practice-top a, .live-practice-tools button')].map(b => b.getBoundingClientRect());
           return { viewport: document.documentElement.clientWidth, scroll: document.documentElement.scrollWidth,
-            overlap: score.right > tools.left - 2 || back.right > score.left - 2, tools: [tools.left, tools.right], score: [score.left, score.right],
+            overlap: score.right > tools.left - 2 || back.right > score.left - 2 || hit(speed, score) || hit(speed, serve)
+              || buttons.some(b => b.left < 0 || b.right > document.documentElement.clientWidth),
+            speed: [speed.left, speed.top, speed.right, speed.bottom].map(Math.round), tools: [tools.left, tools.right], score: [score.left, score.right],
             target: [...document.querySelectorAll('.live-practice-tools button')].map(b => Math.round(b.getBoundingClientRect().width)) };
         });
         assert(header.scroll <= header.viewport, 'no horizontal overflow');
@@ -125,12 +129,20 @@ try {
       await openCourt(page, route(candidate.url), false);
       await setSpeed(page, 3);
       await waitLive(page);
-      await page.waitForTimeout(1500);
-      // 1. Deliberate movement: drag on the left of the court at 3x.
-      const release = await touch(page, 0.25, 0.72, [[14, -10], [30, -20], [40, -26]]);
-      await page.waitForTimeout(120);
-      steps.push({ step: 'drag at 3x', speed: await speedOf(page), disabled: await page.getByTestId('match-speed').isDisabled(),
-        cue: await page.locator('.live-practice-cue').textContent().catch(() => null) });
+      // 1. Deliberate movement: drag on the left of the court at 3x, during a live rally (not between points).
+      let release;
+      for (let attempt = 0; attempt < 8; attempt++) {
+        await waitLive(page);
+        const phase = await page.locator('main').getAttribute('data-phase');
+        release = await touch(page, 0.25, 0.72, [[14, -10], [30, -20], [40, -26]]);
+        await page.waitForTimeout(120);
+        steps.push({ step: 'drag at 3x', phaseAtTouch: phase, speed: await speedOf(page), disabled: await page.getByTestId('match-speed').isDisabled(),
+          authority: await page.locator('.live-practice-authority').getAttribute('aria-label'),
+          cue: await page.locator('.live-practice-cue').textContent({ timeout: 500 }).catch(() => null) });
+        if (steps.at(-1).speed === '1') break;
+        await release();
+        await page.waitForTimeout(300);
+      }
       assert.equal(steps.at(-1).speed, '1', 'drag restores 1x');
       assert.equal(steps.at(-1).disabled, true, 'acceleration refused while held');
       await page.waitForTimeout(800);

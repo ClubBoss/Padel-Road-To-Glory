@@ -42,6 +42,10 @@
 .live-practice-tools .live-practice-speed { font-size: 14px; font-weight: 750; line-height: 1; font-variant-numeric: tabular-nums; }
 .live-practice-tools .live-practice-speed:not([data-speed="1"]) { color: #121e2a; background: var(--practice-ink); }
 .live-practice-tools .live-practice-speed:disabled { opacity: .55; }
+/* Narrow phones: keep the PR93 header row intact; the speed control drops below the serve line on the right. */
+@media (max-width: 359px) {
+  .live-practice-tools .live-practice-speed { position: absolute; top: 88px; right: max(10px, env(safe-area-inset-right)); }
+}
 .live-practice-score {
   display: flex; align-items: center; gap: 8px; min-height: 40px; padding: 4px 16px;
   background: var(--practice-panel); border: 1px solid var(--practice-line); border-radius: 20px;
