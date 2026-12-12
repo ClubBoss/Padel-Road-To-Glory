@@ -11,7 +11,7 @@ import { IdbAuthority } from './authority';
 import { CANDIDATE_DB } from './candidateSave';
 import { preparedLiveSetup } from './deltaAdapter';
 import { restoreCheckpoint } from './isolation';
-import { PHYSICAL_COORDINATION_SCALE } from '../livePractice/sportingSetup';
+import { PHYSICAL_COORDINATION_SCALE, PHYSICAL_PROGRESSION_SCALE } from '../livePractice/sportingSetup';
 import type { LiveMatchRecord, RecorderCheckpoint } from './record';
 import './disposableCareer.css';
 
@@ -28,7 +28,10 @@ export function DisposableCareer() {
   const [confirmReset, setConfirmReset] = useState(false);
   const ru = new URLSearchParams(location.search).get('lang') === 'ru';
   // Experimental, default-off: ?physical=1 plays and records the physical racket-coordination-v1 execution.
-  const physical = new URLSearchParams(location.search).get('physical') === '1';
+  // ?physical=2 (Wave V.A) uses the same execution with the physical-progression-v2 earned-to-build map.
+  const physicalParam = new URLSearchParams(location.search).get('physical');
+  const physical = physicalParam === '1' || physicalParam === '2';
+  const physicalScale = physicalParam === '2' ? PHYSICAL_PROGRESSION_SCALE : PHYSICAL_COORDINATION_SCALE;
   const t = (en: string, translated: string) => ru ? translated : en;
 
   async function refresh() {
@@ -96,9 +99,9 @@ export function DisposableCareer() {
   if (playing && court.current) {
     const current = court.current;
     return <LivePractice disposable={{
-      loaded: { setup: current.setup, builds: setupBuilds(current.setup, physical ? PHYSICAL_COORDINATION_SCALE : undefined), source: 'career',
+      loaded: { setup: current.setup, builds: setupBuilds(current.setup, physical ? physicalScale : undefined), source: 'career',
         equipment: mapNativeArchiveToEquipmentLoadout(current.snapshot.save.delta.draft?.archiveLoadout) },
-      checkpoint: current.snapshot.save.interrupted?.checkpoint, physical, onAttempt: recordAttempt, notice: noticeText,
+      checkpoint: current.snapshot.save.interrupted?.checkpoint, physical, physicalScale, onAttempt: recordAttempt, notice: noticeText,
       onBack: () => { setPlaying(false); setBusy(true); void queue.current.then(refresh); },
     }} />;
   }
@@ -149,7 +152,7 @@ export function DisposableCareer() {
         <p>{draft.rivalName} · {planNames[draft.selected ?? draft.plan]}</p>
         {setup && !finished && <button type="button" onClick={() => {
           if (!snapshot) return;
-          if (pending && !restoreCheckpoint(pending, setup, physical ? PHYSICAL_COORDINATION_SCALE : undefined)) { setNotice('unavailable'); return; }
+          if (pending && !restoreCheckpoint(pending, setup, physical ? physicalScale : undefined)) { setNotice('unavailable'); return; }
           court.current = { snapshot, setup };
           setNotice(null);
           setPlaying(true);

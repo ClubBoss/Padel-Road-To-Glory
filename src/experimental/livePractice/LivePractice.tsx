@@ -13,7 +13,7 @@ import { loadSetup, unifiedCareerSetup, type LoadedSetup } from './careerSetup';
 import { PHYSICAL_V1, physicalBuildsV1, upgradePhysicalFixture } from './physicalV1';
 import { canDiscoverLob, discoverLob, readLobLearning, learnedAim, learnedRacket, type LobLearningMode } from './lobLearningV1';
 import { LiveSet } from './liveSet';
-import { PHYSICAL_COORDINATION_SCALE } from './sportingSetup';
+import { PHYSICAL_COORDINATION_SCALE, type ScaleId } from './sportingSetup';
 import { LocomotionTracker, resolveAll } from './locomotion';
 import { practiceFrame, type BallGuide, type ContactEvent } from './practiceFrame';
 import { HOLDOUT_SCENARIOS, type ActorId, PointClosure, PracticePoint, replayPoint, RACKET_V1, RACKET_HELD_V1, RACKET_PREP_B, RACKET_PREP_C, RACKET_CAPABILITY_V1, RACKET_COORDINATION_V1, isPreparation, SCENARIOS, STEP, STYLES, BUILD_PRESETS, type Authority, type Scenario, type ScenarioId, type Style, type Styles } from './simulation';
@@ -164,6 +164,8 @@ export interface DisposableLiveSet {
   checkpoint?: RecorderCheckpoint;
   /** Wave IV.B: play under the physical racket-coordination-v1 execution and record it (default off). */
   physical?: boolean;
+  /** Wave V.A: which physical scale the disposable career records under (default physical-coordination-v1). */
+  physicalScale?: ScaleId;
   onAttempt: (checkpoint: RecorderCheckpoint, finished?: LiveMatchRecord) => void;
   onBack: () => void;
   notice: string;
@@ -331,7 +333,7 @@ export function LivePractice({ disposable }: { disposable?: DisposableLiveSet } 
         const setup = loaded.current?.setup;
         const saved = disposable?.checkpoint;
         recorder = careerEntryRef.current && setup
-          ? (saved && restoreCheckpoint(saved, setup, physicalCareer ? PHYSICAL_COORDINATION_SCALE : undefined)) || new LiveMatchRecorder(setup, physicalCareer ? PHYSICAL_COORDINATION_SCALE : undefined)
+          ? (saved && restoreCheckpoint(saved, setup, physicalCareer ? (disposable?.physicalScale ?? PHYSICAL_COORDINATION_SCALE) : undefined)) || new LiveMatchRecorder(setup, physicalCareer ? (disposable?.physicalScale ?? PHYSICAL_COORDINATION_SCALE) : undefined)
           : null;
         liveSet = recorder?.set ?? new LiveSet(params().get('first') === 'far' ? 'far' : 'near');
         if (audit) delete audit.dataset.record;
