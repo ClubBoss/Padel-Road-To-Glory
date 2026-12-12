@@ -7,7 +7,7 @@ import { loadPadelSpritePack, type PadelSpritePack } from '../integratedMatch/sp
 import { soundFx } from '../../adapters/audio/soundFx';
 import { CourtSound, type CourtAudioMode } from '../../adapters/audio/courtSound';
 import { CourtJoystick } from './joystick';
-import { LiveMatchRecorder, type RecorderCheckpoint, type LiveMatchRecord } from '../liveSettlement/record';
+import { LIMITS, LiveMatchRecorder, type RecorderCheckpoint, type LiveMatchRecord } from '../liveSettlement/record';
 import { restoreCheckpoint } from '../liveSettlement/isolation';
 import { loadSetup, unifiedCareerSetup, type LoadedSetup } from './careerSetup';
 import { LiveSet } from './liveSet';
@@ -167,6 +167,7 @@ export interface DisposableLiveSet {
 export function LivePractice({ disposable }: { disposable?: DisposableLiveSet } = {}) {
   const [locale, setLocale] = useState(getLocale);
   const [hud, setHud] = useState(INITIAL_HUD);
+  const [recordLimit, setRecordLimit] = useState(false);
   const controls = useRef<Controls | null>(null);
   const surface = useRef<HTMLDivElement>(null);
   const canvas = useRef<HTMLCanvasElement>(null);
@@ -379,6 +380,13 @@ export function LivePractice({ disposable }: { disposable?: DisposableLiveSet } 
             if (footstep) audio.play(undefined, footstep);
           }
           accumulator -= STEP;
+          if (disposable && !point.result && point.tick >= LIMITS.maxTicksPerAttempt) {
+            joystick.release();
+            aimer.release();
+            setRecordLimit(true);
+            update({ phase: 'error', authority: 'auto' });
+            return;
+          }
         }
         if (display.authority !== point.authority) update({ authority: point.authority });
         if (display.phase === 'ready' && !point.ready) update({ phase: 'live' });
@@ -579,7 +587,9 @@ export function LivePractice({ disposable }: { disposable?: DisposableLiveSet } 
           {!disposable && (mode === 'scenario' || hud.matchWinner || hud.set?.winner) && <button type="button" onClick={() => mode === 'set' ? controls.current?.startSet() : mode === 'match' ? controls.current?.startMatch() : controls.current?.start(hud.scenario)}><RotateCcw size={16} aria-hidden="true" />{mode === 'set' ? t.newSet : mode === 'match' ? t.newMatch : t.playAgain}</button>}
         </div>}
         {disposable?.notice && <p role="status" className="live-practice-help">{disposable.notice}</p>}
-        {hud.phase === 'error' && <p className="live-practice-help">{careerEntry && !exhibitionSetup ? translated('Open the exhibition from Play after loading your career.', 'Откройте показательный сет в разделе «Играть» после загрузки карьеры.') : t.error}</p>}
+        {hud.phase === 'error' && <p className="live-practice-help">{recordLimit
+          ? translated('This rally exceeded the live recording limit. Return to resume or choose the canonical result.', 'Розыгрыш превысил лимит записи. Вернитесь, чтобы продолжить или выбрать обычный результат.')
+          : careerEntry && !exhibitionSetup ? translated('Open the exhibition from Play after loading your career.', 'Откройте показательный сет в разделе «Играть» после загрузки карьеры.') : t.error}</p>}
       </div>
       {menuOpen && <aside className="live-practice-menu" aria-label={t.menu}>
         <div className="live-practice-menu-head">
