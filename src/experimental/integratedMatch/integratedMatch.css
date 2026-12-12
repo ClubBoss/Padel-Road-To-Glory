@@ -529,3 +529,14 @@
     transition: none;
   }
 }
+
+/* QF-06: in Russian, with large text or at 320 px the five controls do not fit one row. Wrap the row instead of letting
+   Result run past the right edge; at normal sizes the layout is unchanged (Result still fills the remaining width). */
+.integrated-match-shell-cplus .integrated-controls-dock {
+  display: flex;
+  flex-wrap: wrap;
+}
+.integrated-match-shell-cplus .integrated-ctrl-btn.ml-auto {
+  flex: 1 0 auto;
+  inline-size: auto;
+}

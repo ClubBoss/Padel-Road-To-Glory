@@ -1,0 +1,41 @@
+name: Root entry browser smoke
+# Opens the route players actually get ("/" -> ?sportfirst=bplus-sport-hybrid-art), plays to Result, and checks the save
+# survives a reload and a language switch. A skipped step fails the run. Runs the premium candidate entry too.
+on:
+  pull_request:
+jobs:
+  root-smoke:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: oven-sh/setup-bun@v2
+        with:
+          bun-version: '1.4.5'
+      - run: bun install --frozen-lockfile
+      - run: bun run build
+      - name: Install isolated browser tooling
+        run: |
+          npm install --prefix "$RUNNER_TEMP/padel-browser" --no-save --no-package-lock playwright@1.51.1
+          node "$RUNNER_TEMP/padel-browser/node_modules/playwright/cli.js" install --with-deps chromium
+      - name: Root entry smoke
+        env:
+          SMOKE_URL: http://127.0.0.1:4173
+        run: |
+          export PADEL_BROWSER_ROOT="$RUNNER_TEMP/padel-browser"
+          mkdir -p artifacts/root-smoke
+          bun run preview --host 127.0.0.1 --port 4173 > "$RUNNER_TEMP/padel-preview.log" 2>&1 &
+          server=$!
+          trap 'kill "$server" 2>/dev/null || true' EXIT
+          for i in $(seq 1 30); do
+            if curl -fsS "$SMOKE_URL" > /dev/null; then break; fi
+            sleep 1
+          done
+          curl -fsS "$SMOKE_URL" > /dev/null
+          OUT=artifacts/root-smoke/root.json node scripts/qa/root-browser-smoke.mjs
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: root-smoke-evidence
+          path: artifacts/root-smoke
+          if-no-files-found: warn

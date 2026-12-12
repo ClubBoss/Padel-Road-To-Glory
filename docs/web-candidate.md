@@ -1,6 +1,6 @@
 # Padel web candidate
 
-The player entry is `/delta`. The root continues to open the canonical application and retains the comparison lab. Delta and canonical saves use separate browser storage. Start a fresh browser profile to test a new career. The lab offers disposable return, defeat, carbon workshop and Arena scenarios.
+The player entry is `/`, which redirects to `?sportfirst=bplus-sport-hybrid-art` (see docs/CURRENT_STATE.md). `/delta` still opens the older Delta career with its own save key. Delta and canonical saves use separate browser storage. Start a fresh browser profile to test a new career. The lab offers disposable return, defeat, carbon workshop and Arena scenarios.
 
 ## Run this checkout
 
@@ -12,7 +12,7 @@ bun run build
 bun run preview --host 127.0.0.1 --port 3000 --strictPort
 ```
 
-Open `http://127.0.0.1:3000/delta`. The `/delta?lang=ru` route covers the main navigation, first sporting objective, first match result and entry-level purchases in Russian. Rival scouting, some match analysis, advanced controls and story narration still contain English. A static web host must serve `index.html` on direct `/delta` navigation and serve save sessions on the same HTTPS origin.
+Open `http://127.0.0.1:3000/`. The `/delta?lang=ru` route covers the main navigation, first sporting objective, first match result and entry-level purchases in Russian. Rival scouting, some match analysis, advanced controls and story narration still contain English. A static web host must serve `index.html` on direct `/delta` navigation and serve save sessions on the same HTTPS origin.
 
 ## Asset distribution
 

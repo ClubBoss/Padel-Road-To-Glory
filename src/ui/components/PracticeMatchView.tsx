@@ -937,7 +937,7 @@ export function PracticeMatchView({
                     <span className="integrated-pair-partner">· {partnerFirstName}</span>
                   </span>
                   {score.servingPair === 'player_pair' && (
-                    <span className="integrated-serve-dot" title={t('Serving', 'Подача')} aria-label={t('Serving', 'Подача')} />
+                    <span className="integrated-serve-dot" role="img" title={t('Serving', 'Подача')} aria-label={t('Serving', 'Подача')} />
                   )}
                 </div>
                 <span className="integrated-score-games" data-testid="integrated-games-player">
@@ -956,7 +956,7 @@ export function PracticeMatchView({
                   <span className="integrated-bar integrated-bar-rival" aria-hidden="true" />
                   <span className="integrated-pair-label">{match.opponentName}</span>
                   {score.servingPair === 'opponent_pair' && (
-                    <span className="integrated-serve-dot" title={t('Serving', 'Подача')} aria-label={t('Serving', 'Подача')} />
+                    <span className="integrated-serve-dot" role="img" title={t('Serving', 'Подача')} aria-label={t('Serving', 'Подача')} />
                   )}
                 </div>
                 <span className="integrated-score-games" data-testid="integrated-games-opponent">

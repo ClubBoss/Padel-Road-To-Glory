@@ -185,3 +185,5 @@ body:has([data-vertical-slice]){background:#11131b;color-scheme:dark}
  [data-vertical-slice] .identity-axis-grid {grid-template-columns:repeat(3,minmax(0,1fr));gap:.35rem;}
  [data-vertical-slice] .identity-axis-grid strong {white-space:normal;}
 }
+/* QF-07: below 360 px the four-tab dock wraps to two rows, so the last control (language link) needs more clearance. */
+@media (max-width:359px){#root:has([data-vertical-slice][data-journey-tab][data-homeproof]){--living-home-dock-clearance:max(124px,calc(7.75rem + env(safe-area-inset-bottom)))}}
