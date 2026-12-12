@@ -10,7 +10,7 @@ export type Axes = { power: number; agility: number; control: number };
 export const AX = ['power', 'agility', 'control'] as const;
 /** Exact inverse of physical-v1: earned value that A maps to build b (b<10). */
 export const invA = (b: number) => -12 * Math.log(1 - (Math.min(9.999, Math.max(1, b)) - 1) / 9);
-export interface SetMetrics { win: number; gameMargin: number; pts: number; ptsTotal: number; strokes: number; whiffs: number; speed: number; stretch: number; recovery: number; rally: number }
+export interface SetMetrics { win: number; gameMargin: number; scoredPointMargin: number; scoredPointShare: number; pts: number; ptsTotal: number; strokes: number; whiffs: number; speed: number; stretch: number; recovery: number; rally: number }
 export function playSet(setup: SportingSetup, scale: ScaleId, _salt: number, style: 'idle' | 'assist' = 'idle', observe?: (point: PracticePoint) => void): SetMetrics | null {
   const rec = new LiveMatchRecorder(setup, scale);
   let guard = 0, pts = 0, total = 0, strokes = 0, whiffs = 0, sp = 0, st = 0, rc = 0, ticks = 0;
@@ -33,7 +33,9 @@ export function playSet(setup: SportingSetup, scale: ScaleId, _salt: number, sty
     rec.complete(point);
   }
   const r = rec.build();
-  return { win: +(r.outcome.winner === 'near'), gameMargin: r.outcome.finalScore.gamesPlayer - r.outcome.finalScore.gamesOpponent, pts, ptsTotal: total, strokes, whiffs, speed: strokes ? sp / strokes : 0, stretch: strokes ? st / strokes : 0, recovery: strokes ? rc / strokes : 0, rally: ticks / total };
+  const scoredNear = rec.set.history.filter(point => point.winner === 'near').length;
+  const scoredTotal = rec.set.history.length;
+  return { scoredPointMargin: 2 * scoredNear - scoredTotal, scoredPointShare: scoredNear / scoredTotal, win: +(r.outcome.winner === 'near'), gameMargin: r.outcome.finalScore.gamesPlayer - r.outcome.finalScore.gamesOpponent, pts, ptsTotal: total, strokes, whiffs, speed: strokes ? sp / strokes : 0, stretch: strokes ? st / strokes : 0, recovery: strokes ? rc / strokes : 0, rally: ticks / total };
 }
 export function withHero(base: SportingSetup, effective: Axes, seedTag: string): SportingSetup {
   const [h, ...rest] = base.athletes;

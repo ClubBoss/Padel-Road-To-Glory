@@ -48,7 +48,7 @@ function play(setup: ReturnType<typeof stageSetup>['setup'], scale: ScaleId, see
   shots.shortPace /= Math.max(1, shots.shortSmashes);
   return { ...result, ...shots };
 }
-const measures = ['win', 'gameMargin', 'strokes', 'whiffs', 'recovery', 'rally', ...shotMetrics] as const;
+const measures = ['win', 'gameMargin', 'scoredPointMargin', 'scoredPointShare', 'strokes', 'whiffs', 'recovery', 'rally', ...shotMetrics] as const;
 for (const stage of stages) for (const scales of scalePairs) {
   if (axes && scales[0] !== PHYSICAL_COORDINATION_SCALE) continue;
   const base = stageSetup(stage).setup;
@@ -71,12 +71,12 @@ for (const stage of stages) for (const scales of scalePairs) {
     return {
       scale, change, absolute: Object.fromEntries([...measures, 'pointShare' as const].map(key => [key, +mean(results.map(r => get(r, key))).toFixed(4)])),
       executionDelta: Object.fromEntries([...measures, 'pointShare' as const].map(key => [key, paired(results.map(r => get(r, key)), control.map(r => get(r, key)))])),
-      marginalContrast: Object.fromEntries(['win', 'gameMargin', 'pointShare', 'fastShort', 'shortPace'].map(key => {
+      marginalContrast: Object.fromEntries(['win', 'gameMargin', 'scoredPointMargin', 'scoredPointShare', 'pointShare', 'fastShort', 'shortPace'].map(key => {
         const read = (r: Result) => get(r, key as typeof measures[number] | 'pointShare');
         const marginal = (row: Result[][], version: number) => read(row[version]![change]!) - read(row[version]![0]!);
         return [key, paired(completed.map(row => marginal(row, side)), completed.map(row => marginal(row, 0)))];
       })),
-      developmentDelta: Object.fromEntries(['win', 'gameMargin', 'pointShare', 'fastShort', 'shortPace'].map(key => {
+      developmentDelta: Object.fromEntries(['win', 'gameMargin', 'scoredPointMargin', 'scoredPointShare', 'pointShare', 'fastShort', 'shortPace'].map(key => {
         const read = (r: Result) => get(r, key as typeof measures[number] | 'pointShare');
         return [key, paired(results.map(read), completed.map(row => read(row[side]![0]!)))];
       })),
