@@ -19,6 +19,7 @@ for browser in chromium firefox webkit; do
   BROWSER="$browser" node scripts/qa/unified-browser.mjs > "$OUT/deep-$browser.log" 2>&1 || failed=1
   BROWSER="$browser" ONLY=authority ROUNDS=30 node scripts/live-settlement-race.mjs > "$OUT/authority-$browser.json" 2>"$OUT/authority-$browser.log" || failed=1
 done
+OUT="$OUT/live-journey.json" node scripts/qa/live-journey.mjs > "$OUT/live-journey.log" 2>&1 || failed=1
 node scripts/qa/deep-verdict.mjs "$OUT" "$CANDIDATE_SHA" > "$OUT/verdict.json" || failed=1
 cat "$OUT/verdict.json"
 exit "$failed"
