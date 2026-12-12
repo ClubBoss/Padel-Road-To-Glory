@@ -23,6 +23,7 @@ Stacked on PR89 (3657e14) via PR91. No main merge, no deploy, no real-save migra
   (cash +20.00, 24 XP), reload kept the result, `candidate-seq`=1, receipt kernel `live-kernel-physical-coordination-1`,
   execution `racket-coordination-v1`, next set preparable, 0 page errors. `/mnt/project-files/wave4/b/physical-browser.json`.
   Time acceleration is test-only (+100 ms per rAF callback); fixed step unchanged.
+- Chromium, same route, Assisted variant (touch hold/drag pulses on the right half, 703 recorded held-racket inputs, 31 attempts): set lost 1-4, settled as a loss (12 XP, +6.00 cash), reload preserved, next set preparable, 0 page errors. The pulse bot is not a skilled player; this proves the input path, recording, replay verification and settlement, not enjoyment. `physical-browser-assist.json`.
 - Unit: `physicalBridge.test.ts` (Auto and Assisted sets verify by replay; exactly-once settle with 3 concurrent claims; reload;
   duplicate; tampered outcome, relabelled kernel, smuggled racket inputs, stale reservation rejected; checkpoint resume with racket inputs;
   historical legacy record still valid). Full suite 526 pass.

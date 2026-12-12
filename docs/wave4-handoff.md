@@ -15,3 +15,5 @@ Practice route with coordination only: `/practice/live?wave3=physical-v1&setup=e
 Evidence: /mnt/project-files/wave4/{a2,b,c}/ with SHA256SUMS. Reproduce: scripts/wave4a2/*, scripts/wave4b/*, scripts/qa/wave4b-physical-browser.mjs.
 Open: human/device acceptance; Safari/Firefox; upside of progression is weak under physical-v1 (needs separate calibration GO);
 legacy localStorage stale-writer loss in the real save still open (real-save HOLD); Atlas not written.
+
+Browser proof SHA-256: see /mnt/project-files/wave4/{a2,b,c}/SHA256SUMS.
