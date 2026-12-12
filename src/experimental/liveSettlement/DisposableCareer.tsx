@@ -11,7 +11,7 @@ import { IdbAuthority } from './authority';
 import { CANDIDATE_DB } from './candidateSave';
 import { preparedLiveSetup } from './deltaAdapter';
 import { restoreCheckpoint } from './isolation';
-import { PHYSICAL_COORDINATION_SCALE, PHYSICAL_PROGRESSION_SCALE } from '../livePractice/sportingSetup';
+import { PHYSICAL_COORDINATION_SCALE, PHYSICAL_PROGRESSION_SCALE, PHYSICAL_POWER_V1_SCALE, PHYSICAL_POWER_V2_SCALE } from '../livePractice/sportingSetup';
 import type { LiveMatchRecord, RecorderCheckpoint } from './record';
 import './disposableCareer.css';
 
@@ -27,11 +27,14 @@ export function DisposableCareer() {
   const [notice, setNotice] = useState<CandidateWrite | 'corrupt' | 'saved' | null>(null);
   const [confirmReset, setConfirmReset] = useState(false);
   const ru = new URLSearchParams(location.search).get('lang') === 'ru';
-  // Experimental, default-off: ?physical=1 plays and records the physical racket-coordination-v1 execution.
-  // ?physical=2 (Wave V.A) uses the same execution with the physical-progression-v2 earned-to-build map.
-  const physicalParam = new URLSearchParams(location.search).get('physical');
+  // Execution is opt-in independently of the two unchanged projections.
+  const query = new URLSearchParams(location.search);
+  const physicalParam = query.get('physical');
   const physical = physicalParam === '1' || physicalParam === '2';
-  const physicalScale = physicalParam === '2' ? PHYSICAL_PROGRESSION_SCALE : PHYSICAL_COORDINATION_SCALE;
+  const power = physical && query.get('execution') === 'power-v1';
+  const physicalScale = physicalParam === '2'
+    ? (power ? PHYSICAL_POWER_V2_SCALE : PHYSICAL_PROGRESSION_SCALE)
+    : (power ? PHYSICAL_POWER_V1_SCALE : PHYSICAL_COORDINATION_SCALE);
   const t = (en: string, translated: string) => ru ? translated : en;
 
   async function refresh() {

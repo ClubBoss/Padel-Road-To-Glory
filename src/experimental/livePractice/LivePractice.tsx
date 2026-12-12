@@ -13,7 +13,7 @@ import { loadSetup, unifiedCareerSetup, type LoadedSetup } from './careerSetup';
 import { PHYSICAL_V1, physicalBuildsV1, upgradePhysicalFixture } from './physicalV1';
 import { canDiscoverLob, discoverLob, readLobLearning, learnedAim, learnedRacket, type LobLearningMode } from './lobLearningV1';
 import { LiveSet } from './liveSet';
-import { PHYSICAL_COORDINATION_SCALE, type ScaleId } from './sportingSetup';
+import { PHYSICAL_COORDINATION_SCALE, physicalExecutionOf, type ScaleId } from './sportingSetup';
 import { LocomotionTracker, resolveAll } from './locomotion';
 import { practiceFrame, type BallGuide, type ContactEvent } from './practiceFrame';
 import { HOLDOUT_SCENARIOS, type ActorId, PointClosure, PracticePoint, replayPoint, RACKET_V1, RACKET_HELD_V1, RACKET_PREP_B, RACKET_PREP_C, RACKET_CAPABILITY_V1, RACKET_COORDINATION_V1, isPreparation, SCENARIOS, STEP, STYLES, BUILD_PRESETS, type Authority, type Scenario, type ScenarioId, type Style, type Styles } from './simulation';
@@ -226,7 +226,7 @@ export function LivePractice({ disposable }: { disposable?: DisposableLiveSet } 
   const lobMode: LobLearningMode = params().get('lob') === 'unlock' ? 'unlock' : 'guided';
   const [lobLearned, setLobLearned] = useState(() => physicalCandidate && readLobLearning(localStorage));
   const lobLearnedRef = useRef(lobLearned);
-  const racketVersion = physicalCareer ? RACKET_COORDINATION_V1 : physicalCandidate ? (params().get('capability') === '2' ? RACKET_COORDINATION_V1 : params().get('capability') === '1' ? RACKET_CAPABILITY_V1 : params().get('prep') === 'b' ? RACKET_PREP_B : params().get('prep') === 'c' ? RACKET_PREP_C : params().get('racket') === 'release' ? RACKET_V1 : RACKET_HELD_V1) : undefined;
+  const racketVersion = physicalCareer ? physicalExecutionOf(disposable?.physicalScale ?? PHYSICAL_COORDINATION_SCALE) : physicalCandidate ? (params().get('capability') === '2' ? RACKET_COORDINATION_V1 : params().get('capability') === '1' ? RACKET_CAPABILITY_V1 : params().get('prep') === 'b' ? RACKET_PREP_B : params().get('prep') === 'c' ? RACKET_PREP_C : params().get('racket') === 'release' ? RACKET_V1 : RACKET_HELD_V1) : undefined;
   const careerEntryRef = useRef(careerEntry);
   const [exhibition] = useState(() => {
     if (!loadedSetup?.equipment) return undefined;
@@ -574,7 +574,7 @@ export function LivePractice({ disposable }: { disposable?: DisposableLiveSet } 
         <div className="live-practice-stick" ref={stick} hidden aria-hidden="true" />
         <div className="live-practice-stick live-practice-aim" ref={aimStick} hidden aria-hidden="true" />
         <header className="live-practice-top">
-          <a href={disposable ? (locale === 'ru' ? '/?liveCareer=1&lang=ru' : '/?liveCareer=1') : (locale === 'ru' ? '/?lang=ru' : '/')}
+          <a href={disposable ? location.pathname + location.search : (locale === 'ru' ? '/?lang=ru' : '/')}
             onClick={disposable && (event => { event.preventDefault(); disposable.onBack(); })}
             aria-label={t.back}><ArrowLeft size={18} aria-hidden="true" /></a>
           <div className="live-practice-score" role="status" aria-label={`${translated('Your pair', 'Ваша пара')} (${nearName}) ${hud.near}, ${farName} ${hud.far}`}>
