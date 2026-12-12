@@ -1,7 +1,7 @@
 import { contextualContact, type ContextualBuild, type ContextualContact } from './contextualV1';
 import type { AthleteActionKind } from '../integratedMatch/contract';
 import { COURT_WORLD } from '../integratedMatch/courtProjection';
-import { advanceBall, advanceDead, driveTo, otherTeam, sideOf, type Ball, type Contact, type PointResult, type Team } from './ball';
+import { advanceBall, advanceDead, driveTo, driveToCapped, otherTeam, sideOf, type Ball, type Contact, type PointResult, type Team } from './ball';
 
 export const STEP = 1 / 60;
 export const RULES_VERSION = 1;
@@ -88,8 +88,10 @@ export const RACKET_V1 = 'racket-release-v1' as const;
 export const RACKET_HELD_V1 = 'racket-held-v1' as const;
 export const RACKET_PREP_B = 'racket-prep-b-v1' as const;
 export const RACKET_PREP_C = 'racket-prep-c-v1' as const;
-export type RacketVersion = typeof RACKET_V1 | typeof RACKET_HELD_V1 | typeof RACKET_PREP_B | typeof RACKET_PREP_C;
-export const isPreparation = (v?: RacketVersion) => v === RACKET_PREP_B || v === RACKET_PREP_C;
+export const RACKET_CAPABILITY_V1 = 'racket-capability-v1' as const;
+export type RacketVersion = typeof RACKET_V1 | typeof RACKET_HELD_V1 | typeof RACKET_PREP_B | typeof RACKET_PREP_C | typeof RACKET_CAPABILITY_V1;
+export const isCapability = (v?: RacketVersion) => v === RACKET_CAPABILITY_V1;
+export const isPreparation = (v?: RacketVersion) => v === RACKET_PREP_B || v === RACKET_PREP_C || isCapability(v);
 export const PREP_TICKS = 24;
 const AIM_HYSTERESIS = 46 / 256;
 /** Preserve the selected hemisphere in the small horizontal transition band. */
@@ -519,7 +521,7 @@ export class PracticePoint {
           && !reacting && distance(actor, chaseTarget) < 1.15 && (!plan.ball.offGlass || this.ball.offGlass);
         const wants = !actor.stroke && (userOwns ? !this.heldConsumed : autoPrepare);
         actor.preparation = wants && !(actor === alex && released) ? Math.min(1, (actor.preparation ?? 0) + 1 / PREP_TICKS) : 0;
-        actor.preparationMobility = this.racketVersion === RACKET_PREP_C ? preparationMobility(actor.preparation) : 1;
+        actor.preparationMobility = (this.racketVersion === RACKET_PREP_C || isCapability(this.racketVersion)) ? preparationMobility(actor.preparation) : 1;
         actor.preparationAction = wants ? this.intentStroke(actor, plan?.ball ?? this.ball, userOwns ? aim : null) : undefined;
       }
       moveAthlete(actor, actor.intent, this.ball);
@@ -879,9 +881,12 @@ export class PracticePoint {
     }
     const paceCap = stroke.action === 'smash' ? PACE_CAP_SMASH : stroke.action === 'bandeja' ? PACE_CAP_BANDEJA : Infinity;
     const probe = { ...this.ball };
-    driveTo(probe, target.x, target.z, arc, actor.team);
+    const capability = isCapability(this.racketVersion);
+    const requestedArc = arc;
+    if (capability) driveToCapped(probe, target.x, target.z, arc, actor.team, paceCap);
+    else driveTo(probe, target.x, target.z, arc, actor.team);
     let needed = Math.hypot(probe.vx, probe.vy, probe.vz);
-    while (needed > paceCap && arc < 2.4) { arc += 0.04; driveTo(probe, target.x, target.z, arc, actor.team); needed = Math.hypot(probe.vx, probe.vy, probe.vz); }
+    while (!capability && needed > paceCap && arc < 2.4) { arc += 0.04; driveTo(probe, target.x, target.z, arc, actor.team); needed = Math.hypot(probe.vx, probe.vy, probe.vz); }
     // Pace and stretch versus execution: scatter widens with the speed this shot needs, and the net margin can be lost (Power and Control help).
     let paceError = KERNEL.paceError ? Math.max(0, needed - PACE_FREE) : 0;
     let paceFactor = 1 + 0.05 * paceError * (1 - 0.15 * power);
@@ -895,16 +900,20 @@ export class PracticePoint {
     if (this.racketVersion) {
       // After the decision policy (including Auto safety), execution depends only on the
       // final target, arc, contact and actor. No input-authority or tactical accuracy bonus.
-      driveTo(probe, target.x, target.z, arc, actor.team);
+      if (capability) driveToCapped(probe, target.x, target.z, requestedArc, actor.team, paceCap);
+      else driveTo(probe, target.x, target.z, arc, actor.team);
       needed = Math.hypot(probe.vx, probe.vy, probe.vz);
-      while (needed > paceCap && arc < 2.4) { arc += 0.04; driveTo(probe, target.x, target.z, arc, actor.team); needed = Math.hypot(probe.vx, probe.vy, probe.vz); }
+      while (!capability && needed > paceCap && arc < 2.4) { arc += 0.04; driveTo(probe, target.x, target.z, arc, actor.team); needed = Math.hypot(probe.vx, probe.vy, probe.vz); }
       paceError = KERNEL.paceError ? Math.max(0, needed - PACE_FREE) : 0;
       paceFactor = 1 + 0.05 * paceError * (1 - 0.15 * power);
     }
     const sloppy = KERNEL.paceError ? this.random() * (0.3 * stretch * stretch + 0.014 * paceError * (1 - 0.15 * power)) * (1 - 0.2 * control) : 0;
     const targetX = target.x + (this.random() - 0.5) * spread * paceFactor;
     const targetZ = target.z + depth * (this.random() - 0.5) * depthSpread * paceFactor;
-    driveTo(this.ball, targetX, targetZ, arc, actor.team, NET_MARGIN - sloppy);
+    // Re-resolve against the actual scattered landing, not just the nominal aim.
+    // Scatter still applies and can produce a sporting fault.
+    if (capability) driveToCapped(this.ball, targetX, targetZ, requestedArc, actor.team, paceCap, NET_MARGIN - sloppy);
+    else driveTo(this.ball, targetX, targetZ, arc, actor.team, NET_MARGIN - sloppy);
     // A deep lob or a fast attacking shot takes the initiative; the other side then has to retreat and the shot's owner may advance.
     if (loft && Math.abs(targetZ) >= 7.0) this.initiative = actor.team;
     else if (needed >= INITIATIVE_PACE) this.initiative = actor.team;

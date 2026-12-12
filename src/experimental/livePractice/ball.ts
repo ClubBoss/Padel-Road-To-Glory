@@ -156,6 +156,28 @@ export function driveTo(ball: Ball, x: number, z: number, loft: number, hitter: 
 }
 
 /**
+ * Resolve a flight-time lower bound at the requested landing point.
+ * v^2 = (dx^2+dz^2+dy^2)/t^2 + g*dy + g^2*t^2/4.
+ * Preserve an already feasible flight. On the fast branch, use the exact
+ * lower root rather than overshooting a cap by an arbitrary 40ms step.
+ * If no compatible flight exists, return false without inventing a new aim.
+ */
+export function driveToCapped(ball: Ball, x: number, z: number, loft: number, hitter: Team, cap: number, margin = 0.22): boolean {
+  driveTo(ball, x, z, loft, hitter, margin);
+  if (!Number.isFinite(cap) || Math.hypot(ball.vx, ball.vy, ball.vz) <= cap + 1e-9) return true;
+  const dy = RADIUS - ball.y;
+  const d2 = (x - ball.x) ** 2 + (z - ball.z) ** 2 + dy ** 2;
+  const b = cap ** 2 - GRAVITY * dy;
+  const discriminant = b ** 2 - GRAVITY ** 2 * d2;
+  if (b <= 0 || discriminant < 0) return false;
+  const lower = Math.sqrt(2 * d2 / (b + Math.sqrt(discriminant)));
+  // Only extending a too-fast flight preserves the intended trajectory family.
+  // A too-high requested arc or unreachable target is explicitly infeasible.
+  driveTo(ball, x, z, Math.max(loft, lower), hitter, margin);
+  return Math.hypot(ball.vx, ball.vy, ball.vz) <= cap + 1e-8;
+}
+
+/**
  * Presentation-only dead-ball physics after a point has ended: gravity, floor and wall bounces with losses, rolling
  * friction, then rest. No rules, no events. The net is a soft barrier.
  */
