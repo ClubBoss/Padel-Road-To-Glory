@@ -2,6 +2,7 @@ import { MasterclassAthlete } from '../w19/visual/MasterclassAthlete';
 import { ItemPortrait, artKit, type ArtDirection } from './ArtSlice';
 import { useLayoutEffect, useRef, useState } from 'react';
 import { archiveSetProgress } from './presentation';
+import { isPremiumCareer, RewardStage } from '../premiumCareer';
 import { Footprints, Shirt, Watch, Grip, Scissors } from 'lucide-react';
 import { formatCashCents } from '../../core/economy/ledger';
 import { FrameArt } from '../v10b/EquipmentPanels';
@@ -175,7 +176,7 @@ export function ArchiveShop({ state, action, active, t, experience, finalUx, art
   for (const entry of archive.cases) if (entry.kind !== 'earned') latest = entry;
   return <section className="padel-panel rounded-xl p-3 flex flex-col gap-3" data-testid="archive-shop">
     <h2 className="font-bold">{t('Equipment shop', 'Магазин экипировки')}{!finalUx&&' · B+'}</h2>
-    {experience && latest && <div ref={revealRef} tabIndex={-1} className="scroll-mt-3"><ExperienceReceipt key={archive.cases.lastIndexOf(latest)} receipt={latest} state={state} action={action} active={active} t={t} finalUx={finalUx} artDirection={artDirection}/></div>}
+    {experience && latest && <div ref={revealRef} tabIndex={-1} className="scroll-mt-3">{isPremiumCareer(window.location.search)?<RewardStage receipt={latest} state={state} t={t}><ExperienceReceipt key={archive.cases.lastIndexOf(latest)} receipt={latest} state={state} action={action} active={active} t={t} finalUx={finalUx} artDirection={artDirection}/></RewardStage>:<ExperienceReceipt key={archive.cases.lastIndexOf(latest)} receipt={latest} state={state} action={action} active={active} t={t} finalUx={finalUx} artDirection={artDirection}/>}</div>}
     <p>{experience ? t('PP balance','Баланс PP') : t('Earned PP', 'Заработанные PP')}: <strong>{archive.ppHalf / 2}</strong> · {t('Sets toward next PP award', 'Сеты до следующей награды PP')} {(archive.eligibleSets??state.matchSeq) % 8}/8</p>
     {archive.mode==='sport-stable' && <p className="text-xs">{t('Career wins and losses with a won game count. Repeating a completed opponent after qualification is practice; practice and scoreless defeats still earn Cash and XP.','Победы и поражения с выигранным геймом в карьерных испытаниях засчитываются. Повтор пройденного соперника после допуска — практика; практика и сухие поражения всё равно дают Cash и XP.')}</p>}
     {state.draft && <p>{t('Finish the saved set to buy a case.', 'Завершите сохранённый сет, чтобы купить кейс.')}</p>}

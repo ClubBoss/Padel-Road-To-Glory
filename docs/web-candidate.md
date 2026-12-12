@@ -39,3 +39,5 @@ On the private preview, the owner can play without support. For independent test
 - At thirty minutes, look for a deliberate build or tactic choice and the first title opportunity. If a tester returns the next day, record the actual return separately from a simulated offline return.
 
 Bring the actual observations and one of GO, ITERATE or HOLD for the web candidate. Atlas owns the acceptance criteria and their status.
+
+On the unified candidate branch, `/` opens Premium Career. Use `/?premium=0` to compare the original presentation against the same B+ save, and `/delta` to open the separate legacy career.

@@ -7,6 +7,7 @@ import './index.css';
 const entryUrl = new URL(window.location.href);
 if (entryUrl.pathname === '/' && !entryUrl.searchParams.has('sportfirst')) {
   entryUrl.searchParams.set('sportfirst', 'bplus-sport-hybrid-art');
+  if (!entryUrl.searchParams.has('premium')) entryUrl.searchParams.set('premium', '1');
   window.history.replaceState(window.history.state, '', entryUrl);
 }
 

@@ -4,7 +4,7 @@
 //        -> language switch keeps every other URL parameter and the save -> no page errors.
 // A skipped step is NOT a pass: the run fails unless the step id is listed in ALLOW_SKIP.
 // Env: SMOKE_URL (server already running) or DIST (served here); ENTRY (default "/"); EXPECT (params the entry must land on,
-//      default "sportfirst=bplus-sport-hybrid-art"); SAVE_KEY; BROWSER (chromium|firefox|webkit); OUT (json report path);
+//      default "sportfirst=bplus-sport-hybrid-art&premium=1"); SAVE_KEY; BROWSER (chromium|firefox|webkit); OUT (json report path);
 //      ALLOW_SKIP (comma list); PADEL_BROWSER_ROOT (isolated Playwright install).
 import { createRequire } from 'node:module';
 import http from 'node:http';
@@ -14,7 +14,7 @@ import path from 'node:path';
 const require = createRequire(process.env.PADEL_BROWSER_ROOT ? path.join(process.env.PADEL_BROWSER_ROOT, 'package.json') : import.meta.url);
 const pw = require('playwright');
 const ENTRY = process.env.ENTRY ?? '/';
-const EXPECT = new URLSearchParams(process.env.EXPECT ?? 'sportfirst=bplus-sport-hybrid-art');
+const EXPECT = new URLSearchParams(process.env.EXPECT ?? 'sportfirst=bplus-sport-hybrid-art&premium=1');
 const KEY = process.env.SAVE_KEY ?? 'padel_road_to_glory_experiment_bplus_hybrid_art_v1';
 const ALLOW_SKIP = new Set((process.env.ALLOW_SKIP ?? '').split(',').filter(Boolean));
 const t0 = Date.now();
@@ -22,10 +22,11 @@ const t0 = Date.now();
 let server, base = process.env.SMOKE_URL;
 if (!base) {
   const dist = path.resolve(process.env.DIST ?? 'dist');
+  if (!existsSync(path.join(dist, 'index.html'))) throw new Error(`Build the candidate first: ${dist}/index.html is missing`);
   const types = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css', '.json': 'application/json', '.webp': 'image/webp', '.jpg': 'image/jpeg', '.png': 'image/png', '.svg': 'image/svg+xml', '.woff2': 'font/woff2' };
   server = http.createServer((req, res) => {
     let f = path.join(dist, decodeURIComponent(new URL(req.url, 'http://x').pathname));
-    if (!f.startsWith(dist) || !existsSync(f) || statSync(f).isDirectory()) f = path.join(dist, 'index.html');
+    if ((f !== dist && !f.startsWith(dist + path.sep)) || !existsSync(f) || statSync(f).isDirectory()) f = path.join(dist, 'index.html');
     res.setHeader('content-type', types[path.extname(f)] ?? 'application/octet-stream');
     createReadStream(f).pipe(res);
   }).listen(0, '127.0.0.1');

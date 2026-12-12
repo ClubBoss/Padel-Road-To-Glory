@@ -140,7 +140,7 @@ function CourtProps({ venue, drill }: { venue: 'municipal' | 'coastal' | 'arena'
   </svg>;
 }
 
-export function DeltaLocation({ art, title, detail, kit, pose, children, homeTier, titles = 0, workshopLevel, workshopTuning, fitting = false, workshopEdition = 'original', venue, drill, racketStyle, championShirt, homeInteractions, trainingGear, homeFrame, product=false, clubIndex, artDirection, visualKit, livingWorld=false, roomVariant, roomDisclaimer }: {
+export function DeltaLocation({ art, title, detail, kit, pose, children, homeTier, titles = 0, premiumHero, earnedGear, workshopLevel, workshopTuning, fitting = false, workshopEdition = 'original', venue, drill, racketStyle, championShirt, homeInteractions, trainingGear, homeFrame, product=false, clubIndex, artDirection, visualKit, livingWorld=false, roomVariant, roomDisclaimer }: {
   artDirection?:ArtDirection; visualKit?:ArtKit; livingWorld?:boolean; roomVariant?:'control'|'small'|'large'|'canonical'; roomDisclaimer?:string;
   art: string;
   title: string;
@@ -162,6 +162,8 @@ export function DeltaLocation({ art, title, detail, kit, pose, children, homeTie
   homeFrame?: FrameId;
   product?: boolean;
   clubIndex?: number;
+  premiumHero?: boolean;
+  earnedGear?: number;
   homeInteractions?: { train?: () => void; trainLabel?: string; desk?: () => void; kit: () => void; deskLabel: string; kitLabel: string };
 }) {
   const primaryPose: AthletePose = drill === 'power' ? 'lift' : workshopLevel !== undefined ? 'work_reach' : pose;
@@ -185,7 +187,7 @@ export function DeltaLocation({ art, title, detail, kit, pose, children, homeTie
   const advancedRoom = homeTier !== undefined && homeTier >= 2;
   // Only the verified borrowed-room state uses this authored plate. Later
   // housing, earned titles, training equipment and changed rackets keep native art.
-  const newRoom=livingWorld&&homeTier===0&&titles===0&&!trainingGear?.length&&!visualKit?.artLoadout.racket&&(!homeFrame||homeFrame==='borrowed')&&homeInteractions;
+  const newRoom=livingWorld&&homeTier===0&&(premiumHero||titles===0&&!trainingGear?.length&&!visualKit?.artLoadout.racket&&(!homeFrame||homeFrame==='borrowed'))&&homeInteractions;
   if(newRoom) return <section className="living-world-room padel-panel rounded-xl" data-testid="living-world-room" data-housing={homeTier} data-titles={titles} data-room-variant={roomVariant}>
     <header className="living-world-caption"><h2>{title}</h2><p>{detail}</p>{children}</header>
     <div className="living-world-canvas">
@@ -201,6 +203,7 @@ export function DeltaLocation({ art, title, detail, kit, pose, children, homeTie
         {homeInteractions.desk&&<button type="button" data-testid="living-home-desk-anchor" className="living-world-anchor living-world-desk" aria-label={homeInteractions.deskLabel} title={homeInteractions.deskLabel} onClick={homeInteractions.desk}>{roomVariant==='canonical'?<span className="living-world-marker" aria-hidden="true"><BookOpen size={13} aria-hidden="true"/></span>:roomVariant?<BookOpen size={20} aria-hidden="true"/>:homeInteractions.deskLabel}</button>}
       </div>
     </div>
+    {premiumHero&&(titles>0||(earnedGear??0)>0)&&<ul className="pc-room-earned" data-testid="premium-room-earned" aria-label="Earned">{Array.from({length:Math.min(4,titles)},(_,i)=><li key={i} className="pc-cup" aria-hidden="true"/>)}{(earnedGear??0)>0&&<li className="pc-room-gear">{earnedGear}/6</li>}</ul>}
     {roomDisclaimer&&<p className="premium-room-note" data-testid="room-art-disclaimer">{roomDisclaimer}</p>}
   </section>;
   return (
