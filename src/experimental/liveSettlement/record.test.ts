@@ -5,7 +5,7 @@ import { LiveSet } from '../livePractice/liveSet';
 import { stageSetup, STAGE_IDS } from '../livePractice/careerSetup';
 import { digestOf } from './digest';
 import { playLiveSet } from './driver';
-import { LIVE_ENGINE, LiveMatchRecorder, checkRecordShape, kernelFingerprint, registerKernel, rewardInput, verifyLiveRecord, type LiveMatchRecord } from './record';
+import { LIVE_ENGINE, LiveMatchRecorder, checkRecordShape, CURRENT_KERNEL_VERSION, PINNED_FINGERPRINT, kernelDrifted, kernelFingerprint, registerKernelVersion, rewardInput, verifyLiveRecord, type LiveMatchRecord } from './record';
 import { PracticePoint, replayPoint } from '../livePractice/simulation';
 
 const clone = <T,>(v: T): T => JSON.parse(JSON.stringify(v));
@@ -106,23 +106,29 @@ describe('live match record', () => {
   });
 });
 
-describe('replay compatibility across kernel versions', () => {
+describe('replay compatibility across immutable kernel versions', () => {
   const rec = playLiveSet(stageSetup('early').setup);
-  it('pins the kernel by behavioural fingerprint, stable within a run', () => {
-    expect(kernelFingerprint()).toBe(kernelFingerprint());
-    expect(rec.kernel).toBe(kernelFingerprint());
+  it('names an explicit immutable kernel version; the fingerprint is only a diagnostic', () => {
+    expect(rec.kernelVersion).toBe(CURRENT_KERNEL_VERSION);
+    expect(rec.kernelFingerprint).toBe(kernelFingerprint());
   });
-  it('keeps (recoverable) a record minted under a different kernel instead of misjudging it', () => {
-    const old = { ...clone(rec), kernel: 'deadbeefdeadbe' };
-    expect(verifyLiveRecord(old)).toMatchObject({ ok: false, reason: 'kernel_mismatch', recoverable: true });
+  it('DRIFT GUARD: the kernel still behaves like the version it declares. If this fails, the kernel changed: ship a new kernel version, freeze the old replayer, then re-pin', () => {
+    expect(kernelDrifted()).toBe(false);
+    expect(kernelFingerprint()).toBe(PINNED_FINGERPRINT[CURRENT_KERNEL_VERSION]);
   });
-  it('verifies an old-kernel record once its replayer is registered', () => {
-    const old = { ...clone(rec), kernel: 'oldkernel000001' };
-    registerKernel('oldkernel000001', replayPoint);
+  it('keeps (recoverable) a record minted under an unknown kernel version instead of misjudging it', () => {
+    expect(verifyLiveRecord({ ...clone(rec), kernelVersion: 'live-kernel-0' })).toMatchObject({ ok: false, reason: 'kernel_mismatch', recoverable: true });
+    expect(verifyLiveRecord({ ...clone(rec), kernelVersion: undefined })).toMatchObject({ ok: false, reason: 'kernel_mismatch' });
+  });
+  it('verifies an old-version record once its frozen replayer is registered, and versions cannot be re-registered', () => {
+    const old = { ...clone(rec), kernelVersion: 'live-kernel-0b' };
+    registerKernelVersion('live-kernel-0b', replayPoint);
     expect(verifyLiveRecord(old).ok).toBe(true);
+    expect(() => registerKernelVersion('live-kernel-0b', replayPoint)).toThrow('already registered');
+    expect(() => registerKernelVersion(CURRENT_KERNEL_VERSION, replayPoint)).toThrow('already registered');
   });
-  it('a behaviour change that keeps RULES_VERSION would still be caught: tampered kernel field is not trusted', () => {
-    expect(verifyLiveRecord({ ...clone(rec), kernel: undefined })).toMatchObject({ ok: false, reason: 'kernel_mismatch' });
+  it('a fingerprint that disagrees does not change which replayer is used', () => {
+    expect(verifyLiveRecord({ ...clone(rec), kernelFingerprint: 'ffffffffffffff' }).ok).toBe(true);
   });
 });
 

@@ -1,6 +1,8 @@
 import { type ClaimBackend, type ClaimRow, type FinalState, type LockProvider, webLocksOrNone } from './claims';
 import type { ApplyResult } from './career';
 import { hasReceipt, type CareerStore } from './career';
+import { careerIdentityOf, liveMutation } from './career';
+import { syncMirror, type CareerAuthority, type KVLike } from './authority';
 import { verifyLiveRecord, type LiveMatchRecord, type LiveOutcome, type RejectReason } from './record';
 
 /**
@@ -83,4 +85,28 @@ export async function reconcile(deps: ReconcileDeps): Promise<{ finished: string
     else out.skipped += 1;
   }
   return out;
+}
+
+/**
+ * Atomic live settlement through the shared career-write authority: ONE transaction checks the claim, checks the career guard,
+ * writes the career and marks the claim applied. There is no claimed-but-not-applied window and no lost update: a stale
+ * writer elsewhere fails closed at the authority, and a non-adopting writer that clobbers the localStorage copy is repaired
+ * from the authority by `syncMirror`. `applied` is final, not provisional.
+ */
+export async function settleLiveAtomic(record: LiveMatchRecord, authority: CareerAuthority, opts: { owner?: string; now?: () => number; kv?: KVLike; key?: string } = {}): Promise<SettleStatus> {
+  const verified = verifyLiveRecord(record);
+  if (!verified.ok) return { status: 'rejected', reason: verified.reason, recoverable: verified.recoverable };
+  let res;
+  try {
+    res = await authority.settle({ careerId: careerIdentityOf(record.slot), slot: record.slot, matchId: record.matchId, outcomeDigest: record.outcomeDigest,
+      owner: opts.owner ?? newOwner(), at: (opts.now ?? Date.now)(), mutate: liveMutation(record) });
+  } catch { return { status: 'pending', matchId: record.matchId, reason: 'error' }; }
+  if (opts.kv && opts.key && (res.status === 'applied' || res.status === 'duplicate')) await syncMirror(authority, careerIdentityOf(record.slot), opts.kv, opts.key);
+  switch (res.status) {
+    case 'applied': return { status: 'applied', matchId: record.matchId };
+    case 'duplicate': return { status: 'duplicate', matchId: record.matchId, applied: res.row.state === 'applied' };
+    case 'conflict': return { status: 'conflict', matchId: record.matchId, winnerMatchId: res.row.matchId };
+    case 'superseded': return { status: 'superseded', matchId: record.matchId };
+    case 'orphaned': return { status: 'orphaned', matchId: record.matchId };
+  }
 }

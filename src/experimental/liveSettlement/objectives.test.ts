@@ -17,11 +17,13 @@ describe('live cup policy over the PR79 objective reader (single reader owner)',
     expect(liveCupObjective('precision', counts({ precision: 3 }), 'near')).toMatchObject({ achieved: false });
   });
 
-  it('reports Overhead as unavailable until the owner accepts smash-only, then as smash-only (never silently zero)', () => {
+  it('Overhead is smash-only (accepted for the isolated candidate), threshold 3, set win required; switching the policy off makes it unavailable, never zero', () => {
     const c = counts({ overhead: 3 });
-    expect(liveCupObjective('overhead', c, 'near')).toMatchObject({ status: 'unavailable' });
-    expect(liveCupObjective('overhead', c, 'near', { overheadSmashOnlyAccepted: true })).toMatchObject({ status: 'available', support: 'smash-only', achieved: true });
-    expect(DEFAULT_POLICY.overheadSmashOnlyAccepted).toBe(false);
+    expect(DEFAULT_POLICY.overheadSmashOnlyAccepted).toBe(true);
+    expect(liveCupObjective('overhead', c, 'near')).toMatchObject({ status: 'available', support: 'smash-only', target: 3, achieved: true });
+    expect(liveCupObjective('overhead', counts({ overhead: 2 }), 'near')).toMatchObject({ achieved: false });
+    expect(liveCupObjective('overhead', c, 'far')).toMatchObject({ achieved: false });
+    expect(liveCupObjective('overhead', c, 'near', { overheadSmashOnlyAccepted: false })).toMatchObject({ status: 'unavailable' });
   });
 
   it('rejects an unknown reader version instead of guessing', () => {

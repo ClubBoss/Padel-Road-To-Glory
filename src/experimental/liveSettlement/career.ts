@@ -62,3 +62,15 @@ export function applyLiveOutcome(store: CareerStore, record: LiveMatchRecord, _o
 
 /** Receipt present for this match? Used by reconciliation without needing the record. */
 export const hasReceipt = (store: CareerStore, matchId: string) => store.read()?.ledger.some(e => e.matchId === matchId) ?? false;
+
+/** The live application as a pure payload mutation, for the shared authority (runs inside its transaction). */
+export function liveMutation(record: LiveMatchRecord): (payload: string) => { payload: string } | { reject: 'superseded' | 'already' } {
+  return payload => {
+    let cur: CareerSave;
+    try { cur = JSON.parse(payload) as CareerSave; } catch { return { reject: 'superseded' }; }
+    if (cur.identity !== careerIdentityOf(record.slot)) return { reject: 'superseded' };
+    if (cur.ledger.some(e => e.matchId === record.matchId)) return { reject: 'already' };
+    if (cur.matchSeq + 1 !== slotSeqOf(record)) return { reject: 'superseded' };
+    return { payload: JSON.stringify({ ...cur, revision: cur.revision + 1, matchSeq: slotSeqOf(record), ledger: [...cur.ledger, { source: 'live', matchId: record.matchId, seq: slotSeqOf(record) }] }) };
+  };
+}

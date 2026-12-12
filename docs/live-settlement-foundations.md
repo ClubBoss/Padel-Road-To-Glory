@@ -60,3 +60,38 @@ Unit tests (37) cover crash before and after the career write, recovery against 
 - Production changes (separately authorised): `matchSeq` plus a receipt list in the career save in the same write, and a re-read-before-write legacy Auto path.
 - Policy: accept or reject smash-only Overhead; decide how to show a provisional `applied`.
 - PR79 UI adoption of `newPoint()`; PR79 kernel stabilisation (the fingerprint will change when it does, which is intended).
+
+
+## P0 round: shared career-write authority (decision review, rewards still HOLD)
+Decisions applied: Overhead is smash-only for the isolated live candidate (genuine terminal smash winners by either partner, distinct won points, set win, threshold 3 as an experimental comparator, no vibora fabricated or built; `DEFAULT_POLICY.overheadSmashOnlyAccepted = true`). Kernel identity is now an explicit immutable version (`live-kernel-1`); a record selects its replayer by version, versions cannot be re-registered, and the behavioural fingerprint is only a drift diagnostic (`kernelDrifted()`, plus a test that fails when the kernel changes without a new version). PR79 was not re-merged: `49d4475` is not merged here; reconcile once on the stabilized checkpoint, then bump or re-pin the version deliberately.
+
+### The blocker, measured
+With the PR82 protocol (claim ledger in IndexedDB, career in localStorage, read-back verify) a stale legacy tab that rewrites the whole save from memory dropped the live result in **47/60 rounds (Web Locks) and 51/60 (no Web Locks)**: the live tab was told `applied`, the final career held the Auto result. The final save was always consistent, but the result was lost. A revision reread cannot fix this: the loss happens between the read and the write, in another process. The control that only rechecks a revision double-settled 60/60.
+
+### Where the career is actually written
+One site: the autosave effect in `src/experimental/w19/DeltaView.tsx` (line 296) serialises the whole in-memory state into `DELTA_SAVE_KEY` after every change. That is the stale-overwrite mechanism and also the single chokepoint to fix. (`saveStorage.ts` is the main career, `ProgressionHome` writes a UI preference only.)
+
+### Alternatives compared
+| Approach | Stale client | Live result lost | Crash window | Format and boot change | Measured |
+|---|---|---|---|---|---|
+| A. PR82 protocol: IDB claims plus localStorage career, read-back | not prevented | yes, 47/60 and 51/60 | closed by reconcile | none | yes |
+| B. Web Locks around writers plus revision check | only cooperating writers, only where Locks exists | yes for any non-adopting writer | not covered | small | reasoned, not measured |
+| **C. IDB career authority plus claims in one transaction, localStorage as mirror** | **fails closed (`stale`), re-reads, never overwrites** | **0/60, with and without a non-adopting writer** | **none (one transaction); mirror repaired from authority** | **save string unchanged; one write path adopts `mutateCareer`; load adds one async read** | **yes** |
+| D. Career stored only in IDB (no mirror) | fails closed | none | none | every reader becomes async; legacy readers change; bigger | reasoned: C minus the mirror |
+| E. IDB fencing token only, payload in localStorage | token fails closed for adopters | rogue writer undetected | write after token bump can be lost | small | reasoned, rejected |
+C is the smallest design that closes the blocker. D is C without the compatibility mirror.
+
+### C: results (Chromium, 60 rounds each, 3 tabs, real contention)
+| Scenario | Settlement not exactly one | Live told applied but lost | Other mutations lost (counter) | Mirror wrong after sync | Notes |
+|---|---|---|---|---|---|
+| All writers adopt: live + Auto + 6 other mutations | 0 | 0 | 0 | 0 | live won 31, Auto won 29; 16 stale commits retried against fresh state |
+| One NON-adopting stale writer present | 0 | 0 | 0 | 0 | live won 60/60; the rogue copy was repaired from the authority in 40 rounds (the rest were already repaired by the live commit's mirror sync) |
+The rogue writer's own stale progress is discarded; that is the fail-closed semantics for a writer that does not adopt the authority, and it is why every write path must adopt it.
+
+### Smallest production change (not made; needs a separate GO)
+1. Add the authority module (`authority.ts`, about 150 lines already written and tested here) and adopt the existing save into it on first run (idempotent, safe if two tabs race).
+2. Replace the single autosave `setItem` in `DeltaView.tsx` by `mutateCareer`, with the state merged against the fresh authoritative row when the commit is stale; on a stale result the tab fails closed and reloads fresh state instead of overwriting.
+3. Run `syncMirror` on load, focus and `storage` events, so the localStorage copy that legacy readers use is always the authoritative payload.
+4. Replace the live `claim` plus apply two-phase path by `settleLiveAtomic`, which is one transaction.
+5. If IndexedDB is unavailable (some private modes), live settlement stays off and play continues unrewarded.
+Residual risks: a storage eviction of IDB (re-adopt from the mirror, stale tabs fail closed), the load path gains one async read (read the mirror synchronously for first paint, confirm revision after), and the real `DeltaState` save format must replace the model payload used in these proofs.

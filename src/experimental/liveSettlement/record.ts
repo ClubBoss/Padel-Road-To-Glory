@@ -20,11 +20,16 @@ export const LIVE_ENGINE = 'live_kernel_v1' as const;
 export const DEFAULT_SCALE: ScaleId = 'pair-relative';
 
 /**
- * Kernel identity. PR79 changed kernel behaviour after RULES_VERSION was already 1 (pair-relative builds, stroke families,
- * pace/stretch), so a version number alone cannot tell whether an old record still replays. The fingerprint is computed from
- * the running kernel itself (outcomes of a fixed battery of serve points), so any behavioural change changes it without
- * anyone remembering to bump a constant. Outcome-level only, so it is the same on JSC and V8.
+ * Kernel identity is an EXPLICIT, IMMUTABLE version string. A record names the version it was minted under and is replayed
+ * only by the replayer registered for that version. Once a version has shipped its kernel code is frozen: a behaviour change
+ * ships as a NEW version, and the old version's replayer stays registered (a frozen copy of the old kernel) for as long as
+ * unsettled records of that version can exist. The behavioural fingerprint below is a DIAGNOSTIC that detects a kernel that
+ * changed without a new version; it never selects a replayer and is never trusted as identity.
  */
+export const CURRENT_KERNEL_VERSION = 'live-kernel-1';
+/** Fingerprint of the kernel as it was when each version was declared (PR79 b94c1f8). A change here means "ship a new version". */
+export const PINNED_FINGERPRINT: Readonly<Record<string, string>> = { 'live-kernel-1': '1b142dc1d54dd7' };
+
 let fingerprintCache: string | undefined;
 export function kernelFingerprint(): string {
   if (fingerprintCache) return fingerprintCache;
@@ -38,11 +43,17 @@ export function kernelFingerprint(): string {
   }
   return fingerprintCache = digestOf(rows);
 }
+/** True when the running kernel no longer behaves like the version it claims to be (diagnostic only). */
+export const kernelDrifted = (): boolean => kernelFingerprint() !== PINNED_FINGERPRINT[CURRENT_KERNEL_VERSION];
+
 type Replayer = typeof replayPoint;
-const KERNELS = new Map<string, Replayer>();
-/** Register a replayer for a past kernel fingerprint so records minted under it keep verifying after the kernel changes. */
-export function registerKernel(fingerprint: string, replay: Replayer): void { KERNELS.set(fingerprint, replay); }
-const replayerFor = (fingerprint: string): Replayer | undefined => KERNELS.get(fingerprint) ?? (fingerprint === kernelFingerprint() ? replayPoint : undefined);
+const KERNELS = new Map<string, Replayer>([[CURRENT_KERNEL_VERSION, replayPoint]]);
+/** Register the frozen replayer of a past kernel version so its unsettled records keep verifying. Existing versions are immutable. */
+export function registerKernelVersion(version: string, replay: Replayer): void {
+  if (KERNELS.has(version)) throw new Error('kernel version already registered: ' + version);
+  KERNELS.set(version, replay);
+}
+const replayerFor = (version: unknown): Replayer | undefined => typeof version === 'string' ? KERNELS.get(version) : undefined;
 
 export const LIMITS = {
   /** A short set is at most ~25 scored points plus faults; the kernel test harness itself caps at 400 attempts. */
@@ -59,8 +70,10 @@ export interface LiveMatchRecord {
   readonly version: typeof LIVE_RECORD_VERSION;
   readonly engine: typeof LIVE_ENGINE;
   readonly rulesVersion: number;
-  /** Behavioural fingerprint of the kernel the record was minted under. */
-  readonly kernel: string;
+  /** Immutable kernel version the record was minted under: selects the replayer. */
+  readonly kernelVersion: string;
+  /** Diagnostic only: behavioural fingerprint at mint time. Never selects a replayer. */
+  readonly kernelFingerprint: string;
   readonly setupVersion: number;
   readonly scale: ScaleId;
   readonly setup: SportingSetup;
@@ -124,7 +137,7 @@ export class LiveMatchRecorder {
     if (!this.finished) throw new Error('set not finished');
     const outcome: LiveOutcome = { winner: this.set.winner!, finalScore: this.set.scoreAfter(), scoredPoints: this.set.history.length };
     const setupDigest = setupDigestOf(this.setup, this.scale);
-    return { schema: LIVE_RECORD_SCHEMA, version: LIVE_RECORD_VERSION, engine: LIVE_ENGINE, rulesVersion: RULES_VERSION, kernel: kernelFingerprint(), setupVersion: SPORTING_SETUP_VERSION,
+    return { schema: LIVE_RECORD_SCHEMA, version: LIVE_RECORD_VERSION, engine: LIVE_ENGINE, rulesVersion: RULES_VERSION, kernelVersion: CURRENT_KERNEL_VERSION, kernelFingerprint: kernelFingerprint(), setupVersion: SPORTING_SETUP_VERSION,
       scale: this.scale, setup: this.setup, setupDigest, slot: this.slot, matchId: matchIdOf(setupDigest, this.attempts, outcome),
       attempts: this.attempts, outcome, outcomeDigest: digestOf(outcome) };
   }
@@ -134,9 +147,11 @@ export type RejectReason = 'not_an_object' | 'schema' | 'unsupported_version' | 
   | 'schedule' | 'replay_unfinished' | 'tick_mismatch' | 'not_finished' | 'extra_attempts' | 'outcome_mismatch' | 'outcome_digest';
 export type VerifyResult =
   | { readonly ok: true; readonly outcome: LiveOutcome; readonly points: readonly LivePoint[]; readonly objectives: LiveObjectiveCounts; readonly replayMs: number }
-  | { readonly ok: false; readonly reason: RejectReason; readonly attempt?: number; readonly recoverable: boolean };
+  | { readonly ok: false; readonly reason: RejectReason; readonly attempt?: number; readonly recoverable: boolean; readonly kernelDrift?: true };
 
-const reject = (reason: RejectReason, attempt?: number, recoverable = false): VerifyResult => ({ ok: false, reason, ...(attempt === undefined ? {} : { attempt }), recoverable });
+const REPLAY_STAGE = new Set<RejectReason>(['schedule', 'replay_unfinished', 'tick_mismatch', 'not_finished', 'extra_attempts', 'outcome_mismatch']);
+const reject = (reason: RejectReason, attempt?: number, recoverable = false): VerifyResult => ({ ok: false, reason, ...(attempt === undefined ? {} : { attempt }), recoverable,
+  ...(REPLAY_STAGE.has(reason) && kernelDrifted() ? { kernelDrift: true as const } : {}) });
 const isObj = (v: unknown): v is Record<string, unknown> => typeof v === 'object' && v !== null && !Array.isArray(v);
 
 /** Cheap structural and integrity checks only: no replay. Safe for every application launch (O(size of record)). */
@@ -148,7 +163,7 @@ export function checkRecordShape(raw: unknown): VerifyResult | LiveMatchRecord {
   // An unknown or older rules/record version is kept (recoverable) rather than reinterpreted with current rules.
   if (r.version !== LIVE_RECORD_VERSION || r.rulesVersion !== RULES_VERSION || r.setupVersion !== SPORTING_SETUP_VERSION) return reject('unsupported_version', undefined, true);
   // A record from a different kernel is kept (recoverable) unless a replayer for that kernel is registered.
-  if (typeof r.kernel !== 'string' || !replayerFor(r.kernel)) return reject('kernel_mismatch', undefined, true);
+  if (!replayerFor(r.kernelVersion)) return reject('kernel_mismatch', undefined, true);
   if (r.attempts.length === 0 || r.attempts.length > LIMITS.maxAttempts) return reject('limits');
   let inputs = 0;
   for (const a of r.attempts as readonly unknown[]) {
@@ -178,7 +193,7 @@ export function verifyLiveRecord(raw: unknown, now: () => number = () => Date.no
   const set = new LiveSet('near');
   const builds = setupBuilds(r.setup, r.scale);
   const points: LivePoint[] = [];
-  const replay = replayerFor(r.kernel)!;
+  const replay = replayerFor(r.kernelVersion)!;
   for (let i = 0; i < r.attempts.length; i += 1) {
     const a = r.attempts[i]!;
     if (set.winner) return reject('extra_attempts', i);

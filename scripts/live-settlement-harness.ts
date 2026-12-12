@@ -4,7 +4,8 @@ import { IdbClaims, webLocksOrNone } from '../src/experimental/liveSettlement/cl
 import { applyLiveOutcome, KvCareerStore, legacyAutoSettle, type CareerSave } from '../src/experimental/liveSettlement/career';
 import { playLiveSet } from '../src/experimental/liveSettlement/driver';
 import { verifyLiveRecord, type LiveMatchRecord } from '../src/experimental/liveSettlement/record';
-import { reconcile, settleLiveMatch } from '../src/experimental/liveSettlement/settle';
+import { reconcile, settleLiveMatch, settleLiveAtomic } from '../src/experimental/liveSettlement/settle';
+import { IdbAuthority, mutateCareer, syncMirror } from '../src/experimental/liveSettlement/authority';
 
 const sleep = (ms: number) => new Promise(r => setTimeout(r, ms));
 const backend = new IdbClaims();
@@ -16,7 +17,46 @@ function make(identity: string, salt: number): LiveMatchRecord {
   return playLiveSet({ ...base, seed: identity + ':delta:1', seq: 1 } as typeof base, undefined, 'wander', salt);
 }
 
+const authority = new IdbAuthority();
+const aKey = (id: string) => 'acareer:' + id;
+type ACareer = CareerSave & { counter: number };
+
 const api = {
+  // ---- shared career-write authority (IndexedDB) ----
+  async aInit(identity: string) {
+    const s: ACareer = { identity, revision: 0, matchSeq: 0, ledger: [], counter: 0 };
+    await authority.adopt(identity, JSON.stringify(s)); localStorage.setItem(aKey(identity), JSON.stringify(s));
+  },
+  async aLive(identity: string, salt: number, t0: number) {
+    const rec = make(identity, salt); await wait(t0); await sleep(Math.random() * 30);
+    const res = await settleLiveAtomic(rec, authority, { owner: 'live' + salt, kv: localStorage, key: aKey(identity) });
+    return { matchId: rec.matchId, status: res.status };
+  },
+  /** Adopting Auto writer: read, compute, commit with the revision; a stale commit re-reads (fails closed, never overwrites). */
+  async aAuto(identity: string, t0: number) {
+    await wait(t0); await sleep(Math.random() * 60);
+    const r = await mutateCareer(authority, identity, p => { const s = JSON.parse(p) as ACareer; return s.matchSeq + 1 !== 1 ? null : JSON.stringify({ ...s, revision: s.revision + 1, matchSeq: 1, ledger: [...s.ledger, { source: 'auto', matchId: 'auto:1', seq: 1 }] }); }, localStorage, aKey(identity), 20);
+    return { status: r.ok ? 'auto' : 'auto-' + r.reason, retries: r.retries };
+  },
+  /** Other career mutations (training, purchases...): n counter increments. */
+  async aOther(identity: string, t0: number, n: number) {
+    await wait(t0); let ok = 0, retries = 0;
+    for (let i = 0; i < n; i += 1) { await sleep(Math.random() * 12); const r = await mutateCareer(authority, identity, p => { const s = JSON.parse(p) as ACareer; return JSON.stringify({ ...s, counter: s.counter + 1 }); }, localStorage, aKey(identity), 30); if (r.ok) ok += 1; retries += r.retries; }
+    return { ok, retries };
+  },
+  /** NON-adopting legacy writer: stale in-memory copy written blindly over the localStorage copy. */
+  async aRogue(identity: string, t0: number) {
+    const copy = JSON.parse(localStorage.getItem(aKey(identity))!) as ACareer;
+    await wait(t0); await sleep(Math.random() * 70);
+    localStorage.setItem(aKey(identity), JSON.stringify({ ...copy, revision: copy.revision + 1, matchSeq: 1, ledger: [...copy.ledger, { source: 'auto', matchId: 'auto:1', seq: 1 }] }));
+    return { status: 'rogue' };
+  },
+  aSync: (identity: string) => syncMirror(authority, identity, localStorage, aKey(identity)),
+  async aFinal(identity: string) {
+    const row = await authority.read(identity);
+    return { authority: JSON.parse(row!.payload) as ACareer, mirror: JSON.parse(localStorage.getItem(aKey(identity))!) as ACareer, claim: (await authority.claim(identity + ':delta:1'))?.state };
+  },
+
   locks: () => webLocksOrNone().kind,
   /** A fresh career whose next slot is seq 1. */
   init(identity: string) { const s: CareerSave = { identity, revision: 0, matchSeq: 0, ledger: [] }; localStorage.setItem('career:' + identity, JSON.stringify(s)); },

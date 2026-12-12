@@ -13,12 +13,13 @@ export const LIVE_TARGET: Record<LiveCup, number> = { glass: 3, overhead: 3, pre
 export const PRECISION_ERROR_LIMIT = 2;
 
 /**
- * Rewarded availability is a POLICY input, not something this adapter decides. The kernel plays `smash` but no `vibora`, so
- * Overhead can only ever be a smash-only objective. Until the owner accepts smash-only, it is reported as available only
- * with `support: 'smash-only'` and rewarded play must gate on `overheadSmashOnlyAccepted`.
+ * The kernel plays `smash` but no `vibora`, so Overhead is a smash-only objective: genuine terminal smash winners by either
+ * partner in distinct won points, set win required. It is always reported with `support: 'smash-only'`. The accepted default can be
+ * switched off by policy.
  */
 export interface LivePolicy { readonly overheadSmashOnlyAccepted: boolean }
-export const DEFAULT_POLICY: LivePolicy = { overheadSmashOnlyAccepted: false };
+/** Owner decision for the isolated live candidate: smash-only Overhead is accepted (no vibora is fabricated or built for it). Threshold 3 is an experimental comparator. */
+export const DEFAULT_POLICY: LivePolicy = { overheadSmashOnlyAccepted: true };
 
 export type LiveObjectiveResult =
   | { readonly readerVersion: typeof READER_VERSION; readonly cup: LiveCup; readonly status: 'available'; readonly value: number; readonly target: number;

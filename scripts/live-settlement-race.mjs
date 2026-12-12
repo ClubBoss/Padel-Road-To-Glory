@@ -13,6 +13,7 @@ import path from 'node:path';
 const require = createRequire(process.env.PADEL_BROWSER_ROOT ? path.join(process.env.PADEL_BROWSER_ROOT, 'package.json') : import.meta.url);
 const { chromium } = require('playwright');
 const ROUNDS = Number(process.env.ROUNDS ?? 60);
+const ONLY = process.env.ONLY;
 
 const bundle = (await build({ entryPoints: ['scripts/live-settlement-harness.ts'], bundle: true, write: false, format: 'iife', target: 'es2022', logLevel: 'error' })).outputFiles[0].text;
 const server = http.createServer((req, res) => {
@@ -39,7 +40,7 @@ async function scenario(name, withLocks, kind) {
   const { ctx, open, errors } = await pages(withLocks);
   const a = await open(); let b = await open(); const c = await open();
   const lockKinds = [await call(a, 'locks'), await call(b, 'locks')];
-  const row = { scenario: name, webLocks: lockKinds, rounds: ROUNDS, liveWon: 0, autoWon: 0, notExactlyOneSettlement: 0, claimDisagrees: 0, statuses: {} };
+  const row = { scenario: name, webLocks: lockKinds, rounds: ROUNDS, liveWon: 0, autoWon: 0, notExactlyOneSettlement: 0, claimDisagrees: 0, liveToldAppliedButLost: 0, statuses: {} };
   for (let i = 0; i < ROUNDS; i += 1) {
     const id = `${name}${i}`;
     await call(a, 'init', id);
@@ -65,6 +66,7 @@ async function scenario(name, withLocks, kind) {
     if (!ok) row.notExactlyOneSettlement += 1;
     const src = career.ledger[0]?.source;
     if (src === 'live') row.liveWon += 1; else if (src === 'auto') row.autoWon += 1;
+    if (results.some(x => x.status === 'applied') && src !== 'live') row.liveToldAppliedButLost += 1;
     const expectedClaim = src === 'live' ? 'applied' : 'superseded';
     if (claim !== expectedClaim) row.claimDisagrees += 1;
   }
@@ -81,6 +83,38 @@ for (const withLocks of [true, false]) {
   await scenario(`livestale-${tag}`, withLocks, 'live-legacy-stale');
 }
 await scenario('tabkilled-nolocks', false, 'tab-killed');
+
+// Shared career-write authority (IndexedDB): all writers adopt, then with a non-adopting stale writer present.
+async function authorityScenario(name, rogue) {
+  const { ctx, open, errors } = await pages(true);
+  const a = await open(), b = await open(), c = await open();
+  const row = { scenario: name, mechanism: 'IndexedDB career authority + claims in one transaction', rounds: ROUNDS, notExactlyOneSettlement: 0, liveToldAppliedButLost: 0,
+    otherMutationsLost: 0, mirrorMismatchAfterSync: 0, mirrorRepairedRounds: 0, staleRetries: 0, liveWon: 0, autoWon: 0 };
+  for (let i = 0; i < ROUNDS; i += 1) {
+    const id = `${name}${i}`; await call(a, 'aInit', id);
+    const t0 = Date.now() + 250;
+    const jobs = [call(a, 'aLive', id, 0, t0), call(c, 'aOther', id, t0, 3)];
+    jobs.push(rogue ? call(b, 'aRogue', id, t0) : call(b, 'aAuto', id, t0));
+    if (!rogue) jobs.push(call(b, 'aOther', id, t0, 3));
+    const [live, other, third, other2] = await Promise.all(jobs);
+    const repaired = await call(c, 'aSync', id);
+    if (repaired === 'repaired') row.mirrorRepairedRounds += 1;
+    const f = await call(c, 'aFinal', id);
+    const okOthers = other.ok + (other2?.ok ?? 0);
+    row.staleRetries += other.retries + (other2?.retries ?? 0) + (third?.retries ?? 0);
+    if (f.authority.matchSeq !== 1 || f.authority.ledger.length !== 1) row.notExactlyOneSettlement += 1;
+    const src = f.authority.ledger[0]?.source;
+    if (src === 'live') row.liveWon += 1; else row.autoWon += 1;
+    if (live.status === 'applied' && src !== 'live') row.liveToldAppliedButLost += 1;
+    if (f.authority.counter !== okOthers) row.otherMutationsLost += 1;
+    if (JSON.stringify(f.mirror) !== JSON.stringify(f.authority)) row.mirrorMismatchAfterSync += 1;
+  }
+  row.pageErrors = errors.length;
+  if (row.notExactlyOneSettlement || row.liveToldAppliedButLost || row.otherMutationsLost || row.mirrorMismatchAfterSync || errors.length) failed = true;
+  report.push(row); await ctx.close();
+}
+await authorityScenario('authority-all-adopt', false);
+await authorityScenario('authority-with-rogue', true);
 
 // Control: revision recheck only. This is the mechanism that is NOT sufficient.
 {
