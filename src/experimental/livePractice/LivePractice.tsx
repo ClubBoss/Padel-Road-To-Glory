@@ -174,6 +174,8 @@ export interface DisposableLiveSet {
   physicalScale?: ScaleId;
   /** Wave VI.A: experimental 1x/2x/3x Auto fast-forward (scheduling only, default off). */
   fastForward?: boolean;
+  /** Wave VI.B: experimental visual game feel feedback (presentation only, default off). */
+  visualFeedback?: boolean;
   onAttempt: (checkpoint: RecorderCheckpoint, finished?: LiveMatchRecord) => void;
   onBack: () => void;
   notice: string;
@@ -183,6 +185,9 @@ export function LivePractice({ disposable }: { disposable?: DisposableLiveSet } 
   const [locale, setLocale] = useState(getLocale);
   const [hud, setHud] = useState(INITIAL_HUD);
   const fastForward = Boolean(disposable?.fastForward);
+  const visualMode = disposable?.visualFeedback ? ('feedback-v1' as const) : undefined;
+  const visualModeRef = useRef(visualMode);
+  visualModeRef.current = visualMode;
   const [pacing, setPacing] = useState<{ speed: PlaybackSpeed; locked: boolean }>({ speed: 1, locked: false });
   const [recordLimit, setRecordLimit] = useState(false);
   const controls = useRef<Controls | null>(null);
@@ -291,6 +296,7 @@ export function LivePractice({ disposable }: { disposable?: DisposableLiveSet } 
     let display = INITIAL_HUD;
     let contacts: ContactEvent[] = [];
     let eventIndex = 0;
+    let cueUntilTick = -1;
     let auditTick = -1;
     let lastTime: number | null = null;
     // Wave VI.A: the existing fixed-step accumulator, owned by a scheduler that only decides how many ticks are due.
@@ -405,6 +411,7 @@ export function LivePractice({ disposable }: { disposable?: DisposableLiveSet } 
         feet.reset();
         contacts = [];
         eventIndex = 0;
+        cueUntilTick = -1;
         auditTick = -1;
         if (audit) {
           audit.value = '';
@@ -425,7 +432,10 @@ export function LivePractice({ disposable }: { disposable?: DisposableLiveSet } 
       lastTime = now;
       if (display.phase === 'ready' || display.phase === 'live') {
         // Takeover is decided before any input is sampled or any of this frame's ticks advance.
-        if (playback.takeover(manualState())) update({ cue: 'takeover' });
+        if (playback.takeover(manualState())) {
+          cueUntilTick = point.tick + 110;
+          update({ cue: 'takeover' });
+        }
         let overBudget = false;
         playback.run(elapsed, paceRef.current, () => !point.result, () => {
           const aimSample = aimer.sample();
@@ -433,6 +443,7 @@ export function LivePractice({ disposable }: { disposable?: DisposableLiveSet } 
           point.step(joystick.sample(),
             physicalCandidate ? learnedAim(direction, lobMode, lobLearnedRef.current, isPreparation(racketVersion)) : direction,
             physicalCandidate ? learnedRacket(aimer.sampleRacket(), lobMode, lobLearnedRef.current) : undefined);
+          if (visualModeRef.current) tracker.recordBall(point, 11);
           if (audio && !point.ready && !point.result) {
             const footstep = feet.step(point.athletes[0]!);
             if (footstep) audio.play(undefined, footstep);
@@ -450,15 +461,19 @@ export function LivePractice({ disposable }: { disposable?: DisposableLiveSet } 
         if (overBudget) return;
         if (display.authority !== point.authority) update({ authority: point.authority });
         if (display.phase === 'ready' && !point.ready) update({ phase: 'live' });
+        const showCue = (cue: Cue, ttl = 90, cueTier?: Tier) => {
+          cueUntilTick = point.tick + ttl;
+          update(cueTier ? { cue, cueTier } : { cue });
+        };
         for (; eventIndex < point.events.length; eventIndex += 1) {
           const event = point.events[eventIndex];
           if (event.kind === 'surface') {
             contacts.push(event);
-            if (event.surface === 'floor' && !point.result && !display.cue) update({ cue: 'floor' });
-            if (event.surface === 'glass' && event.wall?.startsWith('rear') && !point.result) update({ cue: 'rearGlass' });
+            if (event.surface === 'floor' && !point.result && !display.cue) showCue('floor', 75);
+            if (event.surface === 'glass' && event.wall?.startsWith('rear') && !point.result) showCue('rearGlass', 85);
           }
-          if (event.kind === 'whiff') update({ cue: 'whiff' });
-          if (event.kind === 'stroke' && event.offGlass) update({ cue: 'recovery' });
+          if (event.kind === 'whiff') showCue('whiff', 85);
+          if (event.kind === 'stroke' && event.offGlass) showCue('recovery', 95);
           if (audio) {
             audio.play(baselineTone(event), courtImpact(event));
             if (hapticsRef.current) {
@@ -473,14 +488,18 @@ export function LivePractice({ disposable }: { disposable?: DisposableLiveSet } 
           }
           if (event.kind === 'stroke') {
             // Authentic cues only: each comes from a real contact, never from presentation alone.
-            if (event.actor === 'alex' && event.requested === 'pressure' && event.resolved !== 'pressure') update({ cue: 'downgrade' });
-            else if (physicalCandidate && event.actor === 'alex' && event.resolved === 'finesse') update({ cue: 'lob' });
+            if (event.actor === 'alex' && event.requested === 'pressure' && event.resolved !== 'pressure') showCue('downgrade', 95);
+            else if (physicalCandidate && event.actor === 'alex' && event.resolved === 'finesse') showCue('lob', 85);
             else {
               // Intensity comes from the real ball speed of the real contact: normal, strong (over 24 m/s), exceptional (over 30).
               const tier: Tier = event.speed > 30 ? 'exceptional' : event.speed > 24 ? 'strong' : 'normal';
-              if ((!physicalCandidate || event.action === 'smash') && (tier === 'exceptional' || (tier === 'strong' && momentsRef.current === 'enhanced'))) update({ cue: 'smash', cueTier: tier });
+              if ((!physicalCandidate || event.action === 'smash') && (tier === 'exceptional' || (tier === 'strong' && momentsRef.current === 'enhanced'))) showCue('smash', 100, tier);
             }
           }
+        }
+        if (visualModeRef.current && display.cue && !point.result && cueUntilTick >= 0 && point.tick >= cueUntilTick) {
+          cueUntilTick = -1;
+          update({ cue: undefined, cueTier: undefined });
         }
         contacts = contacts.filter(contact => point.tick - contact.tick < 24);
         if (point.result) {
@@ -536,7 +555,7 @@ export function LivePractice({ disposable }: { disposable?: DisposableLiveSet } 
       lastFrame = { point, tick: shown.tick, locale, reducedMotion };
       ctx!.setTransform(dpr, 0, 0, dpr, 0, 0);
       const frame = practiceFrame(shown, display.near + display.far - Number(Boolean(point.result)), pack, contacts, locale,
-        resolveAll(tracker, shown), tracker.ballTrail(shown), guideRef.current, exhibitionRef.current);
+        resolveAll(tracker, shown), tracker.ballTrail(shown, visualModeRef.current ? 11 : 9), guideRef.current, exhibitionRef.current, visualModeRef.current);
       renderer.render(ctx!, frame, pack, width, height, courtFirstStage(width, height, computeCourtStageRect(width, height, 'Cplus')), {
         locale, reducedMotion, showContactOverlay: false, elapsedSec: shown.tick * STEP,
       });
@@ -602,7 +621,7 @@ export function LivePractice({ disposable }: { disposable?: DisposableLiveSet } 
   const live = hud.phase === 'live' || hud.phase === 'ready';
   const restart = (scenario: Scenario) => { setMenuOpen(false); controls.current?.start(scenario); };
   return (
-    <main className="live-practice" lang={locale} data-phase={hud.phase} data-speed={fastForward ? pacing.speed : undefined} data-menu={menuOpen} data-exhibition={careerEntry && !disposable || undefined} data-wave3={physicalCandidate ? racketVersion : undefined}>
+    <main className="live-practice" lang={locale} data-phase={hud.phase} data-speed={fastForward ? pacing.speed : undefined} data-visual={visualMode} data-menu={menuOpen} data-exhibition={careerEntry && !disposable || undefined} data-wave3={physicalCandidate ? racketVersion : undefined}>
       <div className="live-practice-court" data-testid="live-practice-court" ref={surface} aria-label={t.arena}>
         <canvas ref={canvas} aria-hidden="true" />
         <div className="live-practice-stick" ref={stick} hidden aria-hidden="true" />

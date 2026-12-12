@@ -1,0 +1,125 @@
+import { describe, expect, it } from 'vitest';
+import type { ActionSequence, PadelSpritePack, ProcessedSprite } from '../integratedMatch/spriteAtlas';
+import { LocomotionTracker, resolveAll } from './locomotion';
+import { practiceFrame, type ContactEvent } from './practiceFrame';
+import { PracticePoint } from './simulation';
+
+function stubPack(): PadelSpritePack {
+  const sprite: ProcessedSprite = {
+    canvas: {} as HTMLCanvasElement,
+    width: 64,
+    height: 96,
+    anchorX: 32,
+    anchorY: 90,
+    handX: 44,
+    handY: 50,
+    racketAngle: 0,
+    racketOrientation: 'upright',
+    sweetSpotOffsetX: 0,
+    sweetSpotOffsetY: -20,
+    heightScale: 1,
+    racketBehind: false,
+    drawGripOverlay: false,
+  };
+  const seq: ActionSequence = { frames: [sprite, sprite, sprite], contactProgress: 0.46, wristArcRad: 0.4, status: 'registered' };
+  const bank = new Proxy({} as Record<string, ActionSequence>, { get: () => seq });
+  const wbMap = new Proxy({} as Record<string, unknown>, { get: () => bank });
+  const alexByJersey = new Proxy({} as Record<string, unknown>, { get: () => wbMap });
+  return {
+    ready: true,
+    courtImage: {} as HTMLImageElement,
+    alexByJersey,
+    mateo: bank,
+    mia: bank,
+    leo: bank,
+    rackets: new Proxy({} as Record<string, unknown>, {
+      get: () => ({ upright: sprite, angled: sprite }),
+    }),
+  } as unknown as PadelSpritePack;
+}
+
+describe('Wave VI.B visual game feel presentation', () => {
+  it('preserves strict PR94 parity when visualMode is omitted', () => {
+    const point = new PracticePoint('reach', 7);
+    const tracker = new LocomotionTracker();
+    const pack = stubPack();
+
+    for (let i = 0; i < 300 && !point.result; i += 1) {
+      point.step(null);
+      const contacts = point.events.filter((ev): ev is ContactEvent => ev.kind === 'surface' && point.tick - ev.tick < 24);
+      const frame = practiceFrame(point, 0, pack, contacts, 'en', resolveAll(tracker, point), tracker.ballTrail(point, 9), 'landing');
+      expect(frame.visualMode).toBeUndefined();
+      expect(frame.impactBurst).toBeUndefined();
+      expect(frame.authority).toBeUndefined();
+      expect(frame.ball.squash).toBe(0);
+      for (const actor of frame.actors) expect(actor.kinematics?.crouchPx ?? 0).toBe(0);
+      for (const marker of frame.floorBounces ?? []) expect(marker.kind).toBeUndefined();
+    }
+  });
+
+  it('populates impactBurst, brief ball squash, grounded crouch and typed floor markers under feedback-v1 without mutating simulation', () => {
+    const a = new PracticePoint('reach', 7);
+    const b = new PracticePoint('reach', 7);
+    const tracker = new LocomotionTracker();
+    const pack = stubPack();
+    let sawBurst = false;
+    let sawSquash = false;
+    let sawCrouch = false;
+    let sawLanding = false;
+    let sawBounce = false;
+
+    for (let i = 0; i < 420 && !a.result; i += 1) {
+      a.step(null);
+      b.step(null);
+      tracker.recordBall(b, 11);
+      const contacts = b.events.filter((ev): ev is ContactEvent => ev.kind === 'surface' && b.tick - ev.tick < 24);
+      const frame = practiceFrame(b, 0, pack, contacts, 'en', resolveAll(tracker, b), tracker.ballTrail(b, 11), 'landing', undefined, 'feedback-v1');
+      if (frame.impactBurst) {
+        sawBurst = true;
+        expect(frame.impactBurst.progress).toBeGreaterThanOrEqual(0);
+        expect(frame.impactBurst.progress).toBeLessThanOrEqual(1);
+        expect(frame.impactBurst.strength).toBeGreaterThan(0);
+      }
+      if (frame.ball.squash < 1) sawSquash = true;
+      for (const actor of frame.actors) {
+        const c = actor.kinematics?.crouchPx ?? 0;
+        expect(c).toBeGreaterThanOrEqual(0);
+        expect(c).toBeLessThanOrEqual(3.5);
+        if (c > 0.2) sawCrouch = true;
+      }
+      if (frame.floorBounces?.some(m => m.kind === 'landing')) sawLanding = true;
+      if (frame.floorBounces?.some(m => m.kind === 'bounce')) sawBounce = true;
+      expect(frame.authority).toBe(b.authority);
+      expect(frame.visualMode).toBe('feedback-v1');
+    }
+
+    expect(sawBurst).toBe(true);
+    expect(sawSquash).toBe(true);
+    expect(sawCrouch).toBe(true);
+    expect(sawLanding).toBe(true);
+    expect(sawBounce).toBe(true);
+    expect(b.athletes).toEqual(a.athletes);
+    expect(b.ball).toEqual(a.ball);
+    expect(b.events).toEqual(a.events);
+  });
+
+  it('keeps identical smooth ball trail history whether sampled at 1x or 3x frame cadence', () => {
+    const p1 = new PracticePoint('reach', 11);
+    const p3 = new PracticePoint('reach', 11);
+    const t1 = new LocomotionTracker();
+    const t3 = new LocomotionTracker();
+
+    for (let tick = 0; tick < 180 && !p1.result; tick += 1) {
+      p1.step(null);
+      t1.recordBall(p1);
+      t1.ballTrail(p1);
+
+      p3.step(null);
+      t3.recordBall(p3);
+      if (tick % 3 === 2) t3.ballTrail(p3);
+    }
+
+    expect(t3.ballTrail(p3)).toEqual(t1.ballTrail(p1));
+    expect(t3.ballTrail(p3).length).toBeGreaterThanOrEqual(6);
+  });
+});

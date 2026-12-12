@@ -32,6 +32,7 @@ export function DisposableCareer() {
   const physicalParam = query.get('physical');
   const physical = physicalParam === '1' || physicalParam === '2';
   const power = physical && query.get('execution') === 'power-v1';
+  const visualFeedback = power && query.get('visual') === 'feedback-v1';
   const physicalScale = physicalParam === '2'
     ? (power ? PHYSICAL_POWER_V2_SCALE : PHYSICAL_PROGRESSION_SCALE)
     : (power ? PHYSICAL_POWER_V1_SCALE : PHYSICAL_COORDINATION_SCALE);
@@ -104,7 +105,7 @@ export function DisposableCareer() {
     return <LivePractice disposable={{
       loaded: { setup: current.setup, builds: setupBuilds(current.setup, physical ? physicalScale : undefined), source: 'career',
         equipment: mapNativeArchiveToEquipmentLoadout(current.snapshot.save.delta.draft?.archiveLoadout) },
-      checkpoint: current.snapshot.save.interrupted?.checkpoint, physical, physicalScale, fastForward: power, onAttempt: recordAttempt, notice: noticeText,
+      checkpoint: current.snapshot.save.interrupted?.checkpoint, physical, physicalScale, fastForward: power, visualFeedback, onAttempt: recordAttempt, notice: noticeText,
       onBack: () => { setPlaying(false); setBusy(true); void queue.current.then(refresh); },
     }} />;
   }

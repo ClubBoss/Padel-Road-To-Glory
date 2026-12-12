@@ -76,24 +76,54 @@ export function predictPath(point: PracticePoint): Array<{ x: number; y: number;
 
 export function practiceFrame(point: PracticePoint, pointIndex: number, pack: PadelSpritePack,
   contacts: readonly ContactEvent[], locale: keyof typeof NAMES,
-  loco: ReadonlyMap<string, Locomotion>, trail: ReadonlyArray<{ x: number; y: number; z: number }> = [], guide: BallGuide = 'landing', exhibition?: { names: Record<keyof typeof NAMES.en, string>; equipment: EquipmentLoadout }): MatchRenderFrame {
+  loco: ReadonlyMap<string, Locomotion>, trail: ReadonlyArray<{ x: number; y: number; z: number }> = [], guide: BallGuide = 'landing', exhibition?: { names: Record<keyof typeof NAMES.en, string>; equipment: EquipmentLoadout },
+  visualMode?: MatchRenderFrame['visualMode']): MatchRenderFrame {
+  const enhanced = Boolean(visualMode);
   const aim = point.aimPreview();
-  // Trail warms only while a genuinely fast shot (real simulated ball speed) is in flight.
+  // Trail warms only while a genuinely fast shot (real simulated ball speed) is in flight,
+  // and cools slightly on high lobs when enhanced visual feedback is opted in.
   const lastStroke = [...point.events].reverse().find(ev => ev.kind === 'stroke');
-  const powerful = lastStroke?.kind === 'stroke' && lastStroke.speed > 21 && point.tick - lastStroke.tick < 50;
+  const powerful = enhanced
+    ? lastStroke?.kind === 'stroke' && (lastStroke.resolved === 'pressure' || lastStroke.speed > 21) && point.tick - lastStroke.tick < 54
+    : lastStroke?.kind === 'stroke' && lastStroke.speed > 21 && point.tick - lastStroke.tick < 50;
+  const lobFlight = enhanced && lastStroke?.kind === 'stroke' && (lastStroke.action === 'lob' || lastStroke.resolved === 'finesse') && point.tick - lastStroke.tick < 70;
   const landing = guide === 'off' ? undefined : predictLanding(point);
   const ahead = guide === 'path' ? predictPath(point) : [];
   // A RAF can service several simulation steps. Retain the observed impact for
   // two ticks for visual follow-through, with the actual presented tick recorded.
   let strike: Extract<PracticeEvent, { kind: 'stroke' }> | undefined;
+  let recentStroke: Extract<PracticeEvent, { kind: 'stroke' }> | undefined;
+  const scanLimit = enhanced ? 11 : 2;
   for (let i = point.events.length - 1; i >= 0; i -= 1) {
     const event = point.events[i]!;
-    if (point.tick - event.tick > 2) break;
-    if (event.kind === 'stroke') { strike = event; break; }
+    if (point.tick - event.tick > scanLimit) break;
+    if (event.kind === 'stroke') {
+      recentStroke ??= event;
+      if (point.tick - event.tick <= 2) strike ??= event;
+    }
   }
   const serve = point.events.find(event => event.kind === 'serve');
   const exactTick = strike?.tick === point.tick;
   const glass = contacts.filter(ev => ev.surface === 'glass' && point.tick - ev.tick < 23).at(-1);
+  // Brief physical compression on real stroke or floor contact (4 ticks, recovers to 1.0) when opted in.
+  const latestFloor = enhanced ? contacts.filter(ev => ev.surface === 'floor' && point.tick - ev.tick < 4).at(-1) : undefined;
+  const strokeAge = recentStroke ? point.tick - recentStroke.tick : 99;
+  const floorAge = latestFloor ? point.tick - latestFloor.tick : 99;
+  const contactAge = Math.min(strokeAge, floorAge);
+  const ballSquash = enhanced ? (contactAge < 4 ? 0.8 + (contactAge / 4) * 0.2 : 1) : 0;
+  const impactBurst = enhanced && recentStroke && strokeAge <= 10 ? (() => {
+    const isStrong = recentStroke.resolved === 'pressure' || recentStroke.speed > 21 || recentStroke.action === 'smash';
+    const isSoft = recentStroke.resolved === 'finesse' || recentStroke.action === 'lob';
+    const strength = Math.max(0.28, Math.min(1, (recentStroke.speed - 8) / 22));
+    return {
+      x: recentStroke.x,
+      y: recentStroke.y,
+      z: recentStroke.z,
+      progress: strokeAge / 10,
+      color: isStrong ? '#ffd479' : isSoft ? '#a8e6ff' : '#fff6d6',
+      strength: isStrong ? Math.max(0.75, strength) : strength,
+    };
+  })() : undefined;
   return {
     source: 'live-practice',
     coordinateMode: 'world-3d',
@@ -103,7 +133,9 @@ export function practiceFrame(point: PracticePoint, pointIndex: number, pack: Pa
     strokeIndex: point.hits,
     shot: strike && serve?.tick === strike.tick ? 'serve' : strike?.action ?? '',
     activeActorId: strike?.actor ?? null,
+    ...(enhanced ? { authority: point.authority, visualMode } : {}),
     isHoldingPoint: Boolean(point.result),
+    ...(impactBurst ? { impactBurst } : {}),
     ...(strike ? { contact: {
       actorId: strike.actor, shot: serve?.tick === strike.tick ? 'serve' : strike.action, status: 'approximate' as const,
       isStrikeEvent: exactTick, nativeImpactTimestampRecorded: true, exactImpactMeasured: exactTick,
@@ -123,6 +155,7 @@ export function practiceFrame(point: PracticePoint, pointIndex: number, pack: Pa
       const preparing = !actor.stroke && !point.ready && (actor.preparation ?? 0) > 0.18 && !motion.moving && actor.preparationAction;
       const action = serving ? 'serve' : preparing || motion.action;
       let actionProgress = 0;
+      let crouchPx = 0;
       if (actor.stroke) {
         const { start, impact, end } = actor.stroke;
         const { bank } = resolveIdentityActionBank(pack, appearance.identity, actor.team, equipment.jersey, equipment.wristband);
@@ -130,15 +163,24 @@ export function practiceFrame(point: PracticePoint, pointIndex: number, pack: Pa
         actionProgress = point.tick <= impact
           ? cp * Math.max(0, point.tick - start) / Math.max(1, impact - start)
           : cp + (1 - cp) * (point.tick - impact) / Math.max(1, end - impact);
+        const overhead = action === 'smash' || action === 'bandeja';
+        if (enhanced && !overhead) {
+          // Grounded knee-bend load into contact, releasing smoothly through follow-through.
+          const load = point.tick <= impact
+            ? Math.sin((actionProgress / Math.max(0.15, cp)) * Math.PI * 0.5)
+            : Math.max(0, 1 - (actionProgress - cp) / Math.max(0.2, 1 - cp));
+          crouchPx = load * 2.5;
+        }
       } else if (preparing) {
         const { bank } = resolveIdentityActionBank(pack, appearance.identity, actor.team, equipment.jersey, equipment.wristband);
         actionProgress = bank[action].contactProgress * 0.75 * (actor.preparation ?? 0);
+        if (enhanced) crouchPx = Math.min(2.2, (actor.preparation ?? 0) * 2.2);
       }
       return {
         id: actor.id, identity: appearance.identity, identitySupported: appearance.supported, isHero: hero, displayName,
         team: actor.team, handedness: 'right', position: { mode: 'world-3d', x: actor.x, z: actor.z, jumpY: 0 },
         action, actionProgress, stridePhase: motion.stridePhase,
-        kinematics: { leanRad: motion.leanRad, crouchPx: 0, isPlanted: !motion.moving },
+        kinematics: { leanRad: motion.leanRad, crouchPx, isPlanted: !motion.moving },
         equipment,
         ...(actor.stroke ? (() => {
           const target = predictStrike(point, actor, Boolean(serving && !serve));
@@ -149,11 +191,16 @@ export function practiceFrame(point: PracticePoint, pointIndex: number, pack: Pa
     ball: {
       position: { mode: 'world-3d', x: point.ball.x, y: point.ball.y, z: point.ball.z },
       visible: !point.ready,
-      squash: 0,
-      trailColor: guide === 'path' ? '#a1ead6' : powerful ? '#ffb070' : '#fff3a6',
+      squash: ballSquash,
+      trailColor: guide === 'path' ? '#a1ead6' : powerful ? '#ffb070' : lobFlight ? '#b8f0ff' : '#fff3a6',
       trail: (guide === 'path' ? ahead : trail).map(p => ({ mode: 'world-3d' as const, ...p })),
     },
-    floorBounces: [
+    floorBounces: enhanced ? [
+      ...contacts.filter(ev => ev.surface === 'floor' && point.tick - ev.tick < 24)
+        .map(ev => ({ x: ev.x, z: ev.z, progress: (point.tick - ev.tick) / 24, color: '#ffefac', kind: 'bounce' as const })),
+      ...(aim ? [{ x: aim.x, z: aim.z, progress: 0.42, color: aim.gesture === 'pressure' ? '#ff9a5a' : aim.gesture === 'finesse' ? '#9ac8ff' : '#ffe08a', kind: 'aim' as const }] : []),
+      ...(landing ? [{ x: landing.x, z: landing.z, progress: 0.25 + 0.35 * (1 - Math.min(1, landing.ticks / 90)), color: '#a1ead6', kind: 'landing' as const }] : []),
+    ] : [
       ...contacts.filter(ev => ev.surface === 'floor' && point.tick - ev.tick < 24)
         .map(ev => ({ x: ev.x, z: ev.z, progress: (point.tick - ev.tick) / 24, color: '#ffefac' })),
       ...(aim ? [{ x: aim.x, z: aim.z, progress: 0.42, color: aim.gesture === 'pressure' ? '#ff9a5a' : aim.gesture === 'finesse' ? '#9ac8ff' : '#ffe08a' }] : []),

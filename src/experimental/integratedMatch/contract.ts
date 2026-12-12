@@ -177,6 +177,8 @@ export interface FloorBounceMarker {
   readonly z: number;
   readonly progress: number; // 0..1 ripple age
   readonly color: string;
+  /** Optional visual distinction between an actual floor bounce, a predicted landing, and an aim target. */
+  readonly kind?: 'bounce' | 'landing' | 'aim';
 }
 
 export interface PointOutcomeMarker {
@@ -210,7 +212,13 @@ export interface IntegratedMatchFrame {
     readonly z: number;
     readonly progress: number;
     readonly color: string;
+    /** Optional 0..1 contact intensity derived from real stroke speed/resolution. */
+    readonly strength?: number;
   };
+  /** Optional read-only presentation authority cue (auto vs manual control of Alex). */
+  readonly authority?: 'auto' | 'manual';
+  /** Optional opt-in presentation mode (absent = PR94 baseline renderer parity). */
+  readonly visualMode?: 'feedback-v1' | 'premium-v1';
   /** Truthful chronological score visible at this moment (never reveals scoreAfter prematurely!) */
   readonly visibleScore?: MatchScoreState;
   /** Revealed ONLY after the rally resolves (never during mid-rally playback) */

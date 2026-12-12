@@ -110,6 +110,12 @@
 }
 
 .live-practice-points { color: var(--practice-muted); font-size: 0.74rem; font-weight: 650; margin-left: 6px; font-variant-numeric: tabular-nums; }
+.live-practice[data-visual] .live-practice-score,
+.live-practice[data-visual] .live-practice-points { white-space: nowrap; }
+@media (max-width: 359px) {
+  .live-practice[data-visual] .live-practice-score { gap: 5px; padding: 4px 10px; font-size: 19px; }
+  .live-practice[data-visual] .live-practice-points { margin-left: 3px; font-size: 0.7rem; }
+}
 .live-practice-serve {
   position: absolute; top: 56px; left: 50%; transform: translateX(-50%); padding: 3px 10px; border-radius: 999px;
   background: rgba(10, 18, 28, 0.62); color: #e8eef6; font-size: 0.74rem; font-weight: 600; pointer-events: none; white-space: nowrap;
