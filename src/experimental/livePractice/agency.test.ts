@@ -81,13 +81,13 @@ describe('athlete builds', () => {
     expect(Math.abs(fast.athletes[0].x - (-0.85))).toBeGreaterThan(Math.abs(slow.athletes[0].x - (-0.85)));
   });
 
-  it('Control reduces Alex\'s wall-fault errors in identical situations', () => {
+  it('Control reduces Alex\'s execution errors (wall, net, out) in identical situations', () => {
     const errors = (builds: Builds) => {
       let n = 0;
       for (const sc of SCENARIOS) for (let seed = 1; seed <= 60; seed += 1) {
         const p = play(sc, seed, () => null, builds);
         const last = p.events.filter(e => e.kind === 'stroke').at(-1);
-        if (p.result?.winner === 'far' && p.result.reason === 'direct_wall' && last?.kind === 'stroke' && last.actor === 'alex') n += 1;
+        if (p.result?.winner === 'far' && p.result.reason !== 'second_bounce' && last?.kind === 'stroke' && last.actor === 'alex') n += 1;
       }
       return n;
     };

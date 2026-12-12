@@ -1,0 +1,26 @@
+{
+  sets: 80,
+  win: 40,
+  avg: {
+    glass: 10.775,
+    overhead: 1.15,
+    precision: 18.425,
+    unforced: 0.35,
+  },
+  thresholdMetInWonSets: {
+    glass: 40,
+    overhead: 4,
+    precision: 40,
+  },
+  winnerFamilies: {
+    "-": 2216,
+    backhand: 154,
+    volley_fh: 50,
+    smash: 172,
+    bandeja: 18,
+    forehand: 193,
+    volley_bh: 47,
+    glass_recover_fh: 1,
+  },
+  points: 2851,
+}

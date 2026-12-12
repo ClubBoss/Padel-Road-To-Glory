@@ -1,20 +1,30 @@
 set-benchmark sets=100 seeds=5001..5100 styles near=balanced far=balanced alexBuild=balanced limit=90s
-near wins 57.0%  tie-breaks 21.0%  games/set p10/50/90 5/6/9  points/set 38.5
-serve: first-serve fault 19.8%  double faults 0.4% of points  server wins point 53.9%  timeouts 0.0% of serve attempts
-rally hits p10/50/90 3/16/44  causes direct_wall 56.0%, second_bounce 38.6%, net 5.3%, out 0.1%
-session length incl. serve prep and settle, minutes p10/50/90 9.5/12.4/21.5
+near wins 51.0%  tie-breaks 18.0%  games/set p10/50/90 5/6/9  points/set 38.4
+serve: first-serve fault 19.7%  double faults 0.4% of points  server wins point 50.5%  timeouts 0.2% of serve attempts
+rally hits p10/50/90 6/23/55  causes direct_wall 55.4%, net 22.1%, second_bounce 22.0%, out 0.3%, own_floor 0.2%
+session length incl. serve prep and settle, minutes p10/50/90 11.0/13.9/24.2
+set-benchmark sets=60 seeds=5001..5060 styles near=attacking far=defensive alexBuild=balanced limit=90s
+near wins 100.0%  tie-breaks 0.0%  games/set p10/50/90 4/4/5  points/set 22.5
+serve: first-serve fault 19.6%  double faults 0.3% of points  server wins point 52.6%  timeouts 0.3% of serve attempts
+rally hits p10/50/90 4/18/49  causes direct_wall 69.2%, second_bounce 21.0%, net 9.4%, out 0.4%, own_floor 0.1%
+session length incl. serve prep and settle, minutes p10/50/90 6.8/9.1/11.3
+set-benchmark sets=60 seeds=5001..5060 styles near=attacking far=balanced alexBuild=balanced limit=90s
+near wins 100.0%  tie-breaks 0.0%  games/set p10/50/90 4/5/6  points/set 25.7
+serve: first-serve fault 21.3%  double faults 0.6% of points  server wins point 53.2%  timeouts 0.3% of serve attempts
+rally hits p10/50/90 6/22/56  causes direct_wall 66.1%, second_bounce 23.0%, net 10.2%, out 0.4%, own_floor 0.3%
+session length incl. serve prep and settle, minutes p10/50/90 8.7/10.9/15.2
 set-benchmark sets=60 seeds=5001..5060 styles near=balanced far=balanced alexBuild=power limit=90s
-near wins 51.7%  tie-breaks 11.7%  games/set p10/50/90 4/6/9  points/set 36.1
-serve: first-serve fault 22.4%  double faults 0.6% of points  server wins point 54.5%  timeouts 0.0% of serve attempts
-rally hits p10/50/90 3/16/43  causes direct_wall 55.6%, second_bounce 36.5%, net 7.8%, out 0.0%
-session length incl. serve prep and settle, minutes p10/50/90 8.9/12.0/19.7
+near wins 38.3%  tie-breaks 15.0%  games/set p10/50/90 4/6/9  points/set 39.3
+serve: first-serve fault 22.7%  double faults 0.6% of points  server wins point 51.3%  timeouts 0.1% of serve attempts
+rally hits p10/50/90 5/21/51  causes direct_wall 49.7%, second_bounce 25.5%, net 24.1%, own_floor 0.5%, out 0.2%
+session length incl. serve prep and settle, minutes p10/50/90 10.1/14.4/22.1
 set-benchmark sets=60 seeds=5001..5060 styles near=balanced far=balanced alexBuild=agility limit=90s
-near wins 48.3%  tie-breaks 21.7%  games/set p10/50/90 4/6/9  points/set 39.3
-serve: first-serve fault 21.9%  double faults 0.5% of points  server wins point 52.7%  timeouts 0.1% of serve attempts
-rally hits p10/50/90 5/18/50  causes direct_wall 57.3%, second_bounce 38.0%, net 4.5%, out 0.2%
-session length incl. serve prep and settle, minutes p10/50/90 10.1/14.5/22.2
+near wins 41.7%  tie-breaks 21.7%  games/set p10/50/90 5/6/9  points/set 38.3
+serve: first-serve fault 21.5%  double faults 0.6% of points  server wins point 49.7%  timeouts 0.4% of serve attempts
+rally hits p10/50/90 6/25/61  causes direct_wall 54.4%, net 23.2%, second_bounce 21.7%, out 0.5%, own_floor 0.2%
+session length incl. serve prep and settle, minutes p10/50/90 10.6/15.2/27.2
 set-benchmark sets=60 seeds=5001..5060 styles near=balanced far=balanced alexBuild=control limit=90s
-near wins 56.7%  tie-breaks 20.0%  games/set p10/50/90 4/6/9  points/set 38.0
-serve: first-serve fault 21.3%  double faults 0.4% of points  server wins point 53.9%  timeouts 0.0% of serve attempts
-rally hits p10/50/90 4/17/46  causes direct_wall 54.1%, second_bounce 41.4%, net 4.5%
-session length incl. serve prep and settle, minutes p10/50/90 8.4/12.8/22.5
+near wins 51.7%  tie-breaks 11.7%  games/set p10/50/90 4/5/9  points/set 33.6
+serve: first-serve fault 21.0%  double faults 0.3% of points  server wins point 49.8%  timeouts 0.2% of serve attempts
+rally hits p10/50/90 6/23/57  causes direct_wall 53.9%, second_bounce 25.8%, net 20.0%, out 0.2%, own_floor 0.1%
+session length incl. serve prep and settle, minutes p10/50/90 9.4/13.5/21.3

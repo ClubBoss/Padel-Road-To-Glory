@@ -28,6 +28,8 @@ export const KERNEL = {
   anticipation: true,
   /** Distance covered inside a point builds exertion: long rallies slow athletes and widen their scatter (Agility resists). */
   fatigue: true,
+  /** Shot pace and stretch cost execution: scatter grows with the speed a shot needs and a rushed or fast shot can be netted. */
+  paceError: true,
 };
 export type Scenario = typeof SCENARIOS[number];
 /** Start states that are never shown in the UI: used only to check that tuning on the visible scenarios generalizes. */
@@ -67,8 +69,8 @@ interface StyleProfile {
 }
 export const STYLE_PROFILES: Record<Style, StyleProfile> = {
   balanced: { restLow: 5.0, restHigh: 6.5, attackDepth: 4.75, attackHeight: 1.05, attackArc: 0.57, safeArc: 0.86, risk: 1, lobDepth: 7.4, shortCorners: true, coverWidth: 2.35, margin: 4.18, safety: 0.25, openSpace: 2.8, adapt: 1.0 },
-  attacking: { restLow: 3.2, restHigh: 5.6, attackDepth: 5.4, attackHeight: 0.95, attackArc: 0.62, safeArc: 0.86, risk: 0.9, lobDepth: 8.6, shortCorners: false, coverWidth: 2.1, margin: 4.22, safety: 0.1, openSpace: 2.2, adapt: 0.35 },
-  defensive: { restLow: 5.2, restHigh: 6.9, attackDepth: 4.75, attackHeight: 1.05, attackArc: 0.57, safeArc: 0.95, risk: 1.3, lobDepth: 6.4, shortCorners: true, coverWidth: 2.5, margin: 4.1, safety: 0.4, openSpace: 3.6, adapt: 0.35 },
+  attacking: { restLow: 3.2, restHigh: 5.6, attackDepth: 5.4, attackHeight: 0.95, attackArc: 0.62, safeArc: 0.86, risk: 1, lobDepth: 8.6, shortCorners: false, coverWidth: 2.1, margin: 4.22, safety: 0.1, openSpace: 2.2, adapt: 0.35 },
+  defensive: { restLow: 5.2, restHigh: 6.9, attackDepth: 4.75, attackHeight: 1.05, attackArc: 0.57, safeArc: 0.95, risk: 0.9, lobDepth: 6.4, shortCorners: true, coverWidth: 2.5, margin: 4.1, safety: 0.4, openSpace: 3.6, adapt: 0.35 },
 };
 export type ActorId = 'alex' | 'mateo' | 'mia' | 'leo';
 
@@ -89,7 +91,8 @@ export const BUILD_PRESETS = {
   control: { power: 4, agility: 3, control: 8 },
 } as const satisfies Record<string, Build>;
 export type Builds = Partial<Record<ActorId, Build>>;
-const axis = (v: number) => (Math.max(1, Math.min(10, v)) - 5) / 5;
+/** Kernel attribute scale: practice builds use 1-10 (5 neutral); career-derived builds may extend to -2.5..12.5 so late-career gaps are not clamped away. */
+const axis = (v: number) => (Math.max(-2.5, Math.min(12.5, v)) - 5) / 5;
 /** Exertion in a point, 0..1: metres run over FATIGUE_METERS, softened by Agility. */
 export const FATIGUE_METERS = 80;
 const exertion = (a: { build: Build; travel?: number }) => KERNEL.fatigue ? Math.min(1, (a.travel ?? 0) / FATIGUE_METERS) * (1 - 0.25 * axis(a.build.agility)) : 0;
@@ -125,10 +128,19 @@ export interface Athlete extends Direction {
   intent: Direction;
   stroke: Stroke | null;
 }
+/**
+ * How a point ended, per athlete and pair, for objective readers (cups) and records. Event contract (stable, v1):
+ *  - `winner`: the last stroke was not returned (second bounce); `actor` made it and `action` is its real stroke family.
+ *  - `unforced_error` / `forced_error`: the last stroke went wrong (wall first, net, out, own floor or mesh). Forced means the striker was
+ *    stretched (stretch >= 0.7 of reach) or the incoming ball was fast (>= 20 m/s); otherwise unforced.
+ *  - `service_fault`: the serve was not legal (a first fault only; the point event of a double fault is the second fault).
+ * Not distinguished by this kernel: vibora (never played), lob quality beyond the stroke family. Objectives needing them are unavailable.
+ */
+export interface Terminal { kind: 'winner' | 'unforced_error' | 'forced_error' | 'service_fault'; actor: ActorId; team: Team; action: AthleteActionKind }
 export type PracticeEvent =
   | ({ kind: 'surface'; tick: number } & Contact)
-  | { kind: 'stroke'; tick: number; actor: ActorId; action: AthleteActionKind; x: number; y: number; z: number; reach: number; offGlass: boolean; speed: number; requested?: Gesture; resolved?: Gesture | 'auto' }
-  | ({ kind: 'point'; tick: number } & PointResult)
+  | { kind: 'stroke'; tick: number; actor: ActorId; action: AthleteActionKind; x: number; y: number; z: number; reach: number; offGlass: boolean; speed: number; stretch: number; incoming: number; requested?: Gesture; resolved?: Gesture | 'auto' }
+  | ({ kind: 'point'; tick: number; terminal?: Terminal } & PointResult)
   | { kind: 'serve'; tick: number; actor: ActorId; attempt: 1 | 2; deuce: boolean; x: number; y: number; z: number; speed: number; requested?: Gesture }
   | { kind: 'authority'; tick: number; authority: Authority; x: number; z: number; vx: number; vz: number }
   | { kind: 'coverage'; tick: number; chaser: ActorId; cover: ActorId; target: Direction };
@@ -145,6 +157,11 @@ const COMFORT_PRESSURE = 0.08;
 const PERCEPTION_ERROR = 0.35;
 const REACTION_TICKS = 22;
 const DEPTH_SCATTER = 3.5;
+/** Ball speed (m/s) up to which a shot costs no extra accuracy, and the caps of the two high-ball families. */
+const PACE_FREE = 18;
+const PACE_CAP_SMASH = 34;
+const PACE_CAP_BANDEJA = 22;
+const NET_MARGIN = 0.22;
 const MAX_Z = 9.6;
 const MAX_X = 4.63;
 const REACH = 0.98;
@@ -232,9 +249,11 @@ function playable(ball: Ball, team: Team, serveLive = false): boolean {
 function chooseStroke(actor: Athlete, ball: Ball, lobDepth: number, rivalsAtNet: boolean): AthleteActionKind {
   const right = (ball.x - actor.x) * sideSign(actor.team) < 0;
   if (ball.offGlass) return right ? 'glass_recover_fh' : 'glass_recover_bh';
-  if (ball.y > 1.65) return 'bandeja';
+  // High balls by contact context: a smash needs a ball well above the head struck from a forward position;
+  // otherwise it is a controlled bandeja (or a defensive high ball when the athlete is deep or stretched).
+  if (ball.y > 1.65) return ball.y >= 2.0 && Math.abs(actor.z) < 5.8 ? 'smash' : 'bandeja';
   // Both opponents crowding the net: play over them instead of into them.
-  if (rivalsAtNet && ball.y < 1.3) return 'lob';
+  if (rivalsAtNet && ball.y < 1.5) return 'lob';
   if (!ball.bounced && Math.abs(actor.z) < 4) return right ? 'volley_fh' : 'volley_bh';
   if (Math.abs(actor.z) > lobDepth && ball.y < 0.76) return 'lob';
   return right ? 'forehand' : 'backhand';
@@ -433,7 +452,8 @@ export class PracticePoint {
     }
     if (result) {
       this.result = result;
-      this.events.push({ kind: 'point', tick: this.tick, ...result });
+      const terminal = this.terminalOf(result);
+      this.events.push({ kind: 'point', tick: this.tick, ...result, ...(terminal ? { terminal } : {}) });
       return;
     }
 
@@ -443,9 +463,10 @@ export class PracticePoint {
       const reach = distance(actor, this.ball);
       if (reach > reachOf(actor)) continue;
       const { x, y, z, offGlass } = this.ball;
+      const incoming = Math.hypot(this.ball.vx, this.ball.vy, this.ball.vz);
       const shot = this.hit(actor, stroke);
       this.events.push({ kind: 'stroke', tick: this.tick, actor: actor.id, action: stroke.action, x, y, z, reach, offGlass,
-        speed: Math.hypot(this.ball.vx, this.ball.vy, this.ball.vz), ...shot });
+        speed: Math.hypot(this.ball.vx, this.ball.vy, this.ball.vz), stretch: reach / reachOf(actor), incoming, ...shot });
       stroke.madeContact = true;
       this.hits += 1;
       return;
@@ -497,6 +518,15 @@ export class PracticePoint {
     st.phase = 'flight';
   }
 
+  private terminalOf(result: PointResult): Terminal | undefined {
+    const last = [...this.events].reverse().find((e): e is Extract<PracticeEvent, { kind: 'stroke' }> => e.kind === 'stroke');
+    if (!last) return undefined;
+    const team = TEAM_OF[last.actor];
+    if (result.reason === 'service_fault') return { kind: 'service_fault', actor: last.actor, team, action: 'serve' };
+    if (result.reason === 'second_bounce') return { kind: 'winner', actor: last.actor, team, action: last.action };
+    return { kind: last.stretch < 0.7 && last.incoming < 20 ? 'unforced_error' : 'forced_error', actor: last.actor, team, action: last.action };
+  }
+
   private serveUnsettled(): boolean { return !!this.serveState && !this.serveState.settled; }
 
   private dropState: { bounced: boolean } | undefined;
@@ -535,7 +565,7 @@ export class PracticePoint {
     driveTo(this.ball, tx, tz, flight, server.team);
     this.events.push({ kind: 'serve', tick: this.tick, actor: server.id, attempt: st.spec.attempt, deuce: st.spec.deuce, x, y, z,
       speed: Math.hypot(this.ball.vx, this.ball.vy, this.ball.vz), ...(requested ? { requested } : {}) });
-    this.events.push({ kind: 'stroke', tick: this.tick, actor: server.id, action: 'forehand', x, y, z, reach: 0, offGlass: false,
+    this.events.push({ kind: 'stroke', tick: this.tick, actor: server.id, action: 'forehand', x, y, z, reach: 0, offGlass: false, stretch: 0, incoming: 0,
       speed: Math.hypot(this.ball.vx, this.ball.vy, this.ball.vz), ...(requested ? { requested, resolved: requested } : {}) });
     if (server.stroke) server.stroke.madeContact = true;
     this.hits += 1;
@@ -595,7 +625,7 @@ export class PracticePoint {
       { x: -profile.margin, z: depth * 8.72 }, { x: profile.margin, z: depth * 8.72 },
       { x: -profile.margin + 0.03, z: depth * 3.7 }, { x: profile.margin - 0.03, z: depth * 3.7 },
     ];
-    const targets = loft || !attacking || !profile.shortCorners ? corners.slice(0, 2) : corners;
+    const targets = loft || stroke.action === 'bandeja' || !attacking || !profile.shortCorners ? corners.slice(0, 2) : corners;
     const hard = KERNEL.contactCost ? 1 : 0;
     const openness = (target: Direction) => Math.min(...rivals.map(rival => distance(rival, target)));
     const open = targets.reduce((best, target) => openness(target) > openness(best) ? target : best);
@@ -641,7 +671,7 @@ export class PracticePoint {
       const xMax = Math.max(1.5, 4.93 - spread / 2 - profile.safety);
       target = { x: clamp(target.x, -xMax, xMax), z: target.z };
     }
-    if (!intent && KERNEL.overhead && !loft && this.ball.y > 1.9 && stretch < 0.95 && Math.abs(actor.z) < 7.4) {
+    if (!intent && KERNEL.overhead && !loft && stroke.action === 'smash' && stretch < 0.95 && Math.abs(actor.z) < 7.4) {
       const best = corners.reduce((a, b) => openness(b) > openness(a) ? b : a);
       arc = Math.max(0.28, 0.34 - 0.05 * power) + COMFORT_SMASH * (1 - comfort);
       const xMax = Math.max(1.5, 4.93 - spread / 2 - profile.safety);
@@ -657,9 +687,25 @@ export class PracticePoint {
       }
     }
     const depthSpread = (1.2 + (KERNEL.contactCost ? DEPTH_SCATTER * stretch * stretch + 0.06 * running : 0)) * glassHarder * (1 - 0.15 * control) * (1 + 0.5 * exertion(actor));
-    const targetX = target.x + (this.random() - 0.5) * spread;
-    const targetZ = target.z + depth * (this.random() - 0.5) * depthSpread;
-    driveTo(this.ball, targetX, targetZ, arc, actor.team);
+    // Families by contact: a bandeja is controlled and slower; a smash is fast but bounded by what a human arm produces (about 34 m/s).
+    if (stroke.action === 'bandeja' && !intent) arc = Math.max(arc, 0.8);
+    const paceCap = stroke.action === 'smash' ? PACE_CAP_SMASH : stroke.action === 'bandeja' ? PACE_CAP_BANDEJA : Infinity;
+    const probe = { ...this.ball };
+    driveTo(probe, target.x, target.z, arc, actor.team);
+    let needed = Math.hypot(probe.vx, probe.vy, probe.vz);
+    while (needed > paceCap && arc < 2.4) { arc += 0.04; driveTo(probe, target.x, target.z, arc, actor.team); needed = Math.hypot(probe.vx, probe.vy, probe.vz); }
+    // Pace and stretch versus execution: scatter widens with the speed this shot needs, and the net margin can be lost (Power and Control help).
+    const paceError = KERNEL.paceError ? Math.max(0, needed - PACE_FREE) : 0;
+    const paceFactor = 1 + 0.05 * paceError * (1 - 0.15 * power);
+    const sloppy = KERNEL.paceError ? this.random() * (0.3 * stretch * stretch + 0.014 * paceError * (1 - 0.15 * power)) * (1 - 0.2 * control) : 0;
+    if (!intent && KERNEL.riskAwareAim) {
+      // Auto knows its pace costs accuracy: keep the aim inside the glass by the scatter this shot will really have.
+      const xMax = Math.max(1.5, 4.93 - spread * paceFactor / 2 - profile.safety);
+      target = { x: clamp(target.x, -xMax, xMax), z: target.z };
+    }
+    const targetX = target.x + (this.random() - 0.5) * spread * paceFactor;
+    const targetZ = target.z + depth * (this.random() - 0.5) * depthSpread * paceFactor;
+    driveTo(this.ball, targetX, targetZ, arc, actor.team, NET_MARGIN - sloppy);
     if (KERNEL.contactCost) stroke.end += Math.round(8 * stretch * stretch * (1 - 0.3 * axis(actor.build.agility)));
     this.lastHit = this.tick;
     this.misread = { x: this.perceive() * 2 * PERCEPTION_ERROR * this.ball.vx + this.perceive() * 2.4, z: this.perceive() * 2 * PERCEPTION_ERROR * this.ball.vz };

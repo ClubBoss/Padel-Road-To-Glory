@@ -140,10 +140,10 @@ export function advanceBall(ball: Ball, dt: number, emit?: (contact: Contact) =>
   }
 }
 
-export function driveTo(ball: Ball, x: number, z: number, loft: number, hitter: Team): void {
+export function driveTo(ball: Ball, x: number, z: number, loft: number, hitter: Team, margin = 0.22): void {
   const netFraction = Math.abs(ball.z / (z - ball.z));
   const netX = ball.x + (x - ball.x) * netFraction;
-  const clearance = netTopHeightAtX(netX) + RADIUS + 0.22;
+  const clearance = netTopHeightAtX(netX) + RADIUS + margin;
   const rise = clearance - (ball.y * (1 - netFraction) + RADIUS * netFraction);
   const clearTime = Math.sqrt(Math.max(0, 2 * rise / (GRAVITY * netFraction * (1 - netFraction))));
   const duration = Math.max(loft, Math.min(1.65, clearTime));

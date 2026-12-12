@@ -45,7 +45,7 @@ for (const [stage, n] of stages) {
 }
 if (process.env.WRITE === '1') writeFileSync('src/experimental/livePractice/stageSetups.json', JSON.stringify(setups, null, 1) + '\n');
 
-const scales: ScaleId[] = ['raw-clamp', 'field-relative', 'field-steep', 'rival-anchored'];
+const scales: ScaleId[] = ['raw-clamp', 'field-relative', 'rival-anchored', 'pair-relative'];
 const fmtB = (b: { power: number; agility: number; control: number }) => AX.map(k => b[k].toFixed(1)).join('/');
 for (const [stage] of stages) {
   const setup = setups[stage]!;
