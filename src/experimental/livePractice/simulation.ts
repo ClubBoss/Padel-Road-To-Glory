@@ -1,3 +1,4 @@
+import { contextualContact, type ContextualBuild, type ContextualContact } from './contextualV1';
 import type { AthleteActionKind } from '../integratedMatch/contract';
 import { COURT_WORLD } from '../integratedMatch/courtProjection';
 import { advanceBall, advanceDead, driveTo, otherTeam, sideOf, type Ball, type Contact, type PointResult, type Team } from './ball';
@@ -86,7 +87,7 @@ export interface TickInput { tick: number; move: Direction | null; aim?: Aim | n
 export type Gesture = 'pressure' | 'finesse' | 'placed';
 /** Practice-only athlete expression on the existing three axes (1-10, 5 is neutral). It acts through mechanics, never win probability. */
 /** Match axes on the kernel scale (1-10, 5 neutral). `sync` is the partner's pair chemistry (0-100), read only for the second athlete of a pair. */
-export interface Build { power: number; agility: number; control: number; sync?: number }
+export interface Build { power: number; agility: number; control: number; sync?: number; contextual?: ContextualBuild }
 export const NEUTRAL_BUILD: Build = { power: 5, agility: 5, control: 5 };
 export const BUILD_PRESETS = {
   balanced: { power: 5, agility: 5, control: 5 },
@@ -143,7 +144,7 @@ export interface Athlete extends Direction {
 export interface Terminal { kind: 'winner' | 'unforced_error' | 'forced_error' | 'service_fault'; actor: ActorId; team: Team; action: AthleteActionKind }
 export type PracticeEvent =
   | ({ kind: 'surface'; tick: number } & Contact)
-  | { kind: 'stroke'; tick: number; actor: ActorId; action: AthleteActionKind; x: number; y: number; z: number; reach: number; offGlass: boolean; speed: number; stretch: number; incoming: number; requested?: Gesture; resolved?: Gesture | 'auto' }
+  | { kind: 'stroke'; tick: number; actor: ActorId; action: AthleteActionKind; x: number; y: number; z: number; reach: number; offGlass: boolean; speed: number; stretch: number; incoming: number; requested?: Gesture; resolved?: Gesture | 'auto'; contextual?: ContextualContact }
   | ({ kind: 'point'; tick: number; terminal?: Terminal } & PointResult)
   | { kind: 'serve'; tick: number; actor: ActorId; attempt: 1 | 2; deuce: boolean; x: number; y: number; z: number; speed: number; requested?: Gesture }
   | { kind: 'authority'; tick: number; authority: Authority; x: number; z: number; vx: number; vz: number }
@@ -338,6 +339,7 @@ export class PracticePoint {
   private coverage: { chaser: ActorId; target: Direction } | undefined;
   private lastHit = -60;
   private initiative: Team | undefined;
+  private usedContextualSignature = false;
   private serveState: { spec: ServeSpec; phase: 'ready' | 'drop' | 'flight'; impact: number; settled: boolean; returnTeam: Team } | undefined;
 
   constructor(readonly scenario: ScenarioId, readonly seed = DEFAULT_SEED, readonly styles: Styles = { near: 'balanced', far: 'balanced' }, readonly builds: Builds = {}, readonly receiver: Team = 'near', readonly serve?: ServeSpec) {
@@ -358,6 +360,9 @@ export class PracticePoint {
       athlete('mia', 'far', -1, { x: -2.4, z: -5.4 }, builds.mia),
       athlete('leo', 'far', 1, { x: 2.55, z: -5.2 }, builds.leo),
     ];
+    if (this.builds.alex?.contextual?.side === 'right') {
+      for (const a of this.athletes.filter(a => a.team === 'near')) Object.assign(a, { x: -a.x, lane: -a.lane });
+    }
     if (serve) this.setUpServe(serve);
     this.rng = seed >>> 0 || 1;
   }
@@ -466,7 +471,15 @@ export class PracticePoint {
       const sign = serving.spec.deuce ? 1 : -1;
       const ok = first.surface === 'floor' && first.team === serving.returnTeam && Math.abs(first.z) <= SERVICE_LINE + 0.04
         && first.x * -sign >= -0.04 && Math.abs(first.x) <= 5.04;
-      if (ok) serving.settled = true;
+      if (ok) {
+        serving.settled = true;
+        const context = this.builds.alex?.contextual;
+        if (context && serving.returnTeam === 'far') {
+          const lane = context.side === 'left' ? -1 : 1;
+          Object.assign(this.athletes[0]!, { lane });
+          Object.assign(this.athletes[1]!, { lane: -lane });
+        }
+      }
       else result = { winner: serving.returnTeam, reason: 'service_fault' };
     }
     if (result) {
@@ -634,7 +647,7 @@ export class PracticePoint {
     return (this.rng >>> 0) / 0x100000000;
   }
 
-  private hit(actor: Athlete, stroke: Stroke): { requested?: Gesture; resolved?: Gesture | 'auto' } {
+  private hit(actor: Athlete, stroke: Stroke): { requested?: Gesture; resolved?: Gesture | 'auto'; contextual?: ContextualContact } {
     const rivals = this.athletes.filter(a => a.team !== actor.team);
     const offGlass = this.ball.offGlass;
     const profile = STYLE_PROFILES[this.styles[actor.team]];
@@ -653,7 +666,7 @@ export class PracticePoint {
     const power = axis(actor.build.power);
     // Contact comfort: 1 for a ball in the hitting zone, falling to 0 as the athlete stretches. Fast shots need comfort, continuously.
     const comfort = Math.max(0, Math.min(1, 1 - stretch / 0.95));
-    const control = axis(actor.build.control);
+    let control = axis(actor.build.control);
     let target: Direction = open;
     let arc = loft ? 1.52 : attacking ? Math.max(0.42, profile.attackArc * (1 - 0.06 * power)) : profile.safeArc;
     let requested: Gesture | undefined;
@@ -680,6 +693,14 @@ export class PracticePoint {
         target = { x: lateral * 0.8, z: depth * 7.8 };
       }
       if (this.aimUntil !== Infinity) this.aimIntent = null; // a released, buffered intent is used once
+    }
+    const context = this.builds.alex?.contextual;
+    const action = offGlass ? 'glass_return' : loft ? 'lob' : stroke.action === 'smash' ? 'smash'
+      : stroke.action === 'volley_fh' || stroke.action === 'volley_bh' ? 'volley' : stroke.action === 'bandeja' ? 'bandeja' : null;
+    const contextual = context && actor.team === 'near' ? contextualContact(context, action, this.initiative, this.usedContextualSignature) : undefined;
+    if (contextual) {
+      control = axis(actor.build.control + contextual.controlDelta);
+      if (contextual.signature) this.usedContextualSignature = true;
     }
     const pace = Math.hypot(this.ball.vx, this.ball.vz);
     // Aiming scatter grows with stretched contacts, fast incoming balls and risk; Control narrows it.
@@ -736,7 +757,7 @@ export class PracticePoint {
     this.misread = { x: this.perceive() * 2 * PERCEPTION_ERROR * this.ball.vx + this.perceive() * 2.4, z: this.perceive() * 2 * PERCEPTION_ERROR * this.ball.vz };
     this.plan = undefined;
     this.coverage = undefined;
-    return intent ? { requested, resolved } : {};
+    return { ...(intent ? { requested, resolved } : {}), ...(contextual ? { contextual } : {}) };
   }
 
   /** Where the current (held or buffered) aim intends to send the next shot, for the on-court target preview. */

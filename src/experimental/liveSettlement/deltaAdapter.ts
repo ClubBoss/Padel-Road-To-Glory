@@ -13,7 +13,7 @@ export function preparedLiveSetup(s: DeltaState) {
 /** Only call with the outcome produced by verifyLiveRecord. Bind it to the current frozen, locked preparation. */
 export function settleWithLiveOutcome(s: DeltaState, record: LiveMatchRecord, verified: LiveOutcome): DeltaState | null {
   const setup = preparedLiveSetup(s);
-  if (!setup || setup.seq !== s.matchSeq + 1 || setup.seq !== record.setup.seq ||
+  if (record.scale === 'pair-contextual-v1' || !setup || setup.seq !== s.matchSeq + 1 || setup.seq !== record.setup.seq ||
       setup.seed !== record.slot || setupDigestOf(setup, record.scale) !== record.setupDigest) return null;
   const next = settleDeltaSportingScore(s, rewardInput(verified));
   return next.matchSeq === setup.seq ? next : null;

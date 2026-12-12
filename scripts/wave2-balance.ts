@@ -9,7 +9,7 @@ import {
   ARCHIVE_MODELS, ARCHIVE_SLOTS, archiveModel, archivePurchaseAllowed, archiveTier, buyArchiveCase,
   equipArchiveModel, type ArchiveLoadout,
 } from '../src/experimental/bplus/archive';
-import { sportingSetupFromCareer, HERO_SHARE, type SportingSetup } from '../src/experimental/livePractice/sportingSetup';
+import { sportingSetupFromCareer, HERO_SHARE, type ScaleId, type SportingSetup } from '../src/experimental/livePractice/sportingSetup';
 import { LIMITS, LiveMatchRecorder, rewardInput, verifyLiveRecord, type LiveMatchRecord } from '../src/experimental/liveSettlement/record';
 import { startHomeProgram } from '../src/experimental/v10c/development';
 import { createArchiveCareer } from '../src/experimental/v10g/sportFirst';
@@ -32,7 +32,7 @@ const sha = (value: unknown) => createHash('sha256').update(JSON.stringify(value
 const sportCase = { kind: 'sport' } as const;
 
 type Gear = 'none' | 'balanced' | 'mobility' | 'racket' | 'top';
-type Policy = 'canonical' | 'live' | 'assisted';
+type Policy = 'canonical' | 'live' | 'assisted' | 'contextual';
 type Profile = 'ordinary' | 'low-engagement';
 type Result = {
   won: boolean;
@@ -55,7 +55,8 @@ type Cell = {
   tier?: ReturnType<typeof archiveTier>;
   plan: MatchPlan;
   partner: string;
-  talent?: 'control';
+  talent?: 'power' | 'agility' | 'control';
+  side?: 'left' | 'right';
   assisted?: boolean;
 };
 
@@ -98,7 +99,7 @@ function controlledCareer(cell: Cell, identity: number) {
   const fresh = createArchiveCareer(identity, 'sport-stable');
   const tier = cell.tier ?? archiveTier(cell.stage);
   const stageState: DeltaState = { ...fresh, cleared: cell.stage, titles: cell.stage, localWins: cell.rival === 'champion' ? 2 : 0,
-    athlete: { ...fresh.athlete, axes: cell.permanent, selectedPartnerId: cell.partner } };
+    athlete: { ...fresh.athlete, axes: cell.permanent, selectedPartnerId: cell.partner, ...(cell.side ? { preferredSide: cell.side } : {}) } };
   const slots = cell.gear === 'none' ? [] : cell.gear === 'mobility' ? ['shoes', 'shorts'] : cell.gear === 'racket' ? ['racket', 'overgrip'] : ARCHIVE_SLOTS;
   const equipped: ArchiveLoadout = {};
   for (const model of ARCHIVE_MODELS) {
@@ -137,11 +138,11 @@ class UnfinishedLiveSet extends Error {
     super(detail.reason);
   }
 }
-function live(setup: SportingSetup, assisted: boolean) {
-  const recorder = new LiveMatchRecorder(setup);
+function live(setup: SportingSetup, assisted: boolean, scale: ScaleId = 'pair-relative') {
+  const recorder = new LiveMatchRecorder(setup, scale);
   while (!recorder.finished && recorder.attempts.length < LIMITS.maxAttempts) {
     const point = recorder.newPoint();
-    for (let tick = 0; tick < LIMITS.maxTicksPerAttempt && !point.result; tick++) {
+    for (let tick = 0; recorder.withinBudget(point) && !point.result; tick++) {
       // Fixed sparse movement/aim policy from Wave I assist-2, selected before evaluating seeds.
       const phase = tick % 240;
       const move = assisted && phase < 20 ? { x: point.ball.x > point.athletes[0]!.x ? 0.6 : -0.6, z: 0 } : null;
@@ -230,9 +231,9 @@ function traceLive(played: ReturnType<typeof live>, id: string) {
 
 type Failure = { cohort: string; fixture: string; identity: number; detail: Noncompletion };
 const failures: Failure[] = [];
-function observeLive(setup: SportingSetup, assisted: boolean, cohort: string, fixture: string) {
+function observeLive(setup: SportingSetup, assisted: boolean, cohort: string, fixture: string, scale: ScaleId = 'pair-relative') {
   try {
-    return live(setup, assisted);
+    return live(setup, assisted, scale);
   } catch (error) {
     if (!(error instanceof UnfinishedLiveSet)) throw error;
     failures.push({ cohort, fixture, identity: Number(setup.seed.split(':')[0]), detail: error.detail });
@@ -314,7 +315,7 @@ function progression(identity: number, profile: Profile, engine: Exclude<Policy,
       state = settleDeltaMatch(prepared, 'balanced');
       matchRows.push(reward(prepared, state, match.events.map(event => event.winningPair === 'player_pair')));
     } else {
-      const played = observeLive(setup, false, 'progression', profile);
+      const played = observeLive(setup, false, 'progression', profile + (engine === 'contextual' ? '-contextual' : ''), engine === 'contextual' ? 'pair-contextual-v1' : 'pair-relative');
       if (!played) {
         censoredAt = state.matchSeq + 1;
         break;
@@ -344,6 +345,68 @@ function progression(identity: number, profile: Profile, engine: Exclude<Policy,
     });
   }
   return { identity, profile, engine, milestones, checkpoints, censoredAt };
+}
+
+// The closeout comparison is opt-in and does not change the default career or previous benchmark.
+function contextMatrix(cell: Cell, offset: number, n: number, cohort: string) {
+  const rows = [];
+  let traceVerified = false;
+  let contextualCounts: Record<string, number> = {};
+  for (let i = 0; i < n; i++) {
+    const identity = baseSeed + offset + i * 1009;
+    const state = controlledCareer(cell, identity);
+    const opponent = cell.rival === 'champion' ? undefined : deltaFrontier(state).ordinaryRivals[cell.rival]!.name;
+    const { prepared, setup, match } = prepare(state, cell.plan, cell.rival === 'champion', opponent);
+    const baseline = observeLive(setup, false, cohort, cell.id + '-baseline');
+    const challenger = observeLive(setup, false, cohort, cell.id + '-contextual', 'pair-contextual-v1');
+    const canonical = reward(prepared, settleDeltaMatch(prepared, cell.plan), match.events.map(event => event.winningPair === 'player_pair'));
+    if (baseline && challenger && !traceVerified && cohort === 'holdout') {
+      traceLive(baseline, cell.id + '-baseline');
+      const checked = verifyLiveRecord(challenger.record);
+      if (!checked.ok) throw new Error(cell.id + ': ' + checked.reason);
+      const traceWinners = checked.points.map(p => p.result.winner === 'near');
+      if (sha(traceWinners) !== sha(challenger.pointWinners)) throw new Error('context replay diverged');
+      contextualCounts = checked.points.flatMap(p => p.events).reduce<Record<string,number>>((acc,e) => {
+        if (e.kind !== 'stroke' || !e.contextual) return acc;
+        const keys = [e.contextual.sideFit, ...(e.contextual.minor ? ['minor:' + e.contextual.minor.axis] : []),
+          ...(e.contextual.signature ? ['signature:' + e.contextual.signature.id] : [])];
+        for(const k of keys) acc[k]=(acc[k]??0)+1;
+        return acc;
+      }, {});
+      traceVerified = true;
+    }
+    const result = (played: ReturnType<typeof live> | undefined) => played && reward(prepared, settleLiveForMeasurement(prepared, cell.plan, played.record), played.pointWinners);
+    rows.push({ identity, canonical, baseline: result(baseline), challenger: result(challenger),
+      baselineId: baseline?.record.matchId, challengerId: challenger?.record.matchId });
+  }
+  const matched = rows.filter(row => row.baseline && row.challenger);
+  return { cell, matched: matched.length, traceVerified, contextualCounts,
+    canonical: summarize(matched.map(row => row.canonical)), baseline: summarize(matched.map(row => row.baseline!)),
+    challenger: summarize(matched.map(row => row.challenger!)), rows };
+}
+function contextCloseout() {
+  const discovery = { offset: 70_000_111, n: 6 };
+  const holdout = { offset: 80_000_123, n: 20 };
+  const longitudinal = { offset: 90_000_137, n: 3 };
+  const sideCells: Cell[] = [{ ...probe, id: 'mateo-side-left', side: 'left' }, { ...probe, id: 'mateo-side-right', side: 'right' }];
+  const ids = ['s1-0','s1-champion','s2-champion','s3-champion','s4-champion','weak','strong',
+    'power','agility','control','bare','racket','sofia-balanced','mateo-defense','mateo-pressure','control-talent'];
+  const chosen: Cell[] = [...cells.filter(c => ids.includes(c.id)), ...sideCells,
+    { ...probe, id: 'power-talent', talent: 'power' },
+    { ...probe, id: 'agility-talent', talent: 'agility' }];
+  const report = { version: 1, scale: 'pair-contextual-v1', checkout: execFileSync('git', ['rev-parse', 'HEAD'], { encoding: 'utf8' }).trim(),
+    node: process.version, methodology: { baseSeed, discovery, holdout, longitudinal, limit: progressionLimit },
+    discovery: chosen.map(cell => contextMatrix(cell, discovery.offset, discovery.n, 'discovery')),
+    holdout: chosen.map(cell => contextMatrix(cell, holdout.offset, holdout.n, 'holdout')),
+    progression: (['ordinary', 'low-engagement'] as const).flatMap(profile =>
+      Array.from({ length: longitudinal.n }, (_, i) => baseSeed + longitudinal.offset + i * 1009)
+        .flatMap(identity => (['live', 'contextual'] as const).map(engine => progression(identity, profile, engine)))),
+    failures };
+  process.stdout.write(JSON.stringify(report) + '\n');
+}
+if (process.argv.includes('--contextual-challenger')) {
+  contextCloseout();
+  process.exit(0);
 }
 
 const quick = process.argv.includes('--quick');

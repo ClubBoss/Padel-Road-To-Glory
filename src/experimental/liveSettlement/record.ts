@@ -1,3 +1,4 @@
+import { CONTEXTUAL_KERNEL, CONTEXTUAL_SCALE } from '../livePractice/contextualV1';
 import { PracticePoint, replayPoint, RULES_VERSION, type ServeSpec, type TickInput } from '../livePractice/simulation';
 import { LiveSet } from '../livePractice/liveSet';
 import type { Team } from '../livePractice/ball';
@@ -51,7 +52,7 @@ export function kernelFingerprint(): string {
 export const kernelDrifted = (): boolean => kernelFingerprint() !== PINNED_FINGERPRINT[CURRENT_KERNEL_VERSION];
 
 type Replayer = typeof replayPoint;
-const KERNELS = new Map<string, Replayer>([[CURRENT_KERNEL_VERSION, replayPoint]]);
+const KERNELS = new Map<string, Replayer>([[CURRENT_KERNEL_VERSION, replayPoint], [CONTEXTUAL_KERNEL, replayPoint]]);
 /** Register the frozen replayer of a past kernel version so its unsettled records keep verifying. Existing versions are immutable. */
 export function registerKernelVersion(version: string, replay: Replayer): void {
   if (KERNELS.has(version)) throw new Error('kernel version already registered: ' + version);
@@ -111,6 +112,7 @@ export class LiveMatchRecorder {
   readonly attempts: AttemptRecord[] = [];
   private recordedTicks = 0;
   private recordedInputs = 0;
+  private lastSignature = -100;
   constructor(readonly setup: SportingSetup, readonly scale: ScaleId = DEFAULT_SCALE) {}
 
   get finished(): boolean { return this.set.winner !== undefined; }
@@ -120,7 +122,7 @@ export class LiveMatchRecorder {
   next() {
     const spec = strip(this.set.next());
     const index = this.attempts.length;
-    return { spec, seed: liveSeed(this.setup.seed, index), styles: this.setup.styles, builds: setupBuilds(this.setup, this.scale), receiver: 'near' as Team };
+    return { spec, seed: liveSeed(this.setup.seed, index), styles: this.setup.styles, builds: setupBuilds(this.setup, this.scale, this.set.history.length, this.lastSignature), receiver: 'near' as Team };
   }
 
   /** The kernel point for the next serve. The UI must play THIS point: seed, styles, builds and serve come from the recorder, never from the UI. */
@@ -153,6 +155,7 @@ export class LiveMatchRecorder {
     this.recordedTicks += point.tick;
     this.recordedInputs += point.inputs.length;
     this.attempts.push({ spec: n.spec, ticks: point.tick, inputs: point.inputs.map(i => ({ ...i })) });
+    if (this.scale === CONTEXTUAL_SCALE && point.events.some(e => e.kind === 'stroke' && e.contextual?.signature)) this.lastSignature = this.set.history.length;
     this.set.record(point.result, point.hits);
     return this.finished;
   }
@@ -163,7 +166,7 @@ export class LiveMatchRecorder {
     if (!this.finished) throw new Error('set not finished');
     const outcome: LiveOutcome = { winner: this.set.winner!, finalScore: this.set.scoreAfter(), scoredPoints: this.set.history.length };
     const setupDigest = setupDigestOf(this.setup, this.scale);
-    return { schema: LIVE_RECORD_SCHEMA, version: LIVE_RECORD_VERSION, engine: LIVE_ENGINE, rulesVersion: RULES_VERSION, kernelVersion: CURRENT_KERNEL_VERSION, kernelFingerprint: kernelFingerprint(), setupVersion: SPORTING_SETUP_VERSION,
+    return { schema: LIVE_RECORD_SCHEMA, version: LIVE_RECORD_VERSION, engine: LIVE_ENGINE, rulesVersion: RULES_VERSION, kernelVersion: this.scale === CONTEXTUAL_SCALE ? CONTEXTUAL_KERNEL : CURRENT_KERNEL_VERSION, kernelFingerprint: kernelFingerprint(), setupVersion: SPORTING_SETUP_VERSION,
       scale: this.scale, setup: this.setup, setupDigest, slot: this.slot, matchId: matchIdOf(setupDigest, this.attempts, outcome),
       attempts: this.attempts, outcome, outcomeDigest: digestOf(outcome) };
   }
@@ -189,9 +192,13 @@ export function checkRecordShape(raw: unknown): VerifyResult | LiveMatchRecord {
   // An unknown or older rules/record version is kept (recoverable) rather than reinterpreted with current rules.
   if (r.version !== LIVE_RECORD_VERSION || r.rulesVersion !== RULES_VERSION || r.setupVersion !== SPORTING_SETUP_VERSION) return reject('unsupported_version', undefined, true);
   // A record from a different kernel is kept (recoverable) unless a replayer for that kernel is registered.
+  if ((r.scale === CONTEXTUAL_SCALE) !== (r.kernelVersion === CONTEXTUAL_KERNEL)) return reject('kernel_mismatch');
   if (!replayerFor(r.kernelVersion)) return reject('kernel_mismatch', undefined, true);
   if (r.attempts.length === 0 || r.attempts.length > LIMITS.maxAttempts) return reject('limits');
   if (!attemptsWithinBudget(r.attempts)) return reject('limits');
+  if (r.scale === CONTEXTUAL_SCALE) {
+    try { setupBuilds(r.setup, r.scale); } catch { return reject('schema'); }
+  }
   if (setupDigestOf(r.setup, r.scale) !== r.setupDigest) return reject('setup_digest');
   if (r.slot !== r.setup.seed) return reject('slot');
   if (matchIdOf(r.setupDigest, r.attempts, r.outcome) !== r.matchId) return reject('match_id');
@@ -226,7 +233,8 @@ export function verifyLiveRecord(raw: unknown, now: () => number = () => Date.no
   const r = shaped;
   const t0 = now();
   const set = new LiveSet('near');
-  const builds = setupBuilds(r.setup, r.scale);
+  let lastSignature = -100;
+  const legacyBuilds = r.scale === CONTEXTUAL_SCALE ? undefined : setupBuilds(r.setup, r.scale);
   const points: LivePoint[] = [];
   const replay = replayerFor(r.kernelVersion)!;
   for (let i = 0; i < r.attempts.length; i += 1) {
@@ -234,11 +242,13 @@ export function verifyLiveRecord(raw: unknown, now: () => number = () => Date.no
     if (set.winner) return reject('extra_attempts', i);
     const expected = strip(set.next());
     if (expected.server !== a.spec.server || expected.attempt !== a.spec.attempt || expected.deuce !== a.spec.deuce) return reject('schedule', i);
+    const builds = legacyBuilds ?? setupBuilds(r.setup, r.scale, set.history.length, lastSignature);
     const point = replay({ version: RULES_VERSION, scenario: 'serve', seed: liveSeed(r.setup.seed, i), ticks: a.ticks + TICK_TOLERANCE, inputs: a.inputs as TickInput[],
       styles: r.setup.styles, builds, receiver: 'near', serve: expected });
     if (!point.result) return reject('replay_unfinished', i);
     // Outcome-level check: engines may end the same point a few frames apart, so the end tick is verified within a tolerance, not exactly.
     if (Math.abs(point.tick - a.ticks) > TICK_TOLERANCE) return reject('tick_mismatch', i);
+    if (r.scale === CONTEXTUAL_SCALE && point.events.some(e => e.kind === 'stroke' && e.contextual?.signature)) lastSignature = set.history.length;
     const scored = set.record(point.result, point.hits);
     if (scored) points.push({ events: point.events, result: point.result });
   }
