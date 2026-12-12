@@ -26,9 +26,12 @@ export const DEFAULT_SCALE: ScaleId = 'pair-relative';
  * unsettled records of that version can exist. The behavioural fingerprint below is a DIAGNOSTIC that detects a kernel that
  * changed without a new version; it never selects a replayer and is never trusted as identity.
  */
-export const CURRENT_KERNEL_VERSION = 'live-kernel-1';
-/** Fingerprint of the kernel as it was when each version was declared (PR79 b94c1f8). A change here means "ship a new version". */
-export const PINNED_FINGERPRINT: Readonly<Record<string, string>> = { 'live-kernel-1': '1c7679ffa0f7fa' };
+export const CURRENT_KERNEL_VERSION = 'live-kernel-2';
+/** Fingerprint of the kernel as it was when each version was declared (PR79 70d505c). A change here means "ship a new version". */
+export const PINNED_FINGERPRINT: Readonly<Record<string, string>> = {
+  // live-kernel-1 (PR79 b94c1f8) was retired when PR79 70d505c changed kernel behaviour. It never persisted a record, so no frozen replayer was kept.
+  'live-kernel-2': '0e0feb447bb848', // PR79 70d505c
+};
 
 let fingerprintCache: string | undefined;
 export function kernelFingerprint(): string {

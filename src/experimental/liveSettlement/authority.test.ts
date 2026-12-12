@@ -87,4 +87,39 @@ describe('shared career-write authority', () => {
     expect(await syncMirror(au, id, kv, 'save')).toBe('repaired');
     expect(await syncMirror(new MemoryAuthority(), id, kv, 'save')).toBe('unavailable');
   });
+
+  it('a stale retry re-applies the SEMANTIC mutation to fresh state; it never writes an old snapshot', async () => {
+    const au = await setupAuth();
+    const seen: number[] = [];
+    // Another writer commits between this writer's read and its commit, once.
+    let interfered = false;
+    const racing: CareerAuthority = { ...au, read: (c: string) => au.read(c), adopt: au.adopt.bind(au), settle: au.settle.bind(au), claim: au.claim.bind(au),
+      commit: async (c, rev, payload) => {
+        if (!interfered) { interfered = true; const cur = (await au.read(c))!; await au.commit(c, cur.rev, JSON.stringify({ ...JSON.parse(cur.payload), counter: 10 })); }
+        return au.commit(c, rev, payload);
+      } };
+    const res = await mutateCareer(racing, id, p => { const s = JSON.parse(p); seen.push(s.counter); return JSON.stringify({ ...s, counter: s.counter + 1 }); }, undefined, undefined, 5);
+    expect(res).toMatchObject({ ok: true, retries: 1 });
+    expect(seen).toEqual([0, 10]);                       // the second attempt saw the fresh state
+    expect((await state(au)).counter).toBe(11);          // 10 from the other writer plus this writer's +1: nothing overwritten
+  });
+
+  it('reset, eviction and storage failure fail closed', async () => {
+    // Reset: a new career has a new identity and its own row; an old tab keeps writing only its own old row, and old records cannot settle on the new one.
+    const au = await setupAuth();
+    await au.adopt('newcareer', JSON.stringify({ ...fresh(), identity: 'newcareer' }));
+    expect(await settleLiveAtomic(a, au)).toMatchObject({ status: 'applied' });                 // old career's record settles only into the old row
+    expect(JSON.parse((await au.read('newcareer'))!.payload).ledger).toHaveLength(0);
+    // Eviction: authority row gone while a stale tab still has a revision.
+    const evicted = new MemoryAuthority();
+    expect(await evicted.commit(id, 3, '{}')).toMatchObject({ ok: false, reason: 'missing' });
+    expect(await mutateCareer(evicted, id, p => p)).toMatchObject({ ok: false, reason: 'missing' });
+    expect(await settleLiveAtomic(b, evicted)).toMatchObject({ status: 'orphaned' });
+    // Re-adoption from the mirror restores a row; a stale tab holding a high revision is rejected, not trusted.
+    await evicted.adopt(id, JSON.stringify(fresh()));
+    expect(await evicted.commit(id, 7, '{}')).toMatchObject({ ok: false, reason: 'stale', currentRev: 1 });
+    // Storage failure while mirroring never damages the authority (covered above) and an apply that cannot reach IDB is pending, not applied.
+    const broken = { ...new MemoryAuthority(), settle: async () => { throw new Error('idb'); } } as unknown as CareerAuthority;
+    expect(await settleLiveAtomic(a, broken)).toMatchObject({ status: 'pending', reason: 'error' });
+  });
 });
