@@ -17,7 +17,8 @@ await context.addInitScript(() => {
   window.requestAnimationFrame = cb => window.setTimeout(() => cb(time += 100), 0);
   window.cancelAnimationFrame = id => window.clearTimeout(id);
 });
-const url = new URL('/?liveCareer=1&physical=1', base).href;
+const phys = process.env.PHYS ?? '1'; // PHYS=2: Wave V.A physical-progression-v2
+const url = new URL(`/?liveCareer=1&physical=${phys}`, base).href;
 const page = await context.newPage();
 await page.clock.setFixedTime(1796800400000);
 await page.goto(url);
@@ -41,7 +42,7 @@ while (!await page.getByTestId('live-set-result').isVisible()) {
   await page.waitForTimeout(assist ? 400 : 3000);
 }
 await page.getByText('Result saved. Return to the test career.').waitFor({ timeout: 30_000 });
-await page.screenshot({ path: join(OUT, `physical-court-end${assist ? '-assist' : ''}.png`) });
+await page.screenshot({ path: join(OUT, `physical-court-end${phys === '2' ? '-v2' : ''}${assist ? '-assist' : ''}.png`) });
 const read = () => page.evaluate(async () => {
   const open = indexedDB.open('padel_wave2_disposable_v1');
   return await new Promise(res => { open.onsuccess = () => { const db = open.result; const tx = db.transaction(db.objectStoreNames[0], 'readonly'); const all = tx.objectStore(db.objectStoreNames[0]).getAll(); all.onsuccess = () => res(all.result.map(r => ({ rev: r.rev, payload: r.payload ? JSON.parse(JSON.parse(r.payload).payload) : null }))); }; });
@@ -60,13 +61,13 @@ const save = rows.find(r => r.payload?.schema === 'padel.disposable-career')?.pa
 assert(save, 'save row');
 const receipt = save.result.receipt;
 assert.equal(save.result.source, 'live');
-assert.equal(receipt.kernelVersion, 'live-kernel-physical-coordination-1');
+assert.equal(receipt.kernelVersion, phys === '2' ? 'live-kernel-physical-progression-1' : 'live-kernel-physical-coordination-1');
 assert.equal(receipt.execution, 'racket-coordination-v1');
 const heldInputs = save.result.record.attempts.reduce((n, a) => n + a.inputs.filter(i => i.racket?.held).length, 0);
 // next match continues after reload
 await page.getByRole('button', { name: /Prepare (club|champion) set/ }).click();
 await page.getByRole('button', { name: 'Play this set live' }).waitFor();
 const report = { base, assist, pulses, elapsedMs: Date.now() - started, result: text2, seq, receipt, attempts: save.result.record.attempts.length, heldInputs, score: save.result.record.outcome.finalScore, nextMatchPrepared: true, errors };
-await writeFile(join(OUT, `physical-browser${assist ? '-assist' : ''}.json`), JSON.stringify(report, null, 2));
+await writeFile(join(OUT, `physical-browser${phys === '2' ? '-v2' : ''}${assist ? '-assist' : ''}.json`), JSON.stringify(report, null, 2));
 console.log(JSON.stringify(report));
 await browser.close();

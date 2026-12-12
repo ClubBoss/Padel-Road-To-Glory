@@ -11,7 +11,7 @@ import { preparedLiveSetup } from './deltaAdapter';
 import { settleLiveAtomic } from './settle';
 import { setupDigestOf, type LiveMatchRecord, type RecorderCheckpoint } from './record';
 import { careerIdentityOf } from './career';
-import { PHYSICAL_COORDINATION_SCALE, type ScaleId } from '../livePractice/sportingSetup';
+import { PHYSICAL_COORDINATION_SCALE, PHYSICAL_PROGRESSION_SCALE, type ScaleId } from '../livePractice/sportingSetup';
 
 export type CandidateAction =
   | { type: 'prepare'; args: Parameters<typeof prepareDeltaMatch> extends [unknown, ...infer Args] ? Args : never }
@@ -55,7 +55,7 @@ function nextSave(save: CandidateSave, action: CandidateAction, nextRevision: nu
     case 'checkpoint': {
       const setup = preparedLiveSetup(s);
       if (!setup || action.checkpoint.slot !== setup.seed ||
-          ![PHYSICAL_COORDINATION_SCALE, 'pair-relative'].some(scale => action.checkpoint.setupDigest === setupDigestOf(setup, scale as ScaleId)) ||
+          ![PHYSICAL_COORDINATION_SCALE, PHYSICAL_PROGRESSION_SCALE, 'pair-relative'].some(scale => action.checkpoint.setupDigest === setupDigestOf(setup, scale as ScaleId)) ||
           action.checkpoint.attempts.length < (save.interrupted?.checkpoint.attempts.length ?? 0) ||
           save.interrupted?.finished) return null;
       return { ...save, interrupted: { checkpoint: action.checkpoint, ...(action.finished ? { finished: action.finished } : {}) } };
