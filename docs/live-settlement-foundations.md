@@ -95,3 +95,7 @@ The rogue writer's own stale progress is discarded; that is the fail-closed sema
 4. Replace the live `claim` plus apply two-phase path by `settleLiveAtomic`, which is one transaction.
 5. If IndexedDB is unavailable (some private modes), live settlement stays off and play continues unrewarded.
 Residual risks: a storage eviction of IDB (re-adopt from the mirror, stale tabs fail closed), the load path gains one async read (read the mirror synchronously for first paint, confirm revision after), and the real `DeltaState` save format must replace the model payload used in these proofs.
+
+
+### Kernel identity: what hosted CI taught us
+The first push of the drift guard failed on the CI runner although it passed on three local engines (bun, node 22, node 26). The behavioural fingerprint, even over only 9 points, differs by environment. That confirms it can only be a diagnostic. Changes: the fingerprint now covers outcomes only (winner, finish reason); the drift test is a warning unless `KERNEL_PIN_STRICT=1`; replay verification compares outcomes and accepts the end tick within `TICK_TOLERANCE` (120 frames) instead of exactly. Identity is solely the explicit `kernelVersion`. A kernel behaviour change must ship as a new version with the old replayer frozen.
