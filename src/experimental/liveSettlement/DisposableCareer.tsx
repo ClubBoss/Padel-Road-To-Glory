@@ -185,8 +185,11 @@ export function DisposableCareer() {
         <button type="button" onClick={() => void write({ type: 'advance', now: Date.now() })}>{t('Update training', 'Обновить тренировку')}</button>
         <button type="button" disabled={!archive || !archivePurchaseAllowed(s, archiveTier(s.cleared), { kind: 'sport' }, archive.revision)}
           onClick={() => void write({ type: 'buy' })}>{t('Buy Sport Case', 'Купить спортивный кейс')}</button>
-        {archive?.owned.map(model => <button key={model} type="button" disabled={archive.equipped[archiveModel(model).slot] === model}
-          onClick={() => void write({ type: 'equip', model })}>{archiveModelName(t, model, true)}</button>)}
+        {archive?.owned.map(model => {
+          const isEquipped = archive.equipped[archiveModel(model).slot] === model;
+          return <button key={model} type="button" disabled={isEquipped} data-owned-model={model} data-equipped={isEquipped ? 'true' : undefined}
+            onClick={() => void write({ type: 'equip', model })}>{archiveModelName(t, model, true)}{visualMode === 'premium-v1' && isEquipped ? ` · ${t('Equipped', 'Надето')}` : ''}</button>;
+        })}
       </details>}
     </fieldset>}
     {!busy && <button type="button" onClick={() => {

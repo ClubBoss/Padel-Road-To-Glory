@@ -201,3 +201,57 @@
   font-size: 0.64rem;
   color: #9cb4c9;
 }
+
+/* Phase D: cohesive career stat ribbon, result banner, primary actions & locker polish */
+.disposable-career[data-visual="premium-v1"] dl {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 0.4rem;
+  margin: 0 0 0.85rem;
+}
+.disposable-career[data-visual="premium-v1"] dl dt {
+  font-size: 0.68rem;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  color: #9cb4c9;
+  grid-row: auto;
+}
+.disposable-career[data-visual="premium-v1"] dl dd {
+  font-size: 0.96rem;
+  font-weight: 750;
+  color: #edf4fa;
+  padding: 0.2rem 0.5rem;
+  border-radius: 7px;
+  background: rgba(12, 22, 34, 0.72);
+  border: 1px solid rgba(120, 160, 192, 0.2);
+}
+.disposable-career[data-visual="premium-v1"] [data-testid="candidate-result"] {
+  margin: 0 0 0.85rem;
+  padding: 0.55rem 0.75rem;
+  border-radius: 10px;
+  background: rgba(161, 234, 214, 0.1);
+  border: 1px solid rgba(161, 234, 214, 0.36);
+  color: #d7fff2;
+  font-weight: 650;
+}
+.disposable-career[data-visual="premium-v1"] details {
+  margin-top: 0.85rem;
+  padding: 0.65rem 0.75rem;
+  border-radius: 12px;
+  background: rgba(11, 21, 33, 0.78);
+  border: 1px solid rgba(120, 160, 192, 0.26);
+}
+.disposable-career[data-visual="premium-v1"] details summary {
+  margin: 0;
+  font-weight: 700;
+  color: #fde6b0;
+  cursor: pointer;
+}
+.disposable-career[data-visual="premium-v1"] details[open] summary {
+  margin-bottom: 0.55rem;
+}
+.disposable-career[data-visual="premium-v1"] button[data-equipped="true"] {
+  border-color: rgba(161, 234, 214, 0.65);
+  color: #a1ead6;
+  opacity: 0.9;
+}

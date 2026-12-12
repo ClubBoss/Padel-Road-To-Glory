@@ -18,6 +18,7 @@ const STRIDE_METERS = 1.05;
 
 interface State {
   running: boolean;
+  moving: boolean;
   side: 1 | -1;
   pendingSince: number;
   poseSince: number;
@@ -68,20 +69,29 @@ export class LocomotionTracker {
   resolve(actor: Athlete, tick: number): Locomotion {
     let s = this.states.get(actor.id);
     if (!s || tick < s.lastTick) {
-      s = { running: false, side: actor.vx < 0 ? -1 : 1, pendingSince: -1, poseSince: tick - POSE_DWELL_TICKS, lean: 0, phase: 0, lastTick: tick };
+      s = { running: false, moving: false, side: actor.vx < 0 ? -1 : 1, pendingSince: -1, poseSince: tick - POSE_DWELL_TICKS, lean: 0, phase: 0, lastTick: tick };
       this.states.set(actor.id, s);
     }
     const dt = Math.max(0, tick - s.lastTick);
     s.lastTick = tick;
     const speed = Math.hypot(actor.vx, actor.vz);
 
-    // Run-pose hysteresis.
+    // Run-pose hysteresis. When entering a run from planted/idle stance, align
+    // facing immediately with the true lateral direction so the athlete never
+    // sprints backwards while waiting for the reversal dwell.
     if ((s.running ? speed < RUN_EXIT : speed > RUN_ENTER) && tick - s.poseSince >= POSE_DWELL_TICKS) {
       s.running = !s.running;
       s.poseSince = tick;
+      if (s.running && Math.abs(actor.vx) > 0.6) {
+        s.side = actor.vx < 0 ? -1 : 1;
+        s.pendingSince = -1;
+      }
     }
 
-    // Side hysteresis: only a clear lateral reversal held past a dwell flips the sprite side.
+    // Planted vs moving hysteresis prevents rapid ready/preparation flicker around low speeds.
+    s.moving = s.moving ? speed > 0.25 : speed > 0.55;
+
+    // Side hysteresis: while already running, only a clear lateral reversal held past a dwell flips the sprite side.
     const lateral = Math.abs(actor.vx) > FLIP_SPEED && Math.abs(actor.vx) > Math.abs(actor.vz) * 0.6;
     const wanted = actor.vx < 0 ? -1 : 1;
     if (lateral && wanted !== s.side) {
@@ -92,14 +102,15 @@ export class LocomotionTracker {
       }
     } else s.pendingSince = -1;
 
-    // Smoothed lean into lateral travel. Planted feet are never moved by lean.
-    const targetLean = Math.max(-0.07, Math.min(0.07, actor.vx * 0.012));
-    s.lean += (targetLean - s.lean) * Math.min(1, 0.12 * Math.max(1, dt));
+    // Smoothed athletic lean into lateral travel (damped when planted). Planted feet are never moved by lean.
+    const targetLean = s.moving ? Math.max(-0.045, Math.min(0.045, actor.vx * 0.009)) : 0;
+    const leanRate = s.moving ? 0.1 : 0.16;
+    s.lean += (targetLean - s.lean) * Math.min(1, leanRate * Math.max(1, dt));
     s.phase += (speed * dt / 60) / STRIDE_METERS * 2;
 
     const action: AthleteActionKind = actor.stroke ? actor.stroke.action
       : s.running ? (s.side < 0 ? 'run_left' : 'run_right') : 'ready';
-    return { action, leanRad: s.lean, stridePhase: s.phase, moving: speed > 0.35 };
+    return { action, leanRad: s.lean, stridePhase: s.phase, moving: s.moving };
   }
 }
 
