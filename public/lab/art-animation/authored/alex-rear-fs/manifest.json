@@ -1,0 +1,210 @@
+{
+ "schema": "padel-art-pack/1",
+ "athlete": "alex",
+ "view": "rear",
+ "source": {
+  "file": "alex_forehand_strokes_sheet_1796937149137.jpg",
+  "sha256": "b71991c8999c4137ddb70d747cb7ea199c568614b7dbbc49dd9141c1598def20",
+  "provenance": "Owner-attested original project asset (Google AI Studio export); see docs/integrated-match-asset-provenance.md. Commercial clearance OPEN (T10.07)."
+ },
+ "anchors": {
+  "foot": "px from sprite top-left, bottom-centre sneaker contact",
+  "hand": "right-hand racket grip socket, px from sprite top-left",
+  "racketAngleRad": "0 = upright (tip up), + = clockwise on screen"
+ },
+ "frames": {
+  "readyRear": {
+   "file": "readyRear.png",
+   "w": 256,
+   "h": 384,
+   "foot": [
+    133.7,
+    383.0
+   ],
+   "hand": [
+    217.6,
+    188.2
+   ],
+   "racketAngleRad": 0.44,
+   "racketBehind": false,
+   "clippedAtCellEdge": [],
+   "handDetected": [
+    223.0,
+    202.8
+   ],
+   "handDeltaPx": 15.5,
+   "handDeltaPctHeight": 4.0,
+   "handStatus": "ok"
+  },
+  "fhExtend": {
+   "file": "fhExtend.png",
+   "w": 279,
+   "h": 399,
+   "foot": [
+    58.0,
+    398.0
+   ],
+   "hand": [
+    265.1,
+    115.7
+   ],
+   "racketAngleRad": 1.04,
+   "racketBehind": false,
+   "clippedAtCellEdge": [
+    "right"
+   ],
+   "handDetected": [
+    267.5,
+    86.0
+   ],
+   "handDeltaPx": 29.8,
+   "handDeltaPctHeight": 7.5,
+   "handStatus": "mismatch"
+  },
+  "fhFollowWrap": {
+   "file": "fhFollowWrap.png",
+   "w": 165,
+   "h": 401,
+   "foot": [
+    52.3,
+    400.0
+   ],
+   "hand": [
+    42.9,
+    76.2
+   ],
+   "racketAngleRad": -0.78,
+   "racketBehind": false,
+   "clippedAtCellEdge": [],
+   "handStatus": "unverified"
+  },
+  "lowServe": {
+   "file": "lowServe.png",
+   "w": 211,
+   "h": 387,
+   "foot": [
+    87.3,
+    386.0
+   ],
+   "hand": [
+    192.0,
+    236.1
+   ],
+   "racketAngleRad": 1.52,
+   "racketBehind": false,
+   "clippedAtCellEdge": [],
+   "handDetected": [
+    208.5,
+    217.4
+   ],
+   "handDeltaPx": 24.9,
+   "handDeltaPctHeight": 6.4,
+   "handStatus": "mismatch"
+  },
+  "fhVolleyImpact": {
+   "file": "fhVolleyImpact.png",
+   "w": 251,
+   "h": 394,
+   "foot": [
+    117.2,
+    393.0
+   ],
+   "hand": [
+    238.4,
+    118.2
+   ],
+   "racketAngleRad": 0.92,
+   "racketBehind": false,
+   "clippedAtCellEdge": [],
+   "handDetected": [
+    236.0,
+    69.0
+   ],
+   "handDeltaPx": 49.3,
+   "handDeltaPctHeight": 12.5,
+   "handStatus": "mismatch"
+  },
+  "backswingCoil": {
+   "file": "backswingCoil.png",
+   "w": 305,
+   "h": 392,
+   "foot": [
+    131.9,
+    391.0
+   ],
+   "hand": [
+    289.8,
+    141.1
+   ],
+   "racketAngleRad": 1.24,
+   "racketBehind": false,
+   "clippedAtCellEdge": [
+    "right"
+   ],
+   "handDetected": [
+    287.3,
+    90.7
+   ],
+   "handDeltaPx": 50.5,
+   "handDeltaPctHeight": 12.9,
+   "handStatus": "mismatch"
+  },
+  "bhImpactLeft": {
+   "file": "bhImpactLeft.png",
+   "w": 165,
+   "h": 401,
+   "foot": [
+    52.3,
+    400.0
+   ],
+   "hand": [
+    39.6,
+    100.2
+   ],
+   "racketAngleRad": -1.32,
+   "racketBehind": false,
+   "clippedAtCellEdge": [],
+   "handStatus": "unverified"
+  },
+  "overheadReach": {
+   "file": "overheadReach.png",
+   "w": 265,
+   "h": 412,
+   "foot": [
+    118.3,
+    411.0
+   ],
+   "hand": [
+    251.8,
+    33.0
+   ],
+   "racketAngleRad": 0.38,
+   "racketBehind": false,
+   "clippedAtCellEdge": [],
+   "handDetected": [
+    241.1,
+    25.6
+   ],
+   "handDeltaPx": 13.0,
+   "handDeltaPctHeight": 3.2,
+   "handStatus": "ok"
+  },
+  "compactRecover": {
+   "file": "compactRecover.png",
+   "w": 179,
+   "h": 392,
+   "foot": [
+    63.0,
+    391.0
+   ],
+   "hand": [
+    152.2,
+    164.6
+   ],
+   "racketAngleRad": 0.36,
+   "racketBehind": false,
+   "clippedAtCellEdge": [],
+   "handStatus": "unverified"
+  }
+ }
+}

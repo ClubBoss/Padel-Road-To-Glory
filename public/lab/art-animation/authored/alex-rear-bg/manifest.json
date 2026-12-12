@@ -1,0 +1,108 @@
+{
+ "schema": "padel-art-pack/1",
+ "athlete": "alex",
+ "view": "rear",
+ "source": {
+  "file": "alex_backhand_glass_sheet_1796937153206.jpg",
+  "sha256": "c64f13cbb2f52c31e00999560d3961b9857c8fcef68fab235e310362207415b1",
+  "provenance": "Owner-attested original project asset (Google AI Studio export); see docs/integrated-match-asset-provenance.md. Commercial clearance OPEN (T10.07)."
+ },
+ "anchors": {
+  "foot": "px from sprite top-left, bottom-centre sneaker contact",
+  "hand": "right-hand racket grip socket, px from sprite top-left",
+  "racketAngleRad": "0 = upright (tip up), + = clockwise on screen"
+ },
+ "frames": {
+  "lowDriveRight": {
+   "file": "lowDriveRight.png",
+   "w": 298,
+   "h": 388,
+   "foot": [
+    165.6,
+    387.0
+   ],
+   "hand": [
+    280.1,
+    147.4
+   ],
+   "racketAngleRad": 1.18,
+   "racketBehind": false,
+   "clippedAtCellEdge": [
+    "right"
+   ],
+   "handDetected": [
+    277.8,
+    108.4
+   ],
+   "handDeltaPx": 39.1,
+   "handDeltaPctHeight": 10.1,
+   "handStatus": "mismatch"
+  },
+  "impactRight": {
+   "file": "impactRight.png",
+   "w": 288,
+   "h": 380,
+   "foot": [
+    128.7,
+    379.0
+   ],
+   "hand": [
+    273.6,
+    98.8
+   ],
+   "racketAngleRad": 0.95,
+   "racketBehind": false,
+   "clippedAtCellEdge": [
+    "left",
+    "right"
+   ],
+   "handDetected": [
+    266.3,
+    87.5
+   ],
+   "handDeltaPx": 13.5,
+   "handDeltaPctHeight": 3.6,
+   "handStatus": "ok"
+  },
+  "glassWatchCoil": {
+   "file": "glassWatchCoil.png",
+   "w": 200,
+   "h": 397,
+   "foot": [
+    112.8,
+    396.0
+   ],
+   "hand": [
+    156.0,
+    182.6
+   ],
+   "racketAngleRad": -0.38,
+   "racketBehind": true,
+   "clippedAtCellEdge": [],
+   "handStatus": "unverified"
+  },
+  "glassScoopUp": {
+   "file": "glassScoopUp.png",
+   "w": 228,
+   "h": 431,
+   "foot": [
+    76.7,
+    430.0
+   ],
+   "hand": [
+    209.8,
+    51.7
+   ],
+   "racketAngleRad": 0.36,
+   "racketBehind": false,
+   "clippedAtCellEdge": [],
+   "handDetected": [
+    201.1,
+    24.6
+   ],
+   "handDeltaPx": 28.5,
+   "handDeltaPctHeight": 6.6,
+   "handStatus": "mismatch"
+  }
+ }
+}

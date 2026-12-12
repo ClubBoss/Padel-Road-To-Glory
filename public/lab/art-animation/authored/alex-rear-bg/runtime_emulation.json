@@ -1,0 +1,78 @@
+{
+ "lowDriveRight": {
+  "registered": [
+   0.94,
+   0.38
+  ],
+  "runtimeFromRegistered": [
+   0.943,
+   0.335
+  ],
+  "detected": [
+   0.932,
+   0.279
+  ],
+  "runtimeFromDetected": [
+   0.933,
+   0.281
+  ],
+  "shiftPctHeight": 5.5
+ },
+ "impactRight": {
+  "registered": [
+   0.95,
+   0.26
+  ],
+  "runtimeFromRegistered": [
+   0.948,
+   0.258
+  ],
+  "detected": [
+   0.925,
+   0.23
+  ],
+  "runtimeFromDetected": [
+   0.924,
+   0.232
+  ],
+  "shiftPctHeight": 3.2
+ },
+ "glassWatchCoil": {
+  "registered": [
+   0.78,
+   0.46
+  ],
+  "runtimeFromRegistered": [
+   0.78,
+   0.403
+  ],
+  "detected": [
+   0.735,
+   0.227
+  ],
+  "runtimeFromDetected": [
+   0.77,
+   0.277
+  ],
+  "shiftPctHeight": 12.6
+ },
+ "glassScoopUp": {
+  "registered": [
+   0.92,
+   0.12
+  ],
+  "runtimeFromRegistered": [
+   0.89,
+   0.079
+  ],
+  "detected": [
+   0.882,
+   0.057
+  ],
+  "runtimeFromDetected": [
+   0.882,
+   0.056
+  ],
+  "shiftPctHeight": 2.4
+ }
+}

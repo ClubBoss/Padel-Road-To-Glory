@@ -1,0 +1,235 @@
+{
+ "pr79Head": "14f591f (runtime read from origin/claude/project-thread-6awhnt in a read-only worktree)",
+ "method": "detector = navy wristband + projected fist (tools/art-pipeline/register_hand.py); runtime = actual handX/handY of the loaded PR79 sprite pack (dump_runtime_sockets.cjs). All values normalised to the tight crop (x/width, y/height).",
+ "counts": {
+  "registeredOffFistButAbsorbedByRuntimeSnap": 6,
+  "withinTolerance": 3,
+  "unverifiedHandHidden": 4,
+  "confirmedOffFistAtRuntime": 0,
+  "total": 13
+ },
+ "cells": {
+  "ALEX_FS_CELLS.fhExtend": {
+   "category": "A",
+   "verdict": "registered point off fist; runtime snap lands on fist",
+   "registered": [
+    0.95,
+    0.29
+   ],
+   "registeredVsFistPctHeight": 7.5,
+   "detectedFist": [
+    0.959,
+    0.216
+   ],
+   "runtimeActual": [
+    0.961,
+    0.219
+   ],
+   "runtimeVsDetectedPctHeight": 0.4
+  },
+  "ALEX_FS_CELLS.lowServe": {
+   "category": "A",
+   "verdict": "registered point off fist; runtime snap lands on fist",
+   "registered": [
+    0.91,
+    0.61
+   ],
+   "registeredVsFistPctHeight": 6.4,
+   "detectedFist": [
+    0.988,
+    0.562
+   ],
+   "runtimeActual": [
+    0.967,
+    0.572
+   ],
+   "runtimeVsDetectedPctHeight": 2.3
+  },
+  "ALEX_FS_CELLS.fhVolleyImpact": {
+   "category": "A",
+   "verdict": "registered point off fist; runtime snap lands on fist",
+   "registered": [
+    0.95,
+    0.3
+   ],
+   "registeredVsFistPctHeight": 12.5,
+   "detectedFist": [
+    0.94,
+    0.175
+   ],
+   "runtimeActual": [
+    0.941,
+    0.176
+   ],
+   "runtimeVsDetectedPctHeight": 0.1
+  },
+  "ALEX_FS_CELLS.backswingCoil": {
+   "category": "A",
+   "verdict": "registered point off fist; runtime snap lands on fist",
+   "registered": [
+    0.95,
+    0.36
+   ],
+   "registeredVsFistPctHeight": 12.9,
+   "detectedFist": [
+    0.942,
+    0.231
+   ],
+   "runtimeActual": [
+    0.941,
+    0.232
+   ],
+   "runtimeVsDetectedPctHeight": 0.1
+  },
+  "ALEX_BG_REAR_CELLS.lowDriveRight": {
+   "category": "A",
+   "verdict": "registered point off fist; runtime snap lands on fist",
+   "registered": [
+    0.94,
+    0.38
+   ],
+   "registeredVsFistPctHeight": 10.1,
+   "detectedFist": [
+    0.932,
+    0.279
+   ],
+   "runtimeActual": [
+    0.93,
+    0.279
+   ],
+   "runtimeVsDetectedPctHeight": 0.2
+  },
+  "ALEX_BG_REAR_CELLS.glassScoopUp": {
+   "category": "A",
+   "verdict": "registered point off fist; runtime snap lands on fist",
+   "registered": [
+    0.92,
+    0.12
+   ],
+   "registeredVsFistPctHeight": 6.6,
+   "detectedFist": [
+    0.882,
+    0.057
+   ],
+   "runtimeActual": [
+    0.883,
+    0.056
+   ],
+   "runtimeVsDetectedPctHeight": 0.1
+  },
+  "ALEX_FS_CELLS.readyRear": {
+   "category": "B",
+   "verdict": "within tolerance",
+   "registered": [
+    0.85,
+    0.49
+   ],
+   "registeredVsFistPctHeight": 4.0,
+   "detectedFist": [
+    0.871,
+    0.528
+   ],
+   "runtimeActual": [
+    0.811,
+    0.478
+   ],
+   "runtimeVsDetectedPctHeight": 7.8
+  },
+  "ALEX_FS_CELLS.overheadReach": {
+   "category": "B",
+   "verdict": "within tolerance",
+   "registered": [
+    0.95,
+    0.08
+   ],
+   "registeredVsFistPctHeight": 3.2,
+   "detectedFist": [
+    0.91,
+    0.062
+   ],
+   "runtimeActual": [
+    0.944,
+    0.077
+   ],
+   "runtimeVsDetectedPctHeight": 3.7
+  },
+  "ALEX_BG_REAR_CELLS.impactRight": {
+   "category": "B",
+   "verdict": "within tolerance",
+   "registered": [
+    0.95,
+    0.26
+   ],
+   "registeredVsFistPctHeight": 3.6,
+   "detectedFist": [
+    0.925,
+    0.23
+   ],
+   "runtimeActual": [
+    0.948,
+    0.261
+   ],
+   "runtimeVsDetectedPctHeight": 3.9
+  },
+  "ALEX_FS_CELLS.fhFollowWrap": {
+   "category": "C",
+   "verdict": "unverified (racket hand hidden; detector rejected)",
+   "registered": [
+    0.26,
+    0.19
+   ],
+   "registeredVsFistPctHeight": null,
+   "detectedFist": null,
+   "runtimeActual": [
+    0.262,
+    0.19
+   ],
+   "runtimeVsDetectedPctHeight": null
+  },
+  "ALEX_FS_CELLS.bhImpactLeft": {
+   "category": "C",
+   "verdict": "unverified (racket hand hidden; detector rejected)",
+   "registered": [
+    0.24,
+    0.25
+   ],
+   "registeredVsFistPctHeight": null,
+   "detectedFist": null,
+   "runtimeActual": [
+    0.286,
+    0.207
+   ],
+   "runtimeVsDetectedPctHeight": null
+  },
+  "ALEX_FS_CELLS.compactRecover": {
+   "category": "C",
+   "verdict": "unverified (racket hand hidden; detector rejected)",
+   "registered": [
+    0.85,
+    0.42
+   ],
+   "registeredVsFistPctHeight": null,
+   "detectedFist": null,
+   "runtimeActual": [
+    0.89,
+    0.347
+   ],
+   "runtimeVsDetectedPctHeight": null
+  },
+  "ALEX_BG_REAR_CELLS.glassWatchCoil": {
+   "category": "C",
+   "verdict": "unverified (racket hand hidden; detector rejected)",
+   "registered": [
+    0.78,
+    0.46
+   ],
+   "registeredVsFistPctHeight": null,
+   "detectedFist": null,
+   "runtimeActual": [
+    0.765,
+    0.279
+   ],
+   "runtimeVsDetectedPctHeight": null
+  }
+ }
+}

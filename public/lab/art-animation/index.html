@@ -1,0 +1,8 @@
+<!doctype html><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Premium Art &amp; Animation Lab</title>
+<style>body{margin:0;background:#0d1522;color:#dfe8f5;font:14px system-ui;display:flex;flex-direction:column;align-items:center;gap:10px;padding:10px}
+canvas{max-width:100%;height:auto;image-rendering:pixelated;border-radius:8px}label,select{font:inherit}select{background:#1a2740;color:#fff;border:1px solid #38507a;border-radius:6px;padding:6px}</style>
+<div><select id="sc"></select> <select id="mode"><option value="lab">Lab (closure + reactions)</option><option value="baseline">Baseline (snap)</option></select> <label><input id="red" type="checkbox"> reduced motion</label></div>
+<canvas id="c" width="600" height="660"></canvas>
+<p style="max-width:600px;opacity:.7;margin:0">Isolated lab. Uses only accepted C+ bitmaps from <code>public/assets/hybrid-art</code>. Not wired into the game.</p>
+<script src="lab.js"></script>
