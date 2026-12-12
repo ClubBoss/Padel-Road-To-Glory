@@ -23,7 +23,7 @@ export function RewardStage({ receipt, state, t, children }: { receipt: ArchiveC
   const tone = draw.duplicate ? 'duplicate' : model.grade;
   return <section className="pc-reward" data-testid="premium-reward" data-rarity={model.grade} data-tone={tone} role="status" aria-label={t('Reward received', 'Награда получена')}>
     <div className="pc-reward-stage" aria-hidden="true"><i className="pc-reward-glow" /><i className="pc-reward-sweep" />{tone === 'epic' || tone === 'legendary' ? <span className="pc-reward-motes"><b /><b /><b /><b /><b /></span> : null}
-      <div className="pc-reward-art"><ItemPortrait slot={model.slot} id={draw.id} large /></div></div>
+      <div className="pc-reward-art" data-plate={tone}><ItemPortrait slot={model.slot} id={draw.id} large /></div></div>
     <div className="pc-reward-copy">
       <p className="pc-reward-kicker">{draw.duplicate ? t('Duplicate', 'Дубликат') : t('New find', 'Новая находка')} · {receipt.kind === 'earned' ? t('Earned case', 'Заработанный кейс') : t('Sport case', 'Спортивный кейс')}</p>
       <h2 className="pc-reward-name">{name}</h2>

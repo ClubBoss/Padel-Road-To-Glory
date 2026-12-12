@@ -1,0 +1,119 @@
+{
+  "generator": "Pillow 12.2.0 / libwebp 1.6.0, Lanczos resize + WebP quality 89 (Alex lossless)",
+  "archives": {
+    "1": "d729491ad52a21e2faf3b040942e53529eb42791cacfa74516ffd0c5f57b2cc9",
+    "2": "59e749c941a09e9f1e07c8aa49742c9196287d4264168732f65f379ffeff59a5"
+  },
+  "files": [
+    {
+      "path": "room-0.webp",
+      "source": "public/assets/career-stage1-proof/padel_home_tier0_empty_1254.png",
+      "sourceSha256": "22f4531e3e7e16d6c940aaa665ae4deaa2d15c74fac60ff3929a2faea561196a",
+      "stage": 1,
+      "sha256": "d9e07fca90d42b649a3cc5e67aefffecc2d0520c96582c4ddf067dd1f95451e7",
+      "width": 900,
+      "height": 900,
+      "bytes": 130114
+    },
+    {
+      "path": "room-1.webp",
+      "source": "public/assets/career-stage1-proof/padel_home_tier1_upgrade_1254.png",
+      "sourceSha256": "a6d39de8dc7c3a27d2e33352072e3b8de1b472859caa20d9a8e6c43b5c7dea01",
+      "stage": 1,
+      "sha256": "00d18d2c0a8c475de2ff753cf0eb459b557af9abdf88f9629910478a65e2e02b",
+      "width": 900,
+      "height": 900,
+      "bytes": 154662
+    },
+    {
+      "path": "room-2.webp",
+      "source": "public/assets/career-stage2-proof/housing/padel_home_tier2_competitive_1254.png",
+      "sourceSha256": "1344cbf663ea4d428b31b2d924beabd19c9384b7a6bee662c60ee489fd867048",
+      "stage": 2,
+      "sha256": "5ff33b77801b4368840c0ba01acb25dc3fdf62d186df38d638d21556f7a81939",
+      "width": 900,
+      "height": 900,
+      "bytes": 130056
+    },
+    {
+      "path": "room-3.webp",
+      "source": "public/assets/career-stage2-proof/housing/padel_home_tier3_champion_1254.png",
+      "sourceSha256": "66bd29babccbe5cba2778cfef1fbfabdef0c05d9c6a529a60e0ead715bbc142d",
+      "stage": 2,
+      "sha256": "d14deff0371abb73cda4763e5ff5048b1d968ad9c2718f7fec25e31734d7e981",
+      "width": 900,
+      "height": 900,
+      "bytes": 143858
+    },
+    {
+      "path": "alex-home.webp",
+      "source": "public/assets/career-stage2-proof/athlete/alex_home_relaxed_3q_290h.png",
+      "sourceSha256": "5497572615b8c31033526e0a1204c4a4daa05d1922b2985570ea5ac31e58840d",
+      "stage": 2,
+      "sha256": "c705b4e3d589e562d9e44b6daa86ec5ec4d17ab8d2f9a7945cd3a980fce5defe",
+      "width": 112,
+      "height": 290,
+      "bytes": 34996
+    },
+    {
+      "path": "pro-shop.webp",
+      "source": "public/assets/career-stage2-proof/shop/pro_shop_modular_1152x896.png",
+      "sourceSha256": "c05d389ca89e43925abb81e7b4a73c8e013f81810ed1caca24ede47ed6b9f345",
+      "stage": 2,
+      "sha256": "5e0e22e3423068a931ecd9d094389a1b08ab1e95f5cea43f20bd131a5cfb4ea3",
+      "width": 960,
+      "height": 747,
+      "bytes": 100628
+    },
+    {
+      "path": "reward-common.webp",
+      "source": "public/assets/career-stage2-proof/rewards/reward_plate_common_512.png",
+      "sourceSha256": "fc3b7bafc5baa5b645d904a8d7c84b44fc40738f83169fc2bf1d558e589dc3d5",
+      "stage": 2,
+      "sha256": "574078e82060cfcffaaa045cb9dfe38c3e8c7b228339bd2ede08919167163831",
+      "width": 224,
+      "height": 224,
+      "bytes": 3202
+    },
+    {
+      "path": "reward-rare.webp",
+      "source": "public/assets/career-stage2-proof/rewards/reward_plate_rare_512.png",
+      "sourceSha256": "d9816434c455e73e9e093b33363ec54c7a6963d7def317a8dbf62cb6997cea5a",
+      "stage": 2,
+      "sha256": "e30b31fdf818ae232a9652c7f4d1eaed4cf437719dcce4400305b4667f229a90",
+      "width": 224,
+      "height": 224,
+      "bytes": 10238
+    },
+    {
+      "path": "reward-epic.webp",
+      "source": "public/assets/career-stage2-proof/rewards/reward_plate_epic_512.png",
+      "sourceSha256": "2bd88775ab6a26b7a34d41f3ac917ca5253fe23618e427bb1277c212b6f341e5",
+      "stage": 2,
+      "sha256": "b2e66591453897ac6ef2fb3466b684033a2e6840c53e48315c711b76c1081d73",
+      "width": 224,
+      "height": 224,
+      "bytes": 4700
+    },
+    {
+      "path": "reward-legendary.webp",
+      "source": "public/assets/career-stage2-proof/rewards/reward_plate_legendary_512.png",
+      "sourceSha256": "facc38b4ab770d7ac4c4fb34ced8ba288a8d9d46c2de32152c6897debf21c3c5",
+      "stage": 2,
+      "sha256": "d81f07d9d3446b2dd0d1b64c2f386ec88ccd01188ce715170d7face5f0cb5b88",
+      "width": 224,
+      "height": 224,
+      "bytes": 4510
+    },
+    {
+      "path": "reward-duplicate_muted.webp",
+      "source": "public/assets/career-stage2-proof/rewards/reward_plate_duplicate_muted_512.png",
+      "sourceSha256": "385962e9d2a7d2a954075a3ba25e8dcddabf08f2e6936756dfa4f457ecd46202",
+      "stage": 2,
+      "sha256": "20d31ba539626e3ce68c3d0097c055267ba359359b9cec0d0ca0b8914c8c2817",
+      "width": 224,
+      "height": 224,
+      "bytes": 1924
+    }
+  ]
+}

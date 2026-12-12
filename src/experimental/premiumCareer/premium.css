@@ -190,3 +190,30 @@
 @keyframes pc-flash { 0% { box-shadow:0 0 0 0 #8be0b5aa } 100% { box-shadow:0 0 0 14px #8be0b500 } }
 @keyframes pc-grow { from { filter:brightness(1.8) } to { filter:none } }
 @keyframes pc-float { from { opacity:1; transform:translateY(8px) } to { opacity:0; transform:translateY(-10px) } }
+
+.pc-home-square, .pc-shop-scene > div { position: relative; isolation: isolate; background: #161520; }
+.pc-home-square > img:first-child { display: block; width: 100%; height: auto; }
+.pc-home-athlete { position: absolute; height: 24%; width: auto; transform: translate(-50%, -99%); pointer-events: none; }
+.pc-home-anchor {
+  position: absolute;
+  transform: translate(-50%, -50%);
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  border-radius: 50%;
+  color: #f5efe0;
+  border: 1px solid #aeccbd;
+  background: #203b38;
+  box-shadow: 0 2px 4px #1117;
+}
+.pc-home-anchor:focus-visible { outline: 2px solid #f4c87a; outline-offset: 3px; }
+.pc-shop-scene > div > img:first-child { display: block; width: 100%; height: auto; }
+.pc-shop-athlete { position: absolute; left: 56%; bottom: 11%; height: 44%; width: auto; transform: translateX(-50%); }
+.pc-reward-art[data-plate] { background-position: center; background-size: cover; }
+.pc-reward-art[data-plate="common"] { background-image:url('/assets/unified-career/reward-common.webp'); }
+.pc-reward-art[data-plate="rare"] { background-image:url('/assets/unified-career/reward-rare.webp'); }
+.pc-reward-art[data-plate="epic"] { background-image:url('/assets/unified-career/reward-epic.webp'); }
+.pc-reward-art[data-plate="legendary"] { background-image:url('/assets/unified-career/reward-legendary.webp'); }
+.pc-reward-art[data-plate="duplicate"] { background-image:url('/assets/unified-career/reward-duplicate_muted.webp'); }
+.pc-reward-art[data-plate] img, .pc-reward-art[data-plate] svg { width: 72%; height: 72%; }

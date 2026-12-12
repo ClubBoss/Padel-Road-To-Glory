@@ -8,6 +8,8 @@ import type {
   WristbandVisualId,
 } from './contract';
 
+import smashManifest from '../../assets/integrated-match/authored-smash/manifest.json';
+const smashUrls = import.meta.glob('../../assets/integrated-match/authored-smash/*.png', { eager: true, query: '?url', import: 'default' }) as Record<string, string>;
 import courtUrl from '../../assets/integrated-match/indoor_padel_court_1796925986122.jpg';
 import alexRearUrl from '../../assets/integrated-match/alex_rear_actions_1796925987486.jpg';
 import alexFrontUrl from '../../assets/integrated-match/alex_front_hero_1796925989466.jpg';
@@ -149,7 +151,6 @@ const ALEX_FS_CELLS = {
   lowServe: { rx: 0.76, ry: 0.01, rw: 0.23, rh: 0.49, handX: 0.91, handY: 0.61, racketAngle: 1.52, racketOrientation: 'angled' as const, drawGripOverlay: true },
   fhVolleyImpact: { rx: 0.02, ry: 0.50, rw: 0.24, rh: 0.49, handX: 0.95, handY: 0.30, racketAngle: 0.92, racketOrientation: 'angled' as const, drawGripOverlay: true },
   backswingCoil: { rx: 0.26, ry: 0.50, rw: 0.26, rh: 0.49, handX: 0.95, handY: 0.36, racketAngle: 1.24, racketOrientation: 'angled' as const, drawGripOverlay: true },
-  bhImpactLeft: { rx: 0.54, ry: 0.01, rw: 0.20, rh: 0.49, handX: 0.24, handY: 0.25, racketAngle: -1.32, racketOrientation: 'angled' as const, drawGripOverlay: true },
   overheadReach: { rx: 0.54, ry: 0.50, rw: 0.24, rh: 0.49, handX: 0.95, handY: 0.08, racketAngle: 0.38, racketOrientation: 'angled' as const, drawGripOverlay: true },
   compactRecover: { rx: 0.78, ry: 0.50, rw: 0.20, rh: 0.49, handX: 0.85, handY: 0.42, racketAngle: 0.36, drawGripOverlay: true },
 };
@@ -608,6 +609,7 @@ function buildAlexActionBank(
   alexFsImg: HTMLImageElement,
   jerseyTint: JerseyVisualId,
   wristbandTint: WristbandVisualId,
+  authoredSmash?: readonly ProcessedSprite[],
 ): IdentityActionBank {
   const extra: Partial<ExtractOptions> = { jerseyTint, wristbandTint };
 
@@ -629,7 +631,6 @@ function buildAlexActionBank(
   const fsLowServe = extractSpec(alexFsImg, ALEX_FS_CELLS.lowServe, extra);
   const fsFhVolley = extractSpec(alexFsImg, ALEX_FS_CELLS.fhVolleyImpact, extra);
   const fsBackswingCoil = extractSpec(alexFsImg, ALEX_FS_CELLS.backswingCoil, extra);
-  const fsBhLeft = extractSpec(alexFsImg, ALEX_FS_CELLS.bhImpactLeft, extra);
   const fsOverheadReach = extractSpec(alexFsImg, ALEX_FS_CELLS.overheadReach, extra);
   const fsCompactRecover = extractSpec(alexFsImg, ALEX_FS_CELLS.compactRecover, extra);
 
@@ -649,8 +650,8 @@ function buildAlexActionBank(
       wristArcRad: 0.28,
     },
     backhand: {
-      frames: [fsReady, bgGlassWatch, fsBhLeft, fsFhWrap, fsCompactRecover],
-      status: 'registered',
+      frames: [fsReady, bgGlassWatch, bgGlassWatch, fsCompactRecover],
+      status: 'approximate',
       contactProgress: 0.46,
       wristArcRad: 0.25,
     },
@@ -667,8 +668,8 @@ function buildAlexActionBank(
       wristArcRad: 0.18,
     },
     volley_bh: {
-      frames: [fsCompactRecover, bgGlassWatch, fsBhLeft, fsFhWrap, fsCompactRecover],
-      status: 'registered',
+      frames: [fsCompactRecover, bgGlassWatch, bgGlassWatch, fsCompactRecover],
+      status: 'approximate',
       contactProgress: 0.46,
       wristArcRad: 0.18,
     },
@@ -685,7 +686,7 @@ function buildAlexActionBank(
       wristArcRad: 0.24,
     },
     smash: {
-      frames: [fsCompactRecover, bgGlassScoop, fsOverheadReach, fsFhExtend, fsFhWrap],
+      frames: authoredSmash ? [fsCompactRecover, ...authoredSmash] : [fsCompactRecover, bgGlassScoop, fsOverheadReach, fsFhExtend, fsFhWrap],
       status: 'registered',
       contactProgress: 0.46,
       wristArcRad: 0.3,
@@ -703,8 +704,8 @@ function buildAlexActionBank(
       wristArcRad: 0.26,
     },
     glass_recover_bh: {
-      frames: [bgGlassWatch, fsCompactRecover, fsBhLeft, fsFhWrap, fsCompactRecover],
-      status: 'registered',
+      frames: [bgGlassWatch, fsCompactRecover, bgGlassWatch, fsCompactRecover],
+      status: 'approximate',
       contactProgress: 0.46,
       wristArcRad: 0.24,
     },
@@ -998,6 +999,24 @@ export function resolveRacketSet(
   return pack.rackets[rKey][gKey];
 }
 
+// The authored bank represents only the canonical starter teal/navy kit.
+async function loadAuthoredSmash(): Promise<readonly ProcessedSprite[]> {
+  return Promise.all(smashManifest.requiredPoses.map(async (id) => {
+    const frame = smashManifest.frames[id as keyof typeof smashManifest.frames];
+    const image = await loadImage(smashUrls[`../../assets/integrated-match/authored-smash/${frame.file}`]!);
+    const canvas = document.createElement('canvas');
+    canvas.width = frame.w;
+    canvas.height = frame.h;
+    canvas.getContext('2d')!.drawImage(image, 0, 0);
+    return {
+      canvas, width: frame.w, height: frame.h, anchorX: frame.foot[0]!, anchorY: frame.foot[1]!,
+      handX: frame.hand[0]!, handY: frame.hand[1]!, racketAngle: frame.racketAngleRad,
+      racketOrientation: 'angled', racketBehind: frame.racketBehind, drawGripOverlay: true,
+      heightScale: frame.h / 290, sweetSpotOffsetX: 0, sweetSpotOffsetY: 0,
+    };
+  }));
+}
+
 let cachedPackPromise: Promise<PadelSpritePack> | null = null;
 
 export function loadPadelSpritePack(): Promise<PadelSpritePack> {
@@ -1016,6 +1035,7 @@ export function loadPadelSpritePack(): Promise<PadelSpritePack> {
     loadImage(INTEGRATED_ASSET_PATHS.miaLeoMotion),
     loadImage(INTEGRATED_ASSET_PATHS.noraSamRivals),
     loadImage(INTEGRATED_ASSET_PATHS.racketsPro),
+    loadAuthoredSmash().catch(() => undefined),
   ])
     .then(
       ([
@@ -1031,6 +1051,7 @@ export function loadPadelSpritePack(): Promise<PadelSpritePack> {
         miaLeoMotionImg,
         noraSamImg,
         racketsProImg,
+        authoredSmash,
       ]) => {
         const alexByJersey: Record<JerseyVisualId, Partial<Record<WristbandVisualId, IdentityActionBank>>> = {
           starter: {},
@@ -1044,6 +1065,7 @@ export function loadPadelSpritePack(): Promise<PadelSpritePack> {
           alexFsImg,
           'starter',
           'navy',
+          authoredSmash,
         );
         alexByJersey.starter.navy = defaultAlexBank;
 

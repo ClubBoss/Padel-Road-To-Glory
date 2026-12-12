@@ -1,0 +1,105 @@
+{
+  "schema": "padel-art-pack/1",
+  "athlete": "alex",
+  "view": "rear",
+  "source": {
+    "sha256": "e8bee4a957f9f3af12abcbef6504eaafb8635e33a4bba27102f58bd858d88e00",
+    "provenance": "Owner-supplied Sport archive, public/assets/stage1-smash-pack/runtime_290px",
+    "normalization": "Neutralize dark magenta pixels within three pixels of the transparent edge (R and B set to local RGB luminance); alpha, dimensions and anchor coordinates preserved."
+  },
+  "anchors": {
+    "foot": "pixels from the top-left",
+    "hand": "right-hand grip in pixels from the top-left"
+  },
+  "requiredPoses": [
+    "overhead_load",
+    "overhead_contact_extended",
+    "overhead_follow",
+    "overhead_land_recover"
+  ],
+  "supportedKits": [
+    "starter:navy"
+  ],
+  "frames": {
+    "overhead_load": {
+      "file": "overhead_load.png",
+      "sha256": "736bb9a84d780fddd302332075bde1bd4852fdfd6a5d6377db3172382f55e741",
+      "w": 157,
+      "h": 297,
+      "foot": [
+        78,
+        294
+      ],
+      "hand": [
+        123,
+        13
+      ],
+      "handStatus": "ok",
+      "handDeltaPctHeight": 0.0,
+      "racketAngleRad": -2.2689280275926285,
+      "racketBehind": true,
+      "sourceSha256": "8437ee2a1765342ce0e78c8333629ee8184b800135cdcb88f80b2fb88f587e5e",
+      "despilledEdgePixels": 234
+    },
+    "overhead_contact_extended": {
+      "file": "overhead_contact_extended.png",
+      "sha256": "596bb57c4fd0d1f9aa4b61b33fb339c8d011b30ae9c2793d7c9a23633d01d382",
+      "w": 144,
+      "h": 347,
+      "foot": [
+        54,
+        344
+      ],
+      "hand": [
+        131,
+        13
+      ],
+      "handStatus": "ok",
+      "handDeltaPctHeight": 0.0,
+      "racketAngleRad": 0.24434609527920614,
+      "racketBehind": false,
+      "sourceSha256": "239bea8f5472acc4155648071a0e7350ee76c497ae886585ee4a02b592b89cad",
+      "despilledEdgePixels": 252
+    },
+    "overhead_follow": {
+      "file": "overhead_follow.png",
+      "sha256": "bb04387f8933c3612279a22ba96540814fd79e174fb8365210ba6044b83e6837",
+      "w": 166,
+      "h": 296,
+      "foot": [
+        66,
+        293
+      ],
+      "hand": [
+        157,
+        127
+      ],
+      "handStatus": "ok",
+      "handDeltaPctHeight": 0.33783783783783783,
+      "racketAngleRad": 2.4085543677521746,
+      "racketBehind": false,
+      "sourceSha256": "050d58393906788c15c8a41b729b70c2ec98d8644051cc8cc589d7f801fdbedc",
+      "despilledEdgePixels": 248
+    },
+    "overhead_land_recover": {
+      "file": "overhead_land_recover.png",
+      "sha256": "c3811c8a1b355859afe5ea542773106f1855c12a2961604ba0fd26fa639c6659",
+      "w": 167,
+      "h": 296,
+      "foot": [
+        89,
+        293
+      ],
+      "hand": [
+        155,
+        163
+      ],
+      "handStatus": "ok",
+      "handDeltaPctHeight": 0.33783783783783783,
+      "racketAngleRad": 0.3839724354387525,
+      "racketBehind": false,
+      "sourceSha256": "4c7cd62ffeef249ba6e4b19282ba0ef566c335ca0881d40859f2edc5e78d4296",
+      "despilledEdgePixels": 166
+    }
+  }
+}

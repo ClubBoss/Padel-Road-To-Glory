@@ -140,7 +140,16 @@ function CourtProps({ venue, drill }: { venue: 'municipal' | 'coastal' | 'arena'
   </svg>;
 }
 
-export function DeltaLocation({ art, title, detail, kit, pose, children, homeTier, titles = 0, premiumHero, earnedGear, workshopLevel, workshopTuning, fitting = false, workshopEdition = 'original', venue, drill, racketStyle, championShirt, homeInteractions, trainingGear, homeFrame, product=false, clubIndex, artDirection, visualKit, livingWorld=false, roomVariant, roomDisclaimer }: {
+// Normalized points from the Stage 1 brief and Stage 2 housing manifests.
+const PREMIUM_ROOMS = [
+  { athlete: [54, 76], kit: [43, 62], desk: [72, 49], train: [35, 83] },
+  { athlete: [54, 76], kit: [43, 62], desk: [72, 49], train: [35, 83] },
+  { athlete: [59, 76], kit: [44, 68], desk: [46, 43], train: [36, 83] },
+  { athlete: [54, 75.5], kit: [46, 68], desk: [79, 58], train: [36, 82] },
+] as const;
+const roomPoint = ([x,y]: readonly [number, number]) => ({ left: x + '%', top: y + '%' });
+
+export function DeltaLocation({ art, title, detail, kit, pose, children, homeTier, titles = 0, premiumHero, earnedGear, workshopLevel, workshopTuning, fitting = false, workshopEdition = 'original', venue, drill, racketStyle, championShirt, homeInteractions, trainingGear, homeFrame, product=false, clubIndex, artDirection, visualKit, livingWorld=false, roomVariant, roomDisclaimer, modularShop }: {
   artDirection?:ArtDirection; visualKit?:ArtKit; livingWorld?:boolean; roomVariant?:'control'|'small'|'large'|'canonical'; roomDisclaimer?:string;
   art: string;
   title: string;
@@ -163,6 +172,7 @@ export function DeltaLocation({ art, title, detail, kit, pose, children, homeTie
   product?: boolean;
   clubIndex?: number;
   premiumHero?: boolean;
+  modularShop?: boolean;
   earnedGear?: number;
   homeInteractions?: { train?: () => void; trainLabel?: string; desk?: () => void; kit: () => void; deskLabel: string; kitLabel: string };
 }) {
@@ -185,9 +195,26 @@ export function DeltaLocation({ art, title, detail, kit, pose, children, homeTie
   }, [homeTier, workshopLevel, workshopTuning, workshopEdition, titles]);
   const furnished = homeTier !== undefined && homeTier < 2;
   const advancedRoom = homeTier !== undefined && homeTier >= 2;
-  // Only the verified borrowed-room state uses this authored plate. Later
-  // housing, earned titles, training equipment and changed rackets keep native art.
-  const newRoom=livingWorld&&homeTier===0&&(premiumHero||titles===0&&!trainingGear?.length&&!visualKit?.artLoadout.racket&&(!homeFrame||homeFrame==='borrowed'))&&homeInteractions;
+  const premiumRoom = premiumHero && homeTier !== undefined ? PREMIUM_ROOMS[homeTier] : undefined;
+  if (livingWorld && premiumRoom && homeInteractions) return <section className="living-world-room padel-panel rounded-xl" data-testid="living-world-room" data-housing={homeTier} data-titles={titles}>
+    <header className="living-world-caption"><h2>{title}</h2><p>{detail}</p>{children}</header>
+    <div className="pc-home-square">
+      <img src={'/assets/unified-career/room-' + homeTier + '.webp'} data-testid="living-world-room-art" alt="" width="900" height="900" />
+      <img src="/assets/unified-career/alex-home.webp" alt="" className="pc-home-athlete" style={roomPoint(premiumRoom.athlete)} />
+      <button type="button" data-testid="living-home-kit-anchor" className="pc-home-anchor" style={roomPoint(premiumRoom.kit)} aria-label={homeInteractions.kitLabel} title={homeInteractions.kitLabel} onClick={homeInteractions.kit}><CircleDot size={16} aria-hidden="true"/></button>
+      {homeInteractions.train && <button type="button" data-testid="v10c-train-anchor" className="pc-home-anchor" style={roomPoint(premiumRoom.train)} aria-label={homeInteractions.trainLabel} title={homeInteractions.trainLabel} onClick={homeInteractions.train}><Activity size={16} aria-hidden="true"/></button>}
+      {homeInteractions.desk && <button type="button" data-testid="living-home-desk-anchor" className="pc-home-anchor" style={roomPoint(premiumRoom.desk)} aria-label={homeInteractions.deskLabel} title={homeInteractions.deskLabel} onClick={homeInteractions.desk}><BookOpen size={16} aria-hidden="true"/></button>}
+    </div>
+    {(titles > 0 || (earnedGear ?? 0) > 0) && <ul className="pc-room-earned" data-testid="premium-room-earned" aria-hidden="true">{Array.from({ length: Math.min(4, titles) }, (_, i) => <li key={i} className="pc-cup" />)}{(earnedGear ?? 0) > 0 && <li className="pc-room-gear">{earnedGear}/6</li>}</ul>}
+  </section>;
+  if (modularShop) return <section className="pc-shop-scene padel-panel rounded-xl">
+    <header className="living-world-caption"><h2>{title}</h2><p>{detail}</p></header>
+    <div>
+      <img src={art} alt="" width="960" height="746" />
+      <img src="/assets/unified-career/alex-home.webp" alt="" className="pc-shop-athlete" />
+    </div>
+  </section>;
+  const newRoom=livingWorld&&homeTier===0&&titles===0&&!trainingGear?.length&&!visualKit?.artLoadout.racket&&(!homeFrame||homeFrame==='borrowed')&&homeInteractions;
   if(newRoom) return <section className="living-world-room padel-panel rounded-xl" data-testid="living-world-room" data-housing={homeTier} data-titles={titles} data-room-variant={roomVariant}>
     <header className="living-world-caption"><h2>{title}</h2><p>{detail}</p>{children}</header>
     <div className="living-world-canvas">
@@ -203,7 +230,6 @@ export function DeltaLocation({ art, title, detail, kit, pose, children, homeTie
         {homeInteractions.desk&&<button type="button" data-testid="living-home-desk-anchor" className="living-world-anchor living-world-desk" aria-label={homeInteractions.deskLabel} title={homeInteractions.deskLabel} onClick={homeInteractions.desk}>{roomVariant==='canonical'?<span className="living-world-marker" aria-hidden="true"><BookOpen size={13} aria-hidden="true"/></span>:roomVariant?<BookOpen size={20} aria-hidden="true"/>:homeInteractions.deskLabel}</button>}
       </div>
     </div>
-    {premiumHero&&(titles>0||(earnedGear??0)>0)&&<ul className="pc-room-earned" data-testid="premium-room-earned" aria-label="Earned">{Array.from({length:Math.min(4,titles)},(_,i)=><li key={i} className="pc-cup" aria-hidden="true"/>)}{(earnedGear??0)>0&&<li className="pc-room-gear">{earnedGear}/6</li>}</ul>}
     {roomDisclaimer&&<p className="premium-room-note" data-testid="room-art-disclaimer">{roomDisclaimer}</p>}
   </section>;
   return (
