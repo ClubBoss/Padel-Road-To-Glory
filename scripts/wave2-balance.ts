@@ -10,7 +10,7 @@ import {
   equipArchiveModel, type ArchiveLoadout,
 } from '../src/experimental/bplus/archive';
 import { sportingSetupFromCareer, HERO_SHARE, type SportingSetup } from '../src/experimental/livePractice/sportingSetup';
-import { LiveMatchRecorder, rewardInput, verifyLiveRecord, type LiveMatchRecord } from '../src/experimental/liveSettlement/record';
+import { LIMITS, LiveMatchRecorder, rewardInput, verifyLiveRecord, type LiveMatchRecord } from '../src/experimental/liveSettlement/record';
 import { startHomeProgram } from '../src/experimental/v10c/development';
 import { createArchiveCareer } from '../src/experimental/v10g/sportFirst';
 import { toggleMinor } from '../src/experimental/v10i/rpg';
@@ -117,19 +117,47 @@ function prepare(state: DeltaState, plan: MatchPlan, champion: boolean, ordinary
   return { prepared, setup, match: prepared.draft.choices[plan] };
 }
 
+type Noncompletion = {
+  reason: 'attempt-limit' | 'set-limit';
+  setup: SportingSetup;
+  assisted: boolean;
+  before: ReturnType<LiveMatchRecorder['checkpoint']>;
+  stuck?: {
+    spec: ReturnType<LiveMatchRecorder['next']>['spec'];
+    seed: number;
+    ticks: number;
+    hits: number;
+    ball: object;
+    eventsEnd: object[];
+    inputs: readonly unknown[];
+  };
+};
+class UnfinishedLiveSet extends Error {
+  constructor(readonly detail: Noncompletion) {
+    super(detail.reason);
+  }
+}
 function live(setup: SportingSetup, assisted: boolean) {
   const recorder = new LiveMatchRecorder(setup);
-  while (!recorder.finished && recorder.attempts.length < 400) {
+  while (!recorder.finished && recorder.attempts.length < LIMITS.maxAttempts) {
     const point = recorder.newPoint();
-    for (let tick = 0; tick < 5400 && !point.result; tick++) {
+    for (let tick = 0; tick < LIMITS.maxTicksPerAttempt && !point.result; tick++) {
       // Fixed sparse movement/aim policy from Wave I assist-2, selected before evaluating seeds.
       const phase = tick % 240;
       const move = assisted && phase < 20 ? { x: point.ball.x > point.athletes[0]!.x ? 0.6 : -0.6, z: 0 } : null;
       const aim = assisted && phase >= 100 && phase < 160 ? { x: -0.35, y: 0.7 } : null;
       point.step(move, aim);
     }
+    if (!point.result) {
+      throw new UnfinishedLiveSet({
+        reason: 'attempt-limit', setup, assisted, before: recorder.checkpoint(),
+        stuck: { spec: recorder.next().spec, seed: point.seed, ticks: point.tick, hits: point.hits,
+          ball: { ...point.ball }, eventsEnd: point.events.slice(-12), inputs: point.inputs },
+      });
+    }
     recorder.complete(point);
   }
+  if (!recorder.finished) throw new UnfinishedLiveSet({ reason: 'set-limit', setup, assisted, before: recorder.checkpoint() });
   const record = recorder.build();
   return { record, pointWinners: recorder.set.history.map(point => point.winner === 'near') };
 }
@@ -181,7 +209,7 @@ function summarize(rows: readonly Result[]) {
     eligibilityRate: sum(rows, row => row.eligible) / n, scores: histogram(rows, row => row.gamesFor + '-' + row.gamesAgainst) };
 }
 
-type Pair = { identity: number; canonical: Result; live: Result; assisted?: Result };
+type Pair = { identity: number; canonical: Result; live?: Result; assisted?: Result };
 type Trace = {
   id: string;
   setup: SportingSetup;
@@ -200,6 +228,19 @@ function traceLive(played: ReturnType<typeof live>, id: string) {
   return { record: played.record, pointWinners };
 }
 
+type Failure = { cohort: string; fixture: string; identity: number; detail: Noncompletion };
+const failures: Failure[] = [];
+function observeLive(setup: SportingSetup, assisted: boolean, cohort: string, fixture: string) {
+  try {
+    return live(setup, assisted);
+  } catch (error) {
+    if (!(error instanceof UnfinishedLiveSet)) throw error;
+    failures.push({ cohort, fixture, identity: Number(setup.seed.split(':')[0]), detail: error.detail });
+    console.error('Unfinished live set', cohort, fixture, setup.seed, assisted, error.detail.reason,
+      error.detail.stuck?.seed, error.detail.stuck?.hits);
+  }
+}
+
 function matrixCell(cell: Cell, start: number, n: number, keepTrace: boolean, traces: Trace[]) {
   const rows: Pair[] = [];
   let gap = 0;
@@ -212,12 +253,13 @@ function matrixCell(cell: Cell, start: number, n: number, keepTrace: boolean, tr
     const [hero, partner, rival] = setup.athletes;
     gap = (axisTotal(hero.effective) * HERO_SHARE + axisTotal(partner.effective) * (1 - HERO_SHARE) - axisTotal(rival.effective)) / 3;
     const canonical = reward(prepared, settleDeltaMatch(prepared, cell.plan), match.events.map(event => event.winningPair === 'player_pair'));
-    const played = live(setup, false);
-    const liveRow = reward(prepared, settleLiveForMeasurement(prepared, cell.plan, played.record), played.pointWinners);
-    const assisted = cell.assisted ? live(setup, true) : undefined;
+    const cohort = keepTrace ? 'holdout' : 'discovery';
+    const played = observeLive(setup, false, cohort, cell.id);
+    const liveRow = played && reward(prepared, settleLiveForMeasurement(prepared, cell.plan, played.record), played.pointWinners);
+    const assisted = cell.assisted ? observeLive(setup, true, cohort, cell.id) : undefined;
     const assistedRow = assisted && reward(prepared, settleLiveForMeasurement(prepared, cell.plan, assisted.record), assisted.pointWinners);
-    rows.push({ identity, canonical, live: liveRow, ...(assistedRow ? { assisted: assistedRow } : {}) });
-    if (keepTrace && index === 0) {
+    rows.push({ identity, canonical, ...(liveRow ? { live: liveRow } : {}), ...(assistedRow ? { assisted: assistedRow } : {}) });
+    if (keepTrace && played && !traces.some(trace => trace.id === cell.id)) {
       traces.push({ id: cell.id, setup,
         canonical: { points: compactCanonical(match) },
         live: traceLive(played, cell.id),
@@ -225,12 +267,15 @@ function matrixCell(cell: Cell, start: number, n: number, keepTrace: boolean, tr
       });
     }
   }
-  const canonical = summarize(rows.map(row => row.canonical));
-  const liveAuto = summarize(rows.map(row => row.live));
-  const canonicalOnly = sum(rows, row => row.canonical.won && !row.live.won);
-  const liveOnly = sum(rows, row => row.live.won && !row.canonical.won);
-  return { cell, gap, canonical, live: liveAuto, ...(cell.assisted ? { assisted: summarize(rows.map(row => row.assisted!)) } : {}),
-    pairedSetDelta: (liveOnly - canonicalOnly) / n, canonicalOnly, liveOnly, rows };
+  const paired = rows.filter((row): row is Pair & { live: Result } => row.live !== undefined);
+  const assistedRows = rows.flatMap(row => row.assisted ?? []);
+  const canonical = summarize(paired.map(row => row.canonical));
+  const liveAuto = summarize(paired.map(row => row.live));
+  const canonicalOnly = sum(paired, row => row.canonical.won && !row.live.won);
+  const liveOnly = sum(paired, row => row.live.won && !row.canonical.won);
+  return { cell, gap, canonical, live: liveAuto, liveIncomplete: n - paired.length,
+    ...(cell.assisted ? { assisted: summarize(assistedRows), assistedIncomplete: n - assistedRows.length } : {}),
+    pairedSetDelta: (liveOnly - canonicalOnly) / paired.length, canonicalOnly, liveOnly, rows };
 }
 
 function prepareProgress(s: DeltaState, profile: Profile, turn: number) {
@@ -257,6 +302,7 @@ function progression(identity: number, profile: Profile, engine: Exclude<Policy,
   const milestones: Record<string, number> = {};
   const checkpoints = [];
   const matchRows: Result[] = [];
+  let censoredAt: number | null = null;
   const mark = (key: string, value: boolean) => {
     if (value && milestones[key] === undefined) milestones[key] = state.matchSeq;
   };
@@ -268,7 +314,11 @@ function progression(identity: number, profile: Profile, engine: Exclude<Policy,
       state = settleDeltaMatch(prepared, 'balanced');
       matchRows.push(reward(prepared, state, match.events.map(event => event.winningPair === 'player_pair')));
     } else {
-      const played = live(setup, false);
+      const played = observeLive(setup, false, 'progression', profile);
+      if (!played) {
+        censoredAt = state.matchSeq + 1;
+        break;
+      }
       const settled = settleLiveForMeasurement(prepared, 'balanced', played.record);
       matchRows.push(reward(prepared, settled, played.pointWinners));
       // The B+ progression loop consumes only the receipt fields settled by the existing calculation.
@@ -293,7 +343,7 @@ function progression(identity: number, profile: Profile, engine: Exclude<Policy,
       uniqueOwned: state.archive!.owned.length, axes: state.athlete.axes,
     });
   }
-  return { identity, profile, engine, milestones, checkpoints };
+  return { identity, profile, engine, milestones, checkpoints, censoredAt };
 }
 
 const quick = process.argv.includes('--quick');
@@ -316,5 +366,6 @@ const report = {
     Array.from({ length: quick ? 2 : progressionCount }, (_, index) => baseSeed + 20_000_033 + index * 1009)
       .flatMap(identity => (['canonical', 'live'] as const).map(engine => progression(identity, profile, engine)))),
   traces,
+  failures,
 };
 process.stdout.write(JSON.stringify(report) + '\n');
