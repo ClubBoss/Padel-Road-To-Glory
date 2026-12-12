@@ -1,5 +1,7 @@
 # PADEL: ROAD TO GLORY — Architecture & Design Decision Log
 
+> **Historical record (P00 / early project):** see [CURRENT_STATE](CURRENT_STATE.md) for the current baseline, Atlas authority and active streams. This document is retained for history, not current decisions or task scheduling.
+
 ## ADR-001: Hard Storage & Identity Isolation from Donor
 - **Date**: P00 Wave
 - **Decision**: Introduce `PRODUCT_ID = 'padel-road-to-glory'` in both `AthleteState` and `SaveEnvelope`, isolate all browser keys to `padel_road_to_glory_*`, IndexedDB to `padel_road_to_glory_db`, BroadcastChannel to `padel_road_to_glory_tabs_v1`, and diagnostics to `padel_road_to_glory_diag_v1`.
