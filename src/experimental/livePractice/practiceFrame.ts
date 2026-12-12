@@ -1,9 +1,10 @@
+import { COURT_WORLD } from '../integratedMatch/courtProjection';
 import { DEFAULT_HERO_EQUIPMENT, DEFAULT_PARTNER_EQUIPMENT, DEFAULT_RIVAL_EQUIPMENT, resolveNativeActorIdentity, type EquipmentLoadout } from '../integratedMatch/contract';
 import type { MatchRenderFrame } from '../integratedMatch/PadelMatchRenderer';
 import { resolveIdentityActionBank, type PadelSpritePack } from '../integratedMatch/spriteAtlas';
 import { advanceBall } from './ball';
 import type { Locomotion } from './locomotion';
-import { type PracticePoint, type PracticeEvent, STEP } from './simulation';
+import { type Athlete, type PracticePoint, type PracticeEvent, STEP } from './simulation';
 
 export type ContactEvent = Extract<PracticeEvent, { kind: 'surface' }>;
 
@@ -22,6 +23,40 @@ export function predictLanding(point: PracticePoint): { x: number; z: number; ti
     if (probe.bounced && !landing) break;
   }
   return landing;
+}
+
+/**
+ * Presentation-only strike target for an athlete's scheduled stroke. Before the
+ * impact tick this forecasts a copy of the kernel ball; after a real contact it
+ * returns the recorded kernel contact. It never touches the live ball.
+ */
+export function predictStrike(point: PracticePoint, actor: Athlete, serving: boolean): MatchRenderFrame['actors'][number]['strike'] {
+  const stroke = actor.stroke;
+  if (!stroke || point.ready) return undefined;
+  const ticksToImpact = stroke.impact - point.tick;
+  if (stroke.madeContact) {
+    for (let i = point.events.length - 1; i >= 0; i -= 1) {
+      const ev = point.events[i]!;
+      if (ev.tick < stroke.start) break;
+      if (ev.kind === 'stroke' && ev.actor === actor.id && ev.tick === stroke.impact) {
+        return { x: ev.x, y: ev.y, z: ev.z, ticksToImpact, madeContact: true };
+      }
+    }
+    return undefined;
+  }
+  if (ticksToImpact < 0 || ticksToImpact > 30) return undefined;
+  const probe = { ...point.ball };
+  if (serving) {
+    // Mirrors the kernel's vertical serve drop; x and z do not move before the strike.
+    for (let i = 0; i < ticksToImpact; i += 1) {
+      probe.vy -= 9.81 * STEP;
+      probe.y += probe.vy * STEP;
+      if (probe.y <= COURT_WORLD.BALL_RADIUS) { probe.y = COURT_WORLD.BALL_RADIUS; probe.vy = -probe.vy * 0.72; }
+    }
+  } else {
+    for (let i = 0; i < ticksToImpact; i += 1) if (advanceBall(probe, STEP)) return undefined;
+  }
+  return { x: probe.x, y: probe.y, z: probe.z, ticksToImpact, madeContact: false };
 }
 
 export type BallGuide = 'off' | 'landing' | 'path';
@@ -100,6 +135,10 @@ export function practiceFrame(point: PracticePoint, pointIndex: number, pack: Pa
         action, actionProgress, stridePhase: motion.stridePhase,
         kinematics: { leanRad: motion.leanRad, crouchPx: 0, isPlanted: !motion.moving },
         equipment,
+        ...(actor.stroke ? (() => {
+          const target = predictStrike(point, actor, Boolean(serving && !serve));
+          return target ? { strike: target } : {};
+        })() : {}),
       };
     }),
     ball: {

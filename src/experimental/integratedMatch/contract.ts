@@ -100,6 +100,20 @@ export interface PresentationActorState {
   readonly actionProgress: number; // 0..1 normalized progress through stroke/motion
   readonly stridePhase: number;
   readonly equipment: Readonly<EquipmentLoadout>;
+  /**
+   * Presentation-only strike target for a scheduled stroke, in world metres.
+   * Before impact it is a read-only forecast of the kernel ball at the scheduled
+   * impact tick; after a real contact it is the recorded kernel contact. Absent
+   * when no stroke is scheduled or the kernel recorded no contact.
+   */
+  readonly strike?: {
+    readonly x: number;
+    readonly y: number;
+    readonly z: number;
+    /** Ticks until the scheduled impact (negative after it). */
+    readonly ticksToImpact: number;
+    readonly madeContact: boolean;
+  };
 }
 
 export type PresentationBallPosition =

@@ -21,6 +21,7 @@ import {
   type PadelSpritePack,
   type ProcessedSprite,
 } from './spriteAtlas';
+import { DEFAULT_REACH_BOUNDS, solveStrokeReach, strokeReachWeights } from './strokeReach';
 
 export type MatchRenderFrame = Omit<IntegratedMatchFrame, 'source' | 'diagnostics'> & {
   readonly source: IntegratedMatchFrame['source'] | 'live-practice';
@@ -42,6 +43,41 @@ interface ActorRenderMetrics {
   readonly gripY: number;
   readonly frameIndex: number;
   readonly poseStatus: PoseCoverageStatus;
+}
+
+/** Racket face offset from the ball along the striking direction, metres. */
+const RACKET_FACE_DEPTH_M = 0.06;
+/** Smallest depth-key separation used to place one item just in front of another. */
+const DEPTH_EPSILON = 1e-4;
+
+interface AthleteLayout {
+  readonly actor: PresentationActorState;
+  /** Drawn feet (the recorded position plus any solved floor step). */
+  readonly foot: ProjectedPoint;
+  readonly ground: ProjectedPoint;
+  /** Camera-relative depth of the body; larger is closer to the camera. */
+  readonly depth: number;
+  /** Camera-relative depth of the racket face. */
+  readonly racketDepth: number;
+  /** How strongly the racket is registered to a strike target (0 when none). */
+  readonly reachWeight: number;
+  readonly sprite: ProcessedSprite;
+  readonly drawW: number;
+  readonly drawH: number;
+  readonly localDrawX: number;
+  readonly localDrawY: number;
+  readonly leanRad: number;
+  readonly handX: number;
+  readonly handY: number;
+  readonly racketRotation: number;
+  readonly racketSprite: ProcessedSprite;
+  readonly racketScale: number;
+  readonly racketHeightPx: number;
+  readonly sweetSpotX: number;
+  readonly sweetSpotY: number;
+  readonly isStroke: boolean;
+  /** The authored pose draws the racket behind the body. */
+  readonly racketFirst: boolean;
 }
 
 function isStrokeAction(action: AthleteActionKind): boolean {
@@ -129,57 +165,33 @@ export class PadelMatchRenderer {
       ctx.fillRect(stage.x, stage.y, stage.width, stage.height);
     }
 
-    // LAYER 2: Ground FX — Turf bounce ripples, ground shadows, Alex own-athlete turf marker
-    this.renderGroundLayer(ctx, frame, stage, framing, options);
+    const ballScreen = this.projectBall(frame, stage, framing);
 
-    // Far-side rear glass impact reflection (behind far athletes)
+    // Pose, reach and racket registration for every athlete, before anything is drawn,
+    // so the ground shadows follow the drawn feet and the draw order can use depth.
+    const layouts = frame.actors
+      .map((actor) => this.layoutAthlete(actor, ballScreen, frame, pack, stage, framing, options))
+      .filter((l): l is AthleteLayout => l !== null);
+
+    // LAYER 2: Ground FX — Turf bounce ripples, ground shadows, Alex own-athlete turf marker
+    this.renderGroundLayer(ctx, frame, stage, framing, options, layouts);
+
+    // Far-side rear glass impact reflection (behind every athlete and the ball)
     this.renderGlassPlaneHighlight(ctx, frame, stage, framing, 'rear_far');
 
-    const ballScreen = this.projectBall(frame, stage, framing);
-    const ballOnFarHalf = this.isBallOnFarHalf(frame);
+    // LAYERS 3–6: athletes, ball, net and impact effects in camera-relative depth order.
+    this.renderDepthSorted(ctx, frame, layouts, ballScreen, stage, framing, options);
 
-    const projectedActors = frame.actors.map((actor) => ({
-      actor,
-      foot: this.projectActorFoot(actor, stage, framing),
-    }));
-
-    const farActors = projectedActors
-      .filter((a) => a.actor.team === 'far')
-      .sort((a, b) => a.foot.depthT - b.foot.depthT);
-    const nearActors = projectedActors
-      .filter((a) => a.actor.team === 'near')
-      .sort((a, b) => a.foot.depthT - b.foot.depthT);
-
-    // LAYER 3: Far-side athletes + independent rackets
-    for (const item of farActors) {
-      this.renderAthlete(ctx, item.actor, item.foot, ballScreen, frame, pack, stage, framing, options);
-    }
-
-    if (frame.ball.visible && ballOnFarHalf) {
-      this.renderBallAndTrail(ctx, frame, ballScreen, stage, framing);
-    }
-
-    // LAYER 4: Foreground Center Net Mesh + Crisp White Top Net Tape Occlusion
-    this.renderForegroundNetOverlay(ctx, stage, framing);
-
-    // LAYER 5: Near-side athletes + independent rackets
-    for (const item of nearActors) {
-      this.renderAthlete(ctx, item.actor, item.foot, ballScreen, frame, pack, stage, framing, options);
-    }
-
-    // LAYER 6: Ball (near half), subtle impact burst, and near rear-glass highlight
-    if (frame.ball.visible && !ballOnFarHalf) {
-      this.renderBallAndTrail(ctx, frame, ballScreen, stage, framing);
-    }
-    this.renderImpactBurst(ctx, frame, stage, framing, options);
     this.renderGlassPlaneHighlight(ctx, frame, stage, framing, 'rear_near');
 
     // LAYER 7: Subtle Foreground Near Rear-Glass Glaze
     this.renderForegroundNearGlassGlaze(ctx, stage, framing);
 
     // LAYER 8: Crisp Turf Nameplates + Optional Dev-Only Contact Overlay
-    for (const item of projectedActors) {
-      this.renderTurfNameplate(ctx, item.actor, item.foot, stage, options.locale ?? 'en');
+    for (const actor of frame.actors) {
+      const drawn = layouts.find((l) => l.actor.id === actor.id);
+      const foot = drawn?.foot ?? this.projectActorFoot(actor, stage, framing);
+      this.renderTurfNameplate(ctx, actor, foot, stage, options.locale ?? 'en');
     }
 
     // Measure actual rendered racket sweet-spot to ball separation WITHOUT modifying ball coordinates!
@@ -269,18 +281,13 @@ export class PadelMatchRenderer {
     return projectNativeLogicalToStage(pos.x, pos.y, stage, framing);
   }
 
-  private isBallOnFarHalf(frame: MatchRenderFrame): boolean {
-    const pos = frame.ball.position;
-    if (pos.mode === 'world-3d') return pos.z < 0;
-    return pos.y < NATIVE_COURT_SPEC.netY;
-  }
-
   private renderGroundLayer(
     ctx: CanvasRenderingContext2D,
     frame: MatchRenderFrame,
     stage: StageRect,
     framing: CourtFramingMode,
     options: RendererOptions,
+    layouts: readonly AthleteLayout[] = [],
   ): void {
     // Grounded turf bounce ripples (serve pre-strike bounce + rally floor bounce)
     if (frame.floorBounces && !options.reducedMotion) {
@@ -301,7 +308,9 @@ export class PadelMatchRenderer {
 
     // Ground shadows for all 4 athletes + subtle single-athlete turf ring ONLY under Alex
     for (const actor of frame.actors) {
-      const ground = this.projectActorGround(actor, stage, framing);
+      const ground =
+        layouts.find((l) => l.actor.id === actor.id)?.ground ??
+        this.projectActorGround(actor, stage, framing);
       const jumpY = actor.position.mode === 'world-3d' ? actor.position.jumpY : 0;
       const jumpShrink = Math.max(0.55, 1 - jumpY * 0.45);
       const scaleRatio = framing === 'B' ? 0.052 : framing === 'Cplus' ? 0.047 : 0.044;
@@ -353,18 +362,16 @@ export class PadelMatchRenderer {
     }
   }
 
-  private renderAthlete(
-    ctx: CanvasRenderingContext2D,
+  private layoutAthlete(
     actor: PresentationActorState,
-    foot: ProjectedPoint,
     ballScreen: ProjectedPoint,
     frame: MatchRenderFrame,
     pack: PadelSpritePack | null,
     stage: StageRect,
     framing: CourtFramingMode,
     options: RendererOptions,
-  ): void {
-    if (!pack?.ready) return;
+  ): AthleteLayout | null {
+    if (!pack?.ready) return null;
 
     const cal = getCourtCalibration(framing);
     const { bank, supportedIdentity } = resolveIdentityActionBank(
@@ -395,31 +402,26 @@ export class PadelMatchRenderer {
     }
 
     const sprite: ProcessedSprite = sequence.frames[frameIdx]!;
-    const baseHeightPx = stage.height * cal.crop.athleteHeightRatio * foot.scale * sprite.heightScale;
-    const drawScale = baseHeightPx / Math.max(1, sprite.height);
-    const drawW = sprite.width * drawScale;
-    const drawH = sprite.height * drawScale;
+    const recordedFoot = this.projectActorFoot(actor, stage, framing);
+    const heightPxAt = (scale: number) =>
+      stage.height * cal.crop.athleteHeightRatio * scale * sprite.heightScale;
+    const drawScaleAt = (scale: number) => heightPxAt(scale) / Math.max(1, sprite.height);
+    const drawScale0 = drawScaleAt(recordedFoot.scale);
 
     const isMoving = actor.action === 'run_right' || actor.action === 'run_left';
     const strideBob = options.reducedMotion
       ? 0
       : isMoving
-        ? Math.abs(Math.sin(actor.stridePhase * Math.PI * 0.5)) * 1.45 * foot.scale
-        : Math.sin(options.elapsedSec * 2.0 + foot.x * 0.03) * 0.32 * foot.scale;
-    const crouchPx = options.reducedMotion ? 0 : (actor.kinematics?.crouchPx ?? 0) * foot.scale;
-    const leanRad = options.reducedMotion ? 0 : (actor.kinematics?.leanRad ?? 0);
+        ? Math.abs(Math.sin(actor.stridePhase * Math.PI * 0.5)) * 1.45 * recordedFoot.scale
+        : Math.sin(options.elapsedSec * 2.0 + recordedFoot.x * 0.03) * 0.32 * recordedFoot.scale;
+    const crouchPx = options.reducedMotion ? 0 : (actor.kinematics?.crouchPx ?? 0) * recordedFoot.scale;
+    const baseLean = options.reducedMotion ? 0 : (actor.kinematics?.leanRad ?? 0);
 
     // Local coordinates relative to grounded foot pivot (0, 0) so lean never slides planted feet!
-    const localDrawX = -sprite.anchorX * drawScale;
-    const localDrawY = -sprite.anchorY * drawScale - strideBob + crouchPx;
-    const localHandX = localDrawX + sprite.handX * drawScale;
-    const localHandY = localDrawY + sprite.handY * drawScale;
-
-    // Transform hand socket through the subtle grounded pivot lean into exact stage pixels
-    const cosL = Math.cos(leanRad);
-    const sinL = Math.sin(leanRad);
-    const handScreenX = foot.x + localHandX * cosL - localHandY * sinL;
-    const handScreenY = foot.y + localHandX * sinL + localHandY * cosL;
+    const localDrawX0 = -sprite.anchorX * drawScale0;
+    const localDrawY0 = -sprite.anchorY * drawScale0 - strideBob + crouchPx;
+    const localHandX0 = localDrawX0 + sprite.handX * drawScale0;
+    const localHandY0 = localDrawY0 + sprite.handY * drawScale0;
 
     const isStroke = isStrokeAction(actor.action);
     let wristDelta = 0;
@@ -447,25 +449,116 @@ export class PadelMatchRenderer {
     const authoredFace = actor.equipment.overgrip === 'cream'
       && (actor.equipment.racket === 'northglass' || actor.equipment.racket === 'backyard');
     const racketSprite = authoredSmash && authoredFace && frameIdx === 1 ? racketSet.angled : racketSet.upright;
-    const racketHeightPx = stage.height * cal.crop.racketHeightRatio * foot.scale;
-    const racketScale = racketHeightPx / Math.max(1, racketSprite.height);
-    const sxLocal = racketSprite.sweetSpotOffsetX * racketScale;
-    const syLocal = racketSprite.sweetSpotOffsetY * racketScale;
+    const racketHeightPx0 = stage.height * cal.crop.racketHeightRatio * recordedFoot.scale;
+    const racketScale0 = racketHeightPx0 / Math.max(1, racketSprite.height);
+    const sxLocal0 = racketSprite.sweetSpotOffsetX * racketScale0;
+    const syLocal0 = racketSprite.sweetSpotOffsetY * racketScale0;
 
-    let racketRotation = sprite.racketAngle + wristDelta + leanRad;
+    let leanRad = baseLean;
+    let racketRotation = sprite.racketAngle + wristDelta + baseLean;
+    let foot = recordedFoot;
+    let ground = this.projectActorGround(actor, stage, framing);
+    let floorZ = actor.position.mode === 'world-3d' ? actor.position.z : Number.NaN;
+    let racketWorldZ = floorZ;
+    let reachWeight = 0;
+    let reachTarget: { screen: ProjectedPoint; bound: number; weight: number } | null = null;
+    const live = frame.source === 'native-live-match' || frame.source === 'live-practice';
+    const strike = actor.strike;
+
+    if (
+      live && isStroke && strike && actor.position.mode === 'world-3d' &&
+      frame.ball.visible && !frame.isHoldingPoint
+    ) {
+      // Shared bounded reach. The floor step and lean are solved once per stroke
+      // against the contact pose (the frame shown at the kernel impact tick) and
+      // eased in and out, so the body moves continuously through pose changes.
+      const pos = actor.position;
+      const weights = strokeReachWeights(strike.ticksToImpact, strike.madeContact);
+      if (weights.body > 0 || weights.racket > 0) {
+        const targetScreen = projectCourtToStage(strike.x, strike.y, strike.z, stage, framing);
+        const n = sequence.frames.length;
+        const contactSprite = sequence.frames[
+          Math.min(n - 1, Math.floor(Math.max(0, Math.min(0.999, sequence.contactProgress)) * n))
+        ]!;
+        const contactScale =
+          (stage.height * cal.crop.athleteHeightRatio * recordedFoot.scale * contactSprite.heightScale) /
+          Math.max(1, contactSprite.height);
+        const chx = (contactSprite.handX - contactSprite.anchorX) * contactScale;
+        const chy = (contactSprite.handY - contactSprite.anchorY) * contactScale - strideBob + crouchPx;
+        const cosB = Math.cos(baseLean);
+        const sinB = Math.sin(baseLean);
+        const overhead = actor.action === 'smash' || actor.action === 'bandeja';
+        const bounds = authoredSmash ? { ...DEFAULT_REACH_BOUNDS, wristRad: 1.22 } : DEFAULT_REACH_BOUNDS;
+        const solved = solveStrokeReach({
+          athlete: { x: pos.x, z: pos.z },
+          target: strike,
+          targetScreen,
+          projectFloor: (x, z) => projectCourtToStage(x, pos.jumpY, z, stage, framing),
+          handOffset: { x: chx * cosB - chy * sinB, y: chx * sinB + chy * cosB },
+          baseScale: recordedFoot.scale,
+          racketRotation: contactSprite.racketAngle + baseLean,
+          sweetLocal: { x: sxLocal0, y: syLocal0 },
+          overhead,
+          bounds,
+        });
+        leanRad = baseLean + solved.leanDelta * weights.body;
+        racketRotation += solved.leanDelta * weights.body;
+        const stepX = solved.stepX * weights.body;
+        const stepZ = solved.stepZ * weights.body;
+        foot = projectCourtToStage(pos.x + stepX, pos.jumpY, pos.z + stepZ, stage, framing);
+        ground = projectCourtToStage(pos.x + stepX, 0, pos.z + stepZ, stage, framing);
+        floorZ = pos.z + stepZ;
+        reachTarget = { screen: targetScreen, bound: bounds.wristRad, weight: weights.racket };
+        // The racket face meets the ball from the striker's side of it: the near
+        // team strikes from the camera side, the far team from the far side.
+        const faceZ = strike.z + (actor.team === 'near' ? 1 : -1) * RACKET_FACE_DEPTH_M;
+        racketWorldZ = floorZ + (faceZ - floorZ) * weights.racket;
+        reachWeight = weights.racket;
+      }
+    }
+
+    // Sprite geometry at the drawn feet.
+    const drawScale = drawScaleAt(foot.scale);
+    const k = foot.scale / Math.max(1e-6, recordedFoot.scale);
+    const drawW = sprite.width * drawScale;
+    const drawH = sprite.height * drawScale;
+    const localDrawX = localDrawX0 * k;
+    const localDrawY = localDrawY0 * k;
+    const localHandX = localHandX0 * k;
+    const localHandY = localHandY0 * k;
+    const cosL = Math.cos(leanRad);
+    const sinL = Math.sin(leanRad);
+    const handScreenX = foot.x + localHandX * cosL - localHandY * sinL;
+    const handScreenY = foot.y + localHandX * sinL + localHandY * cosL;
+    const racketHeightPx = racketHeightPx0 * k;
+    const racketScale = racketScale0 * k;
+    const sxLocal = sxLocal0 * k;
+    const syLocal = syLocal0 * k;
+
+    // Wrist: aim the current pose's racket at the strike target within the bound.
+    if (reachTarget && reachTarget.weight > 0) {
+      const wanted =
+        Math.atan2(reachTarget.screen.y - handScreenY, reachTarget.screen.x - handScreenX) -
+        Math.atan2(syLocal, sxLocal);
+      const diff = normalizeAngleDelta(wanted - racketRotation);
+      racketRotation += Math.max(-reachTarget.bound, Math.min(reachTarget.bound, diff)) * reachTarget.weight;
+    }
+
     const impact = frame.contact?.actorId === actor.id ? frame.contact.kernelContact : undefined;
-    const target = impact ? projectCourtToStage(impact.x, impact.y, impact.z, stage, framing) : ballScreen;
     const overheadWindow = authoredSmash && frame.source === 'live-practice';
 
-    // Rotate around the drawn hand near impact. The authored overhead pose
-    // has its own wrist range and keeps the original hand and racket length.
+    // Frames without a strike target keep the original rotation-only registration
+    // around the drawn hand near impact.
     if (
-      (frame.source === 'native-live-match' || frame.source === 'live-practice') &&
+      reachWeight === 0 &&
+      !strike &&
+      live &&
       isStroke &&
       (frame.activeActorId === actor.id || overheadWindow) &&
       frame.ball.visible &&
       !frame.isHoldingPoint
     ) {
+      const target = impact ? projectCourtToStage(impact.x, impact.y, impact.z, stage, framing) : ballScreen;
       const p = Math.max(0, Math.min(1, actor.actionProgress));
       const cp = sequence.contactProgress;
       const distFromContact = Math.abs(p - cp);
@@ -478,8 +571,6 @@ export class PadelMatchRenderer {
           const desiredAngle = Math.atan2(vy, vx) - Math.atan2(syLocal, sxLocal);
           const diff = normalizeAngleDelta(desiredAngle - racketRotation);
           const blend = Math.max(0, 1 - distFromContact / 0.22);
-          // The authored extended arm can rotate in-plane around its
-          // fixed grip. Leave radial reach errors visible.
           const bound = overheadWindow ? 1.22 : 0.46;
           const clampedAdjust = Math.max(-bound, Math.min(bound, diff));
           racketRotation += clampedAdjust * blend;
@@ -501,15 +592,171 @@ export class PadelMatchRenderer {
       poseStatus,
     });
 
+    const depth = this.floorDepthKey(actor, foot, floorZ, stage, framing);
+    const racketDepth = Number.isFinite(racketWorldZ)
+      ? projectCourtToStage(0, 0, racketWorldZ, stage, framing).depthT
+      : depth;
+
+    return {
+      actor,
+      foot,
+      ground,
+      depth,
+      racketDepth,
+      reachWeight,
+      sprite,
+      drawW,
+      drawH,
+      localDrawX,
+      localDrawY,
+      leanRad,
+      handX: handScreenX,
+      handY: handScreenY,
+      racketRotation,
+      racketSprite,
+      racketScale,
+      racketHeightPx,
+      sweetSpotX,
+      sweetSpotY,
+      isStroke,
+      racketFirst: sprite.racketBehind && (!isStroke || authoredSmash),
+    };
+  }
+
+  /** Camera-relative depth key for a floor position: larger is closer to the camera. */
+  private floorDepthKey(
+    actor: PresentationActorState,
+    foot: ProjectedPoint,
+    floorZ: number,
+    stage: StageRect,
+    framing: CourtFramingMode,
+  ): number {
+    if (actor.position.mode === 'world-3d' && Number.isFinite(floorZ)) {
+      return projectCourtToStage(0, 0, floorZ, stage, framing).depthT;
+    }
+    return foot.depthT;
+  }
+
+  private ballDepthKey(frame: MatchRenderFrame, stage: StageRect, framing: CourtFramingMode): number {
+    const pos = frame.ball.position;
+    if (pos.mode === 'world-3d') return projectCourtToStage(0, 0, pos.z, stage, framing).depthT;
+    const floor = projectNativeLogicalToStage(
+      pos.shadowX ?? pos.x,
+      pos.shadowY ?? pos.y,
+      stage,
+      framing,
+    );
+    return floor.depthT;
+  }
+
+  private netDepthKey(frame: MatchRenderFrame, stage: StageRect, framing: CourtFramingMode): number {
+    if (frame.ball.position.mode === 'native-300x330') {
+      return projectNativeLogicalToStage(150, NATIVE_COURT_SPEC.netY, stage, framing).depthT;
+    }
+    return projectCourtToStage(0, 0, 0, stage, framing).depthT;
+  }
+
+  /**
+   * Draws athletes, the ball, the net and impact effects farthest first.
+   * Each athlete is one depth item (its authored body and racket order is kept);
+   * the ball is placed against the striker's racket face while it is engaged with
+   * it, and against every other athlete's body depth otherwise.
+   */
+  private renderDepthSorted(
+    ctx: CanvasRenderingContext2D,
+    frame: MatchRenderFrame,
+    layouts: readonly AthleteLayout[],
+    ballScreen: ProjectedPoint,
+    stage: StageRect,
+    framing: CourtFramingMode,
+    options: RendererOptions,
+  ): void {
+    type Item = { key: number; order: number; draw: () => void };
+    const items: Item[] = [];
+    const netKey = this.netDepthKey(frame, stage, framing);
+    items.push({ key: netKey, order: 1, draw: () => this.renderForegroundNetOverlay(ctx, stage, framing) });
+
+    let ghostOver: AthleteLayout | null = null;
+    if (frame.ball.visible) {
+      let ballKey = this.ballDepthKey(frame, stage, framing);
+      const ballRadius = Math.max(2.6, Math.min(5.0, stage.width * 0.0102 * ballScreen.scale));
+      for (const l of layouts) {
+        if (l.reachWeight <= 0) continue;
+        const nearFace =
+          Math.hypot(ballScreen.x - l.sweetSpotX, ballScreen.y - l.sweetSpotY) < l.racketHeightPx * 0.9;
+        if (!nearFace) continue;
+        // Engaged with this racket: the face decides which of the two is in front.
+        const behindFace = ballKey < l.racketDepth;
+        if (behindFace && ballKey >= l.depth) ballKey = l.depth - DEPTH_EPSILON;
+        if (!behindFace && ballKey <= l.depth) ballKey = l.depth + DEPTH_EPSILON;
+        if (behindFace && Math.hypot(ballScreen.x - l.sweetSpotX, ballScreen.y - l.sweetSpotY) <
+          l.racketHeightPx * 0.32 + ballRadius) {
+          ghostOver = l;
+        }
+      }
+      items.push({ key: ballKey, order: 2, draw: () => this.renderBallAndTrail(ctx, frame, ballScreen, stage, framing) });
+    }
+
+    if (frame.impactBurst) {
+      const b = frame.impactBurst;
+      items.push({
+        key: projectCourtToStage(0, 0, b.z, stage, framing).depthT + DEPTH_EPSILON,
+        order: 3,
+        draw: () => this.renderImpactBurst(ctx, frame, stage, framing, options),
+      });
+    }
+
+    for (const l of layouts) {
+      items.push({
+        key: l.depth,
+        order: 0,
+        draw: () => {
+          this.drawAthleteLayout(ctx, l, options);
+          if (ghostOver === l) this.renderBallThroughFace(ctx, frame, ballScreen, stage);
+        },
+      });
+    }
+
+    items.sort((a, b) => a.key - b.key || a.order - b.order);
+    for (const item of items) item.draw();
+  }
+
+  /**
+   * A padel face is solid with holes. When the striker's face is in front of the
+   * ball at impact, keep a faint ball visible through it so contact never reads
+   * as the ball vanishing.
+   */
+  private renderBallThroughFace(
+    ctx: CanvasRenderingContext2D,
+    frame: MatchRenderFrame,
+    bp: ProjectedPoint,
+    stage: StageRect,
+  ): void {
+    const radius = Math.max(2.6, Math.min(5.0, stage.width * 0.0102 * bp.scale));
+    ctx.save();
+    ctx.globalAlpha = 0.42 * (frame.ball.opacity ?? 1);
+    ctx.fillStyle = '#e6f43c';
+    ctx.beginPath();
+    ctx.arc(bp.x, bp.y, radius * 0.86, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.restore();
+  }
+
+  private drawAthleteLayout(
+    ctx: CanvasRenderingContext2D,
+    l: AthleteLayout,
+    options: RendererOptions,
+  ): void {
+    const { actor, foot, sprite } = l;
     const drawRacket = () => {
       ctx.save();
-      ctx.translate(handScreenX, handScreenY);
-      ctx.rotate(racketRotation);
+      ctx.translate(l.handX, l.handY);
+      ctx.rotate(l.racketRotation);
 
       // Subtle restrained speed arc right at impact peak (off in reduced motion)
       if (
         !options.reducedMotion &&
-        isStroke &&
+        l.isStroke &&
         actor.actionProgress > 0.34 &&
         actor.actionProgress < 0.58
       ) {
@@ -524,17 +771,17 @@ export class PadelMatchRenderer {
               : `rgba(226, 240, 250, ${smearAlpha})`;
         ctx.lineWidth = Math.max(1.2, 2.4 * foot.scale);
         ctx.beginPath();
-        ctx.arc(0, -racketHeightPx * 0.56, racketHeightPx * 0.32, -Math.PI * 0.68, -Math.PI * 0.32);
+        ctx.arc(0, -l.racketHeightPx * 0.56, l.racketHeightPx * 0.32, -Math.PI * 0.68, -Math.PI * 0.32);
         ctx.stroke();
       }
 
       ctx.imageSmoothingEnabled = false;
       ctx.drawImage(
-        racketSprite.canvas,
-        -racketSprite.anchorX * racketScale,
-        -racketSprite.anchorY * racketScale,
-        racketSprite.width * racketScale,
-        racketSprite.height * racketScale,
+        l.racketSprite.canvas,
+        -l.racketSprite.anchorX * l.racketScale,
+        -l.racketSprite.anchorY * l.racketScale,
+        l.racketSprite.width * l.racketScale,
+        l.racketSprite.height * l.racketScale,
       );
       ctx.restore();
     };
@@ -542,9 +789,9 @@ export class PadelMatchRenderer {
     const drawBody = () => {
       ctx.save();
       ctx.translate(foot.x, foot.y);
-      if (leanRad !== 0) ctx.rotate(leanRad);
+      if (l.leanRad !== 0) ctx.rotate(l.leanRad);
       ctx.imageSmoothingEnabled = false;
-      ctx.drawImage(sprite.canvas, localDrawX, localDrawY, drawW, drawH);
+      ctx.drawImage(sprite.canvas, l.localDrawX, l.localDrawY, l.drawW, l.drawH);
       ctx.restore();
     };
 
@@ -556,13 +803,13 @@ export class PadelMatchRenderer {
       ctx.strokeStyle = 'rgba(27, 29, 36, 0.72)';
       ctx.lineWidth = Math.max(0.6, 0.75 * foot.scale);
       ctx.beginPath();
-      ctx.arc(handScreenX, handScreenY, r, 0, Math.PI * 2);
+      ctx.arc(l.handX, l.handY, r, 0, Math.PI * 2);
       ctx.fill();
       ctx.stroke();
       ctx.restore();
     };
 
-    if (sprite.racketBehind && (!isStroke || authoredSmash)) {
+    if (l.racketFirst) {
       drawRacket();
       drawBody();
     } else {

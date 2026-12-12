@@ -687,8 +687,10 @@ function buildAlexActionBank(
       contactProgress: 0.46,
       wristArcRad: 0.28,
     },
+    // Contact lands on the overhead reach (index 2 at contactProgress 0.45), as in every
+    // other identity's bandeja; the wide lunge is the follow-through, not the contact.
     bandeja: {
-      frames: [fsCompactRecover, fsOverheadReach, rearWide, fsFhWrap, fsCompactRecover],
+      frames: [fsCompactRecover, fsOverheadReach, fsOverheadReach, rearWide, fsFhWrap],
       status: 'registered',
       contactProgress: 0.45,
       wristArcRad: 0.24,
