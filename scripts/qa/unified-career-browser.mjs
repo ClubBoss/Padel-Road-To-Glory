@@ -42,7 +42,13 @@ async function persisted(page, name = wave9DB) {
 const envelope = data => JSON.parse(JSON.parse(data.rows[0].payload).payload);
 const delta = data => JSON.parse(JSON.parse(envelope(data).delta).payload);
 const localKeys = page => page.evaluate(() => Object.fromEntries(Object.entries(localStorage).sort()));
-const shot = (page, file) => OUT ? page.screenshot({ path: join(OUT, file + '.png') }) : undefined;
+const captures = {};
+const videoStart = performance.now();
+async function shot(page, file) {
+  if (!OUT) return;
+  captures[file] = Math.round(performance.now() - videoStart);
+  await page.screenshot({ path: join(OUT, file + '.png') });
+}
 
 async function layout(page, label) {
   const box = await page.evaluate(() => {
@@ -171,12 +177,13 @@ try {
   await live.locator('[data-mode=auto]').waitFor({ timeout: 2500 });
   await view.detach();
   let interrupted;
-  for (let i = 0; i < 40; i++) {
+  const hasManualAttempt = () => interrupted?.checkpoint.attempts.some(attempt => attempt.inputs.some(input => input.move));
+  for (let i = 0; i < 120; i++) {
     interrupted = envelope(await persisted(page)).interrupted;
-    if (interrupted?.checkpoint.attempts.length) break;
+    if (hasManualAttempt()) break;
     await new Promise(resolve => setTimeout(resolve, 250));
   }
-  assert(interrupted?.checkpoint.attempts.length, 'at least one completed attempt checkpointed before reload');
+  assert(hasManualAttempt(), 'manual movement committed at a completed attempt boundary before reload');
   report.manual = { speedLockObservationMs: speedLockMs, manualObservationMs: observedMs, releaseAuto: true };
 
   await page.setViewportSize({ width: 320, height: 740 });
@@ -194,7 +201,7 @@ try {
   await layout(page, 'resumed live court');
   await setSpeed(3);
   console.log('Earned gear, manual handoff and checkpoint resume passed');
-  await page.getByTestId('live-set-result').waitFor({ timeout: 125_000 });
+  await page.getByTestId('live-set-result').waitFor({ timeout: 360_000 });
   await live.getByRole('button', { name: 'Посмотреть награду' }).click({ timeout: 25_000 });
   await reward.waitFor();
   await seq(2);
@@ -241,7 +248,7 @@ try {
     liveScore: result.record.outcome.finalScore, liveCashCents: result.receipt.cashCents, liveXP: result.receipt.xp,
     liveClaim: liveSave.claims[0].state, careerSequence: liveDelta.matchSeq, ordinaryAndWave8SaveParity: true,
   };
-  if (OUT) save('journey.json', report);
+  if (OUT) save('journey.json', { ...report, captureElapsedMs: captures });
   console.log(JSON.stringify(report));
 } finally {
   await ctx.close();
