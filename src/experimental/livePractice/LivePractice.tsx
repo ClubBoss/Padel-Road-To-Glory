@@ -7,7 +7,7 @@ import { loadPadelSpritePack, type PadelSpritePack } from '../integratedMatch/sp
 import { soundFx } from '../../adapters/audio/soundFx';
 import { CourtJoystick } from './joystick';
 import { LiveMatchRecorder } from '../liveSettlement/record';
-import { loadSetup, unifiedCareerSetup } from './careerSetup';
+import { loadSetup, pointSeed, rematchSetup, unifiedCareerSetup } from './careerSetup';
 import { LiveSet } from './liveSet';
 import { LocomotionTracker, resolveAll } from './locomotion';
 import { practiceFrame, type BallGuide, type ContactEvent } from './practiceFrame';
@@ -115,8 +115,8 @@ interface PracticeHud {
 
 interface Controls {
   start: (scenario: Scenario) => void;
-  startMatch: () => void;
-  startSet: () => void;
+  startMatch: (rematch?: boolean) => void;
+  startSet: (rematch?: boolean) => void;
   togglePause: () => void;
 }
 
@@ -231,6 +231,8 @@ export function LivePractice() {
     let closure: PointClosure | null = null;
     let closureDoneAt = 0;
     let matchIndex = 0;
+    /** Rematches played since mount. 0 keeps the original seeds; a rematch must not replay the previous Auto outcomes. */
+    let rematches = 0;
     let liveSet: LiveSet | null = null;
     let recorder: LiveMatchRecorder | null = null;
     let point = new PracticePoint('reach', undefined, stylesRef.current, { alex: BUILD_PRESETS[buildRef.current] });
@@ -278,13 +280,15 @@ export function LivePractice() {
     }
 
     controls.current = {
-      startMatch() {
+      startMatch(rematch) {
+        if (rematch) rematches += 1;
         matchIndex = 0;
         begin('reach', { match: true, keepScore: false });
       },
-      startSet() {
+      startSet(rematch) {
+        if (rematch) rematches += 1;
         matchIndex = 0;
-        recorder = careerEntryRef.current && loaded.current ? new LiveMatchRecorder(loaded.current.setup) : null;
+        recorder = careerEntryRef.current && loaded.current ? new LiveMatchRecorder(rematches ? rematchSetup(loaded.current.setup, rematches) : loaded.current.setup) : null;
         liveSet = recorder?.set ?? new LiveSet(params().get('first') === 'far' ? 'far' : 'near');
         if (audit) delete audit.dataset.record;
         begin('reach', { match: false, keepScore: false, set: true });
@@ -318,8 +322,8 @@ export function LivePractice() {
         const receiver = opts.match && matchIndex % 2 === 1 ? 'far' : 'near';
         const spec = opts.set && liveSet ? liveSet.next() : undefined;
         point = recorder && opts.set ? recorder.newPoint() : spec
-          ? new PracticePoint('serve', 16 + matchIndex * 7, loaded.current?.setup.styles ?? stylesRef.current, loaded.current?.builds ?? { alex: BUILD_PRESETS[buildRef.current] }, 'near', { server: spec.server, attempt: spec.attempt, deuce: spec.deuce })
-          : new PracticePoint(feed, opts.match ? 16 + matchIndex * 7 : undefined, stylesRef.current, { alex: BUILD_PRESETS[buildRef.current] }, receiver);
+          ? new PracticePoint('serve', pointSeed(matchIndex, rematches), loaded.current?.setup.styles ?? stylesRef.current, loaded.current?.builds ?? { alex: BUILD_PRESETS[buildRef.current] }, 'near', { server: spec.server, attempt: spec.attempt, deuce: spec.deuce })
+          : new PracticePoint(feed, opts.match ? pointSeed(matchIndex, rematches) : undefined, stylesRef.current, { alex: BUILD_PRESETS[buildRef.current] }, receiver);
         tracker.reset();
         contacts = [];
         eventIndex = 0;
@@ -516,7 +520,7 @@ export function LivePractice() {
             ? translated(hud.set.winner === 'near' ? 'Set won' : 'Set lost', hud.set.winner === 'near' ? 'Сет выигран' : 'Сет проигран') + ' · ' + score
             : hud.set.winner === 'near' ? t.setWon(hud.near, hud.far) : t.setLost(hud.near, hud.far)}</strong>}
           {hud.matchWinner && <strong>{hud.matchWinner === 'near' ? t.matchWon(hud.near, hud.far) : t.matchLost(hud.near, hud.far)}</strong>}
-          {(mode === 'scenario' || hud.matchWinner || hud.set?.winner) && <button type="button" onClick={() => mode === 'set' ? controls.current?.startSet() : mode === 'match' ? controls.current?.startMatch() : controls.current?.start(hud.scenario)}><RotateCcw size={16} aria-hidden="true" />{mode === 'set' ? t.newSet : mode === 'match' ? t.newMatch : t.playAgain}</button>}
+          {(mode === 'scenario' || hud.matchWinner || hud.set?.winner) && <button type="button" onClick={() => mode === 'set' ? controls.current?.startSet(true) : mode === 'match' ? controls.current?.startMatch(true) : controls.current?.start(hud.scenario)}><RotateCcw size={16} aria-hidden="true" />{mode === 'set' ? t.newSet : mode === 'match' ? t.newMatch : t.playAgain}</button>}
         </div>}
         {hud.phase === 'error' && <p className="live-practice-help">{careerEntry && !exhibitionSetup ? translated('Open the exhibition from Play after loading your career.', 'Откройте показательный сет в разделе «Играть» после загрузки карьеры.') : t.error}</p>}
       </div>
