@@ -59,6 +59,13 @@ export interface StrokeReachInput {
   /** True for overhead families, which may step under the ball. */
   readonly overhead: boolean;
   readonly bounds: StrokeReachBounds;
+  /**
+   * The solution used for this stroke on the previous frame. Near-equal reach
+   * solutions on either side of the body otherwise swap from frame to frame as
+   * the athlete and the forecast move, which reads as the feet jumping. Staying
+   * close to the previous solution is preferred unless another one is clearly better.
+   */
+  readonly prior?: { readonly stepX: number; readonly stepZ: number; readonly leanDelta: number };
 }
 
 export interface StrokeReachSolution {
@@ -82,6 +89,10 @@ export const DEFAULT_REACH_BOUNDS: StrokeReachBounds = {
 const STEP_PREFERENCE_PX_PER_M = 4;
 /** Screen pixels of reach a full radian of lean must buy before it is preferred to standing upright. */
 const LEAN_PREFERENCE_PX_PER_RAD = 6;
+/** Screen pixels a new solution must gain per metre it moves away from the previous frame's step. */
+const PRIOR_STICK_PX_PER_M = 4;
+/** Screen pixels a new solution must gain per radian it moves away from the previous frame's lean. */
+const PRIOR_STICK_PX_PER_RAD = 3;
 
 const clamp = (v: number, lo: number, hi: number) => Math.max(lo, Math.min(hi, v));
 
@@ -128,6 +139,8 @@ export function solveStrokeReach(input: StrokeReachInput): StrokeReachSolution {
   };
   // Candidate floor steps: a fixed polar grid inside the step disc, filtered by the limits.
   const candidates: Array<[number, number]> = [[0, 0]];
+  const prior = input.prior;
+  if (prior && allowed(prior.stepX, prior.stepZ)) candidates.push([prior.stepX, prior.stepZ]);
   for (let r = 1; r <= 5; r += 1) {
     for (let i = 0; i < 24; i += 1) {
       const a = (i / 24) * Math.PI * 2;
@@ -154,10 +167,15 @@ export function solveStrokeReach(input: StrokeReachInput): StrokeReachSolution {
   const cost = (sx: number, sz: number, a: number) =>
     evaluate(sx, sz, a).residual +
     Math.hypot(sx, sz) * STEP_PREFERENCE_PX_PER_M +
-    Math.abs(a) * LEAN_PREFERENCE_PX_PER_RAD;
+    Math.abs(a) * LEAN_PREFERENCE_PX_PER_RAD +
+    (prior
+      ? Math.hypot(sx - prior.stepX, sz - prior.stepZ) * PRIOR_STICK_PX_PER_M +
+        Math.abs(a - prior.leanDelta) * PRIOR_STICK_PX_PER_RAD
+      : 0);
 
   const leans: number[] = [];
   for (let i = -4; i <= 4; i += 1) leans.push((bounds.leanRad * i) / 4);
+  if (prior) leans.push(clamp(prior.leanDelta, -bounds.leanRad, bounds.leanRad));
   let best = cost(0, 0, 0);
   for (const [sx, sz] of candidates) {
     for (const a of leans) {
