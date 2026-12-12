@@ -14,7 +14,7 @@ export class CourtJoystick {
 
   constructor(private readonly court: HTMLElement, private readonly stick: HTMLElement, private readonly enabled: () => boolean,
     private readonly zone: (fractionX: number) => boolean = () => true,
-    private readonly racket = false) {
+    private readonly racket = false, private readonly preparation = false) {
     const options = { signal: this.listeners.signal };
     court.addEventListener('pointerdown', this.down, options);
     court.addEventListener('pointermove', this.move, options);
@@ -60,8 +60,8 @@ export class CourtJoystick {
     this.release();
     // Only a normal pointer-up commits a shot. Lost capture and cancellation never do.
     if (this.racket && event.type === 'pointerup') {
-      if (!pointer.dragged) this.pendingSwing = null;
-      else if (direction && Math.hypot(direction.x, direction.z) > 0) this.pendingSwing = direction;
+      if (!pointer.dragged && (!this.preparation || event.timeStamp - pointer.began < 150)) this.pendingSwing = null;
+      else if (!this.preparation && direction && Math.hypot(direction.x, direction.z) > 0) this.pendingSwing = direction;
     }
   };
 

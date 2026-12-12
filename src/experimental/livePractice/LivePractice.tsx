@@ -15,7 +15,7 @@ import { canDiscoverLob, discoverLob, readLobLearning, learnedAim, learnedRacket
 import { LiveSet } from './liveSet';
 import { LocomotionTracker, resolveAll } from './locomotion';
 import { practiceFrame, type BallGuide, type ContactEvent } from './practiceFrame';
-import { HOLDOUT_SCENARIOS, type ActorId, PointClosure, PracticePoint, replayPoint, RACKET_V1, RACKET_HELD_V1, SCENARIOS, STEP, STYLES, BUILD_PRESETS, type Authority, type Scenario, type ScenarioId, type Style, type Styles } from './simulation';
+import { HOLDOUT_SCENARIOS, type ActorId, PointClosure, PracticePoint, replayPoint, RACKET_V1, RACKET_HELD_V1, RACKET_PREP_B, RACKET_PREP_C, isPreparation, SCENARIOS, STEP, STYLES, BUILD_PRESETS, type Authority, type Scenario, type ScenarioId, type Style, type Styles } from './simulation';
 import type { Finish, PointResult } from './ball';
 import { baselineTone, courtImpact, FootstepTracker, racketHaptic } from './sportingFeedback';
 import './livePractice.css';
@@ -220,7 +220,7 @@ export function LivePractice({ disposable }: { disposable?: DisposableLiveSet } 
   const lobMode: LobLearningMode = params().get('lob') === 'unlock' ? 'unlock' : 'guided';
   const [lobLearned, setLobLearned] = useState(() => physicalCandidate && readLobLearning(localStorage));
   const lobLearnedRef = useRef(lobLearned);
-  const racketVersion = physicalCandidate ? (params().get('racket') === 'release' ? RACKET_V1 : RACKET_HELD_V1) : undefined;
+  const racketVersion = physicalCandidate ? (params().get('prep') === 'b' ? RACKET_PREP_B : params().get('prep') === 'c' ? RACKET_PREP_C : params().get('racket') === 'release' ? RACKET_V1 : RACKET_HELD_V1) : undefined;
   const careerEntryRef = useRef(careerEntry);
   const [exhibition] = useState(() => {
     if (!loadedSetup?.equipment) return undefined;
@@ -301,7 +301,7 @@ export function LivePractice({ disposable }: { disposable?: DisposableLiveSet } 
     const active = () => display.phase === 'ready' || display.phase === 'live';
     // Independent pointer ownership: left of the split steers Alex, right of it aims his next shot.
     const joystick = new CourtJoystick(court, stick.current!, active, x => x < AIM_ZONE_START);
-    const aimer = new CourtJoystick(court, aimStick.current!, active, x => x >= AIM_ZONE_START, physicalCandidate);
+    const aimer = new CourtJoystick(court, aimStick.current!, active, x => x >= AIM_ZONE_START, physicalCandidate, isPreparation(racketVersion));
     const observer = new ResizeObserver(resize);
     observer.observe(court);
     resize();
@@ -358,7 +358,8 @@ export function LivePractice({ disposable }: { disposable?: DisposableLiveSet } 
         joystick.release();
         aimer.release();
         closure = null;
-        const feed: ScenarioId = opts.match ? MATCH_ORDER[matchIndex % MATCH_ORDER.length] : scenario;
+        const drill = physicalCandidate && scenario === 'reach' ? params().get('drill') : null;
+        const feed: ScenarioId = opts.match ? MATCH_ORDER[matchIndex % MATCH_ORDER.length] : drill === 'attack' ? 'prep_attack' : drill === 'volley' ? 'prep_volley' : drill === 'high' ? 'high' : scenario;
         const receiver = opts.match && matchIndex % 2 === 1 ? 'far' : 'near';
         const spec = opts.set && liveSet ? liveSet.next() : undefined;
         point = recorder && opts.set ? recorder.newPoint() : spec
@@ -393,7 +394,7 @@ export function LivePractice({ disposable }: { disposable?: DisposableLiveSet } 
           const aimSample = aimer.sample();
           const direction = aimSample && { x: aimSample.x, y: aimSample.z };
           point.step(joystick.sample(),
-            physicalCandidate ? learnedAim(direction, lobMode, lobLearnedRef.current) : direction,
+            physicalCandidate ? learnedAim(direction, lobMode, lobLearnedRef.current, isPreparation(racketVersion)) : direction,
             physicalCandidate ? learnedRacket(aimer.sampleRacket(), lobMode, lobLearnedRef.current) : undefined);
           if (audio && !point.ready && !point.result) {
             const footstep = feet.step(point.athletes[0]!);
@@ -593,7 +594,7 @@ export function LivePractice({ disposable }: { disposable?: DisposableLiveSet } 
         {hud.phase === 'loading' && <span className="live-practice-float" role="status">{t.loading}</span>}
         {hud.set && !hud.set.winner && (hud.phase === 'ready' || hud.phase === 'live') && <span className="live-practice-serve" role="status">{t.serves(exhibition?.names[hud.set.server] ?? t.names[hud.set.server], hud.set.attempt)}{loaded.current ? ` · ${loaded.current.setup.rivalName}` : ''}</span>}
         {hud.phase === 'ready' && <span className="live-practice-float live-practice-hint">{t.youMove}</span>}
-        {hud.phase === 'ready' && <span className="live-practice-aim-hint" aria-hidden="true">{physicalCandidate ? (racketVersion === RACKET_HELD_V1 ? translated('Right: tap to swing · hold aim for contact', 'Справа: взмах · удерживать прицел для удара') : translated('Right: tap to swing · drag and release to aim', 'Справа: нажать для взмаха · направить и отпустить')) : t.aimHint}</span>}
+        {hud.phase === 'ready' && <span className="live-practice-aim-hint" aria-hidden="true">{physicalCandidate ? (isPreparation(racketVersion) ? translated('Right: tap or hold · up direct · down lob', 'Справа: взмах или удержание · вверх удар · вниз свеча') : racketVersion === RACKET_HELD_V1 ? translated('Right: tap to swing · hold aim for contact', 'Справа: взмах · удерживать прицел для удара') : translated('Right: tap to swing · drag and release to aim', 'Справа: нажать для взмаха · направить и отпустить')) : t.aimHint}</span>}
         {hud.phase === 'paused' && !menuOpen && <button type="button" className="live-practice-float live-practice-float-button"
           onClick={() => controls.current?.togglePause()}><Play size={15} aria-hidden="true" />{t.resume}</button>}
         {hud.phase === 'error' && <button type="button" className="live-practice-float live-practice-float-button"
@@ -627,7 +628,7 @@ export function LivePractice({ disposable }: { disposable?: DisposableLiveSet } 
             </button>
           ))}
         </div>
-        <p className="live-practice-goal">{t.scenarios[hud.scenario][1]}</p>
+        <p className="live-practice-goal">{physicalCandidate && hud.scenario === 'reach' && params().get('drill') === 'attack' ? translated('Weak lob: position, prepare, attack.', 'Слабая свеча: позиция, подготовка, атака.') : physicalCandidate && hud.scenario === 'reach' && params().get('drill') === 'volley' ? translated('React with a compact volley.', 'Ответьте коротким ударом с лёта.') : t.scenarios[hud.scenario][1]}</p>
         <p className="live-practice-help">{physicalCandidate ? translated('Left: move. Right: tap for a swing, drag to aim. Without right input strokes stay automatic.', 'Слева: движение. Справа: взмах или прицел. Без правого стика удары автоматические.') : t.controls}</p>
         {physicalCandidate && loadedSetup && <fieldset>
           <legend>{translated('Lob discovery', 'Освоение свечи')}</legend>

@@ -120,7 +120,8 @@ export function practiceFrame(point: PracticePoint, pointIndex: number, pack: Pa
       // The kernel logs serve as a forehand stroke plus a separate serve event.
       // Select the underhand animation from the actual scheduled serving actor.
       const serving = point.serve?.server === actor.id && actor.stroke && (!serve || serve.tick === actor.stroke.impact);
-      const action = serving ? 'serve' : motion.action;
+      const preparing = !actor.stroke && !point.ready && (actor.preparation ?? 0) > 0.18 && !motion.moving && actor.preparationAction;
+      const action = serving ? 'serve' : preparing || motion.action;
       let actionProgress = 0;
       if (actor.stroke) {
         const { start, impact, end } = actor.stroke;
@@ -129,6 +130,9 @@ export function practiceFrame(point: PracticePoint, pointIndex: number, pack: Pa
         actionProgress = point.tick <= impact
           ? cp * Math.max(0, point.tick - start) / Math.max(1, impact - start)
           : cp + (1 - cp) * (point.tick - impact) / Math.max(1, end - impact);
+      } else if (preparing) {
+        const { bank } = resolveIdentityActionBank(pack, appearance.identity, actor.team, equipment.jersey, equipment.wristband);
+        actionProgress = bank[action].contactProgress * 0.75 * (actor.preparation ?? 0);
       }
       return {
         id: actor.id, identity: appearance.identity, identitySupported: appearance.supported, isHero: hero, displayName,

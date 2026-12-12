@@ -15,8 +15,8 @@ export function discoverLob(storage: Pick<Storage, 'setItem'>, permanent: Readon
 /** A free, early experiment in intentional technique discovery. Incidental/automatic lobs are unchanged.
  * The decision is gated before the deterministic kernel sees it; replay records the resulting intent.
  */
-export function learnedAim(aim: Aim | null, mode: LobLearningMode, learned: boolean): Aim | null {
-  return aim && mode === 'unlock' && !learned && aim.y >= 0.45 ? { ...aim, y: 0 } : aim;
+export function learnedAim(aim: Aim | null, mode: LobLearningMode, learned: boolean, hemisphere = false): Aim | null {
+  return aim && mode === 'unlock' && !learned && aim.y >= (hemisphere ? 1 / 256 : 0.45) ? { ...aim, y: hemisphere ? -aim.y : 0 } : aim;
 }
 export function learnedRacket(input: RacketInput, mode: LobLearningMode, learned: boolean): RacketInput {
   return { held: input.held, ...(input.swing === undefined ? {} : { swing: learnedAim(input.swing, mode, learned) }) };
