@@ -2,10 +2,10 @@
 // Steps: entry route -> home -> Play -> match ready -> Result -> save written -> reload keeps the whole save
 //        (only the named idle-income clock fields may change: CLOCK_FIELDS, default clockMs,incomeRemainder)
 //        -> language switch keeps every other URL parameter and the save -> no page errors.
-// A skipped step is NOT a pass: the run fails unless the step id is listed in ALLOW_SKIP.
+// Missing or skipped steps fail the smoke.
 // Env: SMOKE_URL (server already running) or DIST (served here); ENTRY (default "/"); EXPECT (params the entry must land on,
 //      default "sportfirst=bplus-sport-hybrid-art&premium=1"); SAVE_KEY; BROWSER (chromium|firefox|webkit); OUT (json report path);
-//      ALLOW_SKIP (comma list); PADEL_BROWSER_ROOT (isolated Playwright install).
+//      PADEL_BROWSER_ROOT (isolated Playwright install).
 import { createRequire } from 'node:module';
 import http from 'node:http';
 import { createReadStream, existsSync, statSync, writeFileSync } from 'node:fs';
@@ -16,7 +16,6 @@ const pw = require('playwright');
 const ENTRY = process.env.ENTRY ?? '/';
 const EXPECT = new URLSearchParams(process.env.EXPECT ?? 'sportfirst=bplus-sport-hybrid-art&premium=1');
 const KEY = process.env.SAVE_KEY ?? 'padel_road_to_glory_experiment_bplus_hybrid_art_v1';
-const ALLOW_SKIP = new Set((process.env.ALLOW_SKIP ?? '').split(',').filter(Boolean));
 const t0 = Date.now();
 
 let server, base = process.env.SMOKE_URL;
@@ -89,6 +88,13 @@ const CLOCK_FIELDS = new Set((process.env.CLOCK_FIELDS ?? 'clockMs,incomeRemaind
 const saveDiff = (x, y) => { const a = JSON.parse(JSON.parse(x).payload), b = JSON.parse(JSON.parse(y).payload);
   return [...new Set([...Object.keys(a), ...Object.keys(b)])].filter(k => !CLOCK_FIELDS.has(k) && JSON.stringify(a[k]) !== JSON.stringify(b[k])); };
 const needResult = fn => async () => (afterResult ? fn() : { skip: true, reason: 'no saved result to compare' });
+await step('earned-result-and-development', needResult(async () => {
+  const state = JSON.parse(JSON.parse(afterResult).payload);
+  if (!(state.last?.match?.winner && state.xp > 0)) throw new Error('first rewarded match did not yield a saved outcome and XP');
+  await page.getByTestId('slice-develop').click();
+  await page.getByTestId('athlete-overview').waitFor({ timeout: 5000 });
+  return { winner: state.last.match.winner, xp: state.xp };
+}));
 await step('reload-keeps-save', needResult(async () => {
   await page.reload({ waitUntil: 'load' }); await page.waitForTimeout(800);
   const changed = saveDiff(afterResult, await raw());
@@ -111,8 +117,8 @@ await step('language-switch-keeps-mode-and-save', needResult(async () => {
 await step('no-page-errors', async () => { if (errors.length) throw new Error(errors.slice(0, 3).join(' | ')); });
 
 await browser.close(); server?.close();
-const failed = steps.filter(s => s.status === 'fail' || (s.status === 'skip' && !ALLOW_SKIP.has(s.id)));
-const report = { suite: 'fast', browser: process.env.BROWSER ?? 'chromium', entry: ENTRY, ok: failed.length === 0, ms: Date.now() - t0, steps };
+const failed = steps.filter(s => s.status !== 'pass');
+const report = { sha: process.env.CANDIDATE_SHA ?? process.env.GITHUB_SHA, suite: 'fast', browser: process.env.BROWSER ?? 'chromium', entry: ENTRY, ok: failed.length === 0, ms: Date.now() - t0, steps };
 if (process.env.OUT) writeFileSync(process.env.OUT, JSON.stringify(report, null, 1));
 for (const s of steps) console.log(`${s.status.toUpperCase().padEnd(4)} ${s.id}${s.error ? ' : ' + s.error : s.reason ? ' : ' + s.reason : ''}`);
 console.log(report.ok ? `FAST PASS in ${report.ms} ms` : `FAST FAIL (${failed.map(s => s.id).join(', ')}) in ${report.ms} ms`);

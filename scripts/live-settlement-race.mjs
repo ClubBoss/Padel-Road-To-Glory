@@ -145,5 +145,6 @@ if (ONLY !== 'authority') {
   report.push({ replayCostMs: { n: costs.length, median: costs[costs.length >> 1], p95: costs[Math.floor(costs.length * 0.95)], max: costs.at(-1) } });
 }
 await browser.close(); server.close();
-console.log(JSON.stringify(report, null, 1));
+const evidence = process.env.CANDIDATE_SHA ? { sha: process.env.CANDIDATE_SHA, browser: browserName, report } : report;
+console.log(JSON.stringify(evidence, null, 1));
 if (failed) { console.error('RACE PROOF FAILED'); process.exit(1); }

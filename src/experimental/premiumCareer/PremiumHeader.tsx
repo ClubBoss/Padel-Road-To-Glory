@@ -14,7 +14,7 @@ export function PremiumHeader({ name, cash, xp, pp, muted, onToggleSound, onShop
       <li className="pc-chip pc-chip-xp"><span aria-hidden="true" className="pc-spark" /><span className="sr-only">{t('XP', 'Опыт')}</span><strong>{xp}</strong><small aria-hidden="true">XP</small></li>
       {pp !== undefined && <li className="pc-chip pc-chip-pp"><small>PP</small><strong data-testid="archive-pp">{pp}</strong></li>}
     </ul>
-    <button type="button" className="pc-icon-btn" aria-pressed={muted} aria-label={t(muted ? 'Game sound muted' : 'Mute game sound', 'Звук игры выключен')} onClick={onToggleSound}>
+    <button type="button" className="pc-icon-btn" aria-pressed={muted} aria-label={t(muted ? 'Game sound muted' : 'Mute game sound', muted ? 'Звук игры выключен' : 'Выключить звук игры')} onClick={onToggleSound}>
       {muted ? <VolumeX size={18} aria-hidden="true" /> : <Volume2 size={18} aria-hidden="true" />}
     </button>
     <button type="button" className="pc-icon-btn" data-testid="slice-shop" aria-label={t('Shop', 'Магазин')} onClick={onShop}><Store size={18} aria-hidden="true" /></button>
