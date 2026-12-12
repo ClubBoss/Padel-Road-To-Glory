@@ -78,3 +78,20 @@ Matched effect (discovery seeds 1-60 / holdout 5001-5060, 60 sets each, `docs/ga
 - Builds vs a balanced opponent, discovery/holdout: Power 50%/43%, Agility 58%/53%, Control 60%/72%. Control is again the strongest build and was not weakened. No claim that builds are balanced.
 - Objective reader on 80 sets: in won sets glass met 40/41, overhead (3 smash winners) 41/41, precision (4 points with at most 2 unforced errors) 23/41; smashes are now common (7 per won set) and unforced errors are about 2.9 per won set. Overhead and glass thresholds are therefore easy; precision discriminates.
 Limits: the median rally of 7 may now be short; `direct_wall` is still about two thirds of endings; initiative constants were chosen from a four-point probe, not fitted; real-device feel unverified.
+
+## Bounded alternative compared: depth-aware aim (rejected, kept behind a flag)
+Direct-wall endings were 66% of points, all rear wall, and 80% of them came from `smash` (a deep corner target plus the pace scatter pushes the ball past the back glass line). Alternative: Auto also keeps its depth aim inside the back glass by a fraction of its expected depth scatter (`KERNEL.depthAwareAim`, `DEPTH_RISK` 0.35, evaluated with `DEPTH_AWARE=1 bun scripts/set-benchmark.ts`, `docs/game-feel/set-benchmark-depth-aware-alternative.txt`).
+
+| Depth risk fraction | Direct-wall endings | Rally median / p90 | Session median | Net Pressure vs Balanced (disc/holdout) |
+| --- | --- | --- | --- | --- |
+| off (shipped) | 66% | 7 / 25 | 8.7 min | 55% / 67% |
+| 0.30 | 50% | 9 / 33 | 10 min | not run |
+| 0.35 | 41% | 12 / 38 | 12.5 min | 93% / 90% |
+| 0.40 | 30% | 14 / 45 | 12.7 min | not run |
+| 0.50 | 1% | 19 / 55 | 17 min | not run |
+Wall endings turn into unreached winners and rallies lengthen, and above all Net Pressure's smashes become reliable, so it beats Balanced and Patient Defense in 88-93% of sets. That undoes the initiative work and goes against "do not force longer rallies", so the flag stays **off** and the checkpoint behaviour is unchanged. Real fix candidates for rear-wall smashes are selection, not scatter: choose shorter or glass-first smash targets by pace, and add a defender counter (volley position, lob over a smasher) so a reliable smash does not decide matchups.
+
+## Manual agency (shipped kernel, point-level, holdout, `docs/game-feel/agency-benchmark-holdout.txt`)
+Auto wins 46% of points. Scripted manual policies (not human skill evidence): finesse to the open side 59% (+13), pressure to the open side 46% (equal), take the net when rivals are pushed back 45%, shadow the ball from behind 31%, walk away 25%, aiming at the line 32%, aiming into the nearer rival 42%.
+So good decisions can beat Auto, poor ones clearly lose, and Auto was not handicapped nor given manual bonuses.
+Open: finesse (soft placement) is the strongest manual option and may be too safe relative to pressure; Power and Agility Auto builds sit slightly below neutral in this fixture (43%, 48%).

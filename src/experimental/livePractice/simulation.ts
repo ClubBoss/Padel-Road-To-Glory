@@ -32,6 +32,8 @@ export const KERNEL = {
   paceError: true,
   /** Initiative: a deep lob or a fast attack takes it; the team holding it advances to the net, the other retreats, and retreating from a ball played over the head costs a turn (Agility shortens it). */
   initiative: true,
+  /** Auto also keeps its depth aim inside the back glass by its expected depth scatter. Off by default: it cuts rear-wall endings but hands Net Pressure the game (see docs). */
+  depthAwareAim: false,
 };
 export type Scenario = typeof SCENARIOS[number];
 /** Start states that are never shown in the UI: used only to check that tuning on the visible scenarios generalizes. */
@@ -164,6 +166,9 @@ const PACE_FREE = 18;
 const PACE_CAP_SMASH = 34;
 const PACE_CAP_BANDEJA = 22;
 const NET_MARGIN = 0.22;
+/** Extra metres Auto keeps between its depth aim and the back glass beyond its expected depth scatter. */
+const DEPTH_SAFETY = 0.0;
+const DEPTH_RISK = 0.35;
 /** Initiative: metres the holder advances, the other side retreats, ball speed (m/s) that takes it, and the turn cost of retreating. */
 const INITIATIVE_ADVANCE = 2.0;
 const INITIATIVE_RETREAT = 1.6;
@@ -716,7 +721,9 @@ export class PracticePoint {
     if (!intent && KERNEL.riskAwareAim) {
       // Auto knows its pace costs accuracy: keep the aim inside the glass by the scatter this shot will really have.
       const xMax = Math.max(1.5, 4.93 - spread * paceFactor / 2 - profile.safety);
-      target = { x: clamp(target.x, -xMax, xMax), z: target.z };
+      // The same for depth: a ball that lands past the back glass line (or bounces too close to it) is a rear-wall error, so aim in by the expected depth scatter.
+      const zMax = KERNEL.depthAwareAim ? Math.max(4.5, 9.85 - depthSpread * paceFactor * DEPTH_RISK - DEPTH_SAFETY) : Infinity;
+      target = { x: clamp(target.x, -xMax, xMax), z: depth * Math.min(Math.abs(target.z), zMax) };
     }
     const targetX = target.x + (this.random() - 0.5) * spread * paceFactor;
     const targetZ = target.z + depth * (this.random() - 0.5) * depthSpread * paceFactor;

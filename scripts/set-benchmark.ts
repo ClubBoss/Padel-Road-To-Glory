@@ -1,8 +1,10 @@
 // Live set benchmark: full short sets (serve, faults, rotation, tie-break) with deterministic auto play.
 //   SETS=100 FROM=1 bun scripts/set-benchmark.ts [near=balanced far=balanced] [build=balanced]
 import { LiveSet } from '../src/experimental/livePractice/liveSet';
-import { BUILD_PRESETS, PracticePoint, STYLES, type Builds, type Style } from '../src/experimental/livePractice/simulation';
+import { BUILD_PRESETS, KERNEL, PracticePoint, STYLES, type Builds, type Style } from '../src/experimental/livePractice/simulation';
 
+// DEPTH_AWARE=1 evaluates the rejected alternative (Auto keeps its depth aim inside the back glass).
+if (process.env.DEPTH_AWARE === '1') KERNEL.depthAwareAim = true;
 const SETS = Number(process.env.SETS ?? 100);
 const FROM = Number(process.env.FROM ?? 1);
 const LIMIT = Number(process.env.LIMIT ?? 60 * 90);
