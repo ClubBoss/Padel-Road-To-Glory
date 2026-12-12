@@ -55,3 +55,19 @@ export function unifiedCareerSetup(query: URLSearchParams): LoadedSetup | null {
     return null;
   }
 }
+
+/**
+ * Seed of the n-th kernel point of an unsettled practice set or match. Run 0 keeps the historical `16 + 7n` sequence;
+ * each rematch moves to a disjoint sequence, so Auto does not replay the previous set point for point.
+ */
+export function pointSeed(pointIndex: number, rematch = 0): number {
+  return 16 + pointIndex * 7 + rematch * 100003;
+}
+
+/**
+ * Exhibition rematch of a career setup: a new slot, so recorder-owned seeds differ, while the record still verifies by
+ * replay. A rematch slot is never the career's pending slot, so it cannot be settled as that match.
+ */
+export function rematchSetup<T extends { readonly seed: string }>(setup: T, rematch: number): T {
+  return rematch > 0 ? { ...setup, seed: setup.seed + ':rematch:' + rematch } : setup;
+}
