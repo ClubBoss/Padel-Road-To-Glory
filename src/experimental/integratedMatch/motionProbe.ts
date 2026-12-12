@@ -31,6 +31,8 @@ export interface MotionProbeOptions {
   /** kit:attempt:actor:fromTick:toTick — prints a per-tick trace for one actor. */
   readonly trace?: string;
   readonly log?: (line: string) => void;
+  /** Include every contact's residual vector, ball height and sprite. */
+  readonly details?: boolean;
 }
 
 /** Test and QA support only: never imported by the app. */
@@ -123,6 +125,7 @@ const footJumps: number[] = [];
 const footEvents: FootEvent[] = [];
 const gripPoseJumps: number[] = [];
 const residualsByGroup = new Map<string, number[]>();
+const contactDetails: Array<Record<string, unknown>> = [];
 const occlusion = { nearContactFrames: 0, ballBehindBody: 0, ballInFront: 0, ghostFrames: 0, ballBehindButDrawnFront: 0, ballFrontButDrawnBehind: 0 };
 let strokes = 0;
 let frames = 0;
@@ -183,6 +186,8 @@ for (const kit of kits) {
           const res = Math.hypot(l.sweetSpotX - ballScreen.x, l.sweetSpotY - ballScreen.y);
           const group = `${a.action}:${a.team}`;
           residualsByGroup.set(group, [...(residualsByGroup.get(group) ?? []), res]);
+          if (opts.details) contactDetails.push({ group, res: round(res), dx: round(ballScreen.x - l.sweetSpotX), dy: round(ballScreen.y - l.sweetSpotY),
+            ballH: round(point.ball.y * 100) / 100, sprite: (l as unknown as { sprite: string }).sprite, w: round(l.reachWeight * 100) / 100 });
         }
         // Occlusion near contact (striker within 2 ticks of impact and ball near the racket).
         if (s && Math.abs(s.ticksToImpact) <= 2 && ballIndex >= 0 &&
@@ -216,5 +221,5 @@ const summary = {
   occlusion,
   worstFootJumps: worst,
 };
-return summary;
+return opts.details ? { ...summary, contactDetails } : summary;
 }

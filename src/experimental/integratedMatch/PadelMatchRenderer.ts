@@ -18,6 +18,7 @@ import type {
 import {
   resolveIdentityActionBank,
   resolveRacketSet,
+  type ActionSequence,
   type PadelSpritePack,
   type ProcessedSprite,
 } from './spriteAtlas';
@@ -68,6 +69,25 @@ interface ReachMemory {
   readonly drawnX: number;
   readonly drawnZ: number;
   readonly drawnLean: number;
+}
+
+/** Forecast contact below this height (metres) uses the athlete's low-contact pose when one exists. */
+const LOW_CONTACT_HEIGHT_M = 0.85;
+/** Strokes that may borrow the low pose: forehand-side swings played below the waist. */
+const LOW_CONTACT_ACTIONS: ReadonlySet<string> = new Set(['forehand', 'lob', 'glass_recover_fh']);
+/** The low pose must hold the racket head at least this much lower (body heights) to replace the contact pose. */
+const LOW_CONTACT_MIN_GAIN = 0.12;
+
+/**
+ * Racket head position of a sprite relative to its foot anchor, in body heights
+ * (up and toward the forehand side positive). Presentation geometry only.
+ */
+function racketHeadInBodies(sprite: ProcessedSprite): { up: number; side: number } {
+  const len = -sprite.sweetSpotOffsetY;
+  const x = sprite.handX - sprite.anchorX + len * Math.sin(sprite.racketAngle);
+  const y = sprite.handY - sprite.anchorY - len * Math.cos(sprite.racketAngle);
+  const h = Math.max(1, sprite.anchorY);
+  return { up: -y / h, side: x / h };
 }
 
 function towards(from: number, to: number, maxDelta: number): number {
@@ -135,6 +155,9 @@ export class PadelMatchRenderer {
   public lastContactTelemetry: RenderedContactTelemetry | null = null;
   private readonly actorMetricsMap = new Map<string, ActorRenderMetrics>();
   private readonly reachMemory = new Map<string, ReachMemory>();
+  /** Low-contact choice per athlete, decided once per stroke so the pose never flickers. */
+  private readonly lowContactMemory = new Map<string, { readonly key: string; readonly low: boolean }>();
+  private readonly lowContactSequences = new WeakMap<ActionSequence, ActionSequence | null>();
 
   public getActorSweetSpot(
     actorId: string,
@@ -387,6 +410,63 @@ export class PadelMatchRenderer {
     }
   }
 
+  /**
+   * Low balls on the forehand side: show the athlete's own lowest forehand-side
+   * stroke frame (existing art, same identity and kit) at contact instead of the
+   * waist-high contact pose. Decided once per stroke from the kernel forecast.
+   */
+  private withLowContact(
+    bank: Readonly<Record<string, ActionSequence>>,
+    actor: PresentationActorState,
+    frame: MatchRenderFrame,
+  ): ActionSequence {
+    const base = bank[actor.action] ?? bank.ready!;
+    const live = frame.source === 'native-live-match' || frame.source === 'live-practice';
+    if (!live || !LOW_CONTACT_ACTIONS.has(actor.action) || !actor.strike) {
+      if (!actor.strike) this.lowContactMemory.delete(actor.id);
+      return base;
+    }
+    const key = `${frame.pointIndex}:${actor.action}`;
+    let memo = this.lowContactMemory.get(actor.id);
+    if (!memo || memo.key !== key) {
+      memo = { key, low: actor.strike.y < LOW_CONTACT_HEIGHT_M };
+      this.lowContactMemory.set(actor.id, memo);
+    }
+    if (!memo.low) return base;
+    let low = this.lowContactSequences.get(base);
+    if (low === undefined) {
+      low = this.buildLowContactSequence(bank, base);
+      this.lowContactSequences.set(base, low);
+    }
+    return low ?? base;
+  }
+
+  private buildLowContactSequence(
+    bank: Readonly<Record<string, ActionSequence>>,
+    base: ActionSequence,
+  ): ActionSequence | null {
+    const n = base.frames.length;
+    if (n < 3) return null;
+    const ci = Math.min(n - 1, Math.floor(Math.max(0, Math.min(0.999, base.contactProgress)) * n));
+    const contact = racketHeadInBodies(base.frames[ci]!);
+    let best: ProcessedSprite | null = null;
+    let bestUp = contact.up - LOW_CONTACT_MIN_GAIN;
+    for (const action of LOW_CONTACT_ACTIONS) {
+      for (const candidate of bank[action]?.frames ?? []) {
+        const head = racketHeadInBodies(candidate);
+        // Forehand side of the body, below the waist, but not a resting racket.
+        if (Math.sign(head.side) !== Math.sign(contact.side) || Math.abs(head.side) < 0.3) continue;
+        if (head.up < 0.25 || head.up >= bestUp) continue;
+        best = candidate;
+        bestUp = head.up;
+      }
+    }
+    if (!best) return null;
+    const frames = base.frames.slice();
+    frames[ci] = best;
+    return { ...base, frames };
+  }
+
   private layoutAthlete(
     actor: PresentationActorState,
     ballScreen: ProjectedPoint,
@@ -407,7 +487,7 @@ export class PadelMatchRenderer {
       actor.equipment.wristband,
     );
 
-    const sequence = bank[actor.action] ?? bank.ready;
+    const sequence = this.withLowContact(bank, actor, frame);
     const poseStatus: PoseCoverageStatus =
       actor.identitySupported && supportedIdentity ? sequence.status : 'unsupported';
 

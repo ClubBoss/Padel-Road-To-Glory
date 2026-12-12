@@ -1,7 +1,7 @@
 /**
  * Headless motion-continuity and occlusion probe (see src/experimental/integratedMatch/motionProbe.ts).
  * Usage (repo root):
- *   bun --preload ./scripts/qa/vite-glob-shim.ts scripts/qa/motion-continuity.ts [out.json] [attempts]
+ *   bun --preload ./scripts/qa/vite-glob-shim.mjs scripts/qa/motion-continuity.ts [out.json] [attempts]
  * Env: WIDTH, HEIGHT (stage CSS px, default 393x560), TRACE=kit:attempt:actor:fromTick:toTick
  */
 import { writeFileSync } from 'node:fs';

@@ -12,6 +12,9 @@ describe('match motion continuity', () => {
     expect(s.footJumpPx.over8).toBe(0);
     expect(s.footJumpPx.max).toBeLessThan(8);
     expect(s.contactResidualPx.median).toBeLessThanOrEqual(7);
+    // Low balls on the near (player) side use the athlete's own low pose:
+    // baseline medians forehand 19.1 px, lob 14.5 px.
+    expect(s.contactByGroup['lob:near']!.median).toBeLessThanOrEqual(8);
     const misordered = s.occlusion.ballBehindButDrawnFront + s.occlusion.ballFrontButDrawnBehind;
     expect(misordered).toBeLessThanOrEqual(Math.ceil(s.occlusion.nearContactFrames * 0.03));
   }, 60_000);
