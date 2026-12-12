@@ -23,3 +23,181 @@
 }
 .disposable-career button:disabled { opacity: .65; }
 .disposable-career :focus-visible { outline: 2px solid #ffdb81; outline-offset: 2px; }
+
+/* Phase C: opt-in visual=premium-v1 cohesive club palette & live athlete/equipment presentation */
+.disposable-career[data-visual="premium-v1"] {
+  background: radial-gradient(circle at 50% 0%, #162a3d 0%, #0d1622 65%);
+  color: #edf4fa;
+  font-family: system-ui, -apple-system, sans-serif;
+}
+.disposable-career[data-visual="premium-v1"] a { color: #fde6b0; }
+.disposable-career[data-visual="premium-v1"] fieldset {
+  border: 1px solid rgba(120, 160, 192, 0.28);
+  border-radius: 14px;
+  background: rgba(15, 25, 38, 0.72);
+  padding: 1rem;
+}
+.disposable-career[data-visual="premium-v1"] legend {
+  color: #fde6b0;
+  font-weight: 700;
+  padding-inline: 0.4rem;
+}
+.disposable-career[data-visual="premium-v1"] button,
+.disposable-career[data-visual="premium-v1"] select {
+  background: #173042;
+  border-color: rgba(145, 192, 224, 0.38);
+  color: #edf4fa;
+  border-radius: 10px;
+}
+.disposable-career[data-visual="premium-v1"] button:hover:not(:disabled) {
+  background: #1e4258;
+  border-color: rgba(244, 200, 122, 0.65);
+}
+.dc-athlete-card {
+  display: grid;
+  gap: 0.75rem;
+  margin-bottom: 0.9rem;
+  padding: 0.75rem;
+  border-radius: 12px;
+  border: 1px solid rgba(244, 200, 122, 0.34);
+  background: linear-gradient(160deg, rgba(16, 36, 52, 0.92), rgba(10, 20, 32, 0.92));
+}
+.dc-athlete-top {
+  display: flex;
+  gap: 0.85rem;
+  align-items: center;
+  flex-wrap: wrap;
+}
+.dc-athlete-stage {
+  position: relative;
+  width: 112px;
+  height: 128px;
+  flex: 0 0 auto;
+  border-radius: 10px;
+  overflow: hidden;
+  border: 1px solid rgba(244, 200, 122, 0.45);
+  background: #0b1926;
+}
+.dc-athlete-stage canvas {
+  display: block;
+  width: 112px;
+  height: 128px;
+}
+.dc-athlete-tag {
+  position: absolute;
+  left: 50%;
+  bottom: 5px;
+  transform: translateX(-50%);
+  padding: 1px 7px;
+  border-radius: 999px;
+  background: rgba(12, 26, 36, 0.92);
+  border: 1px solid rgba(244, 200, 122, 0.75);
+  color: #fde6b0;
+  font-size: 0.68rem;
+  font-weight: 700;
+  white-space: nowrap;
+}
+.dc-athlete-info {
+  flex: 1 1 160px;
+  min-width: 0;
+  display: grid;
+  gap: 0.55rem;
+}
+.dc-matchup-pill {
+  display: grid;
+  gap: 0.1rem;
+  padding: 0.4rem 0.6rem;
+  border-radius: 8px;
+  background: rgba(244, 200, 122, 0.1);
+  border: 1px solid rgba(244, 200, 122, 0.36);
+  font-size: 0.8rem;
+}
+.dc-matchup-pill strong {
+  color: #fde6b0;
+  font-size: 0.72rem;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+}
+.dc-stat-bars {
+  display: grid;
+  gap: 0.38rem;
+}
+.dc-stat-row {
+  display: grid;
+  grid-template-columns: 4.5rem 1fr auto;
+  align-items: center;
+  gap: 0.45rem;
+  font-size: 0.8rem;
+}
+.dc-stat-name { color: #b7cadb; font-weight: 600; }
+.dc-stat-track {
+  height: 7px;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.1);
+  overflow: hidden;
+}
+.dc-stat-fill {
+  height: 100%;
+  border-radius: 999px;
+  background: linear-gradient(90deg, #59bdd1, #fde6b0);
+}
+.dc-stat-val {
+  font-variant-numeric: tabular-nums;
+  font-weight: 700;
+  color: #edf4fa;
+}
+.dc-stat-val small { color: #a1ead6; font-weight: 600; }
+.dc-gear-grid {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(128px, 1fr));
+  gap: 0.45rem;
+}
+.dc-gear-chip {
+  display: flex;
+  align-items: center;
+  gap: 0.45rem;
+  padding: 0.35rem 0.5rem;
+  border-radius: 8px;
+  background: rgba(12, 22, 34, 0.76);
+  border: 1px solid rgba(120, 160, 192, 0.24);
+  min-width: 0;
+}
+.dc-gear-chip[data-visual-slot="true"] {
+  border-color: rgba(161, 234, 214, 0.32);
+}
+.dc-gear-swatch {
+  width: 12px;
+  height: 12px;
+  border-radius: 50%;
+  flex: 0 0 auto;
+  border: 1px solid rgba(255, 255, 255, 0.42);
+}
+.dc-gear-chip[data-visual-slot="false"] .dc-gear-swatch {
+  border-style: dashed;
+  opacity: 0.65;
+}
+.dc-gear-chip div {
+  display: grid;
+  min-width: 0;
+  line-height: 1.2;
+}
+.dc-gear-slot {
+  font-size: 0.67rem;
+  color: #9cb4c9;
+  text-transform: uppercase;
+  letter-spacing: 0.03em;
+}
+.dc-gear-chip strong {
+  font-size: 0.76rem;
+  color: #edf4fa;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.dc-gear-honest {
+  font-size: 0.64rem;
+  color: #9cb4c9;
+}
