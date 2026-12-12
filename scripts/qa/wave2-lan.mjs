@@ -36,6 +36,12 @@ try {
   assert((await (await fetch(base)).text()).includes(entry));
   const context = await browser.newContext({ viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true });
   const errors = [];
+  // Reuse PR87's test-only accelerated rAF for the full court path.
+  await context.addInitScript(() => {
+    if (!new URLSearchParams(location.search).has('liveCareer')) return;
+    const request = requestAnimationFrame.bind(window);
+    window.requestAnimationFrame = callback => request(t => callback(t * 4));
+  });
   context.on('page', page => page.on('pageerror', error => errors.push(error.message)));
   const page = await context.newPage();
   await page.clock.setFixedTime(knownNow);
@@ -58,8 +64,13 @@ try {
   await page.getByRole('button', { name: 'Play this set live' }).click();
   await page.getByTestId('live-practice-court').waitFor();
   await page.addScriptTag({ content: outputFiles[0].text });
-  await page.waitForFunction(async () => Boolean((await window.probe.career.open()).save.interrupted?.checkpoint.attempts.length), { }, { timeout: 45_000 });
-  const attempts = await page.evaluate(async () => (await window.probe.career.open()).save.interrupted.checkpoint.attempts.length);
+  const deadline = Date.now() + 45_000;
+  let attempts = 0;
+  while (!attempts && Date.now() < deadline) {
+    attempts = await page.evaluate(async () => (await window.probe.career.open()).save.interrupted?.checkpoint.attempts.length ?? 0);
+    if (!attempts) await new Promise(resolve => setTimeout(resolve, 200));
+  }
+  assert(attempts, 'court did not save a completed serve attempt');
   await page.reload();
   await page.getByRole('button', { name: 'Resume live set' }).waitFor();
   await page.addScriptTag({ content: outputFiles[0].text });
@@ -99,10 +110,20 @@ try {
   await page.getByRole('button', { name: 'Confirm disposable reset' }).click();
   await page.waitForFunction(() => document.querySelector('[data-testid=candidate-seq]')?.textContent === '0');
   assert.equal((await second.evaluate(({ record, reservation }) => window.probe.career.settle(record, reservation), { record, reservation })).status, 'orphaned');
+  await page.bringToFront();
+  await page.getByRole('button', { name: 'Prepare club set' }).click();
+  await page.getByRole('button', { name: 'Play this set live' }).click();
+  await page.getByTestId('live-set-result').waitFor({ timeout: 180_000 });
+  await page.getByText('Result saved. Return to the test career.').waitFor();
+  await page.getByRole('link', { name: 'Back to club' }).click();
+  await page.getByTestId('candidate-result').waitFor();
+  const completeCourt = await page.getByTestId('candidate-result').textContent();
+  assert.equal(await page.getByTestId('candidate-seq').textContent(), '1');
+  assert.equal(await page.evaluate(key => localStorage.getItem(key), realKey), baselineRaw);
   assert.deepEqual(errors, []);
   await writeFile(join(OUT, 'private-lan.json'), JSON.stringify({
     sha: CANDIDATE_SHA, entry, browser: browser.version(), host: 'LAN IP, plain HTTP', webLocks: false,
     lockDatabase: 'padel-career-write-locks', canonicalSaveIsolated: true, attemptsBeforeReload: attempts,
-    seededFinish: true, matchId: record.matchId, score: record.outcome.finalScore, recovery: active, resetFence: true,
+    seededFinishForRecoveryRace: true, completeCourt, courtTestRafScale: 4, matchId: record.matchId, score: record.outcome.finalScore, recovery: active, resetFence: true,
   }, null, 2));
 } finally { await browser.close(); }
