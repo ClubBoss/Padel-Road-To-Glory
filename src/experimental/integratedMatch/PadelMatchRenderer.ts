@@ -845,7 +845,8 @@ export class PadelMatchRenderer {
       const prev = this.racketAngleMemory.get(actor.id);
       const dtSec = prev ? options.elapsedSec - prev.elapsedSec : Number.NaN;
       const continuous = prev && prev.pointIndex === frame.pointIndex && dtSec >= 0 && dtSec <= REACH_MEMORY_GAP_SEC;
-      if (continuous && reachWeight < 0.25) {
+      const exactContact = frame.contact?.actorId === actor.id && frame.contact.isStrikeEvent;
+      if (continuous && !exactContact && reachWeight < 0.25) {
         const ticks = Math.max(1, dtSec * 60);
         const delta = normalizeAngleDelta(racketRotation - prev.angle);
         const maxStep = 0.28 * ticks;

@@ -18,4 +18,11 @@ describe('match motion continuity', () => {
     const misordered = s.occlusion.ballBehindButDrawnFront + s.occlusion.ballFrontButDrawnBehind;
     expect(misordered).toBeLessThanOrEqual(Math.ceil(s.occlusion.nearContactFrames * 0.03));
   }, 60_000);
+
+  it('keeps kernel strikes registered in premium mode', () => {
+    const premium = runMotionProbe({ attempts: 3, visualMode: 'premium-v1' });
+    expect(premium.strokes).toBeGreaterThan(50);
+    expect(premium.contactResidualPx.median).toBeLessThanOrEqual(7);
+    expect(premium.contactByGroup['lob:near']!.median).toBeLessThanOrEqual(8);
+  }, 60_000);
 });

@@ -25,6 +25,7 @@ import { DEFAULT_HERO_EQUIPMENT } from './contract';
 import type { PadelSpritePack, ProcessedSprite } from './spriteAtlas';
 
 export interface MotionProbeOptions {
+  visualMode?: 'premium-v1';
   readonly attempts?: number;
   readonly width?: number;
   readonly height?: number;
@@ -141,13 +142,13 @@ for (const kit of kits) {
   const recorder = new LiveMatchRecorder(sportingSetupFromCareer(state, 'balanced')!);
   for (let attempt = 0; attempt < ATTEMPTS && !recorder.finished; attempt += 1) {
     const point = recorder.newPoint();
-    const tracker = new LocomotionTracker();
+    const tracker = new LocomotionTracker(opts.visualMode === 'premium-v1');
     const prev = new Map<string, { offX: number; offY: number; relHX: number; relHY: number; frame: ProcessedSprite; action: string }>();
     while (!point.result && point.tick < 6000) {
       point.step(null);
       const contacts = point.events.filter((e): e is ContactEvent => e.kind === 'surface');
       const exhibition = kit.name === 'starter' ? undefined : { names: NAMES, equipment: kit.equipment };
-      const frame = practiceFrame(point, attempt, pack, contacts, 'en', resolveAll(tracker, point), tracker.ballTrail(point), 'landing', exhibition);
+      const frame = practiceFrame(point, attempt, pack, contacts, 'en', resolveAll(tracker, point), tracker.ballTrail(point), 'landing', exhibition, opts.visualMode);
       drawn = [];
       renderer.render(ctx, frame, pack, WIDTH, HEIGHT, stage, { locale: 'en', reducedMotion: false, showContactOverlay: false, elapsedSec: point.tick / 60 });
       frames += 1;

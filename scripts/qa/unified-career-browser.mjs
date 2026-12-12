@@ -161,7 +161,7 @@ try {
   await waitLive();
   const started = performance.now();
   await view.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [{ x, y }] });
-  assert.equal(await live.getAttribute('data-speed'), '1');
+  await page.waitForFunction(() => document.querySelector('main.live-practice')?.dataset.speed === '1', null, { timeout: 1500 });
   await view.send('Input.dispatchTouchEvent', { type: 'touchMove', touchPoints: [{ x: x - 26, y }] });
   await live.locator('[data-mode=manual]').waitFor({ timeout: 2500 });
   const observedMs = Math.round(performance.now() - started);
@@ -208,6 +208,7 @@ try {
   assert.equal(liveSave.claims[0].state, 'applied');
   assert.equal(liveSave.claims[0].matchId, result.record.matchId);
   assert.equal(result.record.setup.rivalName, prepared.draft.rivalName);
+  assert(result.record.attempts.some(attempt => attempt.inputs.some(input => input.move)), 'settled replay contains the manual movement');
   assert.equal(envelope(liveSave).interrupted, null);
   assert.equal(liveDelta.draft, null);
 
