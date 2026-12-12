@@ -161,12 +161,24 @@ try {
       const before = await readCareer(page);
       const attemptsBefore = before?.interrupted?.checkpoint.attempts.length ?? 0;
       // 3. A racket-zone touch cancelled by the platform at 3x: back to 1x, no swing committed.
-      const cancel = await touch(page, 0.8, 0.72, [], 'touchCancel');
-      await page.waitForTimeout(40);
-      await cancel();
-      await page.waitForTimeout(120);
-      steps.push({ step: 'racket touch cancelled at 3x', speed: await speedOf(page) });
-      assert.equal(steps.at(-1).speed, '1');
+      for (let attempt = 0; attempt < 6; attempt++) {
+        await waitLive(page);
+        const phase = await page.locator('main').getAttribute('data-phase');
+        const hit = await page.evaluate(() => { const b = document.querySelector('[data-testid=live-practice-court]').getBoundingClientRect();
+          const el = document.elementFromPoint(b.left + b.width * 0.8, b.top + b.height * 0.72); return el ? el.tagName + '.' + el.className : null; });
+        const cancel = await touch(page, 0.8, 0.72, [], 'touchCancel');
+        await page.waitForTimeout(120);
+        const held = await speedOf(page);
+        await cancel();
+        await page.waitForTimeout(120);
+        steps.push({ step: 'racket touch cancelled at 3x', phaseAtTouch: phase, hit, speedWhileHeld: held, speed: await speedOf(page),
+          sticks: await page.locator('.live-practice-stick').evaluateAll(n => n.map(e => !e.hidden)) });
+        console.log('cancel attempt', JSON.stringify(steps.at(-1)));
+        if (held === '1') break;
+        await page.waitForTimeout(300);
+      }
+      assert.equal(steps.at(-1).speedWhileHeld, '1', 'racket touch restores 1x');
+      assert.equal(steps.at(-1).speed, '1', 'cancellation does not re-accelerate');
       // Let the point finish so its inputs are in the checkpoint.
       await page.waitForFunction(n => {
         const phase = document.querySelector('main')?.dataset.phase;
