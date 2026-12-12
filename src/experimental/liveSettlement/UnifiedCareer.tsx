@@ -4,6 +4,7 @@ import { mapNativeArchiveToEquipmentLoadout } from '../integratedMatch/contract'
 import { LivePractice, type DisposableLiveSet } from '../livePractice/LivePractice';
 import { PHYSICAL_POWER_V1_SCALE, setupBuilds } from '../livePractice/sportingSetup';
 import { DeltaView, type UnifiedCareerView } from '../w19/DeltaView';
+import { WaveXCareerView } from '../waveX/WaveXCareerView';
 import { AthleteEquipmentPreview } from './AthleteEquipmentPreview';
 import { IdbAuthority } from './authority';
 import { CandidateCareer, type CandidateAction, type CandidateSnapshot } from './candidateCareer';
@@ -34,6 +35,7 @@ export function UnifiedCareer() {
   const [reward, setReward] = useState(false);
   const query = new URLSearchParams(location.search);
   const ru = query.get('lang') === 'ru';
+  const waveX = query.get('ux') === 'wave-x';
   const t = (en: string, translated: string) => ru ? translated : en;
 
   function publish(next: CandidateSnapshot) {
@@ -241,6 +243,37 @@ export function UnifiedCareer() {
     prepare: async (...args) => { await change({ type: 'prepare', args }); },
     change: fn => change({ type: 'develop', change: fn }),
   };
+
+  if (waveX) {
+    const rewardInfo = score && cash !== undefined && xp !== undefined ? {
+      scoreLabel: `${score.gamesPlayer}–${score.gamesOpponent}`,
+      rival: rival ?? '',
+      source: (liveResult ? 'live' : 'canonical') as 'live' | 'canonical',
+      cashCents: cash,
+      xp,
+    } : undefined;
+    return <WaveXCareerView
+      state={state}
+      ru={ru}
+      t={t}
+      disabled={disabled}
+      languageHref={languageHref}
+      canPlayLive={Boolean(setup)}
+      checkpoint={checkpoint}
+      finished={finished}
+      rewardInfo={rewardInfo}
+      showReward={reward && Boolean(rewardInfo)}
+      problemText={problemText}
+      onReopen={!latest.current ? () => void reopen() : undefined}
+      onDismissReward={() => setReward(false)}
+      onDevelop={fn => change({ type: 'develop', change: fn })}
+      onPrepare={(...args) => change({ type: 'prepare', args })}
+      onStartLive={start}
+      onCanonical={async () => { if (await change({ type: 'canonical' })) setReward(true); }}
+      onDiscard={() => change({ type: 'discard' })}
+      onRecover={() => (finished && save.reservation !== null ? recover(finished, save.reservation) : Promise.resolve())}
+    />;
+  }
 
   return <>
     {problemText && <div role="alert" className="max-w-[460px] mx-auto p-3 text-[var(--padel-paper)]">
