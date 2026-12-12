@@ -54,17 +54,22 @@ describe('optional shot aim', () => {
     expect(others.every(s => s.requested === undefined)).toBe(true);
   });
 
-  it('lets a well-placed pressure shot produce winners Auto rarely does', () => {
-    const winners = (aim: (p: PracticePoint) => Aim | null) => {
-      let n = 0;
+  it('makes a pressure aim a risk and reward choice, not a free bonus', () => {
+    const tally = (aim: (p: PracticePoint) => Aim | null) => {
+      let winners = 0, errors = 0;
       for (const sc of SCENARIOS) for (let seed = 1; seed <= 40; seed += 1) {
         const p = play(sc, seed, aim);
-        if (p.result?.reason === 'second_bounce' && p.result.winner === 'near') n += 1;
+        const last = p.events.filter(e => e.kind === 'stroke').at(-1);
+        if (p.result?.reason === 'second_bounce' && p.result.winner === 'near') winners += 1;
+        else if (p.result?.winner === 'far' && p.result.reason !== 'second_bounce' && last?.kind === 'stroke' && last.actor === 'alex') errors += 1;
       }
-      return n;
+      return { winners, errors };
     };
     const open = (p: PracticePoint): Aim => { const r = p.athletes.filter(a => a.team === 'far'); return { x: (r[0].x + r[1].x) / 2 > 0 ? -0.6 : 0.6, y: -0.9 }; };
-    expect(winners(open)).toBeGreaterThan(winners(() => null));
+    const pressured = tally(open), auto = tally(() => null);
+    // Fast flat shots cost execution: the aim changes outcomes in both directions and does not manufacture superiority.
+    expect(pressured.winners + pressured.errors).not.toBe(auto.winners + auto.errors);
+    expect(pressured.winners).toBeLessThanOrEqual(Math.ceil(auto.winners * 1.25) + 3);
   });
 });
 

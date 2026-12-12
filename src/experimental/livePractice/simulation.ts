@@ -30,6 +30,8 @@ export const KERNEL = {
   fatigue: true,
   /** Shot pace and stretch cost execution: scatter grows with the speed a shot needs and a rushed or fast shot can be netted. */
   paceError: true,
+  /** Initiative: a deep lob or a fast attack takes it; the team holding it advances to the net, the other retreats, and retreating from a ball played over the head costs a turn (Agility shortens it). */
+  initiative: true,
 };
 export type Scenario = typeof SCENARIOS[number];
 /** Start states that are never shown in the UI: used only to check that tuning on the visible scenarios generalizes. */
@@ -162,6 +164,12 @@ const PACE_FREE = 18;
 const PACE_CAP_SMASH = 34;
 const PACE_CAP_BANDEJA = 22;
 const NET_MARGIN = 0.22;
+/** Initiative: metres the holder advances, the other side retreats, ball speed (m/s) that takes it, and the turn cost of retreating. */
+const INITIATIVE_ADVANCE = 2.0;
+const INITIATIVE_RETREAT = 1.6;
+const INITIATIVE_PACE = 17;
+const TURN_BASE = 10;
+const TURN_SPEED = 0.4;
 const MAX_Z = 9.6;
 const MAX_X = 4.63;
 const REACH = 0.98;
@@ -324,6 +332,7 @@ export class PracticePoint {
   private perceptionRng = 0x9e3779b9;
   private coverage: { chaser: ActorId; target: Direction } | undefined;
   private lastHit = -60;
+  private initiative: Team | undefined;
   private serveState: { spec: ServeSpec; phase: 'ready' | 'drop' | 'flight'; impact: number; settled: boolean; returnTeam: Team } | undefined;
 
   constructor(readonly scenario: ScenarioId, readonly seed = DEFAULT_SEED, readonly styles: Styles = { near: 'balanced', far: 'balanced' }, readonly builds: Builds = {}, readonly receiver: Team = 'near', readonly serve?: ServeSpec) {
@@ -433,6 +442,11 @@ export class PracticePoint {
         target = { x: rest.x + (target.x - rest.x) * aware, z: rest.z + (target.z - rest.z) * aware };
       }
       actor.intent = actor === alex && input ? input : arrive(actor, target);
+      if (KERNEL.initiative && plan && actor === chaser && actor.team === receiving && !(actor === alex && input)
+        && Math.abs(target.z) - Math.abs(actor.z) > 2.2 && age < tauOf(actor) + TURN_BASE - Math.round(3 * axis(actor.build.agility))) {
+        // Retreating from a ball played over the head: the athlete first has to turn and gather speed.
+        actor.intent = { x: actor.intent.x * TURN_SPEED, z: actor.intent.z * TURN_SPEED };
+      }
       moveAthlete(actor, actor.intent, this.ball);
     }
 
@@ -588,7 +602,8 @@ export class PracticePoint {
   }
 
   private restDepth(team: Team, profile: StyleProfile): number {
-    const base = this.ball.y > 2.6 ? profile.restHigh : profile.restLow;
+    let base = this.ball.y > 2.6 ? profile.restHigh : profile.restLow;
+    if (KERNEL.initiative && this.initiative) base = this.initiative === team ? Math.max(3.4, base - INITIATIVE_ADVANCE) : Math.min(7.0, base + INITIATIVE_RETREAT);
     if (!KERNEL.adaptiveDepth) return base;
     const rivals = this.athletes.filter(a => a.team !== team);
     const rivalDepth = (Math.abs(rivals[0].z) + Math.abs(rivals[1].z)) / 2;
@@ -706,6 +721,9 @@ export class PracticePoint {
     const targetX = target.x + (this.random() - 0.5) * spread * paceFactor;
     const targetZ = target.z + depth * (this.random() - 0.5) * depthSpread * paceFactor;
     driveTo(this.ball, targetX, targetZ, arc, actor.team, NET_MARGIN - sloppy);
+    // A deep lob or a fast attacking shot takes the initiative; the other side then has to retreat and the shot's owner may advance.
+    if (loft && Math.abs(targetZ) >= 7.0) this.initiative = actor.team;
+    else if (needed >= INITIATIVE_PACE) this.initiative = actor.team;
     if (KERNEL.contactCost) stroke.end += Math.round(8 * stretch * stretch * (1 - 0.3 * axis(actor.build.agility)));
     this.lastHit = this.tick;
     this.misread = { x: this.perceive() * 2 * PERCEPTION_ERROR * this.ball.vx + this.perceive() * 2.4, z: this.perceive() * 2 * PERCEPTION_ERROR * this.ball.vz };

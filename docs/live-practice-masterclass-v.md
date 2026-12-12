@@ -65,3 +65,16 @@ adoption is on hold until the art thread's reconciled table is confirmed and run
 - `readLiveObjectives(points, pair)` (`liveObjectives.ts`, version `live-event-objective-v1`) counts glass, overhead (smash only; **vibora is not played so it can never qualify**) and precision points once each, both partners, plus unforced errors. It never reads causalExchange.
 - Measured on 80 sets (`docs/game-feel/live-objective-reader.txt`): in won sets the glass threshold (3) is met in 40 of 40, precision (4 with at most 2 unforced) in 40 of 40, overhead (3) in 4 of 40.
   Thresholds therefore do not discriminate for glass and precision and are rarely reachable for overhead; unforced errors are rare by definition (about 0.35 per won set). Overhead is available only as smash-only. Thresholds are the Manager's to set from this evidence.
+
+## Dynamic initiative update
+Mechanics (`KERNEL.initiative`, constants `INITIATIVE_*`, `TURN_*` in `simulation.ts`):
+- A deep lob (aimed at least 7 m behind the net) or a shot needing at least 17 m/s takes the initiative for the striker's pair.
+- The pair holding it rests 2.0 m closer to the net (not closer than 3.4 m); the other pair rests 1.6 m deeper (not deeper than 7.0 m).
+- Retreating more than 2.2 m from a ball played over the head costs a turn: the athlete moves at 40% speed for about 10 ticks after their reaction, shortened by Agility (up to 3 ticks), so Agility now has a visible effect when a lob beats a net player.
+Matched effect (discovery seeds 1-60 / holdout 5001-5060, 60 sets each, `docs/game-feel/set-benchmark-*.txt`):
+- Rally median 23 to 7 shots, p90 55 to 25; session median 13.8 to 8.7 minutes at pace 1.0; timeouts about 0.
+- Net Pressure vs Balanced 55% / 67%, vs Patient Defense 82% / 87% (was 100%/100%); Balanced vs Patient Defense 50% / 70%. Net Pressure is still favoured against Patient Defense, so the issue is reduced, not solved. Equal rates were not a target.
+- Career calibration vs Auto engine (60 sets): early 58% (63%), intermediate 18% (15%), advanced 62% (98%). The intermediate floor of 0% is gone without touching the mapping.
+- Builds vs a balanced opponent, discovery/holdout: Power 50%/43%, Agility 58%/53%, Control 60%/72%. Control is again the strongest build and was not weakened. No claim that builds are balanced.
+- Objective reader on 80 sets: in won sets glass met 40/41, overhead (3 smash winners) 41/41, precision (4 points with at most 2 unforced errors) 23/41; smashes are now common (7 per won set) and unforced errors are about 2.9 per won set. Overhead and glass thresholds are therefore easy; precision discriminates.
+Limits: the median rally of 7 may now be short; `direct_wall` is still about two thirds of endings; initiative constants were chosen from a four-point probe, not fitted; real-device feel unverified.
