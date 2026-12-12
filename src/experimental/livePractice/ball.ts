@@ -4,7 +4,7 @@ import { netTopHeightAtX } from '../integratedMatch/trajectoryModel';
 export type Team = 'near' | 'far';
 export type Surface = 'floor' | 'net' | 'glass' | 'mesh' | 'out';
 export type Wall = 'rear_near' | 'rear_far' | 'side_left' | 'side_right';
-export type Finish = 'second_bounce' | 'own_floor' | 'direct_wall' | 'own_mesh' | 'net' | 'out';
+export type Finish = 'second_bounce' | 'own_floor' | 'direct_wall' | 'own_mesh' | 'net' | 'out' | 'service_fault';
 export interface Position { x: number; y: number; z: number }
 export interface Ball extends Position {
   vx: number;
@@ -74,7 +74,7 @@ function nextImpact(ball: Ball, duration: number): Impact | undefined {
     consider('x', plane, (plane - ball.x) / ball.vx);
   }
   consider('floor', RADIUS,
-    (ball.vy + Math.sqrt(ball.vy ** 2 + 2 * GRAVITY * Math.max(0, ball.y - RADIUS))) / GRAVITY);
+    (ball.vy + Math.sqrt(ball.vy * ball.vy + 2 * GRAVITY * Math.max(0, ball.y - RADIUS))) / GRAVITY);
   return first;
 }
 
@@ -140,10 +140,10 @@ export function advanceBall(ball: Ball, dt: number, emit?: (contact: Contact) =>
   }
 }
 
-export function driveTo(ball: Ball, x: number, z: number, loft: number, hitter: Team): void {
+export function driveTo(ball: Ball, x: number, z: number, loft: number, hitter: Team, margin = 0.22): void {
   const netFraction = Math.abs(ball.z / (z - ball.z));
   const netX = ball.x + (x - ball.x) * netFraction;
-  const clearance = netTopHeightAtX(netX) + RADIUS + 0.22;
+  const clearance = netTopHeightAtX(netX) + RADIUS + margin;
   const rise = clearance - (ball.y * (1 - netFraction) + RADIUS * netFraction);
   const clearTime = Math.sqrt(Math.max(0, 2 * rise / (GRAVITY * netFraction * (1 - netFraction))));
   const duration = Math.max(loft, Math.min(1.65, clearTime));
@@ -153,4 +153,25 @@ export function driveTo(ball: Ball, x: number, z: number, loft: number, hitter: 
   ball.hitter = hitter;
   ball.bounced = false;
   ball.offGlass = false;
+}
+
+/**
+ * Presentation-only dead-ball physics after a point has ended: gravity, floor and wall bounces with losses, rolling
+ * friction, then rest. No rules, no events. The net is a soft barrier.
+ */
+export function advanceDead(ball: Ball, dt: number): void {
+  if (ball.y <= RADIUS + 1e-6 && Math.hypot(ball.vx, ball.vz) < 0.12 && Math.abs(ball.vy) < 0.05) { ball.vx = ball.vz = ball.vy = 0; ball.y = RADIUS; return; }
+  const prevZ = ball.z;
+  ball.vy -= GRAVITY * dt;
+  ball.x += ball.vx * dt; ball.y += ball.vy * dt; ball.z += ball.vz * dt;
+  const maxX = COURT_WORLD.HALF_W - RADIUS; const maxZ = COURT_WORLD.HALF_L - RADIUS;
+  if (Math.abs(ball.x) > maxX) { ball.x = Math.sign(ball.x) * maxX; ball.vx *= -0.55; ball.vz *= 0.9; }
+  if (Math.abs(ball.z) > maxZ) { ball.z = Math.sign(ball.z) * maxZ; ball.vz *= -0.55; ball.vx *= 0.9; }
+  if (prevZ * ball.z < 0 && ball.y < netTopHeightAtX(ball.x)) { ball.z = prevZ; ball.vz *= -0.25; ball.vx *= 0.6; }
+  if (ball.y <= RADIUS) {
+    ball.y = RADIUS;
+    ball.vy = ball.vy < -0.7 ? -ball.vy * 0.52 : 0;
+    ball.vx *= 0.88; ball.vz *= 0.88;
+  }
+  if (ball.y <= RADIUS + 1e-6 && ball.vy === 0) { ball.vx *= 0.985; ball.vz *= 0.985; }
 }

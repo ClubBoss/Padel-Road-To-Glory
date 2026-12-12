@@ -1,0 +1,42 @@
+## seeds from 1
+set-benchmark sets=100 seeds=1..100 styles near=balanced far=balanced alexBuild=balanced limit=90s
+near wins 49.0%  tie-breaks 16.0%  games/set p10/50/90 4/6/9  points/set 37.5
+serve: first-serve fault 20.4%  double faults 0.5% of points  server wins point 54.3%  timeouts 0.1% of serve attempts
+rally hits p10/50/90 3/12/38  causes second_bounce 54.2%, direct_wall 40.9%, net 4.1%, own_floor 0.7%, out 0.1%
+session length incl. serve prep and settle, minutes p10/50/90 7.7/11.6/18.7
+set-benchmark sets=60 seeds=1..60 styles near=attacking far=defensive alexBuild=balanced limit=90s
+near wins 91.7%  tie-breaks 3.3%  games/set p10/50/90 4/5/8  points/set 31.9
+serve: first-serve fault 17.7%  double faults 0.3% of points  server wins point 51.7%  timeouts 0.5% of serve attempts
+rally hits p10/50/90 4/15/47  causes direct_wall 47.0%, second_bounce 44.0%, net 6.5%, own_floor 1.9%, out 0.6%
+session length incl. serve prep and settle, minutes p10/50/90 8.0/11.4/17.9
+set-benchmark sets=60 seeds=1..60 styles near=attacking far=balanced alexBuild=balanced limit=90s
+near wins 93.3%  tie-breaks 8.3%  games/set p10/50/90 4/5/8  points/set 31.8
+serve: first-serve fault 18.4%  double faults 0.4% of points  server wins point 50.8%  timeouts 0.7% of serve attempts
+rally hits p10/50/90 5/17/52  causes second_bounce 46.5%, direct_wall 44.0%, net 7.5%, own_floor 1.2%, out 0.8%
+session length incl. serve prep and settle, minutes p10/50/90 7.3/11.9/20.5
+set-benchmark sets=60 seeds=1..60 styles near=balanced far=defensive alexBuild=balanced limit=90s
+near wins 66.7%  tie-breaks 13.3%  games/set p10/50/90 4/6/9  points/set 37.0
+serve: first-serve fault 17.7%  double faults 0.0% of points  server wins point 54.1%  timeouts 0.1% of serve attempts
+rally hits p10/50/90 3/13/39  causes second_bounce 52.5%, direct_wall 42.0%, net 4.6%, own_floor 0.7%, out 0.1%
+session length incl. serve prep and settle, minutes p10/50/90 7.8/11.2/19.4
+## seeds from 5001
+set-benchmark sets=100 seeds=5001..5100 styles near=balanced far=balanced alexBuild=balanced limit=90s
+near wins 44.0%  tie-breaks 16.0%  games/set p10/50/90 4/6/9  points/set 37.3
+serve: first-serve fault 20.8%  double faults 0.4% of points  server wins point 53.6%  timeouts 0.2% of serve attempts
+rally hits p10/50/90 3/11/39  causes second_bounce 53.0%, direct_wall 42.3%, net 4.0%, own_floor 0.5%, out 0.2%
+session length incl. serve prep and settle, minutes p10/50/90 7.5/11.2/18.4
+set-benchmark sets=60 seeds=5001..5060 styles near=attacking far=defensive alexBuild=balanced limit=90s
+near wins 88.3%  tie-breaks 6.7%  games/set p10/50/90 4/5/6  points/set 31.2
+serve: first-serve fault 20.2%  double faults 0.2% of points  server wins point 49.4%  timeouts 0.9% of serve attempts
+rally hits p10/50/90 3/16/49  causes direct_wall 47.4%, second_bounce 43.9%, net 6.6%, own_floor 1.1%, out 1.1%
+session length incl. serve prep and settle, minutes p10/50/90 7.2/12.0/17.6
+set-benchmark sets=60 seeds=5001..5060 styles near=attacking far=balanced alexBuild=balanced limit=90s
+near wins 90.0%  tie-breaks 10.0%  games/set p10/50/90 4/5/8  points/set 33.5
+serve: first-serve fault 21.7%  double faults 0.6% of points  server wins point 49.1%  timeouts 0.7% of serve attempts
+rally hits p10/50/90 4/16/51  causes direct_wall 45.9%, second_bounce 45.3%, net 7.0%, own_floor 1.0%, out 0.8%
+session length incl. serve prep and settle, minutes p10/50/90 8.3/12.6/22.4
+set-benchmark sets=60 seeds=5001..5060 styles near=balanced far=defensive alexBuild=balanced limit=90s
+near wins 48.3%  tie-breaks 10.0%  games/set p10/50/90 4/6/8  points/set 36.7
+serve: first-serve fault 19.8%  double faults 0.3% of points  server wins point 52.6%  timeouts 0.2% of serve attempts
+rally hits p10/50/90 3/12/41  causes second_bounce 50.6%, direct_wall 43.5%, net 4.9%, own_floor 0.8%, out 0.3%
+session length incl. serve prep and settle, minutes p10/50/90 7.6/11.9/17.5

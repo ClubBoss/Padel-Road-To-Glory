@@ -1,0 +1,16 @@
+## Locomotion: sprite-pose changes per athlete-second (auto rallies, 3 scenarios x 24 seeds)
+legacy 2.41/s (left<->right flips 1.20/s)
+tracked 1.47/s (left<->right flips 0.02/s)
+
+## Rally pace (simulation is unchanged; presentation pace multiplies wall-clock time)
+pace 1.00x: mean point 18.1 s on screen, 1.02 strokes/s
+pace 0.85x: mean point 21.3 s on screen, 0.86 strokes/s
+pace 0.75x: mean point 24.1 s on screen, 0.76 strokes/s
+
+(Tactical style matrix: see scripts/style-benchmark.ts, which reports timeouts separately.)
+
+## Positive agency: Alex-only manual policy vs competent Auto from identical start states (balanced vs balanced, 300 seeds)
+Auto                                       reach 47% | glass 43% | coverage 45%
+Hold the back, shadow the ball side        reach 26% | glass 15% | coverage 29%
+Rush the net after hitting                 reach 43% | glass 42% | coverage 48%
+Walk away from the ball (poor decision)    reach 0% | glass 0% | coverage 24%
