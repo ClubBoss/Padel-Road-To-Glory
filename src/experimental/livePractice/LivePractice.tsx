@@ -6,6 +6,7 @@ import { computeCourtStageRect } from '../integratedMatch/courtProjection';
 import { loadPadelSpritePack, type PadelSpritePack } from '../integratedMatch/spriteAtlas';
 import { soundFx } from '../../adapters/audio/soundFx';
 import { CourtJoystick } from './joystick';
+import { loadSetup } from './careerSetup';
 import { LiveSet } from './liveSet';
 import { LocomotionTracker, resolveAll } from './locomotion';
 import { practiceFrame, type BallGuide, type ContactEvent } from './practiceFrame';
@@ -181,7 +182,8 @@ export function LivePractice() {
   const lastFrameReset = useRef<(() => void) | null>(null);
   const buildRef = useRef(alexBuild);
   useEffect(() => { buildRef.current = alexBuild; }, [alexBuild]);
-  const [mode, setMode] = useState<'scenario' | 'match' | 'set'>(() => { const m = params().get('mode'); return m === 'match' || m === 'set' ? m : 'scenario'; });
+  const loaded = useRef(loadSetup(params().get('setup'), params().get('savekey')));
+  const [mode, setMode] = useState<'scenario' | 'match' | 'set'>(() => { const m = params().get('mode') ?? (params().get('setup') ? 'set' : null); return m === 'match' || m === 'set' ? m : 'scenario'; });
   const modeRef = useRef(mode);
   useEffect(() => { modeRef.current = mode; }, [mode]);
   const [moments, setMoments] = useState<'restrained' | 'enhanced'>(() => params().get('moments') === 'enhanced' ? 'enhanced' : 'restrained');
@@ -300,7 +302,7 @@ export function LivePractice() {
         const receiver = opts.match && matchIndex % 2 === 1 ? 'far' : 'near';
         const spec = opts.set && liveSet ? liveSet.next() : undefined;
         point = spec
-          ? new PracticePoint('serve', 16 + matchIndex * 7, stylesRef.current, { alex: BUILD_PRESETS[buildRef.current] }, 'near', { server: spec.server, attempt: spec.attempt, deuce: spec.deuce })
+          ? new PracticePoint('serve', 16 + matchIndex * 7, loaded.current?.setup.styles ?? stylesRef.current, loaded.current?.builds ?? { alex: BUILD_PRESETS[buildRef.current] }, 'near', { server: spec.server, attempt: spec.attempt, deuce: spec.deuce })
           : new PracticePoint(feed, opts.match ? 16 + matchIndex * 7 : undefined, stylesRef.current, { alex: BUILD_PRESETS[buildRef.current] }, receiver);
         tracker.reset();
         contacts = [];
@@ -468,7 +470,7 @@ export function LivePractice() {
           </div>
         </header>
         {hud.phase === 'loading' && <span className="live-practice-float" role="status">{t.loading}</span>}
-        {hud.set && !hud.set.winner && (hud.phase === 'ready' || hud.phase === 'live') && <span className="live-practice-serve" role="status">{t.serves(t.names[hud.set.server], hud.set.attempt)}</span>}
+        {hud.set && !hud.set.winner && (hud.phase === 'ready' || hud.phase === 'live') && <span className="live-practice-serve" role="status">{t.serves(t.names[hud.set.server], hud.set.attempt)}{loaded.current ? ` · ${loaded.current.setup.rivalName}` : ''}</span>}
         {hud.phase === 'ready' && <span className="live-practice-float live-practice-hint">{t.youMove}</span>}
         {hud.phase === 'ready' && <span className="live-practice-aim-hint" aria-hidden="true">{t.aimHint}</span>}
         {hud.phase === 'paused' && !menuOpen && <button type="button" className="live-practice-float live-practice-float-button"

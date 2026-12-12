@@ -10,7 +10,7 @@ import { PracticePoint } from '../src/experimental/livePractice/simulation';
 import { setupBuilds, sportingSetupFromCareer, type ScaleId, type SportingSetup } from '../src/experimental/livePractice/sportingSetup';
 
 const AX = ['power', 'agility', 'control'] as const;
-const sum = (x: Record<string, number>) => AX.reduce((a, k) => a + x[k]!, 0);
+const sum = (x: { power: number; agility: number; control: number }) => AX.reduce((a, k) => a + x[k]!, 0);
 function advance(s: DeltaState, sets: number): DeltaState {
   for (let k = 0; k < sets; k += 1) {
     const champ = canPlayChampion(s);
@@ -40,7 +40,7 @@ for (const [stage, n] of stages) {
   const setup = sportingSetupFromCareer(career)!;
   if (JSON.stringify(career) !== before) throw new Error('career changed by projection');
   setups[stage] = setup; careers[stage] = career;
-  const fmt = (a: Record<string, number>) => AX.map(k => a[k]!.toFixed(1)).join('/');
+  const fmt = (a: { power: number; agility: number; control: number }) => AX.map(k => a[k].toFixed(1)).join('/');
   console.log(`${stage.padEnd(12)} cleared ${career.cleared} slots ${Object.keys(career.archive!.equipped).length} gear ${fmt(archiveBonus(career.archive!.equipped))}  hero perm ${fmt(setup.athletes[0].permanent)} eff ${fmt(setup.athletes[0].effective)}  partner ${fmt(setup.athletes[1].effective)} chem ${setup.chemistry}  rival ${fmt(setup.athletes[2].effective)} (${setup.rivalStyleKind})  talents ${setup.talents.eligible.join(',') || '-'}`);
 }
 if (process.env.WRITE === '1') writeFileSync('src/experimental/livePractice/stageSetups.json', JSON.stringify(setups, null, 1) + '\n');

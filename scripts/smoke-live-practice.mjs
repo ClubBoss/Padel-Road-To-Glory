@@ -262,6 +262,24 @@ try {
     await dual.close();
   }
 
+  // Live set: legal underhand serve from behind the service line, then a replay-exact first point.
+  const setPage = await browser.newPage({ viewport: { width: 393, height: 852 }, hasTouch: true, isMobile: true });
+  try {
+    await setPage.goto(`${url}&mode=set&setup=advanced`);
+    await setPage.locator('.live-practice-serve').waitFor();
+    assert.match(await setPage.locator('.live-practice-serve').innerText(), /serves · 1st serve/);
+    await atTick(setPage, 140);
+    const first = await read(setPage);
+    const serve = first.events.find(e => e.kind === 'serve');
+    assert.ok(serve && Math.abs(serve.z) > 6.95 && serve.y <= 0.9, JSON.stringify(serve));
+    assert.equal(first.scenario, 'serve');
+    await atPhase(setPage, 'ended');
+    assert.equal(await setPage.getByTestId('live-practice-proof').getAttribute('data-replay'), 'true');
+    report.liveSet = { serve: 'underhand, behind the service line, first bounce judged in the diagonal box', replay: 'exact in Chrome', setup: 'advanced career-derived' };
+  } finally {
+    await setPage.close();
+  }
+
   for (const lang of ['en', 'ru']) {
     for (const width of [320, 393]) {
       const page = await browser.newPage({ viewport: { width, height: width === 320 ? 568 : 852 }, hasTouch: true, isMobile: true });

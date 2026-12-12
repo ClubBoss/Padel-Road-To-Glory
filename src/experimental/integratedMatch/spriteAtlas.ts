@@ -135,23 +135,23 @@ const ALEX_FRONT_BASE = {
 
 // Strictly REAR / REAR-3/4 cells from alex_backhand_glass_sheet (excludes front-facing cells from live play!)
 const ALEX_BG_REAR_CELLS = {
-  lowDriveRight: { rx: 0.50, ry: 0.01, rw: 0.25, rh: 0.49, handX: 0.94, handY: 0.38, racketAngle: 1.18, racketOrientation: 'angled' as const, drawGripOverlay: true },
+  lowDriveRight: { rx: 0.50, ry: 0.01, rw: 0.25, rh: 0.49, handX: 0.932, handY: 0.279, racketAngle: 1.18, racketOrientation: 'angled' as const, drawGripOverlay: true },
   impactRight: { rx: 0.75, ry: 0.01, rw: 0.24, rh: 0.49, handX: 0.95, handY: 0.26, racketAngle: 0.95, racketOrientation: 'angled' as const, drawGripOverlay: true },
-  glassWatchCoil: { rx: 0.27, ry: 0.50, rw: 0.21, rh: 0.49, handX: 0.78, handY: 0.46, racketAngle: -0.38, racketBehind: true, drawGripOverlay: true },
-  glassScoopUp: { rx: 0.51, ry: 0.50, rw: 0.23, rh: 0.49, handX: 0.92, handY: 0.12, racketAngle: 0.36, racketOrientation: 'angled' as const, drawGripOverlay: true },
+  glassWatchCoil: { rx: 0.27, ry: 0.50, rw: 0.21, rh: 0.49, handX: 0.735, handY: 0.227, racketAngle: -0.38, racketBehind: true, drawGripOverlay: true },
+  glassScoopUp: { rx: 0.51, ry: 0.50, rw: 0.23, rh: 0.49, handX: 0.882, handY: 0.057, racketAngle: 0.36, racketOrientation: 'angled' as const, drawGripOverlay: true },
 };
 
 // All 8 cells of alex_forehand_strokes_sheet are 100% REAR-FACING right-handed athletic poses!
 const ALEX_FS_CELLS = {
   readyRear: { rx: 0.02, ry: 0.01, rw: 0.23, rh: 0.49, handX: 0.85, handY: 0.49, racketAngle: 0.44, racketBehind: false, drawGripOverlay: true },
-  fhExtend: { rx: 0.26, ry: 0.01, rw: 0.26, rh: 0.49, handX: 0.95, handY: 0.29, racketAngle: 1.04, racketOrientation: 'angled' as const, drawGripOverlay: true },
+  fhExtend: { rx: 0.26, ry: 0.01, rw: 0.26, rh: 0.49, handX: 0.959, handY: 0.216, racketAngle: 1.04, racketOrientation: 'angled' as const, drawGripOverlay: true },
   fhFollowWrap: { rx: 0.54, ry: 0.01, rw: 0.20, rh: 0.49, handX: 0.26, handY: 0.19, racketAngle: -0.78, drawGripOverlay: true },
-  lowServe: { rx: 0.76, ry: 0.01, rw: 0.23, rh: 0.49, handX: 0.91, handY: 0.61, racketAngle: 1.52, racketOrientation: 'angled' as const, drawGripOverlay: true },
-  fhVolleyImpact: { rx: 0.02, ry: 0.50, rw: 0.24, rh: 0.49, handX: 0.95, handY: 0.30, racketAngle: 0.92, racketOrientation: 'angled' as const, drawGripOverlay: true },
-  backswingCoil: { rx: 0.26, ry: 0.50, rw: 0.26, rh: 0.49, handX: 0.95, handY: 0.36, racketAngle: 1.24, racketOrientation: 'angled' as const, drawGripOverlay: true },
+  lowServe: { rx: 0.76, ry: 0.01, rw: 0.23, rh: 0.49, handX: 0.988, handY: 0.562, racketAngle: 1.52, racketOrientation: 'angled' as const, drawGripOverlay: true },
+  fhVolleyImpact: { rx: 0.02, ry: 0.50, rw: 0.24, rh: 0.49, handX: 0.94, handY: 0.175, racketAngle: 0.92, racketOrientation: 'angled' as const, drawGripOverlay: true },
+  backswingCoil: { rx: 0.26, ry: 0.50, rw: 0.26, rh: 0.49, handX: 0.942, handY: 0.231, racketAngle: 1.24, racketOrientation: 'angled' as const, drawGripOverlay: true },
   bhImpactLeft: { rx: 0.54, ry: 0.01, rw: 0.20, rh: 0.49, handX: 0.24, handY: 0.25, racketAngle: -1.32, racketOrientation: 'angled' as const, drawGripOverlay: true },
   overheadReach: { rx: 0.54, ry: 0.50, rw: 0.24, rh: 0.49, handX: 0.95, handY: 0.08, racketAngle: 0.38, racketOrientation: 'angled' as const, drawGripOverlay: true },
-  compactRecover: { rx: 0.78, ry: 0.50, rw: 0.20, rh: 0.49, handX: 0.85, handY: 0.42, racketAngle: 0.36, drawGripOverlay: true },
+  compactRecover: { rx: 0.78, ry: 0.50, rw: 0.20, rh: 0.49, handX: 0.983, handY: 0.261, racketAngle: 0.36, drawGripOverlay: true },
 };
 
 // Mateo: 100% rear-facing right-handed sheets (espresso hair normalized)
