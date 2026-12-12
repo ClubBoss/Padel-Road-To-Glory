@@ -85,12 +85,14 @@ const addUnique = <T>(entries: T[], value: T): T[] => entries.includes(value) ? 
 const update = (s: DeltaState, current: EquipmentProgress, patch: Partial<EquipmentProgress>): DeltaState =>
   ({ ...s, equipment: { ...current, ...patch, revision: current.revision + 1 } });
 
-export function equipmentEntitlement(before: DeltaState, after: DeltaState): EquipmentCase | undefined {
+type EntitlementResult = Pick<NonNullable<DeltaState['last']>, 'advanced' | 'arenaEvent' | 'arenaElite' | 'champion'> & {
+  match: Pick<NonNullable<DeltaState['last']>['match'], 'seed' | 'winner'>;
+};
+export function equipmentEntitlement(before: DeltaState, after: DeltaState, last: EntitlementResult | null = after.last): EquipmentCase | undefined {
   const current = before.equipment;
   if (!current || after.matchSeq !== before.matchSeq + 1 || after.draft ||
-      after.last?.match.winner !== 'player_pair' ||
-      after.last.match.seed !== before.athlete.createdAtMs + ':delta:' + after.matchSeq) return;
-  const last = after.last!;
+      last?.match.winner !== 'player_pair' ||
+      last.match.seed !== before.athlete.createdAtMs + ':delta:' + after.matchSeq) return;
   const seq = after.matchSeq;
   if (before.world && before.tour?.active?.elite && !after.tour?.active) {
     const format = before.tour.active.format;

@@ -6,8 +6,9 @@ import { computeCourtStageRect } from '../integratedMatch/courtProjection';
 import { loadPadelSpritePack, type PadelSpritePack } from '../integratedMatch/spriteAtlas';
 import { soundFx } from '../../adapters/audio/soundFx';
 import { CourtJoystick } from './joystick';
-import { LiveMatchRecorder } from '../liveSettlement/record';
-import { loadSetup, unifiedCareerSetup } from './careerSetup';
+import { LiveMatchRecorder, type RecorderCheckpoint, type LiveMatchRecord } from '../liveSettlement/record';
+import { restoreCheckpoint } from '../liveSettlement/isolation';
+import { loadSetup, unifiedCareerSetup, type LoadedSetup } from './careerSetup';
 import { LiveSet } from './liveSet';
 import { LocomotionTracker, resolveAll } from './locomotion';
 import { practiceFrame, type BallGuide, type ContactEvent } from './practiceFrame';
@@ -159,7 +160,15 @@ const MATCH_ORDER: readonly ScenarioId[] = [...SCENARIOS, ...HOLDOUT_SCENARIOS];
 const NEXT_POINT_DELAY_MS = 700;
 const getLocale = (): Locale => new URLSearchParams(location.search).get('lang') === 'ru' ? 'ru' : 'en';
 
-export function LivePractice() {
+export interface DisposableLiveSet {
+  loaded: LoadedSetup;
+  checkpoint?: RecorderCheckpoint;
+  onAttempt: (checkpoint: RecorderCheckpoint, finished?: LiveMatchRecord) => void;
+  onBack: () => void;
+  notice: string;
+}
+
+export function LivePractice({ disposable }: { disposable?: DisposableLiveSet } = {}) {
   const [locale, setLocale] = useState(getLocale);
   const [hud, setHud] = useState(INITIAL_HUD);
   const controls = useRef<Controls | null>(null);
@@ -183,8 +192,8 @@ export function LivePractice() {
   const lastFrameReset = useRef<(() => void) | null>(null);
   const buildRef = useRef(alexBuild);
   useEffect(() => { buildRef.current = alexBuild; }, [alexBuild]);
-  const careerEntry = params().get('entry') === 'career';
-  const [loadedSetup] = useState(() => careerEntry ? unifiedCareerSetup(params()) : loadSetup(params().get('setup'), params().get('savekey')));
+  const careerEntry = Boolean(disposable) || params().get('entry') === 'career';
+  const [loadedSetup] = useState(() => disposable?.loaded ?? (careerEntry ? unifiedCareerSetup(params()) : loadSetup(params().get('setup'), params().get('savekey'))));
   const loaded = useRef(loadedSetup);
   const careerEntryRef = useRef(careerEntry);
   const [exhibition] = useState(() => {
@@ -284,7 +293,11 @@ export function LivePractice() {
       },
       startSet() {
         matchIndex = 0;
-        recorder = careerEntryRef.current && loaded.current ? new LiveMatchRecorder(loaded.current.setup) : null;
+        const setup = loaded.current?.setup;
+        const saved = disposable?.checkpoint;
+        recorder = careerEntryRef.current && setup
+          ? (saved && restoreCheckpoint(saved, setup)) || new LiveMatchRecorder(setup)
+          : null;
         liveSet = recorder?.set ?? new LiveSet(params().get('first') === 'far' ? 'far' : 'near');
         if (audit) delete audit.dataset.record;
         begin('reach', { match: false, keepScore: false, set: true });
@@ -385,10 +398,9 @@ export function LivePractice() {
             const attempt = liveSet.next().attempt;
             if (recorder) {
               recorder.complete(point);
-              if (recorder.finished) {
-                const record = recorder.build();
-                if (audit) audit.dataset.record = JSON.stringify(record);
-              }
+              const record = recorder.finished ? recorder.build() : undefined;
+              if (record && audit) audit.dataset.record = JSON.stringify(record);
+              disposable?.onAttempt(recorder.checkpoint(), record);
             } else liveSet.record(point.result, point.hits);
             const fault = point.result.reason === 'service_fault' ? (attempt === 2 ? 'double' : 'fault') : undefined;
             if (fault) update({ cue: 'fault' });
@@ -474,13 +486,15 @@ export function LivePractice() {
   const live = hud.phase === 'live' || hud.phase === 'ready';
   const restart = (scenario: Scenario) => { setMenuOpen(false); controls.current?.start(scenario); };
   return (
-    <main className="live-practice" lang={locale} data-phase={hud.phase} data-menu={menuOpen} data-exhibition={careerEntry || undefined}>
+    <main className="live-practice" lang={locale} data-phase={hud.phase} data-menu={menuOpen} data-exhibition={careerEntry && !disposable || undefined}>
       <div className="live-practice-court" data-testid="live-practice-court" ref={surface} aria-label={t.arena}>
         <canvas ref={canvas} aria-hidden="true" />
         <div className="live-practice-stick" ref={stick} hidden aria-hidden="true" />
         <div className="live-practice-stick live-practice-aim" ref={aimStick} hidden aria-hidden="true" />
         <header className="live-practice-top">
-          <a href={locale === 'ru' ? '/?lang=ru' : '/'} aria-label={t.back}><ArrowLeft size={18} aria-hidden="true" /></a>
+          <a href={disposable ? (locale === 'ru' ? '/?liveCareer=1&lang=ru' : '/?liveCareer=1') : (locale === 'ru' ? '/?lang=ru' : '/')}
+            onClick={disposable && (event => { event.preventDefault(); disposable.onBack(); })}
+            aria-label={t.back}><ArrowLeft size={18} aria-hidden="true" /></a>
           <div className="live-practice-score" role="status" aria-label={`${nearName} ${hud.near}, ${farName} ${hud.far}`}>
             <span>{hud.near}</span><i aria-hidden="true">–</i><span>{hud.far}</span>
             {hud.set && <small className="live-practice-points" data-tie={hud.set.tieBreak}>{hud.set.tieBreak ? t.tieBreakWord + ' ' : ''}{hud.set.points[0]}–{hud.set.points[1]}</small>}
@@ -498,7 +512,7 @@ export function LivePractice() {
             </button>
           </div>
         </header>
-        {exhibitionSetup && <span className="live-practice-exhibition">{exhibitionNote}</span>}
+        {exhibitionSetup && <span className="live-practice-exhibition">{disposable ? translated('Disposable career set', 'Тестовый сет карьеры') : exhibitionNote}</span>}
         {hud.phase === 'loading' && <span className="live-practice-float" role="status">{t.loading}</span>}
         {hud.set && !hud.set.winner && (hud.phase === 'ready' || hud.phase === 'live') && <span className="live-practice-serve" role="status">{t.serves(exhibition?.names[hud.set.server] ?? t.names[hud.set.server], hud.set.attempt)}{loaded.current ? ` · ${loaded.current.setup.rivalName}` : ''}</span>}
         {hud.phase === 'ready' && <span className="live-practice-float live-practice-hint">{t.youMove}</span>}
@@ -516,8 +530,9 @@ export function LivePractice() {
             ? translated(hud.set.winner === 'near' ? 'Set won' : 'Set lost', hud.set.winner === 'near' ? 'Сет выигран' : 'Сет проигран') + ' · ' + score
             : hud.set.winner === 'near' ? t.setWon(hud.near, hud.far) : t.setLost(hud.near, hud.far)}</strong>}
           {hud.matchWinner && <strong>{hud.matchWinner === 'near' ? t.matchWon(hud.near, hud.far) : t.matchLost(hud.near, hud.far)}</strong>}
-          {(mode === 'scenario' || hud.matchWinner || hud.set?.winner) && <button type="button" onClick={() => mode === 'set' ? controls.current?.startSet() : mode === 'match' ? controls.current?.startMatch() : controls.current?.start(hud.scenario)}><RotateCcw size={16} aria-hidden="true" />{mode === 'set' ? t.newSet : mode === 'match' ? t.newMatch : t.playAgain}</button>}
+          {!disposable && (mode === 'scenario' || hud.matchWinner || hud.set?.winner) && <button type="button" onClick={() => mode === 'set' ? controls.current?.startSet() : mode === 'match' ? controls.current?.startMatch() : controls.current?.start(hud.scenario)}><RotateCcw size={16} aria-hidden="true" />{mode === 'set' ? t.newSet : mode === 'match' ? t.newMatch : t.playAgain}</button>}
         </div>}
+        {disposable?.notice && <p role="status" className="live-practice-help">{disposable.notice}</p>}
         {hud.phase === 'error' && <p className="live-practice-help">{careerEntry && !exhibitionSetup ? translated('Open the exhibition from Play after loading your career.', 'Откройте показательный сет в разделе «Играть» после загрузки карьеры.') : t.error}</p>}
       </div>
       {menuOpen && <aside className="live-practice-menu" aria-label={t.menu}>
@@ -565,7 +580,7 @@ export function LivePractice() {
           </fieldset>
         ))}</>}
         <div className="live-practice-menu-foot">
-          <button type="button" disabled={!available} onClick={() => careerEntry ? controls.current?.startSet() : restart(hud.scenario)}><RotateCcw size={15} aria-hidden="true" />{t.restart}</button>
+          {!disposable && <button type="button" disabled={!available} onClick={() => careerEntry ? controls.current?.startSet() : restart(hud.scenario)}><RotateCcw size={15} aria-hidden="true" />{t.restart}</button>}
           <div className="live-practice-language" aria-label={locale === 'en' ? 'Language' : 'Язык'}>
             <button type="button" lang="en" aria-label="English" aria-pressed={locale === 'en'} onClick={() => setLocale('en')}>EN</button>
             <button type="button" lang="ru" aria-label="Русский" aria-pressed={locale === 'ru'} onClick={() => setLocale('ru')}>RU</button>

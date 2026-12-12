@@ -31,7 +31,7 @@ function authorityIssue(error: unknown): AuthorityIssue {
 export type CommitResult = { ok: true; rev: number } | { ok: false; reason: 'stale' | 'missing'; currentRev: number | null };
 
 export type Mutation = { payload: string } | { reject: 'superseded' | 'already' };
-export interface SettleArgs { careerId: string; slot: string; matchId: string; outcomeDigest: string; owner: string; at: number; mutate: (payload: string) => Mutation }
+export interface SettleArgs { careerId: string; slot: string; matchId: string; outcomeDigest: string; owner: string; at: number; accepts?: (payload: string) => boolean; mutate: (payload: string) => Mutation }
 export type AtomicResult =
   | { status: 'applied'; rev: number }
   | { status: 'duplicate'; row: ClaimRow }
@@ -49,6 +49,7 @@ export function commitDecision(row: CareerRow | undefined, expectedRev: number, 
 
 export function settleDecision(claim: ClaimRow | undefined, career: CareerRow | undefined, a: SettleArgs): { claim?: ClaimRow; career?: CareerRow; result: AtomicResult } {
   if (!career) return { result: { status: 'missing' } };
+  if (a.accepts && !a.accepts(career.payload)) return { result: { status: 'orphaned' } };
   // A v1 orphaned claim never committed a mutation. It can be attempted after recovery.
   if (claim && claim.state !== 'orphaned') return { result: claim.matchId === a.matchId ? { status: 'duplicate', row: claim } : { status: 'conflict', row: claim } };
   const base: ClaimRow = { slot: a.slot, matchId: a.matchId, outcomeDigest: a.outcomeDigest, state: 'claimed', owner: a.owner, leaseAt: a.at, at: a.at };

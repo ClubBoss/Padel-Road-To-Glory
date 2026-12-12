@@ -36,24 +36,33 @@ export function resumeRecorder(kv: KV, setup: SportingSetup, scale: ScaleId = DE
   if (!raw) return null;
   try {
     const cp = JSON.parse(raw) as RecorderCheckpoint & { v: number };
-    if (cp.v !== 1 || cp.slot !== setup.seed || cp.setupDigest !== setupDigestOf(setup, scale) || !Array.isArray(cp.attempts) || cp.attempts.length > LIMITS.maxAttempts) throw new Error('mismatch');
+    if (cp.v === 1) {
+      const rec = restoreCheckpoint(cp, setup, scale);
+      if (rec) return rec;
+    }
+  } catch { /* discard unreadable progress */ }
+  clearCheckpoint(kv);
+  return null;
+}
+
+export function restoreCheckpoint(cp: RecorderCheckpoint, setup: SportingSetup, scale: ScaleId = DEFAULT_SCALE): LiveMatchRecorder | null {
+  try {
+    if (cp.slot !== setup.seed || cp.setupDigest !== setupDigestOf(setup, scale) || !Array.isArray(cp.attempts) || cp.attempts.length > LIMITS.maxAttempts) return null;
     const rec = new LiveMatchRecorder(setup, scale);
     for (let i = 0; i < cp.attempts.length; i += 1) {
       const a = cp.attempts[i]!;
-      if (rec.finished) throw new Error('extra');
+      if (rec.finished || !Number.isInteger(a.ticks) || a.ticks < 1 || a.ticks > LIMITS.maxTicksPerAttempt ||
+          !Array.isArray(a.inputs) || a.inputs.length > LIMITS.maxInputsPerAttempt) return null;
       const n = rec.next();
-      if (n.spec.server !== a.spec.server || n.spec.attempt !== a.spec.attempt || n.spec.deuce !== a.spec.deuce) throw new Error('schedule');
+      if (n.spec.server !== a.spec.server || n.spec.attempt !== a.spec.attempt || n.spec.deuce !== a.spec.deuce) return null;
       const point = new PracticePoint('serve', liveSeed(setup.seed, i), n.styles, n.builds, 'near', n.spec);
       let idx = 0; let move = null as TickMove; let aim = null as TickAim;
       for (let t = 1; t <= a.ticks && !point.result; t += 1) { if (a.inputs[idx]?.tick === t) { const inp = a.inputs[idx++]!; move = inp.move; aim = inp.aim ?? null; } point.step(move, aim); }
-      if (!point.result || point.tick !== a.ticks) throw new Error('replay');
+      if (!point.result || point.tick !== a.ticks || idx !== a.inputs.length) return null;
       rec.complete(point);
     }
     return rec.finished ? null : rec;
-  } catch {
-    clearCheckpoint(kv);
-    return null;
-  }
+  } catch { return null; }
 }
 type TickMove = Parameters<PracticePoint['step']>[0];
 type TickAim = Parameters<PracticePoint['step']>[1];

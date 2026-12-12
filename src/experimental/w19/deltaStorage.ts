@@ -24,6 +24,15 @@ export function serializeDelta(state: DeltaState): string {
   return JSON.stringify({ payload, checksum: computeChecksum(payload) });
 }
 export function deserializeDelta(raw: string): DeltaState | null {
+  return readDelta(raw);
+}
+
+/** For a separate versioned format that stores and validates its latest result outside DeltaState. */
+export function deserializeDeltaWithExternalResult(raw: string, verifyResult: (state: DeltaState) => boolean): DeltaState | null {
+  return readDelta(raw, verifyResult);
+}
+
+function readDelta(raw: string, verifyExternalResult?: (state: DeltaState) => boolean): DeltaState | null {
   try {
     const envelope = JSON.parse(raw) as { payload?: string; checksum?: string };
     if (typeof envelope.payload !== 'string' || computeChecksum(envelope.payload) !== envelope.checksum) return null;
@@ -142,7 +151,7 @@ export function deserializeDelta(raw: string): DeltaState | null {
       if (s.last.arenaMastered !== undefined && (s.last.arenaMastered !== true ||
         !s.last.arenaEvent || !s.arenaMastery?.includes(s.last.arenaEvent) ||
         !deltaCupObjective(s.last.arenaEvent, s.last.match, s.last.arenaObjectiveVersion ?? 1).achieved)) return null;
-    } else if (s.matchSeq !== 0) return null;
+    } else if (s.matchSeq !== 0 && !verifyExternalResult) return null;
     if (s.draft) {
       const d = s.draft;
       if (d.arenaEvent !== undefined && (s.cleared !== 4 || !d.champion || d.opening !== 'club' ||
@@ -192,6 +201,6 @@ export function deserializeDelta(raw: string): DeltaState | null {
       if(s.draft){const d=s.draft;const regenerated=prepareDeltaMatch({...s,draft:null},d.champion,d.plan,d.arenaEvent,d.arenaElite===true,!d.champion?d.rivalName:undefined).draft;
         if(!regenerated||JSON.stringify(regenerated.choices)!==JSON.stringify(d.choices))return null;}
     }
-    return s;
+    return verifyExternalResult && (s.last !== null || !verifyExternalResult(s)) ? null : s;
   } catch { return null; }
 }

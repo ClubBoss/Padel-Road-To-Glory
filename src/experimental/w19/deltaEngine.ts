@@ -691,20 +691,22 @@ function encounterSnapshot(s: DeltaState, champion: boolean, mode: DeltaModifier
 /** Stable Sport only. Eligibility follows a real career objective, not playback speed.
  * A played but irrelevant repeat remains useful practice; a scoreless loss retains
  * consolation. Never changes opponent strength, match outcome, or earned entitlements. */
-function archiveSportReward(s: DeltaState, e: DeltaEncounter, match: PracticeMatch) {
+type SportingScore = Pick<PracticeMatch, 'winner' | 'finalScore'>;
+
+function archiveSportReward(s: DeltaState, e: DeltaEncounter, score: SportingScore, match?: PracticeMatch) {
   const f = deltaFrontier(s);
-  const won = match.winner === 'player_pair';
+  const won = score.winner === 'player_pair';
   const event = e.arenaEvent;
   const active = s.tour?.active;
-  const tactic = match.tacticalShift ?? match.plan ?? 'balanced';
+  const tactic = match?.tacticalShift ?? match?.plan ?? 'balanced';
   const tourAttempt = Boolean(event && active && Boolean(active.elite) === Boolean(e.arenaElite) &&
     deltaTourAllowedPlans(s.tour!, event).includes(tactic));
-  const newMastery = Boolean(event && !s.arenaMastery?.includes(event) &&
+  const newMastery = Boolean(event && match && !s.arenaMastery?.includes(event) &&
     deltaCupObjective(event, match, e.arenaObjectiveVersion).achieved);
   const relevant = e.champion
     ? s.cleared < FRONTIERS.length || Boolean(event && !s.arenaMedals?.includes(event)) || tourAttempt || newMastery
     : !canPlayChampion(s) || !s.world?.rivals[e.rivalName]?.won;
-  const gp = match.finalScore.gamesPlayer, go = match.finalScore.gamesOpponent;
+  const gp = score.finalScore.gamesPlayer, go = score.finalScore.gamesOpponent;
   const lossCash = e.champion ? f.championLossCents : f.ordinaryLossCents;
   const lossXP = e.champion ? 20 : 12;
   const eligible = relevant && (won || gp > 0);
@@ -716,12 +718,12 @@ function archiveSportReward(s: DeltaState, e: DeltaEncounter, match: PracticeMat
   return { kind: (!won && gp === 0 ? 'shutout' : 'practice') as 'shutout' | 'practice',
     purse: Math.ceil(lossCash * fraction), xp: Math.ceil(lossXP * fraction) };
 }
-function settleEncounter(s: DeltaState, e: DeltaEncounter, match: PracticeMatch): DeltaState {
+function settleEncounter(s: DeltaState, e: DeltaEncounter, score: SportingScore, match?: PracticeMatch): DeltaState {
   if (e.seq !== s.matchSeq + 1 || e.frontierIndex !== deltaFrontier(s).index ||
       (e.champion && !canPlayChampion(s))) return s;
   const f = deltaFrontier(s);
-  const won = match.winner === 'player_pair';
-  const sportReward = s.archive?.mode === 'sport-stable' ? archiveSportReward(s, e, match) : undefined;
+  const won = score.winner === 'player_pair';
+  const sportReward = s.archive?.mode === 'sport-stable' ? archiveSportReward(s, e, score, match) : undefined;
   const purse = sportReward?.purse ?? (e.champion ? (won ? f.championWinCents : f.championLossCents) : (won ? f.ordinaryWinCents : f.ordinaryLossCents));
   const cashCents = Math.min(purse, MAX_SAFE_LEDGER_CENTS - s.athlete.economy.lifetimeEarnedCents);
   const xp = Math.min(XP_CAP - s.xp, sportReward?.xp ?? (e.champion ? (won ? 45 : 20) : (won ? 24 : 12)));
@@ -732,33 +734,41 @@ function settleEncounter(s: DeltaState, e: DeltaEncounter, match: PracticeMatch)
   // Apply only to deliberately equipped, learned techniques at guarded settlement.
   const selected = s.equipped && s.learned.includes(s.equipped) ? s.equipped : null;
   const perkId = selected ? DELTA_PERKS[selected] : undefined;
-  const perkMastery = !s.development && perkId && selected ? settleTechniqueMastery({
+  const perkMastery = match && !s.development && perkId && selected ? settleTechniqueMastery({
     ...paid.athlete, loadout: { ...paid.athlete.loadout, equippedPerkIds: [perkId] },
     perkMastery: { ...paid.athlete.perkMastery, [perkId]: deltaTechniqueRank(s, selected) },
   }, match.events) : paid.athlete.perkMastery;
   const world = recordCareerWorld(s, e.rivalName, e.champion, won);
   const advanced = e.champion && won && s.cleared < FRONTIERS.length && (!usesTitleSeries(s) || s.world?.legacyTitleSeq === e.seq || world?.lastSeries?.won === 2);
   const titleWon = e.champion && won && (!world || s.cleared === FRONTIERS.length || advanced);
-  const mastered = Boolean(e.arenaEvent && s.arenaMedals?.includes(e.arenaEvent) && !s.arenaMastery?.includes(e.arenaEvent) && deltaCupObjective(e.arenaEvent, match, e.arenaObjectiveVersion ?? 1).achieved);
+  const mastered = Boolean(match && e.arenaEvent && s.arenaMedals?.includes(e.arenaEvent) && !s.arenaMastery?.includes(e.arenaEvent) && deltaCupObjective(e.arenaEvent, match, e.arenaObjectiveVersion ?? 1).achieved);
   const equipmentFrame = e.equipmentFrame ?? s.equipment?.equipped;
+  const receipt: Omit<DeltaReceipt, 'match'> = { rivalAxes: e.rivalAxes, athleteAxes: e.athleteAxes, champion: e.champion, cashCents, xp, advanced,
+    ...(equipmentFrame ? { equipmentFrame } : {}), ...(e.kitLoadout ? { kitLoadout: e.kitLoadout } : {}),
+    ...(e.arenaEvent ? { arenaEvent: e.arenaEvent, ...(e.arenaObjectiveVersion !== undefined ? { arenaObjectiveVersion: e.arenaObjectiveVersion } : {}) } : {}),
+    ...(mastered ? { arenaMastered: true } : {}), ...(e.arenaElite ? { arenaElite: true } : {}) };
   const settled: DeltaState = { ...paid, matchSeq: e.seq, wins: s.wins + Number(won),
     localWins: titleWon ? 0 : s.localWins + Number(!e.champion && won),
     cleared: s.cleared + Number(advanced), titles: s.titles + Number(titleWon),
     ...(e.arenaEvent && won ? { arenaMedals: [...new Set([...(s.arenaMedals ?? []), e.arenaEvent])] } : {}),
     ...(e.arenaEvent && mastered ? { arenaMastery: [...(s.arenaMastery ?? []), e.arenaEvent] } : {}),
-    ...(s.tour ? { tour: recordDeltaTour(s, e, match) } : {}),
+    ...(s.tour && match ? { tour: recordDeltaTour(s, e, match) } : {}),
     ...(world ? { world } : {}),
     xp: s.xp + xp, draft: null,
     ...(!e.champion && s.trialPartner ? { trialPartner: undefined } : {}),
     ...(s.preparedAxis ? { preparedAxis: undefined } : {}),
     athlete: { ...paid.athlete, perkMastery, partnerChemistry: { ...paid.athlete.partnerChemistry, [partnerId]: Math.min(100, chemistry + (e.champion ? 4 : 2)) },
       story: recordPairProgress(paid.athlete.story, partnerId, 'match', won) },
-    last: { match, rivalAxes: e.rivalAxes, athleteAxes: e.athleteAxes, champion: e.champion, cashCents, xp, advanced, ...(equipmentFrame ? { equipmentFrame } : {}), ...(e.kitLoadout?{kitLoadout:e.kitLoadout}:{}), ...(e.arenaEvent ? { arenaEvent: e.arenaEvent, ...(e.arenaObjectiveVersion !== undefined ? { arenaObjectiveVersion: e.arenaObjectiveVersion } : {}) } : {}), ...(mastered ? { arenaMastered: true } : {}), ...(e.arenaElite ? { arenaElite: true } : {}) },
+    last: match ? { match, ...receipt } : null,
   };
   if (s.archive) {
-    settled.last!.archiveLoadout = e.archiveLoadout;
-    if (sportReward) settled.last!.archiveReward = sportReward.kind;
-    return settleArchiveMatch(s, settled, equipmentEntitlement(s, settled));
+    const archiveReward = sportReward?.kind;
+    if (settled.last) {
+      settled.last.archiveLoadout = e.archiveLoadout;
+      if (archiveReward) settled.last.archiveReward = archiveReward;
+    }
+    const eligibleOutcome = { ...receipt, match: { winner: score.winner, seed: match?.seed ?? s.athlete.createdAtMs + ':delta:' + e.seq } };
+    return settleArchiveMatch(s, settled, equipmentEntitlement(s, settled, eligibleOutcome), archiveReward);
   }
   return attachEquipmentReward(s, settled);
 }
@@ -784,8 +794,16 @@ export function lockDeltaTactic(s: DeltaState, tactic: MatchPlan): DeltaState {
 export function settleDeltaMatch(s: DeltaState, tactic: MatchPlan): DeltaState {
   const d = s.draft;
   if (!d || !DELTA_PLANS.includes(tactic) || (d.selected && d.selected !== tactic) || (s.archive && !d.selected)) return s;
-  return settleEncounter(s, d, d.choices[tactic]);
+  return settleEncounter(s, d, d.choices[tactic], d.choices[tactic]);
 }
+/** Scoring boundary for verified live records. Event-dependent career formats stay on the canonical path. */
+export function settleDeltaSportingScore(s: DeltaState, score: SportingScore): DeltaState {
+  const d = s.draft;
+  if (!d?.selected || !s.development || s.archive?.mode !== 'sport-stable' ||
+      s.cleared >= FRONTIERS.length || d.arenaEvent || s.tour?.active) return s;
+  return settleEncounter(s, d, score);
+}
+
 /** Explicit auto-result path for benchmarks and accessibility. Never invoked by the clock. */
 export function playDeltaMatch(s: DeltaState, champion: boolean, plan: MatchPlan, tactic?: MatchPlan,
   mode: DeltaModifierMode = 'additive', timing?: {
@@ -799,5 +817,5 @@ export function playDeltaMatch(s: DeltaState, champion: boolean, plan: MatchPlan
   const match = simulatePracticeMatch(athlete, seed, rival, plan, tactic, true, s.development && s.equipped ? {perkId:DELTA_PERKS[s.equipped],baseAxis:s.athlete.axes[s.equipped]} : undefined, Boolean(s.world && (!s.world.integrated || s.world.finishImportedSeries)), s.sportingEngine,undefined,rpgMatchInput(s));
   const end = timing ? s.clockMs + timing.durationMs(match) : s.clockMs;
   if (timing && end > timing.deadlineMs) return s;
-  return settleEncounter(advanceDelta(s, end, timing?.scale, true), encounter, match);
+  return settleEncounter(advanceDelta(s, end, timing?.scale, true), encounter, match, match);
 }

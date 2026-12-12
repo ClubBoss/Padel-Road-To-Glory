@@ -1,0 +1,25 @@
+.disposable-career {
+  margin: 0 auto;
+  max-inline-size: 42rem;
+  padding: 1.25rem;
+  min-block-size: 100dvh;
+  background: #102923;
+  color: #f4f9f3;
+}
+.disposable-career a { color: #bff0d5; }
+.disposable-career h1 { font-size: 1.6rem; }
+.disposable-career fieldset { min-inline-size: 0; margin-block: 1rem; }
+.disposable-career dl { display: grid; grid-template-columns: auto 1fr; gap: .25rem 1rem; }
+.disposable-career dd { margin: 0; font-variant-numeric: tabular-nums; }
+.disposable-career label, .disposable-career summary { display: block; margin-block: .6rem; }
+.disposable-career button, .disposable-career select {
+  min-height: 44px;
+  margin: .15rem;
+  padding: .45rem .7rem;
+  border: 1px solid #c0e0cd;
+  border-radius: .4rem;
+  background: #1e483c;
+  color: inherit;
+}
+.disposable-career button:disabled { opacity: .65; }
+.disposable-career :focus-visible { outline: 2px solid #ffdb81; outline-offset: 2px; }
