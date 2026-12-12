@@ -91,9 +91,10 @@ export const RACKET_PREP_C = 'racket-prep-c-v1' as const;
 export const RACKET_CAPABILITY_V1 = 'racket-capability-v1' as const;
 /** Wave IV.A2: capability-v1 plus doubles coordination (best-opportunity fallback in interception planning). */
 export const RACKET_COORDINATION_V1 = 'racket-coordination-v1' as const;
-export type RacketVersion = typeof RACKET_V1 | typeof RACKET_HELD_V1 | typeof RACKET_PREP_B | typeof RACKET_PREP_C | typeof RACKET_CAPABILITY_V1 | typeof RACKET_COORDINATION_V1;
-export const isCapability = (v?: RacketVersion) => v === RACKET_CAPABILITY_V1 || v === RACKET_COORDINATION_V1;
-export const isCoordination = (v?: RacketVersion) => v === RACKET_COORDINATION_V1;
+export const RACKET_POWER_V1 = 'racket-power-v1' as const;
+export type RacketVersion = typeof RACKET_POWER_V1 | typeof RACKET_V1 | typeof RACKET_HELD_V1 | typeof RACKET_PREP_B | typeof RACKET_PREP_C | typeof RACKET_CAPABILITY_V1 | typeof RACKET_COORDINATION_V1;
+export const isCapability = (v?: RacketVersion) => v === RACKET_CAPABILITY_V1 || isCoordination(v);
+export const isCoordination = (v?: RacketVersion) => v === RACKET_COORDINATION_V1 || v === RACKET_POWER_V1;
 export const isPreparation = (v?: RacketVersion) => v === RACKET_PREP_B || v === RACKET_PREP_C || isCapability(v);
 export const PREP_TICKS = 24;
 const AIM_HYSTERESIS = 46 / 256;
@@ -170,7 +171,7 @@ export interface Athlete extends Direction {
 export interface Terminal { kind: 'winner' | 'unforced_error' | 'forced_error' | 'service_fault'; actor: ActorId; team: Team; action: AthleteActionKind }
 export type PracticeEvent =
   | ({ kind: 'surface'; tick: number } & Contact)
-  | { kind: 'stroke'; tick: number; actor: ActorId; action: AthleteActionKind; x: number; y: number; z: number; reach: number; offGlass: boolean; speed: number; stretch: number; incoming: number; requested?: Gesture; resolved?: Gesture | 'auto'; contextual?: ContextualContact; target?: Direction; preparation?: number; recoveryTicks?: number }
+  | { kind: 'stroke'; tick: number; actor: ActorId; action: AthleteActionKind; x: number; y: number; z: number; reach: number; offGlass: boolean; speed: number; stretch: number; incoming: number; requested?: Gesture; resolved?: Gesture | 'auto'; contextual?: ContextualContact; target?: Direction; preparation?: number; recoveryTicks?: number; powerAttack?: { availablePace: number; timeSaved: number } }
   | ({ kind: 'point'; tick: number; terminal?: Terminal } & PointResult)
   | { kind: 'serve'; tick: number; actor: ActorId; attempt: 1 | 2; deuce: boolean; x: number; y: number; z: number; speed: number; requested?: Gesture }
   | { kind: 'authority'; tick: number; authority: Authority; x: number; z: number; vx: number; vz: number }
@@ -312,6 +313,35 @@ function stance(team: Team, ball: Ball): Direction {
   return bounds(team, { x: ball.x, z: ball.z + sideSign(team) * (ball.offGlass ? -0.48 : 0.52) });
 }
 
+const tauOf = (a: Athlete) => KERNEL.reaction ? REACTION_TICKS - Math.round(2 * axis(a.build.agility)) - syncTicks(a) : 12;
+
+function interceptDistance(actor: Athlete, target: Direction): number {
+  const dx = target.x - actor.x;
+  const dz = target.z - actor.z;
+  const meters = Math.hypot(dx, dz);
+  const closingSpeed = (dx * actor.vx + dz * actor.vz) / Math.max(0.1, meters);
+  return meters - closingSpeed * 0.14;
+}
+
+/** Compare the two nominal return envelopes on the actual court, including the
+ * bounce and glass. The estimate only selects a flight; it never resolves contact. */
+function returnOpportunity(ball: Ball, rivals: readonly Athlete[], tick: number): number {
+  const receiving = otherTeam(ball.hitter);
+  let best = -Infinity;
+  for (let ticks = 3; ticks <= 144; ticks += 3) {
+    if (advanceBall(ball, STEP * 3)) break;
+    if (!playable(ball, receiving)) continue;
+    const time = ticks * STEP;
+    const target = stance(receiving, ball);
+    for (const rival of rivals) {
+      const ready = Math.max(tauOf(rival) * STEP, ((rival.stroke?.end ?? tick) - tick) * STEP);
+      const slack = reachOf(rival) + speedOf(rival) * Math.max(0, time - ready) - interceptDistance(rival, target);
+      best = Math.max(best, slack);
+    }
+  }
+  return best;
+}
+
 // Reuse R7's forward flight probe, interceptor selection and deliberate deep glass recovery pattern.
 // Reach remains a separate check against the actual live ball and actual athlete on the impact tick.
 function findIntercept(ball: Ball, pair: Athlete[], serveLive = false, coordinated = false, incumbent?: Athlete): Intercept | undefined {
@@ -328,13 +358,7 @@ function findIntercept(ball: Ball, pair: Athlete[], serveLive = false, coordinat
     if (ended) break;
     if (!playable(probe, pair[0].team, serveLive)) continue;
     const target = stance(pair[0].team, probe);
-    const arrival = (a: Athlete) => {
-      const dx = target.x - a.x;
-      const dz = target.z - a.z;
-      const meters = Math.hypot(dx, dz);
-      const closingSpeed = (dx * a.vx + dz * a.vz) / Math.max(0.1, meters);
-      return meters - closingSpeed * 0.14;
-    };
+    const arrival = (a: Athlete) => interceptDistance(a, target);
     const time = ticks * STEP;
     const reachSlack = (a: Athlete) => 0.61 + speedOf(a) * Math.max(0, time - 0.13) - arrival(a);
     let chaser = arrival(pair[0]) <= arrival(pair[1]) ? pair[0] : pair[1];
@@ -500,7 +524,6 @@ export class PracticePoint {
     const pair = this.athletes.filter(a => a.team === receiving);
     const quickest = Math.max(...pair.map(a => axis(a.build.agility)));
     const age = this.tick - this.lastHit;
-    const tauOf = (a: Athlete) => KERNEL.reaction ? REACTION_TICKS - Math.round(2 * axis(a.build.agility)) - syncTicks(a) : 12;
     const reacting = age < Math.min(...pair.map(tauOf));
     if ((KERNEL.anticipation || !reacting) && (!this.plan || this.tick % 4 === 0)) this.plan = findIntercept(this.perceived(pair, quickest), pair, this.serveUnsettled(), isCoordination(this.racketVersion), this.plan?.chaser);
     const plan = this.plan;
@@ -796,7 +819,7 @@ export class PracticePoint {
     const targets = loft || action === 'bandeja' || !attacking || !profile.shortCorners ? corners.slice(0, 2) : corners;
     const openness = (target: Direction) => Math.min(...rivals.map(rival => distance(rival, target)));
     const open = targets.reduce((best, target) => openness(target) > openness(best) ? target : best);
-    return { profile, attacking, loft, depth, corners, openness, open };
+    return { profile, attacking, loft, depth, corners, openness, open, rivals };
   }
 
   private directedTarget(actor: Athlete, ball: Ball, action: AthleteActionKind, intent: Aim) {
@@ -835,8 +858,8 @@ export class PracticePoint {
     return { requested, resolved, target, loft, arc };
   }
 
-  private hit(actor: Athlete, stroke: Stroke): { requested?: Gesture; resolved?: Gesture | 'auto'; contextual?: ContextualContact; target?: Direction } {
-    const { profile, attacking, loft: initialLoft, depth, corners, openness, open } = this.targetContext(actor, this.ball, stroke.action);
+  private hit(actor: Athlete, stroke: Stroke): { requested?: Gesture; resolved?: Gesture | 'auto'; contextual?: ContextualContact; target?: Direction; powerAttack?: { availablePace: number; timeSaved: number } } {
+    const { profile, attacking, loft: initialLoft, depth, corners, openness, open, rivals } = this.targetContext(actor, this.ball, stroke.action);
     const offGlass = this.ball.offGlass;
     let loft = initialLoft;
     const hard = KERNEL.contactCost ? 1 : 0;
@@ -901,7 +924,26 @@ export class PracticePoint {
     const paceCap = stroke.action === 'smash' ? PACE_CAP_SMASH : stroke.action === 'bandeja' ? PACE_CAP_BANDEJA : Infinity;
     const probe = { ...this.ball };
     const capability = isCapability(this.racketVersion);
-    const requestedArc = arc;
+    // A short overhead has room below the exact speed ceiling. A stable, prepared
+    // striker can drive it down sooner with added racket speed. Time saving fades
+    // into the ordinary trajectory at depth, on a reach, or without preparation.
+    const shortAngle = clamp((6 - Math.abs(target.z)) / 2, 0, 1);
+    let timeSaved = 0;
+    if (this.racketVersion === RACKET_POWER_V1 && stroke.action === 'smash' && !loft && power > 0 && preparation > 0 && comfort > 0 && shortAngle > 0) {
+      const quicker = 0.12 * clamp(power, 0, 1) * preparation * comfort * shortAngle;
+      const ordinary = { ...this.ball };
+      const attackingFlight = { ...this.ball };
+      if (driveToCapped(ordinary, target.x, target.z, arc, actor.team, paceCap)
+        && driveToCapped(attackingFlight, target.x, target.z, arc - quicker, actor.team, paceCap)) {
+        const regularReturn = returnOpportunity(ordinary, rivals, this.tick);
+        const quickReturn = returnOpportunity(attackingFlight, rivals, this.tick);
+        // A short drive is worthwhile when it takes time away from both receivers.
+        // Preserve the ordinary flight if added pace leaves an easier rebound.
+        if (Number.isFinite(regularReturn) && quickReturn + 0.08 < regularReturn) timeSaved = quicker;
+      }
+    }
+    const requestedArc = arc - timeSaved;
+    if (timeSaved > 0) arc = requestedArc;
     if (capability) driveToCapped(probe, target.x, target.z, arc, actor.team, paceCap);
     else driveTo(probe, target.x, target.z, arc, actor.team);
     let needed = Math.hypot(probe.vx, probe.vy, probe.vz);
@@ -942,7 +984,7 @@ export class PracticePoint {
     this.misread = { x: this.perceive() * 2 * PERCEPTION_ERROR * this.ball.vx + this.perceive() * 2.4, z: this.perceive() * 2 * PERCEPTION_ERROR * this.ball.vz };
     this.plan = undefined;
     this.coverage = undefined;
-    return { ...(intent ? { requested, resolved } : {}), ...(contextual ? { contextual } : {}), ...(this.racketVersion ? { target } : {}) };
+    return { ...(intent ? { requested, resolved } : {}), ...(contextual ? { contextual } : {}), ...(this.racketVersion ? { target } : {}), ...(timeSaved > 0 ? { powerAttack: { availablePace: needed, timeSaved } } : {}) };
   }
 
   /** Where the current (held or buffered) aim intends to send the next shot, for the on-court target preview. */

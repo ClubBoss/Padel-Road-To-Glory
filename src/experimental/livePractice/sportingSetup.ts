@@ -7,7 +7,7 @@ import type { PrimaryAxes } from '../../core/types';
 import { canPlayChampion, prepareDeltaMatch, type DeltaArenaEvent, type DeltaState } from '../w19/deltaEngine';
 import { CONTEXTUAL_SCALE, contextualBuild } from './contextualV1';
 import { physicalBuildsV1, physicalBuildsV2 } from './physicalV1';
-import type { Build, Builds, Style, Styles } from './simulation';
+import { RACKET_COORDINATION_V1, RACKET_POWER_V1, type Build, type Builds, type Style, type Styles } from './simulation';
 
 /**
  * Frozen sporting setup derived, read-only, from an existing career (B+ architecture):
@@ -21,8 +21,17 @@ export const SPORTING_SETUP_VERSION = 1 as const;
 export const PHYSICAL_COORDINATION_SCALE = 'physical-coordination-v1' as const;
 /** Wave V.A: same physical execution and kernel as physical-coordination-v1, with the bounded linear earned-to-build map (physical-progression-v2). Disposable career only. */
 export const PHYSICAL_PROGRESSION_SCALE = 'physical-progression-v2' as const;
-export const isPhysicalScale = (scale: ScaleId | undefined): scale is typeof PHYSICAL_COORDINATION_SCALE | typeof PHYSICAL_PROGRESSION_SCALE => scale === PHYSICAL_COORDINATION_SCALE || scale === PHYSICAL_PROGRESSION_SCALE;
-export type ScaleId = 'raw-clamp' | 'field-relative' | 'field-steep' | 'rival-anchored' | 'pair-relative' | typeof CONTEXTUAL_SCALE | typeof PHYSICAL_COORDINATION_SCALE | typeof PHYSICAL_PROGRESSION_SCALE;
+/** Wave V.B execution selectors reuse the two existing projection functions. */
+export const PHYSICAL_POWER_V1_SCALE = 'physical-v1-power-v1' as const;
+export const PHYSICAL_POWER_V2_SCALE = 'physical-progression-v2-power-v1' as const;
+export const PHYSICAL_SCALES = [PHYSICAL_COORDINATION_SCALE, PHYSICAL_PROGRESSION_SCALE, PHYSICAL_POWER_V1_SCALE, PHYSICAL_POWER_V2_SCALE] as const;
+type PhysicalScale = (typeof PHYSICAL_SCALES)[number];
+export type ScaleId = 'raw-clamp' | 'field-relative' | 'field-steep' | 'rival-anchored' | 'pair-relative' | typeof CONTEXTUAL_SCALE | PhysicalScale;
+export const isPhysicalScale = (scale: ScaleId | undefined): scale is PhysicalScale => PHYSICAL_SCALES.some(value => value === scale);
+export const physicalExecutionOf = (scale: ScaleId | undefined) => {
+  if (scale === PHYSICAL_POWER_V1_SCALE || scale === PHYSICAL_POWER_V2_SCALE) return RACKET_POWER_V1;
+  if (isPhysicalScale(scale)) return RACKET_COORDINATION_V1;
+};
 /** The core Auto engine weights the hero 0.6 and the partner 0.4 in a pair's strength (practiceMatch heroShare). */
 export const HERO_SHARE = 0.6;
 /** Gap (career axis points) that maps to about 76% of the kernel range; larger is gentler. */
@@ -100,8 +109,8 @@ function pairRelative(hero: PrimaryAxes, partner: PrimaryAxes, rival: PrimaryAxe
 
 /** Kernel builds for the four athletes of a setup. */
 export function setupBuilds(setup: SportingSetup, scale: ScaleId = 'pair-relative', pointIndex = 0, lastSignature = -100): Builds {
-  if (scale === PHYSICAL_COORDINATION_SCALE) return physicalBuildsV1(setup);
-  if (scale === PHYSICAL_PROGRESSION_SCALE) return physicalBuildsV2(setup);
+  if (scale === PHYSICAL_COORDINATION_SCALE || scale === PHYSICAL_POWER_V1_SCALE) return physicalBuildsV1(setup);
+  if (scale === PHYSICAL_PROGRESSION_SCALE || scale === PHYSICAL_POWER_V2_SCALE) return physicalBuildsV2(setup);
   const [hero, partner, a, b] = setup.athletes.map(x => x.effective) as PrimaryAxes[];
   if (scale === 'pair-relative' || scale === CONTEXTUAL_SCALE) {
     const builds = pairRelative(hero!, partner!, a!, setup.chemistry);

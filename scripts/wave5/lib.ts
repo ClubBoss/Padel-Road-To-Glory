@@ -2,7 +2,7 @@
 import { stageSetup, STAGE_IDS, type StageId } from '../../src/experimental/livePractice/careerSetup';
 import { PHYSICAL_COORDINATION_SCALE, type SportingSetup, type ScaleId } from '../../src/experimental/livePractice/sportingSetup';
 import { LIMITS, LiveMatchRecorder } from '../../src/experimental/liveSettlement/record';
-import type { Direction } from '../../src/experimental/livePractice/simulation';
+import type { Direction, PracticePoint } from '../../src/experimental/livePractice/simulation';
 import { physicalAxisV1 } from '../../src/experimental/livePractice/physicalV1';
 export { stageSetup, STAGE_IDS, physicalAxisV1 };
 export type { StageId, SportingSetup };
@@ -11,7 +11,7 @@ export const AX = ['power', 'agility', 'control'] as const;
 /** Exact inverse of physical-v1: earned value that A maps to build b (b<10). */
 export const invA = (b: number) => -12 * Math.log(1 - (Math.min(9.999, Math.max(1, b)) - 1) / 9);
 export interface SetMetrics { win: number; gameMargin: number; pts: number; ptsTotal: number; strokes: number; whiffs: number; speed: number; stretch: number; recovery: number; rally: number }
-export function playSet(setup: SportingSetup, scale: ScaleId, _salt: number, style: 'idle' | 'assist' = 'idle'): SetMetrics | null {
+export function playSet(setup: SportingSetup, scale: ScaleId, _salt: number, style: 'idle' | 'assist' = 'idle', observe?: (point: PracticePoint) => void): SetMetrics | null {
   const rec = new LiveMatchRecorder(setup, scale);
   let guard = 0, pts = 0, total = 0, strokes = 0, whiffs = 0, sp = 0, st = 0, rc = 0, ticks = 0;
   while (!rec.finished && guard++ < 500) {
@@ -29,6 +29,7 @@ export function playSet(setup: SportingSetup, scale: ScaleId, _salt: number, sty
       if (e.kind === 'stroke' && e.actor === 'alex' && e.reach > 0) { strokes++; sp += e.speed; st += e.stretch; rc += e.recoveryTicks ?? 0; }
       if (e.kind === 'whiff' && e.actor === 'alex') whiffs++;
     }
+    observe?.(point);
     rec.complete(point);
   }
   const r = rec.build();

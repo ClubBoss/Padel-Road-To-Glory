@@ -1,8 +1,7 @@
 import type { RecorderCheckpoint, LiveMatchRecord } from './record';
-import { DEFAULT_SCALE, PHYSICAL_EXECUTION, attemptsWithinBudget, LiveMatchRecorder, setupDigestOf } from './record';
-import { PracticePoint } from '../livePractice/simulation';
+import { DEFAULT_SCALE, attemptsWithinBudget, LiveMatchRecorder, setupDigestOf } from './record';
+import type { PracticePoint } from '../livePractice/simulation';
 import { isPhysicalScale, type ScaleId, type SportingSetup } from '../livePractice/sportingSetup';
-import { liveSeed } from './digest';
 
 /**
  * Interrupted-match isolation and quarantine. Everything here lives under its own keys and never reads or writes a
@@ -54,13 +53,12 @@ export function restoreCheckpoint(cp: RecorderCheckpoint, setup: SportingSetup, 
       if (rec.finished) return null;
       const n = rec.next();
       if (n.spec.server !== a.spec.server || n.spec.attempt !== a.spec.attempt || n.spec.deuce !== a.spec.deuce) return null;
-      const physical = isPhysicalScale(scale);
-      const point = new PracticePoint('serve', liveSeed(setup.seed, i), n.styles, n.builds, 'near', n.spec, physical ? PHYSICAL_EXECUTION : undefined);
+      const point = rec.newPoint();
       let idx = 0; let move = null as TickMove; let aim = null as TickAim; let held = false;
       for (let t = 1; t <= a.ticks && !point.result; t += 1) {
         let swing: Parameters<typeof point.step>[1] | undefined;
         if (a.inputs[idx]?.tick === t) { const inp = a.inputs[idx++]!; move = inp.move; aim = inp.aim ?? null; if (inp.racket) { held = inp.racket.held; swing = inp.racket.swing; } }
-        point.step(move, aim, physical ? { held, ...(swing === undefined ? {} : { swing }) } : undefined);
+        point.step(move, aim, point.racketVersion ? { held, ...(swing === undefined ? {} : { swing }) } : undefined);
       }
       if (!point.result || point.tick !== a.ticks || idx !== a.inputs.length) return null;
       rec.complete(point);
