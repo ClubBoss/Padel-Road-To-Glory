@@ -81,9 +81,21 @@ try {
       assert.equal(after.last.match.winner, 'player_pair');
       assert.equal(after.wins, before.wins + 1);
       assert(after.xp > before.xp);
-      assert(after.archive.cases.length > before.archive.cases.length);
+      assert.equal(after.archive.cases.length, before.archive.cases.length + 1);
       const receipt = after.archive.cases.at(-1);
-      await page.getByTestId(mode === 'premium' ? 'premium-reward' : 'archive-item-reveal').first().waitFor();
+      assert.equal(receipt.kind, 'earned');
+      assert.equal(receipt.milestone, 'milestone:first-win');
+      const reveal = mode === 'premium'
+        ? page.getByRole('status', { name: 'Reward received', exact: true })
+        : page.getByTestId('archive-item-reveal');
+      await reveal.waitFor();
+      const portrait = reveal.locator('[data-testid="art-item-portrait"]:visible');
+      await portrait.waitFor();
+      assert.equal(await portrait.getAttribute('data-model-id'), receipt.draws[0].id);
+      await page.getByRole('heading', { name: 'Set won!', exact: true }).waitFor();
+      if (mode === 'premium') {
+        assert.match(await page.getByTestId('post-match-next-step').innerText(), /Qualify for Backyard Shield/);
+      }
       await page.getByTestId('slice-develop').click();
       await page.getByTestId('athlete-overview').waitFor();
       await page.getByTestId('slice-upgrade-control').click();
@@ -111,6 +123,8 @@ try {
     await page.getByRole('button', { name: 'Result', exact: true }).first().click();
     await page.getByTestId('delta-result-scene').waitFor();
     assert.deepEqual(immutable(await state(page)), immutable(lost));
+      await page.getByTestId('v9a-already-earned').waitFor();
+      assert.equal(await page.getByTestId('premium-reward').count(), 0);
     return { score: lost.last.match.finalScore, seq: lost.matchSeq };
   });
 
@@ -212,6 +226,11 @@ try {
   await test('permanent-talent-eligibility', { fixture: fixture.endgame }, async page => {
     await open(page);
     const before = await state(page);
+    assert.equal(before.cleared, 4);
+    assert.equal(before.housing, 0);
+    const room = page.getByTestId('living-world-room');
+    assert.equal(await room.getAttribute('data-housing'), '0');
+    await room.getByRole('heading', { name: 'Borrowed room', exact: true }).waitFor();
     await page.getByTestId('slice-nav-athlete').click();
     await page.getByTestId('athlete-view-talents').click();
     const panel = page.getByTestId('rpg-talents');
@@ -286,7 +305,7 @@ try {
     return { outcome, careerUnchanged: true, pointerReleased: true };
   });
 
-  for (const width of [320, 393, 430]) for (const lang of ['en', 'ru']) for (const zoom of [1, 1.25, 1.5]) {
+  for (const width of [320, 390, 393, 430]) for (const lang of ['en', 'ru']) for (const zoom of [1, 1.25, 1.5]) {
     await test(`layout-${width}-${lang}-${zoom}`, { fixture: fixture.fresh, width, reducedMotion: 'reduce', locale: lang }, async page => {
       await open(page, lang === 'ru' ? '/?lang=ru' : '/');
       await page.addStyleTag({ content: `html { font-size: ${zoom * 100}% !important; }` });
@@ -306,11 +325,48 @@ try {
       const play = page.getByTestId('v10e-home-play');
       await play.focus();
       await play.press('Enter');
-      await stage(page).waitFor();
+      const court = stage(page);
+      await court.waitFor();
+      const identity = await court.getByRole('img').getAttribute('aria-label');
+      assert.match(identity, lang === 'ru' ? /Alex \(вы\).*Вы играете справа/ : /Alex \(you\).*You play on the right/);
       assert(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth));
       const result = page.getByRole('button', { name: lang === 'ru' ? 'Итог' : 'Result', exact: true }).first();
       await result.click({ trial: true, timeout: 3500 });
       return { width, lang, zoom, reducedMotion: true };
+    });
+  }
+
+  for (const width of [320, 390, 430]) for (const lang of ['en', 'ru']) {
+    await test(`progressed-mobile-${width}-${lang}`, { fixture: fixture.endgame, width, reducedMotion: 'reduce', locale: lang }, async page => {
+      const russian = lang === 'ru';
+      await open(page, russian ? '/?lang=ru' : '/');
+      const noOverflow = () => page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth);
+      const room = page.getByTestId('living-world-room');
+      await room.getByRole('heading', { name: russian ? 'Съёмная комната' : 'Borrowed room', exact: true }).waitFor();
+      assert.equal(await room.getAttribute('data-housing'), '0');
+      assert.equal(await room.getAttribute('data-titles'), '4');
+      assert(await noOverflow());
+      await page.getByTestId('slice-nav-athlete').click();
+      await page.getByTestId('athlete-view-partner').click();
+      const side = page.getByTestId('delta-side-choice');
+      await side.getByRole('button', { name: russian ? /^Слева/ : /^Left/ }).click();
+      await waitSave(page, ['athlete', 'preferredSide'], 'left');
+      await page.getByTestId('slice-nav-home').click();
+      await page.getByTestId('v10e-home-play').click();
+      await stage(page).waitFor();
+      const identity = await stage(page).getByRole('img').getAttribute('aria-label');
+      assert.match(identity, russian ? /Alex \(вы\).*Вы играете слева/ : /Alex \(you\).*You play on the left/);
+      assert(await noOverflow());
+      await settle(page, fixture.endgame.seq + 1, russian);
+      const next = page.getByTestId('post-match-next-step');
+      await next.getByText(russian ? 'Выбрать испытание Арены' : 'Choose an Arena challenge', { exact: true }).waitFor();
+      await next.getByText(russian ? 'Завоюйте три кубка Арены' : 'Win all three Arena cups', { exact: true }).waitFor();
+      assert(await noOverflow());
+      await next.click();
+      await page.getByTestId('delta-arena-cups').locator('summary').waitFor();
+      assert.equal((await state(page)).draft, null);
+      assert(await noOverflow());
+      return { width, lang, housing: 0, titles: 4, side: 'left', next: 'arena-invitations' };
     });
   }
   const matched = results.filter(r => r.id.startsWith('fresh-win-') && r.status === 'pass');

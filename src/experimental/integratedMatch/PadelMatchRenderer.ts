@@ -1226,7 +1226,21 @@ export class PadelMatchRenderer {
     ctx.strokeStyle = isHero ? 'rgba(244, 200, 122, 0.88)' : 'rgba(65, 86, 112, 0.62)';
     ctx.lineWidth = isHero ? 1.2 : 0.9;
     ctx.beginPath();
-    ctx.roundRect(bx, by, boxW, boxH, 4);
+    if (isHero) {
+      // A pointer on the plate connects the "You" tag to this athlete without relying on kit colour.
+      const tipX = Math.max(bx + 11, Math.min(bx + boxW - 11, foot.x));
+      ctx.moveTo(bx + 4, by);
+      ctx.lineTo(tipX - 4, by);
+      ctx.lineTo(tipX, by - 4);
+      ctx.lineTo(tipX + 4, by);
+      ctx.arcTo(bx + boxW, by, bx + boxW, by + boxH, 4);
+      ctx.arcTo(bx + boxW, by + boxH, bx, by + boxH, 4);
+      ctx.arcTo(bx, by + boxH, bx, by, 4);
+      ctx.arcTo(bx, by, bx + boxW, by, 4);
+      ctx.closePath();
+    } else {
+      ctx.roundRect(bx, by, boxW, boxH, 4);
+    }
     ctx.fill();
     ctx.stroke();
 

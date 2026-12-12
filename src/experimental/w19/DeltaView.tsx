@@ -649,7 +649,21 @@ export function DeltaView({ onBack, playerEntry = false }: { onBack: () => void;
           <p className="mt-1">{t('Plan used','Тактика в концовке')}: {planName(comeback.usedPlan)}. {!variant.refinement && comeback.usedPlan === profile.recommendedPlan &&
             t('That plan already suits this rival style.','Эта тактика подходит против такого стиля.')}</p></>}
         </section> || (functional&&!d&&!historicalReplay&&state.world!.functional!.storyRead<deltaChapterCount(state) && <button type="button" data-testid="v10f-new-chapter-link" className={button} onClick={()=>{setReplay(false);setTab('home');}}>{t('New chapter in your journal','Новая глава в дневнике')}</button>)}</>}
-        nextStep={slice&&!d&&r?{label:t('Play next eligible set','Сыграть следующий доступный сет'),detail:canPlayChampion(state)?rival.name:ordinary.name,tone:'emerald',onAction:()=>{void play(canPlayChampion(state),false,functional&&!canPlayChampion(state)?ordinary.name:undefined);}}:lost && state.archive?.mode==='sport-stable' && comeback?.close && rematchAvailable && recent ? {
+        nextStep={slice && !d && r ? {
+          label: premium && state.cleared === 4
+            ? t('Choose an Arena challenge', 'Выбрать испытание Арены')
+            : t('Play next eligible set', 'Сыграть следующий доступный сет'),
+          detail: premium ? displayedGoal : canPlayChampion(state) ? rival.name : ordinary.name,
+          tone: 'emerald',
+          onAction: () => {
+            if (premium && state.cleared === 4) {
+              setReplay(false);
+              setTab('court');
+              return;
+            }
+            void play(canPlayChampion(state), false, functional && !canPlayChampion(state) ? ordinary.name : undefined);
+          },
+        } : lost && state.archive?.mode==='sport-stable' && comeback?.close && rematchAvailable && recent ? {
           label: t('Rematch now','Реванш сейчас'),
           detail: recent.match.opponentName + (variant.archiveRefinement ? ' · '+rewardCategoryLabel(recent.champion,!recent.arenaElite,recent.match.opponentName,recent.arenaEvent) : ''),
           tone: 'emerald',

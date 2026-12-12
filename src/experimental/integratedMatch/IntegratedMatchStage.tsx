@@ -422,8 +422,8 @@ export function IntegratedMatchStage({
         role="img"
         aria-label={
           locale === 'ru'
-            ? `Парный матч на корте: ${match.playerName} и ${match.partnerName} против ${match.opponentName}`
-            : `Doubles court match: ${match.playerName} and ${match.partnerName} vs ${match.opponentName}`
+            ? `Парный матч на корте: ${match.playerName} (вы) и ${match.partnerName} против ${match.opponentName}. Вы играете ${match.playerSide === 'left' ? 'слева' : 'справа'}.`
+            : `Doubles court match: ${match.playerName} (you) and ${match.partnerName} vs ${match.opponentName}. You play on the ${match.playerSide}.`
         }
       />
 

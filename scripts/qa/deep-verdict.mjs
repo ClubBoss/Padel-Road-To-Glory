@@ -11,7 +11,8 @@ export const DEEP_STEPS = [
   'progressed-loss-replay', 'case-prize', 'case-duplicate', 'prepare-equipment-training-tactic',
   'offline-housing-collection-story', 'legacy-separate-save', 'permanent-talent-eligibility',
   'reset-save-isolation', 'live-exhibition-auto-and-assist',
-  ...[320, 393, 430].flatMap(width => ['en', 'ru'].flatMap(locale => [1, 1.25, 1.5].map(zoom => `layout-${width}-${locale}-${zoom}`))),
+  ...[320, 390, 393, 430].flatMap(width => ['en', 'ru'].flatMap(locale => [1, 1.25, 1.5].map(zoom => `layout-${width}-${locale}-${zoom}`))),
+  ...[320, 390, 430].flatMap(width => ['en', 'ru'].map(locale => `progressed-mobile-${width}-${locale}`)),
 ];
 const COUNTERS = ['notExactlyOneSettlement', 'liveToldAppliedButLost', 'otherMutationsLost', 'mirrorMismatchAfterSync', 'pageErrors'];
 const PROBES = ['reconnected', 'resetFencesStale', 'conflictingMirror', 'versionChange', 'blockedUpgrade'];
