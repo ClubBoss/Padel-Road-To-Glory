@@ -234,6 +234,8 @@ export function DeltaView({ onBack, playerEntry = false, unified }: {
   const [chosenCup, setChosenCup] = useState<DeltaArenaEvent>();
   const [resumeAtChangeover, setResumeAtChangeover] = useState(Boolean(boot?.state.draft?.selected));
   const reviewRef = useRef<HTMLDivElement>(null);
+  const matchPreparationRef = useRef<HTMLDivElement>(null);
+  const preparedSeq = unified?.state.draft?.seq;
   const [reviewRequested, setReviewRequested] = useState(false);
   const [journeyPrepOpen, setJourneyPrepOpen] = useState(false);
   const [resumedOpening,setResumedOpening] = useState(Boolean(boot?.state.draft && !boot.state.draft.selected));
@@ -268,6 +270,11 @@ export function DeltaView({ onBack, playerEntry = false, unified }: {
     }
     window.scrollTo({ top: 0, behavior: 'instant' });
   }, [tab, replay]);
+  useLayoutEffect(() => {
+    if (tab !== 'court' || preparedSeq === undefined || !matchPreparationRef.current) return;
+    matchPreparationRef.current.scrollIntoView({ block: 'start', behavior: 'instant' });
+    matchPreparationRef.current.focus({ preventScroll: true });
+  }, [tab, preparedSeq]);
   // Same-tab object inspection must not depend on a navigation change.
   useLayoutEffect(() => {
     if (!homeproof || !reviewRequested || tab !== 'home' || replay || !reviewRef.current) return;
@@ -802,7 +809,7 @@ export function DeltaView({ onBack, playerEntry = false, unified }: {
       </div>
       {variant.refinement&&canPlayChampion(state)&&!premium&&<p data-testid="refined-title-strength" className="rounded-lg padel-inset p-2 text-sm">{t('Title rivals','Соперники за титул')}: {rival.name} · {t('Power / Agility / Control','Сила / Ловкость / Контроль')} {rival.axes.power}/{rival.axes.agility}/{rival.axes.control}. {careerRivalStyle(scouting,russian)}</p>}
       {sportFirst&&state.cleared===4&&<p data-testid="sport-first-elite-rule" className="text-xs">{t('Elite rivals use a fixed +4 P/A/C over standard Cups in this career.','В этой карьере соперники Elite имеют фиксированный бонус +4 к каждой характеристике относительно обычных кубков.')}</p>}
-      {unified?.preparation}
+      {unified?.preparation && <div ref={matchPreparationRef} tabIndex={-1}>{unified.preparation}</div>}
       {functional&&!state.draft&&<details className="rounded-xl padel-inset p-3" data-testid="v10f-rivals" open={slice||undefined}>
         <summary className="min-h-[44px] py-2 font-bold cursor-pointer">{t('Choose club opponent','Выбрать соперника')} · {ordinary.name}</summary>
         <p className="text-xs">{t('Two club wins qualify for the title. First wins against each pair are optional sporting milestones.','Две клубные победы дают допуск к титулу. Первые победы над каждой парой — необязательные достижения.')}</p>

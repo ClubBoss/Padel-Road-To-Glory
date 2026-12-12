@@ -162,6 +162,7 @@ try {
   const started = performance.now();
   await view.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [{ x, y }] });
   await page.waitForFunction(() => document.querySelector('main.live-practice')?.dataset.speed === '1', null, { timeout: 1500 });
+  const speedLockMs = Math.round(performance.now() - started);
   await view.send('Input.dispatchTouchEvent', { type: 'touchMove', touchPoints: [{ x: x - 26, y }] });
   await live.locator('[data-mode=manual]').waitFor({ timeout: 2500 });
   const observedMs = Math.round(performance.now() - started);
@@ -176,7 +177,7 @@ try {
     await new Promise(resolve => setTimeout(resolve, 250));
   }
   assert(interrupted?.checkpoint.attempts.length, 'at least one completed attempt checkpointed before reload');
-  report.manual = { browserObservationMs: observedMs, immediateSpeedLock: true, releaseAuto: true };
+  report.manual = { speedLockObservationMs: speedLockMs, manualObservationMs: observedMs, releaseAuto: true };
 
   await page.setViewportSize({ width: 320, height: 740 });
   await page.goto(url + mainRoute + '&lang=ru');
@@ -184,6 +185,7 @@ try {
   const resumed = envelope(await persisted(page)).interrupted;
   assert.deepEqual(resumed.checkpoint.attempts.slice(0, interrupted.checkpoint.attempts.length), interrupted.checkpoint.attempts);
   await layout(page, 'resumed preparation');
+  assert(await preparation.evaluate(el => el.getBoundingClientRect().top < 100), 'resume opens at the prepared set');
   await shot(page, '07-resume-ru-320');
   await preparation.getByRole('button', { name: 'Продолжить живой сет' }).click();
   await waitLive();
