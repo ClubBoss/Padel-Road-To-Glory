@@ -5,7 +5,7 @@ import { applyLiveOutcome, KvCareerStore, legacyAutoSettle, type CareerSave } fr
 import { playLiveSet } from '../src/experimental/liveSettlement/driver';
 import { verifyLiveRecord, type LiveMatchRecord } from '../src/experimental/liveSettlement/record';
 import { reconcile, settleLiveMatch, settleLiveAtomic } from '../src/experimental/liveSettlement/settle';
-import { IdbAuthority, mutateCareer, syncMirror } from '../src/experimental/liveSettlement/authority';
+import { IdbAuthority, authorityMirrorKey, mutateCareer, syncMirror } from '../src/experimental/liveSettlement/authority';
 
 const sleep = (ms: number) => new Promise(r => setTimeout(r, ms));
 const backend = new IdbClaims();
@@ -18,7 +18,7 @@ function make(identity: string, salt: number): LiveMatchRecord {
 }
 
 const authority = new IdbAuthority();
-const aKey = (id: string) => 'acareer:' + id;
+const aKey = authorityMirrorKey;
 type ACareer = CareerSave & { counter: number };
 
 const api = {
@@ -29,19 +29,19 @@ const api = {
   },
   async aLive(identity: string, salt: number, t0: number) {
     const rec = make(identity, salt); await wait(t0); await sleep(Math.random() * 30);
-    const res = await settleLiveAtomic(rec, authority, { owner: 'live' + salt, kv: localStorage, key: aKey(identity) });
+    const res = await settleLiveAtomic(rec, authority, { owner: 'live' + salt, kv: localStorage });
     return { matchId: rec.matchId, status: res.status };
   },
   /** Adopting Auto writer: read, compute, commit with the revision; a stale commit re-reads (fails closed, never overwrites). */
   async aAuto(identity: string, t0: number) {
     await wait(t0); await sleep(Math.random() * 60);
-    const r = await mutateCareer(authority, identity, p => { const s = JSON.parse(p) as ACareer; return s.matchSeq + 1 !== 1 ? null : JSON.stringify({ ...s, revision: s.revision + 1, matchSeq: 1, ledger: [...s.ledger, { source: 'auto', matchId: 'auto:1', seq: 1 }] }); }, localStorage, aKey(identity), 20);
+    const r = await mutateCareer(authority, identity, p => { const s = JSON.parse(p) as ACareer; return s.matchSeq + 1 !== 1 ? null : JSON.stringify({ ...s, revision: s.revision + 1, matchSeq: 1, ledger: [...s.ledger, { source: 'auto', matchId: 'auto:1', seq: 1 }] }); }, localStorage, 20);
     return { status: r.ok ? 'auto' : 'auto-' + r.reason, retries: r.retries };
   },
   /** Other career mutations (training, purchases...): n counter increments. */
   async aOther(identity: string, t0: number, n: number) {
     await wait(t0); let ok = 0, retries = 0;
-    for (let i = 0; i < n; i += 1) { await sleep(Math.random() * 12); const r = await mutateCareer(authority, identity, p => { const s = JSON.parse(p) as ACareer; return JSON.stringify({ ...s, counter: s.counter + 1 }); }, localStorage, aKey(identity), 30); if (r.ok) ok += 1; retries += r.retries; }
+    for (let i = 0; i < n; i += 1) { await sleep(Math.random() * 12); const r = await mutateCareer(authority, identity, p => { const s = JSON.parse(p) as ACareer; return JSON.stringify({ ...s, counter: s.counter + 1 }); }, localStorage, 30); if (r.ok) ok += 1; retries += r.retries; }
     return { ok, retries };
   },
   /** NON-adopting legacy writer: stale in-memory copy written blindly over the localStorage copy. */
@@ -51,7 +51,49 @@ const api = {
     localStorage.setItem(aKey(identity), JSON.stringify({ ...copy, revision: copy.revision + 1, matchSeq: 1, ledger: [...copy.ledger, { source: 'auto', matchId: 'auto:1', seq: 1 }] }));
     return { status: 'rogue' };
   },
-  aSync: (identity: string) => syncMirror(authority, identity, localStorage, aKey(identity)),
+  async authorityProbes() {
+    const name = 'integration-authority-probes';
+    const connections: IDBDatabase[] = [];
+    const trackingFactory = { open(name: string, version: number) {
+      const request = indexedDB.open(name, version);
+      request.addEventListener('success', () => connections.push(request.result));
+      return request;
+    } } as IDBFactory;
+    const model = new IdbAuthority(name, trackingFactory);
+    const other = new IdbAuthority(name);
+    const old = 'generation-1';
+    const next = 'generation-2';
+    const payload = (identity: string, counter = 0) => JSON.stringify({ identity, counter, revision: 0, matchSeq: 0, ledger: [] });
+    await model.adopt(old, payload(old));
+    connections[0]!.close();
+    const reconnected = (await model.read(old))?.rev === 1 && connections.length === 2;
+    const reset = await model.resetCareer(old, 1, next, payload(next));
+    const stale = await other.commit(old, 1, payload(old, 99));
+    localStorage.setItem(aKey(next), payload('foreign-generation'));
+    const conflict = await syncMirror(other, next, localStorage);
+    const remote = await other.read(next);
+
+    const rawOpen = (name: string, v: number) => new Promise<IDBDatabase>((resolve, reject) => {
+      const req = indexedDB.open(name, v);
+      req.onsuccess = () => resolve(req.result);
+      req.onerror = () => reject(req.error);
+    });
+    const upgrade = await rawOpen(name, 2);
+    const typed = await mutateCareer(model, next, p => p);
+    const typedSync = await syncMirror(model, next, localStorage);
+
+    const blockedFactory = { open: (name: string) => indexedDB.open(name, 3) } as IDBFactory;
+    const blocked = await syncMirror(new IdbAuthority(name, blockedFactory), next, localStorage);
+    upgrade.close();
+    return {
+      reconnected,
+      resetFencesStale: reset === 'reset' && !stale.ok && stale.reason === 'missing' && remote?.payload === payload(next),
+      conflictingMirror: conflict === 'identity_conflict' && localStorage.getItem(aKey(next)) === payload('foreign-generation'),
+      versionChange: !typed.ok && typed.reason === 'authority_error' && typed.error === 'version' && typeof typedSync === 'object' && typedSync.error === 'version',
+      blockedUpgrade: typeof blocked === 'object' && blocked.error === 'blocked',
+    };
+  },
+  aSync: (identity: string) => syncMirror(authority, identity, localStorage),
   async aFinal(identity: string) {
     const row = await authority.read(identity);
     return { authority: JSON.parse(row!.payload) as ACareer, mirror: JSON.parse(localStorage.getItem(aKey(identity))!) as ACareer, claim: (await authority.claim(identity + ':delta:1'))?.state };

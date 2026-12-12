@@ -11,7 +11,8 @@ import { build } from 'esbuild';
 import path from 'node:path';
 
 const require = createRequire(process.env.PADEL_BROWSER_ROOT ? path.join(process.env.PADEL_BROWSER_ROOT, 'package.json') : import.meta.url);
-const { chromium } = require('playwright');
+const browserName = process.env.BROWSER ?? 'chromium';
+const browserType = require('playwright')[browserName];
 const ROUNDS = Number(process.env.ROUNDS ?? 60);
 const ONLY = process.env.ONLY;
 
@@ -22,7 +23,7 @@ const server = http.createServer((req, res) => {
 }).listen(0, '127.0.0.1');
 await new Promise(r => server.once('listening', r));
 const url = `http://127.0.0.1:${server.address().port}/`;
-const browser = await chromium.launch();
+const browser = await browserType.launch();
 const report = [];
 let failed = false;
 const call = (page, fn, ...args) => page.evaluate(([f, a]) => window.H[f](...a), [fn, args]);
@@ -76,13 +77,15 @@ async function scenario(name, withLocks, kind) {
   await ctx.close();
 }
 
-for (const withLocks of [true, false]) {
-  const tag = withLocks ? 'locks' : 'nolocks';
-  await scenario(`livelive-${tag}`, withLocks, 'live-live');
-  await scenario(`livelegacy-${tag}`, withLocks, 'live-legacy');
-  await scenario(`livestale-${tag}`, withLocks, 'live-legacy-stale');
+if (ONLY !== 'authority') {
+  for (const withLocks of [true, false]) {
+    const tag = withLocks ? 'locks' : 'nolocks';
+    await scenario(`livelive-${tag}`, withLocks, 'live-live');
+    await scenario(`livelegacy-${tag}`, withLocks, 'live-legacy');
+    await scenario(`livestale-${tag}`, withLocks, 'live-legacy-stale');
+  }
+  await scenario('tabkilled-nolocks', false, 'tab-killed');
 }
-await scenario('tabkilled-nolocks', false, 'tab-killed');
 
 // Shared career-write authority (IndexedDB): all writers adopt, then with a non-adopting stale writer present.
 async function authorityScenario(name, rogue) {
@@ -113,11 +116,19 @@ async function authorityScenario(name, rogue) {
   if (row.notExactlyOneSettlement || row.liveToldAppliedButLost || row.otherMutationsLost || row.mirrorMismatchAfterSync || errors.length) failed = true;
   report.push(row); await ctx.close();
 }
+{
+  const { ctx, open, errors } = await pages(false);
+  const page = await open();
+  const probes = await call(page, 'authorityProbes');
+  if (!Object.values(probes).every(Boolean) || errors.length) failed = true;
+  report.push({ scenario: 'authority-recovery-probes', ...probes, pageErrors: errors.length });
+  await ctx.close();
+}
 await authorityScenario('authority-all-adopt', false);
 await authorityScenario('authority-with-rogue', true);
 
 // Control: revision recheck only. This is the mechanism that is NOT sufficient.
-{
+if (ONLY !== 'authority') {
   const { ctx, open } = await pages(false); const a = await open(); const b = await open();
   let both = 0;
   for (let i = 0; i < ROUNDS; i += 1) {

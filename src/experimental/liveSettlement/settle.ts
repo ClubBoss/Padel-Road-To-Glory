@@ -93,7 +93,7 @@ export async function reconcile(deps: ReconcileDeps): Promise<{ finished: string
  * writer elsewhere fails closed at the authority, and a non-adopting writer that clobbers the localStorage copy is repaired
  * from the authority by `syncMirror`. `applied` is final, not provisional.
  */
-export async function settleLiveAtomic(record: LiveMatchRecord, authority: CareerAuthority, opts: { owner?: string; now?: () => number; kv?: KVLike; key?: string } = {}): Promise<SettleStatus> {
+export async function settleLiveAtomic(record: LiveMatchRecord, authority: CareerAuthority, opts: { owner?: string; now?: () => number; kv?: KVLike } = {}): Promise<SettleStatus> {
   const verified = verifyLiveRecord(record);
   if (!verified.ok) return { status: 'rejected', reason: verified.reason, recoverable: verified.recoverable };
   let res;
@@ -101,7 +101,7 @@ export async function settleLiveAtomic(record: LiveMatchRecord, authority: Caree
     res = await authority.settle({ careerId: careerIdentityOf(record.slot), slot: record.slot, matchId: record.matchId, outcomeDigest: record.outcomeDigest,
       owner: opts.owner ?? newOwner(), at: (opts.now ?? Date.now)(), mutate: liveMutation(record) });
   } catch { return { status: 'pending', matchId: record.matchId, reason: 'error' }; }
-  if (opts.kv && opts.key && (res.status === 'applied' || res.status === 'duplicate')) await syncMirror(authority, careerIdentityOf(record.slot), opts.kv, opts.key);
+  if (opts.kv && (res.status === 'applied' || res.status === 'duplicate')) await syncMirror(authority, careerIdentityOf(record.slot), opts.kv);
   switch (res.status) {
     case 'applied': return { status: 'applied', matchId: record.matchId };
     case 'duplicate': return { status: 'duplicate', matchId: record.matchId, applied: res.row.state === 'applied' };
