@@ -209,7 +209,7 @@ export function practiceFrame(point: PracticePoint, pointIndex: number, pack: Pa
     floorBounces: enhanced ? [
       ...contacts.filter(ev => ev.surface === 'floor' && point.tick - ev.tick < 24)
         .map(ev => ({ x: ev.x, z: ev.z, progress: (point.tick - ev.tick) / 24, color: '#ffefac', kind: 'bounce' as const })),
-      ...(aim && !aimPreview ? [{ x: aim.x, z: aim.z, progress: 0.42, color: aim.gesture === 'pressure' ? '#ff9a5a' : aim.gesture === 'finesse' ? '#9ac8ff' : '#ffe08a', kind: 'aim' as const }] : []),
+      ...(aim && !premium ? [{ x: aim.x, z: aim.z, progress: 0.42, color: aim.gesture === 'pressure' ? '#ff9a5a' : aim.gesture === 'finesse' ? '#9ac8ff' : '#ffe08a', kind: 'aim' as const }] : []),
       ...(landing ? [{ x: landing.x, z: landing.z, progress: 0.25 + 0.35 * (1 - Math.min(1, landing.ticks / 90)), color: '#a1ead6', kind: 'landing' as const }] : []),
     ] : [
       ...contacts.filter(ev => ev.surface === 'floor' && point.tick - ev.tick < 24)

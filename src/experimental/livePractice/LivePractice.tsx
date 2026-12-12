@@ -176,6 +176,8 @@ export interface DisposableLiveSet {
   fastForward?: boolean;
   /** Wave VI.B / VII: experimental visual presentation mode (presentation only, default off). */
   visualMode?: 'feedback-v1' | 'premium-v1';
+  unified?: boolean;
+  rewardReady?: boolean;
   onAttempt: (checkpoint: RecorderCheckpoint, finished?: LiveMatchRecord) => void;
   onBack: () => void;
   notice: string;
@@ -238,8 +240,8 @@ export function LivePractice({ disposable }: { disposable?: DisposableLiveSet } 
   const physicalCareer = Boolean(disposable?.physical);
   const physicalCandidate = physicalCareer || (!careerEntry && Boolean(loadedSetup && loadedSetup.source !== 'career') && params().get('wave3') === PHYSICAL_V1);
   const frozenComparison = !careerEntry && Boolean(loadedSetup && loadedSetup.source !== 'career') && (physicalCandidate || params().get('wave3') === 'control');
-  const lobMode: LobLearningMode = params().get('lob') === 'unlock' ? 'unlock' : 'guided';
-  const [lobLearned, setLobLearned] = useState(() => physicalCandidate && readLobLearning(localStorage));
+  const lobMode: LobLearningMode = !disposable?.unified && params().get('lob') === 'unlock' ? 'unlock' : 'guided';
+  const [lobLearned, setLobLearned] = useState(() => physicalCandidate && !disposable?.unified && readLobLearning(localStorage));
   const lobLearnedRef = useRef(lobLearned);
   const racketVersion = physicalCareer ? physicalExecutionOf(disposable?.physicalScale ?? PHYSICAL_COORDINATION_SCALE) : physicalCandidate ? (params().get('capability') === '2' ? RACKET_COORDINATION_V1 : params().get('capability') === '1' ? RACKET_CAPABILITY_V1 : params().get('prep') === 'b' ? RACKET_PREP_B : params().get('prep') === 'c' ? RACKET_PREP_C : params().get('racket') === 'release' ? RACKET_V1 : RACKET_HELD_V1) : undefined;
   const careerEntryRef = useRef(careerEntry);
@@ -283,7 +285,7 @@ export function LivePractice({ disposable }: { disposable?: DisposableLiveSet } 
     const renderer = new PadelMatchRenderer();
     const reduced = matchMedia('(prefers-reduced-motion: reduce)');
     let pack: PadelSpritePack | null = null;
-    const tracker = new LocomotionTracker();
+    const tracker = new LocomotionTracker(visualModeRef.current === 'premium-v1');
     const audio = compareAudio ? new CourtSound() : null;
     audioSession.current = audio;
     const feet = new FootstepTracker();
@@ -656,7 +658,7 @@ export function LivePractice({ disposable }: { disposable?: DisposableLiveSet } 
             </button>
           </div>
         </header>
-        {exhibitionSetup && <span className="live-practice-exhibition">{disposable ? translated('Disposable career set', 'Тестовый сет карьеры') : exhibitionNote}</span>}
+        {exhibitionSetup && <span className="live-practice-exhibition">{disposable?.unified ? translated('Career set', 'Сет карьеры') : disposable ? translated('Disposable career set', 'Тестовый сет карьеры') : exhibitionNote}</span>}
         {hud.phase === 'loading' && <span className="live-practice-float" role="status">{t.loading}</span>}
         {hud.set && !hud.set.winner && (hud.phase === 'ready' || hud.phase === 'live') && <span className="live-practice-serve" role="status">{t.serves(exhibition?.names[hud.set.server] ?? t.names[hud.set.server], hud.set.attempt)}{loaded.current ? ` · ${loaded.current.setup.rivalName}` : ''}</span>}
         {hud.phase === 'ready' && <span className="live-practice-float live-practice-hint">{t.youMove}</span>}
@@ -674,6 +676,9 @@ export function LivePractice({ disposable }: { disposable?: DisposableLiveSet } 
             ? translated(hud.set.winner === 'near' ? 'Set won' : 'Set lost', hud.set.winner === 'near' ? 'Сет выигран' : 'Сет проигран') + ' · ' + score
             : hud.set.winner === 'near' ? t.setWon(hud.near, hud.far) : t.setLost(hud.near, hud.far)}</strong>}
           {hud.matchWinner && <strong>{hud.matchWinner === 'near' ? t.matchWon(hud.near, hud.far) : t.matchLost(hud.near, hud.far)}</strong>}
+          {disposable?.rewardReady && hud.set?.winner && <button type="button" onClick={disposable.onBack}>
+            {translated('View reward', 'Посмотреть награду')}
+          </button>}
           {!disposable && (mode === 'scenario' || hud.matchWinner || hud.set?.winner) && <button type="button" onClick={() => mode === 'set' ? controls.current?.startSet() : mode === 'match' ? controls.current?.startMatch() : controls.current?.start(hud.scenario)}><RotateCcw size={16} aria-hidden="true" />{mode === 'set' ? t.newSet : mode === 'match' ? t.newMatch : t.playAgain}</button>}
         </div>}
         {fastForward && <span id="live-practice-speed-help" hidden>{t.speedHelp}</span>}
@@ -697,7 +702,7 @@ export function LivePractice({ disposable }: { disposable?: DisposableLiveSet } 
         </div>
         <p className="live-practice-goal">{physicalCandidate && hud.scenario === 'reach' && params().get('drill') === 'attack' ? translated('Weak lob: position, prepare, attack.', 'Слабая свеча: позиция, подготовка, атака.') : physicalCandidate && hud.scenario === 'reach' && params().get('drill') === 'volley' ? translated('React with a compact volley.', 'Ответьте коротким ударом с лёта.') : t.scenarios[hud.scenario][1]}</p>
         <p className="live-practice-help">{physicalCandidate ? translated('Left: move. Right: tap for a swing, drag to aim. Without right input strokes stay automatic.', 'Слева: движение. Справа: взмах или прицел. Без правого стика удары автоматические.') : t.controls}</p>
-        {physicalCandidate && loadedSetup && <fieldset>
+        {physicalCandidate && loadedSetup && !disposable?.unified && <fieldset>
           <legend>{translated('Lob discovery', 'Освоение свечи')}</legend>
           <p className="live-practice-help" data-testid="wave3-lob-state">{lobLearned ? translated('Learned permanently in this practice profile.', 'Освоено навсегда в этом тренировочном профиле.') : lobMode === 'unlock' ? translated('Learn free to intentionally aim high. Natural lobs remain available.', 'Освойте бесплатно, чтобы намеренно направлять свечу. Обычные свечи доступны.') : translated('Downward aim already works. Discover the technique to recognize your progress.', 'Прицел вниз уже работает. Освойте технику, чтобы отметить прогресс.')}</p>
           {!lobLearned && <button type="button" disabled={!canDiscoverLob(loadedSetup.setup.athletes[0].permanent)} onClick={() => {
@@ -714,6 +719,7 @@ export function LivePractice({ disposable }: { disposable?: DisposableLiveSet } 
         {mode === 'match' && <p className="live-practice-help">{t.feedNote}</p>}
         {mode === 'set' && <p className="live-practice-help">{t.setNote}</p>}
         {exhibition && <p className="live-practice-help">{translated('Court art uses representative portraits and equipment.', 'На корте используются типовые изображения игроков и экипировки.')}</p>}
+        {visualMode === 'premium-v1' && <p className="live-practice-help">{translated('Dotted arc: intended shot path. The ball can travel differently.', 'Пунктир: намеченная траектория. Мяч может полететь иначе.')}</p>}
         <fieldset><legend>{t.guide}</legend>
           {(['off', 'landing', 'path'] as const).map(g => <button key={g} type="button" aria-pressed={guide === g} onClick={() => setGuide(g)}>{t.guideNames[g]}</button>)}
         </fieldset>

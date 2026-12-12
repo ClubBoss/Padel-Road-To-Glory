@@ -227,7 +227,7 @@ export class PadelMatchRenderer {
 
     // LAYER 2: Ground FX — Turf bounce ripples, ground shadows, Alex own-athlete turf marker
     this.renderGroundLayer(ctx, frame, stage, framing, options, layouts);
-    if (frame.aimPreview) {
+    if (frame.visualMode === 'premium-v1' && frame.aimPreview) {
       this.renderAimPreview(ctx, frame.aimPreview, stage, framing, options);
     }
 
@@ -845,7 +845,8 @@ export class PadelMatchRenderer {
       const prev = this.racketAngleMemory.get(actor.id);
       const dtSec = prev ? options.elapsedSec - prev.elapsedSec : Number.NaN;
       const continuous = prev && prev.pointIndex === frame.pointIndex && dtSec >= 0 && dtSec <= REACH_MEMORY_GAP_SEC;
-      if (continuous && reachWeight < 0.25) {
+      const exactContact = frame.contact?.actorId === actor.id && frame.contact.isStrikeEvent;
+      if (continuous && !exactContact && reachWeight < 0.25) {
         const ticks = Math.max(1, dtSec * 60);
         const delta = normalizeAngleDelta(racketRotation - prev.angle);
         const maxStep = 0.28 * ticks;
@@ -1179,7 +1180,7 @@ export class PadelMatchRenderer {
       ctx.stroke();
     }
 
-    // 2. Dotted parabolic trajectory preview from Alex to the intended landing target.
+    // 2. Dotted schematic arc to the intended landing target.
     //    Spaced dots remain visually unmistakable from the solid tapered actual ball trail.
     const steps = 10;
     const phaseShift = options.reducedMotion ? 0 : (options.elapsedSec * 1.4) % 1;

@@ -79,7 +79,9 @@ function validLiveResult(result: Extract<SavedResult, { source: 'live' }>, delta
     digestOf(makeReceipt(before, next, result.record, result.preparation, result.receipt.reservation)) === digestOf(result.receipt) &&
     delta.matchSeq === next.matchSeq && delta.wins === next.wins && delta.localWins === next.localWins &&
     delta.cleared === next.cleared && delta.titles === next.titles && delta.archive?.eligibility === next.archive?.eligibility &&
-    digestOf(delta.world) === digestOf(next.world) &&
+    // The journal can advance between matches without changing the settled sporting world.
+    (delta.world?.functional?.storyRead ?? 0) >= (next.world?.functional?.storyRead ?? 0) &&
+    digestOf(delta.world && { ...delta.world, functional: next.world?.functional }) === digestOf(next.world) &&
     digestOf(delta.athlete.partnerChemistry) === digestOf(next.athlete.partnerChemistry));
 }
 

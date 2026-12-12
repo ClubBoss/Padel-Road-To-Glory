@@ -2,7 +2,7 @@ import { computeChecksum } from '../../adapters/storage/saveStorage';
 import { archiveTier, buyArchiveCase, equipArchiveModel } from '../bplus/archive';
 import { createArchiveCareer } from '../v10g/sportFirst';
 import { startHomeProgram } from '../v10c/development';
-import { advanceDelta, DELTA_PLANS, lockDeltaTactic, prepareDeltaMatch, settleDeltaMatch, startDeltaTour, cancelDeltaTour, type DeltaTourFormat } from '../w19/deltaEngine';
+import { advanceDelta, DELTA_PLANS, lockDeltaTactic, prepareDeltaMatch, settleDeltaMatch, startDeltaTour, cancelDeltaTour, type DeltaState, type DeltaTourFormat } from '../w19/deltaEngine';
 import { deserializeDelta } from '../w19/deltaStorage';
 import { applyCandidateLive, CANDIDATE_SLOT, decodeCandidate, encodeCandidate, wrapCandidate } from './candidateSave';
 import type { CandidateSave } from './candidateSave';
@@ -16,6 +16,7 @@ import { PHYSICAL_SCALES } from '../livePractice/sportingSetup';
 export type CandidateAction =
   | { type: 'prepare'; args: Parameters<typeof prepareDeltaMatch> extends [unknown, ...infer Args] ? Args : never }
   | { type: 'canonical' }
+  | { type: 'develop'; change: (state: DeltaState) => DeltaState }
   | { type: 'buy' }
   | { type: 'equip'; model: Parameters<typeof equipArchiveModel>[1] }
   | { type: 'train'; axis: Parameters<typeof startHomeProgram>[1] }
@@ -39,6 +40,12 @@ function nextSave(save: CandidateSave, action: CandidateAction, nextRevision: nu
     }
     case 'canonical':
       if (!save.interrupted?.finished && s.draft?.selected && DELTA_PLANS.includes(s.draft.selected)) delta = settleDeltaMatch(s, s.draft.selected);
+      break;
+    case 'develop':
+      if (s.draft) return null;
+      delta = action.change(s);
+      // Match preparation and settlement always use their explicit authority commands.
+      if (delta.draft || delta.matchSeq !== s.matchSeq || delta.last !== s.last) return null;
       break;
     case 'buy':
       delta = buyArchiveCase(s, archiveTier(s.cleared), { kind: 'sport' }, s.archive!.revision);
@@ -87,8 +94,23 @@ export class CandidateCareer {
   }
 
   async write(snapshot: CandidateSnapshot, action: CandidateAction): Promise<CandidateWrite> {
-    const save = nextSave(snapshot.save, action, snapshot.row.rev + 1);
-    return save ? this.commit(snapshot.row.rev, encodeCandidate(save)) : 'rejected';
+    return (await this.writeSnapshot(snapshot, action)).status;
+  }
+
+  async writeSnapshot(snapshot: CandidateSnapshot, action: CandidateAction, now?: number):
+    Promise<{ status: 'applied'; snapshot: CandidateSnapshot } | { status: Exclude<CandidateWrite, 'applied'> }> {
+    const before = snapshot.save;
+    const delta = now === undefined ? before.delta : advanceDelta(before.delta, now);
+    const progressed = delta === before.delta ? before : { ...before, delta };
+    const save = nextSave(progressed, action, snapshot.row.rev + 1);
+    if (!save) return { status: 'rejected' };
+    try {
+      const payload = encodeCandidate(save);
+      const result = await this.authority.commit(CANDIDATE_SLOT, snapshot.row.rev, payload);
+      return result.ok ? {
+        status: 'applied', snapshot: { save, row: { ...snapshot.row, rev: result.rev, payload } },
+      } : { status: 'stale' };
+    } catch { return { status: 'unavailable' }; }
   }
 
   /** Fixture compatibility is callable only against the explicitly supplied disposable authority. */
@@ -114,7 +136,7 @@ export class CandidateCareer {
     return this.commit(row.rev, encodeCandidate(wrapCandidate(createArchiveCareer(now, 'sport-stable'))));
   }
 
-  settle(record: LiveMatchRecord, reservation: number) {
+  settle(record: LiveMatchRecord, reservation: number, now?: number) {
     return settleLiveAtomic(record, this.authority, {
       careerId: CANDIDATE_SLOT,
       accepts: raw => {
@@ -130,7 +152,8 @@ export class CandidateCareer {
         const save = decodeCandidate(raw);
         if (!save) throw new Error('invalid disposable career');
         if (save.result?.source === 'live' && save.result.receipt.matchId === verifiedRecord.matchId) return { reject: 'already' };
-        const next = applyCandidateLive(save, verifiedRecord, outcome);
+        const progressed = now === undefined ? save : { ...save, delta: advanceDelta(save.delta, now) };
+        const next = applyCandidateLive(progressed, verifiedRecord, outcome);
         if (!next) return { reject: 'superseded' };
         return { payload: encodeCandidate(next) };
       },

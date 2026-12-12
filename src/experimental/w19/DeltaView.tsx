@@ -12,7 +12,7 @@ import { careerPartnerEligible, CLUBS, ELITE_CASE_CAP, initializeCareerWorld, in
 import { CareerRoad, careerGoal } from '../v10d/CareerRoad';
 import { initializeDevelopment } from '../v10c/development';
 import { DevelopmentPanel } from '../v10c/DevelopmentPanel';
-import { useEffect, useLayoutEffect, useRef, useState } from 'react';
+import { useEffect, useLayoutEffect, useRef, useState, type ReactNode } from 'react';
 import { ArrowRight, Dumbbell, House, Swords, Trophy, Volume2, VolumeX, Wrench } from 'lucide-react';
 import { DeltaLocation } from './DeltaLocation';
 import { DeltaStory } from './DeltaStory';
@@ -170,25 +170,41 @@ function scenario(index: number, now: number): DeltaState {
   if (index === 10) s = startDeltaStudy(s);
   return advanceDelta(s,now);
 }
-export function DeltaView({ onBack, playerEntry = false }: { onBack: () => void; playerEntry?: boolean }) {
-  const [variant] = useState(() => careerVariant(playerEntry ? window.location.search : ''));
-  const kitIdentity=playerEntry&&['bplus-sport-representative-kit','bplus-sport-athlete-identity','bplus-sport-hybrid-art','bplus-sport-integrated-match'].includes(new URLSearchParams(window.location.search).get('sportfirst')??'');
-  const compactIdentity=kitIdentity&&['bplus-sport-athlete-identity','bplus-sport-hybrid-art','bplus-sport-integrated-match'].includes(new URLSearchParams(window.location.search).get('sportfirst')??'');
-  const canonicalHome=playerEntry&&['bplus-sport-canonical-home','bplus-sport-premium-equipment','bplus-sport-premium-racket','bplus-sport-collection-identity','bplus-sport-shoes-art','bplus-sport-representative-kit','bplus-sport-athlete-identity','bplus-sport-hybrid-art','bplus-sport-integrated-match'].includes(new URLSearchParams(window.location.search).get('sportfirst')??'');
-  const premiumDiorama=canonicalHome||playerEntry&&new URLSearchParams(window.location.search).get('sportfirst')==='bplus-sport-premium-diorama';
-  const livingWorld=premiumDiorama||playerEntry&&new URLSearchParams(window.location.search).get('sportfirst')==='bplus-sport-living-world';
+export interface UnifiedCareerView {
+  state: DeltaState;
+  disabled: boolean;
+  change: (change: (state: DeltaState) => DeltaState) => Promise<DeltaState | undefined>;
+  prepare: (...args: Parameters<typeof prepareDeltaMatch> extends [unknown, ...infer Args] ? Args : never) => Promise<void>;
+  preparation: ReactNode;
+  result: ReactNode;
+  showReward: boolean;
+  returnHome: () => void;
+  languageHref: string;
+}
+
+export function DeltaView({ onBack, playerEntry = false, unified }: {
+  onBack: () => void; playerEntry?: boolean; unified?: UnifiedCareerView;
+}) {
+  const search = unified ? '?sportfirst=bplus-sport-hybrid-art&premium=1' : window.location.search;
+  const sportRoute = new URLSearchParams(search).get('sportfirst') ?? '';
+  const [variant] = useState(() => careerVariant(playerEntry ? search : ''));
+  const kitIdentity=playerEntry&&['bplus-sport-representative-kit','bplus-sport-athlete-identity','bplus-sport-hybrid-art','bplus-sport-integrated-match'].includes(sportRoute);
+  const compactIdentity=kitIdentity&&['bplus-sport-athlete-identity','bplus-sport-hybrid-art','bplus-sport-integrated-match'].includes(sportRoute);
+  const canonicalHome=playerEntry&&['bplus-sport-canonical-home','bplus-sport-premium-equipment','bplus-sport-premium-racket','bplus-sport-collection-identity','bplus-sport-shoes-art','bplus-sport-representative-kit','bplus-sport-athlete-identity','bplus-sport-hybrid-art','bplus-sport-integrated-match'].includes(sportRoute);
+  const premiumDiorama=canonicalHome||playerEntry&&sportRoute==='bplus-sport-premium-diorama';
+  const livingWorld=premiumDiorama||playerEntry&&sportRoute==='bplus-sport-living-world';
   const roomStudy=new URLSearchParams(window.location.search).get('room');
   const roomVariant=canonicalHome?'canonical':premiumDiorama?(roomStudy==='control'?'control':roomStudy==='large'?'large':'small'):undefined;
-  const artAcceptance=livingWorld||playerEntry&&new URLSearchParams(window.location.search).get('sportfirst')==='bplus-sport-art-acceptance';
-  const slice=artAcceptance||playerEntry&&new URLSearchParams(window.location.search).get('sportfirst')==='bplus-sport-vertical-slice';
-  const premium = playerEntry && isPremiumCareer(window.location.search);
+  const artAcceptance=livingWorld||playerEntry&&sportRoute==='bplus-sport-art-acceptance';
+  const slice=artAcceptance||playerEntry&&sportRoute==='bplus-sport-vertical-slice';
+  const premium = playerEntry && isPremiumCareer(search);
   const { integrated, guided, mode, preparation, v9a, earned, visual, challenger, homeproof, equipment, development, world, product, functional, sportFirst, sportRewards, athleteKit } = variant;
   const IdentityPanel = visual ? 'details' : 'div';
   const DefeatContext = variant.archiveCareer ? 'details' : 'div';
   const IdentityLabel = visual ? 'summary' : 'strong';
   const primary = visual ? button + ' sunny-primary' : primaryButton;
   const DELTA_SAVE_KEY = integrated ? variant.key : guided ? V8A_SAVE_KEY : mode ? lootSaveKey(mode) : V7_SAVE_KEY;
-  const [boot] = useState(() => initial(DELTA_SAVE_KEY, variant));
+  const [boot] = useState(() => unified ? undefined : initial(DELTA_SAVE_KEY, variant));
   const russian = playerEntry && new URLSearchParams(window.location.search).get('lang') === 'ru';
   const t = (en: string, ru: string) => russian ? ru : en;
   const carbonClass = (level: number) => (russian ? ['Базовый карбон','Точный баланс','Настроенная жёсткость','Турнирная сборка','Фирменная сборка'] : ['Academy stock','Matched balance','Calibrated flex','Competition layup','Signature layup'])[Math.floor(level / 3)];
@@ -203,29 +219,32 @@ export function DeltaView({ onBack, playerEntry = false }: { onBack: () => void;
     root.lang = 'ru';
     return () => { root.lang = previous; };
   }, [russian]);
-  const [state, setState] = useState(boot.state);
-  const [error, setError] = useState(boot.error);
+  const [localState, setState] = useState(boot?.state);
+  const state = unified?.state ?? localState!;
+  const [error, setError] = useState(boot?.error ?? '');
   const [stale, setStale] = useState(false);
   const [discardConfirm,setDiscardConfirm]=useState(false);
   const [preview, setPreview] = useState<number | null>(null);
   const [athleteView,setAthleteView] = useState<'stats'|'gear'|'collection'|'talents'|'partner'>(slice?'stats':'gear');
-  const [tab, setTab] = useState<'court' | 'workshop' | 'home' | 'athlete' | 'career'>('home');
+  const [tab, setTab] = useState<'court' | 'workshop' | 'home' | 'athlete' | 'career'>(unified?.state.draft ? 'court' : 'home');
   const [originalMuted] = useState(() => soundFx.isMuted());
   const [muted, setMuted] = useState(originalMuted);
   const [plan, setPlan] = useState<MatchPlan>('balanced');
   const [chosenRival,setChosenRival]=useState<string>();
   const [chosenCup, setChosenCup] = useState<DeltaArenaEvent>();
-  const [resumeAtChangeover, setResumeAtChangeover] = useState(Boolean(boot.state.draft?.selected));
+  const [resumeAtChangeover, setResumeAtChangeover] = useState(Boolean(boot?.state.draft?.selected));
   const reviewRef = useRef<HTMLDivElement>(null);
+  const matchPreparationRef = useRef<HTMLDivElement>(null);
+  const preparedSeq = unified?.state.draft?.seq;
   const [reviewRequested, setReviewRequested] = useState(false);
   const [journeyPrepOpen, setJourneyPrepOpen] = useState(false);
-  const [resumedOpening,setResumedOpening] = useState(Boolean(boot.state.draft && !boot.state.draft.selected));
+  const [resumedOpening,setResumedOpening] = useState(Boolean(boot?.state.draft && !boot.state.draft.selected));
   const [historicalReplay,setHistoricalReplay] = useState(false);
   const kitRef = useRef<HTMLDivElement>(null);
   const [comparedRacket,setComparedRacket] = useState<RacketSelection>();
   const [kitRequested,setKitRequested] = useState(false);
   const [storyRequested, setStoryRequested] = useState(false);
-  const [replay, setReplay] = useState(Boolean(boot.state.draft));
+  const [replay, setReplay] = useState(Boolean(boot?.state.draft));
   const [earnedCue, setEarnedCue] = useState<{ text: string; tone: 'routine' | 'milestone' } | null>(null);
   const [purchaseCue, setPurchaseCue] = useState<{ id: string; message: string } | null>(null);
   useEffect(() => {
@@ -251,6 +270,11 @@ export function DeltaView({ onBack, playerEntry = false }: { onBack: () => void;
     }
     window.scrollTo({ top: 0, behavior: 'instant' });
   }, [tab, replay]);
+  useLayoutEffect(() => {
+    if (tab !== 'court' || preparedSeq === undefined || !matchPreparationRef.current) return;
+    matchPreparationRef.current.scrollIntoView({ block: 'start', behavior: 'instant' });
+    matchPreparationRef.current.focus({ preventScroll: true });
+  }, [tab, preparedSeq]);
   // Same-tab object inspection must not depend on a navigation change.
   useLayoutEffect(() => {
     if (!homeproof || !reviewRequested || tab !== 'home' || replay || !reviewRef.current) return;
@@ -259,13 +283,13 @@ export function DeltaView({ onBack, playerEntry = false }: { onBack: () => void;
     setReviewRequested(false);
   }, [homeproof, reviewRequested, tab, replay]);
   const [returnCash, setReturnCash] = useState(() => {
-    if (!boot.raw || Date.now() - boot.state.clockMs < 60_000) return 0;
+    if (!boot?.raw || Date.now() - boot.state.clockMs < 60_000) return 0;
     const settled = advanceDelta(boot.state, Date.now());
     return settled.bankCents - boot.state.bankCents
       + settled.athlete.economy.cashCents - boot.state.athlete.economy.cashCents;
   });
   const [returnGrowth,setReturnGrowth]=useState(()=>{
-    if(!variant.refinement||!boot.raw||Date.now()-boot.state.clockMs<60000)return null;
+    if(!variant.refinement||!boot?.raw||Date.now()-boot.state.clockMs<60000)return null;
     const after=advanceDelta(boot.state,Date.now());
     const gains=DELTA_AXES.filter(a=>after.athlete.axes[a]>boot.state.athlete.axes[a]).map(a=>({axis:a,from:boot.state.athlete.axes[a],to:after.athlete.axes[a]}));
     const xp=after.xp-boot.state.xp;
@@ -278,16 +302,16 @@ export function DeltaView({ onBack, playerEntry = false }: { onBack: () => void;
   }, [muted, originalMuted]);
   const current = useRef(state);
   const previewRef = useRef<number | null>(null);
-  const blocked = useRef(Boolean(boot.error));
-  const lastWritten = useRef<string | null>(boot.raw);
+  const blocked = useRef(Boolean(boot?.error));
+  const lastWritten = useRef<string | null>(boot?.raw ?? null);
   const session = useRef(0);
   const markStale = () => {
     blocked.current = true;
     setStale(true);
     setError('Delta changed in another tab. Reopen this career to refresh its save.');
   };
-  const commit = (next: DeltaState, origin?: string) => {
-    if (previewRef.current === null) {
+  const commit = (next: DeltaState, origin?: string, previous?: DeltaState) => {
+    if (!unified && previewRef.current === null) {
       if (blocked.current) return;
       try {
         const existing = localStorage.getItem(DELTA_SAVE_KEY);
@@ -306,7 +330,7 @@ export function DeltaView({ onBack, playerEntry = false }: { onBack: () => void;
     }
     // UI-only acknowledgment after the career write succeeds. Never run on
     // load/replay or disposable scenario switches; it cannot award anything.
-    const old = current.current;
+    const old = previous ?? current.current;
     if (origin) {
       const improved = DELTA_AXES.find(axis => next.athlete.axes[axis] > old.athlete.axes[axis]);
       const frame = DELTA_EDITIONS.find(edition => next.workshop?.[edition] !== old.workshop?.[edition]);
@@ -324,7 +348,7 @@ export function DeltaView({ onBack, playerEntry = false }: { onBack: () => void;
       const permanent = development && DELTA_AXES.find(a=>next.athlete.axes[a]>old.athlete.axes[a]);
       const completed = development && ((old.development?.coach && !next.development?.coach) || (old.development?.home && !next.development?.home));
       if (development && (next.development?.equipment.length ?? 0) > (old.development?.equipment.length ?? 0)) { setEarnedCue({tone:'milestone',text:t('Training equipment installed.','Тренировочный инвентарь установлен.')}); soundFx.playTone('level_up'); }
-      else if (permanent && !(variant.refinement&&(origin||returnGrowth&&old===boot.state))) { setEarnedCue({tone:'milestone',text:axisName(permanent)+' '+old.athlete.axes[permanent]+' → '+next.athlete.axes[permanent]}); soundFx.playTone('level_up'); }
+      else if (permanent && !(variant.refinement&&(origin||returnGrowth&&old===boot?.state))) { setEarnedCue({tone:'milestone',text:axisName(permanent)+' '+old.athlete.axes[permanent]+' → '+next.athlete.axes[permanent]}); soundFx.playTone('level_up'); }
       else if (variant.refinement&&!old.development?.home&&next.development?.home) {setEarnedCue({tone:'routine',text:t('Training started. You can still play; training pauses during a set.','Тренировка началась. Можно играть; на время сета тренировка приостановится.')});}
       else if (variant.refinement&&next.rpg&&old.rpg&&next.rpg.learned.length>old.rpg.learned.length) {setEarnedCue({tone:'milestone',text:t('Technique learned permanently. Activation is free between sets.','Приём изучен навсегда. Активация между сетами бесплатна.')});soundFx.playTone('unlock');}
       else if (completed && DELTA_AXES.some(a=>(next.development?.effort[a]??0)>(old.development?.effort[a]??0))) { setEarnedCue({tone:'routine',text:t('Permanent training progress earned.','Получен прогресс постоянного развития.')}); soundFx.playTone('chime'); }
@@ -345,12 +369,14 @@ export function DeltaView({ onBack, playerEntry = false }: { onBack: () => void;
       if (revealed?.receipt) soundFx.playTone(FRAMES[revealed.receipt.item].rarity === 'rare' && !revealed.receipt.duplicate ? 'level_up' : 'chime');
       else if (next.equipment.equipped !== old.equipment.equipped) soundFx.playTone('chime');
     }
-    if (current.current.pending && next.gearLevel > current.current.gearLevel && !next.pending) soundFx.playTone('level_up');
-    if (current.current.training && next.preparedAxis) soundFx.playTone('chime');
-    if (next.housing > current.current.housing) soundFx.playTone('level_up');
-    if (current.current.study && !next.study && next.xp > current.current.xp) soundFx.playTone('chime');
-    current.current = next;
-    setState(next);
+    if (old.pending && next.gearLevel > old.gearLevel && !next.pending) soundFx.playTone('level_up');
+    if (old.training && next.preparedAxis) soundFx.playTone('chime');
+    if (next.housing > old.housing) soundFx.playTone('level_up');
+    if (old.study && !next.study && next.xp > old.xp) soundFx.playTone('chime');
+    if (!unified) {
+      current.current = next;
+      setState(next);
+    }
   };
   const write = async (run: () => void) => {
     if (previewRef.current !== null || (!equipment && !navigator.locks)) {
@@ -368,13 +394,21 @@ export function DeltaView({ onBack, playerEntry = false }: { onBack: () => void;
       setStale(true);
     }
   };
-  const action = (fn: (s: DeltaState) => DeltaState, origin?: string) => write(() => {
-    const before = advanceDelta(current.current, Date.now());
-    const result = fn(before);
-    const next = previewRef.current === null && !equipment ? settleCareerAwards(before, result) : result;
-    if (next !== current.current) commit(next, result !== before ? origin : undefined);
-  });
+  const action = async (fn: (s: DeltaState) => DeltaState, origin?: string) => {
+    if (unified) {
+      const next = await unified.change(fn);
+      if (next) commit(next, origin, state);
+      return;
+    }
+    return write(() => {
+      const before = advanceDelta(current.current, Date.now());
+      const result = fn(before);
+      const next = previewRef.current === null && !equipment ? settleCareerAwards(before, result) : result;
+      if (next !== current.current) commit(next, result !== before ? origin : undefined);
+    });
+  };
   useEffect(() => {
+    if (unified) return;
     const tick = () => { if (previewRef.current !== null || !blocked.current) void action(s => s); };
     tick();
     const timer = window.setInterval(tick, 1000);
@@ -420,8 +454,17 @@ export function DeltaView({ onBack, playerEntry = false }: { onBack: () => void;
     setResumeAtChangeover(false);
     setResumedOpening(false);
     setHistoricalReplay(false);
+    const args = (s: DeltaState) => [
+      champion, plan, champion && s.cleared === 4 ? rematchCup ?? chosenCup ?? suggestedCup(s) : undefined,
+      champion && !normalCup && s.tour?.active?.elite === true, ordinaryName,
+    ] as const;
+    if (unified) {
+      setTab('court');
+      await unified.prepare(...args(state));
+      return;
+    }
     const revision = session.current;
-    await action(s => prepareDeltaMatch(s, champion, plan, champion && s.cleared === 4 ? rematchCup ?? chosenCup ?? suggestedCup(s) : undefined, champion && !normalCup && s.tour?.active?.elite === true, ordinaryName));
+    await action(s => prepareDeltaMatch(s, ...args(s)));
     if (session.current === revision && current.current.draft) {
       setReplay(true);
       if (equipment) window.scrollTo({ top: 0, behavior: 'instant' });
@@ -448,7 +491,7 @@ export function DeltaView({ onBack, playerEntry = false }: { onBack: () => void;
 
   const cash = state.athlete.economy.cashCents;
   const axes = effectiveAxes(state);
-  const active = preview !== null || !error;
+  const active = (preview !== null || !error) && !unified?.disabled;
   const allCups = (state.arenaMedals?.length ?? 0) === DELTA_ARENA_EVENTS.length;
   const allMastery = (state.arenaMastery?.length ?? 0) === DELTA_ARENA_EVENTS.length;
   const tourActive = state.tour?.active;
@@ -529,16 +572,16 @@ export function DeltaView({ onBack, playerEntry = false }: { onBack: () => void;
     return relevant?t('Career · win a game to count','Карьера · выиграйте гейм для зачёта'):conditional?t('Cup · career reward conditional on objective','Кубок · награда зависит от цели'):t('Practice · reduced Cash/XP, no renewable PP','Практика · меньше Cash/XP, без возобновляемых PP');
   };
   const rewardCategory = (champion:boolean, normal=false, name=ordinary.name, event=arenaEvent) => variant.archiveRefinement?<span className="block text-xs font-normal break-words" data-testid="archive-launch-category">{rewardCategoryLabel(champion,normal,name,event)}</span>:null;
-  const courtPlay = state.draft ? <button data-testid="delta-resume-match" className={primary} onClick={()=>resumeDraft()}>
+  const courtPlay = state.draft ? unified ? null : <button data-testid="delta-resume-match" className={primary} onClick={()=>resumeDraft()}>
         {state.draft.selected ? t('Continue from changeover','Продолжить со смены сторон') : t('Return to set opening','Вернуться к началу сета')}</button> :
         <>
-          {canPlayChampion(state) && <button data-testid="delta-champion" className={primary} disabled={!active} onClick={() => play(true)}>{eliteActive ? t('Elite challenge','Элитный вызов') : world && state.cleared<4 ? t('Title set vs','Титульный сет против') : t('Challenge', 'Вызвать')} {rival.name}{rewardCategory(true)}</button>}
+          {canPlayChampion(state) && <button data-testid="delta-champion" className={primary} disabled={!active} onClick={() => play(true)}>{eliteActive ? t('Elite challenge','Элитный вызов') : world && state.cleared<4 ? unified ? t('Prepare title set vs','Подготовить титульный сет против') : t('Title set vs','Титульный сет против') : t('Challenge', 'Вызвать')} {rival.name}{rewardCategory(true)}</button>}
           {canPlayChampion(state) && eliteActive && <button type="button" data-testid="delta-normal-cup" className={button} disabled={!active} onClick={() => play(true, true)}>{t('Play normal cup instead','Сыграть обычный кубок')}{rewardCategory(true,true)}</button>}
-          <button data-testid="delta-play" className={canPlayChampion(state) ? button : primary} disabled={!active} onClick={() => play(false,false,functional?ordinary.name:undefined)}>{t('Play club set vs', 'Сыграть против')} {ordinary.name}{rewardCategory(false)}</button>
+          <button data-testid="delta-play" className={canPlayChampion(state) ? button : primary} disabled={!active} onClick={() => play(false,false,functional?ordinary.name:undefined)}>{unified ? t('Prepare set vs', 'Подготовить сет против') : t('Play club set vs', 'Сыграть против')} {ordinary.name}{rewardCategory(false)}</button>
         </>;
   const courtAction = <button data-testid={product?"v10e-home-play":undefined} disabled={product&&!state.draft&&!active} className={primary + (visual ? ' flex w-full items-center justify-center gap-2' : '')}
-    onClick={() => { setTab('court'); if (state.draft) resumeDraft(); else if(product) play(canPlayChampion(state),false,functional&&!canPlayChampion(state)?ordinary.name:undefined); }}>
-    <span className="min-w-0 break-words">{state.draft ? t('Return to your set','Вернуться в матч') : product ? (canPlayChampion(state)?t('Challenge ','Вызов: ')+rival.name:t('Play vs ','Играть против ')+ordinary.name) : t('Head to court','На корт')}{!state.draft&&rewardCategory(canPlayChampion(state))}</span>{visual && <ArrowRight size={18} className="shrink-0" aria-hidden="true"/>}
+    onClick={() => { setTab('court'); if (unified) return; if (state.draft) resumeDraft(); else if(product) play(canPlayChampion(state),false,functional&&!canPlayChampion(state)?ordinary.name:undefined); }}>
+    <span className="min-w-0 break-words">{state.draft ? t('Return to your set','Вернуться в матч') : unified ? t('Go to the club','В клуб') : product ? (canPlayChampion(state)?t('Challenge ','Вызов: ')+rival.name:t('Play vs ','Играть против ')+ordinary.name) : t('Head to court','На корт')}{!state.draft&&rewardCategory(canPlayChampion(state))}</span>{visual && <ArrowRight size={18} className="shrink-0" aria-hidden="true"/>}
   </button>;
   const liveQuery = new URLSearchParams({ entry: 'career', plan });
   if (russian) liveQuery.set('lang', 'ru');
@@ -548,6 +591,7 @@ export function DeltaView({ onBack, playerEntry = false }: { onBack: () => void;
     if (eliteActive) liveQuery.set('elite', '1');
   }
   const resumeDraft = () => {
+    if (unified) { setTab('court'); return; }
     if (!state.draft) return;
     setResumedOpening(!state.draft.selected);
     setResumeAtChangeover(Boolean(state.draft.selected));
@@ -580,7 +624,7 @@ export function DeltaView({ onBack, playerEntry = false }: { onBack: () => void;
   const storyView = functional ? <FunctionalStory state={state} russian={russian} active={active} action={action}/> : <DeltaStory chapters={chapters}
     compact={v9a} seen={state.seenChapters} requested={storyRequested} russian={russian} active={active}
     onRead={() => { setStoryRequested(false); void action(s => ({...s, seenChapters: deltaChapterCount(s)})); }} openingAction={openingStory ? courtAction : undefined} />;
-  if (replay && (state.draft || state.last)) {
+  if (replay && (!unified && state.draft || state.last && !state.draft)) {
     const d = state.draft;
     const r = state.last;
     const match = d ? d.choices[d.selected ?? d.plan] : r!.match;
@@ -702,7 +746,7 @@ export function DeltaView({ onBack, playerEntry = false }: { onBack: () => void;
         onClose={() => { setReplay(false); setTab('court'); }} />
     </div>;
   }
-  const navigation = slice ? <nav className="sunny-nav grid grid-cols-4 gap-1" aria-label={t('Career','Карьера')}>{([{id:'home',label:t('Home','Дом'),Icon:House},{id:'court',label:t('Play','Играть'),Icon:Swords},{id:'athlete',label:t('Athlete','Спортсмен'),Icon:Dumbbell},{id:'career',label:t('Career','Карьера'),Icon:Trophy}] as const).map(({id,label,Icon})=><button key={id} type="button" data-testid={'slice-nav-'+id} className={button+' min-w-0 flex flex-col items-center justify-center gap-1'} aria-pressed={tab===id} onClick={()=>{if(id==='athlete')setAthleteView('stats');setTab(id);}}><Icon size={18} aria-hidden="true"/>{label}</button>)}</nav> : <nav className={"grid grid-cols-4 gap-1"+(visual?" sunny-nav":"")} aria-label={playerEntry ? t('Career','Карьера') : 'Delta career'}>
+  const navigation = slice ? <nav className="sunny-nav grid grid-cols-4 gap-1" aria-label={t('Career','Карьера')}>{([{id:'home',label:t('Home','Дом'),Icon:House},{id:'court',label:unified ? t('Club','Клуб') : t('Play','Играть'),Icon:Swords},{id:'athlete',label:unified ? t('Equipment','Экипировка') : t('Athlete','Спортсмен'),Icon:Dumbbell},{id:'career',label:t('Career','Карьера'),Icon:Trophy}] as const).map(({id,label,Icon})=><button key={id} type="button" data-testid={'slice-nav-'+id} className={button+' min-w-0 flex flex-col items-center justify-center gap-1'} aria-pressed={tab===id} onClick={()=>{if(id==='athlete')setAthleteView(unified ? 'gear' : 'stats');setTab(id);}}><Icon size={18} aria-hidden="true"/>{label}</button>)}</nav> : <nav className={"grid grid-cols-4 gap-1"+(visual?" sunny-nav":"")} aria-label={playerEntry ? t('Career','Карьера') : 'Delta career'}>
       {(visual ? [CAREER_TABS[2],CAREER_TABS[0],CAREER_TABS[3],CAREER_TABS[1]] : CAREER_TABS).map(({id,label,ru,Icon}) => <button key={id} type="button" aria-pressed={tab === id}
         className={(tab === id && !visual ? primary : button) + ' !px-1 !text-xs !transition-none min-w-0 flex flex-col items-center justify-center gap-1'} onClick={() => setTab(id)}>
         <Icon size={15} aria-hidden="true" />{sportFirst && id==='workshop' ? t('Shop','Магазин') : t(label, ru)}
@@ -730,6 +774,15 @@ export function DeltaView({ onBack, playerEntry = false }: { onBack: () => void;
         <div className={panel}><span className="text-xs">{t('Cash', 'Деньги')}</span><strong data-testid="delta-cash" className="text-lg text-[#F7D496]">{money(cash)}</strong></div>
         <div className={panel}><span className="text-xs">{t('Development XP', 'Опыт развития')}</span><strong className="text-lg">{state.xp}</strong></div>
       </div>}
+    {unified && <div className="flex flex-wrap items-center justify-between gap-2 text-xs" data-testid="unified-career" data-match-seq={state.matchSeq}>
+      <span>{t('Experimental career · separate save', 'Тестовая карьера · отдельное сохранение')}</span>
+      <a className="underline min-h-[44px] inline-flex items-center" href={russian ? '/?lang=ru' : '/'}>{t('Ordinary career', 'Обычная карьера')}</a>
+    </div>}
+    {unified?.showReward ? <section className="flex flex-col gap-3" data-testid="unified-reward">
+      {unified.result}
+      {latestArchiveAward && <RewardStage key={state.matchSeq} receipt={latestArchiveAward} state={state} t={t}><ExperienceReceipt receipt={latestArchiveAward} {...lockerProps}/></RewardStage>}
+      <button className={primary} onClick={() => { setTab('home'); unified.returnHome(); }}>{t('Return to career', 'Вернуться в карьеру')}</button>
+    </section> : <>
     {!challenger && navigation}
 
     {playerEntry && earnedCue && <div role="status" data-testid="delta-earned-cue">
@@ -756,6 +809,7 @@ export function DeltaView({ onBack, playerEntry = false }: { onBack: () => void;
       </div>
       {variant.refinement&&canPlayChampion(state)&&!premium&&<p data-testid="refined-title-strength" className="rounded-lg padel-inset p-2 text-sm">{t('Title rivals','Соперники за титул')}: {rival.name} · {t('Power / Agility / Control','Сила / Ловкость / Контроль')} {rival.axes.power}/{rival.axes.agility}/{rival.axes.control}. {careerRivalStyle(scouting,russian)}</p>}
       {sportFirst&&state.cleared===4&&<p data-testid="sport-first-elite-rule" className="text-xs">{t('Elite rivals use a fixed +4 P/A/C over standard Cups in this career.','В этой карьере соперники Elite имеют фиксированный бонус +4 к каждой характеристике относительно обычных кубков.')}</p>}
+      {unified?.preparation && <div ref={matchPreparationRef} tabIndex={-1}>{unified.preparation}</div>}
       {functional&&!state.draft&&<details className="rounded-xl padel-inset p-3" data-testid="v10f-rivals" open={slice||undefined}>
         <summary className="min-h-[44px] py-2 font-bold cursor-pointer">{t('Choose club opponent','Выбрать соперника')} · {ordinary.name}</summary>
         <p className="text-xs">{t('Two club wins qualify for the title. First wins against each pair are optional sporting milestones.','Две клубные победы дают допуск к титулу. Первые победы над каждой парой — необязательные достижения.')}</p>
@@ -823,7 +877,7 @@ export function DeltaView({ onBack, playerEntry = false }: { onBack: () => void;
       {!visual && earned && !state.wins && <FrameOpportunity state={state} t={t}/>}
       {playerEntry && !visual && <progress className={progressStyle} aria-label={t('Wins toward champion','Победы для выхода на чемпиона')} max={2} value={Math.min(2,state.localWins)} />}
       {!visual && courtPlay}
-      {premium && window.location.pathname === '/' && variant.key === careerVariant('?sportfirst=bplus-sport-hybrid-art').key && !state.draft && <div className="rounded-lg padel-inset p-3">
+      {!unified && premium && window.location.pathname === '/' && variant.key === careerVariant('?sportfirst=bplus-sport-hybrid-art').key && !state.draft && <div className="rounded-lg padel-inset p-3">
         <a className={button + ' block text-center'} data-testid="career-live-entry" href={'/practice/live?' + liveQuery}>{t('Play a live exhibition', 'Сыграть показательный сет')}</a>
         <p className="mt-1 text-xs">{t('Auto with optional movement and aiming. No career rewards.', 'Авто с ручным движением и прицелом по желанию. Наград карьеры нет.')}</p>
       </div>}
@@ -838,7 +892,7 @@ export function DeltaView({ onBack, playerEntry = false }: { onBack: () => void;
             <select id="delta-plan" className={button + ' w-full'} value={plan} onChange={e => setPlan(e.target.value as MatchPlan)}>
               <option value="balanced">{planName('balanced')}</option><option value="net_pressure">{planName('net_pressure')}</option><option value="patient_defense">{planName('patient_defense')}</option>
             </select>
-            <p className="text-xs mt-1">{t('A live tactical choice is available after two games.','После двух геймов можно сменить тактику.')}</p>
+            <p className="text-xs mt-1">{unified ? t('Your plan is locked when you prepare the set.','Тактика фиксируется при подготовке сета.') : t('A live tactical choice is available after two games.','После двух геймов можно сменить тактику.')}</p>
              {playerEntry && (variant.finalUx ? <PlanContext t={t} plan={plan} player={axes} rival={rival.axes} partner={matchPartner?.name} partnerAxes={matchPartner?getPartnerGrowth(state.athlete,matchPartner.id).effectiveAxes:undefined} style={rival.name+' · '+careerRivalStyle(scouting,russian)}/> : <div className="mt-2 border-t border-white/15 pt-2 flex flex-col gap-2">
                <p className="text-xs">{(variant.refinement?t('Style-based option (not a prediction)','Вариант против стиля (не прогноз)'):t('Scout suggests','Совет разведки'))}: {planName(scouting.recommendedPlan)} · {rival.name}</p>
                <button type="button" data-testid="delta-scout-plan" className={button} disabled={plan === scouting.recommendedPlan}
@@ -971,6 +1025,7 @@ export function DeltaView({ onBack, playerEntry = false }: { onBack: () => void;
       {sportFirst && !state.archive && <p data-testid="sport-first-home" className="text-xs">{t('Play to earn contracts and rackets. Train for free; home improvements are optional.','Играйте, чтобы получать контракты и ракетки. Тренировки бесплатны; улучшения дома необязательны.')}</p>}
       {variant.refinement&&!(premium&&state.wins===0)&&<details className="journey-preparation" data-testid="refined-home-aspirations"><summary><span><strong>{t('Your next investments','Следующие вложения')}</strong><small>{t('Optional goals, no match requirement','Необязательные цели, не нужны для матча')}</small></span></summary><p className="text-sm p-2">{housingCost(state)>0?t('Home improvement','Улучшение дома')+' · '+money(housingCost(state)):t('Home fully improved','Дом полностью улучшен')}</p><button className={button} onClick={inspectHomeDesk}>{t('Explore review desk','Посмотреть видеоразбор')}</button><button className={button} onClick={()=>setTab('workshop')}>{t('Explore equipment','Посмотреть экипировку')}</button></details>}
       {functional && storyView}
+      {unified?.result}
       {state.archive && latestArchiveAward && (variant.archiveRefinement?(premium?<RewardStage key={state.matchSeq} receipt={latestArchiveAward} state={state} t={t}><ExperienceReceipt receipt={latestArchiveAward} {...lockerProps}/></RewardStage>:<ExperienceReceipt key={state.matchSeq} receipt={latestArchiveAward} {...lockerProps}/>):<ArchiveReceipt receipt={latestArchiveAward} t={t} state={state} onKit={openKit}/>)}
       {equipmentFrame && !state.archive && <CaseInbox {...lockerProps} consolidatedPresentation={variant.consolidation} refinedPresentation={variant.refinement}/>}
       {development && <details id="v10c-home-training" className="journey-preparation scroll-mt-3" open={Boolean(state.development?.home || state.development?.coach) || undefined}><summary className="min-h-[44px]"><span><strong>{t('Training corner','Тренировочный уголок')}</strong><small>{state.development?.home || state.development?.coach ? t('Program underway','Тренировка идёт') : t('Permanent athlete growth','Постоянное развитие спортсмена')}</small></span></summary><DevelopmentPanel state={state} active={active} russian={russian} action={action}/></details>}
@@ -1063,11 +1118,11 @@ export function DeltaView({ onBack, playerEntry = false }: { onBack: () => void;
         {rematchAvailable && recent ? <button type="button" data-testid="consolidation-rematch" className={primary} disabled={!active} onClick={()=>void play(recent.champion,!recent.arenaElite,recent.champion?undefined:recent.match.opponentName,recent.arenaEvent)}>{t('Rematch','Реванш')} · {recent.match.opponentName}{rewardCategory(recent.champion,!recent.arenaElite,recent.match.opponentName,recent.arenaEvent)}</button> : <button type="button" className={button} onClick={() => setTab('court')}>{t('Back to Court','На корт')}</button>}
       </div>}
       {variant.archiveCareer&&state.rpg&&<TalentTree state={state} active={active} action={action} t={t} consolidatedPresentation={variant.consolidation} initiallyOpen={!comeback}/>}
-      {guided && product && <GuidedDevelopment visual={visual} state={state} active={active} russian={russian} action={action} focusKey={integrated ? variant.key + '_focus' : undefined} suggestedFocus={state.rpg&&comeback?focusAxis:comeback?.focus} feedback={purchaseStatus('guided')} />}
+      {guided && product && <GuidedDevelopment visual={visual} state={state} active={active} russian={russian} action={action} focusKey={integrated && !unified ? variant.key + '_focus' : undefined} suggestedFocus={state.rpg&&comeback?focusAxis:comeback?.focus} feedback={purchaseStatus('guided')} />}
       {variant.consolidation && !variant.archiveCareer && athleteKitView}
       {equipmentFrame && !athleteKit && <div ref={kitRef} id="sunny-kit" tabIndex={-1}><EquipmentLocker {...lockerProps}/></div>}
       {development && <button className={button} onClick={()=>setTab('home')}>{t('Targeted home training','Целевая домашняя тренировка')}</button>}
-      {guided && !product && <GuidedDevelopment visual={visual} state={state} active={active} russian={russian} action={action} focusKey={integrated ? variant.key + '_focus' : undefined} suggestedFocus={state.rpg&&comeback?focusAxis:comeback?.focus} feedback={purchaseStatus('guided')} />}
+      {guided && !product && <GuidedDevelopment visual={visual} state={state} active={active} russian={russian} action={action} focusKey={integrated && !unified ? variant.key + '_focus' : undefined} suggestedFocus={state.rpg&&comeback?focusAxis:comeback?.focus} feedback={purchaseStatus('guided')} />}
       {visual && !equipment && <div ref={kitRef} id="sunny-kit" tabIndex={-1}><VisualKit state={state} t={t} action={action} active={active}
         requested={comparedRacket} onResume={resumeDraft}/></div>}
       {!visual && earned && state.wins > 0 && <div ref={kitRef} tabIndex={-1}><EquipmentKit state={state} t={t} action={action} active={active} kit={kit}/></div>}
@@ -1195,8 +1250,9 @@ export function DeltaView({ onBack, playerEntry = false }: { onBack: () => void;
           onClick={() => action(s => buyDeltaCoaching(s, axis))}>{axisName(axis)} · {money(DELTA_COACH_COST_CENTS)}</button>)}
       </div>}
     </details>}
-    {playerEntry && <a className={button + ' self-end text-center'} href={window.location.pathname === '/' ? variant.languageHref(russian).replace(/^\/delta/, '/') : variant.languageHref(russian)} hrefLang={russian ? 'en' : 'ru'}>{russian ? 'English' : 'Русский'}</a>}
+    {playerEntry && <a className={button + ' self-end text-center'} href={unified?.languageHref ?? (window.location.pathname === '/' ? variant.languageHref(russian).replace(/^\/delta/, '/') : variant.languageHref(russian))} hrefLang={russian ? 'en' : 'ru'}>{russian ? 'English' : 'Русский'}</a>}
     {challenger && navigation}
+    </>}
     {!playerEntry && <details className="rounded-lg padel-inset px-3 py-1" open={preview !== null || undefined}>
       <summary className="min-h-[44px] flex items-center cursor-pointer text-xs font-semibold">Owner previews</summary>
       <label className="text-xs" htmlFor="delta-scenario">Owner preview</label>

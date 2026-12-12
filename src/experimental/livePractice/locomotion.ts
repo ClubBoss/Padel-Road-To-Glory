@@ -39,6 +39,8 @@ export class LocomotionTracker {
   private history: Array<{ x: number; y: number; z: number }> = [];
   private historyTick = -1;
 
+  constructor(private readonly premium = false) {}
+
   reset(): void {
     this.states.clear();
     this.history = [];
@@ -82,14 +84,14 @@ export class LocomotionTracker {
     if ((s.running ? speed < RUN_EXIT : speed > RUN_ENTER) && tick - s.poseSince >= POSE_DWELL_TICKS) {
       s.running = !s.running;
       s.poseSince = tick;
-      if (s.running && Math.abs(actor.vx) > 0.6) {
+      if (this.premium && s.running && Math.abs(actor.vx) > 0.6) {
         s.side = actor.vx < 0 ? -1 : 1;
         s.pendingSince = -1;
       }
     }
 
     // Planted vs moving hysteresis prevents rapid ready/preparation flicker around low speeds.
-    s.moving = s.moving ? speed > 0.25 : speed > 0.55;
+    s.moving = this.premium ? (s.moving ? speed > 0.25 : speed > 0.55) : speed > 0.35;
 
     // Side hysteresis: while already running, only a clear lateral reversal held past a dwell flips the sprite side.
     const lateral = Math.abs(actor.vx) > FLIP_SPEED && Math.abs(actor.vx) > Math.abs(actor.vz) * 0.6;
@@ -103,8 +105,10 @@ export class LocomotionTracker {
     } else s.pendingSince = -1;
 
     // Smoothed athletic lean into lateral travel (damped when planted). Planted feet are never moved by lean.
-    const targetLean = s.moving ? Math.max(-0.045, Math.min(0.045, actor.vx * 0.009)) : 0;
-    const leanRate = s.moving ? 0.1 : 0.16;
+    const targetLean = this.premium
+      ? (s.moving ? Math.max(-0.045, Math.min(0.045, actor.vx * 0.009)) : 0)
+      : Math.max(-0.07, Math.min(0.07, actor.vx * 0.012));
+    const leanRate = this.premium ? (s.moving ? 0.1 : 0.16) : 0.12;
     s.lean += (targetLean - s.lean) * Math.min(1, leanRate * Math.max(1, dt));
     s.phase += (speed * dt / 60) / STRIDE_METERS * 2;
 
