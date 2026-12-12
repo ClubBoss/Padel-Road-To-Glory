@@ -3,7 +3,7 @@
 import { readFileSync } from 'node:fs';
 import { PracticePoint } from '../src/experimental/livePractice/simulation';
 import { setupBuilds } from '../src/experimental/livePractice/sportingSetup';
-import { LIMITS, type LiveMatchRecord } from '../src/experimental/liveSettlement/record';
+import { LEGACY_ATTEMPT_TICK_LIMIT, type LiveMatchRecord } from '../src/experimental/liveSettlement/record';
 
 type Failure = {
   cohort: string;
@@ -26,11 +26,11 @@ const diagnostics = report.failures.flatMap(({ cohort, fixture, detail }) => {
     const aim = assisted && phase >= 100 && phase < 160 ? { x: -0.35, y: 0.7 } : null;
     point.step(move, aim);
   };
-  while (point.tick < LIMITS.maxTicksPerAttempt && !point.result) step();
+  while (point.tick < LEGACY_ATTEMPT_TICK_LIMIT && !point.result) step();
   if (point.result || point.hits !== stuck.hits) throw new Error('Recorder-bound noncompletion did not replay');
-  while (point.tick < 4 * LIMITS.maxTicksPerAttempt && !point.result) step();
+  while (point.tick < 4 * LEGACY_ATTEMPT_TICK_LIMIT && !point.result) step();
   return [{ cohort, fixture, slot: setup.seed, pointSeed: stuck.seed, assisted,
-    replayedUnfinishedAt: LIMITS.maxTicksPerAttempt, hitsAtBound: stuck.hits,
+    replayedUnfinishedAt: LEGACY_ATTEMPT_TICK_LIMIT, hitsAtBound: stuck.hits,
     endTick: point.tick, endHits: point.hits, result: point.result ?? null }];
 });
 process.stdout.write(JSON.stringify(diagnostics, null, 2) + '\n');

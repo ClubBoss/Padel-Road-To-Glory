@@ -7,7 +7,7 @@ import { loadPadelSpritePack, type PadelSpritePack } from '../integratedMatch/sp
 import { soundFx } from '../../adapters/audio/soundFx';
 import { CourtSound, type CourtAudioMode } from '../../adapters/audio/courtSound';
 import { CourtJoystick } from './joystick';
-import { LIMITS, LiveMatchRecorder, type RecorderCheckpoint, type LiveMatchRecord } from '../liveSettlement/record';
+import { LiveMatchRecorder, type RecorderCheckpoint, type LiveMatchRecord } from '../liveSettlement/record';
 import { restoreCheckpoint } from '../liveSettlement/isolation';
 import { loadSetup, unifiedCareerSetup, type LoadedSetup } from './careerSetup';
 import { LiveSet } from './liveSet';
@@ -380,7 +380,7 @@ export function LivePractice({ disposable }: { disposable?: DisposableLiveSet } 
             if (footstep) audio.play(undefined, footstep);
           }
           accumulator -= STEP;
-          if (disposable && !point.result && point.tick >= LIMITS.maxTicksPerAttempt) {
+          if (recorder && !recorder.withinBudget(point)) {
             joystick.release();
             aimer.release();
             setRecordLimit(true);
@@ -588,7 +588,7 @@ export function LivePractice({ disposable }: { disposable?: DisposableLiveSet } 
         </div>}
         {disposable?.notice && <p role="status" className="live-practice-help">{disposable.notice}</p>}
         {hud.phase === 'error' && <p className="live-practice-help">{recordLimit
-          ? translated('This rally exceeded the live recording limit. Return to resume or choose the canonical result.', 'Розыгрыш превысил лимит записи. Вернитесь, чтобы продолжить или выбрать обычный результат.')
+          ? (disposable ? translated('This rally exceeded the live recording limit. Return to resume or choose the canonical result.', 'Розыгрыш превысил лимит записи. Вернитесь, чтобы продолжить или выбрать обычный результат.') : translated('This set exceeded the recording limit. Restart the set.', 'Сет превысил лимит записи. Начните сет заново.'))
           : careerEntry && !exhibitionSetup ? translated('Open the exhibition from Play after loading your career.', 'Откройте показательный сет в разделе «Играть» после загрузки карьеры.') : t.error}</p>}
       </div>
       {menuOpen && <aside className="live-practice-menu" aria-label={t.menu}>

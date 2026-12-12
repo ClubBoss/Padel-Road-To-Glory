@@ -61,11 +61,15 @@ const replayerFor = (version: unknown): Replayer | undefined => typeof version =
 
 /** Frames of slack when replaying a point on another engine or build (2 s at 60 Hz). Outcomes are what is compared. */
 export const TICK_TOLERANCE = 120;
+/** Additive recorder policy v2: replay schema and sporting kernel are unchanged. */
+export const LEGACY_ATTEMPT_TICK_LIMIT = 60 * 90;
 export const LIMITS = {
   /** A short set is at most ~25 scored points plus faults; the kernel test harness itself caps at 400 attempts. */
   maxAttempts: 400,
-  maxTicksPerAttempt: 60 * 90,
-  maxInputsPerAttempt: 6000,
+  maxTicksPerAttempt: 60 * 120,
+  // Keep the original worst-case set replay budget even with longer individual rallies.
+  maxTicksTotal: 400 * LEGACY_ATTEMPT_TICK_LIMIT,
+  maxInputsPerAttempt: 60 * 120,
   maxInputsTotal: 80000,
 } as const;
 
@@ -105,6 +109,8 @@ export interface RecorderCheckpoint { readonly slot: string; readonly setupDiges
 export class LiveMatchRecorder {
   readonly set = new LiveSet('near');
   readonly attempts: AttemptRecord[] = [];
+  private recordedTicks = 0;
+  private recordedInputs = 0;
   constructor(readonly setup: SportingSetup, readonly scale: ScaleId = DEFAULT_SCALE) {}
 
   get finished(): boolean { return this.set.winner !== undefined; }
@@ -123,6 +129,17 @@ export class LiveMatchRecorder {
     return new PracticePoint('serve', n.seed, n.styles, n.builds, n.receiver, n.spec);
   }
 
+  /** Check the same bounded resource contract during play, before mutating the score. */
+  withinBudget(point: Pick<PracticePoint, 'tick' | 'inputs' | 'result'>): boolean {
+    return this.attempts.length < LIMITS.maxAttempts &&
+      point.tick <= LIMITS.maxTicksPerAttempt &&
+      this.recordedTicks + point.tick <= LIMITS.maxTicksTotal &&
+      point.inputs.length <= LIMITS.maxInputsPerAttempt &&
+      this.recordedInputs + point.inputs.length <= LIMITS.maxInputsTotal &&
+      (Boolean(point.result) || (point.tick < LIMITS.maxTicksPerAttempt &&
+        this.recordedTicks + point.tick < LIMITS.maxTicksTotal));
+  }
+
   /** Accept the finished point. Refuses a point the recorder did not hand out (foreign seed, styles, builds or serve). */
   complete(point: PracticePoint): boolean {
     if (!point.result) throw new Error('point not finished');
@@ -132,6 +149,9 @@ export class LiveMatchRecorder {
       || canonicalJson(point.styles) !== canonicalJson(n.styles) || canonicalJson(point.builds) !== canonicalJson(n.builds)
       || !point.serve || point.serve.server !== n.spec.server || point.serve.attempt !== n.spec.attempt || point.serve.deuce !== n.spec.deuce;
     if (foreign) throw new Error('point was not created by this recorder');
+    if (!this.withinBudget(point)) throw new Error('live record resource limit');
+    this.recordedTicks += point.tick;
+    this.recordedInputs += point.inputs.length;
     this.attempts.push({ spec: n.spec, ticks: point.tick, inputs: point.inputs.map(i => ({ ...i })) });
     this.set.record(point.result, point.hits);
     return this.finished;
@@ -171,18 +191,27 @@ export function checkRecordShape(raw: unknown): VerifyResult | LiveMatchRecord {
   // A record from a different kernel is kept (recoverable) unless a replayer for that kernel is registered.
   if (!replayerFor(r.kernelVersion)) return reject('kernel_mismatch', undefined, true);
   if (r.attempts.length === 0 || r.attempts.length > LIMITS.maxAttempts) return reject('limits');
-  let inputs = 0;
-  for (const a of r.attempts as readonly unknown[]) {
-    const x = a as Partial<AttemptRecord>;
-    if (!isObj(a) || !Array.isArray(x.inputs) || !Number.isInteger(x.ticks) || x.ticks! < 1 || x.ticks! > LIMITS.maxTicksPerAttempt || x.inputs.length > LIMITS.maxInputsPerAttempt) return reject('limits');
-    inputs += x.inputs.length;
-  }
-  if (inputs > LIMITS.maxInputsTotal) return reject('limits');
+  if (!attemptsWithinBudget(r.attempts)) return reject('limits');
   if (setupDigestOf(r.setup, r.scale) !== r.setupDigest) return reject('setup_digest');
   if (r.slot !== r.setup.seed) return reject('slot');
   if (matchIdOf(r.setupDigest, r.attempts, r.outcome) !== r.matchId) return reject('match_id');
   if (digestOf(r.outcome) !== r.outcomeDigest) return reject('outcome_digest');
   return r;
+}
+
+/** Preflight the whole attempt list before doing any replay work, including checkpoint restore. */
+export function attemptsWithinBudget(attempts: readonly unknown[]): boolean {
+  if (attempts.length > LIMITS.maxAttempts) return false;
+  let inputs = 0;
+  let ticks = 0;
+  for (const a of attempts) {
+    const x = a as Partial<AttemptRecord>;
+    if (!isObj(a) || !Array.isArray(x.inputs) || !Number.isInteger(x.ticks) || x.ticks! < 1 || x.ticks! > LIMITS.maxTicksPerAttempt || x.inputs.length > LIMITS.maxInputsPerAttempt) return false;
+    inputs += x.inputs.length;
+    ticks += x.ticks!;
+    if (inputs > LIMITS.maxInputsTotal || ticks > LIMITS.maxTicksTotal) return false;
+  }
+  return true;
 }
 
 /**

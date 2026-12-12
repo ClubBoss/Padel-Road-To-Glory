@@ -1,5 +1,5 @@
 import type { RecorderCheckpoint, LiveMatchRecord } from './record';
-import { DEFAULT_SCALE, LIMITS, LiveMatchRecorder, setupDigestOf } from './record';
+import { DEFAULT_SCALE, attemptsWithinBudget, LiveMatchRecorder, setupDigestOf } from './record';
 import { PracticePoint } from '../livePractice/simulation';
 import type { ScaleId, SportingSetup } from '../livePractice/sportingSetup';
 import { liveSeed } from './digest';
@@ -47,12 +47,11 @@ export function resumeRecorder(kv: KV, setup: SportingSetup, scale: ScaleId = DE
 
 export function restoreCheckpoint(cp: RecorderCheckpoint, setup: SportingSetup, scale: ScaleId = DEFAULT_SCALE): LiveMatchRecorder | null {
   try {
-    if (cp.slot !== setup.seed || cp.setupDigest !== setupDigestOf(setup, scale) || !Array.isArray(cp.attempts) || cp.attempts.length > LIMITS.maxAttempts) return null;
+    if (cp.slot !== setup.seed || cp.setupDigest !== setupDigestOf(setup, scale) || !Array.isArray(cp.attempts) || !attemptsWithinBudget(cp.attempts)) return null;
     const rec = new LiveMatchRecorder(setup, scale);
     for (let i = 0; i < cp.attempts.length; i += 1) {
       const a = cp.attempts[i]!;
-      if (rec.finished || !Number.isInteger(a.ticks) || a.ticks < 1 || a.ticks > LIMITS.maxTicksPerAttempt ||
-          !Array.isArray(a.inputs) || a.inputs.length > LIMITS.maxInputsPerAttempt) return null;
+      if (rec.finished) return null;
       const n = rec.next();
       if (n.spec.server !== a.spec.server || n.spec.attempt !== a.spec.attempt || n.spec.deuce !== a.spec.deuce) return null;
       const point = new PracticePoint('serve', liveSeed(setup.seed, i), n.styles, n.builds, 'near', n.spec);

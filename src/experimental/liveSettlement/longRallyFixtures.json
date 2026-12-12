@@ -1,0 +1,194 @@
+[
+  {
+    "setup": {
+      "version": 1,
+      "seq": 1,
+      "seed": "1796800405045:delta:1",
+      "ruleset": "short-set-v1",
+      "champion": true,
+      "frontierIndex": 3,
+      "rivalName": "Helena & Marco",
+      "rivalStyleKind": "all_round",
+      "partnerId": "partner_mateo",
+      "chemistry": 42,
+      "playerSide": "right",
+      "athletes": [
+        {
+          "id": "hero",
+          "name": "Alex",
+          "permanent": {
+            "power": 16,
+            "agility": 16,
+            "control": 16
+          },
+          "effective": {
+            "power": 19.41,
+            "agility": 22.35,
+            "control": 23.13
+          }
+        },
+        {
+          "id": "partner",
+          "name": "Mateo Vega",
+          "permanent": {
+            "power": 8,
+            "agility": 5,
+            "control": 4
+          },
+          "effective": {
+            "power": 8,
+            "agility": 5,
+            "control": 4
+          }
+        },
+        {
+          "id": "rival_a",
+          "name": "Helena & Marco",
+          "permanent": {
+            "power": 17,
+            "agility": 16,
+            "control": 17
+          },
+          "effective": {
+            "power": 17,
+            "agility": 16,
+            "control": 17
+          }
+        },
+        {
+          "id": "rival_b",
+          "name": "Helena & Marco",
+          "permanent": {
+            "power": 17,
+            "agility": 16,
+            "control": 17
+          },
+          "effective": {
+            "power": 17,
+            "agility": 16,
+            "control": 17
+          }
+        }
+      ],
+      "styles": {
+        "near": "balanced",
+        "far": "balanced"
+      },
+      "talents": {
+        "eligible": [
+          "power",
+          "agility",
+          "control"
+        ],
+        "active": [],
+        "kernelEffect": "none"
+      },
+      "sportingEngine": "causal_v4"
+    },
+    "index": 27,
+    "seed": 2739249336,
+    "ticks": 5540,
+    "hits": 111,
+    "spec": {
+      "server": "alex",
+      "attempt": 1,
+      "deuce": true
+    }
+  },
+  {
+    "setup": {
+      "version": 1,
+      "seq": 18,
+      "seed": "1796820414159:delta:18",
+      "ruleset": "short-set-v1",
+      "champion": true,
+      "frontierIndex": 0,
+      "rivalName": "Inez & Dani",
+      "rivalStyleKind": "net_crushers",
+      "partnerId": "partner_mateo",
+      "chemistry": 100,
+      "playerSide": "right",
+      "athletes": [
+        {
+          "id": "hero",
+          "name": "Alex",
+          "permanent": {
+            "power": 7,
+            "agility": 7,
+            "control": 7
+          },
+          "effective": {
+            "power": 7.2,
+            "agility": 8.45,
+            "control": 7.95
+          }
+        },
+        {
+          "id": "partner",
+          "name": "Mateo Vega",
+          "permanent": {
+            "power": 9,
+            "agility": 6,
+            "control": 5
+          },
+          "effective": {
+            "power": 9,
+            "agility": 6,
+            "control": 5
+          }
+        },
+        {
+          "id": "rival_a",
+          "name": "Inez & Dani",
+          "permanent": {
+            "power": 9,
+            "agility": 6,
+            "control": 8
+          },
+          "effective": {
+            "power": 9,
+            "agility": 6,
+            "control": 8
+          }
+        },
+        {
+          "id": "rival_b",
+          "name": "Inez & Dani",
+          "permanent": {
+            "power": 9,
+            "agility": 6,
+            "control": 8
+          },
+          "effective": {
+            "power": 9,
+            "agility": 6,
+            "control": 8
+          }
+        }
+      ],
+      "styles": {
+        "near": "balanced",
+        "far": "attacking"
+      },
+      "talents": {
+        "eligible": [
+          "power",
+          "agility",
+          "control"
+        ],
+        "active": [],
+        "kernelEffect": "none"
+      },
+      "sportingEngine": "causal_v4"
+    },
+    "index": 20,
+    "seed": 339637495,
+    "ticks": 6119,
+    "hits": 127,
+    "spec": {
+      "server": "mateo",
+      "attempt": 1,
+      "deuce": false
+    }
+  }
+]
