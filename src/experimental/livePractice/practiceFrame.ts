@@ -47,8 +47,16 @@ export function practiceFrame(point: PracticePoint, pointIndex: number, pack: Pa
   const powerful = lastStroke?.kind === 'stroke' && lastStroke.speed > 21 && point.tick - lastStroke.tick < 50;
   const landing = guide === 'off' ? undefined : predictLanding(point);
   const ahead = guide === 'path' ? predictPath(point) : [];
-  const latest = point.events.at(-1);
-  const strike = latest?.kind === 'stroke' && latest.tick === point.tick ? latest : undefined;
+  // A RAF can service several simulation steps. Retain the observed impact for
+  // two ticks for visual follow-through, with the actual presented tick recorded.
+  let strike: Extract<PracticeEvent, { kind: 'stroke' }> | undefined;
+  for (let i = point.events.length - 1; i >= 0; i -= 1) {
+    const event = point.events[i]!;
+    if (point.tick - event.tick > 2) break;
+    if (event.kind === 'stroke') { strike = event; break; }
+  }
+  const serve = point.events.find(event => event.kind === 'serve');
+  const exactTick = strike?.tick === point.tick;
   const glass = contacts.filter(ev => ev.surface === 'glass' && point.tick - ev.tick < 23).at(-1);
   return {
     source: 'live-practice',
@@ -57,9 +65,15 @@ export function practiceFrame(point: PracticePoint, pointIndex: number, pack: Pa
     phase: 0,
     pointIndex,
     strokeIndex: point.hits,
-    shot: strike?.action ?? '',
+    shot: strike && serve?.tick === strike.tick ? 'serve' : strike?.action ?? '',
     activeActorId: strike?.actor ?? null,
     isHoldingPoint: Boolean(point.result),
+    ...(strike ? { contact: {
+      actorId: strike.actor, shot: serve?.tick === strike.tick ? 'serve' : strike.action, status: 'approximate' as const,
+      isStrikeEvent: exactTick, nativeImpactTimestampRecorded: true, exactImpactMeasured: exactTick,
+      measurementOrigin: 'live-kernel-tick' as const, contactPhase: 0.46,
+      kernelContact: { tick: strike.tick, renderTick: point.tick, x: strike.x, y: strike.y, z: strike.z },
+    } } : {}),
     actors: point.athletes.map(actor => {
       const hero = actor.id === 'alex';
       const equipment = hero ? exhibition?.equipment ?? DEFAULT_HERO_EQUIPMENT :
@@ -67,15 +81,18 @@ export function practiceFrame(point: PracticePoint, pointIndex: number, pack: Pa
       const displayName = exhibition?.names[actor.id] ?? NAMES[locale][actor.id];
       const appearance = exhibition ? resolveNativeActorIdentity(displayName, hero, actor.team) : { identity: actor.id, supported: true };
       const motion = loco.get(actor.id)!;
-      const action = motion.action;
+      // The kernel logs serve as a forehand stroke plus a separate serve event.
+      // Select the underhand animation from the actual scheduled serving actor.
+      const serving = point.serve?.server === actor.id && actor.stroke && (!serve || serve.tick === actor.stroke.impact);
+      const action = serving ? 'serve' : motion.action;
       let actionProgress = 0;
       if (actor.stroke) {
         const { start, impact, end } = actor.stroke;
         const { bank } = resolveIdentityActionBank(pack, appearance.identity, actor.team, equipment.jersey, equipment.wristband);
         const cp = bank[action].contactProgress;
         actionProgress = point.tick <= impact
-          ? cp * (point.tick - start) / (impact - start)
-          : cp + (1 - cp) * (point.tick - impact) / (end - impact);
+          ? cp * Math.max(0, point.tick - start) / Math.max(1, impact - start)
+          : cp + (1 - cp) * (point.tick - impact) / Math.max(1, end - impact);
       }
       return {
         id: actor.id, identity: appearance.identity, identitySupported: appearance.supported, isHero: hero, displayName,

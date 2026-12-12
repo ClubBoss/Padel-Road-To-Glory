@@ -38,6 +38,9 @@ interface ActorRenderMetrics {
   readonly foot: ProjectedPoint;
   readonly sweetSpotX: number;
   readonly sweetSpotY: number;
+  readonly gripX: number;
+  readonly gripY: number;
+  readonly frameIndex: number;
   readonly poseStatus: PoseCoverageStatus;
 }
 
@@ -197,6 +200,10 @@ export class PadelMatchRenderer {
           poseStatus: m.poseStatus,
           measurementOrigin: frame.contact?.measurementOrigin ?? 'presentation-derived',
           nativeImpactTimestampRecorded: Boolean(frame.contact?.nativeImpactTimestampRecorded),
+          gripStageX: m.gripX,
+          gripStageY: m.gripY,
+          frameIndex: m.frameIndex,
+          ...(frame.contact?.kernelContact ? { kernelContact: frame.contact.kernelContact } : {}),
           sweetSpotStageX: m.sweetSpotX,
           sweetSpotStageY: m.sweetSpotY,
           ballStageX: ballScreen.x,
@@ -435,20 +442,27 @@ export class PadelMatchRenderer {
     }
 
     const racketSet = resolveRacketSet(pack, actor.equipment.racket, actor.equipment.overgrip);
-    const racketSprite = racketSet.upright;
+    const authoredSmash = actor.identity === 'alex' && actor.action === 'smash'
+      && actor.equipment.jersey === 'starter' && actor.equipment.wristband === 'navy';
+    const authoredFace = actor.equipment.overgrip === 'cream'
+      && (actor.equipment.racket === 'northglass' || actor.equipment.racket === 'backyard');
+    const racketSprite = authoredSmash && authoredFace && frameIdx === 1 ? racketSet.angled : racketSet.upright;
     const racketHeightPx = stage.height * cal.crop.racketHeightRatio * foot.scale;
     const racketScale = racketHeightPx / Math.max(1, racketSprite.height);
     const sxLocal = racketSprite.sweetSpotOffsetX * racketScale;
     const syLocal = racketSprite.sweetSpotOffsetY * racketScale;
 
     let racketRotation = sprite.racketAngle + wristDelta + leanRad;
+    const impact = frame.contact?.actorId === actor.id ? frame.contact.kernelContact : undefined;
+    const target = impact ? projectCourtToStage(impact.x, impact.y, impact.z, stage, framing) : ballScreen;
+    const overheadWindow = authoredSmash && frame.source === 'live-practice';
 
-    // Bounded anatomical wrist alignment (±26 deg) right at the active strike window so the
-    // racket face squares cleanly onto the incoming ball without stretching or detaching the grip!
+    // Rotate around the drawn hand near impact. The authored overhead pose
+    // has its own wrist range and keeps the original hand and racket length.
     if (
       (frame.source === 'native-live-match' || frame.source === 'live-practice') &&
       isStroke &&
-      frame.activeActorId === actor.id &&
+      (frame.activeActorId === actor.id || overheadWindow) &&
       frame.ball.visible &&
       !frame.isHoldingPoint
     ) {
@@ -456,15 +470,18 @@ export class PadelMatchRenderer {
       const cp = sequence.contactProgress;
       const distFromContact = Math.abs(p - cp);
       if (distFromContact < 0.22) {
-        const vx = ballScreen.x - handScreenX;
-        const vy = ballScreen.y - handScreenY;
+        const vx = target.x - handScreenX;
+        const vy = target.y - handScreenY;
         const sweetLen = Math.hypot(sxLocal, syLocal);
         const ballDist = Math.hypot(vx, vy);
-        if (ballDist > 2 && ballDist < sweetLen * 1.95) {
+        if (ballDist > 2 && ballDist < sweetLen * 1.95 && (!overheadWindow || vy < 0)) {
           const desiredAngle = Math.atan2(vy, vx) - Math.atan2(syLocal, sxLocal);
           const diff = normalizeAngleDelta(desiredAngle - racketRotation);
           const blend = Math.max(0, 1 - distFromContact / 0.22);
-          const clampedAdjust = Math.max(-0.46, Math.min(0.46, diff));
+          // The authored extended arm can rotate in-plane around its
+          // fixed grip. Leave radial reach errors visible.
+          const bound = overheadWindow ? 1.22 : 0.46;
+          const clampedAdjust = Math.max(-bound, Math.min(bound, diff));
           racketRotation += clampedAdjust * blend;
         }
       }
@@ -480,6 +497,7 @@ export class PadelMatchRenderer {
       foot,
       sweetSpotX,
       sweetSpotY,
+      gripX: handScreenX, gripY: handScreenY, frameIndex: frameIdx,
       poseStatus,
     });
 
@@ -544,7 +562,7 @@ export class PadelMatchRenderer {
       ctx.restore();
     };
 
-    if (sprite.racketBehind && !isStroke) {
+    if (sprite.racketBehind && (!isStroke || authoredSmash)) {
       drawRacket();
       drawBody();
     } else {

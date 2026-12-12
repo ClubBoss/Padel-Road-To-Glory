@@ -127,6 +127,7 @@ export interface PresentationBallState {
 }
 
 export type ContactMeasurementOrigin =
+  | 'live-kernel-tick'
   | 'presentation-derived'
   | 'pr77-probe-unmodified'
   | 'pr77-sample-sparse'
@@ -144,6 +145,7 @@ export interface ContactEventMarker {
   readonly measurementOrigin: ContactMeasurementOrigin;
   readonly exactImpactMeasured: boolean;
   readonly contactPhase: number;
+  readonly kernelContact?: { readonly tick: number; readonly renderTick: number; readonly x: number; readonly y: number; readonly z: number };
   readonly note?: string;
 }
 
@@ -218,6 +220,10 @@ export interface RenderedContactTelemetry {
   readonly poseStatus: PoseCoverageStatus;
   readonly measurementOrigin: ContactMeasurementOrigin;
   readonly nativeImpactTimestampRecorded: boolean;
+  readonly gripStageX?: number;
+  readonly gripStageY?: number;
+  readonly frameIndex?: number;
+  readonly kernelContact?: ContactEventMarker['kernelContact'];
   readonly sweetSpotStageX: number;
   readonly sweetSpotStageY: number;
   readonly ballStageX: number;

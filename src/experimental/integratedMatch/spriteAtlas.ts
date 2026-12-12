@@ -9,6 +9,8 @@ import type {
 } from './contract';
 
 import { PrebakedSpriteSource, fetchPrebakedManifest, prebakedEnabled, prebakedUrl } from './prebakedSprites';
+import authoredRackets from '../../assets/integrated-match/authored-rackets/manifest.json';
+const racketUrls = import.meta.glob('../../assets/integrated-match/authored-rackets/*.png', { eager: true, query: '?url', import: 'default' }) as Record<string, string>;
 import smashManifest from '../../assets/integrated-match/authored-smash/manifest.json';
 const smashUrls = import.meta.glob('../../assets/integrated-match/authored-smash/*.png', { eager: true, query: '?url', import: 'default' }) as Record<string, string>;
 import courtUrl from '../../assets/integrated-match/indoor_padel_court_1796925986122.jpg';
@@ -604,6 +606,8 @@ function extractSpec(
   });
 }
 
+type AuthoredAlexFrames = Record<keyof typeof smashManifest.frames, ProcessedSprite>;
+
 function buildAlexActionBank(
   alexRearImg: HTMLImageElement,
   alexFrontImg: HTMLImageElement,
@@ -611,7 +615,7 @@ function buildAlexActionBank(
   alexFsImg: HTMLImageElement,
   jerseyTint: JerseyVisualId,
   wristbandTint: WristbandVisualId,
-  authoredSmash?: readonly ProcessedSprite[],
+  authoredAlexFrames?: AuthoredAlexFrames,
 ): IdentityActionBank {
   const extra: Partial<ExtractOptions> = { jerseyTint, wristbandTint };
 
@@ -658,7 +662,9 @@ function buildAlexActionBank(
       wristArcRad: 0.25,
     },
     serve: {
-      frames: [fsReady, fsLowServe, bgLowDrive, fsFhExtend, fsFhWrap],
+      frames: authoredAlexFrames
+        ? [fsReady, authoredAlexFrames.serve_drop, authoredAlexFrames.serve_contact_low, authoredAlexFrames.serve_follow, fsCompactRecover]
+        : [fsReady, fsLowServe, bgLowDrive, fsFhExtend, fsFhWrap],
       status: 'registered',
       contactProgress: 0.46,
       wristArcRad: 0.26,
@@ -688,7 +694,10 @@ function buildAlexActionBank(
       wristArcRad: 0.24,
     },
     smash: {
-      frames: authoredSmash ? [fsCompactRecover, ...authoredSmash] : [fsCompactRecover, bgGlassScoop, fsOverheadReach, fsFhExtend, fsFhWrap],
+      frames: authoredAlexFrames
+        ? [fsCompactRecover, authoredAlexFrames.overhead_load, authoredAlexFrames.overhead_contact_extended,
+          authoredAlexFrames.overhead_follow, authoredAlexFrames.overhead_land_recover]
+        : [fsCompactRecover, bgGlassScoop, fsOverheadReach, fsFhExtend, fsFhWrap],
       status: 'registered',
       contactProgress: 0.46,
       wristArcRad: 0.3,
@@ -1001,21 +1010,44 @@ export function resolveRacketSet(
 }
 
 // The authored bank represents only the canonical starter teal/navy kit.
-async function loadAuthoredSmash(): Promise<readonly ProcessedSprite[]> {
-  return Promise.all(smashManifest.requiredPoses.map(async (id) => {
-    const frame = smashManifest.frames[id as keyof typeof smashManifest.frames];
+async function loadAuthoredAlexFrames(): Promise<AuthoredAlexFrames> {
+  const sprites = await Promise.all(Object.entries(smashManifest.frames).map(async ([id, frame]) => {
     const image = await loadImage(smashUrls[`../../assets/integrated-match/authored-smash/${frame.file}`]!);
     const canvas = document.createElement('canvas');
     canvas.width = frame.w;
     canvas.height = frame.h;
     canvas.getContext('2d')!.drawImage(image, 0, 0);
-    return {
+    const sprite: ProcessedSprite = {
       canvas, width: frame.w, height: frame.h, anchorX: frame.foot[0]!, anchorY: frame.foot[1]!,
       handX: frame.hand[0]!, handY: frame.hand[1]!, racketAngle: frame.racketAngleRad,
       racketOrientation: 'angled', racketBehind: frame.racketBehind, drawGripOverlay: true,
       heightScale: frame.h / 290, sweetSpotOffsetX: 0, sweetSpotOffsetY: 0,
     };
+    return [id, sprite] as const;
   }));
+  return Object.fromEntries(sprites) as AuthoredAlexFrames;
+}
+
+async function loadAuthoredRackets(): Promise<Partial<Record<RacketVisualId, ProcessedRacketSet>>> {
+  const models = await Promise.all(Object.entries(authoredRackets.models).map(async ([model, faces]) => {
+    const draws = await Promise.all((['upright', 'angled'] as const).map(async orientation => {
+      const face = faces[orientation];
+      const image = await loadImage(racketUrls[`../../assets/integrated-match/authored-rackets/${face.file}`]!);
+      if (image.width !== face.width || image.height !== face.height) throw new Error(`Invalid authored face: ${face.file}`);
+      const canvas = document.createElement('canvas');
+      canvas.width = face.width;
+      canvas.height = face.height;
+      canvas.getContext('2d')!.drawImage(image, 0, 0);
+      const [anchorX, anchorY] = face.anchor;
+      return {
+        canvas, width: face.width, height: face.height, anchorX: anchorX!, anchorY: anchorY!, handX: anchorX!, handY: anchorY!,
+        racketAngle: 0, racketOrientation: orientation, racketBehind: false, drawGripOverlay: false, heightScale: 1,
+        sweetSpotOffsetX: face.sweetSpot[0]! - anchorX!, sweetSpotOffsetY: face.sweetSpot[1]! - anchorY!,
+      } satisfies ProcessedSprite;
+    }));
+    return [model, { upright: draws[0]!, angled: draws[1]! }] as const;
+  }));
+  return Object.fromEntries(models);
 }
 
 let cachedPackPromise: Promise<PadelSpritePack> | null = null;
@@ -1121,7 +1153,8 @@ function loadRuntimeSpritePack(): Promise<PadelSpritePack> {
     loadImage(INTEGRATED_ASSET_PATHS.miaLeoMotion),
     loadImage(INTEGRATED_ASSET_PATHS.noraSamRivals),
     loadImage(INTEGRATED_ASSET_PATHS.racketsPro),
-    loadAuthoredSmash().catch(() => undefined),
+    loadAuthoredAlexFrames().catch(() => undefined),
+    loadAuthoredRackets().catch(() => undefined),
   ])
     .then(
       ([
@@ -1137,7 +1170,8 @@ function loadRuntimeSpritePack(): Promise<PadelSpritePack> {
         miaLeoMotionImg,
         noraSamImg,
         racketsProImg,
-        authoredSmash,
+        authoredAlexFrames,
+        authoredFaces,
       ]) => {
         const alexByJersey: Record<JerseyVisualId, Partial<Record<WristbandVisualId, IdentityActionBank>>> = {
           starter: {},
@@ -1151,7 +1185,7 @@ function loadRuntimeSpritePack(): Promise<PadelSpritePack> {
           alexFsImg,
           'starter',
           'navy',
-          authoredSmash,
+          authoredAlexFrames,
         );
         alexByJersey.starter.navy = defaultAlexBank;
 
@@ -1189,6 +1223,9 @@ function loadRuntimeSpritePack(): Promise<PadelSpritePack> {
             og,
           );
         }
+
+        if (authoredFaces?.northglass) rackets.northglass.cream = authoredFaces.northglass;
+        if (authoredFaces?.backyard) rackets.backyard.cream = authoredFaces.backyard;
 
         const coverage: IdentityCoverageSummary[] = [
           summarizeBankCoverage(

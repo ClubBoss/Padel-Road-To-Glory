@@ -1,0 +1,74 @@
+{
+  "sourceSha256": "e8bee4a957f9f3af12abcbef6504eaafb8635e33a4bba27102f58bd858d88e00",
+  "overgrip": "cream",
+  "models": {
+    "northglass": {
+      "upright": {
+        "file": "northglass-upright.png",
+        "width": 56,
+        "height": 94,
+        "anchor": [
+          28,
+          80
+        ],
+        "sweetSpot": [
+          28,
+          28
+        ],
+        "physicalLength": 92,
+        "sha256": "cf53eb0a2586040b252d68cbaf0c67fec81030c113efbe4f0eb68640bed3595d",
+        "sourcePath": "public/assets/stage2_1-racket-correction/racket_variants/northglass/runtime_290px/face_full.png"
+      },
+      "angled": {
+        "file": "northglass-angled.png",
+        "width": 23,
+        "height": 94,
+        "anchor": [
+          11,
+          80
+        ],
+        "sweetSpot": [
+          11,
+          28
+        ],
+        "physicalLength": 92,
+        "sha256": "b04bf8cfaa843387fefea8f9f17aa4896ba8e5827e7a85bfdd299884dd7f7ca2",
+        "sourcePath": "public/assets/stage2_1-racket-correction/racket_variants/northglass/runtime_290px/face_3q_steep.png"
+      }
+    },
+    "backyard": {
+      "upright": {
+        "file": "backyard-upright.png",
+        "width": 55,
+        "height": 94,
+        "anchor": [
+          27,
+          80
+        ],
+        "sweetSpot": [
+          27,
+          28
+        ],
+        "physicalLength": 92,
+        "sha256": "450faceb5bd3fd66b7e68e2e4550fc63684073b7e9aca4351fd7567a30e01e3d",
+        "sourcePath": "public/assets/stage2_1-racket-correction/racket_variants/backyard/runtime_290px/face_full.png"
+      },
+      "angled": {
+        "file": "backyard-angled.png",
+        "width": 23,
+        "height": 94,
+        "anchor": [
+          11,
+          80
+        ],
+        "sweetSpot": [
+          11,
+          28
+        ],
+        "physicalLength": 92,
+        "sha256": "13e725061f5c27f48edfae18370e4439942ef17026fdf6957a82b55df8495610",
+        "sourcePath": "public/assets/stage2_1-racket-correction/racket_variants/backyard/runtime_290px/face_3q_steep.png"
+      }
+    }
+  }
+}

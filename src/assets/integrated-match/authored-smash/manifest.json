@@ -15,7 +15,10 @@
     "overhead_load",
     "overhead_contact_extended",
     "overhead_follow",
-    "overhead_land_recover"
+    "overhead_land_recover",
+    "serve_drop",
+    "serve_contact_low",
+    "serve_follow"
   ],
   "supportedKits": [
     "starter:navy"
@@ -23,23 +26,24 @@
   "frames": {
     "overhead_load": {
       "file": "overhead_load.png",
-      "sha256": "736bb9a84d780fddd302332075bde1bd4852fdfd6a5d6377db3172382f55e741",
-      "w": 157,
-      "h": 297,
+      "sha256": "4e11fa8d7f512a53cb7f60e2628957ca3814e4c7f79283e1c4a20dea0d396404",
+      "w": 182,
+      "h": 306,
       "foot": [
-        78,
-        294
+        109,
+        304
       ],
       "hand": [
-        123,
-        13
+        159,
+        67
       ],
       "handStatus": "ok",
       "handDeltaPctHeight": 0.0,
-      "racketAngleRad": -2.2689280275926285,
+      "racketAngleRad": -2.181661564992912,
       "racketBehind": true,
-      "sourceSha256": "8437ee2a1765342ce0e78c8333629ee8184b800135cdcb88f80b2fb88f587e5e",
-      "despilledEdgePixels": 234
+      "sourceSha256": "b15f135f1c52d117681bed453195f95041970f4083e83eb6110cc8bbe8b83b67",
+      "sourcePath": "public/assets/stage2-production-pack/smash_refined/runtime_290px/overhead_load.png",
+      "despilledEdgePixels": 1
     },
     "overhead_contact_extended": {
       "file": "overhead_contact_extended.png",
@@ -100,6 +104,69 @@
       "racketBehind": false,
       "sourceSha256": "4c7cd62ffeef249ba6e4b19282ba0ef566c335ca0881d40859f2edc5e78d4296",
       "despilledEdgePixels": 166
+    },
+    "serve_drop": {
+      "file": "serve_drop.png",
+      "sha256": "1228b9bcde8d9f3799b0409e1e19d6f0b9a57f46512281b02b72cb0914f6a550",
+      "w": 144,
+      "h": 293,
+      "foot": [
+        62,
+        291
+      ],
+      "hand": [
+        107,
+        161
+      ],
+      "handStatus": "ok",
+      "handDeltaPctHeight": 0.0,
+      "racketAngleRad": 2.530727415391778,
+      "racketBehind": false,
+      "sourceSha256": "4ae1d7f55b367cb2c20e14785081542d11bd3af6cc9f06d5248e09fdcb607ba2",
+      "sourcePath": "public/assets/stage2-production-pack/serve_sequence/runtime_290px/serve_drop.png",
+      "despilledEdgePixels": 3
+    },
+    "serve_contact_low": {
+      "file": "serve_contact_low.png",
+      "sha256": "8a6fa5e884b042d5eb097264e1870f0b7f8a0009ffab04b6a59d14d12f067b2c",
+      "w": 167,
+      "h": 294,
+      "foot": [
+        71,
+        292
+      ],
+      "hand": [
+        153,
+        160
+      ],
+      "handStatus": "ok",
+      "handDeltaPctHeight": 0.0,
+      "racketAngleRad": 1.9547687622336491,
+      "racketBehind": false,
+      "sourceSha256": "944b8b94c07f701ae89051522eb7832354b872172577c2e9406208faf7ad4b23",
+      "sourcePath": "public/assets/stage2-production-pack/serve_sequence/runtime_290px/serve_contact_low.png",
+      "despilledEdgePixels": 3
+    },
+    "serve_follow": {
+      "file": "serve_follow.png",
+      "sha256": "804cfae8ae8f214585a36698e6bb34d246fa641e7c1fc92dbc7aaac28a995d35",
+      "w": 150,
+      "h": 293,
+      "foot": [
+        67,
+        291
+      ],
+      "hand": [
+        138,
+        50
+      ],
+      "handStatus": "ok",
+      "handDeltaPctHeight": 0.0,
+      "racketAngleRad": -0.3839724354387525,
+      "racketBehind": false,
+      "sourceSha256": "56098c917f5703673efb7bea736c04292aaa3ab86a5d66c2c4b5f44d14d0f817",
+      "sourcePath": "public/assets/stage2-production-pack/serve_sequence/runtime_290px/serve_follow.png",
+      "despilledEdgePixels": 1
     }
   }
 }
