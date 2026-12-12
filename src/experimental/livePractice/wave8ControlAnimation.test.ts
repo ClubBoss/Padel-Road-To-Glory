@@ -40,7 +40,7 @@ function stubPack(): PadelSpritePack {
 
 describe('Wave VIII Phase A: locomotion facing stability and lean bounds', () => {
   it('aligns facing immediately when entering a sprint from planted stance instead of moonwalking', () => {
-    const tracker = new LocomotionTracker();
+    const tracker = new LocomotionTracker(true);
     const actor = { id: 'alex', vx: 0.2, vz: 0, stroke: null } as never;
     // Planted stance initialized facing right
     expect(tracker.resolve(actor, 1).action).toBe('ready');
@@ -53,7 +53,7 @@ describe('Wave VIII Phase A: locomotion facing stability and lean bounds', () =>
   });
 
   it('applies planted/moving hysteresis to prevent low-speed preparation flicker', () => {
-    const tracker = new LocomotionTracker();
+    const tracker = new LocomotionTracker(true);
     const actor = { id: 'alex', vx: 0, vz: 0, stroke: null } as never;
     expect(tracker.resolve(actor, 1).moving).toBe(false);
     // Below enter threshold (0.55) stays planted
@@ -69,6 +69,17 @@ describe('Wave VIII Phase A: locomotion facing stability and lean bounds', () =>
     (actor as { vx: number }).vx = 0.15;
     expect(tracker.resolve(actor, 5).moving).toBe(false);
   });
+  it('keeps the pre-Wave VIII facing, lean and planted threshold without premium', () => {
+    const tracker = new LocomotionTracker();
+    const actor = { id: 'alex', vx: 0, vz: 0, stroke: null } as never;
+    tracker.resolve(actor, 1);
+    (actor as { vx: number }).vx = 0.45;
+    expect(tracker.resolve(actor, 2)).toMatchObject({ action: 'ready', moving: true, leanRad: 0.45 * 0.012 * 0.12 });
+    (actor as { vx: number }).vx = -4.2;
+    expect(tracker.resolve(actor, 35)).toMatchObject({ action: 'run_right', leanRad: -4.2 * 0.012 });
+    expect(tracker.resolve(actor, 65).action).toBe('run_left');
+  });
+
 });
 
 describe('Wave VIII Phase B: intuitive aiming preview', () => {
@@ -79,15 +90,13 @@ describe('Wave VIII Phase B: intuitive aiming preview', () => {
       const tracker = new LocomotionTracker();
       while (p.ready) p.step(null);
       for (let i = 0; i < 8; i += 1) p.step(null);
-      const beforeBall = { ...p.ball };
       p.step(null, { x: 0.4, y: aimY }, { held: true });
+      const liveBeforeRendering = structuredClone({ ball: p.ball, athletes: p.athletes, replay: p.replayData() });
       const contacts = p.events.filter((ev): ev is ContactEvent => ev.kind === 'surface' && p.tick - ev.tick < 24);
       const premiumFrame = practiceFrame(p, 0, pack, contacts, 'en', resolveAll(tracker, p), tracker.ballTrail(p, 11), 'landing', undefined, 'premium-v1');
       const baselineFrame = practiceFrame(p, 0, pack, contacts, 'en', resolveAll(tracker, p), tracker.ballTrail(p, 9), 'landing');
       expect(baselineFrame.aimPreview).toBeUndefined();
-      // Read-only: practiceFrame does not alter live ball after step
-      expect(p.ball.x).not.toBeNaN();
-      void beforeBall;
+      expect({ ball: p.ball, athletes: p.athletes, replay: p.replayData() }).toEqual(liveBeforeRendering);
       return premiumFrame.aimPreview;
     };
 

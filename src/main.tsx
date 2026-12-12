@@ -13,7 +13,9 @@ if (entryUrl.pathname === '/' && !disposableCareer && !entryUrl.searchParams.has
 }
 
 const root = createRoot(document.getElementById('root')!);
-if (disposableCareer) {
+if (entryUrl.pathname === '/career/live' || entryUrl.pathname === '/career/live/') {
+  void import('./experimental/liveSettlement/UnifiedCareer').then(({ UnifiedCareer }) => root.render(<UnifiedCareer />));
+} else if (disposableCareer) {
   void import('./experimental/liveSettlement/DisposableCareer').then(({ DisposableCareer }) => root.render(<DisposableCareer />));
 } else if (entryUrl.pathname === '/practice/live' || entryUrl.pathname === '/practice/live/') {
   void import('./experimental/livePractice/LivePractice').then(({ LivePractice }) => root.render(<LivePractice />));

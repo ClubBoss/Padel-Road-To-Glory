@@ -1,6 +1,8 @@
 import { describe, expect, it } from 'vitest';
 import { computeChecksum } from '../../adapters/storage/saveStorage';
-import { archivePurchaseAllowed, archiveTier } from '../bplus/archive';
+import { archivePurchaseAllowed, archiveTier, equipArchiveModel } from '../bplus/archive';
+import { HOME_MS, startHomeProgram } from '../v10c/development';
+import { readStoryChapter } from '../v10f/story';
 import { createArchiveCareer } from '../v10g/sportFirst';
 import { deserializeDelta, serializeDelta } from '../w19/deltaStorage';
 import { canPlayChampion, lockDeltaTactic, prepareDeltaMatch, settleDeltaMatch, settleDeltaSportingScore } from '../w19/deltaEngine';
@@ -50,6 +52,35 @@ describe('disposable career authority', () => {
     const canonical = (await career.open()).save;
     expect(canonical).toMatchObject({ result: { source: 'canonical' }, delta: { matchSeq: 2 } });
     expect(canonical.delta.last?.match.events.length).toBeGreaterThan(0);
+  });
+
+  it('keeps the verified live result while the RPG journal, training and equipment advance', async () => {
+    const career = new CandidateCareer(new MemoryAuthority());
+    const { setup, reservation } = await prepare(career);
+    const record = playLiveSet(setup, undefined, 'idle');
+    expect((await career.settle(record, reservation)).status).toBe('applied');
+    const settled = await career.open();
+    const model = settled.save.delta.archive!.owned[0]!;
+    const equipped = await career.writeSnapshot(settled, { type: 'develop', change: s =>
+      equipArchiveModel(s, model, s.archive!.revision),
+    });
+    expect(equipped.status).toBe('applied');
+    const read = await career.open();
+    expect(await career.write(read, { type: 'develop', change: s => readStoryChapter(s, 1) })).toBe('applied');
+    expect(await career.write(await career.open(), { type: 'develop', change: s => startHomeProgram(s, 'control') })).toBe('applied');
+    const training = await career.open();
+    expect(await career.write(training, { type: 'advance', now: NOW + HOME_MS })).toBe('applied');
+    const after = await career.open();
+    expect(after.save.delta.world?.functional?.storyRead).toBe(2);
+    expect(after.save.delta.development?.effort.control).toBe(12);
+    expect(Object.values(after.save.delta.archive!.equipped)).toEqual([model]);
+    expect(after.save.result).toEqual(settled.save.result);
+    expect(await career.write(after, { type: 'develop', change: s => prepareDeltaMatch(s, false, 'balanced') })).toBe('rejected');
+    const next = await prepare(career);
+    expect(Object.values(next.snapshot.save.delta.draft!.archiveLoadout!)).toEqual([model]);
+    expect(await career.write(next.snapshot, { type: 'develop', change: s => settleDeltaMatch(s, 'balanced') })).toBe('rejected');
+    expect(await career.write(next.snapshot, { type: 'canonical' })).toBe('applied');
+    expect((await career.open()).save.delta.matchSeq).toBe(2);
   });
 
   it('loads canonical fixtures, settles a champion, and rejects tampered result records even after rechecksumming', async () => {

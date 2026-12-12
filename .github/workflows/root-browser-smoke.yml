@@ -36,6 +36,12 @@ jobs:
           done
           curl -fsS "$SMOKE_URL" > /dev/null
           OUT=artifacts/root-smoke/root.json node scripts/qa/root-browser-smoke.mjs
+      - name: Unified career browser journey
+        env:
+          CANDIDATE_SHA: ${{ github.event.pull_request.head.sha }}
+        run: |
+          export PADEL_BROWSER_ROOT="$RUNNER_TEMP/padel-browser"
+          OUT=artifacts/root-smoke/unified-career node scripts/qa/unified-career-browser.mjs
       - uses: actions/upload-artifact@v4
         if: always()
         with:

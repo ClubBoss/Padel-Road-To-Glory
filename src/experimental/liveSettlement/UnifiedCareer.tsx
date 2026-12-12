@@ -1,0 +1,252 @@
+import { useEffect, useRef, useState } from 'react';
+import { formatCashCents } from '../../core/economy/ledger';
+import { mapNativeArchiveToEquipmentLoadout } from '../integratedMatch/contract';
+import { LivePractice, type DisposableLiveSet } from '../livePractice/LivePractice';
+import { PHYSICAL_POWER_V1_SCALE, setupBuilds } from '../livePractice/sportingSetup';
+import { DeltaView, type UnifiedCareerView } from '../w19/DeltaView';
+import { AthleteEquipmentPreview } from './AthleteEquipmentPreview';
+import { IdbAuthority } from './authority';
+import { CandidateCareer, type CandidateAction, type CandidateSnapshot } from './candidateCareer';
+import { preparedLiveSetup } from './deltaAdapter';
+import { restoreCheckpoint } from './isolation';
+import type { LiveMatchRecord, RecorderCheckpoint } from './record';
+import './disposableCareer.css';
+
+export const UNIFIED_CAREER_DB = 'padel_wave9_unified_career_v1';
+const scale = PHYSICAL_POWER_V1_SCALE;
+const button = 'min-h-[44px] rounded-lg px-3 py-2 text-sm font-semibold padel-control';
+const frame = 'min-h-[100dvh] max-w-[460px] mx-auto p-3 text-[var(--padel-paper)]';
+
+type Court = Pick<DisposableLiveSet, 'loaded' | 'checkpoint'> & { reservation: number };
+type Problem = 'stale' | 'unavailable' | 'rejected' | 'checkpoint';
+
+export function UnifiedCareer() {
+  const [career] = useState(() => new CandidateCareer(new IdbAuthority(UNIFIED_CAREER_DB)));
+  const [snapshot, setSnapshot] = useState<CandidateSnapshot>();
+  // The view projects committed snapshots. Only the current authority revision can issue a write.
+  const latest = useRef<CandidateSnapshot | undefined>(undefined);
+  const [court, setCourt] = useState<Court>();
+  // Drain completed serve attempts before reopening preparation or showing a reward.
+  const queue = useRef(Promise.resolve());
+  const [problem, setProblem] = useState<Problem>();
+  const [busy, setBusy] = useState(true);
+  const locked = useRef(true);
+  const [reward, setReward] = useState(false);
+  const query = new URLSearchParams(location.search);
+  const ru = query.get('lang') === 'ru';
+  const t = (en: string, translated: string) => ru ? translated : en;
+
+  function publish(next: CandidateSnapshot) {
+    latest.current = next;
+    setSnapshot(next);
+  }
+
+  async function reopen() {
+    try {
+      publish(await career.open());
+      setProblem(undefined);
+    } catch {
+      latest.current = undefined;
+      setProblem('unavailable');
+    } finally {
+      locked.current = false;
+      setBusy(false);
+    }
+  }
+
+  useEffect(() => { void reopen(); }, []);
+  useEffect(() => {
+    if (court) return;
+    document.documentElement.lang = ru ? 'ru' : 'en';
+    document.title = (ru ? 'Живая карьера' : 'Live Career') + ' · Padel';
+  }, [court, ru]);
+
+  async function change(action: CandidateAction, clockOnly = false) {
+    if (locked.current) return;
+    if (!clockOnly) {
+      locked.current = true;
+      setBusy(true);
+    }
+    const pending = queue.current.then(async () => {
+      const current = latest.current;
+      if (!current || (action.type === 'develop' && current.save.delta.draft)) return;
+      try {
+        const result = await career.writeSnapshot(current, action, clockOnly ? undefined : Date.now());
+        if (result.status === 'applied') {
+          publish(result.snapshot);
+          if (!clockOnly) setProblem(undefined);
+          return result.snapshot.save.delta;
+        }
+        if (result.status !== 'rejected') latest.current = undefined;
+        if (!clockOnly || result.status !== 'rejected') setProblem(result.status);
+      } catch {
+        setProblem('unavailable');
+        latest.current = undefined;
+      }
+    });
+    queue.current = pending.then(() => undefined);
+    try {
+      return await pending;
+    } finally {
+      if (!clockOnly) {
+        locked.current = false;
+        setBusy(false);
+      }
+    }
+  }
+
+  const hasSnapshot = Boolean(snapshot);
+  const hasDraft = Boolean(snapshot?.save.delta.draft);
+  useEffect(() => {
+    if (!hasSnapshot || court || hasDraft) return;
+    const tick = () => {
+      if (!document.hidden) void change({ type: 'advance', now: Date.now() }, true);
+    };
+    const timer = window.setInterval(tick, 1000);
+    return () => window.clearInterval(timer);
+  }, [hasSnapshot, court, hasDraft]);
+
+  async function settle(record: LiveMatchRecord, reservation: number) {
+    const result = await career.settle(record, reservation, Date.now());
+    if (result.status === 'applied' || (result.status === 'duplicate' && result.applied)) {
+      publish(await career.open());
+      setProblem(undefined);
+      return true;
+    }
+    setProblem('unavailable');
+    return false;
+  }
+
+  function recordAttempt(reservation: number, checkpoint: RecorderCheckpoint, finished?: LiveMatchRecord) {
+    queue.current = queue.current.then(async () => {
+      const current = latest.current;
+      if (!current || current.save.reservation !== reservation) return;
+      const result = await career.writeSnapshot(current, { type: 'checkpoint', checkpoint, finished });
+      if (result.status !== 'applied') {
+        latest.current = undefined;
+        setProblem(result.status);
+        return;
+      }
+      latest.current = result.snapshot;
+      if (finished) await settle(finished, reservation);
+    }).catch(() => {
+      latest.current = undefined;
+      setProblem('unavailable');
+    });
+  }
+
+  function leaveCourt() {
+    locked.current = true;
+    setBusy(true);
+    setCourt(undefined);
+    void queue.current.then(async () => {
+      await reopen();
+      const reopened = latest.current?.save;
+      setReward(Boolean(reopened?.result?.source === 'live' && !reopened.delta.draft));
+    });
+  }
+
+  async function recover(record: LiveMatchRecord, reservation: number) {
+    if (locked.current || !latest.current || latest.current.save.reservation !== reservation) return;
+    locked.current = true;
+    setBusy(true);
+    try {
+      if (await settle(record, reservation)) setReward(true);
+    } catch {
+      setProblem('unavailable');
+      latest.current = undefined;
+    } finally {
+      locked.current = false;
+      setBusy(false);
+    }
+  }
+
+  const problemText = problem === 'stale' ? t('Career changed in another tab. Reopen to continue.', 'Карьера изменилась в другой вкладке. Откройте её заново.')
+    : problem === 'unavailable' ? t('Could not access or verify this career.', 'Не удалось прочитать или проверить эту карьеру.')
+    : problem === 'checkpoint' ? t('This live checkpoint could not be resumed. You can use the canonical result.', 'Не удалось продолжить живой сет. Можно выбрать обычный результат.')
+    : problem === 'rejected' ? t('This action is unavailable right now.', 'Это действие сейчас недоступно.') : '';
+  const save = snapshot?.save;
+  const state = save?.delta;
+  const draft = state?.draft;
+  const finished = save?.interrupted?.finished;
+  const checkpoint = save?.interrupted?.checkpoint;
+  const liveResult = save?.result?.source === 'live' ? save.result : undefined;
+
+  if (court) {
+    const rewardReady = !draft && Boolean(liveResult);
+    return <LivePractice disposable={{
+      ...court, physical: true, physicalScale: scale, fastForward: true, visualMode: 'premium-v1',
+      unified: true, rewardReady,
+      onAttempt: (checkpoint, record) => recordAttempt(court.reservation, checkpoint, record),
+      onBack: leaveCourt,
+      notice: problemText,
+    }}/>;
+  }
+  if (!state) return <main className={frame}>
+    {problemText ? <><p role="alert">{problemText}</p><button className={button} onClick={() => void reopen()}>{t('Reopen career', 'Открыть карьеру заново')}</button></>
+      : <p role="status">{t('Opening live career…', 'Загрузка живой карьеры…')}</p>}
+  </main>;
+
+  const setup = draft ? preparedLiveSetup(state) : null;
+  const disabled = busy || !latest.current;
+  function start() {
+    const current = latest.current;
+    if (!current?.save.reservation || !setup || locked.current) return;
+    if (checkpoint && !restoreCheckpoint(checkpoint, setup, scale)) {
+      setProblem('checkpoint');
+      return;
+    }
+    setProblem(undefined);
+    window.scrollTo(0, 0);
+    setCourt({
+      reservation: current.save.reservation, checkpoint,
+      loaded: { setup, builds: setupBuilds(setup, scale), source: 'career',
+        equipment: mapNativeArchiveToEquipmentLoadout(draft?.archiveLoadout) },
+    });
+  }
+  const preparation = draft ? <section className="padel-inset rounded-xl p-3 flex flex-col gap-3" data-testid="unified-preparation">
+    <h2 className="font-bold">{t('Match preparation', 'Подготовка к матчу')}</h2>
+    <AthleteEquipmentPreview state={state} loadoutSource={draft.archiveLoadout} ru={ru} t={t}/>
+    {setup && !finished && <button type="button" className={button + ' sunny-primary'} disabled={disabled} onClick={start}>
+      {checkpoint?.attempts.length ? t('Resume live set', 'Продолжить живой сет') : t('Play live set', 'Сыграть живой сет')}
+    </button>}
+    {!setup && <p className="text-sm">{t('This format uses canonical scoring for its event objectives.', 'Для целей этого формата используется обычный результат.')}</p>}
+    {finished && save.reservation !== null
+      ? <button className={button + ' sunny-primary'} disabled={disabled} onClick={() => void recover(finished, save.reservation!)}>
+        {t('Recover live result', 'Восстановить результат')}
+      </button>
+      : <button className={button} disabled={disabled} onClick={async () => {
+        if (await change({ type: 'canonical' })) setReward(true);
+      }}>{t('See canonical result', 'Посмотреть обычный результат')}</button>}
+    {!finished && <button className={button} disabled={disabled} onClick={() => void change({ type: 'discard' })}>
+      {t('Cancel preparation', 'Отменить подготовку')}
+    </button>}
+    {checkpoint?.attempts.length ? <p className="text-xs">{t('Completed points and serve attempts are saved. The active point restarts.', 'Сыгранные очки и подачи сохранены. Текущий розыгрыш начнётся заново.')}</p> : null}
+  </section> : null;
+
+  const score = liveResult?.record.outcome.finalScore ?? state.last?.match.finalScore;
+  const cash = liveResult?.receipt.cashCents ?? state.last?.cashCents;
+  const xp = liveResult?.receipt.xp ?? state.last?.xp;
+  const rival = liveResult?.record.setup.rivalName ?? state.last?.match.opponentName;
+  const result = score && cash !== undefined && xp !== undefined ? <section className="padel-inset rounded-xl p-3" data-testid="unified-result" data-source={save?.result?.source}>
+    <h2 className="font-bold">{t('Latest set', 'Последний сет')} · {score.gamesPlayer}–{score.gamesOpponent}</h2>
+    <p>{rival} · {liveResult ? t('Live', 'Живой') : t('Canonical', 'Обычный')}</p>
+    <p>+{formatCashCents(cash)} · +{xp} XP</p>
+  </section> : null;
+  if (ru) query.delete('lang'); else query.set('lang', 'ru');
+  const languageHref = location.pathname + (query.size ? '?' + query : '');
+  const view: UnifiedCareerView = {
+    state, disabled, preparation, result, languageHref, showReward: reward && Boolean(result),
+    returnHome: () => setReward(false),
+    prepare: async (...args) => { await change({ type: 'prepare', args }); },
+    change: fn => change({ type: 'develop', change: fn }),
+  };
+
+  return <>
+    {problemText && <div role="alert" className="max-w-[460px] mx-auto p-3 text-[var(--padel-paper)]">
+      {problemText}
+      {!latest.current && <button className={button} onClick={() => void reopen()}>{t('Reopen career', 'Открыть карьеру заново')}</button>}
+    </div>}
+    <DeltaView playerEntry onBack={() => location.assign('/')} unified={view}/>
+  </>;
+}
