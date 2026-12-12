@@ -79,13 +79,7 @@
    "racketAngleRad": -0.38,
    "racketBehind": true,
    "clippedAtCellEdge": [],
-   "handDetected": [
-    146.9,
-    90.0
-   ],
-   "handDeltaPx": 93.1,
-   "handDeltaPctHeight": 23.4,
-   "handStatus": "mismatch"
+   "handStatus": "unverified"
   },
   "glassScoopUp": {
    "file": "glassScoopUp.png",

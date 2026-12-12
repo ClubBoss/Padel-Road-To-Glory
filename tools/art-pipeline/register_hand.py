@@ -49,6 +49,10 @@ def main(d):
         wx, wy = max(right, key=lambda c: math.hypot(c[0] - torso[0], c[1] - torso[1]))[:2]
         dx, dy = wx - torso[0], wy - torso[1]; L = math.hypot(dx, dy) or 1
         fist = (wx + dx / L * img.height * 0.045, wy + dy / L * img.height * 0.045)
+        fx_, fy_ = int(round(fist[0])), int(round(fist[1]))
+        patch = np.asarray(img)[max(0, fy_ - 3):fy_ + 4, max(0, fx_ - 3):fx_ + 4, 3]
+        if patch.size == 0 or patch.max() < 200:   # projected fist lands in empty air: the detection is spurious (hand hidden)
+            f['handStatus'] = 'unverified'; continue
         f['handDetected'] = [round(fist[0], 1), round(fist[1], 1)]
         delta = math.hypot(fist[0] - f['hand'][0], fist[1] - f['hand'][1])
         f['handDeltaPx'] = round(delta, 1); f['handDeltaPctHeight'] = round(100 * delta / img.height, 1)

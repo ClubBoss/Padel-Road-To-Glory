@@ -1,0 +1,173 @@
+{
+ "readyRear": {
+  "registered": [
+   0.85,
+   0.49
+  ],
+  "runtimeFromRegistered": [
+   0.812,
+   0.482
+  ],
+  "detected": [
+   0.871,
+   0.528
+  ],
+  "runtimeFromDetected": [
+   0.852,
+   0.529
+  ],
+  "shiftPctHeight": 5.4
+ },
+ "fhExtend": {
+  "registered": [
+   0.95,
+   0.29
+  ],
+  "runtimeFromRegistered": [
+   0.975,
+   0.266
+  ],
+  "detected": [
+   0.959,
+   0.216
+  ],
+  "runtimeFromDetected": [
+   0.961,
+   0.221
+  ],
+  "shiftPctHeight": 4.6
+ },
+ "fhFollowWrap": {
+  "registered": [
+   0.26,
+   0.19
+  ],
+  "runtimeFromRegistered": [
+   0.255,
+   0.19
+  ],
+  "detected": [
+   0.888,
+   0.14
+  ],
+  "runtimeFromDetected": [
+   0.739,
+   0.14
+  ],
+  "shiftPctHeight": 20.6
+ },
+ "lowServe": {
+  "registered": [
+   0.91,
+   0.61
+  ],
+  "runtimeFromRegistered": [
+   0.91,
+   0.61
+  ],
+  "detected": [
+   0.988,
+   0.562
+  ],
+  "runtimeFromDetected": [
+   0.967,
+   0.566
+  ],
+  "shiftPctHeight": 5.4
+ },
+ "fhVolleyImpact": {
+  "registered": [
+   0.95,
+   0.3
+  ],
+  "runtimeFromRegistered": [
+   0.952,
+   0.221
+  ],
+  "detected": [
+   0.94,
+   0.175
+  ],
+  "runtimeFromDetected": [
+   0.936,
+   0.173
+  ],
+  "shiftPctHeight": 4.9
+ },
+ "backswingCoil": {
+  "registered": [
+   0.95,
+   0.36
+  ],
+  "runtimeFromRegistered": [
+   0.948,
+   0.273
+  ],
+  "detected": [
+   0.942,
+   0.231
+  ],
+  "runtimeFromDetected": [
+   0.941,
+   0.23
+  ],
+  "shiftPctHeight": 4.4
+ },
+ "bhImpactLeft": {
+  "registered": [
+   0.24,
+   0.25
+  ],
+  "runtimeFromRegistered": [
+   0.242,
+   0.204
+  ],
+  "detected": [
+   0.888,
+   0.14
+  ],
+  "runtimeFromDetected": [
+   0.739,
+   0.14
+  ],
+  "shiftPctHeight": 21.5
+ },
+ "overheadReach": {
+  "registered": [
+   0.95,
+   0.08
+  ],
+  "runtimeFromRegistered": [
+   0.94,
+   0.078
+  ],
+  "detected": [
+   0.91,
+   0.062
+  ],
+  "runtimeFromDetected": [
+   0.909,
+   0.063
+  ],
+  "shiftPctHeight": 2.4
+ },
+ "compactRecover": {
+  "registered": [
+   0.85,
+   0.42
+  ],
+  "runtimeFromRegistered": [
+   0.855,
+   0.411
+  ],
+  "detected": [
+   0.983,
+   0.261
+  ],
+  "runtimeFromDetected": [
+   0.905,
+   0.344
+  ],
+  "shiftPctHeight": 7.0
+ }
+}

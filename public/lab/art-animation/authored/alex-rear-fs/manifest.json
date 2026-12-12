@@ -76,13 +76,7 @@
    "racketAngleRad": -0.78,
    "racketBehind": false,
    "clippedAtCellEdge": [],
-   "handDetected": [
-    146.6,
-    56.1
-   ],
-   "handDeltaPx": 105.6,
-   "handDeltaPctHeight": 26.3,
-   "handStatus": "mismatch"
+   "handStatus": "unverified"
   },
   "lowServe": {
    "file": "lowServe.png",
@@ -170,13 +164,7 @@
    "racketAngleRad": -1.32,
    "racketBehind": false,
    "clippedAtCellEdge": [],
-   "handDetected": [
-    146.6,
-    56.1
-   ],
-   "handDeltaPx": 115.7,
-   "handDeltaPctHeight": 28.9,
-   "handStatus": "mismatch"
+   "handStatus": "unverified"
   },
   "overheadReach": {
    "file": "overheadReach.png",
@@ -216,13 +204,7 @@
    "racketAngleRad": 0.36,
    "racketBehind": false,
    "clippedAtCellEdge": [],
-   "handDetected": [
-    175.9,
-    102.5
-   ],
-   "handDeltaPx": 66.5,
-   "handDeltaPctHeight": 17.0,
-   "handStatus": "mismatch"
+   "handStatus": "unverified"
   }
  }
 }
