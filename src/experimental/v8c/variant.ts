@@ -126,6 +126,7 @@ export function careerVariant(search: string) {
     else if (mode) q.set('loot', mode);
     const premium = p.get('premium');
     if (premium === '1' || premium === '0') q.set('premium', premium);
+    if (hybridArt && p.get('runtimeSprites') === '1') q.set('runtimeSprites', '1');
     if (!russian) q.set('lang','ru');
     return '/delta' + (q.size ? '?' + q.toString() : '');
   };

@@ -809,7 +809,7 @@ export function DeltaView({ onBack, playerEntry = false }: { onBack: () => void;
       {!visual && earned && !state.wins && <FrameOpportunity state={state} t={t}/>}
       {playerEntry && !visual && <progress className={progressStyle} aria-label={t('Wins toward champion','Победы для выхода на чемпиона')} max={2} value={Math.min(2,state.localWins)} />}
       {!visual && courtPlay}
-      {premium && window.location.pathname === '/' && !state.draft && <div className="rounded-lg padel-inset p-3">
+      {premium && window.location.pathname === '/' && variant.key === careerVariant('?sportfirst=bplus-sport-hybrid-art').key && !state.draft && <div className="rounded-lg padel-inset p-3">
         <a className={button + ' block text-center'} data-testid="career-live-entry" href={'/practice/live?' + liveQuery}>{t('Play a live exhibition', 'Сыграть показательный сет')}</a>
         <p className="mt-1 text-xs">{t('Auto with optional movement and aiming. No career rewards.', 'Авто с ручным движением и прицелом по желанию. Наград карьеры нет.')}</p>
       </div>}

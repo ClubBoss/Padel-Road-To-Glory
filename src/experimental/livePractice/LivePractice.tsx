@@ -187,6 +187,15 @@ export function LivePractice() {
   const [loadedSetup] = useState(() => careerEntry ? unifiedCareerSetup(params()) : loadSetup(params().get('setup'), params().get('savekey')));
   const loaded = useRef(loadedSetup);
   const careerEntryRef = useRef(careerEntry);
+  const [exhibition] = useState(() => {
+    if (!loadedSetup?.equipment) return undefined;
+    const [mia, leo] = loadedSetup.setup.rivalName.split(' & ');
+    return { equipment: loadedSetup.equipment, names: {
+      alex: loadedSetup.setup.athletes[0].name, mateo: loadedSetup.setup.athletes[1].name,
+      mia: mia ?? loadedSetup.setup.rivalName, leo: leo ?? loadedSetup.setup.rivalName,
+    } };
+  });
+  const exhibitionRef = useRef(exhibition);
   const [mode, setMode] = useState<'scenario' | 'match' | 'set'>(() => { if (careerEntry) return 'set'; const m = params().get('mode') ?? (params().get('setup') ? 'set' : null); return m === 'match' || m === 'set' ? m : 'scenario'; });
   const modeRef = useRef(mode);
   useEffect(() => { modeRef.current = mode; }, [mode]);
@@ -413,7 +422,7 @@ export function LivePractice() {
       lastFrame = { point, tick: shown.tick, locale, reducedMotion };
       ctx!.setTransform(dpr, 0, 0, dpr, 0, 0);
       const frame = practiceFrame(shown, display.near + display.far - Number(Boolean(point.result)), pack, contacts, locale,
-        resolveAll(tracker, shown), tracker.ballTrail(shown), guideRef.current);
+        resolveAll(tracker, shown), tracker.ballTrail(shown), guideRef.current, exhibitionRef.current);
       renderer.render(ctx!, frame, pack, width, height, courtFirstStage(width, height, computeCourtStageRect(width, height, 'Cplus')), {
         locale, reducedMotion, showContactOverlay: false, elapsedSec: shown.tick * STEP,
       });
@@ -429,7 +438,7 @@ export function LivePractice() {
 
     if (careerEntryRef.current && !loaded.current) {
       update({ phase: 'error' });
-    } else loadPadelSpritePack().then(loaded => {
+    } else loadPadelSpritePack(exhibitionRef.current?.equipment).then(loaded => {
       if (abort.signal.aborted) return;
       pack = loaded;
       update({ phase: 'ready' });
@@ -491,7 +500,7 @@ export function LivePractice() {
         </header>
         {exhibitionSetup && <span className="live-practice-exhibition">{exhibitionNote}</span>}
         {hud.phase === 'loading' && <span className="live-practice-float" role="status">{t.loading}</span>}
-        {hud.set && !hud.set.winner && (hud.phase === 'ready' || hud.phase === 'live') && <span className="live-practice-serve" role="status">{t.serves(exhibitionSetup ? ({ alex: exhibitionSetup.athletes[0].name, mateo: exhibitionSetup.athletes[1].name, mia: farName, leo: farName })[hud.set.server] : t.names[hud.set.server], hud.set.attempt)}{loaded.current ? ` · ${loaded.current.setup.rivalName}` : ''}</span>}
+        {hud.set && !hud.set.winner && (hud.phase === 'ready' || hud.phase === 'live') && <span className="live-practice-serve" role="status">{t.serves(exhibition?.names[hud.set.server] ?? t.names[hud.set.server], hud.set.attempt)}{loaded.current ? ` · ${loaded.current.setup.rivalName}` : ''}</span>}
         {hud.phase === 'ready' && <span className="live-practice-float live-practice-hint">{t.youMove}</span>}
         {hud.phase === 'ready' && <span className="live-practice-aim-hint" aria-hidden="true">{t.aimHint}</span>}
         {hud.phase === 'paused' && !menuOpen && <button type="button" className="live-practice-float live-practice-float-button"
@@ -532,6 +541,7 @@ export function LivePractice() {
         </fieldset></>}
         {mode === 'match' && <p className="live-practice-help">{t.feedNote}</p>}
         {mode === 'set' && <p className="live-practice-help">{t.setNote}</p>}
+        {exhibition && <p className="live-practice-help">{translated('Court art uses representative portraits and equipment.', 'На корте используются типовые изображения игроков и экипировки.')}</p>}
         <fieldset><legend>{t.guide}</legend>
           {(['off', 'landing', 'path'] as const).map(g => <button key={g} type="button" aria-pressed={guide === g} onClick={() => setGuide(g)}>{t.guideNames[g]}</button>)}
         </fieldset>

@@ -1,4 +1,4 @@
-import { DEFAULT_HERO_EQUIPMENT, DEFAULT_PARTNER_EQUIPMENT, DEFAULT_RIVAL_EQUIPMENT } from '../integratedMatch/contract';
+import { DEFAULT_HERO_EQUIPMENT, DEFAULT_PARTNER_EQUIPMENT, DEFAULT_RIVAL_EQUIPMENT, resolveNativeActorIdentity, type EquipmentLoadout } from '../integratedMatch/contract';
 import type { MatchRenderFrame } from '../integratedMatch/PadelMatchRenderer';
 import { resolveIdentityActionBank, type PadelSpritePack } from '../integratedMatch/spriteAtlas';
 import { advanceBall } from './ball';
@@ -40,7 +40,7 @@ export function predictPath(point: PracticePoint): Array<{ x: number; y: number;
 
 export function practiceFrame(point: PracticePoint, pointIndex: number, pack: PadelSpritePack,
   contacts: readonly ContactEvent[], locale: keyof typeof NAMES,
-  loco: ReadonlyMap<string, Locomotion>, trail: ReadonlyArray<{ x: number; y: number; z: number }> = [], guide: BallGuide = 'landing'): MatchRenderFrame {
+  loco: ReadonlyMap<string, Locomotion>, trail: ReadonlyArray<{ x: number; y: number; z: number }> = [], guide: BallGuide = 'landing', exhibition?: { names: Record<keyof typeof NAMES.en, string>; equipment: EquipmentLoadout }): MatchRenderFrame {
   const aim = point.aimPreview();
   // Trail warms only while a genuinely fast shot (real simulated ball speed) is in flight.
   const lastStroke = [...point.events].reverse().find(ev => ev.kind === 'stroke');
@@ -62,21 +62,23 @@ export function practiceFrame(point: PracticePoint, pointIndex: number, pack: Pa
     isHoldingPoint: Boolean(point.result),
     actors: point.athletes.map(actor => {
       const hero = actor.id === 'alex';
-      const equipment = hero ? DEFAULT_HERO_EQUIPMENT :
+      const equipment = hero ? exhibition?.equipment ?? DEFAULT_HERO_EQUIPMENT :
         actor.team === 'near' ? DEFAULT_PARTNER_EQUIPMENT : DEFAULT_RIVAL_EQUIPMENT;
+      const displayName = exhibition?.names[actor.id] ?? NAMES[locale][actor.id];
+      const appearance = exhibition ? resolveNativeActorIdentity(displayName, hero, actor.team) : { identity: actor.id, supported: true };
       const motion = loco.get(actor.id)!;
       const action = motion.action;
       let actionProgress = 0;
       if (actor.stroke) {
         const { start, impact, end } = actor.stroke;
-        const { bank } = resolveIdentityActionBank(pack, actor.id, actor.team, equipment.jersey, equipment.wristband);
+        const { bank } = resolveIdentityActionBank(pack, appearance.identity, actor.team, equipment.jersey, equipment.wristband);
         const cp = bank[action].contactProgress;
         actionProgress = point.tick <= impact
           ? cp * (point.tick - start) / (impact - start)
           : cp + (1 - cp) * (point.tick - impact) / (end - impact);
       }
       return {
-        id: actor.id, identity: actor.id, identitySupported: true, isHero: hero, displayName: NAMES[locale][actor.id],
+        id: actor.id, identity: appearance.identity, identitySupported: appearance.supported, isHero: hero, displayName,
         team: actor.team, handedness: 'right', position: { mode: 'world-3d', x: actor.x, z: actor.z, jumpY: 0 },
         action, actionProgress, stridePhase: motion.stridePhase,
         kinematics: { leanRad: motion.leanRad, crouchPx: 0, isPlanted: !motion.moving },

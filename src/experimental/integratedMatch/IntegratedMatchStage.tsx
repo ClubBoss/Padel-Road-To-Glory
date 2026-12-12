@@ -141,7 +141,10 @@ export function IntegratedMatchStage({
   const containerRef = useRef<HTMLDivElement>(null);
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const rendererRef = useRef<PadelMatchRenderer | null>(null);
-  const [pack, setPack] = useState<PadelSpritePack | null>(null);
+  const { jersey, wristband } = heroEquipment;
+  const kitKey = jersey + '/' + wristband;
+  const [loadedKit, setLoadedKit] = useState<{ key: string; pack: PadelSpritePack } | null>(null);
+  const pack = loadedKit?.key === kitKey ? loadedKit.pack : null;
   const [fallbackActive, setFallbackActive] = useState<boolean>(forceLegacy);
   const [size, setSize] = useState<{ w: number; h: number }>({ w: 380, h: 480 });
   const strikeLogRef = useRef<Map<string, RenderedContactTelemetry>>(new Map());
@@ -162,10 +165,10 @@ export function IntegratedMatchStage({
       return;
     }
     let cancelled = false;
-    loadPadelSpritePack()
+    loadPadelSpritePack({ jersey, wristband })
       .then((loaded) => {
         if (!cancelled) {
-          setPack(loaded);
+          setLoadedKit({ key: kitKey, pack: loaded });
           setFallbackActive(false);
         }
       })
@@ -175,7 +178,7 @@ export function IntegratedMatchStage({
     return () => {
       cancelled = true;
     };
-  }, [forceLegacy]);
+  }, [forceLegacy, jersey, wristband, kitKey]);
 
   useEffect(() => {
     strikeLogRef.current.clear();
@@ -409,6 +412,7 @@ export function IntegratedMatchStage({
       data-testid="integrated-match-stage"
       data-integrated-framing={framing}
       data-pack-ready={pack?.ready ? 'true' : 'loading'}
+      data-pack-source={pack ? pack.prebaked ? 'prebaked' : 'runtime' : undefined}
       className="integrated-court-stage"
       style={{ aspectRatio: String(cal.aspectRatio) }}
     >

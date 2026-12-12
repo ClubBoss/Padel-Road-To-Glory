@@ -8,6 +8,7 @@ import type {
   WristbandVisualId,
 } from './contract';
 
+import { PrebakedSpriteSource, fetchPrebakedManifest, prebakedEnabled, prebakedUrl } from './prebakedSprites';
 import smashManifest from '../../assets/integrated-match/authored-smash/manifest.json';
 const smashUrls = import.meta.glob('../../assets/integrated-match/authored-smash/*.png', { eager: true, query: '?url', import: 'default' }) as Record<string, string>;
 import courtUrl from '../../assets/integrated-match/indoor_padel_court_1796925986122.jpg';
@@ -103,7 +104,8 @@ export interface IdentityCoverageSummary {
 export interface PadelSpritePack {
   readonly courtImage: HTMLImageElement;
   readonly alexByJersey: Record<JerseyVisualId, Partial<Record<WristbandVisualId, IdentityActionBank>>>;
-  readonly alexSourceImgs: {
+  readonly prebaked?: PrebakedSpriteSource;
+  readonly alexSourceImgs?: {
     readonly rear: HTMLImageElement;
     readonly front: HTMLImageElement;
     readonly bg: HTMLImageElement;
@@ -957,17 +959,16 @@ export function resolveIdentityActionBank(
   wristband: string,
 ): { bank: IdentityActionBank; supportedIdentity: boolean } {
   if (identity === 'alex') {
-    const j: JerseyVisualId =
-      jersey === 'backyard' || jersey === 'club_slate' ? jersey : 'starter';
-    const wb: WristbandVisualId =
-      wristband === 'teal' || wristband === 'amber' ? wristband : 'navy';
+    const [j, wb] = normalizedKit(jersey, wristband);
     let bank = pack.alexByJersey[j][wb];
     if (!bank) {
+      const source = pack.alexSourceImgs;
+      if (!source) throw new Error(`Match kit was not loaded: ${j}/${wb}`);
       bank = buildAlexActionBank(
-        pack.alexSourceImgs.rear,
-        pack.alexSourceImgs.front,
-        pack.alexSourceImgs.bg,
-        pack.alexSourceImgs.fs,
+        source.rear,
+        source.front,
+        source.bg,
+        source.fs,
         j,
         wb,
       );
@@ -1019,7 +1020,92 @@ async function loadAuthoredSmash(): Promise<readonly ProcessedSprite[]> {
 
 let cachedPackPromise: Promise<PadelSpritePack> | null = null;
 
-export function loadPadelSpritePack(): Promise<PadelSpritePack> {
+let prebakedPackPromise: Promise<PadelSpritePack> | null = null;
+const kitLoads = new WeakMap<PrebakedSpriteSource, Map<string, Promise<void>>>();
+
+function normalizedKit(jersey?: string, band?: string): [JerseyVisualId, WristbandVisualId] {
+  return [jersey === 'backyard' || jersey === 'club_slate' ? jersey : 'starter',
+    band === 'teal' || band === 'amber' ? band : 'navy'];
+}
+
+function requiredAtlasUrl(name: string): string {
+  const url = prebakedUrl(name);
+  if (!url) throw new Error(`Missing prebaked atlas: ${name}`);
+  return url;
+}
+
+async function ensurePrebakedKit(pack: PadelSpritePack, jersey: JerseyVisualId, wristband: WristbandVisualId) {
+  const src = pack.prebaked!;
+  if (pack.alexByJersey[jersey][wristband]) return;
+  let loads = kitLoads.get(src);
+  if (!loads) { loads = new Map(); kitLoads.set(src, loads); }
+  const name = `kit-${jersey}-${wristband}`;
+  const existing = loads.get(name);
+  if (existing) return existing;
+  const loading = loadImage(requiredAtlasUrl(name)).then(image => {
+    src.addAtlas(name, image);
+    pack.alexByJersey[jersey][wristband] = src.bank(src.manifest.layout.alexByJersey[jersey]![wristband]!);
+  }).finally(() => loads.delete(name));
+  loads.set(name, loading);
+  return loading;
+}
+
+async function loadPrebakedPack(): Promise<PadelSpritePack> {
+  const [manifest, courtImage, core] = await Promise.all([
+    fetchPrebakedManifest(),
+    loadImage(requiredAtlasUrl('court')),
+    loadImage(requiredAtlasUrl('core')),
+  ]);
+  if (courtImage.naturalWidth !== manifest.court.w || courtImage.naturalHeight !== manifest.court.h) {
+    throw new Error('Invalid prebaked court dimensions');
+  }
+  const src = new PrebakedSpriteSource(manifest, new Map([['core', core]]));
+  const L = manifest.layout;
+  const rackets = Object.fromEntries(
+    Object.entries(L.rackets).map(([r, byOg]) => [
+      r,
+      Object.fromEntries(Object.entries(byOg).map(([og, rec]) => [og, src.racketSet(rec)])),
+    ]),
+  ) as unknown as PadelSpritePack['rackets'];
+  return {
+    courtImage,
+    alexByJersey: { starter: { navy: src.bank(L.alexByJersey.starter!.navy!) }, backyard: {}, club_slate: {} },
+    alexFrontHero: src.sprite(L.alexFrontHero),
+    mateo: src.bank(L.mateo),
+    mia: src.bank(L.mia),
+    leo: src.bank(L.leo),
+    nora: src.bank(L.nora),
+    sam: src.bank(L.sam),
+    rackets,
+    coverage: L.coverage as IdentityCoverageSummary[],
+    ready: true,
+    prebaked: src,
+  };
+}
+
+/**
+ * Loads the match sprite pack. Build-time atlases are used when present (opt out: ?runtimeSprites=1);
+ * the optional kit hint makes the returned promise also wait for the hero's non-default kit atlas.
+ */
+export async function loadPadelSpritePack(kit?: { jersey?: string; wristband?: string }): Promise<PadelSpritePack> {
+  const [jersey, wristband] = normalizedKit(kit?.jersey, kit?.wristband);
+  if (prebakedEnabled()) {
+    const loading = prebakedPackPromise ??= loadPrebakedPack();
+    try {
+      const pack = await loading;
+      await ensurePrebakedKit(pack, jersey, wristband);
+      return pack;
+    } catch (error) {
+      if (prebakedPackPromise === loading) prebakedPackPromise = null;
+      console.warn('[spriteAtlas] using runtime extraction for requested kit', error);
+    }
+  }
+  const runtime = await loadRuntimeSpritePack();
+  resolveIdentityActionBank(runtime, 'alex', 'near', jersey, wristband);
+  return runtime;
+}
+
+function loadRuntimeSpritePack(): Promise<PadelSpritePack> {
   if (cachedPackPromise) return cachedPackPromise;
 
   cachedPackPromise = Promise.all([
