@@ -2,8 +2,9 @@ import { computeChecksum } from '../../adapters/storage/saveStorage';
 import { deserializeDelta, deserializeDeltaWithExternalResult, serializeDelta } from '../w19/deltaStorage';
 import type { DeltaState } from '../w19/deltaEngine';
 import { preparedLiveSetup, settleWithLiveOutcome } from './deltaAdapter';
-import { setupDigestOf, verifyLiveRecord, type LiveMatchRecord, type LiveOutcome, type RecorderCheckpoint } from './record';
+import { PHYSICAL_EXECUTION, setupDigestOf, verifyLiveRecord, type LiveMatchRecord, type LiveOutcome, type RecorderCheckpoint } from './record';
 import { digestOf } from './digest';
+import { PHYSICAL_COORDINATION_SCALE } from '../livePractice/sportingSetup';
 
 export const CANDIDATE_DB = 'padel_wave2_disposable_v1';
 export const CANDIDATE_SLOT = 'active-disposable-career';
@@ -19,6 +20,8 @@ interface Receipt {
   reservation: number;
   cashCents: number;
   xp: number;
+  /** Execution version of the live kernel (physical records only; absent on historical receipts so their digests stay valid). */
+  execution?: string;
 }
 type SavedResult =
   | { source: 'canonical' }
@@ -52,6 +55,7 @@ function makeReceipt(before: DeltaState, after: DeltaState, record: LiveMatchRec
     identity: candidateIdentity(before), seq: after.matchSeq, matchId: record.matchId, setupDigest: record.setupDigest,
     kernelVersion: record.kernelVersion, outcomeDigest: record.outcomeDigest, preparationDigest: digestOf(preparation),
     reservation, cashCents: after.athlete.economy.cashCents - before.athlete.economy.cashCents, xp: after.xp - before.xp,
+    ...(record.scale === PHYSICAL_COORDINATION_SCALE ? { execution: PHYSICAL_EXECUTION } : {}),
   };
 }
 
@@ -102,7 +106,7 @@ export function decodeCandidate(raw: string): CandidateSave | null {
     if (save.interrupted) {
       const { checkpoint, finished } = save.interrupted;
       const setup = preparedLiveSetup(delta);
-      const matches = setup && checkpoint?.slot === setup.seed && checkpoint.setupDigest === setupDigestOf(setup, 'pair-relative') &&
+      const matches = setup && checkpoint?.slot === setup.seed && [PHYSICAL_COORDINATION_SCALE, 'pair-relative' as const].some(scale => checkpoint.setupDigest === setupDigestOf(setup, scale)) &&
         Array.isArray(checkpoint.attempts);
       if (!matches || (finished && (finished.slot !== checkpoint.slot || finished.setupDigest !== checkpoint.setupDigest ||
           digestOf(finished.attempts) !== digestOf(checkpoint.attempts)))) save.interrupted = null;

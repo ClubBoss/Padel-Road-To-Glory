@@ -13,9 +13,10 @@ import { loadSetup, unifiedCareerSetup, type LoadedSetup } from './careerSetup';
 import { PHYSICAL_V1, physicalBuildsV1, upgradePhysicalFixture } from './physicalV1';
 import { canDiscoverLob, discoverLob, readLobLearning, learnedAim, learnedRacket, type LobLearningMode } from './lobLearningV1';
 import { LiveSet } from './liveSet';
+import { PHYSICAL_COORDINATION_SCALE } from './sportingSetup';
 import { LocomotionTracker, resolveAll } from './locomotion';
 import { practiceFrame, type BallGuide, type ContactEvent } from './practiceFrame';
-import { HOLDOUT_SCENARIOS, type ActorId, PointClosure, PracticePoint, replayPoint, RACKET_V1, RACKET_HELD_V1, RACKET_PREP_B, RACKET_PREP_C, RACKET_CAPABILITY_V1, isPreparation, SCENARIOS, STEP, STYLES, BUILD_PRESETS, type Authority, type Scenario, type ScenarioId, type Style, type Styles } from './simulation';
+import { HOLDOUT_SCENARIOS, type ActorId, PointClosure, PracticePoint, replayPoint, RACKET_V1, RACKET_HELD_V1, RACKET_PREP_B, RACKET_PREP_C, RACKET_CAPABILITY_V1, RACKET_COORDINATION_V1, isPreparation, SCENARIOS, STEP, STYLES, BUILD_PRESETS, type Authority, type Scenario, type ScenarioId, type Style, type Styles } from './simulation';
 import type { Finish, PointResult } from './ball';
 import { baselineTone, courtImpact, FootstepTracker, racketHaptic } from './sportingFeedback';
 import './livePractice.css';
@@ -161,6 +162,8 @@ const getLocale = (): Locale => new URLSearchParams(location.search).get('lang')
 export interface DisposableLiveSet {
   loaded: LoadedSetup;
   checkpoint?: RecorderCheckpoint;
+  /** Wave IV.B: play under the physical racket-coordination-v1 execution and record it (default off). */
+  physical?: boolean;
   onAttempt: (checkpoint: RecorderCheckpoint, finished?: LiveMatchRecord) => void;
   onBack: () => void;
   notice: string;
@@ -215,12 +218,13 @@ export function LivePractice({ disposable }: { disposable?: DisposableLiveSet } 
     return { ...base, setup, builds: physicalBuildsV1(setup) };
   });
   const loaded = useRef(loadedSetup);
-  const physicalCandidate = !careerEntry && Boolean(loadedSetup && loadedSetup.source !== 'career') && params().get('wave3') === PHYSICAL_V1;
+  const physicalCareer = Boolean(disposable?.physical);
+  const physicalCandidate = physicalCareer || (!careerEntry && Boolean(loadedSetup && loadedSetup.source !== 'career') && params().get('wave3') === PHYSICAL_V1);
   const frozenComparison = !careerEntry && Boolean(loadedSetup && loadedSetup.source !== 'career') && (physicalCandidate || params().get('wave3') === 'control');
   const lobMode: LobLearningMode = params().get('lob') === 'unlock' ? 'unlock' : 'guided';
   const [lobLearned, setLobLearned] = useState(() => physicalCandidate && readLobLearning(localStorage));
   const lobLearnedRef = useRef(lobLearned);
-  const racketVersion = physicalCandidate ? (params().get('capability') === '1' ? RACKET_CAPABILITY_V1 : params().get('prep') === 'b' ? RACKET_PREP_B : params().get('prep') === 'c' ? RACKET_PREP_C : params().get('racket') === 'release' ? RACKET_V1 : RACKET_HELD_V1) : undefined;
+  const racketVersion = physicalCareer ? RACKET_COORDINATION_V1 : physicalCandidate ? (params().get('capability') === '2' ? RACKET_COORDINATION_V1 : params().get('capability') === '1' ? RACKET_CAPABILITY_V1 : params().get('prep') === 'b' ? RACKET_PREP_B : params().get('prep') === 'c' ? RACKET_PREP_C : params().get('racket') === 'release' ? RACKET_V1 : RACKET_HELD_V1) : undefined;
   const careerEntryRef = useRef(careerEntry);
   const [exhibition] = useState(() => {
     if (!loadedSetup?.equipment) return undefined;
@@ -327,7 +331,7 @@ export function LivePractice({ disposable }: { disposable?: DisposableLiveSet } 
         const setup = loaded.current?.setup;
         const saved = disposable?.checkpoint;
         recorder = careerEntryRef.current && setup
-          ? (saved && restoreCheckpoint(saved, setup)) || new LiveMatchRecorder(setup)
+          ? (saved && restoreCheckpoint(saved, setup, physicalCareer ? PHYSICAL_COORDINATION_SCALE : undefined)) || new LiveMatchRecorder(setup, physicalCareer ? PHYSICAL_COORDINATION_SCALE : undefined)
           : null;
         liveSet = recorder?.set ?? new LiveSet(params().get('first') === 'far' ? 'far' : 'near');
         if (audit) delete audit.dataset.record;

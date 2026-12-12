@@ -1,8 +1,8 @@
 import { CONTEXTUAL_KERNEL, CONTEXTUAL_SCALE } from '../livePractice/contextualV1';
-import { PracticePoint, replayPoint, RULES_VERSION, type ServeSpec, type TickInput } from '../livePractice/simulation';
+import { PracticePoint, RACKET_COORDINATION_V1, replayPoint, RULES_VERSION, type ServeSpec, type TickInput } from '../livePractice/simulation';
 import { LiveSet } from '../livePractice/liveSet';
 import type { Team } from '../livePractice/ball';
-import { setupBuilds, SPORTING_SETUP_VERSION, type ScaleId, type SportingSetup } from '../livePractice/sportingSetup';
+import { PHYSICAL_COORDINATION_SCALE, setupBuilds, SPORTING_SETUP_VERSION, type ScaleId, type SportingSetup } from '../livePractice/sportingSetup';
 import type { MatchScoreState } from '../../core/match/contracts';
 import { canonicalJson, digestOf, liveSeed } from './digest';
 import { readLiveObjectives, type LiveObjectiveCounts } from '../livePractice/liveObjectives';
@@ -51,8 +51,16 @@ export function kernelFingerprint(): string {
 /** True when the running kernel no longer behaves like the version it claims to be (diagnostic only). */
 export const kernelDrifted = (): boolean => kernelFingerprint() !== PINNED_FINGERPRINT[CURRENT_KERNEL_VERSION];
 
+/**
+ * Wave IV.B physical execution: held-at-contact racket input, preparation/mobility, exact pace cap and doubles coordination
+ * (racket-coordination-v1) on actor-local physical builds. Frozen once any record can exist; a behaviour change ships as a new version.
+ */
+export const PHYSICAL_COORDINATION_KERNEL = 'live-kernel-physical-coordination-1' as const;
+export const PHYSICAL_EXECUTION = RACKET_COORDINATION_V1;
 type Replayer = typeof replayPoint;
-const KERNELS = new Map<string, Replayer>([[CURRENT_KERNEL_VERSION, replayPoint], [CONTEXTUAL_KERNEL, replayPoint]]);
+const physicalReplay: Replayer = record => replayPoint({ ...record, racketVersion: PHYSICAL_EXECUTION });
+const KERNELS = new Map<string, Replayer>([[CURRENT_KERNEL_VERSION, replayPoint], [CONTEXTUAL_KERNEL, replayPoint], [PHYSICAL_COORDINATION_KERNEL, physicalReplay]]);
+const kernelOfScale = (scale: ScaleId) => scale === CONTEXTUAL_SCALE ? CONTEXTUAL_KERNEL : scale === PHYSICAL_COORDINATION_SCALE ? PHYSICAL_COORDINATION_KERNEL : CURRENT_KERNEL_VERSION;
 /** Register the frozen replayer of a past kernel version so its unsettled records keep verifying. Existing versions are immutable. */
 export function registerKernelVersion(version: string, replay: Replayer): void {
   if (KERNELS.has(version)) throw new Error('kernel version already registered: ' + version);
@@ -128,7 +136,7 @@ export class LiveMatchRecorder {
   /** The kernel point for the next serve. The UI must play THIS point: seed, styles, builds and serve come from the recorder, never from the UI. */
   newPoint(): PracticePoint {
     const n = this.next();
-    return new PracticePoint('serve', n.seed, n.styles, n.builds, n.receiver, n.spec);
+    return new PracticePoint('serve', n.seed, n.styles, n.builds, n.receiver, n.spec, this.scale === PHYSICAL_COORDINATION_SCALE ? PHYSICAL_EXECUTION : undefined);
   }
 
   /** Check the same bounded resource contract during play, before mutating the score. */
@@ -147,7 +155,7 @@ export class LiveMatchRecorder {
     if (!point.result) throw new Error('point not finished');
     if (this.finished) throw new Error('set already finished');
     const n = this.next();
-    const foreign = Boolean(point.racketVersion) || point.scenario !== 'serve' || point.seed !== n.seed || point.receiver !== n.receiver
+    const foreign = point.racketVersion !== (this.scale === PHYSICAL_COORDINATION_SCALE ? PHYSICAL_EXECUTION : undefined) || point.scenario !== 'serve' || point.seed !== n.seed || point.receiver !== n.receiver
       || canonicalJson(point.styles) !== canonicalJson(n.styles) || canonicalJson(point.builds) !== canonicalJson(n.builds)
       || !point.serve || point.serve.server !== n.spec.server || point.serve.attempt !== n.spec.attempt || point.serve.deuce !== n.spec.deuce;
     if (foreign) throw new Error('point was not created by this recorder');
@@ -166,7 +174,7 @@ export class LiveMatchRecorder {
     if (!this.finished) throw new Error('set not finished');
     const outcome: LiveOutcome = { winner: this.set.winner!, finalScore: this.set.scoreAfter(), scoredPoints: this.set.history.length };
     const setupDigest = setupDigestOf(this.setup, this.scale);
-    return { schema: LIVE_RECORD_SCHEMA, version: LIVE_RECORD_VERSION, engine: LIVE_ENGINE, rulesVersion: RULES_VERSION, kernelVersion: this.scale === CONTEXTUAL_SCALE ? CONTEXTUAL_KERNEL : CURRENT_KERNEL_VERSION, kernelFingerprint: kernelFingerprint(), setupVersion: SPORTING_SETUP_VERSION,
+    return { schema: LIVE_RECORD_SCHEMA, version: LIVE_RECORD_VERSION, engine: LIVE_ENGINE, rulesVersion: RULES_VERSION, kernelVersion: kernelOfScale(this.scale), kernelFingerprint: kernelFingerprint(), setupVersion: SPORTING_SETUP_VERSION,
       scale: this.scale, setup: this.setup, setupDigest, slot: this.slot, matchId: matchIdOf(setupDigest, this.attempts, outcome),
       attempts: this.attempts, outcome, outcomeDigest: digestOf(outcome) };
   }
@@ -192,10 +200,11 @@ export function checkRecordShape(raw: unknown): VerifyResult | LiveMatchRecord {
   // An unknown or older rules/record version is kept (recoverable) rather than reinterpreted with current rules.
   if (r.version !== LIVE_RECORD_VERSION || r.rulesVersion !== RULES_VERSION || r.setupVersion !== SPORTING_SETUP_VERSION) return reject('unsupported_version', undefined, true);
   // A record from a different kernel is kept (recoverable) unless a replayer for that kernel is registered.
-  if ((r.scale === CONTEXTUAL_SCALE) !== (r.kernelVersion === CONTEXTUAL_KERNEL)) return reject('kernel_mismatch');
+  // Contextual and physical records are bound to exactly their own kernel; legacy scales may name any registered (frozen) older version.
+  if ((r.scale === CONTEXTUAL_SCALE) !== (r.kernelVersion === CONTEXTUAL_KERNEL) || (r.scale === PHYSICAL_COORDINATION_SCALE) !== (r.kernelVersion === PHYSICAL_COORDINATION_KERNEL)) return reject('kernel_mismatch');
   if (!replayerFor(r.kernelVersion)) return reject('kernel_mismatch', undefined, true);
   if (r.attempts.length === 0 || r.attempts.length > LIMITS.maxAttempts) return reject('limits');
-  if (!attemptsWithinBudget(r.attempts)) return reject('limits');
+  if (!attemptsWithinBudget(r.attempts, r.scale === PHYSICAL_COORDINATION_SCALE)) return reject('limits');
   if (r.scale === CONTEXTUAL_SCALE) {
     try { setupBuilds(r.setup, r.scale); } catch { return reject('schema'); }
   }
@@ -207,14 +216,14 @@ export function checkRecordShape(raw: unknown): VerifyResult | LiveMatchRecord {
 }
 
 /** Preflight the whole attempt list before doing any replay work, including checkpoint restore. */
-export function attemptsWithinBudget(attempts: readonly unknown[]): boolean {
+export function attemptsWithinBudget(attempts: readonly unknown[], allowRacket = false): boolean {
   if (attempts.length > LIMITS.maxAttempts) return false;
   let inputs = 0;
   let ticks = 0;
   for (const a of attempts) {
     const x = a as Partial<AttemptRecord>;
     if (!isObj(a) || !Array.isArray(x.inputs) || !Number.isInteger(x.ticks) || x.ticks! < 1 || x.ticks! > LIMITS.maxTicksPerAttempt || x.inputs.length > LIMITS.maxInputsPerAttempt) return false;
-    if (x.inputs.some(input => isObj(input) && 'racket' in input)) return false;
+    if (!allowRacket && x.inputs.some(input => isObj(input) && 'racket' in input)) return false;
     inputs += x.inputs.length;
     ticks += x.ticks!;
     if (inputs > LIMITS.maxInputsTotal || ticks > LIMITS.maxTicksTotal) return false;

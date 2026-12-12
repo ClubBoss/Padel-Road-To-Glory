@@ -89,8 +89,11 @@ export const RACKET_HELD_V1 = 'racket-held-v1' as const;
 export const RACKET_PREP_B = 'racket-prep-b-v1' as const;
 export const RACKET_PREP_C = 'racket-prep-c-v1' as const;
 export const RACKET_CAPABILITY_V1 = 'racket-capability-v1' as const;
-export type RacketVersion = typeof RACKET_V1 | typeof RACKET_HELD_V1 | typeof RACKET_PREP_B | typeof RACKET_PREP_C | typeof RACKET_CAPABILITY_V1;
-export const isCapability = (v?: RacketVersion) => v === RACKET_CAPABILITY_V1;
+/** Wave IV.A2: capability-v1 plus doubles coordination (best-opportunity fallback in interception planning). */
+export const RACKET_COORDINATION_V1 = 'racket-coordination-v1' as const;
+export type RacketVersion = typeof RACKET_V1 | typeof RACKET_HELD_V1 | typeof RACKET_PREP_B | typeof RACKET_PREP_C | typeof RACKET_CAPABILITY_V1 | typeof RACKET_COORDINATION_V1;
+export const isCapability = (v?: RacketVersion) => v === RACKET_CAPABILITY_V1 || v === RACKET_COORDINATION_V1;
+export const isCoordination = (v?: RacketVersion) => v === RACKET_COORDINATION_V1;
 export const isPreparation = (v?: RacketVersion) => v === RACKET_PREP_B || v === RACKET_PREP_C || isCapability(v);
 export const PREP_TICKS = 24;
 const AIM_HYSTERESIS = 46 / 256;
@@ -302,6 +305,8 @@ function chooseStroke(actor: Athlete, ball: Ball, lobDepth: number, rivalsAtNet:
   return right ? 'forehand' : 'backhand';
 }
 
+/** Meters of extra reach slack the partner must have before the chaser role changes hands (coordination v1). */
+const ROLE_HYSTERESIS = 0.1;
 interface Intercept { ball: Ball; chaser: Athlete }
 function stance(team: Team, ball: Ball): Direction {
   return bounds(team, { x: ball.x, z: ball.z + sideSign(team) * (ball.offGlass ? -0.48 : 0.52) });
@@ -309,9 +314,11 @@ function stance(team: Team, ball: Ball): Direction {
 
 // Reuse R7's forward flight probe, interceptor selection and deliberate deep glass recovery pattern.
 // Reach remains a separate check against the actual live ball and actual athlete on the impact tick.
-function findIntercept(ball: Ball, pair: Athlete[], serveLive = false): Intercept | undefined {
+function findIntercept(ball: Ball, pair: Athlete[], serveLive = false, coordinated = false, incumbent?: Athlete): Intercept | undefined {
   const probe = { ...ball };
   let nearest: Intercept | undefined;
+  let best: Intercept | undefined;
+  let bestMargin = -Infinity;
   let beforeGlass: Intercept | undefined;
   let deepBounce = ball.bounced && Math.abs(ball.z) >= 7.1 && ball.z * ball.vz > 0;
   for (let ticks = 3; ticks <= 144; ticks += 3) {
@@ -328,16 +335,28 @@ function findIntercept(ball: Ball, pair: Athlete[], serveLive = false): Intercep
       const closingSpeed = (dx * a.vx + dz * a.vz) / Math.max(0.1, meters);
       return meters - closingSpeed * 0.14;
     };
-    const chaser = arrival(pair[0]) <= arrival(pair[1]) ? pair[0] : pair[1];
+    const time = ticks * STEP;
+    const reachSlack = (a: Athlete) => 0.61 + speedOf(a) * Math.max(0, time - 0.13) - arrival(a);
+    let chaser = arrival(pair[0]) <= arrival(pair[1]) ? pair[0] : pair[1];
+    // Coordination: the athlete already working this flight keeps the role unless the partner is clearly closer.
+    const held = coordinated && incumbent && pair.includes(incumbent) ? incumbent : undefined;
+    if (held && chaser !== held && reachSlack(held) + ROLE_HYSTERESIS >= reachSlack(chaser)) chaser = held;
     const candidate = { ball: { ...probe }, chaser };
     nearest = candidate;
-    const time = ticks * STEP;
+    if (coordinated) {
+      // Remember the most reachable opportunity for either partner (largest reach slack), so that when nothing is
+      // clearly reachable the pair keeps working the closest-to-reachable ball instead of the last probe sample.
+      const slack = reachSlack;
+      const margin = Math.max(slack(pair[0]), slack(pair[1]));
+      if (margin > bestMargin + 1e-9) { bestMargin = margin; const other = pair[0] === (held ?? pair[0]) ? pair[1] : pair[0], keep = held ?? pair[0];
+        best = { ball: { ...probe }, chaser: slack(keep) + (held ? ROLE_HYSTERESIS : 0) >= slack(other) ? keep : other }; }
+    }
     if (arrival(chaser) > 0.61 + speedOf(chaser) * Math.max(0, time - 0.13)) continue;
     beforeGlass ??= candidate;
     if (!deepBounce && !probe.bounced && Math.abs(probe.z) > 7.1 && probe.z * probe.vz > 0) continue;
     if (!deepBounce || probe.offGlass || probe.z * probe.vz < 0) return candidate;
   }
-  return beforeGlass ?? nearest;
+  return beforeGlass ?? (coordinated ? best : undefined) ?? nearest;
 }
 
 function coverageTarget(cover: Athlete, partner: Athlete, chase: Direction, width: number): Direction {
@@ -483,7 +502,7 @@ export class PracticePoint {
     const age = this.tick - this.lastHit;
     const tauOf = (a: Athlete) => KERNEL.reaction ? REACTION_TICKS - Math.round(2 * axis(a.build.agility)) - syncTicks(a) : 12;
     const reacting = age < Math.min(...pair.map(tauOf));
-    if ((KERNEL.anticipation || !reacting) && (!this.plan || this.tick % 4 === 0)) this.plan = findIntercept(this.perceived(pair, quickest), pair, this.serveUnsettled());
+    if ((KERNEL.anticipation || !reacting) && (!this.plan || this.tick % 4 === 0)) this.plan = findIntercept(this.perceived(pair, quickest), pair, this.serveUnsettled(), isCoordination(this.racketVersion), this.plan?.chaser);
     const plan = this.plan;
     const chaser = plan?.chaser ?? pair[0];
     const cover = pair.find(a => a !== chaser)!;

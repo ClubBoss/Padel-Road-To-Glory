@@ -1,7 +1,7 @@
 import type { RecorderCheckpoint, LiveMatchRecord } from './record';
-import { DEFAULT_SCALE, attemptsWithinBudget, LiveMatchRecorder, setupDigestOf } from './record';
+import { DEFAULT_SCALE, PHYSICAL_EXECUTION, attemptsWithinBudget, LiveMatchRecorder, setupDigestOf } from './record';
 import { PracticePoint } from '../livePractice/simulation';
-import type { ScaleId, SportingSetup } from '../livePractice/sportingSetup';
+import { PHYSICAL_COORDINATION_SCALE, type ScaleId, type SportingSetup } from '../livePractice/sportingSetup';
 import { liveSeed } from './digest';
 
 /**
@@ -47,16 +47,21 @@ export function resumeRecorder(kv: KV, setup: SportingSetup, scale: ScaleId = DE
 
 export function restoreCheckpoint(cp: RecorderCheckpoint, setup: SportingSetup, scale: ScaleId = DEFAULT_SCALE): LiveMatchRecorder | null {
   try {
-    if (cp.slot !== setup.seed || cp.setupDigest !== setupDigestOf(setup, scale) || !Array.isArray(cp.attempts) || !attemptsWithinBudget(cp.attempts)) return null;
+    if (cp.slot !== setup.seed || cp.setupDigest !== setupDigestOf(setup, scale) || !Array.isArray(cp.attempts) || !attemptsWithinBudget(cp.attempts, scale === PHYSICAL_COORDINATION_SCALE)) return null;
     const rec = new LiveMatchRecorder(setup, scale);
     for (let i = 0; i < cp.attempts.length; i += 1) {
       const a = cp.attempts[i]!;
       if (rec.finished) return null;
       const n = rec.next();
       if (n.spec.server !== a.spec.server || n.spec.attempt !== a.spec.attempt || n.spec.deuce !== a.spec.deuce) return null;
-      const point = new PracticePoint('serve', liveSeed(setup.seed, i), n.styles, n.builds, 'near', n.spec);
-      let idx = 0; let move = null as TickMove; let aim = null as TickAim;
-      for (let t = 1; t <= a.ticks && !point.result; t += 1) { if (a.inputs[idx]?.tick === t) { const inp = a.inputs[idx++]!; move = inp.move; aim = inp.aim ?? null; } point.step(move, aim); }
+      const physical = scale === PHYSICAL_COORDINATION_SCALE;
+      const point = new PracticePoint('serve', liveSeed(setup.seed, i), n.styles, n.builds, 'near', n.spec, physical ? PHYSICAL_EXECUTION : undefined);
+      let idx = 0; let move = null as TickMove; let aim = null as TickAim; let held = false;
+      for (let t = 1; t <= a.ticks && !point.result; t += 1) {
+        let swing: Parameters<typeof point.step>[1] | undefined;
+        if (a.inputs[idx]?.tick === t) { const inp = a.inputs[idx++]!; move = inp.move; aim = inp.aim ?? null; if (inp.racket) { held = inp.racket.held; swing = inp.racket.swing; } }
+        point.step(move, aim, physical ? { held, ...(swing === undefined ? {} : { swing }) } : undefined);
+      }
       if (!point.result || point.tick !== a.ticks || idx !== a.inputs.length) return null;
       rec.complete(point);
     }
