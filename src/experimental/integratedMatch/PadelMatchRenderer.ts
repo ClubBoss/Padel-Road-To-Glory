@@ -224,10 +224,12 @@ export class PadelMatchRenderer {
     // LAYER 2: Ground FX — Turf bounce ripples, ground shadows, Alex own-athlete turf marker
     this.renderGroundLayer(ctx, frame, stage, framing, options, layouts);
 
-    // Far-side and side-wall glass impact reflections
+    // Far-side rear glass impact reflection (and side-wall glass when enhanced visual feedback is active)
     this.renderGlassPlaneHighlight(ctx, frame, stage, framing, 'rear_far');
-    this.renderGlassPlaneHighlight(ctx, frame, stage, framing, 'side_left');
-    this.renderGlassPlaneHighlight(ctx, frame, stage, framing, 'side_right');
+    if (frame.visualMode) {
+      this.renderGlassPlaneHighlight(ctx, frame, stage, framing, 'side_left');
+      this.renderGlassPlaneHighlight(ctx, frame, stage, framing, 'side_right');
+    }
 
     // LAYERS 3–6: athletes, ball, net and impact effects in camera-relative depth order.
     this.renderDepthSorted(ctx, frame, layouts, ballScreen, stage, framing, options);
@@ -341,11 +343,12 @@ export class PadelMatchRenderer {
   ): void {
     // Grounded turf bounce ripples, predicted landing ring, and aim target
     if (frame.floorBounces && !options.reducedMotion) {
+      const enhanced = Boolean(frame.visualMode);
       for (const b of frame.floorBounces) {
         const p = projectCourtToStage(b.x, 0, b.z, stage, framing);
         ctx.save();
         ctx.strokeStyle = b.color;
-        if (b.kind === 'landing') {
+        if (enhanced && b.kind === 'landing') {
           const rx = (11 - b.progress * 4.5) * p.scale;
           const ry = rx * 0.38;
           ctx.globalAlpha = 0.52 + b.progress * 0.24;
@@ -360,7 +363,7 @@ export class PadelMatchRenderer {
           ctx.beginPath();
           ctx.ellipse(p.x, p.y, Math.max(1.2, 1.8 * p.scale), Math.max(0.6, 0.85 * p.scale), 0, 0, Math.PI * 2);
           ctx.fill();
-        } else if (b.kind === 'aim') {
+        } else if (enhanced && b.kind === 'aim') {
           const rx = 10.5 * p.scale;
           const ry = rx * 0.38;
           ctx.globalAlpha = 0.72;
@@ -373,7 +376,7 @@ export class PadelMatchRenderer {
           ctx.beginPath();
           ctx.ellipse(p.x, p.y, Math.max(1.5, 2.2 * p.scale), Math.max(0.7, 1.0 * p.scale), 0, 0, Math.PI * 2);
           ctx.fill();
-        } else {
+        } else if (enhanced) {
           const rx = (5 + b.progress * 16) * p.scale;
           const ry = rx * 0.38;
           ctx.globalAlpha = Math.max(0, (1 - b.progress) * 0.72);
@@ -389,6 +392,14 @@ export class PadelMatchRenderer {
             ctx.ellipse(p.x, p.y, Math.max(1.8, 3.2 * p.scale), Math.max(0.8, 1.3 * p.scale), 0, 0, Math.PI * 2);
             ctx.fill();
           }
+        } else {
+          const rx = (5 + b.progress * 15) * p.scale;
+          const ry = rx * 0.38;
+          ctx.globalAlpha = Math.max(0, (1 - b.progress) * 0.65);
+          ctx.lineWidth = Math.max(1, 1.7 * p.scale);
+          ctx.beginPath();
+          ctx.ellipse(p.x, p.y, rx, ry, 0, 0, Math.PI * 2);
+          ctx.stroke();
         }
         ctx.restore();
       }
@@ -414,7 +425,7 @@ export class PadelMatchRenderer {
       // Restrained personal identity & control authority cue beneath Alex's feet (never on partner or opponents!)
       if (actor.isHero) {
         const isActive = frame.activeActorId === actor.id;
-        const isManual = frame.authority === 'manual';
+        const isManual = Boolean(frame.visualMode) && frame.authority === 'manual';
         if (isManual && !isActive) {
           ctx.strokeStyle = 'rgba(161, 234, 214, 0.28)';
           ctx.lineWidth = 2.6;
@@ -423,11 +434,11 @@ export class PadelMatchRenderer {
           ctx.stroke();
         }
         ctx.strokeStyle = isActive
-          ? 'rgba(244, 200, 122, 0.92)'
+          ? (frame.visualMode ? 'rgba(244, 200, 122, 0.92)' : 'rgba(244, 200, 122, 0.85)')
           : isManual
             ? 'rgba(161, 234, 214, 0.92)'
-            : 'rgba(89, 189, 209, 0.56)';
-        ctx.lineWidth = isActive || isManual ? 1.85 : 1.3;
+            : (frame.visualMode ? 'rgba(89, 189, 209, 0.56)' : 'rgba(89, 189, 209, 0.62)');
+        ctx.lineWidth = isActive || isManual ? (frame.visualMode ? 1.85 : 1.8) : 1.3;
         ctx.beginPath();
         ctx.ellipse(ground.x, ground.y + 1.2, rx * 1.24, ry * 1.28, 0, 0, Math.PI * 2);
         ctx.stroke();
@@ -441,19 +452,30 @@ export class PadelMatchRenderer {
       const pos = frame.ball.position;
       if (pos.mode === 'world-3d') {
         const ballGround = projectCourtToStage(pos.x, 0, pos.z, stage, framing);
-        const hFactor = Math.max(0.36, 1 - pos.y * 0.14);
-        const brx = Math.max(2.3, stage.width * 0.011 * ballGround.scale * hFactor);
-        ctx.save();
-        // Soft penumbra + crisp inner core improves ball height readability over dark turf.
-        ctx.fillStyle = `rgba(6, 14, 26, ${0.24 * hFactor * ballAlpha})`;
-        ctx.beginPath();
-        ctx.ellipse(ballGround.x, ballGround.y, brx * 1.45, brx * 0.62, 0, 0, Math.PI * 2);
-        ctx.fill();
-        ctx.fillStyle = `rgba(4, 10, 20, ${0.58 * hFactor * ballAlpha})`;
-        ctx.beginPath();
-        ctx.ellipse(ballGround.x, ballGround.y, brx, brx * 0.44, 0, 0, Math.PI * 2);
-        ctx.fill();
-        ctx.restore();
+        if (frame.visualMode) {
+          const hFactor = Math.max(0.36, 1 - pos.y * 0.14);
+          const brx = Math.max(2.3, stage.width * 0.011 * ballGround.scale * hFactor);
+          ctx.save();
+          // Soft penumbra + crisp inner core improves ball height readability over dark turf.
+          ctx.fillStyle = `rgba(6, 14, 26, ${0.24 * hFactor * ballAlpha})`;
+          ctx.beginPath();
+          ctx.ellipse(ballGround.x, ballGround.y, brx * 1.45, brx * 0.62, 0, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.fillStyle = `rgba(4, 10, 20, ${0.58 * hFactor * ballAlpha})`;
+          ctx.beginPath();
+          ctx.ellipse(ballGround.x, ballGround.y, brx, brx * 0.44, 0, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.restore();
+        } else {
+          const hFactor = Math.max(0.32, 1 - pos.y * 0.16);
+          const brx = Math.max(2.1, stage.width * 0.0102 * ballGround.scale * hFactor);
+          ctx.save();
+          ctx.fillStyle = `rgba(6, 14, 26, ${0.48 * hFactor * ballAlpha})`;
+          ctx.beginPath();
+          ctx.ellipse(ballGround.x, ballGround.y, brx, brx * 0.44, 0, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.restore();
+        }
       } else if (pos.shadowX !== undefined && pos.shadowY !== undefined) {
         const sh = projectNativeLogicalToStage(pos.shadowX, pos.shadowY, stage, framing);
         const brx = Math.max(2.1, stage.width * 0.0102 * sh.scale);
@@ -885,7 +907,7 @@ export class PadelMatchRenderer {
     const netKey = this.netDepthKey(frame, stage, framing);
     items.push({ key: netKey, order: 1, draw: () => this.renderForegroundNetOverlay(ctx, stage, framing) });
 
-    const drawBall = () => this.renderBallAndTrail(ctx, frame, ballScreen, stage, framing);
+    const drawBall = () => this.renderBallAndTrail(ctx, frame, ballScreen, stage, framing, options);
     let between: AthleteLayout | null = null;
     let ghostOver: AthleteLayout | null = null;
     if (frame.ball.visible) {
@@ -1134,8 +1156,20 @@ export class PadelMatchRenderer {
   ): void {
     if (!frame.impactBurst || options.reducedMotion) return;
     const b = frame.impactBurst;
-    const strength = b.strength ?? 0.6;
     const p = projectCourtToStage(b.x, b.y, b.z, stage, framing);
+    if (!frame.visualMode) {
+      const r = (4 + b.progress * 11) * p.scale;
+      ctx.save();
+      ctx.strokeStyle = b.color;
+      ctx.globalAlpha = Math.max(0, (1 - b.progress) * 0.78);
+      ctx.lineWidth = Math.max(1.2, 1.8 * p.scale);
+      ctx.beginPath();
+      ctx.arc(p.x, p.y, r, 0, Math.PI * 2);
+      ctx.stroke();
+      ctx.restore();
+      return;
+    }
+    const strength = b.strength ?? 0.6;
     const r = (3.5 + b.progress * (9.5 + strength * 5.5)) * p.scale;
     const fade = Math.max(0, 1 - b.progress);
     ctx.save();
@@ -1202,10 +1236,12 @@ export class PadelMatchRenderer {
     bp: ProjectedPoint,
     stage: StageRect,
     framing: CourtFramingMode,
+    options: RendererOptions,
   ): void {
     const ballAlpha = frame.ball.opacity ?? 1;
     const trail = frame.ball.trail;
-    const maxSegments = Math.min(trail.length - 1, 10);
+    const enhanced = Boolean(frame.visualMode);
+    const maxSegments = Math.min(trail.length - 1, enhanced ? 10 : 8);
     if (maxSegments > 0 && ballAlpha > 0.02) {
       for (let i = 0; i < maxSegments; i++) {
         const a = trail[i]!;
@@ -1219,19 +1255,21 @@ export class PadelMatchRenderer {
             ? projectCourtToStage(b.x, b.y, b.z, stage, framing)
             : projectNativeLogicalToStage(b.x, b.y, stage, framing);
         const frac = 1 - i / maxSegments;
-        const w = Math.max(1, 4.1 * pa.scale * frac);
+        const w = Math.max(1, (enhanced ? 4.1 : 3.8) * pa.scale * frac);
         ctx.save();
         ctx.lineCap = 'round';
-        // Subtle dark backing keeps the trajectory readable over bright court lines and net tape.
-        ctx.strokeStyle = '#0c1622';
-        ctx.globalAlpha = frac * 0.24 * ballAlpha;
-        ctx.lineWidth = w + 1.4;
-        ctx.beginPath();
-        ctx.moveTo(pa.x, pa.y);
-        ctx.lineTo(pb.x, pb.y);
-        ctx.stroke();
+        if (enhanced) {
+          // Subtle dark backing keeps the trajectory readable over bright court lines and net tape.
+          ctx.strokeStyle = '#0c1622';
+          ctx.globalAlpha = frac * 0.24 * ballAlpha;
+          ctx.lineWidth = w + 1.4;
+          ctx.beginPath();
+          ctx.moveTo(pa.x, pa.y);
+          ctx.lineTo(pb.x, pb.y);
+          ctx.stroke();
+        }
         ctx.strokeStyle = frame.ball.trailColor;
-        ctx.globalAlpha = frac * 0.58 * ballAlpha;
+        ctx.globalAlpha = frac * (enhanced ? 0.58 : 0.42) * ballAlpha;
         ctx.lineWidth = w;
         ctx.beginPath();
         ctx.moveTo(pa.x, pa.y);
@@ -1244,7 +1282,7 @@ export class PadelMatchRenderer {
     // Visual screen-readability ball radius (2.6–5.0 CSS px), strictly independent of
     // physical FIP Rule 3 ball radius (`COURT_WORLD.BALL_RADIUS = 0.0328 m`).
     const radius = Math.max(2.6, Math.min(5.0, stage.width * 0.0102 * bp.scale));
-    const squash = frame.ball.squash || 1;
+    const squash = options.reducedMotion ? 1 : (frame.ball.squash || 1);
 
     ctx.save();
     ctx.globalAlpha = ballAlpha;

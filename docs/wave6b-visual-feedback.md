@@ -1,6 +1,6 @@
 # Wave VI.B: visual game feel
 
-Authority: Atlas §47.200, T06.03, H46. Base: PR94 `b2f3f215d291000d6b96cc819c9ce81953ef73ca` (`claude/wave6a-match-pacing`). Presentation-only changes over the live practice court (`/?liveCareer=1&physical=1&execution=power-v1`); physics, AI, scoring, rewards, replay, and 1x/2x/3x pacing are unchanged.
+Authority: Atlas §47.200–§47.202, T06.03, H46. Base: PR94 `b2f3f215d291000d6b96cc819c9ce81953ef73ca` (`claude/wave6a-match-pacing`). Opt-in presentation-only route: `/?liveCareer=1&physical=1|2&execution=power-v1&visual=feedback-v1`. Default (without `visual=feedback-v1`) and shared renderer callers retain bit-identical PR94 presentation; physics, AI, scoring, rewards, replay, and 1x/2x/3x pacing are unchanged.
 
 ## What changes
 
@@ -26,7 +26,9 @@ Authority: Atlas §47.200, T06.03, H46. Base: PR94 `b2f3f215d291000d6b96cc819c9c
   - 320px / 393px EN & RU layouts: `overlap: false`, 0 axe violations, 0 console errors, single-line score pill at 320px.
   - Takeover & touch cancel at 3x: returns immediately to 1x with `"You have control · 1×"`, 0 stale swings.
   - Complete 3x Auto career set: `4–0`, `26` attempts, `matchId: 0e913fda660c60`, `outcomeDigest: 1df911de79a058`, `claimsAfterReload: 1`.
-  - Interleaved performance vs PR94 baseline: `frameP50 = 16ms`, `frameP95 = 16ms`, `frameMax = 16ms`, 0 long tasks at 1x (matches baseline).
+- Matched 1x & 3x performance vs PR94 baseline (`b2f3f215d291000d6b96cc819c9ce81953ef73ca`, 3 interleaved trials each under `no-preference` motion):
+  - `feedback-v1` 1x & 3x: `frameP50 = 16ms`, `frameP95 = 16ms`, `frameMax = 16ms`, **0 long tasks across all 6 candidate trials** (confirming the earlier single trial-0 106ms long task was cold-start jitter; PR94 baseline had 1 trial-0 215ms long task and 0 thereafter).
+  - Reduced motion (`prefers-reduced-motion: reduce`): disables `impactBurst`, `floorBounces`, `crouchPx`, and `ball.squash`.
 
 ## Rollback
 

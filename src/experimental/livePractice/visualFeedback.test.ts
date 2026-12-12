@@ -39,7 +39,25 @@ function stubPack(): PadelSpritePack {
 }
 
 describe('Wave VI.B visual game feel presentation', () => {
-  it('populates impactBurst, brief ball squash, grounded crouch and typed floor markers without mutating simulation', () => {
+  it('preserves strict PR94 parity when visualMode is omitted', () => {
+    const point = new PracticePoint('reach', 7);
+    const tracker = new LocomotionTracker();
+    const pack = stubPack();
+
+    for (let i = 0; i < 300 && !point.result; i += 1) {
+      point.step(null);
+      const contacts = point.events.filter((ev): ev is ContactEvent => ev.kind === 'surface' && point.tick - ev.tick < 24);
+      const frame = practiceFrame(point, 0, pack, contacts, 'en', resolveAll(tracker, point), tracker.ballTrail(point, 9), 'landing');
+      expect(frame.visualMode).toBeUndefined();
+      expect(frame.impactBurst).toBeUndefined();
+      expect(frame.authority).toBeUndefined();
+      expect(frame.ball.squash).toBe(0);
+      for (const actor of frame.actors) expect(actor.kinematics?.crouchPx ?? 0).toBe(0);
+      for (const marker of frame.floorBounces ?? []) expect(marker.kind).toBeUndefined();
+    }
+  });
+
+  it('populates impactBurst, brief ball squash, grounded crouch and typed floor markers under feedback-v1 without mutating simulation', () => {
     const a = new PracticePoint('reach', 7);
     const b = new PracticePoint('reach', 7);
     const tracker = new LocomotionTracker();
@@ -53,9 +71,9 @@ describe('Wave VI.B visual game feel presentation', () => {
     for (let i = 0; i < 420 && !a.result; i += 1) {
       a.step(null);
       b.step(null);
-      tracker.recordBall(b);
+      tracker.recordBall(b, 11);
       const contacts = b.events.filter((ev): ev is ContactEvent => ev.kind === 'surface' && b.tick - ev.tick < 24);
-      const frame = practiceFrame(b, 0, pack, contacts, 'en', resolveAll(tracker, b), tracker.ballTrail(b), 'landing');
+      const frame = practiceFrame(b, 0, pack, contacts, 'en', resolveAll(tracker, b), tracker.ballTrail(b, 11), 'landing', undefined, 'feedback-v1');
       if (frame.impactBurst) {
         sawBurst = true;
         expect(frame.impactBurst.progress).toBeGreaterThanOrEqual(0);
@@ -72,6 +90,7 @@ describe('Wave VI.B visual game feel presentation', () => {
       if (frame.floorBounces?.some(m => m.kind === 'landing')) sawLanding = true;
       if (frame.floorBounces?.some(m => m.kind === 'bounce')) sawBounce = true;
       expect(frame.authority).toBe(b.authority);
+      expect(frame.visualMode).toBe('feedback-v1');
     }
 
     expect(sawBurst).toBe(true);

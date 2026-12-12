@@ -45,7 +45,7 @@ export class LocomotionTracker {
   }
 
   /** Record ball position on simulation ticks so trails stay smooth at 1x, 2x, and 3x. */
-  recordBall(point: PracticePoint): void {
+  recordBall(point: PracticePoint, maxSamples = 11): void {
     if (point.ready) {
       if (this.history.length) this.history = [];
       this.historyTick = point.tick;
@@ -54,14 +54,14 @@ export class LocomotionTracker {
     if (point.tick < this.historyTick) this.history = [];
     if (point.tick - this.historyTick >= 2 || this.historyTick < 0) {
       this.history.unshift({ x: point.ball.x, y: point.ball.y, z: point.ball.z });
-      this.history.length = Math.min(this.history.length, 11);
+      this.history.length = Math.min(this.history.length, maxSamples);
       this.historyTick = point.tick;
     }
   }
 
   /** Newest-first ball positions sampled every second tick, for a short readable trail. */
-  ballTrail(point: PracticePoint): ReadonlyArray<{ x: number; y: number; z: number }> {
-    this.recordBall(point);
+  ballTrail(point: PracticePoint, maxSamples = 9): ReadonlyArray<{ x: number; y: number; z: number }> {
+    this.recordBall(point, maxSamples);
     return point.ready ? [] : this.history;
   }
 

@@ -174,6 +174,8 @@ export interface DisposableLiveSet {
   physicalScale?: ScaleId;
   /** Wave VI.A: experimental 1x/2x/3x Auto fast-forward (scheduling only, default off). */
   fastForward?: boolean;
+  /** Wave VI.B: experimental visual game feel feedback (presentation only, default off). */
+  visualFeedback?: boolean;
   onAttempt: (checkpoint: RecorderCheckpoint, finished?: LiveMatchRecord) => void;
   onBack: () => void;
   notice: string;
@@ -183,6 +185,9 @@ export function LivePractice({ disposable }: { disposable?: DisposableLiveSet } 
   const [locale, setLocale] = useState(getLocale);
   const [hud, setHud] = useState(INITIAL_HUD);
   const fastForward = Boolean(disposable?.fastForward);
+  const visualMode = disposable?.visualFeedback ? ('feedback-v1' as const) : undefined;
+  const visualModeRef = useRef(visualMode);
+  visualModeRef.current = visualMode;
   const [pacing, setPacing] = useState<{ speed: PlaybackSpeed; locked: boolean }>({ speed: 1, locked: false });
   const [recordLimit, setRecordLimit] = useState(false);
   const controls = useRef<Controls | null>(null);
@@ -438,7 +443,7 @@ export function LivePractice({ disposable }: { disposable?: DisposableLiveSet } 
           point.step(joystick.sample(),
             physicalCandidate ? learnedAim(direction, lobMode, lobLearnedRef.current, isPreparation(racketVersion)) : direction,
             physicalCandidate ? learnedRacket(aimer.sampleRacket(), lobMode, lobLearnedRef.current) : undefined);
-          tracker.recordBall(point);
+          if (visualModeRef.current) tracker.recordBall(point, 11);
           if (audio && !point.ready && !point.result) {
             const footstep = feet.step(point.athletes[0]!);
             if (footstep) audio.play(undefined, footstep);
@@ -492,7 +497,7 @@ export function LivePractice({ disposable }: { disposable?: DisposableLiveSet } 
             }
           }
         }
-        if (display.cue && !point.result && cueUntilTick >= 0 && point.tick >= cueUntilTick) {
+        if (visualModeRef.current && display.cue && !point.result && cueUntilTick >= 0 && point.tick >= cueUntilTick) {
           cueUntilTick = -1;
           update({ cue: undefined, cueTier: undefined });
         }
@@ -550,7 +555,7 @@ export function LivePractice({ disposable }: { disposable?: DisposableLiveSet } 
       lastFrame = { point, tick: shown.tick, locale, reducedMotion };
       ctx!.setTransform(dpr, 0, 0, dpr, 0, 0);
       const frame = practiceFrame(shown, display.near + display.far - Number(Boolean(point.result)), pack, contacts, locale,
-        resolveAll(tracker, shown), tracker.ballTrail(shown), guideRef.current, exhibitionRef.current);
+        resolveAll(tracker, shown), tracker.ballTrail(shown, visualModeRef.current ? 11 : 9), guideRef.current, exhibitionRef.current, visualModeRef.current);
       renderer.render(ctx!, frame, pack, width, height, courtFirstStage(width, height, computeCourtStageRect(width, height, 'Cplus')), {
         locale, reducedMotion, showContactOverlay: false, elapsedSec: shown.tick * STEP,
       });
@@ -616,7 +621,7 @@ export function LivePractice({ disposable }: { disposable?: DisposableLiveSet } 
   const live = hud.phase === 'live' || hud.phase === 'ready';
   const restart = (scenario: Scenario) => { setMenuOpen(false); controls.current?.start(scenario); };
   return (
-    <main className="live-practice" lang={locale} data-phase={hud.phase} data-speed={fastForward ? pacing.speed : undefined} data-menu={menuOpen} data-exhibition={careerEntry && !disposable || undefined} data-wave3={physicalCandidate ? racketVersion : undefined}>
+    <main className="live-practice" lang={locale} data-phase={hud.phase} data-speed={fastForward ? pacing.speed : undefined} data-visual={visualMode} data-menu={menuOpen} data-exhibition={careerEntry && !disposable || undefined} data-wave3={physicalCandidate ? racketVersion : undefined}>
       <div className="live-practice-court" data-testid="live-practice-court" ref={surface} aria-label={t.arena}>
         <canvas ref={canvas} aria-hidden="true" />
         <div className="live-practice-stick" ref={stick} hidden aria-hidden="true" />

@@ -49,7 +49,7 @@
 .live-practice-score {
   display: flex; align-items: center; gap: 8px; min-height: 40px; padding: 4px 16px;
   background: var(--practice-panel); border: 1px solid var(--practice-line); border-radius: 20px;
-  font-size: 22px; font-weight: 750; font-variant-numeric: tabular-nums; white-space: nowrap;
+  font-size: 22px; font-weight: 750; font-variant-numeric: tabular-nums;
 }
 .live-practice-score > i { color: var(--practice-muted); font-style: normal; }
 .live-practice-authority { display: flex; align-items: center; gap: 5px; font-size: 11px; font-weight: 600; color: var(--practice-muted); }
@@ -109,10 +109,12 @@
   @keyframes practice-pop { from { transform: translateX(-50%) scale(.85); opacity: .2; } to { transform: translateX(-50%) scale(1); opacity: 1; } }
 }
 
-.live-practice-points { color: var(--practice-muted); font-size: 0.74rem; font-weight: 650; margin-left: 6px; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.live-practice-points { color: var(--practice-muted); font-size: 0.74rem; font-weight: 650; margin-left: 6px; font-variant-numeric: tabular-nums; }
+.live-practice[data-visual] .live-practice-score,
+.live-practice[data-visual] .live-practice-points { white-space: nowrap; }
 @media (max-width: 359px) {
-  .live-practice-score { gap: 5px; padding: 4px 10px; font-size: 19px; }
-  .live-practice-points { margin-left: 3px; font-size: 0.7rem; }
+  .live-practice[data-visual] .live-practice-score { gap: 5px; padding: 4px 10px; font-size: 19px; }
+  .live-practice[data-visual] .live-practice-points { margin-left: 3px; font-size: 0.7rem; }
 }
 .live-practice-serve {
   position: absolute; top: 56px; left: 50%; transform: translateX(-50%); padding: 3px 10px; border-radius: 999px;
