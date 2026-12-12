@@ -19,11 +19,12 @@ import { practiceFrame, type BallGuide, type ContactEvent } from './practiceFram
 import { HOLDOUT_SCENARIOS, type ActorId, PointClosure, PracticePoint, replayPoint, RACKET_V1, RACKET_HELD_V1, RACKET_PREP_B, RACKET_PREP_C, RACKET_CAPABILITY_V1, RACKET_COORDINATION_V1, isPreparation, SCENARIOS, STEP, STYLES, BUILD_PRESETS, type Authority, type Scenario, type ScenarioId, type Style, type Styles } from './simulation';
 import type { Finish, PointResult } from './ball';
 import { baselineTone, courtImpact, FootstepTracker, racketHaptic } from './sportingFeedback';
+import { MatchPlayback, type PlaybackSpeed } from './playbackSpeed';
 import './livePractice.css';
 
 type Locale = 'en' | 'ru';
 type Phase = 'loading' | 'ready' | 'live' | 'paused' | 'ended' | 'error';
-type Cue = 'lob' | 'whiff' | 'fault' | 'floor' | 'rearGlass' | 'recovery' | 'downgrade' | 'smash' | 'recoveryWin' | 'winner';
+type Cue = 'lob' | 'whiff' | 'fault' | 'floor' | 'rearGlass' | 'recovery' | 'downgrade' | 'smash' | 'recoveryWin' | 'winner' | 'takeover';
 type Tier = 'normal' | 'strong' | 'exceptional';
 const copy = {
   en: {
@@ -49,6 +50,8 @@ const copy = {
     lob: 'Lob', whiff: 'Missed swing', floor: 'First bounce', rearGlass: 'Rear glass', recovery: 'Returned off glass',
     downgrade: 'Pressure not possible here: placed shot', smash: 'Smash', recoveryWin: 'Great recovery', winner: 'Winner', moments: 'Moments', momentNames: { restrained: 'Restrained', enhanced: 'Enhanced' },
     guide: 'Ball guide', guideNames: { off: 'Off', landing: 'Landing', path: 'Path' }, longRally: 'shots in the rally',
+    takeover: 'You have control · 1×', speed: (s: number) => `Auto speed ${s}×`, speedNext: (s: number) => `Auto speed ${s}×. Switch to ${s === 3 ? 1 : s + 1}×`,
+    speedLocked: 'Auto speed 1×. Release the controls to speed up', speedHelp: 'Speed 2× and 3× fast-forward Auto play. Touching the court returns to 1× at once.',
     scenarios: {
       reach: ['Reach vs Miss', 'Get to the wide ball before its second bounce.'],
       glass: ['Glass Recovery', 'Read the floor bounce, then meet the ball off the rear glass.'],
@@ -87,6 +90,8 @@ const copy = {
     lob: 'Свеча', whiff: 'Промах', floor: 'Первый отскок', rearGlass: 'Заднее стекло', recovery: 'Возврат от стекла',
     downgrade: 'Сильный удар здесь невозможен: обычный удар', smash: 'Смэш', recoveryWin: 'Отличный возврат', winner: 'Победный удар', moments: 'Эффекты', momentNames: { restrained: 'Сдержанно', enhanced: 'Ярче' },
     guide: 'Подсказка мяча', guideNames: { off: 'Выкл', landing: 'Приземление', path: 'Траектория' }, longRally: 'ударов в розыгрыше',
+    takeover: 'Управление у вас · 1×', speed: (s: number) => `Скорость авто ${s}×`, speedNext: (s: number) => `Скорость авто ${s}×. Переключить на ${s === 3 ? 1 : s + 1}×`,
+    speedLocked: 'Скорость авто 1×. Отпустите управление, чтобы ускорить', speedHelp: 'Скорость 2× и 3× ускоряет автоигру. Касание корта сразу возвращает 1×.',
     scenarios: {
       reach: ['Успеть к мячу', 'Успейте к мячу до второго отскока.'],
       glass: ['Игра от стекла', 'Дождитесь отскока от пола и примите мяч после заднего стекла.'],
@@ -124,6 +129,7 @@ interface Controls {
   startMatch: () => void;
   startSet: () => void;
   togglePause: () => void;
+  cycleSpeed: () => void;
 }
 
 const INITIAL_HUD: PracticeHud = { scenario: 'reach', phase: 'loading', authority: 'auto', near: 0, far: 0, shots: 0 };
@@ -166,6 +172,8 @@ export interface DisposableLiveSet {
   physical?: boolean;
   /** Wave V.A: which physical scale the disposable career records under (default physical-coordination-v1). */
   physicalScale?: ScaleId;
+  /** Wave VI.A: experimental 1x/2x/3x Auto fast-forward (scheduling only, default off). */
+  fastForward?: boolean;
   onAttempt: (checkpoint: RecorderCheckpoint, finished?: LiveMatchRecord) => void;
   onBack: () => void;
   notice: string;
@@ -174,6 +182,8 @@ export interface DisposableLiveSet {
 export function LivePractice({ disposable }: { disposable?: DisposableLiveSet } = {}) {
   const [locale, setLocale] = useState(getLocale);
   const [hud, setHud] = useState(INITIAL_HUD);
+  const fastForward = Boolean(disposable?.fastForward);
+  const [pacing, setPacing] = useState<{ speed: PlaybackSpeed; locked: boolean }>({ speed: 1, locked: false });
   const [recordLimit, setRecordLimit] = useState(false);
   const controls = useRef<Controls | null>(null);
   const surface = useRef<HTMLDivElement>(null);
@@ -283,12 +293,24 @@ export function LivePractice({ disposable }: { disposable?: DisposableLiveSet } 
     let eventIndex = 0;
     let auditTick = -1;
     let lastTime: number | null = null;
-    let accumulator = 0;
+    // Wave VI.A: the existing fixed-step accumulator, owned by a scheduler that only decides how many ticks are due.
+    const playback = new MatchPlayback();
+    let pacingShown = { speed: playback.speed, locked: false };
     let raf = 0;
     let width = 0;
     let height = 0;
     let dpr = 1;
     let lastFrame: { point: PracticePoint; tick: number; locale: Locale; reducedMotion: boolean } | null = null;
+
+    const manualState = () => ({ input: joystick.engaged() || aimer.engaged(), commitment: !point.result && point.manualCommitment });
+    function showPacing() {
+      const manual = manualState();
+      const locked = playback.speed === 1 && (manual.input || manual.commitment);
+      if (pacingShown.speed !== playback.speed || pacingShown.locked !== locked) {
+        pacingShown = { speed: playback.speed, locked };
+        setPacing(pacingShown);
+      }
+    }
 
     function update(change: Partial<PracticeHud>) {
       display = { ...display, ...(change.cue !== undefined && !('cueTier' in change) ? { cueTier: undefined, ...change } : change) };
@@ -320,7 +342,7 @@ export function LivePractice({ disposable }: { disposable?: DisposableLiveSet } 
       if (display.phase !== 'live' && display.phase !== 'ready') return;
       update({ phase: 'paused', authority: 'auto' });
       lastTime = null;
-      accumulator = 0;
+      playback.reset();
     }
 
     controls.current = {
@@ -347,6 +369,12 @@ export function LivePractice({ disposable }: { disposable?: DisposableLiveSet } 
           update({ phase: point.ready ? 'ready' : 'live' });
           lastTime = null;
         } else pause();
+      },
+      cycleSpeed() {
+        if (!fastForward) return;
+        const next = playback.next(manualState());
+        if (next !== null) playback.select(next, manualState());
+        showPacing();
       },
     };
 
@@ -383,7 +411,7 @@ export function LivePractice({ disposable }: { disposable?: DisposableLiveSet } 
           delete audit.dataset.replay;
         }
         lastTime = null;
-        accumulator = 0;
+        playback.reset();
         update({ ...INITIAL_HUD, cue: undefined, result: undefined, matchWinner: undefined, phase: 'ready', scenario, near: same ? display.near : 0, far: same ? display.far : 0,
           ...(spec && liveSet ? { set: setStatus(liveSet) } : {}) });
       }
@@ -392,11 +420,14 @@ export function LivePractice({ disposable }: { disposable?: DisposableLiveSet } 
     function render(now: number) {
       raf = requestAnimationFrame(render);
       if (!pack || !width || !height) return;
+      if (fastForward) showPacing();
       const elapsed = lastTime === null ? 0 : Math.min(0.1, (now - lastTime) / 1000);
       lastTime = now;
       if (display.phase === 'ready' || display.phase === 'live') {
-        accumulator += elapsed * paceRef.current;
-        while (accumulator >= STEP && !point.result) {
+        // Takeover is decided before any input is sampled or any of this frame's ticks advance.
+        if (playback.takeover(manualState())) update({ cue: 'takeover' });
+        let overBudget = false;
+        playback.run(elapsed, paceRef.current, () => !point.result, () => {
           const aimSample = aimer.sample();
           const direction = aimSample && { x: aimSample.x, y: aimSample.z };
           point.step(joystick.sample(),
@@ -406,15 +437,17 @@ export function LivePractice({ disposable }: { disposable?: DisposableLiveSet } 
             const footstep = feet.step(point.athletes[0]!);
             if (footstep) audio.play(undefined, footstep);
           }
-          accumulator -= STEP;
           if (recorder && !recorder.withinBudget(point)) {
             joystick.release();
             aimer.release();
             setRecordLimit(true);
             update({ phase: 'error', authority: 'auto' });
-            return;
+            overBudget = true;
+            return false;
           }
-        }
+          return true;
+        });
+        if (overBudget) return;
         if (display.authority !== point.authority) update({ authority: point.authority });
         if (display.phase === 'ready' && !point.ready) update({ phase: 'live' });
         for (; eventIndex < point.events.length; eventIndex += 1) {
@@ -484,13 +517,14 @@ export function LivePractice({ disposable }: { disposable?: DisposableLiveSet } 
         }
       }
       if (display.phase === 'ended' && closure) {
-        accumulator += elapsed * paceRef.current;
-        while (accumulator >= STEP && !closure.done) { closure.step(); accumulator -= STEP; }
+        const settling = closure;
+        playback.run(elapsed, paceRef.current, () => !settling.done, () => { settling.step(); return true; });
         if (closure.done && !closureDoneAt) closureDoneAt = now;
-        if (closure.done && modeRef.current === 'match' && !display.matchWinner && now - closureDoneAt > NEXT_POINT_DELAY_MS) {
+        const nextPointDelay = playback.delay(NEXT_POINT_DELAY_MS);
+        if (closure.done && modeRef.current === 'match' && !display.matchWinner && now - closureDoneAt > nextPointDelay) {
           begin('reach', { match: true, keepScore: true });
         }
-        if (closure.done && modeRef.current === 'set' && liveSet && !liveSet.winner && now - closureDoneAt > NEXT_POINT_DELAY_MS) {
+        if (closure.done && modeRef.current === 'set' && liveSet && !liveSet.winner && now - closureDoneAt > nextPointDelay) {
           begin('reach', { match: false, keepScore: true, set: true });
         }
       }
@@ -568,7 +602,7 @@ export function LivePractice({ disposable }: { disposable?: DisposableLiveSet } 
   const live = hud.phase === 'live' || hud.phase === 'ready';
   const restart = (scenario: Scenario) => { setMenuOpen(false); controls.current?.start(scenario); };
   return (
-    <main className="live-practice" lang={locale} data-phase={hud.phase} data-menu={menuOpen} data-exhibition={careerEntry && !disposable || undefined} data-wave3={physicalCandidate ? racketVersion : undefined}>
+    <main className="live-practice" lang={locale} data-phase={hud.phase} data-speed={fastForward ? pacing.speed : undefined} data-menu={menuOpen} data-exhibition={careerEntry && !disposable || undefined} data-wave3={physicalCandidate ? racketVersion : undefined}>
       <div className="live-practice-court" data-testid="live-practice-court" ref={surface} aria-label={t.arena}>
         <canvas ref={canvas} aria-hidden="true" />
         <div className="live-practice-stick" ref={stick} hidden aria-hidden="true" />
@@ -587,6 +621,10 @@ export function LivePractice({ disposable }: { disposable?: DisposableLiveSet } 
             </div>
           </div>
           <div className="live-practice-tools">
+            {fastForward && <button type="button" className="live-practice-speed" data-testid="match-speed" data-speed={pacing.speed}
+              disabled={!available || pacing.locked} aria-describedby="live-practice-speed-help"
+              aria-label={pacing.locked ? t.speedLocked : t.speedNext(pacing.speed)}
+              onClick={() => controls.current?.cycleSpeed()}>{pacing.speed}×</button>}
             <button type="button" disabled={!available || hud.phase === 'ended'} aria-label={hud.phase === 'paused' ? t.resume : t.pause}
               onClick={() => controls.current?.togglePause()}>
               {hud.phase === 'paused' ? <Play size={17} aria-hidden="true" /> : <Pause size={17} aria-hidden="true" />}
@@ -616,6 +654,7 @@ export function LivePractice({ disposable }: { disposable?: DisposableLiveSet } 
           {hud.matchWinner && <strong>{hud.matchWinner === 'near' ? t.matchWon(hud.near, hud.far) : t.matchLost(hud.near, hud.far)}</strong>}
           {!disposable && (mode === 'scenario' || hud.matchWinner || hud.set?.winner) && <button type="button" onClick={() => mode === 'set' ? controls.current?.startSet() : mode === 'match' ? controls.current?.startMatch() : controls.current?.start(hud.scenario)}><RotateCcw size={16} aria-hidden="true" />{mode === 'set' ? t.newSet : mode === 'match' ? t.newMatch : t.playAgain}</button>}
         </div>}
+        {fastForward && <span id="live-practice-speed-help" hidden>{t.speedHelp}</span>}
         {disposable?.notice && <p role="status" className="live-practice-help">{disposable.notice}</p>}
         {hud.phase === 'error' && <p className="live-practice-help">{recordLimit
           ? (disposable ? translated('This rally exceeded the live recording limit. Return to resume or choose the canonical result.', 'Розыгрыш превысил лимит записи. Вернитесь, чтобы продолжить или выбрать обычный результат.') : translated('This set exceeded the recording limit. Restart the set.', 'Сет превысил лимит записи. Начните сет заново.'))

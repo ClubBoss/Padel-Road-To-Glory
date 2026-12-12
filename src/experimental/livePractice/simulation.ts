@@ -464,6 +464,16 @@ export class PracticePoint {
 
   get ready() { return this.tick < READY_TICKS; }
 
+  /**
+   * Wave VI.A scheduling guard, read-only: the player still owns movement, holds the racket, has an explicit swing
+   * in flight or a buffered aim that has not been used. Fast-forward is refused while this is true.
+   */
+  get manualCommitment(): boolean {
+    const stroke = this.athletes[0]?.stroke;
+    return this.authority === 'manual' || this.racketHeld || Boolean(stroke?.explicit && this.tick < stroke.end)
+      || Boolean(this.aimIntent && this.tick <= this.aimUntil);
+  }
+
   step(manual: Direction | null, aimInput: Aim | null = null, racket?: RacketInput): void {
     if (this.result) return;
     this.tick += 1;

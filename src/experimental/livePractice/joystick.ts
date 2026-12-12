@@ -72,6 +72,11 @@ export class CourtJoystick {
       ...(swing === undefined ? {} : { swing: swing && { x: swing.x, y: swing.z } }) };
   }
 
+  /** Wave VI.A: a pressed pointer, a drag not yet sampled or a committed gesture not yet sampled. Read-only. */
+  engaged(): boolean {
+    return this.pointer !== null || this.intent !== null || this.pendingSwing !== undefined;
+  }
+
   sample(): Direction | null {
     const intent = this.releasePending ? null : this.intent;
     this.releasePending = false;
