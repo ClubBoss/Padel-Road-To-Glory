@@ -47,8 +47,15 @@ interface ActorRenderMetrics {
 
 /** Racket face offset from the ball along the striking direction, metres. */
 const RACKET_FACE_DEPTH_M = 0.06;
+/** Longest foot speed the drawn reach step may use, metres per second. */
+const REACH_FOOT_SPEED_MPS = 6;
+const REACH_LEAN_SPEED_RPS = 6;
+/** Frames further apart than this are independent renders, not one continuous motion. */
+const REACH_CONTINUITY_SEC = 0.25;
 /** Smallest depth-key separation used to place one item just in front of another. */
 const DEPTH_EPSILON = 1e-4;
+/** A see-through ball is only drawn within the racket head: this share of the racket height from the sweet spot. */
+const GHOST_FACE_RADIUS_RATIO = 0.2;
 
 interface AthleteLayout {
   readonly actor: PresentationActorState;
@@ -464,6 +471,7 @@ export class PadelMatchRenderer {
     let reachTarget: { screen: ProjectedPoint; bound: number; weight: number } | null = null;
     const live = frame.source === 'native-live-match' || frame.source === 'live-practice';
     const strike = actor.strike;
+    let wantStep = { x: 0, z: 0, lean: 0 };
 
     if (
       live && isStroke && strike && actor.position.mode === 'world-3d' &&
@@ -501,19 +509,28 @@ export class PadelMatchRenderer {
           overhead,
           bounds,
         });
-        leanRad = baseLean + solved.leanDelta * weights.body;
-        racketRotation += solved.leanDelta * weights.body;
-        const stepX = solved.stepX * weights.body;
-        const stepZ = solved.stepZ * weights.body;
-        foot = projectCourtToStage(pos.x + stepX, pos.jumpY, pos.z + stepZ, stage, framing);
-        ground = projectCourtToStage(pos.x + stepX, 0, pos.z + stepZ, stage, framing);
-        floorZ = pos.z + stepZ;
+        wantStep = { x: solved.stepX * weights.body, z: solved.stepZ * weights.body, lean: solved.leanDelta * weights.body };
         reachTarget = { screen: targetScreen, bound: bounds.wristRad, weight: weights.racket };
         // The racket face meets the ball from the striker's side of it: the near
         // team strikes from the camera side, the far team from the far side.
         const faceZ = strike.z + (actor.team === 'near' ? 1 : -1) * RACKET_FACE_DEPTH_M;
         racketWorldZ = floorZ + (faceZ - floorZ) * weights.racket;
         reachWeight = weights.racket;
+      }
+    }
+
+    // The drawn feet follow the solved step at a bounded foot speed, so a pose change,
+    // a missed contact or a basin switch in the solver can never teleport them.
+    if (live && actor.position.mode === 'world-3d') {
+      const pos = actor.position;
+      const sm = this.smoothReachStep(actor.id, wantStep, options.elapsedSec);
+      if (sm.x !== 0 || sm.z !== 0 || sm.lean !== 0) {
+        leanRad = baseLean + sm.lean;
+        racketRotation += sm.lean;
+        foot = projectCourtToStage(pos.x + sm.x, pos.jumpY, pos.z + sm.z, stage, framing);
+        ground = projectCourtToStage(pos.x + sm.x, 0, pos.z + sm.z, stage, framing);
+        floorZ = pos.z + sm.z;
+        if (reachWeight === 0) racketWorldZ = floorZ;
       }
     }
 
@@ -623,6 +640,39 @@ export class PadelMatchRenderer {
     };
   }
 
+  private readonly reachStep = new Map<string, { x: number; z: number; lean: number; t: number }>();
+
+  /**
+   * Rate-limits the drawn reach step. A first frame, a time gap or a rewind snaps to the
+   * target, so single-frame renders (contact proofs, screenshots) are unchanged.
+   */
+  private smoothReachStep(
+    id: string,
+    want: { x: number; z: number; lean: number },
+    now: number,
+  ): { x: number; z: number; lean: number } {
+    const prev = this.reachStep.get(id);
+    const dt = prev ? now - prev.t : Infinity;
+    let cur = want;
+    if (prev && dt >= 0 && dt <= REACH_CONTINUITY_SEC) {
+      const maxM = REACH_FOOT_SPEED_MPS * dt;
+      const maxL = REACH_LEAN_SPEED_RPS * dt;
+      const dx = want.x - prev.x;
+      const dz = want.z - prev.z;
+      const d = Math.hypot(dx, dz);
+      const k = d > maxM ? maxM / d : 1;
+      cur = {
+        x: prev.x + dx * k,
+        z: prev.z + dz * k,
+        lean: prev.lean + Math.max(-maxL, Math.min(maxL, want.lean - prev.lean)),
+      };
+    } else if (prev && dt >= 0 && dt < 1e-9) {
+      cur = prev;
+    }
+    this.reachStep.set(id, { ...cur, t: now });
+    return cur;
+  }
+
   /** Camera-relative depth key for a floor position: larger is closer to the camera. */
   private floorDepthKey(
     actor: PresentationActorState,
@@ -679,7 +729,6 @@ export class PadelMatchRenderer {
     let ghostOver: AthleteLayout | null = null;
     if (frame.ball.visible) {
       let ballKey = this.ballDepthKey(frame, stage, framing);
-      const ballRadius = Math.max(2.6, Math.min(5.0, stage.width * 0.0102 * ballScreen.scale));
       for (const l of layouts) {
         if (l.reachWeight <= 0) continue;
         const nearFace =
@@ -689,8 +738,8 @@ export class PadelMatchRenderer {
         const behindFace = ballKey < l.racketDepth;
         if (behindFace && ballKey >= l.depth) ballKey = l.depth - DEPTH_EPSILON;
         if (!behindFace && ballKey <= l.depth) ballKey = l.depth + DEPTH_EPSILON;
-        if (behindFace && Math.hypot(ballScreen.x - l.sweetSpotX, ballScreen.y - l.sweetSpotY) <
-          l.racketHeightPx * 0.32 + ballRadius) {
+        if (behindFace && !l.racketFirst && Math.hypot(ballScreen.x - l.sweetSpotX, ballScreen.y - l.sweetSpotY) <
+          l.racketHeightPx * GHOST_FACE_RADIUS_RATIO) {
           ghostOver = l;
         }
       }
@@ -711,8 +760,7 @@ export class PadelMatchRenderer {
         key: l.depth,
         order: 0,
         draw: () => {
-          this.drawAthleteLayout(ctx, l, options);
-          if (ghostOver === l) this.renderBallThroughFace(ctx, frame, ballScreen, stage);
+          this.drawAthleteLayout(ctx, l, options, ghostOver === l ? () => this.renderBallThroughFace(ctx, frame, ballScreen, stage) : undefined);
         },
       });
     }
@@ -746,6 +794,7 @@ export class PadelMatchRenderer {
     ctx: CanvasRenderingContext2D,
     l: AthleteLayout,
     options: RendererOptions,
+    afterRacket?: () => void,
   ): void {
     const { actor, foot, sprite } = l;
     const drawRacket = () => {
@@ -815,6 +864,8 @@ export class PadelMatchRenderer {
     } else {
       drawBody();
       drawRacket();
+      // A ball seen through the strings belongs on the racket face, never on the body.
+      afterRacket?.();
       drawGripFingers();
     }
   }
