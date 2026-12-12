@@ -23,9 +23,9 @@ See `live-practice-career-mapping.md` (corrected). `sportingSetupFromCareer` bui
 Chemistry becomes partner reaction. Talent eligibility is recorded, but the kernel has no talent effect.
 
 ## E. Art adoption
-Eight of the ten rear-grip socket mismatches from the art lab's audit were applied in `spriteAtlas.ts`. Two (`fhFollowWrap`, `bhImpactLeft`) were left alone: both audited to the identical
-point (0.888, 0.14), 26 to 29% away from the registered left-hand value, which looks like a detection failure. Not visually verified at 1x (the figure is about 40 px tall); the numbers come from the art audit.
-Existing PointClosure, cue tiers and reduced motion are kept; no PR80 modules imported.
+The art lab's grip-socket table (narrative says 6 of 13 mismatches, table lists 10) was first applied for 8 cells and then **reverted**:
+adoption is on hold until the art thread's reconciled table is confirmed and runtime anchors are verified (two entries, `fhFollowWrap` and `bhImpactLeft`, audited to the identical point (0.888, 0.14), which looks like a detection failure).
+`spriteAtlas.ts` is back to its registered values. Existing PointClosure, cue tiers and reduced motion are kept; no PR80 modules imported.
 
 ## F. Evidence (`docs/game-feel/`)
 `set-benchmark-discovery.txt` (seeds 1-100, plus style and build cells) and `set-benchmark-holdout.txt` (seeds 5001-5100):
@@ -43,4 +43,4 @@ Existing PointClosure, cue tiers and reduced motion are kept; no PR80 modules im
 3. Net clearance is guaranteed, so pace never nets a ball and 53% of decided points end with a wall-first hit.
 4. Rally length and Agility expression; Auto rarely takes the net.
 5. Control `high` outlier is a fixed-geometry cliff (validation thread: with 1 m start jitter all builds sit at 45-47%); serve-started sets vary the first contact, and set results show no outlier.
-6. Real-device touch, audio, haptics unverified; two grip sockets unresolved.
+6. Real-device touch, audio, haptics unverified; grip sockets pending the reconciled table.
