@@ -158,11 +158,11 @@ try {
       await page.waitForFunction(() => !document.querySelector('[data-testid=match-speed]')?.disabled, null, { timeout: 10_000 });
       await setSpeed(page, 3);
       await waitLive(page);
-      const before = await readCareer(page);
-      const attemptsBefore = before?.interrupted?.checkpoint.attempts.length ?? 0;
+      let attemptsBefore = 0;
       // 3. A racket-zone touch cancelled by the platform at 3x: back to 1x, no swing committed.
       for (let attempt = 0; attempt < 6; attempt++) {
         await waitLive(page);
+        attemptsBefore = (await readCareer(page))?.interrupted?.checkpoint.attempts.length ?? 0;
         const phase = await page.locator('main').getAttribute('data-phase');
         const hit = await page.evaluate(() => { const b = document.querySelector('[data-testid=live-practice-court]').getBoundingClientRect();
           const el = document.elementFromPoint(b.left + b.width * 0.8, b.top + b.height * 0.72); return el ? el.tagName + '.' + el.className : null; });
