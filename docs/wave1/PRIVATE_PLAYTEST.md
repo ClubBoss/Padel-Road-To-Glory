@@ -167,7 +167,7 @@ Baseline for this list: branch `experiment/unified-premium-playable` after Wave 
 ### 3.1 Sporting visuals
 - Fixed in Wave I: the backhand foot jump (largest per-frame foot jump 13 px to 4 px), the unmasked ghost ball (it now shows only through the racket face, never over the body), and most ball-in-front-of-body errors near contact (152 to 28 of about 1,600 frames in the headless probe).
 - Fixed in Wave I for your player and partner (near side): low forehands and lobs use the athlete's own low racket pose, so contact is about 5 px from the ball instead of 15–19 px.
-- Still open: the far rivals have no low-racket art, so their low forehands and lobs are still drawn 20–30 px above the ball.
+- Still open: Mia, Leo and Sam have no low-racket art, so their low forehands and lobs are still drawn 20–30 px above the ball.
 - Rear backhands are approximate (they reuse the rear glass-watch frame).
 - The authored smash sequence covers the starter teal/navy kit; other kits use runtime palettes and older compatible poses. Court art uses representative equipment and portraits where coverage is incomplete.
 
