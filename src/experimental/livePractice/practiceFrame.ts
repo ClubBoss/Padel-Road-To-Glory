@@ -79,7 +79,17 @@ export function practiceFrame(point: PracticePoint, pointIndex: number, pack: Pa
   loco: ReadonlyMap<string, Locomotion>, trail: ReadonlyArray<{ x: number; y: number; z: number }> = [], guide: BallGuide = 'landing', exhibition?: { names: Record<keyof typeof NAMES.en, string>; equipment: EquipmentLoadout },
   visualMode?: MatchRenderFrame['visualMode']): MatchRenderFrame {
   const enhanced = Boolean(visualMode);
+  const premium = visualMode === 'premium-v1';
   const aim = point.aimPreview();
+  const alex = point.athletes[0];
+  const alexMadeExplicitContact = Boolean(alex?.stroke?.explicit && alex.stroke.madeContact);
+  const aimPreview = premium && aim && alex && !point.ready && !point.result && !alexMadeExplicitContact ? {
+    origin: { x: alex.x, y: 1.05, z: alex.z },
+    target: { x: aim.x, z: aim.z },
+    gesture: aim.gesture,
+    color: aim.gesture === 'pressure' ? '#ff9a5a' : aim.gesture === 'finesse' ? '#7dd3fc' : '#ffe08a',
+    apexY: aim.gesture === 'finesse' ? 3.4 : aim.gesture === 'pressure' ? 1.35 : 2.0,
+  } : undefined;
   // Trail warms only while a genuinely fast shot (real simulated ball speed) is in flight,
   // and cools slightly on high lobs when enhanced visual feedback is opted in.
   const lastStroke = [...point.events].reverse().find(ev => ev.kind === 'stroke');
@@ -134,6 +144,7 @@ export function practiceFrame(point: PracticePoint, pointIndex: number, pack: Pa
     shot: strike && serve?.tick === strike.tick ? 'serve' : strike?.action ?? '',
     activeActorId: strike?.actor ?? null,
     ...(enhanced ? { authority: point.authority, visualMode } : {}),
+    ...(aimPreview ? { aimPreview } : {}),
     isHoldingPoint: Boolean(point.result),
     ...(impactBurst ? { impactBurst } : {}),
     ...(strike ? { contact: {
@@ -198,7 +209,7 @@ export function practiceFrame(point: PracticePoint, pointIndex: number, pack: Pa
     floorBounces: enhanced ? [
       ...contacts.filter(ev => ev.surface === 'floor' && point.tick - ev.tick < 24)
         .map(ev => ({ x: ev.x, z: ev.z, progress: (point.tick - ev.tick) / 24, color: '#ffefac', kind: 'bounce' as const })),
-      ...(aim ? [{ x: aim.x, z: aim.z, progress: 0.42, color: aim.gesture === 'pressure' ? '#ff9a5a' : aim.gesture === 'finesse' ? '#9ac8ff' : '#ffe08a', kind: 'aim' as const }] : []),
+      ...(aim && !aimPreview ? [{ x: aim.x, z: aim.z, progress: 0.42, color: aim.gesture === 'pressure' ? '#ff9a5a' : aim.gesture === 'finesse' ? '#9ac8ff' : '#ffe08a', kind: 'aim' as const }] : []),
       ...(landing ? [{ x: landing.x, z: landing.z, progress: 0.25 + 0.35 * (1 - Math.min(1, landing.ticks / 90)), color: '#a1ead6', kind: 'landing' as const }] : []),
     ] : [
       ...contacts.filter(ev => ev.surface === 'floor' && point.tick - ev.tick < 24)

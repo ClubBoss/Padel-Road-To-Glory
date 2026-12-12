@@ -620,8 +620,11 @@ export function LivePractice({ disposable }: { disposable?: DisposableLiveSet } 
   const available = hud.phase !== 'loading' && hud.phase !== 'error';
   const live = hud.phase === 'live' || hud.phase === 'ready';
   const restart = (scenario: Scenario) => { setMenuOpen(false); controls.current?.start(scenario); };
+  const equipmentTag = visualMode === 'premium-v1' && exhibition?.equipment
+    ? `${exhibition.equipment.racket}:${exhibition.equipment.jersey}:${exhibition.equipment.overgrip}:${exhibition.equipment.wristband}`
+    : undefined;
   return (
-    <main className="live-practice" lang={locale} data-phase={hud.phase} data-speed={fastForward ? pacing.speed : undefined} data-visual={visualMode} data-menu={menuOpen} data-exhibition={careerEntry && !disposable || undefined} data-wave3={physicalCandidate ? racketVersion : undefined}>
+    <main className="live-practice" lang={locale} data-phase={hud.phase} data-speed={fastForward ? pacing.speed : undefined} data-visual={visualMode} data-equipment={equipmentTag} data-menu={menuOpen} data-exhibition={careerEntry && !disposable || undefined} data-wave3={physicalCandidate ? racketVersion : undefined}>
       <div className="live-practice-court" data-testid="live-practice-court" ref={surface} aria-label={t.arena}>
         <canvas ref={canvas} aria-hidden="true" />
         <div className="live-practice-stick" ref={stick} hidden aria-hidden="true" />

@@ -155,6 +155,8 @@ export class PadelMatchRenderer {
   public lastContactTelemetry: RenderedContactTelemetry | null = null;
   private readonly actorMetricsMap = new Map<string, ActorRenderMetrics>();
   private readonly reachMemory = new Map<string, ReachMemory>();
+  /** Presentation-only racket angle smoothing between strokes under premium-v1. */
+  private readonly racketAngleMemory = new Map<string, { readonly pointIndex: number; readonly elapsedSec: number; readonly angle: number }>();
   /** Low-contact choice per athlete, decided once per stroke so the pose never flickers. */
   private readonly lowContactMemory = new Map<string, { readonly key: string; readonly low: boolean }>();
   private readonly lowContactSequences = new WeakMap<ActionSequence, ActionSequence | null>();
@@ -225,6 +227,9 @@ export class PadelMatchRenderer {
 
     // LAYER 2: Ground FX — Turf bounce ripples, ground shadows, Alex own-athlete turf marker
     this.renderGroundLayer(ctx, frame, stage, framing, options, layouts);
+    if (frame.aimPreview) {
+      this.renderAimPreview(ctx, frame.aimPreview, stage, framing, options);
+    }
 
     // Far-side rear glass impact reflection (and side-wall glass when enhanced visual feedback is active)
     this.renderGlassPlaneHighlight(ctx, frame, stage, framing, 'rear_far');
@@ -698,7 +703,10 @@ export class PadelMatchRenderer {
         const cosB = Math.cos(baseLean);
         const sinB = Math.sin(baseLean);
         const overhead = actor.action === 'smash' || actor.action === 'bandeja';
-        const bounds = authoredSmash ? { ...DEFAULT_REACH_BOUNDS, wristRad: 1.22 } : DEFAULT_REACH_BOUNDS;
+        const baseBounds = frame.visualMode === 'premium-v1'
+          ? { ...DEFAULT_REACH_BOUNDS, leanRad: 0.1 }
+          : DEFAULT_REACH_BOUNDS;
+        const bounds = authoredSmash ? { ...baseBounds, wristRad: 1.22 } : baseBounds;
         // Temporal continuity: one stroke keeps one solution family and the drawn feet
         // slide at a bounded rate, so the step never jumps between frames.
         const memoryKey = `${frame.pointIndex}:${actor.action}`;
@@ -723,9 +731,10 @@ export class PadelMatchRenderer {
         let leanDelta = solved.leanDelta * weights.body;
         if (!fresh) {
           const ticks = Math.max(1, dtSec * 60);
+          const leanSlide = frame.visualMode === 'premium-v1' ? 0.025 : MAX_LEAN_SLIDE_RAD_PER_TICK;
           stepX = towards(memory.drawnX, stepX, MAX_STEP_SLIDE_M_PER_TICK * ticks);
           stepZ = towards(memory.drawnZ, stepZ, MAX_STEP_SLIDE_M_PER_TICK * ticks);
-          leanDelta = towards(memory.drawnLean, leanDelta, MAX_LEAN_SLIDE_RAD_PER_TICK * ticks);
+          leanDelta = towards(memory.drawnLean, leanDelta, leanSlide * ticks);
         }
         this.reachMemory.set(actor.id, {
           key: memoryKey, elapsedSec: options.elapsedSec,
@@ -754,9 +763,10 @@ export class PadelMatchRenderer {
       if (memory && pending && actor.position.mode === 'world-3d' && dtSec >= 0 && dtSec <= REACH_MEMORY_GAP_SEC) {
         const pos = actor.position;
         const ticks = Math.max(1, dtSec * 60);
+        const leanSlide = frame.visualMode === 'premium-v1' ? 0.025 : MAX_LEAN_SLIDE_RAD_PER_TICK;
         const stepX = towards(memory.drawnX, 0, MAX_STEP_SLIDE_M_PER_TICK * ticks);
         const stepZ = towards(memory.drawnZ, 0, MAX_STEP_SLIDE_M_PER_TICK * ticks);
-        const leanDelta = towards(memory.drawnLean, 0, MAX_LEAN_SLIDE_RAD_PER_TICK * ticks);
+        const leanDelta = towards(memory.drawnLean, 0, leanSlide * ticks);
         this.reachMemory.set(actor.id, { ...memory, elapsedSec: options.elapsedSec, drawnX: stepX, drawnZ: stepZ, drawnLean: leanDelta });
         leanRad = baseLean + leanDelta;
         racketRotation += leanDelta;
@@ -829,6 +839,19 @@ export class PadelMatchRenderer {
           racketRotation += clampedAdjust * blend;
         }
       }
+    }
+
+    if (frame.visualMode === 'premium-v1' && live && !options.reducedMotion) {
+      const prev = this.racketAngleMemory.get(actor.id);
+      const dtSec = prev ? options.elapsedSec - prev.elapsedSec : Number.NaN;
+      const continuous = prev && prev.pointIndex === frame.pointIndex && dtSec >= 0 && dtSec <= REACH_MEMORY_GAP_SEC;
+      if (continuous && reachWeight < 0.25) {
+        const ticks = Math.max(1, dtSec * 60);
+        const delta = normalizeAngleDelta(racketRotation - prev.angle);
+        const maxStep = 0.28 * ticks;
+        racketRotation = prev.angle + Math.max(-maxStep, Math.min(maxStep, delta));
+      }
+      this.racketAngleMemory.set(actor.id, { pointIndex: frame.pointIndex, elapsedSec: options.elapsedSec, angle: racketRotation });
     }
 
     const cosR = Math.cos(racketRotation);
@@ -1098,6 +1121,90 @@ export class PadelMatchRenderer {
       drawRacket();
       drawGripFingers();
     }
+  }
+
+  private renderAimPreview(
+    ctx: CanvasRenderingContext2D,
+    aim: NonNullable<MatchRenderFrame['aimPreview']>,
+    stage: StageRect,
+    framing: CourtFramingMode,
+    options: RendererOptions,
+  ): void {
+    const dest = projectCourtToStage(aim.target.x, 0, aim.target.z, stage, framing);
+    ctx.save();
+
+    // 1. Intended landing target zone: outer soft dispersion halo (honest uncertainty, never a guaranteed laser dot)
+    //    + crisp inner crosshair ellipse. Readable in both normal and reduced-motion modes.
+    const outerRx = 18 * dest.scale;
+    const outerRy = outerRx * 0.38;
+    ctx.fillStyle = aim.color;
+    ctx.globalAlpha = 0.14;
+    ctx.beginPath();
+    ctx.ellipse(dest.x, dest.y, outerRx, outerRy, 0, 0, Math.PI * 2);
+    ctx.fill();
+
+    ctx.strokeStyle = aim.color;
+    ctx.globalAlpha = 0.48;
+    ctx.lineWidth = Math.max(1, 1.2 * dest.scale);
+    ctx.setLineDash([Math.max(2, 3 * dest.scale), Math.max(2, 2.5 * dest.scale)]);
+    ctx.beginPath();
+    ctx.ellipse(dest.x, dest.y, outerRx, outerRy, 0, 0, Math.PI * 2);
+    ctx.stroke();
+    ctx.setLineDash([]);
+
+    const innerRx = 8.5 * dest.scale;
+    const innerRy = innerRx * 0.38;
+    ctx.globalAlpha = 0.9;
+    ctx.lineWidth = Math.max(1.2, 1.75 * dest.scale);
+    ctx.beginPath();
+    ctx.ellipse(dest.x, dest.y, innerRx, innerRy, 0, 0, Math.PI * 2);
+    ctx.stroke();
+
+    // Crisp center pip + 4 subtle reticle ticks
+    ctx.fillStyle = '#ffffff';
+    ctx.globalAlpha = 0.92;
+    ctx.beginPath();
+    ctx.ellipse(dest.x, dest.y, Math.max(1.5, 2.1 * dest.scale), Math.max(0.7, 1.0 * dest.scale), 0, 0, Math.PI * 2);
+    ctx.fill();
+
+    ctx.strokeStyle = aim.color;
+    ctx.globalAlpha = 0.85;
+    ctx.lineWidth = Math.max(1, 1.3 * dest.scale);
+    const tickIn = 1.15;
+    const tickOut = 1.55;
+    for (const [cx, cy] of [[1, 0], [-1, 0], [0, 1], [0, -1]] as const) {
+      ctx.beginPath();
+      ctx.moveTo(dest.x + cx * innerRx * tickIn, dest.y + cy * innerRy * tickIn);
+      ctx.lineTo(dest.x + cx * innerRx * tickOut, dest.y + cy * innerRy * tickOut);
+      ctx.stroke();
+    }
+
+    // 2. Dotted parabolic trajectory preview from Alex to the intended landing target.
+    //    Spaced dots remain visually unmistakable from the solid tapered actual ball trail.
+    const steps = 10;
+    const phaseShift = options.reducedMotion ? 0 : (options.elapsedSec * 1.4) % 1;
+    for (let i = 1; i < steps; i++) {
+      const t = Math.min(0.96, (i + phaseShift * 0.6) / steps);
+      const wx = aim.origin.x + (aim.target.x - aim.origin.x) * t;
+      const wz = aim.origin.z + (aim.target.z - aim.origin.z) * t;
+      // Parabolic arc starting at strike height, peaking at apexY near mid-flight, landing at y=0.
+      const baseLine = aim.origin.y * (1 - t);
+      const hump = 4 * t * (1 - t) * Math.max(0.4, aim.apexY - aim.origin.y * 0.5);
+      const wy = Math.max(0, baseLine + hump);
+      const p = projectCourtToStage(wx, wy, wz, stage, framing);
+      const dotR = Math.max(1.3, (2.3 - t * 0.6) * p.scale);
+      ctx.fillStyle = '#0c1622';
+      ctx.globalAlpha = 0.35 * (1 - t * 0.25);
+      ctx.beginPath();
+      ctx.arc(p.x, p.y, dotR + 0.8, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.fillStyle = aim.color;
+      ctx.globalAlpha = 0.86 * (1 - t * 0.22);
+      ctx.beginPath();
+      ctx.arc(p.x, p.y, dotR, 0, Math.PI * 2);
+      ctx.fill();
+    }
+    ctx.restore();
   }
 
   private renderPremiumCourtAtmosphere(
