@@ -89,8 +89,9 @@ export const RACKET_HELD_V1 = 'racket-held-v1' as const;
 export const RACKET_PREP_B = 'racket-prep-b-v1' as const;
 export const RACKET_PREP_C = 'racket-prep-c-v1' as const;
 export const RACKET_CAPABILITY_V1 = 'racket-capability-v1' as const;
-export type RacketVersion = typeof RACKET_V1 | typeof RACKET_HELD_V1 | typeof RACKET_PREP_B | typeof RACKET_PREP_C | typeof RACKET_CAPABILITY_V1;
-export const isCapability = (v?: RacketVersion) => v === RACKET_CAPABILITY_V1;
+export const RACKET_DOUBLES_V1 = 'racket-doubles-v1' as const;
+export type RacketVersion = typeof RACKET_V1 | typeof RACKET_HELD_V1 | typeof RACKET_PREP_B | typeof RACKET_PREP_C | typeof RACKET_CAPABILITY_V1 | typeof RACKET_DOUBLES_V1;
+export const isCapability = (v?: RacketVersion) => v === RACKET_CAPABILITY_V1 || v === RACKET_DOUBLES_V1;
 export const isPreparation = (v?: RacketVersion) => v === RACKET_PREP_B || v === RACKET_PREP_C || isCapability(v);
 export const PREP_TICKS = 24;
 const AIM_HYSTERESIS = 46 / 256;
@@ -340,6 +341,41 @@ function findIntercept(ball: Ball, pair: Athlete[], serveLive = false): Intercep
   return beforeGlass ?? nearest;
 }
 
+/**
+ * Deep-glass recovery: the distance-only plan can promise a receiver a
+ * contact it cannot physically reach (especially while manually moving
+ * away), sending the backup player deeper into coverage. Use the actual
+ * movement integrator and individual availability for the same ball probe.
+ * A single chaser is selected; the other athlete still covers.
+ */
+function glassIntercept(ball: Ball, pair: Athlete[], tick: number, manual: Direction | null,
+  previous: Intercept | undefined, serveLive: boolean): Intercept | undefined {
+  const probe = { ...ball };
+  let fallback: { plan: Intercept; deficit: number } | undefined;
+  for (let ticks = 3; ticks <= 144; ticks += 3) {
+    if (advanceBall(probe, STEP * 3)) break;
+    if (!probe.offGlass || !playable(probe, pair[0].team, serveLive) || ticks < WINDUP) continue;
+    const target = stance(pair[0].team, probe);
+    const options = pair.map(actor => {
+      const a = { ...actor };
+      if (actor.stroke && actor.stroke.end > tick + ticks - WINDUP) return { actor, deficit: Infinity };
+      for (let j = 1; j <= ticks; j++) {
+        if (a.stroke && tick + j >= a.stroke.end) a.stroke = null;
+        // No optimistic full sprint with an existing deep preparation.
+        if (j === ticks - WINDUP + 1) a.stroke = { action: 'forehand', start: tick + j, impact: tick + ticks, end: tick + ticks + FOLLOW_THROUGH, madeContact: false };
+        moveAthlete(a, actor.id === 'alex' && manual && j <= 4 ? manual : arrive(a, target), probe);
+      }
+      return { actor, deficit: distance(a, probe) - reachOf(a) };
+    }).sort((a,b) => a.deficit - b.deficit);
+    const best = options[0]!;
+    if (!Number.isFinite(best.deficit)) continue;
+    const incumbent = options.find(a => a.actor === previous?.chaser && a.deficit <= 0);
+    if (best.deficit <= 0) return { ball: { ...probe }, chaser: (incumbent ?? best).actor };
+    if (!fallback || best.deficit < fallback.deficit) fallback = { plan: { ball: { ...probe }, chaser: best.actor }, deficit: best.deficit };
+  }
+  return fallback?.plan;
+}
+
 function coverageTarget(cover: Athlete, partner: Athlete, chase: Direction, width: number): Direction {
   const openSide = chase.x < -0.7 ? 1 : chase.x > 0.7 ? -1 : cover.lane;
   // The covering player responds to both the intercept and their partner's actual displacement.
@@ -483,7 +519,12 @@ export class PracticePoint {
     const age = this.tick - this.lastHit;
     const tauOf = (a: Athlete) => KERNEL.reaction ? REACTION_TICKS - Math.round(2 * axis(a.build.agility)) - syncTicks(a) : 12;
     const reacting = age < Math.min(...pair.map(tauOf));
-    if ((KERNEL.anticipation || !reacting) && (!this.plan || this.tick % 4 === 0)) this.plan = findIntercept(this.perceived(pair, quickest), pair, this.serveUnsettled());
+    if ((KERNEL.anticipation || !reacting) && (!this.plan || this.tick % 4 === 0)) {
+      const perceived = this.perceived(pair, quickest);
+      const legacy = findIntercept(perceived, pair, this.serveUnsettled());
+      this.plan = this.racketVersion === RACKET_DOUBLES_V1 && legacy?.ball.offGlass
+        ? glassIntercept(perceived, pair, this.tick, input, this.plan, this.serveUnsettled()) ?? legacy : legacy;
+    }
     const plan = this.plan;
     const chaser = plan?.chaser ?? pair[0];
     const cover = pair.find(a => a !== chaser)!;
