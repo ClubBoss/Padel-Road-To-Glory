@@ -1,0 +1,7 @@
+# Replay end-tick drift: records minted under bun/JSC (live-kernel-2, PR79 70d505c), replayed elsewhere. 804 points each.
+{"engine":"bun (JavaScriptCore)","noise":0,"points":804,"pointsWithEndTickDifference":0,"maxEndTickDifference":0,"unfinishedWithin1200Extra":0}
+{"engine":"node 22.23.5 (V8)","noise":0,"points":804,"pointsWithEndTickDifference":0,"maxEndTickDifference":0,"unfinishedWithin1200Extra":0}
+{"engine":"node 22.23.5 (V8)","noise":1e-10,"points":804,"pointsWithEndTickDifference":0,"maxEndTickDifference":0,"unfinishedWithin1200Extra":0}
+{"engine":"node 22.23.5 (V8)","noise":1e-8,"points":804,"pointsWithEndTickDifference":1,"maxEndTickDifference":21,"unfinishedWithin1200Extra":0}
+{"engine":"node 22.23.5 (V8)","noise":0.000001,"points":804,"pointsWithEndTickDifference":1,"maxEndTickDifference":18,"unfinishedWithin1200Extra":0}
+{"engine":"node 22.23.5 (V8)","noise":0.0001,"points":804,"pointsWithEndTickDifference":10,"maxEndTickDifference":560,"unfinishedWithin1200Extra":0}
