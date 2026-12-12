@@ -162,18 +162,18 @@ An edited or truncated save fails the checksum and the game refuses to load it i
 
 ## 3. Known limitations of this candidate
 
-Baseline for this list: branch `experiment/unified-premium-playable` at `d2aff92` plus the PR83 notes. The lead must strike items fixed in the final candidate SHA before sessions, so observers do not log known issues as discoveries.
+Baseline for this list: branch `experiment/unified-premium-playable` after Wave I (base `d2aff92`). Items fixed in Wave I are listed as fixed so observers do not log them again.
 
 ### 3.1 Sporting visuals
-- Low contacts are drawn 15–30 px away from the ball; there is no low-arm pose yet.
-- About 10 in 65 far-side hits draw the ball in front of the far athlete.
-- Stage 2.1 occlusion masks are not adopted; body, racket and ball layering can look wrong.
-- Rear backhands are approximate (they reuse the rear glass-watch frame); a 20 px foot jump on backhands and an unmasked ghost-ball overlay are reported Wave I P0 items.
+- Fixed in Wave I: the backhand foot jump (largest per-frame foot jump 13 px to 4 px), the unmasked ghost ball (it now shows only through the racket face, never over the body), and most ball-in-front-of-body errors near contact (152 to 28 of about 1,600 frames in the headless probe).
+- Fixed in Wave I for your player and partner (near side): low forehands and lobs use the athlete's own low racket pose, so contact is about 5 px from the ball instead of 15–19 px.
+- Still open: the far rivals have no low-racket art, so their low forehands and lobs are still drawn 20–30 px above the ball.
+- Rear backhands are approximate (they reuse the rear glass-watch frame).
 - The authored smash sequence covers the starter teal/navy kit; other kits use runtime palettes and older compatible poses. Court art uses representative equipment and portraits where coverage is incomplete.
 
 ### 3.2 Load and performance (emulation only, no real phone measured)
 - First match loads about 6.9 MB of images over the network and about 49 MB once decoded.
-- Phone emulation: tap-to-ready about 8.8 s on the JPG path; the prebaked sprite path about 1.6 s cold.
+- Phone emulation: tap-to-ready about 9 s on the runtime sprite path; the prebaked path (the default) about 1.6 s cold. Wave I did not change these (measured against `d2aff92`).
 - Real-phone load time, frame rate and memory behaviour are unknown. Older phones may stutter or reload the tab.
 
 ### 3.3 Career and live play
