@@ -138,7 +138,11 @@ try {
         await page.waitForTimeout(120);
         steps.push({ step: 'drag at 3x', phaseAtTouch: phase, speed: await speedOf(page), disabled: await page.getByTestId('match-speed').isDisabled(),
           authority: await page.locator('.live-practice-authority').getAttribute('aria-label'),
-          cue: await page.locator('.live-practice-cue').textContent({ timeout: 500 }).catch(() => null) });
+          cue: await page.locator('.live-practice-cue').textContent({ timeout: 500 }).catch(() => null),
+          sticks: await page.locator('.live-practice-stick').evaluateAll(n => n.map(e => !e.hidden)),
+          hit: await page.evaluate(([fx, fy]) => { const b = document.querySelector('[data-testid=live-practice-court]').getBoundingClientRect();
+            const el = document.elementFromPoint(b.left + b.width * fx, b.top + b.height * fy); return el ? el.tagName + '.' + el.className : null; }, [0.25, 0.72]) });
+        console.log('takeover attempt', JSON.stringify(steps.at(-1)));
         if (steps.at(-1).speed === '1') break;
         await release();
         await page.waitForTimeout(300);
