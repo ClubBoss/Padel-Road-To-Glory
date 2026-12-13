@@ -1205,3 +1205,9 @@
 .x2-case-receipt { display: grid; gap: 6px; }
 .x2-unlock.is-compact, .x6 .x2-unlock.is-compact { --kit-size: 44px; grid-template-columns: 44px 1fr; padding: 6px; animation: none; }
 .x2-unlock.is-compact img, .x2-unlock.is-compact svg { width: 44px; height: 44px; }
+.x2-pp-sets { display: grid; gap: 4px; }
+.x2-meter.is-thin { height: 4px; }
+.x2-meter.is-thin > span { background: var(--x2-r-rare); }
+.x2-pp-list { margin: 6px 0 0; padding-left: 16px; display: grid; gap: 3px; }
+.x2-set-line { text-align: center; }
+.x2-train-note { margin: 0; }

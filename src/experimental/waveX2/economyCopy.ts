@@ -1,0 +1,39 @@
+import { archivePrice, archiveTarget, archiveTier, type ArchiveSlot } from '../bplus/archive';
+import { archiveSetProgress } from '../bplus/presentation';
+import type { DeltaState } from '../w19/deltaEngine';
+
+/**
+ * Read-only projection of the sport-stable PP counter (archive.recordSets): every 8 counted
+ * sets pay floor(half-units / 2) PP, where each counted set adds its tier in half-units.
+ * nextBlockPP assumes the remaining sets of this block are played at the current tier.
+ */
+export function ppSetProgress(s: DeltaState) {
+  const p = s.archive;
+  if (p?.mode !== 'sport-stable' || p.eligibleSets === undefined) return undefined;
+  const tier = archiveTier(s.cleared);
+  const remainder = p.eligibleSets % 8;
+  const nextBlockPP = Math.floor((p.carryHalf + (8 - remainder) * tier) / 2);
+  return { counted: p.eligibleSets, remainder, toGo: 8 - remainder, nextBlockPP, tier, sportCost: archivePrice(tier, { kind: 'sport' }) };
+}
+
+export type FocusBlock = 'mode' | 'owned' | 'pp' | 'draft' | undefined;
+/** Why Focus cannot be bought right now; mirrors archivePurchaseAllowed without enabling anything. */
+export function focusBlock(s: DeltaState, slot: ArchiveSlot): FocusBlock {
+  const p = s.archive;
+  if (!p) return 'mode';
+  if (p.mode !== 'focus') return 'mode';
+  const tier = archiveTier(s.cleared);
+  if (p.owned.includes(archiveTarget(tier, slot))) return 'owned';
+  if (s.draft) return 'draft';
+  if (p.ppHalf < 2 * archivePrice(tier, { kind: 'focus', slot })) return 'pp';
+  return undefined;
+}
+
+export type SetOutcome = { kind: 'counted'; remainder: number; awarded: number } | { kind: 'practice' | 'shutout' };
+/** How the set just settled moved the PP counter, from the validated eligibility history. */
+export function setOutcome(s: DeltaState): SetOutcome | undefined {
+  const progress = archiveSetProgress(s);
+  if (!progress) return undefined;
+  if (progress.advanced) return { kind: 'counted', remainder: progress.remainder, awarded: progress.awarded };
+  return { kind: s.last?.archiveReward === 'shutout' ? 'shutout' : 'practice' };
+}

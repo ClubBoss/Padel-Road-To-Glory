@@ -6,7 +6,7 @@ import type { CourtSide, PrimaryAxisId } from '../../core/types';
 import { archiveModelName } from '../bplus/ArchivePanels';
 import { archiveModel, archivePrice, archivePurchaseAllowed, archiveTier, type ArchiveSlot } from '../bplus/archive';
 import { buildEquipmentCoverageReport, mapNativeArchiveToEquipmentLoadout } from '../integratedMatch/contract';
-import { COACH_CAP, HOME_MS, FOCUSED_HOME_MS, EXTENDED_HOME_MS, effortGoal, HOME_EQUIPMENT_COST, homeEffort } from '../v10c/development';
+import { COACH_CAP, COACH_MS, HOME_MS, FOCUSED_HOME_MS, EXTENDED_HOME_MS, effortGoal, HOME_EQUIPMENT_COST, homeEffort } from '../v10c/development';
 import { careerPartnerEligible } from '../v10d/career';
 import { axisCost, DELTA_AXES, deltaTechniqueRank, effectiveAxes, PERK_NAMES, type DeltaState } from '../w19/deltaEngine';
 import { WaveXAthleteHero } from '../waveX/WaveXAthleteHero';
@@ -16,6 +16,7 @@ import { ALEX_X3_BUST_THUMB, resolveX3EquipmentSlotArt } from '../waveX3/waveX3A
 import { KitIcon, kitSource, partnerPortrait } from './PlaytestKit';
 import { AXIS, type T } from './waveX2Model';
 import { ReceiptDraws } from './GearDecision';
+import { focusBlock, ppSetProgress } from './economyCopy';
 import { AXIS_SHORT, compareToEquipped, gearDeltaText, gearValue, gearVerdictShort } from './gearCompare';
 
 type ModelId = Parameters<typeof archiveModel>[0];
@@ -121,6 +122,8 @@ export function WaveX2Athlete({
   };
 
   // The purchase receipt stays visible until the next set, so its draws and duplicate Cash are never silent.
+  const setsPP = ppSetProgress(state);
+  const focusWhy = focusBlock(state, slot);
   const lastCase = archive?.cases.at(-1);
   const lastBought = lastCase && lastCase.kind !== 'earned' && lastCase.seq === state.matchSeq ? lastCase : undefined;
   const equippedId = equipped[slot];
@@ -297,7 +300,38 @@ export function WaveX2Athlete({
                 <ReceiptDraws receipt={lastBought} equipped={equipped} ru={ru} t={t} compact />
               </div>
             )}
-            {!canSport && pp < sportCost && (
+            {kit && !canFocus && (
+              <p className="x2-small" data-testid="wx-focus-reason" data-reason={focusWhy ?? 'none'}>
+                {focusWhy === 'mode' ? t('Focus cases are off in this playtest. Sport cases and earned cases bring gear.', 'Целевые кейсы в этом тесте выключены. Снаряжение дают спорт-кейсы и заработанные кейсы.')
+                  : focusWhy === 'owned' ? t(`You already own the Match ${SLOT.en[slot].toLowerCase()} for this tier.`, `Модель «Матч» для слота «${SLOT.ru[slot]}» этого уровня уже есть.`)
+                  : focusWhy === 'draft' ? t('Finish the saved set first.', 'Сначала завершите сохранённый сет.')
+                  : t(`Focus needs ${focusCost} PP.`, `Для целевого кейса нужно ${focusCost} PP.`)}
+              </p>
+            )}
+            {kit && setsPP && (
+              <div className="x2-pp-sets" data-testid="wx-pp-sets" data-remainder={setsPP.remainder}>
+                <span className="x2-small x2-num">
+                  {t(`Counted sets ${setsPP.remainder}/8 · next +${setsPP.nextBlockPP} PP at Tier ${setsPP.tier}`,
+                    `Зачётные сеты ${setsPP.remainder}/8 · затем +${setsPP.nextBlockPP} PP на уровне ${setsPP.tier}`)}
+                </span>
+                <div className="x2-meter is-thin" aria-hidden="true"><span style={{ width: `${(setsPP.remainder / 8) * 100}%` }} /></div>
+              </div>
+            )}
+            {kit && (
+              <details className="x2-axis-more" data-testid="wx-pp-help">
+                <summary>{t('Where PP comes from', 'Откуда берутся PP')}</summary>
+                <ul className="x2-small x2-pp-list">
+                  <li>{t('Milestone wins open an earned case: gear plus PP.', 'Победы-вехи открывают заработанный кейс: снаряжение и PP.')}</li>
+                  <li>{t('Every 8 counted sets pay PP. A set counts against a rival, title or cup you still need, if you win or take a game.', 'Каждые 8 зачётных сетов дают PP. Сет засчитывается против ещё нужного соперника, титула или кубка, если вы выиграли или взяли гейм.')}</li>
+                  <li>{t('Replays and scoreless sets still pay Cash and XP, but no PP.', 'Повторы и сухие поражения дают Cash и XP, но не PP.')}</li>
+                  <li>{t(`Sport case: one Tier ${tier} item for ${sportCost} PP. A duplicate pays Cash instead.`, `Спорт-кейс: один предмет уровня ${tier} за ${sportCost} PP. Дубликат приносит Cash.`)}</li>
+                </ul>
+              </details>
+            )}
+            {kit && !canSport && pp < sportCost && (
+              <p className="x2-small" data-testid="wx-pp-short">{t(`${(sportCost - pp).toFixed(pp % 1 ? 1 : 0)} PP more for a sport case.`, `До спорт-кейса не хватает ${(sportCost - pp).toFixed(pp % 1 ? 1 : 0)} PP.`)}</p>
+            )}
+            {!kit && !canSport && pp < sportCost && (
               <p className="x2-small">{t(`${(sportCost - pp).toFixed(pp % 1 ? 1 : 0)} PP more for a sport case. PP comes from wins and every 8 sets.`, `До спорт-кейса не хватает ${(sportCost - pp).toFixed(pp % 1 ? 1 : 0)} PP. PP дают победы и каждые 8 сетов.`)}</p>
             )}
           </section>
@@ -390,6 +424,13 @@ export function WaveX2Athlete({
                         {t('Raise', 'Поднять')} +1 · {cost} XP
                       </button>
                     </div>
+                    {!capped && <p className="x2-small x2-train-note" data-testid="wx-train-explain">
+                      {t(`Same permanent +1 two ways: Raise spends ${cost} XP now, or free effort fills ${effort}/${goal}.`,
+                        `Один и тот же постоянный +1: «Поднять» тратит ${cost} XP сразу, бесплатные усилия копят ${effort}/${goal}.`)}
+                      {' '}
+                      {t(`Coach is free: ${COACH_MS / 1000}s, +24 effort, ${COACH_CAP} visits shared by all skills, one back each hour.`,
+                        `Тренер бесплатный: ${COACH_MS / 1000} с, +24 усилия, ${COACH_CAP} визита на все навыки, один восстанавливается за час.`)}
+                    </p>}
                   </> : <>
                     <div>
                       <strong>{AXIS[lang][a]} <span className="x2-num">{perm[a].toFixed(1)}</span></strong>

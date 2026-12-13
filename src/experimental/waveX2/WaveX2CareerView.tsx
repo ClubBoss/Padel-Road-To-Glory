@@ -35,6 +35,7 @@ import { firstServes } from '../waveX3/playtestFeedback';
 import { KitIcon, kitSource } from './PlaytestKit';
 import { ReceiptDraws } from './GearDecision';
 import { compareToEquipped, worthEquipping } from './gearCompare';
+import { setOutcome } from './economyCopy';
 import { X3PairArt } from '../waveX3/X3PairArt';
 import { WaveX2Athlete, type X2AthleteTab } from './WaveX2Athlete';
 import { WaveX2Career } from './WaveX2Career';
@@ -151,6 +152,7 @@ export function WaveX2CareerView({
   const newItem = earned?.draws.find(d => !d.duplicate);
   const equipCandidate = newItem && state.archive?.equipped[archiveModel(newItem.id).slot] !== newItem.id ? newItem.id : undefined;
   // Playtest: Equip leads only when it is a real gain or trade-off; weaker/equal models stay owned, Equip stays available.
+  const outcome = showReward ? setOutcome(state) : undefined;
   const equipFirst = Boolean(equipCandidate && (!playtest || worthEquipping(compareToEquipped(state.archive?.equipped ?? {}, equipCandidate).verdict)));
 
   function resultHint() {
@@ -355,6 +357,17 @@ export function WaveX2CareerView({
               )}
             </div>
 
+            {playtest && outcome && (
+              <p className="x2-small x2-set-line" data-testid="wx-set-pp" data-kind={outcome.kind}>
+                {outcome.kind === 'counted'
+                  ? outcome.awarded > 0
+                    ? t(`Counted set · 8/8 · +${outcome.awarded} PP from sets`, `Зачётный сет · 8/8 · +${outcome.awarded} PP за сеты`)
+                    : t(`Counted set · ${outcome.remainder}/8 toward set PP`, `Зачётный сет · ${outcome.remainder}/8 до PP за сеты`)
+                  : outcome.kind === 'shutout'
+                    ? t('Scoreless set · Cash and XP only, not counted for PP', 'Сухое поражение · только Cash и XP, без зачёта PP')
+                    : t('Practice set · Cash and XP only, not counted for PP', 'Тренировочный сет · только Cash и XP, без зачёта PP')}
+              </p>
+            )}
             {playtest && earned && <ReceiptDraws receipt={earned} equipped={state.archive?.equipped ?? {}} ru={ru} t={t} />}
             {!playtest && earned && earned.draws.map(d => {
               const m = archiveModel(d.id);
