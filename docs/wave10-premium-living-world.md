@@ -1,33 +1,32 @@
-# Wave X — Premium Living World & Integrated UX
+# Wave X / X.1 — Premium Living World, Art Fidelity & Full Career Parity
 
-**Authority:** Atlas §§47.153, 47.208–210, T06.03  
-**Immutable Baseline:** PR98 (`experiment/wave-ix-unified-career` @ `d65a2771348f83c48772274bf75cfc45b9d069b7`)  
+**Authority:** Atlas §§47.153, 47.207–211, T06.03  
+**Accepted Functional Baseline (PR98):** `d65a2771348f83c48772274bf75cfc45b9d069b7`  
+**Initial Wave X Challenger (PR99):** `f0333b3cef8bfbce8c7620e019e8d0e2d8d9a42a`  
 **Opt-in Route:** `/career/live?ux=wave-x` (Russian: `/career/live?ux=wave-x&lang=ru`)  
-**Comparator Route (unchanged PR98):** `/career/live`  
+**Comparator Route (unchanged PR98):** `/career/live`
 
-## What Changed
+## Wave X.1 Upgrades
 
-Wave X delivers an opt-in premium visual experience directly on top of PR98's single `CandidateCareer / IdbAuthority` unified career (`padel_wave9_unified_career_v1`), without introducing a second save authority, economy changes, or mandatory recovery/energy loops.
+### Phase A — Modular Premium Pixel-Art Production (`public/assets/wave-x/`)
+- **Starter Living Room (`room-0-starter.webp`):** Original isometric 32-bit pixel-art starter bedroom with an unmistakable wooden double-door wardrobe (ajar with jersey & padel racket), cozy bed, desk, rolled exercise mat + dumbbells training corner, and woven center rug calibrated for natural athlete-to-furniture proportions (`0.31` plate height). Tiers 1–3 (`room-1..3.webp`) remain preserved.
+- **Equipment Court Spotlight Backdrop (`equipment-backdrop.webp`) + Live Equipped Hero (`WaveXAthleteHero.tsx`):** Full-bleed indoor padel court spotlight backdrop behind front-3/4 Alex rendered via live pixel-palette remapping (`jersey`, `wristband`) + equipped `racket` sprite overlay, flanked 3-left / 3-right by all 6 illustrated `premium-equipment/*-256.png` slot tiles with honest `Visible on court` vs `Stats` badges.
+- **Matchday Broadcast Arena (`matchday-backdrop.webp`) + Expressive Portraits:** Full-bleed indoor padel arena backdrop with dramatic split VS banners using original pixel-art waist-up portraits for Alex, Mateo, Sofia, Lucas (`portrait-{alex,mateo,sofia,lucas}.webp`) and 4 rival pair tiers (`portrait-rivals-{regulars,contenders,champion,arena}.webp`).
+- **Differentiated Reward Experience (`WaveXCareerView.tsx`):** Distinct visual presentation for Victory, Title/Cup Milestone, and Defeat (with contextual `Train` and `Rematch` shortcuts) without altering any economic values.
 
-### Phase A — Premium Living Room (`src/experimental/waveX/WaveXLivingRoom.tsx`)
-- Preserves the spatial isometric living-room Home across all 4 existing earned housing tiers (`room-0.webp` through `room-3.webp`).
-- Recalibrates Alex's sprite scale, floor-anchor baseline, and elliptical floor shadow per housing tier so human-to-furniture proportions and perspective stay grounded at both 393px and 320px.
-- Uses `alex-home.webp` (front-3/4 silhouette) independently layered over the room plate, with direct contextual **Wardrobe** and **Train** furniture anchors plus optional earned housing upgrade controls.
+### Phase B — Complete PR98 Career Parity
+- **Home:** Living Room (`room-0..3`), Wardrobe & Train anchors, Housing Upgrade, compact P/A/C/Sets strip, Sponsor Bank quick collect, Fast-Access Matchday card.
+- **Athlete Hub (3 sub-tabs):**
+  - `Equipment`: 6-slot paper-doll, owned archive browser, `equipArchiveModel`, both `Sport Case` (`kind: 'sport'`) and `Focus Case` (`kind: 'focus'`).
+  - `Train & Coach`: Permanent training effort bars, Free Home Drill & 5m Focus (`startHomeProgram`), Pause/Resume (`toggleHomeProgram`), Cancel (`cancelHomeProgram`), Home Equipment upgrade (`buyHomeTrainingEquipment`), Coach appointments (`startCoach`), and XP Axis Upgrades (`improveDeltaAxis`).
+  - `Partner & Perks`: Court-side preference (`selectDeltaSide`), all 3 `PARTNERS_CATALOG` partners with real portraits/chemistry/axes, `inviteDeltaTrial`, `switchDeltaPartner`, and Signature Perks (`chooseDeltaPerk`, `deltaTechniqueRank`).
+- **Matchday:** Selectable `frontier.ordinaryRivals`, Frontier Champion Title Set, expandable Arena Events (`glass`, `overhead`, `precision`) & Tours (`styles`, `mastery`, normal & elite) drawer, `DELTA_PLANS` tactic bar, Live Set + Canonical Fallback + Checkpoint Recovery.
+- **Career Hub:** 4-club Trophy Ladder, Arena Medals, Sponsor Contract & Offline Bank (`collectDelta`), Match Film Study (`startDeltaStudy`, `pauseDeltaStudy`, `cancelDeltaStudy`), Career Journal (`DELTA_CHAPTERS`, `dismissDeltaChapter`), Audio Mute/Unmute (`soundFx.setMuted`), and PR98/Ordinary route links.
 
-### Phase B — Integrated Premium Game UI
-- **Illustrated Equipment & Training (`WaveXEquipmentView.tsx`):** Opening the Wardrobe or `Athlete` tab displays a Direction B (*Modern Premium Sports Club*) paper-doll layout: large front-3/4 Alex flanked 3-left / 3-right by all 6 illustrated equipment slots (`public/assets/premium-equipment/*-256.png`), real owned/equipped items, rarity tiers, genuine stat bonuses (`effectiveAxes`), and honest visual coverage disclosure (4 visible on court vs 2 stats-only), paired with real training drills and XP axis upgrades.
-- **Broadcast Matchday (`WaveXMatchdayView.tsx`):** Adopts the broadcast court backdrop (`municipal-court.webp`), cohesive pixel-art pair sprites around a gold `VS` emblem, inline 3-segment real tactic selector (`DELTA_PLANS`), `Prepare`, `Play Live Set` / `Resume Live Set`, and canonical fallback.
-- **Unified Shell & Rewards (`WaveXCareerView.tsx`, `waveX.css`):** 3-tab obsidian-glass bottom navigation (`Home / Athlete / Matchday`), top wallet bar + EN/RU switch, fast-access Matchday card on Home, broadcast post-match Reward modal, 44px touch targets, and `prefers-reduced-motion` support.
-
-### Phase C — Single-Authority Preservation (`UnifiedCareer.tsx`)
-- `?ux=wave-x` is rendered inside `UnifiedCareer.tsx` using the exact same `CandidateCareer`, `IdbAuthority`, `prepareDeltaMatch`, `settle`, `equipArchiveModel`, `buyArchiveCase`, `startDeltaTraining`, and `improveDeltaAxis` flows as PR98.
-- Without `?ux=wave-x`, `/career/live` renders the unmodified PR98 `DeltaView`. Root `/` and legacy saves are untouched.
-
-## Asset Provenance & Constraints
-- Reuses only existing publishable repository assets (`public/assets/unified-career/*`, `public/assets/premium-equipment/*`, `public/assets/hybrid-art/*`).
-- No private concept art or unpublished assets are bundled into the app.
-- No Astra performance candidate changes, no economy/balance changes, no production activation.
+### Phase C — Single-Authority Preservation
+- Runs 100% on PR98's single `CandidateCareer / IdbAuthority` (`padel_wave9_unified_career_v1`).
+- No second save authority, no economy/physics changes, no Astra perf candidate integration, no production activation.
 
 ## Rollback
 - Remove `?ux=wave-x` to return immediately to PR98 (`/career/live`).
-- Immutable rollback checkpoint: `d65a2771348f83c48772274bf75cfc45b9d069b7` (PR98).
+- Rollback checkpoints: PR99 `f0333b3cef8bfbce8c7620e019e8d0e2d8d9a42a` or PR98 `d65a2771348f83c48772274bf75cfc45b9d069b7`.

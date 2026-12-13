@@ -251,6 +251,9 @@ export function UnifiedCareer() {
       source: (liveResult ? 'live' : 'canonical') as 'live' | 'canonical',
       cashCents: cash,
       xp,
+      won: score.gamesPlayer > score.gamesOpponent,
+      champion: Boolean(state.last?.champion),
+      arenaEvent: state.last?.arenaEvent,
     } : undefined;
     return <WaveXCareerView
       state={state}
