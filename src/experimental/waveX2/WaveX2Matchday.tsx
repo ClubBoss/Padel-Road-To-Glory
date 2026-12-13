@@ -18,6 +18,8 @@ import {
   type DeltaTourFormat,
 } from '../w19/deltaEngine';
 import { ALEX_PORTRAIT, resolvePartnerPortrait, WAVE_X_BACKDROPS } from '../waveX/waveXAssets';
+import { ALEX_X3_BUST } from '../waveX3/waveX3Assets';
+import { X3PairArt } from '../waveX3/X3PairArt';
 import { PairArt } from './PairArt';
 import { activePartner, ARENA_NAMES, pairStyle, styleTail, venueName, type T } from './waveX2Model';
 
@@ -38,6 +40,7 @@ const PLAN_HINT: Record<'en' | 'ru', Record<MatchPlan, string>> = {
 };
 
 export function WaveX2Matchday({
+  isX3 = false,
   state,
   plan,
   ru,
@@ -57,6 +60,7 @@ export function WaveX2Matchday({
   onStartTour,
   onCancelTour,
 }: {
+  isX3?: boolean;
   state: DeltaState;
   plan: MatchPlan;
   ru: boolean;
@@ -132,11 +136,15 @@ export function WaveX2Matchday({
         </span>
       </header>
 
-      <section className="x2-faceoff" data-testid="wx-vs-stage" data-partner-id={partner.id}>
+      <section className={`x2-faceoff ${isX3 ? 'is-x3-faceoff' : ''}`} data-testid="wx-vs-stage" data-partner-id={partner.id}>
         <div className="x2-side is-ally">
           <div className="x2-side-art">
-            <div className="x2-pair"><img src={ALEX_PORTRAIT} alt={state.athlete.athleteName} /></div>
-            <div className="x2-pair"><img src={resolvePartnerPortrait(partner.id)} alt={partner.name} /></div>
+            <div className={`x2-pair ${isX3 ? 'x3-bust-tile is-ally-bust' : ''}`}>
+              <img src={isX3 ? ALEX_X3_BUST : ALEX_PORTRAIT} alt={state.athlete.athleteName} decoding="async" />
+            </div>
+            <div className={`x2-pair ${isX3 ? 'x3-bust-tile is-ally-bust' : ''}`}>
+              <img src={resolvePartnerPortrait(partner.id)} alt={partner.name} decoding="async" />
+            </div>
           </div>
           <div>
             <div className="x2-side-name">{state.athlete.athleteName} & {partner.name.split(' ')[0]}</div>
@@ -150,7 +158,11 @@ export function WaveX2Matchday({
         <span className="x2-vs-mark" aria-hidden="true">VS</span>
         <div className="x2-side is-rival">
           <div className="x2-side-art">
-            <PairArt name={rivalName} style={style} className="is-wide" testId="wx-rival-art" />
+            {isX3 ? (
+              <X3PairArt name={rivalName} style={style} variant="faceoff" testId="wx-rival-art" />
+            ) : (
+              <PairArt name={rivalName} style={style} className="is-wide" testId="wx-rival-art" />
+            )}
           </div>
           <div>
             <div className="x2-side-name" data-testid="wx-selected-rival-name">{rivalName}</div>

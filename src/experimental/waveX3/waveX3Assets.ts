@@ -1,0 +1,81 @@
+import type { ArchiveLoadout, ArchiveSlot } from '../bplus/archive';
+import { mapNativeArchiveToEquipmentLoadout } from '../integratedMatch/contract';
+import { resolveEquipmentSlotArt } from '../waveX/waveXAssets';
+
+/**
+ * Wave X.3 bounded pilot presentation assets.
+ *
+ * Isolation guarantee:
+ * - Never mutates PR98 (/career/live), PR99 (?ux=wave-x), or PR100 (?ux=wave-x2).
+ * - Only pairs with verified canonical individual busts resolve to `busts`;
+ *   every other pair resolves honestly to a neutral typographic `crest`.
+ */
+
+export interface ApprovedPairBusts {
+  readonly a: string;
+  readonly b: string;
+  readonly thumbA: string;
+  readonly thumbB: string;
+  readonly nameA: string;
+  readonly nameB: string;
+  readonly mirrorSafe: boolean;
+}
+
+export const ALEX_X3_BUST = '/assets/wave-x3/busts/bust-alex.webp';
+export const ALEX_X3_BUST_THUMB = '/assets/wave-x3/busts/bust-alex-192.webp';
+
+export const BOUND_X3_PAIR_BUSTS: Readonly<Record<string, ApprovedPairBusts>> = {
+  'Mia & Leo': {
+    a: '/assets/wave-x3/busts/bust-mia-leo-a.webp',
+    b: '/assets/wave-x3/busts/bust-mia-leo-b.webp',
+    thumbA: '/assets/wave-x3/busts/bust-mia-leo-a-192.webp',
+    thumbB: '/assets/wave-x3/busts/bust-mia-leo-b-192.webp',
+    nameA: 'Mia',
+    nameB: 'Leo',
+    mirrorSafe: true,
+  },
+};
+
+export type X3PairArt =
+  | ({ readonly kind: 'busts' } & ApprovedPairBusts)
+  | { readonly kind: 'crest'; readonly initials: string; readonly hue: number };
+
+export function resolveX3PairArt(pairName: string): X3PairArt {
+  const busts = BOUND_X3_PAIR_BUSTS[pairName];
+  if (busts && busts.a && busts.b) {
+    return { kind: 'busts', ...busts };
+  }
+  const initials = pairName
+    .split('&')
+    .map(part => part.trim().charAt(0).toUpperCase())
+    .filter(Boolean)
+    .join('');
+  let hash = 0;
+  for (const ch of pairName) hash = (hash * 31 + ch.charCodeAt(0)) >>> 0;
+  return { kind: 'crest', initials: initials || '?', hue: hash % 360 };
+}
+
+/**
+ * Pilot equipment slot icon resolver:
+ * Maps actual supported visual equipment identities for the 3 representative pilot pixel-art icons
+ * (Northglass racket, Backyard racket, Backyard jersey), falling back honestly to existing slot icons
+ * for deferred slots/tiers while preserving COURT vs STATS disclosures.
+ */
+export function resolveX3EquipmentSlotArt(slot: ArchiveSlot, equippedId?: string): {
+  readonly src: string;
+  readonly pilotPixelArt: boolean;
+} {
+  if (slot === 'racket') {
+    const visual = mapNativeArchiveToEquipmentLoadout({ racket: equippedId } as ArchiveLoadout).racket;
+    if (visual === 'backyard') {
+      return { src: '/assets/wave-x3/equipment/equip-backyard-racket.webp', pilotPixelArt: true };
+    }
+    if (visual === 'northglass') {
+      return { src: '/assets/wave-x3/equipment/equip-northglass-racket.webp', pilotPixelArt: true };
+    }
+  }
+  if (slot === 'jersey' && equippedId?.startsWith('1:')) {
+    return { src: '/assets/wave-x3/equipment/equip-backyard-jersey.webp', pilotPixelArt: true };
+  }
+  return { src: resolveEquipmentSlotArt(slot, equippedId), pilotPixelArt: false };
+}
