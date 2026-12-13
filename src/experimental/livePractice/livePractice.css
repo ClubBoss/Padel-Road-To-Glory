@@ -194,3 +194,86 @@
   outline: 2px solid #f8d892;
   outline-offset: 2px;
 }
+
+/* Private career set. Keep the canvas and both input zones at full size. */
+.live-practice[data-playtest] .live-practice-top {
+  gap: 4px;
+  padding-inline: max(6px, env(safe-area-inset-left)) max(6px, env(safe-area-inset-right));
+}
+.live-practice[data-playtest] .live-practice-tools { gap: 3px; }
+.live-practice[data-playtest] .live-practice-speed { position: static; }
+.live-practice[data-playtest] .live-practice-score {
+  justify-content: center;
+  gap: 4px;
+  padding: 3px 6px;
+  font-size: 18px;
+  min-height: 44px;
+}
+.live-practice[data-playtest] .live-practice-own-score { display: flex; align-items: center; gap: 3px; }
+.live-practice[data-playtest] .live-practice-points { margin-left: 2px; font-size: 12px; }
+.live-practice[data-playtest] .live-practice-points[data-tie="true"] { white-space: normal; text-align: center; }
+.playtest-status, .playtest-guidance {
+  position: absolute;
+  left: 8px;
+  right: 8px;
+  pointer-events: none;
+  font-size: 12px;
+  text-align: center;
+}
+.playtest-status {
+  top: calc(max(8px, env(safe-area-inset-top)) + 50px);
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  gap: 6px;
+}
+.live-practice[data-playtest] .playtest-status > span {
+  position: static;
+  transform: none;
+  padding: 5px 9px;
+  border: 1px solid var(--practice-line);
+  border-radius: 10px;
+  background: #101c2bf2;
+  font-size: 12px;
+  white-space: normal;
+  animation: none;
+}
+.live-practice[data-playtest] .live-practice-authority { color: #dbebf8; gap: 5px; flex: none; }
+.live-practice[data-playtest] .live-practice-authority:not([data-mode="auto"]) { color: var(--practice-accent); }
+.live-practice[data-playtest] .live-practice-cue[data-tier="exceptional"] { border-color: #ffd36e; }
+.playtest-guidance {
+  bottom: max(2.5%, env(safe-area-inset-bottom));
+  color: #d3e2ef;
+  line-height: 1.45;
+  text-shadow: 0 1px 3px #000;
+}
+.live-practice[data-playtest] .live-practice-float { top: 22%; }
+.live-practice[data-playtest] .live-practice-result {
+  bottom: max(2%, env(safe-area-inset-bottom));
+  justify-items: center;
+  text-align: center;
+  gap: 6px;
+  padding: 8px;
+  background: #101c2bf5;
+  pointer-events: none;
+}
+.live-practice[data-playtest] .live-practice-result button { pointer-events: auto; width: 100%; justify-content: center; }
+.live-practice[data-playtest] .live-practice-result span { display: block; color: #deebf5; }
+.live-practice[data-playtest] .playtest-final { font-size: clamp(24px, 7vw, 32px); line-height: 1.1; color: white; }
+@media (max-width: 359px) {
+  .live-practice[data-playtest] .live-practice-score { font-size: 16px; gap: 3px; padding-inline: 5px; }
+  .live-practice[data-playtest] .live-practice-own-score { display: grid; gap: 1px; }
+  .live-practice[data-playtest] .live-practice-points { font-size: 11px; }
+}
+@media (max-height: 680px) {
+  /* The end banner and reward occupy opposite margins of the short court. */
+  .live-practice[data-playtest] .live-practice-result[data-final] {
+    top: calc(max(8px, env(safe-area-inset-top)) + 52px);
+    bottom: auto;
+  }
+  .live-practice[data-playtest] .live-practice-result[data-final] button {
+    position: fixed;
+    inset: auto 12px max(10px, env(safe-area-inset-bottom));
+    width: auto;
+  }
+}

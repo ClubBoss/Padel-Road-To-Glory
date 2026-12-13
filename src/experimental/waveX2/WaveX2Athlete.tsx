@@ -13,7 +13,7 @@ import { WaveXAthleteHero } from '../waveX/WaveXAthleteHero';
 import { resolveEquipmentSlotArt, resolvePartnerPortrait } from '../waveX/waveXAssets';
 import { WaveX3AthleteHero } from '../waveX3/WaveX3AthleteHero';
 import { resolveX3EquipmentSlotArt } from '../waveX3/waveX3Assets';
-import type { T } from './waveX2Model';
+import { AXIS, type T } from './waveX2Model';
 
 type ModelId = Parameters<typeof archiveModel>[0];
 export type X2AthleteTab = 'equipment' | 'training' | 'partner';
@@ -23,10 +23,6 @@ const RIGHT: readonly ArchiveSlot[] = ['wristband', 'shorts', 'shoes'];
 const SLOT: Record<'en' | 'ru', Record<ArchiveSlot, string>> = {
   en: { racket: 'Racket', jersey: 'Jersey', overgrip: 'Grip', wristband: 'Wristband', shorts: 'Shorts', shoes: 'Shoes' },
   ru: { racket: 'Ракетка', jersey: 'Футболка', overgrip: 'Обмотка', wristband: 'Напульсник', shorts: 'Шорты', shoes: 'Обувь' },
-};
-const AXIS: Record<'en' | 'ru', Record<PrimaryAxisId, string>> = {
-  en: { power: 'Power', agility: 'Agility', control: 'Control' },
-  ru: { power: 'Сила', agility: 'Ловкость', control: 'Контроль' },
 };
 const AXIS_SHORT: Record<'en' | 'ru', Record<PrimaryAxisId, string>> = {
   en: { power: 'PWR', agility: 'AGI', control: 'CTL' },
@@ -286,11 +282,15 @@ export function WaveX2Athlete({
             <span className="x2-chip is-good x2-num"><Sparkles size={12} aria-hidden="true" />{state.xp} XP</span>
           </div>
 
+          {playtest && <p className="x2-small">
+            {t('Free drills build effort toward +1. Spend XP to raise a stat directly. Home gear boosts future drills for one stat.',
+              'Бесплатные тренировки копят усилия до +1. За XP можно повысить навык сразу. Инвентарь усиливает будущие тренировки одного навыка.')}
+          </p>}
           {program && (
             <div className="x2-axis-card" data-testid="wx-active-home-program" style={{ borderColor: 'rgba(74,222,128,.4)' }}>
               <div>
                 <strong>{t('Drilling', 'Тренировка')}: {AXIS[lang][program.axis]}</strong>
-                <p className="x2-small x2-num">{program.paused ? t('Paused', 'Пауза') : `${Math.ceil(program.remainingMs / 1000)}s`} · +{program.effort}</p>
+                <p className="x2-small x2-num">{program.paused ? t('Paused', 'Пауза') : `${Math.ceil(program.remainingMs / 1000)}s`} · +{program.effort}{playtest && t(' effort', ' усилий')}</p>
               </div>
               <div className="x2-row">
                 <button type="button" className="x2-btn is-small" data-testid="wx-home-toggle" disabled={disabled} onClick={onToggleHomeProgram} aria-label={program.paused ? t('Resume', 'Продолжить') : t('Pause', 'Пауза')}>
@@ -312,6 +312,13 @@ export function WaveX2Athlete({
               const gear = Boolean(state.development?.equipment.includes(a));
               const canCoach = Boolean(state.development && state.development.appointments > 0 && !busy);
               const canGear = Boolean(state.development && !gear && !state.draft && state.athlete.economy.cashCents >= HOME_EQUIPMENT_COST);
+              const gearButton = !gear && (
+                <button type="button" className="x2-btn is-small is-quiet" data-testid={`wx-home-gear-${a}`} disabled={disabled || !canGear}
+                  aria-label={playtest ? t(`Buy ${AXIS.en[a]} gear for ${formatCashCents(HOME_EQUIPMENT_COST)}`, `Купить инвентарь для «${AXIS.ru[a]}» за ${formatCashCents(HOME_EQUIPMENT_COST)}`) : undefined}
+                  onClick={() => onBuyHomeEquipment(a)}>
+                  {playtest ? t('Buy', 'Купить') : t('Home gear', 'Инвентарь')} {formatCashCents(HOME_EQUIPMENT_COST)}
+                </button>
+              );
               return (
                 <div key={a} className="x2-axis-card">
                   <div>
@@ -320,7 +327,7 @@ export function WaveX2Athlete({
                   </div>
                   <button type="button" className="x2-btn" data-testid={`wx-train-${a}`} disabled={disabled || busy} onClick={() => onTrainAxis(a, false)}>
                     <Dumbbell size={14} aria-hidden="true" />
-                    {t('Drill', 'Тренировка')} +{homeEffort(state, a)}
+                    {playtest ? t('Free drill', 'Бесплатно') : t('Drill', 'Тренировка')} +{homeEffort(state, a)}
                   </button>
                   <div className="x2-meter"><span style={{ width: `${goal ? Math.min(100, (effort / goal) * 100) : 0}%`, background: 'var(--x2-good)' }} /></div>
                   {state.xp >= cost && !state.draft ? (
@@ -339,13 +346,18 @@ export function WaveX2Athlete({
                       <button type="button" className="x2-btn is-small is-quiet" data-testid={`wx-coach-${a}`} disabled={disabled || !canCoach} onClick={() => onStartCoach(a)}>
                         {t('Coach', 'Тренер')} {state.development?.appointments ?? 0}/{COACH_CAP}
                       </button>
-                      {!gear && (
-                        <button type="button" className="x2-btn is-small is-quiet" data-testid={`wx-home-gear-${a}`} disabled={disabled || !canGear} onClick={() => onBuyHomeEquipment(a)}>
-                          {t('Home gear', 'Инвентарь')} {formatCashCents(HOME_EQUIPMENT_COST)}
-                        </button>
-                      )}
+                      {!playtest && gearButton}
                     </div>
                   </details>
+                  {playtest && state.development && (
+                    <div className="x2-drill-gear" data-testid={`wx-drill-gear-${a}`}>
+                      <div>
+                        <strong>{t('Home gear', 'Инвентарь')}</strong>
+                        <div className="x2-small">{t('60s · 12 → 18 effort', '60 с · 12 → 18 усилий')}</div>
+                      </div>
+                      {gear ? <span className="x2-chip is-good"><Check size={14} aria-hidden="true" />{t('Owned', 'Куплено')}</span> : gearButton}
+                    </div>
+                  )}
                 </div>
               );
             })}

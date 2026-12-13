@@ -1,3 +1,4 @@
+import type { PrimaryAxisId } from '../../core/types';
 import { PARTNERS_CATALOG } from '../../content/catalogs/gameCatalog';
 import type { ArchiveCase } from '../bplus/archive';
 import { FRONTIERS } from '../w181/idleBattlerEngine';
@@ -70,6 +71,18 @@ export function nextMatch(state: DeltaState): NextMatch {
   };
 }
 
+export function rematchSelection(state: DeltaState, result: { rival: string; champion?: boolean; arenaEvent?: DeltaArenaEvent }, playtest: boolean) {
+  if (result.arenaEvent || (playtest && state.draft)) return;
+  if (result.champion) {
+    if (!canPlayChampion(state) || (playtest && deltaRival(state, true).name !== result.rival)) return;
+    return { champion: true };
+  }
+  if (!deltaFrontier(state).ordinaryRivals.some(r => r.name === result.rival)) return;
+  const ordinaryName = state.world?.functional ? result.rival : undefined;
+  if (playtest && !ordinaryName && deltaRival(state, false).name !== result.rival) return;
+  return { champion: false, ordinaryName };
+}
+
 export function activePartner(state: DeltaState, title = canPlayChampion(state)) {
   const base = PARTNERS_CATALOG[state.athlete.selectedPartnerId] ?? PARTNERS_CATALOG.partner_mateo!;
   if (state.draft) return PARTNERS_CATALOG[state.draft.partnerId] ?? base;
@@ -115,3 +128,8 @@ export function styleTail(style: string | undefined, ru: boolean): string | unde
   if (!tail) return undefined;
   return ru ? STYLE_RU[tail] ?? tail : tail;
 }
+
+export const AXIS: Record<'en' | 'ru', Record<PrimaryAxisId, string>> = {
+  en: { power: 'Power', agility: 'Agility', control: 'Control' },
+  ru: { power: 'Сила', agility: 'Ловкость', control: 'Контроль' },
+};

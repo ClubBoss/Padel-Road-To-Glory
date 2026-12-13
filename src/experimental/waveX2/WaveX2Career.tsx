@@ -162,6 +162,8 @@ export function WaveX2Career({
           <ChevronDown size={16} aria-hidden="true" />
         </summary>
         <div className="x2-details-body">
+          {playtest && <p className="x2-small">{t('Each home upgrade adds 4 XP to future Film Study sessions only. A session already started keeps its original XP.',
+            'Каждое улучшение жилья даёт +4 XP только за будущие разборы матчей. Награда уже начатого разбора не меняется.')}</p>}
           {state.study ? (
             <div className="x2-split">
               <span className="x2-muted">{state.study.paused ? t('Paused', 'Пауза') : t('Studying', 'Идёт разбор')} · +{state.study.xp} XP</span>
