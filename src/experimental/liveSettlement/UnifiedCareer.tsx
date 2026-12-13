@@ -39,7 +39,7 @@ export function UnifiedCareer() {
   const query = new URLSearchParams(location.search);
   const ru = query.get('lang') === 'ru';
   const ux = query.get('ux');
-  const waveX = ux === 'wave-x' || ux === 'wave-x2';
+  const waveX = ux === 'wave-x' || ux === 'wave-x2' || ux === 'wave-x3';
   const t = (en: string, translated: string) => ru ? translated : en;
 
   function publish(next: CandidateSnapshot) {
@@ -259,8 +259,31 @@ export function UnifiedCareer() {
       champion: Boolean(state.last?.champion),
       arenaEvent: state.last?.arenaEvent,
     } : undefined;
-    const View = ux === 'wave-x2' ? WaveX2CareerView : WaveXCareerView;
-    return <Suspense fallback={null}><View
+    if (ux === 'wave-x2' || ux === 'wave-x3') {
+      return <Suspense fallback={null}><WaveX2CareerView
+        uxVariant={ux}
+        state={state}
+        ru={ru}
+        t={t}
+        disabled={disabled}
+        languageHref={languageHref}
+        canPlayLive={Boolean(setup)}
+        checkpoint={checkpoint}
+        finished={finished}
+        rewardInfo={rewardInfo}
+        showReward={reward && Boolean(rewardInfo)}
+        problemText={problemText}
+        onReopen={!latest.current ? () => void reopen() : undefined}
+        onDismissReward={() => setReward(false)}
+        onDevelop={fn => change({ type: 'develop', change: fn })}
+        onPrepare={(...args) => change({ type: 'prepare', args })}
+        onStartLive={start}
+        onCanonical={async () => { if (await change({ type: 'canonical' })) setReward(true); }}
+        onDiscard={() => change({ type: 'discard' })}
+        onRecover={() => (finished && save.reservation !== null ? recover(finished, save.reservation) : Promise.resolve())}
+      /></Suspense>;
+    }
+    return <Suspense fallback={null}><WaveXCareerView
       state={state}
       ru={ru}
       t={t}

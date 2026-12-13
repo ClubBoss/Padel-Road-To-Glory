@@ -32,6 +32,7 @@ import {
 } from '../w19/deltaEngine';
 import type { WaveXRewardInfo } from '../waveX/WaveXCareerView';
 import { resolveEquipmentSlotArt } from '../waveX/waveXAssets';
+import { resolveX3EquipmentSlotArt } from '../waveX3/waveX3Assets';
 import { WaveX2Athlete, type X2AthleteTab } from './WaveX2Athlete';
 import { WaveX2Career } from './WaveX2Career';
 import { WaveX2Home } from './WaveX2Home';
@@ -43,6 +44,7 @@ type ModelId = Parameters<typeof archiveModel>[0];
 type Tab = 'home' | 'athlete' | 'matchday' | 'career';
 
 export function WaveX2CareerView({
+  uxVariant = 'wave-x2',
   state,
   ru,
   t,
@@ -63,6 +65,7 @@ export function WaveX2CareerView({
   onDiscard,
   onRecover,
 }: {
+  uxVariant?: 'wave-x2' | 'wave-x3';
   state: DeltaState;
   ru: boolean;
   t: T;
@@ -154,11 +157,13 @@ export function WaveX2CareerView({
     window.scrollTo(0, 0);
   };
 
+  const isX3 = uxVariant === 'wave-x3';
+
   return (
     <div
       className="x2"
       data-testid="unified-career"
-      data-ux="wave-x2"
+      data-ux={uxVariant}
       data-match-seq={state.matchSeq}
       data-draft={state.draft ? 'yes' : 'no'}
       data-racket={state.archive?.equipped.racket ?? 'starter'}
@@ -195,6 +200,7 @@ export function WaveX2CareerView({
       <main className={`x2-main ${tab === 'home' || tab === 'matchday' ? 'is-bleed' : ''}`}>
         {tab === 'home' && (
           <WaveX2Home
+            isX3={isX3}
             state={state}
             ru={ru}
             t={t}
@@ -211,6 +217,7 @@ export function WaveX2CareerView({
         {tab === 'athlete' && (
           <WaveX2Athlete
             key={focusSlot ?? 'athlete'}
+            isX3={isX3}
             focusSlot={focusSlot}
             state={state}
             ru={ru}
@@ -237,6 +244,7 @@ export function WaveX2CareerView({
         {tab === 'matchday' && (
           <WaveX2Matchday
             key={`${state.matchSeq}:${state.cleared}`}
+            isX3={isX3}
             state={state}
             plan={plan}
             ru={ru}
@@ -259,6 +267,7 @@ export function WaveX2CareerView({
         )}
         {tab === 'career' && (
           <WaveX2Career
+            isX3={isX3}
             state={state}
             ru={ru}
             t={t}
@@ -309,9 +318,10 @@ export function WaveX2CareerView({
 
             {earned && earned.draws.map(d => {
               const m = archiveModel(d.id);
+              const iconSrc = isX3 ? resolveX3EquipmentSlotArt(m.slot, d.id).src : resolveEquipmentSlotArt(m.slot, d.id);
               return (
                 <div key={d.id} className={`x2-unlock x2-r-${m.grade}`} data-testid="wx-reward-item" data-model={d.id}>
-                  <img src={resolveEquipmentSlotArt(m.slot, d.id)} alt="" aria-hidden="true" />
+                  <img src={iconSrc} alt="" aria-hidden="true" />
                   <div>
                     <span className="x2-eyebrow x2-rarity">{d.duplicate ? t('Duplicate', 'Дубликат') : t('New gear', 'Новое снаряжение')}</span>
                     <strong style={{ display: 'block', fontSize: 15 }}>{archiveModelName(t, d.id, true)}</strong>

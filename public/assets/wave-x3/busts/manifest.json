@@ -1,0 +1,89 @@
+{
+  "version": 1,
+  "assets": [
+    {
+      "file": "bust-alex.webp",
+      "bytes": 14386,
+      "kb": 14.05,
+      "sha256": "77b9ab0e15c9a7a99b49c02d5cb88ee4db6a25b09fde0e54c39d9630ec5bc1cf",
+      "width": 512,
+      "height": 512,
+      "thumbnail": {
+        "file": "bust-alex-192.webp",
+        "bytes": 3366,
+        "kb": 3.29,
+        "sha256": "cfce935f4da44e92ad319379b8af0101b94f125c10cfd1b4e71a2a6c6191e4cd",
+        "width": 192,
+        "height": 192
+      },
+      "anchors": {
+        "topHairPct": 0.115,
+        "eyeLinePct": 0.4,
+        "chinPct": 0.53,
+        "shouldersBottomPct": 1.0
+      },
+      "mirrorSafe": true,
+      "tool": "Antigravity Nano Banana (generate_image) + deterministic Python pixel-grid/alpha pipeline",
+      "sourceMaster": "alex_bust_raw_v2_1797159601989.jpg",
+      "seed": "not exposed by Nano Banana API",
+      "promptSummary": "Square 1:1 painterly pixel-art bust of Alex in teal club polo with cream collar & navy yokes on #FF00FF chroma background",
+      "license": "Original project artwork generated in-house for Padel: Road to Glory (no third-party marks or traced references)"
+    },
+    {
+      "file": "bust-mia-leo-a.webp",
+      "bytes": 16932,
+      "kb": 16.54,
+      "sha256": "284221c50c8bf13e436461b9c77a6ad1fb3b08cb446d3adbc5529b4e3987b058",
+      "width": 512,
+      "height": 512,
+      "thumbnail": {
+        "file": "bust-mia-leo-a-192.webp",
+        "bytes": 3522,
+        "kb": 3.44,
+        "sha256": "6ad7df7999fa02fca2591f6280c8b07a51082ce310aa408ef4042317b591e76a",
+        "width": 192,
+        "height": 192
+      },
+      "anchors": {
+        "topHairPct": 0.115,
+        "eyeLinePct": 0.4,
+        "chinPct": 0.53,
+        "shouldersBottomPct": 1.0
+      },
+      "mirrorSafe": true,
+      "tool": "Antigravity Nano Banana (generate_image) + deterministic Python pixel-grid/alpha pipeline",
+      "sourceMaster": "bust_mia_raw_1797159570296.jpg",
+      "seed": "not exposed by Nano Banana API",
+      "promptSummary": "Square 1:1 painterly pixel-art bust of Mia (chestnut high ponytail, terracotta polo with cream collar & shoulder stripe) on #00FF00 chroma background",
+      "license": "Original project artwork generated in-house for Padel: Road to Glory (no third-party marks or traced references)"
+    },
+    {
+      "file": "bust-mia-leo-b.webp",
+      "bytes": 16110,
+      "kb": 15.73,
+      "sha256": "255c9db0f992040ac63c7704304d0eae3a529ac3253613113f43dcac4db7304b",
+      "width": 512,
+      "height": 512,
+      "thumbnail": {
+        "file": "bust-mia-leo-b-192.webp",
+        "bytes": 3252,
+        "kb": 3.18,
+        "sha256": "704c47dde2fbb3a5f5d100af2464ff03d323ba801b7b1b13377749cddd459472",
+        "width": 192,
+        "height": 192
+      },
+      "anchors": {
+        "topHairPct": 0.115,
+        "eyeLinePct": 0.4,
+        "chinPct": 0.53,
+        "shouldersBottomPct": 1.0
+      },
+      "mirrorSafe": true,
+      "tool": "Antigravity Nano Banana (generate_image) + deterministic Python pixel-grid/alpha pipeline",
+      "sourceMaster": "bust_leo_raw_1797159590499.jpg",
+      "seed": "not exposed by Nano Banana API",
+      "promptSummary": "Square 1:1 painterly pixel-art bust of Leo (short swept jet-black hair, olive-tan skin, matching terracotta polo with cream collar & shoulder stripe) on #00FF00 chroma background",
+      "license": "Original project artwork generated in-house for Padel: Road to Glory (no third-party marks or traced references)"
+    }
+  ]
+}

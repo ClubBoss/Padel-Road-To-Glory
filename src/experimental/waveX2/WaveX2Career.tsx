@@ -10,11 +10,13 @@ import {
   incomeRate,
   type DeltaState,
 } from '../w19/deltaEngine';
+import { X3PairArt } from '../waveX3/X3PairArt';
 import { PairArt } from './PairArt';
 import { ARENA_NAMES, currentObjective, stageLabel, styleTail, titleProgress, venueName, type T } from './waveX2Model';
 
 /** Career is a road: where you are, what is next, what you have won. Systems sit behind disclosure. */
 export function WaveX2Career({
+  isX3 = false,
   state,
   ru,
   t,
@@ -28,6 +30,7 @@ export function WaveX2Career({
   onDismissChapter,
   onGoPlay,
 }: {
+  isX3?: boolean;
   state: DeltaState;
   ru: boolean;
   t: T;
@@ -89,7 +92,11 @@ export function WaveX2Career({
                     <div style={{ display: 'grid', gridTemplateColumns: 'repeat(3, 1fr)', gap: 6, marginTop: 10 }}>
                       {[...f.ordinaryRivals, f.champion].map((r, k) => (
                         <div key={r.name} style={{ display: 'flex', flexDirection: 'column', gap: 4 }}>
-                          <PairArt name={r.name} style={styleTail(r.style, ru)} />
+                          {isX3 ? (
+                            <X3PairArt name={r.name} style={styleTail(r.style, ru)} variant="chip" />
+                          ) : (
+                            <PairArt name={r.name} style={styleTail(r.style, ru)} />
+                          )}
                           <span className="x2-small" style={{ color: k === 2 ? 'var(--x2-gold)' : undefined }}>{r.name}</span>
                         </div>
                       ))}

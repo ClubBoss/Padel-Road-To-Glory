@@ -1,0 +1,47 @@
+{
+  "version": 1,
+  "assets": [
+    {
+      "file": "equip-northglass-racket.webp",
+      "bytes": 4116,
+      "kb": 4.02,
+      "sha256": "02c876481f29ce3c36f2f33917b7186bdeffc3f4fadcffb2ac20e2eda9a10b04",
+      "width": 256,
+      "height": 256,
+      "slot": "racket",
+      "visualId": "northglass",
+      "tool": "Antigravity Nano Banana (generate_image) + deterministic Python pixel-grid/alpha pipeline",
+      "sourceMaster": "equip_northglass_racket_raw_1797159568160.jpg",
+      "seed": "not exposed by Nano Banana API",
+      "license": "Original project artwork for Padel: Road to Glory"
+    },
+    {
+      "file": "equip-backyard-racket.webp",
+      "bytes": 4372,
+      "kb": 4.27,
+      "sha256": "96928204f097e0f2e315d18215fa26a06da3bccffaa5c661cfb41e4f5a88cb51",
+      "width": 256,
+      "height": 256,
+      "slot": "racket",
+      "visualId": "backyard",
+      "tool": "Antigravity Nano Banana (generate_image) + deterministic Python pixel-grid/alpha pipeline",
+      "sourceMaster": "equip_backyard_racket_raw_1797159579374.jpg",
+      "seed": "not exposed by Nano Banana API",
+      "license": "Original project artwork for Padel: Road to Glory"
+    },
+    {
+      "file": "equip-backyard-jersey.webp",
+      "bytes": 4566,
+      "kb": 4.46,
+      "sha256": "fac1fa228f668785c2f0a2006af9cf051dab94f5bd5e44da11e43dea1c0609df",
+      "width": 256,
+      "height": 256,
+      "slot": "jersey",
+      "visualId": "backyard",
+      "tool": "Tailored pixel-art garment derived deterministically from Wave X.3 Backyard polo master (Nano Banana + Python pixel-grid pipeline)",
+      "sourceMaster": "bust_leo_raw_1797159590499.jpg",
+      "seed": "not exposed by Nano Banana API",
+      "license": "Original project artwork for Padel: Road to Glory"
+    }
+  ]
+}

@@ -1,0 +1,510 @@
+{
+  "version": 1,
+  "drawOrder": {
+    "showcase": [
+      "base",
+      "jersey",
+      "wristband",
+      "racket",
+      "overgrip",
+      "hand-front"
+    ],
+    "home": [
+      "base",
+      "jersey",
+      "wristband"
+    ]
+  },
+  "assets": [
+    {
+      "file": "alex-showcase-base.webp",
+      "bytes": 30012,
+      "kb": 29.31,
+      "sha256": "dbd25dc33b9ee7a18831bac0fdccbee37f4b8b2f577341937c0938d746775b25",
+      "width": 240,
+      "height": 600,
+      "pose": "showcase",
+      "layer": "base",
+      "anchors": {
+        "footAnchor": [
+          120,
+          594
+        ],
+        "gripSocket": [
+          94,
+          297,
+          -30
+        ]
+      },
+      "tool": "Antigravity Nano Banana (generate_image) + deterministic Python pixel-grid/layer pipeline",
+      "sourceMaster": "alex_showcase_raw_1797159571320.jpg",
+      "seed": "not exposed by Nano Banana API",
+      "license": "Original project artwork for Padel: Road to Glory"
+    },
+    {
+      "file": "alex-showcase-hand-front.webp",
+      "bytes": 1146,
+      "kb": 1.12,
+      "sha256": "1240ac13639fbaf4c9ffbd811ccc60c5b2ee81ff99b94cd23e09c43a1fe25193",
+      "width": 240,
+      "height": 600,
+      "pose": "showcase",
+      "layer": "hand-front",
+      "anchors": {
+        "footAnchor": [
+          120,
+          594
+        ],
+        "gripSocket": [
+          94,
+          297,
+          -30
+        ]
+      },
+      "tool": "Antigravity Nano Banana (generate_image) + deterministic Python pixel-grid/layer pipeline",
+      "sourceMaster": "alex_showcase_raw_1797159571320.jpg",
+      "seed": "not exposed by Nano Banana API",
+      "license": "Original project artwork for Padel: Road to Glory"
+    },
+    {
+      "file": "alex-showcase-jersey-starter.webp",
+      "bytes": 9004,
+      "kb": 8.79,
+      "sha256": "bbe220a895855a8658a769b2e3c2f5d926f3c5c777a2fd2a838bc16bd089377a",
+      "width": 240,
+      "height": 600,
+      "pose": "showcase",
+      "layer": "jersey:starter",
+      "anchors": {
+        "footAnchor": [
+          120,
+          594
+        ],
+        "gripSocket": [
+          94,
+          297,
+          -30
+        ]
+      },
+      "tool": "Antigravity Nano Banana (generate_image) + deterministic Python pixel-grid/layer pipeline",
+      "sourceMaster": "alex_showcase_raw_1797159571320.jpg",
+      "seed": "not exposed by Nano Banana API",
+      "license": "Original project artwork for Padel: Road to Glory"
+    },
+    {
+      "file": "alex-showcase-jersey-backyard.webp",
+      "bytes": 4510,
+      "kb": 4.4,
+      "sha256": "d4712d06d56da67e00d32c322a95e3b306f09b3e5ecdb8b541f372734fe36bd3",
+      "width": 240,
+      "height": 600,
+      "pose": "showcase",
+      "layer": "jersey:backyard",
+      "anchors": {
+        "footAnchor": [
+          120,
+          594
+        ],
+        "gripSocket": [
+          94,
+          297,
+          -30
+        ]
+      },
+      "tool": "Antigravity Nano Banana (generate_image) + deterministic Python pixel-grid/layer pipeline",
+      "sourceMaster": "alex_showcase_raw_1797159571320.jpg",
+      "seed": "not exposed by Nano Banana API",
+      "license": "Original project artwork for Padel: Road to Glory"
+    },
+    {
+      "file": "alex-showcase-jersey-club_slate.webp",
+      "bytes": 4526,
+      "kb": 4.42,
+      "sha256": "20be98a9af9ed08b74c08daa7336c14e0783409050e4d6b37a8c174f6a6f1b80",
+      "width": 240,
+      "height": 600,
+      "pose": "showcase",
+      "layer": "jersey:club_slate",
+      "anchors": {
+        "footAnchor": [
+          120,
+          594
+        ],
+        "gripSocket": [
+          94,
+          297,
+          -30
+        ]
+      },
+      "tool": "Antigravity Nano Banana (generate_image) + deterministic Python pixel-grid/layer pipeline",
+      "sourceMaster": "alex_showcase_raw_1797159571320.jpg",
+      "seed": "not exposed by Nano Banana API",
+      "license": "Original project artwork for Padel: Road to Glory"
+    },
+    {
+      "file": "alex-showcase-wrist-navy.webp",
+      "bytes": 670,
+      "kb": 0.65,
+      "sha256": "90b2d743b42e3de8f1e5b3ca34a0bd4387fc1a6f9a5fbf74c657c21b9a9b5cc3",
+      "width": 240,
+      "height": 600,
+      "pose": "showcase",
+      "layer": "wristband:navy",
+      "anchors": {
+        "footAnchor": [
+          120,
+          594
+        ],
+        "gripSocket": [
+          94,
+          297,
+          -30
+        ]
+      },
+      "tool": "Antigravity Nano Banana (generate_image) + deterministic Python pixel-grid/layer pipeline",
+      "sourceMaster": "alex_showcase_raw_1797159571320.jpg",
+      "seed": "not exposed by Nano Banana API",
+      "license": "Original project artwork for Padel: Road to Glory"
+    },
+    {
+      "file": "alex-showcase-wrist-amber.webp",
+      "bytes": 384,
+      "kb": 0.38,
+      "sha256": "6ac1fa2382edc157f4d5ad7ac354537e1023f8b5dd24625cd7083d06a66c1650",
+      "width": 240,
+      "height": 600,
+      "pose": "showcase",
+      "layer": "wristband:amber",
+      "anchors": {
+        "footAnchor": [
+          120,
+          594
+        ],
+        "gripSocket": [
+          94,
+          297,
+          -30
+        ]
+      },
+      "tool": "Antigravity Nano Banana (generate_image) + deterministic Python pixel-grid/layer pipeline",
+      "sourceMaster": "alex_showcase_raw_1797159571320.jpg",
+      "seed": "not exposed by Nano Banana API",
+      "license": "Original project artwork for Padel: Road to Glory"
+    },
+    {
+      "file": "alex-showcase-wrist-teal.webp",
+      "bytes": 382,
+      "kb": 0.37,
+      "sha256": "761e861996f146785a00a75054b95c8f1e586daad8205c2c74b1ce132de2d0e3",
+      "width": 240,
+      "height": 600,
+      "pose": "showcase",
+      "layer": "wristband:teal",
+      "anchors": {
+        "footAnchor": [
+          120,
+          594
+        ],
+        "gripSocket": [
+          94,
+          297,
+          -30
+        ]
+      },
+      "tool": "Antigravity Nano Banana (generate_image) + deterministic Python pixel-grid/layer pipeline",
+      "sourceMaster": "alex_showcase_raw_1797159571320.jpg",
+      "seed": "not exposed by Nano Banana API",
+      "license": "Original project artwork for Padel: Road to Glory"
+    },
+    {
+      "file": "alex-showcase-racket-northglass.webp",
+      "bytes": 3642,
+      "kb": 3.56,
+      "sha256": "87f31c35fd884421cb959a1eaf5e45016ea2629830afdbe23810d5e70ed396ad",
+      "width": 240,
+      "height": 600,
+      "pose": "showcase",
+      "layer": "racket:northglass",
+      "anchors": {
+        "footAnchor": [
+          120,
+          594
+        ],
+        "gripSocket": [
+          94,
+          297,
+          -30
+        ]
+      },
+      "tool": "Antigravity Nano Banana (generate_image) + deterministic Python pixel-grid/layer pipeline",
+      "sourceMaster": "alex_showcase_raw_1797159571320.jpg",
+      "seed": "not exposed by Nano Banana API",
+      "license": "Original project artwork for Padel: Road to Glory"
+    },
+    {
+      "file": "alex-showcase-racket-backyard.webp",
+      "bytes": 3256,
+      "kb": 3.18,
+      "sha256": "c456ab1222c551750861325a2eec3146c0f7e1699d94899c4107d606f52ddc00",
+      "width": 240,
+      "height": 600,
+      "pose": "showcase",
+      "layer": "racket:backyard",
+      "anchors": {
+        "footAnchor": [
+          120,
+          594
+        ],
+        "gripSocket": [
+          94,
+          297,
+          -30
+        ]
+      },
+      "tool": "Antigravity Nano Banana (generate_image) + deterministic Python pixel-grid/layer pipeline",
+      "sourceMaster": "alex_showcase_raw_1797159571320.jpg",
+      "seed": "not exposed by Nano Banana API",
+      "license": "Original project artwork for Padel: Road to Glory"
+    },
+    {
+      "file": "alex-showcase-racket-graphite_pro.webp",
+      "bytes": 3276,
+      "kb": 3.2,
+      "sha256": "764aff4f68e77ac1e2e0afce84e7d384e17ce26150fe204bfcfd10c36f3690d3",
+      "width": 240,
+      "height": 600,
+      "pose": "showcase",
+      "layer": "racket:graphite_pro",
+      "anchors": {
+        "footAnchor": [
+          120,
+          594
+        ],
+        "gripSocket": [
+          94,
+          297,
+          -30
+        ]
+      },
+      "tool": "Antigravity Nano Banana (generate_image) + deterministic Python pixel-grid/layer pipeline",
+      "sourceMaster": "alex_showcase_raw_1797159571320.jpg",
+      "seed": "not exposed by Nano Banana API",
+      "license": "Original project artwork for Padel: Road to Glory"
+    },
+    {
+      "file": "alex-showcase-grip-cream.webp",
+      "bytes": 248,
+      "kb": 0.24,
+      "sha256": "4e6457c9ba1db6a34dcb3a625155b855b3a3af753ce33ad0b0ff20ceb67d1a27",
+      "width": 240,
+      "height": 600,
+      "pose": "showcase",
+      "layer": "overgrip:cream",
+      "anchors": {
+        "footAnchor": [
+          120,
+          594
+        ],
+        "gripSocket": [
+          94,
+          297,
+          -30
+        ]
+      },
+      "tool": "Antigravity Nano Banana (generate_image) + deterministic Python pixel-grid/layer pipeline",
+      "sourceMaster": "alex_showcase_raw_1797159571320.jpg",
+      "seed": "not exposed by Nano Banana API",
+      "license": "Original project artwork for Padel: Road to Glory"
+    },
+    {
+      "file": "alex-showcase-grip-coral.webp",
+      "bytes": 228,
+      "kb": 0.22,
+      "sha256": "29a716311b087f4f2300c1bdc7e8d25270cb063281abc1dce94ce810d8fc272c",
+      "width": 240,
+      "height": 600,
+      "pose": "showcase",
+      "layer": "overgrip:coral",
+      "anchors": {
+        "footAnchor": [
+          120,
+          594
+        ],
+        "gripSocket": [
+          94,
+          297,
+          -30
+        ]
+      },
+      "tool": "Antigravity Nano Banana (generate_image) + deterministic Python pixel-grid/layer pipeline",
+      "sourceMaster": "alex_showcase_raw_1797159571320.jpg",
+      "seed": "not exposed by Nano Banana API",
+      "license": "Original project artwork for Padel: Road to Glory"
+    },
+    {
+      "file": "alex-showcase-grip-teal.webp",
+      "bytes": 224,
+      "kb": 0.22,
+      "sha256": "9b28a2b6f32988d09f6e4c74c8be42b3f05c9d43fee3b3a10fc235b0d56d0d37",
+      "width": 240,
+      "height": 600,
+      "pose": "showcase",
+      "layer": "overgrip:teal",
+      "anchors": {
+        "footAnchor": [
+          120,
+          594
+        ],
+        "gripSocket": [
+          94,
+          297,
+          -30
+        ]
+      },
+      "tool": "Antigravity Nano Banana (generate_image) + deterministic Python pixel-grid/layer pipeline",
+      "sourceMaster": "alex_showcase_raw_1797159571320.jpg",
+      "seed": "not exposed by Nano Banana API",
+      "license": "Original project artwork for Padel: Road to Glory"
+    },
+    {
+      "file": "alex-home-base.webp",
+      "bytes": 34970,
+      "kb": 34.15,
+      "sha256": "eaa7b3c0d2744a827b5d92806fb725265bc706d1979180b1867703bd17de2797",
+      "width": 112,
+      "height": 290,
+      "pose": "home",
+      "layer": "base",
+      "anchors": {
+        "footAnchor": [
+          56,
+          288
+        ]
+      },
+      "tool": "Existing unified-career/alex-home.webp cleaned of chest mark + deterministic Python modular layer separation",
+      "sourceMaster": "public/assets/unified-career/alex-home.webp",
+      "seed": "deterministic derivation",
+      "license": "Original project artwork for Padel: Road to Glory"
+    },
+    {
+      "file": "alex-home-jersey-starter.webp",
+      "bytes": 7992,
+      "kb": 7.8,
+      "sha256": "d7bf94a1d12a53f31cc38e9b2c061124a89da94c561767ea6d0e20d76d10ba00",
+      "width": 112,
+      "height": 290,
+      "pose": "home",
+      "layer": "jersey:starter",
+      "anchors": {
+        "footAnchor": [
+          56,
+          288
+        ]
+      },
+      "tool": "Existing unified-career/alex-home.webp cleaned of chest mark + deterministic Python modular layer separation",
+      "sourceMaster": "public/assets/unified-career/alex-home.webp",
+      "seed": "deterministic derivation",
+      "license": "Original project artwork for Padel: Road to Glory"
+    },
+    {
+      "file": "alex-home-jersey-backyard.webp",
+      "bytes": 1634,
+      "kb": 1.6,
+      "sha256": "781eb884fc7f825d8e635dabd3ebb2509beda87539eae56513680c3f0088a458",
+      "width": 112,
+      "height": 290,
+      "pose": "home",
+      "layer": "jersey:backyard",
+      "anchors": {
+        "footAnchor": [
+          56,
+          288
+        ]
+      },
+      "tool": "Existing unified-career/alex-home.webp cleaned of chest mark + deterministic Python modular layer separation",
+      "sourceMaster": "public/assets/unified-career/alex-home.webp",
+      "seed": "deterministic derivation",
+      "license": "Original project artwork for Padel: Road to Glory"
+    },
+    {
+      "file": "alex-home-jersey-club_slate.webp",
+      "bytes": 1624,
+      "kb": 1.59,
+      "sha256": "b95664c1abdce294779f9ef67bd8cc77ba3129dae8cce92ed87ff5c3aec94310",
+      "width": 112,
+      "height": 290,
+      "pose": "home",
+      "layer": "jersey:club_slate",
+      "anchors": {
+        "footAnchor": [
+          56,
+          288
+        ]
+      },
+      "tool": "Existing unified-career/alex-home.webp cleaned of chest mark + deterministic Python modular layer separation",
+      "sourceMaster": "public/assets/unified-career/alex-home.webp",
+      "seed": "deterministic derivation",
+      "license": "Original project artwork for Padel: Road to Glory"
+    },
+    {
+      "file": "alex-home-wrist-navy.webp",
+      "bytes": 850,
+      "kb": 0.83,
+      "sha256": "5e316d930e5640d6af6d4a71bf0bcb924a35d8df2ebdf5a4be15519136479b84",
+      "width": 112,
+      "height": 290,
+      "pose": "home",
+      "layer": "wristband:navy",
+      "anchors": {
+        "footAnchor": [
+          56,
+          288
+        ]
+      },
+      "tool": "Existing unified-career/alex-home.webp cleaned of chest mark + deterministic Python modular layer separation",
+      "sourceMaster": "public/assets/unified-career/alex-home.webp",
+      "seed": "deterministic derivation",
+      "license": "Original project artwork for Padel: Road to Glory"
+    },
+    {
+      "file": "alex-home-wrist-amber.webp",
+      "bytes": 242,
+      "kb": 0.24,
+      "sha256": "5fc2dfb8534c4f991d13527949f29211f939d686c12da06e9c01023964efeb54",
+      "width": 112,
+      "height": 290,
+      "pose": "home",
+      "layer": "wristband:amber",
+      "anchors": {
+        "footAnchor": [
+          56,
+          288
+        ]
+      },
+      "tool": "Existing unified-career/alex-home.webp cleaned of chest mark + deterministic Python modular layer separation",
+      "sourceMaster": "public/assets/unified-career/alex-home.webp",
+      "seed": "deterministic derivation",
+      "license": "Original project artwork for Padel: Road to Glory"
+    },
+    {
+      "file": "alex-home-wrist-teal.webp",
+      "bytes": 240,
+      "kb": 0.23,
+      "sha256": "724a1170e04737eee6828f716bd0aa1ecea22f4098051dfe8a794874a9308118",
+      "width": 112,
+      "height": 290,
+      "pose": "home",
+      "layer": "wristband:teal",
+      "anchors": {
+        "footAnchor": [
+          56,
+          288
+        ]
+      },
+      "tool": "Existing unified-career/alex-home.webp cleaned of chest mark + deterministic Python modular layer separation",
+      "sourceMaster": "public/assets/unified-career/alex-home.webp",
+      "seed": "deterministic derivation",
+      "license": "Original project artwork for Padel: Road to Glory"
+    }
+  ]
+}

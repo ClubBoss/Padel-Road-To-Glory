@@ -10,6 +10,8 @@ import { COACH_CAP, effortGoal, HOME_EQUIPMENT_COST, homeEffort } from '../v10c/
 import { axisCost, DELTA_AXES, deltaTechniqueRank, effectiveAxes, PERK_NAMES, type DeltaState } from '../w19/deltaEngine';
 import { WaveXAthleteHero } from '../waveX/WaveXAthleteHero';
 import { resolveEquipmentSlotArt, resolvePartnerPortrait } from '../waveX/waveXAssets';
+import { WaveX3AthleteHero } from '../waveX3/WaveX3AthleteHero';
+import { resolveX3EquipmentSlotArt } from '../waveX3/waveX3Assets';
 import type { T } from './waveX2Model';
 
 type ModelId = Parameters<typeof archiveModel>[0];
@@ -50,6 +52,7 @@ const ON_COURT: Record<'en' | 'ru', Record<string, string>> = {
 const bonusSum = (id?: ModelId) => (id ? DELTA_AXES.reduce((s, a) => s + archiveModel(id).bonus[a], 0) : 0);
 
 export function WaveX2Athlete({
+  isX3 = false,
   state,
   ru,
   t,
@@ -70,6 +73,7 @@ export function WaveX2Athlete({
   onSwitchPartner,
   onChoosePerk,
 }: {
+  isX3?: boolean;
   state: DeltaState;
   ru: boolean;
   t: T;
@@ -120,21 +124,26 @@ export function WaveX2Athlete({
     .filter(m => m.slot === slot)
     .sort((a, b) => b.tier - a.tier || bonusSum(b.id) - bonusSum(a.id));
 
+  const slotArt = (s: ArchiveSlot, id?: ModelId) =>
+    isX3 ? resolveX3EquipmentSlotArt(s, id) : { src: resolveEquipmentSlotArt(s, id), pilotPixelArt: false };
+
   const slotTile = (s: ArchiveSlot) => {
     const id = equipped[s];
     const grade = id ? archiveModel(id).grade : undefined;
+    const art = slotArt(s, id);
     return (
       <button
         key={s}
         type="button"
-        className={`x2-slot ${grade ? `x2-r-${grade}` : ''} ${slot === s ? 'is-selected' : ''}`}
+        className={`x2-slot ${grade ? `x2-r-${grade}` : ''} ${slot === s ? 'is-selected' : ''} ${art.pilotPixelArt ? 'is-pixel-icon' : ''}`}
         data-testid={`wx-slot-${s}`}
         data-equipped-model={id ?? 'starter'}
+        data-pilot-icon={art.pilotPixelArt ? 'yes' : undefined}
         aria-pressed={slot === s}
         aria-label={`${SLOT[lang][s]}: ${id ? archiveModelName(t, id) : t('starter', 'стартовый')}`}
         onClick={() => setSlot(s)}
       >
-        <img src={resolveEquipmentSlotArt(s, id)} alt="" aria-hidden="true" />
+        <img src={art.src} alt="" aria-hidden="true" />
         <span className="x2-slot-name">{SLOT[lang][s]}</span>
         <span className={`x2-slot-flag ${visible(s) ? 'is-visible' : ''}`}>{visible(s) ? t('COURT', 'КОРТ') : t('STATS', 'СТАТЫ')}</span>
       </button>
@@ -170,12 +179,16 @@ export function WaveX2Athlete({
 
       {tab === 'equipment' && (
         <>
-          <section className="x2-hero" data-testid="wx-paperdoll">
+          <section className={`x2-hero ${isX3 ? 'is-x3-stage' : ''}`} data-testid="wx-paperdoll">
             <div className="x2-hero-court" aria-hidden="true" />
             <div className="x2-hero-grid">
               <div className="x2-hero-col">{LEFT.map(slotTile)}</div>
               <div className="x2-hero-figure">
-                <WaveXAthleteHero equipped={equipped} showRacket className="" testId="wx-hero-athlete" />
+                {isX3 ? (
+                  <WaveX3AthleteHero equipped={equipped} pose="showcase" className="" testId="wx-hero-athlete" />
+                ) : (
+                  <WaveXAthleteHero equipped={equipped} showRacket className="" testId="wx-hero-athlete" />
+                )}
               </div>
               <div className="x2-hero-col">{RIGHT.map(slotTile)}</div>
             </div>
@@ -191,7 +204,10 @@ export function WaveX2Athlete({
                 {visible(slot)
                   ? t(`On court: ${onCourt(slot) ?? 'starter look'}.`, `На корте: ${onCourt(slot) ?? 'стартовый вид'}.`)
                   : t('Stats only: this slot is not drawn on court yet.', 'Только характеристики: на корте этот слот пока не рисуется.')}
-                {' '}{t('Card art shows the slot type.', 'Картинка показывает тип слота.')}
+                {' '}
+                {slotArt(slot, equippedId).pilotPixelArt
+                  ? t('Card art matches this item.', 'Картинка соответствует предмету.')
+                  : t('Card art shows the slot type.', 'Картинка показывает тип слота.')}
               </p>
             </div>
 
@@ -211,7 +227,7 @@ export function WaveX2Athlete({
                       disabled={disabled || on || Boolean(state.draft)}
                       onClick={() => onEquip(m.id)}
                     >
-                      <img src={resolveEquipmentSlotArt(m.slot, m.id)} alt="" aria-hidden="true" />
+                      <img src={slotArt(m.slot, m.id).src} alt="" aria-hidden="true" />
                       <div>
                         <strong className="x2-rarity">{archiveModelName(t, m.id, true)}</strong>
                         <span>

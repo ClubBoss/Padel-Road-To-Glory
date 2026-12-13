@@ -913,3 +913,83 @@
 .x2-dock-action .x2-small { text-align: center; margin: 0; }
 /* Small crests (ticket, road) show initials only; the style line is printed beside them. */
 .x2-ticket .x2-crest span, .x2-stop .x2-crest span { display: none; }
+
+/* ---------- Wave X.3 Pilot (strictly scoped to ?ux=wave-x3) ---------- */
+.x2-hero.is-x3-stage {
+  background:
+    radial-gradient(64% 46% at 50% 76%, rgba(44, 152, 214, 0.24), transparent 72%),
+    linear-gradient(180deg, rgba(8, 17, 29, 0.62) 0%, rgba(10, 22, 36, 0.26) 48%, rgba(8, 17, 28, 0.66) 100%),
+    url('/assets/wave-x/equipment-backdrop.webp') center 66% / cover no-repeat;
+  border-color: var(--x2-line-strong);
+}
+.x2-hero.is-x3-stage .x2-hero-court { display: none; }
+.x2-hero.is-x3-stage .x2-slot {
+  background: rgba(8, 18, 30, 0.8);
+  backdrop-filter: blur(8px);
+}
+.x2-hero.is-x3-stage .x2-slot img { width: 44px; height: 44px; }
+.x2-slot.is-pixel-icon img,
+.x2[data-ux='wave-x3'] .x2-unlock img[src*='/wave-x3/'],
+.x2[data-ux='wave-x3'] .x2-item img[src*='/wave-x3/'] {
+  image-rendering: pixelated;
+}
+.x3-bust-tile.is-ally-bust {
+  background:
+    radial-gradient(85% 75% at 50% 34%, rgba(60, 198, 180, 0.2), transparent 72%),
+    linear-gradient(180deg, #102532 0%, #0e202b 100%);
+  box-shadow: inset 0 0 0 1px rgba(60, 198, 180, 0.22);
+}
+.x3-bust-tile.is-rival-bust {
+  background:
+    radial-gradient(85% 75% at 50% 34%, rgba(240, 122, 90, 0.26), transparent 72%),
+    linear-gradient(180deg, #321a21 0%, #1e1117 100%);
+  box-shadow: inset 0 0 0 1px rgba(240, 122, 90, 0.26);
+}
+.x3-bust-tile img {
+  object-fit: contain;
+  object-position: center bottom;
+}
+.x3-bust-tile.is-mirrored img {
+  transform: scaleX(-1);
+}
+.x3-duo-chip.is-ally-duo {
+  background:
+    radial-gradient(85% 80% at 50% 35%, rgba(60, 198, 180, 0.24), transparent 75%),
+    linear-gradient(160deg, #112936, #0c1d28);
+}
+.x3-duo-chip.is-rival-duo {
+  background:
+    radial-gradient(85% 80% at 50% 35%, rgba(240, 122, 90, 0.28), transparent 75%),
+    linear-gradient(160deg, #331a21, #1d1016);
+}
+.x3-duo-stack {
+  position: relative;
+  width: 100%;
+  height: 100%;
+}
+.x3-duo-stack img {
+  position: absolute;
+  bottom: 0;
+  object-fit: contain;
+  object-position: center bottom;
+}
+.x3-duo-stack .x3-duo-back {
+  right: -3%;
+  width: 72%;
+  height: 86%;
+  opacity: 0.94;
+}
+.x3-duo-stack .x3-duo-front {
+  left: -4%;
+  width: 78%;
+  height: 94%;
+  filter: drop-shadow(2px 0 3px rgba(0, 0, 0, 0.65));
+}
+.x2-side-art .x3-wide-crest {
+  aspect-ratio: 2 / 1;
+}
+@media (max-width: 359px) {
+  .x2-hero.is-x3-stage .x2-slot { padding-top: 14px; }
+  .x2-hero.is-x3-stage .x2-slot img { width: 34px; height: 34px; }
+  .x2-hero.is-x3-stage .x2-hero-grid { grid-template-columns: 1fr 98px 1fr; }
+}

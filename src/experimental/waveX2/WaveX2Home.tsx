@@ -4,6 +4,9 @@ import { formatCashCents } from '../../core/economy/ledger';
 import { deltaFrontier, housingCost, type DeltaState } from '../w19/deltaEngine';
 import { WaveXAthleteHero } from '../waveX/WaveXAthleteHero';
 import { resolvePartnerPortrait } from '../waveX/waveXAssets';
+import { WaveX3AthleteHero } from '../waveX3/WaveX3AthleteHero';
+import { ALEX_X3_BUST_THUMB } from '../waveX3/waveX3Assets';
+import { X3PairArt } from '../waveX3/X3PairArt';
 import { PairArt } from './PairArt';
 import { HOUSING_TITLES, resolveX2RoomPlate } from './waveX2Assets';
 import { activePartner, currentObjective, nextMatch, pairStyle, styleTail, titleProgress, venueName, type T } from './waveX2Model';
@@ -13,6 +16,7 @@ import { activePartner, currentObjective, nextMatch, pairStyle, styleTail, title
  * the current objective and the only primary action on the screen.
  */
 export function WaveX2Home({
+  isX3 = false,
   state,
   ru,
   t,
@@ -25,6 +29,7 @@ export function WaveX2Home({
   onUpgradeHome,
   onCollect,
 }: {
+  isX3?: boolean;
   state: DeltaState;
   ru: boolean;
   t: T;
@@ -53,14 +58,26 @@ export function WaveX2Home({
     <div className="x2-home x2-enter" data-testid="wx-home-screen">
       <section className="x2-room" data-testid="wx-living-room" data-housing-tier={tier} aria-label={roomName}>
         <div className="x2-room-plate-wrap">
-          <img src={plate.src} alt={roomName} className="x2-room-plate" data-testid="wx-room-plate" draggable={false} decoding="async" />
+          <img
+            src={plate.src}
+            alt={roomName}
+            className="x2-room-plate"
+            data-testid="wx-room-plate"
+            draggable={false}
+            decoding="async"
+            {...(isX3 ? ({ fetchPriority: 'high' } as Record<string, string>) : {})}
+          />
           <div className="x2-room-light" style={{ '--lx': `${plate.athlete.left}%`, '--ly': `${100 - plate.athlete.bottom - 6}%` } as CSSProperties} aria-hidden="true" />
           <div className="x2-room-shadow" style={{ left: `${plate.athlete.left}%`, bottom: `${plate.athlete.bottom}%` }} aria-hidden="true" />
           <div
             className="x2-room-athlete"
             style={{ left: `${plate.athlete.left}%`, bottom: `${plate.athlete.bottom}%`, height: `${plate.athlete.height * 1.06}%` }}
           >
-            <WaveXAthleteHero equipped={state.archive?.equipped} showRacket={false} className="" testId="wx-room-athlete" />
+            {isX3 ? (
+              <WaveX3AthleteHero equipped={state.archive?.equipped} pose="home" className="" testId="wx-room-athlete" />
+            ) : (
+              <WaveXAthleteHero equipped={state.archive?.equipped} showRacket={false} className="" testId="wx-room-athlete" />
+            )}
           </div>
           <button
             type="button"
@@ -135,7 +152,16 @@ export function WaveX2Home({
         </div>
 
         <div className="x2-ticket-vs">
-          <div className="x2-pair is-ally"><img src={resolvePartnerPortrait(partner.id)} alt={partner.name} /></div>
+          {isX3 ? (
+            <div className="x2-pair is-ally x3-duo-chip is-ally-duo">
+              <div className="x3-duo-stack" role="img" aria-label={`${state.athlete.athleteName} & ${partner.name}`}>
+                <img className="x3-duo-back" src={resolvePartnerPortrait(partner.id)} alt="" aria-hidden="true" decoding="async" />
+                <img className="x3-duo-front" src={ALEX_X3_BUST_THUMB} alt="" aria-hidden="true" decoding="async" />
+              </div>
+            </div>
+          ) : (
+            <div className="x2-pair is-ally"><img src={resolvePartnerPortrait(partner.id)} alt={partner.name} /></div>
+          )}
           <div className="x2-ticket-name">
             {t('You', 'Вы')} & {partner.name.split(' ')[0]}
             <small>{t('Your pair', 'Ваша пара')}</small>
@@ -145,7 +171,18 @@ export function WaveX2Home({
             {state.draft?.rivalName ?? next.rivalName}
             <small>{styleTail(pairStyle(state.draft?.rivalName ?? next.rivalName), ru)}</small>
           </div>
-          <PairArt name={state.draft?.rivalName ?? next.rivalName} style={styleTail(pairStyle(state.draft?.rivalName ?? next.rivalName), ru)} className="is-rival" testId="wx-ticket-rival-art" />
+          {isX3 ? (
+            <X3PairArt
+              name={state.draft?.rivalName ?? next.rivalName}
+              style={styleTail(pairStyle(state.draft?.rivalName ?? next.rivalName), ru)}
+              variant="chip"
+              eager
+              className="is-rival"
+              testId="wx-ticket-rival-art"
+            />
+          ) : (
+            <PairArt name={state.draft?.rivalName ?? next.rivalName} style={styleTail(pairStyle(state.draft?.rivalName ?? next.rivalName), ru)} className="is-rival" testId="wx-ticket-rival-art" />
+          )}
         </div>
 
         {draftOpen ? (
