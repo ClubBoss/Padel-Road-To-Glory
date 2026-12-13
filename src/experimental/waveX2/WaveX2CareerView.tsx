@@ -12,10 +12,8 @@ import {
   buyHomeTrainingEquipment,
   cancelDeltaStudy,
   cancelDeltaTour,
-  canPlayChampion,
   chooseDeltaPerk,
   collectDelta,
-  deltaFrontier,
   dismissDeltaChapter,
   improveDeltaAxis,
   improveDeltaHome,
@@ -33,11 +31,12 @@ import {
 import type { WaveXRewardInfo } from '../waveX/WaveXCareerView';
 import { resolveEquipmentSlotArt } from '../waveX/waveXAssets';
 import { resolveX3EquipmentSlotArt } from '../waveX3/waveX3Assets';
+import { firstServes } from '../waveX3/playtestFeedback';
 import { WaveX2Athlete, type X2AthleteTab } from './WaveX2Athlete';
 import { WaveX2Career } from './WaveX2Career';
 import { WaveX2Home } from './WaveX2Home';
 import { WaveX2Matchday, type MatchSelection } from './WaveX2Matchday';
-import { earnedCaseForLastSet, nextMatch, type T } from './waveX2Model';
+import { earnedCaseForLastSet, nextMatch, rematchSelection, type T } from './waveX2Model';
 import './waveX2.css';
 
 type ModelId = Parameters<typeof archiveModel>[0];
@@ -148,9 +147,21 @@ export function WaveX2CareerView({
 
   function resultHint() {
     if (tone === 'defeat') {
-      return playtest
-        ? t('Try a different game plan or train before your next set.', 'Смените тактику или потренируйтесь перед следующим сетом.')
-        : t('Close one. A drill or a different game plan can swing the rematch.', 'Было близко. Тренировка или другой план игры могут решить реванш.');
+      if (playtest && rewardInfo) {
+        const serves = rewardInfo.source === 'live' && liveRecord && firstServes(liveRecord);
+        if (serves) {
+          const { ours, theirs } = serves;
+          return t(`First serves in · Your pair ${ours.in}/${ours.total} · Rivals ${theirs.in}/${theirs.total}`,
+            `Попадания с первой подачи · Вы ${ours.in}/${ours.total} · Соперники ${theirs.in}/${theirs.total}`);
+        }
+        const points = state.last?.match.events;
+        if (rewardInfo.source === 'canonical' && points?.length) {
+          const won = points.filter(p => p.winningPair === 'player_pair').length;
+          return t(`Your pair won ${won} of ${points.length} points.`, `Ваша пара выиграла ${won} из ${points.length} очков.`);
+        }
+        return t(`Games won · Your pair first (${rewardInfo.scoreLabel})`, `Геймы · Ваша пара указана первой (${rewardInfo.scoreLabel})`);
+      }
+      return t('Close one. A drill or a different game plan can swing the rematch.', 'Было близко. Тренировка или другой план игры могут решить реванш.');
     }
     if (playtest && !nextMatch(state).live) {
       return t('Check Matchday for your next event.', 'Следующее событие на экране матча.');
@@ -160,14 +171,7 @@ export function WaveX2CareerView({
       : t('One step closer to the title set.', 'Ещё шаг к титульному сету.');
   }
 
-  const rematch = (): MatchSelection | undefined => {
-    if (!rewardInfo || rewardInfo.arenaEvent) return undefined;
-    if (rewardInfo.champion) return canPlayChampion(state) ? { champion: true } : undefined;
-    const f = deltaFrontier(state);
-    return f.ordinaryRivals.some(r => r.name === rewardInfo.rival)
-      ? { champion: false, ordinaryName: state.world?.functional ? rewardInfo.rival : undefined }
-      : undefined;
-  };
+  const rematch = rewardInfo && rematchSelection(state, rewardInfo, playtest);
 
   const go = (next: Tab, sub?: X2AthleteTab) => {
     if (sub) setAthleteTab(sub);
@@ -182,6 +186,7 @@ export function WaveX2CareerView({
       className="x2"
       data-testid="unified-career"
       data-ux={uxVariant}
+      data-playtest={playtest || undefined}
       data-match-seq={state.matchSeq}
       data-draft={state.draft ? 'yes' : 'no'}
       data-racket={state.archive?.equipped.racket ?? 'starter'}
@@ -218,6 +223,7 @@ export function WaveX2CareerView({
       <main className={`x2-main ${tab === 'home' || tab === 'matchday' ? 'is-bleed' : ''}`}>
         {tab === 'home' && (
           <WaveX2Home
+            playtest={playtest}
             isX3={isX3}
             state={state}
             ru={ru}
@@ -368,16 +374,16 @@ export function WaveX2CareerView({
               )}
               {tone === 'defeat' ? (
                 <div className="x2-row">
-                  {rematch() && (
+                  {rematch && (
                     <button
                       type="button"
                       className={equipCandidate ? 'x2-btn' : 'x2-cta is-block'}
                       data-testid="wx-reward-rematch"
                       disabled={disabled}
-                      onClick={() => { const sel = rematch(); onDismissReward(); if (sel) void (playtest && !nextMatch(state).live ? quick(sel) : play(sel)); }}
+                      onClick={() => { onDismissReward(); void (playtest && !nextMatch(state).live ? quick(rematch) : play(rematch)); }}
                     >
                       <RotateCcw size={16} aria-hidden="true" />
-                      {t('Rematch', 'Реванш')}
+                      {t('Rematch', 'Реванш')}{playtest && ` · ${rewardInfo.rival}`}
                     </button>
                   )}
                   <button type="button" className="x2-btn" data-testid="wx-reward-train" onClick={() => { onDismissReward(); go('athlete', 'training'); }}>

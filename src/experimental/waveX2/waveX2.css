@@ -993,3 +993,39 @@
   .x2-hero.is-x3-stage .x2-slot img { width: 34px; height: 34px; }
   .x2-hero.is-x3-stage .x2-hero-grid { grid-template-columns: 1fr 98px 1fr; }
 }
+
+.x2[data-playtest] .x2-room-plaque .x2-upgrade {
+  display: grid;
+  grid-template-columns: auto auto auto;
+  gap: 2px 5px;
+  padding: 5px 8px;
+  min-height: 44px;
+  flex: none;
+}
+.x2[data-playtest] .x2-room-plaque small {
+  grid-column: 1 / -1;
+  font: 600 11px/1.2 var(--x2-body);
+  text-transform: none;
+  letter-spacing: normal;
+  color: #ffdaac;
+}
+.x2[data-playtest] .x2-hotspot { min-width: 44px; min-height: 44px; }
+.x2-set-progress, .x2-drill-gear {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 4px;
+  font-size: 12px;
+  font-variant-numeric: tabular-nums;
+}
+.x2-set-progress { color: var(--x2-text-2); }
+.x2-set-progress span:first-child { color: var(--x2-gold); font-weight: 650; }
+.x2-drill-gear { grid-column: 1 / -1; border-top: 1px solid var(--x2-line-strong); padding-top: 8px; }
+.x2-drill-gear .x2-btn { min-height: 44px; }
+.x2[data-playtest] .x2-sheet.is-defeat .x2-cta { font-size: 16px; padding: 6px 10px; }
+.x2[data-playtest] .x2-room-note { top: 61px; }
+@media (max-width: 359px) {
+  .x2[data-playtest] .x2-set-progress { font-size: 11px; }
+  .x2[data-playtest] .x2-axis-card > .x2-btn { padding-inline: 8px; }
+}

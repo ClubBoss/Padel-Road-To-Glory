@@ -9,7 +9,7 @@ import { ALEX_X3_BUST_THUMB } from '../waveX3/waveX3Assets';
 import { X3PairArt } from '../waveX3/X3PairArt';
 import { PairArt } from './PairArt';
 import { HOUSING_TITLES, resolveX2RoomPlate } from './waveX2Assets';
-import { activePartner, currentObjective, nextMatch, pairStyle, styleTail, titleProgress, venueName, type T } from './waveX2Model';
+import { AXIS, activePartner, currentObjective, nextMatch, pairStyle, styleTail, titleProgress, venueName, type T } from './waveX2Model';
 
 /**
  * Home is the living room itself (no framed card) plus one match ticket that carries
@@ -17,6 +17,7 @@ import { activePartner, currentObjective, nextMatch, pairStyle, styleTail, title
  */
 export function WaveX2Home({
   isX3 = false,
+  playtest = false,
   state,
   ru,
   t,
@@ -30,6 +31,7 @@ export function WaveX2Home({
   onCollect,
 }: {
   isX3?: boolean;
+  playtest?: boolean;
   state: DeltaState;
   ru: boolean;
   t: T;
@@ -48,6 +50,9 @@ export function WaveX2Home({
   const cost = housingCost(state);
   const canUpgrade = cost > 0 && state.athlete.economy.cashCents >= cost && !state.draft;
   const program = state.development?.home ?? state.development?.coach;
+  const active = state.training ?? state.development?.coach ?? program;
+  const paused = state.draft || (active && 'paused' in active && active.paused);
+  const kind = active && active === state.development?.coach ? t('Coach', 'Тренер') : t('Drill', 'Тренировка');
   const next = nextMatch(state);
   const progress = titleProgress(state);
   const partner = activePartner(state);
@@ -83,7 +88,7 @@ export function WaveX2Home({
             type="button"
             className="x2-hotspot"
             data-testid="wx-wardrobe-anchor"
-            style={{ left: `${plate.wardrobe.left}%`, top: `${plate.wardrobe.top}%` }}
+            style={{ left: `${plate.wardrobe.left}%`, top: playtest ? `max(${plate.wardrobe.top}%, 50% - 50cqh + 82px)` : `${plate.wardrobe.top}%` }}
             onClick={onOpenWardrobe}
           >
             <i><Shirt size={15} aria-hidden="true" /></i>
@@ -116,11 +121,13 @@ export function WaveX2Home({
               data-testid="wx-upgrade-home"
               disabled={disabled || !canUpgrade}
               onClick={onUpgradeHome}
+              aria-describedby={playtest ? 'wx-study-benefit' : undefined}
               aria-label={t(`Move to a better home for ${formatCashCents(cost)}`, `Переехать в жильё получше за ${formatCashCents(cost)}`)}
             >
               <ArrowUpRight size={14} aria-hidden="true" />
               <span>{t('Move up', 'Переезд')}</span>
               <span className="x2-num">{formatCashCents(cost)}</span>
+              {playtest && <small id="wx-study-benefit">{t('New Film Study +4 XP', 'Новый разбор +4 XP')}</small>}
             </button>
           )}
         </div>
@@ -151,6 +158,12 @@ export function WaveX2Home({
           )}
         </div>
 
+        {playtest && <div className="x2-set-progress" data-testid="wx-set-progress">
+          <span>{t('Sets', 'Сеты')} {state.matchSeq} · {t('Wins', 'Победы')} {state.wins}</span>
+          <span>{active
+            ? `${kind} · ${AXIS[ru ? 'ru' : 'en'][active.axis]} · ${paused ? t('Paused', 'Пауза') : Math.ceil(active.remainingMs / 1000) + t('s', ' с')}`
+            : t('No active drill', 'Нет тренировки')}</span>
+        </div>}
         <div className="x2-ticket-vs">
           {isX3 ? (
             <div className="x2-pair is-ally x3-duo-chip is-ally-duo">
@@ -193,7 +206,7 @@ export function WaveX2Home({
         ) : next.live ? (
           <button type="button" className="x2-cta is-block" data-testid="wx-home-play" disabled={disabled || busyPlay} onClick={onPlay}>
             <Play size={18} aria-hidden="true" />
-            {busyPlay ? t('Heading to court…', 'Выходим на корт…') : next.champion ? t('Play title set', 'Играть за титул') : t('Play set', 'Играть сет')}
+            {busyPlay ? t('Heading to court…', 'Выходим на корт…') : next.champion ? t('Play title set', 'Играть за титул') : playtest && state.matchSeq > 0 ? t('Next set', 'Следующий сет') : t('Play set', 'Играть сет')}
           </button>
         ) : (
           <button type="button" className="x2-cta is-block" data-testid="wx-home-play" onClick={onOpenMatchday}>
