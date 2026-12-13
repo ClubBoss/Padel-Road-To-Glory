@@ -91,7 +91,7 @@ export function CollectionPanel({ state, ru, t, disabled, onEquip, initialOpen =
           <span className="x2-small x2-num" style={{ display: 'block' }}>
             {DELTA_AXES.filter(a => m.bonus[a] > 0).map(a => `+${gearValue(m.bonus[a])} ${AXIS_SHORT[lang][a]}`).join(' · ')}
           </span>
-          {st !== 'equipped' && <GearDeltaLine c={compareToEquipped(equipped, picked)} ru={ru} t={t} testId="wx-col-delta" />}
+          {st !== 'equipped' && equipped[m.slot] && <GearDeltaLine c={compareToEquipped(equipped, picked)} ru={ru} t={t} testId="wx-col-delta" compare />}
           <span className="x2-small" style={{ display: 'block' }} data-testid="wx-col-art">
             {art ? t('Art: shared court look for this line, not unique to this model.', 'Картинка: общий вид на корте для линейки, не уникальна для модели.')
               : t('Slot icon · stats only, not drawn on court yet.', 'Значок слота · только характеристики, на корте пока не рисуется.')}
@@ -159,9 +159,11 @@ export function CollectionPanel({ state, ru, t, disabled, onEquip, initialOpen =
   return (
     <details className="x2-card x2-collection" data-testid="wx-collection" open={open} onToggle={e => setOpen(e.currentTarget.open)}>
       <summary data-testid="wx-collection-summary">
-        <span className="x2-eyebrow">{t('Collection', 'Коллекция')}</span>{' '}
-        <span className="x2-num">{sum.owned}/{sum.total}</span>
-        <span className="x2-small"> · {t('Basic sets', 'Базовые')} {sum.basic}/4 · {t('Prestige', 'Престиж')} {sum.prestige}/{sum.prestigeTotal}</span>
+        <span>
+          <span className="x2-eyebrow">{t('Collection', 'Коллекция')}</span>{' '}
+          <span className="x2-num">{sum.owned}/{sum.total}</span>
+          <span className="x2-small"> · {t('Basic sets', 'Базовые')} {sum.basic}/4 · {t('Prestige', 'Престиж')} {sum.prestige}/{sum.prestigeTotal}</span>
+        </span>
       </summary>
       {open && (
         <div className="x2-col-body">

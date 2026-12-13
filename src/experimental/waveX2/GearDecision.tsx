@@ -6,10 +6,10 @@ import { compareToEquipped, gearDeltaText, gearVerdictText, type GearComparison 
 import type { T } from './waveX2Model';
 
 /** One compact line: what this item would do against the item worn in its slot. */
-export function GearDeltaLine({ c, ru, t, testId = 'wx-gear-delta' }: { c: GearComparison; ru: boolean; t: T; testId?: string }) {
+export function GearDeltaLine({ c, ru, t, testId = 'wx-gear-delta', compare = false }: { c: GearComparison; ru: boolean; t: T; testId?: string; compare?: boolean }) {
   return (
     <span className={`x2-small x2-delta is-${c.verdict}`} data-testid={testId} data-verdict={c.verdict}>
-      <b>{gearVerdictText(c, t)}</b>
+      <b>{gearVerdictText(c, t, compare)}</b>
       {c.verdict !== 'equipped' && c.verdict !== 'equal' && <> · {gearDeltaText(c, ru)}</>}
     </span>
   );

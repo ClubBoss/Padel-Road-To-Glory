@@ -195,6 +195,12 @@ describe('Stage 3 · collection in Gear', () => {
     expect(missing).not.toContain('wx-col-equip');
     expect(missing).toContain('data-verdict="upgrade"');
     expect(missing).not.toContain('<img');
+    // An empty slot gets no "first for this slot" line on a model you do not own: the bonus line already shows it.
+    expect(panel(s, 'slot', '1:shoes:rare')).not.toContain('wx-col-delta');
+    expect(panel(s, 'slot', '1:shoes:rare')).not.toContain('First for this slot');
+    const weaker = panel(withArchive(['1:racket:common', '1:racket:epic'], { racket: '1:racket:epic' }), 'slot', '1:racket:common');
+    expect(weaker).toContain('Weaker than equipped');
+    expect(weaker).not.toContain('Added to collection');
     const locked = panel({ ...s, draft: {} as DeltaState['draft'] }, 'slot', '1:shoes:common');
     expect(locked).toMatch(/data-testid="wx-col-equip"[^>]*disabled/);
     expect(panel(s, 'set', undefined, ru)).toContain('Базовый набор');

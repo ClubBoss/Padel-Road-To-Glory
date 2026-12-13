@@ -48,14 +48,15 @@ export const gearDeltaText = (c: GearComparison, ru: boolean) =>
   DELTA_AXES.map(a => `${signedGear(c.deltas[a])} ${AXIS_SHORT[ru ? 'ru' : 'en'][a]}`).join(' · ');
 
 type T = (en: string, ru: string) => string;
-export function gearVerdictText(c: GearComparison, t: T) {
+/** Receipt wording by default; `compare` drops "Added to collection" for a model you are only inspecting. */
+export function gearVerdictText(c: GearComparison, t: T, compare = false) {
   switch (c.verdict) {
     case 'equipped': return t('Equipped', 'Надето');
     case 'starter': return t('First for this slot · vs starter', 'Первый для слота · к стартовому');
     case 'upgrade': return t('Upgrade vs equipped', 'Лучше надетого');
     case 'mixed': return t('Trade-off vs equipped', 'Компромисс с надетым');
-    case 'equal': return t('Added to collection · same stats as equipped', 'В коллекцию · как надетый');
-    case 'weaker': return t('Added to collection · weaker than equipped', 'В коллекцию · слабее надетого');
+    case 'equal': return compare ? t('Same stats as equipped', 'Как надетый') : t('Added to collection · same stats as equipped', 'В коллекцию · как надетый');
+    case 'weaker': return compare ? t('Weaker than equipped', 'Слабее надетого') : t('Added to collection · weaker than equipped', 'В коллекцию · слабее надетого');
   }
 }
 

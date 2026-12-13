@@ -1211,9 +1211,9 @@
 .x2-pp-list { margin: 6px 0 0; padding-left: 16px; display: grid; gap: 3px; }
 .x2-set-line { text-align: center; }
 .x2-train-note { margin: 0; }
-.x2-collection > summary { cursor: pointer; list-style: none; display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px; min-height: 32px; }
+.x2-collection > summary { cursor: pointer; list-style: none; display: grid; grid-template-columns: 1fr auto; align-items: center; gap: 8px; min-height: 40px; }
 .x2-collection > summary::-webkit-details-marker { display: none; }
-.x2-collection > summary::after { content: '▾'; margin-left: auto; color: var(--x2-text-3); }
+.x2-collection > summary::after { content: '▾'; color: var(--x2-text-3); }
 .x2-collection[open] > summary::after { content: '▴'; }
 .x2-col-body { display: grid; gap: 8px; margin-top: 8px; }
 .x2-col-chips { display: flex; flex-wrap: wrap; gap: 4px; }
