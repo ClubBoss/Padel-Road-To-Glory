@@ -73,7 +73,12 @@ async function audit(page) {
     .violations.map(v => v.id + ':' + v.nodes.length + ':' + v.nodes.slice(0, 3).map(n => n.target.join(' ')).join('|')));
 }
 const ready = page => page.getByTestId('unified-career').waitFor({ timeout: 20_000 });
-const inView = (page, id) => page.getByTestId(id).evaluate(el => { const r = el.getBoundingClientRect(); return r.top >= 0 && r.bottom <= innerHeight && r.width > 0; });
+// Fully visible and not hidden under the fixed bottom tab dock.
+const inView = (page, id) => page.getByTestId(id).evaluate(el => {
+  const r = el.getBoundingClientRect(); const dock = document.querySelector('.x2-dock, nav[class*=dock]')?.getBoundingClientRect();
+  const limit = dock && dock.top > 0 ? Math.min(innerHeight, dock.top) : innerHeight;
+  return r.top >= 0 && r.bottom <= limit + 0.5 && r.width > 0;
+});
 async function tab(page, id) { await page.getByTestId('wx-tab-' + id).click(); await page.waitForTimeout(150); }
 
 try {
