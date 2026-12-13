@@ -505,8 +505,19 @@ export function WaveX2Athlete({
           <section className="x2-card" data-testid="wx-perks-panel">
             <div>
               <span className="x2-eyebrow">{t('Signature shot', 'Фирменный удар')} · 1 {t('slot', 'слот')}</span>
-              <h3 className="x2-h3">{t('Active technique', 'Активный приём')}</h3>
+              <h3 className="x2-h3">{playtest ? t('Choose a technique', 'Выберите приём') : t('Active technique', 'Активный приём')}</h3>
             </div>
+            {playtest && (
+              <div className="x2-small" id="wx-signature-rules">
+                <strong>{t('Live sets: no effect.', 'В живом сете приём не действует.')}</strong>{' '}
+                {t('In Quick result, the equipped technique can help your pair on matching shots when ready.',
+                  'В режиме «Быстрый результат» выбранный приём может помочь паре на подходящем ударе, когда приём готов.')}
+                <p>{t('Separate from minor talents. No stat gain. For permanent +1, Raise with XP or train that stat.',
+                  'Приём не относится к малым талантам и не меняет параметры. Для постоянного +1 потратьте XP на повышение или тренируйте параметр.')}</p>
+                <strong>{state.xp} XP{!state.cleared ? t(' · First title required', ' · Нужен первый титул')
+                  : state.draft ? t(' · Locked during a set', ' · Выбор закрыт на время сета') : ''}</strong>
+              </div>
+            )}
             <div className="x2-list">
               {DELTA_AXES.map(a => {
                 const rank = deltaTechniqueRank(state, a);
@@ -514,15 +525,36 @@ export function WaveX2Athlete({
                 const on = state.equipped === a;
                 const req = a === 'control' ? 6 : 5;
                 const can = Boolean(state.cleared && !state.draft && (learned || (perm[a] >= req && state.xp >= 30)));
+                const name = ru ? PERK_RU[a] : PERK_NAMES[a];
+                const action = on ? t('Active', 'Активен') : learned ? t('Use', 'Взять') : t('Learn', 'Изучить');
+                const shot = a === 'power' ? t('Volley', 'С лёта') : a === 'agility' ? t('Glass return', 'От стекла') : t('Lob', 'Свеча');
                 return (
                   <div key={a} className={`x2-partner ${on ? 'is-on' : ''}`} style={{ gridTemplateColumns: '1fr auto' }} data-testid={`wx-perk-${a}`}>
                     <div>
-                      <strong>{ru ? PERK_RU[a] : PERK_NAMES[a]}</strong>
-                      <p className="x2-small">{learned ? `${t('Rank', 'Ранг')} ${rank.level}` : `${t('Needs', 'Нужно')} ${AXIS[lang][a]} ${req} · 30 XP`}</p>
+                      <strong>{name}</strong>
+                      {playtest ? (
+                        <p className="x2-small" id={`wx-shot-${a}`}>
+                          {shot} · {learned ? `${t('Rank', 'Ранг')} ${rank.level}` : '30 XP'}
+                        </p>
+                      ) : <p className="x2-small">{learned ? `${t('Rank', 'Ранг')} ${rank.level}` : `${t('Needs', 'Нужно')} ${AXIS[lang][a]} ${req} · 30 XP`}</p>}
                     </div>
-                    <button type="button" className="x2-btn is-small" data-testid={`wx-equip-perk-${a}`} disabled={disabled || on || !can} onClick={() => onChoosePerk(a)}>
-                      {on ? t('Active', 'Активен') : learned ? t('Use', 'Взять') : t('Learn', 'Изучить')}
+                    <button type="button" className="x2-btn is-small" data-testid={`wx-equip-perk-${a}`} aria-label={playtest ? `${action} · ${name}` : undefined}
+                      aria-describedby={playtest ? `wx-shot-${a} wx-signature-rules wx-base-${a}` : undefined}
+                      disabled={disabled || on || !can} onClick={() => onChoosePerk(a)}>
+                      {action}
                     </button>
+                    {playtest && (
+                      <div id={`wx-base-${a}`} className="x2-small x2-num" style={{ gridColumn: '1 / -1' }}>
+                        <strong>{AXIS[lang][a]} {t('without gear', 'без экипировки')} {perm[a]} · {t('Need', 'Нужно')} {req}</strong>
+                        {perm[a] >= 30 ? t(' · Max', ' · Максимум') : (
+                          <div>
+                            {t('Raise', 'Поднять')} +1 · {axisCost(state, a)} XP
+                            {state.development && t(` or ${effortGoal(state, a) - state.development.effort[a]} more effort`,
+                              ` или ещё ${effortGoal(state, a) - state.development.effort[a]} ед. усилия`)}
+                          </div>
+                        )}
+                      </div>
+                    )}
                   </div>
                 );
               })}
