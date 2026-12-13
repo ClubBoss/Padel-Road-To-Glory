@@ -192,11 +192,14 @@ try {
   }
 
   if (only.has('earned') && process.env.FIXTURE) {
-    const row = JSON.parse(readFileSync(process.env.FIXTURE, 'utf8'));
-    const e = report.earned = {};
+    report.earned = {};
+    for (const [kind, file] of [['affordable', process.env.FIXTURE], ['deep', process.env.FIXTURE_DEEP]]) {
+    if (!file) continue;
+    const row = JSON.parse(readFileSync(file, 'utf8'));
+    const e = report.earned[kind] = {};
     for (const [w, h, ru] of [[393, 852, false], [320, 568, true]]) {
       const { ctx, page } = await newPage(browser, { width: w, height: h, dpr: 2, reducedMotion: 'reduce' });
-      const tag = `${w}-${ru ? 'ru' : 'en'}`;
+      const tag = `${kind}-${w}-${ru ? 'ru' : 'en'}`;
       try {
         await page.clock.setFixedTime(Date.now());
         await page.goto(route('x2', ru));
@@ -212,16 +215,27 @@ try {
         await tab(page, 'athlete');
         await page.getByTestId('wx-subtab-equipment').click();
         await shot(page, `x2-earned-equipment-${tag}`);
-        if (w === 393) {
+        if (w === 393 && kind === 'affordable') {
           await page.getByTestId('wx-buy-case').click();
           await page.waitForTimeout(800);
           const after = delta(await persisted(page));
           const fresh = after.archive.owned.filter(id => !before.archive.owned.includes(id));
           e.bought = fresh; e.ppAfterHalf = after.archive.ppHalf;
           await shot(page, `x2-earned-bought-${tag}`);
+          if (fresh[0]) await page.getByTestId('wx-slot-' + fresh[0].split(':')[1]).click();
+          await page.waitForTimeout(200);
           const equipButton = page.getByTestId('wx-equip-' + fresh[0]);
           if (await equipButton.count()) { await equipButton.click(); await page.waitForTimeout(400); }
           e.equippedAfterBuy = delta(await persisted(page)).archive.equipped;
+          const visible = (delta(await persisted(page)).archive.owned).find(id => ['racket', 'jersey', 'overgrip', 'wristband'].includes(id.split(':')[1]));
+          if (visible) {
+            await page.getByTestId('wx-slot-' + visible.split(':')[1]).click();
+            await page.waitForTimeout(200);
+            const b = page.getByTestId('wx-equip-' + visible);
+            if (await b.count() && await b.isEnabled()) { await b.click(); await page.waitForTimeout(400); }
+            e.courtVisibleEquipped = visible;
+          }
+          e.equippedFinal = delta(await persisted(page)).archive.equipped;
           await shot(page, `x2-earned-equipped-${tag}`);
           await tab(page, 'home');
           await page.getByTestId('wx-home-play').click();
@@ -232,6 +246,7 @@ try {
         }
         e['errors-' + tag] = await page.evaluate(() => window.__errors);
       } finally { await ctx.close(); }
+    }
     }
     console.log('earned done', JSON.stringify(report.earned));
   }
