@@ -1234,3 +1234,4 @@
 .x2-col-inspect > img, .x2-col-inspect > svg { width: 56px; height: 56px; object-fit: contain; }
 .x2-col-ghost { width: 56px; height: 56px; display: grid; place-items: center; border-radius: 10px; border: 1px dashed rgba(255, 255, 255, 0.2); color: var(--x2-text-3); }
 .x2-col-inspect .x2-btn { margin-top: 6px; }
+.x2-hotspot.is-ready i { background: var(--x2-optic); color: var(--x2-optic-ink); }

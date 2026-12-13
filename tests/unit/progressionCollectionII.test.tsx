@@ -7,6 +7,7 @@ import type { DeltaState } from '../../src/experimental/w19/deltaEngine';
 import { ReceiptDraws } from '../../src/experimental/waveX2/GearDecision';
 import { CollectionPanel, collectionState, collectionSummary } from '../../src/experimental/waveX2/CollectionPanel';
 import { ARCHIVE_MODELS } from '../../src/experimental/bplus/archive';
+import { WaveX2Home } from '../../src/experimental/waveX2/WaveX2Home';
 import { WaveX2Athlete, type X2AthleteTab } from '../../src/experimental/waveX2/WaveX2Athlete';
 import { compareToEquipped, worthEquipping } from '../../src/experimental/waveX2/gearCompare';
 import type { T } from '../../src/experimental/waveX2/waveX2Model';
@@ -197,5 +198,21 @@ describe('Stage 3 · collection in Gear', () => {
     const locked = panel({ ...s, draft: {} as DeltaState['draft'] }, 'slot', '1:shoes:common');
     expect(locked).toMatch(/data-testid="wx-col-equip"[^>]*disabled/);
     expect(panel(s, 'set', undefined, ru)).toContain('Базовый набор');
+  });
+});
+
+describe('Stage 4 · orientation', () => {
+  const home = (state: DeltaState) => renderToStaticMarkup(
+    <WaveX2Home state={state} playtest ru={false} t={en} disabled={false} busyPlay={false}
+      onPlay={noop} onOpenMatchday={noop} onOpenWardrobe={noop} onOpenTraining={noop} onUpgradeHome={noop} onCollect={noop} />);
+  it('marks Train only when an XP Raise is affordable, and keeps Play one tap', () => {
+    const s = withArchive([], {});
+    const poor = home({ ...s, xp: 0 });
+    expect(poor).not.toContain('data-raise-ready');
+    const rich = home({ ...s, xp: 999 });
+    expect(rich).toContain('data-raise-ready="yes"');
+    expect(rich).toContain('Train · +1 ready');
+    expect(rich.match(/data-testid="wx-home-play"/g)).toHaveLength(1);
+    expect(home({ ...s, xp: 999, draft: {} as DeltaState['draft'] })).not.toContain('data-raise-ready');
   });
 });

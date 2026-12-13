@@ -1,7 +1,7 @@
 import { ArrowUpRight, Coins, Dumbbell, Play, Shirt, Swords, Trophy } from 'lucide-react';
 import type { CSSProperties } from 'react';
 import { formatCashCents } from '../../core/economy/ledger';
-import { deltaFrontier, housingCost, type DeltaState } from '../w19/deltaEngine';
+import { axisCost, DELTA_AXES, deltaFrontier, housingCost, type DeltaState } from '../w19/deltaEngine';
 import { WaveXAthleteHero } from '../waveX/WaveXAthleteHero';
 import { partnerPortrait } from './PlaytestKit';
 import { WaveX3AthleteHero } from '../waveX3/WaveX3AthleteHero';
@@ -60,6 +60,8 @@ export function WaveX2Home({
   const road = sportingGoal(state, ru, t);
   const eventChoice = playtest && !state.draft && !next.live;
   const draftOpen = Boolean(state.draft);
+  // Read-only orientation: an XP Raise is affordable now (the same check the Training button uses).
+  const raiseReady = playtest && !active && !draftOpen && DELTA_AXES.some(a => state.athlete.axes[a] < 30 && state.xp >= axisCost(state, a));
 
   return (
     <div className={playtest ? 'x2-home x2-enter x7-home' : 'x2-home x2-enter'} data-testid="wx-home-screen">
@@ -98,13 +100,14 @@ export function WaveX2Home({
           </button>
           <button
             type="button"
-            className={`x2-hotspot ${(playtest ? active && !paused : program) ? 'is-active' : ''}`}
+            className={`x2-hotspot ${(playtest ? active && !paused : program) ? 'is-active' : ''}${raiseReady ? ' is-ready' : ''}`}
             data-testid="wx-train-anchor"
+            data-raise-ready={raiseReady ? 'yes' : undefined}
             style={{ left: `${plate.train.left}%`, top: `${plate.train.top}%` }}
             onClick={onOpenTraining}
           >
             <i><Dumbbell size={15} aria-hidden="true" /></i>
-            <span className="x2-hotspot-label">{!playtest && program ? t('Training', 'Идёт') : t('Train', 'Тренировка')}</span>
+            <span className="x2-hotspot-label">{!playtest && program ? t('Training', 'Идёт') : raiseReady ? t('Train · +1 ready', 'Тренировка · +1') : t('Train', 'Тренировка')}</span>
           </button>
         </div>
 
