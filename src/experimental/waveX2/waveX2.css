@@ -1223,8 +1223,9 @@
 }
 .x2-col-chip[aria-pressed='true'], .x2-col-cell[aria-pressed='true'] { color: var(--x2-text); border-color: var(--x2-court); background: var(--x2-raised); }
 .x2-col-chip:focus-visible, .x2-col-cell:focus-visible, .x2-collection > summary:focus-visible { outline: 2px solid var(--x2-optic); outline-offset: 2px; }
-.x2-col-row { display: grid; grid-template-columns: 74px 1fr; gap: 6px; align-items: center; }
-.x2-col-cells { display: grid; grid-template-columns: repeat(auto-fill, minmax(64px, 1fr)); gap: 4px; }
+.x2-col-row { display: grid; gap: 3px; }
+.x2-col-cells { display: flex; flex-wrap: wrap; gap: 4px; }
+.x2-col-cells .x2-col-cell { flex: 1 1 auto; white-space: nowrap; overflow-wrap: normal; }
 .x2-col-cell { border-color: color-mix(in srgb, var(--r, #888) 45%, transparent); }
 .x2-col-cell.is-owned, .x2-col-cell.is-equipped { color: var(--x2-text); background: color-mix(in srgb, var(--r, #888) 16%, transparent); }
 .x2-col-cell.is-equipped { box-shadow: inset 0 0 0 1px var(--x2-good); }
