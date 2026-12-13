@@ -37,6 +37,8 @@ export function UnifiedCareer({ playtest = false }: { playtest?: boolean }) {
   const [problem, setProblem] = useState<Problem>();
   const [busy, setBusy] = useState(true);
   const locked = useRef(true);
+  // Presentation only. A case receipt omits PP paid on an eight-set boundary.
+  const [resultPP, setResultPP] = useState<{ seq: number; gain: number }>();
   const [reward, setReward] = useState(false);
   const query = new URLSearchParams(location.search);
   const ru = query.get('lang') === 'ru';
@@ -45,6 +47,11 @@ export function UnifiedCareer({ playtest = false }: { playtest?: boolean }) {
   const t = (en: string, translated: string) => ru ? translated : en;
 
   function publish(next: CandidateSnapshot) {
+    const before = latest.current?.save.delta;
+    const after = next.save.delta;
+    if (playtest && before?.draft && after.matchSeq === before.matchSeq + 1 && before.archive && after.archive) {
+      setResultPP({ seq: after.matchSeq, gain: (after.archive.ppHalf - before.archive.ppHalf) / 2 });
+    }
     latest.current = next;
     setSnapshot(next);
   }
@@ -264,6 +271,7 @@ export function UnifiedCareer({ playtest = false }: { playtest?: boolean }) {
     if (ux === 'wave-x2' || ux === 'wave-x3') {
       return <Suspense fallback={null}><WaveX2CareerView
         uxVariant={ux}
+        resultPP={resultPP?.seq === state.matchSeq ? resultPP.gain : undefined}
         playtest={playtest}
         liveRecord={playtest ? liveResult?.record : undefined}
         state={state}
