@@ -5,6 +5,7 @@ import { LivePractice, type DisposableLiveSet } from '../livePractice/LivePracti
 import { PHYSICAL_POWER_V1_SCALE, setupBuilds } from '../livePractice/sportingSetup';
 import { DeltaView, type UnifiedCareerView } from '../w19/DeltaView';
 import { WaveXCareerView } from '../waveX/WaveXCareerView';
+import { WaveX2CareerView } from '../waveX2/WaveX2CareerView';
 import { AthleteEquipmentPreview } from './AthleteEquipmentPreview';
 import { IdbAuthority } from './authority';
 import { CandidateCareer, type CandidateAction, type CandidateSnapshot } from './candidateCareer';
@@ -35,7 +36,8 @@ export function UnifiedCareer() {
   const [reward, setReward] = useState(false);
   const query = new URLSearchParams(location.search);
   const ru = query.get('lang') === 'ru';
-  const waveX = query.get('ux') === 'wave-x';
+  const ux = query.get('ux');
+  const waveX = ux === 'wave-x' || ux === 'wave-x2';
   const t = (en: string, translated: string) => ru ? translated : en;
 
   function publish(next: CandidateSnapshot) {
@@ -255,7 +257,8 @@ export function UnifiedCareer() {
       champion: Boolean(state.last?.champion),
       arenaEvent: state.last?.arenaEvent,
     } : undefined;
-    return <WaveXCareerView
+    const View = ux === 'wave-x2' ? WaveX2CareerView : WaveXCareerView;
+    return <View
       state={state}
       ru={ru}
       t={t}

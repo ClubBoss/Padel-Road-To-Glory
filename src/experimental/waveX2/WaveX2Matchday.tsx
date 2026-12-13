@@ -1,0 +1,321 @@
+import { ChevronDown, FastForward, Play, RotateCcw, Trophy, X } from 'lucide-react';
+import { useState, type CSSProperties } from 'react';
+import type { MatchPlan } from '../../core/match/rallyTrace';
+import type { LiveMatchRecord, RecorderCheckpoint } from '../liveSettlement/record';
+import { FRONTIERS } from '../w181/idleBattlerEngine';
+import {
+  canPlayChampion,
+  DELTA_ARENA_EVENTS,
+  DELTA_ARENA_RIVALS,
+  DELTA_PLANS,
+  DELTA_TOUR_FORMATS,
+  deltaEliteUnlocked,
+  deltaFrontier,
+  deltaRival,
+  deltaTourUnlocked,
+  type DeltaArenaEvent,
+  type DeltaState,
+  type DeltaTourFormat,
+} from '../w19/deltaEngine';
+import { ALEX_PORTRAIT, resolvePartnerPortrait, WAVE_X_BACKDROPS } from '../waveX/waveXAssets';
+import { PairArt } from './PairArt';
+import { activePartner, ARENA_NAMES, pairStyle, venueName, type T } from './waveX2Model';
+
+export interface MatchSelection {
+  readonly champion: boolean;
+  readonly arenaEvent?: DeltaArenaEvent;
+  readonly elite?: boolean;
+  readonly ordinaryName?: string;
+}
+
+const PLAN_LABELS: Record<'en' | 'ru', Record<MatchPlan, string>> = {
+  en: { balanced: 'Balanced', net_pressure: 'Net pressure', patient_defense: 'Defend' },
+  ru: { balanced: 'Баланс', net_pressure: 'У сетки', patient_defense: 'Защита' },
+};
+const PLAN_HINT: Record<'en' | 'ru', Record<MatchPlan, string>> = {
+  en: { balanced: 'Steady rallies, no big risks.', net_pressure: 'Take the net early and finish volleys.', patient_defense: 'Use the glass, wait for the error.' },
+  ru: { balanced: 'Ровные розыгрыши без лишнего риска.', net_pressure: 'Рано выходить к сетке и добивать с лёта.', patient_defense: 'Играть от стекла и ждать ошибки.' },
+};
+
+export function WaveX2Matchday({
+  state,
+  plan,
+  ru,
+  t,
+  disabled,
+  canPlayLive,
+  checkpoint,
+  finished,
+  pending,
+  onSelectPlan,
+  onPlay,
+  onQuick,
+  onStartLive,
+  onCanonical,
+  onDiscard,
+  onRecover,
+  onStartTour,
+  onCancelTour,
+}: {
+  state: DeltaState;
+  plan: MatchPlan;
+  ru: boolean;
+  t: T;
+  disabled: boolean;
+  canPlayLive: boolean;
+  checkpoint?: RecorderCheckpoint;
+  finished?: LiveMatchRecord;
+  pending: boolean;
+  onSelectPlan: (p: MatchPlan) => void;
+  onPlay: (sel: MatchSelection) => void;
+  onQuick: (sel: MatchSelection) => void;
+  onStartLive: () => void;
+  onCanonical: () => void;
+  onDiscard: () => void;
+  onRecover: () => void;
+  onStartTour: (format: DeltaTourFormat, elite: boolean) => void;
+  onCancelTour: () => void;
+}) {
+  const lang = ru ? 'ru' : 'en';
+  const frontier = deltaFrontier(state);
+  const ordinary = frontier.ordinaryRivals;
+  const championReady = canPlayChampion(state);
+  const allCleared = state.cleared >= FRONTIERS.length;
+  const defaultOrdinary = ordinary[state.matchSeq % ordinary.length]?.name ?? '';
+
+  const [mode, setMode] = useState<'ordinary' | 'champion' | DeltaArenaEvent>(championReady ? 'champion' : 'ordinary');
+  const [picked, setPicked] = useState(defaultOrdinary);
+  const [elite, setElite] = useState(false);
+
+  const arena = mode === 'glass' || mode === 'overhead' || mode === 'precision';
+  const pickedName = ordinary.some(r => r.name === picked) ? picked : defaultOrdinary;
+  const selection: MatchSelection = arena
+    ? { champion: true, arenaEvent: mode, elite }
+    : mode === 'champion' && championReady
+      ? { champion: true, elite }
+      : { champion: false, ordinaryName: state.world?.functional ? pickedName : undefined };
+
+  const draft = state.draft;
+  const rivalName = draft
+    ? draft.rivalName
+    : arena
+      ? DELTA_ARENA_RIVALS[mode].name
+      : selection.champion
+        ? deltaRival(state, true, 'club', undefined, elite).name
+        : deltaRival(state, false, 'club', undefined, false, pickedName).name;
+  const arenaEvent = draft ? draft.arenaEvent : arena ? mode : undefined;
+  const isTitle = draft ? draft.champion : selection.champion;
+  const partner = activePartner(state);
+  const live = !arenaEvent && !allCleared && !state.tour?.active;
+  const style = pairStyle(rivalName);
+
+  const formatTitle = arenaEvent
+    ? ARENA_NAMES[lang][arenaEvent]
+    : isTitle
+      ? t('Title set', 'Титульный сет')
+      : t('Club doubles', 'Клубная пара');
+
+  return (
+    <div
+      className="x2-match x2-enter"
+      data-testid="wx-matchday-view"
+      style={{ '--x2-match-bg': `url(${WAVE_X_BACKDROPS.matchday})` } as CSSProperties}
+    >
+      <header className="x2-split">
+        <div>
+          <span className="x2-eyebrow">{venueName(frontier.name, ru)} · {t('Matchday', 'Матч')}</span>
+          <h2 className="x2-title" data-testid="wx-format-title">{formatTitle}</h2>
+        </div>
+        <span className="x2-chip x2-num" aria-label={t('Career record', 'Баланс карьеры')}>
+          <Trophy size={12} aria-hidden="true" />
+          {state.wins}–{Math.max(0, state.matchSeq - state.wins)}
+        </span>
+      </header>
+
+      <section className="x2-faceoff" data-testid="wx-vs-stage" data-partner-id={partner.id}>
+        <div className="x2-side is-ally">
+          <div className="x2-side-art">
+            <div className="x2-pair"><img src={ALEX_PORTRAIT} alt={state.athlete.athleteName} /></div>
+            <div className="x2-pair"><img src={resolvePartnerPortrait(partner.id)} alt={partner.name} /></div>
+          </div>
+          <div>
+            <div className="x2-side-name">{state.athlete.athleteName} & {partner.name.split(' ')[0]}</div>
+            <div className="x2-side-sub">
+              {partner.id !== state.athlete.selectedPartnerId
+                ? t('Trial partner', 'Пробный напарник')
+                : t('Your pair', 'Ваша пара')}
+            </div>
+          </div>
+        </div>
+        <span className="x2-vs-mark" aria-hidden="true">VS</span>
+        <div className="x2-side is-rival">
+          <div className="x2-side-art">
+            <PairArt name={rivalName} style={style} className="is-wide" testId="wx-rival-art" />
+          </div>
+          <div>
+            <div className="x2-side-name" data-testid="wx-selected-rival-name">{rivalName}</div>
+            <div className="x2-side-sub">{style?.split('·').pop()?.trim()}</div>
+          </div>
+        </div>
+      </section>
+
+      {!draft && (
+        <div className="x2-pick" role="group" aria-label={t('Opponent', 'Соперник')} data-testid="wx-opponent-selector">
+          {!allCleared && ordinary.map(r => (
+            <button
+              key={r.name}
+              type="button"
+              data-testid={`wx-rival-${r.name}`}
+              aria-pressed={mode === 'ordinary' && pickedName === r.name}
+              onClick={() => { setMode('ordinary'); setPicked(r.name); }}
+            >
+              {r.name}
+            </button>
+          ))}
+          {championReady && (
+            <button
+              type="button"
+              className="is-title"
+              data-testid="wx-rival-champion"
+              aria-pressed={mode === 'champion'}
+              onClick={() => setMode('champion')}
+            >
+              <Trophy size={13} aria-hidden="true" />
+              {allCleared ? t('Arena final', 'Финал арены') : t('Title set', 'Титул')}
+            </button>
+          )}
+        </div>
+      )}
+
+      <section className="x2-card is-flat" style={{ padding: 0, border: 0 }}>
+        <span className="x2-eyebrow">{t('Game plan', 'План на игру')}</span>
+        <div className="x2-seg" role="radiogroup" aria-label={t('Game plan', 'План на игру')}>
+          {DELTA_PLANS.map(p => (
+            <button
+              key={p}
+              type="button"
+              role="radio"
+              aria-checked={(draft?.plan ?? plan) === p}
+              data-testid={`wx-plan-${p}`}
+              disabled={Boolean(draft)}
+              onClick={() => onSelectPlan(p)}
+            >
+              {PLAN_LABELS[lang][p]}
+            </button>
+          ))}
+        </div>
+        <p className="x2-small">{PLAN_HINT[lang][draft?.plan ?? plan]}</p>
+      </section>
+
+      {!draft && (
+        <details className="x2-details" data-testid="wx-arena-drawer">
+          <summary data-testid="wx-arena-toggle">
+            {t('Arena cups & tours', 'Кубки арены и туры')}
+            <ChevronDown size={16} aria-hidden="true" />
+          </summary>
+          <div className="x2-details-body">
+            <p className="x2-small">
+              {championReady
+                ? t('Cups use a quick result for their event goals.', 'Кубки считаются быстрым результатом по целям турнира.')
+                : t('Cups open when your title set is ready.', 'Кубки открываются, когда доступен титульный сет.')}
+            </p>
+            <div className="x2-row">
+              {DELTA_ARENA_EVENTS.map(ev => (
+                <button
+                  key={ev}
+                  type="button"
+                  className={`x2-btn is-small ${mode === ev ? 'is-gold' : ''}`}
+                  data-testid={`wx-arena-${ev}`}
+                  aria-pressed={mode === ev}
+                  disabled={disabled || !championReady}
+                  onClick={() => setMode(ev)}
+                >
+                  {ARENA_NAMES[lang][ev]}
+                </button>
+              ))}
+            </div>
+            {deltaEliteUnlocked(state) && (
+              <label className="x2-row x2-muted" style={{ minHeight: 44 }}>
+                <input type="checkbox" checked={elite} onChange={e => setElite(e.target.checked)} />
+                {t('Elite difficulty', 'Элитная сложность')}
+              </label>
+            )}
+            <div className="x2-row">
+              {state.tour?.active ? (
+                <button type="button" className="x2-btn is-small is-quiet" data-testid="wx-tour-cancel" disabled={disabled} onClick={onCancelTour}>
+                  {t('Leave active tour', 'Покинуть тур')}
+                </button>
+              ) : (
+                DELTA_TOUR_FORMATS.map(fmt => (
+                  <button
+                    key={fmt}
+                    type="button"
+                    className="x2-btn is-small"
+                    data-testid={`wx-tour-${fmt}`}
+                    disabled={disabled || !deltaTourUnlocked(state)}
+                    onClick={() => onStartTour(fmt, elite)}
+                  >
+                    {fmt === 'styles' ? t('Styles tour', 'Тур стилей') : t('Mastery tour', 'Тур мастерства')}
+                  </button>
+                ))
+              )}
+            </div>
+          </div>
+        </details>
+      )}
+
+      <div className="x2-dock-action" data-testid={draft ? 'wx-draft-actions' : 'wx-play-actions'}>
+        {!draft ? (
+          <>
+            {live ? (
+              <button type="button" className="x2-cta is-block" data-testid="wx-play-now" disabled={disabled || pending} onClick={() => onPlay(selection)}>
+                <Play size={18} aria-hidden="true" />
+                {pending ? t('Heading to court…', 'Выходим на корт…') : isTitle ? t('Play title set', 'Играть за титул') : t('Play set', 'Играть сет')}
+              </button>
+            ) : (
+              <button type="button" className="x2-cta is-block" data-testid="wx-play-event" disabled={disabled || pending} onClick={() => onQuick(selection)}>
+                <FastForward size={18} aria-hidden="true" />
+                {arenaEvent ? t('Play cup', 'Играть кубок') : t('Play event set', 'Играть сет')}
+              </button>
+            )}
+            {live && (
+              <button type="button" className="x2-btn is-quiet" data-testid="wx-quick-result" disabled={disabled || pending} onClick={() => onQuick(selection)}>
+                <FastForward size={15} aria-hidden="true" />
+                {t('Quick result', 'Быстрый результат')}
+              </button>
+            )}
+          </>
+        ) : (
+          <>
+            {canPlayLive && !finished && (
+              <button type="button" className="x2-cta is-block" data-testid="wx-play-live" disabled={disabled} onClick={onStartLive}>
+                <Play size={18} aria-hidden="true" />
+                {checkpoint?.attempts.length ? t('Resume live set', 'Продолжить сет') : t('Play live set', 'Играть сет')}
+              </button>
+            )}
+            {finished ? (
+              <button type="button" className="x2-cta is-block" data-testid="wx-recover-live" disabled={disabled} onClick={onRecover}>
+                <RotateCcw size={18} aria-hidden="true" />
+                {t('Recover live result', 'Восстановить результат')}
+              </button>
+            ) : (
+              <div className="x2-row">
+                <button type="button" className={canPlayLive ? 'x2-btn is-quiet' : 'x2-cta is-block'} data-testid="wx-canonical-result" disabled={disabled} onClick={onCanonical}>
+                  <FastForward size={15} aria-hidden="true" />
+                  {t('Quick result', 'Быстрый результат')}
+                </button>
+                <button type="button" className="x2-btn is-quiet" data-testid="wx-cancel-prep" disabled={disabled} onClick={onDiscard}>
+                  <X size={15} aria-hidden="true" />
+                  {t('Cancel', 'Отмена')}
+                </button>
+              </div>
+            )}
+            {checkpoint?.attempts.length ? (
+              <p className="x2-small">{t('Played points are saved. The active point restarts.', 'Сыгранные очки сохранены. Текущий розыгрыш начнётся заново.')}</p>
+            ) : null}
+          </>
+        )}
+      </div>
+    </div>
+  );
+}

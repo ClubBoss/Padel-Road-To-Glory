@@ -1,0 +1,415 @@
+import { Check, Dumbbell, Package, Pause, Play, Sparkles, Target, UserCheck, X } from 'lucide-react';
+import { useState } from 'react';
+import { PARTNERS_CATALOG } from '../../content/catalogs/gameCatalog';
+import { formatCashCents } from '../../core/economy/ledger';
+import type { CourtSide, PrimaryAxisId } from '../../core/types';
+import { archiveModelName } from '../bplus/ArchivePanels';
+import { archiveModel, archivePrice, archivePurchaseAllowed, archiveTier, type ArchiveSlot } from '../bplus/archive';
+import { buildEquipmentCoverageReport, mapNativeArchiveToEquipmentLoadout } from '../integratedMatch/contract';
+import { COACH_CAP, effortGoal, HOME_EQUIPMENT_COST, homeEffort } from '../v10c/development';
+import { axisCost, DELTA_AXES, deltaTechniqueRank, effectiveAxes, PERK_NAMES, type DeltaState } from '../w19/deltaEngine';
+import { WaveXAthleteHero } from '../waveX/WaveXAthleteHero';
+import { resolveEquipmentSlotArt, resolvePartnerPortrait } from '../waveX/waveXAssets';
+import type { T } from './waveX2Model';
+
+type ModelId = Parameters<typeof archiveModel>[0];
+export type X2AthleteTab = 'equipment' | 'training' | 'partner';
+
+const LEFT: readonly ArchiveSlot[] = ['racket', 'jersey', 'overgrip'];
+const RIGHT: readonly ArchiveSlot[] = ['wristband', 'shorts', 'shoes'];
+const SLOT: Record<'en' | 'ru', Record<ArchiveSlot, string>> = {
+  en: { racket: 'Racket', jersey: 'Jersey', overgrip: 'Grip', wristband: 'Wristband', shorts: 'Shorts', shoes: 'Shoes' },
+  ru: { racket: 'Ракетка', jersey: 'Футболка', overgrip: 'Обмотка', wristband: 'Напульсник', shorts: 'Шорты', shoes: 'Обувь' },
+};
+const AXIS: Record<'en' | 'ru', Record<PrimaryAxisId, string>> = {
+  en: { power: 'Power', agility: 'Agility', control: 'Control' },
+  ru: { power: 'Сила', agility: 'Ловкость', control: 'Контроль' },
+};
+const AXIS_SHORT: Record<'en' | 'ru', Record<PrimaryAxisId, string>> = {
+  en: { power: 'PWR', agility: 'AGI', control: 'CTL' },
+  ru: { power: 'СИЛ', agility: 'ЛОВ', control: 'КОН' },
+};
+const PERK_RU: Record<PrimaryAxisId, string> = { power: 'Перехват у сетки', agility: 'Спасение от стекла', control: 'Точная свеча' };
+
+/** What the court renderer actually draws for each visual layer (names of the authored variants). */
+const ON_COURT: Record<'en' | 'ru', Record<string, string>> = {
+  en: {
+    'racket:northglass': 'Northglass frame', 'racket:backyard': 'Backyard frame', 'racket:graphite_pro': 'Graphite Pro frame',
+    'jersey:starter': 'teal starter shirt', 'jersey:backyard': 'terracotta Backyard shirt', 'jersey:club_slate': 'slate club shirt',
+    'overgrip:cream': 'cream grip', 'overgrip:coral': 'coral grip', 'overgrip:teal': 'teal grip',
+    'wristband:navy': 'navy band', 'wristband:amber': 'amber band', 'wristband:teal': 'teal band',
+  },
+  ru: {
+    'racket:northglass': 'рама Northglass', 'racket:backyard': 'рама Backyard', 'racket:graphite_pro': 'рама Graphite Pro',
+    'jersey:starter': 'бирюзовая стартовая', 'jersey:backyard': 'терракотовая Backyard', 'jersey:club_slate': 'клубная графитовая',
+    'overgrip:cream': 'кремовая обмотка', 'overgrip:coral': 'коралловая обмотка', 'overgrip:teal': 'бирюзовая обмотка',
+    'wristband:navy': 'тёмно-синий', 'wristband:amber': 'янтарный', 'wristband:teal': 'бирюзовый',
+  },
+};
+
+const bonusSum = (id?: ModelId) => (id ? DELTA_AXES.reduce((s, a) => s + archiveModel(id).bonus[a], 0) : 0);
+
+export function WaveX2Athlete({
+  state,
+  ru,
+  t,
+  disabled,
+  tab,
+  onTab,
+  onEquip,
+  onBuyCase,
+  onTrainAxis,
+  onToggleHomeProgram,
+  onCancelHomeProgram,
+  onBuyHomeEquipment,
+  onStartCoach,
+  onImproveAxis,
+  onSelectSide,
+  onInviteTrial,
+  onSwitchPartner,
+  onChoosePerk,
+}: {
+  state: DeltaState;
+  ru: boolean;
+  t: T;
+  disabled: boolean;
+  tab: X2AthleteTab;
+  onTab: (tab: X2AthleteTab) => void;
+  onEquip: (id: ModelId) => void;
+  onBuyCase: (request: { kind: 'sport' } | { kind: 'focus'; slot: ArchiveSlot }) => void;
+  onTrainAxis: (axis: PrimaryAxisId, extended?: boolean) => void;
+  onToggleHomeProgram: () => void;
+  onCancelHomeProgram: () => void;
+  onBuyHomeEquipment: (axis: PrimaryAxisId) => void;
+  onStartCoach: (axis: PrimaryAxisId) => void;
+  onImproveAxis: (axis: PrimaryAxisId) => void;
+  onSelectSide: (side: CourtSide) => void;
+  onInviteTrial: (id: string) => void;
+  onSwitchPartner: (id: string) => void;
+  onChoosePerk: (axis: PrimaryAxisId) => void;
+}) {
+  const lang = ru ? 'ru' : 'en';
+  const [slot, setSlot] = useState<ArchiveSlot>('racket');
+  const archive = state.archive;
+  const equipped = archive?.equipped ?? {};
+  const owned = archive?.owned ?? [];
+  const tier = archiveTier(state.cleared);
+  const sportReq = { kind: 'sport' as const };
+  const focusReq = { kind: 'focus' as const, slot };
+  const sportCost = archivePrice(tier, sportReq);
+  const focusCost = archivePrice(tier, focusReq);
+  const pp = archive ? archive.ppHalf / 2 : 0;
+  const canSport = Boolean(archive && archivePurchaseAllowed(state, tier, sportReq, archive.revision));
+  const canFocus = Boolean(archive && archivePurchaseAllowed(state, tier, focusReq, archive.revision));
+  const perm = state.athlete.axes;
+  const eff = effectiveAxes(state);
+  const loadout = mapNativeArchiveToEquipmentLoadout(equipped);
+  const coverage = buildEquipmentCoverageReport(loadout);
+  const visible = (s: ArchiveSlot) => coverage.find(c => c.channel === s)?.renderMode !== 'unsupported';
+  const onCourt = (s: ArchiveSlot) => {
+    const v = (loadout as unknown as Record<string, string>)[s];
+    return ON_COURT[lang][`${s}:${v}`];
+  };
+
+  const equippedId = equipped[slot];
+  const slotItems = owned
+    .map(id => archiveModel(id))
+    .filter(m => m.slot === slot)
+    .sort((a, b) => b.tier - a.tier || bonusSum(b.id) - bonusSum(a.id));
+
+  const slotTile = (s: ArchiveSlot) => {
+    const id = equipped[s];
+    const grade = id ? archiveModel(id).grade : undefined;
+    return (
+      <button
+        key={s}
+        type="button"
+        className={`x2-slot ${grade ? `x2-r-${grade}` : ''} ${slot === s ? 'is-selected' : ''}`}
+        data-testid={`wx-slot-${s}`}
+        data-equipped-model={id ?? 'starter'}
+        aria-pressed={slot === s}
+        aria-label={`${SLOT[lang][s]}: ${id ? archiveModelName(t, id) : t('starter', 'стартовый')}`}
+        onClick={() => setSlot(s)}
+      >
+        <img src={resolveEquipmentSlotArt(s, id)} alt="" aria-hidden="true" />
+        <span className="x2-slot-name">{SLOT[lang][s]}</span>
+        <span className={`x2-slot-flag ${visible(s) ? 'is-visible' : ''}`}>{visible(s) ? t('COURT', 'КОРТ') : t('STATS', 'СТАТЫ')}</span>
+      </button>
+    );
+  };
+
+  const program = state.development?.home;
+
+  return (
+    <div className="x2-enter" style={{ display: 'flex', flexDirection: 'column', gap: 12 }} data-testid="wx-equipment-view">
+      <div className="x2-seg" role="tablist" aria-label={t('Athlete', 'Атлет')}>
+        {(['equipment', 'training', 'partner'] as const).map(k => (
+          <button key={k} type="button" role="tab" aria-selected={tab === k} data-testid={`wx-subtab-${k}`} onClick={() => onTab(k)}>
+            {k === 'equipment' ? t('Gear', 'Снаряжение') : k === 'training' ? t('Training', 'Тренировки') : t('Partner', 'Напарник')}
+          </button>
+        ))}
+      </div>
+
+      <div className="x2-stats" data-testid="wx-stat-ribbon">
+        {DELTA_AXES.map(a => {
+          const bonus = eff[a] - perm[a];
+          return (
+            <div key={a} className="x2-stat">
+              <div className="x2-stat-top">
+                <span>{AXIS_SHORT[lang][a]}</span>
+                <strong>{eff[a].toFixed(1)}{bonus > 0.05 && <em>+{bonus.toFixed(1)}</em>}</strong>
+              </div>
+              <div className="x2-meter"><span style={{ width: `${Math.min(100, (eff[a] / 24) * 100)}%` }} /></div>
+            </div>
+          );
+        })}
+      </div>
+
+      {tab === 'equipment' && (
+        <>
+          <section className="x2-hero" data-testid="wx-paperdoll">
+            <div className="x2-hero-court" aria-hidden="true" />
+            <div className="x2-hero-grid">
+              <div className="x2-hero-col">{LEFT.map(slotTile)}</div>
+              <div className="x2-hero-figure">
+                <WaveXAthleteHero equipped={equipped} showRacket className="" testId="wx-hero-athlete" />
+              </div>
+              <div className="x2-hero-col">{RIGHT.map(slotTile)}</div>
+            </div>
+          </section>
+
+          <section className={`x2-card ${equippedId ? `x2-r-${archiveModel(equippedId).grade}` : ''}`} data-testid="wx-slot-detail">
+            <div>
+              <span className="x2-eyebrow">{SLOT[lang][slot]} · {t('equipped', 'надето')}</span>
+              <h3 className="x2-h3 x2-rarity" style={{ marginTop: 4 }}>
+                {equippedId ? archiveModelName(t, equippedId, true) : t('Starter kit', 'Стартовый комплект')}
+              </h3>
+              <p className="x2-small" style={{ marginTop: 4 }} data-testid="wx-slot-honesty">
+                {visible(slot)
+                  ? t(`On court: ${onCourt(slot) ?? 'starter look'}.`, `На корте: ${onCourt(slot) ?? 'стартовый вид'}.`)
+                  : t('Stats only: this slot is not drawn on court yet.', 'Только характеристики: на корте этот слот пока не рисуется.')}
+                {' '}{t('Card art shows the slot type.', 'Картинка показывает тип слота.')}
+              </p>
+            </div>
+
+            {slotItems.length === 0 ? (
+              <p className="x2-muted">{t('Nothing earned for this slot yet. Wins and cases bring new gear.', 'Для этого слота пока ничего нет. Победы и кейсы приносят снаряжение.')}</p>
+            ) : (
+              <div className="x2-list">
+                {slotItems.map(m => {
+                  const on = equippedId === m.id;
+                  const diff = bonusSum(m.id) - bonusSum(equippedId);
+                  return (
+                    <button
+                      key={m.id}
+                      type="button"
+                      className={`x2-item x2-r-${m.grade} ${on ? 'is-on' : ''}`}
+                      data-testid={`wx-equip-${m.id}`}
+                      disabled={disabled || on || Boolean(state.draft)}
+                      onClick={() => onEquip(m.id)}
+                    >
+                      <img src={resolveEquipmentSlotArt(m.slot, m.id)} alt="" aria-hidden="true" />
+                      <div>
+                        <strong className="x2-rarity">{archiveModelName(t, m.id, true)}</strong>
+                        <span>
+                          {DELTA_AXES.filter(a => m.bonus[a] > 0).map(a => `+${m.bonus[a].toFixed(1)} ${AXIS_SHORT[lang][a]}`).join(' · ')}
+                          {!on && Math.abs(diff) > 0.05 && (
+                            <b style={{ color: diff > 0 ? 'var(--x2-good)' : 'var(--x2-rival)', marginLeft: 6 }}>
+                              {diff > 0 ? '▲' : '▼'}{Math.abs(diff).toFixed(1)}
+                            </b>
+                          )}
+                        </span>
+                      </div>
+                      <span className="x2-item-act">{on ? <><Check size={13} aria-hidden="true" /> {t('On', 'Надето')}</> : t('Equip', 'Надеть')}</span>
+                    </button>
+                  );
+                })}
+              </div>
+            )}
+          </section>
+
+          <section className="x2-card" data-testid="wx-cases">
+            <div className="x2-split">
+              <div>
+                <span className="x2-eyebrow">{t('Equipment cases', 'Кейсы снаряжения')}</span>
+                <span className="x2-muted x2-num">{t('Balance', 'Баланс')}: {pp % 1 === 0 ? pp : pp.toFixed(1)} PP</span>
+              </div>
+              <Package size={20} color="var(--x2-r-rare)" aria-hidden="true" />
+            </div>
+            <div className="x2-meter"><span style={{ width: `${Math.min(100, (pp / sportCost) * 100)}%`, background: 'var(--x2-r-rare)' }} /></div>
+            <div className="x2-row">
+              <button type="button" className="x2-btn" data-testid="wx-buy-case" disabled={disabled || !canSport} onClick={() => onBuyCase(sportReq)}>
+                <Package size={15} aria-hidden="true" />
+                {t('Sport case', 'Спорт-кейс')} · {sportCost} PP
+              </button>
+              <button type="button" className="x2-btn is-quiet" data-testid="wx-buy-targeted-case" disabled={disabled || !canFocus} onClick={() => onBuyCase(focusReq)}>
+                <Target size={15} aria-hidden="true" />
+                {SLOT[lang][slot]} · {focusCost} PP
+              </button>
+            </div>
+            {!canSport && pp < sportCost && (
+              <p className="x2-small">{t(`${(sportCost - pp).toFixed(pp % 1 ? 1 : 0)} PP more for a sport case. PP comes from wins and every 8 sets.`, `До спорт-кейса не хватает ${(sportCost - pp).toFixed(pp % 1 ? 1 : 0)} PP. PP дают победы и каждые 8 сетов.`)}</p>
+            )}
+          </section>
+        </>
+      )}
+
+      {tab === 'training' && (
+        <section className="x2-card" data-testid="wx-training-panel">
+          <div className="x2-split">
+            <div>
+              <span className="x2-eyebrow">{t('Permanent growth', 'Постоянный рост')}</span>
+              <h3 className="x2-h3">{t('Drills and coach', 'Тренировки и тренер')}</h3>
+            </div>
+            <span className="x2-chip is-good x2-num"><Sparkles size={12} aria-hidden="true" />{state.xp} XP</span>
+          </div>
+
+          {program && (
+            <div className="x2-axis-card" data-testid="wx-active-home-program" style={{ borderColor: 'rgba(74,222,128,.4)' }}>
+              <div>
+                <strong>{t('Drilling', 'Тренировка')}: {AXIS[lang][program.axis]}</strong>
+                <p className="x2-small x2-num">{program.paused ? t('Paused', 'Пауза') : `${Math.ceil(program.remainingMs / 1000)}s`} · +{program.effort}</p>
+              </div>
+              <div className="x2-row">
+                <button type="button" className="x2-btn is-small" data-testid="wx-home-toggle" disabled={disabled} onClick={onToggleHomeProgram} aria-label={program.paused ? t('Resume', 'Продолжить') : t('Pause', 'Пауза')}>
+                  {program.paused ? <Play size={14} aria-hidden="true" /> : <Pause size={14} aria-hidden="true" />}
+                </button>
+                <button type="button" className="x2-btn is-small is-quiet" data-testid="wx-home-cancel" disabled={disabled} onClick={onCancelHomeProgram} aria-label={t('Stop drill', 'Остановить')}>
+                  <X size={14} aria-hidden="true" />
+                </button>
+              </div>
+            </div>
+          )}
+
+          <div className="x2-list">
+            {DELTA_AXES.map(a => {
+              const cost = axisCost(state, a);
+              const effort = state.development?.effort[a] ?? 0;
+              const goal = effortGoal(state, a);
+              const busy = Boolean(state.development?.home || state.development?.coach || state.draft);
+              const gear = Boolean(state.development?.equipment.includes(a));
+              const canCoach = Boolean(state.development && state.development.appointments > 0 && !busy);
+              const canGear = Boolean(state.development && !gear && !state.draft && state.athlete.economy.cashCents >= HOME_EQUIPMENT_COST);
+              return (
+                <div key={a} className="x2-axis-card">
+                  <div>
+                    <strong>{AXIS[lang][a]} <span className="x2-num">{perm[a].toFixed(1)}</span></strong>
+                    <p className="x2-small x2-num">{t('Effort', 'Усилие')} {effort}/{goal}</p>
+                  </div>
+                  <button type="button" className="x2-btn" data-testid={`wx-train-${a}`} disabled={disabled || busy} onClick={() => onTrainAxis(a, false)}>
+                    <Dumbbell size={14} aria-hidden="true" />
+                    {t('Drill', 'Тренировка')} +{homeEffort(state, a)}
+                  </button>
+                  <div className="x2-meter"><span style={{ width: `${goal ? Math.min(100, (effort / goal) * 100) : 0}%`, background: 'var(--x2-good)' }} /></div>
+                  <div className="x2-axis-more">
+                    <button type="button" className="x2-btn is-small is-quiet" data-testid={`wx-train-ext-${a}`} disabled={disabled || busy} onClick={() => onTrainAxis(a, true)}>
+                      {t('5 min focus', '5 мин фокус')}
+                    </button>
+                    <button type="button" className="x2-btn is-small is-quiet" data-testid={`wx-coach-${a}`} disabled={disabled || !canCoach} onClick={() => onStartCoach(a)}>
+                      {t('Coach', 'Тренер')} {state.development?.appointments ?? 0}/{COACH_CAP}
+                    </button>
+                    <button type="button" className="x2-btn is-small is-quiet" data-testid={`wx-improve-${a}`} disabled={disabled || state.draft !== null || state.xp < cost} onClick={() => onImproveAxis(a)}>
+                      +1 · {cost} XP
+                    </button>
+                    {!gear && (
+                      <button type="button" className="x2-btn is-small is-quiet" data-testid={`wx-home-gear-${a}`} disabled={disabled || !canGear} onClick={() => onBuyHomeEquipment(a)}>
+                        {t('Home gear', 'Инвентарь')} {formatCashCents(HOME_EQUIPMENT_COST)}
+                      </button>
+                    )}
+                  </div>
+                </div>
+              );
+            })}
+          </div>
+        </section>
+      )}
+
+      {tab === 'partner' && (
+        <>
+          <section className="x2-card" data-testid="wx-partner-panel">
+            <div className="x2-split">
+              <div>
+                <span className="x2-eyebrow">{t('Doubles pair', 'Пара')}</span>
+                <h3 className="x2-h3">{t('Partner and side', 'Напарник и сторона')}</h3>
+              </div>
+              <div className="x2-seg" data-testid="wx-side-choice" role="radiogroup" aria-label={t('Court side', 'Сторона корта')}>
+                {(['left', 'right'] as const).map(side => (
+                  <button
+                    key={side}
+                    type="button"
+                    role="radio"
+                    aria-checked={state.athlete.preferredSide === side}
+                    data-testid={`wx-side-${side}`}
+                    disabled={disabled || !state.cleared || Boolean(state.draft)}
+                    onClick={() => onSelectSide(side)}
+                  >
+                    {side === 'left' ? t('Left', 'Лево') : t('Right', 'Право')}
+                  </button>
+                ))}
+              </div>
+            </div>
+            {!state.cleared && <p className="x2-small">{t('Partner changes open after your first club title.', 'Смена напарника откроется после первого клубного титула.')}</p>}
+            <div className="x2-list">
+              {Object.values(PARTNERS_CATALOG).map(p => {
+                const selected = state.athlete.selectedPartnerId === p.id;
+                const trial = state.trialPartner === p.id;
+                const played = Boolean(state.athlete.story.pairHistory?.[p.id]?.played);
+                const chem = state.athlete.partnerChemistry[p.id] ?? p.baseChemistry;
+                const locked = disabled || !state.cleared || Boolean(state.draft);
+                return (
+                  <div key={p.id} className={`x2-partner ${selected ? 'is-on' : ''}`} data-testid={`wx-partner-${p.id}`}>
+                    <img src={resolvePartnerPortrait(p.id)} alt={p.name} />
+                    <div>
+                      <strong>{p.name}</strong>
+                      <p className="x2-small x2-num">
+                        {t('Chemistry', 'Сыгранность')} {chem} · {AXIS_SHORT[lang].power} {p.axes.power} · {AXIS_SHORT[lang].agility} {p.axes.agility} · {AXIS_SHORT[lang].control} {p.axes.control}
+                      </p>
+                    </div>
+                    {selected ? (
+                      <span className="x2-chip is-ally"><UserCheck size={12} aria-hidden="true" />{t('Pair', 'В паре')}</span>
+                    ) : played ? (
+                      <button type="button" className="x2-btn is-small" data-testid={`wx-switch-${p.id}`} disabled={locked} onClick={() => onSwitchPartner(p.id)}>
+                        {t('Pair up', 'Выбрать')}
+                      </button>
+                    ) : (
+                      <button type="button" className={`x2-btn is-small ${trial ? 'is-gold' : 'is-quiet'}`} data-testid={`wx-trial-${p.id}`} disabled={locked} onClick={() => onInviteTrial(p.id)}>
+                        {trial ? t('Cancel trial', 'Отменить') : t('Trial set', 'Пробный сет')}
+                      </button>
+                    )}
+                  </div>
+                );
+              })}
+            </div>
+          </section>
+
+          <section className="x2-card" data-testid="wx-perks-panel">
+            <div>
+              <span className="x2-eyebrow">{t('Signature shot', 'Фирменный удар')} · 1 {t('slot', 'слот')}</span>
+              <h3 className="x2-h3">{t('Active technique', 'Активный приём')}</h3>
+            </div>
+            <div className="x2-list">
+              {DELTA_AXES.map(a => {
+                const rank = deltaTechniqueRank(state, a);
+                const learned = state.learned.includes(a);
+                const on = state.equipped === a;
+                const req = a === 'control' ? 6 : 5;
+                const can = Boolean(state.cleared && !state.draft && (learned || (perm[a] >= req && state.xp >= 30)));
+                return (
+                  <div key={a} className={`x2-partner ${on ? 'is-on' : ''}`} style={{ gridTemplateColumns: '1fr auto' }} data-testid={`wx-perk-${a}`}>
+                    <div>
+                      <strong>{ru ? PERK_RU[a] : PERK_NAMES[a]}</strong>
+                      <p className="x2-small">{learned ? `${t('Rank', 'Ранг')} ${rank.level}` : `${t('Needs', 'Нужно')} ${AXIS[lang][a]} ${req} · 30 XP`}</p>
+                    </div>
+                    <button type="button" className="x2-btn is-small" data-testid={`wx-equip-perk-${a}`} disabled={disabled || on || !can} onClick={() => onChoosePerk(a)}>
+                      {on ? t('Active', 'Активен') : learned ? t('Use', 'Взять') : t('Learn', 'Изучить')}
+                    </button>
+                  </div>
+                );
+              })}
+            </div>
+          </section>
+        </>
+      )}
+    </div>
+  );
+}
