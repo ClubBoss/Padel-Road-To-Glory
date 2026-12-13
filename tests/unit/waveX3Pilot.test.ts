@@ -67,7 +67,10 @@ describe('Wave X.3 bounded pilot presentation & provenance contracts', () => {
       overgrip: 'cream',
       wristband: 'navy',
     });
-    expect(starterShowcase.urls).toEqual(['/assets/wave-x3/alex/alex-showcase-base.webp']);
+    expect(starterShowcase.urls).toEqual([
+      '/assets/wave-x3/alex/alex-showcase-base.webp',
+      '/assets/wave-x3/alex/alex-showcase-hand-front.webp',
+    ]);
 
     const earnedShowcase = resolveShowcaseLayerUrls({
       racket: '1:racket:common',
@@ -98,6 +101,19 @@ describe('Wave X.3 bounded pilot presentation & provenance contracts', () => {
     for (const url of earnedHome.urls) {
       expect(existsSync(toDisk(url))).toBe(true);
     }
+  });
+
+  it('closes the hand cutout exactly once across all 81 looks, including wrist-only gear', () => {
+    for (const jersey of [undefined, '1:jersey:common', '2:jersey:common'] as const)
+      for (const wristband of [undefined, '1:wristband:common', '2:wristband:common'] as const)
+        for (const racket of [undefined, '1:racket:common', '3:racket:common'] as const)
+          for (const overgrip of [undefined, '1:overgrip:common', '2:overgrip:common'] as const) {
+            const kit = { jersey, wristband, racket, overgrip };
+            const { urls } = resolveShowcaseLayerUrls(kit);
+            expect(urls.at(-1)).toMatch(/hand-front\.webp$/);
+            expect(new Set(urls).size).toBe(urls.length);
+            expect(resolveHomeLayerUrls(kit).urls).toEqual(resolveHomeLayerUrls({ jersey, wristband }).urls);
+          }
   });
 
   it('resolves the 3 representative pilot pixel-art equipment icons and preserves honest fallbacks', () => {

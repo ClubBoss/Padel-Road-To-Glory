@@ -70,10 +70,10 @@ export function nextMatch(state: DeltaState): NextMatch {
   };
 }
 
-export function activePartner(state: DeltaState) {
+export function activePartner(state: DeltaState, title = canPlayChampion(state)) {
   const base = PARTNERS_CATALOG[state.athlete.selectedPartnerId] ?? PARTNERS_CATALOG.partner_mateo!;
   if (state.draft) return PARTNERS_CATALOG[state.draft.partnerId] ?? base;
-  if (!canPlayChampion(state) && state.trialPartner) return PARTNERS_CATALOG[state.trialPartner] ?? base;
+  if (!title && state.trialPartner) return PARTNERS_CATALOG[state.trialPartner] ?? base;
   return base;
 }
 

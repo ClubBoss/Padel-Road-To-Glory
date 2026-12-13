@@ -1,4 +1,5 @@
-import { useEffect, useRef } from 'react';
+import { useEffect, useRef, useState } from 'react';
+import { ALEX_X3_BUST_THUMB } from './waveX3Assets';
 import type { ArchiveLoadout } from '../bplus/archive';
 import {
   mapNativeArchiveToEquipmentLoadout,
@@ -54,9 +55,8 @@ export function resolveShowcaseLayerUrls(equipped?: ArchiveLoadout): {
   if (wristband !== 'navy') urls.push(`/assets/wave-x3/alex/alex-showcase-wrist-${wristband}.webp`);
   if (racket !== 'northglass') urls.push(`/assets/wave-x3/alex/alex-showcase-racket-${racket}.webp`);
   if (overgrip !== 'cream') urls.push(`/assets/wave-x3/alex/alex-showcase-grip-${overgrip}.webp`);
-  if (racket !== 'northglass' || overgrip !== 'cream' || jersey !== 'starter') {
-    urls.push('/assets/wave-x3/alex/alex-showcase-hand-front.webp');
-  }
+  // The base has a transparent cutout even with the stock racket and grip.
+  urls.push('/assets/wave-x3/alex/alex-showcase-hand-front.webp');
 
   return {
     urls,
@@ -114,12 +114,24 @@ export function WaveX3AthleteHero({
   testId?: string;
 }) {
   const spec = pose === 'showcase' ? resolveShowcaseLayerUrls(equipped) : resolveHomeLayerUrls(equipped);
-  const canvasRef = useRef<HTMLCanvasElement | null>(null);
   const urlsKey = spec.urls.join('|');
+  // A kit change must retire the old canvas even if the replacement cannot load.
+  return <HeroLayers key={urlsKey} {...{ spec, pose, urlsKey, className, testId }} />;
+}
+
+function HeroLayers({ spec, pose, urlsKey, className, testId }: {
+  spec: ReturnType<typeof resolveHomeLayerUrls>;
+  pose: 'showcase' | 'home';
+  urlsKey: string;
+  className: string;
+  testId: string;
+}) {
+  const canvasRef = useRef<HTMLCanvasElement | null>(null);
+  const [failed, setFailed] = useState(false);
 
   useEffect(() => {
     let cancelled = false;
-    void Promise.all(spec.urls.map(loadLayerImage))
+    void Promise.all(urlsKey.split('|').map(loadLayerImage))
       .then(images => {
         if (cancelled || !canvasRef.current || images.length === 0) return;
         const base = images[0]!;
@@ -129,7 +141,7 @@ export function WaveX3AthleteHero({
         canvas.width = w;
         canvas.height = h;
         const ctx = canvas.getContext('2d');
-        if (!ctx) return;
+        if (!ctx) { setFailed(true); return; }
         ctx.clearRect(0, 0, w, h);
         ctx.imageSmoothingEnabled = false;
         for (const layer of images) {
@@ -137,13 +149,18 @@ export function WaveX3AthleteHero({
         }
       })
       .catch(() => {
-        // Ignore transient unload cancellation
+        if (!cancelled) setFailed(true);
       });
 
     return () => {
       cancelled = true;
     };
-  }, [pose, urlsKey, spec.urls]);
+  }, [pose, urlsKey]);
+
+  if (failed) return (
+    <img src={ALEX_X3_BUST_THUMB} alt="Alex" data-testid={testId} data-fallback="portrait"
+      style={{ width: '100%', height: '100%', objectFit: 'contain' }} />
+  );
 
   return (
     <canvas

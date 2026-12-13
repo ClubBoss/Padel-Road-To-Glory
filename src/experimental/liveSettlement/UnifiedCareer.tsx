@@ -24,8 +24,10 @@ const frame = 'min-h-[100dvh] max-w-[460px] mx-auto p-3 text-[var(--padel-paper)
 type Court = Pick<DisposableLiveSet, 'loaded' | 'checkpoint'> & { reservation: number };
 type Problem = 'stale' | 'unavailable' | 'rejected' | 'checkpoint';
 
-export function UnifiedCareer() {
-  const [career] = useState(() => new CandidateCareer(new IdbAuthority(UNIFIED_CAREER_DB)));
+const PLAYTEST_DB = 'padel_wave_x4_playtest_v1';
+
+export function UnifiedCareer({ playtest = false }: { playtest?: boolean }) {
+  const [career] = useState(() => new CandidateCareer(new IdbAuthority(playtest ? PLAYTEST_DB : UNIFIED_CAREER_DB)));
   const [snapshot, setSnapshot] = useState<CandidateSnapshot>();
   // The view projects committed snapshots. Only the current authority revision can issue a write.
   const latest = useRef<CandidateSnapshot | undefined>(undefined);
@@ -38,7 +40,7 @@ export function UnifiedCareer() {
   const [reward, setReward] = useState(false);
   const query = new URLSearchParams(location.search);
   const ru = query.get('lang') === 'ru';
-  const ux = query.get('ux');
+  const ux = playtest ? 'wave-x3' : query.get('ux');
   const waveX = ux === 'wave-x' || ux === 'wave-x2' || ux === 'wave-x3';
   const t = (en: string, translated: string) => ru ? translated : en;
 
@@ -182,7 +184,7 @@ export function UnifiedCareer() {
     const rewardReady = !draft && Boolean(liveResult);
     return <LivePractice disposable={{
       ...court, physical: true, physicalScale: scale, fastForward: true, visualMode: 'premium-v1',
-      unified: true, rewardReady,
+      unified: true, playtest, rewardReady,
       onAttempt: (checkpoint, record) => recordAttempt(court.reservation, checkpoint, record),
       onBack: leaveCourt,
       notice: problemText,
@@ -256,12 +258,14 @@ export function UnifiedCareer() {
       cashCents: cash,
       xp,
       won: score.gamesPlayer > score.gamesOpponent,
-      champion: Boolean(state.last?.champion),
+      champion: playtest && liveResult ? liveResult.record.setup.champion : Boolean(state.last?.champion),
       arenaEvent: state.last?.arenaEvent,
     } : undefined;
     if (ux === 'wave-x2' || ux === 'wave-x3') {
       return <Suspense fallback={null}><WaveX2CareerView
         uxVariant={ux}
+        playtest={playtest}
+        liveRecord={playtest ? liveResult?.record : undefined}
         state={state}
         ru={ru}
         t={t}
