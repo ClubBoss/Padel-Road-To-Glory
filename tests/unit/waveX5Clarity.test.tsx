@@ -110,7 +110,18 @@ describe('Private Home and Training', () => {
     const start = await career.open(now);
     const s = start.save.delta;
     expect(s.athlete.economy.cashCents).toBe(18500);
-    expect(training(s).match(/60s · 12 → 18 effort/g)).toHaveLength(3);
+    expect(training(s).match(/60s · 12 → 18 effort/g)).toHaveLength(1);
+    for (const axis of ['power', 'agility', 'control'] as const) {
+      expect(training(s)).toContain('wx-axis-' + axis);
+      const active = training(startHomeProgram(s, axis));
+      expect(active).toContain('wx-home-gear-' + axis);
+      expect(active).toContain('wx-train-ext-' + axis);
+      expect(active).toContain('wx-coach-' + axis);
+      expect(active).toContain('wx-improve-' + axis);
+      expect(active).toContain('wx-home-toggle');
+      expect(active).toContain('wx-home-cancel');
+      expect(training(s, false)).toContain('wx-train-' + axis);
+    }
     expect(training(s, false)).not.toContain('wx-drill-gear');
     expect(startHomeProgram(s, 'power').development?.home?.effort).toBe(12);
     expect(await career.write(start, { type: 'develop', change: d => buyHomeTrainingEquipment(d, 'power') })).toBe('applied');
