@@ -196,8 +196,10 @@ export class LiveMatchRecorder {
 
 export type RejectReason = 'not_an_object' | 'schema' | 'unsupported_version' | 'kernel_mismatch' | 'engine_mismatch' | 'limits' | 'setup_digest' | 'slot' | 'match_id'
   | 'schedule' | 'replay_unfinished' | 'tick_mismatch' | 'not_finished' | 'extra_attempts' | 'outcome_mismatch' | 'outcome_digest';
+// Transient replay projection only. No change to the persisted record or digest.
+type VerifiedPoint = LivePoint & { readonly scoreAfter: MatchScoreState };
 export type VerifyResult =
-  | { readonly ok: true; readonly outcome: LiveOutcome; readonly points: readonly LivePoint[]; readonly objectives: LiveObjectiveCounts; readonly replayMs: number }
+  | { readonly ok: true; readonly outcome: LiveOutcome; readonly points: readonly VerifiedPoint[]; readonly objectives: LiveObjectiveCounts; readonly replayMs: number }
   | { readonly ok: false; readonly reason: RejectReason; readonly attempt?: number; readonly recoverable: boolean; readonly kernelDrift?: true };
 
 const REPLAY_STAGE = new Set<RejectReason>(['schedule', 'replay_unfinished', 'tick_mismatch', 'not_finished', 'extra_attempts', 'outcome_mismatch']);
@@ -260,7 +262,7 @@ export function verifyLiveRecord(raw: unknown, now: () => number = () => Date.no
   const set = new LiveSet('near');
   let lastSignature = -100;
   const legacyBuilds = r.scale === CONTEXTUAL_SCALE ? undefined : setupBuilds(r.setup, r.scale);
-  const points: LivePoint[] = [];
+  const points: VerifiedPoint[] = [];
   const replay = replayerFor(r.kernelVersion)!;
   for (let i = 0; i < r.attempts.length; i += 1) {
     const a = r.attempts[i]!;
@@ -275,7 +277,7 @@ export function verifyLiveRecord(raw: unknown, now: () => number = () => Date.no
     if (Math.abs(point.tick - a.ticks) > TICK_TOLERANCE) return reject('tick_mismatch', i);
     if (r.scale === CONTEXTUAL_SCALE && point.events.some(e => e.kind === 'stroke' && e.contextual?.signature)) lastSignature = set.history.length;
     const scored = set.record(point.result, point.hits);
-    if (scored) points.push({ events: point.events, result: point.result });
+    if (scored) points.push({ events: point.events, result: point.result, scoreAfter: set.scoreAfter() });
   }
   if (!set.winner) return reject('not_finished');
   const outcome: LiveOutcome = { winner: set.winner, finalScore: set.scoreAfter(), scoredPoints: set.history.length };

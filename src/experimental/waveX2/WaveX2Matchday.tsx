@@ -13,6 +13,7 @@ import {
   deltaFrontier,
   deltaRival,
   deltaTourUnlocked,
+  deltaTourAllowedPlans,
   type DeltaArenaEvent,
   type DeltaState,
   type DeltaTourFormat,
@@ -41,6 +42,7 @@ const PLAN_HINT: Record<'en' | 'ru', Record<MatchPlan, string>> = {
 
 export function WaveX2Matchday({
   isX3 = false,
+  playtest = false,
   state,
   plan,
   ru,
@@ -61,6 +63,7 @@ export function WaveX2Matchday({
   onCancelTour,
 }: {
   isX3?: boolean;
+  playtest?: boolean;
   state: DeltaState;
   plan: MatchPlan;
   ru: boolean;
@@ -93,10 +96,13 @@ export function WaveX2Matchday({
 
   const arena = mode === 'glass' || mode === 'overhead' || mode === 'precision';
   const pickedName = ordinary.some(r => r.name === picked) ? picked : defaultOrdinary;
+  const cupReady = championReady && (!playtest || allCleared);
+  const tour = state.tour?.active;
+  const cupElite = playtest ? Boolean(tour?.elite) : elite;
   const selection: MatchSelection = arena
-    ? { champion: true, arenaEvent: mode, elite }
+    ? { champion: true, arenaEvent: mode, elite: cupElite }
     : mode === 'champion' && championReady
-      ? { champion: true, elite }
+      ? { champion: true, elite: !playtest && elite }
       : { champion: false, ordinaryName: state.world?.functional ? pickedName : undefined };
 
   const draft = state.draft;
@@ -105,19 +111,20 @@ export function WaveX2Matchday({
     : arena
       ? DELTA_ARENA_RIVALS[mode].name
       : selection.champion
-        ? deltaRival(state, true, 'club', undefined, elite).name
+        ? deltaRival(state, true, 'club', undefined, selection.elite).name
         : deltaRival(state, false, 'club', undefined, false, pickedName).name;
   const arenaEvent = draft ? draft.arenaEvent : arena ? mode : undefined;
   const isTitle = draft ? draft.champion : selection.champion;
-  const partner = activePartner(state);
+  const partner = activePartner(state, playtest ? isTitle : undefined);
+  const tourPlans = playtest && arenaEvent && state.tour?.active
+    ? deltaTourAllowedPlans(state.tour, arenaEvent) : undefined;
   const live = !arenaEvent && !allCleared && !state.tour?.active;
   const style = styleTail(pairStyle(rivalName), ru);
 
+  const titleLabel = playtest && allCleared ? t('Arena final', 'Финал арены') : t('Title set', 'Титульный сет');
   const formatTitle = arenaEvent
     ? ARENA_NAMES[lang][arenaEvent]
-    : isTitle
-      ? t('Title set', 'Титульный сет')
-      : t('Club doubles', 'Клубная пара');
+    : isTitle ? titleLabel : t('Club doubles', 'Клубная пара');
 
   return (
     <div
@@ -173,7 +180,7 @@ export function WaveX2Matchday({
 
       {!draft && (
         <div className="x2-pick" role="group" aria-label={t('Opponent', 'Соперник')} data-testid="wx-opponent-selector">
-          {!allCleared && ordinary.map(r => (
+          {(playtest || !allCleared) && ordinary.map(r => (
             <button
               key={r.name}
               type="button"
@@ -227,9 +234,11 @@ export function WaveX2Matchday({
           </summary>
           <div className="x2-details-body">
             <p className="x2-small">
-              {championReady
-                ? t('Cups use a quick result for their event goals.', 'Кубки считаются быстрым результатом по целям турнира.')
-                : t('Cups open when your title set is ready.', 'Кубки открываются, когда доступен титульный сет.')}
+              {playtest && !allCleared
+                ? t('Cups open after all four stages.', 'Кубки откроются после четырёх этапов.')
+                : championReady
+                  ? t('Cups use a quick result for their event goals.', 'Кубки считаются быстрым результатом по целям турнира.')
+                  : t('Cups open when your title set is ready.', 'Кубки открываются, когда доступен титульный сет.')}
             </p>
             <div className="x2-row">
               {DELTA_ARENA_EVENTS.map(ev => (
@@ -239,14 +248,24 @@ export function WaveX2Matchday({
                   className={`x2-btn is-small ${mode === ev ? 'is-gold' : ''}`}
                   data-testid={`wx-arena-${ev}`}
                   aria-pressed={mode === ev}
-                  disabled={disabled || !championReady}
+                  disabled={disabled || !cupReady}
                   onClick={() => setMode(ev)}
                 >
                   {ARENA_NAMES[lang][ev]}
                 </button>
               ))}
             </div>
-            {deltaEliteUnlocked(state) && (
+            {playtest && tour && (
+              <p className="x2-small" data-testid="wx-tour-progress">
+                {tour.elite && t('Elite · ', 'Элита · ')}
+                {tour.format === 'styles' ? t('Styles tour', 'Тур стилей') : t('Mastery tour', 'Тур мастерства')}
+                {' · '}{tour.rounds.length}/{DELTA_ARENA_EVENTS.length}
+                {tourPlans && (tourPlans.length
+                  ? ' · ' + t('Eligible plans', 'Подходящие планы') + ' — ' + tourPlans.map(p => PLAN_LABELS[lang][p]).join(', ')
+                  : ' · ' + t('Already won', 'Уже выигран'))}
+              </p>
+            )}
+            {deltaEliteUnlocked(state) && (!playtest || !tour) && (
               <label className="x2-row x2-muted" style={{ minHeight: 44 }}>
                 <input type="checkbox" checked={elite} onChange={e => setElite(e.target.checked)} />
                 {t('Elite difficulty', 'Элитная сложность')}
@@ -287,7 +306,7 @@ export function WaveX2Matchday({
             ) : (
               <button type="button" className="x2-cta is-block" data-testid="wx-play-event" disabled={disabled || pending} onClick={() => onQuick(selection)}>
                 <FastForward size={18} aria-hidden="true" />
-                {arenaEvent ? t('Play cup', 'Играть кубок') : t('Play event set', 'Играть сет')}
+                {playtest ? t('Quick result', 'Быстрый результат') : arenaEvent ? t('Play cup', 'Играть кубок') : t('Play event set', 'Играть сет')}
               </button>
             )}
             {live && (

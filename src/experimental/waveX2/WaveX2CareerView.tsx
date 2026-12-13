@@ -45,6 +45,8 @@ type Tab = 'home' | 'athlete' | 'matchday' | 'career';
 
 export function WaveX2CareerView({
   uxVariant = 'wave-x2',
+  playtest = false,
+  liveRecord,
   state,
   ru,
   t,
@@ -65,6 +67,8 @@ export function WaveX2CareerView({
   onDiscard,
   onRecover,
 }: {
+  playtest?: boolean;
+  liveRecord?: LiveMatchRecord;
   uxVariant?: 'wave-x2' | 'wave-x3';
   state: DeltaState;
   ru: boolean;
@@ -142,6 +146,20 @@ export function WaveX2CareerView({
   const newItem = earned?.draws.find(d => !d.duplicate);
   const equipCandidate = newItem && state.archive?.equipped[archiveModel(newItem.id).slot] !== newItem.id ? newItem.id : undefined;
 
+  function resultHint() {
+    if (tone === 'defeat') {
+      return playtest
+        ? t('Try a different game plan or train before your next set.', 'Смените тактику или потренируйтесь перед следующим сетом.')
+        : t('Close one. A drill or a different game plan can swing the rematch.', 'Было близко. Тренировка или другой план игры могут решить реванш.');
+    }
+    if (playtest && !nextMatch(state).live) {
+      return t('Check Matchday for your next event.', 'Следующее событие на экране матча.');
+    }
+    return tone === 'milestone'
+      ? t('A new stage of your career is open.', 'Открыт новый этап карьеры.')
+      : t('One step closer to the title set.', 'Ещё шаг к титульному сету.');
+  }
+
   const rematch = (): MatchSelection | undefined => {
     if (!rewardInfo || rewardInfo.arenaEvent) return undefined;
     if (rewardInfo.champion) return canPlayChampion(state) ? { champion: true } : undefined;
@@ -216,6 +234,7 @@ export function WaveX2CareerView({
         )}
         {tab === 'athlete' && (
           <WaveX2Athlete
+            playtest={playtest}
             key={focusSlot ?? 'athlete'}
             isX3={isX3}
             focusSlot={focusSlot}
@@ -243,6 +262,7 @@ export function WaveX2CareerView({
         )}
         {tab === 'matchday' && (
           <WaveX2Matchday
+            playtest={playtest}
             key={`${state.matchSeq}:${state.cleared}`}
             isX3={isX3}
             state={state}
@@ -267,6 +287,8 @@ export function WaveX2CareerView({
         )}
         {tab === 'career' && (
           <WaveX2Career
+            playtest={playtest}
+            liveRecord={liveRecord}
             isX3={isX3}
             state={state}
             ru={ru}
@@ -279,7 +301,11 @@ export function WaveX2CareerView({
             onPauseStudy={() => void onDevelop(pauseDeltaStudy)}
             onCancelStudy={() => void onDevelop(cancelDeltaStudy)}
             onDismissChapter={() => void onDevelop(dismissDeltaChapter)}
-            onGoPlay={() => go('home')}
+            onGoPlay={() => {
+              if (!playtest) go('home');
+              else if (state.draft || !nextMatch(state).live) go('matchday');
+              else playNext();
+            }}
           />
         )}
       </main>
@@ -300,11 +326,7 @@ export function WaveX2CareerView({
               <div className="x2-score" data-testid="wx-result-score">{rewardInfo.scoreLabel}</div>
               <div className="x2-score-vs">{t('vs', 'против')} {rewardInfo.rival}</div>
               <p className="x2-muted" style={{ maxWidth: 320 }}>
-                {tone === 'milestone'
-                  ? t('A new stage of your career is open.', 'Открыт новый этап карьеры.')
-                  : tone === 'victory'
-                    ? t('One step closer to the title set.', 'Ещё шаг к титульному сету.')
-                    : t('Close one. A drill or a different game plan can swing the rematch.', 'Было близко. Тренировка или другой план игры могут решить реванш.')}
+                {resultHint()}
               </p>
             </div>
 
@@ -352,7 +374,7 @@ export function WaveX2CareerView({
                       className={equipCandidate ? 'x2-btn' : 'x2-cta is-block'}
                       data-testid="wx-reward-rematch"
                       disabled={disabled}
-                      onClick={() => { const sel = rematch(); onDismissReward(); if (sel) void play(sel); }}
+                      onClick={() => { const sel = rematch(); onDismissReward(); if (sel) void (playtest && !nextMatch(state).live ? quick(sel) : play(sel)); }}
                     >
                       <RotateCcw size={16} aria-hidden="true" />
                       {t('Rematch', 'Реванш')}

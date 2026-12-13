@@ -177,6 +177,7 @@ export interface DisposableLiveSet {
   /** Wave VI.B / VII: experimental visual presentation mode (presentation only, default off). */
   visualMode?: 'feedback-v1' | 'premium-v1';
   unified?: boolean;
+  playtest?: boolean;
   rewardReady?: boolean;
   onAttempt: (checkpoint: RecorderCheckpoint, finished?: LiveMatchRecord) => void;
   onBack: () => void;
@@ -199,7 +200,7 @@ export function LivePractice({ disposable }: { disposable?: DisposableLiveSet } 
   const aimStick = useRef<HTMLDivElement>(null);
   const [feedback, setFeedback] = useState(() => params().get('fx') !== '0');
   const feedbackRef = useRef(feedback);
-  const [compareAudio] = useState(() => params().get('audio') === 'compare');
+  const [compareAudio] = useState(() => !disposable?.playtest && params().get('audio') === 'compare');
   const [audioMode, setAudioMode] = useState<CourtAudioMode>('synth');
   const [volume, setVolume] = useState(100);
   const [muted, setMuted] = useState(() => params().get('fx') === '0');
@@ -265,12 +266,13 @@ export function LivePractice({ disposable }: { disposable?: DisposableLiveSet } 
   useEffect(() => { paceRef.current = pace; }, [pace]);
   useEffect(() => { stylesRef.current = styles; }, [styles]);
   const t = copy[locale];
+  const courtTitle = disposable?.playtest ? (locale === 'ru' ? 'Сет карьеры' : 'Career set') : t.title;
 
   useEffect(() => {
     rendererLocale.current = locale;
     document.documentElement.lang = locale;
-    document.title = copy[locale].title + ' · Padel';
-  }, [locale]);
+    document.title = courtTitle + ' · Padel';
+  }, [locale, courtTitle]);
 
   useEffect(() => {
     const court = surface.current!;
@@ -618,7 +620,7 @@ export function LivePractice({ disposable }: { disposable?: DisposableLiveSet } 
   const nearName = exhibitionSetup ? exhibitionSetup.athletes[0].name + ' & ' + exhibitionSetup.athletes[1].name : t.near;
   const farName = exhibitionSetup?.rivalName ?? t.far;
   const exhibitionNote = translated('Exhibition · no career rewards', 'Показательный сет · без наград карьеры');
-  const score = hud.set?.winner === 'near' ? `${hud.near}–${hud.far}` : `${hud.far}–${hud.near}`;
+  const score = disposable?.playtest || hud.set?.winner === 'near' ? `${hud.near}–${hud.far}` : `${hud.far}–${hud.near}`;
   const available = hud.phase !== 'loading' && hud.phase !== 'error';
   const live = hud.phase === 'live' || hud.phase === 'ready';
   const restart = (scenario: Scenario) => { setMenuOpen(false); controls.current?.start(scenario); };
@@ -689,7 +691,7 @@ export function LivePractice({ disposable }: { disposable?: DisposableLiveSet } 
       </div>
       {menuOpen && <aside className="live-practice-menu" aria-label={t.menu}>
         <div className="live-practice-menu-head">
-          <h1>{t.title}</h1>
+          <h1>{courtTitle}</h1>
           <button type="button" aria-label={t.close} onClick={() => setMenuOpen(false)}><X size={18} aria-hidden="true" /></button>
         </div>
         {!careerEntry && <><div className="live-practice-scenarios" role="group" aria-label={t.choose}>

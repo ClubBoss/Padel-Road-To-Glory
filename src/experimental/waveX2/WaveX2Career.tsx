@@ -10,6 +10,8 @@ import {
   incomeRate,
   type DeltaState,
 } from '../w19/deltaEngine';
+import type { LiveMatchRecord } from '../liveSettlement/record';
+import { LastSetReplay } from '../waveX3/LastSetReplay';
 import { X3PairArt } from '../waveX3/X3PairArt';
 import { PairArt } from './PairArt';
 import { ARENA_NAMES, currentObjective, stageLabel, styleTail, titleProgress, venueName, type T } from './waveX2Model';
@@ -17,6 +19,8 @@ import { ARENA_NAMES, currentObjective, stageLabel, styleTail, titleProgress, ve
 /** Career is a road: where you are, what is next, what you have won. Systems sit behind disclosure. */
 export function WaveX2Career({
   isX3 = false,
+  playtest = false,
+  liveRecord,
   state,
   ru,
   t,
@@ -31,6 +35,8 @@ export function WaveX2Career({
   onGoPlay,
 }: {
   isX3?: boolean;
+  playtest?: boolean;
+  liveRecord?: LiveMatchRecord;
   state: DeltaState;
   ru: boolean;
   t: T;
@@ -61,11 +67,15 @@ export function WaveX2Career({
           <span className="x2-muted x2-num">
             {t('Wins–losses', 'Победы–поражения')} {state.wins}–{Math.max(0, state.matchSeq - state.wins)} · {t('sets', 'сетов')} {state.matchSeq}
           </span>
-          <button type="button" className="x2-btn is-small" onClick={onGoPlay} data-testid="wx-career-play">
-            {t('To match', 'К матчу')}
+          <button type="button" className="x2-btn is-small" disabled={playtest && disabled} onClick={onGoPlay} data-testid="wx-career-play">
+            {playtest && !state.draft && state.cleared < FRONTIERS.length ? t('New match', 'Новый матч') : t('To match', 'К матчу')}
           </button>
         </div>
       </section>
+
+      {playtest && !state.draft && (liveRecord || state.last) && (
+        <LastSetReplay key={state.matchSeq} live={liveRecord} canonical={state.last?.match} t={t} />
+      )}
 
       <section className="x2-road" data-testid="wx-trophy-ladder" aria-label={t('Career stages', 'Этапы карьеры')}>
         {FRONTIERS.map((f, i) => {
@@ -207,7 +217,7 @@ export function WaveX2Career({
               {muted ? <VolumeX size={14} aria-hidden="true" /> : <Volume2 size={14} aria-hidden="true" />}
               {muted ? t('Sound off', 'Звук выкл.') : t('Sound on', 'Звук вкл.')}
             </button>
-            <a className="x2-btn is-small is-quiet" href={ru ? '/career/live?lang=ru' : '/career/live'}>{t('Classic view', 'Классический вид')}</a>
+            {!playtest && <a className="x2-btn is-small is-quiet" href={ru ? '/career/live?lang=ru' : '/career/live'}>{t('Classic view', 'Классический вид')}</a>}
           </div>
         </div>
       </details>

@@ -7,6 +7,7 @@ import { archiveModelName } from '../bplus/ArchivePanels';
 import { archiveModel, archivePrice, archivePurchaseAllowed, archiveTier, type ArchiveSlot } from '../bplus/archive';
 import { buildEquipmentCoverageReport, mapNativeArchiveToEquipmentLoadout } from '../integratedMatch/contract';
 import { COACH_CAP, effortGoal, HOME_EQUIPMENT_COST, homeEffort } from '../v10c/development';
+import { careerPartnerEligible } from '../v10d/career';
 import { axisCost, DELTA_AXES, deltaTechniqueRank, effectiveAxes, PERK_NAMES, type DeltaState } from '../w19/deltaEngine';
 import { WaveXAthleteHero } from '../waveX/WaveXAthleteHero';
 import { resolveEquipmentSlotArt, resolvePartnerPortrait } from '../waveX/waveXAssets';
@@ -53,6 +54,7 @@ const bonusSum = (id?: ModelId) => (id ? DELTA_AXES.reduce((s, a) => s + archive
 
 export function WaveX2Athlete({
   isX3 = false,
+  playtest = false,
   state,
   ru,
   t,
@@ -74,6 +76,7 @@ export function WaveX2Athlete({
   onChoosePerk,
 }: {
   isX3?: boolean;
+  playtest?: boolean;
   state: DeltaState;
   ru: boolean;
   t: T;
@@ -393,6 +396,8 @@ export function WaveX2Athlete({
                     </div>
                     {selected ? (
                       <span className="x2-chip is-ally"><UserCheck size={12} aria-hidden="true" />{t('Pair', 'В паре')}</span>
+                    ) : playtest && state.cleared > 0 && !careerPartnerEligible(state, p.id) ? (
+                      <span className="x2-small">{t('After stage 2', 'После этапа 2')}</span>
                     ) : played ? (
                       <button type="button" className="x2-btn is-small" data-testid={`wx-switch-${p.id}`} disabled={locked} onClick={() => onSwitchPartner(p.id)}>
                         {t('Pair up', 'Выбрать')}
