@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react';
+import { lazy, Suspense, useEffect, useRef, useState } from 'react';
 import { formatCashCents } from '../../core/economy/ledger';
 import { mapNativeArchiveToEquipmentLoadout } from '../integratedMatch/contract';
 import { LivePractice, type DisposableLiveSet } from '../livePractice/LivePractice';
@@ -12,6 +12,9 @@ import { preparedLiveSetup } from './deltaAdapter';
 import { restoreCheckpoint } from './isolation';
 import type { LiveMatchRecord, RecorderCheckpoint } from './record';
 import './disposableCareer.css';
+
+// Wave X.2 is opt-in (?ux=wave-x2): load it on demand so the default and Wave X.1 routes keep their bundle size.
+const WaveX2CareerView = lazy(() => import('../waveX2/WaveX2CareerView').then(m => ({ default: m.WaveX2CareerView })));
 
 export const UNIFIED_CAREER_DB = 'padel_wave9_unified_career_v1';
 const scale = PHYSICAL_POWER_V1_SCALE;
@@ -35,7 +38,8 @@ export function UnifiedCareer() {
   const [reward, setReward] = useState(false);
   const query = new URLSearchParams(location.search);
   const ru = query.get('lang') === 'ru';
-  const waveX = query.get('ux') === 'wave-x';
+  const ux = query.get('ux');
+  const waveX = ux === 'wave-x' || ux === 'wave-x2';
   const t = (en: string, translated: string) => ru ? translated : en;
 
   function publish(next: CandidateSnapshot) {
@@ -255,7 +259,8 @@ export function UnifiedCareer() {
       champion: Boolean(state.last?.champion),
       arenaEvent: state.last?.arenaEvent,
     } : undefined;
-    return <WaveXCareerView
+    const View = ux === 'wave-x2' ? WaveX2CareerView : WaveXCareerView;
+    return <Suspense fallback={null}><View
       state={state}
       ru={ru}
       t={t}
@@ -275,7 +280,7 @@ export function UnifiedCareer() {
       onCanonical={async () => { if (await change({ type: 'canonical' })) setReward(true); }}
       onDiscard={() => change({ type: 'discard' })}
       onRecover={() => (finished && save.reservation !== null ? recover(finished, save.reservation) : Promise.resolve())}
-    />;
+    /></Suspense>;
   }
 
   return <>

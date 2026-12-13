@@ -1,0 +1,393 @@
+import { Award, Dumbbell, Home, Map as MapIcon, Play, RotateCcw, Shield, Swords, Trophy, User, Volume2, VolumeX } from 'lucide-react';
+import { useEffect, useRef, useState } from 'react';
+import { soundFx } from '../../adapters/audio/soundFx';
+import { formatCashCents } from '../../core/economy/ledger';
+import type { MatchPlan } from '../../core/match/rallyTrace';
+import type { CourtSide, PrimaryAxisId } from '../../core/types';
+import { archiveModelName } from '../bplus/ArchivePanels';
+import { archiveModel, archiveTier, buyArchiveCase, equipArchiveModel, type ArchiveSlot } from '../bplus/archive';
+import type { LiveMatchRecord, RecorderCheckpoint } from '../liveSettlement/record';
+import { cancelHomeProgram, startCoach, startHomeProgram, toggleHomeProgram } from '../v10c/development';
+import {
+  buyHomeTrainingEquipment,
+  cancelDeltaStudy,
+  cancelDeltaTour,
+  canPlayChampion,
+  chooseDeltaPerk,
+  collectDelta,
+  deltaFrontier,
+  dismissDeltaChapter,
+  improveDeltaAxis,
+  improveDeltaHome,
+  inviteDeltaTrial,
+  pauseDeltaStudy,
+  selectDeltaSide,
+  startDeltaStudy,
+  startDeltaTour,
+  startDeltaTraining,
+  switchDeltaPartner,
+  type DeltaArenaEvent,
+  type DeltaState,
+  type DeltaTourFormat,
+} from '../w19/deltaEngine';
+import type { WaveXRewardInfo } from '../waveX/WaveXCareerView';
+import { resolveEquipmentSlotArt } from '../waveX/waveXAssets';
+import { WaveX2Athlete, type X2AthleteTab } from './WaveX2Athlete';
+import { WaveX2Career } from './WaveX2Career';
+import { WaveX2Home } from './WaveX2Home';
+import { WaveX2Matchday, type MatchSelection } from './WaveX2Matchday';
+import { earnedCaseForLastSet, nextMatch, type T } from './waveX2Model';
+import './waveX2.css';
+
+type ModelId = Parameters<typeof archiveModel>[0];
+type Tab = 'home' | 'athlete' | 'matchday' | 'career';
+
+export function WaveX2CareerView({
+  state,
+  ru,
+  t,
+  disabled,
+  languageHref,
+  canPlayLive,
+  checkpoint,
+  finished,
+  rewardInfo,
+  showReward,
+  problemText,
+  onReopen,
+  onDismissReward,
+  onDevelop,
+  onPrepare,
+  onStartLive,
+  onCanonical,
+  onDiscard,
+  onRecover,
+}: {
+  state: DeltaState;
+  ru: boolean;
+  t: T;
+  disabled: boolean;
+  languageHref: string;
+  canPlayLive: boolean;
+  checkpoint?: RecorderCheckpoint;
+  finished?: LiveMatchRecord;
+  rewardInfo?: WaveXRewardInfo;
+  showReward: boolean;
+  problemText?: string;
+  onReopen?: () => void;
+  onDismissReward: () => void;
+  onDevelop: (fn: (s: DeltaState) => DeltaState) => Promise<unknown>;
+  onPrepare: (champion: boolean, plan: MatchPlan, arenaEvent?: DeltaArenaEvent, elite?: boolean, ordinaryName?: string) => Promise<unknown>;
+  onStartLive: () => void;
+  onCanonical: () => Promise<unknown>;
+  onDiscard: () => Promise<unknown>;
+  onRecover: () => Promise<unknown>;
+}) {
+  const [tab, setTab] = useState<Tab>(() => (state.draft ? 'matchday' : 'home'));
+  const [athleteTab, setAthleteTab] = useState<X2AthleteTab>('equipment');
+  const [plan, setPlan] = useState<MatchPlan>(state.draft?.plan ?? 'balanced');
+  const [muted, setMuted] = useState(() => soundFx.isMuted());
+  // One-tap play: prepare commits the frozen draft, then the live court opens on the next render.
+  const [pendingPlay, setPendingPlay] = useState(false);
+  const [focusSlot, setFocusSlot] = useState<ArchiveSlot | undefined>();
+  const quickBusy = useRef(false);
+
+  useEffect(() => { soundFx.setMuted(muted); }, [muted]);
+  useEffect(() => {
+    if (state.draft) {
+      setPlan(state.draft.plan);
+      setTab('matchday');
+    }
+  }, [state.draft]);
+  useEffect(() => {
+    if (!pendingPlay || disabled || !state.draft) return;
+    setPendingPlay(false);
+    if (canPlayLive && !finished) onStartLive();
+  }, [pendingPlay, disabled, state.draft, canPlayLive, finished, onStartLive]);
+
+  const play = async (sel: MatchSelection) => {
+    if (state.draft) {
+      if (canPlayLive && !finished) onStartLive();
+      return;
+    }
+    setPendingPlay(true);
+    const prepared = await onPrepare(sel.champion, plan, sel.arenaEvent, sel.elite, sel.ordinaryName);
+    if (!prepared) setPendingPlay(false);
+  };
+  const quick = async (sel: MatchSelection) => {
+    if (quickBusy.current) return;
+    quickBusy.current = true;
+    try {
+      if (!state.draft) {
+        const prepared = await onPrepare(sel.champion, plan, sel.arenaEvent, sel.elite, sel.ordinaryName);
+        if (!prepared) return;
+      }
+      await onCanonical();
+    } finally {
+      quickBusy.current = false;
+    }
+  };
+  const playNext = () => {
+    const n = nextMatch(state);
+    if (!n.live) { setTab('matchday'); return; }
+    void play({ champion: n.champion, ordinaryName: n.ordinaryName });
+  };
+
+  const pp = state.archive ? state.archive.ppHalf / 2 : 0;
+  const tone = rewardInfo ? (rewardInfo.won ? (rewardInfo.champion || rewardInfo.arenaEvent ? 'milestone' : 'victory') : 'defeat') : 'victory';
+  const earned = showReward ? earnedCaseForLastSet(state) : undefined;
+  const newItem = earned?.draws.find(d => !d.duplicate);
+  const equipCandidate = newItem && state.archive?.equipped[archiveModel(newItem.id).slot] !== newItem.id ? newItem.id : undefined;
+
+  const rematch = (): MatchSelection | undefined => {
+    if (!rewardInfo || rewardInfo.arenaEvent) return undefined;
+    if (rewardInfo.champion) return canPlayChampion(state) ? { champion: true } : undefined;
+    const f = deltaFrontier(state);
+    return f.ordinaryRivals.some(r => r.name === rewardInfo.rival)
+      ? { champion: false, ordinaryName: state.world?.functional ? rewardInfo.rival : undefined }
+      : undefined;
+  };
+
+  const go = (next: Tab, sub?: X2AthleteTab) => {
+    if (sub) setAthleteTab(sub);
+    setTab(next);
+    window.scrollTo(0, 0);
+  };
+
+  return (
+    <div
+      className="x2"
+      data-testid="unified-career"
+      data-ux="wave-x2"
+      data-match-seq={state.matchSeq}
+      data-draft={state.draft ? 'yes' : 'no'}
+      data-racket={state.archive?.equipped.racket ?? 'starter'}
+      data-jersey={state.archive?.equipped.jersey ?? 'starter'}
+    >
+      <header className="x2-top">
+        <div className="x2-wallet" aria-label={t('Balances', 'Баланс')}>
+          <span className="x2-coin" data-testid="wx-cash">{formatCashCents(state.athlete.economy.cashCents)}</span>
+          <span className="x2-coin x2-coin-pp" data-testid="wx-pp"><b>PP</b>{pp % 1 === 0 ? pp : pp.toFixed(1)}</span>
+          <span className="x2-coin x2-coin-xp"><b>XP</b>{state.xp}</span>
+        </div>
+        <div className="x2-top-actions">
+          <button
+            type="button"
+            className="x2-icon-btn"
+            data-testid="wx-audio-toggle"
+            aria-pressed={muted}
+            aria-label={muted ? t('Unmute sound', 'Включить звук') : t('Mute sound', 'Выключить звук')}
+            onClick={() => setMuted(v => !v)}
+          >
+            {muted ? <VolumeX size={16} aria-hidden="true" /> : <Volume2 size={16} aria-hidden="true" />}
+          </button>
+          <a className="x2-icon-btn" href={languageHref} aria-label={t('Switch to Russian', 'Switch to English')}>{ru ? 'EN' : 'RU'}</a>
+        </div>
+      </header>
+
+      {problemText && (
+        <div role="alert" className="x2-alert">
+          <span>{problemText}</span>
+          {onReopen && <button type="button" className="x2-btn is-small" onClick={onReopen}>{t('Reopen', 'Открыть')}</button>}
+        </div>
+      )}
+
+      <main className={`x2-main ${tab === 'home' || tab === 'matchday' ? 'is-bleed' : ''}`}>
+        {tab === 'home' && (
+          <WaveX2Home
+            state={state}
+            ru={ru}
+            t={t}
+            disabled={disabled}
+            busyPlay={pendingPlay}
+            onPlay={playNext}
+            onOpenMatchday={() => go('matchday')}
+            onOpenWardrobe={() => go('athlete', 'equipment')}
+            onOpenTraining={() => go('athlete', 'training')}
+            onUpgradeHome={() => void onDevelop(improveDeltaHome)}
+            onCollect={() => void onDevelop(collectDelta)}
+          />
+        )}
+        {tab === 'athlete' && (
+          <WaveX2Athlete
+            key={focusSlot ?? 'athlete'}
+            focusSlot={focusSlot}
+            state={state}
+            ru={ru}
+            t={t}
+            disabled={disabled}
+            tab={athleteTab}
+            onTab={setAthleteTab}
+            onEquip={(id: ModelId) => void onDevelop(s => (s.archive ? equipArchiveModel(s, id, s.archive.revision) : s))}
+            onBuyCase={(req: { kind: 'sport' } | { kind: 'focus'; slot: ArchiveSlot }) =>
+              void onDevelop(s => (s.archive ? buyArchiveCase(s, archiveTier(s.cleared), req, s.archive.revision) : s))}
+            onTrainAxis={(axis: PrimaryAxisId, extended = false) =>
+              void onDevelop(s => (s.development ? startHomeProgram(s, axis, extended) : startDeltaTraining(s, axis)))}
+            onToggleHomeProgram={() => void onDevelop(toggleHomeProgram)}
+            onCancelHomeProgram={() => void onDevelop(cancelHomeProgram)}
+            onBuyHomeEquipment={(axis: PrimaryAxisId) => void onDevelop(s => buyHomeTrainingEquipment(s, axis))}
+            onStartCoach={(axis: PrimaryAxisId) => void onDevelop(s => startCoach(s, axis))}
+            onImproveAxis={(axis: PrimaryAxisId) => void onDevelop(s => improveDeltaAxis(s, axis))}
+            onSelectSide={(side: CourtSide) => void onDevelop(s => selectDeltaSide(s, side))}
+            onInviteTrial={(id: string) => void onDevelop(s => inviteDeltaTrial(s, id))}
+            onSwitchPartner={(id: string) => void onDevelop(s => switchDeltaPartner(s, id))}
+            onChoosePerk={(axis: PrimaryAxisId) => void onDevelop(s => chooseDeltaPerk(s, axis))}
+          />
+        )}
+        {tab === 'matchday' && (
+          <WaveX2Matchday
+            key={`${state.matchSeq}:${state.cleared}`}
+            state={state}
+            plan={plan}
+            ru={ru}
+            t={t}
+            disabled={disabled}
+            canPlayLive={canPlayLive}
+            checkpoint={checkpoint}
+            finished={finished}
+            pending={pendingPlay}
+            onSelectPlan={setPlan}
+            onPlay={sel => void play(sel)}
+            onQuick={sel => void quick(sel)}
+            onStartLive={onStartLive}
+            onCanonical={() => void onCanonical()}
+            onDiscard={() => void onDiscard()}
+            onRecover={() => void onRecover()}
+            onStartTour={(fmt: DeltaTourFormat, elite: boolean) => void onDevelop(s => startDeltaTour(s, fmt, elite))}
+            onCancelTour={() => void onDevelop(cancelDeltaTour)}
+          />
+        )}
+        {tab === 'career' && (
+          <WaveX2Career
+            state={state}
+            ru={ru}
+            t={t}
+            disabled={disabled}
+            muted={muted}
+            onToggleMute={() => setMuted(v => !v)}
+            onCollectBank={() => void onDevelop(collectDelta)}
+            onStartStudy={() => void onDevelop(startDeltaStudy)}
+            onPauseStudy={() => void onDevelop(pauseDeltaStudy)}
+            onCancelStudy={() => void onDevelop(cancelDeltaStudy)}
+            onDismissChapter={() => void onDevelop(dismissDeltaChapter)}
+            onGoPlay={() => go('home')}
+          />
+        )}
+      </main>
+
+      {showReward && rewardInfo && (
+        <div className="x2-sheet-backdrop" role="dialog" aria-modal="true" aria-labelledby="x2-result-title">
+          <section className={`x2-sheet is-${tone}`} data-testid="unified-result" data-source={rewardInfo.source} data-outcome={tone}>
+            <div className="x2-sheet-head">
+              <div className="x2-sheet-emblem" aria-hidden="true">
+                {tone === 'milestone' ? <Trophy size={30} /> : tone === 'victory' ? <Award size={28} /> : <Shield size={26} />}
+              </div>
+              <span className="x2-eyebrow" id="x2-result-title">
+                {tone === 'milestone'
+                  ? (rewardInfo.arenaEvent ? t('Cup won', 'Кубок взят') : t('Title won', 'Титул взят'))
+                  : tone === 'victory' ? t('Set won', 'Сет выигран') : t('Set lost', 'Сет проигран')}
+                {' · '}{rewardInfo.source === 'live' ? t('Live', 'Живой') : t('Quick result', 'Быстрый')}
+              </span>
+              <div className="x2-score" data-testid="wx-result-score">{rewardInfo.scoreLabel}</div>
+              <div className="x2-score-vs">{t('vs', 'против')} {rewardInfo.rival}</div>
+              <p className="x2-muted" style={{ maxWidth: 320 }}>
+                {tone === 'milestone'
+                  ? t('A new stage of your career is open.', 'Открыт новый этап карьеры.')
+                  : tone === 'victory'
+                    ? t('One step closer to the title set.', 'Ещё шаг к титульному сету.')
+                    : t('Close one. A drill or a different game plan can swing the rematch.', 'Было близко. Тренировка или другой план игры могут решить реванш.')}
+              </p>
+            </div>
+
+            <div className="x2-gains">
+              <div className="x2-gain"><span>{t('Cash', 'Деньги')}</span><strong>+{formatCashCents(rewardInfo.cashCents)}</strong></div>
+              <div className="x2-gain"><span>XP</span><strong>+{rewardInfo.xp}</strong></div>
+              {earned && earned.ppHalf > 0 && (
+                <div className="x2-gain"><span>PP</span><strong>+{earned.ppHalf / 2}</strong></div>
+              )}
+            </div>
+
+            {earned && earned.draws.map(d => {
+              const m = archiveModel(d.id);
+              return (
+                <div key={d.id} className={`x2-unlock x2-r-${m.grade}`} data-testid="wx-reward-item" data-model={d.id}>
+                  <img src={resolveEquipmentSlotArt(m.slot, d.id)} alt="" aria-hidden="true" />
+                  <div>
+                    <span className="x2-eyebrow x2-rarity">{d.duplicate ? t('Duplicate', 'Дубликат') : t('New gear', 'Новое снаряжение')}</span>
+                    <strong style={{ display: 'block', fontSize: 15 }}>{archiveModelName(t, d.id, true)}</strong>
+                    {d.duplicate && earned.cashCents > 0 && <span className="x2-small">+{formatCashCents(earned.cashCents)}</span>}
+                  </div>
+                </div>
+              );
+            })}
+
+            <div className="x2-list">
+              {equipCandidate && (
+                <button
+                  type="button"
+                  className="x2-cta is-block"
+                  data-testid="wx-reward-equip"
+                  disabled={disabled || Boolean(state.draft)}
+                  onClick={() => { void onDevelop(s => (s.archive ? equipArchiveModel(s, equipCandidate, s.archive.revision) : s)); onDismissReward(); setFocusSlot(archiveModel(equipCandidate).slot); go('athlete', 'equipment'); }}
+                >
+                  <User size={18} aria-hidden="true" />
+                  {t('Equip and view', 'Надеть и посмотреть')}
+                </button>
+              )}
+              {tone === 'defeat' ? (
+                <div className="x2-row">
+                  {rematch() && (
+                    <button
+                      type="button"
+                      className={equipCandidate ? 'x2-btn' : 'x2-cta is-block'}
+                      data-testid="wx-reward-rematch"
+                      disabled={disabled}
+                      onClick={() => { const sel = rematch(); onDismissReward(); if (sel) void play(sel); }}
+                    >
+                      <RotateCcw size={16} aria-hidden="true" />
+                      {t('Rematch', 'Реванш')}
+                    </button>
+                  )}
+                  <button type="button" className="x2-btn" data-testid="wx-reward-train" onClick={() => { onDismissReward(); go('athlete', 'training'); }}>
+                    <Dumbbell size={15} aria-hidden="true" />
+                    {t('Train', 'Тренировка')}
+                  </button>
+                </div>
+              ) : (
+                <button
+                  type="button"
+                  className={equipCandidate ? 'x2-btn' : 'x2-cta is-block'}
+                  data-testid="wx-reward-next"
+                  disabled={disabled}
+                  onClick={() => { onDismissReward(); if (tone === 'milestone') go('career'); else playNext(); }}
+                >
+                  {tone === 'milestone' ? <MapIcon size={17} aria-hidden="true" /> : <Play size={17} aria-hidden="true" />}
+                  {tone === 'milestone' ? t('See your road', 'Ваш путь') : t('Play next set', 'Следующий сет')}
+                </button>
+              )}
+              <button type="button" className="x2-btn is-quiet" data-testid="wx-reward-home" onClick={() => { onDismissReward(); go('home'); }}>
+                <Home size={15} aria-hidden="true" />
+                {t('Home', 'Домой')}
+              </button>
+            </div>
+          </section>
+        </div>
+      )}
+
+      <nav className="x2-dock" aria-label={t('Career', 'Карьера')}>
+        {([
+          ['home', Home, t('Home', 'Дом')],
+          ['athlete', User, t('Athlete', 'Атлет')],
+          ['matchday', Swords, t('Match', 'Матч')],
+          ['career', Trophy, t('Career', 'Карьера')],
+        ] as const).map(([id, Icon, label]) => (
+          <button key={id} type="button" data-testid={`wx-tab-${id}`} aria-current={tab === id ? 'page' : undefined} onClick={() => go(id)}>
+            <Icon size={20} aria-hidden="true" />
+            {label}
+            {id === 'matchday' && state.draft && <span className="x2-dock-badge" aria-label={t('Match in progress', 'Матч в процессе')} />}
+          </button>
+        ))}
+      </nav>
+    </div>
+  );
+}

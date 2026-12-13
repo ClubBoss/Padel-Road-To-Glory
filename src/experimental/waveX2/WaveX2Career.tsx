@@ -1,0 +1,209 @@
+import { Award, BookOpen, Check, ChevronDown, Coins, Film, Lock, Pause, Play, Trophy, Volume2, VolumeX, X } from 'lucide-react';
+import { formatCashCents } from '../../core/economy/ledger';
+import { FRONTIERS } from '../w181/idleBattlerEngine';
+import {
+  DELTA_ARENA_EVENTS,
+  DELTA_CHAPTERS,
+  deltaChapterCount,
+  deltaTourUnlocked,
+  incomeCapacity,
+  incomeRate,
+  type DeltaState,
+} from '../w19/deltaEngine';
+import { PairArt } from './PairArt';
+import { ARENA_NAMES, currentObjective, stageLabel, styleTail, titleProgress, venueName, type T } from './waveX2Model';
+
+/** Career is a road: where you are, what is next, what you have won. Systems sit behind disclosure. */
+export function WaveX2Career({
+  state,
+  ru,
+  t,
+  disabled,
+  muted,
+  onToggleMute,
+  onCollectBank,
+  onStartStudy,
+  onPauseStudy,
+  onCancelStudy,
+  onDismissChapter,
+  onGoPlay,
+}: {
+  state: DeltaState;
+  ru: boolean;
+  t: T;
+  disabled: boolean;
+  muted: boolean;
+  onToggleMute: () => void;
+  onCollectBank: () => void;
+  onStartStudy: () => void;
+  onPauseStudy: () => void;
+  onCancelStudy: () => void;
+  onDismissChapter: () => void;
+  onGoPlay: () => void;
+}) {
+  const lang = ru ? 'ru' : 'en';
+  const progress = titleProgress(state);
+  const rate = incomeRate(state);
+  const cap = incomeCapacity(state);
+  const chapters = DELTA_CHAPTERS.slice(0, Math.min(DELTA_CHAPTERS.length, deltaChapterCount(state)));
+  const unread = state.seenChapters < chapters.length;
+  const tours = state.tour?.completed;
+
+  return (
+    <div className="x2-enter" style={{ display: 'flex', flexDirection: 'column', gap: 12 }} data-testid="wx-career-hub">
+      <section className="x2-card" data-testid="wx-career-now">
+        <span className="x2-eyebrow">{t('Your road', 'Ваш путь')} · {t('titles', 'титулы')} {state.cleared}/{FRONTIERS.length}</span>
+        <h2 className="x2-title">{currentObjective(state, ru)}</h2>
+        <div className="x2-split">
+          <span className="x2-muted x2-num">
+            {t('Wins–losses', 'Победы–поражения')} {state.wins}–{Math.max(0, state.matchSeq - state.wins)} · {t('sets', 'сетов')} {state.matchSeq}
+          </span>
+          <button type="button" className="x2-btn is-small" onClick={onGoPlay} data-testid="wx-career-play">
+            {t('To match', 'К матчу')}
+          </button>
+        </div>
+      </section>
+
+      <section className="x2-road" data-testid="wx-trophy-ladder" aria-label={t('Career stages', 'Этапы карьеры')}>
+        {FRONTIERS.map((f, i) => {
+          const won = i < state.cleared;
+          const now = i === state.cleared;
+          return (
+            <div key={f.name} className={`x2-stop ${won ? 'is-won' : now ? 'is-now' : 'is-locked'}`} data-testid={`wx-stage-${i}`}>
+              <span className="x2-stop-dot" aria-hidden="true">{won ? <Trophy size={16} /> : now ? i + 1 : <Lock size={14} />}</span>
+              <div className={now ? 'x2-card' : ''} style={now ? { padding: 12 } : { paddingTop: 6 }}>
+                <span className="x2-eyebrow">{stageLabel(i, t)} · {won ? t('title won', 'титул взят') : now ? t('in progress', 'идёт') : t('locked', 'закрыт')}</span>
+                <strong className="x2-h3" style={{ display: 'block', marginTop: 2 }}>{venueName(f.name, ru)}</strong>
+                {now && (
+                  <>
+                    <div className="x2-split" style={{ marginTop: 8 }}>
+                      <span className="x2-muted">
+                        {progress.ready
+                          ? t('Title set is open', 'Титульный сет открыт')
+                          : t(`Club wins to the title set: ${progress.wins}/${progress.needed}`, `Победы до титульного сета: ${progress.wins}/${progress.needed}`)}
+                      </span>
+                      <div className="x2-progress-pips" aria-hidden="true">
+                        {Array.from({ length: progress.needed }, (_, k) => <span key={k} className={k < progress.wins || progress.ready ? 'is-on' : ''} />)}
+                      </div>
+                    </div>
+                    <div style={{ display: 'grid', gridTemplateColumns: 'repeat(3, 1fr)', gap: 6, marginTop: 10 }}>
+                      {[...f.ordinaryRivals, f.champion].map((r, k) => (
+                        <div key={r.name} style={{ display: 'flex', flexDirection: 'column', gap: 4 }}>
+                          <PairArt name={r.name} style={styleTail(r.style, ru)} />
+                          <span className="x2-small" style={{ color: k === 2 ? 'var(--x2-gold)' : undefined }}>{r.name}</span>
+                        </div>
+                      ))}
+                    </div>
+                  </>
+                )}
+              </div>
+            </div>
+          );
+        })}
+      </section>
+
+      <section className="x2-card" data-testid="wx-arena-medals">
+        <span className="x2-eyebrow">{t('Arena cups', 'Кубки арены')}</span>
+        <div className="x2-medals">
+          {DELTA_ARENA_EVENTS.map(ev => {
+            const won = Boolean(state.arenaMedals?.includes(ev));
+            return (
+              <div key={ev} className={`x2-medal ${won ? 'is-won' : ''}`}>
+                <Award size={18} aria-hidden="true" />
+                <span>{ARENA_NAMES[lang][ev]}</span>
+                {won && <Check size={12} aria-hidden="true" />}
+              </div>
+            );
+          })}
+        </div>
+        {deltaTourUnlocked(state) && tours && (
+          <p className="x2-small x2-num">
+            {t('Tours completed', 'Пройдено туров')}: {t('styles', 'стили')} {tours.styles ?? 0} · {t('mastery', 'мастерство')} {tours.mastery ?? 0}
+          </p>
+        )}
+      </section>
+
+      <details className="x2-details" data-testid="wx-sponsor-panel" open={state.bankCents > 0}>
+        <summary>
+          <span><Coins size={14} aria-hidden="true" style={{ verticalAlign: -2, marginRight: 6 }} />{t('Sponsor', 'Спонсор')} · <span className="x2-num">{formatCashCents(rate)}/{t('h', 'ч')}</span></span>
+          <ChevronDown size={16} aria-hidden="true" />
+        </summary>
+        <div className="x2-details-body">
+          <div className="x2-meter is-gold"><span style={{ width: `${cap ? Math.min(100, (state.bankCents / cap) * 100) : 0}%` }} /></div>
+          <div className="x2-split">
+            <span className="x2-muted x2-num">{formatCashCents(state.bankCents)} / {formatCashCents(cap)}</span>
+            <button type="button" className="x2-btn is-small is-gold" data-testid="wx-collect-bank" disabled={disabled || state.bankCents <= 0} onClick={onCollectBank}>
+              {t('Collect', 'Забрать')}
+            </button>
+          </div>
+        </div>
+      </details>
+
+      <details className="x2-details" data-testid="wx-study-panel">
+        <summary>
+          <span><Film size={14} aria-hidden="true" style={{ verticalAlign: -2, marginRight: 6 }} />{t('Film study', 'Разбор матчей')}{state.study ? ` · ${Math.ceil(state.study.remainingMs / 1000)}s` : ''}</span>
+          <ChevronDown size={16} aria-hidden="true" />
+        </summary>
+        <div className="x2-details-body">
+          {state.study ? (
+            <div className="x2-split">
+              <span className="x2-muted">{state.study.paused ? t('Paused', 'Пауза') : t('Studying', 'Идёт разбор')} · +{state.study.xp} XP</span>
+              <div className="x2-row">
+                <button type="button" className="x2-btn is-small" data-testid="wx-study-pause" disabled={disabled} onClick={onPauseStudy}>
+                  {state.study.paused ? <Play size={13} aria-hidden="true" /> : <Pause size={13} aria-hidden="true" />}
+                  {state.study.paused ? t('Resume', 'Дальше') : t('Pause', 'Пауза')}
+                </button>
+                <button type="button" className="x2-btn is-small is-quiet" data-testid="wx-study-cancel" disabled={disabled} onClick={onCancelStudy} aria-label={t('Stop study', 'Остановить разбор')}>
+                  <X size={13} aria-hidden="true" />
+                </button>
+              </div>
+            </div>
+          ) : (
+            <div className="x2-split">
+              <span className="x2-muted">{t('Review recent points for XP.', 'Разбор розыгрышей даёт XP.')}</span>
+              <button type="button" className="x2-btn is-small" data-testid="wx-study-start" disabled={disabled || Boolean(state.draft)} onClick={onStartStudy}>
+                {t('Start', 'Начать')}
+              </button>
+            </div>
+          )}
+        </div>
+      </details>
+
+      <details className="x2-details" data-testid="wx-journal-panel" open={unread}>
+        <summary>
+          <span><BookOpen size={14} aria-hidden="true" style={{ verticalAlign: -2, marginRight: 6 }} />{t('Journal', 'Дневник')} · {chapters.length}/{DELTA_CHAPTERS.length}{unread ? ` · ${t('new', 'новое')}` : ''}</span>
+          <ChevronDown size={16} aria-hidden="true" />
+        </summary>
+        <div className="x2-details-body x2-journal">
+          {chapters.slice().reverse().map((ch, idx) => (
+            <article key={ch.title}>
+              <strong>{chapters.length - idx}. {ru ? ch.ruTitle : ch.title}</strong>
+              <p>{ru ? ch.ruText : ch.text}</p>
+            </article>
+          ))}
+          {unread && (
+            <button type="button" className="x2-btn is-small" data-testid="wx-journal-mark-read" disabled={disabled} onClick={onDismissChapter}>
+              {t('Mark as read', 'Прочитано')}
+            </button>
+          )}
+        </div>
+      </details>
+
+      <details className="x2-details" data-testid="wx-settings-panel">
+        <summary>
+          {t('Settings', 'Настройки')}
+          <ChevronDown size={16} aria-hidden="true" />
+        </summary>
+        <div className="x2-details-body">
+          <div className="x2-row">
+            <button type="button" className="x2-btn is-small" data-testid="wx-settings-audio" onClick={onToggleMute}>
+              {muted ? <VolumeX size={14} aria-hidden="true" /> : <Volume2 size={14} aria-hidden="true" />}
+              {muted ? t('Sound off', 'Звук выкл.') : t('Sound on', 'Звук вкл.')}
+            </button>
+            <a className="x2-btn is-small is-quiet" href={ru ? '/career/live?lang=ru' : '/career/live'}>{t('Classic view', 'Классический вид')}</a>
+          </div>
+        </div>
+      </details>
+    </div>
+  );
+}

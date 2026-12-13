@@ -1,0 +1,170 @@
+import { ArrowUpRight, Coins, Dumbbell, Play, Shirt, Swords, Trophy } from 'lucide-react';
+import type { CSSProperties } from 'react';
+import { formatCashCents } from '../../core/economy/ledger';
+import { deltaFrontier, housingCost, type DeltaState } from '../w19/deltaEngine';
+import { WaveXAthleteHero } from '../waveX/WaveXAthleteHero';
+import { resolvePartnerPortrait } from '../waveX/waveXAssets';
+import { PairArt } from './PairArt';
+import { HOUSING_TITLES, resolveX2RoomPlate } from './waveX2Assets';
+import { activePartner, currentObjective, nextMatch, pairStyle, styleTail, titleProgress, venueName, type T } from './waveX2Model';
+
+/**
+ * Home is the living room itself (no framed card) plus one match ticket that carries
+ * the current objective and the only primary action on the screen.
+ */
+export function WaveX2Home({
+  state,
+  ru,
+  t,
+  disabled,
+  busyPlay,
+  onPlay,
+  onOpenMatchday,
+  onOpenWardrobe,
+  onOpenTraining,
+  onUpgradeHome,
+  onCollect,
+}: {
+  state: DeltaState;
+  ru: boolean;
+  t: T;
+  disabled: boolean;
+  busyPlay: boolean;
+  onPlay: () => void;
+  onOpenMatchday: () => void;
+  onOpenWardrobe: () => void;
+  onOpenTraining: () => void;
+  onUpgradeHome: () => void;
+  onCollect: () => void;
+}) {
+  const tier = Math.max(0, Math.min(3, state.housing));
+  const plate = resolveX2RoomPlate(tier);
+  const roomName = HOUSING_TITLES[ru ? 'ru' : 'en'][tier] ?? HOUSING_TITLES.en[0];
+  const cost = housingCost(state);
+  const canUpgrade = cost > 0 && state.athlete.economy.cashCents >= cost && !state.draft;
+  const program = state.development?.home ?? state.development?.coach;
+  const next = nextMatch(state);
+  const progress = titleProgress(state);
+  const partner = activePartner(state);
+  const frontier = deltaFrontier(state);
+  const draftOpen = Boolean(state.draft);
+
+  return (
+    <div className="x2-home x2-enter" data-testid="wx-home-screen">
+      <section className="x2-room" data-testid="wx-living-room" data-housing-tier={tier} aria-label={roomName}>
+        <div className="x2-room-plate-wrap">
+          <img src={plate.src} alt={roomName} className="x2-room-plate" data-testid="wx-room-plate" draggable={false} decoding="async" />
+          <div className="x2-room-light" style={{ '--lx': `${plate.athlete.left}%`, '--ly': `${100 - plate.athlete.bottom - 6}%` } as CSSProperties} aria-hidden="true" />
+          <div className="x2-room-shadow" style={{ left: `${plate.athlete.left}%`, bottom: `${plate.athlete.bottom}%` }} aria-hidden="true" />
+          <div
+            className="x2-room-athlete"
+            style={{ left: `${plate.athlete.left}%`, bottom: `${plate.athlete.bottom}%`, height: `${plate.athlete.height * 1.06}%` }}
+          >
+            <WaveXAthleteHero equipped={state.archive?.equipped} showRacket={false} className="" testId="wx-room-athlete" />
+          </div>
+          <button
+            type="button"
+            className="x2-hotspot"
+            data-testid="wx-wardrobe-anchor"
+            style={{ left: `${plate.wardrobe.left}%`, top: `${plate.wardrobe.top}%` }}
+            onClick={onOpenWardrobe}
+          >
+            <i><Shirt size={15} aria-hidden="true" /></i>
+            <span className="x2-hotspot-label">{t('Gear', 'Снаряжение')}</span>
+          </button>
+          <button
+            type="button"
+            className={`x2-hotspot ${program ? 'is-active' : ''}`}
+            data-testid="wx-train-anchor"
+            style={{ left: `${plate.train.left}%`, top: `${plate.train.top}%` }}
+            onClick={onOpenTraining}
+          >
+            <i><Dumbbell size={15} aria-hidden="true" /></i>
+            <span className="x2-hotspot-label">{program ? t('Training', 'Идёт') : t('Train', 'Тренировка')}</span>
+          </button>
+        </div>
+
+        <div className="x2-room-plaque">
+          <div>
+            <span className="x2-eyebrow">{t('Home', 'Дом')} · {tier + 1}/4</span>
+            <h2 className="x2-title">{roomName}</h2>
+            <div className="x2-tier-dots" aria-hidden="true">
+              {[0, 1, 2, 3].map(i => <span key={i} className={i <= tier ? 'is-on' : ''} />)}
+            </div>
+          </div>
+          {cost > 0 && (
+            <button
+              type="button"
+              className="x2-upgrade"
+              data-testid="wx-upgrade-home"
+              disabled={disabled || !canUpgrade}
+              onClick={onUpgradeHome}
+              aria-label={t(`Move to a better home for ${formatCashCents(cost)}`, `Переехать в жильё получше за ${formatCashCents(cost)}`)}
+            >
+              <ArrowUpRight size={14} aria-hidden="true" />
+              <span>{t('Move up', 'Переезд')}</span>
+              <span className="x2-num">{formatCashCents(cost)}</span>
+            </button>
+          )}
+        </div>
+
+        {state.bankCents > 0 && (
+          <div className="x2-room-note">
+            <button type="button" className="x2-upgrade" data-testid="wx-home-collect" disabled={disabled} onClick={onCollect}>
+              <Coins size={14} aria-hidden="true" />
+              <span>{t('Sponsor', 'Спонсор')} +{formatCashCents(state.bankCents)}</span>
+            </button>
+          </div>
+        )}
+      </section>
+
+      <section className="x2-ticket" data-testid="wx-next-ticket" aria-label={t('Next match', 'Следующий матч')}>
+        <div className="x2-ticket-head">
+          <div>
+            <span className="x2-eyebrow">
+              {next.champion ? t('Title set', 'Титульный сет') : t('Next objective', 'Следующая цель')} · {venueName(frontier.name, ru)}
+            </span>
+            <p className="x2-ticket-objective">{currentObjective(state, ru)}</p>
+          </div>
+          {!next.champion && (
+            <div className="x2-progress-pips" aria-label={t(`${progress.wins} of ${progress.needed} wins to the title set`, `${progress.wins} из ${progress.needed} побед до титульного сета`)}>
+              <Trophy size={14} color="var(--x2-gold)" aria-hidden="true" />
+              {Array.from({ length: progress.needed }, (_, i) => <span key={i} className={i < progress.wins ? 'is-on' : ''} />)}
+            </div>
+          )}
+        </div>
+
+        <div className="x2-ticket-vs">
+          <div className="x2-pair is-ally"><img src={resolvePartnerPortrait(partner.id)} alt={partner.name} /></div>
+          <div className="x2-ticket-name">
+            {t('You', 'Вы')} & {partner.name.split(' ')[0]}
+            <small>{t('Your pair', 'Ваша пара')}</small>
+          </div>
+          <span className="x2-vs">VS</span>
+          <div className="x2-ticket-name is-right" data-testid="wx-ticket-rival">
+            {state.draft?.rivalName ?? next.rivalName}
+            <small>{styleTail(pairStyle(state.draft?.rivalName ?? next.rivalName), ru)}</small>
+          </div>
+          <PairArt name={state.draft?.rivalName ?? next.rivalName} style={styleTail(pairStyle(state.draft?.rivalName ?? next.rivalName), ru)} className="is-rival" testId="wx-ticket-rival-art" />
+        </div>
+
+        {draftOpen ? (
+          <button type="button" className="x2-cta is-block" data-testid="wx-home-play" onClick={onOpenMatchday}>
+            <Swords size={18} aria-hidden="true" />
+            {t('Continue match', 'Продолжить матч')}
+          </button>
+        ) : next.live ? (
+          <button type="button" className="x2-cta is-block" data-testid="wx-home-play" disabled={disabled || busyPlay} onClick={onPlay}>
+            <Play size={18} aria-hidden="true" />
+            {busyPlay ? t('Heading to court…', 'Выходим на корт…') : next.champion ? t('Play title set', 'Играть за титул') : t('Play set', 'Играть сет')}
+          </button>
+        ) : (
+          <button type="button" className="x2-cta is-block" data-testid="wx-home-play" onClick={onOpenMatchday}>
+            <Swords size={18} aria-hidden="true" />
+            {t('Choose event', 'Выбрать турнир')}
+          </button>
+        )}
+      </section>
+    </div>
+  );
+}
