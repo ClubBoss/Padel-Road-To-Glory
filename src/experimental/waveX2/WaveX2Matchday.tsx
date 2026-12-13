@@ -19,7 +19,7 @@ import {
 } from '../w19/deltaEngine';
 import { ALEX_PORTRAIT, resolvePartnerPortrait, WAVE_X_BACKDROPS } from '../waveX/waveXAssets';
 import { PairArt } from './PairArt';
-import { activePartner, ARENA_NAMES, pairStyle, venueName, type T } from './waveX2Model';
+import { activePartner, ARENA_NAMES, pairStyle, styleTail, venueName, type T } from './waveX2Model';
 
 export interface MatchSelection {
   readonly champion: boolean;
@@ -107,7 +107,7 @@ export function WaveX2Matchday({
   const isTitle = draft ? draft.champion : selection.champion;
   const partner = activePartner(state);
   const live = !arenaEvent && !allCleared && !state.tour?.active;
-  const style = pairStyle(rivalName);
+  const style = styleTail(pairStyle(rivalName), ru);
 
   const formatTitle = arenaEvent
     ? ARENA_NAMES[lang][arenaEvent]
@@ -154,7 +154,7 @@ export function WaveX2Matchday({
           </div>
           <div>
             <div className="x2-side-name" data-testid="wx-selected-rival-name">{rivalName}</div>
-            <div className="x2-side-sub">{style?.split('·').pop()?.trim()}</div>
+            <div className="x2-side-sub">{style}</div>
           </div>
         </div>
       </section>

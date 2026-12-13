@@ -301,22 +301,29 @@ export function WaveX2Athlete({
                     {t('Drill', 'Тренировка')} +{homeEffort(state, a)}
                   </button>
                   <div className="x2-meter"><span style={{ width: `${goal ? Math.min(100, (effort / goal) * 100) : 0}%`, background: 'var(--x2-good)' }} /></div>
-                  <div className="x2-axis-more">
-                    <button type="button" className="x2-btn is-small is-quiet" data-testid={`wx-train-ext-${a}`} disabled={disabled || busy} onClick={() => onTrainAxis(a, true)}>
-                      {t('5 min focus', '5 мин фокус')}
+                  {state.xp >= cost && !state.draft ? (
+                    <button type="button" className="x2-btn is-small is-good" data-testid={`wx-improve-${a}`} disabled={disabled} onClick={() => onImproveAxis(a)}>
+                      <Sparkles size={13} aria-hidden="true" />{t('Raise', 'Поднять')} +1 · {cost} XP
                     </button>
-                    <button type="button" className="x2-btn is-small is-quiet" data-testid={`wx-coach-${a}`} disabled={disabled || !canCoach} onClick={() => onStartCoach(a)}>
-                      {t('Coach', 'Тренер')} {state.development?.appointments ?? 0}/{COACH_CAP}
-                    </button>
-                    <button type="button" className="x2-btn is-small is-quiet" data-testid={`wx-improve-${a}`} disabled={disabled || state.draft !== null || state.xp < cost} onClick={() => onImproveAxis(a)}>
-                      +1 · {cost} XP
-                    </button>
-                    {!gear && (
-                      <button type="button" className="x2-btn is-small is-quiet" data-testid={`wx-home-gear-${a}`} disabled={disabled || !canGear} onClick={() => onBuyHomeEquipment(a)}>
-                        {t('Home gear', 'Инвентарь')} {formatCashCents(HOME_EQUIPMENT_COST)}
+                  ) : (
+                    <p className="x2-small x2-num x2-axis-next">{t(`Next +1 at ${cost} XP`, `Следующий +1 за ${cost} XP`)}</p>
+                  )}
+                  <details className="x2-axis-more">
+                    <summary data-testid={`wx-more-${a}`}>{t('More', 'Ещё')}</summary>
+                    <div className="x2-axis-more-row">
+                      <button type="button" className="x2-btn is-small is-quiet" data-testid={`wx-train-ext-${a}`} disabled={disabled || busy} onClick={() => onTrainAxis(a, true)}>
+                        {t('5 min focus', '5 мин фокус')}
                       </button>
-                    )}
-                  </div>
+                      <button type="button" className="x2-btn is-small is-quiet" data-testid={`wx-coach-${a}`} disabled={disabled || !canCoach} onClick={() => onStartCoach(a)}>
+                        {t('Coach', 'Тренер')} {state.development?.appointments ?? 0}/{COACH_CAP}
+                      </button>
+                      {!gear && (
+                        <button type="button" className="x2-btn is-small is-quiet" data-testid={`wx-home-gear-${a}`} disabled={disabled || !canGear} onClick={() => onBuyHomeEquipment(a)}>
+                          {t('Home gear', 'Инвентарь')} {formatCashCents(HOME_EQUIPMENT_COST)}
+                        </button>
+                      )}
+                    </div>
+                  </details>
                 </div>
               );
             })}

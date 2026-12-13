@@ -68,7 +68,7 @@
 .x2 *,
 .x2 *::before,
 .x2 *::after { box-sizing: border-box; }
-.x2 button { font: inherit; color: inherit; }
+:where(.x2) button { font: inherit; color: inherit; }
 .x2 :focus-visible { outline: 2px solid var(--x2-optic); outline-offset: 2px; }
 .x2 .x2-num { font-variant-numeric: tabular-nums; }
 
@@ -381,12 +381,15 @@
   position: relative;
   display: flex;
   flex-direction: column;
-  min-height: calc(100dvh - 57px - var(--x2-dock-h));
+  /* Exactly one screen: the room flexes, the ticket and its Play action always stay above the dock. */
+  height: calc(100dvh - 57px - var(--x2-dock-h) - 20px - env(safe-area-inset-bottom));
+  min-height: 400px;
 }
 .x2-room {
   position: relative;
   flex: 1;
-  min-height: 330px;
+  min-height: 0;
+  container-type: size;
   background:
     radial-gradient(70% 55% at 50% 52%, rgba(242, 166, 94, 0.2), transparent 70%),
     radial-gradient(120% 80% at 50% 40%, #1d1522 0%, #120e1b 60%, #0b1522 100%);
@@ -396,7 +399,7 @@
   position: absolute;
   left: 50%;
   top: 50%;
-  width: min(118vw, 520px);
+  width: min(118cqw, 520px, 112cqh);
   aspect-ratio: 1;
   transform: translate(-50%, -50%);
 }
@@ -509,6 +512,7 @@
 /* Match ticket: the next objective with one primary action */
 .x2-ticket {
   position: relative;
+  flex: none;
   margin: -28px 12px 0;
   z-index: 2;
   padding: 14px;
@@ -648,8 +652,16 @@
 .x2-list { display: flex; flex-direction: column; gap: 8px; }
 .x2-axis-card { display: grid; grid-template-columns: 1fr auto; gap: 8px 10px; align-items: center; padding: 12px; border-radius: 14px; background: var(--x2-raised); border: 1px solid var(--x2-line); }
 .x2-axis-card .x2-meter { grid-column: 1 / -1; }
-.x2-axis-more { grid-column: 1 / -1; display: flex; flex-wrap: wrap; gap: 6px; }
-.x2-axis-more .x2-btn { flex: 1 1 auto; }
+.x2-axis-next { margin: 0; align-self: center; }
+.x2-btn.is-good { color: var(--x2-good); border-color: rgba(74, 222, 128, 0.45); justify-self: start; }
+.x2-axis-more { grid-column: 2; justify-self: end; }
+.x2-axis-more[open] { grid-column: 1 / -1; justify-self: stretch; }
+.x2-axis-more summary { list-style: none; cursor: pointer; min-height: 40px; min-width: 64px; display: inline-flex; align-items: center; justify-content: flex-end; gap: 4px; color: var(--x2-text-2); font-family: var(--x2-display); font-size: 13px; letter-spacing: 0.08em; text-transform: uppercase; }
+.x2-axis-more summary::-webkit-details-marker { display: none; }
+.x2-axis-more summary::after { content: '›'; font-size: 18px; transition: transform 160ms ease; }
+.x2-axis-more[open] summary::after { transform: rotate(90deg); }
+.x2-axis-more-row { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 4px; }
+.x2-axis-more-row .x2-btn { flex: 1 1 auto; }
 .x2-partner { display: grid; grid-template-columns: 52px 1fr auto; gap: 10px; align-items: center; padding: 8px; border-radius: 14px; background: var(--x2-raised); border: 1px solid var(--x2-line); }
 .x2-partner img { width: 52px; height: 52px; border-radius: 12px; object-fit: cover; }
 .x2-partner.is-on { border-color: rgba(60, 198, 180, 0.6); }
@@ -878,4 +890,18 @@
   .x2-side-name { font-size: 13px; }
   .x2-score { font-size: 40px; }
   .x2-hotspot { font-size: 12px; padding-right: 10px; }
+}
+
+/* Short phones (e.g. 320x568): compact ticket so Play stays on screen. */
+@media (max-height: 680px) {
+  .x2-ticket { gap: 8px; padding: 10px 12px; margin-top: -18px; }
+  .x2-ticket-objective { font-size: 14px; display: -webkit-box; -webkit-line-clamp: 1; -webkit-box-orient: vertical; overflow: hidden; }
+  .x2-ticket-vs .x2-pair { width: 42px; }
+  .x2-ticket .x2-cta { min-height: 48px; }
+  .x2-room-plaque .x2-title { font-size: 17px; }
+}
+/* Narrow phones: hotspots become icon buttons (label kept for assistive tech). */
+@media (max-width: 359px) {
+  .x2-hotspot { padding: 0 6px; min-width: 40px; justify-content: center; }
+  .x2-hotspot-label { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
 }

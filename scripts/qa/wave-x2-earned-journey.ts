@@ -47,7 +47,7 @@ for (let set = 0; set < MAX_SETS; set++) {
     axes: effectiveAxes(d) });
   const price = archivePrice(archiveTier(d.cleared), { kind: 'sport' });
   if (!purchased && pp() >= price && process.env.STOP_BEFORE_BUY) { log.push({ stop: 'affordable', price, pp: pp() }); break; }
-  if (!purchased && pp() >= price) {
+  if (!purchased && pp() >= price && !process.env.NO_BUY) {
     const before = new Set(d.archive!.owned);
     const ppBefore = pp();
     if (await act({ type: 'buy' }) === 'applied') {

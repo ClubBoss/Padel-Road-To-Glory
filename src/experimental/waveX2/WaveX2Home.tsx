@@ -6,7 +6,7 @@ import { WaveXAthleteHero } from '../waveX/WaveXAthleteHero';
 import { resolvePartnerPortrait } from '../waveX/waveXAssets';
 import { PairArt } from './PairArt';
 import { HOUSING_TITLES, resolveX2RoomPlate } from './waveX2Assets';
-import { activePartner, currentObjective, nextMatch, titleProgress, venueName, type T } from './waveX2Model';
+import { activePartner, currentObjective, nextMatch, pairStyle, styleTail, titleProgress, venueName, type T } from './waveX2Model';
 
 /**
  * Home is the living room itself (no framed card) plus one match ticket that carries
@@ -70,7 +70,7 @@ export function WaveX2Home({
             onClick={onOpenWardrobe}
           >
             <i><Shirt size={15} aria-hidden="true" /></i>
-            {t('Gear', 'Снаряжение')}
+            <span className="x2-hotspot-label">{t('Gear', 'Снаряжение')}</span>
           </button>
           <button
             type="button"
@@ -80,7 +80,7 @@ export function WaveX2Home({
             onClick={onOpenTraining}
           >
             <i><Dumbbell size={15} aria-hidden="true" /></i>
-            {program ? t('Training', 'Идёт') : t('Train', 'Тренировка')}
+            <span className="x2-hotspot-label">{program ? t('Training', 'Идёт') : t('Train', 'Тренировка')}</span>
           </button>
         </div>
 
@@ -102,6 +102,7 @@ export function WaveX2Home({
               aria-label={t(`Move to a better home for ${formatCashCents(cost)}`, `Переехать в жильё получше за ${formatCashCents(cost)}`)}
             >
               <ArrowUpRight size={14} aria-hidden="true" />
+              <span>{t('Move up', 'Переезд')}</span>
               <span className="x2-num">{formatCashCents(cost)}</span>
             </button>
           )}
@@ -142,9 +143,9 @@ export function WaveX2Home({
           <span className="x2-vs">VS</span>
           <div className="x2-ticket-name is-right" data-testid="wx-ticket-rival">
             {state.draft?.rivalName ?? next.rivalName}
-            <small>{(next.rivalStyle ?? '').split('·').pop()?.trim()}</small>
+            <small>{styleTail(pairStyle(state.draft?.rivalName ?? next.rivalName), ru)}</small>
           </div>
-          <PairArt name={state.draft?.rivalName ?? next.rivalName} style={next.rivalStyle} className="is-rival" testId="wx-ticket-rival-art" />
+          <PairArt name={state.draft?.rivalName ?? next.rivalName} style={styleTail(pairStyle(state.draft?.rivalName ?? next.rivalName), ru)} className="is-rival" testId="wx-ticket-rival-art" />
         </div>
 
         {draftOpen ? (

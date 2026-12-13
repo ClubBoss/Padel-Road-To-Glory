@@ -100,3 +100,18 @@ export const ARENA_NAMES: Record<'en' | 'ru', Record<DeltaArenaEvent, string>> =
   en: { glass: 'Glass Cup', overhead: 'Overhead Cup', precision: 'Precision Cup' },
   ru: { glass: 'Кубок стекла', overhead: 'Кубок смэша', precision: 'Кубок точности' },
 };
+
+const STYLE_RU: Record<string, string> = {
+  'Club Regulars': 'Завсегдатаи клуба', 'Glass Retrievers': 'Игра от стекла', 'Power Finishers': 'Силовой добивающий удар',
+  'Net Pressers': 'Давление у сетки', 'Lob Tacticians': 'Тактики свечи', 'Net Tacticians': 'Тактики у сетки',
+  'All-Court Tempo': 'Темп по всему корту', 'Wall Specialists': 'Мастера стенок', 'Counter-Punchers': 'Контратакующие',
+  'Arena Strikers': 'Ударники арены', 'Precision Veterans': 'Ветераны точности', 'Complete Masters': 'Универсалы',
+  'Counterattack specialists': 'Мастера контратаки', 'Net pressure specialists': 'Мастера давления у сетки',
+  'Placement specialists': 'Мастера размещения',
+};
+/** The short play-style line shown under a pair, translated for RU; undefined stays undefined. */
+export function styleTail(style: string | undefined, ru: boolean): string | undefined {
+  const tail = style?.split('·').pop()?.trim();
+  if (!tail) return undefined;
+  return ru ? STYLE_RU[tail] ?? tail : tail;
+}
