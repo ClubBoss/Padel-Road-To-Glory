@@ -1,0 +1,56 @@
+import { formatCashCents } from '../../core/economy/ledger';
+import { archiveModelName } from '../bplus/ArchivePanels';
+import { archiveModel, type ArchiveCase, type ArchiveLoadout } from '../bplus/archive';
+import { KitIcon, kitSource } from './PlaytestKit';
+import { compareToEquipped, gearDeltaText, gearVerdictText, type GearComparison } from './gearCompare';
+import type { T } from './waveX2Model';
+
+/** One compact line: what this item would do against the item worn in its slot. */
+export function GearDeltaLine({ c, ru, t, testId = 'wx-gear-delta' }: { c: GearComparison; ru: boolean; t: T; testId?: string }) {
+  return (
+    <span className={`x2-small x2-delta is-${c.verdict}`} data-testid={testId} data-verdict={c.verdict}>
+      <b>{gearVerdictText(c, t)}</b>
+      {c.verdict !== 'equipped' && c.verdict !== 'equal' && <> · {gearDeltaText(c, ru)}</>}
+    </span>
+  );
+}
+
+/**
+ * Receipt rows for one real case. Each draw keeps its own identity; duplicate Cash is the
+ * receipt's single aggregate (already credited), shown once and never allocated per item.
+ */
+export function ReceiptDraws({ receipt, equipped, ru, t, compact = false }: {
+  receipt: ArchiveCase; equipped: ArchiveLoadout; ru: boolean; t: T; compact?: boolean;
+}) {
+  return (
+    <>
+      {receipt.draws.map((d, i) => {
+        const m = archiveModel(d.id);
+        const c = d.duplicate ? undefined : compareToEquipped(equipped, d.id);
+        return (
+          <div key={`${i}:${d.id}`} className={`x2-unlock x2-r-${m.grade}${compact ? ' is-compact' : ''}`}
+            data-testid={compact ? 'wx-case-draw' : 'wx-reward-item'} data-model={d.id} data-duplicate={d.duplicate ? 'yes' : 'no'} data-verdict={c?.verdict}>
+            <KitIcon slot={m.slot} id={d.id} />
+            <div>
+              <span className="x2-eyebrow x2-rarity">{d.duplicate ? t('Duplicate', 'Дубликат') : t('New gear', 'Новое снаряжение')}</span>
+              <strong style={{ display: 'block', fontSize: 15 }}>{archiveModelName(t, d.id, true)}</strong>
+              {!kitSource({ slot: m.slot, id: d.id }) && <span className="x2-small">{t('Slot icon', 'Значок слота')} </span>}
+              {c ? <GearDeltaLine c={c} ru={ru} t={t} /> : (
+                <span className="x2-small" data-testid="wx-duplicate-note">
+                  {equipped[m.slot] === d.id ? t('Already owned · equipped', 'Уже есть · надето') : t('Already owned', 'Уже есть в коллекции')}
+                </span>
+              )}
+            </div>
+          </div>
+        );
+      })}
+      {receipt.cashCents > 0 && (
+        <p className="x2-small x2-dup-cash" data-testid="wx-duplicate-cash">
+          {receipt.draws.filter(d => d.duplicate).length > 1 ? t('Duplicates', 'Дубликаты') : t('Duplicate', 'Дубликат')}
+          {' → '}+{formatCashCents(receipt.cashCents)}{' · '}
+          {compact ? t('added to Cash', 'зачислено в деньги') : t('included in Cash above', 'уже в сумме выше')}
+        </p>
+      )}
+    </>
+  );
+}

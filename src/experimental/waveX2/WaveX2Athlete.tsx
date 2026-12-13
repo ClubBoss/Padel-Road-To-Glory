@@ -15,6 +15,8 @@ import { WaveX3AthleteHero } from '../waveX3/WaveX3AthleteHero';
 import { ALEX_X3_BUST_THUMB, resolveX3EquipmentSlotArt } from '../waveX3/waveX3Assets';
 import { KitIcon, kitSource, partnerPortrait } from './PlaytestKit';
 import { AXIS, type T } from './waveX2Model';
+import { ReceiptDraws } from './GearDecision';
+import { AXIS_SHORT, compareToEquipped, gearDeltaText, gearValue, gearVerdictShort } from './gearCompare';
 
 type ModelId = Parameters<typeof archiveModel>[0];
 export type X2AthleteTab = 'equipment' | 'training' | 'partner';
@@ -24,10 +26,6 @@ const RIGHT: readonly ArchiveSlot[] = ['wristband', 'shorts', 'shoes'];
 const SLOT: Record<'en' | 'ru', Record<ArchiveSlot, string>> = {
   en: { racket: 'Racket', jersey: 'Jersey', overgrip: 'Grip', wristband: 'Wristband', shorts: 'Shorts', shoes: 'Shoes' },
   ru: { racket: 'Ракетка', jersey: 'Футболка', overgrip: 'Обмотка', wristband: 'Напульсник', shorts: 'Шорты', shoes: 'Обувь' },
-};
-const AXIS_SHORT: Record<'en' | 'ru', Record<PrimaryAxisId, string>> = {
-  en: { power: 'PWR', agility: 'AGI', control: 'CTL' },
-  ru: { power: 'СИЛ', agility: 'ЛОВ', control: 'КОН' },
 };
 const PERK_RU: Record<PrimaryAxisId, string> = { power: 'Перехват у сетки', agility: 'Спасение от стекла', control: 'Точная свеча' };
 
@@ -47,8 +45,6 @@ const ON_COURT: Record<'en' | 'ru', Record<string, string>> = {
   },
 };
 
-// Archive bonuses include thousandths. Keep small swaps visible without trailing zeroes.
-const gearValue = (value: number) => Number(value.toFixed(3));
 const bonusSum = (id?: ModelId) => (id ? DELTA_AXES.reduce((s, a) => s + archiveModel(id).bonus[a], 0) : 0);
 
 export function WaveX2Athlete({
@@ -124,6 +120,9 @@ export function WaveX2Athlete({
     return ON_COURT[lang][`${s}:${v}`];
   };
 
+  // The purchase receipt stays visible until the next set, so its draws and duplicate Cash are never silent.
+  const lastCase = archive?.cases.at(-1);
+  const lastBought = lastCase && lastCase.kind !== 'earned' && lastCase.seq === state.matchSeq ? lastCase : undefined;
   const equippedId = equipped[slot];
   const slotItems = owned
     .map(id => archiveModel(id))
@@ -252,12 +251,12 @@ export function WaveX2Athlete({
                         <strong className="x2-rarity">{archiveModelName(t, m.id, true)}</strong>
                         <span>
                           {DELTA_AXES.filter(a => m.bonus[a] > 0).map(a => `+${kit ? gearValue(m.bonus[a]) : m.bonus[a].toFixed(1)} ${AXIS_SHORT[lang][a]}`).join(' · ')}
-                          {kit && !on && <b className="x6-bonus">
-                            {t('If equipped', 'При замене')} · {DELTA_AXES.map(a => {
-                              const delta = m.bonus[a] - (equippedId ? archiveModel(equippedId).bonus[a] : 0);
-                              return gearValue(delta) !== 0 ? `${delta > 0 ? '+' : ''}${gearValue(delta)} ${AXIS_SHORT[lang][a]}` : '';
-                            }).filter(Boolean).join(' · ') || '±0'}
-                          </b>}
+                          {kit && !on && (() => {
+                            const c = compareToEquipped(equipped, m.id);
+                            return <b className="x6-bonus" data-testid="wx-if-equipped" data-verdict={c.verdict}>
+                              {t('If equipped', 'При замене')} · {gearVerdictShort(c, t)}{c.verdict !== 'equal' && <> · {gearDeltaText(c, ru)}</>}
+                            </b>;
+                          })()}
                           {!kit && !on && Math.abs(diff) > 0.05 && (
                             <b style={{ color: diff > 0 ? 'var(--x2-good)' : 'var(--x2-rival)', marginLeft: 6 }}>
                               {diff > 0 ? '▲' : '▼'}{Math.abs(diff).toFixed(1)}
@@ -292,6 +291,12 @@ export function WaveX2Athlete({
                 {kit && t('Focus · ', 'Фокус · ')}{SLOT[lang][slot]} · {focusCost} PP
               </button>
             </div>
+            {kit && lastBought && (
+              <div className="x2-case-receipt" data-testid="wx-case-receipt" role="status">
+                <span className="x2-eyebrow">{lastBought.kind === 'focus' ? t('Focus case opened', 'Целевой кейс открыт') : t('Sport case opened', 'Спорт-кейс открыт')} · {lastBought.ppHalf / 2} PP</span>
+                <ReceiptDraws receipt={lastBought} equipped={equipped} ru={ru} t={t} compact />
+              </div>
+            )}
             {!canSport && pp < sportCost && (
               <p className="x2-small">{t(`${(sportCost - pp).toFixed(pp % 1 ? 1 : 0)} PP more for a sport case. PP comes from wins and every 8 sets.`, `До спорт-кейса не хватает ${(sportCost - pp).toFixed(pp % 1 ? 1 : 0)} PP. PP дают победы и каждые 8 сетов.`)}</p>
             )}

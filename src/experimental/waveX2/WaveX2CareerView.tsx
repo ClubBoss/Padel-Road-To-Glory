@@ -33,6 +33,8 @@ import { resolveEquipmentSlotArt } from '../waveX/waveXAssets';
 import { resolveX3EquipmentSlotArt } from '../waveX3/waveX3Assets';
 import { firstServes } from '../waveX3/playtestFeedback';
 import { KitIcon, kitSource } from './PlaytestKit';
+import { ReceiptDraws } from './GearDecision';
+import { compareToEquipped, worthEquipping } from './gearCompare';
 import { X3PairArt } from '../waveX3/X3PairArt';
 import { WaveX2Athlete, type X2AthleteTab } from './WaveX2Athlete';
 import { WaveX2Career } from './WaveX2Career';
@@ -148,6 +150,8 @@ export function WaveX2CareerView({
   const earned = showReward ? earnedCaseForLastSet(state) : undefined;
   const newItem = earned?.draws.find(d => !d.duplicate);
   const equipCandidate = newItem && state.archive?.equipped[archiveModel(newItem.id).slot] !== newItem.id ? newItem.id : undefined;
+  // Playtest: Equip leads only when it is a real gain or trade-off; weaker/equal models stay owned, Equip stays available.
+  const equipFirst = Boolean(equipCandidate && (!playtest || worthEquipping(compareToEquipped(state.archive?.equipped ?? {}, equipCandidate).verdict)));
 
   function resultHint() {
     if (playtest || tone === 'defeat') {
@@ -351,7 +355,8 @@ export function WaveX2CareerView({
               )}
             </div>
 
-            {earned && earned.draws.map(d => {
+            {playtest && earned && <ReceiptDraws receipt={earned} equipped={state.archive?.equipped ?? {}} ru={ru} t={t} />}
+            {!playtest && earned && earned.draws.map(d => {
               const m = archiveModel(d.id);
               const iconSrc = playtest ? undefined : isX3 ? resolveX3EquipmentSlotArt(m.slot, d.id).src : resolveEquipmentSlotArt(m.slot, d.id);
               return (
@@ -371,9 +376,10 @@ export function WaveX2CareerView({
               {equipCandidate && (
                 <button
                   type="button"
-                  className={playtest && tone === 'defeat' && rematch ? 'x2-btn' : 'x2-cta is-block'}
-                  autoFocus={playtest && tone !== 'defeat'}
+                  className={playtest && ((tone === 'defeat' && rematch) || !equipFirst) ? 'x2-btn' : 'x2-cta is-block'}
+                  autoFocus={playtest && tone !== 'defeat' && equipFirst}
                   data-testid="wx-reward-equip"
+                  data-primary={equipFirst ? 'yes' : 'no'}
                   disabled={disabled || Boolean(state.draft)}
                   onClick={() => { void onDevelop(s => (s.archive ? equipArchiveModel(s, equipCandidate, s.archive.revision) : s)); onDismissReward(); setFocusSlot(archiveModel(equipCandidate).slot); go('athlete', 'equipment'); }}
                 >
@@ -404,8 +410,8 @@ export function WaveX2CareerView({
               ) : (
                 <button
                   type="button"
-                  className={equipCandidate ? 'x2-btn' : 'x2-cta is-block'}
-                  autoFocus={playtest && !equipCandidate}
+                  className={equipFirst ? 'x2-btn' : 'x2-cta is-block'}
+                  autoFocus={playtest && !equipFirst}
                   data-testid="wx-reward-next"
                   disabled={disabled}
                   onClick={() => { onDismissReward(); if (tone === 'milestone') go('career'); else playNext(); }}

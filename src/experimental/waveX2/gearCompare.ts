@@ -1,0 +1,67 @@
+import type { PrimaryAxisId } from '../../core/types';
+import { archiveModel, type ArchiveLoadout } from '../bplus/archive';
+import { DELTA_AXES } from '../w19/deltaEngine';
+
+type ModelId = Parameters<typeof archiveModel>[0];
+
+export const AXIS_SHORT: Record<'en' | 'ru', Record<PrimaryAxisId, string>> = {
+  en: { power: 'PWR', agility: 'AGI', control: 'CTL' },
+  ru: { power: 'СИЛ', agility: 'ЛОВ', control: 'КОН' },
+};
+
+/** Archive bonuses include thousandths. Keep small swaps visible without trailing zeroes. */
+export const gearValue = (value: number) => Number(value.toFixed(3));
+
+export type GearVerdict = 'equipped' | 'starter' | 'upgrade' | 'mixed' | 'equal' | 'weaker';
+export type GearComparison = { verdict: GearVerdict; deltas: Record<PrimaryAxisId, number>; current?: ModelId };
+
+/**
+ * Read-only replacement comparison against the item equipped in the same slot.
+ * Uses the same per-axis archive bonuses that archiveBonus sums; never a combined rating.
+ */
+export function compareToEquipped(equipped: ArchiveLoadout, id: ModelId): GearComparison {
+  const model = archiveModel(id);
+  const current = equipped[model.slot];
+  const deltas = Object.fromEntries(DELTA_AXES.map(a =>
+    [a, current === id ? 0 : gearValue(model.bonus[a] - (current ? archiveModel(current).bonus[a] : 0))])) as Record<PrimaryAxisId, number>;
+  if (current === id) return { verdict: 'equipped', deltas, current };
+  if (!current) return { verdict: 'starter', deltas };
+  const values = DELTA_AXES.map(a => deltas[a]);
+  const gains = values.some(v => v > 0);
+  const losses = values.some(v => v < 0);
+  return { verdict: gains && losses ? 'mixed' : gains ? 'upgrade' : losses ? 'weaker' : 'equal', deltas, current };
+}
+
+/** True when equipping is a real sporting gain or trade-off the player may want right now. */
+export const worthEquipping = (verdict: GearVerdict) => verdict === 'starter' || verdict === 'upgrade' || verdict === 'mixed';
+
+/** Signed text for one axis, e.g. +0.12 / −0.05 / 0. */
+export const signedGear = (value: number) => (value > 0 ? `+${value}` : value < 0 ? `−${Math.abs(value)}` : '0');
+
+/** "+0.12 PWR · 0 AGI · −0.05 CTL" — every axis, so a trade-off is never hidden. */
+export const gearDeltaText = (c: GearComparison, ru: boolean) =>
+  DELTA_AXES.map(a => `${signedGear(c.deltas[a])} ${AXIS_SHORT[ru ? 'ru' : 'en'][a]}`).join(' · ');
+
+type T = (en: string, ru: string) => string;
+export function gearVerdictText(c: GearComparison, t: T) {
+  switch (c.verdict) {
+    case 'equipped': return t('Equipped', 'Надето');
+    case 'starter': return t('First for this slot · vs starter', 'Первый для слота · к стартовому');
+    case 'upgrade': return t('Upgrade vs equipped', 'Лучше надетого');
+    case 'mixed': return t('Trade-off vs equipped', 'Компромисс с надетым');
+    case 'equal': return t('Added to collection · same stats as equipped', 'В коллекцию · как надетый');
+    case 'weaker': return t('Added to collection · weaker than equipped', 'В коллекцию · слабее надетого');
+  }
+}
+
+/** Short verdict for an owned item in the Gear list (it is already in the collection). */
+export function gearVerdictShort(c: GearComparison, t: T) {
+  switch (c.verdict) {
+    case 'equipped': return t('Equipped', 'Надето');
+    case 'starter': return t('vs starter', 'к стартовому');
+    case 'upgrade': return t('better', 'лучше');
+    case 'mixed': return t('trade-off', 'компромисс');
+    case 'equal': return t('same stats', 'то же');
+    case 'weaker': return t('weaker', 'слабее');
+  }
+}

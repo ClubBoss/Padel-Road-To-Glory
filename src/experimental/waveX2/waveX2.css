@@ -1195,3 +1195,13 @@
 .x7-pairing .x2-partner img { width: 48px; height: 48px; }
 .x7-pairing .x2-partner strong { font-size: 14px; }
 .x7-pairing .x2-partner:has([aria-pressed=true]) { border-color: var(--x2-gold); }
+
+/* Progression & Collection II: replacement deltas, receipts, collection */
+.x2-delta { display: block; margin-top: 2px; }
+.x2-delta b { font-weight: 600; color: var(--x2-text-2); }
+.x2-delta.is-upgrade b, .x2-delta.is-starter b { color: var(--x2-good); }
+.x2-delta.is-mixed b { color: var(--x2-gold); }
+.x2-dup-cash { text-align: center; }
+.x2-case-receipt { display: grid; gap: 6px; }
+.x2-unlock.is-compact, .x6 .x2-unlock.is-compact { --kit-size: 44px; grid-template-columns: 44px 1fr; padding: 6px; animation: none; }
+.x2-unlock.is-compact img, .x2-unlock.is-compact svg { width: 44px; height: 44px; }
