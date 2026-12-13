@@ -32,7 +32,7 @@ import type { WaveXRewardInfo } from '../waveX/WaveXCareerView';
 import { resolveEquipmentSlotArt } from '../waveX/waveXAssets';
 import { resolveX3EquipmentSlotArt } from '../waveX3/waveX3Assets';
 import { firstServes } from '../waveX3/playtestFeedback';
-import { KitIcon } from './PlaytestKit';
+import { KitIcon, kitSource } from './PlaytestKit';
 import { X3PairArt } from '../waveX3/X3PairArt';
 import { WaveX2Athlete, type X2AthleteTab } from './WaveX2Athlete';
 import { WaveX2Career } from './WaveX2Career';
@@ -353,14 +353,14 @@ export function WaveX2CareerView({
 
             {earned && earned.draws.map(d => {
               const m = archiveModel(d.id);
-              const iconSrc = isX3 ? resolveX3EquipmentSlotArt(m.slot, d.id).src : resolveEquipmentSlotArt(m.slot, d.id);
+              const iconSrc = playtest ? undefined : isX3 ? resolveX3EquipmentSlotArt(m.slot, d.id).src : resolveEquipmentSlotArt(m.slot, d.id);
               return (
                 <div key={d.id} className={`x2-unlock x2-r-${m.grade}`} data-testid="wx-reward-item" data-model={d.id}>
                   {playtest ? <KitIcon slot={m.slot} id={d.id} /> : <img src={iconSrc} alt="" aria-hidden="true" />}
                   <div>
                     <span className="x2-eyebrow x2-rarity">{d.duplicate ? t('Duplicate', 'Дубликат') : t('New gear', 'Новое снаряжение')}</span>
                     <strong style={{ display: 'block', fontSize: 15 }}>{archiveModelName(t, d.id, true)}</strong>
-                    {playtest && !resolveX3EquipmentSlotArt(m.slot, d.id).pilotPixelArt && <span className="x2-small">{t('Slot icon', 'Значок слота')} </span>}
+                    {playtest && !kitSource({ slot: m.slot, id: d.id }) && <span className="x2-small">{t('Slot icon', 'Значок слота')} </span>}
                     {d.duplicate && (playtest || earned.cashCents > 0) && <span className="x2-small">{playtest && t('Included in cash: ', 'В сумме: ')}+{formatCashCents(earned.cashCents)}</span>}
                   </div>
                 </div>

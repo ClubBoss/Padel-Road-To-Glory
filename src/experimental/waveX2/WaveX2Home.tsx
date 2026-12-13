@@ -3,7 +3,7 @@ import type { CSSProperties } from 'react';
 import { formatCashCents } from '../../core/economy/ledger';
 import { deltaFrontier, housingCost, type DeltaState } from '../w19/deltaEngine';
 import { WaveXAthleteHero } from '../waveX/WaveXAthleteHero';
-import { resolvePartnerPortrait } from '../waveX/waveXAssets';
+import { partnerPortrait } from './PlaytestKit';
 import { WaveX3AthleteHero } from '../waveX3/WaveX3AthleteHero';
 import { ALEX_X3_BUST_THUMB } from '../waveX3/waveX3Assets';
 import { X3PairArt } from '../waveX3/X3PairArt';
@@ -177,12 +177,12 @@ export function WaveX2Home({
           {isX3 ? (
             <div className="x2-pair is-ally x3-duo-chip is-ally-duo">
               <div className="x3-duo-stack" role="img" aria-label={`${state.athlete.athleteName} & ${partner.name}`}>
-                <img className="x3-duo-back" src={resolvePartnerPortrait(partner.id)} alt="" aria-hidden="true" decoding="async" />
+                <img className="x3-duo-back" src={partnerPortrait(partner.id, playtest)} alt="" aria-hidden="true" decoding="async" />
                 <img className="x3-duo-front" src={ALEX_X3_BUST_THUMB} alt="" aria-hidden="true" decoding="async" />
               </div>
             </div>
           ) : (
-            <div className="x2-pair is-ally"><img src={resolvePartnerPortrait(partner.id)} alt={partner.name} /></div>
+            <div className="x2-pair is-ally"><img src={partnerPortrait(partner.id, playtest)} alt={partner.name} /></div>
           )}
           <div className="x2-ticket-name">
             {t('You', 'Вы')} & {partner.name.split(' ')[0]}

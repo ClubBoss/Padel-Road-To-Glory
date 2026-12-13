@@ -101,7 +101,9 @@ export function WaveX2Career({
           const now = i === state.cleared;
           return (
             <div key={f.name} className={`x2-stop ${won ? 'is-won' : now ? 'is-now' : 'is-locked'}`} data-testid={`wx-stage-${i}`}>
-              <span className="x2-stop-dot" aria-hidden="true">{won ? <Trophy size={16} /> : now ? i + 1 : <Lock size={14} />}</span>
+              <span className="x2-stop-dot" aria-hidden="true">{playtest && i === 0 && f.name === 'Frontier 1 · Municipal Club'
+                ? <img src="/assets/wave-x8/career/emblem-municipal-club.webp" alt="" width={32} height={32} />
+                : won ? <Trophy size={16} /> : now ? i + 1 : <Lock size={14} />}</span>
               <div className={now && !playtest ? 'x2-card' : ''} style={now && !playtest ? { padding: 12 } : { paddingTop: 6 }}>
                 <span className="x2-eyebrow">{stageLabel(i, t)} · {won ? t('title won', 'титул взят') : now ? t('in progress', 'идёт') : t('locked', 'закрыт')}</span>
                 <strong className="x2-h3" style={{ display: 'block', marginTop: 2 }}>{venueName(f.name, ru)}</strong>
@@ -144,7 +146,9 @@ export function WaveX2Career({
             const won = Boolean(state.arenaMedals?.includes(ev));
             return (
               <div key={ev} className={`x2-medal ${won ? 'is-won' : ''}`}>
-                <Award size={18} aria-hidden="true" />
+                {playtest && won && ev === 'glass'
+                  ? <img src="/assets/wave-x8/career/medal-glass-cup.webp" alt="" width={34} height={34} />
+                  : <Award size={18} aria-hidden="true" />}
                 <span>{ARENA_NAMES[lang][ev]}</span>
                 {won && <Check size={12} aria-hidden="true" />}
                 {playtest && won && <b>{t('Won', 'Взят')}</b>}

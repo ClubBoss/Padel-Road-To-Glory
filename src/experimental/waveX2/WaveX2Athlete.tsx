@@ -10,10 +10,10 @@ import { COACH_CAP, HOME_MS, FOCUSED_HOME_MS, EXTENDED_HOME_MS, effortGoal, HOME
 import { careerPartnerEligible } from '../v10d/career';
 import { axisCost, DELTA_AXES, deltaTechniqueRank, effectiveAxes, PERK_NAMES, type DeltaState } from '../w19/deltaEngine';
 import { WaveXAthleteHero } from '../waveX/WaveXAthleteHero';
-import { resolveEquipmentSlotArt, resolvePartnerPortrait } from '../waveX/waveXAssets';
+import { resolveEquipmentSlotArt } from '../waveX/waveXAssets';
 import { WaveX3AthleteHero } from '../waveX3/WaveX3AthleteHero';
 import { ALEX_X3_BUST_THUMB, resolveX3EquipmentSlotArt } from '../waveX3/waveX3Assets';
-import { KitIcon } from './PlaytestKit';
+import { KitIcon, kitSource, partnerPortrait } from './PlaytestKit';
 import { AXIS, type T } from './waveX2Model';
 
 type ModelId = Parameters<typeof archiveModel>[0];
@@ -131,7 +131,8 @@ export function WaveX2Athlete({
     .sort((a, b) => b.tier - a.tier || bonusSum(b.id) - bonusSum(a.id));
 
   const slotArt = (s: ArchiveSlot, id?: ModelId) =>
-    isX3 || kit ? resolveX3EquipmentSlotArt(s, id) : { src: resolveEquipmentSlotArt(s, id), pilotPixelArt: false };
+    kit ? { src: undefined, pilotPixelArt: Boolean(kitSource({ slot: s, id })) } :
+    isX3 ? resolveX3EquipmentSlotArt(s, id) : { src: resolveEquipmentSlotArt(s, id), pilotPixelArt: false };
 
   const slotTile = (s: ArchiveSlot) => {
     const id = equipped[s];
@@ -458,7 +459,7 @@ export function WaveX2Athlete({
                   if (playtest && selected) return (
                     <div key={p.id} className="x7-duo" data-testid={`wx-partner-${p.id}`}>
                       <div className="x3-duo-stack" aria-hidden="true">
-                        <img className="x3-duo-back" src={resolvePartnerPortrait(p.id)} alt="" />
+                        <img className="x3-duo-back" src={partnerPortrait(p.id, playtest)} alt="" />
                         <img className="x3-duo-front" src={ALEX_X3_BUST_THUMB} alt="" />
                       </div>
                       <div>
@@ -474,7 +475,7 @@ export function WaveX2Athlete({
                   );
                   return (
                     <div key={p.id} className={`x2-partner ${selected ? 'is-on' : ''}`} data-testid={`wx-partner-${p.id}`}>
-                      <img src={resolvePartnerPortrait(p.id)} alt={p.name} />
+                      <img src={partnerPortrait(p.id, playtest)} alt={p.name} />
                       <div>
                         <strong>{p.name}</strong>
                         {playtest && !state.cleared && <span className="x2-small"> · {t('Locked', 'Закрыто')}</span>}

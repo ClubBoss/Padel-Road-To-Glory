@@ -1,3 +1,4 @@
+import { partnerPortrait } from './PlaytestKit';
 import { ChevronDown, FastForward, Play, RotateCcw, Trophy, X } from 'lucide-react';
 import { useState, type CSSProperties } from 'react';
 import type { MatchPlan } from '../../core/match/rallyTrace';
@@ -18,7 +19,7 @@ import {
   type DeltaState,
   type DeltaTourFormat,
 } from '../w19/deltaEngine';
-import { ALEX_PORTRAIT, resolvePartnerPortrait, WAVE_X_BACKDROPS } from '../waveX/waveXAssets';
+import { ALEX_PORTRAIT, WAVE_X_BACKDROPS } from '../waveX/waveXAssets';
 import { ALEX_X3_BUST } from '../waveX3/waveX3Assets';
 import { X3PairArt } from '../waveX3/X3PairArt';
 import { PairArt } from './PairArt';
@@ -150,7 +151,7 @@ export function WaveX2Matchday({
               <img src={isX3 ? ALEX_X3_BUST : ALEX_PORTRAIT} alt={state.athlete.athleteName} decoding="async" />
             </div>
             <div className={`x2-pair ${isX3 ? 'x3-bust-tile is-ally-bust' : ''}`}>
-              <img src={resolvePartnerPortrait(partner.id)} alt={partner.name} decoding="async" />
+              <img src={partnerPortrait(partner.id, playtest)} alt={partner.name} decoding="async" />
             </div>
           </div>
           <div>

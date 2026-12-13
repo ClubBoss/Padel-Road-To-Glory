@@ -1,0 +1,75 @@
+{
+  "scope": "Private /playtest only. Rights and owner review open. Shared court looks, not unique models.",
+  "evidence": "Wave X.8 Evidence/INPUT-SHA256SUMS",
+  "sources": {
+    "input/closure/manifest.json": "e0c8cf71c986f30ac1861eb7a27d07ea865e560d1eb198d7e7a1d624fb47fb48",
+    "input/pilot/manifest.json": "5f506540eaab3922b8ba0693580e133cd8f2d4c47a9284b84e1ce20f74f80409"
+  },
+  "files": {
+    "equipment/equip-amber-wristband.webp": {
+      "source": "input/closure/webp/equipment/equip-amber-wristband.webp",
+      "sha256": "7fc88506a4a631b0877db553b82daf80dad435b5a7e2717d26c9554571b22837",
+      "bytes": 4184
+    },
+    "equipment/equip-club_slate-jersey.webp": {
+      "source": "input/closure/webp/equipment/equip-club_slate-jersey.webp",
+      "sha256": "30c95aa238da3a40dc3d0a54397e37c953ff9d6d370ec4ef869ca7eff447234b",
+      "bytes": 3800
+    },
+    "equipment/equip-cream-overgrip.webp": {
+      "source": "input/closure/webp/equipment/equip-cream-overgrip.webp",
+      "sha256": "b6621d82996ca2f9c8d8baf4e402deb5e8c4188bc3c91de73c1703eba4ae44bc",
+      "bytes": 4054
+    },
+    "equipment/equip-navy-wristband.webp": {
+      "source": "input/closure/webp/equipment/equip-navy-wristband.webp",
+      "sha256": "cf134f9fc8261e74dc272c3d56005eaffb88161026f6636478c377e6ac2edbf4",
+      "bytes": 4032
+    },
+    "equipment/equip-teal-overgrip.webp": {
+      "source": "input/closure/webp/equipment/equip-teal-overgrip.webp",
+      "sha256": "d608145db2875cdcbcbf6f0c251521504e2157311610679375b5c583f0c628ce",
+      "bytes": 3878
+    },
+    "busts/bust-mateo-192.webp": {
+      "source": "input/pilot/webp/busts/bust-mateo-192.webp",
+      "sha256": "52faea76c05d591459634c645f609f934f7e5b87cc42e13f398238555902e221",
+      "bytes": 2978
+    },
+    "busts/bust-mateo.webp": {
+      "source": "input/pilot/webp/busts/bust-mateo.webp",
+      "sha256": "79f8f394db05507fbbd5ab5d5719a5c3848c92d6a7c0d19effad4847e70a2b11",
+      "bytes": 13316
+    },
+    "career/emblem-municipal-club.webp": {
+      "source": "input/pilot/webp/career/emblem-municipal-club.webp",
+      "sha256": "987a1f9eadfa7f988dd768121a2f6e304b881c187fb931a989c389afb17fe953",
+      "bytes": 4786
+    },
+    "career/medal-glass-cup.webp": {
+      "source": "input/pilot/webp/career/medal-glass-cup.webp",
+      "sha256": "98ef5bdcb99054e8c673a6fd3ba68d0682d7e2a7360bad606d19a00cc476d046",
+      "bytes": 2932
+    },
+    "equipment/equip-coral-overgrip.webp": {
+      "source": "input/pilot/webp/equipment/equip-coral-overgrip.webp",
+      "sha256": "a35d3e7d3967a8f843fbd85f31694ed4d023b9b54d94533d78bbc39d733bc146",
+      "bytes": 4594
+    },
+    "equipment/equip-graphite_pro-racket.webp": {
+      "source": "input/pilot/webp/equipment/equip-graphite_pro-racket.webp",
+      "sha256": "f19ac6441516290d2d6626f5f876fca9e1d3fe112e6daf3ea873246cf5af17f9",
+      "bytes": 4234
+    },
+    "equipment/equip-starter-jersey.webp": {
+      "source": "input/pilot/webp/equipment/equip-starter-jersey.webp",
+      "sha256": "482bc726b03ceead2729e175caed88447a6ef306b9470bba2caee67daddaa209",
+      "bytes": 4148
+    },
+    "equipment/equip-teal-wristband.webp": {
+      "source": "input/pilot/webp/equipment/equip-teal-wristband.webp",
+      "sha256": "ca948cb08dd7a08751134f07ea055a1c960bd661217dbb8faa9c1f90e54e1987",
+      "bytes": 4394
+    }
+  }
+}

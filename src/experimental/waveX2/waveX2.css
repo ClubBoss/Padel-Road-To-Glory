@@ -1079,7 +1079,7 @@
 .x6 .x2-hero.is-x3-stage .x2-slot.is-selected { background: #17304af2; border-color: var(--x2-optic); }
 .x6 .x2-slot-flag { top: 2px; }
 .x6-worn { position: absolute; top: 3px; left: 4px; color: var(--x2-good); }
-.x6 [data-art=slot] { display: block; width: var(--kit-size); height: var(--kit-size); background: #c2d6e4; }
+.x6 [data-art=slot] { display: block; width: var(--kit-size); height: var(--kit-size); color: #c2d6e4; }
 .x6 .x2-item { grid-template-columns: 44px minmax(0,1fr) auto; padding: 6px; gap: 6px; }
 .x6 .x2-item.is-on { background: #103836; }
 .x6-bonus { display: block; color: var(--x2-ally); }
