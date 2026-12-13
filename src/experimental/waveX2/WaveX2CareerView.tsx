@@ -89,6 +89,7 @@ export function WaveX2CareerView({
   const [muted, setMuted] = useState(() => soundFx.isMuted());
   // One-tap play: prepare commits the frozen draft, then the live court opens on the next render.
   const [pendingPlay, setPendingPlay] = useState(false);
+  const [focusSlot, setFocusSlot] = useState<ArchiveSlot | undefined>();
   const quickBusy = useRef(false);
 
   useEffect(() => { soundFx.setMuted(muted); }, [muted]);
@@ -209,6 +210,8 @@ export function WaveX2CareerView({
         )}
         {tab === 'athlete' && (
           <WaveX2Athlete
+            key={focusSlot ?? 'athlete'}
+            focusSlot={focusSlot}
             state={state}
             ru={ru}
             t={t}
@@ -325,7 +328,7 @@ export function WaveX2CareerView({
                   className="x2-cta is-block"
                   data-testid="wx-reward-equip"
                   disabled={disabled || Boolean(state.draft)}
-                  onClick={() => { void onDevelop(s => (s.archive ? equipArchiveModel(s, equipCandidate, s.archive.revision) : s)); onDismissReward(); go('athlete', 'equipment'); }}
+                  onClick={() => { void onDevelop(s => (s.archive ? equipArchiveModel(s, equipCandidate, s.archive.revision) : s)); onDismissReward(); setFocusSlot(archiveModel(equipCandidate).slot); go('athlete', 'equipment'); }}
                 >
                   <User size={18} aria-hidden="true" />
                   {t('Equip and view', 'Надеть и посмотреть')}

@@ -126,7 +126,7 @@ export function WaveX2Matchday({
           <span className="x2-eyebrow">{venueName(frontier.name, ru)} · {t('Matchday', 'Матч')}</span>
           <h2 className="x2-title" data-testid="wx-format-title">{formatTitle}</h2>
         </div>
-        <span className="x2-chip x2-num" aria-label={t('Career record', 'Баланс карьеры')}>
+        <span className="x2-chip x2-num" aria-label={t('Career wins and losses', 'Победы и поражения в карьере')}>
           <Trophy size={12} aria-hidden="true" />
           {state.wins}–{Math.max(0, state.matchSeq - state.wins)}
         </span>

@@ -500,13 +500,14 @@
 }
 .x2-upgrade:disabled { opacity: 0.55; cursor: not-allowed; }
 .x2-room-note {
+  /* Under the move-up button, clear of the match ticket that overlaps the room's bottom edge. */
   position: absolute;
-  left: 12px;
-  bottom: 10px;
+  top: 70px;
+  right: 12px;
   display: flex;
   gap: 6px;
   flex-wrap: wrap;
-  right: 12px;
+  justify-content: flex-end;
 }
 
 /* Match ticket: the next objective with one primary action */
@@ -910,3 +911,5 @@
 .x2-dock-action .x2-row { flex-wrap: nowrap; gap: 8px; }
 .x2-dock-action .x2-row > .x2-btn { flex: 1 1 0; min-width: 0; padding: 0 8px; white-space: nowrap; }
 .x2-dock-action .x2-small { text-align: center; margin: 0; }
+/* Small crests (ticket, road) show initials only; the style line is printed beside them. */
+.x2-ticket .x2-crest span, .x2-stop .x2-crest span { display: none; }

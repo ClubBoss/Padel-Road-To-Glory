@@ -55,6 +55,7 @@ export function WaveX2Athlete({
   t,
   disabled,
   tab,
+  focusSlot,
   onTab,
   onEquip,
   onBuyCase,
@@ -77,6 +78,8 @@ export function WaveX2Athlete({
   onTab: (tab: X2AthleteTab) => void;
   onEquip: (id: ModelId) => void;
   onBuyCase: (request: { kind: 'sport' } | { kind: 'focus'; slot: ArchiveSlot }) => void;
+  /** Slot to open first, e.g. the slot of an item just equipped from a reward. */
+  focusSlot?: ArchiveSlot;
   onTrainAxis: (axis: PrimaryAxisId, extended?: boolean) => void;
   onToggleHomeProgram: () => void;
   onCancelHomeProgram: () => void;
@@ -89,7 +92,7 @@ export function WaveX2Athlete({
   onChoosePerk: (axis: PrimaryAxisId) => void;
 }) {
   const lang = ru ? 'ru' : 'en';
-  const [slot, setSlot] = useState<ArchiveSlot>('racket');
+  const [slot, setSlot] = useState<ArchiveSlot>(focusSlot ?? 'racket');
   const archive = state.archive;
   const equipped = archive?.equipped ?? {};
   const owned = archive?.owned ?? [];

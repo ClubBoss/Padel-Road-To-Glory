@@ -56,7 +56,7 @@ export function WaveX2Career({
         <h2 className="x2-title">{currentObjective(state, ru)}</h2>
         <div className="x2-split">
           <span className="x2-muted x2-num">
-            {t('Record', 'Баланс')} {state.wins}–{Math.max(0, state.matchSeq - state.wins)} · {t('sets', 'сетов')} {state.matchSeq}
+            {t('Wins–losses', 'Победы–поражения')} {state.wins}–{Math.max(0, state.matchSeq - state.wins)} · {t('sets', 'сетов')} {state.matchSeq}
           </span>
           <button type="button" className="x2-btn is-small" onClick={onGoPlay} data-testid="wx-career-play">
             {t('To match', 'К матчу')}
