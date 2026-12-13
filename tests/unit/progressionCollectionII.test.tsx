@@ -5,6 +5,8 @@ import { focusBlock, ppSetProgress, setOutcome } from '../../src/experimental/wa
 import { createArchiveCareer } from '../../src/experimental/v10g/sportFirst';
 import type { DeltaState } from '../../src/experimental/w19/deltaEngine';
 import { ReceiptDraws } from '../../src/experimental/waveX2/GearDecision';
+import { CollectionPanel, collectionState, collectionSummary } from '../../src/experimental/waveX2/CollectionPanel';
+import { ARCHIVE_MODELS } from '../../src/experimental/bplus/archive';
 import { WaveX2Athlete, type X2AthleteTab } from '../../src/experimental/waveX2/WaveX2Athlete';
 import { compareToEquipped, worthEquipping } from '../../src/experimental/waveX2/gearCompare';
 import type { T } from '../../src/experimental/waveX2/waveX2Model';
@@ -129,5 +131,71 @@ describe('Stage 2 · economy comprehension', () => {
     const miss = withArchive([], {}, { eligibility: '0', eligibleSets: 0 });
     expect(setOutcome({ ...miss, matchSeq: 1, last: { archiveReward: 'practice' } as DeltaState['last'] })?.kind).toBe('practice');
     expect(setOutcome({ ...miss, matchSeq: 1, last: { archiveReward: 'shutout' } as DeltaState['last'] })?.kind).toBe('shutout');
+  });
+});
+
+describe('Stage 3 · collection in Gear', () => {
+  const panel = (state: DeltaState, view: 'slot' | 'set' = 'slot', picked?: Id, t: T = en) => renderToStaticMarkup(
+    <CollectionPanel state={state} ru={t === ru} t={t} disabled={false} onEquip={noop} initialOpen initialView={view} initialPicked={picked} />);
+  it('projects the one real archive: 84 models, 14 exact-rarity sets, 4 basic sets', () => {
+    expect(ARCHIVE_MODELS).toHaveLength(84);
+    expect(collectionSummary(withArchive([], {}))).toEqual({ owned: 0, total: 84, prestige: 0, prestigeTotal: 14, basic: 0 });
+    const basic: Id[] = ['1:racket:common', '1:shoes:rare', '1:jersey:epic', '1:shorts:common', '1:overgrip:common', '1:wristband:rare'];
+    expect(collectionSummary(withArchive(basic, {})).basic).toBe(1);
+    expect(collectionSummary(withArchive(basic, {})).prestige).toBe(0);
+    const rally: Id[] = ['1:racket:common', '1:shoes:common', '1:jersey:common', '1:shorts:common', '1:overgrip:common', '1:wristband:common'];
+    expect(collectionSummary(withArchive(rally, {}))).toMatchObject({ prestige: 1, basic: 1, owned: 6 });
+  });
+  it('distinguishes equipped, owned, obtainable, past-tier and locked models', () => {
+    const s = { ...withArchive(['2:racket:rare', '2:racket:common'], { racket: '2:racket:rare' }), cleared: 1 };
+    expect(collectionState(s, '2:racket:rare')).toBe('equipped');
+    expect(collectionState(s, '2:racket:common')).toBe('owned');
+    expect(collectionState(s, '2:racket:epic')).toBe('missing');
+    expect(collectionState(s, '1:racket:rare')).toBe('past');
+    expect(collectionState(s, '3:racket:legendary')).toBe('locked');
+  });
+  it('is one closed Gear disclosure that renders nothing heavy until opened', () => {
+    const html = athlete(withArchive(['1:racket:common'], { racket: '1:racket:common' }));
+    expect(html.match(/data-testid="wx-collection"/g)).toHaveLength(1);
+    expect(html).toContain('1/84');
+    expect(html).not.toContain('wx-col-model-');
+    expect(html).not.toMatch(/data-testid="wx-collection"[^>]*open/);
+  });
+  it('slot view lists racket first with all 14 racket models and truthful states', () => {
+    const html = panel({ ...withArchive(['1:racket:common', '1:racket:rare'], { racket: '1:racket:rare' }) });
+    expect(html.indexOf('wx-col-slot-racket')).toBeLessThan(html.indexOf('wx-col-slot-shoes'));
+    expect(html.match(/data-testid="wx-col-model-\d:racket:/g)).toHaveLength(14);
+    expect(html).toContain('data-testid="wx-col-model-1:racket:rare" data-state="equipped"');
+    expect(html).toContain('data-testid="wx-col-model-1:racket:common" data-state="owned"');
+    expect(html).toContain('data-testid="wx-col-model-1:racket:epic" data-state="missing"');
+    expect(html).toContain('data-testid="wx-col-model-4:racket:legendary" data-state="locked"');
+    expect(html).toContain('Racket 2/14');
+  });
+  it('set view shows a 3x2 exact-rarity grid with Basic and Prestige counts', () => {
+    const owned: Id[] = ['1:racket:common', '1:shoes:rare', '1:jersey:common'];
+    const html = panel(withArchive(owned, {}), 'set');
+    expect(html).toContain('data-testid="wx-col-set" data-tier="1" data-grade="common"');
+    expect(html.match(/data-testid="wx-col-model-1:\w+:common"/g)).toHaveLength(6);
+    expect(html).toContain('data-testid="wx-col-basic" data-count="3"');
+    expect(html).toContain('data-testid="wx-col-grade-common" data-count="2"');
+    expect(html).not.toContain('wx-col-grade-legendary');
+    expect(html).toContain('Prestige set · exact rarity: Rally 2/6');
+    expect(html).toContain('Crown 0/24 · locked');
+  });
+  it('inspects honestly: only owned models can be equipped, art claims stay shared or stats-only', () => {
+    const s = withArchive(['1:racket:common', '1:shoes:common'], { racket: '1:racket:common' });
+    const owned = panel(s, 'slot', '1:shoes:common');
+    expect(owned).toContain('data-testid="wx-col-equip"');
+    expect(owned).toContain('Slot icon · stats only');
+    const worn = panel(s, 'slot', '1:racket:common');
+    expect(worn).not.toContain('wx-col-equip');
+    expect(worn).toContain('shared court look for this line, not unique');
+    const missing = panel(s, 'slot', '1:racket:epic');
+    expect(missing).not.toContain('wx-col-equip');
+    expect(missing).toContain('data-verdict="upgrade"');
+    expect(missing).not.toContain('<img');
+    const locked = panel({ ...s, draft: {} as DeltaState['draft'] }, 'slot', '1:shoes:common');
+    expect(locked).toMatch(/data-testid="wx-col-equip"[^>]*disabled/);
+    expect(panel(s, 'set', undefined, ru)).toContain('Базовый набор');
   });
 });

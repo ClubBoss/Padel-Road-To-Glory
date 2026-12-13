@@ -1,0 +1,199 @@
+import { useState } from 'react';
+import { archiveIdentityName, archiveModelName, archiveSeriesName, basicCollectionSlots } from '../bplus/ArchivePanels';
+import {
+  ARCHIVE_GRADES, ARCHIVE_MODELS, ARCHIVE_SLOTS, ARCHIVE_TIERS, archiveModel, archiveTier, type ArchiveSlot, type ArchiveTier,
+} from '../bplus/archive';
+import { DELTA_AXES, type DeltaState } from '../w19/deltaEngine';
+import { GearDeltaLine } from './GearDecision';
+import { KitIcon, kitSource } from './PlaytestKit';
+import { AXIS_SHORT, SLOT, compareToEquipped, gearValue } from './gearCompare';
+import type { T } from './waveX2Model';
+
+type ModelId = Parameters<typeof archiveModel>[0];
+type Grade = typeof ARCHIVE_GRADES[number];
+export type CollectionState = 'equipped' | 'owned' | 'missing' | 'past' | 'locked';
+
+/** Racket first, then the remaining slots in archive order. */
+const SLOT_ORDER: readonly ArchiveSlot[] = ['racket', ...ARCHIVE_SLOTS.filter(s => s !== 'racket')];
+const gradesFor = (tier: ArchiveTier) => ARCHIVE_GRADES.filter(g => ARCHIVE_MODELS.some(m => m.tier === tier && m.grade === g));
+
+/**
+ * Presentation-only projection of the one ownership inventory (archive.owned/equipped).
+ * Current-tier cases are the only source the playtest offers, so lower missing tiers are "past"
+ * and higher tiers are "locked"; nothing here grants, sells or stores anything.
+ */
+export function collectionState(s: DeltaState, id: ModelId): CollectionState {
+  const p = s.archive;
+  const m = archiveModel(id);
+  if (p?.equipped[m.slot] === id) return 'equipped';
+  if (p?.owned.includes(id)) return 'owned';
+  const current = archiveTier(s.cleared);
+  return m.tier > current ? 'locked' : m.tier < current ? 'past' : 'missing';
+}
+
+export function collectionSummary(s: DeltaState) {
+  const owned = s.archive?.owned ?? [];
+  const prestige = ARCHIVE_TIERS.flatMap(tier => gradesFor(tier).map(grade =>
+    ARCHIVE_MODELS.filter(m => m.tier === tier && m.grade === grade).every(m => owned.includes(m.id)))).filter(Boolean).length;
+  const basic = ARCHIVE_TIERS.filter(tier => basicCollectionSlots(owned, tier).length === 6).length;
+  return { owned: owned.length, total: ARCHIVE_MODELS.length, prestige, prestigeTotal: ARCHIVE_TIERS.reduce((n, tier) => n + gradesFor(tier).length, 0), basic };
+}
+
+const MARK: Record<CollectionState, string> = { equipped: '●', owned: '✓', missing: '○', past: '○', locked: '–' };
+
+export function CollectionPanel({ state, ru, t, disabled, onEquip, initialOpen = false, initialView = 'slot', initialPicked }: {
+  state: DeltaState; ru: boolean; t: T; disabled: boolean; onEquip: (id: ModelId) => void;
+  /** Static-render seams only; the live screen always starts closed on the slot view. */
+  initialOpen?: boolean; initialView?: 'slot' | 'set'; initialPicked?: ModelId;
+}) {
+  const lang = ru ? 'ru' : 'en';
+  const [open, setOpen] = useState(initialOpen);
+  const [view, setView] = useState<'slot' | 'set'>(initialView);
+  const [slot, setSlot] = useState<ArchiveSlot>('racket');
+  const [filter, setFilter] = useState<'all' | 'owned' | 'missing'>('all');
+  const current = archiveTier(state.cleared);
+  const [tier, setTier] = useState<ArchiveTier>(current);
+  const [grade, setGrade] = useState<Grade>('common');
+  const [picked, setPicked] = useState<ModelId | undefined>(initialPicked);
+  const sum = collectionSummary(state);
+  const owned = state.archive?.owned ?? [];
+  const equipped = state.archive?.equipped ?? {};
+
+  const stateText = (st: CollectionState, m: ReturnType<typeof archiveModel>) => ({
+    equipped: t('Equipped', 'Надето'),
+    owned: t('Owned', 'Есть'),
+    missing: t(`Missing · in Tier ${m.tier} cases now`, `Нет · выпадает в кейсах уровня ${m.tier}`),
+    past: t(`Missing · cases now draw Tier ${current}`, `Нет · кейсы сейчас уровня ${current}`),
+    locked: t(`Locked · opens at Tier ${m.tier}`, `Закрыто · откроется на уровне ${m.tier}`),
+  })[st];
+
+  const cell = (m: ReturnType<typeof archiveModel>, label: string) => {
+    const st = collectionState(state, m.id);
+    return (
+      <button key={m.id} type="button" className={`x2-col-cell x2-r-${m.grade} is-${st}`} data-testid={`wx-col-model-${m.id}`} data-state={st}
+        aria-pressed={picked === m.id} aria-label={`${archiveModelName(t, m.id, true)} · ${stateText(st, m)}`} onClick={() => setPicked(picked === m.id ? undefined : m.id)}>
+        <span aria-hidden="true">{MARK[st]}</span> {label}
+      </button>
+    );
+  };
+
+  const inspect = picked && (() => {
+    const m = archiveModel(picked);
+    const st = collectionState(state, picked);
+    const art = kitSource({ slot: m.slot, id: picked });
+    const mine = st === 'owned' || st === 'equipped';
+    return (
+      <div className={`x2-col-inspect x2-r-${m.grade}`} data-testid="wx-col-inspect" data-model={picked} role="region" aria-label={t('Selected model', 'Выбранная модель')}>
+        {mine ? <KitIcon slot={m.slot} id={picked} /> : <span className="x2-col-ghost" aria-hidden="true">{MARK[st]}</span>}
+        <div>
+          <strong className="x2-rarity">{archiveModelName(t, picked, true)}</strong>
+          <span className="x2-small" style={{ display: 'block' }}>{stateText(st, m)}</span>
+          <span className="x2-small x2-num" style={{ display: 'block' }}>
+            {DELTA_AXES.filter(a => m.bonus[a] > 0).map(a => `+${gearValue(m.bonus[a])} ${AXIS_SHORT[lang][a]}`).join(' · ')}
+          </span>
+          {st !== 'equipped' && <GearDeltaLine c={compareToEquipped(equipped, picked)} ru={ru} t={t} testId="wx-col-delta" />}
+          <span className="x2-small" style={{ display: 'block' }} data-testid="wx-col-art">
+            {art ? t('Art: shared court look for this line, not unique to this model.', 'Картинка: общий вид на корте для линейки, не уникальна для модели.')
+              : t('Slot icon · stats only, not drawn on court yet.', 'Значок слота · только характеристики, на корте пока не рисуется.')}
+          </span>
+          {st === 'owned' && (
+            <button type="button" className="x2-btn is-small" data-testid="wx-col-equip" disabled={disabled || Boolean(state.draft)} onClick={() => onEquip(picked)}>
+              {t('Equip', 'Надеть')}
+            </button>
+          )}
+        </div>
+      </div>
+    );
+  })();
+
+  const slotGrid = () => {
+    const rows = ARCHIVE_TIERS.map(tr => {
+      const models = gradesFor(tr).map(g => archiveModel(`${tr}:${slot}:${g}`)).filter(m =>
+        filter === 'all' || (filter === 'owned' ? owned.includes(m.id) : !owned.includes(m.id)));
+      if (!models.length) return null;
+      return (
+        <div key={tr} className="x2-col-row" data-testid={`wx-col-row-${tr}`}>
+          <span className="x2-small">{archiveSeriesName(t, tr)} · {t('T', 'У')}{tr}</span>
+          <div className="x2-col-cells">{models.map(m => cell(m, archiveIdentityName(t, m.grade)))}</div>
+        </div>
+      );
+    });
+    return rows.some(Boolean) ? rows : <p className="x2-small">{filter === 'owned' ? t('Nothing owned for this slot yet.', 'Для этого слота пока ничего нет.') : t('Every model for this slot is owned.', 'Все модели этого слота уже есть.')}</p>;
+  };
+
+  const setGrid = () => {
+    const grades = gradesFor(tier);
+    const g = grades.includes(grade) ? grade : grades[0]!;
+    const basic = basicCollectionSlots(owned, tier).length;
+    return (
+      <>
+        <div className="x2-col-chips" role="group" aria-label={t('Tier', 'Уровень')}>
+          {ARCHIVE_TIERS.map(tr => (
+            <button key={tr} type="button" className="x2-col-chip" aria-pressed={tier === tr} data-testid={`wx-col-tier-${tr}`} onClick={() => { setTier(tr); setPicked(undefined); }}>
+              {archiveSeriesName(t, tr)} {owned.filter(id => archiveModel(id).tier === tr).length}/{ARCHIVE_MODELS.filter(m => m.tier === tr).length}{tr > current ? t(' · locked', ' · закрыто') : ''}
+            </button>
+          ))}
+        </div>
+        <p className="x2-small" data-testid="wx-col-basic" data-count={basic}>
+          {t(`Basic set · any rarity, Tier ${tier}: ${basic}/6`, `Базовый набор · любая редкость, уровень ${tier}: ${basic}/6`)}{basic === 6 ? ' ✓' : ''}
+        </p>
+        <div className="x2-col-chips" role="group" aria-label={t('Rarity set', 'Набор по редкости')}>
+          {grades.map(gr => {
+            const n = ARCHIVE_MODELS.filter(m => m.tier === tier && m.grade === gr && owned.includes(m.id)).length;
+            return (
+              <button key={gr} type="button" className={`x2-col-chip x2-r-${gr}`} aria-pressed={g === gr} data-testid={`wx-col-grade-${gr}`} data-count={n} onClick={() => { setGrade(gr); setPicked(undefined); }}>
+                {archiveIdentityName(t, gr)} {n}/6{n === 6 ? ' ✓' : ''}
+              </button>
+            );
+          })}
+        </div>
+        <div className="x2-col-set" data-testid="wx-col-set" data-tier={tier} data-grade={g}>
+          {SLOT_ORDER.map(sl => cell(archiveModel(`${tier}:${sl}:${g}`), SLOT[lang][sl]))}
+        </div>
+        <p className="x2-small">{t(`Prestige set · exact rarity: ${archiveIdentityName(t, g)} ${ARCHIVE_MODELS.filter(m => m.tier === tier && m.grade === g && owned.includes(m.id)).length}/6`,
+          `Престижный набор · точная редкость: ${archiveIdentityName(t, g)} ${ARCHIVE_MODELS.filter(m => m.tier === tier && m.grade === g && owned.includes(m.id)).length}/6`)}</p>
+      </>
+    );
+  };
+
+  return (
+    <details className="x2-card x2-collection" data-testid="wx-collection" open={open} onToggle={e => setOpen(e.currentTarget.open)}>
+      <summary data-testid="wx-collection-summary">
+        <span className="x2-eyebrow">{t('Collection', 'Коллекция')}</span>{' '}
+        <span className="x2-num">{sum.owned}/{sum.total}</span>
+        <span className="x2-small"> · {t('Basic sets', 'Базовые')} {sum.basic}/4 · {t('Prestige', 'Престиж')} {sum.prestige}/{sum.prestigeTotal}</span>
+      </summary>
+      {open && (
+        <div className="x2-col-body">
+          <div className="x2-seg" role="tablist" aria-label={t('Collection view', 'Вид коллекции')}>
+            {(['slot', 'set'] as const).map(v => (
+              <button key={v} type="button" role="tab" aria-selected={view === v} data-testid={`wx-col-view-${v}`} onClick={() => { setView(v); setPicked(undefined); }}>
+                {v === 'slot' ? t('By slot', 'По слотам') : t('By set', 'По наборам')}
+              </button>
+            ))}
+          </div>
+          {view === 'slot' ? (
+            <>
+              <div className="x2-col-chips" role="group" aria-label={t('Slot', 'Слот')}>
+                {SLOT_ORDER.map(sl => (
+                  <button key={sl} type="button" className="x2-col-chip" aria-pressed={slot === sl} data-testid={`wx-col-slot-${sl}`} onClick={() => { setSlot(sl); setPicked(undefined); }}>
+                    {SLOT[lang][sl]} {owned.filter(id => archiveModel(id).slot === sl).length}/14
+                  </button>
+                ))}
+              </div>
+              <div className="x2-col-chips" role="group" aria-label={t('Show', 'Показать')}>
+                {(['all', 'owned', 'missing'] as const).map(f => (
+                  <button key={f} type="button" className="x2-col-chip is-quiet" aria-pressed={filter === f} data-testid={`wx-col-filter-${f}`} onClick={() => { setFilter(f); setPicked(undefined); }}>
+                    {f === 'all' ? t('All', 'Все') : f === 'owned' ? t('Owned', 'Есть') : t('Missing', 'Нет')}
+                  </button>
+                ))}
+              </div>
+              {slotGrid()}
+            </>
+          ) : setGrid()}
+          {inspect}
+        </div>
+      )}
+    </details>
+  );
+}

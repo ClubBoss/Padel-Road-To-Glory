@@ -17,17 +17,14 @@ import { KitIcon, kitSource, partnerPortrait } from './PlaytestKit';
 import { AXIS, type T } from './waveX2Model';
 import { ReceiptDraws } from './GearDecision';
 import { focusBlock, ppSetProgress } from './economyCopy';
-import { AXIS_SHORT, compareToEquipped, gearDeltaText, gearValue, gearVerdictShort } from './gearCompare';
+import { CollectionPanel } from './CollectionPanel';
+import { AXIS_SHORT, SLOT, compareToEquipped, gearDeltaText, gearValue, gearVerdictShort } from './gearCompare';
 
 type ModelId = Parameters<typeof archiveModel>[0];
 export type X2AthleteTab = 'equipment' | 'training' | 'partner';
 
 const LEFT: readonly ArchiveSlot[] = ['racket', 'jersey', 'overgrip'];
 const RIGHT: readonly ArchiveSlot[] = ['wristband', 'shorts', 'shoes'];
-const SLOT: Record<'en' | 'ru', Record<ArchiveSlot, string>> = {
-  en: { racket: 'Racket', jersey: 'Jersey', overgrip: 'Grip', wristband: 'Wristband', shorts: 'Shorts', shoes: 'Shoes' },
-  ru: { racket: 'Ракетка', jersey: 'Футболка', overgrip: 'Обмотка', wristband: 'Напульсник', shorts: 'Шорты', shoes: 'Обувь' },
-};
 const PERK_RU: Record<PrimaryAxisId, string> = { power: 'Перехват у сетки', agility: 'Спасение от стекла', control: 'Точная свеча' };
 
 /** What the court renderer actually draws for each visual layer (names of the authored variants). */
@@ -335,6 +332,7 @@ export function WaveX2Athlete({
               <p className="x2-small">{t(`${(sportCost - pp).toFixed(pp % 1 ? 1 : 0)} PP more for a sport case. PP comes from wins and every 8 sets.`, `До спорт-кейса не хватает ${(sportCost - pp).toFixed(pp % 1 ? 1 : 0)} PP. PP дают победы и каждые 8 сетов.`)}</p>
             )}
           </section>
+          {kit && <CollectionPanel state={state} ru={ru} t={t} disabled={disabled} onEquip={onEquip} />}
         </>
       )}
 

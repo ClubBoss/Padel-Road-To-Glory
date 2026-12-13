@@ -37,6 +37,9 @@ const icons = { shoes: Footprints, jersey: Shirt, shorts: Scissors, overgrip: Gr
 const tierLabel = (t: Translate, tier: number) => t('Tier', 'Уровень') + ' ' + tier;
 const series = { 1: ['Backyard', 'Задний двор'], 2: ['Northglass', 'Северное стекло'], 3: ['Saltline', 'Солтлайн'], 4: ['Crown', 'Корона'] } as const;
 const identity = { common: ['Rally', 'Ралли'], rare: ['Match', 'Матч'], epic: ['Pro', 'Про'], legendary: ['Signature', 'Сигнатура'] } as const;
+/** Stable series (tier) and identity (grade) names, shared with the private Gear collection. */
+export const archiveSeriesName = (t: Translate, tier: ArchiveTier) => localize(t, series[tier]);
+export const archiveIdentityName = (t: Translate, grade: typeof ARCHIVE_GRADES[number]) => localize(t, identity[grade]);
 export const archiveModelName = (t: Translate, id: ArchiveCase['draws'][number]['id'], stable = false) => {
   const item = archiveModel(id);
   return (stable ? localize(t, series[item.tier]) + ' ' + localize(t, identity[item.grade]) + ' ' + localize(t, slots[item.slot]) : localize(t, slots[item.slot])) + ' · ' + localize(t, grades[item.grade]) + ' · ' + tierLabel(t, item.tier);

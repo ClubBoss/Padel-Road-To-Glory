@@ -1,8 +1,13 @@
 import type { PrimaryAxisId } from '../../core/types';
-import { archiveModel, type ArchiveLoadout } from '../bplus/archive';
+import { archiveModel, type ArchiveLoadout, type ArchiveSlot } from '../bplus/archive';
 import { DELTA_AXES } from '../w19/deltaEngine';
 
 type ModelId = Parameters<typeof archiveModel>[0];
+
+export const SLOT: Record<'en' | 'ru', Record<ArchiveSlot, string>> = {
+  en: { racket: 'Racket', jersey: 'Jersey', overgrip: 'Grip', wristband: 'Wristband', shorts: 'Shorts', shoes: 'Shoes' },
+  ru: { racket: 'Ракетка', jersey: 'Футболка', overgrip: 'Обмотка', wristband: 'Напульсник', shorts: 'Шорты', shoes: 'Обувь' },
+};
 
 export const AXIS_SHORT: Record<'en' | 'ru', Record<PrimaryAxisId, string>> = {
   en: { power: 'PWR', agility: 'AGI', control: 'CTL' },
