@@ -14,7 +14,7 @@ import type { LiveMatchRecord } from '../liveSettlement/record';
 import { LastSetReplay } from '../waveX3/LastSetReplay';
 import { X3PairArt } from '../waveX3/X3PairArt';
 import { PairArt } from './PairArt';
-import { ARENA_NAMES, currentObjective, stageLabel, styleTail, titleProgress, venueName, type T } from './waveX2Model';
+import { ARENA_NAMES, currentObjective, sportingGoal, stageLabel, styleTail, titleProgress, venueName, type T } from './waveX2Model';
 
 /** Career is a road: where you are, what is next, what you have won. Systems sit behind disclosure. */
 export function WaveX2Career({
@@ -52,6 +52,8 @@ export function WaveX2Career({
 }) {
   const lang = ru ? 'ru' : 'en';
   const progress = titleProgress(state);
+  const road = sportingGoal(state, ru, t);
+  const current = FRONTIERS[state.cleared];
   const rate = incomeRate(state);
   const cap = incomeCapacity(state);
   const chapters = DELTA_CHAPTERS.slice(0, Math.min(DELTA_CHAPTERS.length, deltaChapterCount(state)));
@@ -59,16 +61,32 @@ export function WaveX2Career({
   const tours = state.tour?.completed;
 
   return (
-    <div className="x2-enter" style={{ display: 'flex', flexDirection: 'column', gap: 12 }} data-testid="wx-career-hub">
+    <div className={playtest ? 'x2-enter x6 x7-career' : 'x2-enter'} style={{ display: 'flex', flexDirection: 'column', gap: 12 }} data-testid="wx-career-hub">
       <section className="x2-card" data-testid="wx-career-now">
         <span className="x2-eyebrow">{t('Your road', 'Ваш путь')} · {t('titles', 'титулы')} {state.cleared}/{FRONTIERS.length}</span>
-        <h2 className="x2-title">{currentObjective(state, ru)}</h2>
+        <h2 className="x2-title">{playtest ? road.venue : currentObjective(state, ru)}</h2>
+        {playtest && <>
+          <div className="x7-goal"><Trophy size={18} aria-hidden="true" />{road.goal}</div>
+          {current && (
+            <div className="x7-rivals">
+              {[...current.ordinaryRivals, current.champion].map(r => (
+                <div key={r.name}>
+                  <X3PairArt name={r.name} style={styleTail(r.style, ru)} variant="chip" eager />
+                  <span>{r.name}</span>
+                  {r === current.champion && <b>{t('Champions', 'Чемпионы')}</b>}
+                </div>
+              ))}
+            </div>
+          )}
+        </>}
         <div className="x2-split">
           <span className="x2-muted x2-num">
             {t('Wins–losses', 'Победы–поражения')} {state.wins}–{Math.max(0, state.matchSeq - state.wins)} · {t('sets', 'сетов')} {state.matchSeq}
           </span>
-          <button type="button" className="x2-btn is-small" disabled={playtest && disabled} onClick={onGoPlay} data-testid="wx-career-play">
-            {playtest && !state.draft && state.cleared < FRONTIERS.length ? t('New match', 'Новый матч') : t('To match', 'К матчу')}
+          <button type="button" className={playtest ? 'x2-cta' : 'x2-btn is-small'} disabled={playtest && disabled} onClick={onGoPlay} data-testid="wx-career-play">
+            {playtest && !state.draft
+              ? !current ? t('Choose event', 'Турниры') : progress.ready ? t('Play title set', 'За титул') : t('New match', 'Новый матч')
+              : t('To match', 'К матчу')}
           </button>
         </div>
       </section>
@@ -84,10 +102,10 @@ export function WaveX2Career({
           return (
             <div key={f.name} className={`x2-stop ${won ? 'is-won' : now ? 'is-now' : 'is-locked'}`} data-testid={`wx-stage-${i}`}>
               <span className="x2-stop-dot" aria-hidden="true">{won ? <Trophy size={16} /> : now ? i + 1 : <Lock size={14} />}</span>
-              <div className={now ? 'x2-card' : ''} style={now ? { padding: 12 } : { paddingTop: 6 }}>
+              <div className={now && !playtest ? 'x2-card' : ''} style={now && !playtest ? { padding: 12 } : { paddingTop: 6 }}>
                 <span className="x2-eyebrow">{stageLabel(i, t)} · {won ? t('title won', 'титул взят') : now ? t('in progress', 'идёт') : t('locked', 'закрыт')}</span>
                 <strong className="x2-h3" style={{ display: 'block', marginTop: 2 }}>{venueName(f.name, ru)}</strong>
-                {now && (
+                {now && !playtest && (
                   <>
                     <div className="x2-split" style={{ marginTop: 8 }}>
                       <span className="x2-muted">
@@ -129,6 +147,7 @@ export function WaveX2Career({
                 <Award size={18} aria-hidden="true" />
                 <span>{ARENA_NAMES[lang][ev]}</span>
                 {won && <Check size={12} aria-hidden="true" />}
+                {playtest && won && <b>{t('Won', 'Взят')}</b>}
               </div>
             );
           })}

@@ -33,7 +33,7 @@ export function LastSetReplay({ live, canonical, t }: { live?: LiveMatchRecord; 
 
   return (
     <section className="x2-card" data-testid="wx-history">
-      <span className="x2-eyebrow">{t('History · Last set', 'История · Последний сет')}</span>
+      <span className="x2-eyebrow">{t('Last set · Point by point', 'Последний сет · По очкам')}</span>
       <h3 className="x2-h3">{t('You vs', 'Вы против')} {live?.setup.rivalName ?? canonical?.opponentName}</h3>
       <p className="x2-small">{t('Score replay only. No rewards.', 'Повтор счёта без наград.')}</p>
       {score && scores && (

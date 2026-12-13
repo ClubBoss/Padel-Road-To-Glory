@@ -1112,3 +1112,86 @@
 @media (prefers-reduced-motion: no-preference) {
   .x6-stage, .x6 .x2-item.is-on, .x6 .x2-chip.is-good, .x6 [data-testid=wx-slot-detail] { animation: x2-fade 180ms ease; }
 }
+
+/* X.7 · Private world views. The plate, shadow and avatar scale as one. */
+.x7-home { margin-bottom: -12px; height: calc(100dvh - 57px - var(--x2-dock-h) - 8px - env(safe-area-inset-bottom)); }
+.x7-home .x2-room { min-height: 214px; }
+.x7-home .x2-room-plate-wrap { top: 53%; width: min(120cqw, 550px, 121cqh); }
+.x7-home .x2-room-plaque {
+  inset: 0 0 auto; padding: 5px 9px; align-items: center;
+  background: linear-gradient(#0b1522, #0b1522cc 70%, transparent);
+}
+.x7-home .x2-room-plaque .x2-title { font-size: 17px; line-height: 1.1; }
+.x7-home .x2-room-plaque .x2-eyebrow { color: var(--x2-warm); }
+.x2[data-playtest] .x7-home .x2-room-plaque .x2-upgrade {
+  background: #101b29de; border-color: var(--x2-line); letter-spacing: .02em; font-size: 12px;
+}
+.x2[data-playtest] .x7-home .x2-room-note { inset: auto auto 7px 8px; }
+.x7-home .x2-room-note button { min-height: 44px; padding: 3px 7px; font-size: 12px; }
+.x7-home .x2-hotspot {
+  flex-direction: column; justify-content: center; gap: 1px; padding: 2px 5px;
+  background: #261710e8; border-radius: 12px; font-size: 11px; letter-spacing: .02em;
+}
+.x7-home .x2-hotspot i { width: 21px; height: 21px; }
+.x7-home .x2-hotspot-label { position: static; width: auto; height: auto; clip: auto; }
+.x7-home .x2-ticket {
+  margin: -2px 8px 0; padding: 10px 12px; gap: 8px; border-top: 3px solid var(--x2-ally);
+  background: linear-gradient(112deg,#15374a,#102337 56%,#19283b); box-shadow: none;
+}
+.x7-home .x2-ticket-head { align-items: center; }
+.x7-home .x2-ticket-objective { display: block; overflow: visible; color: var(--x2-gold); }
+.x7-home .x2-ticket-head .x2-eyebrow { color: var(--x2-text); font-size: 16px; letter-spacing: .05em; }
+.x7-home .x2-set-progress span:first-child { color: var(--x2-text-2); font-weight: 500; }
+.x7-home .x7-idle { position: absolute; clip-path: inset(50%); }
+.x7-activity { font-weight: 650; color: var(--x2-ally); }
+.x7-home .x2-ticket-name { overflow-wrap: anywhere; }
+.x7-home .x2-ticket-vs { border-top: 1px dashed var(--x2-line-strong); padding-block: 9px 3px; }
+.x7-home .x2-cta { box-shadow: inset 0 -4px #13280033; }
+@media (max-height: 660px) {
+  .x7-home .x2-ticket { padding: 7px 11px; gap: 5px; }
+  .x7-home .x2-ticket-objective { font-size: 13px; }
+  .x7-home .x2-ticket-name.is-right small { display: none; }
+  .x7-home .x2-ticket-vs { padding-block: 6px 2px; }
+}
+
+.x7-career [data-testid=wx-career-now] {
+  border-top: var(--rim); gap: 6px; padding: 12px;
+  background: linear-gradient(105deg,#061321f5,#061321a6), url('/assets/wave-x/matchday-backdrop.webp') center / cover;
+}
+.x7-career .x2-title { font-size: clamp(24px,7.6vw,34px); line-height: 1.1; }
+.x7-goal { display: flex; align-items: center; gap: 7px; font-size: 14px; font-weight: 650; color: var(--x2-gold); }
+.x7-rivals { display: grid; grid-template-columns: repeat(3,minmax(0,1fr)); gap: 5px; margin: 5px 0; }
+.x7-rivals > div {
+  display: flex; flex-direction: column; align-items: center; gap: 4px;
+  background: #071828cc; padding: 7px 2px; border-radius: 10px; font-size: 12px; text-align: center;
+}
+.x7-rivals > div:last-child { box-shadow: inset 0 0 0 1px var(--x2-gold); color: var(--x2-gold); }
+.x7-rivals .x2-pair { width: clamp(57px,18vw,78px); }
+.x7-rivals .x2-crest span { display: none; }
+.x7-career .x2-cta { flex: none; max-width: 48%; }
+.x7-career [data-testid=wx-history] { gap: 4px; padding: 10px 12px; background: transparent; }
+.x7-career .x2-road { padding: 6px 4px 0; }
+.x7-career .x2-stop { align-items: start; }
+.x7-career .is-now .x2-eyebrow { color: var(--x2-optic); }
+.x7-career .is-won .x2-eyebrow { color: var(--x2-gold); }
+.x7-career .is-now > div { border-inline-start: var(--rim); padding-left: 10px; background: linear-gradient(90deg,#e4f54a19,transparent); }
+.x7-career .x2-medal.is-won { background: linear-gradient(#594221,#231e19); }
+.x7-career summary { min-height: 44px; scroll-margin-block: 74px; }
+.x7-career .x2-details-body .x2-split { flex-wrap: wrap; }
+
+.x7-pairing .x2-card { padding: 9px; }
+.x7-pairing [data-testid=wx-side-choice] { width: 52%; }
+.x7-pairing .x2-seg button[aria-checked=true] { color: var(--x2-optic); opacity: 1; box-shadow: inset 0 -3px var(--x2-optic); }
+.x7-duo {
+  display: grid; grid-template-columns: 43% 1fr; align-items: center; gap: 6px;
+  border-radius: 13px; overflow: hidden; border-top: 3px solid var(--x2-ally);
+  background: linear-gradient(100deg,#12797277,#071828ed 50%),url('/assets/wave-x/equipment-backdrop.webp') center / cover;
+}
+.x7-duo .x3-duo-stack { height: clamp(98px,29vw,150px); align-self: end; }
+.x7-duo .x7-axes { grid-column: 1/-1; display: flex; justify-content: space-between; gap: 6px; flex-wrap: wrap; padding: 8px; background: #091b2b; font-size: 12px; }
+.x7-duo .x2-h3 { margin-block: 5px; line-height: 1.15; }
+.x7-duo strong, .x7-duo .x2-eyebrow { color: var(--x2-ally); font-size: 13px; letter-spacing: .03em; }
+.x7-pairing .x2-partner { gap: 6px; padding: 6px; grid-template-columns: 48px 1fr minmax(68px,30%); }
+.x7-pairing .x2-partner img { width: 48px; height: 48px; }
+.x7-pairing .x2-partner strong { font-size: 14px; }
+.x7-pairing .x2-partner:has([aria-pressed=true]) { border-color: var(--x2-gold); }
