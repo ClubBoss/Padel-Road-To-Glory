@@ -9,6 +9,7 @@ import {
   deltaChapterCount,
   deltaFrontier,
   deltaRival,
+  deltaTourUnlocked,
   type DeltaArenaEvent,
   type DeltaState,
 } from '../w19/deltaEngine';
@@ -133,3 +134,22 @@ export const AXIS: Record<'en' | 'ru', Record<PrimaryAxisId, string>> = {
   en: { power: 'Power', agility: 'Agility', control: 'Control' },
   ru: { power: 'Сила', agility: 'Ловкость', control: 'Контроль' },
 };
+
+/** Sporting goal for the private Home ticket and Career header. */
+export function sportingGoal(state: DeltaState, ru: boolean, t: T) {
+  const club = FRONTIERS[state.cleared];
+  if (!club) {
+    const touring = deltaTourUnlocked(state);
+    return {
+      venue: touring ? t('Tours', 'Туры') : t('Arena cups', 'Кубки арены'),
+      goal: state.tour?.active ? t('Continue your tour', 'Продолжите тур')
+        : touring ? t('Choose a cup or tour', 'Выберите кубок или тур') : t('Choose an arena cup', 'Выберите кубок арены'),
+    };
+  }
+  const { ready, wins, needed } = titleProgress(state);
+  return {
+    venue: venueName(club.name, ru),
+    goal: ready ? t('Title set', 'Титульный сет') + ' · ' + club.champion.name
+      : t(`Club wins for title set · ${wins}/${needed}`, `Победы до титульного сета · ${wins}/${needed}`),
+  };
+}

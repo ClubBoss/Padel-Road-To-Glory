@@ -12,7 +12,7 @@ import { axisCost, DELTA_AXES, deltaTechniqueRank, effectiveAxes, PERK_NAMES, ty
 import { WaveXAthleteHero } from '../waveX/WaveXAthleteHero';
 import { resolveEquipmentSlotArt, resolvePartnerPortrait } from '../waveX/waveXAssets';
 import { WaveX3AthleteHero } from '../waveX3/WaveX3AthleteHero';
-import { resolveX3EquipmentSlotArt } from '../waveX3/waveX3Assets';
+import { ALEX_X3_BUST_THUMB, resolveX3EquipmentSlotArt } from '../waveX3/waveX3Assets';
 import { KitIcon } from './PlaytestKit';
 import { AXIS, type T } from './waveX2Model';
 
@@ -101,6 +101,7 @@ export function WaveX2Athlete({
   const [slot, setSlot] = useState<ArchiveSlot>(focusSlot ?? 'racket');
   const [axis, setAxis] = useState<PrimaryAxisId>(state.development?.home?.axis ?? 'power');
   const training = playtest && tab === 'training' && Boolean(state.development);
+  const pairing = playtest && tab === 'partner';
   const kit = playtest && tab === 'equipment';
   const archive = state.archive;
   const equipped = archive?.equipped ?? {};
@@ -159,7 +160,7 @@ export function WaveX2Athlete({
   const program = state.development?.home;
 
   return (
-    <div className={training || kit ? 'x2-enter x6' : 'x2-enter'} style={{ display: 'flex', flexDirection: 'column', gap: training || kit ? 7 : 12 }} data-testid="wx-equipment-view">
+    <div className={pairing ? 'x2-enter x6 x7-pairing' : training || kit ? 'x2-enter x6' : 'x2-enter'} style={{ display: 'flex', flexDirection: 'column', gap: training || kit ? 7 : 12 }} data-testid="wx-equipment-view">
       <div className="x2-seg" role="tablist" aria-label={t('Athlete', 'Атлет')}>
         {(['equipment', 'training', 'partner'] as const).map(k => (
           <button key={k} type="button" role="tab" aria-selected={tab === k} data-testid={`wx-subtab-${k}`} onClick={() => onTab(k)}>
@@ -426,7 +427,7 @@ export function WaveX2Athlete({
             <div className="x2-split">
               <div>
                 <span className="x2-eyebrow">{t('Doubles pair', 'Пара')}</span>
-                <h3 className="x2-h3">{t('Partner and side', 'Напарник и сторона')}</h3>
+                <h3 className="x2-h3">{playtest ? t('Your side', 'Ваша сторона') : t('Partner and side', 'Напарник и сторона')}</h3>
               </div>
               <div className="x2-seg" data-testid="wx-side-choice" role="radiogroup" aria-label={t('Court side', 'Сторона корта')}>
                 {(['left', 'right'] as const).map(side => (
@@ -446,37 +447,57 @@ export function WaveX2Athlete({
             </div>
             {!state.cleared && <p className="x2-small">{t('Partner changes open after your first club title.', 'Смена напарника откроется после первого клубного титула.')}</p>}
             <div className="x2-list">
-              {Object.values(PARTNERS_CATALOG).map(p => {
-                const selected = state.athlete.selectedPartnerId === p.id;
-                const trial = state.trialPartner === p.id;
-                const played = Boolean(state.athlete.story.pairHistory?.[p.id]?.played);
-                const chem = state.athlete.partnerChemistry[p.id] ?? p.baseChemistry;
-                const locked = disabled || !state.cleared || Boolean(state.draft);
-                return (
-                  <div key={p.id} className={`x2-partner ${selected ? 'is-on' : ''}`} data-testid={`wx-partner-${p.id}`}>
-                    <img src={resolvePartnerPortrait(p.id)} alt={p.name} />
-                    <div>
-                      <strong>{p.name}</strong>
-                      <p className="x2-small x2-num">
-                        {t('Chemistry', 'Сыгранность')} {chem} · {AXIS_SHORT[lang].power} {p.axes.power} · {AXIS_SHORT[lang].agility} {p.axes.agility} · {AXIS_SHORT[lang].control} {p.axes.control}
-                      </p>
+              {Object.values(PARTNERS_CATALOG)
+                .sort((a, b) => playtest ? Number(b.id === state.athlete.selectedPartnerId) - Number(a.id === state.athlete.selectedPartnerId) : 0)
+                .map(p => {
+                  const selected = state.athlete.selectedPartnerId === p.id;
+                  const trial = state.trialPartner === p.id;
+                  const played = Boolean(state.athlete.story.pairHistory?.[p.id]?.played);
+                  const chem = state.athlete.partnerChemistry[p.id] ?? p.baseChemistry;
+                  const locked = disabled || !state.cleared || Boolean(state.draft);
+                  if (playtest && selected) return (
+                    <div key={p.id} className="x7-duo" data-testid={`wx-partner-${p.id}`}>
+                      <div className="x3-duo-stack" aria-hidden="true">
+                        <img className="x3-duo-back" src={resolvePartnerPortrait(p.id)} alt="" />
+                        <img className="x3-duo-front" src={ALEX_X3_BUST_THUMB} alt="" />
+                      </div>
+                      <div>
+                        <span className="x2-eyebrow"><UserCheck size={14} aria-hidden="true" /> {t('Current pair', 'В паре')}</span>
+                        <h3 className="x2-h3">{state.athlete.athleteName} &amp; {p.name}</h3>
+                        <strong>{t('Chemistry', 'Сыгранность')} {chem}</strong>
+                      </div>
+                      <div className="x7-axes">
+                        <b>{p.name.split(' ')[0]}</b>
+                        {DELTA_AXES.map(a => <span key={a}>{AXIS[lang][a]} <b>{p.axes[a]}</b></span>)}
+                      </div>
                     </div>
-                    {selected ? (
-                      <span className="x2-chip is-ally"><UserCheck size={12} aria-hidden="true" />{t('Pair', 'В паре')}</span>
-                    ) : playtest && state.cleared > 0 && !careerPartnerEligible(state, p.id) ? (
-                      <span className="x2-small">{t('After stage 2', 'После этапа 2')}</span>
-                    ) : played ? (
-                      <button type="button" className="x2-btn is-small" data-testid={`wx-switch-${p.id}`} disabled={locked} onClick={() => onSwitchPartner(p.id)}>
-                        {t('Pair up', 'Выбрать')}
-                      </button>
-                    ) : (
-                      <button type="button" className={`x2-btn is-small ${trial ? 'is-gold' : 'is-quiet'}`} data-testid={`wx-trial-${p.id}`} disabled={locked} onClick={() => onInviteTrial(p.id)}>
-                        {trial ? t('Cancel trial', 'Отменить') : t('Trial set', 'Пробный сет')}
-                      </button>
-                    )}
-                  </div>
-                );
-              })}
+                  );
+                  return (
+                    <div key={p.id} className={`x2-partner ${selected ? 'is-on' : ''}`} data-testid={`wx-partner-${p.id}`}>
+                      <img src={resolvePartnerPortrait(p.id)} alt={p.name} />
+                      <div>
+                        <strong>{p.name}</strong>
+                        {playtest && !state.cleared && <span className="x2-small"> · {t('Locked', 'Закрыто')}</span>}
+                        <p className="x2-small x2-num">
+                          {t('Chemistry', 'Сыгранность')} {chem} · {AXIS_SHORT[lang].power} {p.axes.power} · {AXIS_SHORT[lang].agility} {p.axes.agility} · {AXIS_SHORT[lang].control} {p.axes.control}
+                        </p>
+                      </div>
+                      {selected ? (
+                        <span className="x2-chip is-ally"><UserCheck size={12} aria-hidden="true" />{t('Pair', 'В паре')}</span>
+                      ) : playtest && state.cleared > 0 && !careerPartnerEligible(state, p.id) ? (
+                        <span className="x2-small">{t('After stage 2', 'После этапа 2')}</span>
+                      ) : played ? (
+                        <button type="button" className="x2-btn is-small" data-testid={`wx-switch-${p.id}`} disabled={locked} onClick={() => onSwitchPartner(p.id)}>
+                          {t('Pair up', 'Выбрать')}
+                        </button>
+                      ) : (
+                        <button type="button" className={`x2-btn is-small ${trial ? 'is-gold' : 'is-quiet'}`} aria-pressed={playtest ? trial : undefined} data-testid={`wx-trial-${p.id}`} disabled={locked} onClick={() => onInviteTrial(p.id)}>
+                          {trial ? t('Cancel trial', 'Отменить') : t('Trial set', 'Пробный сет')}
+                        </button>
+                      )}
+                    </div>
+                  );
+                })}
             </div>
           </section>
 
