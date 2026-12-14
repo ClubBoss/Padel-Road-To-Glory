@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { MatchRenderFrame } from '../integratedMatch/PadelMatchRenderer';
-import { courtFeel, courtFeelEnabled, courtTone } from './courtFeel';
+import { courtFeel, courtFeelEnabled, courtTone, observedCourtMark, wave1CourtReadabilityEnabled } from './courtFeel';
 import { PracticePoint, type PracticeEvent } from './simulation';
 
 const frame = {
@@ -39,6 +39,34 @@ describe('private court feedback', () => {
     expect(reduced.impactBurst).toBeUndefined();
     expect(reduced.ball.trail).toHaveLength(4);
     expect(frame.ball.trail).toHaveLength(11);
+  });
+  it('enables Wave 1 art only under the full eligible private flag chain', () => {
+    const chain = new URLSearchParams('finish=1&beta=1&living=1&integrity=1&legacies=1&convergence=1&closure=1&experience=1&quickwins=1&premium2=1&complete=1&grand=1&floors=1&wave1=1');
+    expect(wave1CourtReadabilityEnabled(true, chain)).toBe(true);
+    expect(wave1CourtReadabilityEnabled(false, chain)).toBe(false);
+    for (const flag of chain.keys()) {
+      const missing = new URLSearchParams(chain);
+      missing.delete(flag);
+      expect(wave1CourtReadabilityEnabled(true, missing)).toBe(false);
+    }
+  });
+  it('keeps only an actual contact, floor or glass mark with or without motion, never a preview', () => {
+    const floor: PracticeEvent = { kind:'surface', tick:7, x:2, y:.033, z:-4, surface:'floor', team:'far' };
+    const whiff: PracticeEvent = { kind:'whiff', tick:8, actor:'alex', reason:'unreachable' };
+    expect(observedCourtMark({tick:4,events:[hard]})).toEqual({kind:'contact', x:3, y:2.2, z:4, age:1});
+    expect(observedCourtMark({tick:7,events:[hard,glass,floor]})).toEqual({kind:'bounce',x:2,y:0,z:-4,age:0});
+    expect(observedCourtMark({tick:6,events:[hard,glass]})).toMatchObject({kind:'glass',age:1,sidePlane:false});
+    expect(observedCourtMark({tick:8,events:[hard,floor,whiff]})).toBeUndefined();
+    expect(observedCourtMark({tick:17,events:[hard]})).toBeUndefined();
+    expect(observedCourtMark({tick:2,events:[hard]})).toBeUndefined();
+    const point = {tick:7,events:[hard,floor]};
+    for (const reduced of [true, false]) {
+      const latest = courtFeel(frame, point, 'path', reduced, true);
+      expect(latest.observedCourtMark).toMatchObject({kind:'bounce'});
+      expect(latest.impactBurst).toBeUndefined();
+      expect(latest.ball).toBe(frame.ball);
+      expect(latest.aimPreview).toBe(frame.aimPreview);
+    }
   });
   it('does not play a point jingle for first faults in actual seeded play', () => {
     const faults = new Set<number>();

@@ -8,6 +8,13 @@ export function courtFeelEnabled(playtest: boolean | undefined, query: URLSearch
   return Boolean(playtest && query.get('finish') === '1' && query.get('beta') === '1');
 }
 
+/** Historical controls stay on their original presentation even under unrelated query parameters. */
+export function wave1CourtReadabilityEnabled(playtest: boolean | undefined, query: URLSearchParams) {
+  const flags = ['finish', 'beta', 'living', 'integrity', 'legacies', 'convergence', 'closure',
+    'experience', 'quickwins', 'premium2', 'complete', 'grand', 'floors', 'wave1'];
+  return Boolean(playtest && flags.every(flag => query.get(flag) === '1'));
+}
+
 export function courtTone(event: PracticeEvent, attempt?: number) {
   // PracticePoint ends on either fault; LiveSet awards only on the second.
   if (event.kind === 'point' && event.reason === 'service_fault' && attempt === 1) return;
@@ -18,7 +25,7 @@ export function courtTone(event: PracticeEvent, attempt?: number) {
 /** A quiet serve, brief routine contacts and a selective accent. Only observed
  * outgoing flights get colour; never tint a forecast or infer a point winner. */
 export function courtFeel(frame: MatchRenderFrame, point: Pick<PracticePoint, 'tick' | 'events'>,
-  guide: BallGuide, reduced: boolean): MatchRenderFrame {
+  guide: BallGuide, reduced: boolean, wave1Readability = false): MatchRenderFrame {
   let stroke: Extract<PracticeEvent, { kind: 'stroke' }> | undefined;
   for (let i = point.events.length - 1; i >= 0; i--) {
     const event = point.events[i]!;
@@ -33,16 +40,20 @@ export function courtFeel(frame: MatchRenderFrame, point: Pick<PracticePoint, 't
   const burst = frame.impactBurst;
   const path = guide === 'path';
   const samples = reduced ? 4 : accent ? 11 : 7;
+  // Event receipt, not forecast. One observed mark only; a newer floor/wall,
+  // net fault or terminal event supersedes the previous visible contact cue.
+  const observed = wave1Readability ? observedCourtMark(point) : undefined;
   return {
     ...frame,
     clearBall: true,
-    impactBurst: !reduced && returning && burst && (accent || burst.progress < 0.6) ? {
+    ...(wave1Readability ? { wave1Readability, observedCourtMark: observed } : {}),
+    impactBurst: !wave1Readability && !reduced && returning && burst && (accent || burst.progress < 0.6) ? {
       ...burst,
       color: accent ?? '#fff6d6',
       strength: accent ? 0.9 : 0.4,
       progress: accent ? burst.progress : burst.progress / 0.6,
     } : undefined,
-    glass: reduced ? undefined : frame.glass,
+    glass: reduced || wave1Readability ? undefined : frame.glass,
     ball: path ? frame.ball : {
       ...frame.ball,
       trailColor: (!reduced && accent) || '#fff3a6',
@@ -50,4 +61,20 @@ export function courtFeel(frame: MatchRenderFrame, point: Pick<PracticePoint, 't
       trail: frame.ball.trail.slice(0, samples),
     },
   };
+}
+
+
+export function observedCourtMark(point: Pick<PracticePoint, 'tick' | 'events'>): MatchRenderFrame['observedCourtMark'] {
+  for (let i = point.events.length - 1; i >= 0; i--) {
+    const e = point.events[i]!;
+    const age = point.tick - e.tick;
+    if (age < 0 || age >= 14 || e.kind === 'point' || e.kind === 'whiff') return;
+    if (e.kind === 'stroke') return { kind: 'contact', x: e.x, y: e.y, z: e.z, age };
+    if (e.kind === 'surface') {
+      if (e.surface === 'floor') return { kind: 'bounce', x: e.x, y: 0, z: e.z, age };
+      if (e.surface === 'glass') return { kind: 'glass', x: e.x, y: e.y, z: e.z, age,
+        sidePlane: e.wall === 'side_left' || e.wall === 'side_right' };
+      return;
+    }
+  }
 }

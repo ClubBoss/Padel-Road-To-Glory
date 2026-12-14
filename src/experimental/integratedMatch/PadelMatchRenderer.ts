@@ -28,12 +28,19 @@ export type MatchRenderFrame = Omit<IntegratedMatchFrame, 'source' | 'diagnostic
   /** Private playtest: improve far-side ball contrast without moving its center. */
   readonly clearBall?: boolean;
   readonly readingDepth?: boolean;
+  readonly wave1Readability?: boolean;
+  /** A recent authoritative visible event. Never sourced from an aim/landing forecast. */
+  readonly observedCourtMark?: {
+    readonly kind: 'contact' | 'bounce' | 'glass';
+    readonly x: number; readonly y: number; readonly z: number;
+    readonly age: number; readonly sidePlane?: boolean;
+  };
   readonly source: IntegratedMatchFrame['source'] | 'live-practice';
 };
 
 /** Keep occlusion, racket-face ghost and paint in sync (CSS px only). */
 function ballRadiusPx(frame: MatchRenderFrame, stage: StageRect, position: ProjectedPoint) {
-  return Math.max(frame.readingDepth ? 4.15 : frame.clearBall ? 3.6 : 2.6, Math.min(5, stage.width * 0.0102 * position.scale));
+  return Math.max(frame.wave1Readability ? 4.6 : frame.readingDepth ? 4.15 : frame.clearBall ? 3.6 : 2.6, Math.min(5, stage.width * 0.0102 * position.scale));
 }
 
 export interface RendererOptions {
@@ -253,6 +260,8 @@ export class PadelMatchRenderer {
 
     // LAYER 7: Subtle Foreground Near Rear-Glass Glaze
     this.renderForegroundNearGlassGlaze(ctx, stage, framing, frame.visualMode === 'premium-v1');
+    const observed = frame.observedCourtMark;
+    if (observed && observed.kind !== 'bounce') this.renderObservedCourtMark(ctx, observed, stage, framing, options.reducedMotion);
 
     // LAYER 8: Crisp Turf Nameplates + Optional Dev-Only Contact Overlay
     for (const actor of frame.actors) {
@@ -360,6 +369,7 @@ export class PadelMatchRenderer {
     if (frame.floorBounces && !options.reducedMotion) {
       const enhanced = Boolean(frame.visualMode);
       for (const b of frame.floorBounces) {
+        if (frame.wave1Readability && b.kind === 'bounce') continue;
         const p = projectCourtToStage(b.x, 0, b.z, stage, framing);
         ctx.save();
         ctx.strokeStyle = b.color;
@@ -420,6 +430,9 @@ export class PadelMatchRenderer {
       }
     }
 
+    const observed = frame.observedCourtMark;
+    if (observed?.kind === 'bounce') this.renderObservedCourtMark(ctx, observed, stage, framing, options.reducedMotion);
+
     // Ground shadows for all 4 athletes + subtle single-athlete turf ring ONLY under Alex
     for (const actor of frame.actors) {
       const ground =
@@ -471,6 +484,15 @@ export class PadelMatchRenderer {
         ctx.lineWidth = isActive || isManual ? (frame.visualMode ? 1.85 : 1.8) : premium ? 1.55 : 1.3;
         ctx.beginPath();
         ctx.ellipse(ground.x, ground.y + 1.2, rx * 1.24, ry * 1.28, 0, 0, Math.PI * 2);
+        ctx.stroke();
+      } else if (frame.wave1Readability) {
+        // Shape plus color: an open team rim does not rely on kit or hue alone.
+        const near = actor.team === 'near';
+        ctx.strokeStyle = near ? 'rgba(146, 223, 220, .65)' : 'rgba(237, 172, 142, .62)';
+        ctx.lineCap = 'round';
+        ctx.lineWidth = 1.2;
+        ctx.beginPath();
+        ctx.ellipse(ground.x, ground.y + 1, rx * 1.11, ry * 1.14, 0, near ? 0.22 : Math.PI + 0.22, near ? Math.PI - 0.22 : 2 * Math.PI - 0.22);
         ctx.stroke();
       } else if (premium) {
         // Subtle team-side ground rim arc to distinguish partner vs opponents at mobile scale without competing with Alex.
@@ -1000,7 +1022,7 @@ export class PadelMatchRenderer {
         key: l.depth,
         order: 0,
         draw: () => {
-          this.drawAthleteLayout(ctx, l, options, between === l ? drawBall : undefined);
+          this.drawAthleteLayout(ctx, l, options, between === l ? drawBall : undefined, Boolean(frame.wave1Readability));
           if (ghostOver === l) this.renderBallThroughFace(ctx, frame, ballScreen, stage, l);
         },
       });
@@ -1081,6 +1103,7 @@ export class PadelMatchRenderer {
     options: RendererOptions,
     /** Drawn between the body and the racket (a ball between the two). */
     between?: () => void,
+    wave1Readability = false,
   ): void {
     const { actor, foot, sprite } = l;
     const drawRacket = () => {
@@ -1090,7 +1113,7 @@ export class PadelMatchRenderer {
 
       // Subtle restrained speed arc right at impact peak (off in reduced motion)
       if (
-        !options.reducedMotion &&
+        !wave1Readability && !options.reducedMotion &&
         l.isStroke &&
         actor.actionProgress > 0.34 &&
         actor.actionProgress < 0.58
@@ -1387,6 +1410,40 @@ export class PadelMatchRenderer {
     ctx.restore();
   }
 
+  private renderObservedCourtMark(
+    ctx: CanvasRenderingContext2D,
+    mark: NonNullable<MatchRenderFrame['observedCourtMark']>,
+    stage: StageRect,
+    framing: CourtFramingMode,
+    reducedMotion: boolean,
+  ): void {
+    const p = projectCourtToStage(mark.x, mark.y, mark.z, stage, framing);
+    const r = Math.min(10, Math.max(6.8, p.scale * 8));
+    ctx.save();
+    ctx.translate(p.x, p.y);
+    if (mark.kind === 'glass' && mark.sidePlane) ctx.rotate(Math.PI / 2);
+    if (mark.kind === 'contact') ctx.rotate(-Math.PI / 4);
+    ctx.globalAlpha = reducedMotion ? 0.82 : Math.min(0.94, 1.14 - mark.age * 0.041);
+    ctx.lineJoin = 'round';
+    ctx.lineCap = 'round';
+    ctx.beginPath();
+    // Two open corners, not a second moving ball or predicted landing circle.
+    // Floor lies in turf perspective; glass is cool and aligned to its plane.
+    const dy = mark.kind === 'bounce' ? 2.5 : 4.2;
+    for (const dir of [-1, 1]) {
+      ctx.moveTo(dir * r, -dy);
+      ctx.lineTo(dir * (r - 3), 0);
+      ctx.lineTo(dir * r, dy);
+    }
+    ctx.strokeStyle = '#132332';
+    ctx.lineWidth = 3.2;
+    ctx.stroke();
+    ctx.strokeStyle = mark.kind === 'glass' ? '#b9effc' : '#fff1b6';
+    ctx.lineWidth = 1.35;
+    ctx.stroke();
+    ctx.restore();
+  }
+
   private renderImpactBurst(
     ctx: CanvasRenderingContext2D,
     frame: MatchRenderFrame,
@@ -1571,7 +1628,7 @@ export class PadelMatchRenderer {
 
     ctx.fillStyle = '#151c27';
     ctx.beginPath();
-    ctx.arc(0, 0, radius + (frame.clearBall ? 1.3 : 0.95), 0, Math.PI * 2);
+    ctx.arc(0, 0, radius + (frame.wave1Readability ? 1.65 : frame.clearBall ? 1.3 : 0.95), 0, Math.PI * 2);
     ctx.fill();
 
     ctx.fillStyle = '#e6f43c';
