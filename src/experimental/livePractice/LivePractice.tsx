@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
-import { ArrowDown, ArrowLeft, ArrowUp, Move, Pause, Play, RotateCcw, Settings, X } from 'lucide-react';
+import { ArrowDown, ArrowLeft, ArrowUp, Move, Pause, Play, RotateCcw, Settings, Volume2, VolumeX, X } from 'lucide-react';
 import { PadelMatchRenderer } from '../integratedMatch/PadelMatchRenderer';
 import type { StageRect } from '../integratedMatch/courtProjection';
 import { computeCourtStageRect } from '../integratedMatch/courtProjection';
@@ -245,7 +245,6 @@ export function LivePractice({ disposable }: { disposable?: DisposableLiveSet } 
     if (!compareAudio) soundFx.setMuted(!feedback);
     if (experience) {
       audioSession.current?.configure('court', feedback ? 0.72 : 0);
-      if (feedback && navigator.userActivation?.isActive) audioSession.current?.activate();
     }
   }, [compareAudio, feedback, experience]);
   useEffect(() => {
@@ -841,6 +840,20 @@ export function LivePractice({ disposable }: { disposable?: DisposableLiveSet } 
           <h1>{courtTitle}</h1>
           <button type="button" aria-label={t.close} onClick={() => setMenuOpen(false)}><X size={18} aria-hidden="true" /></button>
         </div>
+        {experience && !compareAudio && <fieldset className="live-practice-sound"><legend>{translated('Court sound', 'Звук корта')}</legend>
+          <button type="button" role="switch" aria-label={translated('Court sound', 'Звук корта')} aria-checked={feedback} onClick={() => {
+            const enabled = !feedback;
+            // Resume within the trusted gesture; effects may run too late on phones.
+            audioSession.current?.configure('court', enabled ? 0.72 : 0);
+            if (enabled) audioSession.current?.activate();
+            setFeedback(enabled);
+            disposable?.onExplicitFeedback?.(enabled);
+          }}>
+            {feedback ? <Volume2 size={17} aria-hidden="true" /> : <VolumeX size={17} aria-hidden="true" />}
+            {feedback ? translated('On', 'Вкл') : translated('Off', 'Выкл')}
+          </button>
+        </fieldset>}
+
         {!careerEntry && <><div className="live-practice-scenarios" role="group" aria-label={t.choose}>
           {SCENARIOS.map(id => (
             <button key={id} type="button" data-scenario={id} aria-pressed={id === hud.scenario}
@@ -889,7 +902,7 @@ export function LivePractice({ disposable }: { disposable?: DisposableLiveSet } 
           {typeof navigator.vibrate === 'function' && <fieldset><legend>{translated('Racket haptics', 'Вибрация при ударе')}</legend>
             <button type="button" aria-pressed={haptics} onClick={() => setHaptics(value => !value)}>{haptics ? translated('On', 'Вкл') : translated('Off', 'Выкл')}</button>
           </fieldset>}
-        </> : <fieldset><legend>{t.feedback}</legend>
+        </> : !experience && <fieldset><legend>{t.feedback}</legend>
           <button type="button" aria-pressed={feedback} onClick={() => {
             setFeedback(!feedback);
             disposable?.onExplicitFeedback?.(!feedback);

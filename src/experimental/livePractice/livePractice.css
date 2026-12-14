@@ -334,3 +334,16 @@
   .live-practice[data-premium2] .court-zone-guide strong { padding-inline: 3px; }
   .live-practice[data-premium2] .court-zone-guide svg { flex: none; }
 }
+
+.live-practice .live-practice-sound { grid-template-columns: minmax(0, 1fr); }
+.live-practice .live-practice-sound button {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+}
+.live-practice .live-practice-sound button[aria-checked="true"] {
+  color: var(--practice-accent);
+  background: #1c343a;
+  border-color: #508b83;
+}
