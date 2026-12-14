@@ -106,7 +106,10 @@ export function HomeDrill({rpg, earthSeconds, completeRpg, state, ru, t, open, d
             {t('Stop this drill','Остановить занятие')}
           </button>
         </div>}
-        <p className="hd-hint">{t('Training pauses in a match.','Таймер ставится на паузу на время матча.')}{!dev.coach && <> {t('Stopping keeps earned effort.', 'При остановке накопленные усилия сохраняются.')}</>}</p>
+        <p className="hd-hint" data-testid="hd-away-active">{completeRpg
+          ? program.paused ? t('Paused · resume to keep training.', 'Пауза · возобновите занятие для продолжения.')
+            : t('This session can finish while you’re away. Matches pause training.', 'Занятие может завершиться без вас. Матчи ставят тренировку на паузу.')
+          : t('Training pauses in a match.','Таймер ставится на паузу на время матча.')}{!dev.coach && <> {t('Stopping keeps earned effort.', 'При остановке накопленные усилия сохраняются.')}</>}</p>
       </> : <>
         {receipt && <p className="hd-receipt" role="status">{t('Done','Готово')} · {receipt.gain
           ? `${names[receipt.axis]} +${receipt.gain}`
@@ -128,6 +131,9 @@ export function HomeDrill({rpg, earthSeconds, completeRpg, state, ru, t, open, d
         </button>
         {earthRunning ? <p className="hd-hint" role="status">{t('Endurance training is active.','Идёт тренировка выносливости.')}</p> : <p className="hd-hint">{t('Free · shared across skills', 'Бесплатно · общие занятия')}
           {dev.appointments < COACH_CAP && t(` · next in ${refill} min`,` · ещё через ${refill} мин`)}</p>}
+        {completeRpg && !earthRunning && <p className="hd-hint" data-testid="hd-away-start">
+          {t('Started sessions can finish while you’re away. No sets start by themselves.', 'Начатые занятия могут завершиться без вас. Сеты сами не начинаются.')}
+        </p>}
         <div className="hd-details">
           <button type="button" disabled={blocked || gear || state.athlete.economy.cashCents < HOME_EQUIPMENT_COST} data-testid="hd-gear" onClick={() => onGear(a)}>
             {gear ? t('Gear owned','Инвентарь куплен') : t('Home gear','Тренажёр') + ' ' + formatCashCents(HOME_EQUIPMENT_COST) + ' · ' + (long ? '60 → 90' : '12 → 18')}

@@ -6,6 +6,7 @@ import { formatCashCents } from '../../core/economy/ledger';
 import { FRONTIERS } from '../w181/idleBattlerEngine';
 import {
   DELTA_ARENA_EVENTS,
+  DELTA_CAP_MS,
   DELTA_CHAPTERS,
   deltaChapterCount,
   deltaTourUnlocked,
@@ -192,6 +193,11 @@ export function WaveX2Career({
           <ChevronDown size={16} aria-hidden="true" />
         </summary>
         <div className="x2-details-body">
+          {playtest && legacies && <p className="x2-small" data-testid="wx-sponsor-away">
+            {!rate ? t('Win your first set to start earning sponsor Cash.', 'Выиграйте первый сет, чтобы получать деньги от спонсора.')
+              : t(`Sponsor Cash builds up while away, up to ${DELTA_CAP_MS / 3600000} h in the bank.`,
+                `Деньги от спонсора копятся без вас, но не больше чем за ${DELTA_CAP_MS / 3600000} ч.`)}
+          </p>}
           <div className="x2-meter is-gold"><span style={{ width: `${cap ? Math.min(100, (state.bankCents / cap) * 100) : 0}%` }} /></div>
           <div className="x2-split">
             <span className="x2-muted x2-num">{formatCashCents(state.bankCents)} / {formatCashCents(cap)}</span>
