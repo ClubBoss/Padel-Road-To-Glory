@@ -62,7 +62,7 @@ self.addEventListener('fetch',event=>{
       const stored=await load(id,'/index.html');
       if(stored)return stored;
       if(id!==rev)return unavailable(url.searchParams.get('lang')==='ru');
-      try {return await fetch(event.request);}catch {return unavailable(url.searchParams.get('lang')==='ru');}
+      try {return await fetch(event.request,{cache:'no-store'});}catch {return unavailable(url.searchParams.get('lang')==='ru');}
     })());
     return;
   }
