@@ -76,3 +76,18 @@ dialog.living-home-sheet {
 .story-opening-actions { display:flex;gap:6px; }
 .story-opening-actions button { min-height:44px;flex:1;background:var(--padel-inset);border-radius:9px;padding:4px 8px; }
 .story-opening-actions button svg { display:inline;vertical-align:middle; }
+
+/* Keep the modal inside its actual fixed containing block, including enlarged
+   layouts. Reset its scroll position when replacing the journal with a beat. */
+dialog.living-home-sheet {
+  inset: max(8px, env(safe-area-inset-top)) 0 max(8px, env(safe-area-inset-bottom));
+  margin: auto auto 0;
+  max-block-size: calc(100% - max(8px, env(safe-area-inset-top)) - max(8px, env(safe-area-inset-bottom)));
+  overflow-y: auto;
+}
+.living-home-sheet :is(button,summary):focus-visible {
+  outline: 2px solid var(--padel-sand);
+  outline-offset: -3px;
+}
+.story-opening-actions { flex-wrap: wrap; }
+.story-opening-actions button { min-inline-size: min(100%, 76px); }

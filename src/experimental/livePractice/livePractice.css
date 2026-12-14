@@ -347,3 +347,18 @@
   background: #1c343a;
   border-color: #508b83;
 }
+
+/* The available layout width, unlike a viewport media query, reflects CSS zoom. */
+.live-practice[data-premium2] { container: court / inline-size; }
+.live-practice-menu-foot { flex-wrap: wrap; }
+.live-practice-menu-head button { flex: 0 0 44px; }
+@container court (max-width: 240px) {
+  .live-practice[data-premium2] .live-practice-top {
+    display: grid;
+    grid-template-columns: 44px minmax(0, 1fr);
+    justify-items: start;
+  }
+  .live-practice[data-premium2] .live-practice-score { justify-self: stretch; }
+  .live-practice[data-premium2] .live-practice-tools { grid-column: 1 / -1; }
+  .live-practice[data-premium2] .playtest-status { top: 102px; }
+}

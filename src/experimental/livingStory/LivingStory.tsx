@@ -93,6 +93,7 @@ export function HomeStorySheet({ onDismiss, premiumStory, ...props }: StoryProps
     node.showModal();
     return () => node.close();
   }, []);
+  useLayoutEffect(() => { if (sheet.current) sheet.current.scrollTop = 0; }, [opening]);
   return (
     <dialog ref={sheet} className="living-home-sheet" aria-label={props.ru ? 'Дневник карьеры' : 'Career journal'}
       onCancel={event => { event.preventDefault(); onDismiss(); }}

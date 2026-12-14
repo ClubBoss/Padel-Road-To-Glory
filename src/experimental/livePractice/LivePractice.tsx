@@ -255,6 +255,15 @@ export function LivePractice({ disposable }: { disposable?: DisposableLiveSet } 
   const isProof = new URLSearchParams(location.search).get('proof') === '1';
   const rendererLocale = useRef(locale);
   const [menuOpen, setMenuOpen] = useState(false);
+  const menuTrigger = useRef<HTMLButtonElement>(null);
+  const menuClose = useRef<HTMLButtonElement>(null);
+  const dismissMenu = () => {
+    setMenuOpen(false);
+    menuTrigger.current?.focus({ preventScroll: true });
+  };
+  useEffect(() => {
+    if (menuOpen) menuClose.current?.focus({ preventScroll: true });
+  }, [menuOpen]);
   const [pace, setPace] = useState(getPace);
   const [styles, setStyles] = useState<Styles>(() => ({ near: getStyle('near'), far: getStyle('far') }));
   const [alexBuild, setAlexBuild] = useState<keyof typeof BUILD_PRESETS>(() => { const b = params().get('build'); return b && b in BUILD_PRESETS ? b as keyof typeof BUILD_PRESETS : 'balanced'; });
@@ -746,7 +755,7 @@ export function LivePractice({ disposable }: { disposable?: DisposableLiveSet } 
               onClick={() => controls.current?.togglePause()}>
               {hud.phase === 'paused' ? <Play size={17} aria-hidden="true" /> : <Pause size={17} aria-hidden="true" />}
             </button>
-            <button type="button" aria-label={t.menu} aria-expanded={menuOpen} onClick={() => { if (!menuOpen && live) controls.current?.togglePause(); setMenuOpen(o => !o); }}>
+            <button type="button" ref={menuTrigger} aria-label={t.menu} aria-expanded={menuOpen} onClick={() => { if (!menuOpen && live) controls.current?.togglePause(); setMenuOpen(o => !o); }}>
               <Settings size={17} aria-hidden="true" />
             </button>
           </div>
@@ -835,10 +844,12 @@ export function LivePractice({ disposable }: { disposable?: DisposableLiveSet } 
           </>}
         </section>
       )}
-      {menuOpen && <aside className="live-practice-menu" aria-label={t.menu}>
+      {menuOpen && <aside className="live-practice-menu" aria-label={t.menu} onKeyDown={event => {
+        if (event.key === 'Escape') { event.preventDefault(); dismissMenu(); }
+      }}>
         <div className="live-practice-menu-head">
           <h1>{courtTitle}</h1>
-          <button type="button" aria-label={t.close} onClick={() => setMenuOpen(false)}><X size={18} aria-hidden="true" /></button>
+          <button type="button" ref={menuClose} aria-label={t.close} onClick={dismissMenu}><X size={18} aria-hidden="true" /></button>
         </div>
         {experience && !compareAudio && <fieldset className="live-practice-sound"><legend>{translated('Court sound', 'Звук корта')}</legend>
           <button type="button" role="switch" aria-label={translated('Court sound', 'Звук корта')} aria-checked={feedback} onClick={() => {
@@ -930,7 +941,7 @@ export function LivePractice({ disposable }: { disposable?: DisposableLiveSet } 
             <button type="button" lang="en" aria-label="English" aria-pressed={locale === 'en'} onClick={() => setLocale('en')}>EN</button>
             <button type="button" lang="ru" aria-label="Русский" aria-pressed={locale === 'ru'} onClick={() => setLocale('ru')}>RU</button>
           </div>
-          <button type="button" onClick={() => { setMenuOpen(false); if (hud.phase === 'paused') controls.current?.togglePause(); }}><Play size={15} aria-hidden="true" />{t.resume}</button>
+          <button type="button" onClick={() => { dismissMenu(); if (hud.phase === 'paused') controls.current?.togglePause(); }}><Play size={15} aria-hidden="true" />{t.resume}</button>
         </div>
       </aside>}
       {isProof && <output hidden ref={proof} data-testid="live-practice-proof" />}
