@@ -66,3 +66,13 @@ dialog.living-home-sheet {
 }
 .living-home-sheet::backdrop { background: rgb(9 16 28 / 58%); }
 .living-home-sheet .living-story-body button { min-height: 44px; }
+
+.story-opening-entry { display:flex;align-items:center;justify-content:center;gap:8px;width:100%;min-height:44px;color:var(--padel-sand); }
+.story-opening { display:grid;gap:8px;padding:8px;color:var(--padel-paper); }
+.story-opening-frame { border-radius:10px;overflow:hidden; }
+.story-opening-frame svg { width:100%;display:block; }
+.story-opening-line { display:grid;gap:3px;padding-inline:8px; }
+.story-opening-line small { color:var(--padel-sand); }
+.story-opening-actions { display:flex;gap:6px; }
+.story-opening-actions button { min-height:44px;flex:1;background:var(--padel-inset);border-radius:9px;padding:4px 8px; }
+.story-opening-actions button svg { display:inline;vertical-align:middle; }

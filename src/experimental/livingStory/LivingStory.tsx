@@ -3,6 +3,7 @@ import { BookOpen, ChevronRight } from 'lucide-react';
 import type { DeltaState } from '../w19/deltaEngine';
 import { sportingGoal } from '../waveX2/waveX2Model';
 import { isStoryResult, livingStory, type LivingStoryResult } from './storyModel';
+import { StoryOpening } from './StoryOpening';
 import './livingStory.css';
 
 type StoryProps = { state: DeltaState; ru: boolean; seen?: number };
@@ -79,9 +80,10 @@ export function LivingStoryJournal({ state, ru, seen = 0, onSeen, expanded, onTo
 }
 
 /** Home keeps its own place. Reuse the earned chapters and session acknowledgement. */
-export function HomeStorySheet({ onDismiss, ...props }: StoryProps & {
+export function HomeStorySheet({ onDismiss, premiumStory, ...props }: StoryProps & {
   onSeen: (count: number) => void;
   onDismiss: () => void;
+  premiumStory?: boolean;
 }) {
   const sheet = useRef<HTMLDialogElement>(null);
   useLayoutEffect(() => {
@@ -93,6 +95,7 @@ export function HomeStorySheet({ onDismiss, ...props }: StoryProps & {
     <dialog ref={sheet} className="living-home-sheet" aria-label={props.ru ? 'Дневник карьеры' : 'Career journal'}
       onCancel={event => { event.preventDefault(); onDismiss(); }}
       onClick={event => { if (event.target === event.currentTarget) onDismiss(); }}>
+      {premiumStory && <StoryOpening ru={props.ru} />}
       <LivingStoryJournal {...props} expanded onToggle={open => { if (!open) onDismiss(); }} />
     </dialog>
   );
