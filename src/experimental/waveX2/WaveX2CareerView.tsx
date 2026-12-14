@@ -51,7 +51,7 @@ import { LivingResult } from './LivingResult';
 import './betaJourney.css';
 import './livingNavigation.css';
 import { HomeDrill, useDrillReceipt } from './HomeDrill';
-import { readLivingMute, writeLivingMute } from './livingSession';
+import { readLivingMute, readLivingStorySeen, writeLivingMute, writeLivingStorySeen } from './livingSession';
 
 type ModelId = Parameters<typeof archiveModel>[0];
 type Tab = 'home' | 'athlete' | 'matchday' | 'career';
@@ -191,7 +191,11 @@ export function WaveX2CareerView({
   const equipFirst = Boolean(equipCandidate && (!playtest || worthEquipping(compareToEquipped(state.archive?.equipped ?? {}, equipCandidate).verdict)));
 
   const [storyOpen, setStoryOpen] = useState(false);
-  const [storySeen, setStorySeen] = useState(0);
+  const [storySeen, setStorySeen] = useState(() => living ? readLivingStorySeen() : 0);
+  function rememberStory(count: number) {
+    setStorySeen(count);
+    if (living) writeLivingStorySeen(count);
+  }
   const journalFocus = useRef(false);
   useEffect(() => {
     if (!living || tab !== 'career' || !storyOpen || !journalFocus.current) return;
@@ -436,7 +440,7 @@ export function WaveX2CareerView({
         {tab === 'career' && (
           <WaveX2Career
             living={living}
-            story={living ? <LivingStoryJournal state={state} ru={ru} seen={storySeen} onSeen={setStorySeen}
+            story={living ? <LivingStoryJournal state={state} ru={ru} seen={storySeen} onSeen={rememberStory}
               expanded={storyOpen} onToggle={setStoryOpen} /> : undefined}
             playtest={playtest}
             liveRecord={liveRecord}

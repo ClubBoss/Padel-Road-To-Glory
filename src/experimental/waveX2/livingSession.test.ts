@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { isLivingCareer, LIVING_MUTE_KEY, readLivingMute, writeLivingMute } from './livingSession';
+import { isLivingCareer, LIVING_MUTE_KEY, readLivingMute, readLivingStorySeen, writeLivingMute, writeLivingStorySeen } from './livingSession';
 
 describe('private Living Career session', () => {
   it('requires the explicit Living flag on the private Beta route', () => {
@@ -19,6 +19,17 @@ describe('private Living Career session', () => {
     expect(readLivingMute(true, s)).toBe(false);
     expect(values.get(LIVING_MUTE_KEY)).toBe('0');
     expect(values.get('another-career:mute')).toBe('1');
+  });
+
+  it('remembers only valid per-tab story acknowledgement without touching audio or saves', () => {
+    const values = new Map<string, string>();
+    const s = { setItem: (key: string, value: string) => values.set(key, value), getItem: (key: string) => values.get(key) ?? null };
+    expect(readLivingStorySeen(s)).toBe(0);
+    writeLivingStorySeen(2, s);
+    writeLivingStorySeen(8, s);
+    expect(readLivingStorySeen(s)).toBe(2);
+    expect(values.size).toBe(1);
+    expect(values.has(LIVING_MUTE_KEY)).toBe(false);
   });
 
   it('falls back gracefully when browser storage throws', () => {
