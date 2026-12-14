@@ -20,6 +20,7 @@ import { practiceFrame, type BallGuide, type ContactEvent } from './practiceFram
 import { HOLDOUT_SCENARIOS, type ActorId, type Terminal, PointClosure, PracticePoint, replayPoint, RACKET_V1, RACKET_HELD_V1, RACKET_PREP_B, RACKET_PREP_C, RACKET_CAPABILITY_V1, RACKET_COORDINATION_V1, isPreparation, SCENARIOS, STEP, STYLES, BUILD_PRESETS, type Authority, type Scenario, type ScenarioId, type Style, type Styles } from './simulation';
 import { pointFeedback } from '../waveX3/playtestFeedback';
 import type { Finish, PointResult } from './ball';
+import { courtFeel, courtFeelEnabled, courtTone } from './courtFeel';
 import { baselineTone, courtImpact, FootstepTracker, racketHaptic } from './sportingFeedback';
 import { MatchPlayback, type PlaybackSpeed } from './playbackSpeed';
 import './livePractice.css';
@@ -214,6 +215,7 @@ export function LivePractice({ disposable }: { disposable?: DisposableLiveSet } 
   const transferred = useRef(false);
   const [finishing, setFinishing] = useState<'running' | 'failed' | 'resource_limit'>();
   const playtest = disposable?.playtest;
+  const [selective] = useState(() => courtFeelEnabled(playtest, params()));
   const fastForward = Boolean(disposable?.fastForward);
   const visualMode = disposable?.visualMode;
   const visualModeRef = useRef(visualMode);
@@ -225,7 +227,7 @@ export function LivePractice({ disposable }: { disposable?: DisposableLiveSet } 
   const canvas = useRef<HTMLCanvasElement>(null);
   const stick = useRef<HTMLDivElement>(null);
   const aimStick = useRef<HTMLDivElement>(null);
-  const [feedback, setFeedback] = useState(() => params().get('fx') !== '0');
+  const [feedback, setFeedback] = useState(() => params().get('fx') !== '0' && (!selective || !soundFx.isMuted()));
   const feedbackRef = useRef(feedback);
   const [compareAudio] = useState(() => !disposable?.playtest && params().get('audio') === 'compare');
   const [audioMode, setAudioMode] = useState<CourtAudioMode>('synth');
@@ -539,7 +541,7 @@ export function LivePractice({ disposable }: { disposable?: DisposableLiveSet } 
               if (pattern) vibrate(pattern);
             }
           } else if (feedbackRef.current) {
-            const tone = baselineTone(event);
+            const tone = selective ? courtTone(event, point.serve?.attempt) : baselineTone(event);
             if (tone) soundFx.playTone(tone);
             const pattern = racketHaptic(event);
             if (pattern) vibrate(pattern);
@@ -624,7 +626,8 @@ export function LivePractice({ disposable }: { disposable?: DisposableLiveSet } 
       ctx!.setTransform(dpr, 0, 0, dpr, 0, 0);
       const frame = practiceFrame(shown, display.near + display.far - Number(Boolean(point.result)), pack, contacts, locale,
         resolveAll(tracker, shown), tracker.ballTrail(shown, visualModeRef.current ? 11 : 9), guideRef.current, exhibitionRef.current, visualModeRef.current, Boolean(aimVersion));
-      renderer.render(ctx!, frame, pack, width, height, courtFirstStage(width, height, computeCourtStageRect(width, height, 'Cplus')), {
+      const presented = selective ? courtFeel(frame, shown, guideRef.current, reducedMotion) : frame;
+      renderer.render(ctx!, presented, pack, width, height, courtFirstStage(width, height, computeCourtStageRect(width, height, 'Cplus')), {
         locale, reducedMotion, showContactOverlay: false, elapsedSec: shown.tick * STEP,
       });
       if (audit && auditTick !== point.tick) {
@@ -706,11 +709,12 @@ export function LivePractice({ disposable }: { disposable?: DisposableLiveSet } 
         <canvas ref={canvas} aria-hidden="true" />
         <div className="live-practice-stick" ref={stick} hidden aria-hidden="true" />
         <div className="live-practice-stick live-practice-aim" ref={aimStick} hidden aria-hidden="true" />
-        <header className="live-practice-top">
+        <header className="live-practice-top" data-selective={selective || undefined}>
           <a href={disposable ? location.pathname + location.search : (locale === 'ru' ? '/?lang=ru' : '/')}
             onClick={disposable && (event => { event.preventDefault(); if (!transferred.current) disposable.onBack(); })}
             aria-label={t.back}><ArrowLeft size={18} aria-hidden="true" /></a>
-          <div className="live-practice-score" role="status" aria-label={`${translated('Your pair', 'Ваша пара')} (${nearName}) ${hud.near}, ${farName} ${hud.far}`}>
+          <div className="live-practice-score" role="status" aria-label={`${translated('Your pair', 'Ваша пара')} (${nearName}) ${hud.near}, ${farName} ${hud.far}${selective && hud.set
+            ? `, ${hud.set.tieBreak ? t.tieBreakWord : translated('Points', 'Очки')} ${hud.set.points.join('–')}` : ''}`}>
             <span className="live-practice-own-score">
               <small aria-hidden="true">{translated('You', 'Вы')}</small>{hud.near}
             </span><i aria-hidden="true">–</i><span>{hud.far}</span>

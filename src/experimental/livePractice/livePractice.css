@@ -292,3 +292,14 @@
   background: var(--practice-accent); color: #122830;
 }
 .live-finish p { margin: 0; color: #d2dfeb; font-size: 14px; }
+
+/* Avoid listing the near games below the far games on compact phones. */
+@media (max-width: 359px) {
+  .live-practice .live-practice-top[data-selective] > a { flex-shrink: 0; }
+  .live-practice [data-selective] .live-practice-points[data-tie="true"] { max-inline-size: 42px; }
+  .live-practice [data-selective] .live-practice-score { gap: 2px; padding-inline: 4px; }
+  .live-practice [data-selective] .live-practice-own-score { display: flex; gap: 2px; }
+  .live-practice [data-selective] .live-practice-points {
+    padding-left: 4px; border-left: 1px solid var(--practice-line);
+  }
+}

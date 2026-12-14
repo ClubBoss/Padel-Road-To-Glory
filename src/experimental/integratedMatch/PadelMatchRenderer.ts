@@ -25,8 +25,15 @@ import {
 import { DEFAULT_REACH_BOUNDS, solveStrokeReach, strokeReachWeights } from './strokeReach';
 
 export type MatchRenderFrame = Omit<IntegratedMatchFrame, 'source' | 'diagnostics'> & {
+  /** Private playtest: improve far-side ball contrast without moving its center. */
+  readonly clearBall?: boolean;
   readonly source: IntegratedMatchFrame['source'] | 'live-practice';
 };
+
+/** Keep occlusion, racket-face ghost and paint in sync (CSS px only). */
+function ballRadiusPx(frame: MatchRenderFrame, stage: StageRect, position: ProjectedPoint) {
+  return Math.max(frame.clearBall ? 3.6 : 2.6, Math.min(5, stage.width * 0.0102 * position.scale));
+}
 
 export interface RendererOptions {
   readonly reducedMotion: boolean;
@@ -958,9 +965,15 @@ export class PadelMatchRenderer {
     const drawBall = () => this.renderBallAndTrail(ctx, frame, ballScreen, stage, framing, options);
     let between: AthleteLayout | null = null;
     let ghostOver: AthleteLayout | null = null;
+    let screened = false;
     if (frame.ball.visible) {
       const ballKey = this.ballDepthKey(frame, stage, framing);
-      const ballRadius = Math.max(2.6, Math.min(5.0, stage.width * 0.0102 * ballScreen.scale));
+      const ballRadius = ballRadiusPx(frame, stage, ballScreen);
+      // A static split outline helps track a screened ball. Keep the opaque
+      // core and the trail at their true depth; never project them over a body.
+      screened = Boolean(frame.clearBall && layouts.some(l => ballKey < l.depth
+        && Math.abs(ballScreen.x - l.foot.x) < l.drawH * 0.25
+        && ballScreen.y >= l.foot.y + l.localDrawY && ballScreen.y <= l.foot.y));
       for (const l of layouts) {
         if (l.reachWeight <= 0 || between || ghostOver) continue;
         const nearFace =
@@ -994,6 +1007,23 @@ export class PadelMatchRenderer {
 
     items.sort((a, b) => a.key - b.key || a.order - b.order);
     for (const item of items) item.draw();
+    if (screened) {
+      const radius = ballRadiusPx(frame, stage, ballScreen) + 1.3;
+      ctx.save();
+      ctx.lineCap = 'round';
+      ctx.beginPath();
+      for (const start of [0, Math.PI]) {
+        ctx.moveTo(ballScreen.x + radius * Math.cos(start - 0.85), ballScreen.y + radius * Math.sin(start - 0.85));
+        ctx.arc(ballScreen.x, ballScreen.y, radius, start - 0.85, start + 0.85);
+      }
+      ctx.strokeStyle = '#101822';
+      ctx.lineWidth = 2.6;
+      ctx.stroke();
+      ctx.strokeStyle = '#e6f43c';
+      ctx.lineWidth = 1.5;
+      ctx.stroke();
+      ctx.restore();
+    }
   }
 
   /** Racket head as an ellipse around the sweet spot, aligned with the handle (stage pixels). */
@@ -1030,7 +1060,7 @@ export class PadelMatchRenderer {
     stage: StageRect,
     l: AthleteLayout,
   ): void {
-    const radius = Math.max(2.6, Math.min(5.0, stage.width * 0.0102 * bp.scale));
+    const radius = ballRadiusPx(frame, stage, bp);
     const e = this.faceEllipse(l);
     ctx.save();
     ctx.beginPath();
@@ -1433,6 +1463,25 @@ export class PadelMatchRenderer {
         : projectNativeLogicalToStage(frame.glass.position.x, frame.glass.position.y, stage, framing);
 
     const intensity = frame.glass.intensity;
+    if (frame.clearBall) {
+      // An open glint on the plane, not a second ball or a landing target.
+      const side = plane === 'side_left' || plane === 'side_right';
+      const r = (8 + (1 - intensity) * 9) * p.scale;
+      ctx.save();
+      ctx.translate(p.x, p.y);
+      ctx.strokeStyle = '#b5f6ff';
+      ctx.lineWidth = 1.8;
+      ctx.lineCap = 'round';
+      ctx.globalAlpha = intensity;
+      for (const sign of [-1, 1]) {
+        ctx.beginPath();
+        ctx.ellipse(0, 0, r, r * 0.57, side ? Math.PI / 2 : 0,
+          sign * Math.PI / 2 - 0.87, sign * Math.PI / 2 + 0.87);
+        ctx.stroke();
+      }
+      ctx.restore();
+      return;
+    }
     const rad = (11 + (1 - intensity) * 15) * p.scale;
     ctx.save();
     const grad = ctx.createRadialGradient(p.x, p.y, 1, p.x, p.y, rad);
@@ -1503,7 +1552,7 @@ export class PadelMatchRenderer {
 
     // Visual screen-readability ball radius (2.6–5.0 CSS px), strictly independent of
     // physical FIP Rule 3 ball radius (`COURT_WORLD.BALL_RADIUS = 0.0328 m`).
-    const radius = Math.max(2.6, Math.min(5.0, stage.width * 0.0102 * bp.scale));
+    const radius = ballRadiusPx(frame, stage, bp);
     const squash = options.reducedMotion ? 1 : (frame.ball.squash || 1);
 
     ctx.save();
@@ -1521,7 +1570,7 @@ export class PadelMatchRenderer {
 
     ctx.fillStyle = '#151c27';
     ctx.beginPath();
-    ctx.arc(0, 0, radius + 0.95, 0, Math.PI * 2);
+    ctx.arc(0, 0, radius + (frame.clearBall ? 1.3 : 0.95), 0, Math.PI * 2);
     ctx.fill();
 
     ctx.fillStyle = '#e6f43c';
