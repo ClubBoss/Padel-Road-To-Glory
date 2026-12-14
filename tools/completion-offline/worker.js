@@ -43,16 +43,16 @@ self.addEventListener('install', event => event.waitUntil((async () => {
   }catch(err){ await caches.delete(name); throw err; }
 })()));
 self.addEventListener('activate',e=>e.waitUntil(self.clients.claim()));
-async function load(id,path){
+async function readyCache(id){
   if(!revision.test(id) || !await caches.has(cacheOf(id)))return undefined;
   const cache=await caches.open(cacheOf(id));
   if(!await cache.match(marker))return undefined;
-  return await cache.match(path);
+  return cache;
 }
 // An older active worker still sees the first navigation to a newly staged
 // revision. Only network-bootstrap the exact advertised revision; never serve
 // bytes from the old pin as if they belonged to the new one.
-async function publishedResponse(id,path,request) {
+async function publishedResponse(id,path,request,cache) {
   // A partially reachable preview must not strand the player on a blank
   // navigation. This deadline only governs the repair fallback, not playback
   // from a valid cache or the explicit background cache installation.
@@ -69,7 +69,15 @@ async function publishedResponse(id,path,request) {
     const response=await fetch(request,{cache:'no-store',redirect:'error',signal:repair.signal});
     if(!response.ok) return undefined;
     const data=await response.clone().arrayBuffer();
-    return data.byteLength===row.bytes && await sha(data)===row.sha256 ? response : undefined;
+    if(data.byteLength!==row.bytes || await sha(data)!==row.sha256) return undefined;
+    // Heal omissions only in the already-ready cache that was read. A stale,
+    // missing or uninstalled revision is never promoted by a partial response.
+    if(cache) {
+      try {
+        await cache.put(path,new Response(data,{headers:{'content-type':response.headers.get('content-type')||'application/octet-stream'}}));
+      } catch { /* Storage denial must not take away verified online availability. */ }
+    }
+    return response;
   } catch { return undefined; } finally { clearTimeout(deadline); }
 }
 function unavailable(url){
@@ -89,9 +97,10 @@ self.addEventListener('fetch',event=>{
   if(event.request.mode==='navigate'&&launch(url)){
     event.respondWith((async()=>{
       const id=url.searchParams.get(flag);
-      const stored=await load(id,'/index.html');
+      const cache=await readyCache(id);
+      const stored=await cache?.match('/index.html');
       if(stored)return stored;
-      return (await publishedResponse(id,'/index.html',event.request)) ?? unavailable(url);
+      return (await publishedResponse(id,'/index.html',event.request,cache)) ?? unavailable(url);
     })());
     return;
   }
@@ -100,9 +109,10 @@ self.addEventListener('fetch',event=>{
       const client=await self.clients.get(event.clientId);
       if(!client || !launch(new URL(client.url)))return await fetch(event.request);
       const id=new URL(client.url).searchParams.get(flag);
-      const stored=await load(id,url.pathname);
+      const cache=await readyCache(id);
+      const stored=await cache?.match(url.pathname);
       if(stored)return stored;
-      return (await publishedResponse(id,url.pathname,event.request)) ?? new Response('Offline asset unavailable',{status:503});
+      return (await publishedResponse(id,url.pathname,event.request,cache)) ?? new Response('Offline asset unavailable',{status:503});
     })());
   }
 });
