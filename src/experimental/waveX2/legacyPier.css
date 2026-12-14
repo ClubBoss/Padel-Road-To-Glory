@@ -30,3 +30,8 @@
 .pier-school-panel details{border-radius:10px;background:#393446;margin-top:4px}
 .pier-school-panel summary{display:list-item;cursor:pointer;padding:12px;min-height:44px;font-weight:700}
 .pier-school-panel summary:focus-visible{outline:2px solid white;outline-offset:-4px}
+.pier-scene:not([data-school="0"]) .pier-tide-art{display:none}
+.pier-scene[data-school]>svg{filter:none}
+.pier .pier-primary:not(:disabled){background:#f3d47d;color:#142733}
+.pier button.pier-clue{gap:9px;justify-content:flex-start;text-align:start;margin:5px 8px 9px;width:calc(100% - 16px)}
+.pier-keepsake{flex:none}

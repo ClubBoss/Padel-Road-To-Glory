@@ -47,12 +47,16 @@ export function LegacyPier({state,ru,tideActions}:{state:DeltaState;ru:boolean;t
    <div className="pier-scene" data-school={index}>
     <svg viewBox="0 0 320 125" aria-hidden="true" preserveAspectRatio="xMidYMid slice">
       <defs><linearGradient id="sunrise" x2="0" y2="1"><stop stopColor="#395086"/><stop offset=".64" stopColor="#ffad79"/><stop offset="1" stopColor="#ffe2a4"/></linearGradient></defs>
-      <path fill="url(#sunrise)" d="M0 0H320V125H0Z"/>
+      <g className="pier-tide-art"><path fill="url(#sunrise)" d="M0 0H320V125H0Z"/>
       <circle cx="238" cy="55" r="31" fill="#ffe5a6"/>
       <path fill="#6b5477" d="M0 74L130 48L155 63L172 59L210 80L259 67L287 46L320 39V93H0Z"/>
       <path fill="#297c89" d="M0 79H320V125H0Z"/>
       <path stroke="#ffc783" strokeWidth="2" d="M214 83h40m-29 5h18m-35 6h49m-36 7h19m-11 7h35"/>
       <path fill="#102d42" d="M0 76H163L189 125H0ZM285 76H320V125H276Z"/>
+      </g>
+      {index === 1 && <g><path fill="#738dad" d="M0 0H320V125H0Z"/><path fill="#afc4d8" d="M0 74L92 40L166 67L230 24L320 61V125H0Z"/><path fill="#3d647a" d="M0 85H320V125H0Z"/><path stroke="#e1f4f8" fill="none" strokeWidth="2" d="M172 27h36m35 27h59m-135 8h71"/><path fill="#daf0ee" d="M267 27l43 6-43 6z"/></g>}
+      {index === 2 && <g><path fill="#c79972" d="M0 0H320V125H0Z"/><circle cx="223" cy="42" r="28" fill="#ffc475"/><path fill="#a25345" d="M140 87V56Q160 35 177 56V83H189V44Q210 14 228 44V82H239V35Q259 6 278 35V80H292V47Q305 30 320 44V125H140Z"/><path stroke="#e99568" fill="none" d="M145 65h34m12 2h36m18-7h34m-40-12h44"/></g>}
+      {index === 3 && <g><path fill="#af9167" d="M0 0H320V125H0Z"/><path fill="#5e5554" d="M0 95L129 65L181 38L203 56L253 17L277 33L320 22V125H0Z"/><path fill="none" stroke="#dfb978" strokeWidth="2" d="M163 64l34-5 30-22 14-2m12 33l21-19 23 4 23-14"/></g>}
       <path fill="none" stroke="#163147" strokeWidth="3" d="M163 91V39L301 21V95M183 88V36M278 92V24M163 68L301 61"/>
       <path fill="#347483" stroke="#f0dbc5" d="M198 76H270L309 125H165ZM180 103H292M234 76V103"/>
       <path stroke="#183450" strokeWidth="6" d="M177 90H293"/>
@@ -62,7 +66,7 @@ export function LegacyPier({state,ru,tideActions}:{state:DeltaState;ru:boolean;t
     <div><small>{t('SCHOOL','ШКОЛА')} 0{index+1}</small><h2 style={{color}}>{ru?rname:name}</h2>
     {ru?rfocus:focus} · {index<state.cleared?'✓':index===state.cleared?t('Now','Сейчас'):t('Later','Позже')}</div>
    </div>
-   <div className="pier-route">{stops.map(([en,r,c,path],i)=><button key={en} type="button" aria-pressed={i===index} onClick={()=>setPick(i)} style={{color:c}}>
+   <div className="pier-route">{stops.map(([en,r,c,path],i)=><button key={en} type="button" aria-pressed={i===index} aria-label={(ru?r:en)+(i>state.cleared?t(', preview',', эскиз'):i<state.cleared?t(', completed',', пройдена'):t(', current',', текущая'))} onClick={()=>setPick(i)} style={{color:c}}>
     <svg width="24" height="24" aria-hidden="true" viewBox="0 0 24 24"><path d={path} stroke="currentColor" strokeWidth="2" fill="none" strokeLinejoin="round"/></svg>{ru?r:en}
    </button>)}</div>
    {!first ? !tideActions?.onSchoolMatch || !unlocked ? <p>{t('Preview', 'Эскиз')} · {previews[index]}</p> :
@@ -75,7 +79,7 @@ export function LegacyPier({state,ru,tideActions}:{state:DeltaState;ru:boolean;t
         {tideActions.onSchoolTrain && <button type="button" data-testid="school-train" onClick={()=>tideActions.onSchoolTrain?.(axis)}>
           {exercises[index]}
         </button>}
-        <button type="button" data-testid="school-match" disabled={!tideActions.canSchoolMatch}
+        <button type="button" className="pier-primary" data-testid="school-match" disabled={!tideActions.canSchoolMatch}
           onClick={()=>tideActions.onSchoolMatch?.(champion ? {kind:'title'} : {kind:'ordinary',name:rival.name})}>
           {rival.name}
         </button>
@@ -94,14 +98,19 @@ export function LegacyPier({state,ru,tideActions}:{state:DeltaState;ru:boolean;t
        <circle cx="43" cy={lob?10:35} r="5" fill="#ffdd76"/></svg>
     </div>
     <div className="pier-move">{[false,true].map(l=><button key={String(l)} type="button" aria-pressed={lob===l} onClick={()=>setLob(l)}>{l?t('↓ Lob cue','↓ Свеча'):t('↑ Drive cue','↑ Драйв')}</button>)}</div>
-    {tideActions && <div className="pier-actions" data-testid="tide-actions">
+    {tideActions && current && <div className="pier-actions" data-testid="tide-actions">
      <div className="pier-progress"><span>{t('Control', 'Контроль')} <b>{control + (tideActions.controlBonus ?? 0)}</b></span><span>{t('Effort', 'Усилие')} <b>{effort}/{effortGoal(state,'control')}</b></span></div>
      <button data-testid="tide-train" type="button" onClick={tideActions.onTrain}>{tideActions.trainingActive ? t('View training', 'К тренировке') : t('Train Control', 'Тренировать контроль')}</button>
-     <button data-testid="tide-match" type="button" disabled={!tideActions.canMatch} onClick={tideActions.onMatch}>{tideActions.rival ?? t('To match', 'К матчу')}</button>
-     <small>{t('Training is optional. Soft Angle is a Live volley technique you can learn in Athlete.', 'Тренировка необязательна. Мягкому углу с лёта можно научиться в разделе «Спортсмен».')}</small>
+     <button className="pier-primary" data-testid="tide-match" type="button" disabled={!tideActions.canMatch} onClick={tideActions.onMatch}>{tideActions.rival ?? t('To match', 'К матчу')}</button>
+     <small>{t('Optional · Athlete can learn Soft Angle for Live volleys.', 'Необязательно · в «Спортсмене» доступен Мягкий угол с лёта.')}</small>
     </div>}
     {earned&&<button className="pier-clue" type="button" data-testid="tide-mark" aria-expanded={flip} onClick={()=>setFlip(!flip)}>
-     {flip?t('On the back, in Dad’s handwriting: “I saw them leave together.” Why just one signature?','На обороте папиным почерком: «Я видел, как они ушли вместе». Почему подпись одна?'):t('≋  Turn over the tide mark','≋  Перевернуть знак волны')}
+     <svg className="pier-keepsake" aria-hidden="true" viewBox="0 0 52 40" width="52" height="40">
+       <path fill="#dfb888" d="M4 2h43l3 34-44 2z"/>
+       <path fill={flip?'#fff0c8':'#257981'} d="M8 6h35l3 26-35 2z"/>
+       {flip?<path d="m16 15 21-1m-21 6 17-1m-14 6 13-1" stroke="#70534b" fill="none"/>:<path d="M13 26q6-9 12-3t12-5M13 19q6-9 12-3t12-5" stroke="#a5f1e4" strokeWidth="2" fill="none"/>}
+     </svg>
+     <span>{flip?t('On the back, in Dad’s handwriting: “I saw them leave together.” Why just one signature?','На обороте папиным почерком: «Я видел, как они ушли вместе». Почему подпись одна?'):t('Turn over the tide mark','Перевернуть знак волны')}</span>
     </button>}
    </>}
  </section>;
