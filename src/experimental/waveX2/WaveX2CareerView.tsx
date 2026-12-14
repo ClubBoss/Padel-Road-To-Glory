@@ -80,6 +80,7 @@ export function WaveX2CareerView({
   complete = false,
   keyboardRouteFocus = false,
   nextTrainingUx = false,
+  truthfulTrainingDraft = false,
   safeDraftExit = false,
   focusDraftReturn = false,
   rpgGain,
@@ -125,6 +126,7 @@ export function WaveX2CareerView({
   complete?: boolean;
   keyboardRouteFocus?: boolean;
   nextTrainingUx?: boolean;
+  truthfulTrainingDraft?: boolean;
   safeDraftExit?: boolean;
   focusDraftReturn?: boolean;
   rpgGain?: number;
@@ -530,6 +532,7 @@ export function WaveX2CareerView({
           delta={state} remaining={convergence.earth} disabled={disabled} ru={ru} act={convergence.act} />}
         {tab === 'athlete' && (
           <WaveX2Athlete
+            truthfulTrainingDraft={truthfulTrainingDraft}
             premiumAthlete={premiumAthlete}
             gearFocusRecovery={rematchPreparation}
             detailedKitTotals={detailedKitTotals}

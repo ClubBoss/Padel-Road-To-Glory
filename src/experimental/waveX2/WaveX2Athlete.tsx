@@ -72,6 +72,7 @@ export function WaveX2Athlete({
   progressionPanel,
   gearFocusRecovery = false,
   detailedKitTotals = false,
+  truthfulTrainingDraft = false,
   earthTraining,
   earthActive,
   onTab,
@@ -112,6 +113,7 @@ export function WaveX2Athlete({
   progressionPanel?: ReactNode;
   gearFocusRecovery?: boolean;
   detailedKitTotals?: boolean;
+  truthfulTrainingDraft?: boolean;
   earthTraining?: ReactNode;
   earthActive?: boolean;
   convergenceGearRanks?: Partial<DeltaState['athlete']['axes']>;
@@ -442,6 +444,9 @@ export function WaveX2Athlete({
 
       {tab === 'training' && (
         <section className={training ? 'x6-training' : 'x2-card'} data-testid="wx-training-panel">
+          {truthfulTrainingDraft && state.draft && <p className="x2-small" data-testid="wx-training-match-block">
+            {t('Finish this match to train.', 'Завершите матч для тренировки.')}
+          </p>}
           {premiumAthlete && progressionPanel}
           {!training && <div className="x2-split">
             <div>
