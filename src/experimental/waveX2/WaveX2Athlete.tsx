@@ -1,3 +1,4 @@
+import { LegacyGearSummary } from '../../components/LegacyGearSummary';
 import { Check, Dumbbell, Zap, Footprints, Package, Pause, Play, Sparkles, Target, UserCheck, X } from 'lucide-react';
 import { useRef, useState } from 'react';
 import { PARTNERS_CATALOG } from '../../content/catalogs/gameCatalog';
@@ -61,6 +62,7 @@ export function WaveX2Athlete({
   beta = false,
   living = false,
   truthUi = false,
+  convergence = false,
   onTab,
   onEquip,
   onBuyCase,
@@ -92,6 +94,7 @@ export function WaveX2Athlete({
   beta?: boolean;
   living?: boolean;
   truthUi?: boolean;
+  convergence?: boolean;
   onTrainAxis: (axis: PrimaryAxisId, extended?: boolean) => void;
   onToggleHomeProgram: () => void;
   onCancelHomeProgram: () => void;
@@ -293,6 +296,7 @@ export function WaveX2Athlete({
             )}
           </section>
 
+          {kit && convergence && <LegacyGearSummary state={state} ru={ru} />}
           {kit && living && <CollectionPanel living reveal state={state} ru={ru} t={t} disabled={disabled} onEquip={onEquip} />}
           <section className="x2-card" data-testid="wx-cases">
             <div className="x2-split">
