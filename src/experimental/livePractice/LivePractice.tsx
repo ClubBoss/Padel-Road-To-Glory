@@ -693,8 +693,8 @@ export function LivePractice({ disposable }: { disposable?: DisposableLiveSet } 
   }, [compareAudio, playtest, experience]);
 
   useEffect(() => {
-    audioSession.current?.configure(audioMode, muted ? 0 : volume / 100);
-  }, [audioMode, muted, volume]);
+    if (compareAudio) audioSession.current?.configure(audioMode, muted ? 0 : volume / 100);
+  }, [audioMode, muted, volume, compareAudio]);
 
   const exhibitionSetup = careerEntry ? loadedSetup?.setup : undefined;
   const translated = (en: string, ru: string) => locale === 'ru' ? ru : en;
