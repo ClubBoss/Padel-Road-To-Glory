@@ -4,7 +4,7 @@ import type { CandidateAction } from '../liveSettlement/candidateCareer';
 import { LegacyAthlete } from './LegacyAthlete';
 import { LEGACIES_DB } from "./livingSession";
 import { Award, Dumbbell, Home, Map as MapIcon, Play, RotateCcw, Shield, Swords, Trophy, User, Volume2, VolumeX } from 'lucide-react';
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { HomeStorySheet, LivingStoryJournal, LivingStoryTeaser } from '../livingStory/LivingStory';
 import { soundFx } from '../../adapters/audio/soundFx';
 import { formatCashCents } from '../../core/economy/ledger';
@@ -77,6 +77,7 @@ export function WaveX2CareerView({
   experience = false,
   conciseLossResult, premium2 = false, rematchPreparation = false,
   complete = false,
+  keyboardRouteFocus = false,
   rpgGain,
   newPoint = false,
   liveRecord,
@@ -113,6 +114,7 @@ export function WaveX2CareerView({
   conciseLossResult?: boolean;
   rematchPreparation?: boolean;
   complete?: boolean;
+  keyboardRouteFocus?: boolean;
   rpgGain?: number;
   newPoint?: boolean;
   convergence?: { rpg: RpgState; earth?: number; act: (action: CandidateAction) => void; cup?: string };
@@ -140,6 +142,14 @@ export function WaveX2CareerView({
   onRecover: () => Promise<unknown>;
 }) {
   const [tab, setTab] = useState<Tab>(() => (state.draft ? 'matchday' : 'home'));
+  const routeContent = useRef<HTMLElement>(null);
+  const keyboardDestination = useRef<Tab | undefined>(undefined);
+  const routeLabel = { home: t('Home', 'Дом'), athlete: t('Athlete', 'Атлет'), matchday: t('Matchday', 'Матч'), career: t('Career', 'Карьера') };
+  useLayoutEffect(() => {
+    if (keyboardDestination.current !== tab) return;
+    keyboardDestination.current = undefined;
+    routeContent.current?.focus({ preventScroll: true });
+  }, [tab]);
   const [athleteTab, setAthleteTab] = useState<X2AthleteTab>('equipment');
   const [plan, setPlan] = useState<MatchPlan>(state.draft?.plan ?? 'balanced');
   const [muted, setMuted] = useState(() => living ? readLivingMute(soundFx.isMuted(), undefined, presentationNamespace) : soundFx.isMuted());
@@ -447,7 +457,11 @@ export function WaveX2CareerView({
       {experience && living && homeStory && tab === 'home' && !state.draft && !modal && !onReopen && (
         <HomeStorySheet premiumStory={premium2} state={state} ru={ru} seen={storySeen} onSeen={rememberStory} onDismiss={() => setHomeStory(false)} />
       )}
-      <main inert={modal || undefined} className={`x2-main ${tab === 'home' || tab === 'matchday' ? 'is-bleed' : ''}`}>
+      <main inert={modal || undefined} ref={routeContent}
+        aria-label={keyboardRouteFocus ? routeLabel[tab] : undefined}
+        tabIndex={keyboardRouteFocus ? -1 : undefined}
+        data-testid={keyboardRouteFocus ? 'wx-route-content' : undefined}
+        className={`x2-main ${tab === 'home' || tab === 'matchday' ? 'is-bleed' : ''}`}>
         {tab === 'home' && (
           <WaveX2Home
             premium2={premium2}
@@ -812,7 +826,13 @@ export function WaveX2CareerView({
           ['matchday', Swords, t('Match', 'Матч')],
           ['career', Trophy, t('Career', 'Карьера')],
         ] as const).map(([id, Icon, label]) => (
-          <button key={id} type="button" data-testid={`wx-tab-${id}`} aria-current={tab === id ? 'page' : undefined} onClick={() => go(id)}>
+          <button key={id} type="button" data-testid={`wx-tab-${id}`} aria-current={tab === id ? 'page' : undefined} onClick={event => {
+            if (keyboardRouteFocus && event.detail === 0) {
+              if (id === tab) routeContent.current?.focus({ preventScroll: true });
+              else keyboardDestination.current = id;
+            }
+            go(id);
+          }}>
             <Icon size={20} aria-hidden="true" />
             {label}
             {id === 'matchday' && state.draft && <span className="x2-dock-badge" aria-label={t('Match in progress', 'Матч в процессе')} />}
