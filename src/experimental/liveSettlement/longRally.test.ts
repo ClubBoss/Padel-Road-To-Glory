@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import type { SportingSetup } from '../livePractice/sportingSetup';
 import { restoreCheckpoint } from './isolation';
-import { attemptsWithinBudget, LEGACY_ATTEMPT_TICK_LIMIT, LIMITS, LiveMatchRecorder, verifyLiveRecord } from './record';
+import { attemptsWithinBudget, DEFAULT_SCALE, LEGACY_ATTEMPT_TICK_LIMIT, LIMITS, LiveMatchRecorder, verifyLiveRecord } from './record';
 import fixtures from './longRallyFixtures.json';
 
 describe('Wave II authentic long rallies', () => {
@@ -41,8 +41,8 @@ describe('Wave II authentic long rallies', () => {
     });
   }
 
-  it('keeps total CPU/input limits, accepts an exact terminal bound and rejects overflow before replay', () => {
-    const recorder = new LiveMatchRecorder(fixtures[0]!.setup as unknown as SportingSetup);
+  it('live-limits-2 (legacy policy) keeps total CPU/input limits, accepts an exact terminal bound and rejects overflow before replay', () => {
+    const recorder = new LiveMatchRecorder(fixtures[0]!.setup as unknown as SportingSetup, DEFAULT_SCALE, 'live-limits-2');
     const done = { winner: 'far', reason: 'direct_wall' } as const;
     expect(recorder.withinBudget({ tick: LIMITS.maxTicksPerAttempt, inputs: [], result: undefined })).toBe(false);
     expect(recorder.withinBudget({ tick: LIMITS.maxTicksPerAttempt, inputs: [], result: done })).toBe(true);

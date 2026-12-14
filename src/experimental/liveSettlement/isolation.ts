@@ -1,5 +1,5 @@
 import type { RecorderCheckpoint, LiveMatchRecord } from './record';
-import { DEFAULT_SCALE, attemptsWithinBudget, LiveMatchRecorder, setupDigestOf } from './record';
+import { DEFAULT_SCALE, LIMITS_V3, attemptsWithinBudget, LiveMatchRecorder, setupDigestOf } from './record';
 import type { PracticePoint } from '../livePractice/simulation';
 import { isPhysicalScale, type ScaleId, type SportingSetup } from '../livePractice/sportingSetup';
 
@@ -46,7 +46,7 @@ export function resumeRecorder(kv: KV, setup: SportingSetup, scale: ScaleId = DE
 
 export function restoreCheckpoint(cp: RecorderCheckpoint, setup: SportingSetup, scale: ScaleId = DEFAULT_SCALE): LiveMatchRecorder | null {
   try {
-    if (cp.slot !== setup.seed || cp.setupDigest !== setupDigestOf(setup, scale) || !Array.isArray(cp.attempts) || !attemptsWithinBudget(cp.attempts, isPhysicalScale(scale))) return null;
+    if (cp.slot !== setup.seed || cp.setupDigest !== setupDigestOf(setup, scale) || !Array.isArray(cp.attempts) || !attemptsWithinBudget(cp.attempts, isPhysicalScale(scale), LIMITS_V3)) return null;
     const rec = new LiveMatchRecorder(setup, scale);
     for (let i = 0; i < cp.attempts.length; i += 1) {
       const a = cp.attempts[i]!;

@@ -86,6 +86,15 @@ const replayerFor = (version: unknown): Replayer | undefined => typeof version =
 export const TICK_TOLERANCE = 120;
 /** Additive recorder policy v2: replay schema and sporting kernel are unchanged. */
 export const LEGACY_ATTEMPT_TICK_LIMIT = 60 * 90;
+/**
+ * Resource limits are an EXPLICIT, VERSIONED contract (Sporting Foundation Masterclass P0.1).
+ * live-limits-2 is the policy every existing record was minted under: a point may run at most 120 s (7200 ticks).
+ * live-limits-3 raises ONLY the per-point ceiling (and the matching per-point input ceiling) to 240 s (14400 ticks):
+ * the longest unbounded rally measured in 3,500+ attacking-pair sets was 11,596 ticks (193 s), and every measured
+ * point terminated. The set-level worst-case budgets (attempts, total ticks, total inputs) are unchanged, so the
+ * worst-case replay/CPU cost of a record does not grow. A record without a `limits` field is live-limits-2.
+ */
+export type LimitsVersion = 'live-limits-2' | 'live-limits-3';
 export const LIMITS = {
   /** A short set is at most ~25 scored points plus faults; the kernel test harness itself caps at 400 attempts. */
   maxAttempts: 400,
@@ -95,6 +104,12 @@ export const LIMITS = {
   maxInputsPerAttempt: 60 * 120,
   maxInputsTotal: 80000,
 } as const;
+export interface ResourceLimits { readonly maxAttempts: number; readonly maxTicksPerAttempt: number; readonly maxTicksTotal: number; readonly maxInputsPerAttempt: number; readonly maxInputsTotal: number }
+export const LIMITS_V2: ResourceLimits = LIMITS;
+export const LIMITS_V3: ResourceLimits = { ...LIMITS, maxTicksPerAttempt: 60 * 240, maxInputsPerAttempt: 60 * 240 };
+export const DEFAULT_LIMITS_VERSION: LimitsVersion = 'live-limits-3';
+const LIMIT_TABLE: Readonly<Record<LimitsVersion, ResourceLimits>> = { 'live-limits-2': LIMITS_V2, 'live-limits-3': LIMITS_V3 };
+export const limitsOf = (version: unknown): ResourceLimits | undefined => typeof version === 'string' && Object.prototype.hasOwnProperty.call(LIMIT_TABLE, version) ? LIMIT_TABLE[version as LimitsVersion] : undefined;
 
 export interface AttemptRecord { readonly spec: ServeSpec; readonly ticks: number; readonly inputs: readonly TickInput[] }
 export interface LiveOutcome { readonly winner: Team; readonly finalScore: MatchScoreState; readonly scoredPoints: number }
@@ -117,6 +132,8 @@ export interface LiveMatchRecord {
   readonly attempts: readonly AttemptRecord[];
   readonly outcome: LiveOutcome;
   readonly outcomeDigest: string;
+  /** Resource-limit policy the record was minted under. Absent = live-limits-2 (every record minted before P0.1). Not part of matchId or outcomeDigest. */
+  readonly limits?: LimitsVersion;
 }
 
 const strip = (spec: ServeSpec): ServeSpec => ({ server: spec.server, attempt: spec.attempt, deuce: spec.deuce });
@@ -135,7 +152,8 @@ export class LiveMatchRecorder {
   private recordedTicks = 0;
   private recordedInputs = 0;
   private lastSignature = -100;
-  constructor(readonly setup: SportingSetup, readonly scale: ScaleId = DEFAULT_SCALE) {}
+  constructor(readonly setup: SportingSetup, readonly scale: ScaleId = DEFAULT_SCALE, readonly limitsVersion: LimitsVersion = DEFAULT_LIMITS_VERSION) {}
+  get limits(): ResourceLimits { return LIMIT_TABLE[this.limitsVersion]; }
 
   get finished(): boolean { return this.set.winner !== undefined; }
   get slot(): string { return this.setup.seed; }
@@ -155,13 +173,14 @@ export class LiveMatchRecorder {
 
   /** Check the same bounded resource contract during play, before mutating the score. */
   withinBudget(point: Pick<PracticePoint, 'tick' | 'inputs' | 'result'>): boolean {
-    return this.attempts.length < LIMITS.maxAttempts &&
-      point.tick <= LIMITS.maxTicksPerAttempt &&
-      this.recordedTicks + point.tick <= LIMITS.maxTicksTotal &&
-      point.inputs.length <= LIMITS.maxInputsPerAttempt &&
-      this.recordedInputs + point.inputs.length <= LIMITS.maxInputsTotal &&
-      (Boolean(point.result) || (point.tick < LIMITS.maxTicksPerAttempt &&
-        this.recordedTicks + point.tick < LIMITS.maxTicksTotal));
+    const L = this.limits;
+    return this.attempts.length < L.maxAttempts &&
+      point.tick <= L.maxTicksPerAttempt &&
+      this.recordedTicks + point.tick <= L.maxTicksTotal &&
+      point.inputs.length <= L.maxInputsPerAttempt &&
+      this.recordedInputs + point.inputs.length <= L.maxInputsTotal &&
+      (Boolean(point.result) || (point.tick < L.maxTicksPerAttempt &&
+        this.recordedTicks + point.tick < L.maxTicksTotal));
   }
 
   /** Accept the finished point. Refuses a point the recorder did not hand out (foreign seed, styles, builds or serve). */
@@ -190,7 +209,9 @@ export class LiveMatchRecorder {
     const setupDigest = setupDigestOf(this.setup, this.scale);
     return { schema: LIVE_RECORD_SCHEMA, version: LIVE_RECORD_VERSION, engine: LIVE_ENGINE, rulesVersion: RULES_VERSION, kernelVersion: kernelOfScale(this.scale), kernelFingerprint: kernelFingerprint(), setupVersion: SPORTING_SETUP_VERSION,
       scale: this.scale, setup: this.setup, setupDigest, slot: this.slot, matchId: matchIdOf(setupDigest, this.attempts, outcome),
-      attempts: this.attempts, outcome, outcomeDigest: digestOf(outcome) };
+      attempts: this.attempts, outcome, outcomeDigest: digestOf(outcome),
+      // live-limits-2 records stay byte-identical to what shipped before: the field is only written for a later policy.
+      ...(this.limitsVersion === 'live-limits-2' ? {} : { limits: this.limitsVersion }) };
   }
 }
 
@@ -220,8 +241,11 @@ export function checkRecordShape(raw: unknown): VerifyResult | LiveMatchRecord {
   const binding = BOUND_KERNELS.get(r.scale);
   if (binding ? r.kernelVersion !== binding : [...BOUND_KERNELS.values()].includes(r.kernelVersion)) return reject('kernel_mismatch');
   if (!replayerFor(r.kernelVersion)) return reject('kernel_mismatch', undefined, true);
-  if (r.attempts.length === 0 || r.attempts.length > LIMITS.maxAttempts) return reject('limits');
-  if (!attemptsWithinBudget(r.attempts, isPhysicalScale(r.scale))) return reject('limits');
+  // An unknown limits policy is kept (recoverable), never reinterpreted under another policy's ceilings.
+  const lim = limitsOf(r.limits ?? 'live-limits-2');
+  if (!lim) return reject('unsupported_version', undefined, true);
+  if (r.attempts.length === 0 || r.attempts.length > lim.maxAttempts) return reject('limits');
+  if (!attemptsWithinBudget(r.attempts, isPhysicalScale(r.scale), lim)) return reject('limits');
   if (r.scale === CONTEXTUAL_SCALE) {
     try { setupBuilds(r.setup, r.scale); } catch { return reject('schema'); }
   }
@@ -233,17 +257,17 @@ export function checkRecordShape(raw: unknown): VerifyResult | LiveMatchRecord {
 }
 
 /** Preflight the whole attempt list before doing any replay work, including checkpoint restore. */
-export function attemptsWithinBudget(attempts: readonly unknown[], allowRacket = false): boolean {
-  if (attempts.length > LIMITS.maxAttempts) return false;
+export function attemptsWithinBudget(attempts: readonly unknown[], allowRacket = false, lim: ResourceLimits = LIMITS): boolean {
+  if (attempts.length > lim.maxAttempts) return false;
   let inputs = 0;
   let ticks = 0;
   for (const a of attempts) {
     const x = a as Partial<AttemptRecord>;
-    if (!isObj(a) || !Array.isArray(x.inputs) || !Number.isInteger(x.ticks) || x.ticks! < 1 || x.ticks! > LIMITS.maxTicksPerAttempt || x.inputs.length > LIMITS.maxInputsPerAttempt) return false;
+    if (!isObj(a) || !Array.isArray(x.inputs) || !Number.isInteger(x.ticks) || x.ticks! < 1 || x.ticks! > lim.maxTicksPerAttempt || x.inputs.length > lim.maxInputsPerAttempt) return false;
     if (!allowRacket && x.inputs.some(input => isObj(input) && 'racket' in input)) return false;
     inputs += x.inputs.length;
     ticks += x.ticks!;
-    if (inputs > LIMITS.maxInputsTotal || ticks > LIMITS.maxTicksTotal) return false;
+    if (inputs > lim.maxInputsTotal || ticks > lim.maxTicksTotal) return false;
   }
   return true;
 }
