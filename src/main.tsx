@@ -1,5 +1,4 @@
 import {createRoot} from 'react-dom/client';
-import App from './App.tsx';
 import './index.css';
 import { isExperienceQuickWins, isPremiumExperience, isMaximumCompletion, isGrandQuality, GRAND_QUALITY_CAREER_DB, GRAND_QUALITY_CUP_DB, COMPLETION_CAREER_DB, PREMIUM_EXPERIENCE_CAREER_DB, QUICK_WINS_CAREER_DB } from './experimental/experienceQuickWins';
 import { withPinnedRelease } from './experimental/offlineRoute';
@@ -41,5 +40,6 @@ if (playtest || entryUrl.pathname === '/career/live' || entryUrl.pathname === '/
 } else if (entryUrl.pathname === '/practice/live' || entryUrl.pathname === '/practice/live/') {
   void import('./experimental/livePractice/LivePractice').then(({ LivePractice }) => root.render(<LivePractice />));
 } else {
-  root.render(<App />);
+  // The legacy shell and its store should not be in a playtest/court boot request.
+  void import('./App').then(({App}) => root.render(<App />));
 }
