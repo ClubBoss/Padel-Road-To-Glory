@@ -150,3 +150,48 @@
 @media (prefers-reduced-motion: reduce) {
   .living-result[data-wave1-art] .x2-unlock { animation: none; }
 }
+
+/* Put the owner of each committed number directly above it. */
+.living-result[data-wave1-art] .living-result-paired-board {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) clamp(12px, 7vw, 27px) minmax(0, 1fr);
+  gap: 4px 0;
+  align-items: end;
+}
+.living-result .living-result-own-label {
+  grid-column: 1;
+  justify-self: center;
+  text-align: center;
+  color: #b8def0;
+}
+.living-result[data-wave1-art] .living-result-paired-board .living-result-rival {
+  grid-column: 3;
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  align-items: center;
+  gap: 2px 5px;
+  text-align: center;
+  line-height: 1.16;
+}
+.living-result .living-result-paired-board .x2-pair { width: 37px; }
+.living-result .living-result-score-pair {
+  grid-column: 1 / -1;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) clamp(12px, 7vw, 27px) minmax(0, 1fr);
+  align-items: center;
+  min-width: 0;
+  font-size: clamp(2rem, 14vw, 3.55rem);
+  line-height: 1;
+  text-align: center;
+}
+.living-result .living-result-score-pair > span:not([aria-hidden]) {
+  min-width: 0;
+  border-radius: 7px;
+  background: #08142294;
+  padding-block: .025em .075em;
+}
+.living-result .living-result-score-pair > span:nth-child(2) {
+  color: var(--x2-text-2);
+  font-size: .36em;
+}

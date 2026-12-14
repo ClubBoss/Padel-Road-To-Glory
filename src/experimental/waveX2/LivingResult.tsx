@@ -86,6 +86,7 @@ export function LivingResult({
   const scorecardProps = premium2 ? { className: 'living-result-scorecard' } : {};
   const wave1Art = Boolean(experience && premium2 && typeof window !== 'undefined' &&
     window.location.pathname === '/playtest' && wave1CourtReadabilityEnabled(true, new URLSearchParams(window.location.search)));
+  const scorePair = wave1Art ? /^(\d+)–(\d+)$/.exec(reward.scoreLabel) : null;
   return (
     <div ref={dialog} onKeyDown={keyboardSafe ? keepFocus : undefined} className="x2-sheet-backdrop" role="dialog" aria-modal="true" aria-labelledby="x2-result-title">
       <section className={`x2-sheet is-${tone} x6 beta-result living-result`} data-testid="unified-result" data-premium2={premium2 || undefined} data-wave1-art={wave1Art || undefined} data-source={reward.source} data-outcome={tone}>
@@ -98,7 +99,17 @@ export function LivingResult({
               </div>
               <span className="living-result-mode">{source}</span>
             </header>
-            <div className="living-result-board">
+            {scorePair ? <div className="living-result-board living-result-paired-board">
+              <span className="x2-small living-result-own-label">{t('Your pair', 'Ваша пара')}</span>
+              <div className="living-result-rival">
+                <X3PairArt name={reward.rival} eager testId="wx-result-pair-art" />
+                <strong>{reward.rival}</strong>
+              </div>
+              <div className="x2-score living-result-score-pair" role="img" data-testid="wx-result-score"
+                aria-label={t(`Your pair ${scorePair[1]}, ${reward.rival} ${scorePair[2]}`, `Ваша пара ${scorePair[1]}, ${reward.rival} ${scorePair[2]}`)}>
+                <span>{scorePair[1]}</span><span aria-hidden="true">–</span><span>{scorePair[2]}</span>
+              </div>
+            </div> : <div className="living-result-board">
               <div>
                 <span className="x2-small">{t('Your pair', 'Ваша пара')}</span>
                 <div className="x2-score" data-testid="wx-result-score">{reward.scoreLabel}</div>
@@ -107,7 +118,7 @@ export function LivingResult({
                 <X3PairArt name={reward.rival} eager testId="wx-result-pair-art" />
                 <strong>{reward.rival}</strong>
               </div>
-            </div>
+            </div>}
             {observation && <p className={premium2 ? "living-result-note living-result-observation" : "living-result-note"} data-testid="living-result-note">{observation}</p>}
           </Scorecard>
 
