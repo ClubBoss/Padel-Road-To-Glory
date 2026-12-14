@@ -195,7 +195,7 @@ export function WaveX2Career({
 
       <details className="x2-details" data-testid="wx-study-panel">
         <summary>
-          <span><Film size={14} aria-hidden="true" style={{ verticalAlign: -2, marginRight: 6 }} />{truthUi ? t('Film study', 'Видеоурок') : t('Film study', 'Разбор матчей')}{state.study ? ` · ${Math.ceil(state.study.remainingMs / 1000)}s` : ''}</span>
+          <span><Film size={14} aria-hidden="true" style={{ verticalAlign: -2, marginRight: 6 }} />{truthUi ? t('Study session', 'Теория') : t('Film study', 'Разбор матчей')}{state.study ? ` · ${Math.ceil(state.study.remainingMs / 1000)}s` : ''}</span>
           <ChevronDown size={16} aria-hidden="true" />
         </summary>
         <div className="x2-details-body">
@@ -205,13 +205,13 @@ export function WaveX2Career({
             'Каждое улучшение жилья даёт +4 XP только за будущие разборы матчей. Награда уже начатого разбора не меняется.')}</p>}
           {state.study ? (
             <div className="x2-split">
-              <span className="x2-muted">{state.study.paused ? t('Paused', 'Пауза') : t('Studying', 'Идёт разбор')} · +{state.study.xp} XP</span>
+              <span className="x2-muted">{state.study.paused ? t('Paused', 'Пауза') : truthUi ? t('Studying', 'Идёт занятие') : t('Studying', 'Идёт разбор')} · +{state.study.xp} XP</span>
               <div className="x2-row">
                 <button type="button" className="x2-btn is-small" data-testid="wx-study-pause" disabled={disabled} onClick={onPauseStudy}>
                   {state.study.paused ? <Play size={13} aria-hidden="true" /> : <Pause size={13} aria-hidden="true" />}
                   {state.study.paused ? t('Resume', 'Дальше') : t('Pause', 'Пауза')}
                 </button>
-                <button type="button" className="x2-btn is-small is-quiet" data-testid="wx-study-cancel" disabled={disabled} onClick={onCancelStudy} aria-label={t('Stop study', 'Остановить разбор')}>
+                <button type="button" className="x2-btn is-small is-quiet" data-testid="wx-study-cancel" disabled={disabled} onClick={onCancelStudy} aria-label={truthUi ? t('Stop study', 'Остановить занятие') : t('Stop study', 'Остановить разбор')}>
                   <X size={13} aria-hidden="true" />
                 </button>
               </div>

@@ -190,7 +190,7 @@ export function WaveX2Home({
               <ArrowUpRight size={14} aria-hidden="true" />
               <span>{playtest ? t('Optional move', 'Переезд') : t('Move up', 'Переезд')}</span>
               <span className="x2-num">{formatCashCents(cost)}</span>
-              {playtest && <small id="wx-study-benefit">{truthUi ? t('Future film study +4 XP', 'Будущие видеоуроки +4 XP') : t('New Film Study +4 XP', 'Новый разбор +4 XP')}</small>}
+              {playtest && <small id="wx-study-benefit">{truthUi ? t('Future study +4 XP', 'Будущие занятия +4 XP') : t('New Film Study +4 XP', 'Новый разбор +4 XP')}</small>}
             </button>
           )}
         </div>
