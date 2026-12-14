@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { archiveIdentityName, archiveModelName, archiveSeriesName, basicCollectionSlots } from '../bplus/ArchivePanels';
 import {
   ARCHIVE_GRADES, ARCHIVE_MODELS, ARCHIVE_SLOTS, ARCHIVE_TIERS, archiveModel, archiveTier, type ArchiveSlot, type ArchiveTier,
@@ -41,8 +41,8 @@ export function collectionSummary(s: DeltaState) {
 
 const MARK: Record<CollectionState, string> = { equipped: '●', owned: '✓', missing: '○', past: '○', locked: '–' };
 
-export function CollectionPanel({ state, ru, t, disabled, onEquip, initialOpen = false, initialView = 'slot', initialPicked }: {
-  state: DeltaState; ru: boolean; t: T; disabled: boolean; onEquip: (id: ModelId) => void;
+export function CollectionPanel({ reveal = false, state, ru, t, disabled, onEquip, initialOpen = false, initialView = 'slot', initialPicked }: {
+  reveal?: boolean; state: DeltaState; ru: boolean; t: T; disabled: boolean; onEquip: (id: ModelId) => void;
   /** Static-render seams only; the live screen always starts closed on the slot view. */
   initialOpen?: boolean; initialView?: 'slot' | 'set'; initialPicked?: ModelId;
 }) {
@@ -55,6 +55,10 @@ export function CollectionPanel({ state, ru, t, disabled, onEquip, initialOpen =
   const [tier, setTier] = useState<ArchiveTier>(current);
   const [grade, setGrade] = useState<Grade>('common');
   const [picked, setPicked] = useState<ModelId | undefined>(initialPicked);
+  const inspection = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    if (reveal && picked) inspection.current?.scrollIntoView({block:'nearest'});
+  }, [picked, reveal]);
   const sum = collectionSummary(state);
   const owned = state.archive?.owned ?? [];
   const equipped = state.archive?.equipped ?? {};
@@ -83,7 +87,7 @@ export function CollectionPanel({ state, ru, t, disabled, onEquip, initialOpen =
     const art = kitSource({ slot: m.slot, id: picked });
     const mine = st === 'owned' || st === 'equipped';
     return (
-      <div className={`x2-col-inspect x2-r-${m.grade}`} data-testid="wx-col-inspect" data-model={picked} role="region" aria-label={t('Selected model', 'Выбранная модель')}>
+      <div className={`x2-col-inspect x2-r-${m.grade}`} ref={inspection} data-testid="wx-col-inspect" data-model={picked} role="region" aria-label={t('Selected model', 'Выбранная модель')}>
         {mine ? <KitIcon slot={m.slot} id={picked} /> : <span className="x2-col-ghost" aria-hidden="true">{MARK[st]}</span>}
         <div>
           <strong className="x2-rarity">{archiveModelName(t, picked, true)}</strong>

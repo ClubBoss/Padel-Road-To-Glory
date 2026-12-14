@@ -1,0 +1,38 @@
+/* The same axes, always in training order, with no invented progress ceiling. */
+.px-axes { width: 100%; table-layout: fixed; border-collapse: collapse; font: 500 13px/1.2 var(--x2-display); }
+.px-axes :is(th,td) { padding: 1px; text-align: center; font-weight: 500; overflow-wrap: anywhere; }
+.px-axes th:first-child { width: 18%; text-align: left; padding-left: 4px; }
+.px-axes thead th { font-size: 13px; text-transform: uppercase; }
+.px-axes svg { display: inline; vertical-align: -2px; color: var(--x2-good); }
+.px-axes tbody { color: var(--x2-text-2); }
+.px-axes .px-gain { color: var(--x2-good); }
+.px-axes tfoot { background: var(--x2-navy); }
+.px-axes tfoot td { font-size: 18px; font-weight: 600; }
+.x2[data-beta] .x6-axis strong small { color: var(--x2-text-2); font-size: 12px; }
+.x2[data-beta] .x2-item .x2-item-act { color: var(--x2-optic); font-size: 14px; letter-spacing: .04em; }
+.x2[data-beta] .x2-item.is-on .x2-item-act { color: var(--x2-good); }
+.x2[data-beta] :is(.x2-col-inspect, .x2-item, [data-testid=wx-slot-detail], button:focus-visible) {
+  scroll-margin-bottom: calc(var(--x2-dock-h) + env(safe-area-inset-bottom) + 8px);
+}
+.x2[data-beta] .x2-icon-btn { min-width: 44px; height: 44px; }
+/* Separate the two speeds without a second action row covering the plan
+ * selector on shorter devices. A Quick-only event stays full width. */
+.x2[data-beta] .x2-pick button { min-height: 44px; }
+@media (max-height: 700px) {
+  .x2[data-beta] .x2-match { gap: 6px; padding-top: 6px; }
+  .x2[data-beta] .x2-match .x2-card.is-flat { gap: 5px; }
+  .x2[data-beta] .x2-match .x2-pick { padding-bottom: 0; }
+  .x2[data-beta] [data-testid=wx-play-actions] {
+    display: grid;
+    grid-template-columns: minmax(0, 3fr) minmax(0, 2fr);
+    padding: 6px;
+  }
+  .x2[data-beta] [data-testid=wx-play-actions] > button {
+    min-width: 0;
+    padding: 5px 6px;
+    white-space: normal;
+    line-height: 1.15;
+    gap: 4px;
+  }
+  .x2[data-beta] [data-testid=wx-play-actions] > button:only-child { grid-column: 1 / -1; }
+}

@@ -1,5 +1,5 @@
 import { Check, Dumbbell, Zap, Footprints, Package, Pause, Play, Sparkles, Target, UserCheck, X } from 'lucide-react';
-import { useState } from 'react';
+import { useRef, useState } from 'react';
 import { PARTNERS_CATALOG } from '../../content/catalogs/gameCatalog';
 import { formatCashCents } from '../../core/economy/ledger';
 import type { CourtSide, PrimaryAxisId } from '../../core/types';
@@ -17,6 +17,7 @@ import { KitIcon, kitSource, partnerPortrait } from './PlaytestKit';
 import { AXIS, trainingClock, type T } from './waveX2Model';
 import { ReceiptDraws } from './GearDecision';
 import { focusBlock, ppSetProgress } from './economyCopy';
+import { AthleteRibbon } from './AthleteRibbon';
 import { CollectionPanel } from './CollectionPanel';
 import { AXIS_SHORT, SLOT, compareToEquipped, gearDeltaText, gearValue, gearVerdictShort } from './gearCompare';
 
@@ -98,6 +99,7 @@ export function WaveX2Athlete({
   onChoosePerk: (axis: PrimaryAxisId) => void;
 }) {
   const lang = ru ? 'ru' : 'en';
+  const detailRef = useRef<HTMLElement>(null);
   const [slot, setSlot] = useState<ArchiveSlot>(focusSlot ?? 'racket');
   const [axis, setAxis] = useState<PrimaryAxisId>(state.development?.home?.axis ?? focusAxis ?? 'power');
   const training = playtest && tab === 'training' && Boolean(state.development);
@@ -153,7 +155,14 @@ export function WaveX2Athlete({
         data-pilot-icon={art.pilotPixelArt ? 'yes' : undefined}
         aria-pressed={slot === s}
         aria-label={`${SLOT[lang][s]}: ${id ? archiveModelName(t, id) : t('starter', 'стартовый')}`}
-        onClick={() => setSlot(s)}
+        onClick={() => {
+          setSlot(s);
+          if (beta) requestAnimationFrame(() => {
+            const detail = detailRef.current;
+            const choice = detail?.querySelector('.x2-item:not(.is-on)');
+            (choice ?? detail)?.scrollIntoView({block:'nearest'});
+          });
+        }}
       >
         {kit ? <KitIcon slot={s} id={id} /> : <img src={art.src} alt="" aria-hidden="true" />}
         {kit && id && <Check className="x6-worn" size={13} aria-hidden="true" />}
@@ -175,6 +184,7 @@ export function WaveX2Athlete({
         ))}
       </div>
 
+      {beta && archive && !training ? <AthleteRibbon state={state} t={t} ru={ru}/> :
       <div className="x2-stats" data-testid="wx-stat-ribbon">
         {DELTA_AXES.map(a => {
           if (training) {
@@ -183,7 +193,7 @@ export function WaveX2Athlete({
               <button key={a} type="button" className="x6-axis" aria-pressed={axis === a}
                 data-testid={`wx-axis-${a}`} onClick={() => setAxis(a)}>
                 <Icon size={16} aria-hidden="true" /> {AXIS[lang][a]}
-                <strong>{perm[a].toFixed(1)}</strong>
+                <strong>{beta ? <><small>{t('Base','База')}</small> {gearValue(perm[a])}</> : perm[a].toFixed(1)}</strong>
               </button>
             );
           }
@@ -198,7 +208,7 @@ export function WaveX2Athlete({
             </div>
           );
         })}
-      </div>
+      </div>}
 
       {tab === 'equipment' && (
         <>
@@ -217,7 +227,7 @@ export function WaveX2Athlete({
             </div>
           </section>
 
-          <section className={`x2-card ${equippedId ? `x2-r-${archiveModel(equippedId).grade}` : ''}`} data-testid="wx-slot-detail" key={kit ? slot : undefined}>
+          <section className={`x2-card ${equippedId ? `x2-r-${archiveModel(equippedId).grade}` : ''}`} data-testid="wx-slot-detail" ref={detailRef} key={kit ? slot : undefined}>
             <div>
               <span className="x2-eyebrow">{SLOT[lang][slot]} · {t('equipped', 'надето')}</span>
               <h3 className="x2-h3 x2-rarity" style={{ marginTop: 4 }}>
@@ -256,7 +266,7 @@ export function WaveX2Athlete({
                       <div>
                         <strong className="x2-rarity">{archiveModelName(t, m.id, true)}</strong>
                         <span>
-                          {DELTA_AXES.filter(a => m.bonus[a] > 0).map(a => `+${kit ? gearValue(m.bonus[a]) : m.bonus[a].toFixed(1)} ${AXIS_SHORT[lang][a]}`).join(' · ')}
+                          {(!beta || Boolean(equippedId)) && DELTA_AXES.filter(a => m.bonus[a] > 0).map(a => `+${kit ? gearValue(m.bonus[a]) : m.bonus[a].toFixed(1)} ${AXIS_SHORT[lang][a]}`).join(' · ')}
                           {kit && !on && (() => {
                             const c = compareToEquipped(equipped, m.id);
                             return <b className="x6-bonus" data-testid="wx-if-equipped" data-verdict={c.verdict}>
@@ -338,7 +348,7 @@ export function WaveX2Athlete({
               <p className="x2-small">{t(`${(sportCost - pp).toFixed(pp % 1 ? 1 : 0)} PP more for a sport case. PP comes from wins and every 8 sets.`, `До спорт-кейса не хватает ${(sportCost - pp).toFixed(pp % 1 ? 1 : 0)} PP. PP дают победы и каждые 8 сетов.`)}</p>
             )}
           </section>
-          {kit && <CollectionPanel state={state} ru={ru} t={t} disabled={disabled} onEquip={onEquip} />}
+          {kit && <CollectionPanel reveal={beta} state={state} ru={ru} t={t} disabled={disabled} onEquip={onEquip} />}
         </>
       )}
 

@@ -45,6 +45,7 @@ import { earnedCaseForLastSet, matchIntent, nextMatch, rematchSelection, type Ma
 import { equipFromReceipt, receiptAction } from './resultReceipt';
 import './waveX2.css';
 import './betaResult.css';
+import './betaJourney.css';
 import { HomeDrill, useDrillReceipt } from './HomeDrill';
 
 type ModelId = Parameters<typeof archiveModel>[0];
@@ -256,6 +257,7 @@ export function WaveX2CareerView({
     <div
       className="x2"
       data-testid="unified-career"
+      data-beta={resultB || undefined}
       data-ux={uxVariant}
       data-playtest={playtest || undefined}
       data-match-seq={state.matchSeq}
