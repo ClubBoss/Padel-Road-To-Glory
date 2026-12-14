@@ -80,6 +80,7 @@ export function WaveX2CareerView({
   complete = false,
   keyboardRouteFocus = false,
   nextTrainingUx = false,
+  safeDraftExit = false,
   rpgGain,
   newPoint = false,
   liveRecord,
@@ -122,6 +123,7 @@ export function WaveX2CareerView({
   complete?: boolean;
   keyboardRouteFocus?: boolean;
   nextTrainingUx?: boolean;
+  safeDraftExit?: boolean;
   rpgGain?: number;
   newPoint?: boolean;
   convergence?: { rpg: RpgState; earth?: number; act: (action: CandidateAction) => void; cup?: string };
@@ -589,6 +591,7 @@ export function WaveX2CareerView({
         )}
         {tab === 'matchday' && (
           <WaveX2Matchday
+            safeDraftExit={safeDraftExit}
             liveOnly={Boolean(convergence)}
             living={living}
             openArena={openArena}

@@ -97,3 +97,27 @@
   outline: 2px solid var(--padel-sand, #f8d892);
   outline-offset: -2px;
 }
+
+.living-discard-set {
+  width: min(100%, 360px);
+  max-width: calc(100% - 16px);
+  max-height: calc(100% - 16px);
+  margin: auto;
+  padding: 0;
+  color: #f1f5f8;
+  background: #142438;
+  border: 1px solid #46647c;
+  border-radius: 16px;
+  overscroll-behavior: contain;
+  overflow: auto;
+}
+.living-discard-set::backdrop { background: rgba(4, 9, 15, .68); }
+.living-discard-content {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 8px;
+  padding: 12px;
+  overflow-wrap: anywhere;
+}
+.living-discard-content h2, .living-discard-content p { margin: 0; }
+.living-discard-content button { min-height: 44px; white-space: normal; }

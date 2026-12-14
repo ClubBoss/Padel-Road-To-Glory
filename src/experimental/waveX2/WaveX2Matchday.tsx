@@ -45,6 +45,7 @@ export function WaveX2Matchday({
   playtest = false,
   living = false,
   openArena = false,
+  safeDraftExit = false,
   state,
   plan,
   intent,
@@ -71,6 +72,7 @@ export function WaveX2Matchday({
   playtest?: boolean;
   living?: boolean;
   openArena?: boolean;
+  safeDraftExit?: boolean;
   state: DeltaState;
   plan: MatchPlan;
   intent?: NextMatch | null;
@@ -93,6 +95,20 @@ export function WaveX2Matchday({
   onStartTour: (format: DeltaTourFormat, elite: boolean) => void;
   onCancelTour: () => void;
 }) {
+  const discardDialog = useRef<HTMLDialogElement>(null);
+  const nextPlay = useRef<HTMLButtonElement>(null);
+  const focusAfterDiscard = useRef(false);
+  const needsDiscardConfirmation = Boolean(safeDraftExit && checkpoint?.attempts.length);
+  useEffect(() => {
+    if (!focusAfterDiscard.current || state.draft || disabled) return;
+    focusAfterDiscard.current = false;
+    nextPlay.current?.focus();
+  }, [state.draft, disabled]);
+  const discard = (keyboard: boolean) => {
+    discardDialog.current?.close();
+    if (safeDraftExit && keyboard) focusAfterDiscard.current = true;
+    onDiscard();
+  };
   const lang = ru ? 'ru' : 'en';
   const frontier = deltaFrontier(state);
   const ordinary = frontier.ordinaryRivals;
@@ -331,12 +347,12 @@ export function WaveX2Matchday({
         {!draft ? (
           <>
             {live ? (
-              <button type="button" className="x2-cta is-block" data-testid="wx-play-now" disabled={disabled || pending || invalid} onClick={() => onPlay(selection)}>
+              <button type="button" className="x2-cta is-block" data-testid="wx-play-now" ref={nextPlay} disabled={disabled || pending || invalid} onClick={() => onPlay(selection)}>
                 <Play size={18} aria-hidden="true" />
                 {pending ? t('Heading to court…', 'Выходим на корт…') : isTitle ? t('Play title set', 'Играть за титул') : t('Play set', 'Играть сет')}
               </button>
             ) : (
-              <button type="button" className="x2-cta is-block" data-testid="wx-play-event" disabled={disabled || pending || invalid} onClick={() => onQuick(selection)}>
+              <button type="button" className="x2-cta is-block" data-testid="wx-play-event" ref={nextPlay} disabled={disabled || pending || invalid} onClick={() => onQuick(selection)}>
                 <FastForward size={18} aria-hidden="true" />
                 {liveOnly ? t('Quick · classic rules', 'Быстрый · классические правила') : playtest ? t('Quick result', 'Быстрый результат') : arenaEvent ? t('Play cup', 'Играть кубок') : t('Play event set', 'Играть сет')}
               </button>
@@ -367,9 +383,13 @@ export function WaveX2Matchday({
                   <FastForward size={15} aria-hidden="true" />
                   {t('Quick result', 'Быстрый результат')}
                 </button>}
-                <button type="button" className="x2-btn is-quiet" data-testid="wx-cancel-prep" disabled={disabled} onClick={onDiscard}>
+                <button type="button" className="x2-btn is-quiet" data-testid="wx-cancel-prep" disabled={disabled}
+                  onClick={event => {
+                    if (needsDiscardConfirmation) discardDialog.current?.showModal();
+                    else discard(event.detail === 0);
+                  }}>
                   <X size={15} aria-hidden="true" />
-                  {t('Cancel', 'Отмена')}
+                  {safeDraftExit ? needsDiscardConfirmation ? t('Discard set…', 'Удалить сет…') : t('Cancel set', 'Отменить сет') : t('Cancel', 'Отмена')}
                 </button>
               </div>
             )}
@@ -379,6 +399,19 @@ export function WaveX2Matchday({
           </>
         )}
       </div>
+      {draft && !finished && needsDiscardConfirmation && (
+        <dialog ref={discardDialog} className="living-discard-set" data-testid="wx-discard-dialog"
+          aria-labelledby="living-discard-title" aria-describedby="living-discard-note">
+          <div className="living-discard-content">
+            <h2 id="living-discard-title">{t('Discard this set?', 'Удалить этот сет?')}</h2>
+            <p id="living-discard-note">{t('Saved progress in this set will be lost.', 'Сохранённый прогресс в этом сете будет потерян.')}</p>
+            <button type="button" autoFocus className="x2-cta is-block" data-testid="wx-discard-keep"
+              onClick={() => discardDialog.current?.close()}>{t('Keep set', 'Сохранить сет')}</button>
+            <button type="button" className="x2-btn" data-testid="wx-discard-confirm" disabled={disabled}
+              onClick={event => discard(event.detail === 0)}>{t('Discard set', 'Удалить сет')}</button>
+          </div>
+        </dialog>
+      )}
     </div>
   );
 }
