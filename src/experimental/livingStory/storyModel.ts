@@ -13,16 +13,16 @@ export interface LivingStoryResult {
 // names. The club alias in legacy text is not a second destination or an unlock.
 const bodies = [
   [
-    'Elena pins your name beside an old doubles photo. Under it, the final score is blank. “Not a printing error,” she says. “Let’s get you through a set first.”',
-    'Елена прикрепляет твоё имя рядом со старым фото пары. Клетка финального счёта пуста. «Не опечатка, — говорит она. — Сначала сыграем сет».',
+    'You want your own name on the board. Elena pins it beside an old doubles photo with a blank final score. “Not a printing error,” she says. “Let’s get you through a set first.”',
+    'Ты хочешь увидеть своё имя на доске клуба. Елена прикрепляет его рядом со старым фото пары, где пустует клетка финального счёта. «Не опечатка, — говорит она. — Сначала сыграем сет».',
   ],
   [
-    'Your first win earns a club contract. Nora notices the photo. “Elena used to play with Marco. Ask why there’s only one signature.” Inez and Dani still hold the club title.',
-    'Первая победа приносит клубный контракт. Нора замечает фото: «Елена играла с Марко. Спроси, почему подпись только одна». Титул клуба всё ещё у Инес и Дани.',
+    'Your first win earns you a place at the club. Nora notices the photo. “Elena used to play with Marco. Ask why there’s only one signature.” Inez and Dani still hold the club title.',
+    'Первая победа даёт тебе место в клубе. Нора замечает фото: «Елена играла с Марко. Спроси, почему подпись только одна». Титул клуба всё ещё у Инес и Дани.',
   ],
   [
     'The club title opens the regional circuit. Sofia offers a trial set: “I return everything except borrowed lunchboxes.” An archivist recognizes the photo: Marco signed the invitation to the final. Elena didn’t.',
-    'Титул клуба открывает региональный тур. София предлагает пробный сет: «Возвращаю всё, кроме одолженных контейнеров с обедом». Архивариус узнаёт снимок: Марко подписал приглашение на финал. Елена — нет.',
+    'Титул клуба открывает региональный этап. София предлагает пробный сет: «Возвращаю всё, кроме одолженных контейнеров с обедом». Архивариус узнаёт снимок: Марко подписал приглашение на финал. Елена — нет.',
   ],
   [
     'At the Coastal Masters, Lucas finds the old match notes. Elena hid a sore wrist; Marco called for attacks. Neither asked. “A whole notebook of tactics,” Elena says, “and not one sensible conversation.”',
