@@ -2,6 +2,7 @@ import './freezeExperience.css';
 import { ArrowUpRight, BookOpen, Coins, Dumbbell, History, Play, Shirt, Swords, Trophy } from 'lucide-react';
 import { livingHomeState, type RecentHomeSet } from './livingHomeModel';
 import './livingHome.css';
+import './premiumHome.css';
 import type { DrillReceipt } from './drillProgress';
 import type { CSSProperties } from 'react';
 import { formatCashCents } from '../../core/economy/ledger';
@@ -115,10 +116,9 @@ export function WaveX2Home({
     </button>
   );
 
-  return (
-    <div className={'x2-home x2-enter' + (playtest ? ' x7-home' : '') + (room ? ' lh-home' : '') + (experience ? ' freeze-home' : '')} data-testid="wx-home-screen">
-      <section className="x2-room" data-testid="wx-living-room" data-housing-tier={tier} aria-label={roomName}>
-        <div className="x2-room-plate-wrap">
+  const premiumHome = experience && typeof window !== 'undefined' && new URLSearchParams(window.location.search).get('premium2') === '1';
+  const stage = (
+    <div className="x2-room-plate-wrap">
           <img
             src={plate.src}
             alt={roomName}
@@ -151,7 +151,7 @@ export function WaveX2Home({
             data-testid="wx-wardrobe-anchor"
             data-equipped={room?.equipped || undefined}
             aria-label={room?.equipped ? t(`Gear · Equipped items: ${room.equipped}`, `Снаряжение · Надето: ${room.equipped}`) : undefined}
-            style={{ left: `${plate.wardrobe.left}%`, top: playtest ? `max(${plate.wardrobe.top}%, 50% - 53cqh + 78px)` : `${plate.wardrobe.top}%` }}
+            style={{ left: `${plate.wardrobe.left}%`, top: playtest && !premiumHome ? `max(${plate.wardrobe.top}%, 50% - 53cqh + 78px)` : `${plate.wardrobe.top}%` }}
             onClick={onOpenWardrobe}
           >
             <i><Shirt size={15} aria-hidden="true" /></i>
@@ -171,8 +171,9 @@ export function WaveX2Home({
             <span className="x2-hotspot-label">{!playtest && program ? t('Training', 'Идёт') : raiseReady ? drillStatusButton ? t('Train · XP', 'Тренировка · XP') : t('Train · +1 ready', 'Тренировка · +1') : t('Train', 'Тренировка')}</span>
           </button>
         </div>
-
-        <div className="x2-room-plaque">
+  );
+  const plaque = (
+    <div className="x2-room-plaque">
           <div>
             <span className="x2-eyebrow">{t('Home', 'Дом')} · {tier + 1}/4</span>
             <h2 className="x2-title">{roomName}</h2>
@@ -197,6 +198,13 @@ export function WaveX2Home({
             </button>
           )}
         </div>
+  );
+  return (
+    <div className={'x2-home x2-enter' + (playtest ? ' x7-home' : '') + (room ? ' lh-home' : '') + (experience ? ' freeze-home' : '') + (premiumHome ? ' premium-home-reflow' : '')} data-testid="wx-home-screen">
+      <section className="x2-room" data-testid="wx-living-room" data-housing-tier={tier} aria-label={roomName}>
+        {premiumHome && plaque}
+        {premiumHome ? <div className="premium-home-stage">{stage}</div> : stage}
+        {!premiumHome && plaque}
 
         {state.bankCents > 0 && (
           <div className="x2-room-note">

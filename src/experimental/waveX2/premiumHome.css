@@ -1,0 +1,41 @@
+/* Keep the move details out of the room's interactive hit area. */
+.x2 .premium-home-reflow {
+  height: auto;
+  min-height: calc(100dvh - 57px - var(--x2-dock-h) - 8px - env(safe-area-inset-bottom));
+}
+.x2 .premium-home-reflow .x2-room {
+  display: flex;
+  flex-direction: column;
+  container-type: normal;
+}
+.x2 .premium-home-reflow .x2-room-plaque {
+  position: static;
+  flex-wrap: wrap;
+  gap: 4px 8px;
+  padding-inline: 12px;
+  z-index: 1;
+}
+.premium-home-reflow .x2-room-plaque > div {
+  flex: 1 1 8em;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.x2[data-playtest] .premium-home-reflow .x2-room-plaque .x2-upgrade {
+  display: flex;
+  flex: 0 1 auto;
+  flex-wrap: wrap;
+  min-width: 0;
+  max-width: 100%;
+  text-align: start;
+}
+.premium-home-reflow .x2-upgrade .x2-num { white-space: nowrap; }
+.premium-home-reflow .x2-upgrade small { flex-basis: 100%; }
+.premium-home-stage {
+  flex: 1 0 182px;
+  position: relative;
+  container-type: size;
+}
+.x2 .premium-home-reflow .x2-room-plate-wrap {
+  top: 50%;
+  width: min(105cqw, 150cqh, 520px);
+}
