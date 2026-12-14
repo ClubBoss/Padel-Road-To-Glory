@@ -368,7 +368,7 @@ export function UnifiedCareer({ playtest = false }: { playtest?: boolean }) {
         rpgGain={rpgGain}
         convergence={convergence && save.rpg ? { rpg: save.rpg, earth: save.earth?.remaining,
           act: action => { void change(action); },
-          cup: eligibleForCup(save) ? withPinnedRelease('/convergence/cup?lang=' + (ru ? 'ru' : 'en') + (closure ? '&closure=1' : ''), location.search) : undefined } : undefined}
+          cup: eligibleForCup(save, closure) ? withPinnedRelease('/convergence/cup?lang=' + (ru ? 'ru' : 'en') + (closure ? '&closure=1' : ''), location.search) : undefined } : undefined}
         liveRecord={playtest ? liveResult?.record : undefined}
         state={state}
         ru={ru}

@@ -22,7 +22,7 @@ if (playtest || entryUrl.pathname === '/career/live' || entryUrl.pathname === '/
   const closure = entryUrl.searchParams.get('closure') === '1';
   const returnUrl = '/playtest?finish=1&beta=1&living=1&integrity=1&legacies=1&convergence=1&lang='+(ru?'ru':'en')+(closure?'&closure=1':'');
   void import('./experimental/convergenceCup/LegacyCourt').then(({LegacyCourt}) =>
-    root.render(<LegacyCourt sourceDb={closure ? "padel_legacies_closure_v1" : "padel_legacies_convergence_v1"}
+    root.render(<LegacyCourt closure={closure} sourceDb={closure ? "padel_legacies_closure_v1" : "padel_legacies_convergence_v1"}
       returnUrl={withPinnedRelease(returnUrl, entryUrl.search)}/>));
 } else if (entryUrl.pathname === '/finish-auto' || entryUrl.pathname === '/finish-auto/') {
   void import('./experimental/finishAuto/FinishAutoDemo').then(({ FinishAutoDemo }) => root.render(<FinishAutoDemo />));
