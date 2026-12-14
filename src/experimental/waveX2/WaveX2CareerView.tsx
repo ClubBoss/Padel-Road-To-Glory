@@ -15,6 +15,7 @@ import {
   cancelDeltaTour,
   chooseDeltaPerk,
   collectDelta,
+  deltaChapterCount,
   dismissDeltaChapter,
   improveDeltaAxis,
   improveDeltaHome,
@@ -339,6 +340,9 @@ export function WaveX2CareerView({
       <main inert={modal || undefined} className={`x2-main ${tab === 'home' || tab === 'matchday' ? 'is-bleed' : ''}`}>
         {tab === 'home' && (
           <WaveX2Home
+            living={living}
+            recentSet={living ? rewardInfo : undefined}
+            onOpenStory={living && !state.draft && storySeen < deltaChapterCount(state) ? openLivingJournal : undefined}
             playtest={playtest}
             isX3={isX3}
             state={state}
