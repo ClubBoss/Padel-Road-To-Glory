@@ -21,6 +21,7 @@ export function LegacyCourt({ sourceDb, closure = false, experience = false, qui
   const [plan, setPlan] = useState<typeof CUP_PLANS[number]>('balanced');
   const [error, fail] = useState<boolean | 'qualification'>(false);
   const lock = useRef(false);
+  const [pending, setPending] = useState(false);
   const reopen = async () => { show(await cup!.open()); play(undefined); setPlan('balanced'); };
   useEffect(() => {
     void cupAuthority(new IdbAuthority(isolatedCupDb ?? (complete ? COMPLETION_CUP_DB : premium2 ? PREMIUM_EXPERIENCE_CUP_DB : quickWins ? QUICK_WINS_CUP_DB : experience ? EXPERIENCE_CUP_DB : closure ? CLOSURE_CUP_DB : CUP_DB)), new IdbAuthority(sourceDb), closure, experience).then(async authority => {
@@ -50,6 +51,7 @@ export function LegacyCourt({ sourceDb, closure = false, experience = false, qui
   const start = async () => {
     if (lock.current) return;
     lock.current = true;
+    setPending(true);
     try {
       if (!live) {
         if ((await cup.settle(view)).status !== 'applied') throw Error('stale');
@@ -80,7 +82,7 @@ export function LegacyCourt({ sourceDb, closure = false, experience = false, qui
         },
         onBack: () => { void queue.then(reopen).catch(() => fail(true)); },
       });
-    } catch { fail(true); } finally { lock.current = false; }
+    } catch { fail(true); } finally { lock.current = false; setPending(false); }
   };
   return <main lang={ru ? 'ru' : 'en'} className="min-h-dvh p-5 text-white bg-slate-950">
     <section className="mx-auto max-w-md grid gap-5">
@@ -100,8 +102,8 @@ export function LegacyCourt({ sourceDb, closure = false, experience = false, qui
           className={'min-h-11 rounded-lg p-1 text-sm ' + (plan === p ? 'bg-teal-300 text-slate-950' : 'bg-slate-800')}
           onClick={() => setPlan(p)}>{planLabel(p)}</button>)}
       </fieldset> : experience && <p className="text-sm">{t('Series tactic: ','Тактика серии: ')}{planLabel(openingPlan ?? 'balanced')}</p>}
-      <button data-testid={live ? 'start' : 'claim'} className="p-4 rounded-xl font-bold bg-amber-300 text-slate-950" onClick={start}>
-        {live ? cp.active ? t('Resume set','Продолжить сет') : t('Play set ','Сыграть сет ') + (cp.completed.length+1)
+      <button data-testid={live ? 'start' : 'claim'} disabled={pending} aria-busy={pending} className="p-4 rounded-xl font-bold bg-amber-300 text-slate-950" onClick={start}>
+        {pending ? t('Loading…', 'Загрузка…') : live ? cp.active ? t('Resume set','Продолжить сет') : t('Play set ','Сыграть сет ') + (cp.completed.length+1)
           : opened.winner === 'far' ? t('Defeat · Next cup','Поражение · Новый кубок') : round === 'glass' ? t('Win · To final','Победа · В финал') : t('Claim trophy','Получить кубок')}
       </button>
       {last && <p data-testid="receipt">{t('Last series','Прошлая серия')} · {last.fixture.rivalName} · {last.sets.near}:{last.sets.far}</p>}
