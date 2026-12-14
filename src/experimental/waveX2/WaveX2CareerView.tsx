@@ -358,7 +358,7 @@ export function WaveX2CareerView({
           >
             {muted ? <VolumeX size={16} aria-hidden="true" /> : <Volume2 size={16} aria-hidden="true" />}
           </button>
-          <a className="x2-icon-btn" href={languageHref} aria-label={t('Switch to Russian', 'Switch to English')}>{ru ? 'EN' : 'RU'}</a>
+          <a className="x2-icon-btn" href={languageHref} aria-label={t('Switch to Russian', 'Переключиться на английский')}>{ru ? 'EN' : 'RU'}</a>
         </div>
       </header>
 

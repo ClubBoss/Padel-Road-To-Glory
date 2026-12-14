@@ -28,3 +28,10 @@
 .collection-shelf-status { font-size: 11px; }
 
 .collection-shelf [data-testid='wx-col-equip'], .collection-shelf [data-testid='wx-col-pools'] { min-height: 44px; }
+
+.x2-col-view-panel { min-inline-size: 0; display: grid; gap: 8px; }
+.x2-col-view-panel :is(button, summary):focus-visible,
+.x2-collection [role="tab"]:focus-visible {
+  outline: 2px solid var(--padel-sand, #f8d892);
+  outline-offset: -2px;
+}

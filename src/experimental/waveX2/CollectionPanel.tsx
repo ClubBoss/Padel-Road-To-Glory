@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useId, useRef, useState } from 'react';
 import { archiveIdentityName, archiveModelName, archiveSeriesName, basicCollectionSlots } from '../bplus/ArchivePanels';
 import {
   ARCHIVE_GRADES, ARCHIVE_MODELS, ARCHIVE_SLOTS, ARCHIVE_TIERS, archiveModel, archiveTier, type ArchiveSlot, type ArchiveTier,
@@ -51,6 +51,7 @@ export function CollectionPanel({ reveal = false, living = false, state, ru, t, 
 }) {
   const lang = ru ? 'ru' : 'en';
   const [open, setOpen] = useState(initialOpen);
+  const viewId = useId();
   const [view, setView] = useState<'slot' | 'set'>(initialView);
   const [slot, setSlot] = useState<ArchiveSlot>('racket');
   const [filter, setFilter] = useState<'all' | 'owned' | 'missing'>('all');
@@ -215,11 +216,24 @@ export function CollectionPanel({ reveal = false, living = false, state, ru, t, 
           </div>}
           <div className="x2-seg" role="tablist" aria-label={t('Collection view', 'Вид коллекции')}>
             {(['slot', 'set'] as const).map(v => (
-              <button key={v} type="button" role="tab" aria-selected={view === v} data-testid={`wx-col-view-${v}`} onClick={() => { setView(v); setPicked(undefined); }}>
+              <button key={v} type="button" role="tab" id={`${viewId}-${v}`} aria-controls={`${viewId}-panel`}
+                aria-selected={view === v} tabIndex={view === v ? 0 : -1} data-testid={`wx-col-view-${v}`}
+                onKeyDown={event => {
+                  const { key } = event;
+                  const next = key === 'Home' ? 'slot' : key === 'End' ? 'set'
+                    : key === 'ArrowLeft' || key === 'ArrowRight' ? (v === 'slot' ? 'set' : 'slot') : undefined;
+                  if (!next) return;
+                  event.preventDefault();
+                  setView(next);
+                  setPicked(undefined);
+                  event.currentTarget.parentElement?.querySelector<HTMLButtonElement>(`[data-testid="wx-col-view-${next}"]`)?.focus();
+                }}
+                onClick={() => { setView(v); setPicked(undefined); }}>
                 {v === 'slot' ? t('By slot', 'По слотам') : t('By set', 'По наборам')}
               </button>
             ))}
           </div>
+          <div className="x2-col-view-panel" role="tabpanel" id={`${viewId}-panel`} aria-labelledby={`${viewId}-${view}`}>
           {view === 'slot' ? (
             <>
               <div className="x2-col-chips" role="group" aria-label={t('Slot', 'Слот')}>
@@ -244,6 +258,7 @@ export function CollectionPanel({ reveal = false, living = false, state, ru, t, 
             </>
           ) : setGrid()}
           {inspect}
+          </div>
         </div>
       )}
     </details>
