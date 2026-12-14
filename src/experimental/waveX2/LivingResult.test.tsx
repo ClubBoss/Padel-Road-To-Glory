@@ -33,6 +33,15 @@ describe('living result receipt', () => {
     const first = ourAttempts.filter(a => a.spec.attempt === 1).length;
     const second = ourAttempts.filter(a => a.spec.attempt === 2).length;
     expect(firstDefeatNote(reward, record, t)).toBe(`Your first serves in: ${first - second}/${first}.`);
+    for (const ru of [false, true]) {
+      const html = renderToStaticMarkup(<LivingResult {...actions} experience ru={ru}
+        t={(en, local) => ru ? local : en} state={createArchiveCareer(1000, 'sport-stable')}
+        reward={reward} liveRecord={record} />);
+      const fact = ru ? `Попадания с первой подачи: ${first - second}/${first}.` : `Your first serves in: ${first - second}/${first}.`;
+      expect(html.split(fact)).toHaveLength(2);
+      expect(html.indexOf(fact)).toBeLessThan(html.indexOf('class="x2-gains"'));
+      expect(html).not.toContain('living-result-fact');
+    }
     expect(firstDefeatNote({ ...reward, rival: 'A different pair' }, record, t)).not.toMatch(/serve/);
     expect(firstDefeatNote({ ...reward, source: 'canonical' }, record, t)).not.toMatch(/serve/);
     expect(firstDefeatNote(reward, { ...record, outcomeDigest: 'corrupt' }, t)).not.toMatch(/serve/);

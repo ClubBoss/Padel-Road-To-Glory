@@ -22,7 +22,7 @@
   gap: 8px;
 }
 .living-result-top, .living-result-board { justify-content: space-between; }
-.living-result-heading h2 { font-size: clamp(17px,5vw,22px); margin: 0; line-height: 1.08; font-weight: 760; }
+.living-result-heading h2 { font-family: var(--x2-display, system-ui), sans-serif; font-size: clamp(17px,5vw,22px); margin: 0; line-height: 1.08; font-weight: 600; }
 .living-result-heading svg { flex: none; color: var(--x2-ally); }
 .is-milestone .living-result-heading svg { color: var(--x2-gold); }
 .is-defeat .living-result-heading svg { color: var(--x2-text-2); }
@@ -70,6 +70,3 @@
   grid-template-columns: minmax(0, 1fr) minmax(72px, auto);
 }
 .living-result:is(.is-victory,.is-milestone) .living-result-secondary button { flex: 1; }
-.living-result-fact { font-size: .8rem; color: #bdd5df; }
-.living-result-fact summary { min-height: 44px; align-content: center; cursor: pointer; }
-.living-result-fact p { margin: 0 0 8px; }

@@ -97,7 +97,7 @@ export function LivingResult({
               <strong>{reward.rival}</strong>
             </div>
           </div>
-          {observation && !experience && <p className="living-result-note" data-testid="living-result-note">{observation}</p>}
+          {observation && <p className="living-result-note" data-testid="living-result-note">{observation}</p>}
 
           <div className="x2-gains" aria-label={t('Set rewards', 'Награды за сет')}>
             <div className="x2-gain"><span><Coins size={13} aria-hidden="true" />{t('Cash', 'Деньги')}</span><strong>+{formatCashCents(totalCash)}</strong></div>
@@ -131,9 +131,6 @@ export function LivingResult({
           {equipFailed && <p role="alert" className="living-result-note">{t('Could not equip. Try again or keep playing.', 'Не удалось надеть. Повторите или продолжите игру.')}</p>}
           {newPoint && <p className="living-result-note" data-testid="result-new-point">{t('New development point earned', 'Заработано очко развития')}</p>}
           {story}
-          {observation && experience && <details className="living-result-fact">
-            <summary>{t('Set details', 'Подробности сета')}</summary><p data-testid="living-result-note">{observation}</p>
-          </details>}
         </div>
         <footer className="living-result-actions">
           {immediateAction && <button type="button" autoFocus className="x2-cta is-block"
