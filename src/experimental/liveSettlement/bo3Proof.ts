@@ -3,7 +3,6 @@ import { PHYSICAL_POWER_V1_SCALE, type SportingSetup } from '../livePractice/spo
 import { digestOf } from './digest';
 import { LiveMatchRecorder, verifyLiveRecord, type LiveMatchRecord, type RecorderCheckpoint } from './record';
 import { restoreCheckpoint } from './isolation';
-import type { CareerAuthority } from './authority';
 
 export const BO3_VERSION = 'bo3-short-v1' as const;
 type Ordinal = 0 | 1 | 2;
@@ -60,5 +59,4 @@ export function reopenBo3(cp: Bo3Checkpoint): LiveMatchRecorder | Bo3Terminal | 
   const setup = bo3SetSetup(cp.fixture, cp.completed.length as Ordinal);
   return cp.active ? restoreCheckpoint(cp.active, setup, PHYSICAL_POWER_V1_SCALE) : new LiveMatchRecorder(setup, PHYSICAL_POWER_V1_SCALE);
 }
-
 
