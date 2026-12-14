@@ -1,0 +1,80 @@
+/* Explicit local completion preview only. Preview builds generate the manifest. */
+const flag = 'localoffline';
+const own = new URL(self.location.href);
+const rev = own.searchParams.get('rev');
+const prefix = 'padel-completion-local:';
+const revision = /^[a-f0-9]{16}$/;
+const marker = '/__padel_completion_ready__';
+const manifestPath = '/completion-offline-manifest.json';
+const scopeFlags = ['finish','beta','living','integrity','legacies','convergence','closure','experience','quickwins','premium2','complete'];
+const launch = u => /^\/(playtest\/?|convergence\/cup)$/.test(u.pathname) &&
+  scopeFlags.every(k => u.searchParams.get(k)==='1') && revision.test(u.searchParams.get(flag) ?? '');
+const cacheOf = id => prefix+id;
+const filePath = s => typeof s==='string' && !s.includes('..') && !s.includes('//') &&
+  (/^\/(?:assets|fonts|src\/assets)\/[\w./-]+\.(?:js|css|woff2?|ttf|png|jpe?g|webp|avif|svg|mp3|ogg|wav|json)$/i.test(s) || s==='/index.html');
+const sha = async bytes => Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256',bytes)),n=>n.toString(16).padStart(2,'0')).join('');
+
+self.addEventListener('install', event => event.waitUntil((async () => {
+  if(!revision.test(rev ?? '') || !['127.0.0.1','localhost'].includes(own.hostname)) throw Error('Local opt-in only');
+  const manifest = await fetch(manifestPath,{ cache:'no-store', redirect:'error' });
+  if(!manifest.ok) throw Error('Offline manifest unavailable');
+  const { rows } = await manifest.json();
+  if(!Array.isArray(rows)||rows.length<2||rows.length>420||
+      !rows.every(x=>filePath(x.url)&&Number.isInteger(x.bytes)&&x.bytes>0&&/^[a-f0-9]{64}$/.test(x.sha256))||
+      new Set(rows.map(x=>x.url)).size!==rows.length||
+      !rows.some(x=>x.url==='/index.html')||rows.reduce((n,x)=>n+x.bytes,0)>50_000_000||
+      (await sha(new TextEncoder().encode(JSON.stringify(rows)))).slice(0,16)!==rev) throw Error('Offline manifest mismatch');
+  const name=cacheOf(rev);
+  if(await caches.has(name) && await (await caches.open(name)).match(marker)) { await self.skipWaiting(); return; }
+  const cache=await caches.open(name);
+  try {
+    for(let i=0;i<rows.length;i+=6){
+      const data=await Promise.all(rows.slice(i,i+6).map(async row=>{
+        const res=await fetch(row.url,{cache:'no-store',redirect:'error'});
+        if(!res.ok)throw Error('Offline asset unavailable');
+        const bytes=await res.arrayBuffer();
+        if(bytes.byteLength!==row.bytes||await sha(bytes)!==row.sha256)throw Error('Offline asset mismatch');
+        return [row.url,new Response(bytes,{headers:{'content-type':res.headers.get('content-type') || 'application/octet-stream'}})];
+      }));
+      await Promise.all(data.map(([url,res])=>cache.put(url,res)));
+    }
+    await cache.put(marker,new Response(rev));
+    await self.skipWaiting();
+  }catch(err){ await caches.delete(name); throw err; }
+})()));
+self.addEventListener('activate',e=>e.waitUntil(self.clients.claim()));
+async function load(id,path){
+  if(!revision.test(id) || !await caches.has(cacheOf(id)))return undefined;
+  const cache=await caches.open(cacheOf(id));
+  if(!await cache.match(marker))return undefined;
+  return await cache.match(path);
+}
+function unavailable(ru){
+  const text=ru?'Офлайн-копия недоступна. Подключитесь к сети и откройте эту же версию снова. Сохранение не удалено.':'Offline copy unavailable. Reconnect and reopen this same build. Your save has not been removed.';
+  return new Response('<!doctype html><meta charset=utf-8><meta name=viewport content="width=device-width,initial-scale=1"><title>Padel · Offline</title><main><h1>Padel</h1><p>'+text+'</p></main>',{status:503,headers:{'content-type':'text/html;charset=utf-8'}});
+}
+self.addEventListener('fetch',event=>{
+  const url=new URL(event.request.url);
+  if(event.request.method!=='GET'||url.origin!==own.origin)return;
+  if(event.request.mode==='navigate'&&launch(url)){
+    event.respondWith((async()=>{
+      const id=url.searchParams.get(flag);
+      const stored=await load(id,'/index.html');
+      if(stored)return stored;
+      if(id!==rev)return unavailable(url.searchParams.get('lang')==='ru');
+      try {return await fetch(event.request);}catch {return unavailable(url.searchParams.get('lang')==='ru');}
+    })());
+    return;
+  }
+  if(filePath(url.pathname)&&event.clientId){
+    event.respondWith((async()=>{
+      const client=await self.clients.get(event.clientId);
+      if(!client || !launch(new URL(client.url)))return await fetch(event.request);
+      const id=new URL(client.url).searchParams.get(flag);
+      const stored=await load(id,url.pathname);
+      if(stored)return stored;
+      if(id!==rev)return new Response('Offline asset unavailable',{status:503});
+      return await fetch(event.request);
+    })());
+  }
+});

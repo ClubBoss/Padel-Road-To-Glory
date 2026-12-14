@@ -7,6 +7,9 @@ import { withPinnedRelease } from './experimental/offlineRoute';
 // Preserve the authoritative working-main route and save namespace (`bplus-sport-hybrid-art`) at root;
 // isolated experimental saves (`?sportfirst=bplus-sport-integrated-match`) remain independently recoverable.
 const entryUrl = new URL(window.location.href);
+if (entryUrl.searchParams.has('localoffline')) {
+  void import('./experimental/completionOffline').then(({enableCompletionOffline})=>enableCompletionOffline(entryUrl));
+}
 const disposableCareer = entryUrl.pathname === '/' && entryUrl.searchParams.get('liveCareer') === '1';
 if (entryUrl.pathname === '/' && !disposableCareer && !entryUrl.searchParams.has('sportfirst')) {
   entryUrl.searchParams.set('sportfirst', 'bplus-sport-hybrid-art');
