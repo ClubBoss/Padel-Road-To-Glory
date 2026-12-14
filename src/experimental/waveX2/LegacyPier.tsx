@@ -11,7 +11,7 @@ const stops = [
  ['Kiln','Горн','#ff9b68','M4 18L8 9L11 12L15 2L20 18L12 22Z','Power','Сила'],
  ['Bedrock','Опора','#e9c683','M2 17L8 6L12 11L16 5L22 17ZM6 21H18','Endurance','Выносливость'],
 ] as const;
-export type TideActions = { onTrain: () => void; onMatch: () => void; trainingActive: boolean; canMatch: boolean; rival?: string };
+export type TideActions = { onTrain: () => void; onMatch: () => void; trainingActive: boolean; canMatch: boolean; controlBonus?: number; rival?: string };
 export function LegacyPier({state,ru,tideActions}:{state:DeltaState;ru:boolean;tideActions?:TideActions}) {
  const [pick,setPick]=useState<number>();
  const [lob,setLob]=useState(false);
@@ -64,10 +64,10 @@ export function LegacyPier({state,ru,tideActions}:{state:DeltaState;ru:boolean;t
     </div>
     <div className="pier-move">{[false,true].map(l=><button key={String(l)} type="button" aria-pressed={lob===l} onClick={()=>setLob(l)}>{l?t('↓ Lob cue','↓ Свеча'):t('↑ Drive cue','↑ Драйв')}</button>)}</div>
     {tideActions && <div className="pier-actions" data-testid="tide-actions">
-     <div className="pier-progress"><span>{t('Control', 'Контроль')} <b>{control}</b></span><span>{t('Effort', 'Усилие')} <b>{effort}/{effortGoal(state,'control')}</b></span></div>
+     <div className="pier-progress"><span>{t('Control', 'Контроль')} <b>{control + (tideActions.controlBonus ?? 0)}</b></span><span>{t('Effort', 'Усилие')} <b>{effort}/{effortGoal(state,'control')}</b></span></div>
      <button data-testid="tide-train" type="button" onClick={tideActions.onTrain}>{tideActions.trainingActive ? t('View training', 'К тренировке') : t('Train Control', 'Тренировать контроль')}</button>
      <button data-testid="tide-match" type="button" disabled={!tideActions.canMatch} onClick={tideActions.onMatch}>{tideActions.rival ?? t('To match', 'К матчу')}</button>
-     <small>{t('Training is optional. The cue does not change your stats.', 'Тренировка необязательна. Подсказка не меняет характеристики.')}</small>
+     <small>{t('Training is optional. Soft Angle is a Live volley technique you can learn in Athlete.', 'Тренировка необязательна. Мягкому углу с лёта можно научиться в разделе «Спортсмен».')}</small>
     </div>}
     {earned&&<button className="pier-clue" type="button" data-testid="tide-mark" aria-expanded={flip} onClick={()=>setFlip(!flip)}>
      {flip?t('On the back, in Dad’s handwriting: “I saw them leave together.” Why just one signature?','На обороте папиным почерком: «Я видел, как они ушли вместе». Почему подпись одна?'):t('≋  Turn over the tide mark','≋  Перевернуть знак волны')}

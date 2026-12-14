@@ -443,15 +443,15 @@ export function WaveX2Athlete({
                         {t('Coach', 'Тренер')} {state.development?.appointments ?? 0}/{COACH_CAP}
                       </button>
                     </div>
-                    <div className="x6-options">
+                    {!convergence && <div className="x6-options">
                       <strong>{t('Available', 'Доступно')} · {state.xp} XP</strong>
                       <button type="button" className="x2-btn is-quiet" data-testid={`wx-improve-${a}`}
                         disabled={disabled || capped || state.xp < cost || Boolean(state.draft)} onClick={() => onImproveAxis(a)}>
                         {t('Raise', 'Поднять')} +1 · {cost} XP
                       </button>
-                    </div>
+                    </div>}
                     {!capped && <p className="x2-small x2-train-note" data-testid="wx-train-explain">
-                      {t(`Same permanent +1 two ways: Raise spends ${cost} XP now, or free effort fills ${effort}/${goal}.`,
+                      {convergence ? t('Training grows permanent skill when the effort bar is full.', 'Тренировка повысит навык после заполнения шкалы.') : t(`Same permanent +1 two ways: Raise spends ${cost} XP now, or free effort fills ${effort}/${goal}.`,
                         `Один и тот же постоянный +1: «Поднять» тратит ${cost} XP сразу, бесплатные усилия копят ${effort}/${goal}.`)}
                       {' '}
                       {t(`Coach is free: ${COACH_MS / 1000}s, +24 effort, ${COACH_CAP} visits shared by all skills, one back each hour.`,
@@ -587,7 +587,7 @@ export function WaveX2Athlete({
             </div>
           </section>
 
-          <section className="x2-card" data-testid="wx-perks-panel">
+          {!convergence && <section className="x2-card" data-testid="wx-perks-panel">
             <div>
               <span className="x2-eyebrow">{t('Signature shot', 'Фирменный удар')} · 1 {t('slot', 'слот')}</span>
               <h3 className="x2-h3">{playtest ? t('Choose a technique', 'Выберите приём') : t('Active technique', 'Активный приём')}</h3>
@@ -644,7 +644,7 @@ export function WaveX2Athlete({
                 );
               })}
             </div>
-          </section>
+          </section>}
         </>
       )}
     </div>

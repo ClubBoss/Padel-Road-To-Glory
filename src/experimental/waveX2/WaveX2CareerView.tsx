@@ -463,6 +463,7 @@ export function WaveX2CareerView({
           <WaveX2Career
             legacies={truthUi && (Boolean(convergence) || presentationNamespace === LEGACIES_DB)}
             tideActions={convergence ? {onTrain: () => { setFocusAxis('control'); go('athlete','training'); },
+              controlBonus: permanentRank(convergence.rpg, 'control'),
               onMatch: () => { setChoice({kind:'ordinary',name:'Mia & Leo'}); setTab('matchday'); },
               trainingActive: Boolean(state.development?.home || state.development?.coach),
               canMatch: !disabled && !state.draft && state.cleared === 0,
