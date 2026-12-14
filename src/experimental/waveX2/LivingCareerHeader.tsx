@@ -2,6 +2,8 @@ import { ArrowRight, Check, Flag, Lock, Trophy } from 'lucide-react';
 import { FRONTIERS } from '../w181/idleBattlerEngine';
 import type { DeltaState } from '../w19/deltaEngine';
 import { livingDestination } from './livingCareerProgress';
+import { DUET_CLUB_EMBLEMS } from '../duetVisualExcellence/careerArt';
+import { CareerArtImg } from '../duetVisualExcellence/CareerArtImg';
 import { venueName, type NextMatch, type T } from './waveX2Model';
 import './livingCareerProgress.css';
 
@@ -25,8 +27,8 @@ export function LivingCareerHeader({
     <section className="x2-card lc-destination" data-testid="wx-career-now">
       <div className="lc-title">
         <span aria-hidden="true" className="lc-crest">
-          {state.cleared === 0 ? (
-            <img src="/assets/wave-x8/career/emblem-municipal-club.webp" alt="" width={44} height={44} />
+          {DUET_CLUB_EMBLEMS[state.cleared] ? (
+            <CareerArtImg src={DUET_CLUB_EMBLEMS[state.cleared]} alt="" width={44} height={44} fallback={d.club ? <Flag size={24} /> : <Trophy size={24} />} />
           ) : d.club ? (
             <Flag size={24} />
           ) : (
@@ -97,7 +99,9 @@ export function LivingCareerLadder({ state, ru, t }: { state: DeltaState; ru: bo
               data-won={won || undefined}
             >
               <span className="lc-road-icon" aria-hidden="true">
-                {won ? <Trophy size={17} /> : now ? <Flag size={16} /> : <Lock size={14} />}
+                {(won || now) && DUET_CLUB_EMBLEMS[i] ? (
+                  <CareerArtImg src={DUET_CLUB_EMBLEMS[i]} alt="" width={28} height={28} data-art="club-emblem" fallback={won ? <Trophy size={17} /> : <Flag size={16} />} />
+                ) : won ? <Trophy size={17} /> : now ? <Flag size={16} /> : <Lock size={14} />}
               </span>
               <span>
                 <strong>{venueName(f.name, ru)}</strong>

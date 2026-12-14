@@ -20,6 +20,8 @@ import type { LiveMatchRecord } from '../liveSettlement/record';
 import { LastSetReplay } from '../waveX3/LastSetReplay';
 import { X3PairArt } from '../waveX3/X3PairArt';
 import { PairArt } from './PairArt';
+import { DUET_CLUB_EMBLEMS, DUET_CUP_MEDALS } from '../duetVisualExcellence/careerArt';
+import { CareerArtImg } from '../duetVisualExcellence/CareerArtImg';
 import { ARENA_NAMES, currentObjective, sportingGoal, stageLabel, styleTail, titleProgress, venueName, type NextMatch, type T } from './waveX2Model';
 
 /** Career is a road: where you are, what is next, what you have won. Systems sit behind disclosure. */
@@ -130,6 +132,8 @@ export function WaveX2Career({
             <div key={f.name} className={`x2-stop ${won ? 'is-won' : now ? 'is-now' : 'is-locked'}`} data-testid={`wx-stage-${i}`}>
               <span className="x2-stop-dot" aria-hidden="true">{playtest && i === 0 && f.name === 'Frontier 1 · Municipal Club'
                 ? <img src="/assets/wave-x8/career/emblem-municipal-club.webp" alt="" width={32} height={32} />
+                : playtest && i > 0 && (won || now) && DUET_CLUB_EMBLEMS[i]
+                ? <CareerArtImg src={DUET_CLUB_EMBLEMS[i]} alt="" width={32} height={32} fallback={won ? <Trophy size={16} /> : i + 1} />
                 : won ? <Trophy size={16} /> : now ? i + 1 : <Lock size={14} />}</span>
               <div className={now && !playtest ? 'x2-card' : ''} style={now && !playtest ? { padding: 12 } : { paddingTop: 6 }}>
                 <span className="x2-eyebrow">{stageLabel(i, t)} · {won ? t('title won', 'титул взят') : now ? t('in progress', 'идёт') : t('locked', 'закрыт')}</span>
@@ -172,8 +176,8 @@ export function WaveX2Career({
           {DELTA_ARENA_EVENTS.map(ev => {
             const won = Boolean(state.arenaMedals?.includes(ev));
             const content = <>
-                {playtest && won && ev === 'glass'
-                  ? <img src="/assets/wave-x8/career/medal-glass-cup.webp" alt="" width={34} height={34} />
+                {playtest && won
+                  ? <CareerArtImg src={DUET_CUP_MEDALS[ev]} alt="" width={34} height={34} fallback={<Award size={18} aria-hidden="true" />} />
                   : <Award size={18} aria-hidden="true" />}
                 <span>{ARENA_NAMES[lang][ev]}</span>
                 {won && <Check size={12} aria-hidden="true" />}
