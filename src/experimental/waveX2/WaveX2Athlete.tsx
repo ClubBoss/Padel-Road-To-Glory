@@ -1,7 +1,8 @@
 import './freezeExperience.css';
+import './em2Athlete.css';
 import { LegacyGearSummary } from '../../components/LegacyGearSummary';
 import { Check, Dumbbell, Zap, Footprints, Package, Pause, Play, Sparkles, Target, UserCheck, X } from 'lucide-react';
-import { useRef, useState } from 'react';
+import { useLayoutEffect, useRef, useState, type ReactNode } from 'react';
 import { PARTNERS_CATALOG } from '../../content/catalogs/gameCatalog';
 import { formatCashCents } from '../../core/economy/ledger';
 import { getPartnerGrowth } from '../../core/progression/partnerGrowth';
@@ -66,6 +67,8 @@ export function WaveX2Athlete({
   experience = false,
   convergence = false,
   convergenceGearRanks,
+  premiumAthlete,
+  progressionPanel,
   onTab,
   onEquip,
   onBuyCase,
@@ -99,6 +102,8 @@ export function WaveX2Athlete({
   truthUi?: boolean;
   experience?: boolean;
   convergence?: boolean;
+  premiumAthlete?: boolean;
+  progressionPanel?: ReactNode;
   convergenceGearRanks?: Partial<DeltaState['athlete']['axes']>;
   onTrainAxis: (axis: PrimaryAxisId, extended?: boolean) => void;
   onToggleHomeProgram: () => void;
@@ -114,6 +119,11 @@ export function WaveX2Athlete({
   const lang = ru ? 'ru' : 'en';
   const detailRef = useRef<HTMLElement>(null);
   const [compareId, setCompareId] = useState<ModelId>();
+  const comparePanel = useRef<HTMLDivElement>(null);
+  useLayoutEffect(() => {
+    if (!premiumAthlete || !compareId) return;
+    comparePanel.current?.scrollIntoView({block:'center', behavior:'instant'});
+  }, [compareId, premiumAthlete]);
   const [slot, setSlot] = useState<ArchiveSlot>(focusSlot ?? 'racket');
   const [axis, setAxis] = useState<PrimaryAxisId>(state.development?.home?.axis ?? focusAxis ?? 'power');
   const training = playtest && tab === 'training' && Boolean(state.development);
@@ -183,7 +193,8 @@ export function WaveX2Athlete({
         {kit ? <KitIcon slot={s} id={id} /> : <img src={art.src} alt="" aria-hidden="true" />}
         {kit && id && <Check className="x6-worn" size={13} aria-hidden="true" />}
         <span className="x2-slot-name">{SLOT[lang][s]}</span>
-        {convergence && <span className="x2-small" data-testid={`wx-owned-${s}`}>{owned.filter(m => archiveModel(m).slot === s).length} {t('owned', 'есть')}</span>}
+        {convergence && <span className="x2-small" data-testid={`wx-owned-${s}`}
+          hidden={premiumAthlete && !owned.some(m => archiveModel(m).slot === s)}>{owned.filter(m => archiveModel(m).slot === s).length} {t('owned', 'есть')}</span>}
         <span className={`x2-slot-flag ${visible(s) ? 'is-visible' : ''}`}>{visible(s) ? t('COURT', 'КОРТ') : t('STATS', 'СТАТЫ')}</span>
       </button>
     );
@@ -201,7 +212,7 @@ export function WaveX2Athlete({
         ))}
       </div>
 
-      {experience && kit ? null : beta && archive && !training ? <AthleteRibbon state={state} t={t} ru={ru}/> :
+      {(experience && kit) || (premiumAthlete && pairing) ? null : beta && archive && !training ? <AthleteRibbon state={state} t={t} ru={ru}/> :
       <div className="x2-stats" data-testid="wx-stat-ribbon">
         {DELTA_AXES.map(a => {
           if (training) {
@@ -210,7 +221,7 @@ export function WaveX2Athlete({
               <button key={a} type="button" className="x6-axis" aria-pressed={axis === a}
                 data-testid={`wx-axis-${a}`} onClick={() => setAxis(a)}>
                 <Icon size={16} aria-hidden="true" /> {AXIS[lang][a]}
-                <strong>{beta ? <><small>{t('Base','База')}</small> {gearValue(perm[a] + (convergenceGearRanks?.[a] ?? 0))}</> : perm[a].toFixed(1)}</strong>
+                {!premiumAthlete && <strong>{beta ? <><small>{t('Base','База')}</small> {gearValue(perm[a] + (convergenceGearRanks?.[a] ?? 0))}</> : perm[a].toFixed(1)}</strong>}
               </button>
             );
           }
@@ -229,10 +240,8 @@ export function WaveX2Athlete({
 
       {tab === 'equipment' && (
         <>
-          {experience && <div className="freeze-gear-head">
-            <strong>{t('Match kit','Комплект на матч')}</strong>
-            <small>{t('Choose a slot to compare','Выберите слот для сравнения')}</small>
-          </div>}
+          {premiumAthlete && <h2 className="freeze-gear-head">{t('Match kit','Комплект на матч')}</h2>}
+          {experience && !premiumAthlete && <div className="freeze-gear-head"><strong>{t('Match kit','Комплект на матч')}</strong><small>{t('Choose a slot to compare','Выберите слот для сравнения')}</small></div>}
           <section className={`x2-hero ${experience ? 'freeze-hero' : ''} ${isX3 ? 'is-x3-stage' : ''}`} data-testid="wx-paperdoll">
             <div className="x2-hero-court" aria-hidden="true" />
             <div className="x2-hero-grid">
@@ -281,10 +290,10 @@ export function WaveX2Athlete({
                   const comparison = compareToEquipped(equipped, m.id);
                   if (convergence && !on) return <div key={m.id} className={`x2-card x2-r-${m.grade}`}>
                     <strong>{archiveModelName(t,m.id,true)}</strong>
-                    <p className="x2-small">{gearVerdictShort(comparison,t)} · {gearDeltaText(comparison,ru)}</p>
+                    <p className="x2-small">{premiumAthlete && compareId===m.id ? gearVerdictShort(comparison,t) : <>{gearVerdictShort(comparison,t)} · {gearDeltaText(comparison,ru)}</>}</p>
                     <button type="button" className="x2-btn" style={{minHeight:44}} aria-expanded={compareId===m.id}
                       data-testid={`wx-compare-${m.id}`} onClick={()=>setCompareId(compareId===m.id?undefined:m.id)}>{t('Compare','Сравнить')}</button>
-                    {compareId===m.id && <div>
+                    {compareId===m.id && <div ref={comparePanel} className={premiumAthlete ? "em2-compare" : undefined}>
                       <dl data-testid="wx-compare-values" style={{ display:'grid', gridTemplateColumns:'repeat(3,minmax(0,1fr))', gap:4, marginBlock:8 }}>
                         {DELTA_AXES.map(a=><div key={a}><dt>{AXIS[lang][a]}</dt><dd>
                           {gearValue(equippedId ? archiveModel(equippedId).bonus[a] : 0)} → <b>{gearValue(m.bonus[a])}</b></dd></div>)}
@@ -397,6 +406,7 @@ export function WaveX2Athlete({
 
       {tab === 'training' && (
         <section className={training ? 'x6-training' : 'x2-card'} data-testid="wx-training-panel">
+          {premiumAthlete && progressionPanel}
           {!training && <div className="x2-split">
             <div>
               <span className="x2-eyebrow">{t('Permanent growth', 'Постоянный рост')}</span>
@@ -446,7 +456,7 @@ export function WaveX2Athlete({
               return (
                 <div key={a} className="x2-axis-card">
                   {training ? <>
-                    <div className="x6-stage">
+                    <div className={premiumAthlete ? "x6-stage em2-drill-stage" : "x6-stage"}>
                       <WaveX3AthleteHero equipped={equipped} pose="showcase" className="" testId="wx-drill-athlete" />
                       <div>
                         <span className="x2-eyebrow">{t('Permanent', 'Навык')}</span>
@@ -533,6 +543,7 @@ export function WaveX2Athlete({
       {tab === 'partner' && (
         <>
           <section className="x2-card" data-testid="wx-partner-panel">
+            {!premiumAthlete && <>
             <div className="x2-split">
               <div>
                 <span className="x2-eyebrow">{t('Doubles pair', 'Пара')}</span>
@@ -559,6 +570,7 @@ export function WaveX2Athlete({
               {t('Live assigns sides automatically. Your choice applies only where Quick Result is available.', 'В живом сете стороны назначаются автоматически. Выбор действует только в режиме «Быстрый результат».')}
             </p>}
             {!state.cleared && <p className="x2-small">{t('Partner changes open after your first club title.', 'Смена напарника откроется после первого клубного титула.')}</p>}
+</>}
             <div className="x2-list">
               {Object.values(PARTNERS_CATALOG)
                 .sort((a, b) => playtest ? Number(b.id === state.athlete.selectedPartnerId) - Number(a.id === state.athlete.selectedPartnerId) : 0)
@@ -621,6 +633,37 @@ export function WaveX2Athlete({
                   );
                 })}
             </div>
+            {premiumAthlete && <>
+              {!state.cleared && <p className="x2-small">{t('New partners after your first club title.', 'Новые напарники после первого клубного титула.')}</p>}
+              {state.cleared > 0 && <details className="em2-partner-side">
+                <summary>{t('Side · Quick Result', 'Сторона · Быстрый результат')}</summary>
+            <div className="x2-split">
+              <div>
+                <span className="x2-eyebrow">{t('Doubles pair', 'Пара')}</span>
+                <h3 className="x2-h3">{playtest ? t('Your side', 'Ваша сторона') : t('Partner and side', 'Напарник и сторона')}</h3>
+              </div>
+              <div className="x2-seg" data-testid="wx-side-choice" role="radiogroup" aria-label={t('Court side', 'Сторона корта')} aria-describedby={truthUi ? 'wx-side-mode' : undefined}>
+                {(['left', 'right'] as const).map(side => (
+                  <button
+                    key={side}
+                    type="button"
+                    role="radio"
+                    aria-checked={state.athlete.preferredSide === side}
+                    aria-describedby={truthUi ? 'wx-side-mode' : undefined}
+                    data-testid={`wx-side-${side}`}
+                    disabled={disabled || !state.cleared || Boolean(state.draft)}
+                    onClick={() => onSelectSide(side)}
+                  >
+                    {side === 'left' ? t('Left', 'Лево') : t('Right', 'Право')}
+                  </button>
+                ))}
+              </div>
+            </div>
+            {truthUi && <p className="x2-small" id="wx-side-mode" data-testid="wx-side-mode">
+              {t('Live assigns sides automatically. Your choice applies only where Quick Result is available.', 'В живом сете стороны назначаются автоматически. Выбор действует только в режиме «Быстрый результат».')}
+            </p>}
+              </details>}
+            </>}
           </section>
 
           {!convergence && <section className="x2-card" data-testid="wx-perks-panel">

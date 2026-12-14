@@ -1,4 +1,4 @@
-import { permanentRank, type RpgState } from '../../lib/legacies/progression';
+import { availableSp, level, permanentRank, type RpgState } from '../../lib/legacies/progression';
 import type { CandidateAction } from '../liveSettlement/candidateCareer';
 import { LegacyAthlete } from './LegacyAthlete';
 import { LEGACIES_DB } from "./livingSession";
@@ -302,6 +302,7 @@ export function WaveX2CareerView({
   const [drillOpen, setDrillOpen] = useState(false);
   const [focusAxis, setFocusAxis] = useState<PrimaryAxisId>();
   const contextualDrill = resultB && Boolean(state.development) && !state.training;
+  const premiumAthlete = experience && new URLSearchParams(location.search).get('premium2') === '1';
   const receipt = useDrillReceipt(state, contextualDrill);
   function openTraining() {
     if (!contextualDrill) { go('athlete', 'training'); return; }
@@ -406,10 +407,20 @@ export function WaveX2CareerView({
             onCollect={() => void onDevelop(collectDelta)}
           />
         )}
-        {tab === 'athlete' && athleteTab === 'training' && convergence && <LegacyAthlete cupWithRpg={experience} rpg={convergence.rpg}
+        {tab === 'athlete' && athleteTab === 'training' && !premiumAthlete && convergence && <LegacyAthlete cupWithRpg={experience} rpg={convergence.rpg}
           delta={state} remaining={convergence.earth} disabled={disabled} ru={ru} act={convergence.act} />}
         {tab === 'athlete' && (
           <WaveX2Athlete
+            premiumAthlete={premiumAthlete}
+            progressionPanel={premiumAthlete && convergence ? <details className="em2-progression">
+              <summary data-testid="wx-athlete-progression">
+                <span>{t('Athlete','Атлет')} · {t('Lv.','Ур.')} {level(convergence.rpg)}</span>
+                {availableSp(convergence.rpg) > 0 && <b>+{availableSp(convergence.rpg)} {t('to invest','к вложению')}</b>}
+                {convergence.earth !== undefined && <small>{t('Endurance','Выносливость')} · {Math.ceil(convergence.earth / 1000)}{t('s',' с')}</small>}
+              </summary>
+              <LegacyAthlete cupWithRpg rpg={convergence.rpg} delta={state} remaining={convergence.earth}
+                disabled={disabled} ru={ru} act={convergence.act} />
+            </details> : undefined}
             experience={experience}
             convergence={Boolean(convergence)}
             convergenceGearRanks={convergence ? { power: permanentRank(convergence.rpg, "power"), agility: permanentRank(convergence.rpg, "agility"), control: permanentRank(convergence.rpg, "control") } : undefined}

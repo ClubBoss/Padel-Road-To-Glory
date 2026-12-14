@@ -1,0 +1,9 @@
+.em2-progression { border:1px solid #3d665d; border-radius:10px; background:#172c30; }
+.em2-progression > summary,.em2-partner-side > summary { min-height:44px; padding:8px 10px; cursor:pointer; align-content:center; }
+.em2-progression > summary b,.em2-progression > summary small { margin-inline-start:8px; color:#dcfc67; }
+.em2-progression > .legacy-athlete { margin:0; border:0; border-top:1px solid #3d665d; border-radius:0 0 10px 10px; }
+.x2 .em2-drill-stage { min-height: clamp(120px,22vh,172px); }
+.x2 .em2-compare { scroll-margin-block:74px; padding-block:4px; }
+.x2 .em2-compare dd { margin:0; font-variant-numeric:tabular-nums; }
+.em2-partner-side { margin-top:8px; border-top:1px solid #39544d; }
+.x2 h2.freeze-gear-head { margin:0; font-size:1.1rem; }
