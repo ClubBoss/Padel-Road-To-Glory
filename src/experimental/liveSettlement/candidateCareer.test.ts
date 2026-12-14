@@ -210,3 +210,26 @@ describe('disposable career authority', () => {
     expect((await career.open()).save.delta.matchSeq).toBe(0);
   });
 });
+
+describe('disposable save schema support', () => {
+  it('opens v1 with no optional RPG fields and retains unsupported envelope bytes without an implicit migration', async () => {
+    const authority = new MemoryAuthority();
+    const career = new CandidateCareer(authority);
+    const opened = await career.open(NOW);
+    expect(opened.save.version).toBe(1);
+    expect(opened.save.rpg).toBeUndefined();
+    expect((await career.open()).save.identity).toBe(opened.save.identity);
+
+    for (const version of [0, 2]) {
+      const old = await authority.read(CANDIDATE_SLOT);
+      const data = JSON.parse(JSON.parse(opened.row.payload).payload);
+      data.version = version;
+      const payload = JSON.stringify(data);
+      const encoded = JSON.stringify({payload, checksum: computeChecksum(payload)});
+      expect(decodeCandidate(encoded)).toBeNull();
+      expect(await authority.commit(CANDIDATE_SLOT, old!.rev, encoded)).toMatchObject({ok:true});
+      await expect(career.open()).rejects.toThrow('could not be verified');
+      expect((await authority.read(CANDIDATE_SLOT))?.payload).toBe(encoded);
+    }
+  });
+});
