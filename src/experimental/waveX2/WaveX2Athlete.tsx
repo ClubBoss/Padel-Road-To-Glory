@@ -55,6 +55,8 @@ export function WaveX2Athlete({
   disabled,
   tab,
   focusSlot,
+  focusAxis,
+  beta = false,
   onTab,
   onEquip,
   onBuyCase,
@@ -82,6 +84,8 @@ export function WaveX2Athlete({
   onBuyCase: (request: { kind: 'sport' } | { kind: 'focus'; slot: ArchiveSlot }) => void;
   /** Slot to open first, e.g. the slot of an item just equipped from a reward. */
   focusSlot?: ArchiveSlot;
+  focusAxis?: PrimaryAxisId;
+  beta?: boolean;
   onTrainAxis: (axis: PrimaryAxisId, extended?: boolean) => void;
   onToggleHomeProgram: () => void;
   onCancelHomeProgram: () => void;
@@ -95,7 +99,7 @@ export function WaveX2Athlete({
 }) {
   const lang = ru ? 'ru' : 'en';
   const [slot, setSlot] = useState<ArchiveSlot>(focusSlot ?? 'racket');
-  const [axis, setAxis] = useState<PrimaryAxisId>(state.development?.home?.axis ?? 'power');
+  const [axis, setAxis] = useState<PrimaryAxisId>(state.development?.home?.axis ?? focusAxis ?? 'power');
   const training = playtest && tab === 'training' && Boolean(state.development);
   const pairing = playtest && tab === 'partner';
   const kit = playtest && tab === 'equipment';
@@ -392,7 +396,7 @@ export function WaveX2Athlete({
                       <WaveX3AthleteHero equipped={equipped} pose="showcase" className="" testId="wx-drill-athlete" />
                       <div>
                         <span className="x2-eyebrow">{t('Permanent', 'Навык')}</span>
-                        <h3>{AXIS[lang][a]} {capped ? t('MAX', 'МАКС') : '+1'}</h3>
+                        <h3>{AXIS[lang][a]} {capped ? t('MAX', 'МАКС') : beta ? `${perm[a]} → ${perm[a]+1}` : '+1'}</h3>
                         {!capped && <strong className="x2-num">{t('Effort', 'Усилие')} {effort}/{goal}</strong>}
                         <div className="x2-meter"><span style={{ width: `${capped ? 100 : Math.min(100, effort / goal * 100)}%` }} /></div>
                       </div>

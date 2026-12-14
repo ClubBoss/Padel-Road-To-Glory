@@ -1,0 +1,51 @@
+.hd-sheet{background:transparent;color:#f1f5f8;border:0;margin:auto auto 0;padding:0;width:min(100%,480px);max-width:none;max-height:100dvh;font:inherit;overflow:auto}
+.hd-sheet::backdrop{background:rgba(4,9,15,.55)}
+.hd-body{background:linear-gradient(158deg,#21394e,#101c2b 50%);padding:14px 15px max(14px,env(safe-area-inset-bottom));border:1px solid #38546d;border-radius:24px 24px 0 0;display:grid;gap:10px;box-shadow:0 -12px 36px #0006}
+.hd-body button{cursor:pointer;min-height:44px;font:inherit;color:inherit;border:1px solid #374d63;border-radius:10px;background:#182b3e;padding:6px 8px;line-height:1.2}
+.hd-body button:focus-visible{outline:2px solid #e7f651;outline-offset:2px}
+.hd-body button:disabled{opacity:.53;cursor:default}
+.hd-head,.hd-line,.hd-timer,.hd-coach,.hd-details{display:flex;justify-content:space-between;align-items:center;gap:8px}
+.hd-head h2{margin:3px 0 0;font-weight:800;font-size:clamp(22px,7vw,29px);line-height:1.04}
+.hd-kicker{display:flex;gap:5px;align-items:center;font-size:10px;font-weight:800;letter-spacing:.12em;color:#d4e765}
+.hd-close{min-width:44px;display:grid;place-items:center;flex:none}
+.hd-axes,.hd-two{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px}
+.hd-axes button{display:grid;justify-items:center;gap:3px;font-size:.82rem;min-width:0;overflow-wrap:anywhere;padding:7px 3px}
+.hd-axes strong{font-size:1.12em}
+.hd-two{grid-template-columns:repeat(2,minmax(0,1fr))}
+.hd-body button[aria-pressed=true]{background:#31443a;border-color:#dcec53;color:#eff8a6}
+.hd-progress{padding:8px 10px;background:#0d1826;border-radius:12px;border:1px solid #30455b}
+.hd-progress progress{display:block;width:100%;height:7px;margin:5px 0;accent-color:#dcec53}
+.hd-line,.hd-progress small,.hd-timer span,.hd-coach small,.hd-hint{font-size:.79rem}
+.hd-progress small,.hd-timer span,.hd-coach small,.hd-hint{color:#b9cad9}
+.hd-body .hd-main{display:flex;align-items:center;justify-content:center;gap:7px;background:#e4f344;color:#172014;border:1px solid #ecfc74;font-weight:850;min-height:46px;flex-wrap:wrap}
+.hd-main span{font-size:.77rem;border-left:1px solid #4c5b2b55;padding-left:7px}
+.hd-coach{width:100%;text-align:left}.hd-coach small{margin-left:4px}
+.hd-details{align-items:stretch}.hd-details button{border:0;background:transparent;text-decoration:underline;text-underline-offset:3px;font-size:.74rem;color:#c4d4de}
+.hd-timer{padding:8px 10px;background:#1c3939;border-radius:10px}.hd-timer strong{font-size:1.62rem;font-variant-numeric:tabular-nums}
+.hd-hint{margin:0}.hd-receipt{margin:0;color:#ebfb9b;font-weight:700;font-size:.86rem}
+.x2 .hd-home-status{min-height:44px;background:transparent;border:1px solid #496557;border-radius:9px;padding:5px 7px;font:inherit;color:#deef9a;cursor:pointer;text-align:right}
+.hd-sheet {font-variant-numeric:tabular-nums;overscroll-behavior:contain}
+.hd-body {grid-template-columns:minmax(0,1fr);gap:8px}
+.hd-body button {overflow-wrap:anywhere}
+.hd-body .hd-main,.hd-body .hd-close {box-shadow:inset 0 -3px #0002}
+.hd-body .hd-main:active {box-shadow:inset 0 3px #0002}
+.hd-timer strong {line-height:1.05}
+.hd-coach + .hd-hint {margin-top:-4px;text-align:center}
+.hd-details button {font-size:.8rem}
+.hd-axes button {grid-template-columns:auto auto;justify-content:center;align-items:center;column-gap:5px}
+.hd-axes span {grid-column:1/-1;grid-row:2}
+.x2 .hd-home-status {max-width:58%;line-height:1.2}
+@media(max-height:670px){
+  .hd-body{padding:10px 10px max(6px,env(safe-area-inset-bottom));gap:6px}
+  .hd-axes button{padding:4px 3px}
+  .hd-head h2{font-size:20px}
+  .hd-progress{padding:6px 8px}
+  .hd-body .hd-main{min-height:44px}
+}
+.hd-head {display:grid;grid-template-columns:auto minmax(0,1fr) auto}
+.hd-head img {border-radius:12px;border:1px solid #e6c36f77;object-fit:cover}
+.hd-head h2 {font-family:var(--x2-display);font-weight:600;text-transform:uppercase;letter-spacing:.02em}
+.hd-main {font-family:var(--x2-display)}
+.hd-progress progress {border:none;border-radius:8px;overflow:hidden}
+.hd-progress progress::-webkit-progress-bar {background:#293f51}
+.hd-progress progress::-webkit-progress-value {background:var(--x2-ally);border-radius:8px}

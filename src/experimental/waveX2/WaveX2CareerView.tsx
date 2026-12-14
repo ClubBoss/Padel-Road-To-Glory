@@ -45,6 +45,7 @@ import { earnedCaseForLastSet, matchIntent, nextMatch, rematchSelection, type Ma
 import { equipFromReceipt, receiptAction } from './resultReceipt';
 import './waveX2.css';
 import './betaResult.css';
+import { HomeDrill, useDrillReceipt } from './HomeDrill';
 
 type ModelId = Parameters<typeof archiveModel>[0];
 type Tab = 'home' | 'athlete' | 'matchday' | 'career';
@@ -236,6 +237,19 @@ export function WaveX2CareerView({
     }
   }
 
+  const [drillOpen, setDrillOpen] = useState(false);
+  const [focusAxis, setFocusAxis] = useState<PrimaryAxisId>();
+  const contextualDrill = resultB && Boolean(state.development) && !state.training;
+  const receipt = useDrillReceipt(state, contextualDrill);
+  function openTraining() {
+    if (!contextualDrill) { go('athlete', 'training'); return; }
+    go('home');
+    setDrillOpen(true);
+  }
+  useEffect(() => {
+    if (onReopen || tab !== 'home') setDrillOpen(false);
+  }, [onReopen, tab]);
+
   const isX3 = uxVariant === 'wave-x3';
 
   return (
@@ -270,6 +284,20 @@ export function WaveX2CareerView({
         </div>
       </header>
 
+      {contextualDrill && <HomeDrill
+        state={state} ru={ru} t={t} open={drillOpen && !onReopen && tab === 'home' && !modal}
+        disabled={disabled} receipt={receipt} onClose={() => setDrillOpen(false)}
+        onTrain={(axis, long) => void onDevelop(s => startHomeProgram(s, axis, long)).then(ok => {
+          if (ok?.development?.home?.axis === axis) setDrillOpen(false);
+        })}
+        onCoach={axis => void onDevelop(s => startCoach(s, axis)).then(ok => {
+          if (ok?.development?.coach?.axis === axis) setDrillOpen(false);
+        })}
+        onToggle={() => void onDevelop(toggleHomeProgram)}
+        onStop={() => void onDevelop(cancelHomeProgram)}
+        onGear={axis => void onDevelop(s => buyHomeTrainingEquipment(s, axis))}
+        onOptions={axis => { setFocusAxis(axis); setDrillOpen(false); go('athlete', 'training'); }}
+      />}
       {problemText && !blockedReceipt && (
         <div role="alert" className="x2-alert">
           <span>{problemText}</span>
@@ -293,7 +321,9 @@ export function WaveX2CareerView({
             onPlay={playNext}
             onOpenMatchday={() => go('matchday')}
             onOpenWardrobe={() => go('athlete', 'equipment')}
-            onOpenTraining={() => go('athlete', 'training')}
+            onOpenTraining={openTraining}
+            drillStatusButton={contextualDrill}
+            drillReceipt={contextualDrill ? receipt : undefined}
             onUpgradeHome={() => void onDevelop(improveDeltaHome)}
             onCollect={() => void onDevelop(collectDelta)}
           />
@@ -305,6 +335,8 @@ export function WaveX2CareerView({
             key={focusSlot ?? 'athlete'}
             isX3={isX3}
             focusSlot={focusSlot}
+            focusAxis={focusAxis}
+            beta={resultB}
             state={state}
             ru={ru}
             t={t}
@@ -501,7 +533,7 @@ export function WaveX2CareerView({
                       {t('Rematch', 'Реванш')}{playtest && ` · ${rewardInfo.rival}`}
                     </button>
                   )}
-                  <button type="button" className="x2-btn" data-testid="wx-reward-train" onClick={() => { onDismissReward(); go('athlete', 'training'); }}>
+                  <button type="button" className="x2-btn" data-testid="wx-reward-train" onClick={() => { onDismissReward(); openTraining(); }}>
                     <Dumbbell size={15} aria-hidden="true" />
                     {t('Train', 'Тренировка')}
                   </button>

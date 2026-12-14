@@ -1,0 +1,137 @@
+import { Dumbbell, Footprints, Pause, Play, Target, X, Zap } from 'lucide-react';
+import { useEffect, useRef, useState } from 'react';
+import { formatCashCents } from '../../core/economy/ledger';
+import type { PrimaryAxisId } from '../../core/types';
+import {
+  AXES, COACH_CAP, COACH_MS, COACH_RECHARGE_MS, HOME_MS, FOCUSED_HOME_MS, EXTENDED_HOME_MS,
+  HOME_EQUIPMENT_COST, effortGoal, homeEffort, startCoach,
+} from '../v10c/development';
+import type { DeltaState } from '../w19/deltaEngine';
+import { AXIS, trainingClock, type T } from './waveX2Model';
+import { completedDrill, type DrillReceipt } from './drillProgress';
+import { ALEX_X3_BUST_THUMB } from '../waveX3/waveX3Assets';
+import './homeDrill.css';
+
+export function useDrillReceipt(state: DeltaState, enabled: boolean) {
+  const previous = useRef(state);
+  const [receipt, setReceipt] = useState<DrillReceipt>();
+  useEffect(() => {
+    const old = previous.current;
+    previous.current = state;
+    if (!enabled || old === state) return;
+    if (state.draft || state.development?.coach || state.development?.home || old.matchSeq !== state.matchSeq) {
+      setReceipt(undefined);
+    } else if (old.development?.coach || old.development?.home) {
+      setReceipt(completedDrill(old, state));
+    }
+  }, [enabled, state]);
+  return receipt;
+}
+
+const icon = {power: Zap, agility: Footprints, control: Target};
+export function HomeDrill({state, ru, t, open, disabled, receipt, onClose, onTrain, onCoach, onToggle, onStop, onGear, onOptions}: {
+  state: DeltaState; ru: boolean; t: T; open: boolean; disabled: boolean; receipt?: DrillReceipt;
+  onClose: () => void; onTrain: (a: PrimaryAxisId, long: boolean) => void; onCoach: (a: PrimaryAxisId) => void;
+  onToggle: () => void; onStop: () => void; onGear: (a: PrimaryAxisId) => void; onOptions: (a: PrimaryAxisId) => void;
+}) {
+  const ref = useRef<HTMLDialogElement>(null);
+  const [axis,setAxis] = useState<PrimaryAxisId>('power');
+  const [long,setLong] = useState(false);
+  const dev = state.development;
+  const program = dev?.coach ?? dev?.home;
+  useEffect(() => {
+    const d = ref.current;
+    if (open && d && !d.open) d.showModal();
+    if (!open && d?.open) d.close();
+  }, [open]);
+  useEffect(() => {
+    if (program) setAxis(program.axis);
+  }, [program?.axis]);
+  if (!dev || !open) return <dialog ref={ref} className="hd-sheet" />;
+  const a = program?.axis ?? axis;
+  const names = AXIS[ru ? 'ru' : 'en'];
+  const effects = {
+    power: t('Strike speed', 'Скорость удара'),
+    agility: t('Court coverage', 'Движение по корту'),
+    control: t('Shot accuracy', 'Точность удара'),
+  };
+  const gear = dev.equipment.includes(a);
+  const v = state.athlete.axes[a];
+  const capped = v >= 30;
+  const goal = effortGoal(state,a);
+  const progress = dev.effort[a];
+  const gain = homeEffort(state,a) * (long ? 5 : 1);
+  const blocked = disabled || capped || Boolean(state.draft || state.training);
+  const remaining = program ? Math.ceil(program.remainingMs/1000) : 0;
+  const clock = `${Math.floor(remaining/60)}:${String(remaining%60).padStart(2,'0')}`;
+  const coach = !program ? startCoach(state,a).development?.coach : undefined;
+  const refill = Math.ceil((COACH_RECHARGE_MS-dev.rechargeMs)/60000);
+  return <dialog ref={ref} className="hd-sheet" aria-labelledby="hd-title" data-testid="hd-sheet"
+    onCancel={e => {e.preventDefault(); onClose();}} onClick={e => {if (e.target === e.currentTarget) onClose();}}>
+    <section className="hd-body">
+      <header className="hd-head">
+        <img src={ALEX_X3_BUST_THUMB} width={42} height={42} alt="" aria-hidden="true"/>
+        <div>
+          <div className="hd-kicker"><Dumbbell size={13} aria-hidden="true"/>{t('HOME BASE','ДОМ')}</div>
+          <h2 id="hd-title">{program ? dev.coach ? t('Coach session','Занятие с тренером') : t('Training session','Тренировка') : t('Train at home','Тренировка дома')}</h2>
+        </div>
+        <button autoFocus type="button" className="hd-close" onClick={onClose} aria-label={t('Close training','Закрыть тренировки')}><X size={19}/></button>
+      </header>
+      {!program && <div className="hd-axes" role="group" aria-label={t('Permanent attributes','Постоянные навыки')}>{AXES.map(key => {
+        const Icon = icon[key];
+        return <button type="button" key={key} aria-pressed={a===key} data-testid={`hd-axis-${key}`} onClick={() => setAxis(key)}>
+          <Icon size={18} aria-hidden="true"/><span>{names[key]}</span><strong>{state.athlete.axes[key]}</strong>
+        </button>;
+      })}</div>}
+      <div className="hd-progress">
+        <div className="hd-line"><strong>{t('Base','База')} · {names[a]} {v}</strong>
+          <span data-testid="hd-effort">{capped ? t('Max','Макс') : `${t('Effort','Усилия')} ${progress}/${goal}`}</span>
+        </div>
+        <progress aria-label={t('Effort earned toward the next point','Усилия до следующего балла')} max={goal} value={capped ? goal : progress}/>
+        <small>{effects[a]}{!capped && t(` · ${goal-progress} more to reach ${v+1}`,` · ещё ${goal-progress} до ${v+1}`)}</small>
+      </div>
+      {program ? <>
+        <div className="hd-timer" data-testid="hd-timer">
+          <strong>{program.paused || state.draft ? trainingClock(state,program,t) : clock}</strong>
+          <span>{capped ? t('Max','Макс') : t(`+${program.effort} effort on completion`,`+${program.effort} усилий по завершении`)}</span>
+        </div>
+        {!dev.coach && <div className="hd-two">
+          <button className="hd-main" type="button" onClick={onToggle} disabled={disabled || Boolean(state.draft)} data-testid="hd-toggle">
+            {program.paused ? <Play size={15}/> : <Pause size={15}/>} {program.paused ? t('Resume','Продолжить') : t('Pause','Пауза')}
+          </button>
+          <button type="button" onClick={onStop} disabled={disabled || Boolean(state.draft)} data-testid="hd-stop">
+            {t('Stop · lose this drill','Стоп · без прогресса')}
+          </button>
+        </div>}
+        <p className="hd-hint">{t('Training pauses in a match.','Таймер ставится на паузу на время матча.')}</p>
+      </> : <>
+        {receipt && <p className="hd-receipt" role="status">{t('Done','Готово')} · {receipt.gain
+          ? `${names[receipt.axis]} +${receipt.gain}`
+          : t(`+${receipt.effort} effort · ${names[receipt.axis]}`,`+${receipt.effort} усилий · ${names[receipt.axis]}`)}</p>}
+        {state.draft && <p className="hd-hint">{t('Finish this match to train.', 'Завершите матч для тренировки.')}</p>}
+        <div className="hd-two" role="group" aria-label={t('Duration','Длительность')}>
+          <button type="button" data-testid="hd-short" aria-pressed={!long} onClick={() => setLong(false)}>{HOME_MS/60000} {t('min','мин')}</button>
+          <button type="button" data-testid="hd-long" aria-pressed={long} onClick={() => setLong(true)}>
+            {(state.world?.functional ? FOCUSED_HOME_MS : EXTENDED_HOME_MS)/60000} {t('min','мин')}
+          </button>
+        </div>
+        <button className="hd-main" type="button" disabled={blocked} onClick={() => onTrain(a,long)} data-testid="hd-start">
+          <Play size={16} aria-hidden="true"/>{t('Start free','Начать бесплатно')}
+          {!capped && <span>+{gain} {t('effort','усилий')}</span>}
+        </button>
+        <button type="button" className="hd-coach" disabled={blocked || !coach} data-testid="hd-coach" onClick={() => onCoach(a)}>
+          <span><strong>{t('Coach','Тренер')}</strong>{coach && <small>{COACH_MS/1000}{t('s',' с')} · +{coach.effort} {t('effort','усилий')}</small>}</span>
+          <span>{dev.appointments}/{COACH_CAP}</span>
+        </button>
+        <p className="hd-hint">{t('Free · shared across skills', 'Бесплатно · общие занятия')}
+          {dev.appointments < COACH_CAP && t(` · next in ${refill} min`,` · ещё через ${refill} мин`)}</p>
+        <div className="hd-details">
+          <button type="button" disabled={blocked || gear || state.athlete.economy.cashCents < HOME_EQUIPMENT_COST} data-testid="hd-gear" onClick={() => onGear(a)}>
+            {gear ? t('Gear owned','Инвентарь куплен') : t('Home gear','Тренажёр') + ' ' + formatCashCents(HOME_EQUIPMENT_COST) + ' · ' + (long ? '60 → 90' : '12 → 18')}
+          </button>
+          <button type="button" onClick={() => onOptions(a)} data-testid="hd-options">{t('XP & details','XP и детали')} ›</button>
+        </div>
+      </>}
+    </section>
+  </dialog>;
+}

@@ -1,4 +1,5 @@
 import { ArrowUpRight, Coins, Dumbbell, Play, Shirt, Swords, Trophy } from 'lucide-react';
+import type { DrillReceipt } from './drillProgress';
 import type { CSSProperties } from 'react';
 import { formatCashCents } from '../../core/economy/ledger';
 import { axisCost, DELTA_AXES, deltaFrontier, housingCost, type DeltaState } from '../w19/deltaEngine';
@@ -30,6 +31,8 @@ export function WaveX2Home({
   onOpenMatchday,
   onOpenWardrobe,
   onOpenTraining,
+  drillStatusButton,
+  drillReceipt,
   onUpgradeHome,
   onCollect,
 }: {
@@ -47,6 +50,8 @@ export function WaveX2Home({
   onOpenMatchday: () => void;
   onOpenWardrobe: () => void;
   onOpenTraining: () => void;
+  drillStatusButton?: boolean;
+  drillReceipt?: DrillReceipt;
   onUpgradeHome: () => void;
   onCollect: () => void;
 }) {
@@ -59,6 +64,10 @@ export function WaveX2Home({
   const active = state.training ?? state.development?.coach ?? program;
   const paused = state.draft || (active && 'paused' in active && active.paused);
   const kind = active && active === state.development?.coach ? t('Coach', 'Тренер') : t('Drill', 'Тренировка');
+  const names = AXIS[ru ? 'ru' : 'en'];
+  const drillLabel = active ? `${kind} · ${names[active.axis]} · ${integrity ? trainingClock(state, active, t) : paused ? t('Paused', 'Пауза') : Math.ceil(active.remainingMs / 1000) + t('s', ' с')}`
+    : drillReceipt && (drillReceipt.gain ? `${names[drillReceipt.axis]} +${drillReceipt.gain}`
+      : t(`${names[drillReceipt.axis]} · +${drillReceipt.effort} effort`,`${names[drillReceipt.axis]} · +${drillReceipt.effort} усилий`));
   const next = intent === undefined ? nextMatch(state) : intent;
   const rival = state.draft?.rivalName ?? next?.rivalName;
   const progress = titleProgress(state);
@@ -118,7 +127,7 @@ export function WaveX2Home({
             onClick={onOpenTraining}
           >
             <i><Dumbbell size={15} aria-hidden="true" /></i>
-            <span className="x2-hotspot-label">{!playtest && program ? t('Training', 'Идёт') : raiseReady ? t('Train · +1 ready', 'Тренировка · +1') : t('Train', 'Тренировка')}</span>
+            <span className="x2-hotspot-label">{!playtest && program ? t('Training', 'Идёт') : raiseReady ? drillStatusButton ? t('Train · XP', 'Тренировка · XP') : t('Train · +1 ready', 'Тренировка · +1') : t('Train', 'Тренировка')}</span>
           </button>
         </div>
 
@@ -183,9 +192,9 @@ export function WaveX2Home({
 
         {playtest && <div className="x2-set-progress" data-testid="wx-set-progress">
           <span>{t('Sets', 'Сеты')} {state.matchSeq} · {t('Wins', 'Победы')} {state.wins}</span>
-          <span className={active ? 'x7-activity' : 'x7-idle'}>{active
-            ? `${kind} · ${AXIS[ru ? 'ru' : 'en'][active.axis]} · ${integrity ? trainingClock(state, active, t) : paused ? t('Paused', 'Пауза') : Math.ceil(active.remainingMs / 1000) + t('s', ' с')}`
-            : t('No active drill', 'Нет тренировки')}</span>
+          {drillStatusButton && drillLabel
+            ? <button type="button" className="hd-home-status" data-testid="hd-home-status" onClick={onOpenTraining}>{drillLabel}</button>
+            : <span className={active ? 'x7-activity' : 'x7-idle'}>{drillLabel ?? t('No active drill', 'Нет тренировки')}</span>}
         </div>}
         {(!eventChoice || quickOnly) && rival && <div className="x2-ticket-vs">
           {isX3 ? (
