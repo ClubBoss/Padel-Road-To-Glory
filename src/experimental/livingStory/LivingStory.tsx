@@ -1,13 +1,14 @@
 import { useId, useLayoutEffect, useRef, useState } from 'react';
 import { BookOpen, ChevronRight } from 'lucide-react';
-import type { DeltaState } from '../w19/deltaEngine';
+import { canPlayChampion, type DeltaState } from '../w19/deltaEngine';
+import { livingDestination } from '../waveX2/livingCareerProgress';
 import { sportingGoal } from '../waveX2/waveX2Model';
 import { isStoryResult, livingStory, type LivingStoryResult } from './storyModel';
 import { StoryOpening } from './StoryOpening';
 import './livingStory.css';
 
 type StoryProps = { state: DeltaState; ru: boolean; seen?: number };
-type JournalProps = StoryProps & { preciseRead?: boolean };
+type JournalProps = StoryProps & { preciseRead?: boolean; honestGoal?: boolean };
 export function LivingStoryTeaser({ state, ru, seen = 0, context = 'home', result, onOpen }: StoryProps & {
   context?: 'home' | 'result';
   result?: LivingStoryResult;
@@ -27,7 +28,7 @@ export function LivingStoryTeaser({ state, ru, seen = 0, context = 'home', resul
 
 /** Inline and skippable: disclosure does not gate play or change save data.
  * The local presentation acknowledgement belongs to the surrounding view. */
-export function LivingStoryJournal({ state, ru, seen = 0, onSeen, expanded, onToggle, initialChapter, preciseRead = false }: JournalProps & {
+export function LivingStoryJournal({ state, ru, seen = 0, onSeen, expanded, onToggle, initialChapter, preciseRead = false, honestGoal = false }: JournalProps & {
   onSeen?: (count: number) => void;
   initialChapter?: number;
   expanded: boolean;
@@ -49,6 +50,8 @@ export function LivingStoryJournal({ state, ru, seen = 0, onSeen, expanded, onTo
   const unread = seen < chapters.length;
   const t = (en: string, russian: string) => ru ? russian : en;
   const next = sportingGoal(state, ru, t);
+  const gate = honestGoal && !state.draft && !canPlayChampion(state) ? livingDestination(state, ru, t, undefined) : undefined;
+  const nextGoal = gate && !gate.club ? `${gate.titleTrack} · ${gate.count}/${gate.goal}` : next.goal;
   function close() {
     setSelected(undefined);
     if (!preciseRead) onSeen?.(chapters.length);
@@ -83,7 +86,7 @@ export function LivingStoryJournal({ state, ru, seen = 0, onSeen, expanded, onTo
           </button>)}
         </details>}
         <div className="living-story-next">
-          <span>{t('On court next', 'Дальше на корте')}</span><strong>{next.goal}</strong>
+          <span>{t('On court next', 'Дальше на корте')}</span><strong>{nextGoal}</strong>
         </div>
         <button type="button" className="x2-btn is-small is-quiet" onClick={close}>{t('Close journal', 'Закрыть дневник')}</button>
       </div>}
