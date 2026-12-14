@@ -13,6 +13,7 @@ import {
   incomeCapacity,
   incomeRate,
   startDeltaStudy,
+  type DeltaArenaEvent,
   type DeltaState,
 } from '../w19/deltaEngine';
 import type { LiveMatchRecord } from '../liveSettlement/record';
@@ -44,6 +45,7 @@ export function WaveX2Career({
   onCancelStudy,
   onDismissChapter,
   onGoPlay,
+  onOpenArenaCup,
   intent,
 }: {
   isX3?: boolean;
@@ -67,6 +69,7 @@ export function WaveX2Career({
   onCancelStudy: () => void;
   onDismissChapter: () => void;
   onGoPlay: () => void;
+  onOpenArenaCup?: (event: DeltaArenaEvent) => void;
   intent?: NextMatch | null;
 }) {
   const lang = ru ? 'ru' : 'en';
@@ -164,20 +167,22 @@ export function WaveX2Career({
       </section>}
 
       <section className="x2-card" data-testid="wx-arena-medals">
-        <span className="x2-eyebrow">{t('Arena cups', 'Кубки арены')}</span>
+        <span className="x2-eyebrow">{t('Arena cups', 'Кубки арены')}{onOpenArenaCup && t(' · Quick Result', ' · Быстрый результат')}</span>
         <div className="x2-medals">
           {DELTA_ARENA_EVENTS.map(ev => {
             const won = Boolean(state.arenaMedals?.includes(ev));
-            return (
-              <div key={ev} className={`x2-medal ${won ? 'is-won' : ''}`}>
+            const content = <>
                 {playtest && won && ev === 'glass'
                   ? <img src="/assets/wave-x8/career/medal-glass-cup.webp" alt="" width={34} height={34} />
                   : <Award size={18} aria-hidden="true" />}
                 <span>{ARENA_NAMES[lang][ev]}</span>
                 {won && <Check size={12} aria-hidden="true" />}
                 {playtest && won && <b>{t('Won', 'Взят')}</b>}
-              </div>
-            );
+            </>;
+            const className = `x2-medal ${won ? 'is-won' : ''}`;
+            return onOpenArenaCup ? <button type="button" key={ev} className={`${className} x2-medal-action`}
+              data-testid={`wx-career-cup-${ev}`} onClick={() => onOpenArenaCup(ev)}>{content}</button>
+              : <div key={ev} className={className}>{content}</div>;
           })}
         </div>
         {deltaTourUnlocked(state) && tours && (

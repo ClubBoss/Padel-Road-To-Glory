@@ -140,3 +140,7 @@
   max-width: 100%;
   padding-inline: 12px;
 }
+
+/* Career medals are links to preparation only when the same event is playable. */
+.x2 .x2-medal-action { min-height: 44px; cursor: pointer; }
+.x2 .x2-medal-action:focus-visible { outline: 2px solid currentColor; outline-offset: 2px; }

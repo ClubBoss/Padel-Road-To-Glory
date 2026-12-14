@@ -650,6 +650,13 @@ export function WaveX2CareerView({
             onCancelStudy={() => void onDevelop(cancelDeltaStudy)}
             onDismissChapter={() => void onDevelop(dismissDeltaChapter)}
             intent={intent}
+            onOpenArenaCup={integrity && closure && !disabled && !state.tour?.active && livingArenaAvailable(state)
+              ? event => {
+                const pick: MatchChoice = { kind: 'cup', event };
+                if (!matchIntent(state, pick)) return;
+                chooseMatchday(pick);
+                go('matchday');
+              } : undefined}
             onGoPlay={() => {
               if (!playtest) go('home');
               else if (state.draft || !next?.live) openMatchday();
