@@ -3,7 +3,7 @@ import { ARCHIVE_MODELS } from '../bplus/archive';
 import type { ArchiveLoadout, ArchiveSlot } from '../bplus/archive';
 import { mapNativeArchiveToEquipmentLoadout } from '../integratedMatch/contract';
 import { resolvePartnerPortrait } from '../waveX/waveXAssets';
-import { DUET_STARTER_KIT } from '../duetVisualExcellence/kitArt';
+import { DUET_STARTER_KIT, duetCatalogKit } from '../duetVisualExcellence/kitArt';
 import { KitArtImg } from '../duetVisualExcellence/KitArtImg';
 
 export function partnerPortrait(id: string, playtest: boolean) {
@@ -37,7 +37,8 @@ export function catalogKitEnabled(): boolean {
 
 export function KitIcon(props: KitProps) {
   const catalog = catalogKitSource(props, catalogKitEnabled());
-  if (catalog) return <img src={catalog} alt="" data-art="catalog" decoding="async" />;
+  if (catalog && props.id) return <KitArtImg src={duetCatalogKit(props.id)} alt="" data-art="catalog" decoding="async"
+    fallback={<img src={catalog} alt="" data-art="catalog" decoding="async" />} />;
   const src = kitSource(props);
   if (src) return <img src={src} alt="" data-art="court" />;
   const outline = props.slot === 'shoes'
