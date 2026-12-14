@@ -76,7 +76,7 @@ export function WaveX2CareerView({
   convergence,
   closure = false,
   experience = false,
-  conciseLossResult, premium2 = false, rematchPreparation = false, detailedKitTotals = false,
+  conciseLossResult, premium2 = false, rematchPreparation = false, detailedKitTotals = false, continuousCareerRoutes = false,
   complete = false,
   keyboardRouteFocus = false,
   rpgGain,
@@ -115,6 +115,7 @@ export function WaveX2CareerView({
   conciseLossResult?: boolean;
   rematchPreparation?: boolean;
   detailedKitTotals?: boolean;
+  continuousCareerRoutes?: boolean;
   complete?: boolean;
   keyboardRouteFocus?: boolean;
   rpgGain?: number;
@@ -568,7 +569,7 @@ export function WaveX2CareerView({
             onImproveAxis={(axis: PrimaryAxisId) => void onDevelop(s => improveDeltaAxis(s, axis))}
             onSelectSide={(side: CourtSide) => void onDevelop(s => selectDeltaSide(s, side))}
             onInviteTrial={(id: string) => void onDevelop(s => inviteDeltaTrial(s, id))}
-            onOpenTrial={integrity && closure && !disabled && !state.draft && !state.tour?.active
+            onOpenTrial={continuousCareerRoutes && integrity && closure && !disabled && !state.draft && !state.tour?.active
               && state.trialPartner && state.cleared < FRONTIERS.length ? () => {
                 const rivals = deltaFrontier(state).ordinaryRivals;
                 const rival = rivals[state.matchSeq % rivals.length];
@@ -661,7 +662,7 @@ export function WaveX2CareerView({
             onCancelStudy={() => void onDevelop(cancelDeltaStudy)}
             onDismissChapter={() => void onDevelop(dismissDeltaChapter)}
             intent={intent}
-            onOpenArenaCup={integrity && closure && !disabled && !state.tour?.active && livingArenaAvailable(state)
+            onOpenArenaCup={continuousCareerRoutes && integrity && closure && !disabled && !state.tour?.active && livingArenaAvailable(state)
               ? event => {
                 const pick: MatchChoice = { kind: 'cup', event };
                 if (!matchIntent(state, pick)) return;
