@@ -27,6 +27,7 @@ export function WaveX2Home({
   truthUi = false,
   experience = false,
   premium2 = false,
+  complete = false,
   onOpenStory,
   recentSet,
   state,
@@ -52,6 +53,7 @@ export function WaveX2Home({
   truthUi?: boolean;
   experience?: boolean;
   premium2?: boolean;
+  complete?: boolean;
   onOpenStory?: () => void;
   recentSet?: RecentHomeSet;
   state: DeltaState;
@@ -119,6 +121,15 @@ export function WaveX2Home({
   );
 
   const premiumHome = premium2;
+  const actions = journal ? (
+          <div className="lh-actions">
+            {play}
+            <button type="button" className="lh-journal" data-testid="lh-journal"
+              aria-label={t('Career journal', 'Дневник карьеры')} onClick={journal}>
+              <BookOpen size={17} aria-hidden="true" /><span>{t('Journal', 'Дневник')}</span>
+            </button>
+          </div>
+        ) : play;
   const stage = (
     <div className="x2-room-plate-wrap">
           <img
@@ -202,7 +213,7 @@ export function WaveX2Home({
         </div>
   );
   return (
-    <div className={'x2-home x2-enter' + (playtest ? ' x7-home' : '') + (room ? ' lh-home' : '') + (experience ? ' freeze-home' : '') + (premiumHome ? ' premium-home-reflow' : '')} data-testid="wx-home-screen">
+    <div className={'x2-home x2-enter' + (playtest ? ' x7-home' : '') + (room ? ' lh-home' : '') + (experience ? ' freeze-home' : '') + (premiumHome ? ' premium-home-reflow' : '') + (complete ? ' completion-home' : '')} data-testid="wx-home-screen">
       <section className="x2-room" data-testid="wx-living-room" data-housing-tier={tier} aria-label={roomName}>
         {premiumHome && plaque}
         {premiumHome ? <div className="premium-home-stage">{stage}</div> : stage}
@@ -244,6 +255,7 @@ export function WaveX2Home({
           )}
         </div>
 
+        {complete && actions}
         {playtest && (!experience || Boolean(drillLabel)) && <div className="x2-set-progress" data-testid="wx-set-progress">
           {experience ? null : last ? (
             <span className="lh-last" data-testid="lh-last-set" data-won={last.won}>
@@ -290,15 +302,10 @@ export function WaveX2Home({
           )}
         </div>}
 
-        {journal ? (
-          <div className="lh-actions">
-            {play}
-            <button type="button" className="lh-journal" data-testid="lh-journal"
-              aria-label={t('Career journal', 'Дневник карьеры')} onClick={journal}>
-              <BookOpen size={17} aria-hidden="true" /><span>{t('Journal', 'Дневник')}</span>
-            </button>
-          </div>
-        ) : play}
+        {complete && !draftOpen && last && <p className="completion-home-last" data-testid="completion-home-last">
+          <History size={14} aria-hidden="true" /> {t('Last set', 'Прошлый сет')} · {last.scoreLabel} · {last.rival}
+        </p>}
+        {!complete && actions}
       </section>
     </div>
   );

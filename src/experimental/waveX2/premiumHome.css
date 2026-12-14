@@ -39,3 +39,11 @@
   top: 50%;
   width: min(105cqw, 150cqh, 520px);
 }
+
+/* In the compact completion viewport, keep the primary action before supporting detail. */
+.x2 .completion-home .lh-actions { margin-block: 4px; }
+.completion-home-last { display:flex; align-items:center; gap:6px; margin:0; color:var(--x2-text-2); overflow-wrap:anywhere; }
+.completion-home-last svg { flex:none; }
+@media (max-width: 359px) and (max-height: 630px) {
+  .completion-home .premium-home-stage { flex-basis: 162px; }
+}

@@ -72,6 +72,7 @@ export function WaveX2CareerView({
   closure = false,
   experience = false,
   premium2 = false,
+  complete = false,
   rpgGain,
   newPoint = false,
   liveRecord,
@@ -105,6 +106,7 @@ export function WaveX2CareerView({
   closure?: boolean;
   experience?: boolean;
   premium2?: boolean;
+  complete?: boolean;
   rpgGain?: number;
   newPoint?: boolean;
   convergence?: { rpg: RpgState; earth?: number; act: (action: CandidateAction) => void; cup?: string };
@@ -385,6 +387,7 @@ export function WaveX2CareerView({
         {tab === 'home' && (
           <WaveX2Home
             premium2={premium2}
+            complete={complete}
             experience={experience}
             truthUi={truthUi}
             living={living}

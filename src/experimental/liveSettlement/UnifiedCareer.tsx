@@ -375,6 +375,7 @@ export function UnifiedCareer({ playtest = false }: { playtest?: boolean }) {
         closure={closure}
         experience={experience}
         premium2={premium2}
+        complete={complete}
         rpgGain={rpgGain}
         newPoint={Boolean(experience && save.rpg && liveResult?.preparationRpg && level(save.rpg) > level(liveResult.preparationRpg))}
         convergence={convergence && save.rpg ? { rpg: save.rpg, earth: save.earth?.remaining,
