@@ -1,8 +1,8 @@
 import { CONTEXTUAL_KERNEL, CONTEXTUAL_SCALE } from '../livePractice/contextualV1';
-import { PracticePoint, RACKET_COORDINATION_V1, RACKET_POWER_V1, replayPoint, RULES_VERSION, type ServeSpec, type TickInput } from '../livePractice/simulation';
+import { RACKET_CONVERGENCE_V1, PracticePoint, RACKET_COORDINATION_V1, RACKET_POWER_V1, replayPoint, RULES_VERSION, type ServeSpec, type TickInput } from '../livePractice/simulation';
 import { LiveSet } from '../livePractice/liveSet';
 import type { Team } from '../livePractice/ball';
-import { PHYSICAL_COORDINATION_SCALE, PHYSICAL_PROGRESSION_SCALE, PHYSICAL_POWER_V1_SCALE, PHYSICAL_POWER_V2_SCALE, physicalExecutionOf, isPhysicalScale, setupBuilds, SPORTING_SETUP_VERSION, type ScaleId, type SportingSetup } from '../livePractice/sportingSetup';
+import { CONVERGENCE_SCALE, PHYSICAL_COORDINATION_SCALE, PHYSICAL_PROGRESSION_SCALE, PHYSICAL_POWER_V1_SCALE, PHYSICAL_POWER_V2_SCALE, physicalExecutionOf, isPhysicalScale, setupBuilds, SPORTING_SETUP_VERSION, type ScaleId, type SportingSetup } from '../livePractice/sportingSetup';
 import type { MatchScoreState } from '../../core/match/contracts';
 import { canonicalJson, digestOf, liveSeed } from './digest';
 import { readLiveObjectives, type LiveObjectiveCounts } from '../livePractice/liveObjectives';
@@ -67,11 +67,13 @@ const powerReplay: Replayer = record => replayPoint({ ...record, racketVersion: 
 const KERNELS = new Map<string, Replayer>([
   [CURRENT_KERNEL_VERSION, replayPoint], [CONTEXTUAL_KERNEL, replayPoint],
   [PHYSICAL_COORDINATION_KERNEL, physicalReplay], [PHYSICAL_PROGRESSION_KERNEL, physicalReplay],
+  ['live-kernel-convergence-v1', r => replayPoint({ ...r, racketVersion:RACKET_CONVERGENCE_V1 })],
   [PHYSICAL_POWER_V1_KERNEL, powerReplay], [PHYSICAL_POWER_V2_KERNEL, powerReplay],
 ]);
 const BOUND_KERNELS = new Map<ScaleId, string>([
   [CONTEXTUAL_SCALE, CONTEXTUAL_KERNEL], [PHYSICAL_COORDINATION_SCALE, PHYSICAL_COORDINATION_KERNEL],
   [PHYSICAL_PROGRESSION_SCALE, PHYSICAL_PROGRESSION_KERNEL], [PHYSICAL_POWER_V1_SCALE, PHYSICAL_POWER_V1_KERNEL],
+  [CONVERGENCE_SCALE,'live-kernel-convergence-v1'],
   [PHYSICAL_POWER_V2_SCALE, PHYSICAL_POWER_V2_KERNEL],
 ]);
 const kernelOfScale = (scale: ScaleId) => BOUND_KERNELS.get(scale) ?? CURRENT_KERNEL_VERSION;

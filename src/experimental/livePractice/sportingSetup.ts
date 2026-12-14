@@ -7,7 +7,7 @@ import type { PrimaryAxes } from '../../core/types';
 import { canPlayChampion, prepareDeltaMatch, type DeltaArenaEvent, type DeltaState } from '../w19/deltaEngine';
 import { CONTEXTUAL_SCALE, contextualBuild } from './contextualV1';
 import { physicalBuildsV1, physicalBuildsV2 } from './physicalV1';
-import { RACKET_COORDINATION_V1, RACKET_POWER_V1, type Build, type Builds, type Style, type Styles } from './simulation';
+import { RACKET_CONVERGENCE_V1, RACKET_COORDINATION_V1, RACKET_POWER_V1, type Build, type Builds, type Style, type Styles } from './simulation';
 
 /**
  * Frozen sporting setup derived, read-only, from an existing career (B+ architecture):
@@ -25,10 +25,12 @@ export const PHYSICAL_PROGRESSION_SCALE = 'physical-progression-v2' as const;
 export const PHYSICAL_POWER_V1_SCALE = 'physical-v1-power-v1' as const;
 export const PHYSICAL_POWER_V2_SCALE = 'physical-progression-v2-power-v1' as const;
 export const PHYSICAL_SCALES = [PHYSICAL_COORDINATION_SCALE, PHYSICAL_PROGRESSION_SCALE, PHYSICAL_POWER_V1_SCALE, PHYSICAL_POWER_V2_SCALE] as const;
-type PhysicalScale = (typeof PHYSICAL_SCALES)[number];
+export const CONVERGENCE_SCALE='physical-v1-convergence-v1' as const;
+type PhysicalScale = typeof CONVERGENCE_SCALE | (typeof PHYSICAL_SCALES)[number];
 export type ScaleId = 'raw-clamp' | 'field-relative' | 'field-steep' | 'rival-anchored' | 'pair-relative' | typeof CONTEXTUAL_SCALE | PhysicalScale;
-export const isPhysicalScale = (scale: ScaleId | undefined): scale is PhysicalScale => PHYSICAL_SCALES.some(value => value === scale);
+export const isPhysicalScale = (scale: ScaleId | undefined): scale is PhysicalScale => scale === CONVERGENCE_SCALE || PHYSICAL_SCALES.some(value => value === scale);
 export const physicalExecutionOf = (scale: ScaleId | undefined) => {
+  if (scale === CONVERGENCE_SCALE) return RACKET_CONVERGENCE_V1;
   if (scale === PHYSICAL_POWER_V1_SCALE || scale === PHYSICAL_POWER_V2_SCALE) return RACKET_POWER_V1;
   if (isPhysicalScale(scale)) return RACKET_COORDINATION_V1;
 };
@@ -45,6 +47,7 @@ export interface SetupAthlete {
   readonly effective: Readonly<PrimaryAxes>;
 }
 export interface SportingSetup {
+  readonly progression?: Build["progression"];
   readonly version: typeof SPORTING_SETUP_VERSION;
   readonly seq: number;
   readonly seed: string;
@@ -109,6 +112,10 @@ function pairRelative(hero: PrimaryAxes, partner: PrimaryAxes, rival: PrimaryAxe
 
 /** Kernel builds for the four athletes of a setup. */
 export function setupBuilds(setup: SportingSetup, scale: ScaleId = 'pair-relative', pointIndex = 0, lastSignature = -100): Builds {
+  if(scale === CONVERGENCE_SCALE){
+    const b=physicalBuildsV1(setup);
+    return setup.progression?{...b,alex:{...b.alex!,progression:setup.progression}}:b;
+  }
   if (scale === PHYSICAL_COORDINATION_SCALE || scale === PHYSICAL_POWER_V1_SCALE) return physicalBuildsV1(setup);
   if (scale === PHYSICAL_PROGRESSION_SCALE || scale === PHYSICAL_POWER_V2_SCALE) return physicalBuildsV2(setup);
   const [hero, partner, a, b] = setup.athletes.map(x => x.effective) as PrimaryAxes[];

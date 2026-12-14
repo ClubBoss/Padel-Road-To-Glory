@@ -92,9 +92,10 @@ export const RACKET_CAPABILITY_V1 = 'racket-capability-v1' as const;
 /** Wave IV.A2: capability-v1 plus doubles coordination (best-opportunity fallback in interception planning). */
 export const RACKET_COORDINATION_V1 = 'racket-coordination-v1' as const;
 export const RACKET_POWER_V1 = 'racket-power-v1' as const;
-export type RacketVersion = typeof RACKET_POWER_V1 | typeof RACKET_V1 | typeof RACKET_HELD_V1 | typeof RACKET_PREP_B | typeof RACKET_PREP_C | typeof RACKET_CAPABILITY_V1 | typeof RACKET_COORDINATION_V1;
+export const RACKET_CONVERGENCE_V1 = 'racket-convergence-v1' as const;
+export type RacketVersion = typeof RACKET_CONVERGENCE_V1 | typeof RACKET_POWER_V1 | typeof RACKET_V1 | typeof RACKET_HELD_V1 | typeof RACKET_PREP_B | typeof RACKET_PREP_C | typeof RACKET_CAPABILITY_V1 | typeof RACKET_COORDINATION_V1;
 export const isCapability = (v?: RacketVersion) => v === RACKET_CAPABILITY_V1 || isCoordination(v);
-export const isCoordination = (v?: RacketVersion) => v === RACKET_COORDINATION_V1 || v === RACKET_POWER_V1;
+export const isCoordination = (v?: RacketVersion) => v === RACKET_CONVERGENCE_V1 || v === RACKET_COORDINATION_V1 || v === RACKET_POWER_V1;
 export const isPreparation = (v?: RacketVersion) => v === RACKET_PREP_B || v === RACKET_PREP_C || isCapability(v);
 export const PREP_TICKS = 24;
 const AIM_HYSTERESIS = 46 / 256;
@@ -109,7 +110,7 @@ export interface TickInput { tick: number; move: Direction | null; aim?: Aim | n
 export type Gesture = 'pressure' | 'finesse' | 'placed';
 /** Practice-only athlete expression on the existing three axes (1-10, 5 is neutral). It acts through mechanics, never win probability. */
 /** Match axes on the kernel scale (1-10, 5 neutral). `sync` is the partner's pair chemistry (0-100), read only for the second athlete of a pair. */
-export interface Build { power: number; agility: number; control: number; sync?: number; contextual?: ContextualBuild }
+export interface Build { progression?: { endurance:number; angle:boolean }; power: number; agility: number; control: number; sync?: number; contextual?: ContextualBuild }
 export const NEUTRAL_BUILD: Build = { power: 5, agility: 5, control: 5 };
 export const BUILD_PRESETS = {
   balanced: { power: 5, agility: 5, control: 5 },
@@ -171,7 +172,7 @@ export interface Athlete extends Direction {
 export interface Terminal { kind: 'winner' | 'unforced_error' | 'forced_error' | 'service_fault'; actor: ActorId; team: Team; action: AthleteActionKind }
 export type PracticeEvent =
   | ({ kind: 'surface'; tick: number } & Contact)
-  | { kind: 'stroke'; tick: number; actor: ActorId; action: AthleteActionKind; x: number; y: number; z: number; reach: number; offGlass: boolean; speed: number; stretch: number; incoming: number; requested?: Gesture; resolved?: Gesture | 'auto'; contextual?: ContextualContact; target?: Direction; preparation?: number; recoveryTicks?: number; powerAttack?: { availablePace: number; timeSaved: number } }
+  | { kind: 'stroke'; tick: number; actor: ActorId; action: AthleteActionKind; x: number; y: number; z: number; reach: number; offGlass: boolean; speed: number; stretch: number; incoming: number; requested?: Gesture; resolved?: Gesture | 'auto'; contextual?: ContextualContact; target?: Direction; preparation?: number; recoveryTicks?: number; reserve?: number; softAngle?: { fromDepth:number;toDepth:number }; powerAttack?: { availablePace: number; timeSaved: number } }
   | ({ kind: 'point'; tick: number; terminal?: Terminal } & PointResult)
   | { kind: 'serve'; tick: number; actor: ActorId; attempt: 1 | 2; deuce: boolean; x: number; y: number; z: number; speed: number; requested?: Gesture }
   | { kind: 'authority'; tick: number; authority: Authority; x: number; z: number; vx: number; vz: number }
@@ -868,7 +869,7 @@ export class PracticePoint {
     return { requested, resolved, target, loft, arc };
   }
 
-  private hit(actor: Athlete, stroke: Stroke): { requested?: Gesture; resolved?: Gesture | 'auto'; contextual?: ContextualContact; target?: Direction; powerAttack?: { availablePace: number; timeSaved: number } } {
+  private hit(actor: Athlete, stroke: Stroke): { requested?: Gesture; resolved?: Gesture | 'auto'; contextual?: ContextualContact; target?: Direction; reserve?: number; softAngle?: { fromDepth:number;toDepth:number }; powerAttack?: { availablePace: number; timeSaved: number } } {
     const { profile, attacking, loft: initialLoft, depth, corners, openness, open, rivals } = this.targetContext(actor, this.ball, stroke.action);
     const offGlass = this.ball.offGlass;
     let loft = initialLoft;
@@ -901,7 +902,14 @@ export class PracticePoint {
     const running = Math.hypot(actor.vx, actor.vz);
     const glassHarder = KERNEL.glassDifficulty && offGlass ? 1.8 : 1;
     const preparation = isPreparation(this.racketVersion) ? clamp(stroke.preparation ?? 0, 0, 1) : 1;
-    const spread = ((loft ? 0.62 : 0.8) + 1.55 * stretch * stretch + 0.021 * pace + hard * 0.035 * running) * (this.racketVersion ? 1 : profile.risk) * (1 - 0.22 * control) * glassHarder * (1 + 0.5 * exertion(actor)) * (1 + (loft ? 0.10 : 0.05) * (1 - preparation));
+    // Retain baseline fatigue; protect execution only after substantial in-point travel, on hard legal returns.
+    // Distinct from Agility speed/reach or Control's unconditional base precision.
+    const progression = this.racketVersion === RACKET_CONVERGENCE_V1 && actor.id === 'alex' ? actor.build.progression : undefined;
+    const travelled = actor.travel ?? 0;
+    const reserve = progression && (stretch >= 0.65 || offGlass)
+      ? clamp((travelled - 24) / 32, 0, 1) * clamp(progression.endurance * 0.1, 0, 0.8) : 0;
+    const executionLoad = exertion(actor) * (1-reserve);
+    const spread = ((loft ? 0.62 : 0.8) + 1.55 * stretch * stretch + 0.021 * pace + hard * 0.035 * running) * (this.racketVersion ? 1 : profile.risk) * (1 - 0.22 * control) * glassHarder * (1 + 0.5 * executionLoad) * (1 + (loft ? 0.10 : 0.05) * (1 - preparation));
     if (!intent && KERNEL.riskAwareAim) {
       // Auto keeps the aim away from the side glass by half its own expected scatter plus the style's safety margin.
       const xMax = Math.max(1.5, 4.93 - spread / 2 - profile.safety);
@@ -922,7 +930,7 @@ export class PracticePoint {
         target = { x: clamp(best.x, -xMax, xMax), z: best.z };
       }
     }
-    const depthSpread = (1.2 + (KERNEL.contactCost ? DEPTH_SCATTER * stretch * stretch + 0.06 * running : 0)) * glassHarder * (1 - 0.15 * control) * (1 + 0.5 * exertion(actor));
+    const depthSpread = (1.2 + (KERNEL.contactCost ? DEPTH_SCATTER * stretch * stretch + 0.06 * running : 0)) * glassHarder * (1 - 0.15 * control) * (1 + 0.5 * executionLoad);
     // Families by contact: a bandeja is controlled and slower; a smash is fast but bounded by what a human arm produces (about 34 m/s).
     if (stroke.action === 'bandeja' && !intent) arc = Math.max(arc, 0.8);
     if (isPreparation(this.racketVersion) && !loft) {
@@ -939,7 +947,7 @@ export class PracticePoint {
     // into the ordinary trajectory at depth, on a reach, or without preparation.
     const shortAngle = clamp((6 - Math.abs(target.z)) / 2, 0, 1);
     let timeSaved = 0;
-    if (this.racketVersion === RACKET_POWER_V1 && stroke.action === 'smash' && !loft && power > 0 && preparation > 0 && comfort > 0 && shortAngle > 0) {
+    if ((this.racketVersion === RACKET_POWER_V1 || this.racketVersion === RACKET_CONVERGENCE_V1) && stroke.action === 'smash' && !loft && power > 0 && preparation > 0 && comfort > 0 && shortAngle > 0) {
       const quicker = 0.12 * clamp(power, 0, 1) * preparation * comfort * shortAngle;
       const ordinary = { ...this.ball };
       const attackingFlight = { ...this.ball };
@@ -952,7 +960,7 @@ export class PracticePoint {
         if (Number.isFinite(regularReturn) && quickReturn + 0.08 < regularReturn) timeSaved = quicker;
       }
     }
-    const requestedArc = arc - timeSaved;
+    let requestedArc = arc - timeSaved;
     if (timeSaved > 0) arc = requestedArc;
     if (capability) driveToCapped(probe, target.x, target.z, arc, actor.team, paceCap);
     else driveTo(probe, target.x, target.z, arc, actor.team);
@@ -967,6 +975,15 @@ export class PracticePoint {
       // The same for depth: a ball that lands past the back glass line (or bounces too close to it) is a rear-wall error, so aim in by the expected depth scatter.
       const zMax = KERNEL.depthAwareAim ? Math.max(4.5, 9.85 - depthSpread * paceFactor * DEPTH_RISK - DEPTH_SAFETY) : Infinity;
       target = { x: clamp(target.x, -xMax, xMax), z: depth * Math.min(Math.abs(target.z), zMax) };
+    }
+    const fromDepth = Math.abs(target.z);
+    const softAngle = progression?.angle && action === 'volley' && Math.abs(actor.z) <= 3.6 &&
+      stretch < 0.86 && preparation >= 0.25 && pace >= 12 && pace < 24 &&
+      fromDepth > 2.5 && fromDepth <= 4.65 && Math.abs(target.x) >= 1.25
+      ? { fromDepth, toDepth: Math.max(2.5,fromDepth-0.65) } : undefined;
+    if(softAngle){
+      target={...target,z:depth*softAngle.toDepth};
+      requestedArc+=0.075;
     }
     if (this.racketVersion) {
       // After the decision policy (including Auto safety), execution depends only on the
@@ -994,7 +1011,7 @@ export class PracticePoint {
     this.misread = { x: this.perceive() * 2 * PERCEPTION_ERROR * this.ball.vx + this.perceive() * 2.4, z: this.perceive() * 2 * PERCEPTION_ERROR * this.ball.vz };
     this.plan = undefined;
     this.coverage = undefined;
-    return { ...(intent ? { requested, resolved } : {}), ...(contextual ? { contextual } : {}), ...(this.racketVersion ? { target } : {}), ...(timeSaved > 0 ? { powerAttack: { availablePace: needed, timeSaved } } : {}) };
+    return { ...(intent ? { requested, resolved } : {}), ...(contextual ? { contextual } : {}), ...(this.racketVersion ? { target } : {}), ...(reserve ? { reserve } : {}), ...(softAngle ? { softAngle } : {}), ...(timeSaved > 0 ? { powerAttack: { availablePace: needed, timeSaved } } : {}) };
   }
 
   /** Read-only feedback for the held-family adapter. An explicit windup locks its
