@@ -37,7 +37,7 @@ export class AutoFinisher {
   }
 
   /** Advance at most `tickBudget` kernel ticks (a bounded processing chunk). Safe to call again until it stops reporting 'running'. */
-  run(tickBudget = Infinity): FinishStatus {
+  run(tickBudget = Infinity, yieldAfterAttempt = false): FinishStatus {
     if (this.status !== 'running') return this.status;
     let budget = tickBudget;
     while (!this.rec.finished && budget > 0) {
@@ -53,6 +53,8 @@ export class AutoFinisher {
       this.rec.complete(point);
       this.pointsCompleted += 1;
       this.point = undefined;
+      // A career must durably checkpoint this attempt before starting the next one.
+      if (yieldAfterAttempt) break;
     }
     return this.status = this.rec.finished ? 'finished' : 'running';
   }
