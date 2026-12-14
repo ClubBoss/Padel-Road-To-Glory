@@ -35,3 +35,11 @@
 .pier .pier-primary:not(:disabled){background:#f3d47d;color:#142733}
 .pier button.pier-clue{gap:9px;justify-content:flex-start;text-align:start;margin:5px 8px 9px;width:calc(100% - 16px)}
 .pier-keepsake{flex:none}
+.pier-premium .pier-technique { margin:5px 8px 8px;background:#233748;border-radius:9px; }
+.pier-premium .pier-technique summary { cursor:pointer;padding:12px;min-height:44px;font-weight:700; }
+.pier-premium .pier-technique summary:focus-visible { outline:2px solid white;outline-offset:-4px; }
+.pier-premium .pier-actions:not(.pier-technique *) { grid-template-columns:minmax(0,1fr); }
+.pier-premium [data-testid="tide-train"] { color:#182a35;background:#f3d47d;overflow-wrap:anywhere; }
+@media(max-width:350px) {
+  .pier-premium .pier-route { grid-template-columns:repeat(2,minmax(0,1fr)); }
+}

@@ -16,7 +16,7 @@ const stops = [
 export type TideActions = { onTrain: () => void; onMatch: () => void; trainingActive: boolean; canMatch: boolean; controlBonus?: number; rival?: string;
   onSchoolTrain?: (axis: SchoolAxis) => void; onSchoolMatch?: (choice: MatchChoice) => void; canSchoolMatch?: boolean };
 export type SchoolAxis = 'agility' | 'power' | 'endurance';
-export function LegacyPier({state,ru,tideActions}:{state:DeltaState;ru:boolean;tideActions?:TideActions}) {
+export function LegacyPier({state,ru,tideActions,premiumStory=false}:{state:DeltaState;ru:boolean;tideActions?:TideActions;premiumStory?:boolean}) {
  const [pick,setPick]=useState<number>();
  const [lob,setLob]=useState(false);
  const [flip,setFlip]=useState(false);
@@ -43,7 +43,19 @@ export function LegacyPier({state,ru,tideActions}:{state:DeltaState;ru:boolean;t
    t('Recover your positions together after sustained pressure.', 'Восстановите позиции вдвоём после затяжного розыгрыша.')
  ];
 
- return <section className="pier" aria-label={t('Four Legacies','Четыре наследия')}>
+ const cue = <>
+    <div className="pier-note">
+      <img src="/assets/w08/elena-portrait.png" alt={t('Elena','Елена')} width="48" height="48"/>
+      <div><strong>{t('Elena','Елена')}</strong> · {state.cleared?t('Club title earned','Титул клуба взят'):earned?t('Mark earned','Знак получен'):t('Win a set for the tide mark','Выиграй сет за знак волны')}
+       <div aria-live="polite">{lob?t('On the right, pull down for a lob. Give your pair time.','Справа веди вниз для свечи. Дай паре время.'):t('Aim up on the right. Ease back towards centre for a short drive.','Справа веди вверх, затем ближе к центру для короткого удара.')}</div>
+      </div>
+      <svg aria-hidden="true" viewBox="0 0 60 84" width="55"><rect x="3" y="2" width="54" height="80" stroke="#9bdad8" fill="#1b6476"/><path fill="none" stroke="#aae9db" d="M3 42H57M3 18H57M3 66H57M30 18V66"/>
+       <path key={String(lob)} className="pier-guide" d={lob?'M14 71Q10 25 43 10':'M14 71L43 35'} fill="none" stroke="#ffcb62" strokeWidth="3"/>
+       <circle cx="43" cy={lob?10:35} r="5" fill="#ffdd76"/></svg>
+    </div>
+    <div className="pier-move">{[false,true].map(l=><button key={String(l)} type="button" aria-pressed={lob===l} onClick={()=>setLob(l)}>{l?t('↓ Lob cue','↓ Свеча'):t('↑ Drive cue','↑ Драйв')}</button>)}</div>
+ </>;
+ return <section className={premiumStory ? "pier pier-premium" : "pier"} aria-label={t('Four Legacies','Четыре наследия')}>
    <div className="pier-scene" data-school={index}>
     <svg viewBox="0 0 320 125" aria-hidden="true" preserveAspectRatio="xMidYMid slice">
       <defs><linearGradient id="sunrise" x2="0" y2="1"><stop stopColor="#395086"/><stop offset=".64" stopColor="#ffad79"/><stop offset="1" stopColor="#ffe2a4"/></linearGradient></defs>
@@ -88,22 +100,25 @@ export function LegacyPier({state,ru,tideActions}:{state:DeltaState;ru:boolean;t
         <summary>{chapter.title}</summary><p>{chapter.text}</p>
       </details>}
     </div> : <>
-    <div className="pier-note">
-      <img src="/assets/w08/elena-portrait.png" alt={t('Elena','Елена')} width="48" height="48"/>
-      <div><strong>{t('Elena','Елена')}</strong> · {state.cleared?t('Club title earned','Титул клуба взят'):earned?t('Mark earned','Знак получен'):t('Win a set for the tide mark','Выиграй сет за знак волны')}
-       <div aria-live="polite">{lob?t('On the right, pull down for a lob. Give your pair time.','Справа веди вниз для свечи. Дай паре время.'):t('Aim up on the right. Ease back towards centre for a short drive.','Справа веди вверх, затем ближе к центру для короткого удара.')}</div>
-      </div>
-      <svg aria-hidden="true" viewBox="0 0 60 84" width="55"><rect x="3" y="2" width="54" height="80" stroke="#9bdad8" fill="#1b6476"/><path fill="none" stroke="#aae9db" d="M3 42H57M3 18H57M3 66H57M30 18V66"/>
-       <path key={String(lob)} className="pier-guide" d={lob?'M14 71Q10 25 43 10':'M14 71L43 35'} fill="none" stroke="#ffcb62" strokeWidth="3"/>
-       <circle cx="43" cy={lob?10:35} r="5" fill="#ffdd76"/></svg>
-    </div>
-    <div className="pier-move">{[false,true].map(l=><button key={String(l)} type="button" aria-pressed={lob===l} onClick={()=>setLob(l)}>{l?t('↓ Lob cue','↓ Свеча'):t('↑ Drive cue','↑ Драйв')}</button>)}</div>
+    {premiumStory ? <div className="pier-note">
+      <img src="/assets/w08/elena-portrait.png" alt="" width="48" height="48"/>
+      <div><strong>{t('Elena','Елена')}</strong><br />{state.cleared?t('Club title earned','Титул клуба взят'):earned?t('Mark earned','Знак получен'):t('Win a set for the tide mark','Выиграй сет за знак волны')}</div>
+    </div> : cue}
     {tideActions && current && <div className="pier-actions" data-testid="tide-actions">
-     <div className="pier-progress"><span>{t('Control', 'Контроль')} <b>{control + (tideActions.controlBonus ?? 0)}</b></span><span>{t('Effort', 'Усилие')} <b>{effort}/{effortGoal(state,'control')}</b></span></div>
+     {!premiumStory && <div className="pier-progress"><span>{t('Control', 'Контроль')} <b>{control + (tideActions.controlBonus ?? 0)}</b></span><span>{t('Effort', 'Усилие')} <b>{effort}/{effortGoal(state,'control')}</b></span></div>}
      <button data-testid="tide-train" type="button" onClick={tideActions.onTrain}>{tideActions.trainingActive ? t('View training', 'К тренировке') : t('Train Control', 'Тренировать контроль')}</button>
-     <button className="pier-primary" data-testid="tide-match" type="button" disabled={!tideActions.canMatch} onClick={tideActions.onMatch}>{tideActions.rival ?? t('To match', 'К матчу')}</button>
-     <small>{t('Soft Angle for Live volleys: Athlete → Training.', '«Мягкий угол» для ударов с лёта в живом сете: Атлет → Тренировки.')}</small>
+     {!premiumStory && <button className="pier-primary" data-testid="tide-match" type="button" disabled={!tideActions.canMatch} onClick={tideActions.onMatch}>{tideActions.rival ?? t('To match', 'К матчу')}</button>}
+     {!premiumStory && <small>{t('Soft Angle for Live volleys: Athlete → Training.', '«Мягкий угол» для ударов с лёта в живом сете: Атлет → Тренировки.')}</small>}
     </div>}
+    {premiumStory && <details className="pier-technique" data-testid="tide-technique">
+      <summary>{t('Elena’s court tips','Советы Елены')}</summary>
+      {cue}
+      <div className="pier-actions">
+        <div className="pier-progress"><span>{t('Control','Контроль')} {control + (tideActions?.controlBonus ?? 0)}</span><span>{t('Effort','Усилие')} {effort}/{effortGoal(state,'control')}</span></div>
+        {tideActions && current && <small>{t('Soft Angle for Live volleys: Athlete → Training.', '«Мягкий угол» для ударов с лёта в живом сете: Атлет → Тренировки.')}</small>}
+        {tideActions && current && <button data-testid="tide-match" type="button" disabled={!tideActions.canMatch} onClick={tideActions.onMatch}>{tideActions.rival ?? t('To match','К матчу')}</button>}
+      </div>
+    </details>}
     {earned&&<button className="pier-clue" type="button" data-testid="tide-mark" aria-expanded={flip} onClick={()=>setFlip(!flip)}>
      <svg className="pier-keepsake" aria-hidden="true" viewBox="0 0 52 40" width="52" height="40">
        <path fill="#dfb888" d="M4 2h43l3 34-44 2z"/>
