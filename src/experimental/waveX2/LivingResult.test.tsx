@@ -1,5 +1,5 @@
 import { renderToStaticMarkup } from 'react-dom/server';
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import { stageSetup } from '../livePractice/careerSetup';
 import { PHYSICAL_POWER_V1_SCALE } from '../livePractice/sportingSetup';
 import { playLiveSet } from '../liveSettlement/driver';
@@ -91,4 +91,28 @@ describe('living result receipt', () => {
     expect(html).toContain('data-testid="wx-reward-next"');
     expect(html).toContain('See the story');
   });
+
+  it('exposes a named scroll region only in the complete next playtest, without adding a duplicate claim', () => {
+    const state = createArchiveCareer(1000, 'sport-stable');
+    state.matchSeq = 2;
+    state.archive!.owned = ['1:racket:epic'];
+    state.archive!.cases = [{ kind: 'earned', milestone: 'test', seq: 2, tier: 1, ppHalf: 4, cashCents: 120,
+      draws: [{ id: '1:racket:epic', duplicate: true }] }];
+    const query = '?finish=1&beta=1&living=1&integrity=1&legacies=1&convergence=1&closure=1&experience=1&quickwins=1&premium2=1&complete=1&grand=1&floors=1&wave1=1';
+    try {
+      for (const [extra, expected] of [['', false], ['&next=1', false], ['&continuous=1', false], ['&continuous=1&next=1', true]] as const) {
+        vi.stubGlobal('window', { location: { pathname: '/playtest', search: query + extra } });
+        const html = renderToStaticMarkup(<LivingResult experience premium2 keyboardSafe
+          {...actions} state={state} reward={{ ...loss, source: 'canonical', won: true, scoreLabel: '4–1' }} />);
+        expect(html.includes('role="region" aria-label="Score and rewards"')).toBe(expected);
+        expect(html.includes('data-testid="next-result-summary" tabindex="0"')).toBe(expected);
+        expect(html).toContain('data-testid="wx-duplicate-cash"');
+        expect(html).not.toContain('data-testid="px-equip-inline"');
+        expect(html).toContain('data-testid="wx-reward-next"');
+      }
+    } finally {
+      vi.unstubAllGlobals();
+    }
+  });
+
 });

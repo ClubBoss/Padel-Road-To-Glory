@@ -54,7 +54,7 @@ export function LivingResult({
   const dialog = useRef<HTMLDivElement>(null);
   function keepFocus(e: KeyboardEvent<HTMLDivElement>) {
     if (e.key !== 'Tab') return;
-    const items = [...(dialog.current?.querySelectorAll<HTMLElement>('button:not(:disabled), a[href]') ?? [])]
+    const items = [...(dialog.current?.querySelectorAll<HTMLElement>('button:not(:disabled), a[href], [data-testid=next-result-summary]') ?? [])]
       .filter(el => !el.hidden && el.getClientRects().length > 0);
     if (!items.length) return;
     const active = document.activeElement;
@@ -86,12 +86,19 @@ export function LivingResult({
   const scorecardProps = premium2 ? { className: 'living-result-scorecard' } : {};
   const wave1Art = Boolean(experience && premium2 && typeof window !== 'undefined' &&
     window.location.pathname === '/playtest' && wave1CourtReadabilityEnabled(true, new URLSearchParams(window.location.search)));
-  const scorePair = wave1Art && continuousCourtPresentationEnabled(true, new URLSearchParams(window.location.search))
-    ? /^(\d+)–(\d+)$/.exec(reward.scoreLabel) : null;
+  const presentationQuery = wave1Art ? new URLSearchParams(window.location.search) : undefined;
+  const continuous = !!presentationQuery && continuousCourtPresentationEnabled(true, presentationQuery);
+  const scorePair = continuous ? /^(\d+)–(\d+)$/.exec(reward.scoreLabel) : null;
+  const accessibleSummary = continuous && presentationQuery?.get('next') === '1';
   return (
     <div ref={dialog} onKeyDown={keyboardSafe ? keepFocus : undefined} className="x2-sheet-backdrop" role="dialog" aria-modal="true" aria-labelledby="x2-result-title">
       <section className={`x2-sheet is-${tone} x6 beta-result living-result`} data-testid="unified-result" data-premium2={premium2 || undefined} data-wave1-art={wave1Art || undefined} data-source={reward.source} data-outcome={tone}>
-        <div className="living-result-main">
+        <div className="living-result-main" {...(accessibleSummary && {
+          'data-testid': 'next-result-summary',
+          tabIndex: 0,
+          role: 'region',
+          'aria-label': t('Score and rewards', 'Счёт и награды'),
+        })}>
           <Scorecard {...scorecardProps}>
             <header className="living-result-top">
               <div className="living-result-heading">
