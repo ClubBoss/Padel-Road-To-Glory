@@ -79,8 +79,7 @@ self.addEventListener('fetch',event=>{
       const id=url.searchParams.get(flag);
       const stored=await load(id,'/index.html');
       if(stored)return stored;
-      if(id!==rev)return (await publishedResponse(id,'/index.html',event.request)) ?? unavailable(url.searchParams.get('lang')==='ru');
-      try {return await fetch(event.request,{cache:'no-store'});}catch {return unavailable(url.searchParams.get('lang')==='ru');}
+      return (await publishedResponse(id,'/index.html',event.request)) ?? unavailable(url.searchParams.get('lang')==='ru');
     })());
     return;
   }
@@ -91,8 +90,7 @@ self.addEventListener('fetch',event=>{
       const id=new URL(client.url).searchParams.get(flag);
       const stored=await load(id,url.pathname);
       if(stored)return stored;
-      if(id!==rev)return (await publishedResponse(id,url.pathname,event.request)) ?? new Response('Offline asset unavailable',{status:503});
-      return await fetch(event.request,{cache:'no-store'});
+      return (await publishedResponse(id,url.pathname,event.request)) ?? new Response('Offline asset unavailable',{status:503});
     })());
   }
 });
