@@ -1,15 +1,12 @@
-import { useState } from 'react';
-import { BookOpen, ChevronRight } from 'lucide-react';
+import { useLayoutEffect, useRef, useState } from 'react';
+import { ChevronRight } from 'lucide-react';
 
 /** An optional adaptation of the first Journal chapter. No story state is written. */
-export function StoryOpening({ ru }: { ru: boolean }) {
-  const [beat, setBeat] = useState<number>();
+export function StoryOpening({ ru, onClose }: { ru: boolean; onClose: () => void }) {
+  const [beat, setBeat] = useState(0);
+  const heading = useRef<HTMLDivElement>(null);
+  useLayoutEffect(() => { heading.current?.focus(); }, [beat]);
   const t = (en: string, russian: string) => ru ? russian : en;
-  if (beat === undefined) return (
-    <button type="button" className="story-opening-entry" data-testid="story-opening" onClick={() => setBeat(0)}>
-      <BookOpen size={18} aria-hidden="true"/> {t('Watch the opening', 'Смотреть вступление')}
-    </button>
-  );
   return (
     <section className="story-opening" aria-label={t('Opening', 'Вступление')}>
       <div className="story-opening-frame">
@@ -34,13 +31,13 @@ export function StoryOpening({ ru }: { ru: boolean }) {
           </g>
         </svg>
       </div>
-      <div aria-live="polite" className="story-opening-line">
+      <div ref={heading} tabIndex={-1} className="story-opening-line">
         <small>{t('Club noticeboard', 'Доска клуба')} · {beat + 1}/2</small>
         <strong>{beat === 0 ? t('Elena pins your name beside an old doubles photo.', 'Елена прикрепляет твоё имя рядом со старым фото пары.') : t('“Not a printing error,” says Elena. “Let’s get you through a set first.”', '«Не опечатка, — говорит Елена. — Сначала сыграем сет».')}</strong>
       </div>
       <div className="story-opening-actions">
         {beat === 0 && <button type="button" onClick={() => setBeat(1)}>{t('Next', 'Дальше')} <ChevronRight size={14} aria-hidden="true"/></button>}
-        <button type="button" onClick={() => setBeat(undefined)}>{beat === 0 ? t('Skip', 'Пропустить') : t('Back to journal', 'В дневник')}</button>
+        <button type="button" onClick={onClose}>{beat === 0 ? t('Skip', 'Пропустить') : t('Back to journal', 'В дневник')}</button>
       </div>
     </section>
   );

@@ -86,6 +86,8 @@ export function HomeStorySheet({ onDismiss, premiumStory, ...props }: StoryProps
   premiumStory?: boolean;
 }) {
   const sheet = useRef<HTMLDialogElement>(null);
+  const [opening, setOpening] = useState(false);
+  const entry = useRef<HTMLButtonElement>(null);
   useLayoutEffect(() => {
     const node = sheet.current!;
     node.showModal();
@@ -95,8 +97,15 @@ export function HomeStorySheet({ onDismiss, premiumStory, ...props }: StoryProps
     <dialog ref={sheet} className="living-home-sheet" aria-label={props.ru ? 'Дневник карьеры' : 'Career journal'}
       onCancel={event => { event.preventDefault(); onDismiss(); }}
       onClick={event => { if (event.target === event.currentTarget) onDismiss(); }}>
-      {premiumStory && <StoryOpening ru={props.ru} />}
-      <LivingStoryJournal {...props} expanded onToggle={open => { if (!open) onDismiss(); }} />
+      {premiumStory && opening ? <StoryOpening ru={props.ru} onClose={() => {
+        setOpening(false);
+        requestAnimationFrame(() => entry.current?.focus());
+      }} /> : <>
+        {premiumStory && <button ref={entry} type="button" className="story-opening-entry" data-testid="story-opening" onClick={() => setOpening(true)}>
+          <BookOpen size={18} aria-hidden="true" /> {props.ru ? 'Смотреть вступление' : 'Watch the opening'}
+        </button>}
+        <LivingStoryJournal {...props} expanded onToggle={open => { if (!open) onDismiss(); }} />
+      </>}
     </dialog>
   );
 }
