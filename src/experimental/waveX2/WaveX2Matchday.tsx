@@ -254,7 +254,7 @@ export function WaveX2Matchday({
             </button>
           ))}
         </div>}
-        <p className="x2-small" id={living ? 'living-plan-hint' : undefined} data-testid={living ? 'wx-tactic-hint' : undefined}>{PLAN_HINT[lang][draft?.plan ?? plan]}</p>
+        <p className="x2-small" id={living ? 'living-plan-hint' : undefined} aria-live={living ? 'polite' : undefined} data-testid={living ? 'wx-tactic-hint' : undefined}>{PLAN_HINT[lang][draft?.plan ?? plan]}</p>
       </section>
 
       {!draft && (!living || arenaAvailable) && (
