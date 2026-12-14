@@ -1,4 +1,5 @@
 import { elenaPortrait } from './completePortraits';
+import { partnerPortrait } from './PlaytestKit';
 import { useState } from 'react';
 import { effortGoal } from '../v10c/development';
 import { livingStory } from '../livingStory/storyModel';
@@ -47,6 +48,9 @@ export function LegacyPier({state,ru,tideActions,premiumStory=false}:{state:Delt
  </div>;
  const axis = (['agility','agility','power','endurance'] as const)[index]!;
  const mentors = [null, t('Sofia','София'), t('Lucas','Лукас'), t('Marco','Марко')];
+ const floorsMentorPortraits = typeof window !== 'undefined' &&
+   new URLSearchParams(window.location.search).get('floors') === '1';
+ const mentorPortraits = [null, partnerPortrait('partner_sofia', true), partnerPortrait('partner_lucas', true), '/assets/grand-art/marco.webp'];
  const exercises = [null, t('Train Agility','Тренировать ловкость'), t('Train Power','Тренировать силу'), t('Develop Endurance','Развить выносливость')];
  const previews = [null,
    t('Read the gap. Call the middle before your partner crosses.', 'Читай свободную зону. Возьми центр, пока партнёр не пересёк площадку.'),
@@ -94,7 +98,10 @@ export function LegacyPier({state,ru,tideActions,premiumStory=false}:{state:Delt
    </button>)}</div>
    {!first ? !tideActions?.onSchoolMatch || !unlocked ? <p>{t('Preview', 'Эскиз')} · {previews[index]}</p> :
     <div className="pier-school-panel" data-testid="school-mentor">
-      <div className="pier-school-mentor"><strong>{mentors[index]}</strong><span>{previews[index]}</span></div>
+      <div className={floorsMentorPortraits ? 'pier-school-mentor floors-mentor-portrait' : 'pier-school-mentor'}>
+        {floorsMentorPortraits && <img src={mentorPortraits[index] ?? undefined} width="46" height="46" alt="" decoding="async" data-testid="floors-school-mentor-art" />}
+        <strong>{mentors[index]}</strong><span>{previews[index]}</span>
+      </div>
       {current && <div className="pier-actions">
         <div className="pier-progress">
           <span>{champion ? t('Title set ready', 'Сет за титул доступен') : t('Wins to title set', 'Победы до сета за титул')}</span><b>{Math.min(2,state.localWins)}/2</b>

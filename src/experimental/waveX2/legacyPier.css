@@ -46,3 +46,7 @@
 
 .pier-match-recovery{grid-column:1/-1;display:grid;gap:4px}
 .pier-match-recovery button{width:100%;padding:4px 8px}
+/* Existing mentors share their in-game identity across school and roster. */
+.pier-school-mentor.floors-mentor-portrait {grid-template-columns:46px minmax(0,1fr);column-gap:10px;align-items:center}
+.floors-mentor-portrait img {width:46px;height:46px;object-fit:contain;grid-row:1 / span 2;align-self:center;background:#302c39;border:1px solid #786474;border-radius:8px}
+.floors-mentor-portrait strong,.floors-mentor-portrait span {grid-column:2;overflow-wrap:anywhere}
