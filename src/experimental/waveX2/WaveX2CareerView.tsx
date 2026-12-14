@@ -42,13 +42,14 @@ import { X3PairArt } from '../waveX3/X3PairArt';
 import { WaveX2Athlete, type X2AthleteTab } from './WaveX2Athlete';
 import { WaveX2Career } from './WaveX2Career';
 import { WaveX2Home } from './WaveX2Home';
-import { WaveX2Matchday } from './WaveX2Matchday';
+import { livingArenaAvailable, WaveX2Matchday } from './WaveX2Matchday';
 import { earnedCaseForLastSet, matchIntent, nextMatch, rematchSelection, type MatchChoice, type MatchSelection, type T } from './waveX2Model';
 import { equipFromReceipt, receiptAction } from './resultReceipt';
 import './waveX2.css';
 import './betaResult.css';
 import { LivingResult } from './LivingResult';
 import './betaJourney.css';
+import './livingNavigation.css';
 import { HomeDrill, useDrillReceipt } from './HomeDrill';
 import { readLivingMute, writeLivingMute } from './livingSession';
 
@@ -126,6 +127,7 @@ export function WaveX2CareerView({
   const [focusSlot, setFocusSlot] = useState<ArchiveSlot | undefined>();
   const quickBusy = useRef(false);
   const [choice, setChoice] = useState<MatchChoice>();
+  const [openArena, setOpenArena] = useState(false);
   const intent = integrity ? matchIntent(state, choice) : undefined;
   const next = intent === undefined ? nextMatch(state) : intent;
   const [reopening, setReopening] = useState(false);
@@ -142,6 +144,7 @@ export function WaveX2CareerView({
     if (state.draft) {
       setPlan(state.draft.plan);
       setChoice(undefined);
+      setOpenArena(false);
       setTab('matchday');
     }
   }, [state.draft]);
@@ -228,10 +231,16 @@ export function WaveX2CareerView({
 
   const go = (next: Tab, sub?: X2AthleteTab) => {
     if (sub) setAthleteTab(sub);
+    setOpenArena(false);
     if (next !== 'career') setStoryOpen(false);
     setTab(next);
     window.scrollTo(0, 0);
   };
+
+  function openMatchday() {
+    go('matchday');
+    if (living && !choice && !state.tour?.active && livingArenaAvailable(state)) setOpenArena(true);
+  }
 
   function openLivingJournal() {
     journalFocus.current = true;
@@ -354,7 +363,7 @@ export function WaveX2CareerView({
             explicitChoice={Boolean(choice)}
             integrity={integrity}
             onPlay={playNext}
-            onOpenMatchday={() => go('matchday')}
+            onOpenMatchday={openMatchday}
             onOpenWardrobe={() => go('athlete', 'equipment')}
             onOpenTraining={openTraining}
             drillStatusButton={contextualDrill}
@@ -396,6 +405,8 @@ export function WaveX2CareerView({
         )}
         {tab === 'matchday' && (
           <WaveX2Matchday
+            living={living}
+            openArena={openArena}
             playtest={playtest}
             key={`${state.matchSeq}:${state.cleared}`}
             isX3={isX3}
@@ -440,7 +451,7 @@ export function WaveX2CareerView({
             intent={intent}
             onGoPlay={() => {
               if (!playtest) go('home');
-              else if (state.draft || !next?.live) go('matchday');
+              else if (state.draft || !next?.live) openMatchday();
               else playNext();
             }}
           />
