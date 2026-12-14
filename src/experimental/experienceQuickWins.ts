@@ -60,3 +60,10 @@ export const PEX_NEXT_CUP_DB = 'padel_pex_next_cup_v1';
 export function isProductNext(continuous: boolean, query: URLSearchParams): boolean {
   return continuous && query.get('next') === '1';
 }
+
+export const PEX_FOLLOW_CAREER_DB = 'padel_pex_follow_career_v1';
+export const PEX_FOLLOW_CUP_DB = 'padel_pex_follow_cup_v1';
+
+export function isProductFollow(next: boolean, query: URLSearchParams): boolean {
+  return next && query.get('follow') === '1';
+}
