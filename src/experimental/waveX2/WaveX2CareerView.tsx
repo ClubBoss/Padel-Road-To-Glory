@@ -1,3 +1,4 @@
+import { LEGACIES_DB } from "./livingSession";
 import { Award, Dumbbell, Home, Map as MapIcon, Play, RotateCcw, Shield, Swords, Trophy, User, Volume2, VolumeX } from 'lucide-react';
 import { useEffect, useRef, useState } from 'react';
 import { LivingStoryJournal, LivingStoryTeaser } from '../livingStory/LivingStory';
@@ -446,6 +447,7 @@ export function WaveX2CareerView({
         )}
         {tab === 'career' && (
           <WaveX2Career
+            legacies={truthUi && presentationNamespace === LEGACIES_DB}
             truthUi={truthUi}
             living={living}
             story={living ? <LivingStoryJournal state={state} ru={ru} seen={storySeen} onSeen={rememberStory}

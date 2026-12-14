@@ -27,6 +27,7 @@ export function WaveX2Career({
   liveRecord,
   living = false,
   truthUi = false,
+  legacies = false,
   story,
   state,
   ru,
@@ -47,6 +48,7 @@ export function WaveX2Career({
   liveRecord?: LiveMatchRecord;
   living?: boolean;
   truthUi?: boolean;
+  legacies?: boolean;
   story?: ReactNode;
   state: DeltaState;
   ru: boolean;
@@ -105,7 +107,7 @@ export function WaveX2Career({
         </div>
       </section>}
 
-      {truthUi && <LegacyPier state={state} ru={ru} />}
+      {legacies && <LegacyPier state={state} ru={ru} />}
       {living && <LivingCareerLadder state={state} ru={ru} t={t} />}
 
       {playtest && !state.draft && (liveRecord || state.last) && (

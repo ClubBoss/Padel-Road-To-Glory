@@ -1,6 +1,6 @@
 // The extra opt-in never redirects an existing career or shares its settings.
 export const LIVING_DB = 'padel_living_career_v1';
-export const PRODUCT_INTEGRITY_DB = 'padel_legacies_story_v1';
+export const PRODUCT_INTEGRITY_DB = 'padel_integrity_candidate_v1';
 export const LIVING_MUTE_KEY = LIVING_DB + ':mute';
 
 export function isLivingCareer(beta: boolean, query: URLSearchParams) {
@@ -39,3 +39,4 @@ export function writeLivingStorySeen(count: number, storage?: Pick<Storage, 'set
   if (!Number.isInteger(count) || count < 0 || count > 7) return;
   try { (storage ?? window.sessionStorage).setItem(namespace + ':story-seen', String(count)); } catch { /* Read without tracking. */ }
 }
+export const LEGACIES_DB = 'padel_legacies_story_v1';

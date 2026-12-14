@@ -5,7 +5,7 @@ import { HELD_FAMILY_V2 } from '../livePractice/joystick';
 import { LivePractice, type DisposableLiveSet } from '../livePractice/LivePractice';
 import { PHYSICAL_POWER_V1_SCALE, isPhysicalScale, setupBuilds, type ScaleId } from '../livePractice/sportingSetup';
 import { DeltaView, type UnifiedCareerView } from '../w19/DeltaView';
-import { isLivingCareer, isProductIntegrity, LIVING_DB, PRODUCT_INTEGRITY_DB, writeLivingMute } from '../waveX2/livingSession';
+import { isLivingCareer, isProductIntegrity, LEGACIES_DB, LIVING_DB, PRODUCT_INTEGRITY_DB, writeLivingMute } from '../waveX2/livingSession';
 import { WaveXCareerView } from '../waveX/WaveXCareerView';
 import { AthleteEquipmentPreview } from './AthleteEquipmentPreview';
 import { IdbAuthority } from './authority';
@@ -45,7 +45,8 @@ export function UnifiedCareer({ playtest = false }: { playtest?: boolean }) {
   const [beta] = useState(() => finishEnabled && new URLSearchParams(location.search).get('beta') === '1');
   const [living] = useState(() => isLivingCareer(beta, new URLSearchParams(location.search)));
   const [truthUi] = useState(() => isProductIntegrity(living, new URLSearchParams(location.search)));
-  const db = truthUi ? PRODUCT_INTEGRITY_DB : living ? LIVING_DB : beta ? 'padel_grand_beta_v1' : finishEnabled ? FINISH_DB : playtest ? PLAYTEST_DB : UNIFIED_CAREER_DB;
+  const [legacies] = useState(() => truthUi && new URLSearchParams(location.search).get('legacies') === '1');
+  const db = legacies ? LEGACIES_DB : truthUi ? PRODUCT_INTEGRITY_DB : living ? LIVING_DB : beta ? 'padel_grand_beta_v1' : finishEnabled ? FINISH_DB : playtest ? PLAYTEST_DB : UNIFIED_CAREER_DB;
   const receiptKey = db + ':pending-receipt';
   const [career] = useState(() => new CandidateCareer(new IdbAuthority(db)));
   const [snapshot, setSnapshot] = useState<CandidateSnapshot>();
