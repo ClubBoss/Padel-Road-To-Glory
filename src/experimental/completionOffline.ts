@@ -20,6 +20,7 @@ export async function enableCompletionOffline(url: URL) {
     // evicted. A distinct script URL triggers install without unregistering it.
     const scriptURL = '/completion-local-cache.js?rev='+pin+
       (repair ? '&repair='+Date.now() : '');
-    if (!complete || !registration?.active) await navigator.serviceWorker.register(scriptURL,{scope:'/'});
+    const activePin = registration?.active && new URL(registration.active.scriptURL).searchParams.get('rev');
+    if (!complete || activePin!==pin) await navigator.serviceWorker.register(scriptURL,{scope:'/'});
   } catch { /* Online remains available; a failed cache never owns career persistence. */ }
 }

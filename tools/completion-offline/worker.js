@@ -49,6 +49,24 @@ async function load(id,path){
   if(!await cache.match(marker))return undefined;
   return await cache.match(path);
 }
+// An older active worker still sees the first navigation to a newly staged
+// revision. Only network-bootstrap the exact advertised revision; never serve
+// bytes from the old pin as if they belonged to the new one.
+async function publishedResponse(id,path,request) {
+  try {
+    const result=await fetch(manifestPath,{cache:'no-store',redirect:'error'});
+    if (!result.ok) return undefined;
+    const {revision:published,rows}=await result.json();
+    if (published!==id || !Array.isArray(rows) || rows.length>420 ||
+        (await sha(new TextEncoder().encode(JSON.stringify(rows)))).slice(0,16)!==id) return undefined;
+    const row=rows.find(r=>r.url===path);
+    if(!row) return undefined;
+    const response=await fetch(request,{cache:'no-store',redirect:'error'});
+    if(!response.ok) return undefined;
+    const data=await response.clone().arrayBuffer();
+    return data.byteLength===row.bytes && await sha(data)===row.sha256 ? response : undefined;
+  } catch { return undefined; }
+}
 function unavailable(ru){
   const text=ru?'Офлайн-копия недоступна. Подключитесь к сети и откройте эту же версию снова. Сохранение не удалено.':'Offline copy unavailable. Reconnect and reopen this same build. Your save has not been removed.';
   return new Response('<!doctype html><meta charset=utf-8><meta name=viewport content="width=device-width,initial-scale=1"><title>Padel · Offline</title><main><h1>Padel</h1><p>'+text+'</p></main>',{status:503,headers:{'content-type':'text/html;charset=utf-8'}});
@@ -61,7 +79,7 @@ self.addEventListener('fetch',event=>{
       const id=url.searchParams.get(flag);
       const stored=await load(id,'/index.html');
       if(stored)return stored;
-      if(id!==rev)return unavailable(url.searchParams.get('lang')==='ru');
+      if(id!==rev)return (await publishedResponse(id,'/index.html',event.request)) ?? unavailable(url.searchParams.get('lang')==='ru');
       try {return await fetch(event.request,{cache:'no-store'});}catch {return unavailable(url.searchParams.get('lang')==='ru');}
     })());
     return;
@@ -73,8 +91,8 @@ self.addEventListener('fetch',event=>{
       const id=new URL(client.url).searchParams.get(flag);
       const stored=await load(id,url.pathname);
       if(stored)return stored;
-      if(id!==rev)return new Response('Offline asset unavailable',{status:503});
-      return await fetch(event.request);
+      if(id!==rev)return (await publishedResponse(id,url.pathname,event.request)) ?? new Response('Offline asset unavailable',{status:503});
+      return await fetch(event.request,{cache:'no-store'});
     })());
   }
 });
