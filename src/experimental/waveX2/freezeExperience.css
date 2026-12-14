@@ -1,0 +1,11 @@
+/* Presentation-only, opt-in freeze lane: keep the court journey and accepted control untouched. */
+.freeze-home .x2-ticket-objective { margin-block:3px; }
+.freeze-home .x2-set-progress { margin-block:2px; }
+.freeze-home .x2-hotspot, .freeze-home .lh-journal, .freeze-home [data-testid="wx-home-play"] { min-height:44px; min-width:44px; }
+.freeze-gear-head { display:grid; gap:2px; padding-inline:3px; }
+.freeze-gear-head strong { font-size:1.15rem; }
+.freeze-gear-head small { color:#b4c6d4; font-size:.72rem; }
+.freeze-hero.is-x3-stage { min-height:0; }
+.freeze-hero .x2-hero-grid .x2-slot { min-height:64px; padding:4px 1px; }
+.freeze-hero .x2-hero-grid .x2-slot img, .freeze-hero .x2-hero-grid .x2-slot > svg:not(.x6-worn) { width:26px; height:26px; }
+.freeze-hero .x2-slot-flag { display:none; }

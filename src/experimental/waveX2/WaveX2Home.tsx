@@ -1,3 +1,4 @@
+import './freezeExperience.css';
 import { ArrowUpRight, BookOpen, Coins, Dumbbell, History, Play, Shirt, Swords, Trophy } from 'lucide-react';
 import { livingHomeState, type RecentHomeSet } from './livingHomeModel';
 import './livingHome.css';
@@ -23,6 +24,7 @@ export function WaveX2Home({
   playtest = false,
   living = false,
   truthUi = false,
+  experience = false,
   onOpenStory,
   recentSet,
   state,
@@ -46,6 +48,7 @@ export function WaveX2Home({
   playtest?: boolean;
   living?: boolean;
   truthUi?: boolean;
+  experience?: boolean;
   onOpenStory?: () => void;
   recentSet?: RecentHomeSet;
   state: DeltaState;
@@ -91,7 +94,7 @@ export function WaveX2Home({
     : quickOnly ? `${next?.arenaEvent ? ARENA_NAMES[ru ? 'ru' : 'en'][next.arenaEvent] : t('Selected match', 'Выбранный матч')} · ${t('Quick result', 'Быстрый результат')}`
     : road.goal;
   // Read-only orientation: an XP Raise is affordable now (the same check the Training button uses).
-  const raiseReady = playtest && !active && !draftOpen && DELTA_AXES.some(a => state.athlete.axes[a] < 30 && state.xp >= axisCost(state, a));
+  const raiseReady = !experience && playtest && !active && !draftOpen && DELTA_AXES.some(a => state.athlete.axes[a] < 30 && state.xp >= axisCost(state, a));
   const room = living && playtest ? livingHomeState(state, recentSet) : undefined;
   const journal = room && !draftOpen ? onOpenStory : undefined;
   const last = room?.recentSet;
@@ -113,7 +116,7 @@ export function WaveX2Home({
   );
 
   return (
-    <div className={'x2-home x2-enter' + (playtest ? ' x7-home' : '') + (room ? ' lh-home' : '')} data-testid="wx-home-screen">
+    <div className={'x2-home x2-enter' + (playtest ? ' x7-home' : '') + (room ? ' lh-home' : '') + (experience ? ' freeze-home' : '')} data-testid="wx-home-screen">
       <section className="x2-room" data-testid="wx-living-room" data-housing-tier={tier} aria-label={roomName}>
         <div className="x2-room-plate-wrap">
           <img
@@ -210,7 +213,10 @@ export function WaveX2Home({
           {playtest ? (
             <div>
               <span className="x2-eyebrow">{road.venue}</span>
-              <p className="x2-ticket-objective">{goal}</p>
+              <p className="x2-ticket-objective">{experience && !draftOpen && !eventChoice
+                ? next?.champion ? t('Win the club title','Выиграть титул клуба')
+                  : t(`To unlock title set · ${progress.wins}/${progress.needed}`, `До титульного сета · ${progress.wins}/${progress.needed}`)
+                : goal}</p>
             </div>
           ) : (
             <div>
@@ -220,7 +226,7 @@ export function WaveX2Home({
               <p className="x2-ticket-objective">{currentObjective(state, ru)}</p>
             </div>
           )}
-          {!next?.champion && !eventChoice && (!playtest || !draftOpen) && (
+          {!experience && !next?.champion && !eventChoice && (!playtest || !draftOpen) && (
             <div className="x2-progress-pips" aria-label={t(`${progress.wins} of ${progress.needed} wins to the title set`, `${progress.wins} из ${progress.needed} побед до титульного сета`)}>
               <Trophy size={14} color="var(--x2-gold)" aria-hidden="true" />
               {Array.from({ length: progress.needed }, (_, i) => <span key={i} className={i < progress.wins ? 'is-on' : ''} />)}
@@ -228,8 +234,8 @@ export function WaveX2Home({
           )}
         </div>
 
-        {playtest && <div className="x2-set-progress" data-testid="wx-set-progress">
-          {last ? (
+        {playtest && (!experience || Boolean(drillLabel)) && <div className="x2-set-progress" data-testid="wx-set-progress">
+          {experience ? null : last ? (
             <span className="lh-last" data-testid="lh-last-set" data-won={last.won}>
               <span className="lh-screen-reader">{t(`Last set vs ${last.rival}: ${last.won ? 'won' : 'lost'} ${last.scoreLabel}, your score first`,
                 `Прошлый сет против ${last.rival}: ${last.won ? 'победа' : 'поражение'} ${last.scoreLabel}, ваш счёт первый`)}</span>
@@ -238,7 +244,7 @@ export function WaveX2Home({
           ) : <span>{t('Sets', 'Сеты')} {state.matchSeq} · {t('Wins', 'Победы')} {state.wins}</span>}
           {drillStatusButton && drillLabel
             ? <button type="button" className="hd-home-status" data-testid="hd-home-status" onClick={onOpenTraining}>{drillLabel}</button>
-            : <span className={active ? 'x7-activity' : 'x7-idle'}>{drillLabel ?? t('No active drill', 'Нет тренировки')}</span>}
+            : <span className={active ? 'x7-activity' : 'x7-idle'}>{drillLabel ?? (experience ? null : t('No active drill', 'Нет тренировки'))}</span>}
         </div>}
         {(!eventChoice || quickOnly) && rival && <div className="x2-ticket-vs">
           {isX3 ? (
@@ -253,7 +259,7 @@ export function WaveX2Home({
           )}
           <div className="x2-ticket-name">
             {t('You', 'Вы')} & {partner.name.split(' ')[0]}
-            <small>{playtest && partner.id !== state.athlete.selectedPartnerId ? t('Trial set', 'Пробный сет') : t('Your pair', 'Ваша пара')}</small>
+            {!experience && <small>{playtest && partner.id !== state.athlete.selectedPartnerId ? t('Trial set', 'Пробный сет') : t('Your pair', 'Ваша пара')}</small>}
           </div>
           <span className="x2-vs">VS</span>
           <div className="x2-ticket-name is-right" data-testid="wx-ticket-rival">

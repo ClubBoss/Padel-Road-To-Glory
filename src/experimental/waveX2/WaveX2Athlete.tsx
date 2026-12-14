@@ -1,3 +1,4 @@
+import './freezeExperience.css';
 import { LegacyGearSummary } from '../../components/LegacyGearSummary';
 import { Check, Dumbbell, Zap, Footprints, Package, Pause, Play, Sparkles, Target, UserCheck, X } from 'lucide-react';
 import { useRef, useState } from 'react';
@@ -62,6 +63,7 @@ export function WaveX2Athlete({
   beta = false,
   living = false,
   truthUi = false,
+  experience = false,
   convergence = false,
   convergenceGearRanks,
   onTab,
@@ -95,6 +97,7 @@ export function WaveX2Athlete({
   beta?: boolean;
   living?: boolean;
   truthUi?: boolean;
+  experience?: boolean;
   convergence?: boolean;
   convergenceGearRanks?: Partial<DeltaState['athlete']['axes']>;
   onTrainAxis: (axis: PrimaryAxisId, extended?: boolean) => void;
@@ -198,7 +201,7 @@ export function WaveX2Athlete({
         ))}
       </div>
 
-      {beta && archive && !training ? <AthleteRibbon state={state} t={t} ru={ru}/> :
+      {experience && kit ? null : beta && archive && !training ? <AthleteRibbon state={state} t={t} ru={ru}/> :
       <div className="x2-stats" data-testid="wx-stat-ribbon">
         {DELTA_AXES.map(a => {
           if (training) {
@@ -226,7 +229,11 @@ export function WaveX2Athlete({
 
       {tab === 'equipment' && (
         <>
-          <section className={`x2-hero ${isX3 ? 'is-x3-stage' : ''}`} data-testid="wx-paperdoll">
+          {experience && <div className="freeze-gear-head">
+            <strong>{t('Match kit','Комплект на матч')}</strong>
+            <small>{t('Choose a slot to compare','Выберите слот для сравнения')}</small>
+          </div>}
+          <section className={`x2-hero ${experience ? 'freeze-hero' : ''} ${isX3 ? 'is-x3-stage' : ''}`} data-testid="wx-paperdoll">
             <div className="x2-hero-court" aria-hidden="true" />
             <div className="x2-hero-grid">
               <div className="x2-hero-col">{LEFT.map(slotTile)}</div>
@@ -248,6 +255,8 @@ export function WaveX2Athlete({
                 {equippedId ? archiveModelName(t, equippedId, true) : t('Starter kit', 'Стартовый комплект')}
               </h3>
               <p className="x2-small" style={{ marginTop: 4 }} data-testid="wx-slot-honesty">
+                {experience ? (visible(slot) ? t('Changes court appearance','Виден на корте') : t('Stats only','Только характеристики')) : <>
+
                 {visible(slot)
                   ? t(`On court: ${onCourt(slot) ?? 'starter look'}.`, `На корте: ${onCourt(slot) ?? 'стартовый вид'}.`)
                   : t('Stats only: this slot is not drawn on court yet.', 'Только характеристики: на корте этот слот пока не рисуется.')}
@@ -256,7 +265,7 @@ export function WaveX2Athlete({
                   .map(a => `+${gearValue(archiveModel(equippedId).bonus[a])} ${AXIS_SHORT[lang][a]}`).join(' · ')}</b>}
                 {kit ? (!slotArt(slot, equippedId).pilotPixelArt && t('Slot icon', 'Значок слота')) : slotArt(slot, equippedId).pilotPixelArt
                   ? t('Card art matches this item.', 'Картинка соответствует предмету.')
-                  : t('Card art shows the slot type.', 'Картинка показывает тип слота.')}
+                  : t('Card art shows the slot type.', 'Картинка показывает тип слота.') }</>}
               </p>
             </div>
 
