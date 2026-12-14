@@ -79,6 +79,7 @@ export function WaveX2CareerView({
   conciseLossResult, premium2 = false, rematchPreparation = false, detailedKitTotals = false, continuousCareerRoutes = false, preciseJournalRead = false,
   complete = false,
   keyboardRouteFocus = false,
+  nextTrainingUx = false,
   rpgGain,
   newPoint = false,
   liveRecord,
@@ -119,6 +120,7 @@ export function WaveX2CareerView({
   preciseJournalRead?: boolean;
   complete?: boolean;
   keyboardRouteFocus?: boolean;
+  nextTrainingUx?: boolean;
   rpgGain?: number;
   newPoint?: boolean;
   convergence?: { rpg: RpgState; earth?: number; act: (action: CandidateAction) => void; cup?: string };
@@ -449,7 +451,7 @@ export function WaveX2CareerView({
         </div>
       </header>
 
-      {contextualDrill && <HomeDrill completeRpg={completeRpg} rpg={convergence?.rpg} earthSeconds={convergence?.earth === undefined ? undefined : Math.ceil(convergence.earth / 1000)}
+      {contextualDrill && <HomeDrill nextTrainingUx={nextTrainingUx} completeRpg={completeRpg} rpg={convergence?.rpg} earthSeconds={convergence?.earth === undefined ? undefined : Math.ceil(convergence.earth / 1000)}
         state={state} ru={ru} t={t} open={drillOpen && !onReopen && tab === 'home' && !modal}
         disabled={disabled} receipt={receipt} onClose={() => setDrillOpen(false)}
         onTrain={(axis, long) => void onDevelop(s => startHomeProgram(s, axis, long)).then(ok => {

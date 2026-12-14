@@ -30,8 +30,8 @@ export function useDrillReceipt(state: DeltaState, enabled: boolean) {
 }
 
 const icon = {power: Zap, agility: Footprints, control: Target};
-export function HomeDrill({rpg, earthSeconds, completeRpg, state, ru, t, open, disabled, receipt, onClose, onTrain, onCoach, onToggle, onStop, onGear, onOptions}: {
-  rpg?: RpgState; earthSeconds?: number; completeRpg?: boolean; state: DeltaState; ru: boolean; t: T; open: boolean; disabled: boolean; receipt?: DrillReceipt;
+export function HomeDrill({rpg, earthSeconds, completeRpg, nextTrainingUx = false, state, ru, t, open, disabled, receipt, onClose, onTrain, onCoach, onToggle, onStop, onGear, onOptions}: {
+  rpg?: RpgState; earthSeconds?: number; completeRpg?: boolean; nextTrainingUx?: boolean; state: DeltaState; ru: boolean; t: T; open: boolean; disabled: boolean; receipt?: DrillReceipt;
   onClose: () => void; onTrain: (a: PrimaryAxisId, long: boolean) => void; onCoach: (a: PrimaryAxisId) => void;
   onToggle: () => void; onStop: () => void; onGear: (a: PrimaryAxisId) => void; onOptions: (a: PrimaryAxisId, keyboard: boolean) => void;
 }) {
@@ -67,6 +67,7 @@ export function HomeDrill({rpg, earthSeconds, completeRpg, state, ru, t, open, d
   const earthRunning = completeRpg && earthSeconds !== undefined;
   const remaining = program ? Math.ceil(program.remainingMs/1000) : 0;
   const clock = `${Math.floor(remaining/60)}:${String(remaining%60).padStart(2,'0')}`;
+  const stoppedClock = Boolean(program?.paused || state.draft);
   const coach = !program ? startCoach(state,a).development?.coach : undefined;
   const refill = Math.ceil((COACH_RECHARGE_MS-dev.rechargeMs)/60000);
   return <dialog ref={ref} className="hd-sheet" aria-labelledby="hd-title" data-testid="hd-sheet"
@@ -95,7 +96,7 @@ export function HomeDrill({rpg, earthSeconds, completeRpg, state, ru, t, open, d
       </div>
       {program ? <>
         <div className="hd-timer" data-testid="hd-timer">
-          <strong>{program.paused || state.draft ? trainingClock(state,program,t) : clock}</strong>
+          <strong>{stoppedClock ? trainingClock(state,program,t) + (nextTrainingUx ? ' · ' + clock : '') : clock}</strong>
           <span>{capped ? t('Max','Макс') : t(`+${program.effort} effort on completion`,`+${program.effort} усилий по завершении`)}</span>
         </div>
         {!dev.coach && <div className="hd-two">
@@ -108,8 +109,9 @@ export function HomeDrill({rpg, earthSeconds, completeRpg, state, ru, t, open, d
         </div>}
         <p className="hd-hint" data-testid="hd-away-active">{completeRpg
           ? program.paused ? t('Paused · resume to keep training.', 'Пауза · возобновите занятие для продолжения.')
+            : nextTrainingUx && state.draft ? t('Training resumes after the match.','Тренировка продолжится после матча.')
             : t('This session can finish while you’re away. Matches pause training.', 'Занятие может завершиться без вас. Матчи ставят тренировку на паузу.')
-          : t('Training pauses in a match.','Таймер ставится на паузу на время матча.')}{!dev.coach && <> {t('Stopping keeps earned effort.', 'При остановке накопленные усилия сохраняются.')}</>}</p>
+          : t('Training pauses in a match.','Таймер ставится на паузу на время матча.')}{!dev.coach && <> {nextTrainingUx ? t('An unfinished drill gives no effort.','Незаконченное занятие не даст усилий.') : t('Stopping keeps earned effort.', 'При остановке накопленные усилия сохраняются.')}</>}</p>
       </> : <>
         {receipt && <p className="hd-receipt" role="status">{t('Done','Готово')} · {receipt.gain
           ? `${names[receipt.axis]} +${receipt.gain}`
