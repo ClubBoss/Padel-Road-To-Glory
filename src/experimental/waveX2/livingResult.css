@@ -101,3 +101,52 @@
     grid-template-columns: minmax(0, 1fr);
   }
 }
+
+/* A court scoreboard, not a loot-box celebration. No layout, claim or action changes. */
+.living-result[data-wave1-art] {
+  --wave1-score-top: #153342;
+  --wave1-score-line: #74b5b6;
+  --wave1-score-base: #0c1d2a;
+}
+.living-result[data-wave1-art].is-milestone {
+  --wave1-score-top: #3b3027;
+  --wave1-score-line: #cfa766;
+  --wave1-score-base: #1a2029;
+}
+.living-result[data-wave1-art].is-defeat {
+  --wave1-score-top: #252d3b;
+  --wave1-score-line: #8395ae;
+  --wave1-score-base: #101a26;
+}
+.living-result[data-wave1-art] .living-result-scorecard {
+  border-color: color-mix(in srgb, var(--wave1-score-line) 40%, #1d2836);
+  border-inline-start-color: var(--wave1-score-line);
+  background:
+    linear-gradient(0deg, transparent 0 72%, #101a2545 72% 73%, transparent 73%),
+    linear-gradient(138deg, var(--wave1-score-top), var(--wave1-score-base) 82%);
+  box-shadow: inset 0 1px 0 #d2e5ef21, 0 4px 12px #0004;
+}
+.living-result[data-wave1-art] .living-result-heading svg {
+  box-sizing: content-box;
+  width: 17px;
+  height: 17px;
+  padding: 4px;
+  color: var(--wave1-score-line);
+  background: #09121f70;
+  border: 1px solid color-mix(in srgb, var(--wave1-score-line) 45%, #101c29);
+  border-radius: 5px;
+}
+.living-result[data-wave1-art] .x2-score {
+  font-variant-numeric: tabular-nums;
+  letter-spacing: .015em;
+}
+.living-result[data-wave1-art] .x2-unlock[data-duplicate="no"] > img {
+  background: radial-gradient(ellipse at 50% 43%, #9cb0b42b, #213c4e33 65%, transparent 81%);
+  border: 1px solid #709baf36;
+  border-radius: 9px;
+  object-fit: contain;
+}
+.living-result[data-wave1-art] .x2-unlock[data-duplicate="yes"] { animation: none; }
+@media (prefers-reduced-motion: reduce) {
+  .living-result[data-wave1-art] .x2-unlock { animation: none; }
+}
