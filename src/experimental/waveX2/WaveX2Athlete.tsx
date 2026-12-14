@@ -433,10 +433,10 @@ export function WaveX2Athlete({
                 <p className="x2-small x2-num">{integrity ? trainingClock(state, program, t) : program.paused ? t('Paused', 'Пауза') : `${Math.ceil(program.remainingMs / 1000)}s`} · {convergence ? t(`+${program.effort} effort on completion`, `+${program.effort} усилий по завершении`) : <>+{program.effort}{playtest && t(' effort', ' усилий')}</>}</p>
               </div>
               <div className="x2-row">
-                <button type="button" className="x2-btn is-small" data-testid="wx-home-toggle" disabled={disabled || (training && Boolean(state.draft || state.development?.coach))} onClick={onToggleHomeProgram} aria-label={program.paused ? t('Resume', 'Продолжить') : t('Pause', 'Пауза')}>
+                <button type="button" className="x2-btn is-small" data-testid="wx-home-toggle" style={convergence ? {minHeight:44,minWidth:44} : undefined} disabled={disabled || (training && Boolean(state.draft || state.development?.coach))} onClick={onToggleHomeProgram} aria-label={program.paused ? t('Resume', 'Продолжить') : t('Pause', 'Пауза')}>
                   {program.paused ? <Play size={14} aria-hidden="true" /> : <Pause size={14} aria-hidden="true" />}
                 </button>
-                <button type="button" className="x2-btn is-small is-quiet" data-testid="wx-home-cancel" disabled={disabled || (training && Boolean(state.draft || state.development?.coach))} onClick={onCancelHomeProgram} aria-label={t('Stop drill', 'Остановить')}>
+                <button type="button" className="x2-btn is-small is-quiet" data-testid="wx-home-cancel" style={convergence ? {minHeight:44,minWidth:44} : undefined} disabled={disabled || (training && Boolean(state.draft || state.development?.coach))} onClick={onCancelHomeProgram} aria-label={t('Stop drill', 'Остановить')}>
                   <X size={14} aria-hidden="true" />
                   {convergence && t('Stop drill', 'Остановить')}
                 </button>
