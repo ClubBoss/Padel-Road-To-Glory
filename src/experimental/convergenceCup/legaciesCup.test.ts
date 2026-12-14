@@ -65,3 +65,22 @@ it('binds the versioned closure cup to frozen RPG preparation and preserves the 
   expect(reopenBo3({...v.entry.cp,completed:[leg]})).toBeInstanceOf(LiveMatchRecorder);
   expect(await source.read(CANDIDATE_SLOT)).toEqual(original);
 }, 90000);
+
+it('locks an experience round tactic before play without rerolling seed, and fences stale choices', async () => {
+  const { freshRpg,creditSet } = await import('../../lib/legacies/progression');
+  const delta=buildGlassSample().state;
+  let rpg=freshRpg();
+  for(let n=1;n<=delta.matchSeq;n++)rpg=creditSet(rpg,{id:'quick:'+n,won:false});
+  const source=new MemoryAuthority(),db=new MemoryAuthority();
+  await source.adopt(CANDIDATE_SLOT,encodeCandidate({...wrapCandidate(delta),rpg}));
+  const cup=await cupAuthority(db,source,true,true),v=await cup.open();
+  const seeded=v.entry.cp.fixture.seed;
+  const selected=await cup.choose(v,'net_pressure');
+  expect(selected.entry.cp.fixture.seed).toBe(seeded);
+  expect(selected.entry.cp.fixture.styles.near).toBe('attacking');
+  await expect(cup.choose(v,'balanced')).rejects.toThrow('stale');
+  const fresh=await (await cupAuthority(db,source,true,true)).open();
+  expect(fresh.entry.openingPlan).toBe('net_pressure');
+  await expect(cup.choose(fresh,'balanced')).rejects.toThrow('plan locked');
+  await expect((await cupAuthority(new MemoryAuthority(),source,true)).choose(v,'net_pressure')).rejects.toThrow('plan');
+},90000);

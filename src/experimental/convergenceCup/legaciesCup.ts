@@ -9,10 +9,15 @@ import { LiveMatchRecorder, type LiveMatchRecord, type RecorderCheckpoint } from
 import { extendCheckpoint } from '../liveSettlement/isolation';
 import { canonicalJson } from '../liveSettlement/digest';
 
+export const EXPERIENCE_CUP_DB = 'padel_experience_cup_v1';
 export const CLOSURE_CUP_DB = 'padel_closure_cup_v1';
 export const CUP_DB = 'padel_convergence_cup_v1';
+export const CUP_PLANS = ['balanced', 'net_pressure', 'patient_defense'] as const;
+type CupPlan = typeof CUP_PLANS[number];
+const planOf = (style: Bo3Checkpoint['fixture']['styles']['near']): CupPlan =>
+  style === 'attacking' ? 'net_pressure' : style === 'defensive' ? 'patient_defense' : 'balanced';
 type Round = 'glass' | 'overhead';
-type Entry = { source: CareerRow; season: number; round: Round; cp: Bo3Checkpoint; titles: number; last?: Bo3Terminal };
+type Entry = { source: CareerRow; season: number; round: Round; cp: Bo3Checkpoint; titles: number; openingPlan?: CupPlan; last?: Bo3Terminal };
 const same = (a: unknown, b: unknown) => canonicalJson(a) === canonicalJson(b);
 
 export function eligibleForCup(save: CandidateSave, closure = false): boolean {
@@ -21,7 +26,7 @@ export function eligibleForCup(save: CandidateSave, closure = false): boolean {
 }
 
 /** Persist an exact read-only source snapshot per athlete. Never write career currency. */
-export async function cupAuthority(db: CareerAuthority, sourceDb: CareerAuthority, closure = false) {
+export async function cupAuthority(db: CareerAuthority, sourceDb: CareerAuthority, closure = false, experience = false) {
   const current = await sourceDb.read(CANDIDATE_SLOT);
   const qualified = current && decodeCandidate(current.payload);
   if (!current || !qualified || !eligibleForCup(qualified, closure)) throw Error('qualification');
@@ -40,8 +45,8 @@ export async function cupAuthority(db: CareerAuthority, sourceDb: CareerAuthorit
   const frozenRpg = frozen.rpg;
   if (closure && !frozen.rpg) throw Error('qualification');
   const version = closure ? BO3_RPG_VERSION : BO3_VERSION;
-  function fixture(season: number, round: Round) {
-    const setup = sportingSetupFromCareer(state, 'balanced', { arenaEvent: round });
+  function fixture(season: number, round: Round, plan: CupPlan = 'balanced') {
+    const setup = sportingSetupFromCareer(state, plan, { arenaEvent: round });
     if (!setup?.champion) throw Error('qualification');
     const prep = closure ? applyRpg(setup, frozenRpg!) : setup;
     return { ...prep, seed: setup.seed + (closure ? ':legacy-rpg-v2:' : ':legacy-v1:') + season + ':' + round };
@@ -53,11 +58,13 @@ export async function cupAuthority(db: CareerAuthority, sourceDb: CareerAuthorit
     const { season, round, titles, cp, last } = entry;
     if (cp.version !== version || !same(source, entry.source) || row.careerId !== careerId || !Number.isSafeInteger(season) || season < 1 ||
         !Number.isSafeInteger(titles) || titles < 0 || titles >= season ||
-        !['glass', 'overhead'].includes(round) || !same(cp.fixture, fixture(season, round))) throw Error('fixture');
+        !['glass', 'overhead'].includes(round) || (entry.openingPlan !== undefined && (!experience || !CUP_PLANS.includes(entry.openingPlan))) ||
+        !same(cp.fixture, fixture(season, round, entry.openingPlan))) throw Error('fixture');
     if (last) {
       const priorSeason = round === 'glass' ? season - 1 : season;
-      const priorRound = same(last.fixture, fixture(priorSeason, 'glass')) ? 'glass' : 'overhead';
-      const prior = reopenBo3({ version, fixture: fixture(priorSeason, priorRound), completed: last.completed });
+      const priorPlan = closure ? planOf(last.fixture.styles.near) : 'balanced';
+      const priorRound = same(last.fixture, fixture(priorSeason, 'glass', priorPlan)) ? 'glass' : 'overhead';
+      const prior = reopenBo3({ version, fixture: fixture(priorSeason, priorRound, priorPlan), completed: last.completed });
       if (!prior || prior instanceof LiveMatchRecorder || priorSeason < 1 || !same(prior, last) ||
           (priorRound === 'glass' && prior.winner === 'near') !== (round === 'overhead')) throw Error('bracket');
     } else if (round !== 'glass' || season !== 1) throw Error('missing receipt');
@@ -69,6 +76,20 @@ export async function cupAuthority(db: CareerAuthority, sourceDb: CareerAuthorit
   // Cursor never aliases the UI recorder. Bind it to the exact committed bytes;
   // evict before extending, so a failed replay or transaction cannot poison retries.
   let cursor: { row: CareerRow; replay: LiveMatchRecorder } | undefined;
+  /** Reserve a real tactical choice for every set of this fresh BO3. No seed change. */
+  async function choose(view: View, plan: CupPlan) {
+    if (!closure || !experience || !CUP_PLANS.includes(plan)) throw Error('plan');
+    const { entry, row } = decode(view.row);
+    if (entry.openingPlan || entry.cp.completed.length || entry.cp.active) throw Error('plan locked');
+    const payload = JSON.stringify({
+      ...entry, openingPlan: plan,
+      cp: { ...entry.cp, fixture: fixture(entry.season, entry.round, plan) },
+    });
+    const proposed = decode({ ...row, payload, rev: row.rev + 1 });
+    const result = await db.commit(careerId, row.rev, payload);
+    if (!result.ok) throw Error('stale');
+    return proposed;
+  }
   async function append(view: View, checkpoint: RecorderCheckpoint, record?: LiveMatchRecord) {
     const { entry, row, opened } = view;
     const { cp } = entry;
@@ -109,6 +130,6 @@ export async function cupAuthority(db: CareerAuthority, sourceDb: CareerAuthorit
       outcomeDigest: opened.matchId, owner: CUP_DB, at: Date.now(), accepts: raw => raw === view.row.payload,
       mutate: () => ({ payload: JSON.stringify(next) }) });
   }
-  return { open: async () => decode(await db.adopt(careerId, JSON.stringify(start(1, 'glass', 0)))), append, settle,
+  return { open: async () => decode(await db.adopt(careerId, JSON.stringify(start(1, 'glass', 0)))), append, settle, choose,
     equipment: state.archive!.equipped };
 }

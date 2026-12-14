@@ -3,28 +3,29 @@ import { LivePractice, type DisposableLiveSet } from '../livePractice/LivePracti
 import { HELD_FAMILY_V2 } from '../livePractice/joystick';
 import { setupBuilds } from '../livePractice/sportingSetup';
 import { mapNativeArchiveToEquipmentLoadout } from '../integratedMatch/contract';
-import { cupAuthority, CUP_DB, CLOSURE_CUP_DB } from './legaciesCup';
+import { cupAuthority, CUP_DB, CLOSURE_CUP_DB, EXPERIENCE_CUP_DB, CUP_PLANS } from './legaciesCup';
 import { IdbAuthority } from '../liveSettlement/authority';
 import { LiveMatchRecorder } from '../liveSettlement/record';
 import { finishCareer } from '../liveSettlement/finishCareer';
 
 type Cup = Awaited<ReturnType<typeof cupAuthority>>;
 type View = Awaited<ReturnType<Cup['open']>>;
-export function LegacyCourt({ sourceDb, closure = false, returnUrl = "/playtest?finish=1&beta=1&living=1&convergence=1" }: { sourceDb: string; closure?: boolean; returnUrl?: string }) {
+export function LegacyCourt({ sourceDb, closure = false, experience = false, returnUrl = "/playtest?finish=1&beta=1&living=1&convergence=1" }: { sourceDb: string; closure?: boolean; experience?: boolean; returnUrl?: string }) {
   const query = new URLSearchParams(location.search);
   const ru = query.get('lang') === 'ru';
   const t = (en: string, r: string) => ru ? r : en;
   const [cup, setCup] = useState<Cup>();
   const [view, show] = useState<View>();
   const [court, play] = useState<DisposableLiveSet>();
+  const [plan, setPlan] = useState<typeof CUP_PLANS[number]>('balanced');
   const [error, fail] = useState<boolean | 'qualification'>(false);
   const lock = useRef(false);
-  const reopen = async () => { show(await cup!.open()); play(undefined); };
+  const reopen = async () => { show(await cup!.open()); play(undefined); setPlan('balanced'); };
   useEffect(() => {
-    void cupAuthority(new IdbAuthority(closure ? CLOSURE_CUP_DB : CUP_DB), new IdbAuthority(sourceDb), closure).then(async authority => {
+    void cupAuthority(new IdbAuthority(experience ? EXPERIENCE_CUP_DB : closure ? CLOSURE_CUP_DB : CUP_DB), new IdbAuthority(sourceDb), closure, experience).then(async authority => {
       setCup(authority); show(await authority.open());
     }).catch((err: unknown) => fail(closure && err instanceof Error && err.message === 'qualification' ? 'qualification' : true));
-  }, [sourceDb, closure]);
+  }, [sourceDb, closure, experience]);
   if (error === 'qualification') return <main lang={ru ? 'ru' : 'en'} className="min-h-dvh p-5 text-white bg-slate-950">
     <h1>{t('Win your fourth club title to enter', 'Выиграйте четвёртый клубный титул, чтобы войти')}</h1>
     <a className="inline-flex items-center min-h-[44px]" href={returnUrl}>{t('Back to career','Назад в карьеру')}</a>
@@ -32,7 +33,10 @@ export function LegacyCourt({ sourceDb, closure = false, returnUrl = "/playtest?
   if (error) return <main><a href={returnUrl}>{t('Back to career','Назад в карьеру')}</a><button role="alert" className="p-6" onClick={() => location.reload()}>{t('Save changed or unavailable · Reload', 'Сохранение изменено или недоступно · Обновить')}</button></main>;
   if (court) return <LivePractice disposable={court}/>;
   if (!view || !cup) return <p>…</p>;
-  const { opened, entry: { cp, season, round, titles, last } } = view;
+  const { opened, entry: { cp, season, round, titles, last, openingPlan } } = view;
+  const mayChoose = experience && !openingPlan && !cp.active && !cp.completed.length;
+  const planLabel = (p: typeof CUP_PLANS[number]) => p === 'net_pressure' ? t('Net pressure', 'Давление у сетки')
+    : p === 'patient_defense' ? t('Patient defense', 'Терпеливая защита') : t('Balanced', 'Баланс');
   const live = opened instanceof LiveMatchRecorder;
   const near = cp.completed.filter(r => r.outcome.winner === 'near').length;
   const start = async () => {
@@ -44,7 +48,9 @@ export function LegacyCourt({ sourceDb, closure = false, returnUrl = "/playtest?
         await reopen();
         return;
       }
-      let head = view;
+      let head = mayChoose ? await cup.choose(view, plan) : view;
+      const selected = head.opened;
+      if (!(selected instanceof LiveMatchRecorder)) throw Error('closed');
       let queue = Promise.resolve(true);
       const save: Required<DisposableLiveSet>['onAttempt'] = (checkpoint, record) => {
         queue = queue.then(async ok => {
@@ -55,10 +61,10 @@ export function LegacyCourt({ sourceDb, closure = false, returnUrl = "/playtest?
         }).catch(() => { fail(true); return false; });
         return queue;
       };
-      const setup = opened.setup;
-      play({ loaded: { setup, builds: setupBuilds(setup, opened.scale), source: 'career', equipment: mapNativeArchiveToEquipmentLoadout(cup.equipment) },
-        checkpoint: cp.active, physical: true, physicalScale: opened.scale, fastForward: true,
-        visualMode: 'premium-v1', aimVersion: HELD_FAMILY_V2, unified: true, playtest: true, notice: '',
+      const setup = selected.setup;
+      play({ loaded: { setup, builds: setupBuilds(setup, selected.scale), source: 'career', equipment: mapNativeArchiveToEquipmentLoadout(cup.equipment) },
+        checkpoint: cp.active, physical: true, physicalScale: selected.scale, fastForward: true,
+        visualMode: 'premium-v1', aimVersion: HELD_FAMILY_V2, unified: true, playtest: true, ...{ experience }, notice: '',
         onAttempt: save,
         onFinish: async (rec, active) => {
           if (!await queue) return 'failed';
@@ -80,6 +86,12 @@ export function LegacyCourt({ sourceDb, closure = false, returnUrl = "/playtest?
         <strong data-testid="score" className="text-5xl">{near} : {cp.completed.length-near}</strong>
         <p>{cp.completed.map(r => r.outcome.winner === 'near' ? t('Win','Победа') : t('Loss','Поражение')).join('  ·  ')}</p>
       </div>
+      {mayChoose ? <fieldset className="grid grid-cols-3 gap-2">
+        <legend className="mb-2 text-sm">{t('Tactic for this series','Тактика на серию')}</legend>
+        {CUP_PLANS.map(p => <button type="button" key={p} data-testid={'cup-plan-'+p} aria-pressed={plan === p}
+          className={'min-h-11 rounded-lg p-1 text-sm ' + (plan === p ? 'bg-teal-300 text-slate-950' : 'bg-slate-800')}
+          onClick={() => setPlan(p)}>{planLabel(p)}</button>)}
+      </fieldset> : experience && <p className="text-sm">{t('Series tactic: ','Тактика серии: ')}{planLabel(openingPlan ?? 'balanced')}</p>}
       <button data-testid={live ? 'start' : 'claim'} className="p-4 rounded-xl font-bold bg-amber-300 text-slate-950" onClick={start}>
         {live ? cp.active ? t('Resume set','Продолжить сет') : t('Play set ','Сыграть сет ') + (cp.completed.length+1)
           : opened.winner === 'far' ? t('Defeat · Next cup','Поражение · Новый кубок') : round === 'glass' ? t('Win · To final','Победа · В финал') : t('Claim trophy','Получить кубок')}
