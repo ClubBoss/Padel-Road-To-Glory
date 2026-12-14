@@ -49,6 +49,8 @@ export interface SetupAthlete {
 export interface SportingSetup {
   readonly progression?: Build["progression"];
   readonly version: typeof SPORTING_SETUP_VERSION;
+  /** Opt-in short-set series. Absent from all old records. */
+  readonly bo3Leg?: { readonly version: 'bo3-short-v1'; readonly ordinal: 0 | 1 | 2; readonly first: 'near' | 'far' };
   readonly seq: number;
   readonly seed: string;
   readonly ruleset: 'short-set-v1';

@@ -149,12 +149,14 @@ export interface RecorderCheckpoint { readonly slot: string; readonly setupDiges
  * kernel point, and builds the record. Seeds are derived, so the record cannot be built from chosen seeds.
  */
 export class LiveMatchRecorder {
-  readonly set = new LiveSet('near');
+  readonly set: LiveSet;
   readonly attempts: AttemptRecord[] = [];
   private recordedTicks = 0;
   private recordedInputs = 0;
   private lastSignature = -100;
-  constructor(readonly setup: SportingSetup, readonly scale: ScaleId = DEFAULT_SCALE, readonly limitsVersion: LimitsVersion = DEFAULT_LIMITS_VERSION) {}
+  constructor(readonly setup: SportingSetup, readonly scale: ScaleId = DEFAULT_SCALE, readonly limitsVersion: LimitsVersion = DEFAULT_LIMITS_VERSION) {
+    this.set = new LiveSet(setup.bo3Leg?.first ?? 'near');
+  }
   get limits(): ResourceLimits { return LIMIT_TABLE[this.limitsVersion]; }
 
   get finished(): boolean { return this.set.winner !== undefined; }
@@ -245,6 +247,11 @@ export function checkRecordShape(raw: unknown): VerifyResult | LiveMatchRecord {
   if (r.version !== LIVE_RECORD_VERSION || r.rulesVersion !== RULES_VERSION || r.setupVersion !== SPORTING_SETUP_VERSION) return reject('unsupported_version', undefined, true);
   // A record from a different kernel is kept (recoverable) unless a replayer for that kernel is registered.
   // Contextual and physical records are bound to exactly their own kernel; legacy scales may name any registered (frozen) older version.
+  const leg = r.setup.bo3Leg;
+  if (leg !== undefined && (!isObj(leg) || leg.version !== 'bo3-short-v1' ||
+      ![0, 1, 2].includes(leg.ordinal) || leg.first !== (leg.ordinal === 1 ? 'far' : 'near') ||
+      r.scale !== PHYSICAL_POWER_V1_SCALE))
+    return reject('unsupported_version', undefined, true);
   const binding = BOUND_KERNELS.get(r.scale);
   if (binding ? r.kernelVersion !== binding : [...BOUND_KERNELS.values()].includes(r.kernelVersion)) return reject('kernel_mismatch');
   if (!replayerFor(r.kernelVersion)) return reject('kernel_mismatch', undefined, true);
@@ -290,7 +297,7 @@ export function verifyLiveRecord(raw: unknown, now: () => number = () => Date.no
   if ('ok' in shaped) return shaped;
   const r = shaped;
   const t0 = now();
-  const set = new LiveSet('near');
+  const set = new LiveSet(r.setup.bo3Leg?.first ?? 'near');
   let lastSignature = -100;
   const legacyBuilds = r.scale === CONTEXTUAL_SCALE ? undefined : setupBuilds(r.setup, r.scale);
   const points: VerifiedPoint[] = [];

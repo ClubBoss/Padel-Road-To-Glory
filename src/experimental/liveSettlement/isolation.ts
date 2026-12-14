@@ -1,3 +1,4 @@
+import { canonicalJson } from './digest';
 import type { RecorderCheckpoint, LiveMatchRecord } from './record';
 import { DEFAULT_SCALE, LIMITS_V3, attemptsWithinBudget, LiveMatchRecorder, setupDigestOf } from './record';
 import type { PracticePoint } from '../livePractice/simulation';
@@ -45,10 +46,18 @@ export function resumeRecorder(kv: KV, setup: SportingSetup, scale: ScaleId = DE
 }
 
 export function restoreCheckpoint(cp: RecorderCheckpoint, setup: SportingSetup, scale: ScaleId = DEFAULT_SCALE): LiveMatchRecorder | null {
+  return extendCheckpoint(cp, new LiveMatchRecorder(setup, scale));
+}
+
+/** Consumes a private replay cursor. Discard it even on failure: an invalid suffix
+ * can follow verified attempts. Never point this at the actual playing recorder. */
+export function extendCheckpoint(cp: RecorderCheckpoint, rec: LiveMatchRecorder): LiveMatchRecorder | null {
   try {
+    const { setup, scale } = rec;
     if (cp.slot !== setup.seed || cp.setupDigest !== setupDigestOf(setup, scale) || !Array.isArray(cp.attempts) || !attemptsWithinBudget(cp.attempts, isPhysicalScale(scale), LIMITS_V3)) return null;
-    const rec = new LiveMatchRecorder(setup, scale);
-    for (let i = 0; i < cp.attempts.length; i += 1) {
+    const offset = rec.attempts.length;
+    if (offset && canonicalJson(rec.attempts) !== canonicalJson(cp.attempts.slice(0, offset))) return null;
+    for (let i = offset; i < cp.attempts.length; i += 1) {
       const a = cp.attempts[i]!;
       if (rec.finished) return null;
       const n = rec.next();
