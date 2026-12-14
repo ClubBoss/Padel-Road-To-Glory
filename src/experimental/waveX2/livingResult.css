@@ -1,0 +1,72 @@
+/* Only the isolated Living Career receipt. Score/rewards are committed before the reveal. */
+.x6.x2-sheet.beta-result.living-result {
+  padding: 0;
+  display: flex;
+  gap: 0;
+  overflow: hidden;
+  max-height: min(96dvh, 720px);
+}
+.living-result-main {
+  display: grid;
+  gap: 12px;
+  min-height: 0;
+  overflow: auto;
+  overscroll-behavior: contain;
+  padding: 16px 16px 12px;
+  scroll-padding-block: 12px;
+}
+.x6.x2-sheet.living-result > .living-result-main { flex: 1 1 auto; }
+.living-result-top, .living-result-heading, .living-result-board {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.living-result-top, .living-result-board { justify-content: space-between; }
+.living-result-heading h2 { font-size: clamp(17px,5vw,22px); margin: 0; line-height: 1.08; font-weight: 760; }
+.living-result-heading svg { flex: none; color: var(--x2-ally); }
+.is-milestone .living-result-heading svg { color: var(--x2-gold); }
+.is-defeat .living-result-heading svg { color: var(--x2-text-2); }
+.living-result-mode { color: var(--x2-text-2); font-size: 11px; text-align: end; }
+.living-result-board {
+  background: #0b1522b3;
+  border: 1px solid var(--x2-line-strong);
+  border-radius: 14px;
+  padding: 9px 12px;
+}
+.living-result .x2-score { font-size: clamp(49px,15vw,67px); white-space: nowrap; }
+.living-result-rival { display: grid; justify-items: end; gap: 2px; text-align: end; font-size: 14px; }
+.living-result-rival strong { overflow-wrap: anywhere; }
+.living-result .x2-pair { width: 48px; }
+.living-result-note { color: var(--x2-text-2); margin: 0; font-size: 13px; line-height: 1.38; }
+.living-result .x2-gains {
+  background: #101e2d; border: 1px solid var(--x2-line); border-radius: 12px; padding-block: 6px;
+}
+.living-result .x2-gain span { display: flex; align-items: center; justify-content: center; gap: 4px; letter-spacing: .055em; }
+.living-result .x2-gain strong { color: #e8f3fa; }
+.living-result .x2-gain svg { color: var(--x2-gold); flex: none; }
+.living-result .x2-set-line { margin: 0; }
+.living-result-draws {
+  display: grid; gap: 6px; grid-template-columns: minmax(0,1fr);
+}
+.living-result .x2-unlock {
+  --kit-size: clamp(46px,16vw,62px);
+  grid-template-columns: var(--kit-size) minmax(0,1fr);
+  padding: 8px;
+  animation: living-receipt-in 210ms ease-out both;
+}
+.living-result .x2-unlock > .x2-btn { width: max-content; max-width: 100%; grid-column: 2; }
+.living-result .x2-delta { line-height: 1.35; }
+.living-result .x2-dup-cash { margin: 0; }
+.living-result-actions {
+  display: grid; gap: 6px;
+  padding: 8px 16px calc(10px + env(safe-area-inset-bottom));
+  background: #0b1522; border-top: 1px solid var(--x2-line);
+}
+.living-result-actions .x2-cta, .living-result-actions .x2-btn { min-height: 44px; }
+.living-result-secondary { display: flex; justify-content: center; gap: 8px; }
+.living-result-secondary button { flex: 0 1 50%; }
+@keyframes living-receipt-in { from {opacity: .66; transform: translateY(4px)} to {opacity: 1; transform: none} }
+.living-result:is(.is-victory,.is-milestone) .living-result-actions {
+  grid-template-columns: minmax(0, 1fr) minmax(72px, auto);
+}
+.living-result:is(.is-victory,.is-milestone) .living-result-secondary button { flex: 1; }

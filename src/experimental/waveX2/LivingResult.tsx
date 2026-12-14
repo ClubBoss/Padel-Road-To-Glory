@@ -1,0 +1,135 @@
+import { ArrowRight, Award, Coins, Dumbbell, Home, Map, RotateCcw, Shield, Sparkles, Trophy, Zap } from 'lucide-react';
+import type { ReactNode } from 'react';
+import { formatCashCents } from '../../core/economy/ledger';
+import { archiveModelName } from '../bplus/ArchivePanels';
+import type { ArchiveCase } from '../bplus/archive';
+import type { LiveMatchRecord } from '../liveSettlement/record';
+import type { DeltaState } from '../w19/deltaEngine';
+import type { WaveXRewardInfo } from '../waveX/WaveXCareerView';
+import { X3PairArt } from '../waveX3/X3PairArt';
+import { ReceiptDraws } from './GearDecision';
+import { setOutcome } from './economyCopy';
+import { firstDefeatNote } from './livingResultNote';
+import { receiptAction } from './resultReceipt';
+import { earnedCaseForLastSet, type T } from './waveX2Model';
+import './livingResult.css';
+
+type ModelId = ArchiveCase['draws'][number]['id'];
+
+interface LivingResultProps {
+  state: DeltaState;
+  reward: WaveXRewardInfo;
+  liveRecord?: LiveMatchRecord;
+  resultPP?: number;
+  t: T;
+  ru: boolean;
+  busy: boolean;
+  equipping?: ModelId;
+  equipFailed: boolean;
+  onEquip: (id: ModelId) => void;
+  onViewGear: (id: ModelId) => void;
+  onRematch?: () => void;
+  onTrain: () => void;
+  onNext: () => void;
+  nextLive: boolean;
+  onHome: () => void;
+  story?: ReactNode;
+}
+
+/** One committed result, one sporting observation, no action needed to collect. */
+export function LivingResult({
+  state, reward, liveRecord, resultPP, t, ru, busy, equipping, equipFailed,
+  onEquip, onViewGear, onRematch, onTrain, onNext, nextLive, onHome, story,
+}: LivingResultProps) {
+  const tone = reward.won ? (reward.champion || reward.arenaEvent ? 'milestone' : 'victory') : 'defeat';
+  const title = tone === 'milestone' ? (reward.arenaEvent ? t('Cup won', 'Кубок взят') : t('Title won', 'Титул взят'))
+    : reward.won ? t('Set won', 'Сет выигран') : t('Set lost', 'Сет проигран');
+  const source = reward.source === 'live' ? t('Live', 'Живой') : t('Quick result', 'Быстрый');
+  const Sign = tone === 'milestone' ? Trophy : reward.won ? Award : Shield;
+  const earned = earnedCaseForLastSet(state);
+  // Live Cash already includes duplicates; canonical Cash is the purse only.
+  const totalCash = reward.cashCents + (reward.source === 'canonical' ? earned?.cashCents ?? 0 : 0);
+  const pp = resultPP ?? (earned?.ppHalf ?? 0) / 2;
+  const outcome = setOutcome(state);
+  const observation = firstDefeatNote(reward, liveRecord, t);
+  const immediateAction = reward.won ? onNext : onRematch;
+  const primaryLabel = tone === 'milestone' ? t('See your road', 'Ваш путь') : reward.won
+    ? nextLive ? t('Play next set', 'Следующий сет') : t('Matchday', 'Матч')
+    : t('Rematch', 'Реванш');
+  const Next = tone === 'milestone' ? Map : reward.won ? ArrowRight : RotateCcw;
+
+  return (
+    <div className="x2-sheet-backdrop" role="dialog" aria-modal="true" aria-labelledby="x2-result-title">
+      <section className={`x2-sheet is-${tone} x6 beta-result living-result`} data-testid="unified-result" data-source={reward.source} data-outcome={tone}>
+        <div className="living-result-main">
+          <header className="living-result-top">
+            <div className="living-result-heading">
+              <Sign size={19} aria-hidden="true" />
+              <h2 id="x2-result-title">{title}</h2>
+            </div>
+            <span className="living-result-mode">{source}</span>
+          </header>
+          <div className="living-result-board">
+            <div>
+              <span className="x2-small">{t('Your pair', 'Ваша пара')}</span>
+              <div className="x2-score" data-testid="wx-result-score">{reward.scoreLabel}</div>
+            </div>
+            <div className="living-result-rival">
+              <X3PairArt name={reward.rival} eager testId="wx-result-pair-art" />
+              <strong>{reward.rival}</strong>
+            </div>
+          </div>
+          {observation && <p className="living-result-note" data-testid="living-result-note">{observation}</p>}
+
+          <div className="x2-gains" aria-label={t('Set rewards', 'Награды за сет')}>
+            <div className="x2-gain"><span><Coins size={13} aria-hidden="true" />{t('Cash', 'Деньги')}</span><strong>+{formatCashCents(totalCash)}</strong></div>
+            <div className="x2-gain"><span><Zap size={13} aria-hidden="true" />XP</span><strong>+{reward.xp}</strong></div>
+            <div className="x2-gain"><span><Sparkles size={13} aria-hidden="true" />PP</span><strong>+{pp}</strong></div>
+          </div>
+
+          {outcome && <p className="x2-small x2-set-line" data-testid="wx-set-pp" data-kind={outcome.kind}>
+            {outcome.kind === 'counted'
+              ? outcome.awarded > 0
+                ? t(`Counted set · 8/8 · +${outcome.awarded} PP from sets`, `Зачётный сет · 8/8 · +${outcome.awarded} PP за сеты`)
+                : t(`Counted set · ${outcome.remainder}/8 toward set PP`, `Зачётный сет · ${outcome.remainder}/8 до PP за сеты`)
+              : outcome.kind === 'shutout'
+                ? t('Scoreless set · Cash and XP only, not counted for PP', 'Сухое поражение · только Cash и XP, без зачёта PP')
+                : t('Practice set · Cash and XP only, not counted for PP', 'Тренировочный сет · только Cash и XP, без зачёта PP')}
+          </p>}
+          {earned && <div className="living-result-draws">
+            <ReceiptDraws receipt={earned} equipped={state.archive?.equipped ?? {}} t={t} ru={ru}
+              action={(draw, comparison) => {
+                const action = receiptAction(draw.duplicate, comparison.verdict);
+                if (action === 'none' || action === 'worn') return null;
+                const equip = action === 'equip';
+                const label = equip ? t('Equip', 'Надеть') : t('View Gear', 'Снаряжение');
+                return <button type="button" className={equip ? 'x2-btn px-equip' : 'x2-btn is-quiet'}
+                  data-testid={equip ? 'px-equip-inline' : 'px-view-gear'} aria-label={`${label} · ${archiveModelName(t, draw.id, true)}`}
+                  disabled={busy || Boolean(state.draft)} onClick={() => (equip ? onEquip : onViewGear)(draw.id)}>
+                  {equipping === draw.id ? t('Equipping…', 'Надеваем…') : label}
+                </button>;
+              }} />
+          </div>}
+          {equipFailed && <p role="alert" className="living-result-note">{t('Could not equip. Try again or keep playing.', 'Не удалось надеть. Повторите или продолжите игру.')}</p>}
+          {story}
+        </div>
+        <footer className="living-result-actions">
+          {immediateAction && <button type="button" autoFocus className="x2-cta is-block"
+            data-testid={reward.won ? 'wx-reward-next' : 'wx-reward-rematch'} disabled={busy}
+            aria-label={reward.won ? primaryLabel : `${primaryLabel} · ${reward.rival}`}
+            onClick={immediateAction}>
+            <Next size={17} aria-hidden="true" />{primaryLabel}
+          </button>}
+          <div className="living-result-secondary">
+            {!reward.won && <button type="button" className="x2-btn" data-testid="wx-reward-train" disabled={busy} onClick={onTrain}>
+              <Dumbbell size={15} aria-hidden="true" />{t('Train', 'Тренировка')}
+            </button>}
+            <button type="button" autoFocus={!immediateAction} className="x2-btn is-quiet" data-testid="wx-reward-home" disabled={busy} onClick={onHome}>
+              <Home size={15} aria-hidden="true" />{t('Home', 'Домой')}
+            </button>
+          </div>
+        </footer>
+      </section>
+    </div>
+  );
+}

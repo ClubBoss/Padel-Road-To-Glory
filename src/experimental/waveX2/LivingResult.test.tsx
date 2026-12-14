@@ -1,0 +1,73 @@
+import { renderToStaticMarkup } from 'react-dom/server';
+import { describe, expect, it } from 'vitest';
+import { stageSetup } from '../livePractice/careerSetup';
+import { PHYSICAL_POWER_V1_SCALE } from '../livePractice/sportingSetup';
+import { playLiveSet } from '../liveSettlement/driver';
+import { verifyLiveRecord } from '../liveSettlement/record';
+import { createArchiveCareer } from '../v10g/sportFirst';
+import type { ArchiveCase } from '../bplus/archive';
+import type { WaveXRewardInfo } from '../waveX/WaveXCareerView';
+import { LivingResult } from './LivingResult';
+import { firstDefeatNote } from './livingResultNote';
+
+const t = (en: string, _ru: string) => en;
+const loss: WaveXRewardInfo = { source: 'live', scoreLabel: '1–4', rival: 'Nora & Sam', won: false, cashCents: 600, xp: 12 };
+const noOp = () => {};
+const actions = { t, ru: false, busy: false, equipFailed: false, nextLive: true, onEquip: noOp,
+  onViewGear: noOp, onRematch: noOp, onTrain: noOp, onNext: noOp, onHome: noOp };
+
+describe('living result receipt', () => {
+  it('reuses one trace observation only for the completed loss shown', () => {
+    let record;
+    const setup = stageSetup('advanced').setup;
+    for (let i = 0; i < 8; i++) {
+      const completed = playLiveSet({ ...setup, seed: setup.seed + '#loss-' + i }, PHYSICAL_POWER_V1_SCALE, 'idle');
+      if (completed.outcome.winner === 'far') { record = completed; break; }
+    }
+    expect(record, 'fixture must actually lose').toBeDefined();
+    if (!record) throw Error('no loss fixture');
+    expect(verifyLiveRecord(record)).toMatchObject({ ok: true });
+    const { gamesPlayer, gamesOpponent } = record.outcome.finalScore;
+    const reward = { ...loss, scoreLabel: `${gamesPlayer}–${gamesOpponent}`, rival: record.setup.rivalName };
+    const ourAttempts = record.attempts.filter(a => a.spec.server === 'alex' || a.spec.server === 'mateo');
+    const first = ourAttempts.filter(a => a.spec.attempt === 1).length;
+    const second = ourAttempts.filter(a => a.spec.attempt === 2).length;
+    expect(firstDefeatNote(reward, record, t)).toBe(`Your first serves in: ${first - second}/${first}.`);
+    expect(firstDefeatNote({ ...reward, rival: 'A different pair' }, record, t)).not.toMatch(/serve/);
+    expect(firstDefeatNote({ ...reward, source: 'canonical' }, record, t)).not.toMatch(/serve/);
+    expect(firstDefeatNote(reward, { ...record, outcomeDigest: 'corrupt' }, t)).not.toMatch(/serve/);
+    expect(firstDefeatNote({ ...reward, won: true }, record, t)).toBeUndefined();
+  });
+
+  it('keeps optional table actions available along with one fact and no generic excuse', () => {
+    const state = createArchiveCareer(1000, 'sport-stable');
+    const html = renderToStaticMarkup(<LivingResult state={state} reward={loss} {...actions} />);
+    expect(html).toContain('Your pair won one game.');
+    expect(html.match(/data-testid="living-result-note"/g)).toHaveLength(1);
+    expect(html).toContain('data-testid="wx-reward-rematch"');
+    expect(html).toContain('data-testid="wx-reward-train"');
+    expect(html).not.toContain('data-testid="wx-reward-next"');
+    const noRematch = renderToStaticMarkup(<LivingResult state={state} reward={loss} {...actions} onRematch={undefined} />);
+    expect(noRematch).not.toContain('data-testid="wx-reward-rematch"');
+  });
+
+  it('retains one earned PP and cash receipt, direct Equip for gains, inspect for equal and weaker, and no duplicate action', () => {
+    const state = createArchiveCareer(1000, 'sport-stable');
+    const receipt: ArchiveCase = { kind: 'earned', milestone: 'test', seq: 1, tier: 1, ppHalf: 4, cashCents: 120,
+      draws: [{ id: '1:shoes:rare', duplicate: false }, { id: '1:jersey:common', duplicate: false },
+        { id: '1:shorts:rare', duplicate: false }, { id: '1:racket:epic', duplicate: true }],
+    };
+    state.matchSeq = 1;
+    state.archive!.equipped = { jersey: '1:jersey:common', shoes: '2:shoes:epic' };
+    state.archive!.cases = [receipt];
+    state.archive!.owned = receipt.draws.map(d => d.id);
+    const html = renderToStaticMarkup(<LivingResult state={state} reward={{ ...loss, source: 'canonical', won: true, scoreLabel: '4–1' }}
+      {...actions} story={<button>See the story</button>} />);
+    expect(html.match(/data-testid="wx-reward-item"/g)).toHaveLength(4);
+    expect(html.match(/data-testid="wx-duplicate-cash"/g)).toHaveLength(1);
+    expect(html.match(/data-testid="px-equip-inline"/g)).toHaveLength(1);
+    expect(html).toContain('data-testid="px-view-gear"');
+    expect(html).toContain('data-testid="wx-reward-next"');
+    expect(html).toContain('See the story');
+  });
+});
