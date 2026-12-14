@@ -8,6 +8,20 @@ characters={
   'sam': ('#152222','#262129','#403638','#6d4b47','#82492f','#c97d50','#f3b078','#344b44','#56786a','#91a98b'),
   'elena': ('#161f28','#282332','#423948','#706071','#774737','#bc784f','#f8b981','#3b414c','#656c7a','#ac9182'),
 }
+# Champion portrait identifiers reuse existing names; the look is currently a scoped visual candidate.
+grand={
+ 'inez':('nora','#28212a','#3e2926','#754b36','#b87349','#845131','#be8056','#edb482','#344a64','#4f7291','#d4b86c'),
+ 'dani':('sam','#1d2930','#362922','#5f412d','#a3784e','#995434','#d28958','#ffd194','#4d354b','#76576c','#d4bc81'),
+ 'camila':('elena','#27232a','#392222','#55362c','#936750','#744129','#ac6945','#e6a578','#674339','#a95b4c','#e4ac71'),
+ 'diego':('sam','#1e252e','#29202b','#493648','#72516e','#764935','#b58360','#e6b889','#403f65','#7171a4','#d9b979'),
+ 'valeria':('elena','#22232c','#30232c','#744453','#b77582','#8c593d','#d0926a','#f6c69d','#533846','#a05a70','#e7c992'),
+ 'tomas':('nora','#222820','#322b20','#62462e','#a87945','#925735','#c78660','#f6bd91','#3d5544','#638578','#e2d0a1'),
+ 'helena':('nora','#2c2522','#42332e','#6f5742','#c09b71','#ae7151','#da9871','#ffd7a7','#5e4433','#9c7250','#f0d390'),
+ 'marco':('sam','#262330','#332938','#585163','#9a8e9f','#8a543c','#b97d57','#eab088','#473c58','#75608d','#d8b675'),
+}
+grand_output=output.parent/'grand-art'
+grand_output.mkdir(exist_ok=True)
+characters.update({key:value[1:] for key,value in grand.items()})
 for name,ink,dark,hair,shine,skinS,skin,lit,shirtS,shirt,trim in ((k,*v) for k,v in characters.items()):
  im=Image.new('RGBA',(64,64))
  d=ImageDraw.Draw(im)
@@ -33,13 +47,14 @@ for name,ink,dark,hair,shine,skinS,skin,lit,shirtS,shirt,trim in ((k,*v) for k,v
  p(skinS,38,25,39,29,42,30,40,31,36,31,37,29)
  p('#713c37',34,34,38,34,42,33,41,35,37,36)
  p(lit,36,37,40,36,40,37,37,38)
- if name=='nora':
+ shape=grand[name][0] if name in grand else name
+ if shape=='nora':
   p(ink,17,17,12,13,12,8,16,3,23,2,29,6,30,10,40,9,47,13,48,18,42,17,36,14,31,20,26,26,25,32,21,28,18,25)
   p(hair,18,15,14,12,14,6,19,4,24,4,28,8,27,13,39,11,44,13,46,16,39,15,35,13,29,19,25,25,24,29,21,27,20,22)
   p(shine,15,7,19,5,22,6,24,11,21,10,17,11,16,12)
   p(shine,22,17,26,13,33,12,31,15,28,16,24,22)
   p(trim,22,28,23,28,23,31,22,31)
- elif name=='sam':
+ elif shape=='sam':
   p(ink,18,23,17,15,19,9,25,5,39,5,46,8,48,13,47,19,42,15,36,14,32,15,26,13,24,23,23,27,21,26)
   p(hair,19,17,19,11,24,7,39,7,44,9,46,14,43,13,36,12,30,13,25,11,23,19,23,23,21,25)
   p(shine,21,11,25,8,38,8,42,10,32,10,28,11,24,10)
@@ -66,4 +81,13 @@ for name,ink,dark,hair,shine,skinS,skin,lit,shirtS,shirt,trim in ((k,*v) for k,v
  p(shirtS,14,54,17,54,15,61,13,62)
  p(shirtS,52,54,55,53,57,61,55,61)
  d.line((10,62,27,62), fill=shirt, width=1)
- im.resize((192,192),Image.Resampling.NEAREST).save(output/f'{name}.webp',lossless=True,method=6)
+ if name in ('tomas','helena'):
+  p(ink,17,13,21,8,33,7,46,10,48,15,37,14,25,15,20,19)
+  p(shine,21,12,25,9,34,8,43,11,45,13,38,12,29,12)
+ if name=='marco':
+  p(shine,18,14,21,17,22,23,22,26,20,24,18,20)
+  p(hair,30,34,34,36,41,35,44,32,44,36,40,40,35,41,31,39)
+ if name in ('inez','valeria'):
+  p(trim,45,28,47,28,47,31,45,31)
+ dest=grand_output if name in grand else output
+ im.resize((192,192),Image.Resampling.NEAREST).save(dest/f'{name}.webp',lossless=True,method=6)

@@ -48,12 +48,24 @@ const COMPLETE_X3_PAIR_BUSTS: Readonly<Record<string, ApprovedPairBusts>> = {
   },
 };
 
+const grandPortraitPairs = [
+  ['Inez', 'Dani'], ['Camila', 'Diego'], ['Valeria', 'Tomas'], ['Helena', 'Marco'],
+] as const;
+
+const GRAND_PAIR_BUSTS: Readonly<Record<string, ApprovedPairBusts>> = Object.fromEntries(
+  grandPortraitPairs.map(([nameA, nameB]) => {
+    const a = '/assets/grand-art/' + nameA.toLowerCase() + '.webp';
+    const b = '/assets/grand-art/' + nameB.toLowerCase() + '.webp';
+    return [nameA + ' & ' + nameB, {a, b, thumbA: a, thumbB: b, nameA, nameB, mirrorSafe: false}];
+  }),
+);
+
 export type X3PairArt =
   | ({ readonly kind: 'busts' } & ApprovedPairBusts)
   | { readonly kind: 'crest'; readonly initials: string; readonly hue: number };
 
-export function resolveX3PairArt(pairName: string, completePortraits = false): X3PairArt {
-  const busts = BOUND_X3_PAIR_BUSTS[pairName] ?? (completePortraits ? COMPLETE_X3_PAIR_BUSTS[pairName] : undefined);
+export function resolveX3PairArt(pairName: string, completePortraits = false, grandPortraits = false): X3PairArt {
+  const busts = BOUND_X3_PAIR_BUSTS[pairName] ?? (completePortraits ? COMPLETE_X3_PAIR_BUSTS[pairName] ?? (grandPortraits ? GRAND_PAIR_BUSTS[pairName] : undefined) : undefined);
   if (busts && busts.a && busts.b) {
     return { kind: 'busts', ...busts };
   }

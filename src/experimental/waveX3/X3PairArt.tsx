@@ -24,7 +24,8 @@ export function X3PairArt({
   className?: string;
   testId?: string;
 }) {
-  const art = resolveX3PairArt(name, completePortraitsEnabled());
+  const art = resolveX3PairArt(name, completePortraitsEnabled(),
+    typeof window !== 'undefined' && new URLSearchParams(window.location.search).get('grand') === '1');
 
   if (variant === 'faceoff') {
     if (art.kind === 'busts') {
