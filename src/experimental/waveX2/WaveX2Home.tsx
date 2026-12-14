@@ -9,7 +9,7 @@ import { ALEX_X3_BUST_THUMB } from '../waveX3/waveX3Assets';
 import { X3PairArt } from '../waveX3/X3PairArt';
 import { PairArt } from './PairArt';
 import { HOUSING_TITLES, resolveX2RoomPlate } from './waveX2Assets';
-import { AXIS, activePartner, currentObjective, nextMatch, pairStyle, sportingGoal, styleTail, titleProgress, venueName, type T } from './waveX2Model';
+import { ARENA_NAMES, AXIS, activePartner, currentObjective, nextMatch, pairStyle, sportingGoal, styleTail, titleProgress, trainingClock, venueName, type NextMatch, type T } from './waveX2Model';
 
 /**
  * Home is the living room itself (no framed card) plus one match ticket that carries
@@ -23,6 +23,9 @@ export function WaveX2Home({
   t,
   disabled,
   busyPlay,
+  intent,
+  explicitChoice = false,
+  integrity = false,
   onPlay,
   onOpenMatchday,
   onOpenWardrobe,
@@ -37,6 +40,9 @@ export function WaveX2Home({
   t: T;
   disabled: boolean;
   busyPlay: boolean;
+  intent?: NextMatch | null;
+  explicitChoice?: boolean;
+  integrity?: boolean;
   onPlay: () => void;
   onOpenMatchday: () => void;
   onOpenWardrobe: () => void;
@@ -53,13 +59,18 @@ export function WaveX2Home({
   const active = state.training ?? state.development?.coach ?? program;
   const paused = state.draft || (active && 'paused' in active && active.paused);
   const kind = active && active === state.development?.coach ? t('Coach', 'Тренер') : t('Drill', 'Тренировка');
-  const next = nextMatch(state);
+  const next = intent === undefined ? nextMatch(state) : intent;
+  const rival = state.draft?.rivalName ?? next?.rivalName;
   const progress = titleProgress(state);
-  const partner = activePartner(state);
+  const partner = activePartner(state, intent?.champion);
   const frontier = deltaFrontier(state);
   const road = sportingGoal(state, ru, t);
-  const eventChoice = playtest && !state.draft && !next.live;
+  const eventChoice = playtest && !state.draft && !next?.live;
   const draftOpen = Boolean(state.draft);
+  const quickOnly = eventChoice && explicitChoice && Boolean(next);
+  const goal = draftOpen ? t('Match in progress', 'Матч начат') : next === null ? t('Choose an available opponent', 'Выберите доступного соперника')
+    : quickOnly ? `${next?.arenaEvent ? ARENA_NAMES[ru ? 'ru' : 'en'][next.arenaEvent] : t('Selected match', 'Выбранный матч')} · ${t('Quick result', 'Быстрый результат')}`
+    : road.goal;
   // Read-only orientation: an XP Raise is affordable now (the same check the Training button uses).
   const raiseReady = playtest && !active && !draftOpen && DELTA_AXES.some(a => state.athlete.axes[a] < 30 && state.xp >= axisCost(state, a));
 
@@ -152,17 +163,17 @@ export function WaveX2Home({
           {playtest ? (
             <div>
               <span className="x2-eyebrow">{road.venue}</span>
-              <p className="x2-ticket-objective">{draftOpen ? t('Match in progress', 'Матч начат') : road.goal}</p>
+              <p className="x2-ticket-objective">{goal}</p>
             </div>
           ) : (
             <div>
               <span className="x2-eyebrow">
-                {next.champion ? t('Title set', 'Титульный сет') : t('Next objective', 'Следующая цель')} · {venueName(frontier.name, ru)}
+                {next?.champion ? t('Title set', 'Титульный сет') : t('Next objective', 'Следующая цель')} · {venueName(frontier.name, ru)}
               </span>
               <p className="x2-ticket-objective">{currentObjective(state, ru)}</p>
             </div>
           )}
-          {!next.champion && !eventChoice && (!playtest || !draftOpen) && (
+          {!next?.champion && !eventChoice && (!playtest || !draftOpen) && (
             <div className="x2-progress-pips" aria-label={t(`${progress.wins} of ${progress.needed} wins to the title set`, `${progress.wins} из ${progress.needed} побед до титульного сета`)}>
               <Trophy size={14} color="var(--x2-gold)" aria-hidden="true" />
               {Array.from({ length: progress.needed }, (_, i) => <span key={i} className={i < progress.wins ? 'is-on' : ''} />)}
@@ -173,10 +184,10 @@ export function WaveX2Home({
         {playtest && <div className="x2-set-progress" data-testid="wx-set-progress">
           <span>{t('Sets', 'Сеты')} {state.matchSeq} · {t('Wins', 'Победы')} {state.wins}</span>
           <span className={active ? 'x7-activity' : 'x7-idle'}>{active
-            ? `${kind} · ${AXIS[ru ? 'ru' : 'en'][active.axis]} · ${paused ? t('Paused', 'Пауза') : Math.ceil(active.remainingMs / 1000) + t('s', ' с')}`
+            ? `${kind} · ${AXIS[ru ? 'ru' : 'en'][active.axis]} · ${integrity ? trainingClock(state, active, t) : paused ? t('Paused', 'Пауза') : Math.ceil(active.remainingMs / 1000) + t('s', ' с')}`
             : t('No active drill', 'Нет тренировки')}</span>
         </div>}
-        {!eventChoice && <div className="x2-ticket-vs">
+        {(!eventChoice || quickOnly) && rival && <div className="x2-ticket-vs">
           {isX3 ? (
             <div className="x2-pair is-ally x3-duo-chip is-ally-duo">
               <div className="x3-duo-stack" role="img" aria-label={`${state.athlete.athleteName} & ${partner.name}`}>
@@ -193,20 +204,20 @@ export function WaveX2Home({
           </div>
           <span className="x2-vs">VS</span>
           <div className="x2-ticket-name is-right" data-testid="wx-ticket-rival">
-            {state.draft?.rivalName ?? next.rivalName}
-            <small>{styleTail(pairStyle(state.draft?.rivalName ?? next.rivalName), ru)}</small>
+            {rival}
+            <small>{styleTail(pairStyle(rival), ru)}</small>
           </div>
           {isX3 ? (
             <X3PairArt
-              name={state.draft?.rivalName ?? next.rivalName}
-              style={styleTail(pairStyle(state.draft?.rivalName ?? next.rivalName), ru)}
+              name={rival}
+              style={styleTail(pairStyle(rival), ru)}
               variant="chip"
               eager
               className="is-rival"
               testId="wx-ticket-rival-art"
             />
           ) : (
-            <PairArt name={state.draft?.rivalName ?? next.rivalName} style={styleTail(pairStyle(state.draft?.rivalName ?? next.rivalName), ru)} className="is-rival" testId="wx-ticket-rival-art" />
+            <PairArt name={rival} style={styleTail(pairStyle(rival), ru)} className="is-rival" testId="wx-ticket-rival-art" />
           )}
         </div>}
 
@@ -215,15 +226,15 @@ export function WaveX2Home({
             <Swords size={18} aria-hidden="true" />
             {t('Continue match', 'Продолжить матч')}
           </button>
-        ) : next.live ? (
+        ) : next?.live ? (
           <button type="button" className="x2-cta is-block" data-testid="wx-home-play" disabled={disabled || busyPlay} onClick={onPlay}>
             <Play size={18} aria-hidden="true" />
-            {busyPlay ? t('Heading to court…', 'Выходим на корт…') : next.champion ? t('Play title set', 'Играть за титул') : playtest && state.matchSeq > 0 ? t('Next set', 'Следующий сет') : t('Play set', 'Играть сет')}
+            {busyPlay ? t('Heading to court…', 'Выходим на корт…') : next?.champion ? t('Play title set', 'Играть за титул') : playtest && state.matchSeq > 0 ? t('Next set', 'Следующий сет') : t('Play set', 'Играть сет')}
           </button>
         ) : (
           <button type="button" className="x2-cta is-block" data-testid="wx-home-play" onClick={onOpenMatchday}>
             <Swords size={18} aria-hidden="true" />
-            {t('Choose event', 'Выбрать турнир')}
+            {next === null ? t('Choose opponent', 'Выбрать соперника') : quickOnly ? t('Matchday', 'К матчу') : t('Choose event', 'Выбрать турнир')}
           </button>
         )}
       </section>

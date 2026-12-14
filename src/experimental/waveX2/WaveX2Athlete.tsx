@@ -14,7 +14,7 @@ import { resolveEquipmentSlotArt } from '../waveX/waveXAssets';
 import { WaveX3AthleteHero } from '../waveX3/WaveX3AthleteHero';
 import { ALEX_X3_BUST_THUMB, resolveX3EquipmentSlotArt } from '../waveX3/waveX3Assets';
 import { KitIcon, kitSource, partnerPortrait } from './PlaytestKit';
-import { AXIS, type T } from './waveX2Model';
+import { AXIS, trainingClock, type T } from './waveX2Model';
 import { ReceiptDraws } from './GearDecision';
 import { focusBlock, ppSetProgress } from './economyCopy';
 import { CollectionPanel } from './CollectionPanel';
@@ -48,6 +48,7 @@ const bonusSum = (id?: ModelId) => (id ? DELTA_AXES.reduce((s, a) => s + archive
 export function WaveX2Athlete({
   isX3 = false,
   playtest = false,
+  integrity = false,
   state,
   ru,
   t,
@@ -70,6 +71,7 @@ export function WaveX2Athlete({
 }: {
   isX3?: boolean;
   playtest?: boolean;
+  integrity?: boolean;
   state: DeltaState;
   ru: boolean;
   t: T;
@@ -346,13 +348,13 @@ export function WaveX2Athlete({
             <span className="x2-chip is-good x2-num"><Sparkles size={12} aria-hidden="true" />{state.xp} XP</span>
           </div>}
           {training && state.development?.coach && <strong role="status">
-            {t('Coach', 'Тренер')} · {AXIS[lang][state.development.coach.axis]} · {Math.ceil(state.development.coach.remainingMs / 1000)}s
+            {t('Coach', 'Тренер')} · {AXIS[lang][state.development.coach.axis]} · {integrity ? trainingClock(state, state.development.coach, t) : Math.ceil(state.development.coach.remainingMs / 1000) + 's'}
           </strong>}
           {program && (
             <div className="x2-axis-card" data-testid="wx-active-home-program" style={{ borderColor: 'rgba(74,222,128,.4)' }}>
               <div>
                 <strong>{t('Drilling', 'Тренировка')}: {AXIS[lang][program.axis]}</strong>
-                <p className="x2-small x2-num">{program.paused ? t('Paused', 'Пауза') : `${Math.ceil(program.remainingMs / 1000)}s`} · +{program.effort}{playtest && t(' effort', ' усилий')}</p>
+                <p className="x2-small x2-num">{integrity ? trainingClock(state, program, t) : program.paused ? t('Paused', 'Пауза') : `${Math.ceil(program.remainingMs / 1000)}s`} · +{program.effort}{playtest && t(' effort', ' усилий')}</p>
               </div>
               <div className="x2-row">
                 <button type="button" className="x2-btn is-small" data-testid="wx-home-toggle" disabled={disabled || (training && Boolean(state.draft || state.development?.coach))} onClick={onToggleHomeProgram} aria-label={program.paused ? t('Resume', 'Продолжить') : t('Pause', 'Пауза')}>

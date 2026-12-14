@@ -8,6 +8,8 @@ import {
   DELTA_CHAPTERS,
   deltaChapterCount,
   deltaFrontier,
+  deltaEliteUnlocked,
+  DELTA_ARENA_EVENTS,
   deltaRival,
   deltaTourUnlocked,
   type DeltaArenaEvent,
@@ -43,12 +45,17 @@ export function pairStyle(name: string): string | undefined {
   return undefined;
 }
 
-export interface NextMatch {
+export interface MatchSelection {
   readonly champion: boolean;
+  readonly arenaEvent?: DeltaArenaEvent;
+  readonly elite?: boolean;
+  /** Must be passed unchanged to prepare to honor an explicit ordinary rival. */
+  readonly ordinaryName?: string;
+}
+
+export interface NextMatch extends MatchSelection {
   readonly rivalName: string;
   readonly rivalStyle?: string;
-  /** Ordinary rival name to pass to prepare, so the ticket and the prepared set always match. */
-  readonly ordinaryName?: string;
   /** True when the prepared set can be played live (otherwise it settles canonically). */
   readonly live: boolean;
 }
@@ -70,6 +77,45 @@ export function nextMatch(state: DeltaState): NextMatch {
     ordinaryName: state.world?.functional ? ordinary.name : undefined,
     live: !allCleared && !state.tour?.active,
   };
+}
+
+export type MatchChoice = { readonly kind: 'ordinary'; readonly name: string }
+  | { readonly kind: 'title' }
+  | { readonly kind: 'cup'; readonly event: DeltaArenaEvent };
+
+/** A read-only playtest projection. Never silently substitutes an invalid explicit choice. */
+export function matchIntent(state: DeltaState, choice?: MatchChoice): NextMatch | null {
+  const { draft } = state;
+  const arena = state.cleared >= FRONTIERS.length;
+  const live = !arena && !state.tour?.active;
+  if (draft) return {
+    champion: draft.champion, arenaEvent: draft.arenaEvent,
+    rivalName: draft.rivalName, rivalStyle: pairStyle(draft.rivalName), live: live && !draft.arenaEvent,
+  };
+  if (!choice) return nextMatch(state);
+  if (choice.kind === 'ordinary') {
+    const rival = deltaFrontier(state).ordinaryRivals.find(r => r.name === choice.name);
+    if (!state.world?.functional || !rival) return null;
+    return { champion: false, rivalName: rival.name, rivalStyle: rival.style, ordinaryName: rival.name, live };
+  }
+  if (!canPlayChampion(state)) return null;
+  if (choice.kind === 'title') {
+    const rival = deltaRival(state, true);
+    return { champion: true, rivalName: rival.name, rivalStyle: pairStyle(rival.name), live };
+  }
+  if (!arena || !DELTA_ARENA_EVENTS.includes(choice.event)) return null;
+  const elite = Boolean(state.tour?.active?.elite);
+  if (elite && !deltaEliteUnlocked(state)) return null;
+  const rival = deltaRival(state, true, 'club', choice.event, elite);
+  return { champion: true, arenaEvent: choice.event, elite, rivalName: rival.name, rivalStyle: pairStyle(rival.name), live: false };
+}
+
+type TrainingClock = Readonly<{ remainingMs: number; paused?: boolean }>;
+export function trainingClock(state: DeltaState, program: TrainingClock, t: T): string {
+  if (program.paused) return t('Paused', 'Пауза');
+  if (state.draft) return t('Paused for match', 'Пауза на матч');
+  if (program === state.development?.home && state.development.coach) return t('Paused for coach', 'Пауза на тренера');
+  return Math.ceil(program.remainingMs / 1000) + t('s', ' с');
 }
 
 export function rematchSelection(state: DeltaState, result: { rival: string; champion?: boolean; arenaEvent?: DeltaArenaEvent }, playtest: boolean) {

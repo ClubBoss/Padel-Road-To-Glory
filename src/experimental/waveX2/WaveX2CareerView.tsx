@@ -40,8 +40,8 @@ import { X3PairArt } from '../waveX3/X3PairArt';
 import { WaveX2Athlete, type X2AthleteTab } from './WaveX2Athlete';
 import { WaveX2Career } from './WaveX2Career';
 import { WaveX2Home } from './WaveX2Home';
-import { WaveX2Matchday, type MatchSelection } from './WaveX2Matchday';
-import { earnedCaseForLastSet, nextMatch, rematchSelection, type T } from './waveX2Model';
+import { WaveX2Matchday } from './WaveX2Matchday';
+import { earnedCaseForLastSet, matchIntent, nextMatch, rematchSelection, type MatchChoice, type MatchSelection, type T } from './waveX2Model';
 import './waveX2.css';
 
 type ModelId = Parameters<typeof archiveModel>[0];
@@ -50,6 +50,7 @@ type Tab = 'home' | 'athlete' | 'matchday' | 'career';
 export function WaveX2CareerView({
   uxVariant = 'wave-x2',
   playtest = false,
+  integrity = false,
   liveRecord,
   state,
   ru,
@@ -73,6 +74,7 @@ export function WaveX2CareerView({
   onRecover,
 }: {
   playtest?: boolean;
+  integrity?: boolean;
   liveRecord?: LiveMatchRecord;
   uxVariant?: 'wave-x2' | 'wave-x3';
   state: DeltaState;
@@ -87,9 +89,9 @@ export function WaveX2CareerView({
   rewardInfo?: WaveXRewardInfo;
   showReward: boolean;
   problemText?: string;
-  onReopen?: () => void;
+  onReopen?: () => void | Promise<void>;
   onDismissReward: () => void;
-  onDevelop: (fn: (s: DeltaState) => DeltaState) => Promise<unknown>;
+  onDevelop: (fn: (s: DeltaState) => DeltaState) => Promise<DeltaState | undefined>;
   onPrepare: (champion: boolean, plan: MatchPlan, arenaEvent?: DeltaArenaEvent, elite?: boolean, ordinaryName?: string) => Promise<unknown>;
   onStartLive: () => void;
   onCanonical: () => Promise<unknown>;
@@ -104,11 +106,23 @@ export function WaveX2CareerView({
   const [pendingPlay, setPendingPlay] = useState(false);
   const [focusSlot, setFocusSlot] = useState<ArchiveSlot | undefined>();
   const quickBusy = useRef(false);
+  const [choice, setChoice] = useState<MatchChoice>();
+  const intent = integrity ? matchIntent(state, choice) : undefined;
+  const next = intent === undefined ? nextMatch(state) : intent;
+  const [reopening, setReopening] = useState(false);
+
+  async function reopenReceipt() {
+    if (reopening || !onReopen) return;
+    setReopening(true);
+    try { await onReopen(); }
+    finally { setReopening(false); }
+  }
 
   useEffect(() => { soundFx.setMuted(muted); }, [muted]);
   useEffect(() => {
     if (state.draft) {
       setPlan(state.draft.plan);
+      setChoice(undefined);
       setTab('matchday');
     }
   }, [state.draft]);
@@ -141,9 +155,8 @@ export function WaveX2CareerView({
     }
   };
   const playNext = () => {
-    const n = nextMatch(state);
-    if (!n.live) { setTab('matchday'); return; }
-    void play({ champion: n.champion, ordinaryName: n.ordinaryName });
+    if (!next?.live) { setTab('matchday'); return; }
+    void play(next);
   };
 
   const pp = state.archive ? state.archive.ppHalf / 2 : 0;
@@ -182,6 +195,7 @@ export function WaveX2CareerView({
   const duplicateCash = earned?.cashCents ?? 0;
   const totalCash = (rewardInfo?.cashCents ?? 0) + (playtest && rewardInfo?.source === 'canonical' ? duplicateCash : 0);
   const modal = playtest && showReward && Boolean(rewardInfo);
+  const blockedReceipt = integrity && modal && Boolean(onReopen);
   const rematch = rewardInfo && rematchSelection(state, rewardInfo, playtest);
 
   const go = (next: Tab, sub?: X2AthleteTab) => {
@@ -189,6 +203,15 @@ export function WaveX2CareerView({
     setTab(next);
     window.scrollTo(0, 0);
   };
+
+  async function equipReward(id: ModelId) {
+    const slot = archiveModel(id).slot;
+    const pending = onDevelop(s => (s.archive ? equipArchiveModel(s, id, s.archive.revision) : s));
+    if (integrity && (await pending)?.archive?.equipped[slot] !== id) return;
+    onDismissReward();
+    setFocusSlot(slot);
+    go('athlete', 'equipment');
+  }
 
   const isX3 = uxVariant === 'wave-x3';
 
@@ -224,7 +247,7 @@ export function WaveX2CareerView({
         </div>
       </header>
 
-      {problemText && (
+      {problemText && !blockedReceipt && (
         <div role="alert" className="x2-alert">
           <span>{problemText}</span>
           {onReopen && <button type="button" className="x2-btn is-small" onClick={onReopen}>{t('Reopen', 'Открыть')}</button>}
@@ -241,6 +264,9 @@ export function WaveX2CareerView({
             t={t}
             disabled={disabled}
             busyPlay={pendingPlay}
+            intent={intent}
+            explicitChoice={Boolean(choice)}
+            integrity={integrity}
             onPlay={playNext}
             onOpenMatchday={() => go('matchday')}
             onOpenWardrobe={() => go('athlete', 'equipment')}
@@ -252,6 +278,7 @@ export function WaveX2CareerView({
         {tab === 'athlete' && (
           <WaveX2Athlete
             playtest={playtest}
+            integrity={integrity}
             key={focusSlot ?? 'athlete'}
             isX3={isX3}
             focusSlot={focusSlot}
@@ -284,6 +311,8 @@ export function WaveX2CareerView({
             isX3={isX3}
             state={state}
             plan={plan}
+            intent={intent}
+            onChoose={integrity ? setChoice : undefined}
             ru={ru}
             t={t}
             disabled={disabled}
@@ -318,16 +347,28 @@ export function WaveX2CareerView({
             onPauseStudy={() => void onDevelop(pauseDeltaStudy)}
             onCancelStudy={() => void onDevelop(cancelDeltaStudy)}
             onDismissChapter={() => void onDevelop(dismissDeltaChapter)}
+            intent={intent}
             onGoPlay={() => {
               if (!playtest) go('home');
-              else if (state.draft || !nextMatch(state).live) go('matchday');
+              else if (state.draft || !next?.live) go('matchday');
               else playNext();
             }}
           />
         )}
       </main>
 
-      {showReward && rewardInfo && (
+      {blockedReceipt && (
+        <div className="x2-sheet-backdrop" role="dialog" aria-modal="true" aria-labelledby="x2-reopen-title">
+          <section className="x2-sheet">
+            <h2 id="x2-reopen-title" className="x2-h3">{t('Reopen career', 'Откройте карьеру заново')}</h2>
+            <p role="alert">{problemText}</p>
+            <button type="button" className="x2-cta is-block" autoFocus disabled={reopening} onClick={() => void reopenReceipt()}>
+              {reopening ? t('Opening…', 'Открываем…') : t('Reopen', 'Открыть')}
+            </button>
+          </section>
+        </div>
+      )}
+      {!blockedReceipt && showReward && rewardInfo && (
         <div className="x2-sheet-backdrop" role="dialog" aria-modal="true" aria-labelledby="x2-result-title">
           <section className={`x2-sheet is-${tone}${playtest ? ' x6' : ''}`} data-testid="unified-result" data-source={rewardInfo.source} data-outcome={tone}>
             <div className="x2-sheet-head">
@@ -394,7 +435,7 @@ export function WaveX2CareerView({
                   data-testid="wx-reward-equip"
                   data-primary={equipFirst ? 'yes' : 'no'}
                   disabled={disabled || Boolean(state.draft)}
-                  onClick={() => { void onDevelop(s => (s.archive ? equipArchiveModel(s, equipCandidate, s.archive.revision) : s)); onDismissReward(); setFocusSlot(archiveModel(equipCandidate).slot); go('athlete', 'equipment'); }}
+                  onClick={() => void equipReward(equipCandidate)}
                 >
                   <User size={18} aria-hidden="true" />
                   {t('Equip and view', 'Надеть и посмотреть')}
@@ -409,7 +450,7 @@ export function WaveX2CareerView({
                       className={!playtest && equipCandidate ? 'x2-btn' : 'x2-cta is-block'}
                       data-testid="wx-reward-rematch"
                       disabled={disabled}
-                      onClick={() => { onDismissReward(); void (playtest && !nextMatch(state).live ? quick(rematch) : play(rematch)); }}
+                      onClick={() => { onDismissReward(); void (playtest && !(integrity ? matchIntent(state)?.live : nextMatch(state).live) ? quick(rematch) : play(rematch)); }}
                     >
                       <RotateCcw size={16} aria-hidden="true" />
                       {t('Rematch', 'Реванш')}{playtest && ` · ${rewardInfo.rival}`}
@@ -430,7 +471,7 @@ export function WaveX2CareerView({
                   onClick={() => { onDismissReward(); if (tone === 'milestone') go('career'); else playNext(); }}
                 >
                   {tone === 'milestone' ? <MapIcon size={17} aria-hidden="true" /> : <Play size={17} aria-hidden="true" />}
-                  {tone === 'milestone' ? t('See your road', 'Ваш путь') : playtest && !nextMatch(state).live ? t('Matchday', 'Матч') : t('Play next set', 'Следующий сет')}
+                  {tone === 'milestone' ? t('See your road', 'Ваш путь') : playtest && !next?.live ? t('Matchday', 'Матч') : t('Play next set', 'Следующий сет')}
                 </button>
               )}
               <button type="button" className="x2-btn is-quiet" data-testid="wx-reward-home" onClick={() => { onDismissReward(); go('home'); }}>

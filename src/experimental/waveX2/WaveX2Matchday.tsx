@@ -23,14 +23,7 @@ import { ALEX_PORTRAIT, WAVE_X_BACKDROPS } from '../waveX/waveXAssets';
 import { ALEX_X3_BUST } from '../waveX3/waveX3Assets';
 import { X3PairArt } from '../waveX3/X3PairArt';
 import { PairArt } from './PairArt';
-import { activePartner, ARENA_NAMES, pairStyle, styleTail, venueName, type T } from './waveX2Model';
-
-export interface MatchSelection {
-  readonly champion: boolean;
-  readonly arenaEvent?: DeltaArenaEvent;
-  readonly elite?: boolean;
-  readonly ordinaryName?: string;
-}
+import { activePartner, ARENA_NAMES, pairStyle, styleTail, venueName, type MatchChoice, type MatchSelection, type NextMatch, type T } from './waveX2Model';
 
 const PLAN_LABELS: Record<'en' | 'ru', Record<MatchPlan, string>> = {
   en: { balanced: 'Balanced', net_pressure: 'Net pressure', patient_defense: 'Defend' },
@@ -46,6 +39,8 @@ export function WaveX2Matchday({
   playtest = false,
   state,
   plan,
+  intent,
+  onChoose,
   ru,
   t,
   disabled,
@@ -67,6 +62,8 @@ export function WaveX2Matchday({
   playtest?: boolean;
   state: DeltaState;
   plan: MatchPlan;
+  intent?: NextMatch | null;
+  onChoose?: (choice: MatchChoice) => void;
   ru: boolean;
   t: T;
   disabled: boolean;
@@ -91,39 +88,48 @@ export function WaveX2Matchday({
   const allCleared = state.cleared >= FRONTIERS.length;
   const defaultOrdinary = ordinary[state.matchSeq % ordinary.length]?.name ?? '';
 
-  const [mode, setMode] = useState<'ordinary' | 'champion' | DeltaArenaEvent>(championReady ? 'champion' : 'ordinary');
-  const [picked, setPicked] = useState(defaultOrdinary);
+  const [localMode, setMode] = useState<'ordinary' | 'champion' | DeltaArenaEvent>(championReady ? 'champion' : 'ordinary');
+  const [localPicked, setPicked] = useState(defaultOrdinary);
   const [elite, setElite] = useState(false);
 
+  const mode = intent === undefined ? localMode : intent === null ? undefined
+    : intent.arenaEvent ?? (intent.champion ? 'champion' : 'ordinary');
+  const picked = intent === undefined ? localPicked : intent?.ordinaryName;
+  const choose = (choice: MatchChoice) => {
+    if (onChoose) { onChoose(choice); return; }
+    if (choice.kind === 'ordinary') { setMode('ordinary'); setPicked(choice.name); }
+    else setMode(choice.kind === 'title' ? 'champion' : choice.event);
+  };
+  const invalid = intent === null;
   const arena = mode === 'glass' || mode === 'overhead' || mode === 'precision';
   const pickedName = ordinary.some(r => r.name === picked) ? picked : defaultOrdinary;
   const cupReady = championReady && (!playtest || allCleared);
   const tour = state.tour?.active;
   const cupElite = playtest ? Boolean(tour?.elite) : elite;
-  const selection: MatchSelection = arena
+  const selection: MatchSelection = intent ?? (arena
     ? { champion: true, arenaEvent: mode, elite: cupElite }
     : mode === 'champion' && championReady
       ? { champion: true, elite: !playtest && elite }
-      : { champion: false, ordinaryName: state.world?.functional ? pickedName : undefined };
+      : { champion: false, ordinaryName: state.world?.functional ? pickedName : undefined });
 
   const draft = state.draft;
-  const rivalName = draft
+  const rivalName = intent?.rivalName ?? (invalid ? t('Choose opponent', 'Выберите соперника') : draft
     ? draft.rivalName
     : arena
       ? DELTA_ARENA_RIVALS[mode].name
       : selection.champion
         ? deltaRival(state, true, 'club', undefined, selection.elite).name
-        : deltaRival(state, false, 'club', undefined, false, pickedName).name;
+        : deltaRival(state, false, 'club', undefined, false, pickedName).name);
   const arenaEvent = draft ? draft.arenaEvent : arena ? mode : undefined;
   const isTitle = draft ? draft.champion : selection.champion;
   const partner = activePartner(state, playtest ? isTitle : undefined);
   const tourPlans = playtest && arenaEvent && state.tour?.active
     ? deltaTourAllowedPlans(state.tour, arenaEvent) : undefined;
-  const live = !arenaEvent && !allCleared && !state.tour?.active;
+  const live = intent?.live ?? (!arenaEvent && !allCleared && !state.tour?.active);
   const style = styleTail(pairStyle(rivalName), ru);
 
   const titleLabel = playtest && allCleared ? t('Arena final', 'Финал арены') : t('Title set', 'Титульный сет');
-  const formatTitle = arenaEvent
+  const formatTitle = invalid ? t('No match selected', 'Матч не выбран') : arenaEvent
     ? ARENA_NAMES[lang][arenaEvent]
     : isTitle ? titleLabel : t('Club doubles', 'Клубная пара');
 
@@ -144,7 +150,7 @@ export function WaveX2Matchday({
         </span>
       </header>
 
-      <section className={`x2-faceoff ${isX3 ? 'is-x3-faceoff' : ''}`} data-testid="wx-vs-stage" data-partner-id={partner.id}>
+      {!invalid && <section className={`x2-faceoff ${isX3 ? 'is-x3-faceoff' : ''}`} data-testid="wx-vs-stage" data-partner-id={partner.id}>
         <div className="x2-side is-ally">
           <div className="x2-side-art">
             <div className={`x2-pair ${isX3 ? 'x3-bust-tile is-ally-bust' : ''}`}>
@@ -177,8 +183,9 @@ export function WaveX2Matchday({
             <div className="x2-side-sub">{style}</div>
           </div>
         </div>
-      </section>
+      </section>}
 
+      {invalid && <p role="status" className="x2-small">{t('That match is no longer available. Choose another opponent.', 'Этот матч больше недоступен. Выберите другого соперника.')}</p>}
       {!draft && (
         <div className="x2-pick" role="group" aria-label={t('Opponent', 'Соперник')} data-testid="wx-opponent-selector">
           {(playtest || !allCleared) && ordinary.map(r => (
@@ -187,7 +194,7 @@ export function WaveX2Matchday({
               type="button"
               data-testid={`wx-rival-${r.name}`}
               aria-pressed={mode === 'ordinary' && pickedName === r.name}
-              onClick={() => { setMode('ordinary'); setPicked(r.name); }}
+              onClick={() => choose({ kind: 'ordinary', name: r.name })}
             >
               {r.name}
             </button>
@@ -198,7 +205,7 @@ export function WaveX2Matchday({
               className="is-title"
               data-testid="wx-rival-champion"
               aria-pressed={mode === 'champion'}
-              onClick={() => setMode('champion')}
+              onClick={() => choose({ kind: 'title' })}
             >
               <Trophy size={13} aria-hidden="true" />
               {allCleared ? t('Arena final', 'Финал арены') : t('Title set', 'Титул')}
@@ -250,7 +257,7 @@ export function WaveX2Matchday({
                   data-testid={`wx-arena-${ev}`}
                   aria-pressed={mode === ev}
                   disabled={disabled || !cupReady}
-                  onClick={() => setMode(ev)}
+                  onClick={() => choose({ kind: 'cup', event: ev })}
                 >
                   {ARENA_NAMES[lang][ev]}
                 </button>
@@ -300,18 +307,18 @@ export function WaveX2Matchday({
         {!draft ? (
           <>
             {live ? (
-              <button type="button" className="x2-cta is-block" data-testid="wx-play-now" disabled={disabled || pending} onClick={() => onPlay(selection)}>
+              <button type="button" className="x2-cta is-block" data-testid="wx-play-now" disabled={disabled || pending || invalid} onClick={() => onPlay(selection)}>
                 <Play size={18} aria-hidden="true" />
                 {pending ? t('Heading to court…', 'Выходим на корт…') : isTitle ? t('Play title set', 'Играть за титул') : t('Play set', 'Играть сет')}
               </button>
             ) : (
-              <button type="button" className="x2-cta is-block" data-testid="wx-play-event" disabled={disabled || pending} onClick={() => onQuick(selection)}>
+              <button type="button" className="x2-cta is-block" data-testid="wx-play-event" disabled={disabled || pending || invalid} onClick={() => onQuick(selection)}>
                 <FastForward size={18} aria-hidden="true" />
                 {playtest ? t('Quick result', 'Быстрый результат') : arenaEvent ? t('Play cup', 'Играть кубок') : t('Play event set', 'Играть сет')}
               </button>
             )}
             {live && (
-              <button type="button" className="x2-btn is-quiet" data-testid="wx-quick-result" disabled={disabled || pending} onClick={() => onQuick(selection)}>
+              <button type="button" className="x2-btn is-quiet" data-testid="wx-quick-result" disabled={disabled || pending || invalid} onClick={() => onQuick(selection)}>
                 <FastForward size={15} aria-hidden="true" />
                 {t('Quick result', 'Быстрый результат')}
               </button>

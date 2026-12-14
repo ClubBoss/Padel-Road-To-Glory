@@ -342,6 +342,7 @@ export function UnifiedCareer({ playtest = false }: { playtest?: boolean }) {
         uxVariant={ux}
         resultPP={resultPP?.seq === state.matchSeq ? resultPP.gain : undefined}
         playtest={playtest}
+        integrity={finishEnabled}
         liveRecord={playtest ? liveResult?.record : undefined}
         state={state}
         ru={ru}
@@ -354,7 +355,7 @@ export function UnifiedCareer({ playtest = false }: { playtest?: boolean }) {
         rewardInfo={rewardInfo}
         showReward={reward && Boolean(rewardInfo)}
         problemText={problemText}
-        onReopen={!latest.current ? () => void reopen() : undefined}
+        onReopen={!latest.current ? reopen : undefined}
         onDismissReward={() => { if (finishEnabled) rememberReceipt(); setReward(false); }}
         onDevelop={fn => change({ type: 'develop', change: fn })}
         onPrepare={(...args) => change({ type: 'prepare', args })}

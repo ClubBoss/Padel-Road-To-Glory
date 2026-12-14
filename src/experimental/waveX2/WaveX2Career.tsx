@@ -14,7 +14,7 @@ import type { LiveMatchRecord } from '../liveSettlement/record';
 import { LastSetReplay } from '../waveX3/LastSetReplay';
 import { X3PairArt } from '../waveX3/X3PairArt';
 import { PairArt } from './PairArt';
-import { ARENA_NAMES, currentObjective, sportingGoal, stageLabel, styleTail, titleProgress, venueName, type T } from './waveX2Model';
+import { ARENA_NAMES, currentObjective, sportingGoal, stageLabel, styleTail, titleProgress, venueName, type NextMatch, type T } from './waveX2Model';
 
 /** Career is a road: where you are, what is next, what you have won. Systems sit behind disclosure. */
 export function WaveX2Career({
@@ -33,6 +33,7 @@ export function WaveX2Career({
   onCancelStudy,
   onDismissChapter,
   onGoPlay,
+  intent,
 }: {
   isX3?: boolean;
   playtest?: boolean;
@@ -49,6 +50,7 @@ export function WaveX2Career({
   onCancelStudy: () => void;
   onDismissChapter: () => void;
   onGoPlay: () => void;
+  intent?: NextMatch | null;
 }) {
   const lang = ru ? 'ru' : 'en';
   const progress = titleProgress(state);
@@ -85,7 +87,7 @@ export function WaveX2Career({
           </span>
           <button type="button" className={playtest ? 'x2-cta' : 'x2-btn is-small'} disabled={playtest && disabled} onClick={onGoPlay} data-testid="wx-career-play">
             {playtest && !state.draft
-              ? !current ? t('Choose event', 'Турниры') : progress.ready ? t('Play title set', 'За титул') : t('New match', 'Новый матч')
+              ? intent === null ? t('Choose opponent', 'Соперник') : !current ? t('Choose event', 'Турниры') : (intent?.champion ?? progress.ready) ? t('Play title set', 'За титул') : t('New match', 'Новый матч')
               : t('To match', 'К матчу')}
           </button>
         </div>
