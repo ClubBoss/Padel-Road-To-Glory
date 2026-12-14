@@ -19,6 +19,14 @@ const auto = (s: ReturnType<typeof createArchiveCareer>) => {
   const d = prepareDeltaMatch(s, canPlayChampion(s), 'balanced');
   return settleDeltaMatch(lockDeltaTactic(d, 'balanced'), 'balanced');
 };
+async function importEarnedPPFixture(career: CandidateCareer) {
+  let state = createArchiveCareer(NOW, 'sport-stable');
+  const eligible = () => archivePurchaseAllowed(state, archiveTier(state.cleared), { kind: 'sport' }, state.archive!.revision);
+  for (let i = 0; i < 40 && !eligible(); i++) state = auto(state);
+  expect(eligible()).toBe(true);
+  expect(await career.importCanonical(serializeDelta(state), (await career.open(NOW)).row.rev)).toBe('applied');
+  return state;
+}
 async function prepare(career: CandidateCareer, champion = false) {
   expect(await career.write(await career.open(NOW), { type: 'prepare', args: [champion, 'balanced'] })).toBe('applied');
   const snapshot = await career.open();
@@ -162,17 +170,24 @@ describe('disposable career authority', () => {
       .toEqual({ ...canonical, last: null });
   });
 
-  it('fences a stale case purchase and retries a failed earned-PP commit atomically', async () => {
-    const authority = new MemoryAuthority();
-    const career = new CandidateCareer(authority);
-    let state = createArchiveCareer(NOW, 'sport-stable');
-    const eligible = () => archivePurchaseAllowed(state, archiveTier(state.cleared), { kind: 'sport' }, state.archive!.revision);
-    for (let i = 0; i < 40 && !eligible(); i++) state = auto(state);
-    expect(eligible()).toBe(true);
-    expect(await career.importCanonical(serializeDelta(state), (await career.open(NOW)).row.rev)).toBe('applied');
+  it('fences a stale purchase after training and preserves both accepted mutations', async () => {
+    const career = new CandidateCareer(new MemoryAuthority());
+    const state = await importEarnedPPFixture(career);
     const snapshot = await career.open();
     expect(await career.write(snapshot, { type: 'train', axis: 'power' })).toBe('applied');
     expect(await career.write(snapshot, { type: 'buy' })).toBe('stale');
+    const fresh = await career.open();
+    expect(await career.write(fresh, { type: 'buy' })).toBe('applied');
+    const next = (await career.open()).save.delta;
+    expect(next.development).toEqual(fresh.save.delta.development);
+    expect(next.archive?.cases.length).toBe(state.archive!.cases.length + 1);
+    expect(next.archive?.ppHalf).toBeLessThan(state.archive!.ppHalf);
+  });
+
+  it('retries a failed earned-PP case commit atomically', async () => {
+    const authority = new MemoryAuthority();
+    const career = new CandidateCareer(authority);
+    const state = await importEarnedPPFixture(career);
     const fresh = await career.open();
     const req = { kind: 'sport' } as const;
     const purchase = { type: 'develop' as const,
