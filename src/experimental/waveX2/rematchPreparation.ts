@@ -1,8 +1,9 @@
-import type { DeltaState } from '../w19/deltaEngine';
+import type { MatchPlan } from '../../core/match/rallyTrace';
+import { DELTA_PLANS, type DeltaState } from '../w19/deltaEngine';
 import { matchIntent, rematchSelection, type MatchChoice } from './waveX2Model';
 
 export type PreparationTarget = Readonly<{
-  career: number; seq: number; frontier: number; rival: string; champion: boolean;
+  career: number; seq: number; frontier: number; rival: string; champion: boolean; plan?: MatchPlan;
 }>;
 
 const key = (namespace: string) => namespace + ':rematch-preparation-v1';
@@ -14,7 +15,8 @@ export function readPreparationTarget(namespace: string, storage?: Pick<Storage,
     if (!x || typeof x !== 'object' || !('career' in x) || !('seq' in x) || !('frontier' in x) ||
         !('rival' in x) || !('champion' in x) || typeof x.career !== 'number' || typeof x.seq !== 'number' ||
         typeof x.frontier !== 'number' || typeof x.rival !== 'string' || typeof x.champion !== 'boolean') return;
-    return { career: x.career, seq: x.seq, frontier: x.frontier, rival: x.rival, champion: x.champion };
+    const plan = 'plan' in x ? DELTA_PLANS.find(plan => plan === x.plan) : undefined;
+    return { career: x.career, seq: x.seq, frontier: x.frontier, rival: x.rival, champion: x.champion, ...(plan ? { plan } : {}) };
   } catch { return; }
 }
 

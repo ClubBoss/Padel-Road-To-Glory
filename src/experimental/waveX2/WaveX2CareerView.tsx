@@ -79,6 +79,7 @@ export function WaveX2CareerView({
   conciseLossResult, premium2 = false, rematchPreparation = false, detailedKitTotals = false, continuousCareerRoutes = false, preciseJournalRead = false, honestJournalGoal = false, truthfulSchoolDraft = false,
   complete = false,
   keyboardRouteFocus = false,
+  preserveRematchPlan = false,
   nextTrainingUx = false,
   truthfulTrainingDraft = false,
   safeDraftExit = false,
@@ -125,6 +126,7 @@ export function WaveX2CareerView({
   truthfulSchoolDraft?: boolean;
   complete?: boolean;
   keyboardRouteFocus?: boolean;
+  preserveRematchPlan?: boolean;
   nextTrainingUx?: boolean;
   truthfulTrainingDraft?: boolean;
   safeDraftExit?: boolean;
@@ -166,7 +168,6 @@ export function WaveX2CareerView({
     routeContent.current?.focus({ preventScroll: true });
   }, [tab]);
   const [athleteTab, setAthleteTab] = useState<X2AthleteTab>('equipment');
-  const [plan, setPlan] = useState<MatchPlan>(state.draft?.plan ?? 'balanced');
   const [muted, setMuted] = useState(() => living ? readLivingMute(soundFx.isMuted(), undefined, presentationNamespace) : soundFx.isMuted());
   function toggleMute() {
     if (living) {
@@ -185,6 +186,8 @@ export function WaveX2CareerView({
   const [preparation, setPreparation] = useState(() =>
     preparationNamespace ? readPreparationTarget(preparationNamespace) : undefined);
   const preparedChoice = preparationNamespace ? preparationChoice(state, preparation) : undefined;
+  const [plan, setPlan] = useState<MatchPlan>(() => state.draft?.plan
+    ?? (preserveRematchPlan && preparedChoice ? preparation?.plan : undefined) ?? 'balanced');
   const intent = integrity ? matchIntent(state, choice) : undefined;
   // Carry is only a default for Matchday and the explicitly relabeled Home action.
   // Explicit opponent choices always win; no other entry changes its behavior.
@@ -192,10 +195,11 @@ export function WaveX2CareerView({
   const matchdayIntent = preparedIntent ?? intent;
   useEffect(() => {
     if (preparationNamespace && preparation && !preparedChoice) {
+      if (preserveRematchPlan && preparation.plan && !state.draft) setPlan('balanced');
       writePreparationTarget(preparationNamespace);
       setPreparation(undefined);
     }
-  }, [preparationNamespace, preparation, preparedChoice]);
+  }, [preparationNamespace, preparation, preparedChoice, preserveRematchPlan, state.draft]);
 
   function rememberPreparation(target?: PreparationTarget) {
     if (!preparationNamespace) return;
@@ -203,7 +207,18 @@ export function WaveX2CareerView({
     writePreparationTarget(preparationNamespace, target);
   }
 
+  function selectMatchdayPlan(nextPlan: MatchPlan) {
+    setPlan(nextPlan);
+    if (preserveRematchPlan && preparation && preparedIntent) rememberPreparation({ ...preparation, plan: nextPlan });
+  }
+
   function chooseMatchday(choice: MatchChoice) {
+    if (preserveRematchPlan && preparation && preparedIntent) {
+      const sameIntent = choice.kind === 'ordinary' ? !preparation.champion && choice.name === preparation.rival
+        : choice.kind === 'title' && preparation.champion;
+      if (sameIntent) return; // Re-selecting this exact opponent does not discard preparation.
+      if (preparation.plan) setPlan('balanced');
+    }
     rememberPreparation();
     setChoice(choice);
   }
@@ -618,7 +633,7 @@ export function WaveX2CareerView({
             checkpoint={checkpoint}
             finished={finished}
             pending={pendingPlay}
-            onSelectPlan={setPlan}
+            onSelectPlan={selectMatchdayPlan}
             onPlay={sel => void play(sel)}
             onQuick={sel => void quick(sel)}
             onStartLive={onStartLive}

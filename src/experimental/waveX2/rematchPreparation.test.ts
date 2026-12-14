@@ -24,6 +24,16 @@ describe('rematch preparation (presentation only)', () => {
     expect(preparationChoice(prepareDeltaMatch(state, false, 'balanced'), target)).toBeUndefined();
   });
 
+  it('restores only known plan values; malformed plans leave valid rival intent intact', () => {
+    for (const plan of ['balanced', 'net_pressure', 'patient_defense'] as const) {
+      const prep = { ...target, plan };
+      expect(readPreparationTarget('one', { getItem: () => JSON.stringify(prep) })).toEqual(prep);
+    }
+    for (const plan of ['custom', false, ['balanced'], null]) {
+      expect(readPreparationTarget('one', { getItem: () => JSON.stringify({ ...target, plan }) })).toEqual(target);
+    }
+  });
+
   it('keeps reload and repeated cancellation isolated by namespace, and tolerates malformed or unavailable storage', () => {
     const data = new Map<string, string>();
     const storage = {
