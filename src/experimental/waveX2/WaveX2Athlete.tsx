@@ -137,6 +137,7 @@ export function WaveX2Athlete({
   const archive = state.archive;
   const equipped = archive?.equipped ?? {};
   const owned = archive?.owned ?? [];
+  const casesRef = useRef<HTMLElement>(null);
   const tier = archiveTier(state.cleared);
   const sportReq = { kind: 'sport' as const };
   const focusReq = { kind: 'focus' as const, slot };
@@ -348,8 +349,14 @@ export function WaveX2Athlete({
           </section>
 
           {kit && convergence && <LegacyGearSummary state={state} ru={ru} ranks={convergenceGearRanks} />}
-          {kit && living && <CollectionPanel living reveal state={state} ru={ru} t={t} disabled={disabled} onEquip={onEquip} />}
-          <section className="x2-card" data-testid="wx-cases">
+          {kit && living && <CollectionPanel living reveal state={state} ru={ru} t={t} disabled={disabled} onEquip={onEquip}
+            onSeeCases={convergence ? () => {
+              const panel = casesRef.current;
+              panel?.focus({preventScroll:true});
+              panel?.scrollIntoView({block:'nearest'});
+            } : undefined} />}
+          <section className="x2-card" data-testid="wx-cases" ref={casesRef} tabIndex={-1}
+            aria-label={t('Equipment cases', 'Кейсы снаряжения')}>
             <div className="x2-split">
               <div>
                 <span className="x2-eyebrow">{t('Equipment cases', 'Кейсы снаряжения')}</span>

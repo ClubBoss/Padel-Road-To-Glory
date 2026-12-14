@@ -44,8 +44,8 @@ export function collectionSummary(s: DeltaState) {
 
 const MARK: Record<CollectionState, string> = { equipped: '●', owned: '✓', missing: '○', past: '○', locked: '–' };
 
-export function CollectionPanel({ reveal = false, living = false, state, ru, t, disabled, onEquip, initialOpen = false, initialView = 'slot', initialPicked }: {
-  reveal?: boolean; living?: boolean; state: DeltaState; ru: boolean; t: T; disabled: boolean; onEquip: (id: ModelId) => void;
+export function CollectionPanel({ reveal = false, living = false, state, ru, t, disabled, onEquip, onSeeCases, initialOpen = false, initialView = 'slot', initialPicked }: {
+  reveal?: boolean; living?: boolean; state: DeltaState; ru: boolean; t: T; disabled: boolean; onEquip: (id: ModelId) => void; onSeeCases?: () => void;
   /** Static-render seams only; the live screen always starts closed on the slot view. */
   initialOpen?: boolean; initialView?: 'slot' | 'set'; initialPicked?: ModelId;
 }) {
@@ -122,6 +122,10 @@ export function CollectionPanel({ reveal = false, living = false, state, ru, t, 
             {art ? t('Art: shared court look for this line, not unique to this model.', 'Картинка: общий вид на корте для линейки, не уникальна для модели.')
               : t('Slot icon · stats only, not drawn on court yet.', 'Значок слота · только характеристики, на корте пока не рисуется.')}
           </span>
+          {living && st === 'missing' && onSeeCases && <button type="button" className="x2-btn is-small is-quiet"
+            style={{minHeight:44}} data-testid="wx-col-see-cases" onClick={onSeeCases}>
+            {t('See current cases', 'Смотреть текущие кейсы')}
+          </button>}
           {st === 'owned' && (
             <button type="button" className="x2-btn is-small" data-testid="wx-col-equip" disabled={disabled || Boolean(state.draft)} onClick={() => onEquip(picked)}>
               {t('Equip', 'Надеть')}
