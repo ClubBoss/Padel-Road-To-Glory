@@ -2,6 +2,7 @@ import {createRoot} from 'react-dom/client';
 import './index.css';
 import { isExperienceQuickWins, isPremiumExperience, isMaximumCompletion, isGrandQuality, isQualityFloors, isProductWave1, isProductContinuous, isProductNext, PEX_NEXT_CAREER_DB, PEX_CONTINUOUS_CAREER_DB, PEX_NEXT_CUP_DB, PEX_CONTINUOUS_CUP_DB, PEX_WAVE1_CAREER_DB, PEX_WAVE1_CUP_DB, QUALITY_FLOORS_CAREER_DB, QUALITY_FLOORS_CUP_DB, GRAND_QUALITY_CAREER_DB, GRAND_QUALITY_CUP_DB, COMPLETION_CAREER_DB, PREMIUM_EXPERIENCE_CAREER_DB, QUICK_WINS_CAREER_DB } from './experimental/experienceQuickWins';
 import { withPinnedRelease } from './experimental/offlineRoute';
+import { recoverNextRouteBoot } from './experimental/routeBootRecovery';
 
 // Preserve the authoritative working-main route and save namespace (`bplus-sport-hybrid-art`) at root;
 // isolated experimental saves (`?sportfirst=bplus-sport-integrated-match`) remain independently recoverable.
@@ -19,7 +20,7 @@ if (entryUrl.pathname === '/' && !disposableCareer && !entryUrl.searchParams.has
 const root = createRoot(document.getElementById('root')!);
 const playtest = entryUrl.pathname === '/playtest' || entryUrl.pathname === '/playtest/';
 if (playtest || entryUrl.pathname === '/career/live' || entryUrl.pathname === '/career/live/') {
-  void import('./experimental/liveSettlement/UnifiedCareer').then(({ UnifiedCareer }) => root.render(<UnifiedCareer playtest={playtest} />));
+  void import('./experimental/liveSettlement/UnifiedCareer').then(({ UnifiedCareer }) => root.render(<UnifiedCareer playtest={playtest} />)).catch(error => recoverNextRouteBoot(root, entryUrl, 'career', error));
 } else if (entryUrl.pathname === '/convergence/cup') {
   const ru = entryUrl.searchParams.get('lang') === 'ru';
   const closure = entryUrl.searchParams.get('closure') === '1';
@@ -36,7 +37,7 @@ if (playtest || entryUrl.pathname === '/career/live' || entryUrl.pathname === '/
   const returnUrl = '/playtest?finish=1&beta=1&living=1&integrity=1&legacies=1&convergence=1&lang='+(ru?'ru':'en')+(closure?'&closure=1':'')+(experience?'&experience=1':'')+(quickWins?'&quickwins=1':'')+(premium2?'&premium2=1':'')+(complete?'&complete=1':'')+(grand?'&grand=1':'')+(floors?'&floors=1':'')+(wave1?'&wave1=1':'')+(continuous?'&continuous=1':'')+(pexNext?'&next=1':'');
   void import('./experimental/convergenceCup/LegacyCourt').then(({LegacyCourt}) =>
     root.render(<LegacyCourt continuous={continuous} experience={experience} quickWins={quickWins} premium2={premium2} complete={complete} closure={closure} isolatedCupDb={pexNext ? PEX_NEXT_CUP_DB : continuous ? PEX_CONTINUOUS_CUP_DB : wave1 ? PEX_WAVE1_CUP_DB : floors ? QUALITY_FLOORS_CUP_DB : grand ? GRAND_QUALITY_CUP_DB : undefined} sourceDb={pexNext ? PEX_NEXT_CAREER_DB : continuous ? PEX_CONTINUOUS_CAREER_DB : wave1 ? PEX_WAVE1_CAREER_DB : floors ? QUALITY_FLOORS_CAREER_DB : grand ? GRAND_QUALITY_CAREER_DB : complete ? COMPLETION_CAREER_DB : premium2 ? PREMIUM_EXPERIENCE_CAREER_DB : quickWins ? QUICK_WINS_CAREER_DB : experience ? "padel_legacies_experience_v1" : closure ? "padel_legacies_closure_v1" : "padel_legacies_convergence_v1"}
-      returnUrl={withPinnedRelease(returnUrl, entryUrl.search)}/>));
+      returnUrl={withPinnedRelease(returnUrl, entryUrl.search)}/>)).catch(error => recoverNextRouteBoot(root, entryUrl, 'cup', error));
 } else if (entryUrl.pathname === '/finish-auto' || entryUrl.pathname === '/finish-auto/') {
   void import('./experimental/finishAuto/FinishAutoDemo').then(({ FinishAutoDemo }) => root.render(<FinishAutoDemo />));
 } else if (disposableCareer) {
