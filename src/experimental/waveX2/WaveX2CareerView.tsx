@@ -514,7 +514,7 @@ export function WaveX2CareerView({
           <WaveX2Career
             premiumStory={premium2}
             legacies={truthUi && (Boolean(convergence) || presentationNamespace === LEGACIES_DB)}
-            tideActions={convergence ? {onTrain: () => { setFocusAxis('control'); go('athlete','training'); },
+            tideActions={convergence ? {onOpenMatchday: () => { setChoice(undefined); go('matchday'); }, onTrain: () => { setFocusAxis('control'); go('athlete','training'); },
               controlBonus: permanentRank(convergence.rpg, 'control'),
               onMatch: () => {
                 if (experience) { setChoice(undefined); go('matchday'); }

@@ -15,7 +15,7 @@ const stops = [
  ['Bedrock','Опора','#e9c683','M2 17L8 6L12 11L16 5L22 17ZM6 21H18','Endurance','Выносливость'],
 ] as const;
 export type TideActions = { onTrain: () => void; onMatch: () => void; trainingActive: boolean; canMatch: boolean; controlBonus?: number; rival?: string;
-  onSchoolTrain?: (axis: SchoolAxis) => void; onSchoolMatch?: (choice: MatchChoice) => void; canSchoolMatch?: (choice: MatchChoice) => boolean };
+  onOpenMatchday?: () => void; onSchoolTrain?: (axis: SchoolAxis) => void; onSchoolMatch?: (choice: MatchChoice) => void; canSchoolMatch?: (choice: MatchChoice) => boolean };
 export type SchoolAxis = 'agility' | 'power' | 'endurance';
 export function LegacyPier({state,ru,tideActions,premiumStory=false}:{state:DeltaState;ru:boolean;tideActions?:TideActions;premiumStory?:boolean}) {
  const [pick,setPick]=useState<number>();
@@ -36,6 +36,15 @@ export function LegacyPier({state,ru,tideActions,premiumStory=false}:{state:Delt
  const rival = champion ? frontier.champion : frontier.ordinaryRivals[0]!;
  const schoolChoice: MatchChoice = champion ? { kind: 'title' } : { kind: 'ordinary', name: rival.name };
  const chapter = index < state.cleared ? story.find(entry => entry.id === index+2) : undefined;
+ const blockedMessage = state.draft
+  ? t('A set is already in progress.', 'Сет уже начат.')
+  : t('This set isn’t available now.', 'Сет сейчас недоступен.');
+ const blockedSchool = (canMatch: boolean) => !canMatch && <div className="pier-match-recovery">
+  <small>{blockedMessage}</small>
+  {tideActions?.onOpenMatchday
+   ? <button type="button" data-testid="school-open-matchday" onClick={tideActions.onOpenMatchday}>{t('Open Match', 'Открыть «Матч»')}</button>
+   : <small>{t('Check Match.', 'Проверь вкладку «Матч».')}</small>}
+ </div>;
  const axis = (['agility','agility','power','endurance'] as const)[index]!;
  const mentors = [null, t('Sofia','София'), t('Lucas','Лукас'), t('Marco','Марко')];
  const exercises = [null, t('Train Agility','Тренировать ловкость'), t('Train Power','Тренировать силу'), t('Develop Endurance','Развить выносливость')];
@@ -97,9 +106,7 @@ export function LegacyPier({state,ru,tideActions,premiumStory=false}:{state:Delt
           onClick={()=>tideActions.onSchoolMatch?.(schoolChoice)}>
           {rival.name}
         </button>
-        {!tideActions.canSchoolMatch?.(schoolChoice) && <small>{state.draft
-          ? t('Resume the current set from Match.', 'Продолжи текущий сет во вкладке «Матч».')
-          : t('This set isn’t available now. Check Match.', 'Сет сейчас недоступен. Проверь вкладку «Матч».')}</small>}
+        {blockedSchool(tideActions.canSchoolMatch?.(schoolChoice) === true)}
       </div>}
       {chapter && <details key={index} data-testid="school-chapter">
         <summary>{chapter.title}</summary><p>{chapter.text}</p>

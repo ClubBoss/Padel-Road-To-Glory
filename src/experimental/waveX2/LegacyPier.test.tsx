@@ -23,8 +23,10 @@ it('renders no entry or chapter beyond the current club until genuine title sett
   expect(after).toContain('Тренировать ловкость');
   expect(after).toContain('Lina &amp; Hugo');
   expect(after).not.toContain('data-testid="school-chapter"');
-  const blocked = renderToStaticMarkup(<LegacyPier state={state} ru tideActions={{...actions, canSchoolMatch: () => false}}/>);
+  const blocked = renderToStaticMarkup(<LegacyPier state={state} ru tideActions={{...actions, canSchoolMatch: () => false, onOpenMatchday: noop}}/>);
   expect(blocked).toMatch(/data-testid="school-match" disabled/);
   expect(blocked).toContain("Сет сейчас недоступен");
+  expect(blocked).toContain('data-testid="school-open-matchday"');
+  expect(after).not.toContain('data-testid="school-open-matchday"');
   expect(JSON.stringify(state)).toBe(snapshot);
 });
