@@ -21,3 +21,11 @@ export const COMPLETION_CUP_DB = 'padel_maximum_completion_cup_v1';
 export function isMaximumCompletion(premium: boolean, query: URLSearchParams): boolean {
   return premium && query.get('complete') === '1';
 }
+
+// A new isolated quality candidate; no reads or migration from the completion save.
+export const GRAND_QUALITY_CAREER_DB = 'padel_grand_quality_v1';
+export const GRAND_QUALITY_CUP_DB = 'padel_grand_quality_cup_v1';
+
+export function isGrandQuality(complete: boolean, query: URLSearchParams): boolean {
+  return complete && query.get('grand') === '1';
+}
