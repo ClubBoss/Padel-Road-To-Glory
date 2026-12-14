@@ -367,7 +367,7 @@ export function UnifiedCareer({ playtest = false }: { playtest?: boolean }) {
       arenaEvent: state.last?.arenaEvent,
     } : undefined;
     if (ux === 'wave-x2' || ux === 'wave-x3') {
-      return <Suspense fallback={living ? <main className={frame}><p role="status">{t('Opening your career…', 'Открываем карьеру…')}</p></main> : null}><WaveX2CareerView conciseLossResult={floors} rematchPreparation={wave1}
+      return <Suspense fallback={living ? <main className={frame}><p role="status">{t('Opening your career…', 'Открываем карьеру…')}</p></main> : null}><WaveX2CareerView conciseLossResult={floors} rematchPreparation={wave1} keyboardRouteFocus={continuous}
         uxVariant={ux}
         resultPP={resultPP?.seq === state.matchSeq ? resultPP.gain : undefined}
         playtest={playtest}
