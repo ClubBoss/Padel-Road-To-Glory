@@ -470,6 +470,12 @@ export function WaveX2CareerView({
             tideActions={convergence ? {onTrain: () => { setFocusAxis('control'); go('athlete','training'); },
               controlBonus: permanentRank(convergence.rpg, 'control'),
               onMatch: () => { setChoice({kind:'ordinary',name:'Mia & Leo'}); setTab('matchday'); },
+              ...(closure ? { onSchoolTrain: (axis: 'agility'|'power'|'endurance') => {
+                if (axis !== 'endurance') setFocusAxis(axis);
+                go('athlete','training');
+              }, onSchoolMatch: (pick: MatchChoice) => {
+                if (!disabled && !state.draft && matchIntent(state, pick)?.live) { setChoice(pick); go('matchday'); }
+              }, canSchoolMatch: !disabled && !state.draft && state.cleared < 4 } : {}),
               trainingActive: Boolean(state.development?.home || state.development?.coach),
               canMatch: !disabled && !state.draft && state.cleared === 0,
               rival: state.cleared === 0 ? 'Mia & Leo' : undefined } : undefined}

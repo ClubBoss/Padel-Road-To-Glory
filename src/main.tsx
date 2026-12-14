@@ -1,6 +1,7 @@
 import {createRoot} from 'react-dom/client';
 import App from './App.tsx';
 import './index.css';
+import { withPinnedRelease } from './experimental/offlineRoute';
 
 // Preserve the authoritative working-main route and save namespace (`bplus-sport-hybrid-art`) at root;
 // isolated experimental saves (`?sportfirst=bplus-sport-integrated-match`) remain independently recoverable.
@@ -18,9 +19,11 @@ if (playtest || entryUrl.pathname === '/career/live' || entryUrl.pathname === '/
   void import('./experimental/liveSettlement/UnifiedCareer').then(({ UnifiedCareer }) => root.render(<UnifiedCareer playtest={playtest} />));
 } else if (entryUrl.pathname === '/convergence/cup') {
   const ru = entryUrl.searchParams.get('lang') === 'ru';
+  const closure = entryUrl.searchParams.get('closure') === '1';
+  const returnUrl = '/playtest?finish=1&beta=1&living=1&integrity=1&legacies=1&convergence=1&lang='+(ru?'ru':'en')+(closure?'&closure=1':'');
   void import('./experimental/convergenceCup/LegacyCourt').then(({LegacyCourt}) =>
-    root.render(<LegacyCourt sourceDb="padel_legacies_convergence_v1"
-      returnUrl={'/playtest?finish=1&beta=1&living=1&integrity=1&legacies=1&convergence=1&lang='+(ru?'ru':'en')}/>));
+    root.render(<LegacyCourt sourceDb={closure ? "padel_legacies_closure_v1" : "padel_legacies_convergence_v1"}
+      returnUrl={withPinnedRelease(returnUrl, entryUrl.search)}/>));
 } else if (entryUrl.pathname === '/finish-auto' || entryUrl.pathname === '/finish-auto/') {
   void import('./experimental/finishAuto/FinishAutoDemo').then(({ FinishAutoDemo }) => root.render(<FinishAutoDemo />));
 } else if (disposableCareer) {

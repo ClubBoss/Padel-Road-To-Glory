@@ -9,6 +9,7 @@ import { isLivingCareer, isProductIntegrity, LEGACIES_DB, LIVING_DB, PRODUCT_INT
 import { WaveXCareerView } from '../waveX/WaveXCareerView';
 import { AthleteEquipmentPreview } from './AthleteEquipmentPreview';
 import { IdbAuthority } from './authority';
+import { withPinnedRelease } from '../offlineRoute';
 import { eligibleForCup } from '../convergenceCup/legaciesCup';
 import { CandidateCareer, type CandidateAction, type CandidateSnapshot } from './candidateCareer';
 import { preparedLiveSetup } from './deltaAdapter';
@@ -367,7 +368,7 @@ export function UnifiedCareer({ playtest = false }: { playtest?: boolean }) {
         rpgGain={rpgGain}
         convergence={convergence && save.rpg ? { rpg: save.rpg, earth: save.earth?.remaining,
           act: action => { void change(action); },
-          cup: eligibleForCup(save) ? '/convergence/cup' + (ru ? '?lang=ru' : '?lang=en') : undefined } : undefined}
+          cup: eligibleForCup(save) ? withPinnedRelease('/convergence/cup?lang=' + (ru ? 'ru' : 'en') + (closure ? '&closure=1' : ''), location.search) : undefined } : undefined}
         liveRecord={playtest ? liveResult?.record : undefined}
         state={state}
         ru={ru}
