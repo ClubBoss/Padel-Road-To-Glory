@@ -10,6 +10,7 @@ import { AXIS_SHORT, SLOT, compareToEquipped, gearValue } from './gearCompare';
 import type { T } from './waveX2Model';
 import { currentSeries } from './livingCareerProgress';
 import './livingCareerProgress.css';
+import './collectionShelf.css';
 
 type ModelId = Parameters<typeof archiveModel>[0];
 type Grade = typeof ARCHIVE_GRADES[number];
@@ -87,7 +88,14 @@ export function CollectionPanel({ reveal = false, living = false, state, ru, t, 
     return (
       <button key={m.id} type="button" className={`x2-col-cell x2-r-${m.grade} is-${st}`} data-testid={`wx-col-model-${m.id}`} data-state={st}
         aria-pressed={picked === m.id} aria-label={`${archiveModelName(t, m.id, true)} · ${stateText(st, m)}`} onClick={() => setPicked(picked === m.id ? undefined : m.id)}>
-        <span aria-hidden="true">{MARK[st]}</span> {label}
+        {living ? <>
+          <span className="collection-shelf-art"><KitIcon slot={m.slot} id={m.id} /></span>
+          <strong>{label}</strong>
+          <span className="collection-shelf-status" aria-hidden="true">
+            {st === 'equipped' ? t('Equipped', 'Надето') : st === 'owned' ? t('Owned', 'Есть')
+              : st === 'past' ? t('Past', 'Прошлая') : st === 'locked' ? t('Locked', 'Закрыто') : t('In cases', 'В кейсах')}
+          </span>
+        </> : <><span aria-hidden="true">{MARK[st]}</span> {label}</>}
       </button>
     );
   };
@@ -177,7 +185,7 @@ export function CollectionPanel({ reveal = false, living = false, state, ru, t, 
   };
 
   return (
-    <details className="x2-card x2-collection" data-testid="wx-collection" open={open} onToggle={e => setOpen(e.currentTarget.open)}>
+    <details className={`x2-card x2-collection${living ? " collection-shelf" : ""}`} data-testid="wx-collection" open={open} onToggle={e => setOpen(e.currentTarget.open)}>
       <summary data-testid="wx-collection-summary">
         <span>
           <span className="x2-eyebrow">{t('Collection', 'Коллекция')}</span>{' '}

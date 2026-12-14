@@ -1,0 +1,28 @@
+.collection-shelf :is(.x2-col-cells, .x2-col-set) {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 6px;
+}
+.collection-shelf :is(.x2-col-cell, .x2-col-cells .x2-col-cell) {
+  display: grid;
+  justify-items: center;
+  align-content: start;
+  gap: 3px;
+  padding: 5px;
+  text-align: center;
+  white-space: normal;
+  overflow-wrap: anywhere;
+  opacity: 1;
+}
+.collection-shelf :is(.is-missing, .is-past, .is-locked) .collection-shelf-art {
+  opacity: .48;
+  filter: saturate(.4);
+}
+.collection-shelf .x2-col-cell[aria-pressed='true'] { outline: 1px solid var(--x2-court); }
+.collection-shelf .x2-col-cell:focus-visible { outline: 2px solid var(--x2-optic); }
+.collection-shelf .x2-col-cell.is-equipped .collection-shelf-status { color: var(--x2-good); }
+.collection-shelf .x2-col-chip, .collection-shelf > summary { min-height: 44px; }
+.collection-shelf-art { width: 40px; height: 40px; display: grid; place-items: center; }
+.collection-shelf-art :is(img, svg) { width: 100%; height: 100%; object-fit: contain; }
+.collection-shelf-art svg { width: 26px; height: 26px; }
+.collection-shelf-status { font-size: 11px; }
