@@ -5,3 +5,11 @@ export const QUICK_WINS_CUP_DB = 'padel_experience_quick_wins_cup_v1';
 export function isExperienceQuickWins(experience: boolean, query: URLSearchParams): boolean {
   return experience && query.get('quickwins') === '1';
 }
+
+// A separate candidate must never open a Quick Wins or accepted database.
+export const PREMIUM_EXPERIENCE_CAREER_DB = 'padel_experience_masterclass_ii_v1';
+export const PREMIUM_EXPERIENCE_CUP_DB = 'padel_experience_masterclass_ii_cup_v1';
+
+export function isPremiumExperience(quickWins: boolean, query: URLSearchParams): boolean {
+  return quickWins && query.get('premium2') === '1';
+}
