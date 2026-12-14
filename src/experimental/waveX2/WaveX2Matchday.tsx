@@ -20,6 +20,7 @@ import {
   type DeltaTourFormat,
 } from '../w19/deltaEngine';
 import { ALEX_PORTRAIT, WAVE_X_BACKDROPS } from '../waveX/waveXAssets';
+import { useDuetMatchdayBackdrop } from '../duetVisualExcellence/matchdayArt';
 import { ALEX_X3_BUST } from '../waveX3/waveX3Assets';
 import { X3PairArt } from '../waveX3/X3PairArt';
 import { PairArt } from './PairArt';
@@ -129,6 +130,7 @@ export function WaveX2Matchday({
   const [localMode, setMode] = useState<'ordinary' | 'champion' | DeltaArenaEvent>(championReady ? 'champion' : 'ordinary');
   const [localPicked, setPicked] = useState(defaultOrdinary);
   const [elite, setElite] = useState(false);
+  const matchBackdrop = useDuetMatchdayBackdrop(frontier.index, WAVE_X_BACKDROPS.matchday);
 
   const mode = intent === undefined ? localMode : intent === null ? undefined
     : intent.arenaEvent ?? (intent.champion ? 'champion' : 'ordinary');
@@ -185,7 +187,7 @@ export function WaveX2Matchday({
     <div
       className={`x2-match x2-enter${living ? " living-matchday" : ""}`}
       data-testid="wx-matchday-view"
-      style={{ '--x2-match-bg': `url(${WAVE_X_BACKDROPS.matchday})` } as CSSProperties}
+      style={{ '--x2-match-bg': `url(${matchBackdrop})` } as CSSProperties}
     >
       <header className="x2-split">
         <div>
