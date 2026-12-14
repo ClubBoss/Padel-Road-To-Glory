@@ -358,7 +358,7 @@ export function WaveX2Athlete({
             )}
             {kit && !canFocus && (
               <p className="x2-small" data-testid="wx-focus-reason" data-reason={focusWhy ?? 'none'}>
-                {focusWhy === 'mode' ? t('Focus cases are off in this playtest. Sport cases and earned cases bring gear.', 'Целевые кейсы в этом тесте выключены. Снаряжение дают спорт-кейсы и заработанные кейсы.')
+                {focusWhy === 'mode' ? t('Focus cases are unavailable. Find gear in Sport cases and match rewards.', 'Целевые кейсы недоступны. Экипировку можно получить из спорт-кейсов и за матчи.')
                   : focusWhy === 'owned' ? t(`You already own the Match ${SLOT.en[slot].toLowerCase()} for this tier.`, `Модель «Матч» для слота «${SLOT.ru[slot]}» этого уровня уже есть.`)
                   : focusWhy === 'draft' ? t('Finish the saved set first.', 'Сначала завершите сохранённый сет.')
                   : t(`Focus needs ${focusCost} PP.`, `Для целевого кейса нужно ${focusCost} PP.`)}
@@ -556,7 +556,7 @@ export function WaveX2Athlete({
               </div>
             </div>
             {truthUi && <p className="x2-small" id="wx-side-mode" data-testid="wx-side-mode">
-              {t('Only affects Quick Result. Live assigns sides itself.', 'Влияет только на быстрый результат. В живом сете стороны назначаются автоматически.')}
+              {t('Live assigns sides automatically. Your choice applies only where Quick Result is available.', 'В живом сете стороны назначаются автоматически. Выбор действует только в режиме «Быстрый результат».')}
             </p>}
             {!state.cleared && <p className="x2-small">{t('Partner changes open after your first club title.', 'Смена напарника откроется после первого клубного титула.')}</p>}
             <div className="x2-list">

@@ -110,7 +110,8 @@ describe('Stage 2 · economy comprehension', () => {
     const html = athlete(withArchive([], {}, { ppHalf: 999 }));
     expect(html).toMatch(/data-testid="wx-buy-targeted-case"[^>]*disabled/);
     expect(html).toContain('data-reason="mode"');
-    expect(html).toContain('Focus cases are off in this playtest.');
+    expect(html).toContain('Focus cases are unavailable.');
+    expect(athlete(stable, 'equipment', ru)).toContain('Целевые кейсы недоступны.');
   });
   it('shows counted-set progress, PP sources and the sport cost in Gear (EN/RU)', () => {
     const html = athlete(withArchive([], {}, { eligibility: '101', eligibleSets: 2, carryHalf: 2 }));

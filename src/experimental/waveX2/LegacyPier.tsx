@@ -102,7 +102,7 @@ export function LegacyPier({state,ru,tideActions}:{state:DeltaState;ru:boolean;t
      <div className="pier-progress"><span>{t('Control', 'Контроль')} <b>{control + (tideActions.controlBonus ?? 0)}</b></span><span>{t('Effort', 'Усилие')} <b>{effort}/{effortGoal(state,'control')}</b></span></div>
      <button data-testid="tide-train" type="button" onClick={tideActions.onTrain}>{tideActions.trainingActive ? t('View training', 'К тренировке') : t('Train Control', 'Тренировать контроль')}</button>
      <button className="pier-primary" data-testid="tide-match" type="button" disabled={!tideActions.canMatch} onClick={tideActions.onMatch}>{tideActions.rival ?? t('To match', 'К матчу')}</button>
-     <small>{t('Optional · Athlete can learn Soft Angle for Live volleys.', 'Необязательно · в «Спортсмене» доступен Мягкий угол с лёта.')}</small>
+     <small>{t('Soft Angle for Live volleys: Athlete → Training.', '«Мягкий угол» для ударов с лёта в живом сете: Атлет → Тренировки.')}</small>
     </div>}
     {earned&&<button className="pier-clue" type="button" data-testid="tide-mark" aria-expanded={flip} onClick={()=>setFlip(!flip)}>
      <svg className="pier-keepsake" aria-hidden="true" viewBox="0 0 52 40" width="52" height="40">
