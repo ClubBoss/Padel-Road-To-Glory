@@ -22,6 +22,7 @@ import {
   type PadelSpritePack,
   type ProcessedSprite,
 } from './spriteAtlas';
+import { observedCourtGlyph } from './observedCourtGlyph';
 import { DEFAULT_REACH_BOUNDS, solveStrokeReach, strokeReachWeights } from './strokeReach';
 
 export type MatchRenderFrame = Omit<IntegratedMatchFrame, 'source' | 'diagnostics'> & {
@@ -1421,25 +1422,27 @@ export class PadelMatchRenderer {
     const r = Math.min(10, Math.max(6.8, p.scale * 8));
     ctx.save();
     ctx.translate(p.x, p.y);
-    if (mark.kind === 'glass' && mark.sidePlane) ctx.rotate(Math.PI / 2);
+    if (mark.kind === 'glass' && mark.sidePlane) {
+      // Use the tangent of this actual projected wall, not a generic 90° marker.
+      const along = projectCourtToStage(mark.x, mark.y, mark.z + .5, stage, framing);
+      ctx.rotate(Math.atan2(along.y - p.y, along.x - p.x));
+    }
     if (mark.kind === 'contact') ctx.rotate(-Math.PI / 4);
-    ctx.globalAlpha = reducedMotion ? 0.82 : Math.min(0.94, 1.14 - mark.age * 0.041);
+    // Reduced motion still communicates the three event classes; no pulse or drift.
+    ctx.globalAlpha = reducedMotion ? 0.92 : Math.min(0.96, 1.10 - mark.age * 0.038);
     ctx.lineJoin = 'round';
     ctx.lineCap = 'round';
     ctx.beginPath();
-    // Two open corners, not a second moving ball or predicted landing circle.
-    // Floor lies in turf perspective; glass is cool and aligned to its plane.
-    const dy = mark.kind === 'bounce' ? 2.5 : 4.2;
-    for (const dir of [-1, 1]) {
-      ctx.moveTo(dir * r, -dy);
-      ctx.lineTo(dir * (r - 3), 0);
-      ctx.lineTo(dir * r, dy);
+    for (const line of observedCourtGlyph(mark.kind, r)) {
+      const [first, ...rest] = line;
+      ctx.moveTo(first![0], first![1]);
+      for (const point of rest) ctx.lineTo(point[0], point[1]);
     }
     ctx.strokeStyle = '#132332';
     ctx.lineWidth = 3.2;
     ctx.stroke();
-    ctx.strokeStyle = mark.kind === 'glass' ? '#b9effc' : '#fff1b6';
-    ctx.lineWidth = 1.35;
+    ctx.strokeStyle = mark.kind === 'glass' ? '#b9effc' : mark.kind === 'bounce' ? '#c4e8b7' : '#fff1b6';
+    ctx.lineWidth = mark.kind === 'bounce' ? 1.55 : 1.45;
     ctx.stroke();
     ctx.restore();
   }
