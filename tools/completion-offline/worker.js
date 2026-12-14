@@ -52,7 +52,7 @@ async function readyCache(id){
 // An older active worker still sees the first navigation to a newly staged
 // revision. Only network-bootstrap the exact advertised revision; never serve
 // bytes from the old pin as if they belonged to the new one.
-async function publishedResponse(id,path,request,cache) {
+async function publishedResponse(id,path,request,cache,onPublishedOther) {
   // A partially reachable preview must not strand the player on a blank
   // navigation. This deadline only governs the repair fallback, not playback
   // from a valid cache or the explicit background cache installation.
@@ -62,8 +62,10 @@ async function publishedResponse(id,path,request,cache) {
     const result=await fetch(manifestPath,{cache:'no-store',redirect:'error',signal:repair.signal});
     if (!result.ok) return undefined;
     const {revision:published,rows}=await result.json();
-    if (published!==id || !Array.isArray(rows) || rows.length>420 ||
-        (await sha(new TextEncoder().encode(JSON.stringify(rows)))).slice(0,16)!==id) return undefined;
+    if (published!==id && !onPublishedOther) return undefined;
+    if (!revision.test(published ?? '') || !Array.isArray(rows) || rows.length>420 ||
+        (await sha(new TextEncoder().encode(JSON.stringify(rows)))).slice(0,16)!==published) return undefined;
+    if (published!==id) { onPublishedOther?.(); return undefined; }
     const row=rows.find(r=>r.url===path);
     if(!row) return undefined;
     const response=await fetch(request,{cache:'no-store',redirect:'error',signal:repair.signal});
@@ -80,10 +82,13 @@ async function publishedResponse(id,path,request,cache) {
     return response;
   } catch { return undefined; } finally { clearTimeout(deadline); }
 }
-function unavailable(url){
+function unavailable(url,publishedOther){
   const ru=url.searchParams.get('lang')==='ru';
-  const title=ru?'Офлайн-копия недоступна':'Offline copy unavailable';
-  const text=ru?'Подключитесь к сети и попробуйте снова. Этот экран не удаляет сохранение.':'Reconnect and try again. This screen does not clear your save.';
+  const title=publishedOther ? (ru?'Эта версия недоступна здесь':'This version is not available here') : (ru?'Офлайн-копия недоступна':'Offline copy unavailable');
+  const text=publishedOther
+    ? (ru?'Здесь доступна другая версия. Попробуйте снова, когда нужная версия станет доступна. Этот экран не удаляет сохранение.'
+      :'This host has a different version. Try again when the requested version is available. This screen does not clear your save.')
+    : (ru?'Подключитесь к сети и попробуйте снова. Этот экран не удаляет сохранение.':'Reconnect and try again. This screen does not clear your save.');
   const retry=ru?'Попробовать снова':'Try again';
   // Keep the same allowlisted route and release flags on a native, focusable
   // link. Escape the query when embedding it into static HTML.
@@ -100,7 +105,10 @@ self.addEventListener('fetch',event=>{
       const cache=await readyCache(id);
       const stored=await cache?.match('/index.html');
       if(stored)return stored;
-      return (await publishedResponse(id,'/index.html',event.request,cache)) ?? unavailable(url);
+      let publishedOther=false;
+      const response=await publishedResponse(id,'/index.html',event.request,cache,
+        url.searchParams.get('wave1')==='1'&&url.searchParams.get('continuous')==='1' ? ()=>{publishedOther=true;} : undefined);
+      return response ?? unavailable(url,publishedOther);
     })());
     return;
   }
