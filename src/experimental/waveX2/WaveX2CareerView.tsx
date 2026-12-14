@@ -374,6 +374,7 @@ export function WaveX2CareerView({
         )}
         {tab === 'athlete' && (
           <WaveX2Athlete
+            living={living}
             playtest={playtest}
             integrity={integrity}
             key={focusSlot ?? 'athlete'}
@@ -434,6 +435,9 @@ export function WaveX2CareerView({
         )}
         {tab === 'career' && (
           <WaveX2Career
+            living={living}
+            story={living ? <LivingStoryJournal state={state} ru={ru} seen={storySeen} onSeen={setStorySeen}
+              expanded={storyOpen} onToggle={setStoryOpen} /> : undefined}
             playtest={playtest}
             liveRecord={liveRecord}
             isX3={isX3}
