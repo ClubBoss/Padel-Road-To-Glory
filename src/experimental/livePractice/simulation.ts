@@ -997,8 +997,19 @@ export class PracticePoint {
     return { ...(intent ? { requested, resolved } : {}), ...(contextual ? { contextual } : {}), ...(this.racketVersion ? { target } : {}), ...(timeSaved > 0 ? { powerAttack: { availablePace: needed, timeSaved } } : {}) };
   }
 
+  /** Read-only feedback for the held-family adapter. An explicit windup locks its
+   * own request even if the player lifts and presses again before contact. */
+  get aimCommand() {
+    const stroke = this.athletes[0]?.stroke;
+    if (this.result) return null;
+    if (stroke?.explicit && this.tick < stroke.impact) return { phase: 'committed', aim: this.aimIntent } as const;
+    if (!this.racketHeld) return null;
+    if (this.heldConsumed) return { phase: 'release', aim: null } as const;
+    return { phase: 'holding', aim: this.lastAim } as const;
+  }
+
   /** Where the current (held or buffered) aim intends to send the next shot, for the on-court target preview. */
-  aimPreview(): { x: number; z: number; gesture: Gesture } | null {
+  aimPreview(lockWindup = false): { x: number; z: number; gesture: Gesture } | null {
     if (this.racketVersion) {
       const stroke = this.athletes[0]!.stroke;
       if (stroke?.explicit && stroke.madeContact) {
@@ -1007,7 +1018,8 @@ export class PracticePoint {
           return { ...event.target, gesture: event.resolved };
       }
     }
-    const intent = this.racketVersion && this.racketHeld && !this.heldConsumed ? this.lastAim : this.aimIntent;
+    const intent = lockWindup ? this.aimCommand?.aim
+      : this.racketVersion && this.racketHeld && !this.heldConsumed ? this.lastAim : this.aimIntent;
     if (!intent || (!(this.racketVersion && this.racketHeld) && this.tick > this.aimUntil)) return null;
     if (this.racketVersion) {
       const actor = this.athletes[0]!;

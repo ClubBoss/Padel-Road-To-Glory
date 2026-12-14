@@ -1,4 +1,16 @@
-import type { Direction, RacketInput } from './simulation';
+import { hemisphereAim, type Aim, type Direction, type RacketInput } from './simulation';
+
+export const HELD_FAMILY_V2 = 'held-family-v2' as const;
+
+/** Interpret a *pointer* only. The kernel records the normalised command, not this gesture.
+ * Returning inside the dead zone has the same meaning as the shallow edge of this hold.
+ * Never manufacture a drive from a neutral touch or carry over the previous depth. */
+export function heldAimV2(raw: Direction, previous: Aim | null): Aim | null {
+  const x = Math.round(raw.x * 256) / 256;
+  const y = Math.round(raw.z * 256) / 256;
+  if (!x && !y && !previous) return null;
+  return hemisphereAim({ x, y }, previous);
+}
 
 const DEAD_ZONE = 8;
 const MAX_THROW = 48;
@@ -6,6 +18,8 @@ const MAX_THROW = 48;
 /** Pointer ownership is scoped to the court. The simulation samples intent at its own clock. */
 export class CourtJoystick {
   private intent: Direction | null = null;
+  private selected: Aim | null = null;
+  private sampledHold = false;
   private sampledManual = false;
   private pendingSwing: Direction | null | undefined;
   private releasePending = false;
@@ -14,7 +28,8 @@ export class CourtJoystick {
 
   constructor(private readonly court: HTMLElement, private readonly stick: HTMLElement, private readonly enabled: () => boolean,
     private readonly zone: (fractionX: number) => boolean = () => true,
-    private readonly racket = false, private readonly preparation = false) {
+    private readonly racket = false, private readonly preparation = false,
+    private readonly aimVersion?: typeof HELD_FAMILY_V2) {
     const options = { signal: this.listeners.signal };
     court.addEventListener('pointerdown', this.down, options);
     court.addEventListener('pointermove', this.move, options);
@@ -48,6 +63,7 @@ export class CourtJoystick {
     const power = Math.min(1, Math.max(0, (length - DEAD_ZONE) / (MAX_THROW - DEAD_ZONE)));
     const scale = power / Math.max(1, length);
     this.intent = { x: x * scale, z: z * scale };
+    if (this.aimVersion === HELD_FAMILY_V2) this.selected = heldAimV2(this.intent, this.selected);
     this.stick.style.setProperty('--stick-x', `${this.intent.x * 23}px`);
     this.stick.style.setProperty('--stick-y', `${this.intent.z * 23}px`);
   };
@@ -66,6 +82,15 @@ export class CourtJoystick {
   };
 
   sampleRacket(): RacketInput {
+    if (this.aimVersion === HELD_FAMILY_V2) {
+      // A release and re-press between two simulation ticks must separate the two gestures.
+      if (this.releasePending) {
+        this.releasePending = false;
+        this.sampledHold = false;
+        if (this.pointer) return { held: false };
+      }
+      this.sampledHold = this.pointer !== null;
+    }
     const swing = this.pendingSwing;
     this.pendingSwing = undefined;
     return { held: this.pointer !== null,
@@ -78,6 +103,9 @@ export class CourtJoystick {
   }
 
   sample(): Direction | null {
+    if (this.aimVersion === HELD_FAMILY_V2) {
+      return this.releasePending || !this.selected ? null : { x: this.selected.x, z: this.selected.y };
+    }
     const intent = this.releasePending ? null : this.intent;
     this.releasePending = false;
     this.sampledManual = intent !== null;
@@ -89,7 +117,8 @@ export class CourtJoystick {
     this.pointer = null;
     this.pendingSwing = undefined;
     this.intent = null;
-    this.releasePending ||= this.sampledManual;
+    this.selected = null;
+    this.releasePending ||= this.sampledManual || this.sampledHold;
     if (pointer && this.court.hasPointerCapture(pointer.id)) this.court.releasePointerCapture(pointer.id);
     this.stick.hidden = true;
     this.stick.style.removeProperty('--stick-x');

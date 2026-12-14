@@ -77,10 +77,10 @@ export function predictPath(point: PracticePoint): Array<{ x: number; y: number;
 export function practiceFrame(point: PracticePoint, pointIndex: number, pack: PadelSpritePack,
   contacts: readonly ContactEvent[], locale: keyof typeof NAMES,
   loco: ReadonlyMap<string, Locomotion>, trail: ReadonlyArray<{ x: number; y: number; z: number }> = [], guide: BallGuide = 'landing', exhibition?: { names: Record<keyof typeof NAMES.en, string>; equipment: EquipmentLoadout },
-  visualMode?: MatchRenderFrame['visualMode']): MatchRenderFrame {
+  visualMode?: MatchRenderFrame['visualMode'], lockWindup = false): MatchRenderFrame {
   const enhanced = Boolean(visualMode);
   const premium = visualMode === 'premium-v1';
-  const aim = point.aimPreview();
+  const aim = point.aimPreview(lockWindup);
   const alex = point.athletes[0];
   const alexMadeExplicitContact = Boolean(alex?.stroke?.explicit && alex.stroke.madeContact);
   const aimPreview = premium && aim && alex && !point.ready && !point.result && !alexMadeExplicitContact ? {

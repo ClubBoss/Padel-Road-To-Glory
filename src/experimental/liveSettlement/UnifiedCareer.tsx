@@ -1,6 +1,7 @@
 import { lazy, Suspense, useEffect, useRef, useState } from 'react';
 import { formatCashCents } from '../../core/economy/ledger';
 import { mapNativeArchiveToEquipmentLoadout } from '../integratedMatch/contract';
+import { HELD_FAMILY_V2 } from '../livePractice/joystick';
 import { LivePractice, type DisposableLiveSet } from '../livePractice/LivePractice';
 import { PHYSICAL_POWER_V1_SCALE, isPhysicalScale, setupBuilds, type ScaleId } from '../livePractice/sportingSetup';
 import { DeltaView, type UnifiedCareerView } from '../w19/DeltaView';
@@ -31,8 +32,7 @@ const FINISH_DB = 'padel_finish_career_v1';
 
 // Presentation only. A reload after the atomic claim but before paint can still show
 // the committed receipt. This marker never issues a write or supplies any reward data.
-const receiptKey = FINISH_DB + ':pending-receipt';
-function rememberReceipt(value?: string) {
+function rememberReceipt(receiptKey: string, value?: string) {
   try {
     if (value) sessionStorage.setItem(receiptKey, value);
     else sessionStorage.removeItem(receiptKey);
@@ -41,7 +41,10 @@ function rememberReceipt(value?: string) {
 
 export function UnifiedCareer({ playtest = false }: { playtest?: boolean }) {
   const [finishEnabled] = useState(() => playtest && new URLSearchParams(location.search).get('finish') === '1');
-  const [career] = useState(() => new CandidateCareer(new IdbAuthority(finishEnabled ? FINISH_DB : playtest ? PLAYTEST_DB : UNIFIED_CAREER_DB)));
+  const [beta] = useState(() => finishEnabled && new URLSearchParams(location.search).get('beta') === '1');
+  const db = beta ? 'padel_grand_beta_v1' : finishEnabled ? FINISH_DB : playtest ? PLAYTEST_DB : UNIFIED_CAREER_DB;
+  const receiptKey = db + ':pending-receipt';
+  const [career] = useState(() => new CandidateCareer(new IdbAuthority(db)));
   const [snapshot, setSnapshot] = useState<CandidateSnapshot>();
   // The view projects committed snapshots. Only the current authority revision can issue a write.
   const latest = useRef<CandidateSnapshot | undefined>(undefined);
@@ -111,7 +114,7 @@ export function UnifiedCareer({ playtest = false }: { playtest?: boolean }) {
       try {
         const result = await career.writeSnapshot(current, action, clockOnly ? undefined : Date.now());
         if (result.status === 'applied') {
-          if (finishEnabled && action.type === 'prepare') rememberReceipt();
+          if (finishEnabled && action.type === 'prepare') rememberReceipt(receiptKey);
           publish(result.snapshot);
           if (!clockOnly) setProblem(undefined);
           return result.snapshot.save.delta;
@@ -149,7 +152,7 @@ export function UnifiedCareer({ playtest = false }: { playtest?: boolean }) {
     if (finishEnabled) {
       const current = latest.current?.save;
       if (current?.reservation !== reservation || current.interrupted?.finished?.matchId !== record.matchId) return false;
-      rememberReceipt(JSON.stringify([current.identity, reservation, record.matchId]));
+      rememberReceipt(receiptKey, JSON.stringify([current.identity, reservation, record.matchId]));
       performance.mark('finish-settle-start');
     }
     // settleLiveAtomic verifies synchronously before its first IndexedDB await.
@@ -240,6 +243,7 @@ export function UnifiedCareer({ playtest = false }: { playtest?: boolean }) {
     const rewardReady = !draft && Boolean(liveResult);
     return <LivePractice disposable={{
       ...court, physical: isPhysicalScale(court.scale), physicalScale: court.scale, fastForward: true, visualMode: 'premium-v1',
+      aimVersion: beta ? HELD_FAMILY_V2 : undefined,
       onFinish: finishEnabled ? async (recorder, active) => {
         if (locked.current) return 'failed';
         locked.current = true;
@@ -356,7 +360,7 @@ export function UnifiedCareer({ playtest = false }: { playtest?: boolean }) {
         showReward={reward && Boolean(rewardInfo)}
         problemText={problemText}
         onReopen={!latest.current ? reopen : undefined}
-        onDismissReward={() => { if (finishEnabled) rememberReceipt(); setReward(false); }}
+        onDismissReward={() => { if (finishEnabled) rememberReceipt(receiptKey); setReward(false); }}
         onDevelop={fn => change({ type: 'develop', change: fn })}
         onPrepare={(...args) => change({ type: 'prepare', args })}
         onStartLive={start}
