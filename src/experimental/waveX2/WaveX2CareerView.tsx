@@ -47,6 +47,7 @@ import './waveX2.css';
 import './betaResult.css';
 import './betaJourney.css';
 import { HomeDrill, useDrillReceipt } from './HomeDrill';
+import { readLivingMute, writeLivingMute } from './livingSession';
 
 type ModelId = Parameters<typeof archiveModel>[0];
 type Tab = 'home' | 'athlete' | 'matchday' | 'career';
@@ -56,6 +57,7 @@ export function WaveX2CareerView({
   playtest = false,
   integrity = false,
   beta = false,
+  living = false,
   liveRecord,
   state,
   ru,
@@ -81,6 +83,7 @@ export function WaveX2CareerView({
   playtest?: boolean;
   integrity?: boolean;
   beta?: boolean;
+  living?: boolean;
   liveRecord?: LiveMatchRecord;
   uxVariant?: 'wave-x2' | 'wave-x3';
   state: DeltaState;
@@ -107,7 +110,14 @@ export function WaveX2CareerView({
   const [tab, setTab] = useState<Tab>(() => (state.draft ? 'matchday' : 'home'));
   const [athleteTab, setAthleteTab] = useState<X2AthleteTab>('equipment');
   const [plan, setPlan] = useState<MatchPlan>(state.draft?.plan ?? 'balanced');
-  const [muted, setMuted] = useState(() => soundFx.isMuted());
+  const [muted, setMuted] = useState(() => living ? readLivingMute(soundFx.isMuted(), window.localStorage) : soundFx.isMuted());
+  function toggleMute() {
+    if (living) {
+      soundFx.setMuted(!muted);
+      writeLivingMute(!muted, window.localStorage);
+    }
+    setMuted(!muted);
+  }
   // One-tap play: prepare commits the frozen draft, then the live court opens on the next render.
   const [pendingPlay, setPendingPlay] = useState(false);
   const [focusSlot, setFocusSlot] = useState<ArchiveSlot | undefined>();
@@ -258,6 +268,7 @@ export function WaveX2CareerView({
       className="x2"
       data-testid="unified-career"
       data-beta={resultB || undefined}
+      data-living={living || undefined}
       data-ux={uxVariant}
       data-playtest={playtest || undefined}
       data-match-seq={state.matchSeq}
@@ -278,7 +289,7 @@ export function WaveX2CareerView({
             data-testid="wx-audio-toggle"
             aria-pressed={muted}
             aria-label={muted ? t('Unmute sound', 'Включить звук') : t('Mute sound', 'Выключить звук')}
-            onClick={() => setMuted(v => !v)}
+            onClick={toggleMute}
           >
             {muted ? <VolumeX size={16} aria-hidden="true" /> : <Volume2 size={16} aria-hidden="true" />}
           </button>
@@ -398,7 +409,7 @@ export function WaveX2CareerView({
             t={t}
             disabled={disabled}
             muted={muted}
-            onToggleMute={() => setMuted(v => !v)}
+            onToggleMute={toggleMute}
             onCollectBank={() => void onDevelop(collectDelta)}
             onStartStudy={() => void onDevelop(startDeltaStudy)}
             onPauseStudy={() => void onDevelop(pauseDeltaStudy)}

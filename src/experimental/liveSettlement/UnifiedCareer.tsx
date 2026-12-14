@@ -5,6 +5,7 @@ import { HELD_FAMILY_V2 } from '../livePractice/joystick';
 import { LivePractice, type DisposableLiveSet } from '../livePractice/LivePractice';
 import { PHYSICAL_POWER_V1_SCALE, isPhysicalScale, setupBuilds, type ScaleId } from '../livePractice/sportingSetup';
 import { DeltaView, type UnifiedCareerView } from '../w19/DeltaView';
+import { isLivingCareer, LIVING_DB } from '../waveX2/livingSession';
 import { WaveXCareerView } from '../waveX/WaveXCareerView';
 import { AthleteEquipmentPreview } from './AthleteEquipmentPreview';
 import { IdbAuthority } from './authority';
@@ -42,7 +43,8 @@ function rememberReceipt(receiptKey: string, value?: string) {
 export function UnifiedCareer({ playtest = false }: { playtest?: boolean }) {
   const [finishEnabled] = useState(() => playtest && new URLSearchParams(location.search).get('finish') === '1');
   const [beta] = useState(() => finishEnabled && new URLSearchParams(location.search).get('beta') === '1');
-  const db = beta ? 'padel_grand_beta_v1' : finishEnabled ? FINISH_DB : playtest ? PLAYTEST_DB : UNIFIED_CAREER_DB;
+  const [living] = useState(() => isLivingCareer(beta, new URLSearchParams(location.search)));
+  const db = living ? LIVING_DB : beta ? 'padel_grand_beta_v1' : finishEnabled ? FINISH_DB : playtest ? PLAYTEST_DB : UNIFIED_CAREER_DB;
   const receiptKey = db + ':pending-receipt';
   const [career] = useState(() => new CandidateCareer(new IdbAuthority(db)));
   const [snapshot, setSnapshot] = useState<CandidateSnapshot>();
@@ -62,6 +64,13 @@ export function UnifiedCareer({ playtest = false }: { playtest?: boolean }) {
   const ux = playtest ? 'wave-x3' : query.get('ux');
   const waveX = ux === 'wave-x' || ux === 'wave-x2' || ux === 'wave-x3';
   const t = (en: string, translated: string) => ru ? translated : en;
+
+  useEffect(() => {
+    if (!living) return;
+    const previous = document.documentElement.lang;
+    document.documentElement.lang = ru ? 'ru' : 'en';
+    return () => { document.documentElement.lang = previous; };
+  }, [living, ru]);
 
   function publish(next: CandidateSnapshot) {
     const before = latest.current?.save.delta;
@@ -348,6 +357,7 @@ export function UnifiedCareer({ playtest = false }: { playtest?: boolean }) {
         playtest={playtest}
         integrity={finishEnabled}
         beta={beta}
+        living={living}
         liveRecord={playtest ? liveResult?.record : undefined}
         state={state}
         ru={ru}
