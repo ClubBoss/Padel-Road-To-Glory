@@ -485,6 +485,7 @@ export function WaveX2CareerView({
         {tab === 'athlete' && (
           <WaveX2Athlete
             premiumAthlete={premiumAthlete}
+            gearFocusRecovery={rematchPreparation}
             earthTraining={completeRpg && convergence ? <EarthTraining rpg={convergence.rpg} state={state}
               remaining={convergence.earth} disabled={disabled} act={convergence.act} t={t}/> : undefined}
             earthActive={completeRpg && convergence?.earth !== undefined}

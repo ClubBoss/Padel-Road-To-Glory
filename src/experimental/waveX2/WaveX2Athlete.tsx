@@ -70,6 +70,7 @@ export function WaveX2Athlete({
   convergenceGearRanks,
   premiumAthlete,
   progressionPanel,
+  gearFocusRecovery = false,
   earthTraining,
   earthActive,
   onTab,
@@ -107,6 +108,7 @@ export function WaveX2Athlete({
   convergence?: boolean;
   premiumAthlete?: boolean;
   progressionPanel?: ReactNode;
+  gearFocusRecovery?: boolean;
   earthTraining?: ReactNode;
   earthActive?: boolean;
   convergenceGearRanks?: Partial<DeltaState['athlete']['axes']>;
@@ -125,6 +127,14 @@ export function WaveX2Athlete({
   const detailRef = useRef<HTMLElement>(null);
   const [compareId, setCompareId] = useState<ModelId>();
   const comparePanel = useRef<HTMLDivElement>(null);
+  const activeSlotButton = useRef<HTMLButtonElement>(null);
+  const focusKitAfterCompare = useRef(false);
+  useLayoutEffect(() => {
+    if (!gearFocusRecovery || compareId || !focusKitAfterCompare.current) return;
+    focusKitAfterCompare.current = false;
+    activeSlotButton.current?.scrollIntoView({ block: 'center', behavior: 'instant' });
+    activeSlotButton.current?.focus({ preventScroll: true });
+  }, [compareId, gearFocusRecovery]);
   useLayoutEffect(() => {
     if (!premiumAthlete || !compareId) return;
     comparePanel.current?.scrollIntoView({block:'center', behavior:'instant'});
@@ -181,6 +191,7 @@ export function WaveX2Athlete({
         type="button"
         className={`x2-slot ${grade ? `x2-r-${grade}` : ''} ${slot === s ? 'is-selected' : ''} ${art.pilotPixelArt ? 'is-pixel-icon' : ''}`}
         data-testid={`wx-slot-${s}`}
+        ref={gearFocusRecovery && slot === s ? activeSlotButton : undefined}
         style={convergence ? {minHeight:44,minWidth:44} : undefined}
         data-equipped-model={id ?? 'starter'}
         data-pilot-icon={art.pilotPixelArt ? 'yes' : undefined}
@@ -309,7 +320,12 @@ export function WaveX2Athlete({
                           {gearValue(equippedId ? archiveModel(equippedId).bonus[a] : 0)} → <b>{gearValue(m.bonus[a])}</b></dd></div>)}
                       </dl>
                       <button type="button" className="x2-cta" style={{minHeight:44}} data-testid={`wx-equip-${m.id}`}
-                        disabled={disabled || Boolean(state.draft)} onClick={()=>{onEquip(m.id);setCompareId(undefined);}}>
+                        disabled={disabled || Boolean(state.draft)} onClick={event => {
+                          // Do not say Equip succeeded here; the visible kit still derives from committed state.
+                          if (gearFocusRecovery && event.detail === 0) focusKitAfterCompare.current = true;
+                          onEquip(m.id);
+                          setCompareId(undefined);
+                        }}>
                         {t('Equip','Надеть')}</button>
                     </div>}
                   </div>;
