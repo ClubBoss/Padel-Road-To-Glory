@@ -498,9 +498,12 @@ export function WaveX2CareerView({
             onCancelTour={() => void onDevelop(cancelDeltaTour)}
           />
         )}
-        {tab === 'career' && convergence?.cup && <a className="x2-cta" data-testid="convergence-cup" href={convergence.cup}>
-          {t('Enter the Legacies Cup · Live BO3', 'Кубок наследия · Live до двух побед')}
-        </a>}
+        {tab === 'career' && convergence?.cup && <section className="x2-card" aria-label={t('Exhibition', 'Выставочный турнир')}>
+          <a className="x2-cta is-block" data-testid="convergence-cup" href={convergence.cup}>
+            {t('Legacies Cup · Live BO3', 'Кубок наследия · Live до двух побед')}
+          </a>
+          <p className="x2-muted">{t('Exhibition · Separate from career titles and rewards', 'Выставочный турнир · Вне титулов и наград карьеры')}</p>
+        </section>}
         {tab === 'career' && (
           <WaveX2Career
             premiumStory={premium2}
