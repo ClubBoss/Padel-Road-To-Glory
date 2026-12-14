@@ -5,7 +5,7 @@ import {
 } from '../bplus/archive';
 import { DELTA_AXES, type DeltaState } from '../w19/deltaEngine';
 import { GearDeltaLine } from './GearDecision';
-import { KitIcon, kitSource } from './PlaytestKit';
+import { KitIcon, kitSource, catalogKitEnabled, catalogKitSource } from './PlaytestKit';
 import { AXIS_SHORT, SLOT, compareToEquipped, gearValue } from './gearCompare';
 import type { T } from './waveX2Model';
 import { currentSeries } from './livingCareerProgress';
@@ -107,6 +107,7 @@ export function CollectionPanel({ reveal = false, living = false, state, ru, t, 
     const m = archiveModel(picked);
     const st = collectionState(state, picked);
     const art = kitSource({ slot: m.slot, id: picked });
+    const catalogArt = catalogKitSource({ slot: m.slot, id: picked }, catalogKitEnabled());
     const mine = st === 'owned' || st === 'equipped';
     return (
       <div className={`x2-col-inspect x2-r-${m.grade}`} ref={inspection} data-testid="wx-col-inspect" data-model={picked} role="region" aria-label={t('Selected model', 'Выбранная модель')}>
@@ -120,6 +121,7 @@ export function CollectionPanel({ reveal = false, living = false, state, ru, t, 
           {st !== 'equipped' && equipped[m.slot] && <GearDeltaLine c={compareToEquipped(equipped, picked)} ru={ru} t={t} testId="wx-col-delta" compare />}
           <span className="x2-small" style={{ display: 'block' }} data-testid="wx-col-art">
             {art ? t('Art: shared court look for this line, not unique to this model.', 'Картинка: общий вид на корте для линейки, не уникальна для модели.')
+              : catalogArt ? t('Collection art · stats only on court.', 'Рисунок в коллекции · на корте меняются только характеристики.')
               : t('Slot icon · stats only, not drawn on court yet.', 'Значок слота · только характеристики, на корте пока не рисуется.')}
           </span>
           {living && st === 'missing' && onSeeCases && <button type="button" className="x2-btn is-small is-quiet"

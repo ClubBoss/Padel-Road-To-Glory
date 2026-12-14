@@ -11,10 +11,21 @@ export function LegacyGearSummary({ state, ru, ranks }: { state: DeltaState; ru:
   const slots = basicCollectionSlots(state.archive.owned, tier).length;
   const names = [t('Power','Сила'), t('Agility','Ловкость'), t('Control','Контроль')];
   return <section className="x2-card" aria-label={t('Gear contribution','Бонус снаряжения')} data-testid="legacies-gear-summary">
-    <p className="x2-eyebrow">{t('Permanent + equipment', 'База + снаряжение')}</p>
+    <p className="x2-eyebrow">{t('Current build', 'Текущие параметры')}</p>
     <dl style={{ display:'grid', gridTemplateColumns:'repeat(3,minmax(0,1fr))', gap:4 }}>
-      {DELTA_AXES.map((a,i) => <div key={a}><dt className="x2-muted">{names[i]}</dt>
-        <dd><b>{state.athlete.axes[a] + (ranks?.[a] ?? 0)}</b> <span className="x6-bonus">+{gearValue(gear[a])}</span></dd></div>)}
+      {DELTA_AXES.map((a,i) => {
+        const permanent = state.athlete.axes[a] + (ranks?.[a] ?? 0);
+        const bonus = gearValue(gear[a]);
+        return <div key={a}><dt className="x2-muted">{names[i]}</dt>
+          <dd data-testid={`legacies-gear-total-${a}`}>
+            <b>{gearValue(permanent + gear[a])}</b>
+            <small className="x2-small" style={{display:'block'}}>{t(
+              `${gearValue(permanent)} base + ${bonus} gear`,
+              `${gearValue(permanent)} база + ${bonus} снар.`,
+            )}</small>
+          </dd>
+        </div>;
+      })}
     </dl>
     <details className="x2-muted">
       <summary>{t('About these bonuses','Об этих бонусах')}</summary>

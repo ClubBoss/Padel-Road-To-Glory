@@ -28,9 +28,13 @@ export function catalogKitSource({slot, id}: KitProps, enabled: boolean) {
     : undefined;
 }
 
-export function KitIcon(props: KitProps) {
+export function catalogKitEnabled(): boolean {
   const flags = typeof window === 'undefined' ? null : new URLSearchParams(window.location.search);
-  const catalog = catalogKitSource(props, flags?.get('grand') === '1' && flags.get('complete') === '1');
+  return flags?.get('grand') === '1' && flags.get('complete') === '1';
+}
+
+export function KitIcon(props: KitProps) {
+  const catalog = catalogKitSource(props, catalogKitEnabled());
   if (catalog) return <img src={catalog} alt="" data-art="catalog" decoding="async" />;
   const src = kitSource(props);
   if (src) return <img src={src} alt="" data-art="court" />;
