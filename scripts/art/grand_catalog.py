@@ -20,6 +20,10 @@ for tier,(shade,body,light) in enumerate(palettes,1):
      p('#c6c5ac',2,16,31,16,32,17,29,18,2,18)
      for j in range(n+1):
       d.line((x+7+j*3,y+11,x+8+j*3,y+9),fill=light)
+     if tier==2: p(light,3,4,7,3,8,5,5,9,3,9)
+     if tier==3: p(light,16,12,19,11,24,13,29,13,29,14,20,14)
+     if tier==4: p(light,2,10,5,9,8,10,12,13,8,14,2,14)
+     if n>=2: p(light,23,12,28,12,30,14,25,14)
      if front:d.line((x+23,y+15,x+29,y+15),fill=light)
     shoe(4,7,False);shoe(10,20,True)
    else:
@@ -33,4 +37,10 @@ for tier,(shade,body,light) in enumerate(palettes,1):
     for j in range(n+1):
      d.line((10+j,28,11+j,34),fill=light)
      d.line((36-j,28,37-j,34),fill=light)
+    if tier==2:d.polygon([(30,15),(36,15),(37,20),(30,22)],fill=shade)
+    if tier==3:d.line((13,12,15,18,14,21,16,25),fill=light,width=2)
+    if tier==4:
+     d.line((11,34,18,34,20,32),fill=light)
+     d.line((28,32,31,34,37,34),fill=light)
+    if n>=2:d.rectangle((31,24,35,26),fill=light)
    im.resize((96,96),Image.Resampling.NEAREST).save(out/f'{tier}-{slot}-{grade}.webp',lossless=True,method=6)
