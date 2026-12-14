@@ -5,10 +5,10 @@ import { archiveBonus } from '../bplus/archive';
 import './legacyAthlete.css';
 
 const copy = {
-  power: ['Fire · Power', 'Огонь · Сила', '🔥'],
-  agility: ['Air · Agility', 'Воздух · Ловкость', '◇'],
-  control: ['Water · Control', 'Вода · Контроль', '≈'],
-  endurance: ['Earth · Endurance', 'Земля · Выносливость', '◆'],
+  power: ['Fire · Power', 'Огонь · Сила'],
+  agility: ['Air · Agility', 'Воздух · Ловкость'],
+  control: ['Water · Control', 'Вода · Контроль'],
+  endurance: ['Earth · Endurance', 'Земля · Выносливость'],
 } as const;
 
 export function LegacyAthlete({ rpg, delta, remaining, disabled, ru, act, cupWithRpg = false }: {
@@ -28,29 +28,33 @@ export function LegacyAthlete({ rpg, delta, remaining, disabled, ru, act, cupWit
     : t('Locked · finish a set and raise permanent Control','Закрыт · завершите сет и повысьте постоянный Контроль');
   const wait = disabled || Boolean(delta.draft);
   const gear = archiveBonus(delta.archive?.equipped ?? {});
-  return <section className="legacy-athlete" data-testid="convergence-athlete" aria-label={t('Four Legacies athlete','Спортсмен четырёх школ')}>
-    <div className="legacy-athlete-header"><strong>{t('Athlete','Спортсмен')} · {t('Level','Ур.')} {n}</strong><b data-testid="convergence-budget">{free} {t('point(s)','очк.')}</b></div>
+  return <section className="legacy-athlete" data-testid="convergence-athlete" aria-label={t('Four Legacies athlete','Атлет четырёх школ')}>
+    <div className="legacy-athlete-header"><strong>{t('Athlete','Атлет')} · {t('Level','Ур.')} {n}</strong><b data-testid="convergence-budget">{free > 0 && !wait ? t('Allocate: ', 'Вложить: ') : t('Points: ', 'Очки: ')}{free}</b></div>
     <div className="legacy-cadence" data-testid="convergence-cadence">
       {nextXp ? <>
         <progress aria-label={t('XP toward next point','Опыт до следующего очка')} value={rpg.xp} max={nextXp} />
-        <small>{rpg.xp} / {nextXp} XP · {t('Win +12 XP, loss +10 XP', 'Победа +12 XP, поражение +10 XP')}</small>
+        <small>{t('Athlete XP','XP атлета')} {rpg.xp}/{nextXp} · {t('Win +12 XP, loss +10 XP', 'Победа +12 XP, поражение +10 XP')}</small>
       </> : <small>{t('All 8 points earned. Sets still advance career goals; XP no longer grants points.', 'Все 8 очков получены. Сеты двигают карьеру, но опыт больше не даёт очков.')}</small>}
     </div>
     <div className="legacy-axes">
       {axes.map(axis => {
         const core = (axis === 'endurance' ? 0 : delta.athlete.axes[axis]) + permanentRank(rpg, axis);
         const kit = axis === 'endurance' ? 0 : gear[axis];
-        return <button type="button" key={axis} data-testid={'convergence-allocate-' + axis} disabled={wait || free === 0} onClick={() => act({type:'allocate',axis})}
-          aria-label={t('Invest a point: ', 'Вложить очко: ') + copy[axis][ru ? 1 : 0]}>
-          <span aria-hidden="true">{copy[axis][2]}</span> {copy[axis][ru ? 1 : 0]} <strong>{core}{kit ? ' +' + kit : ''}</strong>
+        const [element, name] = copy[axis][ru ? 1 : 0].split(' · ');
+        const rank = core + (kit ? ' +' + kit : '');
+        const ready = !wait && free > 0;
+        return <button type="button" data-axis={axis} key={axis} data-testid={'convergence-allocate-' + axis} disabled={wait || free === 0} onClick={() => act({type:'allocate',axis})}
+          aria-label={(ready ? t('Invest a point: ', 'Вложить очко: ') : '') + copy[axis][ru ? 1 : 0] + ' ' + rank}>
+          <span>{element}</span><strong>{rank}</strong>
+          <b>{name}</b>{ready && <i aria-hidden="true">+</i>}
         </button>;
       })}
     </div>
-    <small>{t('Athlete + kit. Sets earn shared points; drills develop one stat without spending points.', 'Спортсмен + экипировка. Сеты дают общие очки; тренировки развивают один стат без траты очков.')}</small>
+    <small>{t('Base + kit. Athlete XP earns points; Career XP is separate. Drills cost no points.', 'База + экипировка. Очки даёт XP атлета, не XP карьеры. Тренировки очков не тратят.')}</small>
     <details>
       <summary>{t('Endurance and techniques', 'Выносливость и приёмы')}</summary>
       <p>{cupWithRpg ? t('Live career and the exhibition Cup use your ranks and active technique. Cup preparation is frozen at entry. Quick uses classic rules.', 'Матчи Live и выставочный кубок учитывают ранги и активный приём. В кубке подготовка фиксируется при входе. Быстрый режим использует классические правила.') : t('New ranks and Soft Angle affect on-court career sets, including Auto and Finish. Quick and the Cup use classic rules.', 'Новые ранги и Мягкий угол действуют в матчах карьеры на корте, включая Авто и Доиграть. Быстрый режим и Кубок используют классические правила.')}</p>
-      <p>{t('Earth reduces scatter on some demanding returns. Experimental: no speed or reach bonus.', 'Земля уменьшает разброс при некоторых сложных возвратах. Тест: без прибавки к скорости или радиусу.')}</p>
+      <p>{t('Earth reduces scatter on some demanding returns. Speed and reach stay the same.', 'Земля уменьшает разброс при некоторых сложных возвратах. Скорость и радиус не меняются.')}</p>
       <p data-testid="earth-effort">{t('Earth effort','Усилие Земли')}: {nextEarth ? earthEffort + ' / ' + nextEarth : t('Both drill ranks earned','Оба ранга тренировки получены')}
         {remaining !== undefined && ' · ' + Math.ceil(remaining/1000) + t(' s left',' с осталось')}</p>
       <button type="button" data-testid="convergence-earth" disabled={wait || (remaining === undefined && (rpg.effort.endurance >= 90 || Boolean(delta.development?.home || delta.development?.coach || delta.training)))} onClick={() => act({type:remaining === undefined ? 'train-earth' : 'cancel-earth'})}>

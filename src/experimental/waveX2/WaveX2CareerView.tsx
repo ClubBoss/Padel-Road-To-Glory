@@ -335,7 +335,7 @@ export function WaveX2CareerView({
         <div className="x2-wallet" aria-label={t('Balances', 'Баланс')}>
           <span className="x2-coin" data-testid="wx-cash">{formatCashCents(state.athlete.economy.cashCents)}</span>
           <span className="x2-coin x2-coin-pp" data-testid="wx-pp"><b>PP</b>{pp % 1 === 0 ? pp : pp.toFixed(1)}</span>
-          <span className="x2-coin x2-coin-xp"><b>XP</b>{state.xp}</span>
+          <span className="x2-coin x2-coin-xp"><b>{convergence ? t('Career XP', 'XP карьеры') : 'XP'}</b>{state.xp}</span>
         </div>
         <div className="x2-top-actions">
           <button
@@ -352,7 +352,7 @@ export function WaveX2CareerView({
         </div>
       </header>
 
-      {contextualDrill && <HomeDrill
+      {contextualDrill && <HomeDrill rpg={convergence?.rpg} earthSeconds={convergence?.earth === undefined ? undefined : Math.ceil(convergence.earth / 1000)}
         state={state} ru={ru} t={t} open={drillOpen && !onReopen && tab === 'home' && !modal}
         disabled={disabled} receipt={receipt} onClose={() => setDrillOpen(false)}
         onTrain={(axis, long) => void onDevelop(s => startHomeProgram(s, axis, long)).then(ok => {

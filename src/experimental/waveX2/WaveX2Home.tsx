@@ -243,7 +243,7 @@ export function WaveX2Home({
             </span>
           ) : <span>{t('Sets', 'Сеты')} {state.matchSeq} · {t('Wins', 'Победы')} {state.wins}</span>}
           {drillStatusButton && drillLabel
-            ? <button type="button" className="hd-home-status" data-testid="hd-home-status" onClick={onOpenTraining}>{drillLabel}</button>
+            ? <button type="button" className="hd-home-status" data-testid="hd-home-status" onClick={onOpenTraining}>{experience && !active && drillReceipt && t('Done · ', 'Готово · ')}{drillLabel}</button>
             : <span className={active ? 'x7-activity' : 'x7-idle'}>{drillLabel ?? (experience ? null : t('No active drill', 'Нет тренировки'))}</span>}
         </div>}
         {(!eventChoice || quickOnly) && rival && <div className="x2-ticket-vs">

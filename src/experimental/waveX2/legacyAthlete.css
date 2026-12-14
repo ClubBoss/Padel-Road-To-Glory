@@ -11,3 +11,21 @@
 .legacy-cadence,.legacy-technique{display:grid;gap:4px}
 .legacy-technique{margin-top:10px;padding-top:10px;border-top:1px solid #40645e}
 .legacy-technique button{justify-self:start}
+.legacy-axes button{display:grid;grid-template-columns:1fr auto;align-items:center;row-gap:2px;border-inline-start:3px solid var(--element);font-size:.8rem;font-variant-numeric:tabular-nums}
+.legacy-axes [data-axis=power]{--element:#ff9b79}
+.legacy-axes [data-axis=agility]{--element:#91eadb}
+.legacy-axes [data-axis=control]{--element:#8accff}
+.legacy-axes [data-axis=endurance]{--element:#efcb8a}
+.legacy-axes button span{color:var(--element);font-size:.72rem}
+.legacy-axes button strong{font-size:.95rem;text-align:end}
+.legacy-axes button b{overflow-wrap:anywhere}
+.legacy-axes button i{justify-self:end;width:20px;border-radius:6px;background:#dbfa53;color:#152727;font:700 18px/20px system-ui;text-align:center}
+.legacy-axes button:enabled{cursor:pointer;background:#214843}
+.legacy-axes button:enabled:active{background:#326558}
+.legacy-axes button:focus-visible{outline:2px solid #dbfa53}
+.x2[data-convergence] .x2-coin-xp b{letter-spacing:0;color:#c8ddd2}
+@media(max-width:359px){
+  .legacy-axes button{grid-template-columns:1fr auto auto;column-gap:4px;padding-inline:6px}
+  .legacy-axes button b{grid-column:1/-1;grid-row:2}
+  .legacy-axes button i{grid-column:3;grid-row:1}
+}

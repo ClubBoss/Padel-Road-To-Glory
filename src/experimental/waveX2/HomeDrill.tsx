@@ -10,6 +10,7 @@ import type { DeltaState } from '../w19/deltaEngine';
 import { AXIS, trainingClock, type T } from './waveX2Model';
 import { completedDrill, type DrillReceipt } from './drillProgress';
 import { ALEX_X3_BUST_THUMB } from '../waveX3/waveX3Assets';
+import { permanentRank, type RpgState } from '../../lib/legacies/progression';
 import './homeDrill.css';
 
 export function useDrillReceipt(state: DeltaState, enabled: boolean) {
@@ -29,8 +30,8 @@ export function useDrillReceipt(state: DeltaState, enabled: boolean) {
 }
 
 const icon = {power: Zap, agility: Footprints, control: Target};
-export function HomeDrill({state, ru, t, open, disabled, receipt, onClose, onTrain, onCoach, onToggle, onStop, onGear, onOptions}: {
-  state: DeltaState; ru: boolean; t: T; open: boolean; disabled: boolean; receipt?: DrillReceipt;
+export function HomeDrill({rpg, earthSeconds, state, ru, t, open, disabled, receipt, onClose, onTrain, onCoach, onToggle, onStop, onGear, onOptions}: {
+  rpg?: RpgState; earthSeconds?: number; state: DeltaState; ru: boolean; t: T; open: boolean; disabled: boolean; receipt?: DrillReceipt;
   onClose: () => void; onTrain: (a: PrimaryAxisId, long: boolean) => void; onCoach: (a: PrimaryAxisId) => void;
   onToggle: () => void; onStop: () => void; onGear: (a: PrimaryAxisId) => void; onOptions: (a: PrimaryAxisId) => void;
 }) {
@@ -56,8 +57,9 @@ export function HomeDrill({state, ru, t, open, disabled, receipt, onClose, onTra
     control: t('Shot accuracy', 'Точность удара'),
   };
   const gear = dev.equipment.includes(a);
-  const v = state.athlete.axes[a];
-  const capped = v >= 30;
+  const rank = (key: PrimaryAxisId) => state.athlete.axes[key] + (rpg ? permanentRank(rpg, key) : 0);
+  const v = rank(a);
+  const capped = state.athlete.axes[a] >= 30;
   const goal = effortGoal(state,a);
   const progress = dev.effort[a];
   const gain = homeEffort(state,a) * (long ? 5 : 1);
@@ -80,7 +82,7 @@ export function HomeDrill({state, ru, t, open, disabled, receipt, onClose, onTra
       {!program && <div className="hd-axes" role="group" aria-label={t('Permanent attributes','Постоянные навыки')}>{AXES.map(key => {
         const Icon = icon[key];
         return <button type="button" key={key} aria-pressed={a===key} data-testid={`hd-axis-${key}`} onClick={() => setAxis(key)}>
-          <Icon size={18} aria-hidden="true"/><span>{names[key]}</span><strong>{state.athlete.axes[key]}</strong>
+          <Icon size={18} aria-hidden="true"/><span>{names[key]}</span><strong>{rank(key)}</strong>
         </button>;
       })}</div>}
       <div className="hd-progress">
@@ -129,7 +131,8 @@ export function HomeDrill({state, ru, t, open, disabled, receipt, onClose, onTra
           <button type="button" disabled={blocked || gear || state.athlete.economy.cashCents < HOME_EQUIPMENT_COST} data-testid="hd-gear" onClick={() => onGear(a)}>
             {gear ? t('Gear owned','Инвентарь куплен') : t('Home gear','Тренажёр') + ' ' + formatCashCents(HOME_EQUIPMENT_COST) + ' · ' + (long ? '60 → 90' : '12 → 18')}
           </button>
-          <button type="button" onClick={() => onOptions(a)} data-testid="hd-options">{t('XP & details','XP и детали')} ›</button>
+          <button type="button" onClick={() => onOptions(a)} data-testid="hd-options">{rpg ? t('Endurance', 'Выносливость') + ' ' + permanentRank(rpg, 'endurance') + ' · ' +
+            (earthSeconds === undefined ? t('Athlete', 'Атлет') : earthSeconds + t('s', ' с')) : t('XP & details','XP и детали')} ›</button>
         </div>
       </>}
     </section>

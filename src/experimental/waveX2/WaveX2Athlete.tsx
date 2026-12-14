@@ -210,7 +210,7 @@ export function WaveX2Athlete({
               <button key={a} type="button" className="x6-axis" aria-pressed={axis === a}
                 data-testid={`wx-axis-${a}`} onClick={() => setAxis(a)}>
                 <Icon size={16} aria-hidden="true" /> {AXIS[lang][a]}
-                <strong>{beta ? <><small>{t('Base','База')}</small> {gearValue(perm[a])}</> : perm[a].toFixed(1)}</strong>
+                <strong>{beta ? <><small>{t('Base','База')}</small> {gearValue(perm[a] + (convergenceGearRanks?.[a] ?? 0))}</> : perm[a].toFixed(1)}</strong>
               </button>
             );
           }
