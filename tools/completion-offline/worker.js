@@ -67,9 +67,16 @@ async function publishedResponse(id,path,request) {
     return data.byteLength===row.bytes && await sha(data)===row.sha256 ? response : undefined;
   } catch { return undefined; }
 }
-function unavailable(ru){
-  const text=ru?'Офлайн-копия недоступна. Подключитесь к сети и откройте эту же версию снова. Сохранение не удалено.':'Offline copy unavailable. Reconnect and reopen this same build. Your save has not been removed.';
-  return new Response('<!doctype html><meta charset=utf-8><meta name=viewport content="width=device-width,initial-scale=1"><title>Padel · Offline</title><main><h1>Padel</h1><p>'+text+'</p></main>',{status:503,headers:{'content-type':'text/html;charset=utf-8'}});
+function unavailable(url){
+  const ru=url.searchParams.get('lang')==='ru';
+  const title=ru?'Офлайн-копия недоступна':'Offline copy unavailable';
+  const text=ru?'Подключитесь к сети и попробуйте снова. Этот экран не удаляет сохранение.':'Reconnect and try again. This screen does not clear your save.';
+  const retry=ru?'Попробовать снова':'Try again';
+  // Keep the same allowlisted route and release flags on a native, focusable
+  // link. Escape the query when embedding it into static HTML.
+  const href=(url.pathname+url.search).replace(/[&"<>'\u0060]/g,c=>({'&':'&amp;','"':'&quot;','<':'&lt;','>':'&gt;',"'":'&#39;','`':'&#96;'}[c]));
+  const body='<!doctype html><html lang="'+(ru?'ru':'en')+'"><meta charset=utf-8><meta name=viewport content="width=device-width,initial-scale=1"><title>Padel · '+title+'</title><style>html{font-family:system-ui;color:#f9f5ed;background:#1f2927}main{box-sizing:border-box;max-width:36rem;margin:10vh auto;padding:1.25rem}h1{line-height:1.15}p{line-height:1.5}a{display:inline-flex;align-items:center;box-sizing:border-box;min-height:44px;padding:.5rem 1rem;border-radius:.5rem;background:#f8d68c;color:#1f2927;font-weight:700}a:focus-visible{outline:3px solid white;outline-offset:4px}</style><main><h1>'+title+'</h1><p>'+text+'</p><a href="'+href+'">'+retry+'</a></main></html>';
+  return new Response(body,{status:503,headers:{'content-type':'text/html;charset=utf-8','cache-control':'no-store'}});
 }
 self.addEventListener('fetch',event=>{
   const url=new URL(event.request.url);
@@ -79,7 +86,7 @@ self.addEventListener('fetch',event=>{
       const id=url.searchParams.get(flag);
       const stored=await load(id,'/index.html');
       if(stored)return stored;
-      return (await publishedResponse(id,'/index.html',event.request)) ?? unavailable(url.searchParams.get('lang')==='ru');
+      return (await publishedResponse(id,'/index.html',event.request)) ?? unavailable(url);
     })());
     return;
   }
