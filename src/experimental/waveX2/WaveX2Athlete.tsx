@@ -637,6 +637,13 @@ export function WaveX2Athlete({
                         <p className="x2-small x2-num">
                           {t('Chemistry', 'Сыгранность')} {chem} · {truthUi && t('Current: ', 'Сейчас: ')}{AXIS_SHORT[lang].power} {axes.power} · {AXIS_SHORT[lang].agility} {axes.agility} · {AXIS_SHORT[lang].control} {axes.control}
                         </p>
+                        {truthUi && playtest && !selected && state.cleared > 0 && careerPartnerEligible(state, p.id) && !played && (
+                          <p className="x2-small" data-testid={trial ? 'wx-queued-trial' : undefined}>
+                            {trial
+                              ? t('Queued for your next regular set. Title sets keep your usual partner.', 'Запланирован на следующий обычный сет. В титульном сете — ваш постоянный напарник.')
+                              : t('Play a regular trial set before choosing this partner.', 'Сыграйте обычный пробный сет, прежде чем выбрать напарника.')}
+                          </p>
+                        )}
                       </div>
                       {selected ? (
                         <span className="x2-chip is-ally"><UserCheck size={12} aria-hidden="true" />{t('Pair', 'В паре')}</span>
