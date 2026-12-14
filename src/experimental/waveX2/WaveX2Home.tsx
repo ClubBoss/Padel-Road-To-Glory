@@ -35,6 +35,7 @@ export function WaveX2Home({
   t,
   disabled,
   busyPlay,
+  omitUncommittedLineup = false,
   intent,
   explicitChoice = false,
   preparedRematch = false,
@@ -62,6 +63,7 @@ export function WaveX2Home({
   t: T;
   disabled: boolean;
   busyPlay: boolean;
+  omitUncommittedLineup?: boolean;
   intent?: NextMatch | null;
   explicitChoice?: boolean;
   preparedRematch?: boolean;
@@ -96,6 +98,7 @@ export function WaveX2Home({
   const road = sportingGoal(state, ru, t);
   const eventChoice = playtest && !state.draft && !next?.live;
   const draftOpen = Boolean(state.draft);
+  const hideLineup = omitUncommittedLineup && busyPlay && !draftOpen;
   const quickOnly = eventChoice && explicitChoice && Boolean(next);
   const goal = draftOpen ? t('Match in progress', 'Матч начат') : next === null ? t('Choose an available opponent', 'Выберите доступного соперника')
     : quickOnly ? `${next?.arenaEvent ? ARENA_NAMES[ru ? 'ru' : 'en'][next.arenaEvent] : t('Selected match', 'Выбранный матч')} · ${t('Quick result', 'Быстрый результат')}`
@@ -272,7 +275,8 @@ export function WaveX2Home({
             ? <button type="button" className="hd-home-status" data-testid="hd-home-status" onClick={onOpenTraining}>{experience && !active && drillReceipt && t('Done · ', 'Готово · ')}{drillLabel}</button>
             : <span className={active ? 'x7-activity' : 'x7-idle'}>{drillLabel ?? (experience ? null : t('No active drill', 'Нет тренировки'))}</span>}
         </div>}
-        {(!eventChoice || quickOnly) && rival && <div className="x2-ticket-vs">
+        {(!eventChoice || quickOnly) && rival && <div className="x2-ticket-vs"
+          aria-hidden={hideLineup || undefined} style={hideLineup ? { visibility: 'hidden' } : undefined}>
           {isX3 ? (
             <div className="x2-pair is-ally x3-duo-chip is-ally-duo">
               <div className="x3-duo-stack" role="img" aria-label={`${state.athlete.athleteName} & ${partner.name}`}>

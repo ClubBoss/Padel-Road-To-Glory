@@ -530,6 +530,7 @@ export function WaveX2CareerView({
             t={t}
             disabled={disabled}
             busyPlay={pendingPlay}
+            omitUncommittedLineup={preserveDeclinedRematch}
             intent={preparedIntent ?? intent}
             preparedRematch={Boolean(preparedIntent)}
             explicitChoice={Boolean(choice)}
