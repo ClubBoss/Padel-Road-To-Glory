@@ -1,4 +1,5 @@
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
+import { availableSp } from '../../lib/legacies/progression';
 import { CONVERGENCE_SCALE } from '../livePractice/sportingSetup';
 import { MemoryAuthority } from './authority';
 import { CandidateCareer } from './candidateCareer';
@@ -39,11 +40,23 @@ describe('convergence gated authority', () => {
     expect(rpg.xp).toBe(done.outcome.winner==='near'?12:10);
     const corrupt = {...rpg,sets:2};
     expect(decodeCandidate(encodeCandidate({...saved.save,rpg:corrupt}))).toBe(null);
-    expect(await career.write(saved,{type:'allocate',axis:'control'})).toBe('applied');
-    expect(await career.write(saved,{type:'allocate',axis:'power'})).not.toBe('applied');
-    const trained = await career.open();
+    expect(availableSp(rpg)).toBe(1);
+    const allocate = { type: 'allocate', axis: 'control' } as const;
+    const commit = vi.spyOn(au, 'commit').mockRejectedValueOnce(new Error('quota'));
+    expect(await career.write(saved, allocate)).toBe('unavailable');
+    expect(commit).toHaveBeenCalledTimes(1);
+    const reopened = new CandidateCareer(au, true);
+    expect((await reopened.open()).row).toEqual(saved.row);
+    expect(await reopened.write(await reopened.open(), allocate)).toBe('applied');
+    expect(await career.write(saved,{type:'allocate',axis:'power'})).toBe('stale');
+    const trained = await reopened.open();
+    expect(trained.row.rev).toBe(saved.row.rev + 1);
     expect(trained.save.rpg?.ranks.control).toBe(1);
+    expect(availableSp(trained.save.rpg!)).toBe(0);
     expect(trained.save.result).toEqual(saved.save.result);
+    expect((await au.claim(done.slot))?.state).toBe('applied');
+    expect(await reopened.write(trained, allocate)).toBe('rejected');
+    expect((await new CandidateCareer(au, true).open()).row).toEqual(trained.row);
   });
   it('credits a real Earth timer only on completion and disallows overlapping physical sessions',async()=>{
     const career = new CandidateCareer(new MemoryAuthority(),true);

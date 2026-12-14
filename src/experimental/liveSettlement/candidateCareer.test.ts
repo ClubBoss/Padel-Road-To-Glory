@@ -1,6 +1,6 @@
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import { computeChecksum } from '../../adapters/storage/saveStorage';
-import { archivePurchaseAllowed, archiveTier, equipArchiveModel } from '../bplus/archive';
+import { archivePrice, archivePurchaseAllowed, archiveTier, buyArchiveCase, equipArchiveModel, validArchive } from '../bplus/archive';
 import { HOME_MS, startHomeProgram } from '../v10c/development';
 import { readStoryChapter } from '../v10f/story';
 import { createArchiveCareer } from '../v10g/sportFirst';
@@ -162,8 +162,9 @@ describe('disposable career authority', () => {
       .toEqual({ ...canonical, last: null });
   });
 
-  it('fences a stale purchase after training and preserves both accepted mutations', async () => {
-    const career = new CandidateCareer(new MemoryAuthority());
+  it('fences a stale case purchase and retries a failed earned-PP commit atomically', async () => {
+    const authority = new MemoryAuthority();
+    const career = new CandidateCareer(authority);
     let state = createArchiveCareer(NOW, 'sport-stable');
     const eligible = () => archivePurchaseAllowed(state, archiveTier(state.cleared), { kind: 'sport' }, state.archive!.revision);
     for (let i = 0; i < 40 && !eligible(); i++) state = auto(state);
@@ -173,11 +174,29 @@ describe('disposable career authority', () => {
     expect(await career.write(snapshot, { type: 'train', axis: 'power' })).toBe('applied');
     expect(await career.write(snapshot, { type: 'buy' })).toBe('stale');
     const fresh = await career.open();
-    expect(await career.write(fresh, { type: 'buy' })).toBe('applied');
-    const next = (await career.open()).save.delta;
-    expect(next.development).toEqual(fresh.save.delta.development);
-    expect(next.archive?.cases.length).toBe(state.archive!.cases.length + 1);
-    expect(next.archive?.ppHalf).toBeLessThan(state.archive!.ppHalf);
+    const req = { kind: 'sport' } as const;
+    const purchase = { type: 'develop' as const,
+      change: (s: typeof state) => buyArchiveCase(s, archiveTier(s.cleared), req, s.archive!.revision) };
+    const commit = vi.spyOn(authority, 'commit').mockRejectedValueOnce(new Error('quota'));
+    expect(await career.write(fresh, purchase)).toBe('unavailable');
+    expect(commit).toHaveBeenCalledTimes(1);
+    const reopened = new CandidateCareer(authority);
+    expect((await reopened.open()).row).toEqual(fresh.row);
+    expect(await reopened.write(await reopened.open(), purchase)).toBe('applied');
+    const committed = await reopened.open();
+    const prior = fresh.save.delta.archive!, next = committed.save.delta.archive!;
+    const price = archivePrice(archiveTier(fresh.save.delta.cleared), req);
+    const receipt = next.cases.at(-1)!;
+    expect(committed.row.rev).toBe(fresh.row.rev + 1);
+    expect(committed.save.delta.development).toEqual(fresh.save.delta.development);
+    expect(next.cases).toHaveLength(prior.cases.length + 1);
+    expect(next.ppHalf).toBe(prior.ppHalf - 2 * price);
+    expect(receipt).toMatchObject({ kind: 'sport', ppHalf: -2 * price });
+    expect(next.owned).toEqual([...new Set([...prior.owned, ...receipt.draws.filter(d => !d.duplicate).map(d => d.id)])]);
+    expect(next.owned.length).toBeGreaterThan(prior.owned.length);
+    expect(validArchive(committed.save.delta)).toBe(true);
+    expect(await career.write(fresh, purchase)).toBe('stale');
+    expect((await new CandidateCareer(authority).open()).row).toEqual(committed.row);
   });
 
   it('preserves progress on failed writes and fails closed on corrupt storage', async () => {
