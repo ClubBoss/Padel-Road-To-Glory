@@ -96,3 +96,8 @@
   padding-top: 7px;
   margin-top: 7px;
 }
+@media (max-width: 360px) {
+  .living-result:is(.is-victory,.is-milestone) .living-result-actions {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
