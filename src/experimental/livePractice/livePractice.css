@@ -378,3 +378,14 @@
   position: absolute;
   inset: -1px;
 }
+
+/* Keep the existing dismiss action in view when Settings needs its own scroll. */
+@media (max-height: 430px) {
+  .live-practice[data-playtest] .live-practice-menu { scroll-padding-block-start: 52px; }
+  .live-practice[data-playtest] .live-practice-menu-head {
+    position: sticky;
+    inset-block-start: 0;
+    z-index: 1;
+    background: #101922;
+  }
+}
