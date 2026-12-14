@@ -362,3 +362,9 @@
   .live-practice[data-premium2] .live-practice-tools { grid-column: 1 / -1; }
   .live-practice[data-premium2] .playtest-status { top: 102px; }
 }
+
+/* Anchor to the court's real block, not a viewport unit scaled again by zoom. */
+.live-practice[data-premium2] .live-practice-menu {
+  max-block-size: min(86svh, calc(100% - max(8px, env(safe-area-inset-top))));
+  overscroll-behavior: contain;
+}

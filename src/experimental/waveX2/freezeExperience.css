@@ -17,3 +17,9 @@
   min-inline-size: 44px;
   align-items: center;
 }
+
+[data-testid="legacies-gear-summary"] details > summary {
+  min-block-size: 44px;
+  min-inline-size: 44px;
+  align-content: center;
+}
