@@ -76,7 +76,7 @@ export function WaveX2CareerView({
   convergence,
   closure = false,
   experience = false,
-  conciseLossResult, premium2 = false, rematchPreparation = false, detailedKitTotals = false, continuousCareerRoutes = false,
+  conciseLossResult, premium2 = false, rematchPreparation = false, detailedKitTotals = false, continuousCareerRoutes = false, preciseJournalRead = false,
   complete = false,
   keyboardRouteFocus = false,
   rpgGain,
@@ -116,6 +116,7 @@ export function WaveX2CareerView({
   rematchPreparation?: boolean;
   detailedKitTotals?: boolean;
   continuousCareerRoutes?: boolean;
+  preciseJournalRead?: boolean;
   complete?: boolean;
   keyboardRouteFocus?: boolean;
   rpgGain?: number;
@@ -476,7 +477,7 @@ export function WaveX2CareerView({
       )}
 
       {experience && living && homeStory && tab === 'home' && !state.draft && !modal && !onReopen && (
-        <HomeStorySheet premiumStory={premium2} state={state} ru={ru} seen={storySeen} onSeen={rememberStory} onDismiss={() => setHomeStory(false)} />
+        <HomeStorySheet preciseRead={preciseJournalRead} premiumStory={premium2} state={state} ru={ru} seen={storySeen} onSeen={rememberStory} onDismiss={() => setHomeStory(false)} />
       )}
       <main inert={modal || undefined} ref={routeContent}
         aria-label={keyboardRouteFocus ? routeLabel[tab] : undefined}
@@ -645,7 +646,7 @@ export function WaveX2CareerView({
               rival: state.cleared === 0 ? (experience ? next?.rivalName : 'Mia & Leo') : undefined } : undefined}
             truthUi={truthUi}
             living={living}
-            story={living ? <LivingStoryJournal key={journalRequest?.visit ?? 0} initialChapter={journalRequest?.id} state={state} ru={ru} seen={storySeen} onSeen={rememberStory}
+            story={living ? <LivingStoryJournal preciseRead={preciseJournalRead} key={journalRequest?.visit ?? 0} initialChapter={journalRequest?.id} state={state} ru={ru} seen={storySeen} onSeen={rememberStory}
               expanded={storyOpen} onToggle={setStoryOpen} /> : undefined}
             playtest={playtest}
             liveRecord={liveRecord}

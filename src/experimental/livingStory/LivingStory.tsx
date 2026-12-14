@@ -7,6 +7,7 @@ import { StoryOpening } from './StoryOpening';
 import './livingStory.css';
 
 type StoryProps = { state: DeltaState; ru: boolean; seen?: number };
+type JournalProps = StoryProps & { preciseRead?: boolean };
 export function LivingStoryTeaser({ state, ru, seen = 0, context = 'home', result, onOpen }: StoryProps & {
   context?: 'home' | 'result';
   result?: LivingStoryResult;
@@ -25,8 +26,8 @@ export function LivingStoryTeaser({ state, ru, seen = 0, context = 'home', resul
 }
 
 /** Inline and skippable: disclosure does not gate play or change save data.
- * The session-only acknowledgement belongs to the surrounding view. */
-export function LivingStoryJournal({ state, ru, seen = 0, onSeen, expanded, onToggle, initialChapter }: StoryProps & {
+ * The local presentation acknowledgement belongs to the surrounding view. */
+export function LivingStoryJournal({ state, ru, seen = 0, onSeen, expanded, onToggle, initialChapter, preciseRead = false }: JournalProps & {
   onSeen?: (count: number) => void;
   initialChapter?: number;
   expanded: boolean;
@@ -39,12 +40,22 @@ export function LivingStoryJournal({ state, ru, seen = 0, onSeen, expanded, onTo
   const latest = chapters.at(-1)!;
   const [selected, setSelected] = useState<number | undefined>(initialChapter);
   const entry = chapters[selected ?? latest.id] ?? latest;
+  // A deep link into an old clue must not dismiss a later unseen chapter.
+  // Retain the highest displayed chapter in this visit, including archive navigation.
+  const shownThrough = useRef(0);
+  useLayoutEffect(() => {
+    shownThrough.current = expanded && preciseRead ? Math.max(shownThrough.current, entry.id + 1) : 0;
+  }, [expanded, preciseRead, entry.id]);
   const unread = seen < chapters.length;
   const t = (en: string, russian: string) => ru ? russian : en;
   const next = sportingGoal(state, ru, t);
   function close() {
     setSelected(undefined);
-    onSeen?.(chapters.length);
+    if (!preciseRead) onSeen?.(chapters.length);
+    else {
+      const shown = Math.max(shownThrough.current, entry.id + 1);
+      if (shown > seen) onSeen?.(shown);
+    }
     onToggle(false);
     trigger.current?.focus();
   }
@@ -81,7 +92,7 @@ export function LivingStoryJournal({ state, ru, seen = 0, onSeen, expanded, onTo
 }
 
 /** Home keeps its own place. Reuse the earned chapters and session acknowledgement. */
-export function HomeStorySheet({ onDismiss, premiumStory, ...props }: StoryProps & {
+export function HomeStorySheet({ onDismiss, premiumStory, ...props }: JournalProps & {
   onSeen: (count: number) => void;
   onDismiss: () => void;
   premiumStory?: boolean;
