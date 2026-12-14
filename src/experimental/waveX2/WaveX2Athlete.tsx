@@ -58,6 +58,7 @@ export function WaveX2Athlete({
   focusSlot,
   focusAxis,
   beta = false,
+  living = false,
   onTab,
   onEquip,
   onBuyCase,
@@ -87,6 +88,7 @@ export function WaveX2Athlete({
   focusSlot?: ArchiveSlot;
   focusAxis?: PrimaryAxisId;
   beta?: boolean;
+  living?: boolean;
   onTrainAxis: (axis: PrimaryAxisId, extended?: boolean) => void;
   onToggleHomeProgram: () => void;
   onCancelHomeProgram: () => void;
@@ -288,6 +290,7 @@ export function WaveX2Athlete({
             )}
           </section>
 
+          {kit && living && <CollectionPanel living reveal state={state} ru={ru} t={t} disabled={disabled} onEquip={onEquip} />}
           <section className="x2-card" data-testid="wx-cases">
             <div className="x2-split">
               <div>
@@ -348,7 +351,7 @@ export function WaveX2Athlete({
               <p className="x2-small">{t(`${(sportCost - pp).toFixed(pp % 1 ? 1 : 0)} PP more for a sport case. PP comes from wins and every 8 sets.`, `До спорт-кейса не хватает ${(sportCost - pp).toFixed(pp % 1 ? 1 : 0)} PP. PP дают победы и каждые 8 сетов.`)}</p>
             )}
           </section>
-          {kit && <CollectionPanel reveal={beta} state={state} ru={ru} t={t} disabled={disabled} onEquip={onEquip} />}
+          {kit && !living && <CollectionPanel reveal={beta} state={state} ru={ru} t={t} disabled={disabled} onEquip={onEquip} />}
         </>
       )}
 

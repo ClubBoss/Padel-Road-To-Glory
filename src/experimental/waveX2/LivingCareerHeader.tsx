@@ -1,0 +1,115 @@
+import { ArrowRight, Check, Flag, Lock, Trophy } from 'lucide-react';
+import { FRONTIERS } from '../w181/idleBattlerEngine';
+import type { DeltaState } from '../w19/deltaEngine';
+import { livingDestination } from './livingCareerProgress';
+import { venueName, type NextMatch, type T } from './waveX2Model';
+import './livingCareerProgress.css';
+
+export function LivingCareerHeader({
+  state,
+  ru,
+  t,
+  intent,
+  disabled,
+  onGoPlay,
+}: {
+  state: DeltaState;
+  ru: boolean;
+  t: T;
+  intent?: NextMatch | null;
+  disabled: boolean;
+  onGoPlay: () => void;
+}) {
+  const d = livingDestination(state, ru, t, intent);
+  return (
+    <section className="x2-card lc-destination" data-testid="wx-career-now">
+      <div className="lc-title">
+        <span aria-hidden="true" className="lc-crest">
+          {state.cleared === 0 ? (
+            <img src="/assets/wave-x8/career/emblem-municipal-club.webp" alt="" width={44} height={44} />
+          ) : d.club ? (
+            <Flag size={24} />
+          ) : (
+            <Trophy size={24} />
+          )}
+        </span>
+        <div>
+          <p className="x2-eyebrow">
+            {t('Career', 'Карьера')} · {t('Titles', 'Титулы')} {state.cleared}/{FRONTIERS.length}
+          </p>
+          <h2 className="x2-title" data-testid="wx-living-destination">
+            {d.title}
+          </h2>
+        </div>
+      </div>
+      <div data-testid="wx-stage-requirement" className="lc-progress">
+        <div>
+          <span>{d.titleTrack}</span>
+          <b className="x2-num">
+            {d.count}/{d.goal}
+          </b>
+        </div>
+        <div className="lc-track" aria-hidden="true">
+          {Array.from({ length: d.goal }, (_, i) => (
+            <span key={i} data-on={i < d.count} />
+          ))}
+        </div>
+      </div>
+      {d.destination && (
+        <div className="lc-next">
+          <span>{d.draft ? t('Prepared', 'Подготовлено') : t('Next up', 'Далее')}</span>{' '}
+          <strong>{d.destination}</strong>
+        </div>
+      )}
+      <button
+        type="button"
+        className="x2-cta lc-play"
+        disabled={disabled}
+        onClick={onGoPlay}
+        data-testid="wx-career-play"
+      >
+        {d.action} <ArrowRight size={18} aria-hidden="true" />
+      </button>
+    </section>
+  );
+}
+
+export function LivingCareerLadder({ state, ru, t }: { state: DeltaState; ru: boolean; t: T }) {
+  return (
+    <section
+      className="x2-card lc-road"
+      data-testid="wx-trophy-ladder"
+      aria-label={t('Career stages', 'Этапы карьеры')}
+    >
+      <h3 className="x2-h3">{t('Club road', 'Путь по клубам')}</h3>
+      <p className="x2-small x2-num lc-record" data-testid="wx-career-record">
+        {t('Wins–losses', 'Победы–поражения')} {state.wins}–{Math.max(0, state.matchSeq - state.wins)}
+      </p>
+      <ol>
+        {FRONTIERS.map((f, i) => {
+          const won = i < state.cleared,
+            now = i === state.cleared;
+          return (
+            <li
+              key={f.name}
+              data-testid={`wx-stage-${i}`}
+              aria-current={now ? 'step' : undefined}
+              data-won={won || undefined}
+            >
+              <span className="lc-road-icon" aria-hidden="true">
+                {won ? <Trophy size={17} /> : now ? <Flag size={16} /> : <Lock size={14} />}
+              </span>
+              <span>
+                <strong>{venueName(f.name, ru)}</strong>
+                <small>
+                  {won ? t('Title won', 'Титул взят') : now ? t('Current club', 'Текущий клуб') : t('Locked', 'Закрыт')}
+                </small>
+              </span>
+              {won && <Check size={15} aria-hidden="true" />}
+            </li>
+          );
+        })}
+      </ol>
+    </section>
+  );
+}

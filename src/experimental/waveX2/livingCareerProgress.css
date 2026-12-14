@@ -1,0 +1,142 @@
+.lc-destination,
+.lc-road {
+  display: grid;
+  gap: 12px;
+}
+.lc-title {
+  display: grid;
+  grid-template-columns: 44px minmax(0, 1fr);
+  gap: 10px;
+  align-items: center;
+}
+.lc-title p,
+.lc-title h2,
+.lc-road h3 {
+  margin: 0;
+}
+.lc-title h2 {
+  line-height: 1.08;
+  font-size: clamp(19px, 5.8vw, 26px);
+  overflow-wrap: anywhere;
+}
+.lc-crest,
+.lc-road-icon {
+  display: grid;
+  place-items: center;
+  color: var(--x2-gold);
+  border-radius: 10px;
+}
+.lc-crest {
+  width: 44px;
+  height: 44px;
+  background: #dab26b1c;
+}
+.lc-crest img {
+  object-fit: contain;
+}
+.lc-progress {
+  display: grid;
+  gap: 6px;
+  font-size: 13px;
+}
+.lc-progress > div:first-child {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: 6px;
+}
+.lc-progress b {
+  color: var(--x2-gold);
+  white-space: nowrap;
+}
+.lc-track {
+  display: flex;
+  gap: 4px;
+}
+.lc-track span {
+  flex: 1;
+  min-width: 0;
+  height: 6px;
+  background: #717a874b;
+  border-radius: 4px;
+}
+.lc-track span[data-on='true'] {
+  background: var(--x2-gold);
+}
+.lc-next {
+  display: flex;
+  justify-content: space-between;
+  gap: 8px;
+  font-size: 14px;
+  align-items: baseline;
+  flex-wrap: wrap;
+}
+.lc-next span,
+.lc-road small {
+  color: var(--x2-muted);
+}
+.lc-play {
+  width: 100%;
+  min-height: 44px;
+  justify-content: center;
+}
+.lc-road ol {
+  display: grid;
+  gap: 2px;
+  padding: 0;
+  margin: 0;
+  list-style: none;
+}
+.lc-road li {
+  display: grid;
+  grid-template-columns: 30px minmax(0, 1fr) 15px;
+  padding: 5px 6px;
+  gap: 8px;
+  align-items: center;
+}
+.lc-road li[aria-current] {
+  background: #3b716445;
+  border-radius: 10px;
+}
+.lc-road li[data-won] {
+  color: var(--x2-gold);
+}
+.lc-road strong,
+.lc-road small {
+  display: block;
+  overflow-wrap: anywhere;
+}
+.lc-road strong {
+  font-size: 13px;
+}
+.lc-road small {
+  font-size: 11.5px;
+}
+.lc-road-icon {
+  min-height: 30px;
+}
+.lc-col-current {
+  margin: 0;
+}
+.lc-col-current strong {
+  color: var(--x2-gold);
+}
+.lc-col-pools {
+  min-height: 44px;
+  justify-self: start;
+}
+.lc-record {
+  margin: -6px 0 0;
+}
+.lc-col-head {
+  display: grid;
+  gap: 6px;
+}
+.x7-career .lc-title .x2-title {
+  margin: 0;
+  font-size: clamp(21px, 7vw, 30px);
+}
+.x7-career .lc-destination .lc-play {
+  max-width: 100%;
+  padding-inline: 12px;
+}

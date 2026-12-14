@@ -1,3 +1,5 @@
+import type { ReactNode } from 'react';
+import { LivingCareerHeader, LivingCareerLadder } from './LivingCareerHeader';
 import { Award, BookOpen, Check, ChevronDown, Coins, Film, Lock, Pause, Play, Trophy, Volume2, VolumeX, X } from 'lucide-react';
 import { formatCashCents } from '../../core/economy/ledger';
 import { FRONTIERS } from '../w181/idleBattlerEngine';
@@ -21,6 +23,8 @@ export function WaveX2Career({
   isX3 = false,
   playtest = false,
   liveRecord,
+  living = false,
+  story,
   state,
   ru,
   t,
@@ -38,6 +42,8 @@ export function WaveX2Career({
   isX3?: boolean;
   playtest?: boolean;
   liveRecord?: LiveMatchRecord;
+  living?: boolean;
+  story?: ReactNode;
   state: DeltaState;
   ru: boolean;
   t: T;
@@ -64,7 +70,7 @@ export function WaveX2Career({
 
   return (
     <div className={playtest ? 'x2-enter x6 x7-career' : 'x2-enter'} style={{ display: 'flex', flexDirection: 'column', gap: 12 }} data-testid="wx-career-hub">
-      <section className="x2-card" data-testid="wx-career-now">
+      {living ? <LivingCareerHeader state={state} ru={ru} t={t} intent={intent} disabled={disabled} onGoPlay={onGoPlay} /> : <section className="x2-card" data-testid="wx-career-now">
         <span className="x2-eyebrow">{t('Your road', 'Ваш путь')} · {t('titles', 'титулы')} {state.cleared}/{FRONTIERS.length}</span>
         <h2 className="x2-title">{playtest ? road.venue : currentObjective(state, ru)}</h2>
         {playtest && <>
@@ -91,13 +97,15 @@ export function WaveX2Career({
               : t('To match', 'К матчу')}
           </button>
         </div>
-      </section>
+      </section>}
+
+      {living && <LivingCareerLadder state={state} ru={ru} t={t} />}
 
       {playtest && !state.draft && (liveRecord || state.last) && (
         <LastSetReplay key={state.matchSeq} live={liveRecord} canonical={state.last?.match} t={t} />
       )}
 
-      <section className="x2-road" data-testid="wx-trophy-ladder" aria-label={t('Career stages', 'Этапы карьеры')}>
+      {!living && <section className="x2-road" data-testid="wx-trophy-ladder" aria-label={t('Career stages', 'Этапы карьеры')}>
         {FRONTIERS.map((f, i) => {
           const won = i < state.cleared;
           const now = i === state.cleared;
@@ -139,7 +147,7 @@ export function WaveX2Career({
             </div>
           );
         })}
-      </section>
+      </section>}
 
       <section className="x2-card" data-testid="wx-arena-medals">
         <span className="x2-eyebrow">{t('Arena cups', 'Кубки арены')}</span>
@@ -213,7 +221,7 @@ export function WaveX2Career({
         </div>
       </details>
 
-      <details className="x2-details" data-testid="wx-journal-panel" open={unread}>
+      {(living ? story : undefined) ?? <details className="x2-details" data-testid="wx-journal-panel" open={unread}>
         <summary>
           <span><BookOpen size={14} aria-hidden="true" style={{ verticalAlign: -2, marginRight: 6 }} />{t('Journal', 'Дневник')} · {chapters.length}/{DELTA_CHAPTERS.length}{unread ? ` · ${t('new', 'новое')}` : ''}</span>
           <ChevronDown size={16} aria-hidden="true" />
@@ -231,7 +239,7 @@ export function WaveX2Career({
             </button>
           )}
         </div>
-      </details>
+      </details>}
 
       <details className="x2-details" data-testid="wx-settings-panel">
         <summary>
