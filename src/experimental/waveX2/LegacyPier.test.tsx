@@ -30,3 +30,26 @@ it('renders no entry or chapter beyond the current club until genuine title sett
   expect(after).not.toContain('data-testid="school-open-matchday"');
   expect(JSON.stringify(state)).toBe(snapshot);
 });
+
+it('keeps school progression and copy aligned across all four stages without granting earned content on preview', () => {
+  // This is a presentation fixture, not a career traversal or title proof.
+  const seed = createArchiveCareer(1797000000000, 'sport-stable');
+  const stages = [
+    ['Прилив','Тренировать контроль'],
+    ['Поток','Тренировать ловкость'],
+    ['Горн','Тренировать силу'],
+    ['Опора','Развить выносливость'],
+  ] as const;
+  stages.forEach(([school, drill], cleared) => {
+    const state = {...seed, cleared};
+    const html = renderToStaticMarkup(<LegacyPier state={state} ru tideActions={actions}/>);
+    expect(html).toContain(`data-school="${cleared}"`);
+    expect(html).toContain(school);
+    expect(html).toContain(drill);
+    if (cleared) {
+      expect(html).toContain('data-testid="school-match"');
+      expect(html).not.toContain('data-testid="school-chapter"');
+    }
+    expect(html).not.toContain('data-testid="school-open-matchday"');
+  });
+});
