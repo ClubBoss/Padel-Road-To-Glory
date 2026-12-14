@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import {
-  isProductContinuous, isProductNext, PEX_NEXT_CAREER_DB, PEX_NEXT_CUP_DB, isProductWave1, PEX_CONTINUOUS_CAREER_DB, PEX_CONTINUOUS_CUP_DB,
+  isProductContinuous, isProductNext, isProductFollow, PEX_FOLLOW_CAREER_DB, PEX_FOLLOW_CUP_DB, PEX_NEXT_CAREER_DB, PEX_NEXT_CUP_DB, isProductWave1, PEX_CONTINUOUS_CAREER_DB, PEX_CONTINUOUS_CUP_DB,
   PEX_WAVE1_CAREER_DB, PEX_WAVE1_CUP_DB, QUALITY_FLOORS_CAREER_DB, QUALITY_FLOORS_CUP_DB,
 } from './experienceQuickWins';
 
@@ -27,5 +27,15 @@ describe('next continuous stage isolation', () => {
     expect(isProductNext(true, new URLSearchParams('next=1'))).toBe(true);
     expect(new Set([PEX_NEXT_CAREER_DB, PEX_NEXT_CUP_DB, PEX_CONTINUOUS_CAREER_DB,
       PEX_CONTINUOUS_CUP_DB, PEX_WAVE1_CAREER_DB, PEX_WAVE1_CUP_DB]).size).toBe(6);
+  });
+});
+
+describe('follow-up PEX scope', () => {
+  it('never selects follow-up saves for partial or older opt-ins', () => {
+    expect(isProductFollow(false, new URLSearchParams('follow=1'))).toBe(false);
+    expect(isProductFollow(true, new URLSearchParams())).toBe(false);
+    expect(isProductFollow(true, new URLSearchParams('follow=1'))).toBe(true);
+    expect(new Set([PEX_FOLLOW_CAREER_DB, PEX_FOLLOW_CUP_DB, PEX_NEXT_CAREER_DB,
+      PEX_NEXT_CUP_DB, PEX_CONTINUOUS_CAREER_DB, PEX_CONTINUOUS_CUP_DB]).size).toBe(6);
   });
 });
