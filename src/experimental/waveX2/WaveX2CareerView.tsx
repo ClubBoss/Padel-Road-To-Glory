@@ -519,7 +519,7 @@ export function WaveX2CareerView({
         </div>
       )}
       {living && resultB && !blockedReceipt && showReward && rewardInfo && (
-        <LivingResult rpgGain={rpgGain} key={state.matchSeq} state={state} reward={rewardInfo} liveRecord={liveRecord} resultPP={resultPP}
+        <LivingResult keyboardSafe={closure} rpgGain={rpgGain} key={state.matchSeq} state={state} reward={rewardInfo} liveRecord={liveRecord} resultPP={resultPP}
           t={t} ru={ru} busy={resultBusy} equipping={equipping} equipFailed={failedSeq === state.matchSeq}
           onEquip={id => { void inlineEquip(id); }}
           onViewGear={id => { onDismissReward(); setFocusSlot(archiveModel(id).slot); go('athlete', 'equipment'); }}

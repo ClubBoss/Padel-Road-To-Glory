@@ -1,5 +1,5 @@
 import { ArrowRight, Award, Coins, Dumbbell, Home, Map, RotateCcw, Shield, Sparkles, Trophy, Zap } from 'lucide-react';
-import type { ReactNode } from 'react';
+import { useRef, type KeyboardEvent, type ReactNode } from 'react';
 import { formatCashCents } from '../../core/economy/ledger';
 import { archiveModelName } from '../bplus/ArchivePanels';
 import type { ArchiveCase } from '../bplus/archive';
@@ -22,6 +22,7 @@ interface LivingResultProps {
   liveRecord?: LiveMatchRecord;
   resultPP?: number;
   rpgGain?: number;
+  keyboardSafe?: boolean;
   t: T;
   ru: boolean;
   busy: boolean;
@@ -39,9 +40,22 @@ interface LivingResultProps {
 
 /** One committed result, one sporting observation, no action needed to collect. */
 export function LivingResult({
-  state, reward, liveRecord, resultPP, rpgGain, t, ru, busy, equipping, equipFailed,
+  state, reward, liveRecord, resultPP, rpgGain, keyboardSafe, t, ru, busy, equipping, equipFailed,
   onEquip, onViewGear, onRematch, onTrain, onNext, nextLive, onHome, story,
 }: LivingResultProps) {
+  const dialog = useRef<HTMLDivElement>(null);
+  function keepFocus(e: KeyboardEvent<HTMLDivElement>) {
+    if (e.key !== 'Tab') return;
+    const items = [...(dialog.current?.querySelectorAll<HTMLElement>('button:not(:disabled), a[href]') ?? [])]
+      .filter(el => !el.hidden && el.getClientRects().length > 0);
+    if (!items.length) return;
+    const active = document.activeElement;
+    const head = items[0], tail = items.at(-1);
+    if (e.shiftKey && active === head || !e.shiftKey && active === tail || !items.includes(active as HTMLElement)) {
+      e.preventDefault();
+      (e.shiftKey ? tail : head)?.focus();
+    }
+  }
   const tone = reward.won ? (reward.champion || reward.arenaEvent ? 'milestone' : 'victory') : 'defeat';
   const title = tone === 'milestone' ? (reward.arenaEvent ? t('Cup won', 'Кубок взят') : t('Title won', 'Титул взят'))
     : reward.won ? t('Set won', 'Сет выигран') : t('Set lost', 'Сет проигран');
@@ -60,7 +74,7 @@ export function LivingResult({
   const Next = tone === 'milestone' ? Map : reward.won ? ArrowRight : RotateCcw;
 
   return (
-    <div className="x2-sheet-backdrop" role="dialog" aria-modal="true" aria-labelledby="x2-result-title">
+    <div ref={dialog} onKeyDown={keyboardSafe ? keepFocus : undefined} className="x2-sheet-backdrop" role="dialog" aria-modal="true" aria-labelledby="x2-result-title">
       <section className={`x2-sheet is-${tone} x6 beta-result living-result`} data-testid="unified-result" data-source={reward.source} data-outcome={tone}>
         <div className="living-result-main">
           <header className="living-result-top">
