@@ -79,7 +79,7 @@ export function WaveX2CareerView({
   conciseLossResult, premium2 = false, rematchPreparation = false, detailedKitTotals = false, continuousCareerRoutes = false, preciseJournalRead = false, honestJournalGoal = false, truthfulSchoolDraft = false,
   complete = false,
   keyboardRouteFocus = false,
-  preserveRematchPlan = false,
+  preserveRematchPlan = false, preserveDeclinedRematch = false,
   nextTrainingUx = false,
   truthfulTrainingDraft = false,
   safeDraftExit = false,
@@ -127,6 +127,7 @@ export function WaveX2CareerView({
   complete?: boolean;
   keyboardRouteFocus?: boolean;
   preserveRematchPlan?: boolean;
+  preserveDeclinedRematch?: boolean;
   nextTrainingUx?: boolean;
   truthfulTrainingDraft?: boolean;
   safeDraftExit?: boolean;
@@ -750,7 +751,12 @@ export function WaveX2CareerView({
           nextLive={Boolean(next?.live)}
           story={<LivingStoryTeaser state={state} ru={ru} seen={storySeen} context="result" result={rewardInfo}
             onOpen={() => { onDismissReward(); openLivingJournal(); }} />}
-          onHome={() => { onDismissReward(); go('home'); }} />
+          onHome={() => {
+            // Declining preparation must not silently rotate the losing matchup.
+            if (preserveDeclinedRematch) prepareFromResult();
+            onDismissReward();
+            go('home');
+          }} />
       )}
       {!(living && resultB) && !blockedReceipt && showReward && rewardInfo && (
         <div className="x2-sheet-backdrop" role="dialog" aria-modal="true" aria-labelledby="x2-result-title">
