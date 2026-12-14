@@ -103,10 +103,10 @@ export function HomeDrill({rpg, earthSeconds, completeRpg, state, ru, t, open, d
             {program.paused ? <Play size={15}/> : <Pause size={15}/>} {program.paused ? t('Resume','Продолжить') : t('Pause','Пауза')}
           </button>
           <button type="button" onClick={onStop} disabled={disabled || Boolean(state.draft)} data-testid="hd-stop">
-            {t('Stop · lose this drill','Стоп · без прогресса')}
+            {t('Stop this drill','Остановить занятие')}
           </button>
         </div>}
-        <p className="hd-hint">{t('Training pauses in a match.','Таймер ставится на паузу на время матча.')}</p>
+        <p className="hd-hint">{t('Training pauses in a match.','Таймер ставится на паузу на время матча.')}{!dev.coach && <> {t('Stopping keeps earned effort.', 'При остановке накопленные усилия сохраняются.')}</>}</p>
       </> : <>
         {receipt && <p className="hd-receipt" role="status">{t('Done','Готово')} · {receipt.gain
           ? `${names[receipt.axis]} +${receipt.gain}`

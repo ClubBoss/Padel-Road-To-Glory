@@ -57,14 +57,14 @@ export function LegacyAthlete({ rpg, delta, remaining, disabled, ru, act, cupWit
         <div><dt>{t('Power','Сила')}</dt><dd>{t('Pace on harder shots.','Скорость сильных ударов.')}</dd></div>
         <div><dt>{t('Agility','Ловкость')}</dt><dd>{t('Movement and reach.','Движение и радиус.')}</dd></div>
         <div><dt>{t('Control','Контроль')}</dt><dd>{t('Less shot scatter.','Меньше разброс ударов.')}</dd></div>
-        <div><dt>{t('Endurance','Выносливость')}</dt><dd>{t('Less scatter on difficult returns after sustained movement. No speed or reach bonus.','Меньше разброс на сложных возвратах после долгого движения. Без прибавки к скорости или радиусу.')}</dd></div>
+        <div><dt>{t('Endurance','Выносливость')}</dt><dd>{t('May steady some difficult returns after sustained movement. No speed or reach bonus.','Может снизить разброс на некоторых сложных возвратах после долгого движения. Скорость и радиус не меняются.')}</dd></div>
       </dl>
     </details>}
     <details>
       <summary>{directEarthTraining ? t('Soft Angle technique','Приём «Мягкий угол»') : t('Endurance and techniques', 'Выносливость и приёмы')}</summary>
       <p>{cupWithRpg ? t('Live career and the exhibition Cup use your ranks and active technique. Cup preparation is frozen at entry. Quick uses classic rules.', 'Матчи Live и выставочный кубок учитывают ранги и активный приём. В кубке подготовка фиксируется при входе. Быстрый режим использует классические правила.') : t('New ranks and Soft Angle affect on-court career sets, including Auto and Finish. Quick and the Cup use classic rules.', 'Новые ранги и Мягкий угол действуют в матчах карьеры на корте, включая Авто и Доиграть. Быстрый режим и Кубок используют классические правила.')}</p>
       {!directEarthTraining && <>
-      <p>{t('Earth reduces scatter on some demanding returns. Speed and reach stay the same.', 'Земля уменьшает разброс при некоторых сложных возвратах. Скорость и радиус не меняются.')}</p>
+      <p>{t('Earth may steady some demanding returns. Speed and reach stay the same.', 'Земля может уменьшить разброс при некоторых сложных возвратах. Скорость и радиус не меняются.')}</p>
       <p data-testid="earth-effort">{t('Earth effort','Усилие Земли')}: {nextEarth ? earthEffort + ' / ' + nextEarth : t('Both drill ranks earned','Оба ранга тренировки получены')}
         {remaining !== undefined && ' · ' + Math.ceil(remaining/1000) + t(' s left',' с осталось')}</p>
       <button type="button" data-testid="convergence-earth" disabled={wait || (remaining === undefined && (rpg.effort.endurance >= 90 || Boolean(delta.development?.home || delta.development?.coach || delta.training)))} onClick={() => act({type:remaining === undefined ? 'train-earth' : 'cancel-earth'})}>

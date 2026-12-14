@@ -24,6 +24,7 @@ export function EarthTraining({rpg, state, remaining, disabled, act, t}: {
     {remaining !== undefined
       ? <strong role="status">{state.draft ? t('Paused during match','Пауза на время матча') : t('Training','Тренировка')} · {Math.ceil(remaining/1000)}{t('s',' с')}</strong>
       : <small>{otherActive ? t('Finish the active session first.','Сначала завершите текущее занятие.') : t('Can steady difficult returns after sustained movement.','Может снизить разброс сложных возвратов после долгого движения.')}</small>}
+    {remaining !== undefined && <small data-testid="earth-unfinished-note">{t('Cancelling this session keeps earned effort, but grants no new effort.', 'Отмена сохранит уже накопленные усилия, но не добавит новых.')}</small>}
     {((goal !== undefined) || remaining !== undefined) && <button type="button" className="x2-cta" data-testid="convergence-earth"
       disabled={disabled || Boolean(state.draft) || (remaining === undefined && otherActive)}
       onClick={() => act({type: remaining === undefined ? 'train-earth' : 'cancel-earth'})}>
