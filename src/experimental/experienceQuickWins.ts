@@ -75,8 +75,8 @@ export function isProductJourneys(follow: boolean, query: URLSearchParams): bool
   return follow && query.get('journeys') === '1';
 }
 
-export const PEX_OUTCOMES_CAREER_DB = 'padel_pex_outcomes_career_v1';
-export const PEX_OUTCOMES_CUP_DB = 'padel_pex_outcomes_cup_v1';
+export const PEX_OUTCOMES_CAREER_DB = 'padel_pex_local_v01_career_v1';
+export const PEX_OUTCOMES_CUP_DB = 'padel_pex_local_v01_cup_v1';
 
 export function isProductOutcomes(journeys: boolean, query: URLSearchParams): boolean {
   return journeys && query.get('outcomes') === '1';
