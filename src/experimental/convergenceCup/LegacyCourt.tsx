@@ -27,11 +27,18 @@ export function LegacyCourt({ sourceDb, closure = false, experience = false, qui
       setCup(authority); show(await authority.open());
     }).catch((err: unknown) => fail(closure && err instanceof Error && err.message === 'qualification' ? 'qualification' : true));
   }, [sourceDb, closure, experience, quickWins, premium2, complete]);
+  const back = <a className="inline-flex min-h-11 w-fit items-center rounded-md px-2 text-teal-200 underline underline-offset-4 focus-visible:outline focus-visible:outline-offset-2" href={returnUrl}>{t('Back to career','Назад в карьеру')}</a>;
   if (error === 'qualification') return <main lang={ru ? 'ru' : 'en'} className="min-h-dvh p-5 text-white bg-slate-950">
     <h1>{t('Win your fourth club title to enter', 'Выиграйте четвёртый клубный титул, чтобы войти')}</h1>
-    <a className="inline-flex items-center min-h-[44px]" href={returnUrl}>{t('Back to career','Назад в карьеру')}</a>
+    {back}
   </main>;
-  if (error) return <main><a href={returnUrl}>{t('Back to career','Назад в карьеру')}</a><button role="alert" className="p-6" onClick={() => location.reload()}>{t('Save changed or unavailable · Reload', 'Сохранение изменено или недоступно · Обновить')}</button></main>;
+  if (error) return <main lang={ru ? 'ru' : 'en'} className="min-h-dvh p-5 text-white bg-slate-950">
+    <section className="mx-auto max-w-md grid gap-4">
+      {back}
+      <p role="alert">{t('The Cup save changed or is unavailable.', 'Сохранение кубка изменилось или недоступно.')}</p>
+      <button type="button" className="min-h-11 rounded-xl p-3 font-bold bg-amber-300 text-slate-950" onClick={() => location.reload()}>{t('Reload Cup', 'Перезагрузить кубок')}</button>
+    </section>
+  </main>;
   if (court) return <LivePractice disposable={{...court, premium2}}/>;
   if (!view || !cup) return <p>…</p>;
   const { opened, entry: { cp, season, round, titles, last, openingPlan } } = view;
@@ -77,14 +84,14 @@ export function LegacyCourt({ sourceDb, closure = false, experience = false, qui
   };
   return <main lang={ru ? 'ru' : 'en'} className="min-h-dvh p-5 text-white bg-slate-950">
     <section className="mx-auto max-w-md grid gap-5">
-      <a href={returnUrl}>{t('Back to career','Назад в карьеру')}</a>
+      {back}
       <header className="flex justify-between text-amber-200"><b>LEGACIES · {season}</b><span>{t('Titles','Титулы')} {titles}</span></header>
       <div className="flex gap-2" aria-hidden>{[0,1].map(i => <div key={i} className={'h-1 flex-1 ' + (!i || round === 'overhead' ? 'bg-teal-300' : 'bg-slate-600')}/>)}</div>
       <div><p className="text-teal-200">{round === 'glass' ? t('Glass · Semifinal','Стекло · Полуфинал') : t('Overhead · Final','Смэш · Финал')}</p>
       <h1 className="text-2xl font-bold">{cp.fixture.rivalName}</h1></div>
       <div className="rounded-2xl bg-slate-800 p-4 text-center">
         <p>{t('Your pair · First to two sets','Ваша пара · До двух побед')}</p>
-        <strong data-testid="score" className="text-5xl">{near} : {cp.completed.length-near}</strong>
+        <strong role="status" data-testid="score" className="text-5xl">{near} : {cp.completed.length-near}</strong>
         <p>{cp.completed.map(r => r.outcome.winner === 'near' ? t('Win','Победа') : t('Loss','Поражение')).join('  ·  ')}</p>
       </div>
       {mayChoose ? <fieldset className="grid grid-cols-3 gap-2">
