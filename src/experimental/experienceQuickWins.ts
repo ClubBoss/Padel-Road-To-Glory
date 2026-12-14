@@ -53,3 +53,10 @@ export const PEX_CONTINUOUS_CUP_DB = 'padel_pex_continuous_cup_v1';
 export function isProductContinuous(wave1: boolean, query: URLSearchParams): boolean {
   return wave1 && query.get('continuous') === '1';
 }
+
+export const PEX_NEXT_CAREER_DB = 'padel_pex_next_career_v1';
+export const PEX_NEXT_CUP_DB = 'padel_pex_next_cup_v1';
+
+export function isProductNext(continuous: boolean, query: URLSearchParams): boolean {
+  return continuous && query.get('next') === '1';
+}

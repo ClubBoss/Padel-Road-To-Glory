@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import {
-  isProductContinuous, isProductWave1, PEX_CONTINUOUS_CAREER_DB, PEX_CONTINUOUS_CUP_DB,
+  isProductContinuous, isProductNext, PEX_NEXT_CAREER_DB, PEX_NEXT_CUP_DB, isProductWave1, PEX_CONTINUOUS_CAREER_DB, PEX_CONTINUOUS_CUP_DB,
   PEX_WAVE1_CAREER_DB, PEX_WAVE1_CUP_DB, QUALITY_FLOORS_CAREER_DB, QUALITY_FLOORS_CUP_DB,
 } from './experienceQuickWins';
 
@@ -17,5 +17,15 @@ describe('continuous PEX isolation', () => {
   it('keeps every career and competition ledger distinct', () => {
     expect(new Set([PEX_CONTINUOUS_CAREER_DB, PEX_CONTINUOUS_CUP_DB, PEX_WAVE1_CAREER_DB,
       PEX_WAVE1_CUP_DB, QUALITY_FLOORS_CAREER_DB, QUALITY_FLOORS_CUP_DB]).size).toBe(6);
+  });
+});
+
+describe('next continuous stage isolation', () => {
+  it('requires the full parent gate and explicit next opt-in', () => {
+    expect(isProductNext(false, new URLSearchParams('next=1'))).toBe(false);
+    expect(isProductNext(true, new URLSearchParams('next=0'))).toBe(false);
+    expect(isProductNext(true, new URLSearchParams('next=1'))).toBe(true);
+    expect(new Set([PEX_NEXT_CAREER_DB, PEX_NEXT_CUP_DB, PEX_CONTINUOUS_CAREER_DB,
+      PEX_CONTINUOUS_CUP_DB, PEX_WAVE1_CAREER_DB, PEX_WAVE1_CUP_DB]).size).toBe(6);
   });
 });
