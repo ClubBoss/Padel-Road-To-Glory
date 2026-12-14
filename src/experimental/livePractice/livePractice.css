@@ -303,3 +303,23 @@
     padding-left: 4px; border-left: 1px solid var(--practice-line);
   }
 }
+
+/* Align the legend with the actual touch split. No additional hit targets. */
+.playtest-guidance.court-zone-guide {
+  inset-inline: 0;
+  display: grid;
+  line-height: 1.35;
+  user-select: none;
+}
+.court-zone-guide strong {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+  color: #fff;
+}
+.court-zone-guide span + span {
+  border-inline-start: 1px solid #ffffff52;
+}
+.court-zone-guide svg { color: #89ebec; }
+.court-zone-guide span + span strong:first-child svg { color: #ffc377; }

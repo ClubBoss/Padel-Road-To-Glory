@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
-import { ArrowLeft, Pause, Play, RotateCcw, Settings, X } from 'lucide-react';
+import { ArrowDown, ArrowLeft, ArrowUp, Move, Pause, Play, RotateCcw, Settings, X } from 'lucide-react';
 import { PadelMatchRenderer } from '../integratedMatch/PadelMatchRenderer';
 import type { StageRect } from '../integratedMatch/courtProjection';
 import { computeCourtStageRect } from '../integratedMatch/courtProjection';
@@ -708,6 +708,7 @@ export function LivePractice({ disposable }: { disposable?: DisposableLiveSet } 
   const modeLabel = hud.phase === 'paused' ? t.paused : authority === 'manual' ? translated('Manual move', 'Движение вручную')
     : live && hud.aimLabel ? hud.aimLabel : authority === 'shot' ? translated('Manual shot', 'Удар вручную') : t.auto;
   const guidance = translated('Drag on the left to move. Release for Auto.', 'Ведите слева для движения. Отпустите для автоигры.');
+  const zoneGuide = experience && disposable?.aimVersion === HELD_FAMILY_V2;
   const swing = disposable?.aimVersion
     ? translated('Right: tap to swing, ↑ drive, ↓ lob. Ease to center for short.', 'Справа: тап — удар, ↑ драйв, ↓ свеча. К центру — короче.')
     : translated('Tap on the right to swing or hold to aim.', 'Справа коснитесь для удара или удерживайте для прицела.');
@@ -760,7 +761,14 @@ export function LivePractice({ disposable }: { disposable?: DisposableLiveSet } 
             )}
           </div>
         )}
-        {playtest && live && hud.firstPoint && authority === 'auto' && !pacing.locked && (
+        {playtest && live && (hud.firstPoint || (zoneGuide && hud.phase === 'ready')) && authority === 'auto' && !pacing.locked && (
+          zoneGuide ? <div className="playtest-guidance court-zone-guide" role="img" aria-label={guidance + ' ' + swing}
+            style={{ gridTemplateColumns: `${AIM_ZONE_START * 100}% 1fr` }}>
+            <span><strong><Move size={14} aria-hidden="true" />{translated('Drag to move', 'Веди для движения')}</strong>
+              {translated('Release for Auto', 'Отпусти для Авто')}</span>
+            <span><strong><ArrowUp size={15} aria-hidden="true" />{translated('Drive', 'Драйв')}</strong>
+              <strong><ArrowDown size={15} aria-hidden="true" />{translated('Lob', 'Свеча')}</strong></span>
+          </div> :
           <div className="playtest-guidance">{experience
             ? translated('Left: move · Right: aim · Release for Auto', 'Слева движение · Справа прицел · Отпустите для Авто')
             : <>{guidance}<br />{swing}</>}</div>
