@@ -1,33 +1,51 @@
-import { useLayoutEffect, useRef, useState } from 'react';
+import { useId, useLayoutEffect, useRef, useState } from 'react';
 import { ChevronRight } from 'lucide-react';
 
 /** An optional adaptation of the first Journal chapter. No story state is written. */
 export function StoryOpening({ ru, onClose }: { ru: boolean; onClose: () => void }) {
   const [beat, setBeat] = useState(0);
+  const token = useId();
   const heading = useRef<HTMLDivElement>(null);
   useLayoutEffect(() => { heading.current?.focus(); }, [beat]);
   const t = (en: string, russian: string) => ru ? russian : en;
   return (
     <section className="story-opening" aria-label={t('Opening', 'Вступление')}>
       <div className="story-opening-frame">
-        <svg viewBox="0 0 280 124" aria-hidden="true">
-          <path fill="#584033" d="M0 0H280V124H0Z"/>
-          <path fill="#9d7651" d="M8 8H272V116H8Z"/>
-          <g transform="translate(32 13) rotate(-5 48 48)">
-            <path fill="#f4dfad" d="M0 0H96V96H0Z"/>
-            <path fill="#42696b" d="M7 7H89V75H7Z"/>
-            <path fill="#778a76" d="M7 57H89V75H7Z"/>
-            <path stroke="#bed1ae" fill="none" d="M21 51H71L84 74H10ZM14 66H79M46 51V75"/>
-            <circle cx="36" cy="31" r="8" fill="#be906b"/>
-            <circle cx="61" cy="31" r="8" fill="#b2886b"/>
-            <path fill="#203b47" d="M24 58V51Q36 33 48 51V58ZM50 58V51Q61 33 73 51V58Z"/>
-            <circle cx="47" cy="4" r="3" fill="#a04d37"/>
+        <svg viewBox="0 0 320 162" aria-hidden="true">
+          <defs>
+            <linearGradient id={token + '-board'} x2="1" y2="1">
+              <stop stopColor="#b6854d"/><stop offset=".62" stopColor="#735039"/><stop offset="1" stopColor="#3f2b2d"/>
+            </linearGradient>
+            <linearGradient id={token + '-photo'} x2=".7" y2="1">
+              <stop stopColor="#edf1b7"/><stop offset="1" stopColor="#557671"/>
+            </linearGradient>
+          </defs>
+          <path fill="#372831" d="M0 0H320V162H0Z"/>
+          <path fill={'url(#' + token + '-board)'} d="M8 8H312V154H8Z"/>
+          <path stroke="#dbab75" strokeOpacity=".21" d="M10 26h298M12 43h293M12 71h293M12 94h293M12 127h293M12 144h293"/>
+          <path fill="#e5bc82" fillOpacity=".18" d="M8 8H248L143 154H8Z"/>
+          <g transform={beat === 0 ? 'translate(36 21) rotate(-7 64 60)' : 'translate(23 28) rotate(-9 64 60)'}>
+            <path fill="#392822" opacity=".62" d="M4 6H126V120H4Z"/>
+            <path fill="#ead4a8" d="M0 0H122V114H0Z"/>
+            <path fill={'url(#' + token + '-photo)'} d="M7 8H115V95H7Z"/>
+            <path fill="#4b7773" d="M7 58H115V95H7Z"/>
+            <path stroke="#cde0b9" fill="none" d="M20 51H101L112 91H9ZM13 76H107M60 51V93M7 60H115"/>
+            <path stroke="#4e6964" fill="none" d="M16 60V40L107 33V60M27 42V61M97 35V61M17 47L106 43"/>
+            <path fill="#dbbb89" d="M39 34a7 7 0 1 1 14 0 7 7 0 1 1-14 0M66 32a7 7 0 1 1 14 0 7 7 0 1 1-14 0"/>
+            <path fill="#244552" d="M34 69l3-16 8-10 8 2 7 12 1 12z"/>
+            <path fill="#835844" d="M60 68l4-17 9-10 9 3 9 15 1 9z"/>
+            <path stroke="#283e46" strokeWidth="2" d="M37 55L27 63M87 57l10 5"/>
+            <ellipse fill="none" stroke="#d6cb9d" strokeWidth="2" cx="99" cy="57" rx="4" ry="6"/>
+            <circle cx="58" cy="4" r="4" fill="#9c473e"/><circle cx="57" cy="3" r="1" fill="#ffd2ad"/>
           </g>
-          <g transform="translate(145 26) rotate(3 50 36)">
-            <path fill="#ebcb96" d="M0 0H97V72H0Z"/>
-            <path stroke="#775d43" fill="none" d="M10 13H86M10 21H66M10 34H86V57H10ZM66 34V57"/>
-            {beat === 1 && <path stroke="#fbe296" strokeWidth="3" fill="none" d="M65 33H87V58H65Z"/>}
-            <circle cx="49" cy="3" r="3" fill="#9f5342"/>
+          <g transform={beat === 0 ? 'translate(183 42) rotate(6 50 38)' : 'translate(155 29) scale(1.28) rotate(3 50 38)'}>
+            <path fill="#35252a" opacity=".6" d="M3 5H107V83H3Z"/>
+            <path fill="#e7c390" d="M0 0H105V80H0Z"/>
+            <path fill="#b38c66" d="M0 77l105-2v5H0Z"/>
+            <path stroke="#8b694b" strokeWidth="2" fill="none" d="M11 17H86M11 24H68"/>
+            <path stroke="#8b694b" fill="none" d="M11 35H89V62H11ZM66 35V62"/>
+            {beat === 1 && <><path fill="#ffdf80" opacity=".4" d="M67 36h21v25H67z"/><path stroke="#fff1b4" strokeWidth="2" fill="none" d="M66 35H89V62H66Z"/></>}
+            <circle cx="49" cy="4" r="4" fill="#9f5342"/><circle cx="48" cy="3" r="1" fill="#ffd2ad"/>
           </g>
         </svg>
       </div>
