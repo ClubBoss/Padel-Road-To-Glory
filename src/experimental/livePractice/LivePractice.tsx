@@ -257,9 +257,12 @@ export function LivePractice({ disposable }: { disposable?: DisposableLiveSet } 
   const [menuOpen, setMenuOpen] = useState(false);
   const menuTrigger = useRef<HTMLButtonElement>(null);
   const menuClose = useRef<HTMLButtonElement>(null);
-  const dismissMenu = () => {
+  const pauseResume = useRef<HTMLButtonElement>(null);
+  const dismissMenu = (resume = false) => {
     setMenuOpen(false);
-    menuTrigger.current?.focus({ preventScroll: true });
+    requestAnimationFrame(() => {
+      (resume ? menuTrigger.current : pauseResume.current ?? menuTrigger.current)?.focus({ preventScroll: true });
+    });
   };
   useEffect(() => {
     if (menuOpen) menuClose.current?.focus({ preventScroll: true });
@@ -825,7 +828,7 @@ export function LivePractice({ disposable }: { disposable?: DisposableLiveSet } 
       {disposable?.onFinish && hud.phase === 'paused' && !menuOpen && (
         <section className="live-finish" aria-label={t.paused}>
           {!finishing ? <>
-            <button type="button" className="live-finish-resume" onClick={() => controls.current?.togglePause()}>
+            <button type="button" className="live-finish-resume" ref={pauseResume} onClick={() => controls.current?.togglePause()}>
               <Play size={16} aria-hidden="true"/>{t.resume}
             </button>
             <button type="button" data-testid="finish-auto" aria-describedby="finish-note" onClick={() => controls.current?.finish()}>
@@ -849,7 +852,7 @@ export function LivePractice({ disposable }: { disposable?: DisposableLiveSet } 
       }}>
         <div className="live-practice-menu-head">
           <h1>{courtTitle}</h1>
-          <button type="button" ref={menuClose} aria-label={t.close} onClick={dismissMenu}><X size={18} aria-hidden="true" /></button>
+          <button type="button" ref={menuClose} aria-label={t.close} onClick={() => dismissMenu()}><X size={18} aria-hidden="true" /></button>
         </div>
         {experience && !compareAudio && <fieldset className="live-practice-sound"><legend>{translated('Court sound', 'Звук корта')}</legend>
           <button type="button" role="switch" aria-label={translated('Court sound', 'Звук корта')} aria-checked={feedback} onClick={() => {
@@ -941,7 +944,7 @@ export function LivePractice({ disposable }: { disposable?: DisposableLiveSet } 
             <button type="button" lang="en" aria-label="English" aria-pressed={locale === 'en'} onClick={() => setLocale('en')}>EN</button>
             <button type="button" lang="ru" aria-label="Русский" aria-pressed={locale === 'ru'} onClick={() => setLocale('ru')}>RU</button>
           </div>
-          <button type="button" onClick={() => { dismissMenu(); if (hud.phase === 'paused') controls.current?.togglePause(); }}><Play size={15} aria-hidden="true" />{t.resume}</button>
+          <button type="button" onClick={() => { dismissMenu(true); if (hud.phase === 'paused') controls.current?.togglePause(); }}><Play size={15} aria-hidden="true" />{t.resume}</button>
         </div>
       </aside>}
       {isProof && <output hidden ref={proof} data-testid="live-practice-proof" />}

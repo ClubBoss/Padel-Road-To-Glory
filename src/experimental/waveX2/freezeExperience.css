@@ -9,3 +9,11 @@
 .freeze-hero .x2-hero-grid .x2-slot { min-height:64px; padding:4px 1px; }
 .freeze-hero .x2-hero-grid .x2-slot img, .freeze-hero .x2-hero-grid .x2-slot > svg:not(.x6-worn) { width:26px; height:26px; }
 .freeze-hero .x2-slot-flag { display:none; }
+
+/* Secondary disclosures still need full-size touch targets. */
+.x2-collection > summary[data-testid="wx-collection-summary"],
+.x2-axis-more > summary {
+  min-block-size: 44px;
+  min-inline-size: 44px;
+  align-items: center;
+}
