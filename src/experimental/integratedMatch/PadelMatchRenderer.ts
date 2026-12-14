@@ -25,6 +25,8 @@ import {
 import { observedCourtGlyph } from './observedCourtGlyph';
 import { DEFAULT_REACH_BOUNDS, solveStrokeReach, strokeReachWeights } from './strokeReach';
 
+type Plate = { left: number; right: number; top: number; bottom: number };
+
 export type MatchRenderFrame = Omit<IntegratedMatchFrame, 'source' | 'diagnostics'> & {
   /** Private playtest: improve far-side ball contrast without moving its center. */
   readonly clearBall?: boolean;
@@ -266,10 +268,14 @@ export class PadelMatchRenderer {
     if (observed && observed.kind !== 'bounce') this.renderObservedCourtMark(ctx, observed, stage, framing, options.reducedMotion, Boolean(frame.continuousPresentation));
 
     // LAYER 8: Crisp Turf Nameplates + Optional Dev-Only Contact Overlay
-    for (const actor of frame.actors) {
+    // Give the owner tag first claim to its foot anchor. A close partner
+    // must not paint over it as the pair converges at the net.
+    const plates = frame.continuousPresentation ? [] as Plate[] : undefined;
+    const labelOrder = plates ? [...frame.actors].sort((a, b) => Number(Boolean(b.isHero)) - Number(Boolean(a.isHero))) : frame.actors;
+    for (const actor of labelOrder) {
       const drawn = layouts.find((l) => l.actor.id === actor.id);
       const foot = drawn?.foot ?? this.projectActorFoot(actor, stage, framing);
-      this.renderTurfNameplate(ctx, actor, foot, stage, options.locale ?? 'en', frame.visualMode === 'premium-v1');
+      this.renderTurfNameplate(ctx, actor, foot, stage, options.locale ?? 'en', frame.visualMode === 'premium-v1', plates);
     }
 
     // Measure actual rendered racket sweet-spot to ball separation WITHOUT modifying ball coordinates!
@@ -1677,6 +1683,7 @@ export class PadelMatchRenderer {
     stage: StageRect,
     locale: 'en' | 'ru',
     premium = false,
+    plates?: Plate[],
   ): void {
     const isHero = actor.isHero;
     const fontSize = Math.max(8.5, Math.round((isHero ? 10.5 : 9.2) * (0.74 + 0.28 * foot.scale)));
@@ -1690,7 +1697,21 @@ export class PadelMatchRenderer {
     const boxW = textW + padX * 2;
     const boxH = fontSize + 5;
     const bx = Math.max(stage.x + 4, Math.min(stage.x + stage.width - boxW - 4, foot.x - boxW * 0.5));
-    const by = Math.min(stage.y + stage.height - boxH - 4, foot.y + 4.5 * foot.scale);
+    let by = Math.min(stage.y + stage.height - boxH - 4, foot.y + 4.5 * foot.scale);
+    if (plates) {
+      const clear = (x: number, y: number) =>
+        x >= stage.x + 4 && x + boxW <= stage.x + stage.width - 4 &&
+        y >= stage.y + 4 && y + boxH <= stage.y + stage.height - 4 &&
+        plates.every(p => x >= p.right + 2 || x + boxW <= p.left - 2 ||
+          y >= p.bottom + 2 || y + boxH <= p.top - 2);
+      if (plates.length && !clear(bx, by)) {
+        // Keep the same horizontal anchor as the pair crosses: switching
+        // between left/right candidates makes the tag jump across players.
+        const below = by + boxH + 4;
+        if (clear(bx, below)) by = below;
+      }
+      plates.push({ left: bx, right: bx + boxW, top: by, bottom: by + boxH });
+    }
 
     ctx.fillStyle = isHero
       ? (premium ? 'rgba(12, 26, 36, 0.94)' : 'rgba(13, 30, 38, 0.92)')
