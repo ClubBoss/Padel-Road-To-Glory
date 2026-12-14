@@ -81,7 +81,7 @@ export function HomeDrill({rpg, earthSeconds, completeRpg, nextTrainingUx = fals
         </div>
         <button autoFocus type="button" className="hd-close" onClick={onClose} aria-label={t('Close training','Закрыть тренировки')}><X size={19}/></button>
       </header>
-      {!program && <div className="hd-axes" role="group" aria-label={t('Permanent attributes','Постоянные навыки')}>{AXES.map(key => {
+      {!program && <div className="hd-axes" role="group" aria-label={t('Permanent attributes','Постоянные характеристики')}>{AXES.map(key => {
         const Icon = icon[key];
         return <button type="button" key={key} aria-pressed={a===key} data-testid={`hd-axis-${key}`} onClick={() => setAxis(key)}>
           <Icon size={18} aria-hidden="true"/><span>{names[key]}</span><strong>{rank(key)}</strong>
@@ -91,7 +91,7 @@ export function HomeDrill({rpg, earthSeconds, completeRpg, nextTrainingUx = fals
         <div className="hd-line"><strong>{t('Base','База')} · {names[a]} {v}</strong>
           <span data-testid="hd-effort">{capped ? t('Max','Макс') : `${t('Effort','Усилия')} ${progress}/${goal}`}</span>
         </div>
-        <progress aria-label={t('Effort earned toward the next point','Накопленные усилия для следующего балла')} max={goal} value={capped ? goal : progress}/>
+        <progress aria-label={t('Earned effort toward the next attribute rank','Усилия до повышения характеристики')} max={goal} value={capped ? goal : progress}/>
         <small>{effects[a]}{!capped && t(` · ${goal-progress} more to reach ${v+1}`,` · ещё ${goal-progress} до ${v+1}`)}</small>
       </div>
       {program ? <>

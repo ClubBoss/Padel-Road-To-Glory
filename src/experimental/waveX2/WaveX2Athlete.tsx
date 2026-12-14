@@ -561,7 +561,7 @@ export function WaveX2Athlete({
                       </button>
                     </div>}
                     {!capped && <p className="x2-small x2-train-note" data-testid="wx-train-explain">
-                      {convergence ? t('Training grows permanent skill when the effort bar is full.', 'Тренировка повысит навык после заполнения шкалы.') : t(`Same permanent +1 two ways: Raise spends ${cost} XP now, or free effort fills ${effort}/${goal}.`,
+                      {convergence ? t('Training raises this attribute when the effort bar is full.', 'Когда шкала усилий заполнится, характеристика вырастет.') : t(`Same permanent +1 two ways: Raise spends ${cost} XP now, or free effort fills ${effort}/${goal}.`,
                         `Один и тот же постоянный +1: «Поднять» тратит ${cost} XP сразу, бесплатные усилия копят ${effort}/${goal}.`)}
                       {' '}
                       {convergence
