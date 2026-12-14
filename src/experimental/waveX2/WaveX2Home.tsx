@@ -67,8 +67,8 @@ export function WaveX2Home({
   preparedRematch?: boolean;
   integrity?: boolean;
   onPlay: () => void;
-  onOpenMatchday: () => void;
-  onOpenWardrobe: () => void;
+  onOpenMatchday: (keyboard: boolean) => void;
+  onOpenWardrobe: (keyboard: boolean) => void;
   onOpenTraining: () => void;
   drillStatusButton?: boolean;
   drillReceipt?: DrillReceipt;
@@ -106,7 +106,7 @@ export function WaveX2Home({
   const journal = room && !draftOpen ? onOpenStory : undefined;
   const last = room?.recentSet;
   const play = draftOpen ? (
-    <button type="button" className="x2-cta is-block" data-testid="wx-home-play" onClick={onOpenMatchday}>
+    <button type="button" className="x2-cta is-block" data-testid="wx-home-play" onClick={event => onOpenMatchday(event.detail === 0)}>
       <Swords size={18} aria-hidden="true" />
       {t('Continue match', 'Продолжить матч')}
     </button>
@@ -118,7 +118,7 @@ export function WaveX2Home({
         : next?.champion ? t('Play title set', 'Играть за титул') : playtest && state.matchSeq > 0 ? t('Next set', 'Следующий сет') : t('Play set', 'Играть сет')}
     </button>
   ) : (
-    <button type="button" className="x2-cta is-block" data-testid="wx-home-play" onClick={onOpenMatchday}>
+    <button type="button" className="x2-cta is-block" data-testid="wx-home-play" onClick={event => onOpenMatchday(event.detail === 0)}>
       <Swords size={18} aria-hidden="true" />
       {next === null ? t('Choose opponent', 'Выбрать соперника') : quickOnly ? t('Matchday', 'К матчу') : t('Choose event', 'Выбрать турнир')}
     </button>
@@ -169,7 +169,7 @@ export function WaveX2Home({
             data-equipped={room?.equipped || undefined}
             aria-label={room?.equipped ? t(`Gear · Equipped items: ${room.equipped}`, `Снаряжение · Надето: ${room.equipped}`) : undefined}
             style={{ left: `${plate.wardrobe.left}%`, top: playtest && !premiumHome ? `max(${plate.wardrobe.top}%, 50% - 53cqh + 78px)` : `${plate.wardrobe.top}%` }}
-            onClick={onOpenWardrobe}
+            onClick={event => onOpenWardrobe(event.detail === 0)}
           >
             <i><Shirt size={15} aria-hidden="true" /></i>
             <span className="x2-hotspot-label">{t('Gear', 'Снаряжение')}</span>

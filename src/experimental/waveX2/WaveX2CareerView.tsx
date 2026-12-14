@@ -318,8 +318,16 @@ export function WaveX2CareerView({
     window.scrollTo(0, 0);
   };
 
-  function openMatchday() {
-    go('matchday');
+  function goFromControl(next: Tab, keyboard: boolean, sub?: X2AthleteTab) {
+    if (keyboardRouteFocus && keyboard) {
+      if (next === tab) routeContent.current?.focus({ preventScroll: true });
+      else keyboardDestination.current = next;
+    }
+    go(next, sub);
+  }
+
+  function openMatchday(keyboard = false) {
+    goFromControl('matchday', keyboard);
     if (living && !choice && !state.tour?.active && livingArenaAvailable(state)) setOpenArena(true);
   }
 
@@ -486,7 +494,7 @@ export function WaveX2CareerView({
             integrity={integrity}
             onPlay={preparedIntent ? () => void play(preparedIntent) : playNext}
             onOpenMatchday={openMatchday}
-            onOpenWardrobe={() => go('athlete', 'equipment')}
+            onOpenWardrobe={keyboard => goFromControl('athlete', keyboard, 'equipment')}
             onOpenTraining={openTraining}
             drillStatusButton={contextualDrill}
             drillReceipt={contextualDrill ? receipt : undefined}
@@ -826,13 +834,7 @@ export function WaveX2CareerView({
           ['matchday', Swords, t('Match', 'Матч')],
           ['career', Trophy, t('Career', 'Карьера')],
         ] as const).map(([id, Icon, label]) => (
-          <button key={id} type="button" data-testid={`wx-tab-${id}`} aria-current={tab === id ? 'page' : undefined} onClick={event => {
-            if (keyboardRouteFocus && event.detail === 0) {
-              if (id === tab) routeContent.current?.focus({ preventScroll: true });
-              else keyboardDestination.current = id;
-            }
-            go(id);
-          }}>
+          <button key={id} type="button" data-testid={`wx-tab-${id}`} aria-current={tab === id ? 'page' : undefined} onClick={event => goFromControl(id, event.detail === 0)}>
             <Icon size={20} aria-hidden="true" />
             {label}
             {id === 'matchday' && state.draft && <span className="x2-dock-badge" aria-label={t('Match in progress', 'Матч в процессе')} />}
