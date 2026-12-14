@@ -212,9 +212,9 @@ export function WaveX2Home({
               aria-label={t(`Move to a better home for ${formatCashCents(cost)}`, `Переехать в жильё получше за ${formatCashCents(cost)}`)}
             >
               <ArrowUpRight size={14} aria-hidden="true" />
-              <span>{playtest ? t('Optional move', 'Переезд') : t('Move up', 'Переезд')}</span>
+              <span>{playtest ? t(truthUi ? 'Move house' : 'Optional move', 'Переезд') : t('Move up', 'Переезд')}</span>
               <span className="x2-num">{formatCashCents(cost)}</span>
-              {playtest && <small id="wx-study-benefit">{truthUi ? t('Future study +4 XP', 'Будущие занятия +4 XP') : t('New Film Study +4 XP', 'Новый разбор +4 XP')}</small>}
+              {playtest && <small id="wx-study-benefit">{truthUi ? t('+4 XP per future film study', '+4 XP за новый видеоразбор') : t('New Film Study +4 XP', 'Новый разбор +4 XP')}</small>}
             </button>
           )}
         </div>
