@@ -31,6 +31,7 @@ export function LivingStoryJournal({ state, ru, seen = 0, onSeen, expanded, onTo
   onToggle: (open: boolean) => void;
 }) {
   const trigger = useRef<HTMLButtonElement>(null);
+  const heading = useRef<HTMLHeadingElement>(null);
   const panelId = useId();
   const chapters = livingStory(state, ru);
   const latest = chapters.at(-1)!;
@@ -57,14 +58,14 @@ export function LivingStoryJournal({ state, ru, seen = 0, onSeen, expanded, onTo
       {expanded && <div className="living-story-body" id={panelId}>
         <article data-testid="living-story-chapter" aria-live="polite">
           <p className="living-story-tag">{entry.milestone}</p>
-          <h3>{entry.title}</h3>
+          <h3 tabIndex={-1} ref={heading}>{entry.title}</h3>
           <p>{entry.text}</p>
         </article>
         {chapters.length > 1 && <details className="living-story-history">
           <summary>{t('Chapters', 'Главы')} · {chapters.length}/7</summary>
           {[...chapters].reverse().map(chapter => <button type="button" key={chapter.id}
             aria-pressed={chapter.id === entry.id}
-            onClick={() => setSelected(chapter.id)}>
+            onClick={() => { setSelected(chapter.id); requestAnimationFrame(() => heading.current?.focus()); }}>
             {chapter.id + 1}. {chapter.title}
           </button>)}
         </details>}
