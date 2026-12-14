@@ -45,3 +45,11 @@ export const PEX_WAVE1_CUP_DB = 'padel_pex_wave1_cup_v1';
 export function isProductWave1(floors: boolean, query: URLSearchParams): boolean {
   return floors && query.get('wave1') === '1';
 }
+
+// Continuous PEX runs against its own disposable career and Cup, without migration.
+export const PEX_CONTINUOUS_CAREER_DB = 'padel_pex_continuous_career_v1';
+export const PEX_CONTINUOUS_CUP_DB = 'padel_pex_continuous_cup_v1';
+
+export function isProductContinuous(wave1: boolean, query: URLSearchParams): boolean {
+  return wave1 && query.get('continuous') === '1';
+}
