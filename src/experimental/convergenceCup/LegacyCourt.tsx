@@ -1,3 +1,4 @@
+import { QUICK_WINS_CUP_DB } from '../experienceQuickWins';
 import { useEffect, useRef, useState } from 'react';
 import { LivePractice, type DisposableLiveSet } from '../livePractice/LivePractice';
 import { HELD_FAMILY_V2 } from '../livePractice/joystick';
@@ -10,7 +11,7 @@ import { finishCareer } from '../liveSettlement/finishCareer';
 
 type Cup = Awaited<ReturnType<typeof cupAuthority>>;
 type View = Awaited<ReturnType<Cup['open']>>;
-export function LegacyCourt({ sourceDb, closure = false, experience = false, returnUrl = "/playtest?finish=1&beta=1&living=1&convergence=1" }: { sourceDb: string; closure?: boolean; experience?: boolean; returnUrl?: string }) {
+export function LegacyCourt({ sourceDb, closure = false, experience = false, quickWins = false, returnUrl = "/playtest?finish=1&beta=1&living=1&convergence=1" }: { sourceDb: string; closure?: boolean; experience?: boolean; quickWins?: boolean; returnUrl?: string }) {
   const query = new URLSearchParams(location.search);
   const ru = query.get('lang') === 'ru';
   const t = (en: string, r: string) => ru ? r : en;
@@ -22,10 +23,10 @@ export function LegacyCourt({ sourceDb, closure = false, experience = false, ret
   const lock = useRef(false);
   const reopen = async () => { show(await cup!.open()); play(undefined); setPlan('balanced'); };
   useEffect(() => {
-    void cupAuthority(new IdbAuthority(experience ? EXPERIENCE_CUP_DB : closure ? CLOSURE_CUP_DB : CUP_DB), new IdbAuthority(sourceDb), closure, experience).then(async authority => {
+    void cupAuthority(new IdbAuthority(quickWins ? QUICK_WINS_CUP_DB : experience ? EXPERIENCE_CUP_DB : closure ? CLOSURE_CUP_DB : CUP_DB), new IdbAuthority(sourceDb), closure, experience).then(async authority => {
       setCup(authority); show(await authority.open());
     }).catch((err: unknown) => fail(closure && err instanceof Error && err.message === 'qualification' ? 'qualification' : true));
-  }, [sourceDb, closure, experience]);
+  }, [sourceDb, closure, experience, quickWins]);
   if (error === 'qualification') return <main lang={ru ? 'ru' : 'en'} className="min-h-dvh p-5 text-white bg-slate-950">
     <h1>{t('Win your fourth club title to enter', 'Выиграйте четвёртый клубный титул, чтобы войти')}</h1>
     <a className="inline-flex items-center min-h-[44px]" href={returnUrl}>{t('Back to career','Назад в карьеру')}</a>

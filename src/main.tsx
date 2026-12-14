@@ -1,6 +1,7 @@
 import {createRoot} from 'react-dom/client';
 import App from './App.tsx';
 import './index.css';
+import { isExperienceQuickWins, QUICK_WINS_CAREER_DB } from './experimental/experienceQuickWins';
 import { withPinnedRelease } from './experimental/offlineRoute';
 
 // Preserve the authoritative working-main route and save namespace (`bplus-sport-hybrid-art`) at root;
@@ -22,9 +23,10 @@ if (playtest || entryUrl.pathname === '/career/live' || entryUrl.pathname === '/
   const closure = entryUrl.searchParams.get('closure') === '1';
   const experience = closure && entryUrl.searchParams.get('experience') === '1' &&
     ['finish','beta','living','integrity','legacies','convergence'].every(key => entryUrl.searchParams.get(key) === '1');
-  const returnUrl = '/playtest?finish=1&beta=1&living=1&integrity=1&legacies=1&convergence=1&lang='+(ru?'ru':'en')+(closure?'&closure=1':'')+(experience?'&experience=1':'');
+  const quickWins = isExperienceQuickWins(experience, entryUrl.searchParams);
+  const returnUrl = '/playtest?finish=1&beta=1&living=1&integrity=1&legacies=1&convergence=1&lang='+(ru?'ru':'en')+(closure?'&closure=1':'')+(experience?'&experience=1':'')+(quickWins?'&quickwins=1':'');
   void import('./experimental/convergenceCup/LegacyCourt').then(({LegacyCourt}) =>
-    root.render(<LegacyCourt experience={experience} closure={closure} sourceDb={experience ? "padel_legacies_experience_v1" : closure ? "padel_legacies_closure_v1" : "padel_legacies_convergence_v1"}
+    root.render(<LegacyCourt experience={experience} quickWins={quickWins} closure={closure} sourceDb={quickWins ? QUICK_WINS_CAREER_DB : experience ? "padel_legacies_experience_v1" : closure ? "padel_legacies_closure_v1" : "padel_legacies_convergence_v1"}
       returnUrl={withPinnedRelease(returnUrl, entryUrl.search)}/>));
 } else if (entryUrl.pathname === '/finish-auto' || entryUrl.pathname === '/finish-auto/') {
   void import('./experimental/finishAuto/FinishAutoDemo').then(({ FinishAutoDemo }) => root.render(<FinishAutoDemo />));
