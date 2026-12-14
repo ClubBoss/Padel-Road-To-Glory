@@ -1,0 +1,21 @@
+/* Result B: the score stays first, the next set stays reachable even with several drops. */
+.x6.x2-sheet.beta-result { max-height: 96dvh; gap: 7px; scroll-padding-bottom: 66px; }
+.beta-result .x2-score, .beta-result .x2-gain { font-variant-numeric: tabular-nums; }
+.beta-result .x2-unlock { --kit-size: clamp(56px,18vw,76px); grid-template-columns: var(--kit-size) minmax(0,1fr); }
+.beta-result .x2-unlock > div { min-width: 0; overflow-wrap: anywhere; }
+.beta-result .x2-unlock > .x2-btn { grid-column: 1/-1; min-height: 44px; width: 100%; }
+.beta-result .px-equip { color: #cceaaa; background: #153b38; border-color: #7fba87; }
+.beta-result .x2-list.beta-actions {
+  position: sticky; bottom: -12px; background: #0b1522;
+  grid-template-columns: minmax(0,1fr) auto; padding: 5px 0; box-shadow: 0 -4px 10px #0b1522;
+}
+.x6.beta-result .x2-list.beta-actions > button:is(.x2-cta,.x2-btn) { grid-column: auto; min-height: 44px; }
+.beta-result .beta-actions > .x2-cta { font-size: 16px; padding-inline: 8px; }
+.beta-result .beta-actions .x2-btn { padding-inline: 10px; }
+.beta-result .beta-actions .x2-row { display: contents; }
+.beta-result .beta-actions .x2-row .x2-cta { grid-column: 1 / -1; }
+.beta-result .beta-actions .x2-row button { flex: 1 1 auto; }
+@media(max-height:670px) {
+  .beta-result .x2-sheet-head { gap: 2px 8px; }
+  .beta-result .x2-score { font-size: 48px; }
+}

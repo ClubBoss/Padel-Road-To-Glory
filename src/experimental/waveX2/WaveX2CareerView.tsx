@@ -42,7 +42,9 @@ import { WaveX2Career } from './WaveX2Career';
 import { WaveX2Home } from './WaveX2Home';
 import { WaveX2Matchday } from './WaveX2Matchday';
 import { earnedCaseForLastSet, matchIntent, nextMatch, rematchSelection, type MatchChoice, type MatchSelection, type T } from './waveX2Model';
+import { equipFromReceipt, receiptAction } from './resultReceipt';
 import './waveX2.css';
+import './betaResult.css';
 
 type ModelId = Parameters<typeof archiveModel>[0];
 type Tab = 'home' | 'athlete' | 'matchday' | 'career';
@@ -51,6 +53,7 @@ export function WaveX2CareerView({
   uxVariant = 'wave-x2',
   playtest = false,
   integrity = false,
+  beta = false,
   liveRecord,
   state,
   ru,
@@ -75,6 +78,7 @@ export function WaveX2CareerView({
 }: {
   playtest?: boolean;
   integrity?: boolean;
+  beta?: boolean;
   liveRecord?: LiveMatchRecord;
   uxVariant?: 'wave-x2' | 'wave-x3';
   state: DeltaState;
@@ -211,6 +215,25 @@ export function WaveX2CareerView({
     onDismissReward();
     setFocusSlot(slot);
     go('athlete', 'equipment');
+  }
+
+  // The authority publishes only committed snapshots. A rejected write must never look worn.
+  const [equipping, setEquipping] = useState<ModelId>();
+  const [failedSeq, setFailedSeq] = useState<number>();
+  const resultB = playtest && integrity && beta;
+  const resultBusy = Boolean(equipping) || disabled;
+  async function inlineEquip(id: ModelId) {
+    if (resultBusy || state.draft || blockedReceipt) return;
+    setEquipping(id);
+    setFailedSeq(undefined);
+    try {
+      const committed = await onDevelop(equipFromReceipt(state, id));
+      if (committed?.archive?.equipped[archiveModel(id).slot] !== id) setFailedSeq(state.matchSeq);
+    } catch {
+      setFailedSeq(state.matchSeq);
+    } finally {
+      setEquipping(undefined);
+    }
   }
 
   const isX3 = uxVariant === 'wave-x3';
@@ -370,7 +393,7 @@ export function WaveX2CareerView({
       )}
       {!blockedReceipt && showReward && rewardInfo && (
         <div className="x2-sheet-backdrop" role="dialog" aria-modal="true" aria-labelledby="x2-result-title">
-          <section className={`x2-sheet is-${tone}${playtest ? ' x6' : ''}`} data-testid="unified-result" data-source={rewardInfo.source} data-outcome={tone}>
+          <section className={`x2-sheet is-${tone}${playtest ? ' x6' : ''}${resultB ? ' beta-result' : ''}`} data-testid="unified-result" data-source={rewardInfo.source} data-outcome={tone}>
             <div className="x2-sheet-head">
               <div className="x2-sheet-emblem" aria-hidden="true">
                 {tone === 'milestone' ? <Trophy size={30} /> : tone === 'victory' ? <Award size={28} /> : <Shield size={26} />}
@@ -409,7 +432,29 @@ export function WaveX2CareerView({
                     : t('Practice set · Cash and XP only, not counted for PP', 'Тренировочный сет · только Cash и XP, без зачёта PP')}
               </p>
             )}
-            {playtest && earned && <ReceiptDraws receipt={earned} equipped={state.archive?.equipped ?? {}} ru={ru} t={t} />}
+            {playtest && earned && <ReceiptDraws receipt={earned} equipped={state.archive?.equipped ?? {}} ru={ru} t={t}
+              action={!resultB ? undefined : (draw, comparison) => {
+                const action = receiptAction(draw.duplicate, comparison.verdict);
+                if (action === 'none') return null;
+                const equip = action === 'equip';
+                const name = archiveModelName(t, draw.id, true);
+                const label = equip ? t('Equip', 'Надеть') : t('View Gear', 'Снаряжение');
+                return <button type="button" className={equip ? 'x2-btn px-equip' : 'x2-btn is-quiet'}
+                  data-testid={equip ? 'px-equip-inline' : 'px-view-gear'} aria-label={label + ' · ' + name}
+                  disabled={resultBusy || Boolean(state.draft)}
+                  onClick={() => {
+                    if (equip) { void inlineEquip(draw.id); return; }
+                    onDismissReward();
+                    setFocusSlot(archiveModel(draw.id).slot);
+                    go('athlete', 'equipment');
+                  }}>
+                  {equipping === draw.id ? t('Equipping…','Надеваем…') : label}
+                </button>;
+              }}
+            />}
+            {resultB && failedSeq === state.matchSeq && (
+              <p role="alert">{t('Could not equip. Try again or keep playing.', 'Не удалось надеть. Повторите или продолжите игру.')}</p>
+            )}
             {!playtest && earned && earned.draws.map(d => {
               const m = archiveModel(d.id);
               const iconSrc = playtest ? undefined : isX3 ? resolveX3EquipmentSlotArt(m.slot, d.id).src : resolveEquipmentSlotArt(m.slot, d.id);
@@ -426,8 +471,8 @@ export function WaveX2CareerView({
               );
             })}
 
-            <div className="x2-list">
-              {equipCandidate && (
+            <div className={resultB ? 'x2-list beta-actions' : 'x2-list'}>
+              {!resultB && equipCandidate && (
                 <button
                   type="button"
                   className={playtest && ((tone === 'defeat' && rematch) || !equipFirst) ? 'x2-btn' : 'x2-cta is-block'}
@@ -464,17 +509,17 @@ export function WaveX2CareerView({
               ) : (
                 <button
                   type="button"
-                  className={equipFirst ? 'x2-btn' : 'x2-cta is-block'}
-                  autoFocus={playtest && !equipFirst}
+                  className={!resultB && equipFirst ? 'x2-btn' : 'x2-cta is-block'}
+                  autoFocus={playtest && (!equipFirst || resultB)}
                   data-testid="wx-reward-next"
-                  disabled={disabled}
+                  disabled={resultBusy}
                   onClick={() => { onDismissReward(); if (tone === 'milestone') go('career'); else playNext(); }}
                 >
                   {tone === 'milestone' ? <MapIcon size={17} aria-hidden="true" /> : <Play size={17} aria-hidden="true" />}
                   {tone === 'milestone' ? t('See your road', 'Ваш путь') : playtest && !next?.live ? t('Matchday', 'Матч') : t('Play next set', 'Следующий сет')}
                 </button>
               )}
-              <button type="button" className="x2-btn is-quiet" data-testid="wx-reward-home" onClick={() => { onDismissReward(); go('home'); }}>
+              <button type="button" className="x2-btn is-quiet" data-testid="wx-reward-home" disabled={resultB && resultBusy} onClick={() => { onDismissReward(); go('home'); }}>
                 <Home size={15} aria-hidden="true" />
                 {t('Home', 'Домой')}
               </button>

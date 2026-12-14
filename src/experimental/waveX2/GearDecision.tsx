@@ -1,3 +1,4 @@
+import type { ReactNode } from 'react';
 import { formatCashCents } from '../../core/economy/ledger';
 import { archiveModelName } from '../bplus/ArchivePanels';
 import { archiveModel, type ArchiveCase, type ArchiveLoadout } from '../bplus/archive';
@@ -19,8 +20,9 @@ export function GearDeltaLine({ c, ru, t, testId = 'wx-gear-delta', compare = fa
  * Receipt rows for one real case. Each draw keeps its own identity; duplicate Cash is the
  * receipt's single aggregate (already credited), shown once and never allocated per item.
  */
-export function ReceiptDraws({ receipt, equipped, ru, t, compact = false }: {
+export function ReceiptDraws({ receipt, equipped, ru, t, compact = false, action }: {
   receipt: ArchiveCase; equipped: ArchiveLoadout; ru: boolean; t: T; compact?: boolean;
+  action?: (draw: ArchiveCase['draws'][number], c: GearComparison) => ReactNode;
 }) {
   return (
     <>
@@ -35,12 +37,15 @@ export function ReceiptDraws({ receipt, equipped, ru, t, compact = false }: {
               <span className="x2-eyebrow x2-rarity">{d.duplicate ? t('Duplicate', 'Дубликат') : t('New gear', 'Новое снаряжение')}</span>
               <strong style={{ display: 'block', fontSize: 15 }}>{archiveModelName(t, d.id, true)}</strong>
               {!kitSource({ slot: m.slot, id: d.id }) && <span className="x2-small">{t('Slot icon', 'Значок слота')} </span>}
-              {c ? <GearDeltaLine c={c} ru={ru} t={t} /> : (
+              {c ? (action && c.verdict === 'equipped'
+                ? <span role="status" data-testid="px-equipped"><GearDeltaLine c={c} ru={ru} t={t} /></span>
+                : <GearDeltaLine c={c} ru={ru} t={t} />) : (
                 <span className="x2-small" data-testid="wx-duplicate-note">
                   {equipped[m.slot] === d.id ? t('Already owned · equipped', 'Уже есть · надето') : t('Already owned', 'Уже есть в коллекции')}
                 </span>
               )}
             </div>
+            {c && action?.(d, c)}
           </div>
         );
       })}
