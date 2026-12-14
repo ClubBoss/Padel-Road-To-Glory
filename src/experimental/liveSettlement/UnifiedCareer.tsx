@@ -68,6 +68,7 @@ export function UnifiedCareer({ playtest = false }: { playtest?: boolean }) {
   // The view projects committed snapshots. Only the current authority revision can issue a write.
   const latest = useRef<CandidateSnapshot | undefined>(undefined);
   const [court, setCourt] = useState<Court>();
+  const [focusDraftReturn, setFocusDraftReturn] = useState(false);
   // Drain completed serve attempts before reopening preparation or showing a reward.
   const queue = useRef(Promise.resolve());
   const [problem, setProblem] = useState<Problem>();
@@ -221,6 +222,7 @@ export function UnifiedCareer({ playtest = false }: { playtest?: boolean }) {
   }
 
   function leaveCourt() {
+    setFocusDraftReturn(pexNext && !!document.activeElement?.matches(':focus-visible'));
     locked.current = true;
     setBusy(true);
     setCourt(undefined);
@@ -312,6 +314,7 @@ export function UnifiedCareer({ playtest = false }: { playtest?: boolean }) {
     }
     setProblem(undefined);
     window.scrollTo(0, 0);
+    setFocusDraftReturn(false);
     setCourt({
       reservation: current.save.reservation, checkpoint, scale: courtScale,
       loaded: { setup, builds: setupBuilds(setup, courtScale), source: 'career',
@@ -368,7 +371,7 @@ export function UnifiedCareer({ playtest = false }: { playtest?: boolean }) {
       arenaEvent: state.last?.arenaEvent,
     } : undefined;
     if (ux === 'wave-x2' || ux === 'wave-x3') {
-      return <Suspense fallback={living ? <main className={frame}><p role="status">{t('Opening your career…', 'Открываем карьеру…')}</p></main> : null}><WaveX2CareerView conciseLossResult={floors} rematchPreparation={wave1} keyboardRouteFocus={continuous} detailedKitTotals={continuous} continuousCareerRoutes={continuous} preciseJournalRead={pexNext} honestJournalGoal={pexNext} nextTrainingUx={pexNext} safeDraftExit={pexNext}
+      return <Suspense fallback={living ? <main className={frame}><p role="status">{t('Opening your career…', 'Открываем карьеру…')}</p></main> : null}><WaveX2CareerView conciseLossResult={floors} rematchPreparation={wave1} keyboardRouteFocus={continuous} detailedKitTotals={continuous} continuousCareerRoutes={continuous} preciseJournalRead={pexNext} honestJournalGoal={pexNext} nextTrainingUx={pexNext} safeDraftExit={pexNext} focusDraftReturn={pexNext && focusDraftReturn}
         uxVariant={ux}
         resultPP={resultPP?.seq === state.matchSeq ? resultPP.gain : undefined}
         playtest={playtest}
