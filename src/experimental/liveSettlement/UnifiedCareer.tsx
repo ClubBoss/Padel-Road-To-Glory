@@ -10,7 +10,7 @@ import { isLivingCareer, isProductIntegrity, LEGACIES_DB, LIVING_DB, PRODUCT_INT
 import { WaveXCareerView } from '../waveX/WaveXCareerView';
 import { AthleteEquipmentPreview } from './AthleteEquipmentPreview';
 import { IdbAuthority } from './authority';
-import { isExperienceQuickWins, isPremiumExperience, isMaximumCompletion, isGrandQuality, isQualityFloors, QUALITY_FLOORS_CAREER_DB, GRAND_QUALITY_CAREER_DB, COMPLETION_CAREER_DB, PREMIUM_EXPERIENCE_CAREER_DB, QUICK_WINS_CAREER_DB } from '../experienceQuickWins';
+import { isExperienceQuickWins, isPremiumExperience, isMaximumCompletion, isGrandQuality, isQualityFloors, isProductWave1, PEX_WAVE1_CAREER_DB, QUALITY_FLOORS_CAREER_DB, GRAND_QUALITY_CAREER_DB, COMPLETION_CAREER_DB, PREMIUM_EXPERIENCE_CAREER_DB, QUICK_WINS_CAREER_DB } from '../experienceQuickWins';
 import { withPinnedRelease } from '../offlineRoute';
 import { eligibleForCup } from '../convergenceCup/legaciesCup';
 import { CandidateCareer, type CandidateAction, type CandidateSnapshot } from './candidateCareer';
@@ -58,7 +58,8 @@ export function UnifiedCareer({ playtest = false }: { playtest?: boolean }) {
   const complete = isMaximumCompletion(premium2, new URLSearchParams(location.search));
   const grand = isGrandQuality(complete, new URLSearchParams(location.search));
   const floors = isQualityFloors(grand, new URLSearchParams(location.search));
-  const db = floors ? QUALITY_FLOORS_CAREER_DB : grand ? GRAND_QUALITY_CAREER_DB : complete ? COMPLETION_CAREER_DB : premium2 ? PREMIUM_EXPERIENCE_CAREER_DB : quickWins ? QUICK_WINS_CAREER_DB : experience ? 'padel_legacies_experience_v1' : closure ? 'padel_legacies_closure_v1' : convergence ? 'padel_legacies_convergence_v1' : legacies ? LEGACIES_DB : truthUi ? PRODUCT_INTEGRITY_DB : living ? LIVING_DB : beta ? 'padel_grand_beta_v1' : finishEnabled ? FINISH_DB : playtest ? PLAYTEST_DB : UNIFIED_CAREER_DB;
+  const wave1 = isProductWave1(floors, new URLSearchParams(location.search));
+  const db = wave1 ? PEX_WAVE1_CAREER_DB : floors ? QUALITY_FLOORS_CAREER_DB : grand ? GRAND_QUALITY_CAREER_DB : complete ? COMPLETION_CAREER_DB : premium2 ? PREMIUM_EXPERIENCE_CAREER_DB : quickWins ? QUICK_WINS_CAREER_DB : experience ? 'padel_legacies_experience_v1' : closure ? 'padel_legacies_closure_v1' : convergence ? 'padel_legacies_convergence_v1' : legacies ? LEGACIES_DB : truthUi ? PRODUCT_INTEGRITY_DB : living ? LIVING_DB : beta ? 'padel_grand_beta_v1' : finishEnabled ? FINISH_DB : playtest ? PLAYTEST_DB : UNIFIED_CAREER_DB;
   const receiptKey = db + ':pending-receipt';
   const [career] = useState(() => new CandidateCareer(new IdbAuthority(db), convergence, closure));
   const [snapshot, setSnapshot] = useState<CandidateSnapshot>();
@@ -382,7 +383,7 @@ export function UnifiedCareer({ playtest = false }: { playtest?: boolean }) {
         newPoint={Boolean(experience && save.rpg && liveResult?.preparationRpg && level(save.rpg) > level(liveResult.preparationRpg))}
         convergence={convergence && save.rpg ? { rpg: save.rpg, earth: save.earth?.remaining,
           act: action => { void change(action); },
-          cup: eligibleForCup(save, closure) ? withPinnedRelease('/convergence/cup?lang=' + (ru ? 'ru' : 'en') + (closure ? '&closure=1' : '') + (experience ? '&experience=1&finish=1&beta=1&living=1&integrity=1&legacies=1&convergence=1' : '') + (quickWins ? '&quickwins=1' : '') + (premium2 ? '&premium2=1' : '') + (complete ? '&complete=1' : '') + (grand ? '&grand=1' : '') + (floors ? '&floors=1' : ''), location.search) : undefined } : undefined}
+          cup: eligibleForCup(save, closure) ? withPinnedRelease('/convergence/cup?lang=' + (ru ? 'ru' : 'en') + (closure ? '&closure=1' : '') + (experience ? '&experience=1&finish=1&beta=1&living=1&integrity=1&legacies=1&convergence=1' : '') + (quickWins ? '&quickwins=1' : '') + (premium2 ? '&premium2=1' : '') + (complete ? '&complete=1' : '') + (grand ? '&grand=1' : '') + (floors ? '&floors=1' : '') + (wave1 ? '&wave1=1' : ''), location.search) : undefined } : undefined}
         liveRecord={playtest ? liveResult?.record : undefined}
         state={state}
         ru={ru}

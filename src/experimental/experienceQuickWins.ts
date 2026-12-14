@@ -37,3 +37,11 @@ export const QUALITY_FLOORS_CUP_DB = 'padel_quality_floors_cup_v1';
 export function isQualityFloors(grand: boolean, query: URLSearchParams): boolean {
   return grand && query.get('floors') === '1';
 }
+
+// A separate local experiment must never read or write a Floors or earlier candidate save.
+export const PEX_WAVE1_CAREER_DB = 'padel_pex_wave1_career_v1';
+export const PEX_WAVE1_CUP_DB = 'padel_pex_wave1_cup_v1';
+
+export function isProductWave1(floors: boolean, query: URLSearchParams): boolean {
+  return floors && query.get('wave1') === '1';
+}
