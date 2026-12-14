@@ -14,7 +14,7 @@ const stops = [
  ['Bedrock','Опора','#e9c683','M2 17L8 6L12 11L16 5L22 17ZM6 21H18','Endurance','Выносливость'],
 ] as const;
 export type TideActions = { onTrain: () => void; onMatch: () => void; trainingActive: boolean; canMatch: boolean; controlBonus?: number; rival?: string;
-  onSchoolTrain?: (axis: SchoolAxis) => void; onSchoolMatch?: (choice: MatchChoice) => void; canSchoolMatch?: boolean };
+  onSchoolTrain?: (axis: SchoolAxis) => void; onSchoolMatch?: (choice: MatchChoice) => void; canSchoolMatch?: (choice: MatchChoice) => boolean };
 export type SchoolAxis = 'agility' | 'power' | 'endurance';
 export function LegacyPier({state,ru,tideActions,premiumStory=false}:{state:DeltaState;ru:boolean;tideActions?:TideActions;premiumStory?:boolean}) {
  const [pick,setPick]=useState<number>();
@@ -33,6 +33,7 @@ export function LegacyPier({state,ru,tideActions,premiumStory=false}:{state:Delt
  const frontier = FRONTIERS[index]!;
  const champion = current && canPlayChampion(state);
  const rival = champion ? frontier.champion : frontier.ordinaryRivals[0]!;
+ const schoolChoice: MatchChoice = champion ? { kind: 'title' } : { kind: 'ordinary', name: rival.name };
  const chapter = index < state.cleared ? story.find(entry => entry.id === index+2) : undefined;
  const axis = (['agility','agility','power','endurance'] as const)[index]!;
  const mentors = [null, t('Sofia','София'), t('Lucas','Лукас'), t('Marco','Марко')];
@@ -91,10 +92,13 @@ export function LegacyPier({state,ru,tideActions,premiumStory=false}:{state:Delt
         {tideActions.onSchoolTrain && <button type="button" data-testid="school-train" onClick={()=>tideActions.onSchoolTrain?.(axis)}>
           {exercises[index]}
         </button>}
-        <button type="button" className="pier-primary" data-testid="school-match" disabled={!tideActions.canSchoolMatch}
-          onClick={()=>tideActions.onSchoolMatch?.(champion ? {kind:'title'} : {kind:'ordinary',name:rival.name})}>
+        <button type="button" className="pier-primary" data-testid="school-match" disabled={!tideActions.canSchoolMatch?.(schoolChoice)}
+          onClick={()=>tideActions.onSchoolMatch?.(schoolChoice)}>
           {rival.name}
         </button>
+        {!tideActions.canSchoolMatch?.(schoolChoice) && <small>{state.draft
+          ? t('Resume the current set from Match.', 'Продолжи текущий сет во вкладке «Матч».')
+          : t('This set isn’t available now. Check Match.', 'Сет сейчас недоступен. Проверь вкладку «Матч».')}</small>}
       </div>}
       {chapter && <details key={index} data-testid="school-chapter">
         <summary>{chapter.title}</summary><p>{chapter.text}</p>

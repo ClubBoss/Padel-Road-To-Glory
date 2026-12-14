@@ -516,7 +516,7 @@ export function WaveX2CareerView({
                 go('athlete','training');
               }, onSchoolMatch: (pick: MatchChoice) => {
                 if (!disabled && !state.draft && matchIntent(state, pick)?.live) { setChoice(pick); go('matchday'); }
-              }, canSchoolMatch: !disabled && !state.draft && state.cleared < 4 } : {}),
+              }, canSchoolMatch: (pick: MatchChoice) => !disabled && !state.draft && matchIntent(state, pick)?.live === true } : {}),
               trainingActive: Boolean(state.development?.home || state.development?.coach),
               canMatch: !disabled && !state.draft && state.cleared === 0,
               rival: state.cleared === 0 ? (experience ? next?.rivalName : 'Mia & Leo') : undefined } : undefined}
