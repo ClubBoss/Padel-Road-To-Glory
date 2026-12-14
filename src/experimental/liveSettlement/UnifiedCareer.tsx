@@ -10,7 +10,7 @@ import { isLivingCareer, isProductIntegrity, LEGACIES_DB, LIVING_DB, PRODUCT_INT
 import { WaveXCareerView } from '../waveX/WaveXCareerView';
 import { AthleteEquipmentPreview } from './AthleteEquipmentPreview';
 import { IdbAuthority } from './authority';
-import { isExperienceQuickWins, isPremiumExperience, isMaximumCompletion, isGrandQuality, isQualityFloors, isProductWave1, isProductContinuous, isProductNext, isProductFollow, isProductJourneys, PEX_JOURNEYS_CAREER_DB, PEX_FOLLOW_CAREER_DB, PEX_NEXT_CAREER_DB, PEX_CONTINUOUS_CAREER_DB, PEX_WAVE1_CAREER_DB, QUALITY_FLOORS_CAREER_DB, GRAND_QUALITY_CAREER_DB, COMPLETION_CAREER_DB, PREMIUM_EXPERIENCE_CAREER_DB, QUICK_WINS_CAREER_DB } from '../experienceQuickWins';
+import { isExperienceQuickWins, isPremiumExperience, isMaximumCompletion, isGrandQuality, isQualityFloors, isProductWave1, isProductContinuous, isProductNext, isProductFollow, isProductJourneys, isProductOutcomes, PEX_OUTCOMES_CAREER_DB, PEX_JOURNEYS_CAREER_DB, PEX_FOLLOW_CAREER_DB, PEX_NEXT_CAREER_DB, PEX_CONTINUOUS_CAREER_DB, PEX_WAVE1_CAREER_DB, QUALITY_FLOORS_CAREER_DB, GRAND_QUALITY_CAREER_DB, COMPLETION_CAREER_DB, PREMIUM_EXPERIENCE_CAREER_DB, QUICK_WINS_CAREER_DB } from '../experienceQuickWins';
 import { withPinnedRelease } from '../offlineRoute';
 import { eligibleForCup } from '../convergenceCup/legaciesCup';
 import { CandidateCareer, type CandidateAction, type CandidateSnapshot } from './candidateCareer';
@@ -63,7 +63,8 @@ export function UnifiedCareer({ playtest = false }: { playtest?: boolean }) {
   const pexNext = isProductNext(continuous, new URLSearchParams(location.search));
   const pexFollow = isProductFollow(pexNext, new URLSearchParams(location.search));
   const pexJourneys = isProductJourneys(pexFollow, new URLSearchParams(location.search));
-  const db = pexJourneys ? PEX_JOURNEYS_CAREER_DB : pexFollow ? PEX_FOLLOW_CAREER_DB : pexNext ? PEX_NEXT_CAREER_DB : continuous ? PEX_CONTINUOUS_CAREER_DB : wave1 ? PEX_WAVE1_CAREER_DB : floors ? QUALITY_FLOORS_CAREER_DB : grand ? GRAND_QUALITY_CAREER_DB : complete ? COMPLETION_CAREER_DB : premium2 ? PREMIUM_EXPERIENCE_CAREER_DB : quickWins ? QUICK_WINS_CAREER_DB : experience ? 'padel_legacies_experience_v1' : closure ? 'padel_legacies_closure_v1' : convergence ? 'padel_legacies_convergence_v1' : legacies ? LEGACIES_DB : truthUi ? PRODUCT_INTEGRITY_DB : living ? LIVING_DB : beta ? 'padel_grand_beta_v1' : finishEnabled ? FINISH_DB : playtest ? PLAYTEST_DB : UNIFIED_CAREER_DB;
+  const pexOutcomes = isProductOutcomes(pexJourneys, new URLSearchParams(location.search));
+  const db = pexOutcomes ? PEX_OUTCOMES_CAREER_DB : pexJourneys ? PEX_JOURNEYS_CAREER_DB : pexFollow ? PEX_FOLLOW_CAREER_DB : pexNext ? PEX_NEXT_CAREER_DB : continuous ? PEX_CONTINUOUS_CAREER_DB : wave1 ? PEX_WAVE1_CAREER_DB : floors ? QUALITY_FLOORS_CAREER_DB : grand ? GRAND_QUALITY_CAREER_DB : complete ? COMPLETION_CAREER_DB : premium2 ? PREMIUM_EXPERIENCE_CAREER_DB : quickWins ? QUICK_WINS_CAREER_DB : experience ? 'padel_legacies_experience_v1' : closure ? 'padel_legacies_closure_v1' : convergence ? 'padel_legacies_convergence_v1' : legacies ? LEGACIES_DB : truthUi ? PRODUCT_INTEGRITY_DB : living ? LIVING_DB : beta ? 'padel_grand_beta_v1' : finishEnabled ? FINISH_DB : playtest ? PLAYTEST_DB : UNIFIED_CAREER_DB;
   const receiptKey = db + ':pending-receipt';
   const [career] = useState(() => new CandidateCareer(new IdbAuthority(db), convergence, closure));
   const [snapshot, setSnapshot] = useState<CandidateSnapshot>();
@@ -390,7 +391,7 @@ export function UnifiedCareer({ playtest = false }: { playtest?: boolean }) {
         newPoint={Boolean(experience && save.rpg && liveResult?.preparationRpg && level(save.rpg) > level(liveResult.preparationRpg))}
         convergence={convergence && save.rpg ? { rpg: save.rpg, earth: save.earth?.remaining,
           act: action => { void change(action); },
-          cup: eligibleForCup(save, closure) ? withPinnedRelease('/convergence/cup?lang=' + (ru ? 'ru' : 'en') + (closure ? '&closure=1' : '') + (experience ? '&experience=1&finish=1&beta=1&living=1&integrity=1&legacies=1&convergence=1' : '') + (quickWins ? '&quickwins=1' : '') + (premium2 ? '&premium2=1' : '') + (complete ? '&complete=1' : '') + (grand ? '&grand=1' : '') + (floors ? '&floors=1' : '') + (wave1 ? '&wave1=1' : '') + (continuous ? '&continuous=1' : '') + (pexNext ? '&next=1' : '') + (pexFollow ? '&follow=1' : '') + (pexJourneys ? '&journeys=1' : ''), location.search) : undefined } : undefined}
+          cup: eligibleForCup(save, closure) ? withPinnedRelease('/convergence/cup?lang=' + (ru ? 'ru' : 'en') + (closure ? '&closure=1' : '') + (experience ? '&experience=1&finish=1&beta=1&living=1&integrity=1&legacies=1&convergence=1' : '') + (quickWins ? '&quickwins=1' : '') + (premium2 ? '&premium2=1' : '') + (complete ? '&complete=1' : '') + (grand ? '&grand=1' : '') + (floors ? '&floors=1' : '') + (wave1 ? '&wave1=1' : '') + (continuous ? '&continuous=1' : '') + (pexNext ? '&next=1' : '') + (pexFollow ? '&follow=1' : '') + (pexJourneys ? '&journeys=1' : '') + (pexOutcomes ? '&outcomes=1' : ''), location.search) : undefined } : undefined}
         liveRecord={playtest ? liveResult?.record : undefined}
         state={state}
         ru={ru}
