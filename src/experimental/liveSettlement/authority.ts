@@ -152,7 +152,14 @@ export class IdbAuthority implements CareerAuthority {
       let value: T;
       tx.oncomplete = () => resolve(value);
       tx.onabort = () => reject(tx.error ?? new AuthorityError('unavailable'));
-      body({ career: stores.includes('career') ? tx.objectStore('career') : undefined as never, claims: stores.includes('claims') ? tx.objectStore('claims') : undefined as never }, v => { value = v; });
+      try {
+        body({ career: stores.includes('career') ? tx.objectStore('career') : undefined as never, claims: stores.includes('claims') ? tx.objectStore('claims') : undefined as never }, v => { value = v; });
+      } catch (error) {
+        // Rejecting the caller is insufficient: a synchronous failure after a
+        // request was queued must roll that request back, not let it commit.
+        try { tx.abort(); } catch { /* transaction already ended */ }
+        reject(error);
+      }
     });
   }
   private get<T>(store: IDBObjectStore, key: string, cb: (v: T | undefined) => void) {

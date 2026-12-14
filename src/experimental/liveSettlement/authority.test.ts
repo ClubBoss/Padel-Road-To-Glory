@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { MemoryAuthority, authorityMirrorKey, mutateCareer, syncMirror, type CareerAuthority } from './authority';
+import { IdbAuthority, MemoryAuthority, authorityMirrorKey, mutateCareer, syncMirror, type CareerAuthority } from './authority';
 import { careerIdentityOf, type CareerSave } from './career';
 import { playLiveSet } from './driver';
 import { settleLiveAtomic } from './settle';
@@ -163,4 +163,30 @@ describe('shared career-write authority', () => {
     const broken = { ...new MemoryAuthority(), settle: async () => { throw new Error('idb'); } } as unknown as CareerAuthority;
     expect(await settleLiveAtomic(a, broken)).toMatchObject({ status: 'pending', reason: 'error' });
   });
+});
+
+it('aborts queued transaction writes when the synchronous transaction body throws', async () => {
+  const queued: string[] = [];
+  let aborted = false;
+  const tx = {
+    objectStore: () => ({ put: (key: string) => queued.push(key) }),
+    abort: () => { aborted = true; queued.length = 0; },
+  };
+  const factory = {
+    open: () => {
+      const request: { result: object; onsuccess?: () => void } = { result: { transaction: () => tx } };
+      queueMicrotask(() => request.onsuccess?.());
+      return request;
+    },
+  } as unknown as IDBFactory;
+  const au = new IdbAuthority('isolated-fake-transaction', factory);
+  const txn = (au as unknown as {
+    txn: (stores: ['career'], body: (stores: { career: { put: (key: string) => void } }) => void) => Promise<unknown>;
+  }).txn.bind(au);
+  await expect(txn(['career'], s => {
+    s.career.put('queued-write');
+    throw new Error('synchronous failure');
+  })).rejects.toThrow('synchronous failure');
+  expect(aborted).toBe(true);
+  expect(queued).toEqual([]);
 });
