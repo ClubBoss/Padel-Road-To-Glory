@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
-import { ArrowDown, ArrowLeft, ArrowUp, Move, Pause, Play, RotateCcw, Settings, Volume2, VolumeX, X } from 'lucide-react';
+import { ArrowLeft, Move, Pause, Play, RotateCcw, Settings, Volume2, VolumeX, X } from 'lucide-react';
 import { PadelMatchRenderer } from '../integratedMatch/PadelMatchRenderer';
 import type { StageRect } from '../integratedMatch/courtProjection';
 import { computeCourtStageRect } from '../integratedMatch/courtProjection';
@@ -781,8 +781,8 @@ export function LivePractice({ disposable }: { disposable?: DisposableLiveSet } 
             style={{ gridTemplateColumns: `${AIM_ZONE_START * 100}% 1fr` }}>
             <span><strong><Move size={14} aria-hidden="true" />{translated('Drag to move', 'Веди для движения')}</strong>
               {translated('Release for Auto', 'Отпусти для Авто')}</span>
-            <span><strong><ArrowUp size={15} aria-hidden="true" />{translated('Drive', 'Драйв')}</strong>
-              <strong><ArrowDown size={15} aria-hidden="true" />{translated('Lob', 'Свеча')}</strong></span>
+            <span><strong>{translated('Drag to aim', 'Веди для прицела')}</strong>
+              {translated('↑ Drive · ↓ Lob', '↑ Драйв · ↓ Свеча')}</span>
           </div> :
           <div className="playtest-guidance">{experience
             ? translated('Left: move · Right: aim · Release for Auto', 'Слева движение · Справа прицел · Отпустите для Авто')
