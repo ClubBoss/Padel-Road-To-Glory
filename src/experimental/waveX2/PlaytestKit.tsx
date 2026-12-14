@@ -1,4 +1,5 @@
 import { Footprints } from 'lucide-react';
+import { ARCHIVE_MODELS } from '../bplus/archive';
 import type { ArchiveLoadout, ArchiveSlot } from '../bplus/archive';
 import { mapNativeArchiveToEquipmentLoadout } from '../integratedMatch/contract';
 import { resolvePartnerPortrait } from '../waveX/waveXAssets';
@@ -20,7 +21,17 @@ export function kitSource({ slot, id }: KitProps) {
   return `/assets/wave-${pilot ? 'x3' : 'x8'}/equipment/equip-${look}-${slot}.webp`;
 }
 
+const catalogArtIds = new Set<string>(ARCHIVE_MODELS.filter(model => model.slot === 'shoes' || model.slot === 'shorts').map(model => model.id));
+export function catalogKitSource({slot, id}: KitProps, enabled: boolean) {
+  return enabled && id && id.split(':')[1] === slot && catalogArtIds.has(id)
+    ? '/assets/grand-art/' + id.replaceAll(':', '-') + '.webp'
+    : undefined;
+}
+
 export function KitIcon(props: KitProps) {
+  const flags = typeof window === 'undefined' ? null : new URLSearchParams(window.location.search);
+  const catalog = catalogKitSource(props, flags?.get('grand') === '1' && flags.get('complete') === '1');
+  if (catalog) return <img src={catalog} alt="" data-art="catalog" decoding="async" />;
   const src = kitSource(props);
   if (src) return <img src={src} alt="" data-art="court" />;
   return props.slot === 'shoes'
