@@ -1,0 +1,69 @@
+import { renderToStaticMarkup } from 'react-dom/server';
+import { describe, expect, it } from 'vitest';
+import { createArchiveCareer } from '../v10g/sportFirst';
+import { canPlayChampion, deltaFrontier, lockDeltaTactic, prepareDeltaMatch, settleDeltaMatch } from '../w19/deltaEngine';
+import { LivingStoryJournal, LivingStoryTeaser } from './LivingStory';
+import { isStoryResult, livingStory } from './storyModel';
+
+const fresh = () => createArchiveCareer(1797000000000, 'sport-stable');
+const noop = () => {};
+
+describe('living career story', () => {
+  it('shows the V10.F opener in both languages without spoiling or exposing the actual payoff', () => {
+    expect(livingStory(fresh(), false).map(c => c.title)).toEqual(['The empty square']);
+    const markup = renderToStaticMarkup(<LivingStoryJournal state={fresh()} ru expanded onToggle={noop}/>);
+    expect(markup).toContain('Пустая клетка');
+    expect(markup).toContain('Дальше на корте');
+    expect(markup).toContain('0/2');
+    expect(markup).not.toContain('Две подписи');
+    const hidden = renderToStaticMarkup(<LivingStoryJournal state={fresh()} ru={false} expanded={false} onToggle={noop}/>);
+    expect(hidden).toContain('Journal');
+    expect(hidden).not.toContain('The empty square');
+  });
+
+  it('does not make up a first win, title or new chapter from an uncommitted draft', () => {
+    const live = fresh();
+    const draft = prepareDeltaMatch(live, false, 'balanced');
+    expect(draft.draft).toBeTruthy();
+    expect(livingStory(draft,false)).toEqual(livingStory(live,false));
+    const fake = { won:true, rival:'Mia & Leo' };
+    expect(isStoryResult(draft,fake)).toBe(false);
+    expect(renderToStaticMarkup(<LivingStoryTeaser state={draft} ru={false} onOpen={noop}/>)).toBe('');
+  });
+
+  it('sources first-win and title reveals from actual canonical settlements, leaving progress untouched when rendered', () => {
+    let s = fresh();
+    let verified = 0;
+    for (let i=0;i<50 && s.cleared===0;i++) {
+      const champion = canPlayChampion(s);
+      const draft = lockDeltaTactic(prepareDeltaMatch(s, champion, 'balanced'), 'balanced');
+      const n = settleDeltaMatch(draft, 'balanced');
+      const r = { won: n.wins > s.wins, champion, rival: draft.draft!.rivalName };
+      expect(isStoryResult(n,r)).toBe((r.won && !champion && s.wins===0) || n.cleared===1);
+      if (isStoryResult(n,r)) {
+        const frozen = JSON.stringify(n);
+        const markup = renderToStaticMarkup(<LivingStoryTeaser state={n} ru={false} context="result" result={r} onOpen={noop}/>);
+        expect(markup).toContain(n.cleared ? 'missing signature' : 'name on the board');
+        expect(JSON.stringify(n)).toBe(frozen);
+        verified++;
+      }
+      s = n;
+    }
+    expect(verified).toBe(2);
+    expect(s.cleared).toBe(1);
+  }, 10_000);
+
+  it('won is not enough to announce a title, and episode seven requires all three distinct cups', () => {
+    const title = { ...fresh(), wins: 20, cleared: 3, matchSeq: 42 };
+    expect(isStoryResult(title,{won:true,champion:true,rival:deltaFrontier(title).champion.name})).toBe(false);
+    expect(isStoryResult({...title,cleared:4},{won:true,champion:true,rival:deltaFrontier(title).champion.name})).toBe(true);
+    const almost = { ...title, cleared:4, arenaMedals: ['precision','glass','glass'] as const };
+    const duplicateCup = { ...almost, arenaMedals:[...almost.arenaMedals] };
+    expect(livingStory(duplicateCup, false).at(-1)?.title).toBe('Both signatures');
+    const complete = { ...almost, arenaMedals: ['precision','glass','overhead'] as ('precision'|'glass'|'overhead')[] };
+    expect(livingStory(complete, false).map(c=>c.id)).toEqual([0,1,2,3,4,5,6]);
+    expect(livingStory(complete, true).at(-1)?.title).toBe('Следующая страница');
+    expect(isStoryResult(complete,{won:true,champion:true,arenaEvent:'overhead',rival:'Cup'})).toBe(false);
+    expect(renderToStaticMarkup(<LivingStoryTeaser state={complete} ru={false} seen={7} onOpen={noop}/>)).toBe('');
+  });
+});

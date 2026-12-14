@@ -1,0 +1,78 @@
+import { useId, useRef, useState } from 'react';
+import { BookOpen, ChevronRight } from 'lucide-react';
+import type { DeltaState } from '../w19/deltaEngine';
+import { sportingGoal } from '../waveX2/waveX2Model';
+import { isStoryResult, livingStory, type LivingStoryResult } from './storyModel';
+import './livingStory.css';
+
+type StoryProps = { state: DeltaState; ru: boolean; seen?: number };
+export function LivingStoryTeaser({ state, ru, seen = 0, context = 'home', result, onOpen }: StoryProps & {
+  context?: 'home' | 'result';
+  result?: LivingStoryResult;
+  onOpen: () => void;
+}) {
+  const story = livingStory(state, ru);
+  const chapter = story.at(-1);
+  if (!chapter || state.draft || seen >= story.length || (context === 'result' && !isStoryResult(state, result))) return null;
+  return (
+    <button className="living-story-teaser" type="button" onClick={onOpen} data-testid={`living-story-${context}`}>
+      <BookOpen size={16} aria-hidden="true" />
+      <span>{ru ? 'Дневник' : 'Journal'} · <strong>{chapter.title}</strong></span>
+      <ChevronRight size={14} aria-hidden="true" />
+    </button>
+  );
+}
+
+/** Inline and skippable: disclosure does not gate play or change save data.
+ * The session-only acknowledgement belongs to the surrounding view. */
+export function LivingStoryJournal({ state, ru, seen = 0, onSeen, expanded, onToggle }: StoryProps & {
+  onSeen?: (count: number) => void;
+  expanded: boolean;
+  onToggle: (open: boolean) => void;
+}) {
+  const trigger = useRef<HTMLButtonElement>(null);
+  const panelId = useId();
+  const chapters = livingStory(state, ru);
+  const latest = chapters.at(-1)!;
+  const [selected, setSelected] = useState<number>();
+  const entry = chapters[selected ?? latest.id] ?? latest;
+  const unread = seen < chapters.length;
+  const t = (en: string, russian: string) => ru ? russian : en;
+  const next = sportingGoal(state, ru, t);
+  function close() {
+    setSelected(undefined);
+    onSeen?.(chapters.length);
+    onToggle(false);
+    trigger.current?.focus();
+  }
+  return (
+    <section className="living-story" data-testid="living-story-journal">
+      <button type="button" className="living-story-title" ref={trigger} aria-controls={expanded ? panelId : undefined}
+        aria-expanded={expanded} onClick={() => { if (expanded) close(); else onToggle(true); }}>
+        <BookOpen size={18} aria-hidden="true" />
+        <span>{t('Journal', 'Дневник')}</span>
+        <small>{chapters.length}/7{unread ? t(' · New', ' · Новое') : ''}</small>
+        <ChevronRight size={14} aria-hidden="true" />
+      </button>
+      {expanded && <div className="living-story-body" id={panelId}>
+        <article data-testid="living-story-chapter" aria-live="polite">
+          <p className="living-story-tag">{entry.milestone}</p>
+          <h3>{entry.title}</h3>
+          <p>{entry.text}</p>
+        </article>
+        {chapters.length > 1 && <details className="living-story-history">
+          <summary>{t('Chapters', 'Главы')} · {chapters.length}/7</summary>
+          {[...chapters].reverse().map(chapter => <button type="button" key={chapter.id}
+            aria-pressed={chapter.id === entry.id}
+            onClick={() => setSelected(chapter.id)}>
+            {chapter.id + 1}. {chapter.title}
+          </button>)}
+        </details>}
+        <div className="living-story-next">
+          <span>{t('On court next', 'Дальше на корте')}</span><strong>{next.goal}</strong>
+        </div>
+        <button type="button" className="x2-btn is-small is-quiet" onClick={close}>{t('Close journal', 'Закрыть дневник')}</button>
+      </div>}
+    </section>
+  );
+}
