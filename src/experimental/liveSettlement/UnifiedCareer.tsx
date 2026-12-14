@@ -50,7 +50,8 @@ export function UnifiedCareer({ playtest = false }: { playtest?: boolean }) {
   const [legacies] = useState(() => truthUi && new URLSearchParams(location.search).get('legacies') === '1');
   const [convergence] = useState(() => legacies && new URLSearchParams(location.search).get('convergence') === '1');
   const [closure] = useState(() => convergence && new URLSearchParams(location.search).get('closure') === '1');
-  const db = closure ? 'padel_legacies_closure_v1' : convergence ? 'padel_legacies_convergence_v1' : legacies ? LEGACIES_DB : truthUi ? PRODUCT_INTEGRITY_DB : living ? LIVING_DB : beta ? 'padel_grand_beta_v1' : finishEnabled ? FINISH_DB : playtest ? PLAYTEST_DB : UNIFIED_CAREER_DB;
+  const [experience] = useState(() => closure && new URLSearchParams(location.search).get('experience') === '1');
+  const db = experience ? 'padel_legacies_experience_v1' : closure ? 'padel_legacies_closure_v1' : convergence ? 'padel_legacies_convergence_v1' : legacies ? LEGACIES_DB : truthUi ? PRODUCT_INTEGRITY_DB : living ? LIVING_DB : beta ? 'padel_grand_beta_v1' : finishEnabled ? FINISH_DB : playtest ? PLAYTEST_DB : UNIFIED_CAREER_DB;
   const receiptKey = db + ':pending-receipt';
   const [career] = useState(() => new CandidateCareer(new IdbAuthority(db), convergence, closure));
   const [snapshot, setSnapshot] = useState<CandidateSnapshot>();
@@ -365,10 +366,11 @@ export function UnifiedCareer({ playtest = false }: { playtest?: boolean }) {
         truthUi={truthUi}
         presentationNamespace={db}
         closure={closure}
+        experience={experience}
         rpgGain={rpgGain}
         convergence={convergence && save.rpg ? { rpg: save.rpg, earth: save.earth?.remaining,
           act: action => { void change(action); },
-          cup: eligibleForCup(save, closure) ? withPinnedRelease('/convergence/cup?lang=' + (ru ? 'ru' : 'en') + (closure ? '&closure=1' : ''), location.search) : undefined } : undefined}
+          cup: eligibleForCup(save, closure) ? withPinnedRelease('/convergence/cup?lang=' + (ru ? 'ru' : 'en') + (closure ? '&closure=1' : '') + (experience ? '&experience=1&finish=1&beta=1&living=1&integrity=1&legacies=1&convergence=1' : ''), location.search) : undefined } : undefined}
         liveRecord={playtest ? liveResult?.record : undefined}
         state={state}
         ru={ru}

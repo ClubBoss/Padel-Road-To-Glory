@@ -8,7 +8,7 @@ export function withPinnedRelease(destination: string, sourceSearch: string): st
   const path = split < 0 ? destination : destination.slice(0, split);
   const forwarded = new URLSearchParams(split < 0 ? '' : destination.slice(split + 1));
   forwarded.set('offline', pin);
-  for (const scope of ['finish','beta','living','integrity','legacies','convergence','closure']) {
+  for (const scope of ['finish','beta','living','integrity','legacies','convergence','closure','experience']) {
     if (source.get(scope) === '1') forwarded.set(scope, '1');
   }
   return path + '?' + forwarded.toString();

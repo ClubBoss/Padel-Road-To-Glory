@@ -70,6 +70,7 @@ export function WaveX2CareerView({
   presentationNamespace,
   convergence,
   closure = false,
+  experience = false,
   rpgGain,
   liveRecord,
   state,
@@ -100,6 +101,7 @@ export function WaveX2CareerView({
   truthUi?: boolean;
   presentationNamespace?: string;
   closure?: boolean;
+  experience?: boolean;
   rpgGain?: number;
   convergence?: { rpg: RpgState; earth?: number; act: (action: CandidateAction) => void; cup?: string };
   liveRecord?: LiveMatchRecord;
@@ -318,6 +320,7 @@ export function WaveX2CareerView({
       data-truth-ui={truthUi || undefined}
       data-convergence={Boolean(convergence) || undefined}
       data-closure={closure || undefined}
+      data-experience={experience || undefined}
       data-ux={uxVariant}
       data-playtest={playtest || undefined}
       data-match-seq={state.matchSeq}
