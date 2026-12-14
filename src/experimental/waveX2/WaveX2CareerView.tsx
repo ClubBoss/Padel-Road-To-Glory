@@ -35,6 +35,7 @@ import {
   type DeltaState,
   type DeltaTourFormat,
 } from '../w19/deltaEngine';
+import { FRONTIERS } from '../w181/idleBattlerEngine';
 import type { WaveXRewardInfo } from '../waveX/WaveXCareerView';
 import { resolveEquipmentSlotArt } from '../waveX/waveXAssets';
 import { resolveX3EquipmentSlotArt } from '../waveX3/waveX3Assets';
@@ -601,6 +602,12 @@ export function WaveX2CareerView({
             }}
           />
         )}
+        {tab === 'career' && closure && convergence && !convergence.cup
+          && state.cleared === FRONTIERS.length - 1 && <aside className="x2-card" data-testid="convergence-cup-preview"
+            aria-label={t('Legacies Cup', 'Кубок наследия')}>
+          <strong>{t('Legacies Cup · Exhibition', 'Кубок наследия · Выставочный турнир')}</strong>
+          <p className="x2-muted">{t('Win the Arena title to qualify.', 'Для участия завоюй титул Арены.')}</p>
+        </aside>}
       </main>
 
       {blockedReceipt && (
