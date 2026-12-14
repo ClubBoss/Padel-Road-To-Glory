@@ -12,7 +12,7 @@
 
 /* Secondary disclosures still need full-size touch targets. */
 .x2-collection > summary[data-testid="wx-collection-summary"],
-.x2-axis-more > summary {
+.x2-axis-more[data-testid^="wx-partner-breakdown-"] > summary {
   min-block-size: 44px;
   min-inline-size: 44px;
   align-items: center;
