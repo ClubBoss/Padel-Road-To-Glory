@@ -203,6 +203,7 @@ export interface DisposableLiveSet {
   unified?: boolean;
   playtest?: boolean;
   rewardReady?: boolean;
+  experience?: boolean;
   onExplicitFeedback?: (enabled: boolean) => void;
   onAttempt: (checkpoint: RecorderCheckpoint, finished?: LiveMatchRecord) => void | Promise<boolean>;
   onFinish?: (recorder: LiveMatchRecorder, active?: PracticePoint) => Promise<FinishResult>;
@@ -216,6 +217,7 @@ export function LivePractice({ disposable }: { disposable?: DisposableLiveSet } 
   const transferred = useRef(false);
   const [finishing, setFinishing] = useState<'running' | 'failed' | 'resource_limit'>();
   const playtest = disposable?.playtest;
+  const experience = Boolean(disposable?.experience);
   const [selective] = useState(() => courtFeelEnabled(playtest, params()));
   const fastForward = Boolean(disposable?.fastForward);
   const visualMode = disposable?.visualMode;
@@ -240,7 +242,11 @@ export function LivePractice({ disposable }: { disposable?: DisposableLiveSet } 
   useEffect(() => {
     feedbackRef.current = feedback;
     if (!compareAudio) soundFx.setMuted(!feedback);
-  }, [compareAudio, feedback]);
+    if (experience) {
+      audioSession.current?.configure('court', feedback ? 0.72 : 0);
+      if (feedback && navigator.userActivation?.isActive) audioSession.current?.activate();
+    }
+  }, [compareAudio, feedback, experience]);
   useEffect(() => {
     hapticsRef.current = haptics;
     if (compareAudio && !haptics) vibrate(0);
@@ -318,7 +324,13 @@ export function LivePractice({ disposable }: { disposable?: DisposableLiveSet } 
     const reduced = matchMedia('(prefers-reduced-motion: reduce)');
     let pack: PadelSpritePack | null = null;
     const tracker = new LocomotionTracker(visualModeRef.current === 'premium-v1');
-    const audio = compareAudio ? new CourtSound() : null;
+    const audio = (compareAudio || experience) ? new CourtSound() : null;
+    if (experience && audio) {
+      audio.configure('court', feedbackRef.current ? 0.72 : 0);
+      // Play/Resume was already a gesture in the parent career when available.
+      // Browsers without activation stay silent until a trusted court input below.
+      if (feedbackRef.current && navigator.userActivation?.hasBeenActive) audio.activate();
+    }
     audioSession.current = audio;
     const feet = new FootstepTracker();
     let closure: PointClosure | null = null;
@@ -536,7 +548,7 @@ export function LivePractice({ disposable }: { disposable?: DisposableLiveSet } 
           if (event.kind === 'whiff') showCue('whiff', 85);
           if (event.kind === 'stroke' && event.offGlass) showCue('recovery', 95);
           if (audio) {
-            audio.play(baselineTone(event), courtImpact(event));
+            audio.play(experience ? courtTone(event, point.serve?.attempt) : baselineTone(event), courtImpact(event));
             if (hapticsRef.current) {
               const pattern = racketHaptic(event);
               if (pattern) vibrate(pattern);
@@ -626,7 +638,7 @@ export function LivePractice({ disposable }: { disposable?: DisposableLiveSet } 
       lastFrame = { point, tick: shown.tick, locale, reducedMotion };
       ctx!.setTransform(dpr, 0, 0, dpr, 0, 0);
       const frame = practiceFrame(shown, display.near + display.far - Number(Boolean(point.result)), pack, contacts, locale,
-        resolveAll(tracker, shown), tracker.ballTrail(shown, visualModeRef.current ? 11 : 9), guideRef.current, exhibitionRef.current, visualModeRef.current, Boolean(aimVersion), reducedMotion);
+        resolveAll(tracker, shown), tracker.ballTrail(shown, visualModeRef.current ? 11 : 9), guideRef.current, exhibitionRef.current, visualModeRef.current, Boolean(aimVersion), reducedMotion, experience);
       const presented = selective ? courtFeel(frame, shown, guideRef.current, reducedMotion) : frame;
       renderer.render(ctx!, presented, pack, width, height, courtFirstStage(width, height, computeCourtStageRect(width, height, 'Cplus')), {
         locale, reducedMotion, showContactOverlay: false, elapsedSec: shown.tick * STEP,
@@ -678,7 +690,7 @@ export function LivePractice({ disposable }: { disposable?: DisposableLiveSet } 
       cancelAnimationFrame(raf);
       controls.current = null;
     };
-  }, [compareAudio, playtest]);
+  }, [compareAudio, playtest, experience]);
 
   useEffect(() => {
     audioSession.current?.configure(audioMode, muted ? 0 : volume / 100);
@@ -705,7 +717,7 @@ export function LivePractice({ disposable }: { disposable?: DisposableLiveSet } 
     ? `${exhibition.equipment.racket}:${exhibition.equipment.jersey}:${exhibition.equipment.overgrip}:${exhibition.equipment.wristband}`
     : undefined;
   return (
-    <main className="live-practice" data-playtest={playtest || undefined} data-aim-version={disposable?.aimVersion} lang={locale} data-phase={hud.phase} data-speed={fastForward ? pacing.speed : undefined} data-visual={visualMode} data-equipment={equipmentTag} data-menu={menuOpen} data-exhibition={careerEntry && !disposable || undefined} data-wave3={physicalCandidate ? racketVersion : undefined}>
+    <main className="live-practice" data-playtest={playtest || undefined} data-experience={experience || undefined} data-aim-version={disposable?.aimVersion} lang={locale} data-phase={hud.phase} data-speed={fastForward ? pacing.speed : undefined} data-visual={visualMode} data-equipment={equipmentTag} data-menu={menuOpen} data-exhibition={careerEntry && !disposable || undefined} data-wave3={physicalCandidate ? racketVersion : undefined}>
       <div className="live-practice-court" inert={Boolean(finishing)} data-testid="live-practice-court" ref={surface} aria-label={t.arena}>
         <canvas ref={canvas} aria-hidden="true" />
         <div className="live-practice-stick" ref={stick} hidden aria-hidden="true" />
@@ -749,7 +761,9 @@ export function LivePractice({ disposable }: { disposable?: DisposableLiveSet } 
           </div>
         )}
         {playtest && live && hud.firstPoint && authority === 'auto' && !pacing.locked && (
-          <div className="playtest-guidance">{guidance}<br />{swing}</div>
+          <div className="playtest-guidance">{experience
+            ? translated('Left: move · Right: aim · Release for Auto', 'Слева движение · Справа прицел · Отпустите для Авто')
+            : <>{guidance}<br />{swing}</>}</div>
         )}
         {!playtest && exhibitionSetup && <span className="live-practice-exhibition">{disposable?.unified ? translated('Career set', 'Сет карьеры') : disposable ? translated('Disposable career set', 'Тестовый сет карьеры') : exhibitionNote}</span>}
         {hud.phase === 'loading' && <span className="live-practice-float" role="status">{t.loading}</span>}

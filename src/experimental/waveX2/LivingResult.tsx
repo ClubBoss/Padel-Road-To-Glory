@@ -23,6 +23,8 @@ interface LivingResultProps {
   resultPP?: number;
   rpgGain?: number;
   keyboardSafe?: boolean;
+  newPoint?: boolean;
+  onDevelopment?: () => void;
   t: T;
   ru: boolean;
   busy: boolean;
@@ -40,7 +42,7 @@ interface LivingResultProps {
 
 /** One committed result, one sporting observation, no action needed to collect. */
 export function LivingResult({
-  state, reward, liveRecord, resultPP, rpgGain, keyboardSafe, t, ru, busy, equipping, equipFailed,
+  state, reward, liveRecord, resultPP, rpgGain, keyboardSafe, newPoint, onDevelopment, t, ru, busy, equipping, equipFailed,
   onEquip, onViewGear, onRematch, onTrain, onNext, nextLive, onHome, story,
 }: LivingResultProps) {
   const dialog = useRef<HTMLDivElement>(null);
@@ -126,6 +128,7 @@ export function LivingResult({
               }} />
           </div>}
           {equipFailed && <p role="alert" className="living-result-note">{t('Could not equip. Try again or keep playing.', 'Не удалось надеть. Повторите или продолжите игру.')}</p>}
+          {newPoint && <p className="living-result-note" data-testid="result-new-point">{t('New development point earned', 'Заработано очко развития')}</p>}
           {story}
         </div>
         <footer className="living-result-actions">
@@ -136,7 +139,7 @@ export function LivingResult({
             <Next size={17} aria-hidden="true" />{primaryLabel}
           </button>}
           <div className="living-result-secondary">
-            {!reward.won && <button type="button" className="x2-btn" data-testid="wx-reward-train" disabled={busy} onClick={onTrain}>
+            {newPoint && onDevelopment ? <button type="button" className="x2-btn" data-testid="result-development" disabled={busy} onClick={onDevelopment}>{t('Develop athlete', 'Развить атлета')}</button> : !reward.won && <button type="button" className="x2-btn" data-testid="wx-reward-train" disabled={busy} onClick={onTrain}>
               <Dumbbell size={15} aria-hidden="true" />{t('Train', 'Тренировка')}
             </button>}
             <button type="button" autoFocus={!immediateAction} className="x2-btn is-quiet" data-testid="wx-reward-home" disabled={busy} onClick={onHome}>

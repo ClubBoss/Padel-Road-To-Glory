@@ -77,7 +77,7 @@ export function predictPath(point: PracticePoint): Array<{ x: number; y: number;
 export function practiceFrame(point: PracticePoint, pointIndex: number, pack: PadelSpritePack,
   contacts: readonly ContactEvent[], locale: keyof typeof NAMES,
   loco: ReadonlyMap<string, Locomotion>, trail: ReadonlyArray<{ x: number; y: number; z: number }> = [], guide: BallGuide = 'landing', exhibition?: { names: Record<keyof typeof NAMES.en, string>; equipment: EquipmentLoadout },
-  visualMode?: MatchRenderFrame['visualMode'], lockWindup = false, reducedMotion = false): MatchRenderFrame {
+  visualMode?: MatchRenderFrame['visualMode'], lockWindup = false, reducedMotion = false, experience = false): MatchRenderFrame {
   const enhanced = Boolean(visualMode);
   const premium = visualMode === 'premium-v1';
   const aim = point.aimPreview(lockWindup);
@@ -137,6 +137,7 @@ export function practiceFrame(point: PracticePoint, pointIndex: number, pack: Pa
   return {
     source: 'live-practice',
     coordinateMode: 'world-3d',
+    ...(experience ? { readingDepth: true } : {}),
     framing: 'Cplus',
     phase: 0,
     pointIndex,
@@ -180,6 +181,14 @@ export function practiceFrame(point: PracticePoint, pointIndex: number, pack: Pa
             actor.stroke.madeContact && !reducedMotion && point.tick > impact) {
           const recovery = Math.min(1, (point.tick - impact) / Math.max(1, end - impact));
           actionProgress = cp + (1 - cp) * (1 - (1 - recovery) ** 1.45);
+        }
+        if (experience && !reducedMotion && actor.stroke.madeContact && !serving && point.tick > impact) {
+          // The loaded sprite reaches the original contact frame. A rapid early
+          // transfer and a short held finish expose the shot before returning to idle.
+          const recovery = Math.min(1, (point.tick - impact) / Math.max(1, end - impact));
+          const transfer = recovery <= 0.68
+            ? 0.91 * (1 - (1 - recovery / 0.68) ** 1.7) : 0.91 + 0.09 * (recovery - 0.68) / 0.32;
+          actionProgress = cp + (1 - cp) * transfer;
         }
         const overhead = action === 'smash' || action === 'bandeja';
         if (enhanced && !overhead) {

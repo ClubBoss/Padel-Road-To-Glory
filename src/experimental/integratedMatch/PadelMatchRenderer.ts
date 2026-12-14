@@ -27,12 +27,13 @@ import { DEFAULT_REACH_BOUNDS, solveStrokeReach, strokeReachWeights } from './st
 export type MatchRenderFrame = Omit<IntegratedMatchFrame, 'source' | 'diagnostics'> & {
   /** Private playtest: improve far-side ball contrast without moving its center. */
   readonly clearBall?: boolean;
+  readonly readingDepth?: boolean;
   readonly source: IntegratedMatchFrame['source'] | 'live-practice';
 };
 
 /** Keep occlusion, racket-face ghost and paint in sync (CSS px only). */
 function ballRadiusPx(frame: MatchRenderFrame, stage: StageRect, position: ProjectedPoint) {
-  return Math.max(frame.clearBall ? 3.6 : 2.6, Math.min(5, stage.width * 0.0102 * position.scale));
+  return Math.max(frame.readingDepth ? 4.15 : frame.clearBall ? 3.6 : 2.6, Math.min(5, stage.width * 0.0102 * position.scale));
 }
 
 export interface RendererOptions {
@@ -1512,7 +1513,7 @@ export class PadelMatchRenderer {
     const ballAlpha = frame.ball.opacity ?? 1;
     const trail = frame.ball.trail;
     const enhanced = Boolean(frame.visualMode);
-    const maxSegments = Math.min(trail.length - 1, enhanced ? 10 : 8);
+    const maxSegments = Math.min(trail.length - 1, frame.readingDepth && options.reducedMotion ? 3 : enhanced ? 10 : 8);
     if (maxSegments > 0 && ballAlpha > 0.02) {
       for (let i = 0; i < maxSegments; i++) {
         const a = trail[i]!;
@@ -1540,7 +1541,7 @@ export class PadelMatchRenderer {
           ctx.stroke();
         }
         ctx.strokeStyle = frame.ball.trailColor;
-        ctx.globalAlpha = frac * (enhanced ? 0.58 : 0.42) * ballAlpha;
+        ctx.globalAlpha = frac * (frame.readingDepth ? 0.48 : enhanced ? 0.58 : 0.42) * ballAlpha;
         ctx.lineWidth = w;
         ctx.beginPath();
         ctx.moveTo(pa.x, pa.y);
@@ -1560,7 +1561,7 @@ export class PadelMatchRenderer {
     ctx.translate(bp.x, bp.y);
     ctx.scale(2 - squash, squash);
 
-    if (frame.visualMode === 'premium-v1') {
+    if (frame.visualMode === 'premium-v1' && !(frame.readingDepth && options.reducedMotion)) {
       // Subtle luminous halo improves optic-yellow ball tracking over dark net mesh & brick walls.
       ctx.fillStyle = 'rgba(238, 250, 92, 0.26)';
       ctx.beginPath();

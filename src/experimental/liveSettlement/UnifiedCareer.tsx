@@ -1,4 +1,5 @@
 import { lazy, Suspense, useEffect, useRef, useState } from 'react';
+import { level } from '../../lib/legacies/progression';
 import { formatCashCents } from '../../core/economy/ledger';
 import { mapNativeArchiveToEquipmentLoadout } from '../integratedMatch/contract';
 import { HELD_FAMILY_V2 } from '../livePractice/joystick';
@@ -256,6 +257,7 @@ export function UnifiedCareer({ playtest = false }: { playtest?: boolean }) {
     const rewardReady = !draft && Boolean(liveResult);
     return <LivePractice disposable={{
       ...court, physical: isPhysicalScale(court.scale), physicalScale: court.scale, fastForward: true, visualMode: 'premium-v1',
+      experience,
       aimVersion: beta ? HELD_FAMILY_V2 : undefined,
       onExplicitFeedback: living ? enabled => writeLivingMute(!enabled, undefined, db) : undefined,
       onFinish: finishEnabled ? async (recorder, active) => {
@@ -368,6 +370,7 @@ export function UnifiedCareer({ playtest = false }: { playtest?: boolean }) {
         closure={closure}
         experience={experience}
         rpgGain={rpgGain}
+        newPoint={Boolean(experience && save.rpg && liveResult?.preparationRpg && level(save.rpg) > level(liveResult.preparationRpg))}
         convergence={convergence && save.rpg ? { rpg: save.rpg, earth: save.earth?.remaining,
           act: action => { void change(action); },
           cup: eligibleForCup(save, closure) ? withPinnedRelease('/convergence/cup?lang=' + (ru ? 'ru' : 'en') + (closure ? '&closure=1' : '') + (experience ? '&experience=1&finish=1&beta=1&living=1&integrity=1&legacies=1&convergence=1' : ''), location.search) : undefined } : undefined}

@@ -72,6 +72,7 @@ export function WaveX2CareerView({
   closure = false,
   experience = false,
   rpgGain,
+  newPoint = false,
   liveRecord,
   state,
   ru,
@@ -103,6 +104,7 @@ export function WaveX2CareerView({
   closure?: boolean;
   experience?: boolean;
   rpgGain?: number;
+  newPoint?: boolean;
   convergence?: { rpg: RpgState; earth?: number; act: (action: CandidateAction) => void; cup?: string };
   liveRecord?: LiveMatchRecord;
   uxVariant?: 'wave-x2' | 'wave-x3';
@@ -472,7 +474,10 @@ export function WaveX2CareerView({
             legacies={truthUi && (Boolean(convergence) || presentationNamespace === LEGACIES_DB)}
             tideActions={convergence ? {onTrain: () => { setFocusAxis('control'); go('athlete','training'); },
               controlBonus: permanentRank(convergence.rpg, 'control'),
-              onMatch: () => { setChoice({kind:'ordinary',name:'Mia & Leo'}); setTab('matchday'); },
+              onMatch: () => {
+                if (experience) { setChoice(undefined); go('matchday'); }
+                else { setChoice({kind:'ordinary',name:'Mia & Leo'}); setTab('matchday'); }
+              },
               ...(closure ? { onSchoolTrain: (axis: 'agility'|'power'|'endurance') => {
                 if (axis !== 'endurance') setFocusAxis(axis);
                 go('athlete','training');
@@ -481,7 +486,7 @@ export function WaveX2CareerView({
               }, canSchoolMatch: !disabled && !state.draft && state.cleared < 4 } : {}),
               trainingActive: Boolean(state.development?.home || state.development?.coach),
               canMatch: !disabled && !state.draft && state.cleared === 0,
-              rival: state.cleared === 0 ? 'Mia & Leo' : undefined } : undefined}
+              rival: state.cleared === 0 ? (experience ? next?.rivalName : 'Mia & Leo') : undefined } : undefined}
             truthUi={truthUi}
             living={living}
             story={living ? <LivingStoryJournal state={state} ru={ru} seen={storySeen} onSeen={rememberStory}
@@ -522,7 +527,7 @@ export function WaveX2CareerView({
         </div>
       )}
       {living && resultB && !blockedReceipt && showReward && rewardInfo && (
-        <LivingResult keyboardSafe={closure} rpgGain={rpgGain} key={state.matchSeq} state={state} reward={rewardInfo} liveRecord={liveRecord} resultPP={resultPP}
+        <LivingResult newPoint={newPoint && Boolean(convergence)} onDevelopment={experience ? () => { onDismissReward(); go('athlete','training'); } : undefined} keyboardSafe={closure} rpgGain={rpgGain} key={state.matchSeq} state={state} reward={rewardInfo} liveRecord={liveRecord} resultPP={resultPP}
           t={t} ru={ru} busy={resultBusy} equipping={equipping} equipFailed={failedSeq === state.matchSeq}
           onEquip={id => { void inlineEquip(id); }}
           onViewGear={id => { onDismissReward(); setFocusSlot(archiveModel(id).slot); go('athlete', 'equipment'); }}
