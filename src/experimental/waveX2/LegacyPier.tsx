@@ -1,7 +1,9 @@
 import { useState } from 'react';
 import { effortGoal } from '../v10c/development';
 import { livingStory } from '../livingStory/storyModel';
-import type { DeltaState } from '../w19/deltaEngine';
+import { canPlayChampion, type DeltaState } from '../w19/deltaEngine';
+import { FRONTIERS } from '../w181/idleBattlerEngine';
+import type { MatchChoice } from './waveX2Model';
 import './legacyPier.css';
 
 // A story lens on the existing four titles. Never a writer, reward or skill gate.
@@ -11,7 +13,9 @@ const stops = [
  ['Kiln','Горн','#ff9b68','M4 18L8 9L11 12L15 2L20 18L12 22Z','Power','Сила'],
  ['Bedrock','Опора','#e9c683','M2 17L8 6L12 11L16 5L22 17ZM6 21H18','Endurance','Выносливость'],
 ] as const;
-export type TideActions = { onTrain: () => void; onMatch: () => void; trainingActive: boolean; canMatch: boolean; controlBonus?: number; rival?: string };
+export type TideActions = { onTrain: () => void; onMatch: () => void; trainingActive: boolean; canMatch: boolean; controlBonus?: number; rival?: string;
+  onSchoolTrain?: (axis: SchoolAxis) => void; onSchoolMatch?: (choice: MatchChoice) => void; canSchoolMatch?: boolean };
+export type SchoolAxis = 'agility' | 'power' | 'endurance';
 export function LegacyPier({state,ru,tideActions}:{state:DeltaState;ru:boolean;tideActions?:TideActions}) {
  const [pick,setPick]=useState<number>();
  const [lob,setLob]=useState(false);
@@ -24,10 +28,19 @@ export function LegacyPier({state,ru,tideActions}:{state:DeltaState;ru:boolean;t
  const first=index===0;
  const control = state.athlete.axes.control;
  const effort = state.development?.effort.control ?? 0;
+ const unlocked = index <= state.cleared;
+ const current = index === state.cleared;
+ const frontier = FRONTIERS[index]!;
+ const champion = current && canPlayChampion(state);
+ const rival = champion ? frontier.champion : frontier.ordinaryRivals[0]!;
+ const chapter = index < state.cleared ? story.find(entry => entry.id === index+2) : undefined;
+ const axis = (['agility','agility','power','endurance'] as const)[index]!;
+ const mentors = [null, t('Sofia','София'), t('Lucas','Лукас'), t('Marco','Марко')];
+ const exercises = [null, t('Train Agility','Тренировать ловкость'), t('Train Power','Тренировать силу'), t('Develop Endurance','Развить выносливость')];
  const previews = [null,
    t('Read the gap. Call the middle before your partner crosses.', 'Читай свободную зону. Возьми центр, пока партнёр не пересёк площадку.'),
    t('An overhead is earned by position, not by forcing every high ball.', 'Смэш начинается с позиции. Не каждый высокий мяч стоит атаковать.'),
-   t('Recover shape together under sustained pressure. No new ability in this preview.', 'Восстановите позиции вдвоём под давлением. Здесь нет новой способности.')
+   t('Recover your positions together after sustained pressure.', 'Восстановите позиции вдвоём после затяжного розыгрыша.')
  ];
 
  return <section className="pier" aria-label={t('Four Legacies','Четыре наследия')}>
@@ -52,7 +65,25 @@ export function LegacyPier({state,ru,tideActions}:{state:DeltaState;ru:boolean;t
    <div className="pier-route">{stops.map(([en,r,c,path],i)=><button key={en} type="button" aria-pressed={i===index} onClick={()=>setPick(i)} style={{color:c}}>
     <svg width="24" height="24" aria-hidden="true" viewBox="0 0 24 24"><path d={path} stroke="currentColor" strokeWidth="2" fill="none" strokeLinejoin="round"/></svg>{ru?r:en}
    </button>)}</div>
-   {!first?<p>{t('Preview', 'Эскиз')} · {previews[index]}</p>:<>
+   {!first ? !tideActions?.onSchoolMatch || !unlocked ? <p>{t('Preview', 'Эскиз')} · {previews[index]}</p> :
+    <div className="pier-school-panel" data-testid="school-mentor">
+      <div className="pier-school-mentor"><strong>{mentors[index]}</strong><span>{previews[index]}</span></div>
+      {current && <div className="pier-actions">
+        <div className="pier-progress">
+          <span>{t('Title set', 'Сет за титул')}</span><b>{Math.min(2,state.localWins)}/2</b>
+        </div>
+        {tideActions.onSchoolTrain && <button type="button" data-testid="school-train" onClick={()=>tideActions.onSchoolTrain?.(axis)}>
+          {exercises[index]}
+        </button>}
+        <button type="button" data-testid="school-match" disabled={!tideActions.canSchoolMatch}
+          onClick={()=>tideActions.onSchoolMatch?.(champion ? {kind:'title'} : {kind:'ordinary',name:rival.name})}>
+          {rival.name}
+        </button>
+      </div>}
+      {chapter && <details key={index} data-testid="school-chapter">
+        <summary>{chapter.title}</summary><p>{chapter.text}</p>
+      </details>}
+    </div> : <>
     <div className="pier-note">
       <img src="/assets/w08/elena-portrait.png" alt={t('Elena','Елена')} width="48" height="48"/>
       <div><strong>{t('Elena','Елена')}</strong> · {state.cleared?t('Club title earned','Титул клуба взят'):earned?t('Mark earned','Знак получен'):t('Win a set for the tide mark','Выиграй сет за знак волны')}
