@@ -450,8 +450,8 @@ export function WaveX2Athlete({
             {DELTA_AXES.map(a => {
               if (training && axis !== a) return null;
               const capped = training && perm[a] >= 30;
-              const gearRank = convergenceGearRanks?.[a] ?? 0;
-              const shownRank = convergence ? perm[a] : perm[a] + gearRank;
+              const developmentRank = convergenceGearRanks?.[a] ?? 0;
+              const shownRank = perm[a] + developmentRank;
               const cost = axisCost(state, a);
               const effort = state.development?.effort[a] ?? 0;
               const goal = effortGoal(state, a);
@@ -476,7 +476,10 @@ export function WaveX2Athlete({
                         <h3>{AXIS[lang][a]} {capped ? t('MAX', 'МАКС') : beta ? `${shownRank} → ${shownRank+1}` : '+1'}</h3>
                         {!capped && <strong className="x2-num">{earthTraining ? t('Effort for +1','Усилия до +1') : t('Effort','Усилие')} {effort}/{goal}</strong>}
                         <div className="x2-meter" role="progressbar" aria-label={t('Earned effort', 'Накопленные усилия')} aria-valuemax={goal} aria-valuenow={capped ? goal : Math.min(effort, goal)}><span style={{ width: `${capped ? 100 : Math.min(100, effort / goal * 100)}%` }} /></div>
-                        {convergence && gearRank > 0 && <small className="x2-small" data-testid="wx-drill-gear-contribution">{t(`Gear +${gearRank} · separate from permanent skill`, `Экипировка +${gearRank} · отдельно от постоянного навыка`)}</small>}
+                        {convergence && developmentRank > 0 && <small className="x2-small" data-testid="wx-drill-development-contribution">{t(
+                          `${perm[a]} training base + ${developmentRank} development rank. Gear is separate.`,
+                          `${perm[a]} базовый ранг + ${developmentRank} ранг развития. Экипировка отдельно.`,
+                        )}</small>}
                       </div>
                     </div>
                     {convergence && !capped && <p className="x2-small" data-testid="wx-drill-remaining">
