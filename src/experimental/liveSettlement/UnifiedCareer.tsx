@@ -65,13 +65,6 @@ export function UnifiedCareer({ playtest = false }: { playtest?: boolean }) {
   const waveX = ux === 'wave-x' || ux === 'wave-x2' || ux === 'wave-x3';
   const t = (en: string, translated: string) => ru ? translated : en;
 
-  useEffect(() => {
-    if (!living) return;
-    const previous = document.documentElement.lang;
-    document.documentElement.lang = ru ? 'ru' : 'en';
-    return () => { document.documentElement.lang = previous; };
-  }, [living, ru]);
-
   function publish(next: CandidateSnapshot) {
     const before = latest.current?.save.delta;
     const after = next.save.delta;
