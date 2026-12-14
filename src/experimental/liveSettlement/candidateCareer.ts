@@ -10,8 +10,11 @@ import type { CandidateSave } from './candidateSave';
 import type { CareerAuthority, CareerRow } from './authority';
 import { preparedLiveSetup } from './deltaAdapter';
 import { settleLiveAtomic } from './settle';
-import { setupDigestOf, type LiveMatchRecord, type RecorderCheckpoint } from './record';
+import { LiveMatchRecorder, setupDigestOf, verifyLiveRecord, type LiveMatchRecord, type RecorderCheckpoint } from './record';
 import { careerIdentityOf } from './career';
+import { canonicalJson } from './digest';
+import { extendCheckpoint } from './isolation';
+import { checkpointScale } from './finishCareer';
 import { CONVERGENCE_SCALE, PHYSICAL_SCALES } from '../livePractice/sportingSetup';
 
 export type CandidateAction =
@@ -113,7 +116,30 @@ function nextSave(save: CandidateSave, action: CandidateAction, nextRevision: nu
 
 /** Every browser writer of the disposable career passes through the same IndexedDB row/revision. */
 export class CandidateCareer {
-  constructor(private readonly authority: CareerAuthority, private readonly convergence = false) {}
+  private replayCursor?: { row: CareerRow; recorder: LiveMatchRecorder };
+  constructor(private readonly authority: CareerAuthority, private readonly convergence = false, private readonly strictLive = false) {}
+
+  /** Closure only. The private cursor is never shared with the court. It is retained
+   * only after successful CAS, to avoid replaying the full set on every point. */
+  private verifyCheckpoint(snapshot: CandidateSnapshot, action: Extract<CandidateAction, { type: 'checkpoint' }>) {
+    const setup = preparedLiveSetup(snapshot.save.delta, snapshot.save.rpg);
+    const { checkpoint, finished } = action;
+    const prior = snapshot.save.interrupted?.checkpoint.attempts ?? [];
+    const scale = setup && checkpointScale(setup, checkpoint);
+    if (!setup || !scale || checkpoint.attempts.length <= prior.length ||
+        canonicalJson(prior) !== canonicalJson(checkpoint.attempts.slice(0, prior.length))) return null;
+    if (finished) {
+      if (checkpoint.slot !== finished.slot || checkpoint.setupDigest !== finished.setupDigest ||
+          canonicalJson(checkpoint.attempts) !== canonicalJson(finished.attempts) || !verifyLiveRecord(finished).ok) return null;
+      return { committed: true } as const;
+    }
+    const cached = this.replayCursor;
+    this.replayCursor = undefined;
+    const rec = cached?.row.rev === snapshot.row.rev && cached.row.payload === snapshot.row.payload
+      ? cached.recorder : new LiveMatchRecorder(setup, scale);
+    const verified = extendCheckpoint(checkpoint, rec);
+    return verified ? { committed: false, recorder: verified } as const : null;
+  }
 
   private initial(now: number): CandidateSave {
     const save = wrapCandidate(createArchiveCareer(now, 'sport-stable'));
@@ -139,8 +165,11 @@ export class CandidateCareer {
     const save = nextSave(progressed, action, snapshot.row.rev + 1);
     if (!save) return { status: 'rejected' };
     try {
+      const proof = this.strictLive && action.type === 'checkpoint' ? this.verifyCheckpoint(snapshot, action) : undefined;
+      if (proof === null) return { status: 'rejected' };
       const payload = encodeCandidate(save);
       const result = await this.authority.commit(CANDIDATE_SLOT, snapshot.row.rev, payload);
+      if (result.ok && proof && !proof.committed) this.replayCursor = { row: { ...snapshot.row, rev: result.rev, payload }, recorder: proof.recorder };
       return result.ok ? {
         status: 'applied', snapshot: { save, row: { ...snapshot.row, rev: result.rev, payload } },
       } : { status: 'stale' };

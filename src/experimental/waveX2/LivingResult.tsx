@@ -21,6 +21,7 @@ interface LivingResultProps {
   reward: WaveXRewardInfo;
   liveRecord?: LiveMatchRecord;
   resultPP?: number;
+  rpgGain?: number;
   t: T;
   ru: boolean;
   busy: boolean;
@@ -38,7 +39,7 @@ interface LivingResultProps {
 
 /** One committed result, one sporting observation, no action needed to collect. */
 export function LivingResult({
-  state, reward, liveRecord, resultPP, t, ru, busy, equipping, equipFailed,
+  state, reward, liveRecord, resultPP, rpgGain, t, ru, busy, equipping, equipFailed,
   onEquip, onViewGear, onRematch, onTrain, onNext, nextLive, onHome, story,
 }: LivingResultProps) {
   const tone = reward.won ? (reward.champion || reward.arenaEvent ? 'milestone' : 'victory') : 'defeat';
@@ -83,7 +84,7 @@ export function LivingResult({
 
           <div className="x2-gains" aria-label={t('Set rewards', 'Награды за сет')}>
             <div className="x2-gain"><span><Coins size={13} aria-hidden="true" />{t('Cash', 'Деньги')}</span><strong>+{formatCashCents(totalCash)}</strong></div>
-            <div className="x2-gain"><span><Zap size={13} aria-hidden="true" />XP</span><strong>+{reward.xp}</strong></div>
+            <div className="x2-gain"><span><Zap size={13} aria-hidden="true" />{rpgGain === undefined ? "XP" : t("Athlete XP","Опыт атлета")}</span><strong data-testid="wx-athlete-xp">+{rpgGain ?? reward.xp}</strong></div>
             <div className="x2-gain"><span><Sparkles size={13} aria-hidden="true" />PP</span><strong>+{pp}</strong></div>
           </div>
 
@@ -93,8 +94,8 @@ export function LivingResult({
                 ? t(`Counted set · 8/8 · +${outcome.awarded} PP from sets`, `Зачётный сет · 8/8 · +${outcome.awarded} PP за сеты`)
                 : t(`Counted set · ${outcome.remainder}/8 toward set PP`, `Зачётный сет · ${outcome.remainder}/8 до PP за сеты`)
               : outcome.kind === 'shutout'
-                ? t('Scoreless set · Cash and XP only, not counted for PP', 'Сухое поражение · только Cash и XP, без зачёта PP')
-                : t('Practice set · Cash and XP only, not counted for PP', 'Тренировочный сет · только Cash и XP, без зачёта PP')}
+                ? (rpgGain === undefined ? t('Scoreless set · Cash and XP only, not counted for PP', 'Сухое поражение · только Cash и XP, без зачёта PP') : t('Scoreless set · No progress toward set PP', 'Сухое поражение · без зачёта PP за сеты'))
+                : (rpgGain === undefined ? t('Practice set · Cash and XP only, not counted for PP', 'Тренировочный сет · только Cash и XP, без зачёта PP') : t('Practice set · No progress toward set PP', 'Тренировочный сет · без зачёта PP за сеты'))}
           </p>}
           {earned && <div className="living-result-draws">
             <ReceiptDraws receipt={earned} equipped={state.archive?.equipped ?? {}} t={t} ru={ru}

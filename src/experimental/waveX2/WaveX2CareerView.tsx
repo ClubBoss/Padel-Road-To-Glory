@@ -69,6 +69,8 @@ export function WaveX2CareerView({
   truthUi = false,
   presentationNamespace,
   convergence,
+  closure = false,
+  rpgGain,
   liveRecord,
   state,
   ru,
@@ -97,6 +99,8 @@ export function WaveX2CareerView({
   living?: boolean;
   truthUi?: boolean;
   presentationNamespace?: string;
+  closure?: boolean;
+  rpgGain?: number;
   convergence?: { rpg: RpgState; earth?: number; act: (action: CandidateAction) => void; cup?: string };
   liveRecord?: LiveMatchRecord;
   uxVariant?: 'wave-x2' | 'wave-x3';
@@ -313,6 +317,7 @@ export function WaveX2CareerView({
       data-living={living || undefined}
       data-truth-ui={truthUi || undefined}
       data-convergence={Boolean(convergence) || undefined}
+      data-closure={closure || undefined}
       data-ux={uxVariant}
       data-playtest={playtest || undefined}
       data-match-seq={state.matchSeq}
@@ -508,7 +513,7 @@ export function WaveX2CareerView({
         </div>
       )}
       {living && resultB && !blockedReceipt && showReward && rewardInfo && (
-        <LivingResult key={state.matchSeq} state={state} reward={rewardInfo} liveRecord={liveRecord} resultPP={resultPP}
+        <LivingResult rpgGain={rpgGain} key={state.matchSeq} state={state} reward={rewardInfo} liveRecord={liveRecord} resultPP={resultPP}
           t={t} ru={ru} busy={resultBusy} equipping={equipping} equipFailed={failedSeq === state.matchSeq}
           onEquip={id => { void inlineEquip(id); }}
           onViewGear={id => { onDismissReward(); setFocusSlot(archiveModel(id).slot); go('athlete', 'equipment'); }}

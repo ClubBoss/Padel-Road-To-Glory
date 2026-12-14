@@ -48,9 +48,10 @@ export function UnifiedCareer({ playtest = false }: { playtest?: boolean }) {
   const [truthUi] = useState(() => isProductIntegrity(living, new URLSearchParams(location.search)));
   const [legacies] = useState(() => truthUi && new URLSearchParams(location.search).get('legacies') === '1');
   const [convergence] = useState(() => legacies && new URLSearchParams(location.search).get('convergence') === '1');
-  const db = convergence ? 'padel_legacies_convergence_v1' : legacies ? LEGACIES_DB : truthUi ? PRODUCT_INTEGRITY_DB : living ? LIVING_DB : beta ? 'padel_grand_beta_v1' : finishEnabled ? FINISH_DB : playtest ? PLAYTEST_DB : UNIFIED_CAREER_DB;
+  const [closure] = useState(() => convergence && new URLSearchParams(location.search).get('closure') === '1');
+  const db = closure ? 'padel_legacies_closure_v1' : convergence ? 'padel_legacies_convergence_v1' : legacies ? LEGACIES_DB : truthUi ? PRODUCT_INTEGRITY_DB : living ? LIVING_DB : beta ? 'padel_grand_beta_v1' : finishEnabled ? FINISH_DB : playtest ? PLAYTEST_DB : UNIFIED_CAREER_DB;
   const receiptKey = db + ':pending-receipt';
-  const [career] = useState(() => new CandidateCareer(new IdbAuthority(db), convergence));
+  const [career] = useState(() => new CandidateCareer(new IdbAuthority(db), convergence, closure));
   const [snapshot, setSnapshot] = useState<CandidateSnapshot>();
   // The view projects committed snapshots. Only the current authority revision can issue a write.
   const latest = useRef<CandidateSnapshot | undefined>(undefined);
@@ -244,6 +245,10 @@ export function UnifiedCareer({ playtest = false }: { playtest?: boolean }) {
   const finished = save?.interrupted?.finished;
   const checkpoint = save?.interrupted?.checkpoint;
   const liveResult = save?.result?.source === 'live' ? save.result : undefined;
+  const rpgGain = closure && save?.rpg
+    ? liveResult?.preparationRpg ? (liveResult.record.outcome.winner === 'near' ? 12 : 10)
+      : save.result?.source === 'canonical' ? ((save.delta.last?.match.finalScore.gamesPlayer ?? 0) > (save.delta.last?.match.finalScore.gamesOpponent ?? 0) ? 12 : 10) : undefined
+    : undefined;
 
   if (court) {
     const rewardReady = !draft && Boolean(liveResult);
@@ -358,6 +363,8 @@ export function UnifiedCareer({ playtest = false }: { playtest?: boolean }) {
         living={living}
         truthUi={truthUi}
         presentationNamespace={db}
+        closure={closure}
+        rpgGain={rpgGain}
         convergence={convergence && save.rpg ? { rpg: save.rpg, earth: save.earth?.remaining,
           act: action => { void change(action); },
           cup: eligibleForCup(save) ? '/convergence/cup' + (ru ? '?lang=ru' : '?lang=en') : undefined } : undefined}
