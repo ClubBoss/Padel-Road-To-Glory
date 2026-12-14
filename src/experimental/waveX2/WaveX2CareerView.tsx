@@ -21,6 +21,7 @@ import {
   chooseDeltaPerk,
   collectDelta,
   deltaChapterCount,
+  deltaFrontier,
   dismissDeltaChapter,
   improveDeltaAxis,
   improveDeltaHome,
@@ -567,6 +568,16 @@ export function WaveX2CareerView({
             onImproveAxis={(axis: PrimaryAxisId) => void onDevelop(s => improveDeltaAxis(s, axis))}
             onSelectSide={(side: CourtSide) => void onDevelop(s => selectDeltaSide(s, side))}
             onInviteTrial={(id: string) => void onDevelop(s => inviteDeltaTrial(s, id))}
+            onOpenTrial={integrity && closure && !disabled && !state.draft && !state.tour?.active
+              && state.trialPartner && state.cleared < FRONTIERS.length ? () => {
+                const rivals = deltaFrontier(state).ordinaryRivals;
+                const rival = rivals[state.matchSeq % rivals.length];
+                if (!rival) return;
+                const pick: MatchChoice = {kind: 'ordinary', name: rival.name};
+                if (!matchIntent(state, pick)?.live) return;
+                chooseMatchday(pick);
+                go('matchday');
+              } : undefined}
             onSwitchPartner={(id: string) => void onDevelop(s => switchDeltaPartner(s, id))}
             onChoosePerk={(axis: PrimaryAxisId) => void onDevelop(s => chooseDeltaPerk(s, axis))}
           />

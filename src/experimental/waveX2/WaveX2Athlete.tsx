@@ -85,6 +85,7 @@ export function WaveX2Athlete({
   onImproveAxis,
   onSelectSide,
   onInviteTrial,
+  onOpenTrial,
   onSwitchPartner,
   onChoosePerk,
 }: {
@@ -122,6 +123,7 @@ export function WaveX2Athlete({
   onImproveAxis: (axis: PrimaryAxisId) => void;
   onSelectSide: (side: CourtSide) => void;
   onInviteTrial: (id: string) => void;
+  onOpenTrial?: () => void;
   onSwitchPartner: (id: string) => void;
   onChoosePerk: (axis: PrimaryAxisId) => void;
 }) {
@@ -684,6 +686,10 @@ export function WaveX2Athlete({
                               : t('Play a regular trial set before choosing this partner.', 'Сыграйте обычный пробный сет, прежде чем выбрать напарника.')}
                           </p>
                         )}
+                        {trial && onOpenTrial && !locked && <button type="button" className="x2-btn is-small is-quiet"
+                          data-testid="wx-open-trial-match" onClick={onOpenTrial}>
+                          {t('Open regular set', 'К обычному сету')}
+                        </button>}
                       </div>
                       {selected ? (
                         <span className="x2-chip is-ally"><UserCheck size={12} aria-hidden="true" />{t('Pair', 'В паре')}</span>
