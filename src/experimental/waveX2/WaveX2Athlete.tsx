@@ -11,7 +11,7 @@ import type { CourtSide, PrimaryAxisId } from '../../core/types';
 import { archiveModelName } from '../bplus/ArchivePanels';
 import { archiveModel, archivePrice, archivePurchaseAllowed, archiveTier, type ArchiveSlot } from '../bplus/archive';
 import { buildEquipmentCoverageReport, mapNativeArchiveToEquipmentLoadout } from '../integratedMatch/contract';
-import { COACH_CAP, COACH_MS, HOME_MS, FOCUSED_HOME_MS, EXTENDED_HOME_MS, effortGoal, HOME_EQUIPMENT_COST, homeEffort } from '../v10c/development';
+import { COACH_CAP, COACH_MS, HOME_MS, FOCUSED_HOME_MS, EXTENDED_HOME_MS, effortGoal, HOME_EQUIPMENT_COST, homeEffort, startCoach } from '../v10c/development';
 import { careerPartnerEligible } from '../v10d/career';
 import { axisCost, DELTA_AXES, deltaTechniqueRank, effectiveAxes, PERK_NAMES, type DeltaState } from '../w19/deltaEngine';
 import { WaveXAthleteHero } from '../waveX/WaveXAthleteHero';
@@ -463,6 +463,11 @@ export function WaveX2Athlete({
               const busy = earthActive || capped || (training && Boolean(state.training)) || Boolean(state.development?.home || state.development?.coach || state.draft);
               const gear = Boolean(state.development?.equipment.includes(a));
               const canCoach = Boolean(state.development && state.development.appointments > 0 && !busy);
+              const coachQuote = convergence && canCoach ? startCoach(state, a).development?.coach : undefined;
+              const currentEffort = homeEffort(state, a);
+              const improvedEffort = state.development ? homeEffort({
+                ...state, development: {...state.development, equipment: [...state.development.equipment, a]}
+              }, a) : currentEffort;
               const canGear = Boolean(state.development && !gear && !state.draft && state.athlete.economy.cashCents >= HOME_EQUIPMENT_COST);
               const gearButton = !gear && (
                 <button type="button" className="x2-btn is-small is-quiet" data-testid={`wx-home-gear-${a}`} disabled={disabled || !canGear}
@@ -499,16 +504,21 @@ export function WaveX2Athlete({
                       <Dumbbell size={24} aria-hidden="true" />
                       <div>
                         <strong>{earthTraining ? t('Training equipment','Тренажёр') : t('Home gear','Инвентарь')} · {AXIS[lang][a]}</strong>
-                        <div className="x2-small">{t('60s · 12 → 18 effort', '60 с · 12 → 18 усилий')}</div>
+                        <div className="x2-small" data-testid={`wx-drill-gear-yield-${a}`}>{convergence
+                          ? gear ? t(`Now +${currentEffort} effort per short session`, `Теперь +${currentEffort} усилий за короткое занятие`)
+                            : t(`Short session · ${currentEffort} → ${improvedEffort} effort`, `Короткое занятие · ${currentEffort} → ${improvedEffort} усилий`)
+                          : t('60s · 12 → 18 effort', '60 с · 12 → 18 усилий')}</div>
                       </div>
                       {gear ? <span role="status" className="x2-chip is-good"><Check size={14} aria-hidden="true" />{t('Owned', 'Куплено')}</span> : gearButton}
                     </div>
                     <div className="x6-options">
                       <button type="button" className="x2-btn" data-testid={`wx-train-ext-${a}`} disabled={disabled || busy} onClick={() => onTrainAxis(a, true)}>
-                        {(state.world?.functional ? FOCUSED_HOME_MS : EXTENDED_HOME_MS) / 60000} {t('min focus', 'мин фокус')} · +{homeEffort(state, a) * 5}
+                        {(state.world?.functional ? FOCUSED_HOME_MS : EXTENDED_HOME_MS) / 60000} {t('min focus', 'мин фокус')} · +{currentEffort * 5}{convergence && t(' effort', ' усилий')}
                       </button>
                       <button type="button" className="x2-btn" data-testid={`wx-coach-${a}`} disabled={disabled || !canCoach} onClick={() => onStartCoach(a)}>
-                        {t('Coach', 'Тренер')} {state.development?.appointments ?? 0}/{COACH_CAP}
+                        {coachQuote
+                          ? t(`Coach ${COACH_MS / 1000}s · +${coachQuote.effort} effort`, `Тренер ${COACH_MS / 1000} с · +${coachQuote.effort} усилий`)
+                          : <>{t('Coach', 'Тренер')} {state.development?.appointments ?? 0}/{COACH_CAP}</>}
                       </button>
                     </div>
                     {!convergence && <div className="x6-options">
@@ -522,8 +532,11 @@ export function WaveX2Athlete({
                       {convergence ? t('Training grows permanent skill when the effort bar is full.', 'Тренировка повысит навык после заполнения шкалы.') : t(`Same permanent +1 two ways: Raise spends ${cost} XP now, or free effort fills ${effort}/${goal}.`,
                         `Один и тот же постоянный +1: «Поднять» тратит ${cost} XP сразу, бесплатные усилия копят ${effort}/${goal}.`)}
                       {' '}
-                      {t(`Coach is free: ${COACH_MS / 1000}s, +24 effort, ${COACH_CAP} visits shared by all skills, one back each hour.`,
-                        `Тренер бесплатный: ${COACH_MS / 1000} с, +24 усилия, ${COACH_CAP} визита на все навыки, один восстанавливается за час.`)}
+                      {convergence
+                        ? t(`Free coach visits: ${state.development?.appointments ?? 0}/${COACH_CAP}, shared across skills; one returns each hour.`,
+                            `Бесплатные визиты: ${state.development?.appointments ?? 0}/${COACH_CAP} на все навыки; один возвращается за час.`)
+                        : t(`Coach is free: ${COACH_MS / 1000}s, +24 effort, ${COACH_CAP} visits shared by all skills, one back each hour.`,
+                            `Тренер бесплатный: ${COACH_MS / 1000} с, +24 усилия, ${COACH_CAP} визита на все навыки, один восстанавливается за час.`)}
                     </p>}
                   </> : <>
                     <div>
@@ -549,7 +562,9 @@ export function WaveX2Athlete({
                           {t('5 min focus', '5 мин фокус')}
                         </button>
                         <button type="button" className="x2-btn is-small is-quiet" data-testid={`wx-coach-${a}`} disabled={disabled || !canCoach} onClick={() => onStartCoach(a)}>
-                          {t('Coach', 'Тренер')} {state.development?.appointments ?? 0}/{COACH_CAP}
+                          {coachQuote
+                          ? t(`Coach ${COACH_MS / 1000}s · +${coachQuote.effort} effort`, `Тренер ${COACH_MS / 1000} с · +${coachQuote.effort} усилий`)
+                          : <>{t('Coach', 'Тренер')} {state.development?.appointments ?? 0}/{COACH_CAP}</>}
                         </button>
                         {gearButton}
                       </div>
