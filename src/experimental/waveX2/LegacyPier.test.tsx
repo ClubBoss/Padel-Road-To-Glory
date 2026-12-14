@@ -6,7 +6,7 @@ import { LegacyPier, type TideActions } from './LegacyPier';
 
 const noop = () => {};
 const actions: TideActions = { onTrain: noop, onMatch: noop, canMatch: true, trainingActive: false,
-  onSchoolTrain: noop, onSchoolMatch: noop, canSchoolMatch: true };
+  onSchoolTrain: noop, onSchoolMatch: noop, canSchoolMatch: () => true };
 it('renders no entry or chapter beyond the current club until genuine title settlement', () => {
   let state = createArchiveCareer(1797000000000, 'sport-stable');
   const before = renderToStaticMarkup(<LegacyPier state={state} ru tideActions={actions}/>);
@@ -23,5 +23,8 @@ it('renders no entry or chapter beyond the current club until genuine title sett
   expect(after).toContain('Тренировать ловкость');
   expect(after).toContain('Lina &amp; Hugo');
   expect(after).not.toContain('data-testid="school-chapter"');
+  const blocked = renderToStaticMarkup(<LegacyPier state={state} ru tideActions={{...actions, canSchoolMatch: () => false}}/>);
+  expect(blocked).toMatch(/data-testid="school-match" disabled/);
+  expect(blocked).toContain("Сет сейчас недоступен");
   expect(JSON.stringify(state)).toBe(snapshot);
 });
