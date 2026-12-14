@@ -277,3 +277,18 @@
     width: auto;
   }
 }
+
+/* Opt-in career: keep the active court visible and place the irreversible
+   continuation behind Pause, away from the two gesture zones. */
+.live-finish {
+  position: absolute; z-index: 3; top: 50%; left: 50%; transform: translate(-50%, -50%);
+  width: min(304px, calc(100% - 28px)); max-height: 80dvh; overflow: auto;
+  display: grid; gap: 10px; text-align: center; border-radius: 18px; padding: 16px;
+  border: 1px solid var(--practice-line); background: #0d1c29f7; box-shadow: 0 8px 28px #08152188;
+}
+.live-finish button { min-height: 46px; font-weight: 700; }
+.live-finish button.live-finish-resume {
+  display: flex; align-items: center; justify-content: center; gap: 6px;
+  background: var(--practice-accent); color: #122830;
+}
+.live-finish p { margin: 0; color: #d2dfeb; font-size: 14px; }

@@ -8,6 +8,7 @@ import { soundFx } from '../../adapters/audio/soundFx';
 import { CourtSound, type CourtAudioMode } from '../../adapters/audio/courtSound';
 import { CourtJoystick } from './joystick';
 import { LiveMatchRecorder, type RecorderCheckpoint, type LiveMatchRecord } from '../liveSettlement/record';
+import type { FinishResult } from '../liveSettlement/finishCareer';
 import { restoreCheckpoint } from '../liveSettlement/isolation';
 import { loadSetup, unifiedCareerSetup, type LoadedSetup } from './careerSetup';
 import { PHYSICAL_V1, physicalBuildsV1, upgradePhysicalFixture } from './physicalV1';
@@ -133,6 +134,7 @@ interface Controls {
   startMatch: () => void;
   startSet: () => void;
   togglePause: () => void;
+  finish: () => void;
   cycleSpeed: () => void;
 }
 
@@ -183,7 +185,8 @@ export interface DisposableLiveSet {
   unified?: boolean;
   playtest?: boolean;
   rewardReady?: boolean;
-  onAttempt: (checkpoint: RecorderCheckpoint, finished?: LiveMatchRecord) => void;
+  onAttempt: (checkpoint: RecorderCheckpoint, finished?: LiveMatchRecord) => void | Promise<boolean>;
+  onFinish?: (recorder: LiveMatchRecorder, active?: PracticePoint) => Promise<FinishResult>;
   onBack: () => void;
   notice: string;
 }
@@ -191,6 +194,8 @@ export interface DisposableLiveSet {
 export function LivePractice({ disposable }: { disposable?: DisposableLiveSet } = {}) {
   const [locale, setLocale] = useState(getLocale);
   const [hud, setHud] = useState(INITIAL_HUD);
+  const transferred = useRef(false);
+  const [finishing, setFinishing] = useState<'running' | 'failed' | 'resource_limit'>();
   const playtest = disposable?.playtest;
   const fastForward = Boolean(disposable?.fastForward);
   const visualMode = disposable?.visualMode;
@@ -341,7 +346,7 @@ export function LivePractice({ disposable }: { disposable?: DisposableLiveSet } 
     }
     lastFrameReset.current = () => { lastFrame = null; };
 
-    const active = () => display.phase === 'ready' || display.phase === 'live';
+    const active = () => !transferred.current && (display.phase === 'ready' || display.phase === 'live');
     // Independent pointer ownership: left of the split steers Alex, right of it aims his next shot.
     const joystick = new CourtJoystick(court, stick.current!, active, x => x < AIM_ZONE_START);
     const aimer = new CourtJoystick(court, aimStick.current!, active, x => x >= AIM_ZONE_START, physicalCandidate, isPreparation(racketVersion));
@@ -354,10 +359,19 @@ export function LivePractice({ disposable }: { disposable?: DisposableLiveSet } 
       if (audio && hapticsRef.current) vibrate(0);
       joystick.release();
       aimer.release();
-      if (display.phase !== 'live' && display.phase !== 'ready') return;
+      const between = disposable?.onFinish && display.phase === 'ended' && !display.set?.winner;
+      if (transferred.current || (!between && display.phase !== 'live' && display.phase !== 'ready')) return;
       update({ phase: 'paused', authority: 'auto' });
       lastTime = null;
       playback.reset();
+    }
+
+    function stopPlayback() {
+      transferred.current = true;
+      cancelAnimationFrame(raf);
+      joystick.release();
+      aimer.release();
+      audio?.stop();
     }
 
     controls.current = {
@@ -379,9 +393,21 @@ export function LivePractice({ disposable }: { disposable?: DisposableLiveSet } 
       start(scenario) {
         begin(scenario, { match: false, keepScore: scenario === display.scenario });
       },
+      finish() {
+        if (!disposable?.onFinish || !recorder || recorder.finished || transferred.current || display.phase !== 'paused') return;
+        // Transfer ownership synchronously before any queued write or UI render.
+        // A completed point in visual follow-through is already in the recorder.
+        stopPlayback();
+        performance.mark('finish-request');
+        setFinishing('running');
+        void disposable.onFinish(recorder, point.result ? undefined : point).then(result => {
+          if (!abort.signal.aborted && result !== 'finished') setFinishing(result);
+        }).catch(() => { if (!abort.signal.aborted) setFinishing('failed'); });
+      },
       togglePause() {
+        if (transferred.current) return;
         if (display.phase === 'paused') {
-          update({ phase: point.ready ? 'ready' : 'live' });
+          update({ phase: point.result ? 'ended' : point.ready ? 'ready' : 'live' });
           lastTime = null;
         } else pause();
       },
@@ -434,6 +460,7 @@ export function LivePractice({ disposable }: { disposable?: DisposableLiveSet } 
     }
 
     function render(now: number) {
+      if (transferred.current) return;
       raf = requestAnimationFrame(render);
       if (!pack || !width || !height) return;
       if (fastForward) showPacing();
@@ -532,7 +559,16 @@ export function LivePractice({ disposable }: { disposable?: DisposableLiveSet } 
               recorder.complete(point);
               const record = recorder.finished ? recorder.build() : undefined;
               if (record && audit) audit.dataset.record = JSON.stringify(record);
-              disposable?.onAttempt(recorder.checkpoint(), record);
+              const write = disposable?.onAttempt(recorder.checkpoint(), record);
+              if (disposable?.onFinish && write) void write.then(saved => {
+                // Another tab may have taken the reservation during ordinary playback.
+                // Never keep showing a local score as if it were authoritative.
+                if (saved || abort.signal.aborted || transferred.current) return;
+                stopPlayback();
+                setMenuOpen(false);
+                update({ phase: 'paused', authority: 'auto', result: undefined });
+                setFinishing('failed');
+              });
             } else liveSet.record(point.result, point.hits);
             const fault = point.result.reason === 'service_fault' ? (attempt === 2 ? 'double' : 'fault') : undefined;
             if (fault) update({ cue: 'fault' });
@@ -644,13 +680,13 @@ export function LivePractice({ disposable }: { disposable?: DisposableLiveSet } 
     : undefined;
   return (
     <main className="live-practice" data-playtest={playtest || undefined} lang={locale} data-phase={hud.phase} data-speed={fastForward ? pacing.speed : undefined} data-visual={visualMode} data-equipment={equipmentTag} data-menu={menuOpen} data-exhibition={careerEntry && !disposable || undefined} data-wave3={physicalCandidate ? racketVersion : undefined}>
-      <div className="live-practice-court" data-testid="live-practice-court" ref={surface} aria-label={t.arena}>
+      <div className="live-practice-court" inert={Boolean(finishing)} data-testid="live-practice-court" ref={surface} aria-label={t.arena}>
         <canvas ref={canvas} aria-hidden="true" />
         <div className="live-practice-stick" ref={stick} hidden aria-hidden="true" />
         <div className="live-practice-stick live-practice-aim" ref={aimStick} hidden aria-hidden="true" />
         <header className="live-practice-top">
           <a href={disposable ? location.pathname + location.search : (locale === 'ru' ? '/?lang=ru' : '/')}
-            onClick={disposable && (event => { event.preventDefault(); disposable.onBack(); })}
+            onClick={disposable && (event => { event.preventDefault(); if (!transferred.current) disposable.onBack(); })}
             aria-label={t.back}><ArrowLeft size={18} aria-hidden="true" /></a>
           <div className="live-practice-score" role="status" aria-label={`${translated('Your pair', 'Ваша пара')} (${nearName}) ${hud.near}, ${farName} ${hud.far}`}>
             <span className="live-practice-own-score">
@@ -666,7 +702,7 @@ export function LivePractice({ disposable }: { disposable?: DisposableLiveSet } 
               disabled={!available || pacing.locked} aria-describedby="live-practice-speed-help"
               aria-label={pacing.locked ? t.speedLocked : t.speedNext(pacing.speed)}
               onClick={() => controls.current?.cycleSpeed()}>{pacing.speed}×</button>}
-            <button type="button" disabled={!available || hud.phase === 'ended'} aria-label={hud.phase === 'paused' ? t.resume : t.pause}
+            <button type="button" disabled={!available || (hud.phase === 'ended' && (!disposable?.onFinish || Boolean(hud.set?.winner)))} aria-label={hud.phase === 'paused' ? t.resume : t.pause}
               onClick={() => controls.current?.togglePause()}>
               {hud.phase === 'paused' ? <Play size={17} aria-hidden="true" /> : <Pause size={17} aria-hidden="true" />}
             </button>
@@ -692,7 +728,7 @@ export function LivePractice({ disposable }: { disposable?: DisposableLiveSet } 
         {!playtest && hud.set && !hud.set.winner && (hud.phase === 'ready' || hud.phase === 'live') && <span className="live-practice-serve" role="status">{t.serves(exhibition?.names[hud.set.server] ?? t.names[hud.set.server], hud.set.attempt)}{loaded.current ? ` · ${loaded.current.setup.rivalName}` : ''}</span>}
         {!playtest && hud.phase === 'ready' && <span className="live-practice-float live-practice-hint">{t.youMove}</span>}
         {!playtest && hud.phase === 'ready' && <span className="live-practice-aim-hint" aria-hidden="true">{physicalCandidate ? (isPreparation(racketVersion) ? translated('Right: tap or hold · up direct · down lob', 'Справа: взмах или удержание · вверх удар · вниз свеча') : racketVersion === RACKET_HELD_V1 ? translated('Right: tap to swing · hold aim for contact', 'Справа: взмах · удерживать прицел для удара') : translated('Right: tap to swing · drag and release to aim', 'Справа: нажать для взмаха · направить и отпустить')) : t.aimHint}</span>}
-        {hud.phase === 'paused' && !menuOpen && <button type="button" className="live-practice-float live-practice-float-button"
+        {hud.phase === 'paused' && !menuOpen && !disposable?.onFinish && <button type="button" className="live-practice-float live-practice-float-button"
           onClick={() => controls.current?.togglePause()}><Play size={15} aria-hidden="true" />{t.resume}</button>}
         {hud.phase === 'error' && <button type="button" className="live-practice-float live-practice-float-button"
           onClick={() => location.reload()}>{t.reload}</button>}
@@ -721,12 +757,34 @@ export function LivePractice({ disposable }: { disposable?: DisposableLiveSet } 
           {!disposable && (mode === 'scenario' || hud.matchWinner || hud.set?.winner) && <button type="button" onClick={() => mode === 'set' ? controls.current?.startSet() : mode === 'match' ? controls.current?.startMatch() : controls.current?.start(hud.scenario)}><RotateCcw size={16} aria-hidden="true" />{mode === 'set' ? t.newSet : mode === 'match' ? t.newMatch : t.playAgain}</button>}
         </div>}
         {fastForward && <span id="live-practice-speed-help" hidden>{t.speedHelp}</span>}
-        {disposable?.notice && <p role="status" className="live-practice-help">{disposable.notice}</p>}
+        {disposable?.notice && !finishing && <p role="status" className="live-practice-help">{disposable.notice}</p>}
         {hud.phase === 'error' && <p className="live-practice-help">{recordLimit
           ? (playtest ? translated('Return to resume this set or choose a quick result.', 'Вернитесь, чтобы продолжить сет или выбрать быстрый результат.')
             : disposable ? translated('This rally exceeded the live recording limit. Return to resume or choose the canonical result.', 'Розыгрыш превысил лимит записи. Вернитесь, чтобы продолжить или выбрать обычный результат.') : translated('This set exceeded the recording limit. Restart the set.', 'Сет превысил лимит записи. Начните сет заново.'))
           : careerEntry && !exhibitionSetup ? translated('Open the exhibition from Play after loading your career.', 'Откройте показательный сет в разделе «Играть» после загрузки карьеры.') : t.error}</p>}
       </div>
+      {disposable?.onFinish && hud.phase === 'paused' && !menuOpen && (
+        <section className="live-finish" aria-label={t.paused}>
+          {!finishing ? <>
+            <button type="button" className="live-finish-resume" onClick={() => controls.current?.togglePause()}>
+              <Play size={16} aria-hidden="true"/>{t.resume}
+            </button>
+            <button type="button" data-testid="finish-auto" aria-describedby="finish-note" onClick={() => controls.current?.finish()}>
+              {translated('Finish automatically', 'Доиграть автоматически')}
+            </button>
+            <p id="finish-note">{translated('Auto will play out this set. The result counts.', 'Авто доиграет этот сет. Результат пойдёт в зачёт.')}</p>
+          </> : finishing === 'running' ? (
+            <p role="status" data-testid="finish-status">{translated('Finishing and saving your set…', 'Доигрываем и сохраняем сет…')}</p>
+          ) : <>
+            <p role="alert">{finishing === 'resource_limit'
+              ? translated('Rally limit reached. Reopen to resume from the last saved serve.', 'Лимит розыгрыша. Продолжите с последней сохранённой подачи.')
+              : disposable.notice || translated('Could not confirm the result. Reopen the saved career.', 'Не удалось подтвердить результат. Откройте сохранённую карьеру.')}</p>
+            <button type="button" data-testid="finish-reopen" onClick={disposable.onBack}>
+              {translated('Reopen career', 'Открыть карьеру заново')}
+            </button>
+          </>}
+        </section>
+      )}
       {menuOpen && <aside className="live-practice-menu" aria-label={t.menu}>
         <div className="live-practice-menu-head">
           <h1>{courtTitle}</h1>

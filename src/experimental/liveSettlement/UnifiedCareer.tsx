@@ -2,13 +2,14 @@ import { lazy, Suspense, useEffect, useRef, useState } from 'react';
 import { formatCashCents } from '../../core/economy/ledger';
 import { mapNativeArchiveToEquipmentLoadout } from '../integratedMatch/contract';
 import { LivePractice, type DisposableLiveSet } from '../livePractice/LivePractice';
-import { PHYSICAL_POWER_V1_SCALE, setupBuilds } from '../livePractice/sportingSetup';
+import { PHYSICAL_POWER_V1_SCALE, isPhysicalScale, setupBuilds, type ScaleId } from '../livePractice/sportingSetup';
 import { DeltaView, type UnifiedCareerView } from '../w19/DeltaView';
 import { WaveXCareerView } from '../waveX/WaveXCareerView';
 import { AthleteEquipmentPreview } from './AthleteEquipmentPreview';
 import { IdbAuthority } from './authority';
 import { CandidateCareer, type CandidateAction, type CandidateSnapshot } from './candidateCareer';
 import { preparedLiveSetup } from './deltaAdapter';
+import { checkpointScale, finishCareer } from './finishCareer';
 import { restoreCheckpoint } from './isolation';
 import type { LiveMatchRecord, RecorderCheckpoint } from './record';
 import './disposableCareer.css';
@@ -21,13 +22,26 @@ const scale = PHYSICAL_POWER_V1_SCALE;
 const button = 'min-h-[44px] rounded-lg px-3 py-2 text-sm font-semibold padel-control';
 const frame = 'min-h-[100dvh] max-w-[460px] mx-auto p-3 text-[var(--padel-paper)]';
 
-type Court = Pick<DisposableLiveSet, 'loaded' | 'checkpoint'> & { reservation: number };
+type Court = Pick<DisposableLiveSet, 'loaded' | 'checkpoint'> & { reservation: number; scale: ScaleId };
 type Problem = 'stale' | 'unavailable' | 'rejected' | 'checkpoint';
 
 const PLAYTEST_DB = 'padel_wave_x4_playtest_v1';
 
+const FINISH_DB = 'padel_finish_career_v1';
+
+// Presentation only. A reload after the atomic claim but before paint can still show
+// the committed receipt. This marker never issues a write or supplies any reward data.
+const receiptKey = FINISH_DB + ':pending-receipt';
+function rememberReceipt(value?: string) {
+  try {
+    if (value) sessionStorage.setItem(receiptKey, value);
+    else sessionStorage.removeItem(receiptKey);
+  } catch { /* Optional tab-local presentation cache. */ }
+}
+
 export function UnifiedCareer({ playtest = false }: { playtest?: boolean }) {
-  const [career] = useState(() => new CandidateCareer(new IdbAuthority(playtest ? PLAYTEST_DB : UNIFIED_CAREER_DB)));
+  const [finishEnabled] = useState(() => playtest && new URLSearchParams(location.search).get('finish') === '1');
+  const [career] = useState(() => new CandidateCareer(new IdbAuthority(finishEnabled ? FINISH_DB : playtest ? PLAYTEST_DB : UNIFIED_CAREER_DB)));
   const [snapshot, setSnapshot] = useState<CandidateSnapshot>();
   // The view projects committed snapshots. Only the current authority revision can issue a write.
   const latest = useRef<CandidateSnapshot | undefined>(undefined);
@@ -58,7 +72,16 @@ export function UnifiedCareer({ playtest = false }: { playtest?: boolean }) {
 
   async function reopen() {
     try {
-      publish(await career.open());
+      const opened = await career.open();
+      publish(opened);
+      if (finishEnabled) {
+        const { result, delta } = opened.save;
+        try {
+          const marker = sessionStorage.getItem(receiptKey);
+          setReward(!delta.draft && result?.source === 'live' &&
+            marker === JSON.stringify([opened.save.identity, result.receipt.reservation, result.receipt.matchId]));
+        } catch { setReward(false); }
+      }
       setProblem(undefined);
     } catch {
       latest.current = undefined;
@@ -88,6 +111,7 @@ export function UnifiedCareer({ playtest = false }: { playtest?: boolean }) {
       try {
         const result = await career.writeSnapshot(current, action, clockOnly ? undefined : Date.now());
         if (result.status === 'applied') {
+          if (finishEnabled && action.type === 'prepare') rememberReceipt();
           publish(result.snapshot);
           if (!clockOnly) setProblem(undefined);
           return result.snapshot.save.delta;
@@ -122,9 +146,30 @@ export function UnifiedCareer({ playtest = false }: { playtest?: boolean }) {
   }, [hasSnapshot, court, hasDraft]);
 
   async function settle(record: LiveMatchRecord, reservation: number) {
-    const result = await career.settle(record, reservation, Date.now());
+    if (finishEnabled) {
+      const current = latest.current?.save;
+      if (current?.reservation !== reservation || current.interrupted?.finished?.matchId !== record.matchId) return false;
+      rememberReceipt(JSON.stringify([current.identity, reservation, record.matchId]));
+      performance.mark('finish-settle-start');
+    }
+    // settleLiveAtomic verifies synchronously before its first IndexedDB await.
+    const transaction = career.settle(record, reservation, Date.now());
+    if (finishEnabled) performance.mark('finish-verify-end');
+    const result = await transaction;
+    if (finishEnabled) performance.mark('finish-settle-end');
     if (result.status === 'applied' || (result.status === 'duplicate' && result.applied)) {
-      publish(await career.open());
+      const opened = await career.open();
+      if (finishEnabled) {
+        performance.mark('finish-reopen-end');
+        const committed = opened.save.result;
+        if (opened.save.delta.draft || committed?.source !== 'live' ||
+            committed.receipt.matchId !== record.matchId || committed.receipt.reservation !== reservation) {
+          latest.current = undefined;
+          setProblem('stale');
+          return false;
+        }
+      }
+      publish(opened);
       setProblem(undefined);
       return true;
     }
@@ -133,21 +178,24 @@ export function UnifiedCareer({ playtest = false }: { playtest?: boolean }) {
   }
 
   function recordAttempt(reservation: number, checkpoint: RecorderCheckpoint, finished?: LiveMatchRecord) {
-    queue.current = queue.current.then(async () => {
+    const pending = queue.current.then(async () => {
       const current = latest.current;
-      if (!current || current.save.reservation !== reservation) return;
+      if (!current || current.save.reservation !== reservation) return false;
       const result = await career.writeSnapshot(current, { type: 'checkpoint', checkpoint, finished });
       if (result.status !== 'applied') {
         latest.current = undefined;
         setProblem(result.status);
-        return;
+        return false;
       }
       latest.current = result.snapshot;
-      if (finished) await settle(finished, reservation);
+      return finished ? settle(finished, reservation) : true;
     }).catch(() => {
       latest.current = undefined;
       setProblem('unavailable');
+      return false;
     });
+    queue.current = pending.then(() => undefined);
+    return pending;
   }
 
   function leaveCourt() {
@@ -157,7 +205,8 @@ export function UnifiedCareer({ playtest = false }: { playtest?: boolean }) {
     void queue.current.then(async () => {
       await reopen();
       const reopened = latest.current?.save;
-      setReward(Boolean(reopened?.result?.source === 'live' && !reopened.delta.draft));
+      const receipt = reopened?.result?.source === 'live' ? reopened.result.receipt : undefined;
+      setReward(Boolean(receipt && !reopened?.delta.draft && (!finishEnabled || receipt.reservation === court?.reservation)));
     });
   }
 
@@ -190,7 +239,26 @@ export function UnifiedCareer({ playtest = false }: { playtest?: boolean }) {
   if (court) {
     const rewardReady = !draft && Boolean(liveResult);
     return <LivePractice disposable={{
-      ...court, physical: true, physicalScale: scale, fastForward: true, visualMode: 'premium-v1',
+      ...court, physical: isPhysicalScale(court.scale), physicalScale: court.scale, fastForward: true, visualMode: 'premium-v1',
+      onFinish: finishEnabled ? async (recorder, active) => {
+        if (locked.current) return 'failed';
+        locked.current = true;
+        try {
+          await queue.current;
+          const current = latest.current?.save;
+          if (!current || current.reservation !== court.reservation || current.interrupted?.finished) return 'failed';
+          const outcome = await finishCareer(recorder, active, current.interrupted?.checkpoint,
+            (cp, record) => recordAttempt(court.reservation, cp, record));
+          if (outcome === 'finished') {
+            setReward(true);
+            setCourt(undefined);
+          }
+          return outcome;
+        } catch {
+          setProblem('unavailable');
+          return 'failed';
+        } finally { locked.current = false; }
+      } : undefined,
       unified: true, playtest, rewardReady,
       onAttempt: (checkpoint, record) => recordAttempt(court.reservation, checkpoint, record),
       onBack: leaveCourt,
@@ -207,15 +275,16 @@ export function UnifiedCareer({ playtest = false }: { playtest?: boolean }) {
   function start() {
     const current = latest.current;
     if (!current?.save.reservation || !setup || locked.current) return;
-    if (checkpoint && !restoreCheckpoint(checkpoint, setup, scale)) {
+    const courtScale = finishEnabled && checkpoint ? checkpointScale(setup, checkpoint) : scale;
+    if (!courtScale || (checkpoint && !restoreCheckpoint(checkpoint, setup, courtScale))) {
       setProblem('checkpoint');
       return;
     }
     setProblem(undefined);
     window.scrollTo(0, 0);
     setCourt({
-      reservation: current.save.reservation, checkpoint,
-      loaded: { setup, builds: setupBuilds(setup, scale), source: 'career',
+      reservation: current.save.reservation, checkpoint, scale: courtScale,
+      loaded: { setup, builds: setupBuilds(setup, courtScale), source: 'career',
         equipment: mapNativeArchiveToEquipmentLoadout(draft?.archiveLoadout) },
     });
   }
@@ -286,7 +355,7 @@ export function UnifiedCareer({ playtest = false }: { playtest?: boolean }) {
         showReward={reward && Boolean(rewardInfo)}
         problemText={problemText}
         onReopen={!latest.current ? () => void reopen() : undefined}
-        onDismissReward={() => setReward(false)}
+        onDismissReward={() => { if (finishEnabled) rememberReceipt(); setReward(false); }}
         onDevelop={fn => change({ type: 'develop', change: fn })}
         onPrepare={(...args) => change({ type: 'prepare', args })}
         onStartLive={start}
