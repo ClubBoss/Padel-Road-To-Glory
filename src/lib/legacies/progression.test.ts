@@ -1,0 +1,42 @@
+import {expect,it} from 'vitest';
+import {freshRpg,allocate,availableSp,angleAccess,learnAngle,toggleAngle,creditSet,creditTraining,permanentRank,applyRpg} from './progression';
+import {stageSetup} from '../../experimental/livePractice/careerSetup';
+import {CONVERGENCE_SCALE,PHYSICAL_POWER_V1_SCALE} from '../../experimental/livePractice/sportingSetup';
+import {AutoFinisher} from '../../experimental/liveSettlement/finishAuto';
+import {LiveMatchRecorder,verifyLiveRecord} from '../../experimental/liveSettlement/record';
+
+it('preserves idempotency, prevents negative budget, and permits progression from defeats alone',()=>{
+  const s=freshRpg();
+  expect(allocate(s,'power')).toBe(s);
+  expect(angleAccess(s)).toBe(false);
+  const a=creditSet(s,{id:'1',won:false});
+  expect(creditSet(a,{id:'1',won:true})).toBe(a);
+  expect(availableSp(a)).toBe(1);
+  const trained=creditTraining(a,{id:'t:once',axis:'control',effort:30});
+  expect(creditTraining(trained,{id:'t:once',axis:'control',effort:30})).toBe(trained);
+  expect(permanentRank(trained,'control')).toBe(1);
+  expect(permanentRank(trained,'endurance')).toBe(0);
+  expect(toggleAngle(trained)).toBe(trained);
+  const equipped=toggleAngle(learnAngle(trained));
+  expect(equipped.activeAngle).toBe(true);
+  expect(availableSp(equipped)).toBe(0);
+});
+it('preserves the exact legacy record and binds new setup to a new kernel through Finish',()=>{
+  const base=stageSetup('early').setup;
+  const old=new AutoFinisher(new LiveMatchRecorder(base,PHYSICAL_POWER_V1_SCALE));
+  expect(old.run()).toBe('finished');
+  expect(old.record().matchId).toBe('0e913fda660c60');
+  expect(verifyLiveRecord(old.record()).ok).toBe(true);
+  const next=new LiveMatchRecorder(applyRpg(base,{...freshRpg(),ranks:{power:0,agility:0,control:0,endurance:8}}),CONVERGENCE_SCALE);
+  const rally=next.newPoint();
+  while(!rally.result&&rally.tick<120)rally.step(null,rally.ready?null:{x:.58,y:-.2},{held:!rally.ready});
+  const f=new AutoFinisher(next,rally);
+  expect(f.run()).toBe('finished');
+  const r=f.record();
+  expect(r.attempts.some(a=>a.inputs.some(i=>i.racket?.held))).toBe(true);
+  const v=verifyLiveRecord(r);
+  expect(v.ok).toBe(true);
+  expect(v.ok && v.points.flatMap(x=>x.events).some(e=>e.kind==='stroke'&&e.reserve&&e.actor==='alex')).toBe(true);
+  expect(verifyLiveRecord({...r,scale:PHYSICAL_POWER_V1_SCALE}).ok).toBe(false);
+  expect(verifyLiveRecord({...r,setup:{...r.setup,progression:{endurance:0,angle:false}}}).ok).toBe(false);
+},30000);
