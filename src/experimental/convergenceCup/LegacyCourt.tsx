@@ -8,10 +8,11 @@ import { cupAuthority, CUP_DB, CLOSURE_CUP_DB, EXPERIENCE_CUP_DB, CUP_PLANS } fr
 import { IdbAuthority } from '../liveSettlement/authority';
 import { LiveMatchRecorder } from '../liveSettlement/record';
 import { finishCareer } from '../liveSettlement/finishCareer';
+import { cupReceiptCopy } from './cupReceiptCopy';
 
 type Cup = Awaited<ReturnType<typeof cupAuthority>>;
 type View = Awaited<ReturnType<Cup['open']>>;
-export function LegacyCourt({ sourceDb, closure = false, experience = false, quickWins = false, premium2 = false, complete = false, continuous = false, journeyCupReturn = false, isolatedCupDb, returnUrl = "/playtest?finish=1&beta=1&living=1&convergence=1" }: { sourceDb: string; closure?: boolean; experience?: boolean; quickWins?: boolean; premium2?: boolean; complete?: boolean; continuous?: boolean; journeyCupReturn?: boolean; isolatedCupDb?: string; returnUrl?: string }) {
+export function LegacyCourt({ sourceDb, closure = false, experience = false, quickWins = false, premium2 = false, complete = false, continuous = false, journeyCupReturn = false, explicitCupOutcome = false, isolatedCupDb, returnUrl = "/playtest?finish=1&beta=1&living=1&convergence=1" }: { sourceDb: string; closure?: boolean; experience?: boolean; quickWins?: boolean; premium2?: boolean; complete?: boolean; continuous?: boolean; journeyCupReturn?: boolean; explicitCupOutcome?: boolean; isolatedCupDb?: string; returnUrl?: string }) {
   const query = new URLSearchParams(location.search);
   const ru = query.get('lang') === 'ru';
   const t = (en: string, r: string) => ru ? r : en;
@@ -82,6 +83,7 @@ export function LegacyCourt({ sourceDb, closure = false, experience = false, qui
     : p === 'patient_defense' ? t('Patient defense', 'Терпеливая защита') : t('Balanced', 'Баланс');
   const live = opened instanceof LiveMatchRecorder;
   const near = cp.completed.filter(r => r.outcome.winner === 'near').length;
+  const receipt = explicitCupOutcome && last ? cupReceiptCopy(last.winner, round, live && !cp.active && !cp.completed.length, t) : undefined;
   const start = async () => {
     if (lock.current) return;
     lock.current = true;
@@ -147,7 +149,10 @@ export function LegacyCourt({ sourceDb, closure = false, experience = false, qui
       {journeyCupReturn && live && Boolean(cp.active?.attempts.length) && <p className="text-sm text-slate-300" data-testid="cup-resume-note">
         {t('Saved points stay. The current rally restarts.', 'Сыгранные очки сохранены. Текущий розыгрыш начнётся заново.')}
       </p>}
-      {last && <p data-testid="receipt">{t('Last series','Прошлая серия')} · {last.fixture.rivalName} · {last.sets.near}:{last.sets.far}</p>}
+      {last && <p data-testid="receipt">
+        {receipt ? <><strong className="block">{receipt.result}{receipt.next && ' · ' + receipt.next}</strong>{last.fixture.rivalName} · {last.sets.near}:{last.sets.far}</>
+          : <>{t('Last series','Прошлая серия')} · {last.fixture.rivalName} · {last.sets.near}:{last.sets.far}</>}
+      </p>}
       <p className="text-sm text-amber-200">{closure ? t('Exhibition · RPG build frozen on entry', 'Выставочный кубок · RPG-подготовка зафиксирована при входе') : t('Exhibition rules · RPG bonuses off', 'Выставочные правила · Без бонусов RPG')}</p>
       <small className="text-slate-300">{t('Exhibition · Career build at entry · Trophies only','Выставочный кубок · Состав при входе · Только трофеи')}</small>
     </section>
