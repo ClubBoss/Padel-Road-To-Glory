@@ -1,4 +1,4 @@
-import { useId, useRef, useState } from 'react';
+import { useId, useLayoutEffect, useRef, useState } from 'react';
 import { BookOpen, ChevronRight } from 'lucide-react';
 import type { DeltaState } from '../w19/deltaEngine';
 import { sportingGoal } from '../waveX2/waveX2Model';
@@ -75,5 +75,25 @@ export function LivingStoryJournal({ state, ru, seen = 0, onSeen, expanded, onTo
         <button type="button" className="x2-btn is-small is-quiet" onClick={close}>{t('Close journal', 'Закрыть дневник')}</button>
       </div>}
     </section>
+  );
+}
+
+/** Home keeps its own place. Reuse the earned chapters and session acknowledgement. */
+export function HomeStorySheet({ onDismiss, ...props }: StoryProps & {
+  onSeen: (count: number) => void;
+  onDismiss: () => void;
+}) {
+  const sheet = useRef<HTMLDialogElement>(null);
+  useLayoutEffect(() => {
+    const node = sheet.current!;
+    node.showModal();
+    return () => node.close();
+  }, []);
+  return (
+    <dialog ref={sheet} className="living-home-sheet" aria-label={props.ru ? 'Дневник карьеры' : 'Career journal'}
+      onCancel={event => { event.preventDefault(); onDismiss(); }}
+      onClick={event => { if (event.target === event.currentTarget) onDismiss(); }}>
+      <LivingStoryJournal {...props} expanded onToggle={open => { if (!open) onDismiss(); }} />
+    </dialog>
   );
 }

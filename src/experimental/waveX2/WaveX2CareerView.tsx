@@ -4,7 +4,7 @@ import { LegacyAthlete } from './LegacyAthlete';
 import { LEGACIES_DB } from "./livingSession";
 import { Award, Dumbbell, Home, Map as MapIcon, Play, RotateCcw, Shield, Swords, Trophy, User, Volume2, VolumeX } from 'lucide-react';
 import { useEffect, useRef, useState } from 'react';
-import { LivingStoryJournal, LivingStoryTeaser } from '../livingStory/LivingStory';
+import { HomeStorySheet, LivingStoryJournal, LivingStoryTeaser } from '../livingStory/LivingStory';
 import { soundFx } from '../../adapters/audio/soundFx';
 import { formatCashCents } from '../../core/economy/ledger';
 import type { MatchPlan } from '../../core/match/rallyTrace';
@@ -208,6 +208,7 @@ export function WaveX2CareerView({
   const outcome = showReward ? setOutcome(state) : undefined;
   const equipFirst = Boolean(equipCandidate && (!playtest || worthEquipping(compareToEquipped(state.archive?.equipped ?? {}, equipCandidate).verdict)));
 
+  const [homeStory, setHomeStory] = useState(false);
   const [storyOpen, setStoryOpen] = useState(false);
   const [storySeen, setStorySeen] = useState(() => living ? readLivingStorySeen(undefined, presentationNamespace) : 0);
   function rememberStory(count: number) {
@@ -372,6 +373,9 @@ export function WaveX2CareerView({
         </div>
       )}
 
+      {experience && living && homeStory && tab === 'home' && !state.draft && !modal && !onReopen && (
+        <HomeStorySheet state={state} ru={ru} seen={storySeen} onSeen={rememberStory} onDismiss={() => setHomeStory(false)} />
+      )}
       <main inert={modal || undefined} className={`x2-main ${tab === 'home' || tab === 'matchday' ? 'is-bleed' : ''}`}>
         {tab === 'home' && (
           <WaveX2Home
@@ -379,7 +383,9 @@ export function WaveX2CareerView({
             truthUi={truthUi}
             living={living}
             recentSet={living ? rewardInfo : undefined}
-            onOpenStory={living && !state.draft && storySeen < deltaChapterCount(state) ? openLivingJournal : undefined}
+            onOpenStory={living && !state.draft && !onReopen
+              ? experience ? () => setHomeStory(true) : storySeen < deltaChapterCount(state) ? openLivingJournal : undefined
+              : undefined}
             playtest={playtest}
             isX3={isX3}
             state={state}

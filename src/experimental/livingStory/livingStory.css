@@ -50,3 +50,19 @@
   border-bottom: 1px solid var(--padel-line-soft);
 }
 .living-story-history button[aria-pressed="true"] { color: var(--padel-sand); }
+
+dialog.living-home-sheet {
+  position: fixed;
+  inset: auto 0 max(8px, env(safe-area-inset-bottom));
+  margin: 0 auto;
+  width: min(460px, 96vw);
+  max-width: 100%;
+  max-height: 85dvh;
+  padding: 0;
+  border: 0;
+  border-radius: 14px;
+  background: var(--padel-panel);
+  overscroll-behavior: contain;
+}
+.living-home-sheet::backdrop { background: rgb(9 16 28 / 58%); }
+.living-home-sheet .living-story-body button { min-height: 44px; }
