@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { MatchRenderFrame } from '../integratedMatch/PadelMatchRenderer';
-import { courtFeel, courtFeelEnabled, courtTone, observedCourtMark, wave1CourtReadabilityEnabled } from './courtFeel';
+import { continuousCourtPresentationEnabled, courtFeel, courtFeelEnabled, courtTone, observedCourtMark, wave1CourtReadabilityEnabled } from './courtFeel';
 import { PracticePoint, type PracticeEvent } from './simulation';
 
 const frame = {
@@ -43,11 +43,18 @@ describe('private court feedback', () => {
   it('enables Wave 1 art only under the full eligible private flag chain', () => {
     const chain = new URLSearchParams('finish=1&beta=1&living=1&integrity=1&legacies=1&convergence=1&closure=1&experience=1&quickwins=1&premium2=1&complete=1&grand=1&floors=1&wave1=1');
     expect(wave1CourtReadabilityEnabled(true, chain)).toBe(true);
+    expect(continuousCourtPresentationEnabled(true, chain)).toBe(false);
+    chain.set('continuous', '1');
+    expect(continuousCourtPresentationEnabled(true, chain)).toBe(true);
+    expect(continuousCourtPresentationEnabled(false, chain)).toBe(false);
+    chain.delete('continuous');
     expect(wave1CourtReadabilityEnabled(false, chain)).toBe(false);
     for (const flag of chain.keys()) {
       const missing = new URLSearchParams(chain);
       missing.delete(flag);
       expect(wave1CourtReadabilityEnabled(true, missing)).toBe(false);
+      missing.set('continuous', '1');
+      expect(continuousCourtPresentationEnabled(true, missing)).toBe(false);
     }
   });
   it('keeps only an actual contact, floor or glass mark with or without motion, never a preview', () => {

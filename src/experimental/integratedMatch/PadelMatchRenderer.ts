@@ -30,6 +30,7 @@ export type MatchRenderFrame = Omit<IntegratedMatchFrame, 'source' | 'diagnostic
   readonly clearBall?: boolean;
   readonly readingDepth?: boolean;
   readonly wave1Readability?: boolean;
+  readonly continuousPresentation?: boolean;
   /** A recent authoritative visible event. Never sourced from an aim/landing forecast. */
   readonly observedCourtMark?: {
     readonly kind: 'contact' | 'bounce' | 'glass';
@@ -262,7 +263,7 @@ export class PadelMatchRenderer {
     // LAYER 7: Subtle Foreground Near Rear-Glass Glaze
     this.renderForegroundNearGlassGlaze(ctx, stage, framing, frame.visualMode === 'premium-v1');
     const observed = frame.observedCourtMark;
-    if (observed && observed.kind !== 'bounce') this.renderObservedCourtMark(ctx, observed, stage, framing, options.reducedMotion);
+    if (observed && observed.kind !== 'bounce') this.renderObservedCourtMark(ctx, observed, stage, framing, options.reducedMotion, Boolean(frame.continuousPresentation));
 
     // LAYER 8: Crisp Turf Nameplates + Optional Dev-Only Contact Overlay
     for (const actor of frame.actors) {
@@ -432,7 +433,7 @@ export class PadelMatchRenderer {
     }
 
     const observed = frame.observedCourtMark;
-    if (observed?.kind === 'bounce') this.renderObservedCourtMark(ctx, observed, stage, framing, options.reducedMotion);
+    if (observed?.kind === 'bounce') this.renderObservedCourtMark(ctx, observed, stage, framing, options.reducedMotion, Boolean(frame.continuousPresentation));
 
     // Ground shadows for all 4 athletes + subtle single-athlete turf ring ONLY under Alex
     for (const actor of frame.actors) {
@@ -1417,32 +1418,45 @@ export class PadelMatchRenderer {
     stage: StageRect,
     framing: CourtFramingMode,
     reducedMotion: boolean,
+    continuousPresentation: boolean,
   ): void {
     const p = projectCourtToStage(mark.x, mark.y, mark.z, stage, framing);
     const r = Math.min(10, Math.max(6.8, p.scale * 8));
     ctx.save();
     ctx.translate(p.x, p.y);
-    if (mark.kind === 'glass' && mark.sidePlane) {
+    if (mark.kind === 'glass' && mark.sidePlane && !continuousPresentation) ctx.rotate(Math.PI / 2);
+    if (mark.kind === 'glass' && mark.sidePlane && continuousPresentation) {
       // Use the tangent of this actual projected wall, not a generic 90° marker.
       const along = projectCourtToStage(mark.x, mark.y, mark.z + .5, stage, framing);
       ctx.rotate(Math.atan2(along.y - p.y, along.x - p.x));
     }
     if (mark.kind === 'contact') ctx.rotate(-Math.PI / 4);
     // Reduced motion still communicates the three event classes; no pulse or drift.
-    ctx.globalAlpha = reducedMotion ? 0.92 : Math.min(0.96, 1.10 - mark.age * 0.038);
+    ctx.globalAlpha = continuousPresentation
+      ? (reducedMotion ? 0.92 : Math.min(0.96, 1.10 - mark.age * 0.038))
+      : (reducedMotion ? 0.82 : Math.min(0.94, 1.14 - mark.age * 0.041));
     ctx.lineJoin = 'round';
     ctx.lineCap = 'round';
     ctx.beginPath();
-    for (const line of observedCourtGlyph(mark.kind, r)) {
-      const [first, ...rest] = line;
-      ctx.moveTo(first![0], first![1]);
-      for (const point of rest) ctx.lineTo(point[0], point[1]);
+    if (continuousPresentation) {
+      for (const line of observedCourtGlyph(mark.kind, r)) {
+        const [first, ...rest] = line;
+        ctx.moveTo(first![0], first![1]);
+        for (const point of rest) ctx.lineTo(point[0], point[1]);
+      }
+    } else {
+      const dy = mark.kind === 'bounce' ? 2.5 : 4.2;
+      for (const dir of [-1, 1]) {
+        ctx.moveTo(dir * r, -dy);
+        ctx.lineTo(dir * (r - 3), 0);
+        ctx.lineTo(dir * r, dy);
+      }
     }
     ctx.strokeStyle = '#132332';
     ctx.lineWidth = 3.2;
     ctx.stroke();
-    ctx.strokeStyle = mark.kind === 'glass' ? '#b9effc' : mark.kind === 'bounce' ? '#c4e8b7' : '#fff1b6';
-    ctx.lineWidth = mark.kind === 'bounce' ? 1.55 : 1.45;
+    ctx.strokeStyle = mark.kind === 'glass' ? '#b9effc' : mark.kind === 'bounce' && continuousPresentation ? '#c4e8b7' : '#fff1b6';
+    ctx.lineWidth = continuousPresentation ? (mark.kind === 'bounce' ? 1.55 : 1.45) : 1.35;
     ctx.stroke();
     ctx.restore();
   }

@@ -4,7 +4,7 @@ import { useRef, type KeyboardEvent, type ReactNode } from 'react';
 import { formatCashCents } from '../../core/economy/ledger';
 import { archiveModelName } from '../bplus/ArchivePanels';
 import type { ArchiveCase } from '../bplus/archive';
-import { wave1CourtReadabilityEnabled } from '../livePractice/courtFeel';
+import { continuousCourtPresentationEnabled, wave1CourtReadabilityEnabled } from '../livePractice/courtFeel';
 import type { LiveMatchRecord } from '../liveSettlement/record';
 import type { DeltaState } from '../w19/deltaEngine';
 import type { WaveXRewardInfo } from '../waveX/WaveXCareerView';
@@ -86,7 +86,8 @@ export function LivingResult({
   const scorecardProps = premium2 ? { className: 'living-result-scorecard' } : {};
   const wave1Art = Boolean(experience && premium2 && typeof window !== 'undefined' &&
     window.location.pathname === '/playtest' && wave1CourtReadabilityEnabled(true, new URLSearchParams(window.location.search)));
-  const scorePair = wave1Art ? /^(\d+)–(\d+)$/.exec(reward.scoreLabel) : null;
+  const scorePair = wave1Art && continuousCourtPresentationEnabled(true, new URLSearchParams(window.location.search))
+    ? /^(\d+)–(\d+)$/.exec(reward.scoreLabel) : null;
   return (
     <div ref={dialog} onKeyDown={keyboardSafe ? keepFocus : undefined} className="x2-sheet-backdrop" role="dialog" aria-modal="true" aria-labelledby="x2-result-title">
       <section className={`x2-sheet is-${tone} x6 beta-result living-result`} data-testid="unified-result" data-premium2={premium2 || undefined} data-wave1-art={wave1Art || undefined} data-source={reward.source} data-outcome={tone}>

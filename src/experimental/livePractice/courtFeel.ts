@@ -15,6 +15,11 @@ export function wave1CourtReadabilityEnabled(playtest: boolean | undefined, quer
   return Boolean(playtest && flags.every(flag => query.get(flag) === '1'));
 }
 
+/** Continuous presentation never replaces the older Wave 1 when its flag is absent. */
+export function continuousCourtPresentationEnabled(playtest: boolean | undefined, query: URLSearchParams) {
+  return wave1CourtReadabilityEnabled(playtest, query) && query.get('continuous') === '1';
+}
+
 export function courtTone(event: PracticeEvent, attempt?: number) {
   // PracticePoint ends on either fault; LiveSet awards only on the second.
   if (event.kind === 'point' && event.reason === 'service_fault' && attempt === 1) return;
@@ -25,7 +30,7 @@ export function courtTone(event: PracticeEvent, attempt?: number) {
 /** A quiet serve, brief routine contacts and a selective accent. Only observed
  * outgoing flights get colour; never tint a forecast or infer a point winner. */
 export function courtFeel(frame: MatchRenderFrame, point: Pick<PracticePoint, 'tick' | 'events'>,
-  guide: BallGuide, reduced: boolean, wave1Readability = false): MatchRenderFrame {
+  guide: BallGuide, reduced: boolean, wave1Readability = false, continuousPresentation = false): MatchRenderFrame {
   let stroke: Extract<PracticeEvent, { kind: 'stroke' }> | undefined;
   for (let i = point.events.length - 1; i >= 0; i--) {
     const event = point.events[i]!;
@@ -46,7 +51,7 @@ export function courtFeel(frame: MatchRenderFrame, point: Pick<PracticePoint, 't
   return {
     ...frame,
     clearBall: true,
-    ...(wave1Readability ? { wave1Readability, observedCourtMark: observed } : {}),
+    ...(wave1Readability ? { wave1Readability, observedCourtMark: observed, ...(continuousPresentation ? { continuousPresentation } : {}) } : {}),
     impactBurst: !wave1Readability && !reduced && returning && burst && (accent || burst.progress < 0.6) ? {
       ...burst,
       color: accent ?? '#fff6d6',
