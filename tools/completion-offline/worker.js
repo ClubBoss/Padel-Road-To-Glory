@@ -53,19 +53,24 @@ async function load(id,path){
 // revision. Only network-bootstrap the exact advertised revision; never serve
 // bytes from the old pin as if they belonged to the new one.
 async function publishedResponse(id,path,request) {
+  // A partially reachable preview must not strand the player on a blank
+  // navigation. This deadline only governs the repair fallback, not playback
+  // from a valid cache or the explicit background cache installation.
+  const repair=new AbortController();
+  const deadline=setTimeout(()=>repair.abort(),5000);
   try {
-    const result=await fetch(manifestPath,{cache:'no-store',redirect:'error'});
+    const result=await fetch(manifestPath,{cache:'no-store',redirect:'error',signal:repair.signal});
     if (!result.ok) return undefined;
     const {revision:published,rows}=await result.json();
     if (published!==id || !Array.isArray(rows) || rows.length>420 ||
         (await sha(new TextEncoder().encode(JSON.stringify(rows)))).slice(0,16)!==id) return undefined;
     const row=rows.find(r=>r.url===path);
     if(!row) return undefined;
-    const response=await fetch(request,{cache:'no-store',redirect:'error'});
+    const response=await fetch(request,{cache:'no-store',redirect:'error',signal:repair.signal});
     if(!response.ok) return undefined;
     const data=await response.clone().arrayBuffer();
     return data.byteLength===row.bytes && await sha(data)===row.sha256 ? response : undefined;
-  } catch { return undefined; }
+  } catch { return undefined; } finally { clearTimeout(deadline); }
 }
 function unavailable(url){
   const ru=url.searchParams.get('lang')==='ru';
