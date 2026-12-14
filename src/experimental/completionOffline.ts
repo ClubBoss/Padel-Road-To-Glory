@@ -15,11 +15,11 @@ export async function enableCompletionOffline(url: URL) {
     if (script && new URL(script.scriptURL).pathname !== '/completion-local-cache.js') return;
     const cacheName='padel-completion-local:'+pin;
     const complete=await caches.has(cacheName) && await (await caches.open(cacheName)).match('/__padel_completion_ready__');
-    if (registration?.active && !registration.installing && !registration.waiting && !complete) {
-      // If this browser evicted the preview cache, force a fresh staging install on
-      // the next online visit. Only retire our own worker, never clear career data.
-      await registration.unregister();
-    }
-    await navigator.serviceWorker.register('/completion-local-cache.js?rev='+pin,{scope:'/'});
+    const repair = registration?.active && !registration.installing && !registration.waiting && !complete;
+    // An active worker can retain its registration even after its CacheStorage was
+    // evicted. A distinct script URL triggers install without unregistering it.
+    const scriptURL = '/completion-local-cache.js?rev='+pin+
+      (repair ? '&repair='+Date.now() : '');
+    if (!complete || !registration?.active) await navigator.serviceWorker.register(scriptURL,{scope:'/'});
   } catch { /* Online remains available; a failed cache never owns career persistence. */ }
 }
