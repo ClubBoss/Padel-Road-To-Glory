@@ -26,6 +26,7 @@ export function WaveX2Home({
   living = false,
   truthUi = false,
   experience = false,
+  premium2 = false,
   onOpenStory,
   recentSet,
   state,
@@ -50,6 +51,7 @@ export function WaveX2Home({
   living?: boolean;
   truthUi?: boolean;
   experience?: boolean;
+  premium2?: boolean;
   onOpenStory?: () => void;
   recentSet?: RecentHomeSet;
   state: DeltaState;
@@ -116,7 +118,7 @@ export function WaveX2Home({
     </button>
   );
 
-  const premiumHome = experience && typeof window !== 'undefined' && new URLSearchParams(window.location.search).get('premium2') === '1';
+  const premiumHome = premium2;
   const stage = (
     <div className="x2-room-plate-wrap">
           <img

@@ -305,6 +305,7 @@ export function WaveX2CareerView({
   const [focusAxis, setFocusAxis] = useState<PrimaryAxisId>();
   const contextualDrill = resultB && Boolean(state.development) && !state.training;
   const premiumAthlete = premium2;
+  const openAllocationFromResult = useRef(false);
   const receipt = useDrillReceipt(state, contextualDrill);
   function openTraining() {
     if (!contextualDrill) { go('athlete', 'training'); return; }
@@ -383,6 +384,7 @@ export function WaveX2CareerView({
       <main inert={modal || undefined} className={`x2-main ${tab === 'home' || tab === 'matchday' ? 'is-bleed' : ''}`}>
         {tab === 'home' && (
           <WaveX2Home
+            premium2={premium2}
             experience={experience}
             truthUi={truthUi}
             living={living}
@@ -415,7 +417,12 @@ export function WaveX2CareerView({
         {tab === 'athlete' && (
           <WaveX2Athlete
             premiumAthlete={premiumAthlete}
-            progressionPanel={premiumAthlete && convergence ? <details className="em2-progression">
+            progressionPanel={premiumAthlete && convergence ? <details className="em2-progression" ref={node => {
+              if (node && openAllocationFromResult.current) {
+                node.open = true;
+                openAllocationFromResult.current = false;
+              }
+            }}>
               <summary data-testid="wx-athlete-progression">
                 <span>{t('Athlete','Атлет')} · {t('Lv.','Ур.')} {level(convergence.rpg)}</span>
                 {availableSp(convergence.rpg) > 0 && <b>+{availableSp(convergence.rpg)} {t('to invest','к вложению')}</b>}
@@ -550,7 +557,7 @@ export function WaveX2CareerView({
         </div>
       )}
       {living && resultB && !blockedReceipt && showReward && rewardInfo && (
-        <LivingResult premium2={premium2} experience={experience} newPoint={newPoint && Boolean(convergence)} onDevelopment={experience ? () => { onDismissReward(); go('athlete','training'); } : undefined} keyboardSafe={closure} rpgGain={rpgGain} key={state.matchSeq} state={state} reward={rewardInfo} liveRecord={liveRecord} resultPP={resultPP}
+        <LivingResult premium2={premium2} experience={experience} newPoint={newPoint && Boolean(convergence)} onDevelopment={experience ? () => { openAllocationFromResult.current = premium2; onDismissReward(); go('athlete','training'); } : undefined} keyboardSafe={closure} rpgGain={rpgGain} key={state.matchSeq} state={state} reward={rewardInfo} liveRecord={liveRecord} resultPP={resultPP}
           t={t} ru={ru} busy={resultBusy} equipping={equipping} equipFailed={failedSeq === state.matchSeq}
           onEquip={id => { void inlineEquip(id); }}
           onViewGear={id => { onDismissReward(); setFocusSlot(archiveModel(id).slot); go('athlete', 'equipment'); }}
