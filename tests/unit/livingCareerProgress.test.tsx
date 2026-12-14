@@ -58,6 +58,11 @@ describe('Living Career: projections do not advance, grant or equip', () => {
       action: 'Choose cup or tour',
       count: 3,
     });
+    const selectedCup = matchIntent(available, { kind: 'cup', event: 'glass' });
+    expect(livingDestination(available, false, en, selectedCup)).toMatchObject({
+      action: 'Open cup match',
+      destination: 'Glass Cup',
+    });
     const active = startDeltaTour(available, 'styles');
     expect(livingDestination(active, false, en, matchIntent(active))).toMatchObject({
       title: 'Styles tour',

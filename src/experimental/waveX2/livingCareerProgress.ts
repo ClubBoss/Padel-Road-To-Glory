@@ -44,9 +44,11 @@ export function livingDestination(state: DeltaState, ru: boolean, t: T, intent: 
     : !club && ready
       ? tour
         ? t('Continue tour', 'Продолжить тур')
-        : deltaTourUnlocked(state)
-          ? t('Choose cup or tour', 'Выбрать кубок или тур')
-          : t('Choose cup', 'Выбрать кубок')
+        : intent?.arenaEvent
+          ? t('Open cup match', 'Открыть матч кубка')
+          : deltaTourUnlocked(state)
+            ? t('Choose cup or tour', 'Выбрать кубок или тур')
+            : t('Choose cup', 'Выбрать кубок')
       : intent === null
         ? t('Choose opponent', 'Выбрать соперника')
         : !club
