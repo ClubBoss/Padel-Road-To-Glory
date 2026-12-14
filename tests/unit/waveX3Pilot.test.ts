@@ -23,6 +23,18 @@ const toDisk = (webPath: string) => resolve(PUBLIC_ROOT, webPath.replace(/^\//, 
 const sha256 = (filePath: string) => createHash('sha256').update(readFileSync(filePath)).digest('hex');
 
 describe('Wave X.3 bounded pilot presentation & provenance contracts', () => {
+  it('binds only the authored Nora/Sam rival under the completion portrait opt-in', () => {
+    expect(resolveX3PairArt('Nora & Sam').kind).toBe('crest');
+    const duo = resolveX3PairArt('Nora & Sam', true);
+    expect(duo.kind).toBe('busts');
+    if (duo.kind === 'busts') {
+      expect([duo.nameA, duo.nameB]).toEqual(['Nora', 'Sam']);
+      expect(duo.a).not.toBe(duo.b);
+      expect(existsSync(toDisk(duo.a)) && existsSync(toDisk(duo.b))).toBe(true);
+    }
+    expect(resolveX3PairArt('Unknown Pair', true).kind).toBe('crest');
+  });
+
   it('resolves Mia & Leo to two distinct canonical busts and preserves neutral crest fallbacks for all deferred pairs', () => {
     const seenBustFiles = new Set<string>();
     for (const pairName of ALL_PAIRS) {

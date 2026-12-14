@@ -1,3 +1,4 @@
+import { elenaPortrait } from './completePortraits';
 import { useState } from 'react';
 import { effortGoal } from '../v10c/development';
 import { livingStory } from '../livingStory/storyModel';
@@ -46,7 +47,7 @@ export function LegacyPier({state,ru,tideActions,premiumStory=false}:{state:Delt
 
  const cue = <>
     <div className="pier-note">
-      <img src="/assets/w08/elena-portrait.png" alt={t('Elena','Елена')} width="48" height="48"/>
+      <img src={elenaPortrait()} alt={t('Elena','Елена')} width="48" height="48"/>
       <div><strong>{t('Elena','Елена')}</strong> · {state.cleared?t('Club title earned','Титул клуба взят'):earned?t('Mark earned','Знак получен'):t('Win a set for the tide mark','Выиграй сет за знак волны')}
        <div aria-live="polite">{lob?t('On the right, pull down for a lob. Give your pair time.','Справа веди вниз для свечи. Дай паре время.'):t('Aim up on the right. Ease back towards centre for a short drive.','Справа веди вверх, затем ближе к центру для короткого удара.')}</div>
       </div>
@@ -105,7 +106,7 @@ export function LegacyPier({state,ru,tideActions,premiumStory=false}:{state:Delt
       </details>}
     </div> : <>
     {premiumStory ? <div className="pier-note">
-      <img src="/assets/w08/elena-portrait.png" alt="" width="48" height="48"/>
+      <img src={elenaPortrait()} alt="" width="48" height="48"/>
       <div><strong>{t('Elena','Елена')}</strong><br />{state.cleared?t('Club title earned','Титул клуба взят'):earned?t('Mark earned','Знак получен'):t('Win a set for the tide mark','Выиграй сет за знак волны')}</div>
     </div> : cue}
     {tideActions && current && <div className="pier-actions" data-testid="tide-actions">

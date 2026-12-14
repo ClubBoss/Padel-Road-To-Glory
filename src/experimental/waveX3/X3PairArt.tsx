@@ -1,3 +1,4 @@
+import { completePortraitsEnabled } from '../waveX2/completePortraits';
 import type { CSSProperties } from 'react';
 import { resolveX3PairArt } from './waveX3Assets';
 
@@ -23,7 +24,7 @@ export function X3PairArt({
   className?: string;
   testId?: string;
 }) {
-  const art = resolveX3PairArt(name);
+  const art = resolveX3PairArt(name, completePortraitsEnabled());
 
   if (variant === 'faceoff') {
     if (art.kind === 'busts') {

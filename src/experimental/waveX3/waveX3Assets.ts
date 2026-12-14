@@ -36,12 +36,24 @@ export const BOUND_X3_PAIR_BUSTS: Readonly<Record<string, ApprovedPairBusts>> = 
   },
 };
 
+const COMPLETE_X3_PAIR_BUSTS: Readonly<Record<string, ApprovedPairBusts>> = {
+  'Nora & Sam': {
+    a: '/assets/max-art/nora.webp',
+    b: '/assets/max-art/sam.webp',
+    thumbA: '/assets/max-art/nora.webp',
+    thumbB: '/assets/max-art/sam.webp',
+    nameA: 'Nora',
+    nameB: 'Sam',
+    mirrorSafe: false,
+  },
+};
+
 export type X3PairArt =
   | ({ readonly kind: 'busts' } & ApprovedPairBusts)
   | { readonly kind: 'crest'; readonly initials: string; readonly hue: number };
 
-export function resolveX3PairArt(pairName: string): X3PairArt {
-  const busts = BOUND_X3_PAIR_BUSTS[pairName];
+export function resolveX3PairArt(pairName: string, completePortraits = false): X3PairArt {
+  const busts = BOUND_X3_PAIR_BUSTS[pairName] ?? (completePortraits ? COMPLETE_X3_PAIR_BUSTS[pairName] : undefined);
   if (busts && busts.a && busts.b) {
     return { kind: 'busts', ...busts };
   }
