@@ -347,6 +347,7 @@ export function UnifiedCareer({ playtest = false }: { playtest?: boolean }) {
         resultPP={resultPP?.seq === state.matchSeq ? resultPP.gain : undefined}
         playtest={playtest}
         integrity={finishEnabled}
+        beta={beta}
         liveRecord={playtest ? liveResult?.record : undefined}
         state={state}
         ru={ru}
