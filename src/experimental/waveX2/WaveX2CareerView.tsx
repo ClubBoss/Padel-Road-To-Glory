@@ -375,6 +375,7 @@ export function WaveX2CareerView({
       <main inert={modal || undefined} className={`x2-main ${tab === 'home' || tab === 'matchday' ? 'is-bleed' : ''}`}>
         {tab === 'home' && (
           <WaveX2Home
+            experience={experience}
             truthUi={truthUi}
             living={living}
             recentSet={living ? rewardInfo : undefined}
@@ -403,6 +404,7 @@ export function WaveX2CareerView({
           delta={state} remaining={convergence.earth} disabled={disabled} ru={ru} act={convergence.act} />}
         {tab === 'athlete' && (
           <WaveX2Athlete
+            experience={experience}
             convergence={Boolean(convergence)}
             convergenceGearRanks={convergence ? { power: permanentRank(convergence.rpg, "power"), agility: permanentRank(convergence.rpg, "agility"), control: permanentRank(convergence.rpg, "control") } : undefined}
             truthUi={truthUi}
@@ -527,7 +529,7 @@ export function WaveX2CareerView({
         </div>
       )}
       {living && resultB && !blockedReceipt && showReward && rewardInfo && (
-        <LivingResult newPoint={newPoint && Boolean(convergence)} onDevelopment={experience ? () => { onDismissReward(); go('athlete','training'); } : undefined} keyboardSafe={closure} rpgGain={rpgGain} key={state.matchSeq} state={state} reward={rewardInfo} liveRecord={liveRecord} resultPP={resultPP}
+        <LivingResult experience={experience} newPoint={newPoint && Boolean(convergence)} onDevelopment={experience ? () => { onDismissReward(); go('athlete','training'); } : undefined} keyboardSafe={closure} rpgGain={rpgGain} key={state.matchSeq} state={state} reward={rewardInfo} liveRecord={liveRecord} resultPP={resultPP}
           t={t} ru={ru} busy={resultBusy} equipping={equipping} equipFailed={failedSeq === state.matchSeq}
           onEquip={id => { void inlineEquip(id); }}
           onViewGear={id => { onDismissReward(); setFocusSlot(archiveModel(id).slot); go('athlete', 'equipment'); }}

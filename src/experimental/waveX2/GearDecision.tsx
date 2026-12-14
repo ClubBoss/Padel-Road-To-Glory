@@ -7,11 +7,15 @@ import { compareToEquipped, gearDeltaText, gearVerdictText, type GearComparison 
 import type { T } from './waveX2Model';
 
 /** One compact line: what this item would do against the item worn in its slot. */
-export function GearDeltaLine({ c, ru, t, testId = 'wx-gear-delta', compare = false }: { c: GearComparison; ru: boolean; t: T; testId?: string; compare?: boolean }) {
+export function GearDeltaLine({ c, ru, t, testId = 'wx-gear-delta', compare = false, plain = false }: { c: GearComparison; ru: boolean; t: T; testId?: string; compare?: boolean; plain?: boolean }) {
+  const plainLabels = [['СИЛ','Сила'],['ЛОВ','Ловкость'],['КОН','Контроль'],['PWR','Power'],['AGI','Agility'],['CTL','Control']];
+  const delta = gearDeltaText(c, ru);
+  const changes = delta.split(' · ').filter(v => !/^0\s/.test(v))
+    .map(v => plainLabels.reduce((x, [short, long]) => x.replace(short!,long!),v)).join(' · ');
   return (
     <span className={`x2-small x2-delta is-${c.verdict}`} data-testid={testId} data-verdict={c.verdict}>
       <b>{gearVerdictText(c, t, compare)}</b>
-      {c.verdict !== 'equipped' && c.verdict !== 'equal' && <> · {gearDeltaText(c, ru)}</>}
+      {c.verdict !== 'equipped' && c.verdict !== 'equal' && (plain ? changes : delta) && <> · {plain ? changes : delta}</>}
     </span>
   );
 }
@@ -20,8 +24,8 @@ export function GearDeltaLine({ c, ru, t, testId = 'wx-gear-delta', compare = fa
  * Receipt rows for one real case. Each draw keeps its own identity; duplicate Cash is the
  * receipt's single aggregate (already credited), shown once and never allocated per item.
  */
-export function ReceiptDraws({ receipt, equipped, ru, t, compact = false, action }: {
-  receipt: ArchiveCase; equipped: ArchiveLoadout; ru: boolean; t: T; compact?: boolean;
+export function ReceiptDraws({ receipt, equipped, ru, t, compact = false, plain = false, action }: {
+  receipt: ArchiveCase; equipped: ArchiveLoadout; ru: boolean; t: T; compact?: boolean; plain?: boolean;
   action?: (draw: ArchiveCase['draws'][number], c: GearComparison) => ReactNode;
 }) {
   return (
@@ -36,10 +40,10 @@ export function ReceiptDraws({ receipt, equipped, ru, t, compact = false, action
             <div>
               <span className="x2-eyebrow x2-rarity">{d.duplicate ? t('Duplicate', 'Дубликат') : t('New gear', 'Новое снаряжение')}</span>
               <strong style={{ display: 'block', fontSize: 15 }}>{archiveModelName(t, d.id, true)}</strong>
-              {!kitSource({ slot: m.slot, id: d.id }) && <span className="x2-small">{t('Slot icon', 'Значок слота')} </span>}
+              {!plain && !kitSource({ slot: m.slot, id: d.id }) && <span className="x2-small">{t('Slot icon', 'Значок слота')} </span>}
               {c ? (action && c.verdict === 'equipped'
-                ? <span role="status" data-testid="px-equipped"><GearDeltaLine c={c} ru={ru} t={t} /></span>
-                : <GearDeltaLine c={c} ru={ru} t={t} />) : (
+                ? <span role="status" data-testid="px-equipped"><GearDeltaLine plain={plain} c={c} ru={ru} t={t} /></span>
+                : <GearDeltaLine plain={plain} c={c} ru={ru} t={t} />) : (
                 <span className="x2-small" data-testid="wx-duplicate-note">
                   {equipped[m.slot] === d.id ? t('Already owned · equipped', 'Уже есть · надето') : t('Already owned', 'Уже есть в коллекции')}
                 </span>
