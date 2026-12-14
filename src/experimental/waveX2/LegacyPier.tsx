@@ -15,7 +15,7 @@ const stops = [
  ['Kiln','Горн','#ff9b68','M4 18L8 9L11 12L15 2L20 18L12 22Z','Power','Сила'],
  ['Bedrock','Опора','#e9c683','M2 17L8 6L12 11L16 5L22 17ZM6 21H18','Endurance','Выносливость'],
 ] as const;
-export type TideActions = { onTrain: () => void; onMatch: () => void; trainingActive: boolean; canMatch: boolean; controlBonus?: number; rival?: string;
+export type TideActions = { onTrain: () => void; onMatch: () => void; trainingActive: boolean; canMatch: boolean; controlBonus?: number; rival?: string; truthfulDraft?: boolean;
   onOpenMatchday?: () => void; onOpenChapter?: (id: number) => void; onSchoolTrain?: (axis: SchoolAxis) => void; onSchoolMatch?: (choice: MatchChoice) => void; canSchoolMatch?: (choice: MatchChoice) => boolean };
 export type SchoolAxis = 'agility' | 'power' | 'endurance';
 export function LegacyPier({state,ru,tideActions,premiumStory=false}:{state:DeltaState;ru:boolean;tideActions?:TideActions;premiumStory?:boolean}) {
@@ -40,11 +40,14 @@ export function LegacyPier({state,ru,tideActions,premiumStory=false}:{state:Delt
  const rival = champion ? frontier.champion : frontier.ordinaryRivals[0]!;
  const schoolChoice: MatchChoice = champion ? { kind: 'title' } : { kind: 'ordinary', name: rival.name };
  const chapter = index < state.cleared ? story.find(entry => entry.id === index+2) : undefined;
- const blockedMessage = state.draft
+ const retainedDraft = Boolean(tideActions?.truthfulDraft && state.draft);
+ const blockedMessage = retainedDraft
+  ? t('Finish or cancel this set before training.', 'Заверши или отмени сет, чтобы тренироваться.')
+  : state.draft
   ? t('A set is already in progress.', 'Сет уже начат.')
   : t('This set isn’t available now.', 'Сет сейчас недоступен.');
  const blockedSchool = (canMatch: boolean) => !canMatch && <div className="pier-match-recovery">
-  <small>{blockedMessage}</small>
+  <small data-testid={retainedDraft ? 'school-retained-set' : undefined}>{blockedMessage}</small>
   {tideActions?.onOpenMatchday
    ? <button type="button" data-testid="school-open-matchday" onClick={tideActions.onOpenMatchday}>{t('Open Match', 'Открыть «Матч»')}</button>
    : <small>{t('Check Match.', 'Проверь вкладку «Матч».')}</small>}
@@ -112,6 +115,7 @@ export function LegacyPier({state,ru,tideActions,premiumStory=false}:{state:Delt
         <div className="pier-progress">
           <span>{champion ? t('Title set ready', 'Сет за титул доступен') : t('Wins to title set', 'Победы до сета за титул')}</span><b>{progression.wins}/{progression.needed}</b>
         </div>
+        {retainedDraft ? blockedSchool(false) : <>
         {tideActions.onSchoolTrain && <button type="button" data-testid="school-train" onClick={()=>tideActions.onSchoolTrain?.(axis)}>
           {exercises[index]}
         </button>}
@@ -120,6 +124,7 @@ export function LegacyPier({state,ru,tideActions,premiumStory=false}:{state:Delt
           {rival.name}
         </button>
         {blockedSchool(tideActions.canSchoolMatch?.(schoolChoice) === true)}
+        </>}
       </div>}
       {chapter && <details key={index} data-testid="school-chapter">
         <summary>{chapter.title}</summary><p>{chapter.text}</p>
@@ -131,19 +136,21 @@ export function LegacyPier({state,ru,tideActions,premiumStory=false}:{state:Delt
     </div> : cue}
     {tideActions && current && <div className="pier-actions" data-testid="tide-actions">
      {!premiumStory && <div className="pier-progress"><span>{t('Control', 'Контроль')} <b>{control + (tideActions.controlBonus ?? 0)}</b></span><span>{t('Effort', 'Усилие')} <b>{effort}/{effortGoal(state,'control')}</b></span></div>}
+     {retainedDraft ? blockedSchool(false) : <>
      <button data-testid="tide-train" type="button" onClick={tideActions.onTrain}>{tideActions.trainingActive ? t('View training', 'К тренировке') : t('Train Control', 'Тренировать контроль')}</button>
      {!premiumStory && <button className="pier-primary" data-testid="tide-match" type="button" disabled={!tideActions.canMatch} onClick={tideActions.onMatch}>{tideActions.rival ?? t('To match', 'К матчу')}</button>}
      {!premiumStory && blockedSchool(tideActions.canMatch)}
      {!premiumStory && <small>{t('Soft Angle for Live volleys: Athlete → Training.', '«Мягкий угол» для ударов с лёта в живом сете: Атлет → Тренировки.')}</small>}
+     </>}
     </div>}
     {premiumStory && <details className="pier-technique" data-testid="tide-technique">
       <summary>{t('Elena’s court tips','Советы Елены')}</summary>
       {cue}
       <div className="pier-actions">
         <div className="pier-progress"><span>{t('Control','Контроль')} {control + (tideActions?.controlBonus ?? 0)}</span><span>{t('Effort','Усилие')} {effort}/{effortGoal(state,'control')}</span></div>
-        {tideActions && current && <small>{t('Soft Angle for Live volleys: Athlete → Training.', '«Мягкий угол» для ударов с лёта в живом сете: Атлет → Тренировки.')}</small>}
-        {tideActions && current && <button data-testid="tide-match" type="button" disabled={!tideActions.canMatch} onClick={tideActions.onMatch}>{tideActions.rival ?? t('To match','К матчу')}</button>}
-        {tideActions && current && blockedSchool(tideActions.canMatch)}
+        {tideActions && current && !retainedDraft && <small>{t('Soft Angle for Live volleys: Athlete → Training.', '«Мягкий угол» для ударов с лёта в живом сете: Атлет → Тренировки.')}</small>}
+        {tideActions && current && !retainedDraft && <button data-testid="tide-match" type="button" disabled={!tideActions.canMatch} onClick={tideActions.onMatch}>{tideActions.rival ?? t('To match','К матчу')}</button>}
+        {tideActions && current && !retainedDraft && blockedSchool(tideActions.canMatch)}
       </div>
     </details>}
     {earned&&<button className="pier-clue" type="button" data-testid="tide-mark" aria-expanded={flip} onClick={()=>setFlip(!flip)}>

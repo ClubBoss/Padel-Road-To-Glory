@@ -62,3 +62,32 @@ it('offers no Tide payoff before its title and gives a safe route for a blocked 
   expect(html).toContain('data-testid="school-open-matchday"');
   expect(html).not.toContain('data-testid="tide-journal-payoff"');
 });
+
+it('offers the retained-set route instead of inaccessible training at Tide and Slipstream', () => {
+  let state = createArchiveCareer(1797000000000, 'sport-stable');
+  for (const school of [0, 1]) {
+    while (state.cleared < school && state.matchSeq < 50) {
+      const draft = prepareDeltaMatch(state, canPlayChampion(state), 'balanced');
+      state = settleDeltaMatch(lockDeltaTactic(draft, 'balanced'), 'balanced');
+    }
+    expect(state.cleared).toBe(school);
+    const prepared = prepareDeltaMatch(state, false, 'balanced');
+    expect(prepared.draft).not.toBeNull();
+    const schoolActions = { ...actions, truthfulDraft: true, canMatch: false, canSchoolMatch: () => false, onOpenMatchday: noop };
+    const train = school === 0 ? 'tide-train' : 'school-train';
+    const match = school === 0 ? 'tide-match' : 'school-match';
+    const open = renderToStaticMarkup(<LegacyPier state={state} ru={false} premiumStory tideActions={schoolActions} />);
+    expect(open).toContain(`data-testid="${train}"`);
+    expect(open).not.toContain('data-testid="school-retained-set"');
+    for (const ru of [false, true]) {
+      const retained = renderToStaticMarkup(<LegacyPier state={prepared} ru={ru} premiumStory tideActions={schoolActions} />);
+      expect(retained).toContain(ru ? 'Заверши или отмени сет, чтобы тренироваться.' : 'Finish or cancel this set before training.');
+      expect(retained.match(/data-testid="school-open-matchday"/g)).toHaveLength(1);
+      expect(retained).not.toContain(`data-testid="${train}"`);
+      expect(retained).not.toContain(`data-testid="${match}"`);
+    }
+    const legacy = renderToStaticMarkup(<LegacyPier state={prepared} ru={false} premiumStory tideActions={{ ...schoolActions, truthfulDraft: false }} />);
+    expect(legacy).toContain(`data-testid="${train}"`);
+    expect(legacy).not.toContain('data-testid="school-retained-set"');
+  }
+});

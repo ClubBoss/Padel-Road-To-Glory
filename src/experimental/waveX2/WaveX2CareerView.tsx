@@ -76,7 +76,7 @@ export function WaveX2CareerView({
   convergence,
   closure = false,
   experience = false,
-  conciseLossResult, premium2 = false, rematchPreparation = false, detailedKitTotals = false, continuousCareerRoutes = false, preciseJournalRead = false, honestJournalGoal = false,
+  conciseLossResult, premium2 = false, rematchPreparation = false, detailedKitTotals = false, continuousCareerRoutes = false, preciseJournalRead = false, honestJournalGoal = false, truthfulSchoolDraft = false,
   complete = false,
   keyboardRouteFocus = false,
   nextTrainingUx = false,
@@ -121,6 +121,7 @@ export function WaveX2CareerView({
   continuousCareerRoutes?: boolean;
   preciseJournalRead?: boolean;
   honestJournalGoal?: boolean;
+  truthfulSchoolDraft?: boolean;
   complete?: boolean;
   keyboardRouteFocus?: boolean;
   nextTrainingUx?: boolean;
@@ -635,7 +636,7 @@ export function WaveX2CareerView({
           <WaveX2Career
             premiumStory={premium2}
             legacies={truthUi && (Boolean(convergence) || presentationNamespace === LEGACIES_DB)}
-            tideActions={convergence ? {onOpenMatchday: () => { setChoice(undefined); go('matchday'); }, onTrain: () => { setFocusAxis('control'); go('athlete','training'); },
+            tideActions={convergence ? {truthfulDraft: truthfulSchoolDraft, onOpenMatchday: () => { setChoice(undefined); go('matchday'); }, onTrain: () => { setFocusAxis('control'); go('athlete','training'); },
               controlBonus: permanentRank(convergence.rpg, 'control'),
               onOpenChapter: living ? (id: number) => {
                 journalFocus.current = true;
