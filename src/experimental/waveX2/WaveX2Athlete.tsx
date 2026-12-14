@@ -276,7 +276,7 @@ export function WaveX2Athlete({
                     <button type="button" className="x2-btn" style={{minHeight:44}} aria-expanded={compareId===m.id}
                       data-testid={`wx-compare-${m.id}`} onClick={()=>setCompareId(compareId===m.id?undefined:m.id)}>{t('Compare','Сравнить')}</button>
                     {compareId===m.id && <div>
-                      <dl data-testid="wx-compare-values">
+                      <dl data-testid="wx-compare-values" style={{ display:'grid', gridTemplateColumns:'repeat(3,minmax(0,1fr))', gap:4, marginBlock:8 }}>
                         {DELTA_AXES.map(a=><div key={a}><dt>{AXIS[lang][a]}</dt><dd>
                           {gearValue(equippedId ? archiveModel(equippedId).bonus[a] : 0)} → <b>{gearValue(m.bonus[a])}</b></dd></div>)}
                       </dl>
@@ -419,6 +419,7 @@ export function WaveX2Athlete({
             {DELTA_AXES.map(a => {
               if (training && axis !== a) return null;
               const capped = training && perm[a] >= 30;
+              const shownRank = perm[a] + (convergenceGearRanks?.[a] ?? 0);
               const cost = axisCost(state, a);
               const effort = state.development?.effort[a] ?? 0;
               const goal = effortGoal(state, a);
@@ -440,7 +441,7 @@ export function WaveX2Athlete({
                       <WaveX3AthleteHero equipped={equipped} pose="showcase" className="" testId="wx-drill-athlete" />
                       <div>
                         <span className="x2-eyebrow">{t('Permanent', 'Навык')}</span>
-                        <h3>{AXIS[lang][a]} {capped ? t('MAX', 'МАКС') : beta ? `${perm[a]} → ${perm[a]+1}` : '+1'}</h3>
+                        <h3>{AXIS[lang][a]} {capped ? t('MAX', 'МАКС') : beta ? `${shownRank} → ${shownRank+1}` : '+1'}</h3>
                         {!capped && <strong className="x2-num">{t('Effort', 'Усилие')} {effort}/{goal}</strong>}
                         <div className="x2-meter"><span style={{ width: `${capped ? 100 : Math.min(100, effort / goal * 100)}%` }} /></div>
                       </div>
