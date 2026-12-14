@@ -1,7 +1,7 @@
 import {createRoot} from 'react-dom/client';
 import App from './App.tsx';
 import './index.css';
-import { isExperienceQuickWins, isPremiumExperience, PREMIUM_EXPERIENCE_CAREER_DB, QUICK_WINS_CAREER_DB } from './experimental/experienceQuickWins';
+import { isExperienceQuickWins, isPremiumExperience, isMaximumCompletion, COMPLETION_CAREER_DB, PREMIUM_EXPERIENCE_CAREER_DB, QUICK_WINS_CAREER_DB } from './experimental/experienceQuickWins';
 import { withPinnedRelease } from './experimental/offlineRoute';
 
 // Preserve the authoritative working-main route and save namespace (`bplus-sport-hybrid-art`) at root;
@@ -25,9 +25,10 @@ if (playtest || entryUrl.pathname === '/career/live' || entryUrl.pathname === '/
     ['finish','beta','living','integrity','legacies','convergence'].every(key => entryUrl.searchParams.get(key) === '1');
   const quickWins = isExperienceQuickWins(experience, entryUrl.searchParams);
   const premium2 = isPremiumExperience(quickWins, entryUrl.searchParams);
-  const returnUrl = '/playtest?finish=1&beta=1&living=1&integrity=1&legacies=1&convergence=1&lang='+(ru?'ru':'en')+(closure?'&closure=1':'')+(experience?'&experience=1':'')+(quickWins?'&quickwins=1':'')+(premium2?'&premium2=1':'');
+  const complete = isMaximumCompletion(premium2, entryUrl.searchParams);
+  const returnUrl = '/playtest?finish=1&beta=1&living=1&integrity=1&legacies=1&convergence=1&lang='+(ru?'ru':'en')+(closure?'&closure=1':'')+(experience?'&experience=1':'')+(quickWins?'&quickwins=1':'')+(premium2?'&premium2=1':'')+(complete?'&complete=1':'');
   void import('./experimental/convergenceCup/LegacyCourt').then(({LegacyCourt}) =>
-    root.render(<LegacyCourt experience={experience} quickWins={quickWins} premium2={premium2} closure={closure} sourceDb={premium2 ? PREMIUM_EXPERIENCE_CAREER_DB : quickWins ? QUICK_WINS_CAREER_DB : experience ? "padel_legacies_experience_v1" : closure ? "padel_legacies_closure_v1" : "padel_legacies_convergence_v1"}
+    root.render(<LegacyCourt experience={experience} quickWins={quickWins} premium2={premium2} complete={complete} closure={closure} sourceDb={complete ? COMPLETION_CAREER_DB : premium2 ? PREMIUM_EXPERIENCE_CAREER_DB : quickWins ? QUICK_WINS_CAREER_DB : experience ? "padel_legacies_experience_v1" : closure ? "padel_legacies_closure_v1" : "padel_legacies_convergence_v1"}
       returnUrl={withPinnedRelease(returnUrl, entryUrl.search)}/>));
 } else if (entryUrl.pathname === '/finish-auto' || entryUrl.pathname === '/finish-auto/') {
   void import('./experimental/finishAuto/FinishAutoDemo').then(({ FinishAutoDemo }) => root.render(<FinishAutoDemo />));

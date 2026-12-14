@@ -13,3 +13,11 @@ export const PREMIUM_EXPERIENCE_CUP_DB = 'padel_experience_masterclass_ii_cup_v1
 export function isPremiumExperience(quickWins: boolean, query: URLSearchParams): boolean {
   return quickWins && query.get('premium2') === '1';
 }
+
+// Owner-authorized completion preview: deliberately no migration from prior controls.
+export const COMPLETION_CAREER_DB = 'padel_maximum_completion_v1';
+export const COMPLETION_CUP_DB = 'padel_maximum_completion_cup_v1';
+
+export function isMaximumCompletion(premium: boolean, query: URLSearchParams): boolean {
+  return premium && query.get('complete') === '1';
+}
