@@ -16,6 +16,11 @@ const root = createRoot(document.getElementById('root')!);
 const playtest = entryUrl.pathname === '/playtest' || entryUrl.pathname === '/playtest/';
 if (playtest || entryUrl.pathname === '/career/live' || entryUrl.pathname === '/career/live/') {
   void import('./experimental/liveSettlement/UnifiedCareer').then(({ UnifiedCareer }) => root.render(<UnifiedCareer playtest={playtest} />));
+} else if (entryUrl.pathname === '/convergence/cup') {
+  const ru = entryUrl.searchParams.get('lang') === 'ru';
+  void import('./experimental/convergenceCup/LegacyCourt').then(({LegacyCourt}) =>
+    root.render(<LegacyCourt sourceDb="padel_legacies_convergence_v1"
+      returnUrl={'/playtest?finish=1&beta=1&living=1&integrity=1&legacies=1&convergence=1&lang='+(ru?'ru':'en')}/>));
 } else if (entryUrl.pathname === '/finish-auto' || entryUrl.pathname === '/finish-auto/') {
   void import('./experimental/finishAuto/FinishAutoDemo').then(({ FinishAutoDemo }) => root.render(<FinishAutoDemo />));
 } else if (disposableCareer) {

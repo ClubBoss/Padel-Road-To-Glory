@@ -3,12 +3,13 @@ import { formatCashCents } from '../../core/economy/ledger';
 import { mapNativeArchiveToEquipmentLoadout } from '../integratedMatch/contract';
 import { HELD_FAMILY_V2 } from '../livePractice/joystick';
 import { LivePractice, type DisposableLiveSet } from '../livePractice/LivePractice';
-import { PHYSICAL_POWER_V1_SCALE, isPhysicalScale, setupBuilds, type ScaleId } from '../livePractice/sportingSetup';
+import { CONVERGENCE_SCALE, PHYSICAL_POWER_V1_SCALE, isPhysicalScale, setupBuilds, type ScaleId } from '../livePractice/sportingSetup';
 import { DeltaView, type UnifiedCareerView } from '../w19/DeltaView';
 import { isLivingCareer, isProductIntegrity, LEGACIES_DB, LIVING_DB, PRODUCT_INTEGRITY_DB, writeLivingMute } from '../waveX2/livingSession';
 import { WaveXCareerView } from '../waveX/WaveXCareerView';
 import { AthleteEquipmentPreview } from './AthleteEquipmentPreview';
 import { IdbAuthority } from './authority';
+import { eligibleForCup } from '../convergenceCup/legaciesCup';
 import { CandidateCareer, type CandidateAction, type CandidateSnapshot } from './candidateCareer';
 import { preparedLiveSetup } from './deltaAdapter';
 import { checkpointScale, finishCareer } from './finishCareer';
@@ -46,9 +47,10 @@ export function UnifiedCareer({ playtest = false }: { playtest?: boolean }) {
   const [living] = useState(() => isLivingCareer(beta, new URLSearchParams(location.search)));
   const [truthUi] = useState(() => isProductIntegrity(living, new URLSearchParams(location.search)));
   const [legacies] = useState(() => truthUi && new URLSearchParams(location.search).get('legacies') === '1');
-  const db = legacies ? LEGACIES_DB : truthUi ? PRODUCT_INTEGRITY_DB : living ? LIVING_DB : beta ? 'padel_grand_beta_v1' : finishEnabled ? FINISH_DB : playtest ? PLAYTEST_DB : UNIFIED_CAREER_DB;
+  const [convergence] = useState(() => legacies && new URLSearchParams(location.search).get('convergence') === '1');
+  const db = convergence ? 'padel_legacies_convergence_v1' : legacies ? LEGACIES_DB : truthUi ? PRODUCT_INTEGRITY_DB : living ? LIVING_DB : beta ? 'padel_grand_beta_v1' : finishEnabled ? FINISH_DB : playtest ? PLAYTEST_DB : UNIFIED_CAREER_DB;
   const receiptKey = db + ':pending-receipt';
-  const [career] = useState(() => new CandidateCareer(new IdbAuthority(db)));
+  const [career] = useState(() => new CandidateCareer(new IdbAuthority(db), convergence));
   const [snapshot, setSnapshot] = useState<CandidateSnapshot>();
   // The view projects committed snapshots. Only the current authority revision can issue a write.
   const latest = useRef<CandidateSnapshot | undefined>(undefined);
@@ -279,12 +281,12 @@ export function UnifiedCareer({ playtest = false }: { playtest?: boolean }) {
       : <p role="status">{t('Opening live career…', 'Загрузка живой карьеры…')}</p>}
   </main>;
 
-  const setup = draft ? preparedLiveSetup(state) : null;
+  const setup = draft ? preparedLiveSetup(state, save.rpg) : null;
   const disabled = busy || !latest.current;
   function start() {
     const current = latest.current;
     if (!current?.save.reservation || !setup || locked.current) return;
-    const courtScale = finishEnabled && checkpoint ? checkpointScale(setup, checkpoint) : scale;
+    const courtScale = finishEnabled && checkpoint ? checkpointScale(setup, checkpoint) : convergence ? CONVERGENCE_SCALE : scale;
     if (!courtScale || (checkpoint && !restoreCheckpoint(checkpoint, setup, courtScale))) {
       setProblem('checkpoint');
       return;
@@ -356,6 +358,9 @@ export function UnifiedCareer({ playtest = false }: { playtest?: boolean }) {
         living={living}
         truthUi={truthUi}
         presentationNamespace={db}
+        convergence={convergence && save.rpg ? { rpg: save.rpg, earth: save.earth?.remaining,
+          act: action => { void change(action); },
+          cup: eligibleForCup(save) ? '/convergence/cup' + (ru ? '?lang=ru' : '?lang=en') : undefined } : undefined}
         liveRecord={playtest ? liveResult?.record : undefined}
         state={state}
         ru={ru}

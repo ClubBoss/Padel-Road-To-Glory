@@ -1,0 +1,10 @@
+.legacy-athlete{padding:12px;display:grid;gap:8px;background:#172c30;color:#fff0ce;border:1px solid #40645e;border-radius:12px;margin-block:10px}
+.legacy-athlete-header{display:flex;align-items:center;justify-content:space-between;gap:8px}
+.legacy-athlete progress{width:100%;height:9px;accent-color:#81d6b8}
+.legacy-axes{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px}
+.legacy-athlete button,.legacy-athlete summary{min-height:44px;color:inherit}
+.legacy-athlete button{padding:5px 8px;border-radius:8px;background:#214441;border:1px solid #52766d;text-align:start;line-height:1.2}
+.legacy-athlete button:disabled{background:#233b3d;color:#c4d3cc}
+.legacy-athlete small{color:#c8ddd2}
+.legacy-athlete summary{display:list-item;padding-block:12px;cursor:pointer}
+.legacy-athlete details p{margin-block:6px}

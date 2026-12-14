@@ -1,3 +1,6 @@
+import type { RpgState } from '../../lib/legacies/progression';
+import type { CandidateAction } from '../liveSettlement/candidateCareer';
+import { LegacyAthlete } from './LegacyAthlete';
 import { LEGACIES_DB } from "./livingSession";
 import { Award, Dumbbell, Home, Map as MapIcon, Play, RotateCcw, Shield, Swords, Trophy, User, Volume2, VolumeX } from 'lucide-react';
 import { useEffect, useRef, useState } from 'react';
@@ -65,6 +68,7 @@ export function WaveX2CareerView({
   living = false,
   truthUi = false,
   presentationNamespace,
+  convergence,
   liveRecord,
   state,
   ru,
@@ -93,6 +97,7 @@ export function WaveX2CareerView({
   living?: boolean;
   truthUi?: boolean;
   presentationNamespace?: string;
+  convergence?: { rpg: RpgState; earth?: number; act: (action: CandidateAction) => void; cup?: string };
   liveRecord?: LiveMatchRecord;
   uxVariant?: 'wave-x2' | 'wave-x3';
   state: DeltaState;
@@ -169,7 +174,7 @@ export function WaveX2CareerView({
     if (!prepared) setPendingPlay(false);
   };
   const quick = async (sel: MatchSelection) => {
-    if (quickBusy.current) return;
+    if (quickBusy.current || (convergence && state.cleared < 4 && !sel.arenaEvent)) return;
     quickBusy.current = true;
     try {
       if (!state.draft) {
@@ -307,6 +312,7 @@ export function WaveX2CareerView({
       data-beta={resultB || undefined}
       data-living={living || undefined}
       data-truth-ui={truthUi || undefined}
+      data-convergence={Boolean(convergence) || undefined}
       data-ux={uxVariant}
       data-playtest={playtest || undefined}
       data-match-seq={state.matchSeq}
@@ -383,8 +389,11 @@ export function WaveX2CareerView({
             onCollect={() => void onDevelop(collectDelta)}
           />
         )}
+        {tab === 'athlete' && athleteTab === 'training' && convergence && <LegacyAthlete rpg={convergence.rpg}
+          delta={state} remaining={convergence.earth} disabled={disabled} ru={ru} act={convergence.act} />}
         {tab === 'athlete' && (
           <WaveX2Athlete
+            convergence={Boolean(convergence)}
             truthUi={truthUi}
             living={living}
             playtest={playtest}
@@ -418,6 +427,7 @@ export function WaveX2CareerView({
         )}
         {tab === 'matchday' && (
           <WaveX2Matchday
+            liveOnly={Boolean(convergence)}
             living={living}
             openArena={openArena}
             playtest={playtest}
@@ -445,9 +455,17 @@ export function WaveX2CareerView({
             onCancelTour={() => void onDevelop(cancelDeltaTour)}
           />
         )}
+        {tab === 'career' && convergence?.cup && <a className="x2-cta" data-testid="convergence-cup" href={convergence.cup}>
+          {t('Enter the Legacies Cup · Live BO3', 'Кубок наследия · Live до двух побед')}
+        </a>}
         {tab === 'career' && (
           <WaveX2Career
-            legacies={truthUi && presentationNamespace === LEGACIES_DB}
+            legacies={truthUi && (Boolean(convergence) || presentationNamespace === LEGACIES_DB)}
+            tideActions={convergence ? {onTrain: () => { setFocusAxis('control'); go('athlete','training'); },
+              onMatch: () => { setChoice({kind:'ordinary',name:'Mia & Leo'}); setTab('matchday'); },
+              trainingActive: Boolean(state.development?.home || state.development?.coach),
+              canMatch: !disabled && !state.draft && state.cleared === 0,
+              rival: state.cleared === 0 ? 'Mia & Leo' : undefined } : undefined}
             truthUi={truthUi}
             living={living}
             story={living ? <LivingStoryJournal state={state} ru={ru} seen={storySeen} onSeen={rememberStory}

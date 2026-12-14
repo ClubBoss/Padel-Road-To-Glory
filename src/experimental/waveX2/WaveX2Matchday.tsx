@@ -59,6 +59,7 @@ export function WaveX2Matchday({
   onSelectPlan,
   onPlay,
   onQuick,
+  liveOnly = false,
   onStartLive,
   onCanonical,
   onDiscard,
@@ -83,6 +84,7 @@ export function WaveX2Matchday({
   pending: boolean;
   onSelectPlan: (p: MatchPlan) => void;
   onPlay: (sel: MatchSelection) => void;
+  liveOnly?: boolean;
   onQuick: (sel: MatchSelection) => void;
   onStartLive: () => void;
   onCanonical: () => void;
@@ -340,7 +342,7 @@ export function WaveX2Matchday({
               </button>
             )}
             {live && (
-              <button type="button" className="x2-btn is-quiet" data-testid="wx-quick-result" disabled={disabled || pending || invalid} onClick={() => onQuick(selection)}>
+              <button type="button" className="x2-btn is-quiet" hidden={liveOnly} data-testid="wx-quick-result" disabled={disabled || pending || invalid} onClick={() => onQuick(selection)}>
                 <FastForward size={15} aria-hidden="true" />
                 {t('Quick result', 'Быстрый результат')}
               </button>
@@ -361,7 +363,7 @@ export function WaveX2Matchday({
               </button>
             ) : (
               <div className="x2-row">
-                <button type="button" className={canPlayLive ? 'x2-btn is-quiet' : 'x2-cta is-block'} data-testid="wx-canonical-result" disabled={disabled} onClick={onCanonical}>
+                <button type="button" className={canPlayLive ? 'x2-btn is-quiet' : 'x2-cta is-block'} hidden={liveOnly && canPlayLive} data-testid="wx-canonical-result" disabled={disabled} onClick={onCanonical}>
                   <FastForward size={15} aria-hidden="true" />
                   {t('Quick result', 'Быстрый результат')}
                 </button>
