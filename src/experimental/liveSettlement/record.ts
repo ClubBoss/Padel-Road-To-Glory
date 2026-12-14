@@ -248,9 +248,9 @@ export function checkRecordShape(raw: unknown): VerifyResult | LiveMatchRecord {
   // A record from a different kernel is kept (recoverable) unless a replayer for that kernel is registered.
   // Contextual and physical records are bound to exactly their own kernel; legacy scales may name any registered (frozen) older version.
   const leg = r.setup.bo3Leg;
-  if (leg !== undefined && (!isObj(leg) || leg.version !== 'bo3-short-v1' ||
+  if (leg !== undefined && (!isObj(leg) || !['bo3-short-v1', 'bo3-rpg-v2'].includes(leg.version) ||
       ![0, 1, 2].includes(leg.ordinal) || leg.first !== (leg.ordinal === 1 ? 'far' : 'near') ||
-      r.scale !== PHYSICAL_POWER_V1_SCALE))
+      r.scale !== (leg.version === 'bo3-rpg-v2' ? CONVERGENCE_SCALE : PHYSICAL_POWER_V1_SCALE)))
     return reject('unsupported_version', undefined, true);
   const binding = BOUND_KERNELS.get(r.scale);
   if (binding ? r.kernelVersion !== binding : [...BOUND_KERNELS.values()].includes(r.kernelVersion)) return reject('kernel_mismatch');

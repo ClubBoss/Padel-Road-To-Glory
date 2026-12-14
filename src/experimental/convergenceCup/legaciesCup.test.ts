@@ -42,3 +42,26 @@ it('qualifies the verified snapshot, freezes preparation and commits exactly one
   expect(post.entry.round).toBe(outcome === 'near' ? 'overhead' : 'glass');
   expect(await source.read(CANDIDATE_SLOT)).toEqual(input);
 }, 90000);
+
+it('binds the versioned closure cup to frozen RPG preparation and preserves the legacy kernel', async () => {
+  const { freshRpg, creditSet, allocate } = await import('../../lib/legacies/progression');
+  const { CONVERGENCE_SCALE } = await import('../livePractice/sportingSetup');
+  const { reopenBo3 } = await import('../liveSettlement/bo3Proof');
+  const delta = buildGlassSample().state;
+  let rpg = freshRpg();
+  for (let n=1;n<=delta.matchSeq;n++) rpg=creditSet(rpg,{id:'qa-set:'+n,won:false});
+  rpg=allocate(rpg,'endurance');
+  const source = new MemoryAuthority();
+  const original = await source.adopt(CANDIDATE_SLOT,encodeCandidate({...wrapCandidate(delta),rpg}));
+  const cup = await cupAuthority(new MemoryAuthority(),source,true);
+  const legacy = await cupAuthority(new MemoryAuthority(),source);
+  const v = await cup.open(), base = await legacy.open();
+  expect(v.opened).toBeInstanceOf(LiveMatchRecorder);
+  if (!(v.opened instanceof LiveMatchRecorder) || !(base.opened instanceof LiveMatchRecorder)) throw Error();
+  expect(v.opened.scale).toBe(CONVERGENCE_SCALE);
+  expect(v.opened.setup.bo3Leg?.version).toBe('bo3-rpg-v2');
+  const leg = playLiveSet(v.opened.setup,v.opened.scale,'idle');
+  expect(reopenBo3({...base.entry.cp,completed:[leg]})).toBeNull();
+  expect(reopenBo3({...v.entry.cp,completed:[leg]})).toBeInstanceOf(LiveMatchRecorder);
+  expect(await source.read(CANDIDATE_SLOT)).toEqual(original);
+}, 90000);

@@ -1,16 +1,16 @@
 import { useEffect, useRef, useState } from 'react';
 import { LivePractice, type DisposableLiveSet } from '../livePractice/LivePractice';
 import { HELD_FAMILY_V2 } from '../livePractice/joystick';
-import { setupBuilds, PHYSICAL_POWER_V1_SCALE } from '../livePractice/sportingSetup';
+import { setupBuilds } from '../livePractice/sportingSetup';
 import { mapNativeArchiveToEquipmentLoadout } from '../integratedMatch/contract';
-import { cupAuthority, CUP_DB } from './legaciesCup';
+import { cupAuthority, CUP_DB, CLOSURE_CUP_DB } from './legaciesCup';
 import { IdbAuthority } from '../liveSettlement/authority';
 import { LiveMatchRecorder } from '../liveSettlement/record';
 import { finishCareer } from '../liveSettlement/finishCareer';
 
 type Cup = Awaited<ReturnType<typeof cupAuthority>>;
 type View = Awaited<ReturnType<Cup['open']>>;
-export function LegacyCourt({ sourceDb, returnUrl = "/playtest?finish=1&beta=1&living=1&convergence=1" }: { sourceDb: string; returnUrl?: string }) {
+export function LegacyCourt({ sourceDb, closure = false, returnUrl = "/playtest?finish=1&beta=1&living=1&convergence=1" }: { sourceDb: string; closure?: boolean; returnUrl?: string }) {
   const query = new URLSearchParams(location.search);
   const ru = query.get('lang') === 'ru';
   const t = (en: string, r: string) => ru ? r : en;
@@ -21,10 +21,10 @@ export function LegacyCourt({ sourceDb, returnUrl = "/playtest?finish=1&beta=1&l
   const lock = useRef(false);
   const reopen = async () => { show(await cup!.open()); play(undefined); };
   useEffect(() => {
-    void cupAuthority(new IdbAuthority(CUP_DB), new IdbAuthority(sourceDb)).then(async authority => {
+    void cupAuthority(new IdbAuthority(closure ? CLOSURE_CUP_DB : CUP_DB), new IdbAuthority(sourceDb), closure).then(async authority => {
       setCup(authority); show(await authority.open());
     }).catch(() => fail(true));
-  }, [sourceDb]);
+  }, [sourceDb, closure]);
   if (error) return <main><a href={returnUrl}>{t('Back to career','Назад в карьеру')}</a><button role="alert" className="p-6" onClick={() => location.reload()}>{t('Save changed or unavailable · Reload', 'Сохранение изменено или недоступно · Обновить')}</button></main>;
   if (court) return <LivePractice disposable={court}/>;
   if (!view || !cup) return <p>…</p>;
@@ -52,8 +52,8 @@ export function LegacyCourt({ sourceDb, returnUrl = "/playtest?finish=1&beta=1&l
         return queue;
       };
       const setup = opened.setup;
-      play({ loaded: { setup, builds: setupBuilds(setup), source: 'career', equipment: mapNativeArchiveToEquipmentLoadout(cup.equipment) },
-        checkpoint: cp.active, physical: true, physicalScale: PHYSICAL_POWER_V1_SCALE, fastForward: true,
+      play({ loaded: { setup, builds: setupBuilds(setup, opened.scale), source: 'career', equipment: mapNativeArchiveToEquipmentLoadout(cup.equipment) },
+        checkpoint: cp.active, physical: true, physicalScale: opened.scale, fastForward: true,
         visualMode: 'premium-v1', aimVersion: HELD_FAMILY_V2, unified: true, playtest: true, notice: '',
         onAttempt: save,
         onFinish: async (rec, active) => {
@@ -81,7 +81,7 @@ export function LegacyCourt({ sourceDb, returnUrl = "/playtest?finish=1&beta=1&l
           : opened.winner === 'far' ? t('Defeat · Next cup','Поражение · Новый кубок') : round === 'glass' ? t('Win · To final','Победа · В финал') : t('Claim trophy','Получить кубок')}
       </button>
       {last && <p data-testid="receipt">{t('Last series','Прошлая серия')} · {last.fixture.rivalName} · {last.sets.near}:{last.sets.far}</p>}
-      <p className="text-sm text-amber-200">{t('Exhibition rules · RPG bonuses off', 'Выставочные правила · Без бонусов RPG')}</p>
+      <p className="text-sm text-amber-200">{closure ? t('Exhibition · RPG build frozen on entry', 'Выставочный кубок · RPG-подготовка зафиксирована при входе') : t('Exhibition rules · RPG bonuses off', 'Выставочные правила · Без бонусов RPG')}</p>
       <small className="text-slate-300">{t('Exhibition · Career build at entry · Trophies only','Выставочный кубок · Состав при входе · Только трофеи')}</small>
     </section>
   </main>;

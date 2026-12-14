@@ -1,57 +1,63 @@
+import { applyRpg } from '../../lib/legacies/progression';
 import { sportingSetupFromCareer } from '../livePractice/sportingSetup';
 import { CANDIDATE_SLOT, decodeCandidate, candidateIdentity, type CandidateSave } from '../liveSettlement/candidateSave';
-import { canPlayChampion } from '../w19/deltaEngine';
+import { canPlayChampion, enablePostTitleResearch } from '../w19/deltaEngine';
 import { FRONTIERS } from '../w181/idleBattlerEngine';
-import { BO3_VERSION, reopenBo3, type Bo3Checkpoint, type Bo3Terminal } from '../liveSettlement/bo3Proof';
+import { BO3_VERSION, BO3_RPG_VERSION, reopenBo3, type Bo3Checkpoint, type Bo3Terminal } from '../liveSettlement/bo3Proof';
 import type { CareerAuthority, CareerRow } from '../liveSettlement/authority';
 import { LiveMatchRecorder, type LiveMatchRecord, type RecorderCheckpoint } from '../liveSettlement/record';
 import { extendCheckpoint } from '../liveSettlement/isolation';
 import { canonicalJson } from '../liveSettlement/digest';
 
+export const CLOSURE_CUP_DB = 'padel_closure_cup_v1';
 export const CUP_DB = 'padel_convergence_cup_v1';
 type Round = 'glass' | 'overhead';
 type Entry = { source: CareerRow; season: number; round: Round; cp: Bo3Checkpoint; titles: number; last?: Bo3Terminal };
 const same = (a: unknown, b: unknown) => canonicalJson(a) === canonicalJson(b);
 
-export function eligibleForCup(save: CandidateSave): boolean {
+export function eligibleForCup(save: CandidateSave, closure = false): boolean {
   const { delta } = save;
-  return delta.cleared === FRONTIERS.length && canPlayChampion(delta) && !delta.draft && !save.interrupted && !delta.tour?.active;
+  return delta.cleared === FRONTIERS.length && (closure ? Boolean(save.rpg && delta.world?.functional) : canPlayChampion(delta)) && !delta.draft && !save.interrupted && !delta.tour?.active;
 }
 
 /** Persist an exact read-only source snapshot per athlete. Never write career currency. */
-export async function cupAuthority(db: CareerAuthority, sourceDb: CareerAuthority) {
+export async function cupAuthority(db: CareerAuthority, sourceDb: CareerAuthority, closure = false) {
   const current = await sourceDb.read(CANDIDATE_SLOT);
   const qualified = current && decodeCandidate(current.payload);
-  if (!current || !qualified || !eligibleForCup(qualified)) throw Error('qualification');
+  if (!current || !qualified || !eligibleForCup(qualified, closure)) throw Error('qualification');
   const id = candidateIdentity(qualified.delta);
   const careerId = 'convergence:' + id;
   const existing = await db.read(careerId);
   const source: CareerRow = existing ? (JSON.parse(existing.payload) as Entry).source : current;
   const frozen = decodeCandidate(source.payload);
-  if (!frozen || !eligibleForCup(frozen) || candidateIdentity(frozen.delta) !== id || source.rev > current.rev) throw Error('source');
+  if (!frozen || !eligibleForCup(frozen, closure) || candidateIdentity(frozen.delta) !== id || source.rev > current.rev) throw Error('source');
   async function stillEligible() {
     const latest = await sourceDb.read(CANDIDATE_SLOT);
     const career = latest && decodeCandidate(latest.payload);
-    if (!career || candidateIdentity(career.delta) !== id || !eligibleForCup(career)) throw Error('qualification');
+    if (!career || candidateIdentity(career.delta) !== id || !eligibleForCup(career, closure)) throw Error('qualification');
   }
-  const { delta: state } = frozen;
+  const state = closure ? enablePostTitleResearch(frozen.delta) : frozen.delta;
+  const frozenRpg = frozen.rpg;
+  if (closure && !frozen.rpg) throw Error('qualification');
+  const version = closure ? BO3_RPG_VERSION : BO3_VERSION;
   function fixture(season: number, round: Round) {
     const setup = sportingSetupFromCareer(state, 'balanced', { arenaEvent: round });
     if (!setup?.champion) throw Error('qualification');
-    return { ...setup, seed: setup.seed + ':legacy-v1:' + season + ':' + round };
+    const prep = closure ? applyRpg(setup, frozenRpg!) : setup;
+    return { ...prep, seed: setup.seed + (closure ? ':legacy-rpg-v2:' : ':legacy-v1:') + season + ':' + round };
   }
   const start = (season: number, round: Round, titles: number, last?: Bo3Terminal): Entry =>
-    ({ source, season, round, titles, last, cp: { version: BO3_VERSION, fixture: fixture(season, round), completed: [] } });
+    ({ source, season, round, titles, last, cp: { version, fixture: fixture(season, round), completed: [] } });
   function decode(row: CareerRow) {
     const entry = JSON.parse(row.payload) as Entry;
     const { season, round, titles, cp, last } = entry;
-    if (!same(source, entry.source) || row.careerId !== careerId || !Number.isSafeInteger(season) || season < 1 ||
+    if (cp.version !== version || !same(source, entry.source) || row.careerId !== careerId || !Number.isSafeInteger(season) || season < 1 ||
         !Number.isSafeInteger(titles) || titles < 0 || titles >= season ||
         !['glass', 'overhead'].includes(round) || !same(cp.fixture, fixture(season, round))) throw Error('fixture');
     if (last) {
       const priorSeason = round === 'glass' ? season - 1 : season;
       const priorRound = same(last.fixture, fixture(priorSeason, 'glass')) ? 'glass' : 'overhead';
-      const prior = reopenBo3({ version: BO3_VERSION, fixture: fixture(priorSeason, priorRound), completed: last.completed });
+      const prior = reopenBo3({ version, fixture: fixture(priorSeason, priorRound), completed: last.completed });
       if (!prior || prior instanceof LiveMatchRecorder || priorSeason < 1 || !same(prior, last) ||
           (priorRound === 'glass' && prior.winner === 'near') !== (round === 'overhead')) throw Error('bracket');
     } else if (round !== 'glass' || season !== 1) throw Error('missing receipt');
