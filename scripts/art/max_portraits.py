@@ -19,9 +19,24 @@ grand={
  'helena':('nora','#2c2522','#42332e','#6f5742','#c09b71','#ae7151','#da9871','#ffd7a7','#5e4433','#9c7250','#f0d390'),
  'marco':('sam','#262330','#332938','#585163','#9a8e9f','#8a543c','#b97d57','#eab088','#473c58','#75608d','#d8b675'),
 }
+floors={
+ 'lina':('elena','#1c242b','#403031','#57403b','#9b7362','#995b49','#ce9071','#f4bc96','#355d65','#528895','#b4d2be'),
+ 'hugo':('sam','#1f2924','#372c23','#624e36','#a5815b','#77492b','#b0784e','#e9af78','#4e5138','#828350','#e5d197'),
+ 'rafa':('sam','#292333','#342e28','#734331','#a87650','#9b5938','#d78c60','#ffc389','#3c5165','#538aa5','#bedceb'),
+ 'bea':('nora','#222731','#362432','#573049','#a76583','#693932','#a26757','#e3ac87','#5a3351','#a66389','#edd2be'),
+ 'marcos':('sam','#272731','#302525','#3f2f2a','#765842','#815636','#ba8056','#edb082','#304b3f','#498b77','#a7d0ae'),
+ 'nadia':('elena','#252730','#292638','#55475d','#967aa3','#91583f','#d29472','#f5c8a6','#354960','#507d9a','#bad4e6'),
+ 'victor':('sam','#252235','#332529','#784635','#b3774a','#824831','#ba774a','#eeb380','#4b435b','#8d83bd','#d3bfec'),
+ 'bruno':('sam','#292632','#2f3032','#494041','#857269','#7e4932','#b0744e','#edb083','#604334','#ad6948','#f0ae7b'),
+ 'alba':('nora','#253034','#402a26','#774b31','#b37b4e','#a2603a','#d99862','#ffce9f','#3e5e5b','#569da2','#bee0d8'),
+ 'santi':('sam','#232632','#383135','#514a4c','#9b9192','#89563b','#c08056','#edb68a','#444966','#6c70bb','#bdc1ed'),
+ 'clara':('elena','#2d272c','#492f25','#9b633a','#d49753','#92583b','#dc9b6f','#ffc294','#754d36','#ce926e','#f5d1a3'),
+}
 grand_output=output.parent/'grand-art'
 grand_output.mkdir(exist_ok=True)
-characters.update({key:value[1:] for key,value in grand.items()})
+floors_output=output.parent/'floors-art'
+floors_output.mkdir(exist_ok=True)
+characters.update({key:value[1:] for key,value in (grand | floors).items()})
 for name,ink,dark,hair,shine,skinS,skin,lit,shirtS,shirt,trim in ((k,*v) for k,v in characters.items()):
  im=Image.new('RGBA',(64,64))
  d=ImageDraw.Draw(im)
@@ -47,7 +62,7 @@ for name,ink,dark,hair,shine,skinS,skin,lit,shirtS,shirt,trim in ((k,*v) for k,v
  p(skinS,38,25,39,29,42,30,40,31,36,31,37,29)
  p('#713c37',34,34,38,34,42,33,41,35,37,36)
  p(lit,36,37,40,36,40,37,37,38)
- shape=grand[name][0] if name in grand else name
+ shape=(grand | floors)[name][0] if name in (grand | floors) else name
  if shape=='nora':
   p(ink,17,17,12,13,12,8,16,3,23,2,29,6,30,10,40,9,47,13,48,18,42,17,36,14,31,20,26,26,25,32,21,28,18,25)
   p(hair,18,15,14,12,14,6,19,4,24,4,28,8,27,13,39,11,44,13,46,16,39,15,35,13,29,19,25,25,24,29,21,27,20,22)
@@ -89,5 +104,20 @@ for name,ink,dark,hair,shine,skinS,skin,lit,shirtS,shirt,trim in ((k,*v) for k,v
   p(hair,30,34,34,36,41,35,44,32,44,36,40,40,35,41,31,39)
  if name in ('inez','valeria'):
   p(trim,45,28,47,28,47,31,45,31)
- dest=grand_output if name in grand else output
+ if name in ('hugo','marcos','bruno','santi'):
+  p(hair,26,30,29,34,35,37,39,36,44,31,43,37,39,41,34,42,28,37)
+  if name in ('hugo','santi'):
+   p(shine,24,8,34,7,42,9,36,12,27,11)
+ if name in ('lina','rafa','alba'):
+  p(trim,20,17,27,15,36,13,45,14,47,17,36,16,26,18,21,20)
+ if name in ('victor','bruno'):
+  p(ink,18,17,20,10,24,7,41,7,45,11,47,17,37,15,26,16,22,20)
+  p(shirt,21,13,27,9,40,9,44,13,37,12,26,14)
+  p(trim,29,11,34,10,36,11,33,12)
+ if name=='nadia':
+  p(shirtS,19,23,20,28,23,34,27,39,24,41,20,38,17,30,17,25)
+ if name=='clara':
+  p(hair,16,21,18,19,22,22,23,32,29,39,26,46,22,41,18,33)
+  p(shine,19,24,21,30,23,34,22,35,20,32,18,25)
+ dest=floors_output if name in floors else grand_output if name in grand else output
  im.resize((192,192),Image.Resampling.NEAREST).save(dest/f'{name}.webp',lossless=True,method=6)
