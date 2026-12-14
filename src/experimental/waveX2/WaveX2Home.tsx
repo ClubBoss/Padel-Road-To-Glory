@@ -1,4 +1,6 @@
-import { ArrowUpRight, Coins, Dumbbell, Play, Shirt, Swords, Trophy } from 'lucide-react';
+import { ArrowUpRight, BookOpen, Coins, Dumbbell, History, Play, Shirt, Swords, Trophy } from 'lucide-react';
+import { livingHomeState, type RecentHomeSet } from './livingHomeModel';
+import './livingHome.css';
 import type { DrillReceipt } from './drillProgress';
 import type { CSSProperties } from 'react';
 import { formatCashCents } from '../../core/economy/ledger';
@@ -19,6 +21,9 @@ import { ARENA_NAMES, AXIS, activePartner, currentObjective, nextMatch, pairStyl
 export function WaveX2Home({
   isX3 = false,
   playtest = false,
+  living = false,
+  onOpenStory,
+  recentSet,
   state,
   ru,
   t,
@@ -38,6 +43,9 @@ export function WaveX2Home({
 }: {
   isX3?: boolean;
   playtest?: boolean;
+  living?: boolean;
+  onOpenStory?: () => void;
+  recentSet?: RecentHomeSet;
   state: DeltaState;
   ru: boolean;
   t: T;
@@ -82,9 +90,28 @@ export function WaveX2Home({
     : road.goal;
   // Read-only orientation: an XP Raise is affordable now (the same check the Training button uses).
   const raiseReady = playtest && !active && !draftOpen && DELTA_AXES.some(a => state.athlete.axes[a] < 30 && state.xp >= axisCost(state, a));
+  const room = living && playtest ? livingHomeState(state, recentSet) : undefined;
+  const journal = room && !draftOpen ? onOpenStory : undefined;
+  const last = room?.recentSet;
+  const play = draftOpen ? (
+    <button type="button" className="x2-cta is-block" data-testid="wx-home-play" onClick={onOpenMatchday}>
+      <Swords size={18} aria-hidden="true" />
+      {t('Continue match', 'Продолжить матч')}
+    </button>
+  ) : next?.live ? (
+    <button type="button" className="x2-cta is-block" data-testid="wx-home-play" disabled={disabled || busyPlay} onClick={onPlay}>
+      <Play size={18} aria-hidden="true" />
+      {busyPlay ? t('Heading to court…', 'Выходим на корт…') : next?.champion ? t('Play title set', 'Играть за титул') : playtest && state.matchSeq > 0 ? t('Next set', 'Следующий сет') : t('Play set', 'Играть сет')}
+    </button>
+  ) : (
+    <button type="button" className="x2-cta is-block" data-testid="wx-home-play" onClick={onOpenMatchday}>
+      <Swords size={18} aria-hidden="true" />
+      {next === null ? t('Choose opponent', 'Выбрать соперника') : quickOnly ? t('Matchday', 'К матчу') : t('Choose event', 'Выбрать турнир')}
+    </button>
+  );
 
   return (
-    <div className={playtest ? 'x2-home x2-enter x7-home' : 'x2-home x2-enter'} data-testid="wx-home-screen">
+    <div className={'x2-home x2-enter' + (playtest ? ' x7-home' : '') + (room ? ' lh-home' : '')} data-testid="wx-home-screen">
       <section className="x2-room" data-testid="wx-living-room" data-housing-tier={tier} aria-label={roomName}>
         <div className="x2-room-plate-wrap">
           <img
@@ -108,10 +135,17 @@ export function WaveX2Home({
               <WaveXAthleteHero equipped={state.archive?.equipped} showRacket={false} className="" testId="wx-room-athlete" />
             )}
           </div>
+          {room && room.titles > 0 && (
+            <div className="lh-shelf" role="img" aria-label={t(`Titles earned: ${room.titles}`, `Титулы: ${room.titles}`)} data-testid="lh-titles">
+              <Trophy size={16} aria-hidden="true" />{room.titles}
+            </div>
+          )}
           <button
             type="button"
             className="x2-hotspot"
             data-testid="wx-wardrobe-anchor"
+            data-equipped={room?.equipped || undefined}
+            aria-label={room?.equipped ? t(`Gear · Equipped items: ${room.equipped}`, `Снаряжение · Надето: ${room.equipped}`) : undefined}
             style={{ left: `${plate.wardrobe.left}%`, top: playtest ? `max(${plate.wardrobe.top}%, 50% - 53cqh + 78px)` : `${plate.wardrobe.top}%` }}
             onClick={onOpenWardrobe}
           >
@@ -122,6 +156,8 @@ export function WaveX2Home({
             type="button"
             className={`x2-hotspot ${(playtest ? active && !paused : program) ? 'is-active' : ''}${raiseReady ? ' is-ready' : ''}`}
             data-testid="wx-train-anchor"
+            data-training={room?.training}
+            aria-label={room && drillLabel ? t(`Training: ${drillLabel}`, `Тренировки: ${drillLabel}`) : undefined}
             data-raise-ready={raiseReady ? 'yes' : undefined}
             style={{ left: `${plate.train.left}%`, top: `${plate.train.top}%` }}
             onClick={onOpenTraining}
@@ -191,7 +227,13 @@ export function WaveX2Home({
         </div>
 
         {playtest && <div className="x2-set-progress" data-testid="wx-set-progress">
-          <span>{t('Sets', 'Сеты')} {state.matchSeq} · {t('Wins', 'Победы')} {state.wins}</span>
+          {last ? (
+            <span className="lh-last" data-testid="lh-last-set" data-won={last.won}>
+              <span className="lh-screen-reader">{t(`Last set vs ${last.rival}: ${last.won ? 'won' : 'lost'} ${last.scoreLabel}, your score first`,
+                `Прошлый сет против ${last.rival}: ${last.won ? 'победа' : 'поражение'} ${last.scoreLabel}, ваш счёт первый`)}</span>
+              <History size={13} aria-hidden="true" /><span aria-hidden="true">{t('Last set', 'Прошлый сет')} · {last.scoreLabel}</span>
+            </span>
+          ) : <span>{t('Sets', 'Сеты')} {state.matchSeq} · {t('Wins', 'Победы')} {state.wins}</span>}
           {drillStatusButton && drillLabel
             ? <button type="button" className="hd-home-status" data-testid="hd-home-status" onClick={onOpenTraining}>{drillLabel}</button>
             : <span className={active ? 'x7-activity' : 'x7-idle'}>{drillLabel ?? t('No active drill', 'Нет тренировки')}</span>}
@@ -230,22 +272,15 @@ export function WaveX2Home({
           )}
         </div>}
 
-        {draftOpen ? (
-          <button type="button" className="x2-cta is-block" data-testid="wx-home-play" onClick={onOpenMatchday}>
-            <Swords size={18} aria-hidden="true" />
-            {t('Continue match', 'Продолжить матч')}
-          </button>
-        ) : next?.live ? (
-          <button type="button" className="x2-cta is-block" data-testid="wx-home-play" disabled={disabled || busyPlay} onClick={onPlay}>
-            <Play size={18} aria-hidden="true" />
-            {busyPlay ? t('Heading to court…', 'Выходим на корт…') : next?.champion ? t('Play title set', 'Играть за титул') : playtest && state.matchSeq > 0 ? t('Next set', 'Следующий сет') : t('Play set', 'Играть сет')}
-          </button>
-        ) : (
-          <button type="button" className="x2-cta is-block" data-testid="wx-home-play" onClick={onOpenMatchday}>
-            <Swords size={18} aria-hidden="true" />
-            {next === null ? t('Choose opponent', 'Выбрать соперника') : quickOnly ? t('Matchday', 'К матчу') : t('Choose event', 'Выбрать турнир')}
-          </button>
-        )}
+        {journal ? (
+          <div className="lh-actions">
+            {play}
+            <button type="button" className="lh-journal" data-testid="lh-journal"
+              aria-label={t('Career journal', 'Дневник карьеры')} onClick={journal}>
+              <BookOpen size={17} aria-hidden="true" /><span>{t('Journal', 'Дневник')}</span>
+            </button>
+          </div>
+        ) : play}
       </section>
     </div>
   );
