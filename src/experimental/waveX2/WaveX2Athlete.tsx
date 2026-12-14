@@ -446,6 +446,11 @@ export function WaveX2Athlete({
           )}
 
           {axis === 'endurance' && earthTraining}
+          {training && earthActive && axis !== 'endurance' && <div className="x2-row">
+            <p className="x2-small" role="status">{t('Endurance training is already active.', 'Уже идёт тренировка выносливости.')}</p>
+            <button type="button" className="x2-btn is-small" style={{minHeight:44}} data-testid="wx-open-active-earth"
+              onClick={() => setAxis('endurance')}>{t('Open active session', 'Открыть занятие')}</button>
+          </div>}
           <div className="x2-list">
             {DELTA_AXES.map(a => {
               if (training && axis !== a) return null;
@@ -477,7 +482,7 @@ export function WaveX2Athlete({
                         {!capped && <strong className="x2-num">{earthTraining ? t('Effort for +1','Усилия до +1') : t('Effort','Усилие')} {effort}/{goal}</strong>}
                         <div className="x2-meter" role="progressbar" aria-label={t('Earned effort', 'Накопленные усилия')} aria-valuemax={goal} aria-valuenow={capped ? goal : Math.min(effort, goal)}><span style={{ width: `${capped ? 100 : Math.min(100, effort / goal * 100)}%` }} /></div>
                         {convergence && developmentRank > 0 && <small className="x2-small" data-testid="wx-drill-development-contribution">{t(
-                          `${perm[a]} training base + ${developmentRank} development rank. Gear is separate.`,
+                          `${perm[a]} base rank + ${developmentRank} development rank. Gear is separate.`,
                           `${perm[a]} базовый ранг + ${developmentRank} ранг развития. Экипировка отдельно.`,
                         )}</small>}
                       </div>
