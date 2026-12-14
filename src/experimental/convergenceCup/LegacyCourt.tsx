@@ -17,14 +17,18 @@ export function LegacyCourt({ sourceDb, closure = false, returnUrl = "/playtest?
   const [cup, setCup] = useState<Cup>();
   const [view, show] = useState<View>();
   const [court, play] = useState<DisposableLiveSet>();
-  const [error, fail] = useState(false);
+  const [error, fail] = useState<boolean | 'qualification'>(false);
   const lock = useRef(false);
   const reopen = async () => { show(await cup!.open()); play(undefined); };
   useEffect(() => {
     void cupAuthority(new IdbAuthority(closure ? CLOSURE_CUP_DB : CUP_DB), new IdbAuthority(sourceDb), closure).then(async authority => {
       setCup(authority); show(await authority.open());
-    }).catch(() => fail(true));
+    }).catch((err: unknown) => fail(closure && err instanceof Error && err.message === 'qualification' ? 'qualification' : true));
   }, [sourceDb, closure]);
+  if (error === 'qualification') return <main lang={ru ? 'ru' : 'en'} className="min-h-dvh p-5 text-white bg-slate-950">
+    <h1>{t('Win your fourth club title to enter', 'Выиграйте четвёртый клубный титул, чтобы войти')}</h1>
+    <a className="inline-flex items-center min-h-[44px]" href={returnUrl}>{t('Back to career','Назад в карьеру')}</a>
+  </main>;
   if (error) return <main><a href={returnUrl}>{t('Back to career','Назад в карьеру')}</a><button role="alert" className="p-6" onClick={() => location.reload()}>{t('Save changed or unavailable · Reload', 'Сохранение изменено или недоступно · Обновить')}</button></main>;
   if (court) return <LivePractice disposable={court}/>;
   if (!view || !cup) return <p>…</p>;

@@ -70,7 +70,7 @@ export function LegacyPier({state,ru,tideActions}:{state:DeltaState;ru:boolean;t
       <div className="pier-school-mentor"><strong>{mentors[index]}</strong><span>{previews[index]}</span></div>
       {current && <div className="pier-actions">
         <div className="pier-progress">
-          <span>{t('Title set', 'Сет за титул')}</span><b>{Math.min(2,state.localWins)}/2</b>
+          <span>{champion ? t('Title set ready', 'Сет за титул доступен') : t('Wins to title set', 'Победы до сета за титул')}</span><b>{Math.min(2,state.localWins)}/2</b>
         </div>
         {tideActions.onSchoolTrain && <button type="button" data-testid="school-train" onClick={()=>tideActions.onSchoolTrain?.(axis)}>
           {exercises[index]}
