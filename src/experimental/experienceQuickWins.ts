@@ -67,3 +67,10 @@ export const PEX_FOLLOW_CUP_DB = 'padel_pex_follow_cup_v1';
 export function isProductFollow(next: boolean, query: URLSearchParams): boolean {
   return next && query.get('follow') === '1';
 }
+
+export const PEX_JOURNEYS_CAREER_DB = 'padel_pex_journeys_career_v1';
+export const PEX_JOURNEYS_CUP_DB = 'padel_pex_journeys_cup_v1';
+
+export function isProductJourneys(follow: boolean, query: URLSearchParams): boolean {
+  return follow && query.get('journeys') === '1';
+}
