@@ -430,7 +430,7 @@ export function WaveX2Athlete({
             <div className="x2-axis-card" data-testid="wx-active-home-program" style={{ borderColor: 'rgba(74,222,128,.4)' }}>
               <div>
                 <strong>{t('Drilling', 'Тренировка')}: {AXIS[lang][program.axis]}</strong>
-                <p className="x2-small x2-num">{integrity ? trainingClock(state, program, t) : program.paused ? t('Paused', 'Пауза') : `${Math.ceil(program.remainingMs / 1000)}s`} · +{program.effort}{playtest && t(' effort', ' усилий')}</p>
+                <p className="x2-small x2-num">{integrity ? trainingClock(state, program, t) : program.paused ? t('Paused', 'Пауза') : `${Math.ceil(program.remainingMs / 1000)}s`} · {convergence ? t(`+${program.effort} effort on completion`, `+${program.effort} усилий по завершении`) : <>+{program.effort}{playtest && t(' effort', ' усилий')}</>}</p>
               </div>
               <div className="x2-row">
                 <button type="button" className="x2-btn is-small" data-testid="wx-home-toggle" disabled={disabled || (training && Boolean(state.draft || state.development?.coach))} onClick={onToggleHomeProgram} aria-label={program.paused ? t('Resume', 'Продолжить') : t('Pause', 'Пауза')}>
@@ -438,8 +438,10 @@ export function WaveX2Athlete({
                 </button>
                 <button type="button" className="x2-btn is-small is-quiet" data-testid="wx-home-cancel" disabled={disabled || (training && Boolean(state.draft || state.development?.coach))} onClick={onCancelHomeProgram} aria-label={t('Stop drill', 'Остановить')}>
                   <X size={14} aria-hidden="true" />
+                  {convergence && t('Stop drill', 'Остановить')}
                 </button>
               </div>
+              {convergence && <small className="x2-small" data-testid="wx-drill-stop-disclosure">{t('Stopping discards only this unfinished drill. Earned effort stays.', 'Остановка отменит только это занятие. Накопленные усилия сохранятся.')}</small>}
             </div>
           )}
 
@@ -448,7 +450,8 @@ export function WaveX2Athlete({
             {DELTA_AXES.map(a => {
               if (training && axis !== a) return null;
               const capped = training && perm[a] >= 30;
-              const shownRank = perm[a] + (convergenceGearRanks?.[a] ?? 0);
+              const gearRank = convergenceGearRanks?.[a] ?? 0;
+              const shownRank = convergence ? perm[a] : perm[a] + gearRank;
               const cost = axisCost(state, a);
               const effort = state.development?.effort[a] ?? 0;
               const goal = effortGoal(state, a);
@@ -472,12 +475,13 @@ export function WaveX2Athlete({
                         <span className="x2-eyebrow">{earthTraining ? ({power:t('Shot pace','Скорость удара'),agility:t('Court coverage','Движение по корту'),control:t('Shot placement','Точность удара')}[a]) : t('Permanent', 'Навык')}</span>
                         <h3>{AXIS[lang][a]} {capped ? t('MAX', 'МАКС') : beta ? `${shownRank} → ${shownRank+1}` : '+1'}</h3>
                         {!capped && <strong className="x2-num">{earthTraining ? t('Effort for +1','Усилия до +1') : t('Effort','Усилие')} {effort}/{goal}</strong>}
-                        <div className="x2-meter"><span style={{ width: `${capped ? 100 : Math.min(100, effort / goal * 100)}%` }} /></div>
+                        <div className="x2-meter" role="progressbar" aria-label={t('Earned effort', 'Накопленные усилия')} aria-valuemax={goal} aria-valuenow={capped ? goal : Math.min(effort, goal)}><span style={{ width: `${capped ? 100 : Math.min(100, effort / goal * 100)}%` }} /></div>
+                        {convergence && gearRank > 0 && <small className="x2-small" data-testid="wx-drill-gear-contribution">{t(`Gear +${gearRank} · separate from permanent skill`, `Экипировка +${gearRank} · отдельно от постоянного навыка`)}</small>}
                       </div>
                     </div>
                     {convergence && !capped && <p className="x2-small" data-testid="wx-drill-remaining">
                       {t('Effort to next rank', 'Усилий до повышения')} · {Math.max(0,goal-effort)}
-                      {program?.axis===a && <> · {t('In progress', 'В процессе')} +{program.effort}</>}
+                      {program?.axis===a && <> · {t('On completion', 'По завершении')} +{program.effort}</>}
                     </p>}
                     <button type="button" className="x2-cta" style={convergence ? {minHeight:44}:undefined} data-testid={`wx-train-${a}`} disabled={disabled || busy} onClick={() => onTrainAxis(a, false)}>
                       <Play size={16} aria-hidden="true" />

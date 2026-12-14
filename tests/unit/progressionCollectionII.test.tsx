@@ -6,7 +6,7 @@ import { createArchiveCareer } from '../../src/experimental/v10g/sportFirst';
 import type { DeltaState } from '../../src/experimental/w19/deltaEngine';
 import { ReceiptDraws } from '../../src/experimental/waveX2/GearDecision';
 import { CollectionPanel, collectionState, collectionSummary } from '../../src/experimental/waveX2/CollectionPanel';
-import { ARCHIVE_MODELS } from '../../src/experimental/bplus/archive';
+import { ARCHIVE_MODELS, ARCHIVE_SLOTS, equipArchiveModel } from '../../src/experimental/bplus/archive';
 import { WaveX2Home } from '../../src/experimental/waveX2/WaveX2Home';
 import { WaveX2Athlete, type X2AthleteTab } from '../../src/experimental/waveX2/WaveX2Athlete';
 import { compareToEquipped, worthEquipping } from '../../src/experimental/waveX2/gearCompare';
@@ -221,5 +221,35 @@ describe('Stage 4 · orientation', () => {
     expect(rich).toContain('Train · +1 ready');
     expect(rich.match(/data-testid="wx-home-play"/g)).toHaveLength(1);
     expect(home({ ...s, xp: 999, draft: {} as DeltaState['draft'] })).not.toContain('data-raise-ready');
+  });
+});
+
+describe('Grand quality · all six collection slots', () => {
+  it.each(ARCHIVE_SLOTS)('projects owned, worn, missing, past and future identities for %s', slot => {
+    const common = `1:${slot}:common` as Id;
+    const rare = `1:${slot}:rare` as Id;
+    const epic = `1:${slot}:epic` as Id;
+    const future = `2:${slot}:common` as Id;
+    const s = withArchive([common, rare], { [slot]: common });
+    expect(collectionState(s, common)).toBe('equipped');
+    expect(collectionState(s, rare)).toBe('owned');
+    expect(collectionState(s, epic)).toBe('missing');
+    expect(collectionState(s, future)).toBe('locked');
+    const rev = s.archive!.revision;
+    expect(equipArchiveModel(s, future, rev)).toBe(s);
+    expect(equipArchiveModel(s, rare, rev - 1)).toBe(s);
+    const swapped = equipArchiveModel(s, rare, rev);
+    expect(collectionState(swapped, rare)).toBe('equipped');
+    expect(collectionState(swapped, common)).toBe('owned');
+    expect(equipArchiveModel(swapped, rare, swapped.archive!.revision)).toBe(swapped);
+    for (const a of ['power', 'agility', 'control'] as const) {
+      expect(archiveBonus(swapped.archive!.equipped)[a] - archiveBonus(s.archive!.equipped)[a])
+        .toBeCloseTo(compareToEquipped(s.archive!.equipped, rare).deltas[a], 3);
+    }
+    expect(collectionState({ ...s, cleared: 1 }, epic)).toBe('past');
+    const html = renderToStaticMarkup(<CollectionPanel reveal living state={s} ru={false} t={en} disabled={false}
+      onEquip={noop} initialOpen initialView="set" initialPicked={rare}/>);
+    expect(html).toContain('data-testid="wx-col-equip"');
+    expect(html).toContain(`data-model="${rare}"`);
   });
 });

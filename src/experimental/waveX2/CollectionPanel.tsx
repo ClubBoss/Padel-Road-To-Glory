@@ -68,6 +68,8 @@ export function CollectionPanel({ reveal = false, living = false, state, ru, t, 
   const sum = collectionSummary(state);
   const owned = state.archive?.owned ?? [];
   const equipped = state.archive?.equipped ?? {};
+  const slotModels = ARCHIVE_MODELS.filter(m => m.slot === slot && tiers.includes(m.tier));
+  const slotOwned = slotModels.filter(m => owned.includes(m.id)).length;
 
   const stateText = (st: CollectionState, m: ReturnType<typeof archiveModel>) => living ? ({
     equipped: t('Equipped', 'Надето'),
@@ -124,6 +126,7 @@ export function CollectionPanel({ reveal = false, living = false, state, ru, t, 
               {t('Equip', 'Надеть')}
             </button>
           )}
+          {living && st === 'owned' && state.draft && <span className="x2-small" style={{display:'block'}}>{t('Finish or cancel this set before changing gear.', 'Завершите или отмените сет, чтобы сменить экипировку.')}</span>}
         </div>
       </div>
     );
@@ -233,6 +236,10 @@ export function CollectionPanel({ reveal = false, living = false, state, ru, t, 
                   </button>
                 ))}
               </div>
+              {living && <p className="x2-small" data-testid="wx-col-slot-coverage">{t(
+                `${slotOwned}/${slotModels.length} owned · ${SLOT[lang][slot]}`,
+                `${slotOwned}/${slotModels.length} в коллекции · ${SLOT[lang][slot]}`,
+              )}</p>}
               {slotGrid()}
             </>
           ) : setGrid()}
