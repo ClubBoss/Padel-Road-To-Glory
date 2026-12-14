@@ -60,6 +60,18 @@ describe('living result receipt', () => {
     expect(noRematch).not.toContain('data-testid="wx-reward-rematch"');
   });
 
+  it('keeps score, earned rewards and same-pair rematch when omitting an unhelpful loss statistic', () => {
+    for (const ru of [false, true]) {
+      const html = renderToStaticMarkup(<LivingResult state={createArchiveCareer(1000, 'sport-stable')}
+        reward={loss} {...actions} conciseLossResult ru={ru} t={(en, local) => ru ? local : en} />);
+      expect(html).toContain('1–4');
+      expect(html).toContain('data-testid="wx-athlete-xp">+12');
+      expect(html).toContain('data-testid="wx-reward-rematch"');
+      expect(html).toContain((ru ? 'Реванш' : 'Rematch') + ' · Nora &amp; Sam');
+      expect(html).not.toContain('data-testid="living-result-note"');
+    }
+  });
+
   it('retains one earned PP and cash receipt, direct Equip for gains, inspect for equal and weaker, and no duplicate action', () => {
     const state = createArchiveCareer(1000, 'sport-stable');
     const receipt: ArchiveCase = { kind: 'earned', milestone: 'test', seq: 1, tier: 1, ppHalf: 4, cashCents: 120,

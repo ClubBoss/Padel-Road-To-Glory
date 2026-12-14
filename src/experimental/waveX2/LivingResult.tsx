@@ -19,6 +19,7 @@ type ModelId = ArchiveCase['draws'][number]['id'];
 
 interface LivingResultProps {
   premium2?: boolean;
+  conciseLossResult?: boolean;
   state: DeltaState;
   reward: WaveXRewardInfo;
   liveRecord?: LiveMatchRecord;
@@ -45,7 +46,7 @@ interface LivingResultProps {
 
 /** One committed result, one sporting observation, no action needed to collect. */
 export function LivingResult({
-  premium2 = false,
+  premium2 = false, conciseLossResult = false,
   state, reward, liveRecord, resultPP, rpgGain, keyboardSafe, experience, newPoint, onDevelopment, t, ru, busy, equipping, equipFailed,
   onEquip, onViewGear, onRematch, onTrain, onNext, nextLive, onHome, story,
 }: LivingResultProps) {
@@ -72,7 +73,8 @@ export function LivingResult({
   const totalCash = reward.cashCents + (reward.source === 'canonical' ? earned?.cashCents ?? 0 : 0);
   const pp = resultPP ?? (earned?.ppHalf ?? 0) / 2;
   const outcome = setOutcome(state);
-  const observation = firstDefeatNote(reward, liveRecord, t);
+  // A standalone serve count does not diagnose the defeat.
+  const observation = conciseLossResult ? undefined : firstDefeatNote(reward, liveRecord, t);
   const immediateAction = reward.won ? onNext : onRematch;
   const primaryLabel = tone === 'milestone' ? t('See your road', 'Ваш путь') : reward.won
     ? nextLive ? t('Play next set', 'Следующий сет') : t('Matchday', 'Матч')

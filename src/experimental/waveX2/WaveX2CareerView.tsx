@@ -72,7 +72,7 @@ export function WaveX2CareerView({
   convergence,
   closure = false,
   experience = false,
-  premium2 = false,
+  conciseLossResult, premium2 = false,
   complete = false,
   rpgGain,
   newPoint = false,
@@ -107,6 +107,7 @@ export function WaveX2CareerView({
   closure?: boolean;
   experience?: boolean;
   premium2?: boolean;
+  conciseLossResult?: boolean;
   complete?: boolean;
   rpgGain?: number;
   newPoint?: boolean;
@@ -568,7 +569,7 @@ export function WaveX2CareerView({
         </div>
       )}
       {living && resultB && !blockedReceipt && showReward && rewardInfo && (
-        <LivingResult premium2={premium2} experience={experience} newPoint={newPoint && Boolean(convergence)} onDevelopment={experience ? () => { openAllocationFromResult.current = premium2; onDismissReward(); go('athlete','training'); } : undefined} keyboardSafe={closure} rpgGain={rpgGain} key={state.matchSeq} state={state} reward={rewardInfo} liveRecord={liveRecord} resultPP={resultPP}
+        <LivingResult conciseLossResult={conciseLossResult} premium2={premium2} experience={experience} newPoint={newPoint && Boolean(convergence)} onDevelopment={experience ? () => { openAllocationFromResult.current = premium2; onDismissReward(); go('athlete','training'); } : undefined} keyboardSafe={closure} rpgGain={rpgGain} key={state.matchSeq} state={state} reward={rewardInfo} liveRecord={liveRecord} resultPP={resultPP}
           t={t} ru={ru} busy={resultBusy} equipping={equipping} equipFailed={failedSeq === state.matchSeq}
           onEquip={id => { void inlineEquip(id); }}
           onViewGear={id => { onDismissReward(); setFocusSlot(archiveModel(id).slot); go('athlete', 'equipment'); }}
