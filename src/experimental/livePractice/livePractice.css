@@ -326,11 +326,11 @@
 
 /* Let the caption take the second line before a fixed-size court action is clipped. */
 @media (max-width: 359px) {
-  .live-practice[data-experience] .live-practice-top > a,
-  .live-practice[data-experience] .live-practice-tools { flex: 0 0 auto; }
-  .live-practice[data-experience] .live-practice-score { min-width: 0; flex-wrap: wrap; line-height: 1; }
-  .live-practice[data-experience] .playtest-status { flex-wrap: wrap; }
-  .live-practice[data-experience] .court-zone-guide { padding-inline: 6px; }
-  .live-practice[data-experience] .court-zone-guide strong { padding-inline: 3px; }
-  .live-practice[data-experience] .court-zone-guide svg { flex: none; }
+  .live-practice[data-premium2] .live-practice-top > a,
+  .live-practice[data-premium2] .live-practice-tools { flex: 0 0 auto; }
+  .live-practice[data-premium2] .live-practice-score { min-width: 0; flex-wrap: wrap; line-height: 1; }
+  .live-practice[data-premium2] .playtest-status { flex-wrap: wrap; }
+  .live-practice[data-premium2] .court-zone-guide { padding-inline: 6px; }
+  .live-practice[data-premium2] .court-zone-guide strong { padding-inline: 3px; }
+  .live-practice[data-premium2] .court-zone-guide svg { flex: none; }
 }

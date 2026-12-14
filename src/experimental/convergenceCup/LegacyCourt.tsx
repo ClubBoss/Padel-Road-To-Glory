@@ -32,7 +32,7 @@ export function LegacyCourt({ sourceDb, closure = false, experience = false, qui
     <a className="inline-flex items-center min-h-[44px]" href={returnUrl}>{t('Back to career','Назад в карьеру')}</a>
   </main>;
   if (error) return <main><a href={returnUrl}>{t('Back to career','Назад в карьеру')}</a><button role="alert" className="p-6" onClick={() => location.reload()}>{t('Save changed or unavailable · Reload', 'Сохранение изменено или недоступно · Обновить')}</button></main>;
-  if (court) return <LivePractice disposable={court}/>;
+  if (court) return <LivePractice disposable={{...court, premium2}}/>;
   if (!view || !cup) return <p>…</p>;
   const { opened, entry: { cp, season, round, titles, last, openingPlan } } = view;
   const mayChoose = experience && !openingPlan && !cp.active && !cp.completed.length;

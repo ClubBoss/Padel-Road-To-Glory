@@ -1,3 +1,4 @@
+import { Fragment } from 'react';
 import { ArrowRight, Award, Coins, Dumbbell, Home, Map, RotateCcw, Shield, Sparkles, Trophy, Zap } from 'lucide-react';
 import { useRef, type KeyboardEvent, type ReactNode } from 'react';
 import { formatCashCents } from '../../core/economy/ledger';
@@ -17,6 +18,7 @@ import './livingResult.css';
 type ModelId = ArchiveCase['draws'][number]['id'];
 
 interface LivingResultProps {
+  premium2?: boolean;
   state: DeltaState;
   reward: WaveXRewardInfo;
   liveRecord?: LiveMatchRecord;
@@ -43,6 +45,7 @@ interface LivingResultProps {
 
 /** One committed result, one sporting observation, no action needed to collect. */
 export function LivingResult({
+  premium2 = false,
   state, reward, liveRecord, resultPP, rpgGain, keyboardSafe, experience, newPoint, onDevelopment, t, ru, busy, equipping, equipFailed,
   onEquip, onViewGear, onRematch, onTrain, onNext, nextLive, onHome, story,
 }: LivingResultProps) {
@@ -76,11 +79,13 @@ export function LivingResult({
     : t('Rematch', 'Реванш');
   const Next = tone === 'milestone' ? Map : reward.won ? ArrowRight : RotateCcw;
 
+  const Scorecard = premium2 ? 'div' : Fragment;
+  const scorecardProps = premium2 ? { className: 'living-result-scorecard' } : {};
   return (
     <div ref={dialog} onKeyDown={keyboardSafe ? keepFocus : undefined} className="x2-sheet-backdrop" role="dialog" aria-modal="true" aria-labelledby="x2-result-title">
-      <section className={`x2-sheet is-${tone} x6 beta-result living-result`} data-testid="unified-result" data-source={reward.source} data-outcome={tone}>
+      <section className={`x2-sheet is-${tone} x6 beta-result living-result`} data-testid="unified-result" data-premium2={premium2 || undefined} data-source={reward.source} data-outcome={tone}>
         <div className="living-result-main">
-          <div className="living-result-scorecard">
+          <Scorecard {...scorecardProps}>
             <header className="living-result-top">
               <div className="living-result-heading">
                 <Sign size={19} aria-hidden="true" />
@@ -98,8 +103,8 @@ export function LivingResult({
                 <strong>{reward.rival}</strong>
               </div>
             </div>
-            {observation && <p className="living-result-note living-result-observation" data-testid="living-result-note">{observation}</p>}
-          </div>
+            {observation && <p className={premium2 ? "living-result-note living-result-observation" : "living-result-note"} data-testid="living-result-note">{observation}</p>}
+          </Scorecard>
 
           <div className="x2-gains" aria-label={t('Set rewards', 'Награды за сет')}>
             <div className="x2-gain"><span><Coins size={13} aria-hidden="true" />{t('Cash', 'Деньги')}</span><strong>+{formatCashCents(totalCash)}</strong></div>

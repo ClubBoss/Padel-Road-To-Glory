@@ -204,6 +204,7 @@ export interface DisposableLiveSet {
   playtest?: boolean;
   rewardReady?: boolean;
   experience?: boolean;
+  premium2?: boolean;
   onExplicitFeedback?: (enabled: boolean) => void;
   onAttempt: (checkpoint: RecorderCheckpoint, finished?: LiveMatchRecord) => void | Promise<boolean>;
   onFinish?: (recorder: LiveMatchRecorder, active?: PracticePoint) => Promise<FinishResult>;
@@ -718,7 +719,7 @@ export function LivePractice({ disposable }: { disposable?: DisposableLiveSet } 
     ? `${exhibition.equipment.racket}:${exhibition.equipment.jersey}:${exhibition.equipment.overgrip}:${exhibition.equipment.wristband}`
     : undefined;
   return (
-    <main className="live-practice" data-playtest={playtest || undefined} data-experience={experience || undefined} data-aim-version={disposable?.aimVersion} lang={locale} data-phase={hud.phase} data-speed={fastForward ? pacing.speed : undefined} data-visual={visualMode} data-equipment={equipmentTag} data-menu={menuOpen} data-exhibition={careerEntry && !disposable || undefined} data-wave3={physicalCandidate ? racketVersion : undefined}>
+    <main className="live-practice" data-playtest={playtest || undefined} data-experience={experience || undefined} data-premium2={disposable?.premium2 || undefined} data-aim-version={disposable?.aimVersion} lang={locale} data-phase={hud.phase} data-speed={fastForward ? pacing.speed : undefined} data-visual={visualMode} data-equipment={equipmentTag} data-menu={menuOpen} data-exhibition={careerEntry && !disposable || undefined} data-wave3={physicalCandidate ? racketVersion : undefined}>
       <div className="live-practice-court" inert={Boolean(finishing)} data-testid="live-practice-court" ref={surface} aria-label={t.arena}>
         <canvas ref={canvas} aria-hidden="true" />
         <div className="live-practice-stick" ref={stick} hidden aria-hidden="true" />

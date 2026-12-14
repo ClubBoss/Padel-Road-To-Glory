@@ -72,7 +72,7 @@
 .living-result:is(.is-victory,.is-milestone) .living-result-secondary button { flex: 1; }
 
 /* Sporting receipt: one board for outcome, score, opponent and observed fact. */
-.living-result .living-result-scorecard {
+.living-result[data-premium2] .living-result-scorecard {
   --result-accent: var(--x2-ally);
   min-width: 0;
   border: 1px solid var(--x2-line-strong);
@@ -83,21 +83,21 @@
 }
 .living-result.is-milestone .living-result-scorecard { --result-accent: var(--x2-gold); }
 .living-result.is-defeat .living-result-scorecard { --result-accent: var(--x2-text-2); }
-.living-result .living-result-board {
+.living-result[data-premium2] .living-result-board {
   margin-top: 4px;
   padding: 4px 0 0;
   background: none;
   border: 0;
 }
-.living-result .living-result-board .x2-small { display: block; }
-.living-result .living-result-rival { min-width: 0; text-align: end; }
-.living-result .living-result-observation {
+.living-result[data-premium2] .living-result-board .x2-small { display: block; }
+.living-result[data-premium2] .living-result-rival { min-width: 0; text-align: end; }
+.living-result[data-premium2] .living-result-observation {
   border-top: 1px solid var(--x2-line);
   padding-top: 7px;
   margin-top: 7px;
 }
 @media (max-width: 360px) {
-  .living-result:is(.is-victory,.is-milestone) .living-result-actions {
+  .living-result[data-premium2]:is(.is-victory,.is-milestone) .living-result-actions {
     grid-template-columns: minmax(0, 1fr);
   }
 }

@@ -261,6 +261,7 @@ export function UnifiedCareer({ playtest = false }: { playtest?: boolean }) {
     return <LivePractice disposable={{
       ...court, physical: isPhysicalScale(court.scale), physicalScale: court.scale, fastForward: true, visualMode: 'premium-v1',
       experience,
+      premium2,
       aimVersion: beta ? HELD_FAMILY_V2 : undefined,
       onExplicitFeedback: living ? enabled => writeLivingMute(!enabled, undefined, db) : undefined,
       onFinish: finishEnabled ? async (recorder, active) => {
@@ -372,6 +373,7 @@ export function UnifiedCareer({ playtest = false }: { playtest?: boolean }) {
         presentationNamespace={db}
         closure={closure}
         experience={experience}
+        premium2={premium2}
         rpgGain={rpgGain}
         newPoint={Boolean(experience && save.rpg && liveResult?.preparationRpg && level(save.rpg) > level(liveResult.preparationRpg))}
         convergence={convergence && save.rpg ? { rpg: save.rpg, earth: save.earth?.remaining,
