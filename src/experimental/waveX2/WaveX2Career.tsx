@@ -1,3 +1,4 @@
+import { LegacyPier } from "./LegacyPier";
 import type { ReactNode } from 'react';
 import { LivingCareerHeader, LivingCareerLadder } from './LivingCareerHeader';
 import { Award, BookOpen, Check, ChevronDown, Coins, Film, Lock, Pause, Play, Trophy, Volume2, VolumeX, X } from 'lucide-react';
@@ -74,6 +75,7 @@ export function WaveX2Career({
 
   return (
     <div className={playtest ? 'x2-enter x6 x7-career' : 'x2-enter'} style={{ display: 'flex', flexDirection: 'column', gap: 12 }} data-testid="wx-career-hub">
+
       {living ? <LivingCareerHeader state={state} ru={ru} t={t} intent={intent} disabled={disabled} onGoPlay={onGoPlay} /> : <section className="x2-card" data-testid="wx-career-now">
         <span className="x2-eyebrow">{t('Your road', 'Ваш путь')} · {t('titles', 'титулы')} {state.cleared}/{FRONTIERS.length}</span>
         <h2 className="x2-title">{playtest ? road.venue : currentObjective(state, ru)}</h2>
@@ -103,6 +105,7 @@ export function WaveX2Career({
         </div>
       </section>}
 
+      {truthUi && <LegacyPier state={state} ru={ru} />}
       {living && <LivingCareerLadder state={state} ru={ru} t={t} />}
 
       {playtest && !state.draft && (liveRecord || state.last) && (

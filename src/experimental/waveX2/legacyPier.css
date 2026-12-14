@@ -1,0 +1,16 @@
+.pier{background:#102231;border-radius:18px;color:#fcf4db;font:500 13px/1.35 system-ui;overflow:hidden;flex:none}
+.pier-scene{position:relative;min-height:98px;padding:15px}
+.pier-scene>svg{position:absolute;inset:0;width:100%;height:100%}
+.pier-scene>div{position:relative}
+.pier-scene h2{font:850 23px/1.35 system-ui}
+.pier-scene small{letter-spacing:.16em}
+.pier-route,.pier-move{display:flex;gap:4px;padding:6px}
+.pier button{display:flex;align-items:center;justify-content:center;flex:1;min-height:44px;border-radius:10px;font-weight:700;background:#233748}
+.pier button:focus-visible{outline:2px solid white;outline-offset:-4px}
+.pier button[aria-pressed=true]{box-shadow:inset 0 0 0 2px currentColor;background:#204957}
+.pier-route button{flex-direction:column;font-size:12px;min-height:53px}
+.pier-note,.pier p{display:flex;align-items:center;gap:8px;padding:6px 10px}
+.pier-note>svg,.pier-note img{flex:none}
+.pier-note img{border-radius:50%;height:48px;object-fit:cover;background:#e59871}
+.pier button.pier-clue{width:100%;padding:10px;color:#ffe6a6;background:#393446}
+@media(prefers-reduced-motion:no-preference){.pier-guide{animation:pierTrace .48s ease-out} @keyframes pierTrace{from{stroke-dasharray:0 120}to{stroke-dasharray:120 0}}}
