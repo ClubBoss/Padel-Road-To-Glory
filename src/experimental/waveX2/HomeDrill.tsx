@@ -91,7 +91,7 @@ export function HomeDrill({rpg, earthSeconds, completeRpg, nextTrainingUx = fals
         <div className="hd-line"><strong>{t('Base','База')} · {names[a]} {v}</strong>
           <span data-testid="hd-effort">{capped ? t('Max','Макс') : `${t('Effort','Усилия')} ${progress}/${goal}`}</span>
         </div>
-        <progress aria-label={t('Effort earned toward the next point','Усилия до следующего балла')} max={goal} value={capped ? goal : progress}/>
+        <progress aria-label={t('Effort earned toward the next point','Накопленные усилия для следующего балла')} max={goal} value={capped ? goal : progress}/>
         <small>{effects[a]}{!capped && t(` · ${goal-progress} more to reach ${v+1}`,` · ещё ${goal-progress} до ${v+1}`)}</small>
       </div>
       {program ? <>

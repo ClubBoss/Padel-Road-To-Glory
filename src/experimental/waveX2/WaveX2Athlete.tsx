@@ -516,7 +516,7 @@ export function WaveX2Athlete({
                       <div>
                         <span className="x2-eyebrow">{earthTraining ? ({power:t('Shot pace','Скорость удара'),agility:t('Court coverage','Движение по корту'),control:t('Shot placement','Точность удара')}[a]) : t('Permanent', 'Навык')}</span>
                         <h3>{AXIS[lang][a]} {capped ? t('MAX', 'МАКС') : beta ? `${shownRank} → ${shownRank+1}` : '+1'}</h3>
-                        {!capped && <strong className="x2-num">{earthTraining ? t('Effort for +1','Усилия до +1') : t('Effort','Усилие')} {effort}/{goal}</strong>}
+                        {!capped && <strong className="x2-num">{earthTraining ? t('Effort for +1','Усилия для +1') : t('Effort','Усилие')} {effort}/{goal}</strong>}
                         <div className="x2-meter" role="progressbar" aria-label={t('Earned effort', 'Накопленные усилия')} aria-valuemax={goal} aria-valuenow={capped ? goal : Math.min(effort, goal)}><span style={{ width: `${capped ? 100 : Math.min(100, effort / goal * 100)}%` }} /></div>
                         {convergence && developmentRank > 0 && <small className="x2-small" data-testid="wx-drill-development-contribution">{t(
                           `${perm[a]} base rank + ${developmentRank} development rank. Gear is separate.`,
