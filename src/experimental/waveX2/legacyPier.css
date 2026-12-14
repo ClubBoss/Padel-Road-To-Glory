@@ -14,3 +14,10 @@
 .pier-note img{border-radius:50%;height:48px;object-fit:cover;background:#e59871}
 .pier button.pier-clue{width:100%;padding:10px;color:#ffe6a6;background:#393446}
 @media(prefers-reduced-motion:no-preference){.pier-guide{animation:pierTrace .48s ease-out} @keyframes pierTrace{from{stroke-dasharray:0 120}to{stroke-dasharray:120 0}}}
+.pier-actions{margin:6px 8px;display:grid;grid-template-columns:1fr 1fr;gap:5px}
+.pier-actions small,.pier-progress{grid-column:1/-1}
+.pier-progress{display:flex;justify-content:space-between;padding:4px 0;color:#a1e1e5;font-variant-numeric:tabular-nums}
+.pier-actions button:disabled{opacity:.55}
+.pier-scene[data-school="1"]>svg{filter:hue-rotate(32deg) saturate(.7)}
+.pier-scene[data-school="2"]>svg{filter:hue-rotate(308deg) saturate(1.2)}
+.pier-scene[data-school="3"]>svg{filter:sepia(.7) saturate(.9)}

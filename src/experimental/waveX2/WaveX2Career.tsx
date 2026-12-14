@@ -1,4 +1,4 @@
-import { LegacyPier } from "./LegacyPier";
+import { LegacyPier, type TideActions } from "./LegacyPier";
 import type { ReactNode } from 'react';
 import { LivingCareerHeader, LivingCareerLadder } from './LivingCareerHeader';
 import { Award, BookOpen, Check, ChevronDown, Coins, Film, Lock, Pause, Play, Trophy, Volume2, VolumeX, X } from 'lucide-react';
@@ -28,6 +28,7 @@ export function WaveX2Career({
   living = false,
   truthUi = false,
   legacies = false,
+  tideActions,
   story,
   state,
   ru,
@@ -49,6 +50,7 @@ export function WaveX2Career({
   living?: boolean;
   truthUi?: boolean;
   legacies?: boolean;
+  tideActions?: TideActions;
   story?: ReactNode;
   state: DeltaState;
   ru: boolean;
@@ -107,7 +109,7 @@ export function WaveX2Career({
         </div>
       </section>}
 
-      {legacies && <LegacyPier state={state} ru={ru} />}
+      {legacies && <LegacyPier state={state} ru={ru} tideActions={tideActions} />}
       {living && <LivingCareerLadder state={state} ru={ru} t={t} />}
 
       {playtest && !state.draft && (liveRecord || state.last) && (
