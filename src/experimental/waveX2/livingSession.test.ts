@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { isLivingCareer, LIVING_MUTE_KEY, readLivingMute, readLivingStorySeen, writeLivingMute, writeLivingStorySeen } from './livingSession';
+import { isLivingCareer, isProductIntegrity, LIVING_MUTE_KEY, PRODUCT_INTEGRITY_DB, readLivingMute, readLivingStorySeen, writeLivingMute, writeLivingStorySeen } from './livingSession';
 
 describe('private Living Career session', () => {
   it('requires the explicit Living flag on the private Beta route', () => {
@@ -7,6 +7,21 @@ describe('private Living Career session', () => {
     expect(isLivingCareer(false, new URLSearchParams('living=1'))).toBe(false);
     expect(isLivingCareer(true, new URLSearchParams('living=0'))).toBe(false);
     expect(isLivingCareer(true, new URLSearchParams(''))).toBe(false);
+  });
+
+  it('requires the fourth explicit opt-in and isolates both preferences', () => {
+    const q = new URLSearchParams('integrity=1');
+    expect(isProductIntegrity(true, q)).toBe(true);
+    expect(isProductIntegrity(false, q)).toBe(false);
+    expect(isProductIntegrity(true, new URLSearchParams('integrity=0'))).toBe(false);
+    const data = new Map<string, string>();
+    const s = { setItem: (key: string, value: string) => data.set(key, value), getItem: (key: string) => data.get(key) ?? null };
+    writeLivingMute(true, s, PRODUCT_INTEGRITY_DB);
+    writeLivingStorySeen(3, s, PRODUCT_INTEGRITY_DB);
+    expect(readLivingMute(false, s)).toBe(false);
+    expect(readLivingStorySeen(s)).toBe(0);
+    expect(readLivingMute(false, s, PRODUCT_INTEGRITY_DB)).toBe(true);
+    expect(readLivingStorySeen(s, PRODUCT_INTEGRITY_DB)).toBe(3);
   });
 
   it('remembers both values using only the isolated key', () => {

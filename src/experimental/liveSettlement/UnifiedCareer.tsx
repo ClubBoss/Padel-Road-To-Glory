@@ -5,7 +5,7 @@ import { HELD_FAMILY_V2 } from '../livePractice/joystick';
 import { LivePractice, type DisposableLiveSet } from '../livePractice/LivePractice';
 import { PHYSICAL_POWER_V1_SCALE, isPhysicalScale, setupBuilds, type ScaleId } from '../livePractice/sportingSetup';
 import { DeltaView, type UnifiedCareerView } from '../w19/DeltaView';
-import { isLivingCareer, LIVING_DB, writeLivingMute } from '../waveX2/livingSession';
+import { isLivingCareer, isProductIntegrity, LIVING_DB, PRODUCT_INTEGRITY_DB, writeLivingMute } from '../waveX2/livingSession';
 import { WaveXCareerView } from '../waveX/WaveXCareerView';
 import { AthleteEquipmentPreview } from './AthleteEquipmentPreview';
 import { IdbAuthority } from './authority';
@@ -44,7 +44,8 @@ export function UnifiedCareer({ playtest = false }: { playtest?: boolean }) {
   const [finishEnabled] = useState(() => playtest && new URLSearchParams(location.search).get('finish') === '1');
   const [beta] = useState(() => finishEnabled && new URLSearchParams(location.search).get('beta') === '1');
   const [living] = useState(() => isLivingCareer(beta, new URLSearchParams(location.search)));
-  const db = living ? LIVING_DB : beta ? 'padel_grand_beta_v1' : finishEnabled ? FINISH_DB : playtest ? PLAYTEST_DB : UNIFIED_CAREER_DB;
+  const [truthUi] = useState(() => isProductIntegrity(living, new URLSearchParams(location.search)));
+  const db = truthUi ? PRODUCT_INTEGRITY_DB : living ? LIVING_DB : beta ? 'padel_grand_beta_v1' : finishEnabled ? FINISH_DB : playtest ? PLAYTEST_DB : UNIFIED_CAREER_DB;
   const receiptKey = db + ':pending-receipt';
   const [career] = useState(() => new CandidateCareer(new IdbAuthority(db)));
   const [snapshot, setSnapshot] = useState<CandidateSnapshot>();
@@ -246,7 +247,7 @@ export function UnifiedCareer({ playtest = false }: { playtest?: boolean }) {
     return <LivePractice disposable={{
       ...court, physical: isPhysicalScale(court.scale), physicalScale: court.scale, fastForward: true, visualMode: 'premium-v1',
       aimVersion: beta ? HELD_FAMILY_V2 : undefined,
-      onExplicitFeedback: living ? enabled => writeLivingMute(!enabled) : undefined,
+      onExplicitFeedback: living ? enabled => writeLivingMute(!enabled, undefined, db) : undefined,
       onFinish: finishEnabled ? async (recorder, active) => {
         if (locked.current) return 'failed';
         locked.current = true;
@@ -352,6 +353,8 @@ export function UnifiedCareer({ playtest = false }: { playtest?: boolean }) {
         integrity={finishEnabled}
         beta={beta}
         living={living}
+        truthUi={truthUi}
+        presentationNamespace={db}
         liveRecord={playtest ? liveResult?.record : undefined}
         state={state}
         ru={ru}

@@ -62,6 +62,8 @@ export function WaveX2CareerView({
   integrity = false,
   beta = false,
   living = false,
+  truthUi = false,
+  presentationNamespace,
   liveRecord,
   state,
   ru,
@@ -88,6 +90,8 @@ export function WaveX2CareerView({
   integrity?: boolean;
   beta?: boolean;
   living?: boolean;
+  truthUi?: boolean;
+  presentationNamespace?: string;
   liveRecord?: LiveMatchRecord;
   uxVariant?: 'wave-x2' | 'wave-x3';
   state: DeltaState;
@@ -114,11 +118,11 @@ export function WaveX2CareerView({
   const [tab, setTab] = useState<Tab>(() => (state.draft ? 'matchday' : 'home'));
   const [athleteTab, setAthleteTab] = useState<X2AthleteTab>('equipment');
   const [plan, setPlan] = useState<MatchPlan>(state.draft?.plan ?? 'balanced');
-  const [muted, setMuted] = useState(() => living ? readLivingMute(soundFx.isMuted()) : soundFx.isMuted());
+  const [muted, setMuted] = useState(() => living ? readLivingMute(soundFx.isMuted(), undefined, presentationNamespace) : soundFx.isMuted());
   function toggleMute() {
     if (living) {
       soundFx.setMuted(!muted);
-      writeLivingMute(!muted);
+      writeLivingMute(!muted, undefined, presentationNamespace);
     }
     setMuted(!muted);
   }
@@ -191,10 +195,10 @@ export function WaveX2CareerView({
   const equipFirst = Boolean(equipCandidate && (!playtest || worthEquipping(compareToEquipped(state.archive?.equipped ?? {}, equipCandidate).verdict)));
 
   const [storyOpen, setStoryOpen] = useState(false);
-  const [storySeen, setStorySeen] = useState(() => living ? readLivingStorySeen() : 0);
+  const [storySeen, setStorySeen] = useState(() => living ? readLivingStorySeen(undefined, presentationNamespace) : 0);
   function rememberStory(count: number) {
     setStorySeen(count);
-    if (living) writeLivingStorySeen(count);
+    if (living) writeLivingStorySeen(count, undefined, presentationNamespace);
   }
   const journalFocus = useRef(false);
   useEffect(() => {
@@ -301,6 +305,7 @@ export function WaveX2CareerView({
       data-testid="unified-career"
       data-beta={resultB || undefined}
       data-living={living || undefined}
+      data-truth-ui={truthUi || undefined}
       data-ux={uxVariant}
       data-playtest={playtest || undefined}
       data-match-seq={state.matchSeq}
@@ -353,6 +358,7 @@ export function WaveX2CareerView({
       <main inert={modal || undefined} className={`x2-main ${tab === 'home' || tab === 'matchday' ? 'is-bleed' : ''}`}>
         {tab === 'home' && (
           <WaveX2Home
+            truthUi={truthUi}
             living={living}
             recentSet={living ? rewardInfo : undefined}
             onOpenStory={living && !state.draft && storySeen < deltaChapterCount(state) ? openLivingJournal : undefined}
@@ -378,6 +384,7 @@ export function WaveX2CareerView({
         )}
         {tab === 'athlete' && (
           <WaveX2Athlete
+            truthUi={truthUi}
             living={living}
             playtest={playtest}
             integrity={integrity}
@@ -439,6 +446,7 @@ export function WaveX2CareerView({
         )}
         {tab === 'career' && (
           <WaveX2Career
+            truthUi={truthUi}
             living={living}
             story={living ? <LivingStoryJournal state={state} ru={ru} seen={storySeen} onSeen={rememberStory}
               expanded={storyOpen} onToggle={setStoryOpen} /> : undefined}

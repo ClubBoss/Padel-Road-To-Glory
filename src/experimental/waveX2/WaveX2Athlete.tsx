@@ -2,6 +2,7 @@ import { Check, Dumbbell, Zap, Footprints, Package, Pause, Play, Sparkles, Targe
 import { useRef, useState } from 'react';
 import { PARTNERS_CATALOG } from '../../content/catalogs/gameCatalog';
 import { formatCashCents } from '../../core/economy/ledger';
+import { getPartnerGrowth } from '../../core/progression/partnerGrowth';
 import type { CourtSide, PrimaryAxisId } from '../../core/types';
 import { archiveModelName } from '../bplus/ArchivePanels';
 import { archiveModel, archivePrice, archivePurchaseAllowed, archiveTier, type ArchiveSlot } from '../bplus/archive';
@@ -59,6 +60,7 @@ export function WaveX2Athlete({
   focusAxis,
   beta = false,
   living = false,
+  truthUi = false,
   onTab,
   onEquip,
   onBuyCase,
@@ -89,6 +91,7 @@ export function WaveX2Athlete({
   focusAxis?: PrimaryAxisId;
   beta?: boolean;
   living?: boolean;
+  truthUi?: boolean;
   onTrainAxis: (axis: PrimaryAxisId, extended?: boolean) => void;
   onToggleHomeProgram: () => void;
   onCancelHomeProgram: () => void;
@@ -493,13 +496,14 @@ export function WaveX2Athlete({
                 <span className="x2-eyebrow">{t('Doubles pair', 'Пара')}</span>
                 <h3 className="x2-h3">{playtest ? t('Your side', 'Ваша сторона') : t('Partner and side', 'Напарник и сторона')}</h3>
               </div>
-              <div className="x2-seg" data-testid="wx-side-choice" role="radiogroup" aria-label={t('Court side', 'Сторона корта')}>
+              <div className="x2-seg" data-testid="wx-side-choice" role="radiogroup" aria-label={t('Court side', 'Сторона корта')} aria-describedby={truthUi ? 'wx-side-mode' : undefined}>
                 {(['left', 'right'] as const).map(side => (
                   <button
                     key={side}
                     type="button"
                     role="radio"
                     aria-checked={state.athlete.preferredSide === side}
+                    aria-describedby={truthUi ? 'wx-side-mode' : undefined}
                     data-testid={`wx-side-${side}`}
                     disabled={disabled || !state.cleared || Boolean(state.draft)}
                     onClick={() => onSelectSide(side)}
@@ -509,6 +513,9 @@ export function WaveX2Athlete({
                 ))}
               </div>
             </div>
+            {truthUi && <p className="x2-small" id="wx-side-mode" data-testid="wx-side-mode">
+              {t('Only affects Quick Result. Live assigns sides itself.', 'Влияет только на быстрый результат. В живом сете стороны назначаются автоматически.')}
+            </p>}
             {!state.cleared && <p className="x2-small">{t('Partner changes open after your first club title.', 'Смена напарника откроется после первого клубного титула.')}</p>}
             <div className="x2-list">
               {Object.values(PARTNERS_CATALOG)
@@ -517,7 +524,15 @@ export function WaveX2Athlete({
                   const selected = state.athlete.selectedPartnerId === p.id;
                   const trial = state.trialPartner === p.id;
                   const played = Boolean(state.athlete.story.pairHistory?.[p.id]?.played);
-                  const chem = state.athlete.partnerChemistry[p.id] ?? p.baseChemistry;
+                  const growth = truthUi ? getPartnerGrowth(state.athlete, p.id) : undefined;
+                  const axes = growth?.effectiveAxes ?? p.axes;
+                  const chem = growth?.chemistry ?? state.athlete.partnerChemistry[p.id] ?? p.baseChemistry;
+                  const axisBreakdown = growth && <details className="x2-axis-more" data-testid={`wx-partner-breakdown-${p.id}`} style={{gridColumn:'1 / -1',padding:'0 8px 4px'}}>
+                    <summary>{t('Base + earned growth', 'База + рост')}</summary>
+                    <p className="x2-small x2-num">{DELTA_AXES.map(a =>
+                      `${AXIS_SHORT[lang][a]} ${growth.baseAxes[a]} + ${growth.bonusAxes[a]} = ${axes[a]}`
+                    ).join(' · ')}</p>
+                  </details>;
                   const locked = disabled || !state.cleared || Boolean(state.draft);
                   if (playtest && selected) return (
                     <div key={p.id} className="x7-duo" data-testid={`wx-partner-${p.id}`}>
@@ -531,9 +546,10 @@ export function WaveX2Athlete({
                         <strong>{t('Chemistry', 'Сыгранность')} {chem}</strong>
                       </div>
                       <div className="x7-axes">
-                        <b>{p.name.split(' ')[0]}</b>
-                        {DELTA_AXES.map(a => <span key={a}>{AXIS[lang][a]} <b>{p.axes[a]}</b></span>)}
+                        <b>{truthUi ? t('Current', 'Сейчас') : p.name.split(' ')[0]}</b>
+                        {DELTA_AXES.map(a => <span key={a}>{AXIS[lang][a]} <b data-testid={truthUi ? `wx-partner-axis-${a}` : undefined}>{axes[a]}</b></span>)}
                       </div>
+                      {axisBreakdown}
                     </div>
                   );
                   return (
@@ -543,7 +559,7 @@ export function WaveX2Athlete({
                         <strong>{p.name}</strong>
                         {playtest && !state.cleared && <span className="x2-small"> · {t('Locked', 'Закрыто')}</span>}
                         <p className="x2-small x2-num">
-                          {t('Chemistry', 'Сыгранность')} {chem} · {AXIS_SHORT[lang].power} {p.axes.power} · {AXIS_SHORT[lang].agility} {p.axes.agility} · {AXIS_SHORT[lang].control} {p.axes.control}
+                          {t('Chemistry', 'Сыгранность')} {chem} · {truthUi && t('Current: ', 'Сейчас: ')}{AXIS_SHORT[lang].power} {axes.power} · {AXIS_SHORT[lang].agility} {axes.agility} · {AXIS_SHORT[lang].control} {axes.control}
                         </p>
                       </div>
                       {selected ? (
@@ -597,7 +613,7 @@ export function WaveX2Athlete({
                       <strong>{name}</strong>
                       {playtest ? (
                         <p className="x2-small" id={`wx-shot-${a}`}>
-                          {shot} · {learned ? `${t('Rank', 'Ранг')} ${rank.level}` : '30 XP'}
+                          {shot}{truthUi && t(' · Quick only', ' · Только быстрый результат')} · {learned ? `${t('Rank', 'Ранг')} ${rank.level}` : '30 XP'}
                         </p>
                       ) : <p className="x2-small">{learned ? `${t('Rank', 'Ранг')} ${rank.level}` : `${t('Needs', 'Нужно')} ${AXIS[lang][a]} ${req} · 30 XP`}</p>}
                     </div>

@@ -10,6 +10,7 @@ import {
   deltaTourUnlocked,
   incomeCapacity,
   incomeRate,
+  startDeltaStudy,
   type DeltaState,
 } from '../w19/deltaEngine';
 import type { LiveMatchRecord } from '../liveSettlement/record';
@@ -24,6 +25,7 @@ export function WaveX2Career({
   playtest = false,
   liveRecord,
   living = false,
+  truthUi = false,
   story,
   state,
   ru,
@@ -43,6 +45,7 @@ export function WaveX2Career({
   playtest?: boolean;
   liveRecord?: LiveMatchRecord;
   living?: boolean;
+  truthUi?: boolean;
   story?: ReactNode;
   state: DeltaState;
   ru: boolean;
@@ -67,6 +70,7 @@ export function WaveX2Career({
   const chapters = DELTA_CHAPTERS.slice(0, Math.min(DELTA_CHAPTERS.length, deltaChapterCount(state)));
   const unread = state.seenChapters < chapters.length;
   const tours = state.tour?.completed;
+  const study = truthUi ? startDeltaStudy(state).study : undefined;
 
   return (
     <div className={playtest ? 'x2-enter x6 x7-career' : 'x2-enter'} style={{ display: 'flex', flexDirection: 'column', gap: 12 }} data-testid="wx-career-hub">
@@ -191,11 +195,13 @@ export function WaveX2Career({
 
       <details className="x2-details" data-testid="wx-study-panel">
         <summary>
-          <span><Film size={14} aria-hidden="true" style={{ verticalAlign: -2, marginRight: 6 }} />{t('Film study', 'Разбор матчей')}{state.study ? ` · ${Math.ceil(state.study.remainingMs / 1000)}s` : ''}</span>
+          <span><Film size={14} aria-hidden="true" style={{ verticalAlign: -2, marginRight: 6 }} />{truthUi ? t('Film study', 'Видеоурок') : t('Film study', 'Разбор матчей')}{state.study ? ` · ${Math.ceil(state.study.remainingMs / 1000)}s` : ''}</span>
           <ChevronDown size={16} aria-hidden="true" />
         </summary>
         <div className="x2-details-body">
-          {playtest && <p className="x2-small">{t('Each home upgrade adds 4 XP to future Film Study sessions only. A session already started keeps its original XP.',
+          {playtest && <p className="x2-small">{truthUi ? t('Timed study for XP. It does not replay your matches. Home upgrades add 4 XP to new sessions.',
+            'Занятие на время за XP. Ваши матчи не воспроизводятся. Улучшение жилья добавляет 4 XP к новым занятиям.')
+            : t('Each home upgrade adds 4 XP to future Film Study sessions only. A session already started keeps its original XP.',
             'Каждое улучшение жилья даёт +4 XP только за будущие разборы матчей. Награда уже начатого разбора не меняется.')}</p>}
           {state.study ? (
             <div className="x2-split">
@@ -212,7 +218,9 @@ export function WaveX2Career({
             </div>
           ) : (
             <div className="x2-split">
-              <span className="x2-muted">{t('Review recent points for XP.', 'Разбор розыгрышей даёт XP.')}</span>
+              <span className="x2-muted" data-testid={truthUi ? 'wx-study-value' : undefined}>{study
+                ? t(`${Math.ceil(study.remainingMs / 1000)}s · up to ${study.xp} XP`, `${Math.ceil(study.remainingMs / 1000)} с · до ${study.xp} XP`)
+                : t('Review recent points for XP.', 'Разбор розыгрышей даёт XP.')}</span>
               <button type="button" className="x2-btn is-small" data-testid="wx-study-start" disabled={disabled || Boolean(state.draft)} onClick={onStartStudy}>
                 {t('Start', 'Начать')}
               </button>

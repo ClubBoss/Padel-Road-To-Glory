@@ -22,6 +22,7 @@ export function WaveX2Home({
   isX3 = false,
   playtest = false,
   living = false,
+  truthUi = false,
   onOpenStory,
   recentSet,
   state,
@@ -44,6 +45,7 @@ export function WaveX2Home({
   isX3?: boolean;
   playtest?: boolean;
   living?: boolean;
+  truthUi?: boolean;
   onOpenStory?: () => void;
   recentSet?: RecentHomeSet;
   state: DeltaState;
@@ -188,7 +190,7 @@ export function WaveX2Home({
               <ArrowUpRight size={14} aria-hidden="true" />
               <span>{playtest ? t('Optional move', 'Переезд') : t('Move up', 'Переезд')}</span>
               <span className="x2-num">{formatCashCents(cost)}</span>
-              {playtest && <small id="wx-study-benefit">{t('New Film Study +4 XP', 'Новый разбор +4 XP')}</small>}
+              {playtest && <small id="wx-study-benefit">{truthUi ? t('Future film study +4 XP', 'Будущие видеоуроки +4 XP') : t('New Film Study +4 XP', 'Новый разбор +4 XP')}</small>}
             </button>
           )}
         </div>
