@@ -1,10 +1,11 @@
+import { axes, availableSp, angleAccess, creditSet, type RpgState } from '../../lib/legacies/progression';
 import { computeChecksum } from '../../adapters/storage/saveStorage';
 import { deserializeDelta, deserializeDeltaWithExternalResult, serializeDelta } from '../w19/deltaStorage';
 import type { DeltaState } from '../w19/deltaEngine';
 import { preparedLiveSetup, settleWithLiveOutcome } from './deltaAdapter';
 import { setupDigestOf, verifyLiveRecord, type LiveMatchRecord, type LiveOutcome, type RecorderCheckpoint } from './record';
 import { digestOf } from './digest';
-import { physicalExecutionOf, PHYSICAL_SCALES } from '../livePractice/sportingSetup';
+import { CONVERGENCE_SCALE, physicalExecutionOf, PHYSICAL_SCALES } from '../livePractice/sportingSetup';
 
 export const CANDIDATE_DB = 'padel_wave2_disposable_v1';
 export const CANDIDATE_SLOT = 'active-disposable-career';
@@ -25,7 +26,7 @@ interface Receipt {
 }
 type SavedResult =
   | { source: 'canonical' }
-  | { source: 'live'; record: LiveMatchRecord; preparation: string; receipt: Receipt };
+  | { source: 'live'; record: LiveMatchRecord; preparation: string; preparationRpg?: RpgState; receipt: Receipt };
 
 export interface CandidateSave {
   schema: 'padel.disposable-career';
@@ -34,7 +35,20 @@ export interface CandidateSave {
   delta: DeltaState;
   result: SavedResult | null;
   reservation: number | null;
+  rpg?: RpgState;
+  earth?: { remaining: number; id: string };
   interrupted: { checkpoint: RecorderCheckpoint; finished?: LiveMatchRecord } | null;
+}
+
+export function validRpg(s: RpgState | undefined): boolean {
+  if (s === undefined) return true;
+  const int = (x: unknown) => typeof x === 'number' && Number.isSafeInteger(x) && x >= 0;
+  const uniqueIds = (xs: unknown) => Array.isArray(xs) && xs.every(x => typeof x === 'string' && x.length > 0 && x.length < 200) && new Set(xs).size === xs.length;
+  return Boolean(s && s.version === 1 && int(s.xp) && int(s.sets) && uniqueIds(s.earnedSets) &&
+    s.sets === s.earnedSets.length && s.xp >= s.sets * 10 && s.xp <= s.sets * 12 &&
+    uniqueIds(s.claimedTraining) && s.ranks && s.effort && axes.every(k => int(s.ranks[k]) && int(s.effort[k])) &&
+    typeof s.learnedAngle === 'boolean' && typeof s.activeAngle === 'boolean' &&
+    (!s.activeAngle || s.learnedAngle && angleAccess(s)) && availableSp(s) >= 0);
 }
 
 export const candidateIdentity = (delta: DeltaState) => String(delta.athlete.createdAtMs);
@@ -61,20 +75,21 @@ function makeReceipt(before: DeltaState, after: DeltaState, record: LiveMatchRec
 }
 
 export function applyCandidateLive(save: CandidateSave, record: LiveMatchRecord, outcome: LiveOutcome): CandidateSave | null {
-  const next = settleWithLiveOutcome(save.delta, record, outcome);
+  const next = settleWithLiveOutcome(save.delta, record, outcome, save.rpg);
   if (!next || save.reservation === null) return null;
   const preparation = serializeDelta({ ...save.delta, last: null });
   return { ...save, delta: next, reservation: null, interrupted: null,
-    result: { source: 'live', record, preparation, receipt: makeReceipt(save.delta, next, record, preparation, save.reservation) } };
+    rpg: save.rpg && creditSet(save.rpg, {id: record.matchId, won: outcome.winner === 'near'}),
+    result: { source: 'live', record, preparation, ...(save.rpg ? { preparationRpg: save.rpg } : {}), receipt: makeReceipt(save.delta, next, record, preparation, save.reservation) } };
 }
 
 function validLiveResult(result: Extract<SavedResult, { source: 'live' }>, delta: DeltaState, identity: string): boolean {
-  if (typeof result.preparation !== 'string') return false;
+  if (typeof result.preparation !== 'string' || !validRpg(result.preparationRpg)) return false;
   // Preparation is a frozen draft snapshot. Its previous result is deliberately outside this snapshot.
-  const before = deserializeDeltaWithExternalResult(result.preparation, prepared => Boolean(preparedLiveSetup(prepared)));
+  const before = deserializeDeltaWithExternalResult(result.preparation, prepared => Boolean(preparedLiveSetup(prepared, result.preparationRpg)));
   if (!before || candidateIdentity(before) !== identity) return false;
   const replay = verifyLiveRecord(result.record);
-  const next = replay.ok && settleWithLiveOutcome(before, result.record, replay.outcome);
+  const next = replay.ok && settleWithLiveOutcome(before, result.record, replay.outcome, result.preparationRpg);
   return Boolean(next && Number.isSafeInteger(result.receipt?.reservation) && result.receipt.reservation >= 1 &&
     digestOf(makeReceipt(before, next, result.record, result.preparation, result.receipt.reservation)) === digestOf(result.receipt) &&
     delta.matchSeq === next.matchSeq && delta.wins === next.wins && delta.localWins === next.localWins &&
@@ -98,6 +113,12 @@ export function decodeCandidate(raw: string): CandidateSave | null {
       : deserializeDelta(parsed.delta);
     if (!delta || !delta.development || delta.archive?.mode !== 'sport-stable' || parsed.identity !== candidateIdentity(delta)) return null;
     const save: CandidateSave = { ...parsed, delta };
+    if (!validRpg(save.rpg) || (save.rpg && save.rpg.sets !== delta.matchSeq) ||
+        (save.earth !== undefined && (!save.rpg || !save.earth || typeof save.earth.id !== 'string' || !save.earth.id.startsWith(save.identity + ':earth:') ||
+          save.rpg.claimedTraining.includes(save.earth.id) || !Number.isSafeInteger(save.earth.remaining) ||
+          save.earth.remaining < 1 || save.earth.remaining > 60000))) return null;
+    if (result?.source === 'live' && (Boolean(save.rpg) !== Boolean(result.preparationRpg) ||
+        (save.rpg && (!save.rpg.earnedSets.includes(result.record.matchId) || result.preparationRpg?.sets !== delta.matchSeq - 1)))) return null;
     if (delta.draft ? !Number.isSafeInteger(save.reservation) || (save.reservation ?? 0) < 1 : save.reservation !== null) return null;
     if (result === null) {
       if (delta.matchSeq !== 0 || delta.last !== null) return null;
@@ -108,8 +129,8 @@ export function decodeCandidate(raw: string): CandidateSave | null {
     // A checkpoint is recoverable data. A bad checkpoint must never hide a valid career.
     if (save.interrupted) {
       const { checkpoint, finished } = save.interrupted;
-      const setup = preparedLiveSetup(delta);
-      const matches = setup && checkpoint?.slot === setup.seed && [...PHYSICAL_SCALES, 'pair-relative' as const].some(scale => checkpoint.setupDigest === setupDigestOf(setup, scale)) &&
+      const setup = preparedLiveSetup(delta, save.rpg);
+      const matches = setup && checkpoint?.slot === setup.seed && [...PHYSICAL_SCALES, CONVERGENCE_SCALE, 'pair-relative' as const].some(scale => checkpoint.setupDigest === setupDigestOf(setup, scale)) &&
         Array.isArray(checkpoint.attempts);
       if (!matches || (finished && (finished.slot !== checkpoint.slot || finished.setupDigest !== checkpoint.setupDigest ||
           digestOf(finished.attempts) !== digestOf(checkpoint.attempts)))) save.interrupted = null;

@@ -1,3 +1,4 @@
+import { allocate, creditSet, creditTraining, freshRpg, learnAngle, toggleAngle, type Axis } from '../../lib/legacies/progression';
 import { computeChecksum } from '../../adapters/storage/saveStorage';
 import { archiveTier, buyArchiveCase, equipArchiveModel } from '../bplus/archive';
 import { createArchiveCareer } from '../v10g/sportFirst';
@@ -11,7 +12,7 @@ import { preparedLiveSetup } from './deltaAdapter';
 import { settleLiveAtomic } from './settle';
 import { setupDigestOf, type LiveMatchRecord, type RecorderCheckpoint } from './record';
 import { careerIdentityOf } from './career';
-import { PHYSICAL_SCALES } from '../livePractice/sportingSetup';
+import { CONVERGENCE_SCALE, PHYSICAL_SCALES } from '../livePractice/sportingSetup';
 
 export type CandidateAction =
   | { type: 'prepare'; args: Parameters<typeof prepareDeltaMatch> extends [unknown, ...infer Args] ? Args : never }
@@ -24,27 +25,53 @@ export type CandidateAction =
   | { type: 'checkpoint'; checkpoint: RecorderCheckpoint; finished?: LiveMatchRecord }
   | { type: 'startTour'; format: DeltaTourFormat }
   | { type: 'cancelTour' }
+  | { type: 'allocate'; axis: Axis }
+  | { type: 'learn-angle' | 'toggle-angle' | 'train-earth' | 'cancel-earth' }
   | { type: 'discard' };
 
 export interface CandidateSnapshot { row: CareerRow; save: CandidateSave }
 export type CandidateWrite = 'applied' | 'rejected' | 'stale' | 'unavailable';
 
+function advance(save: CandidateSave, now: number): CandidateSave {
+  const before = save.delta;
+  const delta = advanceDelta(before, now);
+  if (!save.earth || !save.rpg || delta === before || before.draft) return delta === before ? save : { ...save, delta };
+  const remaining = save.earth.remaining - (delta.clockMs - before.clockMs);
+  return remaining > 0 ? { ...save, delta, earth: { ...save.earth, remaining } } :
+    { ...save, delta, earth: undefined, rpg: creditTraining(save.rpg, { id: save.earth.id, axis: 'endurance', effort: 15 }) };
+}
+
 function nextSave(save: CandidateSave, action: CandidateAction, nextRevision: number): CandidateSave | null {
   const s = save.delta;
   let delta = s;
   switch (action.type) {
+    case 'allocate':
+    case 'learn-angle':
+    case 'toggle-angle': {
+      if (!save.rpg || s.draft) return null;
+      const rpg = action.type === 'allocate' ? allocate(save.rpg, action.axis) :
+        action.type === 'learn-angle' ? learnAngle(save.rpg) : toggleAngle(save.rpg);
+      return rpg === save.rpg ? null : { ...save, rpg };
+    }
+    case 'train-earth':
+      return save.rpg && !save.earth && !s.draft && !s.development?.home && !s.development?.coach && !s.training
+        ? { ...save, earth: { remaining: 60000, id: save.identity + ':earth:' + nextRevision } } : null;
+    case 'cancel-earth':
+      return save.earth && !s.draft ? { ...save, earth: undefined } : null;
     case 'prepare': {
       const prepared = prepareDeltaMatch(s, ...action.args);
       if (prepared === s) return null;
       return { ...save, delta: lockDeltaTactic(prepared, action.args[1]), reservation: nextRevision };
     }
     case 'canonical':
+      if (save.rpg && preparedLiveSetup(s, save.rpg)) return null;
       if (!save.interrupted?.finished && s.draft?.selected && DELTA_PLANS.includes(s.draft.selected)) delta = settleDeltaMatch(s, s.draft.selected);
       break;
     case 'develop':
       if (s.draft) return null;
       delta = action.change(s);
       // Match preparation and settlement always use their explicit authority commands.
+      if (save.earth && (delta.training || delta.development?.home || delta.development?.coach)) return null;
       if (delta.draft || delta.matchSeq !== s.matchSeq || delta.last !== s.last) return null;
       break;
     case 'buy':
@@ -54,15 +81,18 @@ function nextSave(save: CandidateSave, action: CandidateAction, nextRevision: nu
       delta = equipArchiveModel(s, action.model, s.archive!.revision);
       break;
     case 'train':
+      if (save.earth) return null;
       delta = startHomeProgram(s, action.axis);
       break;
-    case 'advance':
-      if (!s.draft) delta = advanceDelta(s, action.now);
-      break;
+    case 'advance': {
+      if (s.draft) return null;
+      const next = advance(save, action.now);
+      return next === save ? null : next;
+    }
     case 'checkpoint': {
-      const setup = preparedLiveSetup(s);
+      const setup = preparedLiveSetup(s, save.rpg);
       if (!setup || action.checkpoint.slot !== setup.seed ||
-          ![...PHYSICAL_SCALES, 'pair-relative' as const].some(scale => action.checkpoint.setupDigest === setupDigestOf(setup, scale)) ||
+          ![...PHYSICAL_SCALES, CONVERGENCE_SCALE, 'pair-relative' as const].some(scale => action.checkpoint.setupDigest === setupDigestOf(setup, scale)) ||
           action.checkpoint.attempts.length < (save.interrupted?.checkpoint.attempts.length ?? 0) ||
           save.interrupted?.finished) return null;
       return { ...save, interrupted: { checkpoint: action.checkpoint, ...(action.finished ? { finished: action.finished } : {}) } };
@@ -77,19 +107,24 @@ function nextSave(save: CandidateSave, action: CandidateAction, nextRevision: nu
       return s.draft ? { ...save, delta: { ...s, draft: null }, reservation: null, interrupted: null } : null;
   }
   if (delta === s) return null;
-  if (delta.matchSeq !== s.matchSeq) return { ...save, delta, interrupted: null, reservation: null, result: { source: 'canonical' } };
+  if (delta.matchSeq !== s.matchSeq) return { ...save, delta, ...(save.rpg ? { rpg: creditSet(save.rpg, {id: 'quick:' + delta.matchSeq, won: delta.wins > s.wins}) } : {}), interrupted: null, reservation: null, result: { source: 'canonical' } };
   return { ...save, delta };
 }
 
 /** Every browser writer of the disposable career passes through the same IndexedDB row/revision. */
 export class CandidateCareer {
-  constructor(private readonly authority: CareerAuthority) {}
+  constructor(private readonly authority: CareerAuthority, private readonly convergence = false) {}
+
+  private initial(now: number): CandidateSave {
+    const save = wrapCandidate(createArchiveCareer(now, 'sport-stable'));
+    return this.convergence ? { ...save, rpg: freshRpg() } : save;
+  }
 
   async open(now = Date.now()): Promise<CandidateSnapshot> {
     const row = await this.authority.read(CANDIDATE_SLOT) ??
-      await this.authority.adopt(CANDIDATE_SLOT, encodeCandidate(wrapCandidate(createArchiveCareer(now, 'sport-stable'))));
+      await this.authority.adopt(CANDIDATE_SLOT, encodeCandidate(this.initial(now)));
     const save = decodeCandidate(row.payload);
-    if (!save) throw new Error('disposable career could not be verified');
+    if (!save || Boolean(save.rpg) !== this.convergence) throw new Error('disposable career could not be verified');
     return { row, save };
   }
 
@@ -100,8 +135,7 @@ export class CandidateCareer {
   async writeSnapshot(snapshot: CandidateSnapshot, action: CandidateAction, now?: number):
     Promise<{ status: 'applied'; snapshot: CandidateSnapshot } | { status: Exclude<CandidateWrite, 'applied'> }> {
     const before = snapshot.save;
-    const delta = now === undefined ? before.delta : advanceDelta(before.delta, now);
-    const progressed = delta === before.delta ? before : { ...before, delta };
+    const progressed = now === undefined || action.type === 'advance' ? before : advance(before, now);
     const save = nextSave(progressed, action, snapshot.row.rev + 1);
     if (!save) return { status: 'rejected' };
     try {
@@ -115,6 +149,7 @@ export class CandidateCareer {
 
   /** Fixture compatibility is callable only against the explicitly supplied disposable authority. */
   importCanonical(raw: string, expectedRev: number): Promise<CandidateWrite> {
+    if (this.convergence) return Promise.resolve('rejected');
     const delta = deserializeDelta(raw);
     if (!delta || delta.archive?.mode !== 'sport-stable' || (delta.matchSeq > 0 && !delta.last)) return Promise.resolve('rejected');
     const payload = encodeCandidate(wrapCandidate(delta, delta.draft ? expectedRev + 1 : null));
@@ -126,14 +161,14 @@ export class CandidateCareer {
     if (!current) return 'unavailable';
     if (current.rev !== expectedRev) return 'stale';
     const oldIdentity = Number(decodeCandidate(current.payload)?.identity) || 0;
-    return this.commit(expectedRev, encodeCandidate(wrapCandidate(createArchiveCareer(Math.max(now, oldIdentity + 1), 'sport-stable'))));
+    return this.commit(expectedRev, encodeCandidate(this.initial(Math.max(now, oldIdentity + 1))));
   }
 
   async recoverCorrupt(now = Date.now()): Promise<CandidateWrite> {
     const row = await this.authority.read(CANDIDATE_SLOT).catch(() => undefined);
     if (!row) return 'unavailable';
     if (decodeCandidate(row.payload)) return 'rejected';
-    return this.commit(row.rev, encodeCandidate(wrapCandidate(createArchiveCareer(now, 'sport-stable'))));
+    return this.commit(row.rev, encodeCandidate(this.initial(now)));
   }
 
   settle(record: LiveMatchRecord, reservation: number, now?: number) {
@@ -152,7 +187,7 @@ export class CandidateCareer {
         const save = decodeCandidate(raw);
         if (!save) throw new Error('invalid disposable career');
         if (save.result?.source === 'live' && save.result.receipt.matchId === verifiedRecord.matchId) return { reject: 'already' };
-        const progressed = now === undefined ? save : { ...save, delta: advanceDelta(save.delta, now) };
+        const progressed = now === undefined ? save : advance(save, now);
         const next = applyCandidateLive(progressed, verifiedRecord, outcome);
         if (!next) return { reject: 'superseded' };
         return { payload: encodeCandidate(next) };
