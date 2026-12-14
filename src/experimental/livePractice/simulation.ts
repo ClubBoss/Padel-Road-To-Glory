@@ -1028,7 +1028,9 @@ export class PracticePoint {
       if (ticks) advanceBall(ball, STEP * ticks);
       const action = isPreparation(this.racketVersion) ? this.intentStroke(actor, ball, intent) : actor.stroke?.explicit ? actor.stroke.action : chooseStroke(actor, ball, STYLE_PROFILES[this.styles.near].lobDepth, this.rivalsAtNet('near'));
       const plan = this.directedTarget(actor, ball, action, intent);
-      return { ...plan.target, gesture: plan.resolved };
+      // Before commitment an often distant ball cannot predict contact quality.
+      // Draw the request, not a premature downgrade. Contact remains authoritative.
+      return { ...plan.target, gesture: lockWindup && !actor.stroke?.explicit ? plan.requested : plan.resolved };
     }
     const gesture: Gesture = intent.y <= -GESTURE_THRESHOLD ? 'pressure' : intent.y >= GESTURE_THRESHOLD ? 'finesse' : 'placed';
     const depth = -sideSign(this.athletes[0].team);

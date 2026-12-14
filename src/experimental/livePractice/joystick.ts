@@ -9,7 +9,10 @@ export function heldAimV2(raw: Direction, previous: Aim | null): Aim | null {
   const x = Math.round(raw.x * 256) / 256;
   const y = Math.round(raw.z * 256) / 256;
   if (!x && !y && !previous) return null;
-  return hemisphereAim({ x, y }, previous);
+  // A first vertical drag just outside the dead zone already expresses its
+  // family. Only an existing selection needs protection from jitter.
+  const initial = y > Math.abs(x) ? { x, y } : null;
+  return hemisphereAim({ x, y }, previous ?? initial);
 }
 
 const DEAD_ZONE = 8;
@@ -73,7 +76,9 @@ export class CourtJoystick {
     if (event.type === 'lostpointercapture' && this.court.hasPointerCapture(event.pointerId)) return;
     const pointer = this.pointer;
     const direction = this.intent;
+    const queued = this.pendingSwing;
     this.release();
+    if (this.aimVersion) this.pendingSwing = queued;
     // Only a normal pointer-up commits a shot. Lost capture and cancellation never do.
     if (this.racket && event.type === 'pointerup') {
       if (!pointer.dragged && (!this.preparation || event.timeStamp - pointer.began < 150)) this.pendingSwing = null;
@@ -81,20 +86,21 @@ export class CourtJoystick {
     }
   };
 
+  // A tap followed by a new press in one tick belongs to the old gesture.
+  // Sample one released tick (including that tap), then admit the new hold.
+  private separating(): boolean {
+    return this.releasePending || this.pendingSwing !== undefined;
+  }
+
   sampleRacket(): RacketInput {
-    if (this.aimVersion === HELD_FAMILY_V2) {
-      // A release and re-press between two simulation ticks must separate the two gestures.
-      if (this.releasePending) {
-        this.releasePending = false;
-        this.sampledHold = false;
-        if (this.pointer) return { held: false };
-      }
-      this.sampledHold = this.pointer !== null;
+    const held = this.pointer !== null && !(this.aimVersion && this.separating());
+    if (this.aimVersion) {
+      this.releasePending = false;
+      this.sampledHold = held;
     }
     const swing = this.pendingSwing;
     this.pendingSwing = undefined;
-    return { held: this.pointer !== null,
-      ...(swing === undefined ? {} : { swing: swing && { x: swing.x, y: swing.z } }) };
+    return { held, ...(swing === undefined ? {} : { swing: swing && { x: swing.x, y: swing.z } }) };
   }
 
   /** Wave VI.A: a pressed pointer, a drag not yet sampled or a committed gesture not yet sampled. Read-only. */
@@ -104,7 +110,7 @@ export class CourtJoystick {
 
   sample(): Direction | null {
     if (this.aimVersion === HELD_FAMILY_V2) {
-      return this.releasePending || !this.selected ? null : { x: this.selected.x, z: this.selected.y };
+      return this.separating() || !this.selected ? null : { x: this.selected.x, z: this.selected.y };
     }
     const intent = this.releasePending ? null : this.intent;
     this.releasePending = false;
