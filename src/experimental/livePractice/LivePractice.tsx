@@ -209,6 +209,7 @@ export interface DisposableLiveSet {
   onAttempt: (checkpoint: RecorderCheckpoint, finished?: LiveMatchRecord) => void | Promise<boolean>;
   onFinish?: (recorder: LiveMatchRecorder, active?: PracticePoint) => Promise<FinishResult>;
   onBack: () => void;
+  returnSurface?: 'cup';
   notice: string;
 }
 
@@ -740,7 +741,7 @@ export function LivePractice({ disposable }: { disposable?: DisposableLiveSet } 
         <header className="live-practice-top" data-selective={selective || undefined}>
           <a href={disposable ? location.pathname + location.search : (locale === 'ru' ? '/?lang=ru' : '/')}
             onClick={disposable && (event => { event.preventDefault(); if (!transferred.current) disposable.onBack(); })}
-            aria-label={t.back}><ArrowLeft size={18} aria-hidden="true" /></a>
+            aria-label={disposable?.returnSurface === 'cup' ? translated('Back to Cup', 'К кубку') : t.back}><ArrowLeft size={18} aria-hidden="true" /></a>
           <div className="live-practice-score" role="status" aria-label={`${translated('Your pair', 'Ваша пара')} (${nearName}) ${hud.near}, ${farName} ${hud.far}${selective && hud.set
             ? `, ${hud.set.tieBreak ? t.tieBreakWord : translated('Points', 'Очки')} ${hud.set.points.join('–')}` : ''}`}>
             <span className="live-practice-own-score">
@@ -842,9 +843,12 @@ export function LivePractice({ disposable }: { disposable?: DisposableLiveSet } 
           ) : <>
             <p role="alert">{finishing === 'resource_limit'
               ? translated('Rally limit reached. Reopen to resume from the last saved serve.', 'Лимит розыгрыша. Продолжите с последней сохранённой подачи.')
-              : disposable.notice || translated('Could not confirm the result. Reopen the saved career.', 'Не удалось подтвердить результат. Откройте сохранённую карьеру.')}</p>
+              : disposable.notice || (disposable.returnSurface === 'cup'
+                ? translated('Could not confirm the result. Reopen the saved Cup.', 'Не удалось подтвердить результат. Откройте сохранённый кубок.')
+                : translated('Could not confirm the result. Reopen the saved career.', 'Не удалось подтвердить результат. Откройте сохранённую карьеру.'))}</p>
             <button type="button" data-testid="finish-reopen" onClick={disposable.onBack}>
-              {translated('Reopen career', 'Открыть карьеру заново')}
+              {disposable.returnSurface === 'cup' ? translated('Reopen Cup', 'Открыть кубок заново')
+                : translated('Reopen career', 'Открыть карьеру заново')}
             </button>
           </>}
         </section>

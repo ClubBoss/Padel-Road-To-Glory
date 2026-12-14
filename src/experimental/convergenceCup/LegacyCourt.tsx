@@ -11,7 +11,7 @@ import { finishCareer } from '../liveSettlement/finishCareer';
 
 type Cup = Awaited<ReturnType<typeof cupAuthority>>;
 type View = Awaited<ReturnType<Cup['open']>>;
-export function LegacyCourt({ sourceDb, closure = false, experience = false, quickWins = false, premium2 = false, complete = false, continuous = false, isolatedCupDb, returnUrl = "/playtest?finish=1&beta=1&living=1&convergence=1" }: { sourceDb: string; closure?: boolean; experience?: boolean; quickWins?: boolean; premium2?: boolean; complete?: boolean; continuous?: boolean; isolatedCupDb?: string; returnUrl?: string }) {
+export function LegacyCourt({ sourceDb, closure = false, experience = false, quickWins = false, premium2 = false, complete = false, continuous = false, journeyCupReturn = false, isolatedCupDb, returnUrl = "/playtest?finish=1&beta=1&living=1&convergence=1" }: { sourceDb: string; closure?: boolean; experience?: boolean; quickWins?: boolean; premium2?: boolean; complete?: boolean; continuous?: boolean; journeyCupReturn?: boolean; isolatedCupDb?: string; returnUrl?: string }) {
   const query = new URLSearchParams(location.search);
   const ru = query.get('lang') === 'ru';
   const t = (en: string, r: string) => ru ? r : en;
@@ -21,6 +21,14 @@ export function LegacyCourt({ sourceDb, closure = false, experience = false, qui
   const [plan, setPlan] = useState<typeof CUP_PLANS[number]>('balanced');
   const [error, fail] = useState<boolean | 'qualification'>(false);
   const lock = useRef(false);
+  const returnFocus = useRef(false);
+  const nextAction = useRef<HTMLButtonElement>(null);
+  useEffect(() => {
+    if (journeyCupReturn && returnFocus.current && !court && !error && nextAction.current) {
+      returnFocus.current = false;
+      nextAction.current.focus();
+    }
+  }, [journeyCupReturn, court, error]);
   const [pending, setPending] = useState(false);
   const cupDb = isolatedCupDb ?? (complete ? COMPLETION_CUP_DB : premium2 ? PREMIUM_EXPERIENCE_CUP_DB : quickWins ? QUICK_WINS_CUP_DB : experience ? EXPERIENCE_CUP_DB : closure ? CLOSURE_CUP_DB : CUP_DB);
   const stores = useMemo(() => ({ cup: new IdbAuthority(cupDb), source: new IdbAuthority(sourceDb) }), [cupDb, sourceDb]);
@@ -100,13 +108,17 @@ export function LegacyCourt({ sourceDb, closure = false, experience = false, qui
       const setup = selected.setup;
       play({ loaded: { setup, builds: setupBuilds(setup, selected.scale), source: 'career', equipment: mapNativeArchiveToEquipmentLoadout(cup.equipment) },
         checkpoint: cp.active, physical: true, physicalScale: selected.scale, fastForward: true,
+        returnSurface: journeyCupReturn ? 'cup' : undefined,
         visualMode: 'premium-v1', aimVersion: HELD_FAMILY_V2, unified: true, playtest: true, ...{ experience }, notice: '',
         onAttempt: save,
         onFinish: async (rec, active) => {
           if (!await queue) return 'failed';
           return finishCareer(rec, active, head.entry.cp.active, async (c, r) => Boolean(await save(c, r)));
         },
-        onBack: () => { void queue.then(reopen).catch(() => fail(true)); },
+        onBack: () => {
+          returnFocus.current = journeyCupReturn;
+          void queue.then(reopen).catch(() => { returnFocus.current = false; fail(true); });
+        },
       });
     } catch { fail(true); } finally { lock.current = false; setPending(false); }
   };
@@ -128,10 +140,13 @@ export function LegacyCourt({ sourceDb, closure = false, experience = false, qui
           className={'min-h-11 rounded-lg p-1 text-sm ' + (plan === p ? 'bg-teal-300 text-slate-950' : 'bg-slate-800')}
           onClick={() => setPlan(p)}>{planLabel(p)}</button>)}
       </fieldset> : experience && <p className="text-sm">{t('Series tactic: ','Тактика серии: ')}{planLabel(openingPlan ?? 'balanced')}</p>}
-      <button data-testid={live ? 'start' : 'claim'} disabled={pending} aria-busy={pending} className="p-4 rounded-xl font-bold bg-amber-300 text-slate-950" onClick={start}>
+      <button ref={nextAction} data-testid={live ? 'start' : 'claim'} disabled={pending} aria-busy={pending} className="p-4 rounded-xl font-bold bg-amber-300 text-slate-950" onClick={start}>
         {pending ? t('Loading…', 'Загрузка…') : live ? cp.active ? t('Resume set','Продолжить сет') : t('Play set ','Сыграть сет ') + (cp.completed.length+1)
           : opened.winner === 'far' ? t('Defeat · Next cup','Поражение · Новый кубок') : round === 'glass' ? t('Win · To final','Победа · В финал') : t('Claim trophy','Получить кубок')}
       </button>
+      {journeyCupReturn && live && Boolean(cp.active?.attempts.length) && <p className="text-sm text-slate-300" data-testid="cup-resume-note">
+        {t('Saved points stay. The current rally restarts.', 'Сыгранные очки сохранены. Текущий розыгрыш начнётся заново.')}
+      </p>}
       {last && <p data-testid="receipt">{t('Last series','Прошлая серия')} · {last.fixture.rivalName} · {last.sets.near}:{last.sets.far}</p>}
       <p className="text-sm text-amber-200">{closure ? t('Exhibition · RPG build frozen on entry', 'Выставочный кубок · RPG-подготовка зафиксирована при входе') : t('Exhibition rules · RPG bonuses off', 'Выставочные правила · Без бонусов RPG')}</p>
       <small className="text-slate-300">{t('Exhibition · Career build at entry · Trophies only','Выставочный кубок · Состав при входе · Только трофеи')}</small>
