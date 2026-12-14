@@ -110,11 +110,11 @@ export function WaveX2CareerView({
   const [tab, setTab] = useState<Tab>(() => (state.draft ? 'matchday' : 'home'));
   const [athleteTab, setAthleteTab] = useState<X2AthleteTab>('equipment');
   const [plan, setPlan] = useState<MatchPlan>(state.draft?.plan ?? 'balanced');
-  const [muted, setMuted] = useState(() => living ? readLivingMute(soundFx.isMuted(), window.localStorage) : soundFx.isMuted());
+  const [muted, setMuted] = useState(() => living ? readLivingMute(soundFx.isMuted()) : soundFx.isMuted());
   function toggleMute() {
     if (living) {
       soundFx.setMuted(!muted);
-      writeLivingMute(!muted, window.localStorage);
+      writeLivingMute(!muted);
     }
     setMuted(!muted);
   }

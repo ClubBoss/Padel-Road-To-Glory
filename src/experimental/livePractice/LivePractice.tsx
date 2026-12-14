@@ -203,6 +203,7 @@ export interface DisposableLiveSet {
   unified?: boolean;
   playtest?: boolean;
   rewardReady?: boolean;
+  onExplicitFeedback?: (enabled: boolean) => void;
   onAttempt: (checkpoint: RecorderCheckpoint, finished?: LiveMatchRecord) => void | Promise<boolean>;
   onFinish?: (recorder: LiveMatchRecorder, active?: PracticePoint) => Promise<FinishResult>;
   onBack: () => void;
@@ -866,7 +867,10 @@ export function LivePractice({ disposable }: { disposable?: DisposableLiveSet } 
             <button type="button" aria-pressed={haptics} onClick={() => setHaptics(value => !value)}>{haptics ? translated('On', 'Вкл') : translated('Off', 'Выкл')}</button>
           </fieldset>}
         </> : <fieldset><legend>{t.feedback}</legend>
-          <button type="button" aria-pressed={feedback} onClick={() => setFeedback(f => !f)}>{feedback ? translated('On', 'Вкл') : translated('Off', 'Выкл')}</button>
+          <button type="button" aria-pressed={feedback} onClick={() => {
+            setFeedback(!feedback);
+            disposable?.onExplicitFeedback?.(!feedback);
+          }}>{feedback ? translated('On', 'Вкл') : translated('Off', 'Выкл')}</button>
         </fieldset>}
         {!playtest && <fieldset><legend>{t.pace}</legend>
           {PACES.map(p => <button key={p} type="button" aria-pressed={Number(p) === pace} onClick={() => setPace(Number(p))}>{t.paceNames[p]}</button>)}

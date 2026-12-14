@@ -5,7 +5,7 @@ import { HELD_FAMILY_V2 } from '../livePractice/joystick';
 import { LivePractice, type DisposableLiveSet } from '../livePractice/LivePractice';
 import { PHYSICAL_POWER_V1_SCALE, isPhysicalScale, setupBuilds, type ScaleId } from '../livePractice/sportingSetup';
 import { DeltaView, type UnifiedCareerView } from '../w19/DeltaView';
-import { isLivingCareer, LIVING_DB } from '../waveX2/livingSession';
+import { isLivingCareer, LIVING_DB, writeLivingMute } from '../waveX2/livingSession';
 import { WaveXCareerView } from '../waveX/WaveXCareerView';
 import { AthleteEquipmentPreview } from './AthleteEquipmentPreview';
 import { IdbAuthority } from './authority';
@@ -253,6 +253,7 @@ export function UnifiedCareer({ playtest = false }: { playtest?: boolean }) {
     return <LivePractice disposable={{
       ...court, physical: isPhysicalScale(court.scale), physicalScale: court.scale, fastForward: true, visualMode: 'premium-v1',
       aimVersion: beta ? HELD_FAMILY_V2 : undefined,
+      onExplicitFeedback: living ? enabled => writeLivingMute(!enabled) : undefined,
       onFinish: finishEnabled ? async (recorder, active) => {
         if (locked.current) return 'failed';
         locked.current = true;
@@ -351,7 +352,7 @@ export function UnifiedCareer({ playtest = false }: { playtest?: boolean }) {
       arenaEvent: state.last?.arenaEvent,
     } : undefined;
     if (ux === 'wave-x2' || ux === 'wave-x3') {
-      return <Suspense fallback={null}><WaveX2CareerView
+      return <Suspense fallback={living ? <main className={frame}><p role="status">{t('Opening your career…', 'Открываем карьеру…')}</p></main> : null}><WaveX2CareerView
         uxVariant={ux}
         resultPP={resultPP?.seq === state.matchSeq ? resultPP.gain : undefined}
         playtest={playtest}
