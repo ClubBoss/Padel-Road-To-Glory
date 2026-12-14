@@ -24,7 +24,7 @@ import { ReceiptDraws } from './GearDecision';
 import { focusBlock, ppSetProgress } from './economyCopy';
 import { AthleteRibbon } from './AthleteRibbon';
 import { CollectionPanel } from './CollectionPanel';
-import { AXIS_SHORT, SLOT, compareToEquipped, gearDeltaText, gearValue, gearVerdictShort } from './gearCompare';
+import { AXIS_SHORT, SLOT, compareToEquipped, gearDeltaText, gearValue, gearVerdictShort, signedGear } from './gearCompare';
 
 type ModelId = Parameters<typeof archiveModel>[0];
 export type X2AthleteTab = 'equipment' | 'training' | 'partner';
@@ -319,7 +319,7 @@ export function WaveX2Athlete({
                     {compareId===m.id && <div ref={comparePanel} className={premiumAthlete ? "em2-compare" : undefined}>
                       <dl data-testid="wx-compare-values" style={{ display:'grid', gridTemplateColumns:'repeat(3,minmax(0,1fr))', gap:4, marginBlock:8 }}>
                         {DELTA_AXES.map(a=><div key={a}><dt>{AXIS[lang][a]}</dt><dd>
-                          {gearValue(equippedId ? archiveModel(equippedId).bonus[a] : 0)} → <b>{gearValue(m.bonus[a])}</b></dd></div>)}
+                          {gearValue(equippedId ? archiveModel(equippedId).bonus[a] : 0)} → <b>{gearValue(m.bonus[a])}</b>{detailedKitTotals && <small style={{display:'block'}} data-testid={`wx-compare-delta-${a}`}>{signedGear(comparison.deltas[a])}</small>}</dd></div>)}
                       </dl>
                       <button type="button" className="x2-cta" style={{minHeight:44}} data-testid={`wx-equip-${m.id}`}
                         disabled={disabled || Boolean(state.draft)} onClick={event => {
