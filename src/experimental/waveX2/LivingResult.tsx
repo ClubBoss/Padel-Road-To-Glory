@@ -80,24 +80,26 @@ export function LivingResult({
     <div ref={dialog} onKeyDown={keyboardSafe ? keepFocus : undefined} className="x2-sheet-backdrop" role="dialog" aria-modal="true" aria-labelledby="x2-result-title">
       <section className={`x2-sheet is-${tone} x6 beta-result living-result`} data-testid="unified-result" data-source={reward.source} data-outcome={tone}>
         <div className="living-result-main">
-          <header className="living-result-top">
-            <div className="living-result-heading">
-              <Sign size={19} aria-hidden="true" />
-              <h2 id="x2-result-title">{title}</h2>
+          <div className="living-result-scorecard">
+            <header className="living-result-top">
+              <div className="living-result-heading">
+                <Sign size={19} aria-hidden="true" />
+                <h2 id="x2-result-title">{title}</h2>
+              </div>
+              <span className="living-result-mode">{source}</span>
+            </header>
+            <div className="living-result-board">
+              <div>
+                <span className="x2-small">{t('Your pair', 'Ваша пара')}</span>
+                <div className="x2-score" data-testid="wx-result-score">{reward.scoreLabel}</div>
+              </div>
+              <div className="living-result-rival">
+                <X3PairArt name={reward.rival} eager testId="wx-result-pair-art" />
+                <strong>{reward.rival}</strong>
+              </div>
             </div>
-            <span className="living-result-mode">{source}</span>
-          </header>
-          <div className="living-result-board">
-            <div>
-              <span className="x2-small">{t('Your pair', 'Ваша пара')}</span>
-              <div className="x2-score" data-testid="wx-result-score">{reward.scoreLabel}</div>
-            </div>
-            <div className="living-result-rival">
-              <X3PairArt name={reward.rival} eager testId="wx-result-pair-art" />
-              <strong>{reward.rival}</strong>
-            </div>
+            {observation && <p className="living-result-note living-result-observation" data-testid="living-result-note">{observation}</p>}
           </div>
-          {observation && <p className="living-result-note" data-testid="living-result-note">{observation}</p>}
 
           <div className="x2-gains" aria-label={t('Set rewards', 'Награды за сет')}>
             <div className="x2-gain"><span><Coins size={13} aria-hidden="true" />{t('Cash', 'Деньги')}</span><strong>+{formatCashCents(totalCash)}</strong></div>
