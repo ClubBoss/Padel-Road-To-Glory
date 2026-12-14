@@ -249,11 +249,12 @@ export function WaveX2CareerView({
     if (living) writeLivingStorySeen(count, undefined, presentationNamespace);
   }
   const journalFocus = useRef(false);
+  const [journalRequest, setJournalRequest] = useState<{ id: number; visit: number }>();
   useEffect(() => {
     if (!living || tab !== 'career' || !storyOpen || !journalFocus.current) return;
     journalFocus.current = false;
-    document.querySelector<HTMLButtonElement>('[data-testid="living-story-journal"] .living-story-title')?.focus();
-  }, [living, tab, storyOpen]);
+    document.querySelector<HTMLElement>(journalRequest ? '[data-testid="living-story-chapter"] h3' : '[data-testid="living-story-journal"] .living-story-title')?.focus();
+  }, [living, tab, storyOpen, journalRequest]);
 
   function resultHint() {
     if (playtest || tone === 'defeat') {
@@ -300,7 +301,7 @@ export function WaveX2CareerView({
   const go = (next: Tab, sub?: X2AthleteTab) => {
     if (sub) setAthleteTab(sub);
     setOpenArena(false);
-    if (next !== 'career') setStoryOpen(false);
+    if (next !== 'career') { setStoryOpen(false); setJournalRequest(undefined); }
     setTab(next);
     window.scrollTo(0, 0);
   };
@@ -312,6 +313,7 @@ export function WaveX2CareerView({
 
   function openLivingJournal() {
     journalFocus.current = true;
+    setJournalRequest(undefined);
     setStoryOpen(true);
     go('career');
   }
@@ -555,6 +557,11 @@ export function WaveX2CareerView({
             legacies={truthUi && (Boolean(convergence) || presentationNamespace === LEGACIES_DB)}
             tideActions={convergence ? {onOpenMatchday: () => { setChoice(undefined); go('matchday'); }, onTrain: () => { setFocusAxis('control'); go('athlete','training'); },
               controlBonus: permanentRank(convergence.rpg, 'control'),
+              onOpenChapter: living ? (id: number) => {
+                journalFocus.current = true;
+                setJournalRequest(previous => ({id, visit: (previous?.visit ?? 0) + 1}));
+                setStoryOpen(true);
+              } : undefined,
               onMatch: () => {
                 if (experience) { setChoice(undefined); go('matchday'); }
                 else { setChoice({kind:'ordinary',name:'Mia & Leo'}); setTab('matchday'); }
@@ -570,7 +577,7 @@ export function WaveX2CareerView({
               rival: state.cleared === 0 ? (experience ? next?.rivalName : 'Mia & Leo') : undefined } : undefined}
             truthUi={truthUi}
             living={living}
-            story={living ? <LivingStoryJournal state={state} ru={ru} seen={storySeen} onSeen={rememberStory}
+            story={living ? <LivingStoryJournal key={journalRequest?.visit ?? 0} initialChapter={journalRequest?.id} state={state} ru={ru} seen={storySeen} onSeen={rememberStory}
               expanded={storyOpen} onToggle={setStoryOpen} /> : undefined}
             playtest={playtest}
             liveRecord={liveRecord}

@@ -5,7 +5,7 @@ import { effortGoal } from '../v10c/development';
 import { livingStory } from '../livingStory/storyModel';
 import { canPlayChampion, type DeltaState } from '../w19/deltaEngine';
 import { FRONTIERS } from '../w181/idleBattlerEngine';
-import type { MatchChoice } from './waveX2Model';
+import { titleProgress, venueName, type MatchChoice } from './waveX2Model';
 import './legacyPier.css';
 
 // A story lens on the existing four titles. Never a writer, reward or skill gate.
@@ -16,7 +16,7 @@ const stops = [
  ['Bedrock','Опора','#e9c683','M2 17L8 6L12 11L16 5L22 17ZM6 21H18','Endurance','Выносливость'],
 ] as const;
 export type TideActions = { onTrain: () => void; onMatch: () => void; trainingActive: boolean; canMatch: boolean; controlBonus?: number; rival?: string;
-  onOpenMatchday?: () => void; onSchoolTrain?: (axis: SchoolAxis) => void; onSchoolMatch?: (choice: MatchChoice) => void; canSchoolMatch?: (choice: MatchChoice) => boolean };
+  onOpenMatchday?: () => void; onOpenChapter?: (id: number) => void; onSchoolTrain?: (axis: SchoolAxis) => void; onSchoolMatch?: (choice: MatchChoice) => void; canSchoolMatch?: (choice: MatchChoice) => boolean };
 export type SchoolAxis = 'agility' | 'power' | 'endurance';
 export function LegacyPier({state,ru,tideActions,premiumStory=false}:{state:DeltaState;ru:boolean;tideActions?:TideActions;premiumStory?:boolean}) {
  const [pick,setPick]=useState<number>();
@@ -34,6 +34,9 @@ export function LegacyPier({state,ru,tideActions,premiumStory=false}:{state:Delt
  const current = index === state.cleared;
  const frontier = FRONTIERS[index]!;
  const champion = current && canPlayChampion(state);
+ const progression = titleProgress(state);
+ const prerequisite = index > 0 ? venueName(FRONTIERS[index-1]!.name, ru) : undefined;
+ const cluePayoff = story.find(entry => entry.id === 2);
  const rival = champion ? frontier.champion : frontier.ordinaryRivals[0]!;
  const schoolChoice: MatchChoice = champion ? { kind: 'title' } : { kind: 'ordinary', name: rival.name };
  const chapter = index < state.cleared ? story.find(entry => entry.id === index+2) : undefined;
@@ -96,7 +99,10 @@ export function LegacyPier({state,ru,tideActions,premiumStory=false}:{state:Delt
    <div className="pier-route">{stops.map(([en,r,c,path],i)=><button key={en} type="button" aria-pressed={i===index} aria-label={(ru?r:en)+(i>state.cleared?t(', preview',', эскиз'):i<state.cleared?t(', completed',', пройдена'):t(', current',', текущая'))} onClick={()=>setPick(i)} style={{color:c}}>
     <svg width="24" height="24" aria-hidden="true" viewBox="0 0 24 24"><path d={path} stroke="currentColor" strokeWidth="2" fill="none" strokeLinejoin="round"/></svg>{ru?r:en}
    </button>)}</div>
-   {!first ? !tideActions?.onSchoolMatch || !unlocked ? <p>{t('Preview', 'Эскиз')} · {previews[index]}</p> :
+   {!first ? !tideActions?.onSchoolMatch || !unlocked ? <div className="pier-school-panel">
+    {!unlocked && <strong data-testid="school-prerequisite">{t(`Win the ${prerequisite} title`, `Нужен титул: ${prerequisite}`)}</strong>}
+    <p>{t('Preview', 'Эскиз')} · {previews[index]}</p>
+   </div> :
     <div className="pier-school-panel" data-testid="school-mentor">
       <div className={floorsMentorPortraits ? 'pier-school-mentor floors-mentor-portrait' : 'pier-school-mentor'}>
         {floorsMentorPortraits && <img src={mentorPortraits[index] ?? undefined} width="46" height="46" alt="" decoding="async" data-testid="floors-school-mentor-art" />}
@@ -104,7 +110,7 @@ export function LegacyPier({state,ru,tideActions,premiumStory=false}:{state:Delt
       </div>
       {current && <div className="pier-actions">
         <div className="pier-progress">
-          <span>{champion ? t('Title set ready', 'Сет за титул доступен') : t('Wins to title set', 'Победы до сета за титул')}</span><b>{Math.min(2,state.localWins)}/2</b>
+          <span>{champion ? t('Title set ready', 'Сет за титул доступен') : t('Wins to title set', 'Победы до сета за титул')}</span><b>{progression.wins}/{progression.needed}</b>
         </div>
         {tideActions.onSchoolTrain && <button type="button" data-testid="school-train" onClick={()=>tideActions.onSchoolTrain?.(axis)}>
           {exercises[index]}
@@ -127,6 +133,7 @@ export function LegacyPier({state,ru,tideActions,premiumStory=false}:{state:Delt
      {!premiumStory && <div className="pier-progress"><span>{t('Control', 'Контроль')} <b>{control + (tideActions.controlBonus ?? 0)}</b></span><span>{t('Effort', 'Усилие')} <b>{effort}/{effortGoal(state,'control')}</b></span></div>}
      <button data-testid="tide-train" type="button" onClick={tideActions.onTrain}>{tideActions.trainingActive ? t('View training', 'К тренировке') : t('Train Control', 'Тренировать контроль')}</button>
      {!premiumStory && <button className="pier-primary" data-testid="tide-match" type="button" disabled={!tideActions.canMatch} onClick={tideActions.onMatch}>{tideActions.rival ?? t('To match', 'К матчу')}</button>}
+     {!premiumStory && blockedSchool(tideActions.canMatch)}
      {!premiumStory && <small>{t('Soft Angle for Live volleys: Athlete → Training.', '«Мягкий угол» для ударов с лёта в живом сете: Атлет → Тренировки.')}</small>}
     </div>}
     {premiumStory && <details className="pier-technique" data-testid="tide-technique">
@@ -136,6 +143,7 @@ export function LegacyPier({state,ru,tideActions,premiumStory=false}:{state:Delt
         <div className="pier-progress"><span>{t('Control','Контроль')} {control + (tideActions?.controlBonus ?? 0)}</span><span>{t('Effort','Усилие')} {effort}/{effortGoal(state,'control')}</span></div>
         {tideActions && current && <small>{t('Soft Angle for Live volleys: Athlete → Training.', '«Мягкий угол» для ударов с лёта в живом сете: Атлет → Тренировки.')}</small>}
         {tideActions && current && <button data-testid="tide-match" type="button" disabled={!tideActions.canMatch} onClick={tideActions.onMatch}>{tideActions.rival ?? t('To match','К матчу')}</button>}
+        {tideActions && current && blockedSchool(tideActions.canMatch)}
       </div>
     </details>}
     {earned&&<button className="pier-clue" type="button" data-testid="tide-mark" aria-expanded={flip} onClick={()=>setFlip(!flip)}>
@@ -146,6 +154,8 @@ export function LegacyPier({state,ru,tideActions,premiumStory=false}:{state:Delt
      </svg>
      <span>{flip?t('On the back, in Dad’s handwriting: “I saw them leave together.” Why just one signature?','На обороте папиным почерком: «Я видел, как они ушли вместе». Почему подпись одна?'):t('Turn over the tide mark','Перевернуть знак волны')}</span>
     </button>}
+    {flip && cluePayoff && tideActions?.onOpenChapter && <button type="button" className="x2-btn is-small is-quiet" data-testid="tide-journal-payoff"
+      onClick={() => tideActions.onOpenChapter?.(cluePayoff.id)}>{t('Journal', 'Дневник')} · {cluePayoff.title}</button>}
    </>}
  </section>;
 }

@@ -53,3 +53,12 @@ it('keeps school progression and copy aligned across all four stages without gra
     expect(html).not.toContain('data-testid="school-open-matchday"');
   });
 });
+
+it('offers no Tide payoff before its title and gives a safe route for a blocked Tide match', () => {
+  const state = createArchiveCareer(1797000000000, 'sport-stable');
+  const html = renderToStaticMarkup(<LegacyPier state={state} ru={false} premiumStory tideActions={{...actions,
+    canMatch: false, onOpenMatchday: noop, onOpenChapter: noop}}/>);
+  expect(html).toContain('This set isn’t available now.');
+  expect(html).toContain('data-testid="school-open-matchday"');
+  expect(html).not.toContain('data-testid="tide-journal-payoff"');
+});

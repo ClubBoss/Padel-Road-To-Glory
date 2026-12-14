@@ -26,8 +26,9 @@ export function LivingStoryTeaser({ state, ru, seen = 0, context = 'home', resul
 
 /** Inline and skippable: disclosure does not gate play or change save data.
  * The session-only acknowledgement belongs to the surrounding view. */
-export function LivingStoryJournal({ state, ru, seen = 0, onSeen, expanded, onToggle }: StoryProps & {
+export function LivingStoryJournal({ state, ru, seen = 0, onSeen, expanded, onToggle, initialChapter }: StoryProps & {
   onSeen?: (count: number) => void;
+  initialChapter?: number;
   expanded: boolean;
   onToggle: (open: boolean) => void;
 }) {
@@ -36,7 +37,7 @@ export function LivingStoryJournal({ state, ru, seen = 0, onSeen, expanded, onTo
   const panelId = useId();
   const chapters = livingStory(state, ru);
   const latest = chapters.at(-1)!;
-  const [selected, setSelected] = useState<number>();
+  const [selected, setSelected] = useState<number | undefined>(initialChapter);
   const entry = chapters[selected ?? latest.id] ?? latest;
   const unread = seen < chapters.length;
   const t = (en: string, russian: string) => ru ? russian : en;
