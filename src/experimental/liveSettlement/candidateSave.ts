@@ -79,7 +79,7 @@ export function applyCandidateLive(save: CandidateSave, record: LiveMatchRecord,
   if (!next || save.reservation === null) return null;
   const preparation = serializeDelta({ ...save.delta, last: null });
   return { ...save, delta: next, reservation: null, interrupted: null,
-    rpg: save.rpg && creditSet(save.rpg, {id: record.matchId, won: outcome.winner === 'near'}),
+    ...(save.rpg ? {rpg: creditSet(save.rpg, {id: record.matchId, won: outcome.winner === 'near'})} : {}),
     result: { source: 'live', record, preparation, ...(save.rpg ? { preparationRpg: save.rpg } : {}), receipt: makeReceipt(save.delta, next, record, preparation, save.reservation) } };
 }
 

@@ -338,11 +338,11 @@ export function WaveX2Matchday({
             ) : (
               <button type="button" className="x2-cta is-block" data-testid="wx-play-event" disabled={disabled || pending || invalid} onClick={() => onQuick(selection)}>
                 <FastForward size={18} aria-hidden="true" />
-                {playtest ? t('Quick result', 'Быстрый результат') : arenaEvent ? t('Play cup', 'Играть кубок') : t('Play event set', 'Играть сет')}
+                {liveOnly ? t('Quick · classic rules', 'Быстрый · классические правила') : playtest ? t('Quick result', 'Быстрый результат') : arenaEvent ? t('Play cup', 'Играть кубок') : t('Play event set', 'Играть сет')}
               </button>
             )}
-            {live && (
-              <button type="button" className="x2-btn is-quiet" hidden={liveOnly} data-testid="wx-quick-result" disabled={disabled || pending || invalid} onClick={() => onQuick(selection)}>
+            {live && !liveOnly && (
+              <button type="button" className="x2-btn is-quiet" data-testid="wx-quick-result" disabled={disabled || pending || invalid} onClick={() => onQuick(selection)}>
                 <FastForward size={15} aria-hidden="true" />
                 {t('Quick result', 'Быстрый результат')}
               </button>
@@ -363,10 +363,10 @@ export function WaveX2Matchday({
               </button>
             ) : (
               <div className="x2-row">
-                <button type="button" className={canPlayLive ? 'x2-btn is-quiet' : 'x2-cta is-block'} hidden={liveOnly && canPlayLive} data-testid="wx-canonical-result" disabled={disabled} onClick={onCanonical}>
+                {(!liveOnly || !canPlayLive) && <button type="button" className={canPlayLive ? 'x2-btn is-quiet' : 'x2-cta is-block'} data-testid="wx-canonical-result" disabled={disabled} onClick={onCanonical}>
                   <FastForward size={15} aria-hidden="true" />
                   {t('Quick result', 'Быстрый результат')}
-                </button>
+                </button>}
                 <button type="button" className="x2-btn is-quiet" data-testid="wx-cancel-prep" disabled={disabled} onClick={onDiscard}>
                   <X size={15} aria-hidden="true" />
                   {t('Cancel', 'Отмена')}

@@ -123,3 +123,36 @@ describe('Wave VI.B visual game feel presentation', () => {
     expect(t3.ballTrail(p3).length).toBeGreaterThanOrEqual(6);
   });
 });
+
+it('eases only confirmed backhand recovery at the Convergence presentation boundary', () => {
+  const pack = stubPack();
+  let sample: { before: number; after: number } | undefined;
+  for (let seed = 1; seed <= 20 && !sample; seed++) {
+    const point = new PracticePoint('reach', seed);
+    // Inject only the renderer's selector. The actual stroke and contact are
+    // produced by the untouched older physics as a matched presentation fixture.
+    Object.defineProperty(point, 'racketVersion', { value: 'racket-convergence-v1' });
+    const tracker = new LocomotionTracker();
+    for (let i = 0; i < 500 && !point.result && !sample; i++) {
+      point.step(null);
+      const motion = resolveAll(tracker, point);
+      const on = practiceFrame(point, 0, pack, [], 'en', motion);
+      const off = practiceFrame(point, 0, pack, [], 'en', motion, [], 'landing', undefined, undefined, false, true);
+      on.actors.forEach((actor, j) => {
+        const old = off.actors[j]!;
+        const stroke = point.athletes[j]?.stroke;
+        if (actor.action === 'backhand' && stroke?.madeContact && point.tick > stroke.impact && point.tick < stroke.end) {
+          expect(actor.actionProgress).toBeGreaterThan(old.actionProgress);
+          expect(actor.actionProgress).toBeLessThanOrEqual(1);
+          sample ??= { before: old.actionProgress, after: actor.actionProgress };
+        } else {
+          expect(actor.actionProgress).toBe(old.actionProgress);
+        }
+      });
+      expect(on.ball).toEqual(off.ball);
+      expect(on.contact).toEqual(off.contact);
+    }
+  }
+  expect(sample).toBeDefined();
+  console.log('MATCHED_BACKHAND_RENDER_PROGRESS', sample);
+});

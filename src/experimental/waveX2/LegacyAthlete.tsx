@@ -36,7 +36,7 @@ export function LegacyAthlete({ rpg, delta, remaining, disabled, ru, act }: {
     <small>{t('Athlete + kit. Match points are finite; training targets one attribute.', 'Спортсмен + экипировка. Очки матчей ограничены; тренировка развивает выбранный стат.')}</small>
     <details>
       <summary>{t('Endurance and techniques', 'Выносливость и приёмы')}</summary>
-      <p>{t('Earth helps reduce some errors after long, demanding points. Experimental; does not change speed or reach.', 'Земля уменьшает часть ошибок в долгих напряжённых розыгрышах. Тест: скорость и радиус не меняются.')}</p>
+      <p>{t('Earth helps reduce some errors after long, demanding points. Experimental; does not change speed or reach. Quick and the trophy cup use classic rules.', 'Земля уменьшает часть ошибок в долгих напряжённых розыгрышах. Тест: скорость и радиус не меняются. Быстрый режим и кубок используют классические правила.')}</p>
       <p data-testid="earth-effort">{t('Earth effort','Усилие Земли')} {rpg.effort.endurance} · {remaining !== undefined ? Math.ceil(remaining/1000) + ' s' : t('First rank at 30','Первый ранг за 30')}</p>
       <button type="button" data-testid="convergence-earth" disabled={wait || (remaining === undefined && (rpg.effort.endurance >= 90 || Boolean(delta.development?.home || delta.development?.coach || delta.training)))} onClick={() => act({type:remaining === undefined ? 'train-earth' : 'cancel-earth'})}>
         {remaining === undefined ? t('Train Earth · 1 min', 'Тренировать Землю · 1 мин') : t('Cancel Earth drill', 'Отменить тренировку Земли')}
