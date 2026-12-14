@@ -8,3 +8,6 @@
 .legacy-athlete small{color:#c8ddd2}
 .legacy-athlete summary{display:list-item;padding-block:12px;cursor:pointer}
 .legacy-athlete details p{margin-block:6px}
+.legacy-cadence,.legacy-technique{display:grid;gap:4px}
+.legacy-technique{margin-top:10px;padding-top:10px;border-top:1px solid #40645e}
+.legacy-technique button{justify-self:start}
