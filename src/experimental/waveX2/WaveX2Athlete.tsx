@@ -110,6 +110,7 @@ export function WaveX2Athlete({
 }) {
   const lang = ru ? 'ru' : 'en';
   const detailRef = useRef<HTMLElement>(null);
+  const [compareId, setCompareId] = useState<ModelId>();
   const [slot, setSlot] = useState<ArchiveSlot>(focusSlot ?? 'racket');
   const [axis, setAxis] = useState<PrimaryAxisId>(state.development?.home?.axis ?? focusAxis ?? 'power');
   const training = playtest && tab === 'training' && Boolean(state.development);
@@ -161,12 +162,14 @@ export function WaveX2Athlete({
         type="button"
         className={`x2-slot ${grade ? `x2-r-${grade}` : ''} ${slot === s ? 'is-selected' : ''} ${art.pilotPixelArt ? 'is-pixel-icon' : ''}`}
         data-testid={`wx-slot-${s}`}
+        style={convergence ? {minHeight:44,minWidth:44} : undefined}
         data-equipped-model={id ?? 'starter'}
         data-pilot-icon={art.pilotPixelArt ? 'yes' : undefined}
         aria-pressed={slot === s}
         aria-label={`${SLOT[lang][s]}: ${id ? archiveModelName(t, id) : t('starter', 'стартовый')}`}
         onClick={() => {
           setSlot(s);
+          setCompareId(undefined);
           if (beta) requestAnimationFrame(() => {
             const detail = detailRef.current;
             const choice = detail?.querySelector('.x2-item:not(.is-on)');
@@ -177,6 +180,7 @@ export function WaveX2Athlete({
         {kit ? <KitIcon slot={s} id={id} /> : <img src={art.src} alt="" aria-hidden="true" />}
         {kit && id && <Check className="x6-worn" size={13} aria-hidden="true" />}
         <span className="x2-slot-name">{SLOT[lang][s]}</span>
+        {convergence && <span className="x2-small" data-testid={`wx-owned-${s}`}>{owned.filter(m => archiveModel(m).slot === s).length} {t('owned', 'есть')}</span>}
         <span className={`x2-slot-flag ${visible(s) ? 'is-visible' : ''}`}>{visible(s) ? t('COURT', 'КОРТ') : t('STATS', 'СТАТЫ')}</span>
       </button>
     );
@@ -256,6 +260,8 @@ export function WaveX2Athlete({
               </p>
             </div>
 
+            {convergence && slotItems.length > 0 && <p className="x2-eyebrow" data-testid="wx-owned-list-title">{t('Owned options', 'В коллекции')} · {slotItems.length}</p>}
+            {convergence && state.draft && <p role="status" className="x2-muted">{t('Finish or cancel this set before changing your kit.', 'Завершите или отмените сет, чтобы сменить экипировку.')}</p>}
             {slotItems.length === 0 ? (
               <p className="x2-muted">{kit ? t('No other items yet.', 'Других предметов пока нет.') : t('Nothing earned for this slot yet. Wins and cases bring new gear.', 'Для этого слота пока ничего нет. Победы и кейсы приносят снаряжение.')}</p>
             ) : (
@@ -263,6 +269,22 @@ export function WaveX2Athlete({
                 {slotItems.map(m => {
                   const on = equippedId === m.id;
                   const diff = bonusSum(m.id) - bonusSum(equippedId);
+                  const comparison = compareToEquipped(equipped, m.id);
+                  if (convergence && !on) return <div key={m.id} className={`x2-card x2-r-${m.grade}`}>
+                    <strong>{archiveModelName(t,m.id,true)}</strong>
+                    <p className="x2-small">{gearVerdictShort(comparison,t)} · {gearDeltaText(comparison,ru)}</p>
+                    <button type="button" className="x2-btn" style={{minHeight:44}} aria-expanded={compareId===m.id}
+                      data-testid={`wx-compare-${m.id}`} onClick={()=>setCompareId(compareId===m.id?undefined:m.id)}>{t('Compare','Сравнить')}</button>
+                    {compareId===m.id && <div>
+                      <dl data-testid="wx-compare-values">
+                        {DELTA_AXES.map(a=><div key={a}><dt>{AXIS[lang][a]}</dt><dd>
+                          {gearValue(equippedId ? archiveModel(equippedId).bonus[a] : 0)} → <b>{gearValue(m.bonus[a])}</b></dd></div>)}
+                      </dl>
+                      <button type="button" className="x2-cta" style={{minHeight:44}} data-testid={`wx-equip-${m.id}`}
+                        disabled={disabled || Boolean(state.draft)} onClick={()=>{onEquip(m.id);setCompareId(undefined);}}>
+                        {t('Equip','Надеть')}</button>
+                    </div>}
+                  </div>;
                   return (
                     <button
                       key={m.id}
@@ -423,7 +445,11 @@ export function WaveX2Athlete({
                         <div className="x2-meter"><span style={{ width: `${capped ? 100 : Math.min(100, effort / goal * 100)}%` }} /></div>
                       </div>
                     </div>
-                    <button type="button" className="x2-cta" data-testid={`wx-train-${a}`} disabled={disabled || busy} onClick={() => onTrainAxis(a, false)}>
+                    {convergence && !capped && <p className="x2-small" data-testid="wx-drill-remaining">
+                      {t('Effort to next rank', 'Усилий до повышения')} · {Math.max(0,goal-effort)}
+                      {program?.axis===a && <> · {t('In progress', 'В процессе')} +{program.effort}</>}
+                    </p>}
+                    <button type="button" className="x2-cta" style={convergence ? {minHeight:44}:undefined} data-testid={`wx-train-${a}`} disabled={disabled || busy} onClick={() => onTrainAxis(a, false)}>
                       <Play size={16} aria-hidden="true" />
                       {t('Train', 'Тренировка')} {HOME_MS / 1000}{t('s', ' с')} · {t('Free', 'Бесплатно')} +{homeEffort(state, a)} {t('effort', 'усилий')}
                     </button>
