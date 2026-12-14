@@ -1,5 +1,5 @@
 import { COMPLETION_CUP_DB, PREMIUM_EXPERIENCE_CUP_DB, QUICK_WINS_CUP_DB } from '../experienceQuickWins';
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { LivePractice, type DisposableLiveSet } from '../livePractice/LivePractice';
 import { HELD_FAMILY_V2 } from '../livePractice/joystick';
 import { setupBuilds } from '../livePractice/sportingSetup';
@@ -11,7 +11,7 @@ import { finishCareer } from '../liveSettlement/finishCareer';
 
 type Cup = Awaited<ReturnType<typeof cupAuthority>>;
 type View = Awaited<ReturnType<Cup['open']>>;
-export function LegacyCourt({ sourceDb, closure = false, experience = false, quickWins = false, premium2 = false, complete = false, isolatedCupDb, returnUrl = "/playtest?finish=1&beta=1&living=1&convergence=1" }: { sourceDb: string; closure?: boolean; experience?: boolean; quickWins?: boolean; premium2?: boolean; complete?: boolean; isolatedCupDb?: string; returnUrl?: string }) {
+export function LegacyCourt({ sourceDb, closure = false, experience = false, quickWins = false, premium2 = false, complete = false, continuous = false, isolatedCupDb, returnUrl = "/playtest?finish=1&beta=1&living=1&convergence=1" }: { sourceDb: string; closure?: boolean; experience?: boolean; quickWins?: boolean; premium2?: boolean; complete?: boolean; continuous?: boolean; isolatedCupDb?: string; returnUrl?: string }) {
   const query = new URLSearchParams(location.search);
   const ru = query.get('lang') === 'ru';
   const t = (en: string, r: string) => ru ? r : en;
@@ -22,12 +22,38 @@ export function LegacyCourt({ sourceDb, closure = false, experience = false, qui
   const [error, fail] = useState<boolean | 'qualification'>(false);
   const lock = useRef(false);
   const [pending, setPending] = useState(false);
+  const cupDb = isolatedCupDb ?? (complete ? COMPLETION_CUP_DB : premium2 ? PREMIUM_EXPERIENCE_CUP_DB : quickWins ? QUICK_WINS_CUP_DB : experience ? EXPERIENCE_CUP_DB : closure ? CLOSURE_CUP_DB : CUP_DB);
+  const stores = useMemo(() => ({ cup: new IdbAuthority(cupDb), source: new IdbAuthority(sourceDb) }), [cupDb, sourceDb]);
+  const problem = (err: unknown) => closure && err instanceof Error && err.message === 'qualification' ? 'qualification' : true;
+  const load = async () => {
+    const authority = await cupAuthority(stores.cup, stores.source, closure, experience);
+    return { authority, head: await authority.open() };
+  };
   const reopen = async () => { show(await cup!.open()); play(undefined); setPlan('balanced'); };
   useEffect(() => {
-    void cupAuthority(new IdbAuthority(isolatedCupDb ?? (complete ? COMPLETION_CUP_DB : premium2 ? PREMIUM_EXPERIENCE_CUP_DB : quickWins ? QUICK_WINS_CUP_DB : experience ? EXPERIENCE_CUP_DB : closure ? CLOSURE_CUP_DB : CUP_DB)), new IdbAuthority(sourceDb), closure, experience).then(async authority => {
-      setCup(authority); show(await authority.open());
-    }).catch((err: unknown) => fail(closure && err instanceof Error && err.message === 'qualification' ? 'qualification' : true));
-  }, [sourceDb, closure, experience, quickWins, premium2, complete]);
+    let mounted = true;
+    void load().then(({ authority, head }) => {
+      if (mounted) { setCup(authority); show(head); fail(false); }
+    }).catch((err: unknown) => { if (mounted) fail(problem(err)); });
+    return () => { mounted = false; };
+  }, [stores, closure, experience]);
+  const retry = async () => {
+    if (!continuous) { location.reload(); return; }
+    if (lock.current) return;
+    lock.current = true;
+    setPending(true);
+    try {
+      // Read from both current authority stores again. Never retry the failed
+      // action, trust a prior eligibility result, or reset the last good save.
+      const { authority, head } = await load();
+      setCup(authority);
+      show(head);
+      play(undefined);
+      setPlan('balanced');
+      fail(false);
+    } catch (err) { fail(problem(err)); }
+    finally { lock.current = false; setPending(false); }
+  };
   const back = <a className="inline-flex min-h-11 w-fit items-center rounded-md px-2 text-teal-200 underline underline-offset-4 focus-visible:outline focus-visible:outline-offset-2" href={returnUrl}>{t('Back to career','Назад в карьеру')}</a>;
   if (error === 'qualification') return <main lang={ru ? 'ru' : 'en'} className="min-h-dvh p-5 text-white bg-slate-950">
     <h1>{t('Win your fourth club title to enter', 'Выиграйте четвёртый клубный титул, чтобы войти')}</h1>
@@ -37,7 +63,7 @@ export function LegacyCourt({ sourceDb, closure = false, experience = false, qui
     <section className="mx-auto max-w-md grid gap-4">
       {back}
       <p role="alert">{t('The Cup save changed or is unavailable.', 'Сохранение кубка изменилось или недоступно.')}</p>
-      <button type="button" className="min-h-11 rounded-xl p-3 font-bold bg-amber-300 text-slate-950" onClick={() => location.reload()}>{t('Reload Cup', 'Перезагрузить кубок')}</button>
+      <button type="button" className="min-h-11 rounded-xl p-3 font-bold bg-amber-300 text-slate-950" disabled={pending} aria-busy={pending} onClick={() => void retry()}>{pending ? t('Opening Cup…', 'Открываем кубок…') : continuous ? t('Reopen Cup', 'Открыть кубок заново') : t('Reload Cup', 'Перезагрузить кубок')}</button>
     </section>
   </main>;
   if (court) return <LivePractice disposable={{...court, premium2}}/>;
