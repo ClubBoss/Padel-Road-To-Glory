@@ -161,9 +161,10 @@ export function WaveX2CareerView({
     preparationNamespace ? readPreparationTarget(preparationNamespace) : undefined);
   const preparedChoice = preparationNamespace ? preparationChoice(state, preparation) : undefined;
   const intent = integrity ? matchIntent(state, choice) : undefined;
-  // The preparation route changes Matchday's default only. Home Play and other entry points
-  // keep their established behavior; the player can still freely choose another opponent.
-  const matchdayIntent = !choice && preparedChoice ? matchIntent(state, preparedChoice) : intent;
+  // Carry is only a default for Matchday and the explicitly relabeled Home action.
+  // Explicit opponent choices always win; no other entry changes its behavior.
+  const preparedIntent = !choice && preparedChoice ? matchIntent(state, preparedChoice) : undefined;
+  const matchdayIntent = preparedIntent ?? intent;
   useEffect(() => {
     if (preparationNamespace && preparation && !preparedChoice) {
       writePreparationTarget(preparationNamespace);
@@ -353,6 +354,19 @@ export function WaveX2CareerView({
   const premiumAthlete = premium2;
   const completeRpg = premiumAthlete && new URLSearchParams(location.search).get('complete') === '1';
   const openAllocationFromResult = useRef(false);
+  const resultFocus = useRef<'attributes' | 'training' | undefined>(undefined);
+  useEffect(() => {
+    if (modal || onReopen || !resultFocus.current) return;
+    const target = resultFocus.current === 'attributes' && tab === 'athlete'
+      ? '[data-testid="wx-athlete-progression"]'
+      : resultFocus.current === 'training' && tab === 'home' && !drillOpen
+        ? '[data-testid="wx-train-anchor"]' : undefined;
+    if (!target) return;
+    resultFocus.current = undefined;
+    const control = document.querySelector<HTMLElement>(target);
+    control?.scrollIntoView({ block: 'center', behavior: 'instant' });
+    control?.focus({ preventScroll: true });
+  }, [modal, onReopen, tab, drillOpen]);
   const receipt = useDrillReceipt(state, contextualDrill);
   function openTraining() {
     if (!contextualDrill) { go('athlete', 'training'); return; }
@@ -416,7 +430,12 @@ export function WaveX2CareerView({
         onToggle={() => void onDevelop(toggleHomeProgram)}
         onStop={() => void onDevelop(cancelHomeProgram)}
         onGear={axis => void onDevelop(s => buyHomeTrainingEquipment(s, axis))}
-        onOptions={axis => { setFocusAxis(completeRpg && convergence ? 'endurance' : axis); setDrillOpen(false); go('athlete', 'training'); }}
+        onOptions={axis => {
+          if (resultFocus.current === 'training') resultFocus.current = undefined;
+          setFocusAxis(completeRpg && convergence ? 'endurance' : axis);
+          setDrillOpen(false);
+          go('athlete', 'training');
+        }}
       />}
       {problemText && !blockedReceipt && (
         <div role="alert" className="x2-alert">
@@ -447,10 +466,11 @@ export function WaveX2CareerView({
             t={t}
             disabled={disabled}
             busyPlay={pendingPlay}
-            intent={intent}
+            intent={preparedIntent ?? intent}
+            preparedRematch={Boolean(preparedIntent)}
             explicitChoice={Boolean(choice)}
             integrity={integrity}
-            onPlay={playNext}
+            onPlay={preparedIntent ? () => void play(preparedIntent) : playNext}
             onOpenMatchday={openMatchday}
             onOpenWardrobe={() => go('athlete', 'equipment')}
             onOpenTraining={openTraining}
@@ -622,12 +642,25 @@ export function WaveX2CareerView({
         </div>
       )}
       {living && resultB && !blockedReceipt && showReward && rewardInfo && (
-        <LivingResult conciseLossResult={conciseLossResult} premium2={premium2} experience={experience} newPoint={newPoint && Boolean(convergence)} onDevelopment={experience ? () => { prepareFromResult(); openAllocationFromResult.current = premium2; onDismissReward(); go('athlete','training'); } : undefined} keyboardSafe={closure} rpgGain={rpgGain} key={state.matchSeq} state={state} reward={rewardInfo} liveRecord={liveRecord} resultPP={resultPP}
+        <LivingResult conciseLossResult={conciseLossResult} premium2={premium2} experience={experience} newPoint={newPoint && Boolean(convergence)}
+          onDevelopment={experience ? () => {
+            prepareFromResult();
+            if (rematchPreparation && premium2 && convergence) resultFocus.current = 'attributes';
+            openAllocationFromResult.current = premium2;
+            onDismissReward();
+            go('athlete', 'training');
+          } : undefined}
+          keyboardSafe={closure} rpgGain={rpgGain} key={state.matchSeq} state={state} reward={rewardInfo} liveRecord={liveRecord} resultPP={resultPP}
           t={t} ru={ru} busy={resultBusy} equipping={equipping} equipFailed={failedSeq === state.matchSeq}
           onEquip={id => { void inlineEquip(id); }}
           onViewGear={id => { onDismissReward(); setFocusSlot(archiveModel(id).slot); go('athlete', 'equipment'); }}
           onRematch={rematch ? () => { onDismissReward(); void (!(matchIntent(state)?.live) ? quick(rematch) : play(rematch)); } : undefined}
-          onTrain={() => { prepareFromResult(); onDismissReward(); openTraining(); }}
+          onTrain={() => {
+            prepareFromResult();
+            if (rematchPreparation && contextualDrill) resultFocus.current = 'training';
+            onDismissReward();
+            openTraining();
+          }}
           onNext={() => { onDismissReward(); if (tone === 'milestone') go('career'); else playNext(); }}
           nextLive={Boolean(next?.live)}
           story={<LivingStoryTeaser state={state} ru={ru} seen={storySeen} context="result" result={rewardInfo}

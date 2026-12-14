@@ -37,6 +37,7 @@ export function WaveX2Home({
   busyPlay,
   intent,
   explicitChoice = false,
+  preparedRematch = false,
   integrity = false,
   onPlay,
   onOpenMatchday,
@@ -63,6 +64,7 @@ export function WaveX2Home({
   busyPlay: boolean;
   intent?: NextMatch | null;
   explicitChoice?: boolean;
+  preparedRematch?: boolean;
   integrity?: boolean;
   onPlay: () => void;
   onOpenMatchday: () => void;
@@ -111,7 +113,9 @@ export function WaveX2Home({
   ) : next?.live ? (
     <button type="button" className="x2-cta is-block" data-testid="wx-home-play" disabled={disabled || busyPlay} onClick={onPlay}>
       <Play size={18} aria-hidden="true" />
-      {busyPlay ? t('Heading to court…', 'Выходим на корт…') : next?.champion ? t('Play title set', 'Играть за титул') : playtest && state.matchSeq > 0 ? t('Next set', 'Следующий сет') : t('Play set', 'Играть сет')}
+      {busyPlay ? t('Heading to court…', 'Выходим на корт…')
+        : preparedRematch && rival ? t(`Rematch · ${rival}`, `Реванш · ${rival}`)
+        : next?.champion ? t('Play title set', 'Играть за титул') : playtest && state.matchSeq > 0 ? t('Next set', 'Следующий сет') : t('Play set', 'Играть сет')}
     </button>
   ) : (
     <button type="button" className="x2-cta is-block" data-testid="wx-home-play" onClick={onOpenMatchday}>
