@@ -10,6 +10,16 @@ export async function enableCompletionOffline(url: URL) {
   try {
     const response=await fetch('/completion-offline-manifest.json',{cache:'no-store'});
     if (!response.ok || (await response.json()).revision!==pin) return;
+    const registration=await navigator.serviceWorker.getRegistration('/');
+    const script=registration?.installing ?? registration?.waiting ?? registration?.active;
+    if (script && new URL(script.scriptURL).pathname !== '/completion-local-cache.js') return;
+    const cacheName='padel-completion-local:'+pin;
+    const complete=await caches.has(cacheName) && await (await caches.open(cacheName)).match('/__padel_completion_ready__');
+    if (registration?.active && !registration.installing && !registration.waiting && !complete) {
+      // If this browser evicted the preview cache, force a fresh staging install on
+      // the next online visit. Only retire our own worker, never clear career data.
+      await registration.unregister();
+    }
     await navigator.serviceWorker.register('/completion-local-cache.js?rev='+pin,{scope:'/'});
   } catch { /* Online remains available; a failed cache never owns career persistence. */ }
 }
