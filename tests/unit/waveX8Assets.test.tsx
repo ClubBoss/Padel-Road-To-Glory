@@ -2,6 +2,7 @@ import { existsSync } from 'node:fs';
 import { renderToStaticMarkup } from 'react-dom/server';
 import { expect, it } from 'vitest';
 import { ARCHIVE_MODELS, ARCHIVE_SLOTS } from '../../src/experimental/bplus/archive';
+import { DUET_STARTER_KIT } from '../../src/experimental/duetVisualExcellence/kitArt';
 import { mapNativeArchiveToEquipmentLoadout } from '../../src/experimental/integratedMatch/contract';
 import { KitIcon, kitSource, partnerPortrait } from '../../src/experimental/waveX2/PlaytestKit';
 
@@ -14,6 +15,13 @@ it('covers starters and all 84 models with 12 shared court images and two generi
     const html = renderToStaticMarkup(<KitIcon {...props} />);
     if (slot === 'shorts' || slot === 'shoes') {
       expect(src).toBeUndefined();
+      if (id === undefined) {
+        // Empty slot shows the starter picture; owned models keep the generic symbol.
+        expect(html).toContain('data-art="starter"');
+        expect(html).toContain('src="' + DUET_STARTER_KIT[slot] + '"');
+        expect(existsSync('public' + DUET_STARTER_KIT[slot])).toBe(true);
+        continue;
+      }
       expect(html).toContain('data-art="slot"');
       expect(html).not.toContain('<img');
       continue;
