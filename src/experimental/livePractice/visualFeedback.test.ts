@@ -154,5 +154,4 @@ it('eases only confirmed backhand recovery at the Convergence presentation bound
     }
   }
   expect(sample).toBeDefined();
-  console.log('MATCHED_BACKHAND_RENDER_PROGRESS', sample);
 });
