@@ -4,7 +4,7 @@ import { archiveSeriesName, basicCollectionSlots } from '../experimental/bplus/A
 import { gearValue } from '../experimental/waveX2/gearCompare';
 import { DELTA_AXES, type DeltaState } from '../experimental/w19/deltaEngine';
 
-export function LegacyGearSummary({ state, ru }: { state: DeltaState; ru: boolean }) {
+export function LegacyGearSummary({ state, ru, ranks }: { state: DeltaState; ru: boolean; ranks?: Partial<DeltaState['athlete']['axes']> }) {
   if (!state.archive) return null;
   const t = (en: string, russian: string) => ru ? russian : en;
   const gear = archiveBonus(state.archive.equipped), tier = archiveTier(state.cleared);
@@ -14,7 +14,7 @@ export function LegacyGearSummary({ state, ru }: { state: DeltaState; ru: boolea
     <p className="x2-eyebrow">{t('Permanent + equipment', 'База + снаряжение')}</p>
     <dl style={{ display:'grid', gridTemplateColumns:'repeat(3,minmax(0,1fr))', gap:4 }}>
       {DELTA_AXES.map((a,i) => <div key={a}><dt className="x2-muted">{names[i]}</dt>
-        <dd><b>{state.athlete.axes[a]}</b> <span className="x6-bonus">+{gearValue(gear[a])}</span></dd></div>)}
+        <dd><b>{state.athlete.axes[a] + (ranks?.[a] ?? 0)}</b> <span className="x6-bonus">+{gearValue(gear[a])}</span></dd></div>)}
     </dl>
     <details className="x2-muted">
       <summary>{t('About these bonuses','Об этих бонусах')}</summary>

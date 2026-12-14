@@ -63,6 +63,7 @@ export function WaveX2Athlete({
   living = false,
   truthUi = false,
   convergence = false,
+  convergenceGearRanks,
   onTab,
   onEquip,
   onBuyCase,
@@ -95,6 +96,7 @@ export function WaveX2Athlete({
   living?: boolean;
   truthUi?: boolean;
   convergence?: boolean;
+  convergenceGearRanks?: Partial<DeltaState['athlete']['axes']>;
   onTrainAxis: (axis: PrimaryAxisId, extended?: boolean) => void;
   onToggleHomeProgram: () => void;
   onCancelHomeProgram: () => void;
@@ -296,7 +298,7 @@ export function WaveX2Athlete({
             )}
           </section>
 
-          {kit && convergence && <LegacyGearSummary state={state} ru={ru} />}
+          {kit && convergence && <LegacyGearSummary state={state} ru={ru} ranks={convergenceGearRanks} />}
           {kit && living && <CollectionPanel living reveal state={state} ru={ru} t={t} disabled={disabled} onEquip={onEquip} />}
           <section className="x2-card" data-testid="wx-cases">
             <div className="x2-split">

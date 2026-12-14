@@ -13,6 +13,9 @@ it('counts distinct positions and never grants a stat or mutates a save',()=>{
  expect(view).toContain('1/6');
  expect(view).toContain('No Endurance bonus');
  expect(view).toContain('+1.17');
+ const ranked=renderToStaticMarkup(<LegacyGearSummary state={s} ru={false} ranks={{power:2}} />);
+ expect(ranked).toContain('<b>'+ (s.athlete.axes.power+2) +'</b>');
+ expect(ranked).toContain('+1.17');
  expect(JSON.stringify(s)).toBe(before);
 });
 it('recognizes a complete native series in Russian',()=>{
