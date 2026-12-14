@@ -49,3 +49,16 @@
 .hd-progress progress {border:none;border-radius:8px;overflow:hidden}
 .hd-progress progress::-webkit-progress-bar {background:#293f51}
 .hd-progress progress::-webkit-progress-value {background:var(--x2-ally);border-radius:8px}
+
+/* A short viewport can make training scroll; keep its dismiss control reachable. */
+@media (max-height: 430px) {
+  .hd-sheet { scroll-padding-block-start: calc(56px + env(safe-area-inset-top)); }
+  .hd-head {
+    position: sticky;
+    inset-block-start: env(safe-area-inset-top);
+    z-index: 1;
+    background: #21394e;
+    border-radius: 8px;
+    box-shadow: 0 3px 8px #0003;
+  }
+}
