@@ -29,3 +29,11 @@ export const GRAND_QUALITY_CUP_DB = 'padel_grand_quality_cup_v1';
 export function isGrandQuality(complete: boolean, query: URLSearchParams): boolean {
   return complete && query.get('grand') === '1';
 }
+
+// Quality-floor validation uses fresh career and Cup ledgers on its dedicated origin.
+export const QUALITY_FLOORS_CAREER_DB = 'padel_quality_floors_v1';
+export const QUALITY_FLOORS_CUP_DB = 'padel_quality_floors_cup_v1';
+
+export function isQualityFloors(grand: boolean, query: URLSearchParams): boolean {
+  return grand && query.get('floors') === '1';
+}

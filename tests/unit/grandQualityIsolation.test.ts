@@ -4,6 +4,7 @@ import {
   GRAND_QUALITY_CUP_DB, GRAND_QUALITY_CAREER_DB,
   PREMIUM_EXPERIENCE_CUP_DB, PREMIUM_EXPERIENCE_CAREER_DB,
   QUICK_WINS_CUP_DB, QUICK_WINS_CAREER_DB,
+  isQualityFloors, QUALITY_FLOORS_CAREER_DB, QUALITY_FLOORS_CUP_DB,
   isGrandQuality, isMaximumCompletion, isPremiumExperience, isExperienceQuickWins,
 } from '../../src/experimental/experienceQuickWins';
 
@@ -26,8 +27,16 @@ describe('Grand Quality preview isolation', () => {
     }
   });
 
+  it('requires explicit Floors opt-in on an already enabled Grand route', () => {
+    expect(isQualityFloors(true, new URLSearchParams('floors=1'))).toBe(true);
+    expect(isQualityFloors(false, new URLSearchParams('floors=1'))).toBe(false);
+    expect(isQualityFloors(true, new URLSearchParams('floors=0'))).toBe(false);
+    expect(isQualityFloors(true, new URLSearchParams())).toBe(false);
+  });
+
   it('never aliases the completion or other experimental DBs', () => {
     const all = [
+      QUALITY_FLOORS_CAREER_DB, QUALITY_FLOORS_CUP_DB,
       COMPLETION_CUP_DB, COMPLETION_CAREER_DB, GRAND_QUALITY_CUP_DB, GRAND_QUALITY_CAREER_DB,
       PREMIUM_EXPERIENCE_CUP_DB, PREMIUM_EXPERIENCE_CAREER_DB, QUICK_WINS_CUP_DB, QUICK_WINS_CAREER_DB,
     ];
