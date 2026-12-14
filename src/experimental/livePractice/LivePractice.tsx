@@ -626,7 +626,7 @@ export function LivePractice({ disposable }: { disposable?: DisposableLiveSet } 
       lastFrame = { point, tick: shown.tick, locale, reducedMotion };
       ctx!.setTransform(dpr, 0, 0, dpr, 0, 0);
       const frame = practiceFrame(shown, display.near + display.far - Number(Boolean(point.result)), pack, contacts, locale,
-        resolveAll(tracker, shown), tracker.ballTrail(shown, visualModeRef.current ? 11 : 9), guideRef.current, exhibitionRef.current, visualModeRef.current, Boolean(aimVersion));
+        resolveAll(tracker, shown), tracker.ballTrail(shown, visualModeRef.current ? 11 : 9), guideRef.current, exhibitionRef.current, visualModeRef.current, Boolean(aimVersion), reducedMotion);
       const presented = selective ? courtFeel(frame, shown, guideRef.current, reducedMotion) : frame;
       renderer.render(ctx!, presented, pack, width, height, courtFirstStage(width, height, computeCourtStageRect(width, height, 'Cplus')), {
         locale, reducedMotion, showContactOverlay: false, elapsedSec: shown.tick * STEP,

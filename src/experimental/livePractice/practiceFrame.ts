@@ -77,7 +77,7 @@ export function predictPath(point: PracticePoint): Array<{ x: number; y: number;
 export function practiceFrame(point: PracticePoint, pointIndex: number, pack: PadelSpritePack,
   contacts: readonly ContactEvent[], locale: keyof typeof NAMES,
   loco: ReadonlyMap<string, Locomotion>, trail: ReadonlyArray<{ x: number; y: number; z: number }> = [], guide: BallGuide = 'landing', exhibition?: { names: Record<keyof typeof NAMES.en, string>; equipment: EquipmentLoadout },
-  visualMode?: MatchRenderFrame['visualMode'], lockWindup = false): MatchRenderFrame {
+  visualMode?: MatchRenderFrame['visualMode'], lockWindup = false, reducedMotion = false): MatchRenderFrame {
   const enhanced = Boolean(visualMode);
   const premium = visualMode === 'premium-v1';
   const aim = point.aimPreview(lockWindup);
@@ -174,6 +174,13 @@ export function practiceFrame(point: PracticePoint, pointIndex: number, pack: Pa
         actionProgress = point.tick <= impact
           ? cp * Math.max(0, point.tick - start) / Math.max(1, impact - start)
           : cp + (1 - cp) * (point.tick - impact) / Math.max(1, end - impact);
+        // Keep the authored contact frame. Decelerate the recovery after a confirmed
+        // backhand only, never in anticipation or after a manual whiff.
+        if (String(point.racketVersion) === 'racket-convergence-v1' && action === 'backhand' &&
+            actor.stroke.madeContact && !reducedMotion && point.tick > impact) {
+          const recovery = Math.min(1, (point.tick - impact) / Math.max(1, end - impact));
+          actionProgress = cp + (1 - cp) * (1 - (1 - recovery) ** 1.45);
+        }
         const overhead = action === 'smash' || action === 'bandeja';
         if (enhanced && !overhead) {
           // Grounded knee-bend load into contact, releasing smoothly through follow-through.
