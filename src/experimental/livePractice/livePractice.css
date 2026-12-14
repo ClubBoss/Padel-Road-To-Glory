@@ -368,3 +368,13 @@
   max-block-size: min(86svh, calc(100% - max(8px, env(safe-area-inset-top))));
   overscroll-behavior: contain;
 }
+
+/* Keep round controls visually distinct but make their whole 44px box tappable. */
+.live-practice[data-playtest] .live-practice-tools button,
+.live-practice[data-playtest] .live-practice-top > a { position: relative; }
+.live-practice[data-playtest] .live-practice-tools button::after,
+.live-practice[data-playtest] .live-practice-top > a::after {
+  content: "";
+  position: absolute;
+  inset: -1px;
+}
