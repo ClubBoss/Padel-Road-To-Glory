@@ -58,6 +58,8 @@ import './livingNavigation.css';
 import { HomeDrill, useDrillReceipt } from './HomeDrill';
 import { readLivingMute, readLivingStorySeen, writeLivingMute, writeLivingStorySeen } from './livingSession';
 
+import { preparationChoice, readPreparationTarget, writePreparationTarget, type PreparationTarget } from './rematchPreparation';
+
 type ModelId = Parameters<typeof archiveModel>[0];
 type Tab = 'home' | 'athlete' | 'matchday' | 'career';
 
@@ -72,7 +74,7 @@ export function WaveX2CareerView({
   convergence,
   closure = false,
   experience = false,
-  conciseLossResult, premium2 = false,
+  conciseLossResult, premium2 = false, rematchPreparation = false,
   complete = false,
   rpgGain,
   newPoint = false,
@@ -108,6 +110,7 @@ export function WaveX2CareerView({
   experience?: boolean;
   premium2?: boolean;
   conciseLossResult?: boolean;
+  rematchPreparation?: boolean;
   complete?: boolean;
   rpgGain?: number;
   newPoint?: boolean;
@@ -152,7 +155,31 @@ export function WaveX2CareerView({
   const quickBusy = useRef(false);
   const [choice, setChoice] = useState<MatchChoice>();
   const [openArena, setOpenArena] = useState(false);
+  const preparationNamespace = rematchPreparation && integrity ? presentationNamespace : undefined;
+  const [preparation, setPreparation] = useState(() =>
+    preparationNamespace ? readPreparationTarget(preparationNamespace) : undefined);
+  const preparedChoice = preparationNamespace ? preparationChoice(state, preparation) : undefined;
   const intent = integrity ? matchIntent(state, choice) : undefined;
+  // The preparation route changes Matchday's default only. Home Play and other entry points
+  // keep their established behavior; the player can still freely choose another opponent.
+  const matchdayIntent = !choice && preparedChoice ? matchIntent(state, preparedChoice) : intent;
+  useEffect(() => {
+    if (preparationNamespace && preparation && !preparedChoice) {
+      writePreparationTarget(preparationNamespace);
+      setPreparation(undefined);
+    }
+  }, [preparationNamespace, preparation, preparedChoice]);
+
+  function rememberPreparation(target?: PreparationTarget) {
+    if (!preparationNamespace) return;
+    setPreparation(target);
+    writePreparationTarget(preparationNamespace, target);
+  }
+
+  function chooseMatchday(choice: MatchChoice) {
+    rememberPreparation();
+    setChoice(choice);
+  }
   const next = intent === undefined ? nextMatch(state) : intent;
   const [reopening, setReopening] = useState(false);
 
@@ -257,6 +284,18 @@ export function WaveX2CareerView({
   const modal = playtest && showReward && Boolean(rewardInfo);
   const blockedReceipt = integrity && modal && Boolean(onReopen);
   const rematch = rewardInfo && rematchSelection(state, rewardInfo, playtest);
+
+  function prepareFromResult() {
+    if (!preparationNamespace || !rematch || !rewardInfo || rewardInfo.won) return;
+    const target: PreparationTarget = {
+      career: state.athlete.createdAtMs, seq: state.matchSeq, frontier: state.cleared,
+      rival: rewardInfo.rival, champion: Boolean(rewardInfo.champion),
+    };
+    if (preparationChoice(state, target)) {
+      setChoice(undefined);
+      rememberPreparation(target);
+    }
+  }
 
   const go = (next: Tab, sub?: X2AthleteTab) => {
     if (sub) setAthleteTab(sub);
@@ -484,8 +523,8 @@ export function WaveX2CareerView({
             isX3={isX3}
             state={state}
             plan={plan}
-            intent={intent}
-            onChoose={integrity ? setChoice : undefined}
+            intent={matchdayIntent}
+            onChoose={integrity ? chooseMatchday : undefined}
             ru={ru}
             t={t}
             disabled={disabled}
@@ -569,12 +608,12 @@ export function WaveX2CareerView({
         </div>
       )}
       {living && resultB && !blockedReceipt && showReward && rewardInfo && (
-        <LivingResult conciseLossResult={conciseLossResult} premium2={premium2} experience={experience} newPoint={newPoint && Boolean(convergence)} onDevelopment={experience ? () => { openAllocationFromResult.current = premium2; onDismissReward(); go('athlete','training'); } : undefined} keyboardSafe={closure} rpgGain={rpgGain} key={state.matchSeq} state={state} reward={rewardInfo} liveRecord={liveRecord} resultPP={resultPP}
+        <LivingResult conciseLossResult={conciseLossResult} premium2={premium2} experience={experience} newPoint={newPoint && Boolean(convergence)} onDevelopment={experience ? () => { prepareFromResult(); openAllocationFromResult.current = premium2; onDismissReward(); go('athlete','training'); } : undefined} keyboardSafe={closure} rpgGain={rpgGain} key={state.matchSeq} state={state} reward={rewardInfo} liveRecord={liveRecord} resultPP={resultPP}
           t={t} ru={ru} busy={resultBusy} equipping={equipping} equipFailed={failedSeq === state.matchSeq}
           onEquip={id => { void inlineEquip(id); }}
           onViewGear={id => { onDismissReward(); setFocusSlot(archiveModel(id).slot); go('athlete', 'equipment'); }}
           onRematch={rematch ? () => { onDismissReward(); void (!(matchIntent(state)?.live) ? quick(rematch) : play(rematch)); } : undefined}
-          onTrain={() => { onDismissReward(); openTraining(); }}
+          onTrain={() => { prepareFromResult(); onDismissReward(); openTraining(); }}
           onNext={() => { onDismissReward(); if (tone === 'milestone') go('career'); else playNext(); }}
           nextLive={Boolean(next?.live)}
           story={<LivingStoryTeaser state={state} ru={ru} seen={storySeen} context="result" result={rewardInfo}
