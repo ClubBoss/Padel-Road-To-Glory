@@ -11,9 +11,9 @@ const copy = {
   endurance: ['Earth · Endurance', 'Земля · Выносливость'],
 } as const;
 
-export function LegacyAthlete({ rpg, delta, remaining, disabled, ru, act, cupWithRpg = false }: {
+export function LegacyAthlete({ rpg, delta, remaining, disabled, ru, act, cupWithRpg = false, directEarthTraining = false }: {
   rpg: RpgState; delta: DeltaState; remaining?: number; disabled: boolean; ru: boolean;
-  act: (a: CandidateAction) => void; cupWithRpg?: boolean;
+  act: (a: CandidateAction) => void; cupWithRpg?: boolean; directEarthTraining?: boolean;
 }) {
   const t = (en:string, russian:string) => ru ? russian : en;
   const free = availableSp(rpg);
@@ -41,7 +41,7 @@ export function LegacyAthlete({ rpg, delta, remaining, disabled, ru, act, cupWit
         const core = (axis === 'endurance' ? 0 : delta.athlete.axes[axis]) + permanentRank(rpg, axis);
         const kit = axis === 'endurance' ? 0 : gear[axis];
         const [element, name] = copy[axis][ru ? 1 : 0].split(' · ');
-        const rank = core + (kit ? ' +' + kit : '');
+        const rank = core + (kit ? ' +' + Number(kit.toFixed(3)) : '');
         const ready = !wait && free > 0;
         return <button type="button" data-axis={axis} key={axis} data-testid={'convergence-allocate-' + axis} disabled={wait || free === 0} onClick={() => act({type:'allocate',axis})}
           aria-label={(ready ? t('Invest a point: ', 'Вложить очко: ') : '') + copy[axis][ru ? 1 : 0] + ' ' + rank}>
@@ -51,15 +51,26 @@ export function LegacyAthlete({ rpg, delta, remaining, disabled, ru, act, cupWit
       })}
     </div>
     <small>{t('Base + kit. Athlete XP earns points; Career XP is separate. Drills cost no points.', 'База + экипировка. Очки даёт XP атлета, не XP карьеры. Тренировки очков не тратят.')}</small>
+    {directEarthTraining && <details>
+      <summary>{t('What changes on court?', 'Что меняется на корте?')}</summary>
+      <dl className="max-legacy-effects">
+        <div><dt>{t('Power','Сила')}</dt><dd>{t('Pace on harder shots.','Скорость сильных ударов.')}</dd></div>
+        <div><dt>{t('Agility','Ловкость')}</dt><dd>{t('Movement and reach.','Движение и радиус.')}</dd></div>
+        <div><dt>{t('Control','Контроль')}</dt><dd>{t('Less shot scatter.','Меньше разброс ударов.')}</dd></div>
+        <div><dt>{t('Endurance','Выносливость')}</dt><dd>{t('Less scatter on difficult returns after sustained movement. No speed or reach bonus.','Меньше разброс на сложных возвратах после долгого движения. Без прибавки к скорости или радиусу.')}</dd></div>
+      </dl>
+    </details>}
     <details>
-      <summary>{t('Endurance and techniques', 'Выносливость и приёмы')}</summary>
+      <summary>{directEarthTraining ? t('Soft Angle technique','Приём «Мягкий угол»') : t('Endurance and techniques', 'Выносливость и приёмы')}</summary>
       <p>{cupWithRpg ? t('Live career and the exhibition Cup use your ranks and active technique. Cup preparation is frozen at entry. Quick uses classic rules.', 'Матчи Live и выставочный кубок учитывают ранги и активный приём. В кубке подготовка фиксируется при входе. Быстрый режим использует классические правила.') : t('New ranks and Soft Angle affect on-court career sets, including Auto and Finish. Quick and the Cup use classic rules.', 'Новые ранги и Мягкий угол действуют в матчах карьеры на корте, включая Авто и Доиграть. Быстрый режим и Кубок используют классические правила.')}</p>
+      {!directEarthTraining && <>
       <p>{t('Earth reduces scatter on some demanding returns. Speed and reach stay the same.', 'Земля уменьшает разброс при некоторых сложных возвратах. Скорость и радиус не меняются.')}</p>
       <p data-testid="earth-effort">{t('Earth effort','Усилие Земли')}: {nextEarth ? earthEffort + ' / ' + nextEarth : t('Both drill ranks earned','Оба ранга тренировки получены')}
         {remaining !== undefined && ' · ' + Math.ceil(remaining/1000) + t(' s left',' с осталось')}</p>
       <button type="button" data-testid="convergence-earth" disabled={wait || (remaining === undefined && (rpg.effort.endurance >= 90 || Boolean(delta.development?.home || delta.development?.coach || delta.training)))} onClick={() => act({type:remaining === undefined ? 'train-earth' : 'cancel-earth'})}>
         {remaining === undefined ? t('Train Earth · +15 effort · 1 min', 'Тренировать Землю · +15 усилия · 1 мин') : t('Cancel Earth drill', 'Отменить тренировку Земли')}
       </button>
+      </>}
       <div className="legacy-technique">
       <strong>{t('Soft Angle','Мягкий угол')}</strong>
       <small data-testid="convergence-angle-state">{angleState}</small>

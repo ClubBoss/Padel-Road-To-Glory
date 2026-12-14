@@ -1,7 +1,8 @@
+import './maxAthlete.css';
 import './freezeExperience.css';
 import './em2Athlete.css';
 import { LegacyGearSummary } from '../../components/LegacyGearSummary';
-import { Check, Dumbbell, Zap, Footprints, Package, Pause, Play, Sparkles, Target, UserCheck, X } from 'lucide-react';
+import { Check, Dumbbell, Mountain, Zap, Footprints, Package, Pause, Play, Sparkles, Target, UserCheck, X } from 'lucide-react';
 import { useLayoutEffect, useRef, useState, type ReactNode } from 'react';
 import { PARTNERS_CATALOG } from '../../content/catalogs/gameCatalog';
 import { formatCashCents } from '../../core/economy/ledger';
@@ -69,6 +70,8 @@ export function WaveX2Athlete({
   convergenceGearRanks,
   premiumAthlete,
   progressionPanel,
+  earthTraining,
+  earthActive,
   onTab,
   onEquip,
   onBuyCase,
@@ -96,7 +99,7 @@ export function WaveX2Athlete({
   onBuyCase: (request: { kind: 'sport' } | { kind: 'focus'; slot: ArchiveSlot }) => void;
   /** Slot to open first, e.g. the slot of an item just equipped from a reward. */
   focusSlot?: ArchiveSlot;
-  focusAxis?: PrimaryAxisId;
+  focusAxis?: PrimaryAxisId | 'endurance';
   beta?: boolean;
   living?: boolean;
   truthUi?: boolean;
@@ -104,6 +107,8 @@ export function WaveX2Athlete({
   convergence?: boolean;
   premiumAthlete?: boolean;
   progressionPanel?: ReactNode;
+  earthTraining?: ReactNode;
+  earthActive?: boolean;
   convergenceGearRanks?: Partial<DeltaState['athlete']['axes']>;
   onTrainAxis: (axis: PrimaryAxisId, extended?: boolean) => void;
   onToggleHomeProgram: () => void;
@@ -125,7 +130,7 @@ export function WaveX2Athlete({
     comparePanel.current?.scrollIntoView({block:'center', behavior:'instant'});
   }, [compareId, premiumAthlete]);
   const [slot, setSlot] = useState<ArchiveSlot>(focusSlot ?? 'racket');
-  const [axis, setAxis] = useState<PrimaryAxisId>(state.development?.home?.axis ?? focusAxis ?? 'power');
+  const [axis, setAxis] = useState<PrimaryAxisId | 'endurance'>(earthActive ? 'endurance' : state.development?.home?.axis ?? focusAxis ?? 'power');
   const training = playtest && tab === 'training' && Boolean(state.development);
   const pairing = playtest && tab === 'partner';
   const kit = playtest && tab === 'equipment';
@@ -213,7 +218,7 @@ export function WaveX2Athlete({
       </div>
 
       {(experience && kit) || (premiumAthlete && pairing) ? null : beta && archive && !training ? <AthleteRibbon state={state} t={t} ru={ru}/> :
-      <div className="x2-stats" data-testid="wx-stat-ribbon">
+      <div className={training && earthTraining ? "x2-stats max-rpg-axes" : "x2-stats"} data-testid="wx-stat-ribbon">
         {DELTA_AXES.map(a => {
           if (training) {
             const Icon = { power: Zap, agility: Footprints, control: Target }[a];
@@ -236,6 +241,10 @@ export function WaveX2Athlete({
             </div>
           );
         })}
+        {training && earthTraining && <button type="button" className="x6-axis"
+          aria-pressed={axis === 'endurance'} data-testid="wx-axis-endurance" onClick={() => setAxis('endurance')}>
+          <Mountain size={16} aria-hidden="true"/> {t('Endurance','Выносливость')}
+        </button>}
       </div>}
 
       {tab === 'equipment' && (
@@ -434,6 +443,7 @@ export function WaveX2Athlete({
             </div>
           )}
 
+          {axis === 'endurance' && earthTraining}
           <div className="x2-list">
             {DELTA_AXES.map(a => {
               if (training && axis !== a) return null;
@@ -442,7 +452,7 @@ export function WaveX2Athlete({
               const cost = axisCost(state, a);
               const effort = state.development?.effort[a] ?? 0;
               const goal = effortGoal(state, a);
-              const busy = capped || (training && Boolean(state.training)) || Boolean(state.development?.home || state.development?.coach || state.draft);
+              const busy = earthActive || capped || (training && Boolean(state.training)) || Boolean(state.development?.home || state.development?.coach || state.draft);
               const gear = Boolean(state.development?.equipment.includes(a));
               const canCoach = Boolean(state.development && state.development.appointments > 0 && !busy);
               const canGear = Boolean(state.development && !gear && !state.draft && state.athlete.economy.cashCents >= HOME_EQUIPMENT_COST);
@@ -459,9 +469,9 @@ export function WaveX2Athlete({
                     <div className={premiumAthlete ? "x6-stage em2-drill-stage" : "x6-stage"}>
                       <WaveX3AthleteHero equipped={equipped} pose="showcase" className="" testId="wx-drill-athlete" />
                       <div>
-                        <span className="x2-eyebrow">{t('Permanent', 'Навык')}</span>
+                        <span className="x2-eyebrow">{earthTraining ? ({power:t('Shot pace','Скорость удара'),agility:t('Court coverage','Движение по корту'),control:t('Shot placement','Точность удара')}[a]) : t('Permanent', 'Навык')}</span>
                         <h3>{AXIS[lang][a]} {capped ? t('MAX', 'МАКС') : beta ? `${shownRank} → ${shownRank+1}` : '+1'}</h3>
-                        {!capped && <strong className="x2-num">{t('Effort', 'Усилие')} {effort}/{goal}</strong>}
+                        {!capped && <strong className="x2-num">{earthTraining ? t('Effort for +1','Усилия до +1') : t('Effort','Усилие')} {effort}/{goal}</strong>}
                         <div className="x2-meter"><span style={{ width: `${capped ? 100 : Math.min(100, effort / goal * 100)}%` }} /></div>
                       </div>
                     </div>
@@ -476,7 +486,7 @@ export function WaveX2Athlete({
                     <div className="x2-drill-gear" data-testid={`wx-drill-gear-${a}`}>
                       <Dumbbell size={24} aria-hidden="true" />
                       <div>
-                        <strong>{t('Home gear', 'Инвентарь')} · {AXIS[lang][a]}</strong>
+                        <strong>{earthTraining ? t('Training equipment','Тренажёр') : t('Home gear','Инвентарь')} · {AXIS[lang][a]}</strong>
                         <div className="x2-small">{t('60s · 12 → 18 effort', '60 с · 12 → 18 усилий')}</div>
                       </div>
                       {gear ? <span role="status" className="x2-chip is-good"><Check size={14} aria-hidden="true" />{t('Owned', 'Куплено')}</span> : gearButton}

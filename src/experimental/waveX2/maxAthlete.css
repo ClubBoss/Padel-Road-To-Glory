@@ -1,0 +1,10 @@
+.x2 .max-rpg-axes {display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px}
+.x2 .max-rpg-axes .x6-axis {min-height:44px; min-width:0; white-space:normal;overflow-wrap:anywhere}
+.x2 .max-earth-training {display:grid;gap:8px}
+.x2 .max-earth-stage {display:grid;grid-template-columns:auto minmax(0,1fr);align-items:center;gap:12px;color:#fff0ce;background:linear-gradient(115deg,#59422d,#203229);border:1px solid #776047;border-radius:10px;padding:12px}
+.max-earth-stage h3 {font:650 clamp(1rem, 6vw, 1.5rem)/1.15 var(--x2-display);margin:4px 0;overflow-wrap:anywhere}
+.max-earth-stage progress {display:block;width:100%;margin-top:5px;accent-color:#efcb8a}
+.max-legacy-effects {display:grid;gap:4px;margin:0}
+.max-legacy-effects div {display:flex;flex-wrap:wrap;gap:0 .4rem}
+.max-legacy-effects dt {font-weight:700}
+.max-legacy-effects dd {margin:0;flex:1 1 6em}

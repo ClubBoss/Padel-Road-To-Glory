@@ -30,8 +30,8 @@ export function useDrillReceipt(state: DeltaState, enabled: boolean) {
 }
 
 const icon = {power: Zap, agility: Footprints, control: Target};
-export function HomeDrill({rpg, earthSeconds, state, ru, t, open, disabled, receipt, onClose, onTrain, onCoach, onToggle, onStop, onGear, onOptions}: {
-  rpg?: RpgState; earthSeconds?: number; state: DeltaState; ru: boolean; t: T; open: boolean; disabled: boolean; receipt?: DrillReceipt;
+export function HomeDrill({rpg, earthSeconds, completeRpg, state, ru, t, open, disabled, receipt, onClose, onTrain, onCoach, onToggle, onStop, onGear, onOptions}: {
+  rpg?: RpgState; earthSeconds?: number; completeRpg?: boolean; state: DeltaState; ru: boolean; t: T; open: boolean; disabled: boolean; receipt?: DrillReceipt;
   onClose: () => void; onTrain: (a: PrimaryAxisId, long: boolean) => void; onCoach: (a: PrimaryAxisId) => void;
   onToggle: () => void; onStop: () => void; onGear: (a: PrimaryAxisId) => void; onOptions: (a: PrimaryAxisId) => void;
 }) {
@@ -64,6 +64,7 @@ export function HomeDrill({rpg, earthSeconds, state, ru, t, open, disabled, rece
   const progress = dev.effort[a];
   const gain = homeEffort(state,a) * (long ? 5 : 1);
   const blocked = disabled || capped || Boolean(state.draft || state.training);
+  const earthRunning = completeRpg && earthSeconds !== undefined;
   const remaining = program ? Math.ceil(program.remainingMs/1000) : 0;
   const clock = `${Math.floor(remaining/60)}:${String(remaining%60).padStart(2,'0')}`;
   const coach = !program ? startCoach(state,a).development?.coach : undefined;
@@ -117,16 +118,16 @@ export function HomeDrill({rpg, earthSeconds, state, ru, t, open, disabled, rece
             {(state.world?.functional ? FOCUSED_HOME_MS : EXTENDED_HOME_MS)/60000} {t('min','мин')}
           </button>
         </div>
-        <button className="hd-main" type="button" disabled={blocked} onClick={() => onTrain(a,long)} data-testid="hd-start">
+        <button className="hd-main" type="button" disabled={blocked || earthRunning} onClick={() => onTrain(a,long)} data-testid="hd-start">
           <Play size={16} aria-hidden="true"/>{t('Start free','Начать бесплатно')}
           {!capped && <span>+{gain} {t('effort','усилий')}</span>}
         </button>
-        <button type="button" className="hd-coach" disabled={blocked || !coach} data-testid="hd-coach" onClick={() => onCoach(a)}>
+        <button type="button" className="hd-coach" disabled={blocked || earthRunning || !coach} data-testid="hd-coach" onClick={() => onCoach(a)}>
           <span><strong>{t('Coach','Тренер')}</strong>{coach && <small>{COACH_MS/1000}{t('s',' с')} · +{coach.effort} {t('effort','усилий')}</small>}</span>
           <span>{dev.appointments}/{COACH_CAP}</span>
         </button>
-        <p className="hd-hint">{t('Free · shared across skills', 'Бесплатно · общие занятия')}
-          {dev.appointments < COACH_CAP && t(` · next in ${refill} min`,` · ещё через ${refill} мин`)}</p>
+        {earthRunning ? <p className="hd-hint" role="status">{t('Endurance training is active.','Идёт тренировка выносливости.')}</p> : <p className="hd-hint">{t('Free · shared across skills', 'Бесплатно · общие занятия')}
+          {dev.appointments < COACH_CAP && t(` · next in ${refill} min`,` · ещё через ${refill} мин`)}</p>}
         <div className="hd-details">
           <button type="button" disabled={blocked || gear || state.athlete.economy.cashCents < HOME_EQUIPMENT_COST} data-testid="hd-gear" onClick={() => onGear(a)}>
             {gear ? t('Gear owned','Инвентарь куплен') : t('Home gear','Тренажёр') + ' ' + formatCashCents(HOME_EQUIPMENT_COST) + ' · ' + (long ? '60 → 90' : '12 → 18')}

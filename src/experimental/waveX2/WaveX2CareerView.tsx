@@ -1,3 +1,4 @@
+import { EarthTraining } from './EarthTraining';
 import { availableSp, level, permanentRank, type RpgState } from '../../lib/legacies/progression';
 import type { CandidateAction } from '../liveSettlement/candidateCareer';
 import { LegacyAthlete } from './LegacyAthlete';
@@ -304,9 +305,10 @@ export function WaveX2CareerView({
   }
 
   const [drillOpen, setDrillOpen] = useState(false);
-  const [focusAxis, setFocusAxis] = useState<PrimaryAxisId>();
+  const [focusAxis, setFocusAxis] = useState<PrimaryAxisId | 'endurance'>();
   const contextualDrill = resultB && Boolean(state.development) && !state.training;
   const premiumAthlete = premium2;
+  const completeRpg = premiumAthlete && new URLSearchParams(location.search).get('complete') === '1';
   const openAllocationFromResult = useRef(false);
   const receipt = useDrillReceipt(state, contextualDrill);
   function openTraining() {
@@ -359,7 +361,7 @@ export function WaveX2CareerView({
         </div>
       </header>
 
-      {contextualDrill && <HomeDrill rpg={convergence?.rpg} earthSeconds={convergence?.earth === undefined ? undefined : Math.ceil(convergence.earth / 1000)}
+      {contextualDrill && <HomeDrill completeRpg={completeRpg} rpg={convergence?.rpg} earthSeconds={convergence?.earth === undefined ? undefined : Math.ceil(convergence.earth / 1000)}
         state={state} ru={ru} t={t} open={drillOpen && !onReopen && tab === 'home' && !modal}
         disabled={disabled} receipt={receipt} onClose={() => setDrillOpen(false)}
         onTrain={(axis, long) => void onDevelop(s => startHomeProgram(s, axis, long)).then(ok => {
@@ -371,7 +373,7 @@ export function WaveX2CareerView({
         onToggle={() => void onDevelop(toggleHomeProgram)}
         onStop={() => void onDevelop(cancelHomeProgram)}
         onGear={axis => void onDevelop(s => buyHomeTrainingEquipment(s, axis))}
-        onOptions={axis => { setFocusAxis(axis); setDrillOpen(false); go('athlete', 'training'); }}
+        onOptions={axis => { setFocusAxis(completeRpg && convergence ? 'endurance' : axis); setDrillOpen(false); go('athlete', 'training'); }}
       />}
       {problemText && !blockedReceipt && (
         <div role="alert" className="x2-alert">
@@ -420,6 +422,9 @@ export function WaveX2CareerView({
         {tab === 'athlete' && (
           <WaveX2Athlete
             premiumAthlete={premiumAthlete}
+            earthTraining={completeRpg && convergence ? <EarthTraining rpg={convergence.rpg} state={state}
+              remaining={convergence.earth} disabled={disabled} act={convergence.act} t={t}/> : undefined}
+            earthActive={completeRpg && convergence?.earth !== undefined}
             progressionPanel={premiumAthlete && convergence ? <details className="em2-progression" ref={node => {
               if (node && openAllocationFromResult.current) {
                 node.open = true;
@@ -427,11 +432,11 @@ export function WaveX2CareerView({
               }
             }}>
               <summary data-testid="wx-athlete-progression">
-                <span>{t('Athlete','Атлет')} · {t('Lv.','Ур.')} {level(convergence.rpg)}</span>
+                <span>{completeRpg ? t('Attributes','Характеристики') : t('Athlete','Атлет')} · {t('Lv.','Ур.')} {level(convergence.rpg)}</span>
                 {availableSp(convergence.rpg) > 0 && <b>+{availableSp(convergence.rpg)} {t('to invest','к вложению')}</b>}
                 {convergence.earth !== undefined && <small>{t('Endurance','Выносливость')} · {Math.ceil(convergence.earth / 1000)}{t('s',' с')}</small>}
               </summary>
-              <LegacyAthlete cupWithRpg rpg={convergence.rpg} delta={state} remaining={convergence.earth}
+              <LegacyAthlete cupWithRpg directEarthTraining={completeRpg} rpg={convergence.rpg} delta={state} remaining={convergence.earth}
                 disabled={disabled} ru={ru} act={convergence.act} />
             </details> : undefined}
             experience={experience}
@@ -515,7 +520,7 @@ export function WaveX2CareerView({
                 else { setChoice({kind:'ordinary',name:'Mia & Leo'}); setTab('matchday'); }
               },
               ...(closure ? { onSchoolTrain: (axis: 'agility'|'power'|'endurance') => {
-                if (axis !== 'endurance') setFocusAxis(axis);
+                if (axis !== 'endurance' || completeRpg) setFocusAxis(axis);
                 go('athlete','training');
               }, onSchoolMatch: (pick: MatchChoice) => {
                 if (!disabled && !state.draft && matchIntent(state, pick)?.live) { setChoice(pick); go('matchday'); }
