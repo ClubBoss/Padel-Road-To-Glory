@@ -4,6 +4,7 @@ import { PadelMatchRenderer } from '../integratedMatch/PadelMatchRenderer';
 import type { StageRect } from '../integratedMatch/courtProjection';
 import { computeCourtStageRect } from '../integratedMatch/courtProjection';
 import { loadPadelSpritePack, type PadelSpritePack } from '../integratedMatch/spriteAtlas';
+import { withVenuePlate, type DuetVenueId } from '../integratedMatch/duetVenuePlates';
 import { soundFx } from '../../adapters/audio/soundFx';
 import { CourtSound, type CourtAudioMode } from '../../adapters/audio/courtSound';
 import { CourtJoystick, HELD_FAMILY_V2 } from './joystick';
@@ -211,6 +212,8 @@ export interface DisposableLiveSet {
   onBack: () => void;
   returnSurface?: 'cup';
   notice: string;
+  /** Optional Duet venue plate for this set's frontier (presentation only). */
+  venue?: DuetVenueId;
 }
 
 export function LivePractice({ disposable }: { disposable?: DisposableLiveSet } = {}) {
@@ -671,7 +674,7 @@ export function LivePractice({ disposable }: { disposable?: DisposableLiveSet } 
 
     if (careerEntryRef.current && !loaded.current) {
       update({ phase: 'error' });
-    } else loadPadelSpritePack(exhibitionRef.current?.equipment).then(loaded => {
+    } else loadPadelSpritePack(exhibitionRef.current?.equipment).then(loaded => withVenuePlate(loaded, disposable?.venue)).then(loaded => {
       if (abort.signal.aborted) return;
       pack = loaded;
       update({ phase: 'ready' });
