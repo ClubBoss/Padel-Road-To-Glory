@@ -1,5 +1,6 @@
 import { Award, Dumbbell, Home, Map as MapIcon, Play, RotateCcw, Shield, Swords, Trophy, User, Volume2, VolumeX } from 'lucide-react';
 import { useEffect, useRef, useState } from 'react';
+import { LivingStoryJournal, LivingStoryTeaser } from '../livingStory/LivingStory';
 import { soundFx } from '../../adapters/audio/soundFx';
 import { formatCashCents } from '../../core/economy/ledger';
 import type { MatchPlan } from '../../core/match/rallyTrace';
@@ -45,6 +46,7 @@ import { earnedCaseForLastSet, matchIntent, nextMatch, rematchSelection, type Ma
 import { equipFromReceipt, receiptAction } from './resultReceipt';
 import './waveX2.css';
 import './betaResult.css';
+import { LivingResult } from './LivingResult';
 import './betaJourney.css';
 import { HomeDrill, useDrillReceipt } from './HomeDrill';
 import { readLivingMute, writeLivingMute } from './livingSession';
@@ -184,6 +186,15 @@ export function WaveX2CareerView({
   const outcome = showReward ? setOutcome(state) : undefined;
   const equipFirst = Boolean(equipCandidate && (!playtest || worthEquipping(compareToEquipped(state.archive?.equipped ?? {}, equipCandidate).verdict)));
 
+  const [storyOpen, setStoryOpen] = useState(false);
+  const [storySeen, setStorySeen] = useState(0);
+  const journalFocus = useRef(false);
+  useEffect(() => {
+    if (!living || tab !== 'career' || !storyOpen || !journalFocus.current) return;
+    journalFocus.current = false;
+    document.querySelector<HTMLButtonElement>('[data-testid="living-story-journal"] .living-story-title')?.focus();
+  }, [living, tab, storyOpen]);
+
   function resultHint() {
     if (playtest || tone === 'defeat') {
       if (playtest && rewardInfo) {
@@ -216,9 +227,16 @@ export function WaveX2CareerView({
 
   const go = (next: Tab, sub?: X2AthleteTab) => {
     if (sub) setAthleteTab(sub);
+    if (next !== 'career') setStoryOpen(false);
     setTab(next);
     window.scrollTo(0, 0);
   };
+
+  function openLivingJournal() {
+    journalFocus.current = true;
+    setStoryOpen(true);
+    go('career');
+  }
 
   async function equipReward(id: ModelId) {
     const slot = archiveModel(id).slot;
@@ -436,7 +454,20 @@ export function WaveX2CareerView({
           </section>
         </div>
       )}
-      {!blockedReceipt && showReward && rewardInfo && (
+      {living && resultB && !blockedReceipt && showReward && rewardInfo && (
+        <LivingResult key={state.matchSeq} state={state} reward={rewardInfo} liveRecord={liveRecord} resultPP={resultPP}
+          t={t} ru={ru} busy={resultBusy} equipping={equipping} equipFailed={failedSeq === state.matchSeq}
+          onEquip={id => { void inlineEquip(id); }}
+          onViewGear={id => { onDismissReward(); setFocusSlot(archiveModel(id).slot); go('athlete', 'equipment'); }}
+          onRematch={rematch ? () => { onDismissReward(); void (!(matchIntent(state)?.live) ? quick(rematch) : play(rematch)); } : undefined}
+          onTrain={() => { onDismissReward(); openTraining(); }}
+          onNext={() => { onDismissReward(); if (tone === 'milestone') go('career'); else playNext(); }}
+          nextLive={Boolean(next?.live)}
+          story={<LivingStoryTeaser state={state} ru={ru} seen={storySeen} context="result" result={rewardInfo}
+            onOpen={() => { onDismissReward(); openLivingJournal(); }} />}
+          onHome={() => { onDismissReward(); go('home'); }} />
+      )}
+      {!(living && resultB) && !blockedReceipt && showReward && rewardInfo && (
         <div className="x2-sheet-backdrop" role="dialog" aria-modal="true" aria-labelledby="x2-result-title">
           <section className={`x2-sheet is-${tone}${playtest ? ' x6' : ''}${resultB ? ' beta-result' : ''}`} data-testid="unified-result" data-source={rewardInfo.source} data-outcome={tone}>
             <div className="x2-sheet-head">
