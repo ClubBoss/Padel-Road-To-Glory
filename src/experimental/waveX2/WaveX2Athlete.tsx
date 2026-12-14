@@ -71,6 +71,7 @@ export function WaveX2Athlete({
   premiumAthlete,
   progressionPanel,
   gearFocusRecovery = false,
+  detailedKitTotals = false,
   earthTraining,
   earthActive,
   onTab,
@@ -109,6 +110,7 @@ export function WaveX2Athlete({
   premiumAthlete?: boolean;
   progressionPanel?: ReactNode;
   gearFocusRecovery?: boolean;
+  detailedKitTotals?: boolean;
   earthTraining?: ReactNode;
   earthActive?: boolean;
   convergenceGearRanks?: Partial<DeltaState['athlete']['axes']>;
@@ -364,7 +366,7 @@ export function WaveX2Athlete({
             )}
           </section>
 
-          {kit && convergence && <LegacyGearSummary state={state} ru={ru} ranks={convergenceGearRanks} />}
+          {kit && convergence && <LegacyGearSummary state={state} ru={ru} ranks={convergenceGearRanks} showTotals={detailedKitTotals} />}
           {kit && living && <CollectionPanel living reveal state={state} ru={ru} t={t} disabled={disabled} onEquip={onEquip}
             onSeeCases={convergence ? () => {
               const panel = casesRef.current;

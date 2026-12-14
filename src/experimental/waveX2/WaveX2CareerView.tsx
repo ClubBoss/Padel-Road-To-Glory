@@ -75,7 +75,7 @@ export function WaveX2CareerView({
   convergence,
   closure = false,
   experience = false,
-  conciseLossResult, premium2 = false, rematchPreparation = false,
+  conciseLossResult, premium2 = false, rematchPreparation = false, detailedKitTotals = false,
   complete = false,
   keyboardRouteFocus = false,
   rpgGain,
@@ -113,6 +113,7 @@ export function WaveX2CareerView({
   premium2?: boolean;
   conciseLossResult?: boolean;
   rematchPreparation?: boolean;
+  detailedKitTotals?: boolean;
   complete?: boolean;
   keyboardRouteFocus?: boolean;
   rpgGain?: number;
@@ -518,6 +519,7 @@ export function WaveX2CareerView({
           <WaveX2Athlete
             premiumAthlete={premiumAthlete}
             gearFocusRecovery={rematchPreparation}
+            detailedKitTotals={detailedKitTotals}
             earthTraining={completeRpg && convergence ? <EarthTraining rpg={convergence.rpg} state={state}
               remaining={convergence.earth} disabled={disabled} act={convergence.act} t={t}/> : undefined}
             earthActive={completeRpg && convergence?.earth !== undefined}
