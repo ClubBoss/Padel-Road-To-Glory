@@ -46,6 +46,7 @@ export function WaveX2Matchday({
   living = false,
   openArena = false,
   safeDraftExit = false,
+  focusDraftReturn = false,
   state,
   plan,
   intent,
@@ -73,6 +74,7 @@ export function WaveX2Matchday({
   living?: boolean;
   openArena?: boolean;
   safeDraftExit?: boolean;
+  focusDraftReturn?: boolean;
   state: DeltaState;
   plan: MatchPlan;
   intent?: NextMatch | null;
@@ -97,6 +99,14 @@ export function WaveX2Matchday({
 }) {
   const discardDialog = useRef<HTMLDialogElement>(null);
   const nextPlay = useRef<HTMLButtonElement>(null);
+  const returnAction = useRef<HTMLButtonElement>(null);
+  const returnedFocus = useRef(false);
+  useEffect(() => {
+    if (!focusDraftReturn || returnedFocus.current || disabled || !state.draft || !returnAction.current) return;
+    returnedFocus.current = true;
+    // A user who already moved to a control keeps their focus.
+    if (document.activeElement === document.body) returnAction.current.focus();
+  }, [canPlayLive, disabled, finished, focusDraftReturn, state.draft]);
   const focusAfterDiscard = useRef(false);
   const needsDiscardConfirmation = Boolean(safeDraftExit && checkpoint?.attempts.length);
   useEffect(() => {
@@ -367,13 +377,13 @@ export function WaveX2Matchday({
         ) : (
           <>
             {canPlayLive && !finished && (
-              <button type="button" className="x2-cta is-block" data-testid="wx-play-live" disabled={disabled} onClick={onStartLive}>
+              <button type="button" className="x2-cta is-block" data-testid="wx-play-live" ref={returnAction} disabled={disabled} onClick={onStartLive}>
                 <Play size={18} aria-hidden="true" />
                 {checkpoint?.attempts.length ? t('Resume live set', 'Продолжить сет') : t('Play live set', 'Играть сет')}
               </button>
             )}
             {finished ? (
-              <button type="button" className="x2-cta is-block" data-testid="wx-recover-live" disabled={disabled} onClick={onRecover}>
+              <button type="button" className="x2-cta is-block" data-testid="wx-recover-live" ref={returnAction} disabled={disabled} onClick={onRecover}>
                 <RotateCcw size={18} aria-hidden="true" />
                 {t('Recover live result', 'Восстановить результат')}
               </button>

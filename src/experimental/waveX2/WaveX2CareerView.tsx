@@ -81,6 +81,7 @@ export function WaveX2CareerView({
   keyboardRouteFocus = false,
   nextTrainingUx = false,
   safeDraftExit = false,
+  focusDraftReturn = false,
   rpgGain,
   newPoint = false,
   liveRecord,
@@ -124,6 +125,7 @@ export function WaveX2CareerView({
   keyboardRouteFocus?: boolean;
   nextTrainingUx?: boolean;
   safeDraftExit?: boolean;
+  focusDraftReturn?: boolean;
   rpgGain?: number;
   newPoint?: boolean;
   convergence?: { rpg: RpgState; earth?: number; act: (action: CandidateAction) => void; cup?: string };
@@ -152,6 +154,7 @@ export function WaveX2CareerView({
 }) {
   const [tab, setTab] = useState<Tab>(() => (state.draft ? 'matchday' : 'home'));
   const routeContent = useRef<HTMLElement>(null);
+  const draftReturnCanceled = useRef(false);
   const keyboardDestination = useRef<Tab | undefined>(undefined);
   const routeLabel = { home: t('Home', 'Дом'), athlete: t('Athlete', 'Атлет'), matchday: t('Matchday', 'Матч'), career: t('Career', 'Карьера') };
   useLayoutEffect(() => {
@@ -320,6 +323,7 @@ export function WaveX2CareerView({
   }
 
   const go = (next: Tab, sub?: X2AthleteTab) => {
+    draftReturnCanceled.current = true;
     if (sub) setAthleteTab(sub);
     setOpenArena(false);
     if (next !== 'career') { setStoryOpen(false); setJournalRequest(undefined); }
@@ -592,6 +596,7 @@ export function WaveX2CareerView({
         {tab === 'matchday' && (
           <WaveX2Matchday
             safeDraftExit={safeDraftExit}
+            focusDraftReturn={focusDraftReturn && !draftReturnCanceled.current && !modal && !onReopen}
             liveOnly={Boolean(convergence)}
             living={living}
             openArena={openArena}
