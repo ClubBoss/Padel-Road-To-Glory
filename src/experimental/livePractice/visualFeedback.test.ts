@@ -155,3 +155,36 @@ it('eases only confirmed backhand recovery at the Convergence presentation bound
   }
   expect(sample).toBeDefined();
 });
+
+it('changes follow-through off contact without changing scoring geometry', () => {
+  const pack = stubPack();
+  let nonBackhand = false;
+  let matchedContact = false;
+  for (let seed = 1; seed <= 16 && !(nonBackhand && matchedContact); seed += 1) {
+    const point = new PracticePoint('reach', seed);
+    const tracker = new LocomotionTracker();
+    for (let i = 0; i < 600 && !point.result; i += 1) {
+      point.step(null);
+      const motion = resolveAll(tracker, point);
+      const base = practiceFrame(point, 0, pack, [], 'en', motion);
+      const tuned = practiceFrame(point, 0, pack, [], 'en', motion, [], 'landing', undefined, undefined, false, false, true);
+      const reduced = practiceFrame(point, 0, pack, [], 'en', motion, [], 'landing', undefined, undefined, false, true, true);
+      expect(tuned.ball).toEqual(base.ball);
+      expect(tuned.contact).toEqual(base.contact);
+      expect(tuned.aimPreview).toEqual(base.aimPreview);
+      if (tuned.contact?.isStrikeEvent) matchedContact = true;
+      tuned.actors.forEach((a, j) => {
+        const stroke = point.athletes[j]?.stroke;
+        const actor = base.actors[j]!;
+        expect(a.position).toEqual(actor.position);
+        expect(a.strike).toEqual(actor.strike);
+        expect(reduced.actors[j]?.actionProgress).toBe(actor.actionProgress);
+        if (stroke?.madeContact && point.tick === stroke.impact) expect(a.actionProgress).toBe(actor.actionProgress);
+        if (stroke?.madeContact && a.action !== 'backhand' && a.action !== 'serve' && point.tick > stroke.impact && point.tick < stroke.end &&
+            a.actionProgress !== actor.actionProgress) nonBackhand = true;
+      });
+    }
+  }
+  expect(matchedContact).toBe(true);
+  expect(nonBackhand).toBe(true);
+});
