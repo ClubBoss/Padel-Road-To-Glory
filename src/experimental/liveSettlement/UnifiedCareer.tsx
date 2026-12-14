@@ -1,5 +1,4 @@
 import { lazy, Suspense, useEffect, useRef, useState } from 'react';
-import { duetVenueOf } from '../integratedMatch/duetVenuePlates';
 import { level } from '../../lib/legacies/progression';
 import { formatCashCents } from '../../core/economy/ledger';
 import { mapNativeArchiveToEquipmentLoadout } from '../integratedMatch/contract';
@@ -272,7 +271,6 @@ export function UnifiedCareer({ playtest = false }: { playtest?: boolean }) {
     const rewardReady = !draft && Boolean(liveResult);
     return <LivePractice disposable={{
       ...court, physical: isPhysicalScale(court.scale), physicalScale: court.scale, fastForward: true, visualMode: 'premium-v1',
-      venue: duetVenueOf(draft?.frontierIndex),
       experience,
       premium2,
       aimVersion: beta ? HELD_FAMILY_V2 : undefined,
