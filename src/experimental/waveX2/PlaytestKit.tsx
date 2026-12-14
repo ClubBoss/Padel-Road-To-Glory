@@ -3,6 +3,8 @@ import { ARCHIVE_MODELS } from '../bplus/archive';
 import type { ArchiveLoadout, ArchiveSlot } from '../bplus/archive';
 import { mapNativeArchiveToEquipmentLoadout } from '../integratedMatch/contract';
 import { resolvePartnerPortrait } from '../waveX/waveXAssets';
+import { DUET_STARTER_KIT } from '../duetVisualExcellence/kitArt';
+import { KitArtImg } from '../duetVisualExcellence/KitArtImg';
 
 export function partnerPortrait(id: string, playtest: boolean) {
   return playtest && id === 'partner_mateo'
@@ -38,9 +40,12 @@ export function KitIcon(props: KitProps) {
   if (catalog) return <img src={catalog} alt="" data-art="catalog" decoding="async" />;
   const src = kitSource(props);
   if (src) return <img src={src} alt="" data-art="court" />;
-  return props.slot === 'shoes'
+  const outline = props.slot === 'shoes'
     ? <Footprints aria-hidden="true" data-art="slot" />
     : <svg aria-hidden="true" data-art="slot" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinejoin="round">
         <path d="M5 4h14l2 16h-7l-2-7-2 7H3zM5 8h14" />
       </svg>;
+  if (props.id === undefined && (props.slot === 'shoes' || props.slot === 'shorts'))
+    return <KitArtImg src={DUET_STARTER_KIT[props.slot]} alt="" data-art="starter" fallback={outline} />;
+  return outline;
 }
