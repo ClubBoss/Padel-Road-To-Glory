@@ -33,7 +33,7 @@ const icon = {power: Zap, agility: Footprints, control: Target};
 export function HomeDrill({rpg, earthSeconds, completeRpg, state, ru, t, open, disabled, receipt, onClose, onTrain, onCoach, onToggle, onStop, onGear, onOptions}: {
   rpg?: RpgState; earthSeconds?: number; completeRpg?: boolean; state: DeltaState; ru: boolean; t: T; open: boolean; disabled: boolean; receipt?: DrillReceipt;
   onClose: () => void; onTrain: (a: PrimaryAxisId, long: boolean) => void; onCoach: (a: PrimaryAxisId) => void;
-  onToggle: () => void; onStop: () => void; onGear: (a: PrimaryAxisId) => void; onOptions: (a: PrimaryAxisId) => void;
+  onToggle: () => void; onStop: () => void; onGear: (a: PrimaryAxisId) => void; onOptions: (a: PrimaryAxisId, keyboard: boolean) => void;
 }) {
   const ref = useRef<HTMLDialogElement>(null);
   const [axis,setAxis] = useState<PrimaryAxisId>('power');
@@ -138,7 +138,7 @@ export function HomeDrill({rpg, earthSeconds, completeRpg, state, ru, t, open, d
           <button type="button" disabled={blocked || gear || state.athlete.economy.cashCents < HOME_EQUIPMENT_COST} data-testid="hd-gear" onClick={() => onGear(a)}>
             {gear ? t('Gear owned','Инвентарь куплен') : t('Home gear','Тренажёр') + ' ' + formatCashCents(HOME_EQUIPMENT_COST) + ' · ' + (long ? '60 → 90' : '12 → 18')}
           </button>
-          <button type="button" onClick={() => onOptions(a)} data-testid="hd-options">{rpg ? t('Endurance', 'Выносливость') + ' ' + permanentRank(rpg, 'endurance') + ' · ' +
+          <button type="button" onClick={event => { ref.current?.close(); onOptions(a, event.detail === 0); }} data-testid="hd-options">{rpg ? t('Endurance', 'Выносливость') + ' ' + permanentRank(rpg, 'endurance') + ' · ' +
             (earthSeconds === undefined ? t('Athlete', 'Атлет') : earthSeconds + t('s', ' с')) : t('XP & details','XP и детали')} ›</button>
         </div>
       </>}

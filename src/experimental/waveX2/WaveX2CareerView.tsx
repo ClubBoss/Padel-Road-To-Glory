@@ -368,6 +368,15 @@ export function WaveX2CareerView({
 
   const [drillOpen, setDrillOpen] = useState(false);
   const [focusAxis, setFocusAxis] = useState<PrimaryAxisId | 'endurance'>();
+  const focusFromHomeDrill = useRef(false);
+  useEffect(() => {
+    if (!focusFromHomeDrill.current || tab !== 'athlete' || athleteTab !== 'training' || !focusAxis) return;
+    focusFromHomeDrill.current = false;
+    const target = focusAxis === 'endurance' ? 'earth-training-heading' : `wx-axis-${focusAxis}`;
+    const control = document.querySelector<HTMLElement>(`[data-testid="${target}"]`);
+    control?.scrollIntoView({block:'center', behavior:'instant'});
+    control?.focus({preventScroll:true});
+  }, [tab, athleteTab, focusAxis]);
   const contextualDrill = resultB && Boolean(state.development) && !state.training;
   const premiumAthlete = premium2;
   const completeRpg = premiumAthlete && new URLSearchParams(location.search).get('complete') === '1';
@@ -448,7 +457,8 @@ export function WaveX2CareerView({
         onToggle={() => void onDevelop(toggleHomeProgram)}
         onStop={() => void onDevelop(cancelHomeProgram)}
         onGear={axis => void onDevelop(s => buyHomeTrainingEquipment(s, axis))}
-        onOptions={axis => {
+        onOptions={(axis, keyboard) => {
+          focusFromHomeDrill.current = keyboard;
           if (resultFocus.current === 'training') resultFocus.current = undefined;
           setFocusAxis(completeRpg && convergence ? 'endurance' : axis);
           setDrillOpen(false);

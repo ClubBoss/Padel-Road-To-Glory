@@ -16,7 +16,7 @@ export function EarthTraining({rpg, state, remaining, disabled, act, t}: {
     <div className="max-earth-stage">
       <Mountain size={36} aria-hidden="true"/>
       <div><span className="x2-eyebrow">{t('Permanent · Earth','Постоянно · Земля')}</span>
-        <h3>{t('Endurance','Выносливость')} {rank}{goal !== undefined && <> → {rank + 1}</>}</h3>
+        <h3 tabIndex={-1} data-testid="earth-training-heading">{t('Endurance','Выносливость')} {rank}{goal !== undefined && <> → {rank + 1}</>}</h3>
         <span data-testid="earth-effort">{goal ? t('Effort','Усилия') + ' ' + effort + '/' + goal : t('Drill complete','Тренировка освоена')}</span>
         {goal && <progress aria-label={t('Endurance effort','Усилия на выносливость')} value={effort} max={goal}/>}
       </div>
