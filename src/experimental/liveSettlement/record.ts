@@ -183,15 +183,20 @@ export class LiveMatchRecorder {
         this.recordedTicks + point.tick < L.maxTicksTotal));
   }
 
+  /** True when this recorder handed out exactly this point (seed, styles, builds, serve, execution). Used before adopting an in-flight point. */
+  owns(point: PracticePoint): boolean {
+    const n = this.next();
+    return !(point.racketVersion !== (physicalExecutionOf(this.scale)) || point.scenario !== 'serve' || point.seed !== n.seed || point.receiver !== n.receiver
+      || canonicalJson(point.styles) !== canonicalJson(n.styles) || canonicalJson(point.builds) !== canonicalJson(n.builds)
+      || !point.serve || point.serve.server !== n.spec.server || point.serve.attempt !== n.spec.attempt || point.serve.deuce !== n.spec.deuce);
+  }
+
   /** Accept the finished point. Refuses a point the recorder did not hand out (foreign seed, styles, builds or serve). */
   complete(point: PracticePoint): boolean {
     if (!point.result) throw new Error('point not finished');
     if (this.finished) throw new Error('set already finished');
     const n = this.next();
-    const foreign = point.racketVersion !== (physicalExecutionOf(this.scale)) || point.scenario !== 'serve' || point.seed !== n.seed || point.receiver !== n.receiver
-      || canonicalJson(point.styles) !== canonicalJson(n.styles) || canonicalJson(point.builds) !== canonicalJson(n.builds)
-      || !point.serve || point.serve.server !== n.spec.server || point.serve.attempt !== n.spec.attempt || point.serve.deuce !== n.spec.deuce;
-    if (foreign) throw new Error('point was not created by this recorder');
+    if (!this.owns(point)) throw new Error('point was not created by this recorder');
     if (!this.withinBudget(point)) throw new Error('live record resource limit');
     this.recordedTicks += point.tick;
     this.recordedInputs += point.inputs.length;

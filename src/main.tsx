@@ -16,6 +16,8 @@ const root = createRoot(document.getElementById('root')!);
 const playtest = entryUrl.pathname === '/playtest' || entryUrl.pathname === '/playtest/';
 if (playtest || entryUrl.pathname === '/career/live' || entryUrl.pathname === '/career/live/') {
   void import('./experimental/liveSettlement/UnifiedCareer').then(({ UnifiedCareer }) => root.render(<UnifiedCareer playtest={playtest} />));
+} else if (entryUrl.pathname === '/finish-auto' || entryUrl.pathname === '/finish-auto/') {
+  void import('./experimental/finishAuto/FinishAutoDemo').then(({ FinishAutoDemo }) => root.render(<FinishAutoDemo />));
 } else if (disposableCareer) {
   void import('./experimental/liveSettlement/DisposableCareer').then(({ DisposableCareer }) => root.render(<DisposableCareer />));
 } else if (entryUrl.pathname === '/practice/live' || entryUrl.pathname === '/practice/live/') {
