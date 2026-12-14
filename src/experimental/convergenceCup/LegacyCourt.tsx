@@ -81,6 +81,7 @@ export function LegacyCourt({ sourceDb, returnUrl = "/playtest?finish=1&beta=1&l
           : opened.winner === 'far' ? t('Defeat · Next cup','Поражение · Новый кубок') : round === 'glass' ? t('Win · To final','Победа · В финал') : t('Claim trophy','Получить кубок')}
       </button>
       {last && <p data-testid="receipt">{t('Last series','Прошлая серия')} · {last.fixture.rivalName} · {last.sets.near}:{last.sets.far}</p>}
+      <p className="text-sm text-amber-200">{t('Exhibition rules · RPG bonuses off', 'Выставочные правила · Без бонусов RPG')}</p>
       <small className="text-slate-300">{t('Exhibition · Career build at entry · Trophies only','Выставочный кубок · Состав при входе · Только трофеи')}</small>
     </section>
   </main>;
