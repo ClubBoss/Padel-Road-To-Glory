@@ -11,9 +11,9 @@ const copy = {
   endurance: ['Earth · Endurance', 'Земля · Выносливость', '◆'],
 } as const;
 
-export function LegacyAthlete({ rpg, delta, remaining, disabled, ru, act }: {
+export function LegacyAthlete({ rpg, delta, remaining, disabled, ru, act, cupWithRpg = false }: {
   rpg: RpgState; delta: DeltaState; remaining?: number; disabled: boolean; ru: boolean;
-  act: (a: CandidateAction) => void;
+  act: (a: CandidateAction) => void; cupWithRpg?: boolean;
 }) {
   const t = (en:string, russian:string) => ru ? russian : en;
   const free = availableSp(rpg);
@@ -49,7 +49,7 @@ export function LegacyAthlete({ rpg, delta, remaining, disabled, ru, act }: {
     <small>{t('Athlete + kit. Sets earn shared points; drills develop one stat without spending points.', 'Спортсмен + экипировка. Сеты дают общие очки; тренировки развивают один стат без траты очков.')}</small>
     <details>
       <summary>{t('Endurance and techniques', 'Выносливость и приёмы')}</summary>
-      <p>{t('New ranks and Soft Angle affect on-court career sets, including Auto and Finish. Quick and the Cup use classic rules.', 'Новые ранги и Мягкий угол действуют в матчах карьеры на корте, включая Авто и Доиграть. Быстрый режим и Кубок используют классические правила.')}</p>
+      <p>{cupWithRpg ? t('Live career and the exhibition Cup use your ranks and active technique. Cup preparation is frozen at entry. Quick uses classic rules.', 'Матчи Live и выставочный кубок учитывают ранги и активный приём. В кубке подготовка фиксируется при входе. Быстрый режим использует классические правила.') : t('New ranks and Soft Angle affect on-court career sets, including Auto and Finish. Quick and the Cup use classic rules.', 'Новые ранги и Мягкий угол действуют в матчах карьеры на корте, включая Авто и Доиграть. Быстрый режим и Кубок используют классические правила.')}</p>
       <p>{t('Earth reduces scatter on some demanding returns. Experimental: no speed or reach bonus.', 'Земля уменьшает разброс при некоторых сложных возвратах. Тест: без прибавки к скорости или радиусу.')}</p>
       <p data-testid="earth-effort">{t('Earth effort','Усилие Земли')}: {nextEarth ? earthEffort + ' / ' + nextEarth : t('Both drill ranks earned','Оба ранга тренировки получены')}
         {remaining !== undefined && ' · ' + Math.ceil(remaining/1000) + t(' s left',' с осталось')}</p>

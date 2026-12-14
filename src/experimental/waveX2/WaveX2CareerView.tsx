@@ -400,7 +400,7 @@ export function WaveX2CareerView({
             onCollect={() => void onDevelop(collectDelta)}
           />
         )}
-        {tab === 'athlete' && athleteTab === 'training' && convergence && <LegacyAthlete rpg={convergence.rpg}
+        {tab === 'athlete' && athleteTab === 'training' && convergence && <LegacyAthlete cupWithRpg={experience} rpg={convergence.rpg}
           delta={state} remaining={convergence.earth} disabled={disabled} ru={ru} act={convergence.act} />}
         {tab === 'athlete' && (
           <WaveX2Athlete
