@@ -1,0 +1,23 @@
+/* Same dock on career pages; no global typography or layout changes. */
+.x2[data-living] .x2-dock {
+  box-shadow: 0 -3px 16px #040b164d;
+}
+.x2[data-living] .x2-dock > button {
+  color: #b7c9d8;
+  font-size: 12px;
+  letter-spacing: .06em;
+}
+.x2[data-living] .x2-dock > button[aria-current='page'] {
+  color: var(--x2-optic);
+  background: radial-gradient(ellipse at 50% 30%, #dcec3d13, transparent 74%);
+}
+.x2[data-living] .x2-dock > button[aria-current='page']::before {
+  left: 34%; right: 34%;
+}
+.x2[data-living] .x2-dock > button:focus-visible {
+  outline-offset: -4px;
+  border-radius: 9px;
+}
+.x2[data-living] .x2-dock .x2-dock-badge {
+  box-shadow: 0 0 0 2px var(--x2-ink);
+}

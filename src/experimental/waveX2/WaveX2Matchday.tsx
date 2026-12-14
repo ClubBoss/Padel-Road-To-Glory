@@ -1,6 +1,6 @@
 import { partnerPortrait } from './PlaytestKit';
 import { ChevronDown, FastForward, Play, RotateCcw, Trophy, X } from 'lucide-react';
-import { useState, type CSSProperties } from 'react';
+import { useEffect, useRef, useState, type CSSProperties } from 'react';
 import type { MatchPlan } from '../../core/match/rallyTrace';
 import type { LiveMatchRecord, RecorderCheckpoint } from '../liveSettlement/record';
 import { FRONTIERS } from '../w181/idleBattlerEngine';
@@ -23,6 +23,8 @@ import { ALEX_PORTRAIT, WAVE_X_BACKDROPS } from '../waveX/waveXAssets';
 import { ALEX_X3_BUST } from '../waveX3/waveX3Assets';
 import { X3PairArt } from '../waveX3/X3PairArt';
 import { PairArt } from './PairArt';
+import { LivingPlans } from './LivingPlans';
+import './livingMatchday.css';
 import { activePartner, ARENA_NAMES, pairStyle, styleTail, venueName, type MatchChoice, type MatchSelection, type NextMatch, type T } from './waveX2Model';
 
 const PLAN_LABELS: Record<'en' | 'ru', Record<MatchPlan, string>> = {
@@ -34,9 +36,15 @@ const PLAN_HINT: Record<'en' | 'ru', Record<MatchPlan, string>> = {
   ru: { balanced: 'Ровные розыгрыши без лишнего риска.', net_pressure: 'Рано выходить к сетке и добивать с лёта.', patient_defense: 'Играть от стекла и ждать ошибки.' },
 };
 
+/** Event CTA and drawer use the same availability criterion as playtest cups. */
+export const livingArenaAvailable = (state: DeltaState) =>
+  !state.draft && state.cleared >= FRONTIERS.length && canPlayChampion(state);
+
 export function WaveX2Matchday({
   isX3 = false,
   playtest = false,
+  living = false,
+  openArena = false,
   state,
   plan,
   intent,
@@ -60,6 +68,8 @@ export function WaveX2Matchday({
 }: {
   isX3?: boolean;
   playtest?: boolean;
+  living?: boolean;
+  openArena?: boolean;
   state: DeltaState;
   plan: MatchPlan;
   intent?: NextMatch | null;
@@ -104,6 +114,16 @@ export function WaveX2Matchday({
   const arena = mode === 'glass' || mode === 'overhead' || mode === 'precision';
   const pickedName = ordinary.some(r => r.name === picked) ? picked : defaultOrdinary;
   const cupReady = championReady && (!playtest || allCleared);
+  const arenaAvailable = livingArenaAvailable(state);
+  const arenaRef = useRef<HTMLDetailsElement>(null);
+  useEffect(() => {
+    const detail = arenaRef.current;
+    if (!living || !openArena || !arenaAvailable || !detail) return;
+    detail.open = true;
+    const summary = detail.querySelector('summary');
+    summary?.focus({preventScroll:true});
+    summary?.scrollIntoView({block:'center'});
+  }, [living, openArena, arenaAvailable]);
   const tour = state.tour?.active;
   const cupElite = playtest ? Boolean(tour?.elite) : elite;
   const selection: MatchSelection = intent ?? (arena
@@ -131,11 +151,11 @@ export function WaveX2Matchday({
   const titleLabel = playtest && allCleared ? t('Arena final', 'Финал арены') : t('Title set', 'Титульный сет');
   const formatTitle = invalid ? t('No match selected', 'Матч не выбран') : arenaEvent
     ? ARENA_NAMES[lang][arenaEvent]
-    : isTitle ? titleLabel : t('Club doubles', 'Клубная пара');
+    : isTitle ? titleLabel : living ? t('Club set', 'Клубный сет') : t('Club doubles', 'Клубная пара');
 
   return (
     <div
-      className="x2-match x2-enter"
+      className={`x2-match x2-enter${living ? " living-matchday" : ""}`}
       data-testid="wx-matchday-view"
       style={{ '--x2-match-bg': `url(${WAVE_X_BACKDROPS.matchday})` } as CSSProperties}
     >
@@ -173,9 +193,9 @@ export function WaveX2Matchday({
         <div className="x2-side is-rival">
           <div className="x2-side-art">
             {isX3 ? (
-              <X3PairArt name={rivalName} style={style} variant="faceoff" testId="wx-rival-art" />
+              <X3PairArt name={rivalName} style={living ? undefined : style} variant="faceoff" testId="wx-rival-art" />
             ) : (
-              <PairArt name={rivalName} style={style} className="is-wide" testId="wx-rival-art" />
+              <PairArt name={rivalName} style={living ? undefined : style} className="is-wide" testId="wx-rival-art" />
             )}
           </div>
           <div>
@@ -216,6 +236,7 @@ export function WaveX2Matchday({
 
       <section className="x2-card is-flat" style={{ padding: 0, border: 0 }}>
         <span className="x2-eyebrow">{t('Game plan', 'План на игру')}</span>
+        {living ? <LivingPlans plan={draft?.plan ?? plan} labels={PLAN_LABELS[lang]} onSelect={onSelectPlan} locked={Boolean(draft)} t={t}/> :
         <div className="x2-seg" role="radiogroup" aria-label={t('Game plan', 'План на игру')}>
           {DELTA_PLANS.map(p => (
             <button
@@ -230,13 +251,14 @@ export function WaveX2Matchday({
               {PLAN_LABELS[lang][p]}
             </button>
           ))}
-        </div>
-        <p className="x2-small">{PLAN_HINT[lang][draft?.plan ?? plan]}</p>
+        </div>}
+        <p className="x2-small" id={living ? 'living-plan-hint' : undefined} data-testid={living ? 'wx-tactic-hint' : undefined}>{PLAN_HINT[lang][draft?.plan ?? plan]}</p>
       </section>
 
-      {!draft && (
-        <details className="x2-details" data-testid="wx-arena-drawer">
+      {!draft && (!living || arenaAvailable) && (
+        <details ref={arenaRef} className="x2-details" data-testid="wx-arena-drawer">
           <summary data-testid="wx-arena-toggle">
+            {living && <Trophy size={16} aria-hidden="true"/>}
             {t('Arena cups & tours', 'Кубки арены и туры')}
             <ChevronDown size={16} aria-hidden="true" />
           </summary>
@@ -303,7 +325,7 @@ export function WaveX2Matchday({
         </details>
       )}
 
-      <div className="x2-dock-action" data-testid={draft ? 'wx-draft-actions' : 'wx-play-actions'}>
+      <div className={`x2-dock-action${living && live && !draft ? " living-live-launch" : ""}`} data-testid={draft ? 'wx-draft-actions' : 'wx-play-actions'}>
         {!draft ? (
           <>
             {live ? (

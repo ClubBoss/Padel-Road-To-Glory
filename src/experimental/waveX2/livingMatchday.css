@@ -1,0 +1,88 @@
+.x2-match.living-matchday {
+  --living-line: rgba(176, 204, 231, .24);
+  background:
+    linear-gradient(180deg, rgba(11, 21, 34, .25), var(--x2-ink) 72%),
+    var(--x2-match-bg, none) center top / cover no-repeat;
+}
+.living-matchday .x2-side {
+  border-inline-color: var(--living-line);
+  border-bottom-color: var(--living-line);
+}
+.living-matchday .x2-side-sub { color: #c4cfda; }
+.living-matchday .x2-pick button[aria-pressed=true] {
+  box-shadow: inset 0 -2px var(--x2-rival);
+}
+.living-matchday .x2-pick button.is-title[aria-pressed=true] {
+  box-shadow: inset 0 -2px var(--x2-gold);
+}
+.living-matchday .x2-pick { padding-top: 2px; }
+.living-plans {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 5px;
+}
+.living-plans button {
+  min-width: 0;
+  min-height: 48px;
+  display: flex;
+  gap: 5px;
+  align-items: center;
+  justify-content: center;
+  border: 1px solid var(--living-line);
+  border-radius: 12px;
+  background: rgba(16, 34, 53, .9);
+  padding: 5px;
+  color: #c4cfda;
+  font: 500 13px/1.1 var(--x2-display);
+  letter-spacing: .025em;
+  text-transform: uppercase;
+  cursor: pointer;
+}
+.living-plans button svg { flex: 0 0 auto; }
+.living-plans button[aria-checked=true] {
+  color: var(--x2-text);
+  background: #19374e;
+  border-color: #508bb4;
+  box-shadow: inset 0 -3px #508bb4;
+}
+.living-plans button[aria-checked=true] svg { color: var(--x2-optic); }
+.living-plans button:disabled { cursor: default; }
+.living-matchday #living-plan-hint { margin-top: 2px; min-height: 2.5em; }
+.x2[data-beta] .living-matchday .living-live-launch {
+  display: grid;
+  grid-template-columns: minmax(0, 7fr) minmax(0, 4fr);
+  padding: 6px;
+  gap: 4px;
+  background: #0c1725;
+}
+.x2[data-beta] .living-matchday .living-live-launch > button {
+  min-width: 0;
+  min-height: 48px;
+  padding: 6px;
+  white-space: normal;
+  line-height: 1.1;
+}
+.living-live-launch [data-testid=wx-quick-result] { border-color: transparent; color: #c4cfda; font-size: 12px; }
+.living-matchday [data-testid=wx-arena-toggle] { scroll-margin: 72px 0; justify-content: start; gap: 8px; }
+.living-matchday [data-testid=wx-arena-toggle] > :last-child { margin-left: auto; }
+.living-matchday [data-testid^=wx-arena-].x2-btn { min-height: 44px; }
+@media (max-width: 360px) {
+  .living-plans button { flex-direction: column; gap: 3px; }
+  .living-live-launch [data-testid=wx-quick-result] { font-size: 11.5px; }
+}
+/* Expanded event choices must not slide beneath the fast-start strip. */
+.living-matchday:has([data-testid=wx-arena-drawer][open]) .x2-dock-action { position: static; }
+@media (max-width: 360px) {
+  /* All available rivals should discover themselves, without an invisible carousel. */
+  .living-matchday .x2-pick > button {
+    flex: 1 1 0;
+    min-width: 0;
+    justify-content: center;
+    text-align: center;
+    padding-inline: 5px;
+    letter-spacing: .025em;
+    line-height: 1.1;
+    white-space: normal;
+  }
+  .living-matchday .x2-pick > button:focus-visible { outline-offset: -3px; }
+}
