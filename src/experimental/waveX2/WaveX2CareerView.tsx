@@ -1,4 +1,4 @@
-import type { RpgState } from '../../lib/legacies/progression';
+import { permanentRank, type RpgState } from '../../lib/legacies/progression';
 import type { CandidateAction } from '../liveSettlement/candidateCareer';
 import { LegacyAthlete } from './LegacyAthlete';
 import { LEGACIES_DB } from "./livingSession";
@@ -394,6 +394,7 @@ export function WaveX2CareerView({
         {tab === 'athlete' && (
           <WaveX2Athlete
             convergence={Boolean(convergence)}
+            convergenceGearRanks={convergence ? { power: permanentRank(convergence.rpg, "power"), agility: permanentRank(convergence.rpg, "agility"), control: permanentRank(convergence.rpg, "control") } : undefined}
             truthUi={truthUi}
             living={living}
             playtest={playtest}
