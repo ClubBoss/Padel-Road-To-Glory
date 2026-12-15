@@ -6,7 +6,7 @@ import {
   allAtTierMax, audienceCentsH, configOf, contentBlocked, moveQuote, quote, sponsorCentsH, trackLevel, trackYield,
   passiveCapacity, type IncOp, type IncState,
 } from './state';
-import { tierCap } from './economy';
+import { tierCap, tierStart } from './economy';
 import './incV02.css';
 
 export interface IncrementalProp { inc: IncState; cashCents: number; act: (op: IncOp) => unknown }
@@ -47,6 +47,7 @@ export function IncHomePanel({ prop, state, ru, t, disabled }: { prop: Increment
   const { inc, cashCents, act } = prop;
   const c = configOf(inc);
   const cap = tierCap(c, inc.tier);
+  const goal = tierStart(c, inc.tier) + cap + 1; // the level shown on a full trainer in this home
   const names = HOME_NAMES[ru ? 'ru' : 'en'];
   const move = moveQuote(inc);
   const ready = TRACKS.filter(k => inc.local[k] >= cap).length;
@@ -134,8 +135,8 @@ export function IncHomePanel({ prop, state, ru, t, disabled }: { prop: Increment
               <ArrowUpRight size={14} aria-hidden="true" /> {names[inc.tier + 1]} · <span className="x2-num">{formatCashCents(move)}</span>
             </button>
           : <small>{inc.tier + 1 >= c.maxTiers ? t('Final home', 'Последний дом')
-              : t(`Next home: ${names[inc.tier + 1]}. Fill all five to ${cap}/${cap} (${ready}/5 ready). Every bonus carries over.`,
-                  `Следующий дом: ${names[inc.tier + 1]}. Заполните все пять до ${cap}/${cap} (готово ${ready}/5). Все бонусы сохранятся.`)}</small>}
+              : t(`Next home: ${names[inc.tier + 1]}. Bring all five trainers to Lv ${goal} (${ready}/5 ready). Every bonus carries over.`,
+                  `Следующий дом: ${names[inc.tier + 1]}. Доведите все пять тренажёров до ур. ${goal} (готово ${ready}/5). Все бонусы сохранятся.`)}</small>}
         {allAtTierMax(inc) && move !== null && <small>{t('Every bonus carries over to the new home.', 'Все бонусы переедут вместе с вами.')}</small>}
       </div>
       <p className="inc2-foot">{t('Endurance uses the existing Endurance session; its effect on matches is unchanged.', 'Выносливость использует прежнее занятие; её влияние на матчи не меняется.')}</p>
