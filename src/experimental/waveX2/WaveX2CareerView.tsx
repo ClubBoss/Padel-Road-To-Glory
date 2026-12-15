@@ -585,6 +585,7 @@ export function WaveX2CareerView({
           delta={state} remaining={convergence.earth} disabled={disabled} ru={ru} act={convergence.act} />}
         {tab === 'athlete' && (
           <WaveX2Athlete
+            liveReceivingSide={courtSideEnabled}
             curve={incremental?.curve}
             truthfulTrainingDraft={truthfulTrainingDraft}
             premiumAthlete={premiumAthlete}
