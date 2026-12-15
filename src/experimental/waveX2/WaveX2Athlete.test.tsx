@@ -1,6 +1,7 @@
 import { renderToStaticMarkup } from 'react-dom/server';
 import { describe, expect, it } from 'vitest';
 import { createArchiveCareer } from '../v10g/sportFirst';
+import { prepareDeltaMatch } from '../w19/deltaEngine';
 import { WaveX2Athlete } from './WaveX2Athlete';
 
 describe('athlete gear copy', () => {
@@ -47,6 +48,30 @@ describe('athlete side modes', () => {
       expect(active).toContain(ru ? 'Этот выбор действует только в режиме «Быстрый результат».' : 'This preference is for Quick Result only.');
       expect(active).toContain(ru ? 'сторону приёма можно выбрать на экране «Матч»' : 'choose your receiving side on Matchday');
       expect(active).not.toContain(ru ? 'стороны назначаются автоматически' : 'assigns sides automatically');
+    }
+  });
+});
+
+describe('sport case reserve', () => {
+  it('shows the exact trade-off only when buying now would break a funded next-tier reserve', () => {
+    const noOp = () => {};
+    const fresh = createArchiveCareer(1000, 'sport-stable');
+    const curve = { requirement: () => 10, bonus: () => 0 };
+    const render = (state: typeof fresh, ru = false, active = true, disabled = false) =>
+      renderToStaticMarkup(<WaveX2Athlete playtest state={state} ru={ru} disabled={disabled}
+        tab="equipment" curve={active ? curve : undefined} t={(en, local) => ru ? local : en}
+        onTab={noOp} onEquip={noOp} onBuyCase={noOp} onTrainAxis={noOp} onToggleHomeProgram={noOp}
+        onCancelHomeProgram={noOp} onStartCoach={noOp} onImproveAxis={noOp} onSelectSide={noOp}
+        onInviteTrial={noOp} onSwitchPartner={noOp} onChoosePerk={noOp} />);
+    const funded = (ppHalf: number) => ({ ...fresh, archive: { ...fresh.archive!, ppHalf } });
+    expect(render(funded(48))).toContain('Buying leaves 12 PP. A Tier 2 case costs 24 PP once unlocked.');
+    expect(render(funded(71), true)).toContain('После покупки останется 23,5 PP. Кейс уровня 2 после открытия стоит 24 PP.');
+    expect(render(funded(48))).toContain('aria-describedby="inc2-case-note inc2-case-reserve"');
+    const prepared = prepareDeltaMatch(funded(48), false, 'balanced');
+    expect(prepared.draft).not.toBeNull();
+    for (const html of [render(prepared), render(funded(47)), render(funded(72)), render(funded(48), false, false),
+      render(funded(48), false, true, true), render({ ...funded(96), cleared: 3 })]) {
+      expect(html).not.toContain('inc2-case-reserve');
     }
   });
 });

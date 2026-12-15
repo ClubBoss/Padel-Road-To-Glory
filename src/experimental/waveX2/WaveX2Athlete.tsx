@@ -22,7 +22,7 @@ import { ALEX_X3_BUST_THUMB, resolveX3EquipmentSlotArt } from '../waveX3/waveX3A
 import { KitIcon, kitSource, partnerPortrait } from './PlaytestKit';
 import { AXIS, trainingClock, type T } from './waveX2Model';
 import { ReceiptDraws } from './GearDecision';
-import { focusBlock, ppSetProgress } from './economyCopy';
+import { focusBlock, ppSetProgress, sportCaseReserve } from './economyCopy';
 import { AthleteRibbon } from './AthleteRibbon';
 import { CollectionPanel } from './CollectionPanel';
 import { StoryLink } from '../livingCareerV05/LivingCareerExtras';
@@ -175,6 +175,7 @@ export function WaveX2Athlete({
   const sportCost = archivePrice(tier, sportReq);
   const focusCost = archivePrice(tier, focusReq);
   const pp = archive ? archive.ppHalf / 2 : 0;
+  const caseReserve = curve && !disabled ? sportCaseReserve(state) : undefined;
   const canSport = Boolean(archive && archivePurchaseAllowed(state, tier, sportReq, archive.revision));
   const canFocus = Boolean(archive && archivePurchaseAllowed(state, tier, focusReq, archive.revision));
   const perm = state.athlete.axes;
@@ -421,8 +422,12 @@ export function WaveX2Athlete({
             </div>
             <div className="x2-meter"><span style={{ width: `${Math.min(100, (pp / sportCost) * 100)}%`, background: 'var(--x2-r-rare)' }} /></div>
             {curve && <p className="x2-small" id="inc2-case-note">{t(...choiceCopy.draw)}</p>}
+            {caseReserve && <p className="x2-small" id="inc2-case-reserve">{t(
+              `Buying leaves ${caseReserve.afterPP} PP. A Tier ${caseReserve.nextTier} case costs ${caseReserve.nextCost} PP once unlocked.`,
+              `После покупки останется ${String(caseReserve.afterPP).replace('.', ',')} PP. Кейс уровня ${caseReserve.nextTier} после открытия стоит ${caseReserve.nextCost} PP.`,
+            )}</p>}
             <div className="x2-row">
-              <button type="button" className="x2-btn" aria-describedby={curve ? 'inc2-case-note' : undefined} data-testid="wx-buy-case" disabled={disabled || !canSport} onClick={() => onBuyCase(sportReq)}>
+              <button type="button" className="x2-btn" aria-describedby={caseReserve ? 'inc2-case-note inc2-case-reserve' : curve ? 'inc2-case-note' : undefined} data-testid="wx-buy-case" disabled={disabled || !canSport} onClick={() => onBuyCase(sportReq)}>
                 <Package size={15} aria-hidden="true" />
                 {t('Sport case', 'Спорт-кейс')} · {sportCost} PP
               </button>

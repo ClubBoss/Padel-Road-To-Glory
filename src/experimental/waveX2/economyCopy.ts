@@ -1,4 +1,4 @@
-import { archivePrice, archiveTarget, archiveTier, type ArchiveSlot } from '../bplus/archive';
+import { ARCHIVE_TIERS, archivePrice, archivePurchaseAllowed, archiveTarget, archiveTier, type ArchiveSlot } from '../bplus/archive';
 import { archiveSetProgress } from '../bplus/presentation';
 import type { DeltaState } from '../w19/deltaEngine';
 
@@ -41,4 +41,18 @@ export function setOutcome(s: DeltaState): SetOutcome | undefined {
 /** Reopened results lack the transient balance delta. Both persisted credits are independent. */
 export function resultPpGain(delta: number | undefined, casePpHalf: number | undefined, outcome: SetOutcome | undefined): number {
   return delta ?? ((casePpHalf ?? 0) / 2 + (outcome?.kind === 'counted' ? outcome.awarded : 0));
+}
+
+
+/** A currently affordable Sport case would consume a funded reserve for the next locked tier. */
+export function sportCaseReserve(s: DeltaState) {
+  const archive = s.archive;
+  const tier = archiveTier(s.cleared);
+  const nextTier = ARCHIVE_TIERS.find(candidate => candidate > tier);
+  const sport = { kind: 'sport' } as const;
+  if (!archive || nextTier === undefined || !archivePurchaseAllowed(s, tier, sport, archive.revision)) return undefined;
+  const nextCost = archivePrice(nextTier, sport);
+  const afterHalf = archive.ppHalf - 2 * archivePrice(tier, sport);
+  if (archive.ppHalf < 2 * nextCost || afterHalf >= 2 * nextCost) return undefined;
+  return { nextTier, nextCost, afterPP: afterHalf / 2 };
 }
