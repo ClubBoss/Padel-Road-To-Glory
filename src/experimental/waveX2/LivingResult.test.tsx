@@ -145,6 +145,29 @@ describe('living result receipt', () => {
     expect(explain(false, true)).not.toContain('earned-case-source');
   });
 
+  it('labels the stored earned case source without relabeling a paid case or an unknown source', () => {
+    const state = createArchiveCareer(1000, 'sport-stable');
+    state.matchSeq = 1;
+    const reward = { ...loss, won: true };
+    const draw = { id: '1:shoes:rare', duplicate: false } as const;
+    const verify = (milestone: string, en: string, local: string) => {
+      state.archive!.cases = [{ kind: 'earned', milestone, seq: 1, tier: 1, ppHalf: 6, cashCents: 0, draws: [draw] }];
+      for (const ru of [false, true]) {
+        const html = renderToStaticMarkup(<LivingResult {...actions} state={state} reward={reward}
+          explainRewardSource ru={ru} t={(english, russian) => ru ? russian : english} />);
+        expect(html).toContain(`data-testid="earned-case-source">${ru ? local : en}`);
+      }
+    };
+    verify('milestone:first-win', 'First win · ', 'Первая победа · ');
+    verify('win:0:2', 'Qualifying win · ', 'Победа в отборе · ');
+    verify('milestone:title:1', 'Club title · ', 'Клубный титул · ');
+    verify('milestone:cup:glass', 'Glass Cup · ', 'Кубок стекла · ');
+    verify('milestone:unknown', 'Earned case opened automatically.', 'Заработанный кейс открыт автоматически.');
+    state.archive!.cases = [{ kind: 'sport', seq: 1, tier: 1, ppHalf: -24, cashCents: 0, draws: [draw] }];
+    expect(renderToStaticMarkup(<LivingResult {...actions} state={state} reward={reward} explainRewardSource />))
+      .not.toContain('earned-case-source');
+  });
+
   it('exposes a named scroll region only in the complete next playtest, without adding a duplicate claim', () => {
     const state = createArchiveCareer(1000, 'sport-stable');
     state.matchSeq = 2;

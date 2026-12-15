@@ -13,7 +13,7 @@ import { ReceiptDraws } from './GearDecision';
 import { resultPpGain, setOutcome } from './economyCopy';
 import { firstDefeatNote } from './livingResultNote';
 import { receiptAction } from './resultReceipt';
-import { earnedCaseForLastSet, type T } from './waveX2Model';
+import { ARENA_NAMES, earnedCaseForLastSet, type T } from './waveX2Model';
 import './livingResult.css';
 
 type ModelId = ArchiveCase['draws'][number]['id'];
@@ -48,6 +48,16 @@ interface LivingResultProps {
 }
 
 /** One committed result, one sporting observation, no action needed to collect. */
+function earnedCaseLabel(milestone: string, t: T): string | undefined {
+  if (milestone === 'milestone:first-win') return t('First win', 'Первая победа');
+  if (/^win:[0-3]:[12]$/.test(milestone)) return t('Qualifying win', 'Победа в отборе');
+  if (/^milestone:title:[1-4]$/.test(milestone)) return t('Club title', 'Клубный титул');
+  for (const event of ['glass', 'overhead', 'precision'] as const) {
+    if (milestone === `milestone:cup:${event}`) return t(ARENA_NAMES.en[event], ARENA_NAMES.ru[event]);
+  }
+  return undefined;
+}
+
 export function LivingResult({
   premium2 = false, conciseLossResult = false,
   state, reward, liveRecord, resultPP, rpgGain, keyboardSafe, experience, explainRewardSource, preserveLossTraining, newPoint, onDevelopment, t, ru, busy, equipping, equipFailed,
@@ -72,6 +82,7 @@ export function LivingResult({
   const source = reward.source === 'live' ? t('On court', 'На корте') : t('Quick result', 'Быстрый результат');
   const Sign = tone === 'milestone' ? Trophy : reward.won ? Award : Shield;
   const earned = earnedCaseForLastSet(state);
+  const sourceLabel = earned?.kind === 'earned' ? earnedCaseLabel(earned.milestone, t) : undefined;
   // Live Cash already includes duplicates; canonical Cash is the purse only.
   const totalCash = reward.cashCents + (reward.source === 'canonical' ? earned?.cashCents ?? 0 : 0);
   const outcome = setOutcome(state);
@@ -150,7 +161,7 @@ export function LivingResult({
                 : (rpgGain === undefined ? t('Practice set · Cash and XP only, not counted for PP', 'Тренировочный сет · только Cash и XP, без зачёта PP') : t('Practice set · No progress toward set PP', 'Тренировочный сет · без зачёта PP за сеты'))}
           </p>}
           {earned && <div className="living-result-draws">
-            {explainRewardSource && <p className="living-result-note" data-testid="earned-case-source">{t(
+            {explainRewardSource && <p className="living-result-note" data-testid="earned-case-source">{sourceLabel && `${sourceLabel} · `}{t(
               'Earned case opened automatically. The item and bonus PP amount are random.',
               'Заработанный кейс открыт автоматически. Предмет и размер бонуса PP определяются случайно.',
             )}</p>}
