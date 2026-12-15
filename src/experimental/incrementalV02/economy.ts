@@ -15,6 +15,8 @@ export const TRACKS = ['power', 'agility', 'control', 'endurance', 'computer'] a
 export type Track = typeof TRACKS[number];
 export const TRAINING_TRACKS = ['power', 'agility', 'control', 'endurance'] as const;
 
+export type FanCurveId = 'linear-v1' | 'f1-fame-reach';
+
 export interface IncConfig {
   c0: number; r: number; levelsPerTier: number; maxTiers: number;
   yieldStep: number; milestones: ReadonlyArray<readonly [level: number, permille: number]>;
@@ -25,6 +27,16 @@ export interface IncConfig {
   famePerTitle: number; audienceCentsPerKFanH: number; audienceExp: number; capHours: number;
   /** Repeat titles (defences of a title already won) pay this share of the title fans and never raise fame. */
   repeatTitlePermille: number;
+  /** Optional sustainable audience curve (absent on v1 = legacy linear clip gain). */
+  fanCurve?: FanCurveId;
+  /** Sublinear scaling exponent on Computer trainer yield for clip fan pull (F1 default 0.60). */
+  computerFanExp?: number;
+  /** Base market reach scale K0 in fans before sporting fame & Computer multipliers (F1 default 350). */
+  reachBase?: number;
+  /** Sporting fame exponent in market reach K (F1 default 1.35). */
+  reachFameExp?: number;
+  /** Computer quality exponent in market reach K (F1 default 0.45). */
+  reachPcExp?: number;
 }
 
 /** Phase 2 baseline: 8 homes x 25 levels = 200 levels, r = 1.06 (manager §47.369: r1.06 first). */
@@ -41,6 +53,66 @@ export const PHASE2: IncConfig = Object.freeze({
 /** Same ladder squeezed to 8 x 20 = 160 levels; the Phase 2 control ladder used r = 1.0756. */
 export const CONTROL_160: IncConfig = Object.freeze({ ...PHASE2, levelsPerTier: 20, r: 1.0756,
   milestones: [[10, 1500], [20, 1500], [40, 1500], [60, 1500], [80, 1500], [100, 1500], [120, 1500], [140, 1500], [160, 1500]] as const });
+
+/**
+ * Experimental v2 sustainable audience configurations (Atlas §47.380 GO-2A / GO-3A).
+ * Preserves exact PHASE2 / CONTROL_160 infrastructure prices (r = 1.06 / 1.0756), yields, tiers,
+ * audienceExp = 0.85, and existing 8h free offline comparator; adds F1_fame_reach diminishing returns.
+ */
+export const PHASE2_V2: IncConfig = Object.freeze({
+  ...PHASE2,
+  fanCurve: 'f1-fame-reach' as const,
+  contentFans: 20,
+  computerFanExp: 0.60,
+  reachBase: 350,
+  reachFameExp: 1.35,
+  reachPcExp: 0.45,
+  audienceExp: 0.85,
+  r: 1.06,
+  capHours: 8,
+});
+export const CONTROL_160_V2: IncConfig = Object.freeze({
+  ...CONTROL_160,
+  fanCurve: 'f1-fame-reach' as const,
+  contentFans: 20,
+  computerFanExp: 0.60,
+  reachBase: 350,
+  reachFameExp: 1.35,
+  reachPcExp: 0.45,
+  audienceExp: 0.85,
+  capHours: 8,
+});
+
+/** Validates typed configuration parameters (Atlas §47.374 / §47.380 fail-closed guardrail). */
+export function validIncConfig(c: IncConfig): boolean {
+  const pos = (v: number) => Number.isFinite(v) && v > 0;
+  const nonNeg = (v: number) => Number.isFinite(v) && v >= 0;
+  if (
+    !Number.isSafeInteger(c.c0) || c.c0 < 1 ||
+    !pos(c.r) || c.r <= 1 ||
+    !Number.isSafeInteger(c.levelsPerTier) || c.levelsPerTier < 2 ||
+    !Number.isSafeInteger(c.maxTiers) || c.maxTiers < 1 ||
+    !Number.isSafeInteger(c.capHours) || c.capHours < 1 || c.capHours > 24 ||
+    !pos(c.audienceExp) || c.audienceExp > 1 ||
+    !Number.isSafeInteger(c.contentFans) || c.contentFans < 1
+  ) {
+    return false;
+  }
+  if (c.fanCurve !== undefined && c.fanCurve !== 'linear-v1' && c.fanCurve !== 'f1-fame-reach') {
+    return false;
+  }
+  if (c.fanCurve === 'f1-fame-reach') {
+    if (
+      !pos(c.computerFanExp ?? -1) || (c.computerFanExp ?? 0) > 1 ||
+      !Number.isSafeInteger(c.reachBase ?? -1) || (c.reachBase ?? 0) < 1 ||
+      !nonNeg(c.reachFameExp ?? -1) ||
+      !nonNeg(c.reachPcExp ?? -1)
+    ) {
+      return false;
+    }
+  }
+  return true;
+}
 
 export const totalLevels = (c: IncConfig) => c.levelsPerTier * c.maxTiers;
 
@@ -112,9 +184,33 @@ export function matchFans(c: IncConfig, won: boolean, titleWon: boolean, frontie
 /** Fame multiplier permille: +1.0x per unique sporting milestone (first title at a frontier, first medal
  * in an arena event). Repeat titles never raise it, so permanent reach is bounded by real milestones. */
 export const famePermille = (c: IncConfig, milestones: number) => 1000 + c.famePerTitle * Math.max(0, milestones);
-/** Fans from one optional content action. The computer raises fan gain only, never income. */
-export const contentFans = (c: IncConfig, computerYield: number, milestones: number) =>
-  Math.floor(Math.floor(c.contentFans * computerYield / 1000) * famePermille(c, milestones) / 1000);
+/**
+ * Fans from one optional content action. The computer raises fan gain only, never income directly.
+ * - Legacy v1 (`fanCurve` absent or `'linear-v1'`): floor(floor(contentFans * yield) * fame).
+ * - Sustainable v2 (`fanCurve === 'f1-fame-reach'`): hyperbolic fame-anchored reach saturation:
+ *     base  = contentFans * Y^computerFanExp * M
+ *     reach = reachBase * M^reachFameExp * Y^reachPcExp
+ *     gain  = max(1, floor(base / (1 + currentFans / reach)))
+ *   Nondecreasing in computerYield & milestones (under integer floor), nonincreasing in currentFans,
+ *   floor 1 (no hard fan cap, no decay). Preview and actual credit call this exact function at the same fan count.
+ */
+export function contentFans(c: IncConfig, computerYield: number, milestones: number, currentFans = 0): number {
+  if (c.fanCurve !== 'f1-fame-reach') {
+    return Math.floor(Math.floor(c.contentFans * computerYield / 1000) * famePermille(c, milestones) / 1000);
+  }
+  const Y = Math.max(1, computerYield / 1000);
+  const M = famePermille(c, milestones) / 1000;
+  const alpha = c.computerFanExp ?? 0.60;
+  const k0 = c.reachBase ?? 350;
+  const beta = c.reachFameExp ?? 1.35;
+  const delta = c.reachPcExp ?? 0.45;
+  const base = c.contentFans * (Y ** alpha) * M;
+  const reach = k0 * (M ** beta) * (Y ** delta);
+  const fans = Math.max(0, Number.isFinite(currentFans) ? currentFans : 0);
+  const raw = reach > 0 ? base / (1 + fans / reach) : 1;
+  if (!Number.isFinite(raw) || raw <= 1) return 1;
+  return Math.min(Number.MAX_SAFE_INTEGER, Math.max(1, Math.floor(raw)));
+}
 /** Title fans: a first title at a frontier pays in full; a repeat title pays `repeatTitlePermille`. */
 export const titleFans = (c: IncConfig, frontier: number, repeat: boolean) =>
   Math.floor(c.fanTitle * (frontier + 1) * (repeat ? c.repeatTitlePermille : 1000) / 1000);

@@ -24,6 +24,15 @@ import {
 import { collectEquipmentLegacyClips } from '../v10b/rewards';
 import type { DeltaState } from '../w19/deltaEngine';
 import { deserializeDelta, serializeDelta } from '../w19/deltaStorage';
+import type { IncSave } from './extension';
+import {
+  configIdFor,
+  CURRENT_PINS,
+  INC_VERSION,
+  INC_VERSION_V2,
+  validInc,
+  type IncState,
+} from './state';
 
 export interface MigratedDeltaResult {
   delta: DeltaState;
@@ -127,6 +136,79 @@ export function migrateCandidateLedgerToV2(rawCandidateJson: string): MigratedCa
   const encoded = encodeCandidate(upgraded);
   const verified = decodeCandidate(encoded);
   if (!verified || verified.delta.athlete.economy.ledgerVersion !== 2) return null;
+  return { save: verified, raw: encoded, backupRaw: rawCandidateJson, migrated: true };
+}
+
+export interface MigratedIncSaveResult {
+  save: IncSave;
+  raw: string;
+  backupRaw: string;
+  migrated: boolean;
+}
+
+/**
+ * Explicit one-time disposable-copy migration for a v1 CandidateSave (with optional v1 `inc` block)
+ * into the isolated v2 ledger + F1_fame_reach audience economy.
+ *
+ * Preserves every earned balance, infrastructure level, fan count, bank balance, remainder,
+ * bonus effort, reputation, and settled receipt verbatim. Fails closed on unknown/future configs.
+ */
+export function migrateDisposableIncV1ToV2(rawCandidateJson: string): MigratedIncSaveResult | null {
+  const validated = decodeCandidate(rawCandidateJson) as IncSave | null;
+  if (!validated) return null;
+  const rawInc = validated.inc as unknown;
+  // Already v2 ledger + valid v2 inc (or no inc): idempotent no-op
+  if (
+    validated.delta.athlete.economy.ledgerVersion === 2 &&
+    (rawInc === undefined || validInc(rawInc, validated.delta, INC_VERSION_V2))
+  ) {
+    return { save: validated, raw: rawCandidateJson, backupRaw: rawCandidateJson, migrated: false };
+  }
+  // Fail closed on unknown/future/corrupt inc blocks instead of silently resetting during migration
+  if (rawInc !== undefined && !validInc(rawInc, validated.delta, INC_VERSION)) {
+    return null;
+  }
+  const provenance =
+    validated.delta.athlete.economy.ledgerVersion === 2
+      ? validated.delta.athlete.economy.legacyProvenance
+      : buildLegacyProvenance(validated.delta);
+  const deltaV2: DeltaState = {
+    ...validated.delta,
+    athlete: {
+      ...validated.delta.athlete,
+      economy: {
+        ...validated.delta.athlete.economy,
+        ledgerVersion: 2,
+        ...(provenance ? { legacyProvenance: provenance } : {}),
+      },
+    },
+  };
+  let incV2: IncState | undefined;
+  if (rawInc !== undefined) {
+    const oldInc = rawInc as IncState;
+    const nextConfigId = configIdFor(oldInc.ladder, INC_VERSION_V2);
+    incV2 = {
+      ...oldInc,
+      version: INC_VERSION_V2,
+      configId: nextConfigId,
+      configPin: CURRENT_PINS[nextConfigId],
+    };
+    if (!validInc(incV2, deltaV2, INC_VERSION_V2)) return null;
+  }
+  const upgraded: IncSave = {
+    ...validated,
+    delta: deltaV2,
+    ...(incV2 ? { inc: incV2 } : {}),
+  };
+  const encoded = encodeCandidate(upgraded);
+  const verified = decodeCandidate(encoded) as IncSave | null;
+  if (
+    !verified ||
+    verified.delta.athlete.economy.ledgerVersion !== 2 ||
+    (verified.inc !== undefined && !validInc(verified.inc, verified.delta, INC_VERSION_V2))
+  ) {
+    return null;
+  }
   return { save: verified, raw: encoded, backupRaw: rawCandidateJson, migrated: true };
 }
 

@@ -1,5 +1,5 @@
 import { ArrowUpRight, Coins, Footprints, Monitor, Mountain, Star, Target, Users, Video, Zap } from 'lucide-react';
-import { formatCashCents } from '../../core/economy/ledger';
+import { formatCashCents, formatCompactCashCents } from '../../core/economy/ledger';
 import type { EffortCurve } from '../v10c/development';
 import type { DeltaState } from '../w19/deltaEngine';
 import { careerLevel, careerXpThreshold, famePermille, isMilestone, nextMilestone, TRACKS, type Track } from './economy';
@@ -71,6 +71,8 @@ export function IncHomePanel({ prop, state, ru, t, disabled, earthActive, earthC
   const repeats = inc.reputation?.repeatTitles ?? 0;
   const xp = prop.careerXp;
   const lvl = xp === undefined ? null : careerLevel(c, xp);
+  const loc = ru ? 'ru' : 'en';
+  const compact = (cents: number) => formatCompactCashCents(cents, loc);
   return (
     <section className="inc2" data-testid="inc2-panel" aria-label={t('Home gym', 'Домашний зал')}>
       <header className="inc2-head">
@@ -80,15 +82,16 @@ export function IncHomePanel({ prop, state, ru, t, disabled, earthActive, earthC
         </div>
         <button type="button" className="x2-btn is-gold is-small inc2-bank" data-testid="inc2-collect" disabled={busy || available < 1}
           onClick={() => act({ op: 'collect' })}
+          title={formatCashCents(available)}
           aria-label={t(`Collect ${formatCashCents(available)} of passive income`, `Собрать ${formatCashCents(available)} пассивного дохода`)}>
-          <Coins size={14} aria-hidden="true" /> <span className="x2-num">+{formatCashCents(available)}</span>
+          <Coins size={14} aria-hidden="true" /> <span className="x2-num">+{compact(available)}</span>
         </button>
       </header>
       <p className="inc2-income" data-testid="inc2-income">
         <Users size={14} aria-hidden="true" /> <b className="x2-num">{inc.fans}</b> {t('fans', 'фанатов')}
-        <span> · {t('audience', 'аудитория')} {formatCashCents(aud)}/{t('h', 'ч')}</span>
-        {spon > 0 && <span> · {t('sponsor', 'спонсор')} {formatCashCents(spon)}/{t('h', 'ч')}</span>}
-        <small> · {t('bank holds up to', 'копится до')} {formatCashCents(passiveCapacity(inc, state))} ({c.capHours} {t('h', 'ч')})</small>
+        <span title={`${formatCashCents(aud)}/${t('h', 'ч')}`}> · {t('audience', 'аудитория')} {compact(aud)}/{t('h', 'ч')}</span>
+        {spon > 0 && <span title={`${formatCashCents(spon)}/${t('h', 'ч')}`}> · {t('sponsor', 'спонсор')} {compact(spon)}/{t('h', 'ч')}</span>}
+        <small title={formatCashCents(passiveCapacity(inc, state))}> · {t('bank holds up to', 'копится до')} {compact(passiveCapacity(inc, state))} ({c.capHours} {t('h', 'ч')})</small>
       </p>
       <p className="inc2-income" data-testid="inc2-fame">
         <Star size={14} aria-hidden="true" /> {t('Fame', 'Известность')} <b className="x2-num">{mult(famePermille(c, milestones))}</b>
@@ -110,7 +113,7 @@ export function IncHomePanel({ prop, state, ru, t, disabled, earthActive, earthC
           const price = quote(inc, Number.MAX_SAFE_INTEGER, k, 1).cost;
           const capped = k === 'endurance' ? earthCapped : k !== 'computer' && state.athlete.axes[k] >= DEVELOPMENT_CAP;
           const base = k === 'endurance' ? EARTH_EFFORT : k === 'computer' ? 0 : homeEffort(state, k);
-          const perSession = (rate: number) => k === 'computer' ? contentFans(c, rate, milestones) : base + trainingBonus(base, rate);
+          const perSession = (rate: number) => k === 'computer' ? contentFans(c, rate, milestones, inc.fans) : base + trainingBonus(base, rate);
           const progress = prop.curve && !capped && k !== 'computer' && k !== 'endurance' && !clipBlocked
             ? effortProgress(state,k,prop.curve) : null;
           const sessions = (rate: number) => progress ? Math.ceil((progress.goal-progress.effort)/perSession(rate)) : 0;
@@ -138,20 +141,22 @@ export function IncHomePanel({ prop, state, ru, t, disabled, earthActive, earthC
               <div className="inc2-bar" aria-hidden="true"><span style={{ width: `${Math.round(100 * inc.local[k] / cap)}%` }} /></div>
               <div className="inc2-track-foot">
                 <small className="inc2-note" id={maxAlternate && maxAlternate === alternate ? `inc2-max-tradeoff-${k}` : undefined}>{full ? t('Max for this home', 'Максимум для этого дома')
-                  : !one.count ? <>{t(...choiceCopy.stillNeed)} {formatCashCents(price - cashCents)}</>
+                  : !one.count ? <span title={formatCashCents(price - cashCents)}>{t(...choiceCopy.stillNeed)} {compact(price - cashCents)}</span>
                   : alternate ? <>{maxAlternate === alternate ? t(...choiceCopy.bothLater) : t(...choiceCopy.later)}: {trackCopy(t, alternate)[0]}</>
                   : ms && milestoneRate && !capped ? <><Star size={11} aria-hidden="true" /> {t(`Level ${ms}: ${mult(milestoneRate)} boost`, `Уровень ${ms}: буст ${mult(milestoneRate)}`)}</> : null}</small>
                 {!full && <>
                   <button type="button" className="x2-btn is-small" data-testid={`inc2-buy-${k}`} disabled={busy || one.count < 1}
                     onClick={() => act({ op: 'buy', track: k, count: 1 })}
+                    title={formatCashCents(price)}
                     aria-label={t(`Buy ${name} level ${nextLvl} for ${formatCashCents(price)}`, `Купить ${name}, уровень ${nextLvl}, за ${formatCashCents(price)}`)}>
-                    <span className="x2-num">{formatCashCents(price)}</span>
+                    <span className="x2-num">{compact(price)}</span>
                   </button>
                   <button type="button" className="x2-btn is-small is-quiet" data-testid={`inc2-max-${k}`} disabled={busy || max.count < 2}
                     aria-describedby={maxAlternate ? `inc2-max-tradeoff-${k}` : undefined}
                     onClick={() => act({ op: 'buy', track: k, count: max.count })}
+                    title={formatCashCents(max.cost)}
                     aria-label={t(`Buy ${max.count} levels of ${name} for ${formatCashCents(max.cost)}`, `Купить ${max.count} ур. «${name}» за ${formatCashCents(max.cost)}`)}>
-                    {t('Max', 'Макс')} ×{max.count}{max.count >= 2 && <small>{formatCashCents(max.cost)}</small>}
+                    {t('Max', 'Макс')} ×{max.count}{max.count >= 2 && <small>{compact(max.cost)}</small>}
                   </button>
                 </>}
                 {maxAlternate && maxAlternate !== alternate && <small id={`inc2-max-tradeoff-${k}`} className="inc2-max-tradeoff">{t(...choiceCopy.maxLater)}: {trackCopy(t, maxAlternate)[0]}</small>}
@@ -167,15 +172,16 @@ export function IncHomePanel({ prop, state, ru, t, disabled, earthActive, earthC
               <Video size={14} aria-hidden="true" /> {clipBlocked ? t(...choiceCopy.pending) : t(`Recording · ${Math.ceil(inc.content.remainingMs / 1000)} s`, `Запись · ${Math.ceil(inc.content.remainingMs / 1000)} с`)} · {t(...choiceCopy.cancel)}
             </button>
           : <button type="button" className="x2-btn is-small" data-testid="inc2-clip" disabled={busy || clipBlocked} onClick={() => act({ op: 'content' })}>
-              <Video size={14} aria-hidden="true" /> {t('Record a clip', 'Снять ролик')} · {c.contentMs / 1000}{t('s', ' с')} · +{contentFans(c, trackYield(inc,'computer'), milestones)} {t('fans','фанатов')}
+              <Video size={14} aria-hidden="true" /> {t('Record a clip', 'Снять ролик')} · {c.contentMs / 1000}{t('s', ' с')} · +{contentFans(c, trackYield(inc,'computer'), milestones, inc.fans)} {t('fans','фанатов')}
             </button>}
       </div>
 
       <div className={'inc2-move' + (move !== null ? ' is-ready' : '')} data-testid="inc2-move-row">
         {move !== null
           ? <button type="button" className="x2-btn is-gold" data-testid="inc2-move" disabled={busy || move > cashCents} onClick={() => act({ op: 'move' })}
+              title={formatCashCents(move)}
               aria-label={t(`Move to ${names[inc.tier + 1]} for ${formatCashCents(move)}`, `Переехать: ${names[inc.tier + 1]} за ${formatCashCents(move)}`)}>
-              <ArrowUpRight size={14} aria-hidden="true" /> {names[inc.tier + 1]} · <span className="x2-num">{formatCashCents(move)}</span>
+              <ArrowUpRight size={14} aria-hidden="true" /> {names[inc.tier + 1]} · <span className="x2-num">{compact(move)}</span>
             </button>
           : <small>{inc.tier + 1 >= c.maxTiers ? t('Final home', 'Последний дом')
               : t(`Next home: ${names[inc.tier + 1]}. Bring all five trainers to Lv ${goal} (${ready}/5 ready). Every bonus carries over.`,

@@ -7,7 +7,7 @@ import { Award, Dumbbell, Home, Map as MapIcon, Play, RotateCcw, Shield, Swords,
 import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { HomeStorySheet, LivingStoryJournal, LivingStoryTeaser } from '../livingStory/LivingStory';
 import { soundFx } from '../../adapters/audio/soundFx';
-import { formatCashCents } from '../../core/economy/ledger';
+import { formatCashCents, formatCompactCashCents } from '../../core/economy/ledger';
 import type { MatchPlan } from '../../core/match/rallyTrace';
 import type { CourtSide, PrimaryAxisId } from '../../core/types';
 import { archiveModelName } from '../bplus/ArchivePanels';
@@ -464,7 +464,14 @@ export function WaveX2CareerView({
     >
       <header inert={modal || undefined} className="x2-top">
         <div className="x2-wallet" aria-label={t('Balances', 'Баланс')}>
-          <span className="x2-coin" data-testid="wx-cash">{formatCashCents(state.athlete.economy.cashCents)}</span>
+          <span
+            className="x2-coin"
+            data-testid="wx-cash"
+            title={formatCashCents(state.athlete.economy.cashCents)}
+            aria-label={formatCashCents(state.athlete.economy.cashCents)}
+          >
+            {formatCompactCashCents(state.athlete.economy.cashCents, ru ? 'ru' : 'en')}
+          </span>
           <span className="x2-coin x2-coin-pp" data-testid="wx-pp"><b>PP</b>{pp % 1 === 0 ? pp : pp.toFixed(1)}</span>
           <span className="x2-coin x2-coin-xp"><b>{convergence ? t('Career XP', 'XP карьеры') : 'XP'}</b>{state.xp}</span>
         </div>

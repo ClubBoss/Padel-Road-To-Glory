@@ -36,6 +36,8 @@ export type CandidateAction =
 
 /** Optional, flag-gated layer over the same authority row. Without it every path is unchanged. */
 export interface CandidateExtension {
+  /** Optional initializer hook when creating a brand-new disposable save under this extension. */
+  prepareInitial?(save: CandidateSave): CandidateSave;
   /** Unknown policies must not silently write legacy effects into a newer save. */
   incompatible?(save: CandidateSave): boolean;
   /** Runs after time advanced (drill completions). */
@@ -173,7 +175,8 @@ export class CandidateCareer {
 
   private initial(now: number): CandidateSave {
     const save = wrapCandidate(createArchiveCareer(now, 'sport-stable'));
-    return this.convergence ? { ...save, rpg: freshRpg() } : save;
+    const base = this.convergence ? { ...save, rpg: freshRpg() } : save;
+    return this.extension?.prepareInitial ? this.extension.prepareInitial(base) : base;
   }
 
   async open(now = Date.now()): Promise<CandidateSnapshot> {

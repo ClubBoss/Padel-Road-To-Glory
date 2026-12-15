@@ -147,6 +147,36 @@ export function formatCashCents(cents: number): string {
     : `${sign}$${dollars.toLocaleString('en-US')}.${rem.toString().padStart(2, '0')}`;
 }
 
+const COMPACT_THRESHOLD_CENTS = 100_000_00; // $100,000.00
+const COMPACT_UNITS = [
+  { divisor: 1_000_000_000_000, en: 'T', ru: ' трлн' },
+  { divisor: 1_000_000_000, en: 'B', ru: ' млрд' },
+  { divisor: 1_000_000, en: 'M', ru: ' млн' },
+  { divisor: 1_000, en: 'K', ru: ' тыс.' },
+] as const;
+
+/**
+ * Compact localized currency display for tight UI pills at >= $100,000.
+ * Below $100,000 returns exact `formatCashCents(cents)`.
+ * Callers MUST keep authoritative exact `formatCashCents(cents)` accessible via aria-label/title and in receipts.
+ */
+export function formatCompactCashCents(cents: number, locale: 'en' | 'ru' = 'en'): string {
+  const abs = Math.abs(Math.round(cents));
+  if (abs < COMPACT_THRESHOLD_CENTS) return formatCashCents(cents);
+  const sign = cents < 0 ? '-' : '';
+  const dollars = abs / 100;
+  for (const unit of COMPACT_UNITS) {
+    if (dollars >= unit.divisor) {
+      const scaled = dollars / unit.divisor;
+      const decimals = scaled >= 100 ? 1 : 2;
+      const fixed = scaled.toFixed(decimals).replace(/\.?0+$/, '');
+      const localized = locale === 'ru' ? fixed.replace('.', ',') : fixed;
+      return `${sign}$${localized}${locale === 'ru' ? unit.ru : unit.en}`;
+    }
+  }
+  return formatCashCents(cents);
+}
+
 export function getDiscretionaryCashCents(ledger: EconomyLedger): number {
   return ledger.cashCents;
 }
