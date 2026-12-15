@@ -1,12 +1,13 @@
 import { renderToStaticMarkup } from 'react-dom/server';
 import { describe, expect, it } from 'vitest';
 import { PHYSICAL_POWER_V1_SCALE } from '../../src/experimental/livePractice/sportingSetup';
+import { serializeDelta } from '../../src/experimental/w19/deltaStorage';
 import { MemoryAuthority } from '../../src/experimental/liveSettlement/authority';
 import { CandidateCareer } from '../../src/experimental/liveSettlement/candidateCareer';
 import { preparedLiveSetup } from '../../src/experimental/liveSettlement/deltaAdapter';
 import { playLiveSet } from '../../src/experimental/liveSettlement/driver';
 import { createArchiveCareer } from '../../src/experimental/v10g/sportFirst';
-import { lockDeltaTactic, prepareDeltaMatch, settleDeltaMatch, type DeltaState } from '../../src/experimental/w19/deltaEngine';
+import { canPlayChampion, inviteDeltaTrial, switchDeltaPartner, lockDeltaTactic, prepareDeltaMatch, settleDeltaMatch, type DeltaState } from '../../src/experimental/w19/deltaEngine';
 import { WaveX2Matchday } from '../../src/experimental/waveX2/WaveX2Matchday';
 import { activePartner } from '../../src/experimental/waveX2/waveX2Model';
 import { LastSetReplay, recordedScores } from '../../src/experimental/waveX3/LastSetReplay';
@@ -35,6 +36,52 @@ describe('Private playtest', () => {
     expect(view).toContain('wx-play-event');
     expect(view).not.toContain('wx-play-now');
     expect(preparedLiveSetup(prepareDeltaMatch(arena, true, 'balanced', 'glass'))).toBeNull();
+  });
+
+  it('preserves a trial and permanent partner switch through verified Live settlement and reload', async () => {
+    const authority = new MemoryAuthority();
+    let career = new CandidateCareer(authority);
+    const fresh = await career.open(now);
+    // Fixed canonical setup, not a natural browser career or earned-title claim.
+    let fixture = fresh.save.delta;
+    for (let i = 0; i < 24 && !fixture.cleared; i++) {
+      fixture = settleDeltaMatch(lockDeltaTactic(prepareDeltaMatch(fixture, canPlayChampion(fixture), 'balanced'), 'balanced'), 'balanced');
+    }
+    expect(fixture.cleared).toBe(1);
+    expect(await career.importCanonical(serializeDelta(fixture), fresh.row.rev)).toBe('applied');
+    const source = await career.open();
+    const candidate = source.save.delta.athlete.selectedPartnerId === 'partner_sofia' ? 'partner_mateo' : 'partner_sofia';
+    const switchPartner = { type: 'develop' as const, change: (s: DeltaState) => switchDeltaPartner(s, candidate) };
+    expect(await career.write(source, switchPartner)).toBe('rejected');
+
+    const settle = async () => {
+      expect(await career.write(await career.open(), { type: 'prepare', args: [false, 'balanced'] })).toBe('applied');
+      const { save } = await career.open();
+      const setup = preparedLiveSetup(save.delta)!;
+      expect(setup.partnerId).toBe(candidate);
+      const record = playLiveSet(setup, PHYSICAL_POWER_V1_SCALE, 'idle');
+      expect((await career.settle(record, save.reservation!, now)).status).toBe('applied');
+      return record;
+    };
+
+    expect(await career.write(source, {type: 'develop', change: s => inviteDeltaTrial(s, candidate)})).toBe('applied');
+    expect(matchday((await career.open()).save.delta, true)).toContain(`data-partner-id="${candidate}"`);
+    await settle();
+    const trial = await career.open();
+    expect(trial.save.delta.trialPartner).toBeUndefined();
+    expect(trial.save.delta.athlete.selectedPartnerId).not.toBe(candidate);
+    expect(await career.write(trial, switchPartner)).toBe('applied');
+    career = new CandidateCareer(authority);
+    const current = await career.open();
+    expect(current.save.delta.athlete.selectedPartnerId).toBe(candidate);
+    expect(matchday(current.save.delta, true)).toContain(`data-partner-id="${candidate}"`);
+    const recorded = await settle();
+    const stored = (await new CandidateCareer(authority).open()).save.result;
+    expect(stored?.source).toBe('live');
+    if (stored?.source !== 'live') throw new Error('Missing Live record');
+    expect(stored.record.setupDigest).toBe(recorded.setupDigest);
+    expect(recordedScores(stored.record)).not.toHaveLength(0);
+    expect(renderToStaticMarkup(<LastSetReplay live={stored.record} t={en => en} />)).toContain(`Played with ${recorded.setup.athletes[1].name}`);
   });
 
   it('reads canonical score events in order', () => {
