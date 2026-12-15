@@ -389,3 +389,9 @@
     background: #101922;
   }
 }
+
+/* The notch sides are physical, including under a right-to-left locale. */
+.live-practice[data-playtest] .live-practice-menu {
+  padding-left: max(14px, env(safe-area-inset-left));
+  padding-right: max(14px, env(safe-area-inset-right));
+}
