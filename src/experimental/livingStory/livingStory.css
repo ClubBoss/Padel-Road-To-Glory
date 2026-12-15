@@ -91,3 +91,12 @@ dialog.living-home-sheet {
 }
 .story-opening-actions { flex-wrap: wrap; }
 .story-opening-actions button { min-inline-size: min(100%, 76px); }
+
+/* Keep both actions in view on short screens by scaling the optional illustration,
+   not by covering text with a sticky row or disabling the dialog's native scroll. */
+@media (max-height: 360px) {
+  .living-home-sheet .story-opening-frame svg {
+    inline-size: min(100%, 60dvh);
+    margin-inline: auto;
+  }
+}
