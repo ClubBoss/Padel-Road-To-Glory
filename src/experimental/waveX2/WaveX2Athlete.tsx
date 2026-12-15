@@ -423,8 +423,8 @@ export function WaveX2Athlete({
             <div className="x2-meter"><span style={{ width: `${Math.min(100, (pp / sportCost) * 100)}%`, background: 'var(--x2-r-rare)' }} /></div>
             {curve && <p className="x2-small" id="inc2-case-note">{t(...choiceCopy.draw)}</p>}
             {caseReserve && <p className="x2-small" id="inc2-case-reserve">{t(
-              `Buying leaves ${caseReserve.afterPP} PP. A Tier ${caseReserve.nextTier} case costs ${caseReserve.nextCost} PP once unlocked.`,
-              `После покупки останется ${String(caseReserve.afterPP).replace('.', ',')} PP. Кейс уровня ${caseReserve.nextTier} после открытия стоит ${caseReserve.nextCost} PP.`,
+              `Buying leaves ${caseReserve.afterPP} PP. If you save, you already have the ${caseReserve.nextCost} PP needed once Tier ${caseReserve.nextTier} unlocks.`,
+              `После покупки останется ${String(caseReserve.afterPP).replace('.', ',')} PP. Если сохранить PP, уже хватит ${caseReserve.nextCost} PP на кейс, когда откроется уровень ${caseReserve.nextTier}.`,
             )}</p>}
             <div className="x2-row">
               <button type="button" className="x2-btn" aria-describedby={caseReserve ? 'inc2-case-note inc2-case-reserve' : curve ? 'inc2-case-note' : undefined} data-testid="wx-buy-case" disabled={disabled || !canSport} onClick={() => onBuyCase(sportReq)}>

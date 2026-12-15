@@ -64,8 +64,8 @@ describe('sport case reserve', () => {
         onCancelHomeProgram={noOp} onStartCoach={noOp} onImproveAxis={noOp} onSelectSide={noOp}
         onInviteTrial={noOp} onSwitchPartner={noOp} onChoosePerk={noOp} />);
     const funded = (ppHalf: number) => ({ ...fresh, archive: { ...fresh.archive!, ppHalf } });
-    expect(render(funded(48))).toContain('Buying leaves 12 PP. A Tier 2 case costs 24 PP once unlocked.');
-    expect(render(funded(71), true)).toContain('После покупки останется 23,5 PP. Кейс уровня 2 после открытия стоит 24 PP.');
+    expect(render(funded(48))).toContain('Buying leaves 12 PP. If you save, you already have the 24 PP needed once Tier 2 unlocks.');
+    expect(render(funded(71), true)).toContain('После покупки останется 23,5 PP. Если сохранить PP, уже хватит 24 PP на кейс, когда откроется уровень 2.');
     expect(render(funded(48))).toContain('aria-describedby="inc2-case-note inc2-case-reserve"');
     const prepared = prepareDeltaMatch(funded(48), false, 'balanced');
     expect(prepared.draft).not.toBeNull();
