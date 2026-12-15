@@ -4,8 +4,8 @@ import type { CandidateAction } from '../liveSettlement/candidateCareer';
 import type { DeltaState } from '../w19/deltaEngine';
 import type { T } from './waveX2Model';
 
-export function EarthTraining({rpg, state, remaining, disabled, act, t}: {
-  rpg: RpgState; state: DeltaState; remaining?: number; disabled: boolean;
+export function EarthTraining({credit = 15, rpg, state, remaining, disabled, act, t}: {
+  credit?: number; rpg: RpgState; state: DeltaState; remaining?: number; disabled: boolean;
   act: (action: CandidateAction) => void; t: T;
 }) {
   const effort = rpg.effort.endurance;
@@ -31,7 +31,7 @@ export function EarthTraining({rpg, state, remaining, disabled, act, t}: {
       disabled={disabled || Boolean(state.draft) || (remaining === undefined && otherActive)}
       onClick={() => act({type: remaining === undefined ? 'train-earth' : 'cancel-earth'})}>
       {remaining === undefined ? <Play size={16} aria-hidden="true"/> : <X size={16} aria-hidden="true"/>}
-      {remaining === undefined ? t('Train 60s · Free +15 effort','60 с · Бесплатно +15 усилий') : t('Cancel drill','Отменить тренировку')}
+      {remaining === undefined ? t(`Train 60s · Free +${credit} effort`,`60 с · Бесплатно +${credit} усилий`) : t('Cancel drill','Отменить тренировку')}
     </button>}
   </div>;
 }

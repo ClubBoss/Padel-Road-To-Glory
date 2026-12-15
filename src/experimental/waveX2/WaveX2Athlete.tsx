@@ -1,3 +1,4 @@
+import { choiceCopy } from '../incrementalV02/choiceCopy';
 import './maxAthlete.css';
 import './freezeExperience.css';
 import './em2Athlete.css';
@@ -229,6 +230,8 @@ export function WaveX2Athlete({
   };
 
   const program = state.development?.home;
+  const completion = program ? program.effort + (curve?.bonus(program, 'home') ?? 0) : 0;
+  const partnerNow = curve && truthUi && pairing ? getPartnerGrowth(state.athlete, state.athlete.selectedPartnerId).effectiveAxes : undefined;
 
   return (
     <div className={pairing ? 'x2-enter x6 x7-pairing' : training || kit ? 'x2-enter x6' : 'x2-enter'} style={{ display: 'flex', flexDirection: 'column', gap: training || kit ? 7 : 12 }} data-testid="wx-equipment-view">
@@ -392,8 +395,9 @@ export function WaveX2Athlete({
               <Package size={20} color="var(--x2-r-rare)" aria-hidden="true" />
             </div>
             <div className="x2-meter"><span style={{ width: `${Math.min(100, (pp / sportCost) * 100)}%`, background: 'var(--x2-r-rare)' }} /></div>
+            {curve && <p className="x2-small" id="inc2-case-note">{t(...choiceCopy.draw)}</p>}
             <div className="x2-row">
-              <button type="button" className="x2-btn" data-testid="wx-buy-case" disabled={disabled || !canSport} onClick={() => onBuyCase(sportReq)}>
+              <button type="button" className="x2-btn" aria-describedby={curve ? 'inc2-case-note' : undefined} data-testid="wx-buy-case" disabled={disabled || !canSport} onClick={() => onBuyCase(sportReq)}>
                 <Package size={15} aria-hidden="true" />
                 {t('Sport case', 'Спорт-кейс')} · {sportCost} PP
               </button>
@@ -467,7 +471,7 @@ export function WaveX2Athlete({
             <div className="x2-axis-card" data-testid="wx-active-home-program" style={{ borderColor: 'rgba(74,222,128,.4)' }}>
               <div>
                 <strong>{t('Drilling', 'Тренировка')}: {AXIS[lang][program.axis]}</strong>
-                <p className="x2-small x2-num">{integrity ? trainingClock(state, program, t) : program.paused ? t('Paused', 'Пауза') : `${Math.ceil(program.remainingMs / 1000)}s`} · {convergence ? t(`+${program.effort} effort on completion`, `+${program.effort} усилий по завершении`) : <>+{program.effort}{playtest && t(' effort', ' усилий')}</>}</p>
+                <p className="x2-small x2-num">{integrity ? trainingClock(state, program, t) : program.paused ? t('Paused', 'Пауза') : `${Math.ceil(program.remainingMs / 1000)}s`} · {convergence ? t(`+${completion} effort on completion`, `+${completion} усилий по завершении`) : <>+{completion}{playtest && t(' effort', ' усилий')}</>}</p>
               </div>
               <div className="x2-row">
                 <button type="button" className="x2-btn is-small" data-testid="wx-home-toggle" style={convergence ? {minHeight:44,minWidth:44} : undefined} disabled={disabled || (training && Boolean(state.draft || state.development?.coach))} onClick={onToggleHomeProgram} aria-label={program.paused ? t('Resume', 'Продолжить') : t('Pause', 'Пауза')}>
@@ -530,7 +534,7 @@ export function WaveX2Athlete({
                     </div>
                     {convergence && !capped && <p className="x2-small" data-testid="wx-drill-remaining">
                       {t('Effort to next rank', 'Усилий до повышения')} · {Math.max(0,goal-effort)}
-                      {program?.axis===a && <> · {t('On completion', 'По завершении')} +{program.effort}</>}
+                      {program?.axis===a && <> · {t('On completion', 'По завершении')} +{completion}</>}
                     </p>}
                     <button type="button" className="x2-cta" style={convergence ? {minHeight:44}:undefined} data-testid={`wx-train-${a}`} disabled={disabled || busy} onClick={() => onTrainAxis(a, false)}>
                       <Play size={16} aria-hidden="true" />
@@ -549,7 +553,7 @@ export function WaveX2Athlete({
                     </div>
                     <div className="x6-options">
                       <button type="button" className="x2-btn" data-testid={`wx-train-ext-${a}`} disabled={disabled || busy} onClick={() => onTrainAxis(a, true)}>
-                        {(state.world?.functional ? FOCUSED_HOME_MS : EXTENDED_HOME_MS) / 60000} {t('min focus', 'мин фокус')} · +{currentEffort * 5}{convergence && t(' effort', ' усилий')}
+                        {(state.world?.functional ? FOCUSED_HOME_MS : EXTENDED_HOME_MS) / 60000} {t('min focus', 'мин фокус')} · +{curve ? homeCredit(state, a, true, curve) : currentEffort * 5}{convergence && t(' effort', ' усилий')}
                       </button>
                       <button type="button" className="x2-btn" data-testid={`wx-coach-${a}`} disabled={disabled || !canCoach} onClick={() => onStartCoach(a)}>
                         {coachQuote
@@ -688,6 +692,12 @@ export function WaveX2Athlete({
                         <p className="x2-small x2-num">
                           {t('Chemistry', 'Сыгранность')} {chem} · {truthUi && t('Current: ', 'Сейчас: ')}{AXIS_SHORT[lang].power} {axes.power} · {AXIS_SHORT[lang].agility} {axes.agility} · {AXIS_SHORT[lang].control} {axes.control}
                         </p>
+                        {partnerNow && !selected && state.cleared > 0 && careerPartnerEligible(state, p.id) && (
+                          <p className="x2-small x2-num" data-testid={`inc2-compare-${p.id}`}>{t(...choiceCopy.versus)} · {DELTA_AXES.map(key => {
+                            const diff = axes[key] - partnerNow[key];
+                            return `${AXIS_SHORT[lang][key]} ${diff > 0 ? '+' : ''}${diff}`;
+                          }).join(' · ')}</p>
+                        )}
                         {truthUi && playtest && !selected && state.cleared > 0 && careerPartnerEligible(state, p.id) && !played && (
                           <p className="x2-small" data-testid={trial ? 'wx-queued-trial' : undefined}>
                             {trial

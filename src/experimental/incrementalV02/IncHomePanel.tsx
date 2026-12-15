@@ -8,6 +8,10 @@ import {
   collectable, passiveCapacity, uniqueMilestones, type IncOp, type IncState,
 } from './state';
 import { tierCap, tierStart } from './economy';
+import { choiceCopy } from './choiceCopy';
+import { effortProgress, homeEffort, DEVELOPMENT_CAP } from '../v10c/development';
+import { EARTH_EFFORT } from '../liveSettlement/candidateCareer';
+import { contentFans, trainingBonus } from './economy';
 import './incV02.css';
 
 export interface IncrementalProp { inc: IncState; cashCents: number; act: (op: IncOp) => unknown; careerXp?: number; curve?: EffortCurve }
@@ -50,7 +54,7 @@ function gainLine(inc: IncState, t: T): string | null {
   return null;
 }
 
-export function IncHomePanel({ prop, state, ru, t, disabled }: { prop: IncrementalProp; state: DeltaState; ru: boolean; t: T; disabled: boolean }) {
+export function IncHomePanel({ prop, state, ru, t, disabled, earthActive, earthCapped }: { earthActive?: boolean; earthCapped?: boolean; prop: IncrementalProp; state: DeltaState; ru: boolean; t: T; disabled: boolean }) {
   const { inc, cashCents, act } = prop;
   const c = configOf(inc);
   const cap = tierCap(c, inc.tier);
@@ -59,7 +63,8 @@ export function IncHomePanel({ prop, state, ru, t, disabled }: { prop: Increment
   const move = moveQuote(inc);
   const ready = TRACKS.filter(k => inc.local[k] >= cap).length;
   const busy = disabled || Boolean(state.draft);
-  const clipBlocked = contentBlocked({ delta: state, inc });
+  const clipBlocked = earthActive || contentBlocked({ delta: state, inc });
+  const available = collectable(inc, state);
   const aud = audienceCentsH(inc), spon = sponsorCentsH(state);
   const gain = gainLine(inc, t);
   const milestones = uniqueMilestones(state);
@@ -73,10 +78,10 @@ export function IncHomePanel({ prop, state, ru, t, disabled }: { prop: Increment
           <span className="x2-eyebrow">{t('Home gym', 'Домашний зал')} · {inc.tier + 1}/{c.maxTiers}</span>
           <h2 className="inc2-title">{names[inc.tier] ?? names[0]}</h2>
         </div>
-        <button type="button" className="x2-btn is-gold is-small inc2-bank" data-testid="inc2-collect" disabled={busy || collectable(inc, state) < 1}
+        <button type="button" className="x2-btn is-gold is-small inc2-bank" data-testid="inc2-collect" disabled={busy || available < 1}
           onClick={() => act({ op: 'collect' })}
-          aria-label={t(`Collect ${formatCashCents(inc.bankCents)} of passive income`, `Собрать ${formatCashCents(inc.bankCents)} пассивного дохода`)}>
-          <Coins size={14} aria-hidden="true" /> <span className="x2-num">+{formatCashCents(inc.bankCents)}</span>
+          aria-label={t(`Collect ${formatCashCents(available)} of passive income`, `Собрать ${formatCashCents(available)} пассивного дохода`)}>
+          <Coins size={14} aria-hidden="true" /> <span className="x2-num">+{formatCashCents(available)}</span>
         </button>
       </header>
       <p className="inc2-income" data-testid="inc2-income">
@@ -103,20 +108,37 @@ export function IncHomePanel({ prop, state, ru, t, disabled }: { prop: Increment
           const nextLvl = lvl + 1, ms = nextMilestone(c, lvl);
           const nextY = full ? null : quote(inc, Number.MAX_SAFE_INTEGER, k, 1).afterYield;
           const price = quote(inc, Number.MAX_SAFE_INTEGER, k, 1).cost;
+          const capped = k === 'endurance' ? earthCapped : k !== 'computer' && state.athlete.axes[k] >= DEVELOPMENT_CAP;
+          const base = k === 'endurance' ? EARTH_EFFORT : k === 'computer' ? 0 : homeEffort(state, k);
+          const perSession = (rate: number) => k === 'computer' ? contentFans(c, rate, milestones) : base + trainingBonus(base, rate);
+          const progress = prop.curve && !capped && k !== 'computer' && k !== 'endurance' && !clipBlocked
+            ? effortProgress(state,k,prop.curve) : null;
+          const sessions = (rate: number) => progress ? Math.ceil((progress.goal-progress.effort)/perSession(rate)) : 0;
+          const milestoneRate = c.milestones.find(([level]) => level === ms)?.[1];
+          const alternate = one.count > 0 && TRACKS.find(other => {
+            if (k === other || (other === 'endurance' ? earthCapped : other !== 'computer' && state.athlete.axes[other] >= DEVELOPMENT_CAP)) return false;
+            const option = quote(inc, cashCents, other, 1);
+            return option.count && option.cost > cashCents - price;
+          });
           return (
             <li key={k} className={'inc2-track' + (full ? ' is-full' : '')} data-testid={`inc2-track-${k}`}>
               <div className="inc2-track-top">
                 <Icon size={18} aria-hidden="true" />
                 <div className="inc2-track-name">
                   <b>{name}</b>
-                  <small>{benefit} <span className="x2-num">{mult(y)}</span>{nextY !== null && <> → <span className={'x2-num' + (isMilestone(c, nextLvl) ? ' inc2-ms' : '')}>{mult(nextY)}</span></>}</small>
+                  <small>{capped ? t(...choiceCopy.capped) : <>{benefit} <span className="x2-num">+{perSession(y)}</span>{nextY !== null && <> → <span className={'x2-num' + (isMilestone(c, nextLvl) ? ' inc2-ms' : '')}>+{perSession(nextY)}</span></>}</>}</small>
+                  {progress && nextY !== null && sessions(nextY) < sessions(y) && <small>
+                    {t(...choiceCopy.shortDrills)}: {sessions(y)} → {sessions(nextY)}
+                  </small>}
                 </div>
                 <span className="inc2-level x2-num" aria-label={t(`Level ${lvl}`, `Уровень ${lvl}`)}>{t('Lv', 'Ур')} {lvl}</span>
               </div>
               <div className="inc2-bar" aria-hidden="true"><span style={{ width: `${Math.round(100 * inc.local[k] / cap)}%` }} /></div>
               <div className="inc2-track-foot">
                 <small className="inc2-note">{full ? t('Max for this home', 'Максимум для этого дома')
-                  : ms ? <><Star size={11} aria-hidden="true" /> {t(`Level ${ms}: ×1.5 boost`, `Уровень ${ms}: буст ×1.5`)}</> : null}</small>
+                  : !one.count ? <>{t(...choiceCopy.stillNeed)} {formatCashCents(price - cashCents)}</>
+                  : alternate ? <>{t(...choiceCopy.later)}: {trackCopy(t, alternate)[0]}</>
+                  : ms && milestoneRate && !capped ? <><Star size={11} aria-hidden="true" /> {t(`Level ${ms}: ${mult(milestoneRate)} boost`, `Уровень ${ms}: буст ${mult(milestoneRate)}`)}</> : null}</small>
                 {!full && <>
                   <button type="button" className="x2-btn is-small" data-testid={`inc2-buy-${k}`} disabled={busy || one.count < 1}
                     onClick={() => act({ op: 'buy', track: k, count: 1 })}
@@ -124,9 +146,9 @@ export function IncHomePanel({ prop, state, ru, t, disabled }: { prop: Increment
                     <span className="x2-num">{formatCashCents(price)}</span>
                   </button>
                   <button type="button" className="x2-btn is-small is-quiet" data-testid={`inc2-max-${k}`} disabled={busy || max.count < 2}
-                    onClick={() => act({ op: 'buy', track: k, count: 'max' })}
+                    onClick={() => act({ op: 'buy', track: k, count: max.count })}
                     aria-label={t(`Buy ${max.count} levels of ${name} for ${formatCashCents(max.cost)}`, `Купить ${max.count} ур. «${name}» за ${formatCashCents(max.cost)}`)}>
-                    {t('Max', 'Макс')} ×{max.count}
+                    {t('Max', 'Макс')} ×{max.count}{max.count >= 2 && <small>{formatCashCents(max.cost)}</small>}
                   </button>
                 </>}
               </div>
@@ -138,10 +160,10 @@ export function IncHomePanel({ prop, state, ru, t, disabled }: { prop: Increment
       <div className="inc2-row">
         {inc.content
           ? <button type="button" className="x2-btn is-small is-quiet" data-testid="inc2-clip-cancel" disabled={busy} onClick={() => act({ op: 'cancel-content' })}>
-              <Video size={14} aria-hidden="true" /> {clipBlocked ? t('Clip paused while you train', 'Ролик ждёт конца тренировки') : t(`Recording · ${Math.ceil(inc.content.remainingMs / 1000)} s`, `Запись · ${Math.ceil(inc.content.remainingMs / 1000)} с`)}
+              <Video size={14} aria-hidden="true" /> {clipBlocked ? t(...choiceCopy.pending) : t(`Recording · ${Math.ceil(inc.content.remainingMs / 1000)} s`, `Запись · ${Math.ceil(inc.content.remainingMs / 1000)} с`)} · {t(...choiceCopy.cancel)}
             </button>
           : <button type="button" className="x2-btn is-small" data-testid="inc2-clip" disabled={busy || clipBlocked} onClick={() => act({ op: 'content' })}>
-              <Video size={14} aria-hidden="true" /> {t('Record a clip · optional', 'Снять ролик · по желанию')}
+              <Video size={14} aria-hidden="true" /> {t('Record a clip', 'Снять ролик')} · {c.contentMs / 1000}{t('s', ' с')} · +{contentFans(c, trackYield(inc,'computer'), milestones)} {t('fans','фанатов')}
             </button>}
       </div>
 
@@ -156,7 +178,7 @@ export function IncHomePanel({ prop, state, ru, t, disabled }: { prop: Increment
                   `Следующий дом: ${names[inc.tier + 1]}. Доведите все пять тренажёров до ур. ${goal} (готово ${ready}/5). Все бонусы сохранятся.`)}</small>}
         {allAtTierMax(inc) && move !== null && <small>{t('Every bonus carries over to the new home.', 'Все бонусы переедут вместе с вами.')}</small>}
       </div>
-      <p className="inc2-foot">{t('Endurance uses the existing Endurance session; its effect on matches is unchanged.', 'Выносливость использует прежнее занятие; её влияние на матчи не меняется.')}</p>
+      <p className="inc2-foot">{t('Effort shown per 60s session. Clips pause during training and matches.', 'Усилия указаны за 60 с. Во время тренировок и матчей запись на паузе.')}</p>
     </section>
   );
 }

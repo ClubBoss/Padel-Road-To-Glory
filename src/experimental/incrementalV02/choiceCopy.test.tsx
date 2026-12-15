@@ -1,0 +1,44 @@
+import { renderToStaticMarkup } from 'react-dom/server';
+import { expect, it } from 'vitest';
+import { createArchiveCareer } from '../v10g/sportFirst';
+import { IncHomePanel } from './IncHomePanel';
+import { act, freshInc, incCurve, configOf, type IncState } from './state';
+import { HomeDrill } from '../waveX2/HomeDrill';
+import { startHomeProgram } from '../v10c/development';
+import { WaveX2Athlete } from '../waveX2/WaveX2Athlete';
+
+const delta = createArchiveCareer(1000, 'sport-stable');
+const inc = freshInc(delta);
+const t = (en: string) => en;
+const noop = () => {};
+const panel = (cashCents: number, block: IncState = inc, earthActive = false) =>
+  renderToStaticMarkup(<IncHomePanel prop={{ inc:block, cashCents, act:noop }} state={delta} t={t} ru={false} disabled={false} earthActive={earthActive} />);
+it('names the competing investment only when it is affordable now but not after buying', () => {
+  expect(panel(2000)).toContain('Postpones: Agility trainer');
+  expect(panel(4000)).not.toContain('Postpones');
+  expect(panel(1999)).toContain('Short by $0.01');
+  expect(panel(5000)).toContain('$41.20');
+});
+it('discloses clip cancellation and blocks new clips during Earth', () => {
+  expect(panel(2000, inc, true)).toMatch(/data-testid="inc2-clip" disabled/);
+  expect(panel(2000, {...inc,content:{remainingMs:12000}},true)).toContain('Paused · Cancel · no fans');
+});
+it('shows the credited home effort during a drill, including exact extended rounding', () => {
+  const next = act({inc,delta},{op:'buy',track:'power',count:1})!;
+  const curve = incCurve(configOf(next.inc),next.inc);
+  for (const extended of [false,true]) {
+    const state = startHomeProgram(next.delta,'power',extended);
+    const html = renderToStaticMarkup(<HomeDrill open state={state} curve={curve} disabled={false} ru={false} t={t}
+      onCoach={noop} onClose={noop} onOptions={noop} onStop={noop} onToggle={noop} onTrain={noop} />);
+    expect(html).toContain(extended ? '+66 effort on completion' : '+13 effort on completion');
+  }
+});
+it('explains the random draw and duplicate compensation before the purchase in both languages', () => {
+  for (const ru of [false,true]) {
+    const html = renderToStaticMarkup(<WaveX2Athlete truthUi playtest state={delta} disabled={false} ru={ru} tab="equipment"
+      curve={incCurve(configOf(inc),inc)} t={(en, local) => ru ? local : en}
+      onTab={noop} onEquip={noop} onBuyCase={noop} onTrainAxis={noop} onToggleHomeProgram={noop} onCancelHomeProgram={noop}
+      onStartCoach={noop} onImproveAxis={noop} onSelectSide={noop} onInviteTrial={noop} onSwitchPartner={noop} onChoosePerk={noop}/>);
+    expect(html.split('data-testid="wx-buy-case"')[0]).toContain(ru ? 'один случайный предмет. За дубликат получите Cash' : 'one random item. A duplicate pays Cash');
+  }
+});

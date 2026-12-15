@@ -1,3 +1,5 @@
+import { choiceCopy } from '../incrementalV02/choiceCopy';
+import { inc2Enabled } from '../incrementalV02/flag';
 import { useEffect, useRef, useState } from 'react';
 import { ArrowLeft, Move, Pause, Play, RotateCcw, Settings, Volume2, VolumeX, X } from 'lucide-react';
 import { PadelMatchRenderer } from '../integratedMatch/PadelMatchRenderer';
@@ -824,7 +826,7 @@ export function LivePractice({ disposable }: { disposable?: DisposableLiveSet } 
         {fastForward && <span id="live-practice-speed-help" hidden>{t.speedHelp}</span>}
         {disposable?.notice && !finishing && <p role="status" className="live-practice-help">{disposable.notice}</p>}
         {hud.phase === 'error' && <p className="live-practice-help">{recordLimit
-          ? (playtest ? translated('Return to resume this set or choose a quick result.', 'Вернитесь, чтобы продолжить сет или выбрать быстрый результат.')
+          ? (playtest && inc2Enabled() ? translated(...choiceCopy.stop) : playtest ? translated('Return to resume this set or choose a quick result.', 'Вернитесь, чтобы продолжить сет или выбрать быстрый результат.')
             : disposable ? translated('This rally exceeded the live recording limit. Return to resume or choose the canonical result.', 'Розыгрыш превысил лимит записи. Вернитесь, чтобы продолжить или выбрать обычный результат.') : translated('This set exceeded the recording limit. Restart the set.', 'Сет превысил лимит записи. Начните сет заново.'))
           : careerEntry && !exhibitionSetup ? translated('Open the exhibition from Play after loading your career.', 'Откройте показательный сет в разделе «Играть» после загрузки карьеры.') : t.error}</p>}
       </div>

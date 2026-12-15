@@ -67,6 +67,7 @@ export function HomeDrill({curve, rpg, earthSeconds, completeRpg, nextTrainingUx
   const earthRunning = completeRpg && earthSeconds !== undefined;
   const remaining = program ? Math.ceil(program.remainingMs/1000) : 0;
   const clock = `${Math.floor(remaining/60)}:${String(remaining%60).padStart(2,'0')}`;
+  const completion = program ? program.effort + (curve?.bonus(program,dev.coach ? 'coach' : 'home') ?? 0) : 0;
   const stoppedClock = Boolean(program?.paused || state.draft);
   const coach = !program ? startCoach(state,a).development?.coach : undefined;
   const refill = Math.ceil((COACH_RECHARGE_MS-dev.rechargeMs)/60000);
@@ -97,7 +98,7 @@ export function HomeDrill({curve, rpg, earthSeconds, completeRpg, nextTrainingUx
       {program ? <>
         <div className="hd-timer" data-testid="hd-timer">
           <strong>{stoppedClock ? trainingClock(state,program,t) + (nextTrainingUx ? ' · ' + clock : '') : clock}</strong>
-          <span>{capped ? t('Max','Макс') : t(`+${program.effort} effort on completion`,`+${program.effort} усилий по завершении`)}</span>
+          <span>{capped ? t('Max','Макс') : t(`+${completion} effort on completion`,`+${completion} усилий по завершении`)}</span>
         </div>
         {!dev.coach && <div className="hd-two">
           <button className="hd-main" type="button" onClick={onToggle} disabled={disabled || Boolean(state.draft)} data-testid="hd-toggle">

@@ -59,7 +59,8 @@ import './betaJourney.css';
 import './livingNavigation.css';
 import { HomeDrill, useDrillReceipt } from './HomeDrill';
 import { IncHomePanel, type IncrementalProp } from '../incrementalV02/IncHomePanel';
-import { configOf } from '../incrementalV02/state';
+import { EARTH_EFFORT } from '../liveSettlement/candidateCareer';
+import { incProgression, configOf } from '../incrementalV02/state';
 import { readLivingMute, readLivingStorySeen, writeLivingMute, writeLivingStorySeen } from './livingSession';
 
 import { preparationChoice, readPreparationTarget, writePreparationTarget, type PreparationTarget } from './rematchPreparation';
@@ -549,7 +550,7 @@ export function WaveX2CareerView({
             onUpgradeHome={() => void onDevelop(improveDeltaHome)}
             onCollect={() => void onDevelop(collectDelta)}
             incremental={incremental ? { tier: incremental.inc.tier, tiers: configOf(incremental.inc).maxTiers,
-              panel: <IncHomePanel prop={incremental} state={state} ru={ru} t={t} disabled={disabled || Boolean(onReopen)} /> } : undefined}
+              panel: <IncHomePanel earthActive={convergence?.earth !== undefined} earthCapped={Boolean(convergence && convergence.rpg.effort.endurance >= 90)} prop={incremental} state={state} ru={ru} t={t} disabled={disabled || Boolean(onReopen)} /> } : undefined}
           />
         )}
         {tab === 'athlete' && athleteTab === 'training' && !premiumAthlete && convergence && <LegacyAthlete cupWithRpg={experience} rpg={convergence.rpg}
@@ -561,7 +562,7 @@ export function WaveX2CareerView({
             premiumAthlete={premiumAthlete}
             gearFocusRecovery={rematchPreparation}
             detailedKitTotals={detailedKitTotals}
-            earthTraining={completeRpg && convergence ? <EarthTraining rpg={convergence.rpg} state={state}
+            earthTraining={completeRpg && convergence ? <EarthTraining credit={incremental ? EARTH_EFFORT + (incProgression(configOf(incremental.inc), incremental.inc).enduranceBonus?.(EARTH_EFFORT) ?? 0) : undefined} rpg={convergence.rpg} state={state}
               remaining={convergence.earth} disabled={disabled} act={convergence.act} t={t}/> : undefined}
             earthActive={completeRpg && convergence?.earth !== undefined}
             progressionPanel={premiumAthlete && convergence ? <details className="em2-progression" ref={node => {
