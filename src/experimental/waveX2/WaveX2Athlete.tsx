@@ -175,6 +175,7 @@ export function WaveX2Athlete({
   // The purchase receipt stays visible until the next set, so its draws and duplicate Cash are never silent.
   const setsPP = ppSetProgress(state);
   const focusWhy = focusBlock(state, slot);
+  const unavailableFocusMode = kit && truthUi && focusWhy === 'mode';
   const lastCase = archive?.cases.at(-1);
   const lastBought = lastCase && lastCase.kind !== 'earned' && lastCase.seq === state.matchSeq ? lastCase : undefined;
   const equippedId = equipped[slot];
@@ -392,9 +393,9 @@ export function WaveX2Athlete({
                 <Package size={15} aria-hidden="true" />
                 {t('Sport case', 'Спорт-кейс')} · {sportCost} PP
               </button>
-              <button type="button" className="x2-btn is-quiet" data-testid="wx-buy-targeted-case" disabled={disabled || !canFocus} onClick={() => onBuyCase(focusReq)}>
+              <button type="button" className="x2-btn is-quiet" data-testid="wx-buy-targeted-case" aria-describedby={unavailableFocusMode ? 'wx-focus-mode-description' : undefined} disabled={disabled || !canFocus} onClick={() => onBuyCase(focusReq)}>
                 <Target size={15} aria-hidden="true" />
-                {kit && t('Focus · ', 'Фокус · ')}{SLOT[lang][slot]} · {focusCost} PP
+                {unavailableFocusMode ? t('Focus case', 'Целевой кейс') : <>{kit && t('Focus · ', 'Фокус · ')}{SLOT[lang][slot]} · {focusCost} PP</>}
               </button>
             </div>
             {kit && lastBought && (
@@ -404,7 +405,7 @@ export function WaveX2Athlete({
               </div>
             )}
             {kit && !canFocus && (
-              <p className="x2-small" data-testid="wx-focus-reason" data-reason={focusWhy ?? 'none'}>
+              <p className="x2-small" data-testid="wx-focus-reason" id={unavailableFocusMode ? 'wx-focus-mode-description' : undefined} data-reason={focusWhy ?? 'none'}>
                 {focusWhy === 'mode' ? t('Focus cases are unavailable. Find gear in Sport cases and match rewards.', 'Целевые кейсы недоступны. Экипировку можно получить из спорт-кейсов и за матчи.')
                   : focusWhy === 'owned' ? t(`You already own the Match ${SLOT.en[slot].toLowerCase()} for this tier.`, `Модель «Матч» для слота «${SLOT.ru[slot]}» этого уровня уже есть.`)
                   : focusWhy === 'draft' ? t('Finish the saved set first.', 'Сначала завершите сохранённый сет.')
