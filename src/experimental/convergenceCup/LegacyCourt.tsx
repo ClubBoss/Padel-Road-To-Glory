@@ -8,6 +8,7 @@ import { cupAuthority, CUP_DB, CLOSURE_CUP_DB, EXPERIENCE_CUP_DB, CUP_PLANS } fr
 import { IdbAuthority } from '../liveSettlement/authority';
 import { LiveMatchRecorder } from '../liveSettlement/record';
 import { finishCareer } from '../liveSettlement/finishCareer';
+import { cupRoad } from './cupRoad';
 import { cupReceiptCopy } from './cupReceiptCopy';
 
 type Cup = Awaited<ReturnType<typeof cupAuthority>>;
@@ -83,6 +84,9 @@ export function LegacyCourt({ sourceDb, closure = false, experience = false, qui
     : p === 'patient_defense' ? t('Patient defense', 'Терпеливая защита') : t('Balanced', 'Баланс');
   const live = opened instanceof LiveMatchRecorder;
   const near = cp.completed.filter(r => r.outcome.winner === 'near').length;
+  const road = experience && query.get('cupRoad5') === '1'
+    ? cupRoad(round, last?.sets, cp.completed.length, Boolean(cp.active), live ? undefined : opened.winner, t)
+    : undefined;
   const receipt = explicitCupOutcome && last ? cupReceiptCopy(last.winner, round, live && !cp.active && !cp.completed.length, t) : undefined;
   const start = async () => {
     if (lock.current) return;
@@ -128,8 +132,17 @@ export function LegacyCourt({ sourceDb, closure = false, experience = false, qui
     <section className="mx-auto max-w-md grid gap-5">
       {back}
       <header className="flex justify-between text-amber-200"><b>LEGACIES · {season}</b><span>{t('Titles','Титулы')} {titles}</span></header>
-      <div className="flex gap-2" aria-hidden>{[0,1].map(i => <div key={i} className={'h-1 flex-1 ' + (!i || round === 'overhead' ? 'bg-teal-300' : 'bg-slate-600')}/>)}</div>
-      <div><p className="text-teal-200">{round === 'glass' ? t('Glass · Semifinal','Стекло · Полуфинал') : t('Overhead · Final','Смэш · Финал')}</p>
+      {road ? <ol data-testid="cup-road" aria-label={t('Path to the trophy', 'Путь к кубку')} className="grid grid-cols-2 gap-2 text-sm">
+        {road.map((status, i) => {
+          const current = i === (round === 'glass' ? 0 : 1);
+          return <li key={i} aria-current={current ? 'step' : undefined}
+            className={'border-t-4 pt-2 ' + (current ? 'border-teal-300 text-teal-200' : 'border-slate-600 text-slate-300')}>
+            <strong className="block">{i ? t('Overhead · Final','Смэш · Финал') : t('Glass · Semifinal','Стекло · Полуфинал')}</strong>
+            {status}
+          </li>;
+        })}
+      </ol> : <div className="flex gap-2" aria-hidden>{[0,1].map(i => <div key={i} className={'h-1 flex-1 ' + (!i || round === 'overhead' ? 'bg-teal-300' : 'bg-slate-600')}/>)}</div>}
+      <div>{!road && <p className="text-teal-200">{round === 'glass' ? t('Glass · Semifinal','Стекло · Полуфинал') : t('Overhead · Final','Смэш · Финал')}</p>}
       <h1 className="text-2xl font-bold">{cp.fixture.rivalName}</h1></div>
       <div className="rounded-2xl bg-slate-800 p-4 text-center">
         <p>{t('Your pair · First to two sets','Ваша пара · До двух побед')}</p>
