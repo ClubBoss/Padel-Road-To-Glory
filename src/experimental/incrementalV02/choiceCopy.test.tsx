@@ -45,3 +45,21 @@ it('explains the random draw and duplicate compensation before the purchase in b
     expect(html.split('data-testid="wx-buy-case"')[0]).toContain(ru ? 'один случайный предмет. За дубликат получите Cash' : 'one random item. A duplicate pays Cash');
   }
 });
+it('shows actual trainer increments and the resulting rank or remaining effort, never a legacy upgrade quote', () => {
+  const bought = act({ inc, delta }, { op: 'buy', track: 'power', count: 1 })!;
+  const curve = incCurve(configOf(bought.inc), bought.inc);
+  const render = (ru: boolean, level: number, active = false, legacy = false) => {
+    const base = { ...bought.delta, athlete: { ...bought.delta.athlete, axes: { ...bought.delta.athlete.axes, power: level } } };
+    return renderToStaticMarkup(<WaveX2Athlete playtest beta convergence state={active ? startHomeProgram(base,'power',true) : base}
+      disabled={false} ru={ru} tab="training" curve={legacy ? undefined : curve} onBuyHomeEquipment={legacy ? noop : undefined} t={(en, local) => ru ? local : en}
+      onTab={noop} onEquip={noop} onBuyCase={noop} onTrainAxis={noop} onToggleHomeProgram={noop} onCancelHomeProgram={noop}
+      onStartCoach={noop} onImproveAxis={noop} onSelectSide={noop} onInviteTrial={noop} onSwitchPartner={noop} onChoosePerk={noop}/>);
+  };
+  expect(render(false, 1)).not.toContain('13 → 18');
+  expect(render(false, 1)).toContain('Short +1 · Focus +6');
+  expect(render(false, 1)).toContain('Short session: 2 effort left');
+  expect(render(true, 0)).toContain('Короткое занятие: ранг 1 · 3/15');
+  expect(render(false, 1, true)).toContain('On completion: rank 4 · 6/30');
+  expect(render(false, 1, false, true)).toContain('12 → 18');
+  expect(render(false, 30)).not.toContain('Short +1');
+});

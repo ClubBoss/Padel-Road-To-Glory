@@ -12,7 +12,7 @@ import type { CourtSide, PrimaryAxisId } from '../../core/types';
 import { archiveModelName } from '../bplus/ArchivePanels';
 import { archiveModel, archivePrice, archivePurchaseAllowed, archiveTier, type ArchiveSlot } from '../bplus/archive';
 import { buildEquipmentCoverageReport, mapNativeArchiveToEquipmentLoadout } from '../integratedMatch/contract';
-import { COACH_CAP, COACH_MS, HOME_MS, FOCUSED_HOME_MS, EXTENDED_HOME_MS, effortProgress, HOME_EQUIPMENT_COST, homeCredit, homeEffort, startCoach, type EffortCurve } from '../v10c/development';
+import { COACH_CAP, COACH_MS, HOME_MS, FOCUSED_HOME_MS, EXTENDED_HOME_MS, creditEffort, effortProgress, HOME_EQUIPMENT_COST, homeCredit, homeEffort, startCoach, type EffortCurve } from '../v10c/development';
 import { careerPartnerEligible } from '../v10d/career';
 import { axisCost, DELTA_AXES, deltaTechniqueRank, effectiveAxes, PERK_NAMES, type DeltaState } from '../w19/deltaEngine';
 import { WaveXAthleteHero } from '../waveX/WaveXAthleteHero';
@@ -530,6 +530,16 @@ export function WaveX2Athlete({
               const canCoach = Boolean(state.development && state.development.appointments > 0 && !busy);
               const coachQuote = convergence && canCoach ? startCoach(state, a).development?.coach : undefined;
               const currentEffort = homeCredit(state, a, false, curve);
+              const trainer = training && convergence && curve && !onBuyHomeEquipment;
+              const focusEffort = homeCredit(state, a, true, curve);
+              const shortBonus = currentEffort - homeEffort(state, a);
+              const focusBonus = focusEffort - homeEffort(state, a) * 5;
+              const pendingCoach = state.development?.coach;
+              const pending = program?.axis === a ? completion : pendingCoach?.axis === a ? pendingCoach.effort : null;
+              const preview = trainer && !capped && (!busy || pending !== null)
+                ? creditEffort(state, a, pending ?? currentEffort, curve) : null;
+              const next = preview && effortProgress(preview, a, curve);
+              const nextRank = preview && preview.athlete.axes[a] + developmentRank;
               const improvedEffort = state.development ? homeEffort({
                 ...state, development: {...state.development, equipment: [...state.development.equipment, a]}
               }, a) : currentEffort;
@@ -559,13 +569,23 @@ export function WaveX2Athlete({
                     </div>
                     {convergence && !capped && <p className="x2-small" data-testid="wx-drill-remaining">
                       {t('Effort to next rank', 'Усилий до повышения')} · {Math.max(0,goal-effort)}
-                      {program?.axis===a && <> · {t('On completion', 'По завершении')} +{completion}</>}
+                      {preview && next && <span data-testid="wx-training-impact"><br/>
+                        {pending !== null ? t('On completion: ', 'По завершении: ') : t('Short session: ', 'Короткое занятие: ')}
+                        {nextRank === shownRank
+                          ? t(`${next.goal-next.effort} effort left`, `осталось усилий: ${next.goal-next.effort}`)
+                          : t(`rank ${nextRank} · ${next.goal ? next.effort+'/'+next.goal : 'MAX'}`, `ранг ${nextRank} · ${next.goal ? next.effort+'/'+next.goal : 'МАКС'}`)}
+                      </span>}
+                      {!preview && program?.axis===a && <> · {t('On completion', 'По завершении')} +{completion}</>}
                     </p>}
                     <button type="button" className="x2-cta" style={convergence ? {minHeight:44}:undefined} data-testid={`wx-train-${a}`} disabled={disabled || busy} onClick={() => onTrainAxis(a, false)}>
                       <Play size={16} aria-hidden="true" />
                       {t('Train', 'Тренировка')} {HOME_MS / 1000}{t('s', ' с')} · {t('Free', 'Бесплатно')} +{homeCredit(state, a, false, curve)} {t('effort', 'усилий')}
                     </button>
-                    <div className="x2-drill-gear" data-testid={`wx-drill-gear-${a}`}>
+                    {trainer ? !capped && <div className="x2-small" data-testid={`wx-drill-gear-yield-${a}`}>
+                      {shortBonus || focusBonus
+                        ? t(`Trainer bonus included · Short +${shortBonus} · Focus +${focusBonus}`, `Бонус тренажёра учтён · Короткое +${shortBonus} · Фокус +${focusBonus}`)
+                        : t('Upgrade the trainer at Home for more effort per session.', 'Улучшите тренажёр дома, чтобы получать больше усилий за занятие.')}
+                    </div> : <div className="x2-drill-gear" data-testid={`wx-drill-gear-${a}`}>
                       <Dumbbell size={24} aria-hidden="true" />
                       <div>
                         <strong>{earthTraining ? t('Training equipment','Тренажёр') : t('Home gear','Инвентарь')} · {AXIS[lang][a]}</strong>
@@ -575,10 +595,10 @@ export function WaveX2Athlete({
                           : t('60s · 12 → 18 effort', '60 с · 12 → 18 усилий')}</div>
                       </div>
                       {gear ? <span role="status" className="x2-chip is-good"><Check size={14} aria-hidden="true" />{t('Owned', 'Куплено')}</span> : gearButton}
-                    </div>
+                    </div>}
                     <div className="x6-options">
                       <button type="button" className="x2-btn" data-testid={`wx-train-ext-${a}`} disabled={disabled || busy} onClick={() => onTrainAxis(a, true)}>
-                        {(state.world?.functional ? FOCUSED_HOME_MS : EXTENDED_HOME_MS) / 60000} {t('min focus', 'мин фокус')} · +{curve ? homeCredit(state, a, true, curve) : currentEffort * 5}{convergence && t(' effort', ' усилий')}
+                        {(state.world?.functional ? FOCUSED_HOME_MS : EXTENDED_HOME_MS) / 60000} {t('min focus', 'мин фокус')} · +{focusEffort}{convergence && t(' effort', ' усилий')}
                       </button>
                       <button type="button" className="x2-btn" data-testid={`wx-coach-${a}`} disabled={disabled || !canCoach} onClick={() => onStartCoach(a)}>
                         {coachQuote
