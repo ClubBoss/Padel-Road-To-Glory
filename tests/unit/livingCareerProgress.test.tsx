@@ -17,6 +17,22 @@ const render = (s: typeof base, chosen = matchIntent(s)) =>
   );
 
 describe('Living Career: projections do not advance, grant or equip', () => {
+  it('separates the club title target from the scheduled pair only in Living V05', () => {
+    const view = (state: typeof base, russian = false) => renderToStaticMarkup(
+      <LivingCareerHeader livingV05 ru={russian} t={russian ? ru : en} state={state}
+        intent={matchIntent(state)} disabled={false} onGoPlay={() => {}} />,
+    );
+    expect(render(base)).not.toContain('wx-title-target');
+    expect(view(base)).toContain('2 wins to title match vs');
+    expect(view(base)).toContain('Inez &amp; Dani');
+    expect(view(base)).toContain('Mia &amp; Leo');
+    const prepared = prepareDeltaMatch({ ...base, localWins: 1 }, false, 'balanced');
+    expect(view(prepared, true)).toContain('Ещё 1 победа до матча за титул');
+    expect(view(prepared, true)).toContain('Подготовлено');
+    expect(view({ ...base, localWins: 2 })).not.toContain('wx-title-target');
+    expect(view({ ...base, cleared: FRONTIERS.length })).not.toContain('wx-title-target');
+    expect(view({ ...base, cleared: 1 })).toContain(FRONTIERS[1].champion.name.replace('&', '&amp;'));
+  });
   it('names the chosen opponent without promising a title match merely because it unlocked', () => {
     expect(render(base)).toContain('Mia &amp; Leo');
     const ready = { ...base, localWins: 2, wins: 2, matchSeq: 2 };

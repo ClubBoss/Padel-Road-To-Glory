@@ -1,3 +1,4 @@
+import { X3PairArt } from '../waveX3/X3PairArt';
 import { ArrowRight, Check, Flag, Lock, Trophy } from 'lucide-react';
 import { FRONTIERS } from '../w181/idleBattlerEngine';
 import type { DeltaState } from '../w19/deltaEngine';
@@ -11,6 +12,7 @@ export function LivingCareerHeader({
   state,
   ru,
   t,
+  livingV05 = false,
   intent,
   disabled,
   onGoPlay,
@@ -18,11 +20,14 @@ export function LivingCareerHeader({
   state: DeltaState;
   ru: boolean;
   t: T;
+  livingV05?: boolean;
   intent?: NextMatch | null;
   disabled: boolean;
   onGoPlay: () => void;
 }) {
   const d = livingDestination(state, ru, t, intent);
+  const remaining = d.goal - d.count;
+  const target = livingV05 && remaining > 0 && d.club ? d.club.champion : undefined;
   return (
     <section className="x2-card lc-destination" data-testid="wx-career-now">
       <div className="lc-title">
@@ -46,7 +51,17 @@ export function LivingCareerHeader({
       </div>
       <div data-testid="wx-stage-requirement" className="lc-progress">
         <div>
-          <span>{d.titleTrack}</span>
+          {target ? (
+            <div className="lc-challenge" data-testid="wx-title-target">
+              <div aria-hidden="true"><X3PairArt name={target.name} eager /></div>
+              <div>
+                <span>{remaining === 1
+                  ? t('1 win to title match vs', 'Ещё 1 победа до матча за титул')
+                  : t(`${remaining} wins to title match vs`, `Ещё ${remaining} победы до матча за титул`)}</span>
+                <strong>{target.name}</strong>
+              </div>
+            </div>
+          ) : <span>{d.titleTrack}</span>}
           <b className="x2-num">
             {d.count}/{d.goal}
           </b>
