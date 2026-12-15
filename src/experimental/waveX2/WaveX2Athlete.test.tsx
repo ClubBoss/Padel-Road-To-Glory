@@ -28,3 +28,25 @@ describe('athlete gear copy', () => {
     }
   });
 });
+
+describe('athlete side modes', () => {
+  it('separates Quick preference from optional Live placement in both Partner layouts and locales', () => {
+    const noOp = () => {};
+    const state = { ...createArchiveCareer(1000, 'sport-stable'), cleared: 1 };
+    for (const ru of [false, true]) for (const premiumAthlete of [false, true]) {
+      const props = {
+        playtest: true, state, ru, premiumAthlete, truthUi: true, disabled: false, tab: 'partner' as const,
+        t: (en: string, local: string) => ru ? local : en,
+        onTab: noOp, onEquip: noOp, onBuyCase: noOp, onTrainAxis: noOp, onToggleHomeProgram: noOp,
+        onCancelHomeProgram: noOp, onStartCoach: noOp, onImproveAxis: noOp, onSelectSide: noOp,
+        onInviteTrial: noOp, onSwitchPartner: noOp, onChoosePerk: noOp,
+      };
+      const old = renderToStaticMarkup(<WaveX2Athlete {...props} />);
+      expect(old).toContain(ru ? 'В живом сете стороны назначаются автоматически.' : 'Live assigns sides automatically.');
+      const active = renderToStaticMarkup(<WaveX2Athlete {...props} liveReceivingSide />);
+      expect(active).toContain(ru ? 'Этот выбор действует только в режиме «Быстрый результат».' : 'This preference is for Quick Result only.');
+      expect(active).toContain(ru ? 'сторону приёма можно выбрать на экране «Матч»' : 'choose your receiving side on Matchday');
+      expect(active).not.toContain(ru ? 'стороны назначаются автоматически' : 'assigns sides automatically');
+    }
+  });
+});

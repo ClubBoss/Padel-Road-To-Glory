@@ -68,6 +68,7 @@ export function WaveX2Athlete({
   beta = false,
   living = false,
   truthUi = false,
+  liveReceivingSide = false,
   curve,
   experience = false,
   convergence = false,
@@ -113,6 +114,8 @@ export function WaveX2Athlete({
   beta?: boolean;
   living?: boolean;
   truthUi?: boolean;
+  /** Separate Live receiving-side choice exposed on Matchday. */
+  liveReceivingSide?: boolean;
   /** V0.2: authoritative effort curve and trainer bonus for truthful previews. */
   curve?: EffortCurve;
   experience?: boolean;
@@ -187,6 +190,11 @@ export function WaveX2Athlete({
   // The purchase receipt stays visible until the next set, so its draws and duplicate Cash are never silent.
   const setsPP = ppSetProgress(state);
   const focusWhy = focusBlock(state, slot);
+  const sideMode = liveReceivingSide
+    ? t('This preference is for Quick Result only. For your next Live set, choose your receiving side on Matchday before preparing.',
+      'Этот выбор действует только в режиме «Быстрый результат». Перед подготовкой к следующему живому сету сторону приёма можно выбрать на экране «Матч».')
+    : t('Live assigns sides automatically. Your choice applies only where Quick Result is available.',
+      'В живом сете стороны назначаются автоматически. Выбор действует только в режиме «Быстрый результат».');
   const unavailableFocusMode = kit && truthUi && focusWhy === 'mode';
   const lastCase = archive?.cases.at(-1);
   const lastBought = lastCase && lastCase.kind !== 'earned' && lastCase.seq === state.matchSeq ? lastCase : undefined;
@@ -661,7 +669,7 @@ export function WaveX2Athlete({
               </div>
             </div>
             {truthUi && <p className="x2-small" id="wx-side-mode" data-testid="wx-side-mode">
-              {t('Live assigns sides automatically. Your choice applies only where Quick Result is available.', 'В живом сете стороны назначаются автоматически. Выбор действует только в режиме «Быстрый результат».')}
+              {sideMode}
             </p>}
             {!state.cleared && <p className="x2-small">{t('Partner changes open after your first club title.', 'Смена напарника откроется после первого клубного титула.')}</p>}
 </>}
@@ -775,7 +783,7 @@ export function WaveX2Athlete({
               </div>
             </div>
             {truthUi && <p className="x2-small" id="wx-side-mode" data-testid="wx-side-mode">
-              {t('Live assigns sides automatically. Your choice applies only where Quick Result is available.', 'В живом сете стороны назначаются автоматически. Выбор действует только в режиме «Быстрый результат».')}
+              {sideMode}
             </p>}
               </details>}
             </>}
