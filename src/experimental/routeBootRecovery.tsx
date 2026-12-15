@@ -1,10 +1,13 @@
 import type { Root } from 'react-dom/client';
+import { isPinnedCompletionRoute } from './offlineRoute';
 import { isProductNext } from './experienceQuickWins';
 
 const chain = ['finish','beta','living','integrity','legacies','convergence','closure','experience','quickwins','premium2','complete','grand','floors','wave1','continuous'];
 
 export function recoverNextRouteBoot(root: Root, entry: URL, route: 'career' | 'cup', error: unknown) {
-  if (!['/playtest','/playtest/','/convergence/cup'].includes(entry.pathname) || !isProductNext(chain.every(flag => entry.searchParams.get(flag) === '1'), entry.searchParams)) throw error;
+  const nextPreview = ['/playtest','/playtest/','/convergence/cup'].includes(entry.pathname) &&
+    isProductNext(chain.every(flag => entry.searchParams.get(flag) === '1'), entry.searchParams);
+  if (!nextPreview && !isPinnedCompletionRoute(entry)) throw error;
   const ru = entry.searchParams.get('lang') === 'ru';
   const title = route === 'career'
     ? (ru ? 'Карьера не загрузилась' : 'Career did not load')

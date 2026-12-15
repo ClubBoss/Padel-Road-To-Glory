@@ -16,3 +16,13 @@ export function withPinnedRelease(destination: string, sourceSearch: string): st
   }
   return path + '?' + forwarded.toString();
 }
+
+const fullScope = ['finish', 'beta', 'living', 'integrity', 'legacies', 'convergence', 'closure', 'experience', 'quickwins', 'premium2', 'complete'];
+export const localCompletionRevision = /^[a-f0-9]{16}$/;
+
+export function isPinnedCompletionRoute(url: URL): boolean {
+  const pin = url.searchParams.get('localoffline') ?? '';
+  return ['127.0.0.1','localhost'].includes(url.hostname) && localCompletionRevision.test(pin) &&
+    /^\/(playtest\/?|convergence\/cup)$/.test(url.pathname) &&
+    fullScope.every(name=>url.searchParams.get(name)==='1');
+}
