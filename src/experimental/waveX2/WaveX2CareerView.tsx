@@ -85,6 +85,7 @@ export function WaveX2CareerView({
   keyboardRouteFocus = false,
   preserveRematchPlan = false, preserveDeclinedRematch = false,
   livingV05 = false,
+  returnFromCup = false,
   nextTrainingUx = false,
   truthfulTrainingDraft = false,
   safeDraftExit = false,
@@ -171,11 +172,12 @@ export function WaveX2CareerView({
   /** V0.3 Talent & Specialization UX prototype (default off). */
   talent3?: boolean;
   courtSideEnabled?: boolean;
+  returnFromCup?: boolean;
 }) {
-  const [tab, setTab] = useState<Tab>(() => (state.draft ? 'matchday' : 'home'));
+  const [tab, setTab] = useState<Tab>(() => (state.draft ? 'matchday' : returnFromCup ? 'career' : 'home'));
   const routeContent = useRef<HTMLElement>(null);
   const draftReturnCanceled = useRef(false);
-  const keyboardDestination = useRef<Tab | undefined>(undefined);
+  const keyboardDestination = useRef<Tab | undefined>(returnFromCup && !state.draft ? 'career' : undefined);
   const routeLabel = { home: t('Home', 'Дом'), athlete: t('Athlete', 'Атлет'), matchday: t('Matchday', 'Матч'), career: t('Career', 'Карьера') };
   useLayoutEffect(() => {
     if (keyboardDestination.current !== tab) return;
@@ -539,8 +541,8 @@ export function WaveX2CareerView({
         <HomeStorySheet honestGoal={honestJournalGoal} preciseRead={preciseJournalRead} premiumStory={premium2} state={state} ru={ru} seen={storySeen} onSeen={rememberStory} onDismiss={() => setHomeStory(false)} />
       )}
       <main inert={modal || undefined} ref={routeContent}
-        aria-label={keyboardRouteFocus ? routeLabel[tab] : undefined}
-        tabIndex={keyboardRouteFocus ? -1 : undefined}
+        aria-label={keyboardRouteFocus || returnFromCup ? routeLabel[tab] : undefined}
+        tabIndex={keyboardRouteFocus || returnFromCup ? -1 : undefined}
         data-testid={keyboardRouteFocus ? 'wx-route-content' : undefined}
         className={`x2-main ${tab === 'home' || tab === 'matchday' ? 'is-bleed' : ''}`}>
         {tab === 'home' && (

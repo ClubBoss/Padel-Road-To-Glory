@@ -12,7 +12,7 @@ import { WaveXCareerView } from '../waveX/WaveXCareerView';
 import { AthleteEquipmentPreview } from './AthleteEquipmentPreview';
 import { IdbAuthority } from './authority';
 import { isExperienceQuickWins, isPremiumExperience, isMaximumCompletion, isGrandQuality, isQualityFloors, isProductWave1, isProductContinuous, isProductNext, isProductFollow, isProductJourneys, isProductOutcomes, PEX_OUTCOMES_CAREER_DB, PEX_JOURNEYS_CAREER_DB, PEX_FOLLOW_CAREER_DB, PEX_NEXT_CAREER_DB, PEX_CONTINUOUS_CAREER_DB, PEX_WAVE1_CAREER_DB, QUALITY_FLOORS_CAREER_DB, GRAND_QUALITY_CAREER_DB, COMPLETION_CAREER_DB, PREMIUM_EXPERIENCE_CAREER_DB, QUICK_WINS_CAREER_DB } from '../experienceQuickWins';
-import { cupPresentationCarry } from '../convergenceCup/presentationCarry';
+import { cupPresentationCarry, cupReturnToCareer } from '../convergenceCup/presentationCarry';
 import { withPinnedRelease } from '../offlineRoute';
 import { eligibleForCup } from '../convergenceCup/legaciesCup';
 import { CandidateCareer, type CandidateAction, type CandidateSnapshot } from './candidateCareer';
@@ -384,7 +384,7 @@ export function UnifiedCareer({ playtest = false }: { playtest?: boolean }) {
       arenaEvent: state.last?.arenaEvent,
     } : undefined;
     if (ux === 'wave-x2' || ux === 'wave-x3') {
-      return <Suspense fallback={living ? <main className={frame}><p role="status">{t('Opening your career…', 'Открываем карьеру…')}</p></main> : null}><WaveX2CareerView conciseLossResult={floors} rematchPreparation={wave1} keyboardRouteFocus={continuous} detailedKitTotals={continuous} continuousCareerRoutes={continuous} preciseJournalRead={pexNext} honestJournalGoal={pexNext} nextTrainingUx={pexNext} safeDraftExit={pexNext} focusDraftReturn={pexNext && focusDraftReturn} truthfulSchoolDraft={pexFollow} truthfulTrainingDraft={pexFollow} preserveRematchPlan={pexJourneys} preserveDeclinedRematch={pexOutcomes}
+      return <Suspense fallback={living ? <main className={frame}><p role="status">{t('Opening your career…', 'Открываем карьеру…')}</p></main> : null}><WaveX2CareerView returnFromCup={!save.interrupted && cupReturnToCareer(location.search, experience && convergence && playtest)} conciseLossResult={floors} rematchPreparation={wave1} keyboardRouteFocus={continuous} detailedKitTotals={continuous} continuousCareerRoutes={continuous} preciseJournalRead={pexNext} honestJournalGoal={pexNext} nextTrainingUx={pexNext} safeDraftExit={pexNext} focusDraftReturn={pexNext && focusDraftReturn} truthfulSchoolDraft={pexFollow} truthfulTrainingDraft={pexFollow} preserveRematchPlan={pexJourneys} preserveDeclinedRematch={pexOutcomes}
         livingV05={isLivingV05(playtest, pexOutcomes, query)}
         uxVariant={ux}
         resultPP={resultPP?.seq === state.matchSeq ? resultPP.gain : undefined}
