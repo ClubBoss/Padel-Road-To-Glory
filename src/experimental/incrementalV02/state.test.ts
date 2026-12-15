@@ -292,3 +292,38 @@ describe('V0.2 incremental state', () => {
     expect(freshInc(base().delta).version).toBe(1);
   });
 });
+
+it('preserves fractional audience earnings on same-tick reconciliation', () => {
+  const before = base();
+  const state = reconcile({ ...before, inc: { ...before.inc!, fans: 1000, fansFrom: { matches: 1000, content: 0 } },
+    delta: { ...before.delta, clockMs: now + 1000 } });
+  expect(state.inc!.remainder).toBeGreaterThan(0);
+  expect(reconcile(state)).toEqual(state);
+});
+
+it('salvage preserves historic payment, accrued bank and content pause after an unrelated field error', () => {
+  const bought = act(base(50_000), { op: 'buy', track: 'agility', count: 1 })!;
+  const broken = { ...bought, inc: { ...bought.inc!, spentCents: 1900, bankCents: 1500, fans: -1, fansFrom: { matches: 1000, content: 0 },
+    seen: { ...bought.inc!.seen, blocked: true }, content: { remainingMs: 1000 } },
+    delta: { ...bought.delta, clockMs: now + 3000 } };
+  const restored = reconcile(broken);
+  expect(restored.inc!.spentCents).toBe(1900);
+  expect(restored.inc!.bankCents).toBe(1502); // Three seconds at 3,000 cents per hour.
+  expect(restored.inc!.content?.remainingMs).toBe(1000);
+});
+
+it('pins paid levels and bank to the saved definition even when reopening with the other ladder', () => {
+  const s = act(base(50_000), { op: 'buy', track: 'agility', count: 3 })!;
+  const saved = { ...s, inc: { ...s.inc!, bankCents: 900, fansFrom: { matches: 1000, content: 0 }, fans: 1000 } };
+  const back = reconcile(saved, 'control-160');
+  expect(back.inc.ladder).toBe('phase2-200');
+  expect(back.inc.configPin).toBe('0b00f26ad3e53e');
+  expect(freshInc(s.delta, 'control-160').configPin).toBe('0db127d9a4ee1b');
+  expect(back.inc.spentCents).toBe(s.inc!.spentCents);
+  expect(back.inc.bankCents).toBe(900);
+  expect(validInc({ ...back.inc, configPin: undefined })).toBe(true);
+  const mismatch = { ...saved, inc: { ...saved.inc, configPin: 'changed-price-or-tier' } };
+  expect(reconcile(mismatch)).toBe(mismatch);
+  expect(act(mismatch, { op: 'collect' })).toBeNull();
+  expect(act(mismatch, { op: 'buy', track: 'power', count: 1 })).toBeNull();
+});

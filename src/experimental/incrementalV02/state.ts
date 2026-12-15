@@ -19,6 +19,7 @@
  */
 import { creditCash, debitCash, MAX_SAFE_LEDGER_CENTS } from '../../core/economy/ledger';
 import type { RpgState } from '../../lib/legacies/progression';
+import { digestOf } from '../liveSettlement/digest';
 import type { CandidateProgression } from '../liveSettlement/candidateCareer';
 import type { EffortCurve } from '../v10c/development';
 import { incomeRate, type DeltaState } from '../w19/deltaEngine';
@@ -30,6 +31,18 @@ import {
 export const INC_VERSION = 1 as const;
 export type IncLadder = 'phase2-200' | 'control-160';
 export const ladderConfig = (l: IncLadder): IncConfig => (l === 'control-160' ? CONTROL_160 : PHASE2);
+
+// Pre-integration Duet saves carry only version + ladder. These pins identify those
+// exact v1 definitions. Never silently reinterpret their prices or already-earned effort.
+const V1_PINS = { 'phase2-200': '0b00f26ad3e53e', 'control-160': '0db127d9a4ee1b' };
+const CURRENT_PINS = { 'phase2-200': digestOf(PHASE2), 'control-160': digestOf(CONTROL_160) };
+export function incompatibleInc(raw: unknown): boolean {
+  if (isFutureInc(raw)) return true;
+  const x = raw as Partial<IncState> | null;
+  if (x?.version !== INC_VERSION) return false;
+  if (x.ladder !== 'phase2-200' && x.ladder !== 'control-160') return true;
+  return (x.configPin ?? V1_PINS[x.ladder]) !== CURRENT_PINS[x.ladder];
+}
 
 export type IncGain =
   | { kind: 'drill'; track: Track; base: number; bonus: number }
@@ -43,6 +56,7 @@ export type IncGain =
 export interface IncState {
   version: typeof INC_VERSION;
   ladder: IncLadder;
+  configPin?: string;
   tier: number;
   local: Record<Track, number>;
   fans: number;
@@ -74,7 +88,7 @@ const zeroTracks = (): Record<Track, number> => ({ power: 0, agility: 0, control
 
 export function freshInc(delta: DeltaState, ladder: IncLadder = 'phase2-200', recovered?: number): IncState {
   return {
-    version: INC_VERSION, ladder, tier: 0, local: zeroTracks(), fans: 0, fansFrom: { matches: 0, content: 0 },
+    version: INC_VERSION, ladder, configPin: CURRENT_PINS[ladder], tier: 0, local: zeroTracks(), fans: 0, fansFrom: { matches: 0, content: 0 },
     bankCents: 0, remainder: 0,
     seen: { matchSeq: delta.matchSeq, wins: delta.wins, titles: delta.titles, cleared: delta.cleared, clockMs: delta.clockMs, medals: medalCount(delta) },
     content: null, contentDone: 0, spentCents: 0, bonusEffort: { power: 0, agility: 0, control: 0, endurance: 0 }, last: null,
@@ -85,7 +99,7 @@ export function freshInc(delta: DeltaState, ladder: IncLadder = 'phase2-200', re
 const int = (v: unknown, min = 0, max = Number.MAX_SAFE_INTEGER) => typeof v === 'number' && Number.isSafeInteger(v) && v >= min && v <= max;
 export function validInc(s: unknown, delta?: DeltaState): s is IncState {
   const x = s as IncState;
-  if (!x || typeof x !== 'object' || x.version !== INC_VERSION || (x.ladder !== 'phase2-200' && x.ladder !== 'control-160')) return false;
+  if (!x || typeof x !== 'object' || incompatibleInc(x) || x.version !== INC_VERSION || (x.ladder !== 'phase2-200' && x.ladder !== 'control-160')) return false;
   const c = ladderConfig(x.ladder);
   if (!int(x.tier, 0, c.maxTiers - 1) || !x.local || !TRACKS.every(t => int(x.local[t], 0, tierCap(c, x.tier)))) return false;
   if (!int(x.fans) || !x.fansFrom || !int(x.fansFrom.matches) || !int(x.fansFrom.content) || x.fans !== x.fansFrom.matches + x.fansFrom.content) return false;
@@ -200,7 +214,7 @@ function salvage(raw: unknown, delta: DeltaState, ladder: IncLadder): Salvage {
   if (levelsKept) {
     const local = { ...zeroTracks() };
     for (const t of TRACKS) local[t] = loc![t] as number;
-    inc = { ...inc, tier: x.tier as number, local, spentCents: investedCents(c, x.tier as number, local) };
+    inc = { ...inc, tier: x.tier as number, local, spentCents: int(x.spentCents) && x.spentCents! <= delta.athlete.economy.lifetimeSpentCents ? x.spentCents! : investedCents(c, x.tier as number, local) };
   } else if (int(x.spentCents)) {
     refundCents = Math.min(x.spentCents as number, delta.athlete.economy.lifetimeSpentCents, ledgerHeadroom(delta));
   }
@@ -222,7 +236,7 @@ function salvage(raw: unknown, delta: DeltaState, ladder: IncLadder): Salvage {
       (sn.matchSeq as number) <= delta.matchSeq && (sn.clockMs as number) <= delta.clockMs && (sn.wins as number) <= delta.wins &&
       (sn.titles as number) <= delta.titles && (sn.cleared as number) <= delta.cleared)
     inc = { ...inc, seen: { matchSeq: sn.matchSeq as number, wins: sn.wins as number, titles: sn.titles as number, cleared: sn.cleared as number,
-      clockMs: sn.clockMs as number, medals: int(sn.medals) && (sn.medals as number) <= medalCount(delta) ? sn.medals as number : medalCount(delta) } };
+      clockMs: sn.clockMs as number, blocked: typeof sn.blocked === 'boolean' ? sn.blocked : undefined, medals: int(sn.medals) && (sn.medals as number) <= medalCount(delta) ? sn.medals as number : medalCount(delta) } };
   return { inc: { ...inc, last: { kind: 'recovered', refundCents, levelsKept } }, refundCents, levelsKept };
 }
 
@@ -233,7 +247,7 @@ function salvage(raw: unknown, delta: DeltaState, ladder: IncLadder): Salvage {
  */
 export function reconcile<H extends IncHost>(h: H, ladder: IncLadder = 'phase2-200'): H {
   const raw = h.inc as unknown;
-  if (isFutureInc(raw)) return h;
+  if (incompatibleInc(raw)) return h;
   let delta = h.delta;
   let inc: IncState;
   let quarantine = h.incQuarantine;

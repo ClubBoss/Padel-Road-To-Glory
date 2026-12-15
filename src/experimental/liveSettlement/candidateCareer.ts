@@ -36,6 +36,8 @@ export type CandidateAction =
 
 /** Optional, flag-gated layer over the same authority row. Without it every path is unchanged. */
 export interface CandidateExtension {
+  /** Unknown policies must not silently write legacy effects into a newer save. */
+  incompatible?(save: CandidateSave): boolean;
   /** Runs after time advanced (drill completions). */
   advanced(before: CandidateSave, after: CandidateSave): CandidateSave;
   /** Idempotent derived settlement, applied to every save this authority writes. */
@@ -178,7 +180,7 @@ export class CandidateCareer {
     const row = await this.authority.read(CANDIDATE_SLOT) ??
       await this.authority.adopt(CANDIDATE_SLOT, encodeCandidate(this.initial(now)));
     const save = decodeCandidate(row.payload);
-    if (!save || Boolean(save.rpg) !== this.convergence) throw new Error('disposable career could not be verified');
+    if (!save || this.extension?.incompatible?.(save) || Boolean(save.rpg) !== this.convergence) throw new Error('disposable career could not be verified');
     return { row, save };
   }
 
@@ -190,9 +192,10 @@ export class CandidateCareer {
     Promise<{ status: 'applied'; snapshot: CandidateSnapshot } | { status: Exclude<CandidateWrite, 'applied'> }> {
     const before = snapshot.save;
     const ext = this.extension;
+    if (ext?.incompatible?.(before)) return { status: 'rejected' };
     const progressed = now === undefined || action.type === 'advance' ? before : this.advanced(before, now);
     let save = !ext ? nextSave(progressed, action, snapshot.row.rev + 1)
-      : action.type === 'ext' ? ext.act(progressed, action.op)
+      : action.type === 'ext' ? ext.act(ext.reconcile(progressed), action.op)
       : action.type === 'advance' ? (before.delta.draft ? null : this.advanced(before, action.now))
       : nextSave(progressed, action, snapshot.row.rev + 1);
     if (!save || save === before) return { status: 'rejected' };
@@ -222,7 +225,9 @@ export class CandidateCareer {
     const current = await this.authority.read(CANDIDATE_SLOT).catch(() => undefined);
     if (!current) return 'unavailable';
     if (current.rev !== expectedRev) return 'stale';
-    const oldIdentity = Number(decodeCandidate(current.payload)?.identity) || 0;
+    const old = decodeCandidate(current.payload);
+    if (old && this.extension?.incompatible?.(old)) return 'rejected';
+    const oldIdentity = Number(old?.identity) || 0;
     return this.commit(expectedRev, encodeCandidate(this.initial(Math.max(now, oldIdentity + 1))));
   }
 
@@ -240,7 +245,7 @@ export class CandidateCareer {
         const envelope = JSON.parse(raw);
         if (typeof envelope.payload !== 'string' || computeChecksum(envelope.payload) !== envelope.checksum) throw new Error('invalid career envelope');
         const payload = JSON.parse(envelope.payload);
-        if (payload?.identity !== careerIdentityOf(record.slot)) return false;
+        if (payload?.identity !== careerIdentityOf(record.slot) || this.extension?.incompatible?.(payload)) return false;
         const result = payload.result;
         return payload.reservation === reservation || (result?.source === 'live' &&
           result.receipt?.reservation === reservation && result.receipt?.matchId === record.matchId);

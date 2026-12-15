@@ -138,7 +138,7 @@ export function audienceRate(c: IncConfig, fans: number): number {
 export interface Accrual { gained: number; remainder: number }
 /** Integer accrual of `rateCentsH` over `ms`, carrying the sub-cent remainder (cent-milliseconds). */
 export function accrue(rateCentsH: number, ms: number, remainder: number): Accrual {
-  if (rateCentsH <= 0 || ms <= 0) return { gained: 0, remainder: 0 };
+  if (rateCentsH <= 0 || ms <= 0) return { gained: 0, remainder };
   const total = rateCentsH * ms + remainder;
   return { gained: Math.floor(total / 3_600_000), remainder: total % 3_600_000 };
 }

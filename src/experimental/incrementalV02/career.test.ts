@@ -1,12 +1,12 @@
 import { describe, expect, it } from 'vitest';
 import { MemoryAuthority } from '../liveSettlement/authority';
 import { CandidateCareer } from '../liveSettlement/candidateCareer';
-import { CANDIDATE_SLOT, decodeCandidate } from '../liveSettlement/candidateSave';
+import { CANDIDATE_SLOT, decodeCandidate, encodeCandidate } from '../liveSettlement/candidateSave';
 import { preparedLiveSetup } from '../liveSettlement/deltaAdapter';
 import { playLiveSet } from '../liveSettlement/driver';
 import { CONVERGENCE_SCALE } from '../livePractice/sportingSetup';
 import { incExtension, type IncSave } from './extension';
-import { inc2Carry, inc2Enabled, inc2Ladder, INC2_CAREER_DB } from './flag';
+import { inc2Carry, inc2Enabled, inc2Ladder, INC2_CAREER_DB, INC2_CUP_DB } from './flag';
 
 const now = 1796800400000;
 const CHAIN = 'finish=1&beta=1&living=1&integrity=1&legacies=1&convergence=1&closure=1&experience=1&quickwins=1&premium2=1&complete=1&grand=1&floors=1&wave1=1&continuous=1&next=1&follow=1&journeys=1&outcomes=1';
@@ -22,7 +22,8 @@ describe('inc2 flag', () => {
     expect(inc2Carry('?' + CHAIN)).toBe('');
     expect(inc2Ladder('?inc2ladder=160')).toBe('control-160');
     expect(inc2Ladder('')).toBe('phase2-200');
-    expect(INC2_CAREER_DB).toBe('padel_v02_incremental_disposable_v1');
+    expect(INC2_CAREER_DB).toBe('padel_int02_lead_career_v1');
+    expect(INC2_CUP_DB).toBe('padel_int02_lead_cup_v1');
   });
 });
 
@@ -75,5 +76,30 @@ describe('V0.2 extension on the disposable career authority', () => {
     const back = await v02.writeSnapshot(await v02.open(), { type: 'advance', now: now + 62_000 });
     expect(back.status).toBe('applied');
     expect(back.status === 'applied' && (back.snapshot.save as IncSave).inc!.seen.clockMs).toBe(now + 62_000);
+  });
+});
+
+describe('INT-02 isolated writes', () => {
+  it('does not apply pre-click idle time to a newly started content action', async () => {
+    const career = new CandidateCareer(new MemoryAuthority(), true, true, incExtension('phase2-200'));
+    await career.write(await career.open(now), { type: 'advance', now: now + 1000 });
+    const started = await career.writeSnapshot(await career.open(), { type: 'ext', op: { op: 'content' } }, now + 91_000);
+    expect(started.status).toBe('applied');
+    const opened = (await career.open()).save as IncSave;
+    expect(opened.inc!.content?.remainingMs).toBe(60_000);
+    expect(opened.inc!.fans).toBe(0);
+  });
+
+  it('does not advance or reset a newer extension through the career authority', async () => {
+    const authority = new MemoryAuthority();
+    const career = new CandidateCareer(authority, true, true, incExtension('phase2-200'));
+    const start = await career.open(now);
+    const save = { ...start.save, inc: { version: 2, future: true } };
+    await authority.commit(CANDIDATE_SLOT, start.row.rev, encodeCandidate(save));
+    const row = (await authority.read(CANDIDATE_SLOT))!;
+    await expect(career.open()).rejects.toThrow();
+    expect(await career.write({save, row}, { type: 'advance', now: now + 1000 })).toBe('rejected');
+    expect(await career.reset(row.rev, now + 2000)).toBe('rejected');
+    expect(await authority.read(CANDIDATE_SLOT)).toEqual(row);
   });
 });

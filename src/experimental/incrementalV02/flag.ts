@@ -5,9 +5,9 @@ const OUTCOMES_CHAIN = ['finish', 'beta', 'living', 'integrity', 'legacies', 'co
   'premium2', 'complete', 'grand', 'floors', 'wave1', 'continuous', 'next', 'follow', 'journeys', 'outcomes'] as const;
 
 /** Disposable experimental save, never the production or any accepted challenger database. */
-export const INC2_CAREER_DB = 'padel_v02_incremental_disposable_v1';
+export const INC2_CAREER_DB = 'padel_int02_lead_career_v1';
 /** Its own Cup progress, so the slice never shares Cup state with an accepted challenger. */
-export const INC2_CUP_DB = 'padel_v02_incremental_cup_disposable_v1';
+export const INC2_CUP_DB = 'padel_int02_lead_cup_v1';
 
 /** Opt-in query: inc2=1 on the full isolated outcomes chain only. `inc2ladder=160` selects the 8 x 20 control ladder. */
 export function inc2Query(search: string): boolean {

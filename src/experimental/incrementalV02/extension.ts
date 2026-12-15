@@ -2,7 +2,7 @@ import { EARTH_EFFORT, type CandidateExtension } from '../liveSettlement/candida
 import type { CandidateSave } from '../liveSettlement/candidateSave';
 import { TRACKS } from './economy';
 import {
-  act, afterAdvance, configOf, incProgression, ladderConfig, reconcile, validInc, type IncHost, type IncLadder, type IncOp, type IncQuarantine, type IncState,
+  act, afterAdvance, configOf, incProgression, incompatibleInc, ladderConfig, reconcile, validInc, type IncHost, type IncLadder, type IncOp, type IncQuarantine, type IncState,
 } from './state';
 
 export type IncSave = CandidateSave & { inc?: IncState; incQuarantine?: IncQuarantine[] };
@@ -17,6 +17,7 @@ export function isIncOp(o: unknown): o is IncOp {
 /** The V0.2 layer installed on CandidateCareer only when the inc2 flag is on. */
 export function incExtension(ladder: IncLadder): CandidateExtension {
   return {
+    incompatible: save => incompatibleInc((save as IncSave).inc),
     progression: save => {
       const inc = (save as IncSave).inc;
       return incProgression(inc && validInc(inc) ? configOf(inc) : ladderConfig(ladder), inc);
