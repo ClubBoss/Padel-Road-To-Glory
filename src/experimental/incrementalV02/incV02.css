@@ -18,7 +18,7 @@
 .inc2-track-top { display: flex; align-items: flex-start; gap: 8px; }
 .inc2-track-top > svg { flex: none; margin-top: 2px; color: var(--x2-gold); }
 .inc2-track-name { flex: 1 1 auto; min-width: 0; display: flex; flex-direction: column; gap: 2px; }
-.inc2-track-name b { font-size: 14px; font-weight: 600; }
+.inc2-track-name b { font-size: 14px; font-weight: 600; overflow-wrap: anywhere; hyphens: auto; }
 .inc2-track-name small { font-size: 12.5px; color: var(--x2-text-2); line-height: 1.3; overflow-wrap: anywhere; }
 .inc2-ms { color: var(--x2-gold); font-weight: 700; }
 .inc2-level { flex: none; font-size: 13px; color: var(--x2-text); padding: 2px 8px; border-radius: 999px; border: 1px solid var(--x2-line-strong); }
