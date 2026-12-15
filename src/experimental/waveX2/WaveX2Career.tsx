@@ -223,13 +223,13 @@ export function WaveX2Career({
           <ChevronDown size={16} aria-hidden="true" />
         </summary>
         <div className="x2-details-body">
-          {playtest && <p className="x2-small">{truthUi ? t('Timed study for XP. It does not replay your matches. Home upgrades add 4 XP to new sessions.',
-            'Занятие на время за XP. Ваши матчи не воспроизводятся. Улучшение жилья добавляет 4 XP к новым занятиям.')
+          {playtest && <p className="x2-small">{truthUi ? t('Earn Career XP through timed study, without replaying matches. Home upgrades add up to 4 more Career XP to future sessions.',
+            'Занятие на время даёт XP карьеры без повтора матча. Улучшение жилья добавляет до 4 XP карьеры к новым занятиям.')
             : t('Each home upgrade adds 4 XP to future Film Study sessions only. A session already started keeps its original XP.',
             'Каждое улучшение жилья даёт +4 XP только за будущие разборы матчей. Награда уже начатого разбора не меняется.')}</p>}
           {state.study ? (
             <div className="x2-split">
-              <span className="x2-muted">{state.study.paused ? t('Paused', 'Пауза') : truthUi ? t('Studying', 'Идёт занятие') : t('Studying', 'Идёт разбор')} · +{state.study.xp} XP</span>
+              <span className="x2-muted">{state.study.paused ? t('Paused', 'Пауза') : truthUi ? t('Studying', 'Идёт занятие') : t('Studying', 'Идёт разбор')} · {truthUi ? t(`up to +${state.study.xp} Career XP`, `до +${state.study.xp} XP карьеры`) : `+${state.study.xp} XP`}</span>
               <div className="x2-row">
                 <button type="button" className="x2-btn is-small" data-testid="wx-study-pause" disabled={disabled} onClick={onPauseStudy}>
                   {state.study.paused ? <Play size={13} aria-hidden="true" /> : <Pause size={13} aria-hidden="true" />}
@@ -243,7 +243,7 @@ export function WaveX2Career({
           ) : (
             <div className="x2-split">
               <span className="x2-muted" data-testid={truthUi ? 'wx-study-value' : undefined}>{study
-                ? t(`${Math.ceil(study.remainingMs / 1000)}s · up to ${study.xp} XP`, `${Math.ceil(study.remainingMs / 1000)} с · до ${study.xp} XP`)
+                ? t(`${Math.ceil(study.remainingMs / 1000)}s · up to +${study.xp} Career XP`, `${Math.ceil(study.remainingMs / 1000)} с · до +${study.xp} XP карьеры`)
                 : t('Review recent points for XP.', 'Разбор розыгрышей даёт XP.')}</span>
               <button type="button" className="x2-btn is-small" data-testid="wx-study-start" disabled={disabled || Boolean(state.draft)} onClick={onStartStudy}>
                 {t('Start', 'Начать')}
