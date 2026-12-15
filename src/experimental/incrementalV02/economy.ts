@@ -1,0 +1,118 @@
+/**
+ * V0.2 incremental economy, pure and configurable (Atlas §47.367–370, Phase 2 model).
+ * Every money value is integer cents, every yield is integer permille (1000 = x1.0).
+ * Ported 1:1 from padel-economy-model/model.py (eq_price, eq_yield, tier_start,
+ * tier_cap, move_price, effort_req, xp_need, audience_base, accrue, content gain).
+ */
+export const TRACKS = ['power', 'agility', 'control', 'endurance', 'computer'] as const;
+export type Track = typeof TRACKS[number];
+export const TRAINING_TRACKS = ['power', 'agility', 'control', 'endurance'] as const;
+
+export interface IncConfig {
+  c0: number; r: number; levelsPerTier: number; maxTiers: number;
+  yieldStep: number; milestones: ReadonlyArray<readonly [level: number, permille: number]>;
+  moveMult: number;
+  effortBase: number; effortStep: number; effortGrowth: number; effortGrowthFrom: number; effortCap: number;
+  xpBase: number; xpGrowth: number;
+  fanWin: number; fanLoss: number; fanTitle: number; contentFans: number; contentMs: number;
+  famePerTitle: number; audienceCentsPerKFanH: number; audienceExp: number; capHours: number;
+}
+
+/** Phase 2 baseline: 8 homes x 25 levels = 200 levels, r = 1.06 (manager §47.369: r1.06 first). */
+export const PHASE2: IncConfig = Object.freeze({
+  c0: 2000, r: 1.06, levelsPerTier: 25, maxTiers: 8,
+  yieldStep: 100, milestones: [[10, 1500], [25, 1500], [50, 1500], [75, 1500], [100, 1500], [125, 1500], [150, 1500], [175, 1500], [200, 1500]] as const,
+  moveMult: 5,
+  effortBase: 10, effortStep: 5, effortGrowth: 1.6, effortGrowthFrom: 12, effortCap: 30,
+  xpBase: 10, xpGrowth: 1.10,
+  fanWin: 6, fanLoss: 2, fanTitle: 60, contentFans: 20, contentMs: 60_000,
+  famePerTitle: 1000, audienceCentsPerKFanH: 3000, audienceExp: 0.85, capHours: 8,
+});
+/** Same ladder squeezed to 8 x 20 = 160 levels; the Phase 2 control ladder used r = 1.0756. */
+export const CONTROL_160: IncConfig = Object.freeze({ ...PHASE2, levelsPerTier: 20, r: 1.0756,
+  milestones: [[10, 1500], [20, 1500], [40, 1500], [60, 1500], [80, 1500], [100, 1500], [120, 1500], [140, 1500], [160, 1500]] as const });
+
+export const totalLevels = (c: IncConfig) => c.levelsPerTier * c.maxTiers;
+
+/** Price of the purchase at global ordinal g (g levels already bought; level L = g + 1). */
+export function price(c: IncConfig, g: number): number {
+  return Math.floor(c.c0 * c.r ** g + 0.5);
+}
+/** Yield permille at global ordinal g. Level 1 (nothing bought) = 1000. */
+export function yieldAt(c: IncConfig, g: number): number {
+  const L = g + 1;
+  let y = 1000 + c.yieldStep * (L - 1);
+  for (const [lvl, mult] of c.milestones) if (L >= lvl) y = Math.floor(y * mult / 1000);
+  return y;
+}
+export const isMilestone = (c: IncConfig, level: number) => c.milestones.some(([l]) => l === level);
+export function nextMilestone(c: IncConfig, level: number): number | null {
+  const m = c.milestones.find(([l]) => l > level);
+  return m ? m[0] : null;
+}
+/** Global ordinal where tier t starts. Tier 0 covers levels 1..K; the last level of tier t is the first of tier t + 1. */
+export const tierStart = (c: IncConfig, t: number) => (t === 0 ? 0 : c.levelsPerTier * t - 1);
+/** Purchases available inside tier t (K - 1 in tier 0, K afterwards). */
+export const tierCap = (c: IncConfig, t: number) => tierStart(c, t + 1) - tierStart(c, t);
+export const globalOrdinal = (c: IncConfig, tier: number, local: number) => tierStart(c, tier) + local;
+export const levelOf = (c: IncConfig, tier: number, local: number) => globalOrdinal(c, tier, local) + 1;
+
+export interface BulkQuote { count: number; cost: number; nextPrice: number | null }
+/** Cost of buying up to `want` next levels inside the current tier with `cash` cents (Buy 1 = want 1, Buy Max = Infinity). */
+export function bulkQuote(c: IncConfig, tier: number, local: number, cash: number, want = Infinity): BulkQuote {
+  const room = tierCap(c, tier) - local;
+  let count = 0, cost = 0;
+  while (count < room && count < want) {
+    const p = price(c, globalOrdinal(c, tier, local + count));
+    if (cost + p > cash) break;
+    cost += p; count++;
+  }
+  const nextPrice = local + count < tierCap(c, tier) ? price(c, globalOrdinal(c, tier, local + count)) : null;
+  return { count, cost, nextPrice };
+}
+/** Price of moving from tier t to t + 1; null when no further tier exists. The all-tracks-at-max gate is in state.ts. */
+export function movePrice(c: IncConfig, tier: number): number | null {
+  if (tier + 1 >= c.maxTiers) return null;
+  return Math.floor(c.moveMult * price(c, tierStart(c, tier + 1)) + 0.5);
+}
+
+/** Effort to go from attribute level to level + 1: 10 + 5L up to L12 (development.ts), x1.6 per level above. */
+export function effortRequirement(c: IncConfig, level: number): number | null {
+  if (level >= c.effortCap) return null;
+  let v = c.effortBase + c.effortStep * level;
+  if (level > c.effortGrowthFrom) v *= c.effortGrowth ** (level - c.effortGrowthFrom);
+  return Math.ceil(v - 1e-9);
+}
+/** Cumulative character XP to reach `level` (1-based); kept separate from attributes. */
+export function xpForLevel(c: IncConfig, level: number): number {
+  let total = 0;
+  for (let L = 1; L <= level; L++) total += Math.floor(c.xpBase * c.xpGrowth ** (L - 1) + 0.5);
+  return total;
+}
+
+/** Bonus effort a completed drill earns from its trainer: base effort x (yield - 1), floored. */
+export const trainingBonus = (baseEffort: number, yieldPermille: number) =>
+  Math.max(0, Math.floor(baseEffort * (yieldPermille - 1000) / 1000));
+
+/** Fans from one settled match. `frontier` is the 0-based frontier the match was played at. */
+export function matchFans(c: IncConfig, won: boolean, titleWon: boolean, frontier: number): number {
+  return (won ? c.fanWin * (frontier + 1) : c.fanLoss) + (titleWon ? c.fanTitle * (frontier + 1) : 0);
+}
+/** Fame multiplier permille: +1.0x per title (title-linked reach). */
+export const famePermille = (c: IncConfig, titles: number) => 1000 + c.famePerTitle * Math.max(0, titles);
+/** Fans from one optional content action. The computer raises fan gain only, never income. */
+export const contentFans = (c: IncConfig, computerYield: number, titles: number) =>
+  Math.floor(Math.floor(c.contentFans * computerYield / 1000) * famePermille(c, titles) / 1000);
+/** Normalized audience income in cents per hour: 1,000 fans = $30/h at coef 3000, soft-capped by exp 0.85. */
+export function audienceRate(c: IncConfig, fans: number): number {
+  return fans <= 0 ? 0 : Math.floor(c.audienceCentsPerKFanH * (fans / 1000) ** c.audienceExp);
+}
+export interface Accrual { gained: number; remainder: number }
+/** Integer accrual of `rateCentsH` over `ms`, carrying the sub-cent remainder (cent-milliseconds). */
+export function accrue(rateCentsH: number, ms: number, remainder: number): Accrual {
+  if (rateCentsH <= 0 || ms <= 0) return { gained: 0, remainder: 0 };
+  const total = rateCentsH * ms + remainder;
+  return { gained: Math.floor(total / 3_600_000), remainder: total % 3_600_000 };
+}
+/** One bounded bank: capacity = cap hours x combined passive rate. */
+export const bankCapacity = (c: IncConfig, combinedRateCentsH: number) => combinedRateCentsH * c.capHours;

@@ -30,7 +30,19 @@ export type CandidateAction =
   | { type: 'cancelTour' }
   | { type: 'allocate'; axis: Axis }
   | { type: 'learn-angle' | 'toggle-angle' | 'train-earth' | 'cancel-earth' }
-  | { type: 'discard' };
+  | { type: 'discard' }
+  /** Flag-gated extension command (V0.2 incremental); rejected when no extension is installed. */
+  | { type: 'ext'; op: unknown };
+
+/** Optional, flag-gated layer over the same authority row. Without it every path is unchanged. */
+export interface CandidateExtension {
+  /** Runs after time advanced (drill completions). */
+  advanced(before: CandidateSave, after: CandidateSave): CandidateSave;
+  /** Idempotent derived settlement, applied to every save this authority writes. */
+  reconcile(save: CandidateSave): CandidateSave;
+  /** Extension commands; null rejects. */
+  act(save: CandidateSave, op: unknown): CandidateSave | null;
+}
 
 export interface CandidateSnapshot { row: CareerRow; save: CandidateSave }
 export type CandidateWrite = 'applied' | 'rejected' | 'stale' | 'unavailable';
@@ -106,6 +118,8 @@ function nextSave(save: CandidateSave, action: CandidateAction, nextRevision: nu
     case 'cancelTour':
       delta = cancelDeltaTour(s);
       break;
+    case 'ext':
+      return null;
     case 'discard':
       return s.draft ? { ...save, delta: { ...s, draft: null }, reservation: null, interrupted: null } : null;
   }
@@ -117,7 +131,13 @@ function nextSave(save: CandidateSave, action: CandidateAction, nextRevision: nu
 /** Every browser writer of the disposable career passes through the same IndexedDB row/revision. */
 export class CandidateCareer {
   private replayCursor?: { row: CareerRow; recorder: LiveMatchRecorder };
-  constructor(private readonly authority: CareerAuthority, private readonly convergence = false, private readonly strictLive = false) {}
+  constructor(private readonly authority: CareerAuthority, private readonly convergence = false, private readonly strictLive = false,
+    private readonly extension?: CandidateExtension) {}
+
+  private advanced(save: CandidateSave, now: number): CandidateSave {
+    const next = advance(save, now);
+    return this.extension && next !== save ? this.extension.advanced(save, next) : next;
+  }
 
   /** Closure only. The private cursor is never shared with the court. It is retained
    * only after successful CAS, to avoid replaying the full set on every point. */
@@ -161,9 +181,14 @@ export class CandidateCareer {
   async writeSnapshot(snapshot: CandidateSnapshot, action: CandidateAction, now?: number):
     Promise<{ status: 'applied'; snapshot: CandidateSnapshot } | { status: Exclude<CandidateWrite, 'applied'> }> {
     const before = snapshot.save;
-    const progressed = now === undefined || action.type === 'advance' ? before : advance(before, now);
-    const save = nextSave(progressed, action, snapshot.row.rev + 1);
-    if (!save) return { status: 'rejected' };
+    const ext = this.extension;
+    const progressed = now === undefined || action.type === 'advance' ? before : this.advanced(before, now);
+    let save = !ext ? nextSave(progressed, action, snapshot.row.rev + 1)
+      : action.type === 'ext' ? ext.act(progressed, action.op)
+      : action.type === 'advance' ? (before.delta.draft ? null : this.advanced(before, action.now))
+      : nextSave(progressed, action, snapshot.row.rev + 1);
+    if (!save || save === before) return { status: 'rejected' };
+    if (ext) save = ext.reconcile(save);
     try {
       const proof = this.strictLive && action.type === 'checkpoint' ? this.verifyCheckpoint(snapshot, action) : undefined;
       if (proof === null) return { status: 'rejected' };
@@ -216,10 +241,10 @@ export class CandidateCareer {
         const save = decodeCandidate(raw);
         if (!save) throw new Error('invalid disposable career');
         if (save.result?.source === 'live' && save.result.receipt.matchId === verifiedRecord.matchId) return { reject: 'already' };
-        const progressed = now === undefined ? save : advance(save, now);
+        const progressed = now === undefined ? save : this.advanced(save, now);
         const next = applyCandidateLive(progressed, verifiedRecord, outcome);
         if (!next) return { reject: 'superseded' };
-        return { payload: encodeCandidate(next) };
+        return { payload: encodeCandidate(this.extension ? this.extension.reconcile(next) : next) };
       },
     });
   }
