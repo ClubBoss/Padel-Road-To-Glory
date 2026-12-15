@@ -96,28 +96,68 @@ export function parseTalentBuildState(
   }
 }
 
+// candidateSave.identity is the validated creation timestamp. Never adopt unscoped drafts.
+export function talentScope(namespace: string, delta: DeltaState): string {
+  return JSON.stringify([namespace, String(delta.athlete.createdAtMs)]);
+}
+
 export function storageKeyForTalentPreview(namespace: string): string {
   return `${namespace}:talent-v03-preview-v1`;
+}
+
+export function readPreviewSnapshot(namespace: string): string | null | undefined {
+  try {
+    return globalThis.localStorage?.getItem(storageKeyForTalentPreview(namespace));
+  } catch {
+    return undefined;
+  }
 }
 
 export function loadIsolatedTalentPreview(
   namespace: string,
   graph: TalentGraphConfigV1 = TALENT_GRAPH_V1,
 ): TalentStorageLoadResult {
-  try {
-    return parseTalentBuildState(globalThis.localStorage?.getItem(storageKeyForTalentPreview(namespace)), graph);
-  } catch {
-    return { status: 'empty', state: freshTalentBuildV1() };
-  }
+  return parseTalentBuildState(readPreviewSnapshot(namespace), graph);
 }
 
-export function saveIsolatedTalentPreview(namespace: string, state: TalentBuildStateV1): boolean {
+// Refuse to overwrite another tab's edit, deleted data or an unsupported schema.
+export function saveIsolatedTalentPreview(namespace: string, state: TalentBuildStateV1, expected: string | null = null): boolean {
   try {
-    globalThis.localStorage?.setItem(storageKeyForTalentPreview(namespace), JSON.stringify(state));
+    const current = readPreviewSnapshot(namespace);
+    if (current !== expected || (current !== null && parseTalentBuildState(current).status !== 'loaded')) return false;
+    globalThis.localStorage.setItem(storageKeyForTalentPreview(namespace), JSON.stringify(state));
     return true;
   } catch {
     return false;
   }
+}
+
+export function previewFitsCareer(plan: TalentBuildStateV1, rpg: RpgState, delta: DeltaState): boolean {
+  if (!validTalentBuildStateV1(plan)) return false;
+  const budget = talentBudgetOf(rpg, plan);
+  if (budget.spentTp > budget.earnedTp) return false;
+  for (const id of plan.allocatedIds) {
+    const node = findTalentNode(id)!;
+    const check = evaluateNode(node, rpg, delta, plan);
+    if (!check.statsMet || !check.parentsMet || (node.loadoutSlots && !check.learned)) return false;
+  }
+  // A respec keeps knowledge, not allocations. Check each inactive path separately,
+  // never charge the sum of mutually exclusive historical builds.
+  return plan.learnedIds.every(id => {
+    if (plan.allocatedIds.includes(id)) return true;
+    if (!plan.respecCount) return false;
+    const path = new Set<string>();
+    function visit(key: string): boolean {
+      if (path.has(key)) return true;
+      const node = findTalentNode(key);
+      if (!node) return false;
+      if (node.liveBinding === 'soft_angle') return rpg.learnedAngle;
+      path.add(key);
+      return (!node.loadoutSlots || plan.learnedIds.includes(key)) &&
+        evaluateNode(node, rpg, delta, plan).statsMet && node.requiresNodes.every(visit);
+    }
+    return visit(id) && talentBudgetOf(rpg, { ...plan, allocatedIds: [...path] }).spentTp <= budget.earnedTp;
+  });
 }
 
 /** Permanent athlete ranks across all 4 families (base + allocated + drill effort; kit bonuses excluded). */

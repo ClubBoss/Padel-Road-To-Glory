@@ -10,7 +10,11 @@ import {
   evaluateNode,
   freshTalentBuildV1,
   kitBonusOf,
-  loadIsolatedTalentPreview,
+  parseTalentBuildState,
+  previewFitsCareer,
+  readPreviewSnapshot,
+  talentScope,
+  storageKeyForTalentPreview,
   loadoutSummaryOf,
   permanentAxesOf,
   respecTalentBetweenMatches,
@@ -54,7 +58,12 @@ export interface TalentWorkbenchProps {
   onOpenPartners?: () => void;
 }
 
-export function TalentWorkbench({
+export function TalentWorkbench(props: TalentWorkbenchProps) {
+  const scope = talentScope(props.storageNamespace ?? 'talent-v03-preview', props.delta);
+  return <CareerWorkbench key={scope} {...props} storageNamespace={scope} />;
+}
+
+function CareerWorkbench({
   rpg,
   delta,
   disabled,
@@ -69,20 +78,40 @@ export function TalentWorkbench({
   const t = (en: string, local: string) => (ru ? local : en);
   const pick = (text: { readonly en: string; readonly ru: string }) => (ru ? text.ru : text.en);
 
-  const [loaded] = useState(() =>
-    initialPlan
-      ? { status: 'loaded' as const, state: initialPlan }
-      : loadIsolatedTalentPreview(storageNamespace, TALENT_GRAPH_V1),
-  );
-  const [plan, setPlan] = useState<TalentBuildStateV1>(() => loaded.state);
+  const [snapshot, setSnapshot] = useState(() => initialPlan ? undefined : readPreviewSnapshot(storageNamespace));
+  const [draft, setDraft] = useState(() => initialPlan ?? parseTalentBuildState(snapshot).state);
+  const [conflict, setConflict] = useState(false);
+  const loaded = parseTalentBuildState(snapshot);
   const futureLocked = loaded.status === 'unknown_future_version';
+  const invalid = loaded.status === 'invalid' || !previewFitsCareer(draft, rpg, delta);
+  const previewLocked = futureLocked || invalid || conflict;
+  const plan = previewLocked ? freshTalentBuildV1() : draft;
   const [activeTab, setActiveTab] = useState<TalentTabId>('control');
   const [selectedNodeId, setSelectedNodeId] = useState<string>('water_soft_angle');
 
   useEffect(() => {
-    if (futureLocked || initialPlan) return;
-    saveIsolatedTalentPreview(storageNamespace, plan);
-  }, [plan, storageNamespace, futureLocked, initialPlan]);
+    if (snapshot === undefined) return;
+    function checkStorage(event: StorageEvent) {
+      if (event.key !== null && event.key !== storageKeyForTalentPreview(storageNamespace)) return;
+      if (readPreviewSnapshot(storageNamespace) !== snapshot) setConflict(true);
+    }
+    window.addEventListener('storage', checkStorage);
+    return () => window.removeEventListener('storage', checkStorage);
+  }, [snapshot, storageNamespace]);
+
+  function setPlan(change: (prev: TalentBuildStateV1) => TalentBuildStateV1) {
+    if (previewLocked || disabled || delta.draft) return;
+    const next = change(plan);
+    if (next === plan || !previewFitsCareer(next, rpg, delta)) return;
+    if (snapshot !== undefined) {
+      if (!saveIsolatedTalentPreview(storageNamespace, next, snapshot)) {
+        setConflict(true);
+        return;
+      }
+      setSnapshot(JSON.stringify(next));
+    }
+    setDraft(next);
+  }
 
   const inMatch = Boolean(delta.draft);
   const wait = disabled || inMatch;
@@ -142,8 +171,8 @@ export function TalentWorkbench({
     return { text: t('Locked', 'Закрыт'), cls: 'is-status-locked' };
   }
 
-  const canRespec = !wait && !futureLocked && (plan.allocatedIds.length > 0 || plan.equippedIds.length > 0);
-  const totalKnownTechniques = Number(rpg.learnedAngle) + plan.learnedIds.length;
+  const canRespec = !wait && !previewLocked && (plan.allocatedIds.length > 0 || plan.equippedIds.length > 0);
+
 
   return (
     <section
@@ -161,7 +190,7 @@ export function TalentWorkbench({
           </span>
           <span className="t3-level">
             {t('Athlete Lv.', 'Ур. атлета ')}
-            {budget.liveLevel} · {t('Known', 'Изучено')}: {totalKnownTechniques}
+            {budget.liveLevel} · {t('Preview', 'Превью')}: {plan.learnedIds.length}
           </span>
         </div>
 
@@ -196,18 +225,25 @@ export function TalentWorkbench({
           ) : (
             <small>
               {t(
-                'All 8 current level points earned. Future V0.3 policy targets a separate soft-capped talent tree.',
-                'Все 8 текущих очков получены. В полной V0.3 планируется отдельный бюджет талантов с мягким пределом.',
+                'All 8 current level points earned. Talent points are preview only.',
+                'Все 8 текущих очков получены. Очки талантов только для превью.',
               )}
             </small>
           )}
         </div>
 
+        {(invalid || conflict) && (
+          <div className="t3-hold-banner" role="status" data-testid="t3-invalid-hold">
+            {conflict ? t('Preview changed or could not be saved. Reopen to refresh.', 'Превью изменено или не сохранено. Откройте заново.')
+              : t('Preview does not match current progress. Stored plan kept, not applied.', 'Превью не соответствует прогрессу. План сохранён, но не применён.')}
+          </div>
+        )}
+        {snapshot === undefined && !initialPlan && <small>{t('Preview only for this session.', 'Превью только на этот сеанс.')}</small>}
         {futureLocked && (
           <div className="t3-hold-banner" role="status" data-testid="t3-future-hold">
             {t(
-              `Preview state uses newer schema v${loaded.version}; held read-only to prevent data loss. Live Soft Angle remains active.`,
-              `Сохранение превью использует более новую схему v${loaded.version}; открыто только для чтения. Живой «Мягкий угол» работает.`,
+              `Preview state uses newer schema v${loaded.version}; held read-only to prevent data loss.`,
+              `Сохранение превью использует более новую схему v${loaded.version}; открыто только для чтения.`,
             )}
           </div>
         )}
@@ -543,7 +579,7 @@ export function TalentWorkbench({
                   type="button"
                   className="t3-primary-btn"
                   data-testid="t3-preview-unlock-btn"
-                  disabled={wait || futureLocked || !selectedEval.canActPrimary}
+                  disabled={wait || previewLocked || !selectedEval.canActPrimary}
                   onClick={() => setPlan(prev => allocatePreviewNode(prev, selectedNode.id, rpg, delta, TALENT_GRAPH_V1))}
                 >
                   {selectedEval.learned
@@ -557,7 +593,7 @@ export function TalentWorkbench({
                   type="button"
                   className="t3-primary-btn"
                   data-testid="t3-preview-equip-btn"
-                  disabled={wait || futureLocked || !selectedEval.canEquipToggle}
+                  disabled={wait || previewLocked || !selectedEval.canEquipToggle}
                   onClick={() => setPlan(prev => togglePreviewLoadout(prev, selectedNode.id, rpg, delta, TALENT_GRAPH_V1))}
                 >
                   {selectedEval.equipped
