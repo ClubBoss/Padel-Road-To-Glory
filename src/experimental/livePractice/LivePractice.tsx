@@ -714,6 +714,7 @@ export function LivePractice({ disposable }: { disposable?: DisposableLiveSet } 
   }, [audioMode, muted, volume, compareAudio]);
 
   const exhibitionSetup = careerEntry ? loadedSetup?.setup : undefined;
+  const showExitNote = playtest && disposable?.onFinish && hud.phase === 'paused' && !menuOpen && !finishing && inc2Enabled();
   const translated = (en: string, ru: string) => locale === 'ru' ? ru : en;
   const nearName = exhibitionSetup ? exhibitionSetup.athletes[0].name + ' & ' + exhibitionSetup.athletes[1].name : t.near;
   const farName = exhibitionSetup?.rivalName ?? t.far;
@@ -743,6 +744,7 @@ export function LivePractice({ disposable }: { disposable?: DisposableLiveSet } 
         <header className="live-practice-top" data-selective={selective || undefined}>
           <a href={disposable ? location.pathname + location.search : (locale === 'ru' ? '/?lang=ru' : '/')}
             onClick={disposable && (event => { event.preventDefault(); if (!transferred.current) disposable.onBack(); })}
+            aria-describedby={showExitNote ? 'inc2-exit-note' : undefined}
             aria-label={disposable?.returnSurface === 'cup' ? translated('Back to Cup', 'К кубку') : t.back}><ArrowLeft size={18} aria-hidden="true" /></a>
           <div className="live-practice-score" role="status" aria-label={`${translated('Your pair', 'Ваша пара')} (${nearName}) ${hud.near}, ${farName} ${hud.far}${selective && hud.set
             ? `, ${hud.set.tieBreak ? t.tieBreakWord : translated('Points', 'Очки')} ${hud.set.points.join('–')}` : ''}`}>
@@ -840,6 +842,7 @@ export function LivePractice({ disposable }: { disposable?: DisposableLiveSet } 
               {translated('Finish automatically', 'Доиграть автоматически')}
             </button>
             <p id="finish-note">{translated('Auto will play out this set. The result counts.', 'Авто доиграет этот сет. Результат пойдёт в зачёт.')}</p>
+            {showExitNote && <p id="inc2-exit-note">{translated(...choiceCopy.leaveSet)}</p>}
           </> : finishing === 'running' ? (
             <p role="status" data-testid="finish-status">{translated('Finishing and saving your set…', 'Доигрываем и сохраняем сет…')}</p>
           ) : <>

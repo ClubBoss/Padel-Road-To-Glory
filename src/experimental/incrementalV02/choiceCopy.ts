@@ -10,5 +10,6 @@ export const choiceCopy = {
   stillNeed: ['Short by', 'Не хватает'],
   cancel: ['Cancel · no fans for this clip', 'Отменить · без фанатов за этот ролик'],
   pending: ['Paused', 'Пауза'],
+  leaveSet: ['Back: an unfinished rally restarts from serve.', 'Назад: незавершённый розыгрыш начнётся с подачи.'],
   stop: ['Return to the saved set. This rally is unfinished.', 'Вернитесь к сохранённому сету. Розыгрыш не завершён.'],
 } as const;
