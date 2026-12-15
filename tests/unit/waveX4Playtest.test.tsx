@@ -9,7 +9,7 @@ import { createArchiveCareer } from '../../src/experimental/v10g/sportFirst';
 import { lockDeltaTactic, prepareDeltaMatch, settleDeltaMatch, type DeltaState } from '../../src/experimental/w19/deltaEngine';
 import { WaveX2Matchday } from '../../src/experimental/waveX2/WaveX2Matchday';
 import { activePartner } from '../../src/experimental/waveX2/waveX2Model';
-import { recordedScores } from '../../src/experimental/waveX3/LastSetReplay';
+import { LastSetReplay, recordedScores } from '../../src/experimental/waveX3/LastSetReplay';
 
 const now = 1796800400007;
 const noop = () => {};
@@ -42,6 +42,8 @@ describe('Private playtest', () => {
     const locked = lockDeltaTactic(prepareDeltaMatch(s, false, 'balanced'), 'balanced');
     const match = settleDeltaMatch(locked, 'balanced').last!.match;
     const scores = recordedScores(undefined, match);
+    const html = renderToStaticMarkup(<LastSetReplay canonical={match} t={en => en} />);
+    expect(html).toContain(`Played with ${match.partnerName}`);
     expect(scores).toEqual(match.events.map(e => e.scoreAfter));
     expect(scores.at(-1)).toEqual(match.finalScore);
   });
@@ -56,6 +58,8 @@ describe('Private playtest', () => {
     const result = settled.save.result;
     if (result?.source !== 'live') throw new Error('Missing live result');
     const scores = recordedScores(result.record);
+    const html = renderToStaticMarkup(<LastSetReplay live={result.record} t={(_en, ru) => ru} />);
+    expect(html).toContain(`Напарник в этом сете: ${result.record.setup.athletes[1].name}`);
     expect(scores).toHaveLength(record.outcome.scoredPoints);
     expect(scores.at(-1)).toEqual(record.outcome.finalScore);
     expect(recordedScores({ ...record, outcomeDigest: 'invalid' })).toEqual([]);

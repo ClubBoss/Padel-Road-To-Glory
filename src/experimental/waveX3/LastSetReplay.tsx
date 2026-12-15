@@ -15,6 +15,7 @@ export function LastSetReplay({ live, canonical, t }: { live?: LiveMatchRecord; 
   const [scores, setScores] = useState<MatchScoreState[]>();
   const [index, setIndex] = useState(0);
   const [playing, setPlaying] = useState(false);
+  const partner = live ? live.setup.athletes[1].name : canonical?.partnerName;
   const score = scores?.[index];
   const done = scores && index === scores.length - 1;
 
@@ -35,6 +36,7 @@ export function LastSetReplay({ live, canonical, t }: { live?: LiveMatchRecord; 
     <section className="x2-card" data-testid="wx-history">
       <span className="x2-eyebrow">{t('Last set · Point by point', 'Последний сет · По очкам')}</span>
       <h3 className="x2-h3">{t('You vs', 'Вы против')} {live?.setup.rivalName ?? canonical?.opponentName}</h3>
+      {partner && <p className="x2-small">{t('Played with', 'Напарник в этом сете:')} {partner}</p>}
       <p className="x2-small">{t('Score replay only. No rewards.', 'Повтор счёта без наград.')}</p>
       {score && scores && (
         <div data-testid="wx-replay-score" data-point={index + 1} data-total={scores.length}>
