@@ -8,6 +8,8 @@ import { createArchiveCareer } from '../v10g/sportFirst';
 import type { ArchiveCase } from '../bplus/archive';
 import type { WaveXRewardInfo } from '../waveX/WaveXCareerView';
 import { LivingResult } from './LivingResult';
+import { settleArchiveMatch } from '../bplus/archive';
+import { lockDeltaTactic, prepareDeltaMatch, settleDeltaMatch } from '../w19/deltaEngine';
 import { firstDefeatNote } from './livingResultNote';
 
 const t = (en: string, _ru: string) => en;
@@ -106,6 +108,26 @@ describe('living result receipt', () => {
     expect(html).toContain('data-testid="px-view-gear"');
     expect(html).toContain('data-testid="wx-reward-next"');
     expect(html).toContain('See the story');
+  });
+
+  it('projects set-block and case PP as disjoint credits when reopening without a transient delta', () => {
+    const fresh = createArchiveCareer(1000, 'sport-stable');
+    const played = settleDeltaMatch(lockDeltaTactic(prepareDeltaMatch(fresh, false, 'balanced'), 'balanced'), 'balanced');
+    // Targeted settlement fixture, not a naturally earned career trajectory.
+    const before = { ...fresh, matchSeq: 7,
+      archive: { ...fresh.archive!, eligibleSets: 7, eligibility: '1111111', carryHalf: 7 } };
+    const after = { ...played, matchSeq: 8 };
+    const withoutCase = settleArchiveMatch(before, after, undefined, 'career');
+    const withCase = settleArchiveMatch(before, after, { id: 'milestone:first-win', pool: 'club-1' }, 'career');
+    const render = (state: typeof fresh, resultPP?: number) => renderToStaticMarkup(
+      <LivingResult {...actions} state={structuredClone(state)} reward={loss} resultPP={resultPP} />);
+    const pp = (gain: number) => `</svg>PP</span><strong>+${gain}</strong>`;
+    expect(withoutCase.archive!.ppHalf - before.archive.ppHalf).toBe(8);
+    expect(render(withoutCase)).toContain(pp(4));
+    const receipt = withCase.archive!.cases.at(-1)!;
+    expect(withCase.archive!.ppHalf - withoutCase.archive!.ppHalf).toBe(receipt.ppHalf);
+    expect(render(withCase)).toContain(pp(4 + receipt.ppHalf / 2));
+    expect(render(withCase, 0)).toContain(pp(0));
   });
 
   it('explains an automatically opened earned case, never an absent or historical case', () => {

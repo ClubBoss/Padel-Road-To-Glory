@@ -10,7 +10,7 @@ import type { DeltaState } from '../w19/deltaEngine';
 import type { WaveXRewardInfo } from '../waveX/WaveXCareerView';
 import { X3PairArt } from '../waveX3/X3PairArt';
 import { ReceiptDraws } from './GearDecision';
-import { setOutcome } from './economyCopy';
+import { resultPpGain, setOutcome } from './economyCopy';
 import { firstDefeatNote } from './livingResultNote';
 import { receiptAction } from './resultReceipt';
 import { earnedCaseForLastSet, type T } from './waveX2Model';
@@ -73,8 +73,8 @@ export function LivingResult({
   const earned = earnedCaseForLastSet(state);
   // Live Cash already includes duplicates; canonical Cash is the purse only.
   const totalCash = reward.cashCents + (reward.source === 'canonical' ? earned?.cashCents ?? 0 : 0);
-  const pp = resultPP ?? (earned?.ppHalf ?? 0) / 2;
   const outcome = setOutcome(state);
+  const pp = resultPpGain(resultPP, earned?.ppHalf, outcome);
   // A standalone serve count does not diagnose the defeat.
   const observation = conciseLossResult ? undefined : firstDefeatNote(reward, liveRecord, t);
   const immediateAction = reward.won ? onNext : onRematch;

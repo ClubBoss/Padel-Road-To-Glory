@@ -37,3 +37,8 @@ export function setOutcome(s: DeltaState): SetOutcome | undefined {
   if (progress.advanced) return { kind: 'counted', remainder: progress.remainder, awarded: progress.awarded };
   return { kind: s.last?.archiveReward === 'shutout' ? 'shutout' : 'practice' };
 }
+
+/** Reopened results lack the transient balance delta. Both persisted credits are independent. */
+export function resultPpGain(delta: number | undefined, casePpHalf: number | undefined, outcome: SetOutcome | undefined): number {
+  return delta ?? ((casePpHalf ?? 0) / 2 + (outcome?.kind === 'counted' ? outcome.awarded : 0));
+}

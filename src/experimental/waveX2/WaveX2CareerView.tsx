@@ -44,7 +44,7 @@ import { firstServes } from '../waveX3/playtestFeedback';
 import { KitIcon, kitSource } from './PlaytestKit';
 import { ReceiptDraws } from './GearDecision';
 import { compareToEquipped, worthEquipping } from './gearCompare';
-import { setOutcome } from './economyCopy';
+import { resultPpGain, setOutcome } from './economyCopy';
 import { X3PairArt } from '../waveX3/X3PairArt';
 import { WaveX2Athlete, type X2AthleteTab } from './WaveX2Athlete';
 import { WaveX2Career } from './WaveX2Career';
@@ -838,7 +838,7 @@ export function WaveX2CareerView({
               <div className="x2-gain"><span>{t('Cash', 'Деньги')}</span><strong>+{formatCashCents(totalCash)}</strong></div>
               <div className="x2-gain"><span>XP</span><strong>+{rewardInfo.xp}</strong></div>
               {playtest ? (
-                <div className="x2-gain"><span>PP</span><strong>+{resultPP ?? (earned?.ppHalf ?? 0) / 2}</strong></div>
+                <div className="x2-gain"><span>PP</span><strong>+{resultPpGain(resultPP, earned?.ppHalf, outcome)}</strong></div>
               ) : earned && earned.ppHalf > 0 && (
                 <div className="x2-gain"><span>PP</span><strong>+{earned.ppHalf / 2}</strong></div>
               )}
