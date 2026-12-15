@@ -4,6 +4,13 @@
  * Ported 1:1 from padel-economy-model/model.py (eq_price, eq_yield, tier_start,
  * tier_cap, move_price, effort_req, xp_need, audience_base, accrue, content gain).
  */
+import {
+  accrueExactCents,
+  MAX_TECHNICAL_LEDGER_CENTS,
+  safeAddCents,
+  safeMulCents,
+} from '../../core/economy/ledger';
+
 export const TRACKS = ['power', 'agility', 'control', 'endurance', 'computer'] as const;
 export type Track = typeof TRACKS[number];
 export const TRAINING_TRACKS = ['power', 'agility', 'control', 'endurance'] as const;
@@ -67,8 +74,9 @@ export function bulkQuote(c: IncConfig, tier: number, local: number, cash: numbe
   let count = 0, cost = 0;
   while (count < room && count < want) {
     const p = price(c, globalOrdinal(c, tier, local + count));
-    if (cost + p > cash) break;
-    cost += p; count++;
+    const nextCost = safeAddCents(cost, p, Number.MAX_SAFE_INTEGER);
+    if (nextCost === null || nextCost > cash) break;
+    cost = nextCost; count++;
   }
   const nextPrice = local + count < tierCap(c, tier) ? price(c, globalOrdinal(c, tier, local + count)) : null;
   return { count, cost, nextPrice };
@@ -136,11 +144,11 @@ export function audienceRate(c: IncConfig, fans: number): number {
   return fans <= 0 ? 0 : Math.floor(c.audienceCentsPerKFanH * (fans / 1000) ** c.audienceExp);
 }
 export interface Accrual { gained: number; remainder: number }
-/** Integer accrual of `rateCentsH` over `ms`, carrying the sub-cent remainder (cent-milliseconds). */
-export function accrue(rateCentsH: number, ms: number, remainder: number): Accrual {
+/** Exact integer accrual of `rateCentsH` over `ms`, carrying sub-cent remainder via BigInt intermediate. */
+export function accrue(rateCentsH: number, ms: number, remainder: number, maxGained = MAX_TECHNICAL_LEDGER_CENTS): Accrual {
   if (rateCentsH <= 0 || ms <= 0) return { gained: 0, remainder };
-  const total = rateCentsH * ms + remainder;
-  return { gained: Math.floor(total / 3_600_000), remainder: total % 3_600_000 };
+  return accrueExactCents(rateCentsH, ms, remainder, maxGained);
 }
-/** One bounded bank: capacity = cap hours x combined passive rate. */
-export const bankCapacity = (c: IncConfig, combinedRateCentsH: number) => combinedRateCentsH * c.capHours;
+/** One bounded bank: capacity = cap hours x combined passive rate (preflight overflow-safe). */
+export const bankCapacity = (c: IncConfig, combinedRateCentsH: number) =>
+  safeMulCents(combinedRateCentsH, c.capHours, MAX_TECHNICAL_LEDGER_CENTS) ?? MAX_TECHNICAL_LEDGER_CENTS;

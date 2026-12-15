@@ -17,7 +17,16 @@
  *   unreadable infrastructure is refunded through the ledger, and the raw block is quarantined.
  * - A block written by a newer version is held untouched.
  */
-import { creditCash, debitCash, MAX_SAFE_LEDGER_CENTS } from '../../core/economy/ledger';
+import {
+  creditCash,
+  debitCash,
+  isExpandedLedger,
+  ledgerCreditHeadroom,
+  MAX_TECHNICAL_LEDGER_CENTS,
+  MS_PER_HOUR,
+  refundCash,
+  safeAddCents,
+} from '../../core/economy/ledger';
 import type { RpgState } from '../../lib/legacies/progression';
 import { digestOf } from '../liveSettlement/digest';
 import type { CandidateProgression } from '../liveSettlement/candidateCareer';
@@ -74,8 +83,8 @@ export interface IncState {
   recovered?: number;
 }
 
-/** A damaged block kept beside the save for diagnosis; the newest three are kept. */
-export interface IncQuarantine { clockMs: number; block: unknown }
+/** A damaged block kept beside the save for diagnosis; the newest three are kept (plus refund digest provenance). */
+export interface IncQuarantine { clockMs: number; block: unknown; blockDigest?: string; refundedCents?: number }
 /** Minimal save shape this module needs; CandidateSave satisfies it structurally. */
 export interface IncHost {
   delta: DeltaState; rpg?: RpgState; earth?: { remaining: number; id: string }; inc?: IncState; incQuarantine?: IncQuarantine[];
@@ -124,9 +133,13 @@ export function investedCents(c: IncConfig, tier: number, local: Record<Track, n
   for (let t = 0; t <= tier; t++) {
     for (const k of TRACKS) {
       const n = t < tier ? tierCap(c, t) : local[k];
-      for (let i = 0; i < n; i++) total += price(c, globalOrdinal(c, t, i));
+      for (let i = 0; i < n; i++) {
+        total = safeAddCents(total, price(c, globalOrdinal(c, t, i)), MAX_TECHNICAL_LEDGER_CENTS) ?? MAX_TECHNICAL_LEDGER_CENTS;
+      }
     }
-    if (t < tier) total += movePrice(c, t) ?? 0;
+    if (t < tier) {
+      total = safeAddCents(total, movePrice(c, t) ?? 0, MAX_TECHNICAL_LEDGER_CENTS) ?? MAX_TECHNICAL_LEDGER_CENTS;
+    }
   }
   return total;
 }
@@ -142,15 +155,19 @@ export const passiveCapacity = (s: IncState, d: DeltaState) => bankCapacity(conf
 /** Content progresses only while no physical program or match runs, so it never doubles as free time. */
 export const contentBlocked = (h: IncHost) => Boolean(h.delta.draft || h.delta.development?.home || h.delta.development?.coach || h.delta.training || h.earth);
 
-/** Cash the ledger can still credit: lifetime earnings saturate at MAX_SAFE_LEDGER_CENTS (~$9.99M). */
-export const ledgerHeadroom = (d: DeltaState) => Math.max(0, MAX_SAFE_LEDGER_CENTS - d.athlete.economy.lifetimeEarnedCents);
+/** Cash the ledger can still credit (legacy $9.99M cap on v1; $90T technical envelope on v2). */
+export const ledgerHeadroom = (d: DeltaState) => ledgerCreditHeadroom(d.athlete.economy);
 /** What Collect pays now: the bank, limited by the ledger headroom (the rest stays in the bank). */
 export const collectable = (s: IncState, d: DeltaState) => Math.min(s.bankCents, ledgerHeadroom(d));
 
-function ledgerMove(d: DeltaState, amount: number, reason: string, debit: boolean): DeltaState {
+function ledgerMove(d: DeltaState, amount: number, reason: string, mode: 'debit' | 'credit' | 'refund'): DeltaState {
   const seq = d.txSeq + 1;
   const id = 'delta:' + seq + ':' + reason;
-  const r = debit ? debitCash(d.athlete.economy, amount, id) : creditCash(d.athlete.economy, amount, id);
+  const r = mode === 'debit'
+    ? debitCash(d.athlete.economy, amount, id)
+    : mode === 'refund'
+      ? refundCash(d.athlete.economy, amount, id)
+      : creditCash(d.athlete.economy, amount, id);
   return r.applied ? { ...d, txSeq: seq, athlete: { ...d.athlete, economy: r.ledger } } : d;
 }
 
@@ -216,7 +233,12 @@ function salvage(raw: unknown, delta: DeltaState, ladder: IncLadder): Salvage {
     for (const t of TRACKS) local[t] = loc![t] as number;
     inc = { ...inc, tier: x.tier as number, local, spentCents: int(x.spentCents) && x.spentCents! <= delta.athlete.economy.lifetimeSpentCents ? x.spentCents! : investedCents(c, x.tier as number, local) };
   } else if (int(x.spentCents)) {
-    refundCents = Math.min(x.spentCents as number, delta.athlete.economy.lifetimeSpentCents, ledgerHeadroom(delta));
+    const provable = Math.min(x.spentCents as number, delta.athlete.economy.lifetimeSpentCents);
+    // Expanded v2 ledgers refund via refundCash (reversing provable spending without needing earned headroom);
+    // legacy v1 ledgers preserve original headroom-clamped creditCash salvage behavior.
+    refundCents = isExpandedLedger(delta.athlete.economy)
+      ? provable
+      : Math.min(provable, ledgerHeadroom(delta));
   }
   const ff = x.fansFrom;
   if (ff && typeof ff === 'object' && int(ff.matches) && int(ff.content)) inc = { ...inc, fans: ff.matches + ff.content, fansFrom: { matches: ff.matches, content: ff.content } };
@@ -254,14 +276,25 @@ export function reconcile<H extends IncHost>(h: H, ladder: IncLadder = 'phase2-2
   if (raw === undefined) inc = freshInc(delta, ladder);
   else if (validInc(raw, delta)) inc = raw;
   else {
+    const rawCopy = boundedCopy(raw);
+    const blockDigest = digestOf(rawCopy);
+    const priorQuarantine = Array.isArray(h.incQuarantine) ? h.incQuarantine : [];
+    const alreadyRefunded = priorQuarantine.some(q => q?.blockDigest === blockDigest && (q.refundedCents ?? 0) > 0);
     const s = salvage(raw, delta, ladder);
     inc = s.inc;
-    if (s.refundCents > 0) {
-      const paid = ledgerMove(delta, s.refundCents, 'v02-recover-' + (inc.recovered ?? 1), false);
-      if (paid !== delta) delta = paid;
-      else inc = { ...inc, last: { kind: 'recovered', refundCents: 0, levelsKept: s.levelsKept } };
+    let actualRefund = 0;
+    if (s.refundCents > 0 && !alreadyRefunded) {
+      const mode = isExpandedLedger(delta.athlete.economy) ? 'refund' : 'credit';
+      const paid = ledgerMove(delta, s.refundCents, 'v02-recover-' + (inc.recovered ?? 1), mode);
+      if (paid !== delta) {
+        delta = paid;
+        actualRefund = s.refundCents;
+      }
     }
-    quarantine = [...(Array.isArray(h.incQuarantine) ? h.incQuarantine : []), { clockMs: delta.clockMs, block: boundedCopy(raw) }].slice(-3);
+    if (actualRefund !== s.refundCents) {
+      inc = { ...inc, last: { kind: 'recovered', refundCents: actualRefund, levelsKept: s.levelsKept } };
+    }
+    quarantine = [...priorQuarantine, { clockMs: delta.clockMs, block: rawCopy, blockDigest, refundedCents: actualRefund }].slice(-3);
   }
   const c = configOf(inc);
   let fansMatch = 0, repeat = 0, unique = 0;
@@ -286,13 +319,15 @@ export function reconcile<H extends IncHost>(h: H, ladder: IncLadder = 'phase2-2
     if (remainingMs > 0) content = { remainingMs };
     else { content = null; contentDone++; fansContent = contentFans(c, trackYield(inc, 'computer'), uniqueMilestones(delta)); }
   }
-  const aud = accrue(audienceCentsH(inc), elapsed, inc.remainder);
+  // Bound elapsed independently for passive money accrual only (training & content timers use full `elapsed`).
+  const moneyElapsed = Math.min(elapsed, c.capHours * MS_PER_HOUR);
+  const aud = accrue(audienceCentsH(inc), moneyElapsed, inc.remainder);
   const sponsor = delta.bankCents;
   if (sponsor > 0) delta = { ...delta, bankCents: 0 };
   const fans = inc.fans + fansMatch + fansContent;
   const capacity = bankCapacity(c, incomeRate(delta) + audienceRate(c, fans));
   const room = Math.max(0, capacity - inc.bankCents);
-  const add = aud.gained + sponsor;
+  const add = safeAddCents(aud.gained, sponsor, MAX_TECHNICAL_LEDGER_CENTS) ?? MAX_TECHNICAL_LEDGER_CENTS;
   const bankCents = inc.bankCents + Math.min(room, add);
   const last: IncGain | null = fansMatch > 0 ? { kind: 'match', fans: fansMatch } : fansContent > 0 ? { kind: 'content', fans: fansContent } : inc.last;
   inc = { ...inc, fans, fansFrom: { matches: inc.fansFrom.matches + fansMatch, content: inc.fansFrom.content + fansContent },
@@ -330,7 +365,7 @@ export function act<H extends IncHost>(h: H, o: IncOp): H | null {
       if (d.draft || !TRACKS.includes(o.track) || (o.count !== 'max' && (!Number.isSafeInteger(o.count) || o.count < 1))) return null;
       const q = quote(inc, d.athlete.economy.cashCents, o.track, o.count);
       if (q.count < 1 || (o.count !== 'max' && q.count !== o.count)) return null;
-      const paid = ledgerMove(d, q.cost, 'v02-' + o.track + '-' + q.count, true);
+      const paid = ledgerMove(d, q.cost, 'v02-' + o.track + '-' + q.count, 'debit');
       if (paid === d) return null;
       return { ...h, delta: paid, inc: { ...inc, local: { ...inc.local, [o.track]: inc.local[o.track] + q.count }, spentCents: inc.spentCents + q.cost,
         last: { kind: 'buy', track: o.track, count: q.count, cost: q.cost, level: q.afterLevel } } };
@@ -338,7 +373,7 @@ export function act<H extends IncHost>(h: H, o: IncOp): H | null {
     case 'move': {
       const cost = moveQuote(inc);
       if (d.draft || cost === null || cost > d.athlete.economy.cashCents) return null;
-      const paid = ledgerMove(d, cost, 'v02-move-' + (inc.tier + 1), true);
+      const paid = ledgerMove(d, cost, 'v02-move-' + (inc.tier + 1), 'debit');
       if (paid === d) return null;
       return { ...h, delta: paid, inc: { ...inc, tier: inc.tier + 1,
         local: { power: 0, agility: 0, control: 0, endurance: 0, computer: 0 }, spentCents: inc.spentCents + cost, last: { kind: 'move', tier: inc.tier + 1, cost } } };
@@ -350,7 +385,7 @@ export function act<H extends IncHost>(h: H, o: IncOp): H | null {
     case 'collect': {
       const cents = collectable(inc, d);
       if (cents < 1) return null;
-      const paid = ledgerMove(d, cents, 'v02-collect', false);
+      const paid = ledgerMove(d, cents, 'v02-collect', 'credit');
       if (paid === d) return null;
       return { ...h, delta: paid, inc: { ...inc, bankCents: inc.bankCents - cents, last: { kind: 'collect', cents } } };
     }

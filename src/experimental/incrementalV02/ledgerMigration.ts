@@ -1,0 +1,141 @@
+/**
+ * Explicit, one-time, fail-closed v1 -> v2 ledger migration for isolated disposable saves.
+ *
+ * Governance rules (Atlas §47.380):
+ * - Validates the raw v1 save strictly under exact legacy v1 rules BEFORE migrating.
+ * - Never runs automatically on flag-off paths or real player profiles.
+ * - Preserves an immutable pre-migration backup snapshot (`backupRaw`).
+ * - Never alters historical cash, lifetimeEarnedCents, lifetimeSpentCents, or past receipts.
+ * - Captures narrowly scoped `legacyProvenance` for pre-migration clipped receipts ONLY when
+ *   pre-migration `lifetimeEarnedCents === LEGACY_LEDGER_CAP_CENTS`.
+ * - Strictly idempotent on already-migrated v2 saves.
+ */
+
+import {
+  LEGACY_LEDGER_CAP_CENTS,
+  type LegacyLedgerProvenance,
+} from '../../core/economy/ledger';
+import { collectArchiveLegacyClips } from '../bplus/archive';
+import {
+  decodeCandidate,
+  encodeCandidate,
+  type CandidateSave,
+} from '../liveSettlement/candidateSave';
+import { collectEquipmentLegacyClips } from '../v10b/rewards';
+import type { DeltaState } from '../w19/deltaEngine';
+import { deserializeDelta, serializeDelta } from '../w19/deltaStorage';
+
+export interface MigratedDeltaResult {
+  delta: DeltaState;
+  raw: string;
+  backupRaw: string;
+  migrated: boolean;
+}
+
+export interface MigratedCandidateResult {
+  save: CandidateSave;
+  raw: string;
+  backupRaw: string;
+  migrated: boolean;
+}
+
+/** Upgrades a fresh DeltaState (no prior v1 history) into an expanded v2 ledger. */
+export function enableExpandedLedgerOnFreshDelta(delta: DeltaState): DeltaState {
+  if (delta.athlete.economy.ledgerVersion === 2) return delta;
+  if (delta.matchSeq !== 0 || delta.txSeq !== 0) {
+    throw new Error('Use migrateDeltaLedgerToV2 for saves with existing history.');
+  }
+  return {
+    ...delta,
+    athlete: {
+      ...delta.athlete,
+      economy: {
+        ...delta.athlete.economy,
+        ledgerVersion: 2,
+      },
+    },
+  };
+}
+
+function buildLegacyProvenance(delta: DeltaState): LegacyLedgerProvenance {
+  const clippedArchiveCases = collectArchiveLegacyClips(delta);
+  const clippedEquipmentCases = collectEquipmentLegacyClips(delta);
+  return {
+    priorLifetimeEarnedCents: delta.athlete.economy.lifetimeEarnedCents,
+    migratedAtMatchSeq: delta.matchSeq,
+    migratedAtTxSeq: delta.txSeq,
+    archiveCasesCount: delta.archive?.cases.length ?? 0,
+    equipmentCasesCount: delta.equipment?.cases.length ?? 0,
+    ...(clippedArchiveCases ? { clippedArchiveCases } : {}),
+    ...(clippedEquipmentCases ? { clippedEquipmentCases } : {}),
+  };
+}
+
+/**
+ * Validates and migrates a raw serialized DeltaState from v1 ($9.99M cap) to v2 ($90T technical envelope).
+ * Returns null if the raw input fails exact validation or fails post-migration round-trip verification.
+ */
+export function migrateDeltaLedgerToV2(rawDeltaJson: string): MigratedDeltaResult | null {
+  const validated = deserializeDelta(rawDeltaJson);
+  if (!validated) return null;
+  if (validated.athlete.economy.ledgerVersion === 2) {
+    return { delta: validated, raw: rawDeltaJson, backupRaw: rawDeltaJson, migrated: false };
+  }
+  const provenance = buildLegacyProvenance(validated);
+  const upgraded: DeltaState = {
+    ...validated,
+    athlete: {
+      ...validated.athlete,
+      economy: {
+        ...validated.athlete.economy,
+        ledgerVersion: 2,
+        legacyProvenance: provenance,
+      },
+    },
+  };
+  const encoded = serializeDelta(upgraded);
+  const verified = deserializeDelta(encoded);
+  if (!verified || verified.athlete.economy.ledgerVersion !== 2) return null;
+  return { delta: verified, raw: encoded, backupRaw: rawDeltaJson, migrated: true };
+}
+
+/**
+ * Validates and migrates a raw serialized CandidateSave (disposable copy) from ledger v1 to v2.
+ * Preserves live match preparation snapshots, receipts, RPG state, and pre-migration backup verbatim.
+ */
+export function migrateCandidateLedgerToV2(rawCandidateJson: string): MigratedCandidateResult | null {
+  const validated = decodeCandidate(rawCandidateJson);
+  if (!validated) return null;
+  if (validated.delta.athlete.economy.ledgerVersion === 2) {
+    return { save: validated, raw: rawCandidateJson, backupRaw: rawCandidateJson, migrated: false };
+  }
+  const provenance = buildLegacyProvenance(validated.delta);
+  const upgraded: CandidateSave = {
+    ...validated,
+    delta: {
+      ...validated.delta,
+      athlete: {
+        ...validated.delta.athlete,
+        economy: {
+          ...validated.delta.athlete.economy,
+          ledgerVersion: 2,
+          legacyProvenance: provenance,
+        },
+      },
+    },
+  };
+  const encoded = encodeCandidate(upgraded);
+  const verified = decodeCandidate(encoded);
+  if (!verified || verified.delta.athlete.economy.ledgerVersion !== 2) return null;
+  return { save: verified, raw: encoded, backupRaw: rawCandidateJson, migrated: true };
+}
+
+/** True if the save has crossed the legacy v1 ceiling and therefore cannot be loaded by pre-v2 decoders. */
+export function exceedsLegacyLedgerCeiling(delta: DeltaState): boolean {
+  const eco = delta.athlete.economy;
+  return (
+    eco.cashCents > LEGACY_LEDGER_CAP_CENTS ||
+    eco.lifetimeEarnedCents > LEGACY_LEDGER_CAP_CENTS ||
+    eco.lifetimeSpentCents > LEGACY_LEDGER_CAP_CENTS
+  );
+}

@@ -11,7 +11,14 @@ import { CLUB_FRAMES, type ClubFrameId } from '../v9a/equipment';
  * Match achievements only enter through an explicitly initiated canonical simulation.
  */
 import { PARTNERS_CATALOG } from '../../content/catalogs/gameCatalog';
-import { creditCash, debitCash, MAX_SAFE_LEDGER_CENTS } from '../../core/economy/ledger';
+import {
+  accrueExactCents,
+  creditCash,
+  debitCash,
+  ledgerCapFor,
+  ledgerCreditHeadroom,
+  refundCash,
+} from '../../core/economy/ledger';
 import { createInitialAthleteState } from '../../core/engine';
 import { MASTERY_MAX, MASTERY_THRESHOLD, settleTechniqueMastery } from '../../core/builds/mastery';
 import { simulatePracticeMatch, type PracticeMatch } from '../../core/match/practiceMatch';
@@ -22,7 +29,6 @@ import { FRONTIERS } from '../w181/idleBattlerEngine';
 
 export const DELTA_CAP_MS = 8 * 60 * 60 * 1000;
 export const DELTA_AXES = ['power', 'agility', 'control'] as const;
-const HOUR = 3600000;
 const XP_CAP = 1000000;
 export const DELTA_REVIEW_BATCH = 3;
 const RATES = [0, 600, 1200, 2400, 4200, 6000] as const;
@@ -453,11 +459,15 @@ export interface DeltaAdvanceOptions { curve?: EffortCurve; autoCollect?: boolea
 export function advanceDelta(s: DeltaState, now: number, scale: DeltaIncomeScale = 1, duringMatch = Boolean(s.draft), options?: DeltaAdvanceOptions): DeltaState {
   if (!Number.isSafeInteger(now) || now <= s.clockMs) return s;
   const elapsed = Math.min(DELTA_CAP_MS, now - s.clockMs);
-  const raw = incomeRate(s, scale) * elapsed + s.incomeRemainder;
   const room = Math.max(0, incomeCapacity(s, scale) - s.bankCents);
-  const gained = Math.min(room, Math.floor(raw / HOUR));
+  const { gained, remainder: incomeRemainder } = accrueExactCents(
+    incomeRate(s, scale),
+    elapsed,
+    s.incomeRemainder,
+    room,
+  );
   let next: DeltaState = { ...s, clockMs: now, bankCents: s.bankCents + gained,
-    incomeRemainder: gained >= room ? 0 : raw % HOUR };
+    incomeRemainder: gained >= room ? 0 : incomeRemainder };
   if (s.pending) {
     const remainingMs = Math.max(0, s.pending.remainingMs - elapsed);
     next = remainingMs === 0 ? { ...installGear(next, s.pending.level), pending: null }
@@ -483,7 +493,7 @@ export function toggleDeltaManager(s: DeltaState): DeltaState {
   return next.managerAutoCollect ? collectDelta(next) : next;
 }
 export function collectDelta(s: DeltaState): DeltaState {
-  const amount = Math.min(s.bankCents, MAX_SAFE_LEDGER_CENTS - s.athlete.economy.lifetimeEarnedCents);
+  const amount = Math.min(s.bankCents, ledgerCreditHeadroom(s.athlete.economy));
   if (amount <= 0) return s;
   const paid = changeCash(s, amount, 'contract', false);
   return paid === s ? s : { ...paid, bankCents: s.bankCents - amount };
@@ -516,15 +526,13 @@ export function buyDeltaGear(s: DeltaState, count: number): DeltaState {
   return { ...installGear(paid, pending ? level - 1 : level), pending };
 }
 export function cancelDeltaGear(s: DeltaState): DeltaState {
-  if (!s.pending || s.athlete.economy.cashCents + s.pending.costCents > MAX_SAFE_LEDGER_CENTS) return s;
-  const refunded = changeCash(s, s.pending.costCents, 'cancel-workshop', false);
-  if (refunded === s) return s;
-  // Reverse the cancelled portion of spending; a refund is not sporting income.
-  return { ...refunded, pending: null, athlete: { ...refunded.athlete, economy: {
-    ...refunded.athlete.economy,
-    lifetimeEarnedCents: s.athlete.economy.lifetimeEarnedCents,
-    lifetimeSpentCents: Math.max(0, s.athlete.economy.lifetimeSpentCents - s.pending.costCents),
-  } } };
+  if (!s.pending) return s;
+  const cap = ledgerCapFor(s.athlete.economy);
+  if (s.pending.costCents > cap - s.athlete.economy.cashCents) return s;
+  const seq = s.txSeq + 1;
+  const refunded = refundCash(s.athlete.economy, s.pending.costCents, 'delta:' + seq + ':cancel-workshop');
+  if (!refunded.applied) return s;
+  return { ...s, txSeq: seq, pending: null, athlete: { ...s.athlete, economy: refunded.ledger } };
 }
 export function housingCost(s: DeltaState): number { return [2500, 7000, 18000][s.housing] ?? 0; }
 export function improveDeltaHome(s: DeltaState): DeltaState {
@@ -728,7 +736,7 @@ function settleEncounter(s: DeltaState, e: DeltaEncounter, score: SportingScore,
   const won = score.winner === 'player_pair';
   const sportReward = s.archive?.mode === 'sport-stable' ? archiveSportReward(s, e, score, match) : undefined;
   const purse = sportReward?.purse ?? (e.champion ? (won ? f.championWinCents : f.championLossCents) : (won ? f.ordinaryWinCents : f.ordinaryLossCents));
-  const cashCents = Math.min(purse, MAX_SAFE_LEDGER_CENTS - s.athlete.economy.lifetimeEarnedCents);
+  const cashCents = Math.min(purse, ledgerCreditHeadroom(s.athlete.economy));
   const xp = Math.min(XP_CAP - s.xp, sportReward?.xp ?? (e.champion ? (won ? 45 : 20) : (won ? 24 : 12)));
   const paid = changeCash(s, cashCents, 'match', false);
   if (paid === s) return s;

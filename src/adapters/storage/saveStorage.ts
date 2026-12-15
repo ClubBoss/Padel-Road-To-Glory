@@ -23,6 +23,10 @@ import { validLifeChoices } from '../../core/story/lifeEvents';
 import { createLeagueProgress, isLeagueProgress, migrateV2League } from '../../core/match/localLeague';
 import { syncDiscoveryState } from '../../core/discovery/discovery';
 import {
+  LEGACY_LEDGER_CAP_CENTS,
+  MAX_TECHNICAL_LEDGER_CENTS,
+} from '../../core/economy/ledger';
+import {
   PRODUCT_ID,
   SAVE_SCHEMA_VERSION,
   type AthleteState,
@@ -120,10 +124,36 @@ export function validateAthleteState(raw: unknown): raw is AthleteState {
     || !validDevelopment(offlineDevelopment, false)) return false;
   if (!s.economy || typeof s.economy !== 'object') return false;
   const eco = s.economy as Record<string, unknown>;
+  if (eco.ledgerVersion !== undefined && eco.ledgerVersion !== 1 && eco.ledgerVersion !== 2) {
+    return false;
+  }
+  if (eco.ledgerVersion !== 2 && eco.legacyProvenance !== undefined) {
+    return false;
+  }
+  const ecoCap = eco.ledgerVersion === 2 ? MAX_TECHNICAL_LEDGER_CENTS : LEGACY_LEDGER_CAP_CENTS;
   if (
     typeof eco.cashCents !== 'number' ||
-    !Number.isInteger(eco.cashCents) ||
-    eco.cashCents < 0
+    !Number.isSafeInteger(eco.cashCents) ||
+    eco.cashCents < 0 ||
+    eco.cashCents > ecoCap
+  ) {
+    return false;
+  }
+  if (
+    eco.lifetimeEarnedCents !== undefined &&
+    (typeof eco.lifetimeEarnedCents !== 'number' ||
+      !Number.isSafeInteger(eco.lifetimeEarnedCents) ||
+      eco.lifetimeEarnedCents < 0 ||
+      eco.lifetimeEarnedCents > ecoCap)
+  ) {
+    return false;
+  }
+  if (
+    eco.lifetimeSpentCents !== undefined &&
+    (typeof eco.lifetimeSpentCents !== 'number' ||
+      !Number.isSafeInteger(eco.lifetimeSpentCents) ||
+      eco.lifetimeSpentCents < 0 ||
+      eco.lifetimeSpentCents > ecoCap)
   ) {
     return false;
   }

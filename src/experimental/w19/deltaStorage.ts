@@ -11,7 +11,7 @@ import { isClubFrame } from '../v9a/equipment';
 import { MASTERY_MAX, MASTERY_THRESHOLD } from '../../core/builds/mastery';
 import { PARTNERS_CATALOG } from '../../content/catalogs/gameCatalog';
 import { computeChecksum, validateAthleteState } from '../../adapters/storage/saveStorage';
-import { MAX_SAFE_LEDGER_CENTS } from '../../core/economy/ledger';
+import { ledgerCapFor, validLegacyProvenance } from '../../core/economy/ledger';
 import { validRecordedMatch } from '../../core/match/recordedMatchValidation';
 import { DELTA_ARENA_EVENTS, deltaArenaRival, DELTA_AXES, DELTA_EDITIONS, DELTA_PERKS, DELTA_PLANS, DELTA_TIER_MAX, DELTA_REVIEW_BATCH, DELTA_TOUR_FORMATS, canPlayChampion, deltaChapterCount, deltaCupObjective, deltaEliteUnlocked, deltaFrontier, deltaRival, effectiveAxes, deltaTourFeatured, deltaTourUnlocked, prepareDeltaMatch, gearCost, gearLimit, incomeCapacity, type DeltaState } from './deltaEngine';
 export const DELTA_SAVE_KEY = 'padel_road_to_glory_experiment_delta_v1';
@@ -110,7 +110,15 @@ function readDelta(raw: string, verifyExternalResult?: (state: DeltaState) => bo
       }
     }
     const economy = s.athlete.economy;
-    if (economy.cashCents !== economy.lifetimeEarnedCents - economy.lifetimeSpentCents ||
+    const ledgerCap = ledgerCapFor(economy);
+    if ((economy.ledgerVersion !== undefined && economy.ledgerVersion !== 1 && economy.ledgerVersion !== 2) ||
+        !validLegacyProvenance(economy, {
+          matchSeq: s.matchSeq,
+          txSeq: s.txSeq,
+          archiveCasesCount: s.archive?.cases.length ?? 0,
+          equipmentCasesCount: s.equipment?.cases.length ?? 0,
+        }) ||
+        economy.cashCents !== economy.lifetimeEarnedCents - economy.lifetimeSpentCents ||
         (s.training !== undefined && (!s.cleared || !DELTA_AXES.includes(s.training.axis) ||
           !Number.isSafeInteger(s.training.remainingMs) || s.training.remainingMs < 1 ||
           s.training.remainingMs > 60_000))) return null;
@@ -133,7 +141,7 @@ function readDelta(raw: string, verifyExternalResult?: (state: DeltaState) => bo
         !Number.isSafeInteger(s.athlete.createdAtMs) || s.clockMs < s.athlete.createdAtMs ||
         !DELTA_AXES.every(a => s.athlete.axes[a] >= 1 && s.athlete.axes[a] <= 30) ||
         ![s.athlete.economy.cashCents, s.athlete.economy.lifetimeEarnedCents, s.athlete.economy.lifetimeSpentCents]
-          .every(n => Number.isSafeInteger(n) && n >= 0 && n <= MAX_SAFE_LEDGER_CENTS) ||
+          .every(n => Number.isSafeInteger(n) && n >= 0 && n <= ledgerCap) ||
         !Array.isArray(s.athlete.economy.processedTxIds) || s.athlete.economy.processedTxIds.length > 200 ||
         (s.pending && s.pending.level % 10 !== 5)) return null;
     if (s.last) {

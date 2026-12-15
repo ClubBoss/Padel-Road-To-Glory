@@ -1,5 +1,10 @@
 import { Mulberry32Rng } from '../../adapters/rng/prng';
-import { creditCash, MAX_SAFE_LEDGER_CENTS } from '../../core/economy/ledger';
+import {
+  creditCash,
+  LEGACY_LEDGER_CAP_CENTS,
+  ledgerCapFor,
+  ledgerCreditHeadroom,
+} from '../../core/economy/ledger';
 import type { PrimaryAxes } from '../../core/types';
 import { tierPurse, earningTier } from '../v10b/permanentRewards';
 import type { EquipmentCase } from '../v10b/rewards';
@@ -172,7 +177,7 @@ function recordSets(p: ArchiveProgress, from: number, to: number, tier: ArchiveT
 }
 
 function applyCase(s: DeltaState, p: ArchiveProgress, source: CaseSource, tier: ArchiveTier): DeltaState {
-  const room = MAX_SAFE_LEDGER_CENTS - s.athlete.economy.lifetimeEarnedCents;
+  const room = ledgerCreditHeadroom(s.athlete.economy);
   const archive = settleCase(p, s.athlete.createdAtMs, source, tier, s.matchSeq, room);
   const cash = archive.cases.at(-1)!.cashCents;
   if (!cash) return { ...s, archive };
@@ -242,10 +247,14 @@ export function validArchive(s: DeltaState): boolean {
   const expected = nativeMilestones(s);
   const elite = { styles: 0, mastery: 0 };
   const completed = s.tour?.eliteCompleted;
+  const cap = ledgerCapFor(s.athlete.economy);
+  const prov = s.athlete.economy.legacyProvenance;
   let replay = freshArchive(p.mode);
   let seq = 0;
   let cleared = 0;
   let cash = 0;
+  let caseIdx = 0;
+  let matchedProvClips = 0;
   for (const entry of p.cases) {
     if (!entry || !Number.isSafeInteger(entry.seq) || entry.seq < seq || entry.seq > s.matchSeq) return false;
     const tier = archiveTier(cleared);
@@ -272,13 +281,32 @@ export function validArchive(s: DeltaState): boolean {
     }
     seq = entry.seq;
     if (title) cleared++;
-    replay = settleCase(replay, s.athlete.createdAtMs, source, entry.tier, seq, MAX_SAFE_LEDGER_CENTS);
+    replay = settleCase(replay, s.athlete.createdAtMs, source, entry.tier, seq, cap);
     const actual = replay.cases.at(-1)!;
     if (actual.ppHalf !== entry.ppHalf || JSON.stringify(actual.draws) !== JSON.stringify(entry.draws) ||
-        !Number.isSafeInteger(entry.cashCents) || entry.cashCents < 0 || entry.cashCents > actual.cashCents ||
-        (entry.cashCents !== actual.cashCents && s.athlete.economy.lifetimeEarnedCents !== MAX_SAFE_LEDGER_CENTS)) return false;
+        !Number.isSafeInteger(entry.cashCents) || entry.cashCents < 0 || entry.cashCents > actual.cashCents) return false;
+    const hasProvClip = Boolean(prov?.clippedArchiveCases && Object.hasOwn(prov.clippedArchiveCases, caseIdx));
+    if (entry.cashCents !== actual.cashCents) {
+      const allowedByCurrentCap = s.athlete.economy.lifetimeEarnedCents === cap;
+      const allowedByLegacyProv = Boolean(
+        s.athlete.economy.ledgerVersion === 2 &&
+        prov &&
+        prov.priorLifetimeEarnedCents === LEGACY_LEDGER_CAP_CENTS &&
+        caseIdx < prov.archiveCasesCount &&
+        entry.seq <= prov.migratedAtMatchSeq &&
+        hasProvClip &&
+        prov.clippedArchiveCases![caseIdx] === entry.cashCents,
+      );
+      if (!allowedByCurrentCap && !allowedByLegacyProv) return false;
+      if (allowedByLegacyProv) matchedProvClips++;
+    } else if (hasProvClip) {
+      return false;
+    }
+    if (entry.cashCents > cap - cash) return false;
     cash += entry.cashCents;
+    caseIdx++;
   }
+  if (prov?.clippedArchiveCases && matchedProvClips !== Object.keys(prov.clippedArchiveCases).length) return false;
   replay = recordSets(replay, seq, s.matchSeq, archiveTier(cleared), p.eligibility);
   if (expected.size || cleared !== s.cleared || elite.styles + elite.mastery !== Math.min(ELITE_CASE_CAP, (completed?.styles ?? 0) + (completed?.mastery ?? 0)) ||
       cash > s.athlete.economy.lifetimeEarnedCents || p.revision < s.matchSeq + p.cases.filter(c => c.kind !== 'earned').length ||
@@ -297,4 +325,38 @@ export function validArchive(s: DeltaState): boolean {
       s.last!.athleteAxes[axis] !== Math.round((rpg.competence[axis] + bonus[axis]) * 100) / 100)) return false;
   }
   return true;
+}
+
+/**
+ * Computes the exact set of pre-migration clipped archive receipts on an already-validated v1 save.
+ * Only non-empty when the v1 save actually reached `LEGACY_LEDGER_CAP_CENTS` and clipped >= 1 case.
+ */
+export function collectArchiveLegacyClips(s: DeltaState): Record<number, number> | undefined {
+  const p = s.archive;
+  if (!p || s.athlete.economy.lifetimeEarnedCents !== LEGACY_LEDGER_CAP_CENTS) return undefined;
+  let replay = freshArchive(p.mode);
+  let seq = 0;
+  let cleared = 0;
+  const clips: Record<number, number> = {};
+  let found = false;
+  for (let i = 0; i < p.cases.length; i++) {
+    const entry = p.cases[i]!;
+    const tier = archiveTier(cleared);
+    replay = recordSets(replay, seq, entry.seq, tier, p.eligibility);
+    const source: CaseSource = entry.kind === 'earned'
+      ? { kind: 'earned', milestone: entry.milestone }
+      : entry.kind === 'focus'
+        ? { kind: 'focus', slot: entry.slot }
+        : { kind: 'sport' };
+    const title = entry.kind === 'earned' && entry.milestone === `milestone:title:${cleared + 1}`;
+    seq = entry.seq;
+    if (title) cleared++;
+    replay = settleCase(replay, s.athlete.createdAtMs, source, entry.tier, seq, LEGACY_LEDGER_CAP_CENTS);
+    const actual = replay.cases.at(-1)!;
+    if (entry.cashCents < actual.cashCents) {
+      clips[i] = entry.cashCents;
+      found = true;
+    }
+  }
+  return found ? clips : undefined;
 }

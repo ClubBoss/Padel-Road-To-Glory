@@ -88,8 +88,17 @@ function validLiveResult(result: Extract<SavedResult, { source: 'live' }>, delta
   // Preparation is a frozen draft snapshot. Its previous result is deliberately outside this snapshot.
   const before = deserializeDeltaWithExternalResult(result.preparation, prepared => Boolean(preparedLiveSetup(prepared, result.preparationRpg)));
   if (!before || candidateIdentity(before) !== identity) return false;
+  // Reject mixed-version forgery: a v1 career cannot reference a v2 preparation, and a v2 career
+  // can reference a v1 preparation ONLY if it migrated at or after that match with valid provenance.
+  const deltaV2 = delta.athlete.economy.ledgerVersion === 2;
+  const beforeV2 = before.athlete.economy.ledgerVersion === 2;
+  if (!deltaV2 && beforeV2) return false;
   const replay = verifyLiveRecord(result.record);
   const next = replay.ok && settleWithLiveOutcome(before, result.record, replay.outcome, result.preparationRpg);
+  if (next && deltaV2 && !beforeV2) {
+    const prov = delta.athlete.economy.legacyProvenance;
+    if (!prov || next.matchSeq > prov.migratedAtMatchSeq) return false;
+  }
   return Boolean(next && Number.isSafeInteger(result.receipt?.reservation) && result.receipt.reservation >= 1 &&
     digestOf(makeReceipt(before, next, result.record, result.preparation, result.receipt.reservation)) === digestOf(result.receipt) &&
     delta.matchSeq === next.matchSeq && delta.wins === next.wins && delta.localWins === next.localWins &&

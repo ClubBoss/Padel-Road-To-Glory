@@ -93,6 +93,23 @@ export interface BuildLoadout {
   maxCapacity: number;
 }
 
+export interface LegacyLedgerProvenance {
+  /** Exact validated pre-migration lifetime earnings (<= LEGACY_LEDGER_CAP_CENTS). */
+  priorLifetimeEarnedCents: number;
+  /** Exact matchSeq at migration; pre-migration clipped receipts must have seq <= this. */
+  migratedAtMatchSeq: number;
+  /** Exact txSeq at migration. */
+  migratedAtTxSeq: number;
+  /** Exact number of archive cases present at migration. */
+  archiveCasesCount: number;
+  /** Exact number of equipment cases present at migration. */
+  equipmentCasesCount: number;
+  /** Validated pre-migration clipped archive receipts: case index -> exact recorded cashCents. */
+  clippedArchiveCases?: Record<number, number>;
+  /** Validated pre-migration clipped equipment receipts: case id -> exact recorded cashCents. */
+  clippedEquipmentCases?: Record<string, number>;
+}
+
 export interface EconomyLedger {
   cashCents: number; // integer cents, never negative
   committedCents: number; // reserved for future tournament entry / delivery holds
@@ -100,6 +117,10 @@ export interface EconomyLedger {
   lifetimeEarnedCents: number;
   lifetimeSpentCents: number;
   processedTxIds: string[];
+  /** Absent or 1 = legacy ($9.99M cap). 2 = expanded safe integer-cents ($90T technical envelope). */
+  ledgerVersion?: 1 | 2;
+  /** Immutable provenance checkpoint recorded only by explicit validated v1 -> v2 migration. */
+  legacyProvenance?: LegacyLedgerProvenance;
 }
 
 export interface ActiveActivity {

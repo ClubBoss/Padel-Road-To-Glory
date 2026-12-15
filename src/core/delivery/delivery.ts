@@ -5,7 +5,13 @@
  */
 
 import { EQUIPMENT_CATALOG } from '../../content/catalogs/gameCatalog';
-import { canAffordOrdinaryPurchase, creditCash, debitCash } from '../economy/ledger';
+import {
+  canAffordOrdinaryPurchase,
+  creditCash,
+  debitCash,
+  isExpandedLedger,
+  refundCash,
+} from '../economy/ledger';
 import type { AthleteState, DeliveryOrder, EquipmentSlotId } from '../types';
 
 export function hasActiveDeliveryForItem(state: AthleteState, itemId: string): boolean {
@@ -99,7 +105,13 @@ export function cancelDeliveryOrder(
   }
 
   const refundTxId = `tx_refund_${target.orderId}`;
-  const credited = creditCash(state.economy, target.priceCents, refundTxId);
+  // Expanded v2 ledgers reverse provable spending via refundCash; legacy v1 preserves prior creditCash behavior.
+  const refunded = isExpandedLedger(state.economy)
+    ? refundCash(state.economy, target.priceCents, refundTxId)
+    : creditCash(state.economy, target.priceCents, refundTxId);
+  if (!refunded.applied) {
+    return { state, error: 'error' in refunded && refunded.error ? refunded.error : 'Could not refund order.' };
+  }
 
   const nextDeliveries = state.deliveries.map((d) =>
     d.orderId === orderId ? { ...d, status: 'cancelled' as const, refunded: true } : d,
@@ -108,7 +120,7 @@ export function cancelDeliveryOrder(
   return {
     state: {
       ...state,
-      economy: credited.ledger,
+      economy: refunded.ledger,
       deliveries: nextDeliveries,
     },
   };

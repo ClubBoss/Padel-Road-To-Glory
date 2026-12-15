@@ -1,7 +1,13 @@
 import { architectureSpend, investedFrame, validArchitecture, type ArchitectureResearch } from './architectureResearch';
 import { ELITE_CASE_CAP } from '../v10d/career';
 import { Mulberry32Rng } from '../../adapters/rng/prng';
-import { debitCash, creditCash, MAX_SAFE_LEDGER_CENTS } from '../../core/economy/ledger';
+import {
+  debitCash,
+  creditCash,
+  LEGACY_LEDGER_CAP_CENTS,
+  ledgerCapFor,
+  ledgerCreditHeadroom,
+} from '../../core/economy/ledger';
 import type { PrimaryAxes } from '../../core/types';
 import type { DeltaState } from '../w19/deltaEngine';
 import type { FramePrize } from '../v9a/earnedFrames';
@@ -158,7 +164,7 @@ export function openEquipmentCase(s: DeltaState, id: string): DeltaState {
     const draw=entry.target===undefined?permanentDraw(s.athlete.createdAtMs,entry,progress):{item:entry.target,duplicate:false,guaranteed:false,rareMisses:progress.rareMisses,tourMisses:progress.tourMisses};
     const item=draw.item;
     const points=entry.target===undefined?bonusPoints(s.athlete.createdAtMs,entry.id):0;
-    const cash=entry.target===undefined&&draw.duplicate?Math.min(duplicateCash(entry.earnedTier!,item),MAX_SAFE_LEDGER_CENTS-s.athlete.economy.lifetimeEarnedCents):0;
+    const cash=entry.target===undefined&&draw.duplicate?Math.min(duplicateCash(entry.earnedTier!,item),ledgerCreditHeadroom(s.athlete.economy)):0;
     let base=s;
     if(cash){const seq=s.txSeq+1;const credit=creditCash(s.athlete.economy,cash,'delta:'+seq+':equipment-duplicate');if(!credit.applied)return s;base={...s,txSeq:seq,athlete:{...s.athlete,economy:credit.ledger}};}
     const receipt={item,points,opened:progress.opened.length+1,cash,duplicate:draw.duplicate,guaranteed:draw.guaranteed,rareMisses:draw.rareMisses,tourMisses:draw.tourMisses};
@@ -422,10 +428,12 @@ export function validEquipment(s: DeltaState): boolean {
     }
   }
   if(permanent){
+    const cap=ledgerCapFor(s.athlete.economy);
+    const prov=s.athlete.economy.legacyProvenance;
     const opened=permanentProgress(e.cases).opened;
     const owned=new Set<FrameId>(['borrowed']);
     if(e.owned.includes('sparrow'))owned.add('sparrow');
-    let rareMisses=0,tourMisses=0,balance=0,totalCash=0,index=0;
+    let rareMisses=0,tourMisses=0,balance=0,totalCash=0,index=0,matchedProvClips=0;
     for(const entry of opened){
       const r=entry.receipt!;
       if(r.opened!==++index||!isCount(r.cash)||!isCount(r.points))return false;
@@ -435,12 +443,32 @@ export function validEquipment(s: DeltaState): boolean {
       }else{
         const draw=permanentDraw(s.athlete.createdAtMs,entry,{owned,rareMisses,tourMisses});
         const expected=draw.duplicate?duplicateCash(entry.earnedTier!,draw.item):0;
-        if(r.item!==draw.item||r.duplicate!==draw.duplicate||r.guaranteed!==draw.guaranteed||r.points!==bonusPoints(s.athlete.createdAtMs,entry.id)||r.cash>expected||r.cash!==expected&&s.athlete.economy.lifetimeEarnedCents!==MAX_SAFE_LEDGER_CENTS)return false;
+        if(r.item!==draw.item||r.duplicate!==draw.duplicate||r.guaranteed!==draw.guaranteed||r.points!==bonusPoints(s.athlete.createdAtMs,entry.id)||r.cash>expected)return false;
+        const entryIndex=e.cases.indexOf(entry);
+        const hasProvClip=Boolean(prov?.clippedEquipmentCases&&Object.hasOwn(prov.clippedEquipmentCases,entry.id));
+        if(r.cash!==expected){
+          const allowedByCurrentCap=s.athlete.economy.lifetimeEarnedCents===cap;
+          const allowedByLegacyProv=Boolean(
+            s.athlete.economy.ledgerVersion===2&&
+            prov&&
+            prov.priorLifetimeEarnedCents===LEGACY_LEDGER_CAP_CENTS&&
+            entryIndex>=0&&entryIndex<prov.equipmentCasesCount&&
+            (entry.seq===undefined||entry.seq<=prov.migratedAtMatchSeq)&&
+            hasProvClip&&
+            prov.clippedEquipmentCases![entry.id]===r.cash,
+          );
+          if(!allowedByCurrentCap&&!allowedByLegacyProv)return false;
+          if(allowedByLegacyProv)matchedProvClips++;
+        }else if(hasProvClip){
+          return false;
+        }
+        if(r.cash>cap-totalCash)return false;
         balance+=r.points;totalCash+=r.cash;rareMisses=draw.rareMisses;tourMisses=draw.tourMisses;
       }
       if(r.rareMisses!==rareMisses||r.tourMisses!==tourMisses)return false;
       owned.add(r.item);
     }
+    if(prov?.clippedEquipmentCases&&matchedProvClips!==Object.keys(prov.clippedEquipmentCases).length)return false;
     if(balance!==e.points||totalCash>s.athlete.economy.lifetimeEarnedCents||owned.size!==e.owned.length||e.owned.some(id=>!owned.has(id)))return false;
   }
   const maxTraded = e.discovered.reduce((total, item) => total + FRAMES[item].value, 0) +
@@ -450,4 +478,36 @@ export function validEquipment(s: DeltaState): boolean {
     (!(e.research || e.caseLedger) || e.cases.length <= caseLimit(e) - reserveSlots(e)) &&
     purchases === e.purchases && e.tradedPoints <= maxTraded &&
     e.points === duplicatePoints + e.tradedPoints - pointSpend;
+}
+
+/**
+ * Computes the exact set of pre-migration clipped permanent equipment receipts on an already-validated v1 save.
+ */
+export function collectEquipmentLegacyClips(s: DeltaState): Record<string, number> | undefined {
+  const e = s.equipment;
+  if (!e || e.rewardPolicy !== PERMANENT_REWARDS || s.athlete.economy.lifetimeEarnedCents !== LEGACY_LEDGER_CAP_CENTS) {
+    return undefined;
+  }
+  const opened = permanentProgress(e.cases).opened;
+  const owned = new Set<FrameId>(['borrowed']);
+  if (e.owned.includes('sparrow')) owned.add('sparrow');
+  let rareMisses = 0;
+  let tourMisses = 0;
+  const clips: Record<string, number> = {};
+  let found = false;
+  for (const entry of opened) {
+    const r = entry.receipt!;
+    if (entry.target === undefined) {
+      const draw = permanentDraw(s.athlete.createdAtMs, entry, { owned, rareMisses, tourMisses });
+      const expected = draw.duplicate ? duplicateCash(entry.earnedTier!, draw.item) : 0;
+      if ((r.cash ?? 0) < expected) {
+        clips[entry.id] = r.cash ?? 0;
+        found = true;
+      }
+      rareMisses = draw.rareMisses;
+      tourMisses = draw.tourMisses;
+    }
+    owned.add(r.item);
+  }
+  return found ? clips : undefined;
 }
