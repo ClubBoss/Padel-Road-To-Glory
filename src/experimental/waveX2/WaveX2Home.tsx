@@ -4,7 +4,7 @@ import { livingHomeState, type RecentHomeSet } from './livingHomeModel';
 import './livingHome.css';
 import './premiumHome.css';
 import type { DrillReceipt } from './drillProgress';
-import type { CSSProperties } from 'react';
+import type { CSSProperties, ReactNode } from 'react';
 import { formatCashCents } from '../../core/economy/ledger';
 import { axisCost, DELTA_AXES, deltaFrontier, housingCost, type DeltaState } from '../w19/deltaEngine';
 import { WaveXAthleteHero } from '../waveX/WaveXAthleteHero';
@@ -48,6 +48,7 @@ export function WaveX2Home({
   drillReceipt,
   onUpgradeHome,
   onCollect,
+  incremental,
 }: {
   isX3?: boolean;
   playtest?: boolean;
@@ -76,8 +77,10 @@ export function WaveX2Home({
   drillReceipt?: DrillReceipt;
   onUpgradeHome: () => void;
   onCollect: () => void;
+  /** V0.2 incremental slice (flag-gated): its home tier drives the room art, and its panel replaces the cosmetic move and sponsor chip. */
+  incremental?: { tier: number; tiers: number; panel: ReactNode };
 }) {
-  const tier = Math.max(0, Math.min(3, state.housing));
+  const tier = Math.max(0, Math.min(3, incremental ? incremental.tier : state.housing));
   const plate = resolveX2RoomPlate(tier);
   const roomName = HOUSING_TITLES[ru ? 'ru' : 'en'][tier] ?? HOUSING_TITLES.en[0];
   const cost = housingCost(state);
@@ -195,13 +198,13 @@ export function WaveX2Home({
   const plaque = (
     <div className="x2-room-plaque">
           <div>
-            <span className="x2-eyebrow">{t('Home', 'Дом')} · {tier + 1}/4</span>
+            <span className="x2-eyebrow">{t('Home', 'Дом')} · {incremental ? `${incremental.tier + 1}/${incremental.tiers}` : `${tier + 1}/4`}</span>
             <h2 className="x2-title">{roomName}</h2>
             {!playtest && <div className="x2-tier-dots" aria-hidden="true">
               {[0, 1, 2, 3].map(i => <span key={i} className={i <= tier ? 'is-on' : ''} />)}
             </div>}
           </div>
-          {cost > 0 && (
+          {cost > 0 && !incremental && (
             <button
               type="button"
               className="x2-upgrade"
@@ -226,7 +229,7 @@ export function WaveX2Home({
         {premiumHome ? <div className="premium-home-stage">{stage}</div> : stage}
         {!premiumHome && plaque}
 
-        {state.bankCents > 0 && (
+        {state.bankCents > 0 && !incremental && (
           <div className="x2-room-note">
             <button type="button" className="x2-upgrade" data-testid="wx-home-collect" disabled={disabled} onClick={onCollect}>
               <Coins size={14} aria-hidden="true" />
@@ -315,6 +318,7 @@ export function WaveX2Home({
         </p>}
         {!complete && actions}
       </section>
+      {incremental?.panel}
     </div>
   );
 }

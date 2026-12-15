@@ -58,6 +58,8 @@ import { LivingResult } from './LivingResult';
 import './betaJourney.css';
 import './livingNavigation.css';
 import { HomeDrill, useDrillReceipt } from './HomeDrill';
+import { IncHomePanel, type IncrementalProp } from '../incrementalV02/IncHomePanel';
+import { configOf } from '../incrementalV02/state';
 import { readLivingMute, readLivingStorySeen, writeLivingMute, writeLivingStorySeen } from './livingSession';
 
 import { preparationChoice, readPreparationTarget, writePreparationTarget, type PreparationTarget } from './rematchPreparation';
@@ -107,6 +109,7 @@ export function WaveX2CareerView({
   onCanonical,
   onDiscard,
   onRecover,
+  incremental,
 }: {
   playtest?: boolean;
   integrity?: boolean;
@@ -157,6 +160,8 @@ export function WaveX2CareerView({
   onCanonical: () => Promise<unknown>;
   onDiscard: () => Promise<unknown>;
   onRecover: () => Promise<unknown>;
+  /** V0.2 incremental slice (flag-gated, disposable save only). */
+  incremental?: IncrementalProp;
 }) {
   const [tab, setTab] = useState<Tab>(() => (state.draft ? 'matchday' : 'home'));
   const routeContent = useRef<HTMLElement>(null);
@@ -488,7 +493,7 @@ export function WaveX2CareerView({
         })}
         onToggle={() => void onDevelop(toggleHomeProgram)}
         onStop={() => void onDevelop(cancelHomeProgram)}
-        onGear={axis => void onDevelop(s => buyHomeTrainingEquipment(s, axis))}
+        onGear={incremental ? undefined : axis => void onDevelop(s => buyHomeTrainingEquipment(s, axis))}
         onOptions={(axis, keyboard) => {
           focusFromHomeDrill.current = keyboard;
           if (resultFocus.current === 'training') resultFocus.current = undefined;
@@ -543,6 +548,8 @@ export function WaveX2CareerView({
             drillReceipt={contextualDrill ? receipt : undefined}
             onUpgradeHome={() => void onDevelop(improveDeltaHome)}
             onCollect={() => void onDevelop(collectDelta)}
+            incremental={incremental ? { tier: incremental.inc.tier, tiers: configOf(incremental.inc).maxTiers,
+              panel: <IncHomePanel prop={incremental} state={state} ru={ru} t={t} disabled={disabled || Boolean(onReopen)} /> } : undefined}
           />
         )}
         {tab === 'athlete' && athleteTab === 'training' && !premiumAthlete && convergence && <LegacyAthlete cupWithRpg={experience} rpg={convergence.rpg}
@@ -595,7 +602,7 @@ export function WaveX2CareerView({
               void onDevelop(s => (s.development ? startHomeProgram(s, axis, extended) : startDeltaTraining(s, axis)))}
             onToggleHomeProgram={() => void onDevelop(toggleHomeProgram)}
             onCancelHomeProgram={() => void onDevelop(cancelHomeProgram)}
-            onBuyHomeEquipment={(axis: PrimaryAxisId) => void onDevelop(s => buyHomeTrainingEquipment(s, axis))}
+            onBuyHomeEquipment={incremental ? undefined : (axis: PrimaryAxisId) => void onDevelop(s => buyHomeTrainingEquipment(s, axis))}
             onStartCoach={(axis: PrimaryAxisId) => void onDevelop(s => startCoach(s, axis))}
             onImproveAxis={(axis: PrimaryAxisId) => void onDevelop(s => improveDeltaAxis(s, axis))}
             onSelectSide={(side: CourtSide) => void onDevelop(s => selectDeltaSide(s, side))}

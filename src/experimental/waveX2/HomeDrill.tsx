@@ -33,7 +33,7 @@ const icon = {power: Zap, agility: Footprints, control: Target};
 export function HomeDrill({rpg, earthSeconds, completeRpg, nextTrainingUx = false, state, ru, t, open, disabled, receipt, onClose, onTrain, onCoach, onToggle, onStop, onGear, onOptions}: {
   rpg?: RpgState; earthSeconds?: number; completeRpg?: boolean; nextTrainingUx?: boolean; state: DeltaState; ru: boolean; t: T; open: boolean; disabled: boolean; receipt?: DrillReceipt;
   onClose: () => void; onTrain: (a: PrimaryAxisId, long: boolean) => void; onCoach: (a: PrimaryAxisId) => void;
-  onToggle: () => void; onStop: () => void; onGear: (a: PrimaryAxisId) => void; onOptions: (a: PrimaryAxisId, keyboard: boolean) => void;
+  onToggle: () => void; onStop: () => void; /** Omitted in the V0.2 slice, where Home trainers replace the one-off gear. */ onGear?: (a: PrimaryAxisId) => void; onOptions: (a: PrimaryAxisId, keyboard: boolean) => void;
 }) {
   const ref = useRef<HTMLDialogElement>(null);
   const [axis,setAxis] = useState<PrimaryAxisId>('power');
@@ -137,9 +137,9 @@ export function HomeDrill({rpg, earthSeconds, completeRpg, nextTrainingUx = fals
           {t('Started sessions can finish while you’re away. No sets start by themselves.', 'Начатые занятия могут завершиться без вас. Сеты сами не начинаются.')}
         </p>}
         <div className="hd-details">
-          <button type="button" disabled={blocked || gear || state.athlete.economy.cashCents < HOME_EQUIPMENT_COST} data-testid="hd-gear" onClick={() => onGear(a)}>
+          {onGear && <button type="button" disabled={blocked || gear || state.athlete.economy.cashCents < HOME_EQUIPMENT_COST} data-testid="hd-gear" onClick={() => onGear(a)}>
             {gear ? t('Gear owned','Инвентарь куплен') : t('Home gear','Тренажёр') + ' ' + formatCashCents(HOME_EQUIPMENT_COST) + ' · ' + (long ? '60 → 90' : '12 → 18')}
-          </button>
+          </button>}
           <button type="button" onClick={event => { ref.current?.close(); onOptions(a, event.detail === 0); }} data-testid="hd-options">{rpg ? t('Endurance', 'Выносливость') + ' ' + permanentRank(rpg, 'endurance') + ' · ' +
             (earthSeconds === undefined ? t('Athlete', 'Атлет') : earthSeconds + t('s', ' с')) : t('XP & details','XP и детали')} ›</button>
         </div>

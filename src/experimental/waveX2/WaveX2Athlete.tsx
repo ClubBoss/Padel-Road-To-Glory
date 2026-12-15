@@ -120,7 +120,8 @@ export function WaveX2Athlete({
   onTrainAxis: (axis: PrimaryAxisId, extended?: boolean) => void;
   onToggleHomeProgram: () => void;
   onCancelHomeProgram: () => void;
-  onBuyHomeEquipment: (axis: PrimaryAxisId) => void;
+  /** Omitted in the V0.2 slice, where Home trainers replace the one-off gear. */
+  onBuyHomeEquipment?: (axis: PrimaryAxisId) => void;
   onStartCoach: (axis: PrimaryAxisId) => void;
   onImproveAxis: (axis: PrimaryAxisId) => void;
   onSelectSide: (side: CourtSide) => void;
@@ -502,7 +503,7 @@ export function WaveX2Athlete({
                 ...state, development: {...state.development, equipment: [...state.development.equipment, a]}
               }, a) : currentEffort;
               const canGear = Boolean(state.development && !gear && !state.draft && state.athlete.economy.cashCents >= HOME_EQUIPMENT_COST);
-              const gearButton = !gear && (
+              const gearButton = !gear && onBuyHomeEquipment && (
                 <button type="button" className="x2-btn is-small is-quiet" data-testid={`wx-home-gear-${a}`} disabled={disabled || !canGear}
                   aria-label={playtest ? t(`Upgrade ${formatCashCents(HOME_EQUIPMENT_COST)} · ${AXIS.en[a]} gear`, `Улучшить ${formatCashCents(HOME_EQUIPMENT_COST)} · ${AXIS.ru[a]}`) : undefined}
                   onClick={() => onBuyHomeEquipment(a)}>
