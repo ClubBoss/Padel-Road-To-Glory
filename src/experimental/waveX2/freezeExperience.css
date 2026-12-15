@@ -24,6 +24,11 @@
   align-content: center;
 }
 
+/* Separate the native summary hit area from the expanded explanation. */
+[data-testid="legacies-gear-summary"] details > summary + p {
+  margin-block-start: 8px;
+}
+
 /* Keep focused or scrolled-to Home actions clear of the fixed navigation. */
 .freeze-home :is([data-testid="wx-home-play"], .lh-journal, .x2-hotspot) {
   scroll-margin-block-end: calc(var(--x2-dock-h) + 12px + env(safe-area-inset-bottom));
