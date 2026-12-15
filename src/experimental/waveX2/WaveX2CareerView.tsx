@@ -739,7 +739,7 @@ export function WaveX2CareerView({
         </div>
       )}
       {living && resultB && !blockedReceipt && showReward && rewardInfo && (
-        <LivingResult conciseLossResult={conciseLossResult} premium2={premium2} experience={experience} newPoint={newPoint && Boolean(convergence)}
+        <LivingResult explainRewardSource={Boolean(incremental)} conciseLossResult={conciseLossResult} premium2={premium2} experience={experience} newPoint={newPoint && Boolean(convergence)}
           onDevelopment={experience ? () => {
             prepareFromResult();
             if (rematchPreparation && premium2 && convergence) resultFocus.current = 'attributes';

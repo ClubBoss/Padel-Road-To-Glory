@@ -28,6 +28,7 @@ interface LivingResultProps {
   rpgGain?: number;
   keyboardSafe?: boolean;
   experience?: boolean;
+  explainRewardSource?: boolean;
   newPoint?: boolean;
   onDevelopment?: () => void;
   t: T;
@@ -48,7 +49,7 @@ interface LivingResultProps {
 /** One committed result, one sporting observation, no action needed to collect. */
 export function LivingResult({
   premium2 = false, conciseLossResult = false,
-  state, reward, liveRecord, resultPP, rpgGain, keyboardSafe, experience, newPoint, onDevelopment, t, ru, busy, equipping, equipFailed,
+  state, reward, liveRecord, resultPP, rpgGain, keyboardSafe, experience, explainRewardSource, newPoint, onDevelopment, t, ru, busy, equipping, equipFailed,
   onEquip, onViewGear, onRematch, onTrain, onNext, nextLive, onHome, story,
 }: LivingResultProps) {
   const dialog = useRef<HTMLDivElement>(null);
@@ -146,6 +147,10 @@ export function LivingResult({
                 : (rpgGain === undefined ? t('Practice set · Cash and XP only, not counted for PP', 'Тренировочный сет · только Cash и XP, без зачёта PP') : t('Practice set · No progress toward set PP', 'Тренировочный сет · без зачёта PP за сеты'))}
           </p>}
           {earned && <div className="living-result-draws">
+            {explainRewardSource && <p className="living-result-note" data-testid="earned-case-source">{t(
+              'Earned case opened automatically. The item and bonus PP are random.',
+              'Заработанный кейс открыт автоматически. Предмет и бонусные PP выпадают случайно.',
+            )}</p>}
             <ReceiptDraws plain={experience} receipt={earned} equipped={state.archive?.equipped ?? {}} t={t} ru={ru}
               action={(draw, comparison) => {
                 const action = receiptAction(draw.duplicate, comparison.verdict);

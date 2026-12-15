@@ -108,6 +108,21 @@ describe('living result receipt', () => {
     expect(html).toContain('See the story');
   });
 
+  it('explains an automatically opened earned case, never an absent or historical case', () => {
+    const state = createArchiveCareer(1000, 'sport-stable');
+    state.matchSeq = 1;
+    const explain = (ru: boolean, enabled: boolean) => renderToStaticMarkup(<LivingResult {...actions} state={state}
+      reward={loss} explainRewardSource={enabled} ru={ru} t={(en, local) => ru ? local : en} />);
+    expect(explain(false, true)).not.toContain('earned-case-source');
+    state.archive!.cases = [{ kind: 'earned', milestone: 'test', seq: 1, tier: 1, ppHalf: 6, cashCents: 0,
+      draws: [{ id: '1:shoes:rare', duplicate: false }] }];
+    expect(explain(false, false)).not.toContain('earned-case-source');
+    expect(explain(false, true)).toContain('Earned case opened automatically. The item and bonus PP are random.');
+    expect(explain(true, true)).toContain('Предмет и бонусные PP выпадают случайно.');
+    state.matchSeq = 2;
+    expect(explain(false, true)).not.toContain('earned-case-source');
+  });
+
   it('exposes a named scroll region only in the complete next playtest, without adding a duplicate claim', () => {
     const state = createArchiveCareer(1000, 'sport-stable');
     state.matchSeq = 2;
