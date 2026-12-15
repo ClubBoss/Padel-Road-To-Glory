@@ -463,9 +463,15 @@ export function WaveX2Athlete({
               <details className="x2-axis-more" data-testid="wx-pp-help">
                 <summary>{t('Where PP comes from', 'Откуда берутся PP')}</summary>
                 <ul className="x2-small x2-pp-list">
-                  <li>{t('Milestone wins open an earned case: gear plus PP.', 'Победы-вехи открывают заработанный кейс: снаряжение и PP.')}</li>
-                  <li>{t('Every 8 counted sets pay PP. A set counts against a rival, title or cup you still need, if you win or take a game.', 'Каждые 8 зачётных сетов дают PP. Сет засчитывается против ещё нужного соперника, титула или кубка, если вы выиграли или взяли гейм.')}</li>
-                  <li>{t('Replays and scoreless sets still pay Cash and XP, but no PP.', 'Повторы и сухие поражения дают Cash и XP, но не PP.')}</li>
+                  {curve ? <>
+                    <li>{t('Some milestone wins open a case with a random item and bonus PP. The bonus amount varies.', 'За некоторые победы в важных матчах открывается кейс: случайный предмет и бонус PP. Размер бонуса меняется.')}</li>
+                    <li>{t('Every 8 counted sets award PP. Win or take a game in an eligible match. Rematches can count while qualifying for a title.', 'Каждые 8 зачётных сетов дают PP. Выиграйте сет или возьмите гейм в подходящем матче. Реванши могут засчитываться до допуска к титулу.')}</li>
+                    <li>{t('Scoreless losses do not count. Eligible title and Arena Cup sets can count.', 'Сухие поражения не засчитываются. Подходящие титульные сеты и сеты Кубка арены могут засчитываться.')}</li>
+                  </> : <>
+                    <li>{t('Milestone wins open an earned case: gear plus PP.', 'Победы-вехи открывают заработанный кейс: снаряжение и PP.')}</li>
+                    <li>{t('Every 8 counted sets pay PP. A set counts against a rival, title or cup you still need, if you win or take a game.', 'Каждые 8 зачётных сетов дают PP. Сет засчитывается против ещё нужного соперника, титула или кубка, если вы выиграли или взяли гейм.')}</li>
+                    <li>{t('Replays and scoreless sets still pay Cash and XP, but no PP.', 'Повторы и сухие поражения дают Cash и XP, но не PP.')}</li>
+                  </>}
                   <li>{t(`Sport case: one Tier ${tier} item for ${sportCost} PP. A duplicate pays Cash instead.`, `Спорт-кейс: один предмет уровня ${tier} за ${sportCost} PP. Дубликат приносит Cash.`)}</li>
                 </ul>
               </details>

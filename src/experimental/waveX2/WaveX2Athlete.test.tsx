@@ -1,7 +1,7 @@
 import { renderToStaticMarkup } from 'react-dom/server';
 import { describe, expect, it } from 'vitest';
 import { createArchiveCareer } from '../v10g/sportFirst';
-import { prepareDeltaMatch } from '../w19/deltaEngine';
+import { canPlayChampion, lockDeltaTactic, prepareDeltaMatch, settleDeltaSportingScore } from '../w19/deltaEngine';
 import { WaveX2Athlete } from './WaveX2Athlete';
 
 describe('athlete gear copy', () => {
@@ -72,6 +72,46 @@ describe('sport case reserve', () => {
     for (const html of [render(prepared), render(funded(47)), render(funded(72)), render(funded(48), false, false),
       render(funded(48), false, true, true), render({ ...funded(96), cleared: 3 })]) {
       expect(html).not.toContain('inc2-case-reserve');
+    }
+  });
+});
+
+describe('counted-set PP help', () => {
+  it('counts a rematch with a game taken before title qualification, but not a scoreless rematch', () => {
+    const fresh = createArchiveCareer(1000, 'sport-stable');
+    const ready = (state: typeof fresh, rival?: string) =>
+      lockDeltaTactic(prepareDeltaMatch(state, false, 'balanced', undefined, false, rival), 'balanced');
+    const first = ready(fresh);
+    const rival = first.draft!.rivalName;
+    // Deterministic scoring-boundary fixture, not an earned gameplay journey.
+    const won = settleDeltaSportingScore(first, { winner: 'player_pair', finalScore: { gamesPlayer: 4, gamesOpponent: 1 } });
+    expect(won.archive!.eligibleSets).toBe(1);
+    expect(canPlayChampion(won)).toBe(false);
+    const rematch = ready(won, rival);
+    expect(rematch.draft?.rivalName).toBe(rival);
+    const score = { winner: 'opponent_pair' as const, finalScore: { gamesPlayer: 1, gamesOpponent: 4 } };
+    const counted = settleDeltaSportingScore(rematch, score);
+    const scoreless = settleDeltaSportingScore(rematch, { ...score, finalScore: { ...score.finalScore, gamesPlayer: 0 } });
+    expect(counted.archive!.eligibility).toBe('11');
+    expect(scoreless.archive!.eligibility).toBe('10');
+  });
+
+  it('does not describe every rematch as ineligible when incremental career is enabled', () => {
+    const noOp = () => {};
+    const state = createArchiveCareer(1000, 'sport-stable');
+    const curve = { requirement: () => 10, bonus: () => 0 };
+    for (const ru of [false, true]) {
+      const props = { playtest: true, state, ru, disabled: false, tab: 'equipment' as const,
+        t: (en: string, local: string) => ru ? local : en, onTab: noOp, onEquip: noOp, onBuyCase: noOp,
+        onTrainAxis: noOp, onToggleHomeProgram: noOp, onCancelHomeProgram: noOp, onStartCoach: noOp,
+        onImproveAxis: noOp, onSelectSide: noOp, onInviteTrial: noOp, onSwitchPartner: noOp, onChoosePerk: noOp };
+      const legacy = ru ? 'Повторы и сухие поражения дают Cash и XP, но не PP.' : 'Replays and scoreless sets still pay Cash and XP, but no PP.';
+      const active = renderToStaticMarkup(<WaveX2Athlete {...props} curve={curve} />);
+      expect(active).not.toContain(legacy);
+      expect(active).toContain(ru ? 'могут засчитываться до допуска к титулу' : 'Rematches can count while qualifying for a title.');
+      expect(active).toContain(ru ? 'Сухие поражения не засчитываются.' : 'Scoreless losses do not count.');
+      expect(active).toContain(ru ? 'случайный предмет и бонус PP' : 'a random item and bonus PP');
+      expect(renderToStaticMarkup(<WaveX2Athlete {...props} />)).toContain(legacy);
     }
   });
 });
