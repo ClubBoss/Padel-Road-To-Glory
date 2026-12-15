@@ -1,6 +1,7 @@
 import { describe, expect, it, vi } from 'vitest';
 import { availableSp } from '../../lib/legacies/progression';
 import { CONVERGENCE_SCALE } from '../livePractice/sportingSetup';
+import { cancelDeltaStudy, housingCost, improveDeltaHome, startDeltaStudy } from '../w19/deltaEngine';
 import { MemoryAuthority } from './authority';
 import { CandidateCareer } from './candidateCareer';
 import { decodeCandidate, encodeCandidate } from './candidateSave';
@@ -58,6 +59,42 @@ describe('convergence gated authority', () => {
     expect(await reopened.write(trained, allocate)).toBe('rejected');
     expect((await new CandidateCareer(au, true).open()).row).toEqual(trained.row);
   });
+  it('keeps the cash debit, housing tier and study rules together on failed move retry', async () => {
+    const authority = new MemoryAuthority();
+    const career = new CandidateCareer(authority, true);
+    expect(await career.write(await career.open(now), { type: 'prepare', args: [false, 'balanced'] })).toBe('applied');
+    const prep = await career.open();
+    const result = playLiveSet(preparedLiveSetup(prep.save.delta, prep.save.rpg)!, CONVERGENCE_SCALE, 'idle');
+    expect((await career.settle(result, prep.save.reservation!)).status).toBe('applied');
+    expect(await career.write(await career.open(), { type: 'develop', change: startDeltaStudy })).toBe('applied');
+    const before = await career.open(), old = before.save.delta, claim = await authority.claim(result.slot);
+    const cost = housingCost(old), action = { type: 'develop', change: improveDeltaHome } as const;
+    expect(cost).toBeGreaterThan(0);
+    expect(old.athlete.economy.cashCents).toBeGreaterThanOrEqual(cost);
+    expect(claim?.state).toBe('applied');
+    expect(old.study).not.toBeNull();
+
+    const commit = vi.spyOn(authority, 'commit').mockRejectedValueOnce(new Error('quota'));
+    expect(await career.write(before, action)).toBe('unavailable');
+    expect(commit).toHaveBeenCalledTimes(1);
+    const reopened = new CandidateCareer(authority, true);
+    expect((await reopened.open()).row).toEqual(before.row);
+    expect(await authority.claim(result.slot)).toEqual(claim);
+    expect(await reopened.write(await reopened.open(), action)).toBe('applied');
+
+    const after = await reopened.open(), moved = after.save.delta;
+    expect(after.row.rev).toBe(before.row.rev + 1);
+    expect(moved.housing).toBe(old.housing + 1);
+    expect(moved.athlete.economy.cashCents).toBe(old.athlete.economy.cashCents - cost);
+    expect(moved.athlete.economy.lifetimeSpentCents).toBe(old.athlete.economy.lifetimeSpentCents + cost);
+    expect(moved.study).toEqual(old.study);
+    expect(startDeltaStudy(cancelDeltaStudy(moved)).study?.xp).toBe(old.study!.xp + 4);
+    expect(after.save.result).toEqual(before.save.result);
+    expect(await authority.claim(result.slot)).toEqual(claim);
+    expect(await career.write(before, action)).toBe('stale');
+    expect((await new CandidateCareer(authority, true).open()).row).toEqual(after.row);
+  });
+
   it('credits a real Earth timer only on completion and disallows overlapping physical sessions',async()=>{
     const career = new CandidateCareer(new MemoryAuthority(),true);
     expect(await career.write(await career.open(now),{type:'train-earth'})).toBe('applied');
