@@ -117,8 +117,8 @@ describe('living result receipt', () => {
     state.archive!.cases = [{ kind: 'earned', milestone: 'test', seq: 1, tier: 1, ppHalf: 6, cashCents: 0,
       draws: [{ id: '1:shoes:rare', duplicate: false }] }];
     expect(explain(false, false)).not.toContain('earned-case-source');
-    expect(explain(false, true)).toContain('Earned case opened automatically. The item and bonus PP are random.');
-    expect(explain(true, true)).toContain('Предмет и бонусные PP выпадают случайно.');
+    expect(explain(false, true)).toContain('Earned case opened automatically. The item and bonus PP amount are random.');
+    expect(explain(true, true)).toContain('Предмет и размер бонуса PP определяются случайно.');
     state.matchSeq = 2;
     expect(explain(false, true)).not.toContain('earned-case-source');
   });

@@ -148,8 +148,8 @@ export function LivingResult({
           </p>}
           {earned && <div className="living-result-draws">
             {explainRewardSource && <p className="living-result-note" data-testid="earned-case-source">{t(
-              'Earned case opened automatically. The item and bonus PP are random.',
-              'Заработанный кейс открыт автоматически. Предмет и бонусные PP выпадают случайно.',
+              'Earned case opened automatically. The item and bonus PP amount are random.',
+              'Заработанный кейс открыт автоматически. Предмет и размер бонуса PP определяются случайно.',
             )}</p>}
             <ReceiptDraws plain={experience} receipt={earned} equipped={state.archive?.equipped ?? {}} t={t} ru={ru}
               action={(draw, comparison) => {
