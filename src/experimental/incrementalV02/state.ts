@@ -17,7 +17,7 @@
  *   unreadable infrastructure is refunded through the ledger, and the raw block is quarantined.
  * - A block written by a newer version is held untouched.
  */
-import { creditCash, debitCash } from '../../core/economy/ledger';
+import { creditCash, debitCash, MAX_SAFE_LEDGER_CENTS } from '../../core/economy/ledger';
 import type { RpgState } from '../../lib/legacies/progression';
 import type { CandidateProgression } from '../liveSettlement/candidateCareer';
 import type { EffortCurve } from '../v10c/development';
@@ -128,6 +128,11 @@ export const passiveCapacity = (s: IncState, d: DeltaState) => bankCapacity(conf
 /** Content progresses only while no physical program or match runs, so it never doubles as free time. */
 export const contentBlocked = (h: IncHost) => Boolean(h.delta.draft || h.delta.development?.home || h.delta.development?.coach || h.delta.training || h.earth);
 
+/** Cash the ledger can still credit: lifetime earnings saturate at MAX_SAFE_LEDGER_CENTS (~$9.99M). */
+export const ledgerHeadroom = (d: DeltaState) => Math.max(0, MAX_SAFE_LEDGER_CENTS - d.athlete.economy.lifetimeEarnedCents);
+/** What Collect pays now: the bank, limited by the ledger headroom (the rest stays in the bank). */
+export const collectable = (s: IncState, d: DeltaState) => Math.min(s.bankCents, ledgerHeadroom(d));
+
 function ledgerMove(d: DeltaState, amount: number, reason: string, debit: boolean): DeltaState {
   const seq = d.txSeq + 1;
   const id = 'delta:' + seq + ':' + reason;
@@ -197,7 +202,7 @@ function salvage(raw: unknown, delta: DeltaState, ladder: IncLadder): Salvage {
     for (const t of TRACKS) local[t] = loc![t] as number;
     inc = { ...inc, tier: x.tier as number, local, spentCents: investedCents(c, x.tier as number, local) };
   } else if (int(x.spentCents)) {
-    refundCents = Math.min(x.spentCents as number, delta.athlete.economy.lifetimeSpentCents);
+    refundCents = Math.min(x.spentCents as number, delta.athlete.economy.lifetimeSpentCents, ledgerHeadroom(delta));
   }
   const ff = x.fansFrom;
   if (ff && typeof ff === 'object' && int(ff.matches) && int(ff.content)) inc = { ...inc, fans: ff.matches + ff.content, fansFrom: { matches: ff.matches, content: ff.content } };
@@ -329,10 +334,11 @@ export function act<H extends IncHost>(h: H, o: IncOp): H | null {
     case 'cancel-content':
       return inc.content ? { ...h, inc: { ...inc, content: null } } : null;
     case 'collect': {
-      if (inc.bankCents < 1) return null;
-      const paid = ledgerMove(d, inc.bankCents, 'v02-collect', false);
+      const cents = collectable(inc, d);
+      if (cents < 1) return null;
+      const paid = ledgerMove(d, cents, 'v02-collect', false);
       if (paid === d) return null;
-      return { ...h, delta: paid, inc: { ...inc, bankCents: 0, last: { kind: 'collect', cents: inc.bankCents } } };
+      return { ...h, delta: paid, inc: { ...inc, bankCents: inc.bankCents - cents, last: { kind: 'collect', cents } } };
     }
   }
 }

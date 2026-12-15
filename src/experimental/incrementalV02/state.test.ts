@@ -273,6 +273,16 @@ describe('V0.2 incremental state', () => {
     expect(finished.inc!.content).toEqual({ remainingMs: 60_000 });
   });
 
+  it('collect never exceeds the ledger cap: the rest stays in the bank', () => {
+    const b = base();
+    const nearCap = { ...b.delta, athlete: { ...b.delta.athlete, economy: { ...b.delta.athlete.economy, lifetimeEarnedCents: 9_999_999_99 - 500 } } };
+    const s: IncSave = { ...b, delta: nearCap, inc: { ...b.inc!, bankCents: 2_000_000_000 } };
+    const paid = act(s, { op: 'collect' })!;
+    expect(cash(paid) - cash(s)).toBe(500);
+    expect(paid.inc!.bankCents).toBe(2_000_000_000 - 500);
+    expect(act(paid, { op: 'collect' })).toBeNull();
+  });
+
   it('rejects malformed commands', () => {
     expect(isIncOp({ op: 'buy', track: 'power', count: 0 })).toBe(false);
     expect(isIncOp({ op: 'buy', track: 'speed', count: 1 })).toBe(false);

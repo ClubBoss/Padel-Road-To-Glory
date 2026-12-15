@@ -5,7 +5,7 @@ import type { DeltaState } from '../w19/deltaEngine';
 import { careerLevel, careerXpThreshold, famePermille, isMilestone, nextMilestone, TRACKS, type Track } from './economy';
 import {
   allAtTierMax, audienceCentsH, configOf, contentBlocked, moveQuote, quote, sponsorCentsH, trackLevel, trackYield,
-  passiveCapacity, uniqueMilestones, type IncOp, type IncState,
+  collectable, passiveCapacity, uniqueMilestones, type IncOp, type IncState,
 } from './state';
 import { tierCap, tierStart } from './economy';
 import './incV02.css';
@@ -73,7 +73,7 @@ export function IncHomePanel({ prop, state, ru, t, disabled }: { prop: Increment
           <span className="x2-eyebrow">{t('Home gym', 'Домашний зал')} · {inc.tier + 1}/{c.maxTiers}</span>
           <h2 className="inc2-title">{names[inc.tier] ?? names[0]}</h2>
         </div>
-        <button type="button" className="x2-btn is-gold is-small inc2-bank" data-testid="inc2-collect" disabled={busy || inc.bankCents < 1}
+        <button type="button" className="x2-btn is-gold is-small inc2-bank" data-testid="inc2-collect" disabled={busy || collectable(inc, state) < 1}
           onClick={() => act({ op: 'collect' })}
           aria-label={t(`Collect ${formatCashCents(inc.bankCents)} of passive income`, `Собрать ${formatCashCents(inc.bankCents)} пассивного дохода`)}>
           <Coins size={14} aria-hidden="true" /> <span className="x2-num">+{formatCashCents(inc.bankCents)}</span>
