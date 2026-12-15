@@ -121,3 +121,12 @@
 }
 .living-discard-content h2, .living-discard-content p { margin: 0; }
 .living-discard-content button { min-height: 44px; white-space: normal; }
+
+.x2-match [data-testid=wx-play-receive] {
+  display: block;
+  margin-top: 2px;
+  font: 600 12px/1.2 var(--x2-display);
+  text-transform: none;
+  letter-spacing: normal;
+  white-space: normal;
+}

@@ -178,6 +178,11 @@ export function WaveX2Matchday({
   const tourPlans = playtest && arenaEvent && state.tour?.active
     ? deltaTourAllowedPlans(state.tour, arenaEvent) : undefined;
   const live = intent?.live ?? (!arenaEvent && !allCleared && !state.tour?.active);
+  const receivingSide = live && !draft && !invalid ? formation?.side : undefined;
+  const receiveLabel = receivingSide === 'left' ? t('Receive left', 'Приём слева')
+    : receivingSide === 'right' ? t('Receive right', 'Приём справа') : null;
+  const playLabel = pending ? t('Heading to court…', 'Выходим на корт…')
+    : isTitle ? t('Play title set', 'Играть за титул') : t('Play set', 'Играть сет');
   const style = styleTail(pairStyle(rivalName), ru);
 
   const titleLabel = playtest && allCleared ? t('Arena final', 'Финал арены') : t('Title set', 'Титульный сет');
@@ -287,9 +292,9 @@ export function WaveX2Matchday({
         <p className="x2-small" id={living ? 'living-plan-hint' : undefined} aria-live={living ? 'polite' : undefined} data-testid={living ? 'wx-tactic-hint' : undefined}>{PLAN_HINT[lang][draft?.plan ?? plan]}</p>
       </section>
 
-      {formation && live && !draft && (
+      {formation && live && !draft && !invalid && (
         <section>
-          <span className="x2-eyebrow">{t('Your side · next Live set', 'Твоя сторона · следующий сет Live')}</span>
+          <span className="x2-eyebrow">{t('Receive & recover · next Live set', 'Приём и возврат · следующий сет Live')}</span>
           <div className="x2-seg" role="group" aria-label={t('Court side', 'Сторона корта')}>
             {(['left', 'right'] as const).map(side => (
               <button key={side} type="button" className="x2-side-choice" style={{minHeight:44}} data-testid={'wx-side-' + side}
@@ -299,7 +304,11 @@ export function WaveX2Matchday({
               </button>
             ))}
           </div>
-          <p className="x2-small">{t('Receive and recover here. Serve as usual.', 'Приём и возврат на позицию. Подача по правилам.')}</p>
+          <p className="x2-small" aria-live="polite" data-testid="wx-receive-hint">
+            {receiveLabel
+              ? t(`${receiveLabel}. Tap again to reset. Serve as usual.`, `${receiveLabel}. Нажми ещё раз для сброса. Подача как обычно.`)
+              : t('Default formation. Pick a side or play as usual.', 'Обычная расстановка. Выбери сторону или играй как есть.')}
+          </p>
         </section>
       )}
       {draft?.courtSideV1 && canPlayLive && (
@@ -383,7 +392,9 @@ export function WaveX2Matchday({
             {live ? (
               <button type="button" className="x2-cta is-block" data-testid="wx-play-now" ref={nextPlay} disabled={disabled || pending || invalid} onClick={() => onPlay(selection)}>
                 <Play size={18} aria-hidden="true" />
-                {pending ? t('Heading to court…', 'Выходим на корт…') : isTitle ? t('Play title set', 'Играть за титул') : t('Play set', 'Играть сет')}
+                {!pending && receiveLabel
+                  ? <span>{playLabel}<small data-testid="wx-play-receive">{receiveLabel}</small></span>
+                  : playLabel}
               </button>
             ) : (
               <button type="button" className="x2-cta is-block" data-testid="wx-play-event" ref={nextPlay} disabled={disabled || pending || invalid} onClick={() => onQuick(selection)}>
