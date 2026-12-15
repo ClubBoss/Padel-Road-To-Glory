@@ -3,7 +3,7 @@ import { computeChecksum } from '../../adapters/storage/saveStorage';
 import { archiveTier, buyArchiveCase, equipArchiveModel } from '../bplus/archive';
 import { createArchiveCareer } from '../v10g/sportFirst';
 import { startHomeProgram } from '../v10c/development';
-import { advanceDelta, DELTA_PLANS, lockDeltaTactic, prepareDeltaMatch, settleDeltaMatch, startDeltaTour, cancelDeltaTour, type DeltaState, type DeltaTourFormat } from '../w19/deltaEngine';
+import { advanceDelta, type DeltaAdvanceOptions, DELTA_PLANS, lockDeltaTactic, prepareDeltaMatch, settleDeltaMatch, startDeltaTour, cancelDeltaTour, type DeltaState, type DeltaTourFormat } from '../w19/deltaEngine';
 import { deserializeDelta } from '../w19/deltaStorage';
 import { applyCandidateLive, CANDIDATE_SLOT, decodeCandidate, encodeCandidate, wrapCandidate } from './candidateSave';
 import type { CandidateSave } from './candidateSave';
@@ -42,19 +42,27 @@ export interface CandidateExtension {
   reconcile(save: CandidateSave): CandidateSave;
   /** Extension commands; null rejects. */
   act(save: CandidateSave, op: unknown): CandidateSave | null;
+  /** Optional progression policy for time advancement (effort curve, trainer bonus, sponsor auto-collect). */
+  progression?(save: CandidateSave): CandidateProgression;
 }
+/** One credit per finished program or Endurance session: base and bonus together, through the existing rules. */
+export interface CandidateProgression { advance: DeltaAdvanceOptions; enduranceBonus(base: number): number }
+export const EARTH_EFFORT = 15;
 
 export interface CandidateSnapshot { row: CareerRow; save: CandidateSave }
 export type CandidateWrite = 'applied' | 'rejected' | 'stale' | 'unavailable';
 
-function advance(save: CandidateSave, now: number): CandidateSave {
+function advance(save: CandidateSave, now: number, progression?: CandidateProgression): CandidateSave {
   const before = save.delta;
-  const delta = advanceDelta(before, now);
+  const delta = advanceDelta(before, now, 1, Boolean(before.draft), progression?.advance);
   if (!save.earth || !save.rpg || delta === before || before.draft) return delta === before ? save : { ...save, delta };
   const remaining = save.earth.remaining - (delta.clockMs - before.clockMs);
   return remaining > 0 ? { ...save, delta, earth: { ...save.earth, remaining } } :
-    { ...save, delta, earth: undefined, rpg: creditTraining(save.rpg, { id: save.earth.id, axis: 'endurance', effort: 15 }) };
+    { ...save, delta, earth: undefined, rpg: creditTraining(save.rpg, { id: save.earth.id, axis: 'endurance',
+      effort: EARTH_EFFORT + Math.max(0, Math.floor(progression?.enduranceBonus(EARTH_EFFORT) ?? 0)) }) };
 }
+/** The single time-advance step (exported for tests and engine-only pacing fixtures). */
+export const advanceCandidate = advance;
 
 function nextSave(save: CandidateSave, action: CandidateAction, nextRevision: number): CandidateSave | null {
   const s = save.delta;
@@ -135,7 +143,7 @@ export class CandidateCareer {
     private readonly extension?: CandidateExtension) {}
 
   private advanced(save: CandidateSave, now: number): CandidateSave {
-    const next = advance(save, now);
+    const next = advance(save, now, this.extension?.progression?.(save));
     return this.extension && next !== save ? this.extension.advanced(save, next) : next;
   }
 

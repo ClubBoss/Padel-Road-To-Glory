@@ -1,15 +1,16 @@
 import { ArrowUpRight, Coins, Footprints, Monitor, Mountain, Star, Target, Users, Video, Zap } from 'lucide-react';
 import { formatCashCents } from '../../core/economy/ledger';
+import type { EffortCurve } from '../v10c/development';
 import type { DeltaState } from '../w19/deltaEngine';
-import { isMilestone, nextMilestone, TRACKS, type Track } from './economy';
+import { careerLevel, careerXpThreshold, famePermille, isMilestone, nextMilestone, TRACKS, type Track } from './economy';
 import {
   allAtTierMax, audienceCentsH, configOf, contentBlocked, moveQuote, quote, sponsorCentsH, trackLevel, trackYield,
-  passiveCapacity, type IncOp, type IncState,
+  passiveCapacity, uniqueMilestones, type IncOp, type IncState,
 } from './state';
 import { tierCap, tierStart } from './economy';
 import './incV02.css';
 
-export interface IncrementalProp { inc: IncState; cashCents: number; act: (op: IncOp) => unknown }
+export interface IncrementalProp { inc: IncState; cashCents: number; act: (op: IncOp) => unknown; careerXp?: number; curve?: EffortCurve }
 type T = (en: string, ru: string) => string;
 
 export const HOME_NAMES = {
@@ -40,7 +41,13 @@ function gainLine(inc: IncState, t: T): string | null {
     case 'buy': return t(`${trackCopy(t, g.track)[0]} level ${g.level} for ${formatCashCents(g.cost)}`, `${trackCopy(t, g.track)[0]}: уровень ${g.level} за ${formatCashCents(g.cost)}`);
     case 'move': return t(`Moved home. Every trainer keeps its bonus.`, `Переезд готов. Все тренажёры сохранили бонус.`);
     case 'collect': return t(`Collected ${formatCashCents(g.cents)}`, `Собрано ${formatCashCents(g.cents)}`);
+    case 'recovered': return g.levelsKept
+      ? t('Home gym data was repaired. Your trainers and fans are kept.', 'Данные зала восстановлены. Тренажёры и фанаты сохранены.')
+      : g.refundCents > 0
+        ? t(`Home gym data was damaged. ${formatCashCents(g.refundCents)} spent on trainers is back in your cash.`, `Данные зала повреждены. ${formatCashCents(g.refundCents)}, потраченные на тренажёры, вернулись в кассу.`)
+        : t('Home gym data was damaged and reset. Your career is untouched.', 'Данные зала повреждены и сброшены. Карьера не затронута.');
   }
+  return null;
 }
 
 export function IncHomePanel({ prop, state, ru, t, disabled }: { prop: IncrementalProp; state: DeltaState; ru: boolean; t: T; disabled: boolean }) {
@@ -55,6 +62,10 @@ export function IncHomePanel({ prop, state, ru, t, disabled }: { prop: Increment
   const clipBlocked = contentBlocked({ delta: state, inc });
   const aud = audienceCentsH(inc), spon = sponsorCentsH(state);
   const gain = gainLine(inc, t);
+  const milestones = uniqueMilestones(state);
+  const repeats = inc.reputation?.repeatTitles ?? 0;
+  const xp = prop.careerXp;
+  const lvl = xp === undefined ? null : careerLevel(c, xp);
   return (
     <section className="inc2" data-testid="inc2-panel" aria-label={t('Home gym', 'Домашний зал')}>
       <header className="inc2-head">
@@ -73,6 +84,12 @@ export function IncHomePanel({ prop, state, ru, t, disabled }: { prop: Increment
         <span> · {t('audience', 'аудитория')} {formatCashCents(aud)}/{t('h', 'ч')}</span>
         {spon > 0 && <span> · {t('sponsor', 'спонсор')} {formatCashCents(spon)}/{t('h', 'ч')}</span>}
         <small> · {t('bank holds up to', 'копится до')} {formatCashCents(passiveCapacity(inc, state))} ({c.capHours} {t('h', 'ч')})</small>
+      </p>
+      <p className="inc2-income" data-testid="inc2-fame">
+        <Star size={14} aria-hidden="true" /> {t('Fame', 'Известность')} <b className="x2-num">{mult(famePermille(c, milestones))}</b>
+        <small> · {t(`${milestones} career milestones`, `вех карьеры: ${milestones}`)}</small>
+        {repeats > 0 && <small> · {t(`${repeats} title defences`, `защит титула: ${repeats}`)}</small>}
+        {lvl !== null && xp !== undefined && <small data-testid="inc2-career-level"> · {t(`Career Lv ${lvl}`, `Ур. карьеры ${lvl}`)} <span className="x2-num">{xp}/{careerXpThreshold(c, lvl + 1)} XP</span></small>}
       </p>
       {gain && <p className="inc2-gain" key={JSON.stringify(inc.last)} role="status" data-testid="inc2-gain">{gain}</p>}
 

@@ -8,15 +8,23 @@
  * - One passive bank: legacy sponsor accrual is drained into `inc.bankCents`, audience income
  *   accrues there too, and the bank is capped at capHours x (sponsor + audience) rate.
  * - Cash moves only through the existing ledger (unique `delta:<seq>:v02-*` transaction ids).
- * - Trainer yield adds bonus effort to a finished Home drill through the existing 10 + 5L rule.
+ * - Effort has one authority: development.ts creditEffort(). Under the flag the career passes the
+ *   V0.2 progression policy (nonlinear effort curve, trainer bonus in the same credit step, no manager
+ *   auto-collect) to the authoritative advance. This module only records what was credited.
+ * - Permanent fame grows only from unique sporting milestones (frontiers cleared, first arena medals).
+ *   Repeat titles pay reduced fans and are counted as reputation for a future season system.
+ * - A damaged block is salvaged field by field, never silently reset: valid infrastructure is kept,
+ *   unreadable infrastructure is refunded through the ledger, and the raw block is quarantined.
+ * - A block written by a newer version is held untouched.
  */
 import { creditCash, debitCash } from '../../core/economy/ledger';
-import type { PrimaryAxisId } from '../../core/types';
-import { creditTraining, type RpgState } from '../../lib/legacies/progression';
+import type { RpgState } from '../../lib/legacies/progression';
+import type { CandidateProgression } from '../liveSettlement/candidateCareer';
+import type { EffortCurve } from '../v10c/development';
 import { incomeRate, type DeltaState } from '../w19/deltaEngine';
 import {
-  accrue, audienceRate, bankCapacity, bulkQuote, contentFans, CONTROL_160, globalOrdinal, matchFans, movePrice,
-  PHASE2, tierCap, trainingBonus, TRACKS, yieldAt, type IncConfig, type Track,
+  accrue, audienceRate, bankCapacity, bulkQuote, contentFans, CONTROL_160, effortRequirement, globalOrdinal, matchFans,
+  movePrice, PHASE2, price, tierCap, titleFans, trainingBonus, TRACKS, yieldAt, type IncConfig, type Track,
 } from './economy';
 
 export const INC_VERSION = 1 as const;
@@ -29,7 +37,8 @@ export type IncGain =
   | { kind: 'match'; fans: number }
   | { kind: 'buy'; track: Track; count: number; cost: number; level: number }
   | { kind: 'move'; tier: number; cost: number }
-  | { kind: 'collect'; cents: number };
+  | { kind: 'collect'; cents: number }
+  | { kind: 'recovered'; refundCents: number; levelsKept: boolean };
 
 export interface IncState {
   version: typeof INC_VERSION;
@@ -40,7 +49,9 @@ export interface IncState {
   fansFrom: { matches: number; content: number };
   bankCents: number;
   remainder: number;
-  seen: { matchSeq: number; wins: number; titles: number; cleared: number; clockMs: number };
+  seen: { matchSeq: number; wins: number; titles: number; cleared: number; clockMs: number; medals?: number; blocked?: boolean };
+  /** Repeat titles: counted for a future seasonal reputation, no permanent reach. */
+  reputation?: { repeatTitles: number };
   content: { remainingMs: number } | null;
   contentDone: number;
   spentCents: number;
@@ -49,8 +60,15 @@ export interface IncState {
   recovered?: number;
 }
 
+/** A damaged block kept beside the save for diagnosis; the newest three are kept. */
+export interface IncQuarantine { clockMs: number; block: unknown }
 /** Minimal save shape this module needs; CandidateSave satisfies it structurally. */
-export interface IncHost { delta: DeltaState; rpg?: RpgState; earth?: { remaining: number; id: string }; inc?: IncState }
+export interface IncHost {
+  delta: DeltaState; rpg?: RpgState; earth?: { remaining: number; id: string }; inc?: IncState; incQuarantine?: IncQuarantine[];
+}
+export const medalCount = (d: DeltaState) => d.arenaMedals?.length ?? 0;
+/** Unique sporting milestones that carry permanent fame. */
+export const uniqueMilestones = (d: DeltaState) => d.cleared + medalCount(d);
 
 const zeroTracks = (): Record<Track, number> => ({ power: 0, agility: 0, control: 0, endurance: 0, computer: 0 });
 
@@ -58,7 +76,7 @@ export function freshInc(delta: DeltaState, ladder: IncLadder = 'phase2-200', re
   return {
     version: INC_VERSION, ladder, tier: 0, local: zeroTracks(), fans: 0, fansFrom: { matches: 0, content: 0 },
     bankCents: 0, remainder: 0,
-    seen: { matchSeq: delta.matchSeq, wins: delta.wins, titles: delta.titles, cleared: delta.cleared, clockMs: delta.clockMs },
+    seen: { matchSeq: delta.matchSeq, wins: delta.wins, titles: delta.titles, cleared: delta.cleared, clockMs: delta.clockMs, medals: medalCount(delta) },
     content: null, contentDone: 0, spentCents: 0, bonusEffort: { power: 0, agility: 0, control: 0, endurance: 0 }, last: null,
     ...(recovered ? { recovered } : {}),
   };
@@ -75,8 +93,28 @@ export function validInc(s: unknown, delta?: DeltaState): s is IncState {
   if (!x.seen || !int(x.seen.matchSeq) || !int(x.seen.wins) || !int(x.seen.titles) || !int(x.seen.cleared) || !int(x.seen.clockMs)) return false;
   if (x.content !== null && (!x.content || !int(x.content.remainingMs, 1, c.contentMs))) return false;
   if (!x.bonusEffort || !(['power', 'agility', 'control', 'endurance'] as const).every(k => int(x.bonusEffort[k]))) return false;
+  if (x.seen.medals !== undefined && !int(x.seen.medals)) return false;
+  if (x.seen.blocked !== undefined && typeof x.seen.blocked !== 'boolean') return false;
+  if (x.reputation !== undefined && (!x.reputation || !int(x.reputation.repeatTitles))) return false;
+  if (x.recovered !== undefined && !int(x.recovered)) return false;
   if (delta && (x.seen.matchSeq > delta.matchSeq || x.seen.clockMs > delta.clockMs)) return false;
   return true;
+}
+/** A block written by a newer V0.2 build: this build must not rewrite or reset it. */
+export const isFutureInc = (s: unknown) => Boolean(s && typeof s === 'object' && typeof (s as { version?: unknown }).version === 'number' &&
+  (s as { version: number }).version > INC_VERSION);
+
+/** Cash that buying exactly this infrastructure costs (all purchases and moves are deterministic). */
+export function investedCents(c: IncConfig, tier: number, local: Record<Track, number>): number {
+  let total = 0;
+  for (let t = 0; t <= tier; t++) {
+    for (const k of TRACKS) {
+      const n = t < tier ? tierCap(c, t) : local[k];
+      for (let i = 0; i < n; i++) total += price(c, globalOrdinal(c, t, i));
+    }
+    if (t < tier) total += movePrice(c, t) ?? 0;
+  }
+  return total;
 }
 
 export const configOf = (s: IncState) => ladderConfig(s.ladder);
@@ -97,42 +135,90 @@ function ledgerMove(d: DeltaState, amount: number, reason: string, debit: boolea
   return r.applied ? { ...d, txSeq: seq, athlete: { ...d.athlete, economy: r.ledger } } : d;
 }
 
-/** Same rule as development.ts credit(): 10 + 5L effort per level, cap 30, carry the rest. */
-export function addAxisEffort(d: DeltaState, axis: PrimaryAxisId, effort: number): DeltaState {
-  const dev = d.development;
-  if (!dev || effort <= 0) return d;
-  let level = d.athlete.axes[axis];
-  let e = dev.effort[axis] + effort;
-  while (level < 30 && e >= 10 + 5 * level) { e -= 10 + 5 * level; level++; }
-  return { ...d, athlete: { ...d.athlete, axes: { ...d.athlete.axes, [axis]: level } },
-    development: { ...dev, effort: { ...dev.effort, [axis]: level === 30 ? 0 : e } } };
+/** The V0.2 effort curve on top of the authoritative development rule (identical to 10 + 5L through level 12). */
+export function incCurve(c: IncConfig, inc?: IncState): EffortCurve {
+  const live = inc && validInc(inc) ? inc : undefined;
+  return {
+    requirement: level => effortRequirement(c, level),
+    bonus: (p, kind) => (kind === 'home' && live ? trainingBonus(p.effort, trackYield(live, p.axis)) : 0),
+  };
+}
+/** Policy handed to the authoritative advance while the flag is on. */
+export function incProgression(c: IncConfig, inc?: IncState): CandidateProgression {
+  const live = inc && validInc(inc) ? inc : undefined;
+  return {
+    advance: { curve: incCurve(c, live), autoCollect: false },
+    enduranceBonus: base => (live ? trainingBonus(base, trackYield(live, 'endurance')) : 0),
+  };
 }
 
 /**
- * Called after the authority advanced time. A Home drill that finished in this step earns its
- * trainer's bonus; a finished Endurance session earns the Endurance trainer's bonus. Coaching earns none.
+ * Called after the authority advanced time. Records the trainer bonus that the authority already
+ * credited in the same step (Home drill, Endurance session). It never credits effort itself.
  */
-export function afterAdvance<H extends IncHost>(before: H, after: H): H {
+export function afterAdvance<H extends IncHost>(before: H, after: H, enduranceBase = 15): H {
   const inc = after.inc;
   if (!inc || !validInc(inc)) return after;
-  let next = after;
+  let cur = inc;
   const b = before.delta.development?.home;
   if (b && !b.paused && !before.delta.draft && after.delta.development?.home === null) {
-    const bonus = trainingBonus(b.effort, trackYield(inc, b.axis));
-    if (bonus > 0) next = { ...next, delta: addAxisEffort(next.delta, b.axis, bonus),
-      inc: { ...inc, bonusEffort: { ...inc.bonusEffort, [b.axis]: inc.bonusEffort[b.axis] + bonus }, last: { kind: 'drill', track: b.axis, base: b.effort, bonus } } };
+    const bonus = trainingBonus(b.effort, trackYield(cur, b.axis));
+    if (bonus > 0) cur = { ...cur, bonusEffort: { ...cur.bonusEffort, [b.axis]: cur.bonusEffort[b.axis] + bonus }, last: { kind: 'drill', track: b.axis, base: b.effort, bonus } };
   }
   const earth = before.earth;
-  if (earth && !after.earth && after.rpg?.claimedTraining.includes(earth.id)) {
-    const cur = next.inc!;
-    const bonus = trainingBonus(15, trackYield(cur, 'endurance'));
-    if (bonus > 0) {
-      const rpg = creditTraining(after.rpg, { id: earth.id + ':v02', axis: 'endurance', effort: bonus });
-      if (rpg !== after.rpg) next = { ...next, rpg,
-        inc: { ...cur, bonusEffort: { ...cur.bonusEffort, endurance: cur.bonusEffort.endurance + bonus }, last: { kind: 'drill', track: 'endurance', base: 15, bonus } } };
-    }
+  if (earth && !after.earth && after.rpg?.claimedTraining.includes(earth.id) && !before.rpg?.claimedTraining.includes(earth.id)) {
+    const bonus = trainingBonus(enduranceBase, trackYield(cur, 'endurance'));
+    if (bonus > 0) cur = { ...cur, bonusEffort: { ...cur.bonusEffort, endurance: cur.bonusEffort.endurance + bonus }, last: { kind: 'drill', track: 'endurance', base: enduranceBase, bonus } };
   }
-  return next;
+  return cur === inc ? after : { ...after, inc: cur };
+}
+
+function boundedCopy(raw: unknown): unknown {
+  try {
+    const text = JSON.stringify(raw);
+    if (text === undefined) return null;
+    return text.length > 16_000 ? { truncated: true, bytes: text.length } : JSON.parse(text);
+  } catch { return { unreadable: true }; }
+}
+
+interface Salvage { inc: IncState; refundCents: number; levelsKept: boolean }
+/** Keeps every field that still reads correctly; never charges or credits fans retroactively. */
+function salvage(raw: unknown, delta: DeltaState, ladder: IncLadder): Salvage {
+  const x = (raw && typeof raw === 'object' ? raw : {}) as Record<string, unknown> & Partial<IncState>;
+  const lad: IncLadder = x.ladder === 'phase2-200' || x.ladder === 'control-160' ? x.ladder : ladder;
+  const c = ladderConfig(lad);
+  let inc = freshInc(delta, lad, (int(x.recovered) ? x.recovered as number : 0) + 1);
+  const loc = x.local as Record<string, unknown> | undefined;
+  const levelsKept = int(x.tier, 0, c.maxTiers - 1) && Boolean(loc && typeof loc === 'object') &&
+    TRACKS.every(t => int(loc![t], 0, tierCap(c, x.tier as number)));
+  let refundCents = 0;
+  if (levelsKept) {
+    const local = { ...zeroTracks() };
+    for (const t of TRACKS) local[t] = loc![t] as number;
+    inc = { ...inc, tier: x.tier as number, local, spentCents: investedCents(c, x.tier as number, local) };
+  } else if (int(x.spentCents)) {
+    refundCents = Math.min(x.spentCents as number, delta.athlete.economy.lifetimeSpentCents);
+  }
+  const ff = x.fansFrom;
+  if (ff && typeof ff === 'object' && int(ff.matches) && int(ff.content)) inc = { ...inc, fans: ff.matches + ff.content, fansFrom: { matches: ff.matches, content: ff.content } };
+  else if (int(x.fans)) inc = { ...inc, fans: x.fans as number, fansFrom: { matches: x.fans as number, content: 0 } };
+  if (int(x.bankCents)) inc = { ...inc, bankCents: Math.min(x.bankCents as number, bankCapacity(c, incomeRate(delta) + audienceRate(c, inc.fans))) };
+  if (int(x.remainder, 0, 3_599_999)) inc = { ...inc, remainder: x.remainder as number };
+  if (int(x.contentDone)) inc = { ...inc, contentDone: x.contentDone as number };
+  const ct = x.content as { remainingMs?: unknown } | null | undefined;
+  if (ct && typeof ct === 'object' && int(ct.remainingMs, 1, c.contentMs)) inc = { ...inc, content: { remainingMs: ct.remainingMs as number } };
+  const be = x.bonusEffort as Record<string, unknown> | undefined;
+  if (be && typeof be === 'object' && (['power', 'agility', 'control', 'endurance'] as const).every(k => int(be[k])))
+    inc = { ...inc, bonusEffort: { power: be.power as number, agility: be.agility as number, control: be.control as number, endurance: be.endurance as number } };
+  const rp = x.reputation as { repeatTitles?: unknown } | undefined;
+  if (rp && typeof rp === 'object' && int(rp.repeatTitles)) inc = { ...inc, reputation: { repeatTitles: rp.repeatTitles as number } };
+  const sn = x.seen as Record<string, unknown> | undefined;
+  if (sn && typeof sn === 'object' && ['matchSeq', 'wins', 'titles', 'cleared', 'clockMs'].every(k => int(sn[k])) &&
+      (sn.matchSeq as number) <= delta.matchSeq && (sn.clockMs as number) <= delta.clockMs && (sn.wins as number) <= delta.wins &&
+      (sn.titles as number) <= delta.titles && (sn.cleared as number) <= delta.cleared)
+    inc = { ...inc, seen: { matchSeq: sn.matchSeq as number, wins: sn.wins as number, titles: sn.titles as number, cleared: sn.cleared as number,
+      clockMs: sn.clockMs as number, medals: int(sn.medals) && (sn.medals as number) <= medalCount(delta) ? sn.medals as number : medalCount(delta) } };
+  return { inc: { ...inc, last: { kind: 'recovered', refundCents, levelsKept } }, refundCents, levelsKept };
 }
 
 /**
@@ -142,24 +228,44 @@ export function afterAdvance<H extends IncHost>(before: H, after: H): H {
  */
 export function reconcile<H extends IncHost>(h: H, ladder: IncLadder = 'phase2-200'): H {
   const raw = h.inc as unknown;
-  let inc: IncState = raw === undefined ? freshInc(h.delta, ladder)
-    : validInc(raw, h.delta) ? raw : freshInc(h.delta, ladder, ((raw as IncState | null)?.recovered ?? 0) + 1);
-  const c = configOf(inc);
+  if (isFutureInc(raw)) return h;
   let delta = h.delta;
-  let fansMatch = 0;
+  let inc: IncState;
+  let quarantine = h.incQuarantine;
+  if (raw === undefined) inc = freshInc(delta, ladder);
+  else if (validInc(raw, delta)) inc = raw;
+  else {
+    const s = salvage(raw, delta, ladder);
+    inc = s.inc;
+    if (s.refundCents > 0) {
+      const paid = ledgerMove(delta, s.refundCents, 'v02-recover-' + (inc.recovered ?? 1), false);
+      if (paid !== delta) delta = paid;
+      else inc = { ...inc, last: { kind: 'recovered', refundCents: 0, levelsKept: s.levelsKept } };
+    }
+    quarantine = [...(Array.isArray(h.incQuarantine) ? h.incQuarantine : []), { clockMs: delta.clockMs, block: boundedCopy(raw) }].slice(-3);
+  }
+  const c = configOf(inc);
+  let fansMatch = 0, repeat = 0, unique = 0;
+  const medals = medalCount(delta);
+  const seenMedals = inc.seen.medals ?? medals;
   if (delta.matchSeq > inc.seen.matchSeq) {
     const matches = delta.matchSeq - inc.seen.matchSeq;
     const wins = Math.min(matches, Math.max(0, delta.wins - inc.seen.wins));
     const titles = Math.min(wins, Math.max(0, delta.titles - inc.seen.titles));
+    unique = Math.min(titles, Math.max(0, delta.cleared - inc.seen.cleared) + Math.max(0, medals - seenMedals));
+    repeat = titles - unique;
     const f = inc.seen.cleared;
-    fansMatch = wins * matchFans(c, true, false, f) + (matches - wins) * matchFans(c, false, false, f) + titles * c.fanTitle * (f + 1);
+    fansMatch = wins * matchFans(c, true, false, f) + (matches - wins) * matchFans(c, false, false, f) +
+      unique * titleFans(c, f, false) + repeat * titleFans(c, f, true);
   }
   const elapsed = Math.max(0, delta.clockMs - inc.seen.clockMs);
+  const blockedNow = contentBlocked(h);
+  const wasBlocked = inc.seen.blocked ?? blockedNow;
   let content = inc.content, fansContent = 0, contentDone = inc.contentDone;
-  if (content && elapsed > 0 && !contentBlocked(h)) {
+  if (content && elapsed > 0 && !blockedNow && !wasBlocked) {
     const remainingMs = content.remainingMs - elapsed;
     if (remainingMs > 0) content = { remainingMs };
-    else { content = null; contentDone++; fansContent = contentFans(c, trackYield(inc, 'computer'), delta.titles); }
+    else { content = null; contentDone++; fansContent = contentFans(c, trackYield(inc, 'computer'), uniqueMilestones(delta)); }
   }
   const aud = accrue(audienceCentsH(inc), elapsed, inc.remainder);
   const sponsor = delta.bankCents;
@@ -172,8 +278,9 @@ export function reconcile<H extends IncHost>(h: H, ladder: IncLadder = 'phase2-2
   const last: IncGain | null = fansMatch > 0 ? { kind: 'match', fans: fansMatch } : fansContent > 0 ? { kind: 'content', fans: fansContent } : inc.last;
   inc = { ...inc, fans, fansFrom: { matches: inc.fansFrom.matches + fansMatch, content: inc.fansFrom.content + fansContent },
     bankCents, remainder: add >= room ? 0 : aud.remainder, content, contentDone, last,
-    seen: { matchSeq: delta.matchSeq, wins: delta.wins, titles: delta.titles, cleared: delta.cleared, clockMs: delta.clockMs } };
-  return { ...h, delta, inc };
+    ...(repeat > 0 || inc.reputation ? { reputation: { repeatTitles: (inc.reputation?.repeatTitles ?? 0) + repeat } } : {}),
+    seen: { matchSeq: delta.matchSeq, wins: delta.wins, titles: delta.titles, cleared: delta.cleared, clockMs: delta.clockMs, medals, blocked: blockedNow } };
+  return { ...h, delta, inc, ...(quarantine ? { incQuarantine: quarantine } : {}) };
 }
 
 export type IncOp =

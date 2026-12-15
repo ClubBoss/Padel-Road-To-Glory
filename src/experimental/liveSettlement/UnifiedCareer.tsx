@@ -20,6 +20,7 @@ import { restoreCheckpoint } from './isolation';
 import type { LiveMatchRecord, RecorderCheckpoint } from './record';
 import './disposableCareer.css';
 import { incExtension, type IncSave } from '../incrementalV02/extension';
+import { configOf, incCurve, validInc } from '../incrementalV02/state';
 import { inc2Carry, inc2Enabled, inc2Ladder, INC2_CAREER_DB } from '../incrementalV02/flag';
 
 // Wave X.2 is opt-in (?ux=wave-x2): load it on demand so the default and Wave X.1 routes keep their bundle size.
@@ -396,8 +397,9 @@ export function UnifiedCareer({ playtest = false }: { playtest?: boolean }) {
         convergence={convergence && save.rpg ? { rpg: save.rpg, earth: save.earth?.remaining,
           act: action => { void change(action); },
           cup: eligibleForCup(save, closure) ? withPinnedRelease('/convergence/cup?lang=' + (ru ? 'ru' : 'en') + (closure ? '&closure=1' : '') + (experience ? '&experience=1&finish=1&beta=1&living=1&integrity=1&legacies=1&convergence=1' : '') + (quickWins ? '&quickwins=1' : '') + (premium2 ? '&premium2=1' : '') + (complete ? '&complete=1' : '') + (grand ? '&grand=1' : '') + (floors ? '&floors=1' : '') + (wave1 ? '&wave1=1' : '') + (continuous ? '&continuous=1' : '') + (pexNext ? '&next=1' : '') + (pexFollow ? '&follow=1' : '') + (pexJourneys ? '&journeys=1' : '') + (pexOutcomes ? '&outcomes=1' : '') + inc2Carry(location.search), location.search) : undefined } : undefined}
-        incremental={inc2 && (save as IncSave).inc ? { inc: (save as IncSave).inc!, cashCents: save.delta.athlete.economy.cashCents,
-          act: op => change({ type: 'ext', op }) } : undefined}
+        incremental={inc2 && validInc((save as IncSave).inc) ? { inc: (save as IncSave).inc!, cashCents: save.delta.athlete.economy.cashCents,
+          act: op => change({ type: 'ext', op }), careerXp: save.rpg?.xp,
+          curve: incCurve(configOf((save as IncSave).inc!), (save as IncSave).inc) } : undefined}
         liveRecord={playtest ? liveResult?.record : undefined}
         state={state}
         ru={ru}

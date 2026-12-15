@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import {
-  accrue, audienceRate, bankCapacity, bulkQuote, contentFans, CONTROL_160, effortRequirement, famePermille, globalOrdinal,
+  accrue, audienceRate, careerLevel, careerXpThreshold, LEGACY_XP_THRESHOLDS, titleFans, bankCapacity, bulkQuote, contentFans, CONTROL_160, effortRequirement, famePermille, globalOrdinal,
   matchFans, movePrice, PHASE2, price, tierCap, tierStart, totalLevels, trainingBonus, xpForLevel, yieldAt,
 } from './economy';
 
@@ -63,5 +63,18 @@ describe('V0.2 economy matches the Phase 2 model (model.py reference values)', (
     expect(total).toBe(accrue(923, 3_600_000, 0).gained);
     expect(total).toBe(923);
     expect(bankCapacity(PHASE2, 600 + 3000)).toBe(28800);
+  });
+
+  it('character XP keeps the legacy thresholds (D19 skill points) and grows +10% per level above 8', () => {
+    for (let L = 1; L <= 8; L++) expect(careerXpThreshold(PHASE2, L)).toBe(LEGACY_XP_THRESHOLDS[L - 1]);
+    expect([9, 10, 11].map(L => careerXpThreshold(PHASE2, L))).toEqual([160 + 39, 160 + 39 + 42, 160 + 39 + 42 + 47]);
+    expect([0, 9, 10, 159, 160, 199].map(x => careerLevel(PHASE2, x))).toEqual([0, 0, 1, 7, 8, 9]);
+    for (let L = 1; L < 40; L++) expect(careerXpThreshold(PHASE2, L + 1)).toBeGreaterThan(careerXpThreshold(PHASE2, L));
+  });
+
+  it('title fans: first title in full, a repeat at a quarter', () => {
+    expect(titleFans(PHASE2, 0, false)).toBe(60);
+    expect(titleFans(PHASE2, 3, false)).toBe(240);
+    expect(titleFans(PHASE2, 3, true)).toBe(60);
   });
 });

@@ -431,7 +431,7 @@ export function WaveX2CareerView({
     control?.scrollIntoView({ block: 'center', behavior: 'instant' });
     control?.focus({ preventScroll: true });
   }, [modal, onReopen, tab, drillOpen]);
-  const receipt = useDrillReceipt(state, contextualDrill);
+  const receipt = useDrillReceipt(state, contextualDrill, incremental?.curve);
   function openTraining() {
     if (!contextualDrill) { go('athlete', 'training'); return; }
     go('home');
@@ -482,7 +482,7 @@ export function WaveX2CareerView({
         </div>
       </header>
 
-      {contextualDrill && <HomeDrill nextTrainingUx={nextTrainingUx} completeRpg={completeRpg} rpg={convergence?.rpg} earthSeconds={convergence?.earth === undefined ? undefined : Math.ceil(convergence.earth / 1000)}
+      {contextualDrill && <HomeDrill curve={incremental?.curve} nextTrainingUx={nextTrainingUx} completeRpg={completeRpg} rpg={convergence?.rpg} earthSeconds={convergence?.earth === undefined ? undefined : Math.ceil(convergence.earth / 1000)}
         state={state} ru={ru} t={t} open={drillOpen && !onReopen && tab === 'home' && !modal}
         disabled={disabled} receipt={receipt} onClose={() => setDrillOpen(false)}
         onTrain={(axis, long) => void onDevelop(s => startHomeProgram(s, axis, long)).then(ok => {
@@ -556,6 +556,7 @@ export function WaveX2CareerView({
           delta={state} remaining={convergence.earth} disabled={disabled} ru={ru} act={convergence.act} />}
         {tab === 'athlete' && (
           <WaveX2Athlete
+            curve={incremental?.curve}
             truthfulTrainingDraft={truthfulTrainingDraft}
             premiumAthlete={premiumAthlete}
             gearFocusRecovery={rematchPreparation}
@@ -661,6 +662,7 @@ export function WaveX2CareerView({
         </section>}
         {tab === 'career' && (
           <WaveX2Career
+            curve={incremental?.curve}
             premiumStory={premium2}
             legacies={truthUi && (Boolean(convergence) || presentationNamespace === LEGACIES_DB)}
             tideActions={convergence ? {truthfulDraft: truthfulSchoolDraft, onOpenMatchday: () => { setChoice(undefined); go('matchday'); }, onTrain: () => { setFocusAxis('control'); go('athlete','training'); },

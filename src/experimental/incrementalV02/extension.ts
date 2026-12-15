@@ -1,9 +1,11 @@
-import type { CandidateExtension } from '../liveSettlement/candidateCareer';
+import { EARTH_EFFORT, type CandidateExtension } from '../liveSettlement/candidateCareer';
 import type { CandidateSave } from '../liveSettlement/candidateSave';
 import { TRACKS } from './economy';
-import { act, afterAdvance, reconcile, type IncHost, type IncLadder, type IncOp, type IncState } from './state';
+import {
+  act, afterAdvance, configOf, incProgression, ladderConfig, reconcile, validInc, type IncHost, type IncLadder, type IncOp, type IncQuarantine, type IncState,
+} from './state';
 
-export type IncSave = CandidateSave & { inc?: IncState };
+export type IncSave = CandidateSave & { inc?: IncState; incQuarantine?: IncQuarantine[] };
 
 export function isIncOp(o: unknown): o is IncOp {
   const x = o as IncOp;
@@ -15,7 +17,11 @@ export function isIncOp(o: unknown): o is IncOp {
 /** The V0.2 layer installed on CandidateCareer only when the inc2 flag is on. */
 export function incExtension(ladder: IncLadder): CandidateExtension {
   return {
-    advanced: (before, after) => afterAdvance(before as IncHost & CandidateSave, after as IncHost & CandidateSave),
+    progression: save => {
+      const inc = (save as IncSave).inc;
+      return incProgression(inc && validInc(inc) ? configOf(inc) : ladderConfig(ladder), inc);
+    },
+    advanced: (before, after) => afterAdvance(before as IncHost & CandidateSave, after as IncHost & CandidateSave, EARTH_EFFORT),
     reconcile: save => reconcile(save as IncHost & CandidateSave, ladder),
     act: (save, op) => (isIncOp(op) ? act(save as IncHost & CandidateSave, op) : null),
   };

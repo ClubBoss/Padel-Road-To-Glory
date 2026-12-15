@@ -1,6 +1,6 @@
 import { kitBonus, type AthleteKit } from '../v10h/athleteKit';
 import { careerPartnerEligible, recordCareerWorld, usesTitleSeries, type CareerWorld } from '../v10d/career';
-import { advanceDevelopment, HOME_EQUIPMENT_COST, type Development } from '../v10c/development';
+import { advanceDevelopment, HOME_EQUIPMENT_COST, type Development, type EffortCurve } from '../v10c/development';
 import { architectureBonus } from '../v10b/architectureResearch';
 import { attachEquipmentReward, equipmentEntitlement, frameProfile, type EquipmentProgress } from '../v10b/rewards';
 import { archiveBonus, settleArchiveMatch, type ArchiveLoadout, type ArchiveProgress } from '../bplus/archive';
@@ -447,7 +447,10 @@ function changeCash(s: DeltaState, amount: number, reason: string, debit: boolea
 /** Clock high-water mark; excess elapsed time is discarded, not banked for reloads.
  * Local-first time is not trusted against deliberate forward clock edits.
  */
-export function advanceDelta(s: DeltaState, now: number, scale: DeltaIncomeScale = 1, duringMatch = Boolean(s.draft)): DeltaState {
+/** Optional V0.2 progression policy: an effort curve and whether the legacy manager may auto-collect sponsor money.
+ * Omitted (every existing caller) means the legacy rules exactly. */
+export interface DeltaAdvanceOptions { curve?: EffortCurve; autoCollect?: boolean }
+export function advanceDelta(s: DeltaState, now: number, scale: DeltaIncomeScale = 1, duringMatch = Boolean(s.draft), options?: DeltaAdvanceOptions): DeltaState {
   if (!Number.isSafeInteger(now) || now <= s.clockMs) return s;
   const elapsed = Math.min(DELTA_CAP_MS, now - s.clockMs);
   const raw = incomeRate(s, scale) * elapsed + s.incomeRemainder;
@@ -461,14 +464,14 @@ export function advanceDelta(s: DeltaState, now: number, scale: DeltaIncomeScale
       : { ...next, pending: { ...s.pending, remainingMs } };
   }
   next = advanceReviews(next, elapsed);
-  next = advanceDevelopment(next, elapsed, duringMatch);
+  next = advanceDevelopment(next, elapsed, duringMatch, options?.curve);
   if (s.training && !duringMatch) {
     const remainingMs = s.training.remainingMs - elapsed;
     next = remainingMs > 0
       ? { ...next, training: { ...s.training, remainingMs } }
       : creditDeltaDrill({ ...next, training: undefined, preparedAxis: s.training.axis, xp: Math.min(XP_CAP, next.xp + 24) }, s.training.axis);
   }
-  if (next.managerAutoCollect && next.cleared > 0 &&
+  if (options?.autoCollect !== false && next.managerAutoCollect && next.cleared > 0 &&
       (elapsed >= 60000 || next.bankCents >= incomeRate(next, scale))) {
     next = collectDelta(next);
   }

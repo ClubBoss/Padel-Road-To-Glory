@@ -16,6 +16,8 @@ export interface IncConfig {
   xpBase: number; xpGrowth: number;
   fanWin: number; fanLoss: number; fanTitle: number; contentFans: number; contentMs: number;
   famePerTitle: number; audienceCentsPerKFanH: number; audienceExp: number; capHours: number;
+  /** Repeat titles (defences of a title already won) pay this share of the title fans and never raise fame. */
+  repeatTitlePermille: number;
 }
 
 /** Phase 2 baseline: 8 homes x 25 levels = 200 levels, r = 1.06 (manager §47.369: r1.06 first). */
@@ -27,6 +29,7 @@ export const PHASE2: IncConfig = Object.freeze({
   xpBase: 10, xpGrowth: 1.10,
   fanWin: 6, fanLoss: 2, fanTitle: 60, contentFans: 20, contentMs: 60_000,
   famePerTitle: 1000, audienceCentsPerKFanH: 3000, audienceExp: 0.85, capHours: 8,
+  repeatTitlePermille: 250,
 });
 /** Same ladder squeezed to 8 x 20 = 160 levels; the Phase 2 control ladder used r = 1.0756. */
 export const CONTROL_160: IncConfig = Object.freeze({ ...PHASE2, levelsPerTier: 20, r: 1.0756,
@@ -98,11 +101,36 @@ export const trainingBonus = (baseEffort: number, yieldPermille: number) =>
 export function matchFans(c: IncConfig, won: boolean, titleWon: boolean, frontier: number): number {
   return (won ? c.fanWin * (frontier + 1) : c.fanLoss) + (titleWon ? c.fanTitle * (frontier + 1) : 0);
 }
-/** Fame multiplier permille: +1.0x per title (title-linked reach). */
-export const famePermille = (c: IncConfig, titles: number) => 1000 + c.famePerTitle * Math.max(0, titles);
+/** Fame multiplier permille: +1.0x per unique sporting milestone (first title at a frontier, first medal
+ * in an arena event). Repeat titles never raise it, so permanent reach is bounded by real milestones. */
+export const famePermille = (c: IncConfig, milestones: number) => 1000 + c.famePerTitle * Math.max(0, milestones);
 /** Fans from one optional content action. The computer raises fan gain only, never income. */
-export const contentFans = (c: IncConfig, computerYield: number, titles: number) =>
-  Math.floor(Math.floor(c.contentFans * computerYield / 1000) * famePermille(c, titles) / 1000);
+export const contentFans = (c: IncConfig, computerYield: number, milestones: number) =>
+  Math.floor(Math.floor(c.contentFans * computerYield / 1000) * famePermille(c, milestones) / 1000);
+/** Title fans: a first title at a frontier pays in full; a repeat title pays `repeatTitlePermille`. */
+export const titleFans = (c: IncConfig, frontier: number, repeat: boolean) =>
+  Math.floor(c.fanTitle * (frontier + 1) * (repeat ? c.repeatTitlePermille : 1000) / 1000);
+
+/** Legacy character thresholds (lib/legacies/progression.ts): levels 1-8 and their skill points stay exactly as they are (D19). */
+export const LEGACY_XP_THRESHOLDS = [10, 20, 35, 50, 70, 95, 125, 160] as const;
+/**
+ * Cumulative XP to reach character `level` with the wired curve: the legacy thresholds through level 8,
+ * then each further level costs the last legacy step (35) grown by xpGrowth per level (exponential, +10%).
+ * No level ever needs less XP than before, so no existing save loses a level.
+ */
+export function careerXpThreshold(c: IncConfig, level: number): number {
+  if (level <= 0) return 0;
+  const n = LEGACY_XP_THRESHOLDS.length;
+  if (level <= n) return LEGACY_XP_THRESHOLDS[level - 1];
+  let total: number = LEGACY_XP_THRESHOLDS[n - 1];
+  for (let L = n + 1; L <= level; L++) total += Math.floor(35 * c.xpGrowth ** (L - n) + 0.5);
+  return total;
+}
+export function careerLevel(c: IncConfig, xp: number): number {
+  let level = 0;
+  while (careerXpThreshold(c, level + 1) <= xp) level++;
+  return level;
+}
 /** Normalized audience income in cents per hour: 1,000 fans = $30/h at coef 3000, soft-capped by exp 0.85. */
 export function audienceRate(c: IncConfig, fans: number): number {
   return fans <= 0 ? 0 : Math.floor(c.audienceCentsPerKFanH * (fans / 1000) ** c.audienceExp);

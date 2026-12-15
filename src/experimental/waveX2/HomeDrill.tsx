@@ -4,7 +4,7 @@ import { formatCashCents } from '../../core/economy/ledger';
 import type { PrimaryAxisId } from '../../core/types';
 import {
   AXES, COACH_CAP, COACH_MS, COACH_RECHARGE_MS, HOME_MS, FOCUSED_HOME_MS, EXTENDED_HOME_MS,
-  HOME_EQUIPMENT_COST, effortGoal, homeEffort, startCoach,
+  HOME_EQUIPMENT_COST, effortProgress, homeCredit, startCoach, type EffortCurve,
 } from '../v10c/development';
 import type { DeltaState } from '../w19/deltaEngine';
 import { AXIS, trainingClock, type T } from './waveX2Model';
@@ -13,7 +13,7 @@ import { ALEX_X3_BUST_THUMB } from '../waveX3/waveX3Assets';
 import { permanentRank, type RpgState } from '../../lib/legacies/progression';
 import './homeDrill.css';
 
-export function useDrillReceipt(state: DeltaState, enabled: boolean) {
+export function useDrillReceipt(state: DeltaState, enabled: boolean, curve?: EffortCurve) {
   const previous = useRef(state);
   const [receipt, setReceipt] = useState<DrillReceipt>();
   useEffect(() => {
@@ -23,14 +23,15 @@ export function useDrillReceipt(state: DeltaState, enabled: boolean) {
     if (state.draft || state.development?.coach || state.development?.home || old.matchSeq !== state.matchSeq) {
       setReceipt(undefined);
     } else if (old.development?.coach || old.development?.home) {
-      setReceipt(completedDrill(old, state));
+      setReceipt(completedDrill(old, state, curve));
     }
-  }, [enabled, state]);
+  }, [enabled, state, curve]);
   return receipt;
 }
 
 const icon = {power: Zap, agility: Footprints, control: Target};
-export function HomeDrill({rpg, earthSeconds, completeRpg, nextTrainingUx = false, state, ru, t, open, disabled, receipt, onClose, onTrain, onCoach, onToggle, onStop, onGear, onOptions}: {
+export function HomeDrill({curve, rpg, earthSeconds, completeRpg, nextTrainingUx = false, state, ru, t, open, disabled, receipt, onClose, onTrain, onCoach, onToggle, onStop, onGear, onOptions}: {
+  /** V0.2: the authoritative effort curve and trainer bonus, so previews match what is credited. */ curve?: EffortCurve;
   rpg?: RpgState; earthSeconds?: number; completeRpg?: boolean; nextTrainingUx?: boolean; state: DeltaState; ru: boolean; t: T; open: boolean; disabled: boolean; receipt?: DrillReceipt;
   onClose: () => void; onTrain: (a: PrimaryAxisId, long: boolean) => void; onCoach: (a: PrimaryAxisId) => void;
   onToggle: () => void; onStop: () => void; /** Omitted in the V0.2 slice, where Home trainers replace the one-off gear. */ onGear?: (a: PrimaryAxisId) => void; onOptions: (a: PrimaryAxisId, keyboard: boolean) => void;
@@ -60,9 +61,8 @@ export function HomeDrill({rpg, earthSeconds, completeRpg, nextTrainingUx = fals
   const rank = (key: PrimaryAxisId) => state.athlete.axes[key] + (rpg ? permanentRank(rpg, key) : 0);
   const v = rank(a);
   const capped = state.athlete.axes[a] >= 30;
-  const goal = effortGoal(state,a);
-  const progress = dev.effort[a];
-  const gain = homeEffort(state,a) * (long ? 5 : 1);
+  const { effort: progress, goal } = effortProgress(state, a, curve);
+  const gain = homeCredit(state, a, long, curve);
   const blocked = disabled || capped || Boolean(state.draft || state.training);
   const earthRunning = completeRpg && earthSeconds !== undefined;
   const remaining = program ? Math.ceil(program.remainingMs/1000) : 0;

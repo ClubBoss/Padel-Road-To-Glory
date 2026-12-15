@@ -11,7 +11,7 @@ import type { CourtSide, PrimaryAxisId } from '../../core/types';
 import { archiveModelName } from '../bplus/ArchivePanels';
 import { archiveModel, archivePrice, archivePurchaseAllowed, archiveTier, type ArchiveSlot } from '../bplus/archive';
 import { buildEquipmentCoverageReport, mapNativeArchiveToEquipmentLoadout } from '../integratedMatch/contract';
-import { COACH_CAP, COACH_MS, HOME_MS, FOCUSED_HOME_MS, EXTENDED_HOME_MS, effortGoal, HOME_EQUIPMENT_COST, homeEffort, startCoach } from '../v10c/development';
+import { COACH_CAP, COACH_MS, HOME_MS, FOCUSED_HOME_MS, EXTENDED_HOME_MS, effortProgress, HOME_EQUIPMENT_COST, homeCredit, homeEffort, startCoach, type EffortCurve } from '../v10c/development';
 import { careerPartnerEligible } from '../v10d/career';
 import { axisCost, DELTA_AXES, deltaTechniqueRank, effectiveAxes, PERK_NAMES, type DeltaState } from '../w19/deltaEngine';
 import { WaveXAthleteHero } from '../waveX/WaveXAthleteHero';
@@ -65,6 +65,7 @@ export function WaveX2Athlete({
   beta = false,
   living = false,
   truthUi = false,
+  curve,
   experience = false,
   convergence = false,
   convergenceGearRanks,
@@ -107,6 +108,8 @@ export function WaveX2Athlete({
   beta?: boolean;
   living?: boolean;
   truthUi?: boolean;
+  /** V0.2: authoritative effort curve and trainer bonus for truthful previews. */
+  curve?: EffortCurve;
   experience?: boolean;
   convergence?: boolean;
   premiumAthlete?: boolean;
@@ -492,13 +495,12 @@ export function WaveX2Athlete({
               const developmentRank = convergenceGearRanks?.[a] ?? 0;
               const shownRank = perm[a] + developmentRank;
               const cost = axisCost(state, a);
-              const effort = state.development?.effort[a] ?? 0;
-              const goal = effortGoal(state, a);
+              const { effort, goal } = effortProgress(state, a, curve);
               const busy = earthActive || capped || (training && Boolean(state.training)) || Boolean(state.development?.home || state.development?.coach || state.draft);
               const gear = Boolean(state.development?.equipment.includes(a));
               const canCoach = Boolean(state.development && state.development.appointments > 0 && !busy);
               const coachQuote = convergence && canCoach ? startCoach(state, a).development?.coach : undefined;
-              const currentEffort = homeEffort(state, a);
+              const currentEffort = homeCredit(state, a, false, curve);
               const improvedEffort = state.development ? homeEffort({
                 ...state, development: {...state.development, equipment: [...state.development.equipment, a]}
               }, a) : currentEffort;
@@ -532,7 +534,7 @@ export function WaveX2Athlete({
                     </p>}
                     <button type="button" className="x2-cta" style={convergence ? {minHeight:44}:undefined} data-testid={`wx-train-${a}`} disabled={disabled || busy} onClick={() => onTrainAxis(a, false)}>
                       <Play size={16} aria-hidden="true" />
-                      {t('Train', 'Тренировка')} {HOME_MS / 1000}{t('s', ' с')} · {t('Free', 'Бесплатно')} +{homeEffort(state, a)} {t('effort', 'усилий')}
+                      {t('Train', 'Тренировка')} {HOME_MS / 1000}{t('s', ' с')} · {t('Free', 'Бесплатно')} +{homeCredit(state, a, false, curve)} {t('effort', 'усилий')}
                     </button>
                     <div className="x2-drill-gear" data-testid={`wx-drill-gear-${a}`}>
                       <Dumbbell size={24} aria-hidden="true" />
@@ -579,7 +581,7 @@ export function WaveX2Athlete({
                     </div>
                     <button type="button" className="x2-btn" data-testid={`wx-train-${a}`} disabled={disabled || busy} onClick={() => onTrainAxis(a, false)}>
                       <Dumbbell size={14} aria-hidden="true" />
-                      {t('Drill', 'Тренировка')} +{homeEffort(state, a)}
+                      {t('Drill', 'Тренировка')} +{homeCredit(state, a, false, curve)}
                     </button>
                     <div className="x2-meter"><span style={{ width: `${goal ? Math.min(100, (effort / goal) * 100) : 0}%`, background: 'var(--x2-good)' }} /></div>
                     {state.xp >= cost && !state.draft ? (
@@ -795,8 +797,8 @@ export function WaveX2Athlete({
                         {perm[a] >= 30 ? t(' · Max', ' · Максимум') : (
                           <div>
                             {t('Raise', 'Поднять')} +1 · {axisCost(state, a)} XP
-                            {state.development && t(` or ${effortGoal(state, a) - state.development.effort[a]} more effort`,
-                              ` или ещё ${effortGoal(state, a) - state.development.effort[a]} ед. усилия`)}
+                            {state.development && t(` or ${effortProgress(state, a, curve).goal - effortProgress(state, a, curve).effort} more effort`,
+                              ` или ещё ${effortProgress(state, a, curve).goal - effortProgress(state, a, curve).effort} ед. усилия`)}
                           </div>
                         )}
                       </div>

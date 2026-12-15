@@ -1,13 +1,16 @@
 import { describe, expect, it } from 'vitest';
 import { creditCash } from '../../core/economy/ledger';
 import { freshRpg } from '../../lib/legacies/progression';
-import { startHomeProgram } from '../v10c/development';
+import { advanceDevelopment, creditEffort, effortProgress, startHomeProgram } from '../v10c/development';
+import { advanceCandidate, EARTH_EFFORT } from '../liveSettlement/candidateCareer';
 import { createArchiveCareer } from '../v10g/sportFirst';
 import { advanceDelta, type DeltaState } from '../w19/deltaEngine';
 import { decodeCandidate, encodeCandidate, wrapCandidate } from '../liveSettlement/candidateSave';
-import { bulkQuote, globalOrdinal, PHASE2, price, tierCap, TRACKS, yieldAt } from './economy';
+import { bulkQuote, effortRequirement, globalOrdinal, PHASE2, price, tierCap, TRACKS, yieldAt } from './economy';
 import { isIncOp, type IncSave } from './extension';
-import { act, addAxisEffort, afterAdvance, freshInc, moveQuote, reconcile, trackYield, validInc, type IncState } from './state';
+import {
+  act, afterAdvance, freshInc, incCurve, incProgression, investedCents, moveQuote, reconcile, trackYield, validInc, type IncState,
+} from './state';
 
 const now = 1796800400000;
 const rich = (d: DeltaState, cents: number): DeltaState =>
@@ -17,6 +20,7 @@ const base = (cash = 0): IncSave => {
   return reconcile({ ...wrapCandidate(delta), rpg: freshRpg() });
 };
 const cash = (s: IncSave) => s.delta.athlete.economy.cashCents;
+const matchFansAt = (frontier: number) => Math.floor(6 * (frontier + 1));
 const strip = (s: IncSave) => JSON.parse(JSON.stringify({ ...s, inc: { ...s.inc, last: null } }));
 
 describe('V0.2 incremental state', () => {
@@ -60,35 +64,103 @@ describe('V0.2 incremental state', () => {
     expect(yields[0]).toBe(yieldAt(PHASE2, globalOrdinal(PHASE2, 0, tierCap(PHASE2, 0))));
   });
 
-  it('a finished Home drill earns the trainer bonus exactly once through the 10 + 5L rule', () => {
+  it('a finished Home drill credits base and trainer bonus once, in one authoritative step', () => {
     let s = base(1_000_000);
     s = act(s, { op: 'buy', track: 'power', count: 9 })!;
     expect(trackYield(s.inc!, 'power')).toBe(2850);
     const started = { ...s, delta: startHomeProgram(s.delta, 'power') };
-    const effort0 = started.delta.development!.effort.power;
-    const advanced = { ...started, delta: advanceDelta(started.delta, now + 60_000) };
+    const progression = incProgression(PHASE2, started.inc);
+    const advanced = advanceCandidate(started, now + 60_000, progression) as IncSave;
     const boosted = reconcile(afterAdvance(started, advanced));
     expect(boosted.inc!.bonusEffort.power).toBe(22);
     expect(boosted.inc!.last).toEqual({ kind: 'drill', track: 'power', base: 12, bonus: 22 });
-    // Same 10 + 5L rule as development.ts: 12 base + 22 bonus effort from the starting level.
-    const expected = addAxisEffort({ ...started.delta, development: { ...started.delta.development!, home: null } }, 'power', 12 + 22);
-    expect(boosted.delta.athlete.axes.power).toBe(expected.athlete.axes.power);
-    expect(boosted.delta.development!.effort.power).toBe(expected.development!.effort.power);
-    expect(boosted.delta.athlete.axes.power).toBeGreaterThan(advanced.delta.athlete.axes.power - 1);
-    expect(effort0).toBeGreaterThanOrEqual(0);
+    // Exactly one credit of 12 + 22 through the single path; afterAdvance never adds effort.
+    const expected = creditEffort({ ...started.delta, development: { ...started.delta.development!, home: null } }, 'power', 12 + 22, incCurve(PHASE2));
+    expect(boosted.delta.athlete.axes).toEqual(expected.athlete.axes);
+    expect(boosted.delta.development!.effort).toEqual(expected.development!.effort);
+    expect(afterAdvance(started, advanced).delta).toBe(advanced.delta);
     expect(reconcile(afterAdvance(boosted, boosted))).toEqual(reconcile(boosted));
   });
 
-  it('a finished Endurance session earns the Endurance trainer bonus under its own one-time id', () => {
+  it('a trainer bought while a drill runs counts at completion, and the preview says so', () => {
+    let s = base(1_000_000);
+    const started = { ...s, delta: startHomeProgram(s.delta, 'agility') };
+    s = act(started, { op: 'buy', track: 'agility', count: 9 })!;
+    const curve = incCurve(PHASE2, s.inc);
+    expect(curve.bonus(s.delta.development!.home!, 'home')).toBe(22);
+    const done = advanceCandidate(s, now + 60_000, incProgression(PHASE2, s.inc));
+    const expected = creditEffort({ ...s.delta, development: { ...s.delta.development!, home: null } }, 'agility', 12 + 22, curve);
+    expect(done.delta.athlete.axes.agility).toBe(expected.athlete.axes.agility);
+    expect(effortProgress(done.delta, 'agility', curve)).toEqual(effortProgress(expected, 'agility', curve));
+    const without = creditEffort({ ...s.delta, development: { ...s.delta.development!, home: null } }, 'agility', 12, curve);
+    expect(effortProgress(done.delta, 'agility', curve)).not.toEqual(effortProgress(without, 'agility', curve));
+  });
+
+  it('a finished Endurance session credits base and bonus once under the session id', () => {
     let s = base(1_000_000);
     s = act(s, { op: 'buy', track: 'endurance', count: 9 })!;
     const id = s.identity + ':earth:7';
     const before: IncSave = { ...s, earth: { remaining: 60000, id } };
-    const after: IncSave = { ...s, earth: undefined, rpg: { ...s.rpg!, effort: { ...s.rpg!.effort, endurance: 15 }, claimedTraining: [id] } };
-    const done = afterAdvance(before, after);
-    expect(done.rpg!.effort.endurance).toBe(15 + Math.floor(15 * 1850 / 1000));
-    expect(done.rpg!.claimedTraining).toEqual([id, id + ':v02']);
-    expect(afterAdvance(before, done).rpg!.effort.endurance).toBe(done.rpg!.effort.endurance);
+    const after = advanceCandidate(before, now + 60_000, incProgression(PHASE2, before.inc)) as IncSave;
+    expect(after.earth).toBeUndefined();
+    expect(after.rpg!.effort.endurance).toBe(EARTH_EFFORT + Math.floor(15 * 1850 / 1000));
+    expect(after.rpg!.claimedTraining).toEqual([id]);
+    const done = afterAdvance(before, after, EARTH_EFFORT);
+    expect(done.rpg).toBe(after.rpg);
+    expect(done.inc!.bonusEffort.endurance).toBe(27);
+    expect(afterAdvance(done, done, EARTH_EFFORT)).toBe(done);
+  });
+
+  it('the effort curve matches 10 + 5L through level 12 and grows x1.6 above, with exact carry-over', () => {
+    const curve = incCurve(PHASE2);
+    for (let L = 0; L <= 12; L++) expect(curve.requirement(L)).toBe(10 + 5 * L);
+    expect(curve.requirement(13)).toBe(effortRequirement(PHASE2, 13));
+    expect(curve.requirement(13)).toBe(Math.ceil(75 * 1.6));
+    expect(curve.requirement(30)).toBeNull();
+    const s = base();
+    let d = { ...s.delta, athlete: { ...s.delta.athlete, axes: { ...s.delta.athlete.axes, control: 12 } } };
+    d = creditEffort(d, 'control', 70 + 50, curve); // 70 to reach 13, 50 carried
+    expect(d.athlete.axes.control).toBe(13);
+    expect(effortProgress(d, 'control', curve)).toEqual({ effort: 50, goal: 120 });
+    // Legacy-unit projection keeps old builds valid: floor(50 * 75 / 120) = 31 < 75.
+    expect(d.development!.effort.control).toBe(31);
+    // Credit in pieces equals credit at once (no rounding drift).
+    let e = { ...s.delta, athlete: { ...s.delta.athlete, axes: { ...s.delta.athlete.axes, control: 12 } } };
+    for (let i = 0; i < 12; i++) e = creditEffort(e, 'control', 10, curve);
+    expect(e.athlete.axes.control).toBe(13);
+    expect(effortProgress(e, 'control', curve).effort).toBe(50);
+    // Legacy behaviour is unchanged without a curve.
+    const legacy = creditEffort({ ...s.delta, athlete: { ...s.delta.athlete, axes: { ...s.delta.athlete.axes, power: 0 } },
+      development: { ...s.delta.development!, effort: { ...s.delta.development!.effort, power: 0 } } }, 'power', 10 + 15 + 3);
+    expect(legacy.athlete.axes.power).toBe(2);
+    expect(legacy.development!.effort.power).toBe(3);
+    expect(legacy.development!.exact).toBeUndefined();
+  });
+
+  it('cancelling or reloading a drill never credits; reload keeps exact progress', () => {
+    const s = base();
+    const curve = incCurve(PHASE2);
+    let d = { ...s.delta, athlete: { ...s.delta.athlete, axes: { ...s.delta.athlete.axes, power: 14 } } };
+    d = creditEffort(d, 'power', 100, curve);
+    const save = { ...s, delta: d };
+    const again = decodeCandidate(encodeCandidate(save)) as IncSave;
+    expect(effortProgress(again.delta, 'power', curve)).toEqual(effortProgress(d, 'power', curve));
+    const running = startHomeProgram(again.delta, 'power');
+    const half = advanceDevelopment(running, 30_000, false, curve);
+    expect(effortProgress(half, 'power', curve)).toEqual(effortProgress(d, 'power', curve));
+  });
+
+  it('a stale or rolled-back exact record is re-derived conservatively from the legacy projection', () => {
+    const s = base();
+    const curve = incCurve(PHASE2);
+    let d = { ...s.delta, athlete: { ...s.delta.athlete, axes: { ...s.delta.athlete.axes, power: 13 } } };
+    d = creditEffort(d, 'power', 60, curve);
+    // An older build credits 10 legacy units without touching `exact`.
+    const old = { ...d, development: { ...d.development!, effort: { ...d.development!.effort, power: d.development!.effort.power + 10 } } };
+    const p = effortProgress(old, 'power', curve);
+    expect(p.goal).toBe(curve.requirement(13));
+    expect(p.effort).toBeGreaterThan(60);
+    expect(p.effort).toBeLessThan(p.goal);
   });
 
   it('fans come once per settled match, and reconcile is idempotent', () => {
@@ -135,15 +207,70 @@ describe('V0.2 incremental state', () => {
     expect(done.inc!.fansFrom.content).toBe(20);
   });
 
-  it('save/reload keeps the block; a corrupt block recovers to a fresh one without touching cash', () => {
+  it('save/reload keeps the block; a damaged block keeps valid infrastructure and quarantines the raw block', () => {
     const s = act(base(50_000), { op: 'buy', track: 'agility', count: 3 })!;
     const again = decodeCandidate(encodeCandidate(s)) as IncSave;
     expect(strip(again)).toEqual(strip(s));
     const broken = reconcile({ ...s, inc: { ...s.inc!, fans: -1 } as IncState });
     expect(broken.inc!.recovered).toBe(1);
-    expect(broken.inc!.local.agility).toBe(0);
+    expect(broken.inc!.local.agility).toBe(3);
+    expect(broken.inc!.spentCents).toBe(s.inc!.spentCents);
+    expect(broken.inc!.last).toEqual({ kind: 'recovered', refundCents: 0, levelsKept: true });
     expect(cash(broken)).toBe(cash(s));
+    expect(broken.incQuarantine).toHaveLength(1);
+    expect(reconcile(broken)).toEqual(broken);
+    const decoded = decodeCandidate(encodeCandidate(broken)) as IncSave;
+    expect(decoded.incQuarantine).toEqual(broken.incQuarantine);
+  });
+
+  it('unreadable infrastructure is refunded once through the ledger, never silently lost', () => {
+    const s = act(base(50_000), { op: 'buy', track: 'agility', count: 3 })!;
+    const spent = s.inc!.spentCents;
+    expect(spent).toBe(investedCents(PHASE2, 0, s.inc!.local));
+    const broken = reconcile({ ...s, inc: { ...s.inc!, local: { agility: 'x' } } as unknown as IncState });
+    expect(broken.inc!.local.agility).toBe(0);
+    expect(broken.inc!.spentCents).toBe(0);
+    expect(cash(broken) - cash(s)).toBe(spent);
+    expect(broken.inc!.last).toEqual({ kind: 'recovered', refundCents: spent, levelsKept: false });
+    expect(reconcile(broken)).toEqual(broken);
     expect(reconcile({ ...s, inc: 'garbage' as unknown as IncState }).inc!.recovered).toBe(1);
+    expect(cash(reconcile({ ...s, inc: 'garbage' as unknown as IncState }))).toBe(cash(s));
+  });
+
+  it('a block written by a newer version is held untouched and accepts no commands', () => {
+    const s = base(50_000);
+    const future = { ...s, inc: { ...s.inc!, version: 2 } as unknown as IncState };
+    const r = reconcile({ ...future, delta: { ...future.delta, clockMs: future.delta.clockMs + 60_000, bankCents: 300 } });
+    expect(r.inc).toEqual(future.inc);
+    expect(r.delta.bankCents).toBe(300);
+    expect(act(future, { op: 'collect' })).toBeNull();
+  });
+
+  it('repeat titles pay reduced fans and add no permanent fame; unique milestones do', () => {
+    const s = base();
+    const first = reconcile({ ...s, delta: { ...s.delta, matchSeq: s.delta.matchSeq + 1, wins: s.delta.wins + 1, titles: s.delta.titles + 1, cleared: s.delta.cleared + 1 } });
+    expect(first.inc!.fans).toBe(6 + 60);
+    expect(first.inc!.reputation).toBeUndefined();
+    const repeat = reconcile({ ...first, delta: { ...first.delta, matchSeq: first.delta.matchSeq + 1, wins: first.delta.wins + 1, titles: first.delta.titles + 1 } });
+    expect(repeat.inc!.fans - first.inc!.fans).toBe(matchFansAt(1) + Math.floor(60 * 2 / 4));
+    expect(repeat.inc!.reputation).toEqual({ repeatTitles: 1 });
+    // Content fame depends on unique milestones only.
+    const clip = act(repeat, { op: 'content' })!;
+    const done = reconcile({ ...clip, delta: { ...clip.delta, clockMs: clip.delta.clockMs + 60_000 } });
+    expect(done.inc!.fansFrom.content).toBe(20 * 2);
+  });
+
+  it('manager auto-collect never bypasses the V0.2 bank, and content waits out a drill that ended since', () => {
+    const s = base();
+    const auto = { ...s, delta: { ...s.delta, managerAutoCollect: true, cleared: 1, bankCents: 0 } };
+    const legacy = advanceDelta(auto.delta, auto.delta.clockMs + 3_600_000);
+    const v02 = advanceDelta(auto.delta, auto.delta.clockMs + 3_600_000, 1, false, incProgression(PHASE2, auto.inc).advance);
+    expect(v02.athlete.economy.cashCents).toBe(auto.delta.athlete.economy.cashCents);
+    expect(v02.bankCents).toBeGreaterThanOrEqual(legacy.bankCents);
+    const clip = act(s, { op: 'content' })!;
+    const drilling = reconcile({ ...clip, delta: startHomeProgram(clip.delta, 'power') });
+    const finished = reconcile({ ...drilling, delta: { ...drilling.delta, development: { ...drilling.delta.development!, home: null }, clockMs: drilling.delta.clockMs + 60_000 } });
+    expect(finished.inc!.content).toEqual({ remainingMs: 60_000 });
   });
 
   it('rejects malformed commands', () => {
