@@ -727,7 +727,11 @@ export function LivePractice({ disposable }: { disposable?: DisposableLiveSet } 
     : live && hud.aimLabel ? hud.aimLabel : authority === 'shot' ? translated('Manual shot', 'Удар вручную') : t.auto;
   const guidance = translated('Drag on the left to move. Release for Auto.', 'Ведите слева для движения. Отпустите для автоигры.');
   const zoneGuide = experience && disposable?.aimVersion === HELD_FAMILY_V2;
-  const swing = disposable?.aimVersion
+  const holdAimGuide = zoneGuide && inc2Enabled();
+  const holdAim = translated('Hold aim until contact', 'Держи прицел до удара');
+  const swing = holdAimGuide
+    ? translated('Right: tap to swing. Drag ↑ for drive or ↓ for lob, and hold your aim until contact. Ease to center for short.', 'Справа: тап — удар. Веди ↑ для драйва или ↓ для свечи и держи прицел до удара. К центру — короче.')
+    : disposable?.aimVersion
     ? translated('Right: tap to swing, ↑ drive, ↓ lob. Ease to center for short.', 'Справа: тап — удар, ↑ драйв, ↓ свеча. К центру — короче.')
     : translated('Tap on the right to swing or hold to aim.', 'Справа коснитесь для удара или удерживайте для прицела.');
   const feedbackLine = playtest && hud.result ? pointFeedback(hud.result, hud.terminal, hud.set?.fault, exhibition?.names ?? {}, farName, translated) : undefined;
@@ -785,7 +789,7 @@ export function LivePractice({ disposable }: { disposable?: DisposableLiveSet } 
             style={{ gridTemplateColumns: `${AIM_ZONE_START * 100}% 1fr` }}>
             <span><strong><Move size={14} aria-hidden="true" />{translated('Drag to move', 'Веди для движения')}</strong>
               {translated('Release for Auto', 'Отпусти для Авто')}</span>
-            <span><strong>{translated('Drag to aim', 'Веди для прицела')}</strong>
+            <span><strong>{holdAimGuide ? holdAim : translated('Drag to aim', 'Веди для прицела')}</strong>
               {translated('↑ Drive · ↓ Lob', '↑ Драйв · ↓ Свеча')}</span>
           </div> :
           <div className="playtest-guidance">{experience
