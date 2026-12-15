@@ -174,15 +174,16 @@ it('preserves direct training and the primary rematch when a V2 loss earns an al
   const state = createArchiveCareer(1000, 'sport-stable');
   for (const ru of [false, true]) {
     const t = (en: string, local: string) => ru ? local : en;
-    const render = (won: boolean, explainRewardSource: boolean, busy = false) =>
+    const render = (won: boolean, preserveLossTraining: boolean | undefined, busy = false, incremental = true) =>
       renderToStaticMarkup(<LivingResult {...actions} t={t} ru={ru} state={state}
-        reward={{ ...loss, won }} newPoint onDevelopment={noOp} explainRewardSource={explainRewardSource} busy={busy} />);
+        reward={{ ...loss, won }} newPoint onDevelopment={noOp} explainRewardSource={incremental} preserveLossTraining={preserveLossTraining} busy={busy} />);
     const v2loss = render(false, true);
     expect(v2loss).toContain('data-testid="wx-reward-rematch"');
     expect(v2loss).toContain('data-testid="result-development"');
     expect(v2loss).toContain('data-testid="wx-reward-train"');
     expect(render(false, true, true)).toContain('data-testid="wx-reward-train" disabled');
     expect(render(false, false)).not.toContain('data-testid="wx-reward-train"');
+    expect(render(false, undefined, false, false)).not.toContain('data-testid="wx-reward-train"');
     expect(render(true, true)).not.toContain('data-testid="wx-reward-train"');
   }
 });

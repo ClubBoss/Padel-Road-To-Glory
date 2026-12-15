@@ -29,6 +29,7 @@ interface LivingResultProps {
   keyboardSafe?: boolean;
   experience?: boolean;
   explainRewardSource?: boolean;
+  preserveLossTraining?: boolean;
   newPoint?: boolean;
   onDevelopment?: () => void;
   t: T;
@@ -49,7 +50,7 @@ interface LivingResultProps {
 /** One committed result, one sporting observation, no action needed to collect. */
 export function LivingResult({
   premium2 = false, conciseLossResult = false,
-  state, reward, liveRecord, resultPP, rpgGain, keyboardSafe, experience, explainRewardSource, newPoint, onDevelopment, t, ru, busy, equipping, equipFailed,
+  state, reward, liveRecord, resultPP, rpgGain, keyboardSafe, experience, explainRewardSource, preserveLossTraining, newPoint, onDevelopment, t, ru, busy, equipping, equipFailed,
   onEquip, onViewGear, onRematch, onTrain, onNext, nextLive, onHome, story,
 }: LivingResultProps) {
   const dialog = useRef<HTMLDivElement>(null);
@@ -78,7 +79,7 @@ export function LivingResult({
   // A standalone serve count does not diagnose the defeat.
   const observation = conciseLossResult ? undefined : firstDefeatNote(reward, liveRecord, t);
   const canAllocate = Boolean(newPoint && onDevelopment);
-  const showTraining = !reward.won && (!canAllocate || explainRewardSource);
+  const showTraining = !reward.won && (!canAllocate || preserveLossTraining);
   const immediateAction = reward.won ? onNext : onRematch;
   const primaryLabel = tone === 'milestone' ? t('See your road', 'Ваш путь') : reward.won
     ? nextLive ? t('Play next set', 'Следующий сет') : t('Matchday', 'Матч')

@@ -60,7 +60,7 @@ import './livingNavigation.css';
 import { HomeDrill, useDrillReceipt } from './HomeDrill';
 import { IncHomePanel, type IncrementalProp } from '../incrementalV02/IncHomePanel';
 import { EARTH_EFFORT } from '../liveSettlement/candidateCareer';
-import { incProgression, configOf } from '../incrementalV02/state';
+import { incProgression, configOf, INC_VERSION_V2 } from '../incrementalV02/state';
 import { TalentWorkbench } from '../talentV03/TalentWorkbench';
 import { readLivingMute, readLivingStorySeen, writeLivingMute, writeLivingStorySeen } from './livingSession';
 
@@ -787,7 +787,7 @@ export function WaveX2CareerView({
         </div>
       )}
       {living && resultB && !blockedReceipt && showReward && rewardInfo && (
-        <LivingResult explainRewardSource={Boolean(incremental)} conciseLossResult={conciseLossResult} premium2={premium2} experience={experience} newPoint={newPoint && Boolean(convergence)}
+        <LivingResult preserveLossTraining={incremental?.inc.version === INC_VERSION_V2} explainRewardSource={Boolean(incremental)} conciseLossResult={conciseLossResult} premium2={premium2} experience={experience} newPoint={newPoint && Boolean(convergence)}
           onDevelopment={experience ? () => {
             prepareFromResult();
             if (rematchPreparation && premium2 && convergence) resultFocus.current = 'attributes';
