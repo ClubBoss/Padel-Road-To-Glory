@@ -248,7 +248,13 @@ export class CandidateCareer {
         const envelope = JSON.parse(raw);
         if (typeof envelope.payload !== 'string' || computeChecksum(envelope.payload) !== envelope.checksum) throw new Error('invalid career envelope');
         const payload = JSON.parse(envelope.payload);
-        if (payload?.identity !== careerIdentityOf(record.slot) || this.extension?.incompatible?.(payload)) return false;
+        if (payload?.identity !== careerIdentityOf(record.slot)) return false;
+        // The envelope contains a serialized Delta, not the decoded host the
+        // economy compatibility check needs.
+        if (this.extension?.incompatible) {
+          const save = decodeCandidate(raw);
+          if (!save || this.extension.incompatible(save)) return false;
+        }
         const result = payload.result;
         return payload.reservation === reservation || (result?.source === 'live' &&
           result.receipt?.reservation === reservation && result.receipt?.matchId === record.matchId);
