@@ -140,7 +140,7 @@ export function LegacyPier({state,ru,tideActions,premiumStory=false}:{state:Delt
      <button data-testid="tide-train" type="button" onClick={tideActions.onTrain}>{tideActions.trainingActive ? t('View training', 'К тренировке') : t('Train Control', 'Тренировать контроль')}</button>
      {!premiumStory && <button className="pier-primary" data-testid="tide-match" type="button" disabled={!tideActions.canMatch} onClick={tideActions.onMatch}>{tideActions.rival ?? t('To match', 'К матчу')}</button>}
      {!premiumStory && blockedSchool(tideActions.canMatch)}
-     {!premiumStory && <small>{t('Soft Angle for Live volleys: Athlete → Training.', '«Мягкий угол» для ударов с лёта в живом сете: Атлет → Тренировки.')}</small>}
+     {!premiumStory && <small>{t('In live sets, equipped Soft Angle can shorten some diagonal volleys. Athlete → Training.', 'В живом сете активный «Мягкий угол» может укоротить некоторые удары с лёта по диагонали. Атлет → Тренировки.')}</small>}
      </>}
     </div>}
     {premiumStory && <details className="pier-technique" data-testid="tide-technique">
@@ -148,7 +148,7 @@ export function LegacyPier({state,ru,tideActions,premiumStory=false}:{state:Delt
       {cue}
       <div className="pier-actions">
         <div className="pier-progress"><span>{t('Control','Контроль')} {control + (tideActions?.controlBonus ?? 0)}</span><span>{t('Effort','Усилие')} {effort}/{effortGoal(state,'control')}</span></div>
-        {tideActions && current && !retainedDraft && <small>{t('Soft Angle for Live volleys: Athlete → Training.', '«Мягкий угол» для ударов с лёта в живом сете: Атлет → Тренировки.')}</small>}
+        {tideActions && current && !retainedDraft && <small>{t('In live sets, equipped Soft Angle can shorten some diagonal volleys. Athlete → Training.', 'В живом сете активный «Мягкий угол» может укоротить некоторые удары с лёта по диагонали. Атлет → Тренировки.')}</small>}
         {tideActions && current && !retainedDraft && <button data-testid="tide-match" type="button" disabled={!tideActions.canMatch} onClick={tideActions.onMatch}>{tideActions.rival ?? t('To match','К матчу')}</button>}
         {tideActions && current && !retainedDraft && blockedSchool(tideActions.canMatch)}
       </div>
