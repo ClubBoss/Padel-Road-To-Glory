@@ -5,8 +5,8 @@ import { WaveX2Matchday } from '../../src/experimental/waveX2/WaveX2Matchday';
 
 const now = 1796800400007;
 const noop = () => {};
-const matchday = (side?: "left" | "right", ru = false, cleared = 0, enabled = true, pending = false) => renderToStaticMarkup(
-  <WaveX2Matchday isX3 playtest formation={enabled ? {side, select: noop} : undefined} state={{...createArchiveCareer(now, 'sport-stable'), cleared}} plan="balanced" ru={ru} t={(en, russian) => ru ? russian : en}
+const matchday = (side?: "left" | "right", ru = false, cleared = 0, enabled = true, pending = false, plan: 'balanced' | 'net_pressure' | 'patient_defense' = 'balanced') => renderToStaticMarkup(
+  <WaveX2Matchday isX3 playtest formation={enabled ? {side, select: noop} : undefined} state={{...createArchiveCareer(now, 'sport-stable'), cleared}} plan={plan} ru={ru} t={(en, russian) => ru ? russian : en}
     disabled={false} canPlayLive={false} pending={pending} onSelectPlan={noop} onPlay={noop}
     onQuick={noop} onStartLive={noop} onCanonical={noop} onDiscard={noop} onRecover={noop}
     onStartTour={noop} onCancelTour={noop} />,
@@ -29,5 +29,13 @@ describe('Matchday receiving context', () => {
       expect(view).not.toContain('wx-play-receive');
     }
     expect(matchday('left', false, 0, true, true)).not.toContain('wx-play-receive');
+  });
+});
+
+describe('Matchday tactical expectations', () => {
+  it('describes a Live profile as tendency and preserves Quick copy', () => {
+    expect(matchday(undefined, false, 0, true, false, 'net_pressure')).toContain('tends to position closer to the net.');
+    expect(matchday(undefined, true, 0, true, false, 'patient_defense')).toContain('чаще располагается в глубине корта.');
+    expect(matchday(undefined, false, 4, true, false, 'patient_defense')).toContain('Use the glass, wait for the error.');
   });
 });

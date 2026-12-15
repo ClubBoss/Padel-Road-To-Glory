@@ -37,6 +37,12 @@ const PLAN_HINT: Record<'en' | 'ru', Record<MatchPlan, string>> = {
   ru: { balanced: 'Ровные розыгрыши без лишнего риска.', net_pressure: 'Рано выходить к сетке и добивать с лёта.', patient_defense: 'Играть от стекла и ждать ошибки.' },
 };
 
+// Live plans select positioning/shot profiles, not scripted shots or point outcomes.
+const LIVE_PLAN_HINT: typeof PLAN_HINT = {
+  en: { balanced: 'Mix net play with deeper coverage.', net_pressure: 'Your pair tends to position closer to the net.', patient_defense: 'Your pair tends to cover from deeper on court.' },
+  ru: { balanced: 'Пара сочетает игру у сетки и в глубине.', net_pressure: 'Ваша пара чаще располагается ближе к сетке.', patient_defense: 'Ваша пара чаще располагается в глубине корта.' },
+};
+
 /** Event CTA and drawer use the same availability criterion as playtest cups. */
 export const livingArenaAvailable = (state: DeltaState) =>
   !state.draft && state.cleared >= FRONTIERS.length && canPlayChampion(state);
@@ -289,7 +295,7 @@ export function WaveX2Matchday({
             </button>
           ))}
         </div>}
-        <p className="x2-small" id={living ? 'living-plan-hint' : undefined} aria-live={living ? 'polite' : undefined} data-testid={living ? 'wx-tactic-hint' : undefined}>{PLAN_HINT[lang][draft?.plan ?? plan]}</p>
+        <p className="x2-small" id={living ? 'living-plan-hint' : undefined} aria-live={living ? 'polite' : undefined} data-testid={living ? 'wx-tactic-hint' : undefined}>{((draft ? canPlayLive : live && !invalid) ? LIVE_PLAN_HINT : PLAN_HINT)[lang][draft?.plan ?? plan]}</p>
       </section>
 
       {formation && live && !draft && !invalid && (
