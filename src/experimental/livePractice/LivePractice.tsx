@@ -734,7 +734,9 @@ export function LivePractice({ disposable }: { disposable?: DisposableLiveSet } 
     : disposable?.aimVersion
     ? translated('Right: tap to swing, ↑ drive, ↓ lob. Ease to center for short.', 'Справа: тап — удар, ↑ драйв, ↓ свеча. К центру — короче.')
     : translated('Tap on the right to swing or hold to aim.', 'Справа коснитесь для удара или удерживайте для прицела.');
-  const feedbackLine = playtest && hud.result ? pointFeedback(hud.result, hud.terminal, hud.set?.fault, exhibition?.names ?? {}, farName, translated) : undefined;
+  // A first fault ends a PracticePoint, not a scored LiveSet point. Use the
+  // non-scoring result copy in both HUDs.
+  const feedbackLine = (playtest || hud.set?.fault === 'fault') && hud.result ? pointFeedback(hud.result, hud.terminal, hud.set?.fault, exhibition?.names ?? {}, farName, translated) : undefined;
   const restart = (scenario: Scenario) => { setMenuOpen(false); controls.current?.start(scenario); };
   const equipmentTag = visualMode === 'premium-v1' && exhibition?.equipment
     ? `${exhibition.equipment.racket}:${exhibition.equipment.jersey}:${exhibition.equipment.overgrip}:${exhibition.equipment.wristband}`
