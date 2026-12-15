@@ -12,11 +12,17 @@ export function preparedLiveSetup(s: DeltaState, rpg?: RpgState) {
   return setup && rpg ? applyRpg(setup, rpg) : setup;
 }
 
-/** Only call with the outcome produced by verifyLiveRecord. Bind it to the current frozen, locked preparation. */
-export function settleWithLiveOutcome(s: DeltaState, record: LiveMatchRecord, verified: LiveOutcome, rpg?: RpgState): DeltaState | null {
+export function boundLiveSetup(s: DeltaState, record: LiveMatchRecord, rpg?: RpgState) {
   const setup = preparedLiveSetup(s, rpg);
   if (Boolean(rpg) !== (record.scale === CONVERGENCE_SCALE) || record.scale === 'pair-contextual-v1' || !setup || setup.seq !== s.matchSeq + 1 || setup.seq !== record.setup.seq ||
       setup.seed !== record.slot || setupDigestOf(setup, record.scale) !== record.setupDigest) return null;
+  return setup;
+}
+
+/** Only call with the outcome produced by verifyLiveRecord. Bind it to the current frozen, locked preparation. */
+export function settleWithLiveOutcome(s: DeltaState, record: LiveMatchRecord, verified: LiveOutcome, rpg?: RpgState): DeltaState | null {
+  const setup = boundLiveSetup(s, record, rpg);
+  if (!setup) return null;
   const next = settleDeltaSportingScore(s, rewardInput(verified));
   return next.matchSeq === setup.seq ? next : null;
 }

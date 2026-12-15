@@ -8,7 +8,7 @@ import { deserializeDelta } from '../w19/deltaStorage';
 import { applyCandidateLive, CANDIDATE_SLOT, decodeCandidate, encodeCandidate, wrapCandidate } from './candidateSave';
 import type { CandidateSave } from './candidateSave';
 import type { CareerAuthority, CareerRow } from './authority';
-import { preparedLiveSetup } from './deltaAdapter';
+import { boundLiveSetup, preparedLiveSetup } from './deltaAdapter';
 import { settleLiveAtomic } from './settle';
 import { LiveMatchRecorder, setupDigestOf, verifyLiveRecord, type LiveMatchRecord, type RecorderCheckpoint } from './record';
 import { careerIdentityOf } from './career';
@@ -259,7 +259,17 @@ export class CandidateCareer {
         if (save.result?.source === 'live' && save.result.receipt.matchId === verifiedRecord.matchId) return { reject: 'already' };
         const progressed = now === undefined ? save : this.advanced(save, now);
         const next = applyCandidateLive(progressed, verifiedRecord, outcome);
-        if (!next) return { reject: 'superseded' };
+        if (!next) {
+          // A bound v2 set can still be unpaid (purse or duplicate exceeds ledger room).
+          // Superseded would permanently consume the slot. Abort to the existing pending path.
+          const finished = save.interrupted?.finished;
+          if (progressed.delta.athlete.economy.ledgerVersion === 2 && save.reservation === reservation &&
+              (!finished || canonicalJson(finished) === canonicalJson(verifiedRecord)) &&
+              boundLiveSetup(progressed.delta, verifiedRecord, progressed.rpg)) {
+            throw new Error('Unpaid v2 live settlement');
+          }
+          return { reject: 'superseded' };
+        }
         return { payload: encodeCandidate(this.extension ? this.extension.reconcile(next) : next) };
       },
     });
