@@ -714,7 +714,7 @@ export function LivePractice({ disposable }: { disposable?: DisposableLiveSet } 
   }, [audioMode, muted, volume, compareAudio]);
 
   const exhibitionSetup = careerEntry ? loadedSetup?.setup : undefined;
-  const showExitNote = playtest && disposable?.onFinish && hud.phase === 'paused' && !menuOpen && !finishing && inc2Enabled();
+  const showExitNote = playtest && disposable?.onFinish && disposable.returnSurface !== 'cup' && hud.phase === 'paused' && !menuOpen && !finishing && inc2Enabled();
   const translated = (en: string, ru: string) => locale === 'ru' ? ru : en;
   const nearName = exhibitionSetup ? exhibitionSetup.athletes[0].name + ' & ' + exhibitionSetup.athletes[1].name : t.near;
   const farName = exhibitionSetup?.rivalName ?? t.far;
