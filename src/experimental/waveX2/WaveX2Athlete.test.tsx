@@ -1,3 +1,4 @@
+import type { MatchScoreState } from '../../core/match/contracts';
 import { renderToStaticMarkup } from 'react-dom/server';
 import { describe, expect, it } from 'vitest';
 import { createArchiveCareer } from '../v10g/sportFirst';
@@ -84,14 +85,19 @@ describe('counted-set PP help', () => {
     const first = ready(fresh);
     const rival = first.draft!.rivalName;
     // Deterministic scoring-boundary fixture, not an earned gameplay journey.
-    const won = settleDeltaSportingScore(first, { winner: 'player_pair', finalScore: { gamesPlayer: 4, gamesOpponent: 1 } });
+    const finalScore = (gamesPlayer: number, gamesOpponent: number): MatchScoreState => ({
+      gamesPlayer, gamesOpponent, setsWonPlayer: Number(gamesPlayer > gamesOpponent),
+      setsWonOpponent: Number(gamesOpponent > gamesPlayer), pointDisplayPlayer: '0', pointDisplayOpponent: '0',
+      isTieBreak: false, servingPair: 'player_pair',
+    });
+    const won = settleDeltaSportingScore(first, { winner: 'player_pair', finalScore: finalScore(4, 1) });
     expect(won.archive!.eligibleSets).toBe(1);
     expect(canPlayChampion(won)).toBe(false);
     const rematch = ready(won, rival);
     expect(rematch.draft?.rivalName).toBe(rival);
-    const score = { winner: 'opponent_pair' as const, finalScore: { gamesPlayer: 1, gamesOpponent: 4 } };
+    const score = { winner: 'opponent_pair' as const, finalScore: finalScore(1, 4) };
     const counted = settleDeltaSportingScore(rematch, score);
-    const scoreless = settleDeltaSportingScore(rematch, { ...score, finalScore: { ...score.finalScore, gamesPlayer: 0 } });
+    const scoreless = settleDeltaSportingScore(rematch, { ...score, finalScore: finalScore(0, 4) });
     expect(counted.archive!.eligibility).toBe('11');
     expect(scoreless.archive!.eligibility).toBe('10');
   });
