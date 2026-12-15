@@ -61,6 +61,7 @@ import { HomeDrill, useDrillReceipt } from './HomeDrill';
 import { IncHomePanel, type IncrementalProp } from '../incrementalV02/IncHomePanel';
 import { EARTH_EFFORT } from '../liveSettlement/candidateCareer';
 import { incProgression, configOf } from '../incrementalV02/state';
+import { TalentWorkbench } from '../talentV03/TalentWorkbench';
 import { readLivingMute, readLivingStorySeen, writeLivingMute, writeLivingStorySeen } from './livingSession';
 
 import { preparationChoice, readPreparationTarget, writePreparationTarget, type PreparationTarget } from './rematchPreparation';
@@ -111,6 +112,7 @@ export function WaveX2CareerView({
   onDiscard,
   onRecover,
   incremental,
+  talent3 = false,
 }: {
   playtest?: boolean;
   integrity?: boolean;
@@ -163,6 +165,8 @@ export function WaveX2CareerView({
   onRecover: () => Promise<unknown>;
   /** V0.2 incremental slice (flag-gated, disposable save only). */
   incremental?: IncrementalProp;
+  /** V0.3 Talent & Specialization UX prototype (default off). */
+  talent3?: boolean;
 }) {
   const [tab, setTab] = useState<Tab>(() => (state.draft ? 'matchday' : 'home'));
   const routeContent = useRef<HTMLElement>(null);
@@ -586,6 +590,21 @@ export function WaveX2CareerView({
               <LegacyAthlete cupWithRpg directEarthTraining={completeRpg} rpg={convergence.rpg} delta={state} remaining={convergence.earth}
                 disabled={disabled} ru={ru} act={convergence.act} />
             </details> : undefined}
+            talentWorkbench={talent3 && convergence ? (
+              <TalentWorkbench
+                rpg={convergence.rpg}
+                delta={state}
+                disabled={disabled}
+                ru={ru}
+                storageNamespace={presentationNamespace ?? 'talent-v03-preview'}
+                act={convergence.act}
+                onTrainAxis={axis => {
+                  setFocusAxis(axis);
+                  setAthleteTab('training');
+                }}
+                onOpenPartners={() => setAthleteTab('partner')}
+              />
+            ) : undefined}
             experience={experience}
             convergence={Boolean(convergence)}
             convergenceGearRanks={convergence ? { power: permanentRank(convergence.rpg, "power"), agility: permanentRank(convergence.rpg, "agility"), control: permanentRank(convergence.rpg, "control") } : undefined}

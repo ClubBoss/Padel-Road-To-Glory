@@ -22,6 +22,7 @@ import './disposableCareer.css';
 import { incExtension, type IncSave } from '../incrementalV02/extension';
 import { configOf, incCurve, validInc } from '../incrementalV02/state';
 import { inc2CareerDb, inc2Carry, inc2EcoV2Enabled, inc2Enabled, inc2Ladder } from '../incrementalV02/flag';
+import { talent3Carry, talent3Enabled } from '../talentV03/flag';
 
 // Wave X.2 is opt-in (?ux=wave-x2): load it on demand so the default and Wave X.1 routes keep their bundle size.
 const WaveX2CareerView = lazy(() => import('../waveX2/WaveX2CareerView').then(m => ({ default: m.WaveX2CareerView })));
@@ -70,6 +71,7 @@ export function UnifiedCareer({ playtest = false }: { playtest?: boolean }) {
   // V0.2 incremental slice: off by default; on only with the full outcomes chain + inc2=1, in its own disposable save.
   const [inc2] = useState(() => pexOutcomes && inc2Enabled());
   const [inc2V2] = useState(() => pexOutcomes && inc2EcoV2Enabled());
+  const [talent3] = useState(() => convergence && talent3Enabled());
   const db = inc2 ? inc2CareerDb() : pexOutcomes ? PEX_OUTCOMES_CAREER_DB : pexJourneys ? PEX_JOURNEYS_CAREER_DB : pexFollow ? PEX_FOLLOW_CAREER_DB : pexNext ? PEX_NEXT_CAREER_DB : continuous ? PEX_CONTINUOUS_CAREER_DB : wave1 ? PEX_WAVE1_CAREER_DB : floors ? QUALITY_FLOORS_CAREER_DB : grand ? GRAND_QUALITY_CAREER_DB : complete ? COMPLETION_CAREER_DB : premium2 ? PREMIUM_EXPERIENCE_CAREER_DB : quickWins ? QUICK_WINS_CAREER_DB : experience ? 'padel_legacies_experience_v1' : closure ? 'padel_legacies_closure_v1' : convergence ? 'padel_legacies_convergence_v1' : legacies ? LEGACIES_DB : truthUi ? PRODUCT_INTEGRITY_DB : living ? LIVING_DB : beta ? 'padel_grand_beta_v1' : finishEnabled ? FINISH_DB : playtest ? PLAYTEST_DB : UNIFIED_CAREER_DB;
   const receiptKey = db + ':pending-receipt';
   const [career] = useState(() => new CandidateCareer(new IdbAuthority(db), convergence, closure, inc2 ? incExtension(inc2Ladder(), inc2V2 ? 2 : 1) : undefined));
@@ -397,7 +399,8 @@ export function UnifiedCareer({ playtest = false }: { playtest?: boolean }) {
         newPoint={Boolean(experience && save.rpg && liveResult?.preparationRpg && level(save.rpg) > level(liveResult.preparationRpg))}
         convergence={convergence && save.rpg ? { rpg: save.rpg, earth: save.earth?.remaining,
           act: action => { void change(action); },
-          cup: eligibleForCup(save, closure) ? withPinnedRelease('/convergence/cup?lang=' + (ru ? 'ru' : 'en') + (closure ? '&closure=1' : '') + (experience ? '&experience=1&finish=1&beta=1&living=1&integrity=1&legacies=1&convergence=1' : '') + (quickWins ? '&quickwins=1' : '') + (premium2 ? '&premium2=1' : '') + (complete ? '&complete=1' : '') + (grand ? '&grand=1' : '') + (floors ? '&floors=1' : '') + (wave1 ? '&wave1=1' : '') + (continuous ? '&continuous=1' : '') + (pexNext ? '&next=1' : '') + (pexFollow ? '&follow=1' : '') + (pexJourneys ? '&journeys=1' : '') + (pexOutcomes ? '&outcomes=1' : '') + inc2Carry(location.search), location.search) : undefined } : undefined}
+          cup: eligibleForCup(save, closure) ? withPinnedRelease('/convergence/cup?lang=' + (ru ? 'ru' : 'en') + (closure ? '&closure=1' : '') + (experience ? '&experience=1&finish=1&beta=1&living=1&integrity=1&legacies=1&convergence=1' : '') + (quickWins ? '&quickwins=1' : '') + (premium2 ? '&premium2=1' : '') + (complete ? '&complete=1' : '') + (grand ? '&grand=1' : '') + (floors ? '&floors=1' : '') + (wave1 ? '&wave1=1' : '') + (continuous ? '&continuous=1' : '') + (pexNext ? '&next=1' : '') + (pexFollow ? '&follow=1' : '') + (pexJourneys ? '&journeys=1' : '') + (pexOutcomes ? '&outcomes=1' : '') + inc2Carry(location.search) + talent3Carry(location.search), location.search) : undefined } : undefined}
+        talent3={talent3}
         incremental={inc2 && validInc((save as IncSave).inc) ? { inc: (save as IncSave).inc!, cashCents: save.delta.athlete.economy.cashCents,
           act: op => change({ type: 'ext', op }), careerXp: save.rpg?.xp,
           curve: incCurve(configOf((save as IncSave).inc!), (save as IncSave).inc) } : undefined}

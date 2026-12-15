@@ -28,7 +28,7 @@ import { CollectionPanel } from './CollectionPanel';
 import { AXIS_SHORT, SLOT, compareToEquipped, gearDeltaText, gearValue, gearVerdictShort, signedGear } from './gearCompare';
 
 type ModelId = Parameters<typeof archiveModel>[0];
-export type X2AthleteTab = 'equipment' | 'training' | 'partner';
+export type X2AthleteTab = 'equipment' | 'training' | 'talents' | 'partner';
 
 const LEFT: readonly ArchiveSlot[] = ['racket', 'jersey', 'overgrip'];
 const RIGHT: readonly ArchiveSlot[] = ['wristband', 'shorts', 'shoes'];
@@ -72,6 +72,7 @@ export function WaveX2Athlete({
   convergenceGearRanks,
   premiumAthlete,
   progressionPanel,
+  talentWorkbench,
   gearFocusRecovery = false,
   detailedKitTotals = false,
   truthfulTrainingDraft = false,
@@ -115,6 +116,8 @@ export function WaveX2Athlete({
   convergence?: boolean;
   premiumAthlete?: boolean;
   progressionPanel?: ReactNode;
+  /** Opt-in V0.3 Talent & Specialization UX prototype (default off). */
+  talentWorkbench?: ReactNode;
   gearFocusRecovery?: boolean;
   detailedKitTotals?: boolean;
   truthfulTrainingDraft?: boolean;
@@ -233,17 +236,27 @@ export function WaveX2Athlete({
   const completion = program ? program.effort + (curve?.bonus(program, 'home') ?? 0) : 0;
   const partnerNow = curve && truthUi && pairing ? getPartnerGrowth(state.athlete, state.athlete.selectedPartnerId).effectiveAxes : undefined;
 
+  const subTabs: readonly X2AthleteTab[] = talentWorkbench
+    ? ['equipment', 'training', 'talents', 'partner']
+    : ['equipment', 'training', 'partner'];
+
   return (
     <div className={pairing ? 'x2-enter x6 x7-pairing' : training || kit ? 'x2-enter x6' : 'x2-enter'} style={{ display: 'flex', flexDirection: 'column', gap: training || kit ? 7 : 12 }} data-testid="wx-equipment-view">
       <div className="x2-seg" role="tablist" aria-label={t('Athlete', 'Атлет')}>
-        {(['equipment', 'training', 'partner'] as const).map(k => (
+        {subTabs.map(k => (
           <button key={k} type="button" role="tab" aria-selected={tab === k} data-testid={`wx-subtab-${k}`} onClick={() => onTab(k)}>
-            {k === 'equipment' ? t('Gear', 'Снаряжение') : k === 'training' ? t('Training', 'Тренировки') : t('Partner', 'Напарник')}
+            {k === 'equipment'
+              ? t('Gear', talentWorkbench ? 'Снаряж.' : 'Снаряжение')
+              : k === 'training'
+                ? t('Training', talentWorkbench ? 'Тренир.' : 'Тренировки')
+                : k === 'talents'
+                  ? t('Talents', 'Таланты')
+                  : t('Partner', 'Напарник')}
           </button>
         ))}
       </div>
 
-      {(experience && kit) || (premiumAthlete && pairing) ? null : beta && archive && !training ? <AthleteRibbon state={state} t={t} ru={ru}/> :
+      {tab === 'talents' && talentWorkbench ? talentWorkbench : (experience && kit) || (premiumAthlete && pairing) ? null : beta && archive && !training ? <AthleteRibbon state={state} t={t} ru={ru}/> :
       <div className={training && earthTraining ? "x2-stats max-rpg-axes" : "x2-stats"} data-testid="wx-stat-ribbon">
         {DELTA_AXES.map(a => {
           if (training) {
