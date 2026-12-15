@@ -28,6 +28,7 @@ import {
   recordIncSpend,
   refundIncCash,
   safeAddCents,
+  validIncRefundAuthority,
 } from '../../core/economy/ledger';
 import type { RpgState } from '../../lib/legacies/progression';
 import { digestOf } from '../liveSettlement/digest';
@@ -157,6 +158,27 @@ export function freshInc(
 }
 
 const int = (v: unknown, min = 0, max = Number.MAX_SAFE_INTEGER) => typeof v === 'number' && Number.isSafeInteger(v) && v >= min && v <= max;
+/** A missing/invalid tier can be refunded from v2 authority. A plausible but
+ * differently priced tier cannot be trusted or silently discarded. */
+function pricedLevels(x: IncState, c: IncConfig): number | null {
+  if (!int(x.tier, 0, c.maxTiers - 1) || !x.local ||
+      !TRACKS.every(t => int(x.local[t], 0, tierCap(c, x.tier)))) return null;
+  return investedCents(c, x.tier, x.local);
+}
+
+export function incompatibleIncHost(h: IncHost, version: IncVersion): boolean {
+  const eco = h.delta.athlete.economy;
+  if ((eco.ledgerVersion ?? 1) !== version || incompatibleInc(h.inc, version)) return true;
+  if (version === INC_VERSION) return false;
+  if (!validIncRefundAuthority(eco)) return true;
+  const net = provableIncRefundableCents(eco);
+  if (net === null) return true;
+  if (h.inc === undefined) return net !== 0;
+  if (h.inc?.version !== INC_VERSION_V2) return true;
+  const principal = pricedLevels(h.inc, configOf(h.inc));
+  return principal !== null && (principal !== net || h.inc.spentCents !== net);
+}
+
 export function validInc(s: unknown, delta?: DeltaState, supportedVersion?: IncVersion): s is IncState {
   const x = s as IncState;
   if (!x || typeof x !== 'object') return false;
@@ -166,6 +188,12 @@ export function validInc(s: unknown, delta?: DeltaState, supportedVersion?: IncV
   if (incompatibleInc(x, ver) || (x.ladder !== 'phase2-200' && x.ladder !== 'control-160')) return false;
   const c = ladderConfig(x.ladder, ver);
   if (!int(x.tier, 0, c.maxTiers - 1) || !x.local || !TRACKS.every(t => int(x.local[t], 0, tierCap(c, x.tier)))) return false;
+  if (delta && (delta.athlete.economy.ledgerVersion ?? 1) !== ver) return false;
+  if (ver === INC_VERSION_V2) {
+    if (x.spentCents !== investedCents(c, x.tier, x.local)) return false;
+    if (delta && (!validIncRefundAuthority(delta.athlete.economy) ||
+        x.spentCents !== provableIncRefundableCents(delta.athlete.economy))) return false;
+  }
   if (!int(x.fans) || !x.fansFrom || !int(x.fansFrom.matches) || !int(x.fansFrom.content) || x.fans !== x.fansFrom.matches + x.fansFrom.content) return false;
   if (!int(x.bankCents) || !int(x.remainder, 0, 3_599_999) || !int(x.contentDone) || !int(x.spentCents)) return false;
   if (!x.seen || !int(x.seen.matchSeq) || !int(x.seen.wins) || !int(x.seen.titles) || !int(x.seen.cleared) || !int(x.seen.clockMs)) return false;
@@ -305,11 +333,12 @@ function salvage(raw: unknown, delta: DeltaState, ladder: IncLadder, version: In
     const local = { ...zeroTracks() };
     for (const t of TRACKS) local[t] = loc![t] as number;
     const provable = useV2Authority ? provableIncRefundableCents(delta.athlete.economy) : null;
-    const spendBound = provable !== null ? provable : delta.athlete.economy.lifetimeSpentCents;
-    const fallbackSpent = provable !== null
-      ? Math.min(provable, investedCents(c, x.tier as number, local))
-      : investedCents(c, x.tier as number, local);
-    inc = { ...inc, tier: x.tier as number, local, spentCents: int(x.spentCents) && x.spentCents! <= spendBound ? x.spentCents! : fallbackSpent };
+    const cost = investedCents(c, x.tier as number, local);
+    if (useV2Authority && provable !== cost) {
+      return { inc, refundCents: 0, levelsKept: false, failClosed: true };
+    }
+    const legacySpend = int(x.spentCents) && x.spentCents! <= delta.athlete.economy.lifetimeSpentCents ? x.spentCents! : cost;
+    inc = { ...inc, tier: x.tier as number, local, spentCents: useV2Authority ? cost : legacySpend };
   } else if (useV2Authority) {
     // Durable v2 recovery authority (Atlas §47.381): NEVER trust raw corrupt spentCents or global lifetimeSpentCents.
     // Refund strictly the provable unrefunded V0.2 principal; fail closed if authoritative evidence is absent.
@@ -355,7 +384,7 @@ export function reconcile<H extends IncHost>(
   supportedVersion: IncVersion = INC_VERSION,
 ): H {
   const raw = h.inc as unknown;
-  if (incompatibleInc(raw, supportedVersion)) return h;
+  if (incompatibleIncHost(h, supportedVersion)) return h;
   let delta = h.delta;
   let inc: IncState;
   let quarantine = h.incQuarantine;

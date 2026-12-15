@@ -292,17 +292,20 @@ describe('Ledger v1 -> v2 Migration, Clipped-Receipt Provenance & Tamper Rejecti
   it('bounds passive income elapsed independently of content and training timers across 30-day offline intervals', () => {
     const rawV1 = serializeDelta(createArchiveCareer(T0, 'sport-stable'));
     const mig = migrateDeltaLedgerToV2(rawV1)!;
-    let host: IncSave = reconcile({ ...wrapCandidate(mig.delta), rpg: freshRpg() });
+    // The migrated v2 ledger cannot be paired with the default legacy extension.
+    const base = { ...wrapCandidate(mig.delta), rpg: freshRpg() };
+    expect(reconcile(base)).toBe(base);
+    let host: IncSave = reconcile(base, 'phase2-200', INC_VERSION_V2);
     host = {
       ...host,
       inc: { ...host.inc!, fans: 100_000, fansFrom: { matches: 100_000, content: 0 } },
     };
-    host = act(host, { op: 'content' })!;
+    host = act(host, { op: 'content' }, INC_VERSION_V2)!;
     expect(host.inc!.content?.remainingMs).toBe(60_000);
 
     // Advance clock 30 days offline: content finishes cleanly, bank fills to exact 8h cap with zero overflow
     const thirtyDaysLater = host.delta.clockMs + 30 * 86_400_000;
-    const after = reconcile({ ...host, delta: { ...host.delta, clockMs: thirtyDaysLater } });
+    const after = reconcile({ ...host, delta: { ...host.delta, clockMs: thirtyDaysLater } }, 'phase2-200', INC_VERSION_V2);
     expect(after.inc!.content).toBeNull();
     expect(after.inc!.contentDone).toBe(1);
     expect(Number.isSafeInteger(after.inc!.bankCents)).toBe(true);

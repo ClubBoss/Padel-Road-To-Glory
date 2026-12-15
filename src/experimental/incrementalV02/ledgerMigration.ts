@@ -35,9 +35,13 @@ import {
 import { collectEquipmentLegacyClips } from '../v10b/rewards';
 import type { DeltaState } from '../w19/deltaEngine';
 import { deserializeDelta, serializeDelta } from '../w19/deltaStorage';
+import { tierCap, TRACKS } from './economy';
 import type { IncSave } from './extension';
 import {
   configIdFor,
+  configOf,
+  incompatibleIncHost,
+  investedCents,
   CURRENT_PINS,
   INC_VERSION,
   INC_VERSION_V2,
@@ -126,30 +130,8 @@ export function migrateDeltaLedgerToV2(rawDeltaJson: string): MigratedDeltaResul
  * Preserves live match preparation snapshots, receipts, RPG state, and pre-migration backup verbatim.
  */
 export function migrateCandidateLedgerToV2(rawCandidateJson: string): MigratedCandidateResult | null {
-  const validated = decodeCandidate(rawCandidateJson);
-  if (!validated) return null;
-  if (validated.delta.athlete.economy.ledgerVersion === 2) {
-    return { save: validated, raw: rawCandidateJson, backupRaw: rawCandidateJson, migrated: false };
-  }
-  const provenance = buildLegacyProvenance(validated.delta);
-  const upgraded: CandidateSave = {
-    ...validated,
-    delta: {
-      ...validated.delta,
-      athlete: {
-        ...validated.delta.athlete,
-        economy: {
-          ...validated.delta.athlete.economy,
-          ledgerVersion: 2,
-          legacyProvenance: provenance,
-        },
-      },
-    },
-  };
-  const encoded = encodeCandidate(upgraded);
-  const verified = decodeCandidate(encoded);
-  if (!verified || verified.delta.athlete.economy.ledgerVersion !== 2) return null;
-  return { save: verified, raw: encoded, backupRaw: rawCandidateJson, migrated: true };
+  // Never upgrade the ledger underneath a v1 inc block or bypass its principal checks.
+  return migrateDisposableIncV1ToV2(rawCandidateJson);
 }
 
 export interface MigratedIncSaveResult {
@@ -157,6 +139,37 @@ export interface MigratedIncSaveResult {
   raw: string;
   backupRaw: string;
   migrated: boolean;
+}
+
+/** v1 has no durable infrastructure ledger. Require the retained transaction
+ * IDs to reconstruct the actual purchases (including full tiers and moves).
+ * If necessary IDs were evicted, hold the original copy rather than guess. */
+function legacyPrincipal(delta: DeltaState, inc: IncState): number | null {
+  const c = configOf(inc);
+  const cost = investedCents(c, inc.tier, inc.local);
+  if (cost !== inc.spentCents || cost > delta.athlete.economy.lifetimeSpentCents) return null;
+  const ids = delta.athlete.economy.processedTxIds;
+  const levels = { power: 0, agility: 0, control: 0, endurance: 0, computer: 0 };
+  let tier = 0, previous = 0;
+  let start = ids.length;
+  while (start > 0 && !/^delta:[0-9]+:v02-recover-/.test(ids[start - 1])) start--;
+  for (const id of ids.slice(start)) {
+    const tx = /^delta:([0-9]+):v02-([a-z]+)-([1-9][0-9]*)$/.exec(id);
+    if (!tx) continue;
+    const seq = Number(tx[1]), count = Number(tx[3]);
+    if (seq <= previous || seq > delta.txSeq || !Number.isSafeInteger(count)) return null;
+    previous = seq;
+    if (tx[2] === 'move') {
+      if (count !== tier + 1 || count > inc.tier || !TRACKS.every(t => levels[t] === tierCap(c, tier))) return null;
+      tier++;
+      for (const t of TRACKS) levels[t] = 0;
+    } else {
+      const track = TRACKS.find(t => t === tx[2]);
+      if (!track || levels[track] + count > tierCap(c, tier)) return null;
+      levels[track] += count;
+    }
+  }
+  return tier === inc.tier && TRACKS.every(t => levels[t] === inc.local[t]) ? cost : null;
 }
 
 /**
@@ -170,27 +183,21 @@ export function migrateDisposableIncV1ToV2(rawCandidateJson: string): MigratedIn
   const validated = decodeCandidate(rawCandidateJson) as IncSave | null;
   if (!validated) return null;
   const rawInc = validated.inc as unknown;
-  // Already v2 ledger + valid v2 inc (or no inc): idempotent no-op
-  if (
-    validated.delta.athlete.economy.ledgerVersion === 2 &&
-    (rawInc === undefined || validInc(rawInc, validated.delta, INC_VERSION_V2))
-  ) {
+  if (validated.delta.athlete.economy.ledgerVersion === 2) {
+    if (incompatibleIncHost(validated, INC_VERSION_V2) ||
+        (rawInc !== undefined && !validInc(rawInc, validated.delta, INC_VERSION_V2))) return null;
     return { save: validated, raw: rawCandidateJson, backupRaw: rawCandidateJson, migrated: false };
   }
-  // Fail closed on unknown/future/corrupt inc blocks instead of silently resetting during migration
-  if (rawInc !== undefined && !validInc(rawInc, validated.delta, INC_VERSION)) {
-    return null;
-  }
-  const provenance =
-    validated.delta.athlete.economy.ledgerVersion === 2
-      ? validated.delta.athlete.economy.legacyProvenance
-      : buildLegacyProvenance(validated.delta);
+  if (rawInc !== undefined && !validInc(rawInc, validated.delta, INC_VERSION)) return null;
+  const provenance = buildLegacyProvenance(validated.delta);
   let incV2: IncState | undefined;
   let initialIncSpent = 0;
   if (rawInc !== undefined) {
     const oldInc = rawInc as IncState;
     const nextConfigId = configIdFor(oldInc.ladder, INC_VERSION_V2);
-    initialIncSpent = Math.min(oldInc.spentCents, validated.delta.athlete.economy.lifetimeSpentCents);
+    const principal = legacyPrincipal(validated.delta, oldInc);
+    if (principal === null) return null;
+    initialIncSpent = principal;
     incV2 = {
       ...oldInc,
       version: INC_VERSION_V2,

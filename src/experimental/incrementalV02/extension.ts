@@ -3,7 +3,7 @@ import type { CandidateSave } from '../liveSettlement/candidateSave';
 import { TRACKS } from './economy';
 import { enableExpandedLedgerOnFreshDelta } from './ledgerMigration';
 import {
-  act, afterAdvance, configOf, INC_VERSION, INC_VERSION_V2, incProgression, incompatibleInc, ladderConfig, reconcile,
+  act, afterAdvance, configOf, INC_VERSION, INC_VERSION_V2, incProgression, incompatibleIncHost, ladderConfig, reconcile,
   validInc, type IncHost, type IncLadder, type IncOp, type IncQuarantine, type IncState, type IncVersion,
 } from './state';
 
@@ -26,7 +26,7 @@ export function incExtension(ladder: IncLadder, version: IncVersion = INC_VERSIO
     prepareInitial: version === INC_VERSION_V2
       ? save => reconcile({ ...save, delta: enableExpandedLedgerOnFreshDelta(save.delta) } as IncHost & CandidateSave, ladder, INC_VERSION_V2)
       : undefined,
-    incompatible: save => incompatibleInc((save as IncSave).inc, version),
+    incompatible: save => incompatibleIncHost(save as IncSave, version),
     progression: save => {
       const inc = (save as IncSave).inc;
       return incProgression(inc && validInc(inc, save.delta, version) ? configOf(inc) : ladderConfig(ladder, version), inc);
