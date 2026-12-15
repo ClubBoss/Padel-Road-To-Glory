@@ -77,6 +77,8 @@ export function LivingResult({
   const pp = resultPpGain(resultPP, earned?.ppHalf, outcome);
   // A standalone serve count does not diagnose the defeat.
   const observation = conciseLossResult ? undefined : firstDefeatNote(reward, liveRecord, t);
+  const canAllocate = Boolean(newPoint && onDevelopment);
+  const showTraining = !reward.won && (!canAllocate || explainRewardSource);
   const immediateAction = reward.won ? onNext : onRematch;
   const primaryLabel = tone === 'milestone' ? t('See your road', 'Ваш путь') : reward.won
     ? nextLive ? t('Play next set', 'Следующий сет') : t('Matchday', 'Матч')
@@ -175,8 +177,9 @@ export function LivingResult({
             onClick={immediateAction}>
             <Next size={17} aria-hidden="true" />{primaryLabel}
           </button>}
-          <div className="living-result-secondary">
-            {newPoint && onDevelopment ? <button type="button" className="x2-btn" data-testid="result-development" disabled={busy} onClick={onDevelopment}>{t('Develop athlete', 'Развить атлета')}</button> : !reward.won && <button type="button" className="x2-btn" data-testid="wx-reward-train" disabled={busy} onClick={onTrain}>
+          <div className={canAllocate && showTraining ? "living-result-secondary has-three" : "living-result-secondary"}>
+            {canAllocate && <button type="button" className="x2-btn" data-testid="result-development" disabled={busy} onClick={onDevelopment}>{t('Develop athlete', 'Развить атлета')}</button>}
+            {showTraining && <button type="button" className="x2-btn" data-testid="wx-reward-train" disabled={busy} onClick={onTrain}>
               <Dumbbell size={15} aria-hidden="true" />{t('Train', 'Тренировка')}
             </button>}
             <button type="button" autoFocus={!immediateAction} className="x2-btn is-quiet" data-testid="wx-reward-home" disabled={busy} onClick={onHome}>

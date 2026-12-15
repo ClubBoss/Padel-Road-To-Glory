@@ -65,6 +65,8 @@
 .living-result-actions .x2-cta, .living-result-actions .x2-btn { min-height: 44px; }
 .living-result-secondary { display: flex; justify-content: center; gap: 8px; }
 .living-result-secondary button { flex: 0 1 50%; }
+.living-result-secondary.has-three { flex-wrap: wrap; }
+.living-result-secondary.has-three button { flex: 0 1 auto; min-height: 44px; }
 @keyframes living-receipt-in { from {opacity: .66; transform: translateY(4px)} to {opacity: 1; transform: none} }
 .living-result:is(.is-victory,.is-milestone) .living-result-actions {
   grid-template-columns: minmax(0, 1fr) minmax(72px, auto);
