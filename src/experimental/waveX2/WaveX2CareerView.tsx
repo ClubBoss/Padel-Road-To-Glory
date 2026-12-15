@@ -729,7 +729,7 @@ export function WaveX2CareerView({
               }, onSchoolMatch: (pick: MatchChoice) => {
                 if (!disabled && !state.draft && matchIntent(state, pick)?.live) { setChoice(pick); go('matchday'); }
               }, canSchoolMatch: (pick: MatchChoice) => !disabled && !state.draft && matchIntent(state, pick)?.live === true } : {}),
-              trainingActive: Boolean(state.development?.home || state.development?.coach),
+              trainingActive: Boolean(state.development?.home || state.development?.coach || (completeRpg && convergence.earth !== undefined)),
               canMatch: !disabled && !state.draft && state.cleared === 0,
               rival: state.cleared === 0 ? (experience ? next?.rivalName : 'Mia & Leo') : undefined } : undefined}
             truthUi={truthUi}

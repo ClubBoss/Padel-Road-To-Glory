@@ -76,6 +76,7 @@ export function LegacyPier({state,ru,tideActions,premiumStory=false,curve}:{stat
     </div>
     <div className="pier-move">{[false,true].map(l=><button key={String(l)} type="button" aria-pressed={lob===l} onClick={()=>setLob(l)}>{l?t('↓ Lob cue','↓ Свеча'):t('↑ Drive cue','↑ Драйв')}</button>)}</div>
  </>;
+ const viewTraining = t('View training', 'К тренировке');
  return <section className={premiumStory ? "pier pier-premium" : "pier"} aria-label={t('Four Legacies','Четыре наследия')}>
    <div className="pier-scene" data-school={index}>
     <svg viewBox="0 0 320 125" aria-hidden="true" preserveAspectRatio="xMidYMid slice">
@@ -117,7 +118,7 @@ export function LegacyPier({state,ru,tideActions,premiumStory=false,curve}:{stat
         </div>
         {retainedDraft ? blockedSchool(false) : <>
         {tideActions.onSchoolTrain && <button type="button" data-testid="school-train" onClick={()=>tideActions.onSchoolTrain?.(axis)}>
-          {exercises[index]}
+          {tideActions.trainingActive ? viewTraining : exercises[index]}
         </button>}
         <button type="button" className="pier-primary" data-testid="school-match" disabled={!tideActions.canSchoolMatch?.(schoolChoice)}
           onClick={()=>tideActions.onSchoolMatch?.(schoolChoice)}>
@@ -137,7 +138,7 @@ export function LegacyPier({state,ru,tideActions,premiumStory=false,curve}:{stat
     {tideActions && current && <div className="pier-actions" data-testid="tide-actions">
      {!premiumStory && <div className="pier-progress"><span>{t('Control', 'Контроль')} <b>{control + (tideActions.controlBonus ?? 0)}</b></span><span>{t('Effort', 'Усилие')} <b>{effort}/{effortGoalControl}</b></span></div>}
      {retainedDraft ? blockedSchool(false) : <>
-     <button data-testid="tide-train" type="button" onClick={tideActions.onTrain}>{tideActions.trainingActive ? t('View training', 'К тренировке') : t('Train Control', 'Тренировать контроль')}</button>
+     <button data-testid="tide-train" type="button" onClick={tideActions.onTrain}>{tideActions.trainingActive ? viewTraining : t('Train Control', 'Тренировать контроль')}</button>
      {!premiumStory && <button className="pier-primary" data-testid="tide-match" type="button" disabled={!tideActions.canMatch} onClick={tideActions.onMatch}>{tideActions.rival ?? t('To match', 'К матчу')}</button>}
      {!premiumStory && blockedSchool(tideActions.canMatch)}
      {!premiumStory && <small>{t('In live sets, equipped Soft Angle can shorten some diagonal volleys. Athlete → Training.', 'В живом сете активный «Мягкий угол» может укоротить некоторые удары с лёта по диагонали. Атлет → Тренировки.')}</small>}

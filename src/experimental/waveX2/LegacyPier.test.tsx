@@ -91,3 +91,14 @@ it('offers the retained-set route instead of inaccessible training at Tide and S
     expect(legacy).not.toContain('data-testid="school-retained-set"');
   }
 });
+
+it('describes an active training visit instead of promising a new school exercise', () => {
+  // Presentation state: active program details come from the career controller.
+  const state = { ...createArchiveCareer(1797000000000, 'sport-stable'), cleared: 1 };
+  for (const ru of [false, true]) {
+    const html = renderToStaticMarkup(<LegacyPier state={state} ru={ru}
+      tideActions={{ ...actions, trainingActive: true }} />);
+    expect(html).toContain(ru ? 'К тренировке' : 'View training');
+    expect(html).not.toContain(ru ? 'Тренировать ловкость' : 'Train Agility');
+  }
+});
