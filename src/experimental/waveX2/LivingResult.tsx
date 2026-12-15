@@ -67,7 +67,7 @@ export function LivingResult({
   const tone = reward.won ? (reward.champion || reward.arenaEvent ? 'milestone' : 'victory') : 'defeat';
   const title = tone === 'milestone' ? (reward.arenaEvent ? t('Cup won', 'Кубок взят') : t('Title won', 'Титул взят'))
     : reward.won ? t('Set won', 'Сет выигран') : t('Set lost', 'Сет проигран');
-  const source = reward.source === 'live' ? t('Live', 'Живой') : t('Quick result', 'Быстрый');
+  const source = reward.source === 'live' ? t('On court', 'На корте') : t('Quick result', 'Быстрый результат');
   const Sign = tone === 'milestone' ? Trophy : reward.won ? Award : Shield;
   const earned = earnedCaseForLastSet(state);
   // Live Cash already includes duplicates; canonical Cash is the purse only.

@@ -17,6 +17,22 @@ const actions = { t, ru: false, busy: false, equipFailed: false, nextLive: true,
   onViewGear: noOp, onRematch: noOp, onTrain: noOp, onNext: noOp, onHome: noOp };
 
 describe('living result receipt', () => {
+  it('names on-court and quick receipts distinctly in both locales', () => {
+    const state = createArchiveCareer(1000, 'sport-stable');
+    for (const ru of [false, true]) {
+      const translate = (en: string, local: string) => ru ? local : en;
+      for (const [source, label] of [
+        ['live', translate('On court', 'На корте')],
+        ['canonical', translate('Quick result', 'Быстрый результат')],
+      ] as const) {
+        const html = renderToStaticMarkup(<LivingResult {...actions} state={state}
+          reward={{ ...loss, source }} t={translate} ru={ru} />);
+        expect(html).toContain(`class="living-result-mode">${label}</span>`);
+        expect(html).toContain(`data-source="${source}"`);
+      }
+    }
+  });
+
   it('reuses one trace observation only for the completed loss shown', () => {
     let record;
     const setup = stageSetup('advanced').setup;
