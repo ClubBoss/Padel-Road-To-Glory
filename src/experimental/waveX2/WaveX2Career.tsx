@@ -126,7 +126,7 @@ export function WaveX2Career({
       </section>}
 
       {livingV05 && <HonorShelf state={state} ru={ru} t={t} onOpen={onOpenChapter} />}
-      {legacies && <LegacyPier premiumStory={premiumStory} state={state} ru={ru} tideActions={tideActions} curve={curve} />}
+      {legacies && <LegacyPier restoredCanon={livingV05} premiumStory={premiumStory} state={state} ru={ru} tideActions={tideActions} curve={curve} />}
       {living && <LivingCareerLadder state={state} ru={ru} t={t} />}
 
       {playtest && !state.draft && (liveRecord || state.last) && (

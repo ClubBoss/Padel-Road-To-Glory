@@ -18,7 +18,10 @@ const stops = [
 export type TideActions = { onTrain: () => void; onMatch: () => void; trainingActive: boolean; canMatch: boolean; controlBonus?: number; rival?: string; truthfulDraft?: boolean;
   onOpenMatchday?: () => void; onOpenChapter?: (id: number) => void; onSchoolTrain?: (axis: SchoolAxis) => void; onSchoolMatch?: (choice: MatchChoice) => void; canSchoolMatch?: (choice: MatchChoice) => boolean };
 export type SchoolAxis = 'agility' | 'power' | 'endurance';
-export function LegacyPier({state,ru,tideActions,premiumStory=false,curve}:{state:DeltaState;ru:boolean;tideActions?:TideActions;premiumStory?:boolean;curve?:EffortCurve}) {
+export function earnedSchoolChapter(state: DeltaState, index: number, ru: boolean, restoredCanon: boolean) {
+ return index < state.cleared ? livingStory(state, ru, restoredCanon).find(entry => entry.id === index + 2) : undefined;
+}
+export function LegacyPier({state,ru,tideActions,premiumStory=false,restoredCanon=false,curve}:{state:DeltaState;ru:boolean;tideActions?:TideActions;premiumStory?:boolean;restoredCanon?:boolean;curve?:EffortCurve}) {
  const [pick,setPick]=useState<number>();
  const [lob,setLob]=useState(false);
  const [flip,setFlip]=useState(false);
@@ -39,7 +42,7 @@ export function LegacyPier({state,ru,tideActions,premiumStory=false,curve}:{stat
  const cluePayoff = story.find(entry => entry.id === 2);
  const rival = champion ? frontier.champion : frontier.ordinaryRivals[0]!;
  const schoolChoice: MatchChoice = champion ? { kind: 'title' } : { kind: 'ordinary', name: rival.name };
- const chapter = index < state.cleared ? story.find(entry => entry.id === index+2) : undefined;
+ const chapter = earnedSchoolChapter(state, index, ru, restoredCanon);
  const retainedDraft = Boolean(tideActions?.truthfulDraft && state.draft);
  const blockedMessage = retainedDraft
   ? t('Finish or cancel this set before training.', 'Заверши или отмени сет, чтобы тренироваться.')

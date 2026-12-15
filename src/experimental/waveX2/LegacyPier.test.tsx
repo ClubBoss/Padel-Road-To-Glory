@@ -2,7 +2,7 @@ import { renderToStaticMarkup } from 'react-dom/server';
 import { expect, it } from 'vitest';
 import { createArchiveCareer } from '../v10g/sportFirst';
 import { canPlayChampion, lockDeltaTactic, prepareDeltaMatch, settleDeltaMatch } from '../w19/deltaEngine';
-import { LegacyPier, type TideActions } from './LegacyPier';
+import { LegacyPier, earnedSchoolChapter, type TideActions } from './LegacyPier';
 
 const noop = () => {};
 const actions: TideActions = { onTrain: noop, onMatch: noop, canMatch: true, trainingActive: false,
@@ -101,4 +101,12 @@ it('describes an active training visit instead of promising a new school exercis
     expect(html).toContain(ru ? 'К тренировке' : 'View training');
     expect(html).not.toContain(ru ? 'Тренировать ловкость' : 'Train Agility');
   }
+});
+
+it('uses the same restored earned chapter at the school as in the Living Career journal', () => {
+  // Presentation fixture for an already-earned Regional title, not a playthrough.
+  const state = { ...createArchiveCareer(1797000000000, 'sport-stable'), cleared: 2, wins: 6, matchSeq: 8 };
+  expect(earnedSchoolChapter(state, 1, false, false)?.text).not.toContain('is her namesake');
+  expect(earnedSchoolChapter(state, 1, false, true)?.text).toContain('is her namesake');
+  expect(earnedSchoolChapter(state, 2, false, true)).toBeUndefined();
 });
