@@ -25,7 +25,7 @@ import {
   migrateDeltaLedgerToV2,
 } from './ledgerMigration';
 import type { IncSave } from './extension';
-import { act, reconcile } from './state';
+import { act, INC_VERSION_V2, reconcile } from './state';
 
 const T0 = 1_800_000_000_000;
 
@@ -245,41 +245,46 @@ describe('Ledger v1 -> v2 Migration, Clipped-Receipt Provenance & Tamper Rejecti
     expect(deserializeDelta(serializeDelta(badV1))).toBeNull();
   });
 
-  it('salvage refunds in v2 use refundCash without needing earned headroom and never refund twice after 200-ID eviction', () => {
+  it('salvage refunds in v2 use durable incAuthority without needing earned headroom and never refund twice after 200-ID eviction', () => {
     const rawV1 = serializeDelta(createArchiveCareer(T0, 'sport-stable'));
     const mig = migrateDeltaLedgerToV2(rawV1)!;
-    // Push v2 save right to MAX_TECHNICAL_LEDGER_CENTS, spend on trainers, then damage inc block
+    // Push v2 save right to MAX_TECHNICAL_LEDGER_CENTS, spend on v2 trainers, then damage inc block
     let eco = mig.delta.athlete.economy;
     const fill = MAX_TECHNICAL_LEDGER_CENTS - eco.lifetimeEarnedCents;
     eco = creditCash(eco, fill, `delta:${mig.delta.txSeq + 1}:fill`).ledger;
     const d0: DeltaState = { ...mig.delta, txSeq: mig.delta.txSeq + 1, athlete: { ...mig.delta.athlete, economy: eco } };
-    let host: IncSave = reconcile({ ...wrapCandidate(d0), rpg: freshRpg() });
-    host = act(host, { op: 'buy', track: 'power', count: 5 })!;
+    let host: IncSave = reconcile({ ...wrapCandidate(d0), rpg: freshRpg() }, 'phase2-200', INC_VERSION_V2);
+    host = act(host, { op: 'buy', track: 'power', count: 5 }, INC_VERSION_V2)!;
     const spentOnTrainers = host.inc!.spentCents;
     expect(spentOnTrainers).toBeGreaterThan(0);
+    expect(host.delta.athlete.economy.incAuthority).toEqual({ spentCents: spentOnTrainers, refundedCents: 0 });
 
-    // Corrupt local/tier while preserving spentCents: v2 salvage MUST refund via refundCash even at 0 earned headroom!
+    // Corrupt local/tier while preserving spentCents: v2 salvage MUST refund via refundIncCash even at 0 earned headroom!
     const brokenBlock = { ...host.inc!, tier: 999 };
     const damaged: IncSave = { ...host, inc: brokenBlock as unknown as IncSave['inc'] };
-    const recovered = reconcile(damaged);
+    const recovered = reconcile(damaged, 'phase2-200', INC_VERSION_V2);
     expect(recovered.inc!.last).toEqual({ kind: 'recovered', refundCents: spentOnTrainers, levelsKept: false });
     expect(recovered.delta.athlete.economy.cashCents).toBe(d0.athlete.economy.cashCents);
     expect(recovered.delta.athlete.economy.lifetimeSpentCents).toBe(0);
     expect(recovered.delta.athlete.economy.lifetimeEarnedCents).toBe(MAX_TECHNICAL_LEDGER_CENTS);
+    expect(recovered.delta.athlete.economy.incAuthority).toEqual({
+      spentCents: spentOnTrainers,
+      refundedCents: spentOnTrainers,
+    });
 
-    // Spend some cash and push 220 transactions to evict v02-recover-1 from processedTxIds
+    // Spend unrelated cash and push 220 transactions to evict v02-recover-1 from processedTxIds
     let afterEco = recovered.delta.athlete.economy;
     afterEco = debitCash(afterEco, spentOnTrainers, 'tx_respend').ledger;
     for (let i = 0; i < 220; i++) {
       afterEco = debitCash(afterEco, 1, `tx_evict_d_${i}`).ledger;
     }
-    // Re-inject the EXACT same corrupt block -> durable quarantine digest prevents double refund!
+    // Re-inject the EXACT same corrupt block -> durable incAuthority prevents double refund!
     const replayDamaged: IncSave = {
       ...recovered,
       delta: { ...recovered.delta, athlete: { ...recovered.delta.athlete, economy: afterEco } },
       inc: brokenBlock as unknown as IncSave['inc'],
     };
-    const replayRec = reconcile(replayDamaged);
+    const replayRec = reconcile(replayDamaged, 'phase2-200', INC_VERSION_V2);
     expect(replayRec.inc!.last).toEqual({ kind: 'recovered', refundCents: 0, levelsKept: false });
     expect(replayRec.delta.athlete.economy.cashCents).toBe(afterEco.cashCents);
   });

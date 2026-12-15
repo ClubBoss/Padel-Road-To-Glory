@@ -24,7 +24,9 @@ import {
   ledgerCreditHeadroom,
   MAX_TECHNICAL_LEDGER_CENTS,
   MS_PER_HOUR,
-  refundCash,
+  provableIncRefundableCents,
+  recordIncSpend,
+  refundIncCash,
   safeAddCents,
 } from '../../core/economy/ledger';
 import type { RpgState } from '../../lib/legacies/progression';
@@ -214,14 +216,30 @@ export const ledgerHeadroom = (d: DeltaState) => ledgerCreditHeadroom(d.athlete.
 /** What Collect pays now: the bank, limited by the ledger headroom (the rest stays in the bank). */
 export const collectable = (s: IncState, d: DeltaState) => Math.min(s.bankCents, ledgerHeadroom(d));
 
-function ledgerMove(d: DeltaState, amount: number, reason: string, mode: 'debit' | 'credit' | 'refund'): DeltaState {
+function ledgerMove(
+  d: DeltaState,
+  amount: number,
+  reason: string,
+  mode: 'debit' | 'credit' | 'inc-debit' | 'inc-refund',
+): DeltaState {
   const seq = d.txSeq + 1;
   const id = 'delta:' + seq + ':' + reason;
-  const r = mode === 'debit'
-    ? debitCash(d.athlete.economy, amount, id)
-    : mode === 'refund'
-      ? refundCash(d.athlete.economy, amount, id)
-      : creditCash(d.athlete.economy, amount, id);
+  if (mode === 'inc-refund') {
+    const r = refundIncCash(d.athlete.economy, amount, id);
+    return r.applied ? { ...d, txSeq: seq, athlete: { ...d.athlete, economy: r.ledger } } : d;
+  }
+  if (mode === 'debit' || mode === 'inc-debit') {
+    const r = debitCash(d.athlete.economy, amount, id);
+    if (!r.applied) return d;
+    let nextEco = r.ledger;
+    if (mode === 'inc-debit' && isExpandedLedger(nextEco)) {
+      const tracked = recordIncSpend(nextEco, amount);
+      if (!tracked) return d;
+      nextEco = tracked;
+    }
+    return { ...d, txSeq: seq, athlete: { ...d.athlete, economy: nextEco } };
+  }
+  const r = creditCash(d.athlete.economy, amount, id);
   return r.applied ? { ...d, txSeq: seq, athlete: { ...d.athlete, economy: r.ledger } } : d;
 }
 
@@ -271,7 +289,7 @@ function boundedCopy(raw: unknown): unknown {
   } catch { return { unreadable: true }; }
 }
 
-interface Salvage { inc: IncState; refundCents: number; levelsKept: boolean }
+interface Salvage { inc: IncState; refundCents: number; levelsKept: boolean; failClosed?: boolean }
 /** Keeps every field that still reads correctly; never charges or credits fans retroactively. */
 function salvage(raw: unknown, delta: DeltaState, ladder: IncLadder, version: IncVersion = INC_VERSION): Salvage {
   const x = (raw && typeof raw === 'object' ? raw : {}) as Record<string, unknown> & Partial<IncState>;
@@ -281,18 +299,28 @@ function salvage(raw: unknown, delta: DeltaState, ladder: IncLadder, version: In
   const loc = x.local as Record<string, unknown> | undefined;
   const levelsKept = int(x.tier, 0, c.maxTiers - 1) && Boolean(loc && typeof loc === 'object') &&
     TRACKS.every(t => int(loc![t], 0, tierCap(c, x.tier as number)));
+  const useV2Authority = version === INC_VERSION_V2 || isExpandedLedger(delta.athlete.economy);
   let refundCents = 0;
   if (levelsKept) {
     const local = { ...zeroTracks() };
     for (const t of TRACKS) local[t] = loc![t] as number;
-    inc = { ...inc, tier: x.tier as number, local, spentCents: int(x.spentCents) && x.spentCents! <= delta.athlete.economy.lifetimeSpentCents ? x.spentCents! : investedCents(c, x.tier as number, local) };
+    const provable = useV2Authority ? provableIncRefundableCents(delta.athlete.economy) : null;
+    const spendBound = provable !== null ? provable : delta.athlete.economy.lifetimeSpentCents;
+    const fallbackSpent = provable !== null
+      ? Math.min(provable, investedCents(c, x.tier as number, local))
+      : investedCents(c, x.tier as number, local);
+    inc = { ...inc, tier: x.tier as number, local, spentCents: int(x.spentCents) && x.spentCents! <= spendBound ? x.spentCents! : fallbackSpent };
+  } else if (useV2Authority) {
+    // Durable v2 recovery authority (Atlas §47.381): NEVER trust raw corrupt spentCents or global lifetimeSpentCents.
+    // Refund strictly the provable unrefunded V0.2 principal; fail closed if authoritative evidence is absent.
+    const provable = provableIncRefundableCents(delta.athlete.economy);
+    if (provable === null) {
+      return { inc, refundCents: 0, levelsKept: false, failClosed: true };
+    }
+    refundCents = provable;
   } else if (int(x.spentCents)) {
     const provable = Math.min(x.spentCents as number, delta.athlete.economy.lifetimeSpentCents);
-    // Expanded v2 ledgers refund via refundCash (reversing provable spending without needing earned headroom);
-    // legacy v1 ledgers preserve original headroom-clamped creditCash salvage behavior.
-    refundCents = isExpandedLedger(delta.athlete.economy)
-      ? provable
-      : Math.min(provable, ledgerHeadroom(delta));
+    refundCents = Math.min(provable, ledgerHeadroom(delta));
   }
   const ff = x.fansFrom;
   if (ff && typeof ff === 'object' && int(ff.matches) && int(ff.content)) inc = { ...inc, fans: ff.matches + ff.content, fansFrom: { matches: ff.matches, content: ff.content } };
@@ -334,17 +362,26 @@ export function reconcile<H extends IncHost>(
   if (raw === undefined) inc = freshInc(delta, ladder, undefined, supportedVersion);
   else if (validInc(raw, delta, supportedVersion)) inc = raw;
   else {
+    const s = salvage(raw, delta, ladder, supportedVersion);
+    // Insufficient durable evidence on v2: preserve the damaged state untouched and fail closed (never fabricate Cash).
+    if (s.failClosed) return h;
+    inc = s.inc;
     const rawCopy = boundedCopy(raw);
     const blockDigest = digestOf(rawCopy);
     const priorQuarantine = Array.isArray(h.incQuarantine) ? h.incQuarantine : [];
-    const alreadyRefunded = priorQuarantine.some(q => q?.blockDigest === blockDigest && (q.refundedCents ?? 0) > 0);
-    const s = salvage(raw, delta, ladder, supportedVersion);
-    inc = s.inc;
+    const useV2Authority = supportedVersion === INC_VERSION_V2 || isExpandedLedger(delta.athlete.economy);
     let actualRefund = 0;
-    if (s.refundCents > 0 && !alreadyRefunded) {
-      const mode = isExpandedLedger(delta.athlete.economy) ? 'refund' : 'credit';
-      const paid = ledgerMove(delta, s.refundCents, 'v02-recover-' + (inc.recovered ?? 1), mode);
-      if (paid !== delta) {
+    if (s.refundCents > 0) {
+      const paid = ledgerMove(
+        delta,
+        s.refundCents,
+        'v02-recover-' + (inc.recovered ?? 1),
+        useV2Authority ? 'inc-refund' : 'credit',
+      );
+      if (paid === delta) {
+        // On v2, if a provable refund cannot be applied atomically (e.g. balance ceiling), fail closed without erasing damaged state.
+        if (useV2Authority) return h;
+      } else {
         delta = paid;
         actualRefund = s.refundCents;
       }
@@ -352,6 +389,7 @@ export function reconcile<H extends IncHost>(
     if (actualRefund !== s.refundCents) {
       inc = { ...inc, last: { kind: 'recovered', refundCents: actualRefund, levelsKept: s.levelsKept } };
     }
+    // Diagnostic-only rolling quarantine (newest 3). Never used as refund deduplication authority on v2.
     quarantine = [...priorQuarantine, { clockMs: delta.clockMs, block: rawCopy, blockDigest, refundedCents: actualRefund }].slice(-3);
   }
   const c = configOf(inc);
@@ -428,7 +466,7 @@ export function act<H extends IncHost>(h: H, o: IncOp, supportedVersion?: IncVer
       if (d.draft || !TRACKS.includes(o.track) || (o.count !== 'max' && (!Number.isSafeInteger(o.count) || o.count < 1))) return null;
       const q = quote(inc, d.athlete.economy.cashCents, o.track, o.count);
       if (q.count < 1 || (o.count !== 'max' && q.count !== o.count)) return null;
-      const paid = ledgerMove(d, q.cost, 'v02-' + o.track + '-' + q.count, 'debit');
+      const paid = ledgerMove(d, q.cost, 'v02-' + o.track + '-' + q.count, 'inc-debit');
       if (paid === d) return null;
       return { ...h, delta: paid, inc: { ...inc, local: { ...inc.local, [o.track]: inc.local[o.track] + q.count }, spentCents: inc.spentCents + q.cost,
         last: { kind: 'buy', track: o.track, count: q.count, cost: q.cost, level: q.afterLevel } } };
@@ -436,7 +474,7 @@ export function act<H extends IncHost>(h: H, o: IncOp, supportedVersion?: IncVer
     case 'move': {
       const cost = moveQuote(inc);
       if (d.draft || cost === null || cost > d.athlete.economy.cashCents) return null;
-      const paid = ledgerMove(d, cost, 'v02-move-' + (inc.tier + 1), 'debit');
+      const paid = ledgerMove(d, cost, 'v02-move-' + (inc.tier + 1), 'inc-debit');
       if (paid === d) return null;
       return { ...h, delta: paid, inc: { ...inc, tier: inc.tier + 1,
         local: { power: 0, agility: 0, control: 0, endurance: 0, computer: 0 }, spentCents: inc.spentCents + cost, last: { kind: 'move', tier: inc.tier + 1, cost } } };

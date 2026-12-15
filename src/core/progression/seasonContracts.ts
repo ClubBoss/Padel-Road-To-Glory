@@ -1,5 +1,5 @@
 import { CURRENT_PAYOUT_VERSION, ECONOMY, payoutSchedule } from '../../content/catalogs/economyConfig';
-import { creditCash } from '../economy/ledger';
+import { creditCash, isExpandedLedger } from '../economy/ledger';
 import type { AthleteState } from '../types';
 
 export const SEASON_CONTRACTS = [
@@ -39,7 +39,9 @@ export function settleSeasonContract(state:AthleteState):{state:AthleteState;rew
   const schedule = payoutSchedule(active.payoutVersion);
   if (!schedule) return { state };
   const reward:ContractResult={id:active.id,season:active.season,payoutVersion:active.payoutVersion,cashCents:completed?schedule.seasonContract[active.id]:0};
-  const economy=creditCash(state.economy,reward.cashCents,'season_contract:'+reward.season).ledger;
+  const credited = creditCash(state.economy, reward.cashCents, 'season_contract:' + reward.season);
+  if (isExpandedLedger(state.economy) && reward.cashCents > 0 && !credited.applied) return { state };
+  const economy = credited.ledger;
   return {state:{...state,economy,story:{...state.story,contracts:{last:reward}}},reward};
 }
 export function validContractResult(raw:unknown,ordinal:number):raw is ContractResult{

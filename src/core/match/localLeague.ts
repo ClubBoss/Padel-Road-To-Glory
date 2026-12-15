@@ -10,7 +10,7 @@ import { settleTechniqueMastery } from '../builds/mastery';
 import { getRacketTuningLevel, racketTuningMatchModifiers } from '../progression/racketTuning';
 import { recordPairProgress } from '../world/pairHistory';
 import { syncDiscoveryState } from '../discovery/discovery';
-import { creditCash } from '../economy/ledger';
+import { creditCash, isExpandedLedger } from '../economy/ledger';
 import { addCareerXp, addSkillXp } from '../engine';
 import { matchSkillExperience, validMatchSkillXp, type MatchSkillXp } from './matchExperience';
 import { applyReadinessDelta } from '../needs/needs';
@@ -168,7 +168,11 @@ export function playLocalFixture(state: AthleteState, fixtureId: FixtureId, nowM
   const ratingDelta = won ? 18 : -Math.min(8, state.league.rating);
   const skillXp = matchSkillExperience(match.events);
   let receipt: CareerMatchReceipt = { skillXp, fixtureId, ordinal, payoutVersion: CURRENT_PAYOUT_VERSION, competitionTier: fixture.tier, competitionName: fixture.name, settledAtMs: nowMs, match, cashCents, xp, ratingDelta };
-  const economy = creditCash(state.economy, cashCents, 'local_fixture:' + ordinal + ':' + fixture.id).ledger;
+  const credit = creditCash(state.economy, cashCents, 'local_fixture:' + ordinal + ':' + fixture.id);
+  if (isExpandedLedger(state.economy) && cashCents > 0 && !credit.applied) {
+    return { state, error: 'Reward exceeds technical ledger headroom.' };
+  }
+  const economy = credit.ledger;
   const partner = PARTNERS_CATALOG[partnerId];
   const chemistry = partner ? { ...state.partnerChemistry, [partner.id]: Math.min(100, (state.partnerChemistry[partner.id] ?? partner.baseChemistry) + 3) } : state.partnerChemistry;
   const activeRacketId = draft?.racketId ?? state.equippedItems.racket;

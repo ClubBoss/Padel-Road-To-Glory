@@ -15,6 +15,7 @@ import {
   accrueExactCents,
   creditCash,
   debitCash,
+  isExpandedLedger,
   ledgerCapFor,
   ledgerCreditHeadroom,
   refundCash,
@@ -736,7 +737,11 @@ function settleEncounter(s: DeltaState, e: DeltaEncounter, score: SportingScore,
   const won = score.winner === 'player_pair';
   const sportReward = s.archive?.mode === 'sport-stable' ? archiveSportReward(s, e, score, match) : undefined;
   const purse = sportReward?.purse ?? (e.champion ? (won ? f.championWinCents : f.championLossCents) : (won ? f.ordinaryWinCents : f.ordinaryLossCents));
-  const cashCents = Math.min(purse, ledgerCreditHeadroom(s.athlete.economy));
+  const headroom = ledgerCreditHeadroom(s.athlete.economy);
+  // Expanded v2 ledgers reject atomically if full purse cannot be credited (never silently discarding reward);
+  // legacy v1 ledgers preserve historical cap-clamping settlement semantics.
+  if (isExpandedLedger(s.athlete.economy) && purse > headroom) return s;
+  const cashCents = isExpandedLedger(s.athlete.economy) ? purse : Math.min(purse, headroom);
   const xp = Math.min(XP_CAP - s.xp, sportReward?.xp ?? (e.champion ? (won ? 45 : 20) : (won ? 24 : 12)));
   const paid = changeCash(s, cashCents, 'match', false);
   if (paid === s) return s;

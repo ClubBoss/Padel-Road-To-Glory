@@ -12,7 +12,7 @@
  * - No arbitrary gameplay transaction cap is imposed.
  */
 
-import type { EconomyLedger, LegacyLedgerProvenance } from '../types';
+import type { EconomyLedger, IncRefundAuthority, LegacyLedgerProvenance } from '../types';
 
 /** Immutable historical v1 ceiling (~$9.99M in integer cents). Preserved for flag-off and legacy validation. */
 export const LEGACY_LEDGER_CAP_CENTS = 9_999_999_99;
@@ -222,8 +222,15 @@ export interface CreditCashResult {
 /**
  * Credits integer cents while preserving `cashCents === lifetimeEarnedCents - lifetimeSpentCents`.
  * Preflight headroom checks execute BEFORE addition.
- * When `amountCents > 0` and zero headroom remains, returns `applied: false` without consuming `txId`
- * so legitimate entitlements are never silently discarded.
+ *
+ * Partial-credit & entitlement contract (Atlas §47.381):
+ * - Expanded v2 ledgers (`ledgerVersion === 2`): strictly atomic (all-or-none). If `safeAmount > headroom`,
+ *   returns `{ ledger, applied: false, creditedCents: 0, uncreditedCents: safeAmount }` WITHOUT mutating state
+ *   or appending `txId` to `processedTxIds`, so legitimate rewards/entitlements are never silently consumed.
+ *   Callers that explicitly preserve unpaid bank balances (e.g. `collect` / `collectDelta`) compute
+ *   `payable = Math.min(bankCents, ledgerCreditHeadroom(ledger))` before calling `creditCash`.
+ * - Legacy v1 ledgers (`ledgerVersion` absent or 1): preserves historical v1 cap-clamping semantics
+ *   symmetrically across `cashCents` and `lifetimeEarnedCents` while refusing zero-headroom credits without consuming `txId`.
  */
 export function creditCash(
   ledger: EconomyLedger,
@@ -244,6 +251,9 @@ export function creditCash(
     };
   }
   const headroom = ledgerCreditHeadroom(ledger);
+  if (isExpandedLedger(ledger) && safeAmount > headroom) {
+    return { ledger, applied: false, creditedCents: 0, uncreditedCents: safeAmount };
+  }
   if (headroom === 0) {
     return { ledger, applied: false, creditedCents: 0, uncreditedCents: safeAmount };
   }
@@ -380,4 +390,79 @@ export function validLegacyProvenance(
   return true;
 }
 
-export type { LegacyLedgerProvenance };
+/**
+ * Returns exact provably unrefunded V0.2 infrastructure principal, or `null` when durable
+ * `incAuthority` evidence is absent (callers must fail closed rather than fabricate Cash).
+ */
+export function provableIncRefundableCents(
+  ledger: Pick<EconomyLedger, 'ledgerVersion' | 'incAuthority' | 'lifetimeSpentCents'>,
+): number | null {
+  if (!isExpandedLedger(ledger) || ledger.incAuthority === undefined) return null;
+  const auth = ledger.incAuthority;
+  if (
+    !isSafeNonNegativeInt(auth.spentCents, MAX_TECHNICAL_LEDGER_CENTS) ||
+    !isSafeNonNegativeInt(auth.refundedCents, auth.spentCents)
+  ) {
+    return null;
+  }
+  const unrefunded = auth.spentCents - auth.refundedCents;
+  return Math.min(unrefunded, Math.max(0, ledger.lifetimeSpentCents));
+}
+
+/** Validates durable `incAuthority` structural & accounting invariants. */
+export function validIncRefundAuthority(economy: EconomyLedger): boolean {
+  const auth = economy.incAuthority;
+  if (auth === undefined) return true;
+  if (economy.ledgerVersion !== 2) return false;
+  if (!auth || typeof auth !== 'object' || Array.isArray(auth)) return false;
+  if (
+    !isSafeNonNegativeInt(auth.spentCents, MAX_TECHNICAL_LEDGER_CENTS) ||
+    !isSafeNonNegativeInt(auth.refundedCents, auth.spentCents)
+  ) {
+    return false;
+  }
+  return auth.spentCents - auth.refundedCents <= economy.lifetimeSpentCents;
+}
+
+/** Records an authoritative V0.2 buy/move debit into durable `incAuthority` (v2 only). */
+export function recordIncSpend(ledger: EconomyLedger, amountCents: number): EconomyLedger | null {
+  if (!isExpandedLedger(ledger)) return ledger;
+  const base = ledger.incAuthority ?? { spentCents: 0, refundedCents: 0 };
+  const nextSpent = safeAddCents(base.spentCents, amountCents, MAX_TECHNICAL_LEDGER_CENTS);
+  if (nextSpent === null || nextSpent - base.refundedCents > ledger.lifetimeSpentCents) return null;
+  return { ...ledger, incAuthority: { spentCents: nextSpent, refundedCents: base.refundedCents } };
+}
+
+/**
+ * Refunds provable, previously unrefunded V0.2 infrastructure spending and atomically marks it
+ * consumed in durable `incAuthority.refundedCents` (independent of rolling quarantine or 200-ID ring).
+ */
+export function refundIncCash(
+  ledger: EconomyLedger,
+  amountCents: number,
+  txId: string,
+): { ledger: EconomyLedger; applied: boolean; error?: string } {
+  const provable = provableIncRefundableCents(ledger);
+  if (provable === null) {
+    return { ledger, applied: false, error: 'Missing durable infrastructure spend authority.' };
+  }
+  if (!Number.isSafeInteger(amountCents) || amountCents < 1 || amountCents > provable) {
+    return { ledger, applied: false, error: 'Refund exceeds provable unrefunded infrastructure spending.' };
+  }
+  const auth = ledger.incAuthority!;
+  const nextRefunded = safeAddCents(auth.refundedCents, amountCents, auth.spentCents);
+  if (nextRefunded === null) {
+    return { ledger, applied: false, error: 'Refund exceeds authoritative infrastructure spend.' };
+  }
+  const res = refundCash(ledger, amountCents, txId);
+  if (!res.applied) return res;
+  return {
+    ledger: {
+      ...res.ledger,
+      incAuthority: { spentCents: auth.spentCents, refundedCents: nextRefunded },
+    },
+    applied: true,
+  };
+}
+
+export type { IncRefundAuthority, LegacyLedgerProvenance };

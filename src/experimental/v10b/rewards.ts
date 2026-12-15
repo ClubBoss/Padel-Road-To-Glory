@@ -4,6 +4,7 @@ import { Mulberry32Rng } from '../../adapters/rng/prng';
 import {
   debitCash,
   creditCash,
+  isExpandedLedger,
   LEGACY_LEDGER_CAP_CENTS,
   ledgerCapFor,
   ledgerCreditHeadroom,
@@ -164,7 +165,9 @@ export function openEquipmentCase(s: DeltaState, id: string): DeltaState {
     const draw=entry.target===undefined?permanentDraw(s.athlete.createdAtMs,entry,progress):{item:entry.target,duplicate:false,guaranteed:false,rareMisses:progress.rareMisses,tourMisses:progress.tourMisses};
     const item=draw.item;
     const points=entry.target===undefined?bonusPoints(s.athlete.createdAtMs,entry.id):0;
-    const cash=entry.target===undefined&&draw.duplicate?Math.min(duplicateCash(entry.earnedTier!,item),ledgerCreditHeadroom(s.athlete.economy)):0;
+    const rawDupCash=entry.target===undefined&&draw.duplicate?duplicateCash(entry.earnedTier!,item):0;
+    // Expanded v2 rejects atomically via creditCash if headroom < rawDupCash (case remains unopened); v1 preserves clipping.
+    const cash=isExpandedLedger(s.athlete.economy)?rawDupCash:Math.min(rawDupCash,ledgerCreditHeadroom(s.athlete.economy));
     let base=s;
     if(cash){const seq=s.txSeq+1;const credit=creditCash(s.athlete.economy,cash,'delta:'+seq+':equipment-duplicate');if(!credit.applied)return s;base={...s,txSeq:seq,athlete:{...s.athlete,economy:credit.ledger}};}
     const receipt={item,points,opened:progress.opened.length+1,cash,duplicate:draw.duplicate,guaranteed:draw.guaranteed,rareMisses:draw.rareMisses,tourMisses:draw.tourMisses};

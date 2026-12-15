@@ -1,14 +1,25 @@
 /**
- * Explicit, one-time, fail-closed v1 -> v2 ledger migration for isolated disposable saves.
+ * Explicit, one-time, fail-closed v1 -> v2 ledger & economy migration for isolated disposable saves.
  *
- * Governance rules (Atlas §47.380):
+ * Governance rules (Atlas §§47.380–381):
  * - Validates the raw v1 save strictly under exact legacy v1 rules BEFORE migrating.
  * - Never runs automatically on flag-off paths or real player profiles.
  * - Preserves an immutable pre-migration backup snapshot (`backupRaw`).
  * - Never alters historical cash, lifetimeEarnedCents, lifetimeSpentCents, or past receipts.
  * - Captures narrowly scoped `legacyProvenance` for pre-migration clipped receipts ONLY when
  *   pre-migration `lifetimeEarnedCents === LEGACY_LEDGER_CAP_CENTS`.
+ * - Initializes durable `incAuthority` from strictly validated pre-migration infrastructure spend only.
  * - Strictly idempotent on already-migrated v2 saves.
+ *
+ * Explicit Disposable Migration & Backup Procedure:
+ * 1. Export/read the serialized JSON of a disposable v1 copy (leaving the original v1 DB untouched).
+ * 2. Call `migrateDisposableIncV1ToV2(rawV1Json)` (or `migrateDeltaLedgerToV2` for DeltaState-only).
+ *    If it returns `null`, stop: the input failed strict v1 validation or has an unknown/future config.
+ * 3. Persist `result.backupRaw` as an immutable pre-migration backup snapshot before writing v2.
+ * 4. Write `result.raw` only into the isolated v2 database (`INC2_V2_CAREER_DB = 'padel_antigravity_ledger_eco_v2'`).
+ * 5. Rollback: if the v2 save has not crossed $9,999,999.99, `result.backupRaw` restores the exact
+ *    pre-migration v1 state; once v2 earnings exceed $9,999,999.99, downgrade to pre-v2 decoders is
+ *    one-way and rollback MUST restore from `result.backupRaw` (or the untouched v1 DB).
  */
 
 import {
@@ -48,9 +59,9 @@ export interface MigratedCandidateResult {
   migrated: boolean;
 }
 
-/** Upgrades a fresh DeltaState (no prior v1 history) into an expanded v2 ledger. */
+/** Upgrades a fresh DeltaState (no prior v1 history) into an expanded v2 ledger with zero-initialized incAuthority. */
 export function enableExpandedLedgerOnFreshDelta(delta: DeltaState): DeltaState {
-  if (delta.athlete.economy.ledgerVersion === 2) return delta;
+  if (delta.athlete.economy.ledgerVersion === 2 && delta.athlete.economy.incAuthority) return delta;
   if (delta.matchSeq !== 0 || delta.txSeq !== 0) {
     throw new Error('Use migrateDeltaLedgerToV2 for saves with existing history.');
   }
@@ -61,6 +72,7 @@ export function enableExpandedLedgerOnFreshDelta(delta: DeltaState): DeltaState 
       economy: {
         ...delta.athlete.economy,
         ledgerVersion: 2,
+        incAuthority: delta.athlete.economy.incAuthority ?? { spentCents: 0, refundedCents: 0 },
       },
     },
   };
@@ -98,6 +110,7 @@ export function migrateDeltaLedgerToV2(rawDeltaJson: string): MigratedDeltaResul
       economy: {
         ...validated.athlete.economy,
         ledgerVersion: 2,
+        incAuthority: { spentCents: 0, refundedCents: 0 },
         legacyProvenance: provenance,
       },
     },
@@ -172,6 +185,20 @@ export function migrateDisposableIncV1ToV2(rawCandidateJson: string): MigratedIn
     validated.delta.athlete.economy.ledgerVersion === 2
       ? validated.delta.athlete.economy.legacyProvenance
       : buildLegacyProvenance(validated.delta);
+  let incV2: IncState | undefined;
+  let initialIncSpent = 0;
+  if (rawInc !== undefined) {
+    const oldInc = rawInc as IncState;
+    const nextConfigId = configIdFor(oldInc.ladder, INC_VERSION_V2);
+    initialIncSpent = Math.min(oldInc.spentCents, validated.delta.athlete.economy.lifetimeSpentCents);
+    incV2 = {
+      ...oldInc,
+      version: INC_VERSION_V2,
+      configId: nextConfigId,
+      configPin: CURRENT_PINS[nextConfigId],
+      spentCents: initialIncSpent,
+    };
+  }
   const deltaV2: DeltaState = {
     ...validated.delta,
     athlete: {
@@ -179,22 +206,15 @@ export function migrateDisposableIncV1ToV2(rawCandidateJson: string): MigratedIn
       economy: {
         ...validated.delta.athlete.economy,
         ledgerVersion: 2,
+        incAuthority: validated.delta.athlete.economy.incAuthority ?? {
+          spentCents: initialIncSpent,
+          refundedCents: 0,
+        },
         ...(provenance ? { legacyProvenance: provenance } : {}),
       },
     },
   };
-  let incV2: IncState | undefined;
-  if (rawInc !== undefined) {
-    const oldInc = rawInc as IncState;
-    const nextConfigId = configIdFor(oldInc.ladder, INC_VERSION_V2);
-    incV2 = {
-      ...oldInc,
-      version: INC_VERSION_V2,
-      configId: nextConfigId,
-      configPin: CURRENT_PINS[nextConfigId],
-    };
-    if (!validInc(incV2, deltaV2, INC_VERSION_V2)) return null;
-  }
+  if (incV2 && !validInc(incV2, deltaV2, INC_VERSION_V2)) return null;
   const upgraded: IncSave = {
     ...validated,
     delta: deltaV2,

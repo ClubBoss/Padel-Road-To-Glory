@@ -25,6 +25,7 @@ import { syncDiscoveryState } from '../../core/discovery/discovery';
 import {
   LEGACY_LEDGER_CAP_CENTS,
   MAX_TECHNICAL_LEDGER_CENTS,
+  validIncRefundAuthority,
 } from '../../core/economy/ledger';
 import {
   PRODUCT_ID,
@@ -127,7 +128,10 @@ export function validateAthleteState(raw: unknown): raw is AthleteState {
   if (eco.ledgerVersion !== undefined && eco.ledgerVersion !== 1 && eco.ledgerVersion !== 2) {
     return false;
   }
-  if (eco.ledgerVersion !== 2 && eco.legacyProvenance !== undefined) {
+  if (eco.ledgerVersion !== 2 && (eco.legacyProvenance !== undefined || eco.incAuthority !== undefined)) {
+    return false;
+  }
+  if (eco.incAuthority !== undefined && !validIncRefundAuthority(eco as unknown as AthleteState['economy'])) {
     return false;
   }
   const ecoCap = eco.ledgerVersion === 2 ? MAX_TECHNICAL_LEDGER_CENTS : LEGACY_LEDGER_CAP_CENTS;

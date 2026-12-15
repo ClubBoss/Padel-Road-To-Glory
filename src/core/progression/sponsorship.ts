@@ -4,7 +4,7 @@ import {
   payoutSchedule,
   sponsorshipInstallmentCents,
 } from '../../content/catalogs/economyConfig';
-import { creditCash } from '../economy/ledger';
+import { creditCash, isExpandedLedger } from '../economy/ledger';
 import { competitionProgress, type CompetitionTier } from '../match/competitionLadder';
 import type { AthleteState } from '../types';
 
@@ -78,10 +78,15 @@ export function settleSponsorship(state: AthleteState, nowMs: number): { state: 
   if (due <= deal.paidInstallments) return { state, paidCents: 0 };
   const perInstallment = sponsorshipInstallmentCents(schedule, deal.tier ?? 'local');
   let economy = state.economy;
+  let paidCount = deal.paidInstallments;
+  const expanded = isExpandedLedger(economy);
   for (let index = deal.paidInstallments + 1; index <= due; index += 1) {
-    economy = creditCash(economy, perInstallment, `sponsor:${deal.earnedAtWins}:${index}`).ledger;
+    const res = creditCash(economy, perInstallment, `sponsor:${deal.earnedAtWins}:${index}`);
+    if (expanded && !res.applied) break;
+    economy = res.ledger;
+    paidCount = index;
   }
-  return { state: { ...state, economy, sponsorship: { ...deal, paidInstallments: due } },
+  return { state: { ...state, economy, sponsorship: { ...deal, paidInstallments: paidCount } },
     paidCents: economy.cashCents - state.economy.cashCents };
 }
 

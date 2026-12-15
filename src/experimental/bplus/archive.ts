@@ -1,9 +1,11 @@
 import { Mulberry32Rng } from '../../adapters/rng/prng';
 import {
   creditCash,
+  isExpandedLedger,
   LEGACY_LEDGER_CAP_CENTS,
   ledgerCapFor,
   ledgerCreditHeadroom,
+  MAX_TECHNICAL_LEDGER_CENTS,
 } from '../../core/economy/ledger';
 import type { PrimaryAxes } from '../../core/types';
 import { tierPurse, earningTier } from '../v10b/permanentRewards';
@@ -177,7 +179,10 @@ function recordSets(p: ArchiveProgress, from: number, to: number, tier: ArchiveT
 }
 
 function applyCase(s: DeltaState, p: ArchiveProgress, source: CaseSource, tier: ArchiveTier): DeltaState {
-  const room = ledgerCreditHeadroom(s.athlete.economy);
+  const expanded = isExpandedLedger(s.athlete.economy);
+  // Expanded v2 settles with unclipped cash and relies on atomic creditCash (returning `s` unchanged if headroom
+  // is insufficient so neither PP nor case entitlements are consumed without credit); legacy v1 keeps cap clipping.
+  const room = expanded ? MAX_TECHNICAL_LEDGER_CENTS : ledgerCreditHeadroom(s.athlete.economy);
   const archive = settleCase(p, s.athlete.createdAtMs, source, tier, s.matchSeq, room);
   const cash = archive.cases.at(-1)!.cashCents;
   if (!cash) return { ...s, archive };

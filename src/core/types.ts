@@ -110,6 +110,18 @@ export interface LegacyLedgerProvenance {
   clippedEquipmentCases?: Record<string, number>;
 }
 
+/**
+ * Authoritative durable v2 infrastructure spend/refund tracker.
+ * Stored outside `inc` so it survives `inc` corruption, rolling diagnostic quarantine eviction,
+ * 200-ID `processedTxIds` eviction, and full save/reload round-trips.
+ */
+export interface IncRefundAuthority {
+  /** Cumulative cents debited strictly by authoritative V0.2 buy/move actions (never unrelated spends). */
+  spentCents: number;
+  /** Cumulative cents already refunded by authoritative V0.2 salvage recoveries (monotonically nondecreasing). */
+  refundedCents: number;
+}
+
 export interface EconomyLedger {
   cashCents: number; // integer cents, never negative
   committedCents: number; // reserved for future tournament entry / delivery holds
@@ -121,6 +133,8 @@ export interface EconomyLedger {
   ledgerVersion?: 1 | 2;
   /** Immutable provenance checkpoint recorded only by explicit validated v1 -> v2 migration. */
   legacyProvenance?: LegacyLedgerProvenance;
+  /** Durable v2 authority for provable unrefunded V0.2 infrastructure expenditures. */
+  incAuthority?: IncRefundAuthority;
 }
 
 export interface ActiveActivity {

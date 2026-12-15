@@ -11,7 +11,7 @@ import { isClubFrame } from '../v9a/equipment';
 import { MASTERY_MAX, MASTERY_THRESHOLD } from '../../core/builds/mastery';
 import { PARTNERS_CATALOG } from '../../content/catalogs/gameCatalog';
 import { computeChecksum, validateAthleteState } from '../../adapters/storage/saveStorage';
-import { ledgerCapFor, validLegacyProvenance } from '../../core/economy/ledger';
+import { ledgerCapFor, validIncRefundAuthority, validLegacyProvenance } from '../../core/economy/ledger';
 import { validRecordedMatch } from '../../core/match/recordedMatchValidation';
 import { DELTA_ARENA_EVENTS, deltaArenaRival, DELTA_AXES, DELTA_EDITIONS, DELTA_PERKS, DELTA_PLANS, DELTA_TIER_MAX, DELTA_REVIEW_BATCH, DELTA_TOUR_FORMATS, canPlayChampion, deltaChapterCount, deltaCupObjective, deltaEliteUnlocked, deltaFrontier, deltaRival, effectiveAxes, deltaTourFeatured, deltaTourUnlocked, prepareDeltaMatch, gearCost, gearLimit, incomeCapacity, type DeltaState } from './deltaEngine';
 export const DELTA_SAVE_KEY = 'padel_road_to_glory_experiment_delta_v1';
@@ -112,6 +112,7 @@ function readDelta(raw: string, verifyExternalResult?: (state: DeltaState) => bo
     const economy = s.athlete.economy;
     const ledgerCap = ledgerCapFor(economy);
     if ((economy.ledgerVersion !== undefined && economy.ledgerVersion !== 1 && economy.ledgerVersion !== 2) ||
+        !validIncRefundAuthority(economy) ||
         !validLegacyProvenance(economy, {
           matchSeq: s.matchSeq,
           txSeq: s.txSeq,

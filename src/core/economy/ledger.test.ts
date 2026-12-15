@@ -72,8 +72,8 @@ describe('Core Ledger Foundation (P0 — Atlas §47.380)', () => {
     expect(ledger.lifetimeEarnedCents).toBe(18_500 + huge + 50_000_000_00);
   });
 
-  it('preserves exact cash = earned - spent invariant at cap saturation and never consumes txId on zero-headroom credit', () => {
-    // Near $90T technical cap after spending half: credit applies exact partial headroom to BOTH cash and lifetimeEarned
+  it('enforces atomic all-or-none credit on v2 at technical ceiling while preserving legacy v1 clamping', () => {
+    // Near $90T technical cap on v2: creditCash rejects atomically when amount > headroom (never silently discards uncreditedCents or consumes txId)
     let ledger = createInitialLedger(0, 2);
     ledger = {
       ...ledger,
@@ -81,23 +81,31 @@ describe('Core Ledger Foundation (P0 — Atlas §47.380)', () => {
       lifetimeEarnedCents: MAX_TECHNICAL_LEDGER_CENTS - 500,
       lifetimeSpentCents: MAX_TECHNICAL_LEDGER_CENTS - 500 - 1_000_000,
     };
-    const partial = creditCash(ledger, 2_000, 'tx_partial');
-    expect(partial.applied).toBe(true);
-    expect(partial.creditedCents).toBe(500);
-    expect(partial.uncreditedCents).toBe(1_500);
-    expect(partial.ledger.cashCents).toBe(1_000_500);
-    expect(partial.ledger.lifetimeEarnedCents).toBe(MAX_TECHNICAL_LEDGER_CENTS);
-    expect(partial.ledger.cashCents).toBe(partial.ledger.lifetimeEarnedCents - partial.ledger.lifetimeSpentCents);
+    const over = creditCash(ledger, 2_000, 'tx_over_v2');
+    expect(over.applied).toBe(false);
+    expect(over.creditedCents).toBe(0);
+    expect(over.uncreditedCents).toBe(2_000);
+    expect(over.ledger).toBe(ledger);
+    expect(over.ledger.processedTxIds).not.toContain('tx_over_v2');
+
+    // Exact headroom credit succeeds atomically on v2 (as explicit bank-collect callers compute)
+    const exact = creditCash(ledger, 500, 'tx_exact_v2');
+    expect(exact.applied).toBe(true);
+    expect(exact.creditedCents).toBe(500);
+    expect(exact.uncreditedCents).toBe(0);
+    expect(exact.ledger.cashCents).toBe(1_000_500);
+    expect(exact.ledger.lifetimeEarnedCents).toBe(MAX_TECHNICAL_LEDGER_CENTS);
+    expect(exact.ledger.cashCents).toBe(exact.ledger.lifetimeEarnedCents - exact.ledger.lifetimeSpentCents);
 
     // At zero headroom, creditCash refuses WITHOUT consuming txId so entitlements are not silently dropped
-    const blocked = creditCash(partial.ledger, 1_500, 'tx_blocked_claim');
+    const blocked = creditCash(exact.ledger, 1_500, 'tx_blocked_claim');
     expect(blocked.applied).toBe(false);
     expect(blocked.creditedCents).toBe(0);
     expect(blocked.uncreditedCents).toBe(1_500);
     expect(blocked.ledger.processedTxIds).not.toContain('tx_blocked_claim');
     expect(ledgerCreditHeadroom(blocked.ledger)).toBe(0);
 
-    // Same invariant protection holds on legacy v1 ledgers near $9.99M
+    // Legacy v1 preserves historical symmetrical cap-clamping semantics near $9.99M
     const v1Near = {
       ...createInitialLedger(0),
       cashCents: 100,

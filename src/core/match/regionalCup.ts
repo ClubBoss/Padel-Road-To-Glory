@@ -3,7 +3,7 @@ import {EQUIPMENT_CATALOG,PARTNERS_CATALOG} from '../../content/catalogs/gameCat
 import {settleTechniqueMastery} from '../builds/mastery';
 import {getRacketTuningLevel,racketTuningMatchModifiers} from '../progression/racketTuning';
 import {recordPairProgress} from '../world/pairHistory';
-import {creditCash} from '../economy/ledger';
+import {creditCash, isExpandedLedger} from '../economy/ledger';
 import {addCareerXp,addSkillXp} from '../engine';
 import {matchSkillExperience,validMatchSkillXp,type MatchSkillXp} from './matchExperience';
 import {applyReadinessDelta} from '../needs/needs';
@@ -97,8 +97,10 @@ export function playCup(s:AthleteState,season:number,round:number,nowMs:number,p
  const receipt:CupReceipt={skillXp,season,round:round as 0|1|2,tier:e.tier??'regional',match,payoutVersion:CURRENT_PAYOUT_VERSION,cashCents:champion?cupPrize(e.tier):0,xp:won?36:20,settledAtMs:nowMs};
  const partner=PARTNERS_CATALOG[s.selectedPartnerId],racket=EQUIPMENT_CATALOG[s.equippedItems.racket]?.racketSpecs;
  const tuneMods=racketTuningMatchModifiers(s.equippedItems.racket,getRacketTuningLevel(s,s.equippedItems.racket));
+ const credit=creditCash(s.economy,receipt.cashCents,(e.tier==='elite'?'elite_cup:':'regional_cup:')+season+':'+round);
+ if(isExpandedLedger(s.economy)&&receipt.cashCents>0&&!credit.applied)return {state:s,error:'Reward exceeds technical ledger headroom.'};
  const next:AthleteState={...s,...addCareerXp(s.careerLevel,s.careerXp,s.unspentAxisPoints,receipt.xp),
-   economy:creditCash(s.economy,receipt.cashCents,(e.tier==='elite'?'elite_cup:':'regional_cup:')+season+':'+round).ledger,
+   economy:credit.ledger,
    reputation:s.reputation+(won?2:1),
    perkMastery:settleTechniqueMastery(s,match.events),
    skills:addSkillXp(s.skills,skillXp),
