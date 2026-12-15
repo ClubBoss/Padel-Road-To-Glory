@@ -94,7 +94,7 @@ export function IncHomePanel({ prop, state, ru, t, disabled, earthActive, earthC
         <Star size={14} aria-hidden="true" /> {t('Fame', 'Известность')} <b className="x2-num">{mult(famePermille(c, milestones))}</b>
         <small> · {t(`${milestones} career milestones`, `вех карьеры: ${milestones}`)}</small>
         {repeats > 0 && <small> · {t(`${repeats} title defences`, `защит титула: ${repeats}`)}</small>}
-        {lvl !== null && xp !== undefined && <small data-testid="inc2-career-level"> · {t(`Career Lv ${lvl}`, `Ур. карьеры ${lvl}`)} <span className="x2-num">{xp}/{careerXpThreshold(c, lvl + 1)} XP</span></small>}
+        {lvl !== null && xp !== undefined && <small data-testid="inc2-career-level"> · {t(`Athlete Lv ${lvl}`, `Ур. атлета ${lvl}`)} <span className="x2-num">{xp}/{careerXpThreshold(c, lvl + 1)} XP</span></small>}
       </p>
       {gain && <p className="inc2-gain" key={JSON.stringify(inc.last)} role="status" data-testid="inc2-gain">{gain}</p>}
 
