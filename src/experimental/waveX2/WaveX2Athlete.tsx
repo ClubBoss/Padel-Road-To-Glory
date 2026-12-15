@@ -25,6 +25,8 @@ import { ReceiptDraws } from './GearDecision';
 import { focusBlock, ppSetProgress } from './economyCopy';
 import { AthleteRibbon } from './AthleteRibbon';
 import { CollectionPanel } from './CollectionPanel';
+import { StoryLink } from '../livingCareerV05/LivingCareerExtras';
+import { partnerChapter } from '../livingCareerV05/livingV05';
 import { AXIS_SHORT, SLOT, compareToEquipped, gearDeltaText, gearValue, gearVerdictShort, signedGear } from './gearCompare';
 
 type ModelId = Parameters<typeof archiveModel>[0];
@@ -91,6 +93,7 @@ export function WaveX2Athlete({
   onInviteTrial,
   onOpenTrial,
   onSwitchPartner,
+  onOpenChapter,
   onChoosePerk,
 }: {
   isX3?: boolean;
@@ -135,6 +138,7 @@ export function WaveX2Athlete({
   onInviteTrial: (id: string) => void;
   onOpenTrial?: () => void;
   onSwitchPartner: (id: string) => void;
+  onOpenChapter?: (chapter: number) => void;
   onChoosePerk: (axis: PrimaryAxisId) => void;
 }) {
   const lang = ru ? 'ru' : 'en';
@@ -666,6 +670,8 @@ export function WaveX2Athlete({
                 .sort((a, b) => playtest ? Number(b.id === state.athlete.selectedPartnerId) - Number(a.id === state.athlete.selectedPartnerId) : 0)
                 .map(p => {
                   const selected = state.athlete.selectedPartnerId === p.id;
+                  const storyLink = onOpenChapter && <StoryLink state={state} ru={ru} chapter={partnerChapter(state, p.id)}
+                    onOpen={onOpenChapter} testId={`living5-story-partner-${p.id}`} />;
                   const trial = state.trialPartner === p.id;
                   const played = Boolean(state.athlete.story.pairHistory?.[p.id]?.played);
                   const growth = truthUi ? getPartnerGrowth(state.athlete, p.id) : undefined;
@@ -688,6 +694,7 @@ export function WaveX2Athlete({
                         <span className="x2-eyebrow"><UserCheck size={14} aria-hidden="true" /> {t('Current pair', 'В паре')}</span>
                         <h3 className="x2-h3">{state.athlete.athleteName} &amp; {p.name}</h3>
                         <strong>{t('Chemistry', 'Сыгранность')} {chem}</strong>
+                        {onOpenChapter && storyLink}
                       </div>
                       <div className="x7-axes">
                         <b>{truthUi ? t('Current', 'Сейчас') : p.name.split(' ')[0]}</b>
@@ -705,6 +712,7 @@ export function WaveX2Athlete({
                         <p className="x2-small x2-num">
                           {t('Chemistry', 'Сыгранность')} {chem} · {truthUi && t('Current: ', 'Сейчас: ')}{AXIS_SHORT[lang].power} {axes.power} · {AXIS_SHORT[lang].agility} {axes.agility} · {AXIS_SHORT[lang].control} {axes.control}
                         </p>
+                        {storyLink}
                         {partnerNow && !selected && state.cleared > 0 && careerPartnerEligible(state, p.id) && (
                           <p className="x2-small x2-num" data-testid={`inc2-compare-${p.id}`}>{t(...choiceCopy.versus)} · {DELTA_AXES.map(key => {
                             const diff = axes[key] - partnerNow[key];

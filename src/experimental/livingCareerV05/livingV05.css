@@ -1,0 +1,14 @@
+.living5-shelf ul { list-style: none; padding: 0; margin: .5rem 0 0; }
+.living5-shelf li { display: flex; align-items: flex-start; gap: .6rem; padding: .5rem 0; }
+.living5-shelf li + li { border-top: 1px solid currentColor; border-top-color: rgb(140 128 105 / 24%); }
+.living5-shelf li > svg { flex: none; margin-top: .1rem; }
+.living5-shelf li > div { min-inline-size: 0; }
+.living5-shelf small { display: block; }
+.living5-link {
+  display: inline-flex; align-items: center; gap: .4rem; text-align: start;
+  background: none; color: inherit; border: 0; padding: 0 .35rem; max-inline-size: 100%;
+  min-block-size: 44px; min-inline-size: 44px; font: inherit; cursor: pointer;
+}
+.living5-link svg { flex: none; }
+.living5-link span { text-decoration: underline; text-underline-offset: .17em; overflow-wrap: anywhere; }
+.living5-link:focus-visible { outline: 2px solid currentColor; outline-offset: 2px; }

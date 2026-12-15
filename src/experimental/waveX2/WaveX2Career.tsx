@@ -1,6 +1,7 @@
 import { LegacyPier, type TideActions } from "./LegacyPier";
 import type { EffortCurve } from "../v10c/development";
 import type { ReactNode } from 'react';
+import { HonorShelf } from '../livingCareerV05/LivingCareerExtras';
 import { LivingCareerHeader, LivingCareerLadder } from './LivingCareerHeader';
 import { Award, BookOpen, Check, ChevronDown, Coins, Film, Lock, Pause, Play, Trophy, Volume2, VolumeX, X } from 'lucide-react';
 import { formatCashCents } from '../../core/economy/ledger';
@@ -50,6 +51,8 @@ export function WaveX2Career({
   onDismissChapter,
   onGoPlay,
   onOpenArenaCup,
+  livingV05 = false,
+  onOpenChapter,
   intent,
 }: {
   isX3?: boolean;
@@ -75,6 +78,8 @@ export function WaveX2Career({
   onDismissChapter: () => void;
   onGoPlay: () => void;
   onOpenArenaCup?: (event: DeltaArenaEvent) => void;
+  livingV05?: boolean;
+  onOpenChapter?: (chapter: number) => void;
   intent?: NextMatch | null;
 }) {
   const lang = ru ? 'ru' : 'en';
@@ -120,6 +125,7 @@ export function WaveX2Career({
         </div>
       </section>}
 
+      {livingV05 && <HonorShelf state={state} ru={ru} t={t} onOpen={onOpenChapter} />}
       {legacies && <LegacyPier premiumStory={premiumStory} state={state} ru={ru} tideActions={tideActions} curve={curve} />}
       {living && <LivingCareerLadder state={state} ru={ru} t={t} />}
 

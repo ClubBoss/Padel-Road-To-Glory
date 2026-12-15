@@ -1,4 +1,6 @@
 import './freezeExperience.css';
+import { StoryLink } from '../livingCareerV05/LivingCareerExtras';
+import { rivalChapter } from '../livingCareerV05/livingV05';
 import { ArrowUpRight, BookOpen, Coins, Dumbbell, History, Play, Shirt, Swords, Trophy } from 'lucide-react';
 import { livingHomeState, type RecentHomeSet } from './livingHomeModel';
 import './livingHome.css';
@@ -29,6 +31,7 @@ export function WaveX2Home({
   premium2 = false,
   complete = false,
   onOpenStory,
+  onOpenChapter,
   recentSet,
   state,
   ru,
@@ -58,6 +61,7 @@ export function WaveX2Home({
   premium2?: boolean;
   complete?: boolean;
   onOpenStory?: () => void;
+  onOpenChapter?: (chapter: number) => void;
   recentSet?: RecentHomeSet;
   state: DeltaState;
   ru: boolean;
@@ -312,6 +316,9 @@ export function WaveX2Home({
             <PairArt name={rival} style={styleTail(pairStyle(rival), ru)} className="is-rival" testId="wx-ticket-rival-art" />
           )}
         </div>}
+
+        {!hideLineup && (!eventChoice || quickOnly) && rival && onOpenChapter &&
+          <StoryLink state={state} ru={ru} chapter={rivalChapter(state, rival)} onOpen={onOpenChapter} testId="living5-story-rival" />}
 
         {complete && !draftOpen && last && <p className="completion-home-last" data-testid="completion-home-last">
           <History size={14} aria-hidden="true" /> {t('Last set', 'Прошлый сет')} · {last.scoreLabel} · {last.rival}

@@ -84,6 +84,7 @@ export function WaveX2CareerView({
   complete = false,
   keyboardRouteFocus = false,
   preserveRematchPlan = false, preserveDeclinedRematch = false,
+  livingV05 = false,
   nextTrainingUx = false,
   truthfulTrainingDraft = false,
   safeDraftExit = false,
@@ -135,6 +136,7 @@ export function WaveX2CareerView({
   keyboardRouteFocus?: boolean;
   preserveRematchPlan?: boolean;
   preserveDeclinedRematch?: boolean;
+  livingV05?: boolean;
   nextTrainingUx?: boolean;
   truthfulTrainingDraft?: boolean;
   safeDraftExit?: boolean;
@@ -378,6 +380,13 @@ export function WaveX2CareerView({
     if (living && !choice && !state.tour?.active && livingArenaAvailable(state)) setOpenArena(true);
   }
 
+  const openEarnedChapter = livingV05 && !state.draft && !onReopen ? (id: number) => {
+    journalFocus.current = true;
+    setJournalRequest(previous => ({ id, visit: (previous?.visit ?? 0) + 1 }));
+    setStoryOpen(true);
+    go('career');
+  } : undefined;
+
   function openLivingJournal() {
     journalFocus.current = true;
     setJournalRequest(undefined);
@@ -542,6 +551,7 @@ export function WaveX2CareerView({
             truthUi={truthUi}
             living={living}
             recentSet={living ? rewardInfo : undefined}
+            onOpenChapter={openEarnedChapter}
             onOpenStory={living && !state.draft && !onReopen
               ? experience ? () => setHomeStory(true) : storySeen < deltaChapterCount(state) ? openLivingJournal : undefined
               : undefined}
@@ -650,6 +660,7 @@ export function WaveX2CareerView({
                 chooseMatchday(pick);
                 go('matchday');
               } : undefined}
+            onOpenChapter={openEarnedChapter}
             onSwitchPartner={(id: string) => void onDevelop(s => switchDeltaPartner(s, id))}
             onChoosePerk={(axis: PrimaryAxisId) => void onDevelop(s => chooseDeltaPerk(s, axis))}
           />
@@ -720,7 +731,9 @@ export function WaveX2CareerView({
               rival: state.cleared === 0 ? (experience ? next?.rivalName : 'Mia & Leo') : undefined } : undefined}
             truthUi={truthUi}
             living={living}
-            story={living ? <LivingStoryJournal honestGoal={honestJournalGoal} preciseRead={preciseJournalRead} key={journalRequest?.visit ?? 0} initialChapter={journalRequest?.id} state={state} ru={ru} seen={storySeen} onSeen={rememberStory}
+            livingV05={livingV05}
+            onOpenChapter={openEarnedChapter}
+            story={living ? <LivingStoryJournal restoredCanon={livingV05} honestGoal={honestJournalGoal} preciseRead={preciseJournalRead} key={journalRequest?.visit ?? 0} initialChapter={journalRequest?.id} state={state} ru={ru} seen={storySeen} onSeen={rememberStory}
               expanded={storyOpen} onToggle={setStoryOpen} /> : undefined}
             playtest={playtest}
             liveRecord={liveRecord}

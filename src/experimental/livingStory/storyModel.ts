@@ -57,12 +57,27 @@ const milestones = [
   ['Arena title', 'Титул Арены'],
   ['Three Arena cups', 'Три кубка Арены'],
 ] as const;
-export function livingStory(state: DeltaState, ru: boolean): StoryEntry[] {
+/**
+ * INT-05 opt-in only: two sentences the length edit dropped from the approved V10.F
+ * chapters, restored with current venue names. They characterize the first rivals the
+ * player meets and resolve the second "Elena" on the Coastal Masters roster. No new canon.
+ */
+const restored: Readonly<Record<number, readonly [string, string]>> = {
+  1: [
+    'Your first win earns you a place at the club. Mia and Leo congratulate you, then argue about whose turn it is to sweep. Nora notices the photo. “Elena used to play with Marco. Ask why there’s only one signature.” Inez and Dani still hold the club title.',
+    'Первая победа даёт тебе место в клубе. Миа и Лео поздравляют тебя и спорят, чья очередь подметать корт. Нора замечает фото: «Елена играла с Марко. Спроси, почему подпись только одна». Титул клуба всё ещё у Инес и Дани.',
+  ],
+  3: [
+    'At the Coastal Masters, Lucas finds the old match notes. Elena hid a sore wrist; Marco called for attacks. Neither asked. “A whole notebook of tactics,” Elena says, “and not one sensible conversation.” The other Elena on the Coastal Masters roster is her namesake.',
+    'У Прибрежных мастеров Лукас находит старые записи. Елена скрывала боль в запястье. Марко звал в атаку. Никто не спросил другого. «Целая тетрадь тактики, — говорит Елена, — и ни одного нормального разговора». Другая Елена в составе Прибрежных мастеров — её тёзка.',
+  ],
+};
+export function livingStory(state: DeltaState, ru: boolean, restoredCanon = false): StoryEntry[] {
   const localized = ru ? 1 : 0;
   return CHAPTERS.slice(0, deltaChapterCount(state)).map((chapter, id) => ({
     id,
     title: ru ? chapter.ruTitle : chapter.title,
-    text: bodies[id]![localized],
+    text: (restoredCanon ? restored[id] ?? bodies[id] : bodies[id])![localized],
     milestone: milestones[id]![localized],
   }));
 }

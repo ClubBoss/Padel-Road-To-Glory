@@ -8,7 +8,7 @@ import { StoryOpening } from './StoryOpening';
 import './livingStory.css';
 
 type StoryProps = { state: DeltaState; ru: boolean; seen?: number };
-type JournalProps = StoryProps & { preciseRead?: boolean; honestGoal?: boolean };
+type JournalProps = StoryProps & { preciseRead?: boolean; honestGoal?: boolean; restoredCanon?: boolean };
 export function LivingStoryTeaser({ state, ru, seen = 0, context = 'home', result, onOpen }: StoryProps & {
   context?: 'home' | 'result';
   result?: LivingStoryResult;
@@ -28,7 +28,7 @@ export function LivingStoryTeaser({ state, ru, seen = 0, context = 'home', resul
 
 /** Inline and skippable: disclosure does not gate play or change save data.
  * The local presentation acknowledgement belongs to the surrounding view. */
-export function LivingStoryJournal({ state, ru, seen = 0, onSeen, expanded, onToggle, initialChapter, preciseRead = false, honestGoal = false }: JournalProps & {
+export function LivingStoryJournal({ state, ru, seen = 0, onSeen, expanded, onToggle, initialChapter, preciseRead = false, honestGoal = false, restoredCanon = false }: JournalProps & {
   onSeen?: (count: number) => void;
   initialChapter?: number;
   expanded: boolean;
@@ -37,7 +37,7 @@ export function LivingStoryJournal({ state, ru, seen = 0, onSeen, expanded, onTo
   const trigger = useRef<HTMLButtonElement>(null);
   const heading = useRef<HTMLHeadingElement>(null);
   const panelId = useId();
-  const chapters = livingStory(state, ru);
+  const chapters = livingStory(state, ru, restoredCanon);
   const latest = chapters.at(-1)!;
   const [selected, setSelected] = useState<number | undefined>(initialChapter);
   const entry = chapters[selected ?? latest.id] ?? latest;

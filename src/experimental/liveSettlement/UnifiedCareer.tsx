@@ -1,4 +1,5 @@
 import { lazy, Suspense, useEffect, useRef, useState } from 'react';
+import { isLivingV05 } from '../livingCareerV05/livingV05';
 import { level } from '../../lib/legacies/progression';
 import { formatCashCents } from '../../core/economy/ledger';
 import { mapNativeArchiveToEquipmentLoadout } from '../integratedMatch/contract';
@@ -383,6 +384,7 @@ export function UnifiedCareer({ playtest = false }: { playtest?: boolean }) {
     } : undefined;
     if (ux === 'wave-x2' || ux === 'wave-x3') {
       return <Suspense fallback={living ? <main className={frame}><p role="status">{t('Opening your career…', 'Открываем карьеру…')}</p></main> : null}><WaveX2CareerView conciseLossResult={floors} rematchPreparation={wave1} keyboardRouteFocus={continuous} detailedKitTotals={continuous} continuousCareerRoutes={continuous} preciseJournalRead={pexNext} honestJournalGoal={pexNext} nextTrainingUx={pexNext} safeDraftExit={pexNext} focusDraftReturn={pexNext && focusDraftReturn} truthfulSchoolDraft={pexFollow} truthfulTrainingDraft={pexFollow} preserveRematchPlan={pexJourneys} preserveDeclinedRematch={pexOutcomes}
+        livingV05={isLivingV05(playtest, pexOutcomes, query)}
         uxVariant={ux}
         resultPP={resultPP?.seq === state.matchSeq ? resultPP.gain : undefined}
         playtest={playtest}
