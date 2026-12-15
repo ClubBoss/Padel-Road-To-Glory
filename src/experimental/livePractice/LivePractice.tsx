@@ -565,13 +565,13 @@ export function LivePractice({ disposable }: { disposable?: DisposableLiveSet } 
           if (event.kind === 'whiff') showCue('whiff', 85);
           if (event.kind === 'stroke' && event.offGlass) showCue('recovery', 95);
           if (audio) {
-            audio.play(experience ? courtTone(event, point.serve?.attempt) : baselineTone(event), courtImpact(event));
+            audio.play(experience ? courtTone(event, point.serve?.attempt) : baselineTone(event, point.serve?.attempt), courtImpact(event));
             if (hapticsRef.current) {
               const pattern = racketHaptic(event);
               if (pattern) vibrate(pattern);
             }
           } else if (feedbackRef.current) {
-            const tone = selective ? courtTone(event, point.serve?.attempt) : baselineTone(event);
+            const tone = selective ? courtTone(event, point.serve?.attempt) : baselineTone(event, point.serve?.attempt);
             if (tone) soundFx.playTone(tone);
             const pattern = racketHaptic(event);
             if (pattern) vibrate(pattern);

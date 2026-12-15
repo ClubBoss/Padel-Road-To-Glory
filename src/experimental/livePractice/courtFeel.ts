@@ -21,10 +21,8 @@ export function continuousCourtPresentationEnabled(playtest: boolean | undefined
 }
 
 export function courtTone(event: PracticeEvent, attempt?: number) {
-  // PracticePoint ends on either fault; LiveSet awards only on the second.
-  if (event.kind === 'point' && event.reason === 'service_fault' && attempt === 1) return;
   if (event.kind === 'stroke' && event.action !== 'lob') return event.speed > 24 ? 'smash' : 'racket';
-  return baselineTone(event);
+  return baselineTone(event, attempt);
 }
 
 /** A quiet serve, brief routine contacts and a selective accent. Only observed

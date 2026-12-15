@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import type { MatchRenderFrame } from '../integratedMatch/PadelMatchRenderer';
 import { continuousCourtPresentationEnabled, courtFeel, courtFeelEnabled, courtTone, observedCourtMark, wave1CourtReadabilityEnabled } from './courtFeel';
+import { baselineTone, courtImpact } from './sportingFeedback';
 import { PracticePoint, type PracticeEvent } from './simulation';
 
 const frame = {
@@ -75,15 +76,21 @@ describe('private court feedback', () => {
       expect(latest.aimPreview).toBe(frame.aimPreview);
     }
   });
-  it('does not play a point jingle for first faults in actual seeded play', () => {
+  it.each(['alex', 'mia'] as const)('scores only double faults in both tone paths: %s serves', server => {
     const faults = new Set<number>();
     for (const attempt of [1, 2] as const) {
       for (let seed = 1; seed < 100 && !faults.has(attempt); seed++) {
-        const p = new PracticePoint('serve', seed, undefined, {}, 'near', { server: 'alex', deuce: true, attempt });
+        const p = new PracticePoint('serve', seed, undefined, {}, 'near', { server, deuce: true, attempt });
         for (let i = 0; i < 450 && !p.result; i++) p.step(null);
         const point = p.events.find(e => e.kind === 'point');
         if (point?.reason !== 'service_fault') continue;
-        expect(courtTone(point, p.serve?.attempt)).toBe(attempt === 1 ? undefined : 'point_loss');
+        const outcome = server === 'alex' ? 'point_loss' : 'point_win';
+        expect(courtImpact(point)).toBeUndefined();
+        for (const tone of [baselineTone, courtTone]) {
+          expect(tone(point, p.serve?.attempt)).toBe(attempt === 1 ? undefined : outcome);
+          expect(tone(point)).toBe(outcome);
+          expect(tone({ ...point, reason: 'second_bounce' }, 1)).toBe(outcome);
+        }
         faults.add(attempt);
       }
     }

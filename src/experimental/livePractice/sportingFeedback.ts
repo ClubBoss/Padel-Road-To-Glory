@@ -2,7 +2,9 @@ import type { CourtImpact } from '../../adapters/audio/courtImpacts';
 import type { SoundKind } from '../../adapters/audio/soundFx';
 import type { Athlete, PracticeEvent } from './simulation';
 
-export function baselineTone(event: PracticeEvent): SoundKind | undefined {
+export function baselineTone(event: PracticeEvent, attempt?: number): SoundKind | undefined {
+  // PracticePoint ends on either fault; LiveSet awards only on the second.
+  if (event.kind === 'point' && event.reason === 'service_fault' && attempt === 1) return;
   if (event.kind === 'stroke') return event.action === 'lob' ? 'lob' : strongContact(event) ? 'smash' : 'racket';
   if (event.kind === 'surface' && event.surface === 'glass') return 'glass';
   if (event.kind === 'point') return event.winner === 'near' ? 'point_win' : 'point_loss';
