@@ -214,7 +214,7 @@ export function WaveX2Home({
               <ArrowUpRight size={14} aria-hidden="true" />
               <span>{playtest ? t(truthUi ? 'Move house' : 'Optional move', 'Переезд') : t('Move up', 'Переезд')}</span>
               <span className="x2-num">{formatCashCents(cost)}</span>
-              {playtest && <small id="wx-study-benefit">{truthUi ? t('Future study sessions: up to +4 more Career XP', 'Новые занятия по теории: до +4 XP карьеры') : t('New Film Study +4 XP', 'Новый разбор +4 XP')}</small>}
+              {playtest && <small id="wx-study-benefit">{truthUi ? t('New study sessions: up to +4 bonus Career XP', 'Бонус за новые занятия: до +4 XP карьеры') : t('New Film Study +4 XP', 'Новый разбор +4 XP')}</small>}
             </button>
           )}
         </div>

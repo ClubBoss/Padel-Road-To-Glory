@@ -244,7 +244,7 @@ export function WaveX2Career({
             <div className="x2-split">
               <span className="x2-muted" data-testid={truthUi ? 'wx-study-value' : undefined}>{study
                 ? t(`${Math.ceil(study.remainingMs / 1000)}s · up to +${study.xp} Career XP`, `${Math.ceil(study.remainingMs / 1000)} с · до +${study.xp} XP карьеры`)
-                : t('Review recent points for XP.', 'Разбор розыгрышей даёт XP.')}</span>
+                : truthUi ? t('Study reward unavailable.', 'Награда за занятие недоступна.') : t('Review recent points for XP.', 'Разбор розыгрышей даёт XP.')}</span>
               <button type="button" className="x2-btn is-small" data-testid="wx-study-start" disabled={disabled || Boolean(state.draft)} onClick={onStartStudy}>
                 {t('Start', 'Начать')}
               </button>
