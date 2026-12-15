@@ -115,11 +115,13 @@ export function IncHomePanel({ prop, state, ru, t, disabled, earthActive, earthC
             ? effortProgress(state,k,prop.curve) : null;
           const sessions = (rate: number) => progress ? Math.ceil((progress.goal-progress.effort)/perSession(rate)) : 0;
           const milestoneRate = c.milestones.find(([level]) => level === ms)?.[1];
-          const alternate = one.count > 0 && TRACKS.find(other => {
+          const postponed = (cost: number) => TRACKS.find(other => {
             if (k === other || (other === 'endurance' ? earthCapped : other !== 'computer' && state.athlete.axes[other] >= DEVELOPMENT_CAP)) return false;
             const option = quote(inc, cashCents, other, 1);
-            return option.count && option.cost > cashCents - price;
+            return option.count && option.cost > cashCents - cost;
           });
+          const alternate = one.count > 0 && postponed(price);
+          const maxAlternate = max.count >= 2 && postponed(max.cost);
           return (
             <li key={k} className={'inc2-track' + (full ? ' is-full' : '')} data-testid={`inc2-track-${k}`}>
               <div className="inc2-track-top">
@@ -135,9 +137,9 @@ export function IncHomePanel({ prop, state, ru, t, disabled, earthActive, earthC
               </div>
               <div className="inc2-bar" aria-hidden="true"><span style={{ width: `${Math.round(100 * inc.local[k] / cap)}%` }} /></div>
               <div className="inc2-track-foot">
-                <small className="inc2-note">{full ? t('Max for this home', 'Максимум для этого дома')
+                <small className="inc2-note" id={maxAlternate && maxAlternate === alternate ? `inc2-max-tradeoff-${k}` : undefined}>{full ? t('Max for this home', 'Максимум для этого дома')
                   : !one.count ? <>{t(...choiceCopy.stillNeed)} {formatCashCents(price - cashCents)}</>
-                  : alternate ? <>{t(...choiceCopy.later)}: {trackCopy(t, alternate)[0]}</>
+                  : alternate ? <>{maxAlternate === alternate ? t(...choiceCopy.bothLater) : t(...choiceCopy.later)}: {trackCopy(t, alternate)[0]}</>
                   : ms && milestoneRate && !capped ? <><Star size={11} aria-hidden="true" /> {t(`Level ${ms}: ${mult(milestoneRate)} boost`, `Уровень ${ms}: буст ${mult(milestoneRate)}`)}</> : null}</small>
                 {!full && <>
                   <button type="button" className="x2-btn is-small" data-testid={`inc2-buy-${k}`} disabled={busy || one.count < 1}
@@ -146,11 +148,13 @@ export function IncHomePanel({ prop, state, ru, t, disabled, earthActive, earthC
                     <span className="x2-num">{formatCashCents(price)}</span>
                   </button>
                   <button type="button" className="x2-btn is-small is-quiet" data-testid={`inc2-max-${k}`} disabled={busy || max.count < 2}
+                    aria-describedby={maxAlternate ? `inc2-max-tradeoff-${k}` : undefined}
                     onClick={() => act({ op: 'buy', track: k, count: max.count })}
                     aria-label={t(`Buy ${max.count} levels of ${name} for ${formatCashCents(max.cost)}`, `Купить ${max.count} ур. «${name}» за ${formatCashCents(max.cost)}`)}>
                     {t('Max', 'Макс')} ×{max.count}{max.count >= 2 && <small>{formatCashCents(max.cost)}</small>}
                   </button>
                 </>}
+                {maxAlternate && maxAlternate !== alternate && <small id={`inc2-max-tradeoff-${k}`} className="inc2-max-tradeoff">{t(...choiceCopy.maxLater)}: {trackCopy(t, maxAlternate)[0]}</small>}
               </div>
             </li>
           );

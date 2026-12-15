@@ -41,3 +41,4 @@
 .inc2-track-foot .x2-btn { flex-wrap: wrap; white-space: normal; overflow-wrap: anywhere; max-width: 100%; }
 .inc2-track-foot .x2-btn small { display: block; flex-basis: 100%; font-size: 12px; }
 .inc2-note, .inc2-head > div { min-width: 0; overflow-wrap: anywhere; }
+.inc2-max-tradeoff { flex-basis: 100%; overflow-wrap: anywhere; }

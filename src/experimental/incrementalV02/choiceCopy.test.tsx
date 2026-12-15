@@ -16,6 +16,9 @@ const panel = (cashCents: number, block: IncState = inc, earthActive = false) =>
 it('names the competing investment only when it is affordable now but not after buying', () => {
   expect(panel(2000)).toContain('Postpones: Agility trainer');
   expect(panel(4000)).not.toContain('Postpones');
+  expect(panel(20500)).toMatch(/aria-describedby="inc2-max-tradeoff-power"/);
+  expect(panel(20500)).toContain('Max postpones: Agility trainer');
+  expect(panel(20500)).toContain('$197.94');
   expect(panel(1999)).toContain('Short by $0.01');
   expect(panel(5000)).toContain('$41.20');
 });

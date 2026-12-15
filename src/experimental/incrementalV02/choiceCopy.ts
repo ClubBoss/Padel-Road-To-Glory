@@ -5,6 +5,8 @@ export const choiceCopy = {
   versus: ['vs current partner', 'к текущему напарнику'],
   capped: ['Training maxed · counts toward moving only', 'Навык на максимуме · только для переезда'],
   later: ['Postpones', 'Отложится'],
+  maxLater: ['Max postpones', 'Макс отложит'],
+  bothLater: ['Either purchase postpones', 'Любая покупка отложит'],
   stillNeed: ['Short by', 'Не хватает'],
   cancel: ['Cancel · no fans for this clip', 'Отменить · без фанатов за этот ролик'],
   pending: ['Paused', 'Пауза'],
