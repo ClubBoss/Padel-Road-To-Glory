@@ -63,6 +63,7 @@ export function WaveX2Matchday({
   onPlay,
   onQuick,
   liveOnly = false,
+  formation,
   onStartLive,
   onCanonical,
   onDiscard,
@@ -90,6 +91,7 @@ export function WaveX2Matchday({
   onSelectPlan: (p: MatchPlan) => void;
   onPlay: (sel: MatchSelection) => void;
   liveOnly?: boolean;
+  formation?: {side?: 'left' | 'right'; select: (side: 'left' | 'right' | undefined) => void};
   onQuick: (sel: MatchSelection) => void;
   onStartLive: () => void;
   onCanonical: () => void;
@@ -284,6 +286,26 @@ export function WaveX2Matchday({
         </div>}
         <p className="x2-small" id={living ? 'living-plan-hint' : undefined} aria-live={living ? 'polite' : undefined} data-testid={living ? 'wx-tactic-hint' : undefined}>{PLAN_HINT[lang][draft?.plan ?? plan]}</p>
       </section>
+
+      {formation && live && !draft && (
+        <section>
+          <span className="x2-eyebrow">{t('Your side · next Live set', 'Твоя сторона · следующий сет Live')}</span>
+          <div className="x2-seg" role="group" aria-label={t('Court side', 'Сторона корта')}>
+            {(['left', 'right'] as const).map(side => (
+              <button key={side} type="button" className="x2-side-choice" style={{minHeight:44}} data-testid={'wx-side-' + side}
+                disabled={disabled || pending || invalid} aria-pressed={formation.side === side}
+                onClick={() => formation.select(formation.side === side ? undefined : side)}>
+                {side === 'left' ? t('Left', 'Слева') : t('Right', 'Справа')}
+              </button>
+            ))}
+          </div>
+          <p className="x2-small">{t('Receive and recover here. Serve as usual.', 'Приём и возврат на позицию. Подача по правилам.')}</p>
+        </section>
+      )}
+      {draft?.courtSideV1 && canPlayLive && (
+        <p className="x2-small" data-testid="wx-side-locked">{draft.courtSideV1 === 'left'
+          ? t('This set · left side', 'В этом сете · слева') : t('This set · right side', 'В этом сете · справа')}</p>
+      )}
 
       {!draft && (!living || arenaAvailable) && (
         <details ref={arenaRef} className="x2-details" data-testid="wx-arena-drawer">

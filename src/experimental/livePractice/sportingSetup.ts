@@ -47,6 +47,7 @@ export interface SetupAthlete {
   readonly effective: Readonly<PrimaryAxes>;
 }
 export interface SportingSetup {
+  readonly courtSideV1?: 'left' | 'right';
   readonly progression?: Build["progression"];
   readonly version: typeof SPORTING_SETUP_VERSION;
   /** Opt-in short-set series. Absent from all old records. */
@@ -114,6 +115,12 @@ function pairRelative(hero: PrimaryAxes, partner: PrimaryAxes, rival: PrimaryAxe
 
 /** Kernel builds for the four athletes of a setup. */
 export function setupBuilds(setup: SportingSetup, scale: ScaleId = 'pair-relative', pointIndex = 0, lastSignature = -100): Builds {
+  if (setup.courtSideV1 !== undefined) {
+    if (scale !== CONVERGENCE_SCALE || setup.bo3Leg || !setup.progression ||
+        (setup.courtSideV1 !== 'left' && setup.courtSideV1 !== 'right')) throw new Error('invalid Live formation');
+    const b = physicalBuildsV1(setup);
+    return {...b, alex: {...b.alex!, progression: setup.progression, courtSideV1: setup.courtSideV1}};
+  }
   if(scale === CONVERGENCE_SCALE){
     const b=physicalBuildsV1(setup);
     return setup.progression?{...b,alex:{...b.alex!,progression:setup.progression}}:b;
@@ -161,6 +168,7 @@ export function sportingSetupFromCareer(career: DeltaState, plan: MatchPlan = 'b
     rivalStyleKind: rivalStyle,
     partnerId: partner.id,
     chemistry: career.athlete.partnerChemistry[partner.id] ?? partner.baseChemistry,
+    ...(draft.courtSideV1 ? { courtSideV1: draft.courtSideV1 } : {}),
     playerSide: career.athlete.preferredSide as 'left' | 'right',
     athletes: [
       { id: 'hero', name: career.athlete.athleteName, permanent: { ...permanent }, effective: { ...draft.athleteAxes } },

@@ -27,7 +27,7 @@ export interface Bo3Terminal {
 }
 
 export function bo3SetSetup(fixture: SportingSetup, ordinal: Ordinal, version: SeriesVersion = BO3_VERSION): SportingSetup {
-  if (fixture.bo3Leg) throw new Error('BO3 proof is separate from an official Glass or ordinary career result');
+  if (fixture.bo3Leg || fixture.courtSideV1 !== undefined) throw new Error('BO3 proof is separate from an official Glass or ordinary career result');
   return { ...fixture, seed: fixture.seed + '#bo3:' + ordinal,
     bo3Leg: { version, ordinal, first: ordinal === 1 ? 'far' : 'near' } };
 }
@@ -50,7 +50,7 @@ function progress(done: readonly LiveMatchRecord[], fixture: SportingSetup, vers
 /** Restore only an exact roster/seed/plan/ordinal record chain. An unfinished
  * rally isn't serialized; standard attempt checkpoint behavior is used. */
 export function reopenBo3(cp: Bo3Checkpoint): LiveMatchRecorder | Bo3Terminal | null {
-  if ((cp.version !== BO3_VERSION && cp.version !== BO3_RPG_VERSION) || cp.fixture.bo3Leg) return null;
+  if ((cp.version !== BO3_VERSION && cp.version !== BO3_RPG_VERSION) || cp.fixture.bo3Leg || cp.fixture.courtSideV1 !== undefined) return null;
   const state = progress(cp.completed, cp.fixture, cp.version);
   if (!state) return null;
   if (state.winner) {

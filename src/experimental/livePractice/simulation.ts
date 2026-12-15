@@ -110,7 +110,7 @@ export interface TickInput { tick: number; move: Direction | null; aim?: Aim | n
 export type Gesture = 'pressure' | 'finesse' | 'placed';
 /** Practice-only athlete expression on the existing three axes (1-10, 5 is neutral). It acts through mechanics, never win probability. */
 /** Match axes on the kernel scale (1-10, 5 neutral). `sync` is the partner's pair chemistry (0-100), read only for the second athlete of a pair. */
-export interface Build { progression?: { endurance:number; angle:boolean }; power: number; agility: number; control: number; sync?: number; contextual?: ContextualBuild }
+export interface Build { courtSideV1?: 'left' | 'right'; progression?: { endurance:number; angle:boolean }; power: number; agility: number; control: number; sync?: number; contextual?: ContextualBuild }
 export const NEUTRAL_BUILD: Build = { power: 5, agility: 5, control: 5 };
 export const BUILD_PRESETS = {
   balanced: { power: 5, agility: 5, control: 5 },
@@ -437,7 +437,7 @@ export class PracticePoint {
       athlete('mia', 'far', -1, { x: -2.4, z: -5.4 }, builds.mia),
       athlete('leo', 'far', 1, { x: 2.55, z: -5.2 }, builds.leo),
     ];
-    if (this.builds.alex?.contextual?.side === 'right') {
+    if ((this.builds.alex?.courtSideV1 ?? this.builds.alex?.contextual?.side) === 'right') {
       for (const a of this.athletes.filter(a => a.team === 'near')) Object.assign(a, { x: -a.x, lane: -a.lane });
     }
     if (serve) this.setUpServe(serve);
@@ -593,9 +593,10 @@ export class PracticePoint {
         && first.x * -sign >= -0.04 && Math.abs(first.x) <= 5.04;
       if (ok) {
         serving.settled = true;
-        const context = this.builds.alex?.contextual;
-        if (context && serving.returnTeam === 'far') {
-          const lane = context.side === 'left' ? -1 : 1;
+        // Service position is compulsory. Recover the formation only once the serve is legal.
+        const formation = this.builds.alex?.courtSideV1 ?? this.builds.alex?.contextual?.side;
+        if (formation && serving.returnTeam === 'far') {
+          const lane = formation === 'left' ? -1 : 1;
           Object.assign(this.athletes[0]!, { lane });
           Object.assign(this.athletes[1]!, { lane: -lane });
         }

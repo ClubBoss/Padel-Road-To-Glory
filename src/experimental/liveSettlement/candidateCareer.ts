@@ -10,15 +10,14 @@ import type { CandidateSave } from './candidateSave';
 import type { CareerAuthority, CareerRow } from './authority';
 import { boundLiveSetup, preparedLiveSetup } from './deltaAdapter';
 import { settleLiveAtomic } from './settle';
-import { LiveMatchRecorder, setupDigestOf, verifyLiveRecord, type LiveMatchRecord, type RecorderCheckpoint } from './record';
+import { LiveMatchRecorder, verifyLiveRecord, type LiveMatchRecord, type RecorderCheckpoint } from './record';
 import { careerIdentityOf } from './career';
 import { canonicalJson } from './digest';
 import { extendCheckpoint } from './isolation';
 import { checkpointScale } from './finishCareer';
-import { CONVERGENCE_SCALE, PHYSICAL_SCALES } from '../livePractice/sportingSetup';
 
 export type CandidateAction =
-  | { type: 'prepare'; args: Parameters<typeof prepareDeltaMatch> extends [unknown, ...infer Args] ? Args : never }
+  | { type: 'prepare'; courtSideV1?: 'left' | 'right'; args: Parameters<typeof prepareDeltaMatch> extends [unknown, ...infer Args] ? Args : never }
   | { type: 'canonical' }
   | { type: 'develop'; change: (state: DeltaState) => DeltaState }
   | { type: 'buy' }
@@ -88,7 +87,11 @@ function nextSave(save: CandidateSave, action: CandidateAction, nextRevision: nu
     case 'prepare': {
       const prepared = prepareDeltaMatch(s, ...action.args);
       if (prepared === s) return null;
-      return { ...save, delta: lockDeltaTactic(prepared, action.args[1]), reservation: nextRevision };
+      const locked = lockDeltaTactic(prepared, action.args[1]);
+      const side = action.courtSideV1;
+      if (side === undefined) return { ...save, delta: locked, reservation: nextRevision };
+      if ((side !== 'left' && side !== 'right') || s.athlete.economy.ledgerVersion !== 2 || !save.rpg || !locked.draft || !preparedLiveSetup(locked, save.rpg)) return null;
+      return { ...save, delta: { ...locked, draft: { ...locked.draft, courtSideV1: side } }, reservation: nextRevision };
     }
     case 'canonical':
       if (save.rpg && preparedLiveSetup(s, save.rpg)) return null;
@@ -119,7 +122,7 @@ function nextSave(save: CandidateSave, action: CandidateAction, nextRevision: nu
     case 'checkpoint': {
       const setup = preparedLiveSetup(s, save.rpg);
       if (!setup || action.checkpoint.slot !== setup.seed ||
-          ![...PHYSICAL_SCALES, CONVERGENCE_SCALE, 'pair-relative' as const].some(scale => action.checkpoint.setupDigest === setupDigestOf(setup, scale)) ||
+          !checkpointScale(setup, action.checkpoint) ||
           action.checkpoint.attempts.length < (save.interrupted?.checkpoint.attempts.length ?? 0) ||
           save.interrupted?.finished) return null;
       return { ...save, interrupted: { checkpoint: action.checkpoint, ...(action.finished ? { finished: action.finished } : {}) } };
@@ -144,7 +147,7 @@ function nextSave(save: CandidateSave, action: CandidateAction, nextRevision: nu
 export class CandidateCareer {
   private replayCursor?: { row: CareerRow; recorder: LiveMatchRecorder };
   constructor(private readonly authority: CareerAuthority, private readonly convergence = false, private readonly strictLive = false,
-    private readonly extension?: CandidateExtension) {}
+    private readonly extension?: CandidateExtension, private readonly allowCourtSide = false) {}
 
   private advanced(save: CandidateSave, now: number): CandidateSave {
     const next = advance(save, now, this.extension?.progression?.(save));
@@ -193,6 +196,7 @@ export class CandidateCareer {
 
   async writeSnapshot(snapshot: CandidateSnapshot, action: CandidateAction, now?: number):
     Promise<{ status: 'applied'; snapshot: CandidateSnapshot } | { status: Exclude<CandidateWrite, 'applied'> }> {
+    if (action.type === 'prepare' && action.courtSideV1 !== undefined && !this.allowCourtSide) return { status: 'rejected' };
     const before = snapshot.save;
     const ext = this.extension;
     if (ext?.incompatible?.(before)) return { status: 'rejected' };

@@ -64,7 +64,9 @@ export const PHYSICAL_POWER_V2_KERNEL = 'live-kernel-power-v1-physical-v2' as co
 type Replayer = typeof replayPoint;
 const physicalReplay: Replayer = record => replayPoint({ ...record, racketVersion: PHYSICAL_EXECUTION });
 const powerReplay: Replayer = record => replayPoint({ ...record, racketVersion: RACKET_POWER_V1 });
+const SIDE_KERNEL = 'live-kernel-convergence-side-v1';
 const KERNELS = new Map<string, Replayer>([
+  [SIDE_KERNEL, r => replayPoint({ ...r, racketVersion: RACKET_CONVERGENCE_V1 })],
   [CURRENT_KERNEL_VERSION, replayPoint], [CONTEXTUAL_KERNEL, replayPoint],
   [PHYSICAL_COORDINATION_KERNEL, physicalReplay], [PHYSICAL_PROGRESSION_KERNEL, physicalReplay],
   ['live-kernel-convergence-v1', r => replayPoint({ ...r, racketVersion:RACKET_CONVERGENCE_V1 })],
@@ -216,7 +218,7 @@ export class LiveMatchRecorder {
     if (!this.finished) throw new Error('set not finished');
     const outcome: LiveOutcome = { winner: this.set.winner!, finalScore: this.set.scoreAfter(), scoredPoints: this.set.history.length };
     const setupDigest = setupDigestOf(this.setup, this.scale);
-    return { schema: LIVE_RECORD_SCHEMA, version: LIVE_RECORD_VERSION, engine: LIVE_ENGINE, rulesVersion: RULES_VERSION, kernelVersion: kernelOfScale(this.scale), kernelFingerprint: kernelFingerprint(), setupVersion: SPORTING_SETUP_VERSION,
+    return { schema: LIVE_RECORD_SCHEMA, version: LIVE_RECORD_VERSION, engine: LIVE_ENGINE, rulesVersion: RULES_VERSION, kernelVersion: this.setup.courtSideV1 ? SIDE_KERNEL : kernelOfScale(this.scale), kernelFingerprint: kernelFingerprint(), setupVersion: SPORTING_SETUP_VERSION,
       scale: this.scale, setup: this.setup, setupDigest, slot: this.slot, matchId: matchIdOf(setupDigest, this.attempts, outcome),
       attempts: this.attempts, outcome, outcomeDigest: digestOf(outcome),
       // live-limits-2 records stay byte-identical to what shipped before: the field is only written for a later policy.
@@ -252,7 +254,11 @@ export function checkRecordShape(raw: unknown): VerifyResult | LiveMatchRecord {
       ![0, 1, 2].includes(leg.ordinal) || leg.first !== (leg.ordinal === 1 ? 'far' : 'near') ||
       r.scale !== (leg.version === 'bo3-rpg-v2' ? CONVERGENCE_SCALE : PHYSICAL_POWER_V1_SCALE)))
     return reject('unsupported_version', undefined, true);
-  const binding = BOUND_KERNELS.get(r.scale);
+  const side = r.setup.courtSideV1;
+  if (side !== undefined && ((side !== 'left' && side !== 'right') || r.scale !== CONVERGENCE_SCALE ||
+      !r.setup.progression || leg !== undefined)) return reject('unsupported_version', undefined, true);
+  if ((r.kernelVersion === SIDE_KERNEL) !== (side !== undefined)) return reject('kernel_mismatch');
+  const binding = side ? SIDE_KERNEL : BOUND_KERNELS.get(r.scale);
   if (binding ? r.kernelVersion !== binding : [...BOUND_KERNELS.values()].includes(r.kernelVersion)) return reject('kernel_mismatch');
   if (!replayerFor(r.kernelVersion)) return reject('kernel_mismatch', undefined, true);
   // An unknown limits policy is kept (recoverable), never reinterpreted under another policy's ceilings.

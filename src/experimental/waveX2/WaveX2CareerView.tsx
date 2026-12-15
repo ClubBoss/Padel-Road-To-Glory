@@ -113,6 +113,7 @@ export function WaveX2CareerView({
   onRecover,
   incremental,
   talent3 = false,
+  courtSideEnabled = false,
 }: {
   playtest?: boolean;
   integrity?: boolean;
@@ -158,7 +159,7 @@ export function WaveX2CareerView({
   onReopen?: () => void | Promise<void>;
   onDismissReward: () => void;
   onDevelop: (fn: (s: DeltaState) => DeltaState) => Promise<DeltaState | undefined>;
-  onPrepare: (champion: boolean, plan: MatchPlan, arenaEvent?: DeltaArenaEvent, elite?: boolean, ordinaryName?: string) => Promise<unknown>;
+  onPrepare: (champion: boolean, plan: MatchPlan, arenaEvent?: DeltaArenaEvent, elite?: boolean, ordinaryName?: string, courtSideV1?: 'left' | 'right') => Promise<unknown>;
   onStartLive: () => void;
   onCanonical: () => Promise<unknown>;
   onDiscard: () => Promise<unknown>;
@@ -167,6 +168,7 @@ export function WaveX2CareerView({
   incremental?: IncrementalProp;
   /** V0.3 Talent & Specialization UX prototype (default off). */
   talent3?: boolean;
+  courtSideEnabled?: boolean;
 }) {
   const [tab, setTab] = useState<Tab>(() => (state.draft ? 'matchday' : 'home'));
   const routeContent = useRef<HTMLElement>(null);
@@ -189,6 +191,7 @@ export function WaveX2CareerView({
   }
   // One-tap play: prepare commits the frozen draft, then the live court opens on the next render.
   const [pendingPlay, setPendingPlay] = useState(false);
+  const [courtSide, setCourtSide] = useState<'left' | 'right'>();
   const [focusSlot, setFocusSlot] = useState<ArchiveSlot | undefined>();
   const quickBusy = useRef(false);
   const [choice, setChoice] = useState<MatchChoice>();
@@ -247,6 +250,7 @@ export function WaveX2CareerView({
   useEffect(() => {
     if (state.draft) {
       setPlan(state.draft.plan);
+      setCourtSide(undefined);
       setChoice(undefined);
       setOpenArena(false);
       setTab('matchday');
@@ -264,7 +268,8 @@ export function WaveX2CareerView({
       return;
     }
     setPendingPlay(true);
-    const prepared = await onPrepare(sel.champion, plan, sel.arenaEvent, sel.elite, sel.ordinaryName);
+    const prepared = await onPrepare(sel.champion, plan, sel.arenaEvent, sel.elite, sel.ordinaryName,
+      courtSideEnabled ? courtSide : undefined);
     if (!prepared) setPendingPlay(false);
   };
   const quick = async (sel: MatchSelection) => {
@@ -651,6 +656,7 @@ export function WaveX2CareerView({
         )}
         {tab === 'matchday' && (
           <WaveX2Matchday
+            formation={courtSideEnabled ? {side: state.draft?.courtSideV1 ?? courtSide, select: setCourtSide} : undefined}
             safeDraftExit={safeDraftExit}
             focusDraftReturn={focusDraftReturn && !draftReturnCanceled.current && !modal && !onReopen}
             liveOnly={Boolean(convergence)}

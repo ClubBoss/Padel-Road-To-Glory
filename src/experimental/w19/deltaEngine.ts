@@ -252,6 +252,8 @@ interface DeltaEncounter {
   athleteAxes: PrimaryAxes;
 }
 export interface DeltaMatchDraft extends DeltaEncounter {
+  /** Live-only formation, never the canonical side-fit input. Omitted from legacy drafts. */
+  readonly courtSideV1?: 'left' | 'right';
   plan: MatchPlan;
   selected?: MatchPlan;
   opening?: DeltaOpening;

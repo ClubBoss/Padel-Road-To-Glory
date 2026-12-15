@@ -11,7 +11,7 @@ type SaveAttempt = (checkpoint: RecorderCheckpoint, finished?: LiveMatchRecord) 
  * Keep that scale on resume. The checkpoint resource policy, unlike the kernel, upgrades to v3. */
 export function checkpointScale(setup: SportingSetup, checkpoint: RecorderCheckpoint) {
   return [...PHYSICAL_SCALES, CONVERGENCE_SCALE, 'pair-relative' as const].find(scale =>
-    setupDigestOf(setup, scale) === checkpoint.setupDigest);
+    (!setup.courtSideV1 || scale === CONVERGENCE_SCALE) && setupDigestOf(setup, scale) === checkpoint.setupDigest);
 }
 
 /** The caller must first stop playback and drain every queued write. This checks the

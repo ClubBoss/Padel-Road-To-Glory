@@ -74,7 +74,7 @@ export function UnifiedCareer({ playtest = false }: { playtest?: boolean }) {
   const [talent3] = useState(() => convergence && talent3Enabled());
   const db = inc2 ? inc2CareerDb() : pexOutcomes ? PEX_OUTCOMES_CAREER_DB : pexJourneys ? PEX_JOURNEYS_CAREER_DB : pexFollow ? PEX_FOLLOW_CAREER_DB : pexNext ? PEX_NEXT_CAREER_DB : continuous ? PEX_CONTINUOUS_CAREER_DB : wave1 ? PEX_WAVE1_CAREER_DB : floors ? QUALITY_FLOORS_CAREER_DB : grand ? GRAND_QUALITY_CAREER_DB : complete ? COMPLETION_CAREER_DB : premium2 ? PREMIUM_EXPERIENCE_CAREER_DB : quickWins ? QUICK_WINS_CAREER_DB : experience ? 'padel_legacies_experience_v1' : closure ? 'padel_legacies_closure_v1' : convergence ? 'padel_legacies_convergence_v1' : legacies ? LEGACIES_DB : truthUi ? PRODUCT_INTEGRITY_DB : living ? LIVING_DB : beta ? 'padel_grand_beta_v1' : finishEnabled ? FINISH_DB : playtest ? PLAYTEST_DB : UNIFIED_CAREER_DB;
   const receiptKey = db + ':pending-receipt';
-  const [career] = useState(() => new CandidateCareer(new IdbAuthority(db), convergence, closure, inc2 ? incExtension(inc2Ladder(), inc2V2 ? 2 : 1) : undefined));
+  const [career] = useState(() => new CandidateCareer(new IdbAuthority(db), convergence, closure, inc2 ? incExtension(inc2Ladder(), inc2V2 ? 2 : 1) : undefined, talent3 && inc2V2));
   const [snapshot, setSnapshot] = useState<CandidateSnapshot>();
   // The view projects committed snapshots. Only the current authority revision can issue a write.
   const latest = useRef<CandidateSnapshot | undefined>(undefined);
@@ -419,7 +419,9 @@ export function UnifiedCareer({ playtest = false }: { playtest?: boolean }) {
         onReopen={!latest.current ? reopen : undefined}
         onDismissReward={() => { if (finishEnabled) rememberReceipt(receiptKey); setReward(false); }}
         onDevelop={fn => change({ type: 'develop', change: fn })}
-        onPrepare={(...args) => change({ type: 'prepare', args })}
+        courtSideEnabled={talent3 && inc2V2}
+        onPrepare={(champion, plan, arenaEvent, elite, ordinaryName, courtSideV1) =>
+          change({ type: 'prepare', args: [champion, plan, arenaEvent, elite, ordinaryName], courtSideV1 })}
         onStartLive={start}
         onCanonical={async () => { if (await change({ type: 'canonical' })) setReward(true); }}
         onDiscard={() => change({ type: 'discard' })}

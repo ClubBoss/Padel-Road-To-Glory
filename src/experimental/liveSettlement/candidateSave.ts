@@ -122,6 +122,7 @@ export function decodeCandidate(raw: string): CandidateSave | null {
       : deserializeDelta(parsed.delta);
     if (!delta || !delta.development || delta.archive?.mode !== 'sport-stable' || parsed.identity !== candidateIdentity(delta)) return null;
     const save: CandidateSave = { ...parsed, delta };
+    if (delta.draft?.courtSideV1 && !save.rpg) return null;
     if (!validRpg(save.rpg) || (save.rpg && save.rpg.sets !== delta.matchSeq) ||
         (save.earth !== undefined && (!save.rpg || !save.earth || typeof save.earth.id !== 'string' || !save.earth.id.startsWith(save.identity + ':earth:') ||
           save.rpg.claimedTraining.includes(save.earth.id) || !Number.isSafeInteger(save.earth.remaining) ||
@@ -139,7 +140,7 @@ export function decodeCandidate(raw: string): CandidateSave | null {
     if (save.interrupted) {
       const { checkpoint, finished } = save.interrupted;
       const setup = preparedLiveSetup(delta, save.rpg);
-      const matches = setup && checkpoint?.slot === setup.seed && [...PHYSICAL_SCALES, CONVERGENCE_SCALE, 'pair-relative' as const].some(scale => checkpoint.setupDigest === setupDigestOf(setup, scale)) &&
+      const matches = setup && checkpoint?.slot === setup.seed && [...PHYSICAL_SCALES, CONVERGENCE_SCALE, 'pair-relative' as const].some(scale => (!setup.courtSideV1 || scale === CONVERGENCE_SCALE) && checkpoint.setupDigest === setupDigestOf(setup, scale)) &&
         Array.isArray(checkpoint.attempts);
       if (!matches || (finished && (finished.slot !== checkpoint.slot || finished.setupDigest !== checkpoint.setupDigest ||
           digestOf(finished.attempts) !== digestOf(checkpoint.attempts)))) save.interrupted = null;

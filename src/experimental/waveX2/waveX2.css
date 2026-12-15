@@ -332,6 +332,7 @@
   cursor: pointer;
   padding: 0 6px;
 }
+.x2-seg button.x2-side-choice[aria-pressed='true'],
 .x2-seg button[aria-selected='true'],
 .x2-seg button[aria-checked='true'] { background: var(--x2-raised); color: var(--x2-text); box-shadow: inset 0 -2px 0 var(--x2-court); }
 .x2-seg button:disabled { opacity: 0.45; cursor: not-allowed; }

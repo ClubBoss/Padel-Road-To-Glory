@@ -163,6 +163,8 @@ function readDelta(raw: string, verifyExternalResult?: (state: DeltaState) => bo
     } else if (s.matchSeq !== 0 && !verifyExternalResult) return null;
     if (s.draft) {
       const d = s.draft;
+      if (d.courtSideV1 !== undefined && ((d.courtSideV1 !== 'left' && d.courtSideV1 !== 'right') ||
+          !d.selected || s.athlete.economy.ledgerVersion !== 2 || !s.development || s.archive?.mode !== 'sport-stable' || s.cleared >= 4 || d.arenaEvent || s.tour?.active)) return null;
       if (d.arenaEvent !== undefined && (s.cleared !== 4 || !d.champion || d.opening !== 'club' ||
         !DELTA_ARENA_EVENTS.includes(d.arenaEvent))) return null;
       if (d.arenaObjectiveVersion !== undefined && (!d.arenaEvent ||
