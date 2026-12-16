@@ -197,6 +197,7 @@ export function WaveX2CareerView({
   const [pendingPlay, setPendingPlay] = useState(false);
   const [courtSide, setCourtSide] = useState<'left' | 'right'>();
   const [focusSlot, setFocusSlot] = useState<ArchiveSlot | undefined>();
+  const [gearReturn, setGearReturn] = useState<{ model: ModelId; career: number; seq: number; frontier: number; rival: string; champion: boolean }>();
   const quickBusy = useRef(false);
   const [choice, setChoice] = useState<MatchChoice>();
   const [openArena, setOpenArena] = useState(false);
@@ -363,6 +364,7 @@ export function WaveX2CareerView({
 
   const go = (next: Tab, sub?: X2AthleteTab) => {
     draftReturnCanceled.current = true;
+    if (next !== 'athlete' || sub !== 'equipment') setGearReturn(undefined);
     if (sub) setAthleteTab(sub);
     setOpenArena(false);
     if (next !== 'career') { journalReturnFocus.current = undefined; setStoryOpen(false); setJournalRequest(undefined); }
@@ -469,6 +471,25 @@ export function WaveX2CareerView({
     && !state.development?.home && !state.development?.coach && convergence?.earth === undefined
     ? { rival: trainingTarget.rivalName, open: (keyboard: boolean) => goFromControl('matchday', keyboard) }
     : undefined;
+  const gearReady = nextTrainingUx && incremental?.inc.version === INC_VERSION_V2
+    && trainingTarget?.live && !pendingPlay && !state.draft && !state.tour?.active && !onReopen && !problemText;
+  const reviewUpgrade = gearReady && !disabled && rewardInfo?.source === 'live' && rewardInfo.won && earned
+    ? (model: ModelId, keyboard: boolean) => {
+      if (!earned.draws.some(draw => !draw.duplicate && draw.id === model) || !state.archive?.owned.includes(model)) return;
+      setGearReturn({ model, career: state.athlete.createdAtMs, seq: state.matchSeq, frontier: state.cleared,
+        rival: trainingTarget.rivalName, champion: trainingTarget.champion });
+      onDismissReward();
+      setFocusSlot(archiveModel(model).slot);
+      goFromControl('athlete', keyboard, 'equipment');
+    } : undefined;
+  const gearMatch = gearReady && gearReturn && tab === 'athlete' && athleteTab === 'equipment'
+    && gearReturn.career === state.athlete.createdAtMs && gearReturn.seq === state.matchSeq && gearReturn.frontier === state.cleared
+    && gearReturn.rival === trainingTarget.rivalName && gearReturn.champion === trainingTarget.champion
+    ? { model: gearReturn.model, rival: gearReturn.rival, open: (keyboard: boolean) => goFromControl('matchday', keyboard) }
+    : undefined;
+  useEffect(() => {
+    if (tab !== 'athlete' || athleteTab !== 'equipment') setGearReturn(undefined);
+  }, [tab, athleteTab]);
   function openTraining() {
     if (!contextualDrill) { go('athlete', 'training'); return; }
     go('home');
@@ -647,9 +668,10 @@ export function WaveX2CareerView({
             living={living}
             playtest={playtest}
             integrity={integrity}
-            key={focusSlot ?? 'athlete'}
+            key={gearMatch ? `earned-${gearMatch.model}-${state.matchSeq}` : focusSlot ?? 'athlete'}
             isX3={isX3}
             focusSlot={focusSlot}
+            gearMatch={gearMatch}
             focusAxis={focusAxis}
             beta={resultB}
             state={state}
@@ -825,6 +847,7 @@ export function WaveX2CareerView({
           keyboardSafe={closure} rpgGain={rpgGain} key={state.matchSeq} state={state} reward={rewardInfo} liveRecord={liveRecord} resultPP={resultPP}
           t={t} ru={ru} busy={resultBusy} equipping={equipping} equipFailed={failedSeq === state.matchSeq}
           onEquip={id => { void inlineEquip(id); }}
+          onReviewUpgrade={reviewUpgrade}
           onViewGear={id => { onDismissReward(); setFocusSlot(archiveModel(id).slot); go('athlete', 'equipment'); }}
           onRematch={rematch ? () => { onDismissReward(); void (!(matchIntent(state)?.live) ? quick(rematch) : play(rematch)); } : undefined}
           onTrain={() => {

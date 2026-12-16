@@ -32,6 +32,7 @@ import { partnerChapter } from '../livingCareerV05/livingV05';
 import { AXIS_SHORT, SLOT, compareToEquipped, gearDeltaText, gearValue, gearVerdictShort, signedGear } from './gearCompare';
 
 type ModelId = Parameters<typeof archiveModel>[0];
+export type RewardGearMatch = { model: ModelId; rival: string; open: (keyboard: boolean) => void };
 export type X2AthleteTab = 'equipment' | 'training' | 'talents' | 'partner';
 
 const LEFT: readonly ArchiveSlot[] = ['racket', 'jersey', 'overgrip'];
@@ -66,6 +67,7 @@ export function WaveX2Athlete({
   disabled,
   tab,
   focusSlot,
+  gearMatch,
   focusAxis,
   beta = false,
   living = false,
@@ -114,6 +116,7 @@ export function WaveX2Athlete({
   onBuyCase: (request: { kind: 'sport' } | { kind: 'focus'; slot: ArchiveSlot }) => void;
   /** Slot to open first, e.g. the slot of an item just equipped from a reward. */
   focusSlot?: ArchiveSlot;
+  gearMatch?: RewardGearMatch;
   focusAxis?: PrimaryAxisId | 'endurance';
   beta?: boolean;
   living?: boolean;
@@ -152,7 +155,11 @@ export function WaveX2Athlete({
 }) {
   const lang = ru ? 'ru' : 'en';
   const detailRef = useRef<HTMLElement>(null);
-  const [compareId, setCompareId] = useState<ModelId>();
+  const [compareId, setCompareId] = useState<ModelId | undefined>(() => {
+    if (!gearMatch || tab !== 'equipment' || disabled || state.draft) return;
+    const modelSlot = archiveModel(gearMatch.model).slot;
+    if (modelSlot === focusSlot && state.archive?.owned.includes(gearMatch.model) && state.archive.equipped[modelSlot] !== gearMatch.model) return gearMatch.model;
+  });
   const comparePanel = useRef<HTMLDivElement>(null);
   const activeSlotButton = useRef<HTMLButtonElement>(null);
   const focusKitAfterCompare = useRef(false);
@@ -174,6 +181,8 @@ export function WaveX2Athlete({
   const archive = state.archive;
   const equipped = archive?.equipped ?? {};
   const owned = archive?.owned ?? [];
+  const gearReturn = kit && !disabled && !state.draft && gearMatch
+    && archiveModel(gearMatch.model).slot === slot && owned.includes(gearMatch.model) ? gearMatch : undefined;
   const casesRef = useRef<HTMLElement>(null);
   const tier = archiveTier(state.cleared);
   const sportReq = { kind: 'sport' as const };
@@ -408,6 +417,13 @@ export function WaveX2Athlete({
                 })}
               </div>
             )}
+            {gearReturn && <div className="x2-row">
+              <small>{t(`Next: ${gearReturn.rival}`, `Далее: ${gearReturn.rival}`)}</small>
+              <button type="button" className="x2-btn is-small" style={{ minHeight: 44 }}
+                data-testid="gear-return-matchday" onClick={event => gearReturn.open(event.detail === 0)}>
+                {t('Match setup', 'Подготовка к матчу')}
+              </button>
+            </div>}
           </section>
 
           {kit && convergence && <LegacyGearSummary state={state} ru={ru} ranks={convergenceGearRanks} showTotals={detailedKitTotals} />}

@@ -40,6 +40,7 @@ interface LivingResultProps {
   equipFailed: boolean;
   onEquip: (id: ModelId) => void;
   onViewGear: (id: ModelId) => void;
+  onReviewUpgrade?: (id: ModelId, keyboard: boolean) => void;
   onRematch?: () => void;
   onTrain: () => void;
   onNext: () => void;
@@ -62,7 +63,7 @@ function earnedCaseLabel(milestone: string, t: T): string | undefined {
 export function LivingResult({
   premium2 = false, conciseLossResult = false,
   state, reward, liveRecord, resultPP, rpgGain, keyboardSafe, experience, explainRewardSource, preserveLossTraining, newPoint, canSpendDevelopmentPoint = true, onDevelopment, t, ru, busy, equipping, equipFailed,
-  onEquip, onViewGear, onRematch, onTrain, onNext, nextLive, onHome, story,
+  onEquip, onViewGear, onReviewUpgrade, onRematch, onTrain, onNext, nextLive, onHome, story,
 }: LivingResultProps) {
   const dialog = useRef<HTMLDivElement>(null);
   function keepFocus(e: KeyboardEvent<HTMLDivElement>) {
@@ -191,11 +192,21 @@ export function LivingResult({
                 if (action === 'none' || action === 'worn') return null;
                 const equip = action === 'equip';
                 const label = equip ? t('Equip', 'Надеть') : t('View Gear', 'Снаряжение');
-                return <button type="button" className={equip ? 'x2-btn px-equip' : 'x2-btn is-quiet'}
+                const actionControl = <button type="button" className={equip ? 'x2-btn px-equip' : 'x2-btn is-quiet'}
                   data-testid={equip ? 'px-equip-inline' : 'px-view-gear'} aria-label={`${label} · ${archiveModelName(t, draw.id, true)}`}
                   disabled={busy || Boolean(state.draft)} onClick={() => (equip ? onEquip : onViewGear)(draw.id)}>
                   {equipping === draw.id ? t('Equipping…', 'Надеваем…') : label}
                 </button>;
+                if (!equip || !onReviewUpgrade || reward.source !== 'live' || !reward.won) return actionControl;
+                const review = t('Compare gear', 'Сравнить снаряжение');
+                return <div style={{ display: 'grid', gap: 4, minWidth: 0 }}>
+                  {actionControl}
+                  <button type="button" className="x2-btn is-quiet" style={{ minHeight: 44, whiteSpace: 'normal' }}
+                    data-testid="px-review-upgrade" aria-label={`${review} · ${archiveModelName(t, draw.id, true)}`}
+                    disabled={busy || Boolean(state.draft)} onClick={event => onReviewUpgrade(draw.id, event.detail === 0)}>
+                    {review}
+                  </button>
+                </div>;
               }} />
           </div>}
           {equipFailed && <p role="alert" className="living-result-note">{t('Could not equip. Try again or keep playing.', 'Не удалось надеть. Повторите или продолжите игру.')}</p>}

@@ -1,0 +1,71 @@
+import { renderToStaticMarkup } from 'react-dom/server';
+import { expect, it } from 'vitest';
+import { createArchiveCareer } from '../v10g/sportFirst';
+import type { DeltaState } from '../w19/deltaEngine';
+import { LivingResult } from './LivingResult';
+import { WaveX2Athlete } from './WaveX2Athlete';
+
+const model = '1:overgrip:rare';
+const state = createArchiveCareer(1000, 'sport-stable');
+// Deterministic UI fixture of the earned item's real first-win schema, not new playthrough evidence.
+state.matchSeq = 1;
+state.archive!.owned = [model];
+state.archive!.cases = [{ kind: 'earned', milestone: 'milestone:first-win', seq: 1, tier: 1,
+  draws: [{ id: model, duplicate: false }], ppHalf: 14, cashCents: 0 }];
+const noOp = () => {};
+const en = (english: string) => english;
+const ru = (_english: string, russian: string) => russian;
+
+function result(opts: Partial<Parameters<typeof LivingResult>[0]> = {}) {
+  return renderToStaticMarkup(<LivingResult state={state} ru={false} nextLive
+    reward={{ source: 'live', scoreLabel: '5–3', rival: 'Mia & Leo', won: true, cashCents: 2000, xp: 24 }}
+    t={en} busy={false} equipFailed={false} onEquip={noOp} onViewGear={noOp}
+    onTrain={noOp} onNext={noOp} onHome={noOp} {...opts} />);
+}
+function gear(opts: Partial<Parameters<typeof WaveX2Athlete>[0]> = {}) {
+  return renderToStaticMarkup(<WaveX2Athlete state={state} playtest convergence ru={false} t={en} tab="equipment"
+    focusSlot="overgrip" disabled={false} onTab={noOp} onEquip={noOp} onBuyCase={noOp} onTrainAxis={noOp}
+    onToggleHomeProgram={noOp} onCancelHomeProgram={noOp} onStartCoach={noOp} onImproveAxis={noOp}
+    onSelectSide={noOp} onInviteTrial={noOp} onSwitchPartner={noOp} onChoosePerk={noOp} {...opts} />);
+}
+const target = { model, rival:'Nora & Sam', open:noOp } as const;
+
+it('offers a review of a real upgrade alongside quick Equip and the existing Play next', () => {
+  for (const [locale, t] of [[false, en], [true, ru]] as const) {
+    const html = result({ onReviewUpgrade: noOp, ru: locale, t });
+    expect(html).toContain('data-testid="px-equip-inline"');
+    expect(html).toContain('data-testid="px-review-upgrade"');
+    expect(html).toContain(locale ? 'Сравнить снаряжение' : 'Compare gear');
+    expect(html).toContain('data-testid="wx-reward-next"');
+  }
+  expect(result()).not.toContain('data-testid="px-review-upgrade"');
+});
+
+it('opens the earned model comparison directly and gives a named next route without requiring Equip', () => {
+  const html = gear({ gearMatch: target });
+  expect(html).toContain('data-testid="wx-compare-values"');
+  expect(html).toContain(`data-testid="wx-equip-${model}"`);
+  expect(html).toContain('Next: Nora &amp; Sam');
+  expect(html).toContain('>Match setup</button>');
+  const withItem: DeltaState = { ...state, archive: { ...state.archive!, equipped: { overgrip: model } } };
+  const worn = gear({ gearMatch: target, state: withItem });
+  expect(worn).not.toContain('data-testid="wx-compare-values"');
+  expect(worn).toContain('data-testid="gear-return-matchday"');
+});
+
+it('does not offer gear return for unavailable kit, another slot, a committed match, or legacy route', () => {
+  const unowned = { ...state, archive: { ...state.archive!, owned: [] } };
+  const draft = { ...state, draft: {} as NonNullable<typeof state.draft> };
+  for (const html of [gear(), gear({ gearMatch: target, focusSlot:'racket' }), gear({ gearMatch: target, state:unowned }),
+    gear({ gearMatch: target, state:draft }), gear({ gearMatch:target, disabled:true }), gear({ gearMatch:target, tab:'training' })]) {
+    expect(html).not.toContain('data-testid="gear-return-matchday"');
+  }
+});
+
+it('does not turn a duplicate or an older Quick result into a new review route', () => {
+  const quick = { source: 'canonical', won: true, scoreLabel: '5–3', rival: 'Mia & Leo', cashCents: 2000, xp: 24 } as const;
+  expect(result({ reward: quick, onReviewUpgrade: noOp })).not.toContain('data-testid="px-review-upgrade"');
+  const duplicate: DeltaState = { ...state, archive: { ...state.archive!,
+    cases: [{ ...state.archive!.cases[0]!, draws: [{ id: model, duplicate: true }] }] } };
+  expect(result({ state: duplicate, onReviewUpgrade: noOp })).not.toContain('data-testid="px-review-upgrade"');
+});
