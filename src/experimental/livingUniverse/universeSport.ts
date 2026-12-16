@@ -1,4 +1,4 @@
-export type UniverseSport = { heading: string; tip: string; supportedChoice: string };
+export type UniverseSport = { heading: string; tip: string; supportedChoice: string; courtCue: string };
 
 type Locale = 'en' | 'ru';
 type School = 'tide' | 'slipstream' | 'kiln' | 'bedrock' | 'unknown';
@@ -9,49 +9,57 @@ const copy: Record<School, Record<Locale, UniverseSport>> = {
   tide: {
     en: {
       heading: 'Tide · Place the ball',
-      tip: 'Choose placement when the diagonal opens. Equipped Soft Angle can shorten some prepared short diagonal volleys near the net in Live.',
-      supportedChoice: 'Train Control, or review Soft Angle under Athlete → Talents when available.',
+      tip: 'When equipped, Soft Angle can shorten some prepared short diagonal volleys near the net in Live.',
+      supportedChoice: 'In Athlete → Talents, consider equipping Soft Angle if unlocked and you have a free point.',
+      courtCue: 'Watch where a short diagonal volley lands.',
     },
     ru: {
       heading: 'Прилив · Игра на точность',
-      tip: 'Когда открывается диагональ, важна точность. В Live оснащённый «Мягкий угол» может укоротить подготовленный короткий удар с лёта по диагонали у сетки.',
-      supportedChoice: 'Выберите «Тренировать контроль» или откройте «Мягкий угол» в разделе «Атлет → Таланты», если он доступен.',
+      tip: 'В Live оснащённый «Мягкий угол» может сделать короткий удар с лёта по диагонали у сетки ещё короче.',
+      supportedChoice: 'В разделе «Атлет → Таланты» можно оснастить «Мягкий угол», если он открыт и есть свободное очко.',
+      courtCue: 'Заметьте, где мяч отскакивает после удара с лёта по диагонали.',
     },
   },
   slipstream: {
     en: {
       heading: 'Slipstream · Make room for two',
-      tip: 'Get to the ball early and leave your partner room to cover. A chosen receiving side doesn’t change who serves.',
-      supportedChoice: 'Train Agility or pick your receiving side in Live Matchday when available.',
+      tip: 'Serve rotation stays the same.',
+      supportedChoice: 'Pick a receiving side where available in Live Matchday.',
+      courtCue: 'Notice where you and your partner start the return.',
     },
     ru: {
       heading: 'Поток · Место для двоих',
-      tip: 'Успевайте к мячу, но оставляйте напарнику место для подстраховки. Сторона приёма не меняет порядок подачи.',
-      supportedChoice: 'Выберите «Тренировать ловкость» или сторону приёма в разделе «Матч», если она доступна в Live.',
+      tip: 'Сторона приёма не меняет порядок подачи.',
+      supportedChoice: 'Выберите сторону приёма в подготовке к матчу Live, если она доступна.',
+      courtCue: 'Заметьте, где вы и напарник начинаете приём.',
     },
   },
   kiln: {
     en: {
       heading: 'Kiln · Set up the attack',
-      tip: 'Get into position before adding pace. Net pressure brings the pair forward more often; it doesn’t force an overhead.',
-      supportedChoice: 'Train Power or choose Net pressure under Game plan.',
+      tip: 'Your pair tends to play closer to the net. The plan doesn’t force a shot.',
+      supportedChoice: 'In Live Matchday, choose Game plan → Net pressure.',
+      courtCue: 'Watch how close your pair is to the net before a volley.',
     },
     ru: {
       heading: 'Горн · Подготовка атаки',
-      tip: 'Сначала займите позицию, потом прибавляйте темп. План «У сетки» чаще выводит пару вперёд, но не заставляет бить сверху.',
-      supportedChoice: 'Выберите «Тренировать силу» или попробуйте план «У сетки» перед матчем.',
+      tip: 'С этим планом пара чаще располагается ближе к сетке. Он не задаёт конкретный удар.',
+      supportedChoice: 'В подготовке к матчу Live выберите «План на игру → У сетки».',
+      courtCue: 'Заметьте, как близко пара подходит к сетке перед ударом с лёта.',
     },
   },
   bedrock: {
     en: {
       heading: 'Bedrock · Recover as a pair',
-      tip: 'After a long exchange, recover your positions together. Endurance’s sporting effect is not established.',
-      supportedChoice: 'Choose Endurance training when available, or set Balanced in Matchday to mix net play with deeper coverage.',
+      tip: 'This is a positioning plan. An Endurance effect on play is not established.',
+      supportedChoice: 'In Live Matchday, choose Game plan → Defend.',
+      courtCue: 'Watch how your pair covers deep court under pressure.',
     },
     ru: {
       heading: 'Опора · Возвращение в позицию',
-      tip: 'После длинного розыгрыша возвращайтесь на позиции вместе. Игровой эффект Выносливости пока не подтверждён.',
-      supportedChoice: 'Выберите «Развить выносливость», когда тренировка доступна, или план «Баланс», чтобы сочетать игру у сетки и в глубине.',
+      tip: 'Это план расстановки. Игровой эффект выносливости пока не подтверждён.',
+      supportedChoice: 'В подготовке к матчу Live выберите «План на игру → Защита».',
+      courtCue: 'Заметьте, как пара держит глубину под давлением.',
     },
   },
   unknown: {
@@ -59,11 +67,13 @@ const copy: Record<School, Record<Locale, UniverseSport>> = {
       heading: 'Match preparation',
       tip: 'Review your pair and game plan before playing.',
       supportedChoice: 'Open Matchday to see the options already available to you.',
+      courtCue: '',
     },
     ru: {
       heading: 'Подготовка к матчу',
       tip: 'Перед сетом проверьте состав пары и план на игру.',
       supportedChoice: 'Откройте «Матч», чтобы посмотреть доступные варианты подготовки.',
+      courtCue: '',
     },
   },
 };

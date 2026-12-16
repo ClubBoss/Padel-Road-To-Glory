@@ -2,36 +2,36 @@ import { expect, it } from 'vitest';
 
 import { getUniverseSport as read } from './universeSport';
 
-it('offers distinct existing choices for four schools, not four variations of the same generic prompt', () => {
-  const tide = read('tide','en');
-  expect(tide?.supportedChoice).toContain('Train Control');
-  expect(tide?.supportedChoice).toContain('Talents');
-  expect(tide?.tip).toMatch(/equipped Soft Angle can shorten some prepared short diagonal volleys near the net/i);
-  const slipstream = read('slipstream','en');
-  expect(slipstream?.supportedChoice).toMatch(/Train Agility.*receiving side.*Live Matchday/);
-  expect(slipstream?.tip).toMatch(/doesn’t change who serves/);
-  const kiln = read('kiln','en');
-  expect(kiln?.supportedChoice).toMatch(/Train Power.*Net pressure/);
-  expect(kiln?.tip).toMatch(/doesn’t force an overhead/);
-  const bedrock = read('bedrock','en');
-  expect(bedrock?.supportedChoice).toMatch(/Endurance training.*when available/);
-  expect(bedrock?.tip).toMatch(/sporting effect.*not established/);
-  expect(new Set([tide?.heading,slipstream?.heading,kiln?.heading,bedrock?.heading]).size).toBe(4);
+it.each([
+  ['tide', 'Athlete → Talents', /diagonal volley/, 'Атлет → Таланты', /удар.*по диагонали/],
+  ['slipstream', 'receiving side', /partner.*start.*return/, 'сторону приёма', /напарник.*приём/],
+  ['kiln', 'Net pressure', /net.*before.*volley/, 'У сетки', /сетк.*перед.*лёта/],
+  ['bedrock', 'Defend', /deep.*under pressure/, 'Защита', /глубин.*давлен/],
+])('connects %s to a distinct existing choice and an observable action in both languages', (school, enChoice, enCue, ruChoice, ruCue) => {
+  expect(read(school, 'en').supportedChoice).toContain(enChoice);
+  expect(read(school, 'ru-RU').supportedChoice).toContain(ruChoice);
+  expect(read(school, 'en').courtCue).toMatch(enCue);
+  expect(read(school, 'ru-RU').courtCue).toMatch(ruCue);
 });
 
-it('uses product RU labels and does not promise a match benefit in Bedrock', () => {
-  expect(read('tide','ru-RU')?.supportedChoice).toContain('Тренировать контроль');
-  expect(read('slipstream','ru')?.supportedChoice).toContain('Тренировать ловкость');
-  expect(read('kiln','ru')?.supportedChoice).toContain('Тренировать силу');
-  expect(read('bedrock','ru')?.supportedChoice).toContain('Развить выносливость');
-  expect(read('bedrock','ru')?.tip).toContain('не подтверждён');
+it('qualifies the real Live options without implying a prescribed shot or an Endurance effect', () => {
+  expect(read('tide', 'en').supportedChoice).toMatch(/Soft Angle.*if unlocked/);
+  expect(read('tide', 'en').tip).toMatch(/equipped.*can shorten some prepared short diagonal volleys.*Live/i);
+  expect(read('tide', 'ru').tip).toMatch(/Live.*оснащённый.*может.*короткий удар с лёта/i);
+  expect(read('slipstream', 'en').supportedChoice).toMatch(/where available in Live Matchday/);
+  expect(read('slipstream', 'en').tip).toMatch(/serve rotation stays the same/i);
+  expect(read('kiln', 'en').supportedChoice).toContain('Live Matchday');
+  expect(read('kiln', 'en').tip).toMatch(/tends.*doesn’t force/);
+  expect(read('bedrock', 'en').supportedChoice).toContain('Live Matchday');
+  expect(read('bedrock', 'en').tip).toMatch(/Endurance.*not established/);
+  expect(read('bedrock', 'ru').tip).toContain('не подтверждён');
 });
 
-it('gives fail-closed copy for unknown schools and resolves current identity/axis aliases to one copy', () => {
-  expect(read('  FIRE  ','EN')).toEqual(read('kiln','en'));
-  expect(read('agility','ru')).toEqual(read('slipstream','ru'));
-  expect(read('future-school','ru')).toEqual(read('__proto__','ru'));
-  expect(read('__proto__','ru')?.heading).toContain('Подготовка');
-  expect(read('future-school','xx')?.supportedChoice).toContain('Matchday');
-  expect(read('future-school','en')?.tip).not.toContain('Soft Angle');
+it('defaults unknown schools to ordinary Matchday without prescribing a court cue and preserves current identity aliases', () => {
+  expect(read('  FIRE  ', 'EN')).toEqual(read('kiln', 'en'));
+  expect(read('agility', 'ru')).toEqual(read('slipstream', 'ru'));
+  expect(read('future-school', 'ru')).toEqual(read('__proto__', 'ru'));
+  expect(read('__proto__', 'ru').heading).toContain('Подготовка');
+  expect(read('future-school', 'xx').supportedChoice).toContain('Matchday');
+  expect(read('future-school', 'en').courtCue).toBe('');
 });
