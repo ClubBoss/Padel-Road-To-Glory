@@ -1,7 +1,7 @@
 import { renderToStaticMarkup } from 'react-dom/server';
 import { describe, expect, it } from 'vitest';
 import { createArchiveCareer } from '../v10g/sportFirst';
-import { canPlayChampion, deltaFrontier, lockDeltaTactic, prepareDeltaMatch, settleDeltaMatch } from '../w19/deltaEngine';
+import { canPlayChampion, deltaFrontier, inviteDeltaTrial, lockDeltaTactic, prepareDeltaMatch, settleDeltaMatch } from '../w19/deltaEngine';
 import { LivingStoryJournal, LivingStoryTeaser } from './LivingStory';
 import { isStoryResult, livingStory } from './storyModel';
 
@@ -82,7 +82,18 @@ it('links only the presently earned Sofia chapter to the actual partner status, 
     const played={...titled, athlete:{...titled.athlete,story:{...titled.athlete.story,
       pairHistory:{partner_sofia:{played:1, wins:1, sessions:0}}}}};
     expect(render(played)).toContain('data-status="played"');
-    expect(render({...played,athlete:{...played.athlete,selectedPartnerId:'partner_sofia'}})).toContain('data-status="paired"');
+    const requeued = inviteDeltaTrial(played, 'partner_sofia');
+    expect(requeued.trialPartner).toBe('partner_sofia');
+    expect(render(requeued)).toContain('data-status="queued"');
+    const paired = {...played,athlete:{...played.athlete,selectedPartnerId:'partner_sofia'}};
+    expect(inviteDeltaTrial(paired, 'partner_sofia')).toBe(paired);
+    const differentTrial = inviteDeltaTrial(paired, 'partner_mateo');
+    expect(differentTrial.trialPartner).toBe('partner_mateo');
+    for (const settledPartner of [paired, differentTrial]) {
+      const markup = render(settledPartner);
+      expect(markup).toContain('data-status="paired"');
+      expect(markup).toContain(ru ? 'София сейчас ваша постоянная напарница.' : 'Sofia is your current permanent partner.');
+    }
     expect(render(titled,1)).not.toContain('data-testid="journal-sofia-status"');
     expect(render(titled,2,false)).not.toContain('data-testid="journal-sofia-status"');
     expect(render(start)).not.toContain('data-testid="journal-sofia-status"');

@@ -55,8 +55,8 @@ export function LivingStoryJournal({ state, ru, seen = 0, onSeen, expanded, onTo
   const sofia = restoredCanon && onOpenSofia && entry.id === 2 && state.cleared === 1 && !state.draft &&
     !state.tour?.active && careerPartnerEligible(state, 'partner_sofia')
     ? state.athlete.selectedPartnerId === 'partner_sofia' ? 'paired'
-      : state.athlete.story.pairHistory?.partner_sofia?.played ? 'played'
-      : state.trialPartner === 'partner_sofia' ? 'queued' : 'available'
+      : state.trialPartner === 'partner_sofia' ? 'queued'
+      : state.athlete.story.pairHistory?.partner_sofia?.played ? 'played' : 'available'
     : undefined;
   const sofiaText = {
     available: t('The club title opened a trial with Sofia. In Partners, choose her for a regular set.',
@@ -65,8 +65,8 @@ export function LivingStoryJournal({ state, ru, seen = 0, onSeen, expanded, onTo
       'София ждёт следующего обычного сета. В титульном сете сыграет ваш постоянный напарник.'),
     played: t('You’ve played a trial set with Sofia. You can now choose her as your regular partner.',
       'Пробный сет с Софией сыгран. Теперь её можно выбрать постоянной напарницей.'),
-    paired: t('Sofia is your current partner. Take the partnership into your next regular set.',
-      'София сейчас в вашей паре. Сыграйте вместе следующий обычный сет.'),
+    paired: t('Sofia is your current permanent partner.',
+      'София сейчас ваша постоянная напарница.'),
   };
   const next = sportingGoal(state, ru, t);
   const gate = honestGoal && !state.draft && !canPlayChampion(state) ? livingDestination(state, ru, t, undefined) : undefined;
