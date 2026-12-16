@@ -278,3 +278,29 @@ it('keeps the historical award on a V2 loss receipt but recommends Train if its 
     expect(available).toContain('data-testid="wx-reward-train"');
   }
 });
+
+it('offers existing earned points after an ordinary Clubhouse V2 defeat without announcing a new point', () => {
+  const state = createArchiveCareer(1000, 'sport-stable');
+  for (const ru of [false, true]) {
+    const props = { ...actions, state, clubhouse: true, reward: { ...loss, rival: 'Santi & Clara' },
+      ru, t: (en: string, local: string) => ru ? local : en, preserveLossTraining: true,
+      newPoint: false, canSpendDevelopmentPoint: true, onDevelopment: noOp };
+    const html = renderToStaticMarkup(<LivingResult {...props} />);
+    const primary = html.indexOf('data-testid="wx-reward-rematch"');
+    const develop = html.indexOf('data-testid="result-development"');
+    expect(primary).toBeGreaterThan(-1);
+    expect(develop).toBeGreaterThan(primary);
+    expect(html).toContain('data-testid="wx-reward-train"');
+    expect(html).not.toContain('data-testid="result-new-point"');
+    for (const other of [
+      { canSpendDevelopmentPoint: false }, { canSpendDevelopmentPoint: undefined }, { onDevelopment: undefined },
+      { clubhouse: false }, { preserveLossTraining: false },
+      { reward: { ...props.reward, won: true } },
+      { reward: { ...props.reward, source: 'canonical' as const } },
+      { reward: { ...props.reward, champion: true } },
+      { reward: { ...props.reward, arenaEvent: 'glass' as const } },
+    ]) {
+      expect(renderToStaticMarkup(<LivingResult {...props} {...other} />)).not.toContain('data-testid="result-development"');
+    }
+  }
+});

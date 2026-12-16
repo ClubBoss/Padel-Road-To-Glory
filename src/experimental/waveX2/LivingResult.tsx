@@ -87,7 +87,7 @@ function qualifyingNext(state: DeltaState, reward: WaveXRewardInfo, record: Live
 
 export function LivingResult({
   premium2 = false, clubhouse = false, conciseLossResult = false,
-  state, reward, liveRecord, resultPP, livePpBlock, rpgGain, keyboardSafe, experience, explainRewardSource, preserveLossTraining, newPoint, canSpendDevelopmentPoint = true, onDevelopment, t, ru, busy, equipping, equipFailed,
+  state, reward, liveRecord, resultPP, livePpBlock, rpgGain, keyboardSafe, experience, explainRewardSource, preserveLossTraining, newPoint, canSpendDevelopmentPoint, onDevelopment, t, ru, busy, equipping, equipFailed,
   onEquip, onViewGear, onReviewUpgrade, onRematch, onTrain, onNext, nextLive, nextIntent, onHome, story,
 }: LivingResultProps) {
   const dialog = useRef<HTMLDivElement>(null);
@@ -138,7 +138,11 @@ export function LivingResult({
   const compactBreakdown = clubhouse && showCasePP && outcome?.kind === 'counted' && outcome.awarded > 0 ? outcome.awarded : undefined;
   // A standalone serve count does not diagnose the defeat.
   const observation = conciseLossResult ? undefined : firstDefeatNote(reward, liveRecord, t);
-  const canAllocate = Boolean(newPoint && canSpendDevelopmentPoint && onDevelopment);
+  // An ordinary Clubhouse V2 defeat can offer points already earned, without
+  // announcing a new point or treating an unspecified budget as available.
+  const bankedAllocation = clubhouse && preserveLossTraining && reward.source === 'live' &&
+    !reward.won && !reward.champion && !reward.arenaEvent && canSpendDevelopmentPoint === true;
+  const canAllocate = Boolean(onDevelopment && ((newPoint && canSpendDevelopmentPoint !== false) || bankedAllocation));
   const showTraining = !reward.won && (!canAllocate || preserveLossTraining);
   const immediateAction = reward.won ? onNext : onRematch;
   const qualification = premium2 && experience && exactSource && nextLive
