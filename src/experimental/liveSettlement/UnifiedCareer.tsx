@@ -14,7 +14,7 @@ import { IdbAuthority } from './authority';
 import { isExperienceQuickWins, isPremiumExperience, isMaximumCompletion, isGrandQuality, isQualityFloors, isProductWave1, isProductContinuous, isProductNext, isProductFollow, isProductJourneys, isProductOutcomes, PEX_OUTCOMES_CAREER_DB, PEX_JOURNEYS_CAREER_DB, PEX_FOLLOW_CAREER_DB, PEX_NEXT_CAREER_DB, PEX_CONTINUOUS_CAREER_DB, PEX_WAVE1_CAREER_DB, QUALITY_FLOORS_CAREER_DB, GRAND_QUALITY_CAREER_DB, COMPLETION_CAREER_DB, PREMIUM_EXPERIENCE_CAREER_DB, QUICK_WINS_CAREER_DB } from '../experienceQuickWins';
 import { cupPresentationCarry, cupReturnToCareer } from '../convergenceCup/presentationCarry';
 import { withPinnedRelease } from '../offlineRoute';
-import { eligibleForCup } from '../convergenceCup/legaciesCup';
+import { cupEntryBlock } from '../convergenceCup/legaciesCup';
 import { CandidateCareer, type CandidateAction, type CandidateSnapshot } from './candidateCareer';
 import { verifiedLivePpBlock } from './candidateSave';
 import { preparedLiveSetup } from './deltaAdapter';
@@ -317,6 +317,7 @@ export function UnifiedCareer({ playtest = false }: { playtest?: boolean }) {
   </main>;
 
   const setup = draft ? preparedLiveSetup(state, save.rpg) : null;
+  const cupBlocked = convergence ? cupEntryBlock(save, closure) : undefined;
   const disabled = busy || !latest.current;
   function start() {
     const current = latest.current;
@@ -402,9 +403,10 @@ export function UnifiedCareer({ playtest = false }: { playtest?: boolean }) {
         complete={complete}
         rpgGain={rpgGain}
         newPoint={Boolean(experience && save.rpg && liveResult?.preparationRpg && level(save.rpg) > level(liveResult.preparationRpg))}
+        cupBlocked={cupBlocked}
         convergence={convergence && save.rpg ? { rpg: save.rpg, earth: save.earth?.remaining, earthSessionId: save.earth?.id,
           act: action => { void change(action); },
-          cup: eligibleForCup(save, closure) ? withPinnedRelease('/convergence/cup?lang=' + (ru ? 'ru' : 'en') + (closure ? '&closure=1' : '') + (experience ? '&experience=1&finish=1&beta=1&living=1&integrity=1&legacies=1&convergence=1' : '') + (quickWins ? '&quickwins=1' : '') + (premium2 ? '&premium2=1' : '') + (complete ? '&complete=1' : '') + (grand ? '&grand=1' : '') + (floors ? '&floors=1' : '') + (wave1 ? '&wave1=1' : '') + (continuous ? '&continuous=1' : '') + (pexNext ? '&next=1' : '') + (pexFollow ? '&follow=1' : '') + (pexJourneys ? '&journeys=1' : '') + (pexOutcomes ? '&outcomes=1' : '') + inc2Carry(location.search) + talent3Carry(location.search) + cupPresentationCarry(location.search, experience, pexOutcomes), location.search) : undefined } : undefined}
+          cup: cupBlocked === undefined ? withPinnedRelease('/convergence/cup?lang=' + (ru ? 'ru' : 'en') + (closure ? '&closure=1' : '') + (experience ? '&experience=1&finish=1&beta=1&living=1&integrity=1&legacies=1&convergence=1' : '') + (quickWins ? '&quickwins=1' : '') + (premium2 ? '&premium2=1' : '') + (complete ? '&complete=1' : '') + (grand ? '&grand=1' : '') + (floors ? '&floors=1' : '') + (wave1 ? '&wave1=1' : '') + (continuous ? '&continuous=1' : '') + (pexNext ? '&next=1' : '') + (pexFollow ? '&follow=1' : '') + (pexJourneys ? '&journeys=1' : '') + (pexOutcomes ? '&outcomes=1' : '') + inc2Carry(location.search) + talent3Carry(location.search) + cupPresentationCarry(location.search, experience, pexOutcomes), location.search) : undefined } : undefined}
         talent3={talent3}
         incremental={inc2 && validInc((save as IncSave).inc) ? { inc: (save as IncSave).inc!, cashCents: save.delta.athlete.economy.cashCents,
           act: op => change({ type: 'ext', op }), careerXp: save.rpg?.xp,

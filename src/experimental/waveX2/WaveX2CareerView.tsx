@@ -1,3 +1,5 @@
+import { CupEntryBlocked } from '../convergenceCup/CupEntryBlocked';
+import type { CupEntryBlock } from '../convergenceCup/legaciesCup';
 import { developmentMatchMode } from './developmentMatchReturn';
 import { LivingUniverse, livingUniverseEnabled } from '../livingUniverse/LivingUniverse';
 import { deriveUniverseContext } from '../livingUniverse/universeContext';
@@ -91,6 +93,7 @@ export function WaveX2CareerView({
   truthUi = false,
   presentationNamespace,
   convergence,
+  cupBlocked,
   closure = false,
   experience = false,
   conciseLossResult, premium2 = false, rematchPreparation = false, detailedKitTotals = false, continuousCareerRoutes = false, preciseJournalRead = false, honestJournalGoal = false, truthfulSchoolDraft = false,
@@ -159,6 +162,7 @@ export function WaveX2CareerView({
   focusDraftReturn?: boolean;
   rpgGain?: number;
   newPoint?: boolean;
+  cupBlocked?: CupEntryBlock;
   convergence?: { rpg: RpgState; earth?: number; earthSessionId?: string; act: (action: CandidateAction) => void; cup?: string };
   liveRecord?: LiveMatchRecord;
   uxVariant?: 'wave-x2' | 'wave-x3';
@@ -878,6 +882,9 @@ export function WaveX2CareerView({
             onCancelTour={() => void onDevelop(cancelDeltaTour)}
           />
         )}
+        {tab === 'career' && clubhouse && !convergence?.cup && !onReopen && !problemText &&
+          new URLSearchParams(location.search).get('cupRoad5') === '1' &&
+          <CupEntryBlocked reason={cupBlocked} t={t} />}
         {tab === 'career' && convergence?.cup && <section className="x2-card" aria-label={t('Exhibition', 'Выставочный турнир')}>
           <a className="x2-cta is-block" data-testid="convergence-cup" href={convergence.cup}>
             {t('Legacies Cup · Live BO3', 'Кубок наследия · Live до двух побед')}

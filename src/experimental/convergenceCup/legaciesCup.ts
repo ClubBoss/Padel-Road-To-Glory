@@ -20,9 +20,19 @@ type Round = 'glass' | 'overhead';
 type Entry = { source: CareerRow; season: number; round: Round; cp: Bo3Checkpoint; titles: number; openingPlan?: CupPlan; last?: Bo3Terminal };
 const same = (a: unknown, b: unknown) => canonicalJson(a) === canonicalJson(b);
 
-export function eligibleForCup(save: CandidateSave, closure = false): boolean {
+export type CupEntryBlock = 'club-road' | 'unverified' | 'career-set' | 'career-result' | 'arena-tour';
+
+/** One admission predicate shared by the authority and its read-only reason. */
+export function cupEntryBlock(save: CandidateSave, closure = false): CupEntryBlock | undefined {
   const { delta } = save;
-  return delta.cleared === FRONTIERS.length && (closure ? Boolean(save.rpg && delta.world?.functional) : canPlayChampion(delta)) && !delta.draft && !save.interrupted && !delta.tour?.active;
+  if (delta.cleared !== FRONTIERS.length) return 'club-road';
+  if (!(closure ? Boolean(save.rpg && delta.world?.functional) : canPlayChampion(delta))) return 'unverified';
+  if (delta.draft || save.interrupted) return save.interrupted?.finished ? 'career-result' : 'career-set';
+  if (delta.tour?.active) return 'arena-tour';
+}
+
+export function eligibleForCup(save: CandidateSave, closure = false): boolean {
+  return cupEntryBlock(save, closure) === undefined;
 }
 
 /** Persist an exact read-only source snapshot per athlete. Never write career currency. */
