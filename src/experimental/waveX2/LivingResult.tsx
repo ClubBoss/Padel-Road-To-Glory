@@ -3,7 +3,7 @@ import { ArrowRight, Award, Coins, Dumbbell, Home, Map, RotateCcw, Shield, Spark
 import { useRef, type KeyboardEvent, type ReactNode } from 'react';
 import { formatCashCents } from '../../core/economy/ledger';
 import { archiveModelName } from '../bplus/ArchivePanels';
-import type { ArchiveCase } from '../bplus/archive';
+import { archiveTier, type ArchiveCase } from '../bplus/archive';
 import { continuousCourtPresentationEnabled, wave1CourtReadabilityEnabled } from '../livePractice/courtFeel';
 import type { VerifiedLivePpBlock } from '../liveSettlement/candidateSave';
 import type { LiveMatchRecord } from '../liveSettlement/record';
@@ -14,7 +14,7 @@ import { ReceiptDraws } from './GearDecision';
 import { resultPpGain, setOutcome } from './economyCopy';
 import { firstDefeatNote } from './livingResultNote';
 import { receiptAction } from './resultReceipt';
-import { ARENA_NAMES, earnedCaseForLastSet, type T } from './waveX2Model';
+import { ARENA_NAMES, earnedCaseForLastSet, matchIntent, type NextMatch, type T } from './waveX2Model';
 import './livingResult.css';
 
 type ModelId = ArchiveCase['draws'][number]['id'];
@@ -47,6 +47,7 @@ interface LivingResultProps {
   onTrain: () => void;
   onNext: () => void;
   nextLive: boolean;
+  nextIntent?: NextMatch | null;
   onHome: () => void;
   story?: ReactNode;
 }
@@ -62,10 +63,31 @@ function earnedCaseLabel(milestone: string, t: T): string | undefined {
   return undefined;
 }
 
+/** The case pins this set as an actual qualifier, not just a win while a title
+ * happens to be available. The displayed follow-up must describe the same
+ * authority intent the existing Play button would use. */
+function qualifyingNext(state: DeltaState, reward: WaveXRewardInfo, record: LiveMatchRecord | undefined,
+  earned: ArchiveCase | undefined, next: NextMatch | null | undefined) {
+  const wins = state.localWins;
+  if (reward.source !== 'live' || !reward.won || reward.champion || reward.arenaEvent || !record ||
+      record.setup.champion || record.outcome.winner !== 'near' || record.setup.frontierIndex !== state.cleared ||
+      state.draft || state.tour?.active || state.archive?.mode !== 'sport-stable' ||
+      state.archive.eligibility?.at(-1) !== '1' || (wins !== 1 && wins !== 2) ||
+      earned?.kind !== 'earned' || earned.tier !== archiveTier(state.cleared) ||
+      !next?.live || next.arenaEvent || next.champion !== (wins === 2)) return;
+  const qualifierId = state.cleared === 0 && wins === 1 ? 'milestone:first-win' : `win:${state.cleared}:${wins}`;
+  if (earned.milestone !== qualifierId) return;
+  const authority = matchIntent(state, next.champion ? { kind: 'title' }
+    : next.ordinaryName ? { kind: 'ordinary', name: next.ordinaryName } : undefined);
+  if (!authority?.live || authority.rivalName !== next.rivalName ||
+      authority.champion !== next.champion || authority.ordinaryName !== next.ordinaryName) return;
+  return { wins, rival: authority.rivalName, titleReady: authority.champion };
+}
+
 export function LivingResult({
   premium2 = false, conciseLossResult = false,
   state, reward, liveRecord, resultPP, livePpBlock, rpgGain, keyboardSafe, experience, explainRewardSource, preserveLossTraining, newPoint, canSpendDevelopmentPoint = true, onDevelopment, t, ru, busy, equipping, equipFailed,
-  onEquip, onViewGear, onReviewUpgrade, onRematch, onTrain, onNext, nextLive, onHome, story,
+  onEquip, onViewGear, onReviewUpgrade, onRematch, onTrain, onNext, nextLive, nextIntent, onHome, story,
 }: LivingResultProps) {
   const dialog = useRef<HTMLDivElement>(null);
   function keepFocus(e: KeyboardEvent<HTMLDivElement>) {
@@ -117,8 +139,11 @@ export function LivingResult({
   const canAllocate = Boolean(newPoint && canSpendDevelopmentPoint && onDevelopment);
   const showTraining = !reward.won && (!canAllocate || preserveLossTraining);
   const immediateAction = reward.won ? onNext : onRematch;
+  const qualification = premium2 && experience && exactSource && nextLive
+    ? qualifyingNext(state, reward, liveRecord, earned, nextIntent) : undefined;
   const primaryLabel = tone === 'milestone' ? t('See your road', 'Ваш путь') : reward.won
-    ? nextLive ? t('Play next set', 'Следующий сет') : t('Matchday', 'Матч')
+    ? qualification?.titleReady ? t('Play title set', 'Сыграть титульный сет')
+      : nextLive ? t('Play next set', 'Следующий сет') : t('Matchday', 'Матч')
     : t('Rematch', 'Реванш');
   const Next = tone === 'milestone' ? Map : reward.won ? ArrowRight : RotateCcw;
 
@@ -176,6 +201,15 @@ export function LivingResult({
             <div className="x2-gain"><span><Sparkles size={13} aria-hidden="true" />PP</span><strong>+{pp}</strong></div>
           </div>
 
+          {qualification && <div className="living-result-title-progress" data-testid="result-title-progress">
+            <Trophy size={16} aria-hidden="true" />
+            <div>
+              <strong>{qualification.titleReady ? t('Title set unlocked', 'Титульный сет открыт')
+                : t('One win to the title set', 'Одна победа до титульного сета')}</strong>
+              <small>{t(`Next: ${qualification.rival}`, `Далее: ${qualification.rival}`)}</small>
+            </div>
+            <b>{qualification.wins}/2<span className="sr-only"> {t('qualifying wins','побед в отборе')}</span></b>
+          </div>}
           {showPurse && duplicateCash > 0 && <p className="x2-small x2-set-line" data-testid="wx-result-purse">
             {t('Match Cash', 'Деньги за сет')} · +{formatCashCents(setCash)}
           </p>}
@@ -223,7 +257,7 @@ export function LivingResult({
         <footer className="living-result-actions">
           {immediateAction && <button type="button" autoFocus className="x2-cta is-block"
             data-testid={reward.won ? 'wx-reward-next' : 'wx-reward-rematch'} disabled={busy}
-            aria-label={reward.won ? primaryLabel : `${primaryLabel} · ${reward.rival}`}
+            aria-label={reward.won ? qualification?.titleReady ? `${primaryLabel} · ${qualification.rival}` : primaryLabel : `${primaryLabel} · ${reward.rival}`}
             onClick={immediateAction}>
             <Next size={17} aria-hidden="true" />{primaryLabel}
           </button>}

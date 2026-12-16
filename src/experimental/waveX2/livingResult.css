@@ -206,3 +206,20 @@
   outline: 2px solid var(--x2-optic);
   outline-offset: -3px;
 }
+
+.living-result-title-progress {
+  display: grid;
+  grid-template-columns: auto minmax(0,1fr) auto;
+  align-items: start;
+  gap: 8px;
+  padding: 8px 10px;
+  border: 1px solid var(--x2-line);
+  border-radius: 10px;
+  background: #101e2d;
+  color: #e8f3fa;
+}
+.living-result-title-progress svg { color: var(--x2-gold); }
+.living-result-title-progress strong,
+.living-result-title-progress small { display: block; overflow-wrap: anywhere; }
+.living-result-title-progress small { color: var(--x2-text-2); }
+.living-result-title-progress b { font-variant-numeric: tabular-nums; }

@@ -950,7 +950,7 @@ export function WaveX2CareerView({
             openTraining();
           }}
           onNext={() => { onDismissReward(); if (tone === 'milestone') go('career'); else playNext(); }}
-          nextLive={Boolean(next?.live)}
+          nextLive={Boolean(next?.live)} nextIntent={next}
           story={<LivingStoryTeaser state={state} ru={ru} seen={storySeen} context="result" result={rewardInfo}
             onOpen={() => { onDismissReward(); openLivingJournal(); }} />}
           onHome={() => {
