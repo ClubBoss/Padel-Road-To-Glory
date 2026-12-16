@@ -1,3 +1,5 @@
+import { LivingUniverse, livingUniverseEnabled } from '../livingUniverse/LivingUniverse';
+import { deriveUniverseContext } from '../livingUniverse/universeContext';
 import type { VerifiedLivePpBlock } from '../liveSettlement/candidateSave';
 import { EarthTraining } from './EarthTraining';
 import type { AthleteTrainerBudgetControls } from '../incrementalV02/AthleteTrainerBudget';
@@ -802,6 +804,20 @@ export function WaveX2CareerView({
             living={living}
             livingV05={livingV05}
             onOpenChapter={openEarnedChapter}
+            universe={livingUniverseEnabled(location.pathname, new URLSearchParams(location.search),
+              playtest && Boolean(convergence) && Boolean(livingV05) && living && truthUi)
+              ? <LivingUniverse ru={ru} context={deriveUniverseContext(state, ru)} onJournal={openEarnedChapter}
+                prepare={school => {
+                  if (disabled || onReopen || state.draft || state.tour?.active) return;
+                  if (school === 'slipstream') return {
+                    label: t('Open match setup', 'Открыть подготовку к матчу'),
+                    run: keyboard => goFromControl('matchday', keyboard),
+                  };
+                  if (!state.development || (school === 'bedrock' && !completeRpg)) return;
+                  const axis = school === 'tide' ? 'control' : school === 'kiln' ? 'power' : school === 'bedrock' ? 'endurance' : undefined;
+                  if (!axis) return;
+                  return { label: t('View training', 'Открыть тренировку'), run: () => openSchoolTraining(axis) };
+                }} /> : undefined}
             story={living ? <LivingStoryJournal restoredCanon={livingV05} honestGoal={honestJournalGoal} preciseRead={preciseJournalRead} key={journalRequest?.visit ?? 0} initialChapter={journalRequest?.id} state={state} ru={ru} seen={storySeen} onSeen={rememberStory}
               careerNotes={new URLSearchParams(location.search).get('careerNotes4') === '1'}
               onOpenSofia={livingV05 && !disabled && !onReopen && new URLSearchParams(location.search).get('careerNotes4') === '1'

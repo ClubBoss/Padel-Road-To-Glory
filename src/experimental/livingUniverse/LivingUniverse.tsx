@@ -1,0 +1,91 @@
+import { useId, useState, type MouseEvent } from 'react';
+import { BookOpen, ChevronDown } from 'lucide-react';
+import { UniverseArt } from './UniverseArt';
+import { getUniverseStory } from './universeStory';
+import { getUniverseSport } from './universeSport';
+import type { deriveUniverseContext } from './universeContext';
+import './livingUniverse.css';
+
+type UniverseContext = ReturnType<typeof deriveUniverseContext>;
+type Prepare = { label: string; run: (keyboard: boolean) => void };
+
+export function livingUniverseEnabled(path: string, query: URLSearchParams, available: boolean) {
+  return available && path === '/playtest' && query.getAll('universe4').length === 1 && query.get('universe4') === '1';
+}
+
+export function LivingUniverse({ ru, context, onJournal, prepare }: {
+  ru: boolean;
+  context: UniverseContext;
+  onJournal?: (chapterId: number, opener: HTMLButtonElement) => void;
+  prepare?: (schoolId: string) => Prepare | undefined;
+}) {
+  const t = (en: string, localized: string) => ru ? localized : en;
+  const language = ru ? 'ru' : 'en';
+  const story = getUniverseStory(language);
+  const [schoolId, setSchool] = useState('tide');
+  const [sceneId, setScene] = useState('opening');
+  const school = story.schools.find(item => item.id === schoolId) ?? story.schools[0]!;
+  const scene = story.scenes.find(item => item.id === sceneId) ?? story.scenes[0]!;
+  const sport = getUniverseSport(school.id, language);
+  const prep = prepare?.(school.id);
+  const sceneTitle = useId();
+  const chapter = context.journal;
+  const open = (event: MouseEvent<HTMLButtonElement>) => {
+    if (chapter.canOpen) onJournal?.(chapter.chapterId, event.currentTarget);
+  };
+  return (
+    <details className="universe" data-testid="living-universe">
+      <summary data-testid="universe-toggle">
+        <BookOpen size={21} aria-hidden="true" />
+        <span><strong>{t('Four Legacies', 'Четыре наследия')}</strong><small>{story.title}</small></span>
+        <ChevronDown className="universe-chevron" size={18} aria-hidden="true" />
+      </summary>
+      <div className="universe-body">
+        <p className="universe-note">{context.preview.explanation}</p>
+        <section className="universe-school" data-school={school.id} aria-label={t('Explore the four schools', 'Четыре школы')}>
+          <div className="universe-choices" role="group" aria-label={t('School illustrations', 'Иллюстрации школ')}>
+            {story.schools.map(item => <button key={item.id} type="button" aria-pressed={school.id === item.id}
+              data-testid={'universe-school-' + item.id} onClick={() => setSchool(item.id)}>{item.name}</button>)}
+          </div>
+          <div data-testid="universe-school-art"><UniverseArt schoolId={school.id} /></div>
+          <div className="universe-copy" aria-live="polite">
+            <p className="universe-kicker">{sport.heading}</p>
+            <h3>{school.name}</h3>
+            <p>{school.philosophy}</p>
+            <p>{sport.tip}</p>
+            <div className="universe-practice">
+              <strong>{t('Try this in the existing game', 'Что можно попробовать в игре')}</strong>
+              <span>{sport.supportedChoice}</span>
+              {prep && <button type="button" data-testid="universe-prepare" onClick={event => prep.run(event.detail === 0)}>{prep.label}</button>}
+            </div>
+          </div>
+        </section>
+        <section className="universe-scenes" aria-label={t('Illustrated story prototype', 'Иллюстрированный прототип истории')}>
+          <header><p className="universe-kicker">{context.preview.label}</p><h3>{story.title}</h3><p>{story.subtitle}</p></header>
+          <div className="universe-choices universe-scene-choices" role="group" aria-label={t('Illustrated scenes', 'Иллюстрированные сцены')}>
+            {story.scenes.map((item, step) => <button key={item.id} type="button" aria-pressed={scene.id === item.id}
+              data-testid={'universe-scene-' + item.id} onClick={() => setScene(item.id)}>
+              {step + 1}. {item.previewOnly ? t('Later concept', 'Поздний концепт') : item.title}
+            </button>)}
+          </div>
+          <article data-testid="universe-scene" data-preview-only={scene.previewOnly} aria-labelledby={sceneTitle}>
+            <div data-testid="universe-art"><UniverseArt schoolId={scene.schoolId} sceneId={scene.id} /></div>
+            <div className="universe-copy" aria-live="polite">
+              {scene.previewOnly && <p className="universe-label">{t('Concept only · no milestone earned', 'Только концепт · этап не пройден')}</p>}
+              <h4 id={sceneTitle}>{scene.title}</h4>
+              <p>{scene.caption}</p>
+            </div>
+          </article>
+        </section>
+        <section className="universe-current" aria-label={t('Actual career', 'Текущая карьера')}>
+          <p className="universe-kicker">{t('Your actual Journal', 'Ваш игровой дневник')}</p>
+          <strong>{chapter.title}</strong>
+          <p>{chapter.explanation}</p>
+          {onJournal && chapter.canOpen && <button type="button" data-testid="universe-earned" onClick={open}>
+            {t('Open available chapter', 'Открыть доступную главу')}
+          </button>}
+        </section>
+      </div>
+    </details>
+  );
+}

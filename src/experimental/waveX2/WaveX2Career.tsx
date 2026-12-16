@@ -38,6 +38,7 @@ export function WaveX2Career({
   tideActions,
   curve,
   story,
+  universe,
   state,
   ru,
   t,
@@ -65,6 +66,7 @@ export function WaveX2Career({
   tideActions?: TideActions;
   curve?: EffortCurve;
   story?: ReactNode;
+  universe?: ReactNode;
   state: DeltaState;
   ru: boolean;
   t: T;
@@ -262,6 +264,7 @@ export function WaveX2Career({
         </div>
       </details>
 
+      {universe}
       {(living ? story : undefined) ?? <details className="x2-details" data-testid="wx-journal-panel" open={unread}>
         <summary>
           <span><BookOpen size={14} aria-hidden="true" style={{ verticalAlign: -2, marginRight: 6 }} />{t('Journal', 'Дневник')} · {chapters.length}/{DELTA_CHAPTERS.length}{unread ? ` · ${t('new', 'новое')}` : ''}</span>

@@ -1,0 +1,25 @@
+.universe{--ink:#fff7df;--muted:#c8c3ad;--border:#74634c;--gold:#f4d39c;min-width:0;background:#231f25;color:var(--ink);border:1px solid var(--border);border-radius:15px;overflow:hidden}
+.universe>summary{cursor:pointer;display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:.65rem;align-items:center;min-height:52px;list-style:none;padding:.65rem .85rem;background:#332733;color:var(--gold)}
+.universe>summary::-webkit-details-marker{display:none}
+.universe>summary strong,.universe>summary small{display:block;overflow-wrap:anywhere}
+.universe>summary small,.universe-note,.universe-scenes header>p:not(.universe-kicker){color:var(--muted)}
+.universe[open]>.universe-chevron,.universe[open]>summary .universe-chevron{transform:rotate(180deg)}
+.universe-body{display:grid;gap:.9rem;padding:.8rem;line-height:1.45;overflow-wrap:anywhere}
+.universe-body :is(p,h3,h4){margin:0}
+.universe-body :is(h3,h4){line-height:1.2}
+.universe-school,.universe-scenes,.universe-current{min-width:0;border:1px solid #594c40;border-radius:12px;background:#2d272c;overflow:hidden}
+.universe-school{--accent:#9de4d4}
+.universe-school[data-school=slipstream]{--accent:#b9dafe}
+.universe-school[data-school=kiln]{--accent:#ffb196}
+.universe-school[data-school=bedrock]{--accent:#f3cd8d}
+.universe-choices{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:.35rem;padding:.55rem}
+.universe-scene-choices{grid-template-columns:1fr}
+.universe button{font:inherit;min-height:44px;min-width:44px;padding:.4rem .55rem;border:1px solid var(--border);border-radius:8px;color:var(--ink);background:#392f38;cursor:pointer;overflow-wrap:anywhere}
+.universe button[aria-pressed=true]{border-color:var(--accent,var(--gold));color:var(--accent,var(--gold));box-shadow:inset 0 -3px var(--accent,var(--gold));font-weight:700}
+.universe :is(button,summary):focus-visible{outline:2px solid var(--gold);outline-offset:-4px}
+.universe-copy,.universe-current,.universe-scenes header{display:grid;gap:.4rem;padding:.75rem}
+.universe-kicker{color:var(--accent,var(--gold));font-size:.78em;letter-spacing:.06em;font-weight:700;text-transform:uppercase}
+.universe-label{width:fit-content;background:#46364a;color:#ffe3ae;border-radius:5px;padding:.2rem .45rem;font-weight:700}
+.universe-practice{display:grid;gap:.35rem;padding:.55rem;background:#221e24;border-inline-start:3px solid var(--accent,var(--gold))}
+.universe :is([data-testid=universe-art],[data-testid=universe-school-art]){min-width:0}
+.universe :is([data-testid=universe-art],[data-testid=universe-school-art]) svg{display:block;max-width:100%}
