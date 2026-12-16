@@ -729,7 +729,7 @@ export function LivePractice({ disposable }: { disposable?: DisposableLiveSet } 
         resolveAll(tracker, shown), tracker.ballTrail(shown, visualModeRef.current ? 11 : 9), guideRef.current, exhibitionRef.current, visualModeRef.current, Boolean(aimVersion), reducedMotion, experience);
       const presented = selective ? courtFeel(frame, shown, guideRef.current, reducedMotion, wave1Readability, continuousPresentation, ballOnsetContrast) : frame;
       renderer.render(ctx!, presented, pack, width, height, courtFirstStage(width, height, computeCourtStageRect(width, height, 'Cplus')), {
-        locale, reducedMotion, showContactOverlay: false, elapsedSec: shown.tick * STEP, ballNameplateGap,
+        locale, reducedMotion, showContactOverlay: false, elapsedSec: shown.tick * STEP, ballNameplateGap, ballNameplateCutout: ballOnsetContrast,
       });
       if (audit && auditTick !== point.tick) {
         const trace = (p: PracticePoint) => JSON.stringify({ ...p.replayData(), result: p.result, athletes: p.athletes, ball: p.ball });

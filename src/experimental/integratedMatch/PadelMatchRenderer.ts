@@ -29,20 +29,21 @@ type Plate = { left: number; right: number; top: number; bottom: number };
 type BallDisk = { x: number; y: number; radius: number };
 type BallOutline = { x: number; y: number; rx: number; ry: number };
 
+function ballIntersectsNameplate(plate: Plate, ball: BallDisk, pointerHeight: number, dy = 0, margin = 0): boolean {
+  const x = Math.max(plate.left - 0.8, Math.min(plate.right + 0.8, ball.x));
+  const y = Math.max(plate.top + dy - pointerHeight - 0.8, Math.min(plate.bottom + dy + 0.8, ball.y));
+  return (x - ball.x) ** 2 + (y - ball.y) ** 2 <= (ball.radius + margin) ** 2;
+}
+
 /** Pick one existing label row below the ball, without changing the actor's horizontal anchor. */
 export function ballClearNameplateY(
   plate: Plate, ball: BallDisk, pointerHeight: number, held: boolean, fits: (below: number) => boolean,
 ): number {
-  const intersects = (dy: number, margin: number) => {
-    const x = Math.max(plate.left - 0.8, Math.min(plate.right + 0.8, ball.x));
-    const y = Math.max(plate.top + dy - pointerHeight - 0.8, Math.min(plate.bottom + dy + 0.8, ball.y));
-    return (x - ball.x) ** 2 + (y - ball.y) ** 2 <= (ball.radius + margin) ** 2;
-  };
   // A fixed row plus a small release margin prevents thrashing at the edge of the disk.
-  if (!intersects(0, held ? 3 : 0)) return plate.top;
+  if (!ballIntersectsNameplate(plate, ball, pointerHeight, 0, held ? 3 : 0)) return plate.top;
   const dy = plate.bottom - plate.top + 4;
   const below = plate.top + dy;
-  return !intersects(dy, 0) && fits(below) ? below : plate.top;
+  return !ballIntersectsNameplate(plate, ball, pointerHeight, dy) && fits(below) ? below : plate.top;
 }
 
 
@@ -78,6 +79,7 @@ export interface RendererOptions {
   readonly elapsedSec: number;
   readonly locale?: 'en' | 'ru';
   readonly ballNameplateGap?: boolean;
+  readonly ballNameplateCutout?: boolean;
 }
 
 interface ActorRenderMetrics {
@@ -301,19 +303,22 @@ export class PadelMatchRenderer {
     // LAYER 7: Subtle Foreground Near Rear-Glass Glaze
     this.renderForegroundNearGlassGlaze(ctx, stage, framing, frame.visualMode === 'premium-v1');
     let ballOutline: BallOutline | undefined;
-    if (observed?.kind === 'contact' && (ballGapLive || groundOnsetContrast)) {
+    if ((observed?.kind === 'contact' && (ballGapLive || groundOnsetContrast)) ||
+      (visibleFlight && options.ballNameplateCutout)) {
       const radius = ballRadiusPx(frame, stage, ballScreen) + ballRimWidth(frame, ballGapLive);
       const squash = options.reducedMotion ? 1 : (frame.ball.squash || 1);
       ballOutline = { x: ballScreen.x, y: ballScreen.y, rx: radius * (2 - squash) + 0.25, ry: radius * squash + 0.25 };
     }
-    if (observed && observed.kind !== 'bounce') this.renderObservedCourtMark(ctx, observed, stage, framing, options.reducedMotion, Boolean(frame.continuousPresentation), ballOutline);
+    if (observed && observed.kind !== 'bounce') this.renderObservedCourtMark(ctx, observed, stage, framing, options.reducedMotion, Boolean(frame.continuousPresentation),
+      ballGapLive || groundOnsetContrast ? ballOutline : undefined);
 
     // LAYER 8: Crisp Turf Nameplates + Optional Dev-Only Contact Overlay
     // Give the owner tag first claim to its foot anchor. A close partner
     // must not paint over it as the pair converges at the net.
     const plates = frame.continuousPresentation ? [] as Plate[] : undefined;
-    const clearBallPlate = ballGapLive
-      ? { x: ballScreen.x, y: ballScreen.y, radius: ballRadiusPx(frame, stage, ballScreen) + 0.75 }
+    const clearBallPlate = visibleFlight && (ballGapLive || options.ballNameplateCutout)
+      ? { x: ballScreen.x, y: ballScreen.y, radius: options.ballNameplateCutout && ballOutline
+        ? Math.max(ballOutline.rx, ballOutline.ry) : ballRadiusPx(frame, stage, ballScreen) + 0.75 }
       : undefined;
     const prevPlateFrame = this.nameplateFrame;
     if (!clearBallPlate || !prevPlateFrame || prevPlateFrame.point !== frame.pointIndex ||
@@ -326,7 +331,7 @@ export class PadelMatchRenderer {
     for (const actor of labelOrder) {
       const drawn = layouts.find((l) => l.actor.id === actor.id);
       const foot = drawn?.foot ?? this.projectActorFoot(actor, stage, framing);
-      this.renderTurfNameplate(ctx, actor, foot, stage, options.locale ?? 'en', frame.visualMode === 'premium-v1', plates, clearBallPlate);
+      this.renderTurfNameplate(ctx, actor, foot, stage, options.locale ?? 'en', frame.visualMode === 'premium-v1', plates, clearBallPlate, Boolean(options.ballNameplateCutout), ballOutline);
     }
 
     // Measure actual rendered racket sweet-spot to ball separation WITHOUT modifying ball coordinates!
@@ -1767,6 +1772,8 @@ export class PadelMatchRenderer {
     premium = false,
     plates?: Plate[],
     clearBallPlate?: BallDisk,
+    cutoutWhenBlocked = false,
+    paintedBall?: BallOutline,
   ): void {
     const isHero = actor.isHero;
     const fontSize = Math.max(8.5, Math.round((isHero ? 10.5 : 9.2) * (0.74 + 0.28 * foot.scale)));
@@ -1781,6 +1788,7 @@ export class PadelMatchRenderer {
     const boxH = fontSize + 5;
     const bx = Math.max(stage.x + 4, Math.min(stage.x + stage.width - boxW - 4, foot.x - boxW * 0.5));
     let by = Math.min(stage.y + stage.height - boxH - 4, foot.y + 4.5 * foot.scale);
+    let cutout = false;
     if (plates) {
       const clear = (x: number, y: number) =>
         x >= stage.x + 4 && x + boxW <= stage.x + stage.width - 4 &&
@@ -1796,11 +1804,27 @@ export class PadelMatchRenderer {
       if (clearBallPlate) {
         const next = ballClearNameplateY({ left: bx, right: bx + boxW, top: by, bottom: by + boxH },
           clearBallPlate, isHero ? 4 : 0, this.shiftedNameplates.has(actor.id), y => clear(bx, y));
+        cutout = cutoutWhenBlocked && next === by &&
+          ballIntersectsNameplate({ left: bx, right: bx + boxW, top: by, bottom: by + boxH }, clearBallPlate, isHero ? 4 : 0);
         if (next !== by) this.shiftedNameplates.add(actor.id);
         else this.shiftedNameplates.delete(actor.id);
         by = next;
       }
       plates.push({ left: bx, right: bx + boxW, top: by, bottom: by + boxH });
+    }
+
+    if (cutout && paintedBall) {
+      // Erase nothing and never paint a ball over genuine foreground geometry:
+      // only suppress the plate's own pixels in the existing ball footprint.
+      ctx.beginPath();
+      const left = Math.min(bx - 1, paintedBall.x - paintedBall.rx - 1);
+      const top = Math.min(by - 6, paintedBall.y - paintedBall.ry - 1);
+      const right = Math.max(bx + boxW + 1, paintedBall.x + paintedBall.rx + 1);
+      const bottom = Math.max(by + boxH + 1, paintedBall.y + paintedBall.ry + 1);
+      ctx.rect(left, top, right - left, bottom - top);
+      ctx.moveTo(paintedBall.x + paintedBall.rx, paintedBall.y);
+      ctx.ellipse(paintedBall.x, paintedBall.y, paintedBall.rx, paintedBall.ry, 0, 0, Math.PI * 2);
+      ctx.clip('evenodd');
     }
 
     ctx.fillStyle = isHero

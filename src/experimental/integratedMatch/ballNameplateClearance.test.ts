@@ -1,8 +1,8 @@
 import { expect, it } from 'vitest';
-import { projectCourtToStage } from './courtProjection';
+import { computeCourtStageRect, projectCourtToStage } from './courtProjection';
 import { ballClearNameplateY as resolve, PadelMatchRenderer, type MatchRenderFrame } from './PadelMatchRenderer';
 import { DEFAULT_RIVAL_EQUIPMENT } from './contract';
-import { ballNameplateGapEnabled } from '../livePractice/LivePractice';
+import { ballNameplateGapEnabled, courtFirstStage } from '../livePractice/LivePractice';
 
 type Plate = { left: number; right: number; top: number; bottom: number };
 const stage = { x: -13.755, y: 155.6357301608682, width: 420.51, height: 540.7285396782636 };
@@ -63,10 +63,11 @@ it('draws the same name and ball position, then restores the label once the ball
     }],
     ball: { position: { mode: 'world-3d', x: 3.7029, y: 0.0521, z: -5.7457 }, visible: true, trail: [], trailColor: '#fff', squash: 0 },
   };
-  const render = (f: MatchRenderFrame, enabled: boolean, elapsedSec: number, reducedMotion = true) => {
+  const render = (f: MatchRenderFrame, enabled: boolean, elapsedSec: number, reducedMotion = true, useCutout = false, view = { width: 393, height: 852, stage }) => {
     const text: Array<{ label: string; x: number; y: number }> = [];
     const translations: number[][] = [];
     const clips: string[] = [];
+    const ellipses: number[][] = [];
     const painted: Array<{ color: string; alpha: number }> = [];
     const fills: Array<{ color: string; radius: number }> = [];
     let radius = 0;
@@ -79,6 +80,7 @@ it('draws the same name and ball position, then restores the label once the ball
       createRadialGradient: () => ({ addColorStop: noop }),
       createLinearGradient: () => ({ addColorStop: noop }),
       clip: (mode: string) => { clips.push(mode); },
+      ellipse: (x: number, y: number, rx: number, ry: number) => { ellipses.push([x,y,rx,ry]); },
       stroke: () => { painted.push({ color: paintState.strokeStyle, alpha: paintState.globalAlpha }); },
       arc: (_x: number, _y: number, r: number) => { radius = r; },
       fill: () => { fills.push({ color: paintState.fillStyle, radius }); },
@@ -91,10 +93,10 @@ it('draws the same name and ball position, then restores the label once the ball
         return Reflect.set(target, key, value);
       },
     }) as unknown as CanvasRenderingContext2D;
-    renderer.render(ctx, f, null, 393, 852, stage, {
-      reducedMotion, showContactOverlay: false, elapsedSec, ballNameplateGap: enabled,
+    renderer.render(ctx, f, null, view.width, view.height, view.stage, {
+      reducedMotion, showContactOverlay: false, elapsedSec, ballNameplateGap: enabled, ballNameplateCutout: useCutout,
     });
-    return { text, translations, clips, painted, fills };
+    return { text, translations, clips, ellipses, painted, fills };
   };
   const baseline = render(frame, false, 0.1);
   const gap = render(frame, true, 0.2);
@@ -181,4 +183,29 @@ it('draws the same name and ball position, then restores the label once the ball
   }
   const bounce = { ...contact, observedCourtMark: { kind: 'bounce' as const, x: 3.70, y: 0, z: -5.75, age: 1 } };
   expect(render(bounce, true, 2.9).painted).toEqual(render(bounce, false, 2.91).painted);
+
+  // Exact retained native RU320 T02-2, tick 420. Command-level only; mock font
+  // metrics do not assert pixel readability or reconstruct a match.
+  const width = 320, height = 568;
+  const viewport = courtFirstStage(width, height, computeCourtStageRect(width, height, 'Cplus'));
+  const mid = { ...frame, actors: [{ ...frame.actors[0]!, id: 'mia', displayName: 'Mia',
+    position: { mode: 'world-3d' as const, x: -2.3512966108720086, jumpY: 0, z: -4.667896934481992 } }],
+    ball: { ...frame.ball, position: { mode: 'world-3d' as const, x: -2.4761972075993657,
+      y: 1.393577839350947, z: -0.6969613108224786 } } };
+  const shot = projectCourtToStage(mid.ball.position.x, mid.ball.position.y, mid.ball.position.z, viewport, 'Cplus');
+  const view = { width, height, stage: viewport };
+  const flagOff = render(mid, false, 3, true, false, view);
+  const oldOptional = render(mid, true, 3.1, true, false, view);
+  const fallback = render(mid, false, 3.2, true, true, view);
+  expect(oldOptional.text).toEqual(flagOff.text); // existing below row cannot clear this shot
+  expect(oldOptional.clips).toEqual([]);
+  expect(fallback.text).toEqual(flagOff.text);
+  expect(fallback.translations).toEqual(flagOff.translations);
+  expect(fallback.fills).toEqual(flagOff.fills);
+  expect(fallback.clips).toEqual(['evenodd']);
+  expect(fallback.ellipses).toEqual([...flagOff.ellipses, [shot.x, shot.y, 6.5, 6.5]]);
+  for (const hidden of [{ ...mid, isHoldingPoint: true }, { ...mid, ball: { ...mid.ball, visible: false } },
+    { ...mid, strokeIndex: 0 }]) {
+    expect(render(hidden, false, 3.3, true, true, view).clips).toEqual([]);
+  }
 });
