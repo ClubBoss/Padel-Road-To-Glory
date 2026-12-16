@@ -104,18 +104,26 @@ export function LegacyPier({state,ru,tideActions,premiumStory=false,restoredCano
    : softAngle?.point
      ? t('Equip for 1 point; unequip to get it back.', 'Оснащение занимает 1 очко. Снимите приём, чтобы вернуть его.')
      : t('No free point to equip it.', 'Нет свободного очка для оснащения.');
- const softAngleProgress = softAngle?.kind === 'equipped'
-   ? t('Equipped for eligible Live sets. Unequip to get 1 point back.', 'Оснащён для доступных сетов Live. Снимите приём, чтобы вернуть 1 очко.')
-   : softAngle?.kind === 'needs-set-and-control'
-     ? t('Complete one Live set and invest a point in Control. Learning is free.', 'Завершите сет Live и вложите очко в Контроль. Изучение бесплатно.')
-     : softAngle?.kind === 'needs-set'
-       ? t('Complete one Live set to learn for free.', 'Завершите сет Live, чтобы изучить приём бесплатно.')
-       : softAngle?.kind === 'needs-control'
-         ? t('Invest 1 point in Control to learn for free. Drills improve Control but don’t unlock this technique.',
-           'Вложите 1 очко атлета в Контроль, чтобы изучить приём бесплатно. Тренировки развивают Контроль, но этот приём не открывают.')
-         : softAngle?.kind === 'learn'
-           ? t('Learn for free. ', 'Изучить можно бесплатно. ') + equipmentChoice
-           : t('Learned. ', 'Приём изучен. ') + equipmentChoice;
+ const controlGate = softAngle?.point
+   ? t('Invest 1 point in Control to learn for free.', 'Вложите 1 очко атлета в Контроль, чтобы изучить приём бесплатно.')
+   : t('A free point in Control is still needed to unlock learning.', 'Для изучения нужно вложить свободное очко в Контроль.');
+ const noControlAtCap = softAngle?.exhausted && (softAngle.kind === 'needs-control' || softAngle.kind === 'needs-set-and-control');
+ const softAngleProgress = noControlAtCap
+   ? t('Soft Angle is unavailable for this build: Control still needs a point and all points are already invested.',
+     '«Мягкий угол» недоступен в этой сборке: для Контроля нужно очко, но все очки уже вложены.')
+   : softAngle?.kind === 'equipped'
+     ? t('Equipped for eligible Live sets. Unequip to get 1 point back.', 'Оснащён для доступных сетов Live. Снимите приём, чтобы вернуть 1 очко.')
+     : softAngle?.kind === 'needs-set-and-control'
+       ? t('Complete one eligible career set. Learning also needs an invested point in Control.',
+         'Завершите подходящий сет карьеры. Для изучения также нужно вложить очко в Контроль.')
+       : softAngle?.kind === 'needs-set'
+         ? t('Complete one eligible career set to learn for free.', 'Завершите подходящий сет карьеры, чтобы изучить приём бесплатно.')
+         : softAngle?.kind === 'needs-control'
+           ? controlGate + t(' Drills improve Control but don’t unlock this technique.',
+             ' Тренировки развивают Контроль, но этот приём не открывают.')
+           : softAngle?.kind === 'learn'
+             ? t('Learn for free. ', 'Изучить можно бесплатно. ') + equipmentChoice
+             : t('Learned. ', 'Приём изучен. ') + equipmentChoice;
  const softAngleLesson = softAngle ? <>
    <small>{t('When equipped, Soft Angle can shorten a prepared short diagonal volley near the net in Live.',
      'В Live оснащённый «Мягкий угол» может укоротить подготовленный диагональный удар с лёта у сетки.')}</small>

@@ -28,7 +28,8 @@ const equipped: RpgState = {...freshRpg(),sets:4,xp:44,ranks:{power:0,agility:0,
 it('shows the first live set or permanent Water prerequisite without promising a technique from just a gesture', async () => {
   const state=await fresh();
   const newJourney=render(state,freshRpg());
-  expect(newJourney).toContain('Complete one Live set');
+  expect(newJourney).toContain('Complete one eligible career set');
+  expect(newJourney).not.toContain('Complete one Live set');
   expect(newJourney).toContain('data-testid="tide-soft-angle-review"');
   // A high Delta Control from training is still not the separate RPG rank used by angleAccess.
   const trained = { ...state, athlete: { ...state.athlete, axes: { ...state.athlete.axes, control: 9 } } };
@@ -62,6 +63,26 @@ it('shows the reversible point cost, equipped state and current finite ceiling w
   const cappedHtml=render(state,capped);
   expect(cappedHtml).toContain('All attribute points are already invested');
   expect(cappedHtml).not.toContain('Save the next point');
+});
+
+it('does not promise a permanent Control point when the complete existing budget is already allocated elsewhere', async () => {
+  const state=await fresh();
+  const otherAxes:RpgState={...freshRpg(),xp:160,sets:16,ranks:{power:4,agility:4,control:0,endurance:0}};
+  const en=render(state,otherAxes);
+  expect(en).toContain('Soft Angle is unavailable for this build');
+  expect(en).not.toContain('Invest 1 point in Control');
+  expect(en).not.toContain('next point');
+  const ru=render(state,otherAxes,true);
+  expect(ru).toContain('«Мягкий угол» недоступен в этой сборке');
+  expect(ru).not.toContain('Вложите 1 очко');
+});
+
+it('keeps a valid technique based on historical eligible career sets and never activates a legacy route', async () => {
+  const activeFromOlderRecord:RpgState={...equipped,xp:22,sets:2,earnedSets:['quick:1','quick:2']};
+  expect(render(await fresh(),activeFromOlderRecord)).toContain('Equipped for eligible Live sets');
+  const legacy=new CandidateCareer(new MemoryAuthority(),true,true,incExtension('phase2-200',1),false);
+  const old=(await legacy.open(1797000000000)).save.delta;
+  expect(render(old,activeFromOlderRecord)).not.toContain('data-testid="tide-soft-angle-review"');
 });
 
 it('leaves the old Tide lesson off, outside supported Live intent, or while an actual draft locks changes', async () => {
