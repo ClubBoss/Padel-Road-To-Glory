@@ -175,10 +175,14 @@ export function WaveX2Athlete({
   const activeSlotButton = useRef<HTMLButtonElement>(null);
   const focusKitAfterCompare = useRef<ModelId | undefined>(undefined);
   useLayoutEffect(() => {
-    if (!gearFocusRecovery || !compareCommitted || focusKitAfterCompare.current !== compareChoice) return;
+    if (!compareCommitted || !compareChoice) return;
+    if (gearFocusRecovery && focusKitAfterCompare.current === compareChoice) {
+      activeSlotButton.current?.scrollIntoView({ block: 'center', behavior: 'instant' });
+      activeSlotButton.current?.focus({ preventScroll: true });
+    }
     focusKitAfterCompare.current = undefined;
-    activeSlotButton.current?.scrollIntoView({ block: 'center', behavior: 'instant' });
-    activeSlotButton.current?.focus({ preventScroll: true });
+    // A later loadout change must not reopen a review already acknowledged as saved.
+    setCompareId(current => current === compareChoice ? undefined : current);
   }, [compareChoice, compareCommitted, gearFocusRecovery]);
   useLayoutEffect(() => {
     if (!premiumAthlete || !compareId) return;
