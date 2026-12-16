@@ -66,6 +66,11 @@ function ballRadiusPx(frame: MatchRenderFrame, stage: StageRect, position: Proje
   return Math.max(frame.wave1Readability ? 4.6 : frame.readingDepth ? 4.15 : frame.clearBall ? 3.6 : 2.6, Math.min(5, stage.width * 0.0102 * position.scale));
 }
 
+function ballRimWidth(frame: MatchRenderFrame, contrast: boolean): number {
+  const rim = frame.wave1Readability ? 1.65 : frame.clearBall ? 1.3 : 0.95;
+  return rim + (contrast ? 0.45 : 0);
+}
+
 export interface RendererOptions {
   readonly reducedMotion: boolean;
   readonly showContactOverlay: boolean;
@@ -259,6 +264,10 @@ export class PadelMatchRenderer {
     }
 
     const ballScreen = this.projectBall(frame, stage, framing);
+    // Use the existing true-flight restriction for all three visual layers.
+    // The stationary pre-serve drop and the settled point keep their original look.
+    const ballGapLive = Boolean(options.ballNameplateGap && frame.continuousPresentation && frame.strokeIndex > 0 &&
+      frame.ball.visible && (frame.ball.opacity ?? 1) > 0.02 && !frame.isHoldingPoint);
 
     // Pose, reach and racket registration for every athlete, before anything is drawn,
     // so the ground shadows follow the drawn feet and the draw order can use depth.
@@ -280,21 +289,16 @@ export class PadelMatchRenderer {
     }
 
     // LAYERS 3–6: athletes, ball, net and impact effects in camera-relative depth order.
-    this.renderDepthSorted(ctx, frame, layouts, ballScreen, stage, framing, options);
+    this.renderDepthSorted(ctx, frame, layouts, ballScreen, stage, framing, options, ballGapLive);
 
     this.renderGlassPlaneHighlight(ctx, frame, stage, framing, 'rear_near');
 
     // LAYER 7: Subtle Foreground Near Rear-Glass Glaze
     this.renderForegroundNearGlassGlaze(ctx, stage, framing, frame.visualMode === 'premium-v1');
     const observed = frame.observedCourtMark;
-    // Do not animate labels around the stationary pre-serve drop. A real serve
-    // increments the same stroke index as every later return before being painted.
-    const ballGapLive = options.ballNameplateGap && frame.continuousPresentation && frame.strokeIndex > 0 &&
-      frame.ball.visible && (frame.ball.opacity ?? 1) > 0.02 && !frame.isHoldingPoint;
     let ballOutline: BallOutline | undefined;
     if (observed?.kind === 'contact' && ballGapLive) {
-      const rim = frame.wave1Readability ? 1.65 : frame.clearBall ? 1.3 : 0.95;
-      const radius = ballRadiusPx(frame, stage, ballScreen) + rim;
+      const radius = ballRadiusPx(frame, stage, ballScreen) + ballRimWidth(frame, ballGapLive);
       const squash = options.reducedMotion ? 1 : (frame.ball.squash || 1);
       ballOutline = { x: ballScreen.x, y: ballScreen.y, rx: radius * (2 - squash) + 0.25, ry: radius * squash + 0.25 };
     }
@@ -1030,13 +1034,14 @@ export class PadelMatchRenderer {
     stage: StageRect,
     framing: CourtFramingMode,
     options: RendererOptions,
+    ballContrast: boolean,
   ): void {
     type Item = { key: number; order: number; draw: () => void };
     const items: Item[] = [];
     const netKey = this.netDepthKey(frame, stage, framing);
     items.push({ key: netKey, order: 1, draw: () => this.renderForegroundNetOverlay(ctx, stage, framing, frame.visualMode === 'premium-v1') });
 
-    const drawBall = () => this.renderBallAndTrail(ctx, frame, ballScreen, stage, framing, options);
+    const drawBall = () => this.renderBallAndTrail(ctx, frame, ballScreen, stage, framing, options, ballContrast);
     let between: AthleteLayout | null = null;
     let ghostOver: AthleteLayout | null = null;
     let screened = false;
@@ -1517,7 +1522,10 @@ export class PadelMatchRenderer {
     ctx.strokeStyle = '#132332';
     ctx.lineWidth = 3.2;
     ctx.stroke();
-    ctx.strokeStyle = mark.kind === 'glass' ? '#b9effc' : mark.kind === 'bounce' && continuousPresentation ? '#c4e8b7' : '#fff1b6';
+    // Read the ball as lime, its real racket contact as copper. The existing
+    // shape, contrast under-stroke, event lifetime and wall/floor palette stay.
+    ctx.strokeStyle = mark.kind === 'contact' && ballOutline ? '#ffc295'
+      : mark.kind === 'glass' ? '#b9effc' : mark.kind === 'bounce' && continuousPresentation ? '#c4e8b7' : '#fff1b6';
     ctx.lineWidth = continuousPresentation ? (mark.kind === 'bounce' ? 1.55 : 1.45) : 1.35;
     ctx.stroke();
     ctx.restore();
@@ -1645,6 +1653,7 @@ export class PadelMatchRenderer {
     stage: StageRect,
     framing: CourtFramingMode,
     options: RendererOptions,
+    ballContrast: boolean,
   ): void {
     const ballAlpha = frame.ball.opacity ?? 1;
     const trail = frame.ball.trail;
@@ -1697,7 +1706,7 @@ export class PadelMatchRenderer {
     ctx.translate(bp.x, bp.y);
     ctx.scale(2 - squash, squash);
 
-    if (frame.visualMode === 'premium-v1' && !(frame.readingDepth && options.reducedMotion)) {
+    if (!ballContrast && frame.visualMode === 'premium-v1' && !(frame.readingDepth && options.reducedMotion)) {
       // Subtle luminous halo improves optic-yellow ball tracking over dark net mesh & brick walls.
       ctx.fillStyle = 'rgba(238, 250, 92, 0.26)';
       ctx.beginPath();
@@ -1707,7 +1716,9 @@ export class PadelMatchRenderer {
 
     ctx.fillStyle = '#151c27';
     ctx.beginPath();
-    ctx.arc(0, 0, radius + (frame.wave1Readability ? 1.65 : frame.clearBall ? 1.3 : 0.95), 0, Math.PI * 2);
+    // A narrow opaque edge against tape and bright kit, not a larger lime
+    // ball or a second head. Keep original position, silhouette and depth.
+    ctx.arc(0, 0, radius + ballRimWidth(frame, ballContrast), 0, Math.PI * 2);
     ctx.fill();
 
     ctx.fillStyle = '#e6f43c';

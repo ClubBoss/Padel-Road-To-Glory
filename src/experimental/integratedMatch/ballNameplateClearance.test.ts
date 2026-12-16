@@ -63,12 +63,14 @@ it('draws the same name and ball position, then restores the label once the ball
     }],
     ball: { position: { mode: 'world-3d', x: 3.7029, y: 0.0521, z: -5.7457 }, visible: true, trail: [], trailColor: '#fff', squash: 0 },
   };
-  const render = (f: MatchRenderFrame, enabled: boolean, elapsedSec: number) => {
+  const render = (f: MatchRenderFrame, enabled: boolean, elapsedSec: number, reducedMotion = true) => {
     const text: Array<{ label: string; x: number; y: number }> = [];
     const translations: number[][] = [];
     const clips: string[] = [];
     const painted: Array<{ color: string; alpha: number }> = [];
-    const paintState = { strokeStyle: '', globalAlpha: 1 };
+    const fills: Array<{ color: string; radius: number }> = [];
+    let radius = 0;
+    const paintState = { strokeStyle: '', fillStyle: '', globalAlpha: 1 };
     const ctx = new Proxy({
       ...paintState,
       measureText: () => ({ width: 16 }),
@@ -78,18 +80,21 @@ it('draws the same name and ball position, then restores the label once the ball
       createLinearGradient: () => ({ addColorStop: noop }),
       clip: (mode: string) => { clips.push(mode); },
       stroke: () => { painted.push({ color: paintState.strokeStyle, alpha: paintState.globalAlpha }); },
+      arc: (_x: number, _y: number, r: number) => { radius = r; },
+      fill: () => { fills.push({ color: paintState.fillStyle, radius }); },
     }, {
       get(target, key) { return Reflect.get(target, key) ?? noop; },
       set(target, key, value) {
         if (key === 'strokeStyle') paintState.strokeStyle = String(value);
+        if (key === 'fillStyle') paintState.fillStyle = String(value);
         if (key === 'globalAlpha') paintState.globalAlpha = Number(value);
         return Reflect.set(target, key, value);
       },
     }) as unknown as CanvasRenderingContext2D;
     renderer.render(ctx, f, null, 393, 852, stage, {
-      reducedMotion: true, showContactOverlay: false, elapsedSec, ballNameplateGap: enabled,
+      reducedMotion, showContactOverlay: false, elapsedSec, ballNameplateGap: enabled,
     });
-    return { text, translations, clips, painted };
+    return { text, translations, clips, painted, fills };
   };
   const baseline = render(frame, false, 0.1);
   const gap = render(frame, true, 0.2);
@@ -111,7 +116,49 @@ it('draws the same name and ball position, then restores the label once the ball
   expect(originalContact.clips).toEqual([]);
   expect(protectedContact.clips).toEqual(['evenodd']);
   expect(protectedContact.translations).toEqual(originalContact.translations);
-  expect(protectedContact.painted).toEqual(originalContact.painted);
-  expect(protectedContact.painted).toContainEqual({ color: '#fff1b6', alpha: 0.92 });
-  expect(render({ ...contact, observedCourtMark: { kind: 'glass', x: 3.7029, y: 0.0521, z: -5.7457, age: 2 } }, true, 0.8).clips).toEqual([]);
+  expect(originalContact.painted).toContainEqual({ color: '#fff1b6', alpha: 0.92 });
+  expect(protectedContact.painted).toEqual(originalContact.painted.map(stroke =>
+    stroke.color === '#fff1b6' ? { ...stroke, color: '#ffc295' } : stroke));
+  const glass = { ...contact, observedCourtMark: { kind: 'glass' as const, x: 3.7029, y: 0.0521, z: -5.7457, age: 2 } };
+  expect(render(glass, true, 0.8).clips).toEqual([]);
+  expect(render(glass, true, 0.81).painted).toEqual(render(glass, false, 0.82).painted);
+  // b87 raw #31: authentic early departure, beside the light net tape;
+  // preserved coordinate; command evidence only, not a replay or a visual grade.
+  const flight = { ...frame, readingDepth: true, ball: { ...frame.ball,
+    position: { mode: 'world-3d' as const, x: -0.971565469491918, y: 1.2318157297394623, z: 0.3366538741769567 } } };
+  const oldHead = render(flight, false, 1, false);
+  const head = render(flight, true, 1.1, false);
+  const fillColor = (result: ReturnType<typeof render>, color: string) => result.fills.filter(fill => fill.color === color);
+  expect(head.translations).toEqual(oldHead.translations);
+  expect(fillColor(head, '#e6f43c')).toEqual(fillColor(oldHead, '#e6f43c'));
+  expect(fillColor(head, '#e6f43c')).toHaveLength(1);
+  const oldRim = fillColor(oldHead, '#151c27')[0]!;
+  const rim = fillColor(head, '#151c27')[0]!;
+  expect(rim.radius - oldRim.radius).toBeCloseTo(0.45);
+  expect(fillColor(oldHead, 'rgba(238, 250, 92, 0.26)')).toHaveLength(1);
+  expect(fillColor(head, 'rgba(238, 250, 92, 0.26)')).toHaveLength(0);
+  expect(render({ ...flight, strokeIndex: 0 }, true, 1.2, false).fills).toEqual(oldHead.fills);
+  expect(render({ ...flight, isHoldingPoint: true }, true, 1.3, false).fills).toEqual(oldHead.fills);
+  const reduced = render(flight, true, 1.4);
+  expect(fillColor(reduced, '#e6f43c')).toEqual(fillColor(head, '#e6f43c'));
+  expect(fillColor(reduced, 'rgba(238, 250, 92, 0.26)')).toHaveLength(0);
+
+  // Exact observed Mia contact and progressive departing head from 2f7bd3e raw #27/28/29.
+  // In both display settings the enlarged rim still leaves a valid clipping gap.
+  const x = -3.618664769606423, y = 0.24228055482078215, z = -6.955835926737211;
+  for (const [age, bx, by, bz, squash] of [
+    [0, x, y, z, 0.8],
+    [2, -3.638062785458361, 0.4807566830045369, -6.595858293108917, 0.9],
+    [5, -3.6671598092362685, 0.8180333752801691, -6.055891842666477, 1],
+  ] as const) {
+    const actual = { ...flight, observedCourtMark: { kind: 'contact' as const, x, y, z, age },
+      ball: { ...flight.ball, position: { mode: 'world-3d' as const, x: bx, y: by, z: bz }, squash } };
+    for (const setting of [true, false]) {
+      const drawn = render(actual, true, 2 + age / 60, setting);
+      expect(drawn.clips).toEqual(['evenodd']);
+      expect(drawn.painted).toContainEqual({ color: '#ffc295', alpha: setting ? 0.92 : Math.min(0.96, 1.10 - age * 0.038) });
+    }
+  }
+  const bounce = { ...contact, observedCourtMark: { kind: 'bounce' as const, x: 3.70, y: 0, z: -5.75, age: 1 } };
+  expect(render(bounce, true, 2.9).painted).toEqual(render(bounce, false, 2.91).painted);
 });
