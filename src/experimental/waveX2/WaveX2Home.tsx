@@ -6,6 +6,7 @@ import { ArrowUpRight, BookOpen, Coins, Dumbbell, History, Play, Shirt, Swords, 
 import { livingHomeState, type RecentHomeSet } from './livingHomeModel';
 import './livingHome.css';
 import './premiumHome.css';
+import { TrainingMatchHandoff, type TrainingMatchTarget } from './TrainingMatchHandoff';
 import type { DrillReceipt } from './drillProgress';
 import type { CSSProperties, ReactNode } from 'react';
 import { formatCashCents } from '../../core/economy/ledger';
@@ -50,6 +51,7 @@ export function WaveX2Home({
   onOpenTraining,
   drillStatusButton,
   drillReceipt,
+  trainingMatch,
   onUpgradeHome,
   onCollect,
   incremental,
@@ -80,6 +82,7 @@ export function WaveX2Home({
   onOpenTraining: () => void;
   drillStatusButton?: boolean;
   drillReceipt?: DrillReceipt;
+  trainingMatch?: TrainingMatchTarget;
   onUpgradeHome: () => void;
   onCollect: () => void;
   /** V0.2 incremental slice (flag-gated): its home tier drives the room art, and its panel replaces the cosmetic move and sponsor chip. */
@@ -98,6 +101,7 @@ export function WaveX2Home({
   const drillLabel = active ? `${kind} · ${names[active.axis]} · ${integrity ? trainingClock(state, active, t) : paused ? t('Paused', 'Пауза') : Math.ceil(active.remainingMs / 1000) + t('s', ' с')}`
     : drillReceipt && (drillReceipt.gain ? `${names[drillReceipt.axis]} +${drillReceipt.gain}`
       : t(`${names[drillReceipt.axis]} · +${drillReceipt.effort} effort`,`${names[drillReceipt.axis]} · +${drillReceipt.effort} усилий`));
+  const showTrainingMatch = !active && !state.draft && !disabled && !busyPlay && drillReceipt && trainingMatch;
   const next = intent === undefined ? nextMatch(state) : intent;
   const rival = state.draft?.rivalName ?? next?.rivalName;
   const progress = titleProgress(state);
@@ -273,7 +277,7 @@ export function WaveX2Home({
         </div>
 
         {complete && actions}
-        {playtest && (!experience || Boolean(drillLabel)) && <div className="x2-set-progress" data-testid="wx-set-progress">
+        {playtest && (!experience || Boolean(drillLabel && !showTrainingMatch)) && <div className="x2-set-progress" data-testid="wx-set-progress">
           {experience ? null : last ? (
             <span className="lh-last" data-testid="lh-last-set" data-won={last.won}>
               <span className="lh-screen-reader">{t(`Last set vs ${last.rival}: ${last.won ? 'won' : 'lost'} ${last.scoreLabel}, your score first`,
@@ -281,9 +285,9 @@ export function WaveX2Home({
               <History size={13} aria-hidden="true" /><span aria-hidden="true">{t('Last set', 'Прошлый сет')} · {last.scoreLabel}</span>
             </span>
           ) : <span>{t('Sets', 'Сеты')} {state.matchSeq} · {t('Wins', 'Победы')} {state.wins}</span>}
-          {drillStatusButton && drillLabel
+          {!showTrainingMatch && (drillStatusButton && drillLabel
             ? <button type="button" className="hd-home-status" data-testid="hd-home-status" onClick={onOpenTraining}>{experience && !active && drillReceipt && t('Done · ', 'Готово · ')}{drillLabel}</button>
-            : <span className={active ? 'x7-activity' : 'x7-idle'}>{drillLabel ?? (experience ? null : t('No active drill', 'Нет тренировки'))}</span>}
+            : <span className={active ? 'x7-activity' : 'x7-idle'}>{drillLabel ?? (experience ? null : t('No active drill', 'Нет тренировки'))}</span>)}
         </div>}
         {(!eventChoice || quickOnly) && rival && <div className="x2-ticket-vs"
           aria-hidden={hideLineup || undefined} style={hideLineup ? { visibility: 'hidden' } : undefined}>
@@ -328,6 +332,7 @@ export function WaveX2Home({
         </p>}
         {!complete && actions}
       </section>
+      {showTrainingMatch && <TrainingMatchHandoff receipt={drillReceipt} target={showTrainingMatch} ru={ru} t={t} />}
       {cupRunway && <ClubRunway state={state} ru={ru} t={t} />}
       {incremental?.panel}
     </div>

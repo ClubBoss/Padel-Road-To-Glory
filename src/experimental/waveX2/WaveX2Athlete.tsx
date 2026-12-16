@@ -21,6 +21,7 @@ import { WaveX3AthleteHero } from '../waveX3/WaveX3AthleteHero';
 import { ALEX_X3_BUST_THUMB, resolveX3EquipmentSlotArt } from '../waveX3/waveX3Assets';
 import { KitIcon, kitSource, partnerPortrait } from './PlaytestKit';
 import { AXIS, trainingClock, type T } from './waveX2Model';
+import { TrainingMatchHandoff, type TrainingMatchTarget } from './TrainingMatchHandoff';
 import type { DrillReceipt } from './drillProgress';
 import { ReceiptDraws } from './GearDecision';
 import { focusBlock, ppSetProgress, sportCaseReserve } from './economyCopy';
@@ -81,6 +82,7 @@ export function WaveX2Athlete({
   detailedKitTotals = false,
   truthfulTrainingDraft = false,
   drillReceipt,
+  trainingMatch,
   earthTraining,
   earthActive,
   onTab,
@@ -130,6 +132,7 @@ export function WaveX2Athlete({
   detailedKitTotals?: boolean;
   truthfulTrainingDraft?: boolean;
   drillReceipt?: DrillReceipt;
+  trainingMatch?: TrainingMatchTarget;
   earthTraining?: ReactNode;
   earthActive?: boolean;
   convergenceGearRanks?: Partial<DeltaState['athlete']['axes']>;
@@ -504,6 +507,7 @@ export function WaveX2Athlete({
             <span className="x2-chip is-good x2-num"><Sparkles size={12} aria-hidden="true" />{state.xp} XP</span>
           </div>}
           {training && drillReceipt && !state.draft && !state.development?.home && !state.development?.coach && !earthActive && (
+            !state.training && !disabled && trainingMatch ? <TrainingMatchHandoff receipt={drillReceipt} target={trainingMatch} ru={ru} t={t} /> :
             <p className="x2-small" role="status" data-testid="wx-training-receipt">
               {t('Training complete', 'Занятие завершено')} · {AXIS[lang][drillReceipt.axis]}: {t(
                 `+${drillReceipt.effort} effort`, `+${drillReceipt.effort} усилий`,

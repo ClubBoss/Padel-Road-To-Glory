@@ -463,6 +463,12 @@ export function WaveX2CareerView({
     control?.focus({ preventScroll: true });
   }, [modal, onReopen, tab, drillOpen]);
   const receipt = useDrillReceipt(state, contextualDrill, incremental?.curve);
+  const trainingTarget = matchdayIntent === undefined ? next : matchdayIntent;
+  const trainingMatch = nextTrainingUx && incremental?.inc.version === INC_VERSION_V2 && receipt && trainingTarget?.live
+    && !disabled && !onReopen && !problemText && !pendingPlay && !state.draft && !state.training
+    && !state.development?.home && !state.development?.coach && convergence?.earth === undefined
+    ? { rival: trainingTarget.rivalName, open: (keyboard: boolean) => goFromControl('matchday', keyboard) }
+    : undefined;
   function openTraining() {
     if (!contextualDrill) { go('athlete', 'training'); return; }
     go('home');
@@ -585,6 +591,7 @@ export function WaveX2CareerView({
             onOpenTraining={openTraining}
             drillStatusButton={contextualDrill}
             drillReceipt={contextualDrill ? receipt : undefined}
+            trainingMatch={trainingMatch}
             onUpgradeHome={() => void onDevelop(improveDeltaHome)}
             onCollect={() => void onDevelop(collectDelta)}
             incremental={incremental ? { tier: incremental.inc.tier, tiers: configOf(incremental.inc).maxTiers,
@@ -658,6 +665,7 @@ export function WaveX2CareerView({
               void onDevelop(s => (s.development ? startHomeProgram(s, axis, extended) : startDeltaTraining(s, axis)))}
             onToggleHomeProgram={() => void onDevelop(toggleHomeProgram)}
             drillReceipt={nextTrainingUx ? receipt : undefined}
+            trainingMatch={trainingMatch}
             onCancelHomeProgram={() => void onDevelop(cancelHomeProgram)}
             onBuyHomeEquipment={incremental ? undefined : (axis: PrimaryAxisId) => void onDevelop(s => buyHomeTrainingEquipment(s, axis))}
             onStartCoach={(axis: PrimaryAxisId) => void onDevelop(s => startCoach(s, axis))}
