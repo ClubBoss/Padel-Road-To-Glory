@@ -126,3 +126,22 @@ it('does not route Bedrock players to unrelated training when Endurance training
     expect(active).toContain('data-testid="school-train"');
   }
 });
+
+it('keeps the optional Kiln bench scene behind the opt-in and the earned Regional title', () => {
+  const seed = createArchiveCareer(1797000000000, 'sport-stable');
+  const unlocked = { ...seed, wins: 6, matchSeq: 8, cleared: 2 }; // Presentation fixture, not an earned journey.
+  const withJournal = { ...actions, onOpenChapter: noop };
+  for (const ru of [false, true]) {
+    const render = (state: typeof seed, careerNotes = true) => renderToStaticMarkup(
+      <LegacyPier state={state} ru={ru} tideActions={withJournal} restoredCanon careerNotes={careerNotes}/>);
+    expect(render(seed)).not.toContain('kiln-bench-note');
+    expect(render(unlocked, false)).not.toContain('kiln-bench-note');
+    const html = render(unlocked);
+    expect(html).toContain('data-testid="kiln-bench-note"');
+    expect(html).toContain(ru ? 'У скамейки с Лукасом' : 'At the bench with Lucas');
+    expect(html).toContain('data-testid="kiln-notes-journal"');
+    expect(html).toContain('data-testid="school-match"');
+    expect(html.indexOf('data-testid="school-match"')).toBeLessThan(html.indexOf('data-testid="kiln-bench-note"'));
+    expect(html).toContain('<details data-testid="kiln-bench-note">');
+  }
+});

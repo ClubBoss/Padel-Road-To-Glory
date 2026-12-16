@@ -21,7 +21,7 @@ export type SchoolAxis = 'agility' | 'power' | 'endurance';
 export function earnedSchoolChapter(state: DeltaState, index: number, ru: boolean, restoredCanon: boolean) {
  return index < state.cleared ? livingStory(state, ru, restoredCanon).find(entry => entry.id === index + 2) : undefined;
 }
-export function LegacyPier({state,ru,tideActions,premiumStory=false,restoredCanon=false,curve}:{state:DeltaState;ru:boolean;tideActions?:TideActions;premiumStory?:boolean;restoredCanon?:boolean;curve?:EffortCurve}) {
+export function LegacyPier({state,ru,tideActions,premiumStory=false,restoredCanon=false,curve,careerNotes=typeof window !== 'undefined' && new URLSearchParams(window.location.search).get('careerNotes4') === '1'}:{state:DeltaState;ru:boolean;tideActions?:TideActions;premiumStory?:boolean;restoredCanon?:boolean;curve?:EffortCurve;careerNotes?:boolean}) {
  const [pick,setPick]=useState<number>();
  const [lob,setLob]=useState(false);
  const [flip,setFlip]=useState(false);
@@ -43,6 +43,8 @@ export function LegacyPier({state,ru,tideActions,premiumStory=false,restoredCano
  const rival = champion ? frontier.champion : frontier.ordinaryRivals[0]!;
  const schoolChoice: MatchChoice = champion ? { kind: 'title' } : { kind: 'ordinary', name: rival.name };
  const chapter = earnedSchoolChapter(state, index, ru, restoredCanon);
+ const kilnNotes = careerNotes && restoredCanon && index === 2 && unlocked && !state.draft && tideActions?.onOpenChapter
+   ? livingStory(state, ru, true).find(entry => entry.id === 3) : undefined;
  const retainedDraft = Boolean(tideActions?.truthfulDraft && state.draft);
  const blockedMessage = retainedDraft
   ? t('Finish or cancel this set before training.', 'Заверши или отмени сет, чтобы тренироваться.')
@@ -132,6 +134,20 @@ export function LegacyPier({state,ru,tideActions,premiumStory=false,restoredCano
         {blockedSchool(tideActions.canSchoolMatch?.(schoolChoice) === true)}
         </>}
       </div>}
+      {kilnNotes && <details data-testid="kiln-bench-note">
+        <summary>{t('At the bench with Lucas','У скамейки с Лукасом')}</summary>
+        <div className="pier-note">
+          <img src={partnerPortrait('partner_lucas', true)} alt="" width="48" height="48" loading="lazy"/>
+          <div><strong>{t('Lucas','Лукас')}</strong>
+            <p>{t(
+              '“The Regional title got us through the door,” Lucas says, setting his bag under the bench. “It won’t take the next point for us. On the first return, watch your partner before you chase the ball.”',
+              '«Региональный титул открыл нам эту дверь», — говорит Лукас, ставя сумку под скамейку. «Но следующее очко за нас не выиграет. На первом приёме посмотри, куда движется партнёр, прежде чем бросаться за мячом».',
+            )}</p>
+            <button className="x2-btn is-small is-quiet" type="button" data-testid="kiln-notes-journal"
+              onClick={event => tideActions.onOpenChapter?.(kilnNotes.id, event.currentTarget)}>{t('Open the match notes','Открыть записи о матче')}</button>
+          </div>
+        </div>
+      </details>}
       {chapter && <details key={index} data-testid="school-chapter">
         <summary>{chapter.title}</summary><p>{chapter.text}</p>
       </details>}
