@@ -6,6 +6,7 @@ import { ArrowUpRight, BookOpen, Coins, Dumbbell, History, Play, Shirt, Swords, 
 import { livingHomeState, type RecentHomeSet } from './livingHomeModel';
 import './livingHome.css';
 import './premiumHome.css';
+import './clubhouseHome.css';
 import { TrainingMatchHandoff, type TrainingMatchTarget } from './TrainingMatchHandoff';
 import type { DrillReceipt } from './drillProgress';
 import type { CSSProperties, ReactNode } from 'react';
@@ -32,6 +33,7 @@ export function WaveX2Home({
   experience = false,
   premium2 = false,
   complete = false,
+  clubhouse = false,
   onOpenStory,
   onOpenChapter,
   recentSet,
@@ -63,6 +65,7 @@ export function WaveX2Home({
   experience?: boolean;
   premium2?: boolean;
   complete?: boolean;
+  clubhouse?: boolean;
   onOpenStory?: () => void;
   onOpenChapter?: (chapter: number) => void;
   recentSet?: RecentHomeSet;
@@ -142,6 +145,7 @@ export function WaveX2Home({
   const cupRunway = playtest && experience && typeof location !== 'undefined'
     && new URLSearchParams(location.search).get('cupRoad5') === '1';
   const premiumHome = premium2;
+  const actionBeforeLineup = complete || clubhouse;
   const actions = journal ? (
           <div className="lh-actions">
             {play}
@@ -234,7 +238,7 @@ export function WaveX2Home({
         </div>
   );
   return (
-    <div className={'x2-home x2-enter' + (playtest ? ' x7-home' : '') + (room ? ' lh-home' : '') + (experience ? ' freeze-home' : '') + (premiumHome ? ' premium-home-reflow' : '') + (complete ? ' completion-home' : '')} data-testid="wx-home-screen">
+    <div className={'x2-home x2-enter' + (playtest ? ' x7-home' : '') + (room ? ' lh-home' : '') + (experience ? ' freeze-home' : '') + (premiumHome ? ' premium-home-reflow' : '') + (complete ? ' completion-home' : '') + (clubhouse ? ' clubhouse-home' : '')} data-testid="wx-home-screen">
       <section className="x2-room" data-testid="wx-living-room" data-housing-tier={tier} aria-label={roomName}>
         {premiumHome && plaque}
         {premiumHome ? <div className="premium-home-stage">{stage}</div> : stage}
@@ -276,7 +280,7 @@ export function WaveX2Home({
           )}
         </div>
 
-        {complete && actions}
+        {actionBeforeLineup && actions}
         {playtest && (!experience || Boolean(drillLabel && !showTrainingMatch)) && <div className="x2-set-progress" data-testid="wx-set-progress">
           {experience ? null : last ? (
             <span className="lh-last" data-testid="lh-last-set" data-won={last.won}>
@@ -330,7 +334,7 @@ export function WaveX2Home({
         {complete && !draftOpen && last && <p className="completion-home-last" data-testid="completion-home-last">
           <History size={14} aria-hidden="true" /> {t('Last set', 'Прошлый сет')} · {last.scoreLabel} · {last.rival}
         </p>}
-        {!complete && actions}
+        {!actionBeforeLineup && actions}
       </section>
       {showTrainingMatch && <TrainingMatchHandoff receipt={drillReceipt} target={showTrainingMatch} ru={ru} t={t} />}
       {cupRunway && <ClubRunway state={state} ru={ru} t={t} />}

@@ -1,0 +1,53 @@
+import { renderToStaticMarkup } from 'react-dom/server';
+import { describe, expect, it } from 'vitest';
+import { IncHomePanel } from '../incrementalV02/IncHomePanel';
+import { tierCap } from '../incrementalV02/economy';
+import { configOf, freshInc, INC_VERSION_V2 } from '../incrementalV02/state';
+import { createArchiveCareer } from '../v10g/sportFirst';
+import { WaveX2Home } from './WaveX2Home';
+
+const noop = () => undefined;
+const state = createArchiveCareer(1_800_000_000_000, 'sport-stable');
+const inc = freshInc(state, 'phase2-200', undefined, INC_VERSION_V2);
+const t = (en: string, _ru: string) => en;
+
+const ownedControls = (html: string) => [...html.matchAll(/data-testid="(inc2-(?:buy|max)-[^"]+)"/g)].map(x => x[1]);
+const powerPanel = (clubhouse?: boolean) => renderToStaticMarkup(<IncHomePanel state={state} disabled={false} t={t} ru={false}
+  clubhouse={clubhouse}
+  prop={{cashCents:50_000,act:noop,inc:{...inc, bankCents:250, content:{remainingMs:1000}, last:{kind:'recovered',levelsKept:true,refundCents:0}}}}/>);
+
+describe('Clubhouse Home: optional upgrades, visible current actions', () => {
+  it('keeps the exact paid upgrade actions in the native disclosure, not claims, in-progress recording or repairs', () => {
+    const html = powerPanel(true);
+    const disclosure = html.match(/<details[^>]*data-testid="clubhouse-home-upgrades"[^>]*>[\s\S]*?<\/details>/)?.[0] ?? '';
+    expect(disclosure).toContain('<summary');
+    expect(disclosure).not.toMatch(/<details[^>]*\sopen(?:\s|=|>)/);
+    expect(ownedControls(disclosure).length).toBe(10);
+    expect(ownedControls(disclosure)).toEqual(ownedControls(powerPanel(false)));
+    expect(disclosure).not.toMatch(/inc2-collect|inc2-clip-cancel|inc2-gain|inc2-move-row/);
+    for (const token of ['inc2-collect','inc2-clip-cancel','inc2-gain','inc2-move-row']) expect(html).toContain(token);
+    expect(powerPanel()).toBe(powerPanel(false));
+  });
+
+  it('leaves a truly available move and free recording outside the optional upgrades', () => {
+    const cap = tierCap(configOf(inc),0);
+    const full = {power:cap, agility:cap, control:cap, endurance:cap, computer:cap};
+    const html = renderToStaticMarkup(<IncHomePanel state={state} disabled={false} t={t} ru={false} clubhouse
+      prop={{cashCents:100_000_000, act:noop, inc:{...inc,local:full}}}/>);
+    const disclosedEnd = html.indexOf('</details>');
+    expect(disclosedEnd).toBeGreaterThan(0);
+    expect(html.indexOf('data-testid="inc2-move"')).toBeGreaterThan(disclosedEnd);
+    expect(html.indexOf('data-testid="inc2-clip"')).toBeGreaterThan(disclosedEnd);
+  });
+
+  it('keeps one next-match action ahead of bench context and a finished drill route outside upgrades', () => {
+    const html = renderToStaticMarkup(<WaveX2Home state={state} playtest living experience premium2 clubhouse ru={false} t={t}
+      disabled={false} busyPlay={false} onPlay={noop} onOpenMatchday={noop} onOpenWardrobe={noop} onOpenTraining={noop} onUpgradeHome={noop} onCollect={noop}
+      drillReceipt={{axis:'control',gain:1,effort:12}} trainingMatch={{rival:'Mia & Leo',open:noop}}
+      incremental={{tier:0,tiers:8,panel:<span data-testid="panel-probe" />}}/>);
+    expect(html.match(/data-testid="wx-home-play"/g)?.length).toBe(1);
+    expect(html.indexOf('data-testid="wx-home-play"')).toBeLessThan(html.indexOf('data-testid="wx-ticket-rival"'));
+    expect(html.indexOf('data-testid="training-match-setup"')).toBeGreaterThan(html.indexOf('data-testid="wx-home-play"'));
+    expect(html.indexOf('data-testid="training-match-setup"')).toBeLessThan(html.indexOf('data-testid="panel-probe"'));
+  });
+});

@@ -1,4 +1,5 @@
-import { ArrowUpRight, Coins, Footprints, Monitor, Mountain, Star, Target, Users, Video, Zap } from 'lucide-react';
+import { ArrowUpRight, ChevronDown, Coins, Footprints, Monitor, Mountain, Star, Target, Users, Video, Zap } from 'lucide-react';
+import type { ReactNode } from 'react';
 import { formatCashCents, formatCompactCashCents } from '../../core/economy/ledger';
 import type { EffortCurve } from '../v10c/development';
 import type { DeltaState } from '../w19/deltaEngine';
@@ -54,7 +55,7 @@ function gainLine(inc: IncState, t: T): string | null {
   return null;
 }
 
-export function IncHomePanel({ prop, state, ru, t, disabled, earthActive, earthCapped }: { earthActive?: boolean; earthCapped?: boolean; prop: IncrementalProp; state: DeltaState; ru: boolean; t: T; disabled: boolean }) {
+export function IncHomePanel({ prop, state, ru, t, disabled, earthActive, earthCapped, clubhouse = false }: { clubhouse?: boolean; earthActive?: boolean; earthCapped?: boolean; prop: IncrementalProp; state: DeltaState; ru: boolean; t: T; disabled: boolean }) {
   const { inc, cashCents, act } = prop;
   const c = configOf(inc);
   const cap = tierCap(c, inc.tier);
@@ -73,6 +74,17 @@ export function IncHomePanel({ prop, state, ru, t, disabled, earthActive, earthC
   const lvl = xp === undefined ? null : careerLevel(c, xp);
   const loc = ru ? 'ru' : 'en';
   const compact = (cents: number) => formatCompactCashCents(cents, loc);
+  // Only optional purchases move. Income, gains, recording and relocation
+  // remain shown and use their existing authority.
+  const trainerChoices = (list: ReactNode) => clubhouse
+    ? <details className="clubhouse-home-upgrades" data-testid="clubhouse-home-upgrades">
+        <summary>
+          <span>{t('Trainer upgrades', 'Улучшения тренажёров')}</span>
+          <ChevronDown size={16} aria-hidden="true" />
+        </summary>
+        {list}
+      </details>
+    : list;
   return (
     <section className="inc2" data-testid="inc2-panel" aria-label={t('Home gym', 'Домашний зал')}>
       <header className="inc2-head">
@@ -101,7 +113,7 @@ export function IncHomePanel({ prop, state, ru, t, disabled, earthActive, earthC
       </p>
       {gain && <p className="inc2-gain" key={JSON.stringify(inc.last)} role="status" data-testid="inc2-gain">{gain}</p>}
 
-      <ul className="inc2-tracks">
+      {trainerChoices(<ul className="inc2-tracks">
         {TRACKS.map(k => {
           const Icon = ICON[k];
           const [name, benefit] = trackCopy(t, k);
@@ -169,7 +181,7 @@ export function IncHomePanel({ prop, state, ru, t, disabled, earthActive, earthC
             </li>
           );
         })}
-      </ul>
+      </ul>)}
 
       <div className="inc2-row">
         {inc.content

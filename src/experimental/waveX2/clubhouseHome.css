@@ -1,0 +1,76 @@
+/* Opt-in Home only. The room and ticket retain the actual stage geometry and
+   action anchors. This layer quiets the furniture around the one next-set CTA. */
+.x2[data-ux-direction="clubhouse"] .clubhouse-home .x2-ticket {
+  border-block-end-color: #946c5180;
+}
+.x2[data-ux-direction="clubhouse"] .clubhouse-home .x2-ticket-head {
+  padding-block: 2px 1px;
+}
+.x2[data-ux-direction="clubhouse"] .clubhouse-home .x2-ticket-head > div {
+  min-inline-size: 0;
+  overflow-wrap: anywhere;
+}
+.x2[data-ux-direction="clubhouse"] .clubhouse-home :is([data-testid="wx-home-play"], .lh-journal, .hd-home-status) {
+  min-block-size: 44px;
+  min-inline-size: 44px;
+}
+.x2[data-ux-direction="clubhouse"] .clubhouse-home [data-testid="training-match-handoff"] {
+  margin: 8px 12px 0;
+  background: #223231;
+  border-radius: 8px;
+  border-color: #97cbbb77;
+}
+
+/* Room management reads as a noticeboard below the next match, not a second
+   dominant destination. Sponsor collection, any recording, and a ready move
+   stay outside the trainer disclosure. */
+.x2[data-ux-direction="clubhouse"] .clubhouse-home .inc2 {
+  margin-block-start: 12px;
+  background: #202b2a;
+  border-color: #c99d766b;
+  border-radius: 10px;
+}
+.x2[data-ux-direction="clubhouse"] .clubhouse-home .inc2-title {
+  color: var(--club-linen, #ffe9c2);
+}
+.x2[data-ux-direction="clubhouse"] .clubhouse-home .inc2-gain {
+  color: #dbf2e8;
+  background: #2c4942;
+  border-inline-start: 2px solid var(--club-teal, #96cebf);
+  border-radius: 5px;
+}
+.x2[data-ux-direction="clubhouse"] .clubhouse-home .clubhouse-home-upgrades {
+  min-inline-size: 0;
+  border: 1px solid #cfad8766;
+  border-radius: 7px;
+  background: #262f2c;
+}
+.x2[data-ux-direction="clubhouse"] .clubhouse-home .clubhouse-home-upgrades > summary {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+  padding: 5px 9px;
+  min-block-size: 44px;
+  color: var(--club-linen, #ffe9c2);
+  cursor: pointer;
+  list-style: none;
+  font-weight: 650;
+  overflow-wrap: anywhere;
+}
+.x2[data-ux-direction="clubhouse"] .clubhouse-home .clubhouse-home-upgrades > summary::-webkit-details-marker {
+  display: none;
+}
+.x2[data-ux-direction="clubhouse"] .clubhouse-home .clubhouse-home-upgrades > summary svg {
+  flex: none;
+  color: var(--club-copper, #e4a978);
+}
+.x2[data-ux-direction="clubhouse"] .clubhouse-home .clubhouse-home-upgrades[open] > summary svg {
+  transform: rotate(180deg);
+}
+.x2[data-ux-direction="clubhouse"] .clubhouse-home .clubhouse-home-upgrades > .inc2-tracks {
+  padding: 0 6px 6px;
+}
+.x2[data-ux-direction="clubhouse"] .clubhouse-home .clubhouse-home-upgrades .inc2-track {
+  border-radius: 6px;
+}
