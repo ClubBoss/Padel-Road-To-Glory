@@ -157,9 +157,13 @@ export function LivingResult({
   const continuous = !!presentationQuery && continuousCourtPresentationEnabled(true, presentationQuery);
   const scorePair = continuous ? /^(\d+)–(\d+)$/.exec(reward.scoreLabel) : null;
   const accessibleSummary = continuous && presentationQuery?.get('next') === '1';
+  // Alex is the single career athlete. Do not infer the partner from the current
+  // lineup: an archived score may predate a partner change.
+  const athleteArt = clubhouse && <img className="club-result-alex"
+    src="/assets/wave-x3/busts/bust-alex-192.webp" alt="" width={52} height={52} decoding="async" />;
   return (
     <div ref={dialog} onKeyDown={keyboardSafe ? keepFocus : undefined} className="x2-sheet-backdrop" role="dialog" aria-modal="true" aria-labelledby="x2-result-title">
-      <section className={`x2-sheet is-${tone} x6 beta-result living-result`} data-testid="unified-result" data-premium2={premium2 || undefined} data-wave1-art={wave1Art || undefined} data-source={reward.source} data-outcome={tone}>
+      <section className={`x2-sheet is-${tone} x6 beta-result living-result`} data-testid="unified-result" data-premium2={premium2 || undefined} data-wave1-art={wave1Art || undefined} data-source={reward.source} data-outcome={tone} data-club-result={clubhouse || undefined}>
         <div className="living-result-main" {...(accessibleSummary && {
           'data-testid': 'next-result-summary',
           tabIndex: 0,
@@ -175,7 +179,7 @@ export function LivingResult({
               <span className="living-result-mode">{source}</span>
             </header>
             {scorePair ? <div className="living-result-board living-result-paired-board">
-              <span className="x2-small living-result-own-label">{t('Your pair', 'Ваша пара')}</span>
+              <span className="x2-small living-result-own-label">{athleteArt}{t('Your pair', 'Ваша пара')}</span>
               <div className="living-result-rival">
                 <X3PairArt name={reward.rival} eager testId="wx-result-pair-art" />
                 <strong>{reward.rival}</strong>
@@ -186,7 +190,7 @@ export function LivingResult({
               </div>
             </div> : <div className="living-result-board">
               <div>
-                <span className="x2-small">{t('Your pair', 'Ваша пара')}</span>
+                <span className="x2-small club-result-single-label">{athleteArt}{t('Your pair', 'Ваша пара')}</span>
                 <div className="x2-score" data-testid="wx-result-score">{reward.scoreLabel}</div>
               </div>
               <div className="living-result-rival">

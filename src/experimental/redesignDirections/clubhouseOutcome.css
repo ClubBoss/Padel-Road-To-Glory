@@ -65,3 +65,85 @@
   border-color: #a3b3a461;
   color: #ffe8c9;
 }
+
+/* One illuminated court board and an open kit display, not stacked wallet cards. */
+.x2[data-ux-direction="clubhouse"] .living-result[data-club-result] .living-result-main {
+  grid-auto-rows: max-content;
+  align-content: start;
+  gap: .65rem;
+}
+.x2[data-ux-direction="clubhouse"] .living-result[data-club-result] .living-result-board {
+  --club-score-line: #aacdc242;
+  background:
+    linear-gradient(90deg, transparent 49.6%, var(--club-score-line) 49.6% 50.4%, transparent 50.4%),
+    linear-gradient(0deg, transparent 35%, var(--club-score-line) 35% 36%, transparent 36% 92%, var(--club-score-line) 92% 93%, transparent 93%),
+    radial-gradient(ellipse at 50% 0, #31564c, #142827 78%);
+  border-inline: 1px solid var(--club-score-line);
+  border-radius: 3px;
+  padding: .35rem .4rem .25rem;
+}
+.x2[data-ux-direction="clubhouse"] .living-result[data-club-result] .living-result-scorecard {
+  padding: .6rem;
+}
+.x2[data-ux-direction="clubhouse"] .living-result[data-club-result] .living-result-score-pair > span:not([aria-hidden]) {
+  background: linear-gradient(180deg, #101d1d12, #101e1fd4);
+  border-radius: 0;
+}
+.x2[data-ux-direction="clubhouse"] .living-result[data-club-result] .living-result-own-label,
+.x2[data-ux-direction="clubhouse"] .living-result[data-club-result] .club-result-single-label,
+.x2[data-ux-direction="clubhouse"] .living-result[data-club-result] .living-result-paired-board .living-result-rival {
+  display: grid;
+  justify-items: center;
+  gap: 2px;
+  line-height: 1.14;
+  text-align: center;
+}
+.club-result-alex {
+  display: block;
+  width: 48px;
+  height: 48px;
+  object-fit: contain;
+  image-rendering: pixelated;
+  background: #243b35;
+  border-radius: 3px;
+}
+.x2[data-ux-direction="clubhouse"] .living-result[data-club-result] .living-result-paired-board .x2-pair {
+  width: 50px;
+}
+.x2[data-ux-direction="clubhouse"] .living-result[data-club-result] .living-result-title-progress {
+  padding: .35rem .25rem;
+  background: transparent;
+  border: 0;
+  border-block-end: 1px solid #c4a9795e;
+  border-radius: 0;
+}
+.x2[data-ux-direction="clubhouse"] .living-result[data-club-result] .living-result-draws .x2-unlock {
+  --kit-size: clamp(3.5rem, 18vw, 4.5rem);
+  padding: .45rem .2rem;
+  background: transparent;
+  border: 0;
+  border-block: 1px solid #b9956d67;
+  border-radius: 0;
+  box-shadow: none;
+  min-width: 0;
+}
+.x2[data-ux-direction="clubhouse"] .living-result[data-club-result] .x2-unlock[data-duplicate="no"] > img {
+  background: radial-gradient(ellipse at center, #6a6250, #293937 72%, transparent 73%);
+  border: 0;
+  border-radius: 0;
+}
+.x2[data-ux-direction="clubhouse"] .living-result[data-club-result] .living-result-top {
+  flex-wrap: wrap;
+}
+.x2[data-ux-direction="clubhouse"] .living-result[data-club-result] :is(.x2-gain, .living-result-actions, .living-result-secondary) {
+  min-width: 0;
+}
+.x2[data-ux-direction="clubhouse"] .living-result[data-club-result] :is(.x2-gain span, .living-result-actions button) {
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+@media (max-width: 360px) {
+  .x2[data-ux-direction="clubhouse"] .living-result[data-club-result] .living-result-main {
+    padding-inline: .65rem;
+  }
+}

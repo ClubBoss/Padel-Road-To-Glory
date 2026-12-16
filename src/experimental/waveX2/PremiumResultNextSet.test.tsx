@@ -54,6 +54,16 @@ describe.skipIf(!base)('premium result uses the retained, authentic career witho
     expect(club).toContain('The item and bonus PP amount are random');
     expect(render(save,{clubhouse:true,score:'4–0'})).not.toContain('club-result-breakdown');
   });
+  it('keeps the athlete identity and reward composition opt-in without changing the settled values',()=>{
+    const save=qualifier();
+    const club=render(save,{clubhouse:true});
+    expect(club).toContain('data-club-result="true"');
+    expect(club).toContain('bust-alex-192.webp');
+    expect(club).toContain('data-testid="wx-athlete-xp"');
+    expect(club).toContain('Play title set · Camila &amp; Diego');
+    expect(render(save)).not.toContain('bust-alex-192.webp');
+    expect(render(save)).not.toContain('data-club-result');
+  });
   it('shows an actual first qualifier at 1/2 without claiming a title spot; direct play stays the same',()=>{
     const save=first();
     expect(save.delta.localWins).toBe(1);
