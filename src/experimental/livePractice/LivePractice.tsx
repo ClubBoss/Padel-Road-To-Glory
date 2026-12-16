@@ -171,7 +171,7 @@ function aimWasApplied(point: HeldAimView, sample: Direction | null): boolean {
 
 // A holding label is a request, not a promised shot or landing.
 // The release text acknowledges only observed execution in the opt-in route.
-export function heldAimFeedback(point: HeldAimView, locale: Locale, confirmation?: { activeSample: Direction | null }): string | undefined {
+export function heldAimFeedback(point: HeldAimView, locale: Locale, confirmation?: { activeSample: Direction | null }, pressureCopy = false): string | undefined {
   const command = point.aimCommand;
   if (!command) return;
   const ru = locale === 'ru';
@@ -182,7 +182,7 @@ export function heldAimFeedback(point: HeldAimView, locale: Locale, confirmation
   if (command.phase === 'committed') return ru ? 'Замах' : 'Swing';
   if (!command.aim) return ru ? 'Подготовка' : 'Ready';
   const { y } = command.aim;
-  const family = y > 0 ? (ru ? 'свеча' : 'lob') : confirmation ? (ru ? 'давление' : 'pressure') : (ru ? 'драйв' : 'drive');
+  const family = y > 0 ? (ru ? 'свеча' : 'lob') : (confirmation || pressureCopy) ? (ru ? 'давление' : 'pressure') : (ru ? 'драйв' : 'drive');
   const depth = Math.abs(y) < .4 ? (ru ? 'коротко' : 'short') : Math.abs(y) > .75 ? (ru ? 'глубоко' : 'deep') : '';
   return (ru ? 'Цель: ' : 'Aim: ') + family + (depth ? ' · ' + depth : '');
 }
@@ -195,6 +195,8 @@ export const ballNameplateGapEnabled = (query: URLSearchParams, pathname: string
   eligible && /^\/playtest\/?$/.test(pathname) && query.get('courtBallGap3') === '1';
 export const heldAimFeedbackEnabled = (query: URLSearchParams, pathname: string, eligible: boolean) =>
   eligible && query.get('courtAimAck6') === '1' && inc2Enabled(query.toString(), pathname);
+export const clubhouseCourtEnabled = (query: URLSearchParams, pathname: string, premiumCareer: boolean) =>
+  premiumCareer && /^\/playtest\/?$/.test(pathname) && query.getAll('ux6').length === 1 && query.get('ux6') === '1';
 const getPace = () => {
   const raw = Number(params().get('pace'));
   return raw >= 0.5 && raw <= 1.25 ? raw : DEFAULT_PACE;
@@ -269,6 +271,8 @@ export function LivePractice({ disposable }: { disposable?: DisposableLiveSet } 
   const premiumHud = Boolean(playtest && experience && disposable?.premium2 && disposable.physical &&
     disposable.unified && disposable.loaded.source === 'career' && disposable.returnSurface !== 'cup' &&
     visualMode === 'premium-v1');
+  const clubhouseHud = clubhouseCourtEnabled(params(), location.pathname, premiumHud);
+  const clubhousePressureCopy = clubhouseHud && disposable?.aimVersion === HELD_FAMILY_V2;
   const visualModeRef = useRef(visualMode);
   visualModeRef.current = visualMode;
   const [pacing, setPacing] = useState<{ speed: PlaybackSpeed; locked: boolean }>({ speed: 1, locked: false });
@@ -592,7 +596,8 @@ export function LivePractice({ disposable }: { disposable?: DisposableLiveSet } 
         // gesture yields null even before the next simulation step. Never sample another mode here.
         const label = aimVersion ? heldAimFeedback(point, rendererLocale.current,
           heldAimAck && aimVersion === HELD_FAMILY_V2
-            ? { activeSample: point.aimCommand?.phase === 'release' ? aimer.sample() : null } : undefined) : undefined;
+            ? { activeSample: point.aimCommand?.phase === 'release' ? aimer.sample() : null } : undefined,
+          clubhousePressureCopy) : undefined;
         if (display.authority !== point.authority || Boolean(display.manualShot) !== manualShot || display.aimLabel !== label) {
           update({ authority: point.authority, manualShot, aimLabel: label });
         }
@@ -753,7 +758,7 @@ export function LivePractice({ disposable }: { disposable?: DisposableLiveSet } 
       cancelAnimationFrame(raf);
       controls.current = null;
     };
-  }, [ballNameplateGap, compareAudio, playtest, experience, heldAimAck]);
+  }, [ballNameplateGap, compareAudio, playtest, experience, heldAimAck, clubhousePressureCopy]);
 
   useEffect(() => {
     if (compareAudio) audioSession.current?.configure(audioMode, muted ? 0 : volume / 100);
@@ -773,10 +778,11 @@ export function LivePractice({ disposable }: { disposable?: DisposableLiveSet } 
     : live && hud.aimLabel ? hud.aimLabel : authority === 'shot' ? translated('Manual shot', 'Удар вручную') : t.auto;
   const guidance = translated('Drag on the left to move. Release for Auto.', 'Ведите слева для движения. Отпустите для автоигры.');
   const zoneGuide = experience && disposable?.aimVersion === HELD_FAMILY_V2;
-  const holdAimGuide = zoneGuide && inc2Enabled();
+  const holdAimGuide = zoneGuide && (inc2Enabled() || clubhousePressureCopy);
+  const pressureIntentInCopy = heldAimAck || clubhousePressureCopy;
   const holdAim = translated('Hold aim until contact', 'Держи прицел до удара');
   const swing = holdAimGuide
-    ? heldAimAck
+    ? pressureIntentInCopy
       ? translated('Right: tap to swing. Aim ↑ for pressure or ↓ for a lob. Hold your aim until contact. Ease to center for short.', 'Справа: касание — замах. Для давления ведите вверх, для свечи — вниз. Держите прицел до удара. К центру — короче.')
       : translated('Right: tap to swing. Drag ↑ for drive or ↓ for lob, and hold your aim until contact. Ease to center for short.', 'Справа: тап — удар. Веди ↑ для драйва или ↓ для свечи и держи прицел до удара. К центру — короче.')
     : disposable?.aimVersion
@@ -790,7 +796,7 @@ export function LivePractice({ disposable }: { disposable?: DisposableLiveSet } 
     ? `${exhibition.equipment.racket}:${exhibition.equipment.jersey}:${exhibition.equipment.overgrip}:${exhibition.equipment.wristband}`
     : undefined;
   return (
-    <main className="live-practice" data-playtest={playtest || undefined} data-experience={experience || undefined} data-premium2={disposable?.premium2 || undefined} data-premium-hud={premiumHud || undefined} data-aim-version={disposable?.aimVersion} lang={locale} data-phase={hud.phase} data-speed={fastForward ? pacing.speed : undefined} data-visual={visualMode} data-equipment={equipmentTag} data-menu={menuOpen} data-exhibition={careerEntry && !disposable || undefined} data-wave3={physicalCandidate ? racketVersion : undefined}>
+    <main className="live-practice" data-playtest={playtest || undefined} data-experience={experience || undefined} data-premium2={disposable?.premium2 || undefined} data-premium-hud={premiumHud || undefined} data-ux-direction={clubhouseHud ? 'clubhouse' : undefined} data-aim-version={disposable?.aimVersion} lang={locale} data-phase={hud.phase} data-speed={fastForward ? pacing.speed : undefined} data-visual={visualMode} data-equipment={equipmentTag} data-menu={menuOpen} data-exhibition={careerEntry && !disposable || undefined} data-wave3={physicalCandidate ? racketVersion : undefined}>
       <div className="live-practice-court" inert={Boolean(finishing)} data-testid="live-practice-court" ref={surface} aria-label={t.arena}>
         <canvas ref={canvas} aria-hidden="true" />
         <div className="live-practice-stick" ref={stick} hidden aria-hidden="true" />
@@ -844,7 +850,7 @@ export function LivePractice({ disposable }: { disposable?: DisposableLiveSet } 
             <span><strong><Move size={14} aria-hidden="true" />{translated('Drag to move', 'Веди для движения')}</strong>
               {translated('Release for Auto', 'Отпусти для Авто')}</span>
             <span><strong>{holdAimGuide ? holdAim : translated('Drag to aim', 'Веди для прицела')}</strong>
-              {heldAimAck ? translated('↑ Pressure · ↓ Lob', '↑ Давление · ↓ Свеча') : translated('↑ Drive · ↓ Lob', '↑ Драйв · ↓ Свеча')}</span>
+              {pressureIntentInCopy ? translated('↑ Pressure · ↓ Lob', '↑ Давление · ↓ Свеча') : translated('↑ Drive · ↓ Lob', '↑ Драйв · ↓ Свеча')}</span>
           </div> :
           <div className="playtest-guidance">{experience
             ? translated('Left: move · Right: aim · Release for Auto', 'Слева движение · Справа прицел · Отпустите для Авто')
@@ -894,6 +900,10 @@ export function LivePractice({ disposable }: { disposable?: DisposableLiveSet } 
       {disposable?.onFinish && hud.phase === 'paused' && !menuOpen && (
         <section className="live-finish" aria-label={t.paused}>
           {!finishing ? <>
+            {clubhouseHud && <header className="clubhouse-court-heading">
+              <span>{translated('Court break', 'Перерыв на корте')}</span>
+              <strong>{translated('Set paused', 'Сет на паузе')}</strong>
+            </header>}
             <button type="button" className="live-finish-resume" ref={pauseResume} onClick={() => controls.current?.togglePause()}>
               <Play size={16} aria-hidden="true"/>{t.resume}
             </button>
@@ -921,7 +931,10 @@ export function LivePractice({ disposable }: { disposable?: DisposableLiveSet } 
         if (event.key === 'Escape') { event.preventDefault(); dismissMenu(); }
       }}>
         <div className="live-practice-menu-head">
-          <h1>{courtTitle}</h1>
+          {clubhouseHud ? <div className="clubhouse-court-heading">
+            <span>{translated('Court settings', 'Настройки корта')}</span>
+            <h1>{courtTitle}</h1>
+          </div> : <h1>{courtTitle}</h1>}
           <button type="button" ref={menuClose} aria-label={t.close} onClick={() => dismissMenu()}><X size={18} aria-hidden="true" /></button>
         </div>
         {experience && !compareAudio && <fieldset className="live-practice-sound"><legend>{translated('Court sound', 'Звук корта')}</legend>
@@ -963,10 +976,17 @@ export function LivePractice({ disposable }: { disposable?: DisposableLiveSet } 
             onClick={() => { setMode(m); modeRef.current = m; setMenuOpen(false); if (m === 'match') controls.current?.startMatch(); else if (m === 'set') controls.current?.startSet(); else controls.current?.start(hud.scenario); }}>{t.modeNames[m]}</button>)}
         </fieldset></>}
         {mode === 'match' && <p className="live-practice-help">{t.feedNote}</p>}
-        {mode === 'set' && <p className="live-practice-help">{t.setNote}</p>}
-        {playtest && <p className="live-practice-help">{guidance} {swing} {t.speedHelp}</p>}
-        {!playtest && exhibition && <p className="live-practice-help">{translated('Court art uses representative portraits and equipment.', 'На корте используются типовые изображения игроков и экипировки.')}</p>}
-        {visualMode === 'premium-v1' && <p className="live-practice-help">{translated('Dotted arc: intended shot path. The ball can travel differently.', 'Пунктир: намеченная траектория. Мяч может полететь иначе.')}</p>}
+        {clubhouseHud ? <details className="clubhouse-court-help">
+          <summary>{translated('Controls and court guide', 'Управление и подсказки')}</summary>
+          {mode === 'set' && <p className="live-practice-help">{t.setNote}</p>}
+          <p className="live-practice-help">{guidance} {swing} {t.speedHelp}</p>
+          <p className="live-practice-help">{translated('Dotted arc: intended shot path. The ball can travel differently.', 'Пунктир: намеченная траектория. Мяч может полететь иначе.')}</p>
+        </details> : <>
+          {mode === 'set' && <p className="live-practice-help">{t.setNote}</p>}
+          {playtest && <p className="live-practice-help">{guidance} {swing} {t.speedHelp}</p>}
+          {!playtest && exhibition && <p className="live-practice-help">{translated('Court art uses representative portraits and equipment.', 'На корте используются типовые изображения игроков и экипировки.')}</p>}
+          {visualMode === 'premium-v1' && <p className="live-practice-help">{translated('Dotted arc: intended shot path. The ball can travel differently.', 'Пунктир: намеченная траектория. Мяч может полететь иначе.')}</p>}
+        </>}
         <fieldset><legend>{t.guide}</legend>
           {(['off', 'landing', 'path'] as const).map(g => <button key={g} type="button" aria-pressed={guide === g} onClick={() => setGuide(g)}>{t.guideNames[g]}</button>)}
         </fieldset>

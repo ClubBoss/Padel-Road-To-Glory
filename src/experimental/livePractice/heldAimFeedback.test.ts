@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { heldAimFeedback as read, heldAimFeedbackEnabled as enabled } from './LivePractice';
+import { clubhouseCourtEnabled, heldAimFeedback as read, heldAimFeedbackEnabled as enabled } from './LivePractice';
 import { CourtJoystick, HELD_FAMILY_V2 } from './joystick';
 import type { PracticeEvent } from './simulation';
 
@@ -104,5 +104,25 @@ describe('Held aim acknowledgment', () => {
     expect(enabled(q,'/practice/live',true)).toBe(false);
     q.delete('courtAimAck6');
     expect(enabled(q,'/playtest',true)).toBe(false);
+  });
+});
+
+describe('Clubhouse Court presentation', () => {
+  it('requires a single explicit opt-in and the supported career court', () => {
+    expect(clubhouseCourtEnabled(new URLSearchParams('ux6=1'), '/playtest', true)).toBe(true);
+    expect(clubhouseCourtEnabled(new URLSearchParams('ux6=1'), '/playtest/', true)).toBe(true);
+    expect(clubhouseCourtEnabled(new URLSearchParams('ux6=1'), '/playtest', false)).toBe(false);
+    expect(clubhouseCourtEnabled(new URLSearchParams('ux6=1'), '/practice/live', true)).toBe(false);
+    for (const raw of ['', 'ux6=0', 'ux6=clubhouse', 'ux6=1&ux6=1', 'ux6=1&ux6=0']) {
+      expect(clubhouseCourtEnabled(new URLSearchParams(raw), '/playtest', true)).toBe(false);
+    }
+  });
+
+  it('names the held request without turning the separate acknowledgment on', () => {
+    const holding: Witness = { ...accepted, aimCommand: { phase: 'holding', aim: { x: 0, y: -1 } } };
+    expect(read(holding, 'en', undefined, true)).toBe('Aim: pressure · deep');
+    expect(read(holding, 'ru', undefined, true)).toBe('Цель: давление · глубоко');
+    expect(read(accepted, 'en', undefined, true)).toBe('Release');
+    expect(read(earlyReleased, 'en', undefined, true)).toBeUndefined();
   });
 });

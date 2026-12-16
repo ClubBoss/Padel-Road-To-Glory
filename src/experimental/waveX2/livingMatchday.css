@@ -153,3 +153,36 @@
 }
 .living-matchday .match-program-pairs .x2-side-name { overflow-wrap: anywhere; }
 .living-matchday .match-program-pairs .x2-side-sub:empty { display: none; }
+
+/* Clubhouse layout only. Keep the sticky Play hit-box and the receive focus
+   reveal; save space in the portrait strip and explanatory gaps instead. */
+.x2[data-ux-direction="clubhouse"] .living-matchday .matchday-game-plan { gap: 5px; }
+.x2[data-ux-direction="clubhouse"] .living-matchday #living-plan-hint {
+  min-block-size: 0;
+  line-height: 1.3;
+}
+.x2[data-ux-direction="clubhouse"] .living-matchday .matchday-receive {
+  display: grid;
+  gap: 4px;
+  min-inline-size: 0;
+}
+.x2[data-ux-direction="clubhouse"] .living-matchday .matchday-receive > .x2-seg {
+  padding: 2px;
+}
+.x2[data-ux-direction="clubhouse"] .living-matchday .matchday-receive .x2-side-choice {
+  min-block-size: 44px;
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+@media (max-width: 359px) {
+  .x2[data-ux-direction="clubhouse"] .x2-match.living-matchday { gap: 8px; padding-block-start: 10px; }
+  .x2[data-ux-direction="clubhouse"] .living-matchday .x2-faceoff .x2-side { gap: 4px; }
+  .x2[data-ux-direction="clubhouse"] .living-matchday .x2-side-art .x2-pair:not(.is-wide) {
+    inline-size: min(100%, 56px);
+    justify-self: center;
+  }
+  .x2[data-ux-direction="clubhouse"] .living-matchday .x2-side-art .x2-pair.is-wide {
+    inline-size: min(100%, 116px);
+    justify-self: center;
+  }
+}

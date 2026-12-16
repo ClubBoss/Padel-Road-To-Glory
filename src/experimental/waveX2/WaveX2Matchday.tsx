@@ -339,7 +339,7 @@ export function WaveX2Matchday({
       </section>
 
       {formation && live && !draft && !invalid && (
-        <section>
+        <section className="matchday-receive">
           <span className="x2-eyebrow">{t('Receive & recover · next Live set', pairPlan ? 'Приём и возврат на позицию · следующий сет Live' : 'Приём и возврат · следующий сет Live')}</span>
           <div className="x2-seg" role="group" aria-label={t('Court side', 'Сторона корта')}>
             {(['left', 'right'] as const).map(side => (

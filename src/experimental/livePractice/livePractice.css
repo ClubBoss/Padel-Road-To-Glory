@@ -499,3 +499,102 @@
 .live-practice[data-premium-hud] .live-practice-result:not([data-final]) strong { color: #e9f2f8; }
 .live-practice[data-premium-hud] .live-practice-result[data-point-fault] { border-color: #a98a59; }
 .live-practice[data-premium-hud] .live-practice-result[data-point-fault] strong { color: #ffe0ab; }
+
+/* Clubhouse is detached from the career shell while a set is active.
+   Mirror its palette here without changing the court, touch plane or clocks. */
+.live-practice[data-ux-direction="clubhouse"] {
+  --practice-ink: var(--club-linen, #ffe9c2);
+  --practice-muted: #ddcec0;
+  --practice-panel: #1b292af5;
+  --practice-line: var(--club-rim, #84664e);
+  --practice-accent: var(--club-teal, #96cebf);
+  --court-wood: var(--club-teak, #342820);
+  --court-deep: var(--club-deep, #142022);
+  --court-copper: var(--club-copper, #e4a978);
+}
+.live-practice[data-ux-direction="clubhouse"] :is(a, button, summary):focus-visible {
+  outline: 2px solid #fff0b6;
+  outline-offset: -3px;
+}
+.live-practice[data-ux-direction="clubhouse"] .live-practice-top :is(a, button),
+.live-practice[data-ux-direction="clubhouse"] .live-practice-menu-head button {
+  border-radius: 10px;
+}
+.live-practice[data-ux-direction="clubhouse"] .live-practice-score {
+  background: linear-gradient(165deg, var(--court-wood), var(--court-deep) 70%);
+  border-color: var(--court-copper);
+  box-shadow: inset 0 1px #fff0d329;
+}
+.live-practice[data-ux-direction="clubhouse"] .premium-score-games strong { color: var(--practice-ink); }
+.live-practice[data-ux-direction="clubhouse"] .premium-score-points,
+.live-practice[data-ux-direction="clubhouse"] .premium-score-points > span { color: var(--practice-muted); }
+.live-practice[data-ux-direction="clubhouse"] .playtest-status > span,
+.live-practice[data-ux-direction="clubhouse"] .playtest-status > .live-practice-authority[data-mode="auto"] {
+  background: #1b292af2;
+  color: var(--practice-muted);
+}
+.live-practice[data-ux-direction="clubhouse"] .playtest-status > .live-practice-authority:not([data-mode="auto"]) {
+  color: var(--practice-accent);
+}
+.live-practice[data-ux-direction="clubhouse"] .court-zone-guide { color: #eee3d6; }
+.live-practice[data-ux-direction="clubhouse"] .court-zone-guide > span + span > strong { color: var(--practice-ink); }
+.live-practice[data-ux-direction="clubhouse"] :is(.live-practice-menu, .live-finish) {
+  background: linear-gradient(150deg, var(--court-wood), var(--court-deep) 52%);
+  border-color: var(--practice-line);
+  color: var(--practice-ink);
+}
+.live-practice[data-ux-direction="clubhouse"] .live-practice-menu-head {
+  position: sticky;
+  inset-block-start: 0;
+  z-index: 1;
+  gap: 8px;
+  padding-block: 2px;
+  background: #29251f;
+}
+.live-practice[data-ux-direction="clubhouse"] .live-practice-menu-head button {
+  flex: 0 0 44px;
+}
+.live-practice[data-ux-direction="clubhouse"] .clubhouse-court-heading {
+  display: grid;
+  gap: 3px;
+  min-inline-size: 0;
+  overflow-wrap: anywhere;
+}
+.live-practice[data-ux-direction="clubhouse"] .clubhouse-court-heading > span {
+  color: var(--court-copper);
+  font-size: .75rem;
+  font-weight: 700;
+  letter-spacing: .065em;
+  text-transform: uppercase;
+}
+.live-practice[data-ux-direction="clubhouse"] .clubhouse-court-heading > :is(h1, strong) {
+  color: var(--practice-ink);
+  font-size: clamp(1.1rem, 4.9vw, 1.35rem);
+  font-weight: 750;
+  line-height: 1.2;
+}
+.live-practice[data-ux-direction="clubhouse"] .live-finish p { color: var(--practice-muted); }
+.live-practice[data-ux-direction="clubhouse"] .live-finish button.live-finish-resume {
+  background: var(--practice-ink);
+  color: #302317;
+}
+.live-practice[data-ux-direction="clubhouse"] .clubhouse-court-help {
+  border-block: 1px solid #e4a97849;
+  color: var(--practice-ink);
+}
+.live-practice[data-ux-direction="clubhouse"] .clubhouse-court-help > summary {
+  min-block-size: 44px;
+  padding: 12px 8px;
+  cursor: pointer;
+  font-weight: 650;
+  line-height: 1.35;
+  overflow-wrap: anywhere;
+}
+.live-practice[data-ux-direction="clubhouse"] .clubhouse-court-help > p {
+  margin: 0 8px 9px;
+}
+.live-practice[data-ux-direction="clubhouse"] .live-practice-menu fieldset > button,
+.live-practice[data-ux-direction="clubhouse"] .live-practice-menu-foot button {
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
