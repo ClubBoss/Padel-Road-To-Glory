@@ -57,6 +57,7 @@ export const livingArenaAvailable = (state: DeltaState) =>
 export function WaveX2Matchday({
   isX3 = false,
   playtest = false,
+  premiumProgram = false,
   living = false,
   openArena = false,
   safeDraftExit = false,
@@ -88,6 +89,7 @@ export function WaveX2Matchday({
 }: {
   isX3?: boolean;
   playtest?: boolean;
+  premiumProgram?: boolean;
   living?: boolean;
   openArena?: boolean;
   safeDraftExit?: boolean;
@@ -142,7 +144,7 @@ export function WaveX2Matchday({
   const lang = ru ? 'ru' : 'en';
   const frontier = deltaFrontier(state);
   const draft = state.draft;
-  const matchProgram = playtest && living;
+  const matchProgram = playtest && living && premiumProgram;
   const displayedVenue = matchProgram && draft ? FRONTIERS.find(f => f.index === draft.frontierIndex) : frontier;
   const ordinary = frontier.ordinaryRivals;
   const championReady = canPlayChampion(state);
