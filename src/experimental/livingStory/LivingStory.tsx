@@ -74,9 +74,9 @@ export function LivingStoryJournal({ state, ru, seen = 0, onSeen, expanded, onTo
   // Cumulative history recognizes the player's own partnership without attributing either title.
   const sofiaPayoff = careerNotes && restoredCanon && (entry.id === 3 || entry.id === 4) && setsWithSofia > 0
     ? setsWithSofia === 1
-      ? t('That trial with Sofia is part of your story, too.', 'Тот пробный сет с Софией тоже часть вашей истории.')
+      ? t('That first set with Sofia is part of your story, too.', 'Тот первый сет с Софией тоже часть вашей истории.')
       : entry.id === 3
-        ? t('That trial was the start of your own story on court.', 'Пробный сет стал началом вашей истории на корте.')
+        ? t('Your sets with Sofia are part of your own story on court.', 'Ваши сеты с Софией стали частью вашей истории на корте.')
         : t('You and Sofia already share pages of your own, whatever the score says.',
           'У вас с Софией уже есть общие страницы, независимо от счёта.')
     : undefined;
