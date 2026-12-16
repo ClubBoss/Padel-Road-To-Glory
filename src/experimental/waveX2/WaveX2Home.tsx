@@ -100,7 +100,7 @@ export function WaveX2Home({
   const active = state.training ?? state.development?.coach ?? program;
   const paused = state.draft || (active && 'paused' in active && active.paused);
   const kind = active && active === state.development?.coach ? t('Coach', 'Тренер') : t('Drill', 'Тренировка');
-  const names = AXIS[ru ? 'ru' : 'en'];
+  const names = { ...AXIS[ru ? 'ru' : 'en'], endurance: t('Endurance', 'Выносливость') };
   const drillLabel = active ? `${kind} · ${names[active.axis]} · ${integrity ? trainingClock(state, active, t) : paused ? t('Paused', 'Пауза') : Math.ceil(active.remainingMs / 1000) + t('s', ' с')}`
     : drillReceipt && (drillReceipt.gain ? `${names[drillReceipt.axis]} +${drillReceipt.gain}`
       : t(`${names[drillReceipt.axis]} · +${drillReceipt.effort} effort`,`${names[drillReceipt.axis]} · +${drillReceipt.effort} усилий`));

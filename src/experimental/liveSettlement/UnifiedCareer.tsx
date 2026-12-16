@@ -402,7 +402,7 @@ export function UnifiedCareer({ playtest = false }: { playtest?: boolean }) {
         complete={complete}
         rpgGain={rpgGain}
         newPoint={Boolean(experience && save.rpg && liveResult?.preparationRpg && level(save.rpg) > level(liveResult.preparationRpg))}
-        convergence={convergence && save.rpg ? { rpg: save.rpg, earth: save.earth?.remaining,
+        convergence={convergence && save.rpg ? { rpg: save.rpg, earth: save.earth?.remaining, earthSessionId: save.earth?.id,
           act: action => { void change(action); },
           cup: eligibleForCup(save, closure) ? withPinnedRelease('/convergence/cup?lang=' + (ru ? 'ru' : 'en') + (closure ? '&closure=1' : '') + (experience ? '&experience=1&finish=1&beta=1&living=1&integrity=1&legacies=1&convergence=1' : '') + (quickWins ? '&quickwins=1' : '') + (premium2 ? '&premium2=1' : '') + (complete ? '&complete=1' : '') + (grand ? '&grand=1' : '') + (floors ? '&floors=1' : '') + (wave1 ? '&wave1=1' : '') + (continuous ? '&continuous=1' : '') + (pexNext ? '&next=1' : '') + (pexFollow ? '&follow=1' : '') + (pexJourneys ? '&journeys=1' : '') + (pexOutcomes ? '&outcomes=1' : '') + inc2Carry(location.search) + talent3Carry(location.search) + cupPresentationCarry(location.search, experience, pexOutcomes), location.search) : undefined } : undefined}
         talent3={talent3}

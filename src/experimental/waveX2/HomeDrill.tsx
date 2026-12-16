@@ -8,25 +8,28 @@ import {
 } from '../v10c/development';
 import type { DeltaState } from '../w19/deltaEngine';
 import { AXIS, trainingClock, type T } from './waveX2Model';
-import { completedDrill, type DrillReceipt } from './drillProgress';
+import { completedDrill, completedEarthDrill, type DrillReceipt, type EarthDrillState } from './drillProgress';
 import { ALEX_X3_BUST_THUMB } from '../waveX3/waveX3Assets';
 import { permanentRank, type RpgState } from '../../lib/legacies/progression';
 import './homeDrill.css';
 
-export function useDrillReceipt(state: DeltaState, enabled: boolean, curve?: EffortCurve) {
-  const previous = useRef(state);
+export function useDrillReceipt(state: DeltaState, enabled: boolean, curve?: EffortCurve, earth?: EarthDrillState) {
+  const previous = useRef({ state, earth });
   const [receipt, setReceipt] = useState<DrillReceipt>();
+  const rpg = earth?.rpg, sessionId = earth?.sessionId;
   useEffect(() => {
-    const old = previous.current;
-    previous.current = state;
-    if (!enabled || old === state) return;
-    if (state.draft || state.development?.coach || state.development?.home || old.matchSeq !== state.matchSeq) {
+    const old = previous.current, current = rpg && { rpg, sessionId };
+    previous.current = { state, earth: current };
+    if (!enabled || state.draft || state.training || state.development?.coach || state.development?.home || sessionId ||
+        old.state.athlete.createdAtMs !== state.athlete.createdAtMs || old.state.matchSeq !== state.matchSeq) {
       setReceipt(undefined);
-    } else if (old.development?.coach || old.development?.home) {
-      setReceipt(completedDrill(old, state, curve));
+    } else if (old.earth?.sessionId) {
+      setReceipt(completedEarthDrill(old.state, state, old.earth, current));
+    } else if (old.state !== state && (old.state.development?.coach || old.state.development?.home)) {
+      setReceipt(completedDrill(old.state, state, curve));
     }
-  }, [enabled, state, curve]);
-  return receipt;
+  }, [enabled, state, curve, rpg, sessionId]);
+  return enabled ? receipt : undefined;
 }
 
 const icon = {power: Zap, agility: Footprints, control: Target};
@@ -51,7 +54,7 @@ export function HomeDrill({curve, rpg, earthSeconds, completeRpg, nextTrainingUx
   }, [program?.axis]);
   if (!dev || !open) return <dialog ref={ref} className="hd-sheet" />;
   const a = program?.axis ?? axis;
-  const names = AXIS[ru ? 'ru' : 'en'];
+  const names = { ...AXIS[ru ? 'ru' : 'en'], endurance: t('Endurance', 'Выносливость') };
   const effects = {
     power: t('Strike speed', 'Скорость удара'),
     agility: t('Court coverage', 'Движение по корту'),

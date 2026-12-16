@@ -574,7 +574,7 @@ export function WaveX2Athlete({
           {training && drillReceipt && !state.draft && !state.development?.home && !state.development?.coach && !earthActive && (
             !state.training && !disabled && trainingMatch ? <TrainingMatchHandoff receipt={drillReceipt} target={trainingMatch} ru={ru} t={t} /> :
             <p className="x2-small" role="status" data-testid="wx-training-receipt">
-              {t('Training complete', 'Занятие завершено')} · {AXIS[lang][drillReceipt.axis]}: {t(
+              {t('Training complete', 'Занятие завершено')} · {drillReceipt.axis === 'endurance' ? t('Endurance', 'Выносливость') : AXIS[lang][drillReceipt.axis]}: {t(
                 `+${drillReceipt.effort} effort`, `+${drillReceipt.effort} усилий`,
               )}{drillReceipt.gain > 0 && t(` · rank +${drillReceipt.gain}`, ` · ранг +${drillReceipt.gain}`)}
             </p>

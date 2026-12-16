@@ -156,7 +156,7 @@ export function WaveX2CareerView({
   focusDraftReturn?: boolean;
   rpgGain?: number;
   newPoint?: boolean;
-  convergence?: { rpg: RpgState; earth?: number; act: (action: CandidateAction) => void; cup?: string };
+  convergence?: { rpg: RpgState; earth?: number; earthSessionId?: string; act: (action: CandidateAction) => void; cup?: string };
   liveRecord?: LiveMatchRecord;
   uxVariant?: 'wave-x2' | 'wave-x3';
   state: DeltaState;
@@ -510,7 +510,9 @@ export function WaveX2CareerView({
     control?.scrollIntoView({ block: 'center', behavior: 'instant' });
     control?.focus({ preventScroll: true });
   }, [modal, onReopen, tab, drillOpen]);
-  const receipt = useDrillReceipt(state, contextualDrill, incremental?.curve);
+  const earthDrill = clubhouse && completeRpg && nextTrainingUx && incremental?.inc.version === INC_VERSION_V2 && convergence
+    ? { rpg: convergence.rpg, sessionId: convergence.earthSessionId } : undefined;
+  const receipt = useDrillReceipt(state, contextualDrill, incremental?.curve, earthDrill);
   const trialRivals = deltaFrontier(state).ordinaryRivals;
   const trialRival = trialRivals[state.matchSeq % trialRivals.length];
   const trialChoice: MatchChoice | undefined = trialRival && { kind: 'ordinary', name: trialRival.name };

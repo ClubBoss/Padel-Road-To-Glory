@@ -79,3 +79,18 @@ it('labels the committed rank and ordinary Quick return without promising a Live
   expect(ruHtml).toContain('>Подготовка к быстрому сету</button>');
   expect(ruHtml).not.toContain('действует в Live');
 });
+
+it('shows the actual Endurance completion on Home and Athlete without implying a sporting advantage', () => {
+  const receipt = { axis: 'endurance', effort: 19, gain: 1 } as const;
+  for (const html of [home({ trainingMatch: handoff, drillReceipt: receipt }),
+    athlete({ trainingMatch: handoff, drillReceipt: receipt })]) {
+    expect(html).toContain('Training complete · Endurance: +19 effort · rank +1');
+    expect(html).toContain('New permanent Endurance rank saved.');
+    expect(html).toContain('>Match setup</button>');
+    expect(html).not.toContain('carries into Live');
+  }
+  const translated = athlete({ trainingMatch: { ...handoff, mode: 'quick' }, drillReceipt: receipt, ru: true, t: ru });
+  expect(translated).toContain('Занятие завершено · Выносливость: +19 усилий · ранг +1');
+  expect(translated).toContain('Новый постоянный ранг выносливости сохранён.');
+  expect(translated).toContain('>Подготовка к быстрому сету</button>');
+});
