@@ -16,7 +16,7 @@ const stops = [
  ['Bedrock','Опора','#e9c683','M2 17L8 6L12 11L16 5L22 17ZM6 21H18','Endurance','Выносливость'],
 ] as const;
 export type TideActions = { onTrain: () => void; onMatch: () => void; trainingActive: boolean; canMatch: boolean; controlBonus?: number; rival?: string; truthfulDraft?: boolean; enduranceTrainingAvailable?: boolean;
-  onOpenMatchday?: () => void; onOpenChapter?: (id: number) => void; onSchoolTrain?: (axis: SchoolAxis) => void; onSchoolMatch?: (choice: MatchChoice) => void; canSchoolMatch?: (choice: MatchChoice) => boolean };
+  onOpenMatchday?: () => void; onOpenChapter?: (id: number, opener: HTMLButtonElement) => void; onSchoolTrain?: (axis: SchoolAxis) => void; onSchoolMatch?: (choice: MatchChoice) => void; canSchoolMatch?: (choice: MatchChoice) => boolean };
 export type SchoolAxis = 'agility' | 'power' | 'endurance';
 export function earnedSchoolChapter(state: DeltaState, index: number, ru: boolean, restoredCanon: boolean) {
  return index < state.cleared ? livingStory(state, ru, restoredCanon).find(entry => entry.id === index + 2) : undefined;
@@ -168,7 +168,7 @@ export function LegacyPier({state,ru,tideActions,premiumStory=false,restoredCano
      <span>{flip?t('On the back, in Dad’s handwriting: “I saw them leave together.” Why just one signature?','На обороте папиным почерком: «Я видел, как они ушли вместе». Почему подпись одна?'):t('Turn over the tide mark','Перевернуть знак волны')}</span>
     </button>}
     {flip && cluePayoff && tideActions?.onOpenChapter && <button type="button" className="x2-btn is-small is-quiet" data-testid="tide-journal-payoff"
-      onClick={() => tideActions.onOpenChapter?.(cluePayoff.id)}>{t('Journal', 'Дневник')} · {cluePayoff.title}</button>}
+      onClick={event => tideActions.onOpenChapter?.(cluePayoff.id, event.currentTarget)}>{t('Journal', 'Дневник')} · {cluePayoff.title}</button>}
    </>}
  </section>;
 }

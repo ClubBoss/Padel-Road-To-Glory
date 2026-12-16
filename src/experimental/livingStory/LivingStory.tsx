@@ -28,11 +28,12 @@ export function LivingStoryTeaser({ state, ru, seen = 0, context = 'home', resul
 
 /** Inline and skippable: disclosure does not gate play or change save data.
  * The local presentation acknowledgement belongs to the surrounding view. */
-export function LivingStoryJournal({ state, ru, seen = 0, onSeen, expanded, onToggle, initialChapter, preciseRead = false, honestGoal = false, restoredCanon = false }: JournalProps & {
+export function LivingStoryJournal({ state, ru, seen = 0, onSeen, expanded, onToggle, onCloseFocus, initialChapter, preciseRead = false, honestGoal = false, restoredCanon = false }: JournalProps & {
   onSeen?: (count: number) => void;
   initialChapter?: number;
   expanded: boolean;
   onToggle: (open: boolean) => void;
+  onCloseFocus?: () => boolean;
 }) {
   const trigger = useRef<HTMLButtonElement>(null);
   const heading = useRef<HTMLHeadingElement>(null);
@@ -60,7 +61,7 @@ export function LivingStoryJournal({ state, ru, seen = 0, onSeen, expanded, onTo
       if (shown > seen) onSeen?.(shown);
     }
     onToggle(false);
-    trigger.current?.focus();
+    if (!onCloseFocus?.()) trigger.current?.focus();
   }
   return (
     <section className="living-story" data-testid="living-story-journal">

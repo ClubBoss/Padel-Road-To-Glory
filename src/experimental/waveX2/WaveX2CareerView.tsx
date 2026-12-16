@@ -311,6 +311,7 @@ export function WaveX2CareerView({
     if (living) writeLivingStorySeen(count, undefined, presentationNamespace);
   }
   const journalFocus = useRef(false);
+  const journalReturnFocus = useRef<HTMLButtonElement | undefined>(undefined);
   const [journalRequest, setJournalRequest] = useState<{ id: number; visit: number }>();
   useEffect(() => {
     if (!living || tab !== 'career' || !storyOpen || !journalFocus.current) return;
@@ -364,7 +365,7 @@ export function WaveX2CareerView({
     draftReturnCanceled.current = true;
     if (sub) setAthleteTab(sub);
     setOpenArena(false);
-    if (next !== 'career') { setStoryOpen(false); setJournalRequest(undefined); }
+    if (next !== 'career') { journalReturnFocus.current = undefined; setStoryOpen(false); setJournalRequest(undefined); }
     setTab(next);
     window.scrollTo(0, 0);
   };
@@ -383,6 +384,7 @@ export function WaveX2CareerView({
   }
 
   const openEarnedChapter = livingV05 && !state.draft && !onReopen ? (id: number) => {
+    journalReturnFocus.current = undefined;
     journalFocus.current = true;
     setJournalRequest(previous => ({ id, visit: (previous?.visit ?? 0) + 1 }));
     setStoryOpen(true);
@@ -390,6 +392,7 @@ export function WaveX2CareerView({
   } : undefined;
 
   function openLivingJournal() {
+    journalReturnFocus.current = undefined;
     journalFocus.current = true;
     setJournalRequest(undefined);
     setStoryOpen(true);
@@ -715,7 +718,8 @@ export function WaveX2CareerView({
             legacies={truthUi && (Boolean(convergence) || presentationNamespace === LEGACIES_DB)}
             tideActions={convergence ? {truthfulDraft: truthfulSchoolDraft, onOpenMatchday: () => { setChoice(undefined); go('matchday'); }, onTrain: () => { setFocusAxis('control'); go('athlete','training'); },
               controlBonus: permanentRank(convergence.rpg, 'control'),
-              onOpenChapter: living ? (id: number) => {
+              onOpenChapter: living ? (id: number, opener: HTMLButtonElement) => {
+                journalReturnFocus.current = opener;
                 journalFocus.current = true;
                 setJournalRequest(previous => ({id, visit: (previous?.visit ?? 0) + 1}));
                 setStoryOpen(true);
@@ -738,7 +742,16 @@ export function WaveX2CareerView({
             livingV05={livingV05}
             onOpenChapter={openEarnedChapter}
             story={living ? <LivingStoryJournal restoredCanon={livingV05} honestGoal={honestJournalGoal} preciseRead={preciseJournalRead} key={journalRequest?.visit ?? 0} initialChapter={journalRequest?.id} state={state} ru={ru} seen={storySeen} onSeen={rememberStory}
-              expanded={storyOpen} onToggle={setStoryOpen} /> : undefined}
+              expanded={storyOpen} onToggle={open => {
+                if (open) journalReturnFocus.current = undefined;
+                setStoryOpen(open);
+              }} onCloseFocus={() => {
+                const opener = journalReturnFocus.current;
+                journalReturnFocus.current = undefined;
+                if (!opener?.isConnected) return false;
+                opener.focus();
+                return document.activeElement === opener;
+              }} /> : undefined}
             playtest={playtest}
             liveRecord={liveRecord}
             isX3={isX3}
