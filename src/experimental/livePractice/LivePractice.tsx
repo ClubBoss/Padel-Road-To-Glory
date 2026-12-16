@@ -175,7 +175,7 @@ export function heldAimFeedback(point: HeldAimView, locale: Locale, confirmation
   if (!command) return;
   const ru = locale === 'ru';
   if (command.phase === 'release') {
-    if (confirmation && aimWasApplied(point, confirmation.activeSample)) return ru ? 'Прицел принят · Отпустите' : 'Aim applied · Release';
+    if (confirmation && aimWasApplied(point, confirmation.activeSample)) return ru ? 'Учтено. Отпустите' : 'Aim applied · Release';
     return ru ? 'Отпустите' : 'Release';
   }
   if (command.phase === 'committed') return ru ? 'Замах' : 'Swing';

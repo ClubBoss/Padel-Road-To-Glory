@@ -32,7 +32,7 @@ const earlyReleased: Witness = {tick:243,aimCommand:null,
 describe('Held aim acknowledgment', () => {
   it('reports the actual held request after the f0074 Alex contact, never the early f0073 Auto contact', () => {
     expect(read(accepted,'en',keepingPressure)).toBe('Aim applied · Release');
-    expect(read(accepted,'ru',keepingPressure)).toBe('Прицел принят · Отпустите');
+    expect(read(accepted,'ru',keepingPressure)).toBe('Учтено. Отпустите');
     expect(read(earlyReleased,'en',{activeSample:null})).toBeUndefined();
     expect(read(earlyReleased,'en',keepingPressure)).toBeUndefined();
   });
