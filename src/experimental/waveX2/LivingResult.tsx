@@ -240,9 +240,10 @@ export function LivingResult({
                 </button>;
                 if (!equip || !onReviewUpgrade || reward.source !== 'live' || !reward.won) return actionControl;
                 const review = t('Compare gear', 'Сравнить снаряжение');
-                return <div style={{ display: 'grid', gap: 4, minWidth: 0 }}>
+                return <div className="living-result-gear-actions" data-testid="result-gear-actions" role="group"
+                  aria-label={t('Earned gear options', 'Действия с наградной экипировкой')}>
                   {actionControl}
-                  <button type="button" className="x2-btn is-quiet" style={{ minHeight: 44, whiteSpace: 'normal' }}
+                  <button type="button" className="x2-btn is-quiet"
                     data-testid="px-review-upgrade" aria-label={`${review} · ${archiveModelName(t, draw.id, true)}`}
                     disabled={busy || Boolean(state.draft)} onClick={event => onReviewUpgrade(draw.id, event.detail === 0)}>
                     {review}

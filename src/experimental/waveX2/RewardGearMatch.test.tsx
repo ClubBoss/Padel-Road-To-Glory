@@ -36,9 +36,13 @@ it('offers a review of a real upgrade alongside quick Equip and the existing Pla
     expect(html).toContain('data-testid="px-equip-inline"');
     expect(html).toContain('data-testid="px-review-upgrade"');
     expect(html).toContain(locale ? 'Сравнить снаряжение' : 'Compare gear');
+    const group = html.match(/<div[^>]*data-testid="result-gear-actions"[^>]*>(.*?)<\/div>/s)?.[1];
+    expect(group).toBeDefined();
+    expect(group).toMatch(/data-testid="px-equip-inline"[\s\S]*data-testid="px-review-upgrade"/);
     expect(html).toContain('data-testid="wx-reward-next"');
   }
   expect(result()).not.toContain('data-testid="px-review-upgrade"');
+  expect(result()).not.toContain('data-testid="result-gear-actions"');
 });
 
 it('opens the earned model comparison directly and gives a named next route without requiring Equip', () => {

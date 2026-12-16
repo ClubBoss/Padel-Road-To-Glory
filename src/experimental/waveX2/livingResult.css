@@ -55,6 +55,24 @@
   animation: living-receipt-in 210ms ease-out both;
 }
 .living-result .x2-unlock > .x2-btn { width: max-content; max-width: 100%; grid-column: 2; }
+/* The two earned-kit actions share a footer, not the narrow icon column. */
+.living-result .x2-unlock > .living-result-gear-actions {
+  grid-column: 1 / -1;
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 9rem), 1fr));
+  gap: 6px;
+  min-width: 0;
+}
+.living-result-gear-actions > .x2-btn {
+  display: block;
+  width: 100%;
+  min-width: 0;
+  min-height: 44px;
+  padding: 6px 10px;
+  text-align: center;
+  white-space: normal;
+  overflow-wrap: break-word;
+}
 .living-result .x2-delta { line-height: 1.35; }
 .living-result .x2-dup-cash { margin: 0; }
 .living-result-actions {
