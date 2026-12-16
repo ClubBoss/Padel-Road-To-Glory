@@ -19,7 +19,7 @@ import { LiveSet } from './liveSet';
 import { PHYSICAL_COORDINATION_SCALE, physicalExecutionOf, type ScaleId } from './sportingSetup';
 import { LocomotionTracker, resolveAll } from './locomotion';
 import { practiceFrame, type BallGuide, type ContactEvent } from './practiceFrame';
-import { HOLDOUT_SCENARIOS, type ActorId, type Terminal, PointClosure, PracticePoint, replayPoint, RACKET_V1, RACKET_HELD_V1, RACKET_PREP_B, RACKET_PREP_C, RACKET_CAPABILITY_V1, RACKET_COORDINATION_V1, isPreparation, SCENARIOS, STEP, STYLES, BUILD_PRESETS, type Authority, type Scenario, type ScenarioId, type Style, type Styles } from './simulation';
+import { HOLDOUT_SCENARIOS, type ActorId, type Direction, type PracticeEvent, type Terminal, PointClosure, PracticePoint, replayPoint, RACKET_V1, RACKET_HELD_V1, RACKET_PREP_B, RACKET_PREP_C, RACKET_CAPABILITY_V1, RACKET_COORDINATION_V1, isPreparation, SCENARIOS, STEP, STYLES, BUILD_PRESETS, type Authority, type Scenario, type ScenarioId, type Style, type Styles } from './simulation';
 import { pointFeedback } from '../waveX3/playtestFeedback';
 import type { Finish, PointResult } from './ball';
 import { continuousCourtPresentationEnabled, courtFeel, courtFeelEnabled, courtTone, wave1CourtReadabilityEnabled } from './courtFeel';
@@ -142,17 +142,46 @@ interface Controls {
   cycleSpeed: () => void;
 }
 
-// This is a request, not a promised landing. The court renders the legal
-// projection; only an actual contact can produce a lob/downgrade cue.
-function aimLabel(point: PracticePoint, locale: Locale): string | undefined {
+type HeldAimView = {
+  tick: number;
+  aimCommand: PracticePoint['aimCommand'];
+  athletes: readonly { id: string; stroke: Pick<NonNullable<PracticePoint['athletes'][number]['stroke']>, 'impact' | 'end' | 'madeContact' | 'explicit'> | null }[];
+  events: readonly PracticeEvent[];
+};
+
+/** Accept only the current aimed contact while the same input family is still held.
+ * The existing release phase and stroke bound the feedback; no UI clock or outcome inference. */
+function aimWasApplied(point: HeldAimView, sample: Direction | null): boolean {
+  const hero = point.athletes[0];
+  const stroke = hero?.stroke;
+  if (!sample || !Number.isFinite(sample.z) || sample.z === 0 || !Number.isFinite(sample.x) ||
+      hero?.id !== 'alex' || !stroke?.explicit || !stroke.madeContact ||
+      point.tick < stroke.impact || point.tick >= stroke.end) return false;
+  const family = sample.z > 0 ? 'finesse' : 'pressure';
+  for (let i = point.events.length - 1; i >= 0; i--) {
+    const event = point.events[i]!;
+    if (event.tick < stroke.impact || event.kind === 'whiff' || event.kind === 'point' || event.kind === 'serve') return false;
+    if (event.kind === 'stroke') return event.actor === 'alex' && event.tick === stroke.impact &&
+      event.requested === family && event.resolved === family && Number.isFinite(event.incoming) && event.incoming > 0 &&
+      Boolean(event.target && Number.isFinite(event.target.x) && Number.isFinite(event.target.z));
+  }
+  return false;
+}
+
+// A holding label is a request, not a promised shot or landing.
+// The release text acknowledges only observed execution in the opt-in route.
+export function heldAimFeedback(point: HeldAimView, locale: Locale, confirmation?: { activeSample: Direction | null }): string | undefined {
   const command = point.aimCommand;
   if (!command) return;
   const ru = locale === 'ru';
-  if (command.phase === 'release') return ru ? 'Отпустите' : 'Release';
+  if (command.phase === 'release') {
+    if (confirmation && aimWasApplied(point, confirmation.activeSample)) return ru ? 'Прицел принят · Отпустите' : 'Aim applied · Release';
+    return ru ? 'Отпустите' : 'Release';
+  }
   if (command.phase === 'committed') return ru ? 'Замах' : 'Swing';
   if (!command.aim) return ru ? 'Подготовка' : 'Ready';
   const { y } = command.aim;
-  const family = y > 0 ? (ru ? 'свеча' : 'lob') : (ru ? 'драйв' : 'drive');
+  const family = y > 0 ? (ru ? 'свеча' : 'lob') : confirmation ? (ru ? 'давление' : 'pressure') : (ru ? 'драйв' : 'drive');
   const depth = Math.abs(y) < .4 ? (ru ? 'коротко' : 'short') : Math.abs(y) > .75 ? (ru ? 'глубоко' : 'deep') : '';
   return (ru ? 'Цель: ' : 'Aim: ') + family + (depth ? ' · ' + depth : '');
 }
@@ -163,6 +192,8 @@ const DEFAULT_PACE = 0.85;
 const params = () => new URLSearchParams(location.search);
 export const ballNameplateGapEnabled = (query: URLSearchParams, pathname: string, eligible: boolean) =>
   eligible && /^\/playtest\/?$/.test(pathname) && query.get('courtBallGap3') === '1';
+export const heldAimFeedbackEnabled = (query: URLSearchParams, pathname: string, eligible: boolean) =>
+  eligible && query.get('courtAimAck6') === '1' && inc2Enabled(query.toString(), pathname);
 const getPace = () => {
   const raw = Number(params().get('pace'));
   return raw >= 0.5 && raw <= 1.25 ? raw : DEFAULT_PACE;
@@ -227,6 +258,9 @@ export function LivePractice({ disposable }: { disposable?: DisposableLiveSet } 
   const [selective] = useState(() => courtFeelEnabled(playtest, params()));
   const [wave1Readability] = useState(() => wave1CourtReadabilityEnabled(playtest, params()));
   const [continuousPresentation] = useState(() => continuousCourtPresentationEnabled(playtest, params()));
+  const [heldAimAck] = useState(() => heldAimFeedbackEnabled(params(), location.pathname,
+    Boolean(playtest && experience && disposable?.physical && disposable.unified && disposable.loaded.source === 'career' &&
+      disposable.aimVersion === HELD_FAMILY_V2 && disposable.returnSurface !== 'cup')));
   const [ballNameplateGap] = useState(() => ballNameplateGapEnabled(params(), location.pathname,
     Boolean(playtest && experience && continuousPresentation && disposable?.loaded.source === 'career' && disposable.visualMode === 'premium-v1')));
   const fastForward = Boolean(disposable?.fastForward);
@@ -550,7 +584,11 @@ export function LivePractice({ disposable }: { disposable?: DisposableLiveSet } 
         });
         if (overBudget) return;
         const manualShot = Boolean(playtest && point.authority === 'auto' && point.manualCommitment);
-        const label = aimVersion ? aimLabel(point, rendererLocale.current) : undefined;
+        // HELD_FAMILY_V2's sample() only reads; a release, cancel, or separating
+        // gesture yields null even before the next simulation step. Never sample another mode here.
+        const label = aimVersion ? heldAimFeedback(point, rendererLocale.current,
+          heldAimAck && aimVersion === HELD_FAMILY_V2
+            ? { activeSample: point.aimCommand?.phase === 'release' ? aimer.sample() : null } : undefined) : undefined;
         if (display.authority !== point.authority || Boolean(display.manualShot) !== manualShot || display.aimLabel !== label) {
           update({ authority: point.authority, manualShot, aimLabel: label });
         }
@@ -711,7 +749,7 @@ export function LivePractice({ disposable }: { disposable?: DisposableLiveSet } 
       cancelAnimationFrame(raf);
       controls.current = null;
     };
-  }, [ballNameplateGap, compareAudio, playtest, experience]);
+  }, [ballNameplateGap, compareAudio, playtest, experience, heldAimAck]);
 
   useEffect(() => {
     if (compareAudio) audioSession.current?.configure(audioMode, muted ? 0 : volume / 100);
@@ -734,7 +772,9 @@ export function LivePractice({ disposable }: { disposable?: DisposableLiveSet } 
   const holdAimGuide = zoneGuide && inc2Enabled();
   const holdAim = translated('Hold aim until contact', 'Держи прицел до удара');
   const swing = holdAimGuide
-    ? translated('Right: tap to swing. Drag ↑ for drive or ↓ for lob, and hold your aim until contact. Ease to center for short.', 'Справа: тап — удар. Веди ↑ для драйва или ↓ для свечи и держи прицел до удара. К центру — короче.')
+    ? heldAimAck
+      ? translated('Right: tap to swing. Aim ↑ for pressure or ↓ for a lob. Hold your aim until contact. Ease to center for short.', 'Справа: касание — замах. Для давления ведите вверх, для свечи — вниз. Держите прицел до удара. К центру — короче.')
+      : translated('Right: tap to swing. Drag ↑ for drive or ↓ for lob, and hold your aim until contact. Ease to center for short.', 'Справа: тап — удар. Веди ↑ для драйва или ↓ для свечи и держи прицел до удара. К центру — короче.')
     : disposable?.aimVersion
     ? translated('Right: tap to swing, ↑ drive, ↓ lob. Ease to center for short.', 'Справа: тап — удар, ↑ драйв, ↓ свеча. К центру — короче.')
     : translated('Tap on the right to swing or hold to aim.', 'Справа коснитесь для удара или удерживайте для прицела.');
@@ -796,7 +836,7 @@ export function LivePractice({ disposable }: { disposable?: DisposableLiveSet } 
             <span><strong><Move size={14} aria-hidden="true" />{translated('Drag to move', 'Веди для движения')}</strong>
               {translated('Release for Auto', 'Отпусти для Авто')}</span>
             <span><strong>{holdAimGuide ? holdAim : translated('Drag to aim', 'Веди для прицела')}</strong>
-              {translated('↑ Drive · ↓ Lob', '↑ Драйв · ↓ Свеча')}</span>
+              {heldAimAck ? translated('↑ Pressure · ↓ Lob', '↑ Давление · ↓ Свеча') : translated('↑ Drive · ↓ Lob', '↑ Драйв · ↓ Свеча')}</span>
           </div> :
           <div className="playtest-guidance">{experience
             ? translated('Left: move · Right: aim · Release for Auto', 'Слева движение · Справа прицел · Отпустите для Авто')
