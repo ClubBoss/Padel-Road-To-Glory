@@ -12,7 +12,7 @@ import { savedSetCopy, type SavedSetPhase } from './savedSetPresentation';
 import type { DrillReceipt } from './drillProgress';
 import type { CSSProperties, ReactNode } from 'react';
 import { formatCashCents } from '../../core/economy/ledger';
-import { axisCost, DELTA_AXES, deltaFrontier, housingCost, type DeltaState } from '../w19/deltaEngine';
+import { axisCost, DELTA_ARENA_EVENTS, DELTA_AXES, deltaFrontier, housingCost, type DeltaState } from '../w19/deltaEngine';
 import { WaveXAthleteHero } from '../waveX/WaveXAthleteHero';
 import { partnerPortrait } from './PlaytestKit';
 import { WaveX3AthleteHero } from '../waveX3/WaveX3AthleteHero';
@@ -52,6 +52,7 @@ export function WaveX2Home({
   integrity = false,
   onPlay,
   onOpenMatchday,
+  onOpenActiveTour,
   onOpenWardrobe,
   onOpenTraining,
   drillStatusButton,
@@ -86,6 +87,7 @@ export function WaveX2Home({
   integrity?: boolean;
   onPlay: () => void;
   onOpenMatchday: (keyboard: boolean) => void;
+  onOpenActiveTour?: (keyboard: boolean) => void;
   onOpenWardrobe: (keyboard: boolean) => void;
   onOpenTraining: () => void;
   drillStatusButton?: boolean;
@@ -119,7 +121,11 @@ export function WaveX2Home({
   const eventChoice = playtest && !state.draft && !next?.live;
   const draftOpen = Boolean(state.draft);
   const hideLineup = omitUncommittedLineup && busyPlay && !draftOpen;
-  const quickOnly = eventChoice && explicitChoice && Boolean(next);
+  const activeTour = clubhouse && onOpenActiveTour && !draftOpen && !preparedDevelopment && !disabled && !busyPlay
+    ? state.tour?.active : undefined;
+  const tourGoal = activeTour ? (activeTour.format === 'styles' ? t('Styles tour', 'Тур стилей') : t('Mastery tour', 'Тур мастерства'))
+    + ` · ${activeTour.rounds.length}/${DELTA_ARENA_EVENTS.length}` : undefined;
+  const quickOnly = !activeTour && eventChoice && explicitChoice && Boolean(next);
   const savedSetLabel = clubhouse && savedSet ? savedSetCopy(savedSet, t).label : undefined;
   const goal = draftOpen ? savedSetLabel ? t('Saved set', 'Сохранённый сет') : t('Match in progress', 'Матч начат') : next === null ? t('Choose an available opponent', 'Выберите доступного соперника')
     : quickOnly ? `${next?.arenaEvent ? ARENA_NAMES[ru ? 'ru' : 'en'][next.arenaEvent] : t('Selected match', 'Выбранный матч')} · ${t('Quick result', 'Быстрый результат')}`
@@ -139,6 +145,11 @@ export function WaveX2Home({
       onClick={event => onOpenMatchday(event.detail === 0)}>
       <Swords size={18} aria-hidden="true" />
       {t('Continue match setup', 'Продолжить подготовку к матчу')}
+    </button>
+  ) : activeTour ? (
+    <button type="button" className="x2-cta is-block" data-testid="wx-home-play" onClick={event => onOpenActiveTour?.(event.detail === 0)}>
+      <Trophy size={18} aria-hidden="true" />
+      {t('Review active Arena tour', 'Открыть текущий тур Арены')}
     </button>
   ) : next?.live ? (
     <button type="button" className="x2-cta is-block" data-testid="wx-home-play" disabled={disabled || busyPlay} onClick={onPlay}>
@@ -270,15 +281,15 @@ export function WaveX2Home({
         )}
       </section>
 
-      <section className="x2-ticket" data-testid="wx-next-ticket" aria-label={draftOpen && savedSetLabel ? goal : t('Next match', 'Следующий матч')}>
+      <section className="x2-ticket" data-testid="wx-next-ticket" aria-label={tourGoal ?? (draftOpen && savedSetLabel ? goal : t('Next match', 'Следующий матч'))}>
         <div className="x2-ticket-head">
           {playtest ? (
             <div>
               <span className="x2-eyebrow">{road.venue}</span>
-              <p className="x2-ticket-objective">{experience && !draftOpen && !eventChoice
+              <p className="x2-ticket-objective">{tourGoal ?? (experience && !draftOpen && !eventChoice
                 ? next?.champion ? t('Win the club title','Выиграть титул клуба')
                   : t(`To unlock title set · ${progress.wins}/${progress.needed}`, `До титульного сета · ${progress.wins}/${progress.needed}`)
-                : goal}</p>
+                : goal)}</p>
             </div>
           ) : (
             <div>
@@ -309,7 +320,7 @@ export function WaveX2Home({
             ? <button type="button" className="hd-home-status" data-testid="hd-home-status" onClick={onOpenTraining}>{experience && !active && drillReceipt && t('Done · ', 'Готово · ')}{drillLabel}</button>
             : <span className={active ? 'x7-activity' : 'x7-idle'}>{drillLabel ?? (experience ? null : t('No active drill', 'Нет тренировки'))}</span>)}
         </div>}
-        {(!eventChoice || quickOnly) && rival && <div className="x2-ticket-vs"
+        {!activeTour && (!eventChoice || quickOnly) && rival && <div className="x2-ticket-vs"
           aria-hidden={hideLineup || undefined} style={hideLineup ? { visibility: 'hidden' } : undefined}>
           {isX3 ? (
             <div className="x2-pair is-ally x3-duo-chip is-ally-duo">
@@ -344,7 +355,7 @@ export function WaveX2Home({
           )}
         </div>}
 
-        {!hideLineup && (!eventChoice || quickOnly) && rival && onOpenChapter &&
+        {!activeTour && !hideLineup && (!eventChoice || quickOnly) && rival && onOpenChapter &&
           <StoryLink state={state} ru={ru} chapter={rivalChapter(state, rival)} onOpen={onOpenChapter} testId="living5-story-rival" />}
 
         {complete && !draftOpen && last && <p className="completion-home-last" data-testid="completion-home-last">

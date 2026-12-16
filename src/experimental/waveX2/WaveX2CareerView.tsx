@@ -461,15 +461,16 @@ export function WaveX2CareerView({
 
   const careerNotes = new URLSearchParams(location.search).get('careerNotes4') === '1';
   const mayNavigateJournal = !disabled && !onReopen && !problemText && !pendingPlay && !modal;
+  const openArenaDrawer = (keyboard: boolean) => {
+    goFromControl('matchday', keyboard);
+    setOpenArena(true);
+  };
   const earnedJournal = {
     restoredCanon: livingV05,
     careerNotes,
     onOpenNext: clubhouse && livingV05 && mayNavigateJournal && next?.live && !next.arenaEvent &&
       !state.draft && !state.tour?.active ? openMatchday : undefined,
-    onOpenArena: clubhouse && livingV05 && mayNavigateJournal && livingArenaAvailable(state) ? (keyboard: boolean) => {
-      goFromControl('matchday', keyboard);
-      setOpenArena(true);
-    } : undefined,
+    onOpenArena: clubhouse && livingV05 && mayNavigateJournal && livingArenaAvailable(state) ? openArenaDrawer : undefined,
     onOpenSofia: livingV05 && careerNotes && (clubhouse ? mayNavigateJournal : !disabled && !onReopen)
       ? (keyboard: boolean) => {
         sofiaDestination.current = {keyboard};
@@ -758,6 +759,8 @@ export function WaveX2CareerView({
             integrity={integrity}
             onPlay={preparedDevelopment ? () => openMatchday() : preparedIntent ? () => void play(preparedIntent) : playNext}
             onOpenMatchday={openMatchday}
+            onOpenActiveTour={clubhouse && living && mayNavigateJournal && state.tour?.active && livingArenaAvailable(state)
+              ? openArenaDrawer : undefined}
             onOpenWardrobe={keyboard => goFromControl('athlete', keyboard, 'equipment')}
             onOpenTraining={openTraining}
             drillStatusButton={contextualDrill}

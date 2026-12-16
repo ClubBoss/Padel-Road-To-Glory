@@ -73,3 +73,23 @@ it('grounds the first Home scene in the actual athlete rather than a placeholder
   expect(render(false)).not.toContain('data-testid="clubhouse-resident"');
   for (const control of ['wx-home-play','wx-wardrobe-anchor','wx-train-anchor']) expect(render(true)).toContain(control);
 });
+
+it('routes the returning Clubhouse player to review their actual active Arena tour, not an apparent next Quick match', () => {
+  const active = { ...state, cleared: 4, sportResearch: 'durable-arena' as const,
+    tour: { completed: { styles: 0, mastery: 0 }, active: { format: 'styles' as const, rounds: [] } } };
+  const render = (props: Partial<Parameters<typeof WaveX2Home>[0]> = {}) =>
+    renderToStaticMarkup(<WaveX2Home state={active} playtest living experience clubhouse ru={false} t={t}
+      disabled={false} busyPlay={false} intent={{champion: true, rivalName: 'Jules & Ren', rivalStyle: 'Patient', live: false, arenaEvent: 'overhead'}}
+      explicitChoice onPlay={noop} onOpenMatchday={noop} onOpenActiveTour={noop} onOpenWardrobe={noop}
+      onOpenTraining={noop} onUpgradeHome={noop} onCollect={noop} {...props}/>);
+  expect(render()).toContain('Review active Arena tour');
+  expect(render()).toContain('Styles tour · 0/3');
+  expect(render()).not.toContain('data-testid="wx-ticket-rival"');
+  expect(render({ onOpenActiveTour: undefined })).not.toContain('Review active Arena tour');
+  expect(render({ clubhouse: false })).not.toContain('Review active Arena tour');
+  expect(render({ ru: true, t: (_en, ru) => ru })).toContain('Открыть текущий тур Арены');
+  expect(render({ ru: true, t: (_en, ru) => ru })).toContain('Тур стилей · 0/3');
+  expect(render({ disabled: true })).not.toContain('Review active Arena tour');
+  expect(render({ busyPlay: true })).not.toContain('Review active Arena tour');
+  expect(render({ preparedDevelopment: true })).toContain('Continue match setup');
+});
