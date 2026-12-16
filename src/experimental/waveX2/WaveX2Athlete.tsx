@@ -22,6 +22,7 @@ import { ALEX_X3_BUST_THUMB, resolveX3EquipmentSlotArt } from '../waveX3/waveX3A
 import { KitIcon, kitSource, partnerPortrait } from './PlaytestKit';
 import { AXIS, trainingClock, type T } from './waveX2Model';
 import { TrainingMatchHandoff, type TrainingMatchTarget } from './TrainingMatchHandoff';
+import { AthleteTrainerBudget, type AthleteTrainerBudgetControls } from '../incrementalV02/AthleteTrainerBudget';
 import type { DrillReceipt } from './drillProgress';
 import { ReceiptDraws } from './GearDecision';
 import { focusBlock, ppSetProgress, sportCaseReserve } from './economyCopy';
@@ -85,6 +86,7 @@ export function WaveX2Athlete({
   truthfulTrainingDraft = false,
   drillReceipt,
   trainingMatch,
+  trainerBudget,
   earthTraining,
   earthActive,
   onTab,
@@ -136,6 +138,7 @@ export function WaveX2Athlete({
   truthfulTrainingDraft?: boolean;
   drillReceipt?: DrillReceipt;
   trainingMatch?: TrainingMatchTarget;
+  trainerBudget?: AthleteTrainerBudgetControls;
   earthTraining?: ReactNode;
   earthActive?: boolean;
   convergenceGearRanks?: Partial<DeltaState['athlete']['axes']>;
@@ -632,7 +635,9 @@ export function WaveX2Athlete({
                       <Play size={16} aria-hidden="true" />
                       {t('Train', 'Тренировка')} {HOME_MS / 1000}{t('s', ' с')} · {t('Free', 'Бесплатно')} +{homeCredit(state, a, false, curve)} {t('effort', 'усилий')}
                     </button>
-                    {trainer ? !capped && <div className="x2-small" data-testid={`wx-drill-gear-yield-${a}`}>
+                    {trainer && trainerBudget?.inc.version === 2 && !busy ? <AthleteTrainerBudget
+                      axis={a} state={state} controls={trainerBudget} disabled={disabled} ru={ru} t={t} />
+                    : trainer ? !capped && <div className="x2-small" data-testid={`wx-drill-gear-yield-${a}`}>
                       {shortBonus || focusBonus
                         ? t(`Trainer bonus included · Short +${shortBonus} · Focus +${focusBonus}`, `Бонус тренажёра учтён · Короткое +${shortBonus} · Фокус +${focusBonus}`)
                         : t('Upgrade the trainer at Home for more effort per session.', 'Улучшите тренажёр дома, чтобы получать больше усилий за занятие.')}

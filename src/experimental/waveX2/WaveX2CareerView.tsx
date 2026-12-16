@@ -696,6 +696,9 @@ export function WaveX2CareerView({
               void onDevelop(s => (s.development ? startHomeProgram(s, axis, extended) : startDeltaTraining(s, axis)))}
             onToggleHomeProgram={() => void onDevelop(toggleHomeProgram)}
             drillReceipt={nextTrainingUx ? receipt : undefined}
+            trainerBudget={nextTrainingUx && incremental?.inc.version === INC_VERSION_V2 && !problemText && !onReopen
+              ? { inc: incremental.inc, buy: axis => { void incremental.act({ op: 'buy', track: axis, count: 1 }); } }
+              : undefined}
             trainingMatch={trainingMatch}
             onCancelHomeProgram={() => void onDevelop(cancelHomeProgram)}
             onBuyHomeEquipment={incremental ? undefined : (axis: PrimaryAxisId) => void onDevelop(s => buyHomeTrainingEquipment(s, axis))}
