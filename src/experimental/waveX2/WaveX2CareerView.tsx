@@ -476,6 +476,7 @@ export function WaveX2CareerView({
   }, [modal, onReopen, tab, drillOpen]);
   const receipt = useDrillReceipt(state, contextualDrill, incremental?.curve);
   const trainingTarget = matchdayIntent === undefined ? next : matchdayIntent;
+  const reviewAllocation = completeRpg && nextTrainingUx && incremental?.inc.version === INC_VERSION_V2;
   const trainerBudget: AthleteTrainerBudgetControls | undefined =
     nextTrainingUx && incremental?.inc.version === INC_VERSION_V2 && !problemText && !onReopen
       ? { inc: incremental.inc, buy: axis => { void incremental.act({ op: 'buy', track: axis, count: 1 }); } }
@@ -658,7 +659,9 @@ export function WaveX2CareerView({
                 {convergence.earth !== undefined && <small>{t('Endurance','Выносливость')} · {Math.ceil(convergence.earth / 1000)}{t('s',' с')}</small>}
               </summary>
               <LegacyAthlete cupWithRpg directEarthTraining={completeRpg} rpg={convergence.rpg} delta={state} remaining={convergence.earth}
-                disabled={disabled} ru={ru} act={convergence.act} />
+                reviewPermanentAllocation={reviewAllocation}
+                disabled={disabled || (reviewAllocation && Boolean(problemText || onReopen || pendingPlay))}
+                ru={ru} act={convergence.act} />
             </details> : undefined}
             talentWorkbench={talent3 && convergence ? (
               <TalentWorkbench

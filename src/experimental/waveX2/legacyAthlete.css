@@ -29,3 +29,9 @@
   .legacy-axes button b{grid-column:1/-1;grid-row:2}
   .legacy-axes button i{grid-column:3;grid-row:1}
 }
+
+.legacy-axes [aria-pressed=true]{border-color:var(--element)}
+.legacy-point-review{display:grid;gap:8px;padding:8px;border-radius:8px;border:1px solid #52766d}
+.legacy-point-detail{display:grid;gap:4px;overflow-wrap:anywhere}
+.legacy-point-actions{display:flex;gap:6px;flex-wrap:wrap}
+.legacy-point-actions button{max-width:100%;overflow-wrap:anywhere}

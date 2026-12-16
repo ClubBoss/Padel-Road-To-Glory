@@ -1,0 +1,53 @@
+import { renderToStaticMarkup } from 'react-dom/server';
+import { describe, expect, it } from 'vitest';
+import { creditSet, freshRpg } from '../../lib/legacies/progression';
+import { createArchiveCareer } from '../v10g/sportFirst';
+import { prepareDeltaMatch } from '../w19/deltaEngine';
+import { LegacyAthlete } from './LegacyAthlete';
+import { PointAllocationReview, pointAllocationPreview } from './PointAllocationReview';
+
+const noop = () => {};
+const delta = createArchiveCareer(1000,'sport-stable');
+// Fixture mirrors the authenticated first-win's RPG input, not a fresh match receipt.
+const earned = creditSet(freshRpg(),{id:'first-win-fixture',won:true});
+const text = (en: string) => en;
+
+describe('A permanent point has an explicit, truthful, optional review', () => {
+  it('mirrors early Control 5→6, without auto-committing or promising that one spent point equips Soft Angle', () => {
+    const before=JSON.stringify(earned);
+    const p=pointAllocationPreview(earned,delta,'control')!;
+    expect(p).toMatchObject({ axis:'control', current:5, after:6, remaining:0, angleAfter:'learn-no-point' });
+    expect(JSON.stringify(earned)).toBe(before);
+    const html=renderToStaticMarkup(<PointAllocationReview choice={p} onInvest={noop} onKeep={noop} t={text} />);
+    expect(html).toContain('Control: permanent rank 5 → 6');
+    expect(html).toContain('0 development points left');
+    expect(html).toContain('Learn Soft Angle for free');
+    expect(html).toContain('Equipping still needs a free point');
+    expect(html).toContain('Keep point');
+    expect(html).not.toContain('Technique equipped');
+  });
+  it('keeps equipped gear separate and flags loss of the final available point only when true', () => {
+    const equipped={...delta,archive:{...delta.archive!,equipped:{overgrip:'1:overgrip:rare' as const}}};
+    const cap={...earned,xp:182,ranks:{power:3,agility:3,control:1,endurance:0},learnedAngle:true};
+    const p=pointAllocationPreview(cap,equipped,'control')!;
+    expect(p.kit).toBeCloseTo(0.845,8);
+    expect(p).toMatchObject({ current:6, after:7, remaining:0, finalPoint:true, angleAfter:'needs-point' });
+    const html=renderToStaticMarkup(<PointAllocationReview choice={p} onInvest={noop} onKeep={noop} t={text} />);
+    expect(html).toContain('Gear bonus +0.845 unchanged');
+    expect(html).toContain('This build will have no free point left to equip Soft Angle');
+    const active={...cap,ranks:{...cap.ranks,power:2},activeAngle:true};
+    const allowed=pointAllocationPreview(active,equipped,'endurance')!;
+    expect(allowed).toMatchObject({ current:0,after:1,kit:0,angleBefore:'equipped',angleAfter:'equipped' });
+    expect(renderToStaticMarkup(<PointAllocationReview choice={allowed} onInvest={noop} onKeep={noop} t={text} />))
+      .not.toContain('equip Soft Angle');
+  });
+  it('won’t project a stale or forbidden purchase, and preserves legacy controls without opt-in', () => {
+    expect(pointAllocationPreview(freshRpg(),delta,'power')).toBeNull();
+    expect(pointAllocationPreview(earned,prepareDeltaMatch(delta,false,'balanced'),'power')).toBeNull();
+    const base={rpg:earned,delta,disabled:false,ru:false,act:noop};
+    const enabled=renderToStaticMarkup(<LegacyAthlete {...base} reviewPermanentAllocation />);
+    expect(enabled.match(/aria-pressed="false"/g)).toHaveLength(4);
+    expect(enabled).not.toContain('data-testid="allocate-confirm"');
+    expect(renderToStaticMarkup(<LegacyAthlete {...base} />)).not.toContain('aria-pressed');
+  });
+});

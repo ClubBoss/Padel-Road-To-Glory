@@ -1,7 +1,9 @@
-import { angleAccess, availableSp, axes, level, permanentRank, thresholds, type RpgState } from '../../lib/legacies/progression';
+import { useRef, useState } from 'react';
+import { angleAccess, availableSp, axes, level, permanentRank, thresholds, type Axis, type RpgState } from '../../lib/legacies/progression';
 import type { CandidateAction } from '../liveSettlement/candidateCareer';
 import type { DeltaState } from '../w19/deltaEngine';
 import { archiveBonus } from '../bplus/archive';
+import { PointAllocationReview, pointAllocationPreview } from './PointAllocationReview';
 import './legacyAthlete.css';
 
 const copy = {
@@ -11,9 +13,9 @@ const copy = {
   endurance: ['Earth · Endurance', 'Земля · Выносливость'],
 } as const;
 
-export function LegacyAthlete({ rpg, delta, remaining, disabled, ru, act, cupWithRpg = false, directEarthTraining = false }: {
+export function LegacyAthlete({ rpg, delta, remaining, disabled, ru, act, cupWithRpg = false, directEarthTraining = false, reviewPermanentAllocation = false }: {
   rpg: RpgState; delta: DeltaState; remaining?: number; disabled: boolean; ru: boolean;
-  act: (a: CandidateAction) => void; cupWithRpg?: boolean; directEarthTraining?: boolean;
+  act: (a: CandidateAction) => void; cupWithRpg?: boolean; directEarthTraining?: boolean; reviewPermanentAllocation?: boolean;
 }) {
   const t = (en:string, russian:string) => ru ? russian : en;
   const free = availableSp(rpg);
@@ -28,8 +30,29 @@ export function LegacyAthlete({ rpg, delta, remaining, disabled, ru, act, cupWit
     : t('Locked · finish a set and raise permanent Control','Закрыт · завершите сет и повысьте постоянный Контроль');
   const wait = disabled || Boolean(delta.draft);
   const gear = archiveBonus(delta.archive?.equipped ?? {});
+  const budgetFocus = useRef<HTMLElement>(null);
+  const controls = useRef<Partial<Record<Axis, HTMLButtonElement>>>({});
+  const [picked, setPicked] = useState<{ axis: Axis; key: string }>();
+  // Passive clock ticks are deliberately not part of the key: the reviewed rank,
+  // point budget, technique and worn kit stay valid only while these inputs match.
+  const key = reviewPermanentAllocation ? JSON.stringify([delta.athlete.createdAtMs,delta.matchSeq,rpg.xp,rpg.sets,
+    rpg.ranks,rpg.effort,rpg.learnedAngle,rpg.activeAngle,delta.athlete.axes,delta.archive?.equipped]) : '';
+  const selection = reviewPermanentAllocation && !wait && picked?.key === key
+    ? pointAllocationPreview(rpg, delta, picked.axis) : null;
+  function review(axis: Axis) {
+    if (reviewPermanentAllocation) {
+      if (!wait && free > 0) setPicked({ axis, key });
+    } else act({type:'allocate',axis});
+  }
+  function invest() {
+    if (!selection || wait || free <= 0) return;
+    setPicked(undefined);
+    budgetFocus.current?.focus({preventScroll:true});
+    act({type:'allocate',axis:selection.axis});
+  }
+
   return <section className="legacy-athlete" data-testid="convergence-athlete" aria-label={t('Four Legacies athlete','Атлет четырёх школ')}>
-    <div className="legacy-athlete-header"><strong>{t('Athlete','Атлет')} · {t('Level','Ур.')} {n}</strong><b data-testid="convergence-budget">{free > 0 && !wait ? t('Allocate: ', 'Вложить: ') : t('Points: ', 'Очки: ')}{free}</b></div>
+    <div className="legacy-athlete-header"><strong>{t('Athlete','Атлет')} · {t('Level','Ур.')} {n}</strong><b data-testid="convergence-budget" ref={budgetFocus} tabIndex={reviewPermanentAllocation ? -1 : undefined}>{free > 0 && !wait ? t('Allocate: ', 'Вложить: ') : t('Points: ', 'Очки: ')}{free}</b></div>
     <div className="legacy-cadence" data-testid="convergence-cadence">
       {nextXp ? <>
         <progress aria-label={t('XP toward next point','Опыт до следующего очка')} value={rpg.xp} max={nextXp} />
@@ -43,13 +66,23 @@ export function LegacyAthlete({ rpg, delta, remaining, disabled, ru, act, cupWit
         const [element, name] = copy[axis][ru ? 1 : 0].split(' · ');
         const rank = core + (kit ? ' +' + Number(kit.toFixed(3)) : '');
         const ready = !wait && free > 0;
-        return <button type="button" data-axis={axis} key={axis} data-testid={'convergence-allocate-' + axis} disabled={wait || free === 0} onClick={() => act({type:'allocate',axis})}
-          aria-label={(ready ? t('Invest a point: ', 'Вложить очко: ') : '') + copy[axis][ru ? 1 : 0] + ' ' + rank}>
+        return <button type="button" data-axis={axis} key={axis} data-testid={'convergence-allocate-' + axis}
+          ref={node => { if (node) controls.current[axis]=node; else delete controls.current[axis]; }}
+          disabled={wait || free === 0 || (reviewPermanentAllocation && free < 0)} onClick={() => review(axis)}
+          aria-pressed={reviewPermanentAllocation ? selection?.axis === axis : undefined}
+          aria-describedby={selection?.axis === axis ? 'allocate-review-detail' : undefined}
+          aria-label={(ready ? reviewPermanentAllocation ? t('Review permanent point: ', 'Проверить вложение очка: ')
+            : t('Invest a point: ', 'Вложить очко: ') : '') + copy[axis][ru ? 1 : 0] + ' ' + rank}>
           <span>{element}</span><strong>{rank}</strong>
           <b>{name}</b>{ready && <i aria-hidden="true">+</i>}
         </button>;
       })}
     </div>
+    {selection && <PointAllocationReview choice={selection} t={t} onInvest={invest}
+      onKeep={() => {
+        setPicked(undefined);
+        controls.current[selection.axis]?.focus({preventScroll:true});
+      }} />}
     <small>{t('Base + kit. Athlete XP earns points; Career XP is separate. Drills cost no points.', 'База + экипировка. Очки даёт XP атлета, не XP карьеры. Тренировки очков не тратят.')}</small>
     {directEarthTraining && <details>
       <summary>{t('What changes on court?', 'Что меняется на корте?')}</summary>
