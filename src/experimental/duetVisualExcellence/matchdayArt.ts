@@ -8,13 +8,14 @@ const DUET_MATCHDAY_BACKDROPS: readonly (string | null)[] = [
   '/assets/duet-visual-excellence/matchday/matchday-champions-arena.webp',
 ];
 
-export function duetMatchdayBackdrop(frontierIndex: number): string | null {
+export function duetMatchdayBackdrop(frontierIndex: number, clubhouse = false): string | null {
+  if (clubhouse && frontierIndex === 0) return '/assets/duet-visual-excellence/matchday/municipal-club-original-study.svg';
   return DUET_MATCHDAY_BACKDROPS[frontierIndex] ?? null;
 }
 
 /** The club backdrop, or `fallback` if its file cannot load (offline gap, missing asset). */
-export function useDuetMatchdayBackdrop(frontierIndex: number, fallback: string): string {
-  const url = duetMatchdayBackdrop(frontierIndex);
+export function useDuetMatchdayBackdrop(frontierIndex: number, fallback: string, clubhouse = false): string {
+  const url = duetMatchdayBackdrop(frontierIndex, clubhouse);
   const [failed, setFailed] = useState<string | null>(null);
   useEffect(() => {
     if (!url) return;

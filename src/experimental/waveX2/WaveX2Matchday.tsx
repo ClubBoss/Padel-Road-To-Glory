@@ -60,6 +60,7 @@ export function WaveX2Matchday({
   isX3 = false,
   playtest = false,
   premiumProgram = false,
+  clubhouse = false,
   living = false,
   openArena = false,
   safeDraftExit = false,
@@ -92,6 +93,7 @@ export function WaveX2Matchday({
   isX3?: boolean;
   playtest?: boolean;
   premiumProgram?: boolean;
+  clubhouse?: boolean;
   living?: boolean;
   openArena?: boolean;
   safeDraftExit?: boolean;
@@ -156,7 +158,7 @@ export function WaveX2Matchday({
   const [localMode, setMode] = useState<'ordinary' | 'champion' | DeltaArenaEvent>(championReady ? 'champion' : 'ordinary');
   const [localPicked, setPicked] = useState(defaultOrdinary);
   const [elite, setElite] = useState(false);
-  const matchBackdrop = useDuetMatchdayBackdrop(displayedVenue?.index ?? frontier.index, WAVE_X_BACKDROPS.matchday);
+  const matchBackdrop = useDuetMatchdayBackdrop(displayedVenue?.index ?? frontier.index, WAVE_X_BACKDROPS.matchday, clubhouse);
 
   const mode = intent === undefined ? localMode : intent === null ? undefined
     : intent.arenaEvent ?? (intent.champion ? 'champion' : 'ordinary');

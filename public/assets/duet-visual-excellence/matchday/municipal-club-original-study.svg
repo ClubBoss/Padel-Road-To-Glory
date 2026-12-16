@@ -1,0 +1,445 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 180 320" width="180" height="320" shape-rendering="crispEdges">
+  <defs>
+    <linearGradient id="beamL" x1="0" y1="0" x2="0.45" y2="1">
+      <stop offset="0%" stop-color="#fff4cc" stop-opacity="0.34"/>
+      <stop offset="42%" stop-color="#f4cd7c" stop-opacity="0.14"/>
+      <stop offset="100%" stop-color="#f4cd7c" stop-opacity="0"/>
+    </linearGradient>
+    <linearGradient id="beamR" x1="1" y1="0" x2="0.55" y2="1">
+      <stop offset="0%" stop-color="#fff4cc" stop-opacity="0.34"/>
+      <stop offset="42%" stop-color="#f4cd7c" stop-opacity="0.14"/>
+      <stop offset="100%" stop-color="#f4cd7c" stop-opacity="0"/>
+    </linearGradient>
+    <linearGradient id="nearBeamL" x1="0" y1="0" x2="0.85" y2="1">
+      <stop offset="0%" stop-color="#fff4cc" stop-opacity="0.28"/>
+      <stop offset="55%" stop-color="#f4cd7c" stop-opacity="0.09"/>
+      <stop offset="100%" stop-color="#f4cd7c" stop-opacity="0"/>
+    </linearGradient>
+    <linearGradient id="nearBeamR" x1="1" y1="0" x2="0.15" y2="1">
+      <stop offset="0%" stop-color="#fff4cc" stop-opacity="0.28"/>
+      <stop offset="55%" stop-color="#f4cd7c" stop-opacity="0.09"/>
+      <stop offset="100%" stop-color="#f4cd7c" stop-opacity="0"/>
+    </linearGradient>
+    <radialGradient id="courtPool" cx="50%" cy="46%" r="54%">
+      <stop offset="0%" stop-color="#3a7d73" stop-opacity="0.34"/>
+      <stop offset="55%" stop-color="#245c55" stop-opacity="0.14"/>
+      <stop offset="100%" stop-color="#0d2524" stop-opacity="0"/>
+    </radialGradient>
+    <linearGradient id="fgVignette" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#0d2524" stop-opacity="0"/>
+      <stop offset="65%" stop-color="#0d2524" stop-opacity="0.28"/>
+      <stop offset="100%" stop-color="#09191a" stop-opacity="0.68"/>
+    </linearGradient>
+    <pattern id="cageMesh" width="3" height="3" patternUnits="userSpaceOnUse">
+      <rect x="0" y="0" width="3" height="1" fill="#18222b" fill-opacity="0.85"/>
+      <rect x="0" y="0" width="1" height="3" fill="#24303a" fill-opacity="0.85"/>
+    </pattern>
+    <pattern id="netMesh" width="3" height="3" patternUnits="userSpaceOnUse">
+      <rect x="0" y="0" width="3" height="1" fill="#131a21" fill-opacity="0.9"/>
+      <rect x="0" y="0" width="1" height="3" fill="#24303a" fill-opacity="0.9"/>
+    </pattern>
+    <pattern id="chainLink" width="4" height="4" patternUnits="userSpaceOnUse">
+      <rect x="0" y="0" width="1" height="1" fill="#465059" fill-opacity="0.65"/>
+      <rect x="1" y="1" width="1" height="1" fill="#465059" fill-opacity="0.65"/>
+      <rect x="2" y="2" width="1" height="1" fill="#465059" fill-opacity="0.65"/>
+      <rect x="3" y="1" width="1" height="1" fill="#465059" fill-opacity="0.65"/>
+      <rect x="1" y="3" width="1" height="1" fill="#465059" fill-opacity="0.65"/>
+    </pattern>
+  </defs>
+
+  <!-- 1. EVENING DUSK SKY (stepped pixel bands + dither transitions) -->
+  <g id="sky">
+    <rect x="0" y="0" width="180" height="18" fill="#10192b"/>
+    <rect x="0" y="18" width="180" height="20" fill="#18263f"/>
+    <rect x="0" y="38" width="180" height="20" fill="#233754"/>
+    <rect x="0" y="58" width="180" height="32" fill="#334d6e"/>
+    <!-- Pixel band dither transitions -->
+    <g fill="#18263f">
+      <rect x="4" y="17" width="6" height="1"/><rect x="16" y="17" width="8" height="1"/><rect x="32" y="17" width="5" height="1"/>
+      <rect x="48" y="17" width="9" height="1"/><rect x="66" y="17" width="7" height="1"/><rect x="84" y="17" width="10" height="1"/>
+      <rect x="104" y="17" width="8" height="1"/><rect x="122" y="17" width="6" height="1"/><rect x="140" y="17" width="9" height="1"/>
+      <rect x="160" y="17" width="8" height="1"/>
+    </g>
+    <g fill="#233754">
+      <rect x="2" y="37" width="8" height="1"/><rect x="20" y="37" width="10" height="1"/><rect x="40" y="37" width="7" height="1"/>
+      <rect x="58" y="37" width="11" height="1"/><rect x="78" y="37" width="9" height="1"/><rect x="98" y="37" width="8" height="1"/>
+      <rect x="116" y="37" width="10" height="1"/><rect x="136" y="37" width="7" height="1"/><rect x="154" y="37" width="12" height="1"/>
+    </g>
+    <g fill="#334d6e">
+      <rect x="6" y="57" width="9" height="1"/><rect x="26" y="57" width="7" height="1"/><rect x="44" y="57" width="10" height="1"/>
+      <rect x="64" y="57" width="8" height="1"/><rect x="82" y="57" width="12" height="1"/><rect x="106" y="57" width="9" height="1"/>
+      <rect x="128" y="57" width="11" height="1"/><rect x="150" y="57" width="8" height="1"/><rect x="168" y="57" width="7" height="1"/>
+    </g>
+    <!-- Crisp evening stars -->
+    <g fill="#cfdcd6" fill-opacity="0.7">
+      <rect x="19" y="7" width="1" height="1"/><rect x="54" y="11" width="1" height="1"/>
+      <rect x="92" y="6" width="1" height="1"/><rect x="118" y="13" width="1" height="1"/>
+      <rect x="161" y="8" width="1" height="1"/><rect x="76" y="16" width="1" height="1"/>
+    </g>
+    <!-- Soft stepped dusk clouds -->
+    <g fill="#1d2f4b">
+      <rect x="58" y="24" width="28" height="3"/><rect x="62" y="22" width="18" height="2"/><rect x="54" y="26" width="36" height="2"/>
+      <rect x="112" y="32" width="24" height="3"/><rect x="116" y="30" width="14" height="2"/><rect x="108" y="34" width="30" height="2"/>
+    </g>
+    <g fill="#2b4263">
+      <rect x="62" y="23" width="16" height="1"/><rect x="116" y="31" width="12" height="1"/>
+    </g>
+  </g>
+
+  <!-- 2. NEIGHBORHOOD HORIZON, PARK TREES & DISTANT TOWN SILHOUETTE -->
+  <g id="park-backdrop">
+    <!-- Far neighborhood rooflines on right -->
+    <rect x="142" y="54" width="18" height="28" fill="#1c2a3f"/>
+    <rect x="144" y="52" width="14" height="2" fill="#23344d"/>
+    <rect x="162" y="58" width="18" height="24" fill="#182436"/>
+    <!-- Distant warm apartment windows -->
+    <g fill="#d99646" fill-opacity="0.65">
+      <rect x="146" y="58" width="2" height="2"/><rect x="152" y="58" width="2" height="2"/>
+      <rect x="146" y="64" width="2" height="2"/><rect x="166" y="63" width="2" height="2"/>
+      <rect x="172" y="63" width="2" height="2"/>
+    </g>
+    <!-- Park treeline (mid-back & right) -->
+    <g fill="#1b312d">
+      <rect x="74" y="62" width="22" height="24"/><rect x="78" y="57" width="14" height="5"/>
+      <rect x="92" y="56" width="26" height="30"/><rect x="96" y="51" width="18" height="5"/><rect x="100" y="48" width="10" height="3"/>
+      <rect x="114" y="60" width="24" height="26"/><rect x="118" y="55" width="16" height="5"/>
+      <rect x="134" y="64" width="22" height="24"/><rect x="138" y="60" width="14" height="4"/>
+      <rect x="154" y="66" width="26" height="24"/><rect x="158" y="62" width="18" height="4"/>
+    </g>
+    <!-- Mid foliage clusters -->
+    <g fill="#27463e">
+      <rect x="78" y="60" width="12" height="8"/><rect x="82" y="58" width="8" height="2"/>
+      <rect x="96" y="54" width="16" height="10"/><rect x="100" y="50" width="10" height="4"/>
+      <rect x="118" y="58" width="14" height="8"/><rect x="138" y="62" width="12" height="7"/>
+      <rect x="158" y="65" width="14" height="7"/>
+    </g>
+    <!-- Floodlight-kissed canopy highlights -->
+    <g fill="#355d4f">
+      <rect x="80" y="59" width="6" height="2"/><rect x="98" y="52" width="8" height="2"/>
+      <rect x="102" y="50" width="5" height="2"/><rect x="120" y="57" width="7" height="2"/>
+      <rect x="140" y="62" width="6" height="2"/><rect x="160" y="64" width="6" height="2"/>
+    </g>
+    <!-- Adjacent park chain-link perimeter fence behind back-right -->
+    <rect x="76" y="72" width="104" height="14" fill="url(#chainLink)"/>
+    <rect x="76" y="72" width="104" height="1" fill="#465059"/>
+  </g>
+
+  <!-- 3. MUNICIPAL BRICK CLUBHOUSE PAVILION (left-back) -->
+  <g id="municipal-clubhouse">
+    <!-- Corrugated metal overhanging roof -->
+    <polygon points="0,46 76,46 80,52 0,52" fill="#465059"/>
+    <rect x="0" y="45" width="76" height="2" fill="#68737d"/>
+    <rect x="0" y="52" width="80" height="2" fill="#24303a"/>
+    <!-- Roof rib highlights -->
+    <g fill="#68737d" fill-opacity="0.55">
+      <rect x="6" y="47" width="1" height="5"/><rect x="14" y="47" width="1" height="5"/><rect x="22" y="47" width="1" height="5"/>
+      <rect x="30" y="47" width="1" height="5"/><rect x="38" y="47" width="1" height="5"/><rect x="46" y="47" width="1" height="5"/>
+      <rect x="54" y="47" width="1" height="5"/><rect x="62" y="47" width="1" height="5"/><rect x="70" y="47" width="1" height="5"/>
+    </g>
+    <!-- Warm weathered brick facade -->
+    <rect x="0" y="54" width="75" height="42" fill="#6e3e34"/>
+    <!-- Eave shadow under roof -->
+    <rect x="0" y="54" width="75" height="3" fill="#512c27"/>
+    <!-- Subtle pixel brick courses -->
+    <g fill="#512c27" fill-opacity="0.7">
+      <rect x="4" y="59" width="5" height="1"/><rect x="24" y="59" width="6" height="1"/><rect x="62" y="59" width="5" height="1"/>
+      <rect x="10" y="65" width="5" height="1"/><rect x="42" y="65" width="4" height="1"/><rect x="66" y="65" width="5" height="1"/>
+      <rect x="2" y="72" width="6" height="1"/><rect x="18" y="72" width="5" height="1"/><rect x="34" y="72" width="6" height="1"/>
+      <rect x="50" y="72" width="5" height="1"/><rect x="64" y="72" width="6" height="1"/>
+      <rect x="8" y="76" width="5" height="1"/><rect x="28" y="76" width="6" height="1"/><rect x="56" y="76" width="5" height="1"/>
+    </g>
+    <!-- Warm brick highlight courses -->
+    <g fill="#8f5c2d" fill-opacity="0.45">
+      <rect x="14" y="58" width="4" height="1"/><rect x="48" y="58" width="5" height="1"/>
+      <rect x="22" y="74" width="5" height="1"/><rect x="44" y="74" width="4" height="1"/>
+    </g>
+    <!-- Four warm glowing clubhouse clerestory/lounge windows -->
+    <g id="clubhouse-windows">
+      <!-- Window 1 -->
+      <rect x="5" y="59" width="13" height="10" fill="#24303a"/>
+      <rect x="6" y="60" width="11" height="8" fill="#d99646"/>
+      <rect x="7" y="61" width="9" height="5" fill="#f4cd7c"/>
+      <rect x="11" y="60" width="1" height="8" fill="#24303a"/>
+      <rect x="5" y="69" width="13" height="1" fill="#68737d"/>
+      <!-- Window 2 -->
+      <rect x="22" y="59" width="13" height="10" fill="#24303a"/>
+      <rect x="23" y="60" width="11" height="8" fill="#d99646"/>
+      <rect x="24" y="61" width="9" height="5" fill="#f4cd7c"/>
+      <rect x="28" y="60" width="1" height="8" fill="#24303a"/>
+      <rect x="22" y="69" width="13" height="1" fill="#68737d"/>
+      <!-- Window 3 -->
+      <rect x="39" y="59" width="13" height="10" fill="#24303a"/>
+      <rect x="40" y="60" width="11" height="8" fill="#d99646"/>
+      <rect x="41" y="61" width="9" height="5" fill="#f4cd7c"/>
+      <rect x="45" y="60" width="1" height="8" fill="#24303a"/>
+      <rect x="39" y="69" width="13" height="1" fill="#68737d"/>
+      <!-- Window 4 (warmer doorway transom) -->
+      <rect x="56" y="59" width="13" height="10" fill="#24303a"/>
+      <rect x="57" y="60" width="11" height="8" fill="#f4cd7c"/>
+      <rect x="58" y="61" width="9" height="4" fill="#fff4cc"/>
+      <rect x="62" y="60" width="1" height="8" fill="#24303a"/>
+      <rect x="56" y="69" width="13" height="1" fill="#68737d"/>
+    </g>
+    <!-- Concrete pavilion plinth & side walkway -->
+    <rect x="0" y="80" width="76" height="18" fill="#465059"/>
+    <rect x="0" y="80" width="76" height="2" fill="#68737d"/>
+  </g>
+
+  <!-- 4. COURTSIDE WALKWAY, CONCRETE TERRACE & WOODEN BENCH (surrounding apron) -->
+  <g id="court-apron">
+    <!-- Paved concrete apron surrounding the court -->
+    <polygon points="0,88 180,88 180,174 0,174" fill="#323d46"/>
+    <!-- Left concrete walkway & subtle paving joints -->
+    <polygon points="0,92 36,92 0,172" fill="#3c4852"/>
+    <g fill="#24303a" fill-opacity="0.65">
+      <rect x="0" y="102" width="32" height="1"/>
+      <rect x="0" y="116" width="24" height="1"/>
+      <rect x="0" y="132" width="18" height="1"/>
+      <rect x="0" y="148" width="10" height="1"/>
+    </g>
+    <!-- Right concrete low terrace wall & slatted community bench -->
+    <polygon points="144,92 180,92 180,172" fill="#3c4852"/>
+    <rect x="148" y="78" width="32" height="10" fill="#465059"/>
+    <rect x="148" y="78" width="32" height="2" fill="#68737d"/>
+    <!-- Wooden courtside bench on right terrace (unoccluded above stepped side mesh) -->
+    <rect x="154" y="88" width="22" height="3" fill="#8f5c2d"/>
+    <rect x="154" y="91" width="22" height="2" fill="#512c27"/>
+    <rect x="156" y="93" width="2" height="4" fill="#24303a"/>
+    <rect x="172" y="93" width="2" height="4" fill="#24303a"/>
+    <!-- Paving joints on right apron -->
+    <g fill="#24303a" fill-opacity="0.65">
+      <rect x="148" y="106" width="32" height="1"/>
+      <rect x="156" y="120" width="24" height="1"/>
+      <rect x="164" y="136" width="16" height="1"/>
+      <rect x="170" y="152" width="10" height="1"/>
+    </g>
+  </g>
+
+  <!-- 5. TWIN FAR FLOODLIGHT MASTS (galvanized steel + warm halogen heads) -->
+  <g id="far-floodlights">
+    <!-- Left far mast -->
+    <rect x="36" y="18" width="3" height="60" fill="#465059"/>
+    <rect x="38" y="18" width="1" height="60" fill="#68737d"/>
+    <!-- Left mast cross-arm & twin housings -->
+    <rect x="30" y="17" width="15" height="2" fill="#24303a"/>
+    <rect x="31" y="13" width="6" height="4" fill="#24303a"/>
+    <rect x="38" y="13" width="6" height="4" fill="#24303a"/>
+    <rect x="32" y="14" width="4" height="2" fill="#fff4cc"/>
+    <rect x="39" y="14" width="4" height="2" fill="#fff4cc"/>
+    <!-- Pixel halo around left lamps -->
+    <rect x="29" y="12" width="17" height="7" fill="#f4cd7c" fill-opacity="0.22"/>
+    <rect x="31" y="13" width="13" height="5" fill="#fff4cc" fill-opacity="0.28"/>
+
+    <!-- Right far mast -->
+    <rect x="141" y="18" width="3" height="60" fill="#465059"/>
+    <rect x="141" y="18" width="1" height="60" fill="#68737d"/>
+    <!-- Right mast cross-arm & twin housings -->
+    <rect x="135" y="17" width="15" height="2" fill="#24303a"/>
+    <rect x="136" y="13" width="6" height="4" fill="#24303a"/>
+    <rect x="143" y="13" width="6" height="4" fill="#24303a"/>
+    <rect x="137" y="14" width="4" height="2" fill="#fff4cc"/>
+    <rect x="144" y="14" width="4" height="2" fill="#fff4cc"/>
+    <!-- Pixel halo around right lamps -->
+    <rect x="134" y="12" width="17" height="7" fill="#f4cd7c" fill-opacity="0.22"/>
+    <rect x="136" y="13" width="13" height="5" fill="#fff4cc" fill-opacity="0.28"/>
+
+    <!-- Volumetric light cones cast toward court -->
+    <polygon points="31,17 44,17 98,136 22,136" fill="url(#beamL)"/>
+    <polygon points="136,17 149,17 158,136 82,136" fill="url(#beamR)"/>
+  </g>
+
+  <!-- 6. PADEL COURT TURF FLOOR (1-point perspective, calm center safe zone) -->
+  <g id="court-floor">
+    <!-- Base turf polygon (far wall y=124 to bottom edge y=320) -->
+    <polygon points="36,124 144,124 180,172 180,320 0,320 0,172" fill="#17403c"/>
+
+    <!-- Subtle horizontal brushed-turf tonal bands (upper lit half brighter, center calm) -->
+    <polygon points="36,124 144,124 150,132 30,132" fill="#225750"/>
+    <polygon points="30,132 150,132 156,140 24,140" fill="#1e4f49"/>
+    <polygon points="24,140 156,140 164,150 16,150" fill="#21554e"/>
+    <polygon points="16,150 164,150 171,160 9,160" fill="#1c4a45"/>
+    <polygon points="9,160 171,160 180,172 0,172" fill="#19443f"/>
+
+    <!-- Calm center UI safe zone (y=172..266): subtle 2px-value shifts only -->
+    <rect x="0" y="172" width="180" height="24" fill="#17403c"/>
+    <rect x="0" y="196" width="180" height="24" fill="#153b37"/>
+    <rect x="0" y="220" width="180" height="24" fill="#143734"/>
+    <rect x="0" y="244" width="180" height="24" fill="#123331"/>
+    <rect x="0" y="268" width="180" height="52" fill="#102c2b"/>
+
+    <!-- Soft warm-emerald overhead floodlight pool concentrated on upper court -->
+    <polygon points="36,124 144,124 180,172 180,238 0,238 0,172" fill="url(#courtPool)"/>
+
+    <!-- Subtle cast shadows from side walls onto court edges -->
+    <polygon points="36,124 44,124 22,172 0,172" fill="#0d2524" fill-opacity="0.34"/>
+    <polygon points="144,124 136,124 158,172 180,172" fill="#0d2524" fill-opacity="0.34"/>
+    <!-- Subtle back-wall base shadow -->
+    <rect x="36" y="124" width="108" height="3" fill="#0d2524" fill-opacity="0.45"/>
+
+    <!-- Crisp chalk-white court lines -->
+    <!-- Far baseline / glass-wall edge -->
+    <rect x="36" y="124" width="108" height="1" fill="#b8cac4" fill-opacity="0.65"/>
+    <!-- Left & right perspective sidelines -->
+    <polygon points="36,124 38,124 2,172 0,172" fill="#cfdcd6" fill-opacity="0.88"/>
+    <polygon points="142,124 144,124 180,172 178,172" fill="#cfdcd6" fill-opacity="0.88"/>
+    <!-- Far service line (upper half, crisp and bright) -->
+    <rect x="26" y="138" width="128" height="2" fill="#dbe8e4"/>
+    <!-- Center service line (upper half bright, center safe zone gently muted for text contrast) -->
+    <rect x="89" y="138" width="2" height="26" fill="#dbe8e4"/>
+    <rect x="89" y="164" width="2" height="102" fill="#8aa8a2" fill-opacity="0.58"/>
+    <!-- Near service line (anchors lower frame cleanly below center UI zone) -->
+    <rect x="0" y="266" width="180" height="2" fill="#9ab5ae" fill-opacity="0.72"/>
+
+    <!-- Foreground gentle vignette so bottom controls/nav sit cleanly -->
+    <rect x="0" y="210" width="180" height="110" fill="url(#fgVignette)"/>
+  </g>
+
+  <!-- 7. PADEL COURT BACK WALL (5 tempered glass panes + upper 1m steel mesh) -->
+  <g id="back-wall">
+    <!-- Upper wire mesh band (y=74..88) -->
+    <rect x="36" y="75" width="108" height="13" fill="url(#cageMesh)"/>
+    <!-- Top steel rail with floodlight glint -->
+    <rect x="36" y="74" width="108" height="2" fill="#131a21"/>
+    <rect x="37" y="74" width="106" height="1" fill="#68737d"/>
+    <!-- Mid horizontal transom rail (between mesh and glass) -->
+    <rect x="36" y="88" width="108" height="2" fill="#131a21"/>
+    <rect x="37" y="88" width="106" height="1" fill="#465059"/>
+
+    <!-- 5 Tempered Glass Panes (y=90..123) -->
+    <rect x="37" y="90" width="106" height="33" fill="#8fb8c9" fill-opacity="0.16"/>
+    <!-- Diagonal specular glass reflections across the 5 panes -->
+    <g fill="#8fb8c9" fill-opacity="0.2">
+      <polygon points="40,122 52,90 56,90 44,122"/>
+      <polygon points="62,122 74,90 77,90 65,122"/>
+      <polygon points="84,122 96,90 100,90 88,122"/>
+      <polygon points="106,122 118,90 121,90 109,122"/>
+      <polygon points="127,122 139,90 142,90 130,122"/>
+    </g>
+    <!-- Subtle warm floodlight catchlights on top glass edge -->
+    <g fill="#fff4cc" fill-opacity="0.22">
+      <rect x="41" y="91" width="12" height="1"/><rect x="63" y="91" width="12" height="1"/>
+      <rect x="85" y="91" width="10" height="1"/><rect x="106" y="91" width="12" height="1"/>
+      <rect x="126" y="91" width="12" height="1"/>
+    </g>
+    <!-- Vertical steel stanchions & glass mullions -->
+    <g fill="#131a21">
+      <rect x="35" y="74" width="2" height="50"/>
+      <rect x="57" y="75" width="2" height="49"/>
+      <rect x="78" y="75" width="2" height="49"/>
+      <rect x="100" y="75" width="2" height="49"/>
+      <rect x="121" y="75" width="2" height="49"/>
+      <rect x="143" y="74" width="2" height="50"/>
+    </g>
+    <!-- Stanchion inner metallic highlight -->
+    <g fill="#465059">
+      <rect x="36" y="76" width="1" height="47"/>
+      <rect x="58" y="76" width="1" height="47"/>
+      <rect x="79" y="76" width="1" height="47"/>
+      <rect x="101" y="76" width="1" height="47"/>
+      <rect x="122" y="76" width="1" height="47"/>
+      <rect x="143" y="76" width="1" height="47"/>
+    </g>
+    <!-- Authentic stainless glass-clamp bolts on each pane seam -->
+    <g fill="#8fb8c9" fill-opacity="0.75">
+      <rect x="37" y="94" width="1" height="2"/><rect x="56" y="94" width="1" height="2"/>
+      <rect x="59" y="94" width="1" height="2"/><rect x="77" y="94" width="1" height="2"/>
+      <rect x="80" y="94" width="1" height="2"/><rect x="99" y="94" width="1" height="2"/>
+      <rect x="102" y="94" width="1" height="2"/><rect x="120" y="94" width="1" height="2"/>
+      <rect x="123" y="94" width="1" height="2"/><rect x="142" y="94" width="1" height="2"/>
+      <rect x="37" y="118" width="1" height="2"/><rect x="56" y="118" width="1" height="2"/>
+      <rect x="59" y="118" width="1" height="2"/><rect x="77" y="118" width="1" height="2"/>
+      <rect x="80" y="118" width="1" height="2"/><rect x="99" y="118" width="1" height="2"/>
+      <rect x="102" y="118" width="1" height="2"/><rect x="120" y="118" width="1" height="2"/>
+      <rect x="123" y="118" width="1" height="2"/><rect x="142" y="118" width="1" height="2"/>
+    </g>
+    <!-- Back base steel kick-rail -->
+    <rect x="35" y="122" width="110" height="2" fill="#131a21"/>
+  </g>
+
+  <!-- 8. STEPPED PADEL SIDE WALLS (perspective left & right glass wings + wire mesh) -->
+  <g id="side-walls">
+    <!-- LEFT SIDE WALL: 4m back glass bay stepping to 3m mid-court mesh bay -->
+    <!-- Left back glass wing (x=36..22, y=75..143) -->
+    <polygon points="36,90 22,102 22,143 36,124" fill="#8fb8c9" fill-opacity="0.18"/>
+    <polygon points="36,75 22,87 22,102 36,90" fill="url(#cageMesh)"/>
+    <polygon points="33,125 25,104 28,101 35,121" fill="#8fb8c9" fill-opacity="0.22"/>
+    <!-- Left mid-court stepped mesh bay (x=22..9, y=102..160) -->
+    <polygon points="22,102 9,115 9,160 22,143" fill="url(#cageMesh)"/>
+    <!-- Left near-court side mesh bay continuing past net (x=9..0, y=115..172) -->
+    <polygon points="9,115 0,124 0,172 9,160" fill="url(#cageMesh)"/>
+    <!-- Left steel frame rails & stanchions -->
+    <polygon points="36,74 22,86 22,88 36,76" fill="#131a21"/>
+    <polygon points="22,101 0,123 0,125 22,103" fill="#131a21"/>
+    <polygon points="36,122 0,170 0,172 36,124" fill="#131a21"/>
+    <rect x="21" y="86" width="2" height="57" fill="#131a21"/>
+    <rect x="22" y="87" width="1" height="55" fill="#465059"/>
+    <rect x="8" y="114" width="2" height="47" fill="#131a21"/>
+    <rect x="9" y="115" width="1" height="45" fill="#465059"/>
+
+    <!-- RIGHT SIDE WALL: mirror stepped 4m glass wing + 3m wire mesh -->
+    <polygon points="144,90 158,102 158,143 144,124" fill="#8fb8c9" fill-opacity="0.18"/>
+    <polygon points="144,75 158,87 158,102 144,90" fill="url(#cageMesh)"/>
+    <polygon points="147,125 155,104 152,101 145,121" fill="#8fb8c9" fill-opacity="0.22"/>
+    <!-- Right mid-court stepped mesh bay -->
+    <polygon points="158,102 171,115 171,160 158,143" fill="url(#cageMesh)"/>
+    <!-- Right near-court side mesh bay -->
+    <polygon points="171,115 180,124 180,172 171,160" fill="url(#cageMesh)"/>
+    <!-- Right steel frame rails & stanchions -->
+    <polygon points="144,74 158,86 158,88 144,76" fill="#131a21"/>
+    <polygon points="158,101 180,123 180,125 158,103" fill="#131a21"/>
+    <polygon points="144,122 180,170 180,172 144,124" fill="#131a21"/>
+    <rect x="157" y="86" width="2" height="57" fill="#131a21"/>
+    <rect x="157" y="87" width="1" height="55" fill="#465059"/>
+    <rect x="170" y="114" width="2" height="47" fill="#131a21"/>
+    <rect x="170" y="115" width="1" height="45" fill="#465059"/>
+  </g>
+
+  <!-- 9. NEARER COURT-EDGE FLOODLIGHT STANDARDS (framing left & right sides) -->
+  <g id="near-floodlights">
+    <!-- Left near pole rising from mid-court stanchion -->
+    <rect x="8" y="34" width="3" height="82" fill="#24303a"/>
+    <rect x="10" y="34" width="1" height="82" fill="#68737d"/>
+    <rect x="6" y="31" width="10" height="4" fill="#131a21"/>
+    <rect x="8" y="32" width="7" height="2" fill="#fff4cc"/>
+    <rect x="5" y="29" width="13" height="7" fill="#f4cd7c" fill-opacity="0.26"/>
+    <polygon points="8,34 15,34 78,162 10,162" fill="url(#nearBeamL)"/>
+
+    <!-- Right near pole rising from mid-court stanchion -->
+    <rect x="169" y="34" width="3" height="82" fill="#24303a"/>
+    <rect x="169" y="34" width="1" height="82" fill="#68737d"/>
+    <rect x="164" y="31" width="10" height="4" fill="#131a21"/>
+    <rect x="165" y="32" width="7" height="2" fill="#fff4cc"/>
+    <rect x="162" y="29" width="13" height="7" fill="#f4cd7c" fill-opacity="0.26"/>
+    <polygon points="165,34 172,34 170,162 102,162" fill="url(#nearBeamR)"/>
+  </g>
+
+  <!-- 10. BELIEVABLE TAUT PADEL NET (spans upper-half / center boundary at y=148..163) -->
+  <g id="padel-net">
+    <!-- Cast shadow of net onto turf -->
+    <rect x="9" y="162" width="162" height="3" fill="#0d2524" fill-opacity="0.58"/>
+    <!-- Net mesh body -->
+    <rect x="10" y="149" width="160" height="13" fill="url(#netMesh)"/>
+    <!-- Subtle dark base cord -->
+    <rect x="10" y="161" width="160" height="1" fill="#131a21"/>
+    <!-- Crisp white top net tape with realistic 1px center catenary sag -->
+    <rect x="10" y="147" width="44" height="2" fill="#e4eeea"/>
+    <rect x="54" y="148" width="72" height="2" fill="#e4eeea"/>
+    <rect x="126" y="147" width="44" height="2" fill="#e4eeea"/>
+    <!-- Top tape bottom shading -->
+    <rect x="10" y="149" width="44" height="1" fill="#9fb5af"/>
+    <rect x="54" y="150" width="72" height="1" fill="#9fb5af"/>
+    <rect x="126" y="149" width="44" height="1" fill="#9fb5af"/>
+    <!-- Center tension strap -->
+    <rect x="89" y="148" width="2" height="14" fill="#cfdcd6" fill-opacity="0.9"/>
+    <!-- Left net post -->
+    <rect x="7" y="145" width="3" height="19" fill="#131a21"/>
+    <rect x="9" y="146" width="1" height="17" fill="#68737d"/>
+    <rect x="7" y="145" width="3" height="1" fill="#68737d"/>
+    <!-- Right net post + small tension crank -->
+    <rect x="170" y="145" width="3" height="19" fill="#131a21"/>
+    <rect x="170" y="146" width="1" height="17" fill="#68737d"/>
+    <rect x="170" y="145" width="3" height="1" fill="#68737d"/>
+    <rect x="173" y="148" width="2" height="1" fill="#68737d"/>
+    <rect x="174" y="148" width="1" height="3" fill="#465059"/>
+  </g>
+</svg>

@@ -33,6 +33,14 @@ function render(props: Partial<Parameters<typeof WaveX2Matchday>[0]> & Pick<Para
 }
 
 describe('Live Matchday pair plan', () => {
+  it('uses the original Municipal study only on Clubhouse and keeps the Wave X fallback unflagged', async () => {
+    const { fresh } = await createCareer();
+    expect(render({state:fresh.save.delta, clubhouse:true})).toContain('municipal-club-original-study.svg');
+    const off = render({state:fresh.save.delta, clubhouse:false});
+    expect(off).not.toContain('municipal-club-original-study.svg');
+    expect(off).toContain('/assets/wave-x/matchday-backdrop.webp');
+  });
+
   it('relates actual selected plan and named rival to the unlocked athlete and partner strengths, without a recommendation', async () => {
     const { authority, fresh } = await createCareer();
     const state = fresh.save.delta;

@@ -797,6 +797,7 @@ export function WaveX2CareerView({
         )}
         {tab === 'matchday' && (
           <WaveX2Matchday
+            clubhouse={clubhouse}
             premiumProgram={premium2}
             schoolPrepCue={schoolPrepCue}
             formation={courtSideEnabled ? {side: state.draft?.courtSideV1 ?? courtSide, select: setCourtSide} : undefined}
