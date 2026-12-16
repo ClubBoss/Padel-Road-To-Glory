@@ -8,6 +8,7 @@ import './livingHome.css';
 import './premiumHome.css';
 import './clubhouseHome.css';
 import { TrainingMatchHandoff, type TrainingMatchTarget } from './TrainingMatchHandoff';
+import { savedSetCopy, type SavedSetPhase } from './savedSetPresentation';
 import type { DrillReceipt } from './drillProgress';
 import type { CSSProperties, ReactNode } from 'react';
 import { formatCashCents } from '../../core/economy/ledger';
@@ -47,6 +48,7 @@ export function WaveX2Home({
   explicitChoice = false,
   preparedRematch = false,
   preparedDevelopment = false,
+  savedSet,
   integrity = false,
   onPlay,
   onOpenMatchday,
@@ -80,6 +82,7 @@ export function WaveX2Home({
   explicitChoice?: boolean;
   preparedRematch?: boolean;
   preparedDevelopment?: boolean;
+  savedSet?: SavedSetPhase;
   integrity?: boolean;
   onPlay: () => void;
   onOpenMatchday: (keyboard: boolean) => void;
@@ -117,7 +120,8 @@ export function WaveX2Home({
   const draftOpen = Boolean(state.draft);
   const hideLineup = omitUncommittedLineup && busyPlay && !draftOpen;
   const quickOnly = eventChoice && explicitChoice && Boolean(next);
-  const goal = draftOpen ? t('Match in progress', 'Матч начат') : next === null ? t('Choose an available opponent', 'Выберите доступного соперника')
+  const savedSetLabel = clubhouse && savedSet ? savedSetCopy(savedSet, t).label : undefined;
+  const goal = draftOpen ? savedSetLabel ? t('Saved set', 'Сохранённый сет') : t('Match in progress', 'Матч начат') : next === null ? t('Choose an available opponent', 'Выберите доступного соперника')
     : quickOnly ? `${next?.arenaEvent ? ARENA_NAMES[ru ? 'ru' : 'en'][next.arenaEvent] : t('Selected match', 'Выбранный матч')} · ${t('Quick result', 'Быстрый результат')}`
     : road.goal;
   // Read-only orientation: an XP Raise is affordable now (the same check the Training button uses).
@@ -128,7 +132,7 @@ export function WaveX2Home({
   const play = draftOpen ? (
     <button type="button" className="x2-cta is-block" data-testid="wx-home-play" onClick={event => onOpenMatchday(event.detail === 0)}>
       <Swords size={18} aria-hidden="true" />
-      {t('Continue match', 'Продолжить матч')}
+      {savedSetLabel ?? t('Continue match', 'Продолжить матч')}
     </button>
   ) : preparedDevelopment ? (
     <button type="button" className="x2-cta is-block" data-testid="wx-home-play" disabled={disabled || busyPlay}
@@ -266,7 +270,7 @@ export function WaveX2Home({
         )}
       </section>
 
-      <section className="x2-ticket" data-testid="wx-next-ticket" aria-label={t('Next match', 'Следующий матч')}>
+      <section className="x2-ticket" data-testid="wx-next-ticket" aria-label={draftOpen && savedSetLabel ? goal : t('Next match', 'Следующий матч')}>
         <div className="x2-ticket-head">
           {playtest ? (
             <div>

@@ -102,3 +102,20 @@ it('labels a saved development continuation separately from starting a match or 
   const ruHtml = home({ preparedDevelopment: true, ru: true, t: ru });
   expect(ruHtml).toContain('Продолжить подготовку к матчу');
 });
+
+it('routes back to preparation, the unfinished set, or the finished receipt from Home without calling Play', () => {
+  const draft = { ...state, draft: {} as NonNullable<typeof state.draft> };
+  const cases = {
+    prepared: 'Open prepared set',
+    paused: 'Review paused set',
+    result: 'Review saved result',
+    quick: 'Open Quick setup',
+  } as const;
+  for (const [phase, label] of Object.entries(cases) as [keyof typeof cases, string][]) {
+    const html = home({ state: draft, clubhouse: true, savedSet: phase });
+    expect(html).toContain(label);
+    expect(html).not.toContain('Continue match</button>');
+  }
+  expect(home({ state: draft, clubhouse: false, savedSet: 'result' }))
+    .toContain('Continue match</button>');
+});

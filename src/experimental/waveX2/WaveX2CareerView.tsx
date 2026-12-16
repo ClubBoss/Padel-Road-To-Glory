@@ -57,6 +57,7 @@ import { X3PairArt } from '../waveX3/X3PairArt';
 import { WaveX2Athlete, type X2AthleteTab } from './WaveX2Athlete';
 import type { TrainingFocusRequest } from './trainingFocus';
 import { WaveX2Career } from './WaveX2Career';
+import { savedSetPhase } from './savedSetPresentation';
 import { WaveX2Home } from './WaveX2Home';
 import { livingArenaAvailable, WaveX2Matchday } from './WaveX2Matchday';
 import { earnedCaseForLastSet, matchIntent, nextMatch, rematchSelection, type MatchChoice, type MatchSelection, type T } from './waveX2Model';
@@ -117,6 +118,7 @@ export function WaveX2CareerView({
   livePpBlock,
   showReward,
   problemText,
+  liveCheckpointProblem = false,
   onReopen,
   onDismissReward,
   onDevelop,
@@ -172,6 +174,7 @@ export function WaveX2CareerView({
   rewardInfo?: WaveXRewardInfo;
   showReward: boolean;
   problemText?: string;
+  liveCheckpointProblem?: boolean;
   onReopen?: () => void | Promise<void>;
   onDismissReward: (committedPreparation?: DeltaState) => void;
   onDevelop: (fn: (s: DeltaState) => DeltaState) => Promise<DeltaState | undefined>;
@@ -687,7 +690,10 @@ export function WaveX2CareerView({
       />}
       {problemText && !blockedReceipt && !(clubhouse && living && resultB && modal) && (
         <div role="alert" className="x2-alert">
-          <span>{problemText}</span>
+          <span>{clubhouse && liveCheckpointProblem
+            ? t('This saved Live set could not be resumed. A Quick result is not available for this set.',
+              'Сохранённый живой сет не удалось продолжить. Быстрый результат для него недоступен.')
+            : problemText}</span>
           {onReopen && <button type="button" className="x2-btn is-small" onClick={onReopen}>{t('Reopen', 'Открыть')}</button>}
         </div>
       )}
@@ -724,6 +730,7 @@ export function WaveX2CareerView({
             intent={preparedIntent ?? intent}
             preparedRematch={Boolean(preparedIntent) && !preparedDevelopment}
             preparedDevelopment={preparedDevelopment}
+            savedSet={clubhouse && state.draft ? savedSetPhase(canPlayLive, checkpoint?.attempts.length ?? 0, Boolean(finished)) : undefined}
             explicitChoice={Boolean(choice)}
             integrity={integrity}
             onPlay={preparedDevelopment ? () => openMatchday() : preparedIntent ? () => void play(preparedIntent) : playNext}

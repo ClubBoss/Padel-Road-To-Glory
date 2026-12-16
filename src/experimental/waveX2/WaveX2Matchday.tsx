@@ -30,6 +30,7 @@ import { X3PairArt } from '../waveX3/X3PairArt';
 import { PairArt } from './PairArt';
 import { LivingPlans } from './LivingPlans';
 import { usesTitleSeries } from '../v10d/career';
+import { savedSetCopy, savedSetPhase } from './savedSetPresentation';
 import { livePairPlan } from './livePairPlan';
 import './livingMatchday.css';
 import { activePartner, ARENA_NAMES, livingArenaAvailable, pairStyle, titleProgress, styleTail, venueName, type MatchChoice, type MatchSelection, type NextMatch, type T } from './waveX2Model';
@@ -147,6 +148,7 @@ export function WaveX2Matchday({
   const lang = ru ? 'ru' : 'en';
   const frontier = deltaFrontier(state);
   const draft = state.draft;
+  const savedSet = clubhouse && draft ? savedSetCopy(savedSetPhase(canPlayLive, checkpoint?.attempts.length ?? 0, Boolean(finished)), t) : undefined;
   const matchProgram = playtest && living && premiumProgram;
   const displayedVenue = matchProgram && draft ? FRONTIERS.find(f => f.index === draft.frontierIndex) : frontier;
   const ordinary = frontier.ordinaryRivals;
@@ -561,7 +563,8 @@ export function WaveX2Matchday({
                 </button>
               </div>
             )}
-            {checkpoint?.attempts.length ? (
+            {savedSet ? <p className="x2-small" data-testid="wx-saved-set-status">{savedSet.detail}</p>
+              : checkpoint?.attempts.length ? (
               <p className="x2-small">{t('Played points are saved. The active point restarts.', 'Сыгранные очки сохранены. Текущий розыгрыш начнётся заново.')}</p>
             ) : null}
           </>

@@ -252,3 +252,28 @@ describe('Clubhouse match stakes', () => {
     expect(await authority.read(fresh.row.careerId)).toEqual(before);
   });
 });
+
+it('keeps completed receipts, saved live points and unplayed preparation distinct without writing or replaying a match', async () => {
+  const { career, fresh, authority } = await createCareer();
+  expect(await career.write(fresh, { type: 'prepare', args: [false, 'balanced'] })).toBe('applied');
+  const persisted = await career.open();
+  const state = persisted.save.delta;
+  // Presentation-only markers exercise the shape consumed from an already-verified
+  // read. These do not stand in for a real checkpoint or earned result.
+  const checkpoint: NonNullable<Parameters<typeof WaveX2Matchday>[0]['checkpoint']> = { slot: 'test', setupDigest: 'test',
+    attempts: [{ spec: { server: 'mia', deuce: true, attempt: 1 }, ticks: 100, inputs: [] }] };
+  const finished = {} as NonNullable<Parameters<typeof WaveX2Matchday>[0]['finished']>;
+  const view = (opts: Partial<Parameters<typeof WaveX2Matchday>[0]> = {}) =>
+    render({ state, clubhouse: true, ...opts }, control);
+  expect(view()).toContain('Set prepared. No points recorded yet.');
+  expect(view({ checkpoint })).toContain('Played points and serve attempts are saved. The current point restarts.');
+  expect(view({ checkpoint })).toContain('Resume live set');
+  const settled = view({ checkpoint, finished });
+  expect(settled).toContain('Set finished. Recover its result without replaying.');
+  expect(settled).toContain('data-testid="wx-recover-live"');
+  expect(settled).not.toContain('active point restarts');
+  expect(settled).not.toContain('data-testid="wx-play-live"');
+  expect(view({ checkpoint, finished, ru: true, t: tRu })).toContain('Сет завершён. Восстановите результат без повторной игры.');
+  expect(view({ clubhouse: false, checkpoint, finished })).not.toContain('data-testid="wx-saved-set-status"');
+  expect(await authority.read(fresh.row.careerId)).toEqual(persisted.row);
+});

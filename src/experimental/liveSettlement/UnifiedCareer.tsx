@@ -421,6 +421,7 @@ export function UnifiedCareer({ playtest = false }: { playtest?: boolean }) {
         rewardInfo={rewardInfo}
         showReward={reward && Boolean(rewardInfo)}
         problemText={problemText}
+        liveCheckpointProblem={problem === 'checkpoint' && Boolean(setup && save.rpg)}
         onReopen={!latest.current ? reopen : undefined}
         onDismissReward={prepared => {
           // A completed older operation must not acknowledge a newer receipt.
