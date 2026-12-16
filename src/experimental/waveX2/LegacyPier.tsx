@@ -43,8 +43,10 @@ export function LegacyPier({state,ru,tideActions,premiumStory=false,restoredCano
  const rival = champion ? frontier.champion : frontier.ordinaryRivals[0]!;
  const schoolChoice: MatchChoice = champion ? { kind: 'title' } : { kind: 'ordinary', name: rival.name };
  const chapter = earnedSchoolChapter(state, index, ru, restoredCanon);
- const kilnNotes = careerNotes && restoredCanon && index === 2 && unlocked && !state.draft && tideActions?.onOpenChapter
-   ? livingStory(state, ru, true).find(entry => entry.id === 3) : undefined;
+ const bench = index === 2 ? 'kiln' : index === 3 ? 'bedrock' : undefined;
+ const benchChapter = careerNotes && restoredCanon && bench && unlocked && !state.draft && tideActions?.onOpenChapter
+   ? livingStory(state, ru, true).find(entry => entry.id === index + 1) : undefined;
+ const canPrepare = Boolean(benchChapter && current && tideActions?.onSchoolMatch && tideActions.canSchoolMatch?.(schoolChoice));
  const retainedDraft = Boolean(tideActions?.truthfulDraft && state.draft);
  const blockedMessage = retainedDraft
   ? t('Finish or cancel this set before training.', 'Заверши или отмени сет, чтобы тренироваться.')
@@ -134,17 +136,26 @@ export function LegacyPier({state,ru,tideActions,premiumStory=false,restoredCano
         {blockedSchool(tideActions.canSchoolMatch?.(schoolChoice) === true)}
         </>}
       </div>}
-      {kilnNotes && <details data-testid="kiln-bench-note">
-        <summary>{t('At the bench with Lucas','У скамейки с Лукасом')}</summary>
+      {bench && benchChapter && <details key={bench} data-testid={bench + '-bench-note'}>
+        <summary>{bench === 'kiln' ? t('At the bench with Lucas','У скамейки с Лукасом') : t('At the bench with Marco','У скамейки с Марко')}</summary>
         <div className="pier-note">
-          <img src={partnerPortrait('partner_lucas', true)} alt="" width="48" height="48" loading="lazy"/>
-          <div><strong>{t('Lucas','Лукас')}</strong>
-            <p>{t(
+          <img src={mentorPortraits[index] ?? undefined} alt="" width="48" height="48" loading="lazy"/>
+          <div><strong>{mentors[index]}</strong>
+            <p>{bench === 'kiln' ? t(
               '“The Regional title got us through the door,” Lucas says, setting his bag under the bench. “It won’t take the next point for us. On the first return, watch your partner before you chase the ball.”',
               '«Региональный титул открыл нам эту дверь», — говорит Лукас, ставя сумку под скамейку. «Но следующее очко за нас не выиграет. На первом приёме посмотри, куда движется партнёр, прежде чем бросаться за мячом».',
+            ) : t(
+              'Marco shifts his bag to make room for two. “Lucas always says to watch your partner. That matters most when a point goes against you. At the changeover, agree what to do next. Don’t make each other guess.”',
+              'Марко отодвигает сумку, освобождая место для двоих. «Лукас всегда говорит: смотри на партнёра. Особенно когда проигрываешь очко. На смене сторон договоритесь, что делать дальше. Не заставляйте друг друга гадать».',
             )}</p>
-            <button className="x2-btn is-small is-quiet" type="button" data-testid="kiln-notes-journal"
-              onClick={event => tideActions.onOpenChapter?.(kilnNotes.id, event.currentTarget)}>{t('Open the match notes','Открыть записи о матче')}</button>
+            <div className="x2-row">
+              <button className="x2-btn is-small is-quiet" type="button" data-testid={bench + '-notes-journal'}
+                onClick={event => tideActions.onOpenChapter?.(benchChapter.id, event.currentTarget)}>{bench === 'kiln'
+                  ? t('Open the match notes','Открыть записи о матче')
+                  : t('Read Marco’s letter','Прочитать письмо Марко')}</button>
+              {canPrepare && <button className="x2-btn is-small is-quiet" type="button" data-testid={bench + '-notes-prep'}
+                onClick={() => tideActions.onSchoolMatch?.(schoolChoice)}>{t(`Prepare: ${rival.name}`, `Подготовка: ${rival.name}`)}</button>}
+            </div>
           </div>
         </div>
       </details>}

@@ -145,3 +145,30 @@ it('keeps the optional Kiln bench scene behind the opt-in and the earned Regiona
     expect(html).toContain('<details data-testid="kiln-bench-note">');
   }
 });
+
+it('continues the optional bench visit at Bedrock only after the Masters title, with a truthful current match handoff', () => {
+  const seed = createArchiveCareer(1797000000000, 'sport-stable');
+  const masters = { ...seed, wins: 8, matchSeq: 12, cleared: 3 };
+  const permitted = { ...actions, onOpenChapter: noop };
+  for (const ru of [false, true]) {
+    const render = (state: typeof seed, tideActions = permitted, careerNotes = true) =>
+      renderToStaticMarkup(<LegacyPier state={state} ru={ru} restoredCanon careerNotes={careerNotes} tideActions={tideActions} />);
+    const kiln = render({ ...masters, cleared: 2 });
+    expect(kiln).toContain('data-testid="kiln-notes-prep"');
+    expect(kiln).not.toContain('data-testid="bedrock-bench-note"');
+    const bedrock = render(masters);
+    expect(bedrock).toContain('<details data-testid="bedrock-bench-note">');
+    expect(bedrock).toContain(ru ? 'У скамейки с Марко' : 'At the bench with Marco');
+    expect(bedrock).toContain('data-testid="bedrock-notes-journal"');
+    expect(bedrock).toContain('data-testid="bedrock-notes-prep"');
+    expect(bedrock).toContain(ru ? 'Подготовка: Bruno &amp; Alba' : 'Prepare: Bruno &amp; Alba');
+    expect(render(masters, {...permitted, canSchoolMatch: () => false})).not.toContain('data-testid="bedrock-notes-prep"');
+    const finished = render({ ...masters, cleared: 4 });
+    expect(finished).toContain('data-testid="bedrock-notes-journal"');
+    expect(finished).not.toContain('data-testid="bedrock-notes-prep"');
+    expect(render(masters, permitted, false)).not.toContain('data-testid="bedrock-bench-note"');
+    const draft = prepareDeltaMatch(masters, false, 'balanced');
+    expect(draft.draft).not.toBeNull();
+    expect(render(draft)).not.toContain('data-testid="bedrock-bench-note"');
+  }
+});
