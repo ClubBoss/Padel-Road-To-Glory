@@ -459,6 +459,24 @@ export function WaveX2CareerView({
     go('career');
   } : undefined;
 
+  const careerNotes = new URLSearchParams(location.search).get('careerNotes4') === '1';
+  const mayNavigateJournal = !disabled && !onReopen && !problemText && !pendingPlay && !modal;
+  const earnedJournal = {
+    restoredCanon: livingV05,
+    careerNotes,
+    onOpenNext: clubhouse && livingV05 && mayNavigateJournal && next?.live && !next.arenaEvent &&
+      !state.draft && !state.tour?.active ? openMatchday : undefined,
+    onOpenArena: clubhouse && livingV05 && mayNavigateJournal && livingArenaAvailable(state) ? (keyboard: boolean) => {
+      goFromControl('matchday', keyboard);
+      setOpenArena(true);
+    } : undefined,
+    onOpenSofia: livingV05 && careerNotes && (clubhouse ? mayNavigateJournal : !disabled && !onReopen)
+      ? (keyboard: boolean) => {
+        sofiaDestination.current = {keyboard};
+        goFromControl('athlete', keyboard, 'partner');
+      } : undefined,
+  };
+
   function openLivingJournal() {
     journalReturnFocus.current = undefined;
     journalFocus.current = true;
@@ -704,7 +722,7 @@ export function WaveX2CareerView({
       )}
 
       {experience && living && homeStory && tab === 'home' && !state.draft && !modal && !onReopen && (
-        <HomeStorySheet honestGoal={honestJournalGoal} preciseRead={preciseJournalRead} premiumStory={premium2} state={state} ru={ru} seen={storySeen} onSeen={rememberStory} onDismiss={() => setHomeStory(false)} />
+        <HomeStorySheet {...(clubhouse ? earnedJournal : {})} honestGoal={honestJournalGoal} preciseRead={preciseJournalRead} premiumStory={premium2} state={state} ru={ru} seen={storySeen} onSeen={rememberStory} onDismiss={() => setHomeStory(false)} />
       )}
       <main inert={modal || undefined} ref={routeContent}
         aria-label={keyboardRouteFocus || returnFromCup ? routeLabel[tab] : undefined}
@@ -941,20 +959,7 @@ export function WaveX2CareerView({
                     setUniversePrep({ school, tab: 'matchday', keyboard });
                   } };
                 }} /> : undefined}
-            story={living ? <LivingStoryJournal restoredCanon={livingV05} honestGoal={honestJournalGoal} preciseRead={preciseJournalRead} key={journalRequest?.visit ?? 0} initialChapter={journalRequest?.id} state={state} ru={ru} seen={storySeen} onSeen={rememberStory}
-              careerNotes={new URLSearchParams(location.search).get('careerNotes4') === '1'}
-              onOpenNext={clubhouse && livingV05 && next?.live && !next.arenaEvent && !disabled && !onReopen &&
-                !problemText && !pendingPlay && !state.draft && !state.tour?.active && !modal ? openMatchday : undefined}
-              onOpenArena={clubhouse && livingV05 && livingArenaAvailable(state) &&
-                !disabled && !onReopen && !problemText && !pendingPlay && !modal ? keyboard => {
-                  goFromControl('matchday', keyboard);
-                  setOpenArena(true);
-                } : undefined}
-              onOpenSofia={livingV05 && !disabled && !onReopen && new URLSearchParams(location.search).get('careerNotes4') === '1'
-                ? keyboard => {
-                  sofiaDestination.current = {keyboard};
-                  goFromControl('athlete', keyboard, 'partner');
-                } : undefined}
+            story={living ? <LivingStoryJournal {...earnedJournal} honestGoal={honestJournalGoal} preciseRead={preciseJournalRead} key={journalRequest?.visit ?? 0} initialChapter={journalRequest?.id} state={state} ru={ru} seen={storySeen} onSeen={rememberStory}
               expanded={storyOpen} onToggle={open => {
                 if (open) journalReturnFocus.current = undefined;
                 setStoryOpen(open);

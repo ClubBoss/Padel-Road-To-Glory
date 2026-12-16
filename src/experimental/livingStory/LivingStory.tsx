@@ -11,7 +11,15 @@ import { StoryOpening } from './StoryOpening';
 import './livingStory.css';
 
 type StoryProps = { state: DeltaState; ru: boolean; seen?: number };
-type JournalProps = StoryProps & { preciseRead?: boolean; honestGoal?: boolean; restoredCanon?: boolean };
+type JournalProps = StoryProps & {
+  preciseRead?: boolean;
+  honestGoal?: boolean;
+  restoredCanon?: boolean;
+  careerNotes?: boolean;
+  onOpenSofia?: (keyboard: boolean) => void;
+  onOpenNext?: (keyboard: boolean) => void;
+  onOpenArena?: (keyboard: boolean) => void;
+};
 export function LivingStoryTeaser({ state, ru, seen = 0, context = 'home', result, onOpen }: StoryProps & {
   context?: 'home' | 'result';
   result?: LivingStoryResult;
@@ -32,15 +40,11 @@ export function LivingStoryTeaser({ state, ru, seen = 0, context = 'home', resul
 /** Inline and skippable: disclosure does not gate play or change save data.
  * The local presentation acknowledgement belongs to the surrounding view. */
 export function LivingStoryJournal({ state, ru, seen = 0, onSeen, expanded, onToggle, onCloseFocus, onOpenSofia, onOpenNext, onOpenArena, initialChapter, preciseRead = false, honestGoal = false, restoredCanon = false, careerNotes = false }: JournalProps & {
-  careerNotes?: boolean;
   onSeen?: (count: number) => void;
   initialChapter?: number;
   expanded: boolean;
   onToggle: (open: boolean) => void;
   onCloseFocus?: () => boolean;
-  onOpenSofia?: (keyboard: boolean) => void;
-  onOpenNext?: (keyboard: boolean) => void;
-  onOpenArena?: (keyboard: boolean) => void;
 }) {
   const trigger = useRef<HTMLButtonElement>(null);
   const heading = useRef<HTMLHeadingElement>(null);

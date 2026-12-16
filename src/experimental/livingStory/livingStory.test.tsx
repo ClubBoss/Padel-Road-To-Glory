@@ -1,8 +1,9 @@
+import { readFileSync } from 'node:fs';
 import { renderToStaticMarkup } from 'react-dom/server';
 import { describe, expect, it } from 'vitest';
 import { createArchiveCareer } from '../v10g/sportFirst';
 import { canPlayChampion, deltaFrontier, inviteDeltaTrial, lockDeltaTactic, prepareDeltaMatch, settleDeltaMatch } from '../w19/deltaEngine';
-import { LivingStoryJournal, LivingStoryTeaser } from './LivingStory';
+import { HomeStorySheet, LivingStoryJournal, LivingStoryTeaser } from './LivingStory';
 import { isStoryResult, livingStory } from './storyModel';
 
 const fresh = () => createArchiveCareer(1797000000000, 'sport-stable');
@@ -195,4 +196,37 @@ it('continues the latest earned Crown or three-cup page to the existing Arena dr
   expect(journal({ ...crown, draft: {} as NonNullable<typeof crown.draft> })).not.toContain('living-story-open-arena');
   expect(journal({ ...full, tour: { completed: { mastery: 0, styles: 0 }, active: { format: 'styles', rounds: [] } } }))
     .toContain('Review active Arena tour');
+});
+
+
+it('shows the same earned journal and safe supplied handoff from the Home sheet', () => {
+  const state = {...fresh(), cleared: 1, wins: 3, matchSeq: 6};
+  const frozen = JSON.stringify(state);
+  for (const ru of [false, true]) {
+    const show = (candidate = state, allowed = true) => renderToStaticMarkup(
+      <HomeStorySheet state={candidate} ru={ru} restoredCanon careerNotes onSeen={noop} onDismiss={noop}
+        onOpenSofia={allowed ? noop : undefined} />);
+    expect(show()).toContain('data-testid="journal-open-sofia"');
+    expect(show()).toContain(ru ? 'Открыть Софию в разделе «Пара»' : 'Open Sofia in Partners');
+    expect(show(state, false)).not.toContain('journal-open-sofia');
+    expect(show(prepareDeltaMatch(state, false, 'balanced'))).not.toContain('journal-open-sofia');
+    const firstWin = {...fresh(), wins: 1};
+    const crown = {...state, cleared: 4, sportResearch: 'durable-arena' as const};
+    const showSport = (candidate: typeof state) => renderToStaticMarkup(
+      <HomeStorySheet state={candidate} ru={ru} restoredCanon careerNotes onSeen={noop} onDismiss={noop}
+        onOpenNext={noop} onOpenArena={noop} />);
+    expect(showSport(firstWin)).toContain('living-story-open-matchday');
+    expect(showSport(firstWin)).not.toContain('living-story-open-arena');
+    expect(showSport(crown)).toContain('living-story-open-arena');
+    expect(showSport(crown)).not.toContain('living-story-open-matchday');
+  }
+  expect(JSON.stringify(state)).toBe(frozen);
+});
+
+
+it('wires both Clubhouse entries to the same earned journal presentation and guarded actions', () => {
+  const source = readFileSync(new URL('../waveX2/WaveX2CareerView.tsx', import.meta.url), 'utf8');
+  expect(source).toMatch(/<HomeStorySheet\s+\{\.\.\.\(clubhouse \? earnedJournal : \{\}\)\}/);
+  expect(source).toMatch(/<LivingStoryJournal\s+\{\.\.\.earnedJournal\}/);
+  expect(source).toMatch(/const mayNavigateJournal = !disabled && !onReopen && !problemText && !pendingPlay && !modal;/);
 });
