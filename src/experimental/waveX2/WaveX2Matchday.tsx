@@ -1,3 +1,4 @@
+import { MatchdayTrainingCommitment } from './MatchdayTrainingCommitment';
 import { revealFocusedReceivingSide } from './matchdayFocus';
 import { partnerPortrait } from './PlaytestKit';
 import { ChevronDown, FastForward, Play, RotateCcw, Trophy, X } from 'lucide-react';
@@ -315,6 +316,8 @@ export function WaveX2Matchday({
 
       <section className="x2-card is-flat matchday-game-plan" style={{ padding: 0, border: 0 }}>
         {schoolPrepCue}
+        {playtest && living && liveOnly && !invalid && state.athlete.economy?.ledgerVersion === 2 &&
+          <MatchdayTrainingCommitment state={state} ru={ru} t={t} />}
         <span className="x2-eyebrow">{t('Game plan', 'План на игру')}</span>
         {living ? <LivingPlans plan={displayPlan} labels={PLAN_LABELS[lang]} onSelect={onSelectPlan} locked={Boolean(draft)} t={t}/> :
         <div className="x2-seg" role="radiogroup" aria-label={t('Game plan', 'План на игру')}>
