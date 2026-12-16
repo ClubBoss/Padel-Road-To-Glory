@@ -202,3 +202,17 @@ describe('Clubhouse athlete structure', () => {
     }
   });
 });
+
+it('keeps the worn kit stat summary distinct from real alternative items', () => {
+  const noOp = () => {};
+  const base = createArchiveCareer(1000, 'sport-stable');
+  const state = { ...base, archive: { ...base.archive!, owned: [], equipped: {} } };
+  const html = renderToStaticMarkup(<WaveX2Athlete playtest premiumAthlete experience convergence state={state}
+    ru={false} disabled={false} tab="equipment" t={en => en}
+    onTab={noOp} onEquip={noOp} onBuyCase={noOp} onTrainAxis={noOp} onToggleHomeProgram={noOp}
+    onCancelHomeProgram={noOp} onStartCoach={noOp} onImproveAxis={noOp} onSelectSide={noOp}
+    onInviteTrial={noOp} onSwitchPartner={noOp} onChoosePerk={noOp} />);
+  expect(html).toMatch(/class="[^"]*club-worn-item[^"]*"[^>]*>[\s\S]*?Starter kit/);
+  expect(html).not.toContain('club-worn-bonuses');
+  expect(html).toContain('No other items yet.');
+});

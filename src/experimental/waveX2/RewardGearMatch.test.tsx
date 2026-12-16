@@ -73,3 +73,15 @@ it('does not turn a duplicate or an older Quick result into a new review route',
     cases: [{ ...state.archive!.cases[0]!, draws: [{ id: model, duplicate: true }] }] } };
   expect(result({ state: duplicate, onReviewUpgrade: noOp })).not.toContain('data-testid="px-review-upgrade"');
 });
+
+it('describes just the real alternatives while keeping the worn slot bonus and earned comparison', () => {
+  const worn = '1:overgrip:common';
+  const view = gear({ experience: true, gearMatch: target, state: {
+    ...state, archive: { ...state.archive!, owned: [worn, model], equipped: { overgrip: worn } },
+  } });
+  expect(view).toContain('data-club-kit="alternatives"');
+  expect(view).toContain('Other owned options');
+  expect(view).toContain('club-worn-bonuses');
+  expect(view).toContain('data-testid="wx-compare-values"');
+  expect(view).toContain('data-testid="gear-return-matchday"');
+});

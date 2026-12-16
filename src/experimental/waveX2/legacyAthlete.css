@@ -35,3 +35,6 @@
 .legacy-point-detail{display:grid;gap:4px;overflow-wrap:anywhere}
 .legacy-point-actions{display:flex;gap:6px;flex-wrap:wrap}
 .legacy-point-actions button{max-width:100%;overflow-wrap:anywhere}
+
+/* The base athlete retains its current disclosure order and spacing. */
+.legacy-athlete-help { display: contents; }

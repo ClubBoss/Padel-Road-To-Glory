@@ -67,3 +67,11 @@ it('identifies the actual Soft Angle state separately from the isolated concept 
   expect(render()).toContain('data-testid="t3-live-soft-angle-btn"');
   expect(render()).toContain('data-testid="t3-preview-tp"');
 });
+
+it('offers a Clubhouse focus link to the existing live action without turning it into a second mutation', () => {
+  const html = renderToStaticMarkup(<TalentWorkbench storageNamespace="career" delta={delta} rpg={one}
+    disabled={false} ru={false} act={()=>{}} />);
+  expect(html).toContain('class="t3-club-review"');
+  expect(html).toContain('Review technique');
+  expect(html.match(/data-testid="t3-live-soft-angle-btn"/g)).toHaveLength(1);
+});

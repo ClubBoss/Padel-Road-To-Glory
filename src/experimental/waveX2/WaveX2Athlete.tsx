@@ -219,10 +219,15 @@ export function WaveX2Athlete({
   const lastCase = archive?.cases.at(-1);
   const lastBought = lastCase && lastCase.kind !== 'earned' && lastCase.seq === state.matchSeq ? lastCase : undefined;
   const equippedId = equipped[slot];
+  const wornBonuses = equippedId ? DELTA_AXES.filter(a => archiveModel(equippedId).bonus[a] > 0)
+    .map(a => [AXIS[lang][a], gearValue(archiveModel(equippedId).bonus[a])]) : [];
+
   const slotItems = owned
     .map(id => archiveModel(id))
     .filter(m => m.slot === slot)
     .sort((a, b) => b.tier - a.tier || bonusSum(b.id) - bonusSum(a.id));
+
+  const alternatives = slotItems.filter(item => item.id !== equippedId).length;
 
   const slotArt = (s: ArchiveSlot, id?: ModelId) =>
     kit ? { src: undefined, pilotPixelArt: Boolean(kitSource({ slot: s, id })) } :
@@ -337,8 +342,8 @@ export function WaveX2Athlete({
             </div>
           </section>
 
-          <section className={`x2-card ${equippedId ? `x2-r-${archiveModel(equippedId).grade}` : ''}`} data-testid="wx-slot-detail" ref={detailRef} key={kit ? slot : undefined}>
-            <div>
+          <section className={`x2-card ${equippedId ? `x2-r-${archiveModel(equippedId).grade}` : ''}`} data-testid="wx-slot-detail" data-club-kit={experience && kit ? (alternatives > 0 ? 'alternatives' : 'worn') : undefined} ref={detailRef} key={kit ? slot : undefined}>
+            <div className="club-worn-item">
               <span className="x2-eyebrow">{SLOT[lang][slot]} · {t('equipped', 'надето')}</span>
               <h3 className="x2-h3 x2-rarity" style={{ marginTop: 4 }}>
                 {equippedId ? archiveModelName(t, equippedId, true) : t('Starter kit', 'Стартовый комплект')}
@@ -356,14 +361,22 @@ export function WaveX2Athlete({
                   ? t('Card art matches this item.', 'Картинка соответствует предмету.')
                   : t('Card art shows the slot type.', 'Картинка показывает тип слота.') }</>}
               </p>
+              {experience && kit && wornBonuses.length > 0 && <dl className="club-worn-bonuses">
+                {wornBonuses.map(([name,value]) => <div key={name}><dt>{name}</dt><dd>+{value}</dd></div>)}
+              </dl>}
             </div>
 
-            {convergence && slotItems.length > 0 && <p className="x2-eyebrow" data-testid="wx-owned-list-title">{t('Owned options', 'В коллекции')} · {slotItems.length}</p>}
+            {convergence && slotItems.length > 0 && <p className="x2-eyebrow club-owned-list-title" data-testid="wx-owned-list-title">
+              <span className="club-owned-total">{t('Owned options', 'В коллекции')} · {slotItems.length}</span>
+              {experience && kit && alternatives > 0 && <span className="club-other-kit">
+                {t('Other owned options', 'Другие в коллекции')} · {alternatives}
+              </span>}
+            </p>}
             {convergence && state.draft && <p role="status" className="x2-muted">{t('Finish or cancel this set before changing your kit.', 'Завершите или отмените сет, чтобы сменить экипировку.')}</p>}
             {slotItems.length === 0 ? (
               <p className="x2-muted">{kit ? t('No other items yet.', 'Других предметов пока нет.') : t('Nothing earned for this slot yet. Wins and cases bring new gear.', 'Для этого слота пока ничего нет. Победы и кейсы приносят снаряжение.')}</p>
             ) : (
-              <div className="x2-list">
+              <div className={experience && kit ? "x2-list club-owned-list" : "x2-list"}>
                 {slotItems.map(m => {
                   const on = equippedId === m.id;
                   const diff = bonusSum(m.id) - bonusSum(equippedId);
@@ -780,7 +793,7 @@ export function WaveX2Athlete({
                         <img className="x3-duo-back" src={partnerPortrait(p.id, playtest)} alt="" />
                         <img className="x3-duo-front" src={ALEX_X3_BUST_THUMB} alt="" />
                       </div>
-                      <div>
+                      <div className="club-current-pair">
                         <span className="x2-eyebrow"><UserCheck size={14} aria-hidden="true" /> {t('Current pair', 'В паре')}</span>
                         <h3 className="x2-h3">{state.athlete.athleteName} &amp; {p.name}</h3>
                         <strong>{t('Chemistry', 'Сыгранность')} {chem}</strong>

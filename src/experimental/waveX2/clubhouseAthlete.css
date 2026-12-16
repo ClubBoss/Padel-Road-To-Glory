@@ -206,3 +206,130 @@
   justify-self: start;
   max-width: 100%;
 }
+
+/* Earned training growth: make the permanent decision and the free session
+   fit together. Secondary explanations expand in place without moving actions. */
+.x2[data-ux-direction="clubhouse"] [data-athlete-tab="training"] .legacy-athlete {
+  padding: 8px;
+  gap: 6px;
+}
+.x2[data-ux-direction="clubhouse"] [data-athlete-tab="training"] .legacy-athlete-header > b {
+  padding: 4px 7px;
+  border: 1px solid #607c6b;
+  border-radius: 6px;
+  color: var(--athlete-linen);
+  font-variant-numeric: tabular-nums;
+}
+.x2[data-ux-direction="clubhouse"] [data-athlete-tab="training"] .legacy-axes > button {
+  min-height: 44px;
+  grid-template-columns: minmax(0,1fr) auto auto;
+  column-gap: 4px;
+  padding: 4px 6px;
+}
+.x2[data-ux-direction="clubhouse"] [data-athlete-tab="training"] .legacy-axes > button strong {
+  grid-column: 2 / -1;
+  font-size: .86rem;
+}
+.x2[data-ux-direction="clubhouse"] [data-athlete-tab="training"] .legacy-axes > button b {
+  grid-column: 1 / 3;
+  grid-row: 2;
+  overflow-wrap: break-word;
+}
+.x2[data-ux-direction="clubhouse"] [data-athlete-tab="training"] .legacy-axes > button i {
+  grid-column: 3;
+  grid-row: 2;
+  background: var(--athlete-linen);
+}
+.x2[data-ux-direction="clubhouse"] [data-athlete-tab="training"] .legacy-athlete-help {
+  display: grid;
+  grid-template-columns: repeat(auto-fit,minmax(min(100%,7.65rem),1fr));
+  gap: 5px;
+}
+.x2[data-ux-direction="clubhouse"] [data-athlete-tab="training"] .legacy-athlete-help > details {
+  min-width: 0;
+  border: 1px solid var(--athlete-line);
+  border-radius: 7px;
+}
+.x2[data-ux-direction="clubhouse"] [data-athlete-tab="training"] .legacy-athlete-help > details[open] { grid-column: 1 / -1; }
+.x2[data-ux-direction="clubhouse"] [data-athlete-tab="training"] .legacy-athlete-help > details > summary {
+  font-size: .83rem;
+  padding: 6px;
+  align-content: center;
+}
+.x2[data-ux-direction="clubhouse"] [data-athlete-tab="training"] .legacy-athlete-help > details[open] > :not(summary) {
+  margin-inline: 8px;
+}
+.x2[data-ux-direction="clubhouse"] [data-athlete-tab="training"] .x6-stage {
+  min-height: 110px;
+}
+.x2[data-ux-direction="clubhouse"] [data-athlete-tab="training"] .x6-stage > :is(canvas,img) {
+  max-height: clamp(112px,17vh,137px);
+}
+
+/* The worn item's value belongs next to the paperdoll. Only alternative
+   owned items get a separate interactive row in the Clubhouse. */
+.club-worn-bonuses, .club-other-kit { display: none; }
+.x2[data-ux-direction="clubhouse"] [data-athlete-tab="equipment"] .club-worn-bonuses {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 9px;
+  margin: 7px 0 0;
+  color: var(--athlete-teal);
+  font-size: .82rem;
+  font-variant-numeric: tabular-nums;
+}
+.x2[data-ux-direction="clubhouse"] [data-athlete-tab="equipment"] .club-worn-bonuses > div {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 3px;
+}
+.x2[data-ux-direction="clubhouse"] [data-athlete-tab="equipment"] .club-worn-bonuses dd { margin: 0; font-weight: 650; }
+.x2[data-ux-direction="clubhouse"] [data-athlete-tab="equipment"] [data-club-kit="worn"] :is(.club-owned-list-title,.club-owned-list),
+.x2[data-ux-direction="clubhouse"] [data-athlete-tab="equipment"] [data-club-kit="alternatives"] :is(.club-owned-total,.club-owned-list > .x2-item.is-on) {
+  display: none;
+}
+.x2[data-ux-direction="clubhouse"] [data-athlete-tab="equipment"] .club-other-kit { display: inline; }
+
+/* Let a player jump to the sole live action without introducing a second
+   learn/equip control; preview budgets remain visible, but compact. */
+.x2[data-ux-direction="clubhouse"] [data-athlete-tab="talents"] .t3-club-review {
+  grid-column: 2;
+  justify-self: start;
+  min-block-size: 44px;
+  padding: 4px 8px;
+  color: var(--athlete-linen);
+  background: #334c40;
+  border: 1px solid var(--athlete-line);
+  border-radius: 8px;
+}
+.x2[data-ux-direction="clubhouse"] [data-athlete-tab="talents"] .t3-budgets {
+  grid-template-columns: repeat(auto-fit,minmax(min(100%,6.8rem),1fr));
+}
+.x2[data-ux-direction="clubhouse"] [data-athlete-tab="talents"] .t3-detail { scroll-margin-block-start: 74px; }
+.x2[data-ux-direction="clubhouse"] [data-athlete-tab="talents"] .t3-detail:focus {
+  outline: 2px solid var(--athlete-linen);
+  outline-offset: 2px;
+}
+.x2[data-ux-direction="clubhouse"] [data-athlete-tab="partner"] .x7-duo {
+  align-items: center;
+  gap: 3px 7px;
+}
+.x2[data-ux-direction="clubhouse"] [data-athlete-tab="partner"] .x7-duo .x3-duo-stack {
+  height: clamp(84px,29vw,130px);
+  align-self: center;
+}
+.x2[data-ux-direction="clubhouse"] [data-athlete-tab="partner"] .x7-duo > .club-current-pair {
+  min-width: 0;
+  padding: 7px 6px 6px 0;
+}
+.x2[data-ux-direction="clubhouse"] [data-athlete-tab="partner"] .club-current-pair .x2-eyebrow {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px;
+}
+.x2[data-ux-direction="clubhouse"] [data-athlete-tab="partner"] .x7-duo > .x2-axis-more {
+  justify-self: stretch;
+  background: #182e27;
+}

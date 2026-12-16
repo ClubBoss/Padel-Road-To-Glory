@@ -84,6 +84,7 @@ export function LegacyAthlete({ rpg, delta, remaining, disabled, ru, act, cupWit
         controls.current[selection.axis]?.focus({preventScroll:true});
       }} />}
     <small>{t('Base + kit. Athlete XP earns points; Career XP is separate. Drills cost no points.', 'База + экипировка. Очки даёт XP атлета, не XP карьеры. Тренировки очков не тратят.')}</small>
+    <div className="legacy-athlete-help">
     {directEarthTraining && <details>
       <summary>{t('What changes on court?', 'Что меняется на корте?')}</summary>
       <dl className="max-legacy-effects">
@@ -114,5 +115,6 @@ export function LegacyAthlete({ rpg, delta, remaining, disabled, ru, act, cupWit
       </button>
       </div>
     </details>
+    </div>
   </section>;
 }

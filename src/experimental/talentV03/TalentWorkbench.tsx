@@ -1,5 +1,5 @@
 import { ArrowDown, Check, Droplets, Flame, GitMerge, Lock, Mountain, RotateCcw, Sparkles, Target, Wind } from 'lucide-react';
-import { useEffect, useId, useState, type KeyboardEvent } from 'react';
+import { useEffect, useId, useLayoutEffect, useRef, useState, type KeyboardEvent } from 'react';
 import { angleAccess, axes, type RpgState } from '../../lib/legacies/progression';
 import type { CandidateAction } from '../liveSettlement/candidateCareer';
 import type { DeltaState } from '../w19/deltaEngine';
@@ -126,6 +126,25 @@ function CareerWorkbench({
   const selectedNode: TalentNodeDef =
     findTalentNode(selectedNodeId, TALENT_GRAPH_V1) ?? tabNodes[0] ?? TALENT_GRAPH_V1.nodes[0]!;
   const selectedEval = evaluateNode(selectedNode, rpg, delta, plan, TALENT_GRAPH_V1);
+  const liveDetail = useRef<HTMLDivElement>(null);
+  const pendingLiveReview = useRef(false);
+  function pointToTechnique() {
+    const detail = liveDetail.current;
+    detail?.focus({preventScroll: true});
+    detail?.scrollIntoView({block: 'start', behavior: 'instant'});
+  }
+  useLayoutEffect(() => {
+    if (!pendingLiveReview.current || selectedNode.liveBinding !== 'soft_angle') return;
+    pendingLiveReview.current = false;
+    pointToTechnique();
+  }, [selectedNode.liveBinding]);
+
+  function reviewSoftAngle() {
+    if (selectedNode.liveBinding === 'soft_angle') { pointToTechnique(); return; }
+    pendingLiveReview.current = true;
+    focusNode('water_soft_angle');
+  }
+
 
   const tabAccent = activeTab === 'hybrid' ? '#dbfa53' : familySpecOf(activeTab, TALENT_GRAPH_V1).accent;
   const selectedAccent =
@@ -195,6 +214,9 @@ function CareerWorkbench({
           <strong>{t('Soft Angle', 'Мягкий угол')}</strong>
         </div>
         <b>{liveTechniqueText}</b>
+        <button type="button" className="t3-club-review" onClick={reviewSoftAngle}>
+          {t('Review technique','К приёму')}
+        </button>
       </div>
       {/* 1. Compact Header & Separate Budgets */}
       <header className="t3-head">
@@ -488,6 +510,9 @@ function CareerWorkbench({
         className="t3-detail"
         style={{ '--t3-accent': selectedAccent } as React.CSSProperties}
         data-testid="t3-node-inspector"
+        ref={liveDetail}
+        tabIndex={-1}
+        aria-label={pick(selectedNode.name)}
         data-node-id={selectedNode.id}
         data-effect-kind={selectedNode.effectKind}
       >
