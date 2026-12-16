@@ -9,6 +9,7 @@ import { IdbAuthority } from '../liveSettlement/authority';
 import { LiveMatchRecorder } from '../liveSettlement/record';
 import { finishCareer } from '../liveSettlement/finishCareer';
 import { cupEditionRunway, cupRoad } from './cupRoad';
+import { CupSeriesSets } from './CupSeriesSets';
 import { cupEntryUnavailableCopy, cupReceiptCopy } from './cupReceiptCopy';
 
 type Cup = Awaited<ReturnType<typeof cupAuthority>>;
@@ -89,6 +90,8 @@ export function LegacyCourt({ sourceDb, closure = false, experience = false, qui
   const live = opened instanceof LiveMatchRecorder;
   const near = cp.completed.filter(r => r.outcome.winner === 'near').length;
   const roadEnabled = experience && query.get('cupRoad5') === '1';
+  const showResumeNote = journeyCupReturn && live && Boolean(cp.active?.attempts.length);
+  const actionDescription = roadEnabled && live ? (showResumeNote ? 'cup-next-set cup-resume-note' : 'cup-next-set') : undefined;
   const fresh = live && !cp.active && !cp.completed.length;
   const edition = roadEnabled ? cupEditionRunway({ season, round, titles, terminal: live ? undefined : opened.winner, previous: last?.winner, fresh }, t) : undefined;
   const road = roadEnabled
@@ -159,7 +162,8 @@ export function LegacyCourt({ sourceDb, closure = false, experience = false, qui
       <div className="rounded-2xl bg-slate-800 p-4 text-center">
         <p>{t('Your pair · First to two sets','Ваша пара · До двух побед')}</p>
         <strong role="status" data-testid="score" className="text-5xl">{near} : {cp.completed.length-near}</strong>
-        <p>{cp.completed.map(r => r.outcome.winner === 'near' ? t('Win','Победа') : t('Loss','Поражение')).join('  ·  ')}</p>
+        {roadEnabled ? <CupSeriesSets completed={cp.completed} live={live} active={Boolean(cp.active)} t={t}/> :
+          <p>{cp.completed.map(r => r.outcome.winner === 'near' ? t('Win','Победа') : t('Loss','Поражение')).join('  ·  ')}</p>}
       </div>
       {mayChoose ? <fieldset className="grid grid-cols-3 gap-2">
         <legend className="mb-2 text-sm">{t('Tactic for this series','Тактика на серию')}</legend>
@@ -167,14 +171,14 @@ export function LegacyCourt({ sourceDb, closure = false, experience = false, qui
           className={'min-h-11 rounded-lg p-1 text-sm ' + (plan === p ? 'bg-teal-300 text-slate-950' : 'bg-slate-800')}
           onClick={() => setPlan(p)}>{planLabel(p)}</button>)}
       </fieldset> : experience && <p className="text-sm">{t('Series tactic: ','Тактика серии: ')}{planLabel(openingPlan ?? 'balanced')}</p>}
-      <button ref={nextAction} data-testid={live ? 'start' : 'claim'} disabled={pending} aria-busy={pending} className="p-4 rounded-xl font-bold bg-amber-300 text-slate-950" onClick={start}>
+      <button ref={nextAction} data-testid={live ? 'start' : 'claim'} disabled={pending} aria-busy={pending} aria-describedby={actionDescription} className="p-4 rounded-xl font-bold bg-amber-300 text-slate-950" onClick={start}>
         {pending ? t('Loading…', 'Загрузка…') : live ? cp.active ? t('Resume set','Продолжить сет') : t('Play set ','Сыграть сет ') + (cp.completed.length+1)
           : opened.winner === 'far' ? t('Defeat · Next cup','Поражение · Новый кубок') : round === 'glass' ? t('Win · To final','Победа · В финал') : t('Claim trophy','Получить кубок')}
       </button>
       {edition && <p className="text-sm text-slate-300" data-testid="cup-edition-runway">
         <strong className="block text-teal-200">{edition.stage}</strong>{edition.detail}
       </p>}
-      {journeyCupReturn && live && Boolean(cp.active?.attempts.length) && <p className="text-sm text-slate-300" data-testid="cup-resume-note">
+      {showResumeNote && <p id={roadEnabled ? 'cup-resume-note' : undefined} className="text-sm text-slate-300" data-testid="cup-resume-note">
         {t('Saved points stay. The current rally restarts.', 'Сыгранные очки сохранены. Текущий розыгрыш начнётся заново.')}
       </p>}
       {last && <p data-testid="receipt">
