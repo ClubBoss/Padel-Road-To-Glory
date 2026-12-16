@@ -329,7 +329,7 @@ export function WaveX2Matchday({
 
       {formation && live && !draft && !invalid && (
         <section>
-          <span className="x2-eyebrow">{t('Receive & recover · next Live set', 'Приём и возврат · следующий сет Live')}</span>
+          <span className="x2-eyebrow">{t('Receive & recover · next Live set', pairPlan ? 'Приём и возврат на позицию · следующий сет Live' : 'Приём и возврат · следующий сет Live')}</span>
           <div className="x2-seg" role="group" aria-label={t('Court side', 'Сторона корта')}>
             {(['left', 'right'] as const).map(side => (
               <button key={side} type="button" className="x2-side-choice" style={{minHeight:44}} data-testid={'wx-side-' + side}
@@ -344,13 +344,14 @@ export function WaveX2Matchday({
               ? lanes + t(' Tap again to reset.', ' Нажмите ещё раз для сброса.')
               : receiveLabel
                 ? t(`${receiveLabel}. Tap again to reset. Serve as usual.`, `${receiveLabel}. Нажми ещё раз для сброса. Подача как обычно.`)
-              : t('Default formation. Pick a side or play as usual.', 'Обычная расстановка. Выбери сторону или играй как есть.')}
+              : t('Default formation. Pick a side or play as usual.', pairPlan
+                  ? 'Обычная расстановка. Выберите сторону или оставьте как есть.' : 'Обычная расстановка. Выбери сторону или играй как есть.')}
           </p>
         </section>
       )}
       {draft?.courtSideV1 && canPlayLive && (
         <p className="x2-small" data-testid="wx-side-locked">{lanes
-          ? t('Return & recovery: ', 'Приём и возврат: ') + lanes
+          ? t('Return & recovery: ', 'Приём и возврат на позицию: ') + lanes
           : draft.courtSideV1 === 'left' ? t('This set · left side', 'В этом сете · слева') : t('This set · right side', 'В этом сете · справа')}</p>
       )}
 

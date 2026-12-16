@@ -63,6 +63,7 @@ describe('Live Matchday pair plan', () => {
     expect(left).toContain('Your pair tends to cover from deeper');
     expect(left).toContain('Mia &amp; Leo adjust their depth');
     const right = render({ state, intent, ru:true, t:tRu }, control);
+    expect(right).toContain('Приём и возврат на позицию');
     expect(right).toContain('Вы справа, Mateo Vega слева');
     expect(right).toContain('Порядок подачи не меняется');
     expect(right).toContain('Вы: точность ударов');
