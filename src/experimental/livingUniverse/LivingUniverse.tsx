@@ -22,10 +22,13 @@ export function LivingUniverse({ ru, context, onJournal, prepare }: {
   const t = (en: string, localized: string) => ru ? localized : en;
   const language = ru ? 'ru' : 'en';
   const story = getUniverseStory(language);
-  const [schoolId, setSchool] = useState('tide');
-  const [sceneId, setScene] = useState('opening');
-  const school = story.schools.find(item => item.id === schoolId) ?? story.schools[0]!;
-  const scene = story.scenes.find(item => item.id === sceneId) ?? story.scenes[0]!;
+  const [mode, setMode] = useState<'school' | 'story'>('school');
+  const [schoolId, setSchool] = useState<string>();
+  const [sceneId, setScene] = useState<string>();
+  const [witnessId, setWitness] = useState<string>();
+  const school = story.schools.find(item => item.id === (schoolId ?? context.schoolId)) ?? story.schools[0]!;
+  const scene = story.scenes.find(item => item.id === (sceneId ?? context.sceneId)) ?? story.scenes[0]!;
+  const witness = story.schools.find(item => item.id === (witnessId ?? school.id)) ?? school;
   const sport = getUniverseSport(school.id, language);
   const prep = prepare?.(school.id);
   const sceneTitle = useId();
@@ -41,25 +44,31 @@ export function LivingUniverse({ ru, context, onJournal, prepare }: {
         <ChevronDown className="universe-chevron" size={18} aria-hidden="true" />
       </summary>
       <div className="universe-body">
-        <p className="universe-note">{t('Explore the schools and a possible story. Nothing here changes your career.', 'Познакомьтесь со школами и черновиком истории. Это не меняет вашу карьеру.')}</p>
-        <section className="universe-school" data-school={school.id} aria-label={t('Explore the four schools', 'Четыре школы')}>
+        <div className="universe-modes" role="group" aria-label={t('Four Legacies sections', 'Разделы «Четырёх наследий»')}>
+          <button type="button" data-testid="universe-mode-school" aria-pressed={mode === 'school'} onClick={() => setMode('school')}>{t('Schools', 'Школы')}</button>
+          <button type="button" data-testid="universe-mode-story" aria-pressed={mode === 'story'} onClick={() => setMode('story')}>{t('Story', 'История')}</button>
+        </div>
+        {mode === 'school' && <section className="universe-school universe-mode-panel" data-school={school.id} aria-label={t('Explore the four schools', 'Четыре школы')}>
           <div className="universe-choices" role="group" aria-label={t('School illustrations', 'Иллюстрации школ')}>
             {story.schools.map(item => <button key={item.id} type="button" aria-pressed={school.id === item.id}
               data-testid={'universe-school-' + item.id} onClick={() => setSchool(item.id)}>{item.name}</button>)}
           </div>
           <div data-testid="universe-school-art"><UniverseArt schoolId={school.id} /></div>
           <div className="universe-copy" aria-live="polite">
+            {school.id === context.schoolId && <small className="universe-note">{t('Suggested for this stage of your career', 'Предложение для текущего этапа карьеры')}</small>}
             <p className="universe-kicker">{sport.heading}</p>
             <h3>{school.name}</h3>
             <p>{school.philosophy}</p>
             <p>{sport.tip}</p>
             <div className="universe-practice">
-              <strong>{t('Try this in the existing game', 'Что можно попробовать в игре')}</strong>
+              <strong>{t('Before the next set', 'Перед следующим сетом')}</strong>
               <span>{sport.supportedChoice}</span>
+              <span>{sport.courtCue}</span>
               {prep && <button type="button" data-testid="universe-prepare" onClick={event => prep.run(event.detail === 0)}>{prep.label}</button>}
             </div>
           </div>
-        </section>
+        </section>}
+        {mode === 'story' && <div className="universe-mode-panel">
         <section className="universe-scenes" aria-label={t('Illustrated story prototype', 'Иллюстрированный прототип истории')}>
           <header><p className="universe-kicker">{context.preview.label}</p><h3>{story.title}</h3><p>{story.subtitle}</p></header>
           <div className="universe-choices universe-scene-choices" role="group" aria-label={t('Illustrated scenes', 'Иллюстрированные сцены')}>
@@ -75,10 +84,18 @@ export function LivingUniverse({ ru, context, onJournal, prepare }: {
               {scene.previewOnly && <p>{context.preview.explanation}</p>}
               <h4 id={sceneTitle}>{scene.title}</h4>
               <p>{scene.caption}</p>
+              {scene.id === 'testimony' && <div className="universe-witness">
+                <strong>{t('Compare possible recollections', 'Сравните версии')}</strong>
+                <div className="universe-choices" role="group" aria-label={t('School recollections', 'Версии школ')}>
+                  {story.schools.map(item => <button key={item.id} type="button" aria-pressed={witness.id === item.id}
+                    data-testid={'universe-witness-' + item.id} onClick={() => setWitness(item.id)}>{item.name}</button>)}
+                </div>
+                <p data-testid="universe-witness-copy">{witness.name}: {witness.witness}</p>
+              </div>}
             </div>
           </article>
         </section>
-        <section className="universe-current" aria-label={t('Actual career', 'Текущая карьера')}>
+        <section className="universe-current universe-current-brief" aria-label={t('Actual career', 'Текущая карьера')}>
           <p className="universe-kicker">{t('Your actual Journal', 'Ваш игровой дневник')}</p>
           <strong>{chapter.title}</strong>
           <p>{chapter.explanation}</p>
@@ -86,6 +103,7 @@ export function LivingUniverse({ ru, context, onJournal, prepare }: {
             {t('Open available chapter', 'Открыть доступную главу')}
           </button>}
         </section>
+        </div>}
       </div>
     </details>
   );

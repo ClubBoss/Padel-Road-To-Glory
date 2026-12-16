@@ -12,15 +12,17 @@ describe('local Living Padel Universe', () => {
   });
 
   const context = {
+    schoolId: 'slipstream' as const, sceneId: 'opening' as const,
     journal: { chapterId: 0, title: 'Club noticeboard', explanation: 'Current Journal', canOpen: true },
     preview: { label: 'Prototype', explanation: 'No change to your career' },
   };
 
   it('preserves the actual Journal entry without mixing the concept with rewards or a final action', () => {
     const markup = renderToStaticMarkup(<LivingUniverse ru={false} context={context} onJournal={() => {}} />);
-    expect(markup).toContain('universe-earned');
-    expect(markup).toContain('Club noticeboard');
-    expect(markup).toContain('universe-scene-final');
+    expect(markup).toContain('universe-mode-story');
+    expect(markup).toMatch(/aria-pressed="true" data-testid="universe-school-slipstream"/);
+    expect(markup).not.toContain('universe-earned');
+    expect(markup).not.toContain('universe-scene-final');
     expect(markup).not.toContain('universe-prepare');
     expect(markup).not.toMatch(/href=|Claim reward|Play final/);
   });
