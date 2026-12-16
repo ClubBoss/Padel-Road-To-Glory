@@ -823,6 +823,8 @@ export function WaveX2CareerView({
         </section>}
         {tab === 'career' && (
           <WaveX2Career
+            clubhouse={clubhouse}
+            journalSeen={storySeen}
             curve={incremental?.curve}
             premiumStory={premium2}
             legacies={truthUi && (Boolean(convergence) || presentationNamespace === LEGACIES_DB)}

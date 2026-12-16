@@ -37,6 +37,7 @@ export function WaveX2Career({
   legacies = false,
   premiumStory = false,
   clubhouse = false,
+  journalSeen = 0,
   tideActions,
   curve,
   story,
@@ -66,6 +67,7 @@ export function WaveX2Career({
   legacies?: boolean;
   premiumStory?: boolean;
   clubhouse?: boolean;
+  journalSeen?: number;
   tideActions?: TideActions;
   curve?: EffortCurve;
   story?: ReactNode;
@@ -100,7 +102,7 @@ export function WaveX2Career({
   const clubhouseWorld = clubhouse && living && Boolean(story || universe || legacies);
   const schoolPractice = legacies && <LegacyPier restoredCanon={livingV05} premiumStory={premiumStory}
     state={state} ru={ru} tideActions={tideActions} curve={curve} />;
-  const arenaCallback = clubhouseWorld && Boolean(story) && state.cleared === 3 && state.seenChapters >= 5
+  const arenaCallback = clubhouseWorld && Boolean(story) && state.cleared === 3 && journalSeen >= 5
     && !state.draft && !state.tour?.active;
 
 

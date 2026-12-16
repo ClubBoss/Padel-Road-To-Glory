@@ -5,8 +5,8 @@ import { WaveX2Career } from './WaveX2Career';
 
 const noop = () => {};
 const fresh = () => createArchiveCareer(1797000000000, 'sport-stable');
-function render(clubhouse: boolean, ru: boolean, state = fresh()) {
-  return renderToStaticMarkup(<WaveX2Career {...{clubhouse,ru,state}} t={(en,localized)=>ru?localized:en}
+function render(clubhouse: boolean, ru: boolean, state = fresh(), journalSeen = 0) {
+  return renderToStaticMarkup(<WaveX2Career {...{clubhouse,ru,state,journalSeen}} t={(en,localized)=>ru?localized:en}
     living livingV05 legacies playtest disabled={false} muted={false}
     universe={<aside data-testid="existing-universe">Universe</aside>}
     story={<aside data-testid="existing-journal">Journal</aside>}
@@ -37,8 +37,8 @@ it('keeps the existing sporting CTA first, then one optional World group with bo
 
 it('shows a gentle Arena callback only after the existing Masters chapter has been seen', () => {
   const state = {...fresh(),cleared:3};
-  expect(render(true,false,{...state,seenChapters:4})).not.toContain('data-testid="wx-career-story-echo"');
-  expect(render(true,false,{...state,seenChapters:5})).toContain('Your road through the Arena is still open');
-  expect(render(true,true,{...state,seenChapters:5})).toContain('Ваш путь на Арене');
-  expect(render(true,false,{...state,cleared:4,seenChapters:6})).not.toContain('data-testid="wx-career-story-echo"');
+  expect(render(true,false,{...state,seenChapters:7},4)).not.toContain('data-testid="wx-career-story-echo"');
+  expect(render(true,false,state,5)).toContain('Your road through the Arena is still open');
+  expect(render(true,true,state,5)).toContain('Ваш путь на Арене');
+  expect(render(true,false,{...state,cleared:4},6)).not.toContain('data-testid="wx-career-story-echo"');
 });

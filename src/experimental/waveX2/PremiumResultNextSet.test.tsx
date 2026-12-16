@@ -26,14 +26,14 @@ const qualifier=()=>authentic('critical-path/regional-jersey-live/03-terminal.js
 const loss=()=>authentic('critical-path/d04-sofia-corrected-live/04-after-switch-terminal.json',
   'ba330de22a03975b5b6d4b971ba2230fdfd80ac3b72c582299f15b7a025399ef');
 
-function render(s:CandidateSave, opts:{ ru?:boolean; off?:boolean; noIntent?:boolean; score?:string; quick?:boolean; intent?:NextMatch }={}) {
+function render(s:CandidateSave, opts:{ ru?:boolean; off?:boolean; clubhouse?:boolean; noIntent?:boolean; score?:string; quick?:boolean; intent?:NextMatch }={}) {
   const result=s.result;
   if(result?.source!=='live') throw new Error('native Live receipt required');
   const {record,receipt}=result;
   const score=record.outcome.finalScore;
   const intent=opts.noIntent?undefined:opts.intent??nextMatch(s.delta);
   return renderToStaticMarkup(<LivingResult state={s.delta} liveRecord={record} nextIntent={intent}
-    premium2={!opts.off} experience explainRewardSource
+    clubhouse={opts.clubhouse} premium2={!opts.off} experience explainRewardSource
     reward={{source:opts.quick?'canonical':'live',rival:record.setup.rivalName,scoreLabel:opts.score??(score.gamesPlayer+'–'+score.gamesOpponent),
       champion:record.setup.champion,won:record.outcome.winner==='near',cashCents:receipt.cashCents,xp:receipt.xp}}
     t={(en,ru)=>opts.ru?ru:en} ru={Boolean(opts.ru)}
@@ -42,6 +42,18 @@ function render(s:CandidateSave, opts:{ ru?:boolean; off?:boolean; noIntent?:boo
 }
 
 describe.skipIf(!base)('premium result uses the retained, authentic career without replaying a match',()=>{
+  it('compresses only the exact earned PP split; reward total and title intent stay intact',()=>{
+    const save=qualifier();
+    const standard=render(save), club=render(save,{clubhouse:true});
+    expect(standard).not.toContain('club-result-breakdown');
+    expect(club).toContain('club-result-breakdown');
+    expect(club).toContain('+5 PP from sets (8/8)');
+    expect(club).toContain('+6 PP from case');
+    expect(club).toContain('+11');
+    expect(club).toContain('Play title set · Camila &amp; Diego');
+    expect(club).toContain('The item and bonus PP amount are random');
+    expect(render(save,{clubhouse:true,score:'4–0'})).not.toContain('club-result-breakdown');
+  });
   it('shows an actual first qualifier at 1/2 without claiming a title spot; direct play stays the same',()=>{
     const save=first();
     expect(save.delta.localWins).toBe(1);
