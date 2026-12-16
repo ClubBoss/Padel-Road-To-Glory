@@ -1,5 +1,5 @@
 import { expect, it } from 'vitest';
-import { cupReceiptCopy } from './cupReceiptCopy';
+import { cupEntryUnavailableCopy, cupReceiptCopy } from './cupReceiptCopy';
 
 const en = (text: string) => text;
 const ru = (_: string, text: string) => text;
@@ -14,4 +14,15 @@ it('separates a loss and new edition from advancement or a trophy', () => {
 it('shows the previous result without claiming the current series is still ready once underway', () => {
   expect(cupReceiptCopy('far', 'glass', false, en)).toEqual({ result: 'Series lost', next: undefined });
   expect(cupReceiptCopy('near', 'overhead', false, ru)).toEqual({ result: 'Полуфинал выигран', next: undefined });
+});
+
+it('does not diagnose a blocked Cup bookmark as a missing title in either locale', () => {
+  expect(cupEntryUnavailableCopy(en)).toEqual({
+    title: 'Cup entry unavailable',
+    detail: 'Entry requires your fourth club title and no unfinished career set or active tour.',
+  });
+  expect(cupEntryUnavailableCopy(ru)).toEqual({
+    title: 'Вход в кубок недоступен',
+    detail: 'Войти можно после четвёртого клубного титула, если нет незавершённого сета или активного тура.',
+  });
 });

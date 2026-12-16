@@ -9,7 +9,7 @@ import { IdbAuthority } from '../liveSettlement/authority';
 import { LiveMatchRecorder } from '../liveSettlement/record';
 import { finishCareer } from '../liveSettlement/finishCareer';
 import { cupRoad } from './cupRoad';
-import { cupReceiptCopy } from './cupReceiptCopy';
+import { cupEntryUnavailableCopy, cupReceiptCopy } from './cupReceiptCopy';
 
 type Cup = Awaited<ReturnType<typeof cupAuthority>>;
 type View = Awaited<ReturnType<Cup['open']>>;
@@ -65,10 +65,14 @@ export function LegacyCourt({ sourceDb, closure = false, experience = false, qui
     finally { lock.current = false; setPending(false); }
   };
   const back = <a className="inline-flex min-h-11 w-fit items-center rounded-md px-2 text-teal-200 underline underline-offset-4 focus-visible:outline focus-visible:outline-offset-2" href={returnUrl}>{t('Back to career','Назад в карьеру')}</a>;
-  if (error === 'qualification') return <main lang={ru ? 'ru' : 'en'} className="min-h-dvh p-5 text-white bg-slate-950">
-    <h1>{t('Win your fourth club title to enter', 'Выиграйте четвёртый клубный титул, чтобы войти')}</h1>
-    {back}
-  </main>;
+  if (error === 'qualification') {
+    const unavailable = cupEntryUnavailableCopy(t);
+    return <main lang={ru ? 'ru' : 'en'} className="min-h-dvh p-5 text-white bg-slate-950">
+      <h1>{unavailable.title}</h1>
+      <p>{unavailable.detail}</p>
+      {back}
+    </main>;
+  }
   if (error) return <main lang={ru ? 'ru' : 'en'} className="min-h-dvh p-5 text-white bg-slate-950">
     <section className="mx-auto max-w-md grid gap-4">
       {back}
