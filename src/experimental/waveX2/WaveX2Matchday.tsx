@@ -2,6 +2,7 @@ import { partnerPortrait } from './PlaytestKit';
 import { ChevronDown, FastForward, Play, RotateCcw, Trophy, X } from 'lucide-react';
 import { useEffect, useRef, useState, type CSSProperties } from 'react';
 import type { MatchPlan } from '../../core/match/rallyTrace';
+import type { RpgState } from '../../lib/legacies/progression';
 import type { LiveMatchRecord, RecorderCheckpoint } from '../liveSettlement/record';
 import { FRONTIERS } from '../w181/idleBattlerEngine';
 import {
@@ -25,6 +26,7 @@ import { ALEX_X3_BUST } from '../waveX3/waveX3Assets';
 import { X3PairArt } from '../waveX3/X3PairArt';
 import { PairArt } from './PairArt';
 import { LivingPlans } from './LivingPlans';
+import { livePairPlan } from './livePairPlan';
 import './livingMatchday.css';
 import { activePartner, ARENA_NAMES, pairStyle, styleTail, venueName, type MatchChoice, type MatchSelection, type NextMatch, type T } from './waveX2Model';
 
@@ -42,6 +44,10 @@ const LIVE_PLAN_HINT: typeof PLAN_HINT = {
   en: { balanced: 'Mix net play with deeper coverage.', net_pressure: 'Your pair tends to position closer to the net.', patient_defense: 'Your pair tends to cover from deeper on court.' },
   ru: { balanced: 'Пара сочетает игру у сетки и в глубине.', net_pressure: 'Ваша пара чаще располагается ближе к сетке.', patient_defense: 'Ваша пара чаще располагается в глубине корта.' },
 };
+const LIVE_STRENGTH = {
+  en: { power: 'attacking pace', agility: 'court coverage', control: 'placement' },
+  ru: { power: 'темп в атаке', agility: 'охват корта', control: 'точность ударов' },
+} as const;
 
 /** Event CTA and drawer use the same availability criterion as playtest cups. */
 export const livingArenaAvailable = (state: DeltaState) =>
@@ -70,6 +76,7 @@ export function WaveX2Matchday({
   onQuick,
   liveOnly = false,
   formation,
+  livePairRpg,
   onStartLive,
   onCanonical,
   onDiscard,
@@ -98,6 +105,7 @@ export function WaveX2Matchday({
   onPlay: (sel: MatchSelection) => void;
   liveOnly?: boolean;
   formation?: {side?: 'left' | 'right'; select: (side: 'left' | 'right' | undefined) => void};
+  livePairRpg?: RpgState;
   onQuick: (sel: MatchSelection) => void;
   onStartLive: () => void;
   onCanonical: () => void;
@@ -190,6 +198,24 @@ export function WaveX2Matchday({
   const playLabel = pending ? t('Heading to court…', 'Выходим на корт…')
     : isTitle ? t('Play title set', 'Играть за титул') : t('Play set', 'Играть сет');
   const style = styleTail(pairStyle(rivalName), ru);
+  const pairPlan = playtest && living && liveOnly && formation && livePairRpg && !pending && !disabled &&
+    (draft ? canPlayLive : live && !invalid)
+    ? livePairPlan(state, livePairRpg, selection, rivalName, formation.side) : undefined;
+  const displayPlan = (pairPlan ? draft?.selected : draft?.plan) ?? plan;
+  const otherPlan = pairPlan ? (pairPlan.rivalStyle === 'defensive'
+    ? t(`${rivalName} tend to set up deeper.`, `${rivalName} чаще располагаются в глубине.`)
+    : pairPlan.rivalStyle === 'attacking'
+      ? t(`${rivalName} tend to set up closer to the net.`, `${rivalName} чаще располагаются ближе к сетке.`)
+      : t(`${rivalName} adjust their depth to your pair’s positioning.`, `${rivalName} меняют глубину в зависимости от позиции вашей пары.`)) : undefined;
+  const prepRead = pairPlan?.strengths
+    ? t('Relative strengths. You: ', 'Сильные стороны. Вы: ') + LIVE_STRENGTH[lang][pairPlan.strengths.hero]
+      + `. ${pairPlan.partnerName}: ${LIVE_STRENGTH[lang][pairPlan.strengths.partner]}.`
+    : undefined;
+  const lanes = pairPlan?.receivingSide === 'left'
+    ? t(`You on the left, ${pairPlan.partnerName} on the right. Serve rotation stays the same.`, `Вы слева, ${pairPlan.partnerName} справа. Порядок подачи не меняется.`)
+    : pairPlan?.receivingSide === 'right'
+      ? t(`You on the right, ${pairPlan.partnerName} on the left. Serve rotation stays the same.`, `Вы справа, ${pairPlan.partnerName} слева. Порядок подачи не меняется.`)
+      : undefined;
 
   const titleLabel = playtest && allCleared ? t('Arena final', 'Финал арены') : t('Title set', 'Титульный сет');
   const formatTitle = invalid ? t('No match selected', 'Матч не выбран') : arenaEvent
@@ -226,7 +252,7 @@ export function WaveX2Matchday({
           <div>
             <div className="x2-side-name">{state.athlete.athleteName} & {partner.name.split(' ')[0]}</div>
             <div className="x2-side-sub">
-              {partner.id !== state.athlete.selectedPartnerId
+              {pairPlan && draft ? t('Pair for this set', 'Пара на этот сет') : partner.id !== state.athlete.selectedPartnerId
                 ? t('Trial partner', 'Пробный напарник')
                 : t('Your pair', 'Ваша пара')}
             </div>
@@ -279,14 +305,14 @@ export function WaveX2Matchday({
 
       <section className="x2-card is-flat" style={{ padding: 0, border: 0 }}>
         <span className="x2-eyebrow">{t('Game plan', 'План на игру')}</span>
-        {living ? <LivingPlans plan={draft?.plan ?? plan} labels={PLAN_LABELS[lang]} onSelect={onSelectPlan} locked={Boolean(draft)} t={t}/> :
+        {living ? <LivingPlans plan={displayPlan} labels={PLAN_LABELS[lang]} onSelect={onSelectPlan} locked={Boolean(draft)} t={t}/> :
         <div className="x2-seg" role="radiogroup" aria-label={t('Game plan', 'План на игру')}>
           {DELTA_PLANS.map(p => (
             <button
               key={p}
               type="button"
               role="radio"
-              aria-checked={(draft?.plan ?? plan) === p}
+              aria-checked={displayPlan === p}
               data-testid={`wx-plan-${p}`}
               disabled={Boolean(draft)}
               onClick={() => onSelectPlan(p)}
@@ -295,7 +321,10 @@ export function WaveX2Matchday({
             </button>
           ))}
         </div>}
-        <p className="x2-small" id={living ? 'living-plan-hint' : undefined} aria-live={living ? 'polite' : undefined} data-testid={living ? 'wx-tactic-hint' : undefined}>{((draft ? canPlayLive : live && !invalid) ? LIVE_PLAN_HINT : PLAN_HINT)[lang][draft?.plan ?? plan]}</p>
+        <p className="x2-small" id={living ? 'living-plan-hint' : undefined} aria-live={living ? 'polite' : undefined} data-testid={living ? 'wx-tactic-hint' : undefined}>{((draft ? canPlayLive : live && !invalid) ? LIVE_PLAN_HINT : PLAN_HINT)[lang][displayPlan]}
+          {pairPlan && <span data-testid="wx-live-pair-style"> {otherPlan}</span>}
+        </p>
+        {prepRead && <p className="x2-small" data-testid="wx-live-pair-strengths">{prepRead}</p>}
       </section>
 
       {formation && live && !draft && !invalid && (
@@ -311,15 +340,18 @@ export function WaveX2Matchday({
             ))}
           </div>
           <p className="x2-small" aria-live="polite" data-testid="wx-receive-hint">
-            {receiveLabel
-              ? t(`${receiveLabel}. Tap again to reset. Serve as usual.`, `${receiveLabel}. Нажми ещё раз для сброса. Подача как обычно.`)
+            {lanes
+              ? lanes + t(' Tap again to reset.', ' Нажмите ещё раз для сброса.')
+              : receiveLabel
+                ? t(`${receiveLabel}. Tap again to reset. Serve as usual.`, `${receiveLabel}. Нажми ещё раз для сброса. Подача как обычно.`)
               : t('Default formation. Pick a side or play as usual.', 'Обычная расстановка. Выбери сторону или играй как есть.')}
           </p>
         </section>
       )}
       {draft?.courtSideV1 && canPlayLive && (
-        <p className="x2-small" data-testid="wx-side-locked">{draft.courtSideV1 === 'left'
-          ? t('This set · left side', 'В этом сете · слева') : t('This set · right side', 'В этом сете · справа')}</p>
+        <p className="x2-small" data-testid="wx-side-locked">{lanes
+          ? t('Return & recovery: ', 'Приём и возврат: ') + lanes
+          : draft.courtSideV1 === 'left' ? t('This set · left side', 'В этом сете · слева') : t('This set · right side', 'В этом сете · справа')}</p>
       )}
 
       {!draft && (!living || arenaAvailable) && (

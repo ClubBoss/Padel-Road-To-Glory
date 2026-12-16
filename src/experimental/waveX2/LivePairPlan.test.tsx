@@ -1,0 +1,137 @@
+import { renderToStaticMarkup } from 'react-dom/server';
+import { describe, expect, it } from 'vitest';
+import { freshRpg, type RpgState } from '../../lib/legacies/progression';
+import { incExtension } from '../incrementalV02/extension';
+import { setupBuilds, CONVERGENCE_SCALE, physicalExecutionOf } from '../livePractice/sportingSetup';
+import { PracticePoint } from '../livePractice/simulation';
+import { CandidateCareer } from '../liveSettlement/candidateCareer';
+import { MemoryAuthority } from '../liveSettlement/authority';
+import { preparedLiveSetup } from '../liveSettlement/deltaAdapter';
+import { WaveX2Matchday } from './WaveX2Matchday';
+import { matchIntent } from './waveX2Model';
+
+const noop = () => undefined;
+const tr = (en: string) => en;
+const tRu = (_en: string, ru: string) => ru;
+const careerStart = 1796800400000;
+const control: RpgState = { ...freshRpg(), xp: 20, effort: { power: 0, agility: 0, control: 90, endurance: 90 } };
+const createCareer = async () => {
+  const authority = new MemoryAuthority();
+  const career = new CandidateCareer(authority, true, true, incExtension('phase2-200', 2), true);
+  const fresh = await career.open(careerStart);
+  return { authority, career, fresh };
+};
+
+function render(props: Partial<Parameters<typeof WaveX2Matchday>[0]> & Pick<Parameters<typeof WaveX2Matchday>[0], 'state'>, rpg?: RpgState) {
+  // go-to-route production component; React receives the new prop only on the same existing prototype path.
+  const candidate = rpg ? { livePairRpg: rpg } : {};
+  return renderToStaticMarkup(<WaveX2Matchday playtest living liveOnly disabled={false} pending={false}
+    canPlayLive={Boolean(props.state.draft)} plan="net_pressure" ru={false} t={tr}
+    formation={{ side:'right', select:noop }}
+    onSelectPlan={noop} onPlay={noop} onQuick={noop} onStartLive={noop} onCanonical={noop}
+    onDiscard={noop} onRecover={noop} onStartTour={noop} onCancelTour={noop} {...props} {...candidate} />);
+}
+
+describe('Live Matchday pair plan', () => {
+  it('relates actual selected plan and named rival to the unlocked athlete and partner strengths, without a recommendation', async () => {
+    const { authority, fresh } = await createCareer();
+    const state = fresh.save.delta;
+    const stored = await authority.read(fresh.save.identity);
+    const intent = matchIntent(state, { kind:'ordinary', name:'Nora & Sam' });
+    expect(intent?.rivalName).toBe('Nora & Sam');
+    const html = render({ state, intent }, control);
+    expect(html).toContain('data-testid="wx-live-pair-style"');
+    expect(html).toContain('Nora &amp; Sam tend to set up deeper');
+    expect(html).toContain('Your pair tends to position closer to the net');
+    expect(html).toContain('data-testid="wx-live-pair-strengths"');
+    expect(html).toContain('You: placement');
+    expect(html).toContain('Mateo Vega: attacking pace');
+    expect(html).not.toContain('Endurance');
+    expect(html).not.toContain('guaranteed');
+    expect(render({state,intent}, { ...control, effort:{...control.effort,endurance:0} })).toBe(html);
+    expect(await authority.read(fresh.save.identity)).toEqual(stored);
+  });
+
+  it('updates both sides of the same plan without adding another action or changing serve rotation', async () => {
+    const { fresh } = await createCareer();
+    const state = fresh.save.delta;
+    const intent = matchIntent(state, { kind:'ordinary', name:'Mia & Leo' });
+    const left = render({ state, intent, plan:'patient_defense', formation:{ side:'left', select:noop } }, control);
+    expect(left).toContain('You on the left, Mateo Vega on the right');
+    expect(left).toContain('Serve rotation stays the same');
+    expect(left).toContain('Your pair tends to cover from deeper');
+    expect(left).toContain('Mia &amp; Leo adjust their depth');
+    const right = render({ state, intent, ru:true, t:tRu }, control);
+    expect(right).toContain('Вы справа, Mateo Vega слева');
+    expect(right).toContain('Порядок подачи не меняется');
+    expect(right).toContain('Вы: точность ударов');
+  });
+
+  it('describes the prepared match, not a conflicting uncommitted plan, partner or side', async () => {
+    const { career, fresh } = await createCareer();
+    expect(await career.write(fresh, {type:'prepare', args:[false,'patient_defense',undefined,false,'Nora & Sam'],courtSideV1:'left'})).toBe('applied');
+    const frozen = (await career.open()).save;
+    const setup = preparedLiveSetup(frozen.delta, control)!;
+    const builds = setupBuilds(setup,CONVERGENCE_SCALE);
+    expect(setup.styles).toEqual({near:'defensive',far:'defensive'});
+    expect(setup.partnerId).toBe('partner_mateo');
+    expect(setup.courtSideV1).toBe('left');
+    expect(setup.athletes[0].effective).toEqual({power:4, agility:6, control:7});
+    expect(setup.athletes[1].effective).toEqual({power:8, agility:5, control:4});
+    expect(setup.progression?.endurance).toBe(2);
+    const point = new PracticePoint('serve', 101, setup.styles, builds, 'near', {server:'mia',attempt:1,deuce:true}, physicalExecutionOf(CONVERGENCE_SCALE));
+    expect(point.athletes[0]!.x).toBeLessThan(0);
+    expect(point.athletes[1]!.x).toBeGreaterThan(0);
+    const state = { ...frozen.delta, draft:{ ...frozen.delta.draft!, plan:'balanced' as const },
+      trialPartner:'partner_sofia', athlete:{ ...frozen.delta.athlete, selectedPartnerId:'partner_lucas' } };
+    const html = render({ state, plan:'net_pressure', formation:{side:'right',select:noop} }, control);
+    expect(html).toContain('Your pair tends to cover from deeper');
+    expect(html).toMatch(/aria-checked="true"[^>]*data-testid="wx-plan-patient_defense"/);
+    expect(html).toContain('You: placement');
+    expect(html).toContain('You on the left, Mateo Vega on the right');
+    expect(html).not.toContain('Trial partner');
+    expect(html).not.toContain('wx-opponent-selector');
+    expect(html).not.toContain('Tap again');
+    expect(render({state:{...state,draft:{...state.draft,seq:state.draft.seq+1}}},control)).not.toContain('data-testid="wx-live-pair-style"');
+  });
+
+  it('omits comparative strengths for a tied athlete and never guesses the default receiving lanes', async () => {
+    const { fresh } = await createCareer();
+    // One Control rank ties the actual initial 6 Agility before the next Control threshold.
+    const tied: RpgState = { ...control, effort:{...control.effort,control:30} };
+    const html = render({state:fresh.save.delta,formation:{select:noop} }, tied);
+    expect(html).toContain('data-testid="wx-live-pair-style"');
+    expect(html).not.toContain('data-testid="wx-live-pair-strengths"');
+    expect(html).toContain('Default formation');
+    expect(html).not.toContain('You on the left');
+    expect(html).not.toContain('You on the right');
+  });
+
+  it('uses a queued eligible trial in an ordinary setup, never on a title setup', async () => {
+    const { fresh } = await createCareer();
+    // In-memory post-title fixture with an already queued trial; not an earned set.
+    const state = { ...fresh.save.delta, cleared:1, localWins:2, trialPartner:'partner_sofia' };
+    const name = 'Lina & Hugo';
+    const ordinary = matchIntent(state, { kind:'ordinary', name });
+    expect(ordinary?.rivalName).toBe(name);
+    expect(render({state,intent:ordinary},control)).toContain('Sofia Navarro: court coverage');
+    const title = matchIntent(state, { kind:'title' });
+    expect(title?.champion).toBe(true);
+    const html = render({state,intent:title},control);
+    expect(html).toContain('Mateo Vega: attacking pace');
+    expect(html).not.toContain('Sofia Navarro');
+  });
+
+  it('fails closed for stale, disabled, legacy, and post-title Quick paths', async () => {
+    const { fresh } = await createCareer();
+    const state = fresh.save.delta;
+    const fakeRival = { champion:false, live:true, rivalName:'Unknown pair', ordinaryName:'Unknown pair' };
+    const flagsOff = render({state});
+    expect(flagsOff).not.toContain('data-testid="wx-live-pair-style"');
+    expect(flagsOff).toContain('Receive right. Tap again to reset.');
+    for (const props of [{ state, intent:null },{ state, intent:fakeRival },{ state, disabled:true },{ state, pending:true },
+      { state:{...state,cleared:4}, intent:{champion:true,live:false,rivalName:'Quick final'} }]) {
+      expect(render(props, control)).not.toContain('data-testid="wx-live-pair-style"');
+    }
+  });
+});

@@ -724,6 +724,7 @@ export function WaveX2CareerView({
         {tab === 'matchday' && (
           <WaveX2Matchday
             formation={courtSideEnabled ? {side: state.draft?.courtSideV1 ?? courtSide, select: setCourtSide} : undefined}
+            livePairRpg={courtSideEnabled ? convergence?.rpg : undefined}
             safeDraftExit={safeDraftExit}
             focusDraftReturn={focusDraftReturn && !draftReturnCanceled.current && !modal && !onReopen}
             liveOnly={Boolean(convergence)}
