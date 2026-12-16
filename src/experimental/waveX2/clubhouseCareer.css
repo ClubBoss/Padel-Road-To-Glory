@@ -1,0 +1,67 @@
+/* Clubhouse-only presentation. The existing route and all disclosures own their state. */
+.x2[data-ux-direction="clubhouse"] [data-testid="wx-career-now"] {
+  background: radial-gradient(ellipse at 100% 0%, #524139 0%, #2e2930 48%, #1e262c 100%);
+  border-inline-color: #8f7155;
+  border-block-end-color: #8f7155;
+  color: #fff4df;
+}
+.x2[data-ux-direction="clubhouse"] .clubhouse-career-echo {
+  margin: -4px 0 3px;
+  padding: 1px 10px;
+  border-inline-start: 2px solid #b6875e;
+  color: #e0c8a9;
+  font-size: .84rem;
+}
+.x2[data-ux-direction="clubhouse"] .clubhouse-career-world {
+  display: grid;
+  gap: 8px;
+  padding: 10px;
+  border: 1px solid #765b4b;
+  border-radius: 14px;
+  background: linear-gradient(150deg, #302828, #251f23);
+}
+.x2[data-ux-direction="clubhouse"] .clubhouse-career-world-heading h3 {
+  margin: 0;
+  padding-inline: 2px;
+  color: #f2d5b1;
+  font-size: 1rem;
+}
+.x2[data-ux-direction="clubhouse"] .clubhouse-career-world :is(.universe,.living-story,.clubhouse-career-practice) {
+  min-inline-size: 0;
+  border-color: #765b4b;
+}
+.x2[data-ux-direction="clubhouse"] .clubhouse-career-world .living-story { background: #372d2a; }
+.x2[data-ux-direction="clubhouse"] .clubhouse-career-world .living-story-title,
+.x2[data-ux-direction="clubhouse"] .clubhouse-career-practice summary { color: #fae6c8; }
+.x2[data-ux-direction="clubhouse"] .clubhouse-career-world :is(.living-story-tag,.living-story-title small,.living-story-next span) { color: #e6bb88; }
+.x2[data-ux-direction="clubhouse"] .clubhouse-career-world [data-testid="living-story-chapter"] {
+  background: linear-gradient(150deg, #46362c, #2c2928);
+  border-inline-start: 2px solid #ad7951;
+  color: #faf0df;
+}
+.x2[data-ux-direction="clubhouse"] .clubhouse-career-world [data-testid="living-story-chapter"] h3 {
+  font-family: Georgia, 'Times New Roman', serif;
+  line-height: 1.25;
+  color: #fff0d7;
+}
+.x2[data-ux-direction="clubhouse"] .clubhouse-career-practice {
+  background: #302929;
+  border: 1px solid #765b4b;
+  border-radius: 12px;
+}
+.x2[data-ux-direction="clubhouse"] .clubhouse-career-practice > summary {
+  min-block-size: 44px;
+  display: flex;
+  gap: 8px;
+  align-items: center;
+  justify-content: space-between;
+  padding: 6px 10px;
+  cursor: pointer;
+}
+.x2[data-ux-direction="clubhouse"] .clubhouse-career-practice > summary > svg { flex: none; }
+.x2[data-ux-direction="clubhouse"] .clubhouse-career-practice[open] > summary > svg { transform: rotate(180deg); }
+.x2[data-ux-direction="clubhouse"] .clubhouse-career-practice > .pier { margin: 0 6px 6px; }
+.x2[data-ux-direction="clubhouse"] .clubhouse-career-world :is(button,summary):focus-visible {
+  outline: 2px solid #ffe09c;
+  outline-offset: -3px;
+}

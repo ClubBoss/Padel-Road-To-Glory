@@ -24,6 +24,7 @@ import { X3PairArt } from '../waveX3/X3PairArt';
 import { PairArt } from './PairArt';
 import { DUET_CLUB_EMBLEMS, DUET_CUP_MEDALS } from '../duetVisualExcellence/careerArt';
 import { CareerArtImg } from '../duetVisualExcellence/CareerArtImg';
+import './clubhouseCareer.css';
 import { ARENA_NAMES, currentObjective, sportingGoal, stageLabel, styleTail, titleProgress, venueName, type NextMatch, type T } from './waveX2Model';
 
 /** Career is a road: where you are, what is next, what you have won. Systems sit behind disclosure. */
@@ -35,6 +36,7 @@ export function WaveX2Career({
   truthUi = false,
   legacies = false,
   premiumStory = false,
+  clubhouse = false,
   tideActions,
   curve,
   story,
@@ -63,6 +65,7 @@ export function WaveX2Career({
   truthUi?: boolean;
   legacies?: boolean;
   premiumStory?: boolean;
+  clubhouse?: boolean;
   tideActions?: TideActions;
   curve?: EffortCurve;
   story?: ReactNode;
@@ -94,6 +97,12 @@ export function WaveX2Career({
   const unread = state.seenChapters < chapters.length;
   const tours = state.tour?.completed;
   const study = truthUi ? startDeltaStudy(state).study : undefined;
+  const clubhouseWorld = clubhouse && living && Boolean(story || universe || legacies);
+  const schoolPractice = legacies && <LegacyPier restoredCanon={livingV05} premiumStory={premiumStory}
+    state={state} ru={ru} tideActions={tideActions} curve={curve} />;
+  const arenaCallback = clubhouseWorld && Boolean(story) && state.cleared === 3 && state.seenChapters >= 5
+    && !state.draft && !state.tour?.active;
+
 
   return (
     <div className={playtest ? 'x2-enter x6 x7-career' : 'x2-enter'} style={{ display: 'flex', flexDirection: 'column', gap: 12 }} data-testid="wx-career-hub">
@@ -127,9 +136,25 @@ export function WaveX2Career({
         </div>
       </section>}
 
-      {universe}
+      {arenaCallback && <p className="clubhouse-career-echo" data-testid="wx-career-story-echo">
+        {t('Elena’s final went unplayed. Your road through the Arena is still open.',
+          'Финал Елены так и не сыграли. Ваш путь на Арене ещё впереди.')}
+      </p>}
+      {clubhouseWorld ? (
+        <section className="clubhouse-career-world" aria-label={t('Clubhouse world', 'Мир клуба')} data-testid="wx-career-world">
+          <header className="clubhouse-career-world-heading">
+            <h3>{t('Around the club', 'Вокруг клуба')}</h3>
+          </header>
+          {universe}
+          {story}
+          {schoolPractice && <details className="clubhouse-career-practice" data-testid="wx-career-school-practice">
+            <summary><span>{t('School practice and local notes', 'Школьные тренировки и заметки')}</span><ChevronDown size={16} aria-hidden="true" /></summary>
+            {schoolPractice}
+          </details>}
+        </section>
+      ) : universe}
       {livingV05 && <HonorShelf state={state} ru={ru} t={t} onOpen={onOpenChapter} />}
-      {legacies && <LegacyPier restoredCanon={livingV05} premiumStory={premiumStory} state={state} ru={ru} tideActions={tideActions} curve={curve} />}
+      {!clubhouseWorld && schoolPractice}
       {living && <LivingCareerLadder state={state} ru={ru} t={t} />}
 
       {playtest && !state.draft && (liveRecord || state.last) && (
@@ -265,7 +290,7 @@ export function WaveX2Career({
         </div>
       </details>
 
-      {(living ? story : undefined) ?? <details className="x2-details" data-testid="wx-journal-panel" open={unread}>
+      {!(clubhouseWorld && story) && ((living ? story : undefined) ?? <details className="x2-details" data-testid="wx-journal-panel" open={unread}>
         <summary>
           <span><BookOpen size={14} aria-hidden="true" style={{ verticalAlign: -2, marginRight: 6 }} />{t('Journal', 'Дневник')} · {chapters.length}/{DELTA_CHAPTERS.length}{unread ? ` · ${t('new', 'новое')}` : ''}</span>
           <ChevronDown size={16} aria-hidden="true" />
@@ -283,7 +308,7 @@ export function WaveX2Career({
             </button>
           )}
         </div>
-      </details>}
+      </details>)}
 
       <details className="x2-details" data-testid="wx-settings-panel">
         <summary>
