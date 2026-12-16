@@ -1,3 +1,4 @@
+import { CupPreviousSeries } from './CupPreviousSeries';
 import { renderToStaticMarkup } from 'react-dom/server';
 import { expect, it } from 'vitest';
 import { CupSeriesSets } from './CupSeriesSets';
@@ -32,4 +33,20 @@ it('shows the ready opener and no guessed score, and never offers a next set at 
   expect(terminal).toContain('2–4');
   expect(terminal).not.toContain('cup-next-set');
   expect(terminal).not.toContain('Трофей');
+});
+
+it('discloses only archived previous legs separately from the new series action', () => {
+  const html = renderToStaticMarkup(<CupPreviousSeries last={{
+    fixture: { rivalName: 'Yara & Noa' },
+    completed: [
+      completed[0]!,
+      { outcome: { winner: 'near', finalScore: { gamesPlayer: 4, gamesOpponent: 2 } } },
+    ],
+  }} t={ru}/>);
+  expect(html).toContain('<details');
+  expect(html).toContain('Счёт в предыдущих сетах');
+  expect(html).toContain('Yara &amp; Noa');
+  expect(html).toContain('5–4');
+  expect(html).toContain('4–2');
+  expect(html).not.toMatch(/cup-next-set|aria-current|<button|0–0/);
 });

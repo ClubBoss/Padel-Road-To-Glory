@@ -1,3 +1,4 @@
+import { CupPreviousSeries } from './CupPreviousSeries';
 import { COMPLETION_CUP_DB, PREMIUM_EXPERIENCE_CUP_DB, QUICK_WINS_CUP_DB } from '../experienceQuickWins';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { LivePractice, type DisposableLiveSet } from '../livePractice/LivePractice';
@@ -193,6 +194,7 @@ export function LegacyCourt({ sourceDb, closure = false, experience = false, qui
         {receipt ? <><strong className="block">{receipt.result}{receiptNext && ' · ' + receiptNext}</strong>{last.fixture.rivalName} · {last.sets.near}:{last.sets.far}</>
           : <>{t('Last series','Прошлая серия')} · {last.fixture.rivalName} · {last.sets.near}:{last.sets.far}</>}
       </p>}
+      {roadEnabled && last && last.completed.length > 0 && <CupPreviousSeries last={last} t={t}/>}
       <p className="text-sm text-amber-200">{closure ? t('Exhibition · RPG build frozen on entry', 'Выставочный кубок · RPG-подготовка зафиксирована при входе') : t('Exhibition rules · RPG bonuses off', 'Выставочные правила · Без бонусов RPG')}</p>
       <small className="text-slate-300">{t('Exhibition · Career build at entry · Trophies only','Выставочный кубок · Состав при входе · Только трофеи')}</small>
     </section>
