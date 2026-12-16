@@ -333,3 +333,47 @@
   justify-self: stretch;
   background: #182e27;
 }
+
+/* Intrinsic label footprints must win when text enlarges independently of
+   the viewport. Wrapping a whole button is preferable to splitting a word. */
+.x2[data-ux-direction="clubhouse"] [data-testid="wx-equipment-view"][data-athlete-tab] > [role="tablist"],
+.x2[data-ux-direction="clubhouse"] [data-athlete-tab="training"] :is([data-testid="wx-stat-ribbon"], .legacy-axes) {
+  display: flex;
+  flex-wrap: wrap;
+}
+.x2[data-ux-direction="clubhouse"] [data-testid="wx-equipment-view"][data-athlete-tab] > [role="tablist"] button {
+  flex: 1 1 calc(25% - 4px);
+  min-inline-size: min-content;
+  max-inline-size: 100%;
+  white-space: nowrap;
+  overflow-wrap: normal;
+  word-break: normal;
+}
+.x2[data-ux-direction="clubhouse"] [data-athlete-tab="training"] [data-testid="wx-stat-ribbon"] .x6-axis {
+  display: flex;
+  flex: 1 1 calc(50% - 6px);
+  flex-wrap: wrap;
+  justify-content: center;
+  align-items: center;
+  gap: 3px 5px;
+  min-inline-size: min-content;
+  max-inline-size: 100%;
+  padding: 5px;
+}
+.x2[data-ux-direction="clubhouse"] [data-athlete-tab="training"] .club-axis-name {
+  overflow-wrap: normal;
+  white-space: nowrap;
+}
+.x2[data-ux-direction="clubhouse"] [data-athlete-tab="training"] .legacy-axes > button {
+  grid-template-columns: auto minmax(0,1fr) auto;
+  flex: 1 1 calc(50% - 6px);
+  min-inline-size: min-content;
+  max-inline-size: 100%;
+}
+.x2[data-ux-direction="clubhouse"] [data-athlete-tab="training"] .legacy-axes > button :is(span,b,strong) {
+  overflow-wrap: normal;
+  white-space: nowrap;
+}
+.x2[data-ux-direction="clubhouse"] [data-athlete-tab="training"] .em2-progression > summary {
+  scroll-margin-block: 68px 80px;
+}

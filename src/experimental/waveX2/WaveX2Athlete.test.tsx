@@ -216,3 +216,21 @@ it('keeps the worn kit stat summary distinct from real alternative items', () =>
   expect(html).not.toContain('club-worn-bonuses');
   expect(html).toContain('No other items yet.');
 });
+
+it('puts the Clubhouse drill and any active session before the same earned-attributes disclosure', () => {
+  const noOp = () => {};
+  const fresh = createArchiveCareer(1000, 'sport-stable');
+  const render = (state: typeof fresh, clubhouse?: boolean) => renderToStaticMarkup(
+    <WaveX2Athlete state={state} clubhouse={clubhouse} premiumAthlete convergence playtest tab="training"
+      progressionPanel={<details open><summary data-testid="wx-athlete-progression">Характеристики</summary></details>}
+      ru disabled={false} t={(_,local) => local}
+      onTab={noOp} onEquip={noOp} onBuyCase={noOp} onTrainAxis={noOp} onToggleHomeProgram={noOp}
+      onCancelHomeProgram={noOp} onStartCoach={noOp} onImproveAxis={noOp} onSelectSide={noOp}
+      onInviteTrial={noOp} onSwitchPartner={noOp} onChoosePerk={noOp} />);
+  const clubhouse = render(fresh, true);
+  expect(clubhouse).toMatch(/data-testid="wx-train-power"[\s\S]*<details open=""><summary data-testid="wx-athlete-progression"/);
+  expect(clubhouse.match(/wx-athlete-progression/g)).toHaveLength(1);
+  const ongoing = render(startHomeProgram(fresh, 'agility'), true);
+  expect(ongoing).toMatch(/data-testid="wx-active-home-program"[\s\S]*data-testid="wx-home-toggle"[\s\S]*data-testid="wx-home-cancel"[\s\S]*data-testid="wx-athlete-progression"/);
+  expect(render(fresh)).toMatch(/data-testid="wx-athlete-progression"[\s\S]*data-testid="wx-train-power"/);
+});

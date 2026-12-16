@@ -80,6 +80,7 @@ export function WaveX2Athlete({
   convergence = false,
   convergenceGearRanks,
   premiumAthlete,
+  clubhouse = false,
   progressionPanel,
   talentWorkbench,
   gearFocusRecovery = false,
@@ -131,6 +132,8 @@ export function WaveX2Athlete({
   experience?: boolean;
   convergence?: boolean;
   premiumAthlete?: boolean;
+  /** Drill first in the Clubhouse; the existing Result focus still opens allocation directly. */
+  clubhouse?: boolean;
   progressionPanel?: ReactNode;
   /** Opt-in V0.3 Talent & Specialization UX prototype (default off). */
   talentWorkbench?: ReactNode;
@@ -278,7 +281,7 @@ export function WaveX2Athlete({
     : ['equipment', 'training', 'partner'];
 
   return (
-    <div className={pairing ? 'x2-enter x6 x7-pairing' : training || kit ? 'x2-enter x6' : 'x2-enter'} style={{ display: 'flex', flexDirection: 'column', gap: training || kit ? 7 : 12 }} data-testid="wx-equipment-view" data-athlete-tab={tab}>
+    <div className={pairing ? 'x2-enter x6 x7-pairing' : training || kit ? 'x2-enter x6' : 'x2-enter'} style={{ display: 'flex', flexDirection: 'column', gap: training || kit ? 7 : 12 }} data-testid="wx-equipment-view" data-athlete-tab={tab} lang={lang}>
       <div className="x2-seg" role="tablist" aria-label={t('Athlete', 'Атлет')}>
         {subTabs.map(k => (
           <button key={k} type="button" role="tab" aria-selected={tab === k} data-testid={`wx-subtab-${k}`} onClick={() => onTab(k)}>
@@ -301,7 +304,7 @@ export function WaveX2Athlete({
             return (
               <button key={a} type="button" className="x6-axis" aria-pressed={axis === a}
                 data-testid={`wx-axis-${a}`} onClick={() => setAxis(a)}>
-                <Icon size={16} aria-hidden="true" /> {AXIS[lang][a]}
+                <Icon size={16} aria-hidden="true" /> <span className="club-axis-name">{AXIS[lang][a]}</span>
                 {!premiumAthlete && <strong>{beta ? <><small>{t('Base','База')}</small> {gearValue(perm[a] + (convergenceGearRanks?.[a] ?? 0))}</> : perm[a].toFixed(1)}</strong>}
               </button>
             );
@@ -319,7 +322,7 @@ export function WaveX2Athlete({
         })}
         {training && earthTraining && <button type="button" className="x6-axis"
           aria-pressed={axis === 'endurance'} data-testid="wx-axis-endurance" onClick={() => setAxis('endurance')}>
-          <Mountain size={16} aria-hidden="true"/> {t('Endurance','Выносливость')}
+          <Mountain size={16} aria-hidden="true"/> <span className="club-axis-name">{t('Endurance','Выносливость')}</span>
         </button>}
       </div>}
 
@@ -531,7 +534,7 @@ export function WaveX2Athlete({
           {truthfulTrainingDraft && state.draft && <p className="x2-small" data-testid="wx-training-match-block">
             {t('Finish this match to train.', 'Завершите матч для тренировки.')}
           </p>}
-          {premiumAthlete && progressionPanel}
+          {premiumAthlete && !clubhouse && progressionPanel}
           {!training && <div className="x2-split">
             <div>
               <span className="x2-eyebrow">{t('Permanent growth', 'Постоянный рост')}</span>
@@ -734,6 +737,7 @@ export function WaveX2Athlete({
               );
             })}
           </div>
+          {premiumAthlete && clubhouse && progressionPanel}
         </section>
       )}
 
