@@ -36,7 +36,8 @@ describe('Live Matchday pair plan', () => {
   it('relates actual selected plan and named rival to the unlocked athlete and partner strengths, without a recommendation', async () => {
     const { authority, fresh } = await createCareer();
     const state = fresh.save.delta;
-    const stored = await authority.read(fresh.save.identity);
+    const stored = await authority.read(fresh.row.careerId);
+    expect(stored).toEqual(fresh.row);
     const intent = matchIntent(state, { kind:'ordinary', name:'Nora & Sam' });
     expect(intent?.rivalName).toBe('Nora & Sam');
     const html = render({ state, intent }, control);
@@ -49,7 +50,7 @@ describe('Live Matchday pair plan', () => {
     expect(html).not.toContain('Endurance');
     expect(html).not.toContain('guaranteed');
     expect(render({state,intent}, { ...control, effort:{...control.effort,endurance:0} })).toBe(html);
-    expect(await authority.read(fresh.save.identity)).toEqual(stored);
+    expect(await authority.read(fresh.row.careerId)).toEqual(stored);
   });
 
   it('updates both sides of the same plan without adding another action or changing serve rotation', async () => {

@@ -208,7 +208,7 @@ export function WaveX2Matchday({
       ? t(`${rivalName} tend to set up closer to the net.`, `${rivalName} чаще располагаются ближе к сетке.`)
       : t(`${rivalName} adjust their depth to your pair’s positioning.`, `${rivalName} меняют глубину в зависимости от позиции вашей пары.`)) : undefined;
   const prepRead = pairPlan?.strengths
-    ? t('Relative strengths. You: ', 'Сильные стороны. Вы: ') + LIVE_STRENGTH[lang][pairPlan.strengths.hero]
+    ? t('Each player’s strength. You: ', 'Сильная сторона каждого. Вы: ') + LIVE_STRENGTH[lang][pairPlan.strengths.hero]
       + `. ${pairPlan.partnerName}: ${LIVE_STRENGTH[lang][pairPlan.strengths.partner]}.`
     : undefined;
   const lanes = pairPlan?.receivingSide === 'left'
