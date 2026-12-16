@@ -806,6 +806,7 @@ export function WaveX2CareerView({
       )}
       {living && resultB && !blockedReceipt && showReward && rewardInfo && (
         <LivingResult preserveLossTraining={incremental?.inc.version === INC_VERSION_V2} explainRewardSource={Boolean(incremental)} conciseLossResult={conciseLossResult} premium2={premium2} experience={experience} newPoint={newPoint && Boolean(convergence)}
+          canSpendDevelopmentPoint={incremental?.inc.version !== INC_VERSION_V2 || Boolean(convergence && availableSp(convergence.rpg) > 0)}
           onDevelopment={experience ? () => {
             prepareFromResult();
             if (rematchPreparation && premium2 && convergence) resultFocus.current = 'attributes';

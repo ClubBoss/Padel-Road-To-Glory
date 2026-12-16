@@ -261,3 +261,20 @@ it('preserves direct training and the primary rematch when a V2 loss earns an al
     expect(render(true, true)).not.toContain('data-testid="wx-reward-train"');
   }
 });
+
+it('keeps the historical award on a V2 loss receipt but recommends Train if its last point was spent', () => {
+  for (const ru of [false, true]) {
+    const state = createArchiveCareer(1000, 'sport-stable');
+    const props = { ...actions, state, reward: loss, ru, t: (en: string, local: string) => ru ? local : en,
+      preserveLossTraining: true, newPoint: true, onDevelopment: noOp };
+    const spent = renderToStaticMarkup(<LivingResult {...props} canSpendDevelopmentPoint={false} />);
+    expect(spent).toContain('data-testid="result-new-point"');
+    expect(spent).not.toContain('data-testid="result-development"');
+    expect(spent).toContain('data-testid="wx-reward-train"');
+    expect(spent).toContain('data-testid="wx-reward-rematch"');
+    const available = renderToStaticMarkup(<LivingResult {...props} canSpendDevelopmentPoint />);
+    expect(available).toContain('data-testid="result-new-point"');
+    expect(available).toContain('data-testid="result-development"');
+    expect(available).toContain('data-testid="wx-reward-train"');
+  }
+});
