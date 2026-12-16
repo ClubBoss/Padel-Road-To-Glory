@@ -383,8 +383,8 @@ export function WaveX2CareerView({
     if (living && !choice && !state.tour?.active && livingArenaAvailable(state)) setOpenArena(true);
   }
 
-  const openEarnedChapter = livingV05 && !state.draft && !onReopen ? (id: number) => {
-    journalReturnFocus.current = undefined;
+  const openEarnedChapter = livingV05 && !state.draft && !onReopen ? (id: number, opener?: HTMLButtonElement) => {
+    journalReturnFocus.current = tab === 'career' ? opener : undefined;
     journalFocus.current = true;
     setJournalRequest(previous => ({ id, visit: (previous?.visit ?? 0) + 1 }));
     setStoryOpen(true);

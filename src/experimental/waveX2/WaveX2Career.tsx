@@ -79,7 +79,7 @@ export function WaveX2Career({
   onGoPlay: () => void;
   onOpenArenaCup?: (event: DeltaArenaEvent) => void;
   livingV05?: boolean;
-  onOpenChapter?: (chapter: number) => void;
+  onOpenChapter?: (chapter: number, opener: HTMLButtonElement) => void;
   intent?: NextMatch | null;
 }) {
   const lang = ru ? 'ru' : 'en';

@@ -9,13 +9,13 @@ export function StoryLink({ state, ru, chapter, onOpen, testId }: {
   state: DeltaState;
   ru: boolean;
   chapter?: number;
-  onOpen?: (chapter: number) => void;
+  onOpen?: (chapter: number, opener: HTMLButtonElement) => void;
   testId: string;
 }) {
   if (state.draft || chapter === undefined || !onOpen) return null;
   const entry = livingStory(state, ru, true)[chapter];
   if (!entry) return null;
-  return <button type="button" className="living5-link" data-testid={testId} onClick={() => onOpen(chapter)}>
+  return <button type="button" className="living5-link" data-testid={testId} onClick={event => onOpen(chapter, event.currentTarget)}>
     <BookOpen size={16} aria-hidden="true" /> <span>{entry.title}</span>
   </button>;
 }
@@ -24,7 +24,7 @@ export function HonorShelf({ state, ru, t, onOpen }: {
   state: DeltaState;
   ru: boolean;
   t: T;
-  onOpen?: (chapter: number) => void;
+  onOpen?: (chapter: number, opener: HTMLButtonElement) => void;
 }) {
   const honors = earnedHonors(state);
   if (!honors.length) return null;
