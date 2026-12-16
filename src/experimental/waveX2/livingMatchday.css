@@ -201,3 +201,24 @@
 }
 .x2[data-ux-direction="clubhouse"] .living-matchday .matchday-game-plan > .x2-eyebrow,
 .x2[data-ux-direction="clubhouse"] .living-matchday .matchday-receive > .x2-eyebrow { color: var(--club-copper, #e4a978); }
+
+/* Receiving half from the athlete's perspective. The two halves are the
+ * existing controls, not a decorative preview or a second interaction. */
+.x2[data-ux-direction="clubhouse"] .living-matchday .matchday-receive > .matchday-receiving-diagram {
+  position: relative;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  padding-block-start: 4px;
+  border-block-start: 2px solid var(--club-copper, #e4a978);
+}
+.x2[data-ux-direction="clubhouse"] .living-matchday .matchday-receiving-diagram .x2-side-choice {
+  display: grid;
+  justify-items: start;
+  align-content: center;
+  gap: 2px;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.x2[data-ux-direction="clubhouse"] .living-matchday .matchday-receiving-diagram .x2-receive-occupant {
+  font-size: .86em;
+  font-weight: 600;
+}

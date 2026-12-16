@@ -225,6 +225,7 @@ export function WaveX2Matchday({
     ? t('Each player’s strength. You: ', 'Сильная сторона каждого. Вы: ') + LIVE_STRENGTH[lang][pairPlan.strengths.hero]
       + `. ${pairPlan.partnerName}: ${LIVE_STRENGTH[lang][pairPlan.strengths.partner]}.`
     : undefined;
+  const receivingDiagram = clubhouse ? pairPlan : undefined;
   const lanes = pairPlan?.receivingSide === 'left'
     ? t(`You on the left, ${pairPlan.partnerName} on the right. Serve rotation stays the same.`, `Вы слева, ${pairPlan.partnerName} справа. Порядок подачи не меняется.`)
     : pairPlan?.receivingSide === 'right'
@@ -355,20 +356,28 @@ export function WaveX2Matchday({
       {formation && live && !draft && !invalid && (
         <section className="matchday-receive">
           <span className="x2-eyebrow">{t('Receive & recover · next Live set', pairPlan ? 'Приём и возврат на позицию · следующий сет Live' : 'Приём и возврат · следующий сет Live')}</span>
-          <div className="x2-seg" role="group" aria-label={t('Court side', 'Сторона корта')}>
+          <div className={receivingDiagram ? "x2-seg matchday-receiving-diagram" : "x2-seg"} role="group"
+            aria-label={t('Court side', 'Сторона корта')} aria-describedby={receivingDiagram ? 'matchday-receive-hint' : undefined}>
             {(['left', 'right'] as const).map(side => (
               <button key={side} type="button" className="x2-side-choice" style={{minHeight:44}} data-testid={'wx-side-' + side}
                 disabled={disabled || pending || invalid} aria-pressed={formation.side === side}
+                aria-label={receivingDiagram ? (side === 'left' ? t('Choose left receiving side', 'Выбрать приём слева')
+                  : t('Choose right receiving side', 'Выбрать приём справа')) : undefined}
                 onFocus={event => {
                   const control = event.currentTarget;
                   if (control.matches(':focus-visible')) revealFocusedReceivingSide(control);
                 }}
                 onClick={() => formation.select(formation.side === side ? undefined : side)}>
-                {side === 'left' ? t('Left', 'Слева') : t('Right', 'Справа')}
+                {receivingDiagram
+                  ? <span>{side === 'left' ? t('Left', 'Слева') : t('Right', 'Справа')}</span>
+                  : side === 'left' ? t('Left', 'Слева') : t('Right', 'Справа')}
+                {receivingDiagram?.receivingSide && <span data-testid="wx-receive-occupant" className="x2-receive-occupant">
+                  {receivingDiagram.receivingSide === side ? t('You', 'Вы') : receivingDiagram.partnerName}
+                </span>}
               </button>
             ))}
           </div>
-          <p className="x2-small" aria-live="polite" data-testid="wx-receive-hint">
+          <p className="x2-small" aria-live="polite" id={receivingDiagram ? "matchday-receive-hint" : undefined} data-testid="wx-receive-hint">
             {lanes
               ? lanes + t(' Tap again to reset.', ' Нажмите ещё раз для сброса.')
               : receiveLabel

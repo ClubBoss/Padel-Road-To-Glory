@@ -163,3 +163,26 @@ describe('Live Matchday pair plan', () => {
     }
   });
 });
+
+it('maps each supported Clubhouse receiving side to the actual named pair, without assuming a default lane', async () => {
+  const { fresh, authority } = await createCareer();
+  const state = fresh.save.delta;
+  const intent = matchIntent(state, { kind: 'ordinary', name: 'Mia & Leo' });
+  const core = { state, intent, clubhouse: true };
+  const before = await authority.read(fresh.row.careerId);
+  const markup = (side?: 'left' | 'right') => render({ ...core, formation: { side, select: noop } }, control);
+  const membership = (html: string, side: 'left' | 'right') =>
+    html.match(new RegExp('data-testid="wx-side-' + side + '"[^>]*>(.*?)</button>'))?.[1];
+  expect(membership(markup('left'), 'left')).toContain('>You</span>');
+  expect(membership(markup('left'), 'right')).toContain('>Mateo Vega</span>');
+  expect(membership(markup('right'), 'left')).toContain('>Mateo Vega</span>');
+  expect(membership(markup('right'), 'right')).toContain('>You</span>');
+  expect(markup('right')).toContain('Serve rotation stays the same');
+  expect(markup()).not.toContain('data-testid="wx-receive-occupant"');
+  for (const html of [render({ ...core, clubhouse: false }, control),
+    render({ ...core, intent: { ...intent!, live: false } }, control),
+    render({ ...core, intent: null }, control)]) expect(html).not.toContain('data-testid="wx-receive-occupant"');
+  const ru = render({ ...core, ru: true, t: tRu }, control);
+  expect(ru).toContain('>Вы</span>');
+  expect(await authority.read(fresh.row.careerId)).toEqual(before);
+});
