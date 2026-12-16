@@ -51,3 +51,25 @@ describe('Clubhouse Home: optional upgrades, visible current actions', () => {
     expect(html.indexOf('data-testid="training-match-setup"')).toBeLessThan(html.indexOf('data-testid="panel-probe"'));
   });
 });
+
+it('keeps level and actionable Home rewards outside the optional passive club figures', () => {
+  const html = renderToStaticMarkup(<IncHomePanel state={state} disabled={false} t={t} ru={false} clubhouse
+    prop={{cashCents:50_000, careerXp:8, act:noop, inc:{...inc, bankCents:200, last:{kind:'recovered',levelsKept:true,refundCents:0}}}}/>);
+  const figures = html.match(/<details[^>]*data-testid="clubhouse-home-figures"[^>]*>[\s\S]*?<\/details>/)?.[0] ?? '';
+  expect(figures).toContain('Club figures');
+  expect(figures).toContain('inc2-income');
+  expect(figures).toContain('inc2-fame');
+  expect(figures).not.toMatch(/inc2-career-level|inc2-gain|inc2-collect|inc2-clip|inc2-move-row/);
+  const visible = html.replace(figures, '');
+  for (const token of ['inc2-career-level','inc2-gain','inc2-collect','inc2-clip','inc2-move-row']) expect(visible).toContain(token);
+});
+
+it('grounds the first Home scene in the actual athlete rather than a placeholder identity', () => {
+  const saved = { ...state, athlete: { ...state.athlete, athleteName: 'Test athlete' } };
+  const render = (clubhouse?: boolean) => renderToStaticMarkup(<WaveX2Home state={saved} playtest living experience premium2 clubhouse={clubhouse} ru={false} t={t}
+    disabled={false} busyPlay={false} onPlay={noop} onOpenMatchday={noop} onOpenWardrobe={noop} onOpenTraining={noop}
+    onUpgradeHome={noop} onCollect={noop}/>);
+  expect(render(true)).toContain('data-testid="clubhouse-resident">Test athlete');
+  expect(render(false)).not.toContain('data-testid="clubhouse-resident"');
+  for (const control of ['wx-home-play','wx-wardrobe-anchor','wx-train-anchor']) expect(render(true)).toContain(control);
+});

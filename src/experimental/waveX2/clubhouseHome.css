@@ -74,3 +74,52 @@
 .x2[data-ux-direction="clubhouse"] .clubhouse-home .clubhouse-home-upgrades .inc2-track {
   border-radius: 6px;
 }
+
+/* The resident and their room read as one scene; hardware remains weaved
+   into the image at the authored coordinates, not in a new toolbar. */
+.x2[data-ux-direction="clubhouse"] .clubhouse-home .clubhouse-home-byline {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  column-gap: .62rem;
+  row-gap: .15rem;
+  min-inline-size: 0;
+  overflow-wrap: anywhere;
+}
+.x2[data-ux-direction="clubhouse"] .clubhouse-home-resident {
+  color: #fff0d2;
+  font: 700 .72rem/1.2 var(--x2-body, system-ui);
+}
+.x2[data-ux-direction="clubhouse"] .clubhouse-home [data-testid="wx-living-room"] {
+  border-block-end: 0;
+  background:
+    radial-gradient(68% 76% at 50% 64%, #795135 0%, #392d24 63%, #28231e 100%);
+}
+.x2[data-ux-direction="clubhouse"] .clubhouse-home .x2-room-athlete {
+  filter: drop-shadow(0 2px 2px #271b16d9);
+}
+.x2[data-ux-direction="clubhouse"] .clubhouse-home .x2-ticket {
+  /* One foundation under the scene, with the next-set ticket closest to play. */
+  background:
+    linear-gradient(180deg, #413226 0, transparent 14px),
+    linear-gradient(115deg, #332c25, #203435 88%);
+}
+.x2[data-ux-direction="clubhouse"] .clubhouse-home .clubhouse-home-level {
+  color: var(--club-teal, #96cebf);
+  font-weight: 650;
+}
+.x2[data-ux-direction="clubhouse"] .clubhouse-home .clubhouse-home-level .x2-num {
+  color: var(--x2-text-2, #ddcec0);
+}
+.x2[data-ux-direction="clubhouse"] .clubhouse-home .clubhouse-home-figures {
+  background: none;
+  border-color: #d2ad8653;
+}
+.x2[data-ux-direction="clubhouse"] .clubhouse-home .clubhouse-home-figures > div {
+  display: grid;
+  gap: 7px;
+  padding: 0 9px 8px;
+}
+@media (min-width: 360px) and (min-height: 680px) {
+  .x2[data-ux-direction="clubhouse"] .clubhouse-home .premium-home-stage { flex-basis: 224px; }
+}

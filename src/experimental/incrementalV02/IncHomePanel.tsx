@@ -85,20 +85,12 @@ export function IncHomePanel({ prop, state, ru, t, disabled, earthActive, earthC
         {list}
       </details>
     : list;
-  return (
-    <section className="inc2" data-testid="inc2-panel" aria-label={t('Home gym', 'Домашний зал')}>
-      <header className="inc2-head">
-        <div>
-          <span className="x2-eyebrow">{t('Home gym', 'Домашний зал')} · {inc.tier + 1}/{c.maxTiers}</span>
-          <h2 className="inc2-title">{names[inc.tier] ?? names[0]}</h2>
-        </div>
-        <button type="button" className="x2-btn is-gold is-small inc2-bank" data-testid="inc2-collect" disabled={busy || available < 1}
-          onClick={() => act({ op: 'collect' })}
-          title={formatCashCents(available)}
-          aria-label={t(`Collect ${formatCashCents(available)} of passive income`, `Собрать ${formatCashCents(available)} пассивного дохода`)}>
-          <Coins size={14} aria-hidden="true" /> <span className="x2-num">+{compact(available)}</span>
-        </button>
-      </header>
+  const athleteLevel = (inline: boolean) => lvl !== null && xp !== undefined && (
+    <small className={inline ? undefined : 'clubhouse-home-level'} data-testid="inc2-career-level">
+      {inline && ' · '}{t(`Athlete Lv ${lvl}`, `Ур. атлета ${lvl}`)} <span className="x2-num">{xp}/{careerXpThreshold(c, lvl + 1)} XP</span>
+    </small>
+  );
+  const figures = <>
       <p className="inc2-income" data-testid="inc2-income">
         <Users size={14} aria-hidden="true" /> <b className="x2-num">{inc.fans}</b> {t('fans', 'фанатов')}
         <span title={`${formatCashCents(aud)}/${t('h', 'ч')}`}> · {t('audience', 'аудитория')} {compact(aud)}/{t('h', 'ч')}</span>
@@ -109,8 +101,29 @@ export function IncHomePanel({ prop, state, ru, t, disabled, earthActive, earthC
         <Star size={14} aria-hidden="true" /> {t('Fame', 'Известность')} <b className="x2-num">{mult(famePermille(c, milestones))}</b>
         <small> · {t(`${milestones} career milestones`, `вех карьеры: ${milestones}`)}</small>
         {repeats > 0 && <small> · {t(`${repeats} title defences`, `защит титула: ${repeats}`)}</small>}
-        {lvl !== null && xp !== undefined && <small data-testid="inc2-career-level"> · {t(`Athlete Lv ${lvl}`, `Ур. атлета ${lvl}`)} <span className="x2-num">{xp}/{careerXpThreshold(c, lvl + 1)} XP</span></small>}
+        {!clubhouse && athleteLevel(true)}
       </p>
+  </>;
+  return (
+    <section className="inc2" data-testid="inc2-panel" aria-label={t('Home gym', 'Домашний зал')}>
+      <header className="inc2-head">
+        <div>
+          {clubhouse ? <>
+            <span className="x2-eyebrow">{inc.tier + 1}/{c.maxTiers}</span>
+            <h2 className="inc2-title">{t('Home gym', 'Домашний зал')}</h2>
+          </> : <>
+            <span className="x2-eyebrow">{t('Home gym', 'Домашний зал')} · {inc.tier + 1}/{c.maxTiers}</span>
+            <h2 className="inc2-title">{names[inc.tier] ?? names[0]}</h2>
+          </>}
+        </div>
+        <button type="button" className="x2-btn is-gold is-small inc2-bank" data-testid="inc2-collect" disabled={busy || available < 1}
+          onClick={() => act({ op: 'collect' })}
+          title={formatCashCents(available)}
+          aria-label={t(`Collect ${formatCashCents(available)} of passive income`, `Собрать ${formatCashCents(available)} пассивного дохода`)}>
+          <Coins size={14} aria-hidden="true" /> <span className="x2-num">+{compact(available)}</span>
+        </button>
+      </header>
+      {clubhouse ? athleteLevel(false) : figures}
       {gain && <p className="inc2-gain" key={JSON.stringify(inc.last)} role="status" data-testid="inc2-gain">{gain}</p>}
 
       {trainerChoices(<ul className="inc2-tracks">
@@ -206,6 +219,13 @@ export function IncHomePanel({ prop, state, ru, t, disabled, earthActive, earthC
         {allAtTierMax(inc) && move !== null && <small>{t('Every bonus carries over to the new home.', 'Все бонусы переедут вместе с вами.')}</small>}
       </div>
       <p className="inc2-foot">{t('Effort shown per 60s session. Clips pause during training and matches.', 'Усилия указаны за 60 с. Во время тренировок и матчей запись на паузе.')}</p>
+      {clubhouse && <details className="clubhouse-home-upgrades clubhouse-home-figures" data-testid="clubhouse-home-figures">
+        <summary>
+          <span>{t('Club figures', 'Показатели клуба')}</span>
+          <ChevronDown size={16} aria-hidden="true" />
+        </summary>
+        <div>{figures}</div>
+      </details>}
     </section>
   );
 }

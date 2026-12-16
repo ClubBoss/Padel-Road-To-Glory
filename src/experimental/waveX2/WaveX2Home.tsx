@@ -170,7 +170,8 @@ export function WaveX2Home({
           <div className="x2-room-shadow" style={{ left: `${plate.athlete.left}%`, bottom: `${plate.athlete.bottom}%` }} aria-hidden="true" />
           <div
             className="x2-room-athlete"
-            style={{ left: `${plate.athlete.left}%`, bottom: `${plate.athlete.bottom}%`, height: `${plate.athlete.height * 1.06}%` }}
+            aria-hidden={clubhouse || undefined}
+            style={{ left: `${plate.athlete.left}%`, bottom: `${plate.athlete.bottom}%`, height: `${plate.athlete.height * (clubhouse ? 1.18 : 1.06)}%` }}
           >
             {isX3 ? (
               <WaveX3AthleteHero equipped={state.archive?.equipped} pose="home" className="" testId="wx-room-athlete" />
@@ -213,7 +214,10 @@ export function WaveX2Home({
   const plaque = (
     <div className="x2-room-plaque">
           <div>
-            <span className="x2-eyebrow">{t('Home', 'Дом')} · {incremental ? `${incremental.tier + 1}/${incremental.tiers}` : `${tier + 1}/4`}</span>
+            {clubhouse ? <div className="clubhouse-home-byline">
+              <span className="clubhouse-home-resident" data-testid="clubhouse-resident">{state.athlete.athleteName}</span>
+              <span className="x2-eyebrow">{t('Home', 'Дом')} · {incremental ? `${incremental.tier + 1}/${incremental.tiers}` : `${tier + 1}/4`}</span>
+            </div> : <span className="x2-eyebrow">{t('Home', 'Дом')} · {incremental ? `${incremental.tier + 1}/${incremental.tiers}` : `${tier + 1}/4`}</span>}
             <h2 className="x2-title">{roomName}</h2>
             {!playtest && <div className="x2-tier-dots" aria-hidden="true">
               {[0, 1, 2, 3].map(i => <span key={i} className={i <= tier ? 'is-on' : ''} />)}
