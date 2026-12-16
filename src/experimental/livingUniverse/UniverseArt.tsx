@@ -44,12 +44,12 @@ export function UniverseArt({ schoolId, sceneId }: { schoolId: string; sceneId?:
     <path d="M0 0H360V144H0Z" fill={'url(#' + grain + ')'} opacity=".42"/>
     {scene === 'opening' && <Keepsake/>}
     {scene === 'testimony' && <Testimony/>}
-    {scene === 'final' && <g fill={p.light} stroke={p.light}>
+    {scene === 'final' && <><g fill={p.light} stroke={p.light}>
       <path d="M70 80V23h19m193 57V23h-19M88 25l-4 4h10l-3-4zm176 0-4 4h10l-3-4z" fill="none" strokeWidth="2"/>
       <path d="m87 31-34 68h111L92 31zm177 0-69 68h111l-38-68z" opacity=".15" stroke="none"/>
       <circle cx="89" cy="29" r="5" opacity=".52" stroke="none"/>
       <circle cx="265" cy="29" r="5" opacity=".52" stroke="none"/>
-    </g>}
+    </g><FinalPapers/></>}
     <path d="M0 143.5h360" stroke={p.edge} opacity=".23"/>
   </svg>;
 }
@@ -83,21 +83,53 @@ function SchoolLandmark({ school }: { school: School }) {
   }
 }
 
+const schoolMarks = [
+  ['tide', '#336678', 'M2 6c2.5-3 4.5-3 7 0s4.5 3 7 0M2 11c2.5-3 4.5-3 7 0s4.5 3 7 0'],
+  ['slipstream', '#645785', 'M2 5h9c5 0 5-4 2-4M2 9h13m-13 4h8c4 0 4 4 1 4'],
+  ['kiln', '#9a4c39', 'M9 1c-1 4-6 5-6 10 0 3 2 5 6 5s6-2 6-5c0-3-2-5-3-6 0 3-1 4-2 4 1-3 0-5-1-8Z'],
+  ['bedrock', '#596548', 'm1 14 6-11 4 6 2-4 5 9H1Zm4-3 2-3 2 3'],
+] as const;
+
 function Keepsake() {
-  return <g transform="translate(24 22) rotate(-8 35 27)">
-    <path d="M3 4h71v56H3z" fill="#121b25" opacity=".61"/>
-    <path d="M0 0h70v56H0z" fill="#e7c390"/>
-    <path d="M0 53h70v3H0zM8 11h45v1H8zm0 6h31v1H8z" fill="#b38c66"/>
-    <path d="M8 26h52v19H8zm32 0v19M12 32h14m-14 6h17" stroke="#8b694b" fill="none"/>
-    <circle cx="35" cy="4" r="2.9" fill="#9f5342"/><circle cx="34" cy="3" r=".8" fill="#ffd2ad"/>
+  return <g transform="translate(17 21) rotate(-6 54 33)">
+    <path d="M4 5h108v72H4z" fill="#121b25" opacity=".65"/>
+    <path d="M0 0h108v72H0z" fill="#e7c390"/>
+    <path d="M0 69h108v3H0zM8 13h56v2H8zm0 6h35v1H8z" fill="#b38c66"/>
+    <path d="M75 8h24v16H75z" data-story-motif="blank-score" fill="#f0d9a9" stroke="#8b694b"/>
+    <path d="M9 26h90" stroke="#a27b56"/>
+    {schoolMarks.map(([school, ink, mark], i) => <g key={school} data-school-mark={school}
+      transform={'translate(' + (9 + i * 23) + ' 35)'}>
+      <path d="M0 0h20v24H0z" fill="#efd7a4" stroke="#ad845b" strokeWidth=".7"/>
+      <path d={mark} transform="translate(1 3)" fill="none" stroke={ink} strokeWidth="1.65" strokeLinecap="round" strokeLinejoin="round"/>
+    </g>)}
+    <circle cx="51" cy="4" r="3.1" fill="#9f5342"/><circle cx="50" cy="3" r=".8" fill="#ffd2ad"/>
   </g>;
 }
 
 function Testimony() {
-  return <g transform="translate(18 45)">
-    <path d="M0 37h93v6H0zM8 43h5v34H8zm69 0h5v34h-5z" fill="#3d3030" stroke="#dca575" strokeOpacity=".65"/>
-    <path d="M8 27h12v11H8zm2-2h8v3h-8zm64 3h12v10H74zm2-2h8v3h-8z" fill="#d7a577"/>
-    <path d="M30 35v-9l15-3 17 4v10l-17-2z" fill="#efd5a9" stroke="#b38c66"/>
-    <path d="m45 24 0 11m-11-6 8-1m6 0 10 2" stroke="#937458" fill="none"/>
+  return <g transform="translate(19 38)">
+    <path d="M0 47h106v5H0zM8 52h5v23H8zm85 0h5v23h-5z" fill="#3d3030" stroke="#dca575" strokeOpacity=".65"/>
+    <path d="M4 39h10v9H4zm1-2h8v3H5zm87 2h10v9H92zm1-2h8v3h-8z" fill="#d7a577"/>
+    <path d="m14 14 20-5 19 4 18-4 20 5v35l-20-3-18 4-19-4-20 3Z" fill="#3a2927" opacity=".67" transform="translate(2 3)"/>
+    <path d="m14 14 20-5 19 4 18-4 20 5v35l-20-3-18 4-19-4-20 3Z" fill="#f0d5a6" stroke="#b38c66"/>
+    <path d="M53 13v37M20 20l14-3 12 2m-26 21 14-2 12 1m14-20 11-2 14 3m-25 19 11-1 14 2" stroke="#b59065" fill="none"/>
+    <path d="M45 35 26 25m0 0 3 8m-3-8 8-1" data-note-direction="left" stroke="#416971" fill="none" strokeWidth="2.3" strokeLinecap="round" strokeLinejoin="round"/>
+    <path d="m61 34 18-10m0 0-3 8m3-8-8-1" data-note-direction="right" stroke="#a0523e" fill="none" strokeWidth="2.3" strokeLinecap="round" strokeLinejoin="round"/>
+  </g>;
+}
+
+function FinalPapers() {
+  return <g transform="translate(245 48)">
+    <g data-story-motif="old-invitation" transform="rotate(-10 23 22)">
+      <path d="M2 3h48v49H2z" fill="#121b25" opacity=".68"/>
+      <path d="M0 0h47v49H0z" fill="#d7af7e" stroke="#aa825d"/>
+      <path d="M5 6h37v35H5zM11 13h25m-21 5h17m-19 6h21" fill="none" stroke="#8b694b"/>
+      <path d="m17 31 6-3 6 3-6 3-6-3Z" fill="#92554d"/>
+    </g>
+    <g data-story-motif="fresh-line" transform="translate(43 18) rotate(7 25 20)">
+      <path d="M2 4h56v48H2z" fill="#121b25" opacity=".63"/>
+      <path d="M0 0h55v48H0z" fill="#f0d9a9" stroke="#c7a578"/>
+      <path d="M8 34h39" fill="none" stroke="#947e62" strokeWidth="1.8"/>
+    </g>
   </g>;
 }
