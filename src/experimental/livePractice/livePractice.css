@@ -425,3 +425,77 @@
   background-color: currentColor;
   mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M5 2h14v20H5zM5 12h14M5 7h14M5 17h14M12 7v10' fill='none' stroke='black' stroke-width='1.5' stroke-linejoin='round'/%3E%3C/svg%3E") center / contain no-repeat;
 }
+
+/* Premium career broadcast hierarchy. The labels never own a touch zone. */
+.live-practice[data-premium-hud] .live-practice-top > a,
+.live-practice[data-premium-hud] .live-practice-tools {
+  flex: 0 0 auto;
+}
+.live-practice[data-premium-hud] .live-practice-score {
+  min-inline-size: 0;
+  padding: 2px 8px;
+  pointer-events: none;
+  border-radius: 10px;
+}
+.live-practice[data-premium-hud] .premium-score {
+  display: grid;
+  justify-items: center;
+  gap: 2px;
+  min-inline-size: 0;
+  line-height: 1;
+  font-variant-numeric: tabular-nums;
+}
+.live-practice[data-premium-hud] .premium-score-games {
+  display: flex;
+  align-items: baseline;
+  justify-content: center;
+  gap: 5px;
+}
+.live-practice[data-premium-hud] .premium-score-games small {
+  color: #f4ce92;
+  font-size: .65rem;
+  font-weight: 700;
+}
+.live-practice[data-premium-hud] .premium-score-games strong { font-size: 1.23rem; font-weight: 750; }
+.live-practice[data-premium-hud] .premium-score-points {
+  color: #ccdce5;
+  font-size: .7rem;
+  font-weight: 650;
+}
+.live-practice[data-premium-hud] .premium-score-points > span { color: #a9bbc9; }
+.live-practice[data-premium-hud] .playtest-status {
+  gap: 4px;
+  flex-wrap: wrap;
+}
+.live-practice[data-premium-hud] .playtest-status > span {
+  min-inline-size: 0;
+  max-inline-size: 100%;
+  padding: 3px 7px;
+  overflow-wrap: anywhere;
+}
+.live-practice[data-premium-hud] .playtest-status > .live-practice-authority[data-mode="auto"] {
+  color: #c6d6df;
+  background: #111d2be8;
+}
+.live-practice[data-premium-hud] .court-zone-guide > span {
+  min-inline-size: 0;
+  padding-inline: 5px;
+  overflow-wrap: anywhere;
+}
+.live-practice[data-premium-hud] .court-zone-guide > span > strong {
+  font-weight: 750;
+}
+.live-practice[data-premium-hud] .court-zone-guide > span + span > strong { color: #ffe0ab; }
+.live-practice[data-premium-hud] .live-practice-result:not([data-final]) {
+  width: auto;
+  max-inline-size: 400px;
+  margin-inline: auto;
+  padding: 7px 10px;
+  gap: 4px;
+  border-color: #537384;
+  background: #121f2bf5;
+  overflow-wrap: anywhere;
+}
+.live-practice[data-premium-hud] .live-practice-result:not([data-final]) strong { color: #e9f2f8; }
+.live-practice[data-premium-hud] .live-practice-result[data-point-fault] { border-color: #a98a59; }
+.live-practice[data-premium-hud] .live-practice-result[data-point-fault] strong { color: #ffe0ab; }

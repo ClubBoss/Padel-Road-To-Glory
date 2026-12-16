@@ -1,3 +1,4 @@
+import { PremiumScore } from './PremiumScore';
 import { choiceCopy } from '../incrementalV02/choiceCopy';
 import { inc2Enabled } from '../incrementalV02/flag';
 import { useEffect, useRef, useState } from 'react';
@@ -265,6 +266,9 @@ export function LivePractice({ disposable }: { disposable?: DisposableLiveSet } 
     Boolean(playtest && experience && continuousPresentation && disposable?.loaded.source === 'career' && disposable.visualMode === 'premium-v1')));
   const fastForward = Boolean(disposable?.fastForward);
   const visualMode = disposable?.visualMode;
+  const premiumHud = Boolean(playtest && experience && disposable?.premium2 && disposable.physical &&
+    disposable.unified && disposable.loaded.source === 'career' && disposable.returnSurface !== 'cup' &&
+    visualMode === 'premium-v1');
   const visualModeRef = useRef(visualMode);
   visualModeRef.current = visualMode;
   const [pacing, setPacing] = useState<{ speed: PlaybackSpeed; locked: boolean }>({ speed: 1, locked: false });
@@ -786,7 +790,7 @@ export function LivePractice({ disposable }: { disposable?: DisposableLiveSet } 
     ? `${exhibition.equipment.racket}:${exhibition.equipment.jersey}:${exhibition.equipment.overgrip}:${exhibition.equipment.wristband}`
     : undefined;
   return (
-    <main className="live-practice" data-playtest={playtest || undefined} data-experience={experience || undefined} data-premium2={disposable?.premium2 || undefined} data-aim-version={disposable?.aimVersion} lang={locale} data-phase={hud.phase} data-speed={fastForward ? pacing.speed : undefined} data-visual={visualMode} data-equipment={equipmentTag} data-menu={menuOpen} data-exhibition={careerEntry && !disposable || undefined} data-wave3={physicalCandidate ? racketVersion : undefined}>
+    <main className="live-practice" data-playtest={playtest || undefined} data-experience={experience || undefined} data-premium2={disposable?.premium2 || undefined} data-premium-hud={premiumHud || undefined} data-aim-version={disposable?.aimVersion} lang={locale} data-phase={hud.phase} data-speed={fastForward ? pacing.speed : undefined} data-visual={visualMode} data-equipment={equipmentTag} data-menu={menuOpen} data-exhibition={careerEntry && !disposable || undefined} data-wave3={physicalCandidate ? racketVersion : undefined}>
       <div className="live-practice-court" inert={Boolean(finishing)} data-testid="live-practice-court" ref={surface} aria-label={t.arena}>
         <canvas ref={canvas} aria-hidden="true" />
         <div className="live-practice-stick" ref={stick} hidden aria-hidden="true" />
@@ -796,12 +800,16 @@ export function LivePractice({ disposable }: { disposable?: DisposableLiveSet } 
             onClick={disposable && (event => { event.preventDefault(); if (!transferred.current) disposable.onBack(); })}
             aria-describedby={showExitNote ? 'inc2-exit-note' : undefined}
             aria-label={disposable?.returnSurface === 'cup' ? translated('Back to Cup', 'К кубку') : t.back}><ArrowLeft size={18} aria-hidden="true" /></a>
-          <div className="live-practice-score" role="status" aria-label={`${translated('Your pair', 'Ваша пара')} (${nearName}) ${hud.near}, ${farName} ${hud.far}${selective && hud.set
+          <div className="live-practice-score" role="status" aria-label={`${translated('Your pair', 'Ваша пара')} (${nearName}) ${hud.near}, ${farName} ${hud.far}${(selective || premiumHud) && hud.set
             ? `, ${hud.set.tieBreak ? t.tieBreakWord : translated('Points', 'Очки')} ${hud.set.points.join('–')}` : ''}`}>
-            <span className="live-practice-own-score">
-              <small aria-hidden="true">{translated('You', 'Вы')}</small>{hud.near}
-            </span><i aria-hidden="true">–</i><span>{hud.far}</span>
-            {hud.set && <small className="live-practice-points" data-tie={hud.set.tieBreak}>{hud.set.tieBreak ? (playtest ? translated('TB ', 'ТБ ') : t.tieBreakWord + ' ') : ''}{hud.set.points[0]}–{hud.set.points[1]}</small>}
+            {premiumHud ? <PremiumScore own={translated('You', 'Вы')} games={[hud.near, hud.far]}
+              points={hud.set ? { values: hud.set.points, label: hud.set.tieBreak ? translated('TB', 'ТБ') : translated('Pts', 'Очки') } : undefined} />
+              : <>
+                <span className="live-practice-own-score">
+                  <small aria-hidden="true">{translated('You', 'Вы')}</small>{hud.near}
+                </span><i aria-hidden="true">–</i><span>{hud.far}</span>
+                {hud.set && <small className="live-practice-points" data-tie={hud.set.tieBreak}>{hud.set.tieBreak ? (playtest ? translated('TB ', 'ТБ ') : t.tieBreakWord + ' ') : ''}{hud.set.points[0]}–{hud.set.points[1]}</small>}
+              </>}
             {!playtest && <div data-mode={hud.authority} className="live-practice-authority" aria-label={hud.authority === 'auto' ? t.auto : t.manual}>
               <i aria-hidden="true" />{hud.authority === 'auto' ? '' : t.manual}
             </div>}
@@ -852,7 +860,8 @@ export function LivePractice({ disposable }: { disposable?: DisposableLiveSet } 
         {hud.phase === 'error' && <button type="button" className="live-practice-float live-practice-float-button"
           onClick={() => location.reload()}>{t.reload}</button>}
         {!playtest && hud.cue && (hud.phase === 'live' || (hud.phase === 'ended' && hud.cueTier)) && <span className="live-practice-cue" data-tier={hud.cueTier ?? 'normal'}>{t[hud.cue]}</span>}
-        {hud.result && <div className="live-practice-result" data-final={playtest ? hud.set?.winner : undefined} role="status">
+        {hud.result && <div className="live-practice-result" data-final={playtest ? hud.set?.winner : undefined}
+          data-point-fault={premiumHud && !hud.set?.winner ? hud.set?.fault : undefined} role="status">
           {feedbackLine ? <>
             {hud.set?.winner && <strong className="playtest-final" data-testid="live-set-result">
               {hud.set.winner === 'near' ? translated('Set won', 'Сет выигран') : translated('Set lost', 'Сет проигран')} · {score}
