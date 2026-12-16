@@ -1,0 +1,12 @@
+.universe-art {
+  display: block;
+  inline-size: 100%;
+  block-size: auto;
+  max-inline-size: 100%;
+  aspect-ratio: 5 / 2;
+  overflow: hidden;
+  background: #27333b;
+  border-radius: inherit;
+  pointer-events: none;
+  user-select: none;
+}
