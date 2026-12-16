@@ -125,6 +125,10 @@ export function IncHomePanel({ prop, state, ru, t, disabled, earthActive, earthC
           });
           const alternate = one.count > 0 && postponed(price);
           const maxAlternate = max.count >= 2 && postponed(max.cost);
+          const maxNote = maxAlternate ? `inc2-max-tradeoff-${k}` : undefined;
+          const purchaseNote = !full && (!one.count || alternate)
+            ? maxAlternate && maxAlternate === alternate ? maxNote : `inc2-buy-note-${k}`
+            : undefined;
           return (
             <li key={k} className={'inc2-track' + (full ? ' is-full' : '')} data-testid={`inc2-track-${k}`}>
               <div className="inc2-track-top">
@@ -140,26 +144,27 @@ export function IncHomePanel({ prop, state, ru, t, disabled, earthActive, earthC
               </div>
               <div className="inc2-bar" aria-hidden="true"><span style={{ width: `${Math.round(100 * inc.local[k] / cap)}%` }} /></div>
               <div className="inc2-track-foot">
-                <small className="inc2-note" id={maxAlternate && maxAlternate === alternate ? `inc2-max-tradeoff-${k}` : undefined}>{full ? t('Max for this home', 'Максимум для этого дома')
+                <small className="inc2-note" id={purchaseNote}>{full ? t('Max for this home', 'Максимум для этого дома')
                   : !one.count ? <span title={formatCashCents(price - cashCents)}>{t(...choiceCopy.stillNeed)} {compact(price - cashCents)}</span>
                   : alternate ? <>{maxAlternate === alternate ? t(...choiceCopy.bothLater) : t(...choiceCopy.later)}: {trackCopy(t, alternate)[0]}</>
                   : ms && milestoneRate && !capped ? <><Star size={11} aria-hidden="true" /> {t(`Level ${ms}: ${mult(milestoneRate)} boost`, `Уровень ${ms}: буст ${mult(milestoneRate)}`)}</> : null}</small>
                 {!full && <>
                   <button type="button" className="x2-btn is-small" data-testid={`inc2-buy-${k}`} disabled={busy || one.count < 1}
+                    aria-describedby={purchaseNote}
                     onClick={() => act({ op: 'buy', track: k, count: 1 })}
                     title={formatCashCents(price)}
                     aria-label={t(`Buy ${name} level ${nextLvl} for ${formatCashCents(price)}`, `Купить ${name}, уровень ${nextLvl}, за ${formatCashCents(price)}`)}>
                     <span className="x2-num">{compact(price)}</span>
                   </button>
                   <button type="button" className="x2-btn is-small is-quiet" data-testid={`inc2-max-${k}`} disabled={busy || max.count < 2}
-                    aria-describedby={maxAlternate ? `inc2-max-tradeoff-${k}` : undefined}
+                    aria-describedby={maxNote}
                     onClick={() => act({ op: 'buy', track: k, count: max.count })}
                     title={formatCashCents(max.cost)}
                     aria-label={t(`Buy ${max.count} levels of ${name} for ${formatCashCents(max.cost)}`, `Купить ${max.count} ур. «${name}» за ${formatCashCents(max.cost)}`)}>
                     {t('Max', 'Макс')} ×{max.count}{max.count >= 2 && <small>{compact(max.cost)}</small>}
                   </button>
                 </>}
-                {maxAlternate && maxAlternate !== alternate && <small id={`inc2-max-tradeoff-${k}`} className="inc2-max-tradeoff">{t(...choiceCopy.maxLater)}: {trackCopy(t, maxAlternate)[0]}</small>}
+                {maxAlternate && maxAlternate !== alternate && <small id={maxNote} className="inc2-max-tradeoff">{t(...choiceCopy.maxLater)}: {trackCopy(t, maxAlternate)[0]}</small>}
               </div>
             </li>
           );

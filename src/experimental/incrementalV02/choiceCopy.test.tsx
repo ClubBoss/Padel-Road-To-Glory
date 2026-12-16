@@ -63,3 +63,19 @@ it('shows actual trainer increments and the resulting rank or remaining effort, 
   expect(render(false, 1, false, true)).toContain('12 → 18');
   expect(render(false, 30)).not.toContain('Short +1');
 });
+
+it('associates Buy 1 with its actual opportunity cost or exact shortage in EN/RU', () => {
+  const buy = (html: string, track: string) => html.match(new RegExp('<button[^>]*data-testid="inc2-buy-' + track + '"[^>]*>'))?.[0];
+  for (const ru of [false, true]) {
+    const localized = (cashCents: number) =>
+      renderToStaticMarkup(<IncHomePanel prop={{ inc, cashCents, act: noop }} state={delta}
+        t={(en, local) => ru ? local : en} ru={ru} disabled={false} />);
+    const held = localized(2000);
+    expect(buy(held, 'power')).toContain('aria-describedby="inc2-buy-note-power"');
+    expect(held).toContain(ru ? 'id="inc2-buy-note-power">Отложится: Тренажёр ловкости' : 'id="inc2-buy-note-power">Postpones: Agility trainer');
+    const short = localized(706);
+    expect(buy(short, 'agility')).toContain('aria-describedby="inc2-buy-note-agility"');
+    expect(short).toMatch(/id="inc2-buy-note-agility"><span title="\$12\.94">/);
+    expect(buy(localized(4000), 'power')).not.toContain('aria-describedby');
+  }
+});
