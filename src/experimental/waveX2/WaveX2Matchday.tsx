@@ -29,9 +29,10 @@ import { ALEX_X3_BUST } from '../waveX3/waveX3Assets';
 import { X3PairArt } from '../waveX3/X3PairArt';
 import { PairArt } from './PairArt';
 import { LivingPlans } from './LivingPlans';
+import { usesTitleSeries } from '../v10d/career';
 import { livePairPlan } from './livePairPlan';
 import './livingMatchday.css';
-import { activePartner, ARENA_NAMES, pairStyle, styleTail, venueName, type MatchChoice, type MatchSelection, type NextMatch, type T } from './waveX2Model';
+import { activePartner, ARENA_NAMES, pairStyle, titleProgress, styleTail, venueName, type MatchChoice, type MatchSelection, type NextMatch, type T } from './waveX2Model';
 
 const PLAN_LABELS: Record<'en' | 'ru', Record<MatchPlan, string>> = {
   en: { balanced: 'Balanced', net_pressure: 'Net pressure', patient_defense: 'Defend' },
@@ -218,6 +219,35 @@ export function WaveX2Matchday({
   const displayPlan = (matchProgram && draft ? draft.selected ?? draft.plan : pairPlan ? draft?.selected : draft?.plan) ?? plan;
   // Quick settlement still permits ordinary sporting play. The existing
   // Styles Tour predicate decides which selected tactics can advance the tour.
+  // Read actual club eligibility and the authoritative record for the intended
+  // rival. This is a consequence of a win, not a predicted outcome or payout.
+  let clubStakes: string | undefined;
+  if (clubhouse && playtest && living && intent && live && !draft && !disabled && !pending &&
+      !allCleared && !arenaEvent && !selection.elite && !tour && state.world?.functional && state.archive?.mode === 'sport-stable' &&
+      deltaRival(state, isTitle, 'club', undefined, false, selection.ordinaryName).name === rivalName) {
+    const progress = titleProgress(state);
+    if (isTitle && progress.ready) {
+      if (usesTitleSeries(state)) {
+        const { won, lost } = state.world.series;
+        clubStakes = won === 1 && lost === 1 ? t('This is the deciding set. A win earns the title.', 'Это решающий сет. Победа принесёт титул.')
+          : won === 1 ? t('Win this set to earn the title.', 'Победа в этом сете принесёт титул.')
+          : lost === 1 ? t('Win this set to stay in the title series. Two set wins earn the title.',
+            'Победа оставит вас в титульной серии. Для титула нужны две победы в сетах.')
+          : t('Win two sets in this series to earn the title.', 'Для титула нужны две победы в сетах этой серии.');
+      } else {
+        clubStakes = t('Win this set to earn the title and advance to the next stage.',
+          'Победа принесёт титул и откроет следующий этап.');
+      }
+    } else if (!isTitle) {
+      clubStakes = !progress.ready
+        ? progress.wins + 1 === progress.needed ? t('A win here unlocks the title set.', 'Победа откроет титульный сет.')
+          : t('A win here brings you closer to the title set.', 'Победа приблизит вас к титульному сету.')
+        : state.world.rivals[rivalName]?.won
+          ? t('Optional practice · The title set is already available.', 'Необязательная практика · Титульный сет уже доступен.')
+          : t('Optional · A win would be your first recorded against this pair.',
+            'Необязательно · Это может стать вашей первой записанной победой над этой парой.');
+    }
+  }
   const tourPlanConsequence = clubhouse && playtest && living && !draft && !disabled && !invalid && !pending &&
     cupReady && arenaEvent && selection.champion && tour?.format === 'styles' && tourPlans &&
     Boolean(tour.elite) === Boolean(selection.elite) &&
@@ -480,8 +510,12 @@ export function WaveX2Matchday({
       <div className={`x2-dock-action${living && live && !draft ? " living-live-launch" : ""}`} data-testid={draft ? 'wx-draft-actions' : 'wx-play-actions'}>
         {!draft ? (
           <>
+            {clubStakes && <p className="x2-small x2-match-stakes" id="wx-club-match-stakes" aria-live="polite"
+              data-testid="wx-club-match-stakes">{clubStakes}</p>}
             {live ? (
-              <button type="button" className="x2-cta is-block" data-testid="wx-play-now" ref={nextPlay} disabled={disabled || pending || invalid} onClick={() => onPlay(selection)}>
+              <button type="button" className="x2-cta is-block" data-testid="wx-play-now" ref={nextPlay}
+                aria-describedby={clubStakes ? 'wx-club-match-stakes' : undefined}
+                disabled={disabled || pending || invalid} onClick={() => onPlay(selection)}>
                 <Play size={18} aria-hidden="true" />
                 {!pending && receiveLabel
                   ? <span>{playLabel}<small data-testid="wx-play-receive">{receiveLabel}</small></span>

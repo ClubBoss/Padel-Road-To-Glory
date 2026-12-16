@@ -227,3 +227,7 @@
   display: block;
   margin-block-start: 4px;
 }
+
+.x2[data-ux-direction="clubhouse"] .living-matchday .x2-match-stakes {
+  margin: 0;
+}

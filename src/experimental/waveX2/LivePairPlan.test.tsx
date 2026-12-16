@@ -221,3 +221,34 @@ it('explains if the currently selected Arena plan can advance the Styles Tour wi
   expect(make(cup.usualPlan, { state: recorded })).toContain('This event already counts toward the Styles Tour.');
   expect(await authority.read(fresh.row.careerId)).toEqual(before);
 });
+
+describe('Clubhouse match stakes', () => {
+  it('separates a qualifying win, optional first win, a repeat and the actual title launch', async () => {
+    const { fresh, authority } = await createCareer();
+    const unqualified = { ...fresh.save.delta, localWins: 1 };
+    const ready = { ...unqualified, localWins: 2, world: { ...unqualified.world!, rivals: {
+      ...unqualified.world?.rivals, 'Mia & Leo': { played: 2, won: 1 },
+    } } };
+    const before = await authority.read(fresh.row.careerId);
+    const card = (state: typeof ready, pick: Parameters<typeof matchIntent>[1], extra = {}) =>
+      render({ state, intent: matchIntent(state, pick), clubhouse: true, ...extra }, control);
+    const played = { kind: 'ordinary', name: 'Mia & Leo' } as const;
+    const newPair = { kind: 'ordinary', name: 'Nora & Sam' } as const;
+    const title = { kind: 'title' } as const;
+    expect(card(unqualified as typeof ready, played)).toContain('A win here unlocks the title set.');
+    const repeat = card(ready, played);
+    expect(repeat).toContain('Optional practice · The title set is already available.');
+    expect(repeat).not.toMatch(/data-testid="wx-play-now"[^>]*disabled/);
+    expect(card(ready, newPair)).toContain('Optional · A win would be your first recorded against this pair.');
+    expect(card(ready, title)).toContain('Win this set to earn the title and advance to the next stage.');
+    expect(card({ ...ready, world: { ...ready.world, finishImportedSeries: true, series: { won: 0, lost: 1 } } }, title))
+      .toContain('Win this set to stay in the title series. Two set wins earn the title.');
+    expect(card({ ...ready, world: { ...ready.world, finishImportedSeries: true, series: { won: 1, lost: 1 } } }, title))
+      .toContain('This is the deciding set. A win earns the title.');
+    expect(card(ready, played, { ru: true, t: tRu })).toContain('Необязательная практика · Титульный сет уже доступен.');
+    for (const opts of [{ clubhouse: false }, { disabled: true }, { pending: true }, { intent: null }]) {
+      expect(card(ready, played, opts)).not.toContain('data-testid="wx-club-match-stakes"');
+    }
+    expect(await authority.read(fresh.row.careerId)).toEqual(before);
+  });
+});
