@@ -1,0 +1,259 @@
+/* Direction candidate only. Load after app CSS and set
+   data-ux-direction="clubhouse" on the existing .x2 shell. Remove for baseline.
+   Existing .x2 room image, .x2 court backdrop, athlete layer and shipped
+   equipment-backdrop.webp are the only artwork. No new bindings or actions. */
+
+.x2[data-ux-direction="clubhouse"] {
+  --club-room: #19191a;
+  --club-deep: #142022;
+  --club-teak: #342820;
+  --club-rim: #84664e;
+  --club-copper: #e4a978;
+  --club-linen: #ffe9c2;
+  --club-teal: #96cebf;
+  --x2-ink: #151f20;
+  --x2-navy: #203031;
+  --x2-raised: #2a3837;
+  --x2-line: #ffffff18;
+  --x2-line-strong: #f7d2a557;
+  --x2-text: #fff2de;
+  --x2-text-2: #ddcec0;
+  --x2-text-3: #c3b8ad;
+  --x2-gold: #f0bf88;
+  --x2-ally: #96cebf;
+  --x2-rival: #edaa92;
+  --x2-optic: #f7d8a0;
+  --x2-optic-ink: #2d2117;
+  background: var(--club-deep);
+}
+.x2[data-ux-direction="clubhouse"] .x2-top {
+  background: linear-gradient(180deg, #211c18, #211c18ed);
+  border-block-end-color: #e4a9783b;
+}
+.x2[data-ux-direction="clubhouse"] .x2-dock {
+  background: #1b292aea;
+  border-block-start-color: #96cebf4d;
+}
+.x2[data-ux-direction="clubhouse"] .x2-dock button[aria-current="page"] { color: var(--club-linen); }
+.x2[data-ux-direction="clubhouse"] :is(button, a, summary):focus-visible {
+  outline: 2px solid #fff0b6;
+  outline-offset: -3px;
+}
+.x2[data-ux-direction="clubhouse"] :is(
+  [data-testid="wx-home-play"],
+  [data-testid="wx-play-now"],
+  [data-testid="wx-play-live"],
+  [data-testid="wx-play-event"],
+  [data-testid="wx-recover-live"]
+):not(:disabled) {
+  min-block-size: 44px;
+  color: #302317;
+  border: 1px solid #ffe9c2;
+  background: linear-gradient(180deg, #ffe8b9, #edc18a);
+  box-shadow: inset 0 -2px 0 #a8703f77;
+  border-radius: 8px;
+}
+
+/* Home: play from the room, not from a list of dashboards. The room and
+   ticket span the shell; the two actual room actions stay on their anchors. */
+.x2[data-ux-direction="clubhouse"] [data-testid="wx-home-screen"] {
+  background: linear-gradient(180deg, var(--club-room), var(--club-deep) 70%);
+}
+.x2[data-ux-direction="clubhouse"] [data-testid="wx-living-room"] {
+  background:
+    radial-gradient(76% 77% at 50% 63%, #614631 0%, #2d2520 63%, transparent 100%),
+    linear-gradient(170deg, #372821, #1b2524 84%);
+  border-block-end: 1px solid #b47d5a86;
+}
+.x2[data-ux-direction="clubhouse"] .premium-home-reflow .x2-room-plaque {
+  padding: .55rem .8rem .2rem;
+  background: linear-gradient(180deg, #30251f, #30251f10);
+}
+.x2[data-ux-direction="clubhouse"] .x2-room-plaque .x2-eyebrow { color: var(--club-copper); }
+.x2[data-ux-direction="clubhouse"] .x2-room-plaque .x2-title {
+  color: var(--club-linen);
+  font-size: clamp(19px, 5.8vw, 26px);
+  letter-spacing: .015em;
+}
+.x2[data-ux-direction="clubhouse"] .x2-room .x2-hotspot {
+  min-block-size: 44px;
+  min-inline-size: 44px;
+  color: #fff0d9;
+  background: #2d241de9;
+  border: 1px solid #c89466b0;
+  border-radius: 8px;
+}
+.x2[data-ux-direction="clubhouse"] .x2-room .x2-hotspot i {
+  color: #29261c;
+  background-color: #e6b58a;
+}
+.x2[data-ux-direction="clubhouse"] .x2-room .x2-hotspot:is(.is-active,.is-ready) i { background: var(--club-teal); }
+.x2[data-ux-direction="clubhouse"] [data-testid="wx-next-ticket"] {
+  margin: 0;
+  padding: 9px max(12px, env(safe-area-inset-right)) 10px max(12px, env(safe-area-inset-left));
+  border-radius: 0;
+  border: 0;
+  border-block-end: 1px solid #b47d5a70;
+  background: linear-gradient(120deg, #34302a, #203132 82%);
+  box-shadow: none;
+}
+.x2[data-ux-direction="clubhouse"] .x2-ticket-head > div { min-inline-size: 0; }
+.x2[data-ux-direction="clubhouse"] .x2-ticket-head .x2-eyebrow { color: #ffeed5; }
+.x2[data-ux-direction="clubhouse"] .x2-ticket-objective { color: #e0b887; }
+.x2[data-ux-direction="clubhouse"] [data-testid="wx-next-ticket"] .x2-ticket-vs {
+  border-block-start: 1px solid #f7d2a536;
+  padding-block: 6px 2px;
+}
+.x2[data-ux-direction="clubhouse"] [data-testid="wx-next-ticket"] .lh-journal {
+  min-inline-size: 44px;
+  min-block-size: 44px;
+  color: var(--club-linen);
+  background: #1c2a2a;
+  border-color: #cfa88365;
+}
+.x2[data-ux-direction="clubhouse"] [data-testid="wx-home-screen"] .em2-progression {
+  background: #263233;
+  border-color: #96cebf50;
+}
+
+/* Athlete: genuine existing portrait/kit is the room's visual centre. The
+   tab row is a compact locker-room rail, not another framed card. */
+.x2[data-ux-direction="clubhouse"] [data-testid="wx-equipment-view"] > [role="tablist"] {
+  background: #202929;
+  border: 0;
+  border-block-end: 1px solid #bc987765;
+  border-radius: 0;
+  gap: 3px;
+  padding: 2px 0;
+}
+.x2[data-ux-direction="clubhouse"] [data-testid="wx-equipment-view"] > [role="tablist"] button {
+  min-block-size: 44px;
+  min-inline-size: 0;
+  padding: 4px 3px;
+  background: transparent;
+  color: #decec0;
+  border-radius: 6px 6px 0 0;
+  overflow-wrap: anywhere;
+}
+.x2[data-ux-direction="clubhouse"] [data-testid="wx-equipment-view"] > [role="tablist"] button[aria-selected="true"] {
+  color: #ffe4b6;
+  background: #393029;
+  box-shadow: inset 0 -3px #e0ad7a;
+  font-weight: 750;
+}
+.x2[data-ux-direction="clubhouse"] .freeze-gear-head {
+  color: var(--club-linen);
+  font-family: var(--x2-display);
+  font-size: clamp(18px, 6vw, 24px);
+  line-height: 1.12;
+}
+.x2[data-ux-direction="clubhouse"] [data-testid="wx-paperdoll"] {
+  margin-inline: -4px;
+  border: 0;
+  border-block: 1px solid #b8845f8c;
+  border-radius: 0;
+  background:
+    radial-gradient(43% 70% at 50% 47%, #deb78652, transparent 76%),
+    linear-gradient(90deg, #182625ee, #2b383642 50%, #182625ed),
+    linear-gradient(0deg, #151f20c9, #151f203d),
+    url('/assets/wave-x/equipment-backdrop.webp') center 65% / cover no-repeat;
+  padding: 7px 5px;
+}
+.x2[data-ux-direction="clubhouse"] [data-testid="wx-paperdoll"] .x2-hero-grid {
+  grid-template-columns: minmax(0, 1fr) minmax(88px, 1.5fr) minmax(0, 1fr);
+  gap: 6px;
+}
+.x2[data-ux-direction="clubhouse"] [data-testid="wx-paperdoll"] .x2-slot {
+  min-inline-size: 44px;
+  min-block-size: 54px;
+  background: #1b2726e6;
+  border-color: #c6a17e75;
+  border-radius: 7px;
+}
+.x2[data-ux-direction="clubhouse"] [data-testid="wx-paperdoll"] .x2-slot.is-selected {
+  color: #ffebc3;
+  background: #43362ae6;
+  border-color: #f1c189;
+  box-shadow: inset 0 -2px #d69e68;
+}
+.x2[data-ux-direction="clubhouse"] [data-testid="wx-paperdoll"] .x2-slot-name { color: #f7e4cf; }
+.x2[data-ux-direction="clubhouse"] :is([data-testid="wx-slot-detail"], [data-testid="wx-cases-panel"]) {
+  border-radius: 8px;
+  background: #202c2c;
+  border-color: #c6a17e55;
+}
+
+/* Matchday: the court entrance and faces set the scene. Inline role/lineup
+   labels, selected plan, receive controls, and the existing sticky Play
+   keep their DOM order and real meaning. */
+.x2[data-ux-direction="clubhouse"] [data-testid="wx-matchday-view"] {
+  background:
+    linear-gradient(171deg, #301f16bd, #182827a6 31%, #172323ee 65%, #152122),
+    var(--x2-match-bg, none) center top / cover no-repeat;
+}
+.x2[data-ux-direction="clubhouse"] [data-testid="wx-format-title"] {
+  color: var(--club-linen);
+  font-size: clamp(22px, 6vw, 30px);
+  letter-spacing: .025em;
+}
+.x2[data-ux-direction="clubhouse"] [data-testid="wx-vs-stage"] {
+  gap: 5px;
+  padding-block: 7px;
+  background: linear-gradient(90deg, #233b38b0, #1a2325ba 51%, #482b25a6);
+  border-block: 1px solid #cd9c766d;
+}
+.x2[data-ux-direction="clubhouse"] [data-testid="wx-vs-stage"] .x2-side {
+  min-inline-size: 0;
+  border: 0;
+  border-radius: 0;
+  background: none;
+  padding: 4px 6px;
+}
+.x2[data-ux-direction="clubhouse"] .x2-side-art .x3-bust-tile {
+  border-color: #ffffff2b;
+  background: linear-gradient(#273c39a1, #142424b8);
+  box-shadow: none;
+}
+.x2[data-ux-direction="clubhouse"] .x2-side.is-rival .x2-side-art .x3-bust-tile {
+  background: linear-gradient(#6c3e35a3, #352729bc);
+}
+.x2[data-ux-direction="clubhouse"] .x2-vs-mark { color: #e0b185; }
+.x2[data-ux-direction="clubhouse"] [data-testid="wx-matchday-view"] :is(.x2-pick button,.living-plans button,.x2-side-choice) {
+  min-block-size: 44px;
+  border-color: #a28a716e;
+  border-radius: 8px;
+  background: #1b2a2bdc;
+  color: #eadccd;
+}
+.x2[data-ux-direction="clubhouse"] [data-testid="wx-matchday-view"] :is(.x2-pick button,.living-plans button,.x2-side-choice):is([aria-checked="true"],[aria-pressed="true"]) {
+  color: #ffe9c0;
+  border-color: #c4996e;
+  background: #46382e;
+  box-shadow: inset 0 -2px #e9b17c;
+}
+.x2[data-ux-direction="clubhouse"] [data-testid="wx-matchday-view"] .x2-dock-action {
+  background: #202c2df2;
+  border-color: #bd997345;
+  border-radius: 10px;
+}
+.x2[data-ux-direction="clubhouse"] [data-testid="wx-matchday-view"] .x2-details {
+  background: #223232;
+  border-color: #ba9a767f;
+  border-radius: 7px;
+}
+
+/* Give the room more screen once the existing actions have room to breathe,
+   while retaining the known working geometry at 320×568 and short zoom. */
+@media (min-width: 360px) and (min-height: 680px) {
+  .x2[data-ux-direction="clubhouse"] .premium-home-reflow .premium-home-stage { flex-basis: 210px; }
+  .x2[data-ux-direction="clubhouse"] .premium-home-reflow .x2-room-plate-wrap { width: min(108cqw, 152cqh, 525px); }
+}
+@media (max-width: 359px) {
+  .x2[data-ux-direction="clubhouse"] [data-testid="wx-equipment-view"] > [role="tablist"] button { font-size: .75rem; }
+  .x2[data-ux-direction="clubhouse"] [data-testid="wx-paperdoll"] .x2-hero-grid { gap: 4px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .x2[data-ux-direction="clubhouse"] :is([data-testid="wx-home-screen"], [data-testid="wx-equipment-view"], [data-testid="wx-matchday-view"]) {
+    animation: none;
+  }
+}
