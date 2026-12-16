@@ -24,3 +24,11 @@ export function equipFromReceipt(shown: DeltaState, id: Draw['id']) {
     return equipArchiveModel(current, id, archive.revision);
   };
 }
+
+/** A failed preparation must not acknowledge the previous receipt. */
+export async function confirmReceiptPreparation(write: Promise<DeltaState | undefined>, committed: (draft: DeltaState) => void) {
+  const prepared = await write;
+  if (!prepared?.draft) return false;
+  committed(prepared);
+  return true;
+}

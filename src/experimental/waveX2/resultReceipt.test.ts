@@ -1,8 +1,9 @@
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import { createArchiveCareer } from '../v10g/sportFirst';
+import { prepareDeltaMatch } from '../w19/deltaEngine';
 import { type ArchiveCase } from '../bplus/archive';
 import { compareToEquipped } from './gearCompare';
-import { equipFromReceipt, receiptAction } from './resultReceipt';
+import { confirmReceiptPreparation, equipFromReceipt, receiptAction } from './resultReceipt';
 
 function fixture() {
   const state = createArchiveCareer(1000, 'sport-stable');
@@ -48,5 +49,25 @@ describe('beta receipt actions', () => {
     expect(equipFromReceipt(s, '1:shorts:epic')(s)).toBe(s);
     const next = { ...s, matchSeq: 2 };
     expect(equipFromReceipt(s, '1:shorts:rare')(next)).toBe(next);
+  });
+});
+
+describe('Clubhouse result-to-match handoff', () => {
+  const shown = fixture();
+  const prepared = prepareDeltaMatch(shown, false, 'balanced');
+  it('does not dismiss a result during the write or after a rejected/no-draft write', async () => {
+    const dismiss = vi.fn();
+    let finish!: (state: typeof shown | undefined) => void;
+    const wait = confirmReceiptPreparation(new Promise(resolve => { finish = resolve; }), dismiss);
+    expect(dismiss).not.toHaveBeenCalled();
+    finish(undefined);
+    expect(await wait).toBe(false);
+    expect(await confirmReceiptPreparation(Promise.resolve(shown), dismiss)).toBe(false);
+    expect(dismiss).not.toHaveBeenCalled();
+  });
+  it('dismisses only after a draft is committed', async () => {
+    const dismiss = vi.fn();
+    expect(await confirmReceiptPreparation(Promise.resolve(prepared), dismiss)).toBe(true);
+    expect(dismiss).toHaveBeenCalledExactlyOnceWith(prepared);
   });
 });

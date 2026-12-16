@@ -422,7 +422,12 @@ export function UnifiedCareer({ playtest = false }: { playtest?: boolean }) {
         showReward={reward && Boolean(rewardInfo)}
         problemText={problemText}
         onReopen={!latest.current ? reopen : undefined}
-        onDismissReward={() => { if (finishEnabled) rememberReceipt(receiptKey); setReward(false); }}
+        onDismissReward={prepared => {
+          // A completed older operation must not acknowledge a newer receipt.
+          if (prepared && latest.current?.save.delta !== prepared) return;
+          if (finishEnabled) rememberReceipt(receiptKey);
+          setReward(false);
+        }}
         onDevelop={fn => change({ type: 'develop', change: fn })}
         courtSideEnabled={talent3 && inc2V2}
         onPrepare={(champion, plan, arenaEvent, elite, ordinaryName, courtSideV1) =>

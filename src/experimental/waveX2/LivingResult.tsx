@@ -43,6 +43,7 @@ interface LivingResultProps {
   busy: boolean;
   equipping?: ModelId;
   equipFailed: boolean;
+  problemText?: string;
   onEquip: (id: ModelId) => void;
   onViewGear: (id: ModelId) => void;
   onReviewUpgrade?: (id: ModelId, keyboard: boolean) => void;
@@ -89,7 +90,7 @@ function qualifyingNext(state: DeltaState, reward: WaveXRewardInfo, record: Live
 
 export function LivingResult({
   premium2 = false, clubhouse = false, cupAvailableAfterCrown = false, conciseLossResult = false,
-  state, reward, liveRecord, resultPP, livePpBlock, rpgGain, keyboardSafe, experience, explainRewardSource, preserveLossTraining, newPoint, canSpendDevelopmentPoint, onDevelopment, t, ru, busy, equipping, equipFailed,
+  state, reward, liveRecord, resultPP, livePpBlock, rpgGain, keyboardSafe, experience, explainRewardSource, preserveLossTraining, newPoint, canSpendDevelopmentPoint, onDevelopment, t, ru, busy, equipping, equipFailed, problemText,
   onEquip, onViewGear, onReviewUpgrade, onRematch, onTrain, onNext, nextLive, nextIntent, onHome, story,
 }: LivingResultProps) {
   const dialog = useRef<HTMLDivElement>(null);
@@ -274,6 +275,7 @@ export function LivingResult({
                 </div>;
               }} />
           </div>}
+          {problemText && <p role="alert" className="living-result-note">{problemText}</p>}
           {equipFailed && <p role="alert" className="living-result-note">{t('Could not equip. Try again or keep playing.', 'Не удалось надеть. Повторите или продолжите игру.')}</p>}
           {newPoint && <p className="living-result-note" data-testid="result-new-point">{t('New development point earned', 'Заработано очко развития')}</p>}
           {crownCupAvailable && <p className="living-result-note" data-testid="result-crown-cup">

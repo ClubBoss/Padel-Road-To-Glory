@@ -59,7 +59,7 @@ import { WaveX2Career } from './WaveX2Career';
 import { WaveX2Home } from './WaveX2Home';
 import { livingArenaAvailable, WaveX2Matchday } from './WaveX2Matchday';
 import { earnedCaseForLastSet, matchIntent, nextMatch, rematchSelection, type MatchChoice, type MatchSelection, type T } from './waveX2Model';
-import { equipFromReceipt, receiptAction } from './resultReceipt';
+import { confirmReceiptPreparation, equipFromReceipt, receiptAction } from './resultReceipt';
 import './waveX2.css';
 import './betaResult.css';
 import { LivingResult } from './LivingResult';
@@ -172,9 +172,9 @@ export function WaveX2CareerView({
   showReward: boolean;
   problemText?: string;
   onReopen?: () => void | Promise<void>;
-  onDismissReward: () => void;
+  onDismissReward: (committedPreparation?: DeltaState) => void;
   onDevelop: (fn: (s: DeltaState) => DeltaState) => Promise<DeltaState | undefined>;
-  onPrepare: (champion: boolean, plan: MatchPlan, arenaEvent?: DeltaArenaEvent, elite?: boolean, ordinaryName?: string, courtSideV1?: 'left' | 'right') => Promise<unknown>;
+  onPrepare: (champion: boolean, plan: MatchPlan, arenaEvent?: DeltaArenaEvent, elite?: boolean, ordinaryName?: string, courtSideV1?: 'left' | 'right') => Promise<DeltaState | undefined>;
   onStartLive: () => void;
   onCanonical: () => Promise<unknown>;
   onDiscard: () => Promise<unknown>;
@@ -308,22 +308,24 @@ export function WaveX2CareerView({
     if (canPlayLive && !finished) onStartLive();
   }, [pendingPlay, disabled, state.draft, canPlayLive, finished, onStartLive]);
 
-  const play = async (sel: MatchSelection) => {
+  const play = async (sel: MatchSelection, fromReceipt = false) => {
     if (state.draft) {
       if (canPlayLive && !finished) onStartLive();
       return;
     }
     setPendingPlay(true);
-    const prepared = await onPrepare(sel.champion, plan, sel.arenaEvent, sel.elite, sel.ordinaryName,
+    const write = onPrepare(sel.champion, plan, sel.arenaEvent, sel.elite, sel.ordinaryName,
       courtSideEnabled ? courtSide : undefined);
+    const prepared = fromReceipt ? await confirmReceiptPreparation(write, onDismissReward) : await write;
     if (!prepared) setPendingPlay(false);
   };
-  const quick = async (sel: MatchSelection) => {
+  const quick = async (sel: MatchSelection, fromReceipt = false) => {
     if (quickBusy.current || (convergence && state.cleared < 4 && !sel.arenaEvent)) return;
     quickBusy.current = true;
     try {
       if (!state.draft) {
-        const prepared = await onPrepare(sel.champion, plan, sel.arenaEvent, sel.elite, sel.ordinaryName);
+        const write = onPrepare(sel.champion, plan, sel.arenaEvent, sel.elite, sel.ordinaryName);
+        const prepared = fromReceipt ? await confirmReceiptPreparation(write, onDismissReward) : await write;
         if (!prepared) return;
       }
       await onCanonical();
@@ -653,7 +655,7 @@ export function WaveX2CareerView({
           go('athlete', 'training');
         }}
       />}
-      {problemText && !blockedReceipt && (
+      {problemText && !blockedReceipt && !(clubhouse && living && resultB && modal) && (
         <div role="alert" className="x2-alert">
           <span>{problemText}</span>
           {onReopen && <button type="button" className="x2-btn is-small" onClick={onReopen}>{t('Reopen', 'Открыть')}</button>}
@@ -969,18 +971,25 @@ export function WaveX2CareerView({
             go('athlete', 'training');
           } : undefined}
           keyboardSafe={closure} rpgGain={rpgGain} key={state.matchSeq} state={state} reward={rewardInfo} liveRecord={liveRecord} resultPP={resultPP} livePpBlock={livePpBlock}
-          t={t} ru={ru} busy={resultBusy} equipping={equipping} equipFailed={failedSeq === state.matchSeq}
+          t={t} ru={ru} busy={resultBusy} equipping={equipping} equipFailed={failedSeq === state.matchSeq} problemText={clubhouse ? problemText : undefined}
           onEquip={id => { void inlineEquip(id); }}
           onReviewUpgrade={reviewUpgrade}
           onViewGear={id => { onDismissReward(); setFocusSlot(archiveModel(id).slot); go('athlete', 'equipment'); }}
-          onRematch={rematch ? () => { onDismissReward(); void (!(matchIntent(state)?.live) ? quick(rematch) : play(rematch)); } : undefined}
+          onRematch={rematch ? () => {
+            if (!clubhouse) onDismissReward();
+            void (!(matchIntent(state)?.live) ? quick(rematch, clubhouse) : play(rematch, clubhouse));
+          } : undefined}
           onTrain={() => {
             prepareFromResult();
             if (rematchPreparation && contextualDrill) resultFocus.current = 'training';
             onDismissReward();
             openTraining();
           }}
-          onNext={() => { onDismissReward(); if (tone === 'milestone') go('career'); else playNext(); }}
+          onNext={() => {
+            if (clubhouse && tone !== 'milestone' && next?.live) { void play(next, true); return; }
+            onDismissReward();
+            if (tone === 'milestone') go('career'); else playNext();
+          }}
           nextLive={Boolean(next?.live)} nextIntent={next}
           story={<LivingStoryTeaser state={state} ru={ru} seen={storySeen} context="result" result={rewardInfo}
             onOpen={() => { onDismissReward(); openLivingJournal(); }} />}

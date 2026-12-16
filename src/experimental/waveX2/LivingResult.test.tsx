@@ -19,6 +19,16 @@ const actions = { t, ru: false, busy: false, equipFailed: false, nextLive: true,
   onViewGear: noOp, onRematch: noOp, onTrain: noOp, onNext: noOp, onHome: noOp };
 
 describe('living result receipt', () => {
+  it('keeps the authoritative action error and the original score inside the result dialog', () => {
+    for (const problemText of ['This action is unavailable right now.', 'Это действие сейчас недоступно.']) {
+      const html = renderToStaticMarkup(<LivingResult {...actions} clubhouse
+        state={createArchiveCareer(1000, 'sport-stable')} reward={loss} problemText={problemText} />);
+      expect(html).toContain('role="dialog" aria-modal="true"');
+      expect(html).toContain(`role="alert" class="living-result-note">${problemText}`);
+      expect(html).toContain('1–4');
+      expect(html).toContain('data-testid="wx-reward-rematch"');
+    }
+  });
   it('names on-court and quick receipts distinctly in both locales', () => {
     const state = createArchiveCareer(1000, 'sport-stable');
     for (const ru of [false, true]) {
