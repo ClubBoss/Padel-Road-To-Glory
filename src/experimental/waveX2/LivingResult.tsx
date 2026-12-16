@@ -5,6 +5,7 @@ import { formatCashCents } from '../../core/economy/ledger';
 import { archiveModelName } from '../bplus/ArchivePanels';
 import type { ArchiveCase } from '../bplus/archive';
 import { continuousCourtPresentationEnabled, wave1CourtReadabilityEnabled } from '../livePractice/courtFeel';
+import type { VerifiedLivePpBlock } from '../liveSettlement/candidateSave';
 import type { LiveMatchRecord } from '../liveSettlement/record';
 import type { DeltaState } from '../w19/deltaEngine';
 import type { WaveXRewardInfo } from '../waveX/WaveXCareerView';
@@ -25,6 +26,7 @@ interface LivingResultProps {
   reward: WaveXRewardInfo;
   liveRecord?: LiveMatchRecord;
   resultPP?: number;
+  livePpBlock?: VerifiedLivePpBlock;
   rpgGain?: number;
   keyboardSafe?: boolean;
   experience?: boolean;
@@ -62,7 +64,7 @@ function earnedCaseLabel(milestone: string, t: T): string | undefined {
 
 export function LivingResult({
   premium2 = false, conciseLossResult = false,
-  state, reward, liveRecord, resultPP, rpgGain, keyboardSafe, experience, explainRewardSource, preserveLossTraining, newPoint, canSpendDevelopmentPoint = true, onDevelopment, t, ru, busy, equipping, equipFailed,
+  state, reward, liveRecord, resultPP, livePpBlock, rpgGain, keyboardSafe, experience, explainRewardSource, preserveLossTraining, newPoint, canSpendDevelopmentPoint = true, onDevelopment, t, ru, busy, equipping, equipFailed,
   onEquip, onViewGear, onReviewUpgrade, onRematch, onTrain, onNext, nextLive, onHome, story,
 }: LivingResultProps) {
   const dialog = useRef<HTMLDivElement>(null);
@@ -87,8 +89,6 @@ export function LivingResult({
   const sourceLabel = earned?.kind === 'earned' ? earnedCaseLabel(earned.milestone, t) : undefined;
   // Live Cash already includes duplicates; canonical Cash is the purse only.
   const totalCash = reward.cashCents + (reward.source === 'canonical' ? earned?.cashCents ?? 0 : 0);
-  const outcome = setOutcome(state);
-  const pp = resultPpGain(resultPP, earned?.ppHalf, outcome);
   const recordedScore = reward.source === 'live'
     ? liveRecord?.setup.seq === state.matchSeq && liveRecord.setup.rivalName === reward.rival
       ? liveRecord.outcome.finalScore : undefined
@@ -97,6 +97,13 @@ export function LivingResult({
   const exactSource = Boolean(explainRewardSource && state.matchSeq > 0 && recordedScore &&
     reward.scoreLabel === `${recordedScore.gamesPlayer}–${recordedScore.gamesOpponent}`);
   const caseShadowed = !earned && state.archive?.cases.some(entry => entry.kind === 'earned' && entry.seq === state.matchSeq);
+  const reopened = resultPP === undefined && exactSource && reward.source === 'live' && livePpBlock &&
+    !state.draft && !caseShadowed && livePpBlock.matchId === liveRecord?.matchId &&
+    livePpBlock.seq === state.matchSeq && livePpBlock.rival === reward.rival &&
+    livePpBlock.scoreLabel === reward.scoreLabel && livePpBlock.casePpHalf === (earned?.ppHalf ?? 0)
+      ? livePpBlock : undefined;
+  const outcome = reopened ? { kind: 'counted' as const, remainder: 0, awarded: reopened.blockPP } : setOutcome(state);
+  const pp = resultPpGain(resultPP, earned?.ppHalf, outcome);
   const duplicateCash = earned?.cashCents ?? 0;
   const setCash = reward.source === 'canonical' ? reward.cashCents : reward.cashCents - duplicateCash;
   const showPurse = exactSource && !caseShadowed && Number.isSafeInteger(setCash) && setCash >= 0 &&

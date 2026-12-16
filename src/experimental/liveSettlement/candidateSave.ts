@@ -1,4 +1,5 @@
 import { axes, availableSp, angleAccess, creditSet, type RpgState } from '../../lib/legacies/progression';
+import { archiveTier } from '../bplus/archive';
 import { computeChecksum } from '../../adapters/storage/saveStorage';
 import { deserializeDelta, deserializeDeltaWithExternalResult, serializeDelta } from '../w19/deltaStorage';
 import type { DeltaState } from '../w19/deltaEngine';
@@ -27,6 +28,18 @@ interface Receipt {
 type SavedResult =
   | { source: 'canonical' }
   | { source: 'live'; record: LiveMatchRecord; preparation: string; preparationRpg?: RpgState; receipt: Receipt };
+type SavedLiveResult = Extract<SavedResult, { source: 'live' }>;
+
+export type VerifiedLivePpBlock = Readonly<{
+  seq: number; matchId: string; rival: string; scoreLabel: string; blockPP: number; casePpHalf: number;
+}>;
+type BlockWitness = {
+  block: VerifiedLivePpBlock; receiptDigest: string; casesDigest: string;
+  eligibility: string; eligibleSets: number; carryHalf: number;
+};
+// Readback evidence, not save state. Populated only on the already verified decode
+// path using its signed preparation and the native settlement it already computed.
+const verifiedBlocks = new WeakMap<SavedLiveResult, BlockWitness>();
 
 export interface CandidateSave {
   schema: 'padel.disposable-career';
@@ -83,7 +96,45 @@ export function applyCandidateLive(save: CandidateSave, record: LiveMatchRecord,
     result: { source: 'live', record, preparation, ...(save.rpg ? { preparationRpg: save.rpg } : {}), receipt: makeReceipt(save.delta, next, record, preparation, save.reservation) } };
 }
 
-function validLiveResult(result: Extract<SavedResult, { source: 'live' }>, delta: DeltaState, identity: string): boolean {
+function rememberLivePpBlock(result: SavedLiveResult, before: DeltaState, after: DeltaState) {
+  const prior = before.archive, settled = after.archive;
+  if (prior?.mode !== 'sport-stable' || settled?.mode !== 'sport-stable' ||
+      prior.eligibleSets === undefined || settled.eligibleSets === undefined || prior.eligibility === undefined ||
+      after.matchSeq !== before.matchSeq + 1 || after.matchSeq !== result.record.setup.seq ||
+      before.cleared !== result.record.setup.frontierIndex || settled.eligibleSets !== prior.eligibleSets + 1 ||
+      settled.eligibleSets % 8 !== 0 || settled.eligibility !== prior.eligibility + '1') return;
+
+  const tier = archiveTier(before.cleared);
+  const chunks = prior.carryHalf + tier;
+  const blockHalf = chunks - chunks % 2;
+  const newCases = settled.cases.slice(prior.cases.length);
+  const earned = newCases[0];
+  if (settled.cases.length < prior.cases.length || newCases.length > 1 ||
+      (earned && (earned.kind !== 'earned' || earned.seq !== after.matchSeq || earned.tier !== tier))) return;
+  const casePpHalf = earned?.ppHalf ?? 0;
+  if (!Number.isSafeInteger(blockHalf) || blockHalf <= 0 || settled.carryHalf !== chunks % 2 ||
+      settled.ppHalf !== prior.ppHalf + blockHalf + casePpHalf) return;
+
+  const { gamesPlayer, gamesOpponent } = result.record.outcome.finalScore;
+  verifiedBlocks.set(result, {
+    block: Object.freeze({ seq: after.matchSeq, matchId: result.receipt.matchId, rival: result.record.setup.rivalName,
+      scoreLabel: gamesPlayer + '–' + gamesOpponent, blockPP: blockHalf / 2, casePpHalf }),
+    receiptDigest: digestOf(result.receipt), casesDigest: digestOf(settled.cases),
+    eligibility: settled.eligibility, eligibleSets: settled.eligibleSets, carryHalf: settled.carryHalf,
+  });
+}
+
+export function verifiedLivePpBlock(save: CandidateSave): VerifiedLivePpBlock | undefined {
+  const result = save.result, archive = save.delta.archive;
+  if (result?.source !== 'live' || save.delta.last || save.delta.draft || archive?.mode !== 'sport-stable') return undefined;
+  const w = verifiedBlocks.get(result);
+  if (!w || result.receipt.identity !== save.identity || w.block.seq !== save.delta.matchSeq ||
+      archive.eligibility !== w.eligibility || archive.eligibleSets !== w.eligibleSets || archive.carryHalf !== w.carryHalf ||
+      digestOf(result.receipt) !== w.receiptDigest || digestOf(archive.cases) !== w.casesDigest) return undefined;
+  return w.block;
+}
+
+function validLiveResult(result: SavedLiveResult, delta: DeltaState, identity: string): boolean {
   if (typeof result.preparation !== 'string' || !validRpg(result.preparationRpg)) return false;
   // Preparation is a frozen draft snapshot. Its previous result is deliberately outside this snapshot.
   const before = deserializeDeltaWithExternalResult(result.preparation, prepared => Boolean(preparedLiveSetup(prepared, result.preparationRpg)));
@@ -99,7 +150,7 @@ function validLiveResult(result: Extract<SavedResult, { source: 'live' }>, delta
     const prov = delta.athlete.economy.legacyProvenance;
     if (!prov || next.matchSeq > prov.migratedAtMatchSeq) return false;
   }
-  return Boolean(next && Number.isSafeInteger(result.receipt?.reservation) && result.receipt.reservation >= 1 &&
+  const valid = Boolean(next && Number.isSafeInteger(result.receipt?.reservation) && result.receipt.reservation >= 1 &&
     digestOf(makeReceipt(before, next, result.record, result.preparation, result.receipt.reservation)) === digestOf(result.receipt) &&
     delta.matchSeq === next.matchSeq && delta.wins === next.wins && delta.localWins === next.localWins &&
     delta.cleared === next.cleared && delta.titles === next.titles && delta.archive?.eligibility === next.archive?.eligibility &&
@@ -107,6 +158,8 @@ function validLiveResult(result: Extract<SavedResult, { source: 'live' }>, delta
     (delta.world?.functional?.storyRead ?? 0) >= (next.world?.functional?.storyRead ?? 0) &&
     digestOf(delta.world && { ...delta.world, functional: next.world?.functional }) === digestOf(next.world) &&
     digestOf(delta.athlete.partnerChemistry) === digestOf(next.athlete.partnerChemistry));
+  if (valid && next) rememberLivePpBlock(result, before, next);
+  return valid;
 }
 
 /** Validate the legacy career envelope independently of the source-specific latest result. */

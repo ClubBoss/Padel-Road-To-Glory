@@ -1,3 +1,4 @@
+import type { VerifiedLivePpBlock } from '../liveSettlement/candidateSave';
 import { EarthTraining } from './EarthTraining';
 import type { AthleteTrainerBudgetControls } from '../incrementalV02/AthleteTrainerBudget';
 import { availableSp, level, permanentRank, type RpgState } from '../../lib/legacies/progression';
@@ -105,6 +106,7 @@ export function WaveX2CareerView({
   finished,
   rewardInfo,
   resultPP,
+  livePpBlock,
   showReward,
   problemText,
   onReopen,
@@ -158,6 +160,7 @@ export function WaveX2CareerView({
   checkpoint?: RecorderCheckpoint;
   finished?: LiveMatchRecord;
   resultPP?: number;
+  livePpBlock?: VerifiedLivePpBlock;
   rewardInfo?: WaveXRewardInfo;
   showReward: boolean;
   problemText?: string;
@@ -874,7 +877,7 @@ export function WaveX2CareerView({
             onDismissReward();
             go('athlete', 'training');
           } : undefined}
-          keyboardSafe={closure} rpgGain={rpgGain} key={state.matchSeq} state={state} reward={rewardInfo} liveRecord={liveRecord} resultPP={resultPP}
+          keyboardSafe={closure} rpgGain={rpgGain} key={state.matchSeq} state={state} reward={rewardInfo} liveRecord={liveRecord} resultPP={resultPP} livePpBlock={livePpBlock}
           t={t} ru={ru} busy={resultBusy} equipping={equipping} equipFailed={failedSeq === state.matchSeq}
           onEquip={id => { void inlineEquip(id); }}
           onReviewUpgrade={reviewUpgrade}

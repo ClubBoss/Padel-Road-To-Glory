@@ -16,6 +16,7 @@ import { cupPresentationCarry, cupReturnToCareer } from '../convergenceCup/prese
 import { withPinnedRelease } from '../offlineRoute';
 import { eligibleForCup } from '../convergenceCup/legaciesCup';
 import { CandidateCareer, type CandidateAction, type CandidateSnapshot } from './candidateCareer';
+import { verifiedLivePpBlock } from './candidateSave';
 import { preparedLiveSetup } from './deltaAdapter';
 import { checkpointScale, finishCareer } from './finishCareer';
 import { restoreCheckpoint } from './isolation';
@@ -388,6 +389,7 @@ export function UnifiedCareer({ playtest = false }: { playtest?: boolean }) {
         livingV05={isLivingV05(playtest, pexOutcomes, query)}
         uxVariant={ux}
         resultPP={resultPP?.seq === state.matchSeq ? resultPP.gain : undefined}
+        livePpBlock={reward && inc2V2 && resultPP?.seq !== state.matchSeq ? verifiedLivePpBlock(save) : undefined}
         playtest={playtest}
         integrity={finishEnabled}
         beta={beta}
