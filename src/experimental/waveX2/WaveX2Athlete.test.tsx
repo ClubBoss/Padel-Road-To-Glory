@@ -4,6 +4,7 @@ import { describe, expect, it } from 'vitest';
 import { createArchiveCareer } from '../v10g/sportFirst';
 import { canPlayChampion, lockDeltaTactic, prepareDeltaMatch, settleDeltaSportingScore } from '../w19/deltaEngine';
 import { WaveX2Athlete } from './WaveX2Athlete';
+import { startHomeProgram } from '../v10c/development';
 
 describe('athlete gear copy', () => {
   it('names unavailable Focus without implying that saving PP opens it in either locale', () => {
@@ -143,4 +144,41 @@ describe('athlete training completion receipt', () => {
         .not.toContain('wx-training-receipt');
     }
   });
+});
+
+it('previews lawful Short, Focus and Coach effects and carried effort from the selected attribute curve', () => {
+  const state = createArchiveCareer(1000, 'sport-stable');
+  const noOp = () => {};
+  const curve = { requirement: (rank: number) => rank === 4 ? 20 : rank >= 30 ? null : 40, bonus: () => 0 };
+  for (const ru of [false, true]) {
+    const props = {
+      playtest: true, convergence: true, state, ru, disabled: false, tab: 'training' as const, curve,
+      t: (en: string, local: string) => ru ? local : en,
+      onTab: noOp, onEquip: noOp, onBuyCase: noOp, onTrainAxis: noOp, onToggleHomeProgram: noOp,
+      onCancelHomeProgram: noOp, onStartCoach: noOp, onImproveAxis: noOp, onSelectSide: noOp,
+      onInviteTrial: noOp, onSwitchPartner: noOp, onChoosePerk: noOp,
+    };
+    const html=renderToStaticMarkup(<WaveX2Athlete {...props} />);
+    expect(html).toContain(ru ? 'Короткое занятие: осталось усилий: 8' : 'Short session: 8 effort left');
+    expect(html).toContain(ru ? 'Фокус: ранг 6 · усилия к следующему рангу: 0/40' : 'Focus: rank 6 · 0/40 effort toward the next rank');
+    expect(html).toContain(ru ? 'Тренер: ранг 5 · усилия к следующему рангу: 4/40' : 'Coach: rank 5 · 4/40 effort toward the next rank');
+    expect(html).toContain('aria-describedby="wx-focus-impact-power"');
+    expect(html).toContain('aria-describedby="wx-coach-impact-power"');
+    const agility=renderToStaticMarkup(<WaveX2Athlete {...props} focusAxis="agility" />);
+    expect(agility).toContain('data-testid="wx-focus-impact-agility"');
+    expect(agility).not.toContain('data-testid="wx-focus-impact-power"');
+    for (const inactive of [
+      renderToStaticMarkup(<WaveX2Athlete {...props} disabled />),
+      renderToStaticMarkup(<WaveX2Athlete {...props} state={{...state, athlete:{...state.athlete,axes:{...state.athlete.axes,power:30}}}} />),
+      renderToStaticMarkup(<WaveX2Athlete {...props} state={{...state,development:{...state.development!,appointments:0}}} />),
+    ]) expect(inactive).not.toContain('data-testid="wx-coach-impact-power"');
+    const unavailable=renderToStaticMarkup(<WaveX2Athlete {...props} disabled />);
+    expect(unavailable).not.toContain('data-testid="wx-focus-impact-power"');
+    const running=startHomeProgram(state, 'power');
+    expect(running.development?.home?.axis).toBe('power');
+    const active=renderToStaticMarkup(<WaveX2Athlete {...props} state={running} />);
+    expect(active).toContain(ru ? 'По завершении: осталось усилий: 8' : 'On completion: 8 effort left');
+    expect(active).not.toContain('data-testid="wx-focus-impact-power"');
+    expect(active).not.toContain('data-testid="wx-coach-impact-power"');
+  }
 });

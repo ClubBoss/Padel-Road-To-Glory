@@ -559,8 +559,20 @@ export function WaveX2Athlete({
               const pending = program?.axis === a ? completion : pendingCoach?.axis === a ? pendingCoach.effort : null;
               const preview = trainer && !capped && (!busy || pending !== null)
                 ? creditEffort(state, a, pending ?? currentEffort, curve) : null;
-              const next = preview && effortProgress(preview, a, curve);
-              const nextRank = preview && preview.athlete.axes[a] + developmentRank;
+              function impact(projected: DeltaState | null) {
+                if (!projected || projected === state) return undefined;
+                const { goal, effort } = effortProgress(projected, a, curve);
+                const rank = projected.athlete.axes[a] + developmentRank;
+                return rank === shownRank
+                  ? t(`${Math.max(0, goal - effort)} effort left`, `осталось усилий: ${Math.max(0, goal - effort)}`)
+                  : goal > 0
+                    ? t(`rank ${rank} · ${effort}/${goal} effort toward the next rank`, `ранг ${rank} · усилия к следующему рангу: ${effort}/${goal}`)
+                    : t(`rank ${rank} · MAX`, `ранг ${rank} · МАКС`);
+              }
+              const selectedImpact = impact(preview);
+              const canPreviewChoices = trainer && !busy && !disabled && focusEffort > 0;
+              const focusImpact = canPreviewChoices ? impact(creditEffort(state, a, focusEffort, curve)) : undefined;
+              const coachImpact = canPreviewChoices && coachQuote ? impact(creditEffort(state, a, coachQuote.effort, curve)) : undefined;
               const improvedEffort = state.development ? homeEffort({
                 ...state, development: {...state.development, equipment: [...state.development.equipment, a]}
               }, a) : currentEffort;
@@ -590,11 +602,9 @@ export function WaveX2Athlete({
                     </div>
                     {convergence && !capped && <p className="x2-small" data-testid="wx-drill-remaining">
                       {t('Effort to next rank', 'Усилий до повышения')} · {Math.max(0,goal-effort)}
-                      {preview && next && <span data-testid="wx-training-impact"><br/>
+                      {selectedImpact && <span data-testid="wx-training-impact"><br/>
                         {pending !== null ? t('On completion: ', 'По завершении: ') : t('Short session: ', 'Короткое занятие: ')}
-                        {nextRank === shownRank
-                          ? t(`${next.goal-next.effort} effort left`, `осталось усилий: ${next.goal-next.effort}`)
-                          : t(`rank ${nextRank} · ${next.goal ? next.effort+'/'+next.goal : 'MAX'}`, `ранг ${nextRank} · ${next.goal ? next.effort+'/'+next.goal : 'МАКС'}`)}
+                        {selectedImpact}
                       </span>}
                       {!preview && program?.axis===a && <> · {t('On completion', 'По завершении')} +{completion}</>}
                     </p>}
@@ -618,15 +628,20 @@ export function WaveX2Athlete({
                       {gear ? <span role="status" className="x2-chip is-good"><Check size={14} aria-hidden="true" />{t('Owned', 'Куплено')}</span> : gearButton}
                     </div>}
                     <div className="x6-options">
-                      <button type="button" className="x2-btn" data-testid={`wx-train-ext-${a}`} disabled={disabled || busy} onClick={() => onTrainAxis(a, true)}>
+                      <button type="button" className="x2-btn" data-testid={`wx-train-ext-${a}`} aria-describedby={focusImpact ? `wx-focus-impact-${a}` : undefined} disabled={disabled || busy} onClick={() => onTrainAxis(a, true)}>
                         {(state.world?.functional ? FOCUSED_HOME_MS : EXTENDED_HOME_MS) / 60000} {t('min focus', 'мин фокус')} · +{focusEffort}{convergence && t(' effort', ' усилий')}
                       </button>
-                      <button type="button" className="x2-btn" data-testid={`wx-coach-${a}`} disabled={disabled || !canCoach} onClick={() => onStartCoach(a)}>
+                      <button type="button" className="x2-btn" data-testid={`wx-coach-${a}`} aria-describedby={coachImpact ? `wx-coach-impact-${a}` : undefined} disabled={disabled || !canCoach} onClick={() => onStartCoach(a)}>
                         {coachQuote
                           ? t(`Coach ${COACH_MS / 1000}s · +${coachQuote.effort} effort`, `Тренер ${COACH_MS / 1000} с · +${coachQuote.effort} усилий`)
                           : <>{t('Coach', 'Тренер')} {state.development?.appointments ?? 0}/{COACH_CAP}</>}
                       </button>
                     </div>
+                    {(focusImpact || coachImpact) && <p className="x2-small">
+                      {focusImpact && <span id={`wx-focus-impact-${a}`} data-testid={`wx-focus-impact-${a}`}>{t('Focus: ', 'Фокус: ')}{focusImpact}</span>}
+                      {focusImpact && coachImpact && <br/>}
+                      {coachImpact && <span id={`wx-coach-impact-${a}`} data-testid={`wx-coach-impact-${a}`}>{t('Coach: ', 'Тренер: ')}{coachImpact}</span>}
+                    </p>}
                     {!convergence && <div className="x6-options">
                       <strong>{t('Available', 'Доступно')} · {state.xp} XP</strong>
                       <button type="button" className="x2-btn is-quiet" data-testid={`wx-improve-${a}`}
