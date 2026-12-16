@@ -511,11 +511,13 @@ export function WaveX2Matchday({
         </details>
       )}
 
+      {/* Keep the explanation in normal flow so it can wrap without taking
+          the single primary action’s grid column or covering setup controls. */}
+      {clubStakes && <p className="x2-small x2-match-stakes" id="wx-club-match-stakes" aria-live="polite"
+        data-testid="wx-club-match-stakes">{clubStakes}</p>}
       <div className={`x2-dock-action${living && live && !draft ? " living-live-launch" : ""}`} data-testid={draft ? 'wx-draft-actions' : 'wx-play-actions'}>
         {!draft ? (
           <>
-            {clubStakes && <p className="x2-small x2-match-stakes" id="wx-club-match-stakes" aria-live="polite"
-              data-testid="wx-club-match-stakes">{clubStakes}</p>}
             {live ? (
               <button type="button" className="x2-cta is-block" data-testid="wx-play-now" ref={nextPlay}
                 aria-describedby={clubStakes ? 'wx-club-match-stakes' : undefined}

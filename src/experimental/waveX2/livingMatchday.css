@@ -230,4 +230,6 @@
 
 .x2[data-ux-direction="clubhouse"] .living-matchday .x2-match-stakes {
   margin: 0;
+  min-inline-size: 0;
+  overflow-wrap: anywhere;
 }

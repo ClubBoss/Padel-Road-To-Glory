@@ -239,6 +239,13 @@ describe('Clubhouse match stakes', () => {
     const repeat = card(ready, played);
     expect(repeat).toContain('Optional practice · The title set is already available.');
     expect(repeat).not.toMatch(/data-testid="wx-play-now"[^>]*disabled/);
+    // In the Beta live dock the existing CSS spans a sole button across both
+    // columns. The explanatory copy must be preceding flow, not its sibling.
+    const stakesStart = repeat.indexOf('data-testid="wx-club-match-stakes"');
+    const dockStart = repeat.indexOf('data-testid="wx-play-actions"');
+    expect(stakesStart).toBeLessThan(dockStart);
+    expect(repeat.slice(dockStart)).toMatch(/^data-testid="wx-play-actions"><button[^>]*aria-describedby="wx-club-match-stakes"/);
+
     expect(card(ready, newPair)).toContain('Optional · A win would be your first recorded against this pair.');
     expect(card(ready, title)).toContain('Win this set to earn the title and advance to the next stage.');
     expect(card({ ...ready, world: { ...ready.world, finishImportedSeries: true, series: { won: 0, lost: 1 } } }, title))
