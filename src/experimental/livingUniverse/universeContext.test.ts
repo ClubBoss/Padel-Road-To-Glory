@@ -47,3 +47,27 @@ describe('Living Universe: only an earned Journal target, never a future progres
     expect(withoutTour.preview).toEqual(fresh.preview);
   });
 });
+
+describe('Living Universe: recommendations reflect settled Career rather than browsing', () => {
+  it('starts at Tide and changes schools only after genuine career milestones', () => {
+    // Presentation fixtures describe already settled state; no new game or inference from match count.
+    const mostlyPlayed = { ...start, matchSeq: 40, wins: 20, localWins: 2 };
+    const stages = [0,1,2,3,4].map(cleared =>
+      deriveUniverseContext({...mostlyPlayed, cleared, titles:cleared}, false));
+    expect(stages.map(x=>x.schoolId)).toEqual(['tide','slipstream','kiln','bedrock','bedrock']);
+    expect(stages.map(x=>x.sceneId)).toEqual(['opening','opening','testimony','testimony','testimony']);
+    expect(stages[1].journal.chapterId).toBe(2);
+    expect(stages[2].journal.chapterId).toBe(3);
+  });
+
+  it('never proposes the final, even if all Arena cups are earned, and falls back safely for an unknown stage', () => {
+    const capped = { ...start, wins: 8, titles: 4, cleared: 4, arenaMedals: [...DELTA_ARENA_EVENTS] };
+    const stateBefore = JSON.stringify(capped);
+    const context=deriveUniverseContext(capped,true);
+    expect(context).toMatchObject({ schoolId:'bedrock', sceneId:'testimony', journal:{chapterId:6} });
+    expect(JSON.stringify(capped)).toBe(stateBefore);
+    for(const cleared of [-1,1.5,5,Number.NaN]) {
+      expect(deriveUniverseContext({...capped,cleared},false)).toMatchObject({schoolId:'tide', sceneId:'opening', journal:{chapterId:0,canOpen:false}});
+    }
+  });
+});
