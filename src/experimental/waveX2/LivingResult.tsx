@@ -87,6 +87,22 @@ export function LivingResult({
   const totalCash = reward.cashCents + (reward.source === 'canonical' ? earned?.cashCents ?? 0 : 0);
   const outcome = setOutcome(state);
   const pp = resultPpGain(resultPP, earned?.ppHalf, outcome);
+  const recordedScore = reward.source === 'live'
+    ? liveRecord?.setup.seq === state.matchSeq && liveRecord.setup.rivalName === reward.rival
+      ? liveRecord.outcome.finalScore : undefined
+    : state.last?.cashCents === reward.cashCents && state.last.match.opponentName === reward.rival
+      ? state.last.match.finalScore : undefined;
+  const exactSource = Boolean(explainRewardSource && state.matchSeq > 0 && recordedScore &&
+    reward.scoreLabel === `${recordedScore.gamesPlayer}–${recordedScore.gamesOpponent}`);
+  const caseShadowed = !earned && state.archive?.cases.some(entry => entry.kind === 'earned' && entry.seq === state.matchSeq);
+  const duplicateCash = earned?.cashCents ?? 0;
+  const setCash = reward.source === 'canonical' ? reward.cashCents : reward.cashCents - duplicateCash;
+  const showPurse = exactSource && !caseShadowed && Number.isSafeInteger(setCash) && setCash >= 0 &&
+    Number.isSafeInteger(duplicateCash) && duplicateCash >= 0 && setCash + duplicateCash === totalCash &&
+    (duplicateCash === 0 || earned?.draws.some(draw => draw.duplicate));
+  const casePP = (earned?.ppHalf ?? 0) / 2;
+  const showCasePP = exactSource && sourceLabel && Number.isSafeInteger(earned?.ppHalf) && casePP > 0 &&
+    pp === casePP + (outcome?.kind === 'counted' ? outcome.awarded : 0);
   // A standalone serve count does not diagnose the defeat.
   const observation = conciseLossResult ? undefined : firstDefeatNote(reward, liveRecord, t);
   const canAllocate = Boolean(newPoint && onDevelopment);
@@ -146,11 +162,14 @@ export function LivingResult({
           </Scorecard>
 
           <div className="x2-gains" aria-label={t('Set rewards', 'Награды за сет')}>
-            <div className="x2-gain"><span><Coins size={13} aria-hidden="true" />{t('Cash', 'Деньги')}</span><strong>+{formatCashCents(totalCash)}</strong></div>
+            <div className="x2-gain"><span><Coins size={13} aria-hidden="true" />{showPurse && duplicateCash === 0 ? t('Match Cash', 'Деньги за сет') : t('Cash', 'Деньги')}</span><strong>+{formatCashCents(totalCash)}</strong></div>
             <div className="x2-gain"><span><Zap size={13} aria-hidden="true" />{rpgGain === undefined ? "XP" : t("Athlete XP","Опыт атлета")}</span><strong data-testid="wx-athlete-xp">+{rpgGain ?? reward.xp}</strong></div>
             <div className="x2-gain"><span><Sparkles size={13} aria-hidden="true" />PP</span><strong>+{pp}</strong></div>
           </div>
 
+          {showPurse && duplicateCash > 0 && <p className="x2-small x2-set-line" data-testid="wx-result-purse">
+            {t('Match Cash', 'Деньги за сет')} · +{formatCashCents(setCash)}
+          </p>}
           {outcome && <p className="x2-small x2-set-line" data-testid="wx-set-pp" data-kind={outcome.kind}>
             {outcome.kind === 'counted'
               ? outcome.awarded > 0
@@ -164,7 +183,7 @@ export function LivingResult({
             {explainRewardSource && <p className="living-result-note" data-testid="earned-case-source">{sourceLabel && `${sourceLabel} · `}{t(
               'Earned case opened automatically. The item and bonus PP amount are random.',
               'Заработанный кейс открыт автоматически. Предмет и размер бонуса PP определяются случайно.',
-            )}</p>}
+            )}{showCasePP && <> <span data-testid="wx-result-case-pp">{t(`Case bonus: +${casePP} PP.`, `Бонус кейса: +${casePP} PP.`)}</span></>}</p>}
             <ReceiptDraws plain={experience} receipt={earned} equipped={state.archive?.equipped ?? {}} t={t} ru={ru}
               action={(draw, comparison) => {
                 const action = receiptAction(draw.duplicate, comparison.verdict);

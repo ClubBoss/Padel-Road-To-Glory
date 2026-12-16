@@ -59,6 +59,14 @@ describe('living result receipt', () => {
       expect(html.split(fact)).toHaveLength(2);
       expect(html.indexOf(fact)).toBeLessThan(html.indexOf('class="x2-gains"'));
       expect(html).not.toContain('living-result-fact');
+
+      // Record-backed rendering fixture; this does not award or replay a career claim.
+      const archived = createArchiveCareer(1000, 'sport-stable');
+      archived.matchSeq = record.setup.seq;
+      const sourceHtml = renderToStaticMarkup(<LivingResult {...actions} explainRewardSource
+        state={archived} ru={ru} t={(en, local) => ru ? local : en} reward={reward} liveRecord={record} />);
+      expect(sourceHtml).toContain(ru ? 'Деньги за сет' : 'Match Cash');
+      expect(sourceHtml).not.toContain('wx-result-case-pp');
     }
     expect(firstDefeatNote({ ...reward, rival: 'A different pair' }, record, t)).not.toMatch(/serve/);
     expect(firstDefeatNote({ ...reward, source: 'canonical' }, record, t)).not.toMatch(/serve/);
@@ -128,6 +136,49 @@ describe('living result receipt', () => {
     expect(withCase.archive!.ppHalf - withoutCase.archive!.ppHalf).toBe(receipt.ppHalf);
     expect(render(withCase)).toContain(pp(4 + receipt.ppHalf / 2));
     expect(render(withCase, 0)).toContain(pp(0));
+  });
+
+  it('shows exact credited Cash and random-case PP sources without relabeling fallback totals (render fixtures)', () => {
+    const fresh = createArchiveCareer(1000, 'sport-stable');
+    const settled = settleDeltaMatch(lockDeltaTactic(prepareDeltaMatch(fresh, false, 'balanced'), 'balanced'), 'balanced');
+    expect(settled.last).toBeDefined();
+    const last = settled.last!;
+    const reward = {
+      ...loss, source: 'canonical' as const, cashCents: last.cashCents, rival: last.match.opponentName,
+      scoreLabel: `${last.match.finalScore.gamesPlayer}–${last.match.finalScore.gamesOpponent}`,
+      won: last.match.winner === 'player_pair',
+    };
+    const state = { ...settled, archive: { ...settled.archive!, cases: [] as ArchiveCase[] } };
+    const earned: ArchiveCase = {
+      kind: 'earned', milestone: 'milestone:first-win', seq: state.matchSeq, tier: 1, ppHalf: 14, cashCents: 0,
+      draws: [{ id: '1:shoes:rare', duplicate: false }],
+    };
+    const duplicate: ArchiveCase = {
+      ...earned, cashCents: 120, draws: [{ id: '1:shoes:rare', duplicate: true }],
+    };
+    const paid: ArchiveCase = {
+      kind: 'sport', seq: state.matchSeq, tier: 1, ppHalf: -24, cashCents: 0, draws: earned.draws,
+    };
+    for (const ru of [false, true]) {
+      const render = (cases: ArchiveCase[], overrides: Partial<React.ComponentProps<typeof LivingResult>> = {}) =>
+        renderToStaticMarkup(<LivingResult {...actions} explainRewardSource state={{ ...state, archive: { ...state.archive, cases } }}
+          reward={reward} ru={ru} t={(en, local) => ru ? local : en} {...overrides} />);
+      const matchCash = ru ? 'Деньги за сет' : 'Match Cash';
+      expect(render([])).toContain(matchCash);
+      const first = render([earned]);
+      expect(first).toContain(matchCash);
+      expect(first).toContain(`data-testid="wx-result-case-pp">${ru ? 'Бонус кейса: +7 PP.' : 'Case bonus: +7 PP.'}`);
+      const repeated = render([duplicate]);
+      expect(repeated).toContain(`data-testid="wx-result-purse">${matchCash}`);
+      expect(repeated).toContain('data-testid="wx-duplicate-cash"');
+      expect(repeated.match(/data-testid="wx-duplicate-cash"/g)).toHaveLength(1);
+      expect(render([earned], { resultPP: 0 })).not.toContain('wx-result-case-pp');
+      expect(render([duplicate], { reward: { ...reward, scoreLabel: 'unknown' } })).not.toContain('wx-result-purse');
+      expect(render([duplicate], { reward: { ...reward, source: 'live' } })).not.toContain('wx-result-case-pp');
+      expect(render([duplicate], { explainRewardSource: false })).not.toContain('wx-result-purse');
+      expect(render([duplicate, paid])).not.toContain(matchCash);
+      expect(render([duplicate, paid])).not.toContain('wx-result-case-pp');
+    }
   });
 
   it('explains an automatically opened earned case, never an absent or historical case', () => {
