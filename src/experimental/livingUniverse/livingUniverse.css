@@ -146,3 +146,74 @@
   border-radius: 8px;
 }
 .x2 .universe-prep-cue button:focus-visible { outline: 2px solid #fff1ca; outline-offset: -4px; }
+
+/* Clubhouse places the illustration before the school sheet, not before a
+ * different interactive. Keyboard and disclosure order stay unchanged. */
+.x2[data-ux-direction="clubhouse"] .clubhouse-career-world .universe > summary {
+  background: transparent;
+}
+.x2[data-ux-direction="clubhouse"] .universe .universe-body {
+  gap: 6px;
+  padding: 5px 6px 8px;
+}
+.x2[data-ux-direction="clubhouse"] .universe .universe-school {
+  display: grid;
+}
+.x2[data-ux-direction="clubhouse"] .universe .universe-school > [data-testid="universe-school-art"] {
+  order: -1;
+}
+.x2[data-ux-direction="clubhouse"] .universe :is(.universe-school,.universe-scenes,.universe-current,.universe-witness,.universe-practice) {
+  border-inline: 0;
+  border-radius: 0;
+  background: transparent;
+}
+.x2[data-ux-direction="clubhouse"] .universe .universe-practice,
+.x2[data-ux-direction="clubhouse"] .universe .universe-witness {
+  border-block-start: 1px solid #87654a;
+}
+.x2[data-ux-direction="clubhouse"] .universe :is(.universe-modes,.universe-choices) {
+  padding: 0;
+  gap: 2px;
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+}
+.x2[data-ux-direction="clubhouse"] .universe .universe-modes {
+  border-block-end: 1px solid #87654a;
+}
+.x2[data-ux-direction="clubhouse"] .universe :is(.universe-modes,.universe-choices) > button {
+  min-block-size: 44px;
+  border: 0;
+  border-radius: 0;
+  padding-inline: 4px;
+  background: transparent;
+  box-shadow: none;
+}
+.x2[data-ux-direction="clubhouse"] .universe :is(.universe-modes,.universe-choices) > button:is([aria-pressed="true"],[aria-selected="true"]) {
+  background: #47382d;
+  box-shadow: inset 0 -2px var(--accent,var(--gold));
+}
+.x2[data-ux-direction="clubhouse"] .universe .universe-mode-panel .universe-scene-choices {
+  grid-template-columns: repeat(3,minmax(0,1fr));
+  margin-block: 3px 6px;
+}
+.x2[data-ux-direction="clubhouse"] .universe .universe-mode-panel .universe-scene-choices button {
+  font-size: .72rem;
+  line-height: 1.16;
+  overflow-wrap: normal;
+  hyphens: auto;
+}
+.x2[data-ux-direction="clubhouse"] .universe .universe-scenes header {
+  padding: 6px 3px;
+  gap: 2px;
+  line-height: 1.28;
+}
+.x2[data-ux-direction="clubhouse"] .universe .universe-scenes header h3 {
+  font-family: Georgia, 'Times New Roman', serif;
+  color: #fff0d7;
+  font-size: 1.1rem;
+}
+.x2[data-ux-direction="clubhouse"] .universe .universe-scenes [data-testid="universe-art"] {
+  border-block: 1px solid #87654a;
+}
+.x2[data-ux-direction="clubhouse"] .universe .universe-copy { padding: 6px 3px; }
