@@ -295,6 +295,8 @@ export function WaveX2Matchday({
         <div>
           <span className="x2-eyebrow">{displayedVenue ? venueName(displayedVenue.name, ru) : t('Saved match', 'Сохранённый матч')} · {t('Matchday', 'Матч')}</span>
           <h2 className="x2-title" data-testid="wx-format-title">{formatTitle}</h2>
+          {clubStakes && <p className="x2-small x2-match-stakes" id="wx-club-match-stakes" aria-live="polite"
+            data-testid="wx-club-match-stakes">{clubStakes}</p>}
         </div>
         {matchProgram ? (draft ? <span className="match-program-label">{t('Lineup saved', 'Состав сохранён')}</span> : null) : <span className="x2-chip x2-num" aria-label={t('Career wins and losses', 'Победы и поражения в карьере')}>
           <Trophy size={12} aria-hidden="true" />
@@ -511,10 +513,6 @@ export function WaveX2Matchday({
         </details>
       )}
 
-      {/* Keep the explanation in normal flow so it can wrap without taking
-          the single primary action’s grid column or covering setup controls. */}
-      {clubStakes && <p className="x2-small x2-match-stakes" id="wx-club-match-stakes" aria-live="polite"
-        data-testid="wx-club-match-stakes">{clubStakes}</p>}
       <div className={`x2-dock-action${living && live && !draft ? " living-live-launch" : ""}`} data-testid={draft ? 'wx-draft-actions' : 'wx-play-actions'}>
         {!draft ? (
           <>

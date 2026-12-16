@@ -243,6 +243,9 @@ describe('Clubhouse match stakes', () => {
     // columns. The explanatory copy must be preceding flow, not its sibling.
     const stakesStart = repeat.indexOf('data-testid="wx-club-match-stakes"');
     const dockStart = repeat.indexOf('data-testid="wx-play-actions"');
+    expect(stakesStart).toBeGreaterThan(repeat.indexOf('data-testid="wx-format-title"'));
+    expect(stakesStart).toBeLessThan(repeat.indexOf('</header>'));
+    expect(stakesStart).toBeLessThan(repeat.indexOf('data-testid="wx-vs-stage"'));
     expect(stakesStart).toBeLessThan(dockStart);
     expect(repeat.slice(dockStart)).toMatch(/^data-testid="wx-play-actions"><button[^>]*aria-describedby="wx-club-match-stakes"/);
 
