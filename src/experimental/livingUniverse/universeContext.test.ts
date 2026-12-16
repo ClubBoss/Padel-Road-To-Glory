@@ -71,3 +71,15 @@ describe('Living Universe: recommendations reflect settled Career rather than br
     }
   });
 });
+
+it('distinguishes completed, current and preview schools from the same settled title frontier', () => {
+  const fresh = deriveUniverseContext(start, false);
+  expect(fresh.schoolProgress.map(school => school.status)).toEqual(['current', 'preview', 'preview', 'preview']);
+  expect(fresh.schoolProgress[1]).toMatchObject({ id: 'slipstream', prerequisite: 'Municipal Club' });
+  const regional = deriveUniverseContext({ ...start, cleared: 1, wins: 5 }, true);
+  expect(regional.schoolProgress.map(school => school.status)).toEqual(['completed', 'current', 'preview', 'preview']);
+  expect(regional.schoolProgress[2]?.prerequisite).toBeTruthy();
+  const final = deriveUniverseContext({ ...start, cleared: 4, wins: 12 }, false);
+  expect(final.schoolProgress.every(school => school.status === 'completed')).toBe(true);
+  expect(deriveUniverseContext({ ...start, cleared: 2.3 }, false).schoolProgress.every(s => s.status === 'preview')).toBe(true);
+});

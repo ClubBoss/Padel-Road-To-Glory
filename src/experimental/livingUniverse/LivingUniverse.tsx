@@ -31,7 +31,18 @@ export function LivingUniverse({ ru, context, onJournal, prepare, clubhouse = fa
   const scene = story.scenes.find(item => item.id === (sceneId ?? context.sceneId)) ?? story.scenes[0]!;
   const witness = story.schools.find(item => item.id === (witnessId ?? school.id)) ?? school;
   const sport = getUniverseSport(school.id, language);
-  const prep = prepare?.(school.id);
+  const progress = context.schoolProgress.find(item => item.id === school.id);
+  const status = {
+    current: t('Current school', 'Текущая школа'),
+    completed: t('Completed school', 'Школа пройдена'),
+    preview: t('School preview', 'Превью школы'),
+  };
+  const statusForLabel = {
+    current: t('current', 'текущая'),
+    completed: t('completed', 'пройдена'),
+    preview: t('preview', 'превью'),
+  };
+  const prep = !clubhouse || (progress && progress.status !== 'preview') ? prepare?.(school.id) : undefined;
   const sceneTitle = useId();
   const sceneArt = <div data-testid="universe-art"><UniverseArt schoolId={scene.schoolId} sceneId={scene.id} /></div>;
   const chapter = context.journal;
@@ -52,15 +63,25 @@ export function LivingUniverse({ ru, context, onJournal, prepare, clubhouse = fa
         </div>
         {mode === 'school' && <section className="universe-school universe-mode-panel" data-school={school.id} aria-label={t('Explore the four schools', 'Четыре школы')}>
           <div className="universe-choices" role="group" aria-label={t('School illustrations', 'Иллюстрации школ')}>
-            {story.schools.map(item => <button key={item.id} type="button" aria-pressed={school.id === item.id}
-              data-testid={'universe-school-' + item.id} onClick={() => setSchool(item.id)}>{item.name}</button>)}
+            {story.schools.map(item => {
+              const stage = clubhouse ? context.schoolProgress.find(progressItem => progressItem.id === item.id)?.status : undefined;
+              return <button key={item.id} type="button" aria-pressed={school.id === item.id}
+                aria-label={stage ? item.name + ', ' + statusForLabel[stage] : undefined}
+                data-testid={'universe-school-' + item.id} onClick={() => setSchool(item.id)}>{item.name}</button>;
+            })}
           </div>
           <div data-testid="universe-school-art"><UniverseArt schoolId={school.id} /></div>
           <div className="universe-copy" aria-live="polite">
-            {school.id === context.schoolId && <small className="universe-note">{t('Suggested for this stage of your career', 'Предложение для текущего этапа карьеры')}</small>}
+            {clubhouse && progress ? <small className="universe-note" data-testid="universe-school-status">{status[progress.status]}</small>
+              : school.id === context.schoolId && <small className="universe-note">{t('Suggested for this stage of your career', 'Предложение для текущего этапа карьеры')}</small>}
             <p className="universe-kicker">{sport.heading}</p>
             <h3>{school.name}</h3>
             <p>{school.philosophy}</p>
+            {clubhouse && progress?.status === 'preview' && progress.prerequisite &&
+              <p data-testid="universe-school-prerequisite">{t(
+                `Earn the ${progress.prerequisite} title to reach this school.`,
+                `Чтобы дойти до этой школы, нужен титул: ${progress.prerequisite}.`,
+              )}</p>}
             <p>{sport.tip}</p>
             <div className="universe-practice">
               <strong>{clubhouse && !prep ? t('Court note · no Live setup here', 'Заметка о корте · нет подготовки к Live')

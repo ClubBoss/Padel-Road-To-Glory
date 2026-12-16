@@ -1,6 +1,11 @@
 import { describe, expect, it } from 'vitest';
 import { renderToStaticMarkup } from 'react-dom/server';
 import { LivingUniverse, livingUniverseEnabled } from './LivingUniverse';
+import { createArchiveCareer } from '../v10g/sportFirst';
+import { deriveUniverseContext } from './universeContext';
+
+
+const regionalSchools = deriveUniverseContext({ ...createArchiveCareer(1000, 'sport-stable'), cleared: 1, wins: 3 }, false).schoolProgress;
 
 describe('local Living Padel Universe', () => {
   it('is off by default, in legacy routes and without existing career/story surfaces', () => {
@@ -12,7 +17,7 @@ describe('local Living Padel Universe', () => {
   });
 
   const context = {
-    schoolId: 'slipstream' as const, sceneId: 'opening' as const,
+    schoolProgress: regionalSchools, schoolId: 'slipstream' as const, sceneId: 'opening' as const,
     journal: { chapterId: 0, title: 'Club noticeboard', explanation: 'Current Journal', canOpen: true },
     preview: { label: 'Prototype', explanation: 'No change to your career' },
   };
@@ -35,7 +40,7 @@ describe('local Living Padel Universe', () => {
 });
 
 it('keeps the available career chapter discoverable on Clubhouse Schools and describes unavailable Live preparation as a note', () => {
-  const context = { schoolId: 'slipstream', sceneId: 'opening', journal: {
+  const context = { schoolProgress: regionalSchools, schoolId: 'slipstream', sceneId: 'opening', journal: {
     chapterId: 1, title: 'Someone noticed', explanation: 'First win', canOpen: true,
   }, preview: { label: 'Prototype', explanation: 'No career change' } } as const;
   const open = () => {};
@@ -54,4 +59,21 @@ it('keeps the available career chapter discoverable on Clubhouse Schools and des
   expect(blocked).not.toContain('universe-school-earned');
   expect(blocked).toContain('нет подготовки к Live');
   expect(renderToStaticMarkup(<LivingUniverse ru={false} context={context} onJournal={open}/>)).not.toContain('universe-school-earned');
+});
+
+it('keeps preview artwork browseable but the future school cannot imply a Live setup is already unlocked', () => {
+  const early = deriveUniverseContext(createArchiveCareer(1000, 'sport-stable'), false);
+  const open = () => {};
+  const chosen = { ...early, schoolId: 'slipstream' as const };
+  const markup = renderToStaticMarkup(<LivingUniverse clubhouse ru={false} context={chosen}
+    prepare={() => ({ label: 'Open Live match setup', run: open })}/>);
+  expect(markup).toContain('data-school="slipstream"');
+  expect(markup).toContain('data-universe-school="slipstream"');
+  expect(markup).toContain('Slipstream, preview');
+  expect(markup).toContain('Earn the Municipal Club title to reach this school.');
+  expect(markup).not.toContain('universe-prepare');
+  const completed = deriveUniverseContext({ ...createArchiveCareer(1000, 'sport-stable'), cleared: 4, wins: 16 }, false);
+  const complete = renderToStaticMarkup(<LivingUniverse clubhouse ru={false} context={completed}/>);
+  expect(complete).toContain('Bedrock, completed');
+  expect(complete).not.toContain('Suggested for this stage of your career');
 });

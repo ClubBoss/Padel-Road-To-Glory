@@ -1,3 +1,5 @@
+import { FRONTIERS } from '../w181/idleBattlerEngine';
+import { venueName } from '../waveX2/waveX2Model';
 import { livingStory } from '../livingStory/storyModel';
 import type { DeltaState } from '../w19/deltaEngine';
 
@@ -17,6 +19,9 @@ const careerSchools = ['tide', 'slipstream', 'kiln', 'bedrock'] as const;
 
 export interface UniverseContext {
   schoolId: typeof careerSchools[number];
+  schoolProgress: readonly Readonly<{
+    id: typeof careerSchools[number]; status: 'current' | 'completed' | 'preview'; prerequisite?: string;
+  }>[];
   sceneId: 'opening' | 'testimony';
   journal: Readonly<{ chapterId: number; title: string; explanation: string; canOpen: boolean }>;
   preview: Readonly<{ label: string; explanation: string }>;
@@ -32,6 +37,12 @@ export function deriveUniverseContext(state: DeltaState, ru: boolean): UniverseC
   const chapter = (stage === undefined ? chapters[0] : chapters.at(-1))!;
   return {
     schoolId: careerSchools[Math.min(stage ?? 0, careerSchools.length - 1)]!,
+    // Same settled club-title distinction as the existing school practice route.
+    // This is illustration status only; it never unlocks or alters a capability.
+    schoolProgress: careerSchools.map((id, index) => ({
+      id, status: stage === undefined || index > stage ? 'preview' : index < stage ? 'completed' : 'current',
+      prerequisite: index > 0 ? venueName(FRONTIERS[index - 1]!.name, ru) : undefined,
+    })),
     // The old match notes are available only after the regional-title chapter
     // is earned. The final remains browse-only, even after the whole career.
     sceneId: stage !== undefined && stage >= 2 && chapter.id >= 3 ? 'testimony' : 'opening',
