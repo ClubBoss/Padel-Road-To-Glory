@@ -3,6 +3,11 @@ export const LIVING_DB = 'padel_living_career_v1';
 export const PRODUCT_INTEGRITY_DB = 'padel_integrity_candidate_v1';
 export const LIVING_MUTE_KEY = LIVING_DB + ':mute';
 
+/** Private presentation opt-in; does not determine career or save authority. */
+export function clubhouseUxEnabled(path: string, query: URLSearchParams, eligible: boolean) {
+  return eligible && path === '/playtest' && query.getAll('ux6').length === 1 && query.get('ux6') === '1';
+}
+
 export function isLivingCareer(beta: boolean, query: URLSearchParams) {
   return beta && query.get('living') === '1';
 }

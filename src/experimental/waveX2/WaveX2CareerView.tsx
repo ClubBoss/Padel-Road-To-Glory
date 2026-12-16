@@ -64,12 +64,14 @@ import './betaResult.css';
 import { LivingResult } from './LivingResult';
 import './betaJourney.css';
 import './livingNavigation.css';
+import '../redesignDirections/clubhouse.css';
+import '../redesignDirections/clubhouseOutcome.css';
 import { HomeDrill, useDrillReceipt } from './HomeDrill';
 import { IncHomePanel, type IncrementalProp } from '../incrementalV02/IncHomePanel';
 import { EARTH_EFFORT } from '../liveSettlement/candidateCareer';
 import { incProgression, configOf, INC_VERSION_V2 } from '../incrementalV02/state';
 import { TalentWorkbench } from '../talentV03/TalentWorkbench';
-import { readLivingMute, readLivingStorySeen, writeLivingMute, writeLivingStorySeen } from './livingSession';
+import { clubhouseUxEnabled, readLivingMute, readLivingStorySeen, writeLivingMute, writeLivingStorySeen } from './livingSession';
 
 import { preparationChoice, readPreparationTarget, writePreparationTarget, type PreparationTarget } from './rematchPreparation';
 
@@ -183,6 +185,8 @@ export function WaveX2CareerView({
   courtSideEnabled?: boolean;
   returnFromCup?: boolean;
 }) {
+  const clubhouse = typeof window !== 'undefined' && clubhouseUxEnabled(window.location.pathname,
+    new URLSearchParams(window.location.search), playtest && living && premium2 && Boolean(convergence));
   const [tab, setTab] = useState<Tab>(() => (state.draft ? 'matchday' : returnFromCup ? 'career' : 'home'));
   const [universePrep, setUniversePrep] = useState<{ school: string; tab: 'athlete' | 'matchday'; keyboard: boolean }>();
   const routeContent = useRef<HTMLElement>(null);
@@ -564,6 +568,7 @@ export function WaveX2CareerView({
     <div
       className="x2"
       data-testid="unified-career"
+      data-ux-direction={clubhouse ? "clubhouse" : undefined}
       data-beta={resultB || undefined}
       data-living={living || undefined}
       data-truth-ui={truthUi || undefined}
@@ -876,6 +881,12 @@ export function WaveX2CareerView({
                 const opener = journalReturnFocus.current;
                 journalReturnFocus.current = undefined;
                 if (!opener?.isConnected) return false;
+                if (clubhouse) {
+                  for (let ancestor = opener.parentElement; ancestor; ancestor = ancestor.parentElement) {
+                    if (ancestor instanceof HTMLDetailsElement &&
+                        !ancestor.querySelector(':scope > summary')?.contains(opener)) ancestor.open = true;
+                  }
+                }
                 opener.focus();
                 return document.activeElement === opener;
               }} /> : undefined}
@@ -928,7 +939,7 @@ export function WaveX2CareerView({
         </div>
       )}
       {living && resultB && !blockedReceipt && showReward && rewardInfo && (
-        <LivingResult preserveLossTraining={incremental?.inc.version === INC_VERSION_V2} explainRewardSource={Boolean(incremental)} conciseLossResult={conciseLossResult} premium2={premium2} experience={experience} newPoint={newPoint && Boolean(convergence)}
+        <LivingResult clubhouse={clubhouse} preserveLossTraining={incremental?.inc.version === INC_VERSION_V2} explainRewardSource={Boolean(incremental)} conciseLossResult={conciseLossResult} premium2={premium2} experience={experience} newPoint={newPoint && Boolean(convergence)}
           canSpendDevelopmentPoint={incremental?.inc.version !== INC_VERSION_V2 || Boolean(convergence && availableSp(convergence.rpg) > 0)}
           onDevelopment={experience ? () => {
             prepareFromResult();

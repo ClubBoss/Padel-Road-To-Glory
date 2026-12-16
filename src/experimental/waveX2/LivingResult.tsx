@@ -20,6 +20,7 @@ import './livingResult.css';
 type ModelId = ArchiveCase['draws'][number]['id'];
 
 interface LivingResultProps {
+  clubhouse?: boolean;
   premium2?: boolean;
   conciseLossResult?: boolean;
   state: DeltaState;
@@ -85,7 +86,7 @@ function qualifyingNext(state: DeltaState, reward: WaveXRewardInfo, record: Live
 }
 
 export function LivingResult({
-  premium2 = false, conciseLossResult = false,
+  premium2 = false, clubhouse = false, conciseLossResult = false,
   state, reward, liveRecord, resultPP, livePpBlock, rpgGain, keyboardSafe, experience, explainRewardSource, preserveLossTraining, newPoint, canSpendDevelopmentPoint = true, onDevelopment, t, ru, busy, equipping, equipFailed,
   onEquip, onViewGear, onReviewUpgrade, onRematch, onTrain, onNext, nextLive, nextIntent, onHome, story,
 }: LivingResultProps) {
@@ -134,6 +135,7 @@ export function LivingResult({
   const casePP = (earned?.ppHalf ?? 0) / 2;
   const showCasePP = exactSource && sourceLabel && Number.isSafeInteger(earned?.ppHalf) && casePP > 0 &&
     pp === casePP + (outcome?.kind === 'counted' ? outcome.awarded : 0);
+  const compactBreakdown = clubhouse && showCasePP && outcome?.kind === 'counted' && outcome.awarded > 0 ? outcome.awarded : undefined;
   // A standalone serve count does not diagnose the defeat.
   const observation = conciseLossResult ? undefined : firstDefeatNote(reward, liveRecord, t);
   const canAllocate = Boolean(newPoint && canSpendDevelopmentPoint && onDevelopment);
@@ -213,7 +215,11 @@ export function LivingResult({
           {showPurse && duplicateCash > 0 && <p className="x2-small x2-set-line" data-testid="wx-result-purse">
             {t('Match Cash', 'Деньги за сет')} · +{formatCashCents(setCash)}
           </p>}
-          {outcome && <p className="x2-small x2-set-line" data-testid="wx-set-pp" data-kind={outcome.kind}>
+          {compactBreakdown !== undefined && <div className="club-result-breakdown" aria-label={t('Point reward sources', 'Источники PP')}>
+            <span data-testid="wx-set-pp" data-kind="counted">{t(`+${compactBreakdown} PP from sets (8/8)`, `+${compactBreakdown} PP за сеты (8/8)`)}</span>
+            <span data-testid="wx-result-case-pp">{t(`+${casePP} PP from case`, `+${casePP} PP из кейса`)}</span>
+          </div>}
+          {outcome && compactBreakdown === undefined && <p className="x2-small x2-set-line" data-testid="wx-set-pp" data-kind={outcome.kind}>
             {outcome.kind === 'counted'
               ? outcome.awarded > 0
                 ? t(`Counted set · 8/8 · +${outcome.awarded} PP from sets`, `Зачётный сет · 8/8 · +${outcome.awarded} PP за сеты`)
@@ -226,7 +232,7 @@ export function LivingResult({
             {explainRewardSource && <p className="living-result-note" data-testid="earned-case-source">{sourceLabel && `${sourceLabel} · `}{t(
               'Earned case opened automatically. The item and bonus PP amount are random.',
               'Заработанный кейс открыт автоматически. Предмет и размер бонуса PP определяются случайно.',
-            )}{showCasePP && <> <span data-testid="wx-result-case-pp">{t(`Case bonus: +${casePP} PP.`, `Бонус кейса: +${casePP} PP.`)}</span></>}</p>}
+            )}{showCasePP && compactBreakdown === undefined && <> <span data-testid="wx-result-case-pp">{t(`Case bonus: +${casePP} PP.`, `Бонус кейса: +${casePP} PP.`)}</span></>}</p>}
             <ReceiptDraws plain={experience} receipt={earned} equipped={state.archive?.equipped ?? {}} t={t} ru={ru}
               action={(draw, comparison) => {
                 const action = receiptAction(draw.duplicate, comparison.verdict);

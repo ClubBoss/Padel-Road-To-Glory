@@ -1,0 +1,67 @@
+/* Shared field-note surfaces: result and recoverable sheets, same authority. */
+.x2[data-ux-direction="clubhouse"] .x2-sheet-backdrop {
+  background-color: #0f1718c9;
+}
+.x2[data-ux-direction="clubhouse"] .x2-sheet {
+  background: #222e2d;
+  border-color: #bf976d;
+  color: var(--club-linen);
+}
+.x2[data-ux-direction="clubhouse"] .living-result-main {
+  gap: 9px;
+  background: linear-gradient(160deg, #312b24, #223131 64%);
+}
+.x2[data-ux-direction="clubhouse"] .living-result-scorecard {
+  color: #ffe9c2;
+  background: linear-gradient(120deg,#2f504b,#233834);
+  border: 0;
+  border-block-start: 3px solid var(--club-copper);
+  border-radius: 3px 3px 8px 8px;
+  box-shadow: none;
+}
+.x2[data-ux-direction="clubhouse"] .living-result.is-defeat .living-result-scorecard {
+  background: linear-gradient(120deg,#36352d,#293636);
+  border-block-start-color: #ad9781;
+}
+.x2[data-ux-direction="clubhouse"] .living-result-board {
+  background-color: #101e1fcc;
+  border: 0;
+}
+.x2[data-ux-direction="clubhouse"] .living-result .x2-gains {
+  background: #162525;
+  border: 0;
+  border-block: 1px solid #bba07a60;
+  border-radius: 0;
+}
+.x2[data-ux-direction="clubhouse"] .living-result .x2-gain strong {
+  color: #ffebc7;
+}
+.x2[data-ux-direction="clubhouse"] .club-result-breakdown {
+  display: flex;
+  justify-content: center;
+  flex-wrap: wrap;
+  gap: .15rem 1.1rem;
+  padding: .15rem .25rem;
+  color: #e1ceaf;
+  line-height: 1.35;
+  font-size: .82rem;
+}
+.x2[data-ux-direction="clubhouse"] .living-result-title-progress {
+  background: #253933;
+  border-color: #92a78c73;
+  border-radius: 6px;
+}
+.x2[data-ux-direction="clubhouse"] .living-result-actions {
+  border-block-start-color: #b9947275;
+  background: #1a2a29;
+}
+.x2[data-ux-direction="clubhouse"] .living-result-actions .x2-cta:not(:disabled) {
+  background: linear-gradient(180deg,#ffe8b9,#edc18a);
+  color: #302317;
+  border-color: #ffe9c2;
+}
+.x2[data-ux-direction="clubhouse"] .living-result-actions .x2-btn:not(:disabled) {
+  background: #273b39;
+  border-color: #a3b3a461;
+  color: #ffe8c9;
+}

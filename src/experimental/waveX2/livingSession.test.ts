@@ -1,7 +1,17 @@
 import { describe, expect, it } from 'vitest';
-import { isLivingCareer, isProductIntegrity, LIVING_MUTE_KEY, PRODUCT_INTEGRITY_DB, readLivingMute, readLivingStorySeen, writeLivingMute, writeLivingStorySeen } from './livingSession';
+import { clubhouseUxEnabled, isLivingCareer, isProductIntegrity, LIVING_MUTE_KEY, PRODUCT_INTEGRITY_DB, readLivingMute, readLivingStorySeen, writeLivingMute, writeLivingStorySeen } from './livingSession';
 
 describe('private Living Career session', () => {
+  it('uses the new visual language only on the explicit private premium route', () => {
+    for (const input of ['', 'ux6=0', 'ux6=1&ux6=1', 'ux6=1&ux6=0']) {
+      expect(clubhouseUxEnabled('/playtest', new URLSearchParams(input), true)).toBe(false);
+    }
+    const q = new URLSearchParams('ux6=1');
+    expect(clubhouseUxEnabled('/playtest', q, true)).toBe(true);
+    expect(clubhouseUxEnabled('/playtest', q, false)).toBe(false);
+    expect(clubhouseUxEnabled('/career', q, true)).toBe(false);
+  });
+
   it('requires the explicit Living flag on the private Beta route', () => {
     expect(isLivingCareer(true, new URLSearchParams('living=1'))).toBe(true);
     expect(isLivingCareer(false, new URLSearchParams('living=1'))).toBe(false);
