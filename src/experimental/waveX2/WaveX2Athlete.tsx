@@ -21,6 +21,7 @@ import { WaveX3AthleteHero } from '../waveX3/WaveX3AthleteHero';
 import { ALEX_X3_BUST_THUMB, resolveX3EquipmentSlotArt } from '../waveX3/waveX3Assets';
 import { KitIcon, kitSource, partnerPortrait } from './PlaytestKit';
 import { AXIS, trainingClock, type T } from './waveX2Model';
+import type { DrillReceipt } from './drillProgress';
 import { ReceiptDraws } from './GearDecision';
 import { focusBlock, ppSetProgress, sportCaseReserve } from './economyCopy';
 import { AthleteRibbon } from './AthleteRibbon';
@@ -79,6 +80,7 @@ export function WaveX2Athlete({
   gearFocusRecovery = false,
   detailedKitTotals = false,
   truthfulTrainingDraft = false,
+  drillReceipt,
   earthTraining,
   earthActive,
   onTab,
@@ -127,6 +129,7 @@ export function WaveX2Athlete({
   gearFocusRecovery?: boolean;
   detailedKitTotals?: boolean;
   truthfulTrainingDraft?: boolean;
+  drillReceipt?: DrillReceipt;
   earthTraining?: ReactNode;
   earthActive?: boolean;
   convergenceGearRanks?: Partial<DeltaState['athlete']['axes']>;
@@ -500,6 +503,13 @@ export function WaveX2Athlete({
             </div>
             <span className="x2-chip is-good x2-num"><Sparkles size={12} aria-hidden="true" />{state.xp} XP</span>
           </div>}
+          {training && drillReceipt && !state.draft && !state.development?.home && !state.development?.coach && !earthActive && (
+            <p className="x2-small" role="status" data-testid="wx-training-receipt">
+              {t('Training complete', 'Занятие завершено')} · {AXIS[lang][drillReceipt.axis]}: {t(
+                `+${drillReceipt.effort} effort`, `+${drillReceipt.effort} усилий`,
+              )}{drillReceipt.gain > 0 && t(` · rank +${drillReceipt.gain}`, ` · ранг +${drillReceipt.gain}`)}
+            </p>
+          )}
           {training && state.development?.coach && <strong role="status">
             {t('Coach', 'Тренер')} · {AXIS[lang][state.development.coach.axis]} · {integrity ? trainingClock(state, state.development.coach, t) : Math.ceil(state.development.coach.remainingMs / 1000) + 's'}
           </strong>}

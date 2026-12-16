@@ -647,6 +647,7 @@ export function WaveX2CareerView({
             onTrainAxis={(axis: PrimaryAxisId, extended = false) =>
               void onDevelop(s => (s.development ? startHomeProgram(s, axis, extended) : startDeltaTraining(s, axis)))}
             onToggleHomeProgram={() => void onDevelop(toggleHomeProgram)}
+            drillReceipt={nextTrainingUx ? receipt : undefined}
             onCancelHomeProgram={() => void onDevelop(cancelHomeProgram)}
             onBuyHomeEquipment={incremental ? undefined : (axis: PrimaryAxisId) => void onDevelop(s => buyHomeTrainingEquipment(s, axis))}
             onStartCoach={(axis: PrimaryAxisId) => void onDevelop(s => startCoach(s, axis))}

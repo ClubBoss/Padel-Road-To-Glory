@@ -121,3 +121,26 @@ describe('counted-set PP help', () => {
     }
   });
 });
+
+describe('athlete training completion receipt', () => {
+  it('reports committed effort and any actual rank change, in both locales', () => {
+    const noOp = () => {};
+    for (const ru of [false, true]) {
+      const props = {
+        playtest: true, state: createArchiveCareer(1000, 'sport-stable'), ru, disabled: false, tab: 'training' as const,
+        t: (en: string, local: string) => ru ? local : en,
+        onTab: noOp, onEquip: noOp, onBuyCase: noOp, onTrainAxis: noOp, onToggleHomeProgram: noOp,
+        onCancelHomeProgram: noOp, onStartCoach: noOp, onImproveAxis: noOp, onSelectSide: noOp,
+        onInviteTrial: noOp, onSwitchPartner: noOp, onChoosePerk: noOp,
+      };
+      const render = renderToStaticMarkup;
+      expect(render(<WaveX2Athlete {...props} />)).not.toContain('wx-training-receipt');
+      expect(render(<WaveX2Athlete {...props} drillReceipt={{ axis: 'power', effort: 13, gain: 0 }} />))
+        .toContain(ru ? 'Занятие завершено · Сила: +13 усилий</p>' : 'Training complete · Power: +13 effort</p>');
+      expect(render(<WaveX2Athlete {...props} drillReceipt={{ axis: 'power', effort: 13, gain: 1 }} />))
+        .toContain(ru ? 'Занятие завершено · Сила: +13 усилий · ранг +1</p>' : 'Training complete · Power: +13 effort · rank +1</p>');
+      expect(render(<WaveX2Athlete {...props} tab="equipment" drillReceipt={{ axis: 'power', effort: 13, gain: 1 }} />))
+        .not.toContain('wx-training-receipt');
+    }
+  });
+});
