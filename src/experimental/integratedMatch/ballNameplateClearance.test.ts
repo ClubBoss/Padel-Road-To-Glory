@@ -66,17 +66,30 @@ it('draws the same name and ball position, then restores the label once the ball
   const render = (f: MatchRenderFrame, enabled: boolean, elapsedSec: number) => {
     const text: Array<{ label: string; x: number; y: number }> = [];
     const translations: number[][] = [];
+    const clips: string[] = [];
+    const painted: Array<{ color: string; alpha: number }> = [];
+    const paintState = { strokeStyle: '', globalAlpha: 1 };
     const ctx = new Proxy({
+      ...paintState,
       measureText: () => ({ width: 16 }),
       fillText: (label: string, x: number, y: number) => { text.push({ label, x, y }); },
       translate: (x: number, y: number) => { translations.push([x, y]); },
       createRadialGradient: () => ({ addColorStop: noop }),
       createLinearGradient: () => ({ addColorStop: noop }),
-    }, { get(target, key) { return Reflect.get(target, key) ?? noop; } }) as unknown as CanvasRenderingContext2D;
+      clip: (mode: string) => { clips.push(mode); },
+      stroke: () => { painted.push({ color: paintState.strokeStyle, alpha: paintState.globalAlpha }); },
+    }, {
+      get(target, key) { return Reflect.get(target, key) ?? noop; },
+      set(target, key, value) {
+        if (key === 'strokeStyle') paintState.strokeStyle = String(value);
+        if (key === 'globalAlpha') paintState.globalAlpha = Number(value);
+        return Reflect.set(target, key, value);
+      },
+    }) as unknown as CanvasRenderingContext2D;
     renderer.render(ctx, f, null, 393, 852, stage, {
       reducedMotion: true, showContactOverlay: false, elapsedSec, ballNameplateGap: enabled,
     });
-    return { text, translations };
+    return { text, translations, clips, painted };
   };
   const baseline = render(frame, false, 0.1);
   const gap = render(frame, true, 0.2);
@@ -84,7 +97,21 @@ it('draws the same name and ball position, then restores the label once the ball
   expect(gap.text).toEqual([{ ...baseline.text[0]!, y: baseline.text[0]!.y + 17.5 }]);
   expect(gap.translations).toEqual(baseline.translations);
   expect(gap.translations).toContainEqual([current.x, current.y]);
+  // The same geometry before the actual serve stroke may not move a stationary nameplate.
+  expect(render({ ...frame, strokeIndex: 0 }, true, 0.25).text).toEqual(baseline.text);
+  // A legal post-strike floor bounce remains eligible; the observed bounce glyph is not replaced.
+  expect(render({ ...frame, observedCourtMark: { kind: 'bounce', x: 3.70, y: 0, z: -5.75, age: 1 } }, true, 0.27).text).toEqual(gap.text);
   expect(render({ ...frame, ball: { ...frame.ball, visible: false } }, true, 0.3).text).toEqual(baseline.text);
   expect(render(frame, false, 0.4).text).toEqual(baseline.text);
   expect(render({ ...frame, ball: { ...frame.ball, opacity: 0 } }, true, 0.5).text).toEqual(baseline.text);
+
+  const contact: MatchRenderFrame = { ...frame, observedCourtMark: { kind: 'contact', x: 3.7029, y: 0.0521, z: -5.7457, age: 2 } };
+  const originalContact = render(contact, false, 0.6);
+  const protectedContact = render(contact, true, 0.7);
+  expect(originalContact.clips).toEqual([]);
+  expect(protectedContact.clips).toEqual(['evenodd']);
+  expect(protectedContact.translations).toEqual(originalContact.translations);
+  expect(protectedContact.painted).toEqual(originalContact.painted);
+  expect(protectedContact.painted).toContainEqual({ color: '#fff1b6', alpha: 0.92 });
+  expect(render({ ...contact, observedCourtMark: { kind: 'glass', x: 3.7029, y: 0.0521, z: -5.7457, age: 2 } }, true, 0.8).clips).toEqual([]);
 });

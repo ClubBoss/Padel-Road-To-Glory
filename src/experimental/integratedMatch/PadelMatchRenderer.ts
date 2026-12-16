@@ -22,11 +22,12 @@ import {
   type PadelSpritePack,
   type ProcessedSprite,
 } from './spriteAtlas';
-import { observedCourtGlyph } from './observedCourtGlyph';
+import { contactBallGapRadius, observedCourtGlyph } from './observedCourtGlyph';
 import { DEFAULT_REACH_BOUNDS, solveStrokeReach, strokeReachWeights } from './strokeReach';
 
 type Plate = { left: number; right: number; top: number; bottom: number };
 type BallDisk = { x: number; y: number; radius: number };
+type BallOutline = { x: number; y: number; rx: number; ry: number };
 
 /** Pick one existing label row below the ball, without changing the actor's horizontal anchor. */
 export function ballClearNameplateY(
@@ -286,13 +287,24 @@ export class PadelMatchRenderer {
     // LAYER 7: Subtle Foreground Near Rear-Glass Glaze
     this.renderForegroundNearGlassGlaze(ctx, stage, framing, frame.visualMode === 'premium-v1');
     const observed = frame.observedCourtMark;
-    if (observed && observed.kind !== 'bounce') this.renderObservedCourtMark(ctx, observed, stage, framing, options.reducedMotion, Boolean(frame.continuousPresentation));
+    // Do not animate labels around the stationary pre-serve drop. A real serve
+    // increments the same stroke index as every later return before being painted.
+    const ballGapLive = options.ballNameplateGap && frame.continuousPresentation && frame.strokeIndex > 0 &&
+      frame.ball.visible && (frame.ball.opacity ?? 1) > 0.02 && !frame.isHoldingPoint;
+    let ballOutline: BallOutline | undefined;
+    if (observed?.kind === 'contact' && ballGapLive) {
+      const rim = frame.wave1Readability ? 1.65 : frame.clearBall ? 1.3 : 0.95;
+      const radius = ballRadiusPx(frame, stage, ballScreen) + rim;
+      const squash = options.reducedMotion ? 1 : (frame.ball.squash || 1);
+      ballOutline = { x: ballScreen.x, y: ballScreen.y, rx: radius * (2 - squash) + 0.25, ry: radius * squash + 0.25 };
+    }
+    if (observed && observed.kind !== 'bounce') this.renderObservedCourtMark(ctx, observed, stage, framing, options.reducedMotion, Boolean(frame.continuousPresentation), ballOutline);
 
     // LAYER 8: Crisp Turf Nameplates + Optional Dev-Only Contact Overlay
     // Give the owner tag first claim to its foot anchor. A close partner
     // must not paint over it as the pair converges at the net.
     const plates = frame.continuousPresentation ? [] as Plate[] : undefined;
-    const clearBallPlate = options.ballNameplateGap && plates && frame.ball.visible && (frame.ball.opacity ?? 1) > 0.02 && !frame.isHoldingPoint
+    const clearBallPlate = ballGapLive
       ? { x: ballScreen.x, y: ballScreen.y, radius: ballRadiusPx(frame, stage, ballScreen) + 0.75 }
       : undefined;
     const prevPlateFrame = this.nameplateFrame;
@@ -1456,10 +1468,23 @@ export class PadelMatchRenderer {
     framing: CourtFramingMode,
     reducedMotion: boolean,
     continuousPresentation: boolean,
+    ballOutline?: BallOutline,
   ): void {
     const p = projectCourtToStage(mark.x, mark.y, mark.z, stage, framing);
-    const r = Math.min(10, Math.max(6.8, p.scale * 8));
+    const baseRadius = Math.min(10, Math.max(6.8, p.scale * 8));
+    const protectedRadius = mark.kind === 'contact' && ballOutline ? contactBallGapRadius(baseRadius, {
+      dx: ballOutline.x - p.x, dy: ballOutline.y - p.y, rx: ballOutline.rx, ry: ballOutline.ry,
+    }) : undefined;
+    const r = protectedRadius ?? baseRadius;
     ctx.save();
+    if (protectedRadius !== undefined && ballOutline) {
+      // Paint the same mark with a small hole, not the ball through an athlete/racket.
+      // This clip is local to the mark and remains in screen coordinates.
+      ctx.beginPath();
+      ctx.rect(p.x - 4 * r, p.y - 4 * r, 8 * r, 8 * r);
+      ctx.ellipse(ballOutline.x, ballOutline.y, ballOutline.rx, ballOutline.ry, 0, 0, Math.PI * 2);
+      ctx.clip('evenodd');
+    }
     ctx.translate(p.x, p.y);
     if (mark.kind === 'glass' && mark.sidePlane && !continuousPresentation) ctx.rotate(Math.PI / 2);
     if (mark.kind === 'glass' && mark.sidePlane && continuousPresentation) {

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { observedCourtGlyph } from './observedCourtGlyph';
+import { observedCourtGlyph, contactBallGapRadius as gap } from './observedCourtGlyph';
 
 describe('observed court mark silhouettes', () => {
   it('distinguishes floor, wall and racket even when colour is omitted', () => {
@@ -13,4 +13,18 @@ describe('observed court mark silhouettes', () => {
       expect(line.at(0)).not.toEqual(line.at(-1));
     }
   });
+});
+
+
+it('can preserve open contact tips while reserving the actual ball outline at Mia render ticks 175, 177 and 180', () => {
+  // Screen-space deltas derived from the actual 2f7bd3e event/ball states, at true scale;
+  // these command/geometry tests are not a retroactive replay or a claim of pixel improvement.
+  expect(gap(6.8, { dx: 0, dy: 0, rx: 7.75, ry: 5.25 })).toBe(8.8);
+  expect(gap(6.8, { dx: -1.59, dy: -0.68, rx: 7.125, ry: 5.875 })).toBe(8.8);
+  expect(gap(6.8, { dx: -3.99, dy: -1.43, rx: 6.5, ry: 6.5 })).toBe(8.8);
+});
+
+it('keeps the original contact mark when the ball is already elsewhere or would erase its shape', () => {
+  expect(gap(6.8, { dx: -24, dy: 10, rx: 6.5, ry: 6.5 })).toBeUndefined();
+  expect(gap(6.8, { dx: 0, dy: 0, rx: 12, ry: 12 })).toBeUndefined();
 });

@@ -18,3 +18,24 @@ export function observedCourtGlyph(kind: CourtGlyphKind, radius: number): readon
     [[radius, 3], [radius * .56, 0]],
   ];
 }
+
+/** Clip only when at least three outer contact arms can survive the real ball outline.
+ * Coordinates are CSS pixels relative to the contact marker, before the marker rotates.
+ */
+export function contactBallGapRadius(radius: number, ball: { dx: number; dy: number; rx: number; ry: number }): number | undefined {
+  if (ball.rx <= 0 || ball.ry <= 0 || Math.hypot(ball.dx, ball.dy) > radius + Math.max(ball.rx, ball.ry) + 2) return;
+  const expanded = radius + 2;
+  const safeTips = observedCourtGlyph('contact', expanded).filter(([outer, inner]) => {
+    if (!outer || !inner) return false;
+    const dx = inner[0] - outer[0], dy = inner[1] - outer[1], length = Math.hypot(dx, dy);
+    // Keep at least 1.3 CSS px of the centerline on a tip, not merely the endpoint.
+    const portion = 1.3 / length;
+    const x = ((outer[0] + outer[1]) * Math.SQRT1_2 - ball.dx) / ball.rx;
+    const y = ((outer[1] - outer[0]) * Math.SQRT1_2 - ball.dy) / ball.ry;
+    const vx = (dx + dy) * Math.SQRT1_2 * portion / ball.rx;
+    const vy = (dy - dx) * Math.SQRT1_2 * portion / ball.ry;
+    const t = Math.max(0, Math.min(1, -(x * vx + y * vy) / (vx * vx + vy * vy)));
+    return Math.hypot(x + t * vx, y + t * vy) > 1;
+  }).length;
+  return safeTips >= 3 ? expanded : undefined;
+}
