@@ -688,6 +688,7 @@ export function WaveX2CareerView({
           delta={state} remaining={convergence.earth} disabled={disabled} ru={ru} act={convergence.act} />}
         {tab === 'athlete' && (
           <WaveX2Athlete
+            clubhouse={clubhouse}
             liveReceivingSide={courtSideEnabled}
             curve={incremental?.curve}
             truthfulTrainingDraft={truthfulTrainingDraft}
@@ -853,7 +854,7 @@ export function WaveX2CareerView({
             onOpenChapter={openEarnedChapter}
             universe={livingUniverseEnabled(location.pathname, new URLSearchParams(location.search),
               playtest && Boolean(convergence) && Boolean(livingV05) && living && truthUi)
-              ? <LivingUniverse ru={ru} context={deriveUniverseContext(state, ru)} onJournal={openEarnedChapter}
+              ? <LivingUniverse clubhouse={clubhouse} ru={ru} context={deriveUniverseContext(state, ru)} onJournal={openEarnedChapter}
                 prepare={school => {
                   if (disabled || onReopen || state.draft || state.tour?.active) return;
                   if (school === 'tide') {

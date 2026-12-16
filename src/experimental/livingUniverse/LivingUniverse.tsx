@@ -13,7 +13,8 @@ export function livingUniverseEnabled(path: string, query: URLSearchParams, avai
   return available && path === '/playtest' && query.getAll('universe4').length === 1 && query.get('universe4') === '1';
 }
 
-export function LivingUniverse({ ru, context, onJournal, prepare }: {
+export function LivingUniverse({ ru, context, onJournal, prepare, clubhouse = false }: {
+  clubhouse?: boolean;
   ru: boolean;
   context: UniverseContext;
   onJournal?: (chapterId: number, opener: HTMLButtonElement) => void;
@@ -32,6 +33,7 @@ export function LivingUniverse({ ru, context, onJournal, prepare }: {
   const sport = getUniverseSport(school.id, language);
   const prep = prepare?.(school.id);
   const sceneTitle = useId();
+  const sceneArt = <div data-testid="universe-art"><UniverseArt schoolId={scene.schoolId} sceneId={scene.id} /></div>;
   const chapter = context.journal;
   const open = (event: MouseEvent<HTMLButtonElement>) => {
     if (chapter.canOpen) onJournal?.(chapter.chapterId, event.currentTarget);
@@ -77,8 +79,9 @@ export function LivingUniverse({ ru, context, onJournal, prepare }: {
               {step + 1}. {item.previewOnly ? t('Later concept', 'Поздний концепт') : item.title}
             </button>)}
           </div>
-          <div data-testid="universe-art"><UniverseArt schoolId={scene.schoolId} sceneId={scene.id} /></div>
+          {clubhouse && sceneArt}
           <article data-testid="universe-scene" data-preview-only={scene.previewOnly} aria-labelledby={sceneTitle}>
+            {!clubhouse && sceneArt}
             <div className="universe-copy" aria-live="polite">
               {scene.previewOnly && <p className="universe-label">{t('Concept only · no milestone earned', 'Только концепт · не достижение')}</p>}
               {scene.previewOnly && <p>{context.preview.explanation}</p>}
