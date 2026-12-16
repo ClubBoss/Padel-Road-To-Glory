@@ -313,7 +313,7 @@ export function WaveX2Matchday({
         </div>
       )}
 
-      <section className="x2-card is-flat" style={{ padding: 0, border: 0 }}>
+      <section className="x2-card is-flat matchday-game-plan" style={{ padding: 0, border: 0 }}>
         {schoolPrepCue}
         <span className="x2-eyebrow">{t('Game plan', 'План на игру')}</span>
         {living ? <LivingPlans plan={displayPlan} labels={PLAN_LABELS[lang]} onSelect={onSelectPlan} locked={Boolean(draft)} t={t}/> :
