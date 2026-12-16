@@ -15,7 +15,7 @@ const stops = [
  ['Kiln','Горн','#ff9b68','M4 18L8 9L11 12L15 2L20 18L12 22Z','Power','Сила'],
  ['Bedrock','Опора','#e9c683','M2 17L8 6L12 11L16 5L22 17ZM6 21H18','Endurance','Выносливость'],
 ] as const;
-export type TideActions = { onTrain: () => void; onMatch: () => void; trainingActive: boolean; canMatch: boolean; controlBonus?: number; rival?: string; truthfulDraft?: boolean;
+export type TideActions = { onTrain: () => void; onMatch: () => void; trainingActive: boolean; canMatch: boolean; controlBonus?: number; rival?: string; truthfulDraft?: boolean; enduranceTrainingAvailable?: boolean;
   onOpenMatchday?: () => void; onOpenChapter?: (id: number) => void; onSchoolTrain?: (axis: SchoolAxis) => void; onSchoolMatch?: (choice: MatchChoice) => void; canSchoolMatch?: (choice: MatchChoice) => boolean };
 export type SchoolAxis = 'agility' | 'power' | 'endurance';
 export function earnedSchoolChapter(state: DeltaState, index: number, ru: boolean, restoredCanon: boolean) {
@@ -56,6 +56,7 @@ export function LegacyPier({state,ru,tideActions,premiumStory=false,restoredCano
    : <small>{t('Check Match.', 'Проверь вкладку «Матч».')}</small>}
  </div>;
  const axis = (['agility','agility','power','endurance'] as const)[index]!;
+ const unavailableEndurance = axis === 'endurance' && tideActions?.enduranceTrainingAvailable === false && !tideActions.trainingActive;
  const mentors = [null, t('Sofia','София'), t('Lucas','Лукас'), t('Marco','Марко')];
  const floorsMentorPortraits = typeof window !== 'undefined' &&
    new URLSearchParams(window.location.search).get('floors') === '1';
@@ -120,7 +121,8 @@ export function LegacyPier({state,ru,tideActions,premiumStory=false,restoredCano
           <span>{champion ? t('Title set ready', 'Сет за титул доступен') : t('Wins to title set', 'Победы до сета за титул')}</span><b>{progression.wins}/{progression.needed}</b>
         </div>
         {retainedDraft ? blockedSchool(false) : <>
-        {tideActions.onSchoolTrain && <button type="button" data-testid="school-train" onClick={()=>tideActions.onSchoolTrain?.(axis)}>
+        {unavailableEndurance && <small>{t('Endurance training is unavailable.', 'Тренировка выносливости недоступна.')}</small>}
+        {!unavailableEndurance && tideActions.onSchoolTrain && <button type="button" data-testid="school-train" onClick={()=>tideActions.onSchoolTrain?.(axis)}>
           {tideActions.trainingActive ? viewTraining : exercises[index]}
         </button>}
         <button type="button" className="pier-primary" data-testid="school-match" disabled={!tideActions.canSchoolMatch?.(schoolChoice)}

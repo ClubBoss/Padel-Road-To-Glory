@@ -723,7 +723,7 @@ export function WaveX2CareerView({
                 if (experience) { setChoice(undefined); go('matchday'); }
                 else { setChoice({kind:'ordinary',name:'Mia & Leo'}); setTab('matchday'); }
               },
-              ...(closure ? { onSchoolTrain: (axis: 'agility'|'power'|'endurance') => {
+              ...(closure ? { enduranceTrainingAvailable: completeRpg, onSchoolTrain: (axis: 'agility'|'power'|'endurance') => {
                 if (axis !== 'endurance' || completeRpg) setFocusAxis(axis);
                 go('athlete','training');
               }, onSchoolMatch: (pick: MatchChoice) => {

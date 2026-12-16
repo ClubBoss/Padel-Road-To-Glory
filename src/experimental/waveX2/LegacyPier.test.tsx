@@ -110,3 +110,19 @@ it('uses the same restored earned chapter at the school as in the Living Career 
   expect(earnedSchoolChapter(state, 1, false, true)?.text).toContain('is her namesake');
   expect(earnedSchoolChapter(state, 2, false, true)).toBeUndefined();
 });
+
+it('does not route Bedrock players to unrelated training when Endurance training is unavailable', () => {
+  // Presentation fixture for eligible Bedrock, not earned career proof.
+  const state = { ...createArchiveCareer(1797000000000, 'sport-stable'), cleared: 3 };
+  for (const ru of [false, true]) {
+    const html = renderToStaticMarkup(<LegacyPier state={state} ru={ru}
+      tideActions={{ ...actions, enduranceTrainingAvailable: false }} />);
+    expect(html).not.toContain('data-testid="school-train"');
+    expect(html).toContain(ru ? 'Тренировка выносливости недоступна.' : 'Endurance training is unavailable.');
+    expect(html).toContain('data-testid="school-match"');
+    const active = renderToStaticMarkup(<LegacyPier state={state} ru={ru}
+      tideActions={{ ...actions, enduranceTrainingAvailable: false, trainingActive: true }} />);
+    expect(active).toContain(ru ? 'К тренировке' : 'View training');
+    expect(active).toContain('data-testid="school-train"');
+  }
+});
