@@ -93,3 +93,19 @@ it('routes the returning Clubhouse player to review their actual active Arena to
   expect(render({ busyPlay: true })).not.toContain('Review active Arena tour');
   expect(render({ preparedDevelopment: true })).toContain('Continue match setup');
 });
+
+it('shows the real post-Crown wins prerequisite before offering to choose an Arena cup', () => {
+  // Certified predicate-matching fixture only; it does not earn the Crown.
+  const crown = {...state, cleared: 4, localWins: 0};
+  const render = (overrides: Partial<Parameters<typeof WaveX2Home>[0]> = {}) =>
+    renderToStaticMarkup(<WaveX2Home state={crown} playtest living experience clubhouse ru={false} t={t}
+      disabled={false} busyPlay={false} onPlay={noop} onOpenMatchday={noop} onOpenWardrobe={noop}
+      onOpenTraining={noop} onUpgradeHome={noop} onCollect={noop} {...overrides}/>);
+  expect(render()).toContain('Arena wins to unlock cups · 0/2');
+  expect(render()).toContain('Open Arena match setup');
+  expect(render()).not.toContain('Choose an arena cup');
+  expect(render({state:{...crown,localWins:1}})).toContain('Arena wins to unlock cups · 1/2');
+  expect(render({state:{...crown,localWins:2}})).toContain('Choose an arena cup');
+  expect(render({state:{...crown,sportResearch:'durable-arena'}})).toContain('Choose an arena cup');
+  expect(render({ clubhouse: false })).toContain('Choose an arena cup');
+});

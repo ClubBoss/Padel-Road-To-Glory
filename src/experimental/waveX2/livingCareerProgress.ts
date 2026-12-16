@@ -59,6 +59,13 @@ export function livingDestination(state: DeltaState, ru: boolean, t: T, intent: 
   return { club, title, titleTrack, count, goal, destination, action, draft: Boolean(draft) };
 }
 
+/** The ordinary-win gate for the existing Arena picker; not the separate exhibition Cup. */
+export function arenaCupWinGoal(state: DeltaState, ru: boolean, t: T): string | undefined {
+  if (state.cleared !== FRONTIERS.length || state.draft || state.tour?.active || titleProgress(state).ready) return undefined;
+  const { titleTrack, count, goal } = livingDestination(state, ru, t, undefined);
+  return `${titleTrack} · ${count}/${goal}`;
+}
+
 /** Only the current tier is offered by the player-facing Gear purchase and earned-case routes. */
 export function currentSeries(state: DeltaState) {
   const tier = archiveTier(state.cleared);

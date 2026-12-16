@@ -1,3 +1,4 @@
+import { arenaCupWinGoal } from './livingCareerProgress';
 import './freezeExperience.css';
 import { ClubRunway } from '../convergenceCup/ClubRunway';
 import { StoryLink } from '../livingCareerV05/LivingCareerExtras';
@@ -125,6 +126,7 @@ export function WaveX2Home({
     ? state.tour?.active : undefined;
   const tourGoal = activeTour ? (activeTour.format === 'styles' ? t('Styles tour', 'Тур стилей') : t('Mastery tour', 'Тур мастерства'))
     + ` · ${activeTour.rounds.length}/${DELTA_ARENA_EVENTS.length}` : undefined;
+  const arenaWinGoal = clubhouse && playtest && living && !preparedDevelopment ? arenaCupWinGoal(state, ru, t) : undefined;
   const quickOnly = !activeTour && eventChoice && explicitChoice && Boolean(next);
   const savedSetLabel = clubhouse && savedSet ? savedSetCopy(savedSet, t).label : undefined;
   const goal = draftOpen ? savedSetLabel ? t('Saved set', 'Сохранённый сет') : t('Match in progress', 'Матч начат') : next === null ? t('Choose an available opponent', 'Выберите доступного соперника')
@@ -161,7 +163,7 @@ export function WaveX2Home({
   ) : (
     <button type="button" className="x2-cta is-block" data-testid="wx-home-play" onClick={event => onOpenMatchday(event.detail === 0)}>
       <Swords size={18} aria-hidden="true" />
-      {next === null ? t('Choose opponent', 'Выбрать соперника') : quickOnly ? t('Matchday', 'К матчу') : t('Choose event', 'Выбрать турнир')}
+      {next === null ? t('Choose opponent', 'Выбрать соперника') : arenaWinGoal ? t('Open Arena match setup', 'Открыть подготовку к матчу Арены') : quickOnly ? t('Matchday', 'К матчу') : t('Choose event', 'Выбрать турнир')}
     </button>
   );
 
@@ -286,7 +288,7 @@ export function WaveX2Home({
           {playtest ? (
             <div>
               <span className="x2-eyebrow">{road.venue}</span>
-              <p className="x2-ticket-objective">{tourGoal ?? (experience && !draftOpen && !eventChoice
+              <p className="x2-ticket-objective">{tourGoal ?? arenaWinGoal ?? (experience && !draftOpen && !eventChoice
                 ? next?.champion ? t('Win the club title','Выиграть титул клуба')
                   : t(`To unlock title set · ${progress.wins}/${progress.needed}`, `До титульного сета · ${progress.wins}/${progress.needed}`)
                 : goal)}</p>

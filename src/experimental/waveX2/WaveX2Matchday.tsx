@@ -1,3 +1,4 @@
+import { arenaCupWinGoal } from './livingCareerProgress';
 import { angleAccess } from '../../lib/legacies/progression';
 import { MatchdayTrainingCommitment } from './MatchdayTrainingCommitment';
 import { revealFocusedReceivingSide } from './matchdayFocus';
@@ -225,6 +226,10 @@ export function WaveX2Matchday({
   // Styles Tour predicate decides which selected tactics can advance the tour.
   // Read actual club eligibility and the authoritative record for the intended
   // rival. This is a consequence of a win, not a predicted outcome or payout.
+  const arenaWinGoal = clubhouse && playtest && living && intent && !live && !isTitle && !arenaEvent && !selection.elite &&
+    !disabled && !pending && state.world?.functional && state.archive?.mode === 'sport-stable' &&
+    deltaRival(state, false, 'club', undefined, false, selection.ordinaryName).name === rivalName
+    ? arenaCupWinGoal(state, ru, t) : undefined;
   let clubStakes: string | undefined;
   if (clubhouse && playtest && living && intent && live && !draft && !disabled && !pending &&
       !allCleared && !arenaEvent && !selection.elite && !tour && state.world?.functional && state.archive?.mode === 'sport-stable' &&
@@ -297,6 +302,7 @@ export function WaveX2Matchday({
           <h2 className="x2-title" data-testid="wx-format-title">{formatTitle}</h2>
           {clubStakes && <p className="x2-small x2-match-stakes" id="wx-club-match-stakes" aria-live="polite"
             data-testid="wx-club-match-stakes">{clubStakes}</p>}
+          {arenaWinGoal && <p className="x2-small x2-match-stakes" id="wx-arena-win-progress">{arenaWinGoal}</p>}
         </div>
         {matchProgram ? (draft ? <span className="match-program-label">{t('Lineup saved', 'Состав сохранён')}</span> : null) : <span className="x2-chip x2-num" aria-label={t('Career wins and losses', 'Победы и поражения в карьере')}>
           <Trophy size={12} aria-hidden="true" />
@@ -526,7 +532,7 @@ export function WaveX2Matchday({
                   : playLabel}
               </button>
             ) : (
-              <button type="button" className="x2-cta is-block" data-testid="wx-play-event" ref={nextPlay} disabled={disabled || pending || invalid} onClick={() => onQuick(selection)}>
+              <button type="button" className="x2-cta is-block" data-testid="wx-play-event" ref={nextPlay} aria-describedby={arenaWinGoal ? "wx-arena-win-progress" : undefined} disabled={disabled || pending || invalid} onClick={() => onQuick(selection)}>
                 <FastForward size={18} aria-hidden="true" />
                 {liveOnly ? t('Quick · classic rules', 'Быстрый · классические правила') : playtest ? t('Quick result', 'Быстрый результат') : arenaEvent ? t('Play cup', 'Играть кубок') : t('Play event set', 'Играть сет')}
               </button>

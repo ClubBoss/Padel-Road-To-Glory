@@ -310,3 +310,18 @@ it('never promises that a failed Live checkpoint can resume or is fresh setup, e
   expect(done).not.toContain('Saved set could not be resumed.');
   expect(await authority.read(fresh.row.careerId)).toEqual(persisted.row);
 });
+
+it('shows actual Arena cup lock progress ahead of the qualifying ordinary Quick action, never an unsupported cup', async () => {
+  const { fresh } = await createCareer();
+  const crown = {...fresh.save.delta,cleared:4,localWins:0,sportResearch:undefined};
+  const show = (props: Partial<Parameters<typeof WaveX2Matchday>[0]> = {}) =>
+    render({state:crown, intent:matchIntent(crown), clubhouse:true, ...props});
+  expect(show()).toContain('Arena wins to unlock cups · 0/2');
+  expect(show()).toMatch(/data-testid="wx-play-event"[^>]+aria-describedby="wx-arena-win-progress"/);
+  expect(show()).not.toContain('data-testid="wx-arena-drawer"');
+  expect(show({ru:true,t:tRu})).toContain('Победы до кубков арены · 0/2');
+  expect(show({ intent:null })).not.toContain('wx-arena-win-progress');
+  expect(show({clubhouse:false})).not.toContain('wx-arena-win-progress');
+  const ready = {...crown,localWins:2};
+  expect(show({state:ready,intent:matchIntent(ready)})).not.toContain('wx-arena-win-progress');
+});
