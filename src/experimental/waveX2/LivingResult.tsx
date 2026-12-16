@@ -7,6 +7,7 @@ import { archiveTier, type ArchiveCase } from '../bplus/archive';
 import { continuousCourtPresentationEnabled, wave1CourtReadabilityEnabled } from '../livePractice/courtFeel';
 import type { VerifiedLivePpBlock } from '../liveSettlement/candidateSave';
 import type { LiveMatchRecord } from '../liveSettlement/record';
+import { FRONTIERS } from '../w181/idleBattlerEngine';
 import type { DeltaState } from '../w19/deltaEngine';
 import type { WaveXRewardInfo } from '../waveX/WaveXCareerView';
 import { X3PairArt } from '../waveX3/X3PairArt';
@@ -21,6 +22,7 @@ type ModelId = ArchiveCase['draws'][number]['id'];
 
 interface LivingResultProps {
   clubhouse?: boolean;
+  cupAvailableAfterCrown?: boolean;
   premium2?: boolean;
   conciseLossResult?: boolean;
   state: DeltaState;
@@ -86,7 +88,7 @@ function qualifyingNext(state: DeltaState, reward: WaveXRewardInfo, record: Live
 }
 
 export function LivingResult({
-  premium2 = false, clubhouse = false, conciseLossResult = false,
+  premium2 = false, clubhouse = false, cupAvailableAfterCrown = false, conciseLossResult = false,
   state, reward, liveRecord, resultPP, livePpBlock, rpgGain, keyboardSafe, experience, explainRewardSource, preserveLossTraining, newPoint, canSpendDevelopmentPoint, onDevelopment, t, ru, busy, equipping, equipFailed,
   onEquip, onViewGear, onReviewUpgrade, onRematch, onTrain, onNext, nextLive, nextIntent, onHome, story,
 }: LivingResultProps) {
@@ -119,6 +121,13 @@ export function LivingResult({
       ? state.last.match.finalScore : undefined;
   const exactSource = Boolean(explainRewardSource && state.matchSeq > 0 && recordedScore &&
     reward.scoreLabel === `${recordedScore.gamesPlayer}–${recordedScore.gamesOpponent}`);
+  // The owner of the actual Career link decides availability. A hint may describe
+  // an earned Crown receipt, but never claims a first-time unlock on reload.
+  const crownCupAvailable = clubhouse && cupAvailableAfterCrown && exactSource &&
+    reward.source === 'live' && reward.won && reward.champion && !reward.arenaEvent && !state.draft &&
+    state.cleared === FRONTIERS.length && liveRecord?.setup.champion &&
+    liveRecord.setup.frontierIndex === FRONTIERS.length - 1 && liveRecord.outcome.winner === 'near' &&
+    earned?.kind === 'earned' && earned.milestone === `milestone:title:${FRONTIERS.length}`;
   const caseShadowed = !earned && state.archive?.cases.some(entry => entry.kind === 'earned' && entry.seq === state.matchSeq);
   const reopened = resultPP === undefined && exactSource && reward.source === 'live' && livePpBlock &&
     !state.draft && !caseShadowed && livePpBlock.matchId === liveRecord?.matchId &&
@@ -267,6 +276,9 @@ export function LivingResult({
           </div>}
           {equipFailed && <p role="alert" className="living-result-note">{t('Could not equip. Try again or keep playing.', 'Не удалось надеть. Повторите или продолжите игру.')}</p>}
           {newPoint && <p className="living-result-note" data-testid="result-new-point">{t('New development point earned', 'Заработано очко развития')}</p>}
+          {crownCupAvailable && <p className="living-result-note" data-testid="result-crown-cup">
+            {t('Legacies Cup is available in Career.', 'Кубок наследия доступен в карьере.')}
+          </p>}
           {story}
         </div>
         <footer className="living-result-actions">

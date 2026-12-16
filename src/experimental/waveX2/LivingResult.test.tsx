@@ -304,3 +304,35 @@ it('offers existing earned points after an ordinary Clubhouse V2 defeat without 
     }
   }
 });
+
+it('names the real Cup destination for the exact settled Crown win without adding an action', () => {
+  const state = createArchiveCareer(1000, 'sport-stable');
+  const base = playLiveSet(stageSetup('advanced').setup, PHYSICAL_POWER_V1_SCALE, 'idle');
+  // Isolated rendering fixture, not newly earned progression or validation of the sporting kernel.
+  const rivalry = 'Helena & Marco';
+  const record = { ...base, setup: { ...base.setup, frontierIndex: 3, seq: 21, champion: true, rivalName: rivalry },
+    outcome: { ...base.outcome, winner: 'near' as const,
+      finalScore: { ...base.outcome.finalScore, gamesPlayer: 4, gamesOpponent: 2 } } };
+  state.cleared = 4; state.titles = 4; state.matchSeq = 21;
+  state.archive!.cases = [{ kind: 'earned', milestone: 'milestone:title:4', seq: 21, tier: 4, ppHalf: 0, cashCents: 0, draws: [] }];
+  const reward = { ...loss, won: true, champion: true, scoreLabel: '4–2', rival: rivalry };
+  const render = (ru: boolean, other: Partial<Parameters<typeof LivingResult>[0]> = {}) =>
+    renderToStaticMarkup(<LivingResult {...actions} clubhouse explainRewardSource cupAvailableAfterCrown
+      state={state} liveRecord={record} reward={reward} ru={ru} t={(en, local) => ru ? local : en} {...other} />);
+  for (const ru of [false, true]) {
+    const html = render(ru);
+    expect(html).toContain('result-crown-cup');
+    expect(html).toContain(ru ? 'Кубок наследия доступен в карьере' : 'Legacies Cup is available in Career');
+    expect(html.match(/data-testid="wx-reward-next"/g)).toHaveLength(1);
+    expect(html).not.toMatch(/<a\s/);
+  }
+  for (const other of [
+    { cupAvailableAfterCrown: false },
+    { clubhouse: false },
+    { reward: {...reward, arenaEvent: 'glass' as const} },
+    { reward: {...reward, scoreLabel: '4–1'} },
+    { liveRecord: {...record, setup: {...record.setup, seq: 20}} },
+    { liveRecord: {...record, setup: {...record.setup, frontierIndex: 2}} },
+    { state: {...state, archive: {...state.archive!, cases: []}} },
+  ]) expect(render(false, other)).not.toContain('result-crown-cup');
+});
