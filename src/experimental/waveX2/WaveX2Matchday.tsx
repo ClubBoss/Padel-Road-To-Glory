@@ -1,3 +1,4 @@
+import { revealFocusedReceivingSide } from './matchdayFocus';
 import { partnerPortrait } from './PlaytestKit';
 import { ChevronDown, FastForward, Play, RotateCcw, Trophy, X } from 'lucide-react';
 import { useEffect, useRef, useState, type CSSProperties } from 'react';
@@ -334,6 +335,10 @@ export function WaveX2Matchday({
             {(['left', 'right'] as const).map(side => (
               <button key={side} type="button" className="x2-side-choice" style={{minHeight:44}} data-testid={'wx-side-' + side}
                 disabled={disabled || pending || invalid} aria-pressed={formation.side === side}
+                onFocus={event => {
+                  const control = event.currentTarget;
+                  if (control.matches(':focus-visible')) revealFocusedReceivingSide(control);
+                }}
                 onClick={() => formation.select(formation.side === side ? undefined : side)}>
                 {side === 'left' ? t('Left', 'Слева') : t('Right', 'Справа')}
               </button>
