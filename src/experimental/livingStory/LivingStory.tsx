@@ -1,5 +1,6 @@
 import { useId, useLayoutEffect, useRef, useState } from 'react';
 import { BookOpen, ChevronRight } from 'lucide-react';
+import { careerPartnerEligible } from '../v10d/career';
 import { canPlayChampion, type DeltaState } from '../w19/deltaEngine';
 import { livingDestination } from '../waveX2/livingCareerProgress';
 import { sportingGoal } from '../waveX2/waveX2Model';
@@ -28,12 +29,13 @@ export function LivingStoryTeaser({ state, ru, seen = 0, context = 'home', resul
 
 /** Inline and skippable: disclosure does not gate play or change save data.
  * The local presentation acknowledgement belongs to the surrounding view. */
-export function LivingStoryJournal({ state, ru, seen = 0, onSeen, expanded, onToggle, onCloseFocus, initialChapter, preciseRead = false, honestGoal = false, restoredCanon = false }: JournalProps & {
+export function LivingStoryJournal({ state, ru, seen = 0, onSeen, expanded, onToggle, onCloseFocus, onOpenSofia, initialChapter, preciseRead = false, honestGoal = false, restoredCanon = false }: JournalProps & {
   onSeen?: (count: number) => void;
   initialChapter?: number;
   expanded: boolean;
   onToggle: (open: boolean) => void;
   onCloseFocus?: () => boolean;
+  onOpenSofia?: (keyboard: boolean) => void;
 }) {
   const trigger = useRef<HTMLButtonElement>(null);
   const heading = useRef<HTMLHeadingElement>(null);
@@ -50,6 +52,22 @@ export function LivingStoryJournal({ state, ru, seen = 0, onSeen, expanded, onTo
   }, [expanded, preciseRead, entry.id]);
   const unread = seen < chapters.length;
   const t = (en: string, russian: string) => ru ? russian : en;
+  const sofia = restoredCanon && onOpenSofia && entry.id === 2 && state.cleared === 1 && !state.draft &&
+    !state.tour?.active && careerPartnerEligible(state, 'partner_sofia')
+    ? state.athlete.selectedPartnerId === 'partner_sofia' ? 'paired'
+      : state.athlete.story.pairHistory?.partner_sofia?.played ? 'played'
+      : state.trialPartner === 'partner_sofia' ? 'queued' : 'available'
+    : undefined;
+  const sofiaText = {
+    available: t('The club title opened a trial with Sofia. In Partners, choose her for a regular set.',
+      'После титула доступен пробный сет с Софией. Выберите её в разделе «Пара» для обычного сета.'),
+    queued: t('Sofia is queued for your next regular set. Title sets keep your usual partner.',
+      'София ждёт следующего обычного сета. В титульном сете сыграет ваш постоянный напарник.'),
+    played: t('You’ve played a trial set with Sofia. You can now choose her as your regular partner.',
+      'Пробный сет с Софией сыгран. Теперь её можно выбрать постоянной напарницей.'),
+    paired: t('Sofia is your current partner. Take the partnership into your next regular set.',
+      'София сейчас в вашей паре. Сыграйте вместе следующий обычный сет.'),
+  };
   const next = sportingGoal(state, ru, t);
   const gate = honestGoal && !state.draft && !canPlayChampion(state) ? livingDestination(state, ru, t, undefined) : undefined;
   const nextGoal = gate && !gate.club ? `${gate.titleTrack} · ${gate.count}/${gate.goal}` : next.goal;
@@ -86,6 +104,12 @@ export function LivingStoryJournal({ state, ru, seen = 0, onSeen, expanded, onTo
             {chapter.id + 1}. {chapter.title}
           </button>)}
         </details>}
+        {sofia && <div className="living-story-next" data-testid="journal-sofia-status" data-status={sofia}>
+          <strong>{t('Sofia’s trial','Пробный сет с Софией')}</strong>
+          <p>{sofiaText[sofia]}</p>
+          <button type="button" className="x2-btn is-small is-quiet" data-testid="journal-open-sofia"
+            onClick={event => { close(); onOpenSofia?.(event.detail === 0); }}>{t('Open Sofia in Partners','Открыть Софию в разделе «Пара»')}</button>
+        </div>}
         <div className="living-story-next">
           <span>{t('On court next', 'Дальше на корте')}</span><strong>{nextGoal}</strong>
         </div>

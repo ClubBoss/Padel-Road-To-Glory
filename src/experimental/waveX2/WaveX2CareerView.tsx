@@ -185,6 +185,15 @@ export function WaveX2CareerView({
     routeContent.current?.focus({ preventScroll: true });
   }, [tab]);
   const [athleteTab, setAthleteTab] = useState<X2AthleteTab>('equipment');
+  const sofiaDestination = useRef<{keyboard: boolean} | undefined>(undefined);
+  useLayoutEffect(() => {
+    if (!sofiaDestination.current || tab !== 'athlete' || athleteTab !== 'partner') return;
+    const {keyboard} = sofiaDestination.current;
+    sofiaDestination.current = undefined;
+    const card = routeContent.current?.querySelector<HTMLElement>('[data-testid="wx-partner-partner_sofia"]');
+    card?.scrollIntoView({block:'nearest', behavior:'instant'});
+    if (keyboard) card?.querySelector<HTMLElement>('[data-testid="wx-open-trial-match"]:not(:disabled), [data-testid="wx-trial-partner_sofia"]:not(:disabled), [data-testid="wx-switch-partner_sofia"]:not(:disabled)')?.focus({preventScroll:true});
+  }, [tab, athleteTab]);
   const [muted, setMuted] = useState(() => living ? readLivingMute(soundFx.isMuted(), undefined, presentationNamespace) : soundFx.isMuted());
   function toggleMute() {
     if (living) {
@@ -776,6 +785,11 @@ export function WaveX2CareerView({
             livingV05={livingV05}
             onOpenChapter={openEarnedChapter}
             story={living ? <LivingStoryJournal restoredCanon={livingV05} honestGoal={honestJournalGoal} preciseRead={preciseJournalRead} key={journalRequest?.visit ?? 0} initialChapter={journalRequest?.id} state={state} ru={ru} seen={storySeen} onSeen={rememberStory}
+              onOpenSofia={livingV05 && !disabled && !onReopen && new URLSearchParams(location.search).get('careerNotes4') === '1'
+                ? keyboard => {
+                  sofiaDestination.current = {keyboard};
+                  goFromControl('athlete', keyboard, 'partner');
+                } : undefined}
               expanded={storyOpen} onToggle={open => {
                 if (open) journalReturnFocus.current = undefined;
                 setStoryOpen(open);

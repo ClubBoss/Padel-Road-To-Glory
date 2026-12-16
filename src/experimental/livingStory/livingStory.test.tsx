@@ -67,3 +67,26 @@ describe('living career story', () => {
     expect(renderToStaticMarkup(<LivingStoryTeaser state={complete} ru={false} seen={7} onOpen={noop}/>)).toBe('');
   });
 });
+
+it('links only the presently earned Sofia chapter to the actual partner status, without inventing a trial', () => {
+  const start = fresh();
+  const titled = {...start, cleared:1, wins:3, matchSeq:6};
+  for(const ru of [false, true]) {
+    const render = (state: typeof start, chapter=2, active=true) => renderToStaticMarkup(
+      <LivingStoryJournal state={state} ru={ru} restoredCanon expanded initialChapter={chapter}
+        onToggle={noop} onOpenSofia={active?noop:undefined} />);
+    const invited = render(titled);
+    expect(invited).toContain('data-testid="journal-sofia-status" data-status="available"');
+    expect(invited).toContain(ru ? 'Открыть Софию в разделе «Пара»' : 'Open Sofia in Partners');
+    expect(render({...titled,trialPartner:'partner_sofia'})).toContain('data-status="queued"');
+    const played={...titled, athlete:{...titled.athlete,story:{...titled.athlete.story,
+      pairHistory:{partner_sofia:{played:1, wins:1, sessions:0}}}}};
+    expect(render(played)).toContain('data-status="played"');
+    expect(render({...played,athlete:{...played.athlete,selectedPartnerId:'partner_sofia'}})).toContain('data-status="paired"');
+    expect(render(titled,1)).not.toContain('data-testid="journal-sofia-status"');
+    expect(render(titled,2,false)).not.toContain('data-testid="journal-sofia-status"');
+    expect(render(start)).not.toContain('data-testid="journal-sofia-status"');
+    expect(render({...titled,cleared:2})).not.toContain('data-testid="journal-sofia-status"');
+    expect(render(prepareDeltaMatch(titled,false,'balanced'))).not.toContain('data-testid="journal-sofia-status"');
+  }
+});
