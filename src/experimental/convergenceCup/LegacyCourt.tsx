@@ -118,7 +118,13 @@ export function LegacyCourt({ sourceDb, closure = false, experience = false, qui
         queue = queue.then(async ok => {
           if (!ok) return false;
           head = await cup.append(head, checkpoint, record);
-          if (record) { show(head); play(undefined); }
+          if (record) {
+            // The verified leg closes the Court, including the focused control.
+            // Restore focus to the lobby's next action just as on explicit Back.
+            returnFocus.current = journeyCupReturn;
+            show(head);
+            play(undefined);
+          }
           return true;
         }).catch(() => { fail(true); return false; });
         return queue;
