@@ -216,6 +216,19 @@ export function WaveX2Matchday({
   const equippedSoftAngle = Boolean(!draft && pairPlan && livePairRpg?.activeAngle &&
     livePairRpg.learnedAngle && angleAccess(livePairRpg));
   const displayPlan = (matchProgram && draft ? draft.selected ?? draft.plan : pairPlan ? draft?.selected : draft?.plan) ?? plan;
+  // Quick settlement still permits ordinary sporting play. The existing
+  // Styles Tour predicate decides which selected tactics can advance the tour.
+  const tourPlanConsequence = clubhouse && playtest && living && !draft && !disabled && !invalid && !pending &&
+    cupReady && arenaEvent && selection.champion && tour?.format === 'styles' && tourPlans &&
+    Boolean(tour.elite) === Boolean(selection.elite) &&
+    rivalName === deltaRival(state, true, 'club', arenaEvent, Boolean(selection.elite)).name
+    ? tour.rounds.some(round => round.event === arenaEvent)
+      ? t('This event already counts toward the Styles Tour.', 'Этот этап уже засчитан в Туре стилей.')
+      : tourPlans.includes(displayPlan)
+        ? t('Win with this plan to advance the Styles Tour.', 'Победа с этим планом продвинет вас в Туре стилей.')
+        : t('You can play this set, but a win with this plan won’t count toward the Styles Tour.',
+          'Сыграть можно, но победа с этим планом не засчитается в Тур стилей.')
+    : undefined;
   const otherPlan = pairPlan ? (pairPlan.rivalStyle === 'defensive'
     ? t(`${rivalName} tend to set up deeper.`, `${rivalName} чаще располагаются в глубине.`)
     : pairPlan.rivalStyle === 'attacking'
@@ -344,6 +357,7 @@ export function WaveX2Matchday({
         </div>}
         <p className="x2-small" id={living ? 'living-plan-hint' : undefined} aria-live={living ? 'polite' : undefined} data-testid={living ? 'wx-tactic-hint' : undefined}>{((draft ? canPlayLive : live && !invalid) ? LIVE_PLAN_HINT : PLAN_HINT)[lang][displayPlan]}
           {pairPlan && <span data-testid="wx-live-pair-style"> {otherPlan}</span>}
+          {tourPlanConsequence && <span data-testid="wx-tour-plan-consequence" className="x2-tour-plan-consequence"> {tourPlanConsequence}</span>}
         </p>
         {equippedSoftAngle && <p className="x2-small" data-testid="wx-live-soft-angle">
           <strong>{t('Soft Angle equipped', '«Мягкий угол» оснащён')}</strong>{' · '}

@@ -222,3 +222,8 @@
   font-size: .86em;
   font-weight: 600;
 }
+
+.x2[data-ux-direction="clubhouse"] .living-matchday .x2-tour-plan-consequence {
+  display: block;
+  margin-block-start: 4px;
+}

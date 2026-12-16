@@ -3,6 +3,8 @@ import { describe, expect, it } from 'vitest';
 import { freshRpg, type RpgState } from '../../lib/legacies/progression';
 import { incExtension } from '../incrementalV02/extension';
 import { setupBuilds, CONVERGENCE_SCALE, physicalExecutionOf } from '../livePractice/sportingSetup';
+import { DELTA_ARENA_EVENTS, deltaTourAllowedPlans, deltaTourFeatured, startDeltaTour } from '../w19/deltaEngine';
+
 import { PracticePoint } from '../livePractice/simulation';
 import { CandidateCareer } from '../liveSettlement/candidateCareer';
 import { MemoryAuthority } from '../liveSettlement/authority';
@@ -184,5 +186,38 @@ it('maps each supported Clubhouse receiving side to the actual named pair, witho
     render({ ...core, intent: null }, control)]) expect(html).not.toContain('data-testid="wx-receive-occupant"');
   const ru = render({ ...core, ru: true, t: tRu }, control);
   expect(ru).toContain('>Вы</span>');
+  expect(await authority.read(fresh.row.careerId)).toEqual(before);
+});
+
+it('explains if the currently selected Arena plan can advance the Styles Tour without restricting normal play', async () => {
+  const { fresh, authority } = await createCareer();
+  // This fixture exercises the real tour admission/plan contract, not earned progression.
+  const state = startDeltaTour({ ...fresh.save.delta, cleared: 4, sportResearch: 'durable-arena', arenaMedals: [...DELTA_ARENA_EVENTS] }, 'styles');
+  const cup = deltaTourFeatured(state.tour!);
+  const allowed = deltaTourAllowedPlans(state.tour!, cup.event);
+  const intent = matchIntent(state, { kind: 'cup', event: cup.event });
+  expect(intent?.arenaEvent).toBe(cup.event);
+
+  expect(allowed).not.toContain(cup.usualPlan);
+  const before = await authority.read(fresh.row.careerId);
+  const make = (plan: typeof cup.usualPlan, extra: Partial<Parameters<typeof WaveX2Matchday>[0]> = {}) =>
+    render({ state, intent, plan, clubhouse: true, ...extra }, control);
+  const counts = make(allowed[0]!);
+  const practice = make(cup.usualPlan);
+  expect(counts).toContain('Win with this plan to advance the Styles Tour.');
+  expect(practice).toContain('You can play this set, but a win with this plan won’t count toward the Styles Tour.');
+  expect(practice).toMatch(/data-testid="wx-play-event"[^>]*>[^]*Quick · classic rules/);
+  expect(practice).not.toMatch(/data-testid="wx-play-event"[^>]*disabled/);
+  expect(make(cup.usualPlan, { ru: true, t: tRu })).toContain('победа с этим планом не засчитается в Тур стилей');
+  expect(make(cup.usualPlan, { clubhouse: false })).not.toContain('data-testid="wx-tour-plan-consequence"');
+  expect(make(cup.usualPlan, { intent: matchIntent(state, { kind: 'ordinary', name: matchIntent(state)!.rivalName }) }))
+    .not.toContain('data-testid="wx-tour-plan-consequence"');
+  for (const override of [{ disabled: true }, { pending: true }, { intent: null },
+    { intent: { ...intent!, rivalName: 'Wrong event' } }, { intent: { ...intent!, elite: true } }]) {
+    expect(make(cup.usualPlan, override)).not.toContain('data-testid="wx-tour-plan-consequence"');
+  }
+  const recorded = { ...state, tour: { ...state.tour!, active: { ...state.tour!.active!,
+    rounds: [{ event: cup.event, tactic: allowed[0]!, seq: state.matchSeq }] } } };
+  expect(make(cup.usualPlan, { state: recorded })).toContain('This event already counts toward the Styles Tour.');
   expect(await authority.read(fresh.row.careerId)).toEqual(before);
 });
