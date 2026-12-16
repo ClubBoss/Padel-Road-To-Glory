@@ -75,6 +75,7 @@
 .x2[data-ux-direction="clubhouse"] .living-result[data-club-result] .living-result-board {
   --club-score-line: #aacdc242;
   background:
+    linear-gradient(112deg, transparent 0 38%, #00000008 38.5% 43%, transparent 43.5% 100%),
     linear-gradient(90deg, transparent 49.6%, var(--club-score-line) 49.6% 50.4%, transparent 50.4%),
     linear-gradient(0deg, transparent 35%, var(--club-score-line) 35% 36%, transparent 36% 92%, var(--club-score-line) 92% 93%, transparent 93%),
     radial-gradient(ellipse at 50% 0, #31564c, #142827 78%);

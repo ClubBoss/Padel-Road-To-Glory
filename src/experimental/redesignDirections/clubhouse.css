@@ -188,6 +188,7 @@
    keep their DOM order and real meaning. */
 .x2[data-ux-direction="clubhouse"] [data-testid="wx-matchday-view"] {
   background:
+    linear-gradient(112deg, transparent 0 36%, #00000008 36.5% 40.5%, transparent 41% 100%),
     linear-gradient(171deg, #301f16bd, #182827a6 31%, #172323ee 65%, #152122),
     var(--x2-match-bg, none) center top / cover no-repeat;
 }
