@@ -95,3 +95,20 @@ it('labels the same ordinary Quick destination after earned gear review, without
     expect(html).toContain(`data-testid="wx-equip-${model}"`);
   }
 });
+
+it('names whether the reviewed item is committed before returning to the same Matchday', () => {
+  for (const [isRussian, t] of [[false,en],[true,ru]] as const) {
+    for (const mode of ['live','quick'] as const) {
+      const props = { gearMatch: { ...target, mode }, ru:isRussian, t };
+      const before = gear(props);
+      expect(before).toContain(isRussian ? 'Предмет только сравнивается' : 'Review only');
+      expect(before).toContain(isRussian ? 'Сейчас надето' : 'Currently equipped');
+      expect(before).not.toContain('data-kit-status="equipped"');
+      const stateWithGear: DeltaState = { ...state, archive: { ...state.archive!, equipped: { overgrip: model } } };
+      const after = gear({ ...props, state: stateWithGear });
+      expect(after).toContain('data-kit-status="equipped"');
+      expect(after).not.toContain(isRussian ? 'Предмет только сравнивается' : 'Review only');
+      expect(after).toContain('data-testid="gear-return-matchday"');
+    }
+  }
+});

@@ -163,20 +163,23 @@ export function WaveX2Athlete({
 }) {
   const lang = ru ? 'ru' : 'en';
   const detailRef = useRef<HTMLElement>(null);
-  const [compareId, setCompareId] = useState<ModelId | undefined>(() => {
+  const [compareChoice, setCompareId] = useState<ModelId | undefined>(() => {
     if (!gearMatch || tab !== 'equipment' || disabled || state.draft) return;
     const modelSlot = archiveModel(gearMatch.model).slot;
     if (modelSlot === focusSlot && state.archive?.owned.includes(gearMatch.model) && state.archive.equipped[modelSlot] !== gearMatch.model) return gearMatch.model;
   });
+  const compareCommitted = Boolean(compareChoice &&
+    state.archive?.equipped[archiveModel(compareChoice).slot] === compareChoice);
+  const compareId = compareCommitted ? undefined : compareChoice;
   const comparePanel = useRef<HTMLDivElement>(null);
   const activeSlotButton = useRef<HTMLButtonElement>(null);
-  const focusKitAfterCompare = useRef(false);
+  const focusKitAfterCompare = useRef<ModelId | undefined>(undefined);
   useLayoutEffect(() => {
-    if (!gearFocusRecovery || compareId || !focusKitAfterCompare.current) return;
-    focusKitAfterCompare.current = false;
+    if (!gearFocusRecovery || !compareCommitted || focusKitAfterCompare.current !== compareChoice) return;
+    focusKitAfterCompare.current = undefined;
     activeSlotButton.current?.scrollIntoView({ block: 'center', behavior: 'instant' });
     activeSlotButton.current?.focus({ preventScroll: true });
-  }, [compareId, gearFocusRecovery]);
+  }, [compareChoice, compareCommitted, gearFocusRecovery]);
   useLayoutEffect(() => {
     if (!premiumAthlete || !compareId) return;
     comparePanel.current?.scrollIntoView({block:'center', behavior:'instant'});
@@ -398,9 +401,8 @@ export function WaveX2Athlete({
                       <button type="button" className="x2-cta" style={{minHeight:44}} data-testid={`wx-equip-${m.id}`}
                         disabled={disabled || Boolean(state.draft)} onClick={event => {
                           // Do not say Equip succeeded here; the visible kit still derives from committed state.
-                          if (gearFocusRecovery && event.detail === 0) focusKitAfterCompare.current = true;
+                          focusKitAfterCompare.current = gearFocusRecovery && event.detail === 0 ? m.id : undefined;
                           onEquip(m.id);
-                          setCompareId(undefined);
                         }}>
                         {t('Equip','Надеть')}</button>
                     </div>}
@@ -439,6 +441,12 @@ export function WaveX2Athlete({
               </div>
             )}
             {gearReturn && <div className="x2-row">
+              {equippedId === gearReturn.model ? (
+                <small role="status" data-kit-status="equipped">{t('Equipped:', 'Надето:')} {archiveModelName(t, gearReturn.model, true)}</small>
+              ) : (
+                <small data-kit-status="review">{t('Review only. Currently equipped:', 'Предмет только сравнивается. Сейчас надето:')} {equippedId
+                  ? archiveModelName(t, equippedId, true) : t('Starter kit', 'Стартовый комплект')}</small>
+              )}
               <small>{t(`Next: ${gearReturn.rival}`, `Далее: ${gearReturn.rival}`)}</small>
               <button type="button" className="x2-btn is-small" style={{ minHeight: 44 }}
                 data-testid="gear-return-matchday" onClick={event => gearReturn.open(event.detail === 0)}>
