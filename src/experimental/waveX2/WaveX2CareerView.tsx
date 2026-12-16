@@ -196,6 +196,10 @@ export function WaveX2CareerView({
     routeContent.current?.focus({ preventScroll: true });
   }, [tab]);
   const [athleteTab, setAthleteTab] = useState<X2AthleteTab>('equipment');
+  function chooseAthleteSubtab(next: X2AthleteTab) {
+    if (next !== 'talents') setUniversePrep(undefined);
+    setAthleteTab(next);
+  }
   const universeCue = universePrep?.tab === tab && (tab !== 'athlete' || athleteTab === 'talents') ? universePrep : undefined;
   const universeSchool = universeCue && getUniverseStory(ru ? 'ru' : 'en').schools.find(school => school.id === universeCue.school);
   useLayoutEffect(() => {
@@ -715,9 +719,9 @@ export function WaveX2CareerView({
                 act={convergence.act}
                 onTrainAxis={axis => {
                   setFocusAxis(axis);
-                  setAthleteTab('training');
+                  chooseAthleteSubtab('training');
                 }}
-                onOpenPartners={() => setAthleteTab('partner')}
+                onOpenPartners={() => chooseAthleteSubtab('partner')}
               />
               </>
             ) : undefined}
@@ -739,7 +743,7 @@ export function WaveX2CareerView({
             t={t}
             disabled={disabled}
             tab={athleteTab}
-            onTab={setAthleteTab}
+            onTab={chooseAthleteSubtab}
             onEquip={(id: ModelId) => void onDevelop(s => (s.archive ? equipArchiveModel(s, id, s.archive.revision) : s))}
             onBuyCase={(req: { kind: 'sport' } | { kind: 'focus'; slot: ArchiveSlot }) =>
               void onDevelop(s => (s.archive ? buyArchiveCase(s, archiveTier(s.cleared), req, s.archive.revision) : s))}
