@@ -1,7 +1,7 @@
 import type { DrillReceipt } from './drillProgress';
 import { AXIS, type T } from './waveX2Model';
 
-export type TrainingMatchTarget = { rival: string; open: (keyboard: boolean) => void };
+export type TrainingMatchTarget = { rival: string; mode?: 'live' | 'quick'; open: (keyboard: boolean) => void };
 
 /** Present the committed drill credit. This is navigation to setup, not a match action. */
 export function TrainingMatchHandoff({ receipt, target, t, ru }: {
@@ -23,14 +23,16 @@ export function TrainingMatchHandoff({ receipt, target, t, ru }: {
         {receipt.gain > 0 && t(` · rank +${receipt.gain}`, ` · ранг +${receipt.gain}`)}
       </p>
       <p className="x2-small">
-        {receipt.gain > 0 ? t(`${effect} · New base rank carries into Live.`, `${effect} · Новый базовый ранг действует в Live.`)
+        {receipt.gain > 0 ? target.mode === 'quick'
+          ? t(`${effect} · New base rank saved.`, `${effect} · Новый базовый ранг сохранён.`)
+          : t(`${effect} · New base rank carries into Live.`, `${effect} · Новый базовый ранг действует в Live.`)
           : t('Effort saved. No rank change yet.', 'Усилия сохранены. Ранг пока не вырос.')}
       </p>
       <div className="x2-row">
         <small>{t(`Next: ${target.rival}`, `Далее: ${target.rival}`)}</small>
         <button type="button" className="x2-btn is-small" style={{ minHeight: 44 }}
           data-testid="training-match-setup" onClick={event => target.open(event.detail === 0)}>
-          {t('Match setup', 'Подготовка к матчу')}
+          {target.mode === 'quick' ? t('Quick set setup', 'Подготовка к быстрому сету') : t('Match setup', 'Подготовка к матчу')}
         </button>
       </div>
     </section>

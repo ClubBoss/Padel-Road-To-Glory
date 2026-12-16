@@ -1,3 +1,4 @@
+import { developmentMatchMode } from './developmentMatchReturn';
 import { LivingUniverse, livingUniverseEnabled } from '../livingUniverse/LivingUniverse';
 import { deriveUniverseContext } from '../livingUniverse/universeContext';
 import { getUniverseSport } from '../livingUniverse/universeSport';
@@ -513,23 +514,27 @@ export function WaveX2CareerView({
     !state.draft && !state.tour?.active && state.trialPartner ? matchIntent(state, trialChoice) : null;
   // Quick remains an ordinary trial after Crown; only project the existing
   // Matchday capability, never start a match from the partner card.
-  const trialPick = trialIntent && (trialIntent.live || (
-    state.cleared >= FRONTIERS.length && incremental?.inc.version === INC_VERSION_V2 && clubhouse
-  )) ? trialChoice : undefined;
+  const clubhouseV2 = incremental?.inc.version === INC_VERSION_V2 && clubhouse;
+  const trialPick = developmentMatchMode(state, trialIntent, { clubhouseV2, recovery: false })
+    ? trialChoice : undefined;
 
   const trainingTarget = matchdayIntent === undefined ? next : matchdayIntent;
+  const trainingMode = developmentMatchMode(state, trainingTarget, {
+    clubhouseV2: clubhouseV2 && continuousCareerRoutes && integrity && closure,
+    recovery: Boolean(onReopen || problemText),
+  });
   const reviewAllocation = completeRpg && nextTrainingUx && incremental?.inc.version === INC_VERSION_V2;
   const trainerBudget: AthleteTrainerBudgetControls | undefined =
     nextTrainingUx && incremental?.inc.version === INC_VERSION_V2 && !problemText && !onReopen
       ? { inc: incremental.inc, buy: axis => { void incremental.act({ op: 'buy', track: axis, count: 1 }); } }
       : undefined;
-  const trainingMatch = nextTrainingUx && incremental?.inc.version === INC_VERSION_V2 && receipt && trainingTarget?.live
+  const trainingMatch = nextTrainingUx && incremental?.inc.version === INC_VERSION_V2 && receipt && trainingMode && trainingTarget
     && !disabled && !onReopen && !problemText && !pendingPlay && !state.draft && !state.training
     && !state.development?.home && !state.development?.coach && convergence?.earth === undefined
-    ? { rival: trainingTarget.rivalName, open: (keyboard: boolean) => goFromControl('matchday', keyboard) }
+    ? { rival: trainingTarget.rivalName, mode: trainingMode, open: (keyboard: boolean) => goFromControl('matchday', keyboard) }
     : undefined;
   const gearReady = nextTrainingUx && incremental?.inc.version === INC_VERSION_V2
-    && trainingTarget?.live && !pendingPlay && !state.draft && !state.tour?.active && !onReopen && !problemText;
+    && trainingMode && trainingTarget && !pendingPlay && !state.draft && !state.tour?.active && !onReopen && !problemText;
   const reviewUpgrade = gearReady && !disabled && rewardInfo?.source === 'live' && rewardInfo.won && earned
     ? (model: ModelId, keyboard: boolean) => {
       if (!earned.draws.some(draw => !draw.duplicate && draw.id === model) || !state.archive?.owned.includes(model)) return;

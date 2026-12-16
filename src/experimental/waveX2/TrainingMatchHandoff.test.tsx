@@ -67,3 +67,15 @@ describe('completed training → Matchday', () => {
     expect(athlete()).not.toContain('data-testid="training-match-setup"');
   });
 });
+
+it('labels the committed rank and ordinary Quick return without promising a Live effect', () => {
+  const target = { ...handoff, mode: 'quick' as const };
+  const enHtml = athlete({ trainingMatch: target });
+  expect(enHtml).toContain('New base rank saved.');
+  expect(enHtml).toContain('>Quick set setup</button>');
+  expect(enHtml).not.toContain('carries into Live');
+  const ruHtml = athlete({ trainingMatch: target, ru: true, t: ru });
+  expect(ruHtml).toContain('Новый базовый ранг сохранён.');
+  expect(ruHtml).toContain('>Подготовка к быстрому сету</button>');
+  expect(ruHtml).not.toContain('действует в Live');
+});

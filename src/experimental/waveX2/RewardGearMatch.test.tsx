@@ -85,3 +85,13 @@ it('describes just the real alternatives while keeping the worn slot bonus and e
   expect(view).toContain('data-testid="wx-compare-values"');
   expect(view).toContain('data-testid="gear-return-matchday"');
 });
+
+it('labels the same ordinary Quick destination after earned gear review, without requiring Equip', () => {
+  for (const [isRussian, t] of [[false,en],[true,ru]] as const) {
+    const html = gear({ gearMatch: { ...target, mode:'quick' }, ru:isRussian, t });
+    expect(html).toContain('data-testid="gear-return-matchday"');
+    expect(html).toContain('Nora &amp; Sam');
+    expect(html).toContain(isRussian ? '>Подготовка к быстрому сету</button>' : '>Quick set setup</button>');
+    expect(html).toContain(`data-testid="wx-equip-${model}"`);
+  }
+});

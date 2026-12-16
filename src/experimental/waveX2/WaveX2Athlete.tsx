@@ -34,7 +34,7 @@ import { partnerChapter } from '../livingCareerV05/livingV05';
 import { AXIS_SHORT, SLOT, compareToEquipped, gearDeltaText, gearValue, gearVerdictShort, signedGear } from './gearCompare';
 
 type ModelId = Parameters<typeof archiveModel>[0];
-export type RewardGearMatch = { model: ModelId; rival: string; open: (keyboard: boolean) => void };
+export type RewardGearMatch = TrainingMatchTarget & { model: ModelId };
 export type X2AthleteTab = 'equipment' | 'training' | 'talents' | 'partner';
 
 const LEFT: readonly ArchiveSlot[] = ['racket', 'jersey', 'overgrip'];
@@ -442,7 +442,7 @@ export function WaveX2Athlete({
               <small>{t(`Next: ${gearReturn.rival}`, `Далее: ${gearReturn.rival}`)}</small>
               <button type="button" className="x2-btn is-small" style={{ minHeight: 44 }}
                 data-testid="gear-return-matchday" onClick={event => gearReturn.open(event.detail === 0)}>
-                {t('Match setup', 'Подготовка к матчу')}
+                {gearReturn.mode === 'quick' ? t('Quick set setup', 'Подготовка к быстрому сету') : t('Match setup', 'Подготовка к матчу')}
               </button>
             </div>}
           </section>
