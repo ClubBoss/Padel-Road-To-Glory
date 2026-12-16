@@ -94,3 +94,11 @@ it('shows the actual Endurance completion on Home and Athlete without implying a
   expect(translated).toContain('Новый постоянный ранг выносливости сохранён.');
   expect(translated).toContain('>Подготовка к быстрому сету</button>');
 });
+
+it('labels a saved development continuation separately from starting a match or rematching', () => {
+  const html = home({ preparedDevelopment: true, trainingMatch: undefined });
+  expect(html).toContain('Continue match setup');
+  expect(html).not.toContain('>Play set</button>');
+  const ruHtml = home({ preparedDevelopment: true, ru: true, t: ru });
+  expect(ruHtml).toContain('Продолжить подготовку к матчу');
+});

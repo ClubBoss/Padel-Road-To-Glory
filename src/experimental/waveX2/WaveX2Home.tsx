@@ -46,6 +46,7 @@ export function WaveX2Home({
   intent,
   explicitChoice = false,
   preparedRematch = false,
+  preparedDevelopment = false,
   integrity = false,
   onPlay,
   onOpenMatchday,
@@ -78,6 +79,7 @@ export function WaveX2Home({
   intent?: NextMatch | null;
   explicitChoice?: boolean;
   preparedRematch?: boolean;
+  preparedDevelopment?: boolean;
   integrity?: boolean;
   onPlay: () => void;
   onOpenMatchday: (keyboard: boolean) => void;
@@ -127,6 +129,12 @@ export function WaveX2Home({
     <button type="button" className="x2-cta is-block" data-testid="wx-home-play" onClick={event => onOpenMatchday(event.detail === 0)}>
       <Swords size={18} aria-hidden="true" />
       {t('Continue match', 'Продолжить матч')}
+    </button>
+  ) : preparedDevelopment ? (
+    <button type="button" className="x2-cta is-block" data-testid="wx-home-play" disabled={disabled || busyPlay}
+      onClick={event => onOpenMatchday(event.detail === 0)}>
+      <Swords size={18} aria-hidden="true" />
+      {t('Continue match setup', 'Продолжить подготовку к матчу')}
     </button>
   ) : next?.live ? (
     <button type="button" className="x2-cta is-block" data-testid="wx-home-play" disabled={disabled || busyPlay} onClick={onPlay}>

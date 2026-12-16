@@ -2,6 +2,8 @@ import { describe, expect, it } from 'vitest';
 import { createArchiveCareer } from '../v10g/sportFirst';
 import { prepareDeltaMatch } from '../w19/deltaEngine';
 import { preparationChoice, readPreparationTarget, writePreparationTarget, type PreparationTarget } from './rematchPreparation';
+import { matchIntent } from './waveX2Model';
+
 
 const now = 1_700_000_000_000;
 const state = { ...createArchiveCareer(now, 'sport-stable'), matchSeq: 1 };
@@ -51,5 +53,31 @@ describe('rematch preparation (presentation only)', () => {
     }
     expect(readPreparationTarget('one', { getItem() { throw Error('denied'); } })).toBeUndefined();
     expect(() => writePreparationTarget('one', target, { ...storage, setItem() { throw Error('denied'); } })).not.toThrow();
+  });
+});
+
+describe('return from development prepares only a tab-local continuation', () => {
+  it('keeps the exact eligible Live target, tactic and side through storage and rejects unknown modes', () => {
+    const live = { ...target, development: 'live', plan: 'patient_defense', side: 'left' } as const;
+    expect(preparationChoice(state, live)).toBeUndefined(); // historical/flag-off
+    expect(preparationChoice(state, live, true)).toEqual({ kind: 'ordinary', name: target.rival });
+    expect(readPreparationTarget('one', { getItem: () => JSON.stringify(live) })).toEqual(live);
+    expect(readPreparationTarget('one', { getItem: () => JSON.stringify({ ...live, development: 'instant' }) })).toBeUndefined();
+    expect(readPreparationTarget('one', { getItem: () => JSON.stringify({ ...live, side: 'unknown' }) })).toEqual({
+      ...target, development: 'live', plan: 'patient_defense',
+    });
+  });
+
+  it('preserves supported post-title Quick, not an unqualified event or changed mode', () => {
+    const afterTitle = { ...state, cleared: 4 };
+    const next = matchIntent(afterTitle);
+    expect(next?.live).toBe(false);
+    const prep = { ...target, frontier: 4, rival: next!.rivalName, development: 'quick' } as const;
+    expect(preparationChoice(afterTitle, prep, true)).toEqual({ kind: 'ordinary', name: prep.rival });
+    expect(preparationChoice(afterTitle, { ...prep, champion: true }, true)).toBeUndefined();
+    expect(preparationChoice(afterTitle, { ...prep, development: 'live' }, true)).toBeUndefined();
+    expect(preparationChoice(afterTitle, { ...prep, seq: 0 }, true)).toBeUndefined();
+    expect(preparationChoice(state, { ...target, development: 'quick' }, true)).toBeUndefined();
+    expect(preparationChoice(prepareDeltaMatch(state, false, 'balanced'), { ...target, development: 'live' }, true)).toBeUndefined();
   });
 });

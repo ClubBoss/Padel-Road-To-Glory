@@ -237,30 +237,37 @@ export function WaveX2CareerView({
   }
   // One-tap play: prepare commits the frozen draft, then the live court opens on the next render.
   const [pendingPlay, setPendingPlay] = useState(false);
-  const [courtSide, setCourtSide] = useState<'left' | 'right'>();
   const [focusSlot, setFocusSlot] = useState<ArchiveSlot | undefined>();
   const [gearReturn, setGearReturn] = useState<{ model: ModelId; career: number; seq: number; frontier: number; rival: string; champion: boolean }>();
   const quickBusy = useRef(false);
   const [choice, setChoice] = useState<MatchChoice>();
   const [openArena, setOpenArena] = useState(false);
-  const preparationNamespace = rematchPreparation && integrity ? presentationNamespace : undefined;
+  const developmentPreparationEnabled = Boolean(clubhouse && nextTrainingUx && continuousCareerRoutes && integrity &&
+    closure && incremental?.inc.version === INC_VERSION_V2);
+  const preparationNamespace = (rematchPreparation || developmentPreparationEnabled) && integrity ? presentationNamespace : undefined;
   const [preparation, setPreparation] = useState(() =>
     preparationNamespace ? readPreparationTarget(preparationNamespace) : undefined);
-  const preparedChoice = preparationNamespace ? preparationChoice(state, preparation) : undefined;
+  const preparedChoice = preparationNamespace && (preparation?.development ? developmentPreparationEnabled : rematchPreparation)
+    ? preparationChoice(state, preparation, developmentPreparationEnabled) : undefined;
+  const [courtSide, setCourtSide] = useState<'left' | 'right' | undefined>(() =>
+    courtSideEnabled && preparedChoice ? preparation?.side : undefined);
   const [plan, setPlan] = useState<MatchPlan>(() => state.draft?.plan
-    ?? (preserveRematchPlan && preparedChoice ? preparation?.plan : undefined) ?? 'balanced');
+    ?? ((preserveRematchPlan || preparation?.development) && preparedChoice ? preparation?.plan : undefined) ?? 'balanced');
   const intent = integrity ? matchIntent(state, choice) : undefined;
   // Carry is only a default for Matchday and the explicitly relabeled Home action.
   // Explicit opponent choices always win; no other entry changes its behavior.
   const preparedIntent = !choice && preparedChoice ? matchIntent(state, preparedChoice) : undefined;
+  const preparedDevelopment = Boolean(preparedIntent && preparation?.development);
   const matchdayIntent = preparedIntent ?? intent;
   useEffect(() => {
-    if (preparationNamespace && preparation && !preparedChoice) {
-      if (preserveRematchPlan && preparation.plan && !state.draft) setPlan('balanced');
+    if (preparationNamespace && preparation && !preparedChoice &&
+       (preparation.development ? developmentPreparationEnabled : rematchPreparation)) {
+      if ((preserveRematchPlan || preparation.development) && preparation.plan && !state.draft) setPlan('balanced');
+      if (preparation.development && !state.draft) setCourtSide(undefined);
       writePreparationTarget(preparationNamespace);
       setPreparation(undefined);
     }
-  }, [preparationNamespace, preparation, preparedChoice, preserveRematchPlan, state.draft]);
+  }, [preparationNamespace, preparation, preparedChoice, preserveRematchPlan, state.draft, developmentPreparationEnabled, rematchPreparation]);
 
   function rememberPreparation(target?: PreparationTarget) {
     if (!preparationNamespace) return;
@@ -270,15 +277,21 @@ export function WaveX2CareerView({
 
   function selectMatchdayPlan(nextPlan: MatchPlan) {
     setPlan(nextPlan);
-    if (preserveRematchPlan && preparation && preparedIntent) rememberPreparation({ ...preparation, plan: nextPlan });
+    if ((preserveRematchPlan || preparedDevelopment) && preparation && preparedIntent) rememberPreparation({ ...preparation, plan: nextPlan });
+  }
+
+  function selectMatchdaySide(side: 'left' | 'right' | undefined) {
+    setCourtSide(side);
+    if (preparedDevelopment && preparation?.development === 'live') rememberPreparation({ ...preparation, side });
   }
 
   function chooseMatchday(choice: MatchChoice) {
-    if (preserveRematchPlan && preparation && preparedIntent) {
+    if ((preserveRematchPlan || preparedDevelopment) && preparation && preparedIntent) {
       const sameIntent = choice.kind === 'ordinary' ? !preparation.champion && choice.name === preparation.rival
         : choice.kind === 'title' && preparation.champion;
       if (sameIntent) return; // Re-selecting this exact opponent does not discard preparation.
       if (preparation.plan) setPlan('balanced');
+      if (preparation.development) setCourtSide(undefined);
     }
     rememberPreparation();
     setChoice(choice);
@@ -395,7 +408,7 @@ export function WaveX2CareerView({
   const rematch = rewardInfo && rematchSelection(state, rewardInfo, playtest);
 
   function prepareFromResult() {
-    if (!preparationNamespace || !rematch || !rewardInfo || rewardInfo.won) return;
+    if (!rematchPreparation || !preparationNamespace || !rematch || !rewardInfo || rewardInfo.won) return;
     const target: PreparationTarget = {
       career: state.athlete.createdAtMs, seq: state.matchSeq, frontier: state.cleared,
       rival: rewardInfo.rival, champion: Boolean(rewardInfo.champion),
@@ -427,7 +440,7 @@ export function WaveX2CareerView({
 
   function openMatchday(keyboard = false) {
     goFromControl('matchday', keyboard);
-    if (living && !choice && !state.tour?.active && livingArenaAvailable(state)) setOpenArena(true);
+    if (!preparedDevelopment && living && !choice && !state.tour?.active && livingArenaAvailable(state)) setOpenArena(true);
   }
 
   const openEarnedChapter = livingV05 && !state.draft && !onReopen ? (id: number, opener?: HTMLButtonElement) => {
@@ -537,7 +550,20 @@ export function WaveX2CareerView({
   const trainingMatch = nextTrainingUx && incremental?.inc.version === INC_VERSION_V2 && receipt && trainingMode && trainingTarget
     && !disabled && !onReopen && !problemText && !pendingPlay && !state.draft && !state.training
     && !state.development?.home && !state.development?.coach && convergence?.earth === undefined
-    ? { rival: trainingTarget.rivalName, mode: trainingMode, open: (keyboard: boolean) => goFromControl('matchday', keyboard) }
+    ? { rival: trainingTarget.rivalName, mode: trainingMode, open: (keyboard: boolean) => {
+      if (developmentPreparationEnabled && preparationNamespace) {
+        const target: PreparationTarget = {
+          career: state.athlete.createdAtMs, seq: state.matchSeq, frontier: state.cleared,
+          rival: trainingTarget.rivalName, champion: trainingTarget.champion, development: trainingMode, plan,
+          ...(trainingMode === 'live' && courtSideEnabled && courtSide ? { side: courtSide } : {}),
+        };
+        if (preparationChoice(state, target, true)) {
+          rememberPreparation(target);
+          setChoice(undefined);
+        }
+      }
+      goFromControl('matchday', keyboard);
+    } }
     : undefined;
   const gearReady = nextTrainingUx && !disabled && incremental?.inc.version === INC_VERSION_V2
     && trainingMode && trainingTarget && !pendingPlay && !state.draft && !state.tour?.active && !onReopen && !problemText;
@@ -692,14 +718,15 @@ export function WaveX2CareerView({
             state={state}
             ru={ru}
             t={t}
-            disabled={disabled}
+            disabled={disabled || (preparedDevelopment && Boolean(problemText || onReopen))}
             busyPlay={pendingPlay}
             omitUncommittedLineup={preserveDeclinedRematch}
             intent={preparedIntent ?? intent}
-            preparedRematch={Boolean(preparedIntent)}
+            preparedRematch={Boolean(preparedIntent) && !preparedDevelopment}
+            preparedDevelopment={preparedDevelopment}
             explicitChoice={Boolean(choice)}
             integrity={integrity}
-            onPlay={preparedIntent ? () => void play(preparedIntent) : playNext}
+            onPlay={preparedDevelopment ? () => openMatchday() : preparedIntent ? () => void play(preparedIntent) : playNext}
             onOpenMatchday={openMatchday}
             onOpenWardrobe={keyboard => goFromControl('athlete', keyboard, 'equipment')}
             onOpenTraining={openTraining}
@@ -810,7 +837,7 @@ export function WaveX2CareerView({
             clubhouse={clubhouse}
             premiumProgram={premium2}
             schoolPrepCue={schoolPrepCue}
-            formation={courtSideEnabled ? {side: state.draft?.courtSideV1 ?? courtSide, select: setCourtSide} : undefined}
+            formation={courtSideEnabled ? {side: state.draft?.courtSideV1 ?? courtSide, select: selectMatchdaySide} : undefined}
             livePairRpg={courtSideEnabled ? convergence?.rpg : undefined}
             safeDraftExit={safeDraftExit}
             focusDraftReturn={focusDraftReturn && !draftReturnCanceled.current && !modal && !onReopen}
@@ -826,7 +853,7 @@ export function WaveX2CareerView({
             onChoose={integrity ? chooseMatchday : undefined}
             ru={ru}
             t={t}
-            disabled={disabled}
+            disabled={disabled || (preparedDevelopment && Boolean(problemText || onReopen))}
             canPlayLive={canPlayLive}
             checkpoint={checkpoint}
             finished={finished}

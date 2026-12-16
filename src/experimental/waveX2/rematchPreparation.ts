@@ -1,9 +1,11 @@
 import type { MatchPlan } from '../../core/match/rallyTrace';
 import { DELTA_PLANS, type DeltaState } from '../w19/deltaEngine';
+import { developmentMatchMode } from './developmentMatchReturn';
 import { matchIntent, rematchSelection, type MatchChoice } from './waveX2Model';
 
 export type PreparationTarget = Readonly<{
   career: number; seq: number; frontier: number; rival: string; champion: boolean; plan?: MatchPlan;
+  development?: 'live' | 'quick'; side?: 'left' | 'right';
 }>;
 
 const key = (namespace: string) => namespace + ':rematch-preparation-v1';
@@ -16,7 +18,11 @@ export function readPreparationTarget(namespace: string, storage?: Pick<Storage,
         !('rival' in x) || !('champion' in x) || typeof x.career !== 'number' || typeof x.seq !== 'number' ||
         typeof x.frontier !== 'number' || typeof x.rival !== 'string' || typeof x.champion !== 'boolean') return;
     const plan = 'plan' in x ? DELTA_PLANS.find(plan => plan === x.plan) : undefined;
-    return { career: x.career, seq: x.seq, frontier: x.frontier, rival: x.rival, champion: x.champion, ...(plan ? { plan } : {}) };
+    const development = 'development' in x ? x.development : undefined;
+    if (development !== undefined && development !== 'live' && development !== 'quick') return;
+    const side = development === 'live' && 'side' in x && (x.side === 'left' || x.side === 'right') ? x.side : undefined;
+    return { career: x.career, seq: x.seq, frontier: x.frontier, rival: x.rival, champion: x.champion, ...(plan ? { plan } : {}),
+      ...(development ? { development } : {}), ...(side ? { side } : {}) };
   } catch { return; }
 }
 
@@ -28,11 +34,15 @@ export function writePreparationTarget(namespace: string, target?: PreparationTa
   } catch { /* Keep navigation usable when tab storage is unavailable. */ }
 }
 
-export function preparationChoice(state: DeltaState, target?: PreparationTarget): MatchChoice | undefined {
+export function preparationChoice(state: DeltaState, target?: PreparationTarget, includeDevelopment = false): MatchChoice | undefined {
   if (!target || state.draft || target.career !== state.athlete.createdAtMs ||
       target.seq !== state.matchSeq || target.frontier !== state.cleared) return;
   if (!rematchSelection(state, target, true)) return;
   const choice: MatchChoice = target.champion ? { kind: 'title' } : { kind: 'ordinary', name: target.rival };
   const intent = matchIntent(state, choice);
+  if (target.development) {
+    return includeDevelopment && intent?.rivalName === target.rival &&
+      developmentMatchMode(state, intent, { clubhouseV2: true, recovery: false }) === target.development ? choice : undefined;
+  }
   return intent?.live && intent.rivalName === target.rival ? choice : undefined;
 }
