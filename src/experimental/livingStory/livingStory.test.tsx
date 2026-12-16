@@ -9,6 +9,23 @@ const fresh = () => createArchiveCareer(1797000000000, 'sport-stable');
 const noop = () => {};
 
 describe('living career story', () => {
+  it('offers Matchday only from the latest earned chapter with an available route', () => {
+    const state = { ...fresh(), wins: 1 };
+    const show = (ru: boolean, initialChapter?: number, available = true) =>
+      renderToStaticMarkup(<LivingStoryJournal state={state} ru={ru} expanded initialChapter={initialChapter}
+        onToggle={noop} {...(available ? { onOpenNext: noop } : {})} />);
+    expect(livingStory(state, false)).toHaveLength(2);
+    expect(show(false)).toContain('living-story-open-matchday');
+    expect(show(false)).toContain('Open Matchday');
+    expect(show(true)).toContain('Открыть «Матч»');
+    expect(show(false, 0)).not.toContain('living-story-open-matchday');
+    expect(show(false, undefined, false)).not.toContain('living-story-open-matchday');
+    for (const blocked of [fresh(), prepareDeltaMatch(state, false, 'balanced')]) {
+      expect(renderToStaticMarkup(<LivingStoryJournal state={blocked} ru={false} expanded onToggle={noop} onOpenNext={noop} />))
+        .not.toContain('living-story-open-matchday');
+    }
+  });
+
   it('shows the V10.F opener in both languages without spoiling or exposing the actual payoff', () => {
     expect(livingStory(fresh(), false).map(c => c.title)).toEqual(['The empty square']);
     const markup = renderToStaticMarkup(<LivingStoryJournal state={fresh()} ru expanded onToggle={noop}/>);

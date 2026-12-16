@@ -875,6 +875,8 @@ export function WaveX2CareerView({
                 }} /> : undefined}
             story={living ? <LivingStoryJournal restoredCanon={livingV05} honestGoal={honestJournalGoal} preciseRead={preciseJournalRead} key={journalRequest?.visit ?? 0} initialChapter={journalRequest?.id} state={state} ru={ru} seen={storySeen} onSeen={rememberStory}
               careerNotes={new URLSearchParams(location.search).get('careerNotes4') === '1'}
+              onOpenNext={clubhouse && livingV05 && next?.live && !next.arenaEvent && !disabled && !onReopen &&
+                !problemText && !pendingPlay && !state.draft && !state.tour?.active && !modal ? openMatchday : undefined}
               onOpenSofia={livingV05 && !disabled && !onReopen && new URLSearchParams(location.search).get('careerNotes4') === '1'
                 ? keyboard => {
                   sofiaDestination.current = {keyboard};

@@ -31,7 +31,7 @@ export function LivingStoryTeaser({ state, ru, seen = 0, context = 'home', resul
 
 /** Inline and skippable: disclosure does not gate play or change save data.
  * The local presentation acknowledgement belongs to the surrounding view. */
-export function LivingStoryJournal({ state, ru, seen = 0, onSeen, expanded, onToggle, onCloseFocus, onOpenSofia, initialChapter, preciseRead = false, honestGoal = false, restoredCanon = false, careerNotes = false }: JournalProps & {
+export function LivingStoryJournal({ state, ru, seen = 0, onSeen, expanded, onToggle, onCloseFocus, onOpenSofia, onOpenNext, initialChapter, preciseRead = false, honestGoal = false, restoredCanon = false, careerNotes = false }: JournalProps & {
   careerNotes?: boolean;
   onSeen?: (count: number) => void;
   initialChapter?: number;
@@ -39,6 +39,7 @@ export function LivingStoryJournal({ state, ru, seen = 0, onSeen, expanded, onTo
   onToggle: (open: boolean) => void;
   onCloseFocus?: () => boolean;
   onOpenSofia?: (keyboard: boolean) => void;
+  onOpenNext?: (keyboard: boolean) => void;
 }) {
   const trigger = useRef<HTMLButtonElement>(null);
   const heading = useRef<HTMLHeadingElement>(null);
@@ -134,6 +135,11 @@ export function LivingStoryJournal({ state, ru, seen = 0, onSeen, expanded, onTo
         </div>}
         <div className="living-story-next">
           <span>{t('On court next', 'Дальше на корте')}</span><strong>{nextGoal}</strong>
+          {onOpenNext && entry.id > 0 && entry.id === latest.id && !state.draft && !state.tour?.active &&
+            <button type="button" className="x2-btn is-small is-quiet" data-testid="living-story-open-matchday"
+              onClick={event => { close(); onOpenNext(event.detail === 0); }}>
+              {t('Open Matchday', 'Открыть «Матч»')}
+            </button>}
         </div>
         <button type="button" className="x2-btn is-small is-quiet" onClick={close}>{t('Close journal', 'Закрыть дневник')}</button>
       </div>}
