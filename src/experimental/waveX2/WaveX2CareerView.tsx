@@ -441,6 +441,13 @@ export function WaveX2CareerView({
   const contextualDrill = resultB && Boolean(state.development) && !state.training;
   const premiumAthlete = premium2;
   const completeRpg = premiumAthlete && new URLSearchParams(location.search).get('complete') === '1';
+  const openSchoolTraining = (schoolAxis: PrimaryAxisId | 'endurance') => {
+    const coachAxis = state.development?.home || (completeRpg && convergence?.earth !== undefined)
+      ? undefined : state.development?.coach?.axis;
+    const axis = coachAxis ?? schoolAxis;
+    if (axis !== 'endurance' || completeRpg) setFocusAxis(axis);
+    go('athlete','training');
+  };
   const openAllocationFromResult = useRef(false);
   const resultFocus = useRef<'attributes' | 'training' | undefined>(undefined);
   useEffect(() => {
@@ -716,7 +723,7 @@ export function WaveX2CareerView({
             curve={incremental?.curve}
             premiumStory={premium2}
             legacies={truthUi && (Boolean(convergence) || presentationNamespace === LEGACIES_DB)}
-            tideActions={convergence ? {truthfulDraft: truthfulSchoolDraft, onOpenMatchday: () => { setChoice(undefined); go('matchday'); }, onTrain: () => { setFocusAxis('control'); go('athlete','training'); },
+            tideActions={convergence ? {truthfulDraft: truthfulSchoolDraft, onOpenMatchday: () => { setChoice(undefined); go('matchday'); }, onTrain: () => openSchoolTraining('control'),
               controlBonus: permanentRank(convergence.rpg, 'control'),
               onOpenChapter: living ? (id: number, opener: HTMLButtonElement) => {
                 journalReturnFocus.current = opener;
@@ -728,10 +735,7 @@ export function WaveX2CareerView({
                 if (experience) { setChoice(undefined); go('matchday'); }
                 else { setChoice({kind:'ordinary',name:'Mia & Leo'}); setTab('matchday'); }
               },
-              ...(closure ? { enduranceTrainingAvailable: completeRpg, onSchoolTrain: (axis: 'agility'|'power'|'endurance') => {
-                if (axis !== 'endurance' || completeRpg) setFocusAxis(axis);
-                go('athlete','training');
-              }, onSchoolMatch: (pick: MatchChoice) => {
+              ...(closure ? { enduranceTrainingAvailable: completeRpg, onSchoolTrain: openSchoolTraining, onSchoolMatch: (pick: MatchChoice) => {
                 if (!disabled && !state.draft && matchIntent(state, pick)?.live) { setChoice(pick); go('matchday'); }
               }, canSchoolMatch: (pick: MatchChoice) => !disabled && !state.draft && matchIntent(state, pick)?.live === true } : {}),
               trainingActive: Boolean(state.development?.home || state.development?.coach || (completeRpg && convergence.earth !== undefined)),
