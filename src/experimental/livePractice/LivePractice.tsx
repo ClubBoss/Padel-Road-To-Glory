@@ -23,7 +23,7 @@ import { practiceFrame, type BallGuide, type ContactEvent } from './practiceFram
 import { HOLDOUT_SCENARIOS, type ActorId, type Direction, type PracticeEvent, type Terminal, PointClosure, PracticePoint, replayPoint, RACKET_V1, RACKET_HELD_V1, RACKET_PREP_B, RACKET_PREP_C, RACKET_CAPABILITY_V1, RACKET_COORDINATION_V1, isPreparation, SCENARIOS, STEP, STYLES, BUILD_PRESETS, type Authority, type Scenario, type ScenarioId, type Style, type Styles } from './simulation';
 import { pointFeedback } from '../waveX3/playtestFeedback';
 import type { Finish, PointResult } from './ball';
-import { continuousCourtPresentationEnabled, courtFeel, courtFeelEnabled, courtTone, wave1CourtReadabilityEnabled } from './courtFeel';
+import { ballOnsetContrastEnabled, continuousCourtPresentationEnabled, courtFeel, courtFeelEnabled, courtTone, wave1CourtReadabilityEnabled } from './courtFeel';
 import { baselineTone, courtImpact, FootstepTracker, racketHaptic } from './sportingFeedback';
 import { MatchPlayback, type PlaybackSpeed } from './playbackSpeed';
 import './livePractice.css';
@@ -280,6 +280,9 @@ export function LivePractice({ disposable }: { disposable?: DisposableLiveSet } 
       disposable.aimVersion === HELD_FAMILY_V2 && disposable.returnSurface !== 'cup')));
   const [ballNameplateGap] = useState(() => ballNameplateGapEnabled(params(), location.pathname,
     Boolean(playtest && experience && continuousPresentation && disposable?.loaded.source === 'career' && disposable.visualMode === 'premium-v1')));
+  const [ballOnsetContrast] = useState(() => ballOnsetContrastEnabled(params(), location.pathname,
+    Boolean(playtest && experience && continuousPresentation && disposable?.loaded.source === 'career' &&
+      disposable.visualMode === 'premium-v1' && disposable.returnSurface !== 'cup')));
   const fastForward = Boolean(disposable?.fastForward);
   const visualMode = disposable?.visualMode;
   const premiumHud = Boolean(playtest && experience && disposable?.premium2 && disposable.physical &&
@@ -724,7 +727,7 @@ export function LivePractice({ disposable }: { disposable?: DisposableLiveSet } 
       ctx!.setTransform(dpr, 0, 0, dpr, 0, 0);
       const frame = practiceFrame(shown, display.near + display.far - Number(Boolean(point.result)), pack, contacts, locale,
         resolveAll(tracker, shown), tracker.ballTrail(shown, visualModeRef.current ? 11 : 9), guideRef.current, exhibitionRef.current, visualModeRef.current, Boolean(aimVersion), reducedMotion, experience);
-      const presented = selective ? courtFeel(frame, shown, guideRef.current, reducedMotion, wave1Readability, continuousPresentation) : frame;
+      const presented = selective ? courtFeel(frame, shown, guideRef.current, reducedMotion, wave1Readability, continuousPresentation, ballOnsetContrast) : frame;
       renderer.render(ctx!, presented, pack, width, height, courtFirstStage(width, height, computeCourtStageRect(width, height, 'Cplus')), {
         locale, reducedMotion, showContactOverlay: false, elapsedSec: shown.tick * STEP, ballNameplateGap,
       });
@@ -775,7 +778,7 @@ export function LivePractice({ disposable }: { disposable?: DisposableLiveSet } 
       cancelAnimationFrame(raf);
       controls.current = null;
     };
-  }, [ballNameplateGap, compareAudio, playtest, experience, heldAimAck, clubhousePressureCopy]);
+  }, [ballNameplateGap, ballOnsetContrast, compareAudio, playtest, experience, heldAimAck, clubhousePressureCopy]);
 
   useEffect(() => {
     if (compareAudio) audioSession.current?.configure(audioMode, muted ? 0 : volume / 100);

@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { MatchRenderFrame } from '../integratedMatch/PadelMatchRenderer';
-import { continuousCourtPresentationEnabled, courtFeel, courtFeelEnabled, courtTone, observedCourtMark, wave1CourtReadabilityEnabled } from './courtFeel';
+import { continuousCourtPresentationEnabled, ballOnsetContrastEnabled, courtFeel, courtFeelEnabled, courtTone, observedCourtMark, wave1CourtReadabilityEnabled } from './courtFeel';
 import { baselineTone, courtImpact } from './sportingFeedback';
 import { PracticePoint, type PracticeEvent } from './simulation';
 
@@ -75,6 +75,26 @@ describe('private court feedback', () => {
       expect(latest.ball).toBe(frame.ball);
       expect(latest.aimPreview).toBe(frame.aimPreview);
     }
+  });
+  it('tags only the first four ticks of an observed ordinary groundstroke on the opted-in career route', () => {
+    const flag = new URLSearchParams('courtBallOnset1=1');
+    expect(ballOnsetContrastEnabled(flag, '/playtest', true)).toBe(true);
+    expect(ballOnsetContrastEnabled(flag, '/playtest', false)).toBe(false);
+    expect(ballOnsetContrastEnabled(flag, '/practice/live', true)).toBe(false);
+    expect(ballOnsetContrastEnabled(new URLSearchParams(), '/playtest', true)).toBe(false);
+    const fh = { ...hard, action: 'forehand' as const };
+    const whiff: PracticeEvent = { kind: 'whiff', tick: 5, actor: 'alex', reason: 'unreachable' };
+    const draw = (tick: number, events: PracticeEvent[], opt = true, continuous = true) =>
+      courtFeel(frame, { tick, events }, 'path', false, true, continuous, opt);
+    for (const [tick, events] of [[3,[fh]],[6,[{ ...fh, action: 'backhand' }]]] as [number, PracticeEvent[]][]) {
+      const presented = draw(tick, events);
+      expect(presented.observedCourtMark?.groundOnsetContrast).toBe(true);
+      expect(presented.ball).toBe(frame.ball);
+      expect(presented.aimPreview).toBe(frame.aimPreview);
+    }
+    for (const candidate of [draw(7,[fh]), draw(2,[fh]), draw(5,[fh,glass]), draw(5,[fh,whiff]),
+      draw(3,[{ ...fh, incoming: 0 }]), draw(3,[{ ...fh, offGlass: true }]), draw(3,[hard]), draw(3,[fh],false),
+      draw(3,[fh],true,false)]) expect(candidate.observedCourtMark?.groundOnsetContrast).toBeUndefined();
   });
   it.each(['alex', 'mia'] as const)('scores only double faults in both tone paths: %s serves', server => {
     const faults = new Set<number>();

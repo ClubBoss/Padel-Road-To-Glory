@@ -20,6 +20,10 @@ export function continuousCourtPresentationEnabled(playtest: boolean | undefined
   return wave1CourtReadabilityEnabled(playtest, query) && query.get('continuous') === '1';
 }
 
+/** Isolated career renderer comparison; never apply to reference/legacy routes. */
+export const ballOnsetContrastEnabled = (query: URLSearchParams, pathname: string, eligible: boolean) =>
+  eligible && /^\/playtest\/?$/.test(pathname) && query.getAll('courtBallOnset1').length === 1 && query.get('courtBallOnset1') === '1';
+
 export function courtTone(event: PracticeEvent, attempt?: number) {
   if (event.kind === 'stroke' && event.action !== 'lob') return event.speed > 24 ? 'smash' : 'racket';
   return baselineTone(event, attempt);
@@ -28,7 +32,7 @@ export function courtTone(event: PracticeEvent, attempt?: number) {
 /** A quiet serve, brief routine contacts and a selective accent. Only observed
  * outgoing flights get colour; never tint a forecast or infer a point winner. */
 export function courtFeel(frame: MatchRenderFrame, point: Pick<PracticePoint, 'tick' | 'events'>,
-  guide: BallGuide, reduced: boolean, wave1Readability = false, continuousPresentation = false): MatchRenderFrame {
+  guide: BallGuide, reduced: boolean, wave1Readability = false, continuousPresentation = false, ballOnsetContrast = false): MatchRenderFrame {
   let stroke: Extract<PracticeEvent, { kind: 'stroke' }> | undefined;
   for (let i = point.events.length - 1; i >= 0; i--) {
     const event = point.events[i]!;
@@ -46,10 +50,13 @@ export function courtFeel(frame: MatchRenderFrame, point: Pick<PracticePoint, 't
   // Event receipt, not forecast. One observed mark only; a newer floor/wall,
   // net fault or terminal event supersedes the previous visible contact cue.
   const observed = wave1Readability ? observedCourtMark(point) : undefined;
+  const groundOnset = ballOnsetContrast && continuousPresentation && observed?.kind === 'contact' &&
+    observed.age >= 0 && observed.age <= 3 && returning && !returning.offGlass &&
+    (returning.action === 'forehand' || returning.action === 'backhand');
   return {
     ...frame,
     clearBall: true,
-    ...(wave1Readability ? { wave1Readability, observedCourtMark: observed, ...(continuousPresentation ? { continuousPresentation } : {}) } : {}),
+    ...(wave1Readability ? { wave1Readability, observedCourtMark: groundOnset ? { ...observed, groundOnsetContrast: true } : observed, ...(continuousPresentation ? { continuousPresentation } : {}) } : {}),
     impactBurst: !wave1Readability && !reduced && returning && burst && (accent || burst.progress < 0.6) ? {
       ...burst,
       color: accent ?? '#fff6d6',

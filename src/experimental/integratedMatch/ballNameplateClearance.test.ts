@@ -119,6 +119,26 @@ it('draws the same name and ball position, then restores the label once the ball
   expect(originalContact.painted).toContainEqual({ color: '#fff1b6', alpha: 0.92 });
   expect(protectedContact.painted).toEqual(originalContact.painted.map(stroke =>
     stroke.color === '#fff1b6' ? { ...stroke, color: '#ffc295' } : stroke));
+  // Draw a high-contrast inner rim within the existing shell at actual onset
+  // only. This records paint geometry, not a readability or gameplay claim.
+  const onset = { ...contact, observedCourtMark: { ...contact.observedCourtMark!, groundOnsetContrast: true } };
+  for (const reduced of [true, false]) {
+    const before = render(contact, false, 0.71, reduced);
+    const after = render(onset, false, 0.72, reduced);
+    expect(after.translations).toEqual(before.translations);
+    expect(after.text).toEqual(before.text);
+    expect(after.fills.filter(fill => fill.color !== '#efff6e')).toEqual(before.fills);
+    const outer = before.fills.find(fill => fill.color === '#151c27')!;
+    const core = before.fills.find(fill => fill.color === '#e6f43c')!;
+    const cue = after.fills.find(fill => fill.color === '#efff6e')!;
+    expect(cue.radius).toBeGreaterThan(core.radius);
+    expect(cue.radius).toBeLessThan(outer.radius);
+    expect(after.clips).toEqual(['evenodd']);
+    const hidden = render({ ...onset, ball: { ...onset.ball, opacity: 0 } }, false, .73, reduced);
+    expect(hidden.fills.some(fill => fill.color === '#efff6e')).toBe(false);
+    const end = render({ ...onset, isHoldingPoint: true }, false, .74, reduced);
+    expect(end.fills.some(fill => fill.color === '#efff6e')).toBe(false);
+  }
   const glass = { ...contact, observedCourtMark: { kind: 'glass' as const, x: 3.7029, y: 0.0521, z: -5.7457, age: 2 } };
   expect(render(glass, true, 0.8).clips).toEqual([]);
   expect(render(glass, true, 0.81).painted).toEqual(render(glass, false, 0.82).painted);

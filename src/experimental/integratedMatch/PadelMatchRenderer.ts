@@ -57,6 +57,7 @@ export type MatchRenderFrame = Omit<IntegratedMatchFrame, 'source' | 'diagnostic
     readonly kind: 'contact' | 'bounce' | 'glass';
     readonly x: number; readonly y: number; readonly z: number;
     readonly age: number; readonly sidePlane?: boolean;
+    readonly groundOnsetContrast?: boolean;
   };
   readonly source: IntegratedMatchFrame['source'] | 'live-practice';
 };
@@ -266,8 +267,12 @@ export class PadelMatchRenderer {
     const ballScreen = this.projectBall(frame, stage, framing);
     // Use the existing true-flight restriction for all three visual layers.
     // The stationary pre-serve drop and the settled point keep their original look.
-    const ballGapLive = Boolean(options.ballNameplateGap && frame.continuousPresentation && frame.strokeIndex > 0 &&
-      frame.ball.visible && (frame.ball.opacity ?? 1) > 0.02 && !frame.isHoldingPoint);
+    const visibleFlight = frame.continuousPresentation && frame.strokeIndex > 0 &&
+      frame.ball.visible && (frame.ball.opacity ?? 1) > 0.02 && !frame.isHoldingPoint;
+    const ballGapLive = Boolean(options.ballNameplateGap && visibleFlight);
+    const observed = frame.observedCourtMark;
+    const groundOnsetContrast = Boolean(visibleFlight && observed?.kind === 'contact' &&
+      observed.groundOnsetContrast && observed.age >= 0 && observed.age <= 3);
 
     // Pose, reach and racket registration for every athlete, before anything is drawn,
     // so the ground shadows follow the drawn feet and the draw order can use depth.
@@ -289,15 +294,14 @@ export class PadelMatchRenderer {
     }
 
     // LAYERS 3–6: athletes, ball, net and impact effects in camera-relative depth order.
-    this.renderDepthSorted(ctx, frame, layouts, ballScreen, stage, framing, options, ballGapLive);
+    this.renderDepthSorted(ctx, frame, layouts, ballScreen, stage, framing, options, ballGapLive, groundOnsetContrast);
 
     this.renderGlassPlaneHighlight(ctx, frame, stage, framing, 'rear_near');
 
     // LAYER 7: Subtle Foreground Near Rear-Glass Glaze
     this.renderForegroundNearGlassGlaze(ctx, stage, framing, frame.visualMode === 'premium-v1');
-    const observed = frame.observedCourtMark;
     let ballOutline: BallOutline | undefined;
-    if (observed?.kind === 'contact' && ballGapLive) {
+    if (observed?.kind === 'contact' && (ballGapLive || groundOnsetContrast)) {
       const radius = ballRadiusPx(frame, stage, ballScreen) + ballRimWidth(frame, ballGapLive);
       const squash = options.reducedMotion ? 1 : (frame.ball.squash || 1);
       ballOutline = { x: ballScreen.x, y: ballScreen.y, rx: radius * (2 - squash) + 0.25, ry: radius * squash + 0.25 };
@@ -1035,13 +1039,14 @@ export class PadelMatchRenderer {
     framing: CourtFramingMode,
     options: RendererOptions,
     ballContrast: boolean,
+    groundOnsetContrast: boolean,
   ): void {
     type Item = { key: number; order: number; draw: () => void };
     const items: Item[] = [];
     const netKey = this.netDepthKey(frame, stage, framing);
     items.push({ key: netKey, order: 1, draw: () => this.renderForegroundNetOverlay(ctx, stage, framing, frame.visualMode === 'premium-v1') });
 
-    const drawBall = () => this.renderBallAndTrail(ctx, frame, ballScreen, stage, framing, options, ballContrast);
+    const drawBall = () => this.renderBallAndTrail(ctx, frame, ballScreen, stage, framing, options, ballContrast, groundOnsetContrast);
     let between: AthleteLayout | null = null;
     let ghostOver: AthleteLayout | null = null;
     let screened = false;
@@ -1654,6 +1659,7 @@ export class PadelMatchRenderer {
     framing: CourtFramingMode,
     options: RendererOptions,
     ballContrast: boolean,
+    groundOnsetContrast: boolean,
   ): void {
     const ballAlpha = frame.ball.opacity ?? 1;
     const trail = frame.ball.trail;
@@ -1720,6 +1726,15 @@ export class PadelMatchRenderer {
     // ball or a second head. Keep original position, silhouette and depth.
     ctx.arc(0, 0, radius + ballRimWidth(frame, ballContrast), 0, Math.PI * 2);
     ctx.fill();
+
+    if (groundOnsetContrast) {
+      // Reuse the contrast palette inside the actual ball rim. No larger
+      // silhouette, above-sprite redraw, impact halo or predicted center.
+      ctx.fillStyle = '#efff6e';
+      ctx.beginPath();
+      ctx.arc(0, 0, radius + Math.min(0.75, ballRimWidth(frame, ballContrast) * 0.48), 0, Math.PI * 2);
+      ctx.fill();
+    }
 
     ctx.fillStyle = '#e6f43c';
     ctx.beginPath();
