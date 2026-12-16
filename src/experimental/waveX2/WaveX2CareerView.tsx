@@ -1,4 +1,5 @@
 import { EarthTraining } from './EarthTraining';
+import type { AthleteTrainerBudgetControls } from '../incrementalV02/AthleteTrainerBudget';
 import { availableSp, level, permanentRank, type RpgState } from '../../lib/legacies/progression';
 import type { CandidateAction } from '../liveSettlement/candidateCareer';
 import { LegacyAthlete } from './LegacyAthlete';
@@ -475,6 +476,10 @@ export function WaveX2CareerView({
   }, [modal, onReopen, tab, drillOpen]);
   const receipt = useDrillReceipt(state, contextualDrill, incremental?.curve);
   const trainingTarget = matchdayIntent === undefined ? next : matchdayIntent;
+  const trainerBudget: AthleteTrainerBudgetControls | undefined =
+    nextTrainingUx && incremental?.inc.version === INC_VERSION_V2 && !problemText && !onReopen
+      ? { inc: incremental.inc, buy: axis => { void incremental.act({ op: 'buy', track: axis, count: 1 }); } }
+      : undefined;
   const trainingMatch = nextTrainingUx && incremental?.inc.version === INC_VERSION_V2 && receipt && trainingTarget?.live
     && !disabled && !onReopen && !problemText && !pendingPlay && !state.draft && !state.training
     && !state.development?.home && !state.development?.coach && convergence?.earth === undefined
@@ -639,7 +644,7 @@ export function WaveX2CareerView({
             gearFocusRecovery={rematchPreparation}
             detailedKitTotals={detailedKitTotals}
             earthTraining={completeRpg && convergence ? <EarthTraining credit={incremental ? EARTH_EFFORT + (incProgression(configOf(incremental.inc), incremental.inc).enduranceBonus?.(EARTH_EFFORT) ?? 0) : undefined} rpg={convergence.rpg} state={state}
-              remaining={convergence.earth} disabled={disabled} act={convergence.act} t={t}/> : undefined}
+              remaining={convergence.earth} disabled={disabled} act={convergence.act} t={t} ru={ru} trainerBudget={trainerBudget}/> : undefined}
             earthActive={completeRpg && convergence?.earth !== undefined}
             progressionPanel={premiumAthlete && convergence ? <details className="em2-progression" ref={node => {
               if (node && openAllocationFromResult.current) {
@@ -696,9 +701,7 @@ export function WaveX2CareerView({
               void onDevelop(s => (s.development ? startHomeProgram(s, axis, extended) : startDeltaTraining(s, axis)))}
             onToggleHomeProgram={() => void onDevelop(toggleHomeProgram)}
             drillReceipt={nextTrainingUx ? receipt : undefined}
-            trainerBudget={nextTrainingUx && incremental?.inc.version === INC_VERSION_V2 && !problemText && !onReopen
-              ? { inc: incremental.inc, buy: axis => { void incremental.act({ op: 'buy', track: axis, count: 1 }); } }
-              : undefined}
+            trainerBudget={trainerBudget}
             trainingMatch={trainingMatch}
             onCancelHomeProgram={() => void onDevelop(cancelHomeProgram)}
             onBuyHomeEquipment={incremental ? undefined : (axis: PrimaryAxisId) => void onDevelop(s => buyHomeTrainingEquipment(s, axis))}
