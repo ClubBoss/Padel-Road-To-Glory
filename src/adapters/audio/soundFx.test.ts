@@ -36,3 +36,20 @@ it('keeps synchronous and asynchronous resume denial out of gameplay, without bl
   await Promise.resolve();
   expect(resume).toHaveBeenCalledTimes(2);
 });
+
+it('does not overlap pending resume attempts and releases the guard on failure', async () => {
+  let deny: (error: Error) => void = () => {};
+  const waiting = new Promise<void>((_resolve, reject) => { deny = reject; });
+  const resume = vi.fn().mockReturnValueOnce(waiting).mockResolvedValueOnce(undefined);
+  class Context { state = 'suspended'; resume = resume; }
+  vi.stubGlobal('window', { AudioContext: Context });
+  const { soundFx } = await import('./soundFx');
+  soundFx.activate();
+  soundFx.activate();
+  soundFx.playTone('racket');
+  expect(resume).toHaveBeenCalledTimes(1);
+  deny(new Error('denied'));
+  await Promise.resolve();
+  soundFx.activate();
+  expect(resume).toHaveBeenCalledTimes(2);
+});

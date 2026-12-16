@@ -24,6 +24,7 @@ class SoundFxService {
   private ctx: AudioContext | null = null;
   private muted = false;
   private retryAfter = 0;
+  private resumePending = false;
 
   isMuted(): boolean {
     return this.muted;
@@ -47,8 +48,13 @@ class SoundFxService {
         if (!AudioCtx) return null;
         this.ctx = new AudioCtx();
       }
-      if (this.ctx.state === 'suspended' || this.ctx.state === 'interrupted') {
-        void this.ctx.resume().catch(() => { this.retryAfter = Date.now() + 1000; });
+      if (!this.resumePending && (this.ctx.state === 'suspended' || this.ctx.state === 'interrupted')) {
+        const resume = this.ctx.resume();
+        this.resumePending = true;
+        void resume.then(
+          () => { this.resumePending = false; },
+          () => { this.resumePending = false; this.retryAfter = Date.now() + 1000; },
+        );
       }
       this.retryAfter = 0;
       return this.ctx;
