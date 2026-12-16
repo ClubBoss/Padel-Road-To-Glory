@@ -2,6 +2,7 @@ import { useId, useLayoutEffect, useRef, useState } from 'react';
 import { BookOpen, ChevronRight } from 'lucide-react';
 import { careerPartnerEligible } from '../v10d/career';
 import { canPlayChampion, type DeltaState } from '../w19/deltaEngine';
+import { resolvePartnerPortrait } from '../waveX/waveXAssets';
 import { livingDestination } from '../waveX2/livingCareerProgress';
 import { sportingGoal } from '../waveX2/waveX2Model';
 import { isStoryResult, livingStory, type LivingStoryResult } from './storyModel';
@@ -29,7 +30,8 @@ export function LivingStoryTeaser({ state, ru, seen = 0, context = 'home', resul
 
 /** Inline and skippable: disclosure does not gate play or change save data.
  * The local presentation acknowledgement belongs to the surrounding view. */
-export function LivingStoryJournal({ state, ru, seen = 0, onSeen, expanded, onToggle, onCloseFocus, onOpenSofia, initialChapter, preciseRead = false, honestGoal = false, restoredCanon = false }: JournalProps & {
+export function LivingStoryJournal({ state, ru, seen = 0, onSeen, expanded, onToggle, onCloseFocus, onOpenSofia, initialChapter, preciseRead = false, honestGoal = false, restoredCanon = false, careerNotes = false }: JournalProps & {
+  careerNotes?: boolean;
   onSeen?: (count: number) => void;
   initialChapter?: number;
   expanded: boolean;
@@ -68,6 +70,16 @@ export function LivingStoryJournal({ state, ru, seen = 0, onSeen, expanded, onTo
     paired: t('Sofia is your current permanent partner.',
       'София сейчас ваша постоянная напарница.'),
   };
+  const setsWithSofia = state.athlete.story.pairHistory?.partner_sofia?.played ?? 0;
+  // Cumulative history recognizes the player's own partnership without attributing either title.
+  const sofiaPayoff = careerNotes && restoredCanon && (entry.id === 3 || entry.id === 4) && setsWithSofia > 0
+    ? setsWithSofia === 1
+      ? t('That trial with Sofia is part of your story, too.', 'Тот пробный сет с Софией тоже часть вашей истории.')
+      : entry.id === 3
+        ? t('That trial was the start of your own story on court.', 'Пробный сет стал началом вашей истории на корте.')
+        : t('You and Sofia already share pages of your own, whatever the score says.',
+          'У вас с Софией уже есть общие страницы, независимо от счёта.')
+    : undefined;
   const next = sportingGoal(state, ru, t);
   const gate = honestGoal && !state.draft && !canPlayChampion(state) ? livingDestination(state, ru, t, undefined) : undefined;
   const nextGoal = gate && !gate.club ? `${gate.titleTrack} · ${gate.count}/${gate.goal}` : next.goal;
@@ -95,6 +107,13 @@ export function LivingStoryJournal({ state, ru, seen = 0, onSeen, expanded, onTo
           <p className="living-story-tag">{entry.milestone}</p>
           <h3 tabIndex={-1} ref={heading}>{entry.title}</h3>
           <p>{entry.text}</p>
+          {sofiaPayoff && <div className="living-story-partnership" data-testid="journal-sofia-payoff">
+            <img src={resolvePartnerPortrait('partner_sofia')} alt="" width={44} height={44}/>
+            <div>
+              <strong>{t('Your record with Sofia', 'Ваша история с Софией')}</strong>
+              <p>{sofiaPayoff}</p>
+            </div>
+          </div>}
         </article>
         {chapters.length > 1 && <details className="living-story-history">
           <summary>{t('Chapters', 'Главы')} · {chapters.length}/7</summary>

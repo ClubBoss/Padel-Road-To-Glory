@@ -100,3 +100,15 @@ dialog.living-home-sheet {
     margin-inline: auto;
   }
 }
+
+.living-story-partnership {
+  display: grid;
+  grid-template-columns: 44px minmax(0, 1fr);
+  align-items: start;
+  gap: 8px;
+  margin-block-start: 10px;
+  padding-block-start: 8px;
+  border-block-start: 1px solid var(--padel-line-soft);
+}
+.living-story-partnership img { border-radius: 6px; object-fit: cover; }
+.living-story-partnership p { margin: 0; }

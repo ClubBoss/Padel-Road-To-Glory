@@ -788,6 +788,7 @@ export function WaveX2CareerView({
             livingV05={livingV05}
             onOpenChapter={openEarnedChapter}
             story={living ? <LivingStoryJournal restoredCanon={livingV05} honestGoal={honestJournalGoal} preciseRead={preciseJournalRead} key={journalRequest?.visit ?? 0} initialChapter={journalRequest?.id} state={state} ru={ru} seen={storySeen} onSeen={rememberStory}
+              careerNotes={new URLSearchParams(location.search).get('careerNotes4') === '1'}
               onOpenSofia={livingV05 && !disabled && !onReopen && new URLSearchParams(location.search).get('careerNotes4') === '1'
                 ? keyboard => {
                   sofiaDestination.current = {keyboard};

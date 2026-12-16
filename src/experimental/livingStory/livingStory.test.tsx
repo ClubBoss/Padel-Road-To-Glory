@@ -101,3 +101,27 @@ it('links only the presently earned Sofia chapter to the actual partner status, 
     expect(render(prepareDeltaMatch(titled,false,'balanced'))).not.toContain('data-testid="journal-sofia-status"');
   }
 });
+
+it('remembers the earned Sofia trial differently in the Regional and Masters chapters', () => {
+  const start = fresh();
+  const withHistory = (cleared: number, played: number) => ({...start,cleared,wins:8,matchSeq:13,
+    athlete:{...start.athlete,story:{...start.athlete.story,
+      pairHistory:{partner_sofia:{played,wins:0,sessions:0}}}}});
+  for(const ru of [false,true]) {
+    const render = (state: typeof start, chapter: number, careerNotes = true, restoredCanon = true) =>
+      renderToStaticMarkup(<LivingStoryJournal {...{state,ru,careerNotes,restoredCanon}} expanded
+        initialChapter={chapter} onToggle={noop}/>);
+    const regional = render(withHistory(2,4),3);
+    expect(regional).toContain('data-testid="journal-sofia-payoff"');
+    expect(regional).toContain('/assets/wave-x/portrait-sofia.webp');
+    expect(regional).toContain(ru ? 'Пробный сет стал началом вашей истории на корте.' : 'That trial was the start of your own story on court.');
+    const masters = render(withHistory(3,7),4);
+    expect(masters).toContain(ru ? 'У вас с Софией уже есть общие страницы, независимо от счёта.' : 'You and Sofia already share pages of your own, whatever the score says.');
+    expect(masters).not.toContain('journal-open-sofia');
+    expect(render(withHistory(3,1),4)).toContain(ru ? 'Тот пробный сет с Софией тоже часть вашей истории.' : 'That trial with Sofia is part of your story, too.');
+    for (const untouched of [
+      render(withHistory(3,0),4),render(withHistory(1,4),2),
+      render(withHistory(1,4),3),render(withHistory(3,4),4,false),render(withHistory(3,4),4,true,false),
+    ]) expect(untouched).not.toContain('journal-sofia-payoff');
+  }
+});
