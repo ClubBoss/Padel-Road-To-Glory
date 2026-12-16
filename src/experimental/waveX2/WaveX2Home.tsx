@@ -1,4 +1,5 @@
 import './freezeExperience.css';
+import { ClubRunway } from '../convergenceCup/ClubRunway';
 import { StoryLink } from '../livingCareerV05/LivingCareerExtras';
 import { rivalChapter } from '../livingCareerV05/livingV05';
 import { ArrowUpRight, BookOpen, Coins, Dumbbell, History, Play, Shirt, Swords, Trophy } from 'lucide-react';
@@ -134,6 +135,8 @@ export function WaveX2Home({
     </button>
   );
 
+  const cupRunway = playtest && experience && typeof location !== 'undefined'
+    && new URLSearchParams(location.search).get('cupRoad5') === '1';
   const premiumHome = premium2;
   const actions = journal ? (
           <div className="lh-actions">
@@ -325,6 +328,7 @@ export function WaveX2Home({
         </p>}
         {!complete && actions}
       </section>
+      {cupRunway && <ClubRunway state={state} ru={ru} t={t} />}
       {incremental?.panel}
     </div>
   );

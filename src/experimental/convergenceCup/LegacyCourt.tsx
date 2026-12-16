@@ -8,7 +8,7 @@ import { cupAuthority, CUP_DB, CLOSURE_CUP_DB, EXPERIENCE_CUP_DB, CUP_PLANS } fr
 import { IdbAuthority } from '../liveSettlement/authority';
 import { LiveMatchRecorder } from '../liveSettlement/record';
 import { finishCareer } from '../liveSettlement/finishCareer';
-import { cupRoad } from './cupRoad';
+import { cupEditionRunway, cupRoad } from './cupRoad';
 import { cupEntryUnavailableCopy, cupReceiptCopy } from './cupReceiptCopy';
 
 type Cup = Awaited<ReturnType<typeof cupAuthority>>;
@@ -88,10 +88,15 @@ export function LegacyCourt({ sourceDb, closure = false, experience = false, qui
     : p === 'patient_defense' ? t('Patient defense', 'Терпеливая защита') : t('Balanced', 'Баланс');
   const live = opened instanceof LiveMatchRecorder;
   const near = cp.completed.filter(r => r.outcome.winner === 'near').length;
-  const road = experience && query.get('cupRoad5') === '1'
+  const roadEnabled = experience && query.get('cupRoad5') === '1';
+  const fresh = live && !cp.active && !cp.completed.length;
+  const edition = roadEnabled ? cupEditionRunway({ season, round, titles, terminal: live ? undefined : opened.winner, previous: last?.winner, fresh }, t) : undefined;
+  const road = roadEnabled
     ? cupRoad(round, last?.sets, cp.completed.length, Boolean(cp.active), live ? undefined : opened.winner, t)
     : undefined;
-  const receipt = explicitCupOutcome && last ? cupReceiptCopy(last.winner, round, live && !cp.active && !cp.completed.length, t) : undefined;
+  const receipt = explicitCupOutcome && last ? cupReceiptCopy(last.winner, round, fresh, t) : undefined;
+  // A new-edition guide already supplies this cue; keep only the prior outcome.
+  const receiptNext = !(edition && fresh && round === 'glass') ? receipt?.next : undefined;
   const start = async () => {
     if (lock.current) return;
     lock.current = true;
@@ -135,7 +140,10 @@ export function LegacyCourt({ sourceDb, closure = false, experience = false, qui
   return <main lang={ru ? 'ru' : 'en'} className="min-h-dvh p-5 text-white bg-slate-950">
     <section className="mx-auto max-w-md grid gap-5">
       {back}
-      <header className="flex justify-between text-amber-200"><b>LEGACIES · {season}</b><span>{t('Titles','Титулы')} {titles}</span></header>
+      <header className={roadEnabled ? "flex flex-wrap justify-between gap-x-3 text-amber-200" : "flex justify-between text-amber-200"}>
+        <b>{roadEnabled ? t('Cup edition', 'Розыгрыш кубка') + ' ' + season : <>LEGACIES · {season}</>}</b>
+        <span>{roadEnabled ? t('Cup trophies', 'Трофеи кубка') : t('Titles','Титулы')} {titles}</span>
+      </header>
       {road ? <ol data-testid="cup-road" aria-label={t('Path to the trophy', 'Путь к кубку')} className="grid grid-cols-2 gap-2 text-sm">
         {road.map((status, i) => {
           const current = i === (round === 'glass' ? 0 : 1);
@@ -163,11 +171,14 @@ export function LegacyCourt({ sourceDb, closure = false, experience = false, qui
         {pending ? t('Loading…', 'Загрузка…') : live ? cp.active ? t('Resume set','Продолжить сет') : t('Play set ','Сыграть сет ') + (cp.completed.length+1)
           : opened.winner === 'far' ? t('Defeat · Next cup','Поражение · Новый кубок') : round === 'glass' ? t('Win · To final','Победа · В финал') : t('Claim trophy','Получить кубок')}
       </button>
+      {edition && <p className="text-sm text-slate-300" data-testid="cup-edition-runway">
+        <strong className="block text-teal-200">{edition.stage}</strong>{edition.detail}
+      </p>}
       {journeyCupReturn && live && Boolean(cp.active?.attempts.length) && <p className="text-sm text-slate-300" data-testid="cup-resume-note">
         {t('Saved points stay. The current rally restarts.', 'Сыгранные очки сохранены. Текущий розыгрыш начнётся заново.')}
       </p>}
       {last && <p data-testid="receipt">
-        {receipt ? <><strong className="block">{receipt.result}{receipt.next && ' · ' + receipt.next}</strong>{last.fixture.rivalName} · {last.sets.near}:{last.sets.far}</>
+        {receipt ? <><strong className="block">{receipt.result}{receiptNext && ' · ' + receiptNext}</strong>{last.fixture.rivalName} · {last.sets.near}:{last.sets.far}</>
           : <>{t('Last series','Прошлая серия')} · {last.fixture.rivalName} · {last.sets.near}:{last.sets.far}</>}
       </p>}
       <p className="text-sm text-amber-200">{closure ? t('Exhibition · RPG build frozen on entry', 'Выставочный кубок · RPG-подготовка зафиксирована при входе') : t('Exhibition rules · RPG bonuses off', 'Выставочные правила · Без бонусов RPG')}</p>

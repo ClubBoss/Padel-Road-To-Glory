@@ -4,6 +4,7 @@ import { CANDIDATE_SLOT, encodeCandidate, wrapCandidate } from '../liveSettlemen
 import { LiveMatchRecorder } from '../liveSettlement/record';
 import { playLiveSet } from '../liveSettlement/driver';
 import { cupAuthority } from './legaciesCup';
+import { cupEditionRunway } from './cupRoad';
 import { buildGlassSample, GLASS_SAMPLE_SEEDS } from './earnedFixture';
 import { createArchiveCareer } from '../v10g/sportFirst';
 
@@ -35,11 +36,21 @@ it('qualifies the verified snapshot, freezes preparation and commits exactly one
     v = await cup.append(recovered, { ...prefix, attempts: record.attempts }, record);
   }
   const outcome = v.opened.winner;
+  const { season, round, titles } = v.entry;
+  const en = (text: string) => text;
+  expect(cupEditionRunway({ season, round, titles, terminal: outcome, fresh: false }, en)?.stage)
+    .toBe(outcome === 'near' ? 'Final not opened yet' : 'Result pending');
   const both = await Promise.all([cup.settle(v), cup.settle(v)]);
   expect(both.map(r => r.status)).toEqual(['applied', 'orphaned']);
   const post = await cup.open();
   expect(post.entry.last?.winner).toBe(outcome);
   expect(post.entry.round).toBe(outcome === 'near' ? 'overhead' : 'glass');
+  expect(post.entry.season).toBe(outcome === 'near' ? season : season + 1);
+  expect(post.entry.titles).toBe(titles);
+  expect(cupEditionRunway({
+    season: post.entry.season, round: post.entry.round, titles: post.entry.titles,
+    previous: post.entry.last?.winner, fresh: !post.entry.cp.active && !post.entry.cp.completed.length,
+  }, en)?.stage).toBe(outcome === 'near' ? undefined : 'New edition');
   expect(await source.read(CANDIDATE_SLOT)).toEqual(input);
 }, 90000);
 
