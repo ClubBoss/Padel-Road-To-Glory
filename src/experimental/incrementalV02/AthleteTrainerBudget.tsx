@@ -71,8 +71,11 @@ export function AthleteTrainerBudget({
     if (axis === 'endurance') return null;
     const curve = incCurve(config, next.inc);
     const amount = homeCredit(next.delta, axis, false, curve);
+    const before = effortProgress(next.delta, axis, curve);
     const credited = creditEffort(next.delta, axis, amount, curve);
-    return { amount, base: credited.athlete.axes[axis], ...effortProgress(credited, axis, curve) };
+    return { amount, base: credited.athlete.axes[axis], ...effortProgress(credited, axis, curve),
+      // Until the first rank change, each identical completed short drill earns the same credit.
+      sessions: before.goal > 0 && amount > 0 ? Math.ceil((before.goal - before.effort) / amount) : undefined };
   };
   const kept = projection(snapshot);
   const bought = buyOne && projection(buyOne);
@@ -108,7 +111,7 @@ export function AthleteTrainerBudget({
           {t(`Next short drill: +${bought.amount} effort in ${seconds}s`, `Следующая тренировка: +${bought.amount} усилий за ${seconds} с`)}<br />
           {outcome(bought)}
           {kept.sessions !== undefined && bought.sessions !== undefined && <><br />{kept.sessions === bought.sessions
-            ? t(`Next rank: ${kept.sessions} completed drills either way at these rates.`,
+            ? t(`Next rank: ${kept.sessions} completed drill${kept.sessions === 1 ? '' : 's'} either way at these rates.`,
               `Занятий до следующего ранга в обоих случаях: ${kept.sessions}.`)
             : t(`Next rank: ${kept.sessions} completed drills if you keep Cash, ${bought.sessions} if you buy.`,
               `Занятий до следующего ранга: без покупки ${kept.sessions}, с покупкой ${bought.sessions}.`)}</>}

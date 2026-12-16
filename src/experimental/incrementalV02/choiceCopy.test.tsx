@@ -1,10 +1,12 @@
+import { createInitialLedger } from '../../core/economy/ledger';
+import { AthleteTrainerBudget } from './AthleteTrainerBudget';
 import { renderToStaticMarkup } from 'react-dom/server';
 import { expect, it } from 'vitest';
 import { createArchiveCareer } from '../v10g/sportFirst';
 import { IncHomePanel } from './IncHomePanel';
-import { act, freshInc, incCurve, configOf, type IncState } from './state';
+import { act, INC_VERSION_V2, freshInc, incCurve, configOf, type IncState } from './state';
 import { HomeDrill } from '../waveX2/HomeDrill';
-import { startHomeProgram } from '../v10c/development';
+import { initializeDevelopment, startHomeProgram } from '../v10c/development';
 import { WaveX2Athlete } from '../waveX2/WaveX2Athlete';
 
 const delta = createArchiveCareer(1000, 'sport-stable');
@@ -77,5 +79,24 @@ it('associates Buy 1 with its actual opportunity cost or exact shortage in EN/RU
     expect(buy(short, 'agility')).toContain('aria-describedby="inc2-buy-note-agility"');
     expect(short).toMatch(/id="inc2-buy-note-agility"><span title="\$12\.94">/);
     expect(buy(localized(4000), 'power')).not.toContain('aria-describedby');
+  }
+});
+
+it('compares completed short drills to the same next rank before spending Cash on training', () => {
+  const show = (axis: 'power' | 'agility' | 'control', rank: number, ru: boolean, funded = true, priorEffort = 0) => {
+    const initialized = initializeDevelopment(delta);
+    const development = initialized.development!;
+    const state = { ...initialized, development: { ...development, effort: { ...development.effort, [axis]: priorEffort } }, athlete: { ...delta.athlete, axes: { ...delta.athlete.axes, [axis]: rank },
+      economy: { ...createInitialLedger(funded ? 2000 : 0, 2), incAuthority: { spentCents: 0, refundedCents: 0 } } } };
+    return renderToStaticMarkup(<AthleteTrainerBudget state={state} axis={axis} controls={{ inc: freshInc(state, 'phase2-200', undefined, INC_VERSION_V2), buy: noop }}
+      disabled={false} ru={ru} t={(en, local) => ru ? local : en} />);
+  };
+  for (const axis of ['power', 'agility', 'control'] as const) {
+    expect(show(axis, 0, false)).toContain('Next rank: 1 completed drill either way at these rates.');
+    expect(show(axis, 3, false)).toContain('Next rank: 3 completed drills if you keep Cash, 2 if you buy.');
+    expect(show(axis, 3, true)).toContain('Занятий до следующего ранга: без покупки 3, с покупкой 2.');
+    expect(show(axis, 3, false, true, 1)).toContain('Next rank: 2 completed drills either way at these rates.');
+    expect(show(axis, 3, false, false)).not.toContain('if you buy');
+    expect(show(axis, 30, false)).toBe('');
   }
 });
