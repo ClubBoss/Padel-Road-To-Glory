@@ -53,6 +53,24 @@ describe('Live Matchday pair plan', () => {
     expect(await authority.read(fresh.row.careerId)).toEqual(stored);
   });
 
+  it('offers the equipped Soft Angle shot choice only before an eligible Live set', async () => {
+    const { career, fresh } = await createCareer();
+    const state = fresh.save.delta;
+    const intent = matchIntent(state, { kind:'ordinary', name:'Nora & Sam' });
+    const equipped = { ...control, sets:1, learnedAngle:true, activeAngle:true };
+    const marker = 'data-testid="wx-live-soft-angle"';
+    expect(render({state,intent},equipped)).toContain(marker);
+    expect(render({state,intent,ru:true,t:tRu},equipped)).toContain('короткий диагональный удар с лёта');
+    expect(render({state,intent},{...equipped,activeAngle:false})).not.toContain(marker);
+    expect(render({state,intent},{...equipped,sets:0})).not.toContain(marker);
+    expect(render({state,intent:{...intent!,live:false}},equipped)).not.toContain(marker);
+    expect(render({state,intent,pending:true},equipped)).not.toContain(marker);
+    expect(await career.write(fresh, {type:'prepare',args:[false,'balanced',undefined,false,'Nora & Sam']})).toBe('applied');
+    const draft = (await career.open()).save.delta;
+    expect(preparedLiveSetup(draft,equipped)?.progression?.angle).toBe(true);
+    expect(render({state:draft},equipped)).not.toContain(marker);
+  });
+
   it('updates both sides of the same plan without adding another action or changing serve rotation', async () => {
     const { fresh } = await createCareer();
     const state = fresh.save.delta;

@@ -1,3 +1,4 @@
+import { angleAccess } from '../../lib/legacies/progression';
 import { MatchdayTrainingCommitment } from './MatchdayTrainingCommitment';
 import { revealFocusedReceivingSide } from './matchdayFocus';
 import { partnerPortrait } from './PlaytestKit';
@@ -209,6 +210,9 @@ export function WaveX2Matchday({
   const pairPlan = playtest && living && liveOnly && formation && livePairRpg && !pending && !disabled &&
     (draft ? canPlayLive : live && !invalid)
     ? livePairPlan(state, livePairRpg, selection, rivalName, formation.side) : undefined;
+  // Same entitlement gate as applyRpg for this supported Live setup.
+  const equippedSoftAngle = Boolean(!draft && pairPlan && livePairRpg?.activeAngle &&
+    livePairRpg.learnedAngle && angleAccess(livePairRpg));
   const displayPlan = (matchProgram && draft ? draft.selected ?? draft.plan : pairPlan ? draft?.selected : draft?.plan) ?? plan;
   const otherPlan = pairPlan ? (pairPlan.rivalStyle === 'defensive'
     ? t(`${rivalName} tend to set up deeper.`, `${rivalName} чаще располагаются в глубине.`)
@@ -338,6 +342,11 @@ export function WaveX2Matchday({
         <p className="x2-small" id={living ? 'living-plan-hint' : undefined} aria-live={living ? 'polite' : undefined} data-testid={living ? 'wx-tactic-hint' : undefined}>{((draft ? canPlayLive : live && !invalid) ? LIVE_PLAN_HINT : PLAN_HINT)[lang][displayPlan]}
           {pairPlan && <span data-testid="wx-live-pair-style"> {otherPlan}</span>}
         </p>
+        {equippedSoftAngle && <p className="x2-small" data-testid="wx-live-soft-angle">
+          <strong>{t('Soft Angle equipped', '«Мягкий угол» оснащён')}</strong>{' · '}
+          {t('On the court, look for a prepared short cross-court volley near the net. The technique can shorten that shot.',
+            'У сетки ищите возможность сыграть подготовленный короткий диагональный удар с лёта. Приём может сделать этот удар ещё короче.')}
+        </p>}
         {prepRead && <p className="x2-small" data-testid="wx-live-pair-strengths">{prepRead}</p>}
       </section>
 
