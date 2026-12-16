@@ -133,7 +133,7 @@ export function CollectionPanel({ reveal = false, living = false, state, ru, t, 
               {t('Equip', 'Надеть')}
             </button>
           )}
-          {living && st === 'owned' && state.draft && <span className="x2-small" style={{display:'block'}}>{t('Finish or cancel this set before changing gear.', 'Завершите или отмените сет, чтобы сменить экипировку.')}</span>}
+          {st === 'owned' && state.draft && <span className="x2-small" style={{display:'block'}}>{t('Finish or cancel this set before changing gear.', 'Завершите или отмените сет, чтобы сменить экипировку.')}</span>}
         </div>
       </div>
     );
