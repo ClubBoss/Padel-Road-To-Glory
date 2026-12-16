@@ -58,7 +58,7 @@ it('shows actual trainer increments and the resulting rank or remaining effort, 
   expect(render(false, 1)).not.toContain('13 → 18');
   expect(render(false, 1)).toContain('Short +1 · Focus +6');
   expect(render(false, 1)).toContain('Short session: 2 effort left');
-  expect(render(true, 0)).toContain('Короткое занятие: ранг 1 · 3/15');
+  expect(render(true, 0)).toContain('Короткое занятие: ранг 1 · усилия к следующему рангу: 3/15');
   expect(render(false, 1, true)).toContain('On completion: rank 4 · 6/30');
   expect(render(false, 1, false, true)).toContain('12 → 18');
   expect(render(false, 30)).not.toContain('Short +1');
