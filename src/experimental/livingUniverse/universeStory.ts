@@ -14,7 +14,7 @@ export function getUniverseStory(language: string): UniverseStory {
   const t = (en: string, russian: string) => ru ? russian : en;
   return {
     title: t('The Forgotten Champion', 'Забытый чемпион'),
-    subtitle: t('Four schools remember the same final differently.', 'Четыре школы по-разному помнят один финал.'),
+    subtitle: t('Elena’s unfinished final is one story. The four marks hint at an older one.', 'Несостоявшийся финал Елены — одна история. Четыре знака намекают на другую, более давнюю.'),
     schools: [
       {id: 'tide', name: t('Tide', 'Прилив'),
         philosophy: t('Control: use the glass to turn a hard ball into a playable one.', 'Контроль: используй стекло, чтобы вернуть трудный мяч в игру.'),
