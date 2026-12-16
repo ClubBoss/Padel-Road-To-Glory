@@ -161,6 +161,8 @@ const INITIAL_HUD: PracticeHud = { scenario: 'reach', phase: 'loading', authorit
 const PACES = ['1', '0.85', '0.75'] as const;
 const DEFAULT_PACE = 0.85;
 const params = () => new URLSearchParams(location.search);
+export const ballNameplateGapEnabled = (query: URLSearchParams, pathname: string, eligible: boolean) =>
+  eligible && /^\/playtest\/?$/.test(pathname) && query.get('courtBallGap3') === '1';
 const getPace = () => {
   const raw = Number(params().get('pace'));
   return raw >= 0.5 && raw <= 1.25 ? raw : DEFAULT_PACE;
@@ -225,6 +227,8 @@ export function LivePractice({ disposable }: { disposable?: DisposableLiveSet } 
   const [selective] = useState(() => courtFeelEnabled(playtest, params()));
   const [wave1Readability] = useState(() => wave1CourtReadabilityEnabled(playtest, params()));
   const [continuousPresentation] = useState(() => continuousCourtPresentationEnabled(playtest, params()));
+  const [ballNameplateGap] = useState(() => ballNameplateGapEnabled(params(), location.pathname,
+    Boolean(playtest && experience && continuousPresentation && disposable?.loaded.source === 'career' && disposable.visualMode === 'premium-v1')));
   const fastForward = Boolean(disposable?.fastForward);
   const visualMode = disposable?.visualMode;
   const visualModeRef = useRef(visualMode);
@@ -658,7 +662,7 @@ export function LivePractice({ disposable }: { disposable?: DisposableLiveSet } 
         resolveAll(tracker, shown), tracker.ballTrail(shown, visualModeRef.current ? 11 : 9), guideRef.current, exhibitionRef.current, visualModeRef.current, Boolean(aimVersion), reducedMotion, experience);
       const presented = selective ? courtFeel(frame, shown, guideRef.current, reducedMotion, wave1Readability, continuousPresentation) : frame;
       renderer.render(ctx!, presented, pack, width, height, courtFirstStage(width, height, computeCourtStageRect(width, height, 'Cplus')), {
-        locale, reducedMotion, showContactOverlay: false, elapsedSec: shown.tick * STEP,
+        locale, reducedMotion, showContactOverlay: false, elapsedSec: shown.tick * STEP, ballNameplateGap,
       });
       if (audit && auditTick !== point.tick) {
         const trace = (p: PracticePoint) => JSON.stringify({ ...p.replayData(), result: p.result, athletes: p.athletes, ball: p.ball });
@@ -707,7 +711,7 @@ export function LivePractice({ disposable }: { disposable?: DisposableLiveSet } 
       cancelAnimationFrame(raf);
       controls.current = null;
     };
-  }, [compareAudio, playtest, experience]);
+  }, [ballNameplateGap, compareAudio, playtest, experience]);
 
   useEffect(() => {
     if (compareAudio) audioSession.current?.configure(audioMode, muted ? 0 : volume / 100);

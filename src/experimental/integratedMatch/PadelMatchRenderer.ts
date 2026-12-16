@@ -26,6 +26,24 @@ import { observedCourtGlyph } from './observedCourtGlyph';
 import { DEFAULT_REACH_BOUNDS, solveStrokeReach, strokeReachWeights } from './strokeReach';
 
 type Plate = { left: number; right: number; top: number; bottom: number };
+type BallDisk = { x: number; y: number; radius: number };
+
+/** Pick one existing label row below the ball, without changing the actor's horizontal anchor. */
+export function ballClearNameplateY(
+  plate: Plate, ball: BallDisk, pointerHeight: number, held: boolean, fits: (below: number) => boolean,
+): number {
+  const intersects = (dy: number, margin: number) => {
+    const x = Math.max(plate.left - 0.8, Math.min(plate.right + 0.8, ball.x));
+    const y = Math.max(plate.top + dy - pointerHeight - 0.8, Math.min(plate.bottom + dy + 0.8, ball.y));
+    return (x - ball.x) ** 2 + (y - ball.y) ** 2 <= (ball.radius + margin) ** 2;
+  };
+  // A fixed row plus a small release margin prevents thrashing at the edge of the disk.
+  if (!intersects(0, held ? 3 : 0)) return plate.top;
+  const dy = plate.bottom - plate.top + 4;
+  const below = plate.top + dy;
+  return !intersects(dy, 0) && fits(below) ? below : plate.top;
+}
+
 
 export type MatchRenderFrame = Omit<IntegratedMatchFrame, 'source' | 'diagnostics'> & {
   /** Private playtest: improve far-side ball contrast without moving its center. */
@@ -52,6 +70,7 @@ export interface RendererOptions {
   readonly showContactOverlay: boolean;
   readonly elapsedSec: number;
   readonly locale?: 'en' | 'ru';
+  readonly ballNameplateGap?: boolean;
 }
 
 interface ActorRenderMetrics {
@@ -179,6 +198,8 @@ export class PadelMatchRenderer {
   /** Low-contact choice per athlete, decided once per stroke so the pose never flickers. */
   private readonly lowContactMemory = new Map<string, { readonly key: string; readonly low: boolean }>();
   private readonly lowContactSequences = new WeakMap<ActionSequence, ActionSequence | null>();
+  private readonly shiftedNameplates = new Set<string>();
+  private nameplateFrame?: { point: number; elapsed: number; width: number; height: number };
 
   public getActorSweetSpot(
     actorId: string,
@@ -271,11 +292,21 @@ export class PadelMatchRenderer {
     // Give the owner tag first claim to its foot anchor. A close partner
     // must not paint over it as the pair converges at the net.
     const plates = frame.continuousPresentation ? [] as Plate[] : undefined;
+    const clearBallPlate = options.ballNameplateGap && plates && frame.ball.visible && (frame.ball.opacity ?? 1) > 0.02 && !frame.isHoldingPoint
+      ? { x: ballScreen.x, y: ballScreen.y, radius: ballRadiusPx(frame, stage, ballScreen) + 0.75 }
+      : undefined;
+    const prevPlateFrame = this.nameplateFrame;
+    if (!clearBallPlate || !prevPlateFrame || prevPlateFrame.point !== frame.pointIndex ||
+        prevPlateFrame.elapsed > options.elapsedSec || prevPlateFrame.width !== cssWidth || prevPlateFrame.height !== cssHeight) {
+      this.shiftedNameplates.clear();
+    }
+    this.nameplateFrame = clearBallPlate
+      ? { point: frame.pointIndex, elapsed: options.elapsedSec, width: cssWidth, height: cssHeight } : undefined;
     const labelOrder = plates ? [...frame.actors].sort((a, b) => Number(Boolean(b.isHero)) - Number(Boolean(a.isHero))) : frame.actors;
     for (const actor of labelOrder) {
       const drawn = layouts.find((l) => l.actor.id === actor.id);
       const foot = drawn?.foot ?? this.projectActorFoot(actor, stage, framing);
-      this.renderTurfNameplate(ctx, actor, foot, stage, options.locale ?? 'en', frame.visualMode === 'premium-v1', plates);
+      this.renderTurfNameplate(ctx, actor, foot, stage, options.locale ?? 'en', frame.visualMode === 'premium-v1', plates, clearBallPlate);
     }
 
     // Measure actual rendered racket sweet-spot to ball separation WITHOUT modifying ball coordinates!
@@ -1684,6 +1715,7 @@ export class PadelMatchRenderer {
     locale: 'en' | 'ru',
     premium = false,
     plates?: Plate[],
+    clearBallPlate?: BallDisk,
   ): void {
     const isHero = actor.isHero;
     const fontSize = Math.max(8.5, Math.round((isHero ? 10.5 : 9.2) * (0.74 + 0.28 * foot.scale)));
@@ -1709,6 +1741,13 @@ export class PadelMatchRenderer {
         // between left/right candidates makes the tag jump across players.
         const below = by + boxH + 4;
         if (clear(bx, below)) by = below;
+      }
+      if (clearBallPlate) {
+        const next = ballClearNameplateY({ left: bx, right: bx + boxW, top: by, bottom: by + boxH },
+          clearBallPlate, isHero ? 4 : 0, this.shiftedNameplates.has(actor.id), y => clear(bx, y));
+        if (next !== by) this.shiftedNameplates.add(actor.id);
+        else this.shiftedNameplates.delete(actor.id);
+        by = next;
       }
       plates.push({ left: bx, right: bx + boxW, top: by, bottom: by + boxH });
     }
