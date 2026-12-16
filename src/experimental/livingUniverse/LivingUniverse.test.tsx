@@ -33,3 +33,25 @@ describe('local Living Padel Universe', () => {
     expect(markup).toContain('universe-toggle');
   });
 });
+
+it('keeps the available career chapter discoverable on Clubhouse Schools and describes unavailable Live preparation as a note', () => {
+  const context = { schoolId: 'slipstream', sceneId: 'opening', journal: {
+    chapterId: 1, title: 'Someone noticed', explanation: 'First win', canOpen: true,
+  }, preview: { label: 'Prototype', explanation: 'No career change' } } as const;
+  const open = () => {};
+  const markup = renderToStaticMarkup(<LivingUniverse clubhouse ru={false} context={context} onJournal={open}/>);
+  expect(markup).toContain('data-testid="universe-school-earned"');
+  expect(markup).toContain('Someone noticed');
+  expect(markup).toContain('Court note · no Live setup here');
+  expect(markup).not.toContain('data-testid="universe-prepare"');
+  const actionable = renderToStaticMarkup(<LivingUniverse clubhouse ru context={context} onJournal={open}
+    prepare={() => ({ label: 'Открыть подготовку к матчу Live', run: open })} />);
+  expect(actionable).toContain('data-testid="universe-prepare"');
+  expect(actionable).toContain('Дневник');
+  expect(actionable).not.toContain('нет подготовки к Live');
+  const blocked = renderToStaticMarkup(<LivingUniverse clubhouse ru context={{ ...context, journal: { ...context.journal, canOpen: false } }}
+    onJournal={open}/>);
+  expect(blocked).not.toContain('universe-school-earned');
+  expect(blocked).toContain('нет подготовки к Live');
+  expect(renderToStaticMarkup(<LivingUniverse ru={false} context={context} onJournal={open}/>)).not.toContain('universe-school-earned');
+});

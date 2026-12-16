@@ -63,12 +63,18 @@ export function LivingUniverse({ ru, context, onJournal, prepare, clubhouse = fa
             <p>{school.philosophy}</p>
             <p>{sport.tip}</p>
             <div className="universe-practice">
-              <strong>{t('Before the next set', 'Перед следующим сетом')}</strong>
-              <span>{sport.supportedChoice}</span>
+              <strong>{clubhouse && !prep ? t('Court note · no Live setup here', 'Заметка о корте · нет подготовки к Live')
+                : t('Before the next set', 'Перед следующим сетом')}</strong>
+              {(!clubhouse || prep) && <span>{sport.supportedChoice}</span>}
               <span>{sport.courtCue}</span>
               {prep && <button type="button" data-testid="universe-prepare" onClick={event => prep.run(event.detail === 0)}>{prep.label}</button>}
             </div>
           </div>
+          {clubhouse && onJournal && chapter.canOpen && <div className="universe-current universe-current-brief">
+            <button type="button" data-testid="universe-school-earned" onClick={open}>
+              {t('Journal', 'Дневник')} · {chapter.title}
+            </button>
+          </div>}
         </section>}
         {mode === 'story' && <div className="universe-mode-panel">
         <section className="universe-scenes" aria-label={t('Illustrated story prototype', 'Иллюстрированный прототип истории')}>

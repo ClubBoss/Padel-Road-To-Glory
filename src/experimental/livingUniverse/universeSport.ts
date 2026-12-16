@@ -1,3 +1,5 @@
+import type { NextMatch } from '../waveX2/waveX2Model';
+
 export type UniverseSport = { heading: string; tip: string; supportedChoice: string; courtCue: string };
 
 type Locale = 'en' | 'ru';
@@ -91,4 +93,11 @@ function schoolOf(id: string): School {
 export function getUniverseSport(schoolId: string, language: string): UniverseSport {
   const locale = /^ru(?:[-_]|$)/i.test(language.trim()) ? 'ru' : 'en';
   return { ...copy[schoolOf(schoolId)][locale] };
+}
+
+/** Only pressure/defense and supported receiving-side lessons link to the
+ * exact available Live Matchday. Tide's technique inspection is independent. */
+export function schoolLivePreparation(school: string, intent: NextMatch | null | undefined, receivingSideEnabled: boolean): boolean {
+  if (!intent?.live || intent.arenaEvent || intent.elite) return false;
+  return school === 'kiln' || school === 'bedrock' || (school === 'slipstream' && receivingSideEnabled);
 }

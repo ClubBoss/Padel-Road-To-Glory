@@ -2,6 +2,7 @@ import { developmentMatchMode } from './developmentMatchReturn';
 import { LivingUniverse, livingUniverseEnabled } from '../livingUniverse/LivingUniverse';
 import { deriveUniverseContext } from '../livingUniverse/universeContext';
 import { getUniverseSport } from '../livingUniverse/universeSport';
+import { schoolLivePreparation } from '../livingUniverse/universeSport';
 import { getUniverseStory } from '../livingUniverse/universeStory';
 import type { VerifiedLivePpBlock } from '../liveSettlement/candidateSave';
 import { EarthTraining } from './EarthTraining';
@@ -914,9 +915,10 @@ export function WaveX2CareerView({
             onOpenChapter={openEarnedChapter}
             universe={livingUniverseEnabled(location.pathname, new URLSearchParams(location.search),
               playtest && Boolean(convergence) && Boolean(livingV05) && living && truthUi)
-              ? <LivingUniverse clubhouse={clubhouse} ru={ru} context={deriveUniverseContext(state, ru)} onJournal={openEarnedChapter}
+              ? <LivingUniverse clubhouse={clubhouse} ru={ru} context={deriveUniverseContext(state, ru)}
+                onJournal={clubhouse && (disabled || onReopen || problemText || pendingPlay || modal) ? undefined : openEarnedChapter}
                 prepare={school => {
-                  if (disabled || onReopen || state.draft || state.tour?.active) return;
+                  if (disabled || onReopen || state.draft || state.tour?.active || (clubhouse && (problemText || pendingPlay || modal))) return;
                   if (school === 'tide') {
                     if (!talent3) return;
                     return { label: t('Open Techniques', 'Открыть приёмы'), run: keyboard => {
@@ -925,7 +927,9 @@ export function WaveX2CareerView({
                     } };
                   }
                   if (school !== 'slipstream' && school !== 'kiln' && school !== 'bedrock') return;
-                  return { label: t('Open match setup', 'Открыть подготовку к матчу'), run: keyboard => {
+                  if (clubhouse && !schoolLivePreparation(school, matchdayIntent, courtSideEnabled)) return;
+                  return { label: clubhouse ? t('Open Live match setup', 'Открыть подготовку к матчу Live')
+                    : t('Open match setup', 'Открыть подготовку к матчу'), run: keyboard => {
                     goFromControl('matchday', keyboard);
                     setUniversePrep({ school, tab: 'matchday', keyboard });
                   } };

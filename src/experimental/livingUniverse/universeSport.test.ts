@@ -1,6 +1,6 @@
 import { expect, it } from 'vitest';
 
-import { getUniverseSport as read } from './universeSport';
+import { getUniverseSport as read, schoolLivePreparation } from './universeSport';
 
 it.each([
   ['tide', 'Athlete → Talents', /diagonal volley/, 'Атлет → Таланты', /удар.*по диагонали/],
@@ -34,4 +34,20 @@ it('defaults unknown schools to ordinary Matchday without prescribing a court cu
   expect(read('__proto__', 'ru').heading).toContain('Подготовка');
   expect(read('future-school', 'xx').supportedChoice).toContain('Matchday');
   expect(read('future-school', 'en').courtCue).toBe('');
+});
+
+it('uses the current real mode and receiving-side availability for school Live setup links', () => {
+  const live = { live: true, rivalName: 'Opponent', champion: false } as const;
+  for (const school of ['slipstream', 'kiln', 'bedrock']) {
+    expect(schoolLivePreparation(school, live, true)).toBe(true);
+    expect(schoolLivePreparation(school, { ...live, champion: true }, true)).toBe(true);
+    expect(schoolLivePreparation(school, { ...live, live: false }, true)).toBe(false);
+    expect(schoolLivePreparation(school, { ...live, arenaEvent: 'glass' }, true)).toBe(false);
+    expect(schoolLivePreparation(school, null, true)).toBe(false);
+    expect(schoolLivePreparation(school, undefined, true)).toBe(false);
+  }
+  expect(schoolLivePreparation('slipstream', live, false)).toBe(false);
+  expect(schoolLivePreparation('kiln', live, false)).toBe(true);
+  expect(schoolLivePreparation('bedrock', live, false)).toBe(true);
+  expect(schoolLivePreparation('tide', live, true)).toBe(false);
 });
