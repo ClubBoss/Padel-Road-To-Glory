@@ -533,9 +533,9 @@ export function WaveX2CareerView({
     && !state.development?.home && !state.development?.coach && convergence?.earth === undefined
     ? { rival: trainingTarget.rivalName, mode: trainingMode, open: (keyboard: boolean) => goFromControl('matchday', keyboard) }
     : undefined;
-  const gearReady = nextTrainingUx && incremental?.inc.version === INC_VERSION_V2
+  const gearReady = nextTrainingUx && !disabled && incremental?.inc.version === INC_VERSION_V2
     && trainingMode && trainingTarget && !pendingPlay && !state.draft && !state.tour?.active && !onReopen && !problemText;
-  const reviewUpgrade = gearReady && !disabled && rewardInfo?.source === 'live' && rewardInfo.won && earned
+  const reviewUpgrade = gearReady && rewardInfo?.source === 'live' && rewardInfo.won && earned
     ? (model: ModelId, keyboard: boolean) => {
       if (!earned.draws.some(draw => !draw.duplicate && draw.id === model) || !state.archive?.owned.includes(model)) return;
       setGearReturn({ model, career: state.athlete.createdAtMs, seq: state.matchSeq, frontier: state.cleared,
@@ -547,7 +547,7 @@ export function WaveX2CareerView({
   const gearMatch = gearReady && gearReturn && tab === 'athlete' && athleteTab === 'equipment'
     && gearReturn.career === state.athlete.createdAtMs && gearReturn.seq === state.matchSeq && gearReturn.frontier === state.cleared
     && gearReturn.rival === trainingTarget.rivalName && gearReturn.champion === trainingTarget.champion
-    ? { model: gearReturn.model, rival: gearReturn.rival, open: (keyboard: boolean) => goFromControl('matchday', keyboard) }
+    ? { model: gearReturn.model, rival: gearReturn.rival, mode: trainingMode, open: (keyboard: boolean) => goFromControl('matchday', keyboard) }
     : undefined;
   useEffect(() => {
     if (tab !== 'athlete' || athleteTab !== 'equipment') setGearReturn(undefined);

@@ -28,7 +28,7 @@ function gear(opts: Partial<Parameters<typeof WaveX2Athlete>[0]> = {}) {
     onToggleHomeProgram={noOp} onCancelHomeProgram={noOp} onStartCoach={noOp} onImproveAxis={noOp}
     onSelectSide={noOp} onInviteTrial={noOp} onSwitchPartner={noOp} onChoosePerk={noOp} {...opts} />);
 }
-const target = { model, rival:'Nora & Sam', open:noOp } as const;
+const target = { model, rival:'Nora & Sam', mode:'live', open:noOp } as const;
 
 it('offers a review of a real upgrade alongside quick Equip and the existing Play next', () => {
   for (const [locale, t] of [[false, en], [true, ru]] as const) {

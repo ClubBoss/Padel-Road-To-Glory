@@ -34,7 +34,7 @@ import { partnerChapter } from '../livingCareerV05/livingV05';
 import { AXIS_SHORT, SLOT, compareToEquipped, gearDeltaText, gearValue, gearVerdictShort, signedGear } from './gearCompare';
 
 type ModelId = Parameters<typeof archiveModel>[0];
-export type RewardGearMatch = TrainingMatchTarget & { model: ModelId };
+export type RewardGearMatch = TrainingMatchTarget & { model: ModelId; mode: 'live' | 'quick' };
 export type X2AthleteTab = 'equipment' | 'training' | 'talents' | 'partner';
 
 const LEFT: readonly ArchiveSlot[] = ['racket', 'jersey', 'overgrip'];
