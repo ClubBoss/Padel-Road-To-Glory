@@ -141,6 +141,9 @@ export function WaveX2Matchday({
   };
   const lang = ru ? 'ru' : 'en';
   const frontier = deltaFrontier(state);
+  const draft = state.draft;
+  const matchProgram = playtest && living;
+  const displayedVenue = matchProgram && draft ? FRONTIERS.find(f => f.index === draft.frontierIndex) : frontier;
   const ordinary = frontier.ordinaryRivals;
   const championReady = canPlayChampion(state);
   const allCleared = state.cleared >= FRONTIERS.length;
@@ -149,7 +152,7 @@ export function WaveX2Matchday({
   const [localMode, setMode] = useState<'ordinary' | 'champion' | DeltaArenaEvent>(championReady ? 'champion' : 'ordinary');
   const [localPicked, setPicked] = useState(defaultOrdinary);
   const [elite, setElite] = useState(false);
-  const matchBackdrop = useDuetMatchdayBackdrop(frontier.index, WAVE_X_BACKDROPS.matchday);
+  const matchBackdrop = useDuetMatchdayBackdrop(displayedVenue?.index ?? frontier.index, WAVE_X_BACKDROPS.matchday);
 
   const mode = intent === undefined ? localMode : intent === null ? undefined
     : intent.arenaEvent ?? (intent.champion ? 'champion' : 'ordinary');
@@ -181,8 +184,7 @@ export function WaveX2Matchday({
       ? { champion: true, elite: !playtest && elite }
       : { champion: false, ordinaryName: state.world?.functional ? pickedName : undefined });
 
-  const draft = state.draft;
-  const rivalName = intent?.rivalName ?? (invalid ? t('Choose opponent', 'Выберите соперника') : draft
+  const rivalName = (matchProgram ? draft?.rivalName : undefined) ?? intent?.rivalName ?? (invalid ? t('Choose opponent', 'Выберите соперника') : draft
     ? draft.rivalName
     : arena
       ? DELTA_ARENA_RIVALS[mode].name
@@ -204,7 +206,7 @@ export function WaveX2Matchday({
   const pairPlan = playtest && living && liveOnly && formation && livePairRpg && !pending && !disabled &&
     (draft ? canPlayLive : live && !invalid)
     ? livePairPlan(state, livePairRpg, selection, rivalName, formation.side) : undefined;
-  const displayPlan = (pairPlan ? draft?.selected : draft?.plan) ?? plan;
+  const displayPlan = (matchProgram && draft ? draft.selected ?? draft.plan : pairPlan ? draft?.selected : draft?.plan) ?? plan;
   const otherPlan = pairPlan ? (pairPlan.rivalStyle === 'defensive'
     ? t(`${rivalName} tend to set up deeper.`, `${rivalName} чаще располагаются в глубине.`)
     : pairPlan.rivalStyle === 'attacking'
@@ -220,8 +222,9 @@ export function WaveX2Matchday({
       ? t(`You on the right, ${pairPlan.partnerName} on the left. Serve rotation stays the same.`, `Вы справа, ${pairPlan.partnerName} слева. Порядок подачи не меняется.`)
       : undefined;
 
-  const titleLabel = playtest && allCleared ? t('Arena final', 'Финал арены') : t('Title set', 'Титульный сет');
-  const formatTitle = invalid ? t('No match selected', 'Матч не выбран') : arenaEvent
+  const titleLabel = playtest && allCleared && !(matchProgram && draft) ? t('Arena final', 'Финал арены') : t('Title set', 'Титульный сет');
+  const showMatch = !invalid || (matchProgram && Boolean(draft));
+  const formatTitle = !showMatch ? t('No match selected', 'Матч не выбран') : arenaEvent
     ? ARENA_NAMES[lang][arenaEvent]
     : isTitle ? titleLabel : living ? t('Club set', 'Клубный сет') : t('Club doubles', 'Клубная пара');
 
@@ -231,19 +234,20 @@ export function WaveX2Matchday({
       data-testid="wx-matchday-view"
       style={{ '--x2-match-bg': `url(${matchBackdrop})` } as CSSProperties}
     >
-      <header className="x2-split">
+      <header className={`x2-split${matchProgram ? " match-program" : ""}`} data-testid={matchProgram ? "wx-match-program" : undefined}>
         <div>
-          <span className="x2-eyebrow">{venueName(frontier.name, ru)} · {t('Matchday', 'Матч')}</span>
+          <span className="x2-eyebrow">{displayedVenue ? venueName(displayedVenue.name, ru) : t('Saved match', 'Сохранённый матч')} · {t('Matchday', 'Матч')}</span>
           <h2 className="x2-title" data-testid="wx-format-title">{formatTitle}</h2>
         </div>
-        <span className="x2-chip x2-num" aria-label={t('Career wins and losses', 'Победы и поражения в карьере')}>
+        {matchProgram ? (draft ? <span className="match-program-label">{t('Lineup saved', 'Состав сохранён')}</span> : null) : <span className="x2-chip x2-num" aria-label={t('Career wins and losses', 'Победы и поражения в карьере')}>
           <Trophy size={12} aria-hidden="true" />
           {state.wins}–{Math.max(0, state.matchSeq - state.wins)}
-        </span>
+        </span>}
       </header>
 
-      {!invalid && <section className={`x2-faceoff ${isX3 ? 'is-x3-faceoff' : ''}`} data-testid="wx-vs-stage" data-partner-id={partner.id}>
+      {showMatch && <section className={`x2-faceoff ${isX3 ? 'is-x3-faceoff' : ''}${matchProgram ? ' match-program-pairs' : ''}`} data-testid="wx-vs-stage" data-partner-id={partner.id}>
         <div className="x2-side is-ally">
+          {matchProgram && <span className="match-program-role">{t("Your pair", "Ваша пара")}</span>}
           <div className="x2-side-art">
             <div className={`x2-pair ${isX3 ? 'x3-bust-tile is-ally-bust' : ''}`}>
               <img src={isX3 ? ALEX_X3_BUST : ALEX_PORTRAIT} alt={state.athlete.athleteName} decoding="async" />
@@ -257,12 +261,13 @@ export function WaveX2Matchday({
             <div className="x2-side-sub">
               {pairPlan && draft ? t('Pair for this set', 'Пара на этот сет') : partner.id !== state.athlete.selectedPartnerId
                 ? t('Trial partner', 'Пробный напарник')
-                : t('Your pair', 'Ваша пара')}
+                : matchProgram ? null : t('Your pair', 'Ваша пара')}
             </div>
           </div>
         </div>
         <span className="x2-vs-mark" aria-hidden="true">VS</span>
         <div className="x2-side is-rival">
+          {matchProgram && <span className="match-program-role">{t("Opposing pair", "Соперники")}</span>}
           <div className="x2-side-art">
             {isX3 ? (
               <X3PairArt name={rivalName} style={living ? undefined : style} variant="faceoff" testId="wx-rival-art" />
@@ -277,7 +282,7 @@ export function WaveX2Matchday({
         </div>
       </section>}
 
-      {invalid && <p role="status" className="x2-small">{t('That match is no longer available. Choose another opponent.', 'Этот матч больше недоступен. Выберите другого соперника.')}</p>}
+      {!showMatch && <p role="status" className="x2-small">{t('That match is no longer available. Choose another opponent.', 'Этот матч больше недоступен. Выберите другого соперника.')}</p>}
       {!draft && (
         <div className="x2-pick" role="group" aria-label={t('Opponent', 'Соперник')} data-testid="wx-opponent-selector">
           {(playtest || !allCleared) && ordinary.map(r => (

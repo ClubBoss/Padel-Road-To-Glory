@@ -130,3 +130,26 @@
   letter-spacing: normal;
   white-space: normal;
 }
+
+.living-matchday .match-program { align-items: start; gap: 8px; }
+.living-matchday .match-program > div { min-width: 0; }
+.living-matchday .match-program-label {
+  align-self: start;
+  color: var(--x2-text);
+  background: #19374e;
+  border: 1px solid var(--living-line);
+  border-radius: 6px;
+  padding: 3px 6px;
+  font-size: .72rem;
+  text-align: center;
+  max-width: 42%;
+}
+.living-matchday .match-program-role {
+  display: block;
+  color: #c4cfda;
+  font-size: .72rem;
+  font-weight: 650;
+  line-height: 1.2;
+}
+.living-matchday .match-program-pairs .x2-side-name { overflow-wrap: anywhere; }
+.living-matchday .match-program-pairs .x2-side-sub:empty { display: none; }
