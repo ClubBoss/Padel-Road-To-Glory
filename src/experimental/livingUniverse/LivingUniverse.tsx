@@ -41,7 +41,7 @@ export function LivingUniverse({ ru, context, onJournal, prepare }: {
         <ChevronDown className="universe-chevron" size={18} aria-hidden="true" />
       </summary>
       <div className="universe-body">
-        <p className="universe-note">{context.preview.explanation}</p>
+        <p className="universe-note">{t('Explore the schools and a possible story. Nothing here changes your career.', 'Познакомьтесь со школами и черновиком истории. Это не меняет вашу карьеру.')}</p>
         <section className="universe-school" data-school={school.id} aria-label={t('Explore the four schools', 'Четыре школы')}>
           <div className="universe-choices" role="group" aria-label={t('School illustrations', 'Иллюстрации школ')}>
             {story.schools.map(item => <button key={item.id} type="button" aria-pressed={school.id === item.id}
@@ -71,7 +71,8 @@ export function LivingUniverse({ ru, context, onJournal, prepare }: {
           <article data-testid="universe-scene" data-preview-only={scene.previewOnly} aria-labelledby={sceneTitle}>
             <div data-testid="universe-art"><UniverseArt schoolId={scene.schoolId} sceneId={scene.id} /></div>
             <div className="universe-copy" aria-live="polite">
-              {scene.previewOnly && <p className="universe-label">{t('Concept only · no milestone earned', 'Только концепт · этап не пройден')}</p>}
+              {scene.previewOnly && <p className="universe-label">{t('Concept only · no milestone earned', 'Только концепт · не достижение')}</p>}
+              {scene.previewOnly && <p>{context.preview.explanation}</p>}
               <h4 id={sceneTitle}>{scene.title}</h4>
               <p>{scene.caption}</p>
             </div>

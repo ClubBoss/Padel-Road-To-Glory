@@ -127,6 +127,7 @@ export function WaveX2Career({
         </div>
       </section>}
 
+      {universe}
       {livingV05 && <HonorShelf state={state} ru={ru} t={t} onOpen={onOpenChapter} />}
       {legacies && <LegacyPier restoredCanon={livingV05} premiumStory={premiumStory} state={state} ru={ru} tideActions={tideActions} curve={curve} />}
       {living && <LivingCareerLadder state={state} ru={ru} t={t} />}
@@ -264,7 +265,6 @@ export function WaveX2Career({
         </div>
       </details>
 
-      {universe}
       {(living ? story : undefined) ?? <details className="x2-details" data-testid="wx-journal-panel" open={unread}>
         <summary>
           <span><BookOpen size={14} aria-hidden="true" style={{ verticalAlign: -2, marginRight: 6 }} />{t('Journal', 'Дневник')} · {chapters.length}/{DELTA_CHAPTERS.length}{unread ? ` · ${t('new', 'новое')}` : ''}</span>

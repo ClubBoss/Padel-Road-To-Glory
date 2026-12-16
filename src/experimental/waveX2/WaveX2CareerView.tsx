@@ -459,12 +459,12 @@ export function WaveX2CareerView({
   const contextualDrill = resultB && Boolean(state.development) && !state.training;
   const premiumAthlete = premium2;
   const completeRpg = premiumAthlete && new URLSearchParams(location.search).get('complete') === '1';
-  const openSchoolTraining = (schoolAxis: PrimaryAxisId | 'endurance') => {
+  const openSchoolTraining = (schoolAxis: PrimaryAxisId | 'endurance', keyboard = false) => {
     const coachAxis = state.development?.home || (completeRpg && convergence?.earth !== undefined)
       ? undefined : state.development?.coach?.axis;
     const axis = coachAxis ?? schoolAxis;
     if (axis !== 'endurance' || completeRpg) setFocusAxis(axis);
-    go('athlete','training');
+    goFromControl('athlete', keyboard, 'training');
   };
   const openAllocationFromResult = useRef(false);
   const resultFocus = useRef<'attributes' | 'training' | undefined>(undefined);
@@ -816,7 +816,7 @@ export function WaveX2CareerView({
                   if (!state.development || (school === 'bedrock' && !completeRpg)) return;
                   const axis = school === 'tide' ? 'control' : school === 'kiln' ? 'power' : school === 'bedrock' ? 'endurance' : undefined;
                   if (!axis) return;
-                  return { label: t('View training', 'Открыть тренировку'), run: () => openSchoolTraining(axis) };
+                  return { label: t('View training', 'Открыть тренировку'), run: keyboard => openSchoolTraining(axis, keyboard) };
                 }} /> : undefined}
             story={living ? <LivingStoryJournal restoredCanon={livingV05} honestGoal={honestJournalGoal} preciseRead={preciseJournalRead} key={journalRequest?.visit ?? 0} initialChapter={journalRequest?.id} state={state} ru={ru} seen={storySeen} onSeen={rememberStory}
               careerNotes={new URLSearchParams(location.search).get('careerNotes4') === '1'}

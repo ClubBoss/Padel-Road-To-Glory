@@ -3,7 +3,7 @@
 .universe>summary::-webkit-details-marker{display:none}
 .universe>summary strong,.universe>summary small{display:block;overflow-wrap:anywhere}
 .universe>summary small,.universe-note,.universe-scenes header>p:not(.universe-kicker){color:var(--muted)}
-.universe[open]>.universe-chevron,.universe[open]>summary .universe-chevron{transform:rotate(180deg)}
+.universe[open]>summary .universe-chevron{transform:rotate(180deg)}
 .universe-body{display:grid;gap:.9rem;padding:.8rem;line-height:1.45;overflow-wrap:anywhere}
 .universe-body :is(p,h3,h4){margin:0}
 .universe-body :is(h3,h4){line-height:1.2}
