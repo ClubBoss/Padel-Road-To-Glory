@@ -135,3 +135,35 @@ dialog.living-home-sheet {
 .living-story-final-signatures { display: flex; gap: 6px; grid-area: 1 / 2 / span 2 / 3; }
 .living-story-final-signatures span { min-width: 32px; border-block-end: 1px solid #8b694b; font-style: italic; }
 .living-story-final-slip p { grid-column: 1 / -1; margin: 0; }
+
+/* Earned chapters use the same local mentor portraits as the school bench.
+ * The selected canonical chapter, not preview navigation, chooses the art. */
+.x2[data-ux-direction="clubhouse"] .clubhouse-career-world [data-earned-illustration] {
+  position: relative;
+}
+.x2[data-ux-direction="clubhouse"] .clubhouse-career-world [data-earned-illustration="lucas"] {
+  --journal-masthead-portrait: url('/assets/wave-x/portrait-lucas.webp');
+}
+.x2[data-ux-direction="clubhouse"] .clubhouse-career-world [data-earned-illustration="marco"] {
+  --journal-masthead-portrait: url('/assets/grand-art/marco.webp');
+}
+.x2[data-ux-direction="clubhouse"] .clubhouse-career-world [data-earned-illustration]::before {
+  content: "";
+  position: absolute;
+  inset-block-start: 9px;
+  inset-inline-end: 9px;
+  width: clamp(44px, 17vw, 62px);
+  height: 48px;
+  color: inherit;
+  background: #523b30 var(--journal-masthead-portrait) center 36% / cover no-repeat;
+  border: 1px solid #a9845a;
+  border-radius: 5px;
+  pointer-events: none;
+}
+.x2[data-ux-direction="clubhouse"] .clubhouse-career-world [data-earned-illustration] :is(.living-story-tag,h3) {
+  padding-inline-end: clamp(54px, 21vw, 76px);
+  overflow-wrap: anywhere;
+}
+.x2[data-ux-direction="clubhouse"] .clubhouse-career-world [data-earned-illustration] h3 {
+  min-block-size: 32px;
+}

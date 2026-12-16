@@ -104,7 +104,8 @@ export function LivingStoryJournal({ state, ru, seen = 0, onSeen, expanded, onTo
         <ChevronRight size={14} aria-hidden="true" />
       </button>
       {expanded && <div className="living-story-body" id={panelId}>
-        <article data-testid="living-story-chapter" aria-live="polite">
+        <article data-testid="living-story-chapter" data-earned-illustration={careerNotes && restoredCanon && entry.id === 3 ? "lucas" :
+          careerNotes && restoredCanon && entry.id === 4 ? "marco" : undefined} aria-live="polite">
           <p className="living-story-tag">{entry.milestone}</p>
           <h3 tabIndex={-1} ref={heading}>{entry.title}</h3>
           {careerNotes && restoredCanon && <JournalFinalSlip chapter={entry.id} ru={ru}/>}

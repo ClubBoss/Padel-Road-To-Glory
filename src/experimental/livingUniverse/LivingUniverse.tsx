@@ -77,8 +77,8 @@ export function LivingUniverse({ ru, context, onJournal, prepare }: {
               {step + 1}. {item.previewOnly ? t('Later concept', 'Поздний концепт') : item.title}
             </button>)}
           </div>
+          <div data-testid="universe-art"><UniverseArt schoolId={scene.schoolId} sceneId={scene.id} /></div>
           <article data-testid="universe-scene" data-preview-only={scene.previewOnly} aria-labelledby={sceneTitle}>
-            <div data-testid="universe-art"><UniverseArt schoolId={scene.schoolId} sceneId={scene.id} /></div>
             <div className="universe-copy" aria-live="polite">
               {scene.previewOnly && <p className="universe-label">{t('Concept only · no milestone earned', 'Только концепт · не достижение')}</p>}
               {scene.previewOnly && <p>{context.preview.explanation}</p>}

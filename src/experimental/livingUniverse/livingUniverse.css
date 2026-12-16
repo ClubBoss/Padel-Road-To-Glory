@@ -217,3 +217,36 @@
   border-block: 1px solid #87654a;
 }
 .x2[data-ux-direction="clubhouse"] .universe .universe-copy { padding: 6px 3px; }
+
+/* The same single illustration becomes the Clubhouse cover. It is
+ * decorative and does not change the order of any interactive element. */
+.x2[data-ux-direction="clubhouse"] .universe .universe-scenes {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+}
+.x2[data-ux-direction="clubhouse"] .universe .universe-scenes > [data-testid="universe-art"] {
+  grid-area: 1 / 1;
+  padding: 0;
+  background: #30272a;
+}
+.x2[data-ux-direction="clubhouse"] .universe .universe-scenes > [data-testid="universe-art"] svg {
+  width: 100%;
+}
+.x2[data-ux-direction="clubhouse"] .universe .universe-scenes > header {
+  grid-area: 1 / 1;
+  align-content: start;
+  min-width: 0;
+  z-index: 0;
+  padding: 7px 9px;
+  background: linear-gradient(90deg,#241b1bee,#241b1bbc 64%,#241b1b63);
+}
+.x2[data-ux-direction="clubhouse"] .universe .universe-scenes > header > p:not(.universe-kicker) {
+  max-width: 33ch;
+  color: #f0d7b5;
+}
+.x2[data-ux-direction="clubhouse"] .universe .universe-scenes > .universe-scene-choices {
+  grid-area: 2 / 1;
+}
+.x2[data-ux-direction="clubhouse"] .universe .universe-scenes > article {
+  grid-area: 3 / 1;
+}

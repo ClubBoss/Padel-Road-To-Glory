@@ -152,3 +152,14 @@ it('shows only the score slip or invitations warranted by the earned chapter, ev
     expect(render(4,5,false)).not.toContain('data-invitation-stage');
   }
 });
+
+it('chooses the Clubhouse mentor motif only from earned, explicitly selected chapters', () => {
+  const render = (cleared: number, chapter: number, careerNotes = true) =>
+    renderToStaticMarkup(<LivingStoryJournal state={{...fresh(),cleared,wins:cleared > 0 ? 3 : 0,matchSeq:cleared > 0 ? 3 : 0}} ru={false} restoredCanon {...{careerNotes}}
+       expanded initialChapter={chapter} onToggle={noop}/>);
+  expect(render(1,4)).not.toContain('data-earned-illustration');
+  expect(render(2,3)).toContain('data-earned-illustration="lucas"');
+  expect(render(3,4)).toContain('data-earned-illustration="marco"');
+  expect(render(3,3)).not.toContain('data-earned-illustration="marco"');
+  expect(render(3,4,false)).not.toContain('data-earned-illustration');
+});
