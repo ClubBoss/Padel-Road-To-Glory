@@ -23,6 +23,7 @@ export type SoundKind =
 class SoundFxService {
   private ctx: AudioContext | null = null;
   private muted = false;
+  private retryAfter = 0;
 
   isMuted(): boolean {
     return this.muted;
@@ -34,17 +35,27 @@ class SoundFxService {
 
   private ensureContext(ignoreMute = false): AudioContext | null {
     if ((this.muted && !ignoreMute) || typeof window === 'undefined') return null;
-    if (!this.ctx) {
-      const AudioCtx =
-        window.AudioContext ||
-        (window as unknown as { webkitAudioContext?: typeof AudioContext }).webkitAudioContext;
-      if (!AudioCtx) return null;
-      this.ctx = new AudioCtx();
+    // Optional platform audio must not interrupt set playback. Avoid retrying a
+    // denied device every frame, while allowing a new explicit gesture to retry.
+    const now = Date.now();
+    if (!ignoreMute && now < this.retryAfter) return null;
+    try {
+      if (!this.ctx) {
+        const AudioCtx =
+          window.AudioContext ||
+          (window as unknown as { webkitAudioContext?: typeof AudioContext }).webkitAudioContext;
+        if (!AudioCtx) return null;
+        this.ctx = new AudioCtx();
+      }
+      if (this.ctx.state === 'suspended' || this.ctx.state === 'interrupted') {
+        void this.ctx.resume().catch(() => { this.retryAfter = Date.now() + 1000; });
+      }
+      this.retryAfter = 0;
+      return this.ctx;
+    } catch {
+      this.retryAfter = now + 1000;
+      return null;
     }
-    if (this.ctx.state === 'suspended' || this.ctx.state === 'interrupted') {
-      void this.ctx.resume().catch(() => {});
-    }
-    return this.ctx;
   }
 
   /** Call from a user gesture before starting the isolated audio comparison. */
