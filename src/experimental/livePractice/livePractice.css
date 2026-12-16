@@ -541,6 +541,16 @@
   color: var(--practice-accent);
 }
 .live-practice[data-ux-direction="clubhouse"] .court-zone-guide { color: #eee3d6; }
+/* On narrow courts, ground the two-zone legend below the rail without changing
+   the canvas bounds or letting the guide intercept court gestures. */
+@media (max-width: 359px) {
+  .live-practice[data-playtest][data-ux-direction="clubhouse"] .court-zone-guide {
+    inset-block-end: 0;
+    background: #182425;
+    border-block-start: 1px solid var(--practice-line);
+    padding-block: 4px max(8px, env(safe-area-inset-bottom));
+  }
+}
 .live-practice[data-ux-direction="clubhouse"] .court-zone-guide > span + span > strong { color: var(--practice-ink); }
 .live-practice[data-ux-direction="clubhouse"] :is(.live-practice-menu, .live-finish) {
   background: linear-gradient(150deg, var(--court-wood), var(--court-deep) 52%);

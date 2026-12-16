@@ -11,3 +11,13 @@ it('clears the narrow speed offsets when Clubhouse makes the playtest control re
     /@media \(max-width: 359px\)\s*\{\s*\.live-practice\[data-playtest\]\[data-ux-direction="clubhouse"\] \.live-practice-speed\s*\{\s*inset: auto;\s*\}\s*\}/,
   );
 });
+
+it('backs the compact Clubhouse touch legend without making it interactive', () => {
+  const compactGuide = css.match(/@media \(max-width: 359px\)\s*\{\s*\.live-practice\[data-playtest\]\[data-ux-direction="clubhouse"\] \.court-zone-guide\s*\{([^}]+)\}/)?.[1];
+  expect(compactGuide).toBeDefined();
+  expect(compactGuide).toContain('inset-block-end: 0');
+  expect(compactGuide).toContain('env(safe-area-inset-bottom)');
+  expect(compactGuide).toMatch(/background:\s*#[0-9a-f]{6};/i);
+  expect(css).toMatch(/\.playtest-status, \.playtest-guidance\s*\{[^}]*pointer-events: none/);
+  expect(compactGuide).not.toMatch(/pointer-events|grid-template-columns/);
+});
