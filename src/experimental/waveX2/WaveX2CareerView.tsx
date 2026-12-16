@@ -506,6 +506,17 @@ export function WaveX2CareerView({
     control?.focus({ preventScroll: true });
   }, [modal, onReopen, tab, drillOpen]);
   const receipt = useDrillReceipt(state, contextualDrill, incremental?.curve);
+  const trialRivals = deltaFrontier(state).ordinaryRivals;
+  const trialRival = trialRivals[state.matchSeq % trialRivals.length];
+  const trialChoice: MatchChoice | undefined = trialRival && { kind: 'ordinary', name: trialRival.name };
+  const trialIntent = trialChoice && continuousCareerRoutes && integrity && closure && !disabled &&
+    !state.draft && !state.tour?.active && state.trialPartner ? matchIntent(state, trialChoice) : null;
+  // Quick remains an ordinary trial after Crown; only project the existing
+  // Matchday capability, never start a match from the partner card.
+  const trialPick = trialIntent && (trialIntent.live || (
+    state.cleared >= FRONTIERS.length && incremental?.inc.version === INC_VERSION_V2 && clubhouse
+  )) ? trialChoice : undefined;
+
   const trainingTarget = matchdayIntent === undefined ? next : matchdayIntent;
   const reviewAllocation = completeRpg && nextTrainingUx && incremental?.inc.version === INC_VERSION_V2;
   const trainerBudget: AthleteTrainerBudgetControls | undefined =
@@ -766,16 +777,8 @@ export function WaveX2CareerView({
             onImproveAxis={(axis: PrimaryAxisId) => void onDevelop(s => improveDeltaAxis(s, axis))}
             onSelectSide={(side: CourtSide) => void onDevelop(s => selectDeltaSide(s, side))}
             onInviteTrial={(id: string) => void onDevelop(s => inviteDeltaTrial(s, id))}
-            onOpenTrial={continuousCareerRoutes && integrity && closure && !disabled && !state.draft && !state.tour?.active
-              && state.trialPartner && state.cleared < FRONTIERS.length ? () => {
-                const rivals = deltaFrontier(state).ordinaryRivals;
-                const rival = rivals[state.matchSeq % rivals.length];
-                if (!rival) return;
-                const pick: MatchChoice = {kind: 'ordinary', name: rival.name};
-                if (!matchIntent(state, pick)?.live) return;
-                chooseMatchday(pick);
-                go('matchday');
-              } : undefined}
+            trialMatchMode={trialPick && trialIntent ? (trialIntent.live ? 'live' : 'quick') : undefined}
+            onOpenTrial={trialPick ? () => { chooseMatchday(trialPick); go('matchday'); } : undefined}
             onOpenChapter={openEarnedChapter}
             onSwitchPartner={(id: string) => void onDevelop(s => switchDeltaPartner(s, id))}
             onChoosePerk={(axis: PrimaryAxisId) => void onDevelop(s => chooseDeltaPerk(s, axis))}

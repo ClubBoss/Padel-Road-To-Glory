@@ -234,3 +234,25 @@ it('puts the Clubhouse drill and any active session before the same earned-attri
   expect(ongoing).toMatch(/data-testid="wx-active-home-program"[\s\S]*data-testid="wx-home-toggle"[\s\S]*data-testid="wx-home-cancel"[\s\S]*data-testid="wx-athlete-progression"/);
   expect(render(fresh)).toMatch(/data-testid="wx-athlete-progression"[\s\S]*data-testid="wx-train-power"/);
 });
+
+it('labels an eligible queued partner handoff as Quick in both locales without changing the Live shortcut', () => {
+  const noOp = () => {};
+  const career = createArchiveCareer(1000, 'sport-stable');
+  const state = { ...career, cleared: 4, trialPartner: 'partner_lucas' };
+  const shortcut = /<button[^>]*data-testid="wx-open-trial-match"[^>]*>.*?<\/button>/s;
+  for (const ru of [false, true]) {
+    const props = { state, ru, t: (en: string, local: string) => ru ? local : en,
+      tab: 'partner' as const, playtest: true, disabled: false, onOpenTrial: noOp,
+      onTab: noOp, onEquip: noOp, onBuyCase: noOp, onTrainAxis: noOp, onToggleHomeProgram: noOp,
+      onCancelHomeProgram: noOp, onStartCoach: noOp, onImproveAxis: noOp, onSelectSide: noOp,
+      onInviteTrial: noOp, onSwitchPartner: noOp, onChoosePerk: noOp };
+    const render = (overrides: Partial<React.ComponentProps<typeof WaveX2Athlete>> = {}) =>
+      renderToStaticMarkup(<WaveX2Athlete {...props} {...overrides} />);
+    expect(shortcut.exec(render({ trialMatchMode: 'quick' }))?.[0]).toContain(ru ? 'К быстрому сету' : 'Open Quick set');
+    expect(shortcut.exec(render())?.[0]).toContain(ru ? 'К обычному сету' : 'Open regular set');
+    expect(render({ disabled: true })).not.toMatch(shortcut);
+    expect(render({ onOpenTrial: undefined })).not.toMatch(shortcut);
+    expect(render({ state: { ...state, trialPartner: undefined } })).not.toMatch(shortcut);
+    expect(render({ state: { ...state, cleared: 0 } })).not.toMatch(shortcut);
+  }
+});
