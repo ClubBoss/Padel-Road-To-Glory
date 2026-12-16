@@ -2,7 +2,7 @@ import { BookOpen, Medal, Trophy } from 'lucide-react';
 import { livingStory } from '../livingStory/storyModel';
 import { ARENA_NAMES, venueName, type T } from '../waveX2/waveX2Model';
 import type { DeltaState } from '../w19/deltaEngine';
-import { earnedHonors, titleChapter } from './livingV05';
+import { arenaEpilogueChapter, earnedHonors, titleChapter } from './livingV05';
 import './livingV05.css';
 
 export function StoryLink({ state, ru, chapter, onOpen, testId }: {
@@ -20,11 +20,12 @@ export function StoryLink({ state, ru, chapter, onOpen, testId }: {
   </button>;
 }
 
-export function HonorShelf({ state, ru, t, onOpen }: {
+export function HonorShelf({ state, ru, t, onOpen, arenaJournal }: {
   state: DeltaState;
   ru: boolean;
   t: T;
   onOpen?: (chapter: number, opener: HTMLButtonElement) => void;
+  arenaJournal?: boolean;
 }) {
   const honors = earnedHonors(state);
   if (!honors.length) return null;
@@ -45,5 +46,7 @@ export function HonorShelf({ state, ru, t, onOpen }: {
         </div>
       </li>;
     })}</ul>
+    {arenaJournal && <StoryLink state={state} ru={ru} chapter={arenaEpilogueChapter(state)} onOpen={onOpen}
+      testId="living5-story-arena-epilogue" />}
   </section>;
 }

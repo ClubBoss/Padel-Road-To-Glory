@@ -145,6 +145,10 @@ export function currentObjective(state: DeltaState, ru: boolean): string {
 }
 
 /** Wins toward the current title shot (the engine opens the title set after 2 local wins). */
+/** Shared availability for the existing Arena selector, not the exhibition Cup. */
+export const livingArenaAvailable = (state: DeltaState) =>
+  !state.draft && state.cleared >= FRONTIERS.length && canPlayChampion(state);
+
 export function titleProgress(state: DeltaState): { wins: number; needed: number; ready: boolean } {
   return { wins: Math.min(2, state.localWins), needed: 2, ready: canPlayChampion(state) };
 }

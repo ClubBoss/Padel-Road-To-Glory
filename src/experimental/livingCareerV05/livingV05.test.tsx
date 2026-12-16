@@ -52,3 +52,17 @@ describe('opt-in living career presentation', () => {
     expect(renderToStaticMarkup(<StoryLink state={won} ru chapter={1} onOpen={open} testId="story" />)).toContain('Имя на доске');
   });
 });
+
+it('links the collective medal achievement to the earned epilogue only after all three distinct Arena cups', () => {
+  const full = at({ wins: 15, cleared: 4, titles: 4, arenaMedals: ['glass', 'overhead', 'precision'] });
+  const all = renderToStaticMarkup(<HonorShelf state={full} ru={false} t={t} onOpen={open} arenaJournal />);
+  expect(all).toContain('data-testid="living5-story-arena-epilogue"');
+  expect(all).toContain(livingStory(full, false, true)[6]!.title);
+  for (const state of [at({ ...full, arenaMedals: ['glass', 'overhead', 'glass'] }),
+    at({ ...full, cleared: 3 }), at({ ...full, draft: {} as NonNullable<DeltaState['draft']> })]) {
+    expect(renderToStaticMarkup(<HonorShelf state={state} ru={false} t={t} onOpen={open} arenaJournal />))
+      .not.toContain('living5-story-arena-epilogue');
+  }
+  expect(renderToStaticMarkup(<HonorShelf state={full} ru={false} t={t} onOpen={open} />))
+    .not.toContain('living5-story-arena-epilogue');
+});

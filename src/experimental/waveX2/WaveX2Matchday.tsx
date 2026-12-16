@@ -32,7 +32,7 @@ import { LivingPlans } from './LivingPlans';
 import { usesTitleSeries } from '../v10d/career';
 import { livePairPlan } from './livePairPlan';
 import './livingMatchday.css';
-import { activePartner, ARENA_NAMES, pairStyle, titleProgress, styleTail, venueName, type MatchChoice, type MatchSelection, type NextMatch, type T } from './waveX2Model';
+import { activePartner, ARENA_NAMES, livingArenaAvailable, pairStyle, titleProgress, styleTail, venueName, type MatchChoice, type MatchSelection, type NextMatch, type T } from './waveX2Model';
 
 const PLAN_LABELS: Record<'en' | 'ru', Record<MatchPlan, string>> = {
   en: { balanced: 'Balanced', net_pressure: 'Net pressure', patient_defense: 'Defend' },
@@ -53,9 +53,7 @@ const LIVE_STRENGTH = {
   ru: { power: 'темп в атаке', agility: 'охват корта', control: 'точность ударов' },
 } as const;
 
-/** Event CTA and drawer use the same availability criterion as playtest cups. */
-export const livingArenaAvailable = (state: DeltaState) =>
-  !state.draft && state.cleared >= FRONTIERS.length && canPlayChampion(state);
+export { livingArenaAvailable } from './waveX2Model';
 
 export function WaveX2Matchday({
   isX3 = false,

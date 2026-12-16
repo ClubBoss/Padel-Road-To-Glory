@@ -180,3 +180,19 @@ it('chooses the Clubhouse mentor motif only from earned, explicitly selected cha
   expect(render(3,3)).not.toContain('data-earned-illustration="marco"');
   expect(render(3,4,false)).not.toContain('data-earned-illustration');
 });
+
+it('continues the latest earned Crown or three-cup page to the existing Arena drawer without conflating the exhibition Cup', () => {
+  const crown = { ...fresh(), wins: 15, cleared: 4, sportResearch: 'durable-arena' as const };
+  const full = { ...crown, arenaMedals: ['glass', 'overhead', 'precision'] as ('glass' | 'overhead' | 'precision')[] };
+  const journal = (state: typeof crown, opts: Partial<Parameters<typeof LivingStoryJournal>[0]> = {}) =>
+    renderToStaticMarkup(<LivingStoryJournal state={state} ru={false} restoredCanon expanded onToggle={noop} onOpenArena={noop} {...opts} />);
+  expect(journal(crown)).toContain('Open Arena cups');
+  expect(journal(full, { ru: true })).toContain('Открыть туры Арены');
+  expect(journal(full, { initialChapter: 5 })).not.toContain('living-story-open-arena');
+  expect(journal(full, { restoredCanon: false })).not.toContain('living-story-open-arena');
+  expect(journal(full, { onOpenArena: undefined })).not.toContain('living-story-open-arena');
+  expect(journal({ ...crown, sportResearch: undefined as never })).not.toContain('living-story-open-arena');
+  expect(journal({ ...crown, draft: {} as NonNullable<typeof crown.draft> })).not.toContain('living-story-open-arena');
+  expect(journal({ ...full, tour: { completed: { mastery: 0, styles: 0 }, active: { format: 'styles', rounds: [] } } }))
+    .toContain('Review active Arena tour');
+});

@@ -146,7 +146,7 @@ export function WaveX2Career({
           </details>}
         </section>
       ) : universe}
-      {livingV05 && <HonorShelf state={state} ru={ru} t={t} onOpen={onOpenChapter} />}
+      {livingV05 && <HonorShelf state={state} ru={ru} t={t} onOpen={onOpenChapter} arenaJournal={clubhouse} />}
       {!clubhouseWorld && schoolPractice}
       {living && <LivingCareerLadder state={state} ru={ru} t={t} />}
 

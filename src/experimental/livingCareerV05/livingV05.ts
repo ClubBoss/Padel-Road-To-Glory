@@ -1,5 +1,5 @@
 import { FRONTIERS } from '../w181/idleBattlerEngine';
-import { DELTA_ARENA_EVENTS, deltaChapterCount, type DeltaArenaEvent, type DeltaState } from '../w19/deltaEngine';
+import { DELTA_ARENA_EVENTS, deltaChapterCount, deltaTourUnlocked, type DeltaArenaEvent, type DeltaState } from '../w19/deltaEngine';
 
 export function isLivingV05(playtest: boolean, outcomes: boolean, query: URLSearchParams): boolean {
   return playtest && outcomes && query.get('living5') === '1';
@@ -20,6 +20,10 @@ export const partnerChapter = (state: DeltaState, id: string) => unlocked(state,
 export const titleChapter = (state: DeltaState, index: number) =>
   Number.isInteger(index) && index >= 0 && index < Math.min(state.cleared, FRONTIERS.length)
     ? unlocked(state, index + 2) : undefined;
+
+/** A single link for the complete career medal collection, not a link per medal. */
+export const arenaEpilogueChapter = (state: DeltaState) =>
+  deltaTourUnlocked(state) ? unlocked(state, 6) : undefined;
 
 type Honor = { kind: 'club'; index: number; name: string } | { kind: 'arena'; event: DeltaArenaEvent };
 export function earnedHonors(state: DeltaState): Honor[] {

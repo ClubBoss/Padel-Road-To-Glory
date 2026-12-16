@@ -1,10 +1,10 @@
 import { useId, useLayoutEffect, useRef, useState } from 'react';
 import { BookOpen, ChevronRight } from 'lucide-react';
 import { careerPartnerEligible } from '../v10d/career';
-import { canPlayChampion, type DeltaState } from '../w19/deltaEngine';
+import { canPlayChampion, deltaTourUnlocked, type DeltaState } from '../w19/deltaEngine';
 import { resolvePartnerPortrait } from '../waveX/waveXAssets';
 import { livingDestination } from '../waveX2/livingCareerProgress';
-import { sportingGoal } from '../waveX2/waveX2Model';
+import { livingArenaAvailable, sportingGoal } from '../waveX2/waveX2Model';
 import { isStoryResult, livingStory, type LivingStoryResult } from './storyModel';
 import { JournalFinalSlip } from './JournalFinalSlip';
 import { StoryOpening } from './StoryOpening';
@@ -31,7 +31,7 @@ export function LivingStoryTeaser({ state, ru, seen = 0, context = 'home', resul
 
 /** Inline and skippable: disclosure does not gate play or change save data.
  * The local presentation acknowledgement belongs to the surrounding view. */
-export function LivingStoryJournal({ state, ru, seen = 0, onSeen, expanded, onToggle, onCloseFocus, onOpenSofia, onOpenNext, initialChapter, preciseRead = false, honestGoal = false, restoredCanon = false, careerNotes = false }: JournalProps & {
+export function LivingStoryJournal({ state, ru, seen = 0, onSeen, expanded, onToggle, onCloseFocus, onOpenSofia, onOpenNext, onOpenArena, initialChapter, preciseRead = false, honestGoal = false, restoredCanon = false, careerNotes = false }: JournalProps & {
   careerNotes?: boolean;
   onSeen?: (count: number) => void;
   initialChapter?: number;
@@ -40,6 +40,7 @@ export function LivingStoryJournal({ state, ru, seen = 0, onSeen, expanded, onTo
   onCloseFocus?: () => boolean;
   onOpenSofia?: (keyboard: boolean) => void;
   onOpenNext?: (keyboard: boolean) => void;
+  onOpenArena?: (keyboard: boolean) => void;
 }) {
   const trigger = useRef<HTMLButtonElement>(null);
   const heading = useRef<HTMLHeadingElement>(null);
@@ -82,6 +83,10 @@ export function LivingStoryJournal({ state, ru, seen = 0, onSeen, expanded, onTo
         : t('You and Sofia already share pages of your own, whatever the score says.',
           'У вас с Софией уже есть общие страницы, независимо от счёта.')
     : undefined;
+  const arenaNext = restoredCanon && onOpenArena && entry.id === latest.id && (entry.id === 5 || entry.id === 6) &&
+    livingArenaAvailable(state) ? deltaTourUnlocked(state)
+      ? state.tour?.active ? t('Review active Arena tour', 'Открыть текущий тур Арены') : t('Open Arena tours', 'Открыть туры Арены')
+      : t('Open Arena cups', 'Открыть кубки Арены') : undefined;
   const next = sportingGoal(state, ru, t);
   const gate = honestGoal && !state.draft && !canPlayChampion(state) ? livingDestination(state, ru, t, undefined) : undefined;
   const nextGoal = gate && !gate.club ? `${gate.titleTrack} · ${gate.count}/${gate.goal}` : next.goal;
@@ -135,7 +140,9 @@ export function LivingStoryJournal({ state, ru, seen = 0, onSeen, expanded, onTo
         </div>}
         <div className="living-story-next">
           <span>{t('On court next', 'Дальше на корте')}</span><strong>{nextGoal}</strong>
-          {onOpenNext && entry.id > 0 && entry.id === latest.id && !state.draft && !state.tour?.active &&
+          {arenaNext && <button type="button" className="x2-btn is-small is-quiet" data-testid="living-story-open-arena"
+            onClick={event => { close(); onOpenArena?.(event.detail === 0); }}>{arenaNext}</button>}
+          {!arenaNext && onOpenNext && entry.id > 0 && entry.id === latest.id && !state.draft && !state.tour?.active &&
             <button type="button" className="x2-btn is-small is-quiet" data-testid="living-story-open-matchday"
               onClick={event => { close(); onOpenNext(event.detail === 0); }}>
               {t('Open Matchday', 'Открыть «Матч»')}

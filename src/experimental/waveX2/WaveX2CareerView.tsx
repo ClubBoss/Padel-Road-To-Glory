@@ -926,6 +926,11 @@ export function WaveX2CareerView({
               careerNotes={new URLSearchParams(location.search).get('careerNotes4') === '1'}
               onOpenNext={clubhouse && livingV05 && next?.live && !next.arenaEvent && !disabled && !onReopen &&
                 !problemText && !pendingPlay && !state.draft && !state.tour?.active && !modal ? openMatchday : undefined}
+              onOpenArena={clubhouse && livingV05 && livingArenaAvailable(state) &&
+                !disabled && !onReopen && !problemText && !pendingPlay && !modal ? keyboard => {
+                  goFromControl('matchday', keyboard);
+                  setOpenArena(true);
+                } : undefined}
               onOpenSofia={livingV05 && !disabled && !onReopen && new URLSearchParams(location.search).get('careerNotes4') === '1'
                 ? keyboard => {
                   sofiaDestination.current = {keyboard};
