@@ -75,6 +75,7 @@ export function WaveX2Matchday({
   canPlayLive,
   checkpoint,
   finished,
+  liveCheckpointProblem = false,
   pending,
   onSelectPlan,
   onPlay,
@@ -108,6 +109,7 @@ export function WaveX2Matchday({
   canPlayLive: boolean;
   checkpoint?: RecorderCheckpoint;
   finished?: LiveMatchRecord;
+  liveCheckpointProblem?: boolean;
   pending: boolean;
   onSelectPlan: (p: MatchPlan) => void;
   onPlay: (sel: MatchSelection) => void;
@@ -148,7 +150,9 @@ export function WaveX2Matchday({
   const lang = ru ? 'ru' : 'en';
   const frontier = deltaFrontier(state);
   const draft = state.draft;
-  const savedSet = clubhouse && draft ? savedSetCopy(savedSetPhase(canPlayLive, checkpoint?.attempts.length ?? 0, Boolean(finished)), t) : undefined;
+  const savedPhase = clubhouse && draft
+    ? savedSetPhase(canPlayLive, checkpoint?.attempts.length ?? 0, Boolean(finished), liveCheckpointProblem) : undefined;
+  const savedSet = savedPhase ? savedSetCopy(savedPhase, t) : undefined;
   const matchProgram = playtest && living && premiumProgram;
   const displayedVenue = matchProgram && draft ? FRONTIERS.find(f => f.index === draft.frontierIndex) : frontier;
   const ordinary = frontier.ordinaryRivals;
@@ -539,7 +543,8 @@ export function WaveX2Matchday({
             {canPlayLive && !finished && (
               <button type="button" className="x2-cta is-block" data-testid="wx-play-live" ref={returnAction} disabled={disabled} onClick={onStartLive}>
                 <Play size={18} aria-hidden="true" />
-                {checkpoint?.attempts.length ? t('Resume live set', 'Продолжить сет') : t('Play live set', 'Играть сет')}
+                 {savedPhase === 'blocked' ? t('Try resuming live set', 'Попробовать продолжить сет')
+                  : checkpoint?.attempts.length ? t('Resume live set', 'Продолжить сет') : t('Play live set', 'Играть сет')}
               </button>
             )}
             {finished ? (

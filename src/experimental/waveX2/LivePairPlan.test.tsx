@@ -277,3 +277,26 @@ it('keeps completed receipts, saved live points and unplayed preparation distinc
   expect(view({ clubhouse: false, checkpoint, finished })).not.toContain('data-testid="wx-saved-set-status"');
   expect(await authority.read(fresh.row.careerId)).toEqual(persisted.row);
 });
+
+it('never promises that a failed Live checkpoint can resume or is fresh setup, even if no saved attempts exist', async () => {
+  const { career, fresh, authority } = await createCareer();
+  expect(await career.write(fresh, { type: 'prepare', args: [false, 'balanced'] })).toBe('applied');
+  const persisted = await career.open();
+  const validShape: NonNullable<Parameters<typeof WaveX2Matchday>[0]['checkpoint']> = {
+    slot: 'view-fixture', setupDigest: 'failed-restore-fixture',
+    attempts: [{ spec: { server: 'mia', deuce: true, attempt: 1 }, ticks: 100, inputs: [] }],
+  };
+  for (const checkpoint of [validShape, { ...validShape, attempts: [] }]) {
+    const draft = render({ state: persisted.save.delta, clubhouse: true, liveCheckpointProblem: true, checkpoint }, control);
+    expect(draft).toContain('Saved set could not be resumed.');
+    expect(draft).toContain('Try resuming live set');
+    expect(draft).not.toContain('current point restarts');
+    expect(draft).not.toContain('No points recorded yet');
+    expect(draft).not.toContain('data-testid="wx-canonical-result"');
+  }
+  const done = render({ state: persisted.save.delta, clubhouse: true, liveCheckpointProblem: true,
+    checkpoint: validShape, finished: {} as NonNullable<Parameters<typeof WaveX2Matchday>[0]['finished']> }, control);
+  expect(done).toContain('Set finished. Recover its result without replaying.');
+  expect(done).not.toContain('Saved set could not be resumed.');
+  expect(await authority.read(fresh.row.careerId)).toEqual(persisted.row);
+});

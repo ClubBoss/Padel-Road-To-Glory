@@ -110,6 +110,7 @@ it('routes back to preparation, the unfinished set, or the finished receipt from
     paused: 'Review paused set',
     result: 'Review saved result',
     quick: 'Open Quick setup',
+    blocked: 'Review saved set',
   } as const;
   for (const [phase, label] of Object.entries(cases) as [keyof typeof cases, string][]) {
     const html = home({ state: draft, clubhouse: true, savedSet: phase });

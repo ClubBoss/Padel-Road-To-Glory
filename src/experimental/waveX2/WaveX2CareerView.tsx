@@ -690,7 +690,7 @@ export function WaveX2CareerView({
       />}
       {problemText && !blockedReceipt && !(clubhouse && living && resultB && modal) && (
         <div role="alert" className="x2-alert">
-          <span>{clubhouse && liveCheckpointProblem
+          <span>{clubhouse && liveCheckpointProblem && !finished
             ? t('This saved Live set could not be resumed. A Quick result is not available for this set.',
               'Сохранённый живой сет не удалось продолжить. Быстрый результат для него недоступен.')
             : problemText}</span>
@@ -730,7 +730,7 @@ export function WaveX2CareerView({
             intent={preparedIntent ?? intent}
             preparedRematch={Boolean(preparedIntent) && !preparedDevelopment}
             preparedDevelopment={preparedDevelopment}
-            savedSet={clubhouse && state.draft ? savedSetPhase(canPlayLive, checkpoint?.attempts.length ?? 0, Boolean(finished)) : undefined}
+            savedSet={clubhouse && state.draft ? savedSetPhase(canPlayLive, checkpoint?.attempts.length ?? 0, Boolean(finished), liveCheckpointProblem) : undefined}
             explicitChoice={Boolean(choice)}
             integrity={integrity}
             onPlay={preparedDevelopment ? () => openMatchday() : preparedIntent ? () => void play(preparedIntent) : playNext}
@@ -864,6 +864,7 @@ export function WaveX2CareerView({
             canPlayLive={canPlayLive}
             checkpoint={checkpoint}
             finished={finished}
+            liveCheckpointProblem={liveCheckpointProblem}
             pending={pendingPlay}
             onSelectPlan={selectMatchdayPlan}
             onPlay={sel => void play(sel)}
