@@ -2,6 +2,7 @@ import { EarthTraining } from './EarthTraining';
 import type { AthleteTrainerBudgetControls } from '../incrementalV02/AthleteTrainerBudget';
 import { availableSp, level, permanentRank, type RpgState } from '../../lib/legacies/progression';
 import type { CandidateAction } from '../liveSettlement/candidateCareer';
+import { tideSoftAngleDecision } from './LegacyPier';
 import { LegacyAthlete } from './LegacyAthlete';
 import { LEGACIES_DB } from "./livingSession";
 import { Award, Dumbbell, Home, Map as MapIcon, Play, RotateCcw, Shield, Swords, Trophy, User, Volume2, VolumeX } from 'lucide-react';
@@ -515,6 +516,9 @@ export function WaveX2CareerView({
   }, [onReopen, tab]);
 
   const isX3 = uxVariant === 'wave-x3';
+  const tideAngle = talent3 && experience && convergence && incremental?.inc.version === INC_VERSION_V2 &&
+    !disabled && !onReopen && !problemText && !pendingPlay
+    ? tideSoftAngleDecision(state, convergence.rpg, trainingTarget) : undefined;
 
   return (
     <div
@@ -774,6 +778,7 @@ export function WaveX2CareerView({
             legacies={truthUi && (Boolean(convergence) || presentationNamespace === LEGACIES_DB)}
             tideActions={convergence ? {truthfulDraft: truthfulSchoolDraft, onOpenMatchday: () => { setChoice(undefined); go('matchday'); }, onTrain: () => openSchoolTraining('control'),
               controlBonus: permanentRank(convergence.rpg, 'control'),
+              softAngle: tideAngle ? { ...tideAngle, open: keyboard => goFromControl('athlete', keyboard, 'talents') } : undefined,
               onOpenChapter: living ? (id: number, opener: HTMLButtonElement) => {
                 journalReturnFocus.current = opener;
                 journalFocus.current = true;

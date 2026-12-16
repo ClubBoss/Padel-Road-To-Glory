@@ -1,11 +1,12 @@
 import { elenaPortrait } from './completePortraits';
 import { partnerPortrait } from './PlaytestKit';
 import { useState } from 'react';
+import { angleAccess, availableSp, level, permanentRank, thresholds, type RpgState } from '../../lib/legacies/progression';
 import { effortProgress, type EffortCurve } from '../v10c/development';
 import { livingStory } from '../livingStory/storyModel';
 import { canPlayChampion, type DeltaState } from '../w19/deltaEngine';
 import { FRONTIERS } from '../w181/idleBattlerEngine';
-import { titleProgress, venueName, type MatchChoice } from './waveX2Model';
+import { matchIntent, titleProgress, venueName, type MatchChoice, type NextMatch } from './waveX2Model';
 import './legacyPier.css';
 
 // A story lens on the existing four titles. Never a writer, reward or skill gate.
@@ -16,7 +17,32 @@ const stops = [
  ['Bedrock','Опора','#e9c683','M2 17L8 6L12 11L16 5L22 17ZM6 21H18','Endurance','Выносливость'],
 ] as const;
 export type TideActions = { onTrain: () => void; onMatch: () => void; trainingActive: boolean; canMatch: boolean; controlBonus?: number; rival?: string; truthfulDraft?: boolean; enduranceTrainingAvailable?: boolean;
+  softAngle?: TideSoftAngleDecision & { open: (keyboard: boolean) => void };
   onOpenMatchday?: () => void; onOpenChapter?: (id: number, opener: HTMLButtonElement) => void; onSchoolTrain?: (axis: SchoolAxis) => void; onSchoolMatch?: (choice: MatchChoice) => void; canSchoolMatch?: (choice: MatchChoice) => boolean };
+type TideSoftAngleDecision = {
+  kind: 'needs-set-and-control' | 'needs-set' | 'needs-control' | 'learn' | 'learned' | 'equipped';
+  point: boolean;
+  exhausted: boolean;
+};
+/** A read-only next-set explanation, never a school prerequisite or a new talent action. */
+export function tideSoftAngleDecision(state: DeltaState, rpg: RpgState, intent: NextMatch | null): TideSoftAngleDecision | undefined {
+  if (state.cleared !== 0 || state.draft || state.tour?.active || !state.development ||
+      state.archive?.mode !== 'sport-stable' || state.athlete.economy.ledgerVersion !== 2 ||
+      !intent?.live || intent.arenaEvent) return;
+  const actual = matchIntent(state, intent.champion ? { kind: 'title' }
+    : intent.ordinaryName ? { kind: 'ordinary', name: intent.ordinaryName } : undefined);
+  if (!actual?.live || actual.rivalName !== intent.rivalName || actual.champion !== intent.champion) return;
+  const eligible = angleAccess(rpg);
+  if (rpg.activeAngle && (!rpg.learnedAngle || !eligible)) return;
+  const point = availableSp(rpg) > 0;
+  return {
+    kind: rpg.activeAngle ? 'equipped' : !eligible ? (rpg.sets === 0
+      ? permanentRank(rpg, 'control') > 0 ? 'needs-set' : 'needs-set-and-control' : 'needs-control')
+      : rpg.learnedAngle ? 'learned' : 'learn',
+    point,
+    exhausted: !point && level(rpg) >= thresholds.length,
+  };
+}
 export type SchoolAxis = 'agility' | 'power' | 'endurance';
 export function earnedSchoolChapter(state: DeltaState, index: number, ru: boolean, restoredCanon: boolean) {
  return index < state.cleared ? livingStory(state, ru, restoredCanon).find(entry => entry.id === index + 2) : undefined;
@@ -72,6 +98,32 @@ export function LegacyPier({state,ru,tideActions,premiumStory=false,restoredCano
    t('Recover your positions together after sustained pressure.', 'Восстановите позиции вдвоём после затяжного розыгрыша.')
  ];
 
+ const softAngle = current && !state.draft ? tideActions?.softAngle : undefined;
+ const equipmentChoice = softAngle?.exhausted
+   ? t('All attribute points are already invested.', 'Все очки уже вложены в характеристики.')
+   : softAngle?.point
+     ? t('Equip for 1 point; unequip to get it back.', 'Оснащение занимает 1 очко. Снимите приём, чтобы вернуть его.')
+     : t('No free point to equip it.', 'Нет свободного очка для оснащения.');
+ const softAngleProgress = softAngle?.kind === 'equipped'
+   ? t('Equipped for eligible Live sets. Unequip to get 1 point back.', 'Оснащён для доступных сетов Live. Снимите приём, чтобы вернуть 1 очко.')
+   : softAngle?.kind === 'needs-set-and-control'
+     ? t('Complete one Live set and invest a point in Control. Learning is free.', 'Завершите сет Live и вложите очко в Контроль. Изучение бесплатно.')
+     : softAngle?.kind === 'needs-set'
+       ? t('Complete one Live set to learn for free.', 'Завершите сет Live, чтобы изучить приём бесплатно.')
+       : softAngle?.kind === 'needs-control'
+         ? t('Invest 1 point in Control to learn for free. Drills improve Control but don’t unlock this technique.',
+           'Вложите 1 очко атлета в Контроль, чтобы изучить приём бесплатно. Тренировки развивают Контроль, но этот приём не открывают.')
+         : softAngle?.kind === 'learn'
+           ? t('Learn for free. ', 'Изучить можно бесплатно. ') + equipmentChoice
+           : t('Learned. ', 'Приём изучен. ') + equipmentChoice;
+ const softAngleLesson = softAngle ? <>
+   <small>{t('When equipped, Soft Angle can shorten a prepared short diagonal volley near the net in Live.',
+     'В Live оснащённый «Мягкий угол» может укоротить подготовленный диагональный удар с лёта у сетки.')}</small>
+   <small data-testid="tide-soft-angle-state">{softAngleProgress}</small>
+   <button type="button" className="x2-btn is-small is-quiet" data-testid="tide-soft-angle-review"
+     onClick={e => softAngle.open(e.detail === 0)}>{t('Review Soft Angle', 'Открыть «Мягкий угол»')}</button>
+ </> : <small>{t('In live sets, equipped Soft Angle can shorten some diagonal volleys. Athlete → Training.',
+   'В живом сете активный «Мягкий угол» может укоротить некоторые удары с лёта по диагонали. Атлет → Тренировки.')}</small>;
  const cue = <>
     <div className="pier-note">
       <img src={elenaPortrait()} alt={t('Elena','Елена')} width="48" height="48"/>
@@ -173,7 +225,7 @@ export function LegacyPier({state,ru,tideActions,premiumStory=false,restoredCano
      <button data-testid="tide-train" type="button" onClick={tideActions.onTrain}>{tideActions.trainingActive ? viewTraining : t('Train Control', 'Тренировать контроль')}</button>
      {!premiumStory && <button className="pier-primary" data-testid="tide-match" type="button" disabled={!tideActions.canMatch} onClick={tideActions.onMatch}>{tideActions.rival ?? t('To match', 'К матчу')}</button>}
      {!premiumStory && blockedSchool(tideActions.canMatch)}
-     {!premiumStory && <small>{t('In live sets, equipped Soft Angle can shorten some diagonal volleys. Athlete → Training.', 'В живом сете активный «Мягкий угол» может укоротить некоторые удары с лёта по диагонали. Атлет → Тренировки.')}</small>}
+     {!premiumStory && softAngleLesson}
      </>}
     </div>}
     {premiumStory && <details className="pier-technique" data-testid="tide-technique">
@@ -181,7 +233,7 @@ export function LegacyPier({state,ru,tideActions,premiumStory=false,restoredCano
       {cue}
       <div className="pier-actions">
         <div className="pier-progress"><span>{t('Control','Контроль')} {control + (tideActions?.controlBonus ?? 0)}</span><span>{t('Effort','Усилие')} {effort}/{effortGoalControl}</span></div>
-        {tideActions && current && !retainedDraft && <small>{t('In live sets, equipped Soft Angle can shorten some diagonal volleys. Athlete → Training.', 'В живом сете активный «Мягкий угол» может укоротить некоторые удары с лёта по диагонали. Атлет → Тренировки.')}</small>}
+        {tideActions && current && !retainedDraft && softAngleLesson}
         {tideActions && current && !retainedDraft && <button data-testid="tide-match" type="button" disabled={!tideActions.canMatch} onClick={tideActions.onMatch}>{tideActions.rival ?? t('To match','К матчу')}</button>}
         {tideActions && current && !retainedDraft && blockedSchool(tideActions.canMatch)}
       </div>
