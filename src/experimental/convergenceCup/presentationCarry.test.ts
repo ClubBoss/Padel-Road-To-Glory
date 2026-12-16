@@ -23,7 +23,7 @@ it('preserves the optional Career notes on both local legs without widening the 
   const outgoing = '/convergence/cup?lang=ru' + cupPresentationCarry(
     '?cupRoad5=1&living5=1&careerNotes4=1&debug=1&token=bad&db=external', true, true);
   expect(outgoing).toBe('/convergence/cup?lang=ru&cupRoad5=1&living5=1&careerNotes4=1');
-  const search = new URL(outgoing, 'http://127.0.0.1').search;
+  const search = outgoing.slice(outgoing.indexOf('?'));
   const incoming = '/playtest?lang=ru' + cupPresentationCarry(search, true, true) + cupReturnCarry(search, true);
   expect(incoming).toBe('/playtest?lang=ru&cupRoad5=1&living5=1&careerNotes4=1&cupReturn=1');
   expect(cupPresentationCarry('?cupRoad5=1&careerNotes4=1', true, true)).toBe('&cupRoad5=1');
