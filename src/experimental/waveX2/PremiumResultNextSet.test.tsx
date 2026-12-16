@@ -3,7 +3,7 @@ import path from 'node:path';
 import { createHash } from 'node:crypto';
 import { renderToStaticMarkup } from 'react-dom/server';
 import { describe, expect, it } from 'vitest';
-import { decodeCandidate, type CandidateSave } from '../liveSettlement/candidateSave';
+import { decodeCandidate, verifiedLivePpBlock, type CandidateSave } from '../liveSettlement/candidateSave';
 import { LivingResult } from './LivingResult';
 import { nextMatch, type NextMatch } from './waveX2Model';
 
@@ -32,7 +32,7 @@ function render(s:CandidateSave, opts:{ ru?:boolean; off?:boolean; clubhouse?:bo
   const {record,receipt}=result;
   const score=record.outcome.finalScore;
   const intent=opts.noIntent?undefined:opts.intent??nextMatch(s.delta);
-  return renderToStaticMarkup(<LivingResult state={s.delta} liveRecord={record} nextIntent={intent}
+  return renderToStaticMarkup(<LivingResult state={s.delta} liveRecord={record} nextIntent={intent} livePpBlock={verifiedLivePpBlock(s)}
     clubhouse={opts.clubhouse} premium2={!opts.off} experience explainRewardSource
     reward={{source:opts.quick?'canonical':'live',rival:record.setup.rivalName,scoreLabel:opts.score??(score.gamesPlayer+'–'+score.gamesOpponent),
       champion:record.setup.champion,won:record.outcome.winner==='near',cashCents:receipt.cashCents,xp:receipt.xp}}
