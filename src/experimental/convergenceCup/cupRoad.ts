@@ -56,3 +56,13 @@ export function cupEditionRunway(
   };
   return undefined;
 }
+
+// Readability only: the verified Cup authority still freezes the choice on Play.
+export function cupPlayDescription(road: boolean, live: boolean, mayChoose: boolean, resume: boolean) {
+  if (!road || !live) return undefined;
+  return ['cup-next-set', mayChoose && 'cup-tactic-lock-note', resume && 'cup-resume-note'].filter(Boolean).join(' ');
+}
+
+export function cupTacticLockNote(mayChoose: boolean, t: (en: string, ru: string) => string) {
+  return mayChoose ? t('Starting Set 1 locks this tactic for the whole series.', 'После начала первого сета тактика закрепляется на всю серию.') : undefined;
+}
