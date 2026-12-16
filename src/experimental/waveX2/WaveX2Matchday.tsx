@@ -1,7 +1,7 @@
 import { revealFocusedReceivingSide } from './matchdayFocus';
 import { partnerPortrait } from './PlaytestKit';
 import { ChevronDown, FastForward, Play, RotateCcw, Trophy, X } from 'lucide-react';
-import { useEffect, useRef, useState, type CSSProperties } from 'react';
+import { useEffect, useRef, useState, type CSSProperties, type ReactNode } from 'react';
 import type { MatchPlan } from '../../core/match/rallyTrace';
 import type { RpgState } from '../../lib/legacies/progression';
 import type { LiveMatchRecord, RecorderCheckpoint } from '../liveSettlement/record';
@@ -78,6 +78,7 @@ export function WaveX2Matchday({
   liveOnly = false,
   formation,
   livePairRpg,
+  schoolPrepCue,
   onStartLive,
   onCanonical,
   onDiscard,
@@ -107,6 +108,7 @@ export function WaveX2Matchday({
   liveOnly?: boolean;
   formation?: {side?: 'left' | 'right'; select: (side: 'left' | 'right' | undefined) => void};
   livePairRpg?: RpgState;
+  schoolPrepCue?: ReactNode;
   onQuick: (sel: MatchSelection) => void;
   onStartLive: () => void;
   onCanonical: () => void;
@@ -305,6 +307,7 @@ export function WaveX2Matchday({
       )}
 
       <section className="x2-card is-flat" style={{ padding: 0, border: 0 }}>
+        {schoolPrepCue}
         <span className="x2-eyebrow">{t('Game plan', 'План на игру')}</span>
         {living ? <LivingPlans plan={displayPlan} labels={PLAN_LABELS[lang]} onSelect={onSelectPlan} locked={Boolean(draft)} t={t}/> :
         <div className="x2-seg" role="radiogroup" aria-label={t('Game plan', 'План на игру')}>

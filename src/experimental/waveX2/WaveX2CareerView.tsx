@@ -184,8 +184,9 @@ export function WaveX2CareerView({
   returnFromCup?: boolean;
 }) {
   const [tab, setTab] = useState<Tab>(() => (state.draft ? 'matchday' : returnFromCup ? 'career' : 'home'));
-  const [universePrep, setUniversePrep] = useState<{ school: string; tab: 'athlete' | 'matchday' }>();
+  const [universePrep, setUniversePrep] = useState<{ school: string; tab: 'athlete' | 'matchday'; keyboard: boolean }>();
   const routeContent = useRef<HTMLElement>(null);
+  const universeCueRef = useRef<HTMLElement>(null);
   const draftReturnCanceled = useRef(false);
   const keyboardDestination = useRef<Tab | undefined>(returnFromCup && !state.draft ? 'career' : undefined);
   const routeLabel = { home: t('Home', 'Дом'), athlete: t('Athlete', 'Атлет'), matchday: t('Matchday', 'Матч'), career: t('Career', 'Карьера') };
@@ -197,6 +198,16 @@ export function WaveX2CareerView({
   const [athleteTab, setAthleteTab] = useState<X2AthleteTab>('equipment');
   const universeCue = universePrep?.tab === tab && (tab !== 'athlete' || athleteTab === 'talents') ? universePrep : undefined;
   const universeSchool = universeCue && getUniverseStory(ru ? 'ru' : 'en').schools.find(school => school.id === universeCue.school);
+  useLayoutEffect(() => {
+    const node = universeCueRef.current;
+    if (!universeCue || !node) return;
+    const frame = requestAnimationFrame(() => {
+      if (universeCueRef.current !== node) return;
+      node.scrollIntoView({ block: 'center', behavior: 'instant' });
+      if (universeCue.keyboard) node.focus({ preventScroll: true });
+    });
+    return () => cancelAnimationFrame(frame);
+  }, [universeCue]);
   const sofiaDestination = useRef<{keyboard: boolean} | undefined>(undefined);
   useLayoutEffect(() => {
     if (!sofiaDestination.current || tab !== 'athlete' || athleteTab !== 'partner') return;
@@ -531,6 +542,20 @@ export function WaveX2CareerView({
     !disabled && !onReopen && !problemText && !pendingPlay
     ? tideSoftAngleDecision(state, convergence.rpg, trainingTarget) : undefined;
 
+  const schoolPrepCue = universeCue && universeSchool && !disabled && !state.draft && !state.tour?.active && !modal && !onReopen && (
+          <aside ref={universeCueRef} tabIndex={-1} className="universe-prep-cue" data-testid="universe-prep-cue" aria-label={t('Optional school cue', 'Подсказка школы')}>
+            <div>
+              <small>{t('Look for this on court', 'На что смотреть в игре')}</small>
+              <strong>{universeSchool.name}</strong>
+              <p>{getUniverseSport(universeCue.school, ru ? 'ru' : 'en').courtCue}</p>
+            </div>
+            <button type="button" className="x2-btn is-quiet" onClick={event => {
+              if (event.detail === 0) routeContent.current?.focus({ preventScroll: true });
+              setUniversePrep(undefined);
+            }}>{t('Dismiss', 'Скрыть')}</button>
+          </aside>
+        );
+
   return (
     <div
       className="x2"
@@ -612,19 +637,6 @@ export function WaveX2CareerView({
         tabIndex={keyboardRouteFocus || returnFromCup ? -1 : undefined}
         data-testid={keyboardRouteFocus ? 'wx-route-content' : undefined}
         className={`x2-main ${tab === 'home' || tab === 'matchday' ? 'is-bleed' : ''}`}>
-        {universeCue && universeSchool && !disabled && !state.draft && !state.tour?.active && !modal && !onReopen && (
-          <aside className="universe-prep-cue" data-testid="universe-prep-cue" aria-label={t('Optional school cue', 'Подсказка школы')}>
-            <div>
-              <small>{t('Look for this on court', 'На что смотреть в игре')}</small>
-              <strong>{universeSchool.name}</strong>
-              <p>{getUniverseSport(universeCue.school, ru ? 'ru' : 'en').courtCue}</p>
-            </div>
-            <button type="button" className="x2-btn is-quiet" onClick={event => {
-              if (event.detail === 0) routeContent.current?.focus({ preventScroll: true });
-              setUniversePrep(undefined);
-            }}>{t('Dismiss', 'Скрыть')}</button>
-          </aside>
-        )}
         {tab === 'home' && (
           <WaveX2Home
             premium2={premium2}
@@ -692,6 +704,8 @@ export function WaveX2CareerView({
                 ru={ru} act={convergence.act} />
             </details> : undefined}
             talentWorkbench={talent3 && convergence ? (
+              <>
+              {schoolPrepCue}
               <TalentWorkbench
                 rpg={convergence.rpg}
                 delta={state}
@@ -705,6 +719,7 @@ export function WaveX2CareerView({
                 }}
                 onOpenPartners={() => setAthleteTab('partner')}
               />
+              </>
             ) : undefined}
             experience={experience}
             convergence={Boolean(convergence)}
@@ -757,6 +772,7 @@ export function WaveX2CareerView({
         )}
         {tab === 'matchday' && (
           <WaveX2Matchday
+            schoolPrepCue={schoolPrepCue}
             formation={courtSideEnabled ? {side: state.draft?.courtSideV1 ?? courtSide, select: setCourtSide} : undefined}
             livePairRpg={courtSideEnabled ? convergence?.rpg : undefined}
             safeDraftExit={safeDraftExit}
@@ -832,13 +848,13 @@ export function WaveX2CareerView({
                     if (!talent3) return;
                     return { label: t('Open Techniques', 'Открыть приёмы'), run: keyboard => {
                       goFromControl('athlete', keyboard, 'talents');
-                      setUniversePrep({ school, tab: 'athlete' });
+                      setUniversePrep({ school, tab: 'athlete', keyboard });
                     } };
                   }
                   if (school !== 'slipstream' && school !== 'kiln' && school !== 'bedrock') return;
                   return { label: t('Open match setup', 'Открыть подготовку к матчу'), run: keyboard => {
                     goFromControl('matchday', keyboard);
-                    setUniversePrep({ school, tab: 'matchday' });
+                    setUniversePrep({ school, tab: 'matchday', keyboard });
                   } };
                 }} /> : undefined}
             story={living ? <LivingStoryJournal restoredCanon={livingV05} honestGoal={honestJournalGoal} preciseRead={preciseJournalRead} key={journalRequest?.visit ?? 0} initialChapter={journalRequest?.id} state={state} ru={ru} seen={storySeen} onSeen={rememberStory}
