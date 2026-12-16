@@ -1,0 +1,208 @@
+/* Athlete, Clubhouse opt-in. Reuse live UI and asset layers; keep the legacy
+   presentation as the fallback outside this shell. */
+.x2[data-ux-direction="clubhouse"] [data-athlete-tab] {
+  --athlete-linen: var(--club-linen, #ffe9c2);
+  --athlete-copper: var(--club-copper, #e4a978);
+  --athlete-teal: var(--club-teal, #96cebf);
+  --athlete-panel: #192e2b;
+  --athlete-quiet: #253e38;
+  --athlete-line: #51665a;
+  min-width: 0;
+}
+
+.x2[data-ux-direction="clubhouse"] [data-athlete-tab] > [role="tablist"] {
+  background: #151e19;
+  border-color: #715b43;
+  padding: 4px;
+  min-width: 0;
+}
+.x2[data-ux-direction="clubhouse"] [data-athlete-tab] > [role="tablist"] button {
+  min-height: 44px;
+  text-wrap: balance;
+  overflow-wrap: break-word;
+  white-space: normal;
+}
+.x2[data-ux-direction="clubhouse"] [data-athlete-tab] > [role="tablist"] button[aria-selected="true"] {
+  background: #374c40;
+  color: var(--athlete-linen);
+  box-shadow: inset 0 -2px var(--athlete-copper);
+}
+.x2[data-ux-direction="clubhouse"] [data-athlete-tab] :is(
+  .x2-axis-card, .x2-card, .x2-partner, .t3-wrap, .em2-progression, .x2-axis-more
+) {
+  min-width: 0;
+  background-color: var(--athlete-panel);
+  border-color: var(--athlete-line);
+}
+.x2[data-ux-direction="clubhouse"] [data-athlete-tab] :is(
+  .x2-eyebrow, .x2-h3, .freeze-gear-head, .x2-col-inspect strong, .em2-progression > summary
+) { color: var(--athlete-linen); }
+.x2[data-ux-direction="clubhouse"] [data-athlete-tab] :is(
+  .x2-small, .x2-num, .x2-meter, .legacy-point-review, .t3-budget-pill, .x7-axes
+) { font-variant-numeric: tabular-nums; }
+.x2[data-ux-direction="clubhouse"] [data-athlete-tab] :is(.x2-btn,.x2-cta,.x6-axis,summary) {
+  min-height: 44px;
+  min-width: 0;
+  white-space: normal;
+  overflow-wrap: break-word;
+  text-wrap: balance;
+}
+.x2[data-ux-direction="clubhouse"] [data-athlete-tab] :is(button,summary):focus-visible {
+  outline: 2px solid var(--athlete-linen);
+  outline-offset: 2px;
+}
+
+/* Training: never distribute consecutive decisions across auto grid cells.
+   Keep pixel art within its own track even when the title or status wraps. */
+.x2[data-ux-direction="clubhouse"] [data-athlete-tab="training"] :is(.x6-training,.club-selected-drill,.club-active-drill,.max-earth-training) {
+  display: grid;
+  grid-template-columns: minmax(0,1fr);
+  min-width: 0;
+  row-gap: 8px;
+}
+.x2[data-ux-direction="clubhouse"] [data-athlete-tab="training"] :is(.club-selected-drill,.max-earth-training) > * {
+  grid-column: 1 / -1;
+  min-width: 0;
+}
+.x2[data-ux-direction="clubhouse"] [data-athlete-tab="training"] .x6-stage {
+  grid-template-columns: minmax(0,28%) minmax(0,1fr);
+  align-items: center;
+  gap: 12px;
+  padding: 10px 12px 10px 8px;
+  border: 1px solid #76644c;
+  background-image: linear-gradient(90deg,#20332d77,#222b23ee 58%),url('/assets/wave-x/equipment-backdrop.webp');
+}
+.x2[data-ux-direction="clubhouse"] [data-athlete-tab="training"] .x6-stage > :is(canvas,img) {
+  display: block;
+  max-width: 100%;
+  max-height: 138px;
+  width: auto;
+  height: auto;
+  object-fit: contain;
+}
+.x2[data-ux-direction="clubhouse"] [data-athlete-tab="training"] .x6-stage > div {
+  min-width: 0;
+  color: var(--athlete-linen);
+}
+.x2[data-ux-direction="clubhouse"] [data-athlete-tab="training"] .x6-stage h3 {
+  margin: .15em 0 .25em;
+  font-size: clamp(1.3rem,6.1vw,1.94rem);
+  line-height: 1.14;
+  overflow-wrap: break-word;
+}
+.x2[data-ux-direction="clubhouse"] [data-athlete-tab="training"] .club-drill-ranks {
+  color: var(--athlete-teal);
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
+}
+.x2[data-ux-direction="clubhouse"] [data-athlete-tab="training"] .club-drill-primary,
+.x2[data-ux-direction="clubhouse"] [data-athlete-tab="training"] [data-testid="convergence-earth"] {
+  min-block-size: 48px;
+  inline-size: 100%;
+}
+.x2[data-ux-direction="clubhouse"] [data-athlete-tab="training"] .club-drill-alternatives,
+.x2[data-ux-direction="clubhouse"] [data-athlete-tab="training"] .legacy-point-actions {
+  display: grid;
+  grid-template-columns: repeat(auto-fit,minmax(min(100%,9rem),1fr));
+  align-items: stretch;
+  gap: 6px;
+}
+.x2[data-ux-direction="clubhouse"] [data-athlete-tab="training"] :is(.club-drill-alternatives,.legacy-point-actions) > button {
+  min-width: 0;
+  min-height: 44px;
+  padding-block: 7px;
+}
+.x2[data-ux-direction="clubhouse"] [data-athlete-tab="training"] [data-testid^="trainer-budget-"] {
+  border: 1px solid var(--athlete-line);
+  border-radius: 10px;
+  padding-inline: 9px;
+}
+.x2[data-ux-direction="clubhouse"] [data-athlete-tab="training"] [data-testid="wx-stat-ribbon"] [aria-pressed="true"] {
+  background: var(--athlete-quiet);
+  color: var(--athlete-linen);
+  box-shadow: inset 0 -3px var(--athlete-copper);
+}
+.x2[data-ux-direction="clubhouse"] [data-athlete-tab="training"] .legacy-point-review {
+  border-color: var(--athlete-copper);
+  background: #203b32;
+}
+
+/* Gear: preserve the six interactive slots and an actual worn athlete. */
+.x2[data-ux-direction="clubhouse"] [data-athlete-tab="equipment"] .x2-hero {
+  border-color: #846a49;
+  background-color: #2b3329;
+}
+.x2[data-ux-direction="clubhouse"] [data-athlete-tab="equipment"] .x2-hero-grid {
+  grid-template-columns: minmax(0,1fr) minmax(0,35%) minmax(0,1fr);
+}
+.x2[data-ux-direction="clubhouse"] [data-athlete-tab="equipment"] .x2-hero-figure > :is(canvas,img) {
+  max-width: 100%;
+  max-height: 100%;
+  height: auto;
+  object-fit: contain;
+}
+.x2[data-ux-direction="clubhouse"] [data-athlete-tab="equipment"] .x2-slot {
+  background-color: #23382fea;
+  color: var(--athlete-linen);
+  border-color: var(--athlete-line);
+}
+.x2[data-ux-direction="clubhouse"] [data-athlete-tab="equipment"] .x2-slot.is-selected {
+  box-shadow: inset 0 -3px var(--athlete-copper);
+  border-color: var(--athlete-copper);
+}
+.x2[data-ux-direction="clubhouse"] [data-athlete-tab="equipment"] .em2-compare dl > div { min-width: 0; }
+.x2[data-ux-direction="clubhouse"] [data-athlete-tab="equipment"] .em2-compare dt { overflow-wrap: break-word; }
+.x2[data-ux-direction="clubhouse"] [data-athlete-tab="equipment"] .em2-compare .x2-cta { width: 100%; }
+
+/* Talents: make the only live technique legible before the concept builds. */
+.x2[data-ux-direction="clubhouse"] [data-athlete-tab="talents"] .t3-club-live {
+  display: grid;
+  grid-template-columns: auto minmax(0,1fr);
+  gap: 3px 9px;
+  align-items: center;
+  padding: 10px;
+  border: 1px solid #8ba99b;
+  border-left: 3px solid var(--athlete-teal);
+  border-radius: 11px;
+  color: var(--athlete-linen);
+  background: #263e36;
+}
+.x2[data-ux-direction="clubhouse"] [data-athlete-tab="talents"] .t3-club-live span {
+  display: block;
+  color: var(--athlete-teal);
+  font-size: .78rem;
+}
+.x2[data-ux-direction="clubhouse"] [data-athlete-tab="talents"] .t3-club-live b {
+  grid-column: 2;
+  font-size: .85rem;
+  font-weight: 500;
+}
+.x2[data-ux-direction="clubhouse"] [data-athlete-tab="talents"] .t3-tablist {
+  display: grid;
+  grid-template-columns: repeat(auto-fit,minmax(min(100%,3.1rem),1fr));
+  overflow: visible;
+}
+.x2[data-ux-direction="clubhouse"] [data-athlete-tab="talents"] .t3-tab { min-width: 0; min-height: 44px; }
+
+/* Partners: current pair remains the visual lead; give invite/switch actions
+   their own row so long names do not compete with the hit region. */
+.x2[data-ux-direction="clubhouse"] [data-athlete-tab="partner"] .x7-duo {
+  grid-template-columns: minmax(0,40%) minmax(0,1fr);
+  background-image: linear-gradient(105deg,#6b4c3177,#24352ced 61%),url('/assets/wave-x/equipment-backdrop.webp');
+  border-top-color: var(--athlete-copper);
+}
+.x2[data-ux-direction="clubhouse"] [data-athlete-tab="partner"] .x7-duo :is(.x3-duo-stack,.x2-h3) { min-width: 0; }
+.x2[data-ux-direction="clubhouse"] [data-athlete-tab="partner"] .x7-duo .x7-axes {
+  background-color: #1b3028;
+  border-radius: 0 0 11px 11px;
+}
+.x2[data-ux-direction="clubhouse"] [data-athlete-tab="partner"] .x2-partner {
+  grid-template-columns: 48px minmax(0,1fr);
+  padding: 8px 10px;
+  align-items: start;
+}
+.x2[data-ux-direction="clubhouse"] [data-athlete-tab="partner"] .x2-partner > :is(button,.x2-small) {
+  grid-column: 2;
+  justify-self: start;
+  max-width: 100%;
+}

@@ -682,3 +682,6 @@
     grid-template-columns: 1fr;
   }
 }
+
+/* The base workbench has no additional headline; the Clubhouse skin opts in. */
+.t3-club-live { display: none; }

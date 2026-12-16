@@ -1,4 +1,4 @@
-import { ArrowDown, Check, Droplets, Flame, GitMerge, Lock, Mountain, RotateCcw, Sparkles, Wind } from 'lucide-react';
+import { ArrowDown, Check, Droplets, Flame, GitMerge, Lock, Mountain, RotateCcw, Sparkles, Target, Wind } from 'lucide-react';
 import { useEffect, useId, useState, type KeyboardEvent } from 'react';
 import { angleAccess, axes, type RpgState } from '../../lib/legacies/progression';
 import type { CandidateAction } from '../liveSettlement/candidateCareer';
@@ -172,6 +172,13 @@ function CareerWorkbench({
   }
 
   const canRespec = !wait && !previewLocked && (plan.allocatedIds.length > 0 || plan.equippedIds.length > 0);
+  const liveTechnique = !angleAccess(rpg) ? 'locked' : loadout.liveSoftAngleActive ? 'equipped' : rpg.learnedAngle ? 'learned' : 'ready';
+  const liveTechniqueText = {
+    equipped: t('Equipped', 'Оснащён'),
+    learned: t('Learned · not equipped', 'Изучен · не оснащён'),
+    ready: t('Ready to learn for free', 'Можно изучить бесплатно'),
+    locked: t('Locked', 'Закрыт'),
+  }[liveTechnique];
 
 
   return (
@@ -181,6 +188,14 @@ function CareerWorkbench({
       data-schema-version={TALENT_GRAPH_V1.version}
       aria-label={t('V0.3 Talent & Specialization Workbench', 'Мастерская талантов и специализаций V0.3')}
     >
+      <div className="t3-club-live" data-live-technique={liveTechnique}>
+        <Target size={20} aria-hidden="true" />
+        <div>
+          <span>{t('Live technique', 'Игровой приём')}</span>
+          <strong>{t('Soft Angle', 'Мягкий угол')}</strong>
+        </div>
+        <b>{liveTechniqueText}</b>
+      </div>
       {/* 1. Compact Header & Separate Budgets */}
       <header className="t3-head">
         <div className="t3-head-row">

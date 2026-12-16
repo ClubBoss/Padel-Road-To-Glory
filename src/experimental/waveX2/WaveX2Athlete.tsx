@@ -2,6 +2,7 @@ import { choiceCopy } from '../incrementalV02/choiceCopy';
 import './maxAthlete.css';
 import './freezeExperience.css';
 import './em2Athlete.css';
+import './clubhouseAthlete.css';
 import { LegacyGearSummary } from '../../components/LegacyGearSummary';
 import { Check, Dumbbell, Mountain, Zap, Footprints, Package, Pause, Play, Sparkles, Target, UserCheck, X } from 'lucide-react';
 import { useLayoutEffect, useRef, useState, type ReactNode } from 'react';
@@ -272,7 +273,7 @@ export function WaveX2Athlete({
     : ['equipment', 'training', 'partner'];
 
   return (
-    <div className={pairing ? 'x2-enter x6 x7-pairing' : training || kit ? 'x2-enter x6' : 'x2-enter'} style={{ display: 'flex', flexDirection: 'column', gap: training || kit ? 7 : 12 }} data-testid="wx-equipment-view">
+    <div className={pairing ? 'x2-enter x6 x7-pairing' : training || kit ? 'x2-enter x6' : 'x2-enter'} style={{ display: 'flex', flexDirection: 'column', gap: training || kit ? 7 : 12 }} data-testid="wx-equipment-view" data-athlete-tab={tab}>
       <div className="x2-seg" role="tablist" aria-label={t('Athlete', 'Атлет')}>
         {subTabs.map(k => (
           <button key={k} type="button" role="tab" aria-selected={tab === k} data-testid={`wx-subtab-${k}`} onClick={() => onTab(k)}>
@@ -537,7 +538,7 @@ export function WaveX2Athlete({
             {t('Coach', 'Тренер')} · {AXIS[lang][state.development.coach.axis]} · {integrity ? trainingClock(state, state.development.coach, t) : Math.ceil(state.development.coach.remainingMs / 1000) + 's'}
           </strong>}
           {program && (
-            <div className="x2-axis-card" data-testid="wx-active-home-program" style={{ borderColor: 'rgba(74,222,128,.4)' }}>
+            <div className="x2-axis-card club-active-drill" data-testid="wx-active-home-program" style={{ borderColor: 'rgba(74,222,128,.4)' }}>
               <div>
                 <strong>{t('Drilling', 'Тренировка')}: {AXIS[lang][program.axis]}</strong>
                 <p className="x2-small x2-num">{integrity ? trainingClock(state, program, t) : program.paused ? t('Paused', 'Пауза') : `${Math.ceil(program.remainingMs / 1000)}s`} · {convergence ? t(`+${completion} effort on completion`, `+${completion} усилий по завершении`) : <>+{completion}{playtest && t(' effort', ' усилий')}</>}</p>
@@ -608,13 +609,13 @@ export function WaveX2Athlete({
                 </button>
               );
               return (
-                <div key={a} className="x2-axis-card">
+                <div key={a} className={training ? "x2-axis-card club-selected-drill" : "x2-axis-card"}>
                   {training ? <>
                     <div className={premiumAthlete ? "x6-stage em2-drill-stage" : "x6-stage"}>
                       <WaveX3AthleteHero equipped={equipped} pose="showcase" className="" testId="wx-drill-athlete" />
                       <div>
                         <span className="x2-eyebrow">{earthTraining ? ({power:t('Shot pace','Скорость удара'),agility:t('Court coverage','Движение по корту'),control:t('Shot placement','Точность удара')}[a]) : t('Permanent', 'Навык')}</span>
-                        <h3>{AXIS[lang][a]} {capped ? t('MAX', 'МАКС') : beta ? `${shownRank} → ${shownRank+1}` : '+1'}</h3>
+                        <h3>{AXIS[lang][a]} <span className="club-drill-ranks">{capped ? t('MAX', 'МАКС') : beta ? `${shownRank} → ${shownRank+1}` : '+1'}</span></h3>
                         {!capped && <strong className="x2-num">{earthTraining ? t('Effort for +1','Усилия для +1') : t('Effort','Усилие')} {effort}/{goal}</strong>}
                         <div className="x2-meter" role="progressbar" aria-label={t('Earned effort', 'Накопленные усилия')} aria-valuemax={goal} aria-valuenow={capped ? goal : Math.min(effort, goal)}><span style={{ width: `${capped ? 100 : Math.min(100, effort / goal * 100)}%` }} /></div>
                         {convergence && developmentRank > 0 && <small className="x2-small" data-testid="wx-drill-development-contribution">{t(
@@ -631,7 +632,7 @@ export function WaveX2Athlete({
                       </span>}
                       {!preview && program?.axis===a && <> · {t('On completion', 'По завершении')} +{completion}</>}
                     </p>}
-                    <button type="button" className="x2-cta" style={convergence ? {minHeight:44}:undefined} data-testid={`wx-train-${a}`} disabled={disabled || busy} onClick={() => onTrainAxis(a, false)}>
+                    <button type="button" className="x2-cta club-drill-primary" style={convergence ? {minHeight:44}:undefined} data-testid={`wx-train-${a}`} disabled={disabled || busy} onClick={() => onTrainAxis(a, false)}>
                       <Play size={16} aria-hidden="true" />
                       {t('Train', 'Тренировка')} {HOME_MS / 1000}{t('s', ' с')} · {t('Free', 'Бесплатно')} +{homeCredit(state, a, false, curve)} {t('effort', 'усилий')}
                     </button>
@@ -652,7 +653,7 @@ export function WaveX2Athlete({
                       </div>
                       {gear ? <span role="status" className="x2-chip is-good"><Check size={14} aria-hidden="true" />{t('Owned', 'Куплено')}</span> : gearButton}
                     </div>}
-                    <div className="x6-options">
+                    <div className="x6-options club-drill-alternatives" role="group" aria-label={t('Other training options', 'Другие варианты тренировки')}>
                       <button type="button" className="x2-btn" data-testid={`wx-train-ext-${a}`} aria-describedby={focusImpact ? `wx-focus-impact-${a}` : undefined} disabled={disabled || busy} onClick={() => onTrainAxis(a, true)}>
                         {(state.world?.functional ? FOCUSED_HOME_MS : EXTENDED_HOME_MS) / 60000} {t('min focus', 'мин фокус')} · +{focusEffort}{convergence && t(' effort', ' усилий')}
                       </button>

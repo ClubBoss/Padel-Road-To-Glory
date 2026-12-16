@@ -182,3 +182,23 @@ it('previews lawful Short, Focus and Coach effects and carried effort from the s
     expect(active).not.toContain('data-testid="wx-coach-impact-power"');
   }
 });
+
+describe('Clubhouse athlete structure', () => {
+  it('keeps a distinct drill title and full-size action groups without removing free, focus or coach', () => {
+    const noOp = () => {};
+    const state = createArchiveCareer(1000, 'sport-stable');
+    for (const ru of [false, true]) {
+      const html = renderToStaticMarkup(<WaveX2Athlete playtest premiumAthlete convergence state={state}
+        ru={ru} disabled={false} tab="training" t={(en, local) => ru ? local : en}
+        onTab={noOp} onEquip={noOp} onBuyCase={noOp} onTrainAxis={noOp} onToggleHomeProgram={noOp}
+        onCancelHomeProgram={noOp} onStartCoach={noOp} onImproveAxis={noOp} onSelectSide={noOp}
+        onInviteTrial={noOp} onSwitchPartner={noOp} onChoosePerk={noOp} />);
+      expect(html).toContain('data-athlete-tab="training"');
+      expect(html).toContain('class="club-drill-ranks"');
+      expect(html).toMatch(/<button[^>]*class="[^"]*\bclub-drill-primary\b[^"]*"[^>]*data-testid="wx-train-power"/);
+      expect(html).toContain(ru ? 'aria-label="Другие варианты тренировки"' : 'aria-label="Other training options"');
+      expect(html).toContain('data-testid="wx-train-ext-power"');
+      expect(html).toContain('data-testid="wx-coach-power"');
+    }
+  });
+});

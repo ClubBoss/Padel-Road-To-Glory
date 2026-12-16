@@ -1,6 +1,6 @@
 import { renderToStaticMarkup } from 'react-dom/server';
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { creditSet, freshRpg } from '../../lib/legacies/progression';
+import { allocate, creditSet, freshRpg, learnAngle, toggleAngle } from '../../lib/legacies/progression';
 import { createArchiveCareer } from '../v10g/sportFirst';
 import { inc2CareerDb } from '../incrementalV02/flag';
 import { TalentWorkbench } from './TalentWorkbench';
@@ -55,4 +55,15 @@ describe('isolated career preview', () => {
     expect(saveIsolatedTalentPreview(scope, parent, future)).toBe(false);
     expect(store.get(key)).toBe(future);
   });
+});
+
+it('identifies the actual Soft Angle state separately from the isolated concept workbench', () => {
+  const render = (rpg = one, ru = false) => renderToStaticMarkup(
+    <TalentWorkbench storageNamespace="career" delta={delta} rpg={rpg} disabled={false} ru={ru} act={()=>{}} />);
+  expect(render()).toMatch(/data-live-technique="locked"[^>]*>[\s\S]*?Soft Angle[\s\S]*?Locked/);
+  const learnedAngle = learnAngle(allocate(two, "control"));
+  expect(render(learnedAngle, true)).toMatch(/data-live-technique="learned"[^>]*>[\s\S]*?Мягкий угол[\s\S]*?Изучен · не оснащён/);
+  expect(render(toggleAngle(learnedAngle))).toMatch(/data-live-technique="equipped"[^>]*>[\s\S]*?Soft Angle[\s\S]*?Equipped/);
+  expect(render()).toContain('data-testid="t3-live-soft-angle-btn"');
+  expect(render()).toContain('data-testid="t3-preview-tp"');
 });
