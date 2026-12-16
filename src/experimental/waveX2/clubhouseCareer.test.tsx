@@ -41,3 +41,21 @@ it('does not infer a read narrative or reveal it from a migrated legacy count', 
   expect(html).not.toContain('Your road through the Arena is still open');
   expect(html).toContain('data-testid="existing-journal"');
 });
+
+it('illustrates the actual next rival only in the Clubhouse with no new action', () => {
+  const state = fresh();
+  const markup = (clubhouse: boolean, ru: boolean, named: boolean) =>
+    renderToStaticMarkup(<WaveX2Career {...{clubhouse,ru,state}} t={(en,localized)=>ru?localized:en}
+      living livingV05 legacies playtest disabled={false} muted={false}
+      intent={named ? {champion:false,live:true,rivalName:'Nora & Sam',ordinaryName:'Nora & Sam'} : null}
+      onToggleMute={noop} onCollectBank={noop} onStartStudy={noop} onPauseStudy={noop} onCancelStudy={noop}
+      onDismissChapter={noop} onGoPlay={noop}/>);
+  for (const ru of [false,true]) {
+    const selected = markup(true,ru,true);
+    expect(selected).toContain('data-testid="wx-career-next-art"');
+    expect(selected).toContain('data-pair="Nora &amp; Sam"');
+    expect(selected.match(/data-testid="wx-career-play"/g)).toHaveLength(1);
+    expect(markup(true,ru,false)).not.toContain('data-testid="wx-career-next-art"');
+    expect(markup(false,ru,true)).not.toContain('data-testid="wx-career-next-art"');
+  }
+});

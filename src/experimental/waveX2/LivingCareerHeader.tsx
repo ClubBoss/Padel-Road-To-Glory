@@ -13,6 +13,7 @@ export function LivingCareerHeader({
   ru,
   t,
   livingV05 = false,
+  clubhouse = false,
   intent,
   disabled,
   onGoPlay,
@@ -21,6 +22,7 @@ export function LivingCareerHeader({
   ru: boolean;
   t: T;
   livingV05?: boolean;
+  clubhouse?: boolean;
   intent?: NextMatch | null;
   disabled: boolean;
   onGoPlay: () => void;
@@ -28,8 +30,10 @@ export function LivingCareerHeader({
   const d = livingDestination(state, ru, t, intent);
   const remaining = d.goal - d.count;
   const target = livingV05 && remaining > 0 && d.club ? d.club.champion : undefined;
+  const nextPortrait = clubhouse && d.destination && !state.tour?.active &&
+    !(state.draft ? state.draft.arenaEvent : intent?.arenaEvent) ? d.destination : undefined;
   return (
-    <section className="x2-card lc-destination" data-testid="wx-career-now">
+    <section className={`x2-card lc-destination${nextPortrait ? " has-clubhouse-encounter" : ""}`} data-testid="wx-career-now">
       <div className="lc-title">
         <span aria-hidden="true" className="lc-crest">
           {DUET_CLUB_EMBLEMS[state.cleared] ? (
@@ -53,7 +57,7 @@ export function LivingCareerHeader({
         <div>
           {target ? (
             <div className="lc-challenge" data-testid="wx-title-target">
-              <div aria-hidden="true"><X3PairArt name={target.name} eager /></div>
+              {!nextPortrait && <div aria-hidden="true"><X3PairArt name={target.name} eager /></div>}
               <div>
                 <span>{remaining === 1
                   ? t('1 win to title match vs', 'Ещё 1 победа до матча за титул')
@@ -73,7 +77,15 @@ export function LivingCareerHeader({
         </div>
       </div>
       {d.destination && (
-        <div className="lc-next">
+        nextPortrait ? <div className="lc-next clubhouse-encounter">
+          <div className="clubhouse-encounter-art" aria-hidden="true">
+            <X3PairArt name={nextPortrait} variant="faceoff" testId="wx-career-next-art" />
+          </div>
+          <div className="clubhouse-encounter-copy">
+            <span>{d.draft ? t('Prepared matchup', 'Матч подготовлен') : t('Next opponents', 'Следующие соперники')}</span>
+            <strong>{d.destination}</strong>
+          </div>
+        </div> : <div className="lc-next">
           <span>{d.draft ? t('Prepared', 'Подготовлено') : t('Next up', 'Далее')}</span>{' '}
           <strong>{d.destination}</strong>
         </div>
