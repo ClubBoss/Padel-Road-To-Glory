@@ -598,3 +598,69 @@
   white-space: normal;
   overflow-wrap: anywhere;
 }
+
+/* Leave the paused court in view. The modal content has its own bounded
+   surface and retains the same Continue, Finish and recovery actions. */
+.live-practice[data-ux-direction="clubhouse"] .live-finish {
+  top: auto;
+  right: max(14px, env(safe-area-inset-right));
+  left: max(14px, env(safe-area-inset-left));
+  bottom: max(10px, env(safe-area-inset-bottom));
+  transform: none;
+  width: auto;
+  max-inline-size: 420px;
+  margin-inline: auto;
+  max-block-size: min(72dvh, calc(100% - max(8px, env(safe-area-inset-top)) - max(10px, env(safe-area-inset-bottom))));
+  gap: 8px;
+  padding: 12px;
+}
+.live-practice[data-ux-direction="clubhouse"] .live-finish button {
+  min-block-size: 44px;
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+
+/* Only the middle scrolls. Keep the real Close and Continue on screen and
+   out of the scroll layer, so neither can cover a focused option. */
+.live-practice[data-ux-direction="clubhouse"] .live-practice-menu {
+  grid-template-rows: auto minmax(0, 1fr) auto;
+  overflow: hidden;
+  gap: 6px;
+}
+.live-practice[data-ux-direction="clubhouse"] .live-practice-menu-head {
+  position: static;
+  padding-block-end: 5px;
+  background: transparent;
+  border-block-end: 1px solid #d8ad7959;
+}
+.live-practice[data-ux-direction="clubhouse"] .clubhouse-settings-options {
+  min-block-size: 0;
+  min-inline-size: 0;
+  display: grid;
+  align-content: start;
+  gap: 10px;
+  overflow: auto;
+  overscroll-behavior-y: contain;
+  scroll-padding-block: 8px;
+  padding: 3px 2px 8px;
+}
+.live-practice[data-ux-direction="clubhouse"] .clubhouse-settings-options:focus-visible {
+  outline: 2px solid #fff0b6;
+  outline-offset: -2px;
+}
+.live-practice[data-ux-direction="clubhouse"] .clubhouse-settings-options fieldset {
+  min-inline-size: 0;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 5.6em), 1fr));
+}
+.live-practice[data-ux-direction="clubhouse"] .clubhouse-settings-options fieldset.live-practice-sound {
+  grid-template-columns: minmax(0, 1fr);
+}
+.live-practice[data-ux-direction="clubhouse"] .live-practice-menu-foot {
+  border-block-start: 1px solid #d8ad7959;
+  padding-block-start: 6px;
+  flex-wrap: wrap;
+}
+.live-practice[data-ux-direction="clubhouse"] .live-practice-menu-foot > button {
+  max-inline-size: 100%;
+  min-inline-size: 0;
+}

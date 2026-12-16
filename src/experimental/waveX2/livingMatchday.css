@@ -186,3 +186,18 @@
     justify-self: center;
   }
 }
+
+/* Prepared-set choices may be longer than the ordinary Play button. Wrap
+   actual actions at text zoom instead of placing one underneath the other. */
+.x2[data-ux-direction="clubhouse"] .living-matchday [data-testid="wx-draft-actions"] .x2-row {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 10.5em), 1fr));
+  gap: 6px;
+}
+.x2[data-ux-direction="clubhouse"] .living-matchday [data-testid="wx-draft-actions"] :is(.x2-btn,.x2-cta) {
+  min-block-size: 44px;
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+.x2[data-ux-direction="clubhouse"] .living-matchday .matchday-game-plan > .x2-eyebrow,
+.x2[data-ux-direction="clubhouse"] .living-matchday .matchday-receive > .x2-eyebrow { color: var(--club-copper, #e4a978); }

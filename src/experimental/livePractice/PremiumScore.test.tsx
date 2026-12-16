@@ -1,6 +1,7 @@
 import { renderToStaticMarkup } from 'react-dom/server';
 import { describe, expect, it } from 'vitest';
 import { PremiumScore } from './PremiumScore';
+import { ClubhouseSettingsOptions } from './LivePractice';
 
 describe('premium court score hierarchy', () => {
   it('prints authoritative games before point score without adding another focus target', () => {
@@ -17,5 +18,17 @@ describe('premium court score hierarchy', () => {
     const loading = renderToStaticMarkup(<PremiumScore own="You" games={[0,0]}/>);
     expect(loading).not.toContain('premium-score-points');
     expect(loading.match(/0–0/g)?.length).toBe(1);
+  });
+});
+
+describe('compact Clubhouse settings anatomy', () => {
+  it('adds a named keyboard-scroll region for options only when opted in', () => {
+    const contents = <><button type="button">Sound</button><details><summary>Guide</summary>Directions</details></>;
+    const enabled = renderToStaticMarkup(<ClubhouseSettingsOptions active label="Настройки игры">{contents}</ClubhouseSettingsOptions>);
+    expect(enabled).toMatch(/^<div[^>]*role="region"[^>]*aria-label="Настройки игры"[^>]*tabindex="0"/);
+    expect(enabled).toContain('<button type="button">Sound</button>');
+    expect(enabled).toContain('<details><summary>Guide</summary>Directions</details>');
+    expect(renderToStaticMarkup(<ClubhouseSettingsOptions active={false} label="Options">{contents}</ClubhouseSettingsOptions>))
+      .toBe(renderToStaticMarkup(contents));
   });
 });

@@ -1,7 +1,7 @@
 import { PremiumScore } from './PremiumScore';
 import { choiceCopy } from '../incrementalV02/choiceCopy';
 import { inc2Enabled } from '../incrementalV02/flag';
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { ArrowLeft, Move, Pause, Play, RotateCcw, Settings, Volume2, VolumeX, X } from 'lucide-react';
 import { PadelMatchRenderer } from '../integratedMatch/PadelMatchRenderer';
 import type { StageRect } from '../integratedMatch/courtProjection';
@@ -197,6 +197,16 @@ export const heldAimFeedbackEnabled = (query: URLSearchParams, pathname: string,
   eligible && query.get('courtAimAck6') === '1' && inc2Enabled(query.toString(), pathname);
 export const clubhouseCourtEnabled = (query: URLSearchParams, pathname: string, premiumCareer: boolean) =>
   premiumCareer && /^\/playtest\/?$/.test(pathname) && query.getAll('ux6').length === 1 && query.get('ux6') === '1';
+/** Legacy settings preserve their original DOM. In Clubhouse only the settings
+ * options scroll; Close and Continue remain part of the panel, not overlays. */
+export function ClubhouseSettingsOptions({ active, label, children }: {
+  active: boolean; label: string; children: ReactNode;
+}) {
+  return active
+    ? <div className="clubhouse-settings-options" role="region" aria-label={label} tabIndex={0}>{children}</div>
+    : <>{children}</>;
+}
+
 const getPace = () => {
   const raw = Number(params().get('pace'));
   return raw >= 0.5 && raw <= 1.25 ? raw : DEFAULT_PACE;
@@ -937,6 +947,7 @@ export function LivePractice({ disposable }: { disposable?: DisposableLiveSet } 
           </div> : <h1>{courtTitle}</h1>}
           <button type="button" ref={menuClose} aria-label={t.close} onClick={() => dismissMenu()}><X size={18} aria-hidden="true" /></button>
         </div>
+        <ClubhouseSettingsOptions active={clubhouseHud} label={translated('Court options', 'Настройки игры')}>
         {experience && !compareAudio && <fieldset className="live-practice-sound"><legend>{translated('Court sound', 'Звук корта')}</legend>
           <button type="button" role="switch" aria-label={translated('Court sound', 'Звук корта')} aria-checked={feedback} onClick={() => {
             const enabled = !feedback;
@@ -1028,6 +1039,7 @@ export function LivePractice({ disposable }: { disposable?: DisposableLiveSet } 
               onClick={() => setStyles(prev => ({ ...prev, [team]: st }))}>{t.styleNames[st]}</button>)}
           </fieldset>
         ))}</>}
+        </ClubhouseSettingsOptions>
         <div className="live-practice-menu-foot">
           {!disposable && <button type="button" disabled={!available} onClick={() => careerEntry ? controls.current?.startSet() : restart(hud.scenario)}><RotateCcw size={15} aria-hidden="true" />{t.restart}</button>}
           <div className="live-practice-language" aria-label={locale === 'en' ? 'Language' : 'Язык'}>
