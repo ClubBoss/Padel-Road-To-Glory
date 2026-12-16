@@ -187,6 +187,10 @@ export function heldAimFeedback(point: HeldAimView, locale: Locale, confirmation
   return (ru ? 'Цель: ' : 'Aim: ') + family + (depth ? ' · ' + depth : '');
 }
 
+export function readyHudScore(display: Pick<PracticeHud, 'near' | 'far'>, keepScore: boolean, games?: readonly [number, number]): Pick<PracticeHud, 'near' | 'far'> {
+  return { near: keepScore ? display.near : (games?.[0] ?? 0), far: keepScore ? display.far : (games?.[1] ?? 0) };
+}
+
 const INITIAL_HUD: PracticeHud = { scenario: 'reach', phase: 'loading', authority: 'auto', near: 0, far: 0, shots: 0 };
 const PACES = ['1', '0.85', '0.75'] as const;
 const DEFAULT_PACE = 0.85;
@@ -560,8 +564,11 @@ export function LivePractice({ disposable }: { disposable?: DisposableLiveSet } 
         }
         lastTime = null;
         playback.reset();
-        update({ ...INITIAL_HUD, cue: undefined, result: undefined, matchWinner: undefined, phase: 'ready', scenario, near: same ? display.near : 0, far: same ? display.far : 0,
-          ...(spec && liveSet ? { set: setStatus(liveSet), firstPoint: !liveSet.history.length, manualShot: false, aimLabel: undefined } : {}) });
+        const set = spec && liveSet ? setStatus(liveSet) : undefined;
+        // The first rendered score must use the same restored set as the points and server.
+        update({ ...INITIAL_HUD, cue: undefined, result: undefined, matchWinner: undefined, phase: 'ready', scenario,
+          ...readyHudScore(display, same, set?.games),
+          ...(set && liveSet ? { set, firstPoint: !liveSet.history.length, manualShot: false, aimLabel: undefined } : {}) });
       }
     }
 
