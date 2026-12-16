@@ -1,0 +1,28 @@
+.completion-cache-pending {
+  position: fixed;
+  inset-inline-end: max(0.5rem, env(safe-area-inset-right));
+  inset-block-start: max(0.5rem, env(safe-area-inset-top));
+  z-index: 999;
+  max-inline-size: min(20rem, calc(100vw - 1rem));
+  box-sizing: border-box;
+  padding: 0.625rem;
+  border: 1px solid #d2c4a3;
+  border-radius: 0.5rem;
+  background: #1f2927;
+  color: #f9f5ed;
+  font: 1rem/1.3 system-ui, sans-serif;
+}
+.completion-cache-pending[hidden] { display: none; }
+.completion-cache-pending p { margin: 0 0 0.35rem; }
+.completion-cache-pending button {
+  min-block-size: 44px;
+  max-inline-size: 100%;
+  margin: 0;
+  padding: 0.25rem 0.625rem;
+  border: 0;
+  border-radius: 0.3rem;
+  background: #f8d68c;
+  color: #1f2927;
+  font: inherit;
+}
+.completion-cache-pending button:focus-visible { outline: 3px solid #fff; }
