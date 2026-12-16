@@ -25,6 +25,7 @@ import { AXIS, trainingClock, type T } from './waveX2Model';
 import { TrainingMatchHandoff, type TrainingMatchTarget } from './TrainingMatchHandoff';
 import { AthleteTrainerBudget, type AthleteTrainerBudgetControls } from '../incrementalV02/AthleteTrainerBudget';
 import type { DrillReceipt } from './drillProgress';
+import { requestedTrainingAxis, type TrainingFocusRequest } from './trainingFocus';
 import { ReceiptDraws } from './GearDecision';
 import { focusBlock, ppSetProgress, sportCaseReserve } from './economyCopy';
 import { AthleteRibbon } from './AthleteRibbon';
@@ -71,6 +72,8 @@ export function WaveX2Athlete({
   focusSlot,
   gearMatch,
   focusAxis,
+  trainingFocusRequest,
+  onTrainingFocusApplied,
   beta = false,
   living = false,
   truthUi = false,
@@ -122,6 +125,8 @@ export function WaveX2Athlete({
   focusSlot?: ArchiveSlot;
   gearMatch?: RewardGearMatch;
   focusAxis?: PrimaryAxisId | 'endurance';
+  trainingFocusRequest?: TrainingFocusRequest;
+  onTrainingFocusApplied?: (request: TrainingFocusRequest) => void;
   beta?: boolean;
   living?: boolean;
   truthUi?: boolean;
@@ -189,8 +194,19 @@ export function WaveX2Athlete({
     comparePanel.current?.scrollIntoView({block:'center', behavior:'instant'});
   }, [compareId, premiumAthlete]);
   const [slot, setSlot] = useState<ArchiveSlot>(focusSlot ?? 'racket');
-  const [axis, setAxis] = useState<PrimaryAxisId | 'endurance'>(earthActive ? 'endurance' : state.development?.home?.axis ?? focusAxis ?? 'power');
+  const [chosenAxis, setAxis] = useState<PrimaryAxisId | 'endurance'>(earthActive ? 'endurance' : state.development?.home?.axis ?? focusAxis ?? 'power');
   const training = playtest && tab === 'training' && Boolean(state.development);
+  const athleteView = useRef<HTMLDivElement>(null);
+  const addressed = training ? requestedTrainingAxis(trainingFocusRequest, state, Boolean(earthActive)) : undefined;
+  const axis = addressed ?? chosenAxis;
+  useLayoutEffect(() => {
+    if (!addressed || !trainingFocusRequest || !onTrainingFocusApplied) return;
+    setAxis(addressed);
+    onTrainingFocusApplied(trainingFocusRequest);
+    if (trainingFocusRequest.keyboard) {
+      athleteView.current?.querySelector<HTMLElement>(`[data-testid="wx-axis-${addressed}"]`)?.focus();
+    }
+  }, [addressed, trainingFocusRequest, onTrainingFocusApplied]);
   const pairing = playtest && tab === 'partner';
   const kit = playtest && tab === 'equipment';
   const archive = state.archive;
@@ -289,7 +305,7 @@ export function WaveX2Athlete({
     : ['equipment', 'training', 'partner'];
 
   return (
-    <div className={pairing ? 'x2-enter x6 x7-pairing' : training || kit ? 'x2-enter x6' : 'x2-enter'} style={{ display: 'flex', flexDirection: 'column', gap: training || kit ? 7 : 12 }} data-testid="wx-equipment-view" data-athlete-tab={tab} lang={lang}>
+    <div ref={athleteView} className={pairing ? 'x2-enter x6 x7-pairing' : training || kit ? 'x2-enter x6' : 'x2-enter'} style={{ display: 'flex', flexDirection: 'column', gap: training || kit ? 7 : 12 }} data-testid="wx-equipment-view" data-athlete-tab={tab} lang={lang}>
       <div className="x2-seg" role="tablist" aria-label={t('Athlete', 'Атлет')}>
         {subTabs.map(k => (
           <button key={k} type="button" role="tab" aria-selected={tab === k} data-testid={`wx-subtab-${k}`} onClick={() => onTab(k)}>

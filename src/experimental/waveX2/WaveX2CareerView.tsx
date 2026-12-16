@@ -55,6 +55,7 @@ import { compareToEquipped, worthEquipping } from './gearCompare';
 import { resultPpGain, setOutcome } from './economyCopy';
 import { X3PairArt } from '../waveX3/X3PairArt';
 import { WaveX2Athlete, type X2AthleteTab } from './WaveX2Athlete';
+import type { TrainingFocusRequest } from './trainingFocus';
 import { WaveX2Career } from './WaveX2Career';
 import { WaveX2Home } from './WaveX2Home';
 import { livingArenaAvailable, WaveX2Matchday } from './WaveX2Matchday';
@@ -475,6 +476,7 @@ export function WaveX2CareerView({
 
   const [drillOpen, setDrillOpen] = useState(false);
   const [focusAxis, setFocusAxis] = useState<PrimaryAxisId | 'endurance'>();
+  const [trainingFocusRequest, setTrainingFocusRequest] = useState<TrainingFocusRequest>();
   const focusFromHomeDrill = useRef(false);
   useEffect(() => {
     if (!focusFromHomeDrill.current || tab !== 'athlete' || athleteTab !== 'training' || !focusAxis) return;
@@ -748,8 +750,10 @@ export function WaveX2CareerView({
                 ru={ru}
                 storageNamespace={presentationNamespace ?? 'talent-v03-preview'}
                 act={convergence.act}
-                onTrainAxis={axis => {
-                  setFocusAxis(axis);
+                onTrainAxis={(axis, keyboard) => {
+                  if (clubhouse && completeRpg && state.development)
+                    setTrainingFocusRequest({axis, keyboard});
+                  else setFocusAxis(axis);
                   chooseAthleteSubtab('training');
                 }}
                 onOpenPartners={() => chooseAthleteSubtab('partner')}
@@ -768,6 +772,8 @@ export function WaveX2CareerView({
             focusSlot={focusSlot}
             gearMatch={gearMatch}
             focusAxis={focusAxis}
+            trainingFocusRequest={trainingFocusRequest}
+            onTrainingFocusApplied={request => setTrainingFocusRequest(current => current === request ? undefined : current)}
             beta={resultB}
             state={state}
             ru={ru}

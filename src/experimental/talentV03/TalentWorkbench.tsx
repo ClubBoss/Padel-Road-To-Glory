@@ -54,7 +54,7 @@ export interface TalentWorkbenchProps {
   /** Optional controlled initial preview build (for tests/fixtures). */
   initialPlan?: TalentBuildStateV1;
   act: (action: CandidateAction) => void;
-  onTrainAxis?: (axis: FamilyId) => void;
+  onTrainAxis?: (axis: FamilyId, keyboard: boolean) => void;
   onOpenPartners?: () => void;
 }
 
@@ -562,7 +562,7 @@ function CareerWorkbench({
                     type="button"
                     className="t3-link-btn"
                     data-testid={`t3-train-${c.axis}`}
-                    onClick={() => onTrainAxis(c.axis)}
+                    onClick={event => onTrainAxis(c.axis, event.detail === 0)}
                   >
                     {t(`Train ${spec.axisName.en}`, `Тренировать: ${spec.axisName.ru}`)}
                   </button>

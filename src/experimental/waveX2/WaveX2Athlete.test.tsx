@@ -167,6 +167,16 @@ it('previews lawful Short, Focus and Coach effects and carried effort from the s
     const agility=renderToStaticMarkup(<WaveX2Athlete {...props} focusAxis="agility" />);
     expect(agility).toContain('data-testid="wx-focus-impact-agility"');
     expect(agility).not.toContain('data-testid="wx-focus-impact-power"');
+    const request = {axis:'control',keyboard:true} as const;
+    const directed = renderToStaticMarkup(<WaveX2Athlete {...props} clubhouse focusAxis="agility" trainingFocusRequest={request} />);
+    expect(directed).toContain(`aria-pressed="true" data-testid="wx-axis-control"`);
+    expect(directed).toContain(ru ? 'Контроль' : 'Control');
+    expect(directed).toContain('data-testid="wx-train-control"');
+    expect(directed).not.toContain('data-testid="wx-train-agility"');
+    const activeDirected = renderToStaticMarkup(<WaveX2Athlete {...props} clubhouse state={startHomeProgram(state, 'power')} trainingFocusRequest={request} />);
+    expect(activeDirected).toContain(`aria-pressed="true" data-testid="wx-axis-power"`);
+    expect(activeDirected).toContain('data-testid="wx-active-home-program"');
+    expect(activeDirected).not.toContain('data-testid="wx-train-control"');
     for (const inactive of [
       renderToStaticMarkup(<WaveX2Athlete {...props} disabled />),
       renderToStaticMarkup(<WaveX2Athlete {...props} state={{...state, athlete:{...state.athlete,axes:{...state.athlete.axes,power:30}}}} />),
