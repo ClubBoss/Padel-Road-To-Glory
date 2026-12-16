@@ -1,3 +1,4 @@
+import { readFileSync } from 'node:fs';
 import { renderToStaticMarkup } from 'react-dom/server';
 import { expect, it } from 'vitest';
 import { createArchiveCareer } from '../v10g/sportFirst';
@@ -111,4 +112,15 @@ it('names whether the reviewed item is committed before returning to the same Ma
       expect(after).toContain('data-testid="gear-return-matchday"');
     }
   }
+});
+
+
+it('keys earned Gear by review identity, not by the action availability during a save', () => {
+  const source = readFileSync(new URL('./WaveX2CareerView.tsx', import.meta.url), 'utf8');
+  const identity = source.match(/const gearReview = ([\s\S]+?)\n  const gearMatch =/)?.[1];
+  expect(identity).toBeDefined();
+  expect(identity).toMatch(/career === state.athlete.createdAtMs[\s\S]*seq === state.matchSeq[\s\S]*frontier === state.cleared[\s\S]*rival === trainingTarget.rivalName[\s\S]*champion === trainingTarget.champion[\s\S]*slot === focusSlot/);
+  expect(identity).not.toMatch(/\b(?:gearReady|disabled|onReopen|problemText|pendingPlay)\b/);
+  expect(source).toMatch(/const gearMatch = gearReady && gearReview/);
+  expect(source).toMatch(/key=\{gearReview \? /);
 });

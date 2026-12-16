@@ -544,10 +544,16 @@ export function WaveX2CareerView({
       setFocusSlot(archiveModel(model).slot);
       goFromControl('athlete', keyboard, 'equipment');
     } : undefined;
-  const gearMatch = gearReady && gearReturn && tab === 'athlete' && athleteTab === 'equipment'
+  // Keep the review mounted through an in-flight save or recoverable error.
+  // Action availability remains governed by gearReady, not by the React key.
+  const gearReview = gearReturn && trainingTarget && tab === 'athlete' && athleteTab === 'equipment'
+    && !state.draft && !state.tour?.active
     && gearReturn.career === state.athlete.createdAtMs && gearReturn.seq === state.matchSeq && gearReturn.frontier === state.cleared
     && gearReturn.rival === trainingTarget.rivalName && gearReturn.champion === trainingTarget.champion
-    ? { model: gearReturn.model, rival: gearReturn.rival, mode: trainingMode, open: (keyboard: boolean) => goFromControl('matchday', keyboard) }
+    && archiveModel(gearReturn.model).slot === focusSlot && state.archive?.owned.includes(gearReturn.model)
+    ? gearReturn : undefined;
+  const gearMatch = gearReady && gearReview
+    ? { model: gearReview.model, rival: gearReview.rival, mode: trainingMode, open: (keyboard: boolean) => goFromControl('matchday', keyboard) }
     : undefined;
   useEffect(() => {
     if (tab !== 'athlete' || athleteTab !== 'equipment') setGearReturn(undefined);
@@ -755,7 +761,7 @@ export function WaveX2CareerView({
             living={living}
             playtest={playtest}
             integrity={integrity}
-            key={gearMatch ? `earned-${gearMatch.model}-${state.matchSeq}` : focusSlot ?? 'athlete'}
+            key={gearReview ? `earned-${gearReview.model}-${state.matchSeq}` : focusSlot ?? 'athlete'}
             isX3={isX3}
             focusSlot={focusSlot}
             gearMatch={gearMatch}
