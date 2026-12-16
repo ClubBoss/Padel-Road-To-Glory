@@ -125,3 +125,30 @@ it('remembers actual sets with Sofia differently in the Regional and Masters cha
     ]) expect(untouched).not.toContain('journal-sofia-payoff');
   }
 });
+
+it('shows only the score slip or invitations warranted by the earned chapter, even on a later revisit', () => {
+  const start = fresh();
+  for (const ru of [false,true]) {
+    const render = (cleared: number, chapter: number, careerNotes=true) =>
+      renderToStaticMarkup(<LivingStoryJournal state={{...start,cleared,wins:cleared ? 3 : 0,matchSeq:cleared ? 2 : 0}} {...{ru,careerNotes}}
+        restoredCanon expanded initialChapter={chapter} onToggle={noop}/>);
+    const opening = render(0,0);
+    expect(opening).toContain('data-invitation-stage="score"');
+    expect(opening).not.toContain('data-signature');
+    const clue = render(1,2);
+    expect(clue).toContain('data-invitation-stage="clue"');
+    expect(clue).toContain('data-signature="marco"');
+    expect(clue).not.toContain('data-signature="elena"');
+    expect(clue).not.toContain(ru ? 'Финал не сыграли.' : 'The final was never played.');
+    const answer = render(3,4);
+    expect(answer).toContain('data-invitation-stage="answer"');
+    expect(answer).toContain(ru ? 'Финал не сыграли.' : 'The final was never played.');
+    expect(answer).not.toContain('data-signature="elena"');
+    const payoff = render(4,5);
+    expect(payoff).toContain('data-invitation-stage="signed"');
+    expect(payoff).toContain('data-signature="elena"');
+    expect(render(4,2)).toContain('data-invitation-stage="clue"');
+    expect(render(4,2)).not.toContain('data-signature="elena"');
+    expect(render(4,5,false)).not.toContain('data-invitation-stage');
+  }
+});

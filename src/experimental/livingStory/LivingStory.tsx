@@ -6,6 +6,7 @@ import { resolvePartnerPortrait } from '../waveX/waveXAssets';
 import { livingDestination } from '../waveX2/livingCareerProgress';
 import { sportingGoal } from '../waveX2/waveX2Model';
 import { isStoryResult, livingStory, type LivingStoryResult } from './storyModel';
+import { JournalFinalSlip } from './JournalFinalSlip';
 import { StoryOpening } from './StoryOpening';
 import './livingStory.css';
 
@@ -106,6 +107,7 @@ export function LivingStoryJournal({ state, ru, seen = 0, onSeen, expanded, onTo
         <article data-testid="living-story-chapter" aria-live="polite">
           <p className="living-story-tag">{entry.milestone}</p>
           <h3 tabIndex={-1} ref={heading}>{entry.title}</h3>
+          {careerNotes && restoredCanon && <JournalFinalSlip chapter={entry.id} ru={ru}/>}
           <p>{entry.text}</p>
           {sofiaPayoff && <div className="living-story-partnership" data-testid="journal-sofia-payoff">
             <img src={resolvePartnerPortrait('partner_sofia')} alt="" width={44} height={44}/>

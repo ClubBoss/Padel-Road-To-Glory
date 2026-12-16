@@ -112,3 +112,26 @@ dialog.living-home-sheet {
 }
 .living-story-partnership img { border-radius: 6px; object-fit: cover; }
 .living-story-partnership p { margin: 0; }
+
+/* The pinned score slip from the opening, recalled as its story unfolds. */
+.living-story-final-slip {
+  position: relative;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: center;
+  column-gap: 10px;
+  row-gap: 4px;
+  margin: 10px 0;
+  padding: 8px 10px;
+  color: #3a2926;
+  background: linear-gradient(166deg, #ead4a8, #e7c390);
+  border-block-end: 3px solid #b38c66;
+  border-radius: 3px;
+  font-size: .79rem;
+}
+.living-story-final-slip figcaption { grid-column: 1; font-weight: 750; }
+.living-story-final-lines { grid-column: 1; height: 7px; width: min(4rem, 100%); border-block: 1px solid #ad8254; }
+.living-story-final-score { grid-area: 1 / 2 / span 2 / 3; width: 26px; height: 23px; border: 1px solid #8b694b; }
+.living-story-final-signatures { display: flex; gap: 6px; grid-area: 1 / 2 / span 2 / 3; }
+.living-story-final-signatures span { min-width: 32px; border-block-end: 1px solid #8b694b; font-style: italic; }
+.living-story-final-slip p { grid-column: 1 / -1; margin: 0; }
