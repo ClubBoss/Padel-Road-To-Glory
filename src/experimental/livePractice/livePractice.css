@@ -372,6 +372,10 @@
 /* Keep round controls visually distinct but make their whole 44px box tappable. */
 .live-practice[data-playtest] .live-practice-tools button,
 .live-practice[data-playtest] .live-practice-top > a { position: relative; }
+/* The relative hit box must not inherit the narrow non-playtest offsets. */
+@media (max-width: 359px) {
+  .live-practice[data-playtest][data-ux-direction="clubhouse"] .live-practice-speed { inset: auto; }
+}
 .live-practice[data-playtest] .live-practice-tools button::after,
 .live-practice[data-playtest] .live-practice-top > a::after {
   content: "";
