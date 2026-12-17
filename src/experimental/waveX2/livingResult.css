@@ -316,3 +316,13 @@
 .living-result .club-result-terminal-tiebreak strong {
   font-variant-numeric: tabular-nums;
 }
+
+.living-result .club-result-played-plan {
+  display: flex;
+  align-items: baseline;
+  flex-wrap: wrap;
+  column-gap: .5rem;
+  row-gap: .125rem;
+  margin-block: .375rem 0;
+}
+.living-result .club-result-played-plan strong { color: var(--x2-text); }

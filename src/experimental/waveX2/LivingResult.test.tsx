@@ -521,3 +521,25 @@ it('connects the matching Live credit to the next Athlete point without treating
     { liveRecord: { ...record, setup: { ...record.setup, seq: 20 } } },
   ]) expect(render(invalid)).not.toContain('wx-athlete-xp-next-point');
 });
+
+it('shows the exact Live pair preparation, not current equipment or a claim of technique use', () => {
+  const state = { ...createArchiveCareer(1000, 'sport-stable'), matchSeq: 21 };
+  const base = playLiveSet(stageSetup('advanced').setup, PHYSICAL_POWER_V1_SCALE, 'idle');
+  const record = { ...base, setup: { ...base.setup, seq: 21, rivalName: loss.rival,
+    styles: { ...base.setup.styles, near: 'defensive' as const }, courtSideV1: 'left' as const,
+    progression: { endurance: 0, angle: true } },
+    outcome: { ...base.outcome, winner: 'far' as const, finalScore: {
+      ...base.outcome.finalScore, gamesPlayer: 1, gamesOpponent: 4, setsWonPlayer: 0, setsWonOpponent: 1,
+    } } };
+  const render = (other: Partial<React.ComponentProps<typeof LivingResult>> = {}, ru = false) => renderToStaticMarkup(
+    <LivingResult {...actions} clubhouse explainRewardSource state={state} liveRecord={record} reward={loss}
+      ru={ru} t={(en, local) => ru ? local : en} {...other} />);
+  expect(render()).toContain('Defend · Left · Soft Angle equipped');
+  expect(render({}, true)).toContain('Защита · Слева · Мягкий угол выбран');
+  expect(render({liveRecord: {...record, setup: {...record.setup, courtSideV1: undefined, progression: undefined}}}))
+    .not.toContain('Soft Angle equipped');
+  for (const invalid of [
+    {liveRecord: {...record, setup: {...record.setup, seq: 20}}}, {problemText: 'Retry'},
+    {reward: {...loss, source: 'canonical' as const}}, {reward: {...loss, won: true}},
+  ]) expect(render(invalid)).not.toContain('result-played-plan');
+});

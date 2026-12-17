@@ -128,6 +128,20 @@ export function LivingResult({
     : canonicalReceiptMatches ? state.last?.match.finalScore : undefined;
   const exactSource = Boolean(explainRewardSource && state.matchSeq > 0 && recordedScore &&
     reward.scoreLabel === `${recordedScore.gamesPlayer}–${recordedScore.gamesOpponent}`);
+  // This is what went onto court, not today's inventory or a diagnosis of the score.
+  const playedSetup = clubhouse && exactSource && reward.source === 'live' &&
+    !state.draft && !problemText && liveRecord?.outcome.winner === (reward.won ? 'near' : 'far') &&
+    recordedScore?.setsWonPlayer === (reward.won ? 1 : 0) &&
+    recordedScore?.setsWonOpponent === (reward.won ? 0 : 1)
+    ? liveRecord.setup : undefined;
+  const playedStyle = playedSetup?.styles.near === 'attacking' ? t('Net pressure', 'У сетки')
+    : playedSetup?.styles.near === 'defensive' ? t('Defend', 'Защита')
+    : playedSetup?.styles.near === 'balanced' ? t('Balanced', 'Баланс') : undefined;
+  const playedSide = playedSetup?.courtSideV1 === 'left' ? t('Left', 'Слева')
+    : playedSetup?.courtSideV1 === 'right' ? t('Right', 'Справа') : undefined;
+  const playedPlan = [playedStyle, playedSide,
+    playedSetup?.progression?.angle === true ? t('Soft Angle equipped', 'Мягкий угол выбран') : undefined,
+  ].filter(Boolean).join(' · ');
   // At terminal Live the in-progress tie-break flag becomes false, but the
   // final 5–4 games and retained numeric points remain in the same outcome.
   const tiePoints = clubhouse && exactSource && reward.source === 'live' &&
@@ -297,6 +311,9 @@ export function LivingResult({
               <span>{t('Tie-break', 'Тай-брейк')}</span>
               <strong dir="ltr">{terminalTie[0]}–{terminalTie[1]}</strong>
             </div>}
+            {playedPlan && <p className="living-result-note club-result-played-plan" data-testid="result-played-plan">
+              <span>{t('Set preparation', 'Подготовка к сету')}</span> <strong>{playedPlan}</strong>
+            </p>}
             {observation && <p className={premium2 ? "living-result-note living-result-observation" : "living-result-note"} data-testid="living-result-note">{observation}</p>}
           </Scorecard>
 
