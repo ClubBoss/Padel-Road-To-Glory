@@ -1,3 +1,4 @@
+import { isResolvedSwingCue, liveReadoutPriority } from './clubhouseLiveCue';
 import { wrapCourtSettingsFocus } from './courtSettingsFocus';
 import { PremiumScore } from './PremiumScore';
 import { choiceCopy } from '../incrementalV02/choiceCopy';
@@ -650,6 +651,9 @@ export function LivePractice({ disposable }: { disposable?: DisposableLiveSet } 
             if (pattern) vibrate(pattern);
           }
           if (event.kind === 'stroke') {
+            if (clubhouseHud && event.actor === 'alex' && isResolvedSwingCue(display.cue)) {
+              update({ cue: undefined, cueTier: undefined });
+            }
             // Authentic cues only: each comes from a real contact, never from presentation alone.
             if (event.actor === 'alex' && event.requested === 'pressure' && event.resolved !== 'pressure') showCue('downgrade', 95);
             else if (physicalCandidate && event.actor === 'alex' && event.resolved === 'finesse') showCue('lob', 85);
@@ -797,8 +801,10 @@ export function LivePractice({ disposable }: { disposable?: DisposableLiveSet } 
   const available = hud.phase !== 'loading' && hud.phase !== 'error';
   const live = hud.phase === 'live' || hud.phase === 'ready';
   const authority = live && hud.manualShot ? 'shot' : hud.authority;
+  const priority = liveReadoutPriority(hud.cue, Boolean(hud.aimLabel && authority === 'manual'), clubhouseHud);
+  const showIntentInMode = !(clubhouseHud && isResolvedSwingCue(hud.cue));
   const modeLabel = hud.phase === 'paused' ? t.paused : authority === 'manual' ? translated('Manual move', 'Движение вручную')
-    : live && hud.aimLabel ? hud.aimLabel : authority === 'shot' ? translated('Manual shot', 'Удар вручную') : t.auto;
+    : live && showIntentInMode && hud.aimLabel ? hud.aimLabel : authority === 'shot' ? translated('Manual shot', 'Удар вручную') : t.auto;
   const guidance = translated('Drag on the left to move. Release for Auto.', 'Ведите слева для движения. Отпустите для автоигры.');
   const zoneGuide = experience && disposable?.aimVersion === HELD_FAMILY_V2;
   const holdAimGuide = zoneGuide && (inc2Enabled() || clubhousePressureCopy);
@@ -863,8 +869,8 @@ export function LivePractice({ disposable }: { disposable?: DisposableLiveSet } 
           <div className="playtest-status" role="status">
             <span className="live-practice-authority" data-mode={hud.phase === 'paused' ? 'paused' : authority}><i aria-hidden="true" />{modeLabel}</span>
             {hud.phase === 'ready' && <span className="live-practice-serve">{t.serves(exhibition?.names[hud.set.server] ?? t.names[hud.set.server], hud.set.attempt)}</span>}
-            {hud.phase === 'live' && hud.aimLabel && authority === 'manual' && <span>{hud.aimLabel}</span>}
-            {hud.phase === 'live' && !(hud.aimLabel && authority === 'manual') && hud.cue && hud.cue !== 'takeover' && (
+            {hud.phase === 'live' && priority === 'aim' && <span>{hud.aimLabel}</span>}
+            {hud.phase === 'live' && priority === 'cue' && hud.cue && (
               <span className="live-practice-cue" data-tier={hud.cueTier ?? 'normal'}>{t[hud.cue]}</span>
             )}
           </div>
