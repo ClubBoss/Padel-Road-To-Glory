@@ -29,6 +29,7 @@ import { requestedTrainingAxis, type TrainingFocusRequest } from './trainingFocu
 import { ReceiptDraws } from './GearDecision';
 import { focusBlock, ppSetProgress, sportCaseReserve } from './economyCopy';
 import { AthletePlayingProfile } from './AthletePlayingProfile';
+import { EquippedKitSpotlight } from './EquippedKitSpotlight';
 import { AthleteRibbon } from './AthleteRibbon';
 import { CollectionPanel } from './CollectionPanel';
 import { StoryLink } from '../livingCareerV05/LivingCareerExtras';
@@ -247,8 +248,6 @@ export function WaveX2Athlete({
   const lastCase = archive?.cases.at(-1);
   const lastBought = lastCase && lastCase.kind !== 'earned' && lastCase.seq === state.matchSeq ? lastCase : undefined;
   const equippedId = equipped[slot];
-  const wornBonuses = equippedId ? DELTA_AXES.filter(a => archiveModel(equippedId).bonus[a] > 0)
-    .map(a => [AXIS[lang][a], gearValue(archiveModel(equippedId).bonus[a])]) : [];
 
   const slotItems = owned
     .map(id => archiveModel(id))
@@ -375,7 +374,8 @@ export function WaveX2Athlete({
           </section>
 
           <section className={`x2-card ${equippedId ? `x2-r-${archiveModel(equippedId).grade}` : ''}`} data-testid="wx-slot-detail" data-club-kit={experience && kit ? (alternatives > 0 ? 'alternatives' : 'worn') : undefined} ref={detailRef} key={kit ? slot : undefined}>
-            <div className="club-worn-item">
+            {experience && kit ? <EquippedKitSpotlight slot={slot} id={equippedId} ru={ru} t={t}
+              mode={coverage.find(report => report.channel === slot)?.renderMode} /> : <div className="club-worn-item">
               <span className="x2-eyebrow">{SLOT[lang][slot]} · {t('equipped', 'надето')}</span>
               <h3 className="x2-h3 x2-rarity" style={{ marginTop: 4 }}>
                 {equippedId ? archiveModelName(t, equippedId, true) : t('Starter kit', 'Стартовый комплект')}
@@ -393,10 +393,7 @@ export function WaveX2Athlete({
                   ? t('Card art matches this item.', 'Картинка соответствует предмету.')
                   : t('Card art shows the slot type.', 'Картинка показывает тип слота.') }</>}
               </p>
-              {experience && kit && wornBonuses.length > 0 && <dl className="club-worn-bonuses">
-                {wornBonuses.map(([name,value]) => <div key={name}><dt>{name}</dt><dd>+{value}</dd></div>)}
-              </dl>}
-            </div>
+            </div>}
 
             {convergence && slotItems.length > 0 && <p className="x2-eyebrow club-owned-list-title" data-testid="wx-owned-list-title">
               <span className="club-owned-total">{t('Owned options', 'В коллекции')} · {slotItems.length}</span>

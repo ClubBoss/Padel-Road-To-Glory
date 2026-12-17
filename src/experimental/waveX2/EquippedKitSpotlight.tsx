@@ -1,0 +1,40 @@
+import { archiveModelName } from '../bplus/ArchivePanels';
+import { archiveModel, type ArchiveLoadout, type ArchiveSlot } from '../bplus/archive';
+import type { SlotRenderMode } from '../integratedMatch/contract';
+import { DELTA_AXES } from '../w19/deltaEngine';
+import { gearValue, SLOT } from './gearCompare';
+import { KitIcon } from './PlaytestKit';
+import { AXIS, type T } from './waveX2Model';
+import './equippedKitSpotlight.css';
+
+export function EquippedKitSpotlight({ slot, id, mode, ru, t }: {
+  slot: ArchiveSlot;
+  id: ArchiveLoadout[ArchiveSlot];
+  mode?: SlotRenderMode;
+  ru: boolean;
+  t: T;
+}) {
+  const lang = ru ? 'ru' : 'en';
+  const item = id ? archiveModel(id) : undefined;
+  const bonuses = item ? DELTA_AXES.filter(axis => item.bonus[axis] > 0) : [];
+  return <div className="club-worn-item equipped-kit-spotlight" data-testid="equipped-kit-spotlight">
+    <div className="equipped-kit-art" aria-hidden="true"><KitIcon slot={slot} id={id}/></div>
+    <div className="equipped-kit-detail">
+      <span className="x2-eyebrow">{SLOT[lang][slot]} · {t('equipped', 'надето')}</span>
+      <h3 className="x2-h3 x2-rarity">{id ? archiveModelName(t, id, true) : t('Starter kit', 'Стартовый комплект')}</h3>
+      <p className="x2-small" data-testid="wx-slot-honesty">{mode === 'authored_geometry'
+        ? t('Racket shape is shown on court.', 'На корте видна форма ракетки.')
+        : mode === 'palette_layer'
+          ? t('Equipment color is shown on court.', 'На корте виден цвет экипировки.')
+          : mode === 'fallback_base'
+            ? t('The court uses a shared model.', 'На корте используется общая модель.')
+            : mode === 'unsupported'
+              ? t('Stats only. The court keeps its base look.', 'Только характеристики. Вид на корте не меняется.')
+              : t('No court preview for this slot.', 'Нет предпросмотра этого слота на корте.')}</p>
+    </div>
+    {item && bonuses.length > 0 && <dl className="club-worn-bonuses equipped-kit-bonuses"
+      aria-label={t('Bonuses from this equipped item', 'Бонусы надетого предмета')}>
+      {bonuses.map(axis => <div key={axis}><dt>{AXIS[lang][axis]}</dt><dd>+{gearValue(item.bonus[axis])}</dd></div>)}
+    </dl>}
+  </div>;
+}

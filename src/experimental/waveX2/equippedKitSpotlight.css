@@ -1,0 +1,26 @@
+.equipped-kit-spotlight {
+  display: grid;
+  grid-template-columns: minmax(0, 76px) minmax(0, 1fr);
+  gap: 8px 12px;
+  align-items: center;
+}
+.equipped-kit-art {
+  aspect-ratio: 1;
+  min-width: 0;
+  display: grid;
+  place-items: center;
+  border: 1px solid var(--x2-line);
+  border-radius: 12px;
+  background: radial-gradient(circle, #38504c 0%, #172732 70%);
+}
+.equipped-kit-art :is(img, svg) {
+  display: block;
+  width: 84%;
+  max-height: 84%;
+  aspect-ratio: 1;
+  object-fit: contain;
+  image-rendering: pixelated;
+}
+.equipped-kit-detail { min-width: 0; overflow-wrap: anywhere; }
+.equipped-kit-detail :is(h3, p) { margin: 4px 0 0; }
+.equipped-kit-spotlight .equipped-kit-bonuses { grid-column: 1 / -1; margin: 0; }
