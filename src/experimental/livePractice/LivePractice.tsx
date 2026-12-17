@@ -1,3 +1,4 @@
+import { CourtReadiness } from './courtReadiness';
 import { closureFrame, pauseForCourtSettings, resumeClosureDoneAt } from './pausedPointClosure';
 import { liveSetStatus } from './goldenPoint';
 import { liveServeHandoff } from './liveServeHandoff';
@@ -488,7 +489,10 @@ export function LivePractice({ disposable }: { disposable?: DisposableLiveSet } 
     observer.observe(court);
     resize();
 
+    const readiness = new CourtReadiness(clubhouseHud, document.hidden);
+
     function pause() {
+      readiness.interrupt(display.phase);
       audio?.stop();
       if (audio && hapticsRef.current) vibrate(0);
       joystick.release();
@@ -813,6 +817,9 @@ export function LivePractice({ disposable }: { disposable?: DisposableLiveSet } 
       if (modeRef.current === 'match') controls.current?.startMatch();
       else if (modeRef.current === 'set') controls.current?.startSet();
       else if (frozenComparison) controls.current?.start('reach');
+      // Restore the same recorder and serve as normal, but don't let a loading
+      // interruption auto-play it on resolution or on return to the window.
+      if (readiness.holdLoadedCourt(display.phase, document.hidden)) pause();
     }).catch(() => {
       if (!abort.signal.aborted) update({ phase: 'error' });
     });
