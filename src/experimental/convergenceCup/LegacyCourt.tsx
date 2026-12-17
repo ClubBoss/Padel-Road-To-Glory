@@ -28,13 +28,13 @@ export function LegacyCourt({ sourceDb, closure = false, experience = false, qui
   const lock = useRef(false);
   const returnFocus = useRef(false);
   const nextAction = useRef<HTMLButtonElement>(null);
+  const [pending, setPending] = useState(false);
   useEffect(() => {
-    if (journeyCupReturn && returnFocus.current && !court && !error && nextAction.current) {
+    if (journeyCupReturn && returnFocus.current && !court && !error && !pending && nextAction.current) {
       returnFocus.current = false;
       nextAction.current.focus();
     }
-  }, [journeyCupReturn, court, error]);
-  const [pending, setPending] = useState(false);
+  }, [journeyCupReturn, court, error, pending]);
   const cupDb = isolatedCupDb ?? (complete ? COMPLETION_CUP_DB : premium2 ? PREMIUM_EXPERIENCE_CUP_DB : quickWins ? QUICK_WINS_CUP_DB : experience ? EXPERIENCE_CUP_DB : closure ? CLOSURE_CUP_DB : CUP_DB);
   const stores = useMemo(() => ({ cup: new IdbAuthority(cupDb), source: new IdbAuthority(sourceDb) }), [cupDb, sourceDb]);
   const problem = (err: unknown) => closure && err instanceof Error && err.message === 'qualification'
@@ -52,7 +52,7 @@ export function LegacyCourt({ sourceDb, closure = false, experience = false, qui
     }).catch((err: unknown) => { if (mounted) fail(problem(err)); });
     return () => { mounted = false; };
   }, [stores, closure, experience]);
-  const retry = async () => {
+  const retry = async (keyboard: boolean) => {
     if (!continuous) { location.reload(); return; }
     if (lock.current) return;
     lock.current = true;
@@ -65,6 +65,7 @@ export function LegacyCourt({ sourceDb, closure = false, experience = false, qui
       show(head);
       play(undefined);
       setPlan('balanced');
+      returnFocus.current = journeyCupReturn && keyboard;
       fail(false);
     } catch (err) { fail(problem(err)); }
     finally { lock.current = false; setPending(false); }
@@ -82,7 +83,7 @@ export function LegacyCourt({ sourceDb, closure = false, experience = false, qui
     <section className="mx-auto max-w-md grid gap-4">
       {back}
       <p role="alert">{t('The Cup save changed or is unavailable.', 'Сохранение кубка изменилось или недоступно.')}</p>
-      <button type="button" className="min-h-11 rounded-xl p-3 font-bold bg-amber-300 text-slate-950" disabled={pending} aria-busy={pending} onClick={() => void retry()}>{pending ? t('Opening Cup…', 'Открываем кубок…') : continuous ? t('Reopen Cup', 'Открыть кубок заново') : t('Reload Cup', 'Перезагрузить кубок')}</button>
+      <button type="button" className="min-h-11 rounded-xl p-3 font-bold bg-amber-300 text-slate-950" disabled={pending} aria-busy={pending} onClick={event => void retry(event.detail === 0)}>{pending ? t('Opening Cup…', 'Открываем кубок…') : continuous ? t('Reopen Cup', 'Открыть кубок заново') : t('Reload Cup', 'Перезагрузить кубок')}</button>
     </section>
   </main>;
   if (court) return <LivePractice disposable={{...court, premium2}}/>;
@@ -104,7 +105,7 @@ export function LegacyCourt({ sourceDb, closure = false, experience = false, qui
   const receipt = explicitCupOutcome && last ? cupReceiptCopy(last.winner, round, fresh, t) : undefined;
   // A new-edition guide already supplies this cue; keep only the prior outcome.
   const receiptNext = !(edition && fresh && round === 'glass') ? receipt?.next : undefined;
-  const start = async () => {
+  const start = async (keyboard: boolean) => {
     if (lock.current) return;
     lock.current = true;
     setPending(true);
@@ -112,6 +113,7 @@ export function LegacyCourt({ sourceDb, closure = false, experience = false, qui
       if (!live) {
         if ((await cup.settle(view)).status !== 'applied') throw Error('stale');
         await reopen();
+        returnFocus.current = journeyCupReturn && keyboard;
         return;
       }
       const current = roadEnabled ? await cup.currentCourt(view) : view;
@@ -173,7 +175,7 @@ export function LegacyCourt({ sourceDb, closure = false, experience = false, qui
       <div className="rounded-2xl bg-slate-800 p-4 text-center">
         <p>{t('Your pair · First to two sets','Ваша пара · До двух побед')}</p>
         <strong role="status" data-testid="score" className="text-5xl">{near} : {cp.completed.length-near}</strong>
-        {roadEnabled ? <CupSeriesSets completed={cp.completed} live={live} active={Boolean(cp.active)} t={t}/> :
+        {roadEnabled ? <CupSeriesSets completed={cp.completed} live={live} active={Boolean(cp.active)} round={round} t={t}/> :
           <p>{cp.completed.map(r => r.outcome.winner === 'near' ? t('Win','Победа') : t('Loss','Поражение')).join('  ·  ')}</p>}
       </div>
       {mayChoose ? <fieldset className="grid grid-cols-3 gap-2">
@@ -183,7 +185,7 @@ export function LegacyCourt({ sourceDb, closure = false, experience = false, qui
           onClick={() => setPlan(p)}>{planLabel(p)}</button>)}
       </fieldset> : experience && <p className="text-sm">{t('Series tactic: ','Тактика серии: ')}{planLabel(openingPlan ?? 'balanced')}</p>}
       {tacticLockNote && <p id="cup-tactic-lock-note" className="text-sm text-slate-300">{tacticLockNote}</p>}
-      <button ref={nextAction} data-testid={live ? 'start' : 'claim'} disabled={pending} aria-busy={pending} aria-describedby={actionDescription} className="p-4 rounded-xl font-bold bg-amber-300 text-slate-950" onClick={start}>
+      <button ref={nextAction} data-testid={live ? 'start' : 'claim'} disabled={pending} aria-busy={pending} aria-describedby={actionDescription} className="p-4 rounded-xl font-bold bg-amber-300 text-slate-950" onClick={event => void start(event.detail === 0)}>
         {pending ? t('Loading…', 'Загрузка…') : live ? cp.active ? t('Resume set','Продолжить сет') : t('Play set ','Сыграть сет ') + (cp.completed.length+1)
           : opened.winner === 'far' ? t('Defeat · Next cup','Поражение · Новый кубок') : round === 'glass' ? t('Win · To final','Победа · В финал') : t('Claim trophy','Получить кубок')}
       </button>

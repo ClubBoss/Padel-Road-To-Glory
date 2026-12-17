@@ -53,3 +53,14 @@ it('discloses only archived previous legs separately from the new series action'
   expect(html).toContain('4–2');
   expect(html).not.toMatch(/cup-next-set|aria-current|<button|0–0/);
 });
+
+it('describes only the next actual semifinal or final stakes from the settled legs', () => {
+  const show = (legs: typeof completed, round: 'glass' | 'overhead', active = false, live = true, t: (en: string, ru: string) => string = en) =>
+    renderToStaticMarkup(<CupSeriesSets completed={legs} live={live} active={active} t={t} round={round}/>);
+  expect(show([], 'glass')).not.toContain('cup-set-stakes');
+  expect(show([completed[0]!], 'glass')).toContain('A set win seals the semifinal.');
+  expect(show([completed[1]!], 'overhead', true)).toContain('Win this set to stay in the final.');
+  expect(show(completed, 'overhead', true, true, ru)).toContain('Этот сет решит исход финала.');
+  expect(show(completed, 'overhead', false, false)).not.toContain('cup-set-stakes');
+  expect(show([completed[0]!, completed[0]!], 'glass')).not.toContain('cup-set-stakes');
+});
