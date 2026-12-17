@@ -1,4 +1,4 @@
-import { isGoldenPoint } from './goldenPoint';
+import { liveSetStatus } from './goldenPoint';
 import { liveServeHandoff } from './liveServeHandoff';
 import { partnerReturnedAfterMiss } from './manualPartnerReturn';
 import { courtBackAction } from './courtLeave';
@@ -566,13 +566,6 @@ export function LivePractice({ disposable }: { disposable?: DisposableLiveSet } 
       },
     };
 
-    const setStatus = (set: LiveSet, fault?: 'fault' | 'double'): NonNullable<PracticeHud['set']> => {
-      const next = set.next();
-      const label = (n: number) => set.tieBreak ? String(n) : ['0', '15', '30', '40'][n] ?? '';
-      return { games: [set.games.near, set.games.far], points: [label(set.points.near), label(set.points.far)], tieBreak: set.tieBreak,
-        server: next.server, attempt: next.attempt, ...(set.winner ? { winner: set.winner } : {}), ...(fault ? { fault } : {}) };
-    };
-
     function begin(scenario: Scenario, opts: { match: boolean; keepScore: boolean; set?: boolean }) {
       {
         if (!pack) return;
@@ -601,7 +594,7 @@ export function LivePractice({ disposable }: { disposable?: DisposableLiveSet } 
         }
         lastTime = null;
         playback.reset();
-        const set = spec && liveSet ? setStatus(liveSet) : undefined;
+        const set = spec && liveSet ? liveSetStatus(liveSet) : undefined;
         const serveHandoff = clubhouseHud && spec && liveSet
           ? liveServeHandoff(liveSet.history.at(-1), spec, liveSet.winner) : undefined;
         // The first rendered score must use the same restored set as the points and server.
@@ -754,7 +747,7 @@ export function LivePractice({ disposable }: { disposable?: DisposableLiveSet } 
             if (fault) update({ cue: 'fault' });
             update({ phase: 'ended', authority: 'auto', result: point.result, shots: point.hits, near: liveSet.games.near, far: liveSet.games.far,
               terminal,
-              set: setStatus(liveSet, fault), cue: fault ? 'fault' : display.cue });
+              set: liveSetStatus(liveSet, fault), cue: fault ? 'fault' : display.cue });
           } else
           update({ phase: 'ended', authority: 'auto', result: point.result, shots: point.hits, near, far,
             matchWinner: over ? (near > far ? 'near' : 'far') : undefined });
