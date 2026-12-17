@@ -41,6 +41,24 @@ describe('private court feedback', () => {
     expect(draw('forehand').ball.trailColor).toBe('#fff3a6');
     expect(draw('lob', true).ball.trailColor).toBe('#fff3a6');
   });
+  it('accentuates only the actual shortened Soft Angle flight and preserves its contact in reduced motion', () => {
+    const premium = { ...frame, visualMode: 'premium-v1' as const };
+    const volley: PracticeEvent = { ...hard, action: 'volley_fh', speed: 12, softAngle: { fromDepth: 3.1, toDepth: 2.5 } };
+    const draw = (events: PracticeEvent[], reduced = false, continuous = true, guide: 'landing' | 'path' = 'landing') =>
+      courtFeel(premium, { tick: 6, events }, guide, reduced, true, continuous);
+    expect(draw([volley]).observedCourtMark?.softAngleContact).toBe(true);
+    expect(draw([volley]).ball.trailColor).toBe('#a8f1da');
+    expect(draw([volley]).ball.trail).toHaveLength(7);
+    expect(draw([volley], true).observedCourtMark?.softAngleContact).toBe(true);
+    expect(draw([volley], true).ball.trailColor).toBe('#fff3a6');
+    expect(draw([volley], false, true, 'path').aimPreview).toBe(premium.aimPreview);
+    expect(draw([volley], false, true, 'path').ball).toBe(premium.ball);
+    for (const rejected of [draw([hard]), draw([volley, glass]), draw([{ ...volley, actor: 'mateo' }]),
+      draw([{ ...volley, softAngle: { fromDepth: 2.5, toDepth: 2.5 } }]), draw([volley], false, false)]) {
+      expect(rejected.observedCourtMark?.softAngleContact).toBeUndefined();
+      expect(rejected.ball.trailColor).not.toBe('#a8f1da');
+    }
+  });
   it('leaves the path alone and reduces optional motion', () => {
     const point = { tick: 4, events: [hard] };
     expect(courtFeel(frame, point, 'path', false).ball).toBe(frame.ball);

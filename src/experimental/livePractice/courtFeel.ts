@@ -1,6 +1,7 @@
 import type { MatchRenderFrame } from '../integratedMatch/PadelMatchRenderer';
 import type { BallGuide } from './practiceFrame';
 import type { PracticeEvent, PracticePoint } from './simulation';
+import { appliedSoftAngle } from './clubhouseLiveCue';
 import { baselineTone } from './sportingFeedback';
 
 // Opt-in, disposable Playtest. No effect on the input stream or sporting record.
@@ -43,12 +44,13 @@ export function courtFeel(frame: MatchRenderFrame, point: Pick<PracticePoint, 't
   const returning = stroke && stroke.incoming > 0 ? stroke : undefined;
   const attack = returning && returning.speed > 24;
   const recovery = returning && returning.offGlass && returning.stretch >= 0.7;
-  const accent = attack ? '#ff9957' : recovery ? '#80eaff' : undefined;
+  const softAngle = Boolean(continuousPresentation && frame.visualMode === 'premium-v1' && returning && appliedSoftAngle(returning));
+  const accent = softAngle ? '#a8f1da' : attack ? '#ff9957' : recovery ? '#80eaff' : undefined;
   const burst = frame.impactBurst;
   const path = guide === 'path';
   const trackedFlight = continuousPresentation && frame.visualMode === 'premium-v1';
   const flightColor = accent ?? (trackedFlight && returning?.action === 'lob' ? '#b8f0ff' : '#fff3a6');
-  const samples = reduced ? 4 : accent ? 11 : 7;
+  const samples = reduced ? 4 : softAngle ? 7 : accent ? 11 : 7;
   // Event receipt, not forecast. One observed mark only; a newer floor/wall,
   // net fault or terminal event supersedes the previous visible contact cue.
   const observed = wave1Readability ? observedCourtMark(point) : undefined;
@@ -62,7 +64,8 @@ export function courtFeel(frame: MatchRenderFrame, point: Pick<PracticePoint, 't
     ...frame,
     clearBall: true,
     depthSortedFlight: trackedFlight && !path,
-    ...(wave1Readability ? { wave1Readability, observedCourtMark: groundOnset ? { ...observed, groundOnsetContrast: true } : observed, ...(continuousPresentation ? { continuousPresentation } : {}) } : {}),
+    ...(wave1Readability ? { wave1Readability, observedCourtMark: groundOnset ? { ...observed, groundOnsetContrast: true }
+      : softAngle && observed?.kind === 'contact' ? { ...observed, softAngleContact: true } : observed, ...(continuousPresentation ? { continuousPresentation } : {}) } : {}),
     impactBurst: !wave1Readability && !reduced && returning && burst && (accent || burst.progress < 0.6) ? {
       ...burst,
       color: accent ?? '#fff6d6',

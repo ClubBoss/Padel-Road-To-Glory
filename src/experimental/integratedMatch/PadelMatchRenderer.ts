@@ -65,6 +65,7 @@ export type MatchRenderFrame = Omit<IntegratedMatchFrame, 'source' | 'diagnostic
     readonly x: number; readonly y: number; readonly z: number;
     readonly age: number; readonly sidePlane?: boolean;
     readonly groundOnsetContrast?: boolean;
+    readonly softAngleContact?: boolean;
   };
   readonly source: IntegratedMatchFrame['source'] | 'live-practice';
 };
@@ -1610,7 +1611,8 @@ export class PadelMatchRenderer {
     ctx.stroke();
     // Read the ball as lime, its real racket contact as copper. The existing
     // shape, contrast under-stroke, event lifetime and wall/floor palette stay.
-    ctx.strokeStyle = mark.kind === 'contact' && ballOutline ? '#ffc295'
+    ctx.strokeStyle = mark.kind === 'contact' && mark.softAngleContact ? '#a8f1da'
+      : mark.kind === 'contact' && ballOutline ? '#ffc295'
       : mark.kind === 'glass' ? '#b9effc' : mark.kind === 'bounce' && continuousPresentation ? '#c4e8b7' : '#fff1b6';
     ctx.lineWidth = continuousPresentation ? (mark.kind === 'bounce' ? 1.55 : 1.45) : 1.35;
     ctx.stroke();
