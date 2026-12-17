@@ -1,3 +1,5 @@
+import type { PracticeEvent } from './simulation';
+
 /** These two cues come from actual Alex swing events, not held intent. */
 export const isResolvedSwingCue = (cue?: string) => cue === 'whiff' || cue === 'downgrade';
 
@@ -26,4 +28,13 @@ export function manualHandoffReadout(input: {
     // describing hand release as an immediate handoff would be wrong there.
     releaseHint: active && phase === 'live' && authority === 'manual' && !aimLabel && (!cue || cue === 'takeover'),
   };
+}
+
+/** The shot target was tightened by the technique; landing/point outcomes are separate. */
+export function appliedSoftAngle(event: PracticeEvent) {
+  if (event.kind !== 'stroke' || event.actor !== 'alex' ||
+      (event.action !== 'volley_fh' && event.action !== 'volley_bh')) return false;
+  const angle = event.softAngle;
+  return Boolean(angle && Number.isFinite(angle.fromDepth) && Number.isFinite(angle.toDepth) &&
+    angle.toDepth > 0 && angle.fromDepth > angle.toDepth);
 }

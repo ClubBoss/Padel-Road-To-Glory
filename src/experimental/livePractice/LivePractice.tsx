@@ -1,4 +1,4 @@
-import { isResolvedSwingCue, liveReadoutPriority, manualHandoffReadout } from './clubhouseLiveCue';
+import { appliedSoftAngle, isResolvedSwingCue, liveReadoutPriority, manualHandoffReadout } from './clubhouseLiveCue';
 import { wrapCourtSettingsFocus } from './courtSettingsFocus';
 import { PremiumScore, scoreBeat } from './PremiumScore';
 import { choiceCopy } from '../incrementalV02/choiceCopy';
@@ -32,7 +32,7 @@ import './livePractice.css';
 
 type Locale = 'en' | 'ru';
 type Phase = 'loading' | 'ready' | 'live' | 'paused' | 'ended' | 'error';
-type Cue = 'lob' | 'whiff' | 'fault' | 'floor' | 'rearGlass' | 'recovery' | 'downgrade' | 'smash' | 'recoveryWin' | 'winner' | 'takeover';
+type Cue = 'lob' | 'whiff' | 'fault' | 'floor' | 'rearGlass' | 'recovery' | 'downgrade' | 'smash' | 'recoveryWin' | 'winner' | 'takeover' | 'softAngle';
 type Tier = 'normal' | 'strong' | 'exceptional';
 const copy = {
   en: {
@@ -58,6 +58,7 @@ const copy = {
     lob: 'Lob', whiff: 'Missed swing', floor: 'First bounce', rearGlass: 'Rear glass', recovery: 'Returned off glass',
     downgrade: 'Pressure not possible here: placed shot', smash: 'Smash', recoveryWin: 'Great recovery', winner: 'Winner', moments: 'Moments', momentNames: { restrained: 'Restrained', enhanced: 'Enhanced' },
     guide: 'Ball guide', guideNames: { off: 'Off', landing: 'Landing', path: 'Path' }, longRally: 'shots in the rally',
+    softAngle: 'Soft Angle used',
     takeover: 'You have control · 1×', speed: (s: number) => `Auto speed ${s}×`, speedNext: (s: number) => `Auto speed ${s}×. Switch to ${s === 3 ? 1 : s + 1}×`,
     speedLocked: 'Auto speed 1×. Release the controls to speed up', speedHelp: 'Speed 2× and 3× fast-forward Auto play. Touching the court returns to 1× at once.',
     scenarios: {
@@ -98,6 +99,7 @@ const copy = {
     lob: 'Свеча', whiff: 'Промах', floor: 'Первый отскок', rearGlass: 'Заднее стекло', recovery: 'Возврат от стекла',
     downgrade: 'Сильный удар здесь невозможен: обычный удар', smash: 'Смэш', recoveryWin: 'Отличный возврат', winner: 'Победный удар', moments: 'Эффекты', momentNames: { restrained: 'Сдержанно', enhanced: 'Ярче' },
     guide: 'Подсказка мяча', guideNames: { off: 'Выкл', landing: 'Приземление', path: 'Траектория' }, longRally: 'ударов в розыгрыше',
+    softAngle: 'Сыгран «Мягкий угол»',
     takeover: 'Управление у вас · 1×', speed: (s: number) => `Скорость авто ${s}×`, speedNext: (s: number) => `Скорость авто ${s}×. Переключить на ${s === 3 ? 1 : s + 1}×`,
     speedLocked: 'Скорость авто 1×. Отпустите управление, чтобы ускорить', speedHelp: 'Скорость 2× и 3× ускоряет автоигру. Касание корта сразу возвращает 1×.',
     scenarios: {
@@ -651,11 +653,12 @@ export function LivePractice({ disposable }: { disposable?: DisposableLiveSet } 
             if (pattern) vibrate(pattern);
           }
           if (event.kind === 'stroke') {
-            if (clubhouseHud && event.actor === 'alex' && isResolvedSwingCue(display.cue)) {
+            if (clubhouseHud && event.actor === 'alex' && (isResolvedSwingCue(display.cue) || display.cue === 'softAngle')) {
               update({ cue: undefined, cueTier: undefined });
             }
             // Authentic cues only: each comes from a real contact, never from presentation alone.
             if (event.actor === 'alex' && event.requested === 'pressure' && event.resolved !== 'pressure') showCue('downgrade', 95);
+            else if (clubhouseHud && appliedSoftAngle(event)) showCue('softAngle', 85);
             else if (physicalCandidate && event.actor === 'alex' && event.resolved === 'finesse') showCue('lob', 85);
             else {
               // Intensity comes from the real ball speed of the real contact: normal, strong (over 24 m/s), exceptional (over 30).
@@ -801,7 +804,7 @@ export function LivePractice({ disposable }: { disposable?: DisposableLiveSet } 
   const available = hud.phase !== 'loading' && hud.phase !== 'error';
   const live = hud.phase === 'live' || hud.phase === 'ready';
   const authority = live && hud.manualShot ? 'shot' : hud.authority;
-  const priority = liveReadoutPriority(hud.cue, Boolean(hud.aimLabel && authority === 'manual'), clubhouseHud);
+  const priority = liveReadoutPriority(hud.cue, Boolean(hud.aimLabel && (authority === 'manual' || clubhouseHud && hud.cue === 'softAngle')), clubhouseHud);
   const showIntentInMode = !(clubhouseHud && isResolvedSwingCue(hud.cue));
   const handoff = manualHandoffReadout({ clubhouse: clubhouseHud, phase: hud.phase, authority,
     speed: pacing.speed, speedEnabled: fastForward, cue: hud.cue, aimLabel: hud.aimLabel });
@@ -872,7 +875,7 @@ export function LivePractice({ disposable }: { disposable?: DisposableLiveSet } 
           <div className="playtest-status" role="status">
             <span className="live-practice-authority" data-mode={hud.phase === 'paused' ? 'paused' : authority}><i aria-hidden="true" />{modeLabel}</span>
             {hud.phase === 'ready' && <span className="live-practice-serve">{t.serves(exhibition?.names[hud.set.server] ?? t.names[hud.set.server], hud.set.attempt)}</span>}
-            {hud.phase === 'live' && priority === 'aim' && <span>{hud.aimLabel}</span>}
+            {hud.phase === 'live' && priority === 'aim' && authority === 'manual' && <span>{hud.aimLabel}</span>}
             {hud.phase === 'live' && priority === 'cue' && hud.cue && (
               <span className="live-practice-cue" data-tier={hud.cueTier ?? 'normal'}>{t[hud.cue]}</span>
             )}

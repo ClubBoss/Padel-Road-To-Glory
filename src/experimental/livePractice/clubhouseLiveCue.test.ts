@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { isResolvedSwingCue, liveReadoutPriority, manualHandoffReadout } from './clubhouseLiveCue';
+import { appliedSoftAngle, isResolvedSwingCue, liveReadoutPriority, manualHandoffReadout } from './clubhouseLiveCue';
 
 describe('Clubhouse live readout', () => {
   it('shows a real missed or downgraded swing in the existing cue slot rather than held aim', () => {
@@ -33,5 +33,22 @@ describe('Clubhouse handoff in the existing status', () => {
     expect(manualHandoffReadout({...moving,cue:'whiff'})).toEqual({takeover:false, releaseHint:false});
     expect(manualHandoffReadout({...moving,phase:'ready'})).toEqual({takeover:true, releaseHint:false});
     expect(manualHandoffReadout({...moving,authority:'shot'})).toEqual({takeover:true, releaseHint:false});
+  });
+});
+
+describe('actual Soft Angle contact receipt', () => {
+  const volley = {kind:'stroke', actor:'alex', action:'volley_bh', tick:17, x:0, y:.9, z:2,
+    reach:.4, speed:16, stretch:.35, incoming:8, offGlass:false} as const;
+  it('only acknowledges an actual shorter volley target, not mere loadout/intent or a point result', () => {
+    expect(appliedSoftAngle({...volley,softAngle:{fromDepth:3.1,toDepth:2.5}})).toBe(true);
+    expect(appliedSoftAngle(volley)).toBe(false);
+    expect(appliedSoftAngle({...volley,action:'forehand',softAngle:{fromDepth:3.1,toDepth:2.5}})).toBe(false);
+    expect(appliedSoftAngle({...volley,actor:'mateo',softAngle:{fromDepth:3.1,toDepth:2.5}})).toBe(false);
+    expect(appliedSoftAngle({...volley,softAngle:{fromDepth:2.5,toDepth:2.5}})).toBe(false);
+    expect(appliedSoftAngle({...volley,softAngle:{fromDepth:3.1,toDepth:NaN}})).toBe(false);
+  });
+  it('keeps active aim acknowledgment above a positive technique cue', () => {
+    expect(liveReadoutPriority('softAngle',true,true)).toBe('aim');
+    expect(liveReadoutPriority('softAngle',false,true)).toBe('cue');
   });
 });
