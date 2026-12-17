@@ -50,6 +50,11 @@ export function courtFeel(frame: MatchRenderFrame, point: Pick<PracticePoint, 't
   // Event receipt, not forecast. One observed mark only; a newer floor/wall,
   // net fault or terminal event supersedes the previous visible contact cue.
   const observed = wave1Readability ? observedCourtMark(point) : undefined;
+  // Keep the new leg distinct at a real racket, court, or glass impact. The
+  // newest sample can be one tick behind; only paint samples we can bound to
+  // this leg. The event glyph remains the contact anchor, not a predicted path.
+  const outgoingSamples = !reduced && continuousPresentation && observed
+    ? Math.min(samples, Math.max(1, Math.ceil(observed.age / 2))) : samples;
   const groundOnset = ballOnsetContrast && continuousPresentation && observed?.kind === 'contact' &&
     observed.age >= 0 && observed.age <= 3 && returning && !returning.offGlass &&
     (returning.action === 'forehand' || returning.action === 'backhand');
@@ -68,7 +73,7 @@ export function courtFeel(frame: MatchRenderFrame, point: Pick<PracticePoint, 't
       ...frame.ball,
       trailColor: (!reduced && accent) || '#fff3a6',
       // Motion history is newest-first. Leave prediction and aim preview unchanged.
-      trail: frame.ball.trail.slice(0, samples),
+      trail: frame.ball.trail.slice(0, outgoingSamples),
     },
   };
 }
