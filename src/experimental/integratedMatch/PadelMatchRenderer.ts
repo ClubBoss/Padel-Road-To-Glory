@@ -1,3 +1,4 @@
+import { serviceMarkerStrokes } from './readyServiceMarker';
 import {
   COURT_WORLD,
   getCourtCalibration,
@@ -54,6 +55,7 @@ export type MatchRenderFrame = Omit<IntegratedMatchFrame, 'source' | 'diagnostic
   readonly readingDepth?: boolean;
   readonly wave1Readability?: boolean;
   readonly continuousPresentation?: boolean;
+  readonly readyServer?: { readonly server: string; readonly attempt: 1 | 2 };
   /** A recent authoritative visible event. Never sourced from an aim/landing forecast. */
   readonly observedCourtMark?: {
     readonly kind: 'contact' | 'bounce' | 'glass';
@@ -565,6 +567,21 @@ export class PadelMatchRenderer {
         ctx.lineWidth = 1.05;
         ctx.beginPath();
         ctx.ellipse(ground.x, ground.y + 1.2, rx * 1.15, ry * 1.18, 0, 0, Math.PI * 2);
+        ctx.stroke();
+      }
+      if (frame.readyServer?.server === actor.id && !frame.ball.visible && !frame.isHoldingPoint) {
+        const stitches = serviceMarkerStrokes(ground.x, ground.y + 1, rx, frame.readyServer.attempt);
+        ctx.lineCap = 'round';
+        ctx.beginPath();
+        for (const mark of stitches) {
+          ctx.moveTo(mark.x, mark.y + mark.size * 0.45);
+          ctx.lineTo(mark.x + mark.size, mark.y - mark.size * 0.45);
+        }
+        ctx.strokeStyle = '#132332';
+        ctx.lineWidth = 2.8;
+        ctx.stroke();
+        ctx.strokeStyle = '#ffe0a6';
+        ctx.lineWidth = 1.3;
         ctx.stroke();
       }
       ctx.restore();

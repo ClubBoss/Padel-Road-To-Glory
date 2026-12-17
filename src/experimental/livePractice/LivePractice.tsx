@@ -1,3 +1,4 @@
+import { readyServiceMarker } from '../integratedMatch/readyServiceMarker';
 import { appliedSoftAngle, isResolvedSwingCue, liveReadoutPriority, manualHandoffReadout } from './clubhouseLiveCue';
 import { wrapCourtSettingsFocus } from './courtSettingsFocus';
 import { PremiumScore, scoreBeat } from './PremiumScore';
@@ -738,7 +739,9 @@ export function LivePractice({ disposable }: { disposable?: DisposableLiveSet } 
       const frame = practiceFrame(shown, display.near + display.far - Number(Boolean(point.result)), pack, contacts, locale,
         resolveAll(tracker, shown), tracker.ballTrail(shown, visualModeRef.current ? 11 : 9), guideRef.current, exhibitionRef.current, visualModeRef.current, Boolean(aimVersion), reducedMotion, experience);
       const presented = selective ? courtFeel(frame, shown, guideRef.current, reducedMotion, wave1Readability, continuousPresentation, ballOnsetContrast) : frame;
-      renderer.render(ctx!, presented, pack, width, height, courtFirstStage(width, height, computeCourtStageRect(width, height, 'Cplus')), {
+      const readyServer = readyServiceMarker(clubhouseHud && shown === point && !point.result,
+        display.phase, point.ready, point.serve, display.set);
+      renderer.render(ctx!, readyServer ? { ...presented, readyServer } : presented, pack, width, height, courtFirstStage(width, height, computeCourtStageRect(width, height, 'Cplus')), {
         locale, reducedMotion, showContactOverlay: false, elapsedSec: shown.tick * STEP, ballNameplateGap, ballNameplateCutout: ballOnsetContrast,
       });
       if (audit && auditTick !== point.tick) {
