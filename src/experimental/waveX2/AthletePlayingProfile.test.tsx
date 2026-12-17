@@ -1,3 +1,4 @@
+import {creditSet, freshRpg, toggleAngle} from '../../lib/legacies/progression';
 import { renderToStaticMarkup } from 'react-dom/server';
 import { expect, it } from 'vitest';
 import { createArchiveCareer } from '../v10g/sportFirst';
@@ -19,4 +20,30 @@ it('separates earned base, allocated ranks and worn kit without attributing them
     expect(draft).not.toContain('Open training');
     expect(renderToStaticMarkup(<AthletePlayingProfile state={{...state,archive:undefined}} ru={ru} t={t} ranks={{}} />)).toBe('');
   }
+});
+
+it('connects the actual live loadout and unspent budget to their existing decision surfaces', () => {
+  const state = createArchiveCareer(1000, 'sport-stable');
+  const earned = creditSet(freshRpg(),{id:'first-fixture-set',won:true});
+  const learned = {...earned,learnedAngle:true,effort:{...earned.effort,control:30}};
+  const dressed = toggleAngle(learned);
+  const noop = () => {};
+  const render = (rpg: typeof learned | undefined, ru = false, delta = state) =>
+    renderToStaticMarkup(<AthletePlayingProfile state={delta} ranks={{}} ru={ru} t={(en,local)=>ru?local:en}
+      rpg={rpg} openAttributes={noop} openTalents={noop}/>);
+  expect(render(learned)).toContain('Learned, not equipped');
+  expect(render(learned)).toContain('Development points available: 1');
+  expect(render(learned)).toContain('Review point options');
+  expect(render(learned)).toContain('Open Talents');
+  expect(render(dressed,true)).toContain('Оснащён');
+  expect(render(dressed,true)).toContain('Свободных очков развития: 0');
+  expect(render(dressed,true)).not.toContain('К вариантам вложения');
+  expect(render(earned)).not.toContain('Open Talents');
+  expect(render(earned)).toContain('Locked');
+  expect(render(undefined)).not.toContain('wx-playing-profile-live-build');
+  const frozen = {...state,draft:{plan:'balanced',rivalName:'Mia & Leo'}} as typeof state;
+  const draft = render(learned,false,frozen);
+  expect(draft).not.toContain('Review point options');
+  expect(draft).not.toContain('Open Talents');
+  expect(draft).toContain('The prepared set keeps its saved setup.');
 });

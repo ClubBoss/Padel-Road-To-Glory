@@ -860,6 +860,7 @@ export function WaveX2CareerView({
             experience={experience}
             convergence={Boolean(convergence)}
             latestSetCredit={convergence?.rpg.earnedSets.at(-1)}
+            playingRpg={!problemText && !onReopen && !pendingPlay ? convergence?.rpg : undefined}
             convergenceGearRanks={convergence ? { power: permanentRank(convergence.rpg, "power"), agility: permanentRank(convergence.rpg, "agility"), control: permanentRank(convergence.rpg, "control") } : undefined}
             truthUi={truthUi}
             living={living}

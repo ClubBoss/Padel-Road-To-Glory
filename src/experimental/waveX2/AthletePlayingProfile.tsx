@@ -1,3 +1,4 @@
+import { angleAccess, availableSp, type RpgState } from '../../lib/legacies/progression';
 import { archiveBonus } from '../bplus/archive';
 import { DELTA_AXES, type DeltaState } from '../w19/deltaEngine';
 import { gearValue } from './gearCompare';
@@ -10,12 +11,19 @@ const courtRole = {
   control: ['Shot placement', 'Точность удара'],
 } as const;
 
-export function AthletePlayingProfile({state, ranks, ru, t, openTraining, openGear}: {
+export function AthletePlayingProfile({state, ranks, rpg, ru, t, openTraining, openGear, openAttributes, openTalents}: {
   state: DeltaState; ranks: Ranks; ru: boolean; t: T;
+  rpg?: RpgState;
   openTraining?: () => void; openGear?: () => void;
+  openAttributes?: () => void; openTalents?: () => void;
 }) {
   if (!state.archive) return null;
   const worn = archiveBonus(state.archive.equipped);
+  const points = rpg && Math.max(0, availableSp(rpg));
+  const technique = !rpg ? undefined : !angleAccess(rpg) ? t('Locked','Закрыт')
+    : rpg.learnedAngle && rpg.activeAngle ? t('Equipped','Оснащён')
+    : rpg.learnedAngle ? t('Learned, not equipped','Изучен, не оснащён')
+    : t('Ready to learn','Можно изучить');
   return <details className="em2-progression" data-testid="wx-playing-profile">
     <summary>{t('How I play', 'Моя игра')}</summary>
     <p className="x2-small">{state.draft
@@ -42,6 +50,18 @@ export function AthletePlayingProfile({state, ranks, ru, t, openTraining, openGe
       'Train to grow the base in both modes. Development points and worn kit are distinct Live inputs. Endurance trains separately; this comparison shows no Endurance modifier.',
       'Тренировки развивают базу для обоих режимов. Очки развития и надетое снаряжение учитываются отдельно в Live. Выносливость тренируется отдельно; здесь её модификатор не показан.',
     )}</p>
+    {rpg && <div className="x2-small" data-testid="wx-playing-profile-live-build">
+      <p>{t('Live · Soft Angle','Live · «Мягкий угол»')}: <strong>{technique}</strong>.{' '}
+        {t(`Development points available: ${points}`, `Свободных очков развития: ${points}`)}.</p>
+      {!state.draft && <div className="x2-split">
+        {Boolean(points) && openAttributes && <button type="button" className="x2-btn" style={{minHeight:44}} onClick={openAttributes}>
+          {t('Review point options','К вариантам вложения')}
+        </button>}
+        {angleAccess(rpg) && openTalents && <button type="button" className="x2-btn" style={{minHeight:44}} onClick={openTalents}>
+          {t('Open Talents','К талантам')}
+        </button>}
+      </div>}
+    </div>}
     {(openTraining || openGear) && <div className="x2-split">
       {openTraining && <button type="button" className="x2-btn" style={{minHeight:44}} onClick={openTraining}>{t('Open training','К тренировкам')}</button>}
       {openGear && <button type="button" className="x2-btn" style={{minHeight:44}} onClick={openGear}>{t('View gear','К снаряжению')}</button>}

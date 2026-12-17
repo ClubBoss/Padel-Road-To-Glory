@@ -1,3 +1,4 @@
+import type { RpgState } from '../../lib/legacies/progression';
 import { choiceCopy } from '../incrementalV02/choiceCopy';
 import './maxAthlete.css';
 import './freezeExperience.css';
@@ -87,6 +88,7 @@ export function WaveX2Athlete({
   experience = false,
   convergence = false,
   convergenceGearRanks,
+  playingRpg,
   latestSetCredit,
   premiumAthlete,
   clubhouse = false,
@@ -158,6 +160,7 @@ export function WaveX2Athlete({
   earthTraining?: ReactNode;
   earthActive?: boolean;
   convergenceGearRanks?: Partial<DeltaState['athlete']['axes']>;
+  playingRpg?: RpgState;
   latestSetCredit?: string;
   onTrainAxis: (axis: PrimaryAxisId, extended?: boolean) => void;
   onToggleHomeProgram: () => void;
@@ -208,6 +211,20 @@ export function WaveX2Athlete({
   const [chosenAxis, setAxis] = useState<PrimaryAxisId | 'endurance'>(earthActive ? 'endurance' : state.development?.home?.axis ?? focusAxis ?? 'power');
   const training = playtest && tab === 'training' && Boolean(state.development);
   const athleteView = useRef<HTMLDivElement>(null);
+  const attributesRequested = useRef(false);
+  function openAttributes() {
+    const control = athleteView.current?.querySelector<HTMLElement>('[data-testid="wx-athlete-progression"]');
+    if (!control) return;
+    const details = control.closest('details');
+    if (!details) return;
+    details.open = true;
+    control.focus();
+  }
+  useLayoutEffect(() => {
+    if (tab !== 'training' || !attributesRequested.current) return;
+    attributesRequested.current = false;
+    openAttributes();
+  }, [tab]);
   const addressed = training ? requestedTrainingAxis(trainingFocusRequest, state, Boolean(earthActive)) : undefined;
   const axis = addressed ?? chosenAxis;
   useLayoutEffect(() => {
@@ -324,7 +341,15 @@ export function WaveX2Athlete({
   return (
     <div ref={athleteView} className={pairing ? 'x2-enter x6 x7-pairing' : training || kit ? 'x2-enter x6' : 'x2-enter'} style={{ display: 'flex', flexDirection: 'column', gap: training || kit ? 7 : 12 }} data-testid="wx-equipment-view" data-athlete-tab={tab} lang={lang}>
       {clubhouse && convergence && detailedKitTotals && convergenceGearRanks && <AthletePlayingProfile
-        state={state} ranks={convergenceGearRanks} ru={ru} t={t}
+        state={state} ranks={convergenceGearRanks} ru={ru} t={t} rpg={playingRpg}
+        openAttributes={!disabled && progressionPanel ? () => {
+          if (tab === 'training') openAttributes();
+          else {
+            attributesRequested.current = true;
+            onTab('training');
+          }
+        } : undefined}
+        openTalents={!disabled && talentWorkbench && tab !== 'talents' ? () => onTab('talents') : undefined}
         openTraining={tab !== 'training' ? () => onTab('training') : undefined}
         openGear={tab !== 'equipment' ? () => onTab('equipment') : undefined} />}
       <div className="x2-seg" role="tablist" aria-label={t('Athlete', 'Атлет')}>
