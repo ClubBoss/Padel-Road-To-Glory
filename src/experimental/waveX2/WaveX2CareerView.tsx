@@ -80,13 +80,14 @@ import '../redesignDirections/clubhouseOutcome.css';
 import { HomeDrill, confirmedHomeDrillStart, useDrillReceipt } from './HomeDrill';
 import { IncHomePanel, type IncrementalProp } from '../incrementalV02/IncHomePanel';
 import { EARTH_EFFORT } from '../liveSettlement/candidateCareer';
-import { incProgression, configOf, INC_VERSION_V2 } from '../incrementalV02/state';
+import { incProgression, configOf, INC_VERSION_V2, moveQuote } from '../incrementalV02/state';
 import { TalentWorkbench } from '../talentV03/TalentWorkbench';
 import { clubhouseUxEnabled, readLivingMute, readLivingStorySeen, writeLivingMute, writeLivingStorySeen } from './livingSession';
 
 import { purchasedKitReview } from './purchasedKitReview';
 import { committedShortDrillPreparation, developmentPreparationTarget, preparationChoice, readPreparationTarget, resultPreparationTarget, writePreparationTarget, type PreparationTarget } from './rematchPreparation';
 import { resultTrainerInvestment } from './resultTrainerInvestment';
+import { homeMoveOutcome, homeMoveTarget, type HomeMoveRequest } from './homeMovePreparation';
 import { resultWinDevelopmentTarget } from './resultWinDevelopment';
 import { currentSchoolSetupVisit, schoolSetupVisitStillMatches, type SchoolSetupVisit } from './schoolSetupVisit';
 
@@ -255,6 +256,7 @@ export function WaveX2CareerView({
   const quickBusy = useRef(false);
   const [choice, setChoice] = useState<MatchChoice>();
   const [openArena, setOpenArena] = useState(false);
+  const homeMoveRequest = useRef<HomeMoveRequest & { namespace: string } | undefined>(undefined);
   const developmentPreparationEnabled = Boolean(clubhouse && nextTrainingUx && continuousCareerRoutes && integrity &&
     closure && incremental?.inc.version === INC_VERSION_V2);
   const preparationNamespace = (rematchPreparation || developmentPreparationEnabled) && integrity ? presentationNamespace : undefined;
@@ -726,6 +728,31 @@ export function WaveX2CareerView({
     && !state.development?.home && !state.development?.coach && convergence?.earth === undefined
     ? { rival: trainingTarget.rivalName, mode: trainingMode, open: (keyboard: boolean) => openDevelopmentMatchday(trainingTarget, trainingMode, keyboard) }
     : undefined;
+  const selectedForHomeMove = (choice?.kind === 'ordinary' && choice.name === trainingTarget?.rivalName) ||
+    (preparedDevelopment && preparedIntent === trainingTarget);
+  const selectedHomeMove = tab === 'home' && !modal && developmentMatch?.mode === 'live' && preparationNamespace
+    ? homeMoveTarget(state, trainingTarget, selectedForHomeMove, plan, courtSideEnabled ? courtSide : undefined) : undefined;
+  const currentMoveRequest = homeMoveRequest.current?.namespace === preparationNamespace ? homeMoveRequest.current : undefined;
+  const movePhase = incremental && homeMoveOutcome(incremental.inc, selectedHomeMove, currentMoveRequest);
+  const movePreparation = movePhase && incremental && selectedHomeMove && preparationNamespace && developmentMatch
+    ? {
+        rival: selectedHomeMove.rival,
+        phase: movePhase,
+        open: developmentMatch.open,
+        relocate: () => {
+          const price = moveQuote(incremental.inc);
+          if (price === null || price > incremental.cashCents) return;
+          const request = { namespace: preparationNamespace, target: selectedHomeMove, nextTier: incremental.inc.tier + 1, price };
+          homeMoveRequest.current = request;
+          void (async () => {
+            try {
+              // Only the authority publishes a Move. The view never predicts a debit or gain.
+              if (await incremental.act({ op: 'move' })) return;
+            } catch { /* The existing write path reports the failure. */ }
+            if (homeMoveRequest.current === request) homeMoveRequest.current = undefined;
+          })();
+        },
+      } : undefined;
   const gearReady = nextTrainingUx && !disabled && incremental?.inc.version === INC_VERSION_V2
     && trainingMode && trainingTarget && !pendingPlay && !state.draft && !state.tour?.active && !onReopen && !problemText;
   const trainingMatch = receipt ? developmentMatch : undefined;
@@ -971,7 +998,7 @@ export function WaveX2CareerView({
             onUpgradeHome={() => void onDevelop(improveDeltaHome)}
             onCollect={() => void onDevelop(collectDelta)}
             incremental={incremental ? { tier: incremental.inc.tier, tiers: configOf(incremental.inc).maxTiers,
-              panel: <IncHomePanel clubhouse={clubhouse} reviewTrainerDrill={trainerDrillReview} earthActive={convergence?.earth !== undefined} earthCapped={Boolean(convergence && convergence.rpg.effort.endurance >= 90)} prop={incremental} state={state} ru={ru} t={t} disabled={disabled || Boolean(onReopen)} /> } : undefined}
+              panel: <IncHomePanel clubhouse={clubhouse} reviewTrainerDrill={trainerDrillReview} movePreparation={movePreparation} earthActive={convergence?.earth !== undefined} earthCapped={Boolean(convergence && convergence.rpg.effort.endurance >= 90)} prop={incremental} state={state} ru={ru} t={t} disabled={disabled || Boolean(onReopen)} /> } : undefined}
           />
         )}
         {tab === 'athlete' && athleteTab === 'training' && !premiumAthlete && convergence && <LegacyAthlete cupWithRpg={experience} rpg={convergence.rpg}

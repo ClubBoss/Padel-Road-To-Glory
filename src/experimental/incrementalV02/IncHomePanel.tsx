@@ -56,7 +56,8 @@ function gainLine(inc: IncState, t: T): string | null {
   return null;
 }
 
-export function IncHomePanel({ prop, state, ru, t, disabled, earthActive, earthCapped, reviewTrainerDrill, clubhouse = false }: {
+export function IncHomePanel({ prop, state, ru, t, disabled, earthActive, earthCapped, reviewTrainerDrill, movePreparation, clubhouse = false }: {
+  movePreparation?: { rival: string; phase: 'hold' | 'moved'; open: (keyboard: boolean) => void; relocate: () => void };
   reviewTrainerDrill?: { axis: PrimaryAxisId; open: (keyboard: boolean) => void }; clubhouse?: boolean; earthActive?: boolean; earthCapped?: boolean; prop: IncrementalProp; state: DeltaState; ru: boolean; t: T; disabled: boolean }) {
   const { inc, cashCents, act } = prop;
   const c = configOf(inc);
@@ -300,7 +301,10 @@ export function IncHomePanel({ prop, state, ru, t, disabled, earthActive, earthC
 
       <div className={'inc2-move' + (move !== null ? ' is-ready' : '')} data-testid="inc2-move-row">
         {move !== null
-          ? <button type="button" className="x2-btn is-gold" data-testid="inc2-move" disabled={busy || move > cashCents} onClick={() => act({ op: 'move' })}
+          ? <button type="button" className="x2-btn is-gold" data-testid="inc2-move" disabled={busy || move > cashCents} onClick={() => {
+              if (moveChoice && movePreparation?.phase === 'hold') movePreparation.relocate();
+              else act({ op: 'move' });
+            }}
               title={formatCashCents(move)} aria-describedby={moveChoice ? 'inc2-move-decision' : undefined}
               aria-label={t(`Move to ${names[inc.tier + 1]} for ${formatCashCents(move)}`, `Переехать: ${names[inc.tier + 1]} за ${formatCashCents(move)}`)}>
               <ArrowUpRight size={14} aria-hidden="true" /> {names[inc.tier + 1]} · <span className="x2-num">{compact(move)}</span>
@@ -318,6 +322,12 @@ export function IncHomePanel({ prop, state, ru, t, disabled, earthActive, earthC
           {t('Trainer and Computer yields stay the same; higher upgrade levels open. Staying keeps your Cash.', 'Эффект тренажёров и компьютера сохранится, откроются новые уровни. Можно остаться и сохранить деньги.')}
           {state.draft && <> {t('Finish or cancel the prepared set to move.', 'Чтобы переехать, завершите или отмените подготовленный сет.')}</>}
         </small> : <small>{t('Every bonus carries over to the new home.', 'Все бонусы переедут вместе с вами.')}</small>)}
+        {moveChoice && !busy && movePreparation && <button type="button" className="x2-btn is-quiet" style={{ minHeight: 44 }}
+          data-testid="inc2-move-preparation" onClick={event => movePreparation.open(event.detail === 0)}>
+          {movePreparation.phase === 'hold'
+            ? t(`Keep Cash · review ${movePreparation.rival} setup`, `Сохранить деньги · к матчу: ${movePreparation.rival}`)
+            : t(`New home · return to ${movePreparation.rival} setup`, `Новый дом · к матчу: ${movePreparation.rival}`)}
+        </button>}
       </div>
       <p className="inc2-foot">{t('Effort shown per 60s session. Clips pause during training and matches.', 'Усилия указаны за 60 с. Во время тренировок и матчей запись на паузе.')}</p>
       {clubhouse && <details className="clubhouse-home-upgrades clubhouse-home-figures" data-testid="clubhouse-home-figures">
