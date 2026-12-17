@@ -155,8 +155,10 @@ it('keeps the earned arrival chapter available in its current club after a newer
   expect(en).toContain('Arrived here after your Regional Clay Circuit title');
   expect(en).toContain('Two sides of the glass');
   expect(render(state, true)).toContain('Две стороны стекла');
+  expect(render({ ...state, matchSeq: 10, last: null })).toContain('lw-earned-arrival');
+  expect(render(receipt({ ...state, matchSeq: 10 }, 'Camila & Diego', true, { advanced: true }))).not.toContain('lw-earned-arrival');
   for (const other of [
-    { ...state, matchSeq: 10 },
+    { ...state, matchSeq: 9 },
     { ...state, draft: {} as NonNullable<DeltaState['draft']> },
     { ...state, archive: {...archive,cases: []} },
     { ...state, archive: {...archive,cases: [...archive.cases,...archive.cases]} },

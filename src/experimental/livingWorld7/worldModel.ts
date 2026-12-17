@@ -93,7 +93,8 @@ export function earnedClubArrival(state: DeltaState, club: WorldClub, ru: boolea
   const awards = state.archive?.cases.filter(c => c.kind === 'earned' && c.milestone === `milestone:title:${club.index}`);
   if (!prior || awards?.length !== 1) return;
   const award = awards[0]!;
-  if (!Number.isSafeInteger(award.seq) || award.seq < 1 || award.seq >= state.matchSeq || award.tier !== club.index) return;
+  if (!Number.isSafeInteger(award.seq) || award.seq < 1 || award.seq > state.matchSeq || award.tier !== club.index) return;
+  if (award.seq === state.matchSeq && titleMoment(state, ru)?.kind === 'won') return;
   const chapter = titleChapter(state, club.index - 1);
   if (chapter !== undefined) return { from: venueName(prior.name, ru), chapter };
 }
