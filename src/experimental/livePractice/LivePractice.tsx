@@ -1,3 +1,4 @@
+import { liveServeHandoff } from './liveServeHandoff';
 import { partnerReturnedAfterMiss } from './manualPartnerReturn';
 import { courtBackAction } from './courtLeave';
 import { ClubhouseSoundSwitch } from './ClubhouseSoundSwitch';
@@ -140,6 +141,7 @@ interface PracticeHud {
   manualShot?: boolean;
   aimLabel?: string;
   firstPoint?: boolean;
+  serveHandoff?: ActorId;
   /** Live-set state shown on the court: games, current point labels, who serves and which serve. */
   set?: { games: [number, number]; points: [string, string]; tieBreak: boolean; server: ActorId; attempt: 1 | 2; winner?: 'near' | 'far'; fault?: 'fault' | 'double' };
 }
@@ -599,8 +601,10 @@ export function LivePractice({ disposable }: { disposable?: DisposableLiveSet } 
         lastTime = null;
         playback.reset();
         const set = spec && liveSet ? setStatus(liveSet) : undefined;
+        const serveHandoff = clubhouseHud && spec && liveSet
+          ? liveServeHandoff(liveSet.history.at(-1), spec, liveSet.winner) : undefined;
         // The first rendered score must use the same restored set as the points and server.
-        update({ ...INITIAL_HUD, cue: undefined, result: undefined, matchWinner: undefined, phase: 'ready', scenario,
+        update({ ...INITIAL_HUD, cue: undefined, result: undefined, matchWinner: undefined, phase: 'ready', scenario, serveHandoff,
           ...readyHudScore(display, same, set?.games),
           ...(set && liveSet ? { set, firstPoint: !liveSet.history.length, manualShot: false, aimLabel: undefined } : {}) });
       }
@@ -931,7 +935,12 @@ export function LivePractice({ disposable }: { disposable?: DisposableLiveSet } 
         {playtest && hud.set && !hud.set.winner && (live || hud.phase === 'paused') && (
           <div className="playtest-status" role="status">
             <span className="live-practice-authority" data-mode={hud.phase === 'paused' ? 'paused' : authority}><i aria-hidden="true" />{modeLabel}</span>
-            {hud.phase === 'ready' && <span className="live-practice-serve">{t.serves(exhibition?.names[hud.set.server] ?? t.names[hud.set.server], hud.set.attempt)}</span>}
+            {hud.phase === 'ready' && <span className="live-practice-serve">
+              {clubhouseHud && hud.serveHandoff === hud.set.server && hud.set.attempt === 1
+                ? translated(`New server · ${exhibition?.names[hud.set.server] ?? t.names[hud.set.server]}`,
+                  `Смена подачи · ${exhibition?.names[hud.set.server] ?? t.names[hud.set.server]}`)
+                : t.serves(exhibition?.names[hud.set.server] ?? t.names[hud.set.server], hud.set.attempt)}
+            </span>}
             {hud.phase === 'live' && priority === 'aim' && authority === 'manual' && <span>{hud.aimLabel}</span>}
             {hud.phase === 'live' && priority === 'cue' && hud.cue && (
               <span className="live-practice-cue" data-tier={hud.cueTier ?? 'normal'}>{hud.cue === 'partnerReturn' && exhibition?.names.mateo
