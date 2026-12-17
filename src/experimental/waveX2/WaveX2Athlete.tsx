@@ -4,9 +4,10 @@ import './maxAthlete.css';
 import './freezeExperience.css';
 import './em2Athlete.css';
 import './clubhouseAthlete.css';
+import { athleteTabFromKey } from './athleteTabNavigation';
 import { LegacyGearSummary } from '../../components/LegacyGearSummary';
 import { Check, Dumbbell, Mountain, Zap, Footprints, Package, Pause, Play, Sparkles, Target, UserCheck, X } from 'lucide-react';
-import { useLayoutEffect, useRef, useState, type ReactNode } from 'react';
+import { useId, useLayoutEffect, useRef, useState, type ReactNode } from 'react';
 import { PARTNERS_CATALOG } from '../../content/catalogs/gameCatalog';
 import { formatCashCents } from '../../core/economy/ledger';
 import { getPartnerGrowth } from '../../core/progression/partnerGrowth';
@@ -73,7 +74,7 @@ export function WaveX2Athlete({
   ru,
   t,
   disabled,
-  tab,
+  tab: requestedTab,
   focusSlot,
   gearMatch,
   onReviewPurchasedKit,
@@ -181,6 +182,8 @@ export function WaveX2Athlete({
   onOpenChapter?: (chapter: number) => void;
   onChoosePerk: (axis: PrimaryAxisId) => void;
 }) {
+  const tab = requestedTab === 'talents' && !talentWorkbench ? 'equipment' : requestedTab;
+  const tabId = useId();
   const lang = ru ? 'ru' : 'en';
   const detailRef = useRef<HTMLElement>(null);
   const [compareChoice, setCompareId] = useState<ModelId | undefined>(() => {
@@ -404,8 +407,10 @@ export function WaveX2Athlete({
     ? ['equipment', 'training', 'talents', 'partner']
     : ['equipment', 'training', 'partner'];
 
+  const panelSpacing = training || kit ? 7 : 12;
+
   return (
-    <div ref={athleteView} className={pairing ? 'x2-enter x6 x7-pairing' : training || kit ? 'x2-enter x6' : 'x2-enter'} style={{ display: 'flex', flexDirection: 'column', gap: training || kit ? 7 : 12 }} data-testid="wx-equipment-view" data-athlete-tab={tab} lang={lang}>
+    <div ref={athleteView} className={pairing ? 'x2-enter x6 x7-pairing' : training || kit ? 'x2-enter x6' : 'x2-enter'} style={{ display: 'flex', flexDirection: 'column', gap: panelSpacing }} data-testid="wx-equipment-view" data-athlete-tab={tab} lang={lang}>
       {clubhouse && convergence && detailedKitTotals && convergenceGearRanks && <AthletePlayingProfile
         state={state} ranks={convergenceGearRanks} ru={ru} t={t} rpg={playingRpg}
         openAttributes={!disabled && progressionPanel ? () => {
@@ -421,7 +426,16 @@ export function WaveX2Athlete({
         openGear={tab !== 'equipment' ? () => onTab('equipment') : undefined} />}
       <div className="x2-seg" role="tablist" aria-label={t('Athlete', 'Атлет')}>
         {subTabs.map(k => (
-          <button key={k} type="button" role="tab" aria-selected={tab === k} data-testid={`wx-subtab-${k}`} onClick={() => onTab(k)}>
+          <button key={k} type="button" role="tab" id={`${tabId}-${k}`} aria-controls={`${tabId}-panel`}
+            aria-selected={tab === k} tabIndex={tab === k ? 0 : -1} data-testid={`wx-subtab-${k}`}
+            onKeyDown={event => {
+              const next = athleteTabFromKey(subTabs, k, event.key);
+              if (!next) return;
+              event.preventDefault();
+              onTab(next);
+              event.currentTarget.parentElement?.querySelector<HTMLButtonElement>(`[data-testid="wx-subtab-${next}"]`)?.focus();
+            }}
+            onClick={() => onTab(k)}>
             {k === 'equipment'
               ? t('Gear', talentWorkbench ? 'Снаряж.' : 'Снаряжение')
               : k === 'training'
@@ -433,6 +447,8 @@ export function WaveX2Athlete({
         ))}
       </div>
 
+      <div role="tabpanel" id={`${tabId}-panel`} aria-labelledby={`${tabId}-${tab}`}
+        style={{ display: 'flex', flexDirection: 'column', gap: panelSpacing }}>
       {developmentMatch && !disabled && !state.draft && !state.training && !state.development?.home &&
         !state.development?.coach && !earthActive && !pairing && !gearReturn && !(training && drillReceipt && (trainingMatch || creditedContinuation)) &&
         <div className="x2-row">
@@ -1199,6 +1215,7 @@ export function WaveX2Athlete({
           </section>}
         </>
       )}
+      </div>
     </div>
   );
 }

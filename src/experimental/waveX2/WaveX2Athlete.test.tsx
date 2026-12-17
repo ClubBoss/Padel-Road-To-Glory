@@ -4,6 +4,7 @@ import { describe, expect, it } from 'vitest';
 import { createArchiveCareer } from '../v10g/sportFirst';
 import { canPlayChampion, lockDeltaTactic, prepareDeltaMatch, settleDeltaSportingScore } from '../w19/deltaEngine';
 import { WaveX2Athlete } from './WaveX2Athlete';
+import { athleteTabFromKey } from './athleteTabNavigation';
 import { creditEffort, startCoach, startHomeProgram, toggleHomeProgram } from '../v10c/development';
 
 describe('athlete gear copy', () => {
@@ -350,4 +351,59 @@ it('keeps the credited drill’s next-rank gap inspectable even when there is no
   expect(render(startHomeProgram(state,'agility'))).not.toContain('training-review-axis');
   expect(render(state,false,false,true)).not.toContain('training-review-axis');
   expect(render({...state,athlete:{...state.athlete,axes:{...state.athlete.axes,control:30}}})).not.toContain('training-review-axis');
+});
+
+describe('Athlete tab keyboard contract', () => {
+  const noOp = () => {};
+  const state = createArchiveCareer(1000, 'sport-stable');
+  const render = (ru: boolean, tab: 'talents' | 'training', talent = true) =>
+    renderToStaticMarkup(<WaveX2Athlete playtest state={state} ru={ru} disabled={false} tab={tab}
+      talentWorkbench={talent ? <h2>Technique panel fixture</h2> : undefined}
+      t={(en, local) => ru ? local : en}
+      onTab={noOp} onEquip={noOp} onBuyCase={noOp} onTrainAxis={noOp} onToggleHomeProgram={noOp}
+      onCancelHomeProgram={noOp} onBuyHomeEquipment={noOp} onStartCoach={noOp} onImproveAxis={noOp}
+      onSelectSide={noOp} onInviteTrial={noOp} onSwitchPartner={noOp} onChoosePerk={noOp} />);
+  function expectTabs(html: string, selected: string, count: number) {
+    const buttons = html.match(/<button[^>]*role="tab"[^>]*>/g) ?? [];
+    expect(buttons).toHaveLength(count);
+    const active = buttons.filter(button => button.includes('tabindex="0"'));
+    expect(active).toHaveLength(1);
+    expect(active[0]).toContain(`wx-subtab-${selected}`);
+    expect(active[0]).toContain('aria-selected="true"');
+    expect(buttons.filter(button => button.includes('tabindex="-1"'))).toHaveLength(count - 1);
+    const panel = html.match(/<div[^>]*role="tabpanel"[^>]*>/)?.[0];
+    expect(panel).toBeDefined();
+    expect(panel).toContain(`aria-labelledby="${active[0]?.match(/ id="([^"]+)/)?.[1]}"`);
+    for (const button of buttons)
+      expect(button).toContain(`aria-controls="${panel?.match(/ id="([^"]+)/)?.[1]}"`);
+  }
+  it('owns one active labelled panel and tab stop in both locales', () => {
+    for (const ru of [false, true]) {
+      expectTabs(render(ru, 'training'), 'training', 4);
+      const talent = render(ru, 'talents');
+      expectTabs(talent, 'talents', 4);
+      expect(talent).toContain(ru ? 'Таланты' : 'Talents');
+    }
+  });
+  it('uses Gear as the visible fallback when optional Talents is unavailable', () => {
+    for (const ru of [false, true]) {
+      const html = render(ru, 'talents', false);
+      expectTabs(html, 'equipment', 3);
+      expect(html).not.toContain('wx-subtab-talents');
+      expect(html).toContain('data-athlete-tab="equipment"');
+    }
+  });
+});
+
+it('moves in the visible order, wraps, and leaves Tab/activation keys native', () => {
+  const full = ['equipment', 'training', 'talents', 'partner'] as const;
+  const withoutTalents = ['equipment', 'training', 'partner'] as const;
+  expect(athleteTabFromKey(full, 'equipment', 'ArrowLeft')).toBe('partner');
+  expect(athleteTabFromKey(full, 'partner', 'ArrowRight')).toBe('equipment');
+  expect(athleteTabFromKey(full, 'training', 'ArrowRight')).toBe('talents');
+  expect(athleteTabFromKey(withoutTalents, 'training', 'ArrowRight')).toBe('partner');
+  expect(athleteTabFromKey(withoutTalents, 'partner', 'Home')).toBe('equipment');
+  expect(athleteTabFromKey(full, 'equipment', 'End')).toBe('partner');
+  for (const key of ['Tab', 'Enter', ' ', 'Escape', 'ArrowDown'])
+    expect(athleteTabFromKey(full, 'equipment', key)).toBeUndefined();
 });
