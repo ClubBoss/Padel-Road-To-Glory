@@ -813,6 +813,8 @@ export function WaveX2CareerView({
               <LegacyAthlete cupWithRpg directEarthTraining={completeRpg} rpg={convergence.rpg} delta={state} remaining={convergence.earth}
                 reviewPermanentAllocation={reviewAllocation}
                 ordinaryQuickPrep={developmentPreparationEnabled && trainingMode === 'quick'}
+                preparedReturn={preparedDevelopment && preparedIntent && trainingMode && !disabled && !problemText && !onReopen && !pendingPlay
+                  ? {rival: preparedIntent.rivalName, mode: trainingMode, open: openMatchday} : undefined}
                 disabled={disabled || (reviewAllocation && Boolean(problemText || onReopen || pendingPlay))}
                 ru={ru} act={convergence.act} />
             </details> : undefined}

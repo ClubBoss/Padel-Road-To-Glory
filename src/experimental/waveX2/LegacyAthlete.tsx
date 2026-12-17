@@ -5,6 +5,7 @@ import type { DeltaState } from '../w19/deltaEngine';
 import { archiveBonus } from '../bplus/archive';
 import { PointAllocationReview, pointAllocationPreview } from './PointAllocationReview';
 import './legacyAthlete.css';
+import type { TrainingMatchTarget } from './TrainingMatchHandoff';
 
 const copy = {
   power: ['Fire · Power', 'Огонь · Сила'],
@@ -13,7 +14,8 @@ const copy = {
   endurance: ['Earth · Endurance', 'Земля · Выносливость'],
 } as const;
 
-export function LegacyAthlete({ rpg, delta, remaining, disabled, ru, act, cupWithRpg = false, directEarthTraining = false, reviewPermanentAllocation = false, ordinaryQuickPrep = false }: {
+export function LegacyAthlete({ rpg, delta, remaining, disabled, ru, act, cupWithRpg = false, directEarthTraining = false, reviewPermanentAllocation = false, ordinaryQuickPrep = false, preparedReturn }: {
+  preparedReturn?: TrainingMatchTarget;
   rpg: RpgState; delta: DeltaState; remaining?: number; disabled: boolean; ru: boolean;
   act: (a: CandidateAction) => void; cupWithRpg?: boolean; directEarthTraining?: boolean; reviewPermanentAllocation?: boolean; ordinaryQuickPrep?: boolean;
 }) {
@@ -93,6 +95,15 @@ export function LegacyAthlete({ rpg, delta, remaining, disabled, ru, act, cupWit
         setPicked(undefined);
         controls.current[selection.axis]?.focus({preventScroll:true});
       }} />}
+    {!wait && preparedReturn && <div className="x2-row" data-testid="wx-attributes-prepared-return">
+      <small>{t(`Prepared rival: ${preparedReturn.rival}`, `Выбранный соперник: ${preparedReturn.rival}`)}</small>
+      <button type="button" className="x2-btn is-small" style={{minHeight:44}}
+        onClick={event => preparedReturn.open(event.detail === 0)}>
+        {preparedReturn.mode === 'quick'
+          ? t('Back to Quick setup', 'К подготовке быстрого сета')
+          : t('Back to Live setup', 'К подготовке Live')}
+      </button>
+    </div>}
     <small>{!showQuickPrep && t('Base + kit. ', 'База + экипировка. ')}{t('Athlete XP earns points; Career XP is separate. Drills cost no points.', 'Очки даёт XP атлета, не XP карьеры. Тренировки очков не тратят.')}</small>
     <div className="legacy-athlete-help">
     {directEarthTraining && <details>

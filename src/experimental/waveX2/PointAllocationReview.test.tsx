@@ -65,3 +65,20 @@ describe('A permanent point has an explicit, truthful, optional review', () => {
     expect(renderToStaticMarkup(<LegacyAthlete {...base} />)).not.toContain('aria-pressed');
   });
 });
+
+it('links earned Attributes to the same prepared rival without starting a match or inventing one', () => {
+  const base = {rpg:earned,delta,ru:false,disabled:false,act:noop,reviewPermanentAllocation:true};
+  const preparedReturn = {rival:'Mia & Leo',mode:'quick' as const,open:noop};
+  const quick = renderToStaticMarkup(<LegacyAthlete {...base} ordinaryQuickPrep preparedReturn={preparedReturn}/>);
+  expect(quick).toContain('Prepared rival: Mia &amp; Leo');
+  expect(quick).toContain('Back to Quick setup');
+  expect(quick).toContain('These points and Soft Angle do not affect Quick sets.');
+  const live = renderToStaticMarkup(<LegacyAthlete {...base} ru preparedReturn={{...preparedReturn,mode:'live'}}/>);
+  expect(live).toContain('Выбранный соперник: Mia &amp; Leo');
+  expect(live).toContain('К подготовке Live');
+  for (const html of [
+    renderToStaticMarkup(<LegacyAthlete {...base}/>),
+    renderToStaticMarkup(<LegacyAthlete {...base} preparedReturn={preparedReturn} disabled/>),
+    renderToStaticMarkup(<LegacyAthlete {...base} preparedReturn={preparedReturn} delta={prepareDeltaMatch(delta,false,'balanced')}/>),
+  ]) expect(html).not.toContain('wx-attributes-prepared-return');
+});
