@@ -380,8 +380,26 @@ it('explains the real Styles and Mastery commitments only when the Clubhouse pla
   const active = startDeltaTour(state, 'mastery');
   expect(active.tour?.active?.format).toBe('mastery');
   const continued = render({state:active, clubhouse:true, ru:true, t:tRu});
-  expect(continued).toContain('Одной победы для продвижения в туре недостаточно');
+  expect(continued).toContain('Победите и выполните игровую цель этого кубка');
   expect(continued).toContain('wx-tour-cancel');
   expect(continued).not.toContain('wx-tour-brief-styles');
   expect(render({state, clubhouse:false})).not.toContain('wx-tour-brief-styles');
+});
+
+it('reconnects an active Styles player to saved rounds and a still-legal named next round, without changing selection', async () => {
+  const { fresh } = await createCareer();
+  const initial = startDeltaTour({ ...fresh.save.delta, cleared: 4, localWins: 2, sportResearch: 'durable-arena',
+    arenaMedals: [...DELTA_ARENA_EVENTS] }, 'styles');
+  const tour = initial.tour!;
+  const tactic = deltaTourAllowedPlans(tour, 'glass')[0]!;
+  const state = { ...initial, tour: { ...tour, active: { ...tour.active!, rounds: [{ event: 'glass' as const, tactic, seq: 25 }] } } };
+  const before = structuredClone(state);
+  const intent = matchIntent(state, {kind:'cup', event:'glass'});
+  const html = render({state, clubhouse:true, intent});
+  expect(html).toContain('Rounds won in this tour');
+  expect(html).toContain('An available next round');
+  expect(html).toContain('Win with an eligible plan');
+  expect(html).not.toContain('Selected round can count');
+  expect(html).toContain('wx-tour-cancel');
+  expect(state).toEqual(before);
 });

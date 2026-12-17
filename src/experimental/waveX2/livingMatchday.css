@@ -238,3 +238,6 @@
 .x2-tour-choice { display: grid; gap: .25rem; min-inline-size: 0; }
 .x2-tour-choice .x2-btn { justify-self: start; }
 .x2-tour-choice p { margin: 0; overflow-wrap: anywhere; }
+
+.x2-active-tour-road { border-inline-start: 2px solid currentColor; padding-inline-start: .625rem; min-inline-size: 0; }
+.x2-active-tour-road p { margin-block: .3rem; overflow-wrap: anywhere; }

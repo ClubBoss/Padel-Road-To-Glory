@@ -1,4 +1,5 @@
 import { MatchdayLiveKit } from './MatchdayLiveKit';
+import { activeTourBrief } from './activeTourBrief';
 import { tourFormatBrief } from './tourFormatBrief';
 import { matchupRead } from './matchupRead';
 import { arenaPlanRecall } from './arenaPlanRecall';
@@ -197,7 +198,7 @@ export function WaveX2Matchday({
     summary?.scrollIntoView({block:'center'});
   }, [living, openArena, arenaAvailable]);
   const tour = state.tour?.active;
-  const activeTourBrief = showTourBrief && tour ? tourFormatBrief(tour.format, t) : undefined;
+  const currentTourRule = showTourBrief && tour ? tourFormatBrief(tour.format, t) : undefined;
   const cupElite = playtest ? Boolean(tour?.elite) : elite;
   const selection: MatchSelection = intent ?? (arena
     ? { champion: true, arenaEvent: mode, elite: cupElite }
@@ -213,6 +214,7 @@ export function WaveX2Matchday({
         ? deltaRival(state, true, 'club', undefined, selection.elite).name
         : deltaRival(state, false, 'club', undefined, false, pickedName).name);
   const arenaEvent = draft ? draft.arenaEvent : arena ? mode : undefined;
+  const returnTour = showTourBrief && !disabled && !pending ? activeTourBrief(state, arenaEvent) : undefined;
   const isTitle = draft ? draft.champion : selection.champion;
   const partner = activePartner(state, playtest ? isTitle : undefined);
   const tourPlans = playtest && arenaEvent && state.tour?.active
@@ -513,7 +515,22 @@ export function WaveX2Matchday({
                   : ' · ' + t('Already won', 'Уже выигран'))}
               </p>
             )}
-            {activeTourBrief && <p className="x2-small" data-testid="wx-tour-active-brief">{activeTourBrief}</p>}
+            {returnTour && <div className="x2-active-tour-road" data-testid="wx-tour-return">
+              {returnTour.completed.length > 0 && <p className="x2-small" data-testid="wx-tour-completed-cups">
+                {t('Rounds won in this tour', 'Выигранные раунды этого тура')}: {returnTour.completed.map(event => ARENA_NAMES[lang][event]).join(' · ')}
+              </p>}
+              {returnTour.next && <>
+                <p className="x2-small" data-testid="wx-tour-next-round">
+                  {returnTour.next.selected ? t('Selected round can count', 'Выбранный раунд может засчитаться') : t('An available next round', 'Один из доступных следующих раундов')}: <strong>{ARENA_NAMES[lang][returnTour.next.event]}</strong> · {returnTour.next.rival}
+                </p>
+                <p className="x2-small" data-testid="wx-tour-next-condition">
+                  {returnTour.format === 'styles'
+                    ? <>{t('Win with an eligible plan', 'Победите с подходящим планом')}: {returnTour.next.plans.map(plan => PLAN_LABELS[lang][plan]).join(', ')}</>
+                    : t('Win and meet this cup’s sporting objective.', 'Победите и выполните игровую цель этого кубка.')}
+                </p>
+              </>}
+            </div>}
+            {!returnTour?.next && currentTourRule && <p className="x2-small" data-testid="wx-tour-active-brief">{currentTourRule}</p>}
             {clubhouse && playtest && living && !canChooseTour && !tour && (
               <p className="x2-small" data-testid="wx-tour-locked-brief">
                 {t('Win all three Arena cups to unlock both tours.', 'Выиграйте все три кубка арены, чтобы открыть оба тура.')}
