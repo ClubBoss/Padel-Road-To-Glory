@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { createArchiveCareer } from '../v10g/sportFirst';
 import { lockDeltaTactic, prepareDeltaMatch, settleDeltaMatch } from '../w19/deltaEngine';
-import { resultPreparationTarget, preparationChoice, readPreparationTarget, writePreparationTarget, type PreparationTarget } from './rematchPreparation';
+import { developmentPreparationTarget, resultPreparationTarget, preparationChoice, readPreparationTarget, writePreparationTarget, type PreparationTarget } from './rematchPreparation';
 import { matchIntent } from './waveX2Model';
 
 
@@ -66,6 +66,17 @@ describe('return from development prepares only a tab-local continuation', () =>
     expect(readPreparationTarget('one', { getItem: () => JSON.stringify({ ...live, side: 'unknown' }) })).toEqual({
       ...target, development: 'live', plan: 'patient_defense',
     });
+  });
+
+  it('creates a same-rival uncommitted Live target after a harmless career update', () => {
+    const updated = {...state, clockMs:state.clockMs + 2000};
+    const rival = {rivalName:target.rival, champion:false};
+    const continuation = developmentPreparationTarget(updated,rival,'live','net_pressure','right');
+    expect(continuation).toEqual({...target,development:'live',plan:'net_pressure',side:'right'});
+    expect(readPreparationTarget('gear', {getItem:() => JSON.stringify(continuation)})).toEqual(continuation);
+    expect(developmentPreparationTarget(updated,rival,'quick','net_pressure','right')).toBeUndefined();
+    expect(developmentPreparationTarget({...updated,cleared:1},rival,'live','net_pressure','right')).toBeUndefined();
+    expect(developmentPreparationTarget(prepareDeltaMatch(updated,false,'balanced'),rival,'live','net_pressure','right')).toBeUndefined();
   });
 
   it('pins only the exact eligible ordinary Arena Quick defeat on development entry', () => {

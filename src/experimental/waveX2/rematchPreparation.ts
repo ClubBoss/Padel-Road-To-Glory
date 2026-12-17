@@ -48,6 +48,17 @@ export function preparationChoice(state: DeltaState, target?: PreparationTarget,
   return intent?.live && intent.rivalName === target.rival ? choice : undefined;
 }
 
+/** Snapshot the editable route only, after checking that it is still a legal match. */
+export function developmentPreparationTarget(state: DeltaState, rival: { rivalName: string; champion: boolean },
+  development: 'live' | 'quick', plan: MatchPlan, side?: 'left' | 'right'): PreparationTarget | undefined {
+  const target = {
+    career: state.athlete.createdAtMs, seq: state.matchSeq, frontier: state.cleared,
+    rival: rival.rivalName, champion: rival.champion, development, plan,
+    ...(development === 'live' && side ? { side } : {}),
+  };
+  if (preparationChoice(state, target, true)) return target;
+}
+
 /** Retain the settled rival as a presentation hint, never as a reserved match. */
 export function resultPreparationTarget(
   state: DeltaState,

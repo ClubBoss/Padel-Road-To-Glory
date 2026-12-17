@@ -83,7 +83,7 @@ import { TalentWorkbench } from '../talentV03/TalentWorkbench';
 import { clubhouseUxEnabled, readLivingMute, readLivingStorySeen, writeLivingMute, writeLivingStorySeen } from './livingSession';
 
 import { purchasedKitReview } from './purchasedKitReview';
-import { preparationChoice, readPreparationTarget, resultPreparationTarget, writePreparationTarget, type PreparationTarget } from './rematchPreparation';
+import { developmentPreparationTarget, preparationChoice, readPreparationTarget, resultPreparationTarget, writePreparationTarget, type PreparationTarget } from './rematchPreparation';
 
 type ModelId = Parameters<typeof archiveModel>[0];
 type Tab = 'home' | 'athlete' | 'matchday' | 'career';
@@ -597,23 +597,21 @@ export function WaveX2CareerView({
     nextTrainingUx && incremental?.inc.version === INC_VERSION_V2 && !problemText && !onReopen
       ? { inc: incremental.inc, buy: axis => { void incremental.act({ op: 'buy', track: axis, count: 1 }); } }
       : undefined;
+  function openDevelopmentMatchday(target: { rivalName: string; champion: boolean }, mode: 'live' | 'quick', keyboard: boolean) {
+    if (developmentPreparationEnabled && preparationNamespace) {
+      const preparationTarget = developmentPreparationTarget(state, target, mode, plan, courtSideEnabled ? courtSide : undefined);
+      if (preparationTarget) {
+        rememberPreparation(preparationTarget);
+        setChoice(undefined);
+      }
+    }
+    goFromControl('matchday', keyboard);
+  }
+
   const developmentMatch = nextTrainingUx && incremental?.inc.version === INC_VERSION_V2 && trainingMode && trainingTarget
     && !disabled && !onReopen && !problemText && !pendingPlay && !state.draft && !state.training
     && !state.development?.home && !state.development?.coach && convergence?.earth === undefined
-    ? { rival: trainingTarget.rivalName, mode: trainingMode, open: (keyboard: boolean) => {
-      if (developmentPreparationEnabled && preparationNamespace) {
-        const target: PreparationTarget = {
-          career: state.athlete.createdAtMs, seq: state.matchSeq, frontier: state.cleared,
-          rival: trainingTarget.rivalName, champion: trainingTarget.champion, development: trainingMode, plan,
-          ...(trainingMode === 'live' && courtSideEnabled && courtSide ? { side: courtSide } : {}),
-        };
-        if (preparationChoice(state, target, true)) {
-          rememberPreparation(target);
-          setChoice(undefined);
-        }
-      }
-      goFromControl('matchday', keyboard);
-    } }
+    ? { rival: trainingTarget.rivalName, mode: trainingMode, open: (keyboard: boolean) => openDevelopmentMatchday(trainingTarget, trainingMode, keyboard) }
     : undefined;
   const gearReady = nextTrainingUx && !disabled && incremental?.inc.version === INC_VERSION_V2
     && trainingMode && trainingTarget && !pendingPlay && !state.draft && !state.tour?.active && !onReopen && !problemText;
@@ -646,7 +644,10 @@ export function WaveX2CareerView({
     && archiveModel(gearReturn.model).slot === focusSlot && state.archive?.owned.includes(gearReturn.model)
     ? gearReturn : undefined;
   const gearMatch = gearReady && gearReview
-    ? { model: gearReview.model, rival: gearReview.rival, mode: trainingMode, focusComparison: gearReview.keyboard, open: (keyboard: boolean) => goFromControl('matchday', keyboard) }
+    ? { model: gearReview.model, rival: gearReview.rival, mode: trainingMode, focusComparison: gearReview.keyboard, open: (keyboard: boolean) => {
+      if (trainingMode === 'live') openDevelopmentMatchday({ rivalName: gearReview.rival, champion: gearReview.champion }, trainingMode, keyboard);
+      else goFromControl('matchday', keyboard);
+    } }
     : undefined;
   useEffect(() => {
     if (tab !== 'athlete' || athleteTab !== 'equipment') setGearReturn(undefined);
