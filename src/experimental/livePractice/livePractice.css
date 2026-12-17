@@ -680,3 +680,22 @@
   max-inline-size: 100%;
   min-inline-size: 0;
 }
+
+
+/* Keep the non-interactive status below the measured-by-layout score/header,
+   including when users override text size. Other court layouts are unchanged. */
+.live-practice-hud-stack { display: contents; }
+.live-practice[data-ux-direction="clubhouse"] .live-practice-hud-stack {
+  display: block;
+  position: absolute;
+  inset: 0 0 auto;
+  z-index: 2;
+  pointer-events: none;
+}
+.live-practice[data-ux-direction="clubhouse"] .live-practice-hud-stack > .live-practice-top {
+  position: relative;
+}
+.live-practice[data-ux-direction="clubhouse"] .live-practice-hud-stack > .playtest-status {
+  position: static;
+  margin: 6px 8px 0;
+}

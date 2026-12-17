@@ -822,6 +822,7 @@ export function LivePractice({ disposable }: { disposable?: DisposableLiveSet } 
         <canvas ref={canvas} aria-hidden="true" />
         <div className="live-practice-stick" ref={stick} hidden aria-hidden="true" />
         <div className="live-practice-stick live-practice-aim" ref={aimStick} hidden aria-hidden="true" />
+        <div className="live-practice-hud-stack">
         <header className="live-practice-top" data-selective={selective || undefined}>
           <a href={disposable ? location.pathname + location.search : (locale === 'ru' ? '/?lang=ru' : '/')}
             onClick={disposable && (event => { event.preventDefault(); if (!transferred.current) disposable.onBack(); })}
@@ -865,6 +866,7 @@ export function LivePractice({ disposable }: { disposable?: DisposableLiveSet } 
             )}
           </div>
         )}
+        </div>
         {playtest && live && (hud.firstPoint || (zoneGuide && hud.phase === 'ready')) && authority === 'auto' && !pacing.locked && (
           zoneGuide ? <div className="playtest-guidance court-zone-guide" role="img" aria-label={guidance + ' ' + swing}
             style={{ gridTemplateColumns: `${AIM_ZONE_START * 100}% 1fr` }}>
