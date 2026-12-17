@@ -86,6 +86,7 @@ export function WaveX2Matchday({
   formation,
   livePairRpg,
   schoolPrepCue,
+  earthRemainingMs,
   onStartLive,
   onCanonical,
   onDiscard,
@@ -119,6 +120,7 @@ export function WaveX2Matchday({
   formation?: {side?: 'left' | 'right'; select: (side: 'left' | 'right' | undefined) => void};
   livePairRpg?: RpgState;
   schoolPrepCue?: ReactNode;
+  earthRemainingMs?: number;
   onQuick: (sel: MatchSelection) => void;
   onStartLive: () => void;
   onCanonical: () => void;
@@ -383,7 +385,8 @@ export function WaveX2Matchday({
       <section className="x2-card is-flat matchday-game-plan" style={{ padding: 0, border: 0 }}>
         {schoolPrepCue}
         {playtest && living && liveOnly && !invalid && state.athlete.economy?.ledgerVersion === 2 &&
-          <MatchdayTrainingCommitment state={state} ru={ru} t={t} />}
+          <MatchdayTrainingCommitment state={state} ru={ru} t={t}
+            earthRemainingMs={clubhouse && !disabled ? earthRemainingMs : undefined} />}
         <span className="x2-eyebrow">{t('Game plan', 'План на игру')}</span>
         {living ? <LivingPlans plan={displayPlan} labels={PLAN_LABELS[lang]} onSelect={onSelectPlan} locked={Boolean(draft)} t={t}/> :
         <div className="x2-seg" role="radiogroup" aria-label={t('Game plan', 'План на игру')}>

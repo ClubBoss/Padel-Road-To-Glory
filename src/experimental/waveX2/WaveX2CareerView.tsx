@@ -873,6 +873,7 @@ export function WaveX2CareerView({
             clubhouse={clubhouse}
             premiumProgram={premium2}
             schoolPrepCue={schoolPrepCue}
+            earthRemainingMs={completeRpg && !onReopen && !problemText ? convergence?.earth : undefined}
             formation={courtSideEnabled ? {side: state.draft?.courtSideV1 ?? courtSide, select: selectMatchdaySide} : undefined}
             livePairRpg={courtSideEnabled ? convergence?.rpg : undefined}
             safeDraftExit={safeDraftExit}

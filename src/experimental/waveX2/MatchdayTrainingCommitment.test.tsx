@@ -47,3 +47,34 @@ it('distinguishes manually paused drill from an already prepared set', () => {
   expect(html(draft)).toContain('This set keeps its prepared attributes.');
   expect(html(draft)).toContain('Paused for match');
 });
+
+it('keeps a persisted Earth drill visible on Clubhouse Matchday without changing Play or adding training controls', () => {
+  const live = html(state, {clubhouse:true, earthRemainingMs:28_100});
+  expect(live).toContain('Endurance drill · 29s');
+  expect(live).toContain('Unfinished training is not included.');
+  expect(live).toContain('data-testid="wx-play-now"');
+  const quick = html({...state, cleared:FRONTIERS.length}, {
+    clubhouse:true, earthRemainingMs:28_100, ru:true, t:(_en, ru) => ru,
+  });
+  expect(quick).toContain('Тренировка выносливости · 29 с');
+  expect(quick).toContain('data-testid="wx-play-event"');
+  expect(live).not.toContain('data-testid="convergence-earth"');
+});
+
+it('reports the saved Earth drill as paused for an existing draft, not finished or credited', () => {
+  const draft = { ...state, draft:{plan:'balanced', rivalName:'Mia & Leo'} } as typeof state;
+  const live = html(draft, {clubhouse:true, earthRemainingMs:20_000});
+  expect(live).toContain('Endurance drill · Paused for match');
+  expect(live).toContain('This set keeps its prepared attributes.');
+});
+
+it('omits the Earth commitment when disabled, invalid, not positive or outside Clubhouse', () => {
+  for (const opts of [
+    {clubhouse:false, earthRemainingMs:20_000},
+    {clubhouse:true, earthRemainingMs:0},
+    {clubhouse:true, earthRemainingMs:20_000, disabled:true},
+    {clubhouse:true, earthRemainingMs:20_000, intent:null},
+  ]) {
+    expect(html(state, opts)).not.toContain('Endurance drill');
+  }
+});
