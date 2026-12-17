@@ -28,6 +28,7 @@ import type { DrillReceipt } from './drillProgress';
 import { requestedTrainingAxis, type TrainingFocusRequest } from './trainingFocus';
 import { ReceiptDraws } from './GearDecision';
 import { focusBlock, ppSetProgress, sportCaseReserve } from './economyCopy';
+import { AthletePlayingProfile } from './AthletePlayingProfile';
 import { AthleteRibbon } from './AthleteRibbon';
 import { CollectionPanel } from './CollectionPanel';
 import { StoryLink } from '../livingCareerV05/LivingCareerExtras';
@@ -306,6 +307,10 @@ export function WaveX2Athlete({
 
   return (
     <div ref={athleteView} className={pairing ? 'x2-enter x6 x7-pairing' : training || kit ? 'x2-enter x6' : 'x2-enter'} style={{ display: 'flex', flexDirection: 'column', gap: training || kit ? 7 : 12 }} data-testid="wx-equipment-view" data-athlete-tab={tab} lang={lang}>
+      {clubhouse && convergence && detailedKitTotals && convergenceGearRanks && <AthletePlayingProfile
+        state={state} ranks={convergenceGearRanks} ru={ru} t={t}
+        openTraining={tab !== 'training' ? () => onTab('training') : undefined}
+        openGear={tab !== 'equipment' ? () => onTab('equipment') : undefined} />}
       <div className="x2-seg" role="tablist" aria-label={t('Athlete', 'Атлет')}>
         {subTabs.map(k => (
           <button key={k} type="button" role="tab" aria-selected={tab === k} data-testid={`wx-subtab-${k}`} onClick={() => onTab(k)}>
