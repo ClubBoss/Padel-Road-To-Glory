@@ -132,3 +132,74 @@ export function afterCrown(state: DeltaState, ru: boolean): AfterCrownItem[] | u
   }
   return items;
 }
+
+/** Place flavour for a club, from the approved school companion. Only for clubs the career has reached. */
+export function clubPlace(index: number, ru: boolean): string | undefined {
+  const id = SCHOOL_IDS[index];
+  return id ? getUniverseStory(ru ? 'ru' : 'en').schools.find(s => s.id === id)?.artDirection : undefined;
+}
+
+export interface LastMeeting { won: boolean; score: string }
+
+/** The saved last receipt, only when it is against this pair and is the current set. */
+export function lastMeeting(state: DeltaState, name: string): LastMeeting | undefined {
+  const m = state.last?.match;
+  if (!m || m.opponentName !== name || (m.winner !== 'player_pair' && m.winner !== 'opponent_pair')) return undefined;
+  const f = m.finalScore;
+  if (!f || !Number.isSafeInteger(f.gamesPlayer) || !Number.isSafeInteger(f.gamesOpponent)) return undefined;
+  return { won: m.winner === 'player_pair', score: `${f.gamesPlayer}–${f.gamesOpponent}` };
+}
+
+export interface TitleMoment {
+  kind: 'won' | 'lost';
+  clubIndex: number;
+  venue: string;
+  opponent: string;
+  score: string;
+  record?: SetRecord;
+  next?: { index: number; venue: string; school: string };
+}
+
+/**
+ * A title-set moment derived from the saved last receipt, with the same guard the
+ * season ladder uses for its clincher line. A lost title set says only that this
+ * set was lost; it never claims the series or the title is decided.
+ */
+export function titleMoment(state: DeltaState, ru: boolean): TitleMoment | undefined {
+  const last = state.last;
+  if (!last || state.draft || last.arenaEvent || !last.champion) return undefined;
+  const m = last.match;
+  if (m.seed !== state.athlete.createdAtMs + ':delta:' + state.matchSeq) return undefined;
+  const score = lastMeeting(state, m.opponentName)?.score;
+  if (!score) return undefined;
+  const story = getUniverseStory(ru ? 'ru' : 'en');
+  if (last.advanced && m.winner === 'player_pair') {
+    const i = state.cleared - 1;
+    const club = FRONTIERS[i];
+    if (!club || club.champion.name !== m.opponentName) return undefined;
+    const nextClub = FRONTIERS[i + 1];
+    const nextSchool = nextClub && story.schools.find(s => s.id === SCHOOL_IDS[i + 1]);
+    return {
+      kind: 'won', clubIndex: i, venue: venueName(club.name, ru), opponent: m.opponentName, score,
+      next: nextClub && nextSchool ? { index: i + 1, venue: venueName(nextClub.name, ru), school: nextSchool.name } : undefined,
+    };
+  }
+  if (!last.advanced && m.winner === 'opponent_pair') {
+    const club = FRONTIERS[state.cleared];
+    if (!club || club.champion.name !== m.opponentName) return undefined;
+    return { kind: 'lost', clubIndex: state.cleared, venue: venueName(club.name, ru), opponent: m.opponentName, score, record: recordedSets(state, m.opponentName) };
+  }
+  return undefined;
+}
+
+export interface Honours { clubs: boolean[]; cups: Array<{ event: DeltaArenaEvent; won: boolean; mastered: boolean }> }
+
+/** The career at a glance: earned club titles and Arena cups, nothing projected. */
+export function honours(state: DeltaState): Honours {
+  return {
+    clubs: FRONTIERS.map((_, i) => i < state.cleared),
+    cups: (DELTA_ARENA_EVENTS as readonly DeltaArenaEvent[]).map(event => ({
+      event, won: Boolean(state.arenaMedals?.includes(event)), mastered: Boolean(state.arenaMastery?.includes(event)),
+    })),
+  };
+}

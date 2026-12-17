@@ -28,7 +28,7 @@ import { PairArt } from './PairArt';
 import { DUET_CLUB_EMBLEMS, DUET_CUP_MEDALS } from '../duetVisualExcellence/careerArt';
 import { CareerArtImg } from '../duetVisualExcellence/CareerArtImg';
 import './clubhouseCareer.css';
-import { AfterCrown, WorldBook } from '../livingWorld7/LivingWorld';
+import { AfterCrown, TitleMomentCard, WorldBook } from '../livingWorld7/LivingWorld';
 import { livingWorldEnabled } from '../livingWorld7/worldModel';
 import { ARENA_NAMES, currentObjective, livingArenaAvailable, sportingGoal, stageLabel, styleTail, titleProgress, venueName, type NextMatch, type T } from './waveX2Model';
 
@@ -117,6 +117,7 @@ export function WaveX2Career({
   return (
     <div className={playtest ? 'x2-enter x6 x7-career' : 'x2-enter'} style={{ display: 'flex', flexDirection: 'column', gap: 12 }} data-testid="wx-career-hub">
 
+      {livingWorld && <TitleMomentCard state={state} ru={ru} t={t} onOpenChapter={onOpenChapter} />}
       {living ? <LivingCareerHeader clubhouse={clubhouse} world={livingWorld} livingV05={livingV05} state={state} ru={ru} t={t} intent={intent} disabled={disabled} onGoPlay={onGoPlay} /> : <section className="x2-card" data-testid="wx-career-now">
         <span className="x2-eyebrow">{t('Your road', 'Ваш путь')} · {t('titles', 'титулы')} {state.cleared}/{FRONTIERS.length}</span>
         <h2 className="x2-title">{playtest ? road.venue : currentObjective(state, ru)}</h2>
@@ -165,7 +166,7 @@ export function WaveX2Career({
       {!clubhouseWorld && schoolPractice}
       {livingWorld && <AfterCrown state={state} ru={ru} t={t} />}
       {living && <LivingCareerLadder state={state} ru={ru} t={t} chronicle={seasonChronicle} onOpenChapter={onOpenChapter} />}
-      {livingWorld && <WorldBook state={state} ru={ru} t={t} />}
+      {livingWorld && <WorldBook state={state} ru={ru} t={t} onOpenChapter={onOpenChapter} />}
 
       {playtest && !state.draft && (liveRecord || state.last) && (
         <LastSetReplay key={state.matchSeq} live={liveRecord} canonical={state.last?.match} t={t} />

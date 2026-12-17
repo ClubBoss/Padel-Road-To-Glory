@@ -1,0 +1,114 @@
+import { renderToStaticMarkup } from 'react-dom/server';
+import { describe, expect, it } from 'vitest';
+import { createArchiveCareer } from '../v10g/sportFirst';
+import { initializeFunctionalWorld, recordCareerWorld } from '../v10d/career';
+import type { DeltaState } from '../w19/deltaEngine';
+import { MeetingLine, ruCount, TitleMomentCard, WorldBook } from './LivingWorld';
+import { clubPlace, honours, lastMeeting, titleMoment } from './worldModel';
+
+const tEn = (en: string) => en;
+const tRu = (_en: string, ru: string) => ru;
+const base = initializeFunctionalWorld({ ...createArchiveCareer(1000, 'sport-stable'), cleared: 0, localWins: 0 });
+const play = (s: DeltaState, name: string, won: boolean): DeltaState =>
+  ({ ...s, world: recordCareerWorld(s, name, false, won), matchSeq: s.matchSeq + 1 });
+const receipt = (s: DeltaState, name: string, won: boolean, extra: Partial<NonNullable<DeltaState['last']>> = {}, seed?: string): DeltaState => ({
+  ...s,
+  last: {
+    champion: true, advanced: false, ...extra,
+    match: { opponentName: name, winner: won ? 'player_pair' : 'opponent_pair', finalScore: { gamesPlayer: won ? 6 : 3, gamesOpponent: won ? 3 : 6 },
+      seed: seed ?? `${s.athlete.createdAtMs}:delta:${s.matchSeq}` },
+  } as unknown as DeltaState['last'],
+});
+
+describe('places and last meetings', () => {
+  it('gives each club its school place line and nothing past the circuit', () => {
+    expect(clubPlace(0, false)).toBeTruthy();
+    expect(clubPlace(3, true)).toBeTruthy();
+    expect(clubPlace(0, false)).not.toBe(clubPlace(1, false));
+    expect(clubPlace(4, false)).toBeUndefined();
+  });
+
+  it('reads the last set only for that pair and only with a whole score', () => {
+    const s = receipt(base, 'Mia & Leo', true);
+    expect(lastMeeting(s, 'Mia & Leo')).toEqual({ won: true, score: '6–3' });
+    expect(lastMeeting(s, 'Nora & Sam')).toBeUndefined();
+    const broken = { ...s, last: { ...s.last!, match: { ...s.last!.match, finalScore: { gamesPlayer: 1.5, gamesOpponent: 6 } } } } as DeltaState;
+    expect(lastMeeting(broken, 'Mia & Leo')).toBeUndefined();
+    expect(lastMeeting(base, 'Mia & Leo')).toBeUndefined();
+  });
+});
+
+describe('honours', () => {
+  it('lights only earned club titles and cups', () => {
+    const h = honours({ ...base, cleared: 2, arenaMedals: ['glass'], arenaMastery: [] } as DeltaState);
+    expect(h.clubs).toEqual([true, true, false, false]);
+    expect(h.cups.map(c => [c.event, c.won, c.mastered])).toEqual([['glass', true, false], ['overhead', false, false], ['precision', false, false]]);
+  });
+});
+
+describe('title moment', () => {
+  it('shows a won title set and the next club, only from the current receipt', () => {
+    const s = receipt({ ...base, cleared: 1 } as DeltaState, 'Inez & Dani', true, { advanced: true });
+    const m = titleMoment(s, false)!;
+    expect(m).toMatchObject({ kind: 'won', clubIndex: 0, opponent: 'Inez & Dani', score: '6–3' });
+    expect(m.next?.index).toBe(1);
+    const html = renderToStaticMarkup(<TitleMomentCard state={s} ru={false} t={tEn} />);
+    expect(html).toContain('You beat Inez &amp; Dani');
+    expect(html).toContain('data-testid="lw-moment-next"');
+  });
+
+  it('frames a lost title set neutrally and never as a decided title', () => {
+    let s = play({ ...base, cleared: 1 } as DeltaState, 'Camila & Diego', false);
+    s = receipt(s, 'Camila & Diego', false);
+    const m = titleMoment(s, true)!;
+    expect(m).toMatchObject({ kind: 'lost', clubIndex: 1, record: { won: 0, lost: 1 } });
+    const html = renderToStaticMarkup(<TitleMomentCard state={s} ru t={tRu} />);
+    expect(html).toContain('взяли этот сет');
+    expect(html).toContain('0–1');
+    expect(html).not.toMatch(/проигран|lost the title/i);
+  });
+
+  it('stays silent for stale, ordinary, Arena or mismatched receipts', () => {
+    const cleared = { ...base, cleared: 1 } as DeltaState;
+    expect(titleMoment(base, false)).toBeUndefined();
+    expect(titleMoment(receipt(cleared, 'Inez & Dani', true, { advanced: true }, 'old:delta:0'), false)).toBeUndefined();
+    expect(titleMoment(receipt(cleared, 'Inez & Dani', true, { advanced: true, champion: false }), false)).toBeUndefined();
+    expect(titleMoment(receipt(cleared, 'Inez & Dani', true, { advanced: true, arenaEvent: 'glass' }), false)).toBeUndefined();
+    expect(titleMoment(receipt(cleared, 'Mia & Leo', true, { advanced: true }), false)).toBeUndefined();
+    expect(titleMoment({ ...receipt(cleared, 'Inez & Dani', true, { advanced: true }), draft: {} } as unknown as DeltaState, false)).toBeUndefined();
+    expect(renderToStaticMarkup(<TitleMomentCard state={base} ru={false} t={tEn} />)).toBe('');
+  });
+});
+
+describe('world book, wave 2', () => {
+  it('shows the honours strip, the current club place and a blurred next-club teaser without its pairs', () => {
+    const html = renderToStaticMarkup(<WorldBook state={base} ru={false} t={tEn} />);
+    expect(html).toContain('data-testid="lw-honours"');
+    expect(html).toContain('Club titles 0 of 4, Arena cups 0 of 3');
+    expect(html).toContain('data-testid="lw-place-0"');
+    expect(html).toContain(clubPlace(0, false)!.replace(/&/g, '&amp;').slice(0, 20));
+    expect(html).not.toContain('Camila &amp; Diego');
+  });
+
+  it('opens on the current club and keeps won clubs one tap away', () => {
+    const html = renderToStaticMarkup(<WorldBook state={{ ...base, cleared: 1 } as DeltaState} ru={false} t={tEn} />);
+    expect(html).toContain('data-testid="lw-place-1"');
+    expect(html).not.toContain('data-testid="lw-place-0"');
+    expect(html).toContain('data-testid="lw-place-2"');
+    expect(html).not.toContain('data-testid="lw-place-3"');
+    expect(html).toContain('Three pairs wait here');
+    expect(html).toContain('Three new pairs are waiting.');
+    expect(html).toContain('Club titles 1 of 4');
+  });
+
+  it('uses Russian plurals for recorded sets', () => {
+    expect([1, 2, 5, 11, 12, 21, 22, 25].map(n => ruCount(n, 'победа', 'победы', 'побед')))
+      .toEqual(['1 победа', '2 победы', '5 побед', '11 побед', '12 побед', '21 победа', '22 победы', '25 побед']);
+  });
+
+  it('makes the meeting line a shortcut to the pair profile', () => {
+    const html = renderToStaticMarkup(<MeetingLine state={base} name="Mia & Leo" ru={false} />);
+    expect(html).toMatch(/^<button type="button" class="lw-meeting"/);
+    expect(html).toContain('Open pair profile');
+  });
+});

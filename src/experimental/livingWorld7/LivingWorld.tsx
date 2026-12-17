@@ -1,48 +1,109 @@
-import { Check, ChevronDown, Crown, Flag, Lock, Swords, Trophy } from 'lucide-react';
+import { useEffect, useState, type ReactNode } from 'react';
+import { Check, ChevronDown, ChevronRight, Crown, Flag, Lock, Swords, Trophy } from 'lucide-react';
 import type { DeltaState } from '../w19/deltaEngine';
 import { X3PairArt } from '../waveX3/X3PairArt';
-import { DUET_CLUB_EMBLEMS } from '../duetVisualExcellence/careerArt';
+import { DUET_CLUB_EMBLEMS, DUET_CUP_MEDALS } from '../duetVisualExcellence/careerArt';
 import { CareerArtImg } from '../duetVisualExcellence/CareerArtImg';
-import type { T } from '../waveX2/waveX2Model';
-import { afterCrown, meeting, worldBook } from './worldModel';
+import { duetMatchdayBackdrop } from '../duetVisualExcellence/matchdayArt';
+import { StoryLink } from '../livingCareerV05/LivingCareerExtras';
+import { rivalChapter, titleChapter } from '../livingCareerV05/livingV05';
+import { ARENA_NAMES, type T } from '../waveX2/waveX2Model';
+import { afterCrown, clubPlace, honours, lastMeeting, meeting, titleMoment, worldBook, type SetRecord } from './worldModel';
 import './livingWorld.css';
 
-/** One line under the next matchup: the saved head-to-head with that pair. */
+type OpenChapter = (chapter: number, opener: HTMLButtonElement) => void;
+const FOCUS_EVENT = 'lw-focus-pair';
+export const ruCount = (n: number, one: string, few: string, many: string) => {
+  const d = n % 10, h = n % 100;
+  return `${n} ${d === 1 && h !== 11 ? one : d >= 2 && d <= 4 && (h < 12 || h > 14) ? few : many}`;
+};
+const tone = (r?: SetRecord) => !r ? 'none' : r.won > r.lost ? 'lead' : r.won < r.lost ? 'trail' : 'level';
+
+/** One line under the next matchup: the saved head-to-head, and a shortcut to that pair in the world book. */
 export function MeetingLine({ state, name, ru }: { state: DeltaState; name?: string; ru: boolean }) {
   const m = meeting(state, name, ru);
-  if (!m) return null;
+  if (!m || !name) return null;
+  const open = () => window.dispatchEvent(new CustomEvent(FOCUS_EVENT, { detail: name }));
   return (
-    <div className="lw-meeting" data-tone={m.tone} data-testid="lw-meeting">
+    <button type="button" className="lw-meeting" data-tone={m.tone} data-testid="lw-meeting" onClick={open}
+      aria-label={`${m.label}: ${m.text}. ${ru ? 'Открыть профиль пары' : 'Open pair profile'}`}>
       <Swords size={15} aria-hidden="true" />
       <div>
         <span>{m.label}</span>
         <strong>{m.text}</strong>
         {m.answer && <em data-testid="lw-meeting-answer">{m.answer}</em>}
       </div>
+      <ChevronRight size={16} aria-hidden="true" className="lw-meeting-go" />
+    </button>
+  );
+}
+
+function HonoursStrip({ state, ru, t }: { state: DeltaState; ru: boolean; t: T }) {
+  const h = honours(state);
+  const names = ARENA_NAMES[ru ? 'ru' : 'en'];
+  return (
+    <div className="lw-honours" data-testid="lw-honours" aria-label={t('Career honours', 'Награды карьеры')}>
+      {h.clubs.map((won, i) => (
+        <span key={i} className="lw-honour" data-on={won || undefined} title={won ? t('Club title', 'Титул клуба') : t('Not won yet', 'Ещё не взят')}>
+          {won && DUET_CLUB_EMBLEMS[i] ? <CareerArtImg src={DUET_CLUB_EMBLEMS[i]!} alt="" width={30} height={30} fallback={<Trophy size={16} />} /> : <Lock size={13} aria-hidden="true" />}
+        </span>
+      ))}
+      <span className="lw-honour-gap" aria-hidden="true" />
+      {h.cups.map(cup => (
+        <span key={cup.event} className="lw-honour lw-honour-cup" data-on={cup.won || undefined} data-mastered={cup.mastered || undefined} title={names[cup.event]}>
+          {cup.won ? <CareerArtImg src={DUET_CUP_MEDALS[cup.event]} alt="" width={28} height={28} fallback={<Trophy size={15} />} /> : <Lock size={12} aria-hidden="true" />}
+        </span>
+      ))}
+      <span className="lw-sr">{t(`Club titles ${h.clubs.filter(Boolean).length} of ${h.clubs.length}, Arena cups ${h.cups.filter(c => c.won).length} of ${h.cups.length}`,
+        `Титулы клубов ${h.clubs.filter(Boolean).length} из ${h.clubs.length}, кубки Арены ${h.cups.filter(c => c.won).length} из ${h.cups.length}`)}</span>
     </div>
   );
 }
 
-/** The circuit as a world: every club, its school, and the pairs the career has reached. */
-export function WorldBook({ state, ru, t }: { state: DeltaState; ru: boolean; t: T }) {
+function ClubHead({ locked, open, onToggle, children }: { locked: boolean; open: boolean; onToggle: () => void; children: ReactNode }) {
+  return locked ? <div className="lw-club-head">{children}</div>
+    : <button type="button" className="lw-club-head" aria-expanded={open} onClick={onToggle}>{children}</button>;
+}
+
+/** The circuit as a world: every club, its place and school, and the pairs the career has reached. */
+export function WorldBook({ state, ru, t, onOpenChapter }: { state: DeltaState; ru: boolean; t: T; onOpenChapter?: OpenChapter }) {
   const clubs = worldBook(state, ru);
   const reached = clubs.flatMap(c => c.pairs);
   const met = reached.filter(p => p.record).length;
+  const [openClub, setOpenClub] = useState<number>(Math.min(state.cleared, clubs.length - 1));
+  const [profile, setProfile] = useState<string>();
+  useEffect(() => {
+    const onFocus = (event: Event) => {
+      const name = (event as CustomEvent<string>).detail;
+      const club = clubs.find(c => c.pairs.some(p => p.name === name));
+      if (!club) return;
+      setOpenClub(club.index);
+      setProfile(name);
+      requestAnimationFrame(() => document.querySelector(`[data-lw-pair="${CSS.escape(name)}"]`)?.scrollIntoView({ block: 'center' }));
+    };
+    window.addEventListener(FOCUS_EVENT, onFocus);
+    return () => window.removeEventListener(FOCUS_EVENT, onFocus);
+  });
   return (
     <section className="x2-card lw-book" data-testid="lw-book" aria-label={t('Circuit rivals', 'Соперники круга')}>
       <header className="lw-book-head">
         <p className="x2-eyebrow">{t('Living world', 'Живой мир')}</p>
         <h3 className="x2-h3">{t('Circuit rivals', 'Соперники круга')}</h3>
+        <HonoursStrip state={state} ru={ru} t={t} />
         <p className="x2-small x2-num" data-testid="lw-book-count">
           {t(`Pairs with recorded sets: ${met} of ${reached.length} you have reached`,
             `Пары с учтёнными сетами: ${met} из ${reached.length} встреченных на пути`)}
         </p>
       </header>
       <ol className="lw-clubs">
-        {clubs.map(club => (
-          <li key={club.index} data-status={club.status} data-school={club.school.id} data-testid={`lw-club-${club.index}`}>
-            <details open={club.status === 'current'}>
-              <summary>
+        {clubs.map(club => {
+          const locked = club.status === 'locked';
+          const isOpen = locked || openClub === club.index;
+          const teaser = club.status === 'locked' && club.index === state.cleared + 1;
+          const backdrop = club.status !== 'locked' || teaser ? duetMatchdayBackdrop(club.index, true) : null;
+          return (
+            <li key={club.index} data-status={club.status} data-school={club.school.id} data-testid={`lw-club-${club.index}`}>
+              <ClubHead locked={locked} open={isOpen} onToggle={() => setOpenClub(isOpen ? -1 : club.index)}>
                 <span className="lw-emblem" aria-hidden="true">
                   {club.status !== 'locked' && DUET_CLUB_EMBLEMS[club.index]
                     ? <CareerArtImg src={DUET_CLUB_EMBLEMS[club.index]!} alt="" width={36} height={36} fallback={<Flag size={18} />} />
@@ -53,38 +114,97 @@ export function WorldBook({ state, ru, t }: { state: DeltaState; ru: boolean; t:
                   <small>
                     <span className="lw-school">{club.school.name} · {club.school.focus}</span>
                     {' · '}
-                    {club.status === 'won' ? t('Title won', 'Титул взят') : club.status === 'current' ? t('Current club', 'Текущий клуб') : t('Ahead', 'Впереди')}
+                    {club.status === 'won' ? t('Title won', 'Титул взят') : club.status === 'current' ? t('Current club', 'Текущий клуб')
+                      : teaser ? t('Next', 'Следующий') : t('Ahead', 'Впереди')}
                   </small>
                 </span>
-                {club.status === 'won' ? <Trophy size={16} aria-hidden="true" className="lw-state" /> : <ChevronDown size={16} aria-hidden="true" className="lw-state" />}
-              </summary>
-              {club.status === 'locked' ? (
-                <p className="lw-unseen x2-small" data-testid={`lw-unseen-${club.index}`}>
-                  {t('Three pairs wait here. You will meet them when your career reaches this club.',
-                    'Здесь ждут три пары. Вы встретитесь с ними, когда карьера дойдёт до этого клуба.')}
-                </p>
-              ) : (
-                <ul className="lw-pairs">
-                  {club.pairs.map(pair => (
-                    <li key={pair.name} data-champion={pair.champion || undefined} data-testid="lw-pair">
-                      <span className="lw-portrait" aria-hidden="true"><X3PairArt name={pair.name} /></span>
-                      <span className="lw-pair-copy">
-                        <strong>{pair.name}{pair.champion && <Crown size={13} aria-label={t('Club champions', 'Чемпионы клуба')} className="lw-crown" />}</strong>
-                        <small>{pair.champion ? t('Club champions', 'Чемпионы клуба') : pair.style}</small>
-                      </span>
-                      <span className="lw-record x2-num" data-tone={!pair.record ? 'none' : pair.record.won > pair.record.lost ? 'lead' : pair.record.won < pair.record.lost ? 'trail' : 'level'}>
-                        {pair.record ? `${pair.record.won}–${pair.record.lost}` : '—'}
-                      </span>
-                    </li>
-                  ))}
-                </ul>
-              )}
-            </details>
-          </li>
-        ))}
+                {club.status === 'won' ? <Trophy size={16} aria-hidden="true" className="lw-state" /> : !locked && <ChevronDown size={16} aria-hidden="true" className="lw-state" data-open={isOpen || undefined} />}
+              </ClubHead>
+              {isOpen && <div className="lw-club-body">
+                {backdrop && <div className="lw-place" data-teaser={teaser || undefined} data-testid={`lw-place-${club.index}`}>
+                  <CareerArtImg src={backdrop} alt="" className="lw-place-art" aria-hidden="true" loading="lazy" decoding="async" fallback={null} />
+                  {!teaser && <p>{clubPlace(club.index, ru)}</p>}
+                </div>}
+                {club.status === 'locked' ? (
+                  <p className="lw-unseen x2-small" data-testid={`lw-unseen-${club.index}`}>
+                    {teaser ? t('Win this club title to step onto these courts. Three new pairs are waiting.',
+                      'Возьмите титул этого клуба, чтобы выйти на эти корты. Здесь ждут три новые пары.')
+                      : t('Three pairs wait here. You will meet them when your career reaches this club.',
+                        'Здесь ждут три пары. Вы встретитесь с ними, когда карьера дойдёт до этого клуба.')}
+                  </p>
+                ) : (
+                  <ul className="lw-pairs">
+                    {club.pairs.map(pair => {
+                      const shown = profile === pair.name;
+                      const last = lastMeeting(state, pair.name);
+                      const story = rivalChapter(state, pair.name);
+                      const beaten = pair.champion && club.status === 'won';
+                      return (
+                        <li key={pair.name} data-champion={pair.champion || undefined} data-testid="lw-pair" data-lw-pair={pair.name} data-open={shown || undefined}>
+                          <button type="button" className="lw-pair-row" aria-expanded={shown} onClick={() => setProfile(shown ? undefined : pair.name)}>
+                            <span className="lw-portrait" aria-hidden="true"><X3PairArt name={pair.name} /></span>
+                            <span className="lw-pair-copy">
+                              <strong>{pair.name}{pair.champion && <Crown size={13} aria-hidden="true" className="lw-crown" />}</strong>
+                              <small>{beaten ? t('You took their club title', 'Вы забрали у них титул клуба') : pair.champion ? t('Club champions', 'Чемпионы клуба') : pair.style}</small>
+                            </span>
+                            <span className="lw-record x2-num" data-tone={tone(pair.record)}>{pair.record ? `${pair.record.won}–${pair.record.lost}` : '—'}</span>
+                          </button>
+                          {shown && <div className="lw-profile" data-testid="lw-profile">
+                            <dl>
+                              <div><dt>{t('Recorded sets', 'Учтённые сеты')}</dt><dd className="x2-num">{pair.record
+                                ? t(`${pair.record.won} won · ${pair.record.lost} lost`, `${ruCount(pair.record.won, 'победа', 'победы', 'побед')} · ${ruCount(pair.record.lost, 'поражение', 'поражения', 'поражений')}`)
+                                : t('None yet', 'Пока нет')}</dd></div>
+                              {last && <div data-testid="lw-profile-last"><dt>{t('Last set', 'Последний сет')}</dt><dd className="x2-num">{last.won ? t(`Won ${last.score}`, `Победа ${last.score}`) : t(`Lost ${last.score}`, `Поражение ${last.score}`)}</dd></div>}
+                            </dl>
+                            {story !== undefined && <div className="lw-profile-story">
+                              <span>{t('In your Journal', 'В вашем дневнике')}</span>
+                              <StoryLink state={state} ru={ru} chapter={story} onOpen={onOpenChapter} testId="lw-profile-story" />
+                            </div>}
+                          </div>}
+                        </li>
+                      );
+                    })}
+                  </ul>
+                )}
+              </div>}
+            </li>
+          );
+        })}
       </ol>
       <p className="x2-small lw-note">{t('Records count sets saved since tracking began. A dash means no recorded sets.',
         'Учитываются сеты, сохранённые с начала учёта. Прочерк — учтённых сетов нет.')}</p>
+    </section>
+  );
+}
+
+/** An earned title-set moment at the top of Career, from the saved last receipt only. */
+export function TitleMomentCard({ state, ru, t, onOpenChapter }: { state: DeltaState; ru: boolean; t: T; onOpenChapter?: OpenChapter }) {
+  const m = titleMoment(state, ru);
+  if (!m) return null;
+  const won = m.kind === 'won';
+  const art = won && m.next ? duetMatchdayBackdrop(m.next.index, true) : duetMatchdayBackdrop(m.clubIndex, true);
+  const chapter = won ? titleChapter(state, m.clubIndex) : undefined;
+  return (
+    <section className="x2-card lw-moment" data-kind={m.kind} data-testid="lw-title-moment" aria-label={won ? t('Club title won', 'Титул клуба взят') : t('Title set', 'Сет за титул')}>
+      {art && <CareerArtImg src={art} alt="" className="lw-moment-art" aria-hidden="true" loading="lazy" decoding="async" fallback={null} />}
+      <div className="lw-moment-body">
+        <span className="lw-moment-emblem" aria-hidden="true">
+          {DUET_CLUB_EMBLEMS[m.clubIndex] ? <CareerArtImg src={DUET_CLUB_EMBLEMS[m.clubIndex]!} alt="" width={56} height={56} fallback={<Trophy size={28} />} /> : <Trophy size={28} />}
+        </span>
+        <p className="x2-eyebrow">{won ? t('Club title won', 'Титул клуба взят') : t('Title set', 'Сет за титул')} · {m.venue}</p>
+        <h3 className="lw-moment-title">{won
+          ? t(`You beat ${m.opponent}`, `Вы победили ${m.opponent}`)
+          : t(`${m.opponent} took this one`, `${m.opponent} взяли этот сет`)}</h3>
+        <p className="lw-moment-score x2-num">{m.score}</p>
+        {won && m.next && <p className="lw-moment-next" data-testid="lw-moment-next">
+          <Check size={15} aria-hidden="true" /> {t(`Next: ${m.next.venue} · ${m.next.school} school`, `Дальше: ${m.next.venue} · школа «${m.next.school}»`)}
+        </p>}
+        {won && !m.next && <p className="lw-moment-next">{t('All four club titles are yours.', 'Все четыре клубных титула ваши.')}</p>}
+        {!won && <p className="lw-moment-next" data-testid="lw-moment-record">{m.record
+          ? t(`Recorded sets with them: ${m.record.won}–${m.record.lost}`, `Учтённые сеты с ними: ${m.record.won}–${m.record.lost}`)
+          : t('Your first recorded title set against them.', 'Ваш первый учтённый сет за титул против них.')}</p>}
+        {chapter !== undefined && <StoryLink state={state} ru={ru} chapter={chapter} onOpen={onOpenChapter} testId="lw-moment-story" />}
+      </div>
     </section>
   );
 }
