@@ -9,7 +9,6 @@ import { MatchdayTrainingCommitment } from './MatchdayTrainingCommitment';
 import { revealFocusedReceivingSide } from './matchdayFocus';
 import { partnerPortrait } from './PlaytestKit';
 import { ChevronDown, FastForward, Play, RotateCcw, Swords, Trophy, X } from 'lucide-react';
-import { PARTNERS_CATALOG } from '../../content/catalogs/gameCatalog';
 import { meeting, recordedSets } from '../livingWorld7/worldModel';
 import { useEffect, useRef, useState, type CSSProperties, type ReactNode } from 'react';
 import type { MatchPlan } from '../../core/match/rallyTrace';
@@ -349,8 +348,6 @@ export function WaveX2Matchday({
       : undefined;
 
   const frozenLivePreparation = clubhouse && matchProgram && draft && canPlayLive;
-  const frozenPartnerName = draft && Object.hasOwn(PARTNERS_CATALOG, draft.partnerId)
-    ? PARTNERS_CATALOG[draft.partnerId]!.name : partner.name;
   const frozenKitCount = draft?.archiveLoadout
     ? Object.values(draft.archiveLoadout).filter(Boolean).length : 0;
   const matchdayH2h = clubhouse && living && !arenaEvent && !invalid && rivalName && recordedSets(state, rivalName)
@@ -496,8 +493,8 @@ export function WaveX2Matchday({
         {frozenLivePreparation ? <div className="matchday-frozen-card" data-testid="wx-frozen-live-preparation">
           <strong>{PLAN_LABELS[lang][displayPlan]}</strong>
           <p className="x2-small" data-testid="wx-frozen-lineup">
-            {t('Saved pair', 'Сохранённая пара')}: {state.athlete.athleteName} &amp; {frozenPartnerName}
-            {frozenKitCount > 0 && <> · {t(`${frozenKitCount} kit item${frozenKitCount === 1 ? '' : 's'} locked`, `Зафиксировано предметов: ${frozenKitCount}`)}</>}
+            {t('Saved pair', 'Сохранённая пара')}: {state.athlete.athleteName} &amp; {partner.name}
+            {frozenKitCount > 0 && <> · {t(`${frozenKitCount} archive kit item${frozenKitCount === 1 ? '' : 's'} locked`, `Предметов из коллекции: ${frozenKitCount}`)}</>}
           </p>
           {frozenReceiving ?? <p className="x2-small">{t('Default receiving formation', 'Обычная расстановка на приёме')}</p>}
         </div> : living ? <LivingPlans plan={displayPlan} labels={PLAN_LABELS[lang]} onSelect={onSelectPlan} locked={Boolean(draft) || livePreparationBusy} t={t}/> :

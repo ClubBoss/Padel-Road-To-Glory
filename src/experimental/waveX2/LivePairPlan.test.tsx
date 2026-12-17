@@ -666,8 +666,9 @@ it('shows saved Head-to-Head record on Matchday only for rivals with recorded se
   // Frozen Live draft shows exact saved partner & locked kit item count
   const equipped = { ...base, archive: { ...base.archive!, owned: ['1:shoes:common' as const], equipped: { shoes: '1:shoes:common' as const } } };
   const drafted = lockDeltaTactic(prepareDeltaMatch(equipped, false, 'balanced', undefined, false, 'Mia & Leo'), 'balanced');
-  const frozenHtml = render({ state: drafted, intent: matchIntent(drafted), clubhouse: true, premiumProgram: true });
-  expect(frozenHtml).toContain('data-testid="wx-frozen-lineup"');
-  expect(frozenHtml).toContain('Mateo Vega');
-  expect(frozenHtml).toContain('1 kit item locked');
+  const changedRoster = { ...drafted, athlete: { ...drafted.athlete, selectedPartnerId: 'partner_lucas' }, trialPartner: 'partner_sofia' };
+  const frozenHtml = render({ state: changedRoster, intent: matchIntent(drafted), clubhouse: true, premiumProgram: true });
+  expect(frozenHtml).toContain('data-partner-id="partner_mateo"');
+  expect(frozenHtml).toMatch(/data-testid="wx-frozen-lineup"[^>]*>[^<]*Mateo Vega/);
+  expect(frozenHtml).toContain('1 archive kit item locked');
 });
