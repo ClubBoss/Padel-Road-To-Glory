@@ -84,6 +84,7 @@ import { clubhouseUxEnabled, readLivingMute, readLivingStorySeen, writeLivingMut
 
 import { purchasedKitReview } from './purchasedKitReview';
 import { developmentPreparationTarget, preparationChoice, readPreparationTarget, resultPreparationTarget, writePreparationTarget, type PreparationTarget } from './rematchPreparation';
+import { resultWinDevelopmentTarget } from './resultWinDevelopment';
 
 type ModelId = Parameters<typeof archiveModel>[0];
 type Tab = 'home' | 'athlete' | 'matchday' | 'career';
@@ -421,7 +422,20 @@ export function WaveX2CareerView({
   const rematch = rewardInfo && rematchSelection(state, rewardInfo, playtest);
 
   function prepareFromResult(enterDevelopment = false) {
-    if (!preparationNamespace || !rematch || !rewardInfo) return;
+    if (!preparationNamespace || !rewardInfo) return;
+    if (enterDevelopment && developmentPreparationEnabled && !problemText && !onReopen && rewardInfo.won) {
+      const winTarget = resultWinDevelopmentTarget(state, rewardInfo, next, {
+        record: liveRecord, latestCredit: convergence?.rpg.earnedSets.at(-1),
+      });
+      if (winTarget && preparedIntent?.rivalName !== winTarget.rival) {
+        setChoice(undefined);
+        setPlan('balanced');
+        setCourtSide(undefined);
+        rememberPreparation(winTarget);
+      }
+      return;
+    }
+    if (!rematch) return;
     const target = resultPreparationTarget(state, rewardInfo, {
       legacy: rematchPreparation,
       quickDevelopment: enterDevelopment && developmentPreparationEnabled && !problemText && !onReopen,
