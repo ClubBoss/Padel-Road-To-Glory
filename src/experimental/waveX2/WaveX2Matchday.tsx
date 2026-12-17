@@ -418,7 +418,12 @@ export function WaveX2Matchday({
       className={`x2-match x2-enter${living ? " living-matchday" : ""}`}
       data-testid="wx-matchday-view"
       data-venue-program={venueProgram || undefined}
-      style={{ '--x2-match-bg': `url(${matchBackdrop})` } as CSSProperties}
+      style={{ '--x2-match-bg': `url(${matchBackdrop})`,
+        // The established hall remains visible on the same plane while new
+        // venue art streams in; neither loading nor errors move the pairs.
+        ...(venueProgram && matchBackdrop !== WAVE_X_BACKDROPS.matchday
+          ? { '--x2-match-underlay': `url(${WAVE_X_BACKDROPS.matchday})` } : {}),
+      } as CSSProperties}
     >
       {venueProgram ? <div className="club-matchday-venue" data-testid="wx-venue-program">
         {matchupProgram}

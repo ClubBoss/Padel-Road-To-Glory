@@ -41,6 +41,7 @@ describe('Live Matchday pair plan', () => {
     const off = render({state:fresh.save.delta, clubhouse:false});
     expect(off).not.toContain('municipal-club-original-study.svg');
     expect(off).toContain('/assets/wave-x/matchday-backdrop.webp');
+    expect(off).not.toContain('--x2-match-underlay');
   });
 
   it('groups the real venue and selected pairs before actions only for a known Clubhouse club', async () => {
@@ -50,6 +51,7 @@ describe('Live Matchday pair plan', () => {
     const props = {state, intent, clubhouse:true, premiumProgram:true};
     for (const [ru, t] of [[false, tr], [true, tRu]] as const) {
       const markup = render({...props, ru, t});
+      expect(markup).toContain('--x2-match-underlay:url(/assets/wave-x/matchday-backdrop.webp)');
       const program = markup.indexOf('data-testid="wx-venue-program"');
       const heading = markup.indexOf('data-testid="wx-format-title"');
       const pairs = markup.indexOf('data-testid="wx-vs-stage"');

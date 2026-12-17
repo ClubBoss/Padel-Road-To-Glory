@@ -254,7 +254,8 @@
   border-radius: 10px;
   background:
     linear-gradient(180deg, #121a1be8 0%, #14221e55 48%, #162222d9 100%),
-    var(--x2-match-bg, none) center / cover no-repeat;
+    var(--x2-match-bg, none) center / cover no-repeat,
+    var(--x2-match-underlay, none) center / cover no-repeat;
 }
 .x2[data-ux-direction="clubhouse"] .club-matchday-venue > .match-program {
   padding: 9px 10px 6px;
