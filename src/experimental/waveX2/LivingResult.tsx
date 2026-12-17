@@ -141,18 +141,25 @@ export function LivingResult({
   const terminalTie = tiePoints && tiePoints.every(Number.isSafeInteger) &&
     (reward.won ? tiePoints[0] : tiePoints[1]) === Math.max(7, (reward.won ? tiePoints[1] : tiePoints[0]) + 2)
     ? tiePoints : undefined;
-  // Canonical settlement stores the exact credit key after applying it once.
-  // A matching result, latest durable credit and proven loss are all required.
-  const lossXp = clubhouse && exactSource && canonicalReceiptMatches && !reward.won &&
-    !state.draft && !problemText && !newPoint && rpgGain === 10 && athleteRpg &&
-    recordedScore && recordedScore.gamesPlayer < recordedScore.gamesOpponent &&
-    state.last?.match.winner === 'opponent_pair' &&
-    state.last.match.seed === `${state.athlete.createdAtMs}:delta:${state.matchSeq}` &&
-    athleteRpg.earnedSets.at(-1) === `quick:${state.matchSeq}` &&
+  // Use only the latest durable credit for the exact displayed result. Live
+  // uses the authoritative match ID; Quick keeps its career-bound sequence.
+  const cadenceCredit = recordedScore && (reward.source === 'live'
+    ? liveRecord?.outcome.winner === (reward.won ? 'near' : 'far') &&
+      recordedScore.setsWonPlayer === (reward.won ? 1 : 0) &&
+      recordedScore.setsWonOpponent === (reward.won ? 0 : 1)
+      ? liveRecord.matchId : undefined
+    : canonicalReceiptMatches && !reward.won &&
+      recordedScore.gamesPlayer < recordedScore.gamesOpponent &&
+      state.last?.match.winner === 'opponent_pair' &&
+      state.last.match.seed === `${state.athlete.createdAtMs}:delta:${state.matchSeq}`
+      ? `quick:${state.matchSeq}` : undefined);
+  const earnedXp = clubhouse && exactSource && cadenceCredit &&
+    !state.draft && !problemText && !newPoint && rpgGain === (reward.won ? 12 : 10) && athleteRpg &&
+    athleteRpg.earnedSets.at(-1) === cadenceCredit &&
     Number.isSafeInteger(athleteRpg.xp) && athleteRpg.xp >= rpgGain &&
     !thresholds.some(n => athleteRpg.xp - rpgGain < n && n <= athleteRpg.xp)
     ? athleteRpg.xp : undefined;
-  const nextXp = lossXp !== undefined ? thresholds.find(n => n > lossXp) : undefined;
+  const nextXp = earnedXp !== undefined ? thresholds.find(n => n > earnedXp) : undefined;
   // The owner of the actual Career link decides availability. A hint may describe
   // an earned Crown receipt, but never claims a first-time unlock on reload.
   const crownCupAvailable = clubhouse && cupAvailableAfterCrown && exactSource &&
@@ -297,11 +304,11 @@ export function LivingResult({
             <div className="x2-gain"><span><Coins size={13} aria-hidden="true" />{showPurse && duplicateCash === 0 ? t('Match Cash', 'Деньги за сет') : t('Cash', 'Деньги')}</span><strong>+{formatCashCents(totalCash)}</strong></div>
             <div className="x2-gain"><span><Zap size={13} aria-hidden="true" />{rpgGain === undefined ? "XP" : t("Athlete XP","Опыт атлета")}</span><strong data-testid="wx-athlete-xp">+{rpgGain ?? reward.xp}</strong></div>
             <div className="x2-gain"><span><Sparkles size={13} aria-hidden="true" />PP</span><strong>+{pp}</strong></div>
-            {lossXp !== undefined && nextXp !== undefined && <div className="club-result-athlete-cadence">
-              <AthleteCadenceMeter xp={lossXp} target={nextXp} earned={rpgGain}
+            {earnedXp !== undefined && nextXp !== undefined && <div className="club-result-athlete-cadence">
+              <AthleteCadenceMeter xp={earnedXp} target={nextXp} earned={rpgGain}
                 label={t('XP toward next point', 'Опыт до следующего очка')} />
               <small data-testid="wx-athlete-xp-next-point">{t(
-                `${lossXp}/${nextXp} to next point`, `${lossXp}/${nextXp} до очка развития`,
+                `${earnedXp}/${nextXp} to next point`, `${earnedXp}/${nextXp} до очка развития`,
               )}</small>
             </div>}
           </div>

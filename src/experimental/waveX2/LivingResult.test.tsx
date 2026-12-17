@@ -497,3 +497,27 @@ it('carries the decisive Live tie-break into the Result without changing its act
     { liveRecord: { ...record, outcome: { ...record.outcome, finalScore: { ...finalScore, pointDisplayOpponent: '9' } } } },
   ]) expect(render(other)).not.toContain('result-terminal-tiebreak');
 });
+
+it('connects the matching Live credit to the next Athlete point without treating an old receipt as new growth', () => {
+  const state = { ...createArchiveCareer(1000, 'sport-stable'), matchSeq: 21 };
+  const base = playLiveSet(stageSetup('advanced').setup, PHYSICAL_POWER_V1_SCALE, 'idle');
+  // Isolated component fixture: settlement itself is neither exercised nor rerun.
+  const record = { ...base, setup: { ...base.setup, seq: 21, rivalName: loss.rival },
+    outcome: { ...base.outcome, winner: 'near' as const, finalScore: {
+      ...base.outcome.finalScore, gamesPlayer: 4, gamesOpponent: 2, setsWonPlayer: 1, setsWonOpponent: 0,
+    } } };
+  const reward = { ...loss, scoreLabel: '4–2', won: true };
+  const athleteRpg = creditSet(Array.from({length: 5}, (_, i) => i).reduce((rpg, i) =>
+    creditSet(rpg, { id: 'previous:' + i, won: false }), freshRpg()), { id: record.matchId, won: true });
+  const render = (other: Partial<React.ComponentProps<typeof LivingResult>> = {}) => renderToStaticMarkup(
+    <LivingResult {...actions} clubhouse explainRewardSource state={state} liveRecord={record}
+      reward={reward} rpgGain={12} athleteRpg={athleteRpg} {...other} />);
+  expect(render()).toContain('62/70 to next point');
+  expect(render()).toContain('data-earned-segment="12"');
+  for (const invalid of [
+    { athleteRpg: { ...athleteRpg, earnedSets: [record.matchId, 'next'] } },
+    { athleteRpg: { ...athleteRpg, xp: 20 } },
+    { reward: { ...reward, won: false } }, { rpgGain: 10 }, { newPoint: true },
+    { liveRecord: { ...record, setup: { ...record.setup, seq: 20 } } },
+  ]) expect(render(invalid)).not.toContain('wx-athlete-xp-next-point');
+});
