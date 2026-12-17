@@ -53,3 +53,24 @@ it('does not overlap pending resume attempts and releases the guard on failure',
   soundFx.activate();
   expect(resume).toHaveBeenCalledTimes(2);
 });
+
+it('plays two short scoreboard notes with distinguishable winning and losing contours on the court bus', async () => {
+  const sources = Array.from({ length: 4 }, () => ({
+    frequency: { setValueAtTime: vi.fn() }, connect: vi.fn(), start: vi.fn(), stop: vi.fn(),
+  }));
+  const gain = {
+    gain: { setValueAtTime: vi.fn(), linearRampToValueAtTime: vi.fn(), exponentialRampToValueAtTime: vi.fn() },
+    connect: vi.fn(),
+  };
+  const context = { currentTime: 10, createGain: () => gain, createOscillator: vi.fn() };
+  for (const source of sources) context.createOscillator.mockReturnValueOnce(source);
+  const bus = { context } as unknown as GainNode;
+  const { soundFx } = await import('./soundFx');
+  soundFx.playCourtPoint('point_win', bus);
+  soundFx.playCourtPoint('point_loss', bus);
+  expect(sources.map(source => source.frequency.setValueAtTime.mock.calls[0]?.[0]))
+    .toEqual([466.16, 698.46, 466.16, 349.23]);
+  expect(gain.connect).toHaveBeenCalledTimes(4);
+  expect(gain.connect).toHaveBeenCalledWith(bus);
+  for (const source of sources) expect(source.stop.mock.calls[0]![0]).toBeLessThan(10.16);
+});
