@@ -282,3 +282,29 @@ it('labels an eligible queued partner handoff as Quick in both locales without c
     expect(render({ state: { ...state, cleared: 0 } })).not.toMatch(shortcut);
   }
 });
+
+it('names the current comparison, distinguishes a switch from a trial, and withholds frozen comparisons', () => {
+  const noOp = () => {};
+  const career = createArchiveCareer(1000, 'sport-stable');
+  const state = {...career, cleared: 4, athlete: {...career.athlete,
+    partnerChemistry: {...career.athlete.partnerChemistry, partner_sofia: 56},
+    story: {...career.athlete.story, pairHistory: {partner_sofia:{played:2,wins:1,sessions:2}}},
+  }};
+  for (const ru of [false, true]) {
+    const props = {state, ru, playtest:true, clubhouse:true, truthUi:true, disabled:false, tab:'partner' as const,
+      t:(en:string, local:string)=>ru?local:en, curve:{requirement:()=>10,bonus:()=>0},
+      onTab:noOp,onEquip:noOp,onBuyCase:noOp,onTrainAxis:noOp,onToggleHomeProgram:noOp,onCancelHomeProgram:noOp,
+      onStartCoach:noOp,onImproveAxis:noOp,onSelectSide:noOp,onInviteTrial:noOp,onSwitchPartner:noOp,onChoosePerk:noOp};
+    const render = (overrides: Partial<React.ComponentProps<typeof WaveX2Athlete>> = {}) =>
+      renderToStaticMarkup(<WaveX2Athlete {...props} {...overrides}/>);
+    const html = render();
+    const compare = (id: string) => new RegExp('data-testid="inc2-compare-partner_' + id + '"[^>]*>([^<]*)').exec(html)?.[1];
+    expect(compare('sofia')).toContain(ru ? 'Замена вместо Mateo Vega' : 'Switch vs Mateo Vega');
+    expect(compare('sofia')).toContain('-4');
+    expect(compare('sofia')).toContain('+4');
+    expect(compare('sofia')).toContain(ru ? 'Сыгранность +14' : 'Chemistry +14');
+    expect(compare('lucas')).toContain(ru ? 'Проба вместо Mateo Vega' : 'Trial vs Mateo Vega');
+    expect(render({disabled:true})).not.toContain('inc2-compare-partner_');
+    expect(render({state:{...state,draft:{rivalName:'Mia & Leo'}} as typeof state})).not.toContain('inc2-compare-partner_');
+  }
+});

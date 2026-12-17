@@ -330,7 +330,10 @@ export function WaveX2Athlete({
 
   const program = state.development?.home;
   const completion = program ? program.effort + (curve?.bonus(program, 'home') ?? 0) : 0;
-  const partnerNow = curve && truthUi && pairing ? getPartnerGrowth(state.athlete, state.athlete.selectedPartnerId).effectiveAxes : undefined;
+  const currentPartner = Object.hasOwn(PARTNERS_CATALOG, state.athlete.selectedPartnerId)
+    ? PARTNERS_CATALOG[state.athlete.selectedPartnerId] : undefined;
+  const partnerNow = curve && truthUi && pairing && (!clubhouse || currentPartner)
+    ? getPartnerGrowth(state.athlete, state.athlete.selectedPartnerId) : undefined;
 
   const lastQuickDrill = clubhouse && training && axis !== 'control' && curve && !disabled && !earthActive &&
     !state.development?.home && !state.development?.coach && !state.training && state.athlete.axes.control < DEVELOPMENT_CAP
@@ -960,11 +963,13 @@ export function WaveX2Athlete({
                           {t('Chemistry', 'Сыгранность')} {chem} · {truthUi && t('Current: ', 'Сейчас: ')}{AXIS_SHORT[lang].power} {axes.power} · {AXIS_SHORT[lang].agility} {axes.agility} · {AXIS_SHORT[lang].control} {axes.control}
                         </p>
                         {storyLink}
-                        {partnerNow && !selected && state.cleared > 0 && careerPartnerEligible(state, p.id) && (
-                          <p className="x2-small x2-num" data-testid={`inc2-compare-${p.id}`}>{t(...choiceCopy.versus)} · {DELTA_AXES.map(key => {
-                            const diff = axes[key] - partnerNow[key];
+                        {partnerNow && !selected && state.cleared > 0 && careerPartnerEligible(state, p.id) && (!clubhouse || !locked) && (
+                          <p className="x2-small x2-num" data-testid={`inc2-compare-${p.id}`}>{clubhouse && currentPartner
+                            ? (played ? t('Switch vs', 'Замена вместо') : t('Trial vs', 'Проба вместо')) + ' ' + currentPartner.name
+                            : t(...choiceCopy.versus)} · {DELTA_AXES.map(key => {
+                            const diff = axes[key] - partnerNow.effectiveAxes[key];
                             return `${AXIS_SHORT[lang][key]} ${diff > 0 ? '+' : ''}${diff}`;
-                          }).join(' · ')}</p>
+                          }).join(' · ')}{clubhouse && <> · {t('Chemistry', 'Сыгранность')} {signedGear(chem - partnerNow.chemistry)}</>}</p>
                         )}
                         {truthUi && playtest && !selected && state.cleared > 0 && careerPartnerEligible(state, p.id) && !played && (
                           <p className="x2-small" data-testid={trial ? 'wx-queued-trial' : undefined}>
