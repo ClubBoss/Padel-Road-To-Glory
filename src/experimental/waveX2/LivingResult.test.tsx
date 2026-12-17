@@ -757,3 +757,41 @@ it('keeps the Quick coaching transition in existing exact preparation and focuse
   expect(source).toMatch(/quickLobTrainingChoice\(state, convergence\?\.rpg.earnedSets.at\(-1\)\)/);
   expect(source).toMatch(/quickControlReview=\{quickLobLesson && quickControlTarget \? \{\.\.\.quickLobLesson, open: keyboard => \{[\s\S]*?rememberPreparation\(quickControlTarget\);[\s\S]*?onDismissReward\(\);[\s\S]*?setTrainingFocusRequest\(\{axis:'control', keyboard\}\);[\s\S]*?go\('athlete', 'training'\)/);
 });
+
+it('shows an exact imported 1–1 as a title-set win, not a won championship', () => {
+  const base = playLiveSet(stageSetup('advanced').setup, PHYSICAL_POWER_V1_SCALE, 'idle');
+  const fresh = createArchiveCareer(1000,'sport-stable');
+  const rival = 'Camila & Diego';
+  const world = {...fresh.world!, integrated:true as const, finishImportedSeries:true as const,
+    series:{won:1,lost:1},lastSeries:{frontier:1,seq:8,won:1,lost:1}};
+  const state = {...fresh, cleared:1, titles:1, wins:6, localWins:2, matchSeq:8, world};
+  const record = {...base,setup:{...base.setup,seq:8,champion:true,frontierIndex:1,rivalName:rival},
+    outcome:{...base.outcome,winner:'near' as const,finalScore:{...base.outcome.finalScore,gamesPlayer:4,gamesOpponent:2,setsWonPlayer:1,setsWonOpponent:0}}};
+  const reward = {...loss,rival,champion:true,won:true,scoreLabel:'4–2'};
+  const render = (change:Partial<Parameters<typeof LivingResult>[0]> = {}) => renderToStaticMarkup(
+    <LivingResult {...actions} clubhouse explainRewardSource state={state} reward={reward} liveRecord={record}
+      nextIntent={matchIntent(state)} {...change}/>);
+  const html = render();
+  expect(html).toContain('Title set won');
+  expect(html).not.toContain('Title won');
+  expect(html).toContain('Series tied 1–1');
+  expect(html).toContain('See deciding set');
+  expect(html).toContain('data-outcome="victory"');
+  expect(html.match(/data-testid="wx-reward-next"/g)).toHaveLength(1);
+  expect(render({ru:true,t:(_en,ru) => ru})).toContain('Счёт в серии 1–1');
+  expect(render({nextIntent:null})).toContain('Title set won');
+  expect(render({nextIntent:null})).not.toContain('See deciding set');
+  for (const change of [
+    {clubhouse:false}, {problemText:'Reopen'},
+    {reward:{...reward, scoreLabel:'4–1'}},
+    {liveRecord:{...record,setup:{...record.setup,seq:7}}},
+    {state:{...state,world:{...world,lastSeries:{...world.lastSeries,seq:7}}}},
+    {state:{...state,world:{...world,series:{won:0,lost:1}}}},
+  ]) expect(render(change)).not.toContain('result-imported-series');
+  const final = {...state,cleared:2,localWins:0,world:{...world,finishImportedSeries:undefined,
+    series:{won:0,lost:0},lastSeries:{...world.lastSeries,won:2}},
+    archive:{...fresh.archive!,cases:[{kind:'earned' as const,milestone:'milestone:title:2',seq:8,tier:2 as const,
+      cashCents:0,ppHalf:0,draws:[]}]}};
+  expect(render({state:final,nextIntent:matchIntent(final)})).toContain('Title won');
+  expect(render({state:final,nextIntent:matchIntent(final)})).not.toContain('result-imported-series');
+});

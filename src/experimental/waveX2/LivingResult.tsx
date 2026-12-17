@@ -123,11 +123,7 @@ export function LivingResult({
       (e.shiftKey ? tail : head)?.focus();
     }
   }
-  const tone = reward.won ? (reward.champion || reward.arenaEvent ? 'milestone' : 'victory') : 'defeat';
-  const title = tone === 'milestone' ? (reward.arenaEvent ? t('Cup won', 'Кубок взят') : t('Title won', 'Титул взят'))
-    : reward.won ? t('Set won', 'Сет выигран') : t('Set lost', 'Сет проигран');
   const source = reward.source === 'live' ? t('On court', 'На корте') : t('Quick result', 'Быстрый результат');
-  const Sign = tone === 'milestone' ? Trophy : reward.won ? Award : Shield;
   const earned = earnedCaseForLastSet(state);
   const sourceLabel = earned?.kind === 'earned' ? earnedCaseLabel(earned.milestone, t) : undefined;
   // Live Cash already includes duplicates; canonical Cash is the purse only.
@@ -146,6 +142,20 @@ export function LivingResult({
     recordedScore?.setsWonPlayer === (reward.won ? 1 : 0) &&
     recordedScore?.setsWonOpponent === (reward.won ? 0 : 1)
     ? liveRecord.setup : undefined;
+  // Integrated careers normally award a title in one set. An imported
+  // best-of-three still has to finish; show its matching saved leg, not a trophy.
+  const oldSeries = state.world?.lastSeries;
+  const seriesTitle = FRONTIERS[state.cleared]?.champion.name;
+  const importedLeg = Boolean(playedSetup?.champion && reward.won && reward.champion && !reward.arenaEvent &&
+    !state.tour?.active && seriesTitle === reward.rival && playedSetup.frontierIndex === state.cleared &&
+    state.world?.integrated && state.world.finishImportedSeries && oldSeries &&
+    oldSeries.frontier === state.cleared && oldSeries.seq === state.matchSeq && oldSeries.won === 1 && oldSeries.lost === 1 &&
+    state.world.series.won === 1 && state.world.series.lost === 1 && !earned);
+  const tone = reward.won ? (!importedLeg && (reward.champion || reward.arenaEvent) ? 'milestone' : 'victory') : 'defeat';
+  const title = importedLeg ? t('Title set won', 'Титульный сет выигран')
+    : tone === 'milestone' ? (reward.arenaEvent ? t('Cup won', 'Кубок взят') : t('Title won', 'Титул взят'))
+    : reward.won ? t('Set won', 'Сет выигран') : t('Set lost', 'Сет проигран');
+  const Sign = tone === 'milestone' ? Trophy : reward.won ? Award : Shield;
   // Share the Career season crest only when this exact saved Live result
   // carries the earned club-title receipt for the venue actually played.
   const titleFrontier = playedSetup && reward.won && reward.champion && !reward.arenaEvent &&
@@ -288,17 +298,21 @@ export function LivingResult({
   const titleObjective = titleFrontier?.champion.name === reward.rival && state.archive?.mode === 'sport-stable' &&
     state.world?.functional && !state.tour?.active && Number.isSafeInteger(state.localWins) && state.localWins >= 0
       ? livingDestination(state, ru, t, shownNext) : undefined;
-  const primaryLabel = titleObjective ? t(`Next: ${titleObjective.title}`, `Далее: ${titleObjective.title}`)
-    : tone === 'milestone' ? t('See your road', 'Ваш путь') : reward.won
+  const seriesDecider = importedLeg && shownNext?.live && shownNext.champion && shownNext.rivalName === seriesTitle
+    ? seriesTitle : undefined;
+  const primaryLabel = seriesDecider ? t('See deciding set', 'К решающему сету')
+    : titleObjective ? t(`Next: ${titleObjective.title}`, `Далее: ${titleObjective.title}`)
+    : tone === 'milestone' || importedLeg ? t('See your road', 'Ваш путь') : reward.won
     ? qualification?.titleReady ? t('Play title set', 'Сыграть титульный сет')
       : nextLive ? t('Play next set', 'Следующий сет') : t('Matchday', 'Матч')
     : t('Rematch', 'Реванш');
-  const Next = tone === 'milestone' ? Map : reward.won ? ArrowRight : RotateCcw;
+  const Next = tone === 'milestone' || importedLeg ? Map : reward.won ? ArrowRight : RotateCcw;
 
   // This closing strip narrates the existing primary action, not a new route.
   // Only an exact settled result may carry its consequence forward.
   const recapNext = clubhouse && exactSource && immediateAction && !problemText && !state.draft
-    ? tone === 'milestone' ? (titleObjective?.title ?? t('Your career road', 'Ваш путь в карьере'))
+    ? importedLeg ? seriesDecider
+      : tone === 'milestone' ? (titleObjective?.title ?? t('Your career road', 'Ваш путь в карьере'))
       : !reward.won ? reward.rival
         : nextLive && nextIntent?.live ? nextIntent.rivalName : undefined
     : undefined;
@@ -379,6 +393,9 @@ export function LivingResult({
                 <strong>{reward.rival}</strong>
               </div>
             </div>}
+            {importedLeg && <p className="living-result-note" data-testid="result-imported-series">
+              {t('Series tied 1–1', 'Счёт в серии 1–1')}
+            </p>}
             {terminalTie && <div className="club-result-terminal-tiebreak" data-testid="result-terminal-tiebreak">
               <span>{t('Tie-break', 'Тай-брейк')}</span>
               <strong dir="ltr">{terminalTie[0]}–{terminalTie[1]}</strong>
@@ -496,7 +513,7 @@ export function LivingResult({
               aria-label={t('From this set to what comes next', 'От этого сета к следующему шагу')}>
               <div><small>{t('Completed set', 'Завершённый сет')}</small><strong>{reward.rival}</strong></div>
               <ArrowRight className="club-result-road-arrow" size={16} aria-hidden="true" />
-              <div><small>{tone === 'milestone' ? t('Next stop', 'Далее') : reward.won
+              <div><small>{tone === 'milestone' || importedLeg ? t('Next stop', 'Далее') : reward.won
                 ? t('Next opponent', 'Следующий соперник') : t('Rematch opponent', 'Соперник по реваншу')}</small>
                 <strong id={recapDestinationId}>{recapNext}</strong></div>
               {titleObjective && <p id={titleObjectiveId} data-testid="result-title-objective">
@@ -515,7 +532,7 @@ export function LivingResult({
             data-testid={reward.won ? 'wx-reward-next' : 'wx-reward-rematch'} disabled={busy}
             aria-label={reward.won ? qualification?.titleReady ? `${primaryLabel} · ${qualification.rival}` : primaryLabel : `${primaryLabel} · ${reward.rival}`}
             aria-describedby={titleObjective ? titleObjectiveId : firstWinRetry ? firstWinRetryId : recapNext && reward.won && !qualification?.titleReady ? recapDestinationId : undefined}
-            onClick={event => reward.won ? onNext(event.detail === 0, Boolean(titleObjective)) : onRematch?.()}>
+            onClick={event => reward.won ? onNext(event.detail === 0, Boolean(titleObjective || seriesDecider)) : onRematch?.()}>
             <Next size={17} aria-hidden="true" />{primaryLabel}
           </button>}
           {savedWinHint && <p className="x2-small" id="result-banked-win-development" data-testid="result-banked-win-development">{savedWinHint}</p>}
