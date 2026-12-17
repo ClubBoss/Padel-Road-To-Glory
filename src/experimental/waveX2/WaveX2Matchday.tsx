@@ -1,3 +1,4 @@
+import { practiceRehearsalHref } from '../livePractice/practiceRehearsal';
 import { MatchdayLiveKit } from './MatchdayLiveKit';
 import { activeTourBrief } from './activeTourBrief';
 import { tourFormatBrief } from './tourFormatBrief';
@@ -315,6 +316,11 @@ export function WaveX2Matchday({
       + `. ${pairPlan.partnerName}: ${LIVE_STRENGTH[lang][pairPlan.strengths.partner]}.`
     : undefined;
   const freshMatchup = clubhouse && !draft && pairPlan;
+  // Practice is not an offline-pinned route; never cross release boundaries.
+  const releaseQuery = typeof location === 'undefined' ? undefined : new URLSearchParams(location.search);
+  const showShotRehearsal = Boolean(!releaseQuery?.has('offline') && !releaseQuery?.has('localoffline') && freshMatchup && matchProgram && !invalid && !disabled && !pending &&
+    !allCleared && !isTitle && !arenaEvent && !tour && !state.training && !earthRemainingMs && !selection.elite && intent?.live &&
+    intent.ordinaryName === rivalName && FRONTIERS[state.cleared]?.ordinaryRivals.some(rival => rival.name === rivalName));
   // The dock is often visible while the tactic controls are off-screen.
   // Echo exactly what will be submitted, without another control.
   const launchPreparation = freshMatchup && !disabled && !pending
@@ -534,6 +540,14 @@ export function WaveX2Matchday({
         {previousArenaPlan && <p className="x2-small" data-testid="wx-arena-plan-recall">
           {t('Last loss with this pairing:', 'План в прошлом проигрыше этим составом:')} {PLAN_LABELS[lang][previousArenaPlan]}.
         </p>}
+        {showShotRehearsal && <details className="matchday-shot-rehearsal" data-testid="wx-optional-shot-rehearsal">
+          <summary>{t('Optional shot practice', 'Необязательная тренировка ударов')}</summary>
+          <p className="x2-small">{t('Opens a separate tab with a practice athlete. Connection required; no rewards.',
+            'Отдельная вкладка с тренировочным игроком. Нужен интернет; наград нет.')}</p>
+          <a href={practiceRehearsalHref('volley', lang)} target="_blank" rel="noopener noreferrer">{t('Volley', 'Удар с лёта')}</a>
+          <a href={practiceRehearsalHref('glass', lang)} target="_blank" rel="noopener noreferrer">{t('Back-glass return', 'Возврат от заднего стекла')}</a>
+          <a href={practiceRehearsalHref('overhead', lang)} target="_blank" rel="noopener noreferrer">{t('Overhead', 'Удар над головой')}</a>
+        </details>}
         {freshMatchup && <MatchdayLiveKit racket={state.archive?.equipped.racket} equipped={freshMatchup.build ? state.archive?.equipped : undefined} angle={equippedSoftAngle} build={freshMatchup.build} ru={ru} t={t} />}
         {!freshMatchup && equippedSoftAngle && <p className="x2-small" data-testid="wx-live-soft-angle">
           <strong>{t('Soft Angle equipped', '«Мягкий угол» оснащён')}</strong>{' · '}

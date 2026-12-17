@@ -1,5 +1,5 @@
 import { renderToStaticMarkup } from 'react-dom/server';
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import { freshRpg, type RpgState } from '../../lib/legacies/progression';
 import { incExtension } from '../incrementalV02/extension';
 import { setupBuilds, CONVERGENCE_SCALE, physicalExecutionOf } from '../livePractice/sportingSetup';
@@ -35,6 +35,44 @@ function render(props: Partial<Parameters<typeof WaveX2Matchday>[0]> & Pick<Para
 }
 
 describe('Live Matchday pair plan', () => {
+  it('can open each unrewarded warm-up separately without carrying match or save authority', async () => {
+    const { career, authority, fresh } = await createCareer();
+    const state = fresh.save.delta;
+    const intent = matchIntent(state, {kind:'ordinary', name:'Nora & Sam'});
+    const props = {state, intent, clubhouse:true, premiumProgram:true};
+    const marker = 'data-testid="wx-optional-shot-rehearsal"';
+    for (const [lang, t] of [['en', tr], ['ru', tRu]] as const) {
+      const html = render({...props, ru:lang === 'ru', t}, control);
+      expect(html).toContain(marker);
+      const drillLinks = [...html.matchAll(/<a [^>]*href="([^"]*rehearsal=[^"]*)"[^>]*>/g)];
+      expect(drillLinks).toHaveLength(3);
+      for (const [index, drill] of ['volley', 'glass', 'overhead'].entries()) {
+        const link = drillLinks[index]!;
+        const [path, query] = link[1]!.replaceAll('&amp;', '&').split('?');
+        expect(path).toBe('/practice/live');
+        expect(Object.fromEntries(new URLSearchParams(query))).toEqual({
+          wave3:'physical-v1', setup:'intermediate', capability:'2', mode:'scenario', rehearsal:drill, lang,
+        });
+        expect(link[0]).toContain('target="_blank"');
+        expect(link[0]).toContain('rel="noopener noreferrer"');
+      }
+    }
+    for (const alternate of [
+      {clubhouse:false}, {premiumProgram:false}, {pending:true}, {disabled:true}, {earthRemainingMs:1000}, {intent:null},
+      {intent:matchIntent(state, {kind:'title'})}, {intent:{...intent!,live:false}},
+    ]) expect(render({...props,...alternate},control)).not.toContain(marker);
+    try {
+      for (const pin of ['offline', 'localoffline']) {
+        vi.stubGlobal('location', {search:`?complete=1&${pin}=1234567890abcdef`});
+        expect(render(props, control)).not.toContain(marker);
+      }
+    } finally { vi.unstubAllGlobals(); }
+    expect(await authority.read(fresh.row.careerId)).toEqual(fresh.row);
+    expect(await career.write(fresh, {type:'prepare',args:[false,'balanced',undefined,false,'Nora & Sam']})).toBe('applied');
+    const draft = (await career.open()).save.delta;
+    expect(render({...props,state:draft},control)).not.toContain(marker);
+  });
+
   it('uses the original Municipal study only on Clubhouse and keeps the Wave X fallback unflagged', async () => {
     const { fresh } = await createCareer();
     expect(render({state:fresh.save.delta, clubhouse:true})).toContain('municipal-club-original-study.svg');
