@@ -63,6 +63,7 @@ interface LivingResultProps {
   onRematch?: () => void;
   onTrain: () => void;
   liveLossSetupReview?: {rival: string; open: (keyboard: boolean) => void};
+  liveWinSetupReview?: {rival: string; open: (keyboard: boolean) => void};
   quickControlReview?: {rival: string; succeeded: number; attempts: number; open: (keyboard: boolean) => void};
   onNext: (keyboard: boolean, titleObjective: boolean) => void;
   nextLive: boolean;
@@ -130,7 +131,7 @@ function qualifyingNext(state: DeltaState, reward: WaveXRewardInfo, record: Live
 export function LivingResult({
   premium2 = false, clubhouse = false, cupAvailableAfterCrown = false, conciseLossResult = false,
   state, reward, liveRecord, resultPP, livePpBlock, rpgGain, athleteRpg, keyboardSafe, experience, explainRewardSource, preserveLossTraining, newPoint, canSpendDevelopmentPoint, bankedWinDevelopmentRival, trainerInvestment, onDevelopment, t, ru, busy, equipping, equipFailed, problemText,
-  onEquip, onViewGear, onReviewUpgrade, onRematch, onTrain, liveLossSetupReview, quickControlReview, onNext, nextLive, nextIntent, onHome, story,
+  onEquip, onViewGear, onReviewUpgrade, onRematch, onTrain, liveLossSetupReview, liveWinSetupReview, quickControlReview, onNext, nextLive, nextIntent, onHome, story,
 }: LivingResultProps) {
   const dialog = useRef<HTMLDivElement>(null);
   const recapDestinationId = useId();
@@ -328,6 +329,13 @@ export function LivingResult({
   const shownNext = nextIntent && authorityNext?.rivalName === nextIntent.rivalName &&
     authorityNext.live === nextIntent.live && authorityNext.champion === nextIntent.champion &&
     authorityNext.arenaEvent === nextIntent.arenaEvent && !nextIntent.elite ? authorityNext : null;
+  const winSetup = !busy && !state.tour?.active && nextLive && playedSetup && !playedSetup.champion &&
+    !playedSetup.bo3Leg && playedSetup.frontierIndex === state.cleared &&
+    reward.won && !reward.champion && !reward.arenaEvent && shownNext?.live && !shownNext.champion &&
+    !shownNext.arenaEvent && shownNext.ordinaryName === shownNext.rivalName &&
+    shownNext.rivalName !== reward.rival && liveWinSetupReview?.rival === shownNext.rivalName
+    ? liveWinSetupReview : undefined;
+  const setupReview = winSetup ?? lossSetup;
   const titleObjective = titleFrontier?.champion.name === reward.rival && state.archive?.mode === 'sport-stable' &&
     state.world?.functional && !state.tour?.active && Number.isSafeInteger(state.localWins) && state.localWins >= 0
       ? livingDestination(state, ru, t, shownNext) : undefined;
@@ -596,9 +604,11 @@ export function LivingResult({
             onClick={event => reward.won ? onNext(event.detail === 0, Boolean(titleObjective || seriesFollowup)) : onRematch?.()}>
             <Next size={17} aria-hidden="true" />{primaryLabel}
           </button>}
-          {lossSetup && <button type="button" className="x2-btn is-quiet" style={{ minHeight: 44 }}
-            data-testid="wx-reward-review-rematch" onClick={event => lossSetup.open(event.detail === 0)}>
-            {t('Review rematch setup', 'К подготовке к реваншу')}
+          {setupReview && <button type="button" className="x2-btn is-quiet" style={{ minHeight: 44 }}
+            data-testid={winSetup ? "wx-reward-review-next" : "wx-reward-review-rematch"}
+            aria-describedby={winSetup && recapNext ? recapDestinationId : undefined}
+            onClick={event => setupReview.open(event.detail === 0)}>
+            {winSetup ? t('Review next setup', 'К подготовке к следующему сету') : t('Review rematch setup', 'К подготовке к реваншу')}
           </button>}
           {savedWinHint && <p className="x2-small" id="result-banked-win-development" data-testid="result-banked-win-development">{savedWinHint}</p>}
           {!prioritizeFirstWinGear && trainerReview}

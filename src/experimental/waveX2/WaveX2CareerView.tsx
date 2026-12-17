@@ -1361,6 +1361,12 @@ export function WaveX2CareerView({
               onDismissReward();
               goFromControl('matchday', keyboard);
             } } : undefined}
+          liveWinSetupReview={winDevelopment && !resultBusy && !pendingPlay
+            ? { rival: winDevelopment.rival, open: keyboard => {
+              prepareFromResult(true);
+              onDismissReward();
+              goFromControl('matchday', keyboard);
+            } } : undefined}
           quickControlReview={quickLobLesson && quickControlTarget ? {...quickLobLesson, open: keyboard => {
             setChoice(undefined);
             rememberPreparation(quickControlTarget);

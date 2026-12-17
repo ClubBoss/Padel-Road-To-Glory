@@ -890,3 +890,40 @@ it('offers the final verified point without hiding the ordinary Live receipt act
     {state:{...state,matchSeq:2}},
   ]) expect(render(override)).not.toContain('result-review-final-point');
 });
+
+it('offers an early winner a no-spend route to the same next ordinary setup without replacing immediate Play', () => {
+  const state = { ...createArchiveCareer(1000, 'sport-stable'), matchSeq: 1, wins: 1, localWins: 1 };
+  const base = playLiveSet(stageSetup('advanced').setup, CONVERGENCE_SCALE, 'idle');
+  const reward = { ...loss, rival: 'Mia & Leo', won: true, scoreLabel: '4–1' };
+  // Display fixture only, not a played first set or an acceptance witness.
+  const liveRecord = { ...base, slot: '1000:delta:1',
+    setup: { ...base.setup, seq: 1, frontierIndex: 0, champion: false, rivalName: reward.rival },
+    outcome: { ...base.outcome, winner: 'near' as const, finalScore: { ...base.outcome.finalScore,
+      gamesPlayer: 4, gamesOpponent: 1, setsWonPlayer: 1, setsWonOpponent: 0 } } };
+  const nextIntent = matchIntent(state)!;
+  const liveWinSetupReview = { rival: 'Nora & Sam', open: noOp };
+  const render = (change: Partial<Parameters<typeof LivingResult>[0]> = {}) => renderToStaticMarkup(
+    <LivingResult {...actions} clubhouse explainRewardSource reward={reward} liveRecord={liveRecord}
+      state={state} nextIntent={nextIntent} canSpendDevelopmentPoint={false} liveWinSetupReview={liveWinSetupReview} {...change} />);
+  const html = render();
+  expect(html).toContain('data-testid="wx-reward-review-next"');
+  expect(html).toContain('Review next setup');
+  expect(html).toContain('Nora &amp; Sam');
+  expect(html).toContain('data-testid="wx-reward-next"');
+  expect(html).toContain('data-testid="wx-reward-home"');
+  expect(html).not.toMatch(/result-development|result-trainer-investment|wx-reward-review-rematch/);
+  expect(render({ ru: true, t: (_en, russian) => russian })).toContain('К подготовке к следующему сету');
+  const prepared = prepareDeltaMatch(state, false, 'balanced');
+  expect(prepared.draft).toBeTruthy();
+  for (const change of [{ busy: true }, { problemText: 'Reopen' }, { clubhouse: false },
+    { state: prepared }, { state: { ...state, tour: { completed: { styles: 0, mastery: 0 },
+      active: { format: 'styles' as const, rounds: [] } } } },
+    { liveWinSetupReview: { ...liveWinSetupReview, rival: 'Mia & Leo' } }, { nextLive: false },
+    { nextIntent: null }, { nextIntent: { ...nextIntent, live: false } }, { nextIntent: { ...nextIntent, champion: true } },
+    { nextIntent: { ...nextIntent, rivalName: 'Mia & Leo' } }, { reward: { ...reward, champion: true } },
+    { reward: { ...reward, source: 'canonical' as const } }, { reward: { ...reward, won: false } }, { liveRecord: undefined },
+    { liveRecord: { ...liveRecord, setup: { ...liveRecord.setup, seq: 2 } } },
+    { liveRecord: { ...liveRecord, setup: { ...liveRecord.setup, champion: true } } }]) {
+    expect(render(change)).not.toContain('wx-reward-review-next');
+  }
+});
