@@ -179,3 +179,22 @@ it('distinguishes the last home prerequisite, shortfall and exact retained budge
   expect(render(ready,price+123,true)).toContain('Finish or cancel the prepared set to move.');
   expect(render(ready,price+123,false,true)).toContain('После переезда · останется $1.23');
 });
+
+it('explains when a capped trainer purchase is for relocation, not another athlete rank', () => {
+  const initial = initializeDevelopment(delta);
+  const state = {...initial,athlete:{...initial.athlete,axes:{...initial.athlete.axes,power:30}}};
+  const v2 = freshInc(state,'phase2-200',undefined,INC_VERSION_V2);
+  const cap = tierCap(configOf(v2),v2.tier);
+  const cashCents = 30_000_00;
+  const allButPower = {...v2,local:{power:cap-2,agility:cap,control:cap,endurance:cap,computer:cap}};
+  const render = (inc = allButPower, ru = false) => renderToStaticMarkup(<IncHomePanel clubhouse state={state}
+    disabled={false} ru={ru} t={(en,local)=>ru?local:en} prop={{inc,cashCents,act:noop}} />);
+  const max = render();
+  expect(max).toContain('Max finishes this home’s last upgrade. Moving still costs Cash.');
+  expect(max).toContain('Buy 1: 1 level still needed for this home.');
+  expect(max).toMatch(/data-testid="inc2-max-power"[^>]*aria-describedby="[^"]*inc2-home-only-power"/);
+  expect(render(allButPower,true)).toContain('Переезд оплачивается отдельно.');
+  const tier = configOf(v2).maxTiers-1;
+  const end = tierCap(configOf(v2),tier);
+  expect(render({...allButPower,tier,local:{...allButPower.local,power:end-2}})).not.toContain('inc2-home-only-power');
+});

@@ -8,7 +8,7 @@ import {
   allAtTierMax, audienceCentsH, configOf, contentBlocked, moveQuote, quote, sponsorCentsH, trackLevel, trackYield,
   collectable, passiveCapacity, uniqueMilestones, type IncOp, type IncState,
 } from './state';
-import { tierCap, tierStart } from './economy';
+import { movePrice, tierCap, tierStart } from './economy';
 import { choiceCopy } from './choiceCopy';
 import { effortProgress, homeEffort, DEVELOPMENT_CAP } from '../v10c/development';
 import { EARTH_EFFORT } from '../liveSettlement/candidateCareer';
@@ -157,6 +157,13 @@ export function IncHomePanel({ prop, state, ru, t, disabled, earthActive, earthC
             { name: t('Buy 1', 'Купить 1'), fans: perSession(one.afterYield), remaining: cashCents - one.cost },
             ...(max.count >= 2 ? [{ name: t('Max', 'Макс.'), fans: perSession(max.afterYield), remaining: cashCents - max.cost }] : []),
           ] : [];
+          // A capped attribute can still be the last property prerequisite;
+          // investing is optional and does not increase the athlete's rank.
+          const lastHomeGap = capped && lastTrack === k && !busy && one.count === 1 ? cap - inc.local[k] : undefined;
+          const homeOnlyId = lastHomeGap ? `inc2-home-only-${k}` : undefined;
+          const maxFinishesHome = !!lastHomeGap && max.count >= 2 && max.count === lastHomeGap;
+          const nextHomePrice = lastHomeGap ? movePrice(c, inc.tier) : null;
+          const moveAfterMax = nextHomePrice === null ? null : nextHomePrice - (cashCents - max.cost);
           const milestoneRate = c.milestones.find(([level]) => level === ms)?.[1];
           const postponed = (cost: number) => TRACKS.find(other => {
             if (k === other || (other === 'endurance' ? earthCapped : other !== 'computer' && state.athlete.axes[other] >= DEVELOPMENT_CAP)) return false;
@@ -191,6 +198,16 @@ export function IncHomePanel({ prop, state, ru, t, disabled, earthActive, earthC
                       `${formatCashCents(choice.remaining)} left`, `останется ${formatCashCents(choice.remaining)}`,
                     )}</span>)}
                   </small>}
+                  {homeOnlyId && lastHomeGap && <small id={homeOnlyId} data-testid={homeOnlyId}>
+                    {lastHomeGap === 1
+                      ? t('Buy 1 finishes this home’s last upgrade. Moving still costs Cash.', 'Покупка 1 уровня завершит последнее улучшение. Переезд оплачивается отдельно.')
+                      : t(`Buy 1: ${lastHomeGap - 1} level${lastHomeGap === 2 ? '' : 's'} still needed for this home.`,
+                        `После покупки 1 уровня осталось для дома: ${lastHomeGap - 1}.`)}
+                    {maxFinishesHome && <> {t('Max finishes this home’s last upgrade. Moving still costs Cash.', '«Макс.» завершит последнее улучшение. Переезд оплачивается отдельно.')}</>}
+                    {maxFinishesHome && moveAfterMax !== null && <> {moveAfterMax > 0
+                      ? t(`After Max, short ${formatCashCents(moveAfterMax)} for the move.`, `После «Макс.» на переезд не хватит ${formatCashCents(moveAfterMax)}.`)
+                      : t('After Max, Cash still covers the move.', 'После «Макс.» денег на переезд хватит.')}</>}
+                  </small>}
                   {maxRankPlan ? <small id={rankPlanId} data-testid={rankPlanId}>
                     {t(`60s drills to next rank: keep ${maxRankPlan.keep} · buy 1: ${maxRankPlan.one} · Max: ${maxRankPlan.max}`,
                       `Занятий по 60 с до ранга: без покупки ${maxRankPlan.keep} · купить 1: ${maxRankPlan.one} · макс.: ${maxRankPlan.max}`)}
@@ -209,14 +226,14 @@ export function IncHomePanel({ prop, state, ru, t, disabled, earthActive, earthC
                   : ms && milestoneRate && !capped ? <><Star size={11} aria-hidden="true" /> {t(`Level ${ms}: ${mult(milestoneRate)} boost`, `Уровень ${ms}: буст ${mult(milestoneRate)}`)}</> : null}</small>
                 {!full && <>
                   <button type="button" className="x2-btn is-small" data-testid={`inc2-buy-${k}`} disabled={busy || one.count < 1}
-                    aria-describedby={[purchaseNote, rankPlanId, computerBudgetId].filter(Boolean).join(' ') || undefined}
+                    aria-describedby={[purchaseNote, rankPlanId, computerBudgetId, homeOnlyId].filter(Boolean).join(' ') || undefined}
                     onClick={() => act({ op: 'buy', track: k, count: 1 })}
                     title={formatCashCents(price)}
                     aria-label={t(`Buy ${name} level ${nextLvl} for ${formatCashCents(price)}`, `Купить ${name}, уровень ${nextLvl}, за ${formatCashCents(price)}`)}>
                     <span className="x2-num">{compact(price)}</span>
                   </button>
                   <button type="button" className="x2-btn is-small is-quiet" data-testid={`inc2-max-${k}`} disabled={busy || max.count < 2}
-                    aria-describedby={[maxNote, rankPlanId, computerBudgetId].filter(Boolean).join(' ') || undefined}
+                    aria-describedby={[maxNote, rankPlanId, computerBudgetId, homeOnlyId].filter(Boolean).join(' ') || undefined}
                     onClick={() => act({ op: 'buy', track: k, count: max.count })}
                     title={formatCashCents(max.cost)}
                     aria-label={t(`Buy ${max.count} levels of ${name} for ${formatCashCents(max.cost)}`, `Купить ${max.count} ур. «${name}» за ${formatCashCents(max.cost)}`)}>
