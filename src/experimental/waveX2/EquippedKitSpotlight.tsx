@@ -1,6 +1,6 @@
 import { archiveModelName } from '../bplus/ArchivePanels';
 import { archiveModel, type ArchiveLoadout, type ArchiveSlot } from '../bplus/archive';
-import type { SlotRenderMode } from '../integratedMatch/contract';
+import { buildEquipmentCoverageReport, mapNativeArchiveToEquipmentLoadout, type SlotRenderMode } from '../integratedMatch/contract';
 import { DELTA_AXES } from '../w19/deltaEngine';
 import { gearValue, SLOT } from './gearCompare';
 import { KitIcon } from './PlaytestKit';
@@ -46,6 +46,15 @@ export function KitComparisonStage({slot, worn, alternative, t}: {
   alternative: NonNullable<ArchiveLoadout[ArchiveSlot]>;
   t: T;
 }) {
+  // Compare the exact equipped channels, not the rarity or collection image.
+  const renderChannel = (id: ArchiveLoadout[ArchiveSlot]) =>
+    buildEquipmentCoverageReport(mapNativeArchiveToEquipmentLoadout({[slot]: id})).find(row => row.channel === slot);
+  const before = renderChannel(worn), after = renderChannel(alternative);
+  const appearance = !before || !after ? undefined
+    : after.renderMode === 'unsupported' ? t('Stats only; court appearance stays the same.', 'Только характеристики; вид на корте не изменится.')
+      : before.visualId === after.visualId ? t('Same on-court appearance.', 'Вид на корте не изменится.')
+      : slot === 'racket' ? t('Racket shape changes; models can share a court sprite.', 'Форма ракетки изменится; у моделей может быть общий спрайт.')
+        : t('Equipment color changes.', 'Цвет снаряжения изменится.');
   return <section className="equipped-compare-stage" data-testid="wx-compare-kit-art"
     aria-label={t('Compare item appearances', 'Сравнение внешнего вида предметов')}>
     <figure className="equipped-compare-plate is-worn">
@@ -58,6 +67,6 @@ export function KitComparisonStage({slot, worn, alternative, t}: {
       <div className="equipped-kit-art" aria-hidden="true"><KitIcon slot={slot} id={alternative}/></div>
       <figcaption>{archiveModelName(t, alternative)}</figcaption>
     </figure>
-    <small>{t('Items can share the same on-court look.', 'Предметы могут выглядеть одинаково на корте.')}</small>
+    {appearance && <small data-testid="wx-compare-new-live-look">{t('New Live set:', 'Следующий Live-сет:')} {appearance}</small>}
   </section>;
 }

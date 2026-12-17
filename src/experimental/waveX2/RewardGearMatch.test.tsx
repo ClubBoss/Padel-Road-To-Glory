@@ -213,7 +213,7 @@ it('shows separate worn and owned comparison plates without turning either kit i
   const html = stage(gear({clubhouse:true, experience:true, gearMatch:target, state:stateWithKit}));
   expect(html).toContain('Worn now');
   expect(html).toContain('Owned alternative');
-  expect(html).toContain('Items can share the same on-court look.');
+  expect(html).toContain('wx-compare-new-live-look');
   expect(html?.match(/alt=""/g)).toHaveLength(2);
   expect(html).not.toMatch(/<button/);
   expect(stage(gear({clubhouse:false, experience:true, gearMatch:target,state:stateWithKit}))).toBeUndefined();
