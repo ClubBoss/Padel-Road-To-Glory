@@ -26,6 +26,15 @@ describe('premium court score hierarchy', () => {
     expect(renderToStaticMarkup(<PremiumScore paired own="You" games={[0, 0]}/>))
       .not.toContain('paired-score-point');
   });
+  it('marks golden point in the existing point cell, with tie-break still taking priority', () => {
+    const gold = renderToStaticMarkup(<PremiumScore paired own="You" games={[2,2]}
+      points={{ values: ['40', '40'], label: 'GP', golden: true }}/>);
+    expect(gold).toContain('data-point-kind="golden"');
+    expect(gold).toContain('class="paired-score-point-label">GP</span>');
+    const tie = renderToStaticMarkup(<PremiumScore paired own="You" games={[4,4]}
+      points={{ values: ['3', '3'], label: 'TB', tieBreak: true, golden: true }}/>);
+    expect(tie).toContain('data-point-kind="tie-break"');
+  });
   it('moves the score accent from the authentic serving pair to only an awarded outcome', () => {
     const set = { server: 'mia' as const };
     expect(scoreBeat('ready', set)).toEqual({ side: 'far', kind: 'serve' });

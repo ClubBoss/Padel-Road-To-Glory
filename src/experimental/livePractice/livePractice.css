@@ -740,6 +740,12 @@
   padding-block: 2px;
   text-align: center;
 }
+/* Mark the deciding game point without introducing an animated cue or another row. */
+.live-practice[data-ux-direction="clubhouse"] .paired-score[data-point-kind="golden"] .paired-score-point-label {
+  color: #ffdeb1;
+  text-decoration: underline;
+  text-underline-offset: .2em;
+}
 .live-practice[data-ux-direction="clubhouse"][data-phase="ready"] .playtest-status > .live-practice-serve {
   border-inline-start: 2px solid var(--practice-accent);
   color: var(--practice-ink);

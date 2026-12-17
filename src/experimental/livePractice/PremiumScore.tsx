@@ -20,13 +20,13 @@ export function scoreBeat(phase: string, set?: {
 export function PremiumScore({ own, games, points, paired = false, beat }: {
   own: string;
   games: readonly [number, number];
-  points?: { values: readonly [string, string]; label: string; tieBreak?: boolean };
+  points?: { values: readonly [string, string]; label: string; tieBreak?: boolean; golden?: boolean };
   paired?: boolean;
   beat?: ScoreBeat;
 }) {
   if (paired) return <span className="premium-score paired-score" aria-hidden="true"
     data-score-beat={beat?.kind} data-score-side={beat?.side}
-    data-point-kind={points ? points.tieBreak ? 'tie-break' : 'regular' : undefined}>
+    data-point-kind={points ? points.tieBreak ? 'tie-break' : points.golden ? 'golden' : 'regular' : undefined}>
     <small className="paired-score-own">{own}</small>
     <strong className="paired-score-value paired-score-left">{games[0]}</strong>
     <span className="paired-score-dash">–</span>

@@ -1,3 +1,4 @@
+import { isGoldenPoint } from './goldenPoint';
 import { liveServeHandoff } from './liveServeHandoff';
 import { partnerReturnedAfterMiss } from './manualPartnerReturn';
 import { courtBackAction } from './courtLeave';
@@ -143,7 +144,7 @@ interface PracticeHud {
   firstPoint?: boolean;
   serveHandoff?: ActorId;
   /** Live-set state shown on the court: games, current point labels, who serves and which serve. */
-  set?: { games: [number, number]; points: [string, string]; tieBreak: boolean; server: ActorId; attempt: 1 | 2; winner?: 'near' | 'far'; fault?: 'fault' | 'double' };
+  set?: { games: [number, number]; points: [string, string]; tieBreak: boolean; golden?: boolean; server: ActorId; attempt: 1 | 2; winner?: 'near' | 'far'; fault?: 'fault' | 'double' };
 }
 
 interface Controls {
@@ -852,6 +853,8 @@ export function LivePractice({ disposable }: { disposable?: DisposableLiveSet } 
   const score = disposable?.playtest || hud.set?.winner === 'near' ? `${hud.near}–${hud.far}` : `${hud.far}–${hud.near}`;
   const available = hud.phase !== 'loading' && hud.phase !== 'error';
   const live = hud.phase === 'live' || hud.phase === 'ready';
+  const goldenPoint = clubhouseHud && Boolean(hud.set?.golden) &&
+    (live || hud.phase === 'paused') && !finishing;
   const authority = live && hud.manualShot ? 'shot' : hud.authority;
   const priority = liveReadoutPriority(hud.cue, Boolean(hud.aimLabel && (authority === 'manual' || clubhouseHud && hud.cue === 'softAngle')), clubhouseHud);
   const showIntentInMode = !(clubhouseHud && isResolvedSwingCue(hud.cue));
@@ -904,10 +907,10 @@ export function LivePractice({ disposable }: { disposable?: DisposableLiveSet } 
             aria-label={clubhouseHud && checkpointExit && !hud.set?.winner && (live || hud.phase === 'ended' || hud.phase === 'paused')
               ? translated('Pause and leave options', 'Пауза и варианты выхода') : disposable?.returnSurface === 'cup' ? translated('Back to Cup', 'К кубку') : t.back}><ArrowLeft size={18} aria-hidden="true" /></a>
           <div className="live-practice-score" role="status" aria-label={`${translated('Your pair', 'Ваша пара')} (${nearName}) ${hud.near}, ${farName} ${hud.far}${(selective || premiumHud) && hud.set
-            ? `, ${hud.set.tieBreak ? t.tieBreakWord : translated('Points', 'Очки')} ${hud.set.points.join('–')}` : ''}`}>
+            ? `, ${hud.set.tieBreak ? t.tieBreakWord : goldenPoint ? translated('Golden point, winner takes the game', 'Золотое очко, победитель берёт гейм') : translated('Points', 'Очки')} ${hud.set.points.join('–')}` : ''}`}>
             {premiumHud ? <PremiumScore paired={clubhouseHud} beat={clubhouseHud ? scoreBeat(hud.phase, hud.set, hud.result?.winner) : undefined}
               own={translated('You', 'Вы')} games={[hud.near, hud.far]}
-              points={hud.set ? { values: hud.set.points, label: hud.set.tieBreak ? translated('TB', 'ТБ') : translated('Pts', 'Очки'), tieBreak: hud.set.tieBreak } : undefined} />
+              points={hud.set ? { values: hud.set.points, label: hud.set.tieBreak ? translated('TB', 'ТБ') : goldenPoint ? translated('GP', 'ЗО') : translated('Pts', 'Очки'), tieBreak: hud.set.tieBreak, golden: goldenPoint } : undefined} />
               : <>
                 <span className="live-practice-own-score">
                   <small aria-hidden="true">{translated('You', 'Вы')}</small>{hud.near}
