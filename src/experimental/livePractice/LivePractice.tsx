@@ -1,3 +1,4 @@
+import { closureFrame, pauseForCourtSettings, resumeClosureDoneAt } from './pausedPointClosure';
 import { liveSetStatus } from './goldenPoint';
 import { liveServeHandoff } from './liveServeHandoff';
 import { partnerReturnedAfterMiss } from './manualPartnerReturn';
@@ -434,6 +435,7 @@ export function LivePractice({ disposable }: { disposable?: DisposableLiveSet } 
     const feet = new FootstepTracker();
     let closure: PointClosure | null = null;
     let closureDoneAt = 0;
+    let pausedClosureAt: number | undefined;
     let matchIndex = 0;
     let liveSet: LiveSet | null = null;
     let recorder: LiveMatchRecorder | null = null;
@@ -493,6 +495,7 @@ export function LivePractice({ disposable }: { disposable?: DisposableLiveSet } 
       aimer.release();
       const between = disposable?.onFinish && display.phase === 'ended' && !display.set?.winner;
       if (transferred.current || (!between && display.phase !== 'live' && display.phase !== 'ready')) return;
+      if (clubhouseHud && between && closure) pausedClosureAt = performance.now();
       update({ phase: 'paused', authority: 'auto' });
       lastTime = null;
       playback.reset();
@@ -554,6 +557,10 @@ export function LivePractice({ disposable }: { disposable?: DisposableLiveSet } 
       togglePause() {
         if (transferred.current) return;
         if (display.phase === 'paused') {
+          if (pausedClosureAt !== undefined) {
+            closureDoneAt = resumeClosureDoneAt(closureDoneAt, pausedClosureAt, performance.now());
+            pausedClosureAt = undefined;
+          }
           update({ phase: point.result ? 'ended' : point.ready ? 'ready' : 'live' });
           lastTime = null;
         } else pause();
@@ -573,6 +580,7 @@ export function LivePractice({ disposable }: { disposable?: DisposableLiveSet } 
         joystick.release();
         aimer.release();
         closure = null;
+        pausedClosureAt = undefined;
         const drill = physicalCandidate && scenario === 'reach' ? params().get('drill') : null;
         const feed: ScenarioId = opts.match ? MATCH_ORDER[matchIndex % MATCH_ORDER.length] : drill === 'attack' ? 'prep_attack' : drill === 'volley' ? 'prep_volley' : drill === 'high' ? 'high' : scenario;
         const receiver = opts.match && matchIndex % 2 === 1 ? 'far' : 'near';
@@ -771,7 +779,7 @@ export function LivePractice({ disposable }: { disposable?: DisposableLiveSet } 
       }
       const locale = rendererLocale.current;
       const reducedMotion = reduced.matches;
-      const shown = closure && display.phase === 'ended' ? closure.view() : point;
+      const shown = closureFrame(point, closure, display.phase, clubhouseHud);
       if (lastFrame?.point === point && lastFrame.tick === shown.tick
         && lastFrame.locale === locale && lastFrame.reducedMotion === reducedMotion) return;
       lastFrame = { point, tick: shown.tick, locale, reducedMotion };
@@ -923,7 +931,12 @@ export function LivePractice({ disposable }: { disposable?: DisposableLiveSet } 
               onClick={() => controls.current?.togglePause()}>
               {hud.phase === 'paused' ? <Play size={17} aria-hidden="true" /> : <Pause size={17} aria-hidden="true" />}
             </button>
-            <button type="button" ref={menuTrigger} aria-label={t.menu} aria-expanded={menuOpen} onClick={() => { if (!menuOpen && live) controls.current?.togglePause(); setMenuOpen(o => !o); }}>
+            <button type="button" ref={menuTrigger} aria-label={t.menu} aria-expanded={menuOpen} onClick={() => {
+                if (!menuOpen && pauseForCourtSettings(hud.phase, Boolean(clubhouseHud && disposable?.onFinish && !hud.set?.winner))) {
+                  controls.current?.togglePause();
+                }
+                setMenuOpen(o => !o);
+              }}>
               <Settings size={17} aria-hidden="true" />
             </button>
           </div>
