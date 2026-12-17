@@ -100,7 +100,7 @@ export function WorldBook({ state, ru, t, onOpenChapter }: { state: DeltaState; 
             const onRoad = club.status !== 'locked';
             const teaser = !onRoad && club.index === state.cleared + 1;
             const art = onRoad || teaser ? duetMatchdayBackdrop(club.index, true) : null;
-            const label = `${club.venue}: ${club.status === 'won' ? t('title won', 'титул взят') : club.status === 'current' ? t('you are here', 'вы здесь') : t('ahead', 'впереди')}`;
+            const label = `${club.venue} · ${club.school.name}: ${club.status === 'won' ? t('title won', 'титул взят') : club.status === 'current' ? t('you are here', 'вы здесь') : t('ahead', 'впереди')}`;
             const face = <>
               {art && <CareerArtImg src={art} alt="" className="lw-road-art" aria-hidden="true" loading="lazy" decoding="async" fallback={null} />}
               <span className="lw-road-mark" aria-hidden="true">{club.status === 'won' && DUET_CLUB_EMBLEMS[club.index]
@@ -110,9 +110,14 @@ export function WorldBook({ state, ru, t, onOpenChapter }: { state: DeltaState; 
             </>;
             return <li key={club.index} data-status={club.status} data-school={club.school.id} data-teaser={teaser || undefined}>
               {onRoad
-                ? <button type="button" className="lw-road-stop" aria-label={label} data-testid={`lw-road-${club.index}`} onClick={() => {
+                ? <button type="button" className="lw-road-stop" aria-label={label} data-testid={`lw-road-${club.index}`} onClick={event => {
+                  const keyboard = event.detail === 0;
                   setOpenClub(club.index);
-                  requestAnimationFrame(() => book.current?.querySelector(`[data-testid="lw-club-${club.index}"]`)?.scrollIntoView({ block: 'start' }));
+                  requestAnimationFrame(() => {
+                    const stop = book.current?.querySelector<HTMLElement>(`[data-testid="lw-club-${club.index}"]`);
+                    if (keyboard) stop?.querySelector<HTMLButtonElement>('button.lw-club-head')?.focus({ preventScroll: true });
+                    stop?.scrollIntoView({ block: 'start' });
+                  });
                 }}>{face}</button>
                 : <div className="lw-road-stop" role="img" aria-label={label} data-testid={`lw-road-${club.index}`}>{face}</div>}
             </li>;
@@ -249,7 +254,7 @@ export function TitleMomentCard({ state, ru, t, onOpenChapter }: { state: DeltaS
         {!won && <p className="lw-moment-next" data-testid="lw-moment-record">{m.record
           ? t(`Recorded sets with them: ${m.record.won}–${m.record.lost}`, `Учтённые сеты с ними: ${m.record.won}–${m.record.lost}`)
           : t('Your first recorded title set against them.', 'Ваш первый учтённый сет за титул против них.')}</p>}
-        {won && <ChapterVoice state={state} chapter={chapter} ru={ru} />}
+        {won && <ChapterVoice key={chapter} state={state} chapter={chapter} ru={ru} />}
         {chapter !== undefined && <StoryLink state={state} ru={ru} chapter={chapter} onOpen={onOpenChapter} testId="lw-moment-story" />}
       </div>
     </section>

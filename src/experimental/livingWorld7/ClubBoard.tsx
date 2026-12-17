@@ -37,16 +37,20 @@ function PinFront({ pin, t }: { pin: BoardPin; t: T }) {
 /** The Forgotten Champion as a place: the clubhouse board changes as the career earns each Journal chapter. */
 export function ClubBoard({ state, ru, t, onOpenChapter }: { state: DeltaState; ru: boolean; t: T; onOpenChapter?: OpenChapter }) {
   const board = clubBoard(state, ru);
-  const fallback = board.pins.filter(p => p.latest).at(-1)?.id ?? 'photo';
-  const [chosen, setChosen] = useState<string | undefined>(fallback);
+  const [open, setOpen] = useState(false);
+  const [chosen, setChosen] = useState<string>();
   const pin = board.pins.find(p => p.id === chosen);
   return (
     <section className="x2-card lw-board" data-testid="lw-board" aria-label={t('Clubhouse board', 'Доска клуба')}>
       <header className="lw-board-head">
-        <p className="x2-eyebrow">{t('The Unfinished Final', 'Несостоявшийся финал')}</p>
+        {open && <p className="x2-eyebrow">{t('The Unfinished Final', 'Несостоявшийся финал')}</p>}
         <h3 className="x2-h3">{t('Clubhouse board', 'Доска клуба')}</h3>
+        <button type="button" className="living5-link" aria-expanded={open} data-testid="lw-board-open"
+          onClick={() => { setChosen(undefined); setOpen(!open); }}>
+          {open ? t('Close board', 'Закрыть доску') : t('Explore board', 'Посмотреть доску')}
+        </button>
       </header>
-      <ul className="lw-board-grid">
+      {open && <><ul className="lw-board-grid">
         {board.pins.map(p => (
           <li key={p.id} data-kind={p.kind} data-pin={p.id} data-latest={p.latest || undefined}>
             <button type="button" className="lw-pin" aria-pressed={chosen === p.id} data-testid={`lw-pin-${p.id}`}
@@ -73,19 +77,25 @@ export function ClubBoard({ state, ru, t, onOpenChapter }: { state: DeltaState; 
           {pin.speaker && <small>{pin.speaker}</small>}
           {pin.chapter > 0 && <StoryLink state={state} ru={ru} chapter={pin.chapter} onOpen={onOpenChapter} testId="lw-board-story" />}
         </div>
-      </div>}
+      </div>}</>}
     </section>
   );
 }
 
 /** One canon voice for an earned title chapter, shown inside the title moment. */
 export function ChapterVoice({ state, chapter, ru }: { state: DeltaState; chapter?: number; ru: boolean }) {
+  const [open, setOpen] = useState(false);
   const voice = chapterVoice(state, chapter, ru);
   if (!voice) return null;
   return (
-    <div className="lw-voice" data-testid="lw-moment-voice">
+    <div>
+      <button type="button" className="living5-link" aria-expanded={open} data-testid="lw-moment-voice-open" onClick={() => setOpen(!open)}>
+        {open ? (ru ? 'Скрыть реплику' : 'Hide story note') : (ru ? 'Показать реплику' : 'Read story note')}
+      </button>
+      {open && <div className="lw-voice" data-testid="lw-moment-voice">
       <span className="lw-detail-faces" aria-hidden="true">{voice.faces.slice(0, 2).map(f => <FaceImg key={f.name} face={f} size={48} />)}</span>
       <p><strong>{voice.title}</strong><span>{voice.line}</span></p>
+      </div>}
     </div>
   );
 }

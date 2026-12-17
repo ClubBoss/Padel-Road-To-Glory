@@ -67,19 +67,15 @@ describe('clubhouse board', () => {
     }
   });
 
-  it('renders pins, the next pin and the newest detail; no Journal link for the opening pin', () => {
-    const html = renderToStaticMarkup(<ClubBoard state={stages[2]!} ru={false} t={tEn} onOpenChapter={() => {}} />);
-    expect(html).toContain('data-testid="lw-pin-invite"');
-    expect(html).toContain('data-testid="lw-pin-next"');
-    expect(html).toContain('Regional title');
-    expect(html).toContain('lw-board-detail');
-    expect(html).toContain('borrowed lunchboxes');
-    expect(html).toContain('data-testid="lw-board-story"');
-    const first = renderToStaticMarkup(<ClubBoard state={stages[0]!} ru t={tRu} onOpenChapter={() => {}} />);
-    expect(first).toContain('Доска клуба');
-    expect(first).toContain('Первая победа');
-    expect(first).not.toContain('lw-board-story');
-    expect(first).not.toContain('Новое');
+  it('shows a neutral optional board control without mounting even earned pins or plot', () => {
+    for (const ru of [false, true]) {
+      const html = renderToStaticMarkup(<ClubBoard state={stages[4]!} ru={ru} t={ru ? tRu : tEn} onOpenChapter={() => {}} />);
+      expect(html).toMatch(/aria-expanded="false"[^>]*data-testid="lw-board-open"/);
+      expect(html).not.toContain('data-testid="lw-pin-');
+      expect(html).not.toContain('lw-board-detail');
+      expect(html).not.toContain('never played');
+      expect(html).not.toContain('несостоявшийся финал');
+    }
   });
 });
 
@@ -98,24 +94,33 @@ describe('title moment voice', () => {
     expect(chapterVoice(stages[2]!, undefined, false)).toBeUndefined();
   });
 
-  it('shows the voice in the earned club title moment only', () => {
+  it('offers the earned voice without mounting dialogue on arrival', () => {
     const html = renderToStaticMarkup(<TitleMomentCard state={won({ ...stages[2]!, wins: 3 })} ru={false} t={tEn} onOpenChapter={() => {}} />);
-    expect(html).toContain('lw-moment-voice');
-    expect(html).toContain('Sofia');
+    expect(html).toMatch(/aria-expanded="false"[^>]*data-testid="lw-moment-voice-open"/);
+    expect(html).not.toContain('borrowed lunchboxes');
+    expect(html).not.toContain('>Sofia<');
     expect(renderToStaticMarkup(<ChapterVoice state={stages[0]!} chapter={2} ru={false} />)).toBe('');
   });
 });
 
 describe('road to champion', () => {
+  it('hands keyboard focus to the reached club header while keeping direct pointer scroll', async () => {
+    const { readFileSync } = await import('node:fs');
+    const source = readFileSync(new URL('./LivingWorld.tsx', import.meta.url), 'utf8');
+    const click = source.slice(source.indexOf('data-testid={`lw-road-'), source.indexOf('}>{face}</button>'));
+    expect(click).toMatch(/const keyboard = event.detail === 0;[\s\S]*setOpenClub\(club.index\);/);
+    expect(click).toMatch(/if \(keyboard\) stop\?\.querySelector<HTMLButtonElement>\('button.lw-club-head'\)\?\.focus[\s\S]*stop\?\.scrollIntoView/);
+  });
+
   it('shows four school stops: earned emblems, a single you-are-here, a blurred next club', () => {
     const html = renderToStaticMarkup(<WorldBook state={stages[3]!} ru={false} t={tEn} />);
     expect(html).toContain('data-testid="lw-road"');
     expect(html.match(/data-testid="lw-road-\d"/g)).toHaveLength(4);
     expect(html.match(/lw-road-you/g)).toHaveLength(1);
-    expect(html).toMatch(/aria-label="[^"]+: title won"[^>]*data-testid="lw-road-0"/);
-    expect(html).toMatch(/aria-label="[^"]+: you are here"[^>]*data-testid="lw-road-2"/);
+    expect(html).toMatch(/aria-label="[^"]+ · Tide: title won"[^>]*data-testid="lw-road-0"/);
+    expect(html).toMatch(/aria-label="[^"]+ · Kiln: you are here"[^>]*data-testid="lw-road-2"/);
     expect(html).toMatch(/data-status="locked" data-school="bedrock" data-teaser="true"/);
-    expect(html).toMatch(/role="img" aria-label="[^"]+: ahead" data-testid="lw-road-3"/);
+    expect(html).toMatch(/role="img" aria-label="[^"]+ · Bedrock: ahead" data-testid="lw-road-3"/);
     const start = renderToStaticMarkup(<WorldBook state={stages[0]!} ru t={tRu} />);
     expect(start).toContain('вы здесь');
     expect(start).toMatch(/data-status="locked" data-school="slipstream" data-teaser="true"/);
