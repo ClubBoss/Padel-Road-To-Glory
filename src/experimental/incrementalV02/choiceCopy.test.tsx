@@ -100,3 +100,20 @@ it('compares completed short drills to the same next rank before spending Cash o
     expect(show(axis, 30, false)).toBe('');
   }
 });
+
+it('shows real keep/buy/max time-to-rank choices on the existing Home row', () => {
+  const state = initializeDevelopment(delta);
+  const v2 = freshInc(state, 'phase2-200', undefined, INC_VERSION_V2);
+  const curve = incCurve(configOf(v2), v2);
+  const render = (cashCents: number, ru = false, active = false, clubhouse = true, disabled = false) =>
+    renderToStaticMarkup(<IncHomePanel state={active ? startHomeProgram(state,'power') : state} clubhouse={clubhouse} disabled={disabled} ru={ru}
+      t={(en, local) => ru ? local : en} prop={{inc:v2,cashCents,act:noop,curve}} />);
+  const funded = render(5000);
+  expect(funded).toContain('60s drills to next rank: keep 3 · buy 1: 3 · Max: 3');
+  expect(funded).toContain('Max saves no extra drill for this rank.');
+  expect(funded).toMatch(/data-testid="inc2-max-power"[^>]*aria-describedby="[^"]*inc2-rank-plan-power"/);
+  expect(render(5000,true)).toContain('Занятий по 60 с до ранга: без покупки 3 · купить 1: 3 · макс.: 3');
+  for (const html of [render(2000), render(5000,false,true), render(5000,false,false,false), render(5000,false,false,true,true)]) {
+    expect(html).not.toContain('data-testid="inc2-rank-plan-power"');
+  }
+});

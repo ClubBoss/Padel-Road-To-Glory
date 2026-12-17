@@ -142,6 +142,10 @@ export function IncHomePanel({ prop, state, ru, t, disabled, earthActive, earthC
           const progress = prop.curve && !capped && k !== 'computer' && k !== 'endurance' && !clipBlocked
             ? effortProgress(state,k,prop.curve) : null;
           const sessions = (rate: number) => progress ? Math.ceil((progress.goal-progress.effort)/perSession(rate)) : 0;
+          const maxRankPlan = clubhouse && inc.version === 2 && !busy && progress && progress.goal > progress.effort &&
+            one.count === 1 && max.count >= 2
+            ? { keep: sessions(y), one: sessions(one.afterYield), max: sessions(max.afterYield) } : undefined;
+          const rankPlanId = maxRankPlan ? `inc2-rank-plan-${k}` : undefined;
           const milestoneRate = c.milestones.find(([level]) => level === ms)?.[1];
           const postponed = (cost: number) => TRACKS.find(other => {
             if (k === other || (other === 'endurance' ? earthCapped : other !== 'computer' && state.athlete.axes[other] >= DEVELOPMENT_CAP)) return false;
@@ -161,7 +165,11 @@ export function IncHomePanel({ prop, state, ru, t, disabled, earthActive, earthC
                 <div className="inc2-track-name">
                   <b>{name}</b>
                   <small>{capped ? t(...choiceCopy.capped) : <>{benefit} <span className="x2-num">+{perSession(y)}</span>{nextY !== null && <> → <span className={'x2-num' + (isMilestone(c, nextLvl) ? ' inc2-ms' : '')}>+{perSession(nextY)}</span></>}</>}</small>
-                  {progress && nextY !== null && sessions(nextY) < sessions(y) && <small>
+                  {maxRankPlan ? <small id={rankPlanId} data-testid={rankPlanId}>
+                    {t(`60s drills to next rank: keep ${maxRankPlan.keep} · buy 1: ${maxRankPlan.one} · Max: ${maxRankPlan.max}`,
+                      `Занятий по 60 с до ранга: без покупки ${maxRankPlan.keep} · купить 1: ${maxRankPlan.one} · макс.: ${maxRankPlan.max}`)}
+                    {maxRankPlan.one === maxRankPlan.max && t('. Max saves no extra drill for this rank.', '. Макс. не быстрее покупки 1 уровня.')}
+                  </small> : progress && nextY !== null && sessions(nextY) < sessions(y) && <small>
                     {t(...choiceCopy.shortDrills)}: {sessions(y)} → {sessions(nextY)}
                   </small>}
                 </div>
@@ -175,14 +183,14 @@ export function IncHomePanel({ prop, state, ru, t, disabled, earthActive, earthC
                   : ms && milestoneRate && !capped ? <><Star size={11} aria-hidden="true" /> {t(`Level ${ms}: ${mult(milestoneRate)} boost`, `Уровень ${ms}: буст ${mult(milestoneRate)}`)}</> : null}</small>
                 {!full && <>
                   <button type="button" className="x2-btn is-small" data-testid={`inc2-buy-${k}`} disabled={busy || one.count < 1}
-                    aria-describedby={purchaseNote}
+                    aria-describedby={[purchaseNote, rankPlanId].filter(Boolean).join(' ') || undefined}
                     onClick={() => act({ op: 'buy', track: k, count: 1 })}
                     title={formatCashCents(price)}
                     aria-label={t(`Buy ${name} level ${nextLvl} for ${formatCashCents(price)}`, `Купить ${name}, уровень ${nextLvl}, за ${formatCashCents(price)}`)}>
                     <span className="x2-num">{compact(price)}</span>
                   </button>
                   <button type="button" className="x2-btn is-small is-quiet" data-testid={`inc2-max-${k}`} disabled={busy || max.count < 2}
-                    aria-describedby={maxNote}
+                    aria-describedby={[maxNote, rankPlanId].filter(Boolean).join(' ') || undefined}
                     onClick={() => act({ op: 'buy', track: k, count: max.count })}
                     title={formatCashCents(max.cost)}
                     aria-label={t(`Buy ${max.count} levels of ${name} for ${formatCashCents(max.cost)}`, `Купить ${max.count} ур. «${name}» за ${formatCashCents(max.cost)}`)}>
