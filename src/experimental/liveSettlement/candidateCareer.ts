@@ -185,6 +185,16 @@ export class CandidateCareer {
   async open(now = Date.now()): Promise<CandidateSnapshot> {
     const row = await this.authority.read(CANDIDATE_SLOT) ??
       await this.authority.adopt(CANDIDATE_SLOT, encodeCandidate(this.initial(now)));
+    return this.decodeRow(row);
+  }
+
+  /** Resume must never create a replacement career when the selected row disappeared. */
+  async readExisting(): Promise<CandidateSnapshot | undefined> {
+    const row = await this.authority.read(CANDIDATE_SLOT);
+    return row ? this.decodeRow(row) : undefined;
+  }
+
+  private decodeRow(row: CareerRow): CandidateSnapshot {
     const save = decodeCandidate(row.payload);
     if (!save || this.extension?.incompatible?.(save) || Boolean(save.rpg) !== this.convergence) throw new Error('disposable career could not be verified');
     return { row, save };

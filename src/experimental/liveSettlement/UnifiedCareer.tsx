@@ -7,7 +7,7 @@ import { HELD_FAMILY_V2 } from '../livePractice/joystick';
 import { LivePractice, type DisposableLiveSet } from '../livePractice/LivePractice';
 import { CONVERGENCE_SCALE, PHYSICAL_POWER_V1_SCALE, isPhysicalScale, setupBuilds, type ScaleId } from '../livePractice/sportingSetup';
 import { DeltaView, type UnifiedCareerView } from '../w19/DeltaView';
-import { isLivingCareer, isProductIntegrity, LEGACIES_DB, LIVING_DB, PRODUCT_INTEGRITY_DB, writeLivingMute } from '../waveX2/livingSession';
+import { clubhouseUxEnabled, isLivingCareer, isProductIntegrity, LEGACIES_DB, LIVING_DB, PRODUCT_INTEGRITY_DB, writeLivingMute } from '../waveX2/livingSession';
 import { WaveXCareerView } from '../waveX/WaveXCareerView';
 import { AthleteEquipmentPreview } from './AthleteEquipmentPreview';
 import { IdbAuthority } from './authority';
@@ -18,6 +18,7 @@ import { cupEntryBlock } from '../convergenceCup/legaciesCup';
 import { CandidateCareer, type CandidateAction, type CandidateSnapshot } from './candidateCareer';
 import { verifiedLivePpBlock } from './candidateSave';
 import { preparedLiveSetup } from './deltaAdapter';
+import { samePreparedCourt } from './currentCourt';
 import { checkpointScale, finishCareer } from './finishCareer';
 import { restoreCheckpoint } from './isolation';
 import type { LiveMatchRecord, RecorderCheckpoint } from './record';
@@ -319,9 +320,12 @@ export function UnifiedCareer({ playtest = false }: { playtest?: boolean }) {
   const setup = draft ? preparedLiveSetup(state, save.rpg) : null;
   const cupBlocked = convergence ? cupEntryBlock(save, closure) : undefined;
   const disabled = busy || !latest.current;
-  function start() {
-    const current = latest.current;
-    if (!current?.save.reservation || !setup || locked.current) return;
+  function mountCourt(current: CandidateSnapshot) {
+    const { save } = current;
+    const { reservation, delta } = save;
+    const setup = preparedLiveSetup(delta, save.rpg);
+    const checkpoint = save.interrupted?.checkpoint;
+    if (!reservation || !setup || save.interrupted?.finished) return;
     const courtScale = finishEnabled && checkpoint ? checkpointScale(setup, checkpoint) : convergence ? CONVERGENCE_SCALE : scale;
     if (!courtScale || (checkpoint && !restoreCheckpoint(checkpoint, setup, courtScale))) {
       setProblem('checkpoint');
@@ -331,10 +335,41 @@ export function UnifiedCareer({ playtest = false }: { playtest?: boolean }) {
     window.scrollTo(0, 0);
     setFocusDraftReturn(false);
     setCourt({
-      reservation: current.save.reservation, checkpoint, scale: courtScale,
+      reservation, checkpoint, scale: courtScale,
       loaded: { setup, builds: setupBuilds(setup, courtScale), source: 'career',
-        equipment: mapNativeArchiveToEquipmentLoadout(draft?.archiveLoadout) },
+        equipment: mapNativeArchiveToEquipmentLoadout(delta.draft?.archiveLoadout) },
     });
+  }
+  function start() {
+    const expected = latest.current;
+    if (!expected?.save.reservation || !setup || locked.current) return;
+    // Legacy surfaces preserve their existing single-tab behavior.
+    if (!clubhouseUxEnabled(location.pathname, query, playtest && living && premium2 && convergence && Boolean(expected.save.rpg))) {
+      mountCourt(expected);
+      return;
+    }
+    locked.current = true;
+    setBusy(true);
+    void (async () => {
+      try {
+        await queue.current;
+        const current = await career.readExisting();
+        const local = latest.current;
+        if (!samePreparedCourt(expected, local) || !samePreparedCourt(local, current)) {
+          latest.current = undefined;
+          setProblem(current ? 'stale' : 'unavailable');
+          return;
+        }
+        latest.current = current;
+        mountCourt(current);
+      } catch {
+        latest.current = undefined;
+        setProblem('unavailable');
+      } finally {
+        locked.current = false;
+        setBusy(false);
+      }
+    })();
   }
   const preparation = draft ? <section className="padel-inset rounded-xl p-3 flex flex-col gap-3" data-testid="unified-preparation">
     <h2 className="font-bold">{t('Match preparation', 'Подготовка к матчу')}</h2>
