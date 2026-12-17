@@ -1,7 +1,13 @@
 import type { PracticeEvent } from './simulation';
 
-/** These two cues come from actual Alex swing events, not held intent. */
-export const isResolvedSwingCue = (cue?: string) => cue === 'whiff' || cue === 'downgrade';
+/** A committed swing has resolved; held intent must not cover its result. */
+export const isResolvedSwingCue = (cue?: string) => cue === 'whiff' || cue === 'downgrade' ||
+  cue === 'swingOutOfReach' || cue === 'swingNotPlayable';
+
+export function missedSwingCue(event: Extract<PracticeEvent, { kind: 'whiff' }>, clubhouse: boolean) {
+  if (!clubhouse || event.actor !== 'alex') return 'whiff';
+  return event.reason === 'unreachable' ? 'swingOutOfReach' : 'swingNotPlayable';
+}
 
 export function liveReadoutPriority(cue: string | undefined, hasAimLabel: boolean, clubhouse: boolean) {
   if (clubhouse && isResolvedSwingCue(cue)) return 'cue';

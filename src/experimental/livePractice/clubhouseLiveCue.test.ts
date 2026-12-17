@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { appliedSoftAngle, isResolvedSwingCue, liveReadoutPriority, manualHandoffReadout } from './clubhouseLiveCue';
+import { appliedSoftAngle, isResolvedSwingCue, liveReadoutPriority, manualHandoffReadout, missedSwingCue } from './clubhouseLiveCue';
 
 describe('Clubhouse live readout', () => {
   it('shows a real missed or downgraded swing in the existing cue slot rather than held aim', () => {
@@ -51,4 +51,16 @@ describe('actual Soft Angle contact receipt', () => {
     expect(liveReadoutPriority('softAngle',true,true)).toBe('aim');
     expect(liveReadoutPriority('softAngle',false,true)).toBe('cue');
   });
+});
+
+
+it('shows the recorded miss above held aim without promising the next ball', () => {
+  const miss = { kind:'whiff', actor:'alex', tick:17, reason:'unreachable' } as const;
+  for (const reason of ['unreachable', 'illegal_contact'] as const) {
+    const event = { ...miss, reason };
+    const cue = missedSwingCue(event, true);
+    expect(cue).toBe(reason === 'unreachable' ? 'swingOutOfReach' : 'swingNotPlayable');
+    expect(liveReadoutPriority(cue, true, true)).toBe('cue');
+    expect(missedSwingCue(event, false)).toBe('whiff');
+  }
 });

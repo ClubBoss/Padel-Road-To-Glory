@@ -1,7 +1,7 @@
 import { ClubhouseSoundSwitch } from './ClubhouseSoundSwitch';
 import { frozenCourtBrief } from './frozenCourtBrief';
 import { readyServiceMarker } from '../integratedMatch/readyServiceMarker';
-import { appliedSoftAngle, isResolvedSwingCue, liveReadoutPriority, manualHandoffReadout } from './clubhouseLiveCue';
+import { appliedSoftAngle, isResolvedSwingCue, liveReadoutPriority, manualHandoffReadout, missedSwingCue } from './clubhouseLiveCue';
 import { wrapCourtSettingsFocus } from './courtSettingsFocus';
 import { PremiumScore, scoreBeat } from './PremiumScore';
 import { choiceCopy } from '../incrementalV02/choiceCopy';
@@ -36,7 +36,7 @@ import './livePractice.css';
 
 type Locale = 'en' | 'ru';
 type Phase = 'loading' | 'ready' | 'live' | 'paused' | 'ended' | 'error';
-type Cue = 'lob' | 'whiff' | 'fault' | 'floor' | 'rearGlass' | 'recovery' | 'downgrade' | 'smash' | 'recoveryWin' | 'winner' | 'takeover' | 'softAngle';
+type Cue = 'lob' | 'whiff' | 'swingOutOfReach' | 'swingNotPlayable' | 'fault' | 'floor' | 'rearGlass' | 'recovery' | 'downgrade' | 'smash' | 'recoveryWin' | 'winner' | 'takeover' | 'softAngle';
 type Tier = 'normal' | 'strong' | 'exceptional';
 const copy = {
   en: {
@@ -59,7 +59,7 @@ const copy = {
     youMove: 'Left: move', aimHint: 'Right: aim · up pressure · down soft', feedback: 'Sound and haptics', playAgain: 'Play again', pause: 'Pause', resume: 'Resume', restart: 'Restart',
     error: 'The court couldn’t load.', reload: 'Reload',
     arena: 'Live practice court', nearWin: 'Alex & Mateo win the point', farWin: 'Mia & Leo win the point',
-    lob: 'Lob', whiff: 'Missed swing', floor: 'First bounce', rearGlass: 'Rear glass', recovery: 'Returned off glass',
+    lob: 'Lob', whiff: 'Missed swing', swingOutOfReach: 'Ball out of reach', swingNotPlayable: 'Ball not playable', floor: 'First bounce', rearGlass: 'Rear glass', recovery: 'Returned off glass',
     downgrade: 'Pressure not possible here: placed shot', smash: 'Smash', recoveryWin: 'Great recovery', winner: 'Winner', moments: 'Moments', momentNames: { restrained: 'Restrained', enhanced: 'Enhanced' },
     guide: 'Ball guide', guideNames: { off: 'Off', landing: 'Landing', path: 'Path' }, longRally: 'shots in the rally',
     softAngle: 'Soft Angle used',
@@ -100,7 +100,7 @@ const copy = {
     youMove: 'Слева: движение', aimHint: 'Справа: прицел · вверх сильно · вниз мягко', feedback: 'Звук и вибрация', playAgain: 'Сыграть снова', pause: 'Пауза', resume: 'Продолжить', restart: 'Начать заново',
     error: 'Не удалось загрузить корт.', reload: 'Перезагрузить',
     arena: 'Корт для тренировки', nearWin: 'Алекс и Матео выиграли очко', farWin: 'Мия и Лео выиграли очко',
-    lob: 'Свеча', whiff: 'Промах', floor: 'Первый отскок', rearGlass: 'Заднее стекло', recovery: 'Возврат от стекла',
+    lob: 'Свеча', whiff: 'Промах', swingOutOfReach: 'Не дотянулись до мяча', swingNotPlayable: 'Нельзя сыграть этот мяч', floor: 'Первый отскок', rearGlass: 'Заднее стекло', recovery: 'Возврат от стекла',
     downgrade: 'Сильный удар здесь невозможен: обычный удар', smash: 'Смэш', recoveryWin: 'Отличный возврат', winner: 'Победный удар', moments: 'Эффекты', momentNames: { restrained: 'Сдержанно', enhanced: 'Ярче' },
     guide: 'Подсказка мяча', guideNames: { off: 'Выкл', landing: 'Приземление', path: 'Траектория' }, longRally: 'ударов в розыгрыше',
     softAngle: 'Сыгран «Мягкий угол»',
@@ -652,7 +652,7 @@ export function LivePractice({ disposable }: { disposable?: DisposableLiveSet } 
             if (event.surface === 'floor' && !point.result && !display.cue) showCue('floor', 75);
             if (event.surface === 'glass' && event.wall?.startsWith('rear') && !point.result) showCue('rearGlass', 85);
           }
-          if (event.kind === 'whiff') showCue('whiff', 85);
+          if (event.kind === 'whiff') showCue(missedSwingCue(event, clubhouseHud), 85);
           if (event.kind === 'stroke' && event.offGlass) showCue('recovery', 95);
           if (audio) {
             const tone = experience ? courtTone(event, point.serve?.attempt) : baselineTone(event, point.serve?.attempt);
