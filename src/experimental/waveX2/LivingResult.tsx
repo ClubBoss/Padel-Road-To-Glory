@@ -142,18 +142,19 @@ export function LivingResult({
     ? arenaCupWinGoal(state, ru, t)
     : state.localWins === 2 ? t('Arena cups available', 'Кубки арены доступны') : undefined);
   // Completed tours drop their active rounds. Never infer a completed circuit
-  // from lifetime totals or rerun its objective to explain a settled result.
+  // from lifetime totals. A new tour retains the old receipt, so the active
+  // rounds must confirm the exact set before attributing it to this tour.
   const activeTour = state.tour?.active;
   const arenaReceipt = state.last;
   const tourScorecard = clubhouse && exactSource && !state.draft && !problemText &&
     activeTour && reward.source === 'canonical' && reward.arenaEvent && arenaReceipt &&
     arenaReceipt.arenaEvent === reward.arenaEvent && arenaReceipt.champion &&
-    (arenaReceipt.match.winner === 'player_pair') === reward.won &&
+    reward.won && arenaReceipt.match.winner === 'player_pair' &&
+    activeTour.rounds.some(round => round.seq === state.matchSeq && round.event === reward.arenaEvent) &&
     Boolean(arenaReceipt.arenaElite) === Boolean(activeTour.elite) &&
     arenaReceipt.match.seed === state.athlete.createdAtMs + ':delta:' + state.matchSeq
     ? {
         title: activeTour.format === 'styles' ? t('Styles tour', 'Тур стилей') : t('Mastery tour', 'Тур мастерства'),
-        counted: activeTour.rounds.some(round => round.seq === state.matchSeq && round.event === reward.arenaEvent),
         count: activeTour.rounds.length,
         remaining: DELTA_ARENA_EVENTS.filter(event => !activeTour.rounds.some(round => round.event === event)),
       }
@@ -279,9 +280,7 @@ export function LivingResult({
             aria-label={t('Current tour scorecard', 'Зачёт текущего тура')}>
             <Trophy size={16} aria-hidden="true" />
             <div>
-              <strong>{tourScorecard.title} · {tourScorecard.counted ? t('Round counted', 'Раунд засчитан')
-                : reward.won ? t('Set won, no tour round added', 'Сет выигран, раунд тура не добавлен')
-                  : t('No tour round added', 'Раунд тура не добавлен')}</strong>
+              <strong>{tourScorecard.title} · {t('Round counted', 'Раунд засчитан')}</strong>
               {tourScorecard.remaining.length > 0 && <small>{t('Cups still to score', 'Кубки без зачёта')}: {
                 tourScorecard.remaining.map(event => ARENA_NAMES[ru ? 'ru' : 'en'][event]).join(' · ')
               }</small>}

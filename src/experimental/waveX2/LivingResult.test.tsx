@@ -37,9 +37,11 @@ describe('living result receipt', () => {
     expect(render()).toContain('Styles tour · Round counted');
     expect(render()).toContain('Cups still to score');
     expect(render()).toContain('1/3');
-    expect(render({tour: {...state.tour, active: {...active, rounds: [{...active.rounds[0]!, seq: 22}]}}}, true))
-      .toContain('Сет выигран, раунд тура не добавлен');
+    expect(render({}, true)).toContain('Раунд засчитан');
     for (const change of [{matchSeq: 24}, {tour: {completed: state.tour.completed}},
+      {tour: {...state.tour, active: {...active, rounds: []}}},
+      {tour: {...state.tour, active: {...active, rounds: [{...active.rounds[0]!, seq: 22}]}}},
+      {tour: {...state.tour, active: {...active, rounds: [{...active.rounds[0]!, event: 'precision'}]}}},
       {last: {...last, arenaElite: true}}, {last: {...last, arenaEvent: 'precision'}}]) {
       expect(render(change)).not.toContain('result-tour-scorecard');
     }
