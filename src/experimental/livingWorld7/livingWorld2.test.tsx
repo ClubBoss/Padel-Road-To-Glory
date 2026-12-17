@@ -3,6 +3,8 @@ import { describe, expect, it } from 'vitest';
 import { createArchiveCareer } from '../v10g/sportFirst';
 import { initializeFunctionalWorld, recordCareerWorld } from '../v10d/career';
 import type { DeltaState } from '../w19/deltaEngine';
+import type { LiveMatchRecord } from "../liveSettlement/record";
+
 import { MeetingLine, ruCount, TitleMomentCard, WorldBook } from './LivingWorld';
 import { nextMatch } from '../waveX2/waveX2Model';
 import { clubPlace, honours, lastMeeting, titleMoment, worldBook } from './worldModel';
@@ -194,4 +196,20 @@ it('keeps the earned arrival chapter available in its current club after a newer
     { ...state, archive: {...archive,cases: []} },
     { ...state, archive: {...archive,cases: [...archive.cases,...archive.cases]} },
   ]) expect(render(other)).not.toContain('lw-earned-arrival');
+});
+
+it('offers the same title preparation for a matching authoritative Live loss without a canonical last result', () => {
+  const state = {...base, localWins:2, matchSeq:3, last:null};
+  const slot = `${state.athlete.createdAtMs}:delta:${state.matchSeq}`;
+  // Structural display fixture, not a played match or a synthetic save.
+  const live = {slot,scale:'physical-v1-convergence-v1',setup:{seq:3,frontierIndex:0,rivalName:'Inez & Dani',champion:true,seed:slot},
+    outcome:{winner:'far',finalScore:{gamesPlayer:2,gamesOpponent:4,setsWonPlayer:0,setsWonOpponent:1}}} as unknown as LiveMatchRecord;
+  const render = (liveRecord=live, s=state, onPrepare: (()=>void) | undefined = ()=>{}) => renderToStaticMarkup(
+    <TitleMomentCard state={s} liveRecord={liveRecord} ru={false} t={tEn} onPrepare={onPrepare} />);
+  expect(render()).toContain('Prepare title set vs Inez &amp; Dani');
+  expect(render()).toContain('2–4');
+  expect(render({...live, slot:'other-career:delta:3'})).not.toContain('lw-title-moment');
+  expect(render(live,{...state,matchSeq:4})).not.toContain('lw-title-moment');
+  expect(render({...live,setup:{...live.setup,champion:false}})).not.toContain('lw-title-moment');
+  expect(render(live,{...state,localWins:0})).not.toContain('lw-moment-prepare-title');
 });

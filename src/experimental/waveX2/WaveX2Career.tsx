@@ -139,6 +139,7 @@ export function WaveX2Career({
     <div className={playtest ? 'x2-enter x6 x7-career' : 'x2-enter'} style={{ display: 'flex', flexDirection: 'column', gap: 12 }} data-testid="wx-career-hub">
 
       {livingWorld && <TitleMomentCard state={state} ru={ru} t={t} onOpenChapter={onOpenChapter}
+        liveRecord={onPrepareWorldPair && reviewCurrentLive ? liveRecord : undefined}
         nextIntent={earnedArrivalIntent} onPrepare={disabled ? undefined : onPrepareWorldPair} />}
       {living ? <LivingCareerHeader clubhouse={clubhouse} world={livingWorld} livingV05={livingV05} state={state} ru={ru} t={t} intent={intent} disabled={disabled} onGoPlay={onGoPlay} /> : <section className="x2-card" data-testid="wx-career-now">
         <span className="x2-eyebrow">{t('Your road', 'Ваш путь')} · {t('titles', 'титулы')} {state.cleared}/{FRONTIERS.length}</span>

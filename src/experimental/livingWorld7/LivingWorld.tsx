@@ -1,3 +1,4 @@
+import type { LiveMatchRecord } from '../liveSettlement/record';
 import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { Check, ChevronDown, ChevronRight, Crown, Flag, Lock, Package, Swords, Trophy } from 'lucide-react';
 import { canPlayChampion, deltaTourUnlocked, type DeltaArenaEvent, type DeltaState } from '../w19/deltaEngine';
@@ -9,7 +10,7 @@ import { duetMatchdayBackdrop } from '../duetVisualExcellence/matchdayArt';
 import { StoryLink } from '../livingCareerV05/LivingCareerExtras';
 import { rivalChapter, titleChapter } from '../livingCareerV05/livingV05';
 import { ARENA_NAMES, livingArenaAvailable, matchIntent, titleProgress, type MatchChoice, type NextMatch, type T } from '../waveX2/waveX2Model';
-import { afterCrown, clubPlace, earnedClubArrival, honours, lastMeeting, meeting, titleMoment, worldBook, type SetRecord } from './worldModel';
+import { afterCrown, clubPlace, earnedClubArrival, honours, lastMeeting, liveTitleLossMoment, meeting, titleMoment, worldBook, type SetRecord } from './worldModel';
 import { ChapterVoice, ClubMentor } from './ClubBoard';
 import { SeasonCard } from './SeasonCard';
 import { cleanSweep, clubLegacy, rivalBond, rivalStrength } from './seasonModel';
@@ -320,17 +321,18 @@ function liveOrdinaryPick(state: DeltaState, intent?: NextMatch | null) {
 }
 
 /** An earned title-set moment at the top of Career, from the saved last receipt only. */
-export function TitleMomentCard({ state, ru, t, onOpenChapter, nextIntent, onPrepare }: {
+export function TitleMomentCard({ state, ru, t, onOpenChapter, nextIntent, onPrepare, liveRecord }: {
   state: DeltaState; ru: boolean; t: T; onOpenChapter?: OpenChapter;
-  nextIntent?: NextMatch | null; onPrepare?: (choice: MatchChoice, keyboard: boolean) => void;
+  nextIntent?: NextMatch | null; onPrepare?: (choice: MatchChoice, keyboard: boolean) => void; liveRecord?: LiveMatchRecord;
 }) {
-  const m = titleMoment(state, ru);
+  const m = titleMoment(state, ru) ?? liveTitleLossMoment(state, ru, liveRecord);
   if (!m) return null;
   const won = m.kind === 'won';
   const art = won && m.next ? duetMatchdayBackdrop(m.next.index, true) : duetMatchdayBackdrop(m.clubIndex, true);
   const chapter = won ? titleChapter(state, m.clubIndex) : undefined;
   const arrivalPick = won && m.next?.index === state.cleared ? liveOrdinaryPick(state, nextIntent) : undefined;
-  const titleRematch = !won && !state.tour?.active && canPlayChampion(state) && matchIntent(state, { kind: 'title' })?.live === true;
+  const intent = !won && !state.tour?.active && canPlayChampion(state) ? matchIntent(state, { kind: 'title' }) : undefined;
+  const titleRematch = intent?.live === true && intent.rivalName === m.opponent;
   return (
     <section className="x2-card lw-moment" data-kind={m.kind} data-testid="lw-title-moment" aria-label={won ? t('Club title won', 'Титул клуба взят') : t('Title set', 'Сет за титул')}>
       {art && <CareerArtImg src={art} alt="" className="lw-moment-art" aria-hidden="true" loading="lazy" decoding="async" fallback={null} />}

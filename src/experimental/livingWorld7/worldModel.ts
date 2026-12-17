@@ -1,3 +1,5 @@
+import type { LiveMatchRecord } from '../liveSettlement/record';
+import { CONVERGENCE_SCALE } from '../livePractice/sportingSetup';
 import { titleChapter } from '../livingCareerV05/livingV05';
 import { FRONTIERS } from '../w181/idleBattlerEngine';
 import { DELTA_ARENA_EVENTS, deltaFrontier, deltaTourUnlocked, type DeltaArenaEvent, type DeltaState } from '../w19/deltaEngine';
@@ -214,6 +216,23 @@ export function titleMoment(state: DeltaState, ru: boolean): TitleMoment | undef
     return { kind: 'lost', clubIndex: state.cleared, venue: venueName(club.name, ru), opponent: m.opponentName, score, record: recordedSets(state, m.opponentName) };
   }
   return undefined;
+}
+
+/** The active career host already binds this to its committed latest receipt.
+ * The Live path intentionally does not populate the canonical state.last.
+ */
+export function liveTitleLossMoment(state: DeltaState, ru: boolean, live: LiveMatchRecord | undefined): TitleMoment | undefined {
+  if (!live || state.matchSeq < 1 || state.last || state.draft || state.tour?.active || state.archive?.mode !== 'sport-stable' ||
+      live.scale !== CONVERGENCE_SCALE || !live.setup.champion || live.setup.bo3Leg ||
+      live.setup.seq !== state.matchSeq || live.setup.frontierIndex !== state.cleared ||
+      live.slot !== state.athlete.createdAtMs + ':delta:' + state.matchSeq || live.setup.seed !== live.slot ||
+      live.outcome.winner !== 'far') return;
+  const club = FRONTIERS[state.cleared];
+  const score = live.outcome.finalScore;
+  if (!club || club.champion.name !== live.setup.rivalName ||
+      score.setsWonPlayer !== 0 || score.setsWonOpponent !== 1) return;
+  return {kind:'lost', clubIndex:state.cleared, venue:venueName(club.name,ru), opponent:club.champion.name,
+    score:`${score.gamesPlayer}–${score.gamesOpponent}`, record:recordedSets(state,club.champion.name)};
 }
 
 export interface Honours { clubs: boolean[]; cups: Array<{ event: DeltaArenaEvent; won: boolean; mastered: boolean }> }
