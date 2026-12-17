@@ -30,6 +30,7 @@ import { DUET_CLUB_EMBLEMS, DUET_CUP_MEDALS } from '../duetVisualExcellence/care
 import { CareerArtImg } from '../duetVisualExcellence/CareerArtImg';
 import './clubhouseCareer.css';
 import { AfterCrown, TitleMomentCard, WorldBook } from '../livingWorld7/LivingWorld';
+import { SeasonCard } from '../livingWorld7/SeasonCard';
 import { ClubBoard } from '../livingWorld7/ClubBoard';
 import { livingWorldEnabled } from '../livingWorld7/worldModel';
 import { ARENA_NAMES, currentObjective, livingArenaAvailable, sportingGoal, stageLabel, styleTail, titleProgress, venueName, type MatchChoice, type NextMatch, type T } from './waveX2Model';
@@ -170,6 +171,16 @@ export function WaveX2Career({
         </div>
       </section>}
 
+      {livingWorld && (state.cleared === FRONTIERS.length
+        ? <AfterCrown state={state} ru={ru} t={t} disabled={disabled}
+            onPrepareRematch={onPrepareAfterCrownRematch} onOpenArenaCup={onOpenArenaCup}
+            onOpenArenaTours={onOpenArenaTours} onOpenCollection={onOpenCollection} />
+        : state.cleared >= 0 && state.cleared < FRONTIERS.length &&
+          <details className="clubhouse-career-practice" data-testid="wx-career-club-goals">
+            <summary><span>{t('Optional club goals', 'Необязательные цели клуба')}</span><ChevronDown size={16} aria-hidden="true" /></summary>
+            <SeasonCard state={state} ru={ru} t={t} onPreparePair={onPrepareWorldPair} disabled={disabled} />
+          </details>)}
+
       {clubhouse && living && !disabled && onPlanClubSet &&
         <ClubSetPlanning state={state} ru={ru} t={t} onChoose={onPlanClubSet} />}
       {clubhouseWorld ? (
@@ -187,15 +198,12 @@ export function WaveX2Career({
       ) : universe}
       {livingV05 && !seasonChronicle && <HonorShelf state={state} ru={ru} t={t} onOpen={onOpenChapter} arenaJournal={clubhouse} />}
       {!clubhouseWorld && schoolPractice}
-      {livingWorld && <AfterCrown state={state} ru={ru} t={t} disabled={disabled}
-        onPrepareRematch={onPrepareAfterCrownRematch} onOpenArenaCup={onOpenArenaCup}
-        onOpenArenaTours={onOpenArenaTours} onOpenCollection={onOpenCollection} />}
       {livingWorld && <ClubBoard state={state} ru={ru} t={t} onOpenChapter={onOpenChapter} />}
       {living && <LivingCareerLadder state={state} ru={ru} t={t} chronicle={seasonChronicle} onOpenChapter={onOpenChapter}
         learnedTechnique={learnedTechnique}
         onReviewTechnique={disabled || state.draft || state.tour?.active ? undefined : onReviewTechnique} />}
       {livingWorld && <WorldBook state={state} ru={ru} t={t} onOpenChapter={onOpenChapter}
-        onPreparePair={onPrepareWorldPair} nextIntent={earnedArrivalIntent} disabled={disabled} />}
+        onPreparePair={onPrepareWorldPair} nextIntent={earnedArrivalIntent} disabled={disabled} showSeason={false} />}
 
       {playtest && !state.draft && (liveRecord || state.last) && (
         <LastSetReplay key={`${state.matchSeq}:${liveRecord?.matchId ?? 'canonical'}:${reviewCurrentLive}:${lang}`}

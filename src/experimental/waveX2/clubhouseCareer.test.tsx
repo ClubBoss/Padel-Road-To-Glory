@@ -1,6 +1,6 @@
 import { readFileSync } from 'node:fs';
 import { renderToStaticMarkup } from 'react-dom/server';
-import { expect, it } from 'vitest';
+import { expect, it, vi } from 'vitest';
 import { createArchiveCareer } from '../v10g/sportFirst';
 import { DELTA_ARENA_EVENTS, lockDeltaTactic, prepareDeltaMatch, settleDeltaMatch } from '../w19/deltaEngine';
 import { freshRpg, learnAngle } from '../../lib/legacies/progression';
@@ -141,4 +141,26 @@ it('carries keyboard activation to a guarded Cup preparation focus destination',
   expect(career).toContain('onOpenArenaCup(ev, click.detail === 0)');
   const route = view.slice(view.indexOf('onOpenArenaCup={continuousCareerRoutes'), view.indexOf('onGoPlay={keyboard =>'));
   expect(route).toMatch(/livingArenaAvailable\(state\)[\s\S]*if \(!matchIntent\(state, pick\)\) return;[\s\S]*chooseMatchday\(pick\);[\s\S]*goFromControl\('matchday', keyboard\);/);
+});
+
+it('exposes one collapsed world7 club-goals route directly after the existing Career action', () => {
+  vi.stubGlobal('window', { location: { search: '?world7=1' } });
+  try {
+    const html = render(true, false);
+    expect(html.match(/data-testid="lw-season"/g)).toHaveLength(1);
+    expect(html).toMatch(/<details[^>]*data-testid="wx-career-club-goals"><summary>/);
+    expect(html.indexOf('data-testid="wx-career-play"')).toBeLessThan(html.indexOf('data-testid="wx-career-club-goals"'));
+    expect(html.indexOf('data-testid="wx-career-club-goals"')).toBeLessThan(html.indexOf('data-testid="wx-career-world"'));
+    expect(render(true, true)).toContain('Необязательные цели клуба');
+    const crown = render(true, false, { ...fresh(), cleared: 4 });
+    expect(crown).not.toContain('wx-career-club-goals');
+    expect(crown.match(/data-testid="lw-after-crown"/g)).toHaveLength(1);
+    expect(crown.indexOf('data-testid="wx-career-play"')).toBeLessThan(crown.indexOf('data-testid="lw-after-crown"'));
+    expect(crown.indexOf('data-testid="lw-after-crown"')).toBeLessThan(crown.indexOf('data-testid="wx-career-world"'));
+    expect(render(false, false)).not.toContain('wx-career-club-goals');
+    vi.stubGlobal('window', { location: { search: '?world7=0' } });
+    expect(render(true, false)).not.toContain('wx-career-club-goals');
+  } finally {
+    vi.unstubAllGlobals();
+  }
 });

@@ -93,11 +93,12 @@ function ClubHead({ locked, open, onToggle, children }: { locked: boolean; open:
 }
 
 /** The circuit as a world: every club, its place and school, and the pairs the career has reached. */
-export function WorldBook({ state, ru, t, onOpenChapter, onPreparePair, nextIntent, disabled = false, initialProfile }: {
+export function WorldBook({ state, ru, t, onOpenChapter, onPreparePair, nextIntent, disabled = false, showSeason = true, initialProfile }: {
   state: DeltaState; ru: boolean; t: T; onOpenChapter?: OpenChapter;
   onPreparePair?: (choice: MatchChoice, keyboard: boolean) => void;
   nextIntent?: NextMatch | null;
   disabled?: boolean;
+  showSeason?: boolean;
   /** Static-render seam only; live views always start collapsed. */
   initialProfile?: string;
 }) {
@@ -164,7 +165,7 @@ export function WorldBook({ state, ru, t, onOpenChapter, onPreparePair, nextInte
           {sweeps > 0 && <span data-testid="lw-book-sweeps">{t(` · clean sweeps ${sweeps} of ${clubs.length}`, ` · клубов, где обыграны все пары: ${sweeps} из ${clubs.length}`)}</span>}
         </p>
       </header>
-      <SeasonCard state={state} ru={ru} t={t} onPreparePair={onPreparePair} disabled={disabled} />
+      {showSeason && <SeasonCard state={state} ru={ru} t={t} onPreparePair={onPreparePair} disabled={disabled} />}
       <ol className="lw-clubs">
         {clubs.map(club => {
           const locked = club.status === 'locked';
