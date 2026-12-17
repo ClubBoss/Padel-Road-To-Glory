@@ -240,6 +240,13 @@
 }
 .live-practice[data-playtest] .live-practice-authority { color: #dbebf8; gap: 5px; flex: none; }
 .live-practice[data-playtest] .live-practice-authority:not([data-mode="auto"]) { color: var(--practice-accent); }
+.live-practice-auto-touch { display: none; }
+@media (max-width: 430px) and (pointer: coarse) {
+  .live-practice-authority[data-auto-touch] { max-inline-size: 100%; }
+  .live-practice-authority > .live-practice-auto-default { display: none; }
+  .live-practice-authority > .live-practice-auto-touch { display: inline; min-inline-size: 0; }
+}
+
 .live-practice[data-playtest] .live-practice-cue[data-tier="exceptional"] { border-color: #ffd36e; }
 .playtest-guidance {
   bottom: max(2.5%, env(safe-area-inset-bottom));

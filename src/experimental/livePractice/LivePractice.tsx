@@ -11,7 +11,7 @@ import { ClubhouseSoundSwitch } from './ClubhouseSoundSwitch';
 import { frozenCourtBrief, frozenCourtPartner } from './frozenCourtBrief';
 import { FrozenCourtPausePortrait } from './FrozenCourtPausePortrait';
 import { readyServiceMarker } from '../integratedMatch/readyServiceMarker';
-import { appliedSoftAngle, isManualReturnCue, isResolvedSwingCue, liveReadoutPriority, manualHandoffReadout, manualReturnCue, missedSwingCue } from './clubhouseLiveCue';
+import { appliedSoftAngle, fastAutoTouchHint, isManualReturnCue, isResolvedSwingCue, liveReadoutPriority, manualHandoffReadout, manualReturnCue, missedSwingCue } from './clubhouseLiveCue';
 import { wrapCourtSettingsFocus } from './courtSettingsFocus';
 import { PremiumScore, scoreBeat } from './PremiumScore';
 import { choiceCopy } from '../incrementalV02/choiceCopy';
@@ -907,6 +907,11 @@ export function LivePractice({ disposable }: { disposable?: DisposableLiveSet } 
     speed: pacing.speed, speedEnabled: fastForward, cue: hud.cue, aimLabel: hud.aimLabel });
   const modeLabel = hud.phase === 'paused' ? t.paused : handoff.takeover ? t.takeover : authority === 'manual' ? translated('Manual move', 'Движение вручную')
     : live && showIntentInMode && hud.aimLabel ? hud.aimLabel : authority === 'shot' ? translated('Manual shot', 'Удар вручную') : t.auto;
+  const showFastTouchHint = fastAutoTouchHint({
+    eligible: clubhouseHud && disposable?.loaded.setup.champion === false,
+    phase: hud.phase, authority, speed: pacing.speed, speedEnabled: fastForward,
+    blocked: pacing.locked || menuOpen || Boolean(hud.set?.winner), cue: hud.cue, aimLabel: hud.aimLabel,
+  });
   const guidance = translated('Drag on the left to move. Release for Auto.', 'Ведите слева для движения. Отпустите для автоигры.');
   const zoneGuide = experience && disposable?.aimVersion === HELD_FAMILY_V2;
   const holdAimGuide = zoneGuide && (inc2Enabled() || clubhousePressureCopy);
@@ -991,7 +996,12 @@ export function LivePractice({ disposable }: { disposable?: DisposableLiveSet } 
         </header>
         {playtest && hud.set && !hud.set.winner && (live || hud.phase === 'paused') && (
           <div className="playtest-status" role="status">
-            <span className="live-practice-authority" data-mode={hud.phase === 'paused' ? 'paused' : authority}><i aria-hidden="true" />{modeLabel}</span>
+            <span className="live-practice-authority" data-mode={hud.phase === 'paused' ? 'paused' : authority} data-auto-touch={showFastTouchHint || undefined}>
+              <i aria-hidden="true" />{showFastTouchHint ? <>
+                <span className="live-practice-auto-default">{modeLabel}</span>
+                <span className="live-practice-auto-touch">{translated('Auto · Touch for 1× control', 'Авто · Касание: управление 1×')}</span>
+              </> : modeLabel}
+            </span>
             {hud.phase === 'ready' && <span className="live-practice-serve">
               {clubhouseHud && hud.serveHandoff === hud.set.server && hud.set.attempt === 1
                 ? translated(`New server · ${exhibition?.names[hud.set.server] ?? t.names[hud.set.server]}`,

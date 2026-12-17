@@ -51,6 +51,22 @@ export function manualHandoffReadout(input: {
   };
 }
 
+/** A prompt may use the ordinary Auto status only when no actual cue owns the space. */
+export function fastAutoTouchHint(input: {
+  eligible: boolean;
+  phase: string;
+  authority: 'auto' | 'manual' | 'shot';
+  speed: number;
+  speedEnabled: boolean;
+  blocked: boolean;
+  cue?: string;
+  aimLabel?: string;
+}): boolean {
+  return input.eligible && input.phase === 'live' && input.authority === 'auto' &&
+    input.speedEnabled && (input.speed === 2 || input.speed === 3) &&
+    !input.blocked && !input.cue && !input.aimLabel;
+}
+
 /** The shot target was tightened by the technique; landing/point outcomes are separate. */
 export function appliedSoftAngle(event: PracticeEvent) {
   if (event.kind !== 'stroke' || event.actor !== 'alex' ||

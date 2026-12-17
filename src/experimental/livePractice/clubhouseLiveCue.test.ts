@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { appliedSoftAngle, isResolvedSwingCue, liveReadoutPriority, manualHandoffReadout, manualReturnCue, missedSwingCue } from './clubhouseLiveCue';
+import { fastAutoTouchHint, appliedSoftAngle, isResolvedSwingCue, liveReadoutPriority, manualHandoffReadout, manualReturnCue, missedSwingCue } from './clubhouseLiveCue';
 
 describe('Clubhouse live readout', () => {
   it('shows a real missed or downgraded swing in the existing cue slot rather than held aim', () => {
@@ -79,4 +79,26 @@ it('acknowledges only Alex’s observed, manually committed return in the existi
   expect(manualReturnCue(hit, { ...shot, impact: 16 })).toBeUndefined();
   expect(manualReturnCue(hit, { ...shot, madeContact: false })).toBeUndefined();
   expect(liveReadoutPriority('manualLob', true, true)).toBe('cue');
+});
+
+describe('short touch takeover help within the existing Auto status', () => {
+  const fast = { eligible:true, phase:'live', authority:'auto', speed:2, speedEnabled:true, blocked:false } as const;
+  it('appears only when an eligible automatic rally is playing faster', () => {
+    expect(fastAutoTouchHint(fast)).toBe(true);
+    expect(fastAutoTouchHint({...fast,speed:3})).toBe(true);
+    expect(fastAutoTouchHint({...fast,speed:1})).toBe(false);
+    expect(fastAutoTouchHint({...fast,speedEnabled:false})).toBe(false);
+    expect(fastAutoTouchHint({...fast,eligible:false})).toBe(false);
+    expect(fastAutoTouchHint({...fast,authority:'manual'})).toBe(false);
+    expect(fastAutoTouchHint({...fast,authority:'shot'})).toBe(false);
+  });
+  it('never competes with a served point, interruption, aim or actual court feedback', () => {
+    for (const phase of ['loading','ready','paused','ended','error']) {
+      expect(fastAutoTouchHint({...fast,phase})).toBe(false);
+    }
+    expect(fastAutoTouchHint({...fast,blocked:true})).toBe(false);
+    expect(fastAutoTouchHint({...fast,cue:'floor'})).toBe(false);
+    expect(fastAutoTouchHint({...fast,cue:'takeover'})).toBe(false);
+    expect(fastAutoTouchHint({...fast,aimLabel:'Lob'})).toBe(false);
+  });
 });
