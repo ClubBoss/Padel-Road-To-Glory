@@ -148,7 +148,7 @@ describe('Live Matchday pair plan', () => {
     const { fresh } = await createCareer();
     const base = fresh.save.delta;
     const intent = matchIntent(base, {kind:'ordinary',name:'Nora & Sam'})!;
-    const props = {clubhouse:true, intent};
+    const props = {clubhouse:true, intent, latestSetCredit:'quick:2'};
     const match = {
       seed: base.athlete.createdAtMs + ':delta:2', sportingEngine:'causal_v4',
       opponentName: intent.rivalName, partnerName:'Mateo Vega', winner:'opponent_pair',
@@ -168,6 +168,9 @@ describe('Live Matchday pair plan', () => {
       {...state,last:{...state.last!,match:{...state.last!.match,opponentName:'Mia & Leo'}}},
     ]) expect(shown('net_pressure',rejected)).not.toContain('wx-live-quick-recall');
     expect(render({...props,state,intent:{...intent,live:false}},control)).not.toContain('wx-live-quick-recall');
+    for (const latestSetCredit of [undefined, 'quick:1', 'live-match-2']) {
+      expect(render({...props,state,latestSetCredit},control)).not.toContain('wx-live-quick-recall');
+    }
   });
 
   it('updates both sides of the same plan without adding another action or changing serve rotation', async () => {

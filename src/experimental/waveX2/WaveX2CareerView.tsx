@@ -923,6 +923,7 @@ export function WaveX2CareerView({
             earthRemainingMs={completeRpg && !onReopen && !problemText ? convergence?.earth : undefined}
             formation={courtSideEnabled ? {side: state.draft?.courtSideV1 ?? courtSide, select: selectMatchdaySide} : undefined}
             livePairRpg={courtSideEnabled ? convergence?.rpg : undefined}
+            latestSetCredit={convergence?.rpg.earnedSets.at(-1)}
             safeDraftExit={safeDraftExit}
             focusDraftReturn={focusDraftReturn && !draftReturnCanceled.current && !modal && !onReopen}
             liveOnly={Boolean(convergence)}

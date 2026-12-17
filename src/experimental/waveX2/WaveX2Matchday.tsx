@@ -89,6 +89,7 @@ export function WaveX2Matchday({
   liveOnly = false,
   formation,
   livePairRpg,
+  latestSetCredit,
   schoolPrepCue,
   earthRemainingMs,
   onStartLive,
@@ -123,6 +124,7 @@ export function WaveX2Matchday({
   liveOnly?: boolean;
   formation?: {side?: 'left' | 'right'; select: (side: 'left' | 'right' | undefined) => void};
   livePairRpg?: RpgState;
+  latestSetCredit?: string;
   schoolPrepCue?: ReactNode;
   earthRemainingMs?: number;
   onQuick: (sel: MatchSelection) => void;
@@ -295,7 +297,10 @@ export function WaveX2Matchday({
   const lastQuick = state.last?.match;
   const quickTactic = lastQuick?.tacticalShift ?? lastQuick?.plan;
   const quickScore = lastQuick?.finalScore;
-  const quickRecall = freshMatchup && !isTitle && state.matchSeq > 0 && !state.last?.champion && !state.last?.arenaEvent &&
+  // The career also projects settled Live into its canonical summary. Require the
+  // latest durable Quick credit before naming a mode; seed alone is not proof.
+  const quickRecall = freshMatchup && !isTitle && state.matchSeq > 0 &&
+    latestSetCredit === `quick:${state.matchSeq}` && !state.last?.champion && !state.last?.arenaEvent &&
     lastQuick?.seed === `${state.athlete.createdAtMs}:delta:${state.matchSeq}` &&
     lastQuick.winner === 'opponent_pair' && lastQuick.opponentName === rivalName &&
     lastQuick.partnerName === freshMatchup.partnerName && quickTactic && DELTA_PLANS.includes(quickTactic) &&
