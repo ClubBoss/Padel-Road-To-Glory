@@ -31,11 +31,12 @@ export function pointAllocationPreview(rpg: RpgState, delta: DeltaState, axis: A
     angleBefore: angleStatus(rpg), angleAfter: angleStatus(next) };
 }
 
-export function PointAllocationReview({ choice, t, onInvest, onKeep }: {
+export function PointAllocationReview({ choice, t, onInvest, onKeep, onReviewTechnique }: {
   choice: NonNullable<ReturnType<typeof pointAllocationPreview>>;
   t: T;
   onInvest: () => void;
   onKeep: () => void;
+  onReviewTechnique?: () => void;
 }) {
   const name = t(names[choice.axis][0], names[choice.axis][1]);
   const rank = t(`${name}: permanent rank ${choice.current} → ${choice.after}`,
@@ -54,6 +55,9 @@ export function PointAllocationReview({ choice, t, onInvest, onKeep }: {
       : t('Equipping Soft Angle after investing will require another free point.', 'После вложения для оснащения «Мягкого угла» понадобится ещё одно свободное очко.'),
     'can-equip': undefined,
   }[choice.angleAfter];
+  const techniqueAlternative = onReviewTechnique &&
+    (choice.angleBefore === 'can-equip' || choice.angleBefore === 'learn-and-equip') &&
+    (choice.angleAfter === 'needs-point' || choice.angleAfter === 'learn-no-point');
   const kit = Number(choice.kit.toFixed(3));
   const signedKit = kit > 0 ? '+'+kit : String(kit);
   return <div className="legacy-point-review" data-testid="allocate-review">
@@ -71,6 +75,9 @@ export function PointAllocationReview({ choice, t, onInvest, onKeep }: {
         {t(`Invest 1 point in ${name}`, `Вложить 1 очко: ${name}`)}
       </button>
       <button type="button" data-testid="allocate-keep" onClick={onKeep}>{t('Keep point','Сохранить очко')}</button>
+      {techniqueAlternative && <button type="button" data-testid="allocate-review-technique" onClick={onReviewTechnique}>
+        {t('Review Soft Angle for Live', 'Посмотреть «Мягкий угол» для Live')}
+      </button>}
     </div>
   </div>;
 }

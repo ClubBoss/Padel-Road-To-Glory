@@ -35,6 +35,8 @@ export function LegacyAthlete({ rpg, delta, remaining, disabled, ru, act, cupWit
   const liveStatLegend = useId();
   const gear = archiveBonus(delta.archive?.equipped ?? {});
   const budgetFocus = useRef<HTMLElement>(null);
+  const techniqueDetails = useRef<HTMLDetailsElement>(null);
+  const techniqueControl = useRef<HTMLButtonElement>(null);
   const controls = useRef<Partial<Record<Axis, HTMLButtonElement>>>({});
   const [picked, setPicked] = useState<{ axis: Axis; key: string }>();
   // Passive clock ticks are deliberately not part of the key: the reviewed rank,
@@ -91,6 +93,14 @@ export function LegacyAthlete({ rpg, delta, remaining, disabled, ru, act, cupWit
       })}
     </div>
     {selection && <PointAllocationReview choice={selection} t={t} onInvest={invest}
+      onReviewTechnique={() => {
+        const details = techniqueDetails.current;
+        const action = techniqueControl.current;
+        if (!details || !action || action.disabled || wait) return;
+        setPicked(undefined);
+        details.open = true;
+        action.focus();
+      }}
       onKeep={() => {
         setPicked(undefined);
         controls.current[selection.axis]?.focus({preventScroll:true});
@@ -115,7 +125,7 @@ export function LegacyAthlete({ rpg, delta, remaining, disabled, ru, act, cupWit
         <div><dt>{t('Endurance','Выносливость')}</dt><dd>{t('May steady some difficult returns after sustained movement. No speed or reach bonus.','Может снизить разброс на некоторых сложных возвратах после долгого движения. Скорость и радиус не меняются.')}</dd></div>
       </dl>
     </details>}
-    <details>
+    <details ref={techniqueDetails}>
       <summary>{directEarthTraining ? t('Soft Angle technique','Приём «Мягкий угол»') : t('Endurance and techniques', 'Выносливость и приёмы')}</summary>
       <p>{cupWithRpg ? t('Live career and the exhibition Cup use your ranks and active technique. Cup preparation is frozen at entry. Quick uses classic rules.', 'Матчи Live и выставочный кубок учитывают ранги и активный приём. В кубке подготовка фиксируется при входе. Быстрый режим использует классические правила.') : t('New ranks and Soft Angle affect on-court career sets, including Auto and Finish. Quick and the Cup use classic rules.', 'Новые ранги и Мягкий угол действуют в матчах карьеры на корте, включая Авто и Доиграть. Быстрый режим и Кубок используют классические правила.')}</p>
       {!directEarthTraining && <>
@@ -130,7 +140,7 @@ export function LegacyAthlete({ rpg, delta, remaining, disabled, ru, act, cupWit
       <strong>{t('Soft Angle','Мягкий угол')}</strong>
       <small data-testid="convergence-angle-state">{angleState}</small>
       <p>{t('A prepared short diagonal volley aims closer. It can still miss or be returned.', 'Подготовленный короткий удар с лёта по диагонали целится ближе. Возможны ошибка или ответ соперника.')}</p>
-      <button type="button" data-testid="convergence-angle" disabled={wait || (!rpg.learnedAngle ? !angleAccess(rpg) : !rpg.activeAngle && free===0)}
+      <button type="button" ref={techniqueControl} data-testid="convergence-angle" disabled={wait || (!rpg.learnedAngle ? !angleAccess(rpg) : !rpg.activeAngle && free===0)}
         onClick={() => act({type:rpg.learnedAngle ? 'toggle-angle' : 'learn-angle'})}>
         {rpg.activeAngle ? t('Unequip · return 1 point', 'Снять · вернуть 1 очко') : rpg.learnedAngle ? t('Equip · use 1 point', 'Оснастить · занять 1 очко') : t('Learn Soft Angle · free', 'Изучить Мягкий угол · бесплатно')}
       </button>

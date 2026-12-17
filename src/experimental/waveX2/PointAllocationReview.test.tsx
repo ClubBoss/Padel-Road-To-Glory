@@ -82,3 +82,23 @@ it('links earned Attributes to the same prepared rival without starting a match 
     renderToStaticMarkup(<LegacyAthlete {...base} preparedReturn={preparedReturn} delta={prepareDeltaMatch(delta,false,'balanced')}/>),
   ]) expect(html).not.toContain('wx-attributes-prepared-return');
 });
+
+it('offers review of the actual Live technique alternative only when this allocation consumes its free point', () => {
+  const activeOption = {...earned,ranks:{...earned.ranks},effort:{...earned.effort,control:30},learnedAngle:true};
+  const spend = pointAllocationPreview(activeOption,delta,'agility')!;
+  expect(spend).toMatchObject({angleBefore:'can-equip',angleAfter:'needs-point'});
+  const render = (choice: typeof spend, ru = false) => renderToStaticMarkup(
+    <PointAllocationReview choice={choice} onInvest={noop} onKeep={noop} onReviewTechnique={noop} t={(en,local)=>ru?local:en}/>);
+  expect(render(spend)).toContain('Review Soft Angle for Live');
+  expect(render(spend,true)).toContain('Посмотреть «Мягкий угол» для Live');
+  // Already learns legally before allocation, not merely unlocked by the proposed spend.
+  const learnable = pointAllocationPreview({...activeOption,learnedAngle:false},delta,'agility')!;
+  expect(learnable).toMatchObject({angleBefore:'learn-and-equip',angleAfter:'learn-no-point'});
+  expect(render(learnable)).toContain('allocate-review-technique');
+  expect(render(pointAllocationPreview(earned,delta,'control')!)).not.toContain('allocate-review-technique');
+  const twoPoints = creditSet(activeOption,{id:'second-test-set',won:true});
+  expect(render(pointAllocationPreview(twoPoints,delta,'agility')!)).not.toContain('allocate-review-technique');
+  expect(render(pointAllocationPreview({...twoPoints,activeAngle:true},delta,'agility')!)).not.toContain('allocate-review-technique');
+  expect(pointAllocationPreview(activeOption,prepareDeltaMatch(delta,false,'balanced'),'agility')).toBeNull();
+  expect(render(spend)).toContain('Keep point');
+});
