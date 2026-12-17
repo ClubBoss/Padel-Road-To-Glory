@@ -40,6 +40,10 @@ describe('premium court score hierarchy', () => {
     expect(scoreBeat('ready', set)).toEqual({ side: 'far', kind: 'serve' });
     expect(scoreBeat('ready', { server: 'mateo' })).toEqual({ side: 'near', kind: 'serve' });
     expect(scoreBeat('live', set)).toBeUndefined();
+    expect(scoreBeat('ended', set, 'near', 'near')).toEqual({side:'near',kind:'game'});
+    expect(scoreBeat('ended', set, 'near', 'far')).toEqual({side:'near',kind:'point'});
+    expect(scoreBeat('ended', { ...set, fault:'fault' }, 'near', 'near')).toBeUndefined();
+    expect(scoreBeat('ended', { ...set, winner:'near' }, 'near', 'near')).toEqual({side:'near',kind:'set'});
     expect(scoreBeat('paused', set, 'near')).toBeUndefined();
     expect(scoreBeat('ended', { ...set, fault: 'fault' }, 'near')).toBeUndefined();
     expect(scoreBeat('ended', { ...set, fault: 'double' }, 'near')).toEqual({ side: 'near', kind: 'point' });

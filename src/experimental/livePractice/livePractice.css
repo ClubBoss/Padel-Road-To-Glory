@@ -786,3 +786,27 @@
   /* Pressure and lob point in opposite directions, even without color. */
   clip-path: polygon(50% 100%, 5% 23%, 25% 8%, 50% 51%, 75% 8%, 95% 23%);
 }
+
+
+/* A game is a sporting chapter boundary. Carry the winning side from the
+   existing score rail into the result notice without obscuring the court. */
+.live-practice[data-ux-direction="clubhouse"] .live-practice-result[data-game-beat] {
+  --game-beat-ink: #efbc99;
+  --game-beat-wash: #3b2e26;
+  border-color: var(--game-beat-ink);
+  background: linear-gradient(270deg, var(--game-beat-wash), #121f2bf5 76%);
+  box-shadow: inset -3px 0 var(--game-beat-ink);
+}
+.live-practice[data-ux-direction="clubhouse"] .live-practice-result[data-game-beat="near"] {
+  --game-beat-ink: #a8dfcf;
+  --game-beat-wash: #203e3c;
+  background: linear-gradient(90deg, var(--game-beat-wash), #121f2bf5 76%);
+  box-shadow: inset 3px 0 var(--game-beat-ink);
+}
+.live-practice[data-ux-direction="clubhouse"] .paired-score[data-score-beat="game"][data-score-side="near"] .paired-score-value.paired-score-left,
+.live-practice[data-ux-direction="clubhouse"] .paired-score[data-score-beat="game"][data-score-side="far"] .paired-score-value.paired-score-right {
+  box-shadow: inset 0 -2px #efbc99, inset 0 -5px #efbc9959;
+}
+.live-practice[data-ux-direction="clubhouse"] .paired-score[data-score-beat="game"][data-score-side="near"] .paired-score-value.paired-score-left {
+  box-shadow: inset 0 -2px #a8dfcf, inset 0 -5px #a8dfcf59;
+}

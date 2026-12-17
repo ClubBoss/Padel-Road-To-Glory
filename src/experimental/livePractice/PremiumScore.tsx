@@ -1,19 +1,19 @@
 type PairSide = 'near' | 'far';
-type ScoreBeat = { side: PairSide; kind: 'serve' | 'point' | 'set' };
+type ScoreBeat = { side: PairSide; kind: 'serve' | 'point' | 'game' | 'set' };
 
 /** Visual-only phase marker. A first service fault never awards a point. */
 export function scoreBeat(phase: string, set?: {
   server: 'alex' | 'mateo' | 'mia' | 'leo';
   fault?: 'fault' | 'double';
   winner?: PairSide;
-}, pointWinner?: PairSide): ScoreBeat | undefined {
+}, pointWinner?: PairSide, gameWinner?: PairSide): ScoreBeat | undefined {
   if (!set) return;
   if (phase === 'ready' && !set.winner) {
     return { side: set.server === 'alex' || set.server === 'mateo' ? 'near' : 'far', kind: 'serve' };
   }
   if (phase !== 'ended') return;
   if (set.winner) return { side: set.winner, kind: 'set' };
-  if (pointWinner && set.fault !== 'fault') return { side: pointWinner, kind: 'point' };
+  if (pointWinner && set.fault !== 'fault') return { side: pointWinner, kind: gameWinner === pointWinner ? 'game' : 'point' };
 }
 
 /** Presentation only. The containing live status owns the accessible score. */

@@ -1,3 +1,4 @@
+import { earnedGameBeat } from './gameBeat';
 import { CourtReadiness } from './courtReadiness';
 import { closureFrame, pauseForCourtSettings, resumeClosureDoneAt } from './pausedPointClosure';
 import { liveSetStatus } from './goldenPoint';
@@ -145,6 +146,7 @@ interface PracticeHud {
   aimLabel?: string;
   firstPoint?: boolean;
   serveHandoff?: ActorId;
+  gameBeat?: 'near' | 'far';
   /** Live-set state shown on the court: games, current point labels, who serves and which serve. */
   set?: { games: [number, number]; points: [string, string]; tieBreak: boolean; golden?: boolean; server: ActorId; attempt: 1 | 2; winner?: 'near' | 'far'; fault?: 'fault' | 'double' };
 }
@@ -610,7 +612,7 @@ export function LivePractice({ disposable }: { disposable?: DisposableLiveSet } 
         const serveHandoff = clubhouseHud && spec && liveSet
           ? liveServeHandoff(liveSet.history.at(-1), spec, liveSet.winner) : undefined;
         // The first rendered score must use the same restored set as the points and server.
-        update({ ...INITIAL_HUD, cue: undefined, result: undefined, matchWinner: undefined, phase: 'ready', scenario, serveHandoff,
+        update({ ...INITIAL_HUD, cue: undefined, result: undefined, matchWinner: undefined, phase: 'ready', scenario, serveHandoff, gameBeat: undefined,
           ...readyHudScore(display, same, set?.games),
           ...(set && liveSet ? { set, firstPoint: !liveSet.history.length, manualShot: false, aimLabel: undefined } : {}) });
       }
@@ -757,9 +759,10 @@ export function LivePractice({ disposable }: { disposable?: DisposableLiveSet } 
             } else liveSet.record(point.result, point.hits);
             const fault = point.result.reason === 'service_fault' ? (attempt === 2 ? 'double' : 'fault') : undefined;
             if (fault) update({ cue: 'fault' });
+            const settled = liveSetStatus(liveSet, fault);
             update({ phase: 'ended', authority: 'auto', result: point.result, shots: point.hits, near: liveSet.games.near, far: liveSet.games.far,
-              terminal,
-              set: liveSetStatus(liveSet, fault), cue: fault ? 'fault' : display.cue });
+              terminal, gameBeat: clubhouseHud ? earnedGameBeat(display.set, settled, point.result.winner) : undefined,
+              set: settled, cue: fault ? 'fault' : display.cue });
           } else
           update({ phase: 'ended', authority: 'auto', result: point.result, shots: point.hits, near, far,
             matchWinner: over ? (near > far ? 'near' : 'far') : undefined });
@@ -916,7 +919,7 @@ export function LivePractice({ disposable }: { disposable?: DisposableLiveSet } 
               ? translated('Pause and leave options', 'Пауза и варианты выхода') : disposable?.returnSurface === 'cup' ? translated('Back to Cup', 'К кубку') : t.back}><ArrowLeft size={18} aria-hidden="true" /></a>
           <div className="live-practice-score" role="status" aria-label={`${translated('Your pair', 'Ваша пара')} (${nearName}) ${hud.near}, ${farName} ${hud.far}${(selective || premiumHud) && hud.set
             ? `, ${hud.set.tieBreak ? t.tieBreakWord : goldenPoint ? translated('Golden point, winner takes the game', 'Золотое очко, победитель берёт гейм') : translated('Points', 'Очки')} ${hud.set.points.join('–')}` : ''}`}>
-            {premiumHud ? <PremiumScore paired={clubhouseHud} beat={clubhouseHud ? scoreBeat(hud.phase, hud.set, hud.result?.winner) : undefined}
+            {premiumHud ? <PremiumScore paired={clubhouseHud} beat={clubhouseHud ? scoreBeat(hud.phase, hud.set, hud.result?.winner, hud.gameBeat) : undefined}
               own={translated('You', 'Вы')} games={[hud.near, hud.far]}
               points={hud.set ? { values: hud.set.points, label: hud.set.tieBreak ? translated('TB', 'ТБ') : goldenPoint ? translated('GP', 'ЗО') : translated('Pts', 'Очки'), tieBreak: hud.set.tieBreak, golden: goldenPoint } : undefined} />
               : <>
@@ -990,7 +993,8 @@ export function LivePractice({ disposable }: { disposable?: DisposableLiveSet } 
           onClick={() => location.reload()}>{t.reload}</button>}
         {!playtest && hud.cue && (hud.phase === 'live' || (hud.phase === 'ended' && hud.cueTier)) && <span className="live-practice-cue" data-tier={hud.cueTier ?? 'normal'}>{t[hud.cue]}</span>}
         {hud.result && <div className="live-practice-result" data-final={playtest ? hud.set?.winner : undefined}
-          data-point-fault={premiumHud && !hud.set?.winner ? hud.set?.fault : undefined} role="status">
+          data-point-fault={premiumHud && !hud.set?.winner ? hud.set?.fault : undefined}
+          data-game-beat={clubhouseHud && hud.phase === 'ended' ? hud.gameBeat : undefined} role="status">
           {feedbackLine ? <>
             {hud.set?.winner && <strong className="playtest-final" data-testid="live-set-result">
               {hud.set.winner === 'near' ? translated('Set won', 'Сет выигран') : translated('Set lost', 'Сет проигран')} · {score}
