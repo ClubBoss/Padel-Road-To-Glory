@@ -4,6 +4,7 @@ import { FRONTIERS } from '../w181/idleBattlerEngine';
 import type { DeltaState } from '../w19/deltaEngine';
 import { livingDestination } from './livingCareerProgress';
 import { rivalryRoad } from './rivalryRoad';
+import { earlierRivalries } from './earlierRivalries';
 import { DUET_CLUB_EMBLEMS } from '../duetVisualExcellence/careerArt';
 import { CareerArtImg } from '../duetVisualExcellence/CareerArtImg';
 import { venueName, type NextMatch, type T } from './waveX2Model';
@@ -30,6 +31,7 @@ export function LivingCareerHeader({
 }) {
   const d = livingDestination(state, ru, t, intent);
   const road = clubhouse ? rivalryRoad(state, ru, t) : undefined;
+  const earlier = clubhouse ? earlierRivalries(state, ru, state.draft?.rivalName ?? intent?.rivalName) : [];
   const remaining = d.goal - d.count;
   const target = livingV05 && remaining > 0 && d.club ? d.club.champion : undefined;
   const nextPortrait = clubhouse && d.destination && !state.tour?.active &&
@@ -109,6 +111,13 @@ export function LivingCareerHeader({
       >
         {d.action} <ArrowRight size={18} aria-hidden="true" />
       </button>
+      {earlier.length > 0 && <section className="lc-earlier-rivals" data-testid="wx-prior-rivalries" aria-label={t('Earlier rivalries', 'Прежние соперники')}>
+        <h3 className="x2-eyebrow">{t('Earlier rivalries', 'Прежние соперники')}</h3>
+        <ul>{earlier.map(row => <li key={row.name}>
+          <div><strong>{row.name}</strong><span>{row.venue} · {row.style}</span></div>
+          <span className="x2-num">{t(`Recorded sets: ${row.won}W–${row.lost}L`, `Учтённые сеты: ${row.won}В–${row.lost}П`)}</span>
+        </li>)}</ul>
+      </section>}
     </section>
   );
 }

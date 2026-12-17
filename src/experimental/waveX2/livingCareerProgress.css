@@ -175,3 +175,18 @@
 .lc-road-beat > svg { flex: none; align-self: center; }
 .lc-road-beat > div { display: grid; gap: .15rem; overflow-wrap: anywhere; min-inline-size: 0; }
 .lc-road-beat span { font-size: .8125rem; }
+
+.lc-earlier-rivals h3, .lc-earlier-rivals ul { margin: 0; }
+.lc-earlier-rivals ul { list-style: none; padding: 0; }
+.lc-earlier-rivals li {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: .2rem .6rem;
+  padding-block: .45rem;
+  border-block-start: 1px solid var(--x2-line, currentColor);
+  overflow-wrap: anywhere;
+  font-size: .8125rem;
+}
+.lc-earlier-rivals li div { display: grid; gap: .15rem; }
