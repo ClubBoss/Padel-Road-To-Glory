@@ -34,7 +34,7 @@ import { quickLobTrainingChoice } from './quickLobTrainingChoice';
 import { AthletePlayingProfile } from './AthletePlayingProfile';
 import { EquippedKitSpotlight, KitComparisonStage } from './EquippedKitSpotlight';
 import { AthleteRibbon } from './AthleteRibbon';
-import { CollectionPanel } from './CollectionPanel';
+import { CollectionPanel, collectionCompareReturnTarget } from './CollectionPanel';
 import { StoryLink } from '../livingCareerV05/LivingCareerExtras';
 import { partnerChapter } from '../livingCareerV05/livingV05';
 import { AXIS_SHORT, SLOT, compareToEquipped, gearDeltaText, gearValue, gearVerdictShort, signedGear } from './gearCompare';
@@ -211,6 +211,16 @@ export function WaveX2Athlete({
   }
   const comparePanel = useRef<HTMLDivElement>(null);
   const [collectionReview, setCollectionReview] = useState<ModelId>();
+  const collectionOpener = useRef<HTMLButtonElement | undefined>(undefined);
+  function backToCollection() {
+    const target = collectionCompareReturnTarget(collectionOpener.current,
+      athleteView.current?.querySelector<HTMLElement>('[data-testid="wx-collection-summary"]') ?? null);
+    setCompareId(undefined);
+    setCollectionReview(undefined);
+    collectionOpener.current = undefined;
+    target?.scrollIntoView({block:'center', behavior:'instant'});
+    target?.focus({preventScroll:true});
+  }
   const focusComparison = (panel: HTMLDivElement | null) => {
     panel?.scrollIntoView({block:'center', behavior:'instant'});
     if (panel && !panel.contains(document.activeElement)) panel.focus({preventScroll:true});
@@ -224,9 +234,13 @@ export function WaveX2Athlete({
       activeSlotButton.current?.focus({ preventScroll: true });
     }
     focusKitAfterCompare.current = undefined;
+    if (collectionReview === compareChoice) {
+      setCollectionReview(undefined);
+      collectionOpener.current = undefined;
+    }
     // A later loadout change must not reopen a review already acknowledged as saved.
     setCompareId(current => current === compareChoice ? undefined : current);
-  }, [compareChoice, compareCommitted, gearFocusRecovery]);
+  }, [compareChoice, compareCommitted, gearFocusRecovery, collectionReview]);
   useLayoutEffect(() => {
     if (!compareId) return;
     const directReview = collectionReview === compareId || (gearMatch?.focusComparison && gearMatch.model === compareId);
@@ -558,6 +572,10 @@ export function WaveX2Athlete({
                         }}>
                         {equipAttempt?.model === m.id && equipAttempt.phase === 'saving'
                           ? t('Saving…','Сохраняется…') : t('Equip','Надеть')}</button>
+                      {collectionReview === m.id && <button type="button" className="x2-btn is-small is-quiet" style={{minHeight:44}}
+                        data-testid="wx-back-to-collection" onClick={backToCollection}>
+                        {t('Back to collection','Обратно в коллекцию')}
+                      </button>}
                       {equipAttempt?.model === m.id && <small className="x2-small" role="status">
                         {equipAttempt.phase === 'saving'
                           ? t('Waiting for the saved kit.', 'Ожидаем сохранения комплекта.')
@@ -616,10 +634,11 @@ export function WaveX2Athlete({
           {kit && convergence && <LegacyGearSummary state={state} ru={ru} ranks={convergenceGearRanks} showTotals={detailedKitTotals} />}
           {kit && living && <CollectionPanel living reveal state={state} ru={ru} t={t} disabled={disabled} onEquip={onEquip}
             reviewSlot={gearMatch ? archiveModel(gearMatch.model).slot : undefined}
-            onReviewOwned={clubhouse && convergence ? id => {
+            onReviewOwned={clubhouse && convergence ? (id, opener) => {
               const pickedSlot = archiveModel(id).slot;
               if (disabled || state.draft || !owned.includes(id) || equipped[pickedSlot] === id ||
                 (gearMatch && archiveModel(gearMatch.model).slot !== pickedSlot)) return;
+              collectionOpener.current = opener;
               if (compareId === id && collectionReview === id) { focusComparison(comparePanel.current); return; }
               setSlot(pickedSlot);
               setCompareId(id);

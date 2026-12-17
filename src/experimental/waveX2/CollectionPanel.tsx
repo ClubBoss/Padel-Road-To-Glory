@@ -66,9 +66,15 @@ function collectionOrigin(state: DeltaState, id: ModelId, t: T, ru: boolean): st
 
 const MARK: Record<CollectionState, string> = { equipped: '●', owned: '✓', missing: '○', past: '○', locked: '–' };
 
+/** Follow the exact inspection control when it still exists; a collapsed or
+ * changed collection still offers its own summary, not an unrelated tab. */
+export function collectionCompareReturnTarget(opener: HTMLButtonElement | undefined, summary: HTMLElement | null) {
+  return opener?.isConnected ? opener : summary?.isConnected ? summary : null;
+}
+
 export function CollectionPanel({ reveal = false, living = false, state, ru, t, disabled, onEquip, onSeeCases, onReviewOwned, reviewSlot, initialOpen = false, initialView = 'slot', initialPicked }: {
   reveal?: boolean; living?: boolean; state: DeltaState; ru: boolean; t: T; disabled: boolean; onEquip: (id: ModelId) => void; onSeeCases?: () => void;
-  onReviewOwned?: (id: ModelId) => void;
+  onReviewOwned?: (id: ModelId, opener: HTMLButtonElement) => void;
   /** Keep an in-progress receipt handoff in its original equipment slot. */
   reviewSlot?: ArchiveSlot;
   /** Static-render seams only; the live screen always starts closed on the slot view. */
@@ -169,7 +175,7 @@ export function CollectionPanel({ reveal = false, living = false, state, ru, t, 
           </button>}
           {living && st === 'owned' && onReviewOwned && !disabled && !state.draft && (!reviewSlot || m.slot === reviewSlot) && (
             <button type="button" className="x2-btn is-small is-quiet" style={{minHeight:44}}
-              data-testid="wx-col-review-owned" onClick={() => onReviewOwned(picked)}>
+              data-testid="wx-col-review-owned" onClick={event => onReviewOwned(picked, event.currentTarget)}>
               {t('Compare with worn kit', 'Сравнить с надетым')}
             </button>
           )}

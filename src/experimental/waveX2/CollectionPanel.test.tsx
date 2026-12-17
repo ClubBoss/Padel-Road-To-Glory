@@ -3,7 +3,7 @@ import { describe, expect, it } from 'vitest';
 import { equipArchiveModel } from '../bplus/archive';
 import { createArchiveCareer } from '../v10g/sportFirst';
 import { prepareDeltaMatch } from '../w19/deltaEngine';
-import { CollectionPanel } from './CollectionPanel';
+import { CollectionPanel, collectionCompareReturnTarget } from './CollectionPanel';
 
 const owned = '1:racket:rare';
 const missing = '1:racket:epic';
@@ -92,4 +92,12 @@ it('offers full comparison for owned alternatives without implying that a future
   expect(render(owned,state,false,'racket')).toContain('wx-col-review-owned');
   for (const html of [render(missing),render(locked),render('1:racket:common'),render(owned,state,true),
     render(owned,{...state,draft:{rivalName:'Mia & Leo'}} as typeof state)]) expect(html).not.toContain('wx-col-review-owned');
+});
+
+it('returns to the exact collection item opener, falling back to the existing collection summary if it is gone', () => {
+  const summary = {isConnected:true} as HTMLElement;
+  const opener = {isConnected:true} as HTMLButtonElement;
+  expect(collectionCompareReturnTarget(opener, summary)).toBe(opener);
+  expect(collectionCompareReturnTarget({...opener,isConnected:false} as HTMLButtonElement, summary)).toBe(summary);
+  expect(collectionCompareReturnTarget(undefined, null)).toBeNull();
 });
