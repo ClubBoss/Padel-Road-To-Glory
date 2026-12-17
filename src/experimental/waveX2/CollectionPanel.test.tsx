@@ -95,9 +95,20 @@ it('offers full comparison for owned alternatives without implying that a future
 });
 
 it('returns to the exact collection item opener, falling back to the existing collection summary if it is gone', () => {
-  const summary = {isConnected:true} as HTMLElement;
-  const opener = {isConnected:true} as HTMLButtonElement;
+  const element = (ready = true) => ({
+    isConnected:true,
+    getClientRects: () => ready ? [{ width: 10, height: 10 }] : [],
+    matches: () => false,
+    closest: () => null,
+    ownerDocument: {defaultView:{getComputedStyle:()=>({visibility:'visible'})}},
+  });
+  const summary = element() as unknown as HTMLElement;
+  const opener = element() as unknown as HTMLButtonElement;
   expect(collectionCompareReturnTarget(opener, summary)).toBe(opener);
   expect(collectionCompareReturnTarget({...opener,isConnected:false} as HTMLButtonElement, summary)).toBe(summary);
+  // An opener inside a closed details stays connected but has no layout box.
+  expect(collectionCompareReturnTarget(element(false) as unknown as HTMLButtonElement, summary)).toBe(summary);
+  expect(collectionCompareReturnTarget({...opener,matches:()=>true} as unknown as HTMLButtonElement, summary)).toBe(summary);
+  expect(collectionCompareReturnTarget(undefined, element(false) as unknown as HTMLElement)).toBeNull();
   expect(collectionCompareReturnTarget(undefined, null)).toBeNull();
 });

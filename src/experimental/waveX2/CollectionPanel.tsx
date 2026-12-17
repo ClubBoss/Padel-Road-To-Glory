@@ -69,7 +69,10 @@ const MARK: Record<CollectionState, string> = { equipped: '●', owned: '✓', m
 /** Follow the exact inspection control when it still exists; a collapsed or
  * changed collection still offers its own summary, not an unrelated tab. */
 export function collectionCompareReturnTarget(opener: HTMLButtonElement | undefined, summary: HTMLElement | null) {
-  return opener?.isConnected ? opener : summary?.isConnected ? summary : null;
+  const focusable = (target: HTMLElement | null | undefined) => Boolean(target?.isConnected &&
+    target.getClientRects().length && !target.matches(':disabled') && !target.closest('[inert], [aria-hidden="true"]') &&
+    target.ownerDocument.defaultView?.getComputedStyle(target).visibility === 'visible');
+  return focusable(opener) ? opener : focusable(summary) ? summary : null;
 }
 
 export function CollectionPanel({ reveal = false, living = false, state, ru, t, disabled, onEquip, onSeeCases, onReviewOwned, reviewSlot, initialOpen = false, initialView = 'slot', initialPicked }: {
