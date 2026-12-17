@@ -1,3 +1,5 @@
+import type { PrimaryAxisId } from '../../core/types';
+import { HOME_MS } from '../v10c/development';
 import type { MatchPlan } from '../../core/match/rallyTrace';
 import { DELTA_PLANS, type DeltaState } from '../w19/deltaEngine';
 import type { LiveMatchRecord } from '../liveSettlement/record';
@@ -57,6 +59,19 @@ export function developmentPreparationTarget(state: DeltaState, rival: { rivalNa
     ...(development === 'live' && side ? { side } : {}),
   };
   if (preparationChoice(state, target, true)) return target;
+}
+
+/** Accept only a committed short drill and the same still-current editable decision. */
+export function committedShortDrillPreparation(requested: PreparationTarget | undefined, current: PreparationTarget | undefined,
+  committed: DeltaState | undefined, axis: PrimaryAxisId): PreparationTarget | undefined {
+  const program = committed?.development?.home;
+  if (!requested || requested.champion || requested.development !== 'live' || !current || !committed ||
+      !program || program.axis !== axis || program.durationMs !== HOME_MS ||
+      program.paused || program.remainingMs !== HOME_MS ||
+      requested.career !== current.career || requested.seq !== current.seq || requested.frontier !== current.frontier ||
+      requested.rival !== current.rival || requested.champion !== current.champion || requested.development !== current.development ||
+      requested.plan !== current.plan || requested.side !== current.side) return;
+  if (preparationChoice(committed, requested, true)) return requested;
 }
 
 /** Retain the settled rival as a presentation hint, never as a reserved match. */

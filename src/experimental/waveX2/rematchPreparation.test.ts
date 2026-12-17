@@ -1,7 +1,8 @@
 import { describe, expect, it } from 'vitest';
 import { createArchiveCareer } from '../v10g/sportFirst';
 import { lockDeltaTactic, prepareDeltaMatch, settleDeltaMatch } from '../w19/deltaEngine';
-import { developmentPreparationTarget, resultPreparationTarget, preparationChoice, readPreparationTarget, writePreparationTarget, type PreparationTarget } from './rematchPreparation';
+import { committedShortDrillPreparation, developmentPreparationTarget, resultPreparationTarget, preparationChoice, readPreparationTarget, writePreparationTarget, type PreparationTarget } from './rematchPreparation';
+import { startHomeProgram } from '../v10c/development';
 import { matchIntent } from './waveX2Model';
 
 
@@ -57,6 +58,23 @@ describe('rematch preparation (presentation only)', () => {
 });
 
 describe('return from development prepares only a tab-local continuation', () => {
+  it('keeps the unchanged Live target after a confirmed short Home start only', () => {
+    const selected = developmentPreparationTarget(state,{rivalName:target.rival,champion:false},'live','patient_defense','left')!;
+    const active = startHomeProgram(state,'control');
+    expect(committedShortDrillPreparation(selected,{...selected},active,'control')).toEqual(selected);
+    expect(preparationChoice(active,selected,true)).toEqual({kind:'ordinary',name:target.rival});
+    for (const invalid of [
+      committedShortDrillPreparation(selected,selected,undefined,'control'),
+      committedShortDrillPreparation(selected,selected,state,'control'),
+      committedShortDrillPreparation(selected,selected,startHomeProgram(state,'control',true),'control'),
+      committedShortDrillPreparation(selected,{...selected,side:'right'},active,'control'),
+      committedShortDrillPreparation(selected,{...selected,plan:'net_pressure'},active,'control'),
+      committedShortDrillPreparation(selected,undefined,active,'control'),
+      committedShortDrillPreparation(selected,selected,{...active,matchSeq:2},'control'),
+      committedShortDrillPreparation(selected,selected,active,'agility'),
+    ]) expect(invalid).toBeUndefined();
+  });
+
   it('keeps the exact eligible Live target, tactic and side through storage and rejects unknown modes', () => {
     const live = { ...target, development: 'live', plan: 'patient_defense', side: 'left' } as const;
     expect(preparationChoice(state, live)).toBeUndefined(); // historical/flag-off

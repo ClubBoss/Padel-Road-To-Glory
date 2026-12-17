@@ -83,7 +83,7 @@ import { TalentWorkbench } from '../talentV03/TalentWorkbench';
 import { clubhouseUxEnabled, readLivingMute, readLivingStorySeen, writeLivingMute, writeLivingStorySeen } from './livingSession';
 
 import { purchasedKitReview } from './purchasedKitReview';
-import { developmentPreparationTarget, preparationChoice, readPreparationTarget, resultPreparationTarget, writePreparationTarget, type PreparationTarget } from './rematchPreparation';
+import { committedShortDrillPreparation, developmentPreparationTarget, preparationChoice, readPreparationTarget, resultPreparationTarget, writePreparationTarget, type PreparationTarget } from './rematchPreparation';
 import { resultWinDevelopmentTarget } from './resultWinDevelopment';
 
 type ModelId = Parameters<typeof archiveModel>[0];
@@ -599,6 +599,11 @@ export function WaveX2CareerView({
     clubhouseV2: clubhouseV2 && continuousCareerRoutes && integrity && closure,
     recovery: Boolean(onReopen || problemText),
   });
+  const shortDrillSelection = useRef<PreparationTarget | undefined>(undefined);
+  shortDrillSelection.current = tab === 'home' && developmentPreparationEnabled && preparationNamespace &&
+    choice?.kind === 'ordinary' && trainingTarget?.ordinaryName === choice.name && trainingMode === 'live' && !pendingPlay
+    ? developmentPreparationTarget(state, trainingTarget, 'live', plan, courtSideEnabled ? courtSide : undefined)
+    : undefined;
   const reviewLivePartner = developmentPreparationEnabled && preparationNamespace && trainingMode === 'live' &&
     trainingTarget && !trainingTarget.champion && state.cleared > 0 && !pendingPlay && !disabled
     ? (keyboard: boolean) => {
@@ -761,9 +766,19 @@ export function WaveX2CareerView({
       {contextualDrill && <HomeDrill curve={incremental?.curve} nextTrainingUx={nextTrainingUx} completeRpg={completeRpg} rpg={convergence?.rpg} earthSeconds={convergence?.earth === undefined ? undefined : Math.ceil(convergence.earth / 1000)}
         state={state} ru={ru} t={t} open={drillOpen && !onReopen && tab === 'home' && !modal}
         disabled={disabled} receipt={receipt} onClose={() => setDrillOpen(false)}
-        onTrain={(axis, long) => void onDevelop(s => startHomeProgram(s, axis, long)).then(ok => {
-          if (ok?.development?.home?.axis === axis) setDrillOpen(false);
-        })}
+        onTrain={(axis, long) => {
+          const requested = !long && !disabled && !state.development?.home && !state.development?.coach
+            ? shortDrillSelection.current : undefined;
+          void onDevelop(s => startHomeProgram(s, axis, long)).then(ok => {
+            if (ok?.development?.home?.axis !== axis) return;
+            setDrillOpen(false);
+            const target = committedShortDrillPreparation(requested, shortDrillSelection.current, ok, axis);
+            if (target) {
+              rememberPreparation(target);
+              setChoice(undefined);
+            }
+          });
+        }}
         onCoach={axis => void onDevelop(s => startCoach(s, axis)).then(ok => {
           if (ok?.development?.coach?.axis === axis) setDrillOpen(false);
         })}
