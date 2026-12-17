@@ -92,10 +92,18 @@ export async function cupAuthority(db: CareerAuthority, sourceDb: CareerAuthorit
     return { row, entry, opened, previous };
   }
   type View = ReturnType<typeof decode>;
-  async function currentCourt(view: View): Promise<View> {
+  async function readSaved(minimumRev: number): Promise<CareerRow> {
     await stillEligible();
     const row = await db.read(careerId);
-    if (!row || row.careerId !== view.row.careerId || row.rev !== view.row.rev ||
+    if (!row || row.careerId !== careerId || row.rev < minimumRev) throw Error('stale');
+    return row;
+  }
+  async function reopenSaved(minimumRev: number): Promise<View> {
+    return decode(await readSaved(minimumRev));
+  }
+  async function currentCourt(view: View): Promise<View> {
+    const row = await readSaved(view.row.rev);
+    if (row.careerId !== view.row.careerId || row.rev !== view.row.rev ||
         row.payload !== view.row.payload) throw Error('stale');
     // Exact bytes already decoded for this lobby; don't replay the saved
     // prefix again or adopt a replacement IDB row during a Play check.
@@ -158,6 +166,6 @@ export async function cupAuthority(db: CareerAuthority, sourceDb: CareerAuthorit
       outcomeDigest: opened.matchId, owner: CUP_DB, at: Date.now(), accepts: raw => raw === view.row.payload,
       mutate: () => ({ payload: JSON.stringify(next) }) });
   }
-  return { open: async () => decode(await db.adopt(careerId, JSON.stringify(start(1, 'glass', 0)))), append, settle, choose, currentCourt,
+  return { open: async () => decode(await db.adopt(careerId, JSON.stringify(start(1, 'glass', 0)))), append, settle, choose, currentCourt, reopenSaved,
     equipment: state.archive!.equipped };
 }

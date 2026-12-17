@@ -28,6 +28,7 @@ export function LegacyCourt({ sourceDb, closure = false, experience = false, qui
   const lock = useRef(false);
   const returnFocus = useRef(false);
   const nextAction = useRef<HTMLButtonElement>(null);
+  const knownRevision = useRef(0);
   const [pending, setPending] = useState(false);
   useEffect(() => {
     if (journeyCupReturn && returnFocus.current && !court && !error && !pending && nextAction.current) {
@@ -44,25 +45,29 @@ export function LegacyCourt({ sourceDb, closure = false, experience = false, qui
     const authority = await cupAuthority(stores.cup, stores.source, closure, experience);
     return { authority, head: await authority.open() };
   };
-  const reopen = async () => { show(await cup!.open()); play(undefined); setPlan('balanced'); };
+  const showHead = (head: View) => { knownRevision.current = head.row.rev; show(head); };
+  const readLobby = (authority: Cup) => roadEnabled ? authority.reopenSaved(knownRevision.current) : authority.open();
+  const reopen = async () => { showHead(await readLobby(cup!)); play(undefined); setPlan('balanced'); };
   useEffect(() => {
     let mounted = true;
     void load().then(({ authority, head }) => {
-      if (mounted) { setCup(authority); show(head); fail(false); }
+      if (mounted) { setCup(authority); showHead(head); fail(false); }
     }).catch((err: unknown) => { if (mounted) fail(problem(err)); });
     return () => { mounted = false; };
   }, [stores, closure, experience]);
   const retry = async (keyboard: boolean) => {
-    if (!continuous) { location.reload(); return; }
+    if (!continuous && !(roadEnabled && cup)) { location.reload(); return; }
     if (lock.current) return;
     lock.current = true;
     setPending(true);
     try {
       // Read from both current authority stores again. Never retry the failed
       // action, trust a prior eligibility result, or reset the last good save.
-      const { authority, head } = await load();
+      const { authority, head } = roadEnabled && cup
+        ? { authority: cup, head: await readLobby(cup) }
+        : await load();
       setCup(authority);
-      show(head);
+      showHead(head);
       play(undefined);
       setPlan('balanced');
       returnFocus.current = journeyCupReturn && keyboard;
@@ -83,7 +88,7 @@ export function LegacyCourt({ sourceDb, closure = false, experience = false, qui
     <section className="mx-auto max-w-md grid gap-4">
       {back}
       <p role="alert">{t('The Cup save changed or is unavailable.', 'Сохранение кубка изменилось или недоступно.')}</p>
-      <button type="button" className="min-h-11 rounded-xl p-3 font-bold bg-amber-300 text-slate-950" disabled={pending} aria-busy={pending} onClick={event => void retry(event.detail === 0)}>{pending ? t('Opening Cup…', 'Открываем кубок…') : continuous ? t('Reopen Cup', 'Открыть кубок заново') : t('Reload Cup', 'Перезагрузить кубок')}</button>
+      <button type="button" className="min-h-11 rounded-xl p-3 font-bold bg-amber-300 text-slate-950" disabled={pending} aria-busy={pending} onClick={event => void retry(event.detail === 0)}>{pending ? t('Opening Cup…', 'Открываем кубок…') : (continuous || (roadEnabled && cup)) ? t('Reopen Cup', 'Открыть кубок заново') : t('Reload Cup', 'Перезагрузить кубок')}</button>
     </section>
   </main>;
   if (court) return <LivePractice disposable={{...court, premium2}}/>;
@@ -111,13 +116,16 @@ export function LegacyCourt({ sourceDb, closure = false, experience = false, qui
     setPending(true);
     try {
       if (!live) {
-        if ((await cup.settle(view)).status !== 'applied') throw Error('stale');
+        const settled = await cup.settle(view);
+        if (settled.status !== 'applied') throw Error('stale');
+        knownRevision.current = settled.rev;
         await reopen();
         returnFocus.current = journeyCupReturn && keyboard;
         return;
       }
       const current = roadEnabled ? await cup.currentCourt(view) : view;
       let head = mayChoose ? await cup.choose(current, plan) : current;
+      knownRevision.current = head.row.rev;
       const selected = head.opened;
       if (!(selected instanceof LiveMatchRecorder)) throw Error('closed');
       let queue = Promise.resolve(true);
@@ -125,6 +133,7 @@ export function LegacyCourt({ sourceDb, closure = false, experience = false, qui
         queue = queue.then(async ok => {
           if (!ok) return false;
           head = await cup.append(head, checkpoint, record);
+          knownRevision.current = head.row.rev;
           if (record) {
             // The verified leg closes the Court, including the focused control.
             // Restore focus to the lobby's next action just as on explicit Back.
@@ -148,7 +157,7 @@ export function LegacyCourt({ sourceDb, closure = false, experience = false, qui
         },
         onBack: () => {
           returnFocus.current = journeyCupReturn;
-          void queue.then(reopen).catch(() => { returnFocus.current = false; fail(true); });
+          void queue.then(reopen).catch(err => { returnFocus.current = false; fail(roadEnabled ? problem(err) : true); });
         },
       });
     } catch (err) { fail(roadEnabled ? problem(err) : true); } finally { lock.current = false; setPending(false); }
