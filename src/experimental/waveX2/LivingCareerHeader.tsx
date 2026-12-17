@@ -138,9 +138,11 @@ export function LivingCareerHeader({
   );
 }
 
-export function LivingCareerLadder({ state, ru, t, chronicle = false, onOpenChapter }: {
+export function LivingCareerLadder({ state, ru, t, chronicle = false, onOpenChapter, learnedTechnique, onReviewTechnique }: {
   state: DeltaState; ru: boolean; t: T; chronicle?: boolean;
   onOpenChapter?: (chapter: number, opener: HTMLButtonElement) => void;
+  learnedTechnique?: boolean;
+  onReviewTechnique?: (keyboard: boolean) => void;
 }) {
   return (
     <section
@@ -198,6 +200,18 @@ export function LivingCareerLadder({ state, ru, t, chronicle = false, onOpenChap
           </li>
         )}
       </ol>
+      {chronicle && learnedTechnique && <div className="lc-road-beat" data-testid="wx-season-technique">
+        <Check size={16} aria-hidden="true" />
+        <div>
+          <span>{t('Learned technique · Tide', 'Изученный приём · Прилив')}</span>
+          <strong>{t('Soft Angle', 'Мягкий угол')}</strong>
+          {onReviewTechnique && <button className="x2-btn is-small is-quiet" type="button"
+            data-testid="wx-season-technique-review"
+            onClick={event => onReviewTechnique(event.detail === 0)}>
+            {t('Review Soft Angle', 'Открыть «Мягкий угол»')}
+          </button>}
+        </div>
+      </div>}
     </section>
   );
 }

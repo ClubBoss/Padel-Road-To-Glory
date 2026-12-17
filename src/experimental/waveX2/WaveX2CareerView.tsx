@@ -1144,6 +1144,9 @@ export function WaveX2CareerView({
             living={living}
             livingV05={livingV05}
             onOpenChapter={openEarnedChapter}
+            techniqueProgress={clubhouseV2 && talent3 ? convergence?.rpg : undefined}
+            onReviewTechnique={clubhouseV2 && talent3 && convergence && mayNavigateJournal
+              ? keyboard => goFromControl('athlete', keyboard, 'talents') : undefined}
             universe={universeContext
               ? <LivingUniverse clubhouse={clubhouse} ru={ru} context={universeContext} journalSchoolRequest={journalSchoolRequest}
                 onJournal={clubhouse && (disabled || onReopen || problemText || pendingPlay || modal) ? undefined : openEarnedChapter}

@@ -1,3 +1,4 @@
+import { angleAccess, type RpgState } from '../../lib/legacies/progression';
 import { arenaEpilogueChapter } from '../livingCareerV05/livingV05';
 import { LegacyPier, type TideActions } from "./LegacyPier";
 import type { EffortCurve } from "../v10c/development";
@@ -62,6 +63,8 @@ export function WaveX2Career({
   onOpenArenaCup,
   onPlanClubSet,
   livingV05 = false,
+  techniqueProgress,
+  onReviewTechnique,
   onOpenChapter,
   intent,
 }: {
@@ -92,6 +95,8 @@ export function WaveX2Career({
   onOpenArenaCup?: (event: DeltaArenaEvent) => void;
   onPlanClubSet?: (name: string, keyboard: boolean) => void;
   livingV05?: boolean;
+  techniqueProgress?: RpgState;
+  onReviewTechnique?: (keyboard: boolean) => void;
   onOpenChapter?: (chapter: number, opener: HTMLButtonElement) => void;
   intent?: NextMatch | null;
 }) {
@@ -110,6 +115,8 @@ export function WaveX2Career({
   const eliteTours = personalArenaShelf && deltaEliteUnlocked(state) ? state.tour?.eliteCompleted : undefined;
   const study = truthUi ? startDeltaStudy(state).study : undefined;
   const seasonChronicle = clubhouse && living && livingV05;
+  const learnedTechnique = seasonChronicle && legacies && state.archive?.mode === 'sport-stable' &&
+    techniqueProgress?.learnedAngle === true && angleAccess(techniqueProgress);
   const livingWorld = seasonChronicle && playtest && typeof window !== 'undefined' && livingWorldEnabled(window.location.search);
   const clubhouseWorld = clubhouse && living && Boolean(story || universe || legacies);
   const schoolPractice = legacies && <LegacyPier restoredCanon={livingV05} premiumStory={premiumStory}
@@ -167,7 +174,9 @@ export function WaveX2Career({
       {!clubhouseWorld && schoolPractice}
       {livingWorld && <AfterCrown state={state} ru={ru} t={t} />}
       {livingWorld && <ClubBoard state={state} ru={ru} t={t} onOpenChapter={onOpenChapter} />}
-      {living && <LivingCareerLadder state={state} ru={ru} t={t} chronicle={seasonChronicle} onOpenChapter={onOpenChapter} />}
+      {living && <LivingCareerLadder state={state} ru={ru} t={t} chronicle={seasonChronicle} onOpenChapter={onOpenChapter}
+        learnedTechnique={learnedTechnique}
+        onReviewTechnique={disabled || state.draft || state.tour?.active ? undefined : onReviewTechnique} />}
       {livingWorld && <WorldBook state={state} ru={ru} t={t} onOpenChapter={onOpenChapter} />}
 
       {playtest && !state.draft && (liveRecord || state.last) && (

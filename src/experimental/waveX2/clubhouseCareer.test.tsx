@@ -2,13 +2,17 @@ import { renderToStaticMarkup } from 'react-dom/server';
 import { expect, it } from 'vitest';
 import { createArchiveCareer } from '../v10g/sportFirst';
 import { DELTA_ARENA_EVENTS, lockDeltaTactic, prepareDeltaMatch, settleDeltaMatch } from '../w19/deltaEngine';
+import { freshRpg, learnAngle } from '../../lib/legacies/progression';
 import { WaveX2Career } from './WaveX2Career';
 
 const noop = () => {};
 const fresh = () => createArchiveCareer(1797000000000, 'sport-stable');
-function render(clubhouse: boolean, ru: boolean, state = fresh(), canOpenCup = false, onOpenChapter?: (chapter: number, opener: HTMLButtonElement) => void) {
+function render(clubhouse: boolean, ru: boolean, state = fresh(), canOpenCup = false, onOpenChapter?: (chapter: number, opener: HTMLButtonElement) => void, learnedTechnique = false, canReview = false, disabled = false) {
+  const rpg = freshRpg();
+  const eligible = { ...rpg, sets: 1, ranks: {...rpg.ranks, control: 1} };
   return renderToStaticMarkup(<WaveX2Career {...{clubhouse,ru,state}} t={(en,localized)=>ru?localized:en}
-    living livingV05 legacies playtest disabled={false} muted={false}
+    living livingV05 legacies playtest disabled={disabled} muted={false} techniqueProgress={learnedTechnique ? learnAngle(eligible) : eligible}
+    onReviewTechnique={canReview ? noop : undefined}
     universe={<aside data-testid="existing-universe">Universe</aside>}
     story={<aside data-testid="existing-journal">Journal</aside>}
     onToggleMute={noop} onCollectBank={noop} onStartStudy={noop} onPauseStudy={noop} onCancelStudy={noop}
@@ -109,4 +113,21 @@ it('names the title opponent only from the exact latest winning advancement rece
   expect(render(true,false,state)).toContain('Title clinched against Inez &amp; Dani · 4–2');
   expect(render(true,false,{...state,matchSeq:4})).not.toContain('career-season-clincher');
   expect(render(true,false,{...state,last:{...state.last,match:{...state.last.match,opponentName:'Lina & Hugo'}}})).not.toContain('career-season-clincher');
+});
+
+it('recognizes the already learned Tide technique separately from club titles, with one optional review', () => {
+  const state = {...fresh(), cleared: 2, matchSeq: 10};
+  const html = render(true, false, state, false, undefined, true, true);
+  expect(html.match(/data-testid="wx-season-technique"/g)).toHaveLength(1);
+  expect(html).toContain('Learned technique · Tide');
+  expect(html).toContain('Soft Angle');
+  expect(html.match(/data-testid="wx-season-technique-review"/g)).toHaveLength(1);
+  expect(html.match(/data-testid="wx-career-play"/g)).toHaveLength(1);
+  expect(render(true, true, state, false, undefined, true, true)).toContain('Изученный приём · Прилив');
+  expect(render(true, false, state, false, undefined, false, true)).not.toContain('wx-season-technique');
+  expect(render(true, false, {...fresh(), matchSeq: 4}, false, undefined, true, true)).toContain('wx-season-technique');
+  expect(render(false, false, state, false, undefined, true, true)).not.toContain('wx-season-technique');
+  const readOnly = render(true, false, state, false, undefined, true, true, true);
+  expect(readOnly).toContain('data-testid="wx-season-technique"');
+  expect(readOnly).not.toContain('wx-season-technique-review');
 });
