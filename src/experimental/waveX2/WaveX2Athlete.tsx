@@ -210,6 +210,11 @@ export function WaveX2Athlete({
     }
   }
   const comparePanel = useRef<HTMLDivElement>(null);
+  const [collectionReview, setCollectionReview] = useState<ModelId>();
+  const focusComparison = (panel: HTMLDivElement | null) => {
+    panel?.scrollIntoView({block:'center', behavior:'instant'});
+    if (panel && !panel.contains(document.activeElement)) panel.focus({preventScroll:true});
+  };
   const activeSlotButton = useRef<HTMLButtonElement>(null);
   const focusKitAfterCompare = useRef<ModelId | undefined>(undefined);
   useLayoutEffect(() => {
@@ -224,11 +229,11 @@ export function WaveX2Athlete({
   }, [compareChoice, compareCommitted, gearFocusRecovery]);
   useLayoutEffect(() => {
     if (!compareId) return;
-    const directReview = gearMatch?.focusComparison && gearMatch.model === compareId;
+    const directReview = collectionReview === compareId || (gearMatch?.focusComparison && gearMatch.model === compareId);
     if (premiumAthlete || directReview) comparePanel.current?.scrollIntoView({block:'center', behavior:'instant'});
     if (directReview && comparePanel.current !== document.activeElement &&
       !comparePanel.current?.contains(document.activeElement)) comparePanel.current?.focus({ preventScroll: true });
-  }, [compareId, premiumAthlete, gearMatch?.focusComparison, gearMatch?.model]);
+  }, [compareId, premiumAthlete, gearMatch?.focusComparison, gearMatch?.model, collectionReview]);
   const [slot, setSlot] = useState<ArchiveSlot>(focusSlot ?? 'racket');
   const [chosenAxis, setAxis] = useState<PrimaryAxisId | 'endurance'>(earthActive ? 'endurance' : (clubhouse && tab === 'training' ? state.development?.coach?.axis : undefined)
     ?? state.development?.home?.axis ?? focusAxis ?? 'power');
@@ -519,7 +524,7 @@ export function WaveX2Athlete({
                     <button type="button" className="x2-btn" style={{minHeight:44}} aria-expanded={compareId===m.id}
                       data-testid={`wx-compare-${m.id}`} onClick={()=>setCompareId(compareId===m.id?undefined:m.id)}>{t('Compare','Сравнить')}</button>
                     {compareId===m.id && <div ref={comparePanel} className={premiumAthlete ? "em2-compare" : undefined}
-                      {...(gearMatch?.focusComparison && gearMatch.model === m.id ? {
+                      {...((collectionReview === m.id || (gearMatch?.focusComparison && gearMatch.model === m.id)) ? {
                         tabIndex: -1, role: 'group', 'aria-label': archiveModelName(t, m.id, true),
                       } : {})}>
                       {clubhouse && kit && <KitComparisonStage slot={m.slot} worn={equippedId} alternative={m.id} t={t}/>}
@@ -602,6 +607,16 @@ export function WaveX2Athlete({
 
           {kit && convergence && <LegacyGearSummary state={state} ru={ru} ranks={convergenceGearRanks} showTotals={detailedKitTotals} />}
           {kit && living && <CollectionPanel living reveal state={state} ru={ru} t={t} disabled={disabled} onEquip={onEquip}
+            reviewSlot={gearMatch ? archiveModel(gearMatch.model).slot : undefined}
+            onReviewOwned={clubhouse && convergence ? id => {
+              const pickedSlot = archiveModel(id).slot;
+              if (disabled || state.draft || !owned.includes(id) || equipped[pickedSlot] === id ||
+                (gearMatch && archiveModel(gearMatch.model).slot !== pickedSlot)) return;
+              if (compareId === id && collectionReview === id) { focusComparison(comparePanel.current); return; }
+              setSlot(pickedSlot);
+              setCompareId(id);
+              setCollectionReview(id);
+            } : undefined}
             onSeeCases={convergence ? () => {
               const panel = casesRef.current;
               panel?.focus({preventScroll:true});

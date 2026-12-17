@@ -78,3 +78,18 @@ it('distinguishes an owned-series slot from a new basic-set slot, even when the 
   expect(render(s,wrist,true)).toContain('Базовый набор: первый предмет в слоте «Напульсник» · 2/6 → 3/6');
   expect(render(s,wrist,true)).toContain('Смотреть текущие кейсы') // see-cases is supplied by the live parent
 });
+
+it('offers full comparison for owned alternatives without implying that a future draw can be equipped', () => {
+  const state: typeof fresh = {...inventory, archive:{...inventory.archive!,owned:[owned,'1:racket:common' as const],
+    equipped:{racket:'1:racket:common' as const}}};
+  type ParamsForCollection = Parameters<typeof CollectionPanel>[0];
+  const render = (model: ParamsForCollection['initialPicked'] = owned, s = state, disabled = false, reviewSlot?: ParamsForCollection['reviewSlot']) => renderToStaticMarkup(<CollectionPanel
+    reveal living initialOpen initialPicked={model} state={s} ru={false} t={en=>en} disabled={disabled}
+    onEquip={()=>{}} onReviewOwned={()=>{}} reviewSlot={reviewSlot} />);
+  expect(render()).toContain('Compare with worn kit');
+  expect(render()).toContain('wx-col-equip');
+  expect(render(owned,state,false,'shoes')).not.toContain('wx-col-review-owned');
+  expect(render(owned,state,false,'racket')).toContain('wx-col-review-owned');
+  for (const html of [render(missing),render(locked),render('1:racket:common'),render(owned,state,true),
+    render(owned,{...state,draft:{rivalName:'Mia & Leo'}} as typeof state)]) expect(html).not.toContain('wx-col-review-owned');
+});

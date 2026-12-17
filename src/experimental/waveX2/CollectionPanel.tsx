@@ -66,8 +66,11 @@ function collectionOrigin(state: DeltaState, id: ModelId, t: T, ru: boolean): st
 
 const MARK: Record<CollectionState, string> = { equipped: '●', owned: '✓', missing: '○', past: '○', locked: '–' };
 
-export function CollectionPanel({ reveal = false, living = false, state, ru, t, disabled, onEquip, onSeeCases, initialOpen = false, initialView = 'slot', initialPicked }: {
+export function CollectionPanel({ reveal = false, living = false, state, ru, t, disabled, onEquip, onSeeCases, onReviewOwned, reviewSlot, initialOpen = false, initialView = 'slot', initialPicked }: {
   reveal?: boolean; living?: boolean; state: DeltaState; ru: boolean; t: T; disabled: boolean; onEquip: (id: ModelId) => void; onSeeCases?: () => void;
+  onReviewOwned?: (id: ModelId) => void;
+  /** Keep an in-progress receipt handoff in its original equipment slot. */
+  reviewSlot?: ArchiveSlot;
   /** Static-render seams only; the live screen always starts closed on the slot view. */
   initialOpen?: boolean; initialView?: 'slot' | 'set'; initialPicked?: ModelId;
 }) {
@@ -164,6 +167,12 @@ export function CollectionPanel({ reveal = false, living = false, state, ru, t, 
             style={{minHeight:44}} data-testid="wx-col-see-cases" onClick={onSeeCases}>
             {t('See current cases', 'Смотреть текущие кейсы')}
           </button>}
+          {living && st === 'owned' && onReviewOwned && !disabled && !state.draft && (!reviewSlot || m.slot === reviewSlot) && (
+            <button type="button" className="x2-btn is-small is-quiet" style={{minHeight:44}}
+              data-testid="wx-col-review-owned" onClick={() => onReviewOwned(picked)}>
+              {t('Compare with worn kit', 'Сравнить с надетым')}
+            </button>
+          )}
           {st === 'owned' && (
             <button type="button" className="x2-btn is-small" data-testid="wx-col-equip" disabled={disabled || Boolean(state.draft)} onClick={() => onEquip(picked)}>
               {t('Equip', 'Надеть')}
