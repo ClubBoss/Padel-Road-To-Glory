@@ -1047,6 +1047,7 @@ export function WaveX2CareerView({
             livePairRpg={courtSideEnabled ? convergence?.rpg : undefined}
             latestSetCredit={convergence?.rpg.earnedSets.at(-1)}
             safeDraftExit={safeDraftExit}
+            canPauseAndLeave={clubhouseV2 && !onReopen && !problemText && !modal}
             focusDraftReturn={focusDraftReturn && !draftReturnCanceled.current && !modal && !onReopen}
             liveOnly={Boolean(convergence)}
             living={living}

@@ -70,6 +70,7 @@ export function WaveX2Matchday({
   living = false,
   openArena = false,
   safeDraftExit = false,
+  canPauseAndLeave = false,
   focusDraftReturn = false,
   state,
   plan,
@@ -107,6 +108,7 @@ export function WaveX2Matchday({
   living?: boolean;
   openArena?: boolean;
   safeDraftExit?: boolean;
+  canPauseAndLeave?: boolean;
   focusDraftReturn?: boolean;
   state: DeltaState;
   plan: MatchPlan;
@@ -237,6 +239,10 @@ export function WaveX2Matchday({
   const receivingSide = live && !draft && !invalid ? formation?.side : undefined;
   const receiveLabel = receivingSide === 'left' ? t('Receive left', 'Приём слева')
     : receivingSide === 'right' ? t('Receive right', 'Приём справа') : null;
+  const showSessionNote = canPauseAndLeave && clubhouse && matchProgram && liveOnly && live &&
+    !draft && !invalid && !disabled && !pending && !isTitle && !arenaEvent && !intent?.elite && !tour &&
+    state.archive?.mode === 'sport-stable' && Boolean(state.development && intent?.live &&
+      intent.ordinaryName === rivalName && FRONTIERS[state.cleared]?.ordinaryRivals.some(r => r.name === rivalName));
   const playLabel = pending ? t('Heading to court…', 'Выходим на корт…')
     : isTitle ? t('Play title set', 'Играть за титул') : t('Play set', 'Играть сет');
   const style = styleTail(pairStyle(rivalName), ru);
@@ -667,7 +673,7 @@ export function WaveX2Matchday({
           <>
             {live ? (
               <button type="button" className="x2-cta is-block" data-testid="wx-play-now" ref={nextPlay}
-                aria-describedby={clubStakes ? 'wx-club-match-stakes' : undefined}
+                aria-describedby={[clubStakes && 'wx-club-match-stakes', showSessionNote && 'wx-live-session-note'].filter(Boolean).join(' ') || undefined}
                 disabled={disabled || pending || invalid} onClick={() => onPlay(selection)}>
                 <Play size={18} aria-hidden="true" />
                 {!pending && launchPreparation
@@ -680,6 +686,9 @@ export function WaveX2Matchday({
                 {liveOnly ? t('Quick · classic rules', 'Быстрый · классические правила') : playtest ? t('Quick result', 'Быстрый результат') : arenaEvent ? t('Play cup', 'Играть кубок') : t('Play event set', 'Играть сет')}
               </button>
             )}
+            {showSessionNote && <p className="x2-small" id="wx-live-session-note" data-testid="wx-live-session-note">
+              {t('Pause and leave to continue later from the saved score.', 'Поставьте сет на паузу и выйдите, чтобы потом продолжить с сохранённого счёта.')}
+            </p>}
             {live && !liveOnly && (
               <button type="button" className="x2-btn is-quiet" data-testid="wx-quick-result" disabled={disabled || pending || invalid} onClick={() => onQuick(selection)}>
                 <FastForward size={15} aria-hidden="true" />
