@@ -60,6 +60,8 @@ export interface WorldClub {
   /** Locked clubs keep their pairs unseen until the career reaches them. */
   pairs: WorldPair[];
   met: number;
+  /** Sum of recorded sets against this club's pairs; absent when none are recorded. */
+  record?: SetRecord;
 }
 
 export function worldBook(state: DeltaState, ru: boolean): WorldClub[] {
@@ -77,6 +79,7 @@ export function worldBook(state: DeltaState, ru: boolean): WorldClub[] {
       status,
       pairs,
       met: pairs.filter(p => p.record).length,
+      record: clubRecord(pairs),
     };
   });
 }
@@ -205,4 +208,10 @@ export function honours(state: DeltaState): Honours {
       event, won: Boolean(state.arenaMedals?.includes(event)), mastered: Boolean(state.arenaMastery?.includes(event)),
     })),
   };
+}
+
+function clubRecord(pairs: WorldPair[]): SetRecord | undefined {
+  const rows = pairs.map(p => p.record).filter((r): r is SetRecord => Boolean(r));
+  if (!rows.length) return undefined;
+  return rows.reduce((a, r) => ({ played: a.played + r.played, won: a.won + r.won, lost: a.lost + r.lost }), { played: 0, won: 0, lost: 0 });
 }

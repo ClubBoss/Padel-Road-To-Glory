@@ -24,7 +24,7 @@ div.lw-club-head{cursor:default}
 .lw-club-head:focus-visible{outline:2px solid var(--accent);outline-offset:-2px}
 .lw-emblem{flex:none;display:grid;place-items:center;width:40px;height:40px;border-radius:10px;background:rgba(0,0,0,.25);color:#cdbca4}
 .lw-club-copy{display:flex;flex-direction:column;gap:2px;flex:1;min-width:0}
-.lw-club-copy strong{font-size:15px;color:#fbf1df;overflow-wrap:anywhere}
+.lw-club-copy strong{font-size:15px;color:#fbf1df;overflow-wrap:break-word;hyphens:auto}
 .lw-club-copy small{font-size:12px;color:#cdbca4;overflow-wrap:anywhere}
 .lw-school{color:var(--accent)}
 .lw-state{flex:none;color:var(--accent);transition:transform .2s}
@@ -62,6 +62,12 @@ div.lw-club-head{cursor:default}
 
 
 /* wave 2: place, profiles, honours, title moment */
+.lw-club-side{flex:none;display:flex;flex-direction:column;align-items:flex-end;gap:4px}
+.lw-club-record{flex:none;padding:2px 8px;border-radius:999px;font-size:11px;font-weight:700;color:#cdbca4;background:rgba(255,255,255,.06);border:1px solid rgba(255,255,255,.1)}
+.lw-club-record>span{font-weight:400}
+.lw-club-record[data-tone=lead]{color:#9de4d4;border-color:rgba(157,228,212,.4)}
+.lw-club-record[data-tone=trail]{color:#ffb196;border-color:rgba(255,177,150,.4)}
+.lw-club-record[data-tone=level]{color:#f3cd8d;border-color:rgba(243,205,141,.4)}
 .lw-honours{display:flex;flex-wrap:wrap;align-items:center;gap:5px;margin:4px 0 2px}
 .lw-honour{flex:none;display:grid;place-items:center;width:30px;height:30px;border-radius:50%;background:rgba(0,0,0,.28);color:#8f7f6c;border:1px dashed #594c40}
 .lw-honour[data-on]{border:1px solid #f3cd8d;background:radial-gradient(circle,rgba(243,205,141,.28),rgba(0,0,0,.2));box-shadow:0 0 12px rgba(243,205,141,.25)}

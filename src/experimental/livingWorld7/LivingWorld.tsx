@@ -123,7 +123,17 @@ export function WorldBook({ state, ru, t, onOpenChapter }: { state: DeltaState; 
                       : teaser ? t('Next', 'Следующий') : t('Ahead', 'Впереди')}
                   </small>
                 </span>
-                {club.status === 'won' ? <Trophy size={16} aria-hidden="true" className="lw-state" /> : !locked && <ChevronDown size={16} aria-hidden="true" className="lw-state" data-open={isOpen || undefined} />}
+                <span className="lw-club-side">
+                  {club.record && <span className="lw-club-record x2-num" data-tone={tone(club.record)}
+                    data-testid={`lw-club-record-${club.index}`} aria-hidden="true">
+                    <span>{t('Sets', 'Сеты')}</span> {club.record.won}–{club.record.lost}
+                  </span>}
+                  {club.record && <span className="lw-sr">{t(
+                    `Recorded sets here: ${club.record.won} won, ${club.record.lost} lost`,
+                    `Учтённые сеты здесь: ${club.record.won}–${club.record.lost}`,
+                  )}</span>}
+                  {club.status === 'won' ? <Trophy size={16} aria-hidden="true" className="lw-state" /> : !locked && <ChevronDown size={16} aria-hidden="true" className="lw-state" data-open={isOpen || undefined} />}
+                </span>
               </ClubHead>
               {isOpen && <div className="lw-club-body">
                 {backdrop && <div className="lw-place" data-teaser={teaser || undefined} data-testid={`lw-place-${club.index}`}>

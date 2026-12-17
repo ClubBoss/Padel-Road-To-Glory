@@ -4,7 +4,7 @@ import { createArchiveCareer } from '../v10g/sportFirst';
 import { initializeFunctionalWorld, recordCareerWorld } from '../v10d/career';
 import type { DeltaState } from '../w19/deltaEngine';
 import { MeetingLine, ruCount, TitleMomentCard, WorldBook } from './LivingWorld';
-import { clubPlace, honours, lastMeeting, titleMoment } from './worldModel';
+import { clubPlace, honours, lastMeeting, titleMoment, worldBook } from './worldModel';
 
 const tEn = (en: string) => en;
 const tRu = (_en: string, ru: string) => ru;
@@ -39,6 +39,33 @@ describe('places and last meetings', () => {
     expect(lastMeeting(negative, 'Mia & Leo')).toBeUndefined();
     expect(lastMeeting(base, 'Mia & Leo')).toBeUndefined();
   });
+});
+
+describe('club history', () => {
+  it('sums recorded sets per reached club and stays absent without records', () => {
+    let s = play(play(base, 'Mia & Leo', true), 'Nora & Sam', false);
+    s = play(s, 'Mia & Leo', true);
+    const [club, next] = worldBook(s, false);
+    expect(club!.record).toEqual({ played: 3, won: 2, lost: 1 });
+    expect(next!.record).toBeUndefined();
+    expect(worldBook(base, false)[0]!.record).toBeUndefined();
+    const en = renderToStaticMarkup(<WorldBook state={s} ru={false} t={tEn} />);
+    expect(en).toContain('Recorded sets here: 2 won, 1 lost');
+    expect(en).toContain('<span>Sets</span> 2–1');
+    expect(en).not.toContain('lw-club-record-1');
+    const ru = renderToStaticMarkup(<WorldBook state={s} ru t={tRu} />);
+    expect(ru).toContain('Учтённые сеты здесь: 2–1');
+    expect(ru).toContain('<span>Сеты</span> 2–1');
+  });
+  it('does not count unknown pairs, future clubs, or malformed rows', () => {
+    const s = play(play(base, 'Marcos & Elena', true), 'Mia & Leo', true);
+    const corrupt = { ...s, world: { ...s.world!, rivals: {
+      ...s.world!.rivals, 'Mia & Leo': { played: 1, won: 2 },
+      'Untracked pair': { played: 4, won: 2 },
+    } } } as DeltaState;
+    expect(worldBook(corrupt, false).every(club => !club.record)).toBe(true);
+  });
+
 });
 
 describe('honours', () => {
