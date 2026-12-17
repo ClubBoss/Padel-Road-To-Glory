@@ -61,6 +61,7 @@ interface LivingResultProps {
   onReviewUpgrade?: (id: ModelId, keyboard: boolean) => void;
   onRematch?: () => void;
   onTrain: () => void;
+  quickControlReview?: {rival: string; succeeded: number; attempts: number; open: (keyboard: boolean) => void};
   onNext: (keyboard: boolean, titleObjective: boolean) => void;
   nextLive: boolean;
   nextIntent?: NextMatch | null;
@@ -103,11 +104,12 @@ function qualifyingNext(state: DeltaState, reward: WaveXRewardInfo, record: Live
 export function LivingResult({
   premium2 = false, clubhouse = false, cupAvailableAfterCrown = false, conciseLossResult = false,
   state, reward, liveRecord, resultPP, livePpBlock, rpgGain, athleteRpg, keyboardSafe, experience, explainRewardSource, preserveLossTraining, newPoint, canSpendDevelopmentPoint, bankedWinDevelopmentRival, trainerInvestment, onDevelopment, t, ru, busy, equipping, equipFailed, problemText,
-  onEquip, onViewGear, onReviewUpgrade, onRematch, onTrain, onNext, nextLive, nextIntent, onHome, story,
+  onEquip, onViewGear, onReviewUpgrade, onRematch, onTrain, quickControlReview, onNext, nextLive, nextIntent, onHome, story,
 }: LivingResultProps) {
   const dialog = useRef<HTMLDivElement>(null);
   const recapDestinationId = useId();
   const titleObjectiveId = useId();
+  const quickControlNoteId = useId();
   const firstWinRetryId = useId();
   function keepFocus(e: KeyboardEvent<HTMLDivElement>) {
     if (e.key !== 'Tab') return;
@@ -247,7 +249,13 @@ export function LivingResult({
     pp === casePP + (outcome?.kind === 'counted' ? outcome.awarded : 0);
   const compactBreakdown = clubhouse && showCasePP && outcome?.kind === 'counted' && outcome.awarded > 0 ? outcome.awarded : undefined;
   // A standalone serve count does not diagnose the defeat.
-  const observation = conciseLossResult ? undefined : firstDefeatNote(reward, liveRecord, t);
+  const quickCoach = ordinaryArenaQuick && !problemText && !busy && !reward.won &&
+    state.last?.match.winner === 'opponent_pair' && preserveLossTraining && quickControlReview?.rival === reward.rival
+    ? quickControlReview : undefined;
+  const observation = quickCoach ? t(
+    `${quickCoach.succeeded}/${quickCoach.attempts} evaluated pair lobs succeeded in this Quick set.`,
+    `В этом быстром сете успешных свечей пары среди оценённых: ${quickCoach.succeeded}/${quickCoach.attempts}.`,
+  ) : conciseLossResult ? undefined : firstDefeatNote(reward, liveRecord, t);
   // An ordinary Clubhouse V2 defeat can offer points already earned, without
   // announcing a new point or treating an unspecified budget as available.
   const bankedAllocation = clubhouse && preserveLossTraining &&
@@ -264,8 +272,11 @@ export function LivingResult({
     nextIntent.rivalName === trainerInvestment.rival && nextIntent.rivalName !== reward.rival ? trainerInvestment : undefined;
   const showTraining = !reward.won && (!canAllocate || preserveLossTraining);
   const quickTrainingFirst = ordinaryArenaQuick && !reward.won && state.last?.match.winner === 'opponent_pair' && preserveLossTraining;
-  const trainAction = showTraining && <button type="button" className="x2-btn" data-testid="wx-reward-train" disabled={busy} onClick={onTrain}>
-    <Dumbbell size={15} aria-hidden="true" />{t('Train', 'Тренировка')}
+  const trainAction = showTraining && <button type="button" className="x2-btn" data-testid="wx-reward-train" disabled={busy}
+    aria-describedby={quickCoach ? quickControlNoteId : undefined}
+    onClick={event => quickCoach ? quickCoach.open(event.detail === 0) : onTrain()}>
+    <Dumbbell size={15} aria-hidden="true" />{quickCoach
+      ? t('Review Control drills', 'К тренировкам контроля') : t('Train', 'Тренировка')}
   </button>;
   const immediateAction = reward.won ? onNext : onRematch;
   const qualification = premium2 && experience && exactSource && nextLive
@@ -375,7 +386,7 @@ export function LivingResult({
             {playedPlan && <p className="living-result-note club-result-played-plan" data-testid="result-played-plan">
               <span>{t('Set preparation', 'Подготовка к сету')}</span> <strong>{playedPlan}</strong>
             </p>}
-            {observation && <p className={premium2 ? "living-result-note living-result-observation" : "living-result-note"} data-testid="living-result-note">{observation}</p>}
+            {observation && <p className={premium2 ? "living-result-note living-result-observation" : "living-result-note"} id={quickCoach ? quickControlNoteId : undefined} data-testid="living-result-note">{observation}</p>}
           </Scorecard>
 
           <div className="x2-gains" aria-label={t('Set rewards', 'Награды за сет')}>

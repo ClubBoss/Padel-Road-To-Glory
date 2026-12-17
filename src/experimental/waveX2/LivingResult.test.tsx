@@ -722,3 +722,38 @@ it('anchors the confirmed title handoff to the existing Career activity only aft
   expect(career).toMatch(/if \(tab !== 'career' \|\| modal \|\| !request\) return;[\s\S]*?wx-career-now[\s\S]*?lc-play[\s\S]*?\.focus\(/);
   expect(career).toMatch(/onNext=\{\(keyboard, titleObjective\) => \{[\s\S]*if \(titleObjective\) titleObjectiveFocus.current = \{keyboard, career:state.athlete.createdAtMs, seq:state.matchSeq\};/);
 });
+
+it('uses the existing Train slot for supported Quick coaching without changing Rematch or inventing loss causation', () => {
+  const fresh = createArchiveCareer(1000, 'sport-stable');
+  const sample = settleDeltaMatch(lockDeltaTactic(prepareDeltaMatch(fresh, false, 'balanced'), 'balanced'), 'balanced');
+  const at = 26;
+  const last = { ...sample.last!, champion:false, arenaEvent:undefined, match:{...sample.last!.match,
+    opponentName:'Bruno & Alba', winner:'opponent_pair' as const, seed:fresh.athlete.createdAtMs + ':delta:' + at,
+    finalScore:{...sample.last!.match.finalScore, gamesPlayer:1,gamesOpponent:4}} };
+  const state = {...fresh,cleared:4,titles:4,matchSeq:at,last};
+  const reward = {...loss,source:'canonical' as const,rival:last.match.opponentName, cashCents:last.cashCents,xp:last.xp};
+  const quickControlReview = {rival:reward.rival,succeeded:2,attempts:6,open:noOp};
+  const render = (props: Partial<Parameters<typeof LivingResult>[0]> = {}) => renderToStaticMarkup(
+    <LivingResult {...actions} clubhouse preserveLossTraining explainRewardSource conciseLossResult
+      state={state} reward={reward} quickControlReview={quickControlReview} {...props}/>);
+  const html = render();
+  expect(html).toContain('2/6 evaluated pair lobs succeeded in this Quick set.');
+  expect(html).toContain('Review Control drills');
+  expect(html.match(/data-testid="wx-reward-train"/g)).toHaveLength(1);
+  expect(html.indexOf('data-testid="wx-reward-rematch"')).toBeLessThan(html.indexOf('data-testid="wx-reward-train"'));
+  expect(render({ru:true,t:(_en,ru) => ru})).toContain('К тренировкам контроля');
+  for (const props of [{quickControlReview:undefined},{quickControlReview:{...quickControlReview,rival:'Santi & Clara'}},
+    {reward:{...reward,scoreLabel:'0–4'}},{problemText:'Reopen'},
+    {state:{...state,last:{...last,arenaEvent:'glass' as const}}},
+    {state:{...state,matchSeq:27}},{reward:{...reward,source:'live' as const}}]) {
+    const fallback = render(props);
+    expect(fallback).not.toContain('Review Control drills');
+    expect(fallback).toContain('>Train</button>');
+  }
+});
+
+it('keeps the Quick coaching transition in existing exact preparation and focuses Control after dismissal', () => {
+  const source = readFileSync(new URL('./WaveX2CareerView.tsx', import.meta.url), 'utf8');
+  expect(source).toMatch(/quickLobTrainingChoice\(state, convergence\?\.rpg.earnedSets.at\(-1\)\)/);
+  expect(source).toMatch(/quickControlReview=\{quickLobLesson && quickControlTarget \? \{\.\.\.quickLobLesson, open: keyboard => \{[\s\S]*?rememberPreparation\(quickControlTarget\);[\s\S]*?onDismissReward\(\);[\s\S]*?setTrainingFocusRequest\(\{axis:'control', keyboard\}\);[\s\S]*?go\('athlete', 'training'\)/);
+});

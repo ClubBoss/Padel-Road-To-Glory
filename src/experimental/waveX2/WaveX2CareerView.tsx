@@ -4,6 +4,7 @@ import { clubSetChoices } from './ClubSetPlanning';
 import { CupEntryBlocked } from '../convergenceCup/CupEntryBlocked';
 import type { CupEntryBlock } from '../convergenceCup/legaciesCup';
 import { developmentMatchMode } from './developmentMatchReturn';
+import { quickLobTrainingChoice } from './quickLobTrainingChoice';
 import { LivingUniverse, livingUniverseEnabled } from '../livingUniverse/LivingUniverse';
 import { deriveUniverseContext } from '../livingUniverse/universeContext';
 import { getUniverseSport } from '../livingUniverse/universeSport';
@@ -635,6 +636,13 @@ export function WaveX2CareerView({
     clubhouseV2: clubhouseV2 && continuousCareerRoutes && integrity && closure,
     recovery: Boolean(onReopen || problemText),
   });
+  const quickControlTarget = modal && rewardInfo && developmentPreparationEnabled && preparationNamespace &&
+    !resultBusy && !pendingPlay && !onReopen && !problemText && incremental?.curve && convergence?.earth === undefined &&
+    !state.training && state.development && !state.development.home && !state.development.coach &&
+    state.athlete.axes.control < DEVELOPMENT_CAP
+    ? resultPreparationTarget(state, rewardInfo, {legacy:false, quickDevelopment:true}) : undefined;
+  const quickLobLesson = quickControlTarget?.development === 'quick' &&
+    quickLobTrainingChoice(state, convergence?.rpg.earnedSets.at(-1));
   const trainerDrillReview = tab === 'home' && trainerReview && trainerReview.namespace === preparationNamespace &&
     preparedDevelopment && preparation?.development === 'live' && preparedIntent?.rivalName === trainerReview.target.rival &&
     preparation.career === trainerReview.target.career && preparation.seq === trainerReview.target.seq &&
@@ -1237,6 +1245,13 @@ export function WaveX2CareerView({
             if (!clubhouse) onDismissReward();
             void (!(matchIntent(state)?.live) ? quick(rematch, clubhouse) : play(rematch, clubhouse));
           } : undefined}
+          quickControlReview={quickLobLesson && quickControlTarget ? {...quickLobLesson, open: keyboard => {
+            setChoice(undefined);
+            rememberPreparation(quickControlTarget);
+            onDismissReward();
+            setTrainingFocusRequest({axis:'control', keyboard});
+            go('athlete', 'training');
+          }} : undefined}
           onTrain={() => {
             prepareFromResult(true);
             if (rematchPreparation && contextualDrill) resultFocus.current = 'training';
