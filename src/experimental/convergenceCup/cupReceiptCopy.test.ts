@@ -26,3 +26,11 @@ it('does not diagnose a blocked Cup bookmark as a missing title in either locale
     detail: 'Войти можно после четвёртого клубного титула, если нет незавершённого сета или активного тура.',
   });
 });
+
+it('guides a previously qualified career back to the exact outstanding operation without inventing a Cup action', () => {
+  expect(cupEntryUnavailableCopy(en, 'career-set').detail).toBe('Resolve your saved career set before entering.');
+  expect(cupEntryUnavailableCopy(ru, 'career-result').detail).toBe('Сначала восстановите сохранённый результат карьеры.');
+  expect(cupEntryUnavailableCopy(en, 'arena-tour').detail).toBe('Finish the active Arena tour before entering.');
+  expect(cupEntryUnavailableCopy(en, 'unverified').detail).toBe('This career’s Cup entry could not be verified.');
+  expect(cupEntryUnavailableCopy(en, 'club-road')).toEqual(cupEntryUnavailableCopy(en));
+});

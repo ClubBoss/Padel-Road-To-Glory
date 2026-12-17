@@ -21,6 +21,9 @@ type Entry = { source: CareerRow; season: number; round: Round; cp: Bo3Checkpoin
 const same = (a: unknown, b: unknown) => canonicalJson(a) === canonicalJson(b);
 
 export type CupEntryBlock = 'club-road' | 'unverified' | 'career-set' | 'career-result' | 'arena-tour';
+export class CupQualificationError extends Error {
+  constructor(readonly reason: CupEntryBlock) { super('qualification'); }
+}
 
 /** One admission predicate shared by the authority and its read-only reason. */
 export function cupEntryBlock(save: CandidateSave, closure = false): CupEntryBlock | undefined {
@@ -39,7 +42,9 @@ export function eligibleForCup(save: CandidateSave, closure = false): boolean {
 export async function cupAuthority(db: CareerAuthority, sourceDb: CareerAuthority, closure = false, experience = false) {
   const current = await sourceDb.read(CANDIDATE_SLOT);
   const qualified = current && decodeCandidate(current.payload);
-  if (!current || !qualified || !eligibleForCup(qualified, closure)) throw Error('qualification');
+  if (!current || !qualified) throw new CupQualificationError('unverified');
+  const blocked = cupEntryBlock(qualified, closure);
+  if (blocked) throw new CupQualificationError(blocked);
   const id = candidateIdentity(qualified.delta);
   const careerId = 'convergence:' + id;
   const existing = await db.read(careerId);
@@ -49,7 +54,9 @@ export async function cupAuthority(db: CareerAuthority, sourceDb: CareerAuthorit
   async function stillEligible() {
     const latest = await sourceDb.read(CANDIDATE_SLOT);
     const career = latest && decodeCandidate(latest.payload);
-    if (!career || candidateIdentity(career.delta) !== id || !eligibleForCup(career, closure)) throw Error('qualification');
+    if (!career || candidateIdentity(career.delta) !== id) throw new CupQualificationError('unverified');
+    const blocked = cupEntryBlock(career, closure);
+    if (blocked) throw new CupQualificationError(blocked);
   }
   const state = closure ? enablePostTitleResearch(frozen.delta) : frozen.delta;
   const frozenRpg = frozen.rpg;

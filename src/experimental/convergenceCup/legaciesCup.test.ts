@@ -10,10 +10,10 @@ import { createArchiveCareer } from '../v10g/sportFirst';
 
 it('refuses missing or unqualified source without creating either IDB row', async () => {
   const db = new MemoryAuthority(), source = new MemoryAuthority();
-  await expect(cupAuthority(db, source)).rejects.toThrow('qualification');
+  await expect(cupAuthority(db, source)).rejects.toMatchObject({message:'qualification', reason:'unverified'});
   expect(await source.read(CANDIDATE_SLOT)).toBeUndefined();
   await source.adopt(CANDIDATE_SLOT, encodeCandidate(wrapCandidate(createArchiveCareer(10, 'sport-stable'))));
-  await expect(cupAuthority(db, source)).rejects.toThrow('qualification');
+  await expect(cupAuthority(db, source)).rejects.toMatchObject({message:'qualification', reason:'club-road'});
   expect(await db.read('convergence:10')).toBeUndefined();
 });
 

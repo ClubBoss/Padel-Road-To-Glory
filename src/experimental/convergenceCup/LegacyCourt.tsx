@@ -5,7 +5,7 @@ import { LivePractice, type DisposableLiveSet } from '../livePractice/LivePracti
 import { HELD_FAMILY_V2 } from '../livePractice/joystick';
 import { setupBuilds } from '../livePractice/sportingSetup';
 import { mapNativeArchiveToEquipmentLoadout } from '../integratedMatch/contract';
-import { cupAuthority, CUP_DB, CLOSURE_CUP_DB, EXPERIENCE_CUP_DB, CUP_PLANS } from './legaciesCup';
+import { cupAuthority, CupQualificationError, type CupEntryBlock, CUP_DB, CLOSURE_CUP_DB, EXPERIENCE_CUP_DB, CUP_PLANS } from './legaciesCup';
 import { IdbAuthority } from '../liveSettlement/authority';
 import { LiveMatchRecorder } from '../liveSettlement/record';
 import { finishCareer } from '../liveSettlement/finishCareer';
@@ -18,12 +18,13 @@ type View = Awaited<ReturnType<Cup['open']>>;
 export function LegacyCourt({ sourceDb, closure = false, experience = false, quickWins = false, premium2 = false, complete = false, continuous = false, journeyCupReturn = false, explicitCupOutcome = false, isolatedCupDb, returnUrl = "/playtest?finish=1&beta=1&living=1&convergence=1" }: { sourceDb: string; closure?: boolean; experience?: boolean; quickWins?: boolean; premium2?: boolean; complete?: boolean; continuous?: boolean; journeyCupReturn?: boolean; explicitCupOutcome?: boolean; isolatedCupDb?: string; returnUrl?: string }) {
   const query = new URLSearchParams(location.search);
   const ru = query.get('lang') === 'ru';
+  const roadEnabled = experience && query.get('cupRoad5') === '1';
   const t = (en: string, r: string) => ru ? r : en;
   const [cup, setCup] = useState<Cup>();
   const [view, show] = useState<View>();
   const [court, play] = useState<DisposableLiveSet>();
   const [plan, setPlan] = useState<typeof CUP_PLANS[number]>('balanced');
-  const [error, fail] = useState<boolean | 'qualification'>(false);
+  const [error, fail] = useState<boolean | { qualification?: CupEntryBlock }>(false);
   const lock = useRef(false);
   const returnFocus = useRef(false);
   const nextAction = useRef<HTMLButtonElement>(null);
@@ -36,7 +37,9 @@ export function LegacyCourt({ sourceDb, closure = false, experience = false, qui
   const [pending, setPending] = useState(false);
   const cupDb = isolatedCupDb ?? (complete ? COMPLETION_CUP_DB : premium2 ? PREMIUM_EXPERIENCE_CUP_DB : quickWins ? QUICK_WINS_CUP_DB : experience ? EXPERIENCE_CUP_DB : closure ? CLOSURE_CUP_DB : CUP_DB);
   const stores = useMemo(() => ({ cup: new IdbAuthority(cupDb), source: new IdbAuthority(sourceDb) }), [cupDb, sourceDb]);
-  const problem = (err: unknown) => closure && err instanceof Error && err.message === 'qualification' ? 'qualification' : true;
+  const problem = (err: unknown) => closure && err instanceof Error && err.message === 'qualification'
+    ? { qualification: roadEnabled && err instanceof CupQualificationError ? err.reason : undefined }
+    : true;
   const load = async () => {
     const authority = await cupAuthority(stores.cup, stores.source, closure, experience);
     return { authority, head: await authority.open() };
@@ -67,8 +70,8 @@ export function LegacyCourt({ sourceDb, closure = false, experience = false, qui
     finally { lock.current = false; setPending(false); }
   };
   const back = <a className="inline-flex min-h-11 w-fit items-center rounded-md px-2 text-teal-200 underline underline-offset-4 focus-visible:outline focus-visible:outline-offset-2" href={returnUrl}>{t('Back to career','Назад в карьеру')}</a>;
-  if (error === 'qualification') {
-    const unavailable = cupEntryUnavailableCopy(t);
+  if (typeof error === 'object') {
+    const unavailable = cupEntryUnavailableCopy(t, error.qualification);
     return <main lang={ru ? 'ru' : 'en'} className="min-h-dvh p-5 text-white bg-slate-950">
       <h1>{unavailable.title}</h1>
       <p>{unavailable.detail}</p>
@@ -90,7 +93,6 @@ export function LegacyCourt({ sourceDb, closure = false, experience = false, qui
     : p === 'patient_defense' ? t('Patient defense', 'Терпеливая защита') : t('Balanced', 'Баланс');
   const live = opened instanceof LiveMatchRecorder;
   const near = cp.completed.filter(r => r.outcome.winner === 'near').length;
-  const roadEnabled = experience && query.get('cupRoad5') === '1';
   const showResumeNote = journeyCupReturn && live && Boolean(cp.active?.attempts.length);
   const actionDescription = cupPlayDescription(roadEnabled, live, mayChoose, showResumeNote);
   const tacticLockNote = cupTacticLockNote(roadEnabled && live && mayChoose, t);
