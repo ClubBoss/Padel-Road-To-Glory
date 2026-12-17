@@ -4,7 +4,7 @@ import { formatCashCents } from '../../core/economy/ledger';
 import type { PrimaryAxisId } from '../../core/types';
 import {
   AXES, COACH_CAP, COACH_MS, COACH_RECHARGE_MS, HOME_MS, FOCUSED_HOME_MS, EXTENDED_HOME_MS,
-  HOME_EQUIPMENT_COST, effortProgress, homeCredit, startCoach, type EffortCurve,
+  HOME_EQUIPMENT_COST, effortProgress, homeCredit, startCoach, startHomeProgram, type EffortCurve,
 } from '../v10c/development';
 import type { DeltaState } from '../w19/deltaEngine';
 import { AXIS, trainingClock, type T } from './waveX2Model';
@@ -32,11 +32,22 @@ export function useDrillReceipt(state: DeltaState, enabled: boolean, curve?: Eff
   return enabled ? receipt : undefined;
 }
 
+/** Resolve only the committed new plan, not a no-op or a different saved career. */
+export function confirmedHomeDrillStart(before: DeltaState, after: DeltaState | undefined,
+  kind: 'home' | 'coach', axis: PrimaryAxisId, long = false): boolean {
+  if (!after || before.athlete.createdAtMs !== after.athlete.createdAtMs || before.matchSeq !== after.matchSeq ||
+      before.draft || after.draft || before.development?.home || before.development?.coach) return false;
+  const expected = (kind === 'coach' ? startCoach(before, axis) : startHomeProgram(before, axis, long)).development?.[kind];
+  const saved = after.development?.[kind];
+  return Boolean(expected && saved && saved.axis === expected.axis && saved.durationMs === expected.durationMs &&
+    saved.effort === expected.effort && !saved.paused && saved.remainingMs > 0 && saved.remainingMs <= expected.durationMs);
+}
+
 const icon = {power: Zap, agility: Footprints, control: Target};
 export function HomeDrill({curve, rpg, earthSeconds, completeRpg, nextTrainingUx = false, state, ru, t, open, disabled, receipt, onClose, onTrain, onCoach, onToggle, onStop, onGear, onOptions, onReviewPrimary}: {
   /** V0.2: the authoritative effort curve and trainer bonus, so previews match what is credited. */ curve?: EffortCurve;
   rpg?: RpgState; earthSeconds?: number; completeRpg?: boolean; nextTrainingUx?: boolean; state: DeltaState; ru: boolean; t: T; open: boolean; disabled: boolean; receipt?: DrillReceipt;
-  onClose: () => void; onTrain: (a: PrimaryAxisId, long: boolean) => void; onCoach: (a: PrimaryAxisId) => void;
+  onClose: () => void; onTrain: (a: PrimaryAxisId, long: boolean) => void | Promise<boolean>; onCoach: (a: PrimaryAxisId) => void | Promise<boolean>;
   onToggle: () => void; onStop: () => void; /** Omitted in the V0.2 slice, where Home trainers replace the one-off gear. */ onGear?: (a: PrimaryAxisId) => void; onOptions: (a: PrimaryAxisId, keyboard: boolean) => void;
   onReviewPrimary?: (a: PrimaryAxisId, keyboard: boolean) => void;
 }) {
@@ -45,6 +56,24 @@ export function HomeDrill({curve, rpg, earthSeconds, completeRpg, nextTrainingUx
   const firstTrainable = AXES.find((_, index) => (trainableMask & (1 << index)) !== 0);
   const [axis,setAxis] = useState<PrimaryAxisId>(() => nextTrainingUx ? firstTrainable ?? 'power' : 'power');
   const [long,setLong] = useState(false);
+  const issuing = useRef(false);
+  const [startStatus, setStartStatus] = useState<'saving' | 'retry'>();
+  function requestStart(start: () => void | Promise<boolean>) {
+    if (issuing.current) return;
+    issuing.current = true;
+    void (async () => {
+      try {
+        const result = start();
+        if (!nextTrainingUx || !result) { await result; return; }
+        setStartStatus('saving');
+        setStartStatus(await result ? undefined : 'retry');
+      } catch {
+        if (nextTrainingUx) setStartStatus('retry');
+      } finally {
+        issuing.current = false;
+      }
+    })();
+  }
   const dev = state.development;
   const program = dev?.coach ?? dev?.home;
   useEffect(() => {
@@ -74,7 +103,7 @@ export function HomeDrill({curve, rpg, earthSeconds, completeRpg, nextTrainingUx
   const capped = state.athlete.axes[a] >= 30;
   const { effort: progress, goal } = effortProgress(state, a, curve);
   const gain = homeCredit(state, a, long, curve);
-  const blocked = disabled || capped || Boolean(state.draft || state.training);
+  const blocked = disabled || startStatus === 'saving' || capped || Boolean(state.draft || state.training);
   const earthRunning = completeRpg && earthSeconds !== undefined;
   const remaining = program ? Math.ceil(program.remainingMs/1000) : 0;
   const clock = `${Math.floor(remaining/60)}:${String(remaining%60).padStart(2,'0')}`;
@@ -135,14 +164,19 @@ export function HomeDrill({curve, rpg, earthSeconds, completeRpg, nextTrainingUx
             {(state.world?.functional ? FOCUSED_HOME_MS : EXTENDED_HOME_MS)/60000} {t('min','мин')}
           </button>
         </div>
-        <button className="hd-main" type="button" disabled={blocked || earthRunning} onClick={() => onTrain(a,long)} data-testid="hd-start">
+        <button className="hd-main" type="button" disabled={blocked || earthRunning} onClick={() => requestStart(() => onTrain(a,long))} data-testid="hd-start">
           <Play size={16} aria-hidden="true"/>{t('Start free','Начать бесплатно')}
           {!capped && <span>+{gain} {t('effort','усилий')}</span>}
         </button>
-        <button type="button" className="hd-coach" disabled={blocked || earthRunning || !coach} data-testid="hd-coach" onClick={() => onCoach(a)}>
+        <button type="button" className="hd-coach" disabled={blocked || earthRunning || !coach} data-testid="hd-coach" onClick={() => requestStart(() => onCoach(a))}>
           <span><strong>{t('Coach','Тренер')}</strong>{coach && <small>{COACH_MS/1000}{t('s',' с')} · +{coach.effort} {t('effort','усилий')}</small>}</span>
           <span>{dev.appointments}/{COACH_CAP}</span>
         </button>
+        {startStatus && <p className="hd-hint" role={startStatus === 'saving' ? 'status' : 'alert'} data-testid="hd-start-status">
+          {startStatus === 'saving'
+            ? t('Waiting for the session to save.', 'Ожидаем сохранения занятия.')
+            : t('No new session was confirmed. Review the current session or try again.', 'Новое занятие не подтверждено. Проверьте текущую тренировку или попробуйте снова.')}
+        </p>}
         {earthRunning ? <p className="hd-hint" role="status">{t('Endurance training is active.','Идёт тренировка выносливости.')}</p> : <p className="hd-hint">{t('Free · shared across skills', 'Бесплатно · общие занятия')}
           {dev.appointments < COACH_CAP && t(` · next in ${refill} min`,` · ещё через ${refill} мин`)}</p>}
         {completeRpg && !earthRunning && <p className="hd-hint" data-testid="hd-away-start">

@@ -6,8 +6,8 @@ import { IncHomePanel } from '../incrementalV02/IncHomePanel';
 import { tierCap } from '../incrementalV02/economy';
 import { configOf, freshInc, INC_VERSION_V2 } from '../incrementalV02/state';
 import { createArchiveCareer } from '../v10g/sportFirst';
-import { HomeDrill } from './HomeDrill';
-import { startHomeProgram } from '../v10c/development';
+import { HomeDrill, confirmedHomeDrillStart } from './HomeDrill';
+import { startCoach, startHomeProgram } from '../v10c/development';
 import { WaveX2Home } from './WaveX2Home';
 
 const noop = () => undefined;
@@ -183,4 +183,21 @@ it('keeps primary drill review distinct from Endurance instead of routing both t
   expect(render(state,true)).not.toContain('hd-review-primary');
   expect(render(state,false,20)).not.toContain('hd-review-primary');
   expect(render(startHomeProgram(state,'power'))).not.toContain('hd-review-primary');
+});
+
+it('acknowledges only the same career’s newly committed requested drill plan', () => {
+  const base = createArchiveCareer(1000,'sport-stable');
+  const short = startHomeProgram(base,'control');
+  const focus = startHomeProgram(base,'control',true);
+  const coach = startCoach(base,'control');
+  expect(confirmedHomeDrillStart(base,short,'home','control')).toBe(true);
+  expect(confirmedHomeDrillStart(base,focus,'home','control',true)).toBe(true);
+  expect(confirmedHomeDrillStart(base,coach,'coach','control')).toBe(true);
+  for (const invalid of [undefined,base,focus,coach,{...short,matchSeq:1},
+    {...short,athlete:{...short.athlete,createdAtMs:1001}},
+    {...short,development:{...short.development!,home:{...short.development!.home!,remainingMs:0}}}]) {
+    expect(confirmedHomeDrillStart(base,invalid,'home','control')).toBe(false);
+  }
+  expect(confirmedHomeDrillStart(short,short,'home','control')).toBe(false);
+  expect(confirmedHomeDrillStart(base,short,'home','power')).toBe(false);
 });

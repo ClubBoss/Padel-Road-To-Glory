@@ -75,7 +75,7 @@ import './betaJourney.css';
 import './livingNavigation.css';
 import '../redesignDirections/clubhouse.css';
 import '../redesignDirections/clubhouseOutcome.css';
-import { HomeDrill, useDrillReceipt } from './HomeDrill';
+import { HomeDrill, confirmedHomeDrillStart, useDrillReceipt } from './HomeDrill';
 import { IncHomePanel, type IncrementalProp } from '../incrementalV02/IncHomePanel';
 import { EARTH_EFFORT } from '../liveSettlement/candidateCareer';
 import { incProgression, configOf, INC_VERSION_V2 } from '../incrementalV02/state';
@@ -772,18 +772,23 @@ export function WaveX2CareerView({
         onTrain={(axis, long) => {
           const requested = !long && !disabled && !state.development?.home && !state.development?.coach
             ? shortDrillSelection.current : undefined;
-          void onDevelop(s => startHomeProgram(s, axis, long)).then(ok => {
-            if (ok?.development?.home?.axis !== axis) return;
+          return onDevelop(s => startHomeProgram(s, axis, long)).then(ok => {
+            if (clubhouseV2 && nextTrainingUx
+              ? !confirmedHomeDrillStart(state, ok, 'home', axis, long) : ok?.development?.home?.axis !== axis) return false;
             setDrillOpen(false);
             const target = committedShortDrillPreparation(requested, shortDrillSelection.current, ok, axis);
             if (target) {
               rememberPreparation(target);
               setChoice(undefined);
             }
+            return true;
           });
         }}
-        onCoach={axis => void onDevelop(s => startCoach(s, axis)).then(ok => {
-          if (ok?.development?.coach?.axis === axis) setDrillOpen(false);
+        onCoach={axis => onDevelop(s => startCoach(s, axis)).then(ok => {
+          const confirmed = clubhouseV2 && nextTrainingUx
+            ? confirmedHomeDrillStart(state, ok, 'coach', axis) : ok?.development?.coach?.axis === axis;
+          if (confirmed) setDrillOpen(false);
+          return confirmed;
         })}
         onToggle={() => void onDevelop(toggleHomeProgram)}
         onStop={() => void onDevelop(cancelHomeProgram)}
