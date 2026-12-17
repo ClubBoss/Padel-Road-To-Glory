@@ -167,7 +167,7 @@ describe('after the Crown (P06)', () => {
     } as unknown as DeltaState;
     expect(afterCrown(allSportGoalsDone, false)?.every(goal => goal.done)).toBe(true);
     const collectionOnly = renderToStaticMarkup(<AfterCrown state={allSportGoalsDone} ru={false} t={tEn} onOpenCollection={noop} />);
-    expect(collectionOnly).toContain('Review equipment');
+    expect(collectionOnly).toContain('Open gear collection');
     expect(collectionOnly).not.toContain('Every goal in your record is complete.');
 
     // Active draft suppresses all AfterCrown actions
@@ -176,4 +176,15 @@ describe('after the Crown (P06)', () => {
       onPrepareRematch={noop} onOpenArenaCup={noop} onOpenArenaTours={noop} onOpenCollection={noop} />);
     expect(draftHtml).not.toMatch(/<button/);
   });
+});
+
+it('targets the actual gear collection after the Crown, independently of Arena qualification', () => {
+  const state = { ...base, cleared: 4, localWins: 0 };
+  const render = (s = state, disabled = false, ru = false) => renderToStaticMarkup(
+    <AfterCrown state={s} ru={ru} t={ru ? tRu : tEn} disabled={disabled} onOpenCollection={() => {}} />);
+  expect(render()).toContain('Open gear collection');
+  expect(render()).not.toContain('lw-after-cup-action');
+  expect(render(state, false, true)).toContain('Открыть коллекцию экипировки');
+  expect(render(state, true)).not.toContain('lw-after-collection-action');
+  expect(render(base)).not.toContain('lw-after-collection-action');
 });

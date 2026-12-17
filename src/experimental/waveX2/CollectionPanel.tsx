@@ -79,6 +79,17 @@ export function collectionCompareReturnTarget(opener: HTMLButtonElement | undefi
   return focusable(opener) ? opener : focusable(summary) ? summary : null;
 }
 
+/** Open the existing shelf after an explicit Career handoff, without changing any gear. */
+export function revealGearCollection(surface: HTMLElement | null, keyboard: boolean) {
+  const shelf = surface?.querySelector<HTMLDetailsElement>('details[data-testid="wx-collection"]');
+  if (!shelf) return;
+  const summary = collectionCompareReturnTarget(undefined, shelf.querySelector('summary'));
+  if (!summary) return;
+  shelf.open = true;
+  summary.scrollIntoView({block:'center', behavior:'instant'});
+  if (keyboard) summary.focus({preventScroll:true});
+}
+
 export function CollectionPanel({ reveal = false, living = false, state, ru, t, disabled, onEquip, onSeeCases, onReviewOwned, reviewSlot, initialOpen = false, initialView = 'slot', initialPicked, recordedHistory = false }: {
   reveal?: boolean; living?: boolean; state: DeltaState; ru: boolean; t: T; disabled: boolean; onEquip: (id: ModelId) => void; onSeeCases?: () => void;
   onReviewOwned?: (id: ModelId, opener: HTMLButtonElement) => void;

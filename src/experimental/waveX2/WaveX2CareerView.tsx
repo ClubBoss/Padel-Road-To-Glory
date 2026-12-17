@@ -63,6 +63,7 @@ import { committedComparedKit, compareToEquipped, worthEquipping } from './gearC
 import { resultPpGain, setOutcome } from './economyCopy';
 import { X3PairArt } from '../waveX3/X3PairArt';
 import { WaveX2Athlete, type X2AthleteTab } from './WaveX2Athlete';
+import { revealGearCollection } from './CollectionPanel';
 import type { TrainingFocusRequest } from './trainingFocus';
 import { WaveX2Career } from './WaveX2Career';
 import { savedSetPhase } from './savedSetPresentation';
@@ -210,6 +211,7 @@ export function WaveX2CareerView({
   const [tab, setTab] = useState<Tab>(() => (state.draft ? 'matchday' : returnFromCup ? 'career' : 'home'));
   const [universePrep, setUniversePrep] = useState<{ school: string; tab: 'athlete' | 'matchday'; keyboard: boolean; visit?: SchoolSetupVisit }>();
   const routeContent = useRef<HTMLElement>(null);
+  const crownCollectionRequest = useRef<{ career: number; seq: number; keyboard: boolean } | undefined>(undefined);
   const universeCueRef = useRef<HTMLElement>(null);
   const draftReturnCanceled = useRef(false);
   const keyboardDestination = useRef<Tab | undefined>(returnFromCup && !state.draft ? 'career' : undefined);
@@ -217,6 +219,7 @@ export function WaveX2CareerView({
   const [athleteTab, setAthleteTab] = useState<X2AthleteTab>('equipment');
   function chooseAthleteSubtab(next: X2AthleteTab) {
     if (next !== 'talents') setUniversePrep(undefined);
+    if (next !== 'equipment') crownCollectionRequest.current = undefined;
     setAthleteTab(next);
   }
   const universeCue = universePrep?.tab === tab && (tab !== 'athlete' || athleteTab === 'talents') ? universePrep : undefined;
@@ -500,7 +503,10 @@ export function WaveX2CareerView({
     setUniversePrep(undefined);
     if (next !== 'home') setTrainerReview(undefined);
     draftReturnCanceled.current = true;
-    if (next !== 'athlete' || sub !== 'equipment') setGearReturn(undefined);
+    if (next !== 'athlete' || sub !== 'equipment') {
+      setGearReturn(undefined);
+      crownCollectionRequest.current = undefined;
+    }
     if (next !== 'athlete' || sub !== 'partner') partnerDetour.current = undefined;
     if (sub) setAthleteTab(sub);
     setOpenArena(false);
@@ -532,6 +538,17 @@ export function WaveX2CareerView({
 
   const careerNotes = new URLSearchParams(location.search).get('careerNotes4') === '1';
   const mayNavigateJournal = !disabled && !onReopen && !problemText && !pendingPlay && !modal;
+  const canOpenCrownCollection = clubhouse && playtest && living && mayNavigateJournal &&
+    state.cleared === FRONTIERS.length && Boolean(state.archive) && !state.draft;
+  useLayoutEffect(() => {
+    const request = crownCollectionRequest.current;
+    if (!request) return;
+    crownCollectionRequest.current = undefined;
+    if (tab !== 'athlete' || athleteTab !== 'equipment' || !canOpenCrownCollection || state.tour?.active ||
+        request.career !== state.athlete.createdAtMs || request.seq !== state.matchSeq) return;
+    revealGearCollection(routeContent.current, request.keyboard);
+  }, [tab, athleteTab, canOpenCrownCollection, state.tour?.active, state.athlete.createdAtMs, state.matchSeq]);
+
   const openArenaDrawer = (keyboard: boolean) => {
     goFromControl('matchday', keyboard);
     setOpenArena(true);
@@ -1291,8 +1308,12 @@ export function WaveX2CareerView({
             } : undefined}
             onOpenArenaTours={clubhouse && playtest && living && mayNavigateJournal && !disabled && !state.draft && !state.tour?.active && livingArenaAvailable(state) && deltaTourUnlocked(state)
               ? keyboard => openArenaDrawer(keyboard) : undefined}
-            onOpenCollection={clubhouse && playtest && living && mayNavigateJournal && !disabled && !state.draft
-              ? keyboard => goFromControl('athlete', keyboard, 'equipment') : undefined}
+            onOpenCollection={canOpenCrownCollection ? keyboard => {
+              if (state.tour?.active) return;
+              crownCollectionRequest.current = { career:state.athlete.createdAtMs, seq:state.matchSeq, keyboard };
+              keyboardDestination.current = undefined;
+              go('athlete', 'equipment');
+            } : undefined}
             onOpenArenaCup={continuousCareerRoutes && integrity && closure && !disabled && !state.tour?.active && livingArenaAvailable(state)
               ? (event, keyboard) => {
                 const pick: MatchChoice = { kind: 'cup', event };

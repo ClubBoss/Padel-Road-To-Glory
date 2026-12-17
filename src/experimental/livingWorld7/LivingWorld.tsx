@@ -438,7 +438,7 @@ export function AfterCrown({ state, ru, t, disabled = false, onPrepareRematch, o
               {canAct && collectionOpen && (
                 <button type="button" className="x2-btn is-small is-quiet lw-after-btn" data-testid="lw-after-collection-action"
                   onClick={event => onOpenCollection?.(event.detail === 0)}>
-                  {t('Review equipment', 'Посмотреть экипировку')}
+                  {t('Open gear collection', 'Открыть коллекцию экипировки')}
                 </button>
               )}
             </span>

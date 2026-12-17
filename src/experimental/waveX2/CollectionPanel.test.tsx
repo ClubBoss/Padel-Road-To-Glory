@@ -1,9 +1,9 @@
 import { renderToStaticMarkup } from 'react-dom/server';
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import { equipArchiveModel } from '../bplus/archive';
 import { createArchiveCareer } from '../v10g/sportFirst';
 import { prepareDeltaMatch } from '../w19/deltaEngine';
-import { CollectionPanel, collectionCompareReturnTarget } from './CollectionPanel';
+import { CollectionPanel, collectionCompareReturnTarget, revealGearCollection } from './CollectionPanel';
 
 const owned = '1:racket:rare';
 const missing = '1:racket:epic';
@@ -125,4 +125,34 @@ it('shows only recorded recent gear sources, separates duplicates and hides the 
   expect(render(false,true)).toMatch(/Recent case history.*From a Sport case.*Recorded at set #2.*Duplicate.*From your first-win case.*Recorded at set #1/s);
   expect(render(true,true)).toMatch(/Недавняя история кейсов.*Из спортивного кейса.*Дубликат.*Из кейса за первую победу/s);
   expect(render(false,false)).not.toContain('wx-collection-case-history');
+});
+
+it('does not open the generic Equipment collection by default', () => {
+  const html = renderToStaticMarkup(<CollectionPanel living reveal state={inventory} ru={false}
+    t={en => en} disabled={false} onEquip={() => {}} />);
+  expect(html).toContain('wx-collection-summary');
+  expect(html).not.toContain('wx-col-view-slot');
+});
+
+it('opens only the existing collection shelf and focuses its summary for a keyboard handoff', () => {
+  const scroll = vi.fn();
+  const focus = vi.fn();
+  const summary = { isConnected: true, getClientRects: () => [{ width: 100, height: 44 }],
+    matches: () => false, closest: () => null, ownerDocument: { defaultView: { getComputedStyle: () => ({visibility:'visible'}) } },
+    scrollIntoView: scroll, focus };
+  const details = { open:false, querySelector: (selector:string) => selector === 'summary' ? summary : null };
+  const surface = { querySelector: (selector:string) => selector === 'details[data-testid="wx-collection"]' ? details : null } as unknown as HTMLElement;
+  revealGearCollection(surface, true);
+  expect(details.open).toBe(true);
+  expect(scroll).toHaveBeenCalledWith({block:'center', behavior:'instant'});
+  expect(focus).toHaveBeenCalledWith({preventScroll:true});
+  focus.mockClear();
+  details.open = false;
+  revealGearCollection(surface, false);
+  expect(details.open).toBe(true);
+  expect(focus).not.toHaveBeenCalled();
+  details.open = false;
+  summary.isConnected = false;
+  revealGearCollection(surface, true);
+  expect(details.open).toBe(false);
 });
