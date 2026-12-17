@@ -170,6 +170,12 @@ it('distinguishes the last home prerequisite, shortfall and exact retained budge
   expect(render(ready,price-1)).toContain('Short by $0.01 Cash');
   expect(render(ready,price-1)).toMatch(/data-testid="inc2-move" disabled=""[^>]*aria-describedby="inc2-move-decision"/);
   expect(render(ready,price+123)).toContain('Move · $1.23 Cash left');
+  expect(render(ready,price+123)).toContain('Trainer and Computer yields stay the same');
+  const tier = configOf(ready).maxTiers - 1;
+  const end = tierCap(configOf(ready),tier);
+  const final = render({...ready,tier,local:{power:end,agility:end,control:end,endurance:end,computer:end-1}},price);
+  expect(final).toContain('Final home');
+  expect(final).not.toContain('inc2-move-last-track');
   expect(render(ready,price+123,true)).toContain('Finish or cancel the prepared set to move.');
   expect(render(ready,price+123,false,true)).toContain('После переезда · останется $1.23');
 });

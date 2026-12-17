@@ -64,7 +64,8 @@ export function IncHomePanel({ prop, state, ru, t, disabled, earthActive, earthC
   const move = moveQuote(inc);
   const ready = TRACKS.filter(k => inc.local[k] >= cap).length;
   const moveChoice = clubhouse && inc.version === 2;
-  const lastTrack = moveChoice && ready === TRACKS.length - 1 ? TRACKS.find(k => inc.local[k] < cap) : undefined;
+  const hasNextHome = inc.tier + 1 < c.maxTiers;
+  const lastTrack = moveChoice && hasNextHome && ready === TRACKS.length - 1 ? TRACKS.find(k => inc.local[k] < cap) : undefined;
   const busy = disabled || Boolean(state.draft);
   const clipBlocked = earthActive || contentBlocked({ delta: state, inc });
   const available = collectable(inc, state);
@@ -250,9 +251,9 @@ export function IncHomePanel({ prop, state, ru, t, disabled, earthActive, earthC
               aria-label={t(`Move to ${names[inc.tier + 1]} for ${formatCashCents(move)}`, `Переехать: ${names[inc.tier + 1]} за ${formatCashCents(move)}`)}>
               <ArrowUpRight size={14} aria-hidden="true" /> {names[inc.tier + 1]} · <span className="x2-num">{compact(move)}</span>
             </button>
-          : <small>{inc.tier + 1 >= c.maxTiers ? t('Final home', 'Последний дом')
-              : t(`Next home: ${names[inc.tier + 1]}. Bring all five upgrades to Lv ${goal} (${ready}/5 ready). Every bonus carries over.`,
-                  `Следующий дом: ${names[inc.tier + 1]}. Доведите все пять улучшений до ур. ${goal} (готово ${ready}/5). Все бонусы сохранятся.`)}</small>}
+          : <small>{!hasNextHome ? t('Final home', 'Последний дом')
+              : t(`Next home: ${names[inc.tier + 1]}. Bring all five ${moveChoice ? 'upgrades' : 'trainers'} to Lv ${goal} (${ready}/5 ready). Every bonus carries over.`,
+                  `Следующий дом: ${names[inc.tier + 1]}. Доведите все пять ${moveChoice ? 'улучшений' : 'тренажёров'} до ур. ${goal} (готово ${ready}/5). Все бонусы сохранятся.`)}</small>}
         {lastTrack && <small data-testid="inc2-move-last-track">{
           t(`Still needed: ${trackCopy(t, lastTrack)[0]} (${cap - inc.local[lastTrack]} level${cap - inc.local[lastTrack] === 1 ? '' : 's'})`,
             `Осталось: ${trackCopy(t, lastTrack)[0]} · уровней: ${cap - inc.local[lastTrack]}`)
@@ -260,7 +261,7 @@ export function IncHomePanel({ prop, state, ru, t, disabled, earthActive, earthC
         {allAtTierMax(inc) && move !== null && (moveChoice ? <small id="inc2-move-decision" data-testid="inc2-move-decision">
           {cashCents < move ? t(`Short by ${formatCashCents(move - cashCents)} Cash`, `Не хватает ${formatCashCents(move - cashCents)}`)
             : t(`Move · ${formatCashCents(cashCents - move)} Cash left`, `После переезда · останется ${formatCashCents(cashCents - move)}`)}.{' '}
-          {t('Bonuses carry over and higher upgrade levels open. Staying keeps your Cash.', 'Бонусы сохранятся, откроются новые уровни улучшений. Можно остаться и сохранить деньги.')}
+          {t('Trainer and Computer yields stay the same; higher upgrade levels open. Staying keeps your Cash.', 'Эффект тренажёров и компьютера сохранится, откроются новые уровни. Можно остаться и сохранить деньги.')}
           {state.draft && <> {t('Finish or cancel the prepared set to move.', 'Чтобы переехать, завершите или отмените подготовленный сет.')}</>}
         </small> : <small>{t('Every bonus carries over to the new home.', 'Все бонусы переедут вместе с вами.')}</small>)}
       </div>
