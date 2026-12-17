@@ -1,7 +1,7 @@
 import { FRONTIERS } from '../w181/idleBattlerEngine';
-import { DELTA_ARENA_EVENTS, deltaTourUnlocked, type DeltaArenaEvent, type DeltaState } from '../w19/deltaEngine';
+import { DELTA_ARENA_EVENTS, deltaFrontier, deltaTourUnlocked, type DeltaArenaEvent, type DeltaState } from '../w19/deltaEngine';
 import { getUniverseStory } from '../livingUniverse/universeStory';
-import { ARENA_NAMES, styleTail, venueName } from '../waveX2/waveX2Model';
+import { ARENA_NAMES, livingArenaAvailable, rematchSelection, styleTail, venueName } from '../waveX2/waveX2Model';
 
 /**
  * Living World (world7) is a read-only lens on facts the career already saved.
@@ -39,7 +39,7 @@ export function meeting(state: DeltaState, name: string | undefined, ru: boolean
   const t = (en: string, r: string) => ru ? r : en;
   const rec = recordedSets(state, name);
   const last = state.last?.match;
-  const answer = last && last.opponentName === name && last.winner !== 'player_pair'
+  const answer = last && last.opponentName === name && last.winner === 'opponent_pair'
     ? t('They took your last set', 'Они взяли ваш последний сет') : undefined;
   if (!rec) return { tone: 'none', label: t('Head-to-head', 'Личные встречи'), text: t('No recorded sets yet', 'Пока нет учтённых сетов'), answer };
   const label = t('Rematch', 'Реванш');
@@ -95,15 +95,19 @@ export function afterCrown(state: DeltaState, ru: boolean): AfterCrownItem[] | u
   const t = (en: string, r: string) => ru ? r : en;
   const names = ARENA_NAMES[ru ? 'ru' : 'en'];
   const items: AfterCrownItem[] = [];
-  const trailing = FRONTIERS.flatMap(club => [...club.ordinaryRivals, club.champion].flatMap(p => {
+  // Older opponents remain in the World Book, not a promised rematch.
+  const club = deltaFrontier(state);
+  const trailing = club.ordinaryRivals.flatMap(p => {
     const rec = recordedSets(state, p.name);
-    return rec && rec.lost > rec.won ? [{ name: p.name, venue: venueName(club.name, ru), rec }] : [];
-  })).sort((a, b) => (b.rec.lost - b.rec.won) - (a.rec.lost - a.rec.won)).slice(0, 3);
+    return rec && rec.lost > rec.won && rematchSelection(state, { rival: p.name }, true)
+      ? [{ name: p.name, venue: venueName(club.name, ru), rec }] : [];
+  }).sort((a, b) => (b.rec.lost - b.rec.won) - (a.rec.lost - a.rec.won)).slice(0, 3);
   for (const row of trailing) items.push({
     id: `rival:${row.name}`, kind: 'rival', done: false,
     title: t(`Even the score with ${row.name}`, `Сравнять счёт с ${row.name}`),
     detail: t(`${row.venue} · recorded sets ${row.rec.won}–${row.rec.lost}`, `${row.venue} · учтённые сеты ${row.rec.won}–${row.rec.lost}`),
   });
+  const arenaOpen = livingArenaAvailable(state);
   for (const event of DELTA_ARENA_EVENTS as readonly DeltaArenaEvent[]) {
     const medal = Boolean(state.arenaMedals?.includes(event));
     const mastered = Boolean(state.arenaMastery?.includes(event));
@@ -111,8 +115,11 @@ export function afterCrown(state: DeltaState, ru: boolean): AfterCrownItem[] | u
       id: `cup:${event}`, kind: 'cup', done: mastered,
       title: names[event],
       detail: mastered ? t('Won · objective earned', 'Взят · цель выполнена')
-        : medal ? t('Won · optional objective still open', 'Взят · необязательная цель ещё открыта')
-        : t('Not won yet', 'Ещё не взят'),
+        : !arenaOpen
+          ? medal ? t('Won · Arena entry unavailable', 'Взят · вход на Арену недоступен')
+            : t('Locked · Arena entry unavailable', 'Закрыт · вход на Арену недоступен')
+          : medal ? t('Won · optional objective still open', 'Взят · необязательная цель ещё открыта')
+            : t('Not won yet', 'Ещё не взят'),
     });
   }
   if (deltaTourUnlocked(state)) {

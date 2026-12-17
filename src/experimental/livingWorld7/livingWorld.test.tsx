@@ -92,10 +92,12 @@ describe('after the Crown (P06)', () => {
   it('lists only real unfinished history and adds no rewards', () => {
     let s = { ...base, cleared: 4, arenaMedals: ['glass'], arenaMastery: ['glass'] } as DeltaState;
     s = play(play(s, 'Bruno & Alba', false), 'Bruno & Alba', false);
-    s = play(s, 'Mia & Leo', true);
+    s = play(s, 'Mia & Leo', false);
     const items = afterCrown(s, false)!;
     expect(items.find(i => i.kind === 'rival')).toMatchObject({ title: 'Even the score with Bruno & Alba', done: false });
     expect(items.some(i => i.title.includes('Mia & Leo'))).toBe(false);
+    expect(worldBook(s, false)[0]!.pairs.find(p => p.name === 'Mia & Leo')?.record?.lost).toBe(1);
+    expect(items.find(i => i.id === 'cup:overhead')?.detail).toBe('Locked · Arena entry unavailable');
     expect(items.filter(i => i.kind === 'cup').map(i => [i.id, i.done])).toEqual([['cup:glass', true], ['cup:overhead', false], ['cup:precision', false]]);
     expect(items.some(i => i.kind === 'tour')).toBe(false);
     const html = renderToStaticMarkup(<AfterCrown state={s} ru={false} t={tEn} />);
