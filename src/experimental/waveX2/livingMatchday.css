@@ -241,3 +241,29 @@
 
 .x2-active-tour-road { border-inline-start: 2px solid currentColor; padding-inline-start: .625rem; min-inline-size: 0; }
 .x2-active-tour-road p { margin-block: .3rem; overflow-wrap: anywhere; }
+
+/* Let the actual venue establish the matchup, not stretch behind unrelated
+   below-fold controls. Art remains decorative; wording and controls stay real. */
+.x2[data-ux-direction="clubhouse"] [data-testid="wx-matchday-view"][data-venue-program] {
+  background: #172323;
+}
+.x2[data-ux-direction="clubhouse"] .club-matchday-venue {
+  min-inline-size: 0;
+  overflow: clip;
+  border: 1px solid #b88b646b;
+  border-radius: 10px;
+  background:
+    linear-gradient(180deg, #121a1be8 0%, #14221e55 48%, #162222d9 100%),
+    var(--x2-match-bg, none) center / cover no-repeat;
+}
+.x2[data-ux-direction="clubhouse"] .club-matchday-venue > .match-program {
+  padding: 9px 10px 6px;
+  background: linear-gradient(90deg, #172320db, #17232090 84%, #1723201f);
+}
+.x2[data-ux-direction="clubhouse"] .club-matchday-venue [data-testid="wx-vs-stage"] {
+  border-block: 0;
+  background: linear-gradient(0deg, #142122f7, #14212277 62%, #14212242);
+}
+.x2[data-ux-direction="clubhouse"] .club-matchday-venue .x2-side-name {
+  text-shadow: 0 1px 2px #081210;
+}

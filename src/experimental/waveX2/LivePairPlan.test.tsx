@@ -43,6 +43,31 @@ describe('Live Matchday pair plan', () => {
     expect(off).toContain('/assets/wave-x/matchday-backdrop.webp');
   });
 
+  it('groups the real venue and selected pairs before actions only for a known Clubhouse club', async () => {
+    const { authority, fresh } = await createCareer();
+    const state = fresh.save.delta;
+    const intent = matchIntent(state, {kind:'ordinary', name:'Nora & Sam'});
+    const props = {state, intent, clubhouse:true, premiumProgram:true};
+    for (const [ru, t] of [[false, tr], [true, tRu]] as const) {
+      const markup = render({...props, ru, t});
+      const program = markup.indexOf('data-testid="wx-venue-program"');
+      const heading = markup.indexOf('data-testid="wx-format-title"');
+      const pairs = markup.indexOf('data-testid="wx-vs-stage"');
+      const opponentControls = markup.indexOf('data-testid="wx-opponent-selector"');
+      expect(program).toBeGreaterThan(0);
+      expect(heading).toBeGreaterThan(program);
+      expect(pairs).toBeGreaterThan(heading);
+      expect(opponentControls).toBeGreaterThan(pairs);
+      expect(markup).toContain('data-testid="wx-selected-rival-name">Nora &amp; Sam');
+      expect(markup.match(/data-testid="wx-play-now"/g)).toHaveLength(1);
+    }
+    for (const outside of [
+      render({...props, clubhouse:false}), render({...props, premiumProgram:false}),
+      render({...props, intent:null}), render({...props, state:{...state, cleared:4}}),
+    ]) expect(outside).not.toContain('data-testid="wx-venue-program"');
+    expect(await authority.read(fresh.row.careerId)).toEqual(fresh.row);
+  });
+
   it('relates actual selected plan and named rival to the unlocked athlete and partner strengths, without a recommendation', async () => {
     const { authority, fresh } = await createCareer();
     const state = fresh.save.delta;

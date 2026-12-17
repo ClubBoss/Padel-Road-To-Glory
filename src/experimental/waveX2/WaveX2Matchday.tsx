@@ -305,15 +305,13 @@ export function WaveX2Matchday({
     ? ARENA_NAMES[lang][arenaEvent]
     : isTitle ? titleLabel : living ? t('Club set', 'Клубный сет') : t('Club doubles', 'Клубная пара');
 
-  return (
-    <div
-      className={`x2-match x2-enter${living ? " living-matchday" : ""}`}
-      data-testid="wx-matchday-view"
-      style={{ '--x2-match-bg': `url(${matchBackdrop})` } as CSSProperties}
-    >
+  // Venue art and the two actual pairs form one program on valid Clubhouse
+  // club routes. Never use a club plate to depict Arena or an unknown save.
+  const venueProgram = Boolean(clubhouse && matchProgram && showMatch && !allCleared && !arenaEvent && displayedVenue);
+  const matchupProgram = <>
       <header className={`x2-split${matchProgram ? " match-program" : ""}`} data-testid={matchProgram ? "wx-match-program" : undefined}>
         <div>
-          <span className="x2-eyebrow">{displayedVenue ? venueName(displayedVenue.name, ru) : t('Saved match', 'Сохранённый матч')} · {t('Matchday', 'Матч')}</span>
+          <span className="x2-eyebrow">{displayedVenue ? venueName(displayedVenue.name, ru) : t('Saved match', 'Сохранённый матч')}{!venueProgram && ` · ${t('Matchday', 'Матч')}`}</span>
           <h2 className="x2-title" data-testid="wx-format-title">{formatTitle}</h2>
           {clubStakes && <p className="x2-small x2-match-stakes" id="wx-club-match-stakes" aria-live="polite"
             data-testid="wx-club-match-stakes">{clubStakes}</p>}
@@ -361,6 +359,17 @@ export function WaveX2Matchday({
           </div>
         </div>
       </section>}
+  </>;
+  return (
+    <div
+      className={`x2-match x2-enter${living ? " living-matchday" : ""}`}
+      data-testid="wx-matchday-view"
+      data-venue-program={venueProgram || undefined}
+      style={{ '--x2-match-bg': `url(${matchBackdrop})` } as CSSProperties}
+    >
+      {venueProgram ? <div className="club-matchday-venue" data-testid="wx-venue-program">
+        {matchupProgram}
+      </div> : matchupProgram}
 
       {!showMatch && <p role="status" className="x2-small">{t('That match is no longer available. Choose another opponent.', 'Этот матч больше недоступен. Выберите другого соперника.')}</p>}
       {!draft && (
