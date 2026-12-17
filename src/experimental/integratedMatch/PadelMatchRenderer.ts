@@ -1,3 +1,4 @@
+import { splitFlightAtNet } from './flightDepth';
 import { serviceMarkerStrokes } from './readyServiceMarker';
 import {
   COURT_WORLD,
@@ -56,6 +57,7 @@ export type MatchRenderFrame = Omit<IntegratedMatchFrame, 'source' | 'diagnostic
   readonly readingDepth?: boolean;
   readonly wave1Readability?: boolean;
   readonly continuousPresentation?: boolean;
+  readonly depthSortedFlight?: boolean;
   readonly readyServer?: { readonly server: string; readonly attempt: 1 | 2 };
   /** A recent authoritative visible event. Never sourced from an aim/landing forecast. */
   readonly observedCourtMark?: {
@@ -1106,6 +1108,31 @@ export class PadelMatchRenderer {
     let screened = false;
     if (frame.ball.visible) {
       const ballKey = this.ballDepthKey(frame, stage, framing);
+      if (frame.depthSortedFlight && (frame.ball.opacity ?? 1) > 0.02) {
+        const trail = frame.ball.trail;
+        const count = this.trailSegmentCount(frame, options);
+        // Paint each recorded segment at its own depth. When a sample pair
+        // straddles the net, place each half on its own side of the overlay.
+        for (let i = 0; i < count; i++) {
+          const a = trail[i]!;
+          const b = trail[i + 1]!;
+          if (a.mode !== 'world-3d' || b.mode !== 'world-3d') continue;
+          const frac = 1 - i / count;
+          const start = projectCourtToStage(a.x, a.y, a.z, stage, framing);
+          const end = projectCourtToStage(b.x, b.y, b.z, stage, framing);
+          const crossing = splitFlightAtNet(a, b);
+          const widthScale = start.scale;
+          const add = (from: ProjectedPoint, to: ProjectedPoint) => items.push({
+            key: (from.depthT + to.depthT) / 2, order: 0.5,
+            draw: () => this.renderTrailStroke(ctx, frame, from, to, frac, widthScale),
+          });
+          if (crossing) {
+            const net = projectCourtToStage(crossing.x, crossing.y, 0, stage, framing);
+            add(start, net);
+            add(net, end);
+          } else add(start, end);
+        }
+      }
       const ballRadius = ballRadiusPx(frame, stage, ballScreen);
       // A static split outline helps track a screened ball. Keep the opaque
       // core and the trail at their true depth; never project them over a body.
@@ -1705,6 +1732,33 @@ export class PadelMatchRenderer {
     ctx.restore();
   }
 
+  private trailSegmentCount(frame: MatchRenderFrame, options: RendererOptions): number {
+    return Math.min(frame.ball.trail.length - 1, frame.readingDepth && options.reducedMotion ? 3 : frame.visualMode ? 10 : 8);
+  }
+
+  private renderTrailStroke(ctx: CanvasRenderingContext2D, frame: MatchRenderFrame,
+    a: ProjectedPoint, b: ProjectedPoint, fraction: number, scale: number): void {
+    const enhanced = Boolean(frame.visualMode);
+    const alpha = (frame.ball.opacity ?? 1) * fraction;
+    const width = Math.max(1, (enhanced ? 4.1 : 3.8) * scale * fraction);
+    ctx.save();
+    ctx.lineCap = 'round';
+    ctx.beginPath();
+    ctx.moveTo(a.x, a.y);
+    ctx.lineTo(b.x, b.y);
+    if (enhanced) {
+      ctx.strokeStyle = '#0c1622';
+      ctx.globalAlpha = alpha * 0.24;
+      ctx.lineWidth = width + 1.4;
+      ctx.stroke();
+    }
+    ctx.strokeStyle = frame.ball.trailColor;
+    ctx.globalAlpha = alpha * (frame.readingDepth ? 0.48 : enhanced ? 0.58 : 0.42);
+    ctx.lineWidth = width;
+    ctx.stroke();
+    ctx.restore();
+  }
+
   private renderBallAndTrail(
     ctx: CanvasRenderingContext2D,
     frame: MatchRenderFrame,
@@ -1717,9 +1771,8 @@ export class PadelMatchRenderer {
   ): void {
     const ballAlpha = frame.ball.opacity ?? 1;
     const trail = frame.ball.trail;
-    const enhanced = Boolean(frame.visualMode);
-    const maxSegments = Math.min(trail.length - 1, frame.readingDepth && options.reducedMotion ? 3 : enhanced ? 10 : 8);
-    if (maxSegments > 0 && ballAlpha > 0.02) {
+    const maxSegments = this.trailSegmentCount(frame, options);
+    if (!frame.depthSortedFlight && maxSegments > 0 && ballAlpha > 0.02) {
       for (let i = 0; i < maxSegments; i++) {
         const a = trail[i]!;
         const b = trail[i + 1]!;
@@ -1731,28 +1784,7 @@ export class PadelMatchRenderer {
           b.mode === 'world-3d'
             ? projectCourtToStage(b.x, b.y, b.z, stage, framing)
             : projectNativeLogicalToStage(b.x, b.y, stage, framing);
-        const frac = 1 - i / maxSegments;
-        const w = Math.max(1, (enhanced ? 4.1 : 3.8) * pa.scale * frac);
-        ctx.save();
-        ctx.lineCap = 'round';
-        if (enhanced) {
-          // Subtle dark backing keeps the trajectory readable over bright court lines and net tape.
-          ctx.strokeStyle = '#0c1622';
-          ctx.globalAlpha = frac * 0.24 * ballAlpha;
-          ctx.lineWidth = w + 1.4;
-          ctx.beginPath();
-          ctx.moveTo(pa.x, pa.y);
-          ctx.lineTo(pb.x, pb.y);
-          ctx.stroke();
-        }
-        ctx.strokeStyle = frame.ball.trailColor;
-        ctx.globalAlpha = frac * (frame.readingDepth ? 0.48 : enhanced ? 0.58 : 0.42) * ballAlpha;
-        ctx.lineWidth = w;
-        ctx.beginPath();
-        ctx.moveTo(pa.x, pa.y);
-        ctx.lineTo(pb.x, pb.y);
-        ctx.stroke();
-        ctx.restore();
+        this.renderTrailStroke(ctx, frame, pa, pb, 1 - i / maxSegments, pa.scale);
       }
     }
 

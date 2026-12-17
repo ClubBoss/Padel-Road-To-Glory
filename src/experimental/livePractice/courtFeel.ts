@@ -61,6 +61,7 @@ export function courtFeel(frame: MatchRenderFrame, point: Pick<PracticePoint, 't
   return {
     ...frame,
     clearBall: true,
+    depthSortedFlight: trackedFlight && !path,
     ...(wave1Readability ? { wave1Readability, observedCourtMark: groundOnset ? { ...observed, groundOnsetContrast: true } : observed, ...(continuousPresentation ? { continuousPresentation } : {}) } : {}),
     impactBurst: !wave1Readability && !reduced && returning && burst && (accent || burst.progress < 0.6) ? {
       ...burst,
