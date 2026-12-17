@@ -49,3 +49,21 @@ it('connects the actual live loadout and unspent budget to their existing decisi
   expect(draft).not.toContain('Open Talents');
   expect(draft).toContain('The prepared set keeps its saved setup.');
 });
+
+it('links real partner specialization to the existing comparison without describing a frozen lineup', () => {
+  const career = createArchiveCareer(1000, 'sport-stable');
+  const render = (state = career, ru = false) => renderToStaticMarkup(<AthletePlayingProfile
+    state={state} ranks={{}} ru={ru} t={(en,local)=>ru?local:en} openPartner={()=>{}} />);
+  expect(render()).toContain('Mateo Vega');
+  expect(render()).toContain('Highest current rank');
+  expect(render()).toContain('View partnership');
+  const sofia = {...career, cleared:1,
+    athlete:{...career.athlete, selectedPartnerId:'partner_sofia'}};
+  expect(render(sofia,true)).toContain('Sofia Navarro');
+  expect(render(sofia,true)).toContain('Сравнить напарников');
+  expect(render(sofia,true)).toContain('Ловкость');
+  expect(render({...sofia, draft:{plan:'balanced',rivalName:'Mia & Leo'}} as typeof career))
+    .not.toContain('wx-playing-profile-pair');
+  expect(render({...career,athlete:{...career.athlete,selectedPartnerId:'unknown'}}))
+    .not.toContain('wx-playing-profile-pair');
+});

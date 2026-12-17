@@ -1,3 +1,5 @@
+import { PARTNERS_CATALOG } from '../../content/catalogs/gameCatalog';
+import { getPartnerGrowth } from '../../core/progression/partnerGrowth';
 import { angleAccess, availableSp, level, thresholds, type RpgState } from '../../lib/legacies/progression';
 import { archiveBonus } from '../bplus/archive';
 import { DELTA_AXES, type DeltaState } from '../w19/deltaEngine';
@@ -22,13 +24,19 @@ export function SavedAthleteCadence({ rpg, t }: { rpg: RpgState; t: T }) {
   </div>;
 }
 
-export function AthletePlayingProfile({state, ranks, rpg, ru, t, openTraining, openGear, openAttributes, openTalents}: {
+export function AthletePlayingProfile({state, ranks, rpg, ru, t, openTraining, openGear, openAttributes, openTalents, openPartner}: {
   state: DeltaState; ranks: Ranks; ru: boolean; t: T;
   rpg?: RpgState;
   openTraining?: () => void; openGear?: () => void;
-  openAttributes?: () => void; openTalents?: () => void;
+  openAttributes?: () => void; openTalents?: () => void; openPartner?: () => void;
 }) {
   if (!state.archive) return null;
+  const partnerId = state.athlete.selectedPartnerId;
+  const partner = !state.draft && Object.hasOwn(PARTNERS_CATALOG, partnerId) ? PARTNERS_CATALOG[partnerId] : undefined;
+  const partnerAxes = partner && getPartnerGrowth(state.athlete, partner.id).effectiveAxes;
+  const high = partnerAxes && Math.max(...DELTA_AXES.map(axis => partnerAxes[axis]));
+  const strengths = partnerAxes && DELTA_AXES.filter(axis => partnerAxes[axis] === high)
+    .map(axis => AXIS[ru ? 'ru' : 'en'][axis]).join(' / ');
   const worn = archiveBonus(state.archive.equipped);
   const points = rpg && Math.max(0, availableSp(rpg));
   const technique = !rpg ? undefined : !angleAccess(rpg) ? t('Locked','Закрыт')
@@ -75,6 +83,13 @@ export function AthletePlayingProfile({state, ranks, rpg, ru, t, openTraining, o
             {t('Open Talents','К талантам')}
           </button>}
         </div>}
+      </div>}
+      {partner && strengths && <div className="x2-small x2-split" data-testid="wx-playing-profile-pair">
+        <p><strong>{partner.name}</strong><br />
+          {t('Highest current rank', 'Наивысший текущий ранг')}: {strengths} {high}</p>
+        {openPartner && <button type="button" className="x2-btn" style={{minHeight:44}} onClick={openPartner}>
+          {state.cleared ? t('Compare partners', 'Сравнить напарников') : t('View partnership', 'Посмотреть пару')}
+        </button>}
       </div>}
       {(openTraining || openGear) && <div className="x2-split">
         {openTraining && <button type="button" className="x2-btn" style={{minHeight:44}} onClick={openTraining}>{t('Open training','К тренировкам')}</button>}

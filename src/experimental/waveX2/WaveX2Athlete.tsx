@@ -353,6 +353,7 @@ export function WaveX2Athlete({
         } : undefined}
         openTalents={!disabled && talentWorkbench && tab !== 'talents' ? () => onTab('talents') : undefined}
         openTraining={tab !== 'training' ? () => onTab('training') : undefined}
+        openPartner={tab !== 'partner' ? () => onTab('partner') : undefined}
         openGear={tab !== 'equipment' ? () => onTab('equipment') : undefined} />}
       <div className="x2-seg" role="tablist" aria-label={t('Athlete', 'Атлет')}>
         {subTabs.map(k => (
