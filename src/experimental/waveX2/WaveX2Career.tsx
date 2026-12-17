@@ -28,6 +28,8 @@ import { PairArt } from './PairArt';
 import { DUET_CLUB_EMBLEMS, DUET_CUP_MEDALS } from '../duetVisualExcellence/careerArt';
 import { CareerArtImg } from '../duetVisualExcellence/CareerArtImg';
 import './clubhouseCareer.css';
+import { AfterCrown, WorldBook } from '../livingWorld7/LivingWorld';
+import { livingWorldEnabled } from '../livingWorld7/worldModel';
 import { ARENA_NAMES, currentObjective, livingArenaAvailable, sportingGoal, stageLabel, styleTail, titleProgress, venueName, type NextMatch, type T } from './waveX2Model';
 
 /** Career is a road: where you are, what is next, what you have won. Systems sit behind disclosure. */
@@ -107,6 +109,7 @@ export function WaveX2Career({
   const eliteTours = personalArenaShelf && deltaEliteUnlocked(state) ? state.tour?.eliteCompleted : undefined;
   const study = truthUi ? startDeltaStudy(state).study : undefined;
   const seasonChronicle = clubhouse && living && livingV05;
+  const livingWorld = seasonChronicle && playtest && typeof window !== 'undefined' && livingWorldEnabled(window.location.search);
   const clubhouseWorld = clubhouse && living && Boolean(story || universe || legacies);
   const schoolPractice = legacies && <LegacyPier restoredCanon={livingV05} premiumStory={premiumStory}
     state={state} ru={ru} tideActions={tideActions} curve={curve} />;
@@ -114,7 +117,7 @@ export function WaveX2Career({
   return (
     <div className={playtest ? 'x2-enter x6 x7-career' : 'x2-enter'} style={{ display: 'flex', flexDirection: 'column', gap: 12 }} data-testid="wx-career-hub">
 
-      {living ? <LivingCareerHeader clubhouse={clubhouse} livingV05={livingV05} state={state} ru={ru} t={t} intent={intent} disabled={disabled} onGoPlay={onGoPlay} /> : <section className="x2-card" data-testid="wx-career-now">
+      {living ? <LivingCareerHeader clubhouse={clubhouse} world={livingWorld} livingV05={livingV05} state={state} ru={ru} t={t} intent={intent} disabled={disabled} onGoPlay={onGoPlay} /> : <section className="x2-card" data-testid="wx-career-now">
         <span className="x2-eyebrow">{t('Your road', 'Ваш путь')} · {t('titles', 'титулы')} {state.cleared}/{FRONTIERS.length}</span>
         <h2 className="x2-title">{playtest ? road.venue : currentObjective(state, ru)}</h2>
         {playtest && <>
@@ -160,7 +163,9 @@ export function WaveX2Career({
       ) : universe}
       {livingV05 && !seasonChronicle && <HonorShelf state={state} ru={ru} t={t} onOpen={onOpenChapter} arenaJournal={clubhouse} />}
       {!clubhouseWorld && schoolPractice}
+      {livingWorld && <AfterCrown state={state} ru={ru} t={t} />}
       {living && <LivingCareerLadder state={state} ru={ru} t={t} chronicle={seasonChronicle} onOpenChapter={onOpenChapter} />}
+      {livingWorld && <WorldBook state={state} ru={ru} t={t} />}
 
       {playtest && !state.draft && (liveRecord || state.last) && (
         <LastSetReplay key={state.matchSeq} live={liveRecord} canonical={state.last?.match} t={t} />

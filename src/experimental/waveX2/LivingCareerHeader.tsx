@@ -12,6 +12,7 @@ import { duetMatchdayBackdrop } from '../duetVisualExcellence/matchdayArt';
 import { CareerArtImg } from '../duetVisualExcellence/CareerArtImg';
 import { venueName, type NextMatch, type T } from './waveX2Model';
 import './livingCareerProgress.css';
+import { MeetingLine } from '../livingWorld7/LivingWorld';
 
 export function LivingCareerHeader({
   state,
@@ -19,6 +20,7 @@ export function LivingCareerHeader({
   t,
   livingV05 = false,
   clubhouse = false,
+  world = false,
   intent,
   disabled,
   onGoPlay,
@@ -28,6 +30,8 @@ export function LivingCareerHeader({
   t: T;
   livingV05?: boolean;
   clubhouse?: boolean;
+  /** world7: default-off Living World head-to-head line. */
+  world?: boolean;
   intent?: NextMatch | null;
   disabled: boolean;
   onGoPlay: (keyboard?: boolean) => void;
@@ -109,6 +113,7 @@ export function LivingCareerHeader({
         </div>
       </div>
       {!venueBackdrop && matchup}
+      {world && nextPortrait && <MeetingLine state={state} name={nextPortrait} ru={ru} />}
       {road?.payoff && <div className="lc-road-beat" data-testid="wx-road-payoff">
         <Flag size={16} aria-hidden="true" />
         <div><span>{road.payoff.label}</span><strong>{road.payoff.name}</strong></div>
