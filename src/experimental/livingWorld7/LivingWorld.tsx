@@ -326,15 +326,16 @@ export function AfterCrown({ state, ru, t, disabled = false, onPrepareRematch, o
 }) {
   const items = afterCrown(state, ru);
   if (!items) return null;
-  const open = items.filter(item => !item.done).length;
   const canAct = !disabled && !state.draft && !state.tour?.active;
   const arenaOpen = livingArenaAvailable(state);
   const collection = state.archive && onOpenCollection ? collectionSummary(state) : undefined;
+  const collectionOpen = collection !== undefined && collection.owned < collection.total;
+  const hasOpenGoals = collectionOpen || items.some(item => !item.done);
   return (
     <section className="x2-card lw-after" data-testid="lw-after-crown" aria-label={t('After the Crown', 'После Короны')}>
       <p className="x2-eyebrow">{t('Four club titles won', 'Четыре клубных титула взяты')}</p>
       <h3 className="x2-h3">{t('After the Crown', 'После Короны')}</h3>
-      <p className="x2-small">{open
+      <p className="x2-small">{hasOpenGoals
         ? t('Optional goals from your own record. They add no new rewards.', 'Цели по желанию из вашей собственной истории. Новых наград они не дают.')
         : t('Every goal in your record is complete.', 'Все цели из вашей истории выполнены.')}</p>
       <ul>
@@ -378,10 +379,10 @@ export function AfterCrown({ state, ru, t, disabled = false, onPrepareRematch, o
                 `${collection.owned}/${collection.total} items · ${collection.basic}/4 basic series`,
                 `${collection.owned}/${collection.total} предм. · базовых серий: ${collection.basic}/4`,
               )}</small>
-              {canAct && collection.owned < collection.total && (
+              {canAct && collectionOpen && (
                 <button type="button" className="x2-btn is-small is-quiet lw-after-btn" data-testid="lw-after-collection-action"
                   onClick={event => onOpenCollection?.(event.detail === 0)}>
-                  {t('Open Collection', 'Открыть коллекцию')}
+                  {t('Review equipment', 'Посмотреть экипировку')}
                 </button>
               )}
             </span>

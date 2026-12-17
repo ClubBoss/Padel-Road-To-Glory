@@ -1209,7 +1209,7 @@ export function WaveX2CareerView({
             } : undefined}
             onPrepareWorldPair={clubhouse && playtest && living && mayNavigateJournal && !disabled && !state.draft && !state.tour?.active ? (pick, keyboard) => {
               if (matchIntent(state, pick)?.live !== true) return;
-              setChoice(pick);
+              chooseMatchday(pick);
               goFromControl('matchday', keyboard);
             } : undefined}
             onPrepareAfterCrownRematch={clubhouse && playtest && living && mayNavigateJournal && !disabled && !state.draft && !state.tour?.active ? (rivalName, keyboard) => {

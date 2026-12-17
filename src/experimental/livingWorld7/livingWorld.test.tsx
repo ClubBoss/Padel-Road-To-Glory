@@ -160,6 +160,15 @@ describe('after the Crown (P06)', () => {
     expect(openHtml).toContain('data-testid="lw-after-cup-action"');
     expect(openHtml).toContain('data-testid="lw-after-tour-action"');
 
+    const allSportGoalsDone = {
+      ...openArena, world: base.world, arenaMastery: ['glass', 'overhead', 'precision'],
+      tour: { completed: { styles: 1, mastery: 1 } },
+    } as unknown as DeltaState;
+    expect(afterCrown(allSportGoalsDone, false)?.every(goal => goal.done)).toBe(true);
+    const collectionOnly = renderToStaticMarkup(<AfterCrown state={allSportGoalsDone} ru={false} t={tEn} onOpenCollection={noop} />);
+    expect(collectionOnly).toContain('Review equipment');
+    expect(collectionOnly).not.toContain('Every goal in your record is complete.');
+
     // Active draft suppresses all AfterCrown actions
     const drafted = { ...openArena, draft: { rivalName: 'Bruno & Alba' } as NonNullable<DeltaState['draft']> };
     const draftHtml = renderToStaticMarkup(<AfterCrown state={drafted} ru={false} t={tEn}
