@@ -360,6 +360,14 @@ export function WaveX2Athlete({
     setAxis(selected);
     athleteView.current?.querySelector<HTMLElement>(`[data-testid="wx-axis-${selected}"]`)?.focus();
   };
+  const creditedAxis = clubhouse && training && !disabled && !state.draft &&
+    !state.training && !program && !activeCoach && !earthActive && drillReceipt?.axis !== 'endurance'
+    ? drillReceipt?.axis : undefined;
+  const creditedProgress = creditedAxis && perm[creditedAxis] < DEVELOPMENT_CAP
+    ? effortProgress(state, creditedAxis, curve) : undefined;
+  const creditedContinuation = creditedAxis && creditedProgress && creditedProgress.goal > creditedProgress.effort
+    ? {remaining: creditedProgress.goal - creditedProgress.effort, open: () => focusExistingDrill(creditedAxis)}
+    : undefined;
   const visibleDrillClock = (drill: NonNullable<typeof program>) => {
     const clock = trainingClock(state, drill, t);
     if (!clubhouse || (!drill.paused && !state.draft && !(drill === program && activeCoach))) return clock;
@@ -410,7 +418,7 @@ export function WaveX2Athlete({
       </div>
 
       {developmentMatch && !disabled && !state.draft && !state.training && !state.development?.home &&
-        !state.development?.coach && !earthActive && !pairing && !gearReturn && !(training && drillReceipt && trainingMatch) &&
+        !state.development?.coach && !earthActive && !pairing && !gearReturn && !(training && drillReceipt && (trainingMatch || creditedContinuation)) &&
         <div className="x2-row">
           <small>{developmentMatch.rival}</small>
           <button type="button" className="x2-btn is-small is-quiet" style={{minHeight:44}}
@@ -722,7 +730,8 @@ export function WaveX2Athlete({
             <span className="x2-chip is-good x2-num"><Sparkles size={12} aria-hidden="true" />{state.xp} XP</span>
           </div>}
           {training && drillReceipt && !state.draft && !state.development?.home && !state.development?.coach && !earthActive && (
-            !state.training && !disabled && trainingMatch ? <TrainingMatchHandoff receipt={drillReceipt} target={trainingMatch} ru={ru} t={t} /> :
+            !state.training && !disabled && (trainingMatch || creditedContinuation)
+              ? <TrainingMatchHandoff receipt={drillReceipt} target={trainingMatch} continuation={creditedContinuation} ru={ru} t={t} /> :
             <p className="x2-small" role="status" data-testid="wx-training-receipt">
               {t('Training complete', 'Занятие завершено')} · {drillReceipt.axis === 'endurance' ? t('Endurance', 'Выносливость') : AXIS[lang][drillReceipt.axis]}: {t(
                 `+${drillReceipt.effort} effort`, `+${drillReceipt.effort} усилий`,

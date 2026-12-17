@@ -4,7 +4,7 @@ import { describe, expect, it } from 'vitest';
 import { createArchiveCareer } from '../v10g/sportFirst';
 import { canPlayChampion, lockDeltaTactic, prepareDeltaMatch, settleDeltaSportingScore } from '../w19/deltaEngine';
 import { WaveX2Athlete } from './WaveX2Athlete';
-import { startCoach, startHomeProgram, toggleHomeProgram } from '../v10c/development';
+import { creditEffort, startCoach, startHomeProgram, toggleHomeProgram } from '../v10c/development';
 
 describe('athlete gear copy', () => {
   it('names unavailable Focus without implying that saving PP opens it in either locale', () => {
@@ -329,4 +329,25 @@ it('opens the active coach ahead of a suspended home drill, with remaining time 
   expect(render({...home,draft:{rivalName:'Mia & Leo'}} as typeof home)).toContain('Paused for match · 60s left');
   expect(render(initial)).not.toContain('wx-view-home-drill');
   expect(render(both)).not.toContain('wx-training-receipt');
+});
+
+it('keeps the credited drill’s next-rank gap inspectable even when there is no legal Matchday handoff', () => {
+  const noOp = () => {};
+  const curve = {requirement:()=>20,bonus:()=>0};
+  const state = creditEffort(createArchiveCareer(1000,'sport-stable'), 'control', 12, curve);
+  const render = (s = state, ru = false, target = false, disabled = false) => renderToStaticMarkup(<WaveX2Athlete
+    state={s} clubhouse playtest convergence tab="training" ru={ru} disabled={disabled} t={(en,local)=>ru?local:en}
+    drillReceipt={{axis:'control',effort:12,gain:0}} curve={curve}
+    trainingMatch={target?{rival:'Marcos & Elena',mode:'live',open:noOp}:undefined}
+    onTab={noOp} onEquip={noOp} onBuyCase={noOp} onTrainAxis={noOp} onToggleHomeProgram={noOp}
+    onCancelHomeProgram={noOp} onStartCoach={noOp} onImproveAxis={noOp} onSelectSide={noOp}
+    onInviteTrial={noOp} onSwitchPartner={noOp} onChoosePerk={noOp}/>);
+  expect(render()).toContain('8 effort to next base rank');
+  expect(render()).toContain('Review Control drills');
+  expect(render()).not.toContain('training-match-setup');
+  expect(render(state,true,true)).toContain('К тренировкам: Контроль');
+  expect(render(state,false,true)).toContain('training-match-setup');
+  expect(render(startHomeProgram(state,'agility'))).not.toContain('training-review-axis');
+  expect(render(state,false,false,true)).not.toContain('training-review-axis');
+  expect(render({...state,athlete:{...state.athlete,axes:{...state.athlete.axes,control:30}}})).not.toContain('training-review-axis');
 });
