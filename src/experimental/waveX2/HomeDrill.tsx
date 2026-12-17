@@ -40,7 +40,9 @@ export function HomeDrill({curve, rpg, earthSeconds, completeRpg, nextTrainingUx
   onToggle: () => void; onStop: () => void; /** Omitted in the V0.2 slice, where Home trainers replace the one-off gear. */ onGear?: (a: PrimaryAxisId) => void; onOptions: (a: PrimaryAxisId, keyboard: boolean) => void;
 }) {
   const ref = useRef<HTMLDialogElement>(null);
-  const [axis,setAxis] = useState<PrimaryAxisId>('power');
+  const trainableMask = AXES.reduce((mask, key, index) => state.athlete.axes[key] < 30 ? mask | (1 << index) : mask, 0);
+  const firstTrainable = AXES.find((_, index) => (trainableMask & (1 << index)) !== 0);
+  const [axis,setAxis] = useState<PrimaryAxisId>(() => nextTrainingUx ? firstTrainable ?? 'power' : 'power');
   const [long,setLong] = useState(false);
   const dev = state.development;
   const program = dev?.coach ?? dev?.home;
@@ -52,6 +54,11 @@ export function HomeDrill({curve, rpg, earthSeconds, completeRpg, nextTrainingUx
   useEffect(() => {
     if (program) setAxis(program.axis);
   }, [program?.axis]);
+  const hasProgram = Boolean(program);
+  useEffect(() => {
+    if (!open || !nextTrainingUx || hasProgram || !firstTrainable) return;
+    setAxis(previous => trainableMask & (1 << AXES.indexOf(previous)) ? previous : firstTrainable);
+  }, [open, nextTrainingUx, hasProgram, firstTrainable, trainableMask]);
   if (!dev || !open) return <dialog ref={ref} className="hd-sheet" />;
   const a = program?.axis ?? axis;
   const names = { ...AXIS[ru ? 'ru' : 'en'], endurance: t('Endurance', 'Выносливость') };

@@ -10,6 +10,7 @@ import './premiumHome.css';
 import './clubhouseHome.css';
 import { TrainingMatchHandoff, type DrillContinuation, type TrainingMatchTarget } from './TrainingMatchHandoff';
 import { savedSetCopy, type SavedSetPhase } from './savedSetPresentation';
+import { HOME_MS } from '../v10c/development';
 import { availableSp, type RpgState } from '../../lib/legacies/progression';
 import { SavedAthleteCadence } from './AthletePlayingProfile';
 import type { DrillReceipt } from './drillProgress';
@@ -121,6 +122,10 @@ export function WaveX2Home({
   const paused = state.draft || (active && 'paused' in active && active.paused);
   const kind = active && active === state.development?.coach ? t('Coach', 'Тренер') : t('Drill', 'Тренировка');
   const names = { ...AXIS[ru ? 'ru' : 'en'], endurance: t('Endurance', 'Выносливость') };
+  const shortDrillAvailable = clubhouse && playtest && drillStatusButton && state.development &&
+    !disabled && !busyPlay && !state.draft && !active && earthRemainingMs === undefined &&
+    DELTA_AXES.some(axis => state.athlete.axes[axis] < 30);
+  const shortMinutes = HOME_MS / 60000;
   const earthAction = t('View Endurance drill', 'Открыть тренировку выносливости');
   const drillLabel = earth ? `${names.endurance} · ${trainingClock(state, earth, t)}` : active ? `${kind} · ${names[active.axis]} · ${integrity ? trainingClock(state, active, t) : paused ? t('Paused', 'Пауза') : Math.ceil(active.remainingMs / 1000) + t('s', ' с')}`
     : drillReceipt && (drillReceipt.gain ? `${names[drillReceipt.axis]} +${drillReceipt.gain}`
@@ -244,13 +249,14 @@ export function WaveX2Home({
             className={`x2-hotspot ${(playtest ? (active || earth) && !paused : program) ? 'is-active' : ''}${raiseReady ? ' is-ready' : ''}`}
             data-testid="wx-train-anchor"
             data-training={room?.training}
-            aria-label={earth ? earthAction + ' · ' + drillLabel : room && drillLabel ? t(`Training: ${drillLabel}`, `Тренировки: ${drillLabel}`) : undefined}
+            aria-label={earth ? earthAction + ' · ' + drillLabel : shortDrillAvailable ?
+              t(`Training · free drills from ${shortMinutes} min`, `Тренировки · бесплатные занятия от ${shortMinutes} мин`) : room && drillLabel ? t(`Training: ${drillLabel}`, `Тренировки: ${drillLabel}`) : undefined}
             data-raise-ready={raiseReady ? 'yes' : undefined}
             style={{ left: `${plate.train.left}%`, top: `${plate.train.top}%` }}
             onClick={event => earth && onOpenEarthTraining ? onOpenEarthTraining(event.detail === 0) : onOpenTraining()}
           >
             <i><Dumbbell size={15} aria-hidden="true" /></i>
-            <span className="x2-hotspot-label">{earth ? names.endurance : !playtest && program ? t('Training', 'Идёт') : raiseReady ? drillStatusButton ? t('Train · XP', 'Тренировка · XP') : t('Train · +1 ready', 'Тренировка · +1') : t('Train', 'Тренировка')}</span>
+            <span className="x2-hotspot-label">{earth ? names.endurance : !playtest && program ? t('Training', 'Идёт') : raiseReady ? drillStatusButton ? t('Train · XP', 'Тренировка · XP') : t('Train · +1 ready', 'Тренировка · +1') : shortDrillAvailable ? t(`Train · ${shortMinutes} min`, `Тренировка · ${shortMinutes} мин`) : t('Train', 'Тренировка')}</span>
           </button>
         </div>
   );

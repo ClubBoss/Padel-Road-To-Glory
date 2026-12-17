@@ -4,6 +4,8 @@ import { IncHomePanel } from '../incrementalV02/IncHomePanel';
 import { tierCap } from '../incrementalV02/economy';
 import { configOf, freshInc, INC_VERSION_V2 } from '../incrementalV02/state';
 import { createArchiveCareer } from '../v10g/sportFirst';
+import { HomeDrill } from './HomeDrill';
+import { startHomeProgram } from '../v10c/development';
 import { WaveX2Home } from './WaveX2Home';
 
 const noop = () => undefined;
@@ -142,4 +144,26 @@ it('shows and links the restored active Endurance drill once without displacing 
   expect(render({earthRemainingMs: 28_100, onOpenEarthTraining:undefined})).not.toContain('View Endurance drill');
   expect(render({earthRemainingMs: 0})).not.toContain('View Endurance drill');
   expect(render({earthRemainingMs: 28_100, clubhouse:false})).not.toContain('View Endurance drill');
+});
+
+it('surfaces a reachable free short session and leaves existing activity controls intact', () => {
+  const partial = { ...state, athlete:{...state.athlete,axes:{...state.athlete.axes,power:30}} };
+  const capped = {...partial, athlete:{...partial.athlete,axes:{...partial.athlete.axes,agility:30,control:30}}};
+  const render = (props: Partial<Parameters<typeof WaveX2Home>[0]> = {}) =>
+    renderToStaticMarkup(<WaveX2Home state={partial} playtest living experience clubhouse drillStatusButton ru={false} t={t}
+      disabled={false} busyPlay={false} onPlay={noop} onOpenMatchday={noop} onOpenWardrobe={noop}
+      onOpenTraining={noop} onUpgradeHome={noop} onCollect={noop} {...props}/>);
+  expect(render()).toContain('Training · free drills from 1 min');
+  expect(render({ru:true,t:(_en,ru)=>ru})).toContain('Тренировки · бесплатные занятия от 1 мин');
+  for(const props of [{state:capped}, {disabled:true}, {busyPlay:true},
+    {state:startHomeProgram(partial,'agility')}, {earthRemainingMs:10000,onOpenEarthTraining:noop}, {clubhouse:false}]) {
+    expect(render(props)).not.toContain('free drills from 1 min');
+  }
+  const drill = (snapshot:typeof partial) => renderToStaticMarkup(<HomeDrill state={snapshot} open nextTrainingUx ru={false} t={t}
+    disabled={false} onClose={noop} onTrain={noop} onCoach={noop} onToggle={noop} onStop={noop} onOptions={noop}/>);
+  expect(drill(partial)).toMatch(/aria-pressed="true" data-testid="hd-axis-agility"/);
+  expect(drill(partial)).not.toMatch(/disabled="" data-testid="hd-start"/);
+  expect(drill(capped)).toMatch(/disabled="" data-testid="hd-start"/);
+  expect(drill(startHomeProgram({...partial,athlete:{...partial.athlete,axes:{...partial.athlete.axes,power:5}}},'power')))
+    .toContain('data-testid="hd-timer"');
 });
