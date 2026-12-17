@@ -105,6 +105,7 @@ export function WaveX2Athlete({
   earthActive,
   onTab,
   onEquip,
+  onEquipConfirmed,
   onBuyCase,
   onTrainAxis,
   onToggleHomeProgram,
@@ -129,6 +130,7 @@ export function WaveX2Athlete({
   tab: X2AthleteTab;
   onTab: (tab: X2AthleteTab) => void;
   onEquip: (id: ModelId) => void;
+  onEquipConfirmed?: (id: ModelId) => Promise<boolean>;
   onBuyCase: (request: { kind: 'sport' } | { kind: 'focus'; slot: ArchiveSlot }) => void;
   /** Slot to open first, e.g. the slot of an item just equipped from a reward. */
   focusSlot?: ArchiveSlot;
@@ -189,6 +191,24 @@ export function WaveX2Athlete({
   const compareCommitted = Boolean(compareChoice &&
     state.archive?.equipped[archiveModel(compareChoice).slot] === compareChoice);
   const compareId = compareCommitted ? undefined : compareChoice;
+  const equipInFlight = useRef<ModelId | undefined>(undefined);
+  const [equipAttempt, setEquipAttempt] = useState<{ model: ModelId; phase: 'saving' | 'retry' }>();
+  async function confirmComparedKit(model: ModelId) {
+    if (!onEquipConfirmed || !clubhouse) {
+      onEquip(model);
+      return;
+    }
+    if (equipInFlight.current) return;
+    equipInFlight.current = model;
+    setEquipAttempt({model, phase:'saving'});
+    try {
+      setEquipAttempt(await onEquipConfirmed(model) ? undefined : {model, phase:'retry'});
+    } catch {
+      setEquipAttempt({model, phase:'retry'});
+    } finally {
+      equipInFlight.current = undefined;
+    }
+  }
   const comparePanel = useRef<HTMLDivElement>(null);
   const activeSlotButton = useRef<HTMLButtonElement>(null);
   const focusKitAfterCompare = useRef<ModelId | undefined>(undefined);
@@ -505,12 +525,18 @@ export function WaveX2Athlete({
                         })}
                       </dl>
                       <button type="button" className="x2-cta" style={{minHeight:44}} data-testid={`wx-equip-${m.id}`}
-                        disabled={disabled || Boolean(state.draft)} onClick={event => {
+                        disabled={disabled || Boolean(state.draft) || equipAttempt?.phase === 'saving'} onClick={event => {
                           // Do not say Equip succeeded here; the visible kit still derives from committed state.
                           focusKitAfterCompare.current = gearFocusRecovery && event.detail === 0 ? m.id : undefined;
-                          onEquip(m.id);
+                          void confirmComparedKit(m.id);
                         }}>
-                        {t('Equip','Надеть')}</button>
+                        {equipAttempt?.model === m.id && equipAttempt.phase === 'saving'
+                          ? t('Saving…','Сохраняется…') : t('Equip','Надеть')}</button>
+                      {equipAttempt?.model === m.id && <small className="x2-small" role="status">
+                        {equipAttempt.phase === 'saving'
+                          ? t('Waiting for the saved kit.', 'Ожидаем сохранения комплекта.')
+                          : t('Not saved. Check the worn kit or try again.', 'Не сохранено. Проверьте комплект или повторите.')}
+                      </small>}
                     </div>}
                   </div>;
                   return (

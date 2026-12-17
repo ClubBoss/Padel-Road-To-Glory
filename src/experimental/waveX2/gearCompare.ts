@@ -37,6 +37,11 @@ export function compareToEquipped(equipped: ArchiveLoadout, id: ModelId): GearCo
   return { verdict: gains && losses ? 'mixed' : gains ? 'upgrade' : losses ? 'weaker' : 'equal', deltas, current };
 }
 
+/** A resolved request is not an equip unless the committed slot contains that exact model. */
+export function committedComparedKit(id: ModelId, committed?: ArchiveLoadout): boolean {
+  return committed?.[archiveModel(id).slot] === id;
+}
+
 /** True when equipping is a real sporting gain or trade-off the player may want right now. */
 export const worthEquipping = (verdict: GearVerdict) => verdict === 'starter' || verdict === 'upgrade' || verdict === 'mixed';
 

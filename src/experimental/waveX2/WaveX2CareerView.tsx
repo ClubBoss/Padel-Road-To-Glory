@@ -57,7 +57,7 @@ import { resolveX3EquipmentSlotArt } from '../waveX3/waveX3Assets';
 import { firstServes } from '../waveX3/playtestFeedback';
 import { KitIcon, kitSource } from './PlaytestKit';
 import { ReceiptDraws } from './GearDecision';
-import { compareToEquipped, worthEquipping } from './gearCompare';
+import { committedComparedKit, compareToEquipped, worthEquipping } from './gearCompare';
 import { resultPpGain, setOutcome } from './economyCopy';
 import { X3PairArt } from '../waveX3/X3PairArt';
 import { WaveX2Athlete, type X2AthleteTab } from './WaveX2Athlete';
@@ -896,6 +896,9 @@ export function WaveX2CareerView({
             tab={athleteTab}
             onTab={chooseAthleteSubtab}
             onEquip={(id: ModelId) => void onDevelop(s => (s.archive ? equipArchiveModel(s, id, s.archive.revision) : s))}
+            onEquipConfirmed={clubhouse && integrity ? async (id: ModelId) =>
+              committedComparedKit(id, (await onDevelop(s => s.archive ? equipArchiveModel(s, id, s.archive.revision) : s))?.archive?.equipped)
+              : undefined}
             onBuyCase={(req: { kind: 'sport' } | { kind: 'focus'; slot: ArchiveSlot }) =>
               void onDevelop(s => (s.archive ? buyArchiveCase(s, archiveTier(s.cleared), req, s.archive.revision) : s))}
             onTrainAxis={(axis: PrimaryAxisId, extended = false) =>

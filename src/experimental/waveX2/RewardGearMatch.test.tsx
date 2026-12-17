@@ -1,3 +1,4 @@
+import { committedComparedKit } from './gearCompare';
 import { readFileSync } from 'node:fs';
 import { renderToStaticMarkup } from 'react-dom/server';
 import { expect, it } from 'vitest';
@@ -171,4 +172,10 @@ it('shows the whole Live build for an owned swap, without passing off a preview 
     expect(gear({...props, state:{...equipped,draft:{} as NonNullable<typeof state.draft>}}))
       .not.toContain('wx-compare-kit-label');
   }
+});
+
+it('never acknowledges an equip from a failed write or a different committed item', () => {
+  expect(committedComparedKit(model, undefined)).toBe(false);
+  expect(committedComparedKit(model, {overgrip:'1:overgrip:common'})).toBe(false);
+  expect(committedComparedKit(model, {overgrip:model})).toBe(true);
 });
