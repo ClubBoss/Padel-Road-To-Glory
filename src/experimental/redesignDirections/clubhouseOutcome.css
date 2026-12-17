@@ -204,10 +204,14 @@
   border: 1px solid #df9b817a;
 }
 .x2[data-ux-direction="clubhouse"] .living-result[data-club-result] .x2-gain[data-zero="true"] {
-  opacity: .46;
+  color: #9eb5b0;
+}
+.x2[data-ux-direction="clubhouse"] .living-result[data-club-result] .x2-gain[data-zero="true"] svg {
+  color: #93aba6;
 }
 .x2[data-ux-direction="clubhouse"] .living-result[data-club-result] .x2-gain[data-zero="true"] strong {
-  color: var(--x2-text-3, #c3b8ad);
+  color: #b7cac5;
+  font-weight: 500;
 }
 .x2[data-ux-direction="clubhouse"] .living-result[data-club-result] [data-testid="result-new-point"] {
   display: flex;

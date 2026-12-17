@@ -461,12 +461,12 @@
     gap: 4px;
   }
   .x2[data-ux-direction="clubhouse"] [data-athlete-tab="equipment"] [data-testid="wx-paperdoll"] .x2-slot {
-    min-block-size: 46px;
-    padding: 3px 2px;
+    min-block-size: 48px;
+    padding: 4px 3px;
     gap: 2px;
   }
   .x2[data-ux-direction="clubhouse"] [data-athlete-tab="equipment"] [data-testid="wx-paperdoll"] .x2-slot img {
-    max-block-size: 28px;
+    max-block-size: 32px;
   }
   .x2[data-ux-direction="clubhouse"] [data-athlete-tab="training"] .x6-stage {
     min-height: 92px;

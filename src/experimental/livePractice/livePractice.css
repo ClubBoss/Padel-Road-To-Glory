@@ -916,12 +916,21 @@
   color: #ffe7dc;
   background: rgba(52, 31, 28, 0.94);
 }
-.live-practice[data-playtest][data-ux-direction="clubhouse"] .court-zone-guide {
-  inset-block-end: 0;
-  padding-block: 8px max(10px, env(safe-area-inset-bottom));
-  background: linear-gradient(180deg, rgba(16, 26, 27, 0.72), rgba(16, 26, 27, 0.96));
-  border-block-start: 1px solid rgba(180, 138, 100, 0.34);
-  backdrop-filter: blur(4px);
+/* Ground the bottom touch-zone legend only in tall letterboxed viewports where
+   non-court margin exists below the stage, preserving baseline compact 320px
+   height without blurring or obscuring near-court glass/turf. */
+@media (min-height: 740px) {
+  .live-practice[data-playtest][data-ux-direction="clubhouse"] .court-zone-guide {
+    inset-block-end: 0;
+    padding-block: 6px max(10px, env(safe-area-inset-bottom));
+    background: linear-gradient(180deg, rgba(16, 26, 27, 0.84), rgba(16, 26, 27, 0.96));
+    border-block-start: 1px solid rgba(180, 138, 100, 0.34);
+  }
+}
+@media (max-width: 359px) {
+  .live-practice[data-playtest][data-ux-direction="clubhouse"] .court-zone-guide {
+    padding-block: 4px max(6px, env(safe-area-inset-bottom));
+  }
 }
 .live-practice[data-ux-direction="clubhouse"] .live-finish {
   gap: 7px;
