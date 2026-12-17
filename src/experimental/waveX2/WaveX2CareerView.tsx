@@ -799,6 +799,7 @@ export function WaveX2CareerView({
               </summary>
               <LegacyAthlete cupWithRpg directEarthTraining={completeRpg} rpg={convergence.rpg} delta={state} remaining={convergence.earth}
                 reviewPermanentAllocation={reviewAllocation}
+                ordinaryQuickPrep={developmentPreparationEnabled && trainingMode === 'quick'}
                 disabled={disabled || (reviewAllocation && Boolean(problemText || onReopen || pendingPlay))}
                 ru={ru} act={convergence.act} />
             </details> : undefined}

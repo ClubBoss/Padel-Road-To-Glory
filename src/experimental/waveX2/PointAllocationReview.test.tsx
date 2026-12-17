@@ -41,6 +41,16 @@ describe('A permanent point has an explicit, truthful, optional review', () => {
     expect(renderToStaticMarkup(<PointAllocationReview choice={allowed} onInvest={noop} onKeep={noop} t={text} />))
       .not.toContain('equip Soft Angle');
   });
+  it('distinguishes Quick base-stat growth from Live point allocation, only in eligible Quick preparation', () => {
+    const base={rpg:earned,delta,disabled:false,ru:false,act:noop};
+    const en=renderToStaticMarkup(<LegacyAthlete {...base} ordinaryQuickPrep />);
+    expect(en).toContain('These points and Soft Angle do not affect Quick sets.');
+    expect(en).toContain('Train Power, Agility or Control to build toward a base rank that Quick uses.');
+    expect(renderToStaticMarkup(<LegacyAthlete {...base} ru ordinaryQuickPrep />)).toContain('Эти очки и «Мягкий угол» не влияют на быстрые сеты.');
+    expect(renderToStaticMarkup(<LegacyAthlete {...base} />)).not.toContain('convergence-quick-prep');
+    expect(renderToStaticMarkup(<LegacyAthlete {...base} delta={prepareDeltaMatch(delta,false,'balanced')} ordinaryQuickPrep />)).not.toContain('convergence-quick-prep');
+    expect(renderToStaticMarkup(<LegacyAthlete {...base} disabled ordinaryQuickPrep />)).not.toContain('convergence-quick-prep');
+  });
   it('won’t project a stale or forbidden purchase, and preserves legacy controls without opt-in', () => {
     expect(pointAllocationPreview(freshRpg(),delta,'power')).toBeNull();
     expect(pointAllocationPreview(earned,prepareDeltaMatch(delta,false,'balanced'),'power')).toBeNull();
