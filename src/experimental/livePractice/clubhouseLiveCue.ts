@@ -1,8 +1,23 @@
-import type { PracticeEvent } from './simulation';
+import type { Athlete, PracticeEvent } from './simulation';
 
 /** A committed swing has resolved; held intent must not cover its result. */
 export const isResolvedSwingCue = (cue?: string) => cue === 'whiff' || cue === 'downgrade' ||
   cue === 'swingOutOfReach' || cue === 'swingNotPlayable';
+
+export function isManualReturnCue(cue?: string) {
+  return cue === 'manualReturn' || cue === 'manualLob' || cue === 'manualPressure';
+}
+
+export function manualReturnCue(
+  event: Extract<PracticeEvent, { kind: 'stroke' }>,
+  shot: Pick<NonNullable<Athlete['stroke']>, 'explicit' | 'impact' | 'madeContact'> | null,
+) {
+  if (event.actor !== 'alex' || event.incoming <= 0 || !shot?.explicit ||
+      !shot.madeContact || shot.impact !== event.tick) return;
+  if (event.action === 'lob') return 'manualLob';
+  if (event.resolved === 'pressure') return 'manualPressure';
+  return 'manualReturn';
+}
 
 export function missedSwingCue(event: Extract<PracticeEvent, { kind: 'whiff' }>, clubhouse: boolean) {
   if (!clubhouse || event.actor !== 'alex') return 'whiff';
@@ -10,7 +25,7 @@ export function missedSwingCue(event: Extract<PracticeEvent, { kind: 'whiff' }>,
 }
 
 export function liveReadoutPriority(cue: string | undefined, hasAimLabel: boolean, clubhouse: boolean) {
-  if (clubhouse && isResolvedSwingCue(cue)) return 'cue';
+  if (clubhouse && (isResolvedSwingCue(cue) || isManualReturnCue(cue))) return 'cue';
   if (hasAimLabel) return 'aim';
   return cue && cue !== 'takeover' ? 'cue' : undefined;
 }

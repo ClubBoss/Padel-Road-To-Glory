@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { appliedSoftAngle, isResolvedSwingCue, liveReadoutPriority, manualHandoffReadout, missedSwingCue } from './clubhouseLiveCue';
+import { appliedSoftAngle, isResolvedSwingCue, liveReadoutPriority, manualHandoffReadout, manualReturnCue, missedSwingCue } from './clubhouseLiveCue';
 
 describe('Clubhouse live readout', () => {
   it('shows a real missed or downgraded swing in the existing cue slot rather than held aim', () => {
@@ -63,4 +63,20 @@ it('shows the recorded miss above held aim without promising the next ball', () 
     expect(liveReadoutPriority(cue, true, true)).toBe('cue');
     expect(missedSwingCue(event, false)).toBe('whiff');
   }
+});
+
+
+it('acknowledges only Alex’s observed, manually committed return in the existing readout', () => {
+  const shot = { explicit: true, madeContact: true, impact: 17 } as const;
+  const hit = { kind: 'stroke', actor: 'alex', action: 'forehand', tick: 17, incoming: 8,
+    x: 0, y: 1, z: 5, reach: .4, speed: 16, stretch: .4, offGlass: false } as const;
+  expect(manualReturnCue(hit, shot)).toBe('manualReturn');
+  expect(manualReturnCue({ ...hit, action: 'lob' }, shot)).toBe('manualLob');
+  expect(manualReturnCue({ ...hit, resolved: 'pressure' }, shot)).toBe('manualPressure');
+  expect(manualReturnCue({ ...hit, incoming: 0 }, shot)).toBeUndefined();
+  expect(manualReturnCue({ ...hit, actor: 'mateo' }, shot)).toBeUndefined();
+  expect(manualReturnCue(hit, { ...shot, explicit: undefined })).toBeUndefined();
+  expect(manualReturnCue(hit, { ...shot, impact: 16 })).toBeUndefined();
+  expect(manualReturnCue(hit, { ...shot, madeContact: false })).toBeUndefined();
+  expect(liveReadoutPriority('manualLob', true, true)).toBe('cue');
 });
