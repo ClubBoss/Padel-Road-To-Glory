@@ -162,3 +162,11 @@
     padding-inline: .65rem;
   }
 }
+
+.club-result-earned-crest {
+  flex: 0 0 36px;
+  object-fit: contain;
+  image-rendering: pixelated;
+}
+.club-result-earned-title { min-width: 0; overflow-wrap: anywhere; }
+.club-result-earned-title > small { display: block; color: #ecd5ab; }

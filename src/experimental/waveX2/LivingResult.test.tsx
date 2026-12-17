@@ -443,6 +443,28 @@ it('names the real Cup destination for the exact settled Crown win without addin
   ]) expect(render(false, other)).not.toContain('result-crown-cup');
 });
 
+it('reuses the career emblem only for the exact earned club title receipt', () => {
+  const base = playLiveSet(stageSetup('advanced').setup, PHYSICAL_POWER_V1_SCALE, 'idle');
+  const state = createArchiveCareer(1000, 'sport-stable');
+  state.cleared = 4; state.titles = 4; state.matchSeq = 21;
+  state.archive!.cases = [{ kind:'earned', milestone:'milestone:title:4', seq:21, tier:4, ppHalf:0, cashCents:0, draws:[] }];
+  const rival = 'Helena & Marco';
+  const record = {...base, setup:{...base.setup, frontierIndex:3, seq:21, champion:true, rivalName:rival},
+    outcome:{...base.outcome,winner:'near' as const,finalScore:{...base.outcome.finalScore,gamesPlayer:4,gamesOpponent:2,setsWonPlayer:1,setsWonOpponent:0}}};
+  const reward = {...loss, won:true, champion:true, scoreLabel:'4–2', rival};
+  const render = (other:Partial<Parameters<typeof LivingResult>[0]> = {}) => renderToStaticMarkup(
+    <LivingResult {...actions} clubhouse explainRewardSource state={state} liveRecord={record} reward={reward} {...other} />);
+  expect(render()).toContain('wx-result-earned-club-emblem');
+  expect(render()).toContain('/assets/duet-visual-excellence/career/emblem-champions-arena.webp');
+  expect(render({ru:true,t:(_en, ru)=>ru})).toContain('wx-result-earned-club-name');
+  for (const patch of [{clubhouse:false}, {reward:{...reward,champion:false}},
+    {reward:{...reward,arenaEvent:'glass' as const}}, {reward:{...reward,scoreLabel:'4–1'}},
+    {liveRecord:{...record,setup:{...record.setup,frontierIndex:2}}},
+    {state:{...state,archive:{...state.archive!,cases:[]}}}, {problemText:'Reopen'}]) {
+    expect(render(patch)).not.toContain('wx-result-earned-club-emblem');
+  }
+});
+
 it('shows next-point XP only for the latest durable canonical loss credit of this exact receipt', () => {
   const base = createArchiveCareer(1000, 'sport-stable');
   const sample = settleDeltaMatch(lockDeltaTactic(prepareDeltaMatch(base, false, 'balanced'), 'balanced'), 'balanced');

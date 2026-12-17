@@ -15,12 +15,14 @@ import type { LiveMatchRecord } from '../liveSettlement/record';
 import { FRONTIERS } from '../w181/idleBattlerEngine';
 import { DELTA_ARENA_EVENTS, type DeltaState } from '../w19/deltaEngine';
 import type { WaveXRewardInfo } from '../waveX/WaveXCareerView';
+import { CareerArtImg } from '../duetVisualExcellence/CareerArtImg';
+import { DUET_CLUB_EMBLEMS } from '../duetVisualExcellence/careerArt';
 import { X3PairArt } from '../waveX3/X3PairArt';
 import { ReceiptDraws } from './GearDecision';
 import { resultPpGain, setOutcome } from './economyCopy';
 import { firstDefeatNote } from './livingResultNote';
 import { receiptAction } from './resultReceipt';
-import { ARENA_NAMES, earnedCaseForLastSet, matchIntent, type NextMatch, type T } from './waveX2Model';
+import { ARENA_NAMES, earnedCaseForLastSet, matchIntent, venueName, type NextMatch, type T } from './waveX2Model';
 import './livingResult.css';
 
 type ModelId = ArchiveCase['draws'][number]['id'];
@@ -136,6 +138,16 @@ export function LivingResult({
     recordedScore?.setsWonPlayer === (reward.won ? 1 : 0) &&
     recordedScore?.setsWonOpponent === (reward.won ? 0 : 1)
     ? liveRecord.setup : undefined;
+  // Share the Career season crest only when this exact saved Live result
+  // carries the earned club-title receipt for the venue actually played.
+  const titleFrontier = playedSetup && reward.won && reward.champion && !reward.arenaEvent &&
+    playedSetup.champion && state.cleared === playedSetup.frontierIndex + 1 &&
+    earned?.kind === 'earned' && earned.tier === state.cleared &&
+    earned.milestone === `milestone:title:${state.cleared}` &&
+    state.archive?.cases.filter(c => c.kind === 'earned' && c.milestone === earned.milestone).length === 1
+    ? FRONTIERS[playedSetup.frontierIndex] : undefined;
+  const titleArt = titleFrontier?.champion.name === reward.rival && playedSetup
+    ? DUET_CLUB_EMBLEMS[playedSetup.frontierIndex] : undefined;
   const playedStyle = playedSetup?.styles.near === 'attacking' ? t('Net pressure', 'У сетки')
     : playedSetup?.styles.near === 'defensive' ? t('Defend', 'Защита')
     : playedSetup?.styles.near === 'balanced' ? t('Balanced', 'Баланс') : undefined;
@@ -300,8 +312,14 @@ export function LivingResult({
           <Scorecard {...scorecardProps}>
             <header className="living-result-top">
               <div className="living-result-heading">
-                <Sign size={19} aria-hidden="true" />
-                <h2 id="x2-result-title">{title}</h2>
+                {titleArt && titleFrontier ? <>
+                  <CareerArtImg className="club-result-earned-crest" src={titleArt} alt="" width={36} height={36}
+                    data-testid="wx-result-earned-club-emblem" fallback={<Sign size={19} aria-hidden="true" />} />
+                  <div className="club-result-earned-title">
+                    <h2 id="x2-result-title">{title}</h2>
+                    <small data-testid="wx-result-earned-club-name">{venueName(titleFrontier.name, ru)}</small>
+                  </div>
+                </> : <><Sign size={19} aria-hidden="true" /><h2 id="x2-result-title">{title}</h2></>}
               </div>
               <span className="living-result-mode">{source}</span>
             </header>
