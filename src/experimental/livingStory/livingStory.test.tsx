@@ -242,3 +242,26 @@ it('offers the supplied school after the latest title entry, never after a fresh
   expect(show({...fresh(), wins: 1})).not.toContain('journal-open-school');
   expect(show(prepareDeltaMatch(state, false, 'balanced'))).not.toContain('journal-open-school');
 });
+
+it('connects a later earned Sofia page to the real partnership after both wins and setbacks', () => {
+  const start = fresh();
+  const state = { ...start, cleared: 2, wins: 7, matchSeq: 10,
+    athlete: { ...start.athlete, selectedPartnerId: 'partner_sofia', story: { ...start.athlete.story,
+      pairHistory: { partner_sofia: { played: 4, wins: 3, sessions: 0 } } } } };
+  const render = (s: typeof state = state, ru = false, route = true) => renderToStaticMarkup(
+    <LivingStoryJournal state={s} ru={ru} restoredCanon careerNotes expanded onToggle={noop}
+      onOpenSofia={route ? noop : undefined} onOpenNext={noop}/>);
+  const html = render();
+  expect(html).toContain('Together on court · 3 wins, 1 loss');
+  expect(html).toContain('journal-review-sofia');
+  expect(html).toContain('Review your pair with Sofia');
+  expect(html).toContain('living-story-open-matchday');
+  expect(render(state, true)).toContain('Вместе на корте · 3 победы, 1 поражение');
+  expect(render(state, false, false)).not.toContain('journal-review-sofia');
+  expect(render({ ...state, draft: {} as NonNullable<typeof state.draft> })).not.toContain('journal-review-sofia');
+  const history = { ...state, athlete: { ...state.athlete, selectedPartnerId: 'partner_mateo' } };
+  expect(render(history)).toContain('Review Sofia in Partners');
+  const invalid = { ...state, athlete: { ...state.athlete, story: { ...state.athlete.story,
+    pairHistory: { partner_sofia: { played: 3, wins: 9, sessions: 0 } } } } };
+  expect(render(invalid)).not.toContain('journal-review-sofia');
+});

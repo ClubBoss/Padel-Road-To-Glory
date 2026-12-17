@@ -79,7 +79,10 @@ export function LivingStoryJournal({ state, ru, seen = 0, onSeen, expanded, onTo
     paired: t('Sofia is your current permanent partner.',
       'София сейчас ваша постоянная напарница.'),
   };
-  const setsWithSofia = state.athlete.story.pairHistory?.partner_sofia?.played ?? 0;
+  const sofiaRecord = state.athlete.story.pairHistory?.partner_sofia;
+  const knownSofiaRecord = sofiaRecord && Number.isSafeInteger(sofiaRecord.played) && Number.isSafeInteger(sofiaRecord.wins) &&
+    sofiaRecord.played > 0 && sofiaRecord.wins >= 0 && sofiaRecord.wins <= sofiaRecord.played ? sofiaRecord : undefined;
+  const setsWithSofia = knownSofiaRecord?.played ?? 0;
   // Cumulative history recognizes the player's own partnership without attributing either title.
   const sofiaPayoff = careerNotes && restoredCanon && (entry.id === 3 || entry.id === 4) && setsWithSofia > 0
     ? setsWithSofia === 1
@@ -89,6 +92,19 @@ export function LivingStoryJournal({ state, ru, seen = 0, onSeen, expanded, onTo
         : t('You and Sofia already share pages of your own, whatever the score says.',
           'У вас с Софией уже есть общие страницы, независимо от счёта.')
     : undefined;
+  const reviewSofia = sofiaPayoff && onOpenSofia && entry.id === latest.id && !state.draft && !state.tour?.active &&
+    careerPartnerEligible(state, 'partner_sofia') ? onOpenSofia : undefined;
+  const sofiaScore = knownSofiaRecord && (() => {
+    const wins = knownSofiaRecord.wins;
+    const losses = knownSofiaRecord.played - wins;
+    const plurals = new Intl.PluralRules('ru');
+    const word = (n: number, one: string, few: string, many: string) => {
+      const category = plurals.select(n);
+      return category === 'one' ? one : category === 'few' ? few : many;
+    };
+    return t(`Together on court · ${wins} ${wins === 1 ? 'win' : 'wins'}, ${losses} ${losses === 1 ? 'loss' : 'losses'}`,
+      `Вместе на корте · ${wins} ${word(wins, 'победа', 'победы', 'побед')}, ${losses} ${word(losses, 'поражение', 'поражения', 'поражений')}`);
+  })();
   const arenaNext = restoredCanon && onOpenArena && entry.id === latest.id && (entry.id === 5 || entry.id === 6) &&
     livingArenaAvailable(state) ? deltaTourUnlocked(state)
       ? state.tour?.active ? t('Review active Arena tour', 'Открыть текущий тур Арены') : t('Open Arena tours', 'Открыть туры Арены')
@@ -127,6 +143,13 @@ export function LivingStoryJournal({ state, ru, seen = 0, onSeen, expanded, onTo
             <div>
               <strong>{t('Your record with Sofia', 'Ваша история с Софией')}</strong>
               <p>{sofiaPayoff}</p>
+              {sofiaScore && <p data-testid="journal-sofia-played-record">{sofiaScore}</p>}
+              {reviewSofia && <button type="button" className="x2-btn is-small is-quiet" data-testid="journal-review-sofia"
+                onClick={event => { close(); reviewSofia(event.detail === 0); }}>
+                {state.athlete.selectedPartnerId === 'partner_sofia'
+                  ? t('Review your pair with Sofia', 'Посмотреть вашу пару с Софией')
+                  : t('Review Sofia in Partners', 'Открыть Софию в разделе «Пара»')}
+              </button>}
             </div>
           </div>}
         </article>
