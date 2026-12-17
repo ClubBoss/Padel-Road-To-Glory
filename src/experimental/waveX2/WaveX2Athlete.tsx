@@ -12,7 +12,7 @@ import { formatCashCents } from '../../core/economy/ledger';
 import { getPartnerGrowth } from '../../core/progression/partnerGrowth';
 import type { CourtSide, PrimaryAxisId } from '../../core/types';
 import { archiveModelName } from '../bplus/ArchivePanels';
-import { archiveModel, archivePrice, archivePurchaseAllowed, archiveTier, type ArchiveSlot } from '../bplus/archive';
+import { archiveBonus, archiveModel, archivePrice, archivePurchaseAllowed, archiveTier, type ArchiveSlot } from '../bplus/archive';
 import { buildEquipmentCoverageReport, mapNativeArchiveToEquipmentLoadout } from '../integratedMatch/contract';
 import { DEVELOPMENT_CAP, COACH_CAP, COACH_MS, HOME_MS, FOCUSED_HOME_MS, EXTENDED_HOME_MS, creditEffort, effortProgress, HOME_EQUIPMENT_COST, homeCredit, homeEffort, startCoach, type EffortCurve } from '../v10c/development';
 import { careerPartnerEligible } from '../v10d/career';
@@ -478,6 +478,9 @@ export function WaveX2Athlete({
                   const on = equippedId === m.id;
                   const diff = bonusSum(m.id) - bonusSum(equippedId);
                   const comparison = compareToEquipped(equipped, m.id);
+                  const showWholeKit = clubhouse && detailedKitTotals && convergenceGearRanks && compareId === m.id && !state.draft;
+                  const currentKit = showWholeKit ? archiveBonus(equipped) : undefined;
+                  const comparedKit = showWholeKit ? archiveBonus({...equipped, [m.slot]: m.id}) : undefined;
                   if (convergence && !on) return <div key={m.id} className={`x2-card x2-r-${m.grade}`}>
                     <strong>{archiveModelName(t,m.id,true)}</strong>
                     <p className="x2-small">{premiumAthlete && compareId===m.id ? gearVerdictShort(comparison,t) : <>{gearVerdictShort(comparison,t)} · {gearDeltaText(comparison,ru)}</>}</p>
@@ -487,9 +490,19 @@ export function WaveX2Athlete({
                       {...(gearMatch?.focusComparison && gearMatch.model === m.id ? {
                         tabIndex: -1, role: 'group', 'aria-label': archiveModelName(t, m.id, true),
                       } : {})}>
+                      {showWholeKit && <p className="x2-small" data-testid="wx-compare-kit-label">{t(
+                        'Live build: worn → if equipped', 'Параметры Live: надето → если надеть',
+                      )}</p>}
                       <dl data-testid="wx-compare-values" style={{ display:'grid', gridTemplateColumns:'repeat(3,minmax(0,1fr))', gap:4, marginBlock:8 }}>
-                        {DELTA_AXES.map(a=><div key={a}><dt>{AXIS[lang][a]}</dt><dd>
-                          {gearValue(equippedId ? archiveModel(equippedId).bonus[a] : 0)} → <b>{gearValue(m.bonus[a])}</b>{detailedKitTotals && <small style={{display:'block'}} data-testid={`wx-compare-delta-${a}`}>{signedGear(comparison.deltas[a])}</small>}</dd></div>)}
+                        {DELTA_AXES.map(a => {
+                          const trained = perm[a] + (convergenceGearRanks?.[a] ?? 0);
+                          const before = currentKit ? trained + currentKit[a] : (equippedId ? archiveModel(equippedId).bonus[a] : 0);
+                          const after = comparedKit ? trained + comparedKit[a] : m.bonus[a];
+                          return <div key={a}><dt>{AXIS[lang][a]}</dt><dd>
+                            {gearValue(before)} → <b>{gearValue(after)}</b>
+                            {detailedKitTotals && <small style={{display:'block'}} data-testid={`wx-compare-delta-${a}`}>{signedGear(comparison.deltas[a])}</small>}
+                          </dd></div>;
+                        })}
                       </dl>
                       <button type="button" className="x2-cta" style={{minHeight:44}} data-testid={`wx-equip-${m.id}`}
                         disabled={disabled || Boolean(state.draft)} onClick={event => {

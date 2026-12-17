@@ -158,3 +158,17 @@ it('offers the real new draw from a current purchased Sport receipt, including a
   for (const opts of [{disabled: true}, {state: alreadyWorn}])
     expect(gear({ state: purchased, onReviewPurchasedKit: noOp, ...opts })).not.toContain('data-testid="wx-review-purchased-kit"');
 });
+
+it('shows the whole Live build for an owned swap, without passing off a preview as worn or changing permanent rank', () => {
+  const equipped = { ...state, archive: {...state.archive!, equipped:{racket:'1:racket:rare' as const}} };
+  const props = {state:equipped, gearMatch:target, clubhouse:true, detailedKitTotals:true, convergenceGearRanks:{power:2}};
+  for (const [locale, t] of [[false, en], [true, ru]] as const) {
+    const view = gear({...props,ru:locale,t});
+    expect(view).toContain(locale ? 'Параметры Live: надето → если надеть' : 'Live build: worn → if equipped');
+    expect(view).toMatch(/wx-compare-values[\s\S]*?<dd>[6-9][\d.]* → <b>[6-9][\d.]*<\/b>/);
+    expect(view).toContain('data-kit-status="review"');
+    expect(gear({...props,clubhouse:false})).not.toContain('wx-compare-kit-label');
+    expect(gear({...props, state:{...equipped,draft:{} as NonNullable<typeof state.draft>}}))
+      .not.toContain('wx-compare-kit-label');
+  }
+});
