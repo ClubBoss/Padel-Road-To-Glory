@@ -22,7 +22,7 @@ import { PHYSICAL_COORDINATION_SCALE, physicalExecutionOf, type ScaleId } from '
 import { LocomotionTracker, resolveAll } from './locomotion';
 import { practiceFrame, type BallGuide, type ContactEvent } from './practiceFrame';
 import { HOLDOUT_SCENARIOS, type ActorId, type Direction, type PracticeEvent, type Terminal, PointClosure, PracticePoint, replayPoint, RACKET_V1, RACKET_HELD_V1, RACKET_PREP_B, RACKET_PREP_C, RACKET_CAPABILITY_V1, RACKET_COORDINATION_V1, isPreparation, SCENARIOS, STEP, STYLES, BUILD_PRESETS, type Authority, type Scenario, type ScenarioId, type Style, type Styles } from './simulation';
-import { pointFeedback } from '../waveX3/playtestFeedback';
+import { isDecisiveGlassReturn, pointFeedback } from '../waveX3/playtestFeedback';
 import type { Finish, PointResult } from './ball';
 import { ballOnsetContrastEnabled, continuousCourtPresentationEnabled, courtFeel, courtFeelEnabled, courtTone, wave1CourtReadabilityEnabled } from './courtFeel';
 import { baselineTone, courtImpact, FootstepTracker, racketHaptic, spatialCourtImpact } from './sportingFeedback';
@@ -671,8 +671,9 @@ export function LivePractice({ disposable }: { disposable?: DisposableLiveSet } 
           const near = display.near + Number(point.result.winner === 'near');
           const far = display.far + Number(point.result.winner === 'far');
           const lastStroke = [...point.events].reverse().find(e => e.kind === 'stroke');
+          const terminal = playtest ? point.events.find(event => event.kind === 'point')?.terminal : undefined;
           if (lastStroke?.kind === 'stroke' && point.result.reason === 'second_bounce') {
-            if (lastStroke.offGlass) update({ cue: 'recoveryWin', cueTier: 'exceptional' });
+            if (clubhouseHud ? isDecisiveGlassReturn(point.result, terminal, lastStroke) : lastStroke.offGlass) update({ cue: 'recoveryWin', cueTier: 'exceptional' });
             else if (lastStroke.speed > 30) update({ cue: 'winner', cueTier: 'exceptional' });
             else if (momentsRef.current === 'enhanced') update({ cue: 'winner', cueTier: 'strong' });
           }
@@ -697,7 +698,7 @@ export function LivePractice({ disposable }: { disposable?: DisposableLiveSet } 
             const fault = point.result.reason === 'service_fault' ? (attempt === 2 ? 'double' : 'fault') : undefined;
             if (fault) update({ cue: 'fault' });
             update({ phase: 'ended', authority: 'auto', result: point.result, shots: point.hits, near: liveSet.games.near, far: liveSet.games.far,
-              terminal: playtest ? point.events.find(event => event.kind === 'point')?.terminal : undefined,
+              terminal,
               set: setStatus(liveSet, fault), cue: fault ? 'fault' : display.cue });
           } else
           update({ phase: 'ended', authority: 'auto', result: point.result, shots: point.hits, near, far,
@@ -812,7 +813,8 @@ export function LivePractice({ disposable }: { disposable?: DisposableLiveSet } 
     : translated('Tap on the right to swing or hold to aim.', 'Справа коснитесь для удара или удерживайте для прицела.');
   // A first fault ends a PracticePoint, not a scored LiveSet point. Use the
   // non-scoring result copy in both HUDs.
-  const feedbackLine = (playtest || hud.set?.fault === 'fault') && hud.result ? pointFeedback(hud.result, hud.terminal, hud.set?.fault, exhibition?.names ?? {}, farName, translated) : undefined;
+  const feedbackLine = (playtest || hud.set?.fault === 'fault') && hud.result ? pointFeedback(hud.result, hud.terminal, hud.set?.fault, exhibition?.names ?? {}, farName, translated,
+    clubhouseHud && hud.cue === 'recoveryWin') : undefined;
   const restart = (scenario: Scenario) => { setMenuOpen(false); controls.current?.start(scenario); };
   const equipmentTag = visualMode === 'premium-v1' && exhibition?.equipment
     ? `${exhibition.equipment.racket}:${exhibition.equipment.jersey}:${exhibition.equipment.overgrip}:${exhibition.equipment.wristband}`

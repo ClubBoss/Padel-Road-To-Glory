@@ -1,14 +1,26 @@
 import type { PointResult } from '../livePractice/ball';
-import type { ActorId, Terminal } from '../livePractice/simulation';
+import type { ActorId, PracticeEvent, Terminal } from '../livePractice/simulation';
 import { checkRecordShape, type LiveMatchRecord } from '../liveSettlement/record';
 import type { T } from '../waveX2/waveX2Model';
 
 type Names = Partial<Record<ActorId, string>>;
 const near = (actor: ActorId) => actor === 'alex' || actor === 'mateo';
 
+/** Reuse the live kernel classification and the decisive contact, not a
+ * forecast, the score, or conjecture about player intent. */
+export function isDecisiveGlassReturn(
+  result: PointResult,
+  terminal: Terminal | undefined,
+  stroke: Extract<PracticeEvent, { kind: 'stroke' }> | undefined,
+) {
+  return result.reason === 'second_bounce' && terminal?.kind === 'winner' &&
+    terminal.team === result.winner && Boolean(stroke?.offGlass && stroke.actor === terminal.actor &&
+      (near(stroke.actor) ? 'near' : 'far') === result.winner);
+}
+
 /** Use the completed attempt, never the next server shown by LiveSet.next(). */
 export function pointFeedback(result: PointResult, terminal: Terminal | undefined, fault: 'fault' | 'double' | undefined,
-  names: Names, rival: string, t: T) {
+  names: Names, rival: string, t: T, decisiveGlassReturn = false) {
   const us = names.alex && names.mateo ? `${names.alex} & ${names.mateo}` : t('Your pair', 'Ваша пара');
   const them = rival || t('Opponents', 'Соперники');
   const pair = result.winner === 'near' ? us : them;
@@ -23,7 +35,9 @@ export function pointFeedback(result: PointResult, terminal: Terminal | undefine
     return { title: t('Service fault', 'Ошибка подачи'), detail: '' };
   }
   if (result.reason === 'second_bounce') {
-    const bounce = t('Second bounce', 'Второй отскок');
+    const bounce = decisiveGlassReturn && terminal?.kind === 'winner' && terminal.team === result.winner
+      ? t('Glass return · second bounce', 'Возврат от стекла · второй отскок')
+      : t('Second bounce', 'Второй отскок');
     return { title: point, detail: actor && terminal?.kind === 'winner' && terminal.team === result.winner ? `${actor} · ${bounce}` : bounce };
   }
   // A legal bounce can send a winning ball back into the net or out.
