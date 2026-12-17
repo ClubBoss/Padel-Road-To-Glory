@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import type { MatchRenderFrame } from '../integratedMatch/PadelMatchRenderer';
 import { continuousCourtPresentationEnabled, ballOnsetContrastEnabled, courtFeel, courtFeelEnabled, courtTone, observedCourtMark, wave1CourtReadabilityEnabled } from './courtFeel';
-import { baselineTone, courtImpact } from './sportingFeedback';
+import { baselineTone, courtImpact, spatialCourtImpact } from './sportingFeedback';
 import { PracticePoint, type PracticeEvent } from './simulation';
 
 const frame = {
@@ -58,6 +58,24 @@ describe('private court feedback', () => {
       expect(rejected.observedCourtMark?.softAngleContact).toBeUndefined();
       expect(rejected.ball.trailColor).not.toBe('#a8f1da');
     }
+  });
+  it('aligns visual and material accents with the recorded return and ends them at the next surface', () => {
+    const premium = { ...frame, visualMode: 'premium-v1' as const };
+    const draw = (events: PracticeEvent[], reduced = false) =>
+      courtFeel(premium, { tick: 6, events }, 'off', reduced, true, true, false, true);
+    const touch = { ...hard, action: 'lob', speed: 15 } as const;
+    const recovery = { ...hard, action: 'glass_recover_fh', offGlass: true, speed: 18 } as const;
+    const request = { ...hard, action: 'forehand', requested: 'pressure', speed: 17 } as const;
+    expect(draw([hard]).observedCourtMark?.racketAccent).toBe('drive');
+    expect(draw([touch]).ball).toMatchObject({ trailColor: '#a8f1da', trail: Array.from({length: 6}, (_, x) => ({x})) });
+    expect(spatialCourtImpact(touch, undefined, true, true)?.kind).toBe('soft_racket');
+    expect(draw([recovery], true).observedCourtMark?.racketAccent).toBe('recovery');
+    expect(draw([recovery], true).ball.trailColor).toBe('#fff3a6');
+    expect(spatialCourtImpact(recovery, undefined, true, true)?.kind).toBe('racket');
+    expect(draw([request]).observedCourtMark?.racketAccent).toBeUndefined();
+    expect(draw([{ ...hard, incoming: 0 }]).observedCourtMark?.racketAccent).toBeUndefined();
+    expect(draw([hard, glass]).observedCourtMark?.racketAccent).toBeUndefined();
+    expect(draw([hard, glass]).ball.trailColor).toBe('#fff3a6');
   });
   it('leaves the path alone and reduces optional motion', () => {
     const point = { tick: 4, events: [hard] };

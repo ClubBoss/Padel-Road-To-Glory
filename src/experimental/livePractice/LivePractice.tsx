@@ -428,8 +428,8 @@ export function LivePractice({ disposable }: { disposable?: DisposableLiveSet } 
     let pack: PadelSpritePack | null = null;
     const premium = visualModeRef.current === 'premium-v1';
     const continuousCourt = premium && continuousPresentation;
-    const plantedFootwork = clubhouseHud && continuousCourt;
-    const tracker = new LocomotionTracker(premium, continuousCourt, plantedFootwork);
+    const clubhousePresentation = clubhouseHud && continuousCourt;
+    const tracker = new LocomotionTracker(premium, continuousCourt, clubhousePresentation);
     const audio = (compareAudio || experience) ? new CourtSound() : null;
     if (experience && audio) {
       audio.configure('court', feedbackRef.current ? 0.72 : 0);
@@ -693,7 +693,7 @@ export function LivePractice({ disposable }: { disposable?: DisposableLiveSet } 
           if (event.kind === 'stroke' && event.offGlass) showCue('recovery', 95);
           if (audio) {
             const tone = experience ? courtTone(event, point.serve?.attempt) : baselineTone(event, point.serve?.attempt);
-            const impact = clubhouseHud ? spatialCourtImpact(event, point.events[eventIndex - 1], continuousCourt) : courtImpact(event);
+            const impact = clubhouseHud ? spatialCourtImpact(event, point.events[eventIndex - 1], continuousCourt, clubhousePresentation) : courtImpact(event);
             if (tone || impact) foregroundSound = true;
             audio.play(tone, impact);
             if (hapticsRef.current) {
@@ -795,8 +795,8 @@ export function LivePractice({ disposable }: { disposable?: DisposableLiveSet } 
       lastFrame = key;
       ctx!.setTransform(dpr, 0, 0, dpr, 0, 0);
       const frame = practiceFrame(shown, display.near + display.far - Number(Boolean(point.result)), pack, contacts, locale,
-        resolveAll(tracker, shown), tracker.ballTrail(shown, visualModeRef.current ? 11 : 9), guideRef.current, exhibitionRef.current, visualModeRef.current, Boolean(aimVersion), reducedMotion, experience, continuousCourt, plantedFootwork);
-      const presented = selective ? courtFeel(frame, shown, guideRef.current, reducedMotion, wave1Readability, continuousPresentation, ballOnsetContrast) : frame;
+        resolveAll(tracker, shown), tracker.ballTrail(shown, visualModeRef.current ? 11 : 9), guideRef.current, exhibitionRef.current, visualModeRef.current, Boolean(aimVersion), reducedMotion, experience, continuousCourt, clubhousePresentation);
+      const presented = selective ? courtFeel(frame, shown, guideRef.current, reducedMotion, wave1Readability, continuousPresentation, ballOnsetContrast, clubhousePresentation) : frame;
       const readyServer = readyServiceMarker(clubhouseHud && shown === point && !point.result,
         display.phase, point.ready, point.serve, display.set);
       renderer.render(ctx!, readyServer ? { ...presented, readyServer } : presented, pack, width, height, courtFirstStage(width, height, computeCourtStageRect(width, height, 'Cplus')), {

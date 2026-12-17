@@ -25,7 +25,7 @@ import {
   type PadelSpritePack,
   type ProcessedSprite,
 } from './spriteAtlas';
-import { contactBallGapRadius, observedCourtGlyph } from './observedCourtGlyph';
+import { contactBallGapRadius, observedCourtGlyph, RACKET_CONTACT_COLOR, type RacketContactAccent } from './observedCourtGlyph';
 import { readyFollowThrough } from './readyFollowThrough';
 import { strokeExpression } from './strokeExpression';
 import { DEFAULT_REACH_BOUNDS, solveStrokeReach, strokeReachWeights } from './strokeReach';
@@ -68,6 +68,7 @@ export type MatchRenderFrame = Omit<IntegratedMatchFrame, 'source' | 'diagnostic
     readonly age: number; readonly sidePlane?: boolean;
     readonly groundOnsetContrast?: boolean;
     readonly softAngleContact?: boolean;
+    readonly racketAccent?: RacketContactAccent;
   };
   readonly source: IntegratedMatchFrame['source'] | 'live-practice';
 };
@@ -1643,10 +1644,11 @@ export class PadelMatchRenderer {
     ctx.stroke();
     // Read the ball as lime, its real racket contact as copper. The existing
     // shape, contrast under-stroke, event lifetime and wall/floor palette stay.
-    ctx.strokeStyle = mark.kind === 'contact' && mark.softAngleContact ? '#a8f1da'
+    ctx.strokeStyle = mark.racketAccent ? RACKET_CONTACT_COLOR[mark.racketAccent]
+      : mark.kind === 'contact' && mark.softAngleContact ? '#a8f1da'
       : mark.kind === 'contact' && ballOutline ? '#ffc295'
       : mark.kind === 'net' ? '#f5edd5' : mark.kind === 'glass' ? '#b9effc' : mark.kind === 'bounce' && continuousPresentation ? '#c4e8b7' : '#fff1b6';
-    ctx.lineWidth = continuousPresentation ? (mark.kind === 'bounce' ? 1.55 : 1.45) : 1.35;
+    ctx.lineWidth = mark.racketAccent === 'drive' ? 1.85 : continuousPresentation ? (mark.kind === 'bounce' ? 1.55 : 1.45) : 1.35;
     ctx.stroke();
     ctx.restore();
   }

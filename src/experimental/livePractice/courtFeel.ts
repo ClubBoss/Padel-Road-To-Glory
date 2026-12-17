@@ -5,7 +5,8 @@ import type { BallGuide } from './practiceFrame';
 import type { PracticeEvent, PracticePoint } from './simulation';
 import { observedPairCover } from './observedPairCover';
 import { appliedSoftAngle } from './clubhouseLiveCue';
-import { baselineTone } from './sportingFeedback';
+import { RACKET_CONTACT_COLOR } from '../integratedMatch/observedCourtGlyph';
+import { baselineTone, racketContactAccent } from './sportingFeedback';
 
 // Opt-in, disposable Playtest. No effect on the input stream or sporting record.
 export function courtFeelEnabled(playtest: boolean | undefined, query: URLSearchParams) {
@@ -36,7 +37,7 @@ export function courtTone(event: PracticeEvent, attempt?: number) {
 /** A quiet serve, brief routine contacts and a selective accent. Only observed
  * outgoing flights get colour; never tint a forecast or infer a point winner. */
 export function courtFeel(frame: MatchRenderFrame, point: Pick<PracticePoint, 'tick' | 'events'> & Partial<Pick<PracticePoint, 'athletes'>>,
-  guide: BallGuide, reduced: boolean, wave1Readability = false, continuousPresentation = false, ballOnsetContrast = false): MatchRenderFrame {
+  guide: BallGuide, reduced: boolean, wave1Readability = false, continuousPresentation = false, ballOnsetContrast = false, expressiveContacts = false): MatchRenderFrame {
   let stroke: Extract<PracticeEvent, { kind: 'stroke' }> | undefined;
   for (let i = point.events.length - 1; i >= 0; i--) {
     const event = point.events[i]!;
@@ -52,8 +53,10 @@ export function courtFeel(frame: MatchRenderFrame, point: Pick<PracticePoint, 't
   const burst = frame.impactBurst;
   const path = guide === 'path';
   const trackedFlight = continuousPresentation && frame.visualMode === 'premium-v1';
-  const flightColor = accent ?? (trackedFlight && returning?.action === 'lob' ? '#b8f0ff' : '#fff3a6');
-  const samples = reduced ? 4 : softAngle ? 7 : accent ? 11 : 7;
+  const racketAccent = expressiveContacts && returning ? racketContactAccent(returning) : undefined;
+  const flightColor = (racketAccent && RACKET_CONTACT_COLOR[racketAccent]) ?? accent ?? (trackedFlight && returning?.action === 'lob' ? '#b8f0ff' : '#fff3a6');
+  const samples = reduced ? 4 : racketAccent === 'touch' ? 6 : racketAccent === 'recovery' ? 8
+    : softAngle ? 7 : accent ? 11 : 7;
   // Event receipt, not forecast. One observed mark only; a newer floor/wall,
   // net fault or terminal event supersedes the previous visible contact cue.
   const observed = wave1Readability ? observedCourtMark(point, trackedFlight && !frame.isHoldingPoint) : undefined;
@@ -70,8 +73,12 @@ export function courtFeel(frame: MatchRenderFrame, point: Pick<PracticePoint, 't
     coveringPartnerId: trackedFlight && wave1Readability && frame.source === 'live-practice' &&
       !frame.isHoldingPoint && frame.ball.visible && point.athletes
       ? observedPairCover(point.tick, point.events, point.athletes) : undefined,
-    ...(wave1Readability ? { wave1Readability, observedCourtMark: groundOnset ? { ...observed, groundOnsetContrast: true }
-      : softAngle && observed?.kind === 'contact' ? { ...observed, softAngleContact: true } : observed, ...(continuousPresentation ? { continuousPresentation } : {}) } : {}),
+    ...(wave1Readability ? { wave1Readability, observedCourtMark: observed?.kind === 'contact' ? {
+      ...observed,
+      ...(groundOnset ? { groundOnsetContrast: true } : {}),
+      ...(softAngle && !groundOnset ? { softAngleContact: true } : {}),
+      ...(racketAccent ? { racketAccent } : {}),
+    } : observed, ...(continuousPresentation ? { continuousPresentation } : {}) } : {}),
     impactBurst: !wave1Readability && !reduced && returning && burst && (accent || burst.progress < 0.6) ? {
       ...burst,
       color: accent ?? '#fff6d6',

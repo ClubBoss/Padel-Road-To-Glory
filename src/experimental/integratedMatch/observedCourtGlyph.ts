@@ -2,6 +2,12 @@
  * No enclosed marker can be mistaken for the moving ball or landing target.
  */
 export type CourtGlyphKind = 'contact' | 'bounce' | 'glass' | 'net';
+export type RacketContactAccent = 'touch' | 'drive' | 'recovery';
+export const RACKET_CONTACT_COLOR: Readonly<Record<RacketContactAccent, string>> = {
+  touch: '#a8f1da',
+  drive: '#ffad73',
+  recovery: '#a2eaff',
+};
 type Point = readonly [number, number];
 type Line = readonly Point[];
 export function observedCourtGlyph(kind: CourtGlyphKind, radius: number): readonly Line[] {
