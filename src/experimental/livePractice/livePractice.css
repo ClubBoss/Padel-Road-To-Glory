@@ -1034,3 +1034,21 @@
     animation: club-court-enter 180ms ease-out both;
   }
 }
+
+.live-practice-rehearsal-link,
+.live-practice-rehearsal-title,
+.live-practice-rehearsal-hint {
+  background: var(--practice-panel); color: var(--practice-ink);
+  border: 1px solid var(--practice-line); border-radius: 10px;
+}
+.live-practice-rehearsal-link {
+  min-block-size: 44px; padding: 6px 12px; display: grid; place-items: center;
+  text-align: center; font-weight: 700; text-decoration: none;
+}
+.live-practice-rehearsal-link:focus-visible { outline: 2px solid var(--practice-accent); outline-offset: 2px; }
+.live-practice-rehearsal-title { min-width: 0; padding: 4px 9px; text-align: center; font-weight: 700; }
+.live-practice-rehearsal-title small { display: block; color: var(--practice-muted); font-size: .75rem; }
+.live-practice-rehearsal-hint {
+  position: absolute; inset: auto 12px max(14px, env(safe-area-inset-bottom)); padding: 7px;
+  text-align: center; font-size: .8125rem; pointer-events: none;
+}
