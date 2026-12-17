@@ -144,3 +144,16 @@ it('makes all four landmarks legible without changing which schools are current 
   expect(view(false, true, 'kiln')).not.toContain('Existing setup');
   expect(view(false, false)).not.toContain('universe-place-choices');
 });
+
+it('offers a voluntary local exit from both school exploration and story preview, not another career action', () => {
+  const context = deriveUniverseContext({ ...createArchiveCareer(1000, 'sport-stable'), cleared: 1, wins: 3 }, false);
+  for (const initialMode of ['school', 'story'] as const) {
+    const en = renderToStaticMarkup(<LivingUniverse clubhouse context={context} initialMode={initialMode} ru={false}/>);
+    const ru = renderToStaticMarkup(<LivingUniverse clubhouse context={context} initialMode={initialMode} ru/>);
+    expect(en).toContain('data-testid="universe-close-exploration">Close exploration');
+    expect(ru).toContain('data-testid="universe-close-exploration">Закрыть обзор');
+    expect(en).not.toContain('data-testid="universe-prepare"');
+  }
+  expect(renderToStaticMarkup(<LivingUniverse context={context} ru={false}/>))
+    .not.toContain('universe-close-exploration');
+});

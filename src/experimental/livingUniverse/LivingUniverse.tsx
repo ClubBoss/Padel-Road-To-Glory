@@ -54,6 +54,7 @@ export function LivingUniverse({ ru, context, onJournal, prepare, clubhouse = fa
   const comparisonOther = alternatives.find(item => item.id === comparisonId) ?? alternatives[0];
   const comparison = comparisonHome && comparisonOther ? [comparisonHome, comparisonOther] : [];
   const schoolDisclosure = useRef<HTMLDetailsElement>(null);
+  const summary = useRef<HTMLElement>(null);
   const handledJournalRequest = useRef(0);
   const schoolHeading = useRef<HTMLHeadingElement>(null);
   const handoffFocus = useRef(false);
@@ -80,7 +81,7 @@ export function LivingUniverse({ ru, context, onJournal, prepare, clubhouse = fa
   };
   return (
     <details ref={schoolDisclosure} className="universe" data-testid="living-universe">
-      <summary data-testid="universe-toggle">
+      <summary ref={summary} data-testid="universe-toggle">
         <BookOpen size={21} aria-hidden="true" />
         <span><strong>{t('Four Legacies', 'Четыре наследия')}</strong><small>{story.title}</small></span>
         <ChevronDown className="universe-chevron" size={18} aria-hidden="true" />
@@ -217,6 +218,12 @@ export function LivingUniverse({ ru, context, onJournal, prepare, clubhouse = fa
             }}>{t(`Explore current school · ${currentSchoolName}`, `К текущей школе · ${currentSchoolName}`)}</button>}
         </section>
         </div>}
+        {clubhouse && <button type="button" data-testid="universe-close-exploration" onClick={() => {
+          // Declining the preparation route leaves the selected school/scene
+          // intact for this visit. It never spends or starts anything.
+          if (schoolDisclosure.current) schoolDisclosure.current.open = false;
+          summary.current?.focus();
+        }}>{t('Close exploration', 'Закрыть обзор')}</button>}
       </div>
     </details>
   );
