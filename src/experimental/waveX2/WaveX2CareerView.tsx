@@ -756,6 +756,25 @@ export function WaveX2CareerView({
   const gearReady = nextTrainingUx && !disabled && incremental?.inc.version === INC_VERSION_V2
     && trainingMode && trainingTarget && !pendingPlay && !state.draft && !state.tour?.active && !onReopen && !problemText;
   const trainingMatch = receipt ? developmentMatch : undefined;
+  const openEarnedSchoolTraining = (schoolAxis: PrimaryAxisId | 'endurance', keyboard = false) => {
+    if (!clubhouseV2 || !developmentPreparationEnabled) {
+      openSchoolTraining(schoolAxis, keyboard);
+      return;
+    }
+    if (!mayNavigateJournal || state.draft || state.tour?.active) return;
+    // A running program remains the only actionable training. Never retarget
+    // it, or advertise a primary-axis choice that the player cannot make now.
+    const idle = !state.training && state.development && !state.development.home &&
+      !state.development.coach && completeRpg && convergence && convergence.earth === undefined;
+    if (idle && schoolAxis !== 'endurance' && state.athlete.axes[schoolAxis] < DEVELOPMENT_CAP) {
+      setTrainingFocusRequest({ axis: schoolAxis, keyboard });
+      // Keep choice, plan, receiving side and preparation untouched. Athlete
+      // already derives the named Matchday return from that exact target.
+      go('athlete', 'training');
+      return;
+    }
+    openSchoolTraining(schoolAxis, keyboard);
+  };
   const declinePractice = drillOpen && tab === 'home' && practiceReturn?.development === 'live' && !practiceReturn.champion &&
     practiceReturn === preparation && preparedIntent?.rivalName === practiceReturn.rival && developmentMatch?.mode === 'live' &&
     developmentMatch.rival === practiceReturn.rival ? { ...developmentMatch, open: (keyboard: boolean) => {
@@ -1167,7 +1186,7 @@ export function WaveX2CareerView({
             curve={incremental?.curve}
             premiumStory={premium2}
             legacies={truthUi && (Boolean(convergence) || presentationNamespace === LEGACIES_DB)}
-            tideActions={convergence ? {truthfulDraft: truthfulSchoolDraft, onOpenMatchday: () => { setChoice(undefined); go('matchday'); }, onTrain: () => openSchoolTraining('control'),
+            tideActions={convergence ? {truthfulDraft: truthfulSchoolDraft, onOpenMatchday: () => { setChoice(undefined); go('matchday'); }, onTrain: keyboard => openEarnedSchoolTraining('control', keyboard),
               controlBonus: permanentRank(convergence.rpg, 'control'),
               softAngle: tideAngle ? { ...tideAngle, open: keyboard => goFromControl('athlete', keyboard, 'talents') } : undefined,
               onOpenChapter: living ? (id: number, opener: HTMLButtonElement) => {
@@ -1180,9 +1199,10 @@ export function WaveX2CareerView({
                 if (experience) { setChoice(undefined); go('matchday'); }
                 else { setChoice({kind:'ordinary',name:'Mia & Leo'}); setTab('matchday'); }
               },
-              ...(closure ? { enduranceTrainingAvailable: completeRpg, onSchoolTrain: openSchoolTraining, onSchoolMatch: (pick: MatchChoice) => {
+              ...(closure ? { enduranceTrainingAvailable: completeRpg, onSchoolTrain: openEarnedSchoolTraining, onSchoolMatch: (pick: MatchChoice) => {
                 if (!disabled && !state.draft && matchIntent(state, pick)?.live) { setChoice(pick); go('matchday'); }
               }, canSchoolMatch: (pick: MatchChoice) => !disabled && !state.draft && matchIntent(state, pick)?.live === true } : {}),
+              trainingBlocked: clubhouseV2 && developmentPreparationEnabled && (!mayNavigateJournal || Boolean(state.tour?.active)),
               trainingActive: Boolean(state.development?.home || state.development?.coach || (completeRpg && convergence.earth !== undefined)),
               canMatch: !disabled && !state.draft && state.cleared === 0,
               rival: state.cleared === 0 ? (experience ? next?.rivalName : 'Mia & Leo') : undefined } : undefined}

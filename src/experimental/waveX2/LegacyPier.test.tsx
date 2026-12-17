@@ -1,3 +1,4 @@
+import { readFileSync } from 'node:fs';
 import { renderToStaticMarkup } from 'react-dom/server';
 import { expect, it } from 'vitest';
 import { createArchiveCareer } from '../v10g/sportFirst';
@@ -171,4 +172,17 @@ it('continues the optional bench visit at Bedrock only after the Masters title, 
     expect(draft.draft).not.toBeNull();
     expect(render(draft)).not.toContain('data-testid="bedrock-bench-note"');
   }
+});
+
+it('blocks school training during a pending route and uses the existing same-decision training return', () => {
+  const state = createArchiveCareer(1797000000000, 'sport-stable');
+  const blocked = renderToStaticMarkup(<LegacyPier state={state} ru={false}
+    tideActions={{ ...actions, trainingBlocked: true }} />);
+  expect(blocked).toContain('data-testid="tide-train" type="button" disabled=""');
+  const view = readFileSync(new URL('./WaveX2CareerView.tsx', import.meta.url), 'utf8');
+  const entry = view.slice(view.indexOf('const openEarnedSchoolTraining'), view.indexOf('const openEarnedSchoolTraining') + 1050);
+  expect(entry).toContain('if (!mayNavigateJournal || state.draft || state.tour?.active) return');
+  expect(entry).toContain('setTrainingFocusRequest({ axis: schoolAxis, keyboard })');
+  expect(entry).not.toMatch(/setChoice\(|rememberPreparation\(|onDevelop\(/);
+  expect(view).toContain('developmentMatch={clubhouseV2 && !trainingTarget?.arenaEvent ? developmentMatch : undefined}');
 });

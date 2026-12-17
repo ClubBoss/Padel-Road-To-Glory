@@ -16,9 +16,9 @@ const stops = [
  ['Kiln','Горн','#ff9b68','M4 18L8 9L11 12L15 2L20 18L12 22Z','Power','Сила'],
  ['Bedrock','Опора','#e9c683','M2 17L8 6L12 11L16 5L22 17ZM6 21H18','Endurance','Выносливость'],
 ] as const;
-export type TideActions = { onTrain: () => void; onMatch: () => void; trainingActive: boolean; canMatch: boolean; controlBonus?: number; rival?: string; truthfulDraft?: boolean; enduranceTrainingAvailable?: boolean;
+export type TideActions = { onTrain: (keyboard?: boolean) => void; onMatch: () => void; trainingActive: boolean; trainingBlocked?: boolean; canMatch: boolean; controlBonus?: number; rival?: string; truthfulDraft?: boolean; enduranceTrainingAvailable?: boolean;
   softAngle?: TideSoftAngleDecision & { open: (keyboard: boolean) => void };
-  onOpenMatchday?: () => void; onOpenChapter?: (id: number, opener: HTMLButtonElement) => void; onSchoolTrain?: (axis: SchoolAxis) => void; onSchoolMatch?: (choice: MatchChoice) => void; canSchoolMatch?: (choice: MatchChoice) => boolean };
+  onOpenMatchday?: () => void; onOpenChapter?: (id: number, opener: HTMLButtonElement) => void; onSchoolTrain?: (axis: SchoolAxis, keyboard: boolean) => void; onSchoolMatch?: (choice: MatchChoice) => void; canSchoolMatch?: (choice: MatchChoice) => boolean };
 type TideSoftAngleDecision = {
   kind: 'needs-set-and-control' | 'needs-set' | 'needs-control' | 'learn' | 'learned' | 'equipped';
   point: boolean;
@@ -186,7 +186,7 @@ export function LegacyPier({state,ru,tideActions,premiumStory=false,restoredCano
         </div>
         {retainedDraft ? blockedSchool(false) : <>
         {unavailableEndurance && <small>{t('Endurance training is unavailable.', 'Тренировка выносливости недоступна.')}</small>}
-        {!unavailableEndurance && tideActions.onSchoolTrain && <button type="button" data-testid="school-train" onClick={()=>tideActions.onSchoolTrain?.(axis)}>
+        {!unavailableEndurance && tideActions.onSchoolTrain && <button type="button" data-testid="school-train" disabled={tideActions.trainingBlocked} onClick={event => tideActions.onSchoolTrain?.(axis, event.detail === 0)}>
           {tideActions.trainingActive ? viewTraining : exercises[index]}
         </button>}
         <button type="button" className="pier-primary" data-testid="school-match" disabled={!tideActions.canSchoolMatch?.(schoolChoice)}
@@ -230,7 +230,7 @@ export function LegacyPier({state,ru,tideActions,premiumStory=false,restoredCano
     {tideActions && current && <div className="pier-actions" data-testid="tide-actions">
      {!premiumStory && <div className="pier-progress"><span>{t('Control', 'Контроль')} <b>{control + (tideActions.controlBonus ?? 0)}</b></span><span>{t('Effort', 'Усилие')} <b>{effort}/{effortGoalControl}</b></span></div>}
      {retainedDraft ? blockedSchool(false) : <>
-     <button data-testid="tide-train" type="button" onClick={tideActions.onTrain}>{tideActions.trainingActive ? viewTraining : t('Train Control', 'Тренировать контроль')}</button>
+     <button data-testid="tide-train" type="button" disabled={tideActions.trainingBlocked} onClick={event => tideActions.onTrain(event.detail === 0)}>{tideActions.trainingActive ? viewTraining : t('Train Control', 'Тренировать контроль')}</button>
      {!premiumStory && <button className="pier-primary" data-testid="tide-match" type="button" disabled={!tideActions.canMatch} onClick={tideActions.onMatch}>{tideActions.rival ?? t('To match', 'К матчу')}</button>}
      {!premiumStory && blockedSchool(tideActions.canMatch)}
      {!premiumStory && softAngleLesson}
