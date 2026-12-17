@@ -1,3 +1,4 @@
+import { clubSetChoices } from './ClubSetPlanning';
 import { CupEntryBlocked } from '../convergenceCup/CupEntryBlocked';
 import type { CupEntryBlock } from '../convergenceCup/legaciesCup';
 import { developmentMatchMode } from './developmentMatchReturn';
@@ -1008,6 +1009,11 @@ export function WaveX2CareerView({
             onCancelStudy={() => void onDevelop(cancelDeltaStudy)}
             onDismissChapter={() => void onDevelop(dismissDeltaChapter)}
             intent={intent}
+            onPlanClubSet={clubhouse && playtest && living && mayNavigateJournal && !preparation ? (name, keyboard) => {
+              if (!clubSetChoices(state).some(pair => pair.name === name)) return;
+              setChoice({kind:'ordinary', name});
+              goFromControl('matchday', keyboard);
+            } : undefined}
             onOpenArenaCup={continuousCareerRoutes && integrity && closure && !disabled && !state.tour?.active && livingArenaAvailable(state)
               ? event => {
                 const pick: MatchChoice = { kind: 'cup', event };

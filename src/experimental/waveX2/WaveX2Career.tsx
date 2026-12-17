@@ -2,6 +2,7 @@ import { LegacyPier, type TideActions } from "./LegacyPier";
 import type { EffortCurve } from "../v10c/development";
 import type { ReactNode } from 'react';
 import { HonorShelf } from '../livingCareerV05/LivingCareerExtras';
+import { ClubSetPlanning } from './ClubSetPlanning';
 import { LivingCareerHeader, LivingCareerLadder } from './LivingCareerHeader';
 import { Award, BookOpen, Check, ChevronDown, Coins, Film, Lock, Pause, Play, Trophy, Volume2, VolumeX, X } from 'lucide-react';
 import { formatCashCents } from '../../core/economy/ledger';
@@ -54,6 +55,7 @@ export function WaveX2Career({
   onDismissChapter,
   onGoPlay,
   onOpenArenaCup,
+  onPlanClubSet,
   livingV05 = false,
   onOpenChapter,
   intent,
@@ -83,6 +85,7 @@ export function WaveX2Career({
   onDismissChapter: () => void;
   onGoPlay: () => void;
   onOpenArenaCup?: (event: DeltaArenaEvent) => void;
+  onPlanClubSet?: (name: string, keyboard: boolean) => void;
   livingV05?: boolean;
   onOpenChapter?: (chapter: number, opener: HTMLButtonElement) => void;
   intent?: NextMatch | null;
@@ -133,6 +136,8 @@ export function WaveX2Career({
         </div>
       </section>}
 
+      {clubhouse && living && !disabled && onPlanClubSet &&
+        <ClubSetPlanning state={state} ru={ru} t={t} onChoose={onPlanClubSet} />}
       {clubhouseWorld ? (
         <section className="clubhouse-career-world" aria-label={t('Clubhouse world', 'Мир клуба')} data-testid="wx-career-world">
           <header className="clubhouse-career-world-heading">

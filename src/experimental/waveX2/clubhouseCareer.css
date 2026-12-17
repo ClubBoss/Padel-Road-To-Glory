@@ -123,3 +123,16 @@
   min-block-size: 44px;
   padding-inline: 6px;
 }
+
+.clubhouse-club-set > summary { min-block-size: 44px; }
+.clubhouse-club-set ul { display: grid; gap: .4rem; list-style: none; padding: 0; margin: .25rem 0; }
+.clubhouse-club-set li .x2-btn {
+  display: grid;
+  inline-size: 100%;
+  min-block-size: 44px;
+  justify-items: start;
+  text-align: start;
+  gap: .2rem;
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
