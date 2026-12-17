@@ -46,3 +46,25 @@ export function preparationChoice(state: DeltaState, target?: PreparationTarget,
   }
   return intent?.live && intent.rivalName === target.rival ? choice : undefined;
 }
+
+/** Retain the settled rival as a presentation hint, never as a reserved match. */
+export function resultPreparationTarget(
+  state: DeltaState,
+  result: { source: 'live' | 'canonical'; rival: string; won: boolean; champion?: boolean;
+    arenaEvent?: unknown; cashCents: number; scoreLabel: string },
+  { legacy, quickDevelopment }: { legacy: boolean; quickDevelopment: boolean },
+): PreparationTarget | undefined {
+  if (result.won || result.arenaEvent || !rematchSelection(state, { rival: result.rival, champion: result.champion }, true)) return;
+  const target = { career: state.athlete.createdAtMs, seq: state.matchSeq, frontier: state.cleared,
+    rival: result.rival, champion: Boolean(result.champion) };
+  if (legacy && preparationChoice(state, target)) return target;
+  const last = state.last;
+  if (!quickDevelopment || result.source !== 'canonical' || result.champion || !last ||
+    state.sportResearch === 'durable-arena' || last.champion || last.arenaEvent ||
+    last.match.opponentName !== result.rival || last.match.winner !== 'opponent_pair' ||
+    last.match.seed !== state.athlete.createdAtMs + ':delta:' + state.matchSeq ||
+    last.cashCents !== result.cashCents ||
+    result.scoreLabel !== `${last.match.finalScore.gamesPlayer}–${last.match.finalScore.gamesOpponent}`) return;
+  const quick = { ...target, development: 'quick' } as const;
+  return preparationChoice(state, quick, true) ? quick : undefined;
+}

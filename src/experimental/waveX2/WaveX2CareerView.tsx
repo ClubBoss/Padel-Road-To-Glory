@@ -79,7 +79,7 @@ import { incProgression, configOf, INC_VERSION_V2 } from '../incrementalV02/stat
 import { TalentWorkbench } from '../talentV03/TalentWorkbench';
 import { clubhouseUxEnabled, readLivingMute, readLivingStorySeen, writeLivingMute, writeLivingStorySeen } from './livingSession';
 
-import { preparationChoice, readPreparationTarget, writePreparationTarget, type PreparationTarget } from './rematchPreparation';
+import { preparationChoice, readPreparationTarget, resultPreparationTarget, writePreparationTarget, type PreparationTarget } from './rematchPreparation';
 
 type ModelId = Parameters<typeof archiveModel>[0];
 type Tab = 'home' | 'athlete' | 'matchday' | 'career';
@@ -415,13 +415,13 @@ export function WaveX2CareerView({
   const blockedReceipt = integrity && modal && Boolean(onReopen);
   const rematch = rewardInfo && rematchSelection(state, rewardInfo, playtest);
 
-  function prepareFromResult() {
-    if (!rematchPreparation || !preparationNamespace || !rematch || !rewardInfo || rewardInfo.won) return;
-    const target: PreparationTarget = {
-      career: state.athlete.createdAtMs, seq: state.matchSeq, frontier: state.cleared,
-      rival: rewardInfo.rival, champion: Boolean(rewardInfo.champion),
-    };
-    if (preparationChoice(state, target)) {
+  function prepareFromResult(enterDevelopment = false) {
+    if (!preparationNamespace || !rematch || !rewardInfo) return;
+    const target = resultPreparationTarget(state, rewardInfo, {
+      legacy: rematchPreparation,
+      quickDevelopment: enterDevelopment && developmentPreparationEnabled && !problemText && !onReopen,
+    });
+    if (target) {
       setChoice(undefined);
       rememberPreparation(target);
     }
@@ -1031,7 +1031,7 @@ export function WaveX2CareerView({
         <LivingResult clubhouse={clubhouse} cupAvailableAfterCrown={Boolean(convergence?.cup && !onReopen && !problemText)} preserveLossTraining={incremental?.inc.version === INC_VERSION_V2} explainRewardSource={Boolean(incremental)} conciseLossResult={conciseLossResult} premium2={premium2} experience={experience} newPoint={newPoint && Boolean(convergence)}
           canSpendDevelopmentPoint={incremental?.inc.version !== INC_VERSION_V2 || Boolean(convergence && availableSp(convergence.rpg) > 0)}
           onDevelopment={experience ? () => {
-            prepareFromResult();
+            prepareFromResult(true);
             if (rematchPreparation && premium2 && convergence) resultFocus.current = 'attributes';
             openAllocationFromResult.current = premium2;
             onDismissReward();
@@ -1047,7 +1047,7 @@ export function WaveX2CareerView({
             void (!(matchIntent(state)?.live) ? quick(rematch, clubhouse) : play(rematch, clubhouse));
           } : undefined}
           onTrain={() => {
-            prepareFromResult();
+            prepareFromResult(true);
             if (rematchPreparation && contextualDrill) resultFocus.current = 'training';
             onDismissReward();
             openTraining();

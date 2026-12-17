@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { createArchiveCareer } from '../v10g/sportFirst';
-import { prepareDeltaMatch } from '../w19/deltaEngine';
-import { preparationChoice, readPreparationTarget, writePreparationTarget, type PreparationTarget } from './rematchPreparation';
+import { lockDeltaTactic, prepareDeltaMatch, settleDeltaMatch } from '../w19/deltaEngine';
+import { resultPreparationTarget, preparationChoice, readPreparationTarget, writePreparationTarget, type PreparationTarget } from './rematchPreparation';
 import { matchIntent } from './waveX2Model';
 
 
@@ -66,6 +66,30 @@ describe('return from development prepares only a tab-local continuation', () =>
     expect(readPreparationTarget('one', { getItem: () => JSON.stringify({ ...live, side: 'unknown' }) })).toEqual({
       ...target, development: 'live', plan: 'patient_defense',
     });
+  });
+
+  it('pins only the exact eligible ordinary Arena Quick defeat on development entry', () => {
+    const afterTitle = { ...state, cleared: 4, titles: 4 };
+    const match = prepareDeltaMatch(afterTitle, false, 'balanced');
+    const settled = settleDeltaMatch(lockDeltaTactic(match, 'balanced'), 'balanced');
+    const last = settled.last!;
+    const current = { ...settled, last: { ...last, match: { ...last.match, winner: 'opponent_pair' as const } } };
+    const result = { source: 'canonical' as const, rival: last.match.opponentName, won: false, champion: false,
+      cashCents: last.cashCents, scoreLabel: `${last.match.finalScore.gamesPlayer}–${last.match.finalScore.gamesOpponent}` };
+    const gates = { legacy: true, quickDevelopment: true };
+    const prepared = resultPreparationTarget(current, result, gates);
+    expect(prepared).toMatchObject({ rival: result.rival, development: 'quick', seq: current.matchSeq });
+    expect(preparationChoice({ ...current, xp: current.xp + 1 }, prepared, true)).toEqual({ kind: 'ordinary', name: result.rival });
+    expect(preparationChoice(current, prepared, false)).toBeUndefined();
+    expect(preparationChoice({ ...current, matchSeq: current.matchSeq + 1 }, prepared, true)).toBeUndefined();
+    for (const receipt of [{ ...result, won: true }, { ...result, rival: 'unknown' },
+      { ...result, cashCents: last.cashCents + 1 }, { ...result, scoreLabel: 'stale' }]) {
+      expect(resultPreparationTarget(current, receipt, gates)).toBeUndefined();
+    }
+    expect(resultPreparationTarget(current, result, { ...gates, quickDevelopment: false })).toBeUndefined();
+    expect(resultPreparationTarget({ ...current, sportResearch: 'durable-arena' }, result, gates)).toBeUndefined();
+    expect(resultPreparationTarget({ ...current, draft: match.draft }, result, gates)).toBeUndefined();
+    expect(resultPreparationTarget(state, { ...result, source: 'live', rival: target.rival }, gates)).toEqual(target);
   });
 
   it('preserves supported post-title Quick, not an unqualified event or changed mode', () => {
