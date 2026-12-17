@@ -1,3 +1,4 @@
+import { arenaCupWinGoal } from './livingCareerProgress';
 import { Fragment } from 'react';
 import { ArrowRight, Award, Coins, Dumbbell, Home, Map, RotateCcw, Shield, Sparkles, Trophy, Zap } from 'lucide-react';
 import { useRef, type KeyboardEvent, type ReactNode } from 'react';
@@ -129,6 +130,16 @@ export function LivingResult({
     state.cleared === FRONTIERS.length && liveRecord?.setup.champion &&
     liveRecord.setup.frontierIndex === FRONTIERS.length - 1 && liveRecord.outcome.winner === 'near' &&
     earned?.kind === 'earned' && earned.milestone === `milestone:title:${FRONTIERS.length}`;
+  // Canonical post-Crown Quick wins can advance the existing Arena picker.
+  // This is not an exhibition unlock or an additional reward.
+  const ordinaryArenaWin = clubhouse && exactSource && reward.source === 'canonical' &&
+    reward.won && !reward.champion && !reward.arenaEvent && state.cleared === FRONTIERS.length &&
+    !state.draft && !state.tour?.active && state.sportResearch !== 'durable-arena' &&
+    state.last?.match.winner === 'player_pair' && !state.last.champion && !state.last.arenaEvent &&
+    state.last.match.seed === state.athlete.createdAtMs + ':delta:' + state.matchSeq;
+  const arenaCupProgress = ordinaryArenaWin && (state.localWins === 1
+    ? arenaCupWinGoal(state, ru, t)
+    : state.localWins === 2 ? t('Arena cups available', 'Кубки арены доступны') : undefined);
   const caseShadowed = !earned && state.archive?.cases.some(entry => entry.kind === 'earned' && entry.seq === state.matchSeq);
   const reopened = resultPP === undefined && exactSource && reward.source === 'live' && livePpBlock &&
     !state.draft && !caseShadowed && livePpBlock.matchId === liveRecord?.matchId &&
@@ -230,6 +241,7 @@ export function LivingResult({
             </div>
             <b>{qualification.wins}/2<span className="sr-only"> {t('qualifying wins','побед в отборе')}</span></b>
           </div>}
+          {arenaCupProgress && <p className="living-result-note" data-testid="result-arena-cup-progress">{arenaCupProgress}</p>}
           {showPurse && duplicateCash > 0 && <p className="x2-small x2-set-line" data-testid="wx-result-purse">
             {t('Match Cash', 'Деньги за сет')} · +{formatCashCents(setCash)}
           </p>}

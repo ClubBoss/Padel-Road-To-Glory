@@ -19,6 +19,32 @@ const actions = { t, ru: false, busy: false, equipFailed: false, nextLive: true,
   onViewGear: noOp, onRematch: noOp, onTrain: noOp, onNext: noOp, onHome: noOp };
 
 describe('living result receipt', () => {
+  it('shows post-Crown qualification only for the matching ordinary Quick win', () => {
+    // Render fixture only: the canonical result is not earned gameplay evidence.
+    const fresh = createArchiveCareer(1000, 'sport-stable');
+    const sample = settleDeltaMatch(lockDeltaTactic(prepareDeltaMatch(fresh, false, 'balanced'), 'balanced'), 'balanced');
+    const matchSeq = 21;
+    const last = { ...sample.last!, champion: false, arenaEvent: undefined,
+      match: { ...sample.last!.match, winner: 'player_pair' as const,
+        seed: fresh.athlete.createdAtMs + ':delta:' + matchSeq,
+        finalScore: { ...sample.last!.match.finalScore, gamesPlayer: 4, gamesOpponent: 2 } } };
+    const reward = { ...loss, source: 'canonical' as const, scoreLabel: '4–2', rival: last.match.opponentName,
+      cashCents: last.cashCents, xp: last.xp, won: true };
+    const state = { ...fresh, cleared: 4, titles: 4, matchSeq, localWins: 1, last };
+    const render = (change = {}, receipt = reward, clubhouse = true, ru = false) => renderToStaticMarkup(
+      <LivingResult {...actions} clubhouse={clubhouse} explainRewardSource nextLive={false}
+        t={(en, local) => ru ? local : en} ru={ru} state={{ ...state, ...change }} reward={receipt} />);
+    expect(render()).toContain('Arena wins to unlock cups · 1/2');
+    expect(render({ localWins: 2 }, reward, true, true)).toContain('Кубки арены доступны');
+    for (const change of [{ localWins: 3 }, { cleared: 3 }, { matchSeq: 22 }, { sportResearch: 'durable-arena' },
+      { last: { ...last, champion: true } }, { last: { ...last, match: { ...last.match, winner: 'opponent_pair' } } }]) {
+      expect(render(change)).not.toContain('result-arena-cup-progress');
+    }
+    expect(render({}, { ...reward, won: false })).not.toContain('result-arena-cup-progress');
+    expect(render({}, reward, false)).not.toContain('result-arena-cup-progress');
+    expect(render()).toContain('data-testid="wx-reward-next"');
+  });
+
   it('keeps the authoritative action error and the original score inside the result dialog', () => {
     for (const problemText of ['This action is unavailable right now.', 'Это действие сейчас недоступно.']) {
       const html = renderToStaticMarkup(<LivingResult {...actions} clubhouse
