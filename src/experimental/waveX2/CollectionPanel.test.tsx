@@ -41,3 +41,22 @@ describe.each([false, true])('CollectionPanel living=%s', living => {
     }
   });
 });
+
+it('keeps the distinct genuine source class of an owned item when it is later drawn as a duplicate', () => {
+  // Receipt shape/IDs from the recorded first win (overgrip) and Coastal title (jersey).
+  const grip = '1:overgrip:rare';
+  const jersey = '3:jersey:rare';
+  const state: typeof fresh = {...fresh, cleared:3, archive:{...fresh.archive!, owned:[grip,jersey], equipped:{overgrip:grip}, cases:[
+    {kind:'earned',milestone:'milestone:first-win',seq:1,tier:1,draws:[{id:grip,duplicate:false}],ppHalf:0,cashCents:0},
+    {kind:'earned',milestone:'milestone:title:3',seq:13,tier:3,draws:[{id:jersey,duplicate:false}],ppHalf:0,cashCents:0},
+    {kind:'sport',seq:13,tier:3,draws:[{id:jersey,duplicate:true}],ppHalf:0,cashCents:0},
+  ]}};
+  const render = (model: typeof grip | typeof jersey, ru = false, s = state) => renderToStaticMarkup(<CollectionPanel
+    reveal living initialOpen initialPicked={model} state={s} ru={ru} t={(en,local)=>ru?local:en} disabled={false} onEquip={()=>{}} />);
+  expect(render(grip)).toContain('From your first-win case');
+  expect(equipTag(render(grip))).toBeUndefined();
+  expect(render(jersey,true)).toContain('Из кейса за клубный титул');
+  expect(equipTag(render(jersey,true))).toBeDefined();
+  expect(render(jersey,false,{...state,archive:{...state.archive!,owned:[grip]}})).not.toContain('wx-col-source');
+  expect(render(jersey,false,{...state,archive:{...state.archive!,cases:state.archive!.cases.slice(2)}})).not.toContain('wx-col-source');
+});

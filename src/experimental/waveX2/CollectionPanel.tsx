@@ -7,7 +7,8 @@ import { DELTA_AXES, type DeltaState } from '../w19/deltaEngine';
 import { GearDeltaLine } from './GearDecision';
 import { KitIcon, kitSource, catalogKitEnabled, catalogKitSource } from './PlaytestKit';
 import { AXIS_SHORT, SLOT, compareToEquipped, gearValue } from './gearCompare';
-import type { T } from './waveX2Model';
+import { ARENA_NAMES, venueName, type T } from './waveX2Model';
+import { FRONTIERS } from '../w181/idleBattlerEngine';
 import { currentSeries } from './livingCareerProgress';
 import './livingCareerProgress.css';
 import './collectionShelf.css';
@@ -40,6 +41,27 @@ export function collectionSummary(s: DeltaState) {
     ARCHIVE_MODELS.filter(m => m.tier === tier && m.grade === grade).every(m => owned.includes(m.id)))).filter(Boolean).length;
   const basic = ARCHIVE_TIERS.filter(tier => basicCollectionSlots(owned, tier).length === 6).length;
   return { owned: owned.length, total: ARCHIVE_MODELS.length, prestige, prestigeTotal: ARCHIVE_TIERS.reduce((n, tier) => n + gradesFor(tier).length, 0), basic };
+}
+
+/** A duplicate never changes the documented origin of an already owned model.
+ * Older or ambiguous history stays unlabeled instead of inventing a source. */
+function collectionOrigin(state: DeltaState, id: ModelId, t: T, ru: boolean): string | undefined {
+  const matches = state.archive?.cases.filter(c => c.draws.some(d => d.id === id && !d.duplicate));
+  if (matches?.length !== 1) return;
+  const receipt = matches[0]!;
+  if (receipt.kind === 'sport') return t('From a Sport case', 'Из спортивного кейса');
+  if (receipt.kind === 'focus') return t('From a Focus case', 'Из целевого кейса');
+  const source = receipt.milestone;
+  if (source === 'milestone:first-win') return t('From your first-win case', 'Из кейса за первую победу');
+  if (/^win:[0-3]:[12]$/.test(source)) return t('From a qualifying-win case', 'Из кейса за победу в отборе');
+  const title = /^milestone:title:([1-4])$/.exec(source);
+  if (title && Number(title[1]) <= state.cleared) {
+    const frontier = FRONTIERS[Number(title[1]) - 1];
+    if (frontier) return t('From a club-title case', 'Из кейса за клубный титул') + ' · ' + venueName(frontier.name, ru);
+  }
+  const event = /^milestone:cup:(glass|overhead|precision)$/.exec(source)?.[1];
+  if (event === 'glass' || event === 'overhead' || event === 'precision') return t('Earned case', 'Заработанный кейс') + ' · ' + ARENA_NAMES[ru ? 'ru' : 'en'][event];
+  return t('From an earned case', 'Из заработанного кейса');
 }
 
 const MARK: Record<CollectionState, string> = { equipped: '●', owned: '✓', missing: '○', past: '○', locked: '–' };
@@ -109,12 +131,14 @@ export function CollectionPanel({ reveal = false, living = false, state, ru, t, 
     const art = kitSource({ slot: m.slot, id: picked });
     const catalogArt = catalogKitSource({ slot: m.slot, id: picked }, catalogKitEnabled());
     const mine = st === 'owned' || st === 'equipped';
+    const origin = living && mine ? collectionOrigin(state, picked, t, ru) : undefined;
     return (
       <div className={`x2-col-inspect x2-r-${m.grade}`} ref={inspection} data-testid="wx-col-inspect" data-model={picked} role="region" aria-label={t('Selected model', 'Выбранная модель')}>
         {mine ? <KitIcon slot={m.slot} id={picked} /> : <span className="x2-col-ghost" aria-hidden="true">{MARK[st]}</span>}
         <div>
           <strong className="x2-rarity">{archiveModelName(t, picked, true)}</strong>
           <span className="x2-small" style={{ display: 'block' }}>{stateText(st, m)}</span>
+          {origin && <span className="x2-small" style={{ display: 'block' }} data-testid="wx-col-source">{origin}</span>}
           <span className="x2-small x2-num" style={{ display: 'block' }}>
             {DELTA_AXES.filter(a => m.bonus[a] > 0).map(a => `+${gearValue(m.bonus[a])} ${AXIS_SHORT[lang][a]}`).join(' · ')}
           </span>
