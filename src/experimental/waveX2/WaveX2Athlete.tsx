@@ -216,6 +216,10 @@ export function WaveX2Athlete({
     }
   }, [addressed, trainingFocusRequest, onTrainingFocusApplied]);
   const pairing = playtest && tab === 'partner';
+  const featuredTrial = clubhouse && pairing && onOpenTrial && !disabled && !state.draft && state.cleared > 0 &&
+    state.trialPartner !== state.athlete.selectedPartnerId && state.trialPartner &&
+    careerPartnerEligible(state, state.trialPartner) ? state.trialPartner : undefined;
+  const partnerDisplayRank = (id: string) => id === state.athlete.selectedPartnerId ? 2 : id === featuredTrial ? 1 : 0;
   const kit = playtest && tab === 'equipment';
   const archive = state.archive;
   const equipped = archive?.equipped ?? {};
@@ -840,7 +844,7 @@ export function WaveX2Athlete({
 </>}
             <div className="x2-list">
               {Object.values(PARTNERS_CATALOG)
-                .sort((a, b) => playtest ? Number(b.id === state.athlete.selectedPartnerId) - Number(a.id === state.athlete.selectedPartnerId) : 0)
+                .sort((a, b) => playtest ? partnerDisplayRank(b.id) - partnerDisplayRank(a.id) : 0)
                 .map(p => {
                   const selected = state.athlete.selectedPartnerId === p.id;
                   const storyLink = onOpenChapter && <StoryLink state={state} ru={ru} chapter={partnerChapter(state, p.id)}
@@ -877,10 +881,14 @@ export function WaveX2Athlete({
                     </div>
                   );
                   return (
-                    <div key={p.id} className={`x2-partner ${selected ? 'is-on' : ''}`} data-testid={`wx-partner-${p.id}`}>
-                      <img src={partnerPortrait(p.id, playtest)} alt={p.name} />
+                    <div key={p.id} className={`x2-partner ${selected ? 'is-on' : ''}${featuredTrial === p.id ? ' club-trial-pair' : ''}`}
+                      data-testid={`wx-partner-${p.id}`} data-featured-trial={featuredTrial === p.id || undefined}>
+                      {featuredTrial === p.id ? <div className="club-trial-lineup" aria-hidden="true">
+                        <img src={ALEX_X3_BUST_THUMB} alt="" />
+                        <img src={partnerPortrait(p.id, playtest)} alt="" />
+                      </div> : <img src={partnerPortrait(p.id, playtest)} alt={p.name} />}
                       <div>
-                        <strong>{p.name}</strong>
+                        <strong>{featuredTrial === p.id ? `${state.athlete.athleteName} & ${p.name}` : p.name}</strong>
                         {playtest && !state.cleared && <span className="x2-small"> · {t('Locked', 'Закрыто')}</span>}
                         <p className="x2-small x2-num">
                           {t('Chemistry', 'Сыгранность')} {chem} · {truthUi && t('Current: ', 'Сейчас: ')}{AXIS_SHORT[lang].power} {axes.power} · {AXIS_SHORT[lang].agility} {axes.agility} · {AXIS_SHORT[lang].control} {axes.control}

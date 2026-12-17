@@ -267,6 +267,15 @@ it('labels an eligible queued partner handoff as Quick in both locales without c
       renderToStaticMarkup(<WaveX2Athlete {...props} {...overrides} />);
     expect(shortcut.exec(render({ trialMatchMode: 'quick' }))?.[0]).toContain(ru ? 'К быстрому сету' : 'Open Quick set');
     expect(shortcut.exec(render())?.[0]).toContain(ru ? 'К обычному сету' : 'Open regular set');
+    const featured = render({clubhouse:true, trialMatchMode:'quick'});
+    expect(featured).toContain('class="club-trial-lineup" aria-hidden="true"');
+    expect(featured).toMatch(/data-testid="wx-partner-partner_lucas" data-featured-trial="true"[\s\S]*?&amp; Lucas/);
+    expect(featured.match(/data-testid="wx-open-trial-match"/g)).toHaveLength(1);
+    expect(featured.indexOf('data-testid="wx-partner-' + state.athlete.selectedPartnerId)).toBeLessThan(featured.indexOf('data-featured-trial'));
+    for (const unavailable of [
+      render({clubhouse:false}), render({clubhouse:true, disabled:true}),
+      render({clubhouse:true, onOpenTrial:undefined}), render({clubhouse:true, state:{...state, cleared:0}}),
+    ]) expect(unavailable).not.toContain('data-featured-trial');
     expect(render({ disabled: true })).not.toMatch(shortcut);
     expect(render({ onOpenTrial: undefined })).not.toMatch(shortcut);
     expect(render({ state: { ...state, trialPartner: undefined } })).not.toMatch(shortcut);

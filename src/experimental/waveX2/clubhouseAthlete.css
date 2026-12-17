@@ -377,3 +377,22 @@
 .x2[data-ux-direction="clubhouse"] [data-athlete-tab="training"] .em2-progression > summary {
   scroll-margin-block: 68px 80px;
 }
+
+/* The actual next regular trial is a duo, not one more candidate in the list. */
+.x2[data-ux-direction="clubhouse"] [data-athlete-tab="partner"] .x2-partner.club-trial-pair {
+  grid-template-columns: minmax(0, 56px) minmax(0, 1fr);
+  border-inline-start: 2px solid var(--club-teal, #96cebf);
+}
+.x2[data-ux-direction="clubhouse"] .club-trial-lineup {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  align-self: start;
+  align-items: end;
+  padding-block-start: 3px;
+}
+.x2[data-ux-direction="clubhouse"] .club-trial-lineup img {
+  inline-size: 100%;
+  block-size: auto;
+  object-fit: contain;
+  image-rendering: pixelated;
+}
