@@ -576,6 +576,19 @@
   min-inline-size: 0;
   overflow-wrap: anywhere;
 }
+.live-practice[data-ux-direction="clubhouse"] .clubhouse-court-heading[data-pause-partner] {
+  grid-template-columns: 30px minmax(0, 1fr);
+  column-gap: 8px;
+}
+.live-practice[data-ux-direction="clubhouse"] .clubhouse-pause-partner {
+  grid-row: span 2;
+  align-self: center;
+  object-fit: contain;
+  image-rendering: pixelated;
+}
+.live-practice[data-ux-direction="clubhouse"] .clubhouse-court-heading[data-pause-partner] .clubhouse-paused-point {
+  grid-column: 1 / -1;
+}
 .live-practice[data-ux-direction="clubhouse"] .clubhouse-court-heading > span {
   color: var(--court-copper);
   font-size: .75rem;

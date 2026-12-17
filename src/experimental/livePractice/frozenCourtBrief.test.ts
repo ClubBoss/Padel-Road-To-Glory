@@ -4,7 +4,10 @@ import { CandidateCareer } from '../liveSettlement/candidateCareer';
 import { preparedLiveSetup } from '../liveSettlement/deltaAdapter';
 import { incExtension } from '../incrementalV02/extension';
 import { CONVERGENCE_SCALE, setupBuilds } from './sportingSetup';
-import { frozenCourtBrief } from './frozenCourtBrief';
+import { frozenCourtBrief, frozenCourtPartner } from './frozenCourtBrief';
+import { renderToStaticMarkup } from 'react-dom/server';
+import { createElement } from 'react';
+import { FrozenCourtPausePortrait } from './FrozenCourtPausePortrait';
 import type { LoadedSetup } from './careerSetup';
 
 const en = (value:string) => value;
@@ -43,4 +46,23 @@ describe('frozen presentation on court break', () => {
       .toBeUndefined();
     expect(frozenCourtBrief(true,undefined,en)).toBeUndefined();
   });
+});
+
+it('selects only the catalog partner proven by the frozen ordinary career setup', async () => {
+  const [initial, restored] = await fixtures();
+  expect(frozenCourtPartner(true, initial)).toEqual({
+    name: initial.setup.athletes[1]!.name, src: '/assets/wave-x8/busts/bust-mateo-192.webp',
+  });
+  expect(frozenCourtPartner(true, restored)).toEqual(frozenCourtPartner(true, initial));
+  const sofia = { ...initial, setup: { ...initial.setup, partnerId: 'partner_sofia',
+    athletes: [initial.setup.athletes[0], {...initial.setup.athletes[1],name:'Sofia Navarro'}, initial.setup.athletes[2], initial.setup.athletes[3]] } } satisfies LoadedSetup;
+  expect(frozenCourtPartner(true, sofia)?.src).toBe('/assets/wave-x/portrait-sofia.webp');
+  expect(renderToStaticMarkup(createElement(FrozenCourtPausePortrait, {partner:frozenCourtPartner(true, sofia)})))
+    .toContain('alt="Sofia Navarro"');
+  const notOnBreak = frozenCourtPartner(false, initial);
+  expect(notOnBreak).toBeUndefined();
+  expect(renderToStaticMarkup(createElement(FrozenCourtPausePortrait, {partner:notOnBreak}))).toBe('');
+  expect(frozenCourtPartner(true, {...sofia,setup:{...sofia.setup,partnerId:'unknown'}})).toBeUndefined();
+  expect(frozenCourtPartner(true,{...initial,setup:{...initial.setup,partnerId:'partner_sofia'}})).toBeUndefined();
+  expect(frozenCourtPartner(true,{...initial,setup:{...initial.setup,bo3Leg:{version:'bo3-short-v1',ordinal:0,first:'near'}}})).toBeUndefined();
 });

@@ -8,7 +8,8 @@ import { liveServeHandoff } from './liveServeHandoff';
 import { partnerReturnedAfterMiss } from './manualPartnerReturn';
 import { courtBackAction } from './courtLeave';
 import { ClubhouseSoundSwitch } from './ClubhouseSoundSwitch';
-import { frozenCourtBrief } from './frozenCourtBrief';
+import { frozenCourtBrief, frozenCourtPartner } from './frozenCourtBrief';
+import { FrozenCourtPausePortrait } from './FrozenCourtPausePortrait';
 import { readyServiceMarker } from '../integratedMatch/readyServiceMarker';
 import { appliedSoftAngle, isManualReturnCue, isResolvedSwingCue, liveReadoutPriority, manualHandoffReadout, manualReturnCue, missedSwingCue } from './clubhouseLiveCue';
 import { wrapCourtSettingsFocus } from './courtSettingsFocus';
@@ -927,6 +928,7 @@ export function LivePractice({ disposable }: { disposable?: DisposableLiveSet } 
     menu: menuOpen, finishing: Boolean(finishing) });
   const pauseBrief = hud.phase === 'paused' && !menuOpen && !finishing && hud.set && !hud.set.winner
     ? frozenCourtBrief(clubhouseHud && Boolean(disposable?.onFinish), loadedSetup, translated) : undefined;
+  const pausePartner = frozenCourtPartner(Boolean(pauseBrief), loadedSetup);
   function toggleCourtSound() {
     const enabled = !feedback;
     // Resume within the trusted gesture; effects may run too late on phones.
@@ -1063,7 +1065,8 @@ export function LivePractice({ disposable }: { disposable?: DisposableLiveSet } 
       {disposable?.onFinish && hud.phase === 'paused' && !menuOpen && (
         <section className="live-finish" aria-label={t.paused}>
           {!finishing ? <>
-            {clubhouseHud && <header className="clubhouse-court-heading">
+            {clubhouseHud && <header className="clubhouse-court-heading" data-pause-partner={pausePartner ? true : undefined}>
+              <FrozenCourtPausePortrait partner={pausePartner} />
               <span data-testid={pauseBrief ? 'frozen-court-brief' : undefined}>{pauseBrief ?? translated('Court break', 'Перерыв на корте')}</span>
               <strong>{translated('Set paused', 'Сет на паузе')}</strong>
               {outcomeSurface === 'pause' && feedbackLine &&
