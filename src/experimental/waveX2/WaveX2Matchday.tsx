@@ -514,7 +514,7 @@ export function WaveX2Matchday({
         {previousArenaPlan && <p className="x2-small" data-testid="wx-arena-plan-recall">
           {t('Last loss with this pairing:', 'План в прошлом проигрыше этим составом:')} {PLAN_LABELS[lang][previousArenaPlan]}.
         </p>}
-        {freshMatchup && <MatchdayLiveKit racket={state.archive?.equipped.racket} angle={equippedSoftAngle} t={t} />}
+        {freshMatchup && <MatchdayLiveKit racket={state.archive?.equipped.racket} angle={equippedSoftAngle} build={freshMatchup.build} ru={ru} t={t} />}
         {!freshMatchup && equippedSoftAngle && <p className="x2-small" data-testid="wx-live-soft-angle">
           <strong>{t('Soft Angle equipped', '«Мягкий угол» оснащён')}</strong>{' · '}
           {t('On the court, look for a prepared short cross-court volley near the net. The technique can shorten that shot.',

@@ -3,7 +3,7 @@ import { describe, expect, it } from 'vitest';
 import { freshRpg, type RpgState } from '../../lib/legacies/progression';
 import { incExtension } from '../incrementalV02/extension';
 import { setupBuilds, CONVERGENCE_SCALE, physicalExecutionOf } from '../livePractice/sportingSetup';
-import { DELTA_ARENA_EVENTS, deltaFrontier, deltaTourAllowedPlans, deltaTourFeatured, startDeltaTour } from '../w19/deltaEngine';
+import { DELTA_ARENA_EVENTS, deltaFrontier, deltaTourAllowedPlans, deltaTourFeatured, lockDeltaTactic, prepareDeltaMatch, startDeltaTour } from '../w19/deltaEngine';
 
 import { PracticePoint } from '../livePractice/simulation';
 import { CandidateCareer } from '../liveSettlement/candidateCareer';
@@ -611,4 +611,38 @@ it('sets the short-session expectation on the same eligible ordinary Play action
   expect(await career.write(fresh,{type:'prepare',args:[false,'net_pressure',undefined,false,'Nora & Sam']})).toBe('applied');
   const retained = await career.open();
   expect(render({...props,state:retained.save.delta,intent:matchIntent(retained.save.delta)})).not.toContain('wx-live-session-note');
+});
+
+it('distinguishes the worn build, earned ranks and only a real one-set preparation before ordinary Live', async () => {
+  const {authority,fresh} = await createCareer();
+  const stable = fresh.save.delta;
+  const worn = '1:shoes:common' as const, unworn = '3:jersey:rare' as const;
+  const state = {...stable, archive:{...stable.archive!,owned:[worn,unworn],equipped:{shoes:worn}}};
+  const intent = matchIntent(state, {kind:'ordinary',name:'Nora & Sam'})!;
+  const rpg = {...freshRpg(), ranks:{...freshRpg().ranks,control:1}};
+  const html = (change: Partial<Parameters<typeof WaveX2Matchday>[0]> = {}) => render({state,intent,clubhouse:true,...change},rpg);
+  expect(html()).toContain('data-testid="wx-live-worn-input"');
+  expect(html()).toContain('data-testid="wx-live-developed-input"');
+  expect(html()).toContain('Control +1');
+  expect(html()).not.toContain(unworn);
+  expect(html()).not.toContain('wx-live-one-set-input');
+  expect(html({ru:true,t:tRu})).toContain('Постоянное развитие');
+  expect(html({pending:true})).not.toContain('wx-live-developed-input');
+  expect(html({intent:{...intent,live:false}})).not.toContain('wx-live-worn-input');
+  expect(html({state:{...state,preparedAxis:'agility'}})).not.toContain('wx-live-one-set-input');
+  // Isolated setup fixture through the real scoped prepare/apply path.
+  const freeze = (value: typeof stable, opponent: string, ranks: RpgState) =>
+    preparedLiveSetup(lockDeltaTactic(prepareDeltaMatch(value, false, 'balanced', undefined, false, opponent), 'balanced'), ranks)!
+      .athletes[0]!.effective;
+  const noKit = freeze({...state,archive:{...state.archive,equipped:{shoes:undefined}}},intent.rivalName,freshRpg());
+  const next = freeze(state,intent.rivalName,rpg);
+  expect(next.agility).toBeGreaterThan(noKit.agility);
+  expect(next.control - freeze(state,intent.rivalName,freshRpg()).control).toBeCloseTo(1);
+  const regional = {...state,cleared:1,preparedAxis:'agility' as const};
+  const regionalIntent = matchIntent(regional,{kind:'ordinary',name:'Lina & Hugo'})!;
+  expect(html({state:regional,intent:regionalIntent})).toContain('data-testid="wx-live-one-set-input"');
+  expect(freeze(regional,regionalIntent.rivalName,rpg).agility).toBeGreaterThan(
+    freeze({...regional,preparedAxis:undefined},regionalIntent.rivalName,rpg).agility,
+  );
+  expect(await authority.read(fresh.row.careerId)).toEqual(fresh.row);
 });

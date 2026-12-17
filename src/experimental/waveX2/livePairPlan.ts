@@ -2,6 +2,7 @@ import { PARTNERS_CATALOG } from '../../content/catalogs/gameCatalog';
 import { getRivalProfile } from '../../core/match/rivalProfiles';
 import { getPartnerGrowth } from '../../core/progression/partnerGrowth';
 import type { PrimaryAxes } from '../../core/types';
+import { archiveBonus } from '../bplus/archive';
 import { permanentRank, type RpgState } from '../../lib/legacies/progression';
 import { styleForRival } from '../livePractice/sportingSetup';
 import { FRONTIERS } from '../w181/idleBattlerEngine';
@@ -39,17 +40,30 @@ export function livePairPlan(state: DeltaState, rpg: RpgState, selection: MatchS
   if (!Object.hasOwn(PARTNERS_CATALOG, partnerId)) return;
   const partner = PARTNERS_CATALOG[partnerId]!;
   const base = draft?.athleteAxes ?? effectiveAxes(state);
+  const developed = {
+    power: permanentRank(rpg, 'power'),
+    agility: permanentRank(rpg, 'agility'),
+    control: permanentRank(rpg, 'control'),
+  };
   const hero = leadingInput({
-    power: base.power + permanentRank(rpg, 'power'),
-    agility: base.agility + permanentRank(rpg, 'agility'),
-    control: base.control + permanentRank(rpg, 'control'),
+    power: base.power + developed.power,
+    agility: base.agility + developed.agility,
+    control: base.control + developed.control,
   });
+  // Only fresh ordinary Live uses this shoulder-to-shoulder preview. A saved
+  // draft must not label current inventory or development as its frozen build.
+  const build = !draft && !champion ? {
+    worn: archiveBonus(state.archive.equipped), developed,
+    oneSet: state.cleared > 0 && !state.training && state.preparedAxis && comparativeAxes.includes(state.preparedAxis)
+      ? state.preparedAxis : undefined,
+  } : undefined;
   const other = leadingInput(getPartnerGrowth(state.athlete, partnerId).effectiveAxes);
   const receivingSide = draft ? draft.courtSideV1 : side;
   return {
     partnerName: partner.name,
     rivalName: rival.name,
     rivalStyle: styleForRival(getRivalProfile(rival.name, rival.axes).styleKind),
+    build,
     ...(hero && other ? { strengths: { hero, partner: other } } : {}),
     ...(receivingSide === 'left' || receivingSide === 'right' ? { receivingSide } : {}),
   };
