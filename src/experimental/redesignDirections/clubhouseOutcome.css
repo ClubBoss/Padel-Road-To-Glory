@@ -259,3 +259,22 @@
   border-inline-start: 3px solid var(--club-teal, #96cebf);
   background: linear-gradient(115deg, #213633, #1c2b2c);
 }
+
+/* Wave II Stage 4 — Emotional Outcome Reveal & Continuation Rhythm:
+   Restrained reduced-motion-safe reveal for scorecard, new development point,
+   and newly earned gear drops without artificial delays or blocking CTAs. */
+@keyframes club-outcome-reveal {
+  from { opacity: 0; transform: translateY(8px); }
+  to { opacity: 1; transform: none; }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .x2[data-ux-direction="clubhouse"] .living-result[data-club-result] .living-result-scorecard {
+    animation: club-outcome-reveal 200ms ease-out both;
+  }
+  .x2[data-ux-direction="clubhouse"] .living-result[data-club-result] :is([data-testid="result-new-point"], .x2-unlock[data-duplicate="no"]) {
+    animation: club-outcome-reveal 240ms 60ms ease-out both;
+  }
+}
+.x2[data-ux-direction="clubhouse"] .living-result[data-club-result] .x2-unlock[data-duplicate="no"] {
+  box-shadow: inset 0 1px 0 rgba(255, 229, 179, 0.24), 0 4px 14px rgba(8, 13, 13, 0.34);
+}

@@ -327,3 +327,33 @@
     margin: 0;
   }
 }
+
+/* Wave II Stage 4 — Matchday Pre-Match Anticipation & Tactical Rhythm:
+   Distinct Clubhouse teal/copper plan selection, title-set anticipation glow,
+   and clear ally vs rival portrait framing inside the venue header. */
+.x2[data-ux-direction="clubhouse"] .club-matchday-venue .x2-side.is-ally .x2-pair {
+  border-color: #88cbb98c;
+}
+.x2[data-ux-direction="clubhouse"] .club-matchday-venue .x2-side.is-rival .x2-pair {
+  border-color: #e29d848c;
+}
+.x2[data-ux-direction="clubhouse"] .living-matchday .living-plans button {
+  background: #172727;
+  border-color: #7c685566;
+  color: #d6ccc0;
+}
+.x2[data-ux-direction="clubhouse"] .living-matchday .living-plans button[aria-checked="true"] {
+  background: linear-gradient(180deg, #274741, #1b312f);
+  border-color: var(--club-teal, #96cebf);
+  box-shadow: inset 0 -3px var(--club-teal, #96cebf);
+  color: #fff4df;
+}
+.x2[data-ux-direction="clubhouse"] .living-matchday .living-plans button[aria-checked="true"] svg {
+  color: #ffe2a4;
+}
+.x2[data-ux-direction="clubhouse"] .living-matchday .x2-pick button.is-title[aria-pressed="true"] {
+  background: linear-gradient(180deg, #493822, #2b261d);
+  border-color: #f3cd8d;
+  color: #fff3d6;
+  box-shadow: inset 0 -2px #f3cd8d, 0 0 12px rgba(243, 205, 141, 0.24);
+}
