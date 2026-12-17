@@ -1,3 +1,4 @@
+import { readFileSync } from 'node:fs';
 import { creditSet, freshRpg } from '../../lib/legacies/progression';
 import { renderToStaticMarkup } from 'react-dom/server';
 import { describe, expect, it, vi } from 'vitest';
@@ -542,4 +543,18 @@ it('shows the exact Live pair preparation, not current equipment or a claim of t
     {liveRecord: {...record, setup: {...record.setup, seq: 20}}}, {problemText: 'Retry'},
     {reward: {...loss, source: 'canonical' as const}}, {reward: {...loss, won: true}},
   ]) expect(render(invalid)).not.toContain('result-played-plan');
+});
+
+
+it('gives Clubhouse receipt actions the full footer width at 320 and 393 without a breakpoint', () => {
+  // Static layout contract, not a native CSS/visual witness. The shared rule
+  // must not leave victory/milestone on a narrower layout above 360px.
+  const css = readFileSync(new URL('./livingResult.css', import.meta.url), 'utf8');
+  const footer = '.living-result[data-club-result] .living-result-actions[data-receipt-route]';
+  const actions = css.split(footer + ' {').slice(1).map(block => block.split('}')[0]);
+  expect(actions).toHaveLength(1);
+  expect(actions[0]).toMatch(/grid-template-columns:\s*minmax\(0, 1fr\);/);
+  const secondary = css.split(footer + ' > .living-result-secondary:not(.has-three) {')[1]?.split('}')[0];
+  expect(secondary).toMatch(/grid-auto-columns:\s*minmax\(0, 1fr\);/);
+  expect(secondary).toMatch(/grid-auto-flow:\s*column;/);
 });

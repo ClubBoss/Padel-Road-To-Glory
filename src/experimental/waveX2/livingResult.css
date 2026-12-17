@@ -256,10 +256,10 @@
 .club-result-road strong { font-size: .9em; line-height: 1.2; overflow-wrap: anywhere; }
 .club-result-road > p { grid-column: 1 / -1; margin: 2px 0 0; font-size: .82em; overflow-wrap: anywhere; }
 
-/* One final scoreboard-to-action sequence. The existing controls start on
-   their own row; the long rivalry caption never squeezes them side by side. */
+/* Keep the next-set/rematch row full-width even with two secondary actions.
+   The rivalry and actions read in order without squeezing localized labels. */
 .living-result[data-club-result] .living-result-actions[data-receipt-route] {
-  grid-template-columns: minmax(0, 2fr) minmax(0, 1fr);
+  grid-template-columns: minmax(0, 1fr);
   --settled-mark: var(--x2-text-2);
 }
 .living-result[data-club-result] .living-result-actions[data-receipt-route="victory"] { --settled-mark: var(--x2-ally); }
@@ -280,18 +280,15 @@
   transform-origin: left;
 }
 .living-result[data-club-result] .club-result-road-arrow { color: var(--settled-mark); }
-.living-result[data-club-result] .living-result-actions[data-receipt-route="defeat"] > :is(.x2-cta,.living-result-secondary) {
-  grid-column: 1 / -1;
+.living-result[data-club-result] .living-result-actions[data-receipt-route] > .living-result-secondary:not(.has-three) {
+  display: grid;
+  grid-auto-flow: column;
+  grid-auto-columns: minmax(0, 1fr);
 }
 .living-result[data-club-result] .living-result-actions[data-receipt-route] :is(.x2-cta,.x2-btn) {
   min-inline-size: 0;
   white-space: normal;
   overflow-wrap: anywhere;
-}
-@media (max-width: 360px) {
-  .living-result[data-club-result] .living-result-actions[data-receipt-route] {
-    grid-template-columns: minmax(0, 1fr);
-  }
 }
 @media (prefers-reduced-motion: no-preference) {
   .living-result[data-club-result] .living-result-actions[data-receipt-route] > .club-result-road::after {
