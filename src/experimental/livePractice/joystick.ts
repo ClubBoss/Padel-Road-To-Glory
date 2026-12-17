@@ -66,7 +66,11 @@ export class CourtJoystick {
     const power = Math.min(1, Math.max(0, (length - DEAD_ZONE) / (MAX_THROW - DEAD_ZONE)));
     const scale = power / Math.max(1, length);
     this.intent = { x: x * scale, z: z * scale };
-    if (this.aimVersion === HELD_FAMILY_V2) this.selected = heldAimV2(this.intent, this.selected);
+    if (this.aimVersion === HELD_FAMILY_V2) {
+      this.selected = heldAimV2(this.intent, this.selected);
+      // Local gesture feedback only; never consume or confirm a kernel sample.
+      if (this.selected) this.stick.style.setProperty('--aim-mark', this.selected.y > 0 ? '1' : '-1');
+    }
     this.stick.style.setProperty('--stick-x', `${this.intent.x * 23}px`);
     this.stick.style.setProperty('--stick-y', `${this.intent.z * 23}px`);
   };
@@ -129,6 +133,7 @@ export class CourtJoystick {
     this.stick.hidden = true;
     this.stick.style.removeProperty('--stick-x');
     this.stick.style.removeProperty('--stick-y');
+    if (this.aimVersion === HELD_FAMILY_V2) this.stick.style.removeProperty('--aim-mark');
   }
 
   destroy(): void {

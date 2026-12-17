@@ -71,23 +71,29 @@ describe('held-family-v2 (pointer interpretation only)', () => {
       getBoundingClientRect: () => ({ left: 0, top: 0, width: 320, height: 640 }),
       setPointerCapture() {}, hasPointerCapture: () => false,
     }) as unknown as HTMLElement;
-    const stick = { style: { setProperty() {}, removeProperty() {} } } as unknown as HTMLElement;
+    const props = new Map<string, string>();
+    const stick = { style: { setProperty: props.set.bind(props), removeProperty: props.delete.bind(props) } } as unknown as HTMLElement;
     const stickInput = new CourtJoystick(court, stick, () => true, () => true, true, true, HELD_FAMILY_V2);
     const send = (type: string, pointerId: number, y = 0) => court.dispatchEvent(Object.assign(new Event(type),
       { pointerId, clientX: 250, clientY: 300 + y, button: 0 }));
     const sample = () => [stickInput.sample(), stickInput.sampleRacket()];
     send('pointerdown', 1);
+    expect(props.has('--aim-mark')).toBe(false);
     send('pointerup', 1);
     send('pointerdown', 2);
     send('pointermove', 2, 48);
+    expect(props.get('--aim-mark')).toBe('1');
     expect(sample()).toEqual([null, { held: false, swing: null }]);
     expect(sample()).toEqual([{ x: 0, z: 1 }, { held: true }]);
     send('pointercancel', 2);
+    expect(props.has('--aim-mark')).toBe(false);
     send('pointerdown', 3);
     send('pointermove', 3, -48);
+    expect(props.get('--aim-mark')).toBe('-1');
     expect(sample()).toEqual([null, { held: false }]);
     expect(sample()).toEqual([{ x: 0, z: -1 }, { held: true }]);
     send('lostpointercapture', 3);
+    expect(props.has('--aim-mark')).toBe(false);
     expect(sample()).toEqual([null, { held: false }]);
     stickInput.destroy();
   });
