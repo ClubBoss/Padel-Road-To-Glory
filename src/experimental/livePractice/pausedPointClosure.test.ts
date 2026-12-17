@@ -1,5 +1,5 @@
 import { expect, it } from 'vitest';
-import { closureFrame, pauseForCourtSettings, resumeClosureDoneAt } from './pausedPointClosure';
+import { closureFrame, pauseForCourtSettings, resumeClosureDoneAt, settledPointHoldMs } from './pausedPointClosure';
 
 it('holds the exact settling pose across pause instead of jumping back to the score tick', () => {
   const initial = { tick: 61 };
@@ -26,4 +26,11 @@ it('pauses settings over a scored but unfinished set and leaves the final/recove
   expect(pauseForCourtSettings('error', true)).toBe(false);
   expect(pauseForCourtSettings('ready', false)).toBe(true);
   expect(pauseForCourtSettings('live', false)).toBe(true);
+});
+
+it('lets the score be read during closure on ordinary Clubhouse points', () => {
+  expect(settledPointHoldMs(true, false, false)).toBe(0);
+  expect(settledPointHoldMs(true, true, false)).toBe(700);
+  expect(settledPointHoldMs(true, false, true)).toBe(700);
+  expect(settledPointHoldMs(false, false, false)).toBe(700);
 });

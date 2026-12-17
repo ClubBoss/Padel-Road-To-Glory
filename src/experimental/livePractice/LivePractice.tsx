@@ -2,7 +2,7 @@ import { sameVisibleCourtFrame, type VisibleCourtFrame } from './visibleCourtFra
 import { pointOutcomeSurface } from './pointOutcomeSurface';
 import { earnedGameBeat } from './gameBeat';
 import { CourtReadiness } from './courtReadiness';
-import { closureFrame, pauseForCourtSettings, resumeClosureDoneAt } from './pausedPointClosure';
+import { closureFrame, pauseForCourtSettings, resumeClosureDoneAt, settledPointHoldMs } from './pausedPointClosure';
 import { liveSetStatus } from './goldenPoint';
 import { liveServeHandoff } from './liveServeHandoff';
 import { partnerReturnedAfterMiss } from './manualPartnerReturn';
@@ -257,8 +257,6 @@ function vibrate(pattern: number | number[]): void {
 /** Match-like slice: alternating feeds (not a legal serve) over six start states, first to MATCH_TARGET points. */
 const MATCH_TARGET = 7;
 const MATCH_ORDER: readonly ScenarioId[] = [...SCENARIOS, ...HOLDOUT_SCENARIOS];
-/** Real-time pause between a settled point and the next feed in match mode. */
-const NEXT_POINT_DELAY_MS = 700;
 const getLocale = (): Locale => new URLSearchParams(location.search).get('lang') === 'ru' ? 'ru' : 'en';
 
 export interface DisposableLiveSet {
@@ -442,6 +440,7 @@ export function LivePractice({ disposable }: { disposable?: DisposableLiveSet } 
     const otherFeet = new Map<string, FootstepTracker>();
     let closure: PointClosure | null = null;
     let closureDoneAt = 0;
+    let pendingCheckpoint: Promise<boolean> | undefined;
     let pausedClosureAt: number | undefined;
     let matchIndex = 0;
     let liveSet: LiveSet | null = null;
@@ -773,15 +772,19 @@ export function LivePractice({ disposable }: { disposable?: DisposableLiveSet } 
               const record = recorder.finished ? recorder.build() : undefined;
               if (record && audit) audit.dataset.record = JSON.stringify(record);
               const write = disposable?.onAttempt(recorder.checkpoint(), record);
-              if (disposable?.onFinish && write) void write.then(saved => {
-                // Another tab may have taken the reservation during ordinary playback.
-                // Never keep showing a local score as if it were authoritative.
-                if (saved || abort.signal.aborted || transferred.current) return;
-                stopPlayback();
-                setMenuOpen(false);
-                update({ phase: 'paused', authority: 'auto', result: undefined });
-                setFinishing('failed');
-              });
+              if (disposable?.onFinish && write) {
+                pendingCheckpoint = write;
+                void write.then(saved => {
+                  if (pendingCheckpoint === write) pendingCheckpoint = undefined;
+                  // Another tab may have taken the reservation during ordinary playback.
+                  // Never keep showing a local score as if it were authoritative.
+                  if (saved || abort.signal.aborted || transferred.current) return;
+                  stopPlayback();
+                  setMenuOpen(false);
+                  update({ phase: 'paused', authority: 'auto', result: undefined });
+                  setFinishing('failed');
+                });
+              }
             } else liveSet.record(point.result, point.hits);
             const fault = point.result.reason === 'service_fault' ? (attempt === 2 ? 'double' : 'fault') : undefined;
             if (fault) update({ cue: 'fault' });
@@ -802,11 +805,15 @@ export function LivePractice({ disposable }: { disposable?: DisposableLiveSet } 
         const settling = closure;
         playback.run(elapsed, paceRef.current, () => !settling.done, () => { settling.step(); return true; });
         if (closure.done && !closureDoneAt) closureDoneAt = now;
-        const nextPointDelay = playback.delay(NEXT_POINT_DELAY_MS);
-        if (closure.done && modeRef.current === 'match' && !display.matchWinner && now - closureDoneAt > nextPointDelay) {
+        const clubhouseCadence = clubhouseHud && modeRef.current === 'set' && Boolean(disposable?.onFinish);
+        const hold = settledPointHoldMs(clubhouseCadence, Boolean(display.set?.fault), Boolean(display.gameBeat));
+        // Show the score while the ball settles, and let the current checkpoint finish before the next serve.
+        const readyForNext = closure.done && !(clubhouseCadence && pendingCheckpoint) &&
+          (hold === 0 || now - closureDoneAt > playback.delay(hold));
+        if (readyForNext && modeRef.current === 'match' && !display.matchWinner) {
           begin('reach', { match: true, keepScore: true });
         }
-        if (closure.done && modeRef.current === 'set' && liveSet && !liveSet.winner && now - closureDoneAt > nextPointDelay) {
+        if (readyForNext && modeRef.current === 'set' && liveSet && !liveSet.winner) {
           begin('reach', { match: false, keepScore: true, set: true });
         }
       }

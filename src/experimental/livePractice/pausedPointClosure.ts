@@ -13,3 +13,8 @@ export function resumeClosureDoneAt(doneAt: number, pausedAt: number | undefined
 /** Settings must never allow a new rally to start behind its inert court. */
 export const pauseForCourtSettings = (phase: string, canPauseBetween: boolean) =>
   phase === 'ready' || phase === 'live' || (phase === 'ended' && canPauseBetween);
+
+/** Ordinary Clubhouse scores are already displayed throughout the dead-ball follow-through. */
+export function settledPointHoldMs(clubhouse: boolean, fault: boolean, gameWon: boolean): number {
+  return clubhouse && !fault && !gameWon ? 0 : 700;
+}
