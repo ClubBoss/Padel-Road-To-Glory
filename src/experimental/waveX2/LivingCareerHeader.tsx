@@ -1,3 +1,5 @@
+import { StoryLink } from '../livingCareerV05/LivingCareerExtras';
+import { titleChapter } from '../livingCareerV05/livingV05';
 import { X3PairArt } from '../waveX3/X3PairArt';
 import { ArrowRight, Check, Flag, Lock, Trophy } from 'lucide-react';
 import { FRONTIERS } from '../w181/idleBattlerEngine';
@@ -131,14 +133,20 @@ export function LivingCareerHeader({
   );
 }
 
-export function LivingCareerLadder({ state, ru, t }: { state: DeltaState; ru: boolean; t: T }) {
+export function LivingCareerLadder({ state, ru, t, chronicle = false, onOpenChapter }: {
+  state: DeltaState; ru: boolean; t: T; chronicle?: boolean;
+  onOpenChapter?: (chapter: number, opener: HTMLButtonElement) => void;
+}) {
   return (
     <section
       className="x2-card lc-road"
       data-testid="wx-trophy-ladder"
       aria-label={t('Career stages', 'Этапы карьеры')}
     >
-      <h3 className="x2-h3">{t('Club road', 'Путь по клубам')}</h3>
+      <h3 className="x2-h3">{chronicle ? t('Career seasons', 'Сезоны карьеры') : t('Club road', 'Путь по клубам')}</h3>
+      {chronicle && <p className="x2-small">
+        {t('Titles advance your career. Journal chapters are optional.', 'Титулы продвигают карьеру. Главы дневника необязательны.')}
+      </p>}
       <p className="x2-small x2-num lc-record" data-testid="wx-career-record">
         {t('Wins–losses', 'Победы–поражения')} {state.wins}–{Math.max(0, state.matchSeq - state.wins)}
       </p>
@@ -146,6 +154,10 @@ export function LivingCareerLadder({ state, ru, t }: { state: DeltaState; ru: bo
         {FRONTIERS.map((f, i) => {
           const won = i < state.cleared,
             now = i === state.cleared;
+          const last = state.last;
+          const clincher = chronicle && i + 1 === state.cleared && last?.advanced && last.champion && !last.arenaEvent &&
+            last.match.winner === 'player_pair' && last.match.opponentName === f.champion.name &&
+            last.match.seed === state.athlete.createdAtMs + ':delta:' + state.matchSeq ? last.match : undefined;
           return (
             <li
               key={f.name}
@@ -163,11 +175,23 @@ export function LivingCareerLadder({ state, ru, t }: { state: DeltaState; ru: bo
                 <small>
                   {won ? t('Title won', 'Титул взят') : now ? t('Current club', 'Текущий клуб') : t('Locked', 'Закрыт')}
                 </small>
+                {clincher && <small data-testid="career-season-clincher">
+                  {t('Title clinched against', 'Титул завоёван в матче против')} {clincher.opponentName} · {clincher.finalScore.gamesPlayer}–{clincher.finalScore.gamesOpponent}
+                </small>}
+                {chronicle && won && <StoryLink state={state} ru={ru} chapter={titleChapter(state, i)} onOpen={onOpenChapter}
+                  testId={`living5-story-title-${i}`} />}
               </span>
               {won && <Check size={15} aria-hidden="true" />}
             </li>
           );
         })}
+        {chronicle && state.cleared === FRONTIERS.length && (
+          <li data-testid="career-season-arena" aria-current="step">
+            <span className="lc-road-icon" aria-hidden="true"><Flag size={16}/></span>
+            <span><strong>{t('Champions Arena', 'Арена чемпионов')}</strong>
+              <small>{t('Current destination after Crown', 'Текущий этап после Короны')}</small></span>
+          </li>
+        )}
       </ol>
     </section>
   );

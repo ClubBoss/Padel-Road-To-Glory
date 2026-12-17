@@ -1,7 +1,8 @@
+import { arenaEpilogueChapter } from '../livingCareerV05/livingV05';
 import { LegacyPier, type TideActions } from "./LegacyPier";
 import type { EffortCurve } from "../v10c/development";
 import type { ReactNode } from 'react';
-import { HonorShelf } from '../livingCareerV05/LivingCareerExtras';
+import { HonorShelf, StoryLink } from '../livingCareerV05/LivingCareerExtras';
 import { ClubSetPlanning } from './ClubSetPlanning';
 import { LivingCareerHeader, LivingCareerLadder } from './LivingCareerHeader';
 import { Award, BookOpen, Check, ChevronDown, Coins, Film, Lock, Pause, Play, Trophy, Volume2, VolumeX, X } from 'lucide-react';
@@ -105,6 +106,7 @@ export function WaveX2Career({
     Boolean(onOpenArenaCup) && livingArenaAvailable(state);
   const eliteTours = personalArenaShelf && deltaEliteUnlocked(state) ? state.tour?.eliteCompleted : undefined;
   const study = truthUi ? startDeltaStudy(state).study : undefined;
+  const seasonChronicle = clubhouse && living && livingV05;
   const clubhouseWorld = clubhouse && living && Boolean(story || universe || legacies);
   const schoolPractice = legacies && <LegacyPier restoredCanon={livingV05} premiumStory={premiumStory}
     state={state} ru={ru} tideActions={tideActions} curve={curve} />;
@@ -156,9 +158,9 @@ export function WaveX2Career({
           </details>}
         </section>
       ) : universe}
-      {livingV05 && <HonorShelf state={state} ru={ru} t={t} onOpen={onOpenChapter} arenaJournal={clubhouse} />}
+      {livingV05 && !seasonChronicle && <HonorShelf state={state} ru={ru} t={t} onOpen={onOpenChapter} arenaJournal={clubhouse} />}
       {!clubhouseWorld && schoolPractice}
-      {living && <LivingCareerLadder state={state} ru={ru} t={t} />}
+      {living && <LivingCareerLadder state={state} ru={ru} t={t} chronicle={seasonChronicle} onOpenChapter={onOpenChapter} />}
 
       {playtest && !state.draft && (liveRecord || state.last) && (
         <LastSetReplay key={state.matchSeq} live={liveRecord} canonical={state.last?.match} t={t} />
@@ -255,6 +257,8 @@ export function WaveX2Career({
             {t('Elite tours completed', 'Пройдено элитных туров')}: {t('styles', 'стили')} {eliteTours.styles} · {t('mastery', 'мастерство')} {eliteTours.mastery}
           </p>
         )}
+        {seasonChronicle && <StoryLink state={state} ru={ru} chapter={arenaEpilogueChapter(state)} onOpen={onOpenChapter}
+          testId="living5-story-arena-epilogue" />}
       </section>
 
       <details className="x2-details" data-testid="wx-sponsor-panel" open={state.bankCents > 0}>

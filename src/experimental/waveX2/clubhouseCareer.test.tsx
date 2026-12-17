@@ -1,18 +1,18 @@
 import { renderToStaticMarkup } from 'react-dom/server';
 import { expect, it } from 'vitest';
 import { createArchiveCareer } from '../v10g/sportFirst';
-import { DELTA_ARENA_EVENTS } from '../w19/deltaEngine';
+import { DELTA_ARENA_EVENTS, lockDeltaTactic, prepareDeltaMatch, settleDeltaMatch } from '../w19/deltaEngine';
 import { WaveX2Career } from './WaveX2Career';
 
 const noop = () => {};
 const fresh = () => createArchiveCareer(1797000000000, 'sport-stable');
-function render(clubhouse: boolean, ru: boolean, state = fresh(), canOpenCup = false) {
+function render(clubhouse: boolean, ru: boolean, state = fresh(), canOpenCup = false, onOpenChapter?: (chapter: number, opener: HTMLButtonElement) => void) {
   return renderToStaticMarkup(<WaveX2Career {...{clubhouse,ru,state}} t={(en,localized)=>ru?localized:en}
     living livingV05 legacies playtest disabled={false} muted={false}
     universe={<aside data-testid="existing-universe">Universe</aside>}
     story={<aside data-testid="existing-journal">Journal</aside>}
     onToggleMute={noop} onCollectBank={noop} onStartStudy={noop} onPauseStudy={noop} onCancelStudy={noop}
-    onDismissChapter={noop} onGoPlay={noop} onOpenArenaCup={canOpenCup ? noop : undefined}/>);
+    onDismissChapter={noop} onGoPlay={noop} onOpenArenaCup={canOpenCup ? noop : undefined} onOpenChapter={onOpenChapter}/>);
 }
 
 it('keeps the existing sporting CTA first, then one optional World group with both existing entries and a working native disclosure', () => {
@@ -78,4 +78,35 @@ it('distinguishes earned Cup mastery, an optional Cup objective, and separate El
   const arena = {...fresh(),cleared:4,localWins:0};
   expect(render(true,true,arena)).not.toMatch(/wx-cup-mastery-|wx-optional-cup-objective|wx-career-elite-tour-record/);
   expect(render(false,false,late,true)).not.toMatch(/wx-cup-mastery-|wx-career-elite-tour-record/);
+});
+
+
+it('pairs each earned season with its existing optional chapter, with no duplicate shelf or early Arena claim', () => {
+  const regional = { ...fresh(), cleared: 1, wins: 2, matchSeq: 3 };
+  const en = render(true,false,regional,false,noop);
+  expect(en).toContain('Career seasons');
+  expect(en).not.toContain('data-testid="living5-honors"');
+  expect(en.match(/data-testid="living5-story-title-0"/g)).toHaveLength(1);
+  expect(en).not.toContain('living5-story-title-1');
+  expect(en).not.toContain('career-season-arena');
+  expect(render(false,false,regional,false,noop)).toContain('data-testid="living5-honors"');
+  const crown = {...regional,cleared:4,wins:13,matchSeq:26};
+  const ru = render(true,true,crown,false,noop);
+  for(let i=0;i<4;i++)expect(ru.match(new RegExp(`data-testid="living5-story-title-${i}"`, 'g'))).toHaveLength(1);
+  expect(ru).toContain('data-testid="career-season-arena" aria-current="step"');
+  expect(ru).not.toContain('living5-story-arena-epilogue');
+  expect(ru).not.toContain('career-season-clincher');
+  const withCups = {...crown, arenaMedals:[...DELTA_ARENA_EVENTS]};
+  expect(render(true,true,withCups,false,noop).match(/data-testid="living5-story-arena-epilogue"/g)).toHaveLength(1);
+});
+
+it('names the title opponent only from the exact latest winning advancement receipt', () => {
+  const base = fresh();
+  const sample = settleDeltaMatch(lockDeltaTactic(prepareDeltaMatch(base,false,'balanced'),'balanced'),'balanced');
+  const state = {...base,cleared:1,wins:2,matchSeq:3,last:{...sample.last!,champion:true,advanced:true,
+    match:{...sample.last!.match,seed:base.athlete.createdAtMs+':delta:3',winner:'player_pair' as const,
+      opponentName:'Inez & Dani',finalScore:{...sample.last!.match.finalScore,gamesPlayer:4,gamesOpponent:2}}}};
+  expect(render(true,false,state)).toContain('Title clinched against Inez &amp; Dani · 4–2');
+  expect(render(true,false,{...state,matchSeq:4})).not.toContain('career-season-clincher');
+  expect(render(true,false,{...state,last:{...state.last,match:{...state.last.match,opponentName:'Lina & Hugo'}}})).not.toContain('career-season-clincher');
 });
