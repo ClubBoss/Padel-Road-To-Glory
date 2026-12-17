@@ -23,3 +23,14 @@ describe('fixed skills practice', () => {
     if (skill !== 'volley') expect(p.result?.winner).toBe('far');
   });
 });
+
+it('does not credit a later target stroke after the first Alex contact missed the objective', () => {
+  const setup = stageSetup('intermediate').setup;
+  const serve = (skill: 'glass' | 'volley') => {
+    const p = new PracticePoint(PRACTICE_FEEDS[skill], undefined, setup.styles, physicalBuildsV1(setup),
+      'near', undefined, RACKET_COORDINATION_V1);
+    while (p.tick < 1800 && !p.result) p.step(null);
+    return p.events;
+  };
+  expect(rehearsalContact('volley', [...serve('glass'), ...serve('volley')])).toBe('missed');
+});

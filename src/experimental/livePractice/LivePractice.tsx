@@ -48,7 +48,7 @@ import './livePractice.css';
 
 type Locale = 'en' | 'ru';
 type Phase = 'loading' | 'ready' | 'live' | 'paused' | 'ended' | 'error';
-type Cue = 'lob' | 'whiff' | 'swingOutOfReach' | 'swingNotPlayable' | 'partnerReturn' | 'fault' | 'floor' | 'rearGlass' | 'recovery' | 'downgrade' | 'smash' | 'recoveryWin' | 'winner' | 'takeover' | 'softAngle' | 'manualReturn' | 'manualLob' | 'manualPressure' | 'rehearsalVolley' | 'rehearsalAimedVolley';
+type Cue = 'lob' | 'whiff' | 'swingOutOfReach' | 'swingNotPlayable' | 'partnerReturn' | 'fault' | 'floor' | 'rearGlass' | 'recovery' | 'downgrade' | 'smash' | 'recoveryWin' | 'winner' | 'takeover' | 'softAngle' | 'manualReturn' | 'manualLob' | 'manualPressure';
 type Tier = 'normal' | 'strong' | 'exceptional';
 const copy = {
   en: {
@@ -75,7 +75,6 @@ const copy = {
     downgrade: 'Pressure not possible here: placed shot', smash: 'Smash', recoveryWin: 'Great recovery', winner: 'Winner', moments: 'Moments', momentNames: { restrained: 'Restrained', enhanced: 'Enhanced' },
     guide: 'Ball guide', guideNames: { off: 'Off', landing: 'Landing', path: 'Path' }, longRally: 'shots in the rally',
     softAngle: 'Soft Angle used', manualReturn: 'Your return', manualLob: 'Your lob', manualPressure: 'Your pressure shot',
-    rehearsalVolley: 'Alex played a volley', rehearsalAimedVolley: 'Aim applied to the volley',
     takeover: 'You have control · 1×', speed: (s: number) => `Auto speed ${s}×`, speedNext: (s: number) => `Auto speed ${s}×. Switch to ${s === 3 ? 1 : s + 1}×`,
     speedLocked: 'Auto speed 1×. Release the controls to speed up', speedHelp: 'Speed 2× and 3× fast-forward Auto play. Touching the court returns to 1× at once.',
     scenarios: {
@@ -117,7 +116,6 @@ const copy = {
     downgrade: 'Сильный удар здесь невозможен: обычный удар', smash: 'Смэш', recoveryWin: 'Отличный возврат', winner: 'Победный удар', moments: 'Эффекты', momentNames: { restrained: 'Сдержанно', enhanced: 'Ярче' },
     guide: 'Подсказка мяча', guideNames: { off: 'Выкл', landing: 'Приземление', path: 'Траектория' }, longRally: 'ударов в розыгрыше',
     softAngle: 'Сыгран «Мягкий угол»', manualReturn: 'Ваш удар', manualLob: 'Ваша свеча', manualPressure: 'Ваш атакующий удар',
-    rehearsalVolley: 'Алекс сыграл с лёта', rehearsalAimedVolley: 'Прицел учтён в ударе с лёта',
     takeover: 'Управление у вас · 1×', speed: (s: number) => `Скорость авто ${s}×`, speedNext: (s: number) => `Скорость авто ${s}×. Переключить на ${s === 3 ? 1 : s + 1}×`,
     speedLocked: 'Скорость авто 1×. Отпустите управление, чтобы ускорить', speedHelp: 'Скорость 2× и 3× ускоряет автоигру. Касание корта сразу возвращает 1×.',
     scenarios: {
@@ -724,10 +722,6 @@ export function LivePractice({ disposable }: { disposable?: DisposableLiveSet } 
           }
           if (event.kind === 'whiff') showCue(missedSwingCue(event, clubhouseHud), 85);
           if (event.kind === 'stroke' && event.offGlass) showCue('recovery', 95);
-          if (rehearsal === 'volley' && event.kind === 'stroke' && event.actor === 'alex' &&
-              (event.action === 'volley_fh' || event.action === 'volley_bh')) {
-            showCue(event.requested && event.requested === event.resolved ? 'rehearsalAimedVolley' : 'rehearsalVolley', 95);
-          }
           if (audio) {
             const tone = experience ? courtTone(event, point.serve?.attempt) : baselineTone(event, point.serve?.attempt);
             const impact = clubhouseHud ? spatialCourtImpact(event, point.events[eventIndex - 1], continuousCourt, clubhousePresentation) : courtImpact(event);
@@ -918,7 +912,7 @@ export function LivePractice({ disposable }: { disposable?: DisposableLiveSet } 
     overhead: { title: translated('Overhead rehearsal', 'Удар над головой'), launch: translated('Rehearse an overhead', 'Потренировать удар над головой'), goal: translated('Get under the high feed for an overhead.', 'Займите позицию под высоким мячом для удара над головой.'), made: translated('Alex played an overhead', 'Алекс сыграл над головой') },
   } satisfies Record<Rehearsal, { title: string; launch: string; goal: string; made: string }>;
   const skill = rehearsal && skills[rehearsal];
-  const rehearsalHelp = skill && skill.goal + ' ' + translated('Hold an aim on the right through contact, or watch Auto.', 'Держите прицел справа до удара или наблюдайте за автоигрой.');
+  const rehearsalHelp = skill && skill.goal + ' ' + translated('First contact counts. Aim on the right or watch Auto.', 'Считается первый удар. Прицельтесь справа или наблюдайте за автоигрой.');
   const nearName = exhibitionSetup ? exhibitionSetup.athletes[0].name + ' & ' + exhibitionSetup.athletes[1].name : t.near;
   const farName = exhibitionSetup?.rivalName ?? t.far;
   const exhibitionNote = translated('Exhibition · no career rewards', 'Показательный сет · без наград карьеры');
@@ -1073,7 +1067,7 @@ export function LivePractice({ disposable }: { disposable?: DisposableLiveSet } 
           data-point-fault={premiumHud && !hud.set?.winner ? hud.set?.fault : undefined}
           data-game-beat={clubhouseHud && hud.phase === 'ended' ? hud.gameBeat : undefined} role="status">
           {skill && hud.rehearsalContact ? <>
-            <strong data-testid="rehearsal-contact">{hud.rehearsalContact === 'missed' ? translated('Target shot not played', 'Целевой удар не выполнен') : skill.made}</strong>
+            <strong data-testid="rehearsal-contact">{hud.rehearsalContact === 'missed' ? translated('First contact didn’t match the target', 'Первый удар не соответствовал заданию') : skill.made}</strong>
             <span>{hud.rehearsalContact === 'aimed' && translated('Aim applied. ', 'Прицел учтён. ')}{t.finish[hud.result.reason]}</span>
           </> : feedbackLine ? <>
             {hud.set?.winner && <strong className="playtest-final" data-testid="live-set-result">
