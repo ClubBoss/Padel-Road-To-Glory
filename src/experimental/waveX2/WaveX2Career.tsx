@@ -29,6 +29,7 @@ import { DUET_CLUB_EMBLEMS, DUET_CUP_MEDALS } from '../duetVisualExcellence/care
 import { CareerArtImg } from '../duetVisualExcellence/CareerArtImg';
 import './clubhouseCareer.css';
 import { AfterCrown, TitleMomentCard, WorldBook } from '../livingWorld7/LivingWorld';
+import { ClubBoard } from '../livingWorld7/ClubBoard';
 import { livingWorldEnabled } from '../livingWorld7/worldModel';
 import { ARENA_NAMES, currentObjective, livingArenaAvailable, sportingGoal, stageLabel, styleTail, titleProgress, venueName, type NextMatch, type T } from './waveX2Model';
 
@@ -165,6 +166,7 @@ export function WaveX2Career({
       {livingV05 && !seasonChronicle && <HonorShelf state={state} ru={ru} t={t} onOpen={onOpenChapter} arenaJournal={clubhouse} />}
       {!clubhouseWorld && schoolPractice}
       {livingWorld && <AfterCrown state={state} ru={ru} t={t} />}
+      {livingWorld && <ClubBoard state={state} ru={ru} t={t} onOpenChapter={onOpenChapter} />}
       {living && <LivingCareerLadder state={state} ru={ru} t={t} chronicle={seasonChronicle} onOpenChapter={onOpenChapter} />}
       {livingWorld && <WorldBook state={state} ru={ru} t={t} onOpenChapter={onOpenChapter} />}
 

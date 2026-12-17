@@ -9,6 +9,7 @@ import { StoryLink } from '../livingCareerV05/LivingCareerExtras';
 import { rivalChapter, titleChapter } from '../livingCareerV05/livingV05';
 import { ARENA_NAMES, type T } from '../waveX2/waveX2Model';
 import { afterCrown, clubPlace, earnedClubArrival, honours, lastMeeting, meeting, titleMoment, worldBook, type SetRecord } from './worldModel';
+import { ChapterVoice } from './ClubBoard';
 import './livingWorld.css';
 
 type OpenChapter = (chapter: number, opener: HTMLButtonElement) => void;
@@ -94,6 +95,29 @@ export function WorldBook({ state, ru, t, onOpenChapter }: { state: DeltaState; 
       <header className="lw-book-head">
         <p className="x2-eyebrow">{t('Living world', 'Живой мир')}</p>
         <h3 className="x2-h3">{t('Circuit rivals', 'Соперники круга')}</h3>
+        <ol className="lw-road" data-testid="lw-road" aria-label={t('Road to champion', 'Путь к чемпионству')}>
+          {clubs.map(club => {
+            const onRoad = club.status !== 'locked';
+            const teaser = !onRoad && club.index === state.cleared + 1;
+            const art = onRoad || teaser ? duetMatchdayBackdrop(club.index, true) : null;
+            const label = `${club.venue}: ${club.status === 'won' ? t('title won', 'титул взят') : club.status === 'current' ? t('you are here', 'вы здесь') : t('ahead', 'впереди')}`;
+            const face = <>
+              {art && <CareerArtImg src={art} alt="" className="lw-road-art" aria-hidden="true" loading="lazy" decoding="async" fallback={null} />}
+              <span className="lw-road-mark" aria-hidden="true">{club.status === 'won' && DUET_CLUB_EMBLEMS[club.index]
+                ? <CareerArtImg src={DUET_CLUB_EMBLEMS[club.index]!} alt="" width={26} height={26} fallback={<Trophy size={14} />} />
+                : club.status === 'current' ? <span className="lw-road-you">{t('You', 'Вы')}</span> : <Lock size={13} />}</span>
+              <span className="lw-road-school" aria-hidden="true">{club.school.name}</span>
+            </>;
+            return <li key={club.index} data-status={club.status} data-school={club.school.id} data-teaser={teaser || undefined}>
+              {onRoad
+                ? <button type="button" className="lw-road-stop" aria-label={label} data-testid={`lw-road-${club.index}`} onClick={() => {
+                  setOpenClub(club.index);
+                  requestAnimationFrame(() => book.current?.querySelector(`[data-testid="lw-club-${club.index}"]`)?.scrollIntoView({ block: 'start' }));
+                }}>{face}</button>
+                : <div className="lw-road-stop" role="img" aria-label={label} data-testid={`lw-road-${club.index}`}>{face}</div>}
+            </li>;
+          })}
+        </ol>
         <HonoursStrip state={state} ru={ru} t={t} />
         <p className="x2-small x2-num" data-testid="lw-book-count">
           {t(`Pairs with recorded sets: ${met} of ${reached.length} you have reached`,
@@ -224,6 +248,7 @@ export function TitleMomentCard({ state, ru, t, onOpenChapter }: { state: DeltaS
         {!won && <p className="lw-moment-next" data-testid="lw-moment-record">{m.record
           ? t(`Recorded sets with them: ${m.record.won}–${m.record.lost}`, `Учтённые сеты с ними: ${m.record.won}–${m.record.lost}`)
           : t('Your first recorded title set against them.', 'Ваш первый учтённый сет за титул против них.')}</p>}
+        {won && <ChapterVoice state={state} chapter={chapter} ru={ru} />}
         {chapter !== undefined && <StoryLink state={state} ru={ru} chapter={chapter} onOpen={onOpenChapter} testId="lw-moment-story" />}
       </div>
     </section>

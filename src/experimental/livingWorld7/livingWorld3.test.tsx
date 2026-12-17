@@ -1,0 +1,127 @@
+import { renderToStaticMarkup } from 'react-dom/server';
+import { describe, expect, it } from 'vitest';
+import { createArchiveCareer } from '../v10g/sportFirst';
+import { initializeFunctionalWorld } from '../v10d/career';
+import { DELTA_ARENA_EVENTS, deltaChapterCount, type DeltaState } from '../w19/deltaEngine';
+import { livingStory } from '../livingStory/storyModel';
+import { ChapterVoice, ClubBoard } from './ClubBoard';
+import { chapterVoice, clubBoard } from './boardModel';
+import { TitleMomentCard, WorldBook } from './LivingWorld';
+
+const tEn = (en: string) => en;
+const tRu = (_en: string, ru: string) => ru;
+const base = initializeFunctionalWorld({ ...createArchiveCareer(1000, 'sport-stable'), cleared: 0, localWins: 0 });
+const at = (wins: number, cleared: number, medals = false): DeltaState =>
+  ({ ...base, wins, cleared, arenaMedals: medals ? [...DELTA_ARENA_EVENTS] : [] } as DeltaState);
+const stages = [at(0, 0), at(1, 0), at(3, 1), at(5, 2), at(7, 3), at(9, 4), at(12, 4, true)];
+const ids = (s: DeltaState) => clubBoard(s, false).pins.map(p => p.id);
+
+describe('clubhouse board', () => {
+  it('follows the Journal chapter count exactly, one stage at a time', () => {
+    expect(stages.map(deltaChapterCount)).toEqual([1, 2, 3, 4, 5, 6, 7]);
+    expect(ids(stages[0]!)).toEqual(['name', 'photo']);
+    expect(ids(stages[1]!)).toEqual(['name', 'photo', 'nora']);
+    expect(ids(stages[2]!)).toEqual(['name', 'photo', 'nora', 'invite', 'sofia']);
+    expect(ids(stages[3]!)).toEqual(['name', 'photo', 'nora', 'invite', 'sofia', 'notes', 'lucas']);
+    expect(ids(stages[4]!)).toContain('letter');
+    expect(ids(stages[5]!)).toContain('result');
+    expect(ids(stages[6]!)).toContain('mateo');
+    for (const s of stages) {
+      const count = deltaChapterCount(s);
+      expect(clubBoard(s, false).pins.every(p => p.chapter < count)).toBe(true);
+    }
+  });
+
+  it('changes the old photo and the invitation as the story is earned', () => {
+    const photo = (s: DeltaState) => clubBoard(s, false).pins.find(p => p.id === 'photo')!;
+    expect(photo(stages[0]!).faces).toEqual([]);
+    expect(photo(stages[1]!).faces.map(f => f.name)).toEqual(['Elena', 'Marco']);
+    expect(photo(stages[4]!).blank).toBe('never-played');
+    expect(photo(stages[6]!).blank).toBe('page');
+    const invite = (s: DeltaState) => clubBoard(s, false).pins.find(p => p.id === 'invite')!;
+    expect(invite(stages[2]!).signed).toEqual({ marco: true, elena: false });
+    expect(invite(stages[4]!).signed).toEqual({ marco: true, elena: false });
+    expect(invite(stages[5]!).signed).toEqual({ marco: true, elena: true });
+  });
+
+  it('marks only the newest chapter and names the next milestone with Journal wording', () => {
+    expect(clubBoard(stages[0]!, false).pins.some(p => p.latest)).toBe(false);
+    const regional = clubBoard(stages[3]!, false);
+    expect(regional.pins.filter(p => p.latest).map(p => p.id)).toEqual(['notes', 'lucas']);
+    const full = livingStory(stages[6]!, false);
+    for (let i = 0; i < 6; i++) expect(clubBoard(stages[i]!, false).next).toBe(full[i + 1]!.milestone);
+    expect(clubBoard(stages[6]!, false).next).toBeUndefined();
+    const fullRu = livingStory(stages[6]!, true);
+    expect(clubBoard(stages[2]!, true).next).toBe(fullRu[3]!.milestone);
+  });
+
+  it('quotes only lines that appear in the earned chapter text', () => {
+    const quotes = (ru: boolean) => clubBoard(stages[6]!, ru).pins.flatMap(p => [...p.line.matchAll(/[“«]([^”»]+)[”»]/g)].map(m => m[1]!));
+    const text = (ru: boolean) => livingStory(stages[6]!, ru, true).map(c => c.text).join(' ').replace(/,? — (говорит|says) [^,—]+,? —? ?/g, ' ');
+    for (const ru of [false, true]) {
+      const all = text(ru).replace(/\s+/g, ' ');
+      for (const q of quotes(ru)) {
+        const words = q.replace(/[.,;:!?]/g, '').split(/\s+/).filter(w => w.length > 3);
+        for (const w of words) expect(all, `${q} / ${w}`).toContain(w);
+      }
+    }
+  });
+
+  it('renders pins, the next pin and the newest detail; no Journal link for the opening pin', () => {
+    const html = renderToStaticMarkup(<ClubBoard state={stages[2]!} ru={false} t={tEn} onOpenChapter={() => {}} />);
+    expect(html).toContain('data-testid="lw-pin-invite"');
+    expect(html).toContain('data-testid="lw-pin-next"');
+    expect(html).toContain('Regional title');
+    expect(html).toContain('lw-board-detail');
+    expect(html).toContain('borrowed lunchboxes');
+    expect(html).toContain('data-testid="lw-board-story"');
+    const first = renderToStaticMarkup(<ClubBoard state={stages[0]!} ru t={tRu} onOpenChapter={() => {}} />);
+    expect(first).toContain('Доска клуба');
+    expect(first).toContain('Первая победа');
+    expect(first).not.toContain('lw-board-story');
+    expect(first).not.toContain('Новое');
+  });
+});
+
+describe('title moment voice', () => {
+  const won = (s: DeltaState): DeltaState => ({ ...s, last: {
+    champion: true, advanced: true,
+    match: { opponentName: 'Inez & Dani', winner: 'player_pair', finalScore: { gamesPlayer: 6, gamesOpponent: 4 }, seed: `${s.athlete.createdAtMs}:delta:${s.matchSeq}` },
+  } } as unknown as DeltaState);
+
+  it('gives each title chapter its own canon voice', () => {
+    expect(chapterVoice(stages[2]!, 2, false)?.id).toBe('sofia');
+    expect(chapterVoice(stages[3]!, 3, false)?.id).toBe('lucas');
+    expect(chapterVoice(stages[4]!, 4, false)?.id).toBe('letter');
+    expect(chapterVoice(stages[5]!, 5, false)?.id).toBe('result');
+    expect(chapterVoice(stages[2]!, 3, false)).toBeUndefined();
+    expect(chapterVoice(stages[2]!, undefined, false)).toBeUndefined();
+  });
+
+  it('shows the voice in the earned club title moment only', () => {
+    const html = renderToStaticMarkup(<TitleMomentCard state={won({ ...stages[2]!, wins: 3 })} ru={false} t={tEn} onOpenChapter={() => {}} />);
+    expect(html).toContain('lw-moment-voice');
+    expect(html).toContain('Sofia');
+    expect(renderToStaticMarkup(<ChapterVoice state={stages[0]!} chapter={2} ru={false} />)).toBe('');
+  });
+});
+
+describe('road to champion', () => {
+  it('shows four school stops: earned emblems, a single you-are-here, a blurred next club', () => {
+    const html = renderToStaticMarkup(<WorldBook state={stages[3]!} ru={false} t={tEn} />);
+    expect(html).toContain('data-testid="lw-road"');
+    expect(html.match(/data-testid="lw-road-\d"/g)).toHaveLength(4);
+    expect(html.match(/lw-road-you/g)).toHaveLength(1);
+    expect(html).toMatch(/aria-label="[^"]+: title won"[^>]*data-testid="lw-road-0"/);
+    expect(html).toMatch(/aria-label="[^"]+: you are here"[^>]*data-testid="lw-road-2"/);
+    expect(html).toMatch(/data-status="locked" data-school="bedrock" data-teaser="true"/);
+    expect(html).toMatch(/role="img" aria-label="[^"]+: ahead" data-testid="lw-road-3"/);
+    const start = renderToStaticMarkup(<WorldBook state={stages[0]!} ru t={tRu} />);
+    expect(start).toContain('вы здесь');
+    expect(start).toMatch(/data-status="locked" data-school="slipstream" data-teaser="true"/);
+    expect(start).not.toMatch(/data-school="kiln" data-teaser/);
+    const legend = renderToStaticMarkup(<WorldBook state={stages[6]!} ru={false} t={tEn} />);
+    expect(legend).not.toContain('lw-road-you');
+    expect(legend.match(/: title won"/g)).toHaveLength(4);
+  });
+});

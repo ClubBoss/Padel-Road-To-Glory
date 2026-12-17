@@ -112,3 +112,26 @@ div.lw-club-head{cursor:default}
 .lw-arrival{display:flex;flex-wrap:wrap;align-items:center;gap:2px 8px;padding:6px 0;color:#cdbca4;font-size:.85rem}
 .lw-arrival>span{min-inline-size:0;overflow-wrap:anywhere}
 .lw-arrival .living5-link{min-block-size:44px}
+
+/* Road to champion (world7): the four clubs as one journey, school accents, earned marks only. */
+.lw-road{list-style:none;margin:6px 0 4px;padding:0;display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px;position:relative}
+.lw-road::before{content:"";position:absolute;left:8%;right:8%;top:28px;height:2px;background:repeating-linear-gradient(90deg,rgba(233,217,191,.5) 0 6px,transparent 6px 11px)}
+.lw-road>li{--accent:#9de4d4;min-width:0;position:relative}
+.lw-road>li[data-school=slipstream]{--accent:#b9dafe}
+.lw-road>li[data-school=kiln]{--accent:#ffb196}
+.lw-road>li[data-school=bedrock]{--accent:#f3cd8d}
+.lw-road-stop{position:relative;display:flex;flex-direction:column;align-items:center;gap:4px;width:100%;min-height:78px;padding:0;border:0;background:none;color:inherit;font:inherit;cursor:pointer}
+div.lw-road-stop{cursor:default}
+.lw-road-stop:focus-visible{outline:2px solid var(--accent);outline-offset:2px;border-radius:10px}
+.lw-road-art{position:absolute;z-index:1;inset:0 0 20px;width:100%;height:56px;object-fit:cover;border-radius:10px;opacity:.7}
+.lw-road>li[data-teaser] .lw-road-art{filter:blur(2px) saturate(.6);opacity:.35}
+.lw-road-stop::before{content:"";position:relative;z-index:2;width:100%;height:56px;border-radius:10px;border:2px solid var(--accent);background:transparent;box-sizing:border-box}
+.lw-road>li[data-status=locked] .lw-road-stop::before{background:rgba(20,16,14,.45);border-style:dashed;border-color:rgba(233,217,191,.35)}
+.lw-road>li[data-status=current] .lw-road-stop::before{box-shadow:0 0 0 3px rgba(243,205,141,.25),0 0 14px rgba(243,205,141,.35);animation:lw-pulse 2.4s ease-in-out infinite}
+.lw-road-mark{position:absolute;top:15px;left:50%;transform:translateX(-50%);z-index:3;display:grid;place-items:center;min-width:26px;height:26px;color:#e9d9bf}
+.lw-road-mark img{display:block;filter:drop-shadow(0 2px 3px rgba(0,0,0,.6))}
+.lw-road-you{padding:2px 7px;border-radius:999px;font-size:11px;font-weight:800;letter-spacing:.04em;color:#2d2420;background:#f3cd8d}
+.lw-road-school{font-size:11px;font-weight:700;color:var(--accent);max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.lw-road>li[data-status=locked]:not([data-teaser]) .lw-road-school{color:#9d8d78}
+@keyframes lw-pulse{0%,100%{box-shadow:0 0 0 3px rgba(243,205,141,.2),0 0 10px rgba(243,205,141,.25)}50%{box-shadow:0 0 0 3px rgba(243,205,141,.4),0 0 18px rgba(243,205,141,.5)}}
+@media (prefers-reduced-motion:reduce){.lw-road>li[data-status=current] .lw-road-stop::before{animation:none}}
