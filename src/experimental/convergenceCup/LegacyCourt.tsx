@@ -112,7 +112,8 @@ export function LegacyCourt({ sourceDb, closure = false, experience = false, qui
         await reopen();
         return;
       }
-      let head = mayChoose ? await cup.choose(view, plan) : view;
+      const current = roadEnabled ? await cup.currentCourt(view) : view;
+      let head = mayChoose ? await cup.choose(current, plan) : current;
       const selected = head.opened;
       if (!(selected instanceof LiveMatchRecorder)) throw Error('closed');
       let queue = Promise.resolve(true);
@@ -133,7 +134,7 @@ export function LegacyCourt({ sourceDb, closure = false, experience = false, qui
       };
       const setup = selected.setup;
       play({ loaded: { setup, builds: setupBuilds(setup, selected.scale), source: 'career', equipment: mapNativeArchiveToEquipmentLoadout(cup.equipment) },
-        checkpoint: cp.active, physical: true, physicalScale: selected.scale, fastForward: true,
+        checkpoint: head.entry.cp.active, physical: true, physicalScale: selected.scale, fastForward: true,
         returnSurface: journeyCupReturn ? 'cup' : undefined,
         visualMode: 'premium-v1', aimVersion: HELD_FAMILY_V2, unified: true, playtest: true, ...{ experience }, notice: '',
         onAttempt: save,
@@ -146,7 +147,7 @@ export function LegacyCourt({ sourceDb, closure = false, experience = false, qui
           void queue.then(reopen).catch(() => { returnFocus.current = false; fail(true); });
         },
       });
-    } catch { fail(true); } finally { lock.current = false; setPending(false); }
+    } catch (err) { fail(roadEnabled ? problem(err) : true); } finally { lock.current = false; setPending(false); }
   };
   return <main lang={ru ? 'ru' : 'en'} className="min-h-dvh p-5 text-white bg-slate-950">
     <section className="mx-auto max-w-md grid gap-5">

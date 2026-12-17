@@ -95,3 +95,34 @@ it('locks an experience round tactic before play without rerolling seed, and fen
   await expect(cup.choose(fresh,'balanced')).rejects.toThrow('plan locked');
   await expect((await cupAuthority(new MemoryAuthority(),source,true)).choose(v,'net_pressure')).rejects.toThrow('plan');
 },90000);
+
+it('admits only the currently selected Cup court, never adopts or replays a replacement', async () => {
+  const { freshRpg, creditSet } = await import('../../lib/legacies/progression');
+  const source = new MemoryAuthority(), storage = new MemoryAuthority();
+  const state = buildGlassSample().state;
+  let rpg = freshRpg();
+  for (let n = 1; n <= state.matchSeq; n++) rpg = creditSet(rpg, {id:'cup-current:'+n, won:false});
+  const original = await source.adopt(CANDIDATE_SLOT, encodeCandidate({...wrapCandidate(state), rpg}));
+  // An unavailable authority read must not initialize a row while re-checking entry.
+  let missing = false;
+  const db = {
+    read: (key: string) => missing ? Promise.resolve(undefined) : storage.read(key),
+    adopt: storage.adopt.bind(storage),
+    settle: storage.settle.bind(storage),
+    commit: storage.commit.bind(storage),
+    claim: storage.claim.bind(storage),
+  };
+  const cup = await cupAuthority(db, source, true, true);
+  const fromOpen = await cup.open();
+  expect((await cup.currentCourt(fromOpen)).row).toEqual(fromOpen.row);
+  const other = await cup.choose(fromOpen, 'net_pressure');
+  await expect(cup.currentCourt(fromOpen)).rejects.toThrow('stale');
+  expect((await cup.currentCourt(other)).entry.openingPlan).toBe('net_pressure');
+  missing = true;
+  await expect(cup.currentCourt(other)).rejects.toThrow('stale');
+  expect(await storage.read(other.row.careerId)).toEqual(other.row);
+  missing = false;
+  await source.commit(CANDIDATE_SLOT,original.rev,encodeCandidate({...wrapCandidate(createArchiveCareer(10,'sport-stable')),rpg:freshRpg()}));
+  await expect(cup.currentCourt(other)).rejects.toThrow('qualification');
+  expect(await storage.read(other.row.careerId)).toEqual(other.row);
+});
