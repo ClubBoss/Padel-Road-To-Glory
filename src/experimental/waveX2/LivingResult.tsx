@@ -61,7 +61,7 @@ interface LivingResultProps {
   onNext: () => void;
   nextLive: boolean;
   nextIntent?: NextMatch | null;
-  onHome: () => void;
+  onHome: (keyboard: boolean) => void;
   story?: ReactNode;
 }
 
@@ -490,7 +490,7 @@ export function LivingResult({
                 : quickTrainingFirst ? t('Live development', 'Развитие для Live') : t('Develop athlete', 'Развить атлета')}
             </button>}
             {!quickTrainingFirst && trainAction}
-            <button type="button" autoFocus={!immediateAction} className="x2-btn is-quiet" data-testid="wx-reward-home" disabled={busy} onClick={onHome}>
+            <button type="button" autoFocus={!immediateAction} className="x2-btn is-quiet" data-testid="wx-reward-home" disabled={busy} onClick={event => onHome(event.detail === 0)}>
               <Home size={15} aria-hidden="true" />{t('Home', 'Домой')}
             </button>
           </div>

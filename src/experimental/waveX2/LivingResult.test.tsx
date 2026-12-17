@@ -634,3 +634,12 @@ it('offers saved development points after an exact ordinary Live win when the ne
     {bankedWinDevelopmentRival:'Marcos & Elena'},{liveRecord:{...liveRecord,setup:{...liveRecord.setup,seq:0}}},
     {problemText:'Reopen'}, {reward:{...reward, champion:true}}]) expect(render(change)).not.toContain('result-banked-win-development');
 });
+
+it('restores the Home landmark on keyboard dismissal without changing the preserved rematch', async () => {
+  const { readFileSync } = await import('node:fs');
+  const modal = readFileSync(new URL('./LivingResult.tsx', import.meta.url), 'utf8');
+  const career = readFileSync(new URL('./WaveX2CareerView.tsx', import.meta.url), 'utf8');
+  expect(modal).toMatch(/data-testid="wx-reward-home"[^\n]*onClick=\{event => onHome\(event\.detail === 0\)\}/);
+  const resultHome = career.match(/onHome=\{keyboard => \{([\s\S]*?)\}\} \/>/)?.[1];
+  expect(resultHome).toMatch(/if \(preserveDeclinedRematch\) prepareFromResult\(\);[\s\S]*onDismissReward\(\);[\s\S]*goFromControl\('home', keyboard\);/);
+});

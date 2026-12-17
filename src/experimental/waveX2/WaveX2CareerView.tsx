@@ -1181,11 +1181,11 @@ export function WaveX2CareerView({
           nextLive={Boolean(next?.live)} nextIntent={next}
           story={<LivingStoryTeaser state={state} ru={ru} seen={storySeen} context="result" result={rewardInfo}
             onOpen={() => { onDismissReward(); openLivingJournal(); }} />}
-          onHome={() => {
+          onHome={keyboard => {
             // Declining preparation must not silently rotate the losing matchup.
             if (preserveDeclinedRematch) prepareFromResult();
             onDismissReward();
-            go('home');
+            goFromControl('home', keyboard);
           }} />
       )}
       {!(living && resultB) && !blockedReceipt && showReward && rewardInfo && (
