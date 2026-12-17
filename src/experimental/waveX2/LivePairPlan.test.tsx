@@ -63,6 +63,24 @@ describe('Live Matchday pair plan', () => {
     expect(await authority.read(fresh.row.careerId)).toEqual(stored);
   });
 
+  it('gives each selected approach a concrete rally read against the same named opponent without affecting Quick', async () => {
+    const { authority, fresh } = await createCareer();
+    const state = fresh.save.delta;
+    const intent = matchIntent(state, { kind:'ordinary', name:'Nora & Sam' });
+    const props = { state, intent, clubhouse:true };
+    const net = render({ ...props, plan:'net_pressure' }, control);
+    expect(net).toContain('Watch the first lob:');
+    expect(net).toContain('Mateo Vega: attacking pace');
+    expect(net).toContain('Nora &amp; Sam tend to set up deeper');
+    const defense = render({ ...props, plan:'patient_defense' }, control);
+    expect(defense).toContain('Both pairs tend to play deeper.');
+    expect(defense).not.toContain('Watch the first lob:');
+    expect(render({ ...props, ru:true, t:tRu }, control)).toContain('Следите за первой свечой');
+    expect(render({ ...props, intent:{ ...intent!, live:false } }, control)).not.toContain('wx-live-matchup-read');
+    expect(render({ ...props, clubhouse:false }, control)).not.toContain('wx-live-matchup-read');
+    expect(await authority.read(fresh.row.careerId)).toEqual(fresh.row);
+  });
+
   it('offers the equipped Soft Angle shot choice only before an eligible Live set', async () => {
     const { career, fresh } = await createCareer();
     const state = fresh.save.delta;
@@ -120,6 +138,7 @@ describe('Live Matchday pair plan', () => {
     expect(html).toContain('You: placement');
     expect(html).toContain('You on the left, Mateo Vega on the right');
     expect(html).not.toContain('Trial partner');
+    expect(render({ state, clubhouse:true }, control)).not.toContain('wx-live-matchup-read');
     expect(html).not.toContain('wx-opponent-selector');
     expect(html).not.toContain('Tap again');
     expect(render({state:{...state,draft:{...state.draft,seq:state.draft.seq+1}}},control)).not.toContain('data-testid="wx-live-pair-style"');

@@ -1,3 +1,4 @@
+import { matchupRead } from './matchupRead';
 import { arenaPlanRecall } from './arenaPlanRecall';
 import { arenaCupWinGoal } from './livingCareerProgress';
 import { angleAccess } from '../../lib/legacies/progression';
@@ -283,6 +284,7 @@ export function WaveX2Matchday({
     ? t('Each player’s strength. You: ', 'Сильная сторона каждого. Вы: ') + LIVE_STRENGTH[lang][pairPlan.strengths.hero]
       + `. ${pairPlan.partnerName}: ${LIVE_STRENGTH[lang][pairPlan.strengths.partner]}.`
     : undefined;
+  const freshMatchup = clubhouse && !draft && pairPlan;
   const receivingDiagram = clubhouse ? pairPlan : undefined;
   const lanes = pairPlan?.receivingSide === 'left'
     ? t(`You on the left, ${pairPlan.partnerName} on the right. Serve rotation stays the same.`, `Вы слева, ${pairPlan.partnerName} справа. Порядок подачи не меняется.`)
@@ -404,9 +406,15 @@ export function WaveX2Matchday({
             </button>
           ))}
         </div>}
-        <p className="x2-small" id={living ? 'living-plan-hint' : undefined} aria-live={living ? 'polite' : undefined} data-testid={living ? 'wx-tactic-hint' : undefined}>{((draft ? canPlayLive : live && !invalid) ? LIVE_PLAN_HINT : PLAN_HINT)[lang][displayPlan]}
+        <p className="x2-small" id={living ? 'living-plan-hint' : undefined} aria-live={living ? 'polite' : undefined} data-testid={living ? 'wx-tactic-hint' : undefined}>{freshMatchup ? <>
+          <strong>{t('Your pair', 'Ваша пара')}:</strong> {LIVE_PLAN_HINT[lang][displayPlan]}<br />
+          <span data-testid="wx-live-pair-style">{otherPlan}</span>
+          {prepRead && <><br /><span data-testid="wx-live-pair-strengths">{prepRead}</span></>}
+          <br /><strong>{t('Watch the rally', 'В розыгрыше')}:</strong> <span data-testid="wx-live-matchup-read">{matchupRead(displayPlan, freshMatchup.rivalStyle, t)}</span>
+          </> : <> {((draft ? canPlayLive : live && !invalid) ? LIVE_PLAN_HINT : PLAN_HINT)[lang][displayPlan]}
           {pairPlan && <span data-testid="wx-live-pair-style"> {otherPlan}</span>}
           {tourPlanConsequence && <span data-testid="wx-tour-plan-consequence" className="x2-tour-plan-consequence"> {tourPlanConsequence}</span>}
+          </>}
         </p>
         {previousArenaPlan && <p className="x2-small" data-testid="wx-arena-plan-recall">
           {t('Last loss with this pairing:', 'План в прошлом проигрыше этим составом:')} {PLAN_LABELS[lang][previousArenaPlan]}.
@@ -416,7 +424,7 @@ export function WaveX2Matchday({
           {t('On the court, look for a prepared short cross-court volley near the net. The technique can shorten that shot.',
             'У сетки ищите возможность сыграть подготовленный короткий диагональный удар с лёта. Приём может сделать этот удар ещё короче.')}
         </p>}
-        {prepRead && <p className="x2-small" data-testid="wx-live-pair-strengths">{prepRead}</p>}
+        {!freshMatchup && prepRead && <p className="x2-small" data-testid="wx-live-pair-strengths">{prepRead}</p>}
       </section>
 
       {formation && live && !draft && !invalid && (
