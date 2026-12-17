@@ -16,6 +16,7 @@ import { wrapCourtSettingsFocus } from './courtSettingsFocus';
 import { PremiumScore, scoreBeat } from './PremiumScore';
 import { choiceCopy } from '../incrementalV02/choiceCopy';
 import { inc2Enabled } from '../incrementalV02/flag';
+import { softAngleA1Mode } from './softAngleA1';
 import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { ArrowLeft, Move, Pause, Play, RotateCcw, Settings, Volume2, VolumeX, X } from 'lucide-react';
 import { PadelMatchRenderer } from '../integratedMatch/PadelMatchRenderer';
@@ -36,7 +37,7 @@ import { LiveSet } from './liveSet';
 import { PHYSICAL_COORDINATION_SCALE, physicalExecutionOf, type ScaleId } from './sportingSetup';
 import { LocomotionTracker, resolveAll } from './locomotion';
 import { practiceFrame, type BallGuide, type ContactEvent } from './practiceFrame';
-import { HOLDOUT_SCENARIOS, type ActorId, type Direction, type PracticeEvent, type Terminal, PointClosure, PracticePoint, replayPoint, RACKET_V1, RACKET_HELD_V1, RACKET_PREP_B, RACKET_PREP_C, RACKET_CAPABILITY_V1, RACKET_COORDINATION_V1, isPreparation, SCENARIOS, STEP, STYLES, BUILD_PRESETS, type Authority, type Scenario, type ScenarioId, type Style, type Styles } from './simulation';
+import { HOLDOUT_SCENARIOS, type ActorId, type Direction, type PracticeEvent, type Terminal, PointClosure, PracticePoint, replayPoint, RACKET_V1, RACKET_HELD_V1, RACKET_PREP_B, RACKET_PREP_C, RACKET_CAPABILITY_V1, RACKET_COORDINATION_V1, RACKET_SOFT_ANGLE_A1, isPreparation, SCENARIOS, STEP, STYLES, BUILD_PRESETS, type Authority, type Scenario, type ScenarioId, type Style, type Styles } from './simulation';
 import { isDecisiveGlassReturn, pointFeedback } from '../waveX3/playtestFeedback';
 import type { Finish, PointResult } from './ball';
 import { ballOnsetContrastEnabled, continuousCourtPresentationEnabled, courtFeel, courtFeelEnabled, courtTone, wave1CourtReadabilityEnabled } from './courtFeel';
@@ -367,22 +368,28 @@ export function LivePractice({ disposable }: { disposable?: DisposableLiveSet } 
   const buildRef = useRef(alexBuild);
   useEffect(() => { buildRef.current = alexBuild; }, [alexBuild]);
   const careerEntry = Boolean(disposable) || params().get('entry') === 'career';
+  const [angleLab] = useState(() => softAngleA1Mode(location.pathname, params(), careerEntry));
+  const angleLabSeed = angleLab ? (params().get('a1Example') === 'ordinary' ? 128 : 65) : undefined;
   const [loadedSetup] = useState(() => {
     const query = params();
     const base = disposable?.loaded ?? (careerEntry ? unifiedCareerSetup(query) : loadSetup(query.get('setup'), query.get('savekey')));
     // Only frozen, unrewarded practice fixtures may select this candidate. Never use a real save or a recorder.
     if (!base || careerEntry || base.source === 'career' || query.get('wave3') !== PHYSICAL_V1) return base;
-    const setup = upgradePhysicalFixture(base.setup, query.get('upgrade'));
-    return { ...base, setup, builds: physicalBuildsV1(setup) };
+    const setup = angleLab ? base.setup : upgradePhysicalFixture(base.setup, query.get('upgrade'));
+    const builds = physicalBuildsV1(setup);
+    return { ...base, setup, builds: angleLab
+      ? { ...builds, alex: { ...builds.alex!, progression: { endurance: 0, angle: angleLab === 'adaptive' } } }
+      : builds };
   });
   const loaded = useRef(loadedSetup);
   const physicalCareer = Boolean(disposable?.physical);
+  const angleLabActive = angleLab && !careerEntry && loadedSetup?.source !== undefined && loadedSetup.source !== 'career';
   const physicalCandidate = physicalCareer || (!careerEntry && Boolean(loadedSetup && loadedSetup.source !== 'career') && params().get('wave3') === PHYSICAL_V1);
   const frozenComparison = !careerEntry && Boolean(loadedSetup && loadedSetup.source !== 'career') && (physicalCandidate || params().get('wave3') === 'control');
-  const lobMode: LobLearningMode = !disposable?.unified && params().get('lob') === 'unlock' ? 'unlock' : 'guided';
-  const [lobLearned, setLobLearned] = useState(() => physicalCandidate && !disposable?.unified && readLobLearning(localStorage));
+  const lobMode: LobLearningMode = !angleLabActive && !disposable?.unified && params().get('lob') === 'unlock' ? 'unlock' : 'guided';
+  const [lobLearned, setLobLearned] = useState(() => physicalCandidate && !angleLabActive && !disposable?.unified && readLobLearning(localStorage));
   const lobLearnedRef = useRef(lobLearned);
-  const racketVersion = physicalCareer ? physicalExecutionOf(disposable?.physicalScale ?? PHYSICAL_COORDINATION_SCALE) : physicalCandidate ? (params().get('capability') === '2' ? RACKET_COORDINATION_V1 : params().get('capability') === '1' ? RACKET_CAPABILITY_V1 : params().get('prep') === 'b' ? RACKET_PREP_B : params().get('prep') === 'c' ? RACKET_PREP_C : params().get('racket') === 'release' ? RACKET_V1 : RACKET_HELD_V1) : undefined;
+  const racketVersion = physicalCareer ? physicalExecutionOf(disposable?.physicalScale ?? PHYSICAL_COORDINATION_SCALE) : angleLabActive ? RACKET_SOFT_ANGLE_A1 : physicalCandidate ? (params().get('capability') === '2' ? RACKET_COORDINATION_V1 : params().get('capability') === '1' ? RACKET_CAPABILITY_V1 : params().get('prep') === 'b' ? RACKET_PREP_B : params().get('prep') === 'c' ? RACKET_PREP_C : params().get('racket') === 'release' ? RACKET_V1 : RACKET_HELD_V1) : undefined;
   const careerEntryRef = useRef(careerEntry);
   const [exhibition] = useState(() => {
     if (!loadedSetup?.equipment) return undefined;
@@ -393,7 +400,7 @@ export function LivePractice({ disposable }: { disposable?: DisposableLiveSet } 
     } };
   });
   const exhibitionRef = useRef(exhibition);
-  const [mode, setMode] = useState<'scenario' | 'match' | 'set'>(() => { if (careerEntry) return 'set'; const m = params().get('mode') ?? (params().get('setup') ? 'set' : null); return m === 'match' || m === 'set' ? m : 'scenario'; });
+  const [mode, setMode] = useState<'scenario' | 'match' | 'set'>(() => { if (careerEntry) return 'set'; if (angleLabActive) return 'scenario'; const m = params().get('mode') ?? (params().get('setup') ? 'set' : null); return m === 'match' || m === 'set' ? m : 'scenario'; });
   const modeRef = useRef(mode);
   useEffect(() => { modeRef.current = mode; }, [mode]);
   const [moments, setMoments] = useState<'restrained' | 'enhanced'>(() => params().get('moments') === 'enhanced' ? 'enhanced' : 'restrained');
@@ -489,7 +496,7 @@ export function LivePractice({ disposable }: { disposable?: DisposableLiveSet } 
     const active = () => !transferred.current && (display.phase === 'ready' || display.phase === 'live');
     // Independent pointer ownership: left of the split steers Alex, right of it aims his next shot.
     const joystick = new CourtJoystick(court, stick.current!, active, x => x < AIM_ZONE_START);
-    const aimVersion = isPreparation(racketVersion) ? disposable?.aimVersion : undefined;
+    const aimVersion = isPreparation(racketVersion) ? angleLabActive ? HELD_FAMILY_V2 : disposable?.aimVersion : undefined;
     const aimer = new CourtJoystick(court, aimStick.current!, active, x => x >= AIM_ZONE_START, physicalCandidate, isPreparation(racketVersion), aimVersion);
     const observer = new ResizeObserver(resize);
     observer.observe(court);
@@ -597,7 +604,7 @@ export function LivePractice({ disposable }: { disposable?: DisposableLiveSet } 
         const spec = opts.set && liveSet ? liveSet.next() : undefined;
         point = recorder && opts.set ? recorder.newPoint() : spec
           ? new PracticePoint('serve', 16 + matchIndex * 7, loaded.current?.setup.styles ?? stylesRef.current, loaded.current?.builds ?? { alex: BUILD_PRESETS[buildRef.current] }, 'near', { server: spec.server, attempt: spec.attempt, deuce: spec.deuce }, racketVersion)
-          : new PracticePoint(feed, opts.match ? 16 + matchIndex * 7 : undefined,
+          : new PracticePoint(feed, opts.match ? 16 + matchIndex * 7 : angleLabSeed,
               frozenComparison ? loaded.current?.setup.styles : stylesRef.current,
               frozenComparison ? loaded.current?.builds : { alex: BUILD_PRESETS[buildRef.current] }, receiver, undefined, racketVersion);
         tracker.reset();
@@ -735,7 +742,7 @@ export function LivePractice({ disposable }: { disposable?: DisposableLiveSet } 
             }
             // Authentic cues only: each comes from a real contact, never from presentation alone.
             if (event.actor === 'alex' && event.requested === 'pressure' && event.resolved !== 'pressure') showCue('downgrade', 95);
-            else if (clubhouseHud && appliedSoftAngle(event)) showCue('softAngle', 85);
+            else if ((clubhouseHud || angleLabActive) && appliedSoftAngle(event)) showCue('softAngle', 85);
             else if (returnCue) showCue(returnCue, 44);
             else if (physicalCandidate && event.actor === 'alex' && event.resolved === 'finesse') showCue('lob', 85);
             else {
@@ -853,7 +860,7 @@ export function LivePractice({ disposable }: { disposable?: DisposableLiveSet } 
       raf = requestAnimationFrame(render);
       if (modeRef.current === 'match') controls.current?.startMatch();
       else if (modeRef.current === 'set') controls.current?.startSet();
-      else if (frozenComparison) controls.current?.start('reach');
+      else if (frozenComparison) controls.current?.start(angleLabActive ? 'coverage' : 'reach');
       // Restore the same recorder and serve as normal, but don't let a loading
       // interruption auto-play it on resolution or on return to the window.
       if (readiness.holdLoadedCourt(display.phase, document.hidden)) pause();
@@ -883,7 +890,7 @@ export function LivePractice({ disposable }: { disposable?: DisposableLiveSet } 
       cancelAnimationFrame(raf);
       controls.current = null;
     };
-  }, [ballNameplateGap, ballOnsetContrast, compareAudio, playtest, experience, heldAimAck, clubhouseHud, clubhousePressureCopy]);
+  }, [ballNameplateGap, ballOnsetContrast, compareAudio, playtest, experience, heldAimAck, clubhouseHud, clubhousePressureCopy, angleLabActive, angleLabSeed]);
 
   useEffect(() => {
     if (compareAudio) audioSession.current?.configure(audioMode, muted ? 0 : volume / 100);
@@ -947,7 +954,7 @@ export function LivePractice({ disposable }: { disposable?: DisposableLiveSet } 
     ? `${exhibition.equipment.racket}:${exhibition.equipment.jersey}:${exhibition.equipment.overgrip}:${exhibition.equipment.wristband}`
     : undefined;
   return (
-    <main className="live-practice" data-playtest={playtest || undefined} data-experience={experience || undefined} data-premium2={disposable?.premium2 || undefined} data-premium-hud={premiumHud || undefined} data-ux-direction={clubhouseHud ? 'clubhouse' : undefined} data-aim-version={disposable?.aimVersion} lang={locale} data-phase={hud.phase} data-speed={fastForward ? pacing.speed : undefined} data-visual={visualMode} data-equipment={equipmentTag} data-menu={menuOpen} data-exhibition={careerEntry && !disposable || undefined} data-wave3={physicalCandidate ? racketVersion : undefined}>
+    <main className="live-practice" data-playtest={playtest || undefined} data-experience={experience || undefined} data-premium2={disposable?.premium2 || undefined} data-premium-hud={premiumHud || undefined} data-ux-direction={clubhouseHud ? 'clubhouse' : undefined} data-aim-version={disposable?.aimVersion} lang={locale} data-phase={hud.phase} data-speed={fastForward ? pacing.speed : undefined} data-visual={visualMode} data-equipment={equipmentTag} data-menu={menuOpen} data-exhibition={careerEntry && !disposable || undefined} data-wave3={physicalCandidate ? racketVersion : undefined} data-soft-angle-a1={angleLabActive ? angleLab : undefined}>
       <div className="live-practice-court" inert={Boolean(finishing) || (clubhouseHud && menuOpen)} data-testid="live-practice-court" ref={surface} aria-label={t.arena}>
         <canvas ref={canvas} aria-hidden="true" />
         <div className="live-practice-stick" ref={stick} hidden aria-hidden="true" />
@@ -1142,6 +1149,11 @@ export function LivePractice({ disposable }: { disposable?: DisposableLiveSet } 
             </button>}
         </fieldset>}
 
+        {angleLabActive && <p className="live-practice-help" data-testid="soft-angle-a1-practice">
+          {translated('Soft Angle A1 · unrewarded practice', 'Мягкий угол A1 · тренировка без наград')} · {angleLab === 'adaptive'
+            ? translated('Adaptive Auto; Manual stays ordinary.', 'Авто выбирает по ситуации; ручной удар остаётся обычным.')
+            : translated('Ordinary comparison.', 'Сравнение: обычный удар.')}
+        </p>}
         {!careerEntry && <><div className="live-practice-scenarios" role="group" aria-label={t.choose}>
           {SCENARIOS.map(id => (
             <button key={id} type="button" data-scenario={id} aria-pressed={id === hud.scenario}
@@ -1152,7 +1164,7 @@ export function LivePractice({ disposable }: { disposable?: DisposableLiveSet } 
         </div>
         <p className="live-practice-goal">{physicalCandidate && hud.scenario === 'reach' && params().get('drill') === 'attack' ? translated('Weak lob: position, prepare, attack.', 'Слабая свеча: позиция, подготовка, атака.') : physicalCandidate && hud.scenario === 'reach' && params().get('drill') === 'volley' ? translated('React with a compact volley.', 'Ответьте коротким ударом с лёта.') : t.scenarios[hud.scenario][1]}</p>
         <p className="live-practice-help">{physicalCandidate ? translated('Left: move. Right: tap for a swing, drag to aim. Without right input strokes stay automatic.', 'Слева: движение. Справа: взмах или прицел. Без правого стика удары автоматические.') : t.controls}</p>
-        {physicalCandidate && loadedSetup && !disposable?.unified && <fieldset>
+        {physicalCandidate && !angleLabActive && loadedSetup && !disposable?.unified && <fieldset>
           <legend>{translated('Lob discovery', 'Освоение свечи')}</legend>
           <p className="live-practice-help" data-testid="wave3-lob-state">{lobLearned ? translated('Learned permanently in this practice profile.', 'Освоено навсегда в этом тренировочном профиле.') : lobMode === 'unlock' ? translated('Learn free to intentionally aim high. Natural lobs remain available.', 'Освойте бесплатно, чтобы намеренно направлять свечу. Обычные свечи доступны.') : translated('Downward aim already works. Discover the technique to recognize your progress.', 'Прицел вниз уже работает. Освойте технику, чтобы отметить прогресс.')}</p>
           {!lobLearned && <button type="button" disabled={!canDiscoverLob(loadedSetup.setup.athletes[0].permanent)} onClick={() => {

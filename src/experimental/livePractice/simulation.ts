@@ -1,3 +1,4 @@
+import { preferSoftAngleA1 } from './softAngleA1';
 import { contextualContact, type ContextualBuild, type ContextualContact } from './contextualV1';
 import type { AthleteActionKind } from '../integratedMatch/contract';
 import { COURT_WORLD } from '../integratedMatch/courtProjection';
@@ -93,9 +94,11 @@ export const RACKET_CAPABILITY_V1 = 'racket-capability-v1' as const;
 export const RACKET_COORDINATION_V1 = 'racket-coordination-v1' as const;
 export const RACKET_POWER_V1 = 'racket-power-v1' as const;
 export const RACKET_CONVERGENCE_V1 = 'racket-convergence-v1' as const;
-export type RacketVersion = typeof RACKET_CONVERGENCE_V1 | typeof RACKET_POWER_V1 | typeof RACKET_V1 | typeof RACKET_HELD_V1 | typeof RACKET_PREP_B | typeof RACKET_PREP_C | typeof RACKET_CAPABILITY_V1 | typeof RACKET_COORDINATION_V1;
+/** Unrewarded practice only; never assign this version to a career or Cup recorder. */
+export const RACKET_SOFT_ANGLE_A1 = 'racket-soft-angle-a1' as const;
+export type RacketVersion = typeof RACKET_SOFT_ANGLE_A1 | typeof RACKET_CONVERGENCE_V1 | typeof RACKET_POWER_V1 | typeof RACKET_V1 | typeof RACKET_HELD_V1 | typeof RACKET_PREP_B | typeof RACKET_PREP_C | typeof RACKET_CAPABILITY_V1 | typeof RACKET_COORDINATION_V1;
 export const isCapability = (v?: RacketVersion) => v === RACKET_CAPABILITY_V1 || isCoordination(v);
-export const isCoordination = (v?: RacketVersion) => v === RACKET_CONVERGENCE_V1 || v === RACKET_COORDINATION_V1 || v === RACKET_POWER_V1;
+export const isCoordination = (v?: RacketVersion) => v === RACKET_SOFT_ANGLE_A1 || v === RACKET_CONVERGENCE_V1 || v === RACKET_COORDINATION_V1 || v === RACKET_POWER_V1;
 export const isPreparation = (v?: RacketVersion) => v === RACKET_PREP_B || v === RACKET_PREP_C || isCapability(v);
 export const PREP_TICKS = 24;
 const AIM_HYSTERESIS = 46 / 256;
@@ -341,6 +344,18 @@ function returnOpportunity(ball: Ball, rivals: readonly Athlete[], tick: number)
     }
   }
   return best;
+}
+
+/** A capped velocity alone does not prove the ball clears the net and lands legally. */
+function clearFirstBounce(ball: Ball): boolean {
+  const sample = { ...ball };
+  for (let elapsed = 0; elapsed < 144; elapsed += 3) {
+    let first: Contact | undefined;
+    const ended = advanceBall(sample, STEP * 3, contact => { first ??= contact; });
+    if (first) return first.surface === 'floor' && first.team === otherTeam(ball.hitter);
+    if (ended) return false;
+  }
+  return false;
 }
 
 // Reuse R7's forward flight probe, interceptor selection and deliberate deep glass recovery pattern.
@@ -905,7 +920,8 @@ export class PracticePoint {
     const preparation = isPreparation(this.racketVersion) ? clamp(stroke.preparation ?? 0, 0, 1) : 1;
     // Retain baseline fatigue; protect execution only after substantial in-point travel, on hard legal returns.
     // Distinct from Agility speed/reach or Control's unconditional base precision.
-    const progression = this.racketVersion === RACKET_CONVERGENCE_V1 && actor.id === 'alex' ? actor.build.progression : undefined;
+    const ordinaryFirst = this.racketVersion === RACKET_SOFT_ANGLE_A1;
+    const progression = (this.racketVersion === RACKET_CONVERGENCE_V1 || ordinaryFirst) && actor.id === 'alex' ? actor.build.progression : undefined;
     const travelled = actor.travel ?? 0;
     const reserve = progression && (stretch >= 0.65 || offGlass)
       ? clamp((travelled - 24) / 32, 0, 1) * clamp(progression.endurance * 0.1, 0, 0.8) : 0;
@@ -948,7 +964,7 @@ export class PracticePoint {
     // into the ordinary trajectory at depth, on a reach, or without preparation.
     const shortAngle = clamp((6 - Math.abs(target.z)) / 2, 0, 1);
     let timeSaved = 0;
-    if ((this.racketVersion === RACKET_POWER_V1 || this.racketVersion === RACKET_CONVERGENCE_V1) && stroke.action === 'smash' && !loft && power > 0 && preparation > 0 && comfort > 0 && shortAngle > 0) {
+    if ((this.racketVersion === RACKET_POWER_V1 || this.racketVersion === RACKET_CONVERGENCE_V1 || ordinaryFirst) && stroke.action === 'smash' && !loft && power > 0 && preparation > 0 && comfort > 0 && shortAngle > 0) {
       const quicker = 0.12 * clamp(power, 0, 1) * preparation * comfort * shortAngle;
       const ordinary = { ...this.ball };
       const attackingFlight = { ...this.ball };
@@ -978,10 +994,26 @@ export class PracticePoint {
       target = { x: clamp(target.x, -xMax, xMax), z: depth * Math.min(Math.abs(target.z), zMax) };
     }
     const fromDepth = Math.abs(target.z);
-    const softAngle = progression?.angle && action === 'volley' && Math.abs(actor.z) <= 3.6 &&
+    const angleCandidate = progression?.angle && action === 'volley' && Math.abs(actor.z) <= 3.6 &&
       stretch < 0.86 && preparation >= 0.25 && pace >= 12 && pace < 24 &&
       fromDepth > 2.5 && fromDepth <= 4.65 && Math.abs(target.x) >= 1.25
       ? { fromDepth, toDepth: Math.max(2.5,fromDepth-0.65) } : undefined;
+    let softAngle = angleCandidate;
+    if (angleCandidate && ordinaryFirst) {
+      // Preserve even a racket-only explicit shot (tap can have no aim) and
+      // movement ownership. A consumed buffered intent is still in `intent`.
+      const committed = Boolean(intent || stroke.explicit || this.manualCommitment);
+      softAngle = undefined;
+      if (!committed) {
+        const ordinaryFlight = { ...this.ball };
+        const alternateFlight = { ...this.ball };
+        if (driveToCapped(ordinaryFlight, target.x, target.z, requestedArc, actor.team, paceCap)
+          && driveToCapped(alternateFlight, target.x, depth * angleCandidate.toDepth, requestedArc + 0.075, actor.team, paceCap)
+          && clearFirstBounce(ordinaryFlight) && clearFirstBounce(alternateFlight)
+          && preferSoftAngleA1(returnOpportunity(ordinaryFlight, rivals, this.tick),
+            returnOpportunity(alternateFlight, rivals, this.tick), committed)) softAngle = angleCandidate;
+      }
+    }
     if(softAngle){
       target={...target,z:depth*softAngle.toDepth};
       requestedArc+=0.075;
