@@ -292,6 +292,18 @@ export function WaveX2Matchday({
       + `. ${pairPlan.partnerName}: ${LIVE_STRENGTH[lang][pairPlan.strengths.partner]}.`
     : undefined;
   const freshMatchup = clubhouse && !draft && pairPlan;
+  const lastQuick = state.last?.match;
+  const quickTactic = lastQuick?.tacticalShift ?? lastQuick?.plan;
+  const quickScore = lastQuick?.finalScore;
+  const quickRecall = freshMatchup && !isTitle && state.matchSeq > 0 && !state.last?.champion && !state.last?.arenaEvent &&
+    lastQuick?.seed === `${state.athlete.createdAtMs}:delta:${state.matchSeq}` &&
+    lastQuick.winner === 'opponent_pair' && lastQuick.opponentName === rivalName &&
+    lastQuick.partnerName === freshMatchup.partnerName && quickTactic && DELTA_PLANS.includes(quickTactic) &&
+    quickScore?.setsWonPlayer === 0 && quickScore.setsWonOpponent === 1 &&
+    Number.isSafeInteger(quickScore.gamesPlayer) && Number.isSafeInteger(quickScore.gamesOpponent) &&
+    quickScore.gamesPlayer >= 0 && quickScore.gamesPlayer < quickScore.gamesOpponent
+    ? { score: `${quickScore.gamesPlayer}–${quickScore.gamesOpponent}`, tactic: quickTactic } : undefined;
+
   const receivingDiagram = clubhouse ? pairPlan : undefined;
   const lanes = pairPlan?.receivingSide === 'left'
     ? t(`You on the left, ${pairPlan.partnerName} on the right. Serve rotation stays the same.`, `Вы слева, ${pairPlan.partnerName} справа. Порядок подачи не меняется.`)
@@ -437,6 +449,14 @@ export function WaveX2Matchday({
           <span data-testid="wx-live-pair-style">{otherPlan}</span>
           {prepRead && <><br /><span data-testid="wx-live-pair-strengths">{prepRead}</span></>}
           <br /><strong>{t('Watch the rally', 'В розыгрыше')}:</strong> <span data-testid="wx-live-matchup-read">{matchupRead(displayPlan, freshMatchup.rivalStyle, t)}</span>
+          {quickRecall && <><br /><span data-testid="wx-live-quick-recall">
+            {t(`Last Quick set: lost ${quickRecall.score} · ${PLAN_LABELS[lang][quickRecall.tactic]}.`,
+              `Последний быстрый сет: поражение ${quickRecall.score} · ${PLAN_LABELS[lang][quickRecall.tactic]}.`)}{' '}
+            {quickRecall.tactic === displayPlan
+              ? t('Same plan, now in Live.', 'Тот же план, теперь в Live.')
+              : t('This Live plan is different.', 'План для Live отличается.')}
+          </span></>}
+
           </> : <> {((draft ? canPlayLive : live && !invalid) ? LIVE_PLAN_HINT : PLAN_HINT)[lang][displayPlan]}
           {pairPlan && <span data-testid="wx-live-pair-style"> {otherPlan}</span>}
           {tourPlanConsequence && <span data-testid="wx-tour-plan-consequence" className="x2-tour-plan-consequence"> {tourPlanConsequence}</span>}

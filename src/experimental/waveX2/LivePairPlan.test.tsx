@@ -144,6 +144,32 @@ describe('Live Matchday pair plan', () => {
     expect(render({state:(await career.open()).save.delta,clubhouse:true},equipped)).not.toContain('wx-live-kit');
   });
 
+  it('compares the latest recorded Quick loss with the chosen Live tactic only for the same pairs', async () => {
+    const { fresh } = await createCareer();
+    const base = fresh.save.delta;
+    const intent = matchIntent(base, {kind:'ordinary',name:'Nora & Sam'})!;
+    const props = {clubhouse:true, intent};
+    const match = {
+      seed: base.athlete.createdAtMs + ':delta:2', sportingEngine:'causal_v4',
+      opponentName: intent.rivalName, partnerName:'Mateo Vega', winner:'opponent_pair',
+      plan:'balanced', tacticalShift:'patient_defense',
+      finalScore:{gamesPlayer:2,gamesOpponent:4,setsWonPlayer:0,setsWonOpponent:1},
+    } as const;
+    // Rendering fixture only: does not represent an earned outcome.
+    const state = {...base,matchSeq:2,last:{match,champion:false,cashCents:20}} as typeof base;
+    const shown = (plan:'net_pressure'|'patient_defense', other = state) => render({...props,state:other,plan},control);
+    expect(shown('net_pressure')).toContain('Last Quick set: lost 2–4 · Defend. This Live plan is different.');
+    expect(shown('patient_defense')).toContain('Last Quick set: lost 2–4 · Defend. Same plan, now in Live.');
+    expect(render({...props,state,ru:true,t:tRu},control)).toContain('Последний быстрый сет: поражение 2–4');
+    for (const rejected of [
+      {...state,matchSeq:3},
+      {...state,last:{...state.last!,champion:true}},
+      {...state,last:{...state.last!,match:{...state.last!.match,partnerName:'Someone else'}}},
+      {...state,last:{...state.last!,match:{...state.last!.match,opponentName:'Mia & Leo'}}},
+    ]) expect(shown('net_pressure',rejected)).not.toContain('wx-live-quick-recall');
+    expect(render({...props,state,intent:{...intent,live:false}},control)).not.toContain('wx-live-quick-recall');
+  });
+
   it('updates both sides of the same plan without adding another action or changing serve rotation', async () => {
     const { fresh } = await createCareer();
     const state = fresh.save.delta;
