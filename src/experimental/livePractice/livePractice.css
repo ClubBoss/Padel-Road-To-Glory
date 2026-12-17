@@ -1052,3 +1052,5 @@
   position: absolute; inset: auto 12px max(14px, env(safe-area-inset-bottom)); padding: 7px;
   text-align: center; font-size: .8125rem; pointer-events: none;
 }
+
+.live-practice-rehearsals { display: grid; gap: 6px; }

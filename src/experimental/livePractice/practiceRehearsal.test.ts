@@ -2,10 +2,10 @@ import { describe, expect, it } from 'vitest';
 import { stageSetup } from './careerSetup';
 import { physicalBuildsV1 } from './physicalV1';
 import { PracticePoint, RACKET_COORDINATION_V1, replayPoint } from './simulation';
-import { canOfferVolleyRehearsal, practiceVolleyRehearsal, VOLLEY_REHEARSAL_FEED, volleyRehearsalHref } from './practiceRehearsal';
+import { canOfferPracticeRehearsal, practiceRehearsal, PRACTICE_FEEDS, practiceRehearsalHref } from './practiceRehearsal';
 
 const url = (locale: 'en' | 'ru' = 'en') => {
-  const [pathname, search] = volleyRehearsalHref(locale).split('?');
+  const [pathname, search] = practiceRehearsalHref('volley', locale).split('?');
   return { pathname: pathname!, search, searchParams: new URLSearchParams(search) };
 };
 describe('standalone volley rehearsal', () => {
@@ -13,30 +13,30 @@ describe('standalone volley rehearsal', () => {
     for (const lang of ['en', 'ru'] as const) {
       const launch = url(lang);
       expect(launch.searchParams.get('lang')).toBe(lang);
-      expect(practiceVolleyRehearsal(launch.pathname, launch.searchParams, false, 'intermediate')).toBe(true);
-      expect(practiceVolleyRehearsal(launch.pathname + '/', launch.searchParams, false, 'intermediate')).toBe(true);
-      expect(practiceVolleyRehearsal('/playtest', launch.searchParams, false, 'intermediate')).toBe(false);
-      expect(practiceVolleyRehearsal(launch.pathname, launch.searchParams, true, 'intermediate')).toBe(false);
-      expect(practiceVolleyRehearsal(launch.pathname, launch.searchParams, false, 'career')).toBe(false);
-      expect(practiceVolleyRehearsal(launch.pathname, launch.searchParams, false, undefined)).toBe(false);
+      expect(practiceRehearsal(launch.pathname, launch.searchParams, false, 'intermediate')).toBe('volley');
+      expect(practiceRehearsal(launch.pathname + '/', launch.searchParams, false, 'intermediate')).toBe('volley');
+      expect(practiceRehearsal('/playtest', launch.searchParams, false, 'intermediate')).toBeUndefined();
+      expect(practiceRehearsal(launch.pathname, launch.searchParams, true, 'intermediate')).toBeUndefined();
+      expect(practiceRehearsal(launch.pathname, launch.searchParams, false, 'career')).toBeUndefined();
+      expect(practiceRehearsal(launch.pathname, launch.searchParams, false, undefined)).toBeUndefined();
     }
     const plain = new URLSearchParams();
-    expect(canOfferVolleyRehearsal('/practice/live', plain, false, undefined)).toBe(true);
-    expect(canOfferVolleyRehearsal('/practice/live', plain, true, 'intermediate')).toBe(false);
-    expect(canOfferVolleyRehearsal('/practice/live', plain, false, 'career')).toBe(false);
-    expect(canOfferVolleyRehearsal('/practice/live', new URLSearchParams('softAngleA1=adaptive'), false, 'intermediate')).toBe(false);
-    expect(canOfferVolleyRehearsal('/practice/live', new URLSearchParams('entry=career'), false, 'intermediate')).toBe(false);
-    expect(canOfferVolleyRehearsal('/practice/live', new URLSearchParams('savekey=x'), false, undefined)).toBe(false);
+    expect(canOfferPracticeRehearsal('/practice/live', plain, false, undefined)).toBe(true);
+    expect(canOfferPracticeRehearsal('/practice/live', plain, true, 'intermediate')).toBe(false);
+    expect(canOfferPracticeRehearsal('/practice/live', plain, false, 'career')).toBe(false);
+    expect(canOfferPracticeRehearsal('/practice/live', new URLSearchParams('softAngleA1=adaptive'), false, 'intermediate')).toBe(false);
+    expect(canOfferPracticeRehearsal('/practice/live', new URLSearchParams('entry=career'), false, 'intermediate')).toBe(false);
+    expect(canOfferPracticeRehearsal('/practice/live', new URLSearchParams('savekey=x'), false, undefined)).toBe(false);
   });
   it.each(['mode=set', 'setup=career', 'savekey=x', 'entry=career', 'softAngleA1=adaptive', 'upgrade=all', 'rehearsal=volley'])
   ('declines mixed or duplicate query %s', extra => {
     const launch = url();
     const query = new URLSearchParams(launch.search + '&' + extra);
-    expect(practiceVolleyRehearsal(launch.pathname, query, false, 'intermediate')).toBe(false);
+    expect(practiceRehearsal(launch.pathname, query, false, 'intermediate')).toBeUndefined();
   });
   it('admits a real Alex volley through existing swing authority and never changes the replay kernel', () => {
     const setup = stageSetup('intermediate').setup;
-    const create = () => new PracticePoint(VOLLEY_REHEARSAL_FEED, undefined, setup.styles, physicalBuildsV1(setup),
+    const create = () => new PracticePoint(PRACTICE_FEEDS.volley, undefined, setup.styles, physicalBuildsV1(setup),
       'near', undefined, RACKET_COORDINATION_V1);
     const ordinary = create();
     const held = create();
