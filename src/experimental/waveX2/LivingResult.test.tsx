@@ -564,7 +564,7 @@ it('names the pair that actually played on the exact Live scoreboard, not the cu
   const fresh = createArchiveCareer(1000, 'sport-stable');
   const state = { ...fresh, matchSeq: 21, athlete: { ...fresh.athlete, selectedPartnerId: 'partner_mateo' } };
   const record = { ...base,
-    setup: { ...base.setup, seq: 21, rivalName: loss.rival, athletes: [
+    setup: { ...base.setup, seq: 21, rivalName: loss.rival, partnerId: 'partner_sofia', athletes: [
       { ...base.setup.athletes[0], name: 'Alex' }, { ...base.setup.athletes[1], name: 'Sofia' },
       base.setup.athletes[2], base.setup.athletes[3],
     ] as typeof base.setup.athletes },
@@ -575,9 +575,17 @@ it('names the pair that actually played on the exact Live scoreboard, not the cu
     <LivingResult {...actions} clubhouse explainRewardSource state={state} liveRecord={record} reward={loss} {...other} />);
   expect(render()).toContain('Alex &amp; Sofia');
   expect(render()).not.toContain('Alex &amp; Mateo');
+  expect(render()).toContain('wx-result-played-pair-art');
+  expect(render()).toContain('/assets/wave-x/portrait-sofia.webp');
+  expect(render()).not.toContain('/assets/wave-x8/busts/bust-mateo-192.webp');
+  expect(render({liveRecord:{...record,setup:{...record.setup,partnerId:'unknown'}}}))
+    .not.toContain('wx-result-played-pair-art');
   expect(render()).toContain('wx-reward-rematch');
   for (const other of [
     { problemText: 'Reopen' }, { clubhouse: false }, { state: { ...state, matchSeq: 22 } },
     { reward: { ...loss, scoreLabel: '0–4' } }, { reward: { ...loss, source: 'canonical' as const } },
-  ]) expect(render(other)).not.toContain('Alex &amp; Sofia');
+  ]) {
+    expect(render(other)).not.toContain('Alex &amp; Sofia');
+    expect(render(other)).not.toContain('wx-result-played-pair-art');
+  }
 });

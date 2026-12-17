@@ -4,6 +4,8 @@ import { arenaCupWinGoal } from './livingCareerProgress';
 import { Fragment } from 'react';
 import { ArrowRight, Award, Coins, Dumbbell, Home, Map, RotateCcw, Shield, Sparkles, Trophy, Zap } from 'lucide-react';
 import { useId, useRef, type KeyboardEvent, type ReactNode } from 'react';
+import { PARTNERS_CATALOG } from '../../content/catalogs/gameCatalog';
+import { partnerPortrait } from './PlaytestKit';
 import { formatCashCents } from '../../core/economy/ledger';
 import { archiveModelName } from '../bplus/ArchivePanels';
 import { archiveTier, type ArchiveCase } from '../bplus/archive';
@@ -274,8 +276,18 @@ export function LivingResult({
     ? `${playedHero.name} & ${playedPartner.name}` : t('Your pair', 'Ваша пара');
   // Alex is the single career athlete. Do not infer the partner from the current
   // lineup: an archived score may predate a partner change.
-  const athleteArt = clubhouse && <img className="club-result-alex"
+  const playerBust = <img className="club-result-alex"
     src="/assets/wave-x3/busts/bust-alex-192.webp" alt="" width={52} height={52} decoding="async" />;
+  const playedPartnerId = playedSetup?.partnerId;
+  const recordedPartnerArt = playedPartnerId && playedHero?.id === 'hero' && playedPartner?.id === 'partner' &&
+    playedHero.name.trim() && playedPartner.name.trim() && Object.hasOwn(PARTNERS_CATALOG, playedPartnerId)
+    ? partnerPortrait(playedPartnerId, true) : undefined;
+  const athleteArt = clubhouse && (recordedPartnerArt
+    ? <span className="club-result-pair-art" data-testid="wx-result-played-pair-art" aria-hidden="true">
+      {playerBust}
+      <img className="club-result-partner" src={recordedPartnerArt} alt="" width={52} height={52} decoding="async" />
+    </span>
+    : playerBust);
   return (
     <div ref={dialog} onKeyDown={keyboardSafe ? keepFocus : undefined} className="x2-sheet-backdrop" role="dialog" aria-modal="true" aria-labelledby="x2-result-title">
       <section className={`x2-sheet is-${tone} x6 beta-result living-result`} data-testid="unified-result" data-premium2={premium2 || undefined} data-wave1-art={wave1Art || undefined} data-source={reward.source} data-outcome={tone} data-club-result={clubhouse || undefined}>
