@@ -222,6 +222,9 @@ export function WaveX2Matchday({
   const tourPlans = playtest && arenaEvent && state.tour?.active
     ? deltaTourAllowedPlans(state.tour, arenaEvent) : undefined;
   const live = intent?.live ?? (!arenaEvent && !allCleared && !state.tour?.active);
+  // Once Play owns the preparation, the remaining controls must not suggest
+  // the player can replace the already submitted rival or tactic.
+  const livePreparationBusy = clubhouse && matchProgram && live && !arenaEvent && !invalid && (pending || disabled);
   const receivingSide = live && !draft && !invalid ? formation?.side : undefined;
   const receiveLabel = receivingSide === 'left' ? t('Receive left', 'Приём слева')
     : receivingSide === 'right' ? t('Receive right', 'Приём справа') : null;
@@ -410,6 +413,7 @@ export function WaveX2Matchday({
               type="button"
               data-testid={`wx-rival-${r.name}`}
               aria-pressed={mode === 'ordinary' && pickedName === r.name}
+              disabled={livePreparationBusy}
               onClick={() => choose({ kind: 'ordinary', name: r.name })}
             >
               {r.name}
@@ -421,6 +425,7 @@ export function WaveX2Matchday({
               className="is-title"
               data-testid="wx-rival-champion"
               aria-pressed={mode === 'champion'}
+              disabled={livePreparationBusy}
               onClick={() => choose({ kind: 'title' })}
             >
               <Trophy size={13} aria-hidden="true" />
@@ -439,7 +444,7 @@ export function WaveX2Matchday({
         {frozenLivePreparation ? <div data-testid="wx-frozen-live-preparation">
           <strong>{PLAN_LABELS[lang][displayPlan]}</strong>
           {frozenReceiving ?? <p className="x2-small">{t('Default receiving formation', 'Обычная расстановка на приёме')}</p>}
-        </div> : living ? <LivingPlans plan={displayPlan} labels={PLAN_LABELS[lang]} onSelect={onSelectPlan} locked={Boolean(draft)} t={t}/> :
+        </div> : living ? <LivingPlans plan={displayPlan} labels={PLAN_LABELS[lang]} onSelect={onSelectPlan} locked={Boolean(draft) || livePreparationBusy} t={t}/> :
         <div className="x2-seg" role="radiogroup" aria-label={t('Game plan', 'План на игру')}>
           {DELTA_PLANS.map(p => (
             <button
@@ -448,7 +453,7 @@ export function WaveX2Matchday({
               role="radio"
               aria-checked={displayPlan === p}
               data-testid={`wx-plan-${p}`}
-              disabled={Boolean(draft)}
+              disabled={Boolean(draft) || livePreparationBusy}
               onClick={() => onSelectPlan(p)}
             >
               {PLAN_LABELS[lang][p]}

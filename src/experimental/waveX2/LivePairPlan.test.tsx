@@ -189,6 +189,20 @@ describe('Live Matchday pair plan', () => {
     expect(right).toContain('Вы: точность ударов');
   });
 
+  it('keeps the chosen Live preparation in place while the court is opening', async () => {
+    const { fresh } = await createCareer();
+    const state = fresh.save.delta;
+    const intent = matchIntent(state, {kind:'ordinary',name:'Mia & Leo'})!;
+    const props = {clubhouse:true, premiumProgram:true, state, intent};
+    const button = (markup:string,id:string) => markup.match(new RegExp('<button[^>]*data-testid="' + id + '"[^>]*>'))?.[0];
+    for (const key of ['wx-rival-Mia &amp; Leo','wx-plan-net_pressure','wx-side-right','wx-play-now']) {
+      expect(button(render({...props,pending:true},control),key)).toContain('disabled=""');
+      expect(button(render(props,control),key)).not.toContain('disabled=""');
+    }
+    // A missing selection must not trap the player: choosing a legal rival is the recovery.
+    expect(button(render({...props,intent:null},control),'wx-rival-Mia &amp; Leo')).not.toContain('disabled=""');
+  });
+
   it('keeps the current tactic and receiving choice next to the single Live launch', async () => {
     const { fresh } = await createCareer();
     const state = fresh.save.delta;
