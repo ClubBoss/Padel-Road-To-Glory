@@ -33,11 +33,12 @@ export function useDrillReceipt(state: DeltaState, enabled: boolean, curve?: Eff
 }
 
 const icon = {power: Zap, agility: Footprints, control: Target};
-export function HomeDrill({curve, rpg, earthSeconds, completeRpg, nextTrainingUx = false, state, ru, t, open, disabled, receipt, onClose, onTrain, onCoach, onToggle, onStop, onGear, onOptions}: {
+export function HomeDrill({curve, rpg, earthSeconds, completeRpg, nextTrainingUx = false, state, ru, t, open, disabled, receipt, onClose, onTrain, onCoach, onToggle, onStop, onGear, onOptions, onReviewPrimary}: {
   /** V0.2: the authoritative effort curve and trainer bonus, so previews match what is credited. */ curve?: EffortCurve;
   rpg?: RpgState; earthSeconds?: number; completeRpg?: boolean; nextTrainingUx?: boolean; state: DeltaState; ru: boolean; t: T; open: boolean; disabled: boolean; receipt?: DrillReceipt;
   onClose: () => void; onTrain: (a: PrimaryAxisId, long: boolean) => void; onCoach: (a: PrimaryAxisId) => void;
   onToggle: () => void; onStop: () => void; /** Omitted in the V0.2 slice, where Home trainers replace the one-off gear. */ onGear?: (a: PrimaryAxisId) => void; onOptions: (a: PrimaryAxisId, keyboard: boolean) => void;
+  onReviewPrimary?: (a: PrimaryAxisId, keyboard: boolean) => void;
 }) {
   const ref = useRef<HTMLDialogElement>(null);
   const trainableMask = AXES.reduce((mask, key, index) => state.athlete.axes[key] < 30 ? mask | (1 << index) : mask, 0);
@@ -150,6 +151,10 @@ export function HomeDrill({curve, rpg, earthSeconds, completeRpg, nextTrainingUx
         <div className="hd-details">
           {onGear && <button type="button" disabled={blocked || gear || state.athlete.economy.cashCents < HOME_EQUIPMENT_COST} data-testid="hd-gear" onClick={() => onGear(a)}>
             {gear ? t('Gear owned','Инвентарь куплен') : t('Home gear','Тренажёр') + ' ' + formatCashCents(HOME_EQUIPMENT_COST) + ' · ' + (long ? '60 → 90' : '12 → 18')}
+          </button>}
+          {completeRpg && nextTrainingUx && onReviewPrimary && !blocked && !earthRunning && <button type="button"
+            data-testid="hd-review-primary" onClick={event => { ref.current?.close(); onReviewPrimary(a, event.detail === 0); }}>
+            {t(`Review ${names[a]} drills`, `К тренировкам: ${names[a]}`)} ›
           </button>}
           <button type="button" onClick={event => { ref.current?.close(); onOptions(a, event.detail === 0); }} data-testid="hd-options">{rpg ? t('Endurance', 'Выносливость') + ' ' + permanentRank(rpg, 'endurance') + ' · ' +
             (earthSeconds === undefined ? t('Athlete', 'Атлет') : earthSeconds + t('s', ' с')) : t('XP & details','XP и детали')} ›</button>

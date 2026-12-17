@@ -788,6 +788,14 @@ export function WaveX2CareerView({
         onToggle={() => void onDevelop(toggleHomeProgram)}
         onStop={() => void onDevelop(cancelHomeProgram)}
         onGear={incremental ? undefined : axis => void onDevelop(s => buyHomeTrainingEquipment(s, axis))}
+        onReviewPrimary={clubhouseV2 && completeRpg && convergence && nextTrainingUx ? (axis, keyboard) => {
+          if (disabled || pendingPlay || onReopen || problemText || state.draft || state.training ||
+              state.development?.home || state.development?.coach || convergence.earth !== undefined) return;
+          if (resultFocus.current === 'training') resultFocus.current = undefined;
+          setTrainingFocusRequest({axis, keyboard});
+          setDrillOpen(false);
+          goFromControl('athlete', keyboard, 'training');
+        } : undefined}
         onOptions={(axis, keyboard) => {
           focusFromHomeDrill.current = keyboard;
           if (resultFocus.current === 'training') resultFocus.current = undefined;

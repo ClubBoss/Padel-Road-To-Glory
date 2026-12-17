@@ -1,3 +1,5 @@
+import { freshRpg } from "../../lib/legacies/progression";
+
 import { renderToStaticMarkup } from 'react-dom/server';
 import { describe, expect, it } from 'vitest';
 import { IncHomePanel } from '../incrementalV02/IncHomePanel';
@@ -166,4 +168,19 @@ it('surfaces a reachable free short session and leaves existing activity control
   expect(drill(capped)).toMatch(/disabled="" data-testid="hd-start"/);
   expect(drill(startHomeProgram({...partial,athlete:{...partial.athlete,axes:{...partial.athlete.axes,power:5}}},'power')))
     .toContain('data-testid="hd-timer"');
+});
+
+it('keeps primary drill review distinct from Endurance instead of routing both to Earth', () => {
+  const state = createArchiveCareer(1000,'sport-stable');
+  const rpg = freshRpg();
+  const render = (current = state, disabled = false, earthSeconds?: number) => renderToStaticMarkup(<HomeDrill
+    state={current} rpg={rpg} completeRpg nextTrainingUx open ru={false} t={en=>en}
+    disabled={disabled} earthSeconds={earthSeconds} onClose={noop} onTrain={noop} onCoach={noop} onToggle={noop}
+    onStop={noop} onOptions={noop} onReviewPrimary={noop}/>);
+  expect(render()).toContain('Review Power drills');
+  expect(render()).toContain('data-testid="hd-options"');
+  expect(render()).toContain('Endurance');
+  expect(render(state,true)).not.toContain('hd-review-primary');
+  expect(render(state,false,20)).not.toContain('hd-review-primary');
+  expect(render(startHomeProgram(state,'power'))).not.toContain('hd-review-primary');
 });
