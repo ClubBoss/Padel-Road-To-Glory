@@ -558,3 +558,26 @@ it('gives Clubhouse receipt actions the full footer width at 320 and 393 without
   expect(secondary).toMatch(/grid-auto-columns:\s*minmax\(0, 1fr\);/);
   expect(secondary).toMatch(/grid-auto-flow:\s*column;/);
 });
+
+it('names the pair that actually played on the exact Live scoreboard, not the currently selected partner', () => {
+  const base = playLiveSet(stageSetup('advanced').setup, PHYSICAL_POWER_V1_SCALE, 'idle');
+  const fresh = createArchiveCareer(1000, 'sport-stable');
+  const state = { ...fresh, matchSeq: 21, athlete: { ...fresh.athlete, selectedPartnerId: 'partner_mateo' } };
+  const record = { ...base,
+    setup: { ...base.setup, seq: 21, rivalName: loss.rival, athletes: [
+      { ...base.setup.athletes[0], name: 'Alex' }, { ...base.setup.athletes[1], name: 'Sofia' },
+      base.setup.athletes[2], base.setup.athletes[3],
+    ] as typeof base.setup.athletes },
+    outcome: { ...base.outcome, winner: 'far' as const, finalScore: { ...base.outcome.finalScore,
+      gamesPlayer: 1, gamesOpponent: 4, setsWonPlayer: 0, setsWonOpponent: 1 } },
+  };
+  const render = (other: Partial<React.ComponentProps<typeof LivingResult>> = {}) => renderToStaticMarkup(
+    <LivingResult {...actions} clubhouse explainRewardSource state={state} liveRecord={record} reward={loss} {...other} />);
+  expect(render()).toContain('Alex &amp; Sofia');
+  expect(render()).not.toContain('Alex &amp; Mateo');
+  expect(render()).toContain('wx-reward-rematch');
+  for (const other of [
+    { problemText: 'Reopen' }, { clubhouse: false }, { state: { ...state, matchSeq: 22 } },
+    { reward: { ...loss, scoreLabel: '0–4' } }, { reward: { ...loss, source: 'canonical' as const } },
+  ]) expect(render(other)).not.toContain('Alex &amp; Sofia');
+});
