@@ -38,3 +38,26 @@ export function EquippedKitSpotlight({ slot, id, mode, ru, t }: {
     </dl>}
   </div>;
 }
+
+/** Only shown for the one open compare: collection art, not a speculative avatar. */
+export function KitComparisonStage({slot, worn, alternative, t}: {
+  slot: ArchiveSlot;
+  worn?: ArchiveLoadout[ArchiveSlot];
+  alternative: NonNullable<ArchiveLoadout[ArchiveSlot]>;
+  t: T;
+}) {
+  return <section className="equipped-compare-stage" data-testid="wx-compare-kit-art"
+    aria-label={t('Compare item appearances', 'Сравнение внешнего вида предметов')}>
+    <figure className="equipped-compare-plate is-worn">
+      <span>{t('Worn now', 'Сейчас надето')}</span>
+      <div className="equipped-kit-art" aria-hidden="true"><KitIcon slot={slot} id={worn}/></div>
+      <figcaption>{worn ? archiveModelName(t, worn) : t('Starter kit','Стартовый комплект')}</figcaption>
+    </figure>
+    <figure className="equipped-compare-plate is-owned">
+      <span>{t('Owned alternative', 'В коллекции')}</span>
+      <div className="equipped-kit-art" aria-hidden="true"><KitIcon slot={slot} id={alternative}/></div>
+      <figcaption>{archiveModelName(t, alternative)}</figcaption>
+    </figure>
+    <small>{t('Items can share the same on-court look.', 'Предметы могут выглядеть одинаково на корте.')}</small>
+  </section>;
+}

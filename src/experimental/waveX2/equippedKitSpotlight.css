@@ -24,3 +24,35 @@
 .equipped-kit-detail { min-width: 0; overflow-wrap: anywhere; }
 .equipped-kit-detail :is(h3, p) { margin: 4px 0 0; }
 .equipped-kit-spotlight .equipped-kit-bonuses { grid-column: 1 / -1; margin: 0; }
+
+.equipped-compare-stage {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px;
+  margin-block: 8px;
+}
+.equipped-compare-plate {
+  min-width: 0;
+  margin: 0;
+  display: grid;
+  grid-template-rows: auto 1fr auto;
+  gap: 6px;
+  padding: 6px;
+  border: 1px solid var(--x2-line);
+  border-radius: 12px;
+  overflow-wrap: anywhere;
+  background: linear-gradient(150deg, #20343d, #172732);
+}
+.equipped-compare-plate.is-owned { background: linear-gradient(150deg, #3b3430, #172732); }
+.equipped-compare-plate > span { color: #efdfc1; font-weight: 650; }
+.equipped-compare-plate .equipped-kit-art {
+  width: min(100%, 100px);
+  align-self: center;
+  justify-self: center;
+  border-color: #59716e;
+}
+.equipped-compare-plate.is-owned .equipped-kit-art {
+  border-color: #a28153;
+  background: radial-gradient(circle, #664f35, #252d30 80%);
+}
+.equipped-compare-stage > small { grid-column: 1 / -1; }

@@ -32,7 +32,7 @@ import { ReceiptDraws } from './GearDecision';
 import { focusBlock, ppSetProgress, sportCaseReserve } from './economyCopy';
 import { quickLobTrainingChoice } from './quickLobTrainingChoice';
 import { AthletePlayingProfile } from './AthletePlayingProfile';
-import { EquippedKitSpotlight } from './EquippedKitSpotlight';
+import { EquippedKitSpotlight, KitComparisonStage } from './EquippedKitSpotlight';
 import { AthleteRibbon } from './AthleteRibbon';
 import { CollectionPanel } from './CollectionPanel';
 import { StoryLink } from '../livingCareerV05/LivingCareerExtras';
@@ -522,6 +522,7 @@ export function WaveX2Athlete({
                       {...(gearMatch?.focusComparison && gearMatch.model === m.id ? {
                         tabIndex: -1, role: 'group', 'aria-label': archiveModelName(t, m.id, true),
                       } : {})}>
+                      {clubhouse && kit && <KitComparisonStage slot={m.slot} worn={equippedId} alternative={m.id} t={t}/>}
                       {showWholeKit && <p className="x2-small" data-testid="wx-compare-kit-label">{t(
                         'Live build: worn → if equipped', 'Параметры Live: надето → если надеть',
                       )}</p>}

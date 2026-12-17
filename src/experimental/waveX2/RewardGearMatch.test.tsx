@@ -205,3 +205,17 @@ it('opens the actual earned alternative in comparison rather than suggesting it 
     expect(result({ ...p, ...options })).not.toContain('data-testid="px-review-earned-alternative"');
   }
 });
+
+it('shows separate worn and owned comparison plates without turning either kit image into a control', () => {
+  const worn = '1:overgrip:common' as const;
+  const stateWithKit: DeltaState = {...state, archive:{...state.archive!,owned:[worn,model],equipped:{overgrip:worn}}};
+  const stage = (html: string) => html.match(/<section[^>]+data-testid="wx-compare-kit-art"[^>]*>[\s\S]+?<\/section>/)?.[0];
+  const html = stage(gear({clubhouse:true, experience:true, gearMatch:target, state:stateWithKit}));
+  expect(html).toContain('Worn now');
+  expect(html).toContain('Owned alternative');
+  expect(html).toContain('Items can share the same on-court look.');
+  expect(html?.match(/alt=""/g)).toHaveLength(2);
+  expect(html).not.toMatch(/<button/);
+  expect(stage(gear({clubhouse:false, experience:true, gearMatch:target,state:stateWithKit}))).toBeUndefined();
+  expect(stage(gear({clubhouse:true,experience:true,gearMatch:target,state:stateWithKit,ru:true,t:ru}))).toContain('В коллекции');
+});
