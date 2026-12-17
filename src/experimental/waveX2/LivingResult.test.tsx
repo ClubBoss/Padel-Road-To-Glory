@@ -45,6 +45,36 @@ describe('living result receipt', () => {
     expect(render()).toContain('data-testid="wx-reward-next"');
   });
 
+  it('offers banked development after an exact ordinary Arena Quick loss without claiming a new point', () => {
+    const fresh = createArchiveCareer(1000, 'sport-stable');
+    const sample = settleDeltaMatch(lockDeltaTactic(prepareDeltaMatch(fresh, false, 'balanced'), 'balanced'), 'balanced');
+    const matchSeq = 23;
+    const last = { ...sample.last!, champion: false, arenaEvent: undefined,
+      match: { ...sample.last!.match, winner: 'opponent_pair' as const,
+        seed: fresh.athlete.createdAtMs + ':delta:' + matchSeq,
+        finalScore: { ...sample.last!.match.finalScore, gamesPlayer: 0, gamesOpponent: 4 } } };
+    const reward = { ...loss, source: 'canonical' as const, scoreLabel: '0–4', rival: last.match.opponentName,
+      cashCents: last.cashCents, xp: last.xp };
+    const state = { ...fresh, cleared: 4, titles: 4, matchSeq, last };
+    const render = (change = {}, spend = true, ru = false) => renderToStaticMarkup(
+      <LivingResult {...actions} clubhouse explainRewardSource preserveLossTraining canSpendDevelopmentPoint={spend}
+        onDevelopment={noOp} t={(en, local) => ru ? local : en} ru={ru} state={{ ...state, ...change }} reward={reward} />);
+    for (const ru of [false, true]) {
+      const html = render({}, true, ru);
+      const rematch = html.indexOf('data-testid="wx-reward-rematch"');
+      expect(rematch).toBeGreaterThan(-1);
+      expect(html.indexOf('data-testid="result-development"')).toBeGreaterThan(rematch);
+      expect(html).toContain('data-testid="wx-reward-train"');
+      expect(html).not.toContain('result-new-point');
+      expect(html).not.toContain('result-arena-cup-progress');
+    }
+    for (const change of [{ matchSeq: 24 }, { cleared: 3 },
+      { last: { ...last, match: { ...last.match, winner: 'player_pair' } } }]) {
+      expect(render(change)).not.toContain('result-development');
+    }
+    expect(render({}, false)).not.toContain('result-development');
+  });
+
   it('keeps the authoritative action error and the original score inside the result dialog', () => {
     for (const problemText of ['This action is unavailable right now.', 'Это действие сейчас недоступно.']) {
       const html = renderToStaticMarkup(<LivingResult {...actions} clubhouse

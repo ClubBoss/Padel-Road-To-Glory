@@ -132,12 +132,12 @@ export function LivingResult({
     earned?.kind === 'earned' && earned.milestone === `milestone:title:${FRONTIERS.length}`;
   // Canonical post-Crown Quick wins can advance the existing Arena picker.
   // This is not an exhibition unlock or an additional reward.
-  const ordinaryArenaWin = clubhouse && exactSource && reward.source === 'canonical' &&
-    reward.won && !reward.champion && !reward.arenaEvent && state.cleared === FRONTIERS.length &&
+  const ordinaryArenaQuick = clubhouse && exactSource && reward.source === 'canonical' &&
+    !reward.champion && !reward.arenaEvent && state.cleared === FRONTIERS.length &&
     !state.draft && !state.tour?.active && state.sportResearch !== 'durable-arena' &&
-    state.last?.match.winner === 'player_pair' && !state.last.champion && !state.last.arenaEvent &&
+    state.last && !state.last.champion && !state.last.arenaEvent &&
     state.last.match.seed === state.athlete.createdAtMs + ':delta:' + state.matchSeq;
-  const arenaCupProgress = ordinaryArenaWin && (state.localWins === 1
+  const arenaCupProgress = ordinaryArenaQuick && reward.won && state.last?.match.winner === 'player_pair' && (state.localWins === 1
     ? arenaCupWinGoal(state, ru, t)
     : state.localWins === 2 ? t('Arena cups available', 'Кубки арены доступны') : undefined);
   const caseShadowed = !earned && state.archive?.cases.some(entry => entry.kind === 'earned' && entry.seq === state.matchSeq);
@@ -161,7 +161,8 @@ export function LivingResult({
   const observation = conciseLossResult ? undefined : firstDefeatNote(reward, liveRecord, t);
   // An ordinary Clubhouse V2 defeat can offer points already earned, without
   // announcing a new point or treating an unspecified budget as available.
-  const bankedAllocation = clubhouse && preserveLossTraining && reward.source === 'live' &&
+  const bankedAllocation = clubhouse && preserveLossTraining &&
+    (reward.source === 'live' || (ordinaryArenaQuick && state.last?.match.winner === 'opponent_pair')) &&
     !reward.won && !reward.champion && !reward.arenaEvent && canSpendDevelopmentPoint === true;
   const canAllocate = Boolean(onDevelopment && ((newPoint && canSpendDevelopmentPoint !== false) || bankedAllocation));
   const showTraining = !reward.won && (!canAllocate || preserveLossTraining);
