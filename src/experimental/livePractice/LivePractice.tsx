@@ -1,6 +1,6 @@
 import { isResolvedSwingCue, liveReadoutPriority } from './clubhouseLiveCue';
 import { wrapCourtSettingsFocus } from './courtSettingsFocus';
-import { PremiumScore } from './PremiumScore';
+import { PremiumScore, scoreBeat } from './PremiumScore';
 import { choiceCopy } from '../incrementalV02/choiceCopy';
 import { inc2Enabled } from '../incrementalV02/flag';
 import { useEffect, useRef, useState, type ReactNode } from 'react';
@@ -839,7 +839,8 @@ export function LivePractice({ disposable }: { disposable?: DisposableLiveSet } 
             aria-label={disposable?.returnSurface === 'cup' ? translated('Back to Cup', 'К кубку') : t.back}><ArrowLeft size={18} aria-hidden="true" /></a>
           <div className="live-practice-score" role="status" aria-label={`${translated('Your pair', 'Ваша пара')} (${nearName}) ${hud.near}, ${farName} ${hud.far}${(selective || premiumHud) && hud.set
             ? `, ${hud.set.tieBreak ? t.tieBreakWord : translated('Points', 'Очки')} ${hud.set.points.join('–')}` : ''}`}>
-            {premiumHud ? <PremiumScore paired={clubhouseHud} own={translated('You', 'Вы')} games={[hud.near, hud.far]}
+            {premiumHud ? <PremiumScore paired={clubhouseHud} beat={clubhouseHud ? scoreBeat(hud.phase, hud.set, hud.result?.winner) : undefined}
+              own={translated('You', 'Вы')} games={[hud.near, hud.far]}
               points={hud.set ? { values: hud.set.points, label: hud.set.tieBreak ? translated('TB', 'ТБ') : translated('Pts', 'Очки'), tieBreak: hud.set.tieBreak } : undefined} />
               : <>
                 <span className="live-practice-own-score">

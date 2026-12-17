@@ -1,6 +1,6 @@
 import { renderToStaticMarkup } from 'react-dom/server';
 import { describe, expect, it } from 'vitest';
-import { PremiumScore } from './PremiumScore';
+import { PremiumScore, scoreBeat } from './PremiumScore';
 import { ClubhouseSettingsOptions } from './LivePractice';
 
 describe('premium court score hierarchy', () => {
@@ -25,6 +25,20 @@ describe('premium court score hierarchy', () => {
     expect(regular).not.toContain('tie-break');
     expect(renderToStaticMarkup(<PremiumScore paired own="You" games={[0, 0]}/>))
       .not.toContain('paired-score-point');
+  });
+  it('moves the score accent from the authentic serving pair to only an awarded outcome', () => {
+    const set = { server: 'mia' as const };
+    expect(scoreBeat('ready', set)).toEqual({ side: 'far', kind: 'serve' });
+    expect(scoreBeat('ready', { server: 'mateo' })).toEqual({ side: 'near', kind: 'serve' });
+    expect(scoreBeat('live', set)).toBeUndefined();
+    expect(scoreBeat('paused', set, 'near')).toBeUndefined();
+    expect(scoreBeat('ended', { ...set, fault: 'fault' }, 'near')).toBeUndefined();
+    expect(scoreBeat('ended', { ...set, fault: 'double' }, 'near')).toEqual({ side: 'near', kind: 'point' });
+    expect(scoreBeat('ended', { ...set, winner: 'far' }, 'near')).toEqual({ side: 'far', kind: 'set' });
+    expect(scoreBeat('ended', undefined, 'near')).toBeUndefined();
+    const markup = renderToStaticMarkup(<PremiumScore paired own="Вы" games={[3, 4]} beat={scoreBeat('ready', set)}/>);
+    expect(markup).toContain('data-score-beat="serve" data-score-side="far"');
+    expect(markup).not.toMatch(/tabindex|button|role="status"/i);
   });
   it('distinguishes tie-break and does not manufacture points before a set exists', () => {
     const tie = renderToStaticMarkup(<PremiumScore own="You" games={[4,4]} points={{ values: ['12','10'], label: 'TB' }}/>);

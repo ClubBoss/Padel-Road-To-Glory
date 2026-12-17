@@ -744,3 +744,22 @@
   border-inline-start: 2px solid var(--practice-accent);
   color: var(--practice-ink);
 }
+
+/* The same existing score column acknowledges the real serve → point beat.
+   Painting only within the score cell preserves HUD/court layout and input. */
+.live-practice[data-ux-direction="clubhouse"] .paired-score:is([data-score-beat="serve"],[data-score-beat="point"],[data-score-beat="set"]) {
+  --score-beat-ink: var(--practice-accent);
+}
+.live-practice[data-ux-direction="clubhouse"] .paired-score[data-score-beat="serve"] { --score-beat-ink: #c2ccc8; }
+.live-practice[data-ux-direction="clubhouse"] .paired-score[data-score-beat="set"] { --score-beat-ink: #ffdeb1; }
+.live-practice[data-ux-direction="clubhouse"] .paired-score[data-score-side="near"] .paired-score-value.paired-score-left,
+.live-practice[data-ux-direction="clubhouse"] .paired-score[data-score-side="far"] .paired-score-value.paired-score-right {
+  justify-self: stretch;
+  text-align: center;
+  border-radius: 3px;
+  box-shadow: inset 0 -2px var(--score-beat-ink);
+}
+.live-practice[data-ux-direction="clubhouse"] .paired-score[data-score-beat="serve"][data-score-side="near"] .paired-score-value.paired-score-left,
+.live-practice[data-ux-direction="clubhouse"] .paired-score[data-score-beat="serve"][data-score-side="far"] .paired-score-value.paired-score-right {
+  box-shadow: inset 0 1px var(--score-beat-ink);
+}

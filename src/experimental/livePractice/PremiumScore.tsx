@@ -1,11 +1,31 @@
+type PairSide = 'near' | 'far';
+type ScoreBeat = { side: PairSide; kind: 'serve' | 'point' | 'set' };
+
+/** Visual-only phase marker. A first service fault never awards a point. */
+export function scoreBeat(phase: string, set?: {
+  server: 'alex' | 'mateo' | 'mia' | 'leo';
+  fault?: 'fault' | 'double';
+  winner?: PairSide;
+}, pointWinner?: PairSide): ScoreBeat | undefined {
+  if (!set) return;
+  if (phase === 'ready' && !set.winner) {
+    return { side: set.server === 'alex' || set.server === 'mateo' ? 'near' : 'far', kind: 'serve' };
+  }
+  if (phase !== 'ended') return;
+  if (set.winner) return { side: set.winner, kind: 'set' };
+  if (pointWinner && set.fault !== 'fault') return { side: pointWinner, kind: 'point' };
+}
+
 /** Presentation only. The containing live status owns the accessible score. */
-export function PremiumScore({ own, games, points, paired = false }: {
+export function PremiumScore({ own, games, points, paired = false, beat }: {
   own: string;
   games: readonly [number, number];
   points?: { values: readonly [string, string]; label: string; tieBreak?: boolean };
   paired?: boolean;
+  beat?: ScoreBeat;
 }) {
   if (paired) return <span className="premium-score paired-score" aria-hidden="true"
+    data-score-beat={beat?.kind} data-score-side={beat?.side}
     data-point-kind={points ? points.tieBreak ? 'tie-break' : 'regular' : undefined}>
     <small className="paired-score-own">{own}</small>
     <strong className="paired-score-value paired-score-left">{games[0]}</strong>
