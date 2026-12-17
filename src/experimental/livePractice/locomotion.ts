@@ -39,6 +39,7 @@ export interface Locomotion {
   moving: boolean;
   shufflePx?: number;
   plant?: number;
+  shuffleStep?: -2 | -1 | 1 | 2;
 }
 
 export class LocomotionTracker {
@@ -161,7 +162,14 @@ export class LocomotionTracker {
       : s.running ? (s.side < 0 ? 'run_left' : 'run_right') : 'ready';
     const shufflePx = this.continuous && action === 'ready' && s.moving
       ? Math.min(1.6, speed * 0.58) * Math.abs(Math.sin(s.phase * Math.PI * 0.5)) : undefined;
-    return { action, leanRad: s.lean, stridePhase: s.phase, moving: s.moving, shufflePx, plant: this.plantedFootwork ? s.plant : undefined };
+    // The authored ready stance keeps the racket in front during short
+    // adjustments. Alternate the lifted foot using the same stride phase.
+    const lift = this.plantedFootwork && action === 'ready' && s.moving
+      ? Math.sin(s.phase * Math.PI) * Math.min(1, speed / 2.4) : 0;
+    const step = Math.round(lift * 2);
+    const shuffleStep = step === -2 || step === -1 || step === 1 || step === 2 ? step : undefined;
+    return { action, leanRad: s.lean, stridePhase: s.phase, moving: s.moving, shufflePx,
+      plant: this.plantedFootwork ? s.plant : undefined, shuffleStep };
   }
 
   private resolveCourtRun(state: State, actor: Athlete, tick: number): void {

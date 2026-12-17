@@ -1,3 +1,4 @@
+import { shuffleSprite } from './shuffleSprite';
 import { inBodyScreenEnvelope } from './bodyScreenEnvelope';
 import { splitFlightAtNet } from './flightDepth';
 import { serviceMarkerStrokes } from './readyServiceMarker';
@@ -211,6 +212,7 @@ function normalizeAngleDelta(delta: number): number {
  */
 export class PadelMatchRenderer {
   public lastContactTelemetry: RenderedContactTelemetry | null = null;
+  private readonly shuffleSprites = new WeakMap<ProcessedSprite, Map<number, HTMLCanvasElement>>();
   private readonly actorMetricsMap = new Map<string, ActorRenderMetrics>();
   private readonly reachMemory = new Map<string, ReachMemory>();
   /** Presentation-only racket angle smoothing between strokes under premium-v1. */
@@ -1319,7 +1321,10 @@ export class PadelMatchRenderer {
       ctx.translate(foot.x, foot.y);
       if (l.leanRad !== 0) ctx.rotate(l.leanRad);
       ctx.imageSmoothingEnabled = false;
-      ctx.drawImage(sprite.canvas, l.localDrawX, l.localDrawY, l.drawW, l.drawH);
+      const step = actor.kinematics?.shuffleStep;
+      const body = actor.action === 'ready' && step && !options.reducedMotion
+        ? shuffleSprite(this.shuffleSprites, sprite, step) : sprite.canvas;
+      ctx.drawImage(body, l.localDrawX, l.localDrawY, l.drawW, l.drawH);
       ctx.restore();
     };
 

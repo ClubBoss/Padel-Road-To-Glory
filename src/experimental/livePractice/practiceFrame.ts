@@ -221,7 +221,9 @@ export function practiceFrame(point: PracticePoint, pointIndex: number, pack: Pa
         id: actor.id, identity: appearance.identity, identitySupported: appearance.supported, isHero: hero, displayName,
         team: actor.team, handedness: 'right', position: { mode: 'world-3d', x: actor.x, z: actor.z, jumpY: 0 },
         action, actionProgress, stridePhase: motion.stridePhase,
-        kinematics: { leanRad: motion.leanRad, crouchPx, shufflePx: motion.shufflePx, readyCompression, isPlanted: !motion.moving },
+        kinematics: { leanRad: motion.leanRad, crouchPx, shufflePx: clubhousePresentation && action === 'ready' ? 0 : motion.shufflePx,
+          shuffleStep: clubhousePresentation && action === 'ready' && !point.ready && !point.result ? motion.shuffleStep : undefined,
+          readyCompression, isPlanted: !motion.moving },
         equipment,
         ...(actor.stroke ? (() => {
           const target = predictStrike(point, actor, Boolean(serving && !serve));

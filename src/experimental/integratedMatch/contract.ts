@@ -94,6 +94,7 @@ export interface PresentationActorState {
   readonly kinematics?: {
     readonly leanRad: number; // subtle grounded torso lean around foot anchor (-0.08..+0.08 rad)
     readonly shufflePx?: number;
+    readonly shuffleStep?: -2 | -1 | 1 | 2; // negative lifts the screen-left shoe
     readonly readyCompression?: number; // fraction of body height loaded around the foot pivot
     readonly crouchPx: number; // grounded knee-bend dip during split-step/plant (0..3.5px)
     readonly isPlanted: boolean;

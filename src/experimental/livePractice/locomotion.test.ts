@@ -93,6 +93,18 @@ describe('athlete locomotion presentation', () => {
     expect(receiverLoad(6)).toBeLessThan(receiverLoad(3));
   });
 
+  it('alternates the lifted foot during depth travel without switching into a lateral run', () => {
+    const tracker = new LocomotionTracker(true, true, true);
+    const actor = new PracticePoint('reach', 3).athletes[0]!;
+    Object.assign(actor, { vx: 0, vz: -2.8 });
+    const travel = Array.from({ length: 60 }, (_, tick) => tracker.resolve(actor, tick));
+    expect(travel.every(frame => frame.action === 'ready')).toBe(true);
+    expect(travel.some(frame => frame.shuffleStep === -2)).toBe(true);
+    expect(travel.some(frame => frame.shuffleStep === 2)).toBe(true);
+    actor.vz = 0;
+    expect(tracker.resolve(actor, 61).shuffleStep).toBeUndefined();
+  });
+
   it('keeps a latched side through a brief reversal and flips after a sustained one', () => {
     const tracker = new LocomotionTracker();
     const actor = { id: 'alex', vx: 5, vz: 0, stroke: null } as never;
