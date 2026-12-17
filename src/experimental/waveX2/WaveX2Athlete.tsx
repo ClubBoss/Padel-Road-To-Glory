@@ -212,12 +212,16 @@ export function WaveX2Athlete({
   const comparePanel = useRef<HTMLDivElement>(null);
   const [collectionReview, setCollectionReview] = useState<ModelId>();
   const collectionOpener = useRef<HTMLButtonElement | undefined>(undefined);
+  function clearCollectionReview() {
+    setCollectionReview(undefined);
+    collectionOpener.current = undefined;
+  }
   function backToCollection() {
+    if (equipInFlight.current) return;
     const target = collectionCompareReturnTarget(collectionOpener.current,
       athleteView.current?.querySelector<HTMLElement>('[data-testid="wx-collection-summary"]') ?? null);
     setCompareId(undefined);
-    setCollectionReview(undefined);
-    collectionOpener.current = undefined;
+    clearCollectionReview();
     target?.scrollIntoView({block:'center', behavior:'instant'});
     target?.focus({preventScroll:true});
   }
@@ -234,10 +238,7 @@ export function WaveX2Athlete({
       activeSlotButton.current?.focus({ preventScroll: true });
     }
     focusKitAfterCompare.current = undefined;
-    if (collectionReview === compareChoice) {
-      setCollectionReview(undefined);
-      collectionOpener.current = undefined;
-    }
+    if (collectionReview === compareChoice) clearCollectionReview();
     // A later loadout change must not reopen a review already acknowledged as saved.
     setCompareId(current => current === compareChoice ? undefined : current);
   }, [compareChoice, compareCommitted, gearFocusRecovery, collectionReview]);
@@ -351,6 +352,7 @@ export function WaveX2Athlete({
         onClick={() => {
           setSlot(s);
           setCompareId(undefined);
+          clearCollectionReview();
           if (beta) requestAnimationFrame(() => {
             const detail = detailRef.current;
             const choice = detail?.querySelector('.x2-item:not(.is-on)');
@@ -544,7 +546,10 @@ export function WaveX2Athlete({
                     <strong>{archiveModelName(t,m.id,true)}</strong>
                     <p className="x2-small">{premiumAthlete && compareId===m.id ? gearVerdictShort(comparison,t) : <>{gearVerdictShort(comparison,t)} · {gearDeltaText(comparison,ru)}</>}</p>
                     <button type="button" className="x2-btn" style={{minHeight:44}} aria-expanded={compareId===m.id}
-                      data-testid={`wx-compare-${m.id}`} onClick={()=>setCompareId(compareId===m.id?undefined:m.id)}>{t('Compare','Сравнить')}</button>
+                      data-testid={`wx-compare-${m.id}`} onClick={() => {
+                        clearCollectionReview();
+                        setCompareId(compareId === m.id ? undefined : m.id);
+                      }}>{t('Compare','Сравнить')}</button>
                     {compareId===m.id && <div ref={comparePanel} className={premiumAthlete ? "em2-compare" : undefined}
                       {...((collectionReview === m.id || (gearMatch?.focusComparison && gearMatch.model === m.id)) ? {
                         tabIndex: -1, role: 'group', 'aria-label': archiveModelName(t, m.id, true),
@@ -573,7 +578,7 @@ export function WaveX2Athlete({
                         {equipAttempt?.model === m.id && equipAttempt.phase === 'saving'
                           ? t('Saving…','Сохраняется…') : t('Equip','Надеть')}</button>
                       {collectionReview === m.id && <button type="button" className="x2-btn is-small is-quiet" style={{minHeight:44}}
-                        data-testid="wx-back-to-collection" onClick={backToCollection}>
+                        data-testid="wx-back-to-collection" disabled={disabled || equipAttempt?.phase === 'saving'} onClick={backToCollection}>
                         {t('Back to collection','Обратно в коллекцию')}
                       </button>}
                       {equipAttempt?.model === m.id && <small className="x2-small" role="status">
@@ -636,7 +641,7 @@ export function WaveX2Athlete({
             reviewSlot={gearMatch ? archiveModel(gearMatch.model).slot : undefined}
             onReviewOwned={clubhouse && convergence ? (id, opener) => {
               const pickedSlot = archiveModel(id).slot;
-              if (disabled || state.draft || !owned.includes(id) || equipped[pickedSlot] === id ||
+              if (disabled || equipInFlight.current || state.draft || !owned.includes(id) || equipped[pickedSlot] === id ||
                 (gearMatch && archiveModel(gearMatch.model).slot !== pickedSlot)) return;
               collectionOpener.current = opener;
               if (compareId === id && collectionReview === id) { focusComparison(comparePanel.current); return; }
