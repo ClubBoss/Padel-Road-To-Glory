@@ -132,22 +132,35 @@ describe('road to champion', () => {
     expect(legend.match(/: title won"/g)).toHaveLength(4);
   });
 
-  it('ends the road at the Arena cups: locked before four titles, the next stop after them, lit cup by cup', () => {
-    const early = renderToStaticMarkup(<WorldBook state={stages[3]!} ru={false} t={tEn} />);
+  it('distinguishes Crown, qualification, valid entry, saved set and durable earned medals on the road', () => {
+    const view = (state: DeltaState, ru = false) => renderToStaticMarkup(<WorldBook state={state} ru={ru} t={ru ? tRu : tEn} />);
+    const early = view({...stages[3]!, arenaMedals:['glass'], arenaMastery:['glass']});
     expect(early).toMatch(/data-status="locked" data-arena="true"/);
-    expect(early).not.toMatch(/data-testid="lw-road-arena"[\s\S]*lw-road-you/);
-    const crown = renderToStaticMarkup(<WorldBook state={stages[5]!} ru={false} t={tEn} />);
-    expect(crown).toMatch(/data-status="current" data-arena="true"/);
-    expect(crown).toContain('aria-label="Arena cups: 0 of 3 won"');
-    expect(crown.match(/lw-road-you/g)).toHaveLength(1);
+    expect(early).not.toMatch(/lw-road-cup" data-on|data-testid="lw-road-arena"[\s\S]*lw-road-you/);
+    const crown = view(stages[5]!);
+    expect(crown).toMatch(/data-status="locked" data-arena="true"/);
+    expect(crown).toContain('aria-label="Arena cups locked: 0/2 Arena wins. 0 of 3 won."');
+    expect(crown).toContain('data-testid="lw-arena-qualification">0/2');
+    expect(crown).not.toContain('lw-road-you');
     expect(crown).not.toMatch(/lw-road-cup" data-on/);
-    const one = renderToStaticMarkup(<WorldBook state={{ ...stages[5]!, arenaMedals: ['glass'], arenaMastery: ['glass'] } as DeltaState} ru t={tRu} />);
-    expect(one).toContain('aria-label="Кубки Арены: 1 из 3 взято"');
+    expect(view({...stages[5]!, localWins:1}, true)).toContain('Кубки Арены закрыты: побед на Арене 1/2. Взято 0 из 3.');
+    const ready = {...stages[5]!, localWins:2};
+    const one = view({...ready, arenaMedals:['glass'], arenaMastery:['glass', 'precision']}, true);
+    expect(one).toMatch(/data-status="current" data-arena="true"/);
+    expect(one).toContain('aria-label="Вход в кубки Арены доступен. Взято 1 из 3."');
     expect(one.match(/class="lw-road-cup" data-on="true"/g)).toHaveLength(1);
-    expect(one).toContain('data-mastered="true"');
-    const legend = renderToStaticMarkup(<WorldBook state={stages[6]!} ru={false} t={tEn} />);
+    expect(one.match(/data-mastered="true"/g)).toHaveLength(1);
+    const saved = view({...ready, draft:{rivalName:'Helena & Marco'} as NonNullable<DeltaState['draft']>, arenaMedals:['glass']});
+    expect(saved).toMatch(/data-status="locked" data-arena="true"/);
+    expect(saved).toContain('aria-label="Arena cup entry unavailable while a set is saved. 1 of 3 won."');
+    expect(saved).not.toContain('lw-road-you');
+    const malformed = view({...ready, localWins:NaN});
+    expect(malformed).toContain('aria-label="Arena cup entry unavailable. 0 of 3 won."');
+    expect(malformed).not.toContain('NaN/2');
+    const legend = view(stages[6]!);
     expect(legend).toMatch(/data-status="won" data-arena="true"/);
     expect(legend).toContain('aria-label="Arena cups: 3 of 3 won"');
+
   });
 });
 

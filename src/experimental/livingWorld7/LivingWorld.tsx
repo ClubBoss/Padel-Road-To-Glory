@@ -7,7 +7,7 @@ import { CareerArtImg } from '../duetVisualExcellence/CareerArtImg';
 import { duetMatchdayBackdrop } from '../duetVisualExcellence/matchdayArt';
 import { StoryLink } from '../livingCareerV05/LivingCareerExtras';
 import { rivalChapter, titleChapter } from '../livingCareerV05/livingV05';
-import { ARENA_NAMES, type T } from '../waveX2/waveX2Model';
+import { ARENA_NAMES, livingArenaAvailable, titleProgress, type T } from '../waveX2/waveX2Model';
 import { afterCrown, clubPlace, earnedClubArrival, honours, lastMeeting, meeting, titleMoment, worldBook, type SetRecord } from './worldModel';
 import { ChapterVoice, ClubMentor } from './ClubBoard';
 import './livingWorld.css';
@@ -43,24 +43,40 @@ export function MeetingLine({ state, name, ru }: { state: DeltaState; name?: str
 function ArenaStop({ state, ru, t }: { state: DeltaState; ru: boolean; t: T }) {
   const h = honours(state);
   const names = ARENA_NAMES[ru ? 'ru' : 'en'];
-  const won = h.cups.filter(c => c.won).length;
-  const open = h.clubs.every(Boolean);
-  const status = !open ? 'locked' : won === h.cups.length ? 'won' : 'current';
-  const label = status === 'locked'
+  const crown = state.cleared === h.clubs.length;
+  const cups = h.cups.map(cup => ({ ...cup, won: crown && cup.won, mastered: crown && cup.won && cup.mastered }));
+  const won = cups.filter(cup => cup.won).length;
+  const validWins = Number.isSafeInteger(state.localWins) && state.localWins >= 0;
+  const entry = crown && validWins && livingArenaAvailable(state);
+  const completed = crown && won === cups.length;
+  const status = completed ? 'won' : entry ? 'current' : 'locked';
+  const progress = titleProgress(state);
+  const qualifier = crown && validWins && !progress.ready ? `${progress.wins}/${progress.needed}` : undefined;
+  const count = t(`${won} of ${cups.length} won`, `Взято ${won} из ${cups.length}`);
+  const label = !crown
     ? t('Arena cups: next after all four club titles', 'Кубки Арены: следующий этап после четырёх титулов клубов')
-    : t(`Arena cups: ${won} of ${h.cups.length} won`, `Кубки Арены: ${won} из ${h.cups.length} взято`);
+    : completed
+      ? t(`Arena cups: ${count}`, `Кубки Арены: ${won} из ${cups.length} взято`)
+      : qualifier
+        ? t(`Arena cups locked: ${qualifier} Arena wins. ${count}.`, `Кубки Арены закрыты: побед на Арене ${qualifier}. ${count}.`)
+        : entry
+          ? t(`Arena cup entry available. ${count}.`, `Вход в кубки Арены доступен. ${count}.`)
+          : state.draft && validWins && progress.ready
+            ? t(`Arena cup entry unavailable while a set is saved. ${count}.`, `Вход в кубки Арены недоступен, пока есть сохранённый сет. ${count}.`)
+            : t(`Arena cup entry unavailable. ${count}.`, `Вход в кубки Арены недоступен. ${count}.`);
   return (
     <li data-status={status} data-arena="true">
       <div className="lw-road-stop lw-road-arena" role="img" aria-label={label} data-testid="lw-road-arena">
         <span className="lw-road-cups" aria-hidden="true">
-          {h.cups.map(cup => (
+          {cups.map(cup => (
             <span key={cup.event} className="lw-road-cup" data-on={cup.won || undefined} data-mastered={cup.mastered || undefined} title={names[cup.event]}>
               {cup.won ? <CareerArtImg src={DUET_CUP_MEDALS[cup.event]} alt="" width={18} height={18} fallback={<Trophy size={12} />} /> : <span className="lw-road-cup-dot" />}
             </span>
           ))}
         </span>
         <span className="lw-road-mark" aria-hidden="true">{status === 'current' ? <span className="lw-road-you">{t('You', 'Вы')}</span>
-          : status === 'won' ? <Crown size={14} /> : <Lock size={13} />}</span>
+          : status === 'won' ? <Crown size={14} /> : qualifier
+            ? <small className="x2-num" data-testid="lw-arena-qualification">{qualifier}</small> : <Lock size={13} />}</span>
         <span className="lw-road-school" aria-hidden="true">{t('Cups', 'Кубки')}</span>
       </div>
     </li>
