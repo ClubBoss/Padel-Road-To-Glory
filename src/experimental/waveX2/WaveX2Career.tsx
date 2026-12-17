@@ -194,7 +194,8 @@ export function WaveX2Career({
         onPreparePair={onPrepareWorldPair} nextIntent={earnedArrivalIntent} disabled={disabled} />}
 
       {playtest && !state.draft && (liveRecord || state.last) && (
-        <LastSetReplay key={state.matchSeq} live={liveRecord} canonical={state.last?.match} t={t} />
+        <LastSetReplay key={`${state.matchSeq}:${liveRecord?.matchId ?? 'canonical'}`}
+          pointReview={clubhouse && liveRecord?.setup.seq === state.matchSeq && !state.tour?.active} live={liveRecord} canonical={state.last?.match} t={t} />
       )}
 
       {!living && <section className="x2-road" data-testid="wx-trophy-ladder" aria-label={t('Career stages', 'Этапы карьеры')}>
