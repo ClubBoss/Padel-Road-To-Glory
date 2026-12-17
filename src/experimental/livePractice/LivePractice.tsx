@@ -1,3 +1,4 @@
+import { ClubhouseSoundSwitch } from './ClubhouseSoundSwitch';
 import { frozenCourtBrief } from './frozenCourtBrief';
 import { readyServiceMarker } from '../integratedMatch/readyServiceMarker';
 import { appliedSoftAngle, isResolvedSwingCue, liveReadoutPriority, manualHandoffReadout } from './clubhouseLiveCue';
@@ -843,6 +844,14 @@ export function LivePractice({ disposable }: { disposable?: DisposableLiveSet } 
     clubhouseHud && hud.cue === 'recoveryWin') : undefined;
   const pauseBrief = hud.phase === 'paused' && !menuOpen && !finishing && hud.set && !hud.set.winner
     ? frozenCourtBrief(clubhouseHud && Boolean(disposable?.onFinish), loadedSetup, translated) : undefined;
+  function toggleCourtSound() {
+    const enabled = !feedback;
+    // Resume within the trusted gesture; effects may run too late on phones.
+    audioSession.current?.configure('court', enabled ? 0.72 : 0);
+    if (enabled) audioSession.current?.activate();
+    setFeedback(enabled);
+    disposable?.onExplicitFeedback?.(enabled);
+  }
   const restart = (scenario: Scenario) => { setMenuOpen(false); controls.current?.start(scenario); };
   const equipmentTag = visualMode === 'premium-v1' && exhibition?.equipment
     ? `${exhibition.equipment.racket}:${exhibition.equipment.jersey}:${exhibition.equipment.overgrip}:${exhibition.equipment.wristband}`
@@ -1003,17 +1012,12 @@ export function LivePractice({ disposable }: { disposable?: DisposableLiveSet } 
         </div>
         <ClubhouseSettingsOptions active={clubhouseHud} label={translated('Court options', 'Настройки игры')}>
         {experience && !compareAudio && <fieldset className="live-practice-sound"><legend>{translated('Court sound', 'Звук корта')}</legend>
-          <button type="button" role="switch" aria-label={translated('Court sound', 'Звук корта')} aria-checked={feedback} onClick={() => {
-            const enabled = !feedback;
-            // Resume within the trusted gesture; effects may run too late on phones.
-            audioSession.current?.configure('court', enabled ? 0.72 : 0);
-            if (enabled) audioSession.current?.activate();
-            setFeedback(enabled);
-            disposable?.onExplicitFeedback?.(enabled);
-          }}>
-            {feedback ? <Volume2 size={17} aria-hidden="true" /> : <VolumeX size={17} aria-hidden="true" />}
-            {feedback ? translated('On', 'Вкл') : translated('Off', 'Выкл')}
-          </button>
+          {clubhouseHud && selective && disposable?.onExplicitFeedback ? <ClubhouseSoundSwitch enabled={feedback} ru={locale === 'ru'} onToggle={toggleCourtSound} />
+            : <button type="button" role="switch" aria-label={translated('Court sound', 'Звук корта')} aria-checked={feedback}
+                onClick={toggleCourtSound}>
+              {feedback ? <Volume2 size={17} aria-hidden="true" /> : <VolumeX size={17} aria-hidden="true" />}
+              {feedback ? translated('On', 'Вкл') : translated('Off', 'Выкл')}
+            </button>}
         </fieldset>}
 
         {!careerEntry && <><div className="live-practice-scenarios" role="group" aria-label={t.choose}>

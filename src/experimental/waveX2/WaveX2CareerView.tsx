@@ -1,3 +1,4 @@
+import { ClubhouseSoundSwitch } from '../livePractice/ClubhouseSoundSwitch';
 import { careerArenaDrawer } from './careerArenaNavigation';
 import { clubSetChoices } from './ClubSetPlanning';
 import { CupEntryBlocked } from '../convergenceCup/CupEntryBlocked';
@@ -707,7 +708,8 @@ export function WaveX2CareerView({
           <span className="x2-coin x2-coin-xp"><b>{convergence ? t('Career XP', 'XP карьеры') : 'XP'}</b>{state.xp}</span>
         </div>
         <div className="x2-top-actions">
-          <button
+          {clubhouse && living ? <ClubhouseSoundSwitch compact className="x2-icon-btn" testId="wx-audio-toggle"
+            enabled={!muted} ru={ru} onToggle={toggleMute} /> : <button
             type="button"
             className="x2-icon-btn"
             data-testid="wx-audio-toggle"
@@ -716,7 +718,7 @@ export function WaveX2CareerView({
             onClick={toggleMute}
           >
             {muted ? <VolumeX size={16} aria-hidden="true" /> : <Volume2 size={16} aria-hidden="true" />}
-          </button>
+          </button>}
           <a className="x2-icon-btn" href={languageHref} aria-label={t('Switch to Russian', 'Переключиться на английский')}>{ru ? 'EN' : 'RU'}</a>
         </div>
       </header>
