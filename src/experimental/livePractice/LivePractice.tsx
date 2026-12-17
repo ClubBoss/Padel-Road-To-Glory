@@ -1,3 +1,4 @@
+import { pointOutcomeSurface } from './pointOutcomeSurface';
 import { earnedGameBeat } from './gameBeat';
 import { CourtReadiness } from './courtReadiness';
 import { closureFrame, pauseForCourtSettings, resumeClosureDoneAt } from './pausedPointClosure';
@@ -889,6 +890,9 @@ export function LivePractice({ disposable }: { disposable?: DisposableLiveSet } 
   // non-scoring result copy in both HUDs.
   const feedbackLine = (playtest || hud.set?.fault === 'fault') && hud.result ? pointFeedback(hud.result, hud.terminal, hud.set?.fault, exhibition?.names ?? {}, farName, translated,
     clubhouseHud && hud.cue === 'recoveryWin') : undefined;
+  const outcomeSurface = pointOutcomeSurface({ clubhouse: clubhouseHud, canPause: Boolean(disposable?.onFinish),
+    result: Boolean(hud.result), finishedSet: Boolean(hud.set?.winner), phase: hud.phase,
+    menu: menuOpen, finishing: Boolean(finishing) });
   const pauseBrief = hud.phase === 'paused' && !menuOpen && !finishing && hud.set && !hud.set.winner
     ? frozenCourtBrief(clubhouseHud && Boolean(disposable?.onFinish), loadedSetup, translated) : undefined;
   function toggleCourtSound() {
@@ -992,7 +996,7 @@ export function LivePractice({ disposable }: { disposable?: DisposableLiveSet } 
         {hud.phase === 'error' && <button type="button" className="live-practice-float live-practice-float-button"
           onClick={() => location.reload()}>{t.reload}</button>}
         {!playtest && hud.cue && (hud.phase === 'live' || (hud.phase === 'ended' && hud.cueTier)) && <span className="live-practice-cue" data-tier={hud.cueTier ?? 'normal'}>{t[hud.cue]}</span>}
-        {hud.result && <div className="live-practice-result" data-final={playtest ? hud.set?.winner : undefined}
+        {hud.result && outcomeSurface === 'court' && <div className="live-practice-result" data-final={playtest ? hud.set?.winner : undefined}
           data-point-fault={premiumHud && !hud.set?.winner ? hud.set?.fault : undefined}
           data-game-beat={clubhouseHud && hud.phase === 'ended' ? hud.gameBeat : undefined} role="status">
           {feedbackLine ? <>
@@ -1030,6 +1034,11 @@ export function LivePractice({ disposable }: { disposable?: DisposableLiveSet } 
             {clubhouseHud && <header className="clubhouse-court-heading">
               <span data-testid={pauseBrief ? 'frozen-court-brief' : undefined}>{pauseBrief ?? translated('Court break', 'Перерыв на корте')}</span>
               <strong>{translated('Set paused', 'Сет на паузе')}</strong>
+              {outcomeSurface === 'pause' && feedbackLine &&
+                <p className="clubhouse-paused-point" data-game-beat={hud.gameBeat}
+                  data-point-fault={hud.set?.fault === 'fault' ? 'true' : undefined}>
+                  <b>{feedbackLine.title}</b>{feedbackLine.detail && <span>{feedbackLine.detail}</span>}
+                </p>}
             </header>}
             <button type="button" className="live-finish-resume" ref={pauseResume} onClick={() => controls.current?.togglePause()}>
               <Play size={16} aria-hidden="true"/>{t.resume}

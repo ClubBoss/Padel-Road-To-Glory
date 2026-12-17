@@ -590,6 +590,18 @@
   line-height: 1.2;
 }
 .live-practice[data-ux-direction="clubhouse"] .live-finish p { color: var(--practice-muted); }
+.live-practice[data-ux-direction="clubhouse"] .live-finish .clubhouse-paused-point {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 0 .5em;
+  padding: 4px 6px;
+  border-block-start: 1px solid var(--practice-line);
+  font-size: .8rem;
+}
+.live-practice[data-ux-direction="clubhouse"] .clubhouse-paused-point b { color: var(--practice-ink); }
+.live-practice[data-ux-direction="clubhouse"] .clubhouse-paused-point[data-game-beat="near"] b { color: #a8dfcf; }
+.live-practice[data-ux-direction="clubhouse"] .clubhouse-paused-point:is([data-game-beat="far"],[data-point-fault]) b { color: #ffdeb1; }
 .live-practice[data-ux-direction="clubhouse"] .live-finish button.live-finish-resume {
   background: var(--practice-ink);
   color: #302317;
