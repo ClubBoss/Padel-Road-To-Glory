@@ -413,7 +413,8 @@
   font-weight: 600;
 }
 .x2[data-ux-direction="clubhouse"] [data-testid="wx-equipment-view"][data-athlete-tab] [data-testid="saved-athlete-cadence"] > :not(span):not(small) {
-  flex: 1 1 8rem;
+  flex: 1 1 5rem;
+  inline-size: auto;
   min-inline-size: 0;
 }
 .x2[data-ux-direction="clubhouse"] [data-testid="wx-equipment-view"][data-athlete-tab] [data-testid="wx-playing-profile"] {
@@ -433,7 +434,7 @@
   align-items: center;
   justify-content: space-between;
   gap: 6px 10px;
-  padding: 4px 8px 4px 11px;
+  padding: 3px 6px 3px 10px;
   border-radius: 9px;
   background: #1c2c2c;
   border: 1px solid #8aa69845;
@@ -454,11 +455,18 @@
 }
 @media (max-width: 359px) {
   .x2[data-ux-direction="clubhouse"] [data-athlete-tab="equipment"] [data-testid="wx-paperdoll"] {
-    padding: 5px 4px;
+    padding: 4px;
+  }
+  .x2[data-ux-direction="clubhouse"] [data-athlete-tab="equipment"] [data-testid="wx-paperdoll"] .x2-hero-col {
+    gap: 4px;
   }
   .x2[data-ux-direction="clubhouse"] [data-athlete-tab="equipment"] [data-testid="wx-paperdoll"] .x2-slot {
-    min-block-size: 48px;
-    padding: 4px 3px;
+    min-block-size: 46px;
+    padding: 3px 2px;
+    gap: 2px;
+  }
+  .x2[data-ux-direction="clubhouse"] [data-athlete-tab="equipment"] [data-testid="wx-paperdoll"] .x2-slot img {
+    max-block-size: 28px;
   }
   .x2[data-ux-direction="clubhouse"] [data-athlete-tab="training"] .x6-stage {
     min-height: 92px;

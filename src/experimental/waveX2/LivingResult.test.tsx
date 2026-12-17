@@ -836,3 +836,17 @@ it('shows an exact imported 1–1 as a title-set win, not a won championship', (
   expect(render({state:final,nextIntent:matchIntent(final)})).toContain('Title won');
   expect(render({state:final,nextIntent:matchIntent(final)})).not.toContain('result-imported-series');
 });
+
+it('marks zero-value reward slots with data-zero without altering non-zero earned rewards', () => {
+  const state = createArchiveCareer(1000, 'sport-stable');
+  const html = renderToStaticMarkup(
+    <LivingResult {...actions} clubhouse state={state} reward={loss} resultPP={0} rpgGain={10} />,
+  );
+  expect(html).toContain('class="x2-gain" data-zero="true"><span><svg');
+  expect(html).toContain('+0</strong>');
+  expect(html).toContain('data-testid="wx-athlete-xp">+10</strong>');
+  const positivePp = renderToStaticMarkup(
+    <LivingResult {...actions} clubhouse state={state} reward={loss} resultPP={2} rpgGain={10} />,
+  );
+  expect(positivePp).not.toContain('data-zero="true"');
+});

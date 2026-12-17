@@ -308,6 +308,7 @@
   box-shadow: inset 0 -2px #e9b17c;
 }
 .x2[data-ux-direction="clubhouse"] [data-testid="wx-matchday-view"] .x2-dock-action {
+  bottom: calc(var(--x2-dock-h) + env(safe-area-inset-bottom));
   background: #192627;
   border: 1px solid #c69a7078;
   box-shadow: 0 -10px 22px rgba(9, 16, 17, 0.94);
@@ -318,6 +319,7 @@
     align-items: center;
     padding: 6px 7px;
     gap: 6px;
+    border-radius: 10px 10px 0 0;
   }
   .x2[data-ux-direction="clubhouse"] [data-testid="wx-matchday-view"] .x2-dock-action #wx-live-session-note {
     font-size: .72rem;

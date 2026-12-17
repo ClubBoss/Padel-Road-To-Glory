@@ -155,6 +155,8 @@
 }
 .x2[data-ux-direction="clubhouse"] .clubhouse-home [data-testid="home-athlete-development"] {
   display: flex;
+  flex-direction: row;
+  flex: 0 0 auto;
   flex-wrap: wrap;
   align-items: center;
   justify-content: space-between;
@@ -166,6 +168,8 @@
   border: 1px solid #96cebf47;
 }
 .x2[data-ux-direction="clubhouse"] .clubhouse-home [data-testid="home-athlete-development"] [data-testid="saved-athlete-cadence"] {
+  display: grid;
+  gap: 4px;
   flex: 1 1 8.5rem;
   min-inline-size: 0;
   text-align: start;
