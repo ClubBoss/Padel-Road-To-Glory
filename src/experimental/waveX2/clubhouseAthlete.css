@@ -724,3 +724,45 @@
   border-radius: 8px;
   background: #162928;
 }
+/* Wave III Stage 2 (P02): Athlete subtab live readiness cues & Soft Angle / near-cap specialization bar. */
+.x2[data-ux-direction="clubhouse"] [data-athlete-tab] > [role="tablist"] button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+}
+.x2[data-ux-direction="clubhouse"] [data-athlete-tab] .club-subtab-cue {
+  padding: 1px 5px;
+  border-radius: 999px;
+  background: #233f3a;
+  border: 1px solid #96cebf6b;
+  color: #e4fff6;
+  font-size: .68rem;
+  font-weight: 700;
+  line-height: 1.25;
+}
+.x2[data-ux-direction="clubhouse"] [data-athlete-tab="training"] .legacy-specialization-cue {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px 10px;
+  padding: 8px 10px;
+  border-radius: 8px;
+  background: linear-gradient(115deg, #1d3632, #172727);
+  border: 1px solid #96cebf66;
+  border-inline-start: 3px solid var(--athlete-teal, #96cebf);
+}
+.x2[data-ux-direction="clubhouse"] [data-athlete-tab="training"] .legacy-specialization-cue > small {
+  flex: 1 1 11rem;
+  color: #e7f5f0;
+  font-size: .8rem;
+  line-height: 1.35;
+}
+.x2[data-ux-direction="clubhouse"] [data-athlete-tab="training"] .legacy-specialization-cue > button {
+  flex: 0 1 auto;
+  min-block-size: 44px;
+  background: #25403b;
+  border-color: #96cebf78;
+  color: var(--athlete-linen, #ffe9c2);
+}

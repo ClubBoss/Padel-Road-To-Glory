@@ -111,3 +111,27 @@ it('uses the same Clubhouse XP target meter without inventing an earned segment 
   expect(html).not.toContain('data-earned-segment');
   expect(renderToStaticMarkup(<LegacyAthlete {...base} />)).not.toContain('club-athlete-cadence-meter');
 });
+
+it('surfaces actionable Soft Angle and near-cap specialization cues only when eligible and unlocked', () => {
+  const base = {delta, ru: false, disabled: false, act: noop, reviewPermanentAllocation: true};
+  // Free Soft Angle learnable right after earning permanent Control + 1 set
+  const learnable = {...earned, ranks: {...earned.ranks, control: 1}};
+  const learnHtml = renderToStaticMarkup(<LegacyAthlete {...base} rpg={learnable} />);
+  expect(learnHtml).toContain('data-testid="legacy-specialization-cue" data-kind="learn-free"');
+  expect(learnHtml).toContain('data-testid="legacy-open-soft-angle"');
+
+  // Learned Soft Angle with 1 free point -> horizontal attribute vs technique tradeoff
+  const tradeoff = {...earned, xp: 30, ranks: {...earned.ranks, control: 1}, learnedAngle: true};
+  const tradeHtml = renderToStaticMarkup(<LegacyAthlete {...base} rpg={tradeoff} />);
+  expect(tradeHtml).toContain('data-testid="legacy-specialization-cue" data-kind="tradeoff"');
+
+  // Near-cap with 0 permanent Control and 1 free point
+  const nearCapNoControl = {...earned, xp: 182, ranks: {power: 4, agility: 3, control: 0, endurance: 0}};
+  const nearHtml = renderToStaticMarkup(<LegacyAthlete {...base} rpg={nearCapNoControl} />);
+  expect(nearHtml).toContain('data-testid="legacy-specialization-cue" data-kind="near-cap-control"');
+
+  // Negative checks: draft active, disabled, or non-opt-in hides cue
+  expect(renderToStaticMarkup(<LegacyAthlete {...base} rpg={learnable} disabled />)).not.toContain('legacy-specialization-cue');
+  expect(renderToStaticMarkup(<LegacyAthlete {...base} rpg={learnable} delta={prepareDeltaMatch(delta, false, 'balanced')} />)).not.toContain('legacy-specialization-cue');
+  expect(renderToStaticMarkup(<LegacyAthlete {...base} rpg={learnable} reviewPermanentAllocation={false} />)).not.toContain('legacy-specialization-cue');
+});

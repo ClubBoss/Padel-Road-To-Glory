@@ -59,6 +59,37 @@ export function LegacyAthlete({ rpg, delta, remaining, disabled, ru, act, cupWit
     act({type:'allocate',axis:selection.axis});
   }
 
+  function openTechniqueSection() {
+    const details = techniqueDetails.current;
+    const action = techniqueControl.current;
+    if (!details) return;
+    setPicked(undefined);
+    details.open = true;
+    if (action && !action.disabled && !wait) action.focus();
+  }
+  const nearCap = level(rpg) >= thresholds.length - 1;
+  const specializationCue = !wait && reviewPermanentAllocation && !selection ? (
+    canLearn && !rpg.learnedAngle
+      ? {
+          kind: 'learn-free' as const,
+          text: t('Soft Angle is unlocked to learn for free (0 points).', '«Мягкий угол» можно изучить бесплатно (0 очков).'),
+          action: t('Review Soft Angle', 'Открыть «Мягкий угол»'),
+        }
+      : free === 1 && canLearn && rpg.learnedAngle && !rpg.activeAngle
+        ? {
+            kind: 'tradeoff' as const,
+            text: t('1 point available: invest permanently in an attribute or equip Soft Angle for Live.', 'Доступно 1 очко: вложите его в характеристику навсегда или оснастите «Мягкий угол» для Live.'),
+            action: t('Review Soft Angle', 'Открыть «Мягкий угол»'),
+          }
+      : free === 1 && nearCap && !canLearn && !rpg.activeAngle && permanentRank(rpg, 'control') === 0
+        ? {
+            kind: 'near-cap-control' as const,
+            text: t('Near cap: investing a point in Control also unlocks free Soft Angle learning.', 'Близко к лимиту: вложение очка в Контроль также откроет бесплатное изучение «Мягкого угла».'),
+            action: undefined,
+          }
+        : undefined
+  ) : undefined;
+
   return <section className="legacy-athlete" data-testid="convergence-athlete" aria-label={t('Four Legacies athlete','Атлет четырёх школ')}>
     <div className="legacy-athlete-header"><strong>{t('Athlete','Атлет')} · {t('Level','Ур.')} {n}</strong><b data-testid="convergence-budget" ref={budgetFocus} tabIndex={reviewPermanentAllocation ? -1 : undefined}>{free > 0 && !wait ? t('Allocate: ', 'Вложить: ') : t('Points: ', 'Очки: ')}{free}</b></div>
     <div className="legacy-cadence" data-testid="convergence-cadence">
@@ -97,18 +128,16 @@ export function LegacyAthlete({ rpg, delta, remaining, disabled, ru, act, cupWit
       })}
     </div>
     {selection && <PointAllocationReview choice={selection} t={t} onInvest={invest}
-      onReviewTechnique={() => {
-        const details = techniqueDetails.current;
-        const action = techniqueControl.current;
-        if (!details || !action || action.disabled || wait) return;
-        setPicked(undefined);
-        details.open = true;
-        action.focus();
-      }}
+      onReviewTechnique={openTechniqueSection}
       onKeep={() => {
         setPicked(undefined);
         controls.current[selection.axis]?.focus({preventScroll:true});
       }} />}
+    {specializationCue && <div className="legacy-specialization-cue" data-testid="legacy-specialization-cue" data-kind={specializationCue.kind}>
+      <small>{specializationCue.text}</small>
+      {specializationCue.action && <button type="button" className="x2-btn is-small is-quiet" data-testid="legacy-open-soft-angle"
+        onClick={openTechniqueSection}>{specializationCue.action}</button>}
+    </div>}
     {!wait && preparedReturn && <div className="x2-row" data-testid="wx-attributes-prepared-return">
       <small>{t(`Prepared rival: ${preparedReturn.rival}`, `Выбранный соперник: ${preparedReturn.rival}`)}</small>
       <button type="button" className="x2-btn is-small" style={{minHeight:44}}

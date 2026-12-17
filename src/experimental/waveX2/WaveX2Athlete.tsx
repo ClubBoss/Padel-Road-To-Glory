@@ -1,4 +1,4 @@
-import type { RpgState } from '../../lib/legacies/progression';
+import { angleAccess, availableSp, type RpgState } from '../../lib/legacies/progression';
 import { choiceCopy } from '../incrementalV02/choiceCopy';
 import './maxAthlete.css';
 import './freezeExperience.css';
@@ -425,7 +425,15 @@ export function WaveX2Athlete({
         openPartner={tab !== 'partner' ? () => onTab('partner') : undefined}
         openGear={tab !== 'equipment' ? () => onTab('equipment') : undefined} />}
       <div className="x2-seg" role="tablist" aria-label={t('Athlete', 'Атлет')}>
-        {subTabs.map(k => (
+        {subTabs.map(k => {
+          const spFree = clubhouse && !disabled && !state.draft && playingRpg ? availableSp(playingRpg) : 0;
+          const angleReady = clubhouse && !disabled && !state.draft && playingRpg
+            ? angleAccess(playingRpg) && !playingRpg.learnedAngle : false;
+          const caseReady = clubhouse && !disabled && !state.draft && canSport;
+          const cue = k === 'training' && spFree > 0 ? `+${spFree}`
+            : k === 'talents' && angleReady ? t('New', 'Нов.')
+            : k === 'equipment' && caseReady ? t('Case', 'Кейс') : undefined;
+          return (
           <button key={k} type="button" role="tab" id={`${tabId}-${k}`} aria-controls={`${tabId}-panel`}
             aria-selected={tab === k} tabIndex={tab === k ? 0 : -1} data-testid={`wx-subtab-${k}`}
             onKeyDown={event => {
@@ -436,15 +444,17 @@ export function WaveX2Athlete({
               event.currentTarget.parentElement?.querySelector<HTMLButtonElement>(`[data-testid="wx-subtab-${next}"]`)?.focus();
             }}
             onClick={() => onTab(k)}>
-            {k === 'equipment'
+            <span>{k === 'equipment'
               ? t('Gear', talentWorkbench ? 'Снаряж.' : 'Снаряжение')
               : k === 'training'
                 ? t('Training', talentWorkbench ? 'Тренир.' : 'Тренировки')
                 : k === 'talents'
                   ? t('Talents', 'Таланты')
-                  : t('Partner', 'Напарник')}
+                  : t('Partner', 'Напарник')}</span>
+            {cue && <small className="club-subtab-cue x2-num" data-testid={`wx-subtab-cue-${k}`}>{cue}</small>}
           </button>
-        ))}
+          );
+        })}
       </div>
 
       <div role="tabpanel" id={`${tabId}-panel`} aria-labelledby={`${tabId}-${tab}`}

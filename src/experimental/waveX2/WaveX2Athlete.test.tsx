@@ -407,3 +407,25 @@ it('moves in the visible order, wraps, and leaves Tab/activation keys native', (
   for (const key of ['Tab', 'Enter', ' ', 'Escape', 'ArrowDown'])
     expect(athleteTabFromKey(full, 'equipment', key)).toBeUndefined();
 });
+
+it('shows truthful Clubhouse subtab readiness cues for unspent SP, free Soft Angle, and affordable Sport case', async () => {
+  const { freshRpg } = await import('../../lib/legacies/progression');
+  const noOp = () => {};
+  const fresh = createArchiveCareer(1000, 'sport-stable');
+  const funded = { ...fresh, archive: { ...fresh.archive!, ppHalf: 24 } };
+  const rpg = { ...freshRpg(), xp: 30, sets: 1, ranks: { power: 0, agility: 0, control: 1, endurance: 0 } };
+  const baseProps = {
+    playtest: true, state: funded, ru: false, disabled: false, tab: 'equipment' as const,
+    t: (en: string) => en, playingRpg: rpg, talentWorkbench: <div />,
+    onTab: noOp, onEquip: noOp, onBuyCase: noOp, onTrainAxis: noOp, onToggleHomeProgram: noOp,
+    onCancelHomeProgram: noOp, onBuyHomeEquipment: noOp, onStartCoach: noOp, onImproveAxis: noOp,
+    onSelectSide: noOp, onInviteTrial: noOp, onSwitchPartner: noOp, onChoosePerk: noOp,
+  };
+  const clubhouseHtml = renderToStaticMarkup(<WaveX2Athlete {...baseProps} clubhouse />);
+  expect(clubhouseHtml).toContain('data-testid="wx-subtab-cue-training">+1');
+  expect(clubhouseHtml).toContain('data-testid="wx-subtab-cue-talents">New');
+  expect(clubhouseHtml).toContain('data-testid="wx-subtab-cue-equipment">Case');
+  // Flag-off and active-draft preserve clean baseline tabs
+  expect(renderToStaticMarkup(<WaveX2Athlete {...baseProps} clubhouse={false} />)).not.toContain('wx-subtab-cue-');
+  expect(renderToStaticMarkup(<WaveX2Athlete {...baseProps} clubhouse state={prepareDeltaMatch(funded, false, 'balanced')} />)).not.toContain('wx-subtab-cue-');
+});
