@@ -84,7 +84,7 @@ export function predictPath(point: PracticePoint): Array<{ x: number; y: number;
 export function practiceFrame(point: PracticePoint, pointIndex: number, pack: PadelSpritePack,
   contacts: readonly ContactEvent[], locale: keyof typeof NAMES,
   loco: ReadonlyMap<string, Locomotion>, trail: ReadonlyArray<{ x: number; y: number; z: number }> = [], guide: BallGuide = 'landing', exhibition?: { names: Record<keyof typeof NAMES.en, string>; equipment: EquipmentLoadout },
-  visualMode?: MatchRenderFrame['visualMode'], lockWindup = false, reducedMotion = false, experience = false, continuousCourt = false, plantedFootwork = false): MatchRenderFrame {
+  visualMode?: MatchRenderFrame['visualMode'], lockWindup = false, reducedMotion = false, experience = false, continuousCourt = false, clubhousePresentation = false): MatchRenderFrame {
   const enhanced = Boolean(visualMode);
   const premium = visualMode === 'premium-v1';
   const aim = point.aimPreview(lockWindup);
@@ -152,7 +152,7 @@ export function practiceFrame(point: PracticePoint, pointIndex: number, pack: Pa
     shot: strike && serve?.tick === strike.tick ? 'serve' : strike?.action ?? '',
     activeActorId: strike?.actor ?? null,
     // Keep attribution through bounces and glass without extending the impact pose.
-    ...(premium && experience && !point.ready && !point.result && lastStroke?.kind === 'stroke'
+    ...(clubhousePresentation && premium && experience && !point.ready && !point.result && lastStroke?.kind === 'stroke'
       ? { lastHitterId: lastStroke.actor } : {}),
     ...(enhanced ? { authority: point.authority, visualMode } : {}),
     ...(aimPreview ? { aimPreview } : {}),
@@ -178,7 +178,7 @@ export function practiceFrame(point: PracticePoint, pointIndex: number, pack: Pa
       const action = serving ? 'serve' : preparing || motion.action;
       const receiving = recentStroke && !point.ready && !point.result &&
         point.athletes.some(hitter => hitter.id === recentStroke.actor && hitter.team !== actor.team);
-      const readyCompression = plantedFootwork && action === 'ready' && !point.ready && !point.result
+      const readyCompression = clubhousePresentation && action === 'ready' && !point.ready && !point.result
         ? Math.max((motion.plant ?? 0) * 0.065, receiving && !motion.moving ? receiverLoad(strokeAge) * 0.068 : 0)
         : undefined;
       let actionProgress = 0;

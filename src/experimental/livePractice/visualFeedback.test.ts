@@ -232,7 +232,10 @@ it('keeps the confirmed hitter across skipped impact frames in both motion modes
     const last = point.events.filter(e => e.kind === 'stroke').at(-1);
     const motion = resolveAll(tracker, point);
     for (const reduced of [false, true]) {
-      const frame = practiceFrame(point, 0, pack, [], 'ru', motion, [], 'off', undefined, 'premium-v1', false, reduced, true, reduced);
+      const frame = practiceFrame(point, 0, pack, [], 'ru', motion, [], 'off', undefined, 'premium-v1', false, reduced, true, true, true);
+      const legacy = practiceFrame(point, 0, pack, [], 'ru', motion, [], 'off', undefined, 'premium-v1', false, reduced, true, true, false);
+      expect(legacy.lastHitterId).toBeUndefined();
+      expect(legacy.activeActorId).toBe(frame.activeActorId);
       if (last && !point.result && point.tick - last.tick > 2) {
         afterImpact = true;
         expect(frame.activeActorId).toBeNull();
