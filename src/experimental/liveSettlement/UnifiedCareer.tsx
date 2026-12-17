@@ -19,6 +19,7 @@ import { CandidateCareer, type CandidateAction, type CandidateSnapshot } from '.
 import { verifiedLivePpBlock } from './candidateSave';
 import { preparedLiveSetup } from './deltaAdapter';
 import { samePreparedCourt } from './currentCourt';
+import { readCourtReturn, type CourtReturnOwner } from './courtReturn';
 import { checkpointScale, finishCareer } from './finishCareer';
 import { restoreCheckpoint } from './isolation';
 import type { LiveMatchRecord, RecorderCheckpoint } from './record';
@@ -36,7 +37,7 @@ const scale = PHYSICAL_POWER_V1_SCALE;
 const button = 'min-h-[44px] rounded-lg px-3 py-2 text-sm font-semibold padel-control';
 const frame = 'min-h-[100dvh] max-w-[460px] mx-auto p-3 text-[var(--padel-paper)]';
 
-type Court = Pick<DisposableLiveSet, 'loaded' | 'checkpoint'> & { reservation: number; scale: ScaleId };
+type Court = Pick<DisposableLiveSet, 'loaded' | 'checkpoint'> & { reservation: number; scale: ScaleId; returnOwner?: CourtReturnOwner };
 type Problem = 'stale' | 'unavailable' | 'rejected' | 'checkpoint';
 
 const PLAYTEST_DB = 'padel_wave_x4_playtest_v1';
@@ -241,12 +242,38 @@ export function UnifiedCareer({ playtest = false }: { playtest?: boolean }) {
     locked.current = true;
     setBusy(true);
     setCourt(undefined);
-    void queue.current.then(async () => {
-      await reopen();
-      const reopened = latest.current?.save;
-      const receipt = reopened?.result?.source === 'live' ? reopened.result.receipt : undefined;
-      setReward(Boolean(receipt && !reopened?.delta.draft && (!finishEnabled || receipt.reservation === court?.reservation)));
-    });
+    if (!court?.returnOwner) {
+      void queue.current.then(async () => {
+        await reopen();
+        const reopened = latest.current?.save;
+        const receipt = reopened?.result?.source === 'live' ? reopened.result.receipt : undefined;
+        setReward(Boolean(receipt && !reopened?.delta.draft && (!finishEnabled || receipt.reservation === court?.reservation)));
+      });
+      return;
+    }
+    const owner = court.returnOwner;
+    void (async () => {
+      try {
+        await queue.current;
+        const returned = await readCourtReturn(career, owner, latest.current);
+        if ('problem' in returned) {
+          latest.current = undefined;
+          setProblem(returned.problem);
+          setReward(false);
+          return;
+        }
+        publish(returned.current);
+        setReward(returned.reward);
+        setProblem(undefined);
+      } catch {
+        latest.current = undefined;
+        setProblem('unavailable');
+        setReward(false);
+      } finally {
+        locked.current = false;
+        setBusy(false);
+      }
+    })();
   }
 
   async function recover(record: LiveMatchRecord, reservation: number) {
@@ -282,7 +309,8 @@ export function UnifiedCareer({ playtest = false }: { playtest?: boolean }) {
   if (court) {
     const rewardReady = !draft && Boolean(liveResult);
     return <LivePractice disposable={{
-      ...court, physical: isPhysicalScale(court.scale), physicalScale: court.scale, fastForward: true, visualMode: 'premium-v1',
+      loaded: court.loaded, checkpoint: court.checkpoint,
+      physical: isPhysicalScale(court.scale), physicalScale: court.scale, fastForward: true, visualMode: 'premium-v1',
       experience,
       premium2,
       aimVersion: beta ? HELD_FAMILY_V2 : undefined,
@@ -320,7 +348,7 @@ export function UnifiedCareer({ playtest = false }: { playtest?: boolean }) {
   const setup = draft ? preparedLiveSetup(state, save.rpg) : null;
   const cupBlocked = convergence ? cupEntryBlock(save, closure) : undefined;
   const disabled = busy || !latest.current;
-  function mountCourt(current: CandidateSnapshot) {
+  function mountCourt(current: CandidateSnapshot, bindReturn = false) {
     const { save } = current;
     const { reservation, delta } = save;
     const setup = preparedLiveSetup(delta, save.rpg);
@@ -336,6 +364,7 @@ export function UnifiedCareer({ playtest = false }: { playtest?: boolean }) {
     setFocusDraftReturn(false);
     setCourt({
       reservation, checkpoint, scale: courtScale,
+      returnOwner: bindReturn ? { row: current.row, identity: save.identity, reservation } : undefined,
       loaded: { setup, builds: setupBuilds(setup, courtScale), source: 'career',
         equipment: mapNativeArchiveToEquipmentLoadout(delta.draft?.archiveLoadout) },
     });
@@ -361,7 +390,7 @@ export function UnifiedCareer({ playtest = false }: { playtest?: boolean }) {
           return;
         }
         latest.current = current;
-        mountCourt(current);
+        mountCourt(current, true);
       } catch {
         latest.current = undefined;
         setProblem('unavailable');
