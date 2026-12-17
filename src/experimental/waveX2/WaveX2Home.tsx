@@ -10,6 +10,8 @@ import './premiumHome.css';
 import './clubhouseHome.css';
 import { TrainingMatchHandoff, type DrillContinuation, type TrainingMatchTarget } from './TrainingMatchHandoff';
 import { savedSetCopy, type SavedSetPhase } from './savedSetPresentation';
+import { availableSp, type RpgState } from '../../lib/legacies/progression';
+import { SavedAthleteCadence } from './AthletePlayingProfile';
 import type { DrillReceipt } from './drillProgress';
 import type { CSSProperties, ReactNode } from 'react';
 import { formatCashCents } from '../../core/economy/ledger';
@@ -59,6 +61,7 @@ export function WaveX2Home({
   earthRemainingMs,
   onOpenEarthTraining,
   drillStatusButton,
+  athleteDevelopment,
   drillReceipt,
   trainingMatch,
   drillContinuation,
@@ -97,6 +100,7 @@ export function WaveX2Home({
   earthRemainingMs?: number;
   onOpenEarthTraining?: (keyboard: boolean) => void;
   drillStatusButton?: boolean;
+  athleteDevelopment?: { rpg: RpgState; open: (keyboard: boolean) => void };
   drillReceipt?: DrillReceipt;
   trainingMatch?: TrainingMatchTarget;
   drillContinuation?: DrillContinuation;
@@ -380,6 +384,18 @@ export function WaveX2Home({
         {!actionBeforeLineup && actions}
       </section>
       {showTrainingMatch && <TrainingMatchHandoff receipt={drillReceipt} target={trainingMatch} continuation={continuation || undefined} ru={ru} t={t} />}
+      {clubhouse && athleteDevelopment && <div className="x2-card x2-row" data-testid="home-athlete-development">
+        <SavedAthleteCadence rpg={athleteDevelopment.rpg} t={t} />
+        {availableSp(athleteDevelopment.rpg) > 0
+          ? <button type="button" className="x2-btn is-small" style={{minHeight:44}}
+              onClick={event => athleteDevelopment.open(event.detail === 0)}>
+              {t('Review development points', 'К очкам развития')}
+            </button>
+          : !active && !earth && !showTrainingMatch && <button type="button" className="x2-btn is-small" style={{minHeight:44}}
+              onClick={event => athleteDevelopment.open(event.detail === 0)}>
+              {t('Choose a drill', 'Выбрать тренировку')}
+            </button>}
+      </div>}
       {cupRunway && <ClubRunway state={state} ru={ru} t={t} />}
       {incremental?.panel}
     </div>

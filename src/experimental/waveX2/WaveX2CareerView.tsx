@@ -614,6 +614,9 @@ export function WaveX2CareerView({
     : undefined;
   const gearReady = nextTrainingUx && !disabled && incremental?.inc.version === INC_VERSION_V2
     && trainingMode && trainingTarget && !pendingPlay && !state.draft && !state.tour?.active && !onReopen && !problemText;
+  const developmentMatch = clubhouseV2 && gearReady && trainingTarget && !trainingTarget.arenaEvent
+    ? { rival: trainingTarget.rivalName, mode: trainingMode, open: (keyboard: boolean) => goFromControl('matchday', keyboard) }
+    : undefined;
   const reviewUpgrade = gearReady && rewardInfo?.source === 'live' && rewardInfo.won && earned
     ? (model: ModelId, keyboard: boolean) => {
       if (!earned.draws.some(draw => !draw.duplicate && draw.id === model) || !state.archive?.owned.includes(model)) return;
@@ -794,6 +797,14 @@ export function WaveX2CareerView({
               ? openArenaDrawer : undefined}
             onOpenWardrobe={keyboard => goFromControl('athlete', keyboard, 'equipment')}
             onOpenTraining={openTraining}
+            athleteDevelopment={clubhouseV2 && completeRpg && convergence && mayNavigateJournal && !state.draft && !state.tour?.active
+              ? { rpg: convergence.rpg, open: keyboard => {
+                if (premiumAthlete && availableSp(convergence.rpg) > 0) {
+                  openAllocationFromResult.current = true;
+                  resultFocus.current = 'attributes';
+                }
+                goFromControl('athlete', keyboard, 'training');
+              } } : undefined}
             earthRemainingMs={completeRpg && !onReopen && !problemText ? convergence?.earth : undefined}
             onOpenEarthTraining={keyboard => goFromControl('athlete', keyboard, 'training')}
             drillStatusButton={contextualDrill}
@@ -892,6 +903,7 @@ export function WaveX2CareerView({
             drillReceipt={nextTrainingUx ? receipt : undefined}
             trainerBudget={trainerBudget}
             trainingMatch={trainingMatch}
+            developmentMatch={clubhouseV2 && !trainingTarget?.arenaEvent ? developmentMatch : undefined}
             onCancelHomeProgram={() => void onDevelop(cancelHomeProgram)}
             onBuyHomeEquipment={incremental ? undefined : (axis: PrimaryAxisId) => void onDevelop(s => buyHomeTrainingEquipment(s, axis))}
             onStartCoach={(axis: PrimaryAxisId) => void onDevelop(s => startCoach(s, axis))}

@@ -99,6 +99,7 @@ export function WaveX2Athlete({
   truthfulTrainingDraft = false,
   drillReceipt,
   trainingMatch,
+  developmentMatch,
   trainerBudget,
   earthTraining,
   earthActive,
@@ -156,6 +157,7 @@ export function WaveX2Athlete({
   truthfulTrainingDraft?: boolean;
   drillReceipt?: DrillReceipt;
   trainingMatch?: TrainingMatchTarget;
+  developmentMatch?: TrainingMatchTarget;
   trainerBudget?: AthleteTrainerBudgetControls;
   earthTraining?: ReactNode;
   earthActive?: boolean;
@@ -366,6 +368,15 @@ export function WaveX2Athlete({
         ))}
       </div>
 
+      {developmentMatch && !disabled && !state.draft && !state.training && !state.development?.home &&
+        !state.development?.coach && !earthActive && !pairing && !gearReturn && !(training && drillReceipt && trainingMatch) &&
+        <div className="x2-row">
+          <small>{developmentMatch.rival}</small>
+          <button type="button" className="x2-btn is-small is-quiet" style={{minHeight:44}}
+            data-testid="athlete-match-setup" onClick={event => developmentMatch.open(event.detail === 0)}>
+            {developmentMatch.mode === 'quick' ? t('Quick set setup', 'Подготовка к быстрому сету') : t('Match setup', 'Подготовка к матчу')}
+          </button>
+        </div>}
       {tab === 'talents' && talentWorkbench ? talentWorkbench : (experience && kit) || (premiumAthlete && pairing) ? null : beta && archive && !training ? <AthleteRibbon state={state} t={t} ru={ru}/> :
       <div className={training && earthTraining ? "x2-stats max-rpg-axes" : "x2-stats"} data-testid="wx-stat-ribbon">
         {DELTA_AXES.map(a => {
@@ -707,6 +718,9 @@ export function WaveX2Athlete({
                     : t(`rank ${rank} · MAX`, `ранг ${rank} · МАКС`);
               }
               const selectedImpact = impact(preview);
+              const earnedWidth = capped ? 100 : goal > 0 ? Math.min(100, effort / goal * 100) : 0;
+              const pendingWidth = clubhouse && pending !== null && goal > 0 && !capped && !state.draft
+                ? Math.min(100, (effort + pending) / goal * 100) : 0;
               const remaining = goal - effort;
               const focusMs = state.world?.functional ? FOCUSED_HOME_MS : EXTENDED_HOME_MS;
               // Compare complete free routes to the first rank threshold at current yields.
@@ -741,7 +755,15 @@ export function WaveX2Athlete({
                         <span className="x2-eyebrow">{earthTraining ? ({power:t('Shot pace','Скорость удара'),agility:t('Court coverage','Движение по корту'),control:t('Shot placement','Точность удара')}[a]) : t('Permanent', 'Навык')}</span>
                         <h3>{AXIS[lang][a]} <span className="club-drill-ranks">{capped ? t('MAX', 'МАКС') : beta ? `${shownRank} → ${shownRank+1}` : '+1'}</span></h3>
                         {!capped && <strong className="x2-num">{earthTraining ? t('Effort for +1','Усилия для +1') : t('Effort','Усилие')} {effort}/{goal}</strong>}
-                        <div className="x2-meter" role="progressbar" aria-label={t('Earned effort', 'Накопленные усилия')} aria-valuemax={goal} aria-valuenow={capped ? goal : Math.min(effort, goal)}><span style={{ width: `${capped ? 100 : Math.min(100, effort / goal * 100)}%` }} /></div>
+                        <div className="x2-meter" role="progressbar" aria-label={t('Earned effort', 'Накопленные усилия')}
+                          aria-valuemax={goal || 1} aria-valuenow={capped ? goal || 1 : Math.min(effort, goal)}
+                          style={pendingWidth > earnedWidth ? {position:'relative'} : undefined}>
+                          <span style={{width: `${earnedWidth}%`}} />
+                          {pendingWidth > earnedWidth && <span aria-hidden="true" style={{
+                            position:'absolute', insetBlock:0, insetInlineStart:`${earnedWidth}%`, width:`${pendingWidth - earnedWidth}%`,
+                            background:'repeating-linear-gradient(135deg, #e7bc81 0 2px, #624f38 2px 4px)',
+                          }} />}
+                        </div>
                         {convergence && developmentRank > 0 && <small className="x2-small" data-testid="wx-drill-development-contribution">{t(
                           `${perm[a]} base rank + ${developmentRank} development rank. Gear is separate.`,
                           `${perm[a]} базовый ранг + ${developmentRank} ранг развития. Экипировка отдельно.`,
