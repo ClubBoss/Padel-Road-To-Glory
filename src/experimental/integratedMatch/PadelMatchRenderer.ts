@@ -739,7 +739,8 @@ export class PadelMatchRenderer {
       ? 0
       : isMoving
         ? Math.abs(Math.sin(actor.stridePhase * Math.PI * 0.5)) * 1.45 * recordedFoot.scale
-        : Math.sin(options.elapsedSec * 2.0 + recordedFoot.x * 0.03) * 0.32 * recordedFoot.scale;
+        : (actor.kinematics?.shufflePx ??
+          Math.sin(options.elapsedSec * 2.0 + recordedFoot.x * 0.03) * 0.32) * recordedFoot.scale;
     const crouchPx = options.reducedMotion ? 0 : (actor.kinematics?.crouchPx ?? 0) * recordedFoot.scale;
     const baseLean = options.reducedMotion ? 0 : (actor.kinematics?.leanRad ?? 0);
 

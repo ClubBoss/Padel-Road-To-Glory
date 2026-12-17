@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { strokeExpression } from './strokeExpression';
+import { strokeExpression, strokeRecovery } from './strokeExpression';
 
 describe('opted-in stroke expression', () => {
   const cp = 0.46;
@@ -18,4 +18,15 @@ describe('opted-in stroke expression', () => {
     expect(at('smash', 0.26)).toBeGreaterThan(at('forehand', 0.26));
     expect(at('glass_recover_bh', 0.40)).toBeLessThan(at('forehand', 0.40));
   });
+});
+
+it('gives the confirmed strokes different recovery cadences with shared contact and end poses', () => {
+  const actions = ['volley_fh', 'lob', 'smash', 'bandeja', 'glass_recover_fh', 'forehand'] as const;
+  for (const action of actions) {
+    expect(strokeRecovery(action, 0)).toBe(0);
+    expect(strokeRecovery(action, 1)).toBe(1);
+    expect(strokeRecovery(action, 0.8)).toBeGreaterThan(strokeRecovery(action, 0.4));
+  }
+  expect(strokeRecovery('volley_fh', 0.3)).toBeGreaterThan(strokeRecovery('lob', 0.3));
+  expect(strokeRecovery('smash', 0.3)).toBeGreaterThan(strokeRecovery('bandeja', 0.3));
 });

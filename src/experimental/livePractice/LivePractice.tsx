@@ -411,7 +411,9 @@ export function LivePractice({ disposable }: { disposable?: DisposableLiveSet } 
     const renderer = new PadelMatchRenderer();
     const reduced = matchMedia('(prefers-reduced-motion: reduce)');
     let pack: PadelSpritePack | null = null;
-    const tracker = new LocomotionTracker(visualModeRef.current === 'premium-v1');
+    const premium = visualModeRef.current === 'premium-v1';
+    const continuousCourt = premium && continuousPresentation;
+    const tracker = new LocomotionTracker(premium, continuousCourt);
     const audio = (compareAudio || experience) ? new CourtSound() : null;
     if (experience && audio) {
       audio.configure('court', feedbackRef.current ? 0.72 : 0);
@@ -606,6 +608,9 @@ export function LivePractice({ disposable }: { disposable?: DisposableLiveSet } 
             physicalCandidate ? learnedAim(direction, lobMode, lobLearnedRef.current, isPreparation(racketVersion)) : direction,
             physicalCandidate ? learnedRacket(aimer.sampleRacket(), lobMode, lobLearnedRef.current) : undefined);
           if (visualModeRef.current) tracker.recordBall(point, 11);
+          if (continuousCourt) {
+            for (const athlete of point.athletes) tracker.resolve(athlete, point.tick);
+          }
           if (audio && !point.ready && !point.result) {
             const footstep = feet.step(point.athletes[0]!);
             if (footstep) {
@@ -750,7 +755,7 @@ export function LivePractice({ disposable }: { disposable?: DisposableLiveSet } 
       lastFrame = { point, tick: shown.tick, locale, reducedMotion };
       ctx!.setTransform(dpr, 0, 0, dpr, 0, 0);
       const frame = practiceFrame(shown, display.near + display.far - Number(Boolean(point.result)), pack, contacts, locale,
-        resolveAll(tracker, shown), tracker.ballTrail(shown, visualModeRef.current ? 11 : 9), guideRef.current, exhibitionRef.current, visualModeRef.current, Boolean(aimVersion), reducedMotion, experience);
+        resolveAll(tracker, shown), tracker.ballTrail(shown, visualModeRef.current ? 11 : 9), guideRef.current, exhibitionRef.current, visualModeRef.current, Boolean(aimVersion), reducedMotion, experience, continuousCourt);
       const presented = selective ? courtFeel(frame, shown, guideRef.current, reducedMotion, wave1Readability, continuousPresentation, ballOnsetContrast) : frame;
       const readyServer = readyServiceMarker(clubhouseHud && shown === point && !point.result,
         display.phase, point.ready, point.serve, display.set);

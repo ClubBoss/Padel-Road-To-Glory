@@ -2,6 +2,7 @@ import { COURT_WORLD } from '../integratedMatch/courtProjection';
 import { DEFAULT_HERO_EQUIPMENT, DEFAULT_PARTNER_EQUIPMENT, DEFAULT_RIVAL_EQUIPMENT, resolveNativeActorIdentity, type EquipmentLoadout } from '../integratedMatch/contract';
 import type { MatchRenderFrame } from '../integratedMatch/PadelMatchRenderer';
 import { resolveIdentityActionBank, type PadelSpritePack } from '../integratedMatch/spriteAtlas';
+import { strokeRecovery } from '../integratedMatch/strokeExpression';
 import { advanceBall } from './ball';
 import type { Locomotion } from './locomotion';
 import { type Athlete, type PracticePoint, type PracticeEvent, reachOf, STEP } from './simulation';
@@ -77,7 +78,7 @@ export function predictPath(point: PracticePoint): Array<{ x: number; y: number;
 export function practiceFrame(point: PracticePoint, pointIndex: number, pack: PadelSpritePack,
   contacts: readonly ContactEvent[], locale: keyof typeof NAMES,
   loco: ReadonlyMap<string, Locomotion>, trail: ReadonlyArray<{ x: number; y: number; z: number }> = [], guide: BallGuide = 'landing', exhibition?: { names: Record<keyof typeof NAMES.en, string>; equipment: EquipmentLoadout },
-  visualMode?: MatchRenderFrame['visualMode'], lockWindup = false, reducedMotion = false, experience = false): MatchRenderFrame {
+  visualMode?: MatchRenderFrame['visualMode'], lockWindup = false, reducedMotion = false, experience = false, continuousCourt = false): MatchRenderFrame {
   const enhanced = Boolean(visualMode);
   const premium = visualMode === 'premium-v1';
   const aim = point.aimPreview(lockWindup);
@@ -186,8 +187,7 @@ export function practiceFrame(point: PracticePoint, pointIndex: number, pack: Pa
           // The loaded sprite reaches the original contact frame. A rapid early
           // transfer and a short held finish expose the shot before returning to idle.
           const recovery = Math.min(1, (point.tick - impact) / Math.max(1, end - impact));
-          const transfer = recovery <= 0.68
-            ? 0.91 * (1 - (1 - recovery / 0.68) ** 1.7) : 0.91 + 0.09 * (recovery - 0.68) / 0.32;
+          const transfer = strokeRecovery(continuousCourt ? action : 'forehand', recovery);
           actionProgress = cp + (1 - cp) * transfer;
         }
         const overhead = action === 'smash' || action === 'bandeja';
@@ -207,7 +207,7 @@ export function practiceFrame(point: PracticePoint, pointIndex: number, pack: Pa
         id: actor.id, identity: appearance.identity, identitySupported: appearance.supported, isHero: hero, displayName,
         team: actor.team, handedness: 'right', position: { mode: 'world-3d', x: actor.x, z: actor.z, jumpY: 0 },
         action, actionProgress, stridePhase: motion.stridePhase,
-        kinematics: { leanRad: motion.leanRad, crouchPx, isPlanted: !motion.moving },
+        kinematics: { leanRad: motion.leanRad, crouchPx, shufflePx: motion.shufflePx, isPlanted: !motion.moving },
         equipment,
         ...(actor.stroke ? (() => {
           const target = predictStrike(point, actor, Boolean(serving && !serve));

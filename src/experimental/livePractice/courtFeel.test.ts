@@ -32,6 +32,15 @@ describe('private court feedback', () => {
     expect(courtTone(hard)).toBe('smash');
     expect(courtTone(glass)).toBe('glass');
   });
+  it('colors only a committed lob and keeps reduced motion neutral', () => {
+    const premium = { ...frame, visualMode: 'premium-v1' as const };
+    const draw = (action: 'lob' | 'forehand', reduced = false) => courtFeel(premium, {
+      tick: 4, events: [{ ...hard, action, speed: 10, requested: 'finesse' }],
+    }, 'landing', reduced, true, true);
+    expect(draw('lob').ball.trailColor).toBe('#b8f0ff');
+    expect(draw('forehand').ball.trailColor).toBe('#fff3a6');
+    expect(draw('lob', true).ball.trailColor).toBe('#fff3a6');
+  });
   it('leaves the path alone and reduces optional motion', () => {
     const point = { tick: 4, events: [hard] };
     expect(courtFeel(frame, point, 'path', false).ball).toBe(frame.ball);
@@ -40,19 +49,6 @@ describe('private court feedback', () => {
     expect(reduced.impactBurst).toBeUndefined();
     expect(reduced.ball.trail).toHaveLength(4);
     expect(frame.ball.trail).toHaveLength(11);
-  });
-  it('keeps the outgoing trail separate from the incoming leg at real impacts', () => {
-    const draw = (tick: number, events: PracticeEvent[], guide: 'landing' | 'path' = 'landing', reduced = false, continuous = true) =>
-      courtFeel(frame, { tick, events }, guide, reduced, true, continuous);
-    expect(draw(3, [hard]).ball.trail).toEqual(frame.ball.trail.slice(0, 1));
-    expect(draw(6, [hard]).ball.trail).toEqual(frame.ball.trail.slice(0, 2));
-    expect(draw(8, [hard, glass]).ball.trail).toEqual(frame.ball.trail.slice(0, 2));
-    expect(draw(7, [hard, glass]).observedCourtMark?.kind).toBe('glass');
-    expect(draw(19, [hard, glass]).ball.trail).toEqual(frame.ball.trail.slice(0, 7));
-    expect(draw(5, [hard, glass], 'path').ball).toBe(frame.ball);
-    expect(draw(5, [hard, glass], 'landing', true).ball.trail).toHaveLength(4);
-    expect(draw(5, [hard, glass], 'landing', false, false).ball.trail).toHaveLength(7);
-    expect(draw(4, [glass]).ball.trail).toHaveLength(7); // a future impact cannot cut a trail
   });
   it('enables Wave 1 art only under the full eligible private flag chain', () => {
     const chain = new URLSearchParams('finish=1&beta=1&living=1&integrity=1&legacies=1&convergence=1&closure=1&experience=1&quickwins=1&premium2=1&complete=1&grand=1&floors=1&wave1=1');

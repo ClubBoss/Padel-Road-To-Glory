@@ -1,3 +1,4 @@
+import { COURT_WORLD } from '../integratedMatch/courtProjection';
 import { describe, expect, it } from 'vitest';
 import type { ActionSequence, PadelSpritePack, ProcessedSprite } from '../integratedMatch/spriteAtlas';
 import { LocomotionTracker, resolveAll } from './locomotion';
@@ -106,20 +107,29 @@ describe('Wave VI.B visual game feel presentation', () => {
 
   it('separates real outgoing rally legs without shifting the visible ball or its impact', () => {
     const point = new PracticePoint('reach', 7);
-    const tracker = new LocomotionTracker(true);
+    const tracker = new LocomotionTracker(true, true);
     const pack = stubPack();
     const distinct = new Set<string>();
     for (let i = 0; i < 420 && !point.result; i += 1) {
       point.step(null);
-      const contacts = point.events.filter((ev): ev is ContactEvent => ev.kind === 'surface' && point.tick - ev.tick < 24);
-      const frame = practiceFrame(point, 0, pack, contacts, 'en', resolveAll(tracker, point), tracker.ballTrail(point, 11), 'landing', undefined, 'premium-v1');
-      const baseline = courtFeel(frame, point, 'landing', false, true);
-      const changed = courtFeel(frame, point, 'landing', false, true, true);
-      expect(changed.ball.position).toBe(baseline.ball.position);
-      expect(changed.observedCourtMark).toEqual(baseline.observedCourtMark);
-      if (changed.ball.trail.length < baseline.ball.trail.length && changed.observedCourtMark) {
-        distinct.add(changed.observedCourtMark.kind);
-        expect(changed.ball.trail).toEqual(baseline.ball.trail.slice(0, changed.ball.trail.length));
+      tracker.recordBall(point);
+      const motion = resolveAll(tracker, point);
+      const frame = practiceFrame(point, 0, pack, [], 'en', motion, tracker.ballTrail(point, 11), 'landing', undefined, 'premium-v1');
+      for (const reduced of [false, true]) {
+        const shown = courtFeel(frame, point, 'landing', reduced, true, true);
+        if (point.ready || point.result || (point.serve && point.hits === 0)) {
+          expect(shown.ball.trail).toEqual([]);
+          continue;
+        }
+        expect(shown.ball.trail[0]).toEqual(shown.ball.position);
+        const impact = point.events.slice().reverse().find(event => event.tick === point.tick &&
+          (event.kind === 'stroke' || event.kind === 'surface'));
+        if (impact?.kind === 'stroke' || impact?.kind === 'surface') {
+          expect(shown.ball.trail.length).toBeLessThanOrEqual(2);
+          const y = impact.kind === 'surface' && impact.surface === 'floor' ? COURT_WORLD.BALL_RADIUS : impact.y;
+          expect(shown.ball.trail.at(-1)).toEqual({ mode: 'world-3d', x: impact.x, y, z: impact.z });
+          if (shown.observedCourtMark) distinct.add(shown.observedCourtMark.kind);
+        }
       }
     }
     expect(distinct.has('contact')).toBe(true);
@@ -129,8 +139,8 @@ describe('Wave VI.B visual game feel presentation', () => {
   it('keeps identical smooth ball trail history whether sampled at 1x or 3x frame cadence', () => {
     const p1 = new PracticePoint('reach', 11);
     const p3 = new PracticePoint('reach', 11);
-    const t1 = new LocomotionTracker();
-    const t3 = new LocomotionTracker();
+    const t1 = new LocomotionTracker(true, true);
+    const t3 = new LocomotionTracker(true, true);
 
     for (let tick = 0; tick < 180 && !p1.result; tick += 1) {
       p1.step(null);
@@ -139,11 +149,11 @@ describe('Wave VI.B visual game feel presentation', () => {
 
       p3.step(null);
       t3.recordBall(p3);
-      if (tick % 3 === 2) t3.ballTrail(p3);
+      if (tick % 3 === 2) expect(t3.ballTrail(p3)).toEqual(t1.ballTrail(p1));
     }
 
     expect(t3.ballTrail(p3)).toEqual(t1.ballTrail(p1));
-    expect(t3.ballTrail(p3).length).toBeGreaterThanOrEqual(6);
+    expect(p3.events).toEqual(p1.events);
   });
 });
 

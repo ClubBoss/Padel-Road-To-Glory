@@ -23,3 +23,19 @@ export function strokeExpression(action: AthleteActionKind, progress: number, co
     : (0.5 + (recovery - profile.peak) / (1 - profile.peak) * 0.5) * Math.PI;
   return Math.sin(phase) * profile.finish;
 }
+
+/** Advance the authored post-contact poses at the cadence of the stroke. */
+export function strokeRecovery(action: AthleteActionKind, elapsed: number): number {
+  switch (action) {
+    case 'volley_fh':
+    case 'volley_bh': return 1 - (1 - elapsed) ** 2.4;
+    case 'lob': return elapsed ** 1.22;
+    case 'smash': return 1 - (1 - elapsed) ** 1.85;
+    case 'bandeja': return 1 - (1 - elapsed) ** 1.25;
+    case 'glass_recover_fh':
+    case 'glass_recover_bh': return elapsed ** 1.12;
+    default: return elapsed <= 0.68
+      ? 0.91 * (1 - (1 - elapsed / 0.68) ** 1.7)
+      : 0.91 + 0.09 * (elapsed - 0.68) / 0.32;
+  }
+}

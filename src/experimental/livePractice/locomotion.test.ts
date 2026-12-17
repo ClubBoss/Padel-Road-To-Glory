@@ -54,6 +54,22 @@ describe('athlete locomotion presentation', () => {
     expect(b.ball).toEqual(a.ball);
   });
 
+  it('plants between opposite runs and uses shuffle footwork for forward travel', () => {
+    const tracker = new LocomotionTracker(true, true);
+    const actor = new PracticePoint('reach', 3).athletes[0]!;
+    Object.assign(actor, { vx: 5, vz: 0 });
+    expect(tracker.resolve(actor, 1).action).toBe('ready');
+    expect(tracker.resolve(actor, 7).action).toBe('run_right');
+    actor.vx = -5;
+    expect(tracker.resolve(actor, 8).action).toBe('ready');
+    expect(tracker.resolve(actor, 13).action).toBe('ready');
+    expect(tracker.resolve(actor, 14).action).toBe('run_left');
+    Object.assign(actor, { vx: 0, vz: -5 });
+    expect(tracker.resolve(actor, 15)).toMatchObject({ action: 'ready', shufflePx: expect.any(Number) });
+    Object.assign(actor, { vx: 0, vz: 0 });
+    expect(tracker.resolve(actor, 16)).toMatchObject({ action: 'ready', moving: false });
+  });
+
   it('keeps a latched side through a brief reversal and flips after a sustained one', () => {
     const tracker = new LocomotionTracker();
     const actor = { id: 'alex', vx: 5, vz: 0, stroke: null } as never;

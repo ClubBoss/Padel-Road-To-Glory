@@ -93,6 +93,7 @@ export interface PresentationActorState {
   /** Subtle grounded athletic body kinematics (never limb stretching or teleportation) */
   readonly kinematics?: {
     readonly leanRad: number; // subtle grounded torso lean around foot anchor (-0.08..+0.08 rad)
+    readonly shufflePx?: number;
     readonly crouchPx: number; // grounded knee-bend dip during split-step/plant (0..3.5px)
     readonly isPlanted: boolean;
   };
