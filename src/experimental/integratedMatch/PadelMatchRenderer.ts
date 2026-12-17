@@ -58,6 +58,7 @@ export type MatchRenderFrame = Omit<IntegratedMatchFrame, 'source' | 'diagnostic
   readonly wave1Readability?: boolean;
   readonly continuousPresentation?: boolean;
   readonly depthSortedFlight?: boolean;
+  readonly coveringPartnerId?: string;
   readonly readyServer?: { readonly server: string; readonly attempt: 1 | 2 };
   /** A recent authoritative visible event. Never sourced from an aim/landing forecast. */
   readonly observedCourtMark?: {
@@ -571,6 +572,25 @@ export class PadelMatchRenderer {
         ctx.lineWidth = 1.05;
         ctx.beginPath();
         ctx.ellipse(ground.x, ground.y + 1.2, rx * 1.15, ry * 1.18, 0, 0, Math.PI * 2);
+        ctx.stroke();
+      }
+      if (frame.coveringPartnerId === actor.id && !actor.isHero && actor.team === 'near') {
+        // Two short turf stitches under the moving partner. Not the player's
+        // ownership ring, a landing marker, or a forecast destination.
+        ctx.beginPath();
+        const stitch = Math.max(3, rx * .30);
+        for (const side of [-1, 1]) {
+          const x = ground.x + side * rx * 1.16;
+          const y = ground.y + 1 + ry * .38;
+          ctx.moveTo(x, y);
+          ctx.lineTo(x + side * stitch, y - 1);
+        }
+        ctx.lineCap = 'round';
+        ctx.strokeStyle = '#132332';
+        ctx.lineWidth = 3.1;
+        ctx.stroke();
+        ctx.strokeStyle = '#abe7ee';
+        ctx.lineWidth = 1.4;
         ctx.stroke();
       }
       if (frame.readyServer?.server === actor.id && !frame.ball.visible && !frame.isHoldingPoint) {

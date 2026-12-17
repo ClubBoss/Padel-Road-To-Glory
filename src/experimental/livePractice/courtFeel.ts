@@ -1,6 +1,7 @@
 import type { MatchRenderFrame } from '../integratedMatch/PadelMatchRenderer';
 import type { BallGuide } from './practiceFrame';
 import type { PracticeEvent, PracticePoint } from './simulation';
+import { observedPairCover } from './observedPairCover';
 import { appliedSoftAngle } from './clubhouseLiveCue';
 import { baselineTone } from './sportingFeedback';
 
@@ -32,7 +33,7 @@ export function courtTone(event: PracticeEvent, attempt?: number) {
 
 /** A quiet serve, brief routine contacts and a selective accent. Only observed
  * outgoing flights get colour; never tint a forecast or infer a point winner. */
-export function courtFeel(frame: MatchRenderFrame, point: Pick<PracticePoint, 'tick' | 'events'>,
+export function courtFeel(frame: MatchRenderFrame, point: Pick<PracticePoint, 'tick' | 'events'> & Partial<Pick<PracticePoint, 'athletes'>>,
   guide: BallGuide, reduced: boolean, wave1Readability = false, continuousPresentation = false, ballOnsetContrast = false): MatchRenderFrame {
   let stroke: Extract<PracticeEvent, { kind: 'stroke' }> | undefined;
   for (let i = point.events.length - 1; i >= 0; i--) {
@@ -64,6 +65,9 @@ export function courtFeel(frame: MatchRenderFrame, point: Pick<PracticePoint, 't
     ...frame,
     clearBall: true,
     depthSortedFlight: trackedFlight && !path,
+    coveringPartnerId: trackedFlight && wave1Readability && frame.source === 'live-practice' &&
+      !frame.isHoldingPoint && frame.ball.visible && point.athletes
+      ? observedPairCover(point.tick, point.events, point.athletes) : undefined,
     ...(wave1Readability ? { wave1Readability, observedCourtMark: groundOnset ? { ...observed, groundOnsetContrast: true }
       : softAngle && observed?.kind === 'contact' ? { ...observed, softAngleContact: true } : observed, ...(continuousPresentation ? { continuousPresentation } : {}) } : {}),
     impactBurst: !wave1Readability && !reduced && returning && burst && (accent || burst.progress < 0.6) ? {
