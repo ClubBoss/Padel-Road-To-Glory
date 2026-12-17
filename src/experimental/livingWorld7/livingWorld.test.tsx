@@ -12,7 +12,8 @@ const base = initializeFunctionalWorld({ ...createArchiveCareer(1000, 'sport-sta
 const play = (s: DeltaState, name: string, won: boolean): DeltaState =>
   ({ ...s, world: recordCareerWorld(s, name, false, won), matchSeq: s.matchSeq + 1 });
 const lastSet = (s: DeltaState, name: string, won: boolean): DeltaState =>
-  ({ ...s, last: { match: { opponentName: name, winner: won ? 'player_pair' : 'opponent_pair' } } as unknown as DeltaState['last'] });
+  ({ ...s, last: { match: { opponentName: name, winner: won ? 'player_pair' : 'opponent_pair',
+    seed: `${s.athlete.createdAtMs}:delta:${s.matchSeq}`, finalScore: { gamesPlayer: won ? 4 : 2, gamesOpponent: won ? 2 : 4 } } } as unknown as DeltaState['last'] });
 
 describe('Living World flag', () => {
   it('is default-off and opens only on world7=1', () => {
@@ -32,18 +33,26 @@ describe('head-to-head', () => {
 
   it('frames lead, trail and level from the real record', () => {
     const one = play(base, 'Mia & Leo', true);
-    expect(meeting(one, 'Mia & Leo', false)).toMatchObject({ tone: 'lead', label: 'Rematch', text: 'You lead 1–0 in recorded sets' });
+    expect(meeting(one, 'Mia & Leo', false)).toMatchObject({ tone: 'lead', label: 'Head-to-head', text: 'You lead 1–0 in recorded sets' });
     const two = play(one, 'Mia & Leo', false);
     expect(meeting(two, 'Mia & Leo', true)?.text).toBe('Счёт равный: 1–1 по учтённым сетам');
     const three = play(two, 'Mia & Leo', false);
     expect(meeting(three, 'Mia & Leo', false)).toMatchObject({ tone: 'trail', text: 'They lead 2–1 in recorded sets' });
   });
 
-  it('marks a rematch only when the saved last set was lost to that same pair', () => {
+  it('connects the rivalry to the exact same pair’s current receipt without offering a fictional rematch', () => {
     const s = play(base, 'Nora & Sam', false);
-    expect(meeting(lastSet(s, 'Nora & Sam', false), 'Nora & Sam', false)?.answer).toBe('They took your last set');
-    expect(meeting(lastSet(s, 'Nora & Sam', true), 'Nora & Sam', false)?.answer).toBeUndefined();
+    const defeat = lastSet(s, 'Nora & Sam', false);
+    expect(meeting(defeat, 'Nora & Sam', false)?.answer).toBe('Last set together · Lost 2–4');
+    const won = lastSet(play(s, 'Nora & Sam', true), 'Nora & Sam', true);
+    expect(meeting(won, 'Nora & Sam', true)?.answer).toBe('Последний сет с ними · Победа 4–2');
+    expect(meeting({ ...defeat, matchSeq: defeat.matchSeq + 1 }, 'Nora & Sam', false)?.answer).toBeUndefined();
     expect(meeting(lastSet(s, 'Mia & Leo', false), 'Nora & Sam', false)?.answer).toBeUndefined();
+    expect(meeting(lastSet(base, 'Nora & Sam', false), 'Nora & Sam', false)?.answer).toBeUndefined();
+    const html = renderToStaticMarkup(<MeetingLine state={defeat} name="Nora & Sam" ru={false} />);
+    expect(html).toContain('Last set together · Lost 2–4');
+    expect(html).toContain('Open pair profile');
+    expect(html).not.toMatch(/Rematch/);
   });
 
   it('rejects malformed rows instead of showing them', () => {

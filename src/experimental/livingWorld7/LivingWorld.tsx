@@ -26,7 +26,7 @@ export function MeetingLine({ state, name, ru }: { state: DeltaState; name?: str
   const open = () => window.dispatchEvent(new CustomEvent(FOCUS_EVENT, { detail: name }));
   return (
     <button type="button" className="lw-meeting" data-tone={m.tone} data-testid="lw-meeting" onClick={open}
-      aria-label={`${m.label}: ${m.text}. ${ru ? 'Открыть профиль пары' : 'Open pair profile'}`}>
+      aria-label={`${m.label}: ${m.text}. ${m.answer ? m.answer + '. ' : ''}${ru ? 'Открыть профиль пары' : 'Open pair profile'}`}>
       <Swords size={15} aria-hidden="true" />
       <div>
         <span>{m.label}</span>

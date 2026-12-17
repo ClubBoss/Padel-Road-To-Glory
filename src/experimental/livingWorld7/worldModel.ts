@@ -31,7 +31,7 @@ export interface Meeting {
   tone: MeetingTone;
   label: string;
   text: string;
-  /** Only when the saved last receipt shows this pair won the player's most recent set. */
+  /** Only for the same pair’s exact current set, never a guessed Live or older result. */
   answer?: string;
 }
 
@@ -39,11 +39,14 @@ export function meeting(state: DeltaState, name: string | undefined, ru: boolean
   if (!name) return undefined;
   const t = (en: string, r: string) => ru ? r : en;
   const rec = recordedSets(state, name);
-  const last = state.last?.match;
-  const answer = last && last.opponentName === name && last.winner === 'opponent_pair'
-    ? t('They took your last set', 'Они взяли ваш последний сет') : undefined;
-  if (!rec) return { tone: 'none', label: t('Head-to-head', 'Личные встречи'), text: t('No recorded sets yet', 'Пока нет учтённых сетов'), answer };
-  const label = t('Rematch', 'Реванш');
+  const label = t('Head-to-head', 'Личные встречи');
+  if (!rec) return { tone: 'none', label, text: t('No recorded sets yet', 'Пока нет учтённых сетов') };
+  const latest = lastMeeting(state, name);
+  const answer = latest && (latest.won ? rec.won > 0 : rec.lost > 0)
+    ? latest.won
+      ? t(`Last set together · Won ${latest.score}`, `Последний сет с ними · Победа ${latest.score}`)
+      : t(`Last set together · Lost ${latest.score}`, `Последний сет с ними · Поражение ${latest.score}`)
+    : undefined;
   if (rec.won > rec.lost) return { tone: 'lead', label, text: t(`You lead ${rec.won}–${rec.lost} in recorded sets`, `Вы ведёте ${rec.won}–${rec.lost} по учтённым сетам`), answer };
   if (rec.won < rec.lost) return { tone: 'trail', label, text: t(`They lead ${rec.lost}–${rec.won} in recorded sets`, `Они ведут ${rec.lost}–${rec.won} по учтённым сетам`), answer };
   return { tone: 'level', label, text: t(`Level at ${rec.won}–${rec.lost} in recorded sets`, `Счёт равный: ${rec.won}–${rec.lost} по учтённым сетам`), answer };
