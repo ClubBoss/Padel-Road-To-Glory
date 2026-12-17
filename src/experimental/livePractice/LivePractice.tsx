@@ -1,3 +1,4 @@
+import { sameVisibleCourtFrame, type VisibleCourtFrame } from './visibleCourtFrame';
 import { pointOutcomeSurface } from './pointOutcomeSurface';
 import { earnedGameBeat } from './gameBeat';
 import { CourtReadiness } from './courtReadiness';
@@ -457,7 +458,7 @@ export function LivePractice({ disposable }: { disposable?: DisposableLiveSet } 
     let width = 0;
     let height = 0;
     let dpr = 1;
-    let lastFrame: { point: PracticePoint; tick: number; locale: Locale; reducedMotion: boolean } | null = null;
+    let lastFrame: VisibleCourtFrame | null = null;
 
     const manualState = () => ({ input: joystick.engaged() || aimer.engaged(), commitment: !point.result && point.manualCommitment });
     function showPacing() {
@@ -788,9 +789,9 @@ export function LivePractice({ disposable }: { disposable?: DisposableLiveSet } 
       const locale = rendererLocale.current;
       const reducedMotion = reduced.matches;
       const shown = closureFrame(point, closure, display.phase, clubhouseHud);
-      if (lastFrame?.point === point && lastFrame.tick === shown.tick
-        && lastFrame.locale === locale && lastFrame.reducedMotion === reducedMotion) return;
-      lastFrame = { point, tick: shown.tick, locale, reducedMotion };
+      const key = { point, tick: shown.tick, locale, reducedMotion, phase: clubhouseHud ? display.phase : undefined };
+      if (sameVisibleCourtFrame(lastFrame, key)) return;
+      lastFrame = key;
       ctx!.setTransform(dpr, 0, 0, dpr, 0, 0);
       const frame = practiceFrame(shown, display.near + display.far - Number(Boolean(point.result)), pack, contacts, locale,
         resolveAll(tracker, shown), tracker.ballTrail(shown, visualModeRef.current ? 11 : 9), guideRef.current, exhibitionRef.current, visualModeRef.current, Boolean(aimVersion), reducedMotion, experience, continuousCourt);
