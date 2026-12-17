@@ -30,7 +30,7 @@ describe('season goals (world7, wave 5)', () => {
     expect(rivalBond(mid, 'Mia & Leo', false)!.kind).toBe('upper');
     expect(rivalBond(mid, 'Nora & Sam', false)!.kind).toBe('nemesis');
     expect(rivalBond(mid, 'Inez & Dani', false)).toBeUndefined();
-    expect(rivalBond(make({}, { 'Mia & Leo': { played: 1, won: 0 } }), 'Mia & Leo', false)!.kind).toBe('first');
+    expect(rivalBond(make({}, { 'Mia & Leo': { played: 1, won: 0 } }), 'Mia & Leo', false)).toMatchObject({kind:'first',label:'First recorded meeting'});
     expect(rivalBond(make({}, { 'Mia & Leo': { played: 4, won: 3 } }), 'Mia & Leo', true)!.line).toContain('вы ведёте 3–1');
     expect(rivalStrength('Nora & Sam', false)).toBe('Agility');
     expect(rivalStrength('Nora & Sam', true)).toBe('Ловкость');
@@ -76,7 +76,7 @@ describe('season goals (world7, wave 5)', () => {
       opponentName: name, winner: won ? 'player_pair' : 'opponent_pair', seed: `${s.athlete.createdAtMs}:delta:${seq}`,
       finalScore: won ? { gamesPlayer: 6, gamesOpponent: 4 } : { gamesPlayer: 3, gamesOpponent: 6 } } } } as unknown as DeltaState);
     const broke = withLast(make({ matchSeq: 3 }, { 'Nora & Sam': { played: 3, won: 1 } }), 'Nora & Sam', true);
-    expect(latestTwist(broke, false)).toMatchObject({ kind: 'breakthrough', text: 'First win over Nora & Sam after 2 losses' });
+    expect(latestTwist(broke, false)).toMatchObject({ kind: 'breakthrough', text: 'First recorded win over Nora & Sam · prior recorded losses: 2' });
     expect(seasonView(broke, false)!.twist?.kind).toBe('breakthrough');
     expect(latestTwist(withLast(make({ matchSeq: 5 }, { 'Mia & Leo': { played: 5, won: 3 } }), 'Mia & Leo', true), false)!.kind).toBe('lead');
     expect(latestTwist(withLast(make({ matchSeq: 4 }, { 'Mia & Leo': { played: 4, won: 2 } }), 'Mia & Leo', false), true)!.text).toBe('Mia & Leo сравняли счёт: 2–2');

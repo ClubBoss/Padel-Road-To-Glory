@@ -20,7 +20,7 @@ export function rivalBond(state: DeltaState, name: string, ru: boolean): RivalBo
   if (!r) return undefined;
   const t = (en: string, russian: string) => ru ? russian : en;
   if (r.played === 1) return {
-    kind: 'first', label: t('First meeting', 'Первая встреча'),
+    kind: 'first', label: t('First recorded meeting', 'Первая учтённая встреча'),
     line: r.won ? t('You took the only recorded set.', 'Единственный учтённый сет за вами.')
       : t('They took the only recorded set.', 'Единственный учтённый сет за ними.'),
   };
@@ -53,13 +53,13 @@ export function latestTwist(state: DeltaState, ru: boolean): Twist | undefined {
   if (!last || !r) return undefined;
   const t = (en: string, russian: string) => ru ? russian : en;
   if (last.won && r.won === 1 && r.lost >= 1) return { kind: 'breakthrough', name,
-    text: t(`First win over ${name} after ${r.lost} ${r.lost === 1 ? 'loss' : 'losses'}`, `Первая победа над ${name} после поражений: ${r.lost}`) };
+    text: t(`First recorded win over ${name} · prior recorded losses: ${r.lost}`, `Первая учтённая победа над ${name} · учтено поражений: ${r.lost}`) };
   if (last.won && r.lost >= 1 && r.won === r.lost + 1) return { kind: 'lead', name,
     text: t(`You took the lead against ${name}, ${r.won}–${r.lost}`, `Вы вышли вперёд против ${name}: ${r.won}–${r.lost}`) };
   if (!last.won && r.won >= 1 && r.won === r.lost) return { kind: 'level', name,
     text: t(`${name} pulled level, ${r.won}–${r.lost}`, `${name} сравняли счёт: ${r.won}–${r.lost}`) };
   if (last.won && r.won >= 3 && r.lost === 0) return { kind: 'streak', name,
-    text: t(`${r.won} wins from ${r.won} sets against ${name}`, `${r.won} побед в ${r.won} сетах против ${name}`) };
+    text: t(`${r.won} wins from ${r.won} recorded sets against ${name}`, `${r.won} побед в ${r.won} учтённых сетах против ${name}`) };
   return undefined;
 }
 
