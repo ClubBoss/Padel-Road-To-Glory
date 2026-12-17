@@ -167,3 +167,18 @@ dialog.living-home-sheet {
 .x2[data-ux-direction="clubhouse"] .clubhouse-career-world [data-earned-illustration] h3 {
   min-block-size: 32px;
 }
+
+.journal-club-album > summary,
+.journal-club-album figure {
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+  min-block-size: 44px;
+}
+
+.journal-club-album > summary { cursor: pointer; }
+.journal-club-album figure { margin: 0.6rem 0; }
+.journal-club-album figcaption,
+.journal-club-album summary span { display: grid; }
+.journal-album-choices { display: flex; flex-wrap: wrap; gap: 0.35rem; }
+.journal-album-choices button { min-block-size: 44px; }

@@ -6,6 +6,7 @@ import { resolvePartnerPortrait } from '../waveX/waveXAssets';
 import { livingDestination } from '../waveX2/livingCareerProgress';
 import { livingArenaAvailable, sportingGoal } from '../waveX2/waveX2Model';
 import { isStoryResult, livingStory, type LivingStoryResult } from './storyModel';
+import { JournalClubAlbum } from './JournalClubAlbum';
 import { JournalFinalSlip } from './JournalFinalSlip';
 import { StoryOpening } from './StoryOpening';
 import './livingStory.css';
@@ -128,6 +129,7 @@ export function LivingStoryJournal({ state, ru, seen = 0, onSeen, expanded, onTo
             </div>
           </div>}
         </article>
+        {careerNotes && restoredCanon && entry.id === latest.id && <JournalClubAlbum state={state} ru={ru} />}
         {chapters.length > 1 && <details className="living-story-history">
           <summary>{t('Chapters', 'Главы')} · {chapters.length}/7</summary>
           {[...chapters].reverse().map(chapter => <button type="button" key={chapter.id}
