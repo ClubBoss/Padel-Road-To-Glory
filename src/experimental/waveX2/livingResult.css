@@ -6,6 +6,9 @@
   overflow: hidden;
   max-height: min(96dvh, 720px);
 }
+/* Only the scrollable receipt body moves, including during the entrance transition. */
+.x6.x2-sheet.beta-result.living-result[data-first-win-gear] { overflow: clip; }
+
 .living-result-main {
   display: grid;
   gap: 12px;

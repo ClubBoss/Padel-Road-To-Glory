@@ -3,7 +3,7 @@ import { AthleteCadenceMeter } from './AthleteCadenceMeter';
 import { arenaCupWinGoal } from './livingCareerProgress';
 import { Fragment } from 'react';
 import { ArrowRight, Award, Coins, Dumbbell, Home, Map, RotateCcw, Shield, Sparkles, Trophy, Zap } from 'lucide-react';
-import { useId, useRef, type KeyboardEvent, type ReactNode } from 'react';
+import { useCallback, useId, useRef, type KeyboardEvent, type ReactNode } from 'react';
 import { PARTNERS_CATALOG } from '../../content/catalogs/gameCatalog';
 import { partnerPortrait } from './PlaytestKit';
 import { formatCashCents } from '../../core/economy/ledger';
@@ -355,6 +355,12 @@ export function LivingResult({
   // Preserve the fixed next-set decision on phones without pinning an optional purchase above the earned first-win payoff.
   const prioritizeFirstWinGear = Boolean(clubhouse && playedSetup && reward.won && !reward.champion && !reward.arenaEvent &&
     earned?.kind === 'earned' && earned.milestone === 'milestone:first-win' && earned.draws.some(draw => !draw.duplicate));
+  const focusFirstWinAction = useCallback((button: HTMLButtonElement | null) => {
+    button?.focus({ preventScroll: true });
+  }, []);
+  const preparationNote = playedPlan && <p className="living-result-note club-result-played-plan" data-testid="result-played-plan">
+    <span>{t('Set preparation', 'Подготовка к сету')}</span> <strong>{playedPlan}</strong>
+  </p>;
   const titleProgressCard = qualification && <div className="living-result-title-progress" data-testid="result-title-progress">
       <Trophy size={16} aria-hidden="true" />
       <div>
@@ -381,7 +387,7 @@ export function LivingResult({
     </section>;
   return (
     <div ref={dialog} onKeyDown={keyboardSafe ? keepFocus : undefined} className="x2-sheet-backdrop" role="dialog" aria-modal="true" aria-labelledby="x2-result-title">
-      <section className={`x2-sheet is-${tone} x6 beta-result living-result`} data-testid="unified-result" data-premium2={premium2 || undefined} data-wave1-art={wave1Art || undefined} data-source={reward.source} data-outcome={tone} data-club-result={clubhouse || undefined}>
+      <section className={`x2-sheet is-${tone} x6 beta-result living-result`} data-testid="unified-result" data-premium2={premium2 || undefined} data-wave1-art={wave1Art || undefined} data-source={reward.source} data-outcome={tone} data-club-result={clubhouse || undefined} data-first-win-gear={prioritizeFirstWinGear || undefined}>
         <div className="living-result-main" {...(accessibleSummary && {
           'data-testid': 'next-result-summary',
           tabIndex: 0,
@@ -429,9 +435,7 @@ export function LivingResult({
               <span>{t('Tie-break', 'Тай-брейк')}</span>
               <strong dir="ltr">{terminalTie[0]}–{terminalTie[1]}</strong>
             </div>}
-            {playedPlan && <p className="living-result-note club-result-played-plan" data-testid="result-played-plan">
-              <span>{t('Set preparation', 'Подготовка к сету')}</span> <strong>{playedPlan}</strong>
-            </p>}
+            {!prioritizeFirstWinGear && preparationNote}
             {observation && <p className={premium2 ? "living-result-note living-result-observation" : "living-result-note"} id={quickCoach ? quickControlNoteId : undefined} data-testid="living-result-note">{observation}</p>}
           </Scorecard>
 
@@ -518,6 +522,7 @@ export function LivingResult({
               }} />
             {prioritizeFirstWinGear && caseSourceNote}
           </div>}
+          {prioritizeFirstWinGear && preparationNote}
           {prioritizeFirstWinGear && titleProgressCard}
           {problemText && <p role="alert" className="living-result-note">{problemText}</p>}
           {equipFailed && <p role="alert" className="living-result-note">{t('Could not equip. Try again or keep playing.', 'Не удалось надеть. Повторите или продолжите игру.')}</p>}
@@ -549,7 +554,8 @@ export function LivingResult({
               </p>}
             </section>
           )}
-          {immediateAction && <button type="button" autoFocus className="x2-cta is-block"
+          {immediateAction && <button type="button" autoFocus={!prioritizeFirstWinGear}
+            ref={prioritizeFirstWinGear ? focusFirstWinAction : undefined} className="x2-cta is-block"
             data-testid={reward.won ? 'wx-reward-next' : 'wx-reward-rematch'} disabled={busy}
             aria-label={reward.won ? qualification?.titleReady ? `${primaryLabel} · ${qualification.rival}` : primaryLabel : `${primaryLabel} · ${reward.rival}`}
             aria-describedby={titleObjective ? titleObjectiveId : firstWinRetry ? firstWinRetryId : recapNext && reward.won && !qualification?.titleReady ? recapDestinationId : undefined}
@@ -566,7 +572,8 @@ export function LivingResult({
                 : quickTrainingFirst ? t('Live development', 'Развитие для Live') : t('Develop athlete', 'Развить атлета')}
             </button>}
             {!quickTrainingFirst && trainAction}
-            <button type="button" autoFocus={!immediateAction} className="x2-btn is-quiet" data-testid="wx-reward-home" disabled={busy} onClick={event => onHome(event.detail === 0)}>
+            <button type="button" autoFocus={!immediateAction && !prioritizeFirstWinGear}
+              ref={!immediateAction && prioritizeFirstWinGear ? focusFirstWinAction : undefined} className="x2-btn is-quiet" data-testid="wx-reward-home" disabled={busy} onClick={event => onHome(event.detail === 0)}>
               <Home size={15} aria-hidden="true" />{t('Home', 'Домой')}
             </button>
           </div>

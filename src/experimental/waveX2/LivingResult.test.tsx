@@ -650,6 +650,9 @@ it('offers saved development points after an exact ordinary Live win when the ne
   expect(footerAt).toBeGreaterThan(trainerAt);
   expect(firstWin.indexOf('data-testid="result-title-progress"')).toBeGreaterThan(drawAt);
   expect(firstWin.indexOf('data-testid="earned-case-source"')).toBeGreaterThan(drawAt);
+  expect(firstWin.indexOf('data-testid="result-played-plan"')).toBeGreaterThan(drawAt);
+  expect(firstWin).toContain('data-first-win-gear="true"');
+  expect(firstWin.match(/<button[^>]*data-testid="wx-reward-next"[^>]*>/)?.[0]).not.toContain('autofocus');
   expect(firstWin).toContain('data-testid="px-review-upgrade"');
   expect(firstWin).toContain('data-testid="wx-reward-next"');
   expect(firstWin.match(/data-testid="result-review-home-investment"/g)).toHaveLength(1);
