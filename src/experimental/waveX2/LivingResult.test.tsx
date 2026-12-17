@@ -927,3 +927,38 @@ it('offers an early winner a no-spend route to the same next ordinary setup with
     expect(render(change)).not.toContain('wx-reward-review-next');
   }
 });
+
+it('places the exact ordinary Live result at its played club without marking a title', () => {
+  // Presentation-only fixture. Real-play verification uses previously earned receipts.
+  const original = createArchiveCareer(1000, 'sport-stable');
+  const state = { ...original, cleared: 1, matchSeq: 8 };
+  const base = playLiveSet(stageSetup('advanced').setup, CONVERGENCE_SCALE, 'idle');
+  const reward = { ...loss, rival: 'Rafa & Bea', scoreLabel: '2–4' };
+  const liveRecord = { ...base, slot: '1000:delta:8',
+    setup: { ...base.setup, seq: 8, frontierIndex: 1, champion: false, bo3Leg: undefined, rivalName: reward.rival },
+    outcome: { ...base.outcome, winner: 'far' as const, finalScore: { ...base.outcome.finalScore,
+      gamesPlayer: 2, gamesOpponent: 4, setsWonPlayer: 0, setsWonOpponent: 1 } } };
+  const render = (change: Partial<Parameters<typeof LivingResult>[0]> = {}) => renderToStaticMarkup(
+    <LivingResult {...actions} clubhouse explainRewardSource state={state} reward={reward} liveRecord={liveRecord} {...change} />);
+  const html = render();
+  expect(html).toContain('data-testid="wx-result-played-venue"');
+  expect(html).toContain('Regional Clay Circuit');
+  expect(html).toContain('/assets/duet-visual-excellence/career/emblem-regional-clay-circuit.webp');
+  expect(html).toContain('On court');
+  expect(html).toContain('Set lost');
+  expect(html).toContain('data-testid="wx-reward-rematch"');
+  expect(html).not.toContain('wx-result-earned-club-emblem');
+  expect(render({ru: true, t: (_en, ru) => ru})).toContain('Региональный грунт');
+  for (const change of [
+    { clubhouse: false }, { explainRewardSource: false }, { problemText: 'Reopen' },
+    { reward: {...reward, source: 'canonical' as const} },
+    { reward: {...reward, arenaEvent: 'glass' as const} }, { reward: {...reward, champion: true} },
+    { reward: {...reward, won: true} }, { reward: {...reward, scoreLabel: '1–4'} },
+    { liveRecord: undefined }, { liveRecord: {...liveRecord, slot:'2000:delta:8'} },
+    { liveRecord: {...liveRecord, setup: {...liveRecord.setup, seq:7}} },
+    { liveRecord: {...liveRecord, setup: {...liveRecord.setup, frontierIndex:0}} },
+    { liveRecord: {...liveRecord, setup: {...liveRecord.setup, frontierIndex:4}} },
+    { liveRecord: {...liveRecord, setup: {...liveRecord.setup, champion:true}} },
+    { state: {...state, cleared: 2} },
+  ]) expect(render(change)).not.toContain('wx-result-played-venue');
+});

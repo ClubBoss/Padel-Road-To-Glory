@@ -169,6 +169,16 @@ export function LivingResult({
     recordedScore?.setsWonPlayer === (reward.won ? 1 : 0) &&
     recordedScore?.setsWonOpponent === (reward.won ? 0 : 1)
     ? liveRecord.setup : undefined;
+  // Carry Matchday's location through the ordinary receipt without inferring it
+  // from the player's current club or using the earned-title treatment.
+  const ordinaryPlayedFrontier = playedSetup && !reward.champion && !reward.arenaEvent &&
+    !playedSetup.champion && !playedSetup.bo3Leg && !state.tour?.active &&
+    liveRecord?.slot === `${state.athlete.createdAtMs}:delta:${state.matchSeq}` &&
+    playedSetup.frontierIndex === state.cleared
+    ? FRONTIERS[playedSetup.frontierIndex] : undefined;
+  const playedVenue = ordinaryPlayedFrontier?.ordinaryRivals.some(pair => pair.name === reward.rival)
+    ? ordinaryPlayedFrontier : undefined;
+  const playedVenueArt = playedVenue ? DUET_CLUB_EMBLEMS[playedVenue.index] : undefined;
   const inspectFinal = liveRecord && playedSetup && !busy && !state.tour?.active &&
     !reward.champion && !reward.arenaEvent &&
     liveRecord.slot === `${state.athlete.createdAtMs}:delta:${state.matchSeq}` &&
@@ -447,7 +457,14 @@ export function LivingResult({
                   </div>
                 </> : <><Sign size={19} aria-hidden="true" /><h2 id="x2-result-title">{title}</h2></>}
               </div>
-              <span className="living-result-mode">{source}</span>
+              <span className="living-result-mode">
+                {source}
+                {playedVenue && <span className="living-result-mode-venue" data-testid="wx-result-played-venue">
+                  {playedVenueArt && <CareerArtImg src={playedVenueArt} width={18} height={18}
+                    decoding="async" fallback={null} />}
+                  {venueName(playedVenue.name, ru)}
+                </span>}
+              </span>
             </header>
             {scorePair ? <div className="living-result-board living-result-paired-board">
               <span className="x2-small living-result-own-label">{athleteArt}{pairLabel}</span>

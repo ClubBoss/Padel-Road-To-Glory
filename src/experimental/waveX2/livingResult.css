@@ -30,6 +30,14 @@
 .is-milestone .living-result-heading svg { color: var(--x2-gold); }
 .is-defeat .living-result-heading svg { color: var(--x2-text-2); }
 .living-result-mode { color: var(--x2-text-2); font-size: 11px; text-align: end; }
+.living-result-mode-venue {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 4px;
+  overflow-wrap: anywhere;
+}
+.living-result-mode-venue img { flex: none; object-fit: contain; }
 .living-result-board {
   background: #0b1522b3;
   border: 1px solid var(--x2-line-strong);
