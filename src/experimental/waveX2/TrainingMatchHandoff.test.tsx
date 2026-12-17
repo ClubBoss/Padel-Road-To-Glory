@@ -120,3 +120,25 @@ it('routes back to preparation, the unfinished set, or the finished receipt from
   expect(home({ state: draft, clubhouse: false, savedSet: 'result' }))
     .toContain('Continue match</button>');
 });
+
+it('keeps a completed drill actionable on Clubhouse Home even without an eligible match', () => {
+  const drillContinuation = {remaining:8,open:noOp};
+  const opts = {clubhouse:true,drillReceipt:effortOnly,drillContinuation};
+  const english = home(opts);
+  expect(english).toContain('Control: +12 effort');
+  expect(english).toContain('8 effort to next base rank');
+  expect(english).toContain('Review Control drills');
+  expect(english).not.toContain('training-match-setup');
+  expect(english.indexOf('wx-home-play')).toBeLessThan(english.indexOf('training-review-axis'));
+  const russian = home({...opts,ru:true,t:ru,trainingMatch:{...handoff,mode:'quick'}});
+  expect(russian).toContain('До следующего базового ранга: 8 усилий');
+  expect(russian).toContain('К тренировкам: Контроль');
+  expect(russian).toContain('Подготовка к быстрому сету');
+  for (const blocked of [
+    {...opts,disabled:true}, {...opts,busyPlay:true}, {...opts,clubhouse:false},
+    {...opts,state:startHomeProgram(state,'power')},
+    {...opts,state:{...state,draft:{} as NonNullable<typeof state.draft>}},
+    {...opts,drillReceipt:{axis:'endurance' as const,gain:0,effort:19}},
+    {...opts,drillReceipt:undefined},
+  ]) expect(home(blocked)).not.toContain('training-review-axis');
+});

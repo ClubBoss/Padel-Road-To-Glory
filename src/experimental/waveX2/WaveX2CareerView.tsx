@@ -24,7 +24,7 @@ import type { CourtSide, PrimaryAxisId } from '../../core/types';
 import { archiveModelName } from '../bplus/ArchivePanels';
 import { archiveModel, archiveTier, buyArchiveCase, equipArchiveModel, type ArchiveSlot } from '../bplus/archive';
 import type { LiveMatchRecord, RecorderCheckpoint } from '../liveSettlement/record';
-import { cancelHomeProgram, startCoach, startHomeProgram, toggleHomeProgram } from '../v10c/development';
+import { cancelHomeProgram, effortProgress, startCoach, startHomeProgram, toggleHomeProgram } from '../v10c/development';
 import {
   buyHomeTrainingEquipment,
   cancelDeltaStudy,
@@ -569,6 +569,15 @@ export function WaveX2CareerView({
     clubhouseV2: clubhouseV2 && continuousCareerRoutes && integrity && closure,
     recovery: Boolean(onReopen || problemText),
   });
+  const primaryReceiptAxis = receipt?.axis !== 'endurance' ? receipt?.axis : undefined;
+  const nextBaseProgress = clubhouseV2 && contextualDrill && nextTrainingUx && incremental?.curve
+    && primaryReceiptAxis && state.development && !disabled && !onReopen && !problemText && convergence?.earth === undefined
+    ? effortProgress(state, primaryReceiptAxis, incremental.curve) : undefined;
+  const drillContinuation = primaryReceiptAxis && nextBaseProgress && nextBaseProgress.goal > nextBaseProgress.effort
+    ? { remaining: nextBaseProgress.goal - nextBaseProgress.effort, open: (keyboard: boolean) => {
+      setTrainingFocusRequest({ axis: primaryReceiptAxis, keyboard });
+      goFromControl('athlete', keyboard, 'training');
+    } } : undefined;
   const reviewAllocation = completeRpg && nextTrainingUx && incremental?.inc.version === INC_VERSION_V2;
   const trainerBudget: AthleteTrainerBudgetControls | undefined =
     nextTrainingUx && incremental?.inc.version === INC_VERSION_V2 && !problemText && !onReopen
@@ -768,6 +777,7 @@ export function WaveX2CareerView({
             drillStatusButton={contextualDrill}
             drillReceipt={contextualDrill ? receipt : undefined}
             trainingMatch={trainingMatch}
+            drillContinuation={drillContinuation}
             onUpgradeHome={() => void onDevelop(improveDeltaHome)}
             onCollect={() => void onDevelop(collectDelta)}
             incremental={incremental ? { tier: incremental.inc.tier, tiers: configOf(incremental.inc).maxTiers,

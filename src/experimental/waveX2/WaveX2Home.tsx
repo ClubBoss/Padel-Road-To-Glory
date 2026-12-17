@@ -8,7 +8,7 @@ import { livingHomeState, type RecentHomeSet } from './livingHomeModel';
 import './livingHome.css';
 import './premiumHome.css';
 import './clubhouseHome.css';
-import { TrainingMatchHandoff, type TrainingMatchTarget } from './TrainingMatchHandoff';
+import { TrainingMatchHandoff, type DrillContinuation, type TrainingMatchTarget } from './TrainingMatchHandoff';
 import { savedSetCopy, type SavedSetPhase } from './savedSetPresentation';
 import type { DrillReceipt } from './drillProgress';
 import type { CSSProperties, ReactNode } from 'react';
@@ -61,6 +61,7 @@ export function WaveX2Home({
   drillStatusButton,
   drillReceipt,
   trainingMatch,
+  drillContinuation,
   onUpgradeHome,
   onCollect,
   incremental,
@@ -98,6 +99,7 @@ export function WaveX2Home({
   drillStatusButton?: boolean;
   drillReceipt?: DrillReceipt;
   trainingMatch?: TrainingMatchTarget;
+  drillContinuation?: DrillContinuation;
   onUpgradeHome: () => void;
   onCollect: () => void;
   /** V0.2 incremental slice (flag-gated): its home tier drives the room art, and its panel replaces the cosmetic move and sponsor chip. */
@@ -119,7 +121,9 @@ export function WaveX2Home({
   const drillLabel = earth ? `${names.endurance} · ${trainingClock(state, earth, t)}` : active ? `${kind} · ${names[active.axis]} · ${integrity ? trainingClock(state, active, t) : paused ? t('Paused', 'Пауза') : Math.ceil(active.remainingMs / 1000) + t('s', ' с')}`
     : drillReceipt && (drillReceipt.gain ? `${names[drillReceipt.axis]} +${drillReceipt.gain}`
       : t(`${names[drillReceipt.axis]} · +${drillReceipt.effort} effort`,`${names[drillReceipt.axis]} · +${drillReceipt.effort} усилий`));
-  const showTrainingMatch = !active && !earth && !state.draft && !disabled && !busyPlay && drillReceipt && trainingMatch;
+  const continuation = clubhouse && drillReceipt?.axis !== 'endurance' && drillContinuation;
+  const showTrainingMatch = !active && !earth && !state.draft && !disabled && !busyPlay && drillReceipt &&
+    (trainingMatch || continuation);
   const next = intent === undefined ? nextMatch(state) : intent;
   const rival = state.draft?.rivalName ?? next?.rivalName;
   const progress = titleProgress(state);
@@ -375,7 +379,7 @@ export function WaveX2Home({
         </p>}
         {!actionBeforeLineup && actions}
       </section>
-      {showTrainingMatch && <TrainingMatchHandoff receipt={drillReceipt} target={showTrainingMatch} ru={ru} t={t} />}
+      {showTrainingMatch && <TrainingMatchHandoff receipt={drillReceipt} target={trainingMatch} continuation={continuation || undefined} ru={ru} t={t} />}
       {cupRunway && <ClubRunway state={state} ru={ru} t={t} />}
       {incremental?.panel}
     </div>

@@ -4,9 +4,12 @@ import { AXIS, type T } from './waveX2Model';
 export type TrainingMatchTarget = { rival: string; mode?: 'live' | 'quick'; open: (keyboard: boolean) => void };
 
 /** Present the committed drill credit. This is navigation to setup, not a match action. */
-export function TrainingMatchHandoff({ receipt, target, t, ru }: {
+export type DrillContinuation = { remaining: number; open: (keyboard: boolean) => void };
+
+export function TrainingMatchHandoff({ receipt, target, continuation, t, ru }: {
   receipt: DrillReceipt;
-  target: TrainingMatchTarget;
+  target?: TrainingMatchTarget;
+  continuation?: DrillContinuation;
   t: T;
   ru: boolean;
 }) {
@@ -26,18 +29,25 @@ export function TrainingMatchHandoff({ receipt, target, t, ru }: {
       <p className="x2-small">
         {receipt.gain > 0 ? receipt.axis === 'endurance'
           ? t('New permanent Endurance rank saved.', 'Новый постоянный ранг выносливости сохранён.')
-          : target.mode === 'quick'
-          ? t(`${effect} · New base rank saved.`, `${effect} · Новый базовый ранг сохранён.`)
-          : t(`${effect} · New base rank carries into Live.`, `${effect} · Новый базовый ранг действует в Live.`)
+          : target && target.mode !== 'quick'
+          ? t(`${effect} · New base rank carries into Live.`, `${effect} · Новый базовый ранг действует в Live.`)
+          : t(`${effect} · New base rank saved.`, `${effect} · Новый базовый ранг сохранён.`)
           : t('Effort saved. No rank change yet.', 'Усилия сохранены. Ранг пока не вырос.')}
       </p>
-      <div className="x2-row">
+      {target && <div className="x2-row">
         <small>{t(`Next: ${target.rival}`, `Далее: ${target.rival}`)}</small>
         <button type="button" className="x2-btn is-small" style={{ minHeight: 44 }}
           data-testid="training-match-setup" onClick={event => target.open(event.detail === 0)}>
           {target.mode === 'quick' ? t('Quick set setup', 'Подготовка к быстрому сету') : t('Match setup', 'Подготовка к матчу')}
         </button>
-      </div>
+      </div>}
+      {continuation && <div className="x2-row" data-testid="training-drill-continuation">
+        <small>{t(`${continuation.remaining} effort to next base rank`, `До следующего базового ранга: ${continuation.remaining} усилий`)}</small>
+        <button type="button" className="x2-btn is-small is-quiet" style={{minHeight:44}}
+          data-testid="training-review-axis" onClick={event => continuation.open(event.detail === 0)}>
+          {t(`Review ${name} drills`, `К тренировкам: ${name}`)}
+        </button>
+      </div>}
     </section>
   );
 }
