@@ -1,4 +1,4 @@
-import { contentFans } from "./economy";
+import { contentFans, tierCap } from "./economy";
 import { formatCashCents } from "../../core/economy/ledger";
 
 import { createInitialLedger } from '../../core/economy/ledger';
@@ -7,7 +7,7 @@ import { renderToStaticMarkup } from 'react-dom/server';
 import { expect, it } from 'vitest';
 import { createArchiveCareer } from '../v10g/sportFirst';
 import { IncHomePanel } from './IncHomePanel';
-import { act, INC_VERSION_V2, freshInc, incCurve, configOf, trackYield, quote, uniqueMilestones, type IncState } from './state';
+import { act, INC_VERSION_V2, freshInc, incCurve, configOf, moveQuote, trackYield, quote, uniqueMilestones, type IncState } from './state';
 import { HomeDrill } from '../waveX2/HomeDrill';
 import { initializeDevelopment, startHomeProgram } from '../v10c/development';
 import { WaveX2Athlete } from '../waveX2/WaveX2Athlete';
@@ -153,4 +153,23 @@ it('compares fans and retained cash for computer options at the same reach, not 
   expect(render(v2,true)).toContain('При 350 фанатах');
   expect(render({...v2,content:{remainingMs:10000}})).not.toContain('data-testid="inc2-computer-budget"');
   expect(render(v2,false,true)).not.toContain('data-testid="inc2-computer-budget"');
+});
+
+it('distinguishes the last home prerequisite, shortfall and exact retained budget before an available move', () => {
+  const v2 = freshInc(delta,'phase2-200',undefined,INC_VERSION_V2);
+  const cap = tierCap(configOf(v2),v2.tier);
+  // Intentional configuration fixture, not an earned or completed relocation.
+  const ready = {...v2, local:{power:cap,agility:cap,control:cap,endurance:cap,computer:cap}};
+  const price = moveQuote(ready)!;
+  const render = (inc: IncState, cashCents: number, frozen = false, ru = false) => renderToStaticMarkup(<IncHomePanel
+    clubhouse state={frozen ? {...delta,draft:{rivalName:'Mia & Leo'}} as typeof delta : delta}
+    prop={{inc,cashCents,act:noop}} ru={ru} disabled={false} t={(en, local)=>ru?local:en} />);
+  const blocked = render({...ready,local:{...ready.local,computer:cap-1}},price);
+  expect(blocked).toContain('Still needed: Computer (1 level)');
+  expect(blocked).not.toContain('data-testid="inc2-move"');
+  expect(render(ready,price-1)).toContain('Short by $0.01 Cash');
+  expect(render(ready,price-1)).toMatch(/data-testid="inc2-move" disabled=""[^>]*aria-describedby="inc2-move-decision"/);
+  expect(render(ready,price+123)).toContain('Move · $1.23 Cash left');
+  expect(render(ready,price+123,true)).toContain('Finish or cancel the prepared set to move.');
+  expect(render(ready,price+123,false,true)).toContain('После переезда · останется $1.23');
 });
