@@ -102,7 +102,19 @@ it('shows the real post-Crown wins prerequisite before offering to choose an Are
       disabled={false} busyPlay={false} onPlay={noop} onOpenMatchday={noop} onOpenWardrobe={noop}
       onOpenTraining={noop} onUpgradeHome={noop} onCollect={noop} {...overrides}/>);
   expect(render()).toContain('Arena wins to unlock cups · 0/2');
+  expect(render()).toContain('Champions Arena');
   expect(render()).toContain('Open Arena match setup');
+  for (const ru of [false, true]) {
+    const prepared = render({
+      preparedDevelopment: true, ru, t: (en, local) => ru ? local : en,
+      intent: {champion:false, live:false, rivalName:'Santi & Clara', ordinaryName:'Santi & Clara'},
+    });
+    expect(prepared).toContain(ru ? 'Арена чемпионов' : 'Champions Arena');
+    expect(prepared).toContain(ru ? 'Победы до кубков арены · 0/2' : 'Arena wins to unlock cups · 0/2');
+    expect(prepared).toContain('data-testid="wx-ticket-rival"');
+    expect(prepared).toContain('Santi &amp; Clara');
+    expect(prepared.match(/data-testid="wx-home-play"/g)).toHaveLength(1);
+  }
   expect(render()).not.toContain('Choose an arena cup');
   expect(render({state:{...crown,localWins:1}})).toContain('Arena wins to unlock cups · 1/2');
   expect(render({state:{...crown,localWins:2}})).toContain('Choose an arena cup');

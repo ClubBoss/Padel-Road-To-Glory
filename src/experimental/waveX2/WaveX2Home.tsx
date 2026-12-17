@@ -1,4 +1,4 @@
-import { arenaCupWinGoal } from './livingCareerProgress';
+import { arenaCupWinGoal, livingDestination } from './livingCareerProgress';
 import './freezeExperience.css';
 import { ClubRunway } from '../convergenceCup/ClubRunway';
 import { StoryLink } from '../livingCareerV05/LivingCareerExtras';
@@ -126,8 +126,11 @@ export function WaveX2Home({
     ? state.tour?.active : undefined;
   const tourGoal = activeTour ? (activeTour.format === 'styles' ? t('Styles tour', 'Тур стилей') : t('Mastery tour', 'Тур мастерства'))
     + ` · ${activeTour.rounds.length}/${DELTA_ARENA_EVENTS.length}` : undefined;
-  const arenaWinGoal = clubhouse && playtest && living && !preparedDevelopment ? arenaCupWinGoal(state, ru, t) : undefined;
-  const quickOnly = !activeTour && eventChoice && explicitChoice && Boolean(next);
+  const arenaWinGoal = clubhouse && playtest && living ? arenaCupWinGoal(state, ru, t) : undefined;
+  const preparedArenaRival = arenaWinGoal && preparedDevelopment && !next?.live &&
+    next?.ordinaryName === rival && Boolean(rival) && !next?.arenaEvent && !next?.champion;
+  const quickOnly = !activeTour && eventChoice && (explicitChoice || preparedArenaRival) && Boolean(next);
+  const ticketVenue = arenaWinGoal ? livingDestination(state, ru, t, next).title : road.venue;
   const savedSetLabel = clubhouse && savedSet ? savedSetCopy(savedSet, t).label : undefined;
   const goal = draftOpen ? savedSetLabel ? t('Saved set', 'Сохранённый сет') : t('Match in progress', 'Матч начат') : next === null ? t('Choose an available opponent', 'Выберите доступного соперника')
     : quickOnly ? `${next?.arenaEvent ? ARENA_NAMES[ru ? 'ru' : 'en'][next.arenaEvent] : t('Selected match', 'Выбранный матч')} · ${t('Quick result', 'Быстрый результат')}`
@@ -287,7 +290,7 @@ export function WaveX2Home({
         <div className="x2-ticket-head">
           {playtest ? (
             <div>
-              <span className="x2-eyebrow">{road.venue}</span>
+              <span className="x2-eyebrow">{ticketVenue}</span>
               <p className="x2-ticket-objective">{tourGoal ?? arenaWinGoal ?? (experience && !draftOpen && !eventChoice
                 ? next?.champion ? t('Win the club title','Выиграть титул клуба')
                   : t(`To unlock title set · ${progress.wins}/${progress.needed}`, `До титульного сета · ${progress.wins}/${progress.needed}`)
