@@ -214,3 +214,36 @@
   background: linear-gradient(155deg, #342c1e, #202c2a);
   border-color: #d9a77599;
 }
+
+/* Wave II Stage 5 — Long-Term Career Milestones (Early -> Mid -> Post-Crown):
+   Make earned career beats, learned Soft Angle, and post-Crown Champions Arena
+   read as unmistakable chapters of a long sporting career. */
+.x2[data-ux-direction="clubhouse"] .lc-road-beat {
+  padding: 7px 10px;
+  border-radius: 0 8px 8px 0;
+  background: linear-gradient(110deg, #203431, #192727);
+  border-inline-start: 3px solid var(--club-copper, #e4a978);
+}
+.x2[data-ux-direction="clubhouse"] [data-testid="wx-road-earned"] {
+  border-inline-start-color: var(--club-teal, #96cebf);
+}
+.x2[data-ux-direction="clubhouse"] [data-testid="wx-road-earned"] > svg,
+.x2[data-ux-direction="clubhouse"] [data-testid="wx-season-technique"] > svg {
+  color: var(--club-teal, #96cebf);
+}
+.x2[data-ux-direction="clubhouse"] [data-testid="wx-road-payoff"] > svg {
+  color: var(--club-copper, #e4a978);
+}
+.x2[data-ux-direction="clubhouse"] [data-testid="wx-season-technique"] {
+  border-inline-start-color: var(--club-teal, #96cebf);
+  background: linear-gradient(110deg, #1d3834, #182627);
+}
+.x2[data-ux-direction="clubhouse"] [data-testid="career-season-arena"] {
+  background: linear-gradient(95deg, #3c311f, #212e2c);
+  border-inline-start: 3px solid #f6cf84;
+  border-radius: 8px;
+}
+.x2[data-ux-direction="clubhouse"] [data-testid="career-season-clincher"] {
+  color: #f3d7a8;
+  font-weight: 600;
+}

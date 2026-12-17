@@ -50,3 +50,45 @@
 .pier-school-mentor.floors-mentor-portrait {grid-template-columns:46px minmax(0,1fr);column-gap:10px;align-items:center}
 .floors-mentor-portrait img {width:46px;height:46px;object-fit:contain;grid-row:1 / span 2;align-self:center;background:#302c39;border:1px solid #786474;border-radius:8px}
 .floors-mentor-portrait strong,.floors-mentor-portrait span {grid-column:2;overflow-wrap:anywhere}
+
+/* Wave II Stage 5 — Long-Term Career Experience (School Practice & Mentors):
+   Harmonize all four school benches (Elena, Sofia, Lucas, Marco), the Tide
+   keepsake, and school progression disclosures into the Clubhouse palette. */
+.x2[data-ux-direction="clubhouse"] .pier {
+  background: linear-gradient(165deg, #1d2d2c, #152223);
+  border: 1px solid #8c6d5066;
+  border-radius: 12px;
+  color: #f6ebd6;
+}
+.x2[data-ux-direction="clubhouse"] .pier button {
+  background: #213433;
+  border: 1px solid #6b887e52;
+  color: #f6ebd6;
+}
+.x2[data-ux-direction="clubhouse"] .pier button[aria-pressed="true"] {
+  background: #2b4741;
+  box-shadow: inset 0 0 0 1.5px currentColor;
+}
+.x2[data-ux-direction="clubhouse"] .pier .pier-primary:not(:disabled),
+.x2[data-ux-direction="clubhouse"] .pier-premium [data-testid="tide-train"] {
+  background: linear-gradient(180deg, #ffe8b9, #edc18a);
+  border-color: #ffe9c2;
+  color: #2c2015;
+}
+.x2[data-ux-direction="clubhouse"] .pier-school-panel details,
+.x2[data-ux-direction="clubhouse"] .pier-premium .pier-technique {
+  background: #222929;
+  border: 1px solid #8a6d5552;
+}
+.x2[data-ux-direction="clubhouse"] .pier button.pier-clue {
+  background: linear-gradient(135deg, #3c3024, #202b2a);
+  border: 1px solid #d7a97678;
+  color: #ffebc7;
+}
+.x2[data-ux-direction="clubhouse"] .floors-mentor-portrait img {
+  background: #223532;
+  border-color: #c59b7180;
+}
+.x2[data-ux-direction="clubhouse"] .pier-progress {
+  color: var(--club-teal, #96cebf);
+}

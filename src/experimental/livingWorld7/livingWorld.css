@@ -193,3 +193,24 @@ div.lw-road-stop{cursor:default}
   border: 1px solid #a47e5c54;
   border-inline-start: 3px solid var(--club-copper, #e4a978);
 }
+
+/* Wave II Stage 5 — Title Moment & Voice Framing (Clubhouse):
+   Distinguish earned title clinches from hard-fought title losses with dignified
+   Clubhouse depth while preserving reduced-motion safeguards. */
+.x2[data-ux-direction="clubhouse"] .lw-moment[data-kind="won"] {
+  border-color: #f6cf84;
+  box-shadow: 0 10px 26px rgba(7, 12, 12, 0.52), inset 0 1px 0 rgba(255, 229, 179, 0.25);
+}
+.x2[data-ux-direction="clubhouse"] .lw-moment[data-kind="lost"] {
+  border-color: #a68673;
+}
+.x2[data-ux-direction="clubhouse"] .lw-voice {
+  background: rgba(18, 26, 26, 0.84);
+  border: 1px solid #b58c644f;
+  border-inline-start: 3px solid var(--club-copper, #e4a978);
+}
+.x2[data-ux-direction="clubhouse"] .lw-mentor {
+  background: rgba(16, 25, 25, 0.68);
+  border: 1px solid rgba(255, 255, 255, 0.06);
+  border-inline-start: 3px solid var(--accent, #f3cd8d);
+}

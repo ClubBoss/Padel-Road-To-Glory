@@ -12,3 +12,22 @@
 .living5-link svg { flex: none; }
 .living5-link span { text-decoration: underline; text-underline-offset: .17em; overflow-wrap: anywhere; }
 .living5-link:focus-visible { outline: 2px solid currentColor; outline-offset: 2px; }
+
+/* Wave II Stage 5 — Long-Term Career Experience (Earned Honors & Story Links):
+   Give optional journal chapters and earned honors clear Clubhouse distinction. */
+.x2[data-ux-direction="clubhouse"] .living5-link {
+  color: #f5e2c4;
+}
+.x2[data-ux-direction="clubhouse"] .living5-link svg {
+  color: var(--club-copper, #e4a978);
+}
+.x2[data-ux-direction="clubhouse"] .living5-shelf {
+  background: linear-gradient(155deg, #272924, #192525);
+  border-color: #c99d7666;
+}
+.x2[data-ux-direction="clubhouse"] .living5-shelf li[data-testid^="living5-honor-club-"] > svg {
+  color: #f3cd8d;
+}
+.x2[data-ux-direction="clubhouse"] .living5-shelf li[data-testid^="living5-honor-arena-"] > svg {
+  color: #9de4d4;
+}
