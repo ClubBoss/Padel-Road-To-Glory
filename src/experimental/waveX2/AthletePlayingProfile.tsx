@@ -39,8 +39,8 @@ export function AthletePlayingProfile({state, ranks, ru, t, openTraining, openGe
       </tr>)}</tbody>
     </table>
     <p className="x2-small">{t(
-      'Train to grow the base in both modes. Development points and worn kit are distinct Live inputs.',
-      'Тренировки развивают базу для обоих режимов. Очки развития и надетое снаряжение учитываются отдельно в Live.',
+      'Train to grow the base in both modes. Development points and worn kit are distinct Live inputs. Endurance trains separately; this comparison shows no Endurance modifier.',
+      'Тренировки развивают базу для обоих режимов. Очки развития и надетое снаряжение учитываются отдельно в Live. Выносливость тренируется отдельно; здесь её модификатор не показан.',
     )}</p>
     {(openTraining || openGear) && <div className="x2-split">
       {openTraining && <button type="button" className="x2-btn" style={{minHeight:44}} onClick={openTraining}>{t('Open training','К тренировкам')}</button>}
