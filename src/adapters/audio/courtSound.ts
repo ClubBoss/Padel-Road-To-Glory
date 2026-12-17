@@ -15,6 +15,7 @@ export class CourtSound {
   private bus?: GainNode;
   private readonly buffers = new Map<CourtImpactKind, AudioBuffer>();
   private readonly voices = new Set<AudioBufferSourceNode>();
+  private quietStep?: AudioBufferSourceNode;
   private mode: CourtAudioMode = 'synth';
   private volume = 1;
 
@@ -36,7 +37,15 @@ export class CourtSound {
     if (this.bus && this.ctx) this.bus.gain.setTargetAtTime(volume, this.ctx.currentTime, 0.012);
   }
 
-  play(baseline?: SoundKind, court?: CourtImpact): void {
+  /** Clubhouse motion belongs behind actual contacts. One optional step only
+   * in a frame without a material or point cue, and leave capacity for the
+   * next authentic ball event even when frame draining is accelerated. */
+  playQuietFrameStep(step: CourtImpact | undefined, foreground: boolean): void {
+    if (foreground || step?.kind !== 'step' || this.quietStep || this.voices.size >= MAX_VOICES - 2) return;
+    this.play(undefined, step, true);
+  }
+
+  play(baseline?: SoundKind, court?: CourtImpact, quietStep = false): void {
     if (this.volume === 0 || !this.ctx || this.ctx.state !== 'running' || document.hidden) return;
     if (this.mode === 'synth' ? !baseline : !court && !baseline) return;
     try {
@@ -76,9 +85,11 @@ export class CourtSound {
         level.disconnect();
         panner?.disconnect();
         this.voices.delete(source);
+        if (this.quietStep === source) this.quietStep = undefined;
       };
       source.start();
       this.voices.add(source);
+      if (quietStep) this.quietStep = source;
     } catch {
       // The output device can disappear between the availability check and play.
     }
@@ -87,6 +98,7 @@ export class CourtSound {
   stop(): void {
     for (const voice of this.voices) voice.stop();
     this.voices.clear();
+    this.quietStep = undefined;
     this.bus?.disconnect();
     this.bus = undefined;
   }

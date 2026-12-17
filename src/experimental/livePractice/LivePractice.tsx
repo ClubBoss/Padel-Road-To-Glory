@@ -12,6 +12,7 @@ import type { StageRect } from '../integratedMatch/courtProjection';
 import { computeCourtStageRect } from '../integratedMatch/courtProjection';
 import { loadPadelSpritePack, type PadelSpritePack } from '../integratedMatch/spriteAtlas';
 import { soundFx } from '../../adapters/audio/soundFx';
+import type { CourtImpact } from '../../adapters/audio/courtImpacts';
 import { CourtSound, type CourtAudioMode } from '../../adapters/audio/courtSound';
 import { CourtJoystick, HELD_FAMILY_V2 } from './joystick';
 import { LiveMatchRecorder, type RecorderCheckpoint, type LiveMatchRecord } from '../liveSettlement/record';
@@ -595,6 +596,8 @@ export function LivePractice({ disposable }: { disposable?: DisposableLiveSet } 
           update({ cue: 'takeover' });
         }
         let overBudget = false;
+        let quietStep: CourtImpact | undefined;
+        let foregroundSound = false;
         playback.run(elapsed, paceRef.current, () => !point.result, () => {
           const aimSample = aimer.sample();
           const direction = aimSample && { x: aimSample.x, y: aimSample.z };
@@ -604,7 +607,10 @@ export function LivePractice({ disposable }: { disposable?: DisposableLiveSet } 
           if (visualModeRef.current) tracker.recordBall(point, 11);
           if (audio && !point.ready && !point.result) {
             const footstep = feet.step(point.athletes[0]!);
-            if (footstep) audio.play(undefined, footstep);
+            if (footstep) {
+              if (clubhouseHud) quietStep = footstep;
+              else audio.play(undefined, footstep);
+            }
           }
           if (recorder && !recorder.withinBudget(point)) {
             joystick.release();
@@ -642,8 +648,10 @@ export function LivePractice({ disposable }: { disposable?: DisposableLiveSet } 
           if (event.kind === 'whiff') showCue('whiff', 85);
           if (event.kind === 'stroke' && event.offGlass) showCue('recovery', 95);
           if (audio) {
-            audio.play(experience ? courtTone(event, point.serve?.attempt) : baselineTone(event, point.serve?.attempt),
-              clubhouseHud ? spatialCourtImpact(event) : courtImpact(event));
+            const tone = experience ? courtTone(event, point.serve?.attempt) : baselineTone(event, point.serve?.attempt);
+            const impact = clubhouseHud ? spatialCourtImpact(event) : courtImpact(event);
+            if (tone || impact) foregroundSound = true;
+            audio.play(tone, impact);
             if (hapticsRef.current) {
               const pattern = racketHaptic(event);
               if (pattern) vibrate(pattern);
@@ -669,6 +677,9 @@ export function LivePractice({ disposable }: { disposable?: DisposableLiveSet } 
             }
           }
         }
+        // Automatic catch-up may drain several ticks. Don't let Alex's
+        // incidental steps precede or mask recorded contact/point cues.
+        if (clubhouseHud) audio?.playQuietFrameStep(quietStep, foregroundSound);
         if (visualModeRef.current && display.cue && !point.result && cueUntilTick >= 0 && point.tick >= cueUntilTick) {
           cueUntilTick = -1;
           update({ cue: undefined, cueTier: undefined });

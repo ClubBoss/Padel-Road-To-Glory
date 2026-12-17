@@ -51,3 +51,47 @@ describe('CourtSound stereo envelope', () => {
     expect(tone).toHaveBeenCalledWith('point_win',gains[0]);
   });
 });
+
+describe('Clubhouse frame audio foreground', () => {
+  const footstep = {kind:'step',strength:.5} as const;
+  it('does not mix a caught-up footstep into the frame containing a contact and the point cue', () => {
+    const { gains, ctx, source } = context(false);
+    const tone = vi.spyOn(soundFx,'playTone').mockImplementation(()=>{});
+    const audio = new CourtSound();
+    audio.configure('court',.72);
+    audio.activate();
+    // Auto may drain both contact and second-bounce terminal in the same UI frame.
+    audio.play('glass',{kind:'glass',strength:.85});
+    audio.play('point_win');
+    audio.playQuietFrameStep(footstep,true);
+    expect(ctx.createBufferSource).toHaveBeenCalledOnce();
+    expect(tone).toHaveBeenCalledWith('point_win',gains[0]);
+    expect(source.start.mock.invocationCallOrder[0]).toBeLessThan(tone.mock.invocationCallOrder[0]!);
+  });
+
+  it('allows only one real optional step, reserves capacity for ball events, and resets on mute', () => {
+    const { ctx, source } = context(false);
+    const more = Array.from({length:5},()=>({...source, start:vi.fn(),stop:vi.fn(),onended:()=>{}}));
+    ctx.createBufferSource.mockImplementationOnce(()=>source);
+    for (const voice of more) ctx.createBufferSource.mockImplementationOnce(()=>voice);
+    const audio = new CourtSound();
+    audio.configure('court',.72);
+    audio.activate();
+    audio.playQuietFrameStep(footstep,false);
+    audio.playQuietFrameStep(footstep,false);
+    expect(ctx.createBufferSource).toHaveBeenCalledOnce();
+    source.onended();
+    for (let i = 0; i < 3; i++) audio.play('glass',{kind:'glass',strength:.85});
+    audio.playQuietFrameStep(footstep,false); // preserve two slots for the next court event
+    expect(ctx.createBufferSource).toHaveBeenCalledTimes(4);
+    audio.play('glass',{kind:'glass',strength:.85});
+    audio.play('racket',{kind:'racket',strength:.5});
+    expect(ctx.createBufferSource).toHaveBeenCalledTimes(6);
+    audio.configure('court',0);
+    audio.playQuietFrameStep(footstep,false);
+    expect(ctx.createBufferSource).toHaveBeenCalledTimes(6);
+    audio.configure('court',.72);
+    audio.playQuietFrameStep(footstep,false);
+    expect(ctx.createBufferSource).toHaveBeenCalledTimes(7);
+  });
+});
