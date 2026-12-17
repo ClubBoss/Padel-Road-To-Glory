@@ -44,6 +44,10 @@ describe('A permanent point has an explicit, truthful, optional review', () => {
   it('distinguishes Quick base-stat growth from Live point allocation, only in eligible Quick preparation', () => {
     const base={rpg:earned,delta,disabled:false,ru:false,act:noop};
     const en=renderToStaticMarkup(<LegacyAthlete {...base} ordinaryQuickPrep />);
+    expect(en).toContain(`Quick base ranks: Power ${delta.athlete.axes.power} · Agility ${delta.athlete.axes.agility} · Control ${delta.athlete.axes.control}</strong>`);
+    expect(en).toContain('Live stats below include development ranks and equipped kit.');
+    expect(en).not.toContain('Base + kit.');
+    expect(en).toMatch(/aria-describedby="[^"]+" aria-label="Invest a point: Fire/);
     expect(en).toContain('These points and Soft Angle do not affect Quick sets.');
     expect(en).toContain('Train Power, Agility or Control to build toward a base rank that Quick uses.');
     expect(renderToStaticMarkup(<LegacyAthlete {...base} ru ordinaryQuickPrep />)).toContain('Эти очки и «Мягкий угол» не влияют на быстрые сеты.');
