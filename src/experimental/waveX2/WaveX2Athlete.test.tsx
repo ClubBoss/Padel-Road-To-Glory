@@ -164,6 +164,13 @@ it('previews lawful Short, Focus and Coach effects and carried effort from the s
     expect(html).toContain(ru ? 'Тренер: ранг 5 · усилия к следующему рангу: 4/40' : 'Coach: rank 5 · 4/40 effort toward the next rank');
     expect(html).toContain('aria-describedby="wx-focus-impact-power"');
     expect(html).toContain('aria-describedby="wx-coach-impact-power"');
+    expect(html).not.toContain('wx-training-rank-plan');
+    const plan = renderToStaticMarkup(<WaveX2Athlete {...props} clubhouse />);
+    expect(plan).toContain(ru ? 'Бесплатно до ранга 5' : 'Reach rank 5 for free');
+    expect(plan).toContain(ru ? 'Только короткие 2 × · 2 мин занятий' : 'Short only 2 × · 2 min training');
+    expect(plan).toMatch(ru ? /Только фокус 1 × · (5|30) мин занятий/ : /Focus only 1 × · (5|30) min training/);
+    expect(renderToStaticMarkup(<WaveX2Athlete {...props} clubhouse disabled />)).not.toContain('wx-training-rank-plan');
+    expect(renderToStaticMarkup(<WaveX2Athlete {...props} clubhouse state={startHomeProgram(state, 'power')} />)).not.toContain('wx-training-rank-plan');
     const agility=renderToStaticMarkup(<WaveX2Athlete {...props} focusAxis="agility" />);
     expect(agility).toContain('data-testid="wx-focus-impact-agility"');
     expect(agility).not.toContain('data-testid="wx-focus-impact-power"');

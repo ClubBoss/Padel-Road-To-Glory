@@ -639,6 +639,17 @@ export function WaveX2Athlete({
                     : t(`rank ${rank} · MAX`, `ранг ${rank} · МАКС`);
               }
               const selectedImpact = impact(preview);
+              const remaining = goal - effort;
+              const focusMs = state.world?.functional ? FOCUSED_HOME_MS : EXTENDED_HOME_MS;
+              // Compare complete free routes to the first rank threshold at current yields.
+              // A pending drill, frozen draft or disabled action is not an available route.
+              const compareRoutes = clubhouse && trainer && state.development && !busy && !disabled &&
+                remaining > 0 && currentEffort > 0 && focusEffort > 0;
+              const route = (credit: number, durationMs: number) => {
+                const count = Math.ceil(remaining / credit);
+                const minutes = count * durationMs / 60000;
+                return t(`${count} × · ${minutes} min training`, `${count} × · ${minutes} мин занятий`);
+              };
               const canPreviewChoices = trainer && !busy && !disabled && focusEffort > 0;
               const focusImpact = canPreviewChoices ? impact(creditEffort(state, a, focusEffort, curve)) : undefined;
               const coachImpact = canPreviewChoices && coachQuote ? impact(creditEffort(state, a, coachQuote.effort, curve)) : undefined;
@@ -676,6 +687,11 @@ export function WaveX2Athlete({
                         {selectedImpact}
                       </span>}
                       {!preview && program?.axis===a && <> · {t('On completion', 'По завершении')} +{completion}</>}
+                    </p>}
+                    {compareRoutes && <p className="x2-small" data-testid="wx-training-rank-plan">
+                      <strong>{t(`Reach rank ${shownRank + 1} for free`, `Бесплатно до ранга ${shownRank + 1}`)}</strong><br />
+                      {t('Short only', 'Только короткие')} {route(currentEffort, HOME_MS)}<br />
+                      {t('Focus only', 'Только фокус')} {route(focusEffort, focusMs)}
                     </p>}
                     <button type="button" className="x2-cta club-drill-primary" style={convergence ? {minHeight:44}:undefined} data-testid={`wx-train-${a}`} disabled={disabled || busy} onClick={() => onTrainAxis(a, false)}>
                       <Play size={16} aria-hidden="true" />
