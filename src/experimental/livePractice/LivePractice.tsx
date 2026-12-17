@@ -430,7 +430,7 @@ export function LivePractice({ disposable }: { disposable?: DisposableLiveSet } 
     const continuousCourt = premium && continuousPresentation;
     const clubhousePresentation = clubhouseHud && continuousCourt;
     const tracker = new LocomotionTracker(premium, continuousCourt, clubhousePresentation);
-    const audio = (compareAudio || experience) ? new CourtSound() : null;
+    const audio = (compareAudio || experience) ? new CourtSound(clubhousePresentation) : null;
     if (experience && audio) {
       audio.configure('court', feedbackRef.current ? 0.72 : 0);
       // Play/Resume was already a gesture in the parent career when available.
@@ -439,6 +439,7 @@ export function LivePractice({ disposable }: { disposable?: DisposableLiveSet } 
     }
     audioSession.current = audio;
     const feet = new FootstepTracker();
+    const otherFeet = new Map<string, FootstepTracker>();
     let closure: PointClosure | null = null;
     let closureDoneAt = 0;
     let pausedClosureAt: number | undefined;
@@ -601,6 +602,7 @@ export function LivePractice({ disposable }: { disposable?: DisposableLiveSet } 
               frozenComparison ? loaded.current?.builds : { alex: BUILD_PRESETS[buildRef.current] }, receiver, undefined, racketVersion);
         tracker.reset();
         feet.reset();
+        otherFeet.clear();
         contacts = [];
         eventIndex = 0;
         cueUntilTick = -1;
@@ -653,6 +655,23 @@ export function LivePractice({ disposable }: { disposable?: DisposableLiveSet } 
             if (footstep) {
               if (clubhouseHud) quietStep = continuousCourt ? placeCourtSound(footstep, alex.x, alex.z, true) : footstep;
               else audio.play(undefined, footstep);
+            }
+            if (clubhousePresentation) {
+              for (const athlete of point.athletes) {
+                if (athlete === alex) continue;
+                let steps = otherFeet.get(athlete.id);
+                if (!steps) {
+                  steps = new FootstepTracker();
+                  otherFeet.set(athlete.id, steps);
+                }
+                const step = steps.step(athlete);
+                if (!step) continue;
+                const spatial = placeCourtSound(step, athlete.x, athlete.z, true);
+                const distanceGain = (spatial.distanceGain ?? 1) * (athlete.team === alex.team ? .62 : .42);
+                if (!quietStep || (quietStep.distanceGain ?? 1) < distanceGain) {
+                  quietStep = { ...spatial, distanceGain };
+                }
+              }
             }
           }
           if (recorder && !recorder.withinBudget(point)) {

@@ -1,4 +1,5 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
+import { buildCourtImpulses } from './courtImpacts';
 import { CourtSound } from './courtSound';
 import { soundFx } from './soundFx';
 
@@ -113,4 +114,26 @@ describe('Clubhouse frame audio foreground', () => {
     audio.playQuietFrameStep(footstep,false);
     expect(ctx.createBufferSource).toHaveBeenCalledTimes(7);
   });
+});
+
+it('adds a quiet indoor tail to ball contacts without adding voices or altering steps', () => {
+  const dry = buildCourtImpulses();
+  const indoor = buildCourtImpulses(true);
+  for (const kind of ['glass', 'racket', 'hard_racket', 'soft_racket'] as const) {
+    const original = dry.get(kind)!;
+    const response = indoor.get(kind)!;
+    expect(response.slice(0, 432)).toEqual(original.slice(0, 432));
+    const tail = response.slice(original.length);
+    expect(Math.max(...tail.map(Math.abs))).toBeGreaterThan(0.0001);
+    expect(Math.max(...tail.map(Math.abs))).toBeLessThan(0.25);
+    expect(response.at(-1)).toBe(0);
+  }
+  expect(indoor.get('step')).toEqual(dry.get('step'));
+  expect(indoor.get('turf')).toEqual(dry.get('turf'));
+  const { ctx } = context(true);
+  const audio = new CourtSound(true);
+  audio.configure('court', .72);
+  audio.activate();
+  audio.play('glass', { kind: 'glass', strength: .85, pan: -.44 });
+  expect(ctx.createBufferSource).toHaveBeenCalledOnce();
 });

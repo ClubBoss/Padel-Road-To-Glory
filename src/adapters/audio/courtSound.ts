@@ -19,6 +19,8 @@ export class CourtSound {
   private mode: CourtAudioMode = 'synth';
   private volume = 1;
 
+  constructor(private readonly indoor = false) {}
+
   activate(): void {
     try {
       const ctx = soundFx.activate();
@@ -110,7 +112,7 @@ export class CourtSound {
   private prepare(): void {
     if (!this.ctx || this.buffers.size) return;
     const buffers = new Map<CourtImpactKind, AudioBuffer>();
-    for (const [kind, pcm] of buildCourtImpulses()) {
+    for (const [kind, pcm] of buildCourtImpulses(this.indoor)) {
       const buffer = this.ctx.createBuffer(1, pcm.length, IMPACT_SAMPLE_RATE);
       buffer.copyToChannel(pcm, 0);
       buffers.set(kind, buffer);

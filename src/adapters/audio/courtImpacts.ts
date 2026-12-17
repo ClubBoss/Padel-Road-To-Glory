@@ -33,8 +33,29 @@ const PROFILES: Readonly<Record<CourtImpactKind, ImpactProfile>> = {
   step: { ms: 96, decay: 66, noise: 0.67, cutoff: 1220, modes: [[92, 0.35, 89], [197, 0.27, 116]] },
 };
 
-export function buildCourtImpulses(): ReadonlyMap<CourtImpactKind, Float32Array<ArrayBuffer>> {
-  return new Map(Object.entries(PROFILES).map(([kind, profile]) => [kind as CourtImpactKind, buildImpulse(profile)]));
+export function buildCourtImpulses(indoor = false): ReadonlyMap<CourtImpactKind, Float32Array<ArrayBuffer>> {
+  return new Map(Object.entries(PROFILES).map(([kind, profile]) => {
+    const dry = buildImpulse(profile);
+    return [kind as CourtImpactKind, indoor && (kind === 'glass' || kind.endsWith('racket'))
+      ? indoorReflections(dry) : dry];
+  }));
+}
+
+// Quiet early reflections from the enclosure. Bake them into the material
+// response so each real contact still consumes one voice and stops on mute.
+function indoorReflections(dry: Float32Array): Float32Array<ArrayBuffer> {
+  const taps = [[18, .14], [34, .09], [56, .055]] as const;
+  const wet = new Float32Array(dry.length + IMPACT_SAMPLE_RATE * 56 / 1000);
+  wet.set(dry);
+  for (const [ms, gain] of taps) {
+    const delay = IMPACT_SAMPLE_RATE * ms / 1000;
+    let reflection = 0;
+    for (let i = 0; i < dry.length; i++) {
+      reflection += (dry[i]! - reflection) * .42;
+      wet[delay + i]! += reflection * gain * Math.min(1, (dry.length - 1 - i) / 120);
+    }
+  }
+  return wet;
 }
 
 function buildImpulse(profile: ImpactProfile): Float32Array<ArrayBuffer> {
