@@ -699,3 +699,48 @@
   position: static;
   margin: 6px 8px 0;
 }
+
+/* Pair-aligned Clubhouse score: a glance can track one side vertically.
+   Dynamic point widths never change the score container from normal flow. */
+.live-practice[data-ux-direction="clubhouse"] .paired-score {
+  grid-template-columns: minmax(0, 1fr) minmax(0, auto) minmax(0, 1fr);
+  column-gap: clamp(2px, 1vi, 6px);
+  align-items: baseline;
+  inline-size: 100%;
+  max-inline-size: 100%;
+}
+.live-practice[data-ux-direction="clubhouse"] .paired-score :is(.paired-score-own,.paired-score-left) { grid-column: 1; }
+.live-practice[data-ux-direction="clubhouse"] .paired-score :is(.paired-score-dash,.paired-score-point-label) { grid-column: 2; }
+.live-practice[data-ux-direction="clubhouse"] .paired-score .paired-score-right { grid-column: 3; }
+.live-practice[data-ux-direction="clubhouse"] .paired-score-own {
+  color: var(--practice-accent);
+  font-size: .65rem;
+  font-weight: 700;
+  overflow-wrap: anywhere;
+  min-inline-size: 0;
+}
+.live-practice[data-ux-direction="clubhouse"] .paired-score-value {
+  color: var(--practice-ink);
+  font-size: 1.18rem;
+  font-weight: 750;
+}
+.live-practice[data-ux-direction="clubhouse"] .paired-score-dash { color: var(--practice-muted); }
+.live-practice[data-ux-direction="clubhouse"] .paired-score :is(.paired-score-point,.paired-score-point-label) {
+  color: var(--practice-muted);
+  font-size: .7rem;
+  font-weight: 680;
+  min-inline-size: 0;
+  overflow-wrap: anywhere;
+}
+.live-practice[data-ux-direction="clubhouse"] .paired-score[data-point-kind="tie-break"] :is(.paired-score-point,.paired-score-point-label) {
+  background: #243c3b;
+  color: #ffdeb1;
+  border-radius: 3px;
+  inline-size: 100%;
+  padding-block: 2px;
+  text-align: center;
+}
+.live-practice[data-ux-direction="clubhouse"][data-phase="ready"] .playtest-status > .live-practice-serve {
+  border-inline-start: 2px solid var(--practice-accent);
+  color: var(--practice-ink);
+}

@@ -831,8 +831,8 @@ export function LivePractice({ disposable }: { disposable?: DisposableLiveSet } 
             aria-label={disposable?.returnSurface === 'cup' ? translated('Back to Cup', 'К кубку') : t.back}><ArrowLeft size={18} aria-hidden="true" /></a>
           <div className="live-practice-score" role="status" aria-label={`${translated('Your pair', 'Ваша пара')} (${nearName}) ${hud.near}, ${farName} ${hud.far}${(selective || premiumHud) && hud.set
             ? `, ${hud.set.tieBreak ? t.tieBreakWord : translated('Points', 'Очки')} ${hud.set.points.join('–')}` : ''}`}>
-            {premiumHud ? <PremiumScore own={translated('You', 'Вы')} games={[hud.near, hud.far]}
-              points={hud.set ? { values: hud.set.points, label: hud.set.tieBreak ? translated('TB', 'ТБ') : translated('Pts', 'Очки') } : undefined} />
+            {premiumHud ? <PremiumScore paired={clubhouseHud} own={translated('You', 'Вы')} games={[hud.near, hud.far]}
+              points={hud.set ? { values: hud.set.points, label: hud.set.tieBreak ? translated('TB', 'ТБ') : translated('Pts', 'Очки'), tieBreak: hud.set.tieBreak } : undefined} />
               : <>
                 <span className="live-practice-own-score">
                   <small aria-hidden="true">{translated('You', 'Вы')}</small>{hud.near}

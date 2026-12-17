@@ -11,6 +11,21 @@ describe('premium court score hierarchy', () => {
     expect(markup).toContain('Очки');
     expect(markup).not.toMatch(/tabindex|button|role="status"/i);
   });
+  it('keeps the Clubhouse points aligned to their real pair scores and the tie-break semantic', () => {
+    const markup = renderToStaticMarkup(<PremiumScore paired own="Вы" games={[4, 4]}
+      points={{ values: ['12', '10'], label: 'ТБ', tieBreak: true }}/>);
+    expect(markup).toContain('data-point-kind="tie-break"');
+    expect(markup).toContain('class="paired-score-point paired-score-left">12</span>');
+    expect(markup).toContain('class="paired-score-point paired-score-right">10</span>');
+    expect(markup).toContain('aria-hidden="true"');
+    expect(markup).not.toMatch(/tabindex|button|role="status"/i);
+    const regular = renderToStaticMarkup(<PremiumScore paired own="You" games={[2, 3]}
+      points={{ values: ['30', '15'], label: 'Pts' }}/>);
+    expect(regular).toContain('data-point-kind="regular"');
+    expect(regular).not.toContain('tie-break');
+    expect(renderToStaticMarkup(<PremiumScore paired own="You" games={[0, 0]}/>))
+      .not.toContain('paired-score-point');
+  });
   it('distinguishes tie-break and does not manufacture points before a set exists', () => {
     const tie = renderToStaticMarkup(<PremiumScore own="You" games={[4,4]} points={{ values: ['12','10'], label: 'TB' }}/>);
     expect(tie).toContain('TB');
