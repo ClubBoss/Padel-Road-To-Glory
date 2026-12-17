@@ -111,6 +111,11 @@ describe('title moment', () => {
     expect(html).toContain('взяли этот сет');
     expect(html).toContain('0–1');
     expect(html).not.toMatch(/проигран|lost the title/i);
+    const eligible = { ...s, localWins: 2 };
+    const en = (enabled: boolean, state = eligible) => renderToStaticMarkup(<TitleMomentCard state={state} ru={false} t={tEn} onPrepare={enabled ? () => undefined : undefined} />);
+    expect(en(true)).toContain('lw-moment-prepare-title');
+    expect(en(false)).not.toContain('lw-moment-prepare-title');
+    expect(en(true, s)).not.toContain('lw-moment-prepare-title');
   });
 
   it('stays silent for stale, ordinary, Arena or mismatched receipts', () => {

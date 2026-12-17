@@ -330,6 +330,7 @@ export function TitleMomentCard({ state, ru, t, onOpenChapter, nextIntent, onPre
   const art = won && m.next ? duetMatchdayBackdrop(m.next.index, true) : duetMatchdayBackdrop(m.clubIndex, true);
   const chapter = won ? titleChapter(state, m.clubIndex) : undefined;
   const arrivalPick = won && m.next?.index === state.cleared ? liveOrdinaryPick(state, nextIntent) : undefined;
+  const titleRematch = !won && !state.tour?.active && canPlayChampion(state) && matchIntent(state, { kind: 'title' })?.live === true;
   return (
     <section className="x2-card lw-moment" data-kind={m.kind} data-testid="lw-title-moment" aria-label={won ? t('Club title won', 'Титул клуба взят') : t('Title set', 'Сет за титул')}>
       {art && <CareerArtImg src={art} alt="" className="lw-moment-art" aria-hidden="true" loading="lazy" decoding="async" fallback={null} />}
@@ -355,6 +356,12 @@ export function TitleMomentCard({ state, ru, t, onOpenChapter, nextIntent, onPre
         {!won && <p className="lw-moment-next" data-testid="lw-moment-record">{m.record
           ? t(`Recorded sets with them: ${m.record.won}–${m.record.lost}`, `Учтённые сеты с ними: ${m.record.won}–${m.record.lost}`)
           : t('Your first recorded title set against them.', 'Ваш первый учтённый сет за титул против них.')}</p>}
+        {titleRematch && onPrepare && <button type="button"
+          className="x2-btn is-small lw-action-btn" data-testid="lw-moment-prepare-title"
+          onClick={event => onPrepare({ kind: 'title' }, event.detail === 0)}>
+          <Trophy size={15} aria-hidden="true" />
+          {t(`Prepare title set vs ${m.opponent}`, `Подготовка к титульному сету: ${m.opponent}`)}
+        </button>}
         {won && <ChapterVoice key={chapter} state={state} chapter={chapter} ru={ru} />}
         {chapter !== undefined && <StoryLink state={state} ru={ru} chapter={chapter} onOpen={onOpenChapter} testId="lw-moment-story" />}
       </div>
