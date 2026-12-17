@@ -127,24 +127,32 @@ function CareerWorkbench({
     findTalentNode(selectedNodeId, TALENT_GRAPH_V1) ?? tabNodes[0] ?? TALENT_GRAPH_V1.nodes[0]!;
   const selectedEval = evaluateNode(selectedNode, rpg, delta, plan, TALENT_GRAPH_V1);
   const liveDetail = useRef<HTMLDivElement>(null);
-  const pendingLiveReview = useRef(false);
-  function pointToTechnique() {
+  const pendingNodeFocus = useRef<string | undefined>(undefined);
+  const [previewReturnId, setPreviewReturnId] = useState<string>();
+  const previousPreview = previewReturnId && findTalentNode(previewReturnId, TALENT_GRAPH_V1);
+  function focusInspector() {
     const detail = liveDetail.current;
     detail?.focus({preventScroll: true});
     detail?.scrollIntoView({block: 'start', behavior: 'instant'});
   }
   useLayoutEffect(() => {
-    if (!pendingLiveReview.current || selectedNode.liveBinding !== 'soft_angle') return;
-    pendingLiveReview.current = false;
-    pointToTechnique();
-  }, [selectedNode.liveBinding]);
+    if (pendingNodeFocus.current !== selectedNode.id) return;
+    pendingNodeFocus.current = undefined;
+    focusInspector();
+  }, [selectedNode.id]);
 
   function reviewSoftAngle() {
-    if (selectedNode.liveBinding === 'soft_angle') { pointToTechnique(); return; }
-    pendingLiveReview.current = true;
+    if (selectedNode.liveBinding === 'soft_angle') { focusInspector(); return; }
+    setPreviewReturnId(selectedNode.id);
+    pendingNodeFocus.current = 'water_soft_angle';
     focusNode('water_soft_angle');
   }
 
+  function returnToPreview(id: string) {
+    pendingNodeFocus.current = id;
+    setPreviewReturnId(undefined);
+    focusNode(id);
+  }
 
   const tabAccent = activeTab === 'hybrid' ? '#dbfa53' : familySpecOf(activeTab, TALENT_GRAPH_V1).accent;
   const selectedAccent =
@@ -521,10 +529,11 @@ function CareerWorkbench({
           data-testid="t3-truth-strip"
         >
           {selectedNode.effectKind === 'live_working'
-            ? t(
-                'LIVE WORKING ABILITY — Affects on-court career sets and exhibition Cup now.',
-                'РАБОЧАЯ СПОСОБНОСТЬ — Уже действует в живых матчах карьеры и кубке.',
-              )
+            ? <> {t('LIVE WORKING ABILITY', 'РАБОЧАЯ СПОСОБНОСТЬ')} · {inMatch
+              ? t('This prepared set keeps its saved technique.', 'Подготовленный сет сохраняет выбранный приём.')
+              : liveTechnique === 'equipped'
+                ? t('Equipped for new Live career sets. Quick is unchanged.', 'Оснащён для новых Live-сетов карьеры. Быстрый результат не меняется.')
+                : t('Equip to use in new Live career sets. Quick is unchanged.', 'Оснастите для новых Live-сетов карьеры. Быстрый результат не меняется.')} </>
             : t(
                 'CONCEPT PREVIEW — Interactive V0.3 UX prototype only. Zero effect on court physics, Endurance, or saves.',
                 'КОНЦЕПТ-ПРЕВЬЮ — Интерактивный прототип UX V0.3. Не влияет на физику корта, Выносливость и сохранения.',
@@ -532,6 +541,11 @@ function CareerWorkbench({
         </div>
 
         <h4>{pick(selectedNode.name)}</h4>
+        {selectedNode.liveBinding === 'soft_angle' && previousPreview && <button type="button"
+          className="t3-link-btn" data-testid="t3-return-preview"
+          onClick={() => returnToPreview(previousPreview.id)}>
+          {t('Back to preview', 'К превью')}: {pick(previousPreview.name)}
+        </button>}
         <p>{pick(selectedNode.detailCopy)}</p>
 
         {/* Prerequisites checklist */}

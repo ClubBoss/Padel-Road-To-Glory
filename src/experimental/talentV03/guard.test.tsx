@@ -75,3 +75,15 @@ it('offers a Clubhouse focus link to the existing live action without turning it
   expect(html).toContain('Review technique');
   expect(html.match(/data-testid="t3-live-soft-angle-btn"/g)).toHaveLength(1);
 });
+
+it('bounds Soft Angle to the equipped Live path and treats a prepared set as already fixed', () => {
+  const ready = learnAngle(allocate(two, 'control'));
+  const render = (rpg = ready, ru = false, state = delta) => renderToStaticMarkup(<TalentWorkbench
+    delta={state} rpg={rpg} disabled={false} ru={ru} act={()=>{}} />);
+  expect(render()).toContain('Equip to use in new Live career sets. Quick is unchanged.');
+  expect(render(toggleAngle(ready), true)).toContain('Оснащён для новых Live-сетов карьеры. Быстрый результат не меняется.');
+  const prepared = render(ready, false, {...delta,draft:{rivalName:'Mia & Leo'}} as typeof delta);
+  expect(prepared).toContain('This prepared set keeps its saved technique.');
+  expect(prepared).toMatch(/data-testid="t3-live-soft-angle-btn"[^>]*disabled=""/);
+  expect(render()).not.toContain('t3-return-preview');
+});
