@@ -65,7 +65,7 @@ export function WaveX2Career({
   onOpenCollection,
   onPlanClubSet,
   onPrepareWorldPair,
-  titleMomentIntent,
+  earnedArrivalIntent,
   onPrepareAfterCrownRematch,
   livingV05 = false,
   techniqueProgress,
@@ -101,7 +101,7 @@ export function WaveX2Career({
   onOpenArenaTours?: (keyboard: boolean) => void;
   onOpenCollection?: (keyboard: boolean) => void;
   onPlanClubSet?: (name: string, keyboard: boolean) => void;
-  titleMomentIntent?: NextMatch | null;
+  earnedArrivalIntent?: NextMatch | null;
   onPrepareWorldPair?: (choice: MatchChoice, keyboard: boolean) => void;
   onPrepareAfterCrownRematch?: (rivalName: string, keyboard: boolean) => void;
   livingV05?: boolean;
@@ -136,7 +136,7 @@ export function WaveX2Career({
     <div className={playtest ? 'x2-enter x6 x7-career' : 'x2-enter'} style={{ display: 'flex', flexDirection: 'column', gap: 12 }} data-testid="wx-career-hub">
 
       {livingWorld && <TitleMomentCard state={state} ru={ru} t={t} onOpenChapter={onOpenChapter}
-        nextIntent={titleMomentIntent} onPrepare={disabled ? undefined : onPrepareWorldPair} />}
+        nextIntent={earnedArrivalIntent} onPrepare={disabled ? undefined : onPrepareWorldPair} />}
       {living ? <LivingCareerHeader clubhouse={clubhouse} world={livingWorld} livingV05={livingV05} state={state} ru={ru} t={t} intent={intent} disabled={disabled} onGoPlay={onGoPlay} /> : <section className="x2-card" data-testid="wx-career-now">
         <span className="x2-eyebrow">{t('Your road', 'Ваш путь')} · {t('titles', 'титулы')} {state.cleared}/{FRONTIERS.length}</span>
         <h2 className="x2-title">{playtest ? road.venue : currentObjective(state, ru)}</h2>
@@ -191,7 +191,7 @@ export function WaveX2Career({
         learnedTechnique={learnedTechnique}
         onReviewTechnique={disabled || state.draft || state.tour?.active ? undefined : onReviewTechnique} />}
       {livingWorld && <WorldBook state={state} ru={ru} t={t} onOpenChapter={onOpenChapter}
-        onPreparePair={onPrepareWorldPair} disabled={disabled} />}
+        onPreparePair={onPrepareWorldPair} nextIntent={earnedArrivalIntent} disabled={disabled} />}
 
       {playtest && !state.draft && (liveRecord || state.last) && (
         <LastSetReplay key={state.matchSeq} live={liveRecord} canonical={state.last?.match} t={t} />

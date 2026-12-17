@@ -90,9 +90,10 @@ function ClubHead({ locked, open, onToggle, children }: { locked: boolean; open:
 }
 
 /** The circuit as a world: every club, its place and school, and the pairs the career has reached. */
-export function WorldBook({ state, ru, t, onOpenChapter, onPreparePair, disabled = false, initialProfile }: {
+export function WorldBook({ state, ru, t, onOpenChapter, onPreparePair, nextIntent, disabled = false, initialProfile }: {
   state: DeltaState; ru: boolean; t: T; onOpenChapter?: OpenChapter;
   onPreparePair?: (choice: MatchChoice, keyboard: boolean) => void;
+  nextIntent?: NextMatch | null;
   disabled?: boolean;
   /** Static-render seam only; live views always start collapsed. */
   initialProfile?: string;
@@ -164,7 +165,8 @@ export function WorldBook({ state, ru, t, onOpenChapter, onPreparePair, disabled
           const isOpen = locked || openClub === club.index;
           const teaser = club.status === 'locked' && club.index === state.cleared + 1;
           const backdrop = club.status !== 'locked' || teaser ? duetMatchdayBackdrop(club.index, true) : null;
-          const arrival = isOpen && onOpenChapter ? earnedClubArrival(state, club, ru) : undefined;
+          const arrival = isOpen && (onOpenChapter || onPreparePair) ? earnedClubArrival(state, club, ru) : undefined;
+          const arrivalPick = arrival && !disabled && onPreparePair ? liveOrdinaryPick(state, nextIntent) : undefined;
           const chapterAlreadyOpen = arrival && club.pairs.some(pair => pair.name === profile && rivalChapter(state, pair.name) === arrival.chapter);
           return (
             <li key={club.index} data-status={club.status} data-school={club.school.id} data-testid={`lw-club-${club.index}`}>
@@ -200,9 +202,14 @@ export function WorldBook({ state, ru, t, onOpenChapter, onPreparePair, disabled
                   <CareerArtImg src={backdrop} alt="" className="lw-place-art" aria-hidden="true" loading="lazy" decoding="async" fallback={null} />
                   {!teaser && <p>{clubPlace(club.index, ru)}</p>}
                 </div>}
-                {arrival && !chapterAlreadyOpen && <div className="lw-arrival" data-testid="lw-earned-arrival">
+                {arrival && ((!chapterAlreadyOpen && onOpenChapter) || arrivalPick) && <div className="lw-arrival" data-testid="lw-earned-arrival">
                   <span>{t(`Arrived here after your ${arrival.from} title`, `Этот клуб открылся после титула: ${arrival.from}`)}</span>
-                  <StoryLink state={state} ru={ru} chapter={arrival.chapter} onOpen={onOpenChapter} testId="lw-arrival-chapter" />
+                  {onOpenChapter && !chapterAlreadyOpen && <StoryLink state={state} ru={ru} chapter={arrival.chapter} onOpen={onOpenChapter} testId="lw-arrival-chapter" />}
+                  {arrivalPick && onPreparePair && <button type="button" className="x2-btn is-small lw-action-btn"
+                    data-testid="lw-arrival-prepare" onClick={event => onPreparePair(arrivalPick, event.detail === 0)}>
+                    <Swords size={15} aria-hidden="true" />
+                    {t(`Prepare club set vs ${arrivalPick.name}`, `Подготовка к сету клуба: ${arrivalPick.name}`)}
+                  </button>}
                 </div>}
                 {club.status !== 'locked' && <ClubMentor index={club.index} ru={ru} />}
                 {club.status === 'locked' ? (
@@ -283,6 +290,13 @@ export function WorldBook({ state, ru, t, onOpenChapter, onPreparePair, disabled
   );
 }
 
+function liveOrdinaryPick(state: DeltaState, intent?: NextMatch | null) {
+  const name = intent?.ordinaryName;
+  if (!name || !intent.live || intent.champion || intent.rivalName !== name || state.draft || state.tour?.active) return;
+  const pick = { kind: 'ordinary', name } as const;
+  return matchIntent(state, pick)?.live ? pick : undefined;
+}
+
 /** An earned title-set moment at the top of Career, from the saved last receipt only. */
 export function TitleMomentCard({ state, ru, t, onOpenChapter, nextIntent, onPrepare }: {
   state: DeltaState; ru: boolean; t: T; onOpenChapter?: OpenChapter;
@@ -293,10 +307,7 @@ export function TitleMomentCard({ state, ru, t, onOpenChapter, nextIntent, onPre
   const won = m.kind === 'won';
   const art = won && m.next ? duetMatchdayBackdrop(m.next.index, true) : duetMatchdayBackdrop(m.clubIndex, true);
   const chapter = won ? titleChapter(state, m.clubIndex) : undefined;
-  const name = nextIntent?.ordinaryName;
-  const arrivalPick: MatchChoice | undefined = won && m.next?.index === state.cleared && name &&
-    nextIntent.live && !nextIntent.champion && !state.tour?.active && matchIntent(state, { kind: 'ordinary', name })?.live
-    ? { kind: 'ordinary', name } : undefined;
+  const arrivalPick = won && m.next?.index === state.cleared ? liveOrdinaryPick(state, nextIntent) : undefined;
   return (
     <section className="x2-card lw-moment" data-kind={m.kind} data-testid="lw-title-moment" aria-label={won ? t('Club title won', 'Титул клуба взят') : t('Title set', 'Сет за титул')}>
       {art && <CareerArtImg src={art} alt="" className="lw-moment-art" aria-hidden="true" loading="lazy" decoding="async" fallback={null} />}
@@ -312,7 +323,7 @@ export function TitleMomentCard({ state, ru, t, onOpenChapter, nextIntent, onPre
         {won && m.next && <p className="lw-moment-next" data-testid="lw-moment-next">
           <Check size={15} aria-hidden="true" /> {t(`Next: ${m.next.venue} · ${m.next.school} school`, `Дальше: ${m.next.venue} · школа «${m.next.school}»`)}
         </p>}
-        {arrivalPick && arrivalPick.kind === 'ordinary' && onPrepare && <button type="button"
+        {arrivalPick && onPrepare && <button type="button"
           className="x2-btn is-small lw-action-btn" data-testid="lw-moment-prepare-arrival"
           onClick={event => onPrepare(arrivalPick, event.detail === 0)}>
           <Swords size={15} aria-hidden="true" />

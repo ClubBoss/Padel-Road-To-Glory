@@ -1225,7 +1225,7 @@ export function WaveX2CareerView({
               setChoice({kind:'ordinary', name});
               goFromControl('matchday', keyboard);
             } : undefined}
-            titleMomentIntent={matchdayIntent ?? (integrity ? undefined : matchIntent(state))}
+            earnedArrivalIntent={integrity ? matchdayIntent : matchIntent(state)}
             onPrepareWorldPair={clubhouse && playtest && living && mayNavigateJournal && !disabled && !state.draft && !state.tour?.active ? (pick, keyboard) => {
               if (matchIntent(state, pick)?.live !== true) return;
               chooseMatchday(pick);
