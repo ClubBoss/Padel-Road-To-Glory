@@ -56,6 +56,8 @@ export function WaveX2Home({
   onOpenActiveTour,
   onOpenWardrobe,
   onOpenTraining,
+  earthRemainingMs,
+  onOpenEarthTraining,
   drillStatusButton,
   drillReceipt,
   trainingMatch,
@@ -91,6 +93,8 @@ export function WaveX2Home({
   onOpenActiveTour?: (keyboard: boolean) => void;
   onOpenWardrobe: (keyboard: boolean) => void;
   onOpenTraining: () => void;
+  earthRemainingMs?: number;
+  onOpenEarthTraining?: (keyboard: boolean) => void;
   drillStatusButton?: boolean;
   drillReceipt?: DrillReceipt;
   trainingMatch?: TrainingMatchTarget;
@@ -106,13 +110,16 @@ export function WaveX2Home({
   const canUpgrade = cost > 0 && state.athlete.economy.cashCents >= cost && !state.draft;
   const program = state.development?.home ?? state.development?.coach;
   const active = state.training ?? state.development?.coach ?? program;
+  const earth = clubhouse && playtest && !disabled && !active && onOpenEarthTraining && earthRemainingMs !== undefined && earthRemainingMs > 0
+    ? { remainingMs: earthRemainingMs } : undefined;
   const paused = state.draft || (active && 'paused' in active && active.paused);
   const kind = active && active === state.development?.coach ? t('Coach', 'Тренер') : t('Drill', 'Тренировка');
   const names = { ...AXIS[ru ? 'ru' : 'en'], endurance: t('Endurance', 'Выносливость') };
-  const drillLabel = active ? `${kind} · ${names[active.axis]} · ${integrity ? trainingClock(state, active, t) : paused ? t('Paused', 'Пауза') : Math.ceil(active.remainingMs / 1000) + t('s', ' с')}`
+  const earthAction = t('View Endurance drill', 'Открыть тренировку выносливости');
+  const drillLabel = earth ? `${names.endurance} · ${trainingClock(state, earth, t)}` : active ? `${kind} · ${names[active.axis]} · ${integrity ? trainingClock(state, active, t) : paused ? t('Paused', 'Пауза') : Math.ceil(active.remainingMs / 1000) + t('s', ' с')}`
     : drillReceipt && (drillReceipt.gain ? `${names[drillReceipt.axis]} +${drillReceipt.gain}`
       : t(`${names[drillReceipt.axis]} · +${drillReceipt.effort} effort`,`${names[drillReceipt.axis]} · +${drillReceipt.effort} усилий`));
-  const showTrainingMatch = !active && !state.draft && !disabled && !busyPlay && drillReceipt && trainingMatch;
+  const showTrainingMatch = !active && !earth && !state.draft && !disabled && !busyPlay && drillReceipt && trainingMatch;
   const next = intent === undefined ? nextMatch(state) : intent;
   const rival = state.draft?.rivalName ?? next?.rivalName;
   const progress = titleProgress(state);
@@ -226,16 +233,16 @@ export function WaveX2Home({
           </button>
           <button
             type="button"
-            className={`x2-hotspot ${(playtest ? active && !paused : program) ? 'is-active' : ''}${raiseReady ? ' is-ready' : ''}`}
+            className={`x2-hotspot ${(playtest ? (active || earth) && !paused : program) ? 'is-active' : ''}${raiseReady ? ' is-ready' : ''}`}
             data-testid="wx-train-anchor"
             data-training={room?.training}
-            aria-label={room && drillLabel ? t(`Training: ${drillLabel}`, `Тренировки: ${drillLabel}`) : undefined}
+            aria-label={earth ? earthAction + ' · ' + drillLabel : room && drillLabel ? t(`Training: ${drillLabel}`, `Тренировки: ${drillLabel}`) : undefined}
             data-raise-ready={raiseReady ? 'yes' : undefined}
             style={{ left: `${plate.train.left}%`, top: `${plate.train.top}%` }}
-            onClick={onOpenTraining}
+            onClick={event => earth && onOpenEarthTraining ? onOpenEarthTraining(event.detail === 0) : onOpenTraining()}
           >
             <i><Dumbbell size={15} aria-hidden="true" /></i>
-            <span className="x2-hotspot-label">{!playtest && program ? t('Training', 'Идёт') : raiseReady ? drillStatusButton ? t('Train · XP', 'Тренировка · XP') : t('Train · +1 ready', 'Тренировка · +1') : t('Train', 'Тренировка')}</span>
+            <span className="x2-hotspot-label">{earth ? names.endurance : !playtest && program ? t('Training', 'Идёт') : raiseReady ? drillStatusButton ? t('Train · XP', 'Тренировка · XP') : t('Train · +1 ready', 'Тренировка · +1') : t('Train', 'Тренировка')}</span>
           </button>
         </div>
   );
@@ -321,9 +328,9 @@ export function WaveX2Home({
               <History size={13} aria-hidden="true" /><span aria-hidden="true">{t('Last set', 'Прошлый сет')} · {last.scoreLabel}</span>
             </span>
           ) : <span>{t('Sets', 'Сеты')} {state.matchSeq} · {t('Wins', 'Победы')} {state.wins}</span>}
-          {!showTrainingMatch && (drillStatusButton && drillLabel
+          {!showTrainingMatch && (drillStatusButton && drillLabel && !earth
             ? <button type="button" className="hd-home-status" data-testid="hd-home-status" onClick={onOpenTraining}>{experience && !active && drillReceipt && t('Done · ', 'Готово · ')}{drillLabel}</button>
-            : <span className={active ? 'x7-activity' : 'x7-idle'}>{drillLabel ?? (experience ? null : t('No active drill', 'Нет тренировки'))}</span>)}
+            : <span className={active || earth ? 'x7-activity' : 'x7-idle'}>{drillLabel ?? (experience ? null : t('No active drill', 'Нет тренировки'))}</span>)}
         </div>}
         {!activeTour && (!eventChoice || quickOnly) && rival && <div className="x2-ticket-vs"
           aria-hidden={hideLineup || undefined} style={hideLineup ? { visibility: 'hidden' } : undefined}>

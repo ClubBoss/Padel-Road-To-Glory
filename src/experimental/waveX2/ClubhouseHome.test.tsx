@@ -121,3 +121,25 @@ it('shows the real post-Crown wins prerequisite before offering to choose an Are
   expect(render({state:{...crown,sportResearch:'durable-arena'}})).toContain('Choose an arena cup');
   expect(render({ clubhouse: false })).toContain('Choose an arena cup');
 });
+
+it('shows and links the restored active Endurance drill once without displacing Play', () => {
+  const render = (props: Partial<Parameters<typeof WaveX2Home>[0]> = {}) =>
+    renderToStaticMarkup(<WaveX2Home state={state} playtest living experience clubhouse ru={false} t={t}
+      disabled={false} busyPlay={false} onPlay={noop} onOpenMatchday={noop} onOpenWardrobe={noop}
+      onOpenTraining={noop} onOpenEarthTraining={noop} onUpgradeHome={noop} onCollect={noop} drillStatusButton {...props}/>);
+  const live = render({earthRemainingMs: 28_100});
+  expect(live).toContain('View Endurance drill');
+  expect(live).toContain('Endurance · 29s');
+  expect(live).not.toContain('data-testid="hd-home-status"');
+  expect(live.match(/data-testid="wx-home-play"/g)).toHaveLength(1);
+  const russian = render({earthRemainingMs: 28_100, ru:true, t:(_en, ru) => ru});
+  expect(russian).toContain('Открыть тренировку выносливости');
+  expect(russian).toContain('Выносливость · 29 с');
+  const draft = { ...state, draft: { rivalName: 'Mia & Leo' } as NonNullable<typeof state.draft> };
+  const paused = render({earthRemainingMs: 28_100, state:draft, savedSet:'paused'});
+  expect(paused).toContain('Endurance · Paused for match');
+  expect(paused).toContain('Review paused set');
+  expect(render({earthRemainingMs: 28_100, onOpenEarthTraining:undefined})).not.toContain('View Endurance drill');
+  expect(render({earthRemainingMs: 0})).not.toContain('View Endurance drill');
+  expect(render({earthRemainingMs: 28_100, clubhouse:false})).not.toContain('View Endurance drill');
+});

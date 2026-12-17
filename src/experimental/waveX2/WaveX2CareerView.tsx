@@ -763,6 +763,8 @@ export function WaveX2CareerView({
               ? openArenaDrawer : undefined}
             onOpenWardrobe={keyboard => goFromControl('athlete', keyboard, 'equipment')}
             onOpenTraining={openTraining}
+            earthRemainingMs={completeRpg && !onReopen && !problemText ? convergence?.earth : undefined}
+            onOpenEarthTraining={keyboard => goFromControl('athlete', keyboard, 'training')}
             drillStatusButton={contextualDrill}
             drillReceipt={contextualDrill ? receipt : undefined}
             trainingMatch={trainingMatch}
