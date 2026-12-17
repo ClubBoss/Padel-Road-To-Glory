@@ -42,7 +42,7 @@ it('qualifies the verified snapshot, freezes preparation and commits exactly one
     .toBe(outcome === 'near' ? 'Final not opened yet' : 'Result pending');
   const both = await Promise.all([cup.settle(v), cup.settle(v)]);
   expect(both.map(r => r.status)).toEqual(['applied', 'orphaned']);
-  const post = await cup.reopenSaved(v.row.rev);
+  const post = await cup.reopenSaved(v.row);
   expect(post.entry.last?.winner).toBe(outcome);
   expect(post.previous).toEqual({season,round:'glass',result:post.entry.last});
   expect(post.entry.round).toBe(outcome === 'near' ? 'overhead' : 'glass');
@@ -106,8 +106,13 @@ it('admits only the currently selected Cup court, never adopts or replays a repl
   const original = await source.adopt(CANDIDATE_SLOT, encodeCandidate({...wrapCandidate(state), rpg}));
   // An unavailable authority read must not initialize a row while re-checking entry.
   let missing = false;
+  let replacement: string | undefined;
   const db = {
-    read: (key: string) => missing ? Promise.resolve(undefined) : storage.read(key),
+    read: async (key: string) => {
+      if (missing) return undefined;
+      const row = await storage.read(key);
+      return row && replacement !== undefined ? {...row, payload:replacement} : row;
+    },
     adopt: storage.adopt.bind(storage),
     settle: storage.settle.bind(storage),
     commit: storage.commit.bind(storage),
@@ -119,15 +124,18 @@ it('admits only the currently selected Cup court, never adopts or replays a repl
   const other = await cup.choose(fromOpen, 'net_pressure');
   await expect(cup.currentCourt(fromOpen)).rejects.toThrow('stale');
   expect((await cup.currentCourt(other)).entry.openingPlan).toBe('net_pressure');
-  expect((await cup.reopenSaved(fromOpen.row.rev)).row).toEqual(other.row);
-  await expect(cup.reopenSaved(other.row.rev + 1)).rejects.toThrow('stale');
+  expect((await cup.reopenSaved(fromOpen.row)).row).toEqual(other.row);
+  await expect(cup.reopenSaved({rev:other.row.rev + 1})).rejects.toThrow('stale');
+  replacement = fromOpen.row.payload; // Valid earlier view, forged to the same latest revision by the read adapter.
+  await expect(cup.reopenSaved(other.row)).rejects.toThrow('stale');
+  replacement = undefined;
   missing = true;
   await expect(cup.currentCourt(other)).rejects.toThrow('stale');
-  await expect(cup.reopenSaved(other.row.rev)).rejects.toThrow('stale');
+  await expect(cup.reopenSaved(other.row)).rejects.toThrow('stale');
   expect(await storage.read(other.row.careerId)).toEqual(other.row);
   missing = false;
   await source.commit(CANDIDATE_SLOT,original.rev,encodeCandidate({...wrapCandidate(createArchiveCareer(10,'sport-stable')),rpg:freshRpg()}));
   await expect(cup.currentCourt(other)).rejects.toThrow('qualification');
-  await expect(cup.reopenSaved(other.row.rev)).rejects.toThrow('qualification');
+  await expect(cup.reopenSaved(other.row)).rejects.toThrow('qualification');
   expect(await storage.read(other.row.careerId)).toEqual(other.row);
 });

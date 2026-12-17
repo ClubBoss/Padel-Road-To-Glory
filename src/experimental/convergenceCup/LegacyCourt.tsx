@@ -28,7 +28,7 @@ export function LegacyCourt({ sourceDb, closure = false, experience = false, qui
   const lock = useRef(false);
   const returnFocus = useRef(false);
   const nextAction = useRef<HTMLButtonElement>(null);
-  const knownRevision = useRef(0);
+  const knownRow = useRef<{ rev: number; payload?: string }>({rev:0});
   const [pending, setPending] = useState(false);
   useEffect(() => {
     if (journeyCupReturn && returnFocus.current && !court && !error && !pending && nextAction.current) {
@@ -45,8 +45,8 @@ export function LegacyCourt({ sourceDb, closure = false, experience = false, qui
     const authority = await cupAuthority(stores.cup, stores.source, closure, experience);
     return { authority, head: await authority.open() };
   };
-  const showHead = (head: View) => { knownRevision.current = head.row.rev; show(head); };
-  const readLobby = (authority: Cup) => roadEnabled ? authority.reopenSaved(knownRevision.current) : authority.open();
+  const showHead = (head: View) => { knownRow.current = head.row; show(head); };
+  const readLobby = (authority: Cup) => roadEnabled ? authority.reopenSaved(knownRow.current) : authority.open();
   const reopen = async () => { showHead(await readLobby(cup!)); play(undefined); setPlan('balanced'); };
   useEffect(() => {
     let mounted = true;
@@ -118,14 +118,15 @@ export function LegacyCourt({ sourceDb, closure = false, experience = false, qui
       if (!live) {
         const settled = await cup.settle(view);
         if (settled.status !== 'applied') throw Error('stale');
-        knownRevision.current = settled.rev;
+        // Settlement returns only the revision; bind exact bytes once read back.
+        knownRow.current = {rev:settled.rev};
         await reopen();
         returnFocus.current = journeyCupReturn && keyboard;
         return;
       }
       const current = roadEnabled ? await cup.currentCourt(view) : view;
       let head = mayChoose ? await cup.choose(current, plan) : current;
-      knownRevision.current = head.row.rev;
+      knownRow.current = head.row;
       const selected = head.opened;
       if (!(selected instanceof LiveMatchRecorder)) throw Error('closed');
       let queue = Promise.resolve(true);
@@ -133,7 +134,7 @@ export function LegacyCourt({ sourceDb, closure = false, experience = false, qui
         queue = queue.then(async ok => {
           if (!ok) return false;
           head = await cup.append(head, checkpoint, record);
-          knownRevision.current = head.row.rev;
+          knownRow.current = head.row;
           if (record) {
             // The verified leg closes the Court, including the focused control.
             // Restore focus to the lobby's next action just as on explicit Back.
