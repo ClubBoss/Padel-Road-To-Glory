@@ -75,6 +75,7 @@ export function WaveX2Matchday({
   plan,
   intent,
   onChoose,
+  onReviewPartner,
   ru,
   t,
   disabled,
@@ -111,6 +112,7 @@ export function WaveX2Matchday({
   plan: MatchPlan;
   intent?: NextMatch | null;
   onChoose?: (choice: MatchChoice) => void;
+  onReviewPartner?: (keyboard: boolean) => void;
   ru: boolean;
   t: T;
   disabled: boolean;
@@ -381,6 +383,13 @@ export function WaveX2Matchday({
                 ? t('Trial partner', 'Пробный напарник')
                 : matchProgram ? null : t('Your pair', 'Ваша пара')}
             </div>
+            {clubhouse && matchProgram && state.cleared > 0 && live && !draft && !isTitle && !arenaEvent &&
+              !invalid && !disabled && !pending && !state.tour?.active && onReviewPartner && (
+                <button type="button" className="x2-btn is-small is-quiet" style={{minHeight:44}}
+                  data-testid="wx-matchday-review-partner" onClick={event => onReviewPartner(event.detail === 0)}>
+                  {t('Review partners', 'Посмотреть напарников')}
+                </button>
+              )}
           </div>
         </div>
         <span className="x2-vs-mark" aria-hidden="true">VS</span>

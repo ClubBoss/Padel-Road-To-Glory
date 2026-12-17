@@ -251,6 +251,7 @@ export function WaveX2CareerView({
   // One-tap play: prepare commits the frozen draft, then the live court opens on the next render.
   const [pendingPlay, setPendingPlay] = useState(false);
   const [focusSlot, setFocusSlot] = useState<ArchiveSlot | undefined>();
+  const partnerDetour = useRef<PreparationTarget | undefined>(undefined);
   const [gearReturn, setGearReturn] = useState<{ model: ModelId; career: number; seq: number; frontier: number; rival: string; champion: boolean; purchaseIndex?: number; purchaseReviewId?: number; keyboard?: boolean }>();
   const quickBusy = useRef(false);
   const [choice, setChoice] = useState<MatchChoice>();
@@ -453,6 +454,7 @@ export function WaveX2CareerView({
     setUniversePrep(undefined);
     draftReturnCanceled.current = true;
     if (next !== 'athlete' || sub !== 'equipment') setGearReturn(undefined);
+    if (next !== 'athlete' || sub !== 'partner') partnerDetour.current = undefined;
     if (sub) setAthleteTab(sub);
     setOpenArena(false);
     if (next !== 'career') { journalReturnFocus.current = undefined; setStoryOpen(false); setJournalRequest(undefined); requestJournalSchool(0); }
@@ -597,6 +599,22 @@ export function WaveX2CareerView({
     clubhouseV2: clubhouseV2 && continuousCareerRoutes && integrity && closure,
     recovery: Boolean(onReopen || problemText),
   });
+  const reviewLivePartner = developmentPreparationEnabled && preparationNamespace && trainingMode === 'live' &&
+    trainingTarget && !trainingTarget.champion && state.cleared > 0 && !pendingPlay && !disabled
+    ? (keyboard: boolean) => {
+      const target = developmentPreparationTarget(state, trainingTarget, 'live', plan, courtSideEnabled ? courtSide : undefined);
+      const sameMatch = preparationChoice(state, target, true);
+      if (!target || !sameMatch) return;
+      partnerDetour.current = target;
+      // Pin the already editable opponent in memory. Plan/side already belong to
+      // this view; the detour must not write storage, a save, or a draft.
+      setChoice(sameMatch);
+      goFromControl('athlete', keyboard, 'partner');
+    } : undefined;
+  const inspectedTarget = partnerDetour.current;
+  const returnFromPartnerReview = inspectedTarget && preparationChoice(state, inspectedTarget, true) &&
+    matchdayIntent?.rivalName === inspectedTarget.rival && trainingMode === 'live' && !disabled && !pendingPlay
+    ? matchdayIntent : undefined;
   const primaryReceiptAxis = receipt?.axis !== 'endurance' ? receipt?.axis : undefined;
   const nextBaseProgress = clubhouseV2 && contextualDrill && nextTrainingUx && incremental?.curve
     && primaryReceiptAxis && state.development && !disabled && !onReopen && !problemText && convergence?.earth === undefined
@@ -835,6 +853,12 @@ export function WaveX2CareerView({
         )}
         {tab === 'athlete' && athleteTab === 'training' && !premiumAthlete && convergence && <LegacyAthlete cupWithRpg={experience} rpg={convergence.rpg}
           delta={state} remaining={convergence.earth} disabled={disabled} ru={ru} act={convergence.act} />}
+        {tab === 'athlete' && athleteTab === 'partner' && returnFromPartnerReview && (
+          <button type="button" className="x2-btn" style={{minHeight:44}} data-testid="wx-return-partner-preparation"
+            onClick={event => goFromControl('matchday', event.detail === 0)}>
+            {t(`Back to ${returnFromPartnerReview.rivalName} setup`, `К подготовке: ${returnFromPartnerReview.rivalName}`)}
+          </button>
+        )}
         {tab === 'athlete' && (
           <WaveX2Athlete
             clubhouse={clubhouse}
@@ -957,6 +981,7 @@ export function WaveX2CareerView({
             plan={plan}
             intent={matchdayIntent}
             onChoose={integrity ? chooseMatchday : undefined}
+            onReviewPartner={reviewLivePartner}
             ru={ru}
             t={t}
             disabled={disabled || (preparedDevelopment && Boolean(problemText || onReopen))}

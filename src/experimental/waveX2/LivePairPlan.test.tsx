@@ -3,7 +3,7 @@ import { describe, expect, it } from 'vitest';
 import { freshRpg, type RpgState } from '../../lib/legacies/progression';
 import { incExtension } from '../incrementalV02/extension';
 import { setupBuilds, CONVERGENCE_SCALE, physicalExecutionOf } from '../livePractice/sportingSetup';
-import { DELTA_ARENA_EVENTS, deltaTourAllowedPlans, deltaTourFeatured, startDeltaTour } from '../w19/deltaEngine';
+import { DELTA_ARENA_EVENTS, deltaFrontier, deltaTourAllowedPlans, deltaTourFeatured, startDeltaTour } from '../w19/deltaEngine';
 
 import { PracticePoint } from '../livePractice/simulation';
 import { CandidateCareer } from '../liveSettlement/candidateCareer';
@@ -201,6 +201,30 @@ describe('Live Matchday pair plan', () => {
     }
     // A missing selection must not trap the player: choosing a legal rival is the recovery.
     expect(button(render({...props,intent:null},control),'wx-rival-Mia &amp; Leo')).not.toContain('disabled=""');
+  });
+
+  it('offers a partner review only from editable ordinary Live setup', async () => {
+    const { career, fresh } = await createCareer();
+    const state = {...fresh.save.delta, cleared:1};
+    const intent = matchIntent(state, {kind:'ordinary',name:deltaFrontier(state).ordinaryRivals[0]!.name})!;
+    expect(intent?.live).toBe(true);
+    const props = {state, intent, clubhouse:true, premiumProgram:true, onReviewPartner:noop};
+    expect(render(props,control)).toContain('wx-matchday-review-partner');
+    expect(render({...props,ru:true,t:tRu},control)).toContain('Посмотреть напарников');
+    // Render a known committed selection to verify the setup derives the lineup,
+    // not the partner that used to be there when the link was opened.
+    const changed = render({...props,plan:'patient_defense',state:{...state,athlete:{...state.athlete,selectedPartnerId:'partner_sofia'}}},control);
+    expect(changed).toContain('data-partner-id="partner_sofia"');
+    expect(changed).toContain(intent.rivalName.replaceAll('&','&amp;'));
+    expect(changed).toContain('Defend · Receive right');
+
+    for (const other of [
+      {...props,pending:true}, {...props,disabled:true}, {...props,intent:{...intent,live:false}},
+      {...props,state:fresh.save.delta}, {...props,clubhouse:false},
+      {...props,intent:{...intent,champion:true}},
+    ]) expect(render(other,control)).not.toContain('wx-matchday-review-partner');
+    await career.write(fresh,{type:'prepare',args:[false,'balanced']});
+    expect(render({...props,state:(await career.open()).save.delta},control)).not.toContain('wx-matchday-review-partner');
   });
 
   it('keeps the current tactic and receiving choice next to the single Live launch', async () => {
