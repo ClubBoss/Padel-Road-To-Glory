@@ -1,3 +1,4 @@
+import { thresholds, type RpgState } from '../../lib/legacies/progression';
 import { arenaCupWinGoal } from './livingCareerProgress';
 import { Fragment } from 'react';
 import { ArrowRight, Award, Coins, Dumbbell, Home, Map, RotateCcw, Shield, Sparkles, Trophy, Zap } from 'lucide-react';
@@ -32,6 +33,7 @@ interface LivingResultProps {
   resultPP?: number;
   livePpBlock?: VerifiedLivePpBlock;
   rpgGain?: number;
+  athleteRpg?: RpgState;
   keyboardSafe?: boolean;
   experience?: boolean;
   explainRewardSource?: boolean;
@@ -91,7 +93,7 @@ function qualifyingNext(state: DeltaState, reward: WaveXRewardInfo, record: Live
 
 export function LivingResult({
   premium2 = false, clubhouse = false, cupAvailableAfterCrown = false, conciseLossResult = false,
-  state, reward, liveRecord, resultPP, livePpBlock, rpgGain, keyboardSafe, experience, explainRewardSource, preserveLossTraining, newPoint, canSpendDevelopmentPoint, onDevelopment, t, ru, busy, equipping, equipFailed, problemText,
+  state, reward, liveRecord, resultPP, livePpBlock, rpgGain, athleteRpg, keyboardSafe, experience, explainRewardSource, preserveLossTraining, newPoint, canSpendDevelopmentPoint, onDevelopment, t, ru, busy, equipping, equipFailed, problemText,
   onEquip, onViewGear, onReviewUpgrade, onRematch, onTrain, onNext, nextLive, nextIntent, onHome, story,
 }: LivingResultProps) {
   const dialog = useRef<HTMLDivElement>(null);
@@ -117,13 +119,26 @@ export function LivingResult({
   const sourceLabel = earned?.kind === 'earned' ? earnedCaseLabel(earned.milestone, t) : undefined;
   // Live Cash already includes duplicates; canonical Cash is the purse only.
   const totalCash = reward.cashCents + (reward.source === 'canonical' ? earned?.cashCents ?? 0 : 0);
+  const canonicalReceiptMatches = reward.source === 'canonical' && state.last?.cashCents === reward.cashCents &&
+    state.last.match.opponentName === reward.rival;
   const recordedScore = reward.source === 'live'
     ? liveRecord?.setup.seq === state.matchSeq && liveRecord.setup.rivalName === reward.rival
       ? liveRecord.outcome.finalScore : undefined
-    : state.last?.cashCents === reward.cashCents && state.last.match.opponentName === reward.rival
-      ? state.last.match.finalScore : undefined;
+    : canonicalReceiptMatches ? state.last?.match.finalScore : undefined;
   const exactSource = Boolean(explainRewardSource && state.matchSeq > 0 && recordedScore &&
     reward.scoreLabel === `${recordedScore.gamesPlayer}–${recordedScore.gamesOpponent}`);
+  // Canonical settlement stores the exact credit key after applying it once.
+  // A matching result, latest durable credit and proven loss are all required.
+  const lossXp = clubhouse && exactSource && canonicalReceiptMatches && !reward.won &&
+    !state.draft && !problemText && !newPoint && rpgGain === 10 && athleteRpg &&
+    recordedScore && recordedScore.gamesPlayer < recordedScore.gamesOpponent &&
+    state.last?.match.winner === 'opponent_pair' &&
+    state.last.match.seed === `${state.athlete.createdAtMs}:delta:${state.matchSeq}` &&
+    athleteRpg.earnedSets.at(-1) === `quick:${state.matchSeq}` &&
+    Number.isSafeInteger(athleteRpg.xp) && athleteRpg.xp >= rpgGain &&
+    !thresholds.some(n => athleteRpg.xp - rpgGain < n && n <= athleteRpg.xp)
+    ? athleteRpg.xp : undefined;
+  const nextXp = lossXp !== undefined ? thresholds.find(n => n > lossXp) : undefined;
   // The owner of the actual Career link decides availability. A hint may describe
   // an earned Crown receipt, but never claims a first-time unlock on reload.
   const crownCupAvailable = clubhouse && cupAvailableAfterCrown && exactSource &&
@@ -262,7 +277,9 @@ export function LivingResult({
 
           <div className="x2-gains" aria-label={t('Set rewards', 'Награды за сет')}>
             <div className="x2-gain"><span><Coins size={13} aria-hidden="true" />{showPurse && duplicateCash === 0 ? t('Match Cash', 'Деньги за сет') : t('Cash', 'Деньги')}</span><strong>+{formatCashCents(totalCash)}</strong></div>
-            <div className="x2-gain"><span><Zap size={13} aria-hidden="true" />{rpgGain === undefined ? "XP" : t("Athlete XP","Опыт атлета")}</span><strong data-testid="wx-athlete-xp">+{rpgGain ?? reward.xp}</strong></div>
+            <div className="x2-gain"><span><Zap size={13} aria-hidden="true" />{rpgGain === undefined ? "XP" : t("Athlete XP","Опыт атлета")}</span><strong data-testid="wx-athlete-xp">+{rpgGain ?? reward.xp}</strong>{nextXp !== undefined && <small data-testid="wx-athlete-xp-next-point">{t(
+              `${lossXp}/${nextXp} to next point`, `${lossXp}/${nextXp} до очка развития`,
+            )}</small>}</div>
             <div className="x2-gain"><span><Sparkles size={13} aria-hidden="true" />PP</span><strong>+{pp}</strong></div>
           </div>
 

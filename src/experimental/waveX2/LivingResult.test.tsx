@@ -1,3 +1,4 @@
+import { creditSet, freshRpg } from '../../lib/legacies/progression';
 import { renderToStaticMarkup } from 'react-dom/server';
 import { describe, expect, it, vi } from 'vitest';
 import { stageSetup } from '../livePractice/careerSetup';
@@ -439,4 +440,34 @@ it('names the real Cup destination for the exact settled Crown win without addin
     { liveRecord: {...record, setup: {...record.setup, frontierIndex: 2}} },
     { state: {...state, archive: {...state.archive!, cases: []}} },
   ]) expect(render(false, other)).not.toContain('result-crown-cup');
+});
+
+it('shows next-point XP only for the latest durable canonical loss credit of this exact receipt', () => {
+  const base = createArchiveCareer(1000, 'sport-stable');
+  const sample = settleDeltaMatch(lockDeltaTactic(prepareDeltaMatch(base, false, 'balanced'), 'balanced'), 'balanced');
+  const matchSeq = 2;
+  const last = {...sample.last!, match:{...sample.last!.match, winner:'opponent_pair' as const,
+    seed:`${base.athlete.createdAtMs}:delta:${matchSeq}`,
+    finalScore:{...sample.last!.match.finalScore,gamesPlayer:0,gamesOpponent:4}}};
+  const state = {...base,last,matchSeq};
+  const reward = {...loss,source:'canonical' as const,scoreLabel:'0–4',rival:last.match.opponentName,cashCents:last.cashCents};
+  const first = creditSet(freshRpg(),{id:'quick:1',won:true});
+  const xp = creditSet(creditSet(first,{id:'lived:1',won:true}),{id:'quick:2',won:false});
+  const render = (props: Partial<React.ComponentProps<typeof LivingResult>> = {}) => renderToStaticMarkup(
+    <LivingResult {...actions} clubhouse explainRewardSource state={state} reward={reward} rpgGain={10} athleteRpg={xp} {...props}/>);
+  expect(render()).toContain('34/35 to next point');
+  expect(render({ru:true,t:(_en,ru)=>ru})).toContain('34/35 до очка развития');
+  for (const noProof of [
+    {athleteRpg:undefined},
+    {athleteRpg:{...xp,earnedSets:['quick:2','quick:3']}},
+    {athleteRpg:creditSet(first,{id:'quick:2',won:false})},
+    {athleteRpg:{...xp,xp:170}},
+    {rpgGain:12},
+    {newPoint:true},
+    {state:{...state,matchSeq:3}},
+    {reward:{...reward,rival:'Other'}},
+    {reward:{...reward,cashCents:reward.cashCents+1}},
+    {reward:{...reward,won:true}},
+    {problemText:'Stale save'},
+  ]) expect(render(noProof)).not.toContain('wx-athlete-xp-next-point');
 });

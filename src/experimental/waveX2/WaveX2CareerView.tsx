@@ -1081,7 +1081,7 @@ export function WaveX2CareerView({
             onDismissReward();
             go('athlete', 'training');
           } : undefined}
-          keyboardSafe={closure} rpgGain={rpgGain} key={state.matchSeq} state={state} reward={rewardInfo} liveRecord={liveRecord} resultPP={resultPP} livePpBlock={livePpBlock}
+          keyboardSafe={closure} rpgGain={rpgGain} athleteRpg={convergence?.rpg} key={state.matchSeq} state={state} reward={rewardInfo} liveRecord={liveRecord} resultPP={resultPP} livePpBlock={livePpBlock}
           t={t} ru={ru} busy={resultBusy} equipping={equipping} equipFailed={failedSeq === state.matchSeq} problemText={clubhouse ? problemText : undefined}
           onEquip={id => { void inlineEquip(id); }}
           onReviewUpgrade={reviewUpgrade}
