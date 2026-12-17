@@ -1,0 +1,35 @@
+import { schoolLivePreparation } from '../livingUniverse/universeSport';
+import type { DeltaState } from '../w19/deltaEngine';
+import { matchIntent, type NextMatch } from './waveX2Model';
+
+export type SchoolSetupVisit = Readonly<{
+  school: string;
+  career: number;
+  seq: number;
+  frontier: number;
+  rival: string;
+  champion: boolean;
+}>;
+
+export function currentSchoolSetupVisit(
+  state: DeltaState, school: string | undefined, currentSchool: string | undefined,
+  intent: NextMatch | null | undefined, sideEnabled: boolean,
+): SchoolSetupVisit | undefined {
+  if (!school || school !== currentSchool || !intent || state.draft || state.tour?.active ||
+      !schoolLivePreparation(school, intent, sideEnabled)) return;
+  const actual = matchIntent(state, intent.champion ? {kind:'title'}
+    : intent.ordinaryName ? {kind:'ordinary', name:intent.ordinaryName} : undefined);
+  if (!actual?.live || actual.rivalName !== intent.rivalName || actual.champion !== intent.champion) return;
+  return {school, career:state.athlete.createdAtMs, seq:state.matchSeq, frontier:state.cleared,
+    rival:actual.rivalName, champion:actual.champion};
+}
+
+export function schoolSetupVisitStillMatches(
+  visit: SchoolSetupVisit | undefined, state: DeltaState, currentSchool: string | undefined,
+  intent: NextMatch | null | undefined, sideEnabled: boolean,
+): boolean {
+  if (!visit) return false;
+  const current = currentSchoolSetupVisit(state, visit.school, currentSchool, intent, sideEnabled);
+  return Boolean(current && current.career === visit.career && current.seq === visit.seq && current.frontier === visit.frontier &&
+    current.rival === visit.rival && current.champion === visit.champion);
+}

@@ -87,6 +87,7 @@ import { purchasedKitReview } from './purchasedKitReview';
 import { committedShortDrillPreparation, developmentPreparationTarget, preparationChoice, readPreparationTarget, resultPreparationTarget, writePreparationTarget, type PreparationTarget } from './rematchPreparation';
 import { resultTrainerInvestment } from './resultTrainerInvestment';
 import { resultWinDevelopmentTarget } from './resultWinDevelopment';
+import { currentSchoolSetupVisit, schoolSetupVisitStillMatches, type SchoolSetupVisit } from './schoolSetupVisit';
 
 type ModelId = Parameters<typeof archiveModel>[0];
 type Tab = 'home' | 'athlete' | 'matchday' | 'career';
@@ -205,7 +206,7 @@ export function WaveX2CareerView({
   const clubhouse = typeof window !== 'undefined' && clubhouseUxEnabled(window.location.pathname,
     new URLSearchParams(window.location.search), playtest && living && premium2 && Boolean(convergence));
   const [tab, setTab] = useState<Tab>(() => (state.draft ? 'matchday' : returnFromCup ? 'career' : 'home'));
-  const [universePrep, setUniversePrep] = useState<{ school: string; tab: 'athlete' | 'matchday'; keyboard: boolean }>();
+  const [universePrep, setUniversePrep] = useState<{ school: string; tab: 'athlete' | 'matchday'; keyboard: boolean; visit?: SchoolSetupVisit }>();
   const routeContent = useRef<HTMLElement>(null);
   const universeCueRef = useRef<HTMLElement>(null);
   const draftReturnCanceled = useRef(false);
@@ -769,12 +770,19 @@ export function WaveX2CareerView({
     !disabled && !onReopen && !problemText && !pendingPlay
     ? tideSoftAngleDecision(state, convergence.rpg, trainingTarget) : undefined;
 
+  const reachedSchool = universeContext?.schoolProgress.find(school => school.status === 'current')?.id;
+  const schoolReturn = clubhouse && mayNavigateJournal && universeCue?.tab === 'matchday' &&
+    schoolSetupVisitStillMatches(universeCue.visit, state, reachedSchool, matchdayIntent, Boolean(courtSideEnabled));
   const schoolPrepCue = universeCue && universeSchool && !disabled && !state.draft && !state.tour?.active && !modal && !onReopen && (
           <aside ref={universeCueRef} tabIndex={-1} className="universe-prep-cue" data-testid="universe-prep-cue" aria-label={t('Optional school cue', 'Подсказка школы')}>
             <div>
               <small>{t('Look for this on court', 'На что смотреть в игре')}</small>
               <strong>{universeSchool.name}</strong>
               <p>{getUniverseSport(universeCue.school, ru ? 'ru' : 'en').courtCue}</p>
+              {schoolReturn && <button type="button" className="x2-btn is-quiet" data-testid="wx-return-to-current-school" onClick={() => {
+                go('career');
+                requestJournalSchool(request => request + 1);
+              }}>{t(`Back to ${universeSchool.name}`, `Назад: школа «${universeSchool.name}»`)}</button>}
             </div>
             <button type="button" className="x2-btn is-quiet" onClick={event => {
               if (event.detail === 0) routeContent.current?.focus({ preventScroll: true });
@@ -1153,7 +1161,8 @@ export function WaveX2CareerView({
                   return { label: clubhouse ? t('Open Live match setup', 'Открыть подготовку к матчу Live')
                     : t('Open match setup', 'Открыть подготовку к матчу'), rivalName: matchdayIntent?.rivalName, run: keyboard => {
                     goFromControl('matchday', keyboard);
-                    setUniversePrep({ school, tab: 'matchday', keyboard });
+                    setUniversePrep({ school, tab: 'matchday', keyboard,
+                      visit: clubhouse ? currentSchoolSetupVisit(state, school, reachedSchool, matchdayIntent, Boolean(courtSideEnabled)) : undefined });
                   } };
                 }} /> : undefined}
             story={living ? <LivingStoryJournal {...earnedJournal} honestGoal={honestJournalGoal} preciseRead={preciseJournalRead} key={journalRequest?.visit ?? 0} initialChapter={journalRequest?.id} state={state} ru={ru} seen={storySeen} onSeen={rememberStory}
