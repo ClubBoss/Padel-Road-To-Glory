@@ -12,6 +12,7 @@ import type { WaveXRewardInfo } from '../waveX/WaveXCareerView';
 import { LivingResult } from './LivingResult';
 import { settleArchiveMatch } from '../bplus/archive';
 import { lockDeltaTactic, prepareDeltaMatch, settleDeltaMatch } from '../w19/deltaEngine';
+import { initializeIntegratedWorld, recordCareerWorld } from '../v10d/career';
 import { firstDefeatNote } from './livingResultNote';
 import { matchIntent } from './waveX2Model';
 
@@ -781,6 +782,24 @@ it('shows an exact imported 1–1 as a title-set win, not a won championship', (
   expect(render({ru:true,t:(_en,ru) => ru})).toContain('Счёт в серии 1–1');
   expect(render({nextIntent:null})).toContain('Title set won');
   expect(render({nextIntent:null})).not.toContain('See deciding set');
+
+  // The compatibility importer recognizes an already prepared Bo3 title at
+  // 0–0 without a one-set legacy marker. Its first win writes a real 1–0.
+  const preImport = prepareDeltaMatch({...state, matchSeq:7,world:{...world,integrated:undefined,
+    functional:undefined, finishImportedSeries:undefined, lastSeries:undefined, series:{won:0,lost:0}}},true,'balanced');
+  expect(preImport.draft).toMatchObject({champion:true,rivalName:rival});
+  const migrated = initializeIntegratedWorld(preImport);
+  expect(migrated.world?.finishImportedSeries).toBe(true);
+  const afterFirst = recordCareerWorld(migrated,rival,true,true)!;
+  expect(afterFirst.lastSeries).toEqual({frontier:1,seq:8,won:1,lost:0});
+  const first = render({state:{...state,world:afterFirst}});
+  expect(first).toContain('Title set won');
+  expect(first).toContain('Series score 1–0');
+  expect(first).toContain('See next title set');
+  expect(first).not.toContain('See deciding set');
+  expect(first).not.toContain('Title won');
+  expect(render({state:{...state,world:{...afterFirst,lastSeries:{...afterFirst.lastSeries!,lost:1}}}})).not.toContain('result-imported-series');
+
   for (const change of [
     {clubhouse:false}, {problemText:'Reopen'},
     {reward:{...reward, scoreLabel:'4–1'}},

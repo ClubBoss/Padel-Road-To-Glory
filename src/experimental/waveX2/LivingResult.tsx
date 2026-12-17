@@ -149,8 +149,8 @@ export function LivingResult({
   const importedLeg = Boolean(playedSetup?.champion && reward.won && reward.champion && !reward.arenaEvent &&
     !state.tour?.active && seriesTitle === reward.rival && playedSetup.frontierIndex === state.cleared &&
     state.world?.integrated && state.world.finishImportedSeries && oldSeries &&
-    oldSeries.frontier === state.cleared && oldSeries.seq === state.matchSeq && oldSeries.won === 1 && oldSeries.lost === 1 &&
-    state.world.series.won === 1 && state.world.series.lost === 1 && !earned);
+    oldSeries.frontier === state.cleared && oldSeries.seq === state.matchSeq && oldSeries.won === 1 &&
+    (oldSeries.lost === 0 || oldSeries.lost === 1) && state.world.series.won === 1 && state.world.series.lost === oldSeries.lost && !earned);
   const tone = reward.won ? (!importedLeg && (reward.champion || reward.arenaEvent) ? 'milestone' : 'victory') : 'defeat';
   const title = importedLeg ? t('Title set won', 'Титульный сет выигран')
     : tone === 'milestone' ? (reward.arenaEvent ? t('Cup won', 'Кубок взят') : t('Title won', 'Титул взят'))
@@ -298,9 +298,10 @@ export function LivingResult({
   const titleObjective = titleFrontier?.champion.name === reward.rival && state.archive?.mode === 'sport-stable' &&
     state.world?.functional && !state.tour?.active && Number.isSafeInteger(state.localWins) && state.localWins >= 0
       ? livingDestination(state, ru, t, shownNext) : undefined;
-  const seriesDecider = importedLeg && shownNext?.live && shownNext.champion && shownNext.rivalName === seriesTitle
+  const seriesFollowup = importedLeg && shownNext?.live && shownNext.champion && shownNext.rivalName === seriesTitle
     ? seriesTitle : undefined;
-  const primaryLabel = seriesDecider ? t('See deciding set', 'К решающему сету')
+  const primaryLabel = seriesFollowup ? oldSeries?.lost === 1 ? t('See deciding set', 'К решающему сету')
+    : t('See next title set', 'К следующему титульному сету')
     : titleObjective ? t(`Next: ${titleObjective.title}`, `Далее: ${titleObjective.title}`)
     : tone === 'milestone' || importedLeg ? t('See your road', 'Ваш путь') : reward.won
     ? qualification?.titleReady ? t('Play title set', 'Сыграть титульный сет')
@@ -311,7 +312,7 @@ export function LivingResult({
   // This closing strip narrates the existing primary action, not a new route.
   // Only an exact settled result may carry its consequence forward.
   const recapNext = clubhouse && exactSource && immediateAction && !problemText && !state.draft
-    ? importedLeg ? seriesDecider
+    ? importedLeg ? seriesFollowup
       : tone === 'milestone' ? (titleObjective?.title ?? t('Your career road', 'Ваш путь в карьере'))
       : !reward.won ? reward.rival
         : nextLive && nextIntent?.live ? nextIntent.rivalName : undefined
@@ -394,7 +395,7 @@ export function LivingResult({
               </div>
             </div>}
             {importedLeg && <p className="living-result-note" data-testid="result-imported-series">
-              {t('Series tied 1–1', 'Счёт в серии 1–1')}
+              {oldSeries?.lost === 1 ? t('Series tied 1–1', 'Счёт в серии 1–1') : t('Series score 1–0', 'Счёт в серии 1–0')}
             </p>}
             {terminalTie && <div className="club-result-terminal-tiebreak" data-testid="result-terminal-tiebreak">
               <span>{t('Tie-break', 'Тай-брейк')}</span>
@@ -532,7 +533,7 @@ export function LivingResult({
             data-testid={reward.won ? 'wx-reward-next' : 'wx-reward-rematch'} disabled={busy}
             aria-label={reward.won ? qualification?.titleReady ? `${primaryLabel} · ${qualification.rival}` : primaryLabel : `${primaryLabel} · ${reward.rival}`}
             aria-describedby={titleObjective ? titleObjectiveId : firstWinRetry ? firstWinRetryId : recapNext && reward.won && !qualification?.titleReady ? recapDestinationId : undefined}
-            onClick={event => reward.won ? onNext(event.detail === 0, Boolean(titleObjective || seriesDecider)) : onRematch?.()}>
+            onClick={event => reward.won ? onNext(event.detail === 0, Boolean(titleObjective || seriesFollowup)) : onRematch?.()}>
             <Next size={17} aria-hidden="true" />{primaryLabel}
           </button>}
           {savedWinHint && <p className="x2-small" id="result-banked-win-development" data-testid="result-banked-win-development">{savedWinHint}</p>}
