@@ -49,7 +49,7 @@ export function HomeDrill({curve, rpg, earthSeconds, completeRpg, nextTrainingUx
   rpg?: RpgState; earthSeconds?: number; completeRpg?: boolean; nextTrainingUx?: boolean; state: DeltaState; ru: boolean; t: T; open: boolean; disabled: boolean; receipt?: DrillReceipt;
   onClose: () => void; onTrain: (a: PrimaryAxisId, long: boolean) => void | Promise<boolean>; onCoach: (a: PrimaryAxisId) => void | Promise<boolean>;
   onToggle: () => void; onStop: () => void; /** Omitted in the V0.2 slice, where Home trainers replace the one-off gear. */ onGear?: (a: PrimaryAxisId) => void; onOptions: (a: PrimaryAxisId, keyboard: boolean) => void;
-  onReviewPrimary?: (a: PrimaryAxisId, keyboard: boolean) => void;
+  onReviewPrimary?: (a: PrimaryAxisId, keyboard: boolean) => boolean;
 }) {
   const ref = useRef<HTMLDialogElement>(null);
   const trainableMask = AXES.reduce((mask, key, index) => state.athlete.axes[key] < 30 ? mask | (1 << index) : mask, 0);
@@ -187,7 +187,11 @@ export function HomeDrill({curve, rpg, earthSeconds, completeRpg, nextTrainingUx
             {gear ? t('Gear owned','Инвентарь куплен') : t('Home gear','Тренажёр') + ' ' + formatCashCents(HOME_EQUIPMENT_COST) + ' · ' + (long ? '60 → 90' : '12 → 18')}
           </button>}
           {completeRpg && nextTrainingUx && onReviewPrimary && !blocked && !earthRunning && <button type="button"
-            data-testid="hd-review-primary" onClick={event => onReviewPrimary(a, event.detail === 0)}>
+            data-testid="hd-review-primary" onClick={event => {
+              if (issuing.current || !onReviewPrimary(a, event.detail === 0)) return;
+              // Release modal inertness before the destination layout effect focuses the new axis.
+              ref.current?.close();
+            }}>
             {t(`Review ${names[a]} drills`, `К тренировкам: ${names[a]}`)} ›
           </button>}
           <button type="button" onClick={event => { ref.current?.close(); onOptions(a, event.detail === 0); }} data-testid="hd-options">{rpg ? t('Endurance', 'Выносливость') + ' ' + permanentRank(rpg, 'endurance') + ' · ' +

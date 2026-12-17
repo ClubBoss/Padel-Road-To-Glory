@@ -176,7 +176,7 @@ it('keeps primary drill review distinct from Endurance instead of routing both t
   const render = (current = state, disabled = false, earthSeconds?: number, canReview = true) => renderToStaticMarkup(<HomeDrill
     state={current} rpg={rpg} completeRpg nextTrainingUx open ru={false} t={en=>en}
     disabled={disabled} earthSeconds={earthSeconds} onClose={noop} onTrain={noop} onCoach={noop} onToggle={noop}
-    onStop={noop} onOptions={noop} onReviewPrimary={canReview ? noop : undefined}/>);
+    onStop={noop} onOptions={noop} onReviewPrimary={canReview ? () => true : undefined}/>);
   expect(render()).toContain('Review Power drills');
   expect(render()).toContain('data-testid="hd-options"');
   expect(render()).toContain('Endurance');

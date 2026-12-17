@@ -802,6 +802,7 @@ export function WaveX2CareerView({
           setDrillOpen(false);
           // TrainingFocusRequest owns focus; the generic route focus would override its axis.
           go('athlete', 'training');
+          return true;
         } : undefined}
         onOptions={(axis, keyboard) => {
           focusFromHomeDrill.current = keyboard;
