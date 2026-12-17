@@ -179,6 +179,16 @@ export function LivingResult({
     : t('Rematch', 'Реванш');
   const Next = tone === 'milestone' ? Map : reward.won ? ArrowRight : RotateCcw;
 
+  // This closing strip narrates the existing primary action, not a new route.
+  // Only an exact settled result may carry its consequence forward.
+  const recapNext = clubhouse && exactSource && immediateAction && !problemText && !state.draft
+    ? tone === 'milestone' ? t('Your career road', 'Ваш путь в карьере')
+      : !reward.won ? reward.rival
+        : nextLive && nextIntent?.live ? nextIntent.rivalName : undefined
+    : undefined;
+  const recapProgress = recapNext && (arenaCupProgress || (crownCupAvailable
+    ? t('Legacies Cup is available in Career.', 'Кубок наследия доступен в карьере.')
+    : undefined));
   const Scorecard = premium2 ? 'div' : Fragment;
   const scorecardProps = premium2 ? { className: 'living-result-scorecard' } : {};
   const wave1Art = Boolean(experience && premium2 && typeof window !== 'undefined' &&
@@ -246,7 +256,7 @@ export function LivingResult({
             </div>
             <b>{qualification.wins}/2<span className="sr-only"> {t('qualifying wins','побед в отборе')}</span></b>
           </div>}
-          {arenaCupProgress && <p className="living-result-note" data-testid="result-arena-cup-progress">{arenaCupProgress}</p>}
+          {arenaCupProgress && !recapNext && <p className="living-result-note" data-testid="result-arena-cup-progress">{arenaCupProgress}</p>}
           {showPurse && duplicateCash > 0 && <p className="x2-small x2-set-line" data-testid="wx-result-purse">
             {t('Match Cash', 'Деньги за сет')} · +{formatCashCents(setCash)}
           </p>}
@@ -295,12 +305,25 @@ export function LivingResult({
           {problemText && <p role="alert" className="living-result-note">{problemText}</p>}
           {equipFailed && <p role="alert" className="living-result-note">{t('Could not equip. Try again or keep playing.', 'Не удалось надеть. Повторите или продолжите игру.')}</p>}
           {newPoint && <p className="living-result-note" data-testid="result-new-point">{t('New development point earned', 'Заработано очко развития')}</p>}
-          {crownCupAvailable && <p className="living-result-note" data-testid="result-crown-cup">
+          {crownCupAvailable && !recapNext && <p className="living-result-note" data-testid="result-crown-cup">
             {t('Legacies Cup is available in Career.', 'Кубок наследия доступен в карьере.')}
           </p>}
           {story}
         </div>
         <footer className="living-result-actions">
+          {recapNext && (
+            <section className="club-result-road" data-testid="result-rivalry-road"
+              aria-label={t('From this set to what comes next', 'От этого сета к следующему шагу')}>
+              <div><small>{t('Completed set', 'Завершённый сет')}</small><strong>{reward.rival}</strong></div>
+              <ArrowRight className="club-result-road-arrow" size={16} aria-hidden="true" />
+              <div><small>{tone === 'milestone' ? t('Next stop', 'Далее') : reward.won
+                ? t('Next opponent', 'Следующий соперник') : t('Rematch opponent', 'Соперник по реваншу')}</small>
+                <strong>{recapNext}</strong></div>
+              {recapProgress && <p data-testid={crownCupAvailable ? 'result-crown-cup' : 'result-arena-cup-progress'}>
+                {recapProgress}
+              </p>}
+            </section>
+          )}
           {immediateAction && <button type="button" autoFocus className="x2-cta is-block"
             data-testid={reward.won ? 'wx-reward-next' : 'wx-reward-rematch'} disabled={busy}
             aria-label={reward.won ? qualification?.titleReady ? `${primaryLabel} · ${qualification.rival}` : primaryLabel : `${primaryLabel} · ${reward.rival}`}

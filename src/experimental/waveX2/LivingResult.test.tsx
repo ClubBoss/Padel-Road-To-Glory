@@ -68,6 +68,9 @@ describe('living result receipt', () => {
       expect(train).toBeGreaterThan(rematch);
       expect(train).toBeLessThan(html.indexOf('data-testid="result-development"'));
       expect(html).toContain(ru ? 'Развитие для Live' : 'Live development');
+      expect(html).toContain('data-testid="result-rivalry-road"');
+      expect(html).toContain(ru ? 'Соперник по реваншу' : 'Rematch opponent');
+      expect(html.match(/data-testid="wx-reward-rematch"/g)).toHaveLength(1);
       expect(html).not.toContain('result-new-point');
       expect(html).not.toContain('result-arena-cup-progress');
     }
@@ -76,6 +79,8 @@ describe('living result receipt', () => {
       expect(render(change)).not.toContain('result-development');
     }
     expect(render({}, false)).not.toContain('result-development');
+    expect(render({ last: { ...last, match: { ...last.match, finalScore: { ...last.match.finalScore, gamesOpponent: 3 } } } }))
+      .not.toContain('result-rivalry-road');
   });
 
   it('keeps the authoritative action error and the original score inside the result dialog', () => {
@@ -85,6 +90,7 @@ describe('living result receipt', () => {
       expect(html).toContain('role="dialog" aria-modal="true"');
       expect(html).toContain(`role="alert" class="living-result-note">${problemText}`);
       expect(html).toContain('1–4');
+      expect(html).not.toContain('result-rivalry-road');
       expect(html).toContain('data-testid="wx-reward-rematch"');
     }
   });

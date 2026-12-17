@@ -241,3 +241,17 @@
 .living-result-title-progress small { display: block; overflow-wrap: anywhere; }
 .living-result-title-progress small { color: var(--x2-text-2); }
 .living-result-title-progress b { font-variant-numeric: tabular-nums; }
+
+/* The same match receipt closes in one place, beside the action it explains. */
+.club-result-road {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
+  align-items: center;
+  gap: 4px 10px;
+  padding: 4px 2px 8px;
+  border-bottom: 1px solid currentColor;
+}
+.club-result-road > div { display: grid; align-content: start; gap: 2px; min-width: 0; }
+.club-result-road small { font-size: .72em; line-height: 1.2; }
+.club-result-road strong { font-size: .9em; line-height: 1.2; overflow-wrap: anywhere; }
+.club-result-road > p { grid-column: 1 / -1; margin: 2px 0 0; font-size: .82em; overflow-wrap: anywhere; }
