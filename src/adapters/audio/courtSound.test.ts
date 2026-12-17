@@ -40,7 +40,7 @@ describe('CourtSound stereo envelope', () => {
 
   it('retains the centred material sound without a panner and uses separate point tones', () => {
     const { source, gains } = context(false);
-    const tone = vi.spyOn(soundFx,'playTone').mockImplementation(()=>{});
+    const tone = vi.spyOn(soundFx,'playCourtPoint').mockImplementation(()=>{});
     const audio = new CourtSound();
     audio.configure('court', .72);
     audio.activate();
@@ -52,11 +52,30 @@ describe('CourtSound stereo envelope', () => {
   });
 });
 
+it('leaves the legacy synth palette unchanged and suppresses court cue when muted or hidden', () => {
+  const { gains } = context(false);
+  const legacy = vi.spyOn(soundFx,'playTone').mockImplementation(()=>{});
+  const scoreboard = vi.spyOn(soundFx,'playCourtPoint').mockImplementation(()=>{});
+  const audio = new CourtSound();
+  audio.activate();
+  audio.play('point_loss');
+  expect(legacy).toHaveBeenCalledWith('point_loss', gains[0]);
+  audio.configure('court', .72);
+  audio.play('point_loss');
+  expect(scoreboard).toHaveBeenCalledWith('point_loss', gains[1]);
+  audio.configure('court', 0);
+  audio.play('point_win');
+  audio.configure('court', .72);
+  vi.stubGlobal('document', { hidden: true });
+  audio.play('point_win');
+  expect(scoreboard).toHaveBeenCalledOnce();
+});
+
 describe('Clubhouse frame audio foreground', () => {
   const footstep = {kind:'step',strength:.5} as const;
   it('does not mix a caught-up footstep into the frame containing a contact and the point cue', () => {
     const { gains, ctx, source } = context(false);
-    const tone = vi.spyOn(soundFx,'playTone').mockImplementation(()=>{});
+    const tone = vi.spyOn(soundFx,'playCourtPoint').mockImplementation(()=>{});
     const audio = new CourtSound();
     audio.configure('court',.72);
     audio.activate();

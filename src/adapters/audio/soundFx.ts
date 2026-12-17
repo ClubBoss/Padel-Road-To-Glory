@@ -100,6 +100,16 @@ class SoundFxService {
     osc.stop(now + duration + 0.01);
   }
 
+  /** A restrained local scoreboard cue, emitted only for actual point events.
+   * Shared first tap means “score changed”; an ascending answer marks our point.
+   * Opponent points settle lower, without a punitive/error-like sound. */
+  playCourtPoint(kind: 'point_win' | 'point_loss', output: GainNode): void {
+    const ctx = output.context;
+    this.playNote(ctx, output, 'triangle', 466.16, 466.16, 0, 0.058, 0.032);
+    const answer = kind === 'point_win' ? 698.46 : 349.23;
+    this.playNote(ctx, output, 'sine', answer, answer, 0.046, 0.10, 0.041);
+  }
+
   playTone(kind: SoundKind, output?: GainNode): void {
     const ctx = output?.context ?? this.ensureContext();
     if (!ctx) return;

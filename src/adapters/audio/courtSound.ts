@@ -55,7 +55,11 @@ export class CourtSound {
         this.bus.connect(this.ctx.destination);
       }
       if (this.mode === 'synth' || !court) {
-        if (baseline) soundFx.playTone(baseline, this.bus);
+        if (this.mode === 'court' && (baseline === 'point_win' || baseline === 'point_loss')) {
+          soundFx.playCourtPoint(baseline, this.bus);
+        } else if (baseline) {
+          soundFx.playTone(baseline, this.bus);
+        }
         return;
       }
       this.prepare();
