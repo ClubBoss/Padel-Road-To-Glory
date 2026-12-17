@@ -99,6 +99,26 @@ describe('Live Matchday pair plan', () => {
     expect(render({state:draft},equipped)).not.toContain(marker);
   });
 
+  it('lets Clubhouse inspect the named worn racket and the legal technique without adding a play action', async () => {
+    const { career, fresh } = await createCareer();
+    const raw = fresh.save.delta;
+    const state = { ...raw, archive: { ...raw.archive!, equipped:{racket:'1:racket:rare' as const} } };
+    const intent = matchIntent(state, { kind:'ordinary', name:'Nora & Sam' });
+    const equipped = { ...control, sets:1, learnedAngle:true, activeAngle:true };
+    const props = { state, intent, clubhouse:true };
+    const html = render(props,equipped);
+    expect(html).toContain('My Live setup');
+    expect(html).toContain('Racket equipped:');
+    expect(html).toContain('data-model-id="1:racket:rare"');
+    expect(html).toContain('look for a short cross-court volley near the net');
+    expect(render({...props, ru:true, t:tRu},equipped)).toContain('Выбранная ракетка:');
+    expect(render(props,{ ...equipped, activeAngle:false })).not.toContain('wx-live-soft-angle');
+    expect(render({...props,intent:{...intent!,live:false}},equipped)).not.toContain('wx-live-kit');
+    expect(render({...props,pending:true},equipped)).not.toContain('wx-live-kit');
+    expect(await career.write(fresh, {type:'prepare',args:[false,'balanced',undefined,false,'Nora & Sam']})).toBe('applied');
+    expect(render({state:(await career.open()).save.delta,clubhouse:true},equipped)).not.toContain('wx-live-kit');
+  });
+
   it('updates both sides of the same plan without adding another action or changing serve rotation', async () => {
     const { fresh } = await createCareer();
     const state = fresh.save.delta;
