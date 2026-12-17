@@ -4,6 +4,7 @@ import { expect, it } from 'vitest';
 import { createArchiveCareer } from '../v10g/sportFirst';
 import type { DeltaState } from '../w19/deltaEngine';
 import { LivingResult } from './LivingResult';
+import { purchasedKitReview } from './purchasedKitReview';
 import { WaveX2Athlete } from './WaveX2Athlete';
 
 const model = '1:overgrip:rare';
@@ -123,4 +124,37 @@ it('keys earned Gear by review identity, not by the action availability during a
   expect(identity).not.toMatch(/\b(?:gearReady|disabled|onReopen|problemText|pendingPlay)\b/);
   expect(source).toMatch(/const gearMatch = gearReady && gearReview/);
   expect(source).toMatch(/key=\{gearReview \? /);
+});
+
+it('offers the real new draw from a current purchased Sport receipt, including another selected slot', () => {
+  // Deterministic UI receipt fixture, not live purchase evidence.
+  const purchased: DeltaState = { ...state, archive: { ...state.archive!,
+    cases: [{ kind: 'sport', seq: state.matchSeq, tier: 1, draws: [{ id: model, duplicate: false }], ppHalf: -24, cashCents: 0 }] } };
+  for (const [isRussian, t] of [[false, en], [true, ru]] as const) {
+    const html = gear({ state: purchased, focusSlot: 'racket', ru: isRussian, t, onReviewPurchasedKit: noOp });
+    expect(html).toContain('data-testid="wx-review-purchased-kit"');
+    expect(html).not.toMatch(/data-testid="wx-case-receipt" role="status"/);
+    expect(html).toMatch(/role="status">[^<]+ · -12 PP<\/span>/);
+    expect(html).toContain(isRussian ? 'Сравнить покупку' : 'Compare purchased gear');
+    expect(html).not.toContain('data-testid="gear-return-matchday"');
+  }
+  const reviewed = gear({ state: purchased, gearMatch: { ...target, focusComparison: true }, onReviewPurchasedKit: noOp });
+  expect(reviewed).toContain('data-kit-status="review"');
+  expect(reviewed).toContain('data-testid="gear-return-matchday"');
+  expect(reviewed).not.toContain('data-testid="wx-review-purchased-kit"');
+  expect(reviewed).toContain('tabindex="-1" role="group"');
+  expect(purchasedKitReview(purchased, model)).toBe(0);
+  const same = purchased.archive!.cases[0]!;
+  const withCase = (receipt: typeof same) => ({ ...purchased, archive: { ...purchased.archive!, cases: [receipt] } });
+  for (const blocked of [state, {...purchased, matchSeq: 2},
+    withCase({...same, ppHalf: 0}), withCase({...same, draws: [{id: model, duplicate: true}]}),
+    {...purchased, draft: {} as NonNullable<DeltaState['draft']>},
+    {...purchased, archive: {...purchased.archive!, owned: []}},
+  ]) {
+    expect(purchasedKitReview(blocked, model)).toBeUndefined();
+    expect(gear({ state: blocked, onReviewPurchasedKit: noOp })).not.toContain('data-testid="wx-review-purchased-kit"');
+  }
+  const alreadyWorn: DeltaState = { ...purchased, archive: { ...purchased.archive!, equipped: {overgrip: model} } };
+  for (const opts of [{disabled: true}, {state: alreadyWorn}])
+    expect(gear({ state: purchased, onReviewPurchasedKit: noOp, ...opts })).not.toContain('data-testid="wx-review-purchased-kit"');
 });

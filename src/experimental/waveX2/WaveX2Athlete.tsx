@@ -26,6 +26,7 @@ import { TrainingMatchHandoff, type TrainingMatchTarget } from './TrainingMatchH
 import { AthleteTrainerBudget, type AthleteTrainerBudgetControls } from '../incrementalV02/AthleteTrainerBudget';
 import type { DrillReceipt } from './drillProgress';
 import { requestedTrainingAxis, type TrainingFocusRequest } from './trainingFocus';
+import { purchasedKitReview } from './purchasedKitReview';
 import { ReceiptDraws } from './GearDecision';
 import { focusBlock, ppSetProgress, sportCaseReserve } from './economyCopy';
 import { AthletePlayingProfile } from './AthletePlayingProfile';
@@ -37,7 +38,7 @@ import { partnerChapter } from '../livingCareerV05/livingV05';
 import { AXIS_SHORT, SLOT, compareToEquipped, gearDeltaText, gearValue, gearVerdictShort, signedGear } from './gearCompare';
 
 type ModelId = Parameters<typeof archiveModel>[0];
-export type RewardGearMatch = TrainingMatchTarget & { model: ModelId; mode: 'live' | 'quick' };
+export type RewardGearMatch = TrainingMatchTarget & { model: ModelId; mode: 'live' | 'quick'; focusComparison?: boolean };
 export type X2AthleteTab = 'equipment' | 'training' | 'talents' | 'partner';
 
 const LEFT: readonly ArchiveSlot[] = ['racket', 'jersey', 'overgrip'];
@@ -73,6 +74,7 @@ export function WaveX2Athlete({
   tab,
   focusSlot,
   gearMatch,
+  onReviewPurchasedKit,
   focusAxis,
   trainingFocusRequest,
   onTrainingFocusApplied,
@@ -126,6 +128,7 @@ export function WaveX2Athlete({
   /** Slot to open first, e.g. the slot of an item just equipped from a reward. */
   focusSlot?: ArchiveSlot;
   gearMatch?: RewardGearMatch;
+  onReviewPurchasedKit?: (model: ModelId, keyboard: boolean) => void;
   focusAxis?: PrimaryAxisId | 'endurance';
   trainingFocusRequest?: TrainingFocusRequest;
   onTrainingFocusApplied?: (request: TrainingFocusRequest) => void;
@@ -192,9 +195,12 @@ export function WaveX2Athlete({
     setCompareId(current => current === compareChoice ? undefined : current);
   }, [compareChoice, compareCommitted, gearFocusRecovery]);
   useLayoutEffect(() => {
-    if (!premiumAthlete || !compareId) return;
-    comparePanel.current?.scrollIntoView({block:'center', behavior:'instant'});
-  }, [compareId, premiumAthlete]);
+    if (!compareId) return;
+    const directReview = gearMatch?.focusComparison && gearMatch.model === compareId;
+    if (premiumAthlete || directReview) comparePanel.current?.scrollIntoView({block:'center', behavior:'instant'});
+    if (directReview && comparePanel.current !== document.activeElement &&
+      !comparePanel.current?.contains(document.activeElement)) comparePanel.current?.focus({ preventScroll: true });
+  }, [compareId, premiumAthlete, gearMatch?.focusComparison, gearMatch?.model]);
   const [slot, setSlot] = useState<ArchiveSlot>(focusSlot ?? 'racket');
   const [chosenAxis, setAxis] = useState<PrimaryAxisId | 'endurance'>(earthActive ? 'endurance' : state.development?.home?.axis ?? focusAxis ?? 'power');
   const training = playtest && tab === 'training' && Boolean(state.development);
@@ -415,7 +421,10 @@ export function WaveX2Athlete({
                     <p className="x2-small">{premiumAthlete && compareId===m.id ? gearVerdictShort(comparison,t) : <>{gearVerdictShort(comparison,t)} · {gearDeltaText(comparison,ru)}</>}</p>
                     <button type="button" className="x2-btn" style={{minHeight:44}} aria-expanded={compareId===m.id}
                       data-testid={`wx-compare-${m.id}`} onClick={()=>setCompareId(compareId===m.id?undefined:m.id)}>{t('Compare','Сравнить')}</button>
-                    {compareId===m.id && <div ref={comparePanel} className={premiumAthlete ? "em2-compare" : undefined}>
+                    {compareId===m.id && <div ref={comparePanel} className={premiumAthlete ? "em2-compare" : undefined}
+                      {...(gearMatch?.focusComparison && gearMatch.model === m.id ? {
+                        tabIndex: -1, role: 'group', 'aria-label': archiveModelName(t, m.id, true),
+                      } : {})}>
                       <dl data-testid="wx-compare-values" style={{ display:'grid', gridTemplateColumns:'repeat(3,minmax(0,1fr))', gap:4, marginBlock:8 }}>
                         {DELTA_AXES.map(a=><div key={a}><dt>{AXIS[lang][a]}</dt><dd>
                           {gearValue(equippedId ? archiveModel(equippedId).bonus[a] : 0)} → <b>{gearValue(m.bonus[a])}</b>{detailedKitTotals && <small style={{display:'block'}} data-testid={`wx-compare-delta-${a}`}>{signedGear(comparison.deltas[a])}</small>}</dd></div>)}
@@ -510,9 +519,19 @@ export function WaveX2Athlete({
               </button>
             </div>
             {kit && lastBought && (
-              <div className="x2-case-receipt" data-testid="wx-case-receipt" role="status">
-                <span className="x2-eyebrow">{lastBought.kind === 'focus' ? t('Focus case opened', 'Целевой кейс открыт') : t('Sport case opened', 'Спорт-кейс открыт')} · {lastBought.ppHalf / 2} PP</span>
-                <ReceiptDraws receipt={lastBought} equipped={equipped} ru={ru} t={t} compact />
+              <div className="x2-case-receipt" data-testid="wx-case-receipt">
+                <span className="x2-eyebrow" role="status">{lastBought.kind === 'focus' ? t('Focus case opened', 'Целевой кейс открыт') : t('Sport case opened', 'Спорт-кейс открыт')} · {lastBought.ppHalf / 2} PP</span>
+                <ReceiptDraws receipt={lastBought} equipped={equipped} ru={ru} t={t} compact
+                  action={onReviewPurchasedKit && !disabled ? draw =>
+                    draw.id !== gearReturn?.model && equipped[archiveModel(draw.id).slot] !== draw.id &&
+                    purchasedKitReview(state, draw.id) !== undefined
+                      ? <button type="button" className="x2-btn is-quiet" style={{minHeight:44}}
+                        data-testid="wx-review-purchased-kit"
+                        aria-label={`${t('Compare purchased gear', 'Сравнить покупку')} · ${archiveModelName(t, draw.id, true)}`}
+                        onClick={event => onReviewPurchasedKit(draw.id, event.detail === 0)}>
+                        {t('Compare purchased gear', 'Сравнить покупку')}
+                        </button> : null
+                    : undefined} />
               </div>
             )}
             {kit && !canFocus && (

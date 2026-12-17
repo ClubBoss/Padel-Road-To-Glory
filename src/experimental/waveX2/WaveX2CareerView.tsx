@@ -80,6 +80,7 @@ import { incProgression, configOf, INC_VERSION_V2 } from '../incrementalV02/stat
 import { TalentWorkbench } from '../talentV03/TalentWorkbench';
 import { clubhouseUxEnabled, readLivingMute, readLivingStorySeen, writeLivingMute, writeLivingStorySeen } from './livingSession';
 
+import { purchasedKitReview } from './purchasedKitReview';
 import { preparationChoice, readPreparationTarget, resultPreparationTarget, writePreparationTarget, type PreparationTarget } from './rematchPreparation';
 
 type ModelId = Parameters<typeof archiveModel>[0];
@@ -247,7 +248,7 @@ export function WaveX2CareerView({
   // One-tap play: prepare commits the frozen draft, then the live court opens on the next render.
   const [pendingPlay, setPendingPlay] = useState(false);
   const [focusSlot, setFocusSlot] = useState<ArchiveSlot | undefined>();
-  const [gearReturn, setGearReturn] = useState<{ model: ModelId; career: number; seq: number; frontier: number; rival: string; champion: boolean }>();
+  const [gearReturn, setGearReturn] = useState<{ model: ModelId; career: number; seq: number; frontier: number; rival: string; champion: boolean; purchaseIndex?: number; purchaseReviewId?: number; keyboard?: boolean }>();
   const quickBusy = useRef(false);
   const [choice, setChoice] = useState<MatchChoice>();
   const [openArena, setOpenArena] = useState(false);
@@ -620,16 +621,26 @@ export function WaveX2CareerView({
       setFocusSlot(archiveModel(model).slot);
       goFromControl('athlete', keyboard, 'equipment');
     } : undefined;
+  const reviewPurchasedKit = gearReady && convergence && tab === 'athlete' && athleteTab === 'equipment'
+    ? (model: ModelId, keyboard: boolean) => {
+      const purchaseIndex = purchasedKitReview(state, model);
+      if (purchaseIndex === undefined || state.archive?.equipped[archiveModel(model).slot] === model) return;
+      setGearReturn(previous => ({ model, purchaseIndex, purchaseReviewId: (previous?.purchaseReviewId ?? 0) + 1,
+        keyboard, career: state.athlete.createdAtMs, seq: state.matchSeq,
+        frontier: state.cleared, rival: trainingTarget.rivalName, champion: trainingTarget.champion }));
+      setFocusSlot(archiveModel(model).slot);
+    } : undefined;
   // Keep the review mounted through an in-flight save or recoverable error.
   // Action availability remains governed by gearReady, not by the React key.
   const gearReview = gearReturn && trainingTarget && tab === 'athlete' && athleteTab === 'equipment'
     && !state.draft && !state.tour?.active
     && gearReturn.career === state.athlete.createdAtMs && gearReturn.seq === state.matchSeq && gearReturn.frontier === state.cleared
     && gearReturn.rival === trainingTarget.rivalName && gearReturn.champion === trainingTarget.champion
+    && (gearReturn.purchaseIndex === undefined || purchasedKitReview(state, gearReturn.model) === gearReturn.purchaseIndex)
     && archiveModel(gearReturn.model).slot === focusSlot && state.archive?.owned.includes(gearReturn.model)
     ? gearReturn : undefined;
   const gearMatch = gearReady && gearReview
-    ? { model: gearReview.model, rival: gearReview.rival, mode: trainingMode, open: (keyboard: boolean) => goFromControl('matchday', keyboard) }
+    ? { model: gearReview.model, rival: gearReview.rival, mode: trainingMode, focusComparison: gearReview.keyboard, open: (keyboard: boolean) => goFromControl('matchday', keyboard) }
     : undefined;
   useEffect(() => {
     if (tab !== 'athlete' || athleteTab !== 'equipment') setGearReturn(undefined);
@@ -852,10 +863,11 @@ export function WaveX2CareerView({
             living={living}
             playtest={playtest}
             integrity={integrity}
-            key={gearReview ? `earned-${gearReview.model}-${state.matchSeq}` : focusSlot ?? 'athlete'}
+            key={gearReview ? `gear-${gearReview.purchaseIndex ?? 'earned'}-${gearReview.purchaseReviewId ?? 0}-${gearReview.model}-${state.matchSeq}` : focusSlot ?? 'athlete'}
             isX3={isX3}
             focusSlot={focusSlot}
             gearMatch={gearMatch}
+            onReviewPurchasedKit={reviewPurchasedKit}
             focusAxis={focusAxis}
             trainingFocusRequest={trainingFocusRequest}
             onTrainingFocusApplied={request => setTrainingFocusRequest(current => current === request ? undefined : current)}
