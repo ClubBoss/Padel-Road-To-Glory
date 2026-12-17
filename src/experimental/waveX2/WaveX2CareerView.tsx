@@ -831,7 +831,7 @@ export function WaveX2CareerView({
         </div>
       </header>
 
-      {contextualDrill && <HomeDrill curve={incremental?.curve} nextTrainingUx={nextTrainingUx} completeRpg={completeRpg} rpg={convergence?.rpg} earthSeconds={convergence?.earth === undefined ? undefined : Math.ceil(convergence.earth / 1000)}
+      {contextualDrill && <HomeDrill comparePrograms={clubhouseV2} curve={incremental?.curve} nextTrainingUx={nextTrainingUx} completeRpg={completeRpg} rpg={convergence?.rpg} earthSeconds={convergence?.earth === undefined ? undefined : Math.ceil(convergence.earth / 1000)}
         state={state} ru={ru} t={t} open={drillOpen && !onReopen && tab === 'home' && !modal}
         disabled={disabled} receipt={receipt} practiceReturn={declinePractice} onClose={() => setDrillOpen(false)}
         onTrain={(axis, long) => {

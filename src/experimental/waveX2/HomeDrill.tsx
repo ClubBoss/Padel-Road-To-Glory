@@ -4,7 +4,7 @@ import { formatCashCents } from '../../core/economy/ledger';
 import type { PrimaryAxisId } from '../../core/types';
 import {
   AXES, COACH_CAP, COACH_MS, COACH_RECHARGE_MS, HOME_MS, FOCUSED_HOME_MS, EXTENDED_HOME_MS,
-  HOME_EQUIPMENT_COST, effortProgress, homeCredit, startCoach, startHomeProgram, type EffortCurve,
+  HOME_EQUIPMENT_COST, creditEffort, effortProgress, homeCredit, startCoach, startHomeProgram, type EffortCurve,
 } from '../v10c/development';
 import type { DeltaState } from '../w19/deltaEngine';
 import { AXIS, trainingClock, type T } from './waveX2Model';
@@ -45,13 +45,14 @@ export function confirmedHomeDrillStart(before: DeltaState, after: DeltaState | 
 }
 
 const icon = {power: Zap, agility: Footprints, control: Target};
-export function HomeDrill({curve, rpg, earthSeconds, completeRpg, nextTrainingUx = false, state, ru, t, open, disabled, receipt, onClose, onTrain, onCoach, onToggle, onStop, onGear, onOptions, onReviewPrimary, practiceReturn}: {
+export function HomeDrill({curve, rpg, earthSeconds, completeRpg, nextTrainingUx = false, state, ru, t, open, disabled, receipt, onClose, onTrain, onCoach, onToggle, onStop, onGear, onOptions, onReviewPrimary, practiceReturn, comparePrograms = false}: {
   /** V0.2: the authoritative effort curve and trainer bonus, so previews match what is credited. */ curve?: EffortCurve;
   rpg?: RpgState; earthSeconds?: number; completeRpg?: boolean; nextTrainingUx?: boolean; state: DeltaState; ru: boolean; t: T; open: boolean; disabled: boolean; receipt?: DrillReceipt;
   onClose: () => void; onTrain: (a: PrimaryAxisId, long: boolean) => void | Promise<boolean>; onCoach: (a: PrimaryAxisId) => void | Promise<boolean>;
   onToggle: () => void; onStop: () => void; /** Omitted in the V0.2 slice, where Home trainers replace the one-off gear. */ onGear?: (a: PrimaryAxisId) => void; onOptions: (a: PrimaryAxisId, keyboard: boolean) => void;
   onReviewPrimary?: (a: PrimaryAxisId, keyboard: boolean) => boolean;
   practiceReturn?: TrainingMatchTarget;
+  comparePrograms?: boolean;
 }) {
   const ref = useRef<HTMLDialogElement>(null);
   const trainableMask = AXES.reduce((mask, key, index) => state.athlete.axes[key] < 30 ? mask | (1 << index) : mask, 0);
@@ -113,6 +114,22 @@ export function HomeDrill({curve, rpg, earthSeconds, completeRpg, nextTrainingUx
   const stoppedClock = Boolean(program?.paused || state.draft);
   const coach = !program ? startCoach(state,a).development?.coach : undefined;
   const refill = Math.ceil((COACH_RECHARGE_MS-dev.rechargeMs)/60000);
+  const compare = comparePrograms && nextTrainingUx && Boolean(curve) && !blocked && !earthRunning && !program;
+  const baseRank = state.athlete.axes[a];
+  const developed = rpg ? permanentRank(rpg, a) : 0;
+  const coachEffort = coach ? coach.effort + Math.max(0, Math.floor(curve?.bonus(coach, 'coach') ?? 0)) : 0;
+  const quote = (effort: number) => {
+    const after = creditEffort(state, a, effort, curve);
+    const next = effortProgress(after, a, curve);
+    if (next.goal === 0) return t(`Base rank ${after.athlete.axes[a]} (MAX) · excess not kept`,
+      `Базовый ранг ${after.athlete.axes[a]} (МАКС) · остаток не сохраняется`);
+    const label = t(`+${effort} effort`, `+${effort} усилий`);
+    return after.athlete.axes[a] === baseRank
+      ? t(`${label} · ${next.goal - next.effort} to next base rank`, `${label} · ${next.goal - next.effort} до нового ранга`)
+      : t(`${label} · Base rank ${after.athlete.axes[a]}`,
+        `${label} · Базовый ранг ${after.athlete.axes[a]}`);
+  };
+
   return <dialog ref={ref} className="hd-sheet" aria-labelledby="hd-title" data-testid="hd-sheet"
     onCancel={e => {e.preventDefault(); onClose();}} onClick={e => {if (e.target === e.currentTarget) onClose();}}>
     <section className="hd-body">
@@ -131,11 +148,12 @@ export function HomeDrill({curve, rpg, earthSeconds, completeRpg, nextTrainingUx
         </button>;
       })}</div>}
       <div className="hd-progress">
-        <div className="hd-line"><strong>{t('Base','База')} · {names[a]} {v}</strong>
+        <div className="hd-line"><strong>{t('Base','База')} · {names[a]} {comparePrograms ? baseRank : v}</strong>
           <span data-testid="hd-effort">{capped ? t('Max','Макс') : `${t('Effort','Усилия')} ${progress}/${goal}`}</span>
         </div>
-        <progress aria-label={t('Earned effort toward the next attribute rank','Усилия до повышения характеристики')} max={goal} value={capped ? goal : progress}/>
-        <small>{effects[a]}{!capped && t(` · ${goal-progress} more to reach ${v+1}`,` · ещё ${goal-progress} до ${v+1}`)}</small>
+        <progress aria-label={t('Earned effort toward the next attribute rank','Усилия до повышения характеристики')} max={comparePrograms && capped ? 1 : goal} value={capped ? (comparePrograms ? 1 : goal) : progress}/>
+        <small>{effects[a]}{!capped && t(` · ${goal-progress} more to reach ${(comparePrograms ? baseRank : v)+1}`,` · ещё ${goal-progress} до ${(comparePrograms ? baseRank : v)+1}`)}
+          {comparePrograms && developed > 0 && <> · {t(`Development +${developed}`, `Развитие +${developed}`)}</>}</small>
       </div>
       {program ? <>
         <div className="hd-timer" data-testid="hd-timer">
@@ -160,10 +178,12 @@ export function HomeDrill({curve, rpg, earthSeconds, completeRpg, nextTrainingUx
           ? `${names[receipt.axis]} +${receipt.gain}`
           : t(`+${receipt.effort} effort · ${names[receipt.axis]}`,`+${receipt.effort} усилий · ${names[receipt.axis]}`)}</p>}
         {state.draft && <p className="hd-hint">{t('Finish this match to train.', 'Завершите матч для тренировки.')}</p>}
-        <div className="hd-two" role="group" aria-label={t('Duration','Длительность')}>
-          <button type="button" data-testid="hd-short" aria-pressed={!long} onClick={() => setLong(false)}>{HOME_MS/60000} {t('min','мин')}</button>
+        <div className={compare ? 'hd-two hd-time-quotes' : 'hd-two'} role="group" aria-label={t('Duration','Длительность')}>
+          <button type="button" data-testid="hd-short" aria-pressed={!long} onClick={() => setLong(false)}>{HOME_MS/60000} {t('min','мин')}
+            {compare && <small data-testid="hd-short-quote">{quote(homeCredit(state, a, false, curve))}</small>}</button>
           <button type="button" data-testid="hd-long" aria-pressed={long} onClick={() => setLong(true)}>
             {(state.world?.functional ? FOCUSED_HOME_MS : EXTENDED_HOME_MS)/60000} {t('min','мин')}
+            {compare && <small data-testid="hd-focus-quote">{quote(homeCredit(state, a, true, curve))}</small>}
           </button>
         </div>
         <button className="hd-main" type="button" disabled={blocked || earthRunning} onClick={() => requestStart(() => onTrain(a,long))} data-testid="hd-start">
@@ -171,7 +191,8 @@ export function HomeDrill({curve, rpg, earthSeconds, completeRpg, nextTrainingUx
           {!capped && <span>+{gain} {t('effort','усилий')}</span>}
         </button>
         <button type="button" className="hd-coach" disabled={blocked || earthRunning || !coach} data-testid="hd-coach" onClick={() => requestStart(() => onCoach(a))}>
-          <span><strong>{t('Coach','Тренер')}</strong>{coach && <small>{COACH_MS/1000}{t('s',' с')} · +{coach.effort} {t('effort','усилий')}</small>}</span>
+          <span><strong>{t('Coach','Тренер')}</strong>{coach && <small>{COACH_MS/1000}{t('s',' с')} · {compare ? t('Uses 1 free visit', '1 бесплатный визит') : t(`+${coach.effort} effort`, `+${coach.effort} усилий`)}</small>}
+            {compare && coach && <small data-testid="hd-coach-quote">{quote(coachEffort)}</small>}</span>
           <span>{dev.appointments}/{COACH_CAP}</span>
         </button>
         {startStatus && <p className="hd-hint" role={startStatus === 'saving' ? 'status' : 'alert'} data-testid="hd-start-status">

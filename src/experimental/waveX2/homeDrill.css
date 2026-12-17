@@ -64,3 +64,6 @@
 }
 
 .hd-skip{min-block-size:44px;border:0;background:transparent;color:#c4d4de;text-decoration:underline;text-underline-offset:3px;overflow-wrap:anywhere}
+
+.hd-time-quotes button{min-block-size:44px;display:grid;gap:3px;align-content:start;overflow-wrap:anywhere}
+.hd-time-quotes small{font-weight:400;font-size:.75rem;line-height:1.25}

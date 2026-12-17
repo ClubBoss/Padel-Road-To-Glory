@@ -4,11 +4,14 @@ import { renderToStaticMarkup } from 'react-dom/server';
 import { describe, expect, it } from 'vitest';
 import { IncHomePanel } from '../incrementalV02/IncHomePanel';
 import { tierCap } from '../incrementalV02/economy';
-import { configOf, freshInc, INC_VERSION_V2 } from '../incrementalV02/state';
+import { act, configOf, freshInc, incCurve, INC_VERSION_V2, reconcile } from '../incrementalV02/state';
 import { createArchiveCareer } from '../v10g/sportFirst';
 import { HomeDrill, confirmedHomeDrillStart } from './HomeDrill';
-import { startCoach, startHomeProgram } from '../v10c/development';
+import { advanceDevelopment, creditEffort, effortProgress, homeCredit, startCoach, startHomeProgram } from '../v10c/development';
 import { WaveX2Home } from './WaveX2Home';
+import { wrapCandidate } from '../liveSettlement/candidateSave';
+import { enableExpandedLedgerOnFreshDelta } from '../incrementalV02/ledgerMigration';
+import type { IncSave } from '../incrementalV02/extension';
 
 const noop = () => undefined;
 const state = createArchiveCareer(1_800_000_000_000, 'sport-stable');
@@ -244,4 +247,40 @@ it('makes the held Live rival reachable without starting a drill, only when an e
   expect(view).toMatch(/practiceReturn === preparation[\s\S]*?preparedIntent\?\.rivalName === practiceReturn.rival/);
   const sheet = readFileSync(new URL('./HomeDrill.tsx',import.meta.url),'utf8');
   expect(sheet).toMatch(/data-testid="hd-decline-practice"[\s\S]*?ref.current\?\.close\(\);[\s\S]*?practiceReturn.open\(event.detail === 0\);/);
+});
+
+it('compares current Home time and credit at the point of choice, without counting permanent rank as base', () => {
+  const bought = act(reconcile(wrapCandidate(enableExpandedLedgerOnFreshDelta(state)), 'phase2-200', INC_VERSION_V2),
+    {op:'buy',track:'power',count:1}, INC_VERSION_V2)! as IncSave;
+  const curve = incCurve(configOf(bought.inc!), bought.inc);
+  const completed = (long: boolean) => advanceDevelopment(startHomeProgram(bought.delta,'power',long),
+    long ? 300_000 : 60_000,false,curve);
+  const rpg = {...freshRpg(), ranks:{...freshRpg().ranks,power:1}};
+  const render = (change: Partial<Parameters<typeof HomeDrill>[0]> = {}) => renderToStaticMarkup(<HomeDrill
+    state={state} curve={curve} rpg={rpg} comparePrograms nextTrainingUx open disabled={false} ru={false} t={t}
+    onClose={noop} onTrain={noop} onCoach={noop} onToggle={noop} onStop={noop} onOptions={noop} {...change}/>);
+  const html = render();
+  expect(html).toContain('Base · Power 4');
+  expect(html).toContain('Development +1');
+  expect(html).toMatch(/data-testid="hd-short-quote"[^>]*>\+13 effort · 17 to next base rank/);
+  expect(html).toContain(`data-testid="hd-focus-quote">+${homeCredit(bought.delta,'power',true,curve)} effort · Base rank 6`);
+  expect(effortProgress(completed(false),'power',curve).effort).toBe(13);
+  expect(completed(true).athlete.axes.power).toBe(6);
+  const coach = advanceDevelopment(startCoach(bought.delta,'power'),30_000,false,curve);
+  expect(effortProgress(coach,'power',curve).effort).toBe(24);
+  expect(html).toMatch(/data-testid="hd-coach-quote"[^>]*>\+24 effort · 6 to next base rank/);
+  expect(html).toContain('Uses 1 free visit');
+  const rtl = render({ru:true,t:(_en, ru) => ru});
+  expect(rtl).toContain('База · Сила 4');
+  expect(rtl).toContain('Развитие +1');
+  const nearCap = {...state,athlete:{...state.athlete,axes:{...state.athlete.axes,power:29}}};
+  const almost = creditEffort(nearCap,'power',curve.requirement(29)!-1,curve);
+  expect(render({state:almost})).toMatch(/data-testid="hd-short-quote"[^>]*>Base rank 30 \(MAX\) · excess not kept/);
+  const noCoach = {...state,development:{...state.development!,appointments:0}};
+  expect(render({state:noCoach})).not.toContain('hd-coach-quote');
+  for (const change of [{comparePrograms:false},{disabled:true},{state:startHomeProgram(state,'power')},
+    {state:{...state,athlete:{...state.athlete,axes:{power:30,agility:30,control:30}}}}]) {
+    expect(render(change)).not.toContain('hd-short-quote');
+    expect(render(change)).not.toContain('hd-focus-quote');
+  }
 });
