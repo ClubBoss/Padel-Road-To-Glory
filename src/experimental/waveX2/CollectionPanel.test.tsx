@@ -112,3 +112,17 @@ it('returns to the exact collection item opener, falling back to the existing co
   expect(collectionCompareReturnTarget(undefined, element(false) as unknown as HTMLElement)).toBeNull();
   expect(collectionCompareReturnTarget(undefined, null)).toBeNull();
 });
+
+it('shows only recorded recent gear sources, separates duplicates and hides the panel off flag', () => {
+  const s: typeof fresh = {...fresh, archive:{...fresh.archive!,
+    owned:[owned], cases:[
+      {kind:'earned',milestone:'milestone:first-win',seq:1,tier:1,draws:[{id:owned,duplicate:false}],ppHalf:0,cashCents:0},
+      {kind:'sport',seq:2,tier:1,draws:[{id:owned,duplicate:true}],ppHalf:-24,cashCents:100},
+    ],
+  }};
+  const render = (ru:boolean, recordedHistory:boolean) => renderToStaticMarkup(<CollectionPanel reveal living initialOpen
+    state={s} ru={ru} t={(en,local)=>ru?local:en} disabled={false} onEquip={()=>{}} recordedHistory={recordedHistory} />);
+  expect(render(false,true)).toMatch(/Recent case history.*From a Sport case.*Recorded at set #2.*Duplicate.*From your first-win case.*Recorded at set #1/s);
+  expect(render(true,true)).toMatch(/Недавняя история кейсов.*Из спортивного кейса.*Дубликат.*Из кейса за первую победу/s);
+  expect(render(false,false)).not.toContain('wx-collection-case-history');
+});

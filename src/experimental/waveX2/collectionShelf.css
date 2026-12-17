@@ -35,3 +35,9 @@
   outline: 2px solid var(--padel-sand, #f8d892);
   outline-offset: -2px;
 }
+
+.collection-case-history { margin-block-start: 8px; font-size: .8125rem; }
+.collection-case-history summary { min-block-size: 44px; align-content: center; cursor: pointer; }
+.collection-case-history ul { margin: 4px 0; padding-inline-start: 16px; overflow-wrap: anywhere; }
+.collection-case-history > ul > li { margin-block: 8px; }
+.collection-owned-upgrade { color: #e8ba64; font-size: .75rem; line-height: 1; }

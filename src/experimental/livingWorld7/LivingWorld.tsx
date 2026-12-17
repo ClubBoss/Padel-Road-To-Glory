@@ -11,6 +11,8 @@ import { rivalChapter, titleChapter } from '../livingCareerV05/livingV05';
 import { ARENA_NAMES, livingArenaAvailable, matchIntent, titleProgress, type MatchChoice, type NextMatch, type T } from '../waveX2/waveX2Model';
 import { afterCrown, clubPlace, earnedClubArrival, honours, lastMeeting, meeting, titleMoment, worldBook, type SetRecord } from './worldModel';
 import { ChapterVoice, ClubMentor } from './ClubBoard';
+import { SeasonCard } from './SeasonCard';
+import { cleanSweep, clubLegacy, rivalBond, rivalStrength } from './seasonModel';
 import './livingWorld.css';
 
 type OpenChapter = (chapter: number, opener: HTMLButtonElement) => void;
@@ -101,6 +103,7 @@ export function WorldBook({ state, ru, t, onOpenChapter, onPreparePair, nextInte
   const clubs = worldBook(state, ru);
   const reached = clubs.flatMap(c => c.pairs);
   const met = reached.filter(p => p.record).length;
+  const sweeps = clubs.filter(c => c.status !== 'locked' && cleanSweep(state, c.index)).length;
   const [openClub, setOpenClub] = useState<number>(Math.min(state.cleared, clubs.length - 1));
   const [profile, setProfile] = useState<string | undefined>(initialProfile);
   const book = useRef<HTMLElement>(null);
@@ -157,8 +160,10 @@ export function WorldBook({ state, ru, t, onOpenChapter, onPreparePair, nextInte
         <p className="x2-small x2-num" data-testid="lw-book-count">
           {t(`Pairs with recorded sets: ${met} of ${reached.length} you have reached`,
             `Пары с учтёнными сетами: ${met} из ${reached.length} встреченных на пути`)}
+          {sweeps > 0 && <span data-testid="lw-book-sweeps">{t(` · clean sweeps ${sweeps} of ${clubs.length}`, ` · клубов, где обыграны все пары: ${sweeps} из ${clubs.length}`)}</span>}
         </p>
       </header>
+      <SeasonCard state={state} ru={ru} t={t} onPreparePair={onPreparePair} disabled={disabled} />
       <ol className="lw-clubs">
         {clubs.map(club => {
           const locked = club.status === 'locked';
@@ -168,6 +173,7 @@ export function WorldBook({ state, ru, t, onOpenChapter, onPreparePair, nextInte
           const arrival = isOpen && (onOpenChapter || onPreparePair) ? earnedClubArrival(state, club, ru) : undefined;
           const arrivalPick = arrival && !disabled && onPreparePair ? liveOrdinaryPick(state, nextIntent) : undefined;
           const chapterAlreadyOpen = arrival && club.pairs.some(pair => pair.name === profile && rivalChapter(state, pair.name) === arrival.chapter);
+          const sweep = !locked && cleanSweep(state, club.index);
           return (
             <li key={club.index} data-status={club.status} data-school={club.school.id} data-testid={`lw-club-${club.index}`}>
               <ClubHead locked={locked} open={isOpen} onToggle={() => setOpenClub(isOpen ? -1 : club.index)}>
@@ -194,6 +200,7 @@ export function WorldBook({ state, ru, t, onOpenChapter, onPreparePair, nextInte
                     `Recorded sets here: ${club.record.won} won, ${club.record.lost} lost`,
                     `Учтённые сеты здесь: ${club.record.won}–${club.record.lost}`,
                   )}</span>}
+                  {sweep && <span className="lw-sweep" data-testid={`lw-sweep-${club.index}`}>{t('Clean sweep', 'Все пары обыграны')}</span>}
                   {club.status === 'won' ? <Trophy size={16} aria-hidden="true" className="lw-state" /> : !locked && <ChevronDown size={16} aria-hidden="true" className="lw-state" data-open={isOpen || undefined} />}
                 </span>
               </ClubHead>
@@ -212,6 +219,16 @@ export function WorldBook({ state, ru, t, onOpenChapter, onPreparePair, nextInte
                   </button>}
                 </div>}
                 {club.status !== 'locked' && <ClubMentor index={club.index} ru={ru} />}
+                {(() => {
+                  const legacy = clubLegacy(state, club.index);
+                  if (!legacy) return null;
+                  return <p className="x2-small lw-legacy" data-testid={`lw-legacy-${club.index}`}>
+                    {legacy.unbeaten.length === 0
+                      ? t(`Your legacy here: every pair beaten, title won.`, `Ваш след здесь: все пары обыграны, титул взят.`)
+                      : t(`Your legacy here: ${legacy.beaten} of ${legacy.total} pairs with a recorded win · none recorded against: ${legacy.unbeaten.join(', ')}`,
+                        `Ваш след здесь: есть учтённая победа над ${legacy.beaten} из ${legacy.total} пар · нет учтённой победы: ${legacy.unbeaten.join(', ')}`)}
+                  </p>;
+                })()}
                 {club.status === 'locked' ? (
                   <p className="lw-unseen x2-small" data-testid={`lw-unseen-${club.index}`}>
                     {teaser ? t('Win your current club title to step onto these courts. Three new pairs are waiting.',
@@ -226,13 +243,16 @@ export function WorldBook({ state, ru, t, onOpenChapter, onPreparePair, nextInte
                       const last = lastMeeting(state, pair.name);
                       const story = rivalChapter(state, pair.name);
                       const beaten = pair.champion && club.status === 'won';
+                      const bond = rivalBond(state, pair.name, ru);
+                      const strength = rivalStrength(pair.name, ru);
                       return (
                         <li key={pair.name} data-champion={pair.champion || undefined} data-testid="lw-pair" data-lw-pair={pair.name} data-open={shown || undefined}>
                           <button type="button" className="lw-pair-row" aria-expanded={shown} onClick={() => setProfile(shown ? undefined : pair.name)}>
                             <span className="lw-portrait" aria-hidden="true"><X3PairArt name={pair.name} /></span>
                             <span className="lw-pair-copy">
                               <strong>{pair.name}{pair.champion && <Crown size={13} aria-hidden="true" className="lw-crown" />}</strong>
-                              <small>{beaten ? t('You took their club title', 'Вы забрали у них титул клуба') : pair.champion ? t('Club champions', 'Чемпионы клуба') : pair.style}</small>
+                              <small>{beaten ? t('You took their club title', 'Вы забрали у них титул клуба') : pair.champion ? t('Club champions', 'Чемпионы клуба') : pair.style}
+                                {bond && <span className="lw-bond" data-bond={bond.kind} data-testid="lw-bond"> · {bond.label}</span>}</small>
                             </span>
                             <span className="lw-record x2-num" data-tone={tone(pair.record)}>{pair.record ? `${pair.record.won}–${pair.record.lost}` : '—'}</span>
                           </button>
@@ -241,6 +261,8 @@ export function WorldBook({ state, ru, t, onOpenChapter, onPreparePair, nextInte
                               <div><dt>{t('Recorded sets', 'Учтённые сеты')}</dt><dd className="x2-num">{pair.record
                                 ? t(`${pair.record.won} won · ${pair.record.lost} lost`, `${ruCount(pair.record.won, 'победа', 'победы', 'побед')} · ${ruCount(pair.record.lost, 'поражение', 'поражения', 'поражений')}`)
                                 : t('None yet', 'Пока нет')}</dd></div>
+                              {strength && <div data-testid="lw-profile-strength"><dt>{t('Strongest side', 'Сильная сторона')}</dt><dd>{strength}</dd></div>}
+                              {bond && <div data-testid="lw-profile-bond"><dt>{bond.label}</dt><dd>{bond.line}</dd></div>}
                               {last && <div data-testid="lw-profile-last"><dt>{t('Last set', 'Последний сет')}</dt><dd className="x2-num">{last.won ? t(`Won ${last.score}`, `Победа ${last.score}`) : t(`Lost ${last.score}`, `Поражение ${last.score}`)}</dd></div>}
                             </dl>
                             {club.status === 'current' && !state.draft && !state.tour?.active && !disabled && (() => {

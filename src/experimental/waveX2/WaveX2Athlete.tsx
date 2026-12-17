@@ -340,6 +340,13 @@ export function WaveX2Athlete({
     const id = equipped[s];
     const grade = id ? archiveModel(id).grade : undefined;
     const art = slotArt(s, id);
+    // Antigravity KitCommand's useful signal, attached to the existing slot.
+    // It neither recommends a tactic nor changes the established equip action.
+    const hasOwnedUpgrade = Boolean(clubhouse && kit && !state.draft && owned.some(model => {
+      if (archiveModel(model).slot !== s) return false;
+      const verdict = compareToEquipped(equipped, model).verdict;
+      return verdict === 'starter' || verdict === 'upgrade';
+    }));
     return (
       <button
         key={s}
@@ -349,9 +356,10 @@ export function WaveX2Athlete({
         ref={gearFocusRecovery && slot === s ? activeSlotButton : undefined}
         style={convergence ? {minHeight:44,minWidth:44} : undefined}
         data-equipped-model={id ?? 'starter'}
+        data-owned-upgrade={hasOwnedUpgrade || undefined}
         data-pilot-icon={art.pilotPixelArt ? 'yes' : undefined}
         aria-pressed={slot === s}
-        aria-label={`${SLOT[lang][s]}: ${id ? archiveModelName(t, id) : t('starter', 'стартовый')}`}
+        aria-label={`${SLOT[lang][s]}: ${id ? archiveModelName(t, id) : t('starter', 'стартовый')}${hasOwnedUpgrade ? ' · ' + t('Owned upgrade available', 'Есть улучшение в коллекции') : ''}`}
         onClick={() => {
           setSlot(s);
           setCompareId(undefined);
@@ -364,6 +372,7 @@ export function WaveX2Athlete({
         }}
       >
         {kit ? <KitIcon slot={s} id={id} /> : <img src={art.src} alt="" aria-hidden="true" />}
+        {hasOwnedUpgrade && <span className="collection-owned-upgrade" aria-hidden="true">▲</span>}
         {kit && id && <Check className="x6-worn" size={13} aria-hidden="true" />}
         <span className="x2-slot-name">{SLOT[lang][s]}</span>
         {convergence && <span className="x2-small" data-testid={`wx-owned-${s}`}
@@ -660,7 +669,7 @@ export function WaveX2Athlete({
           </section>
 
           {kit && convergence && <LegacyGearSummary state={state} ru={ru} ranks={convergenceGearRanks} showTotals={detailedKitTotals} />}
-          {kit && living && <CollectionPanel living reveal state={state} ru={ru} t={t} disabled={disabled} onEquip={onEquip}
+          {kit && living && <CollectionPanel living reveal recordedHistory={clubhouse} state={state} ru={ru} t={t} disabled={disabled} onEquip={onEquip}
             reviewSlot={gearMatch ? archiveModel(gearMatch.model).slot : undefined}
             onReviewOwned={clubhouse && convergence ? (id, opener) => {
               const pickedSlot = archiveModel(id).slot;

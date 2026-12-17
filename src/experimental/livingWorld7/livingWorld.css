@@ -238,3 +238,31 @@ div.lw-road-stop{cursor:default}
   margin-top: 6px;
   min-block-size: 44px;
 }
+/* Living World 5: season goals, rival relationships, clean sweeps */
+.lw-season{margin:12px 0 4px;padding:12px;border-radius:14px;background:rgba(0,0,0,.22);border:1px solid rgba(243,205,141,.35);display:flex;flex-direction:column;gap:10px;min-width:0}
+.lw-season-head{display:flex;gap:10px;align-items:center;min-width:0}
+.lw-season-head>div{display:flex;flex-direction:column;gap:1px;min-width:0}
+.lw-season-head small{font-size:12px;color:#cdbca4;overflow-wrap:anywhere}
+.lw-season-title{margin:0;font-size:16px;color:#fbf1df}
+.lw-season-goals{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:6px}
+.lw-season-goals li{display:flex;gap:10px;align-items:flex-start;padding:8px 10px;border-radius:10px;background:rgba(255,255,255,.05);min-width:0}
+.lw-season-goals li[data-done]{opacity:.78}
+.lw-season-icon{flex:none;display:grid;place-items:center;width:26px;height:26px;border-radius:50%;background:rgba(243,205,141,.16);color:#f3cd8d}
+.lw-season-goals li[data-done] .lw-season-icon{background:#9de4d4;color:#0f2a25}
+.lw-season-copy{display:flex;flex-direction:column;gap:3px;flex:1;min-width:0}
+.lw-season-copy strong{font-size:14px;color:#fbf1df;overflow-wrap:anywhere}
+.lw-season-copy small{font-size:12px;color:#cdbca4;overflow-wrap:anywhere}
+.lw-season-bar{display:block;height:4px;border-radius:999px;background:rgba(255,255,255,.1);overflow:hidden}
+.lw-season-bar>span{display:block;height:100%;background:#f3cd8d;border-radius:inherit}
+.lw-season-copy .lw-action-btn{align-self:flex-start;margin-top:4px;max-width:100%}
+.lw-bond[data-bond=nemesis]{color:#ffb196}
+.lw-bond[data-bond=upper]{color:#9de4d4}
+.lw-bond[data-bond=rivalry]{color:#f3cd8d}
+.lw-sweep{font-size:11px;font-weight:700;padding:2px 8px;border-radius:999px;color:#0f2a25;background:#9de4d4;white-space:nowrap}
+.lw-season-twist{display:flex;gap:8px;align-items:flex-start;margin:0;padding:8px 10px;border-radius:10px;background:rgba(157,228,212,.12);color:#9de4d4;font-size:13px}
+.lw-season-twist>svg{flex:none;margin-top:2px}
+.lw-season-twist span{color:#fbf1df;overflow-wrap:anywhere}
+.lw-season-twist b{display:block;font-size:11px;letter-spacing:.06em;text-transform:uppercase;color:#9de4d4}
+.lw-season-twist[data-kind=level]{background:rgba(255,177,150,.12)}
+.lw-season-twist[data-kind=level] b{color:#ffb196}
+.lw-legacy{margin:6px 0 0;padding:6px 10px;border-left:3px solid #f3cd8d;color:#e9dcc6;overflow-wrap:anywhere}

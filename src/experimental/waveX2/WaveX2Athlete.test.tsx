@@ -429,3 +429,17 @@ it('shows truthful Clubhouse subtab readiness cues for unspent SP and affordable
   expect(renderToStaticMarkup(<WaveX2Athlete {...baseProps} clubhouse={false} />)).not.toContain('wx-subtab-cue-');
   expect(renderToStaticMarkup(<WaveX2Athlete {...baseProps} clubhouse state={prepareDeltaMatch(funded, false, 'balanced')} />)).not.toContain('wx-subtab-cue-');
 });
+
+it('flags a real owned Clubhouse upgrade on the existing slot, never during a saved set', () => {
+  const noOp = () => {};
+  const base = createArchiveCareer(1000, 'sport-stable');
+  const state = {...base, archive: {...base.archive!,owned:['1:racket:common','1:racket:rare'] as const as NonNullable<typeof base.archive>['owned'],
+    equipped:{racket:'1:racket:common' as const}}};
+  const render = (clubhouse:boolean, current=state) => renderToStaticMarkup(<WaveX2Athlete playtest living clubhouse={clubhouse} state={current}
+    ru={false} disabled={false} tab="equipment" t={en=>en} onTab={noOp} onEquip={noOp} onBuyCase={noOp} onTrainAxis={noOp}
+    onToggleHomeProgram={noOp} onCancelHomeProgram={noOp} onBuyHomeEquipment={noOp} onStartCoach={noOp} onImproveAxis={noOp}
+    onSelectSide={noOp} onInviteTrial={noOp} onSwitchPartner={noOp} onChoosePerk={noOp} />);
+  expect(render(true)).toMatch(/data-testid="wx-slot-racket"[^>]*data-owned-upgrade="true"[^>]*Owned upgrade available/);
+  expect(render(false)).not.toContain('data-owned-upgrade');
+  expect(render(true,{...state,draft:prepareDeltaMatch(state,false,'balanced').draft})).not.toContain('data-owned-upgrade');
+});

@@ -1,7 +1,7 @@
 import { useEffect, useId, useRef, useState } from 'react';
 import { archiveIdentityName, archiveModelName, archiveSeriesName, basicCollectionSlots } from '../bplus/ArchivePanels';
 import {
-  ARCHIVE_GRADES, ARCHIVE_MODELS, ARCHIVE_SLOTS, ARCHIVE_TIERS, archiveModel, archiveTier, type ArchiveSlot, type ArchiveTier,
+  ARCHIVE_GRADES, ARCHIVE_MODELS, ARCHIVE_SLOTS, ARCHIVE_TIERS, archiveModel, archiveTier, type ArchiveCase, type ArchiveSlot, type ArchiveTier,
 } from '../bplus/archive';
 import { DELTA_AXES, type DeltaState } from '../w19/deltaEngine';
 import { GearDeltaLine } from './GearDecision';
@@ -49,6 +49,10 @@ function collectionOrigin(state: DeltaState, id: ModelId, t: T, ru: boolean): st
   const matches = state.archive?.cases.filter(c => c.draws.some(d => d.id === id && !d.duplicate));
   if (matches?.length !== 1) return;
   const receipt = matches[0]!;
+  return collectionReceiptLabel(receipt, state, t, ru);
+}
+
+function collectionReceiptLabel(receipt: ArchiveCase, state: DeltaState, t: T, ru: boolean): string {
   if (receipt.kind === 'sport') return t('From a Sport case', 'Из спортивного кейса');
   if (receipt.kind === 'focus') return t('From a Focus case', 'Из целевого кейса');
   const source = receipt.milestone;
@@ -75,13 +79,13 @@ export function collectionCompareReturnTarget(opener: HTMLButtonElement | undefi
   return focusable(opener) ? opener : focusable(summary) ? summary : null;
 }
 
-export function CollectionPanel({ reveal = false, living = false, state, ru, t, disabled, onEquip, onSeeCases, onReviewOwned, reviewSlot, initialOpen = false, initialView = 'slot', initialPicked }: {
+export function CollectionPanel({ reveal = false, living = false, state, ru, t, disabled, onEquip, onSeeCases, onReviewOwned, reviewSlot, initialOpen = false, initialView = 'slot', initialPicked, recordedHistory = false }: {
   reveal?: boolean; living?: boolean; state: DeltaState; ru: boolean; t: T; disabled: boolean; onEquip: (id: ModelId) => void; onSeeCases?: () => void;
   onReviewOwned?: (id: ModelId, opener: HTMLButtonElement) => void;
   /** Keep an in-progress receipt handoff in its original equipment slot. */
   reviewSlot?: ArchiveSlot;
   /** Static-render seams only; the live screen always starts closed on the slot view. */
-  initialOpen?: boolean; initialView?: 'slot' | 'set'; initialPicked?: ModelId;
+  initialOpen?: boolean; initialView?: 'slot' | 'set'; initialPicked?: ModelId; recordedHistory?: boolean;
 }) {
   const lang = ru ? 'ru' : 'en';
   const [open, setOpen] = useState(initialOpen);
@@ -103,6 +107,9 @@ export function CollectionPanel({ reveal = false, living = false, state, ru, t, 
   const sum = collectionSummary(state);
   const owned = state.archive?.owned ?? [];
   const equipped = state.archive?.equipped ?? {};
+  const completedSets = recordedHistory ? ARCHIVE_TIERS.filter(series =>
+    basicCollectionSlots(owned, series).length === ARCHIVE_SLOTS.length) : [];
+
   const slotModels = ARCHIVE_MODELS.filter(m => m.slot === slot && tiers.includes(m.tier));
   const slotOwned = slotModels.filter(m => owned.includes(m.id)).length;
 
@@ -318,6 +325,21 @@ export function CollectionPanel({ reveal = false, living = false, state, ru, t, 
             </>
           ) : setGrid()}
           {inspect}
+          {recordedHistory && living && state.archive && state.archive.cases.length > 0 && <details className="collection-case-history" data-testid="wx-collection-case-history">
+            <summary>{t('Recent case history', 'Недавняя история кейсов')}</summary>
+            {completedSets.length > 0 && <p data-testid="wx-collection-completed-sets">{t('Completed basic sets: ', 'Собраны базовые наборы: ')}{completedSets.map(series => archiveSeriesName(t, series)).join(', ')}</p>}
+            <ul>
+              {state.archive.cases.slice(-4).reverse().map((receipt, index) => <li key={index}>
+                <strong>{collectionReceiptLabel(receipt, state, t, ru)}</strong>{' · '}
+                {t(`Recorded at set #${receipt.seq}`, `Запись на сете №${receipt.seq}`)}
+                <ul>
+                  {receipt.draws.map((draw, drawIndex) => <li key={drawIndex}>
+                    {archiveModelName(t, draw.id, true)}{draw.duplicate && <> · {t('Duplicate', 'Дубликат')}</>}
+                  </li>)}
+                </ul>
+              </li>)}
+            </ul>
+          </details>}
           </div>
         </div>
       )}
