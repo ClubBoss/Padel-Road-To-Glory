@@ -83,7 +83,7 @@ export function WaveX2Career({
   onPauseStudy: () => void;
   onCancelStudy: () => void;
   onDismissChapter: () => void;
-  onGoPlay: () => void;
+  onGoPlay: (keyboard?: boolean) => void;
   onOpenArenaCup?: (event: DeltaArenaEvent) => void;
   onPlanClubSet?: (name: string, keyboard: boolean) => void;
   livingV05?: boolean;
@@ -128,7 +128,7 @@ export function WaveX2Career({
           <span className="x2-muted x2-num">
             {t('Wins–losses', 'Победы–поражения')} {state.wins}–{Math.max(0, state.matchSeq - state.wins)} · {t('sets', 'сетов')} {state.matchSeq}
           </span>
-          <button type="button" className={playtest ? 'x2-cta' : 'x2-btn is-small'} disabled={playtest && disabled} onClick={onGoPlay} data-testid="wx-career-play">
+          <button type="button" className={playtest ? 'x2-cta' : 'x2-btn is-small'} disabled={playtest && disabled} onClick={event => onGoPlay(event.detail === 0)} data-testid="wx-career-play">
             {playtest && !state.draft
               ? intent === null ? t('Choose opponent', 'Соперник') : !current ? t('Choose event', 'Турниры') : (intent?.champion ?? progress.ready) ? t('Play title set', 'За титул') : t('New match', 'Новый матч')
               : t('To match', 'К матчу')}

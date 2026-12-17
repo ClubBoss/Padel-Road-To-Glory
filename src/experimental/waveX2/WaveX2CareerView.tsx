@@ -1,3 +1,4 @@
+import { careerArenaDrawer } from './careerArenaNavigation';
 import { clubSetChoices } from './ClubSetPlanning';
 import { CupEntryBlocked } from '../convergenceCup/CupEntryBlocked';
 import type { CupEntryBlock } from '../convergenceCup/legaciesCup';
@@ -1042,9 +1043,11 @@ export function WaveX2CareerView({
                 chooseMatchday(pick);
                 go('matchday');
               } : undefined}
-            onGoPlay={() => {
+            onGoPlay={keyboard => {
               if (!playtest) go('home');
-              else if (state.draft || !next?.live) openMatchday();
+              else if (clubhouse && living && mayNavigateJournal &&
+                careerArenaDrawer(state, intent, Boolean(preparedIntent))) openArenaDrawer(Boolean(keyboard));
+              else if (state.draft || !next?.live) openMatchday(keyboard);
               else playNext();
             }}
           />

@@ -27,7 +27,7 @@ export function LivingCareerHeader({
   clubhouse?: boolean;
   intent?: NextMatch | null;
   disabled: boolean;
-  onGoPlay: () => void;
+  onGoPlay: (keyboard?: boolean) => void;
 }) {
   const d = livingDestination(state, ru, t, intent);
   const road = clubhouse ? rivalryRoad(state, ru, t) : undefined;
@@ -106,7 +106,7 @@ export function LivingCareerHeader({
         type="button"
         className="x2-cta lc-play"
         disabled={disabled}
-        onClick={onGoPlay}
+        onClick={event => onGoPlay(event.detail === 0)}
         data-testid="wx-career-play"
       >
         {d.action} <ArrowRight size={18} aria-hidden="true" />
