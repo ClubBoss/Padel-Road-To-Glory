@@ -19,7 +19,7 @@ describe('fixed skills practice', () => {
     expect(p.result).toBeDefined();
     expect(rehearsalContact(skill, p.events)).toBe('contact');
     expect(rehearsalContact(skill, replayPoint(p.replayData()).events)).toBe('contact');
-    expect(rehearsalContact(skill, p.events.filter(e => e.kind !== 'stroke' || e.actor !== 'alex'))).toBe('missed');
+    expect(rehearsalContact(skill, p.events.filter(e => e.kind !== 'stroke' || e.actor !== 'alex'))).toBe('no-contact');
     if (skill !== 'volley') expect(p.result?.winner).toBe('far');
   });
 });

@@ -1067,8 +1067,16 @@ export function LivePractice({ disposable }: { disposable?: DisposableLiveSet } 
           data-point-fault={premiumHud && !hud.set?.winner ? hud.set?.fault : undefined}
           data-game-beat={clubhouseHud && hud.phase === 'ended' ? hud.gameBeat : undefined} role="status">
           {skill && hud.rehearsalContact ? <>
-            <strong data-testid="rehearsal-contact">{hud.rehearsalContact === 'missed' ? translated('First contact didn’t match the target', 'Первый удар не соответствовал заданию') : skill.made}</strong>
-            <span>{hud.rehearsalContact === 'aimed' && translated('Aim applied. ', 'Прицел учтён. ')}{t.finish[hud.result.reason]}</span>
+            <strong data-testid="rehearsal-contact">
+              {hud.rehearsalContact === 'no-contact' ? translated('Alex did not hit the ball', 'Алекс не коснулся мяча')
+                : hud.rehearsalContact === 'missed' ? translated('Alex’s first shot missed the drill objective', 'Первый удар Алекса не соответствовал заданию')
+                  : translated('First contact: ', 'Первый удар: ') + skill.made}
+              {hud.rehearsalContact === 'aimed' && translated(' · Aim applied', ' · Прицел учтён')}
+            </strong>
+            <span data-testid="rehearsal-point-outcome">
+              {hud.result.winner === 'near' ? translated('Point won. ', 'Очко выиграно. ') : translated('Point lost. ', 'Очко проиграно. ')}
+              {t.finish[hud.result.reason]}
+            </span>
           </> : feedbackLine ? <>
             {hud.set?.winner && <strong className="playtest-final" data-testid="live-set-result">
               {hud.set.winner === 'near' ? translated('Set won', 'Сет выигран') : translated('Set lost', 'Сет проигран')} · {score}

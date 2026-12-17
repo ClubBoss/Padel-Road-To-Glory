@@ -32,13 +32,13 @@ export function practiceRehearsal(path: string, query: URLSearchParams, careerEn
   return rehearsal as Rehearsal;
 }
 
-export type RehearsalContact = 'contact' | 'aimed' | 'missed';
+export type RehearsalContact = 'contact' | 'aimed' | 'missed' | 'no-contact';
 
 export function rehearsalContact(rehearsal: Rehearsal, events: readonly PracticeEvent[]): RehearsalContact {
   // Judge only Alex's first return attempt that made real contact; later rally strokes
   // must not silently turn a missed drill objective into a success.
   const stroke = events.find(event => event.kind === 'stroke' && event.actor === 'alex');
-  if (!stroke || stroke.kind !== 'stroke') return 'missed';
+  if (!stroke || stroke.kind !== 'stroke') return 'no-contact';
   const matched = rehearsal === 'volley' ? stroke.action === 'volley_fh' || stroke.action === 'volley_bh'
     : rehearsal === 'glass' ? stroke.offGlass : stroke.action === 'smash' || stroke.action === 'bandeja';
   return !matched ? 'missed' : stroke.requested && stroke.requested === stroke.resolved ? 'aimed' : 'contact';
