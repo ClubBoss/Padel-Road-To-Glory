@@ -146,6 +146,14 @@ export function IncHomePanel({ prop, state, ru, t, disabled, earthActive, earthC
             one.count === 1 && max.count >= 2
             ? { keep: sessions(y), one: sessions(one.afterYield), max: sessions(max.afterYield) } : undefined;
           const rankPlanId = maxRankPlan ? `inc2-rank-plan-${k}` : undefined;
+          // Keep/buy/max are evaluated at the same current fan count, not a
+          // promise about a clip that is already recording or the next match.
+          const computerBudgetId = clubhouse && inc.version === 2 && k === 'computer' &&
+            !busy && !clipBlocked && !inc.content && one.count === 1 ? 'inc2-computer-budget' : undefined;
+          const computerChoices = computerBudgetId ? [
+            { name: t('Buy 1', 'Купить 1'), fans: perSession(one.afterYield), remaining: cashCents - one.cost },
+            ...(max.count >= 2 ? [{ name: t('Max', 'Макс.'), fans: perSession(max.afterYield), remaining: cashCents - max.cost }] : []),
+          ] : [];
           const milestoneRate = c.milestones.find(([level]) => level === ms)?.[1];
           const postponed = (cost: number) => TRACKS.find(other => {
             if (k === other || (other === 'endurance' ? earthCapped : other !== 'computer' && state.athlete.axes[other] >= DEVELOPMENT_CAP)) return false;
@@ -173,7 +181,13 @@ export function IncHomePanel({ prop, state, ru, t, disabled, earthActive, earthC
                 <Icon size={18} aria-hidden="true" />
                 <div className="inc2-track-name">
                   <b>{name}</b>
-                  <small>{capped ? t(...choiceCopy.capped) : <>{benefit} <span className="x2-num">+{perSession(y)}</span>{nextY !== null && <> → <span className={'x2-num' + (isMilestone(c, nextLvl) ? ' inc2-ms' : '')}>+{perSession(nextY)}</span></>}</>}</small>
+                  {!computerBudgetId && <small>{capped ? t(...choiceCopy.capped) : <>{benefit} <span className="x2-num">+{perSession(y)}</span>{nextY !== null && <> → <span className={'x2-num' + (isMilestone(c, nextLvl) ? ' inc2-ms' : '')}>+{perSession(nextY)}</span></>}</>}</small>}
+                  {computerBudgetId && <small id={computerBudgetId} data-testid={computerBudgetId}>
+                    {t(`At ${inc.fans} fans: keep +${perSession(y)} per clip`, `При ${inc.fans} фанатах: без покупки +${perSession(y)} за ролик`)}
+                    {computerChoices.map(choice => <span key={choice.name}><br />{choice.name} +{choice.fans} · {t(
+                      `${formatCashCents(choice.remaining)} left`, `останется ${formatCashCents(choice.remaining)}`,
+                    )}</span>)}
+                  </small>}
                   {maxRankPlan ? <small id={rankPlanId} data-testid={rankPlanId}>
                     {t(`60s drills to next rank: keep ${maxRankPlan.keep} · buy 1: ${maxRankPlan.one} · Max: ${maxRankPlan.max}`,
                       `Занятий по 60 с до ранга: без покупки ${maxRankPlan.keep} · купить 1: ${maxRankPlan.one} · макс.: ${maxRankPlan.max}`)}
@@ -192,14 +206,14 @@ export function IncHomePanel({ prop, state, ru, t, disabled, earthActive, earthC
                   : ms && milestoneRate && !capped ? <><Star size={11} aria-hidden="true" /> {t(`Level ${ms}: ${mult(milestoneRate)} boost`, `Уровень ${ms}: буст ${mult(milestoneRate)}`)}</> : null}</small>
                 {!full && <>
                   <button type="button" className="x2-btn is-small" data-testid={`inc2-buy-${k}`} disabled={busy || one.count < 1}
-                    aria-describedby={[purchaseNote, rankPlanId].filter(Boolean).join(' ') || undefined}
+                    aria-describedby={[purchaseNote, rankPlanId, computerBudgetId].filter(Boolean).join(' ') || undefined}
                     onClick={() => act({ op: 'buy', track: k, count: 1 })}
                     title={formatCashCents(price)}
                     aria-label={t(`Buy ${name} level ${nextLvl} for ${formatCashCents(price)}`, `Купить ${name}, уровень ${nextLvl}, за ${formatCashCents(price)}`)}>
                     <span className="x2-num">{compact(price)}</span>
                   </button>
                   <button type="button" className="x2-btn is-small is-quiet" data-testid={`inc2-max-${k}`} disabled={busy || max.count < 2}
-                    aria-describedby={[maxNote, rankPlanId].filter(Boolean).join(' ') || undefined}
+                    aria-describedby={[maxNote, rankPlanId, computerBudgetId].filter(Boolean).join(' ') || undefined}
                     onClick={() => act({ op: 'buy', track: k, count: max.count })}
                     title={formatCashCents(max.cost)}
                     aria-label={t(`Buy ${max.count} levels of ${name} for ${formatCashCents(max.cost)}`, `Купить ${max.count} ур. «${name}» за ${formatCashCents(max.cost)}`)}>

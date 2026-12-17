@@ -1,10 +1,13 @@
+import { contentFans } from "./economy";
+import { formatCashCents } from "../../core/economy/ledger";
+
 import { createInitialLedger } from '../../core/economy/ledger';
 import { AthleteTrainerBudget } from './AthleteTrainerBudget';
 import { renderToStaticMarkup } from 'react-dom/server';
 import { expect, it } from 'vitest';
 import { createArchiveCareer } from '../v10g/sportFirst';
 import { IncHomePanel } from './IncHomePanel';
-import { act, INC_VERSION_V2, freshInc, incCurve, configOf, type IncState } from './state';
+import { act, INC_VERSION_V2, freshInc, incCurve, configOf, trackYield, quote, uniqueMilestones, type IncState } from './state';
 import { HomeDrill } from '../waveX2/HomeDrill';
 import { initializeDevelopment, startHomeProgram } from '../v10c/development';
 import { WaveX2Athlete } from '../waveX2/WaveX2Athlete';
@@ -131,4 +134,23 @@ it('names the largest competing Max package that would shrink without claiming i
   expect(render(20500)).toContain('Max postpones: Agility trainer');
   expect(render(50960,false,true)).not.toContain('After Max: Agility trainer');
   expect(render(50960,false,false,false)).not.toContain('After Max: Agility trainer');
+});
+
+it('compares fans and retained cash for computer options at the same reach, not during an active clip', () => {
+  const state = initializeDevelopment(delta);
+  const v2 = {...freshInc(state,'phase2-200',undefined,INC_VERSION_V2), fans:350};
+  const cashCents = 50960;
+  const one = quote(v2, cashCents, 'computer', 1);
+  const max = quote(v2, cashCents, 'computer', 'max');
+  const fans = (rate: number) => contentFans(configOf(v2),rate,uniqueMilestones(state),v2.fans);
+  const render = (inc = v2, ru = false, disabled = false) => renderToStaticMarkup(<IncHomePanel clubhouse
+    state={state} disabled={disabled} ru={ru} t={(en,local)=>ru?local:en} prop={{inc,cashCents,act:noop}} />);
+  const html = render();
+  expect(html).toContain(`At 350 fans: keep +${fans(trackYield(v2,'computer'))} per clip`);
+  expect(html).toContain(`Buy 1 +${fans(one.afterYield)} · ${formatCashCents(cashCents-one.cost)} left`);
+  expect(html).toContain(`Max +${fans(max.afterYield)} · ${formatCashCents(cashCents-max.cost)} left`);
+  expect(html).toMatch(/data-testid="inc2-max-computer"[^>]*aria-describedby="[^"]*inc2-computer-budget"/);
+  expect(render(v2,true)).toContain('При 350 фанатах');
+  expect(render({...v2,content:{remainingMs:10000}})).not.toContain('data-testid="inc2-computer-budget"');
+  expect(render(v2,false,true)).not.toContain('data-testid="inc2-computer-budget"');
 });
