@@ -37,14 +37,17 @@ it('shows the ready opener and no guessed score, and never offers a next set at 
 
 it('discloses only archived previous legs separately from the new series action', () => {
   const html = renderToStaticMarkup(<CupPreviousSeries last={{
-    fixture: { rivalName: 'Yara & Noa' },
+    fixture: { rivalName: 'Yara & Noa' }, sets: {near:2, far:0}, winner:'near',
     completed: [
       completed[0]!,
       { outcome: { winner: 'near', finalScore: { gamesPlayer: 4, gamesOpponent: 2 } } },
     ],
-  }} t={ru}/>);
+  }} season={3} round="overhead" t={ru}/>);
   expect(html).toContain('<details');
   expect(html).toContain('Счёт в предыдущих сетах');
+  expect(html).toContain('Розыгрыш 3 · Финал');
+  expect(html).toContain('Кубок выигран');
+  expect(html).toContain('2:0');
   expect(html).toContain('Yara &amp; Noa');
   expect(html).toContain('5–4');
   expect(html).toContain('4–2');

@@ -70,6 +70,7 @@ export async function cupAuthority(db: CareerAuthority, sourceDb: CareerAuthorit
         !Number.isSafeInteger(titles) || titles < 0 || titles >= season ||
         !['glass', 'overhead'].includes(round) || (entry.openingPlan !== undefined && (!experience || !CUP_PLANS.includes(entry.openingPlan))) ||
         !same(cp.fixture, fixture(season, round, entry.openingPlan))) throw Error('fixture');
+    let previous: { season: number; round: Round; result: Bo3Terminal } | undefined;
     if (last) {
       const priorSeason = round === 'glass' ? season - 1 : season;
       const priorPlan = closure ? planOf(last.fixture.styles.near) : 'balanced';
@@ -77,10 +78,11 @@ export async function cupAuthority(db: CareerAuthority, sourceDb: CareerAuthorit
       const prior = reopenBo3({ version, fixture: fixture(priorSeason, priorRound, priorPlan), completed: last.completed });
       if (!prior || prior instanceof LiveMatchRecorder || priorSeason < 1 || !same(prior, last) ||
           (priorRound === 'glass' && prior.winner === 'near') !== (round === 'overhead')) throw Error('bracket');
+      previous = { season: priorSeason, round: priorRound, result: prior };
     } else if (round !== 'glass' || season !== 1) throw Error('missing receipt');
     const opened = reopenBo3(cp);
     if (!opened || (opened instanceof LiveMatchRecorder && opened.finished)) throw Error('replay');
-    return { row, entry, opened };
+    return { row, entry, opened, previous };
   }
   type View = ReturnType<typeof decode>;
   async function currentCourt(view: View): Promise<View> {
@@ -132,7 +134,7 @@ export async function cupAuthority(db: CareerAuthority, sourceDb: CareerAuthorit
       if (!restored || !same(restored.checkpoint(), checkpoint)) throw Error('active replay');
       verified = restored;
     }
-    const proposed = record ? decode(written) : { row: written, entry: { ...entry, cp: next }, opened };
+    const proposed = record ? decode(written) : { ...view, row: written, entry: { ...entry, cp: next } };
     const result = await db.commit(careerId, row.rev, payload);
     if (!result.ok) throw Error('stale');
     cursor = verified ? { row: written, replay: verified } : undefined;

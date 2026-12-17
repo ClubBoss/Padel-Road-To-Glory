@@ -44,6 +44,7 @@ it('qualifies the verified snapshot, freezes preparation and commits exactly one
   expect(both.map(r => r.status)).toEqual(['applied', 'orphaned']);
   const post = await cup.open();
   expect(post.entry.last?.winner).toBe(outcome);
+  expect(post.previous).toEqual({season,round:'glass',result:post.entry.last});
   expect(post.entry.round).toBe(outcome === 'near' ? 'overhead' : 'glass');
   expect(post.entry.season).toBe(outcome === 'near' ? season : season + 1);
   expect(post.entry.titles).toBe(titles);

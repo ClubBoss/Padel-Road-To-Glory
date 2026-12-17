@@ -84,7 +84,7 @@ export function LegacyCourt({ sourceDb, closure = false, experience = false, qui
   </main>;
   if (court) return <LivePractice disposable={{...court, premium2}}/>;
   if (!view || !cup) return <p>…</p>;
-  const { opened, entry: { cp, season, round, titles, last, openingPlan } } = view;
+  const { opened, previous, entry: { cp, season, round, titles, last, openingPlan } } = view;
   const mayChoose = experience && !openingPlan && !cp.active && !cp.completed.length;
   const planLabel = (p: typeof CUP_PLANS[number]) => p === 'net_pressure' ? t('Net pressure', 'Давление у сетки')
     : p === 'patient_defense' ? t('Patient defense', 'Терпеливая защита') : t('Balanced', 'Баланс');
@@ -191,11 +191,10 @@ export function LegacyCourt({ sourceDb, closure = false, experience = false, qui
       {showResumeNote && <p id={roadEnabled ? 'cup-resume-note' : undefined} className="text-sm text-slate-300" data-testid="cup-resume-note">
         {t('Saved points stay. The current rally restarts.', 'Сыгранные очки сохранены. Текущий розыгрыш начнётся заново.')}
       </p>}
-      {last && <p data-testid="receipt">
+      {roadEnabled && previous ? <CupPreviousSeries last={previous.result} season={previous.season} round={previous.round} next={receiptNext} t={t}/> : last && <p data-testid="receipt">
         {receipt ? <><strong className="block">{receipt.result}{receiptNext && ' · ' + receiptNext}</strong>{last.fixture.rivalName} · {last.sets.near}:{last.sets.far}</>
           : <>{t('Last series','Прошлая серия')} · {last.fixture.rivalName} · {last.sets.near}:{last.sets.far}</>}
       </p>}
-      {roadEnabled && last && last.completed.length > 0 && <CupPreviousSeries last={last} t={t}/>}
       <p className="text-sm text-amber-200">{closure ? t('Exhibition · RPG build frozen on entry', 'Выставочный кубок · RPG-подготовка зафиксирована при входе') : t('Exhibition rules · RPG bonuses off', 'Выставочные правила · Без бонусов RPG')}</p>
       <small className="text-slate-300">{t('Exhibition · Career build at entry · Trophies only','Выставочный кубок · Состав при входе · Только трофеи')}</small>
     </section>
