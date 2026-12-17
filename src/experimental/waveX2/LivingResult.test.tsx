@@ -850,3 +850,22 @@ it('marks zero-value reward slots with data-zero without altering non-zero earne
   );
   expect(positivePp).not.toContain('data-zero="true"');
 });
+
+it('offers setup review separately from immediate rematch only on the matching ordinary Live loss', () => {
+  const state = createArchiveCareer(1000, 'sport-stable');
+  const props = {...actions, clubhouse: true, state, reward: loss,
+    liveLossSetupReview: {rival: loss.rival, open: noOp}};
+  const render = (change: Partial<typeof props & {problemText: string}> = {}) =>
+    renderToStaticMarkup(<LivingResult {...props} {...change} />);
+  expect(render()).toContain('data-testid="wx-reward-review-rematch"');
+  expect(render()).toContain('Review rematch setup');
+  expect(render()).toMatch(/autofocus=""[^>]*data-testid="wx-reward-rematch"/);
+  expect(render()).toContain('data-testid="wx-reward-train"');
+  for (const change of [
+    {clubhouse: false}, {busy: true}, {problemText: 'Recover save'},
+    {reward: {...loss, won: true}}, {reward: {...loss, champion: true}},
+    {reward: {...loss, arenaEvent: 'glass' as const}}, {reward: {...loss, source: 'canonical' as const}},
+    {liveLossSetupReview: {rival: 'Mia & Leo', open: noOp}},
+    {state: prepareDeltaMatch(state, false, 'balanced')},
+  ]) expect(render(change)).not.toContain('wx-reward-review-rematch');
+});

@@ -465,6 +465,18 @@ export function WaveX2CareerView({
     if (request.keyboard) details.querySelector('summary')?.focus({preventScroll:true});
   }, [tab, modal]);
 
+  const resolveLossPreparation = (enterDevelopment: boolean) => rewardInfo && rematch
+    ? resultPreparationTarget(state, rewardInfo, {
+        legacy: rematchPreparation,
+        quickDevelopment: enterDevelopment && developmentPreparationEnabled && !problemText && !onReopen,
+        liveDevelopment: enterDevelopment && developmentPreparationEnabled && !problemText && !onReopen
+          ? { record: liveRecord, latestCredit: convergence?.rpg.earnedSets.at(-1), plan,
+            side: courtSideEnabled ? courtSide : undefined } : undefined,
+      })
+    : undefined;
+  const lossSetupReview = modal && preparationNamespace && !disabled && !pendingPlay && !state.tour?.active
+    ? resolveLossPreparation(true) : undefined;
+
   function prepareFromResult(enterDevelopment = false) {
     if (!preparationNamespace || !rewardInfo) return;
     if (enterDevelopment && developmentPreparationEnabled && !problemText && !onReopen && rewardInfo.won) {
@@ -476,14 +488,7 @@ export function WaveX2CareerView({
       }
       return;
     }
-    if (!rematch) return;
-    const target = resultPreparationTarget(state, rewardInfo, {
-      legacy: rematchPreparation,
-      quickDevelopment: enterDevelopment && developmentPreparationEnabled && !problemText && !onReopen,
-      liveDevelopment: enterDevelopment && developmentPreparationEnabled && !problemText && !onReopen
-        ? { record: liveRecord, latestCredit: convergence?.rpg.earnedSets.at(-1), plan,
-          side: courtSideEnabled ? courtSide : undefined } : undefined,
-    });
+    const target = resolveLossPreparation(enterDevelopment);
     if (target) {
       setChoice(undefined);
       rememberPreparation(target);
@@ -1350,6 +1355,12 @@ export function WaveX2CareerView({
             if (!clubhouse) onDismissReward();
             void (!(matchIntent(state)?.live) ? quick(rematch, clubhouse) : play(rematch, clubhouse));
           } : undefined}
+          liveLossSetupReview={lossSetupReview?.development === 'live' && !lossSetupReview.champion
+            ? { rival: lossSetupReview.rival, open: keyboard => {
+              if (prepareFromResult(true)?.development !== 'live') return;
+              onDismissReward();
+              goFromControl('matchday', keyboard);
+            } } : undefined}
           quickControlReview={quickLobLesson && quickControlTarget ? {...quickLobLesson, open: keyboard => {
             setChoice(undefined);
             rememberPreparation(quickControlTarget);

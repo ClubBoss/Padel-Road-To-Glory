@@ -61,6 +61,7 @@ interface LivingResultProps {
   onReviewUpgrade?: (id: ModelId, keyboard: boolean) => void;
   onRematch?: () => void;
   onTrain: () => void;
+  liveLossSetupReview?: {rival: string; open: (keyboard: boolean) => void};
   quickControlReview?: {rival: string; succeeded: number; attempts: number; open: (keyboard: boolean) => void};
   onNext: (keyboard: boolean, titleObjective: boolean) => void;
   nextLive: boolean;
@@ -104,7 +105,7 @@ function qualifyingNext(state: DeltaState, reward: WaveXRewardInfo, record: Live
 export function LivingResult({
   premium2 = false, clubhouse = false, cupAvailableAfterCrown = false, conciseLossResult = false,
   state, reward, liveRecord, resultPP, livePpBlock, rpgGain, athleteRpg, keyboardSafe, experience, explainRewardSource, preserveLossTraining, newPoint, canSpendDevelopmentPoint, bankedWinDevelopmentRival, trainerInvestment, onDevelopment, t, ru, busy, equipping, equipFailed, problemText,
-  onEquip, onViewGear, onReviewUpgrade, onRematch, onTrain, quickControlReview, onNext, nextLive, nextIntent, onHome, story,
+  onEquip, onViewGear, onReviewUpgrade, onRematch, onTrain, liveLossSetupReview, quickControlReview, onNext, nextLive, nextIntent, onHome, story,
 }: LivingResultProps) {
   const dialog = useRef<HTMLDivElement>(null);
   const recapDestinationId = useId();
@@ -289,6 +290,9 @@ export function LivingResult({
       ? t('Review Control drills', 'К тренировкам контроля') : t('Train', 'Тренировка')}
   </button>;
   const immediateAction = reward.won ? onNext : onRematch;
+  const lossSetup = clubhouse && !busy && !problemText && !state.draft && !state.tour?.active &&
+    reward.source === 'live' && !reward.won && !reward.champion && !reward.arenaEvent &&
+    liveLossSetupReview?.rival === reward.rival ? liveLossSetupReview : undefined;
   const qualification = premium2 && experience && exactSource && nextLive
     ? qualifyingNext(state, reward, liveRecord, earned, nextIntent) : undefined;
   const authorityNext = matchIntent(state, nextIntent?.ordinaryName ? {kind:'ordinary', name:nextIntent.ordinaryName} : undefined);
@@ -561,6 +565,10 @@ export function LivingResult({
             aria-describedby={titleObjective ? titleObjectiveId : firstWinRetry ? firstWinRetryId : recapNext && reward.won && !qualification?.titleReady ? recapDestinationId : undefined}
             onClick={event => reward.won ? onNext(event.detail === 0, Boolean(titleObjective || seriesFollowup)) : onRematch?.()}>
             <Next size={17} aria-hidden="true" />{primaryLabel}
+          </button>}
+          {lossSetup && <button type="button" className="x2-btn is-quiet" style={{ minHeight: 44 }}
+            data-testid="wx-reward-review-rematch" onClick={event => lossSetup.open(event.detail === 0)}>
+            {t('Review rematch setup', 'К подготовке к реваншу')}
           </button>}
           {savedWinHint && <p className="x2-small" id="result-banked-win-development" data-testid="result-banked-win-development">{savedWinHint}</p>}
           {!prioritizeFirstWinGear && trainerReview}
