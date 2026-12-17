@@ -1,3 +1,4 @@
+import { titleChapter } from '../livingCareerV05/livingV05';
 import { FRONTIERS } from '../w181/idleBattlerEngine';
 import { DELTA_ARENA_EVENTS, deltaFrontier, deltaTourUnlocked, type DeltaArenaEvent, type DeltaState } from '../w19/deltaEngine';
 import { getUniverseStory } from '../livingUniverse/universeStory';
@@ -82,6 +83,19 @@ export function worldBook(state: DeltaState, ru: boolean): WorldClub[] {
       record: clubRecord(pairs),
     };
   });
+}
+
+/** The latest earned title opened the current club; the older receipt may
+ * outlive the title result card, but never unlocks or retells a new chapter. */
+export function earnedClubArrival(state: DeltaState, club: WorldClub, ru: boolean): { from: string; chapter: number } | undefined {
+  if (club.status !== 'current' || club.index !== state.cleared || club.index < 1 || state.draft || state.tour?.active) return;
+  const prior = FRONTIERS[club.index - 1];
+  const awards = state.archive?.cases.filter(c => c.kind === 'earned' && c.milestone === `milestone:title:${club.index}`);
+  if (!prior || awards?.length !== 1) return;
+  const award = awards[0]!;
+  if (!Number.isSafeInteger(award.seq) || award.seq < 1 || award.seq >= state.matchSeq || award.tier !== club.index) return;
+  const chapter = titleChapter(state, club.index - 1);
+  if (chapter !== undefined) return { from: venueName(prior.name, ru), chapter };
 }
 
 export interface AfterCrownItem {

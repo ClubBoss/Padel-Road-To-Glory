@@ -8,7 +8,7 @@ import { duetMatchdayBackdrop } from '../duetVisualExcellence/matchdayArt';
 import { StoryLink } from '../livingCareerV05/LivingCareerExtras';
 import { rivalChapter, titleChapter } from '../livingCareerV05/livingV05';
 import { ARENA_NAMES, type T } from '../waveX2/waveX2Model';
-import { afterCrown, clubPlace, honours, lastMeeting, meeting, titleMoment, worldBook, type SetRecord } from './worldModel';
+import { afterCrown, clubPlace, earnedClubArrival, honours, lastMeeting, meeting, titleMoment, worldBook, type SetRecord } from './worldModel';
 import './livingWorld.css';
 
 type OpenChapter = (chapter: number, opener: HTMLButtonElement) => void;
@@ -106,6 +106,8 @@ export function WorldBook({ state, ru, t, onOpenChapter }: { state: DeltaState; 
           const isOpen = locked || openClub === club.index;
           const teaser = club.status === 'locked' && club.index === state.cleared + 1;
           const backdrop = club.status !== 'locked' || teaser ? duetMatchdayBackdrop(club.index, true) : null;
+          const arrival = isOpen && onOpenChapter ? earnedClubArrival(state, club, ru) : undefined;
+          const chapterAlreadyOpen = arrival && club.pairs.some(pair => pair.name === profile && rivalChapter(state, pair.name) === arrival.chapter);
           return (
             <li key={club.index} data-status={club.status} data-school={club.school.id} data-testid={`lw-club-${club.index}`}>
               <ClubHead locked={locked} open={isOpen} onToggle={() => setOpenClub(isOpen ? -1 : club.index)}>
@@ -139,6 +141,10 @@ export function WorldBook({ state, ru, t, onOpenChapter }: { state: DeltaState; 
                 {backdrop && <div className="lw-place" data-teaser={teaser || undefined} data-testid={`lw-place-${club.index}`}>
                   <CareerArtImg src={backdrop} alt="" className="lw-place-art" aria-hidden="true" loading="lazy" decoding="async" fallback={null} />
                   {!teaser && <p>{clubPlace(club.index, ru)}</p>}
+                </div>}
+                {arrival && !chapterAlreadyOpen && <div className="lw-arrival" data-testid="lw-earned-arrival">
+                  <span>{t(`Arrived here after your ${arrival.from} title`, `Этот клуб открылся после титула: ${arrival.from}`)}</span>
+                  <StoryLink state={state} ru={ru} chapter={arrival.chapter} onOpen={onOpenChapter} testId="lw-arrival-chapter" />
                 </div>}
                 {club.status === 'locked' ? (
                   <p className="lw-unseen x2-small" data-testid={`lw-unseen-${club.index}`}>

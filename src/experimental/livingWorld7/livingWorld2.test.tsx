@@ -142,3 +142,23 @@ describe('world book, wave 2', () => {
     expect(html).toContain('Open pair profile');
   });
 });
+
+it('keeps the earned arrival chapter available in its current club after a newer ordinary result', () => {
+  // Rendering fixture matching the shape of one durable Regional title and a later ordinary set.
+  const award = { kind: 'earned', milestone: 'milestone:title:2', seq: 10, tier: 2, draws: [], ppHalf: 0, cashCents: 0 } as const;
+  const archive = { ...base.archive!, cases: [{...award, draws: []}] };
+  const state = { ...base, cleared: 2, titles: 2, wins: 7, matchSeq: 11, archive };
+  const render = (s: DeltaState, ru = false, onOpenChapter: (() => void) | undefined = () => {}) =>
+    renderToStaticMarkup(<WorldBook state={s} ru={ru} t={ru ? tRu : tEn} onOpenChapter={onOpenChapter} />);
+  const en = render(state);
+  expect(en).toContain('lw-earned-arrival');
+  expect(en).toContain('Arrived here after your Regional Clay Circuit title');
+  expect(en).toContain('Two sides of the glass');
+  expect(render(state, true)).toContain('Две стороны стекла');
+  for (const other of [
+    { ...state, matchSeq: 10 },
+    { ...state, draft: {} as NonNullable<DeltaState['draft']> },
+    { ...state, archive: {...archive,cases: []} },
+    { ...state, archive: {...archive,cases: [...archive.cases,...archive.cases]} },
+  ]) expect(render(other)).not.toContain('lw-earned-arrival');
+});

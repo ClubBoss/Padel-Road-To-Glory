@@ -108,3 +108,7 @@ div.lw-club-head{cursor:default}
 @keyframes lw-drift{from{transform:scale(1.08)}to{transform:scale(1)}}
 @keyframes lw-rise{from{opacity:0;transform:translateY(10px)}to{opacity:1;transform:none}}
 @media (prefers-reduced-motion:reduce){.lw-state{transition:none}.lw-moment-art,.lw-moment-body{animation:none}}
+
+.lw-arrival{display:flex;flex-wrap:wrap;align-items:center;gap:2px 8px;padding:6px 0;color:#cdbca4;font-size:.85rem}
+.lw-arrival>span{min-inline-size:0;overflow-wrap:anywhere}
+.lw-arrival .living5-link{min-block-size:44px}
