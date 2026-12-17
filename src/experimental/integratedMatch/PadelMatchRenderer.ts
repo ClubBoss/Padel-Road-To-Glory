@@ -766,14 +766,15 @@ export class PadelMatchRenderer {
         ? Math.abs(Math.sin(actor.stridePhase * Math.PI * 0.5)) * 1.45 * recordedFoot.scale
         : (actor.kinematics?.shufflePx ??
           Math.sin(options.elapsedSec * 2.0 + recordedFoot.x * 0.03) * 0.32) * recordedFoot.scale;
+    const readyHeight = options.reducedMotion ? 1 : 1 - (actor.kinematics?.readyCompression ?? 0);
     const crouchPx = options.reducedMotion ? 0 : (actor.kinematics?.crouchPx ?? 0) * recordedFoot.scale;
     const baseLean = options.reducedMotion ? 0 : (actor.kinematics?.leanRad ?? 0);
 
     // Local coordinates relative to grounded foot pivot (0, 0) so lean never slides planted feet!
     const localDrawX0 = -sprite.anchorX * drawScale0;
-    const localDrawY0 = -sprite.anchorY * drawScale0 - strideBob + crouchPx;
+    const localDrawY0 = -sprite.anchorY * drawScale0 * readyHeight - strideBob * readyHeight + crouchPx;
     const localHandX0 = localDrawX0 + sprite.handX * drawScale0;
-    const localHandY0 = localDrawY0 + sprite.handY * drawScale0;
+    const localHandY0 = localDrawY0 + sprite.handY * drawScale0 * readyHeight;
 
     const isStroke = isStrokeAction(actor.action);
     let wristDelta = 0;
@@ -935,7 +936,7 @@ export class PadelMatchRenderer {
     const drawScale = drawScaleAt(foot.scale);
     const k = foot.scale / Math.max(1e-6, recordedFoot.scale);
     const drawW = sprite.width * drawScale;
-    const drawH = sprite.height * drawScale;
+    const drawH = sprite.height * drawScale * readyHeight;
     const localDrawX = localDrawX0 * k;
     const localDrawY = localDrawY0 * k;
     const localHandX = localHandX0 * k;

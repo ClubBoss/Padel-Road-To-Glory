@@ -27,6 +27,9 @@ interface State {
   lean: number;
   phase: number;
   lastTick: number;
+  vx: number;
+  vz: number;
+  plant: number;
 }
 
 export interface Locomotion {
@@ -35,6 +38,7 @@ export interface Locomotion {
   stridePhase: number;
   moving: boolean;
   shufflePx?: number;
+  plant?: number;
 }
 
 export class LocomotionTracker {
@@ -43,7 +47,7 @@ export class LocomotionTracker {
   private historyTick = -1;
   private observedTick = -1;
 
-  constructor(private readonly premium = false, private readonly continuous = false) {}
+  constructor(private readonly premium = false, private readonly continuous = false, private readonly plantedFootwork = false) {}
 
   reset(): void {
     this.states.clear();
@@ -99,7 +103,7 @@ export class LocomotionTracker {
   resolve(actor: Athlete, tick: number): Locomotion {
     let s = this.states.get(actor.id);
     if (!s || tick < s.lastTick) {
-      s = { running: false, moving: false, side: actor.vx < 0 ? -1 : 1, pendingSince: -1, poseSince: tick - POSE_DWELL_TICKS, lean: 0, phase: 0, lastTick: tick };
+      s = { running: false, moving: false, side: actor.vx < 0 ? -1 : 1, pendingSince: -1, poseSince: tick - POSE_DWELL_TICKS, lean: 0, phase: 0, lastTick: tick, vx: actor.vx, vz: actor.vz, plant: 0 };
       this.states.set(actor.id, s);
     }
     const dt = Math.max(0, tick - s.lastTick);
@@ -142,11 +146,22 @@ export class LocomotionTracker {
     s.lean += (targetLean - s.lean) * Math.min(1, leanRate * (this.continuous ? dt : Math.max(1, dt)));
     s.phase += (speed * dt / 60) / STRIDE_METERS * 2;
 
+    if (this.plantedFootwork && dt > 0) {
+      // Load the stance when velocity drops along the previous direction.
+      // A change from forward travel into a lateral cut is a brake too.
+      const previousSpeed = Math.hypot(s.vx, s.vz);
+      const alongPrevious = previousSpeed > 0 ? (actor.vx * s.vx + actor.vz * s.vz) / previousSpeed : 0;
+      const brake = previousSpeed > 1.1 ? Math.max(0, (previousSpeed - alongPrevious) / dt) : 0;
+      s.plant = actor.stroke ? 0 : Math.max(s.plant * 0.78 ** dt, Math.min(1, brake / 0.65));
+      s.vx = actor.vx;
+      s.vz = actor.vz;
+    }
+
     const action: AthleteActionKind = actor.stroke ? actor.stroke.action
       : s.running ? (s.side < 0 ? 'run_left' : 'run_right') : 'ready';
     const shufflePx = this.continuous && action === 'ready' && s.moving
       ? Math.min(1.6, speed * 0.58) * Math.abs(Math.sin(s.phase * Math.PI * 0.5)) : undefined;
-    return { action, leanRad: s.lean, stridePhase: s.phase, moving: s.moving, shufflePx };
+    return { action, leanRad: s.lean, stridePhase: s.phase, moving: s.moving, shufflePx, plant: this.plantedFootwork ? s.plant : undefined };
   }
 
   private resolveCourtRun(state: State, actor: Athlete, tick: number): void {

@@ -63,6 +63,12 @@ export function predictStrike(point: PracticePoint, actor: Athlete, serving: boo
 
 export type BallGuide = 'off' | 'landing' | 'path';
 
+/** A brief landing load after the other pair actually sends the ball. */
+export function receiverLoad(age: number): number {
+  if (age < 0 || age >= 10) return 0;
+  return age <= 3 ? age / 3 : (10 - age) / 7;
+}
+
 /** Explicit prediction (optional): the ball's next 0.7 s of flight, sampled every 3 ticks. */
 export function predictPath(point: PracticePoint): Array<{ x: number; y: number; z: number }> {
   if (point.ready || point.result) return [];
@@ -78,7 +84,7 @@ export function predictPath(point: PracticePoint): Array<{ x: number; y: number;
 export function practiceFrame(point: PracticePoint, pointIndex: number, pack: PadelSpritePack,
   contacts: readonly ContactEvent[], locale: keyof typeof NAMES,
   loco: ReadonlyMap<string, Locomotion>, trail: ReadonlyArray<{ x: number; y: number; z: number }> = [], guide: BallGuide = 'landing', exhibition?: { names: Record<keyof typeof NAMES.en, string>; equipment: EquipmentLoadout },
-  visualMode?: MatchRenderFrame['visualMode'], lockWindup = false, reducedMotion = false, experience = false, continuousCourt = false): MatchRenderFrame {
+  visualMode?: MatchRenderFrame['visualMode'], lockWindup = false, reducedMotion = false, experience = false, continuousCourt = false, plantedFootwork = false): MatchRenderFrame {
   const enhanced = Boolean(visualMode);
   const premium = visualMode === 'premium-v1';
   const aim = point.aimPreview(lockWindup);
@@ -167,6 +173,11 @@ export function practiceFrame(point: PracticePoint, pointIndex: number, pack: Pa
       const serving = point.serve?.server === actor.id && actor.stroke && (!serve || serve.tick === actor.stroke.impact);
       const preparing = !actor.stroke && !point.ready && (actor.preparation ?? 0) > 0.18 && !motion.moving && actor.preparationAction;
       const action = serving ? 'serve' : preparing || motion.action;
+      const receiving = recentStroke && !point.ready && !point.result &&
+        point.athletes.some(hitter => hitter.id === recentStroke.actor && hitter.team !== actor.team);
+      const readyCompression = plantedFootwork && action === 'ready' && !point.ready && !point.result
+        ? Math.max((motion.plant ?? 0) * 0.065, receiving && !motion.moving ? receiverLoad(strokeAge) * 0.068 : 0)
+        : undefined;
       let actionProgress = 0;
       let crouchPx = 0;
       if (actor.stroke) {
@@ -207,7 +218,7 @@ export function practiceFrame(point: PracticePoint, pointIndex: number, pack: Pa
         id: actor.id, identity: appearance.identity, identitySupported: appearance.supported, isHero: hero, displayName,
         team: actor.team, handedness: 'right', position: { mode: 'world-3d', x: actor.x, z: actor.z, jumpY: 0 },
         action, actionProgress, stridePhase: motion.stridePhase,
-        kinematics: { leanRad: motion.leanRad, crouchPx, shufflePx: motion.shufflePx, isPlanted: !motion.moving },
+        kinematics: { leanRad: motion.leanRad, crouchPx, shufflePx: motion.shufflePx, readyCompression, isPlanted: !motion.moving },
         equipment,
         ...(actor.stroke ? (() => {
           const target = predictStrike(point, actor, Boolean(serving && !serve));

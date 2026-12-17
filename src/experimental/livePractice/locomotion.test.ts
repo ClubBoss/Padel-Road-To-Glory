@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { LocomotionTracker } from './locomotion';
+import { receiverLoad } from './practiceFrame';
 import { PracticePoint, SCENARIOS, STYLES } from './simulation';
 
 /** The pre-tracker binding: sprite chosen straight from the sign of horizontal velocity. */
@@ -68,6 +69,28 @@ describe('athlete locomotion presentation', () => {
     expect(tracker.resolve(actor, 15)).toMatchObject({ action: 'ready', shufflePx: expect.any(Number) });
     Object.assign(actor, { vx: 0, vz: 0 });
     expect(tracker.resolve(actor, 16)).toMatchObject({ action: 'ready', moving: false });
+  });
+
+  it('loads a real direction cut once, then releases while stationary', () => {
+    const tracker = new LocomotionTracker(true, true, true);
+    const actor = new PracticePoint('reach', 3).athletes[0]!;
+    Object.assign(actor, { vx: 0, vz: -4 });
+    expect(tracker.resolve(actor, 1).plant).toBe(0);
+    Object.assign(actor, { vx: 2, vz: 0 });
+    const cut = tracker.resolve(actor, 2);
+    expect(cut).toMatchObject({ action: 'ready', plant: 1 });
+    expect(tracker.resolve(actor, 2)).toEqual(cut);
+    expect(tracker.resolve(actor, 3).plant).toBeLessThan(1);
+    Object.assign(actor, { vx: 0, vz: 0 });
+    tracker.resolve(actor, 4);
+    expect(tracker.resolve(actor, 24).plant).toBeLessThan(0.01);
+    tracker.reset();
+    expect(tracker.resolve(actor, 1).plant).toBe(0);
+  });
+
+  it('keeps the receiving load bounded to the observed contact beat', () => {
+    expect([-1, 0, 3, 10, 11].map(receiverLoad)).toEqual([0, 0, 1, 0, 0]);
+    expect(receiverLoad(6)).toBeLessThan(receiverLoad(3));
   });
 
   it('keeps a latched side through a brief reversal and flips after a sustained one', () => {
