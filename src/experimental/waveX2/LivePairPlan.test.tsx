@@ -135,10 +135,11 @@ describe('Live Matchday pair plan', () => {
     const props = { state, intent, clubhouse:true };
     const html = render(props,equipped);
     expect(html).toContain('My Live setup');
-    expect(html).toContain('Racket equipped:');
-    expect(html).toContain('data-model-id="1:racket:rare"');
+    expect(html).toContain('Items worn for this setup');
+    expect(html).toContain('data-slot="racket" data-model="1:racket:rare"');
+    expect(html).toContain('/assets/wave-x3/equipment/equip-backyard-racket.webp');
     expect(html).toContain('look for a short cross-court volley near the net');
-    expect(render({...props, ru:true, t:tRu},equipped)).toContain('Выбранная ракетка:');
+    expect(render({...props, ru:true, t:tRu},equipped)).toContain('Надетые предметы для этого сета');
     expect(render(props,{ ...equipped, activeAngle:false })).not.toContain('wx-live-soft-angle');
     expect(render({...props,intent:{...intent!,live:false}},equipped)).not.toContain('wx-live-kit');
     expect(render({...props,pending:true},equipped)).not.toContain('wx-live-kit');

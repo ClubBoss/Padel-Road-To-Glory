@@ -1,0 +1,28 @@
+.matchday-live-worn-items {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 9rem), 1fr));
+  gap: .45rem .65rem;
+  margin: .25rem 0 .6rem;
+  padding: 0;
+  list-style: none;
+}
+.matchday-live-worn-items li {
+  display: flex;
+  align-items: center;
+  gap: .45rem;
+  min-width: 0;
+}
+.matchday-live-worn-items li :is(strong, small) {
+  display: block;
+  overflow-wrap: anywhere;
+}
+.matchday-live-worn-icon {
+  flex: 0 0 2rem;
+}
+.matchday-live-worn-icon :is(svg, img) {
+  display: block;
+  width: 2rem;
+  height: 2rem;
+  object-fit: contain;
+  image-rendering: pixelated;
+}

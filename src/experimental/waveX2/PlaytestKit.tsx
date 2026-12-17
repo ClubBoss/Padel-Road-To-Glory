@@ -1,3 +1,4 @@
+import type { ReactNode } from 'react';
 import { Footprints } from 'lucide-react';
 import { ARCHIVE_MODELS } from '../bplus/archive';
 import type { ArchiveLoadout, ArchiveSlot } from '../bplus/archive';
@@ -35,12 +36,14 @@ export function catalogKitEnabled(): boolean {
   return flags?.get('grand') === '1' && flags.get('complete') === '1';
 }
 
-export function KitIcon(props: KitProps) {
-  const catalog = catalogKitSource(props, catalogKitEnabled());
-  if (catalog && props.id) return <KitArtImg src={duetCatalogKit(props.id)} alt="" data-art="catalog" decoding="async"
-    fallback={<img src={catalog} alt="" data-art="catalog" decoding="async" />} />;
+export function KitIcon(props: KitProps & { catalogArt?: boolean; fallback?: ReactNode }) {
+  const catalog = catalogKitSource(props, props.catalogArt ?? catalogKitEnabled());
+  if (catalog && props.id) return <KitArtImg src={duetCatalogKit(props.id)} alt="" data-art="catalog" decoding="async" loading={props.fallback ? 'lazy' : undefined}
+    fallback={props.fallback ? <KitArtImg src={catalog} data-art="catalog" decoding="async" loading="lazy" fallback={props.fallback} />
+      : <img src={catalog} alt="" data-art="catalog" decoding="async" />} />;
   const src = kitSource(props);
-  if (src) return <img src={src} alt="" data-art="court" />;
+  if (src) return props.fallback ? <KitArtImg src={src} data-art="court" decoding="async" loading="lazy" fallback={props.fallback} />
+    : <img src={src} alt="" data-art="court" />;
   const outline = props.slot === 'shoes'
     ? <Footprints aria-hidden="true" data-art="slot" />
     : <svg aria-hidden="true" data-art="slot" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinejoin="round">
