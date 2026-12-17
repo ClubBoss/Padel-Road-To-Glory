@@ -1,4 +1,4 @@
-import { isResolvedSwingCue, liveReadoutPriority } from './clubhouseLiveCue';
+import { isResolvedSwingCue, liveReadoutPriority, manualHandoffReadout } from './clubhouseLiveCue';
 import { wrapCourtSettingsFocus } from './courtSettingsFocus';
 import { PremiumScore, scoreBeat } from './PremiumScore';
 import { choiceCopy } from '../incrementalV02/choiceCopy';
@@ -803,7 +803,9 @@ export function LivePractice({ disposable }: { disposable?: DisposableLiveSet } 
   const authority = live && hud.manualShot ? 'shot' : hud.authority;
   const priority = liveReadoutPriority(hud.cue, Boolean(hud.aimLabel && authority === 'manual'), clubhouseHud);
   const showIntentInMode = !(clubhouseHud && isResolvedSwingCue(hud.cue));
-  const modeLabel = hud.phase === 'paused' ? t.paused : authority === 'manual' ? translated('Manual move', 'Движение вручную')
+  const handoff = manualHandoffReadout({ clubhouse: clubhouseHud, phase: hud.phase, authority,
+    speed: pacing.speed, speedEnabled: fastForward, cue: hud.cue, aimLabel: hud.aimLabel });
+  const modeLabel = hud.phase === 'paused' ? t.paused : handoff.takeover ? t.takeover : authority === 'manual' ? translated('Manual move', 'Движение вручную')
     : live && showIntentInMode && hud.aimLabel ? hud.aimLabel : authority === 'shot' ? translated('Manual shot', 'Удар вручную') : t.auto;
   const guidance = translated('Drag on the left to move. Release for Auto.', 'Ведите слева для движения. Отпустите для автоигры.');
   const zoneGuide = experience && disposable?.aimVersion === HELD_FAMILY_V2;
@@ -874,6 +876,7 @@ export function LivePractice({ disposable }: { disposable?: DisposableLiveSet } 
             {hud.phase === 'live' && priority === 'cue' && hud.cue && (
               <span className="live-practice-cue" data-tier={hud.cueTier ?? 'normal'}>{t[hud.cue]}</span>
             )}
+            {handoff.releaseHint && <span>{translated('Release to return to Auto', 'Отпустите для автоигры')}</span>}
           </div>
         )}
         </div>
