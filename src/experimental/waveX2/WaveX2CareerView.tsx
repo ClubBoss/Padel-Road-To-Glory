@@ -628,7 +628,8 @@ export function WaveX2CareerView({
   const drillContinuation = primaryReceiptAxis && nextBaseProgress && nextBaseProgress.goal > nextBaseProgress.effort
     ? { remaining: nextBaseProgress.goal - nextBaseProgress.effort, open: (keyboard: boolean) => {
       setTrainingFocusRequest({ axis: primaryReceiptAxis, keyboard });
-      goFromControl('athlete', keyboard, 'training');
+      // The receipt's exact axis owns this explicit navigation's focus.
+      go('athlete', 'training');
     } } : undefined;
   const reviewAllocation = completeRpg && nextTrainingUx && incremental?.inc.version === INC_VERSION_V2;
   const trainerBudget: AthleteTrainerBudgetControls | undefined =
