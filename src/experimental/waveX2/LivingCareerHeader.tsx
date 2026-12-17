@@ -6,6 +6,7 @@ import { livingDestination } from './livingCareerProgress';
 import { rivalryRoad } from './rivalryRoad';
 import { earlierRivalries } from './earlierRivalries';
 import { DUET_CLUB_EMBLEMS } from '../duetVisualExcellence/careerArt';
+import { duetMatchdayBackdrop } from '../duetVisualExcellence/matchdayArt';
 import { CareerArtImg } from '../duetVisualExcellence/CareerArtImg';
 import { venueName, type NextMatch, type T } from './waveX2Model';
 import './livingCareerProgress.css';
@@ -36,9 +37,9 @@ export function LivingCareerHeader({
   const target = livingV05 && remaining > 0 && d.club ? d.club.champion : undefined;
   const nextPortrait = clubhouse && d.destination && !state.tour?.active &&
     !(state.draft ? state.draft.arenaEvent : intent?.arenaEvent) ? d.destination : undefined;
-  return (
-    <section className={`x2-card lc-destination${nextPortrait ? " has-clubhouse-encounter" : ""}`} data-testid="wx-career-now">
-      <div className="lc-title">
+  const venueBackdrop = nextPortrait && d.club && (!state.draft || state.draft.frontierIndex === d.club.index)
+    ? duetMatchdayBackdrop(d.club.index, true) : undefined;
+  const header = <div className="lc-title">
         <span aria-hidden="true" className="lc-crest">
           {DUET_CLUB_EMBLEMS[state.cleared] ? (
             <CareerArtImg src={DUET_CLUB_EMBLEMS[state.cleared]} alt="" width={44} height={44} fallback={d.club ? <Flag size={24} /> : <Trophy size={24} />} />
@@ -56,7 +57,28 @@ export function LivingCareerHeader({
             {d.title}
           </h2>
         </div>
-      </div>
+      </div>;
+  const matchup = d.destination && (
+        nextPortrait ? <div className="lc-next clubhouse-encounter">
+          <div className="clubhouse-encounter-art" aria-hidden="true">
+            <X3PairArt name={nextPortrait} variant="faceoff" testId="wx-career-next-art" />
+          </div>
+          <div className="clubhouse-encounter-copy">
+            <span>{d.draft ? t('Prepared matchup', 'Матч подготовлен') : t('Next opponents', 'Следующие соперники')}</span>
+            <strong>{d.destination}</strong>
+          </div>
+        </div> : <div className="lc-next">
+          <span>{d.draft ? t('Prepared', 'Подготовлено') : t('Next up', 'Далее')}</span>{' '}
+          <strong>{d.destination}</strong>
+        </div>
+      );
+  return (
+    <section className={`x2-card lc-destination${nextPortrait ? " has-clubhouse-encounter" : ""}`} data-testid="wx-career-now">
+      {venueBackdrop ? <div className="lc-venue-window" data-testid="wx-career-venue-window">
+        <CareerArtImg src={venueBackdrop} alt="" className="lc-venue-art" aria-hidden="true" loading="lazy" decoding="async" fallback={null} />
+        {header}
+        {matchup}
+      </div> : header}
       {road?.earned && <div className="lc-road-beat" data-testid="wx-road-earned">
         <Check size={16} aria-hidden="true" />
         <div><span>{road.earned.label}</span><strong>{road.earned.name}</strong></div>
@@ -84,20 +106,7 @@ export function LivingCareerHeader({
           ))}
         </div>
       </div>
-      {d.destination && (
-        nextPortrait ? <div className="lc-next clubhouse-encounter">
-          <div className="clubhouse-encounter-art" aria-hidden="true">
-            <X3PairArt name={nextPortrait} variant="faceoff" testId="wx-career-next-art" />
-          </div>
-          <div className="clubhouse-encounter-copy">
-            <span>{d.draft ? t('Prepared matchup', 'Матч подготовлен') : t('Next opponents', 'Следующие соперники')}</span>
-            <strong>{d.destination}</strong>
-          </div>
-        </div> : <div className="lc-next">
-          <span>{d.draft ? t('Prepared', 'Подготовлено') : t('Next up', 'Далее')}</span>{' '}
-          <strong>{d.destination}</strong>
-        </div>
-      )}
+      {!venueBackdrop && matchup}
       {road?.payoff && <div className="lc-road-beat" data-testid="wx-road-payoff">
         <Flag size={16} aria-hidden="true" />
         <div><span>{road.payoff.label}</span><strong>{road.payoff.name}</strong></div>

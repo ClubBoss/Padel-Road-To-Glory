@@ -190,3 +190,38 @@
   font-size: .8125rem;
 }
 .lc-earlier-rivals li div { display: grid; gap: .15rem; }
+
+/* Present the actual upcoming pair at the same authored location used on
+   Matchday. Existing goals and actions remain a separate, calm reading area. */
+.lc-venue-window {
+  position: relative;
+  isolation: isolate;
+  overflow: clip;
+  display: grid;
+  gap: 6px;
+  padding: 9px;
+  min-inline-size: 0;
+  border-radius: 10px;
+  border: 1px solid #c39a7170;
+  background: #1c322d;
+}
+.lc-venue-window::before,
+.lc-venue-window > .lc-venue-art {
+  position: absolute;
+  inset: 0;
+  inline-size: 100%;
+  block-size: 100%;
+  z-index: -2;
+  object-fit: cover;
+  object-position: center;
+  pointer-events: none;
+}
+.lc-venue-window::before {
+  content: "";
+  z-index: -1;
+  background: linear-gradient(170deg, #122122d6 0%, #12212246 45%, #122122d9 100%);
+}
+.lc-venue-window .clubhouse-encounter {
+  border-color: transparent;
+  background: #142321b0;
+}

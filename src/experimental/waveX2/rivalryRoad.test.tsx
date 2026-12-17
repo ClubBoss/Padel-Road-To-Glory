@@ -4,7 +4,7 @@ import { FRONTIERS } from '../w181/idleBattlerEngine';
 import { createArchiveCareer } from '../v10g/sportFirst';
 import { LivingCareerHeader } from './LivingCareerHeader';
 import { rivalryRoad } from './rivalryRoad';
-import { venueName } from './waveX2Model';
+import { matchIntent, venueName } from './waveX2Model';
 
 const state = createArchiveCareer(1000, 'sport-stable');
 const en = (a: string) => a;
@@ -42,4 +42,28 @@ it('keeps qualification, earned medals, remaining cups and optional tours distin
   const before = structuredClone(active);
   expect(rivalryRoad(active, true, ru).payoff?.label).toBe('Ещё не выигранные раунды тура');
   expect(active).toEqual(before);
+});
+
+it('keeps the exact next pair and real club together using the existing Matchday study', () => {
+  const before = structuredClone(state);
+  const intent = matchIntent(state, {kind: 'ordinary', name: 'Nora & Sam'});
+  const render = (opts: Partial<Parameters<typeof LivingCareerHeader>[0]> = {}) => renderToStaticMarkup(
+    <LivingCareerHeader clubhouse state={state} intent={intent} ru={false} t={en} disabled={false} onGoPlay={() => {}} {...opts}/>);
+  for (const [isRussian, t] of [[false,en],[true,ru]] as const) {
+    const markup = render({ru:isRussian,t});
+    const scene = markup.indexOf('data-testid="wx-career-venue-window"');
+    const title = markup.indexOf('data-testid="wx-living-destination"');
+    const rivals = markup.indexOf('data-testid="wx-career-next-art"');
+    const progress = markup.indexOf('data-testid="wx-stage-requirement"');
+    expect(scene).toBeGreaterThan(0);
+    expect(title).toBeGreaterThan(scene);
+    expect(rivals).toBeGreaterThan(title);
+    expect(progress).toBeGreaterThan(rivals);
+    expect(markup).toContain('municipal-club-original-study.svg');
+    expect(markup).toContain('Nora &amp; Sam');
+    expect(markup.match(/data-testid="wx-career-play"/g)).toHaveLength(1);
+  }
+  for (const opts of [{clubhouse:false},{intent:null},{state:{...state, cleared:FRONTIERS.length}}])
+    expect(render(opts)).not.toContain('data-testid="wx-career-venue-window"');
+  expect(state).toEqual(before);
 });
