@@ -84,6 +84,7 @@ import { clubhouseUxEnabled, readLivingMute, readLivingStorySeen, writeLivingMut
 
 import { purchasedKitReview } from './purchasedKitReview';
 import { committedShortDrillPreparation, developmentPreparationTarget, preparationChoice, readPreparationTarget, resultPreparationTarget, writePreparationTarget, type PreparationTarget } from './rematchPreparation';
+import { resultTrainerInvestment } from './resultTrainerInvestment';
 import { resultWinDevelopmentTarget } from './resultWinDevelopment';
 
 type ModelId = Parameters<typeof archiveModel>[0];
@@ -427,6 +428,21 @@ export function WaveX2CareerView({
     ? resultWinDevelopmentTarget(state, rewardInfo, next, {
       record: liveRecord, latestCredit: convergence?.rpg.earnedSets.at(-1),
     }) : undefined;
+
+  const investment = winDevelopment && rewardInfo && incremental && convergence?.earth === undefined && !disabled && !pendingPlay
+    ? resultTrainerInvestment(state, incremental.inc, incremental.cashCents, rewardInfo.cashCents)
+    : undefined;
+  const homeInvestmentFocus = useRef<{keyboard:boolean} | undefined>(undefined);
+  useLayoutEffect(() => {
+    const request = homeInvestmentFocus.current;
+    if (!request || tab !== 'home' || modal) return;
+    homeInvestmentFocus.current = undefined;
+    const details = routeContent.current?.querySelector<HTMLDetailsElement>('details[data-testid="clubhouse-home-upgrades"]');
+    if (!details) return;
+    details.open = true;
+    details.scrollIntoView({block:'start', behavior:'instant'});
+    if (request.keyboard) details.querySelector('summary')?.focus({preventScroll:true});
+  }, [tab, modal]);
 
   function prepareFromResult(enterDevelopment = false) {
     if (!preparationNamespace || !rewardInfo) return;
@@ -1166,6 +1182,12 @@ export function WaveX2CareerView({
       )}
       {living && resultB && !blockedReceipt && showReward && rewardInfo && (
         <LivingResult clubhouse={clubhouse} cupAvailableAfterCrown={Boolean(convergence?.cup && !onReopen && !problemText)} preserveLossTraining={incremental?.inc.version === INC_VERSION_V2} explainRewardSource={Boolean(incremental)} conciseLossResult={conciseLossResult} premium2={premium2} experience={experience} newPoint={newPoint && Boolean(convergence)}
+          trainerInvestment={investment && winDevelopment ? {...investment, rival: winDevelopment.rival, open: keyboard => {
+            prepareFromResult(true);
+            homeInvestmentFocus.current = {keyboard};
+            onDismissReward();
+            go('home');
+          }} : undefined}
           bankedWinDevelopmentRival={winDevelopment?.rival}
           canSpendDevelopmentPoint={incremental?.inc.version !== INC_VERSION_V2 || Boolean(convergence && availableSp(convergence.rpg) > 0)}
           onDevelopment={experience ? () => {
@@ -1200,7 +1222,8 @@ export function WaveX2CareerView({
             onOpen={() => { onDismissReward(); openLivingJournal(); }} />}
           onHome={keyboard => {
             // Declining preparation must not silently rotate the losing matchup.
-            if (preserveDeclinedRematch) prepareFromResult();
+            if (investment) prepareFromResult(true);
+            else if (preserveDeclinedRematch) prepareFromResult();
             onDismissReward();
             goFromControl('home', keyboard);
           }} />

@@ -630,6 +630,16 @@ it('offers saved development points after an exact ordinary Live win when the ne
   expect(render()).toContain('After development: Nora &amp; Sam');
   expect(render()).not.toContain('result-new-point');
   expect(render()).toContain('wx-reward-next');
+  const trainerInvestment = {track:'power' as const, cost:2000,remaining:3000,from:12,to:13,rival:next.rivalName,open:()=>{}};
+  const invest = render({trainerInvestment});
+  expect(invest).toContain('result-review-home-investment');
+  expect(invest).toContain('Power trainer · $20 Cash · short drill +12 → +13 effort');
+  expect(invest).toContain('save all your Cash');
+  expect(invest).toContain('wx-reward-home');
+  for (const change of [
+    {trainerInvestment:{...trainerInvestment,rival:'Marcos & Elena'}}, {trainerInvestment,problemText:'Reopen'},
+    {trainerInvestment,reward:{...reward,champion:true}}, {trainerInvestment,clubhouse:false},
+  ]) expect(render(change)).not.toContain('result-review-home-investment');
   for (const change of [{bankedWinDevelopmentRival:undefined},{canSpendDevelopmentPoint:false},
     {bankedWinDevelopmentRival:'Marcos & Elena'},{liveRecord:{...liveRecord,setup:{...liveRecord.setup,seq:0}}},
     {problemText:'Reopen'}, {reward:{...reward, champion:true}}]) expect(render(change)).not.toContain('result-banked-win-development');

@@ -21,8 +21,9 @@ import { X3PairArt } from '../waveX3/X3PairArt';
 import { ReceiptDraws } from './GearDecision';
 import { resultPpGain, setOutcome } from './economyCopy';
 import { firstDefeatNote } from './livingResultNote';
+import type { ResultTrainerInvestment } from './resultTrainerInvestment';
 import { receiptAction } from './resultReceipt';
-import { ARENA_NAMES, earnedCaseForLastSet, matchIntent, venueName, type NextMatch, type T } from './waveX2Model';
+import { ARENA_NAMES, AXIS, earnedCaseForLastSet, matchIntent, venueName, type NextMatch, type T } from './waveX2Model';
 import './livingResult.css';
 
 type ModelId = ArchiveCase['draws'][number]['id'];
@@ -46,6 +47,7 @@ interface LivingResultProps {
   newPoint?: boolean;
   canSpendDevelopmentPoint?: boolean;
   bankedWinDevelopmentRival?: string;
+  trainerInvestment?: ResultTrainerInvestment & { rival: string; open: (keyboard: boolean) => void };
   onDevelopment?: () => void;
   t: T;
   ru: boolean;
@@ -99,7 +101,7 @@ function qualifyingNext(state: DeltaState, reward: WaveXRewardInfo, record: Live
 
 export function LivingResult({
   premium2 = false, clubhouse = false, cupAvailableAfterCrown = false, conciseLossResult = false,
-  state, reward, liveRecord, resultPP, livePpBlock, rpgGain, athleteRpg, keyboardSafe, experience, explainRewardSource, preserveLossTraining, newPoint, canSpendDevelopmentPoint, bankedWinDevelopmentRival, onDevelopment, t, ru, busy, equipping, equipFailed, problemText,
+  state, reward, liveRecord, resultPP, livePpBlock, rpgGain, athleteRpg, keyboardSafe, experience, explainRewardSource, preserveLossTraining, newPoint, canSpendDevelopmentPoint, bankedWinDevelopmentRival, trainerInvestment, onDevelopment, t, ru, busy, equipping, equipFailed, problemText,
   onEquip, onViewGear, onReviewUpgrade, onRematch, onTrain, onNext, nextLive, nextIntent, onHome, story,
 }: LivingResultProps) {
   const dialog = useRef<HTMLDivElement>(null);
@@ -254,6 +256,9 @@ export function LivingResult({
     !nextIntent.champion && !nextIntent.arenaEvent && !nextIntent.elite);
   const canAllocate = Boolean(onDevelopment && ((newPoint && canSpendDevelopmentPoint !== false) || bankedAllocation || savedWinAllocation));
   const savedWinHint = savedWinAllocation ? t(`After development: ${bankedWinDevelopmentRival}`, `После развития: ${bankedWinDevelopmentRival}`) : undefined;
+  const spendReview = clubhouse && playedSetup && reward.won && !reward.champion && !reward.arenaEvent && trainerInvestment &&
+    nextIntent?.live && !nextIntent.champion && !nextIntent.arenaEvent && !nextIntent.elite &&
+    nextIntent.rivalName === trainerInvestment.rival && nextIntent.rivalName !== reward.rival ? trainerInvestment : undefined;
   const showTraining = !reward.won && (!canAllocate || preserveLossTraining);
   const quickTrainingFirst = ordinaryArenaQuick && !reward.won && state.last?.match.winner === 'opponent_pair' && preserveLossTraining;
   const trainAction = showTraining && <button type="button" className="x2-btn" data-testid="wx-reward-train" disabled={busy} onClick={onTrain}>
@@ -482,6 +487,17 @@ export function LivingResult({
             <Next size={17} aria-hidden="true" />{primaryLabel}
           </button>}
           {savedWinHint && <p className="x2-small" id="result-banked-win-development" data-testid="result-banked-win-development">{savedWinHint}</p>}
+          {spendReview && <section className="x2-small" data-testid="result-trainer-investment">
+            <strong>{t('Before the next set', 'Перед следующим сетом')} · {spendReview.rival}</strong>
+            <p id="result-investment-quote">{t(
+              `${AXIS.en[spendReview.track]} trainer · ${formatCashCents(spendReview.cost)} Cash · short drill +${spendReview.from} → +${spendReview.to} effort. Keep ${formatCashCents(spendReview.remaining)} if you buy, or save all your Cash.`,
+              `Тренажёр: ${AXIS.ru[spendReview.track]} · ${formatCashCents(spendReview.cost)} · короткое занятие: +${spendReview.from} → +${spendReview.to} усилий. После покупки останется ${formatCashCents(spendReview.remaining)}. Можно сохранить все деньги.`,
+            )}</p>
+            <button type="button" className="x2-btn is-quiet" style={{minHeight:44}} data-testid="result-review-home-investment"
+              aria-describedby="result-investment-quote" disabled={busy} onClick={event => spendReview.open(event.detail === 0)}>
+              {t('Review Home upgrades', 'К улучшениям дома')}
+            </button>
+          </section>}
           <div className={canAllocate && showTraining ? "living-result-secondary has-three" : "living-result-secondary"}>
             {quickTrainingFirst && trainAction}
             {canAllocate && <button type="button" className={quickTrainingFirst ? 'x2-btn is-quiet' : 'x2-btn'}
