@@ -1,3 +1,4 @@
+import { wrapCourtSettingsFocus } from './courtSettingsFocus';
 import { PremiumScore } from './PremiumScore';
 import { choiceCopy } from '../incrementalV02/choiceCopy';
 import { inc2Enabled } from '../incrementalV02/flag';
@@ -817,7 +818,7 @@ export function LivePractice({ disposable }: { disposable?: DisposableLiveSet } 
     : undefined;
   return (
     <main className="live-practice" data-playtest={playtest || undefined} data-experience={experience || undefined} data-premium2={disposable?.premium2 || undefined} data-premium-hud={premiumHud || undefined} data-ux-direction={clubhouseHud ? 'clubhouse' : undefined} data-aim-version={disposable?.aimVersion} lang={locale} data-phase={hud.phase} data-speed={fastForward ? pacing.speed : undefined} data-visual={visualMode} data-equipment={equipmentTag} data-menu={menuOpen} data-exhibition={careerEntry && !disposable || undefined} data-wave3={physicalCandidate ? racketVersion : undefined}>
-      <div className="live-practice-court" inert={Boolean(finishing)} data-testid="live-practice-court" ref={surface} aria-label={t.arena}>
+      <div className="live-practice-court" inert={Boolean(finishing) || (clubhouseHud && menuOpen)} data-testid="live-practice-court" ref={surface} aria-label={t.arena}>
         <canvas ref={canvas} aria-hidden="true" />
         <div className="live-practice-stick" ref={stick} hidden aria-hidden="true" />
         <div className="live-practice-stick live-practice-aim" ref={aimStick} hidden aria-hidden="true" />
@@ -947,9 +948,17 @@ export function LivePractice({ disposable }: { disposable?: DisposableLiveSet } 
           </>}
         </section>
       )}
-      {menuOpen && <aside className="live-practice-menu" aria-label={t.menu} onKeyDown={event => {
-        if (event.key === 'Escape') { event.preventDefault(); dismissMenu(); }
-      }}>
+      {menuOpen && <aside className="live-practice-menu" aria-label={t.menu}
+        role={clubhouseHud ? 'dialog' : undefined} aria-modal={clubhouseHud || undefined} onKeyDown={event => {
+          if (event.key === 'Escape') { event.preventDefault(); dismissMenu(); return; }
+          if (!clubhouseHud || event.key !== 'Tab') return;
+          const focusable = [...event.currentTarget.querySelectorAll<HTMLElement>(
+            'button:not(:disabled), input:not(:disabled), summary, [tabindex="0"]',
+          )].filter(element => element.getClientRects().length && !element.closest('[inert], [hidden]'));
+          const active = document.activeElement instanceof HTMLElement ? document.activeElement : null;
+          const target = wrapCourtSettingsFocus(focusable, active, event.shiftKey);
+          if (target) { event.preventDefault(); target.focus(); }
+        }}>
         <div className="live-practice-menu-head">
           {clubhouseHud ? <div className="clubhouse-court-heading">
             <span>{translated('Court settings', 'Настройки корта')}</span>
