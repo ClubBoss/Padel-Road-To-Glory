@@ -242,6 +242,25 @@ describe('Live Matchday pair plan', () => {
     expect(render({...props,intent:{...intent,live:false}},control)).not.toContain('wx-play-receive');
   });
 
+  it('identifies the first return position for either explicit receiving side without predicting the return', async () => {
+    const { fresh } = await createCareer();
+    const state = fresh.save.delta;
+    const intent = matchIntent(state,{kind:'ordinary',name:'Mia & Leo'})!;
+    const props = {state,intent,clubhouse:true,premiumProgram:true};
+    for (const side of ['left','right'] as const) {
+      const earlyReturn = new PracticePoint('serve',101,{near:'balanced',far:'balanced'},{alex:{power:5,agility:5,control:5,courtSideV1:side}},'near',
+        {server:'mia',attempt:1,deuce:true},physicalExecutionOf(CONVERGENCE_SCALE));
+      const returner = earlyReturn.athletes.find(a => a.team === 'near' && a.z === 8);
+      expect(returner?.id).toBe(side === 'left' ? 'alex' : 'mateo');
+      const html = render({...props,formation:{side,select:noop}},control);
+      expect(html).toContain(side === 'left' ? 'First return position in their service games: You.' : 'First return position in their service games: Mateo Vega.');
+    }
+    expect(render({...props,ru:true,t:tRu},control)).toContain('На первом приёме в геймах соперников: Mateo Vega.');
+    expect(render({...props,formation:{select:noop}},control)).not.toContain('wx-first-return-position');
+    expect(render({...props,intent:{...intent,live:false}},control)).not.toContain('wx-first-return-position');
+    expect(render({...props,clubhouse:false},control)).not.toContain('wx-first-return-position');
+  });
+
   it('describes the prepared match, not a conflicting uncommitted plan, partner or side', async () => {
     const { career, fresh } = await createCareer();
     expect(await career.write(fresh, {type:'prepare', args:[false,'patient_defense',undefined,false,'Nora & Sam'],courtSideV1:'left'})).toBe('applied');

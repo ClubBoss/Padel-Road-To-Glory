@@ -328,6 +328,10 @@ export function WaveX2Matchday({
     ? { score: `${quickScore.gamesPlayer}–${quickScore.gamesOpponent}`, tactic: quickTactic } : undefined;
 
   const receivingDiagram = clubhouse ? pairPlan : undefined;
+  // The opponents open each ordinary service game from deuce. That serve
+  // crosses to the near left lane; naming the slot does not predict contact.
+  const firstReceiver = freshMatchup && !isTitle && !arenaEvent && freshMatchup.receivingSide
+    ? freshMatchup.receivingSide === 'left' ? t('You', 'Вы') : freshMatchup.partnerName : undefined;
   const lanes = pairPlan?.receivingSide === 'left'
     ? t(`You on the left, ${pairPlan.partnerName} on the right. Serve rotation stays the same.`, `Вы слева, ${pairPlan.partnerName} справа. Порядок подачи не меняется.`)
     : pairPlan?.receivingSide === 'right'
@@ -531,6 +535,9 @@ export function WaveX2Matchday({
             ))}
           </div>
           <p className="x2-small" aria-live="polite" id={receivingDiagram ? "matchday-receive-hint" : undefined} data-testid="wx-receive-hint">
+            {firstReceiver && <><strong data-testid="wx-first-return-position">
+              {t(`First return position in their service games: ${firstReceiver}.`, `На первом приёме в геймах соперников: ${firstReceiver}.`)}
+            </strong>{' '}</>}
             {lanes
               ? lanes + t(' Tap again to reset.', ' Нажмите ещё раз для сброса.')
               : receiveLabel
