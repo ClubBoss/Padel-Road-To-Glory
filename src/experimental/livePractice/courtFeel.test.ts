@@ -144,3 +144,16 @@ describe('private court feedback', () => {
     expect(faults.size).toBe(2);
   });
 });
+
+it('keeps a real continuing net tape hit legible without motion or implying a terminal net fault', () => {
+  const enhanced = { ...frame, visualMode:'premium-v1' as const };
+  const tape: PracticeEvent = {kind:'surface',surface:'net',team:'near',tick:6,x:0,y:0.9,z:0};
+  const draw = (events: PracticeEvent[], continuous = true, holding = false) =>
+    courtFeel({...enhanced,isHoldingPoint:holding}, {tick:7,events}, 'landing', true, true, continuous);
+  expect(draw([hard,tape]).observedCourtMark).toMatchObject({kind:'net', x:0, z:0, age:1});
+  expect(draw([hard,tape],false).observedCourtMark).toBeUndefined();
+  expect(draw([hard,tape],true,true).observedCourtMark).toBeUndefined();
+  expect(draw([hard,{...tape,y:0.7}]).observedCourtMark).toBeUndefined();
+  expect(draw([hard,{...tape,y:0.95}]).observedCourtMark).toBeUndefined();
+  expect(draw([hard,tape,{kind:'point',tick:6,reason:'net',winner:'far'}]).observedCourtMark).toBeUndefined();
+});

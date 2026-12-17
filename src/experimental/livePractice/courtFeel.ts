@@ -1,3 +1,5 @@
+import { COURT_WORLD } from '../integratedMatch/courtProjection';
+import { netTopHeightAtX } from '../integratedMatch/trajectoryModel';
 import type { MatchRenderFrame } from '../integratedMatch/PadelMatchRenderer';
 import type { BallGuide } from './practiceFrame';
 import type { PracticeEvent, PracticePoint } from './simulation';
@@ -54,7 +56,7 @@ export function courtFeel(frame: MatchRenderFrame, point: Pick<PracticePoint, 't
   const samples = reduced ? 4 : softAngle ? 7 : accent ? 11 : 7;
   // Event receipt, not forecast. One observed mark only; a newer floor/wall,
   // net fault or terminal event supersedes the previous visible contact cue.
-  const observed = wave1Readability ? observedCourtMark(point) : undefined;
+  const observed = wave1Readability ? observedCourtMark(point, trackedFlight && !frame.isHoldingPoint) : undefined;
   // Other visual modes still supply the old untimed history.
   const outgoingSamples = !trackedFlight && !reduced && continuousPresentation && observed
     ? Math.min(samples, Math.max(1, Math.ceil(observed.age / 2))) : samples;
@@ -87,13 +89,20 @@ export function courtFeel(frame: MatchRenderFrame, point: Pick<PracticePoint, 't
 }
 
 
-export function observedCourtMark(point: Pick<PracticePoint, 'tick' | 'events'>): MatchRenderFrame['observedCourtMark'] {
+export function observedCourtMark(point: Pick<PracticePoint, 'tick' | 'events'>, liveTape = false): MatchRenderFrame['observedCourtMark'] {
   for (let i = point.events.length - 1; i >= 0; i--) {
     const e = point.events[i]!;
     const age = point.tick - e.tick;
     if (age < 0 || age >= 14 || e.kind === 'point' || e.kind === 'whiff') return;
     if (e.kind === 'stroke') return { kind: 'contact', x: e.x, y: e.y, z: e.z, age };
     if (e.kind === 'surface') {
+      // Terminal net contacts/faults are superseded by the point event; a
+      // live tape touch happens at the existing physical top boundary.
+      if (liveTape && e.surface === 'net') {
+        const top = netTopHeightAtX(e.x);
+        if (e.y >= top && e.y <= top + COURT_WORLD.BALL_RADIUS + 0.000001)
+          return { kind: 'net', x: e.x, y: top, z: e.z, age };
+      }
       if (e.surface === 'floor') return { kind: 'bounce', x: e.x, y: 0, z: e.z, age };
       if (e.surface === 'glass') return { kind: 'glass', x: e.x, y: e.y, z: e.z, age,
         sidePlane: e.wall === 'side_left' || e.wall === 'side_right' };

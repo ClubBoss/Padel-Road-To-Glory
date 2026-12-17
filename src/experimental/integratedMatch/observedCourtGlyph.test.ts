@@ -3,6 +3,11 @@ import { observedCourtGlyph, contactBallGapRadius as gap } from './observedCourt
 
 describe('observed court mark silhouettes', () => {
   it('distinguishes floor, wall and racket even when colour is omitted', () => {
+    const net = observedCourtGlyph('net', 8);
+    expect(net).toHaveLength(2);
+    expect(net.every(line => line.length === 3)).toBe(true);
+    expect(net[0]!.at(-1)![0]).toBeLessThan(0);
+    expect(net[1]![0]![0]).toBeGreaterThan(0);
     const floor = observedCourtGlyph('bounce', 8), wall = observedCourtGlyph('glass', 8), racket = observedCourtGlyph('contact', 8);
     expect(floor).toEqual([[[-8, -2], [-4.96, 2], [4.96, 2], [8, -2]]]);
     expect(wall).toHaveLength(3);

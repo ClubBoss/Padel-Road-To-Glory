@@ -62,7 +62,7 @@ export type MatchRenderFrame = Omit<IntegratedMatchFrame, 'source' | 'diagnostic
   readonly readyServer?: { readonly server: string; readonly attempt: 1 | 2 };
   /** A recent authoritative visible event. Never sourced from an aim/landing forecast. */
   readonly observedCourtMark?: {
-    readonly kind: 'contact' | 'bounce' | 'glass';
+    readonly kind: 'contact' | 'bounce' | 'glass' | 'net';
     readonly x: number; readonly y: number; readonly z: number;
     readonly age: number; readonly sidePlane?: boolean;
     readonly groundOnsetContrast?: boolean;
@@ -310,16 +310,16 @@ export class PadelMatchRenderer {
 
     // LAYER 7: Subtle Foreground Near Rear-Glass Glaze
     this.renderForegroundNearGlassGlaze(ctx, stage, framing, frame.visualMode === 'premium-v1');
-    const protectGlassRebound = Boolean(visibleFlight && observed?.kind === 'glass');
+    const protectSurfaceRebound = Boolean(visibleFlight && (observed?.kind === 'glass' || observed?.kind === 'net'));
     let ballOutline: BallOutline | undefined;
     if ((observed?.kind === 'contact' && (ballGapLive || groundOnsetContrast)) ||
-      (visibleFlight && options.ballNameplateCutout) || protectGlassRebound) {
+      (visibleFlight && options.ballNameplateCutout) || protectSurfaceRebound) {
       const radius = ballRadiusPx(frame, stage, ballScreen) + ballRimWidth(frame, ballGapLive);
       const squash = options.reducedMotion ? 1 : (frame.ball.squash || 1);
       ballOutline = { x: ballScreen.x, y: ballScreen.y, rx: radius * (2 - squash) + 0.25, ry: radius * squash + 0.25 };
     }
     if (observed && observed.kind !== 'bounce') this.renderObservedCourtMark(ctx, observed, stage, framing, options.reducedMotion, Boolean(frame.continuousPresentation),
-      ballGapLive || groundOnsetContrast || protectGlassRebound ? ballOutline : undefined);
+      ballGapLive || groundOnsetContrast || protectSurfaceRebound ? ballOutline : undefined);
 
     // LAYER 8: Crisp Turf Nameplates + Optional Dev-Only Contact Overlay
     // Give the owner tag first claim to its foot anchor. A close partner
@@ -1590,9 +1590,10 @@ export class PadelMatchRenderer {
     }) : undefined;
     const r = protectedRadius ?? baseRadius;
     ctx.save();
-    const clipGlass = mark.kind === 'glass' && continuousPresentation && ballOutline &&
-      Math.hypot(ballOutline.x - p.x, ballOutline.y - p.y) <= r + Math.max(ballOutline.rx, ballOutline.ry) + 2;
-    if ((protectedRadius !== undefined || clipGlass) && ballOutline) {
+    const surfaceCue = mark.kind === 'glass' || mark.kind === 'net';
+    const clipSurface = surfaceCue && continuousPresentation && ballOutline &&
+      Math.hypot(ballOutline.x - p.x, ballOutline.y - p.y) <= r * (mark.kind === 'net' ? 1.25 : 1) + Math.max(ballOutline.rx, ballOutline.ry) + 2;
+    if ((protectedRadius !== undefined || clipSurface) && ballOutline) {
       // Protect the live ball from overlaid contact ink, without redrawing it
       // in front of athletes or glass, or changing where the impact happened.
       // This clip is local to the mark and remains in screen coordinates.
@@ -1608,8 +1609,12 @@ export class PadelMatchRenderer {
       const along = projectCourtToStage(mark.x, mark.y, mark.z + .5, stage, framing);
       ctx.rotate(Math.atan2(along.y - p.y, along.x - p.x));
     }
+    if (mark.kind === 'net') {
+      const along = projectCourtToStage(mark.x + .5, mark.y, mark.z, stage, framing);
+      ctx.rotate(Math.atan2(along.y - p.y, along.x - p.x));
+    }
     if (mark.kind === 'contact') ctx.rotate(-Math.PI / 4);
-    // Reduced motion still communicates the three event classes; no pulse or drift.
+    // Reduced motion still communicates the event classes; no pulse or drift.
     ctx.globalAlpha = continuousPresentation
       ? (reducedMotion ? 0.92 : Math.min(0.96, 1.10 - mark.age * 0.038))
       : (reducedMotion ? 0.82 : Math.min(0.94, 1.14 - mark.age * 0.041));
@@ -1637,7 +1642,7 @@ export class PadelMatchRenderer {
     // shape, contrast under-stroke, event lifetime and wall/floor palette stay.
     ctx.strokeStyle = mark.kind === 'contact' && mark.softAngleContact ? '#a8f1da'
       : mark.kind === 'contact' && ballOutline ? '#ffc295'
-      : mark.kind === 'glass' ? '#b9effc' : mark.kind === 'bounce' && continuousPresentation ? '#c4e8b7' : '#fff1b6';
+      : mark.kind === 'net' ? '#f5edd5' : mark.kind === 'glass' ? '#b9effc' : mark.kind === 'bounce' && continuousPresentation ? '#c4e8b7' : '#fff1b6';
     ctx.lineWidth = continuousPresentation ? (mark.kind === 'bounce' ? 1.55 : 1.45) : 1.35;
     ctx.stroke();
     ctx.restore();
