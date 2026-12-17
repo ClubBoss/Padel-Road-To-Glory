@@ -23,6 +23,7 @@ import {
   type ProcessedSprite,
 } from './spriteAtlas';
 import { contactBallGapRadius, observedCourtGlyph } from './observedCourtGlyph';
+import { readyFollowThrough } from './readyFollowThrough';
 import { DEFAULT_REACH_BOUNDS, solveStrokeReach, strokeReachWeights } from './strokeReach';
 
 type Plate = { left: number; right: number; top: number; bottom: number };
@@ -933,6 +934,23 @@ export class PadelMatchRenderer {
           racketRotation += clampedAdjust * blend;
         }
       }
+    }
+
+    // Only the opted-in court presentation and a confirmed stroke may settle
+    // toward ready. During the registered reach window, even follow-through
+    // keeps the original face and contact geometry.
+    if (frame.continuousPresentation && frame.visualMode === 'premium-v1' &&
+        frame.source === 'live-practice' && !options.reducedMotion && !frame.isHoldingPoint &&
+        isStroke && strike && poseStatus === 'registered' && bank.ready.frames[0]) {
+      racketRotation = readyFollowThrough({
+        rotation: racketRotation,
+        readyRotation: bank.ready.frames[0].racketAngle + leanRad,
+        progress: actor.actionProgress,
+        contactProgress: sequence.contactProgress,
+        ticksToImpact: strike.ticksToImpact,
+        madeContact: strike.madeContact,
+        reachWeight,
+      });
     }
 
     if (frame.visualMode === 'premium-v1' && live && !options.reducedMotion) {
