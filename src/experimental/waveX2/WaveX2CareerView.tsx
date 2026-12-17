@@ -1206,6 +1206,11 @@ export function WaveX2CareerView({
               setChoice({kind:'ordinary', name});
               goFromControl('matchday', keyboard);
             } : undefined}
+            onPrepareWorldPair={clubhouse && playtest && living && mayNavigateJournal && !disabled && !state.draft && !state.tour?.active ? (pick, keyboard) => {
+              if (matchIntent(state, pick)?.live !== true) return;
+              setChoice(pick);
+              goFromControl('matchday', keyboard);
+            } : undefined}
             onOpenArenaCup={continuousCareerRoutes && integrity && closure && !disabled && !state.tour?.active && livingArenaAvailable(state)
               ? event => {
                 const pick: MatchChoice = { kind: 'cup', event };

@@ -90,6 +90,29 @@ describe('world book', () => {
     expect(html).toContain('Титул взят');
     expect(html).toContain('Прилив');
   });
+
+  it('closes WorldBook career dead ends for playable current-club pairs while keeping blocked titles and drafts honest', () => {
+    const noop = () => undefined;
+    const ordinaryHtml = renderToStaticMarkup(<WorldBook state={base} ru={false} t={tEn} onPreparePair={noop} initialProfile="Nora & Sam" />);
+    expect(ordinaryHtml).toContain('data-testid="lw-prepare-pair"');
+    expect(ordinaryHtml).toContain('Prepare match vs Nora &amp; Sam');
+
+    // Title pair before 2 qualifying wins stays honestly blocked
+    const lockedChamp = renderToStaticMarkup(<WorldBook state={base} ru={false} t={tEn} onPreparePair={noop} initialProfile="Inez & Dani" />);
+    expect(lockedChamp).not.toContain('lw-prepare-title');
+    expect(lockedChamp).toContain('data-testid="lw-title-locked-note"');
+    expect(lockedChamp).toContain('0/2');
+
+    // Title pair once qualified (localWins: 2) offers direct title preparation
+    const readyChamp = renderToStaticMarkup(<WorldBook state={{ ...base, localWins: 2 }} ru={false} t={tEn} onPreparePair={noop} initialProfile="Inez & Dani" />);
+    expect(readyChamp).toContain('data-testid="lw-prepare-title"');
+    expect(readyChamp).not.toContain('lw-title-locked-note');
+
+    // Disabled, active draft, or without callback suppresses action buttons
+    expect(renderToStaticMarkup(<WorldBook state={base} ru={false} t={tEn} onPreparePair={noop} disabled initialProfile="Nora & Sam" />)).not.toContain('lw-prepare-pair');
+    expect(renderToStaticMarkup(<WorldBook state={{ ...base, draft: { rivalName: 'Mia & Leo' } as NonNullable<DeltaState['draft']> }} ru={false} t={tEn} onPreparePair={noop} initialProfile="Nora & Sam" />)).not.toContain('lw-prepare-pair');
+    expect(renderToStaticMarkup(<WorldBook state={base} ru={false} t={tEn} initialProfile="Nora & Sam" />)).not.toContain('lw-prepare-pair');
+  });
 });
 
 describe('after the Crown (P06)', () => {

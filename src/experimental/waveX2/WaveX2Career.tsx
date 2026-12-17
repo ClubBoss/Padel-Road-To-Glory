@@ -32,7 +32,7 @@ import './clubhouseCareer.css';
 import { AfterCrown, TitleMomentCard, WorldBook } from '../livingWorld7/LivingWorld';
 import { ClubBoard } from '../livingWorld7/ClubBoard';
 import { livingWorldEnabled } from '../livingWorld7/worldModel';
-import { ARENA_NAMES, currentObjective, livingArenaAvailable, sportingGoal, stageLabel, styleTail, titleProgress, venueName, type NextMatch, type T } from './waveX2Model';
+import { ARENA_NAMES, currentObjective, livingArenaAvailable, sportingGoal, stageLabel, styleTail, titleProgress, venueName, type MatchChoice, type NextMatch, type T } from './waveX2Model';
 
 /** Career is a road: where you are, what is next, what you have won. Systems sit behind disclosure. */
 export function WaveX2Career({
@@ -62,6 +62,7 @@ export function WaveX2Career({
   onGoPlay,
   onOpenArenaCup,
   onPlanClubSet,
+  onPrepareWorldPair,
   livingV05 = false,
   techniqueProgress,
   onReviewTechnique,
@@ -94,6 +95,7 @@ export function WaveX2Career({
   onGoPlay: (keyboard?: boolean) => void;
   onOpenArenaCup?: (event: DeltaArenaEvent) => void;
   onPlanClubSet?: (name: string, keyboard: boolean) => void;
+  onPrepareWorldPair?: (choice: MatchChoice, keyboard: boolean) => void;
   livingV05?: boolean;
   techniqueProgress?: RpgState;
   onReviewTechnique?: (keyboard: boolean) => void;
@@ -177,7 +179,8 @@ export function WaveX2Career({
       {living && <LivingCareerLadder state={state} ru={ru} t={t} chronicle={seasonChronicle} onOpenChapter={onOpenChapter}
         learnedTechnique={learnedTechnique}
         onReviewTechnique={disabled || state.draft || state.tour?.active ? undefined : onReviewTechnique} />}
-      {livingWorld && <WorldBook state={state} ru={ru} t={t} onOpenChapter={onOpenChapter} />}
+      {livingWorld && <WorldBook state={state} ru={ru} t={t} onOpenChapter={onOpenChapter}
+        onPreparePair={onPrepareWorldPair} disabled={disabled} />}
 
       {playtest && !state.draft && (liveRecord || state.last) && (
         <LastSetReplay key={state.matchSeq} live={liveRecord} canonical={state.last?.match} t={t} />

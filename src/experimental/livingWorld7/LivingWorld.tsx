@@ -1,13 +1,13 @@
 import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { Check, ChevronDown, ChevronRight, Crown, Flag, Lock, Swords, Trophy } from 'lucide-react';
-import type { DeltaState } from '../w19/deltaEngine';
+import { canPlayChampion, type DeltaState } from '../w19/deltaEngine';
 import { X3PairArt } from '../waveX3/X3PairArt';
 import { DUET_CLUB_EMBLEMS, DUET_CUP_MEDALS } from '../duetVisualExcellence/careerArt';
 import { CareerArtImg } from '../duetVisualExcellence/CareerArtImg';
 import { duetMatchdayBackdrop } from '../duetVisualExcellence/matchdayArt';
 import { StoryLink } from '../livingCareerV05/LivingCareerExtras';
 import { rivalChapter, titleChapter } from '../livingCareerV05/livingV05';
-import { ARENA_NAMES, livingArenaAvailable, titleProgress, type T } from '../waveX2/waveX2Model';
+import { ARENA_NAMES, livingArenaAvailable, matchIntent, titleProgress, type MatchChoice, type T } from '../waveX2/waveX2Model';
 import { afterCrown, clubPlace, earnedClubArrival, honours, lastMeeting, meeting, titleMoment, worldBook, type SetRecord } from './worldModel';
 import { ChapterVoice, ClubMentor } from './ClubBoard';
 import './livingWorld.css';
@@ -89,12 +89,18 @@ function ClubHead({ locked, open, onToggle, children }: { locked: boolean; open:
 }
 
 /** The circuit as a world: every club, its place and school, and the pairs the career has reached. */
-export function WorldBook({ state, ru, t, onOpenChapter }: { state: DeltaState; ru: boolean; t: T; onOpenChapter?: OpenChapter }) {
+export function WorldBook({ state, ru, t, onOpenChapter, onPreparePair, disabled = false, initialProfile }: {
+  state: DeltaState; ru: boolean; t: T; onOpenChapter?: OpenChapter;
+  onPreparePair?: (choice: MatchChoice, keyboard: boolean) => void;
+  disabled?: boolean;
+  /** Static-render seam only; live views always start collapsed. */
+  initialProfile?: string;
+}) {
   const clubs = worldBook(state, ru);
   const reached = clubs.flatMap(c => c.pairs);
   const met = reached.filter(p => p.record).length;
   const [openClub, setOpenClub] = useState<number>(Math.min(state.cleared, clubs.length - 1));
-  const [profile, setProfile] = useState<string>();
+  const [profile, setProfile] = useState<string | undefined>(initialProfile);
   const book = useRef<HTMLElement>(null);
   useEffect(() => {
     const onFocus = (event: Event) => {
@@ -229,6 +235,32 @@ export function WorldBook({ state, ru, t, onOpenChapter }: { state: DeltaState; 
                                 : t('None yet', 'Пока нет')}</dd></div>
                               {last && <div data-testid="lw-profile-last"><dt>{t('Last set', 'Последний сет')}</dt><dd className="x2-num">{last.won ? t(`Won ${last.score}`, `Победа ${last.score}`) : t(`Lost ${last.score}`, `Поражение ${last.score}`)}</dd></div>}
                             </dl>
+                            {club.status === 'current' && !state.draft && !state.tour?.active && !disabled && (() => {
+                              if (pair.champion) {
+                                if (canPlayChampion(state) && onPreparePair && matchIntent(state, { kind: 'title' })?.live === true) {
+                                  return <button type="button" className="x2-cta is-small lw-action-btn" data-testid="lw-prepare-title"
+                                    onClick={event => onPreparePair({ kind: 'title' }, event.detail === 0)}>
+                                    <Trophy size={15} aria-hidden="true" /> {t('Prepare title set', 'Подготовка к титульному сету')}
+                                  </button>;
+                                }
+                                if (!canPlayChampion(state)) {
+                                  const prog = titleProgress(state);
+                                  const rem = Math.max(1, prog.needed - prog.wins);
+                                  return <p className="x2-small lw-title-locked" data-testid="lw-title-locked-note">
+                                    {rem === 1
+                                      ? t(`Win 1 more club set to unlock the title set (${prog.wins}/${prog.needed}).`, `Выиграйте ещё 1 клубный сет, чтобы открыть титульный сет (${prog.wins}/${prog.needed}).`)
+                                      : t(`Win ${rem} more club sets to unlock the title set (${prog.wins}/${prog.needed}).`, `Выиграйте ещё ${rem} клубных сета, чтобы открыть титульный сет (${prog.wins}/${prog.needed}).`)}
+                                  </p>;
+                                }
+                                return null;
+                              }
+                              const pick: MatchChoice = { kind: 'ordinary', name: pair.name };
+                              if (!onPreparePair || matchIntent(state, pick)?.live !== true) return null;
+                              return <button type="button" className="x2-btn is-small lw-action-btn" data-testid="lw-prepare-pair"
+                                onClick={event => onPreparePair(pick, event.detail === 0)}>
+                                <Swords size={15} aria-hidden="true" /> {t(`Prepare match vs ${pair.name}`, `Подготовка: ${pair.name}`)}
+                              </button>;
+                            })()}
                             {story !== undefined && <div className="lw-profile-story">
                               <span>{t('In your Journal', 'В вашем дневнике')}</span>
                               <StoryLink state={state} ru={ru} chapter={story} onOpen={onOpenChapter} testId="lw-profile-story" />

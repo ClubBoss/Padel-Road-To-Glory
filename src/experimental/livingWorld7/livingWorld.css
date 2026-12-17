@@ -214,3 +214,15 @@ div.lw-road-stop{cursor:default}
   border: 1px solid rgba(255, 255, 255, 0.06);
   border-inline-start: 3px solid var(--accent, #f3cd8d);
 }
+/* Wave III Stage 4 & 5: Actionable WorldBook & AfterCrown controls (>=44px touch targets). */
+.lw-action-btn {
+  align-self: flex-start;
+  min-block-size: 44px;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+.lw-title-locked {
+  margin: 0;
+  color: #d6c5ad;
+}
