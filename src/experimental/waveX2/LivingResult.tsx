@@ -351,6 +351,34 @@ export function LivingResult({
       <img className="club-result-partner" src={recordedPartnerArt} alt="" width={52} height={52} decoding="async" />
     </span>
     : playerBust);
+
+  // Preserve the fixed next-set decision on phones without pinning an optional purchase above the earned first-win payoff.
+  const prioritizeFirstWinGear = Boolean(clubhouse && playedSetup && reward.won && !reward.champion && !reward.arenaEvent &&
+    earned?.kind === 'earned' && earned.milestone === 'milestone:first-win' && earned.draws.some(draw => !draw.duplicate));
+  const titleProgressCard = qualification && <div className="living-result-title-progress" data-testid="result-title-progress">
+      <Trophy size={16} aria-hidden="true" />
+      <div>
+        <strong>{qualification.titleReady ? t('Title set unlocked', 'Титульный сет открыт')
+          : t('One win to the title set', 'Одна победа до титульного сета')}</strong>
+        <small>{t(`Next: ${qualification.rival}`, `Далее: ${qualification.rival}`)}</small>
+      </div>
+      <b>{qualification.wins}/2<span className="sr-only"> {t('qualifying wins','побед в отборе')}</span></b>
+    </div>;
+  const caseSourceNote = explainRewardSource && <p className="living-result-note" data-testid="earned-case-source">{sourceLabel && `${sourceLabel} · `}{t(
+      'Earned case opened automatically. The item and bonus PP amount are random.',
+      'Заработанный кейс открыт автоматически. Предмет и размер бонуса PP определяются случайно.',
+    )}{showCasePP && compactBreakdown === undefined && <> <span data-testid="wx-result-case-pp">{t(`Case bonus: +${casePP} PP.`, `Бонус кейса: +${casePP} PP.`)}</span></>}</p>;
+  const trainerReview = spendReview && <section className="x2-small" data-testid="result-trainer-investment">
+      <strong>{t('Before the next set', 'Перед следующим сетом')} · {spendReview.rival}</strong>
+      <p id="result-investment-quote">{t(
+        `${AXIS.en[spendReview.track]} trainer · ${formatCashCents(spendReview.cost)} Cash · short drill +${spendReview.from} → +${spendReview.to} effort. Keep ${formatCashCents(spendReview.remaining)} if you buy, or save all your Cash.`,
+        `Тренажёр: ${AXIS.ru[spendReview.track]} · ${formatCashCents(spendReview.cost)} · короткое занятие: +${spendReview.from} → +${spendReview.to} усилий. После покупки останется ${formatCashCents(spendReview.remaining)}. Можно сохранить все деньги.`,
+      )}</p>
+      <button type="button" className="x2-btn is-quiet" style={{minHeight:44}} data-testid="result-review-home-investment"
+        aria-describedby="result-investment-quote" disabled={busy} onClick={event => spendReview.open(event.detail === 0)}>
+        {t('Review Home upgrades', 'К улучшениям дома')}
+      </button>
+    </section>;
   return (
     <div ref={dialog} onKeyDown={keyboardSafe ? keepFocus : undefined} className="x2-sheet-backdrop" role="dialog" aria-modal="true" aria-labelledby="x2-result-title">
       <section className={`x2-sheet is-${tone} x6 beta-result living-result`} data-testid="unified-result" data-premium2={premium2 || undefined} data-wave1-art={wave1Art || undefined} data-source={reward.source} data-outcome={tone} data-club-result={clubhouse || undefined}>
@@ -420,15 +448,7 @@ export function LivingResult({
             </div>}
           </div>
 
-          {qualification && <div className="living-result-title-progress" data-testid="result-title-progress">
-            <Trophy size={16} aria-hidden="true" />
-            <div>
-              <strong>{qualification.titleReady ? t('Title set unlocked', 'Титульный сет открыт')
-                : t('One win to the title set', 'Одна победа до титульного сета')}</strong>
-              <small>{t(`Next: ${qualification.rival}`, `Далее: ${qualification.rival}`)}</small>
-            </div>
-            <b>{qualification.wins}/2<span className="sr-only"> {t('qualifying wins','побед в отборе')}</span></b>
-          </div>}
+          {!prioritizeFirstWinGear && titleProgressCard}
           {arenaCupProgress && !recapNext && <p className="living-result-note" data-testid="result-arena-cup-progress">{arenaCupProgress}</p>}
           {tourScorecard && <section className="living-result-title-progress" data-testid="result-tour-scorecard"
             aria-label={t('Current tour scorecard', 'Зачёт текущего тура')}>
@@ -460,10 +480,7 @@ export function LivingResult({
                 : (rpgGain === undefined ? t('Practice set · Cash and XP only, not counted for PP', 'Тренировочный сет · только Cash и XP, без зачёта PP') : t('Practice set · No progress toward set PP', 'Тренировочный сет · без зачёта PP за сеты'))}
           </p>}
           {earned && <div className="living-result-draws">
-            {explainRewardSource && <p className="living-result-note" data-testid="earned-case-source">{sourceLabel && `${sourceLabel} · `}{t(
-              'Earned case opened automatically. The item and bonus PP amount are random.',
-              'Заработанный кейс открыт автоматически. Предмет и размер бонуса PP определяются случайно.',
-            )}{showCasePP && compactBreakdown === undefined && <> <span data-testid="wx-result-case-pp">{t(`Case bonus: +${casePP} PP.`, `Бонус кейса: +${casePP} PP.`)}</span></>}</p>}
+            {!prioritizeFirstWinGear && caseSourceNote}
             <ReceiptDraws plain={experience} receipt={earned} equipped={state.archive?.equipped ?? {}} t={t} ru={ru}
               action={(draw, comparison) => {
                 const action = receiptAction(draw.duplicate, comparison.verdict);
@@ -499,7 +516,9 @@ export function LivingResult({
                   </button>
                 </div>;
               }} />
+            {prioritizeFirstWinGear && caseSourceNote}
           </div>}
+          {prioritizeFirstWinGear && titleProgressCard}
           {problemText && <p role="alert" className="living-result-note">{problemText}</p>}
           {equipFailed && <p role="alert" className="living-result-note">{t('Could not equip. Try again or keep playing.', 'Не удалось надеть. Повторите или продолжите игру.')}</p>}
           {newPoint && <p className="living-result-note" data-testid="result-new-point">{t('New development point earned', 'Заработано очко развития')}</p>}
@@ -507,6 +526,7 @@ export function LivingResult({
             {t('Legacies Cup is available in Career.', 'Кубок наследия доступен в карьере.')}
           </p>}
           {story}
+          {prioritizeFirstWinGear && trainerReview}
         </div>
         <footer className="living-result-actions" data-receipt-route={recapNext ? tone : undefined}>
           {recapNext && (
@@ -537,17 +557,7 @@ export function LivingResult({
             <Next size={17} aria-hidden="true" />{primaryLabel}
           </button>}
           {savedWinHint && <p className="x2-small" id="result-banked-win-development" data-testid="result-banked-win-development">{savedWinHint}</p>}
-          {spendReview && <section className="x2-small" data-testid="result-trainer-investment">
-            <strong>{t('Before the next set', 'Перед следующим сетом')} · {spendReview.rival}</strong>
-            <p id="result-investment-quote">{t(
-              `${AXIS.en[spendReview.track]} trainer · ${formatCashCents(spendReview.cost)} Cash · short drill +${spendReview.from} → +${spendReview.to} effort. Keep ${formatCashCents(spendReview.remaining)} if you buy, or save all your Cash.`,
-              `Тренажёр: ${AXIS.ru[spendReview.track]} · ${formatCashCents(spendReview.cost)} · короткое занятие: +${spendReview.from} → +${spendReview.to} усилий. После покупки останется ${formatCashCents(spendReview.remaining)}. Можно сохранить все деньги.`,
-            )}</p>
-            <button type="button" className="x2-btn is-quiet" style={{minHeight:44}} data-testid="result-review-home-investment"
-              aria-describedby="result-investment-quote" disabled={busy} onClick={event => spendReview.open(event.detail === 0)}>
-              {t('Review Home upgrades', 'К улучшениям дома')}
-            </button>
-          </section>}
+          {!prioritizeFirstWinGear && trainerReview}
           <div className={canAllocate && showTraining ? "living-result-secondary has-three" : "living-result-secondary"}>
             {quickTrainingFirst && trainAction}
             {canAllocate && <button type="button" className={quickTrainingFirst ? 'x2-btn is-quiet' : 'x2-btn'}

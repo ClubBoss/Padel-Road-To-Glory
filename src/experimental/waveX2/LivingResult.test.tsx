@@ -637,6 +637,25 @@ it('offers saved development points after an exact ordinary Live win when the ne
   expect(invest).toContain('Power trainer · $20 Cash · short drill +12 → +13 effort');
   expect(invest).toContain('save all your Cash');
   expect(invest).toContain('wx-reward-home');
+  const shorts: ArchiveCase = {kind:'earned', milestone:'milestone:first-win', seq:1, tier:1,
+    ppHalf:14, cashCents:0, draws:[{id:'1:shorts:common', duplicate:false}]};
+  const earnedState = {...state, archive:{...state.archive!, cases:[shorts],
+    owned:['1:shorts:common' as const], eligibility:'1'}};
+  const firstWin = render({state:earnedState, trainerInvestment, premium2:true, experience:true, onReviewUpgrade:()=>{}});
+  const drawAt = firstWin.indexOf('data-testid="wx-reward-item"');
+  const trainerAt = firstWin.indexOf('data-testid="result-review-home-investment"');
+  const footerAt = firstWin.indexOf('<footer class="living-result-actions"');
+  expect(drawAt).toBeGreaterThan(0);
+  expect(trainerAt).toBeGreaterThan(drawAt);
+  expect(footerAt).toBeGreaterThan(trainerAt);
+  expect(firstWin.indexOf('data-testid="result-title-progress"')).toBeGreaterThan(drawAt);
+  expect(firstWin.indexOf('data-testid="earned-case-source"')).toBeGreaterThan(drawAt);
+  expect(firstWin).toContain('data-testid="px-review-upgrade"');
+  expect(firstWin).toContain('data-testid="wx-reward-next"');
+  expect(firstWin.match(/data-testid="result-review-home-investment"/g)).toHaveLength(1);
+  expect(invest.indexOf('data-testid="result-review-home-investment"')).toBeGreaterThan(
+    invest.indexOf('<footer class="living-result-actions"'));
+
   for (const change of [
     {trainerInvestment:{...trainerInvestment,rival:'Marcos & Elena'}}, {trainerInvestment,problemText:'Reopen'},
     {trainerInvestment,reward:{...reward,champion:true}}, {trainerInvestment,clubhouse:false},
