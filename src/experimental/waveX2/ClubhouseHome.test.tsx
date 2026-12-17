@@ -173,15 +173,16 @@ it('surfaces a reachable free short session and leaves existing activity control
 it('keeps primary drill review distinct from Endurance instead of routing both to Earth', () => {
   const state = createArchiveCareer(1000,'sport-stable');
   const rpg = freshRpg();
-  const render = (current = state, disabled = false, earthSeconds?: number) => renderToStaticMarkup(<HomeDrill
+  const render = (current = state, disabled = false, earthSeconds?: number, canReview = true) => renderToStaticMarkup(<HomeDrill
     state={current} rpg={rpg} completeRpg nextTrainingUx open ru={false} t={en=>en}
     disabled={disabled} earthSeconds={earthSeconds} onClose={noop} onTrain={noop} onCoach={noop} onToggle={noop}
-    onStop={noop} onOptions={noop} onReviewPrimary={noop}/>);
+    onStop={noop} onOptions={noop} onReviewPrimary={canReview ? noop : undefined}/>);
   expect(render()).toContain('Review Power drills');
   expect(render()).toContain('data-testid="hd-options"');
   expect(render()).toContain('Endurance');
   expect(render(state,true)).not.toContain('hd-review-primary');
   expect(render(state,false,20)).not.toContain('hd-review-primary');
+  expect(render(state,false,undefined,false)).not.toContain('hd-review-primary');
   expect(render(startHomeProgram(state,'power'))).not.toContain('hd-review-primary');
 });
 

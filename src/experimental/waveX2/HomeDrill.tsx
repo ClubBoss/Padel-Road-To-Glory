@@ -187,7 +187,7 @@ export function HomeDrill({curve, rpg, earthSeconds, completeRpg, nextTrainingUx
             {gear ? t('Gear owned','Инвентарь куплен') : t('Home gear','Тренажёр') + ' ' + formatCashCents(HOME_EQUIPMENT_COST) + ' · ' + (long ? '60 → 90' : '12 → 18')}
           </button>}
           {completeRpg && nextTrainingUx && onReviewPrimary && !blocked && !earthRunning && <button type="button"
-            data-testid="hd-review-primary" onClick={event => { ref.current?.close(); onReviewPrimary(a, event.detail === 0); }}>
+            data-testid="hd-review-primary" onClick={event => onReviewPrimary(a, event.detail === 0)}>
             {t(`Review ${names[a]} drills`, `К тренировкам: ${names[a]}`)} ›
           </button>}
           <button type="button" onClick={event => { ref.current?.close(); onOptions(a, event.detail === 0); }} data-testid="hd-options">{rpg ? t('Endurance', 'Выносливость') + ' ' + permanentRank(rpg, 'endurance') + ' · ' +
