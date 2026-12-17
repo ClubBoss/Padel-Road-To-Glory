@@ -1256,7 +1256,12 @@ export function WaveX2CareerView({
                       visit: clubhouse ? currentSchoolSetupVisit(state, school, reachedSchool, matchdayIntent, Boolean(courtSideEnabled)) : undefined });
                   } };
                 }} /> : undefined}
-            story={living ? <LivingStoryJournal {...earnedJournal} honestGoal={honestJournalGoal} preciseRead={preciseJournalRead} key={journalRequest?.visit ?? 0} initialChapter={journalRequest?.id} state={state} ru={ru} seen={storySeen} onSeen={rememberStory}
+            story={living ? <LivingStoryJournal {...earnedJournal}
+              firstWinNextRival={livingV05 && mayNavigateJournal && state.wins === 1 && state.cleared === 0 &&
+                preparation?.development === 'live' && preparedIntent?.live && !preparedIntent.champion &&
+                !preparedIntent.arenaEvent && preparedIntent.ordinaryName === preparedIntent.rivalName
+                ? preparedIntent.rivalName : undefined}
+              honestGoal={honestJournalGoal} preciseRead={preciseJournalRead} key={journalRequest?.visit ?? 0} initialChapter={journalRequest?.id} state={state} ru={ru} seen={storySeen} onSeen={rememberStory}
               onOpenSchool={journalSchool ? { name: journalSchool.name, run: () => requestJournalSchool(id => id + 1) } : undefined}
               expanded={storyOpen} onToggle={open => {
                 if (open) journalReturnFocus.current = undefined;
@@ -1410,7 +1415,14 @@ export function WaveX2CareerView({
           }}
           nextLive={Boolean(next?.live)} nextIntent={next}
           story={<LivingStoryTeaser state={state} ru={ru} seen={storySeen} context="result" result={rewardInfo}
-            onOpen={() => { onDismissReward(); openLivingJournal(); }} />}
+            onOpen={() => {
+              // Keep the earned first-win chapter and its next ordinary set in the same journey.
+              if (livingV05 && state.wins === 1 && state.cleared === 0 && winDevelopment && !resultBusy && !pendingPlay) {
+                prepareFromResult(true);
+              }
+              onDismissReward();
+              openLivingJournal();
+            }} />}
           onHome={keyboard => {
             // Declining preparation must not silently rotate the losing matchup.
             if (investment) prepareFromResult(true);

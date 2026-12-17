@@ -27,6 +27,18 @@ describe('living career story', () => {
     }
   });
 
+  it('names the prepared opponent in the earned first-win chapter without replacing other routes', () => {
+    const state = { ...fresh(), wins: 1, matchSeq: 1 };
+    const show = (ru: boolean, initialChapter = 1, onOpenNext = noop) =>
+      renderToStaticMarkup(<LivingStoryJournal state={state} ru={ru} expanded initialChapter={initialChapter}
+        onToggle={noop} onOpenNext={onOpenNext} firstWinNextRival="Nora & Sam" />);
+    expect(show(false)).toContain('Prepare vs Nora &amp; Sam');
+    expect(show(true)).toContain('Подготовка: Nora &amp; Sam');
+    expect(show(false, 0)).not.toContain('Prepare vs');
+    const source = readFileSync(new URL('../waveX2/WaveX2CareerView.tsx', import.meta.url), 'utf8');
+    expect(source).toMatch(/story=\{<LivingStoryTeaser[^]*?onOpen=\{\(\) => \{[^]*?winDevelopment[^]*?prepareFromResult\(true\);[^]*?openLivingJournal\(\);/);
+  });
+
   it('shows the V10.F opener in both languages without spoiling or exposing the actual payoff', () => {
     expect(livingStory(fresh(), false).map(c => c.title)).toEqual(['The empty square']);
     const markup = renderToStaticMarkup(<LivingStoryJournal state={fresh()} ru expanded onToggle={noop}/>);
