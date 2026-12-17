@@ -67,3 +67,20 @@ it('links real partner specialization to the existing comparison without describ
   expect(render({...career,athlete:{...career.athlete,selectedPartnerId:'unknown'}}))
     .not.toContain('wx-playing-profile-pair');
 });
+
+it('shows the actual missing Soft Angle requirements and separates free study from equip cost', () => {
+  const state = createArchiveCareer(1000, 'sport-stable');
+  const view = (rpg: ReturnType<typeof freshRpg>, ru = false, delta = state) =>
+    renderToStaticMarkup(<AthletePlayingProfile state={delta} ru={ru} t={(en,local)=>ru?local:en}
+      ranks={{control:12}} rpg={rpg}/>);
+  expect(view(freshRpg())).toContain('Finish one set');
+  expect(view(freshRpg())).toContain('Earn one permanent Control rank (kit does not count)');
+  const settled = creditSet(freshRpg(), {id:'quick:1',won:false});
+  expect(view(settled,true)).toContain('экипировка не считается');
+  expect(view(settled)).not.toContain('Finish one set');
+  const developed = {...settled, ranks:{...settled.ranks,control:1}};
+  expect(view(developed)).toContain('Free to learn; equipping uses one point.');
+  expect(view({...developed,learnedAngle:true})).toContain('Need one free point to equip.');
+  expect(view(freshRpg(),false,{...state,draft:{rivalName:'Mia & Leo'}} as typeof state))
+    .not.toContain('wx-playing-profile-angle-next');
+});

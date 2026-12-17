@@ -1,6 +1,6 @@
 import { PARTNERS_CATALOG } from '../../content/catalogs/gameCatalog';
 import { getPartnerGrowth } from '../../core/progression/partnerGrowth';
-import { angleAccess, availableSp, level, thresholds, type RpgState } from '../../lib/legacies/progression';
+import { angleAccess, availableSp, level, permanentRank, thresholds, type RpgState } from '../../lib/legacies/progression';
 import { archiveBonus } from '../bplus/archive';
 import { DELTA_AXES, type DeltaState } from '../w19/deltaEngine';
 import { AthleteCadenceMeter } from './AthleteCadenceMeter';
@@ -43,6 +43,17 @@ export function AthletePlayingProfile({state, ranks, rpg, ru, t, openTraining, o
     : rpg.learnedAngle && rpg.activeAngle ? t('Equipped','Оснащён')
     : rpg.learnedAngle ? t('Learned, not equipped','Изучен, не оснащён')
     : t('Ready to learn','Можно изучить');
+  const angleNext = !rpg || state.draft ? undefined : !angleAccess(rpg)
+    ? [
+        ...(rpg.sets <= 0 ? [t('Finish one set', 'Завершите один сет')] : []),
+        ...(permanentRank(rpg, 'control') <= 0 ? [t(
+          'Earn one permanent Control rank (kit does not count)',
+          'Получите постоянный ранг Контроля (экипировка не считается)',
+        )] : []),
+      ].join(' · ')
+    : !rpg.learnedAngle ? t('Free to learn; equipping uses one point.', 'Изучение бесплатное; оснащение стоит одно очко.')
+    : !rpg.activeAngle && points === 0 ? t('Need one free point to equip.', 'Для оснащения нужно одно свободное очко.')
+    : undefined;
   return <>
     {rpg && <SavedAthleteCadence rpg={rpg} t={t} />}
     <details className="em2-progression" data-testid="wx-playing-profile">
@@ -75,6 +86,7 @@ export function AthletePlayingProfile({state, ranks, rpg, ru, t, openTraining, o
       {rpg && <div className="x2-small" data-testid="wx-playing-profile-live-build">
         <p>{t('Live · Soft Angle','Live · «Мягкий угол»')}: <strong>{technique}</strong>.{' '}
           {t(`Development points available: ${points}`, `Свободных очков развития: ${points}`)}.</p>
+        {angleNext && <p data-testid="wx-playing-profile-angle-next">{angleNext}</p>}
         {!state.draft && <div className="x2-split">
           {Boolean(points) && openAttributes && <button type="button" className="x2-btn" style={{minHeight:44}} onClick={openAttributes}>
             {t('Review point options','К вариантам вложения')}
