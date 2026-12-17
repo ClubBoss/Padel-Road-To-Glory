@@ -145,6 +145,7 @@ describe('after the Crown (P06)', () => {
     const lockedHtml = renderToStaticMarkup(<AfterCrown state={locked} ru={false} t={tEn}
       onPrepareRematch={noop} onOpenArenaCup={noop} onOpenArenaTours={noop} onOpenCollection={noop} />);
     expect(lockedHtml).toContain('data-testid="lw-after-rival-action"');
+    expect(lockedHtml).toContain('Prepare Quick Result rematch');
     expect(lockedHtml).not.toContain('lw-after-cup-action');
     expect(lockedHtml).not.toContain('lw-after-tour-action');
     expect(lockedHtml).toContain('data-testid="lw-after-collection-action"');

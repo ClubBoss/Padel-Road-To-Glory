@@ -1,3 +1,4 @@
+import { readFileSync } from 'node:fs';
 import { renderToStaticMarkup } from 'react-dom/server';
 import { expect, it } from 'vitest';
 import { createArchiveCareer } from '../v10g/sportFirst';
@@ -130,4 +131,14 @@ it('recognizes the already learned Tide technique separately from club titles, w
   const readOnly = render(true, false, state, false, undefined, true, true, true);
   expect(readOnly).toContain('data-testid="wx-season-technique"');
   expect(readOnly).not.toContain('wx-season-technique-review');
+});
+
+it('carries keyboard activation to a guarded Cup preparation focus destination', () => {
+  const world = readFileSync(new URL('../livingWorld7/LivingWorld.tsx', import.meta.url), 'utf8');
+  const career = readFileSync(new URL('./WaveX2Career.tsx', import.meta.url), 'utf8');
+  const view = readFileSync(new URL('./WaveX2CareerView.tsx', import.meta.url), 'utf8');
+  expect(world).toContain("onOpenArenaCup(item.id.slice('cup:'.length) as DeltaArenaEvent, click.detail === 0)");
+  expect(career).toContain('onOpenArenaCup(ev, click.detail === 0)');
+  const route = view.slice(view.indexOf('onOpenArenaCup={continuousCareerRoutes'), view.indexOf('onGoPlay={keyboard =>'));
+  expect(route).toMatch(/livingArenaAvailable\(state\)[\s\S]*if \(!matchIntent\(state, pick\)\) return;[\s\S]*chooseMatchday\(pick\);[\s\S]*goFromControl\('matchday', keyboard\);/);
 });

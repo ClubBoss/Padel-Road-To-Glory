@@ -96,7 +96,7 @@ export function WaveX2Career({
   onCancelStudy: () => void;
   onDismissChapter: () => void;
   onGoPlay: (keyboard?: boolean) => void;
-  onOpenArenaCup?: (event: DeltaArenaEvent) => void;
+  onOpenArenaCup?: (event: DeltaArenaEvent, keyboard: boolean) => void;
   onOpenArenaTours?: (keyboard: boolean) => void;
   onOpenCollection?: (keyboard: boolean) => void;
   onPlanClubSet?: (name: string, keyboard: boolean) => void;
@@ -263,7 +263,7 @@ export function WaveX2Career({
             </>;
             const className = `x2-medal ${won ? 'is-won' : ''}`;
             return onOpenArenaCup ? <button type="button" key={ev} className={`${className} x2-medal-action`}
-              data-testid={`wx-career-cup-${ev}`} onClick={() => onOpenArenaCup(ev)}>{content}</button>
+              data-testid={`wx-career-cup-${ev}`} onClick={click => onOpenArenaCup(ev, click.detail === 0)}>{content}</button>
               : <div key={ev} className={className}>{content}</div>;
           })}
         </div>

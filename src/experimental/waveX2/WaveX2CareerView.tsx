@@ -1223,11 +1223,11 @@ export function WaveX2CareerView({
             onOpenCollection={clubhouse && playtest && living && mayNavigateJournal && !disabled && !state.draft
               ? keyboard => goFromControl('athlete', keyboard, 'equipment') : undefined}
             onOpenArenaCup={continuousCareerRoutes && integrity && closure && !disabled && !state.tour?.active && livingArenaAvailable(state)
-              ? event => {
+              ? (event, keyboard) => {
                 const pick: MatchChoice = { kind: 'cup', event };
                 if (!matchIntent(state, pick)) return;
                 chooseMatchday(pick);
-                go('matchday');
+                goFromControl('matchday', keyboard);
               } : undefined}
             onGoPlay={keyboard => {
               if (!playtest) go('home');

@@ -320,7 +320,7 @@ export function TitleMomentCard({ state, ru, t, onOpenChapter }: { state: DeltaS
 export function AfterCrown({ state, ru, t, disabled = false, onPrepareRematch, onOpenArenaCup, onOpenArenaTours, onOpenCollection }: {
   state: DeltaState; ru: boolean; t: T; disabled?: boolean;
   onPrepareRematch?: (rivalName: string, keyboard: boolean) => void;
-  onOpenArenaCup?: (event: DeltaArenaEvent) => void;
+  onOpenArenaCup?: (event: DeltaArenaEvent, keyboard: boolean) => void;
   onOpenArenaTours?: (keyboard: boolean) => void;
   onOpenCollection?: (keyboard: boolean) => void;
 }) {
@@ -344,12 +344,12 @@ export function AfterCrown({ state, ru, t, disabled = false, onPrepareRematch, o
             : item.kind === 'rival' && onPrepareRematch ? (
               <button type="button" className="x2-btn is-small is-quiet lw-after-btn" data-testid="lw-after-rival-action"
                 onClick={event => onPrepareRematch(item.id.slice('rival:'.length), event.detail === 0)}>
-                {t('Prepare rematch', 'Подготовить реванш')}
+                {t('Prepare Quick Result rematch', 'Подготовить реванш с быстрым результатом')}
               </button>
             )
             : item.kind === 'cup' && arenaOpen && onOpenArenaCup ? (
               <button type="button" className="x2-btn is-small is-quiet lw-after-btn" data-testid="lw-after-cup-action"
-                onClick={() => onOpenArenaCup(item.id.slice('cup:'.length) as DeltaArenaEvent)}>
+                onClick={click => onOpenArenaCup(item.id.slice('cup:'.length) as DeltaArenaEvent, click.detail === 0)}>
                 {t('Open cup', 'К кубку')}
               </button>
             )
