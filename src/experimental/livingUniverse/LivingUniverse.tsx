@@ -53,6 +53,11 @@ export function LivingUniverse({ ru, context, onJournal, prepare, clubhouse = fa
   const alternatives = story.schools.filter(item => item.id !== context.schoolId);
   const comparisonOther = alternatives.find(item => item.id === comparisonId) ?? alternatives[0];
   const comparison = comparisonHome && comparisonOther ? [comparisonHome, comparisonOther] : [];
+  const alternativeStage = context.schoolProgress.find(item => item.id === comparisonOther?.id);
+  // A comparison can lead to the alternate school's existing activity only
+  // when that school is already reached and it isn't the open field note above.
+  const alternatePreparation = clubhouse && mode === 'school' && currentSchool && comparisonOther && alternativeStage?.status === 'completed' &&
+    comparisonOther.id !== school.id ? prepare?.(comparisonOther.id) : undefined;
   const schoolDisclosure = useRef<HTMLDetailsElement>(null);
   const summary = useRef<HTMLElement>(null);
   const handledJournalRequest = useRef(0);
@@ -166,6 +171,12 @@ export function LivingUniverse({ ru, context, onJournal, prepare, clubhouse = fa
                 </figure>;
               })}
             </div>
+            {alternatePreparation && comparisonOther && <div className="universe-practice">
+              <strong>{t('A different approach for this stage', 'Другой подход на этом этапе')} · {comparisonOther.name}</strong>
+              <span>{getUniverseSport(comparisonOther.id, language).supportedChoice}</span>
+              <button type="button" data-testid="universe-comparison-prepare"
+                onClick={event => alternatePreparation.run(event.detail === 0)}>{alternatePreparation.label}</button>
+            </div>}
             <p>{t('These are ways to read a rally, not bonuses or new unlocks.',
               'Это разные взгляды на розыгрыш, а не бонусы или новые возможности.')}</p>
           </details>}

@@ -157,3 +157,23 @@ it('offers a voluntary local exit from both school exploration and story preview
   expect(renderToStaticMarkup(<LivingUniverse context={context} ru={false}/>))
     .not.toContain('universe-close-exploration');
 });
+
+it('offers the already available comparison school approach, never a preview or duplicate action', () => {
+  const coastal = { ...createArchiveCareer(1000, 'sport-stable'), cleared: 2, wins: 7 };
+  const context = deriveUniverseContext(coastal, false);
+  const prep = (school: string) => {
+    if (school === 'tide') return { label: 'Open Techniques', run: () => {} };
+    if (school === 'kiln') return { label: 'Open Live match setup', run: () => {} };
+    return undefined;
+  };
+  const render = (ctx = context, prepare: typeof prep | undefined = prep) =>
+    renderToStaticMarkup(<LivingUniverse clubhouse context={ctx} ru={false} prepare={prepare}/>);
+  const ready = render();
+  expect(ready).toContain('data-testid="universe-comparison-prepare"');
+  expect(ready).toContain('Open Techniques');
+  expect(ready).toContain('A different approach for this stage');
+  expect(render(context, () => undefined)).not.toContain('universe-comparison-prepare');
+  const fresh = deriveUniverseContext(createArchiveCareer(1000, 'sport-stable'), false);
+  expect(render(fresh, () => ({ label: 'Unsupported preview action', run: () => {} })))
+    .not.toContain('universe-comparison-prepare');
+});
