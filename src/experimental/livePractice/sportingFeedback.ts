@@ -34,13 +34,21 @@ export function courtImpact(event: PracticeEvent): CourtImpact | undefined {
 /** Place only an actual ball contact in the stereo field. Footsteps and
  * point/fault semantics keep their existing centre/mute path. A serve and
  * its paired stroke are one physical contact, never two voices. */
-export function spatialCourtImpact(event: PracticeEvent, previous?: PracticeEvent): CourtImpact | undefined {
+export function spatialCourtImpact(event: PracticeEvent, previous?: PracticeEvent, useDistance = false): CourtImpact | undefined {
   const impact = courtImpact(event);
   const isServiceContact = event.kind === 'stroke' && previous?.kind === 'serve' &&
     event.tick === previous.tick && event.actor === previous.actor;
   const material: CourtImpact | undefined = isServiceContact && impact ? { ...impact, kind: 'soft_racket' } : impact;
   if (!material || (event.kind !== 'stroke' && event.kind !== 'surface') || !Number.isFinite(event.x)) return material;
-  return { ...material, pan: Math.min(1, Math.max(-1, event.x / COURT_WORLD.HALF_W)) * 0.44 };
+  return placeCourtSound(material, event.x, event.z, useDistance);
+}
+
+/** Near-baseline listening position, matching the live court camera. */
+export function placeCourtSound(sound: CourtImpact, x: number, z: number, useDistance: boolean): CourtImpact {
+  const pan = Math.min(1, Math.max(-1, x / COURT_WORLD.HALF_W)) * 0.44;
+  if (!useDistance || !Number.isFinite(z)) return { ...sound, pan };
+  const depth = Math.min(1, Math.max(0, (z + COURT_WORLD.HALF_L) / COURT_WORLD.LENGTH));
+  return { ...sound, pan, distanceGain: 0.72 + depth * 0.28 };
 }
 
 /** Presentation cue for Alex's real court displacement, sampled once per kernel tick. */

@@ -6,6 +6,8 @@ export interface CourtImpact {
   readonly strength: number;
   /** Optional stereo location. Centre is also the fallback on mono/older outputs. */
   readonly pan?: number;
+  /** Optional listener distance gain, independent of contact strength and pitch. */
+  readonly distanceGain?: number;
 }
 
 export const IMPACT_SAMPLE_RATE = 24_000;

@@ -68,7 +68,7 @@ export class CourtSound {
       const level = this.ctx.createGain();
       source.buffer = this.buffers.get(court.kind)!;
       source.playbackRate.value = 0.88 + court.strength * 0.22;
-      level.gain.value = PEAK_LEVEL[court.kind] * (0.55 + court.strength * 0.45);
+      level.gain.value = PEAK_LEVEL[court.kind] * (0.55 + court.strength * 0.45) * (court.distanceGain ?? 1);
       source.connect(level);
       let panner: StereoPannerNode | undefined;
       if (court.pan && Number.isFinite(court.pan)) {

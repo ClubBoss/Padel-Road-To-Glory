@@ -57,6 +57,15 @@ describe('sporting audio comparison', () => {
     expect(spatialCourtImpact({kind:'point',tick:3,winner:'near',reason:'second_bounce'})).toBeUndefined();
   });
 
+  it('attenuates the far court without changing the material or speed cue', () => {
+    const bounce: PracticeEvent = { kind: 'surface', tick: 2, surface: 'floor', team: 'near', x: 2, y: 0, z: 10 };
+    const near = spatialCourtImpact(bounce, undefined, true);
+    const far = spatialCourtImpact({ ...bounce, team: 'far', z: -10 }, undefined, true);
+    expect(near).toMatchObject({ kind: 'turf', strength: 0.65, distanceGain: 1 });
+    expect(far).toEqual({ ...near, distanceGain: 0.72 });
+    expect(spatialCourtImpact(bounce)?.distanceGain).toBeUndefined();
+  });
+
   it('renders a real service as one softer court contact, never a pre-serve or duplicate cue', () => {
     const serve: PracticeEvent = { kind: 'serve', tick: 10, actor: 'alex', attempt: 1, deuce: true, x: 2, y: .42, z: 6, speed: 24 };
     const stroke: PracticeEvent = { kind: 'stroke', tick: 10, actor: 'alex', action: 'forehand', x: 2, y: .42, z: 6,

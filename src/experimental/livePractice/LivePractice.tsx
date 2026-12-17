@@ -30,7 +30,7 @@ import { HOLDOUT_SCENARIOS, type ActorId, type Direction, type PracticeEvent, ty
 import { isDecisiveGlassReturn, pointFeedback } from '../waveX3/playtestFeedback';
 import type { Finish, PointResult } from './ball';
 import { ballOnsetContrastEnabled, continuousCourtPresentationEnabled, courtFeel, courtFeelEnabled, courtTone, wave1CourtReadabilityEnabled } from './courtFeel';
-import { baselineTone, courtImpact, FootstepTracker, racketHaptic, spatialCourtImpact } from './sportingFeedback';
+import { baselineTone, courtImpact, FootstepTracker, placeCourtSound, racketHaptic, spatialCourtImpact } from './sportingFeedback';
 import { MatchPlayback, type PlaybackSpeed } from './playbackSpeed';
 import './livePractice.css';
 
@@ -612,9 +612,10 @@ export function LivePractice({ disposable }: { disposable?: DisposableLiveSet } 
             for (const athlete of point.athletes) tracker.resolve(athlete, point.tick);
           }
           if (audio && !point.ready && !point.result) {
-            const footstep = feet.step(point.athletes[0]!);
+            const alex = point.athletes[0]!;
+            const footstep = feet.step(alex);
             if (footstep) {
-              if (clubhouseHud) quietStep = footstep;
+              if (clubhouseHud) quietStep = continuousCourt ? placeCourtSound(footstep, alex.x, alex.z, true) : footstep;
               else audio.play(undefined, footstep);
             }
           }
@@ -655,7 +656,7 @@ export function LivePractice({ disposable }: { disposable?: DisposableLiveSet } 
           if (event.kind === 'stroke' && event.offGlass) showCue('recovery', 95);
           if (audio) {
             const tone = experience ? courtTone(event, point.serve?.attempt) : baselineTone(event, point.serve?.attempt);
-            const impact = clubhouseHud ? spatialCourtImpact(event, point.events[eventIndex - 1]) : courtImpact(event);
+            const impact = clubhouseHud ? spatialCourtImpact(event, point.events[eventIndex - 1], continuousCourt) : courtImpact(event);
             if (tone || impact) foregroundSound = true;
             audio.play(tone, impact);
             if (hapticsRef.current) {
