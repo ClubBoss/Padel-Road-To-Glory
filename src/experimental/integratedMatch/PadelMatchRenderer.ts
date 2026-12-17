@@ -25,6 +25,7 @@ import {
 } from './spriteAtlas';
 import { contactBallGapRadius, observedCourtGlyph } from './observedCourtGlyph';
 import { readyFollowThrough } from './readyFollowThrough';
+import { strokeExpression } from './strokeExpression';
 import { DEFAULT_REACH_BOUNDS, solveStrokeReach, strokeReachWeights } from './strokeReach';
 
 type Plate = { left: number; right: number; top: number; bottom: number };
@@ -763,7 +764,19 @@ export class PadelMatchRenderer {
         actor.action === 'glass_recover_bh'
           ? -1
           : 1;
-      wristDelta = swingCurve * sequence.wristArcRad * dirSign;
+      // Keep exact reach/contact, legacy renders, and reduced-motion mode on
+      // their existing paths. Only the opted-in live visual follows the shot.
+      const expressive = frame.source === 'live-practice' && frame.continuousPresentation &&
+        frame.visualMode === 'premium-v1' && !frame.isHoldingPoint && !options.reducedMotion &&
+        poseStatus === 'registered' && actor.strike &&
+        !(frame.contact?.actorId === actor.id && frame.contact.isStrikeEvent);
+      const weight = expressive && actor.strike
+        ? Math.max(0, Math.min(1, (Math.abs(actor.strike.ticksToImpact) - 1) / 4))
+        : 0;
+      const expression = weight > 0
+        ? swingCurve + (strokeExpression(actor.action, p, cp) - swingCurve) * weight
+        : swingCurve;
+      wristDelta = expression * sequence.wristArcRad * dirSign;
     } else if (!options.reducedMotion) {
       wristDelta = Math.sin(options.elapsedSec * 2.1 + actor.stridePhase * 0.45) * sequence.wristArcRad;
     }
