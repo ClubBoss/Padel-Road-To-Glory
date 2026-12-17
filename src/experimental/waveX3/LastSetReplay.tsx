@@ -85,7 +85,7 @@ export function LastSetReplay({ live, canonical, t, pointReview = false }: {
           {' · '}{index + 1}/{frames.length}
         </div>
       )}
-      {frame?.feedback && <div className="x2-small" data-testid="wx-replay-point-feedback" aria-live={playing ? 'off' : 'polite'}>
+      {review && frame?.feedback && <div className="x2-small" data-testid="wx-replay-point-feedback" aria-live={playing ? 'off' : 'polite'}>
         <strong>{frame.feedback.title}</strong>
         {frame.feedback.detail && <div>{frame.feedback.detail}</div>}
       </div>}
@@ -94,10 +94,10 @@ export function LastSetReplay({ live, canonical, t, pointReview = false }: {
         {review && score && <button className="x2-btn" data-testid="wx-replay-previous" style={{minHeight:44}} disabled={index === 0}
           onClick={() => seek(Math.max(0,index - 1))}>{t('Previous point', 'Предыдущее очко')}</button>}
         {!score || done ? (
-          <button className="x2-btn" data-testid="wx-replay" onClick={start}>{t('Replay', 'Повтор')}</button>
+          <button className="x2-btn" data-testid="wx-replay" style={review ? {minHeight:44} : undefined} onClick={start}>{t('Replay', 'Повтор')}</button>
         ) : (
           <>
-            <button className="x2-btn" data-testid="wx-replay-toggle" onClick={() => setPlaying(p => !p)}>
+            <button className="x2-btn" data-testid="wx-replay-toggle" style={review ? {minHeight:44} : undefined} onClick={() => setPlaying(p => !p)}>
               {playing ? t('Pause', 'Пауза') : t('Play', 'Смотреть')}
             </button>
             <button className="x2-btn" data-testid="wx-replay-next" style={review ? {minHeight:44} : undefined} onClick={() => seek(index + 1)}>{t('Next point', 'Далее')}</button>

@@ -111,6 +111,9 @@ export function WaveX2Career({
   intent?: NextMatch | null;
 }) {
   const lang = ru ? 'ru' : 'en';
+  // Stale/unavailable authority can leave the old snapshot mounted. Only the
+  // established score-only replay is shown while that snapshot needs reopening.
+  const reviewCurrentLive = clubhouse && !disabled && liveRecord?.setup.seq === state.matchSeq && !state.tour?.active;
   const progress = titleProgress(state);
   const road = sportingGoal(state, ru, t);
   const current = FRONTIERS[state.cleared];
@@ -194,8 +197,8 @@ export function WaveX2Career({
         onPreparePair={onPrepareWorldPair} nextIntent={earnedArrivalIntent} disabled={disabled} />}
 
       {playtest && !state.draft && (liveRecord || state.last) && (
-        <LastSetReplay key={`${state.matchSeq}:${liveRecord?.matchId ?? 'canonical'}`}
-          pointReview={clubhouse && liveRecord?.setup.seq === state.matchSeq && !state.tour?.active} live={liveRecord} canonical={state.last?.match} t={t} />
+        <LastSetReplay key={`${state.matchSeq}:${liveRecord?.matchId ?? 'canonical'}:${reviewCurrentLive}:${lang}`}
+          pointReview={reviewCurrentLive} live={liveRecord} canonical={state.last?.match} t={t} />
       )}
 
       {!living && <section className="x2-road" data-testid="wx-trophy-ladder" aria-label={t('Career stages', 'Этапы карьеры')}>
