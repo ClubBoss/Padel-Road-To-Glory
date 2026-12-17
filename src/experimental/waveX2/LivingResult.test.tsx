@@ -676,3 +676,49 @@ it('keeps the first-win goal with the real rematch after a matching ordinary Liv
     expect(render(change)).not.toContain('Win a set to earn your first gear case.');
   }
 });
+
+it('hands an exact earned club title to the existing next objective, not a new match or story action', () => {
+  const state = createArchiveCareer(1000, 'sport-stable');
+  const base = playLiveSet(stageSetup('advanced').setup, PHYSICAL_POWER_V1_SCALE, 'idle');
+  // Rendering fixture; the title award, receipt, and next intent are distinct inputs.
+  const rival = 'Inez & Dani';
+  const record = {...base, setup:{...base.setup, seq:3, frontierIndex:0, rivalName:rival, champion:true},
+    outcome:{...base.outcome, winner:'near' as const, finalScore:{...base.outcome.finalScore,
+      gamesPlayer:4, gamesOpponent:2, setsWonPlayer:1, setsWonOpponent:0}}};
+  state.matchSeq = 3; state.cleared = 1; state.titles = 1; state.wins = 3; state.localWins = 0;
+  state.archive!.cases = [{kind:'earned',milestone:'milestone:title:1',seq:3,tier:1,ppHalf:0,cashCents:0,draws:[]}];
+  const reward = {...loss, scoreLabel:'4–2', rival, champion:true, won:true};
+  const render = (change: Partial<Parameters<typeof LivingResult>[0]> = {}) => renderToStaticMarkup(
+    <LivingResult {...actions} clubhouse explainRewardSource state={state} reward={reward} liveRecord={record} nextIntent={matchIntent(state)} {...change}/>);
+  const html = render();
+  expect(html).toContain('aria-label="Next: Regional Clay Circuit"');
+  expect(html).toContain('Regional Clay Circuit');
+  expect(html).toContain('Club wins to unlock title set · 0/2');
+  const authority = matchIntent(state)!;
+  expect(html).toContain(`Next opponents: ${authority.rivalName.replace('&', '&amp;')}`);
+  const staleIntent = render({nextIntent:{...authority, rivalName:'Mia & Leo'}});
+  expect(staleIntent).toContain('result-title-objective');
+  expect(staleIntent).not.toContain('Next opponents: Mia');
+
+  const crown = {...state, cleared:4, titles:4, archive:{...state.archive!,cases:[{
+    kind:'earned' as const,milestone:'milestone:title:4',seq:3,tier:4 as const,ppHalf:0,cashCents:0,draws:[],
+  }]}};
+  const crownReward = {...reward,rival:'Helena & Marco'};
+  const crownReceipt = {...record,setup:{...record.setup,frontierIndex:3,rivalName:crownReward.rival}};
+  const crownHtml = render({state:crown,reward:crownReward,liveRecord:crownReceipt,nextIntent:matchIntent(crown)});
+  expect(crownHtml).toContain('aria-label="Next: Champions Arena"');
+  expect(crownHtml).toContain('Arena wins to unlock cups · 0/2');
+
+  expect(html.match(/data-testid="wx-reward-next"/g)).toHaveLength(1);
+  expect(html).not.toContain('Play next set');
+  expect(render({ru:true,t:(_en,ru) => ru})).toContain('aria-label="Далее: Региональный грунт"');
+  for (const change of [{problemText:'Reopen'}, {clubhouse:false}, {reward:{...reward,rival:'Mia & Leo'}},
+    {liveRecord:{...record,setup:{...record.setup,seq:2}}},
+    {state:{...state,archive:{...state.archive!,cases:[]}}}]) expect(render(change)).not.toContain('result-title-objective');
+});
+
+it('anchors the confirmed title handoff to the existing Career activity only after the Result releases', async () => {
+  const career = readFileSync(new URL('./WaveX2CareerView.tsx', import.meta.url), 'utf8');
+  expect(career).toMatch(/if \(tab !== 'career' \|\| modal \|\| !request\) return;[\s\S]*?wx-career-now[\s\S]*?lc-play[\s\S]*?\.focus\(/);
+  expect(career).toMatch(/onNext=\{\(keyboard, titleObjective\) => \{[\s\S]*if \(titleObjective\) titleObjectiveFocus.current = \{keyboard, career:state.athlete.createdAtMs, seq:state.matchSeq\};/);
+});

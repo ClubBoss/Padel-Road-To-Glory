@@ -421,6 +421,19 @@ export function WaveX2CareerView({
     keyboardDestination.current = undefined;
     routeContent.current?.focus({ preventScroll: true });
   }, [tab, modal]);
+  const titleObjectiveFocus = useRef<{keyboard: boolean; career: number; seq: number} | undefined>(undefined);
+  useLayoutEffect(() => {
+    const request = titleObjectiveFocus.current;
+    if (tab !== 'career' || modal || !request) return;
+    titleObjectiveFocus.current = undefined;
+    if (request.career !== state.athlete.createdAtMs || request.seq !== state.matchSeq || state.draft) return;
+    const section = routeContent.current?.querySelector<HTMLElement>('[data-testid="wx-career-now"]');
+    section?.scrollIntoView({block:'start', behavior:'instant'});
+    if (request.keyboard) {
+      const play = section?.querySelector<HTMLButtonElement>('button.lc-play:not(:disabled)');
+      (play ?? routeContent.current)?.focus({preventScroll:true});
+    }
+  }, [tab, modal, state.athlete.createdAtMs, state.matchSeq, state.draft]);
   const blockedReceipt = integrity && modal && Boolean(onReopen);
   const rematch = rewardInfo && rematchSelection(state, rewardInfo, playtest);
 
@@ -1229,8 +1242,9 @@ export function WaveX2CareerView({
             onDismissReward();
             openTraining();
           }}
-          onNext={() => {
+          onNext={(keyboard, titleObjective) => {
             if (clubhouse && tone !== 'milestone' && next?.live) { void play(next, true); return; }
+            if (titleObjective) titleObjectiveFocus.current = {keyboard, career:state.athlete.createdAtMs, seq:state.matchSeq};
             onDismissReward();
             if (tone === 'milestone') go('career'); else playNext();
           }}

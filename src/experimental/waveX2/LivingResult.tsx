@@ -24,6 +24,7 @@ import { firstDefeatNote } from './livingResultNote';
 import type { ResultTrainerInvestment } from './resultTrainerInvestment';
 import { receiptAction } from './resultReceipt';
 import { ARENA_NAMES, AXIS, earnedCaseForLastSet, firstWinCaseGoal, matchIntent, venueName, type NextMatch, type T } from './waveX2Model';
+import { livingDestination } from './livingCareerProgress';
 import './livingResult.css';
 
 type ModelId = ArchiveCase['draws'][number]['id'];
@@ -60,7 +61,7 @@ interface LivingResultProps {
   onReviewUpgrade?: (id: ModelId, keyboard: boolean) => void;
   onRematch?: () => void;
   onTrain: () => void;
-  onNext: () => void;
+  onNext: (keyboard: boolean, titleObjective: boolean) => void;
   nextLive: boolean;
   nextIntent?: NextMatch | null;
   onHome: (keyboard: boolean) => void;
@@ -106,6 +107,7 @@ export function LivingResult({
 }: LivingResultProps) {
   const dialog = useRef<HTMLDivElement>(null);
   const recapDestinationId = useId();
+  const titleObjectiveId = useId();
   const firstWinRetryId = useId();
   function keepFocus(e: KeyboardEvent<HTMLDivElement>) {
     if (e.key !== 'Tab') return;
@@ -268,7 +270,15 @@ export function LivingResult({
   const immediateAction = reward.won ? onNext : onRematch;
   const qualification = premium2 && experience && exactSource && nextLive
     ? qualifyingNext(state, reward, liveRecord, earned, nextIntent) : undefined;
-  const primaryLabel = tone === 'milestone' ? t('See your road', 'Ваш путь') : reward.won
+  const authorityNext = matchIntent(state, nextIntent?.ordinaryName ? {kind:'ordinary', name:nextIntent.ordinaryName} : undefined);
+  const shownNext = nextIntent && authorityNext?.rivalName === nextIntent.rivalName &&
+    authorityNext.live === nextIntent.live && authorityNext.champion === nextIntent.champion &&
+    authorityNext.arenaEvent === nextIntent.arenaEvent && !nextIntent.elite ? authorityNext : null;
+  const titleObjective = titleFrontier?.champion.name === reward.rival && state.archive?.mode === 'sport-stable' &&
+    state.world?.functional && !state.tour?.active && Number.isSafeInteger(state.localWins) && state.localWins >= 0
+      ? livingDestination(state, ru, t, shownNext) : undefined;
+  const primaryLabel = titleObjective ? t(`Next: ${titleObjective.title}`, `Далее: ${titleObjective.title}`)
+    : tone === 'milestone' ? t('See your road', 'Ваш путь') : reward.won
     ? qualification?.titleReady ? t('Play title set', 'Сыграть титульный сет')
       : nextLive ? t('Play next set', 'Следующий сет') : t('Matchday', 'Матч')
     : t('Rematch', 'Реванш');
@@ -277,7 +287,7 @@ export function LivingResult({
   // This closing strip narrates the existing primary action, not a new route.
   // Only an exact settled result may carry its consequence forward.
   const recapNext = clubhouse && exactSource && immediateAction && !problemText && !state.draft
-    ? tone === 'milestone' ? t('Your career road', 'Ваш путь в карьере')
+    ? tone === 'milestone' ? (titleObjective?.title ?? t('Your career road', 'Ваш путь в карьере'))
       : !reward.won ? reward.rival
         : nextLive && nextIntent?.live ? nextIntent.rivalName : undefined
     : undefined;
@@ -478,6 +488,10 @@ export function LivingResult({
               <div><small>{tone === 'milestone' ? t('Next stop', 'Далее') : reward.won
                 ? t('Next opponent', 'Следующий соперник') : t('Rematch opponent', 'Соперник по реваншу')}</small>
                 <strong id={recapDestinationId}>{recapNext}</strong></div>
+              {titleObjective && <p id={titleObjectiveId} data-testid="result-title-objective">
+                {titleObjective.titleTrack} · {titleObjective.count}/{titleObjective.goal}
+                {titleObjective.destination && <> · {t(`Next opponents: ${titleObjective.destination}`, `Следующие соперники: ${titleObjective.destination}`)}</>}
+              </p>}
               {firstWinRetry && <p id={firstWinRetryId} data-testid="result-first-win-goal">
                 {t('Win a set to earn your first gear case.', 'Выиграйте сет, чтобы получить первый кейс экипировки.')}
               </p>}
@@ -489,8 +503,8 @@ export function LivingResult({
           {immediateAction && <button type="button" autoFocus className="x2-cta is-block"
             data-testid={reward.won ? 'wx-reward-next' : 'wx-reward-rematch'} disabled={busy}
             aria-label={reward.won ? qualification?.titleReady ? `${primaryLabel} · ${qualification.rival}` : primaryLabel : `${primaryLabel} · ${reward.rival}`}
-            aria-describedby={firstWinRetry ? firstWinRetryId : recapNext && reward.won && !qualification?.titleReady ? recapDestinationId : undefined}
-            onClick={immediateAction}>
+            aria-describedby={titleObjective ? titleObjectiveId : firstWinRetry ? firstWinRetryId : recapNext && reward.won && !qualification?.titleReady ? recapDestinationId : undefined}
+            onClick={event => reward.won ? onNext(event.detail === 0, Boolean(titleObjective)) : onRematch?.()}>
             <Next size={17} aria-hidden="true" />{primaryLabel}
           </button>}
           {savedWinHint && <p className="x2-small" id="result-banked-win-development" data-testid="result-banked-win-development">{savedWinHint}</p>}
