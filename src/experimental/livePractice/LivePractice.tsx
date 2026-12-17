@@ -1,3 +1,4 @@
+import { partnerReturnedAfterMiss } from './manualPartnerReturn';
 import { courtBackAction } from './courtLeave';
 import { ClubhouseSoundSwitch } from './ClubhouseSoundSwitch';
 import { frozenCourtBrief } from './frozenCourtBrief';
@@ -37,7 +38,7 @@ import './livePractice.css';
 
 type Locale = 'en' | 'ru';
 type Phase = 'loading' | 'ready' | 'live' | 'paused' | 'ended' | 'error';
-type Cue = 'lob' | 'whiff' | 'swingOutOfReach' | 'swingNotPlayable' | 'fault' | 'floor' | 'rearGlass' | 'recovery' | 'downgrade' | 'smash' | 'recoveryWin' | 'winner' | 'takeover' | 'softAngle';
+type Cue = 'lob' | 'whiff' | 'swingOutOfReach' | 'swingNotPlayable' | 'partnerReturn' | 'fault' | 'floor' | 'rearGlass' | 'recovery' | 'downgrade' | 'smash' | 'recoveryWin' | 'winner' | 'takeover' | 'softAngle';
 type Tier = 'normal' | 'strong' | 'exceptional';
 const copy = {
   en: {
@@ -60,7 +61,7 @@ const copy = {
     youMove: 'Left: move', aimHint: 'Right: aim · up pressure · down soft', feedback: 'Sound and haptics', playAgain: 'Play again', pause: 'Pause', resume: 'Resume', restart: 'Restart',
     error: 'The court couldn’t load.', reload: 'Reload',
     arena: 'Live practice court', nearWin: 'Alex & Mateo win the point', farWin: 'Mia & Leo win the point',
-    lob: 'Lob', whiff: 'Missed swing', swingOutOfReach: 'Ball out of reach', swingNotPlayable: 'Ball not playable', floor: 'First bounce', rearGlass: 'Rear glass', recovery: 'Returned off glass',
+    lob: 'Lob', whiff: 'Missed swing', swingOutOfReach: 'Ball out of reach', swingNotPlayable: 'Ball not playable', partnerReturn: 'Partner kept it in play', floor: 'First bounce', rearGlass: 'Rear glass', recovery: 'Returned off glass',
     downgrade: 'Pressure not possible here: placed shot', smash: 'Smash', recoveryWin: 'Great recovery', winner: 'Winner', moments: 'Moments', momentNames: { restrained: 'Restrained', enhanced: 'Enhanced' },
     guide: 'Ball guide', guideNames: { off: 'Off', landing: 'Landing', path: 'Path' }, longRally: 'shots in the rally',
     softAngle: 'Soft Angle used',
@@ -101,7 +102,7 @@ const copy = {
     youMove: 'Слева: движение', aimHint: 'Справа: прицел · вверх сильно · вниз мягко', feedback: 'Звук и вибрация', playAgain: 'Сыграть снова', pause: 'Пауза', resume: 'Продолжить', restart: 'Начать заново',
     error: 'Не удалось загрузить корт.', reload: 'Перезагрузить',
     arena: 'Корт для тренировки', nearWin: 'Алекс и Матео выиграли очко', farWin: 'Мия и Лео выиграли очко',
-    lob: 'Свеча', whiff: 'Промах', swingOutOfReach: 'Не дотянулись до мяча', swingNotPlayable: 'Нельзя сыграть этот мяч', floor: 'Первый отскок', rearGlass: 'Заднее стекло', recovery: 'Возврат от стекла',
+    lob: 'Свеча', whiff: 'Промах', swingOutOfReach: 'Не дотянулись до мяча', swingNotPlayable: 'Нельзя сыграть этот мяч', partnerReturn: 'Пара продолжает розыгрыш', floor: 'Первый отскок', rearGlass: 'Заднее стекло', recovery: 'Возврат от стекла',
     downgrade: 'Сильный удар здесь невозможен: обычный удар', smash: 'Смэш', recoveryWin: 'Отличный возврат', winner: 'Победный удар', moments: 'Эффекты', momentNames: { restrained: 'Сдержанно', enhanced: 'Ярче' },
     guide: 'Подсказка мяча', guideNames: { off: 'Выкл', landing: 'Приземление', path: 'Траектория' }, longRally: 'ударов в розыгрыше',
     softAngle: 'Сыгран «Мягкий угол»',
@@ -669,7 +670,8 @@ export function LivePractice({ disposable }: { disposable?: DisposableLiveSet } 
           const event = point.events[eventIndex];
           if (event.kind === 'surface') {
             contacts.push(event);
-            if (event.surface === 'floor' && !point.result && !display.cue) showCue('floor', 75);
+            if (clubhouseHud && !point.result && partnerReturnedAfterMiss(point.events, eventIndex)) showCue('partnerReturn', 70);
+            else if (event.surface === 'floor' && !point.result && !display.cue) showCue('floor', 75);
             if (event.surface === 'glass' && event.wall?.startsWith('rear') && !point.result) showCue('rearGlass', 85);
           }
           if (event.kind === 'whiff') showCue(missedSwingCue(event, clubhouseHud), 85);
@@ -690,6 +692,7 @@ export function LivePractice({ disposable }: { disposable?: DisposableLiveSet } 
             if (pattern) vibrate(pattern);
           }
           if (event.kind === 'stroke') {
+            if (clubhouseHud && display.cue === 'partnerReturn') update({ cue: undefined, cueTier: undefined });
             if (clubhouseHud && event.actor === 'alex' && (isResolvedSwingCue(display.cue) || display.cue === 'softAngle')) {
               update({ cue: undefined, cueTier: undefined });
             }
@@ -931,7 +934,9 @@ export function LivePractice({ disposable }: { disposable?: DisposableLiveSet } 
             {hud.phase === 'ready' && <span className="live-practice-serve">{t.serves(exhibition?.names[hud.set.server] ?? t.names[hud.set.server], hud.set.attempt)}</span>}
             {hud.phase === 'live' && priority === 'aim' && authority === 'manual' && <span>{hud.aimLabel}</span>}
             {hud.phase === 'live' && priority === 'cue' && hud.cue && (
-              <span className="live-practice-cue" data-tier={hud.cueTier ?? 'normal'}>{t[hud.cue]}</span>
+              <span className="live-practice-cue" data-tier={hud.cueTier ?? 'normal'}>{hud.cue === 'partnerReturn' && exhibition?.names.mateo
+                ? translated(`${exhibition.names.mateo} kept it in play`, `${exhibition.names.mateo}: мяч в игре`)
+                : t[hud.cue]}</span>
             )}
             {handoff.releaseHint && <span>{translated('Release to return to Auto', 'Отпустите для автоигры')}</span>}
           </div>
