@@ -170,3 +170,88 @@
 }
 .club-result-earned-title { min-width: 0; overflow-wrap: anywhere; }
 .club-result-earned-title > small { display: block; color: #ecd5ab; }
+
+/* Stage 3 Emotional Progression (Clubhouse-only): distinct victory, milestone,
+   and defeat atmospheres; prominent earned development-point celebration;
+   dimmed zero-gain slots so actual earned rewards lead; symmetrical pair art. */
+.x2[data-ux-direction="clubhouse"] .living-result.is-victory .living-result-scorecard {
+  background: linear-gradient(125deg, #244b45, #1e3533 68%, #2a3126);
+  border-block-start: 3px solid var(--club-teal);
+  box-shadow: inset 0 1px 0 rgba(150, 206, 191, 0.24);
+}
+.x2[data-ux-direction="clubhouse"] .living-result.is-milestone .living-result-scorecard {
+  background: linear-gradient(125deg, #4b3922, #2c3830 58%, #233332);
+  border-block-start: 3px solid #f6cf84;
+  box-shadow: inset 0 1px 0 rgba(255, 226, 160, 0.34), 0 4px 16px rgba(10, 16, 16, 0.45);
+}
+.x2[data-ux-direction="clubhouse"] .living-result.is-defeat .living-result-scorecard {
+  background: linear-gradient(125deg, #352c29, #253031 68%);
+  border-block-start: 3px solid #c6917d;
+}
+.x2[data-ux-direction="clubhouse"] .living-result.is-milestone .club-result-earned-crest {
+  padding: 2px;
+  border-radius: 7px;
+  background: radial-gradient(circle, rgba(246, 207, 132, 0.32), transparent 72%);
+}
+.x2[data-ux-direction="clubhouse"] .living-result[data-club-result] .club-result-pair-art {
+  padding: 3px;
+  border-radius: 7px;
+  background: linear-gradient(180deg, #27443f, #182b29);
+  border: 1px solid #88c5b57a;
+}
+.x2[data-ux-direction="clubhouse"] .living-result[data-club-result] .living-result-paired-board .x2-pair {
+  border-radius: 7px;
+  border: 1px solid #df9b817a;
+}
+.x2[data-ux-direction="clubhouse"] .living-result[data-club-result] .x2-gain[data-zero="true"] {
+  opacity: .46;
+}
+.x2[data-ux-direction="clubhouse"] .living-result[data-club-result] .x2-gain[data-zero="true"] strong {
+  color: var(--x2-text-3, #c3b8ad);
+}
+.x2[data-ux-direction="clubhouse"] .living-result[data-club-result] [data-testid="result-new-point"] {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 8px 11px;
+  border-radius: 8px;
+  background: linear-gradient(105deg, #1f3e37, #2b3829);
+  border: 1px solid #96cebf80;
+  border-inline-start: 3px solid var(--club-copper);
+  color: var(--club-linen);
+  font-weight: 650;
+}
+.x2[data-ux-direction="clubhouse"] .living-result[data-club-result] [data-testid="result-new-point"]::before {
+  content: "★";
+  color: #f6cf84;
+  font-size: .95rem;
+  line-height: 1;
+  flex: none;
+}
+.x2[data-ux-direction="clubhouse"] .living-result[data-club-result] [data-testid="result-development"] {
+  border-color: #96cebf88;
+  background: #213c38;
+}
+.x2[data-ux-direction="clubhouse"] .living-result[data-club-result] .living-result-title-progress {
+  padding: 8px 10px;
+  border-radius: 8px;
+  background: linear-gradient(110deg, #253d34, #202f2d);
+  border: 1px solid #c9a27166;
+  border-inline-start: 3px solid var(--club-copper);
+}
+.x2[data-ux-direction="clubhouse"] .living-result[data-club-result] .x2-unlock[data-duplicate="no"] {
+  padding: 8px;
+  border-radius: 9px;
+  background: linear-gradient(135deg, #2d382c, #1d2d2c 70%);
+  border: 1px solid #cfa37282;
+}
+.x2[data-ux-direction="clubhouse"] .living-result[data-club-result] .x2-unlock[data-duplicate="no"] .px-equip {
+  background: linear-gradient(180deg, #ffe8b9, #edc18a);
+  color: #2f2216;
+  border-color: #ffe9c2;
+  font-weight: 700;
+}
+.x2[data-ux-direction="clubhouse"] [data-testid="training-match-handoff"] {
+  border-inline-start: 3px solid var(--club-teal, #96cebf);
+  background: linear-gradient(115deg, #213633, #1c2b2c);
+}
