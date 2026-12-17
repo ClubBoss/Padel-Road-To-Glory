@@ -1010,7 +1010,7 @@ export function LivePractice({ disposable }: { disposable?: DisposableLiveSet } 
             </span>}
             {hud.phase === 'live' && priority === 'aim' && authority === 'manual' && <span>{hud.aimLabel}</span>}
             {hud.phase === 'live' && priority === 'cue' && hud.cue && (
-              <span className="live-practice-cue" data-tier={hud.cueTier ?? 'normal'}>{hud.cue === 'partnerReturn' && exhibition?.names.mateo
+              <span className="live-practice-cue" data-tier={hud.cueTier ?? 'normal'} data-cue={clubhouseHud ? hud.cue : undefined}>{hud.cue === 'partnerReturn' && exhibition?.names.mateo
                 ? translated(`${exhibition.names.mateo} kept it in play`, `${exhibition.names.mateo}: мяч в игре`)
                 : t[hud.cue]}</span>
             )}

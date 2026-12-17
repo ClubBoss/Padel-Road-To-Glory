@@ -865,3 +865,106 @@
     overflow: visible;
   }
 }
+
+/* Stage 2 Premium Match Experience (Clubhouse-only presentation layer):
+   atmospheric venue framing in letterbox margins, grounded non-intercepting
+   touch legend on all mobile heights, distinct shot-cue & manual-takeover
+   visual clarity, and balanced Pause & Settings sheets. */
+.live-practice[data-ux-direction="clubhouse"] {
+  background: radial-gradient(ellipse 85% 45% at 50% 0%, #271e18 0%, #121c20 55%, #0d1619 100%);
+}
+.live-practice[data-ux-direction="clubhouse"] .live-practice-hud-stack::before {
+  content: "";
+  position: absolute;
+  inset: 0 0 -18px;
+  z-index: -1;
+  background: linear-gradient(180deg, rgba(16, 22, 24, 0.88) 0%, rgba(16, 22, 24, 0.42) 64%, transparent 100%);
+  pointer-events: none;
+}
+.live-practice[data-ux-direction="clubhouse"] .live-practice-top :is(a, button) {
+  background: rgba(24, 37, 38, 0.92);
+  border-color: rgba(182, 142, 104, 0.48);
+}
+.live-practice[data-ux-direction="clubhouse"] .live-practice-tools .live-practice-speed:not([data-speed="1"]) {
+  background: linear-gradient(180deg, #ffe8b9, #edc18a);
+  color: #2d2117;
+  border-color: #ffe9c2;
+}
+.live-practice[data-ux-direction="clubhouse"] .playtest-status > .live-practice-authority[data-mode="manual"] {
+  background: rgba(25, 62, 57, 0.95);
+  border-color: var(--practice-accent);
+  color: #e4fff7;
+  box-shadow: 0 2px 10px rgba(10, 26, 24, 0.55);
+}
+.live-practice[data-ux-direction="clubhouse"] .playtest-status > .live-practice-cue:is([data-cue="rearGlass"], [data-cue="recovery"], [data-cue="recoveryWin"]) {
+  border-color: #82d9ef;
+  color: #e2f9ff;
+  background: rgba(18, 43, 52, 0.94);
+}
+.live-practice[data-ux-direction="clubhouse"] .playtest-status > .live-practice-cue:is([data-cue="smash"], [data-cue="winner"], [data-cue="manualPressure"]) {
+  border-color: #f3c474;
+  color: #fff2d1;
+  background: rgba(56, 38, 20, 0.94);
+}
+.live-practice[data-ux-direction="clubhouse"] .playtest-status > .live-practice-cue:is([data-cue="takeover"], [data-cue="softAngle"], [data-cue="manualReturn"], [data-cue="manualLob"], [data-cue="partnerReturn"]) {
+  border-color: var(--practice-accent);
+  color: #e4fff6;
+  background: rgba(22, 52, 47, 0.94);
+}
+.live-practice[data-ux-direction="clubhouse"] .playtest-status > .live-practice-cue:is([data-cue="fault"], [data-cue="whiff"], [data-cue="swingOutOfReach"], [data-cue="swingNotPlayable"], [data-cue="downgrade"]) {
+  border-color: #e2997e;
+  color: #ffe7dc;
+  background: rgba(52, 31, 28, 0.94);
+}
+.live-practice[data-playtest][data-ux-direction="clubhouse"] .court-zone-guide {
+  inset-block-end: 0;
+  padding-block: 8px max(10px, env(safe-area-inset-bottom));
+  background: linear-gradient(180deg, rgba(16, 26, 27, 0.72), rgba(16, 26, 27, 0.96));
+  border-block-start: 1px solid rgba(180, 138, 100, 0.34);
+  backdrop-filter: blur(4px);
+}
+.live-practice[data-ux-direction="clubhouse"] .live-finish {
+  gap: 7px;
+  padding: 12px 13px;
+  border-color: #c2956988;
+  box-shadow: 0 -6px 24px rgba(8, 14, 16, 0.72), 0 12px 32px rgba(5, 10, 12, 0.8);
+}
+.live-practice[data-ux-direction="clubhouse"] .clubhouse-court-heading[data-pause-partner] {
+  grid-template-columns: 38px minmax(0, 1fr);
+  column-gap: 10px;
+  align-items: center;
+  text-align: start;
+  padding-block-end: 6px;
+  border-block-end: 1px solid #d4a6783d;
+}
+.live-practice[data-ux-direction="clubhouse"] .clubhouse-pause-partner {
+  width: 38px;
+  height: 38px;
+  padding: 2px;
+  border-radius: 7px;
+  background: #223834;
+  border: 1px solid #c59b7185;
+}
+.live-practice[data-ux-direction="clubhouse"] .live-finish button.live-finish-resume {
+  background: linear-gradient(180deg, #ffe8b9, #edc18a);
+  color: #2f2216;
+  border-color: #ffe9c2;
+  box-shadow: inset 0 -2px 0 #a8703f77;
+}
+.live-practice[data-ux-direction="clubhouse"] .live-finish p {
+  font-size: .78rem;
+  line-height: 1.32;
+  color: #cbbeb0;
+}
+.live-practice[data-ux-direction="clubhouse"] .live-practice-menu button:is([aria-pressed="true"], [aria-checked="true"]) {
+  background: #24403b;
+  border-color: var(--practice-accent);
+  color: #e6fff7;
+  box-shadow: inset 0 -2px var(--practice-accent);
+}
+.live-practice[data-ux-direction="clubhouse"] .live-practice-menu-foot > button:last-child {
+  background: linear-gradient(180deg, #ffe8b9, #edc18a);
+  color: #2f2216;
+  border-color: #ffe9c2;
+  font-weight: 700;
+}
