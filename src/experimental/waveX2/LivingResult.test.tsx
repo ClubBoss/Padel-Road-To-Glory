@@ -69,6 +69,7 @@ describe('living result receipt', () => {
       expect(train).toBeLessThan(html.indexOf('data-testid="result-development"'));
       expect(html).toContain(ru ? 'Развитие для Live' : 'Live development');
       expect(html).toContain('data-testid="result-rivalry-road"');
+      expect(html).toContain('data-receipt-route="defeat"');
       expect(html).toContain(ru ? 'Соперник по реваншу' : 'Rematch opponent');
       expect(html.match(/data-testid="wx-reward-rematch"/g)).toHaveLength(1);
       expect(html).not.toContain('result-new-point');

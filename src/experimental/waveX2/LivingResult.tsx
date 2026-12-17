@@ -1,7 +1,7 @@
 import { arenaCupWinGoal } from './livingCareerProgress';
 import { Fragment } from 'react';
 import { ArrowRight, Award, Coins, Dumbbell, Home, Map, RotateCcw, Shield, Sparkles, Trophy, Zap } from 'lucide-react';
-import { useRef, type KeyboardEvent, type ReactNode } from 'react';
+import { useId, useRef, type KeyboardEvent, type ReactNode } from 'react';
 import { formatCashCents } from '../../core/economy/ledger';
 import { archiveModelName } from '../bplus/ArchivePanels';
 import { archiveTier, type ArchiveCase } from '../bplus/archive';
@@ -95,6 +95,7 @@ export function LivingResult({
   onEquip, onViewGear, onReviewUpgrade, onRematch, onTrain, onNext, nextLive, nextIntent, onHome, story,
 }: LivingResultProps) {
   const dialog = useRef<HTMLDivElement>(null);
+  const recapDestinationId = useId();
   function keepFocus(e: KeyboardEvent<HTMLDivElement>) {
     if (e.key !== 'Tab') return;
     const items = [...(dialog.current?.querySelectorAll<HTMLElement>('button:not(:disabled), a[href], [data-testid=next-result-summary]') ?? [])]
@@ -310,7 +311,7 @@ export function LivingResult({
           </p>}
           {story}
         </div>
-        <footer className="living-result-actions">
+        <footer className="living-result-actions" data-receipt-route={recapNext ? tone : undefined}>
           {recapNext && (
             <section className="club-result-road" data-testid="result-rivalry-road"
               aria-label={t('From this set to what comes next', 'От этого сета к следующему шагу')}>
@@ -318,7 +319,7 @@ export function LivingResult({
               <ArrowRight className="club-result-road-arrow" size={16} aria-hidden="true" />
               <div><small>{tone === 'milestone' ? t('Next stop', 'Далее') : reward.won
                 ? t('Next opponent', 'Следующий соперник') : t('Rematch opponent', 'Соперник по реваншу')}</small>
-                <strong>{recapNext}</strong></div>
+                <strong id={recapDestinationId}>{recapNext}</strong></div>
               {recapProgress && <p data-testid={crownCupAvailable ? 'result-crown-cup' : 'result-arena-cup-progress'}>
                 {recapProgress}
               </p>}
@@ -327,6 +328,7 @@ export function LivingResult({
           {immediateAction && <button type="button" autoFocus className="x2-cta is-block"
             data-testid={reward.won ? 'wx-reward-next' : 'wx-reward-rematch'} disabled={busy}
             aria-label={reward.won ? qualification?.titleReady ? `${primaryLabel} · ${qualification.rival}` : primaryLabel : `${primaryLabel} · ${reward.rival}`}
+            aria-describedby={recapNext && reward.won && !qualification?.titleReady ? recapDestinationId : undefined}
             onClick={immediateAction}>
             <Next size={17} aria-hidden="true" />{primaryLabel}
           </button>}
