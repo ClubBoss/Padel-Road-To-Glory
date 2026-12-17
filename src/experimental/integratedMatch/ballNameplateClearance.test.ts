@@ -65,6 +65,7 @@ it('draws the same name and ball position, then restores the label once the ball
   };
   const render = (f: MatchRenderFrame, enabled: boolean, elapsedSec: number, reducedMotion = true, useCutout = false, view = { width: 393, height: 852, stage }) => {
     const text: Array<{ label: string; x: number; y: number }> = [];
+    const highlighted: string[] = [];
     const translations: number[][] = [];
     const clips: string[] = [];
     const ellipses: number[][] = [];
@@ -75,7 +76,7 @@ it('draws the same name and ball position, then restores the label once the ball
     const ctx = new Proxy({
       ...paintState,
       measureText: () => ({ width: 16 }),
-      fillText: (label: string, x: number, y: number) => { text.push({ label, x, y }); },
+      fillText: (label: string, x: number, y: number) => { text.push({ label, x, y }); if (paintState.fillStyle === '#101c27') highlighted.push(label); },
       translate: (x: number, y: number) => { translations.push([x, y]); },
       createRadialGradient: () => ({ addColorStop: noop }),
       createLinearGradient: () => ({ addColorStop: noop }),
@@ -96,8 +97,22 @@ it('draws the same name and ball position, then restores the label once the ball
     renderer.render(ctx, f, null, view.width, view.height, view.stage, {
       reducedMotion, showContactOverlay: false, elapsedSec, ballNameplateGap: enabled, ballNameplateCutout: useCutout,
     });
-    return { text, translations, clips, ellipses, painted, fills };
+    return { text, translations, clips, ellipses, painted, fills, highlighted };
   };
+  const doubles = (['leo', 'mia', 'alex', 'mateo'] as const).map((id, i) => ({
+    ...frame.actors[0]!, id, identity: id, displayName: id, isHero: id === 'alex',
+    team: i < 2 ? 'far' as const : 'near' as const,
+    position: { mode: 'world-3d' as const, x: i % 2 ? -4.1155 : 4.1155, z: i < 2 ? -6.8294 : 6, jumpY: 0 },
+  }));
+  for (const reduced of [true, false]) {
+    const neutral = render({ ...frame, actors: doubles }, true, 0.01, reduced);
+    for (const [i, id] of ['leo', 'alex', 'mia', 'mateo'].entries()) {
+      const marked = render({ ...frame, actors: doubles, lastHitterId: id }, true, 0.02 + i / 60, reduced);
+      expect(marked.text).toEqual(neutral.text);
+      expect(marked.translations).toEqual(neutral.translations);
+      expect(marked.highlighted).toEqual([id === 'alex' ? 'alex · YOU' : id]);
+    }
+  }
   const baseline = render(frame, false, 0.1);
   const gap = render(frame, true, 0.2);
   expect(baseline.text).toHaveLength(1);

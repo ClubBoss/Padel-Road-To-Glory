@@ -151,6 +151,9 @@ export function practiceFrame(point: PracticePoint, pointIndex: number, pack: Pa
     strokeIndex: point.hits,
     shot: strike && serve?.tick === strike.tick ? 'serve' : strike?.action ?? '',
     activeActorId: strike?.actor ?? null,
+    // Keep attribution through bounces and glass without extending the impact pose.
+    ...(premium && experience && !point.ready && !point.result && lastStroke?.kind === 'stroke'
+      ? { lastHitterId: lastStroke.actor } : {}),
     ...(enhanced ? { authority: point.authority, visualMode } : {}),
     ...(aimPreview ? { aimPreview } : {}),
     isHoldingPoint: Boolean(point.result),

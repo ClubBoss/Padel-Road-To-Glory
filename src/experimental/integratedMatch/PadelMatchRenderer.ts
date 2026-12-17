@@ -53,6 +53,7 @@ export function ballClearNameplateY(
 
 
 export type MatchRenderFrame = Omit<IntegratedMatchFrame, 'source' | 'diagnostics'> & {
+  readonly lastHitterId?: string;
   /** Private playtest: improve far-side ball contrast without moving its center. */
   readonly clearBall?: boolean;
   readonly readingDepth?: boolean;
@@ -342,7 +343,8 @@ export class PadelMatchRenderer {
     for (const actor of labelOrder) {
       const drawn = layouts.find((l) => l.actor.id === actor.id);
       const foot = drawn?.foot ?? this.projectActorFoot(actor, stage, framing);
-      this.renderTurfNameplate(ctx, actor, foot, stage, options.locale ?? 'en', frame.visualMode === 'premium-v1', plates, clearBallPlate, Boolean(options.ballNameplateCutout), ballOutline);
+      this.renderTurfNameplate(ctx, actor, foot, stage, options.locale ?? 'en', frame.visualMode === 'premium-v1', plates, clearBallPlate, Boolean(options.ballNameplateCutout), ballOutline,
+        frame.lastHitterId === actor.id);
     }
 
     // Measure actual rendered racket sweet-spot to ball separation WITHOUT modifying ball coordinates!
@@ -1891,6 +1893,7 @@ export class PadelMatchRenderer {
     clearBallPlate?: BallDisk,
     cutoutWhenBlocked = false,
     paintedBall?: BallOutline,
+    lastHitter = false,
   ): void {
     const isHero = actor.isHero;
     const fontSize = Math.max(8.5, Math.round((isHero ? 10.5 : 9.2) * (0.74 + 0.28 * foot.scale)));
@@ -1969,10 +1972,16 @@ export class PadelMatchRenderer {
     } else {
       ctx.roundRect(bx, by, boxW, boxH, 4);
     }
+    // Invert the existing plate inside its ball cutout. Keep the hero pointer,
+    // label metrics and clearance identical, including with reduced motion.
+    if (lastHitter) {
+      ctx.fillStyle = '#fff3a6';
+      ctx.strokeStyle = '#101c27';
+    }
     ctx.fill();
     ctx.stroke();
 
-    ctx.fillStyle = isHero ? '#fde6b0' : '#dce7f3';
+    ctx.fillStyle = lastHitter ? '#101c27' : isHero ? '#fde6b0' : '#dce7f3';
     ctx.textAlign = 'center';
     ctx.textBaseline = 'middle';
     ctx.fillText(label, bx + boxW * 0.5, by + boxH * 0.5 + 0.5);

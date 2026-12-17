@@ -221,3 +221,24 @@ it('changes follow-through off contact without changing scoring geometry', () =>
   expect(matchedContact).toBe(true);
   expect(nonBackhand).toBe(true);
 });
+
+it('keeps the confirmed hitter across skipped impact frames in both motion modes', () => {
+  const point = new PracticePoint('reach', 7);
+  const tracker = new LocomotionTracker();
+  const pack = stubPack();
+  let afterImpact = false;
+  for (let i = 0; i < 300 && !point.result; i++) {
+    point.step(null);
+    const last = point.events.filter(e => e.kind === 'stroke').at(-1);
+    const motion = resolveAll(tracker, point);
+    for (const reduced of [false, true]) {
+      const frame = practiceFrame(point, 0, pack, [], 'ru', motion, [], 'off', undefined, 'premium-v1', false, reduced, true, reduced);
+      if (last && !point.result && point.tick - last.tick > 2) {
+        afterImpact = true;
+        expect(frame.activeActorId).toBeNull();
+      }
+      expect(frame.lastHitterId).toBe(point.ready || point.result ? undefined : last?.actor);
+    }
+  }
+  expect(afterImpact).toBe(true);
+});
