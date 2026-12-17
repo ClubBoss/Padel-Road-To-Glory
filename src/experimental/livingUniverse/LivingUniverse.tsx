@@ -1,4 +1,4 @@
-import { useId, useState, type MouseEvent } from 'react';
+import { useId, useLayoutEffect, useRef, useState, type MouseEvent } from 'react';
 import { BookOpen, ChevronDown } from 'lucide-react';
 import { UniverseArt } from './UniverseArt';
 import { getUniverseStory } from './universeStory';
@@ -13,8 +13,9 @@ export function livingUniverseEnabled(path: string, query: URLSearchParams, avai
   return available && path === '/playtest' && query.getAll('universe4').length === 1 && query.get('universe4') === '1';
 }
 
-export function LivingUniverse({ ru, context, onJournal, prepare, clubhouse = false }: {
+export function LivingUniverse({ ru, context, onJournal, prepare, clubhouse = false, initialMode = 'school' }: {
   clubhouse?: boolean;
+  initialMode?: 'school' | 'story';
   ru: boolean;
   context: UniverseContext;
   onJournal?: (chapterId: number, opener: HTMLButtonElement) => void;
@@ -23,7 +24,7 @@ export function LivingUniverse({ ru, context, onJournal, prepare, clubhouse = fa
   const t = (en: string, localized: string) => ru ? localized : en;
   const language = ru ? 'ru' : 'en';
   const story = getUniverseStory(language);
-  const [mode, setMode] = useState<'school' | 'story'>('school');
+  const [mode, setMode] = useState<'school' | 'story'>(initialMode);
   const [schoolId, setSchool] = useState<string>();
   const [sceneId, setScene] = useState<string>();
   const [witnessId, setWitness] = useState<string>();
@@ -42,7 +43,16 @@ export function LivingUniverse({ ru, context, onJournal, prepare, clubhouse = fa
     completed: t('completed', 'пройдена'),
     preview: t('preview', 'превью'),
   };
-  const prep = !clubhouse || (progress && progress.status !== 'preview') ? prepare?.(school.id) : undefined;
+  const prep = mode === 'school' && (!clubhouse || (progress && progress.status !== 'preview')) ? prepare?.(school.id) : undefined;
+  const currentSchool = context.schoolProgress.find(item => item.id === context.schoolId && item.status === 'current');
+  const currentSchoolName = story.schools.find(item => item.id === currentSchool?.id)?.name;
+  const schoolHeading = useRef<HTMLHeadingElement>(null);
+  const handoffFocus = useRef(false);
+  useLayoutEffect(() => {
+    if (mode !== 'school' || !handoffFocus.current) return;
+    handoffFocus.current = false;
+    schoolHeading.current?.focus();
+  }, [mode]);
   const sceneTitle = useId();
   const sceneArt = <div data-testid="universe-art"><UniverseArt schoolId={scene.schoolId} sceneId={scene.id} /></div>;
   const chapter = context.journal;
@@ -75,7 +85,7 @@ export function LivingUniverse({ ru, context, onJournal, prepare, clubhouse = fa
             {clubhouse && progress ? <small className="universe-note" data-testid="universe-school-status">{status[progress.status]}</small>
               : school.id === context.schoolId && <small className="universe-note">{t('Suggested for this stage of your career', 'Предложение для текущего этапа карьеры')}</small>}
             <p className="universe-kicker">{sport.heading}</p>
-            <h3>{school.name}</h3>
+            <h3 ref={schoolHeading} tabIndex={-1}>{school.name}</h3>
             <p>{school.philosophy}</p>
             {clubhouse && progress?.status === 'preview' && progress.prerequisite &&
               <p data-testid="universe-school-prerequisite">{t(
@@ -132,6 +142,12 @@ export function LivingUniverse({ ru, context, onJournal, prepare, clubhouse = fa
           {onJournal && chapter.canOpen && <button type="button" data-testid="universe-earned" onClick={open}>
             {t('Open available chapter', 'Открыть доступную главу')}
           </button>}
+          {clubhouse && onJournal && chapter.canOpen && currentSchool && currentSchoolName &&
+            <button type="button" data-testid="universe-current-school" onClick={() => {
+              handoffFocus.current = true;
+              setSchool(currentSchool.id);
+              setMode('school');
+            }}>{t(`Explore current school · ${currentSchoolName}`, `К текущей школе · ${currentSchoolName}`)}</button>}
         </section>
         </div>}
       </div>

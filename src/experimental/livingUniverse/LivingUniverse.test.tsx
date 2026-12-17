@@ -77,3 +77,16 @@ it('keeps preview artwork browseable but the future school cannot imply a Live s
   expect(complete).toContain('Bedrock, completed');
   expect(complete).not.toContain('Suggested for this stage of your career');
 });
+
+it('offers a real current-school handoff from the career brief, not from a concept scene', () => {
+  const state = { ...createArchiveCareer(1000, 'sport-stable'), cleared: 1, wins: 3 };
+  const render = (ru: boolean, context = deriveUniverseContext(state, ru), clubhouse = true) =>
+    renderToStaticMarkup(<LivingUniverse initialMode="story" clubhouse={clubhouse} ru={ru} context={context}
+      onJournal={() => undefined} prepare={() => { throw new Error('Story cannot resolve a preparation action'); }} />);
+  expect(render(false)).toContain('data-testid="universe-current-school">Explore current school · Slipstream');
+  expect(render(true)).toContain('data-testid="universe-current-school">К текущей школе');
+  const context = deriveUniverseContext(state, false);
+  expect(render(false, { ...context, journal: { ...context.journal, canOpen: false } })).not.toContain('universe-current-school');
+  expect(render(false, deriveUniverseContext({ ...state, cleared: 4 }, false))).not.toContain('universe-current-school');
+  expect(render(false, context, false)).not.toContain('universe-current-school');
+});
