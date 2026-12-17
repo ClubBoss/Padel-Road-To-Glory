@@ -19,6 +19,32 @@ const actions = { t, ru: false, busy: false, equipFailed: false, nextLive: true,
   onViewGear: noOp, onRematch: noOp, onTrain: noOp, onNext: noOp, onHome: noOp };
 
 describe('living result receipt', () => {
+  it('separates current Arena tour points from the exact set result without inferring a final', () => {
+    const fresh = createArchiveCareer(1000, 'sport-stable');
+    const sample = settleDeltaMatch(lockDeltaTactic(prepareDeltaMatch(fresh, false, 'balanced'), 'balanced'), 'balanced');
+    const matchSeq = 23;
+    const last = { ...sample.last!, champion: true, arenaEvent: 'glass' as const,
+      match: { ...sample.last!.match, winner: 'player_pair' as const,
+        seed: fresh.athlete.createdAtMs + ':delta:' + matchSeq,
+        finalScore: { ...sample.last!.match.finalScore, gamesPlayer: 4, gamesOpponent: 2 } } };
+    const reward = { ...loss, source: 'canonical' as const, won: true, arenaEvent: 'glass' as const,
+      cashCents: last.cashCents, rival: last.match.opponentName, scoreLabel: '4–2' };
+    const active = { format: 'styles' as const, rounds: [{ seq: matchSeq, event: 'glass' as const, tactic: 'balanced' as const }] };
+    const state = { ...fresh, last, matchSeq, cleared: 4, tour: { completed: { styles: 3, mastery: 0 }, active } };
+    const render = (change = {}, ru = false) => renderToStaticMarkup(
+      <LivingResult {...actions} clubhouse explainRewardSource t={(en, local) => ru ? local : en} ru={ru}
+        state={{...state, ...change}} reward={reward} />);
+    expect(render()).toContain('Styles tour · Round counted');
+    expect(render()).toContain('Cups still to score');
+    expect(render()).toContain('1/3');
+    expect(render({tour: {...state.tour, active: {...active, rounds: [{...active.rounds[0]!, seq: 22}]}}}, true))
+      .toContain('Сет выигран, раунд тура не добавлен');
+    for (const change of [{matchSeq: 24}, {tour: {completed: state.tour.completed}},
+      {last: {...last, arenaElite: true}}, {last: {...last, arenaEvent: 'precision'}}]) {
+      expect(render(change)).not.toContain('result-tour-scorecard');
+    }
+  });
+
   it('shows post-Crown qualification only for the matching ordinary Quick win', () => {
     // Render fixture only: the canonical result is not earned gameplay evidence.
     const fresh = createArchiveCareer(1000, 'sport-stable');

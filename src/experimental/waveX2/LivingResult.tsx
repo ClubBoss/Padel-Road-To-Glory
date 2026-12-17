@@ -9,7 +9,7 @@ import { continuousCourtPresentationEnabled, wave1CourtReadabilityEnabled } from
 import type { VerifiedLivePpBlock } from '../liveSettlement/candidateSave';
 import type { LiveMatchRecord } from '../liveSettlement/record';
 import { FRONTIERS } from '../w181/idleBattlerEngine';
-import type { DeltaState } from '../w19/deltaEngine';
+import { DELTA_ARENA_EVENTS, type DeltaState } from '../w19/deltaEngine';
 import type { WaveXRewardInfo } from '../waveX/WaveXCareerView';
 import { X3PairArt } from '../waveX3/X3PairArt';
 import { ReceiptDraws } from './GearDecision';
@@ -141,6 +141,23 @@ export function LivingResult({
   const arenaCupProgress = ordinaryArenaQuick && reward.won && state.last?.match.winner === 'player_pair' && (state.localWins === 1
     ? arenaCupWinGoal(state, ru, t)
     : state.localWins === 2 ? t('Arena cups available', 'Кубки арены доступны') : undefined);
+  // Completed tours drop their active rounds. Never infer a completed circuit
+  // from lifetime totals or rerun its objective to explain a settled result.
+  const activeTour = state.tour?.active;
+  const arenaReceipt = state.last;
+  const tourScorecard = clubhouse && exactSource && !state.draft && !problemText &&
+    activeTour && reward.source === 'canonical' && reward.arenaEvent && arenaReceipt &&
+    arenaReceipt.arenaEvent === reward.arenaEvent && arenaReceipt.champion &&
+    (arenaReceipt.match.winner === 'player_pair') === reward.won &&
+    Boolean(arenaReceipt.arenaElite) === Boolean(activeTour.elite) &&
+    arenaReceipt.match.seed === state.athlete.createdAtMs + ':delta:' + state.matchSeq
+    ? {
+        title: activeTour.format === 'styles' ? t('Styles tour', 'Тур стилей') : t('Mastery tour', 'Тур мастерства'),
+        counted: activeTour.rounds.some(round => round.seq === state.matchSeq && round.event === reward.arenaEvent),
+        count: activeTour.rounds.length,
+        remaining: DELTA_ARENA_EVENTS.filter(event => !activeTour.rounds.some(round => round.event === event)),
+      }
+    : undefined;
   const caseShadowed = !earned && state.archive?.cases.some(entry => entry.kind === 'earned' && entry.seq === state.matchSeq);
   const reopened = resultPP === undefined && exactSource && reward.source === 'live' && livePpBlock &&
     !state.draft && !caseShadowed && livePpBlock.matchId === liveRecord?.matchId &&
@@ -258,6 +275,21 @@ export function LivingResult({
             <b>{qualification.wins}/2<span className="sr-only"> {t('qualifying wins','побед в отборе')}</span></b>
           </div>}
           {arenaCupProgress && !recapNext && <p className="living-result-note" data-testid="result-arena-cup-progress">{arenaCupProgress}</p>}
+          {tourScorecard && <section className="living-result-title-progress" data-testid="result-tour-scorecard"
+            aria-label={t('Current tour scorecard', 'Зачёт текущего тура')}>
+            <Trophy size={16} aria-hidden="true" />
+            <div>
+              <strong>{tourScorecard.title} · {tourScorecard.counted ? t('Round counted', 'Раунд засчитан')
+                : reward.won ? t('Set won, no tour round added', 'Сет выигран, раунд тура не добавлен')
+                  : t('No tour round added', 'Раунд тура не добавлен')}</strong>
+              {tourScorecard.remaining.length > 0 && <small>{t('Cups still to score', 'Кубки без зачёта')}: {
+                tourScorecard.remaining.map(event => ARENA_NAMES[ru ? 'ru' : 'en'][event]).join(' · ')
+              }</small>}
+            </div>
+            <b>{tourScorecard.count}/{DELTA_ARENA_EVENTS.length}<span className="sr-only">{
+              t(' tour rounds counted', ' раундов тура засчитано')
+            }</span></b>
+          </section>}
           {showPurse && duplicateCash > 0 && <p className="x2-small x2-set-line" data-testid="wx-result-purse">
             {t('Match Cash', 'Деньги за сет')} · +{formatCashCents(setCash)}
           </p>}
