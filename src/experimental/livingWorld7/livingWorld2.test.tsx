@@ -34,6 +34,9 @@ describe('places and last meetings', () => {
     expect(lastMeeting(s, 'Nora & Sam')).toBeUndefined();
     const broken = { ...s, last: { ...s.last!, match: { ...s.last!.match, finalScore: { gamesPlayer: 1.5, gamesOpponent: 6 } } } } as DeltaState;
     expect(lastMeeting(broken, 'Mia & Leo')).toBeUndefined();
+    expect(lastMeeting({ ...s, matchSeq: s.matchSeq + 1 }, 'Mia & Leo')).toBeUndefined();
+    const negative = { ...s, last: { ...s.last!, match: { ...s.last!.match, finalScore: { gamesPlayer: 6, gamesOpponent: -1 } } } } as DeltaState;
+    expect(lastMeeting(negative, 'Mia & Leo')).toBeUndefined();
     expect(lastMeeting(base, 'Mia & Leo')).toBeUndefined();
   });
 });

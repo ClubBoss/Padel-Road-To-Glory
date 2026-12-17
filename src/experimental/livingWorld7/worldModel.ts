@@ -144,9 +144,12 @@ export interface LastMeeting { won: boolean; score: string }
 /** The saved last receipt, only when it is against this pair and is the current set. */
 export function lastMeeting(state: DeltaState, name: string): LastMeeting | undefined {
   const m = state.last?.match;
-  if (!m || m.opponentName !== name || (m.winner !== 'player_pair' && m.winner !== 'opponent_pair')) return undefined;
+  if (!m || m.opponentName !== name || m.seed !== `${state.athlete.createdAtMs}:delta:${state.matchSeq}` ||
+    (m.winner !== 'player_pair' && m.winner !== 'opponent_pair')) return undefined;
   const f = m.finalScore;
-  if (!f || !Number.isSafeInteger(f.gamesPlayer) || !Number.isSafeInteger(f.gamesOpponent)) return undefined;
+  if (!f || !Number.isSafeInteger(f.gamesPlayer) || !Number.isSafeInteger(f.gamesOpponent) ||
+    f.gamesPlayer < 0 || f.gamesOpponent < 0 ||
+    (m.winner === 'player_pair' ? f.gamesPlayer <= f.gamesOpponent : f.gamesOpponent <= f.gamesPlayer)) return undefined;
   return { won: m.winner === 'player_pair', score: `${f.gamesPlayer}–${f.gamesOpponent}` };
 }
 

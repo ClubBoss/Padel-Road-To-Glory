@@ -1,4 +1,4 @@
-import { useEffect, useState, type ReactNode } from 'react';
+import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { Check, ChevronDown, ChevronRight, Crown, Flag, Lock, Swords, Trophy } from 'lucide-react';
 import type { DeltaState } from '../w19/deltaEngine';
 import { X3PairArt } from '../waveX3/X3PairArt';
@@ -72,6 +72,7 @@ export function WorldBook({ state, ru, t, onOpenChapter }: { state: DeltaState; 
   const met = reached.filter(p => p.record).length;
   const [openClub, setOpenClub] = useState<number>(Math.min(state.cleared, clubs.length - 1));
   const [profile, setProfile] = useState<string>();
+  const book = useRef<HTMLElement>(null);
   useEffect(() => {
     const onFocus = (event: Event) => {
       const name = (event as CustomEvent<string>).detail;
@@ -79,13 +80,17 @@ export function WorldBook({ state, ru, t, onOpenChapter }: { state: DeltaState; 
       if (!club) return;
       setOpenClub(club.index);
       setProfile(name);
-      requestAnimationFrame(() => document.querySelector(`[data-lw-pair="${CSS.escape(name)}"]`)?.scrollIntoView({ block: 'center' }));
+      requestAnimationFrame(() => {
+        const row = book.current?.querySelector<HTMLButtonElement>(`[data-lw-pair="${CSS.escape(name)}"] .lw-pair-row`);
+        row?.focus({ preventScroll: true });
+        row?.scrollIntoView({ block: 'center' });
+      });
     };
     window.addEventListener(FOCUS_EVENT, onFocus);
     return () => window.removeEventListener(FOCUS_EVENT, onFocus);
   });
   return (
-    <section className="x2-card lw-book" data-testid="lw-book" aria-label={t('Circuit rivals', 'Соперники круга')}>
+    <section ref={book} className="x2-card lw-book" data-testid="lw-book" aria-label={t('Circuit rivals', 'Соперники круга')}>
       <header className="lw-book-head">
         <p className="x2-eyebrow">{t('Living world', 'Живой мир')}</p>
         <h3 className="x2-h3">{t('Circuit rivals', 'Соперники круга')}</h3>
@@ -127,8 +132,8 @@ export function WorldBook({ state, ru, t, onOpenChapter }: { state: DeltaState; 
                 </div>}
                 {club.status === 'locked' ? (
                   <p className="lw-unseen x2-small" data-testid={`lw-unseen-${club.index}`}>
-                    {teaser ? t('Win this club title to step onto these courts. Three new pairs are waiting.',
-                      'Возьмите титул этого клуба, чтобы выйти на эти корты. Здесь ждут три новые пары.')
+                    {teaser ? t('Win your current club title to step onto these courts. Three new pairs are waiting.',
+                      'Возьмите титул текущего клуба, чтобы выйти на эти корты. Здесь ждут три новые пары.')
                       : t('Three pairs wait here. You will meet them when your career reaches this club.',
                         'Здесь ждут три пары. Вы встретитесь с ними, когда карьера дойдёт до этого клуба.')}
                   </p>
