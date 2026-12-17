@@ -136,3 +136,9 @@
   white-space: normal;
   overflow-wrap: anywhere;
 }
+
+.x2[data-ux-direction="clubhouse"] .x2-medal .x2-medal-mark {
+  max-inline-size: 100%;
+  overflow-wrap: anywhere;
+  white-space: normal;
+}

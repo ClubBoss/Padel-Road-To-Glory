@@ -12,6 +12,7 @@ import {
   DELTA_CAP_MS,
   DELTA_CHAPTERS,
   deltaChapterCount,
+  deltaEliteUnlocked,
   deltaTourUnlocked,
   incomeCapacity,
   incomeRate,
@@ -26,7 +27,7 @@ import { PairArt } from './PairArt';
 import { DUET_CLUB_EMBLEMS, DUET_CUP_MEDALS } from '../duetVisualExcellence/careerArt';
 import { CareerArtImg } from '../duetVisualExcellence/CareerArtImg';
 import './clubhouseCareer.css';
-import { ARENA_NAMES, currentObjective, sportingGoal, stageLabel, styleTail, titleProgress, venueName, type NextMatch, type T } from './waveX2Model';
+import { ARENA_NAMES, currentObjective, livingArenaAvailable, sportingGoal, stageLabel, styleTail, titleProgress, venueName, type NextMatch, type T } from './waveX2Model';
 
 /** Career is a road: where you are, what is next, what you have won. Systems sit behind disclosure. */
 export function WaveX2Career({
@@ -99,6 +100,10 @@ export function WaveX2Career({
   const chapters = DELTA_CHAPTERS.slice(0, Math.min(DELTA_CHAPTERS.length, deltaChapterCount(state)));
   const unread = state.seenChapters < chapters.length;
   const tours = state.tour?.completed;
+  const personalArenaShelf = clubhouse && playtest && living && state.cleared === FRONTIERS.length;
+  const canOfferCupObjective = personalArenaShelf && !disabled && !state.tour?.active &&
+    Boolean(onOpenArenaCup) && livingArenaAvailable(state);
+  const eliteTours = personalArenaShelf && deltaEliteUnlocked(state) ? state.tour?.eliteCompleted : undefined;
   const study = truthUi ? startDeltaStudy(state).study : undefined;
   const clubhouseWorld = clubhouse && living && Boolean(story || universe || legacies);
   const schoolPractice = legacies && <LegacyPier restoredCanon={livingV05} premiumStory={premiumStory}
@@ -210,6 +215,8 @@ export function WaveX2Career({
         <div className="x2-medals">
           {DELTA_ARENA_EVENTS.map(ev => {
             const won = Boolean(state.arenaMedals?.includes(ev));
+            const mastered = personalArenaShelf && won && Boolean(state.arenaMastery?.includes(ev));
+            const optionalMastery = canOfferCupObjective && won && !mastered;
             const content = <>
                 {playtest && won
                   ? <CareerArtImg src={DUET_CUP_MEDALS[ev]} alt="" width={34} height={34} fallback={<Award size={18} aria-hidden="true" />} />
@@ -217,6 +224,12 @@ export function WaveX2Career({
                 <span>{ARENA_NAMES[lang][ev]}</span>
                 {won && <Check size={12} aria-hidden="true" />}
                 {playtest && won && <b>{t('Won', 'Взят')}</b>}
+                {mastered && <small className="x2-medal-mark" data-testid={`wx-cup-mastery-${ev}`}>
+                  {t('Objective earned', 'Цель выполнена')}
+                </small>}
+                {optionalMastery && <small className="x2-medal-mark" data-testid={`wx-cup-optional-${ev}`}>
+                  {t('Optional objective', 'Необязательная цель')}
+                </small>}
             </>;
             const className = `x2-medal ${won ? 'is-won' : ''}`;
             return onOpenArenaCup ? <button type="button" key={ev} className={`${className} x2-medal-action`}
@@ -224,9 +237,22 @@ export function WaveX2Career({
               : <div key={ev} className={className}>{content}</div>;
           })}
         </div>
+        {canOfferCupObjective && DELTA_ARENA_EVENTS.some(event =>
+          state.arenaMedals?.includes(event) && !state.arenaMastery?.includes(event)) && (
+          <p className="x2-small" data-testid="wx-optional-cup-objective">
+            {t('Replay a cup you’ve won to try its sporting objective. It’s optional; your medal stays yours.',
+              'Повторите выигранный кубок, чтобы выполнить его игровую цель. Это необязательно, медаль останется у вас.')}
+          </p>
+        )}
         {deltaTourUnlocked(state) && tours && (
           <p className="x2-small x2-num">
-            {t('Tours completed', 'Пройдено туров')}: {t('styles', 'стили')} {tours.styles ?? 0} · {t('mastery', 'мастерство')} {tours.mastery ?? 0}
+            {eliteTours && (eliteTours.styles > 0 || eliteTours.mastery > 0)
+              ? t('Regular tours completed', 'Пройдено обычных туров') : t('Tours completed', 'Пройдено туров')}: {t('styles', 'стили')} {tours.styles ?? 0} · {t('mastery', 'мастерство')} {tours.mastery ?? 0}
+          </p>
+        )}
+        {eliteTours && (eliteTours.styles > 0 || eliteTours.mastery > 0) && (
+          <p className="x2-small x2-num" data-testid="wx-career-elite-tour-record">
+            {t('Elite tours completed', 'Пройдено элитных туров')}: {t('styles', 'стили')} {eliteTours.styles} · {t('mastery', 'мастерство')} {eliteTours.mastery}
           </p>
         )}
       </section>

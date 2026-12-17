@@ -1,17 +1,18 @@
 import { renderToStaticMarkup } from 'react-dom/server';
 import { expect, it } from 'vitest';
 import { createArchiveCareer } from '../v10g/sportFirst';
+import { DELTA_ARENA_EVENTS } from '../w19/deltaEngine';
 import { WaveX2Career } from './WaveX2Career';
 
 const noop = () => {};
 const fresh = () => createArchiveCareer(1797000000000, 'sport-stable');
-function render(clubhouse: boolean, ru: boolean, state = fresh()) {
+function render(clubhouse: boolean, ru: boolean, state = fresh(), canOpenCup = false) {
   return renderToStaticMarkup(<WaveX2Career {...{clubhouse,ru,state}} t={(en,localized)=>ru?localized:en}
     living livingV05 legacies playtest disabled={false} muted={false}
     universe={<aside data-testid="existing-universe">Universe</aside>}
     story={<aside data-testid="existing-journal">Journal</aside>}
     onToggleMute={noop} onCollectBank={noop} onStartStudy={noop} onPauseStudy={noop} onCancelStudy={noop}
-    onDismissChapter={noop} onGoPlay={noop}/>);
+    onDismissChapter={noop} onGoPlay={noop} onOpenArenaCup={canOpenCup ? noop : undefined}/>);
 }
 
 it('keeps the existing sporting CTA first, then one optional World group with both existing entries and a working native disclosure', () => {
@@ -58,4 +59,23 @@ it('illustrates the actual next rival only in the Clubhouse with no new action',
     expect(markup(true,ru,false)).not.toContain('data-testid="wx-career-next-art"');
     expect(markup(false,ru,true)).not.toContain('data-testid="wx-career-next-art"');
   }
+});
+
+it('distinguishes earned Cup mastery, an optional Cup objective, and separate Elite records', () => {
+  // Component fixtures, not earned career evidence.
+  const late = { ...fresh(), cleared:4, localWins:2, arenaMedals:[...DELTA_ARENA_EVENTS],
+    arenaMastery:['glass' as const], tour:{ completed:{styles:1, mastery:0}, eliteCompleted:{styles:0, mastery:2} } };
+  const en = render(true,false,late,true);
+  expect(en).toContain('data-testid="wx-cup-mastery-glass"');
+  expect(en).toContain('data-testid="wx-cup-optional-overhead"');
+  expect(en).not.toContain('wx-cup-optional-glass');
+  expect(en).toContain('It’s optional; your medal stays yours.');
+  expect(en).toContain('Regular tours completed: styles 1 · mastery 0');
+  expect(en).toContain('Elite tours completed: styles 0 · mastery 2');
+  const readOnly = render(true,true,late,false);
+  expect(readOnly).toContain('Цель выполнена');
+  expect(readOnly).not.toMatch(/wx-career-cup-|wx-optional-cup-objective|wx-cup-optional-/);
+  const arena = {...fresh(),cleared:4,localWins:0};
+  expect(render(true,true,arena)).not.toMatch(/wx-cup-mastery-|wx-optional-cup-objective|wx-career-elite-tour-record/);
+  expect(render(false,false,late,true)).not.toMatch(/wx-cup-mastery-|wx-career-elite-tour-record/);
 });
