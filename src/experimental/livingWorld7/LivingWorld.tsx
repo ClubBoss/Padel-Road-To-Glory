@@ -47,7 +47,7 @@ function ArenaStop({ state, ru, t }: { state: DeltaState; ru: boolean; t: T }) {
   const open = h.clubs.every(Boolean);
   const status = !open ? 'locked' : won === h.cups.length ? 'won' : 'current';
   const label = status === 'locked'
-    ? t('Arena cups: open after all four club titles', 'Кубки Арены: откроются после четырёх титулов клубов')
+    ? t('Arena cups: next after all four club titles', 'Кубки Арены: следующий этап после четырёх титулов клубов')
     : t(`Arena cups: ${won} of ${h.cups.length} won`, `Кубки Арены: ${won} из ${h.cups.length} взято`);
   return (
     <li data-status={status} data-arena="true">

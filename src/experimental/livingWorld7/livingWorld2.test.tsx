@@ -115,7 +115,7 @@ describe('world book, wave 2', () => {
     const html = renderToStaticMarkup(<WorldBook state={base} ru={false} t={tEn} />);
     expect(html).not.toContain('data-testid="lw-honours"');
     expect(html).toMatch(/data-status="locked" data-arena="true"/);
-    expect(html).toContain('aria-label="Arena cups: open after all four club titles"');
+    expect(html).toContain('aria-label="Arena cups: next after all four club titles"');
     expect(html).toContain('data-testid="lw-place-0"');
     expect(html).toContain(clubPlace(0, false)!.replace(/&/g, '&amp;').slice(0, 20));
     expect(html).not.toContain('Camila &amp; Diego');

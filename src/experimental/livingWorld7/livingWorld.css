@@ -123,7 +123,7 @@ div.lw-road-stop{cursor:default}
 .lw-road>li[data-status=current] .lw-road-stop::before{box-shadow:0 0 0 3px rgba(243,205,141,.25),0 0 14px rgba(243,205,141,.35);animation:lw-pulse 2.4s ease-in-out infinite}
 .lw-road-mark{position:absolute;top:15px;left:50%;transform:translateX(-50%);z-index:3;display:grid;place-items:center;min-width:26px;height:26px;color:#e9d9bf}
 .lw-road-mark img{display:block;filter:drop-shadow(0 2px 3px rgba(0,0,0,.6))}
-.lw-road-you{padding:2px 7px;border-radius:999px;font-size:11px;font-weight:800;letter-spacing:.04em;color:#2d2420;background:#f3cd8d}
+.lw-road-you{white-space:nowrap;padding:2px 7px;border-radius:999px;font-size:11px;font-weight:800;letter-spacing:.04em;color:#2d2420;background:#f3cd8d}
 .lw-road-school{font-size:11px;font-weight:700;color:var(--accent);max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .lw-road>li[data-status=locked]:not([data-teaser]) .lw-road-school{color:#9d8d78}
 @keyframes lw-pulse{0%,100%{box-shadow:0 0 0 3px rgba(243,205,141,.2),0 0 10px rgba(243,205,141,.25)}50%{box-shadow:0 0 0 3px rgba(243,205,141,.4),0 0 18px rgba(243,205,141,.5)}}
