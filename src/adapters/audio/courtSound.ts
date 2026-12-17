@@ -57,10 +57,24 @@ export class CourtSound {
       source.playbackRate.value = 0.88 + court.strength * 0.22;
       level.gain.value = PEAK_LEVEL[court.kind] * (0.55 + court.strength * 0.45);
       source.connect(level);
-      level.connect(this.bus);
+      let panner: StereoPannerNode | undefined;
+      if (court.pan && Number.isFinite(court.pan)) {
+        try {
+          panner = this.ctx.createStereoPanner?.();
+          if (panner) {
+            panner.pan.value = Math.max(-1, Math.min(1, court.pan));
+            panner.connect(this.bus);
+          }
+        } catch {
+          panner?.disconnect();
+          panner = undefined;
+        }
+      }
+      level.connect(panner ?? this.bus);
       source.onended = () => {
         source.disconnect();
         level.disconnect();
+        panner?.disconnect();
         this.voices.delete(source);
       };
       source.start();

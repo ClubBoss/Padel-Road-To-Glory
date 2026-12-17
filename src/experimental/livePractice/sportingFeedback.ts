@@ -1,3 +1,4 @@
+import { COURT_WORLD } from '../integratedMatch/courtProjection';
 import type { CourtImpact } from '../../adapters/audio/courtImpacts';
 import type { SoundKind } from '../../adapters/audio/soundFx';
 import type { Athlete, PracticeEvent } from './simulation';
@@ -28,6 +29,14 @@ export function courtImpact(event: PracticeEvent): CourtImpact | undefined {
     if (event.surface === 'floor') return { kind: 'turf', strength: 0.65 };
     if (event.surface === 'net') return { kind: 'net', strength: 0.55 };
   }
+}
+
+/** Place only an actual ball contact in the stereo field. Footsteps and
+ * point/fault semantics keep their existing centre/mute path. */
+export function spatialCourtImpact(event: PracticeEvent): CourtImpact | undefined {
+  const impact = courtImpact(event);
+  if (!impact || (event.kind !== 'stroke' && event.kind !== 'surface') || !Number.isFinite(event.x)) return impact;
+  return { ...impact, pan: Math.min(1, Math.max(-1, event.x / COURT_WORLD.HALF_W)) * 0.44 };
 }
 
 /** Presentation cue for Alex's real court displacement, sampled once per kernel tick. */

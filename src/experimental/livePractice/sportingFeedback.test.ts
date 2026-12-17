@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { buildCourtImpulses } from '../../adapters/audio/courtImpacts';
-import { baselineTone, courtImpact, FootstepTracker, racketHaptic } from './sportingFeedback';
+import { baselineTone, courtImpact, FootstepTracker, racketHaptic, spatialCourtImpact } from './sportingFeedback';
 import { PracticePoint, SCENARIOS, type PracticeEvent } from './simulation';
 
 describe('sporting audio comparison', () => {
@@ -44,6 +44,17 @@ describe('sporting audio comparison', () => {
     ];
     expect(events.map(courtImpact)).toEqual([undefined, undefined, undefined]);
     expect(events.map(baselineTone)).toEqual([undefined, undefined, 'point_loss']);
+  });
+
+  it('locates real materials without widening sound beyond the court or adding point and serve-marker effects', () => {
+    const glass: PracticeEvent = { kind:'surface',tick:2,surface:'glass',team:'near',x:-5,y:1,z:2,wall:'side_left' };
+    expect(spatialCourtImpact(glass)).toEqual({ ...courtImpact(glass), pan:-0.44 });
+    expect(spatialCourtImpact({ ...glass, x:99, wall:'side_right' })?.pan).toBe(0.44);
+    expect(spatialCourtImpact({ ...glass, x:0 })?.pan).toBe(0);
+    expect(spatialCourtImpact({ ...glass, x:NaN })).toEqual(courtImpact(glass));
+    expect(spatialCourtImpact({ ...glass, surface:'mesh' })).toBeUndefined();
+    expect(spatialCourtImpact({kind:'serve',tick:1,actor:'alex',attempt:1,deuce:true,x:2,y:.42,z:6,speed:16})).toBeUndefined();
+    expect(spatialCourtImpact({kind:'point',tick:3,winner:'near',reason:'second_bounce'})).toBeUndefined();
   });
 
   it('derives a footstep from displacement and clears distance on a stop or reset', () => {

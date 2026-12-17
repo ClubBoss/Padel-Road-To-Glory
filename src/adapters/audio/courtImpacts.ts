@@ -4,6 +4,8 @@ export type CourtImpactKind = 'racket' | 'hard_racket' | 'soft_racket' | 'glass'
 export interface CourtImpact {
   readonly kind: CourtImpactKind;
   readonly strength: number;
+  /** Optional stereo location. Centre is also the fallback on mono/older outputs. */
+  readonly pan?: number;
 }
 
 export const IMPACT_SAMPLE_RATE = 24_000;

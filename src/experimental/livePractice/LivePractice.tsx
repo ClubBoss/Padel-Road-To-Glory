@@ -25,7 +25,7 @@ import { HOLDOUT_SCENARIOS, type ActorId, type Direction, type PracticeEvent, ty
 import { pointFeedback } from '../waveX3/playtestFeedback';
 import type { Finish, PointResult } from './ball';
 import { ballOnsetContrastEnabled, continuousCourtPresentationEnabled, courtFeel, courtFeelEnabled, courtTone, wave1CourtReadabilityEnabled } from './courtFeel';
-import { baselineTone, courtImpact, FootstepTracker, racketHaptic } from './sportingFeedback';
+import { baselineTone, courtImpact, FootstepTracker, racketHaptic, spatialCourtImpact } from './sportingFeedback';
 import { MatchPlayback, type PlaybackSpeed } from './playbackSpeed';
 import './livePractice.css';
 
@@ -637,7 +637,8 @@ export function LivePractice({ disposable }: { disposable?: DisposableLiveSet } 
           if (event.kind === 'whiff') showCue('whiff', 85);
           if (event.kind === 'stroke' && event.offGlass) showCue('recovery', 95);
           if (audio) {
-            audio.play(experience ? courtTone(event, point.serve?.attempt) : baselineTone(event, point.serve?.attempt), courtImpact(event));
+            audio.play(experience ? courtTone(event, point.serve?.attempt) : baselineTone(event, point.serve?.attempt),
+              clubhouseHud ? spatialCourtImpact(event) : courtImpact(event));
             if (hapticsRef.current) {
               const pattern = racketHaptic(event);
               if (pattern) vibrate(pattern);
@@ -779,7 +780,7 @@ export function LivePractice({ disposable }: { disposable?: DisposableLiveSet } 
       cancelAnimationFrame(raf);
       controls.current = null;
     };
-  }, [ballNameplateGap, ballOnsetContrast, compareAudio, playtest, experience, heldAimAck, clubhousePressureCopy]);
+  }, [ballNameplateGap, ballOnsetContrast, compareAudio, playtest, experience, heldAimAck, clubhouseHud, clubhousePressureCopy]);
 
   useEffect(() => {
     if (compareAudio) audioSession.current?.configure(audioMode, muted ? 0 : volume / 100);
