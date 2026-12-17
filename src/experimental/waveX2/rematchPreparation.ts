@@ -1,5 +1,6 @@
 import type { MatchPlan } from '../../core/match/rallyTrace';
 import { DELTA_PLANS, type DeltaState } from '../w19/deltaEngine';
+import type { LiveMatchRecord } from '../liveSettlement/record';
 import { developmentMatchMode } from './developmentMatchReturn';
 import { matchIntent, rematchSelection, type MatchChoice } from './waveX2Model';
 
@@ -52,11 +53,28 @@ export function resultPreparationTarget(
   state: DeltaState,
   result: { source: 'live' | 'canonical'; rival: string; won: boolean; champion?: boolean;
     arenaEvent?: unknown; cashCents: number; scoreLabel: string },
-  { legacy, quickDevelopment }: { legacy: boolean; quickDevelopment: boolean },
+  { legacy, quickDevelopment, liveDevelopment }: {
+    legacy: boolean; quickDevelopment: boolean;
+    liveDevelopment?: { record?: Pick<LiveMatchRecord, 'matchId' | 'setup' | 'outcome'>; latestCredit?: string;
+      plan: MatchPlan; side?: 'left' | 'right' };
+  },
 ): PreparationTarget | undefined {
   if (result.won || result.arenaEvent || !rematchSelection(state, { rival: result.rival, champion: result.champion }, true)) return;
   const target = { career: state.athlete.createdAtMs, seq: state.matchSeq, frontier: state.cleared,
     rival: result.rival, champion: Boolean(result.champion) };
+  // Carry current editable preparation through Develop/reload, never copy a prior
+  // frozen side over a user's current choice or start a set from the receipt.
+  const live = liveDevelopment?.record;
+  const score = live?.outcome.finalScore;
+  if (liveDevelopment && result.source === 'live' && !result.champion &&
+    live?.matchId && live.matchId === liveDevelopment.latestCredit &&
+    live.setup.seq === state.matchSeq && live.setup.rivalName === result.rival &&
+    live.outcome.winner === 'far' && score?.setsWonPlayer === 0 && score.setsWonOpponent === 1 &&
+    result.scoreLabel === `${score.gamesPlayer}–${score.gamesOpponent}`) {
+    const prep = { ...target, development: 'live' as const, plan: liveDevelopment.plan,
+      ...(liveDevelopment.side ? { side: liveDevelopment.side } : {}) };
+    if (preparationChoice(state, prep, true)) return prep;
+  }
   if (legacy && preparationChoice(state, target)) return target;
   const last = state.last;
   if (!quickDevelopment || result.source !== 'canonical' || result.champion || !last ||

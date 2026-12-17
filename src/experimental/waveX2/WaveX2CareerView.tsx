@@ -425,6 +425,9 @@ export function WaveX2CareerView({
     const target = resultPreparationTarget(state, rewardInfo, {
       legacy: rematchPreparation,
       quickDevelopment: enterDevelopment && developmentPreparationEnabled && !problemText && !onReopen,
+      liveDevelopment: enterDevelopment && developmentPreparationEnabled && !problemText && !onReopen
+        ? { record: liveRecord, latestCredit: convergence?.rpg.earnedSets.at(-1), plan,
+          side: courtSideEnabled ? courtSide : undefined } : undefined,
     });
     if (target) {
       setChoice(undefined);

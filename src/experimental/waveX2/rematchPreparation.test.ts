@@ -92,6 +92,21 @@ describe('return from development prepares only a tab-local continuation', () =>
     expect(resultPreparationTarget(state, { ...result, source: 'live', rival: target.rival }, gates)).toEqual(target);
   });
 
+  it('persists current editable Live plan and side only for the exact credited ordinary loss', () => {
+    const result = {source:'live' as const, rival:target.rival, won:false, scoreLabel:'2–4', cashCents:0};
+    const record = {matchId:'actual-live', setup:{seq:1,rivalName:target.rival,courtSideV1:'right'},
+      outcome:{winner:'far',finalScore:{setsWonPlayer:0,setsWonOpponent:1,gamesPlayer:2,gamesOpponent:4}}} as unknown as NonNullable<NonNullable<Parameters<typeof resultPreparationTarget>[2]['liveDevelopment']>['record']>;
+    const liveDevelopment = {record,latestCredit:'actual-live',plan:'net_pressure' as const,side:'left' as const};
+    const opts = {legacy:false, quickDevelopment:false, liveDevelopment};
+    const prep = resultPreparationTarget(state,result,opts);
+    expect(prep).toEqual({...target,development:'live',plan:'net_pressure',side:'left'});
+    expect(preparationChoice(state,readPreparationTarget('one',{getItem:()=>JSON.stringify(prep)}),true))
+      .toEqual({kind:'ordinary',name:target.rival});
+    expect(resultPreparationTarget(state,result,{...opts,liveDevelopment:{...liveDevelopment,latestCredit:'quick:1'}})).toBeUndefined();
+    expect(resultPreparationTarget({...state,matchSeq:2},result,opts)).toBeUndefined();
+    expect(resultPreparationTarget(state,{...result,scoreLabel:'1–4'},opts)).toBeUndefined();
+  });
+
   it('preserves supported post-title Quick, not an unqualified event or changed mode', () => {
     const afterTitle = { ...state, cleared: 4 };
     const next = matchIntent(afterTitle);
