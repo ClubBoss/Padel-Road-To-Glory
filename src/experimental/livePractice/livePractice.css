@@ -822,3 +822,26 @@
 .live-practice[data-ux-direction="clubhouse"] .paired-score[data-score-beat="game"][data-score-side="near"] .paired-score-value.paired-score-left {
   box-shadow: inset 0 -2px #a8dfcf, inset 0 -5px #a8dfcf59;
 }
+
+/* Compact court Settings overflow escape. At extreme zoom or short heights,
+   keep the whole dialog scrollable rather than allowing its options row to
+   collapse between fixed title and action bands. No sticky band can obscure
+   the option the browser scrolls into keyboard focus in this fallback. */
+@container court (max-width: 240px) {
+  .live-practice[data-ux-direction="clubhouse"] .live-practice-menu {
+    grid-template-rows: repeat(3, max-content);
+    overflow-y: auto;
+  }
+  .live-practice[data-ux-direction="clubhouse"] .clubhouse-settings-options {
+    overflow: visible;
+  }
+}
+@media (max-height: 360px) {
+  .live-practice[data-ux-direction="clubhouse"] .live-practice-menu {
+    grid-template-rows: repeat(3, max-content);
+    overflow-y: auto;
+  }
+  .live-practice[data-ux-direction="clubhouse"] .clubhouse-settings-options {
+    overflow: visible;
+  }
+}
