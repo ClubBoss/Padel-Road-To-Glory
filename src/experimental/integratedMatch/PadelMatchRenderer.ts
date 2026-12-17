@@ -1,3 +1,4 @@
+import { inBodyScreenEnvelope } from './bodyScreenEnvelope';
 import { splitFlightAtNet } from './flightDepth';
 import { serviceMarkerStrokes } from './readyServiceMarker';
 import {
@@ -1158,9 +1159,10 @@ export class PadelMatchRenderer {
       const ballRadius = ballRadiusPx(frame, stage, ballScreen);
       // A static split outline helps track a screened ball. Keep the opaque
       // core and the trail at their true depth; never project them over a body.
-      screened = Boolean(frame.clearBall && layouts.some(l => ballKey < l.depth
-        && Math.abs(ballScreen.x - l.foot.x) < l.drawH * 0.25
-        && ballScreen.y >= l.foot.y + l.localDrawY && ballScreen.y <= l.foot.y));
+      screened = Boolean(frame.clearBall && layouts.some(l => ballKey < l.depth &&
+        (frame.continuousPresentation ? inBodyScreenEnvelope(l, ballScreen) :
+          Math.abs(ballScreen.x - l.foot.x) < l.drawH * 0.25 &&
+          ballScreen.y >= l.foot.y + l.localDrawY && ballScreen.y <= l.foot.y)));
       for (const l of layouts) {
         if (l.reachWeight <= 0 || between || ghostOver) continue;
         const nearFace =
