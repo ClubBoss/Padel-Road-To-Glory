@@ -322,3 +322,25 @@ it('shows exact unspent development points and free Soft Angle readiness on Club
   expect(angleHtml).toContain('data-testid="home-soft-angle-ready"');
   expect(angleHtml).not.toContain('Review Soft Angle');
 });
+
+it('offers the real Soft Angle review handoff only when learning can be reached', () => {
+  const rpg = {...freshRpg(), xp: 12, sets: 1, ranks: {...freshRpg().ranks, control: 1}};
+  const base = {state, playtest: true, living: true, experience: true, premium2: true, clubhouse: true,
+    ru: false, t, disabled: false, busyPlay: false, onPlay: noop, onOpenMatchday: noop, onOpenWardrobe: noop,
+    onOpenTraining: noop, onUpgradeHome: noop, onCollect: noop, athleteDevelopment: {rpg, open: noop, reviewSoftAngle: noop}};
+  const render = (props = {}) => renderToStaticMarkup(<WaveX2Home {...base} {...props} />);
+  expect(render()).toContain('Review Soft Angle · free to learn');
+  expect(render()).not.toContain('Choose a drill');
+  for (const props of [
+    {clubhouse: false},
+    {disabled: true},
+    {busyPlay: true},
+    {state: {...state, draft: {rivalName: 'Mia & Leo'} as NonNullable<typeof state.draft>}},
+    {athleteDevelopment: {...base.athleteDevelopment, rpg: {...rpg, sets: 0}}},
+    {athleteDevelopment: {...base.athleteDevelopment, rpg: {...rpg, learnedAngle: true}}},
+    {athleteDevelopment: {rpg, open: noop}},
+  ]) expect(render(props)).not.toContain('home-review-soft-angle');
+  const withPoint = render({athleteDevelopment: {...base.athleteDevelopment, rpg: {...rpg, xp: 25}}});
+  expect(withPoint).toContain('home-review-soft-angle');
+  expect(withPoint).toContain('home-review-points');
+});

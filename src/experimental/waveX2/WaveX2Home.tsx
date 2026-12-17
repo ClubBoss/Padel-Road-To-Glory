@@ -101,7 +101,7 @@ export function WaveX2Home({
   earthRemainingMs?: number;
   onOpenEarthTraining?: (keyboard: boolean) => void;
   drillStatusButton?: boolean;
-  athleteDevelopment?: { rpg: RpgState; open: (keyboard: boolean) => void };
+  athleteDevelopment?: { rpg: RpgState; open: (keyboard: boolean) => void; reviewSoftAngle?: () => void };
   drillReceipt?: DrillReceipt;
   trainingMatch?: TrainingMatchTarget;
   drillContinuation?: DrillContinuation;
@@ -397,10 +397,14 @@ export function WaveX2Home({
       {clubhouse && athleteDevelopment && (() => {
         const freeSp = availableSp(athleteDevelopment.rpg);
         const angleReady = !state.draft && angleAccess(athleteDevelopment.rpg) && !athleteDevelopment.rpg.learnedAngle;
+        const reviewSoftAngle = angleReady && !disabled && !busyPlay && athleteDevelopment.reviewSoftAngle;
         return <div className="x2-card x2-row" data-testid="home-athlete-development">
           <div className="clubhouse-home-dev-copy">
             <SavedAthleteCadence rpg={athleteDevelopment.rpg} t={t} />
-            {angleReady && <small className="clubhouse-home-angle-ready" data-testid="home-soft-angle-ready">
+            {reviewSoftAngle ? <button type="button" className="x2-btn is-small is-quiet" style={{ minHeight: 44 }}
+              data-testid="home-review-soft-angle" onClick={reviewSoftAngle}>
+              {t('Review Soft Angle · free to learn', 'К «Мягкому углу» · изучение бесплатно')}
+            </button> : angleReady && <small className="clubhouse-home-angle-ready" data-testid="home-soft-angle-ready">
               {t('Soft Angle ready to learn · free', '«Мягкий угол» доступен бесплатно')}
             </small>}
           </div>
@@ -412,7 +416,7 @@ export function WaveX2Home({
                   ? t('Review 1 development point', 'К 1 очку развития')
                   : t(`Review ${freeSp} development points`, `К очкам развития (${freeSp})`)}
               </button>
-            : !active && !earth && !showTrainingMatch && <button type="button" className="x2-btn is-small" style={{minHeight:44}}
+            : !reviewSoftAngle && !active && !earth && !showTrainingMatch && <button type="button" className="x2-btn is-small" style={{minHeight:44}}
                 onClick={event => athleteDevelopment.open(event.detail === 0)}>
                 {t('Choose a drill', 'Выбрать тренировку')}
               </button>}

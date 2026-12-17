@@ -13,7 +13,7 @@ import { getUniverseStory } from '../livingUniverse/universeStory';
 import type { VerifiedLivePpBlock } from '../liveSettlement/candidateSave';
 import { EarthTraining } from './EarthTraining';
 import type { AthleteTrainerBudgetControls } from '../incrementalV02/AthleteTrainerBudget';
-import { availableSp, level, permanentRank, type RpgState } from '../../lib/legacies/progression';
+import { angleAccess, availableSp, level, permanentRank, type RpgState } from '../../lib/legacies/progression';
 import type { CandidateAction } from '../liveSettlement/candidateCareer';
 import { tideSoftAngleDecision } from './LegacyPier';
 import { LegacyAthlete } from './LegacyAthlete';
@@ -610,6 +610,20 @@ export function WaveX2CareerView({
     if (axis !== 'endurance' || completeRpg) setFocusAxis(axis);
     goFromControl('athlete', keyboard, 'training');
   };
+  const homeTechniqueRequest = useRef(false);
+  useEffect(() => {
+    if (!homeTechniqueRequest.current) return;
+    homeTechniqueRequest.current = false;
+    if (tab !== 'athlete' || athleteTab !== 'training' || modal || onReopen || problemText || pendingPlay) return;
+    const control = routeContent.current?.querySelector<HTMLButtonElement>('[data-testid="convergence-angle"]');
+    const technique = control?.closest('details');
+    const attributes = technique?.parentElement?.closest<HTMLDetailsElement>('details.em2-progression');
+    if (!control || control.disabled || !technique || !attributes) return;
+    attributes.open = true;
+    technique.open = true;
+    control.scrollIntoView({ block: 'center', behavior: 'instant' });
+    control.focus({ preventScroll: true });
+  }, [tab, athleteTab, modal, onReopen, problemText, pendingPlay]);
   const openAllocationFromResult = useRef(false);
   const resultFocus = useRef<'attributes' | 'training' | undefined>(undefined);
   useEffect(() => {
@@ -943,7 +957,11 @@ export function WaveX2CareerView({
                   resultFocus.current = 'attributes';
                 }
                 goFromControl('athlete', keyboard, 'training');
-              } } : undefined}
+              }, reviewSoftAngle: !disabled && !modal && !onReopen && !problemText && !pendingPlay &&
+                angleAccess(convergence.rpg) && !convergence.rpg.learnedAngle ? () => {
+                  homeTechniqueRequest.current = true;
+                  go('athlete', 'training');
+                } : undefined } : undefined}
             earthRemainingMs={completeRpg && !onReopen && !problemText ? convergence?.earth : undefined}
             onOpenEarthTraining={keyboard => goFromControl('athlete', keyboard, 'training')}
             drillStatusButton={contextualDrill}
