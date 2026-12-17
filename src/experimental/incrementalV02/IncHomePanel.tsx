@@ -154,7 +154,16 @@ export function IncHomePanel({ prop, state, ru, t, disabled, earthActive, earthC
           });
           const alternate = one.count > 0 && postponed(price);
           const maxAlternate = max.count >= 2 && postponed(max.cost);
-          const maxNote = maxAlternate ? `inc2-max-tradeoff-${k}` : undefined;
+          const packageCut = clubhouse && inc.version === 2 && !busy && !clipBlocked && !capped &&
+            max.count >= 2 && !maxAlternate
+            ? TRACKS.flatMap(other => {
+                if (other === k || other === 'computer' ||
+                    (other === 'endurance' ? earthCapped : state.athlete.axes[other] >= DEVELOPMENT_CAP)) return [];
+                const before = quote(inc, cashCents, other, 'max').count;
+                const after = quote(inc, cashCents - max.cost, other, 'max').count;
+                return after >= 1 && before - after >= 2 ? [{ other, before, after }] : [];
+              }).sort((a, b) => (b.before - b.after) - (a.before - a.after))[0] : undefined;
+          const maxNote = maxAlternate || packageCut ? `inc2-max-tradeoff-${k}` : undefined;
           const purchaseNote = !full && (!one.count || alternate)
             ? maxAlternate && maxAlternate === alternate ? maxNote : `inc2-buy-note-${k}`
             : undefined;
@@ -198,6 +207,10 @@ export function IncHomePanel({ prop, state, ru, t, disabled, earthActive, earthC
                   </button>
                 </>}
                 {maxAlternate && maxAlternate !== alternate && <small id={maxNote} className="inc2-max-tradeoff">{t(...choiceCopy.maxLater)}: {trackCopy(t, maxAlternate)[0]}</small>}
+                {packageCut && <small id={maxNote} className="inc2-max-tradeoff">{
+                  t(`After Max: ${trackCopy(t, packageCut.other)[0]} · ${packageCut.before} → ${packageCut.after} affordable levels`,
+                    `После «Макс.»: ${trackCopy(t, packageCut.other)[0]} · доступно уровней: ${packageCut.before} → ${packageCut.after}`)
+                }</small>}
               </div>
             </li>
           );

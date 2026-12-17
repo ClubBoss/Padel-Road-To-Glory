@@ -117,3 +117,18 @@ it('shows real keep/buy/max time-to-rank choices on the existing Home row', () =
     expect(html).not.toContain('data-testid="inc2-rank-plan-power"');
   }
 });
+
+it('names the largest competing Max package that would shrink without claiming its trainer is locked', () => {
+  const state = initializeDevelopment(delta);
+  const v2 = freshInc(state,'phase2-200',undefined,INC_VERSION_V2);
+  const render = (cashCents: number, ru = false, disabled = false, clubhouse = true) =>
+    renderToStaticMarkup(<IncHomePanel state={state} clubhouse={clubhouse} disabled={disabled} ru={ru}
+      t={(en,local)=>ru?local:en} prop={{inc:v2,cashCents,act:noop}} />);
+  expect(render(50960)).toContain('After Max: Agility trainer · 15 → 2 affordable levels');
+  expect(render(128660,true)).toContain('После «Макс.»: Тренажёр ловкости · доступно уровней: 24 → 10');
+  expect(render(50960)).toMatch(/data-testid="inc2-max-power"[^>]*aria-describedby="inc2-max-tradeoff-power"/);
+  expect(render(20500)).not.toContain('After Max: Agility trainer');
+  expect(render(20500)).toContain('Max postpones: Agility trainer');
+  expect(render(50960,false,true)).not.toContain('After Max: Agility trainer');
+  expect(render(50960,false,false,false)).not.toContain('After Max: Agility trainer');
+});
