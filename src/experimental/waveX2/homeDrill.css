@@ -62,3 +62,5 @@
     box-shadow: 0 3px 8px #0003;
   }
 }
+
+.hd-skip{min-block-size:44px;border:0;background:transparent;color:#c4d4de;text-decoration:underline;text-underline-offset:3px;overflow-wrap:anywhere}

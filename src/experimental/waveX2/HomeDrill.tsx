@@ -8,6 +8,7 @@ import {
 } from '../v10c/development';
 import type { DeltaState } from '../w19/deltaEngine';
 import { AXIS, trainingClock, type T } from './waveX2Model';
+import type { TrainingMatchTarget } from './TrainingMatchHandoff';
 import { completedDrill, completedEarthDrill, type DrillReceipt, type EarthDrillState } from './drillProgress';
 import { ALEX_X3_BUST_THUMB } from '../waveX3/waveX3Assets';
 import { permanentRank, type RpgState } from '../../lib/legacies/progression';
@@ -44,12 +45,13 @@ export function confirmedHomeDrillStart(before: DeltaState, after: DeltaState | 
 }
 
 const icon = {power: Zap, agility: Footprints, control: Target};
-export function HomeDrill({curve, rpg, earthSeconds, completeRpg, nextTrainingUx = false, state, ru, t, open, disabled, receipt, onClose, onTrain, onCoach, onToggle, onStop, onGear, onOptions, onReviewPrimary}: {
+export function HomeDrill({curve, rpg, earthSeconds, completeRpg, nextTrainingUx = false, state, ru, t, open, disabled, receipt, onClose, onTrain, onCoach, onToggle, onStop, onGear, onOptions, onReviewPrimary, practiceReturn}: {
   /** V0.2: the authoritative effort curve and trainer bonus, so previews match what is credited. */ curve?: EffortCurve;
   rpg?: RpgState; earthSeconds?: number; completeRpg?: boolean; nextTrainingUx?: boolean; state: DeltaState; ru: boolean; t: T; open: boolean; disabled: boolean; receipt?: DrillReceipt;
   onClose: () => void; onTrain: (a: PrimaryAxisId, long: boolean) => void | Promise<boolean>; onCoach: (a: PrimaryAxisId) => void | Promise<boolean>;
   onToggle: () => void; onStop: () => void; /** Omitted in the V0.2 slice, where Home trainers replace the one-off gear. */ onGear?: (a: PrimaryAxisId) => void; onOptions: (a: PrimaryAxisId, keyboard: boolean) => void;
   onReviewPrimary?: (a: PrimaryAxisId, keyboard: boolean) => boolean;
+  practiceReturn?: TrainingMatchTarget;
 }) {
   const ref = useRef<HTMLDialogElement>(null);
   const trainableMask = AXES.reduce((mask, key, index) => state.athlete.axes[key] < 30 ? mask | (1 << index) : mask, 0);
@@ -182,6 +184,14 @@ export function HomeDrill({curve, rpg, earthSeconds, completeRpg, nextTrainingUx
         {completeRpg && !earthRunning && <p className="hd-hint" data-testid="hd-away-start">
           {t('Started sessions can finish while you’re away. No sets start by themselves.', 'Начатые занятия могут завершиться без вас. Сеты сами не начинаются.')}
         </p>}
+        {practiceReturn?.mode === 'live' && !disabled && !state.draft && !state.training && !earthRunning && startStatus !== 'saving' &&
+          <button type="button" className="hd-skip" data-testid="hd-decline-practice"
+            aria-label={t(`Skip drill · ${practiceReturn.rival} match setup`, `Пропустить тренировку · подготовка к матчу с ${practiceReturn.rival}`)}
+            onClick={event => {
+              if (issuing.current) return;
+              ref.current?.close();
+              practiceReturn.open(event.detail === 0);
+            }}>{t(`Skip drill · ${practiceReturn.rival}`, `Без тренировки · ${practiceReturn.rival}`)}</button>}
         <div className="hd-details">
           {onGear && <button type="button" disabled={blocked || gear || state.athlete.economy.cashCents < HOME_EQUIPMENT_COST} data-testid="hd-gear" onClick={() => onGear(a)}>
             {gear ? t('Gear owned','Инвентарь куплен') : t('Home gear','Тренажёр') + ' ' + formatCashCents(HOME_EQUIPMENT_COST) + ' · ' + (long ? '60 → 90' : '12 → 18')}

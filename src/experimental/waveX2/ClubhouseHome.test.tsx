@@ -227,3 +227,21 @@ it('leads the eligible first session with one reachable win and retains title pr
     expect(render(change)).not.toContain('wx-first-win-goal');
   }
 });
+
+it('makes the held Live rival reachable without starting a drill, only when an exact return is provided', async () => {
+  const signed = {rival:'Rafa & Bea', mode:'live' as const, open:noop};
+  const render = (change: Partial<Parameters<typeof HomeDrill>[0]> = {}) => renderToStaticMarkup(<HomeDrill
+    state={state} open disabled={false} nextTrainingUx ru={false} t={t} onClose={noop}
+    onTrain={noop} onCoach={noop} onToggle={noop} onStop={noop} onOptions={noop} practiceReturn={signed} {...change}/>);
+  const html = render();
+  expect(html).toContain('data-testid="hd-start"');
+  expect(html).toMatch(/data-testid="hd-decline-practice"[^>]*>Skip drill · Rafa &amp; Bea/);
+  for (const change of [{practiceReturn:undefined}, {disabled:true}, {open:false},
+    {state:startHomeProgram(state,'power')}, {state:{...state,draft:{rivalName:signed.rival} as NonNullable<typeof state.draft>}}])
+    expect(render(change)).not.toContain('hd-decline-practice');
+  const { readFileSync } = await import('node:fs');
+  const view = readFileSync(new URL('./WaveX2CareerView.tsx',import.meta.url),'utf8');
+  expect(view).toMatch(/practiceReturn === preparation[\s\S]*?preparedIntent\?\.rivalName === practiceReturn.rival/);
+  const sheet = readFileSync(new URL('./HomeDrill.tsx',import.meta.url),'utf8');
+  expect(sheet).toMatch(/data-testid="hd-decline-practice"[\s\S]*?ref.current\?\.close\(\);[\s\S]*?practiceReturn.open\(event.detail === 0\);/);
+});

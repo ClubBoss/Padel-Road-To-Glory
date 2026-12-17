@@ -484,6 +484,7 @@ export function WaveX2CareerView({
       setChoice(undefined);
       rememberPreparation(target);
     }
+    return target;
   }
 
   const go = (next: Tab, sub?: X2AthleteTab) => {
@@ -582,6 +583,10 @@ export function WaveX2CareerView({
   }
 
   const [drillOpen, setDrillOpen] = useState(false);
+  const [practiceReturn, setPracticeReturn] = useState<PreparationTarget>();
+  useEffect(() => {
+    if (!drillOpen) setPracticeReturn(undefined);
+  }, [drillOpen]);
   const [focusAxis, setFocusAxis] = useState<PrimaryAxisId | 'endurance'>();
   const [trainingFocusRequest, setTrainingFocusRequest] = useState<TrainingFocusRequest>();
   const focusFromHomeDrill = useRef(false);
@@ -708,6 +713,12 @@ export function WaveX2CareerView({
   const gearReady = nextTrainingUx && !disabled && incremental?.inc.version === INC_VERSION_V2
     && trainingMode && trainingTarget && !pendingPlay && !state.draft && !state.tour?.active && !onReopen && !problemText;
   const trainingMatch = receipt ? developmentMatch : undefined;
+  const declinePractice = drillOpen && tab === 'home' && practiceReturn?.development === 'live' && !practiceReturn.champion &&
+    practiceReturn === preparation && preparedIntent?.rivalName === practiceReturn.rival && developmentMatch?.mode === 'live' &&
+    developmentMatch.rival === practiceReturn.rival ? { ...developmentMatch, open: (keyboard: boolean) => {
+      setDrillOpen(false);
+      developmentMatch.open(keyboard);
+    }} : undefined;
   const reviewUpgrade = gearReady && rewardInfo?.source === 'live' && rewardInfo.won && earned
     ? (model: ModelId, keyboard: boolean) => {
       if (!earned.draws.some(draw => !draw.duplicate && draw.id === model) || !state.archive?.owned.includes(model)) return;
@@ -822,7 +833,7 @@ export function WaveX2CareerView({
 
       {contextualDrill && <HomeDrill curve={incremental?.curve} nextTrainingUx={nextTrainingUx} completeRpg={completeRpg} rpg={convergence?.rpg} earthSeconds={convergence?.earth === undefined ? undefined : Math.ceil(convergence.earth / 1000)}
         state={state} ru={ru} t={t} open={drillOpen && !onReopen && tab === 'home' && !modal}
-        disabled={disabled} receipt={receipt} onClose={() => setDrillOpen(false)}
+        disabled={disabled} receipt={receipt} practiceReturn={declinePractice} onClose={() => setDrillOpen(false)}
         onTrain={(axis, long) => {
           const requested = !long && !disabled && !state.development?.home && !state.development?.coach
             ? shortDrillSelection.current : undefined;
@@ -1253,7 +1264,8 @@ export function WaveX2CareerView({
             go('athlete', 'training');
           }} : undefined}
           onTrain={() => {
-            prepareFromResult(true);
+            const target = prepareFromResult(true);
+            setPracticeReturn(contextualDrill && target?.development === 'live' && !target.champion ? target : undefined);
             if (rematchPreparation && contextualDrill) resultFocus.current = 'training';
             onDismissReward();
             openTraining();
