@@ -310,15 +310,16 @@ export class PadelMatchRenderer {
 
     // LAYER 7: Subtle Foreground Near Rear-Glass Glaze
     this.renderForegroundNearGlassGlaze(ctx, stage, framing, frame.visualMode === 'premium-v1');
+    const protectGlassRebound = Boolean(visibleFlight && observed?.kind === 'glass');
     let ballOutline: BallOutline | undefined;
     if ((observed?.kind === 'contact' && (ballGapLive || groundOnsetContrast)) ||
-      (visibleFlight && options.ballNameplateCutout)) {
+      (visibleFlight && options.ballNameplateCutout) || protectGlassRebound) {
       const radius = ballRadiusPx(frame, stage, ballScreen) + ballRimWidth(frame, ballGapLive);
       const squash = options.reducedMotion ? 1 : (frame.ball.squash || 1);
       ballOutline = { x: ballScreen.x, y: ballScreen.y, rx: radius * (2 - squash) + 0.25, ry: radius * squash + 0.25 };
     }
     if (observed && observed.kind !== 'bounce') this.renderObservedCourtMark(ctx, observed, stage, framing, options.reducedMotion, Boolean(frame.continuousPresentation),
-      ballGapLive || groundOnsetContrast ? ballOutline : undefined);
+      ballGapLive || groundOnsetContrast || protectGlassRebound ? ballOutline : undefined);
 
     // LAYER 8: Crisp Turf Nameplates + Optional Dev-Only Contact Overlay
     // Give the owner tag first claim to its foot anchor. A close partner
@@ -1589,8 +1590,11 @@ export class PadelMatchRenderer {
     }) : undefined;
     const r = protectedRadius ?? baseRadius;
     ctx.save();
-    if (protectedRadius !== undefined && ballOutline) {
-      // Paint the same mark with a small hole, not the ball through an athlete/racket.
+    const clipGlass = mark.kind === 'glass' && continuousPresentation && ballOutline &&
+      Math.hypot(ballOutline.x - p.x, ballOutline.y - p.y) <= r + Math.max(ballOutline.rx, ballOutline.ry) + 2;
+    if ((protectedRadius !== undefined || clipGlass) && ballOutline) {
+      // Protect the live ball from overlaid contact ink, without redrawing it
+      // in front of athletes or glass, or changing where the impact happened.
       // This clip is local to the mark and remains in screen coordinates.
       ctx.beginPath();
       ctx.rect(p.x - 4 * r, p.y - 4 * r, 8 * r, 8 * r);

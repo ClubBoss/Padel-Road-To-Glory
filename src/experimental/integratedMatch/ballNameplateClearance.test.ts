@@ -142,7 +142,16 @@ it('draws the same name and ball position, then restores the label once the ball
     expect(end.fills.some(fill => fill.color === '#efff6e')).toBe(false);
   }
   const glass = { ...contact, observedCourtMark: { kind: 'glass' as const, x: 3.7029, y: 0.0521, z: -5.7457, age: 2 } };
-  expect(render(glass, true, 0.8).clips).toEqual([]);
+  const oldGlass = { ...glass, continuousPresentation: false };
+  expect(render(oldGlass, false, 0.8).clips).toEqual([]);
+  for (const reducedMotion of [true, false]) {
+    const rebound = render(glass, false, 0.8, reducedMotion);
+    expect(rebound.clips).toEqual(['evenodd']);
+    expect(rebound.painted).toContainEqual({color: '#b9effc', alpha: reducedMotion ? 0.92 : 0.96});
+    expect(rebound.translations).toContainEqual([current.x, current.y]);
+    expect(render({ ...glass, ball: { ...glass.ball, visible: false } }, false, 0.8, reducedMotion).clips).toEqual([]);
+    expect(render({ ...glass, observedCourtMark: { ...glass.observedCourtMark, x: -4, z: 9 } }, false, 0.8, reducedMotion).clips).toEqual([]);
+  }
   expect(render(glass, true, 0.81).painted).toEqual(render(glass, false, 0.82).painted);
   // b87 raw #31: authentic early departure, beside the light net tape;
   // preserved coordinate; command evidence only, not a replay or a visual grade.
