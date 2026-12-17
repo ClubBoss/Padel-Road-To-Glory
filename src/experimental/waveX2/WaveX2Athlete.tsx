@@ -1,4 +1,4 @@
-import { angleAccess, availableSp, type RpgState } from '../../lib/legacies/progression';
+import { availableSp, type RpgState } from '../../lib/legacies/progression';
 import { choiceCopy } from '../incrementalV02/choiceCopy';
 import './maxAthlete.css';
 import './freezeExperience.css';
@@ -427,11 +427,8 @@ export function WaveX2Athlete({
       <div className="x2-seg" role="tablist" aria-label={t('Athlete', 'Атлет')}>
         {subTabs.map(k => {
           const spFree = clubhouse && !disabled && !state.draft && playingRpg ? availableSp(playingRpg) : 0;
-          const angleReady = clubhouse && !disabled && !state.draft && playingRpg
-            ? angleAccess(playingRpg) && !playingRpg.learnedAngle : false;
           const caseReady = clubhouse && !disabled && !state.draft && canSport;
           const cue = k === 'training' && spFree > 0 ? `+${spFree}`
-            : k === 'talents' && angleReady ? t('New', 'Нов.')
             : k === 'equipment' && caseReady ? t('Case', 'Кейс') : undefined;
           return (
           <button key={k} type="button" role="tab" id={`${tabId}-${k}`} aria-controls={`${tabId}-panel`}

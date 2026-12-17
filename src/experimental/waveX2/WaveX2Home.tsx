@@ -409,15 +409,9 @@ export function WaveX2Home({
                 data-testid="home-review-points"
                 onClick={event => athleteDevelopment.open(event.detail === 0)}>
                 {freeSp === 1
-                  ? t('Review 1 development point', 'Вложить 1 очко развития')
-                  : t(`Review ${freeSp} development points`, `Вложить очки развития (${freeSp})`)}
+                  ? t('Review 1 development point', 'К 1 очку развития')
+                  : t(`Review ${freeSp} development points`, `К очкам развития (${freeSp})`)}
               </button>
-            : angleReady
-              ? <button type="button" className="x2-btn is-small" style={{minHeight:44}}
-                  data-testid="home-review-angle"
-                  onClick={event => athleteDevelopment.open(event.detail === 0)}>
-                  {t('Review Soft Angle', 'Открыть «Мягкий угол»')}
-                </button>
             : !active && !earth && !showTrainingMatch && <button type="button" className="x2-btn is-small" style={{minHeight:44}}
                 onClick={event => athleteDevelopment.open(event.detail === 0)}>
                 {t('Choose a drill', 'Выбрать тренировку')}

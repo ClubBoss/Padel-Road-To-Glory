@@ -408,7 +408,7 @@ it('moves in the visible order, wraps, and leaves Tab/activation keys native', (
     expect(athleteTabFromKey(full, 'equipment', key)).toBeUndefined();
 });
 
-it('shows truthful Clubhouse subtab readiness cues for unspent SP, free Soft Angle, and affordable Sport case', async () => {
+it('shows truthful Clubhouse subtab readiness cues for unspent SP and affordable Sport case without advertising a live unlock in Talents', async () => {
   const { freshRpg } = await import('../../lib/legacies/progression');
   const noOp = () => {};
   const fresh = createArchiveCareer(1000, 'sport-stable');
@@ -423,7 +423,7 @@ it('shows truthful Clubhouse subtab readiness cues for unspent SP, free Soft Ang
   };
   const clubhouseHtml = renderToStaticMarkup(<WaveX2Athlete {...baseProps} clubhouse />);
   expect(clubhouseHtml).toContain('data-testid="wx-subtab-cue-training">+1');
-  expect(clubhouseHtml).toContain('data-testid="wx-subtab-cue-talents">New');
+  expect(clubhouseHtml).not.toContain('wx-subtab-cue-talents');
   expect(clubhouseHtml).toContain('data-testid="wx-subtab-cue-equipment">Case');
   // Flag-off and active-draft preserve clean baseline tabs
   expect(renderToStaticMarkup(<WaveX2Athlete {...baseProps} clubhouse={false} />)).not.toContain('wx-subtab-cue-');

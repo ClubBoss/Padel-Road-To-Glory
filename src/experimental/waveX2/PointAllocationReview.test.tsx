@@ -130,6 +130,9 @@ it('surfaces actionable Soft Angle and near-cap specialization cues only when el
   const nearHtml = renderToStaticMarkup(<LegacyAthlete {...base} rpg={nearCapNoControl} />);
   expect(nearHtml).toContain('data-testid="legacy-specialization-cue" data-kind="near-cap-control"');
 
+  expect(renderToStaticMarkup(<LegacyAthlete {...base} rpg={{...nearCapNoControl, sets: 0}} />))
+    .not.toContain('near-cap-control');
+
   // Negative checks: draft active, disabled, or non-opt-in hides cue
   expect(renderToStaticMarkup(<LegacyAthlete {...base} rpg={learnable} disabled />)).not.toContain('legacy-specialization-cue');
   expect(renderToStaticMarkup(<LegacyAthlete {...base} rpg={learnable} delta={prepareDeltaMatch(delta, false, 'balanced')} />)).not.toContain('legacy-specialization-cue');

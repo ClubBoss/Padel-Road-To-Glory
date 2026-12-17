@@ -1,5 +1,5 @@
 import { useId, useRef, useState } from 'react';
-import { angleAccess, availableSp, axes, level, permanentRank, thresholds, type Axis, type RpgState } from '../../lib/legacies/progression';
+import { allocate, angleAccess, availableSp, axes, level, permanentRank, thresholds, type Axis, type RpgState } from '../../lib/legacies/progression';
 import type { CandidateAction } from '../liveSettlement/candidateCareer';
 import type { DeltaState } from '../w19/deltaEngine';
 import { archiveBonus } from '../bplus/archive';
@@ -81,7 +81,7 @@ export function LegacyAthlete({ rpg, delta, remaining, disabled, ru, act, cupWit
             text: t('1 point available: invest permanently in an attribute or equip Soft Angle for Live.', 'Доступно 1 очко: вложите его в характеристику навсегда или оснастите «Мягкий угол» для Live.'),
             action: t('Review Soft Angle', 'Открыть «Мягкий угол»'),
           }
-      : free === 1 && nearCap && !canLearn && !rpg.activeAngle && permanentRank(rpg, 'control') === 0
+      : free === 1 && nearCap && !canLearn && !rpg.activeAngle && angleAccess(allocate(rpg, 'control'))
         ? {
             kind: 'near-cap-control' as const,
             text: t('Near cap: investing a point in Control also unlocks free Soft Angle learning.', 'Близко к лимиту: вложение очка в Контроль также откроет бесплатное изучение «Мягкого угла».'),

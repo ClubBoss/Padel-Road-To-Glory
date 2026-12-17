@@ -320,5 +320,5 @@ it('shows exact unspent development points and free Soft Angle readiness on Club
     disabled={false} busyPlay={false} onPlay={noop} onOpenMatchday={noop} onOpenWardrobe={noop} onOpenTraining={noop}
     onUpgradeHome={noop} onCollect={noop} athleteDevelopment={{rpg: angleReady, open: noop}}/>);
   expect(angleHtml).toContain('data-testid="home-soft-angle-ready"');
-  expect(angleHtml).toContain('Review Soft Angle');
+  expect(angleHtml).not.toContain('Review Soft Angle');
 });
