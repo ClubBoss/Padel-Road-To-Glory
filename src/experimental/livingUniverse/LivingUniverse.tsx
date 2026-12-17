@@ -7,7 +7,7 @@ import type { deriveUniverseContext } from './universeContext';
 import './livingUniverse.css';
 
 type UniverseContext = ReturnType<typeof deriveUniverseContext>;
-type Prepare = { label: string; run: (keyboard: boolean) => void };
+type Prepare = { label: string; rivalName?: string; run: (keyboard: boolean) => void };
 
 export function livingUniverseEnabled(path: string, query: URLSearchParams, available: boolean) {
   return available && path === '/playtest' && query.getAll('universe4').length === 1 && query.get('universe4') === '1';
@@ -44,6 +44,7 @@ export function LivingUniverse({ ru, context, onJournal, prepare, clubhouse = fa
     preview: t('preview', 'превью'),
   };
   const prep = mode === 'school' && (!clubhouse || (progress && progress.status !== 'preview')) ? prepare?.(school.id) : undefined;
+  const fieldNote = clubhouse && progress?.status === 'current' && prep;
   const currentSchool = context.schoolProgress.find(item => item.id === context.schoolId && item.status === 'current');
   const currentSchoolName = story.schools.find(item => item.id === currentSchool?.id)?.name;
   const schoolHeading = useRef<HTMLHeadingElement>(null);
@@ -93,13 +94,24 @@ export function LivingUniverse({ ru, context, onJournal, prepare, clubhouse = fa
                 `Чтобы дойти до этой школы, нужен титул: ${progress.prerequisite}.`,
               )}</p>}
             <p>{sport.tip}</p>
-            <div className="universe-practice">
+            {fieldNote ? <aside className="universe-practice universe-field-note" aria-label={t('School field note', 'Запись школы')} data-testid="universe-field-note">
+              <div>
+                <small>{t('School field note', 'Запись школы')}</small>
+                <strong>{fieldNote.rivalName
+                  ? t(`Before facing ${fieldNote.rivalName}`, `Перед матчем: ${fieldNote.rivalName}`)
+                  : t('Prepare your technique', 'Подготовка приёма')}</strong>
+              </div>
+              {context.sceneId === 'testimony' && <blockquote>{school.witness}</blockquote>}
+              <span>{sport.supportedChoice}</span>
+              <span>{sport.courtCue}</span>
+              <button type="button" data-testid="universe-prepare" onClick={event => fieldNote.run(event.detail === 0)}>{fieldNote.label}</button>
+            </aside> : <div className="universe-practice">
               <strong>{clubhouse && !prep ? t('Court note · no Live setup here', 'Заметка о корте · нет подготовки к Live')
                 : t('Before the next set', 'Перед следующим сетом')}</strong>
               {(!clubhouse || prep) && <span>{sport.supportedChoice}</span>}
               <span>{sport.courtCue}</span>
               {prep && <button type="button" data-testid="universe-prepare" onClick={event => prep.run(event.detail === 0)}>{prep.label}</button>}
-            </div>
+            </div>}
           </div>
           {clubhouse && onJournal && chapter.canOpen && <div className="universe-current universe-current-brief">
             <button type="button" data-testid="universe-school-earned" onClick={open}>

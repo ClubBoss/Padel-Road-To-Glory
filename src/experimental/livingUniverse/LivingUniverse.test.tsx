@@ -90,3 +90,22 @@ it('offers a real current-school handoff from the career brief, not from a conce
   expect(render(false, deriveUniverseContext({ ...state, cleared: 4 }, false))).not.toContain('universe-current-school');
   expect(render(false, context, false)).not.toContain('universe-current-school');
 });
+
+it('connects the earned recollection and current school action to an actual named Live opponent', () => {
+  const state = { ...createArchiveCareer(1000, 'sport-stable'), cleared: 2, wins: 10 };
+  const render = (ru: boolean, prep = true, preview = false) => {
+    const context = deriveUniverseContext(state, ru);
+    return renderToStaticMarkup(<LivingUniverse clubhouse ru={ru}
+      context={preview ? {...context, schoolId:'bedrock'} : context}
+      prepare={() => prep ? {label:'Setup', rivalName:'Real Pair', run:() => {}} : undefined} />);
+  };
+  const en = render(false);
+  expect(en).toContain('Before facing Real Pair');
+  expect(en).toContain('The ball sat up.');
+  expect(en).toContain('Game plan → Net pressure');
+  expect(render(true)).toContain('Перед матчем: Real Pair');
+  for (const unavailable of [render(false, false), render(false, true, true)]) {
+    expect(unavailable).not.toContain('Real Pair');
+    expect(unavailable).not.toContain('universe-field-note');
+  }
+});

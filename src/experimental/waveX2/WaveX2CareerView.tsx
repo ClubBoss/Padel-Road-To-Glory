@@ -961,7 +961,7 @@ export function WaveX2CareerView({
                   if (school !== 'slipstream' && school !== 'kiln' && school !== 'bedrock') return;
                   if (clubhouse && !schoolLivePreparation(school, matchdayIntent, courtSideEnabled)) return;
                   return { label: clubhouse ? t('Open Live match setup', 'Открыть подготовку к матчу Live')
-                    : t('Open match setup', 'Открыть подготовку к матчу'), run: keyboard => {
+                    : t('Open match setup', 'Открыть подготовку к матчу'), rivalName: matchdayIntent?.rivalName, run: keyboard => {
                     goFromControl('matchday', keyboard);
                     setUniversePrep({ school, tab: 'matchday', keyboard });
                   } };
