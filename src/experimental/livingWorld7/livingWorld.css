@@ -226,3 +226,15 @@ div.lw-road-stop{cursor:default}
   margin: 0;
   color: #d6c5ad;
 }
+.lw-after-copy {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+  flex: 1;
+}
+.lw-after-btn {
+  align-self: flex-start;
+  margin-top: 6px;
+  min-block-size: 44px;
+}

@@ -61,8 +61,11 @@ export function WaveX2Career({
   onDismissChapter,
   onGoPlay,
   onOpenArenaCup,
+  onOpenArenaTours,
+  onOpenCollection,
   onPlanClubSet,
   onPrepareWorldPair,
+  onPrepareAfterCrownRematch,
   livingV05 = false,
   techniqueProgress,
   onReviewTechnique,
@@ -94,8 +97,11 @@ export function WaveX2Career({
   onDismissChapter: () => void;
   onGoPlay: (keyboard?: boolean) => void;
   onOpenArenaCup?: (event: DeltaArenaEvent) => void;
+  onOpenArenaTours?: (keyboard: boolean) => void;
+  onOpenCollection?: (keyboard: boolean) => void;
   onPlanClubSet?: (name: string, keyboard: boolean) => void;
   onPrepareWorldPair?: (choice: MatchChoice, keyboard: boolean) => void;
+  onPrepareAfterCrownRematch?: (rivalName: string, keyboard: boolean) => void;
   livingV05?: boolean;
   techniqueProgress?: RpgState;
   onReviewTechnique?: (keyboard: boolean) => void;
@@ -174,7 +180,9 @@ export function WaveX2Career({
       ) : universe}
       {livingV05 && !seasonChronicle && <HonorShelf state={state} ru={ru} t={t} onOpen={onOpenChapter} arenaJournal={clubhouse} />}
       {!clubhouseWorld && schoolPractice}
-      {livingWorld && <AfterCrown state={state} ru={ru} t={t} />}
+      {livingWorld && <AfterCrown state={state} ru={ru} t={t} disabled={disabled}
+        onPrepareRematch={onPrepareAfterCrownRematch} onOpenArenaCup={onOpenArenaCup}
+        onOpenArenaTours={onOpenArenaTours} onOpenCollection={onOpenCollection} />}
       {livingWorld && <ClubBoard state={state} ru={ru} t={t} onOpenChapter={onOpenChapter} />}
       {living && <LivingCareerLadder state={state} ru={ru} t={t} chronicle={seasonChronicle} onOpenChapter={onOpenChapter}
         learnedTechnique={learnedTechnique}

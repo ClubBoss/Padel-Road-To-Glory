@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState, type ReactNode } from 'react';
-import { Check, ChevronDown, ChevronRight, Crown, Flag, Lock, Swords, Trophy } from 'lucide-react';
-import { canPlayChampion, type DeltaState } from '../w19/deltaEngine';
+import { Check, ChevronDown, ChevronRight, Crown, Flag, Lock, Package, Swords, Trophy } from 'lucide-react';
+import { canPlayChampion, deltaTourUnlocked, type DeltaArenaEvent, type DeltaState } from '../w19/deltaEngine';
+import { collectionSummary } from '../waveX2/CollectionPanel';
 import { X3PairArt } from '../waveX3/X3PairArt';
 import { DUET_CLUB_EMBLEMS, DUET_CUP_MEDALS } from '../duetVisualExcellence/careerArt';
 import { CareerArtImg } from '../duetVisualExcellence/CareerArtImg';
@@ -316,10 +317,19 @@ export function TitleMomentCard({ state, ru, t, onOpenChapter }: { state: DeltaS
 }
 
 /** P06: after the Crown, optional goals taken only from the saved record. No new rewards. */
-export function AfterCrown({ state, ru, t }: { state: DeltaState; ru: boolean; t: T }) {
+export function AfterCrown({ state, ru, t, disabled = false, onPrepareRematch, onOpenArenaCup, onOpenArenaTours, onOpenCollection }: {
+  state: DeltaState; ru: boolean; t: T; disabled?: boolean;
+  onPrepareRematch?: (rivalName: string, keyboard: boolean) => void;
+  onOpenArenaCup?: (event: DeltaArenaEvent) => void;
+  onOpenArenaTours?: (keyboard: boolean) => void;
+  onOpenCollection?: (keyboard: boolean) => void;
+}) {
   const items = afterCrown(state, ru);
   if (!items) return null;
   const open = items.filter(item => !item.done).length;
+  const canAct = !disabled && !state.draft && !state.tour?.active;
+  const arenaOpen = livingArenaAvailable(state);
+  const collection = state.archive && onOpenCollection ? collectionSummary(state) : undefined;
   return (
     <section className="x2-card lw-after" data-testid="lw-after-crown" aria-label={t('After the Crown', 'После Короны')}>
       <p className="x2-eyebrow">{t('Four club titles won', 'Четыре клубных титула взяты')}</p>
@@ -328,12 +338,55 @@ export function AfterCrown({ state, ru, t }: { state: DeltaState; ru: boolean; t
         ? t('Optional goals from your own record. They add no new rewards.', 'Цели по желанию из вашей собственной истории. Новых наград они не дают.')
         : t('Every goal in your record is complete.', 'Все цели из вашей истории выполнены.')}</p>
       <ul>
-        {items.map(item => (
-          <li key={item.id} data-kind={item.kind} data-done={item.done || undefined} data-testid="lw-after-item">
-            <span className="lw-after-icon" aria-hidden="true">{item.done ? <Check size={15} /> : item.kind === 'rival' ? <Swords size={15} /> : <Flag size={15} />}</span>
-            <span><strong>{item.title}</strong><small>{item.detail}</small></span>
+        {items.map(item => {
+          const action = !canAct || item.done ? null
+            : item.kind === 'rival' && onPrepareRematch ? (
+              <button type="button" className="x2-btn is-small is-quiet lw-after-btn" data-testid="lw-after-rival-action"
+                onClick={event => onPrepareRematch(item.id.slice('rival:'.length), event.detail === 0)}>
+                {t('Prepare rematch', 'Подготовить реванш')}
+              </button>
+            )
+            : item.kind === 'cup' && arenaOpen && onOpenArenaCup ? (
+              <button type="button" className="x2-btn is-small is-quiet lw-after-btn" data-testid="lw-after-cup-action"
+                onClick={() => onOpenArenaCup(item.id.slice('cup:'.length) as DeltaArenaEvent)}>
+                {t('Open cup', 'К кубку')}
+              </button>
+            )
+            : item.kind === 'tour' && arenaOpen && deltaTourUnlocked(state) && onOpenArenaTours ? (
+              <button type="button" className="x2-btn is-small is-quiet lw-after-btn" data-testid="lw-after-tour-action"
+                onClick={event => onOpenArenaTours(event.detail === 0)}>
+                {t('Open tours', 'К турам')}
+              </button>
+            ) : null;
+          return (
+            <li key={item.id} data-kind={item.kind} data-done={item.done || undefined} data-testid="lw-after-item">
+              <span className="lw-after-icon" aria-hidden="true">{item.done ? <Check size={15} /> : item.kind === 'rival' ? <Swords size={15} /> : <Flag size={15} />}</span>
+              <span className="lw-after-copy">
+                <strong>{item.title}</strong>
+                <small>{item.detail}</small>
+                {action}
+              </span>
+            </li>
+          );
+        })}
+        {collection && (
+          <li data-kind="collection" data-done={collection.owned >= collection.total || undefined} data-testid="lw-after-collection">
+            <span className="lw-after-icon" aria-hidden="true">{collection.owned >= collection.total ? <Check size={15} /> : <Package size={15} />}</span>
+            <span className="lw-after-copy">
+              <strong>{t('Gear collection', 'Коллекция экипировки')}</strong>
+              <small className="x2-num">{t(
+                `${collection.owned}/${collection.total} items · ${collection.basic}/4 basic series`,
+                `${collection.owned}/${collection.total} предм. · базовых серий: ${collection.basic}/4`,
+              )}</small>
+              {canAct && collection.owned < collection.total && (
+                <button type="button" className="x2-btn is-small is-quiet lw-after-btn" data-testid="lw-after-collection-action"
+                  onClick={event => onOpenCollection?.(event.detail === 0)}>
+                  {t('Open Collection', 'Открыть коллекцию')}
+                </button>
+              )}
+            </span>
           </li>
-        ))}
+        )}
       </ul>
     </section>
   );

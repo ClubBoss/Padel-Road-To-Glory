@@ -136,4 +136,34 @@ describe('after the Crown (P06)', () => {
     expect(html).toContain('They add no new rewards.');
     expect(html).not.toMatch(/<button/);
   });
+
+  it('connects actionable post-Crown goals (rival rematch, unlocked cups/tours, collection) while keeping blocked Arena entry honest', () => {
+    const noop = () => undefined;
+    // Arena entry locked (localWins < 2): cup action stays hidden, rival rematch and collection remain valid
+    let locked = { ...base, cleared: 4, localWins: 0, arenaMedals: ['glass'], arenaMastery: ['glass'] } as DeltaState;
+    locked = play(play(locked, 'Bruno & Alba', false), 'Bruno & Alba', false);
+    const lockedHtml = renderToStaticMarkup(<AfterCrown state={locked} ru={false} t={tEn}
+      onPrepareRematch={noop} onOpenArenaCup={noop} onOpenArenaTours={noop} onOpenCollection={noop} />);
+    expect(lockedHtml).toContain('data-testid="lw-after-rival-action"');
+    expect(lockedHtml).not.toContain('lw-after-cup-action');
+    expect(lockedHtml).not.toContain('lw-after-tour-action');
+    expect(lockedHtml).toContain('data-testid="lw-after-collection-action"');
+
+    // Arena entry open + all 3 medals won -> tours unlocked & cup objective still open on overhead/precision
+    const openArena = {
+      ...locked, localWins: 2,
+      arenaMedals: ['glass', 'overhead', 'precision'],
+      arenaMastery: ['glass'],
+    } as DeltaState;
+    const openHtml = renderToStaticMarkup(<AfterCrown state={openArena} ru={false} t={tEn}
+      onPrepareRematch={noop} onOpenArenaCup={noop} onOpenArenaTours={noop} onOpenCollection={noop} />);
+    expect(openHtml).toContain('data-testid="lw-after-cup-action"');
+    expect(openHtml).toContain('data-testid="lw-after-tour-action"');
+
+    // Active draft suppresses all AfterCrown actions
+    const drafted = { ...openArena, draft: { rivalName: 'Bruno & Alba' } as NonNullable<DeltaState['draft']> };
+    const draftHtml = renderToStaticMarkup(<AfterCrown state={drafted} ru={false} t={tEn}
+      onPrepareRematch={noop} onOpenArenaCup={noop} onOpenArenaTours={noop} onOpenCollection={noop} />);
+    expect(draftHtml).not.toMatch(/<button/);
+  });
 });

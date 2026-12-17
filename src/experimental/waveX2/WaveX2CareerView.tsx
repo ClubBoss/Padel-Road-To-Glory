@@ -47,6 +47,7 @@ import {
   startDeltaTour,
   startDeltaTraining,
   switchDeltaPartner,
+  deltaTourUnlocked,
   type DeltaArenaEvent,
   type DeltaState,
   type DeltaTourFormat,
@@ -1211,6 +1212,16 @@ export function WaveX2CareerView({
               setChoice(pick);
               goFromControl('matchday', keyboard);
             } : undefined}
+            onPrepareAfterCrownRematch={clubhouse && playtest && living && mayNavigateJournal && !disabled && !state.draft && !state.tour?.active ? (rivalName, keyboard) => {
+              const pick: MatchChoice = { kind: 'ordinary', name: rivalName };
+              if (!matchIntent(state, pick)) return;
+              chooseMatchday(pick);
+              goFromControl('matchday', keyboard);
+            } : undefined}
+            onOpenArenaTours={clubhouse && playtest && living && mayNavigateJournal && !disabled && !state.draft && !state.tour?.active && livingArenaAvailable(state) && deltaTourUnlocked(state)
+              ? keyboard => openArenaDrawer(keyboard) : undefined}
+            onOpenCollection={clubhouse && playtest && living && mayNavigateJournal && !disabled && !state.draft
+              ? keyboard => goFromControl('athlete', keyboard, 'equipment') : undefined}
             onOpenArenaCup={continuousCareerRoutes && integrity && closure && !disabled && !state.tour?.active && livingArenaAvailable(state)
               ? event => {
                 const pick: MatchChoice = { kind: 'cup', event };
