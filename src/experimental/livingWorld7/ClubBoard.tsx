@@ -47,7 +47,7 @@ export function ClubBoard({ state, ru, t, onOpenChapter }: { state: DeltaState; 
         <h3 className="x2-h3">{t('Clubhouse board', 'Доска клуба')}</h3>
         <button type="button" className="living5-link" aria-expanded={open} data-testid="lw-board-open"
           onClick={() => { setChosen(undefined); setOpen(!open); }}>
-          {open ? t('Close board', 'Закрыть доску') : t('Explore board', 'Посмотреть доску')}
+          <span>{open ? t('Close board', 'Закрыть доску') : t('Explore board', 'Посмотреть доску')}</span>
         </button>
       </header>
       {open && <><ul className="lw-board-grid">
@@ -90,7 +90,7 @@ export function ChapterVoice({ state, chapter, ru }: { state: DeltaState; chapte
   return (
     <div>
       <button type="button" className="living5-link" aria-expanded={open} data-testid="lw-moment-voice-open" onClick={() => setOpen(!open)}>
-        {open ? (ru ? 'Скрыть реплику' : 'Hide story note') : (ru ? 'Показать реплику' : 'Read story note')}
+        <span>{open ? (ru ? 'Скрыть реплику' : 'Hide story note') : (ru ? 'Показать реплику' : 'Read story note')}</span>
       </button>
       {open && <div className="lw-voice" data-testid="lw-moment-voice">
       <span className="lw-detail-faces" aria-hidden="true">{voice.faces.slice(0, 2).map(f => <FaceImg key={f.name} face={f} size={48} />)}</span>

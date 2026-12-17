@@ -71,6 +71,7 @@ describe('clubhouse board', () => {
     for (const ru of [false, true]) {
       const html = renderToStaticMarkup(<ClubBoard state={stages[4]!} ru={ru} t={ru ? tRu : tEn} onOpenChapter={() => {}} />);
       expect(html).toMatch(/aria-expanded="false"[^>]*data-testid="lw-board-open"/);
+      expect(html).toContain(`<span>${ru ? 'Посмотреть доску' : 'Explore board'}</span></button>`);
       expect(html).not.toContain('data-testid="lw-pin-');
       expect(html).not.toContain('lw-board-detail');
       expect(html).not.toContain('never played');
@@ -97,6 +98,7 @@ describe('title moment voice', () => {
   it('offers the earned voice without mounting dialogue on arrival', () => {
     const html = renderToStaticMarkup(<TitleMomentCard state={won({ ...stages[2]!, wins: 3 })} ru={false} t={tEn} onOpenChapter={() => {}} />);
     expect(html).toMatch(/aria-expanded="false"[^>]*data-testid="lw-moment-voice-open"/);
+    expect(html).toMatch(/data-testid="lw-moment-voice-open"[^>]*><span>Read story note<\/span><\/button>/);
     expect(html).not.toContain('borrowed lunchboxes');
     expect(html).not.toContain('>Sofia<');
     expect(renderToStaticMarkup(<ChapterVoice state={stages[0]!} chapter={2} ru={false} />)).toBe('');
@@ -128,6 +130,24 @@ describe('road to champion', () => {
     const legend = renderToStaticMarkup(<WorldBook state={stages[6]!} ru={false} t={tEn} />);
     expect(legend).not.toContain('lw-road-you');
     expect(legend.match(/: title won"/g)).toHaveLength(4);
+  });
+
+  it('ends the road at the Arena cups: locked before four titles, the next stop after them, lit cup by cup', () => {
+    const early = renderToStaticMarkup(<WorldBook state={stages[3]!} ru={false} t={tEn} />);
+    expect(early).toMatch(/data-status="locked" data-arena="true"/);
+    expect(early).not.toMatch(/data-testid="lw-road-arena"[\s\S]*lw-road-you/);
+    const crown = renderToStaticMarkup(<WorldBook state={stages[5]!} ru={false} t={tEn} />);
+    expect(crown).toMatch(/data-status="current" data-arena="true"/);
+    expect(crown).toContain('aria-label="Arena cups: 0 of 3 won"');
+    expect(crown.match(/lw-road-you/g)).toHaveLength(1);
+    expect(crown).not.toMatch(/lw-road-cup" data-on/);
+    const one = renderToStaticMarkup(<WorldBook state={{ ...stages[5]!, arenaMedals: ['glass'], arenaMastery: ['glass'] } as DeltaState} ru t={tRu} />);
+    expect(one).toContain('aria-label="Кубки Арены: 1 из 3 взято"');
+    expect(one.match(/class="lw-road-cup" data-on="true"/g)).toHaveLength(1);
+    expect(one).toContain('data-mastered="true"');
+    const legend = renderToStaticMarkup(<WorldBook state={stages[6]!} ru={false} t={tEn} />);
+    expect(legend).toMatch(/data-status="won" data-arena="true"/);
+    expect(legend).toContain('aria-label="Arena cups: 3 of 3 won"');
   });
 });
 

@@ -39,25 +39,31 @@ export function MeetingLine({ state, name, ru }: { state: DeltaState; name?: str
   );
 }
 
-function HonoursStrip({ state, ru, t }: { state: DeltaState; ru: boolean; t: T }) {
+/** The fifth stop on the road: the three Arena cups, each lit only once won. */
+function ArenaStop({ state, ru, t }: { state: DeltaState; ru: boolean; t: T }) {
   const h = honours(state);
   const names = ARENA_NAMES[ru ? 'ru' : 'en'];
+  const won = h.cups.filter(c => c.won).length;
+  const open = h.clubs.every(Boolean);
+  const status = !open ? 'locked' : won === h.cups.length ? 'won' : 'current';
+  const label = status === 'locked'
+    ? t('Arena cups: open after all four club titles', 'Кубки Арены: откроются после четырёх титулов клубов')
+    : t(`Arena cups: ${won} of ${h.cups.length} won`, `Кубки Арены: ${won} из ${h.cups.length} взято`);
   return (
-    <div className="lw-honours" data-testid="lw-honours" aria-label={t('Career honours', 'Награды карьеры')}>
-      {h.clubs.map((won, i) => (
-        <span key={i} className="lw-honour" data-on={won || undefined} title={won ? t('Club title', 'Титул клуба') : t('Not won yet', 'Ещё не взят')}>
-          {won && DUET_CLUB_EMBLEMS[i] ? <CareerArtImg src={DUET_CLUB_EMBLEMS[i]!} alt="" width={30} height={30} fallback={<Trophy size={16} />} /> : <Lock size={13} aria-hidden="true" />}
+    <li data-status={status} data-arena="true">
+      <div className="lw-road-stop lw-road-arena" role="img" aria-label={label} data-testid="lw-road-arena">
+        <span className="lw-road-cups" aria-hidden="true">
+          {h.cups.map(cup => (
+            <span key={cup.event} className="lw-road-cup" data-on={cup.won || undefined} data-mastered={cup.mastered || undefined} title={names[cup.event]}>
+              {cup.won ? <CareerArtImg src={DUET_CUP_MEDALS[cup.event]} alt="" width={18} height={18} fallback={<Trophy size={12} />} /> : <span className="lw-road-cup-dot" />}
+            </span>
+          ))}
         </span>
-      ))}
-      <span className="lw-honour-gap" aria-hidden="true" />
-      {h.cups.map(cup => (
-        <span key={cup.event} className="lw-honour lw-honour-cup" data-on={cup.won || undefined} data-mastered={cup.mastered || undefined} title={names[cup.event]}>
-          {cup.won ? <CareerArtImg src={DUET_CUP_MEDALS[cup.event]} alt="" width={28} height={28} fallback={<Trophy size={15} />} /> : <Lock size={12} aria-hidden="true" />}
-        </span>
-      ))}
-      <span className="lw-sr">{t(`Club titles ${h.clubs.filter(Boolean).length} of ${h.clubs.length}, Arena cups ${h.cups.filter(c => c.won).length} of ${h.cups.length}`,
-        `Титулы клубов ${h.clubs.filter(Boolean).length} из ${h.clubs.length}, кубки Арены ${h.cups.filter(c => c.won).length} из ${h.cups.length}`)}</span>
-    </div>
+        <span className="lw-road-mark" aria-hidden="true">{status === 'current' ? <span className="lw-road-you">{t('You', 'Вы')}</span>
+          : status === 'won' ? <Crown size={14} /> : <Lock size={13} />}</span>
+        <span className="lw-road-school" aria-hidden="true">{t('Cups', 'Кубки')}</span>
+      </div>
+    </li>
   );
 }
 
@@ -122,8 +128,8 @@ export function WorldBook({ state, ru, t, onOpenChapter }: { state: DeltaState; 
                 : <div className="lw-road-stop" role="img" aria-label={label} data-testid={`lw-road-${club.index}`}>{face}</div>}
             </li>;
           })}
+          <ArenaStop state={state} ru={ru} t={t} />
         </ol>
-        <HonoursStrip state={state} ru={ru} t={t} />
         <p className="x2-small x2-num" data-testid="lw-book-count">
           {t(`Pairs with recorded sets: ${met} of ${reached.length} you have reached`,
             `Пары с учтёнными сетами: ${met} из ${reached.length} встреченных на пути`)}

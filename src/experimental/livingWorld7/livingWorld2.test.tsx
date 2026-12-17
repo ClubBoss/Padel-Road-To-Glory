@@ -111,10 +111,11 @@ describe('title moment', () => {
 });
 
 describe('world book, wave 2', () => {
-  it('shows the honours strip, the current club place and a blurred next-club teaser without its pairs', () => {
+  it('shows the Arena as a locked road stop, the current club place and a blurred next-club teaser without its pairs', () => {
     const html = renderToStaticMarkup(<WorldBook state={base} ru={false} t={tEn} />);
-    expect(html).toContain('data-testid="lw-honours"');
-    expect(html).toContain('Club titles 0 of 4, Arena cups 0 of 3');
+    expect(html).not.toContain('data-testid="lw-honours"');
+    expect(html).toMatch(/data-status="locked" data-arena="true"/);
+    expect(html).toContain('aria-label="Arena cups: open after all four club titles"');
     expect(html).toContain('data-testid="lw-place-0"');
     expect(html).toContain(clubPlace(0, false)!.replace(/&/g, '&amp;').slice(0, 20));
     expect(html).not.toContain('Camila &amp; Diego');
@@ -128,7 +129,7 @@ describe('world book, wave 2', () => {
     expect(html).not.toContain('data-testid="lw-place-3"');
     expect(html).toContain('Three pairs wait here');
     expect(html).toContain('Three new pairs are waiting.');
-    expect(html).toContain('Club titles 1 of 4');
+    expect(html).toContain('Municipal Club · Tide: title won');
   });
 
   it('uses Russian plurals for recorded sets', () => {

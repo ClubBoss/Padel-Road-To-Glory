@@ -68,13 +68,6 @@ div.lw-club-head{cursor:default}
 .lw-club-record[data-tone=lead]{color:#9de4d4;border-color:rgba(157,228,212,.4)}
 .lw-club-record[data-tone=trail]{color:#ffb196;border-color:rgba(255,177,150,.4)}
 .lw-club-record[data-tone=level]{color:#f3cd8d;border-color:rgba(243,205,141,.4)}
-.lw-honours{display:flex;flex-wrap:wrap;align-items:center;gap:5px;margin:4px 0 2px}
-.lw-honour{flex:none;display:grid;place-items:center;width:30px;height:30px;border-radius:50%;background:rgba(0,0,0,.28);color:#8f7f6c;border:1px dashed #594c40}
-.lw-honour[data-on]{border:1px solid #f3cd8d;background:radial-gradient(circle,rgba(243,205,141,.28),rgba(0,0,0,.2));box-shadow:0 0 12px rgba(243,205,141,.25)}
-.lw-honour-cup{width:28px;height:28px}
-.lw-honour-cup[data-mastered]{border-color:#9de4d4;box-shadow:0 0 12px rgba(157,228,212,.35)}
-.lw-honour img{display:block;width:80%;height:auto}
-.lw-honour-gap{flex:none;width:1px;height:22px;margin:0 3px;background:#594c40}
 .lw-sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
 .lw-club-body{display:flex;flex-direction:column;gap:8px;padding:0 0 8px}
 .lw-place{position:relative;margin:0 8px;border-radius:10px;overflow:hidden;aspect-ratio:16/7;background:#1d1a1d;display:flex;align-items:flex-end}
@@ -114,7 +107,7 @@ div.lw-club-head{cursor:default}
 .lw-arrival .living5-link{min-block-size:44px}
 
 /* Road to champion (world7): the four clubs as one journey, school accents, earned marks only. */
-.lw-road{list-style:none;margin:6px 0 4px;padding:0;display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px;position:relative}
+.lw-road{list-style:none;margin:6px 0 4px;padding:0;display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:6px;position:relative}
 .lw-road::before{content:"";position:absolute;left:8%;right:8%;top:28px;height:2px;background:repeating-linear-gradient(90deg,rgba(233,217,191,.5) 0 6px,transparent 6px 11px)}
 .lw-road>li{--accent:#9de4d4;min-width:0;position:relative}
 .lw-road>li[data-school=slipstream]{--accent:#b9dafe}
@@ -135,3 +128,13 @@ div.lw-road-stop{cursor:default}
 .lw-road>li[data-status=locked]:not([data-teaser]) .lw-road-school{color:#9d8d78}
 @keyframes lw-pulse{0%,100%{box-shadow:0 0 0 3px rgba(243,205,141,.2),0 0 10px rgba(243,205,141,.25)}50%{box-shadow:0 0 0 3px rgba(243,205,141,.4),0 0 18px rgba(243,205,141,.5)}}
 @media (prefers-reduced-motion:reduce){.lw-road>li[data-status=current] .lw-road-stop::before{animation:none}}
+
+/* wave 4: the Arena as the road's fifth stop, its three cups lit only when won. */
+.lw-road>li[data-arena]{--accent:#f3cd8d}
+.lw-road-arena::before{background:radial-gradient(circle at 50% 30%,rgba(243,205,141,.22),rgba(20,16,14,.55))!important}
+.lw-road-arena .lw-road-mark{top:4px}
+.lw-road-cups{position:absolute;top:32px;left:50%;transform:translateX(-50%);z-index:3;display:flex;gap:2px}
+.lw-road-cup{display:grid;place-items:center;width:14px;height:14px;border-radius:50%}
+.lw-road-cup img{display:block;width:14px;height:14px}
+.lw-road-cup[data-mastered]{box-shadow:0 0 0 1px #9de4d4,0 0 6px rgba(157,228,212,.6)}
+.lw-road-cup-dot{width:7px;height:7px;border-radius:50%;border:1px solid rgba(233,217,191,.45)}
