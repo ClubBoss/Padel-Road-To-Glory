@@ -109,3 +109,19 @@ it('connects the earned recollection and current school action to an actual name
     expect(unavailable).not.toContain('universe-field-note');
   }
 });
+
+it('lets the player compare interpretations without turning previews into playable schools', () => {
+  const state = createArchiveCareer(1000, 'sport-stable');
+  const render = (ru: boolean, cleared = 0, clubhouse = true) => renderToStaticMarkup(
+    <LivingUniverse clubhouse={clubhouse} ru={ru}
+      context={deriveUniverseContext({...state, cleared, wins: cleared ? 10 : 0}, ru)} />);
+  const comparison = render(false).split('data-testid="universe-school-comparison"')[1]!;
+  expect(comparison).toContain('Current school');
+  expect(comparison).toContain('School preview');
+  expect(comparison).toContain('A deep return keeps your pair back.');
+  expect(comparison).not.toContain('universe-prepare');
+  expect(comparison).not.toContain('I thought the rally was over.');
+  expect(render(true)).toContain('Как сыграла бы другая школа?');
+  expect(render(false, 2).split('data-testid="universe-school-comparison"')[1]).toContain('The ball sat up.');
+  expect(render(false, 0, false)).not.toContain('universe-school-comparison');
+});

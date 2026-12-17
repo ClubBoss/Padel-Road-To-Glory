@@ -262,3 +262,43 @@
   border-inline-start: 2px solid currentColor;
   font-style: italic;
 }
+
+.universe-school-comparison {
+  padding-block: 0.6rem;
+}
+
+.universe-school-comparison > summary {
+  display: list-item;
+  min-block-size: 44px;
+  align-content: center;
+  cursor: pointer;
+}
+
+.universe-school-pair {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0.6rem;
+  margin-block-start: 0.5rem;
+}
+
+.universe-school-pair figure {
+  margin: 0;
+  min-inline-size: 0;
+}
+
+.universe-school-pair figcaption {
+  display: grid;
+  gap: 0.3rem;
+  padding-block: 0.35rem;
+}
+
+.universe-school-pair blockquote {
+  margin: 0;
+  padding-inline-start: 0.5rem;
+  border-inline-start: 2px solid currentColor;
+  font-style: italic;
+}
+
+@media (max-width: 355px) {
+  .universe-school-pair { grid-template-columns: 1fr; }
+}

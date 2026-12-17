@@ -27,6 +27,7 @@ export function LivingUniverse({ ru, context, onJournal, prepare, clubhouse = fa
   const [mode, setMode] = useState<'school' | 'story'>(initialMode);
   const [schoolId, setSchool] = useState<string>();
   const [sceneId, setScene] = useState<string>();
+  const [comparisonId, setComparison] = useState<string>();
   const [witnessId, setWitness] = useState<string>();
   const school = story.schools.find(item => item.id === (schoolId ?? context.schoolId)) ?? story.schools[0]!;
   const scene = story.scenes.find(item => item.id === (sceneId ?? context.sceneId)) ?? story.scenes[0]!;
@@ -47,6 +48,10 @@ export function LivingUniverse({ ru, context, onJournal, prepare, clubhouse = fa
   const fieldNote = clubhouse && progress?.status === 'current' && prep;
   const currentSchool = context.schoolProgress.find(item => item.id === context.schoolId && item.status === 'current');
   const currentSchoolName = story.schools.find(item => item.id === currentSchool?.id)?.name;
+  const comparisonHome = story.schools.find(item => item.id === context.schoolId);
+  const alternatives = story.schools.filter(item => item.id !== context.schoolId);
+  const comparisonOther = alternatives.find(item => item.id === comparisonId) ?? alternatives[0];
+  const comparison = comparisonHome && comparisonOther ? [comparisonHome, comparisonOther] : [];
   const schoolHeading = useRef<HTMLHeadingElement>(null);
   const handoffFocus = useRef(false);
   useLayoutEffect(() => {
@@ -113,6 +118,34 @@ export function LivingUniverse({ ru, context, onJournal, prepare, clubhouse = fa
               {prep && <button type="button" data-testid="universe-prepare" onClick={event => prep.run(event.detail === 0)}>{prep.label}</button>}
             </div>}
           </div>
+          {clubhouse && comparison.length === 2 && <details className="universe-school-comparison" data-testid="universe-school-comparison">
+            <summary>{t('How would another school play it?', 'Как сыграла бы другая школа?')}</summary>
+            <p>{t('A deep return keeps your pair back. You have time to reset. What do you look for next?',
+              'Глубокий приём оставил вашу пару сзади. Есть время восстановить позицию. На что обратить внимание дальше?')}</p>
+            <div className="universe-choices" role="group" aria-label={t('Compare with another school', 'Сравнить с другой школой')}>
+              {alternatives.map(alternative => <button key={alternative.id} type="button"
+                aria-pressed={comparisonOther?.id === alternative.id}
+                onClick={() => setComparison(alternative.id)}>{alternative.name}</button>)}
+            </div>
+            <div className="universe-school-pair" aria-live="polite">
+              {comparison.map(item => {
+                const stage = context.schoolProgress.find(entry => entry.id === item.id)?.status ?? 'preview';
+                const observation = getUniverseSport(item.id, language);
+                return <figure key={item.id} data-school={item.id}>
+                  <UniverseArt schoolId={item.id} />
+                  <figcaption>
+                    <small>{status[stage]}</small>
+                    <strong>{item.name}</strong>
+                    <span>{item.philosophy}</span>
+                    {context.sceneId === 'testimony' && <blockquote>{item.witness}</blockquote>}
+                    <span>{observation.courtCue}</span>
+                  </figcaption>
+                </figure>;
+              })}
+            </div>
+            <p>{t('These are ways to read a rally, not bonuses or new unlocks.',
+              'Это разные взгляды на розыгрыш, а не бонусы или новые возможности.')}</p>
+          </details>}
           {clubhouse && onJournal && chapter.canOpen && <div className="universe-current universe-current-brief">
             <button type="button" data-testid="universe-school-earned" onClick={open}>
               {t('Journal', 'Дневник')} · {chapter.title}
