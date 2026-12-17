@@ -650,7 +650,7 @@ export function LivePractice({ disposable }: { disposable?: DisposableLiveSet } 
           if (event.kind === 'stroke' && event.offGlass) showCue('recovery', 95);
           if (audio) {
             const tone = experience ? courtTone(event, point.serve?.attempt) : baselineTone(event, point.serve?.attempt);
-            const impact = clubhouseHud ? spatialCourtImpact(event) : courtImpact(event);
+            const impact = clubhouseHud ? spatialCourtImpact(event, point.events[eventIndex - 1]) : courtImpact(event);
             if (tone || impact) foregroundSound = true;
             audio.play(tone, impact);
             if (hapticsRef.current) {

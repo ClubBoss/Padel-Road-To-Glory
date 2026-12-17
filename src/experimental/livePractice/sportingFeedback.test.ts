@@ -57,6 +57,33 @@ describe('sporting audio comparison', () => {
     expect(spatialCourtImpact({kind:'point',tick:3,winner:'near',reason:'second_bounce'})).toBeUndefined();
   });
 
+  it('renders a real service as one softer court contact, never a pre-serve or duplicate cue', () => {
+    const serve: PracticeEvent = { kind: 'serve', tick: 10, actor: 'alex', attempt: 1, deuce: true, x: 2, y: .42, z: 6, speed: 24 };
+    const stroke: PracticeEvent = { kind: 'stroke', tick: 10, actor: 'alex', action: 'forehand', x: 2, y: .42, z: 6,
+      speed: 24, reach: 0, offGlass: false, stretch: 0, incoming: 0 };
+    expect(spatialCourtImpact(serve)).toBeUndefined();
+    expect(spatialCourtImpact(stroke, serve)).toEqual({ ...courtImpact(stroke), kind: 'soft_racket', pan: expect.closeTo(.176) });
+    expect(spatialCourtImpact({ ...stroke, tick: 11 }, serve)?.kind).toBe('hard_racket');
+    expect(spatialCourtImpact({ ...stroke, actor: 'mateo' }, serve)?.kind).toBe('hard_racket');
+    expect(spatialCourtImpact({ ...stroke, actor: 'mia', x: -2 }, { ...serve, actor: 'mia', attempt: 2 })?.kind).toBe('soft_racket');
+    expect(courtImpact(stroke)?.kind).toBe('hard_racket');
+  });
+
+  it('gives one understated voice to actual paired service events on both sides and attempts', () => {
+    for (const server of ['alex', 'mia'] as const) for (const attempt of [1, 2] as const) {
+      const point = new PracticePoint('serve', 8, undefined, {}, 'near', { server, deuce: true, attempt });
+      for (let frame = 0; frame < 480 && !point.events.some(event => event.kind === 'serve'); frame++) point.step(null);
+      const i = point.events.findIndex(event => event.kind === 'serve');
+      expect(i).toBeGreaterThanOrEqual(0);
+      const [serve, stroke] = point.events.slice(i, i + 2);
+      expect(serve).toMatchObject({ kind: 'serve', actor: server, attempt });
+      expect(stroke).toMatchObject({ kind: 'stroke', actor: server, tick: serve.tick });
+      expect(spatialCourtImpact(serve)).toBeUndefined();
+      expect(spatialCourtImpact(stroke, serve)?.kind).toBe('soft_racket');
+      expect(spatialCourtImpact(stroke)?.kind).toBe(courtImpact(stroke)?.kind);
+    }
+  });
+
   it('derives a footstep from displacement and clears distance on a stop or reset', () => {
     const tracker = new FootstepTracker();
     const moving = { x: 0, z: 0, vx: 3, vz: 0 };

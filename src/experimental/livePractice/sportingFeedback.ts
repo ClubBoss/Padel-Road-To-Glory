@@ -32,11 +32,15 @@ export function courtImpact(event: PracticeEvent): CourtImpact | undefined {
 }
 
 /** Place only an actual ball contact in the stereo field. Footsteps and
- * point/fault semantics keep their existing centre/mute path. */
-export function spatialCourtImpact(event: PracticeEvent): CourtImpact | undefined {
+ * point/fault semantics keep their existing centre/mute path. A serve and
+ * its paired stroke are one physical contact, never two voices. */
+export function spatialCourtImpact(event: PracticeEvent, previous?: PracticeEvent): CourtImpact | undefined {
   const impact = courtImpact(event);
-  if (!impact || (event.kind !== 'stroke' && event.kind !== 'surface') || !Number.isFinite(event.x)) return impact;
-  return { ...impact, pan: Math.min(1, Math.max(-1, event.x / COURT_WORLD.HALF_W)) * 0.44 };
+  const isServiceContact = event.kind === 'stroke' && previous?.kind === 'serve' &&
+    event.tick === previous.tick && event.actor === previous.actor;
+  const material: CourtImpact | undefined = isServiceContact && impact ? { ...impact, kind: 'soft_racket' } : impact;
+  if (!material || (event.kind !== 'stroke' && event.kind !== 'surface') || !Number.isFinite(event.x)) return material;
+  return { ...material, pan: Math.min(1, Math.max(-1, event.x / COURT_WORLD.HALF_W)) * 0.44 };
 }
 
 /** Presentation cue for Alex's real court displacement, sampled once per kernel tick. */
