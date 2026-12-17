@@ -456,6 +456,8 @@ it('shows next-point XP only for the latest durable canonical loss credit of thi
   const render = (props: Partial<React.ComponentProps<typeof LivingResult>> = {}) => renderToStaticMarkup(
     <LivingResult {...actions} clubhouse explainRewardSource state={state} reward={reward} rpgGain={10} athleteRpg={xp} {...props}/>);
   expect(render()).toContain('34/35 to next point');
+  expect(render()).toContain('data-earned-segment="10"');
+  expect(render()).toContain('aria-valuemax="35" aria-valuenow="34"');
   expect(render({ru:true,t:(_en,ru)=>ru})).toContain('34/35 до очка развития');
   for (const noProof of [
     {athleteRpg:undefined},

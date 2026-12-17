@@ -3,6 +3,7 @@ import { angleAccess, availableSp, axes, level, permanentRank, thresholds, type 
 import type { CandidateAction } from '../liveSettlement/candidateCareer';
 import type { DeltaState } from '../w19/deltaEngine';
 import { archiveBonus } from '../bplus/archive';
+import { AthleteCadenceMeter } from './AthleteCadenceMeter';
 import { PointAllocationReview, pointAllocationPreview } from './PointAllocationReview';
 import './legacyAthlete.css';
 import type { TrainingMatchTarget } from './TrainingMatchHandoff';
@@ -14,8 +15,9 @@ const copy = {
   endurance: ['Earth · Endurance', 'Земля · Выносливость'],
 } as const;
 
-export function LegacyAthlete({ rpg, delta, remaining, disabled, ru, act, cupWithRpg = false, directEarthTraining = false, reviewPermanentAllocation = false, ordinaryQuickPrep = false, preparedReturn }: {
+export function LegacyAthlete({ rpg, delta, remaining, disabled, ru, act, cupWithRpg = false, directEarthTraining = false, reviewPermanentAllocation = false, ordinaryQuickPrep = false, preparedReturn, clubhouseCadence = false }: {
   preparedReturn?: TrainingMatchTarget;
+  clubhouseCadence?: boolean;
   rpg: RpgState; delta: DeltaState; remaining?: number; disabled: boolean; ru: boolean;
   act: (a: CandidateAction) => void; cupWithRpg?: boolean; directEarthTraining?: boolean; reviewPermanentAllocation?: boolean; ordinaryQuickPrep?: boolean;
 }) {
@@ -61,7 +63,9 @@ export function LegacyAthlete({ rpg, delta, remaining, disabled, ru, act, cupWit
     <div className="legacy-athlete-header"><strong>{t('Athlete','Атлет')} · {t('Level','Ур.')} {n}</strong><b data-testid="convergence-budget" ref={budgetFocus} tabIndex={reviewPermanentAllocation ? -1 : undefined}>{free > 0 && !wait ? t('Allocate: ', 'Вложить: ') : t('Points: ', 'Очки: ')}{free}</b></div>
     <div className="legacy-cadence" data-testid="convergence-cadence">
       {nextXp ? <>
-        <progress aria-label={t('XP toward next point','Опыт до следующего очка')} value={rpg.xp} max={nextXp} />
+        {clubhouseCadence
+          ? <AthleteCadenceMeter label={t('XP toward next point','Опыт до следующего очка')} xp={rpg.xp} target={nextXp} />
+          : <progress aria-label={t('XP toward next point','Опыт до следующего очка')} value={rpg.xp} max={nextXp} />}
         <small>{t('Athlete XP','XP атлета')} {rpg.xp}/{nextXp} · {t('Win +12 XP, loss +10 XP', 'Победа +12 XP, поражение +10 XP')}</small>
       </> : <small>{t('All 8 points earned. Sets still advance career goals; XP no longer grants points.', 'Все 8 очков получены. Сеты двигают карьеру, но опыт больше не даёт очков.')}</small>}
     </div>

@@ -102,3 +102,12 @@ it('offers review of the actual Live technique alternative only when this alloca
   expect(pointAllocationPreview(activeOption,prepareDeltaMatch(delta,false,'balanced'),'agility')).toBeNull();
   expect(render(spend)).toContain('Keep point');
 });
+
+it('uses the same Clubhouse XP target meter without inventing an earned segment on Attributes', () => {
+  const base = {rpg:earned,delta,ru:false,disabled:false,act:noop};
+  const html = renderToStaticMarkup(<LegacyAthlete {...base} clubhouseCadence />);
+  expect(html).toContain('data-testid="club-athlete-cadence-meter"');
+  expect(html).toContain('role="progressbar"');
+  expect(html).not.toContain('data-earned-segment');
+  expect(renderToStaticMarkup(<LegacyAthlete {...base} />)).not.toContain('club-athlete-cadence-meter');
+});

@@ -1,4 +1,5 @@
 import { thresholds, type RpgState } from '../../lib/legacies/progression';
+import { AthleteCadenceMeter } from './AthleteCadenceMeter';
 import { arenaCupWinGoal } from './livingCareerProgress';
 import { Fragment } from 'react';
 import { ArrowRight, Award, Coins, Dumbbell, Home, Map, RotateCcw, Shield, Sparkles, Trophy, Zap } from 'lucide-react';
@@ -277,10 +278,15 @@ export function LivingResult({
 
           <div className="x2-gains" aria-label={t('Set rewards', 'Награды за сет')}>
             <div className="x2-gain"><span><Coins size={13} aria-hidden="true" />{showPurse && duplicateCash === 0 ? t('Match Cash', 'Деньги за сет') : t('Cash', 'Деньги')}</span><strong>+{formatCashCents(totalCash)}</strong></div>
-            <div className="x2-gain"><span><Zap size={13} aria-hidden="true" />{rpgGain === undefined ? "XP" : t("Athlete XP","Опыт атлета")}</span><strong data-testid="wx-athlete-xp">+{rpgGain ?? reward.xp}</strong>{nextXp !== undefined && <small data-testid="wx-athlete-xp-next-point">{t(
-              `${lossXp}/${nextXp} to next point`, `${lossXp}/${nextXp} до очка развития`,
-            )}</small>}</div>
+            <div className="x2-gain"><span><Zap size={13} aria-hidden="true" />{rpgGain === undefined ? "XP" : t("Athlete XP","Опыт атлета")}</span><strong data-testid="wx-athlete-xp">+{rpgGain ?? reward.xp}</strong></div>
             <div className="x2-gain"><span><Sparkles size={13} aria-hidden="true" />PP</span><strong>+{pp}</strong></div>
+            {lossXp !== undefined && nextXp !== undefined && <div className="club-result-athlete-cadence">
+              <AthleteCadenceMeter xp={lossXp} target={nextXp} earned={rpgGain}
+                label={t('XP toward next point', 'Опыт до следующего очка')} />
+              <small data-testid="wx-athlete-xp-next-point">{t(
+                `${lossXp}/${nextXp} to next point`, `${lossXp}/${nextXp} до очка развития`,
+              )}</small>
+            </div>}
           </div>
 
           {qualification && <div className="living-result-title-progress" data-testid="result-title-progress">
