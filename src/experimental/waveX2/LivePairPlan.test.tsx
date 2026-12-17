@@ -189,6 +189,28 @@ describe('Live Matchday pair plan', () => {
     expect(render({state:{...state,draft:{...state.draft,seq:state.draft.seq+1}}},control)).not.toContain('data-testid="wx-live-pair-style"');
   });
 
+  it('shows one saved Live decision instead of editable-looking choices after returning', async () => {
+    const { career, fresh } = await createCareer();
+    const props = { clubhouse:true, premiumProgram:true };
+    expect(render({ ...props, state:fresh.save.delta }, control)).not.toContain('wx-frozen-live-preparation');
+    expect(await career.write(fresh, { type:'prepare', args:[false,'patient_defense',undefined,false,'Nora & Sam'] })).toBe('applied');
+    const { delta: state } = (await career.open()).save;
+    const saved = render({ ...props, state }, control);
+    expect(saved).toContain('wx-frozen-live-preparation');
+    expect(saved).toContain('Saved for this set');
+    expect(saved).toContain('Default receiving formation');
+    expect(saved).not.toContain('wx-plan-net_pressure');
+    expect(saved).not.toContain('wx-side-right');
+    const ru = render({ ...props, state:{ ...state, draft:{...state.draft!,courtSideV1:'left'} }, ru:true, t:tRu }, control);
+    expect(ru).toContain('План закреплён на этот сет');
+    expect(ru).toContain('Вы слева, Mateo Vega справа');
+    expect(ru).not.toContain('Обычная расстановка на приёме');
+    for (const outside of [
+      render({ ...props, state, clubhouse:false }, control),
+      render({ ...props, state, canPlayLive:false }, control),
+    ]) expect(outside).not.toContain('wx-frozen-live-preparation');
+  });
+
   it('omits comparative strengths for a tied athlete and never guesses the default receiving lanes', async () => {
     const { fresh } = await createCareer();
     // One Control rank ties the actual initial 6 Agility before the next Control threshold.

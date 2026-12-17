@@ -299,6 +299,13 @@ export function WaveX2Matchday({
       ? t(`You on the right, ${pairPlan.partnerName} on the left. Serve rotation stays the same.`, `Вы справа, ${pairPlan.partnerName} слева. Порядок подачи не меняется.`)
       : undefined;
 
+  const frozenLivePreparation = clubhouse && matchProgram && draft && canPlayLive;
+  const frozenReceiving = draft?.courtSideV1 && canPlayLive ? (
+    <p className="x2-small" data-testid="wx-side-locked">{lanes
+      ? t('Return & recovery: ', 'Приём и возврат на позицию: ') + lanes
+      : draft.courtSideV1 === 'left' ? t('This set · left side', 'В этом сете · слева') : t('This set · right side', 'В этом сете · справа')}</p>
+  ) : null;
+
   const titleLabel = playtest && allCleared && !(matchProgram && draft) ? t('Arena final', 'Финал арены') : t('Title set', 'Титульный сет');
   const showMatch = !invalid || (matchProgram && Boolean(draft));
   const formatTitle = !showMatch ? t('No match selected', 'Матч не выбран') : arenaEvent
@@ -405,8 +412,11 @@ export function WaveX2Matchday({
         {playtest && living && liveOnly && !invalid && state.athlete.economy?.ledgerVersion === 2 &&
           <MatchdayTrainingCommitment state={state} ru={ru} t={t}
             earthRemainingMs={clubhouse && !disabled ? earthRemainingMs : undefined} />}
-        <span className="x2-eyebrow">{t('Game plan', 'План на игру')}</span>
-        {living ? <LivingPlans plan={displayPlan} labels={PLAN_LABELS[lang]} onSelect={onSelectPlan} locked={Boolean(draft)} t={t}/> :
+        <span className="x2-eyebrow">{frozenLivePreparation ? t('Saved for this set', 'План закреплён на этот сет') : t('Game plan', 'План на игру')}</span>
+        {frozenLivePreparation ? <div data-testid="wx-frozen-live-preparation">
+          <strong>{PLAN_LABELS[lang][displayPlan]}</strong>
+          {frozenReceiving ?? <p className="x2-small">{t('Default receiving formation', 'Обычная расстановка на приёме')}</p>}
+        </div> : living ? <LivingPlans plan={displayPlan} labels={PLAN_LABELS[lang]} onSelect={onSelectPlan} locked={Boolean(draft)} t={t}/> :
         <div className="x2-seg" role="radiogroup" aria-label={t('Game plan', 'План на игру')}>
           {DELTA_PLANS.map(p => (
             <button
@@ -478,11 +488,7 @@ export function WaveX2Matchday({
           </p>
         </section>
       )}
-      {draft?.courtSideV1 && canPlayLive && (
-        <p className="x2-small" data-testid="wx-side-locked">{lanes
-          ? t('Return & recovery: ', 'Приём и возврат на позицию: ') + lanes
-          : draft.courtSideV1 === 'left' ? t('This set · left side', 'В этом сете · слева') : t('This set · right side', 'В этом сете · справа')}</p>
-      )}
+      {!frozenLivePreparation && frozenReceiving}
 
       {!draft && (!living || arenaAvailable) && (
         <details ref={arenaRef} className="x2-details" data-testid="wx-arena-drawer">
