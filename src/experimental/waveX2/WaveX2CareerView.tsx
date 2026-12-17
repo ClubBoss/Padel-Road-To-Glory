@@ -603,12 +603,10 @@ export function WaveX2CareerView({
     trainingTarget && !trainingTarget.champion && state.cleared > 0 && !pendingPlay && !disabled
     ? (keyboard: boolean) => {
       const target = developmentPreparationTarget(state, trainingTarget, 'live', plan, courtSideEnabled ? courtSide : undefined);
-      const sameMatch = preparationChoice(state, target, true);
-      if (!target || !sameMatch) return;
+      if (!target) return;
+      // Identify the return without changing how the matchup was resolved. A
+      // receipt-restored choice must retain its preparation and recovery guards.
       partnerDetour.current = target;
-      // Pin the already editable opponent in memory. Plan/side already belong to
-      // this view; the detour must not write storage, a save, or a draft.
-      setChoice(sameMatch);
       goFromControl('athlete', keyboard, 'partner');
     } : undefined;
   const inspectedTarget = partnerDetour.current;
