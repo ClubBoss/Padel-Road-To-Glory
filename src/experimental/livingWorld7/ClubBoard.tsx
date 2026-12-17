@@ -4,7 +4,7 @@ import type { DeltaState } from '../w19/deltaEngine';
 import { CareerArtImg } from '../duetVisualExcellence/CareerArtImg';
 import { StoryLink } from '../livingCareerV05/LivingCareerExtras';
 import type { T } from '../waveX2/waveX2Model';
-import { chapterVoice, clubBoard, type BoardPin, type Face } from './boardModel';
+import { chapterVoice, clubBoard, clubMentor, type BoardPin, type Face } from './boardModel';
 import './clubBoard.css';
 
 type OpenChapter = (chapter: number, opener: HTMLButtonElement) => void;
@@ -86,6 +86,22 @@ export function ChapterVoice({ state, chapter, ru }: { state: DeltaState; chapte
     <div className="lw-voice" data-testid="lw-moment-voice">
       <span className="lw-detail-faces" aria-hidden="true">{voice.faces.slice(0, 2).map(f => <FaceImg key={f.name} face={f} size={48} />)}</span>
       <p><strong>{voice.title}</strong><span>{voice.line}</span></p>
+    </div>
+  );
+}
+
+/** The school mentor who sets the tone at a club the player has reached. */
+export function ClubMentor({ index, ru }: { index: number; ru: boolean }) {
+  const mentor = clubMentor(index, ru);
+  if (!mentor) return null;
+  return (
+    <div className="lw-mentor" data-testid={`lw-mentor-${index}`}>
+      <FaceImg face={mentor.face} size={44} />
+      <p>
+        <small>{ru ? `Наставник школы ${mentor.school}` : `${mentor.school} school mentor`}</small>
+        <strong>{mentor.face.name}</strong>
+        <span>{mentor.creed}</span>
+      </p>
     </div>
   );
 }

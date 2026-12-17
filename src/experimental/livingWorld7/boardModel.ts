@@ -1,6 +1,7 @@
 import { deltaChapterCount, type DeltaState } from '../w19/deltaEngine';
 import { elenaPortrait } from '../waveX2/completePortraits';
 import { partnerPortrait } from '../waveX2/PlaytestKit';
+import { getUniverseStory } from '../livingUniverse/universeStory';
 
 /**
  * The clubhouse noticeboard of The Unfinished Final, read from earned Journal chapters only.
@@ -104,4 +105,21 @@ export function chapterVoice(state: DeltaState, chapter: number | undefined, ru:
   const pins = clubBoard(state, ru).pins;
   const order: PinId[] = ['sofia', 'lucas', 'letter', 'result', 'mateo', 'invite', 'notes'];
   return order.map(id => pins.find(p => p.id === id && p.chapter === chapter)).find(Boolean);
+}
+
+// Same school mentors the school practice panel already shows (Elena at Tide, then Sofia, Lucas, Marco).
+const MENTORS = [
+  { en: 'Elena', ru: 'Елена', src: () => elenaPortrait() },
+  { en: 'Sofia', ru: 'София', src: () => partnerPortrait('partner_sofia', true) },
+  { en: 'Lucas', ru: 'Лукас', src: () => partnerPortrait('partner_lucas', true) },
+  { en: 'Marco', ru: 'Марко', src: () => MARCO },
+] as const;
+const SCHOOLS = ['tide', 'slipstream', 'kiln', 'bedrock'] as const;
+
+/** The mentor of a club's school with that school's approved philosophy line. */
+export function clubMentor(index: number, ru: boolean): { face: Face; school: string; creed: string } | undefined {
+  const mentor = MENTORS[index];
+  const school = getUniverseStory(ru ? 'ru' : 'en').schools.find(s => s.id === SCHOOLS[index]);
+  if (!mentor || !school) return undefined;
+  return { face: { name: ru ? mentor.ru : mentor.en, src: mentor.src() }, school: school.name, creed: school.philosophy };
 }

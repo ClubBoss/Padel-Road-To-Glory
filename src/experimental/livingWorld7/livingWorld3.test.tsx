@@ -5,7 +5,7 @@ import { initializeFunctionalWorld } from '../v10d/career';
 import { DELTA_ARENA_EVENTS, deltaChapterCount, type DeltaState } from '../w19/deltaEngine';
 import { livingStory } from '../livingStory/storyModel';
 import { ChapterVoice, ClubBoard } from './ClubBoard';
-import { chapterVoice, clubBoard } from './boardModel';
+import { chapterVoice, clubBoard, clubMentor } from './boardModel';
 import { TitleMomentCard, WorldBook } from './LivingWorld';
 
 const tEn = (en: string) => en;
@@ -123,5 +123,25 @@ describe('road to champion', () => {
     const legend = renderToStaticMarkup(<WorldBook state={stages[6]!} ru={false} t={tEn} />);
     expect(legend).not.toContain('lw-road-you');
     expect(legend.match(/: title won"/g)).toHaveLength(4);
+  });
+});
+
+describe('school mentors', () => {
+  it('pairs each club school with the approved mentor and its own philosophy', () => {
+    expect([0, 1, 2, 3].map(i => clubMentor(i, false)!.face.name)).toEqual(['Elena', 'Sofia', 'Lucas', 'Marco']);
+    expect([0, 1, 2, 3].map(i => clubMentor(i, true)!.school)).toEqual(['Прилив', 'Поток', 'Горн', 'Опора']);
+    expect(clubMentor(1, false)!.creed).toMatch(/^Agility/);
+    expect(clubMentor(3, false)!.face.src).toBe('/assets/grand-art/marco.webp');
+    expect(clubMentor(4, false)).toBeUndefined();
+  });
+
+  it('meets you only at clubs your career has reached', () => {
+    const html = renderToStaticMarkup(<WorldBook state={stages[3]!} ru={false} t={tEn} />);
+    expect(html).toContain('data-testid="lw-mentor-2"');
+    expect(html).toContain('Kiln school mentor');
+    expect(html).not.toContain('lw-mentor-3');
+    const ru = renderToStaticMarkup(<WorldBook state={stages[0]!} ru t={tRu} />);
+    expect(ru).toContain('Наставник школы Прилив');
+    expect(ru).not.toContain('lw-mentor-1');
   });
 });

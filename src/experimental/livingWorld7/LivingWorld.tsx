@@ -9,7 +9,7 @@ import { StoryLink } from '../livingCareerV05/LivingCareerExtras';
 import { rivalChapter, titleChapter } from '../livingCareerV05/livingV05';
 import { ARENA_NAMES, type T } from '../waveX2/waveX2Model';
 import { afterCrown, clubPlace, earnedClubArrival, honours, lastMeeting, meeting, titleMoment, worldBook, type SetRecord } from './worldModel';
-import { ChapterVoice } from './ClubBoard';
+import { ChapterVoice, ClubMentor } from './ClubBoard';
 import './livingWorld.css';
 
 type OpenChapter = (chapter: number, opener: HTMLButtonElement) => void;
@@ -170,6 +170,7 @@ export function WorldBook({ state, ru, t, onOpenChapter }: { state: DeltaState; 
                   <span>{t(`Arrived here after your ${arrival.from} title`, `Этот клуб открылся после титула: ${arrival.from}`)}</span>
                   <StoryLink state={state} ru={ru} chapter={arrival.chapter} onOpen={onOpenChapter} testId="lw-arrival-chapter" />
                 </div>}
+                {club.status !== 'locked' && <ClubMentor index={club.index} ru={ru} />}
                 {club.status === 'locked' ? (
                   <p className="lw-unseen x2-small" data-testid={`lw-unseen-${club.index}`}>
                     {teaser ? t('Win your current club title to step onto these courts. Three new pairs are waiting.',

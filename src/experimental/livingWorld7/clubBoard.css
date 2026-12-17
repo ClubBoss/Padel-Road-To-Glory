@@ -42,3 +42,11 @@
 .lw-voice strong{font-size:12px;letter-spacing:.04em;color:#f3cd8d}
 @media (max-width:360px){.lw-board-grid{grid-template-columns:repeat(3,minmax(0,1fr));gap:12px 8px}.lw-pin{min-height:100px;padding:14px 4px 8px}}
 @media (prefers-reduced-motion:reduce){.lw-pin{transition:none}.lw-pin[aria-pressed=true]{transform:rotate(0deg)}.lw-board-detail{animation:none}}
+
+.lw-mentor { display: flex; gap: 10px; align-items: center; margin: 8px 0; padding: 8px 10px;
+  border-radius: 12px; background: rgba(20, 16, 14, .55); border-left: 3px solid var(--accent, #f3cd8d); }
+.lw-mentor .lw-face, .lw-mentor .lw-face-initial { flex: none; }
+.lw-mentor p { margin: 0; display: grid; gap: 1px; min-width: 0; }
+.lw-mentor small { font-size: 11px; letter-spacing: .04em; text-transform: uppercase; opacity: .72; }
+.lw-mentor strong { font-size: 14px; }
+.lw-mentor span { font-size: 13px; line-height: 1.35; opacity: .9; }
