@@ -128,6 +128,19 @@ export function LivingResult({
     : canonicalReceiptMatches ? state.last?.match.finalScore : undefined;
   const exactSource = Boolean(explainRewardSource && state.matchSeq > 0 && recordedScore &&
     reward.scoreLabel === `${recordedScore.gamesPlayer}–${recordedScore.gamesOpponent}`);
+  // At terminal Live the in-progress tie-break flag becomes false, but the
+  // final 5–4 games and retained numeric points remain in the same outcome.
+  const tiePoints = clubhouse && exactSource && reward.source === 'live' &&
+    !state.draft && !problemText && recordedScore && !recordedScore.isTieBreak &&
+    liveRecord?.outcome.winner === (reward.won ? 'near' : 'far') &&
+    recordedScore.setsWonPlayer === (reward.won ? 1 : 0) &&
+    recordedScore.setsWonOpponent === (reward.won ? 0 : 1) &&
+    reward.scoreLabel === (reward.won ? '5–4' : '4–5') &&
+    [recordedScore.pointDisplayPlayer, recordedScore.pointDisplayOpponent].every(points => /^(0|[1-9]\d*)$/.test(points))
+    ? [Number(recordedScore.pointDisplayPlayer), Number(recordedScore.pointDisplayOpponent)] as const : undefined;
+  const terminalTie = tiePoints && tiePoints.every(Number.isSafeInteger) &&
+    (reward.won ? tiePoints[0] : tiePoints[1]) === Math.max(7, (reward.won ? tiePoints[1] : tiePoints[0]) + 2)
+    ? tiePoints : undefined;
   // Canonical settlement stores the exact credit key after applying it once.
   // A matching result, latest durable credit and proven loss are all required.
   const lossXp = clubhouse && exactSource && canonicalReceiptMatches && !reward.won &&
@@ -272,6 +285,10 @@ export function LivingResult({
                 <X3PairArt name={reward.rival} eager testId="wx-result-pair-art" />
                 <strong>{reward.rival}</strong>
               </div>
+            </div>}
+            {terminalTie && <div className="club-result-terminal-tiebreak" data-testid="result-terminal-tiebreak">
+              <span>{t('Tie-break', 'Тай-брейк')}</span>
+              <strong dir="ltr">{terminalTie[0]}–{terminalTie[1]}</strong>
             </div>}
             {observation && <p className={premium2 ? "living-result-note living-result-observation" : "living-result-note"} data-testid="living-result-note">{observation}</p>}
           </Scorecard>

@@ -473,3 +473,27 @@ it('shows next-point XP only for the latest durable canonical loss credit of thi
     {problemText:'Stale save'},
   ]) expect(render(noProof)).not.toContain('wx-athlete-xp-next-point');
 });
+
+it('carries the decisive Live tie-break into the Result without changing its actions', () => {
+  const state = { ...createArchiveCareer(1000, 'sport-stable'), matchSeq: 21 };
+  const base = playLiveSet(stageSetup('advanced').setup, PHYSICAL_POWER_V1_SCALE, 'idle');
+  // Rendering fixture only; no earned gameplay or physical-device claim.
+  const finalScore = { ...base.outcome.finalScore, gamesPlayer: 4, gamesOpponent: 5,
+    setsWonPlayer: 0, setsWonOpponent: 1, pointDisplayPlayer: '8', pointDisplayOpponent: '10', isTieBreak: false };
+  const record = { ...base, setup: { ...base.setup, seq: 21, rivalName: loss.rival },
+    outcome: { ...base.outcome, winner: 'far' as const, finalScore } };
+  const reward = { ...loss, scoreLabel: '4–5' };
+  const render = (other: Partial<React.ComponentProps<typeof LivingResult>> = {}, ru = false) =>
+    renderToStaticMarkup(<LivingResult {...actions} clubhouse explainRewardSource state={state} liveRecord={record}
+      reward={reward} ru={ru} t={(en, local) => ru ? local : en} {...other} />);
+  expect(render()).toContain('Tie-break');
+  expect(render()).toContain('8–10');
+  expect(render()).toContain('wx-reward-rematch');
+  expect(render({}, true)).toContain('Тай-брейк');
+  for (const other of [
+    { clubhouse: false }, { problemText: 'Retry' }, { reward: { ...reward, source: 'canonical' as const } },
+    { reward: { ...reward, won: true } }, { reward: { ...reward, scoreLabel: '4–2' } },
+    { liveRecord: { ...record, setup: { ...record.setup, seq: 20 } } },
+    { liveRecord: { ...record, outcome: { ...record.outcome, finalScore: { ...finalScore, pointDisplayOpponent: '9' } } } },
+  ]) expect(render(other)).not.toContain('result-terminal-tiebreak');
+});

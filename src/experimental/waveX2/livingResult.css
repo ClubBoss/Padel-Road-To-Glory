@@ -299,3 +299,20 @@
   }
   @keyframes club-settled-line { from {transform: scaleX(0)} to {transform: scaleX(1)} }
 }
+
+/* Same left-to-right pair order as the court scoreboard. No delayed actions. */
+.living-result .club-result-terminal-tiebreak {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 4px 12px;
+  margin-block-start: 8px;
+  padding-block: 5px;
+  border-block: 1px solid currentColor;
+  color: var(--x2-text-2);
+  font-size: .875rem;
+}
+.living-result .club-result-terminal-tiebreak strong {
+  font-variant-numeric: tabular-nums;
+}
