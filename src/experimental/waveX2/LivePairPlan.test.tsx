@@ -247,6 +247,28 @@ describe('Live Matchday pair plan', () => {
     expect(render({state:{...state,draft:{...state.draft,seq:state.draft.seq+1}}},control)).not.toContain('data-testid="wx-live-pair-style"');
   });
 
+  it('asks before abandoning the exact ordinary Live preparation even without a saved attempt', async () => {
+    const { career, fresh } = await createCareer();
+    await career.write(fresh,{type:'prepare',args:[false,'patient_defense',undefined,false,'Nora & Sam'],courtSideV1:'left'});
+    const { delta: state } = (await career.open()).save;
+    const props = {state,clubhouse:true,premiumProgram:true,safeDraftExit:true};
+    const modal = (html:string) => html.match(/<dialog[^>]*data-testid="wx-discard-dialog"[^>]*>[\s\S]*?<\/dialog>/)?.[0];
+    const en = modal(render(props,control));
+    expect(en).toContain('Nora &amp; Sam · Defend · Receive left');
+    expect(en).toContain('No point attempts are recorded.');
+    expect(en).toContain('wx-discard-keep');
+    expect(en).toContain('wx-discard-confirm');
+    const emptyCheckpoint = {slot:'view-fixture',setupDigest:'first-rally',attempts:[]};
+    const possibleFirstRally = modal(render({...props,checkpoint:emptyCheckpoint},control));
+    expect(possibleFirstRally).toContain('wx-discard-confirm');
+    expect(possibleFirstRally).not.toContain('never been entered');
+
+    expect(modal(render({...props,liveCheckpointProblem:true},control))).not.toContain('No point attempts are recorded.');
+    expect(modal(render({...props,canPlayLive:false},control))).toBeUndefined();
+    expect(modal(render({...props,clubhouse:false},control))).toBeUndefined();
+    expect(modal(render({...props,ru:true,t:tRu},control))).toContain('Nora &amp; Sam · Защита · Приём слева');
+  });
+
   it('shows one saved Live decision instead of editable-looking choices after returning', async () => {
     const { career, fresh } = await createCareer();
     const props = { clubhouse:true, premiumProgram:true };

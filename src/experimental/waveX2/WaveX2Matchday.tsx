@@ -146,7 +146,14 @@ export function WaveX2Matchday({
     if (document.activeElement === document.body) returnAction.current.focus();
   }, [canPlayLive, disabled, finished, focusDraftReturn, state.draft]);
   const focusAfterDiscard = useRef(false);
-  const needsDiscardConfirmation = Boolean(safeDraftExit && checkpoint?.attempts.length);
+  const candidateDraft = state.draft;
+  // A court may have been entered without a first saved attempt. Treat zero
+  // recorded attempts as an existing reservation, never as permission to edit it.
+  const protectOrdinaryLiveDraft = Boolean(safeDraftExit && clubhouse && playtest && living && premiumProgram && canPlayLive &&
+    candidateDraft?.selected && !candidateDraft.champion && !candidateDraft.arenaEvent && !state.tour?.active &&
+    candidateDraft.seq === state.matchSeq + 1 && candidateDraft.frontierIndex === state.cleared &&
+    FRONTIERS[state.cleared]?.ordinaryRivals.some(rival => rival.name === candidateDraft.rivalName));
+  const needsDiscardConfirmation = Boolean(safeDraftExit && (checkpoint?.attempts.length || protectOrdinaryLiveDraft));
   useEffect(() => {
     if (!focusAfterDiscard.current || state.draft || disabled) return;
     focusAfterDiscard.current = false;
@@ -699,7 +706,13 @@ export function WaveX2Matchday({
           aria-labelledby="living-discard-title" aria-describedby="living-discard-note">
           <div className="living-discard-content">
             <h2 id="living-discard-title">{t('Discard this set?', 'Удалить этот сет?')}</h2>
-            <p id="living-discard-note">{t('Saved progress in this set will be lost.', 'Сохранённый прогресс в этом сете будет потерян.')}</p>
+            {protectOrdinaryLiveDraft && <p data-testid="wx-discard-preparation">
+              {draft.rivalName} · {PLAN_LABELS[lang][draft.selected ?? draft.plan]} · {draft.courtSideV1 === 'left' ? t('Receive left', 'Приём слева')
+                : draft.courtSideV1 === 'right' ? t('Receive right', 'Приём справа') : t('Default formation', 'Обычная расстановка')}
+            </p>}
+            <p id="living-discard-note">{protectOrdinaryLiveDraft && !liveCheckpointProblem && !checkpoint?.attempts.length
+              ? t('The saved setup will be discarded. No point attempts are recorded.', 'Подготовка будет удалена. Сыгранных попыток пока не записано.')
+              : t('Saved progress in this set will be lost.', 'Сохранённый прогресс в этом сете будет потерян.')}</p>
             <button type="button" autoFocus className="x2-cta is-block" data-testid="wx-discard-keep"
               onClick={() => discardDialog.current?.close()}>{t('Keep set', 'Сохранить сет')}</button>
             <button type="button" className="x2-btn" data-testid="wx-discard-confirm" disabled={disabled}
