@@ -123,3 +123,85 @@
 @media (min-width: 360px) and (min-height: 680px) {
   .x2[data-ux-direction="clubhouse"] .clubhouse-home .premium-home-stage { flex-basis: 224px; }
 }
+
+/* Stage 1 Visual-First Home polish: clear room-title/roof separation, refined
+   tactile hotspots, and a single sleek athlete cadence strip instead of stacked
+   duplicate dashboard cards. */
+.x2[data-ux-direction="clubhouse"] .clubhouse-home .x2-room-plaque {
+  padding: .5rem .85rem .35rem;
+  background: linear-gradient(180deg, #271f1a 0%, #271f1ac8 72%, transparent 100%);
+}
+.x2[data-ux-direction="clubhouse"] .clubhouse-home .x2-room-plate-wrap {
+  top: 53%;
+  width: min(98cqw, 142cqh, 500px);
+}
+@media (max-width: 359px) {
+  .x2[data-ux-direction="clubhouse"] .clubhouse-home .x2-room-plaque .x2-title {
+    font-size: clamp(18px, 5.4vw, 22px);
+  }
+  .x2[data-ux-direction="clubhouse"] .clubhouse-home .x2-room-plate-wrap {
+    top: 55%;
+    width: min(95cqw, 134cqh, 310px);
+  }
+}
+.x2[data-ux-direction="clubhouse"] .clubhouse-home .x2-hotspot {
+  box-shadow: 0 4px 12px rgba(8, 13, 14, 0.56), inset 0 1px 0 rgba(255, 234, 198, 0.16);
+}
+.x2[data-ux-direction="clubhouse"] .clubhouse-home .x2-ticket .x2-pair.is-ally {
+  border-color: #7ec2b294;
+}
+.x2[data-ux-direction="clubhouse"] .clubhouse-home .x2-ticket .x2-pair.is-rival {
+  border-color: #e49c8294;
+}
+.x2[data-ux-direction="clubhouse"] .clubhouse-home [data-testid="home-athlete-development"] {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px 10px;
+  margin: 10px 12px 0;
+  padding: 8px 10px;
+  border-radius: 10px;
+  background: linear-gradient(115deg, #1d2c2c, #223231);
+  border: 1px solid #96cebf47;
+}
+.x2[data-ux-direction="clubhouse"] .clubhouse-home [data-testid="home-athlete-development"] [data-testid="saved-athlete-cadence"] {
+  flex: 1 1 8.5rem;
+  min-inline-size: 0;
+  text-align: start;
+}
+.x2[data-ux-direction="clubhouse"] .clubhouse-home [data-testid="home-athlete-development"] > button {
+  flex: 0 1 auto;
+  margin-inline-start: auto;
+  padding-inline: 12px;
+  background: #273b3a;
+  border-color: #96cebf66;
+  color: var(--club-linen, #ffe9c2);
+}
+.x2[data-ux-direction="clubhouse"] .clubhouse-home .inc2 {
+  margin: 10px 12px 0;
+  padding: 10px 12px;
+  border-radius: 10px;
+  background: linear-gradient(160deg, #212b29, #1b2626);
+  border-color: #c99d7652;
+}
+.x2[data-ux-direction="clubhouse"] .clubhouse-home .inc2 .inc2-head .x2-eyebrow {
+  opacity: .75;
+  font-size: .72rem;
+}
+.x2[data-ux-direction="clubhouse"] .clubhouse-home .inc2 .inc2-bank:disabled {
+  opacity: .52;
+  background: #1a2424;
+  border-color: #ffffff1f;
+}
+.x2[data-ux-direction="clubhouse"] .clubhouse-home .inc2 .inc2-bank:not(:disabled) {
+  background: linear-gradient(180deg, #4b3b27, #352a1d);
+  border-color: var(--club-copper, #e4a978);
+  color: var(--club-linen, #ffe9c2);
+}
+.x2[data-ux-direction="clubhouse"] .clubhouse-home .clubhouse-home-level {
+  display: inline-block;
+  margin-block: 2px 6px;
+  font-size: .78rem;
+  opacity: .88;
+}

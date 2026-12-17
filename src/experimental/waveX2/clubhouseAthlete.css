@@ -396,3 +396,166 @@
   object-fit: contain;
   image-rendering: pixelated;
 }
+
+/* Stage 1 Visual-First Athlete polish: compact top chrome so paperdoll & primary
+   train CTA stay reachable above the fold at 320x568; harmonize Talents to the
+   Clubhouse warm linen/copper/teal palette; structure Training tradeoffs cleanly. */
+.x2[data-ux-direction="clubhouse"] [data-testid="wx-equipment-view"][data-athlete-tab] [data-testid="saved-athlete-cadence"] {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 10px;
+  padding: 2px 2px 0;
+}
+.x2[data-ux-direction="clubhouse"] [data-testid="wx-equipment-view"][data-athlete-tab] [data-testid="saved-athlete-cadence"] > span {
+  white-space: nowrap;
+  color: var(--x2-text-2, #ddcec0);
+  font-weight: 600;
+}
+.x2[data-ux-direction="clubhouse"] [data-testid="wx-equipment-view"][data-athlete-tab] [data-testid="saved-athlete-cadence"] > :not(span):not(small) {
+  flex: 1 1 8rem;
+  min-inline-size: 0;
+}
+.x2[data-ux-direction="clubhouse"] [data-testid="wx-equipment-view"][data-athlete-tab] [data-testid="wx-playing-profile"] {
+  border-color: #79968854;
+  background: #1a2c29;
+  border-radius: 9px;
+}
+.x2[data-ux-direction="clubhouse"] [data-testid="wx-equipment-view"][data-athlete-tab] [data-testid="wx-playing-profile"] > summary {
+  min-height: 44px;
+  padding: 6px 10px;
+  font-size: .88rem;
+  font-weight: 600;
+}
+.x2[data-ux-direction="clubhouse"] [data-testid="wx-equipment-view"][data-athlete-tab] [role="tabpanel"] > .x2-row:has([data-testid="athlete-match-setup"]) {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px 10px;
+  padding: 4px 8px 4px 11px;
+  border-radius: 9px;
+  background: #1c2c2c;
+  border: 1px solid #8aa69845;
+}
+.x2[data-ux-direction="clubhouse"] [data-testid="wx-equipment-view"][data-athlete-tab] [role="tabpanel"] > .x2-row:has([data-testid="athlete-match-setup"]) > small {
+  color: var(--athlete-linen);
+  font-weight: 650;
+  font-size: .84rem;
+}
+.x2[data-ux-direction="clubhouse"] [data-testid="wx-equipment-view"][data-athlete-tab] [data-testid="athlete-match-setup"] {
+  flex: 0 1 auto;
+  width: auto;
+  min-height: 44px;
+  padding: 6px 12px;
+  background: #273c39;
+  border-color: #b9936d66;
+  color: var(--athlete-linen);
+}
+@media (max-width: 359px) {
+  .x2[data-ux-direction="clubhouse"] [data-athlete-tab="equipment"] [data-testid="wx-paperdoll"] {
+    padding: 5px 4px;
+  }
+  .x2[data-ux-direction="clubhouse"] [data-athlete-tab="equipment"] [data-testid="wx-paperdoll"] .x2-slot {
+    min-block-size: 48px;
+    padding: 4px 3px;
+  }
+  .x2[data-ux-direction="clubhouse"] [data-athlete-tab="training"] .x6-stage {
+    min-height: 92px;
+    padding: 7px 9px 7px 6px;
+  }
+  .x2[data-ux-direction="clubhouse"] [data-athlete-tab="training"] .x6-stage > :is(canvas,img) {
+    max-height: 96px;
+  }
+}
+
+/* Training: four-school color-coded active accents & structured tradeoff clarity. */
+.x2[data-ux-direction="clubhouse"] [data-athlete-tab="training"] [data-testid="wx-axis-power"][aria-pressed="true"] {
+  box-shadow: inset 0 -3px #e9a56b;
+  border-color: #e9a56b88;
+}
+.x2[data-ux-direction="clubhouse"] [data-athlete-tab="training"] [data-testid="wx-axis-agility"][aria-pressed="true"] {
+  box-shadow: inset 0 -3px #87d1be;
+  border-color: #87d1be88;
+}
+.x2[data-ux-direction="clubhouse"] [data-athlete-tab="training"] [data-testid="wx-axis-control"][aria-pressed="true"] {
+  box-shadow: inset 0 -3px #82c0e6;
+  border-color: #82c0e688;
+}
+.x2[data-ux-direction="clubhouse"] [data-athlete-tab="training"] [data-testid="wx-axis-endurance"][aria-pressed="true"] {
+  box-shadow: inset 0 -3px #d2b68a;
+  border-color: #d2b68a88;
+}
+.x2[data-ux-direction="clubhouse"] [data-athlete-tab="training"] .club-selected-drill [data-testid^="trainer-budget-"] {
+  justify-self: stretch;
+  width: 100%;
+  background: #1d312e;
+  border-color: #b7926b5c;
+  color: var(--athlete-linen);
+}
+.x2[data-ux-direction="clubhouse"] [data-athlete-tab="training"] .club-selected-drill > .x2-small,
+.x2[data-ux-direction="clubhouse"] [data-athlete-tab="training"] .club-selected-drill [data-testid="wx-drill-routes"] {
+  padding: 7px 10px;
+  border-radius: 8px;
+  background: #172726;
+  border: 1px solid #59726745;
+  line-height: 1.4;
+}
+
+/* Talents: harmonize V0.3 TalentWorkbench to the Clubhouse warm teal/copper/linen
+   language so there is no clashing neon-lime badge. */
+.x2[data-ux-direction="clubhouse"] [data-athlete-tab="talents"] .t3-wrap {
+  background: linear-gradient(165deg, #1b2c2a, #152223);
+  border-color: #9e7d5d5c;
+  color: var(--athlete-linen);
+}
+.x2[data-ux-direction="clubhouse"] [data-athlete-tab="talents"] .t3-wrap :is(button, summary):focus-visible {
+  outline: 2px solid #fff0b6;
+  outline-offset: 2px;
+}
+.x2[data-ux-direction="clubhouse"] [data-athlete-tab="talents"] .t3-identity {
+  background: #274139;
+  border-color: #96cebf8c;
+  color: var(--athlete-linen);
+}
+.x2[data-ux-direction="clubhouse"] [data-athlete-tab="talents"] .t3-identity svg {
+  color: var(--athlete-copper);
+}
+.x2[data-ux-direction="clubhouse"] [data-athlete-tab="talents"] .t3-budget-pill {
+  background: #1b2e2c;
+  border-color: #6b857966;
+}
+.x2[data-ux-direction="clubhouse"] [data-athlete-tab="talents"] .t3-budget-pill.is-live {
+  border-color: #96cebf88;
+}
+.x2[data-ux-direction="clubhouse"] [data-athlete-tab="talents"] .t3-budget-pill.is-preview {
+  border-color: #e4a97875;
+}
+.x2[data-ux-direction="clubhouse"] [data-athlete-tab="talents"] .t3-loadout {
+  background: #142222;
+  border-color: #7c685260;
+}
+.x2[data-ux-direction="clubhouse"] [data-athlete-tab="talents"] .t3-slot {
+  background: #1d312f;
+  border-color: #5b756966;
+}
+.x2[data-ux-direction="clubhouse"] [data-athlete-tab="talents"] .t3-slot.is-live-on {
+  background: #22443b;
+  border-color: var(--athlete-teal);
+}
+.x2[data-ux-direction="clubhouse"] [data-athlete-tab="talents"] .t3-xp-bar progress {
+  accent-color: var(--athlete-teal);
+}
+
+/* Partner: polish locked partner cards so upcoming trials read cleanly. */
+.x2[data-ux-direction="clubhouse"] [data-athlete-tab="partner"] .x2-partner {
+  border-radius: 10px;
+  background: linear-gradient(145deg, #1b2d2b, #162525);
+  border-color: #6d857952;
+}
+.x2[data-ux-direction="clubhouse"] [data-athlete-tab="partner"] .x2-partner button:disabled {
+  border-style: solid;
+  border-color: #6e837a4f;
+  background: #162424;
+  color: #b7c2bc;
+}

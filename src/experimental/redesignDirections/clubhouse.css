@@ -25,6 +25,8 @@
   --x2-optic: #f7d8a0;
   --x2-optic-ink: #2d2117;
   background: var(--club-deep);
+  scroll-padding-top: 64px;
+  scroll-padding-bottom: calc(var(--x2-dock-h, 64px) + 18px + env(safe-area-inset-bottom, 0px));
 }
 .x2[data-ux-direction="clubhouse"] .x2-top {
   background: linear-gradient(180deg, #211c18, #211c18ed);

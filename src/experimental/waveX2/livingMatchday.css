@@ -268,3 +268,60 @@
 .x2[data-ux-direction="clubhouse"] .club-matchday-venue .x2-side-name {
   text-shadow: 0 1px 2px #081210;
 }
+
+/* Stage 1 Visual-First Matchday polish: structured tactical brief, clean court-side
+   receiving selector (fixing the unseparated border artifact), and opaque compact
+   sticky launch dock that prevents scrolled text bleed-through at 320x568. */
+.x2[data-ux-direction="clubhouse"] .living-matchday #living-plan-hint {
+  padding: 8px 10px;
+  border-inline-start: 2px solid var(--club-copper, #e4a978);
+  border-radius: 0 8px 8px 0;
+  background: #172626c8;
+  color: #ddd0c3;
+  line-height: 1.42;
+}
+.x2[data-ux-direction="clubhouse"] .living-matchday #living-plan-hint strong {
+  color: var(--club-linen, #ffe9c2);
+}
+.x2[data-ux-direction="clubhouse"] .living-matchday .matchday-receive > .matchday-receiving-diagram {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 6px;
+  padding: 6px;
+  background: #162425;
+  border: 1px solid #96775a66;
+  border-block-start: 2px solid #96cebf78;
+  border-radius: 10px;
+}
+.x2[data-ux-direction="clubhouse"] .living-matchday .matchday-receiving-diagram .x2-side-choice {
+  justify-items: center;
+  text-align: center;
+  padding: 7px 8px;
+  border: 1px solid #a28a7166;
+  border-radius: 7px;
+  background: #1e3030;
+}
+.x2[data-ux-direction="clubhouse"] .living-matchday .matchday-receiving-diagram .x2-side-choice[aria-pressed="true"] {
+  background: #46382e;
+  border-color: #d9a775;
+  color: var(--club-linen, #ffe9c2);
+  box-shadow: inset 0 -2px #e9b17c;
+}
+.x2[data-ux-direction="clubhouse"] [data-testid="wx-matchday-view"] .x2-dock-action {
+  background: #192627;
+  border: 1px solid #c69a7078;
+  box-shadow: 0 -10px 22px rgba(9, 16, 17, 0.94);
+}
+@media (max-width: 359px) {
+  .x2[data-ux-direction="clubhouse"] [data-testid="wx-matchday-view"] .x2-dock-action.living-live-launch {
+    grid-template-columns: minmax(0, 1.35fr) minmax(0, 1fr);
+    align-items: center;
+    padding: 6px 7px;
+    gap: 6px;
+  }
+  .x2[data-ux-direction="clubhouse"] [data-testid="wx-matchday-view"] .x2-dock-action #wx-live-session-note {
+    font-size: .72rem;
+    line-height: 1.25;
+    margin: 0;
+  }
+}

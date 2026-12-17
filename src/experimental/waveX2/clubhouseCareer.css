@@ -102,9 +102,11 @@
 .x2[data-ux-direction="clubhouse"] .clubhouse-encounter-copy span { color: #eed0a9; font-size: .72rem; }
 .x2[data-ux-direction="clubhouse"] .clubhouse-encounter-copy strong {
   color: #fff1d9;
-  font-family: Georgia, 'Times New Roman', serif;
-  font-size: clamp(1rem, 4vw, 1.24rem);
-  line-height: 1.2;
+  font-family: var(--x2-display, system-ui), sans-serif;
+  font-size: clamp(1rem, 4.2vw, 1.28rem);
+  font-weight: 700;
+  letter-spacing: .02em;
+  line-height: 1.18;
 }
 /* One club noticeboard rather than three competing closed panels. */
 .x2[data-ux-direction="clubhouse"] .clubhouse-career-world {
@@ -141,4 +143,42 @@
   max-inline-size: 100%;
   overflow-wrap: anywhere;
   white-space: normal;
+}
+
+/* Stage 1 & 3 Career coherence: unify display typography, harmonize opponent
+   picker surface to Clubhouse teak/forest, and elevate season progress pips. */
+.x2[data-ux-direction="clubhouse"] .clubhouse-career-world-heading h3 {
+  font-family: var(--x2-display, system-ui), sans-serif;
+  font-size: .86rem;
+  font-weight: 700;
+  letter-spacing: .08em;
+  text-transform: uppercase;
+  color: var(--club-copper, #e4a978);
+}
+.x2[data-ux-direction="clubhouse"] .clubhouse-club-set {
+  background: linear-gradient(145deg, #213030, #1a2626);
+  border: 1px solid #a8836066;
+  border-radius: 10px;
+}
+.x2[data-ux-direction="clubhouse"] .clubhouse-club-set > summary {
+  color: var(--club-linen, #ffe9c2);
+}
+.x2[data-ux-direction="clubhouse"] .lc-track span {
+  height: 7px;
+  background: #ffffff1f;
+  border-radius: 999px;
+}
+.x2[data-ux-direction="clubhouse"] .lc-track span[data-on="true"] {
+  background: linear-gradient(90deg, #e4a978, #ffe4b4);
+  box-shadow: 0 0 8px rgba(240, 191, 136, 0.36);
+}
+.x2[data-ux-direction="clubhouse"] .lc-road li[aria-current] {
+  background: linear-gradient(90deg, #2b4a43, #203431);
+  border-inline-start: 3px solid var(--club-copper, #e4a978);
+  border-radius: 8px;
+}
+.x2[data-ux-direction="clubhouse"] .lc-road li[data-won] {
+  background: #2f2a2085;
+  border-inline-start: 3px solid var(--x2-gold, #f0bf88);
+  border-radius: 8px;
 }
