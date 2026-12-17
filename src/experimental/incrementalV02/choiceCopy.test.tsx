@@ -21,7 +21,7 @@ const panel = (cashCents: number, block: IncState = inc, earthActive = false) =>
 it('names the competing investment only when it is affordable now but not after buying', () => {
   expect(panel(2000)).toContain('Postpones: Agility trainer');
   expect(panel(4000)).not.toContain('Postpones');
-  expect(panel(20500)).toMatch(/aria-describedby="inc2-max-tradeoff-power"/);
+  expect(panel(20500)).toMatch(/aria-describedby="[^"]*inc2-max-tradeoff-power[^"]*"/);
   expect(panel(20500)).toContain('Max postpones: Agility trainer');
   expect(panel(20500)).toContain('$197.94');
   expect(panel(1999)).toContain('Short by $0.01');
@@ -114,7 +114,7 @@ it('shows real keep/buy/max time-to-rank choices on the existing Home row', () =
   const funded = render(5000);
   expect(funded).toContain('60s drills to next rank: keep 3 · buy 1: 3 · Max: 3');
   expect(funded).toContain('Max saves no extra drill for this rank.');
-  expect(funded).toMatch(/data-testid="inc2-max-power"[^>]*aria-describedby="[^"]*inc2-rank-plan-power"/);
+  expect(funded).toMatch(/data-testid="inc2-max-power"[^>]*aria-describedby="[^"]*inc2-rank-plan-power[^"]*"/);
   expect(render(5000,true)).toContain('Занятий по 60 с до ранга: без покупки 3 · купить 1: 3 · макс.: 3');
   for (const html of [render(2000), render(5000,false,true), render(5000,false,false,false), render(5000,false,false,true,true)]) {
     expect(html).not.toContain('data-testid="inc2-rank-plan-power"');
@@ -129,7 +129,7 @@ it('names the largest competing Max package that would shrink without claiming i
       t={(en,local)=>ru?local:en} prop={{inc:v2,cashCents,act:noop}} />);
   expect(render(50960)).toContain('After Max: Agility trainer · 15 → 2 affordable levels');
   expect(render(128660,true)).toContain('После «Макс.»: Тренажёр ловкости · доступно уровней: 24 → 10');
-  expect(render(50960)).toMatch(/data-testid="inc2-max-power"[^>]*aria-describedby="inc2-max-tradeoff-power"/);
+  expect(render(50960)).toMatch(/data-testid="inc2-max-power"[^>]*aria-describedby="[^"]*inc2-max-tradeoff-power[^"]*"/);
   expect(render(20500)).not.toContain('After Max: Agility trainer');
   expect(render(20500)).toContain('Max postpones: Agility trainer');
   expect(render(50960,false,true)).not.toContain('After Max: Agility trainer');
@@ -192,9 +192,29 @@ it('explains when a capped trainer purchase is for relocation, not another athle
   const max = render();
   expect(max).toContain('Max finishes this home’s last upgrade. Moving still costs Cash.');
   expect(max).toContain('Buy 1: 1 level still needed for this home.');
-  expect(max).toMatch(/data-testid="inc2-max-power"[^>]*aria-describedby="[^"]*inc2-home-only-power"/);
+  expect(max).toMatch(/data-testid="inc2-max-power"[^>]*aria-describedby="[^"]*inc2-home-only-power[^"]*"/);
   expect(render(allButPower,true)).toContain('Переезд оплачивается отдельно.');
   const tier = configOf(v2).maxTiers-1;
   const end = tierCap(configOf(v2),tier);
   expect(render({...allButPower,tier,local:{...allButPower.local,power:end-2}})).not.toContain('inc2-home-only-power');
+});
+
+it('shows exact Cash left on feasible trainer options without replacing their opportunity cost', () => {
+  const state = initializeDevelopment(delta);
+  const inc = freshInc(state,'phase2-200',undefined,INC_VERSION_V2);
+  const render = (cashCents: number, ru = false, clubhouse = true, disabled = false) =>
+    renderToStaticMarkup(<IncHomePanel state={state} clubhouse={clubhouse} disabled={disabled} ru={ru}
+      t={(en,local)=>ru?local:en} prop={{inc,cashCents,act:noop}} />);
+  const cash = 50960;
+  const one = formatCashCents(cash - quote(inc,cash,'power',1).cost);
+  const max = formatCashCents(cash - quote(inc,cash,'power','max').cost);
+  const en = render(cash);
+  expect(en).toContain(`id="inc2-buy-reserve-power">${one} left`);
+  expect(en).toContain(`id="inc2-max-reserve-power">${max} left`);
+  expect(en).toMatch(/data-testid="inc2-max-power"[^>]*aria-describedby="[^"]*inc2-max-tradeoff-power[^"]*inc2-max-reserve-power"/);
+  expect(en).not.toContain('id="inc2-buy-reserve-computer"');
+  expect(render(cash,true)).toContain(`id="inc2-buy-reserve-power">останется ${one}`);
+  expect(render(1)).not.toContain('id="inc2-buy-reserve-power"');
+  expect(render(cash,false,false)).not.toContain('id="inc2-buy-reserve-power"');
+  expect(render(cash,false,true,true)).not.toContain('id="inc2-buy-reserve-power"');
 });

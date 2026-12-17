@@ -181,6 +181,13 @@ export function IncHomePanel({ prop, state, ru, t, disabled, earthActive, earthC
                 const after = quote(inc, cashCents - max.cost, other, 'max').count;
                 return after >= 1 && before - after >= 2 ? [{ other, before, after }] : [];
               }).sort((a, b) => (b.before - b.after) - (a.before - a.after))[0] : undefined;
+          const trainerReserve = clubhouse && inc.version === 2 && !busy && k !== 'computer' && one.count === 1;
+          const oneReserveId = trainerReserve ? `inc2-buy-reserve-${k}` : undefined;
+          const maxReserveId = trainerReserve && max.count >= 2 ? `inc2-max-reserve-${k}` : undefined;
+          const cashLeft = (cost: number) => {
+            const amount = formatCashCents(cashCents - cost);
+            return t(`${amount} left`, `останется ${amount}`);
+          };
           const maxNote = maxAlternate || packageCut ? `inc2-max-tradeoff-${k}` : undefined;
           const purchaseNote = !full && (!one.count || alternate)
             ? maxAlternate && maxAlternate === alternate ? maxNote : `inc2-buy-note-${k}`
@@ -226,20 +233,24 @@ export function IncHomePanel({ prop, state, ru, t, disabled, earthActive, earthC
                   : ms && milestoneRate && !capped ? <><Star size={11} aria-hidden="true" /> {t(`Level ${ms}: ${mult(milestoneRate)} boost`, `Уровень ${ms}: буст ${mult(milestoneRate)}`)}</> : null}</small>
                 {!full && <>
                   <button type="button" className="x2-btn is-small" data-testid={`inc2-buy-${k}`} disabled={busy || one.count < 1}
-                    aria-describedby={[purchaseNote, rankPlanId, computerBudgetId, homeOnlyId].filter(Boolean).join(' ') || undefined}
+                    aria-describedby={[purchaseNote, rankPlanId, computerBudgetId, homeOnlyId, oneReserveId].filter(Boolean).join(' ') || undefined}
                     onClick={() => act({ op: 'buy', track: k, count: 1 })}
                     title={formatCashCents(price)}
                     aria-label={t(`Buy ${name} level ${nextLvl} for ${formatCashCents(price)}`, `Купить ${name}, уровень ${nextLvl}, за ${formatCashCents(price)}`)}>
                     <span className="x2-num">{compact(price)}</span>
                   </button>
                   <button type="button" className="x2-btn is-small is-quiet" data-testid={`inc2-max-${k}`} disabled={busy || max.count < 2}
-                    aria-describedby={[maxNote, rankPlanId, computerBudgetId, homeOnlyId].filter(Boolean).join(' ') || undefined}
+                    aria-describedby={[maxNote, rankPlanId, computerBudgetId, homeOnlyId, maxReserveId].filter(Boolean).join(' ') || undefined}
                     onClick={() => act({ op: 'buy', track: k, count: max.count })}
                     title={formatCashCents(max.cost)}
                     aria-label={t(`Buy ${max.count} levels of ${name} for ${formatCashCents(max.cost)}`, `Купить ${max.count} ур. «${name}» за ${formatCashCents(max.cost)}`)}>
                     {t('Max', 'Макс')} ×{max.count}{max.count >= 2 && <small>{compact(max.cost)}</small>}
                   </button>
                 </>}
+                {oneReserveId && <small className="inc2-max-tradeoff">
+                  {t('Buy 1', 'Купить 1')}: <span id={oneReserveId}>{cashLeft(one.cost)}</span>
+                  {maxReserveId && <> · {t('Max', 'Макс.')}: <span id={maxReserveId}>{cashLeft(max.cost)}</span></>}
+                </small>}
                 {maxAlternate && maxAlternate !== alternate && <small id={maxNote} className="inc2-max-tradeoff">{t(...choiceCopy.maxLater)}: {trackCopy(t, maxAlternate)[0]}</small>}
                 {packageCut && <small id={maxNote} className="inc2-max-tradeoff">{
                   t(`After Max: ${trackCopy(t, packageCut.other)[0]} · ${packageCut.before} → ${packageCut.after} affordable levels`,
