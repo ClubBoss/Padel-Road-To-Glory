@@ -11,7 +11,7 @@ import './clubhouseHome.css';
 import { TrainingMatchHandoff, type DrillContinuation, type TrainingMatchTarget } from './TrainingMatchHandoff';
 import { savedSetCopy, type SavedSetPhase } from './savedSetPresentation';
 import { HOME_MS } from '../v10c/development';
-import { availableSp, type RpgState } from '../../lib/legacies/progression';
+import { angleAccess, availableSp, type RpgState } from '../../lib/legacies/progression';
 import { SavedAthleteCadence } from './AthletePlayingProfile';
 import type { DrillReceipt } from './drillProgress';
 import type { CSSProperties, ReactNode } from 'react';
@@ -394,18 +394,36 @@ export function WaveX2Home({
         {!actionBeforeLineup && actions}
       </section>
       {showTrainingMatch && <TrainingMatchHandoff receipt={drillReceipt} target={trainingMatch} continuation={continuation || undefined} ru={ru} t={t} />}
-      {clubhouse && athleteDevelopment && <div className="x2-card x2-row" data-testid="home-athlete-development">
-        <SavedAthleteCadence rpg={athleteDevelopment.rpg} t={t} />
-        {availableSp(athleteDevelopment.rpg) > 0
-          ? <button type="button" className="x2-btn is-small" style={{minHeight:44}}
-              onClick={event => athleteDevelopment.open(event.detail === 0)}>
-              {t('Review development points', 'К очкам развития')}
-            </button>
-          : !active && !earth && !showTrainingMatch && <button type="button" className="x2-btn is-small" style={{minHeight:44}}
-              onClick={event => athleteDevelopment.open(event.detail === 0)}>
-              {t('Choose a drill', 'Выбрать тренировку')}
-            </button>}
-      </div>}
+      {clubhouse && athleteDevelopment && (() => {
+        const freeSp = availableSp(athleteDevelopment.rpg);
+        const angleReady = !state.draft && angleAccess(athleteDevelopment.rpg) && !athleteDevelopment.rpg.learnedAngle;
+        return <div className="x2-card x2-row" data-testid="home-athlete-development">
+          <div className="clubhouse-home-dev-copy">
+            <SavedAthleteCadence rpg={athleteDevelopment.rpg} t={t} />
+            {angleReady && <small className="clubhouse-home-angle-ready" data-testid="home-soft-angle-ready">
+              {t('Soft Angle ready to learn · free', '«Мягкий угол» доступен бесплатно')}
+            </small>}
+          </div>
+          {freeSp > 0
+            ? <button type="button" className="x2-btn is-small" style={{minHeight:44}}
+                data-testid="home-review-points"
+                onClick={event => athleteDevelopment.open(event.detail === 0)}>
+                {freeSp === 1
+                  ? t('Review 1 development point', 'Вложить 1 очко развития')
+                  : t(`Review ${freeSp} development points`, `Вложить очки развития (${freeSp})`)}
+              </button>
+            : angleReady
+              ? <button type="button" className="x2-btn is-small" style={{minHeight:44}}
+                  data-testid="home-review-angle"
+                  onClick={event => athleteDevelopment.open(event.detail === 0)}>
+                  {t('Review Soft Angle', 'Открыть «Мягкий угол»')}
+                </button>
+            : !active && !earth && !showTrainingMatch && <button type="button" className="x2-btn is-small" style={{minHeight:44}}
+                onClick={event => athleteDevelopment.open(event.detail === 0)}>
+                {t('Choose a drill', 'Выбрать тренировку')}
+              </button>}
+        </div>;
+      })()}
       {cupRunway && <ClubRunway state={state} ru={ru} t={t} />}
       {incremental?.panel}
     </div>

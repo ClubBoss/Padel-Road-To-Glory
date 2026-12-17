@@ -174,6 +174,29 @@
   min-inline-size: 0;
   text-align: start;
 }
+.x2[data-ux-direction="clubhouse"] .clubhouse-home .clubhouse-home-dev-copy {
+  display: grid;
+  gap: 4px;
+  flex: 1 1 8.5rem;
+  min-inline-size: 0;
+  text-align: start;
+}
+.x2[data-ux-direction="clubhouse"] .clubhouse-home .clubhouse-home-angle-ready {
+  color: var(--club-teal, #96cebf);
+  font-size: .76rem;
+  font-weight: 650;
+}
+.x2[data-ux-direction="clubhouse"] .clubhouse-home .clubhouse-home-summary-cue {
+  margin-inline-start: auto;
+  padding: 2px 7px;
+  border-radius: 999px;
+  background: #1b2c2a;
+  border: 1px solid #96cebf52;
+  color: var(--club-teal, #96cebf);
+  font-size: .73rem;
+  font-weight: 650;
+  white-space: nowrap;
+}
 .x2[data-ux-direction="clubhouse"] .clubhouse-home [data-testid="home-athlete-development"] > button {
   flex: 0 1 auto;
   margin-inline-start: auto;

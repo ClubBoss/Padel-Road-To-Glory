@@ -79,12 +79,31 @@ export function IncHomePanel({ prop, state, ru, t, disabled, earthActive, earthC
   const lvl = xp === undefined ? null : careerLevel(c, xp);
   const loc = ru ? 'ru' : 'en';
   const compact = (cents: number) => formatCompactCashCents(cents, loc);
+  // Read-only Clubhouse summary cues derived strictly from existing authority:
+  // affordable trainer count (non-capped tracks only) and passive hourly rate.
+  const affordableTracks = clubhouse && !busy ? TRACKS.filter(k => {
+    if (inc.local[k] >= cap) return false;
+    const isCapped = k === 'endurance' ? earthCapped : k !== 'computer' && state.athlete.axes[k] >= DEVELOPMENT_CAP;
+    if (isCapped && lastTrack !== k) return false;
+    return quote(inc, cashCents, k, 1).count > 0;
+  }).length : 0;
+  const upgradesStatus = !clubhouse ? null
+    : move !== null && move <= cashCents && !busy
+      ? t('Move ready', 'Можно переехать')
+      : affordableTracks > 0
+        ? t(`${affordableTracks} affordable · ${ready}/5`, `Доступно: ${affordableTracks} · ${ready}/5`)
+        : ready > 0 ? `${ready}/5` : null;
+  const totalHourly = aud + spon;
+  const figuresStatus = clubhouse && (inc.fans > 0 || totalHourly > 0)
+    ? `${inc.fans} ${t('fans', 'фан.')}${totalHourly > 0 ? ` · ${compact(totalHourly)}/${t('h', 'ч')}` : ''}`
+    : null;
   // Only optional purchases move. Income, gains, recording and relocation
   // remain shown and use their existing authority.
   const trainerChoices = (list: ReactNode) => clubhouse
     ? <details className="clubhouse-home-upgrades" data-testid="clubhouse-home-upgrades">
         <summary>
           <span>{t('Trainer upgrades', 'Улучшения тренажёров')}</span>
+          {upgradesStatus && <small className="clubhouse-home-summary-cue x2-num" data-testid="inc2-upgrades-status">{upgradesStatus}</small>}
           <ChevronDown size={16} aria-hidden="true" />
         </summary>
         {list}
@@ -304,6 +323,7 @@ export function IncHomePanel({ prop, state, ru, t, disabled, earthActive, earthC
       {clubhouse && <details className="clubhouse-home-upgrades clubhouse-home-figures" data-testid="clubhouse-home-figures">
         <summary>
           <span>{t('Club figures', 'Показатели клуба')}</span>
+          {figuresStatus && <small className="clubhouse-home-summary-cue x2-num" data-testid="inc2-figures-status">{figuresStatus}</small>}
           <ChevronDown size={16} aria-hidden="true" />
         </summary>
         <div>{figures}</div>

@@ -284,3 +284,41 @@ it('compares current Home time and credit at the point of choice, without counti
     expect(render(change)).not.toContain('hd-focus-quote');
   }
 });
+
+it('surfaces truthful Trainer upgrades affordability, Move ready, and passive income summaries on Clubhouse Home', () => {
+  const affordable = renderToStaticMarkup(<IncHomePanel state={state} disabled={false} t={t} ru={false} clubhouse
+    prop={{cashCents:50_000, act:noop, inc:{...inc, fans:40}}}/>);
+  expect(affordable).toContain('data-testid="inc2-upgrades-status">5 affordable · 0/5');
+  expect(affordable).toContain('data-testid="inc2-figures-status">40 fans');
+
+  const broke = renderToStaticMarkup(<IncHomePanel state={state} disabled={false} t={t} ru={false} clubhouse
+    prop={{cashCents:0, act:noop, inc}}/>);
+  expect(broke).not.toContain('inc2-upgrades-status');
+  expect(broke).not.toContain('inc2-figures-status');
+
+  const cap = tierCap(configOf(inc), 0);
+  const full = {power:cap, agility:cap, control:cap, endurance:cap, computer:cap};
+  const moveReady = renderToStaticMarkup(<IncHomePanel state={state} disabled={false} t={t} ru={false} clubhouse
+    prop={{cashCents:100_000_000, act:noop, inc:{...inc, local:full}}}/>);
+  expect(moveReady).toContain('data-testid="inc2-upgrades-status">Move ready');
+
+  const drafted = renderToStaticMarkup(<IncHomePanel state={{...state, draft:{rivalName:'Mia & Leo'} as NonNullable<typeof state.draft>}}
+    disabled={false} t={t} ru={false} clubhouse prop={{cashCents:50_000, act:noop, inc}}/>);
+  expect(drafted).not.toContain('affordable');
+});
+
+it('shows exact unspent development points and free Soft Angle readiness on Clubhouse Home', () => {
+  const withPoint = {...freshRpg(), xp: 12, sets: 1};
+  const pointHtml = renderToStaticMarkup(<WaveX2Home state={state} playtest living experience premium2 clubhouse ru={false} t={t}
+    disabled={false} busyPlay={false} onPlay={noop} onOpenMatchday={noop} onOpenWardrobe={noop} onOpenTraining={noop}
+    onUpgradeHome={noop} onCollect={noop} athleteDevelopment={{rpg: withPoint, open: noop}}/>);
+  expect(pointHtml).toContain('Review 1 development point');
+  expect(pointHtml).not.toContain('home-soft-angle-ready');
+
+  const angleReady = {...freshRpg(), xp: 12, sets: 1, ranks: {...freshRpg().ranks, control: 1}};
+  const angleHtml = renderToStaticMarkup(<WaveX2Home state={state} playtest living experience premium2 clubhouse ru={false} t={t}
+    disabled={false} busyPlay={false} onPlay={noop} onOpenMatchday={noop} onOpenWardrobe={noop} onOpenTraining={noop}
+    onUpgradeHome={noop} onCollect={noop} athleteDevelopment={{rpg: angleReady, open: noop}}/>);
+  expect(angleHtml).toContain('data-testid="home-soft-angle-ready"');
+  expect(angleHtml).toContain('Review Soft Angle');
+});
