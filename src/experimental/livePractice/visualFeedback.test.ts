@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import type { ActionSequence, PadelSpritePack, ProcessedSprite } from '../integratedMatch/spriteAtlas';
 import { LocomotionTracker, resolveAll } from './locomotion';
 import { practiceFrame, type ContactEvent } from './practiceFrame';
+import { courtFeel } from './courtFeel';
 import { PracticePoint } from './simulation';
 
 function stubPack(): PadelSpritePack {
@@ -101,6 +102,28 @@ describe('Wave VI.B visual game feel presentation', () => {
     expect(b.athletes).toEqual(a.athletes);
     expect(b.ball).toEqual(a.ball);
     expect(b.events).toEqual(a.events);
+  });
+
+  it('separates real outgoing rally legs without shifting the visible ball or its impact', () => {
+    const point = new PracticePoint('reach', 7);
+    const tracker = new LocomotionTracker(true);
+    const pack = stubPack();
+    const distinct = new Set<string>();
+    for (let i = 0; i < 420 && !point.result; i += 1) {
+      point.step(null);
+      const contacts = point.events.filter((ev): ev is ContactEvent => ev.kind === 'surface' && point.tick - ev.tick < 24);
+      const frame = practiceFrame(point, 0, pack, contacts, 'en', resolveAll(tracker, point), tracker.ballTrail(point, 11), 'landing', undefined, 'premium-v1');
+      const baseline = courtFeel(frame, point, 'landing', false, true);
+      const changed = courtFeel(frame, point, 'landing', false, true, true);
+      expect(changed.ball.position).toBe(baseline.ball.position);
+      expect(changed.observedCourtMark).toEqual(baseline.observedCourtMark);
+      if (changed.ball.trail.length < baseline.ball.trail.length && changed.observedCourtMark) {
+        distinct.add(changed.observedCourtMark.kind);
+        expect(changed.ball.trail).toEqual(baseline.ball.trail.slice(0, changed.ball.trail.length));
+      }
+    }
+    expect(distinct.has('contact')).toBe(true);
+    expect(distinct.has('bounce')).toBe(true);
   });
 
   it('keeps identical smooth ball trail history whether sampled at 1x or 3x frame cadence', () => {
