@@ -132,6 +132,15 @@ export function CollectionPanel({ reveal = false, living = false, state, ru, t, 
     const catalogArt = catalogKitSource({ slot: m.slot, id: picked }, catalogKitEnabled());
     const mine = st === 'owned' || st === 'equipped';
     const origin = living && mine ? collectionOrigin(state, picked, t, ru) : undefined;
+    const missingCurrent = living && st === 'missing';
+    const coveredSlots = missingCurrent ? basicCollectionSlots(owned, m.tier) : undefined;
+    const slotName = SLOT[lang][m.slot];
+    const setFit = coveredSlots?.includes(m.slot)
+      ? t(`Basic set: ${slotName} already covered`, `Базовый набор: слот «${slotName}» уже закрыт`)
+      : coveredSlots ? t(
+        `Basic set: first ${slotName} for this series · ${coveredSlots.length}/6 → ${coveredSlots.length + 1}/6`,
+        `Базовый набор: первый предмет в слоте «${slotName}» · ${coveredSlots.length}/6 → ${coveredSlots.length + 1}/6`,
+      ) : undefined;
     return (
       <div className={`x2-col-inspect x2-r-${m.grade}`} ref={inspection} data-testid="wx-col-inspect" data-model={picked} role="region" aria-label={t('Selected model', 'Выбранная модель')}>
         {mine ? <KitIcon slot={m.slot} id={picked} /> : <span className="x2-col-ghost" aria-hidden="true">{MARK[st]}</span>}
@@ -142,7 +151,10 @@ export function CollectionPanel({ reveal = false, living = false, state, ru, t, 
           <span className="x2-small x2-num" style={{ display: 'block' }}>
             {DELTA_AXES.filter(a => m.bonus[a] > 0).map(a => `+${gearValue(m.bonus[a])} ${AXIS_SHORT[lang][a]}`).join(' · ')}
           </span>
-          {st !== 'equipped' && equipped[m.slot] && <GearDeltaLine c={compareToEquipped(equipped, picked)} ru={ru} t={t} testId="wx-col-delta" compare />}
+          {setFit && <span className="x2-small" style={{ display:'block' }} data-testid="wx-col-set-fit">
+            {setFit} · {t('if earned', 'если выпадет')}
+          </span>}
+          {st !== 'equipped' && (equipped[m.slot] || missingCurrent) && <GearDeltaLine c={compareToEquipped(equipped, picked)} ru={ru} t={t} testId="wx-col-delta" compare />}
           <span className="x2-small" style={{ display: 'block' }} data-testid="wx-col-art">
             {art ? t('Art: shared court look for this line, not unique to this model.', 'Картинка: общий вид на корте для линейки, не уникальна для модели.')
               : catalogArt ? t('Collection art · stats only on court.', 'Рисунок в коллекции · на корте меняются только характеристики.')

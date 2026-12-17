@@ -52,11 +52,29 @@ it('keeps the distinct genuine source class of an owned item when it is later dr
     {kind:'sport',seq:13,tier:3,draws:[{id:jersey,duplicate:true}],ppHalf:0,cashCents:0},
   ]}};
   const render = (model: typeof grip | typeof jersey, ru = false, s = state) => renderToStaticMarkup(<CollectionPanel
-    reveal living initialOpen initialPicked={model} state={s} ru={ru} t={(en,local)=>ru?local:en} disabled={false} onEquip={()=>{}} />);
+    reveal living initialOpen initialPicked={model} state={s} ru={ru} t={(en,local)=>ru?local:en} disabled={false} onEquip={()=>{}} onSeeCases={()=>{}} />);
   expect(render(grip)).toContain('From your first-win case');
   expect(equipTag(render(grip))).toBeUndefined();
   expect(render(jersey,true)).toContain('Из кейса за клубный титул');
   expect(equipTag(render(jersey,true))).toBeDefined();
   expect(render(jersey,false,{...state,archive:{...state.archive!,owned:[grip]}})).not.toContain('wx-col-source');
   expect(render(jersey,false,{...state,archive:{...state.archive!,cases:state.archive!.cases.slice(2)}})).not.toContain('wx-col-source');
+});
+
+it('distinguishes an owned-series slot from a new basic-set slot, even when the new model is a possible equipment improvement', () => {
+  const jersey = '3:jersey:common';
+  const rare = '3:jersey:rare';
+  const shoes = '3:shoes:common';
+  const wrist = '3:wristband:rare';
+  // Coastal archive snapshot shape; projected models are not owned or guaranteed draws.
+  const s: typeof fresh = {...fresh, cleared:2, archive:{...fresh.archive!,
+    owned:[jersey,shoes], equipped:{jersey}}};
+  const render = (state = s, model: Parameters<typeof CollectionPanel>[0]['initialPicked'] = rare, ru = false) =>
+    renderToStaticMarkup(<CollectionPanel reveal living initialOpen initialPicked={model} state={state}
+      ru={ru} t={(en,local)=>ru?local:en} disabled={false} onEquip={()=>{}} onSeeCases={()=>{}} />);
+  expect(render()).toContain('Basic set: Jersey already covered');
+  expect(render()).toContain('Upgrade vs equipped');
+  expect(render()).not.toContain('wx-col-equip');
+  expect(render(s,wrist,true)).toContain('Базовый набор: первый предмет в слоте «Напульсник» · 2/6 → 3/6');
+  expect(render(s,wrist,true)).toContain('Смотреть текущие кейсы') // see-cases is supplied by the live parent
 });
