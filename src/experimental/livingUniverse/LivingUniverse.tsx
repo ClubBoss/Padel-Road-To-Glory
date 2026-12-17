@@ -1,6 +1,6 @@
 import { useId, useLayoutEffect, useRef, useState, type MouseEvent } from 'react';
 import { BookOpen, ChevronDown } from 'lucide-react';
-import { UniverseArt } from './UniverseArt';
+import { SchoolLandmarkCard, UniverseArt } from './UniverseArt';
 import { getUniverseStory } from './universeStory';
 import { getUniverseSport } from './universeSport';
 import type { deriveUniverseContext } from './universeContext';
@@ -91,15 +91,24 @@ export function LivingUniverse({ ru, context, onJournal, prepare, clubhouse = fa
           <button type="button" data-testid="universe-mode-story" aria-pressed={mode === 'story'} onClick={() => setMode('story')}>{t('Story', 'История')}</button>
         </div>
         {mode === 'school' && <section className="universe-school universe-mode-panel" data-school={school.id} aria-label={t('Explore the four schools', 'Четыре школы')}>
-          <div className="universe-choices" role="group" aria-label={t('School illustrations', 'Иллюстрации школ')}>
+          <div className={'universe-choices' + (clubhouse ? ' universe-place-choices' : '')} role="group"
+            data-testid={clubhouse ? 'universe-places' : undefined} aria-label={t('School illustrations', 'Иллюстрации школ')}>
             {story.schools.map(item => {
               const stage = clubhouse ? context.schoolProgress.find(progressItem => progressItem.id === item.id)?.status : undefined;
               return <button key={item.id} type="button" aria-pressed={school.id === item.id}
                 aria-label={stage ? item.name + ', ' + statusForLabel[stage] : undefined}
-                data-testid={'universe-school-' + item.id} onClick={() => setSchool(item.id)}>{item.name}</button>;
+                data-testid={'universe-school-' + item.id} onClick={() => setSchool(item.id)}>
+                  {clubhouse && <SchoolLandmarkCard school={item.id} />}
+                  {clubhouse ? <span>{item.name}</span> : item.name}
+                  {stage && <small>{stage === 'completed' ? t('Completed', 'Пройдена')
+                    : stage === 'current' ? t('Here now', 'Вы здесь') : t('Preview', 'Превью')}</small>}
+                </button>;
             })}
           </div>
-          <div data-testid="universe-school-art"><UniverseArt schoolId={school.id} /></div>
+          <div data-testid="universe-school-art">
+            <UniverseArt schoolId={school.id} />
+            {clubhouse && <p className="universe-place-caption" data-testid="universe-place-caption">{school.artDirection}</p>}
+          </div>
           <div className="universe-copy" aria-live="polite">
             {clubhouse && progress ? <small className="universe-note" data-testid="universe-school-status">{status[progress.status]}</small>
               : school.id === context.schoolId && <small className="universe-note">{t('Suggested for this stage of your career', 'Предложение для текущего этапа карьеры')}</small>}

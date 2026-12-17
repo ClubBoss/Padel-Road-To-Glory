@@ -125,3 +125,22 @@ it('lets the player compare interpretations without turning previews into playab
   expect(render(false, 2).split('data-testid="universe-school-comparison"')[1]).toContain('The ball sat up.');
   expect(render(false, 0, false)).not.toContain('universe-school-comparison');
 });
+
+it('makes all four landmarks legible without changing which schools are current or preview', () => {
+  const state = {...createArchiveCareer(1000, 'sport-stable'), cleared: 1, wins: 3};
+  const view = (ru: boolean, clubhouse = true, selected?: 'kiln') => {
+    const context = deriveUniverseContext(state, ru);
+    return renderToStaticMarkup(<LivingUniverse clubhouse={clubhouse} ru={ru}
+      context={selected ? {...context, schoolId: selected} : context}
+      prepare={() => ({label:'Existing setup', run:()=> {}})} />);
+  };
+  const en = view(false);
+  for (const id of ['tide','slipstream','kiln','bedrock']) expect(en).toContain(`data-school-landmark="${id}"`);
+  expect(en).toContain('Slipstream, current');
+  expect(en).toContain('Kiln, preview');
+  expect(en).toContain('Pale blue skies');
+  expect(view(true)).toContain('Вы здесь');
+  expect(view(false, true, 'kiln')).toContain('Terracotta walls');
+  expect(view(false, true, 'kiln')).not.toContain('Existing setup');
+  expect(view(false, false)).not.toContain('universe-place-choices');
+});

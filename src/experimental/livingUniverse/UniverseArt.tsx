@@ -54,6 +54,15 @@ export function UniverseArt({ schoolId, sceneId }: { schoolId: string; sceneId?:
   </svg>;
 }
 
+/** Small landmark plates reuse the authored school silhouette, not a new venue. */
+export function SchoolLandmarkCard({ school }: { school: School }) {
+  return <svg className="universe-place-landmark" viewBox="0 14 360 86" aria-hidden="true" focusable="false"
+    data-school-landmark={school} preserveAspectRatio="xMidYMid slice">
+    <path d="M0 0H360V110H0Z" fill={palettes[school].sky}/>
+    <SchoolLandmark school={school}/>
+  </svg>;
+}
+
 function SchoolLandmark({ school }: { school: School }) {
   const p = palettes[school];
   const sun = <circle cx="276" cy="32" r="10" fill={p.light} opacity=".61"/>;
