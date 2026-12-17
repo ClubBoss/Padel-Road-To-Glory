@@ -3,7 +3,7 @@ import { creditSet, freshRpg } from '../../lib/legacies/progression';
 import { renderToStaticMarkup } from 'react-dom/server';
 import { describe, expect, it, vi } from 'vitest';
 import { stageSetup } from '../livePractice/careerSetup';
-import { PHYSICAL_POWER_V1_SCALE } from '../livePractice/sportingSetup';
+import { CONVERGENCE_SCALE, PHYSICAL_POWER_V1_SCALE } from '../livePractice/sportingSetup';
 import { playLiveSet } from '../liveSettlement/driver';
 import { verifyLiveRecord } from '../liveSettlement/record';
 import { createArchiveCareer } from '../v10g/sportFirst';
@@ -868,4 +868,25 @@ it('offers setup review separately from immediate rematch only on the matching o
     {liveLossSetupReview: {rival: 'Mia & Leo', open: noOp}},
     {state: prepareDeltaMatch(state, false, 'balanced')},
   ]) expect(render(change)).not.toContain('wx-reward-review-rematch');
+});
+
+it('offers the final verified point without hiding the ordinary Live receipt actions', () => {
+  const initial = createArchiveCareer(1000, 'sport-stable');
+  const seq = 1;
+  const state = {...initial, matchSeq:seq};
+  const setup = {...stageSetup('early').setup, seed:`${state.athlete.createdAtMs}:delta:${seq}`, seq, champion:false};
+  const liveRecord = playLiveSet(setup, CONVERGENCE_SCALE, 'idle');
+  const score = liveRecord.outcome.finalScore;
+  const reward = {...loss, won:liveRecord.outcome.winner === 'near', rival:setup.rivalName,
+    scoreLabel:`${score.gamesPlayer}–${score.gamesOpponent}`};
+  const render = (change:Partial<Parameters<typeof LivingResult>[0]> = {}) => renderToStaticMarkup(
+    <LivingResult {...actions} clubhouse explainRewardSource state={state} reward={reward} liveRecord={liveRecord} {...change} />);
+  expect(render()).toContain('data-testid="result-review-final-point"');
+  expect(render()).toContain(reward.won?'wx-reward-next':'wx-reward-rematch');
+  expect(render()).not.toContain('result-final-point-details');
+  for(const override of [
+    {clubhouse:false}, {busy:true}, {problemText:'Reopen Career'}, {reward:{...reward,champion:true}},
+    {reward:{...reward,source:'canonical' as const}}, {reward:{...reward,scoreLabel:'0–0'}},
+    {state:{...state,matchSeq:2}},
+  ]) expect(render(override)).not.toContain('result-review-final-point');
 });

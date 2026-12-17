@@ -3,7 +3,7 @@ import { AthleteCadenceMeter } from './AthleteCadenceMeter';
 import { arenaCupWinGoal } from './livingCareerProgress';
 import { Fragment } from 'react';
 import { ArrowRight, Award, Coins, Dumbbell, Home, Map, RotateCcw, Shield, Sparkles, Trophy, Zap } from 'lucide-react';
-import { useCallback, useId, useRef, type KeyboardEvent, type ReactNode } from 'react';
+import { useCallback, useId, useRef, useState, type KeyboardEvent, type ReactNode } from 'react';
 import { PARTNERS_CATALOG } from '../../content/catalogs/gameCatalog';
 import { partnerPortrait } from './PlaytestKit';
 import { formatCashCents } from '../../core/economy/ledger';
@@ -18,6 +18,7 @@ import type { WaveXRewardInfo } from '../waveX/WaveXCareerView';
 import { CareerArtImg } from '../duetVisualExcellence/CareerArtImg';
 import { DUET_CLUB_EMBLEMS } from '../duetVisualExcellence/careerArt';
 import { X3PairArt } from '../waveX3/X3PairArt';
+import { canReviewOrdinaryLivePoint, recordedPointFrames } from '../waveX3/LastSetReplay';
 import { ReceiptDraws } from './GearDecision';
 import { resultPpGain, setOutcome } from './economyCopy';
 import { firstDefeatNote } from './livingResultNote';
@@ -68,6 +69,30 @@ interface LivingResultProps {
   nextIntent?: NextMatch | null;
   onHome: (keyboard: boolean) => void;
   story?: ReactNode;
+}
+
+/** Keep Result and its actions mounted; verification is read-only and only on request. */
+function ResultFinalPointReview({ live, t }: { live: LiveMatchRecord; t: T }) {
+  const [open, setOpen] = useState(false);
+  const [feedback, setFeedback] = useState<ReturnType<typeof recordedPointFrames>[number]['feedback'] | null>();
+  const id = useId();
+  function toggle() {
+    if (!open && feedback === undefined) {
+      setFeedback(recordedPointFrames(live, undefined, t, true).at(-1)?.feedback ?? null);
+    }
+    setOpen(value => !value);
+  }
+  return <>
+    <button type="button" className="x2-btn is-quiet" style={{minHeight:44}}
+      data-testid="result-review-final-point" aria-expanded={open} aria-controls={open ? id : undefined}
+      onClick={toggle}>
+      {open ? t('Hide final point', 'Скрыть последнее очко') : t('Review final point', 'Разобрать последнее очко')}
+    </button>
+    {open && <div id={id} className="living-result-note" data-testid="result-final-point-details" aria-live="polite">
+      {feedback ? <><strong>{feedback.title}</strong>{feedback.detail && <div>{feedback.detail}</div>}</>
+        : t('Point details unavailable for this set.', 'Разбор очка для этого сета недоступен.')}
+    </div>}
+  </>;
 }
 
 /** One committed result, one sporting observation, no action needed to collect. */
@@ -143,6 +168,10 @@ export function LivingResult({
     recordedScore?.setsWonPlayer === (reward.won ? 1 : 0) &&
     recordedScore?.setsWonOpponent === (reward.won ? 0 : 1)
     ? liveRecord.setup : undefined;
+  const inspectFinal = liveRecord && playedSetup && !busy && !state.tour?.active &&
+    !reward.champion && !reward.arenaEvent &&
+    liveRecord.slot === `${state.athlete.createdAtMs}:delta:${state.matchSeq}` &&
+    canReviewOrdinaryLivePoint(liveRecord, true) ? liveRecord : undefined;
   // Integrated careers normally award a title in one set. An imported
   // best-of-three still has to finish; show its matching saved leg, not a trophy.
   const oldSeries = state.world?.lastSeries;
@@ -441,6 +470,7 @@ export function LivingResult({
             </div>}
             {!prioritizeFirstWinGear && preparationNote}
             {observation && <p className={premium2 ? "living-result-note living-result-observation" : "living-result-note"} id={quickCoach ? quickControlNoteId : undefined} data-testid="living-result-note">{observation}</p>}
+            {inspectFinal && <ResultFinalPointReview key={`${inspectFinal.matchId}:${ru}`} live={inspectFinal} t={t} />}
           </Scorecard>
 
           <div className="x2-gains" aria-label={t('Set rewards', 'Награды за сет')}>

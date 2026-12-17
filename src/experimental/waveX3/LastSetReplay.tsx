@@ -9,7 +9,7 @@ import type { T } from '../waveX2/waveX2Model';
 
 type ReplayFrame = { score: MatchScoreState; feedback?: ReturnType<typeof pointFeedback> };
 
-function reviewable(live: LiveMatchRecord | undefined, pointReview: boolean) {
+export function canReviewOrdinaryLivePoint(live: LiveMatchRecord | undefined, pointReview: boolean) {
   return Boolean(pointReview && live?.scale === CONVERGENCE_SCALE && !live.setup.champion && !live.setup.bo3Leg &&
     live.setup.frontierIndex >= 0 && live.setup.frontierIndex < FRONTIERS.length);
 }
@@ -20,7 +20,7 @@ export function recordedPointFrames(live: LiveMatchRecord | undefined, canonical
   if (!live) return canonical?.events.map(event => ({score:event.scoreAfter})) ?? [];
   const replay = verifyLiveRecord(live);
   if (!replay.ok) return [];
-  if (!reviewable(live, pointReview)) return replay.points.map(point=>({score:point.scoreAfter}));
+  if (!canReviewOrdinaryLivePoint(live, pointReview)) return replay.points.map(point=>({score:point.scoreAfter}));
   const far = live.setup.rivalName.split(' & ');
   const names = {
     alex: live.setup.athletes[0].name,
@@ -49,7 +49,7 @@ export function LastSetReplay({ live, canonical, t, pointReview = false }: {
   const [index, setIndex] = useState(0);
   const [playing, setPlaying] = useState(false);
   const partner = live ? live.setup.athletes[1].name : canonical?.partnerName;
-  const review = reviewable(live, pointReview);
+  const review = canReviewOrdinaryLivePoint(live, pointReview);
   const frame = frames?.[index];
   const score = frame?.score;
   const done = Boolean(frames && index === frames.length - 1);
