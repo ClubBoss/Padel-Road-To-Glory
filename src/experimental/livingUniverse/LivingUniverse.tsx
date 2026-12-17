@@ -13,8 +13,9 @@ export function livingUniverseEnabled(path: string, query: URLSearchParams, avai
   return available && path === '/playtest' && query.getAll('universe4').length === 1 && query.get('universe4') === '1';
 }
 
-export function LivingUniverse({ ru, context, onJournal, prepare, clubhouse = false, initialMode = 'school' }: {
+export function LivingUniverse({ ru, context, onJournal, prepare, clubhouse = false, initialMode = 'school', journalSchoolRequest = 0 }: {
   clubhouse?: boolean;
+  journalSchoolRequest?: number;
   initialMode?: 'school' | 'story';
   ru: boolean;
   context: UniverseContext;
@@ -52,6 +53,8 @@ export function LivingUniverse({ ru, context, onJournal, prepare, clubhouse = fa
   const alternatives = story.schools.filter(item => item.id !== context.schoolId);
   const comparisonOther = alternatives.find(item => item.id === comparisonId) ?? alternatives[0];
   const comparison = comparisonHome && comparisonOther ? [comparisonHome, comparisonOther] : [];
+  const schoolDisclosure = useRef<HTMLDetailsElement>(null);
+  const handledJournalRequest = useRef(0);
   const schoolHeading = useRef<HTMLHeadingElement>(null);
   const handoffFocus = useRef(false);
   useLayoutEffect(() => {
@@ -59,6 +62,16 @@ export function LivingUniverse({ ru, context, onJournal, prepare, clubhouse = fa
     handoffFocus.current = false;
     schoolHeading.current?.focus();
   }, [mode]);
+  useLayoutEffect(() => {
+    if (!journalSchoolRequest) { handledJournalRequest.current = 0; return; }
+    if (handledJournalRequest.current === journalSchoolRequest || !currentSchool) return;
+    handledJournalRequest.current = journalSchoolRequest;
+    setMode('school');
+    setSchool(currentSchool.id);
+    if (schoolDisclosure.current) schoolDisclosure.current.open = true;
+    const frame = requestAnimationFrame(() => schoolHeading.current?.focus());
+    return () => cancelAnimationFrame(frame);
+  }, [journalSchoolRequest, currentSchool?.id]);
   const sceneTitle = useId();
   const sceneArt = <div data-testid="universe-art"><UniverseArt schoolId={scene.schoolId} sceneId={scene.id} /></div>;
   const chapter = context.journal;
@@ -66,7 +79,7 @@ export function LivingUniverse({ ru, context, onJournal, prepare, clubhouse = fa
     if (chapter.canOpen) onJournal?.(chapter.chapterId, event.currentTarget);
   };
   return (
-    <details className="universe" data-testid="living-universe">
+    <details ref={schoolDisclosure} className="universe" data-testid="living-universe">
       <summary data-testid="universe-toggle">
         <BookOpen size={21} aria-hidden="true" />
         <span><strong>{t('Four Legacies', 'Четыре наследия')}</strong><small>{story.title}</small></span>

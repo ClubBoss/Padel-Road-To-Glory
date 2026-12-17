@@ -230,3 +230,15 @@ it('wires both Clubhouse entries to the same earned journal presentation and gua
   expect(source).toMatch(/<LivingStoryJournal\s+\{\.\.\.earnedJournal\}/);
   expect(source).toMatch(/const mayNavigateJournal = !disabled && !onReopen && !problemText && !pendingPlay && !modal;/);
 });
+
+it('offers the supplied school after the latest title entry, never after a fresh or interrupted set', () => {
+  const state = {...fresh(), cleared: 1, wins: 3, matchSeq: 7};
+  const show = (candidate = state, ru = false, initialChapter?: number) => renderToStaticMarkup(
+    <LivingStoryJournal state={candidate} ru={ru} initialChapter={initialChapter} expanded onToggle={noop}
+      onOpenSchool={{name: ru ? 'Поток' : 'Slipstream', run: noop}} />);
+  expect(show()).toContain('Continue at Slipstream');
+  expect(show(state, true)).toContain('Продолжить в школе «Поток»');
+  expect(show(state, false, 0)).not.toContain('journal-open-school');
+  expect(show({...fresh(), wins: 1})).not.toContain('journal-open-school');
+  expect(show(prepareDeltaMatch(state, false, 'balanced'))).not.toContain('journal-open-school');
+});

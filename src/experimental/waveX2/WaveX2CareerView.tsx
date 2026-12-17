@@ -371,6 +371,7 @@ export function WaveX2CareerView({
   const equipFirst = Boolean(equipCandidate && (!playtest || worthEquipping(compareToEquipped(state.archive?.equipped ?? {}, equipCandidate).verdict)));
 
   const [homeStory, setHomeStory] = useState(false);
+  const [journalSchoolRequest, requestJournalSchool] = useState(0);
   const [storyOpen, setStoryOpen] = useState(false);
   const [storySeen, setStorySeen] = useState(() => living ? readLivingStorySeen(undefined, presentationNamespace) : 0);
   function rememberStory(count: number) {
@@ -434,7 +435,7 @@ export function WaveX2CareerView({
     if (next !== 'athlete' || sub !== 'equipment') setGearReturn(undefined);
     if (sub) setAthleteTab(sub);
     setOpenArena(false);
-    if (next !== 'career') { journalReturnFocus.current = undefined; setStoryOpen(false); setJournalRequest(undefined); }
+    if (next !== 'career') { journalReturnFocus.current = undefined; setStoryOpen(false); setJournalRequest(undefined); requestJournalSchool(0); }
     setTab(next);
     window.scrollTo(0, 0);
   };
@@ -466,6 +467,12 @@ export function WaveX2CareerView({
     goFromControl('matchday', keyboard);
     setOpenArena(true);
   };
+  const universeAvailable = livingUniverseEnabled(location.pathname, new URLSearchParams(location.search),
+    playtest && Boolean(convergence) && Boolean(livingV05) && living && truthUi);
+  const universeContext = universeAvailable ? deriveUniverseContext(state, ru) : undefined;
+  const journalSchool = clubhouse && mayNavigateJournal && universeContext?.journal.canOpen && state.cleared > 0
+    ? getUniverseStory(ru ? 'ru' : 'en').schools.find(s => universeContext.schoolProgress.some(p => p.id === s.id && p.status === 'current'))
+    : undefined;
   const earnedJournal = {
     restoredCanon: livingV05,
     careerNotes,
@@ -958,9 +965,8 @@ export function WaveX2CareerView({
             living={living}
             livingV05={livingV05}
             onOpenChapter={openEarnedChapter}
-            universe={livingUniverseEnabled(location.pathname, new URLSearchParams(location.search),
-              playtest && Boolean(convergence) && Boolean(livingV05) && living && truthUi)
-              ? <LivingUniverse clubhouse={clubhouse} ru={ru} context={deriveUniverseContext(state, ru)}
+            universe={universeContext
+              ? <LivingUniverse clubhouse={clubhouse} ru={ru} context={universeContext} journalSchoolRequest={journalSchoolRequest}
                 onJournal={clubhouse && (disabled || onReopen || problemText || pendingPlay || modal) ? undefined : openEarnedChapter}
                 prepare={school => {
                   if (disabled || onReopen || state.draft || state.tour?.active || (clubhouse && (problemText || pendingPlay || modal))) return;
@@ -980,6 +986,7 @@ export function WaveX2CareerView({
                   } };
                 }} /> : undefined}
             story={living ? <LivingStoryJournal {...earnedJournal} honestGoal={honestJournalGoal} preciseRead={preciseJournalRead} key={journalRequest?.visit ?? 0} initialChapter={journalRequest?.id} state={state} ru={ru} seen={storySeen} onSeen={rememberStory}
+              onOpenSchool={journalSchool ? { name: journalSchool.name, run: () => requestJournalSchool(id => id + 1) } : undefined}
               expanded={storyOpen} onToggle={open => {
                 if (open) journalReturnFocus.current = undefined;
                 setStoryOpen(open);

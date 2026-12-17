@@ -18,6 +18,7 @@ type JournalProps = StoryProps & {
   restoredCanon?: boolean;
   careerNotes?: boolean;
   onOpenSofia?: (keyboard: boolean) => void;
+  onOpenSchool?: { name: string; run: () => void };
   onOpenNext?: (keyboard: boolean) => void;
   onOpenArena?: (keyboard: boolean) => void;
 };
@@ -40,7 +41,7 @@ export function LivingStoryTeaser({ state, ru, seen = 0, context = 'home', resul
 
 /** Inline and skippable: disclosure does not gate play or change save data.
  * The local presentation acknowledgement belongs to the surrounding view. */
-export function LivingStoryJournal({ state, ru, seen = 0, onSeen, expanded, onToggle, onCloseFocus, onOpenSofia, onOpenNext, onOpenArena, initialChapter, preciseRead = false, honestGoal = false, restoredCanon = false, careerNotes = false }: JournalProps & {
+export function LivingStoryJournal({ state, ru, seen = 0, onSeen, expanded, onToggle, onCloseFocus, onOpenSofia, onOpenNext, onOpenArena, onOpenSchool, initialChapter, preciseRead = false, honestGoal = false, restoredCanon = false, careerNotes = false }: JournalProps & {
   onSeen?: (count: number) => void;
   initialChapter?: number;
   expanded: boolean;
@@ -130,6 +131,11 @@ export function LivingStoryJournal({ state, ru, seen = 0, onSeen, expanded, onTo
           </div>}
         </article>
         {careerNotes && restoredCanon && entry.id === latest.id && <JournalClubAlbum state={state} ru={ru} />}
+        {onOpenSchool && entry.id >= 2 && entry.id === latest.id && !state.draft && !state.tour?.active &&
+          <button type="button" className="x2-btn is-small is-quiet" data-testid="journal-open-school"
+            onClick={() => { close(); onOpenSchool.run(); }}>
+            {t(`Continue at ${onOpenSchool.name}`, `Продолжить в школе «${onOpenSchool.name}»`)}
+          </button>}
         {chapters.length > 1 && <details className="living-story-history">
           <summary>{t('Chapters', 'Главы')} · {chapters.length}/7</summary>
           {[...chapters].reverse().map(chapter => <button type="button" key={chapter.id}
