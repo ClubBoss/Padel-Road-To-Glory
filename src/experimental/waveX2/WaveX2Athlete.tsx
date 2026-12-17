@@ -29,6 +29,7 @@ import { requestedTrainingAxis, type TrainingFocusRequest } from './trainingFocu
 import { purchasedKitReview } from './purchasedKitReview';
 import { ReceiptDraws } from './GearDecision';
 import { focusBlock, ppSetProgress, sportCaseReserve } from './economyCopy';
+import { quickLobTrainingChoice } from './quickLobTrainingChoice';
 import { AthletePlayingProfile } from './AthletePlayingProfile';
 import { EquippedKitSpotlight } from './EquippedKitSpotlight';
 import { AthleteRibbon } from './AthleteRibbon';
@@ -310,6 +311,10 @@ export function WaveX2Athlete({
   const completion = program ? program.effort + (curve?.bonus(program, 'home') ?? 0) : 0;
   const partnerNow = curve && truthUi && pairing ? getPartnerGrowth(state.athlete, state.athlete.selectedPartnerId).effectiveAxes : undefined;
 
+  const lastQuickDrill = clubhouse && training && axis !== 'control' && curve && !disabled && !earthActive &&
+    !state.development?.home && !state.development?.coach && !state.training && state.athlete.axes.control < 30
+    ? quickLobTrainingChoice(state) : undefined;
+
   const subTabs: readonly X2AthleteTab[] = talentWorkbench
     ? ['equipment', 'training', 'talents', 'partner']
     : ['equipment', 'training', 'partner'];
@@ -362,6 +367,17 @@ export function WaveX2Athlete({
           aria-pressed={axis === 'endurance'} data-testid="wx-axis-endurance" onClick={() => setAxis('endurance')}>
           <Mountain size={16} aria-hidden="true"/> <span className="club-axis-name">{t('Endurance','Выносливость')}</span>
         </button>}
+      </div>}
+
+      {lastQuickDrill && <div className="x2-row" data-testid="wx-quick-lob-training-choice">
+        <small>{t(
+          `Last Quick vs ${lastQuickDrill.rival}: ${lastQuickDrill.succeeded}/${lastQuickDrill.attempts} evaluated pair lobs succeeded.`,
+          `Быстрый сет против ${lastQuickDrill.rival}: успешных свечей пары среди оценённых — ${lastQuickDrill.succeeded}/${lastQuickDrill.attempts}.`,
+        )}</small>
+        <button type="button" className="x2-btn is-small is-quiet" style={{minHeight:44}} onClick={() => {
+          setAxis('control');
+          athleteView.current?.querySelector<HTMLButtonElement>('[data-testid="wx-axis-control"]')?.focus();
+        }}>{t('Review Control drills', 'К тренировкам контроля')}</button>
       </div>}
 
       {tab === 'equipment' && (
