@@ -1,3 +1,4 @@
+import { stageSetup } from '../livePractice/careerSetup';
 import { committedComparedKit } from './gearCompare';
 import { readFileSync } from 'node:fs';
 import { renderToStaticMarkup } from 'react-dom/server';
@@ -178,4 +179,29 @@ it('never acknowledges an equip from a failed write or a different committed ite
   expect(committedComparedKit(model, undefined)).toBe(false);
   expect(committedComparedKit(model, {overgrip:'1:overgrip:common'})).toBe(false);
   expect(committedComparedKit(model, {overgrip:model})).toBe(true);
+});
+
+it('opens the actual earned alternative in comparison rather than suggesting it replace the worn item', () => {
+  const worn = '2:overgrip:rare';
+  const awardState: DeltaState = { ...state, archive: { ...state.archive!, equipped: { overgrip: worn },
+    owned: [model, worn] } };
+  const score = { gamesPlayer: 5, gamesOpponent: 3, setsWonPlayer: 1, setsWonOpponent: 0 };
+  const liveRecord = { setup: { ...stageSetup('advanced').setup, seq: state.matchSeq, rivalName: 'Mia & Leo' },
+    outcome: { winner: 'near', finalScore: score } } as NonNullable<Parameters<typeof LivingResult>[0]['liveRecord']>;
+  // Deterministic rendering fixture, not a claim that this item arrived from a new match.
+  const p = { clubhouse: true, explainRewardSource: true, state: awardState, liveRecord, onReviewUpgrade: noOp };
+  for (const [isRussian, t] of [[false, en], [true, ru]] as const) {
+    const html = result({ ...p, t, ru: isRussian });
+    expect(html).toContain('data-testid="px-review-earned-alternative"');
+    expect(html).toContain(isRussian ? 'Сравнить с надетым' : 'Compare with worn gear');
+    expect(html).not.toContain('data-testid="px-equip-inline"');
+    expect(html).not.toContain('data-testid="px-view-gear"');
+    expect(html).toContain('data-testid="wx-reward-next"');
+  }
+  for (const options of [{ liveRecord: undefined }, { problemText: 'Reopen' },
+    { state: { ...awardState, archive: { ...awardState.archive!, owned: [worn] } } },
+    { state: { ...awardState, archive: { ...awardState.archive!, equipped: {overgrip: model} } } },
+  ] as Partial<Parameters<typeof LivingResult>[0]>[]) {
+    expect(result({ ...p, ...options })).not.toContain('data-testid="px-review-earned-alternative"');
+  }
 });

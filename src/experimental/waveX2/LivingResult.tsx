@@ -384,6 +384,18 @@ export function LivingResult({
               action={(draw, comparison) => {
                 const action = receiptAction(draw.duplicate, comparison.verdict);
                 if (action === 'none' || action === 'worn') return null;
+                // An owned trade-off/alternative should open a comparison, not
+                // a generic slot detour. The existing route returns to Matchday
+                // without requiring the player to change their current loadout.
+                if (action === 'inspect' && playedSetup && reward.won && onReviewUpgrade &&
+                    state.archive?.owned.includes(draw.id)) {
+                  const compare = t('Compare with worn gear', 'Сравнить с надетым');
+                  return <button type="button" className="x2-btn is-quiet"
+                    data-testid="px-review-earned-alternative" aria-label={`${compare} · ${archiveModelName(t, draw.id, true)}`}
+                    disabled={busy} onClick={event => onReviewUpgrade(draw.id, event.detail === 0)}>
+                    {compare}
+                  </button>;
+                }
                 const equip = action === 'equip';
                 const label = equip ? t('Equip', 'Надеть') : t('View Gear', 'Снаряжение');
                 const actionControl = <button type="button" className={equip ? 'x2-btn px-equip' : 'x2-btn is-quiet'}
