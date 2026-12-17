@@ -1,5 +1,17 @@
 import type { Athlete, PracticeEvent } from './simulation';
 
+/** Same recorded collision drives the compact cue; terminal events own their own readout. */
+export function clubhouseGlassCue(event: Extract<PracticeEvent, { kind: 'surface' }>, pointEnded: boolean) {
+  if (pointEnded || event.surface !== 'glass') return;
+  if (event.wall === 'side_left' || event.wall === 'side_right') return 'sideGlass';
+  if (event.wall === 'rear_near' || event.wall === 'rear_far') return 'rearGlass';
+}
+
+/** A new contact owns the next flight, so don't leave the previous bounce on screen. */
+export function clearSurfaceCueAtContact(cue: string | undefined, event: PracticeEvent) {
+  return event.kind === 'stroke' && (cue === 'floor' || cue === 'rearGlass' || cue === 'sideGlass' || cue === 'recovery');
+}
+
 /** A committed swing has resolved; held intent must not cover its result. */
 export const isResolvedSwingCue = (cue?: string) => cue === 'whiff' || cue === 'downgrade' ||
   cue === 'swingOutOfReach' || cue === 'swingNotPlayable';

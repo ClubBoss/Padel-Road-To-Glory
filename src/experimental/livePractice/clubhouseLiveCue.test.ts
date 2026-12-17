@@ -1,5 +1,7 @@
 import { describe, expect, it } from 'vitest';
-import { fastAutoTouchHint, appliedSoftAngle, isResolvedSwingCue, liveReadoutPriority, manualHandoffReadout, manualReturnCue, missedSwingCue } from './clubhouseLiveCue';
+import { PracticePoint } from "./simulation";
+
+import { clubhouseGlassCue, clearSurfaceCueAtContact, fastAutoTouchHint, appliedSoftAngle, isResolvedSwingCue, liveReadoutPriority, manualHandoffReadout, manualReturnCue, missedSwingCue } from './clubhouseLiveCue';
 
 describe('Clubhouse live readout', () => {
   it('shows a real missed or downgraded swing in the existing cue slot rather than held aim', () => {
@@ -101,4 +103,54 @@ describe('short touch takeover help within the existing Auto status', () => {
     expect(fastAutoTouchHint({...fast,cue:'takeover'})).toBe(false);
     expect(fastAutoTouchHint({...fast,aimLabel:'Lob'})).toBe(false);
   });
+});
+
+describe('actual glass rebounds in the compact live readout', () => {
+  const glass = { kind:'surface', tick: 20, surface:'glass', wall:'side_left',
+    team:'near', x:-5, y:.6, z:6 } as const;
+
+  it('distinguishes both side walls and rear walls without calling an ended point playable', () => {
+    expect(clubhouseGlassCue(glass, false)).toBe('sideGlass');
+    expect(clubhouseGlassCue({...glass,wall:'side_right'}, false)).toBe('sideGlass');
+    expect(clubhouseGlassCue({...glass,wall:'rear_near'}, false)).toBe('rearGlass');
+    expect(clubhouseGlassCue({...glass,wall:'rear_far'}, false)).toBe('rearGlass');
+    expect(clubhouseGlassCue(glass, true)).toBeUndefined();
+    expect(clubhouseGlassCue({...glass, surface:'mesh'}, false)).toBeUndefined();
+    expect(clubhouseGlassCue({...glass, wall:undefined}, false)).toBeUndefined();
+    expect(liveReadoutPriority('sideGlass', true, true)).toBe('aim');
+  });
+
+  it('expires a prior flight’s surface cue at the next actual stroke, not a change of control', () => {
+    const stroke = { kind:'stroke', tick:30, actor:'alex', action:'forehand', x:0, y:.6, z:7,
+      reach:.4, incoming:8, speed:16, stretch:.2, offGlass:false } as const;
+    for (const cue of ['floor','rearGlass','sideGlass','recovery']) {
+      expect(clearSurfaceCueAtContact(cue, stroke)).toBe(true);
+      expect(clearSurfaceCueAtContact(cue, {...glass,tick:30})).toBe(false);
+    }
+    expect(clearSurfaceCueAtContact('softAngle', stroke)).toBe(false);
+    expect(clearSurfaceCueAtContact('manualReturn', stroke)).toBe(false);
+  });
+});
+
+it('uses existing glass practice seed 8 to witness side rebounds and a new contact', () => {
+  const point = new PracticePoint('glass', 8);
+  const sides = new Set<string>();
+  let nextContact = false;
+  let cue: string | undefined;
+  for (let i = 0; i < 650 && !point.result; i++) {
+    const before = point.events.length;
+    point.step(null);
+    for (const event of point.events.slice(before)) {
+      if (clearSurfaceCueAtContact(cue, event)) {
+        cue = undefined;
+        nextContact = true;
+      }
+      if (event.kind === 'surface' && clubhouseGlassCue(event, Boolean(point.result)) === 'sideGlass') {
+        sides.add(event.wall!);
+        cue = 'sideGlass';
+      }
+    }
+  }
+  expect([...sides].sort()).toEqual(['side_left', 'side_right']);
+  expect(nextContact).toBe(true);
 });
