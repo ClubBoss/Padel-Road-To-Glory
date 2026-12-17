@@ -30,6 +30,30 @@
   background: linear-gradient(180deg, #211c18, #211c18ed);
   border-block-end-color: #e4a9783b;
 }
+/* Keep every balance legible before reserving the unchanged right-side
+   controls. Do not hide Career XP or clip a balance to fit one row. */
+.x2[data-ux-direction="clubhouse"] .x2-top .x2-wallet {
+  flex: 1 1 0;
+  flex-wrap: wrap;
+  align-items: center;
+  overflow: visible;
+  gap: 4px 6px;
+}
+.x2[data-ux-direction="clubhouse"] .x2-top .x2-coin {
+  display: inline-flex;
+  flex-wrap: wrap;
+  max-inline-size: 100%;
+  min-inline-size: 0;
+  min-block-size: 28px;
+  height: auto;
+  padding-block: 3px;
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+.x2[data-ux-direction="clubhouse"] .x2-top .x2-top-actions .x2-icon-btn {
+  min-inline-size: 44px;
+  min-block-size: 44px;
+}
 .x2[data-ux-direction="clubhouse"] .x2-dock {
   background: #1b292aea;
   border-block-start-color: #96cebf4d;
