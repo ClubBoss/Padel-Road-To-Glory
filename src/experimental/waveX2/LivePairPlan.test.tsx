@@ -364,3 +364,24 @@ it('shows actual Arena cup lock progress ahead of the qualifying ordinary Quick 
   const ready = {...crown,localWins:2};
   expect(show({state:ready,intent:matchIntent(ready)})).not.toContain('wx-arena-win-progress');
 });
+
+it('explains the real Styles and Mastery commitments only when the Clubhouse player can choose, then preserves the active tour', async () => {
+  const { fresh } = await createCareer();
+  const state = { ...fresh.save.delta, cleared: 4, localWins: 2, sportResearch: 'durable-arena' as const,
+    arenaMedals: [...DELTA_ARENA_EVENTS] };
+  const options = render({state, clubhouse:true});
+  expect(options).toContain('aria-describedby="wx-tour-brief-styles"');
+  expect(options).toContain('Win each cup with a different plan.');
+  expect(options).toContain('meet its own sporting objective');
+  const locked = render({state:{...state, arenaMedals: ['glass'] }, clubhouse:true, ru:true, t:tRu});
+  expect(locked).toContain('Выиграйте все три кубка арены');
+  expect(locked).not.toContain('wx-tour-brief-styles');
+  expect(locked).toMatch(/data-testid="wx-tour-styles" disabled/);
+  const active = startDeltaTour(state, 'mastery');
+  expect(active.tour?.active?.format).toBe('mastery');
+  const continued = render({state:active, clubhouse:true, ru:true, t:tRu});
+  expect(continued).toContain('Одной победы для продвижения в туре недостаточно');
+  expect(continued).toContain('wx-tour-cancel');
+  expect(continued).not.toContain('wx-tour-brief-styles');
+  expect(render({state, clubhouse:false})).not.toContain('wx-tour-brief-styles');
+});

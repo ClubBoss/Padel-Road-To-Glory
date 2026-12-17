@@ -1,4 +1,5 @@
 import { MatchdayLiveKit } from './MatchdayLiveKit';
+import { tourFormatBrief } from './tourFormatBrief';
 import { matchupRead } from './matchupRead';
 import { arenaPlanRecall } from './arenaPlanRecall';
 import { arenaCupWinGoal } from './livingCareerProgress';
@@ -184,6 +185,8 @@ export function WaveX2Matchday({
   const pickedName = ordinary.some(r => r.name === picked) ? picked : defaultOrdinary;
   const cupReady = championReady && (!playtest || allCleared);
   const arenaAvailable = livingArenaAvailable(state);
+  const canChooseTour = deltaTourUnlocked(state);
+  const showTourBrief = clubhouse && playtest && living && canChooseTour;
   const arenaRef = useRef<HTMLDetailsElement>(null);
   useEffect(() => {
     const detail = arenaRef.current;
@@ -194,6 +197,7 @@ export function WaveX2Matchday({
     summary?.scrollIntoView({block:'center'});
   }, [living, openArena, arenaAvailable]);
   const tour = state.tour?.active;
+  const activeTourBrief = showTourBrief && tour ? tourFormatBrief(tour.format, t) : undefined;
   const cupElite = playtest ? Boolean(tour?.elite) : elite;
   const selection: MatchSelection = intent ?? (arena
     ? { champion: true, arenaEvent: mode, elite: cupElite }
@@ -509,6 +513,15 @@ export function WaveX2Matchday({
                   : ' · ' + t('Already won', 'Уже выигран'))}
               </p>
             )}
+            {activeTourBrief && <p className="x2-small" data-testid="wx-tour-active-brief">{activeTourBrief}</p>}
+            {clubhouse && playtest && living && !canChooseTour && !tour && (
+              <p className="x2-small" data-testid="wx-tour-locked-brief">
+                {t('Win all three Arena cups to unlock both tours.', 'Выиграйте все три кубка арены, чтобы открыть оба тура.')}
+              </p>
+            )}
+            {showTourBrief && !tour && <p className="x2-small" data-testid="wx-tour-shared-brief">
+              {t('Three cups, two ways to compete. A regular tour completion unlocks Elite opponents.', 'Три кубка, два способа пройти тур. Завершите обычный тур, чтобы открыть элитных соперников.')}
+            </p>}
             {deltaEliteUnlocked(state) && (!playtest || !tour) && (
               <label className="x2-row x2-muted" style={{ minHeight: 44 }}>
                 <input type="checkbox" checked={elite} onChange={e => setElite(e.target.checked)} />
@@ -521,7 +534,19 @@ export function WaveX2Matchday({
                   {t('Leave active tour', 'Покинуть тур')}
                 </button>
               ) : (
-                DELTA_TOUR_FORMATS.map(fmt => (
+                showTourBrief ? <div className="x2-tour-choices">
+                  {DELTA_TOUR_FORMATS.map(fmt => <div key={fmt} className="x2-tour-choice">
+                    <button type="button" className="x2-btn is-small" data-testid={`wx-tour-${fmt}`}
+                      disabled={disabled || !canChooseTour} aria-describedby={`wx-tour-brief-${fmt}`}
+                      onClick={() => onStartTour(fmt, elite)}>
+                      {fmt === 'styles' ? t('Styles tour', 'Тур стилей') : t('Mastery tour', 'Тур мастерства')}
+                    </button>
+                    <p id={`wx-tour-brief-${fmt}`} className="x2-small" data-testid={`wx-tour-brief-${fmt}`}>{tourFormatBrief(fmt, t)}</p>
+                  </div>)}
+                  {elite && deltaEliteUnlocked(state) && <p className="x2-small" data-testid="wx-tour-elite-brief">
+                    {t('Stronger rivals; Elite tour completions are recorded separately.', 'Соперники сильнее. Завершённые элитные туры учитываются отдельно.')}
+                  </p>}
+                </div> : DELTA_TOUR_FORMATS.map(fmt => (
                   <button
                     key={fmt}
                     type="button"
