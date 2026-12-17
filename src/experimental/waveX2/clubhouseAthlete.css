@@ -567,3 +567,160 @@
   background: #162424;
   color: #b7c2bc;
 }
+
+/* Wave II Stage 3 — Visible Athlete Mastery:
+   Transform Current Build into school-coded attribute tiles separating permanent
+   base vs gear, elevate Collection Series tracker, and clarify permanent point
+   investment + Soft Angle technique ownership (preserving all 4 D31 v2 identities). */
+.x2[data-ux-direction="clubhouse"] [data-testid="legacies-gear-summary"] {
+  display: grid;
+  gap: 8px;
+}
+.x2[data-ux-direction="clubhouse"] [data-testid="legacies-gear-summary"] > dl {
+  margin: 0;
+  gap: 6px !important;
+}
+.x2[data-ux-direction="clubhouse"] [data-testid="legacies-gear-summary"] > dl > div {
+  display: grid;
+  gap: 2px;
+  padding: 7px 6px 6px;
+  border-radius: 8px;
+  background: #142423;
+  border: 1px solid #4e695f66;
+  border-top: 2px solid var(--gear-axis-accent, #96cebf);
+  text-align: center;
+  min-width: 0;
+}
+.x2[data-ux-direction="clubhouse"] [data-testid="legacies-gear-summary"] > dl > div:nth-child(1) {
+  --gear-axis-accent: #ff9b79;
+}
+.x2[data-ux-direction="clubhouse"] [data-testid="legacies-gear-summary"] > dl > div:nth-child(2) {
+  --gear-axis-accent: #91eadb;
+}
+.x2[data-ux-direction="clubhouse"] [data-testid="legacies-gear-summary"] > dl > div:nth-child(3) {
+  --gear-axis-accent: #8accff;
+}
+.x2[data-ux-direction="clubhouse"] [data-testid="legacies-gear-summary"] > dl dt {
+  font-size: .72rem;
+  font-weight: 700;
+  letter-spacing: .04em;
+  text-transform: uppercase;
+  color: var(--gear-axis-accent, #ddcec0);
+}
+.x2[data-ux-direction="clubhouse"] [data-testid="legacies-gear-summary"] > dl dd {
+  margin: 0;
+}
+.x2[data-ux-direction="clubhouse"] [data-testid="legacies-gear-summary"] > dl dd > b {
+  font-size: 1.2rem;
+  line-height: 1.15;
+  color: #fff4df;
+  font-variant-numeric: tabular-nums;
+}
+.x2[data-ux-direction="clubhouse"] [data-testid="legacies-gear-summary"] > dl dd > small {
+  margin-top: 2px;
+  font-size: .71rem;
+  line-height: 1.25;
+  color: #bfd4cc;
+  overflow-wrap: anywhere;
+}
+.x2[data-ux-direction="clubhouse"] [data-testid="legacies-gear-summary"] > details {
+  border: 1px solid #536e6454;
+  border-radius: 8px;
+  padding: 0 8px;
+  background: #162625;
+}
+.x2[data-ux-direction="clubhouse"] [data-testid="legacies-gear-summary"] > details > summary {
+  display: list-item;
+  align-content: center;
+  cursor: pointer;
+  color: #ddcec0;
+  font-size: .82rem;
+}
+.x2[data-ux-direction="clubhouse"] [data-testid="legacies-gear-summary"] > details > p {
+  margin: 0 0 8px;
+  font-size: .82rem;
+  line-height: 1.4;
+  color: #c8dad3;
+}
+.x2[data-ux-direction="clubhouse"] [data-testid="legacies-series-mark"] {
+  margin: 0;
+  padding: 8px 10px;
+  border-radius: 8px;
+  background: linear-gradient(96deg, #2d261d, #192827);
+  border: 1px solid #c99d765c;
+  color: var(--athlete-linen, #ffe9c2);
+  font-size: .84rem;
+}
+.x2[data-ux-direction="clubhouse"] [data-testid="legacies-series-mark"] > svg {
+  flex: none;
+  color: var(--athlete-copper, #e4a978);
+}
+
+/* Four Legacies athlete panel: clearer permanent rank investment & court effects. */
+.x2[data-ux-direction="clubhouse"] [data-athlete-tab="training"] .legacy-athlete {
+  background: linear-gradient(160deg, #1b312d, #152526);
+  border-color: #7c685278;
+}
+.x2[data-ux-direction="clubhouse"] [data-athlete-tab="training"] .legacy-athlete-header > b {
+  background: #233c36;
+  border-color: #c99d7675;
+  color: #fff2d6;
+}
+.x2[data-ux-direction="clubhouse"] [data-athlete-tab="training"] .legacy-axes > button:enabled {
+  background: linear-gradient(145deg, #234740, #1b3532);
+  border-color: #6b8e80;
+}
+.x2[data-ux-direction="clubhouse"] [data-athlete-tab="training"] .legacy-axes > button:enabled i {
+  background: var(--athlete-copper, #e4a978);
+  color: #1c1611;
+}
+.x2[data-ux-direction="clubhouse"] [data-athlete-tab="training"] .legacy-axes > button[aria-pressed="true"] {
+  background: linear-gradient(145deg, #354738, #1f3734);
+  box-shadow: 0 0 0 1px var(--element, #e4a978);
+}
+.x2[data-ux-direction="clubhouse"] [data-athlete-tab="training"] .legacy-point-review {
+  background: linear-gradient(155deg, #283b31, #192a28);
+  border: 1px solid var(--athlete-copper, #e4a978);
+  box-shadow: 0 6px 16px rgba(7, 13, 13, 0.36);
+}
+.x2[data-ux-direction="clubhouse"] [data-athlete-tab="training"] [data-testid="allocate-confirm"] {
+  background: linear-gradient(180deg, #e7b57c, #cf9155);
+  border-color: #f4d0a2;
+  color: #1e1610;
+  font-weight: 750;
+}
+.x2[data-ux-direction="clubhouse"] [data-athlete-tab="training"] [data-testid="allocate-keep"] {
+  background: #1b2f2d;
+  border-color: #6c877c80;
+  color: #e6d8c5;
+}
+.x2[data-ux-direction="clubhouse"] [data-athlete-tab="training"] .max-legacy-effects {
+  display: grid;
+  gap: 6px;
+  margin: 4px 0 8px;
+}
+.x2[data-ux-direction="clubhouse"] [data-athlete-tab="training"] .max-legacy-effects > div {
+  padding: 6px 8px;
+  border-radius: 7px;
+  background: #152524;
+  border-inline-start: 2px solid #8aa69878;
+}
+.x2[data-ux-direction="clubhouse"] [data-athlete-tab="training"] .max-legacy-effects dt {
+  font-size: .78rem;
+  font-weight: 700;
+  color: var(--athlete-linen, #ffe9c2);
+}
+.x2[data-ux-direction="clubhouse"] [data-athlete-tab="training"] .max-legacy-effects dd {
+  margin: 2px 0 0;
+  font-size: .8rem;
+  line-height: 1.35;
+  color: #c6dad2;
+}
+.x2[data-ux-direction="clubhouse"] [data-athlete-tab="training"] .legacy-technique {
+  padding: 9px 10px;
+  margin-block: 6px 8px;
+  border: 1px solid #8eb8aa59;
+  border-inline-start: 3px solid var(--athlete-teal, #96cebf);
+  border-radius: 8px;
+  background: #162928;
+}

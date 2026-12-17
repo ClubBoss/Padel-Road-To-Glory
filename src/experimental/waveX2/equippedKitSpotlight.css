@@ -56,3 +56,40 @@
   background: radial-gradient(circle, #664f35, #252d30 80%);
 }
 .equipped-compare-stage > small { grid-column: 1 / -1; }
+
+/* Wave II Stage 3 — Visible Athlete Mastery (Equipment Spotlight & Compare):
+   Elevate worn kit bonuses into crisp pill chips and strengthen Worn vs Owned
+   visual distinction inside Clubhouse. */
+.x2[data-ux-direction="clubhouse"] .equipped-kit-spotlight .equipped-kit-art {
+  border-color: #c59a6f6b;
+  background: radial-gradient(circle, #4c4230 0%, #1c2c2b 76%);
+  box-shadow: inset 0 1px 0 rgba(255, 232, 194, 0.16);
+}
+.x2[data-ux-direction="clubhouse"] .equipped-kit-spotlight .equipped-kit-bonuses {
+  gap: 5px;
+}
+.x2[data-ux-direction="clubhouse"] .equipped-kit-spotlight .equipped-kit-bonuses > div {
+  padding: 3px 8px;
+  border-radius: 999px;
+  background: #162b29;
+  border: 1px solid #96cebf59;
+  color: #d7efe7;
+}
+.x2[data-ux-direction="clubhouse"] .equipped-kit-spotlight .equipped-kit-bonuses dd {
+  color: #9de4d4;
+}
+.x2[data-ux-direction="clubhouse"] .equipped-compare-plate.is-worn {
+  background: linear-gradient(155deg, #1f3532, #162626);
+  border-color: #96cebf66;
+}
+.x2[data-ux-direction="clubhouse"] .equipped-compare-plate.is-owned {
+  background: linear-gradient(155deg, #3c3024, #1b2726);
+  border-color: #e4a9787d;
+}
+.x2[data-ux-direction="clubhouse"] .equipped-compare-stage > small {
+  padding: 6px 8px;
+  border-radius: 7px;
+  background: #162626;
+  border-inline-start: 2px solid #96cebf78;
+  color: #d3e5df;
+}
