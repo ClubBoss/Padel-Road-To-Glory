@@ -3,6 +3,7 @@ import { ArrowRight, Check, Flag, Lock, Trophy } from 'lucide-react';
 import { FRONTIERS } from '../w181/idleBattlerEngine';
 import type { DeltaState } from '../w19/deltaEngine';
 import { livingDestination } from './livingCareerProgress';
+import { rivalryRoad } from './rivalryRoad';
 import { DUET_CLUB_EMBLEMS } from '../duetVisualExcellence/careerArt';
 import { CareerArtImg } from '../duetVisualExcellence/CareerArtImg';
 import { venueName, type NextMatch, type T } from './waveX2Model';
@@ -28,6 +29,7 @@ export function LivingCareerHeader({
   onGoPlay: () => void;
 }) {
   const d = livingDestination(state, ru, t, intent);
+  const road = clubhouse ? rivalryRoad(state, ru, t) : undefined;
   const remaining = d.goal - d.count;
   const target = livingV05 && remaining > 0 && d.club ? d.club.champion : undefined;
   const nextPortrait = clubhouse && d.destination && !state.tour?.active &&
@@ -53,6 +55,10 @@ export function LivingCareerHeader({
           </h2>
         </div>
       </div>
+      {road?.earned && <div className="lc-road-beat" data-testid="wx-road-earned">
+        <Check size={16} aria-hidden="true" />
+        <div><span>{road.earned.label}</span><strong>{road.earned.name}</strong></div>
+      </div>}
       <div data-testid="wx-stage-requirement" className="lc-progress">
         <div>
           {target ? (
@@ -90,6 +96,10 @@ export function LivingCareerHeader({
           <strong>{d.destination}</strong>
         </div>
       )}
+      {road?.payoff && <div className="lc-road-beat" data-testid="wx-road-payoff">
+        <Flag size={16} aria-hidden="true" />
+        <div><span>{road.payoff.label}</span><strong>{road.payoff.name}</strong></div>
+      </div>}
       <button
         type="button"
         className="x2-cta lc-play"

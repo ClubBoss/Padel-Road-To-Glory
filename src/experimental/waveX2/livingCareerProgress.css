@@ -163,3 +163,15 @@
 .lc-challenge + b {
   align-self: center;
 }
+
+.lc-road-beat {
+  display: flex;
+  align-items: baseline;
+  gap: .5rem;
+  padding-inline-start: .625rem;
+  border-inline-start: 2px solid var(--x2-gold, currentColor);
+  min-inline-size: 0;
+}
+.lc-road-beat > svg { flex: none; align-self: center; }
+.lc-road-beat > div { display: grid; gap: .15rem; overflow-wrap: anywhere; min-inline-size: 0; }
+.lc-road-beat span { font-size: .8125rem; }
