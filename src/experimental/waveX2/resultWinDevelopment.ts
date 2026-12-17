@@ -1,0 +1,28 @@
+import type { LiveMatchRecord } from '../liveSettlement/record';
+import type { DeltaState } from '../w19/deltaEngine';
+import { preparationChoice, type PreparationTarget } from './rematchPreparation';
+import { matchIntent, type NextMatch } from './waveX2Model';
+
+type Result = Readonly<{ source: 'live' | 'canonical'; rival: string; won: boolean; champion?: boolean;
+  arenaEvent?: unknown; scoreLabel: string }>;
+
+export function resultWinDevelopmentTarget(state: DeltaState, result: Result, next: NextMatch | null | undefined,
+  proof: { record?: Pick<LiveMatchRecord, 'matchId' | 'setup' | 'outcome'>; latestCredit?: string }) {
+  const { record, latestCredit } = proof;
+  const score = record?.outcome.finalScore;
+  if (!state.matchSeq || state.draft || state.tour?.active || result.source !== 'live' || !result.won || result.champion ||
+      result.arenaEvent || !record?.matchId || latestCredit !== record.matchId || record.setup.champion ||
+      record.setup.bo3Leg || record.setup.seq !== state.matchSeq || record.setup.frontierIndex !== state.cleared ||
+      record.setup.rivalName !== result.rival || record.outcome.winner !== 'near' || score?.setsWonPlayer !== 1 ||
+      score.setsWonOpponent !== 0 || score.gamesPlayer <= score.gamesOpponent ||
+      result.scoreLabel !== `${score.gamesPlayer}–${score.gamesOpponent}` ||
+      !next?.live || next.champion || next.arenaEvent || next.elite || !next.ordinaryName ||
+      next.ordinaryName !== next.rivalName || next.rivalName === result.rival) return undefined;
+  const intent = matchIntent(state, { kind: 'ordinary', name: next.ordinaryName });
+  if (!intent?.live || intent.rivalName !== next.rivalName || intent.rivalStyle !== next.rivalStyle) return undefined;
+  // No plan/side copied from the settled set. A new opponent's preparation
+  // stays editable; this hint pins only the matchup and existing mode.
+  const target: PreparationTarget = { career: state.athlete.createdAtMs, seq: state.matchSeq, frontier: state.cleared,
+    rival: intent.rivalName, champion: false, development: "live" };
+  if (preparationChoice(state, target, true)) return target;
+}
