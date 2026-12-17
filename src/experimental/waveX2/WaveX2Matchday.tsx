@@ -294,6 +294,12 @@ export function WaveX2Matchday({
       + `. ${pairPlan.partnerName}: ${LIVE_STRENGTH[lang][pairPlan.strengths.partner]}.`
     : undefined;
   const freshMatchup = clubhouse && !draft && pairPlan;
+  // The dock is often visible while the tactic controls are off-screen.
+  // Echo exactly what will be submitted, without another control.
+  const launchPreparation = freshMatchup && !disabled && !pending
+    ? [PLAN_LABELS[lang][displayPlan], receiveLabel].filter(Boolean).join(' · ')
+    : receiveLabel;
+
   const lastQuick = state.last?.match;
   const quickTactic = lastQuick?.tacticalShift ?? lastQuick?.plan;
   const quickScore = lastQuick?.finalScore;
@@ -629,8 +635,8 @@ export function WaveX2Matchday({
                 aria-describedby={clubStakes ? 'wx-club-match-stakes' : undefined}
                 disabled={disabled || pending || invalid} onClick={() => onPlay(selection)}>
                 <Play size={18} aria-hidden="true" />
-                {!pending && receiveLabel
-                  ? <span>{playLabel}<small data-testid="wx-play-receive">{receiveLabel}</small></span>
+                {!pending && launchPreparation
+                  ? <span>{playLabel}<small data-testid="wx-play-receive">{launchPreparation}</small></span>
                   : playLabel}
               </button>
             ) : (

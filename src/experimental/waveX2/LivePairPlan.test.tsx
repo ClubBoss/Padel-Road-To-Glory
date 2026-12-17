@@ -189,6 +189,21 @@ describe('Live Matchday pair plan', () => {
     expect(right).toContain('Вы: точность ударов');
   });
 
+  it('keeps the current tactic and receiving choice next to the single Live launch', async () => {
+    const { fresh } = await createCareer();
+    const state = fresh.save.delta;
+    const intent = matchIntent(state, {kind:'ordinary',name:'Mia & Leo'})!;
+    const props = {clubhouse:true, premiumProgram:true, state, intent};
+    const getLaunch = (markup:string) => markup.match(/<button[^>]*data-testid="wx-play-now"[^>]*>[\s\S]*?<\/button>/)?.[0];
+    expect(getLaunch(render({...props, plan:'net_pressure'},control))).toContain('Net pressure · Receive right');
+    const left = getLaunch(render({...props, ru:true, t:tRu,plan:'patient_defense',formation:{side:'left',select:noop}},control));
+    expect(left).toContain('Защита · Приём слева');
+    expect(getLaunch(render({...props,plan:'balanced',formation:{select:noop}},control))).toContain('>Balanced</small>');
+    expect(getLaunch(render({...props,pending:true},control))).not.toContain('wx-play-receive');
+    expect(getLaunch(render({...props,clubhouse:false},control))).not.toContain('Net pressure');
+    expect(render({...props,intent:{...intent,live:false}},control)).not.toContain('wx-play-receive');
+  });
+
   it('describes the prepared match, not a conflicting uncommitted plan, partner or side', async () => {
     const { career, fresh } = await createCareer();
     expect(await career.write(fresh, {type:'prepare', args:[false,'patient_defense',undefined,false,'Nora & Sam'],courtSideV1:'left'})).toBe('applied');
