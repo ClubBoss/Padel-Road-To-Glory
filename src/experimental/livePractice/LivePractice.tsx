@@ -1,3 +1,4 @@
+import { frozenCourtBrief } from './frozenCourtBrief';
 import { readyServiceMarker } from '../integratedMatch/readyServiceMarker';
 import { appliedSoftAngle, isResolvedSwingCue, liveReadoutPriority, manualHandoffReadout } from './clubhouseLiveCue';
 import { wrapCourtSettingsFocus } from './courtSettingsFocus';
@@ -829,6 +830,8 @@ export function LivePractice({ disposable }: { disposable?: DisposableLiveSet } 
   // non-scoring result copy in both HUDs.
   const feedbackLine = (playtest || hud.set?.fault === 'fault') && hud.result ? pointFeedback(hud.result, hud.terminal, hud.set?.fault, exhibition?.names ?? {}, farName, translated,
     clubhouseHud && hud.cue === 'recoveryWin') : undefined;
+  const pauseBrief = hud.phase === 'paused' && !menuOpen && !finishing && hud.set && !hud.set.winner
+    ? frozenCourtBrief(clubhouseHud && Boolean(disposable?.onFinish), loadedSetup, translated) : undefined;
   const restart = (scenario: Scenario) => { setMenuOpen(false); controls.current?.start(scenario); };
   const equipmentTag = visualMode === 'premium-v1' && exhibition?.equipment
     ? `${exhibition.equipment.racket}:${exhibition.equipment.jersey}:${exhibition.equipment.overgrip}:${exhibition.equipment.wristband}`
@@ -943,7 +946,7 @@ export function LivePractice({ disposable }: { disposable?: DisposableLiveSet } 
         <section className="live-finish" aria-label={t.paused}>
           {!finishing ? <>
             {clubhouseHud && <header className="clubhouse-court-heading">
-              <span>{translated('Court break', 'Перерыв на корте')}</span>
+              <span data-testid={pauseBrief ? 'frozen-court-brief' : undefined}>{pauseBrief ?? translated('Court break', 'Перерыв на корте')}</span>
               <strong>{translated('Set paused', 'Сет на паузе')}</strong>
             </header>}
             <button type="button" className="live-finish-resume" ref={pauseResume} onClick={() => controls.current?.togglePause()}>
