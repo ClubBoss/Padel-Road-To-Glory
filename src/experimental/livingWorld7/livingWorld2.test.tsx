@@ -4,6 +4,7 @@ import { createArchiveCareer } from '../v10g/sportFirst';
 import { initializeFunctionalWorld, recordCareerWorld } from '../v10d/career';
 import type { DeltaState } from '../w19/deltaEngine';
 import { MeetingLine, ruCount, TitleMomentCard, WorldBook } from './LivingWorld';
+import { nextMatch } from '../waveX2/waveX2Model';
 import { clubPlace, honours, lastMeeting, titleMoment, worldBook } from './worldModel';
 
 const tEn = (en: string) => en;
@@ -85,6 +86,20 @@ describe('title moment', () => {
     const html = renderToStaticMarkup(<TitleMomentCard state={s} ru={false} t={tEn} />);
     expect(html).toContain('You beat Inez &amp; Dani');
     expect(html).toContain('data-testid="lw-moment-next"');
+  });
+
+  it('hands an exact earned club arrival to eligible ordinary preparation only', () => {
+    const s = receipt({ ...base, cleared: 1 }, 'Inez & Dani', true, { advanced: true });
+    const nextIntent = nextMatch(s);
+    const onPrepare = () => undefined;
+    const render = (state = s, intent = nextIntent, enabled = true) =>
+      renderToStaticMarkup(<TitleMomentCard state={state} ru={false} t={tEn} nextIntent={intent} onPrepare={enabled ? onPrepare : undefined} />);
+    expect(render()).toContain('lw-moment-prepare-arrival');
+    expect(render()).toContain(`Prepare your club debut vs ${nextIntent.rivalName.replace('&', '&amp;')}`);
+    expect(render(s, nextIntent, false)).not.toContain('lw-moment-prepare-arrival');
+    expect(render(s, { ...nextIntent, ordinaryName: 'Inez & Dani' })).not.toContain('lw-moment-prepare-arrival');
+    expect(render(s, { ...nextIntent, live: false })).not.toContain('lw-moment-prepare-arrival');
+    expect(render(receipt({ ...s, cleared: 0 }, 'Inez & Dani', false))).not.toContain('lw-moment-prepare-arrival');
   });
 
   it('frames a lost title set neutrally and never as a decided title', () => {

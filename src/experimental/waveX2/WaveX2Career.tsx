@@ -65,6 +65,7 @@ export function WaveX2Career({
   onOpenCollection,
   onPlanClubSet,
   onPrepareWorldPair,
+  titleMomentIntent,
   onPrepareAfterCrownRematch,
   livingV05 = false,
   techniqueProgress,
@@ -100,6 +101,7 @@ export function WaveX2Career({
   onOpenArenaTours?: (keyboard: boolean) => void;
   onOpenCollection?: (keyboard: boolean) => void;
   onPlanClubSet?: (name: string, keyboard: boolean) => void;
+  titleMomentIntent?: NextMatch | null;
   onPrepareWorldPair?: (choice: MatchChoice, keyboard: boolean) => void;
   onPrepareAfterCrownRematch?: (rivalName: string, keyboard: boolean) => void;
   livingV05?: boolean;
@@ -133,7 +135,8 @@ export function WaveX2Career({
   return (
     <div className={playtest ? 'x2-enter x6 x7-career' : 'x2-enter'} style={{ display: 'flex', flexDirection: 'column', gap: 12 }} data-testid="wx-career-hub">
 
-      {livingWorld && <TitleMomentCard state={state} ru={ru} t={t} onOpenChapter={onOpenChapter} />}
+      {livingWorld && <TitleMomentCard state={state} ru={ru} t={t} onOpenChapter={onOpenChapter}
+        nextIntent={titleMomentIntent} onPrepare={disabled ? undefined : onPrepareWorldPair} />}
       {living ? <LivingCareerHeader clubhouse={clubhouse} world={livingWorld} livingV05={livingV05} state={state} ru={ru} t={t} intent={intent} disabled={disabled} onGoPlay={onGoPlay} /> : <section className="x2-card" data-testid="wx-career-now">
         <span className="x2-eyebrow">{t('Your road', 'Ваш путь')} · {t('titles', 'титулы')} {state.cleared}/{FRONTIERS.length}</span>
         <h2 className="x2-title">{playtest ? road.venue : currentObjective(state, ru)}</h2>

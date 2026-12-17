@@ -8,7 +8,7 @@ import { CareerArtImg } from '../duetVisualExcellence/CareerArtImg';
 import { duetMatchdayBackdrop } from '../duetVisualExcellence/matchdayArt';
 import { StoryLink } from '../livingCareerV05/LivingCareerExtras';
 import { rivalChapter, titleChapter } from '../livingCareerV05/livingV05';
-import { ARENA_NAMES, livingArenaAvailable, matchIntent, titleProgress, type MatchChoice, type T } from '../waveX2/waveX2Model';
+import { ARENA_NAMES, livingArenaAvailable, matchIntent, titleProgress, type MatchChoice, type NextMatch, type T } from '../waveX2/waveX2Model';
 import { afterCrown, clubPlace, earnedClubArrival, honours, lastMeeting, meeting, titleMoment, worldBook, type SetRecord } from './worldModel';
 import { ChapterVoice, ClubMentor } from './ClubBoard';
 import './livingWorld.css';
@@ -284,12 +284,19 @@ export function WorldBook({ state, ru, t, onOpenChapter, onPreparePair, disabled
 }
 
 /** An earned title-set moment at the top of Career, from the saved last receipt only. */
-export function TitleMomentCard({ state, ru, t, onOpenChapter }: { state: DeltaState; ru: boolean; t: T; onOpenChapter?: OpenChapter }) {
+export function TitleMomentCard({ state, ru, t, onOpenChapter, nextIntent, onPrepare }: {
+  state: DeltaState; ru: boolean; t: T; onOpenChapter?: OpenChapter;
+  nextIntent?: NextMatch | null; onPrepare?: (choice: MatchChoice, keyboard: boolean) => void;
+}) {
   const m = titleMoment(state, ru);
   if (!m) return null;
   const won = m.kind === 'won';
   const art = won && m.next ? duetMatchdayBackdrop(m.next.index, true) : duetMatchdayBackdrop(m.clubIndex, true);
   const chapter = won ? titleChapter(state, m.clubIndex) : undefined;
+  const name = nextIntent?.ordinaryName;
+  const arrivalPick: MatchChoice | undefined = won && m.next?.index === state.cleared && name &&
+    nextIntent.live && !nextIntent.champion && !state.tour?.active && matchIntent(state, { kind: 'ordinary', name })?.live
+    ? { kind: 'ordinary', name } : undefined;
   return (
     <section className="x2-card lw-moment" data-kind={m.kind} data-testid="lw-title-moment" aria-label={won ? t('Club title won', 'Титул клуба взят') : t('Title set', 'Сет за титул')}>
       {art && <CareerArtImg src={art} alt="" className="lw-moment-art" aria-hidden="true" loading="lazy" decoding="async" fallback={null} />}
@@ -305,6 +312,12 @@ export function TitleMomentCard({ state, ru, t, onOpenChapter }: { state: DeltaS
         {won && m.next && <p className="lw-moment-next" data-testid="lw-moment-next">
           <Check size={15} aria-hidden="true" /> {t(`Next: ${m.next.venue} · ${m.next.school} school`, `Дальше: ${m.next.venue} · школа «${m.next.school}»`)}
         </p>}
+        {arrivalPick && arrivalPick.kind === 'ordinary' && onPrepare && <button type="button"
+          className="x2-btn is-small lw-action-btn" data-testid="lw-moment-prepare-arrival"
+          onClick={event => onPrepare(arrivalPick, event.detail === 0)}>
+          <Swords size={15} aria-hidden="true" />
+          {t(`Prepare your club debut vs ${arrivalPick.name}`, `Подготовка к первому матчу клуба: ${arrivalPick.name}`)}
+        </button>}
         {won && !m.next && <p className="lw-moment-next">{t('All four club titles are yours.', 'Все четыре клубных титула ваши.')}</p>}
         {!won && <p className="lw-moment-next" data-testid="lw-moment-record">{m.record
           ? t(`Recorded sets with them: ${m.record.won}–${m.record.lost}`, `Учтённые сеты с ними: ${m.record.won}–${m.record.lost}`)
