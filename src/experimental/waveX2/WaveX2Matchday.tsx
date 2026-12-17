@@ -39,7 +39,7 @@ import { usesTitleSeries } from '../v10d/career';
 import { savedSetCopy, savedSetPhase } from './savedSetPresentation';
 import { livePairPlan } from './livePairPlan';
 import './livingMatchday.css';
-import { activePartner, ARENA_NAMES, livingArenaAvailable, pairStyle, titleProgress, styleTail, venueName, type MatchChoice, type MatchSelection, type NextMatch, type T } from './waveX2Model';
+import { activePartner, ARENA_NAMES, firstWinCaseGoal, livingArenaAvailable, pairStyle, titleProgress, styleTail, venueName, type MatchChoice, type MatchSelection, type NextMatch, type T } from './waveX2Model';
 
 const PLAN_LABELS: Record<'en' | 'ru', Record<MatchPlan, string>> = {
   en: { balanced: 'Balanced', net_pressure: 'Net pressure', patient_defense: 'Defend' },
@@ -276,7 +276,9 @@ export function WaveX2Matchday({
           'Победа принесёт титул и откроет следующий этап.');
       }
     } else if (!isTitle) {
-      clubStakes = !progress.ready
+      clubStakes = firstWinCaseGoal(state, intent)
+        ? t('Your first win earns a gear case; its contents vary.', 'За первую победу — кейс экипировки; содержимое случайное.')
+        : !progress.ready
         ? progress.wins + 1 === progress.needed ? t('A win here unlocks the title set.', 'Победа откроет титульный сет.')
           : t('A win here brings you closer to the title set.', 'Победа приблизит вас к титульному сету.')
         : state.world.rivals[rivalName]?.won

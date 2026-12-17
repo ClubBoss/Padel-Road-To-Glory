@@ -110,6 +110,18 @@ export function matchIntent(state: DeltaState, choice?: MatchChoice): NextMatch 
   return { champion: true, arenaEvent: choice.event, elite, rivalName: rival.name, rivalStyle: pairStyle(rival.name), live: false };
 }
 
+/** Read-only projection of the existing first-win award on a ready ordinary Live route.
+ * Settlement itself still decides and applies entitlement; a saved set is not a new offer. */
+export function firstWinCaseGoal(state: DeltaState, intent: NextMatch | null | undefined): boolean {
+  if (!intent?.live || !intent.ordinaryName || intent.champion || intent.arenaEvent || intent.elite ||
+      state.cleared !== 0 || state.wins !== 0 || state.localWins !== 0 || state.draft || state.tour?.active ||
+      !state.equipment || !state.world?.functional || state.archive?.mode !== 'sport-stable' ||
+      state.archive.eligibility?.length !== state.matchSeq ||
+      state.archive.cases.some(c => c.kind === 'earned' && c.milestone === 'milestone:first-win')) return false;
+  const actual = matchIntent(state, {kind:'ordinary', name:intent.ordinaryName});
+  return Boolean(actual?.live && actual.rivalName === intent.rivalName && actual.ordinaryName === intent.ordinaryName);
+}
+
 type TrainingClock = Readonly<{ remainingMs: number; paused?: boolean }>;
 export function trainingClock(state: DeltaState, program: TrainingClock, t: T): string {
   if (program.paused) return t('Paused', 'Пауза');

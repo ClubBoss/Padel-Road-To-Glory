@@ -575,3 +575,18 @@ it('reconnects an active Styles player to saved rounds and a still-legal named n
   expect(html).toContain('wx-tour-cancel');
   expect(state).toEqual(before);
 });
+
+it('names the first-win case, not its contents, only for the ready ordinary Live set', async () => {
+  const {fresh} = await createCareer();
+  const state = fresh.save.delta;
+  const intent = matchIntent(state, {kind:'ordinary', name:'Nora & Sam'})!;
+  const html = (props: Partial<Parameters<typeof WaveX2Matchday>[0]> = {}) => render({state, intent, clubhouse:true, ...props}, control);
+  expect(html()).toContain('Your first win earns a gear case; its contents vary.');
+  expect(html()).toContain('aria-describedby="wx-club-match-stakes"');
+  expect(html({ru:true,t:tRu})).toContain('За первую победу — кейс экипировки; содержимое случайное.');
+  for (const change of [{clubhouse:false}, {pending:true}, {disabled:true}, {intent:{...intent, live:false}},
+    {state:{...state, wins:1, localWins:1}}, {state:{...state, equipment:undefined}},
+    {state:{...state, archive:{...state.archive!, cases:[{kind:'earned' as const,milestone:'milestone:first-win',seq:1,tier:1 as const,ppHalf:0,cashCents:0,draws:[]}]}}}]) {
+    expect(html(change)).not.toContain('its contents vary');
+  }
+});

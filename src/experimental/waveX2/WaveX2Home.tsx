@@ -24,7 +24,7 @@ import { ALEX_X3_BUST_THUMB } from '../waveX3/waveX3Assets';
 import { X3PairArt } from '../waveX3/X3PairArt';
 import { PairArt } from './PairArt';
 import { HOUSING_TITLES, resolveX2RoomPlate } from './waveX2Assets';
-import { ARENA_NAMES, AXIS, activePartner, currentObjective, nextMatch, pairStyle, sportingGoal, styleTail, titleProgress, trainingClock, venueName, type NextMatch, type T } from './waveX2Model';
+import { ARENA_NAMES, AXIS, activePartner, currentObjective, firstWinCaseGoal, nextMatch, pairStyle, sportingGoal, styleTail, titleProgress, trainingClock, venueName, type NextMatch, type T } from './waveX2Model';
 
 /**
  * Home is the living room itself (no framed card) plus one match ticket that carries
@@ -141,6 +141,7 @@ export function WaveX2Home({
   const road = sportingGoal(state, ru, t);
   const eventChoice = playtest && !state.draft && !next?.live;
   const draftOpen = Boolean(state.draft);
+  const firstWinGoal = clubhouse && playtest && living && experience && !disabled && !busyPlay && firstWinCaseGoal(state, next);
   const hideLineup = omitUncommittedLineup && busyPlay && !draftOpen;
   const activeTour = clubhouse && onOpenActiveTour && !draftOpen && !preparedDevelopment && !disabled && !busyPlay
     ? state.tour?.active : undefined;
@@ -312,7 +313,10 @@ export function WaveX2Home({
           {playtest ? (
             <div>
               <span className="x2-eyebrow">{ticketVenue}</span>
-              <p className="x2-ticket-objective">{tourGoal ?? arenaWinGoal ?? (experience && !draftOpen && !eventChoice
+              {firstWinGoal && <p className="x2-ticket-objective" data-testid="wx-first-win-goal">
+                {t('Win your first set', 'Выиграйте первый сет')}
+              </p>}
+              <p className={firstWinGoal ? 'x2-small' : 'x2-ticket-objective'}>{tourGoal ?? arenaWinGoal ?? (experience && !draftOpen && !eventChoice
                 ? next?.champion ? t('Win the club title','Выиграть титул клуба')
                   : t(`To unlock title set · ${progress.wins}/${progress.needed}`, `До титульного сета · ${progress.wins}/${progress.needed}`)
                 : goal)}</p>

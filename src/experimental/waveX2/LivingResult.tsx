@@ -23,7 +23,7 @@ import { resultPpGain, setOutcome } from './economyCopy';
 import { firstDefeatNote } from './livingResultNote';
 import type { ResultTrainerInvestment } from './resultTrainerInvestment';
 import { receiptAction } from './resultReceipt';
-import { ARENA_NAMES, AXIS, earnedCaseForLastSet, matchIntent, venueName, type NextMatch, type T } from './waveX2Model';
+import { ARENA_NAMES, AXIS, earnedCaseForLastSet, firstWinCaseGoal, matchIntent, venueName, type NextMatch, type T } from './waveX2Model';
 import './livingResult.css';
 
 type ModelId = ArchiveCase['draws'][number]['id'];
@@ -106,6 +106,7 @@ export function LivingResult({
 }: LivingResultProps) {
   const dialog = useRef<HTMLDivElement>(null);
   const recapDestinationId = useId();
+  const firstWinRetryId = useId();
   function keepFocus(e: KeyboardEvent<HTMLDivElement>) {
     if (e.key !== 'Tab') return;
     const items = [...(dialog.current?.querySelectorAll<HTMLElement>('button:not(:disabled), a[href], [data-testid=next-result-summary]') ?? [])]
@@ -280,6 +281,9 @@ export function LivingResult({
       : !reward.won ? reward.rival
         : nextLive && nextIntent?.live ? nextIntent.rivalName : undefined
     : undefined;
+  const firstWinRetry = !busy && Boolean(recapNext && !reward.won && !reward.champion && !reward.arenaEvent &&
+    playedSetup?.frontierIndex === 0 && !playedSetup.champion &&
+    firstWinCaseGoal(state, matchIntent(state, {kind:'ordinary', name:reward.rival})));
   const recapProgress = recapNext && (arenaCupProgress || (crownCupAvailable
     ? t('Legacies Cup is available in Career.', 'Кубок наследия доступен в карьере.')
     : undefined));
@@ -474,6 +478,9 @@ export function LivingResult({
               <div><small>{tone === 'milestone' ? t('Next stop', 'Далее') : reward.won
                 ? t('Next opponent', 'Следующий соперник') : t('Rematch opponent', 'Соперник по реваншу')}</small>
                 <strong id={recapDestinationId}>{recapNext}</strong></div>
+              {firstWinRetry && <p id={firstWinRetryId} data-testid="result-first-win-goal">
+                {t('Win a set to earn your first gear case.', 'Выиграйте сет, чтобы получить первый кейс экипировки.')}
+              </p>}
               {recapProgress && <p data-testid={crownCupAvailable ? 'result-crown-cup' : 'result-arena-cup-progress'}>
                 {recapProgress}
               </p>}
@@ -482,7 +489,7 @@ export function LivingResult({
           {immediateAction && <button type="button" autoFocus className="x2-cta is-block"
             data-testid={reward.won ? 'wx-reward-next' : 'wx-reward-rematch'} disabled={busy}
             aria-label={reward.won ? qualification?.titleReady ? `${primaryLabel} · ${qualification.rival}` : primaryLabel : `${primaryLabel} · ${reward.rival}`}
-            aria-describedby={recapNext && reward.won && !qualification?.titleReady ? recapDestinationId : undefined}
+            aria-describedby={firstWinRetry ? firstWinRetryId : recapNext && reward.won && !qualification?.titleReady ? recapDestinationId : undefined}
             onClick={immediateAction}>
             <Next size={17} aria-hidden="true" />{primaryLabel}
           </button>}

@@ -211,3 +211,19 @@ it('offers only the quoted primary trainer drill, and never a standalone or busy
   expect(render(false, false)).not.toContain('inc2-review-drill-');
   expect(render(true, true)).not.toContain('inc2-review-drill-');
 });
+
+it('leads the eligible first session with one reachable win and retains title progress and Play', () => {
+  const render = (change: Partial<Parameters<typeof WaveX2Home>[0]> = {}) =>
+    renderToStaticMarkup(<WaveX2Home state={state} playtest living experience clubhouse ru={false} t={t}
+      disabled={false} busyPlay={false} onPlay={noop} onOpenMatchday={noop} onOpenWardrobe={noop}
+      onOpenTraining={noop} onUpgradeHome={noop} onCollect={noop} {...change}/>);
+  expect(render()).toContain('data-testid="wx-first-win-goal">Win your first set');
+  expect(render()).toContain('To unlock title set · 0/2');
+  expect(render()).toContain('data-testid="wx-home-play"');
+  expect(render({ru:true, t:(_en, ru) => ru})).toContain('Выиграйте первый сет');
+  for (const change of [{clubhouse:false}, {intent:null}, {busyPlay:true}, {disabled:true},
+    {state:{...state, wins:1, localWins:1}}, {state:{...state, archive:undefined}},
+    {state:{...state, draft:{rivalName:'Mia & Leo'} as NonNullable<typeof state.draft>}}]) {
+    expect(render(change)).not.toContain('wx-first-win-goal');
+  }
+});

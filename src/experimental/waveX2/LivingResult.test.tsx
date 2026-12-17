@@ -655,3 +655,24 @@ it('restores the Home landmark on keyboard dismissal without changing the preser
   const resultHome = career.match(/onHome=\{keyboard => \{([\s\S]*?)\}\} \/>/)?.[1];
   expect(resultHome).toMatch(/if \(preserveDeclinedRematch\) prepareFromResult\(\);[\s\S]*onDismissReward\(\);[\s\S]*goFromControl\('home', keyboard\);/);
 });
+
+it('keeps the first-win goal with the real rematch after a matching ordinary Live defeat', () => {
+  const state = createArchiveCareer(1000, 'sport-stable');
+  state.matchSeq = 1;
+  state.archive!.eligibility = '1';
+  const base = playLiveSet(stageSetup('advanced').setup, PHYSICAL_POWER_V1_SCALE, 'idle');
+  // Presentation fixture only; the exact score/outcome/setup gates are exercised here.
+  const record = {...base, setup:{...base.setup, seq:1, frontierIndex:0, rivalName:loss.rival, champion:false},
+    outcome:{...base.outcome, winner:'far' as const, finalScore:{...base.outcome.finalScore,
+      gamesPlayer:1, gamesOpponent:4, setsWonPlayer:0, setsWonOpponent:1}}};
+  const render = (props: Partial<Parameters<typeof LivingResult>[0]> = {}) => renderToStaticMarkup(
+    <LivingResult {...actions} clubhouse explainRewardSource state={state} reward={loss} liveRecord={record} {...props}/>);
+  expect(render()).toContain('Win a set to earn your first gear case.');
+  expect(render()).toContain('data-testid="wx-reward-rematch"');
+  expect(render({ru:true,t:(_en,ru) => ru})).toContain('Выиграйте сет, чтобы получить первый кейс экипировки.');
+  for (const change of [{busy:true}, {problemText:'Reopen'}, {onRematch:undefined}, {clubhouse:false},
+    {state:{...state,wins:1}}, {reward:{...loss,won:true}}, {reward:{...loss,source:'canonical' as const}},
+    {liveRecord:{...record,setup:{...record.setup,seq:2}}}]) {
+    expect(render(change)).not.toContain('Win a set to earn your first gear case.');
+  }
+});
