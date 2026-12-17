@@ -329,3 +329,75 @@
   font-size: 0.85em;
   font-style: italic;
 }
+
+/* Wave II Stage 2 — Living Sports World (Four Schools):
+   Frame each school's landmark postcard, environmental accent, field notes,
+   and cross-school comparison inside Clubhouse Career without mutating flag-off. */
+.x2[data-ux-direction="clubhouse"] .universe .universe-school[data-school="tide"] { --accent: #9de4d4; }
+.x2[data-ux-direction="clubhouse"] .universe .universe-school[data-school="slipstream"] { --accent: #b9dafe; }
+.x2[data-ux-direction="clubhouse"] .universe .universe-school[data-school="kiln"] { --accent: #ffb196; }
+.x2[data-ux-direction="clubhouse"] .universe .universe-school[data-school="bedrock"] { --accent: #f3cd8d; }
+.x2[data-ux-direction="clubhouse"] .universe .universe-place-choices {
+  gap: 5px;
+  padding-block: 6px;
+}
+.x2[data-ux-direction="clubhouse"] .universe .universe-place-choices > button {
+  border: 1px solid #96775a52;
+  border-radius: 8px;
+  background: linear-gradient(170deg, #272221, #1e1e20);
+  padding: 5px;
+  color: #e6d7c4;
+}
+.x2[data-ux-direction="clubhouse"] .universe .universe-place-choices > button[aria-pressed="true"] {
+  background: linear-gradient(165deg, #3b3029, #242b2a);
+  border-color: var(--accent, #e4a978);
+  box-shadow: inset 0 -2px var(--accent, #e4a978), 0 3px 10px rgba(8, 12, 12, 0.36);
+  color: #fff3dc;
+}
+.x2[data-ux-direction="clubhouse"] .universe .universe-place-choices > button small {
+  color: #cdbda9;
+}
+.x2[data-ux-direction="clubhouse"] .universe .universe-place-choices > button[aria-pressed="true"] small {
+  color: var(--accent, #f3cd8d);
+}
+.x2[data-ux-direction="clubhouse"] .universe .universe-place-caption {
+  margin-block-start: 4px;
+  padding: 6px 10px;
+  border-inline-start: 2px solid var(--accent, #e4a978);
+  border-radius: 0 6px 6px 0;
+  background: rgba(18, 22, 23, 0.56);
+  color: #e8dac6;
+}
+.x2[data-ux-direction="clubhouse"] .universe .universe-field-note {
+  margin-block-start: 8px;
+  padding: 9px 11px;
+  border: 1px solid #9c7a5c54;
+  border-inline-start: 3px solid var(--accent, #e4a978);
+  border-radius: 8px;
+  background: linear-gradient(155deg, #262323, #1c2425);
+}
+.x2[data-ux-direction="clubhouse"] .universe .universe-field-note blockquote {
+  border-inline-start-color: var(--accent, #e4a978);
+  color: #f6e7d0;
+}
+.x2[data-ux-direction="clubhouse"] .universe .universe-school-comparison {
+  margin-block-start: 6px;
+  padding: 4px 8px 8px;
+  border: 1px solid #96775a45;
+  border-radius: 8px;
+  background: #1d2223;
+}
+.x2[data-ux-direction="clubhouse"] .universe .universe-school-comparison > summary {
+  color: var(--club-linen, #ffe9c2);
+  font-weight: 600;
+}
+.x2[data-ux-direction="clubhouse"] .universe .universe-school-pair figure {
+  padding: 6px;
+  border: 1px solid #8a6d554a;
+  border-radius: 8px;
+  background: #242121;
+}
+.x2[data-ux-direction="clubhouse"] .universe .universe-school-pair figure[data-school="tide"] blockquote { border-inline-start-color: #9de4d4; }
+.x2[data-ux-direction="clubhouse"] .universe .universe-school-pair figure[data-school="slipstream"] blockquote { border-inline-start-color: #b9dafe; }
+.x2[data-ux-direction="clubhouse"] .universe .universe-school-pair figure[data-school="kiln"] blockquote { border-inline-start-color: #ffb196; }
+.x2[data-ux-direction="clubhouse"] .universe .universe-school-pair figure[data-school="bedrock"] blockquote { border-inline-start-color: #f3cd8d; }

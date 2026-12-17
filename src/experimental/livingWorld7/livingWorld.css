@@ -138,3 +138,58 @@ div.lw-road-stop{cursor:default}
 .lw-road-cup img{display:block;width:14px;height:14px}
 .lw-road-cup[data-mastered]{box-shadow:0 0 0 1px #9de4d4,0 0 6px rgba(157,228,212,.6)}
 .lw-road-cup-dot{width:7px;height:7px;border-radius:50%;border:1px solid rgba(233,217,191,.45)}
+
+/* Wave II Stage 2 — Living Sports World (WorldBook, MeetingLine, Road, AfterCrown):
+   Harmonize world7 surfaces into the Clubhouse teak-and-pine sporting identity. */
+.x2[data-ux-direction="clubhouse"] .lw-meeting {
+  min-block-size: 44px;
+  background: linear-gradient(118deg, #242e2d, #1b2526);
+  border: 1px solid #987a5e52;
+  border-inline-start-width: 3px;
+  border-radius: 4px 10px 10px 4px;
+}
+.x2[data-ux-direction="clubhouse"] .lw-clubs > li {
+  border-color: #7d634f7a;
+  background: linear-gradient(155deg, #242b2b, #1a2324);
+  box-shadow: 0 4px 14px rgba(7, 11, 12, 0.32);
+}
+.x2[data-ux-direction="clubhouse"] .lw-clubs > li[data-status="locked"] {
+  opacity: .84;
+  background: linear-gradient(155deg, #212425, #181e1f);
+}
+.x2[data-ux-direction="clubhouse"] .lw-emblem {
+  border: 1px solid #c69a704f;
+  background: rgba(15, 22, 22, 0.62);
+}
+.x2[data-ux-direction="clubhouse"] .lw-place {
+  border: 1px solid #a8836052;
+  box-shadow: inset 0 1px 0 rgba(255, 232, 194, 0.14);
+}
+.x2[data-ux-direction="clubhouse"] .lw-pairs > li {
+  background: rgba(13, 21, 22, 0.52);
+  border: 1px solid rgba(255, 255, 255, 0.05);
+}
+.x2[data-ux-direction="clubhouse"] .lw-pairs > li[data-champion] {
+  background: linear-gradient(95deg, rgba(243, 205, 141, 0.18), rgba(15, 24, 24, 0.6));
+  border-color: rgba(243, 205, 141, 0.28);
+}
+.x2[data-ux-direction="clubhouse"] .lw-road-art {
+  opacity: .82;
+}
+.x2[data-ux-direction="clubhouse"] .lw-after {
+  background: linear-gradient(155deg, #2e2920, #1b2525);
+  border-color: #d9a77599;
+}
+.x2[data-ux-direction="clubhouse"] .lw-after li {
+  background: rgba(14, 22, 22, 0.56);
+  border: 1px solid #96775a38;
+}
+.x2[data-ux-direction="clubhouse"] .x2-card.lw-board {
+  border: 1px solid #9c795978;
+  box-shadow: inset 0 1px 0 rgba(255, 228, 186, 0.12);
+}
+.x2[data-ux-direction="clubhouse"] .lw-board-detail {
+  background: linear-gradient(145deg, #252220, #1b2424);
+  border: 1px solid #a47e5c54;
+  border-inline-start: 3px solid var(--club-copper, #e4a978);
+}

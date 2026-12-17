@@ -182,3 +182,57 @@ dialog.living-home-sheet {
 .journal-club-album summary span { display: grid; }
 .journal-album-choices { display: flex; flex-wrap: wrap; gap: 0.35rem; }
 .journal-album-choices button { min-block-size: 44px; }
+
+/* Wave II Stage 2 — Living Sports World (Journal & Field Book):
+   Warm Clubhouse notebook craftsmanship for chapters, Sofia partnership notes,
+   club album switcher, and home journal sheet without altering non-Clubhouse. */
+.x2[data-ux-direction="clubhouse"] dialog.living-home-sheet {
+  border: 1px solid #b58a627a;
+  background: linear-gradient(165deg, #2d241f, #1c2424);
+  box-shadow: 0 18px 40px rgba(6, 10, 11, 0.72);
+}
+.x2[data-ux-direction="clubhouse"] .living-home-sheet .living-story-body article {
+  background: linear-gradient(155deg, #3a2d25, #242626);
+  border: 1px solid #9d795a4f;
+  border-inline-start: 3px solid var(--club-copper, #e4a978);
+  color: #faf0df;
+}
+.x2[data-ux-direction="clubhouse"] .living-home-sheet .story-opening-actions button {
+  background: #253433;
+  border: 1px solid #96cebf52;
+  color: #fff2d8;
+}
+.x2[data-ux-direction="clubhouse"] .living-story-partnership {
+  padding: 9px 10px;
+  border: 1px solid #96cebf3d;
+  border-radius: 8px;
+  background: rgba(20, 34, 34, 0.62);
+}
+.x2[data-ux-direction="clubhouse"] .living-story-partnership img {
+  border: 1px solid #c99d7675;
+}
+.x2[data-ux-direction="clubhouse"] .journal-club-album {
+  padding: 4px 8px 6px;
+  border: 1px solid #96775a4f;
+  border-radius: 8px;
+  background: rgba(23, 28, 29, 0.62);
+}
+.x2[data-ux-direction="clubhouse"] .journal-album-choices button {
+  padding: 6px 10px;
+  border: 1px solid #a2856859;
+  border-radius: 8px;
+  background: #222d2d;
+  color: #f3e4cd;
+}
+.x2[data-ux-direction="clubhouse"] .journal-album-choices button[aria-pressed="true"] {
+  background: #48372b;
+  border-color: var(--club-copper, #e4a978);
+  color: #fff4df;
+}
+.x2[data-ux-direction="clubhouse"] .living-story-history button[aria-pressed="true"] {
+  padding-inline-start: 10px;
+  border-inline-start: 2px solid var(--club-copper, #e4a978);
+  background: rgba(228, 169, 120, 0.1);
+  color: #ffe9c2;
+  font-weight: 650;
+}

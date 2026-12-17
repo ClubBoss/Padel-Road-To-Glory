@@ -182,3 +182,35 @@
   border-inline-start: 3px solid var(--x2-gold, #f0bf88);
   border-radius: 8px;
 }
+
+/* Wave II Stage 2 — Living Sports World (Career Venue & Encounter Continuity):
+   Match the venue window framing directly to Matchday so Career -> Matchday
+   reads as stepping into the same physical club. */
+.x2[data-ux-direction="clubhouse"] .lc-venue-window {
+  border: 1px solid #c99d7675;
+  box-shadow: 0 6px 18px rgba(8, 13, 14, 0.36), inset 0 1px 0 rgba(255, 232, 194, 0.14);
+}
+.x2[data-ux-direction="clubhouse"] .lc-venue-window .lc-crest {
+  border: 1px solid #e4a97866;
+  background: rgba(20, 31, 30, 0.78);
+}
+.x2[data-ux-direction="clubhouse"] .lc-venue-window .clubhouse-encounter {
+  border-radius: 8px;
+  border: 1px solid #b58d684f;
+  background: linear-gradient(108deg, rgba(22, 34, 33, 0.84), rgba(18, 28, 28, 0.76));
+}
+.x2[data-ux-direction="clubhouse"] .lc-earlier-rivals {
+  margin-block-start: 4px;
+  padding-top: 6px;
+}
+.x2[data-ux-direction="clubhouse"] .lc-earlier-rivals li {
+  border-block-start-color: #9a7a5c3d;
+}
+.x2[data-ux-direction="clubhouse"] [data-testid="wx-arena-medals"] .x2-medal {
+  background: #1c2828;
+  border-color: #91745952;
+}
+.x2[data-ux-direction="clubhouse"] [data-testid="wx-arena-medals"] .x2-medal.is-won {
+  background: linear-gradient(155deg, #342c1e, #202c2a);
+  border-color: #d9a77599;
+}

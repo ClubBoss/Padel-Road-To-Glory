@@ -209,3 +209,69 @@
   font-size: .78rem;
   opacity: .88;
 }
+
+/* Wave II Stage 2 — Living Sports World (Home):
+   Give each earned housing tier distinct ambient room lighting, elevate the
+   trophy shelf and field-journal action, and harmonize ClubRunway to Clubhouse. */
+.x2[data-ux-direction="clubhouse"] .clubhouse-home [data-testid="wx-living-room"][data-housing-tier="0"] {
+  background:
+    radial-gradient(66% 74% at 50% 64%, #7b5031 0%, #372920 62%, #221d1a 100%);
+}
+.x2[data-ux-direction="clubhouse"] .clubhouse-home [data-testid="wx-living-room"][data-housing-tier="1"] {
+  background:
+    radial-gradient(70% 76% at 52% 60%, #84603f 0%, #36342c 60%, #202827 100%);
+}
+.x2[data-ux-direction="clubhouse"] .clubhouse-home [data-testid="wx-living-room"][data-housing-tier="2"] {
+  background:
+    radial-gradient(74% 78% at 50% 56%, #746848 0%, #2b3d38 58%, #1a2928 100%);
+}
+.x2[data-ux-direction="clubhouse"] .clubhouse-home [data-testid="wx-living-room"][data-housing-tier="3"] {
+  background:
+    radial-gradient(76% 80% at 50% 54%, #977541 0%, #3d3e31 56%, #1e2d2c 100%);
+}
+.x2[data-ux-direction="clubhouse"] .clubhouse-home .lh-shelf {
+  border: 1px solid #e4a97875;
+  border-bottom: 2px solid #d79c63;
+  background: linear-gradient(180deg, #4b3222f2, #2b1d16f7);
+  box-shadow: 0 3px 10px rgba(8, 12, 12, 0.56), inset 0 1px 0 rgba(255, 229, 179, 0.25);
+  color: #ffe29e;
+  padding-inline: 6px;
+}
+.x2[data-ux-direction="clubhouse"] .clubhouse-home .lh-journal {
+  background: linear-gradient(180deg, #322922, #231d19);
+  border: 1px solid #c99a7078;
+  color: var(--club-linen, #ffe9c2);
+  box-shadow: inset 0 1px 0 rgba(255, 232, 194, 0.14);
+}
+.x2[data-ux-direction="clubhouse"] .clubhouse-home .lh-journal svg {
+  color: var(--club-copper, #e4a978);
+}
+.x2[data-ux-direction="clubhouse"] .clubhouse-home [data-testid="wx-home-collect"] {
+  background: linear-gradient(180deg, #4e3b25, #342718);
+  border-color: #e4a978b8;
+  color: #fff2d6;
+  box-shadow: 0 4px 12px rgba(9, 13, 13, 0.48);
+}
+.x2[data-ux-direction="clubhouse"] .clubhouse-home [data-testid="club-runway"] {
+  margin: 10px 12px 0;
+  padding: 8px 12px;
+  border-radius: 10px;
+  background: linear-gradient(150deg, #212e2e, #1a2425);
+  border: 1px solid #c99d7657;
+  color: var(--club-linen, #ffe9c2);
+}
+.x2[data-ux-direction="clubhouse"] .clubhouse-home [data-testid="club-runway"] > summary {
+  color: var(--club-linen, #ffe9c2);
+}
+.x2[data-ux-direction="clubhouse"] .clubhouse-home [data-testid="club-runway"] li[aria-current="step"] {
+  color: var(--club-teal, #96cebf);
+  font-weight: 700;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .x2[data-ux-direction="clubhouse"] .clubhouse-home .x2-hotspot {
+    transition: transform 140ms ease, box-shadow 140ms ease;
+  }
+  .x2[data-ux-direction="clubhouse"] .clubhouse-home .x2-hotspot:active {
+    transform: translate(-50%, -50%) scale(0.96);
+  }
+}
