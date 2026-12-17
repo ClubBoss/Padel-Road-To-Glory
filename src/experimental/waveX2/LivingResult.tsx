@@ -45,6 +45,7 @@ interface LivingResultProps {
   preserveLossTraining?: boolean;
   newPoint?: boolean;
   canSpendDevelopmentPoint?: boolean;
+  bankedWinDevelopmentRival?: string;
   onDevelopment?: () => void;
   t: T;
   ru: boolean;
@@ -98,7 +99,7 @@ function qualifyingNext(state: DeltaState, reward: WaveXRewardInfo, record: Live
 
 export function LivingResult({
   premium2 = false, clubhouse = false, cupAvailableAfterCrown = false, conciseLossResult = false,
-  state, reward, liveRecord, resultPP, livePpBlock, rpgGain, athleteRpg, keyboardSafe, experience, explainRewardSource, preserveLossTraining, newPoint, canSpendDevelopmentPoint, onDevelopment, t, ru, busy, equipping, equipFailed, problemText,
+  state, reward, liveRecord, resultPP, livePpBlock, rpgGain, athleteRpg, keyboardSafe, experience, explainRewardSource, preserveLossTraining, newPoint, canSpendDevelopmentPoint, bankedWinDevelopmentRival, onDevelopment, t, ru, busy, equipping, equipFailed, problemText,
   onEquip, onViewGear, onReviewUpgrade, onRematch, onTrain, onNext, nextLive, nextIntent, onHome, story,
 }: LivingResultProps) {
   const dialog = useRef<HTMLDivElement>(null);
@@ -247,7 +248,12 @@ export function LivingResult({
   const bankedAllocation = clubhouse && preserveLossTraining &&
     (reward.source === 'live' || (ordinaryArenaQuick && state.last?.match.winner === 'opponent_pair')) &&
     !reward.won && !reward.champion && !reward.arenaEvent && canSpendDevelopmentPoint === true;
-  const canAllocate = Boolean(onDevelopment && ((newPoint && canSpendDevelopmentPoint !== false) || bankedAllocation));
+  const savedWinAllocation = Boolean(onDevelopment && clubhouse && preserveLossTraining && playedSetup && reward.won &&
+    !reward.champion && !reward.arenaEvent && !newPoint && canSpendDevelopmentPoint === true && bankedWinDevelopmentRival &&
+    bankedWinDevelopmentRival === nextIntent?.rivalName && bankedWinDevelopmentRival !== reward.rival && nextIntent.live &&
+    !nextIntent.champion && !nextIntent.arenaEvent && !nextIntent.elite);
+  const canAllocate = Boolean(onDevelopment && ((newPoint && canSpendDevelopmentPoint !== false) || bankedAllocation || savedWinAllocation));
+  const savedWinHint = savedWinAllocation ? t(`After development: ${bankedWinDevelopmentRival}`, `После развития: ${bankedWinDevelopmentRival}`) : undefined;
   const showTraining = !reward.won && (!canAllocate || preserveLossTraining);
   const quickTrainingFirst = ordinaryArenaQuick && !reward.won && state.last?.match.winner === 'opponent_pair' && preserveLossTraining;
   const trainAction = showTraining && <button type="button" className="x2-btn" data-testid="wx-reward-train" disabled={busy} onClick={onTrain}>
@@ -475,11 +481,13 @@ export function LivingResult({
             onClick={immediateAction}>
             <Next size={17} aria-hidden="true" />{primaryLabel}
           </button>}
+          {savedWinHint && <p className="x2-small" id="result-banked-win-development" data-testid="result-banked-win-development">{savedWinHint}</p>}
           <div className={canAllocate && showTraining ? "living-result-secondary has-three" : "living-result-secondary"}>
             {quickTrainingFirst && trainAction}
             {canAllocate && <button type="button" className={quickTrainingFirst ? 'x2-btn is-quiet' : 'x2-btn'}
-              data-testid="result-development" disabled={busy} onClick={onDevelopment}>
-              {quickTrainingFirst ? t('Live development', 'Развитие для Live') : t('Develop athlete', 'Развить атлета')}
+              data-testid="result-development" aria-describedby={savedWinHint ? "result-banked-win-development" : undefined} disabled={busy} onClick={onDevelopment}>
+              {savedWinAllocation ? t('Use saved development points', 'Вложить сохранённые очки')
+                : quickTrainingFirst ? t('Live development', 'Развитие для Live') : t('Develop athlete', 'Развить атлета')}
             </button>}
             {!quickTrainingFirst && trainAction}
             <button type="button" autoFocus={!immediateAction} className="x2-btn is-quiet" data-testid="wx-reward-home" disabled={busy} onClick={onHome}>

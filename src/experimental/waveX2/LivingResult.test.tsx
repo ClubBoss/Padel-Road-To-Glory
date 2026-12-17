@@ -13,6 +13,8 @@ import { LivingResult } from './LivingResult';
 import { settleArchiveMatch } from '../bplus/archive';
 import { lockDeltaTactic, prepareDeltaMatch, settleDeltaMatch } from '../w19/deltaEngine';
 import { firstDefeatNote } from './livingResultNote';
+import { matchIntent } from './waveX2Model';
+
 
 const t = (en: string, _ru: string) => en;
 const loss: WaveXRewardInfo = { source: 'live', scoreLabel: '1–4', rival: 'Nora & Sam', won: false, cashCents: 600, xp: 12 };
@@ -610,4 +612,25 @@ it('names the pair that actually played on the exact Live scoreboard, not the cu
     expect(render(other)).not.toContain('Alex &amp; Sofia');
     expect(render(other)).not.toContain('wx-result-played-pair-art');
   }
+});
+
+it('offers saved development points after an exact ordinary Live win when the next opponent is preserved', () => {
+  const base = playLiveSet(stageSetup('advanced').setup, PHYSICAL_POWER_V1_SCALE, 'idle');
+  const state = {...createArchiveCareer(1000,'sport-stable'), matchSeq:1, localWins:1};
+  const rival = 'Mia & Leo';
+  const liveRecord = {...base, setup:{...base.setup,seq:1,frontierIndex:0,champion:false,rivalName:rival},
+    outcome:{...base.outcome,winner:'near' as const, finalScore:{...base.outcome.finalScore,gamesPlayer:4,gamesOpponent:1,setsWonPlayer:1,setsWonOpponent:0}}};
+  const reward = {...loss, source:'live' as const, won:true, scoreLabel:'4–1',rival};
+  const next = matchIntent(state)!;
+  const render = (props: Partial<Parameters<typeof LivingResult>[0]> = {}) => renderToStaticMarkup(<LivingResult
+    {...actions} state={state} reward={reward} liveRecord={liveRecord} clubhouse explainRewardSource
+    preserveLossTraining canSpendDevelopmentPoint onDevelopment={()=>{}} nextLive nextIntent={next}
+    bankedWinDevelopmentRival={next.rivalName} {...props}/>);
+  expect(render()).toContain('Use saved development points');
+  expect(render()).toContain('After development: Nora &amp; Sam');
+  expect(render()).not.toContain('result-new-point');
+  expect(render()).toContain('wx-reward-next');
+  for (const change of [{bankedWinDevelopmentRival:undefined},{canSpendDevelopmentPoint:false},
+    {bankedWinDevelopmentRival:'Marcos & Elena'},{liveRecord:{...liveRecord,setup:{...liveRecord.setup,seq:0}}},
+    {problemText:'Reopen'}, {reward:{...reward, champion:true}}]) expect(render(change)).not.toContain('result-banked-win-development');
 });

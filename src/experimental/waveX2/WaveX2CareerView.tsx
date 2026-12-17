@@ -422,17 +422,19 @@ export function WaveX2CareerView({
   const blockedReceipt = integrity && modal && Boolean(onReopen);
   const rematch = rewardInfo && rematchSelection(state, rewardInfo, playtest);
 
+  const winDevelopment = modal && preparationNamespace && developmentPreparationEnabled && !problemText && !onReopen && rewardInfo?.won
+    ? resultWinDevelopmentTarget(state, rewardInfo, next, {
+      record: liveRecord, latestCredit: convergence?.rpg.earnedSets.at(-1),
+    }) : undefined;
+
   function prepareFromResult(enterDevelopment = false) {
     if (!preparationNamespace || !rewardInfo) return;
     if (enterDevelopment && developmentPreparationEnabled && !problemText && !onReopen && rewardInfo.won) {
-      const winTarget = resultWinDevelopmentTarget(state, rewardInfo, next, {
-        record: liveRecord, latestCredit: convergence?.rpg.earnedSets.at(-1),
-      });
-      if (winTarget && preparedIntent?.rivalName !== winTarget.rival) {
+      if (winDevelopment && preparedIntent?.rivalName !== winDevelopment.rival) {
         setChoice(undefined);
         setPlan('balanced');
         setCourtSide(undefined);
-        rememberPreparation(winTarget);
+        rememberPreparation(winDevelopment);
       }
       return;
     }
@@ -1147,6 +1149,7 @@ export function WaveX2CareerView({
       )}
       {living && resultB && !blockedReceipt && showReward && rewardInfo && (
         <LivingResult clubhouse={clubhouse} cupAvailableAfterCrown={Boolean(convergence?.cup && !onReopen && !problemText)} preserveLossTraining={incremental?.inc.version === INC_VERSION_V2} explainRewardSource={Boolean(incremental)} conciseLossResult={conciseLossResult} premium2={premium2} experience={experience} newPoint={newPoint && Boolean(convergence)}
+          bankedWinDevelopmentRival={winDevelopment?.rival}
           canSpendDevelopmentPoint={incremental?.inc.version !== INC_VERSION_V2 || Boolean(convergence && availableSp(convergence.rpg) > 0)}
           onDevelopment={experience ? () => {
             prepareFromResult(true);
