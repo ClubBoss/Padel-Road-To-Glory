@@ -166,6 +166,10 @@ export function LivingResult({
     !reward.won && !reward.champion && !reward.arenaEvent && canSpendDevelopmentPoint === true;
   const canAllocate = Boolean(onDevelopment && ((newPoint && canSpendDevelopmentPoint !== false) || bankedAllocation));
   const showTraining = !reward.won && (!canAllocate || preserveLossTraining);
+  const quickTrainingFirst = ordinaryArenaQuick && !reward.won && state.last?.match.winner === 'opponent_pair' && preserveLossTraining;
+  const trainAction = showTraining && <button type="button" className="x2-btn" data-testid="wx-reward-train" disabled={busy} onClick={onTrain}>
+    <Dumbbell size={15} aria-hidden="true" />{t('Train', 'Тренировка')}
+  </button>;
   const immediateAction = reward.won ? onNext : onRematch;
   const qualification = premium2 && experience && exactSource && nextLive
     ? qualifyingNext(state, reward, liveRecord, earned, nextIntent) : undefined;
@@ -304,10 +308,12 @@ export function LivingResult({
             <Next size={17} aria-hidden="true" />{primaryLabel}
           </button>}
           <div className={canAllocate && showTraining ? "living-result-secondary has-three" : "living-result-secondary"}>
-            {canAllocate && <button type="button" className="x2-btn" data-testid="result-development" disabled={busy} onClick={onDevelopment}>{t('Develop athlete', 'Развить атлета')}</button>}
-            {showTraining && <button type="button" className="x2-btn" data-testid="wx-reward-train" disabled={busy} onClick={onTrain}>
-              <Dumbbell size={15} aria-hidden="true" />{t('Train', 'Тренировка')}
+            {quickTrainingFirst && trainAction}
+            {canAllocate && <button type="button" className={quickTrainingFirst ? 'x2-btn is-quiet' : 'x2-btn'}
+              data-testid="result-development" disabled={busy} onClick={onDevelopment}>
+              {quickTrainingFirst ? t('Live development', 'Развитие для Live') : t('Develop athlete', 'Развить атлета')}
             </button>}
+            {!quickTrainingFirst && trainAction}
             <button type="button" autoFocus={!immediateAction} className="x2-btn is-quiet" data-testid="wx-reward-home" disabled={busy} onClick={onHome}>
               <Home size={15} aria-hidden="true" />{t('Home', 'Домой')}
             </button>

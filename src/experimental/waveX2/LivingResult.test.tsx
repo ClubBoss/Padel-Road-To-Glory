@@ -64,7 +64,10 @@ describe('living result receipt', () => {
       const rematch = html.indexOf('data-testid="wx-reward-rematch"');
       expect(rematch).toBeGreaterThan(-1);
       expect(html.indexOf('data-testid="result-development"')).toBeGreaterThan(rematch);
-      expect(html).toContain('data-testid="wx-reward-train"');
+      const train = html.indexOf('data-testid="wx-reward-train"');
+      expect(train).toBeGreaterThan(rematch);
+      expect(train).toBeLessThan(html.indexOf('data-testid="result-development"'));
+      expect(html).toContain(ru ? 'Развитие для Live' : 'Live development');
       expect(html).not.toContain('result-new-point');
       expect(html).not.toContain('result-arena-cup-progress');
     }
