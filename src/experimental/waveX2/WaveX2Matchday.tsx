@@ -8,7 +8,9 @@ import { angleAccess } from '../../lib/legacies/progression';
 import { MatchdayTrainingCommitment } from './MatchdayTrainingCommitment';
 import { revealFocusedReceivingSide } from './matchdayFocus';
 import { partnerPortrait } from './PlaytestKit';
-import { ChevronDown, FastForward, Play, RotateCcw, Trophy, X } from 'lucide-react';
+import { ChevronDown, FastForward, Play, RotateCcw, Swords, Trophy, X } from 'lucide-react';
+import { PARTNERS_CATALOG } from '../../content/catalogs/gameCatalog';
+import { meeting, recordedSets } from '../livingWorld7/worldModel';
 import { useEffect, useRef, useState, type CSSProperties, type ReactNode } from 'react';
 import type { MatchPlan } from '../../core/match/rallyTrace';
 import type { RpgState } from '../../lib/legacies/progression';
@@ -347,6 +349,12 @@ export function WaveX2Matchday({
       : undefined;
 
   const frozenLivePreparation = clubhouse && matchProgram && draft && canPlayLive;
+  const frozenPartnerName = draft && Object.hasOwn(PARTNERS_CATALOG, draft.partnerId)
+    ? PARTNERS_CATALOG[draft.partnerId]!.name : partner.name;
+  const frozenKitCount = draft?.archiveLoadout
+    ? Object.values(draft.archiveLoadout).filter(Boolean).length : 0;
+  const matchdayH2h = clubhouse && living && !arenaEvent && !invalid && rivalName && recordedSets(state, rivalName)
+    ? meeting(state, rivalName, ru) : undefined;
   const frozenReceiving = draft?.courtSideV1 && canPlayLive ? (
     <p className="x2-small" data-testid="wx-side-locked">{lanes
       ? t('Return & recovery: ', 'Приём и возврат на позицию: ') + lanes
@@ -467,6 +475,17 @@ export function WaveX2Matchday({
           )}
         </div>
       )}
+      {matchdayH2h && (
+        <aside className="matchday-h2h" data-testid="wx-matchday-h2h" data-tone={matchdayH2h.tone}
+          aria-label={`${matchdayH2h.label}: ${matchdayH2h.text}`}>
+          <Swords size={15} aria-hidden="true" />
+          <div>
+            <span>{matchdayH2h.label}</span>
+            <strong>{matchdayH2h.text}</strong>
+            {matchdayH2h.answer && <em data-testid="wx-matchday-h2h-last">{matchdayH2h.answer}</em>}
+          </div>
+        </aside>
+      )}
 
       <section className="x2-card is-flat matchday-game-plan" style={{ padding: 0, border: 0 }}>
         {schoolPrepCue}
@@ -474,8 +493,12 @@ export function WaveX2Matchday({
           <MatchdayTrainingCommitment state={state} ru={ru} t={t}
             earthRemainingMs={clubhouse && !disabled ? earthRemainingMs : undefined} />}
         <span className="x2-eyebrow">{frozenLivePreparation ? t('Saved for this set', 'План закреплён на этот сет') : t('Game plan', 'План на игру')}</span>
-        {frozenLivePreparation ? <div data-testid="wx-frozen-live-preparation">
+        {frozenLivePreparation ? <div className="matchday-frozen-card" data-testid="wx-frozen-live-preparation">
           <strong>{PLAN_LABELS[lang][displayPlan]}</strong>
+          <p className="x2-small" data-testid="wx-frozen-lineup">
+            {t('Saved pair', 'Сохранённая пара')}: {state.athlete.athleteName} &amp; {frozenPartnerName}
+            {frozenKitCount > 0 && <> · {t(`${frozenKitCount} kit item${frozenKitCount === 1 ? '' : 's'} locked`, `Зафиксировано предметов: ${frozenKitCount}`)}</>}
+          </p>
           {frozenReceiving ?? <p className="x2-small">{t('Default receiving formation', 'Обычная расстановка на приёме')}</p>}
         </div> : living ? <LivingPlans plan={displayPlan} labels={PLAN_LABELS[lang]} onSelect={onSelectPlan} locked={Boolean(draft) || livePreparationBusy} t={t}/> :
         <div className="x2-seg" role="radiogroup" aria-label={t('Game plan', 'План на игру')}>

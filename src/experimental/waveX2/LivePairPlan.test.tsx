@@ -647,3 +647,27 @@ it('distinguishes the worn build, earned ranks and only a real one-set preparati
   );
   expect(await authority.read(fresh.row.careerId)).toEqual(fresh.row);
 });
+
+it('shows saved Head-to-Head record on Matchday only for rivals with recorded sets and exposes frozen draft pair/kit', async () => {
+  const { fresh } = await createCareer();
+  const base = fresh.save.delta;
+  const withHistory = {
+    ...base,
+    world: { ...base.world!, rivals: { ...base.world!.rivals, 'Mia & Leo': { played: 2, won: 1 } } },
+  };
+  const miaIntent = matchIntent(withHistory, { kind: 'ordinary', name: 'Mia & Leo' })!;
+  const noraIntent = matchIntent(withHistory, { kind: 'ordinary', name: 'Nora & Sam' })!;
+  const miaHtml = render({ state: withHistory, intent: miaIntent, clubhouse: true });
+  expect(miaHtml).toContain('data-testid="wx-matchday-h2h" data-tone="level"');
+  expect(miaHtml).toContain('Level at 1–1 in recorded sets');
+  expect(render({ state: withHistory, intent: noraIntent, clubhouse: true })).not.toContain('wx-matchday-h2h');
+  expect(render({ state: withHistory, intent: miaIntent, clubhouse: false })).not.toContain('wx-matchday-h2h');
+
+  // Frozen Live draft shows exact saved partner & locked kit item count
+  const equipped = { ...base, archive: { ...base.archive!, owned: ['1:shoes:common' as const], equipped: { shoes: '1:shoes:common' as const } } };
+  const drafted = lockDeltaTactic(prepareDeltaMatch(equipped, false, 'balanced', undefined, false, 'Mia & Leo'), 'balanced');
+  const frozenHtml = render({ state: drafted, intent: matchIntent(drafted), clubhouse: true, premiumProgram: true });
+  expect(frozenHtml).toContain('data-testid="wx-frozen-lineup"');
+  expect(frozenHtml).toContain('Mateo Vega');
+  expect(frozenHtml).toContain('1 kit item locked');
+});

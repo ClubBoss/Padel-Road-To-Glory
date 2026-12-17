@@ -357,3 +357,63 @@
   color: #fff3d6;
   box-shadow: inset 0 -2px #f3cd8d, 0 0 12px rgba(243, 205, 141, 0.24);
 }
+
+/* Wave III Stage 3 (P03): Dynamic Matchday Head-to-Head strip & frozen draft card. */
+.x2[data-ux-direction="clubhouse"] .living-matchday .matchday-h2h {
+  display: flex;
+  align-items: flex-start;
+  gap: 9px;
+  padding: 8px 11px;
+  border: 1px solid #96775a52;
+  border-inline-start: 3px solid #f3cd8d;
+  border-radius: 4px 10px 10px 4px;
+  background: linear-gradient(118deg, #212e2d, #192425);
+  min-inline-size: 0;
+}
+.x2[data-ux-direction="clubhouse"] .living-matchday .matchday-h2h[data-tone="lead"] {
+  border-inline-start-color: #9de4d4;
+}
+.x2[data-ux-direction="clubhouse"] .living-matchday .matchday-h2h[data-tone="trail"] {
+  border-inline-start-color: #ffb196;
+}
+.x2[data-ux-direction="clubhouse"] .living-matchday .matchday-h2h > svg {
+  flex: none;
+  margin-top: 2px;
+  color: #e9d9bf;
+}
+.x2[data-ux-direction="clubhouse"] .living-matchday .matchday-h2h > div {
+  display: grid;
+  gap: 1px;
+  min-inline-size: 0;
+}
+.x2[data-ux-direction="clubhouse"] .living-matchday .matchday-h2h span {
+  font-size: .72rem;
+  letter-spacing: .06em;
+  text-transform: uppercase;
+  color: #cdbca4;
+}
+.x2[data-ux-direction="clubhouse"] .living-matchday .matchday-h2h strong {
+  font-size: .88rem;
+  color: #fbf1df;
+  overflow-wrap: anywhere;
+}
+.x2[data-ux-direction="clubhouse"] .living-matchday .matchday-h2h em {
+  font-style: normal;
+  font-size: .78rem;
+  color: #f4c6a8;
+}
+.x2[data-ux-direction="clubhouse"] .living-matchday .matchday-h2h[data-tone="lead"] em {
+  color: #a9e5d7;
+}
+.x2[data-ux-direction="clubhouse"] .living-matchday .matchday-frozen-card {
+  display: grid;
+  gap: 3px;
+  padding: 9px 11px;
+  border-radius: 9px;
+  background: linear-gradient(150deg, #223231, #182526);
+  border: 1px solid #c69a7066;
+  border-inline-start: 3px solid var(--club-copper, #e4a978);
+}
+.x2[data-ux-direction="clubhouse"] .living-matchday .matchday-frozen-card p {
+  margin: 0;
+}
