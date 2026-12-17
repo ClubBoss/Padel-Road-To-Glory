@@ -1,3 +1,4 @@
+import { arenaPlanRecall } from './arenaPlanRecall';
 import { arenaCupWinGoal } from './livingCareerProgress';
 import { angleAccess } from '../../lib/legacies/progression';
 import { MatchdayTrainingCommitment } from './MatchdayTrainingCommitment';
@@ -230,6 +231,9 @@ export function WaveX2Matchday({
     !disabled && !pending && state.world?.functional && state.archive?.mode === 'sport-stable' &&
     deltaRival(state, false, 'club', undefined, false, selection.ordinaryName).name === rivalName
     ? arenaCupWinGoal(state, ru, t) : undefined;
+  const previousArenaPlan = arenaWinGoal && !draft && !invalid && !state.last?.arenaEvent && !state.last?.champion
+    ? arenaPlanRecall(state.last?.match, state.athlete.createdAtMs + ':delta:' + state.matchSeq, rivalName, partner.name)
+    : undefined;
   let clubStakes: string | undefined;
   if (clubhouse && playtest && living && intent && live && !draft && !disabled && !pending &&
       !allCleared && !arenaEvent && !selection.elite && !tour && state.world?.functional && state.archive?.mode === 'sport-stable' &&
@@ -401,6 +405,9 @@ export function WaveX2Matchday({
           {pairPlan && <span data-testid="wx-live-pair-style"> {otherPlan}</span>}
           {tourPlanConsequence && <span data-testid="wx-tour-plan-consequence" className="x2-tour-plan-consequence"> {tourPlanConsequence}</span>}
         </p>
+        {previousArenaPlan && <p className="x2-small" data-testid="wx-arena-plan-recall">
+          {t('Last loss with this pairing:', 'План в прошлом проигрыше этим составом:')} {PLAN_LABELS[lang][previousArenaPlan]}.
+        </p>}
         {equippedSoftAngle && <p className="x2-small" data-testid="wx-live-soft-angle">
           <strong>{t('Soft Angle equipped', '«Мягкий угол» оснащён')}</strong>{' · '}
           {t('On the court, look for a prepared short cross-court volley near the net. The technique can shorten that shot.',
