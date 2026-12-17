@@ -594,7 +594,7 @@ export function WaveX2CareerView({
     nextTrainingUx && incremental?.inc.version === INC_VERSION_V2 && !problemText && !onReopen
       ? { inc: incremental.inc, buy: axis => { void incremental.act({ op: 'buy', track: axis, count: 1 }); } }
       : undefined;
-  const trainingMatch = nextTrainingUx && incremental?.inc.version === INC_VERSION_V2 && receipt && trainingMode && trainingTarget
+  const developmentMatch = nextTrainingUx && incremental?.inc.version === INC_VERSION_V2 && trainingMode && trainingTarget
     && !disabled && !onReopen && !problemText && !pendingPlay && !state.draft && !state.training
     && !state.development?.home && !state.development?.coach && convergence?.earth === undefined
     ? { rival: trainingTarget.rivalName, mode: trainingMode, open: (keyboard: boolean) => {
@@ -614,9 +614,7 @@ export function WaveX2CareerView({
     : undefined;
   const gearReady = nextTrainingUx && !disabled && incremental?.inc.version === INC_VERSION_V2
     && trainingMode && trainingTarget && !pendingPlay && !state.draft && !state.tour?.active && !onReopen && !problemText;
-  const developmentMatch = clubhouseV2 && gearReady && trainingTarget && !trainingTarget.arenaEvent
-    ? { rival: trainingTarget.rivalName, mode: trainingMode, open: (keyboard: boolean) => goFromControl('matchday', keyboard) }
-    : undefined;
+  const trainingMatch = receipt ? developmentMatch : undefined;
   const reviewUpgrade = gearReady && rewardInfo?.source === 'live' && rewardInfo.won && earned
     ? (model: ModelId, keyboard: boolean) => {
       if (!earned.draws.some(draw => !draw.duplicate && draw.id === model) || !state.archive?.owned.includes(model)) return;
