@@ -20,8 +20,11 @@ it('counts evaluated player-pair lob executions, not point winners or requested 
     ] };
   // Minimal recorded-event fixture, not a new played set.
   const state = {...saved, matchSeq:2,last:{match}} as unknown as DeltaState;
-  expect(quickLobTrainingChoice(state)).toEqual({rival:'Bruno & Alba',succeeded:1,attempts:3});
-  expect(quickLobTrainingChoice({...state,matchSeq:3})).toBeUndefined();
+  expect(quickLobTrainingChoice(state,'quick:2')).toEqual({rival:'Bruno & Alba',succeeded:1,attempts:3});
+  expect(quickLobTrainingChoice({...state,matchSeq:3},'quick:3')).toBeUndefined();
+  expect(quickLobTrainingChoice(state,undefined)).toBeUndefined();
+  expect(quickLobTrainingChoice(state,'quick:1')).toBeUndefined();
+  expect(quickLobTrainingChoice(state,'live:2')).toBeUndefined();
   const short = {...state,last:{...state.last!,match:{...state.last!.match,events:state.last!.match.events.slice(0,2)}}};
-  expect(quickLobTrainingChoice(short)).toBeUndefined();
+  expect(quickLobTrainingChoice(short,'quick:2')).toBeUndefined();
 });

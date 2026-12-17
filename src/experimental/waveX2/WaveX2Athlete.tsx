@@ -13,7 +13,7 @@ import type { CourtSide, PrimaryAxisId } from '../../core/types';
 import { archiveModelName } from '../bplus/ArchivePanels';
 import { archiveModel, archivePrice, archivePurchaseAllowed, archiveTier, type ArchiveSlot } from '../bplus/archive';
 import { buildEquipmentCoverageReport, mapNativeArchiveToEquipmentLoadout } from '../integratedMatch/contract';
-import { COACH_CAP, COACH_MS, HOME_MS, FOCUSED_HOME_MS, EXTENDED_HOME_MS, creditEffort, effortProgress, HOME_EQUIPMENT_COST, homeCredit, homeEffort, startCoach, type EffortCurve } from '../v10c/development';
+import { DEVELOPMENT_CAP, COACH_CAP, COACH_MS, HOME_MS, FOCUSED_HOME_MS, EXTENDED_HOME_MS, creditEffort, effortProgress, HOME_EQUIPMENT_COST, homeCredit, homeEffort, startCoach, type EffortCurve } from '../v10c/development';
 import { careerPartnerEligible } from '../v10d/career';
 import { axisCost, DELTA_AXES, deltaTechniqueRank, effectiveAxes, PERK_NAMES, type DeltaState } from '../w19/deltaEngine';
 import { WaveXAthleteHero } from '../waveX/WaveXAthleteHero';
@@ -87,6 +87,7 @@ export function WaveX2Athlete({
   experience = false,
   convergence = false,
   convergenceGearRanks,
+  latestSetCredit,
   premiumAthlete,
   clubhouse = false,
   progressionPanel,
@@ -157,6 +158,7 @@ export function WaveX2Athlete({
   earthTraining?: ReactNode;
   earthActive?: boolean;
   convergenceGearRanks?: Partial<DeltaState['athlete']['axes']>;
+  latestSetCredit?: string;
   onTrainAxis: (axis: PrimaryAxisId, extended?: boolean) => void;
   onToggleHomeProgram: () => void;
   onCancelHomeProgram: () => void;
@@ -312,8 +314,8 @@ export function WaveX2Athlete({
   const partnerNow = curve && truthUi && pairing ? getPartnerGrowth(state.athlete, state.athlete.selectedPartnerId).effectiveAxes : undefined;
 
   const lastQuickDrill = clubhouse && training && axis !== 'control' && curve && !disabled && !earthActive &&
-    !state.development?.home && !state.development?.coach && !state.training && state.athlete.axes.control < 30
-    ? quickLobTrainingChoice(state) : undefined;
+    !state.development?.home && !state.development?.coach && !state.training && state.athlete.axes.control < DEVELOPMENT_CAP
+    ? quickLobTrainingChoice(state, latestSetCredit) : undefined;
 
   const subTabs: readonly X2AthleteTab[] = talentWorkbench
     ? ['equipment', 'training', 'talents', 'partner']

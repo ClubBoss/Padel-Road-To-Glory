@@ -1,10 +1,10 @@
 import type { DeltaState } from '../w19/deltaEngine';
 
 /** Same-career recorded Quick observations, not point winners or a diagnosis. */
-export function quickLobTrainingChoice(state: DeltaState) {
+export function quickLobTrainingChoice(state: DeltaState, latestCredit: string | undefined) {
   const last = state.last;
   const match = last?.match;
-  if (!last || !match || state.draft || !state.matchSeq || match.winner !== 'opponent_pair' || last.champion || last.arenaEvent ||
+  if (!last || !match || state.draft || !state.matchSeq || latestCredit !== `quick:${state.matchSeq}` || match.winner !== 'opponent_pair' || last.champion || last.arenaEvent ||
       match.seed !== `${state.athlete.createdAtMs}:delta:${state.matchSeq}` || match.sportingEngine !== 'causal_v4') return;
   const score = match.finalScore;
   if (score.setsWonOpponent < 1 || score.gamesPlayer >= score.gamesOpponent) return;
