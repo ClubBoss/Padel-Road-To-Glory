@@ -202,3 +202,12 @@ it('acknowledges only the same career’s newly committed requested drill plan',
   expect(confirmedHomeDrillStart(short,short,'home','control')).toBe(false);
   expect(confirmedHomeDrillStart(base,short,'home','power')).toBe(false);
 });
+
+it('offers only the quoted primary trainer drill, and never a standalone or busy entry', () => {
+  const render = (clubhouse: boolean, disabled: boolean) => renderToStaticMarkup(<IncHomePanel
+    clubhouse={clubhouse} disabled={disabled} prop={{inc, cashCents:50_000, act:noop}} state={state}
+    ru={false} t={t} reviewTrainerDrill={{axis:'agility', open:noop}} />);
+  expect(render(true, false).match(/data-testid="inc2-review-drill-[^"]+"/g)).toEqual(['data-testid="inc2-review-drill-agility"']);
+  expect(render(false, false)).not.toContain('inc2-review-drill-');
+  expect(render(true, true)).not.toContain('inc2-review-drill-');
+});

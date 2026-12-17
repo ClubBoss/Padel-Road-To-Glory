@@ -1,5 +1,6 @@
 import { ArrowUpRight, ChevronDown, Coins, Footprints, Monitor, Mountain, Star, Target, Users, Video, Zap } from 'lucide-react';
 import type { ReactNode } from 'react';
+import type { PrimaryAxisId } from '../../core/types';
 import { formatCashCents, formatCompactCashCents } from '../../core/economy/ledger';
 import type { EffortCurve } from '../v10c/development';
 import type { DeltaState } from '../w19/deltaEngine';
@@ -55,7 +56,8 @@ function gainLine(inc: IncState, t: T): string | null {
   return null;
 }
 
-export function IncHomePanel({ prop, state, ru, t, disabled, earthActive, earthCapped, clubhouse = false }: { clubhouse?: boolean; earthActive?: boolean; earthCapped?: boolean; prop: IncrementalProp; state: DeltaState; ru: boolean; t: T; disabled: boolean }) {
+export function IncHomePanel({ prop, state, ru, t, disabled, earthActive, earthCapped, reviewTrainerDrill, clubhouse = false }: {
+  reviewTrainerDrill?: { axis: PrimaryAxisId; open: (keyboard: boolean) => void }; clubhouse?: boolean; earthActive?: boolean; earthCapped?: boolean; prop: IncrementalProp; state: DeltaState; ru: boolean; t: T; disabled: boolean }) {
   const { inc, cashCents, act } = prop;
   const c = configOf(inc);
   const cap = tierCap(c, inc.tier);
@@ -257,6 +259,11 @@ export function IncHomePanel({ prop, state, ru, t, disabled, earthActive, earthC
                     `После «Макс.»: ${trackCopy(t, packageCut.other)[0]} · доступно уровней: ${packageCut.before} → ${packageCut.after}`)
                 }</small>}
               </div>
+              {moveChoice && !busy && reviewTrainerDrill?.axis === k &&
+                <button type="button" className="x2-btn is-quiet" style={{minHeight:44}}
+                  data-testid={`inc2-review-drill-${k}`} onClick={event => reviewTrainerDrill.open(event.detail === 0)}>
+                  {t('Review 60s drill', 'Посмотреть тренировку на 60 с')}
+                </button>}
             </li>
           );
         })}

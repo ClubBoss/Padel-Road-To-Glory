@@ -27,7 +27,7 @@ import type { CourtSide, PrimaryAxisId } from '../../core/types';
 import { archiveModelName } from '../bplus/ArchivePanels';
 import { archiveModel, archiveTier, buyArchiveCase, equipArchiveModel, type ArchiveSlot } from '../bplus/archive';
 import type { LiveMatchRecord, RecorderCheckpoint } from '../liveSettlement/record';
-import { cancelHomeProgram, effortProgress, startCoach, startHomeProgram, toggleHomeProgram } from '../v10c/development';
+import { cancelHomeProgram, DEVELOPMENT_CAP, effortProgress, startCoach, startHomeProgram, toggleHomeProgram } from '../v10c/development';
 import {
   buyHomeTrainingEquipment,
   cancelDeltaStudy,
@@ -432,6 +432,9 @@ export function WaveX2CareerView({
   const investment = winDevelopment && rewardInfo && incremental && convergence?.earth === undefined && !disabled && !pendingPlay
     ? resultTrainerInvestment(state, incremental.inc, incremental.cashCents, rewardInfo.cashCents)
     : undefined;
+  const [trainerReview, setTrainerReview] = useState<{
+    axis: PrimaryAxisId; namespace: string; target: PreparationTarget;
+  }>();
   const homeInvestmentFocus = useRef<{keyboard:boolean} | undefined>(undefined);
   useLayoutEffect(() => {
     const request = homeInvestmentFocus.current;
@@ -471,6 +474,7 @@ export function WaveX2CareerView({
 
   const go = (next: Tab, sub?: X2AthleteTab) => {
     setUniversePrep(undefined);
+    if (next !== 'home') setTrainerReview(undefined);
     draftReturnCanceled.current = true;
     if (next !== 'athlete' || sub !== 'equipment') setGearReturn(undefined);
     if (next !== 'athlete' || sub !== 'partner') partnerDetour.current = undefined;
@@ -618,6 +622,18 @@ export function WaveX2CareerView({
     clubhouseV2: clubhouseV2 && continuousCareerRoutes && integrity && closure,
     recovery: Boolean(onReopen || problemText),
   });
+  const trainerDrillReview = tab === 'home' && trainerReview && trainerReview.namespace === preparationNamespace &&
+    preparedDevelopment && preparation?.development === 'live' && preparedIntent?.rivalName === trainerReview.target.rival &&
+    preparation.career === trainerReview.target.career && preparation.seq === trainerReview.target.seq &&
+    preparation.frontier === trainerReview.target.frontier && trainingMode === 'live' && completeRpg && convergence &&
+    convergence.earth === undefined && incremental?.inc.version === INC_VERSION_V2 && !disabled && !pendingPlay &&
+    !onReopen && !problemText && !modal && !state.draft && !state.training && !state.tour?.active && state.development &&
+    !state.development.home && !state.development.coach && state.athlete.axes[trainerReview.axis] < DEVELOPMENT_CAP
+    ? {axis: trainerReview.axis, open: (keyboard: boolean) => {
+      if (resultFocus.current === 'training') resultFocus.current = undefined;
+      setTrainingFocusRequest({axis: trainerReview.axis, keyboard});
+      go('athlete', 'training');
+    }} : undefined;
   const shortDrillSelection = useRef<PreparationTarget | undefined>(undefined);
   shortDrillSelection.current = tab === 'home' && developmentPreparationEnabled && preparationNamespace &&
     choice?.kind === 'ordinary' && trainingTarget?.ordinaryName === choice.name && trainingMode === 'live' && !pendingPlay
@@ -896,7 +912,7 @@ export function WaveX2CareerView({
             onUpgradeHome={() => void onDevelop(improveDeltaHome)}
             onCollect={() => void onDevelop(collectDelta)}
             incremental={incremental ? { tier: incremental.inc.tier, tiers: configOf(incremental.inc).maxTiers,
-              panel: <IncHomePanel clubhouse={clubhouse} earthActive={convergence?.earth !== undefined} earthCapped={Boolean(convergence && convergence.rpg.effort.endurance >= 90)} prop={incremental} state={state} ru={ru} t={t} disabled={disabled || Boolean(onReopen)} /> } : undefined}
+              panel: <IncHomePanel clubhouse={clubhouse} reviewTrainerDrill={trainerDrillReview} earthActive={convergence?.earth !== undefined} earthCapped={Boolean(convergence && convergence.rpg.effort.endurance >= 90)} prop={incremental} state={state} ru={ru} t={t} disabled={disabled || Boolean(onReopen)} /> } : undefined}
           />
         )}
         {tab === 'athlete' && athleteTab === 'training' && !premiumAthlete && convergence && <LegacyAthlete cupWithRpg={experience} rpg={convergence.rpg}
@@ -1184,6 +1200,7 @@ export function WaveX2CareerView({
         <LivingResult clubhouse={clubhouse} cupAvailableAfterCrown={Boolean(convergence?.cup && !onReopen && !problemText)} preserveLossTraining={incremental?.inc.version === INC_VERSION_V2} explainRewardSource={Boolean(incremental)} conciseLossResult={conciseLossResult} premium2={premium2} experience={experience} newPoint={newPoint && Boolean(convergence)}
           trainerInvestment={investment && winDevelopment ? {...investment, rival: winDevelopment.rival, open: keyboard => {
             prepareFromResult(true);
+            if (preparationNamespace) setTrainerReview({axis: investment.track, namespace: preparationNamespace, target: winDevelopment});
             homeInvestmentFocus.current = {keyboard};
             onDismissReward();
             go('home');
