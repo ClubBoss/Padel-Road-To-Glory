@@ -640,6 +640,8 @@ it('restores the Home landmark on keyboard dismissal without changing the preser
   const modal = readFileSync(new URL('./LivingResult.tsx', import.meta.url), 'utf8');
   const career = readFileSync(new URL('./WaveX2CareerView.tsx', import.meta.url), 'utf8');
   expect(modal).toMatch(/data-testid="wx-reward-home"[^\n]*onClick=\{event => onHome\(event\.detail === 0\)\}/);
+  expect(career).toMatch(/if \(modal \|\| keyboardDestination.current !== tab\) return;[\s\S]*?\}, \[tab, modal\]\);/);
+  expect(career).toMatch(/if \(next === tab && !modal\) routeContent.current\?\.focus[\s\S]*?else keyboardDestination.current = next;/);
   const resultHome = career.match(/onHome=\{keyboard => \{([\s\S]*?)\}\} \/>/)?.[1];
   expect(resultHome).toMatch(/if \(preserveDeclinedRematch\) prepareFromResult\(\);[\s\S]*onDismissReward\(\);[\s\S]*goFromControl\('home', keyboard\);/);
 });

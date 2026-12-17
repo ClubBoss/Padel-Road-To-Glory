@@ -209,11 +209,6 @@ export function WaveX2CareerView({
   const draftReturnCanceled = useRef(false);
   const keyboardDestination = useRef<Tab | undefined>(returnFromCup && !state.draft ? 'career' : undefined);
   const routeLabel = { home: t('Home', 'Дом'), athlete: t('Athlete', 'Атлет'), matchday: t('Matchday', 'Матч'), career: t('Career', 'Карьера') };
-  useLayoutEffect(() => {
-    if (keyboardDestination.current !== tab) return;
-    keyboardDestination.current = undefined;
-    routeContent.current?.focus({ preventScroll: true });
-  }, [tab]);
   const [athleteTab, setAthleteTab] = useState<X2AthleteTab>('equipment');
   function chooseAthleteSubtab(next: X2AthleteTab) {
     if (next !== 'talents') setUniversePrep(undefined);
@@ -419,6 +414,12 @@ export function WaveX2CareerView({
   const duplicateCash = earned?.cashCents ?? 0;
   const totalCash = (rewardInfo?.cashCents ?? 0) + (playtest && rewardInfo?.source === 'canonical' ? duplicateCash : 0);
   const modal = playtest && showReward && Boolean(rewardInfo);
+  // A same-tab Result dismissal also has to wait until the landmark is no longer inert.
+  useLayoutEffect(() => {
+    if (modal || keyboardDestination.current !== tab) return;
+    keyboardDestination.current = undefined;
+    routeContent.current?.focus({ preventScroll: true });
+  }, [tab, modal]);
   const blockedReceipt = integrity && modal && Boolean(onReopen);
   const rematch = rewardInfo && rematchSelection(state, rewardInfo, playtest);
 
@@ -466,7 +467,7 @@ export function WaveX2CareerView({
 
   function goFromControl(next: Tab, keyboard: boolean, sub?: X2AthleteTab) {
     if (keyboardRouteFocus && keyboard) {
-      if (next === tab) routeContent.current?.focus({ preventScroll: true });
+      if (next === tab && !modal) routeContent.current?.focus({ preventScroll: true });
       else keyboardDestination.current = next;
     }
     go(next, sub);
