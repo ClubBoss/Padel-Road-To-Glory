@@ -4,7 +4,7 @@ import { describe, expect, it } from 'vitest';
 import { createArchiveCareer } from '../v10g/sportFirst';
 import { canPlayChampion, lockDeltaTactic, prepareDeltaMatch, settleDeltaSportingScore } from '../w19/deltaEngine';
 import { WaveX2Athlete } from './WaveX2Athlete';
-import { startHomeProgram } from '../v10c/development';
+import { startCoach, startHomeProgram, toggleHomeProgram } from '../v10c/development';
 
 describe('athlete gear copy', () => {
   it('names unavailable Focus without implying that saving PP opens it in either locale', () => {
@@ -307,4 +307,26 @@ it('names the current comparison, distinguishes a switch from a trial, and withh
     expect(render({disabled:true})).not.toContain('inc2-compare-partner_');
     expect(render({state:{...state,draft:{rivalName:'Mia & Leo'}} as typeof state})).not.toContain('inc2-compare-partner_');
   }
+});
+
+it('opens the active coach ahead of a suspended home drill, with remaining time and no second session', () => {
+  const noOp = () => {};
+  const initial = createArchiveCareer(1000,'sport-stable');
+  const home = startHomeProgram(initial,'agility');
+  const both = startCoach(home,'control');
+  expect(both.development?.coach?.axis).toBe('control');
+  const render = (state: typeof both, ru = false) => renderToStaticMarkup(<WaveX2Athlete state={state}
+    clubhouse playtest convergence integrity disabled={false} ru={ru} tab="training" t={(en,local)=>ru?local:en}
+    onTab={noOp} onEquip={noOp} onBuyCase={noOp} onTrainAxis={noOp} onToggleHomeProgram={noOp}
+    onCancelHomeProgram={noOp} onStartCoach={noOp} onImproveAxis={noOp} onSelectSide={noOp}
+    onInviteTrial={noOp} onSwitchPartner={noOp} onChoosePerk={noOp}/>);
+  expect(render(both)).toContain('aria-pressed="true" data-testid="wx-axis-control"');
+  expect(render(both)).toContain('Paused for coach · 60s left');
+  expect(render(both)).toContain('View saved home drill');
+  expect(render(both)).toMatch(/data-testid="wx-home-toggle"[^>]* disabled=""/);
+  expect(render(both)).toMatch(/data-testid="wx-train-control"[^>]* disabled=""/);
+  expect(render(toggleHomeProgram(home),true)).toContain('Пауза · осталось 60 с');
+  expect(render({...home,draft:{rivalName:'Mia & Leo'}} as typeof home)).toContain('Paused for match · 60s left');
+  expect(render(initial)).not.toContain('wx-view-home-drill');
+  expect(render(both)).not.toContain('wx-training-receipt');
 });

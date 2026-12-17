@@ -230,7 +230,8 @@ export function WaveX2Athlete({
       !comparePanel.current?.contains(document.activeElement)) comparePanel.current?.focus({ preventScroll: true });
   }, [compareId, premiumAthlete, gearMatch?.focusComparison, gearMatch?.model]);
   const [slot, setSlot] = useState<ArchiveSlot>(focusSlot ?? 'racket');
-  const [chosenAxis, setAxis] = useState<PrimaryAxisId | 'endurance'>(earthActive ? 'endurance' : state.development?.home?.axis ?? focusAxis ?? 'power');
+  const [chosenAxis, setAxis] = useState<PrimaryAxisId | 'endurance'>(earthActive ? 'endurance' : (clubhouse && tab === 'training' ? state.development?.coach?.axis : undefined)
+    ?? state.development?.home?.axis ?? focusAxis ?? 'power');
   const training = playtest && tab === 'training' && Boolean(state.development);
   const athleteView = useRef<HTMLDivElement>(null);
   const attributesRequested = useRef(false);
@@ -349,6 +350,17 @@ export function WaveX2Athlete({
   };
 
   const program = state.development?.home;
+  const activeCoach = state.development?.coach;
+  const focusExistingDrill = (selected: PrimaryAxisId) => {
+    setAxis(selected);
+    athleteView.current?.querySelector<HTMLElement>(`[data-testid="wx-axis-${selected}"]`)?.focus();
+  };
+  const visibleDrillClock = (drill: NonNullable<typeof program>) => {
+    const clock = trainingClock(state, drill, t);
+    if (!clubhouse || (!drill.paused && !state.draft && !(drill === program && activeCoach))) return clock;
+    const seconds = Math.ceil(drill.remainingMs / 1000);
+    return `${clock} · ${t(`${seconds}s left`, `осталось ${seconds} с`)}`;
+  };
   const completion = program ? program.effort + (curve?.bonus(program, 'home') ?? 0) : 0;
   const currentPartner = Object.hasOwn(PARTNERS_CATALOG, state.athlete.selectedPartnerId)
     ? PARTNERS_CATALOG[state.athlete.selectedPartnerId] : undefined;
@@ -701,14 +713,18 @@ export function WaveX2Athlete({
               )}{drillReceipt.gain > 0 && t(` · rank +${drillReceipt.gain}`, ` · ранг +${drillReceipt.gain}`)}
             </p>
           )}
-          {training && state.development?.coach && <strong role="status">
-            {t('Coach', 'Тренер')} · {AXIS[lang][state.development.coach.axis]} · {integrity ? trainingClock(state, state.development.coach, t) : Math.ceil(state.development.coach.remainingMs / 1000) + 's'}
-          </strong>}
+          {training && activeCoach && <div className="x2-row">
+            <strong role="status">
+              {t('Coach', 'Тренер')} · {AXIS[lang][activeCoach.axis]} · {integrity ? visibleDrillClock(activeCoach) : Math.ceil(activeCoach.remainingMs / 1000) + 's'}
+            </strong>
+            {clubhouse && axis !== activeCoach.axis && <button type="button" className="x2-btn is-small" style={{minHeight:44}}
+              data-testid="wx-view-coach-drill" onClick={() => focusExistingDrill(activeCoach.axis)}>{t('View coach drill', 'К занятию с тренером')}</button>}
+          </div>}
           {program && (
             <div className="x2-axis-card club-active-drill" data-testid="wx-active-home-program" style={{ borderColor: 'rgba(74,222,128,.4)' }}>
               <div>
                 <strong>{t('Drilling', 'Тренировка')}: {AXIS[lang][program.axis]}</strong>
-                <p className="x2-small x2-num">{integrity ? trainingClock(state, program, t) : program.paused ? t('Paused', 'Пауза') : `${Math.ceil(program.remainingMs / 1000)}s`} · {convergence ? t(`+${completion} effort on completion`, `+${completion} усилий по завершении`) : <>+{completion}{playtest && t(' effort', ' усилий')}</>}</p>
+                <p className="x2-small x2-num">{integrity ? visibleDrillClock(program) : program.paused ? t('Paused', 'Пауза') : `${Math.ceil(program.remainingMs / 1000)}s`} · {convergence ? t(`+${completion} effort on completion`, `+${completion} усилий по завершении`) : <>+{completion}{playtest && t(' effort', ' усилий')}</>}</p>
               </div>
               <div className="x2-row">
                 <button type="button" className="x2-btn is-small" data-testid="wx-home-toggle" style={convergence ? {minHeight:44,minWidth:44} : undefined} disabled={disabled || (training && Boolean(state.draft || state.development?.coach))} onClick={onToggleHomeProgram} aria-label={program.paused ? t('Resume', 'Продолжить') : t('Pause', 'Пауза')}>
@@ -719,6 +735,8 @@ export function WaveX2Athlete({
                   {convergence && t('Stop drill', 'Остановить')}
                 </button>
               </div>
+              {clubhouse && training && axis !== program.axis && <button type="button" className="x2-btn is-small" style={{minHeight:44}}
+                data-testid="wx-view-home-drill" onClick={() => focusExistingDrill(program.axis)}>{t('View saved home drill', 'К сохранённой домашней тренировке')}</button>}
               {convergence && <small className="x2-small" data-testid="wx-drill-stop-disclosure">{t('Stopping discards only this unfinished drill. Earned effort stays.', 'Остановка отменит только это занятие. Накопленные усилия сохранятся.')}</small>}
             </div>
           )}
