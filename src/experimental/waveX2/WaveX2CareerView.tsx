@@ -1,3 +1,4 @@
+import { applyPastSeriesCase, pastSeriesCaseEnabled } from './pastSeriesCase';
 import { drillLeg, drillTargetKey, phaseOf, readDrillPlan, restorableDrillSetup } from '../incrementalV02/twoDrillPlan';
 import type { DrillPlanTarget } from '../incrementalV02/HomeDrillItinerary';
 import { sameAcademyRematch } from './academyRematch';
@@ -746,6 +747,9 @@ export function WaveX2CareerView({
     sameAcademyRematch(state,academyVisit,preparation,matchdayIntent);
   const allowKitFitting = clubhouseV2 && integrity && typeof location !== 'undefined' &&
     kitFittingEnabled(location.pathname, location.search);
+  const allowPastSeriesCase = clubhouseV2 && playtest && living && integrity &&
+    !modal && !problemText && !onReopen && !pendingPlay && typeof location !== 'undefined' &&
+    pastSeriesCaseEnabled(location.pathname, location.search);
   const trialPick = developmentMatchMode(state, trialIntent, { clubhouseV2, recovery: false })
     ? trialChoice : undefined;
 
@@ -1334,6 +1338,7 @@ export function WaveX2CareerView({
             } : undefined}
             onBuyCase={(req: { kind: 'sport' } | { kind: 'focus'; slot: ArchiveSlot }) =>
               void onDevelop(s => (s.archive ? buyArchiveCase(s, archiveTier(s.cleared), req, s.archive.revision) : s))}
+            onOpenPastSeriesCase={allowPastSeriesCase ? quote => onDevelop(current => applyPastSeriesCase(current, quote)) : undefined}
             onTrainAxis={(axis: PrimaryAxisId, extended = false) => lifestyleB && chosenDrillSelection.current
               ? void startPrimaryHomeDrill(axis, extended)
               : void onDevelop(s => (s.development ? startHomeProgram(s, axis, extended) : startDeltaTraining(s, axis)))}

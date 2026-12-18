@@ -11,6 +11,9 @@ function fixture() {
 describe('earlier-series cases use the existing archive transaction',()=>{
   it('gates the experiment to one exact positive flag on the playtest surface',()=>{
     expect(pastSeriesCaseEnabled('/playtest','?pastSeriesCase=1')).toBe(true);
+    for (const unsafe of ['offline','localoffline','proof','entry','savekey']) {
+      expect(pastSeriesCaseEnabled('/playtest','?pastSeriesCase=1&'+unsafe+'=1')).toBe(false);
+    }
     for(const pair of [['/playtest',''],['/playtest','?pastSeriesCase=0'],['/playtest','?pastSeriesCase=1&pastSeriesCase=1'],['/delta','?pastSeriesCase=1']]) {
       expect(pastSeriesCaseEnabled(pair[0]!,pair[1]!)).toBe(false);
     }

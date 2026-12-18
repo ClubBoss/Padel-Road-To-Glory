@@ -14,8 +14,10 @@ export type PastSeriesQuote = Readonly<{
 }>;
 
 export function pastSeriesCaseEnabled(path: string, search: string) {
-  const flags = new URLSearchParams(search).getAll('pastSeriesCase');
-  return path === '/playtest' && flags.length === 1 && flags[0] === '1';
+  const query = new URLSearchParams(search);
+  const flags = query.getAll('pastSeriesCase');
+  return path === '/playtest' && flags.length === 1 && flags[0] === '1' &&
+    !['offline','localoffline','proof','entry','savekey'].some(key => query.has(key));
 }
 
 export function pastSeriesCaseQuote(state: DeltaState, tier: ArchiveTier): PastSeriesQuote | undefined {
