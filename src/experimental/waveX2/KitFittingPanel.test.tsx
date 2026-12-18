@@ -29,6 +29,18 @@ describe('Equipment fitting entry (synthetic inventory)', () => {
     expect(html).not.toContain('data-testid="wx-kit-fit-confirm"');
     expect(html).not.toContain('data-testid="wx-kit-fit-saved"');
     expect(render({},true)).toContain('Подобрать комплект');
+    const open = vi.fn();
+    const ordinary = {rival:'Marcos & Elena', mode:'live' as const, open};
+    const presets = {ownedKitPresetNamespace:'career-integrity',developmentMatch:ordinary};
+    const kitPresetId = 'data-testid="wx-owned-kit-presets"';
+    expect(html).not.toContain(kitPresetId);
+    expect(render(presets)).toContain(kitPresetId);
+    expect(render(presets)).toContain('Save worn as A');
+    expect(render(presets)).not.toContain('Equip original kit');
+    expect(render({...presets,developmentMatch:{...ordinary, mode:'quick'}})).not.toContain(kitPresetId);
+    expect(render({...presets,developmentMatch:undefined})).not.toContain(kitPresetId);
+    expect(render(presets,true)).toContain('Сохранённые комплекты');
+    expect(open).not.toHaveBeenCalled();
     for (const blocked of [render({ clubhouse:false }), render({ onConfirmKitFitting:undefined }), render({tab:'training'}),
       render({state:{...state,draft:{} as NonNullable<DeltaState['draft']>}}),
       render({state:{...state,archive:{...state.archive!,owned:['1:racket:rare'],equipped:{}}}})]) expect(blocked).not.toContain(id);

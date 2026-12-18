@@ -110,6 +110,7 @@ export function WaveX2Athlete({
   onEquip,
   onEquipConfirmed,
   onConfirmKitFitting,
+  ownedKitPresetNamespace,
   onBuyCase,
   onTrainAxis,
   onToggleHomeProgram,
@@ -135,6 +136,7 @@ export function WaveX2Athlete({
   onTab: (tab: X2AthleteTab) => void;
   onEquip: (id: ModelId) => void;
   onEquipConfirmed?: (id: ModelId) => Promise<boolean>;
+  ownedKitPresetNamespace?: string;
   onConfirmKitFitting?: (fitting: KitFitting) => Promise<boolean>;
   onBuyCase: (request: { kind: 'sport' } | { kind: 'focus'; slot: ArchiveSlot }) => void;
   /** Slot to open first, e.g. the slot of an item just equipped from a reward. */
@@ -674,7 +676,7 @@ export function WaveX2Athlete({
 
           {kit && clubhouse && convergence && onConfirmKitFitting && !gearReturn &&
             <KitFittingPanel state={state} disabled={disabled || equipAttempt?.phase === 'saving'} ru={ru} t={t}
-              target={developmentMatch} confirm={onConfirmKitFitting} />}
+              target={developmentMatch} presetNamespace={developmentMatch?.mode === 'live' ? ownedKitPresetNamespace : undefined} confirm={onConfirmKitFitting} />}
           {kit && convergence && <LegacyGearSummary state={state} ru={ru} ranks={convergenceGearRanks} showTotals={detailedKitTotals} />}
           {kit && living && <CollectionPanel living reveal recordedHistory={clubhouse} state={state} ru={ru} t={t} disabled={disabled} onEquip={onEquip}
             reviewSlot={gearMatch ? archiveModel(gearMatch.model).slot : undefined}

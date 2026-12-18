@@ -1,0 +1,69 @@
+import { describe, it, expect } from 'vitest';
+import { createArchiveCareer } from '../v10g/sportFirst';
+import { applyKitFitting, createKitFitting, kitFittingPreview } from './kitFitting';
+import { readKitPresets, saveKitPreset, reviewKitPreset } from './ownedKitPresets';
+
+const A = {overgrip:'1:overgrip:rare', shorts:'2:shorts:rare'} as const;
+const B = {overgrip:'2:overgrip:rare', shorts:'2:shorts:common'} as const;
+function fixture() {
+  const base = createArchiveCareer(1234, 'sport-stable');
+  return {...base,archive:{...base.archive!,revision:14,owned:[...Object.values(A),...Object.values(B)],equipped:A}};
+}
+function store() {
+  const m = new Map<string,string>();
+  return { m, getItem: (id: string)=>m.get(id) ?? null, setItem: (id:string, value:string)=>{m.set(id,value);}, removeItem:(id:string)=>m.delete(id) };
+}
+describe('two retained owned match kits',()=>{
+  it('restores A/B as proposals, then equips atomically only by separate explicit action',()=>{
+    const s=fixture(), p=store();
+    const snapshot=JSON.stringify(s);
+    expect(saveKitPreset('ordinary',s,'A',A,p)).toBe(true);
+    expect(saveKitPreset('ordinary',s,'B',B,p)).toBe(true);
+    expect(readKitPresets('ordinary',s,p)).toEqual({A,B});
+    expect(JSON.stringify(s)).toBe(snapshot);
+    expect(reviewKitPreset(s,A)).toEqual({kind:'current'});
+    const b=reviewKitPreset(s,B);
+    expect(b?.kind).toBe('review');
+    if(b?.kind!=='review') throw new Error('not offered');
+    const projection=kitFittingPreview(s,b.fitting)!;
+    expect(projection.projected.agility).toBeLessThan(projection.before.agility);
+    expect(projection.projected.control).toBeGreaterThan(projection.before.control);
+    const worn=applyKitFitting(s,b.fitting);
+    expect(worn).toEqual({...s,archive:{...s.archive!,revision:16,equipped:B}});
+    const back=reviewKitPreset(worn,A);
+    expect(back?.kind).toBe('review');
+    if(back?.kind!=='review') throw new Error('not offered');
+    expect(applyKitFitting(worn,back.fitting)).toEqual({...s,archive:{...s.archive!,revision:18}});
+    expect(applyKitFitting(worn,b.fitting)).toBe(worn);
+  });
+
+  it('isolates exact career and namespace; refuses unknown, non-owned, duplicate, and non-reversible kits',()=>{
+    const s=fixture(), p=store();
+    expect(saveKitPreset('ordinary',s,'A',A,p)).toBe(true);
+    const s2={...s,athlete:{...s.athlete,createdAtMs:1235}};
+    expect(readKitPresets('quick',s,p)).toEqual({});
+    expect(readKitPresets('ordinary',s2,p)).toEqual({});
+    expect(saveKitPreset('ordinary',s,'B',A,p)).toBe(false);
+    expect(saveKitPreset('ordinary',s,'B',{shorts:B.shorts},p)).toBe(false);
+    expect(saveKitPreset('ordinary',s,'B',{...B,shoes:'2:shoes:rare'},p)).toBe(false);
+    expect(saveKitPreset('ordinary',s,'B',{...B,shorts:'2:shoes:rare'} as never,p)).toBe(false);
+    const missing={...s,archive:{...s.archive!,owned:s.archive!.owned.filter(id=>id!==B.shorts)}};
+    expect(reviewKitPreset(missing,B)).toBeUndefined();
+    expect(reviewKitPreset({...s,draft:{} as NonNullable<typeof s.draft>},B)).toBeUndefined();
+    expect(readKitPresets('ordinary',s,p)).toEqual({A});
+  });
+
+  it('fails closed on pending or unverified preparations, corrupt preferences and denied storage',()=>{
+    const s=fixture(), p=store();
+    expect(saveKitPreset('ordinary',s,'B',B,{...p,setItem:()=>{ throw new Error('quota'); }})).toBe(false);
+    expect(saveKitPreset('ordinary',s,'A',A,p)).toBe(true);
+    const id=[...p.m.keys()][0]!;
+    p.m.set(id,JSON.stringify({version:2,career:1234,kits:{A}}));
+    expect(readKitPresets('ordinary',s,p)).toEqual({});
+    expect(saveKitPreset('ordinary',s,'B',B,p)).toBe(false);
+    expect(JSON.parse(p.m.get(id)!).version).toBe(2);
+    const pending={...s,draft:{} as NonNullable<typeof s.draft>};
+    expect(saveKitPreset('ordinary',pending,'B',B,p)).toBe(false);
+    expect(createKitFitting(pending,B)).toBeUndefined();
+  });
+});

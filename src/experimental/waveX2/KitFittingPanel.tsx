@@ -5,16 +5,18 @@ import { DELTA_AXES, type DeltaState } from '../w19/deltaEngine';
 import { SLOT, gearValue, signedGear } from './gearCompare';
 import { createKitComparison, createKitFitting, nextComparedKit, kitFittingCommitted, kitFittingPreview, kitFittingSlots, type KitComparison, type KitFitting } from './kitFitting';
 import type { TrainingMatchTarget } from './TrainingMatchHandoff';
+import { OwnedKitPresets } from './OwnedKitPresetsPanel';
 import { AXIS, type T } from './waveX2Model';
 
 type Request = { kit: KitFitting; rival?: string; mode?: TrainingMatchTarget['mode']; destination?: 'original' | 'alternate' };
 
-export function KitFittingPanel({ state, disabled, ru, t, target, confirm }: {
+export function KitFittingPanel({ state, disabled, ru, t, target, presetNamespace, confirm }: {
   state: DeltaState;
   disabled: boolean;
   ru: boolean;
   t: T;
   target?: TrainingMatchTarget;
+  presetNamespace?: string;
   confirm: (fitting: KitFitting) => Promise<boolean>;
 }) {
   const [request, setRequest] = useState<Request>();
@@ -80,6 +82,13 @@ export function KitFittingPanel({ state, disabled, ru, t, target, confirm }: {
           </label>;
         })}
       </div>
+      {presetNamespace && <OwnedKitPresets key={JSON.stringify([presetNamespace, state.athlete.createdAtMs])}
+        namespace={presetNamespace} state={state} preview={sameTarget ? preview?.after : undefined}
+        disabled={disabled || waiting || !sameTarget} ru={ru} t={t} review={fitting => {
+          if (disabled || pending.current || waiting || !sameTarget) return;
+          setPhase(undefined);
+          setRequest({kit:fitting,rival:target?.rival,mode:target?.mode});
+        }} />}
       {preview && sameTarget && <div data-testid="wx-kit-fit-preview">
         <p className="x2-small">{t('Equipment bonuses: worn → proposed', 'Бонусы снаряжения: надето → примерка')}</p>
         <dl style={{ display: 'grid', gridTemplateColumns: 'repeat(3,minmax(0,1fr))', gap: 4 }} className="x2-small">
