@@ -1,5 +1,5 @@
 import { ArrowUpRight, ChevronDown, Coins, Footprints, Monitor, Mountain, Star, Target, Users, Video, Zap } from 'lucide-react';
-import { useRef, useState, type ReactNode } from 'react';
+import { useEffect, useRef, useState, type ReactNode } from 'react';
 import type { PrimaryAxisId } from '../../core/types';
 import { formatCashCents, formatCompactCashCents } from '../../core/economy/ledger';
 import type { EffortCurve } from '../v10c/development';
@@ -11,6 +11,7 @@ import {
 } from './state';
 import { movePrice, tierCap, tierStart } from './economy';
 import { choiceCopy } from './choiceCopy';
+import { confirmedBankReview, planBankInvestment, type BankInvestment } from './bankInvestment';
 import { inc2EcoV2Enabled } from './flag';
 import { AXES, effortProgress, homeEffort, HOME_MS, DEVELOPMENT_CAP } from '../v10c/development';
 import { EARTH_EFFORT } from '../liveSettlement/candidateCareer';
@@ -102,6 +103,40 @@ function FundedHomeRepeat({ axis, target, t }: { axis: PrimaryAxisId; target: Fu
   </div>;
 }
 
+function CollectBank({ prop, state, plan, disabled, available, compact, t }: {
+  prop: IncrementalProp; state: DeltaState; plan?: BankInvestment; disabled: boolean; available: number;
+  compact: (cents: number) => string; t: T;
+}) {
+  const ref=useRef<HTMLButtonElement>(null);
+  const request=useRef<{plan:BankInvestment;keyboard:boolean} | undefined>(undefined);
+  useEffect(()=>{
+    const start=request.current;
+    if (!start || disabled || state.txSeq === start.plan.tx) return;
+    request.current=undefined;
+    const target=confirmedBankReview(start.plan, prop.inc, state);
+    const parent=ref.current?.closest('.inc2');
+    const button=target && parent?.querySelector<HTMLButtonElement>(`[data-testid="${target}"]`);
+    if (!button || button.disabled) return;
+    const details=button.closest('details');
+    if (details) details.open=true;
+    button.scrollIntoView({block:'nearest',behavior:'instant'});
+    if (start.keyboard) button.focus({preventScroll:true});
+  },[disabled,state,prop.inc]);
+  return <button ref={ref} type="button" className="x2-btn is-gold is-small inc2-bank" data-testid="inc2-collect"
+    disabled={disabled || available < 1} title={formatCashCents(available)}
+    aria-describedby={plan ? 'inc2-bank-investment-note' : undefined}
+    aria-label={t(`Collect ${formatCashCents(available)} of passive income`, `Собрать ${formatCashCents(available)} пассивного дохода`)}
+    onClick={event=>{
+      request.current=plan && {plan,keyboard:event.detail===0};
+      const current=request.current;
+      void Promise.resolve(prop.act({op:'collect'})).then(applied=>{
+        if (!applied && request.current === current) request.current=undefined;
+      },()=>{if (request.current === current) request.current=undefined;});
+    }}>
+    <Coins size={14} aria-hidden="true" /> <span className="x2-num">+{compact(available)}</span>
+  </button>;
+}
+
 export function IncHomePanel({ prop, state, ru, t, disabled, earthActive, earthCapped, reviewTrainerDrill, movePreparation, fundedRepeat, lifestyleB = false, clubhouse = false }: {
   fundedRepeat?: FundedRepeat;
   lifestyleB?: boolean;
@@ -139,6 +174,9 @@ export function IncHomePanel({ prop, state, ru, t, disabled, earthActive, earthC
   const compareComputer = clipReady && !afterComputer && computerOne.count === 1 && fundedFans > computerFans;
   const clipDecision = compareComputer || afterComputer;
   const clipSeconds = c.contentMs / 1000;
+  const bankPlan = lifestyleB && moveChoice && !busy && !earthActive
+    ? planBankInvestment(inc,state,prop.curve) : undefined;
+  const bankTarget = bankPlan && (bankPlan.kind === 'move' ? names[inc.tier + 1] : trackCopy(t,bankPlan.track)[0]);
   // Read-only Clubhouse summary cues derived strictly from existing authority:
   // affordable trainer count (non-capped tracks only) and passive hourly rate.
   const affordableTracks = clubhouse && !busy ? TRACKS.filter(k => {
@@ -200,13 +238,26 @@ export function IncHomePanel({ prop, state, ru, t, disabled, earthActive, earthC
             <h2 className="inc2-title">{names[inc.tier] ?? names[0]}</h2>
           </>}
         </div>
-        <button type="button" className="x2-btn is-gold is-small inc2-bank" data-testid="inc2-collect" disabled={busy || available < 1}
-          onClick={() => act({ op: 'collect' })}
-          title={formatCashCents(available)}
-          aria-label={t(`Collect ${formatCashCents(available)} of passive income`, `Собрать ${formatCashCents(available)} пассивного дохода`)}>
-          <Coins size={14} aria-hidden="true" /> <span className="x2-num">+{compact(available)}</span>
-        </button>
+        {lifestyleB && moveChoice ? <CollectBank prop={prop} state={state} plan={bankPlan} disabled={busy} available={available} compact={compact} t={t}/>
+          : <button type="button" className="x2-btn is-gold is-small inc2-bank" data-testid="inc2-collect" disabled={busy || available < 1}
+            onClick={() => act({ op: 'collect' })}
+            title={formatCashCents(available)}
+            aria-label={t(`Collect ${formatCashCents(available)} of passive income`, `Собрать ${formatCashCents(available)} пассивного дохода`)}>
+            <Coins size={14} aria-hidden="true" /> <span className="x2-num">+{compact(available)}</span>
+          </button>}
       </header>
+      {bankPlan && bankTarget && <section data-testid="inc2-bank-investment" className="inc2-row" aria-label={t('Use earned income', 'Использовать накопленный доход')}>
+        <small id="inc2-bank-investment-note">
+          {t(`Already in the bank: ${formatCashCents(bankPlan.bank)}. Collect only. Buying is separate.`,
+            `Уже накоплено: ${formatCashCents(bankPlan.bank)}. Сначала сбор. Покупка отдельно.`)}{' '}
+          <strong>{bankTarget} · {formatCashCents(bankPlan.cost)}</strong>{'. '}
+          {bankPlan.kind === 'trainer'
+            ? t(`${bankPlan.keep} → ${bankPlan.invest} short drills to next rank.`, `До ранга: ${bankPlan.keep} → ${bankPlan.invest} коротких занятий.`)
+            : t('Move opens higher upgrade levels.', 'Переезд откроет более высокие уровни улучшений.')}{' '}
+          {t(`After collecting, you can also keep all ${formatCashCents(bankPlan.cash+bankPlan.bank)}.`,
+            `После сбора можно сохранить все ${formatCashCents(bankPlan.cash+bankPlan.bank)}.`)}
+        </small>
+      </section>}
       {clubhouse ? athleteLevel(false) : figures}
       {gain && <p className="inc2-gain" key={JSON.stringify(inc.last)} role="status" data-testid="inc2-gain">{gain}</p>}
 
