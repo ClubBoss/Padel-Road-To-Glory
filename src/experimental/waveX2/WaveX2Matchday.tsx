@@ -1,4 +1,5 @@
 import { practiceRehearsalHref } from '../livePractice/practiceRehearsal';
+import { academyHref } from '../livePractice/glassAcademy';
 import { MatchdayLiveKit } from './MatchdayLiveKit';
 import { activeTourBrief } from './activeTourBrief';
 import { tourFormatBrief } from './tourFormatBrief';
@@ -92,6 +93,7 @@ export function WaveX2Matchday({
   latestSetCredit,
   schoolPrepCue,
   clubGoalNote,
+  academyPractice = false,
   earthRemainingMs,
   onStartLive,
   onCanonical,
@@ -130,6 +132,7 @@ export function WaveX2Matchday({
   latestSetCredit?: string;
   schoolPrepCue?: ReactNode;
   clubGoalNote?: string;
+  academyPractice?: boolean;
   earthRemainingMs?: number;
   onQuick: (sel: MatchSelection) => void;
   onStartLive: () => void;
@@ -544,7 +547,10 @@ export function WaveX2Matchday({
           <p className="x2-small">{t('Opens a separate tab with a practice athlete. Connection required; no rewards.',
             'Отдельная вкладка с тренировочным игроком. Нужен интернет; наград нет.')}</p>
           <a href={practiceRehearsalHref('volley', lang)} target="_blank" rel="noopener noreferrer">{t('Volley', 'Удар с лёта')}</a>
-          <a href={practiceRehearsalHref('glass', lang)} target="_blank" rel="noopener noreferrer">{t('Back-glass return', 'Возврат от заднего стекла')}</a>
+          <a href={academyPractice ? academyHref(lang) : practiceRehearsalHref('glass', lang)} target="_blank" rel="noopener noreferrer"
+            data-testid={academyPractice ? 'wx-glass-academy-link' : undefined}>
+            {academyPractice ? t('Academy: Back-glass return', 'Академия: Возврат от заднего стекла') : t('Back-glass return', 'Возврат от заднего стекла')}
+          </a>
           <a href={practiceRehearsalHref('overhead', lang)} target="_blank" rel="noopener noreferrer">{t('Overhead', 'Удар над головой')}</a>
         </details>}
         {freshMatchup && <MatchdayLiveKit racket={state.archive?.equipped.racket} equipped={freshMatchup.build ? state.archive?.equipped : undefined} angle={equippedSoftAngle} build={freshMatchup.build} ru={ru} t={t} />}

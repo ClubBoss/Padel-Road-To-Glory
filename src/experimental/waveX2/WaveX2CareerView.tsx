@@ -1303,6 +1303,8 @@ export function WaveX2CareerView({
         {tab === 'matchday' && (
           <WaveX2Matchday
             clubhouse={clubhouse}
+            academyPractice={clubhouseV2 && new URLSearchParams(location.search).getAll('academy1').length === 1 &&
+              new URLSearchParams(location.search).get('academy1') === '1'}
             premiumProgram={premium2}
             clubGoalNote={followedClub && mayNavigateJournal && matchesClubGoal(matchdayIntent, followedClub)
               ? t(`Club goal · ${followedClub.progress.value}/${followedClub.progress.max} pairs beaten`,

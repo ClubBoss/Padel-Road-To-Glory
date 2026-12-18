@@ -35,6 +35,22 @@ function render(props: Partial<Parameters<typeof WaveX2Matchday>[0]> & Pick<Para
 }
 
 describe('Live Matchday pair plan', () => {
+  it('opens only the optional glass Academy without transporting career or save data', async () => {
+    const { fresh } = await createCareer();
+    const state = fresh.save.delta;
+    const props = {state, intent:matchIntent(state, {kind:'ordinary', name:'Nora & Sam'}), clubhouse:true, premiumProgram:true};
+    const link = (render({...props, academyPractice:true}, control).match(/<a href="([^"]+)" target="_blank" rel="noopener noreferrer" data-testid="wx-glass-academy-link"/) ?? [])[1];
+    expect(link).toBeDefined();
+    const [path, query] = link!.replaceAll('&amp;', '&').split('?');
+    expect(path).toBe('/practice/live');
+    expect(Object.fromEntries(new URLSearchParams(query))).toEqual({
+      wave3:'physical-v1', setup:'intermediate', capability:'2', mode:'scenario', rehearsal:'glass', lang:'en', academy1:'1',
+    });
+    expect(render({...props, academyPractice:false}, control)).not.toContain('wx-glass-academy-link');
+    expect(render({...props, academyPractice:true, pending:true}, control)).not.toContain('wx-glass-academy-link');
+    expect(render({...props, academyPractice:true, intent:matchIntent(state, {kind:'title'})}, control)).not.toContain('wx-glass-academy-link');
+  });
+
   it('can open each unrewarded warm-up separately without carrying match or save authority', async () => {
     const { career, authority, fresh } = await createCareer();
     const state = fresh.save.delta;
