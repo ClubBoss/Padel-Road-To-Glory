@@ -292,8 +292,11 @@ export function CollectionPanel({ reveal = false, living = false, state, ru, t, 
               {pools ? t('Hide other series', 'Скрыть другие серии') : t('Browse other series', 'Другие серии')}
             </button>
             {pools && <p className="x2-small" data-testid="wx-col-series-note">
-              {t('Past and future series are shown for reference. Current cases only draw from the current series.',
-                'Прошлые и будущие серии для просмотра. В текущих кейсах только текущая серия.')}
+              {openPastSeriesCase
+                ? t('Review a reached past series to buy its Sport case. Future series are for preview only.',
+                  'Спорт-кейс можно купить в уже открытой прошлой серии. Будущие серии доступны только для просмотра.')
+                : t('Past and future series are shown for reference. Current cases only draw from the current series.',
+                  'Прошлые и будущие серии для просмотра. В текущих кейсах только текущая серия.')}
             </p>}
           </div>}
           <div className="x2-seg" role="tablist" aria-label={t('Collection view', 'Вид коллекции')}>
