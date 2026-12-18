@@ -1,3 +1,4 @@
+import { readBuildChoice, writeBuildChoice, type BuildChoice } from './buildChoice';
 import { PARTNERS_CATALOG } from '../../content/catalogs/gameCatalog';
 import type { VerifiedTrialPartner } from '../liveSettlement/verifiedTrialPartner';
 import { trialResultTarget } from './trialResultTarget';
@@ -295,6 +296,11 @@ export function WaveX2CareerView({
   const homeMoveRequest = useRef<HomeMoveRequest & { namespace: string } | undefined>(undefined);
   const developmentPreparationEnabled = Boolean(clubhouse && nextTrainingUx && continuousCareerRoutes && integrity &&
     closure && incremental?.inc.version === INC_VERSION_V2);
+  const buildNamespace = playtest && convergence && integrity ? presentationNamespace : undefined;
+  const [buildChoice, setBuildChoice] = useState(() => readBuildChoice(buildNamespace, state.athlete.createdAtMs));
+  const chooseBuild = (choice: BuildChoice | undefined) => {
+    if (writeBuildChoice(buildNamespace, state.athlete.createdAtMs, choice)) setBuildChoice(choice);
+  };
   const preparationNamespace = (rematchPreparation || developmentPreparationEnabled) && integrity ? presentationNamespace : undefined;
   const [preparation, setPreparation] = useState(() =>
     preparationNamespace ? readPreparationTarget(preparationNamespace) : undefined);
@@ -1488,6 +1494,8 @@ export function WaveX2CareerView({
             ownedKitPresetNamespace={allowKitFitting && !modal && !problemText && !onReopen && !pendingPlay
               ? presentationNamespace : undefined}
             onConfirmKitFitting={allowKitFitting ? commitKitFitting : undefined}
+            buildChoice={buildChoice}
+            onBuildChoice={buildNamespace ? chooseBuild : undefined}
             onBuyCase={(req: { kind: 'sport' } | { kind: 'focus'; slot: ArchiveSlot }) =>
               void onDevelop(s => (s.archive ? buyArchiveCase(s, archiveTier(s.cleared), req, s.archive.revision) : s))}
             onOpenPastSeriesCase={allowPastSeriesCase ? quote => onDevelop(current => applyPastSeriesCase(current, quote)) : undefined}
@@ -1515,6 +1523,7 @@ export function WaveX2CareerView({
         )}
         {tab === 'matchday' && (
           <WaveX2Matchday
+            buildChoice={buildChoice}
             clubhouse={clubhouse}
             academyPractice={academyPractice}
             academyRematchCue={academyRematchCue}

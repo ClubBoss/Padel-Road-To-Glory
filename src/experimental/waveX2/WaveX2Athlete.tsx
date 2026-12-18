@@ -1,4 +1,6 @@
 import { DevelopmentJourney } from './JourneyGoalsCard';
+import { BuildChoiceCard } from './BuildChoiceCard';
+import type { BuildChoice } from './buildChoice';
 import { availableSp, type RpgState } from '../../lib/legacies/progression';
 import { choiceCopy } from '../incrementalV02/choiceCopy';
 import './maxAthlete.css';
@@ -113,6 +115,8 @@ export function WaveX2Athlete({
   onEquipConfirmed,
   onConfirmKitFitting,
   ownedKitPresetNamespace,
+  buildChoice,
+  onBuildChoice,
   onBuyCase,
   onOpenPastSeriesCase,
   onTrainAxis,
@@ -140,6 +144,9 @@ export function WaveX2Athlete({
   onEquip: (id: ModelId) => void;
   onEquipConfirmed?: (id: ModelId) => Promise<boolean>;
   ownedKitPresetNamespace?: string;
+  /** Optional local build preference; omitted unless the career view supplies the scoped store. */
+  buildChoice?: BuildChoice;
+  onBuildChoice?: (choice: BuildChoice | undefined) => void;
   onConfirmKitFitting?: (fitting: KitFitting) => Promise<boolean>;
   onOpenPastSeriesCase?: OpenPastSeriesCase;
   onBuyCase: (request: { kind: 'sport' } | { kind: 'focus'; slot: ArchiveSlot }) => void;
@@ -517,6 +524,10 @@ export function WaveX2Athlete({
       {playtest && convergence && tab === 'training' && <DevelopmentJourney state={state} t={t} ru={ru} curve={curve}
         onTrain={disabled || earthActive || state.draft || state.tour?.active || state.training || !state.development || state.development.home || state.development.coach ? undefined : axis => onTrainAxis(axis, false)}/>}
 
+      {playtest && convergence && tab === 'training' && onBuildChoice && <BuildChoiceCard choice={buildChoice} onChoose={onBuildChoice} ru={ru} t={t}
+        onTrain={disabled || earthActive || state.draft || state.tour?.active || state.training || !state.development || state.development.home || state.development.coach ? undefined : axis => onTrainAxis(axis, false)}
+        onGear={state.archive ? () => onTab('equipment') : undefined}/>}
+
       {lastQuickDrill && <div className="x2-row" data-testid="wx-quick-lob-training-choice">
         <small>{t(
           `Last Quick vs ${lastQuickDrill.rival}: ${lastQuickDrill.succeeded}/${lastQuickDrill.attempts} evaluated pair lobs succeeded.`,
@@ -683,7 +694,7 @@ export function WaveX2Athlete({
 
           {kit && clubhouse && convergence && onConfirmKitFitting && !gearReturn &&
             <KitFittingPanel state={state} disabled={disabled || equipAttempt?.phase === 'saving'} ru={ru} t={t}
-              target={developmentMatch} presetNamespace={developmentMatch?.mode === 'live' ? ownedKitPresetNamespace : undefined} confirm={onConfirmKitFitting} />}
+              target={developmentMatch} presetNamespace={developmentMatch?.mode === 'live' ? ownedKitPresetNamespace : undefined} confirm={onConfirmKitFitting} preferAxis={buildChoice} />}
           {kit && convergence && <LegacyGearSummary state={state} ru={ru} ranks={convergenceGearRanks} showTotals={detailedKitTotals} />}
           {kit && living && <CollectionPanel living reveal recordedHistory={clubhouse} state={state} ru={ru} t={t} disabled={disabled} onEquip={onEquip}
             openPastSeriesCase={!gearReturn && clubhouse && convergence ? onOpenPastSeriesCase : undefined}

@@ -11,7 +11,9 @@ import { AXIS, type T } from './waveX2Model';
 
 type Request = { kit: KitFitting; rival?: string; mode?: TrainingMatchTarget['mode']; destination?: 'original' | 'alternate' };
 
-export function KitFittingPanel({ state, disabled, ru, t, target, presetNamespace, confirm }: {
+export function KitFittingPanel({ state, disabled, ru, t, target, presetNamespace, confirm, preferAxis }: {
+  /** The build chosen on the Athlete tab: its kit goal is listed first. Only reorders and labels. */
+  preferAxis?: 'power' | 'agility' | 'control';
   state: DeltaState;
   disabled: boolean;
   ru: boolean;
@@ -91,7 +93,7 @@ export function KitFittingPanel({ state, disabled, ru, t, target, presetNamespac
         <p className="x2-small" data-testid="wx-kit-lean">{leanText}</p>
         <p className="x2-small">{t('Or review owned upgrades for one goal:', 'Или посмотрите свои улучшения под одну цель:')}</p>
         <div style={{ display: 'flex', flexWrap: 'wrap', gap: 6 }}>
-          {focusableAxes(state).map(axis => <button key={axis} type="button" className="x2-btn is-small is-quiet"
+          {[...focusableAxes(state)].sort((a, b) => Number(b === preferAxis) - Number(a === preferAxis)).map(axis => <button key={axis} type="button" className="x2-btn is-small is-quiet"
             style={{ minHeight: 44 }} data-testid={`wx-kit-focus-${axis}`} disabled={disabled || waiting || !sameTarget}
             onClick={() => {
               const fitting = focusKitFitting(state, axis);
@@ -99,7 +101,7 @@ export function KitFittingPanel({ state, disabled, ru, t, target, presetNamespac
               setComparison(undefined);
               setPhase(undefined);
               setRequest({ kit: fitting, rival: target?.rival, mode: target?.mode });
-            }}>{t('Raise ', 'Усилить: ')}{AXIS[lang][axis]}</button>)}
+            }}>{t('Raise ', 'Усилить: ')}{AXIS[lang][axis]}{axis === preferAxis ? t(' · your build', ' · ваш билд') : ''}</button>)}
         </div>
       </div>}
       {presetNamespace && <OwnedKitPresets key={JSON.stringify([presetNamespace, state.athlete.createdAtMs])}
