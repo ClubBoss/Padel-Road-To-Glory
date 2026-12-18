@@ -3,7 +3,7 @@ import { stageSetup } from '../livePractice/careerSetup';
 import { physicalBuildsV1 } from '../livePractice/physicalV1';
 import { buildRehearsalSetup, practiceBuildChoice, practiceRehearsal, PRACTICE_FEEDS } from '../livePractice/practiceRehearsal';
 import { PracticePoint, RACKET_COORDINATION_V1, replayPoint } from '../livePractice/simulation';
-import { BUILD_SITUATIONS, buildPracticeHref, buildOtherChoice, readBuildChoice, writeBuildChoice, type BuildChoice } from './buildChoice';
+import { BUILD_SITUATIONS, localTrainingFocusEnabled, buildPracticeHref, buildOtherChoice, readBuildChoice, writeBuildChoice, type BuildChoice } from './buildChoice';
 
 const memory = () => { const m = new Map<string, string>(); return {
   getItem: (k: string) => m.get(k) ?? null, setItem: (k: string, v: string) => void m.set(k, v), removeItem: (k: string) => void m.delete(k) }; };
@@ -22,8 +22,8 @@ function play(feed: 'overhead' | 'glass', choice: BuildChoice) {
   return { speed: shot.speed, peak, offGlass: shot.offGlass, action: shot.action };
 }
 
-describe('two attainable builds and where each is the right choice', () => {
-  it('keeps every UI claim true on real replayable play: each build wins its own feed and loses the other', () => {
+describe('two fixed, equal-budget practice setups', () => {
+  it('isolates shot and movement speed, not win or contact superiority', () => {
     const results = Object.fromEntries((['power', 'agility'] as const).map(c => [c, { overhead: play('overhead', c), glass: play('glass', c) }])) as
       Record<BuildChoice, Record<'overhead' | 'glass', ReturnType<typeof play>>>;
     // Power helps on the high ball (harder smash) and is not the better choice chasing the glass rebound.
@@ -53,11 +53,17 @@ describe('two attainable builds and where each is the right choice', () => {
     expect(readBuildChoice('ns', 7, s)).toBe('power');
     expect(readBuildChoice('ns', 8, s)).toBeUndefined();
     expect(readBuildChoice('other', 7, s)).toBeUndefined();
-    s.setItem('ns:build-choice:7', '{"version":1,"career":7,"choice":"endurance"}');
+    s.setItem('ns:training-focus-v1', '{"version":1,"career":7,"choice":"endurance"}');
     expect(readBuildChoice('ns', 7, s)).toBeUndefined();
-    s.setItem('ns:build-choice:7', 'not json');
+    s.setItem('ns:training-focus-v1', 'not json');
     expect(readBuildChoice('ns', 7, s)).toBeUndefined();
     expect(writeBuildChoice('ns', 7, undefined, s)).toBe(true);
     expect(writeBuildChoice(undefined, 7, 'power', s)).toBe(false);
+    expect(writeBuildChoice('ns', 8, 'agility', s)).toBe(true);
+    expect(readBuildChoice('ns', 7, s)).toBeUndefined();
+    expect(readBuildChoice('ns', 8, s)).toBe('agility');
+    expect(localTrainingFocusEnabled({hostname:'127.0.0.1',search:'?trainingFocus1=1'})).toBe(true);
+    expect(localTrainingFocusEnabled({hostname:'game.example',search:'?trainingFocus1=1'})).toBe(false);
+    expect(localTrainingFocusEnabled({hostname:'localhost',search:'?trainingFocus1=1&trainingFocus1=1'})).toBe(false);
   });
 });

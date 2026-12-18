@@ -101,7 +101,7 @@ export function KitFittingPanel({ state, disabled, ru, t, target, presetNamespac
               setComparison(undefined);
               setPhase(undefined);
               setRequest({ kit: fitting, rival: target?.rival, mode: target?.mode });
-            }}>{t('Raise ', 'Усилить: ')}{AXIS[lang][axis]}{axis === preferAxis ? t(' · your build', ' · ваш билд') : ''}</button>)}
+            }}>{t('Raise ', 'Усилить: ')}{AXIS[lang][axis]}{axis === preferAxis ? t(' · training focus', ' · цель тренировки') : ''}</button>)}
         </div>
       </div>}
       {presetNamespace && <OwnedKitPresets key={JSON.stringify([presetNamespace, state.athlete.createdAtMs])}

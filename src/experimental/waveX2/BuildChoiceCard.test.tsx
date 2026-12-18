@@ -13,11 +13,11 @@ describe('build choice card', () => {
     expect(power).toContain('rehearsal=overhead');
     expect(power).toContain('specialize=power');
     expect(power).toContain('rehearsal=glass');
-    expect(power).toContain('Agility is the better choice');
+    expect(power).toContain('compare running speed, not who wins');
     const agility = render('agility', true);
     expect(agility).toContain('rehearsal=glass');
     expect(agility).toContain('specialize=agility');
-    expect(agility).toContain('лучше сила');
+    expect(agility).toContain('более быстрый смэш тоже может уйти в аут');
   });
   it('offers drill and kit actions only when the existing actions are available', () => {
     expect(render('power')).not.toContain('wx-build-drill');

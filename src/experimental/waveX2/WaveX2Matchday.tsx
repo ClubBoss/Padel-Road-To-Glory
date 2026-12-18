@@ -2,7 +2,6 @@ import { partnerWarmup, partnerWarmupEnabled, type PartnerWarmupRole } from '../
 import { OwnWarmupDialog } from './OwnWarmupDialog';
 import { ownWarmup, ownWarmupEnabled } from '../livePractice/ownWarmup';
 import { practiceRehearsalHref } from '../livePractice/practiceRehearsal';
-import type { BuildChoice } from './buildChoice';
 import { academyHref } from '../livePractice/glassAcademy';
 import { MatchdayLiveKit } from './MatchdayLiveKit';
 import { activeTourBrief } from './activeTourBrief';
@@ -70,7 +69,6 @@ export { livingArenaAvailable } from './waveX2Model';
 export function WaveX2Matchday({
   isX3 = false,
   playtest = false,
-  buildChoice,
   premiumProgram = false,
   clubhouse = false,
   living = false,
@@ -116,8 +114,6 @@ export function WaveX2Matchday({
 }: {
   isX3?: boolean;
   playtest?: boolean;
-  /** Local build preference: practice links carry the same matched build the Athlete tab chose. */
-  buildChoice?: BuildChoice;
   premiumProgram?: boolean;
   clubhouse?: boolean;
   living?: boolean;
@@ -605,12 +601,12 @@ export function WaveX2Matchday({
             {t('In one rally against this pair, you didn’t return the ball after it came off your back glass. Try the Academy drill or play the rematch.',
               'В одном розыгрыше с этой парой вы не вернули мяч от заднего стекла. Можно попробовать упражнение Академии или сыграть реванш.')}
           </p>}
-          <a href={practiceRehearsalHref('volley', lang, buildChoice)} target="_blank" rel="noopener noreferrer">{t('Volley', 'Удар с лёта')}</a>
-          <a href={academyPractice ? academyHref(lang) : practiceRehearsalHref('glass', lang, buildChoice)} target="_blank" rel="noopener noreferrer"
+          <a href={practiceRehearsalHref('volley', lang)} target="_blank" rel="noopener noreferrer">{t('Volley', 'Удар с лёта')}</a>
+          <a href={academyPractice ? academyHref(lang) : practiceRehearsalHref('glass', lang)} target="_blank" rel="noopener noreferrer"
             data-testid={academyPractice ? 'wx-glass-academy-link' : undefined}>
             {academyPractice ? t('Academy: Back-glass return', 'Академия: Возврат от заднего стекла') : t('Back-glass return', 'Возврат от заднего стекла')}
           </a>
-          <a href={practiceRehearsalHref('overhead', lang, buildChoice)} target="_blank" rel="noopener noreferrer">{t('Overhead', 'Удар над головой')}</a>
+          <a href={practiceRehearsalHref('overhead', lang)} target="_blank" rel="noopener noreferrer">{t('Overhead', 'Удар над головой')}</a>
           {warmup && <div>
             <button type="button" ref={warmupOpener} className="x2-btn is-small" data-testid="wx-own-warmup-open"
               aria-describedby="wx-own-warmup-scope" onClick={() => setWarmupSession(warmupKey)}>
