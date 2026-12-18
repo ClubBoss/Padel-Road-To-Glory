@@ -11,7 +11,7 @@ const features = ['world7', 'talent3', 'lifeB', 'gearFitting', 'sessionPace1'];
 // Full is an explicit local composition, not a new game mode or save namespace.
 // Journal/notes stay earned; objectives follow the actual World and Journal gates.
 // Gear and roster still require existing transactions; the Crown series is ordinary post-title Quick only.
-const fullFeatures = ['living5', 'careerNotes4', 'partnership1', 'clubGoal1',
+const fullFeatures = ['living5', 'careerNotes4', 'universe4', 'partnership1', 'clubGoal1',
   'pastSeriesCase', 'trialSign1', 'clubSeries1'];
 
 export function localCareerUrl({ port = 5197, lang = 'en', disable = [], profile = 'base' } = {}) {
@@ -25,7 +25,7 @@ export function localCareerUrl({ port = 5197, lang = 'en', disable = [], profile
   url.searchParams.set('inc2eco', 'v2');
   url.searchParams.set('lang', lang);
   for (const flag of allowed) {
-    if (disable.includes(flag)) continue;
+    if (disable.includes(flag) || (flag === 'universe4' && disable.includes('living5'))) continue;
     if ((flag === 'partnership1' || flag === 'clubGoal1') &&
         (disable.includes('world7') || disable.includes('living5'))) continue;
     url.searchParams.set(flag, '1');

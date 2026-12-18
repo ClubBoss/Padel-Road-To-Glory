@@ -1,3 +1,4 @@
+import { livingUniverseEnabled } from '../src/experimental/livingUniverse/LivingUniverse';
 import { isLivingV05 } from '../src/experimental/livingCareerV05/livingV05';
 import { livingWorldEnabled } from '../src/experimental/livingWorld7/worldModel';
 import { pastSeriesCaseEnabled } from '../src/experimental/waveX2/pastSeriesCase';
@@ -42,6 +43,9 @@ describe('explicit full career composition', () => {
     expect(inc2Ladder(full.search)).toBe(inc2Ladder(base.search));
     expect(isLivingV05(true,true,full.searchParams)).toBe(true);
     expect(full.searchParams.get('careerNotes4')).toBe('1');
+    expect(livingUniverseEnabled(base.pathname,base.searchParams,true)).toBe(false);
+    expect(livingUniverseEnabled(full.pathname,full.searchParams,isLivingV05(true,true,full.searchParams))).toBe(true);
+    expect(livingUniverseEnabled(full.pathname,full.searchParams,false)).toBe(false);
     expect(livingWorldEnabled(full.search)).toBe(true);
     expect(full.searchParams.get('partnership1')).toBe('1');
     expect(full.searchParams.get('clubGoal1')).toBe('1');
@@ -55,7 +59,7 @@ describe('explicit full career composition', () => {
   });
   it('respects explicit disables without adding inactive dependent flags', () => {
     const url = localCareerUrl({profile:'full', disable:['living5','pastSeriesCase']});
-    expect(['living5','clubGoal1','partnership1','pastSeriesCase'].some(flag=>url.searchParams.has(flag))).toBe(false);
+    expect(['living5','universe4','clubGoal1','partnership1','pastSeriesCase'].some(flag=>url.searchParams.has(flag))).toBe(false);
     expect(url.searchParams.get('clubSeries1')).toBe('1');
     expect(() => localCareerUrl({profile:'arena'})).toThrow();
     expect(() => localCareerUrl({profile:'full', disable:['inc2']})).toThrow();
