@@ -1,6 +1,6 @@
 import { expect,it } from 'vitest';
 import { createArchiveCareer } from '../v10g/sportFirst';
-import { crownSeriesPreparation, currentCrownSeriesPreparation, CROWN_SERIES_RIVALS, nextCrownSeriesPair, startCrownSeries, playCrownSeriesRound, readCrownSeries, cancelCrownSeries } from './postCrownSeries';
+import { earnedCrownSeriesContinuation, crownSeriesPreparation, currentCrownSeriesPreparation, CROWN_SERIES_RIVALS, nextCrownSeriesPair, startCrownSeries, playCrownSeriesRound, readCrownSeries, cancelCrownSeries } from './postCrownSeries';
 
 const fresh=createArchiveCareer(1000,'sport-stable');
 const crown={...fresh,cleared:4,titles:4,wins:4,matchSeq:10};
@@ -53,4 +53,20 @@ it('keeps a reviewed tactic for the exact unplayed round through equipment or tr
   expect(currentCrownSeriesPreparation({...crown,trialPartner:'partner_sofia'},book,visit)).toBeUndefined();
   const first=playCrownSeriesRound(crown,book,3,two,'balanced')!;
   expect(currentCrownSeriesPreparation(first.delta,first.book,visit)).toBeUndefined();
+});
+
+it('resumes the actual unplayed second round from a decoded ordinary series, never from mere Crown status',()=>{
+  const initial=startCrownSeries(crown,undefined,two,3)!;
+  expect(earnedCrownSeriesContinuation(crown,initial)).toBeUndefined();
+  const settled=playCrownSeriesRound(crown,initial,3,two,'balanced')!;
+  const round=settled.book.active!.rounds[0]!;
+  expect(round.won).toBe(false);
+  expect(earnedCrownSeriesContinuation(settled.delta,settled.book)).toEqual({round:2,rival:one});
+  expect(earnedCrownSeriesContinuation(settled.delta,{...settled.book,career:123})).toBeUndefined();
+  expect(earnedCrownSeriesContinuation(settled.delta,{...settled.book,active:{...settled.book.active!,rounds:[{...round,seq:999}]}})).toBeUndefined();
+  expect(earnedCrownSeriesContinuation({...settled.delta,trialPartner:'partner_sofia'},settled.book)).toBeUndefined();
+  expect(earnedCrownSeriesContinuation({...settled.delta,draft:{} as NonNullable<typeof crown.draft>},settled.book)).toBeUndefined();
+  expect(earnedCrownSeriesContinuation({...settled.delta,tour:{active:{}} as NonNullable<typeof crown.tour>},settled.book)).toBeUndefined();
+  const final=playCrownSeriesRound(settled.delta,settled.book,3,one,'balanced')!;
+  expect(earnedCrownSeriesContinuation(final.delta,final.book)).toBeUndefined();
 });

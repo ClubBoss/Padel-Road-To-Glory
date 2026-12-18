@@ -344,3 +344,22 @@ it('offers the real Soft Angle review handoff only when learning can be reached'
   expect(withPoint).toContain('home-review-soft-angle');
   expect(withPoint).toContain('home-review-points');
 });
+
+it('keeps Play next to the optional, actionable Crown series continuation', () => {
+  const crown = { ...state, cleared:4, titles:4 };
+  const base = { state:crown,playtest:true,living:true,experience:true,clubhouse:true,
+    ru:false,t,disabled:false,busyPlay:false,onPlay:noop,onOpenMatchday:noop,onOpenWardrobe:noop,onOpenTraining:noop,
+    onUpgradeHome:noop,onCollect:noop, crownSeriesResume:{round:2 as const,rival:'Bruno & Alba',open:noop} };
+  const show = (overrides:Partial<Parameters<typeof WaveX2Home>[0]> = {}) =>
+    renderToStaticMarkup(<WaveX2Home {...base} {...overrides} />);
+  const marker='data-testid="wx-home-crown-series-resume"';
+  const html=show();
+  expect(html).toContain('data-testid="wx-home-play"');
+  expect(html).toContain(marker);
+  expect(html).toContain('Club Series · Round 2 vs Bruno &amp; Alba');
+  expect(show({ru:true,t:(_,ru)=>ru})).toContain('Клубная серия · раунд 2 против Bruno &amp; Alba');
+  for (const block of [{disabled:true},{busyPlay:true},{clubhouse:false},{living:false},{crownSeriesResume:undefined},
+    {state:{...crown,trialPartner:'partner_sofia'}},
+    {state:{...crown,draft:{rivalName:'Bruno & Alba'} as NonNullable<typeof crown.draft>}},
+  ]) expect(show(block)).not.toContain(marker);
+});

@@ -7,7 +7,7 @@ import type { VerifiedTrialPartner } from '../liveSettlement/verifiedTrialPartne
 import { trialResultTarget } from './trialResultTarget';
 import { applyPastSeriesCase, pastSeriesCaseEnabled } from './pastSeriesCase';
 import type { CrownSeriesControls } from '../livingWorld7/CrownClubSeries';
-import { crownSeriesPreparation, currentCrownSeriesPreparation, type CrownSeriesPreparation } from '../livingWorld7/postCrownSeries';
+import { crownSeriesPreparation, currentCrownSeriesPreparation, earnedCrownSeriesContinuation, type CrownSeriesPreparation } from '../livingWorld7/postCrownSeries';
 import { drillLeg, drillTargetKey, phaseOf, readDrillPlan, restorableDrillSetup } from '../incrementalV02/twoDrillPlan';
 import type { DrillPlanTarget } from '../incrementalV02/HomeDrillItinerary';
 import { sameAcademyRematch } from './academyRematch';
@@ -615,6 +615,8 @@ export function WaveX2CareerView({
   const [seriesVisit, setSeriesVisit] = useState<CrownSeriesPreparation>();
   const activeSeriesVisit = currentCrownSeriesPreparation(state,crownSeries?.book,seriesVisit);
   const seriesRouteReady = Boolean(clubhouse && playtest && living && crownSeries && mayNavigateJournal);
+  const earnedSeriesContinuation = seriesRouteReady && tab === 'home'
+    ? earnedCrownSeriesContinuation(state,crownSeries?.book) : undefined;
   const seriesReturnFocus = useRef<boolean | undefined>(undefined);
   useLayoutEffect(() => {
     if (tab !== 'career' || seriesReturnFocus.current === undefined) return;
@@ -1418,6 +1420,11 @@ export function WaveX2CareerView({
             omitUncommittedLineup={preserveDeclinedRematch}
             intent={homeIntent}
             clubGoalLine={mayNavigateJournal ? clubGoalHomeLine(followedClub, preparedDevelopment ? undefined : homeIntent, ru) : undefined}
+            crownSeriesResume={earnedSeriesContinuation ? { ...earnedSeriesContinuation, open:keyboard => {
+              if (!seriesRouteReady || earnedCrownSeriesContinuation(state,crownSeries?.book)?.rival !== earnedSeriesContinuation.rival) return;
+              seriesReturnFocus.current=keyboard;
+              go('career');
+            } } : undefined}
             preparedRematch={Boolean(preparedIntent) && !preparedDevelopment}
             preparedDevelopment={preparedDevelopment}
             savedSet={clubhouse && state.draft ? savedSetPhase(canPlayLive, checkpoint?.attempts.length ?? 0, Boolean(finished), liveCheckpointProblem) : undefined}

@@ -113,3 +113,13 @@ export function readCrownSeries(raw:unknown,state:DeltaState):CrownSeries | unde
   if (!active && !latest) return;
   return {version:1,career:b.career,...(active ? {active} : {}),...(latest ? {latest} : {})};
 }
+
+
+/** Home detours into a real continuation only after one accepted ordinary result. */
+export function earnedCrownSeriesContinuation(state:DeltaState,book:CrownSeries | undefined) {
+  if (!canUseCrownSeries(state)) return;
+  const verified=readCrownSeries(book,state);
+  const played=verified?.active?.rounds[0];
+  const rival=nextCrownSeriesPair(verified);
+  if (played && rival) return { round:2 as const, rival };
+}

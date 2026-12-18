@@ -72,6 +72,7 @@ export function WaveX2Home({
   onCollect,
   incremental,
   clubGoalLine,
+  crownSeriesResume,
 }: {
   isX3?: boolean;
   playtest?: boolean;
@@ -113,6 +114,7 @@ export function WaveX2Home({
   /** V0.2 incremental slice (flag-gated): its home tier drives the room art, and its panel replaces the cosmetic move and sponsor chip. */
   incremental?: { tier: number; tiers: number; panel: ReactNode };
   clubGoalLine?: string;
+  crownSeriesResume?: { round:2; rival:string; open:(keyboard:boolean)=>void };
 }) {
   const tier = Math.max(0, Math.min(3, incremental ? incremental.tier : state.housing));
   const plate = resolveX2RoomPlate(tier);
@@ -402,6 +404,13 @@ export function WaveX2Home({
           <History size={14} aria-hidden="true" /> {t('Last set', 'Прошлый сет')} · {last.scoreLabel} · {last.rival}
         </p>}
         {!actionBeforeLineup && actions}
+        {playtest && clubhouse && living && crownSeriesResume && !draftOpen && !activeTour &&
+          !state.trialPartner && !disabled && !busyPlay && (
+          <button type="button" className="x2-btn is-quiet" style={{ minHeight:44 }}
+            data-testid="wx-home-crown-series-resume" onClick={event=>crownSeriesResume.open(event.detail===0)}>
+            {t(`Club Series · Round ${crownSeriesResume.round} vs ${crownSeriesResume.rival}`, `Клубная серия · раунд ${crownSeriesResume.round} против ${crownSeriesResume.rival}`)}
+          </button>
+        )}
       </section>
       {showTrainingMatch && <TrainingMatchHandoff receipt={drillReceipt} target={trainingMatch} continuation={continuation || undefined} ru={ru} t={t} />}
       {clubhouse && athleteDevelopment && (() => {
