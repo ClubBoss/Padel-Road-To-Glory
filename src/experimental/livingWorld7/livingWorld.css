@@ -275,3 +275,14 @@ div.lw-road-stop{cursor:default}
 .lw-exhibition-preparation > .lw-action-btn {
   justify-self: start;
 }
+
+.lw-exhibition-sides {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 76px), 1fr));
+}
+.lw-exhibition-sides button {
+  min-block-size: 44px;
+  min-inline-size: 0;
+  white-space: normal;
+  overflow-wrap: anywhere;
+}

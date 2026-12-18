@@ -1,3 +1,4 @@
+import type { CourtSide } from '../../core/types';
 import { LivingPlans, PLAN_LABELS } from '../waveX2/LivingPlans';
 import type { MatchPlan } from '../../core/match/rallyTrace';
 import type { LiveMatchRecord } from '../liveSettlement/record';
@@ -96,25 +97,36 @@ function ClubHead({ locked, open, onToggle, children }: { locked: boolean; open:
 }
 
 /** The circuit as a world: every club, its place and school, and the pairs the career has reached. */
-function ClubExhibitionPreparation({ ru, t, open }: {
-  ru: boolean; t: T; open: (plan: MatchPlan, opener: HTMLButtonElement, keyboard: boolean) => void;
+function ClubExhibitionPreparation({ ru, t, allowSide, open }: {
+  ru: boolean; t: T; allowSide: boolean;
+  open: (plan: MatchPlan, side: CourtSide | undefined, opener: HTMLButtonElement, keyboard: boolean) => void;
 }) {
   const [plan, setPlan] = useState<MatchPlan>('balanced');
+  const [side, setSide] = useState<CourtSide>();
   const hintId = useId();
   return <div className="lw-exhibition-preparation" data-testid="lw-exhibition-preparation">
     <strong>{t('Exhibition plan', 'План на показательный сет')}</strong>
     <LivingPlans plan={plan} labels={PLAN_LABELS[ru ? 'ru' : 'en']} onSelect={setPlan} locked={false} t={t}
       label={t('Exhibition plan', 'План на показательный сет')} describedBy={hintId} testIdPrefix="lw-exhibition-plan" />
-    <small id={hintId}>{t('No rewards or career progress. Your next match plan stays unchanged.',
-      'Без наград и прогресса карьеры. План на следующий матч не изменится.')}</small>
+    {allowSide && <div role="group" className="x2-seg lw-exhibition-sides"
+      aria-label={t('Exhibition receiving side', 'Сторона приёма в показательных сетах')}>
+      {([undefined, 'left', 'right'] as const).map(choice =>
+        <button key={choice ?? 'default'} type="button" data-testid={`lw-exhibition-side-${choice ?? 'default'}`}
+          aria-pressed={side === choice} onClick={() => setSide(choice)}>
+          {choice === 'left' ? t('Receive left', 'Приём слева') : choice === 'right'
+            ? t('Receive right', 'Приём справа') : t('Default', 'Обычно') }
+        </button>)}
+    </div>}
+    <small id={hintId}>{t('No rewards or career progress. Your next match setup stays unchanged.',
+      'Без наград и прогресса карьеры. Настройки следующего матча не изменятся.')}</small>
     <button type="button" className="x2-btn is-small lw-action-btn" data-testid="lw-play-club-exhibition"
-      onClick={event => open(plan, event.currentTarget, event.detail === 0)}>
+      onClick={event => open(plan, allowSide ? side : undefined, event.currentTarget, event.detail === 0)}>
       <Swords size={15} aria-hidden="true" /> {t('Play exhibition set', 'Сыграть показательный сет')}
     </button>
   </div>;
 }
 
-export function WorldBook({ state, ru, t, onOpenChapter, onPreparePair, nextIntent, disabled = false, showSeason = true, initialProfile, exhibitSearch, onExhibition }: {
+export function WorldBook({ state, ru, t, onOpenChapter, onPreparePair, nextIntent, disabled = false, showSeason = true, initialProfile, exhibitSearch, exhibitSide = false, onExhibition }: {
   state: DeltaState; ru: boolean; t: T; onOpenChapter?: OpenChapter;
   onPreparePair?: (choice: MatchChoice, keyboard: boolean) => void;
   nextIntent?: NextMatch | null;
@@ -123,7 +135,8 @@ export function WorldBook({ state, ru, t, onOpenChapter, onPreparePair, nextInte
   /** Static-render seam only; live views always start collapsed. */
   initialProfile?: string;
   exhibitSearch?: string;
-  onExhibition?: (club: number, rival: string, plan: MatchPlan, opener: HTMLButtonElement, keyboard: boolean) => void;
+  exhibitSide?: boolean;
+  onExhibition?: (club: number, rival: string, plan: MatchPlan, side: CourtSide | undefined, opener: HTMLButtonElement, keyboard: boolean) => void;
 }) {
   const clubs = worldBook(state, ru);
   const reached = clubs.flatMap(c => c.pairs);
@@ -318,8 +331,8 @@ export function WorldBook({ state, ru, t, onOpenChapter, onPreparePair, nextInte
                             })()}
                             {onExhibition && !disabled && clubExhibitionEnabled(exhibitSearch ?? '') &&
                               canPlayClubExhibition(state, club.index, pair.name) &&
-                              <ClubExhibitionPreparation ru={ru} t={t} open={(plan, opener, keyboard) =>
-                                onExhibition(club.index, pair.name, plan, opener, keyboard)} />}
+                              <ClubExhibitionPreparation ru={ru} t={t} allowSide={exhibitSide} open={(plan, side, opener, keyboard) =>
+                                onExhibition(club.index, pair.name, plan, side, opener, keyboard)} />}
                             {story !== undefined && <div className="lw-profile-story">
                               <span>{t('In your Journal', 'В вашем дневнике')}</span>
                               <StoryLink state={state} ru={ru} chapter={story} onOpen={onOpenChapter} testId="lw-profile-story" />

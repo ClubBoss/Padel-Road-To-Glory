@@ -69,3 +69,22 @@ it('changes only the near style for two selected plans; the live rally receives 
   expect(deeper.styles.near).toBe('defensive');
   expect(JSON.stringify({ state: advanced, official })).toBe(before);
 });
+
+it('rehearses either receiving role at the same seed without adding a stat or talent bonus', () => {
+  const pinned = JSON.stringify(advanced);
+  const left = clubExhibitionSetup(advanced, 0, 'Mia & Leo', 'balanced', 'left')!;
+  const right = clubExhibitionSetup(advanced, 0, 'Mia & Leo', 'balanced', 'right')!;
+  const realLeft = clubExhibitionRally(left, new LiveSet('far'), 0);
+  const realRight = clubExhibitionRally(right, new LiveSet('far'), 0);
+  const near = (point: typeof realLeft) => point.athletes.filter(actor => actor.team === 'near')
+    .map(actor => [actor.id, actor.lane, actor.x, actor.z]);
+  expect(realLeft.seed).toBe(realRight.seed);
+  expect(realLeft.serve).toEqual(realRight.serve);
+  expect(near(realLeft)).toEqual([['alex', -1, -2.4, 8], ['mateo', 1, 2.4, 2.6]]);
+  expect(near(realRight)).toEqual([['alex', 1, 2.4, 2.6], ['mateo', -1, -2.4, 8]]);
+  expect(realLeft.builds.alex?.progression).toEqual({ endurance: 0, angle: false });
+  expect(right).toEqual({ ...left, setup: { ...left.setup, courtSideV1: 'right' },
+    builds: { ...left.builds, alex: { ...left.builds.alex, courtSideV1: 'right' } } });
+  expect(clubExhibitionSetup(advanced, 0, 'Mia & Leo', 'balanced')?.setup.courtSideV1).toBeUndefined();
+  expect(JSON.stringify(advanced)).toBe(pinned);
+});

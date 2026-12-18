@@ -205,8 +205,8 @@ it('offers optional training for an ordinary post-Crown opponent, not entry to a
 it('offers a no-reward exhibition only for a named recorded ordinary rival in a previously passed club', () => {
   const historical = play({ ...base, cleared: 1 }, 'Mia & Leo', false);
   const go = () => {};
-  const render = (state = historical, initialProfile = 'Mia & Leo', params = '?clubExhibition1=1') => renderToStaticMarkup(
-    <WorldBook state={state} ru={false} t={tEn} showSeason={false} exhibitSearch={params} onExhibition={go} initialProfile={initialProfile} />);
+  const render = (state = historical, initialProfile = 'Mia & Leo', params = '?clubExhibition1=1', side = false) => renderToStaticMarkup(
+    <WorldBook state={state} ru={false} t={tEn} showSeason={false} exhibitSearch={params} exhibitSide={side} onExhibition={go} initialProfile={initialProfile} />);
   expect(render()).toMatch(/data-testid="lw-play-club-exhibition"[^>]*>[\s\S]*exhibition/);
   expect(render()).toContain('No rewards or career progress');
   expect(render()).toContain('aria-label="Exhibition plan"');
@@ -214,6 +214,9 @@ it('offers a no-reward exhibition only for a named recorded ordinary rival in a 
   expect(render()).toMatch(/aria-checked="false"[^>]*data-testid="lw-exhibition-plan-net_pressure"/);
   expect(render()).toMatch(/aria-checked="false"[^>]*data-testid="lw-exhibition-plan-patient_defense"/);
   expect(render()).not.toContain('data-testid="wx-plan-balanced"');
+  expect(render()).not.toContain('lw-exhibition-side-right');
+  expect(render(historical, 'Mia & Leo', '?clubExhibition1=1', true)).toContain('lw-exhibition-side-right');
+  expect(render(historical, 'Mia & Leo', '', true)).not.toContain('lw-exhibition-side-right');
   expect(render(historical, 'Mia & Leo', '')).not.toContain('lw-play-club-exhibition');
   expect(render({ ...historical, draft: {} as NonNullable<DeltaState['draft']> })).not.toContain('lw-play-club-exhibition');
   expect(render(historical, 'Nora & Sam')).not.toContain('lw-play-club-exhibition');

@@ -935,7 +935,10 @@ export function WaveX2CareerView({
           </aside>
         );
 
-  const exhibitionPlanLabel = exhibitionActive && PLAN_LABELS[ru ? 'ru' : 'en'][exhibitionActive.plan];
+  const exhibitionSide = exhibitionActive?.loaded.setup.courtSideV1;
+  const exhibitionPlanLabel = exhibitionActive && [PLAN_LABELS[ru ? 'ru' : 'en'][exhibitionActive.plan],
+    exhibitionSide === 'left' ? t('Receive left', 'Приём слева')
+      : exhibitionSide === 'right' ? t('Receive right', 'Приём справа') : undefined].filter(Boolean).join(' · ');
   return (<>
     {exhibitionActive && <LivePractice disposable={{
       kind: 'club-exhibition', loaded: exhibitionActive.loaded,
@@ -1379,8 +1382,9 @@ export function WaveX2CareerView({
               rememberPreparation(crownTrainingTarget);
               goFromControl('athlete', keyboard, 'training');
             } } : undefined}
-            rivalExhibition={exhibitionAvailable ? { search: exhibitionQuery, open: (club, rival, exhibitionPlan, opener, keyboard) => {
-              const loaded = clubExhibitionSetup(state, club, rival, exhibitionPlan);
+            rivalExhibition={exhibitionAvailable ? { search: exhibitionQuery, sideEnabled: courtSideEnabled,
+              open: (club, rival, exhibitionPlan, exhibitionSide, opener, keyboard) => {
+              const loaded = clubExhibitionSetup(state, club, rival, exhibitionPlan, courtSideEnabled ? exhibitionSide : undefined);
               if (!loaded) return;
               setClubExhibition({ loaded, plan: exhibitionPlan, career: state.athlete.createdAtMs, seq: state.matchSeq, opener, keyboard });
             } } : undefined}
