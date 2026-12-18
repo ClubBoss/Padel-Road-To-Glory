@@ -111,3 +111,25 @@ it('opts into a recognized remembered retriever only, while preserving the same 
   expect(opted.seed).toBe(old.seed);
   expect(JSON.stringify(earned)).toBe(saved);
 });
+
+it('borrows two already-owned equal-budget kits only in an opted-in detached exhibition', () => {
+  const equipped = advanced.archive!.equipped;
+  const owned = [
+    '1:racket:common', '3:shoes:common', '2:overgrip:rare', '4:wristband:common',
+    '1:jersey:common', '4:shorts:common', '3:jersey:common', '2:shorts:common',
+  ] as const;
+  const state = { ...advanced, archive: { ...advanced.archive!, owned: [...owned], equipped } };
+  const before = JSON.stringify(state);
+  const search = '?clubExhibition1=1&clubGearTrial1=1';
+  const project = (choice: 'reach' | 'placement') => clubExhibitionSetup(state, 0, 'Mia & Leo', 'balanced', undefined, { search, choice })!;
+  expect(clubExhibitionSetup(state, 0, 'Mia & Leo', 'balanced', undefined, { search: '', choice: 'reach' })).toBeUndefined();
+  expect(clubExhibitionSetup(advanced, 0, 'Mia & Leo', 'balanced', undefined, { search, choice: 'reach' })).toBeUndefined();
+  expect(clubExhibitionSetup(state, 3, 'Bruno & Alba', 'balanced', undefined, { search, choice: 'reach' })).toBeUndefined();
+  const reach = project('reach'), placement = project('placement');
+  expect(reach.setup.athletes.slice(1)).toEqual(placement.setup.athletes.slice(1));
+  const [a, b] = [reach, placement].map(x => x.setup.athletes[0].effective);
+  expect(a.power).toBe(b.power);
+  expect(a.agility - b.agility).toBeCloseTo(.12, 2);
+  expect(b.control - a.control).toBeCloseTo(.12, 2);
+  expect(JSON.stringify(state)).toBe(before);
+});

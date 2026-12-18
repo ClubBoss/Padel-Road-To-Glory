@@ -1,3 +1,4 @@
+import { clubExhibitionGearOptions, type ClubExhibitionGear } from './clubExhibitionGear';
 import type { CourtSide } from '../../core/types';
 import { LivingPlans, PLAN_LABELS } from '../waveX2/LivingPlans';
 import type { MatchPlan } from '../../core/match/rallyTrace';
@@ -97,12 +98,13 @@ function ClubHead({ locked, open, onToggle, children }: { locked: boolean; open:
 }
 
 /** The circuit as a world: every club, its place and school, and the pairs the career has reached. */
-function ClubExhibitionPreparation({ ru, t, allowSide, allowRivalChoices, open }: {
-  ru: boolean; t: T; allowSide: boolean; allowRivalChoices: boolean;
-  open: (plan: MatchPlan, side: CourtSide | undefined, rivalChoices: boolean, opener: HTMLButtonElement, keyboard: boolean) => void;
+function ClubExhibitionPreparation({ ru, t, allowSide, allowRivalChoices, gearOptions, open }: {
+  ru: boolean; t: T; allowSide: boolean; allowRivalChoices: boolean; gearOptions: readonly ClubExhibitionGear[];
+  open: (plan: MatchPlan, side: CourtSide | undefined, rivalChoices: boolean, opener: HTMLButtonElement, keyboard: boolean, gear?: ClubExhibitionGear) => void;
 }) {
   const [plan, setPlan] = useState<MatchPlan>('balanced');
   const [side, setSide] = useState<CourtSide>();
+  const [gear, setGear] = useState<ClubExhibitionGear>();
   const [rivalChoices, setRivalChoices] = useState(false);
   const hintId = useId();
   return <div className="lw-exhibition-preparation" data-testid="lw-exhibition-preparation">
@@ -118,6 +120,17 @@ function ClubExhibitionPreparation({ ru, t, allowSide, allowRivalChoices, open }
             ? t('Receive right', 'Приём справа') : t('Default', 'Обычно') }
         </button>)}
     </div>}
+    {gearOptions.length > 0 && <fieldset>
+      <legend>{t('Exhibition kit only', 'Комплект только для показательного сета')}</legend>
+      <select aria-label={t('Exhibition kit only', 'Комплект только для показательного сета')} data-testid="lw-exhibition-gear" value={gear ?? ''}
+        onChange={event => setGear(gearOptions.find(choice => choice === event.currentTarget.value))}>
+        <option value="">{t('Keep worn kit', 'Оставить надетый комплект')}</option>
+        <option value="reach">{t('Reach kit: more agility, less control', 'Комплект на подвижность: больше ловкости, меньше контроля')}</option>
+        <option value="placement">{t('Placement kit: more control, less agility', 'Комплект на точность: больше контроля, меньше ловкости')}</option>
+      </select>
+      <small>{t('Both trial kits are owned and have equal total bonuses. Worn gear stays unchanged.',
+        'Оба комплекта уже ваши, суммарные бонусы равны. Надетая экипировка не изменится.')}</small>
+    </fieldset>}
     {allowRivalChoices && <label className="lw-exhibition-style">
       <input type="checkbox" data-testid="lw-exhibition-rival-choices" checked={rivalChoices}
         onChange={event => setRivalChoices(event.currentTarget.checked)} />
@@ -128,7 +141,7 @@ function ClubExhibitionPreparation({ ru, t, allowSide, allowRivalChoices, open }
     <small id={hintId}>{t('No rewards or career progress. Your next match setup stays unchanged.',
       'Без наград и прогресса карьеры. Настройки следующего матча не изменятся.')}</small>
     <button type="button" className="x2-btn is-small lw-action-btn" data-testid="lw-play-club-exhibition"
-      onClick={event => open(plan, allowSide ? side : undefined, allowRivalChoices && rivalChoices, event.currentTarget, event.detail === 0)}>
+      onClick={event => open(plan, allowSide ? side : undefined, allowRivalChoices && rivalChoices, event.currentTarget, event.detail === 0, gear && gearOptions.includes(gear) ? gear : undefined)}>
       <Swords size={15} aria-hidden="true" /> {t('Play exhibition set', 'Сыграть показательный сет')}
     </button>
   </div>;
@@ -144,7 +157,7 @@ export function WorldBook({ state, ru, t, onOpenChapter, onPreparePair, nextInte
   initialProfile?: string;
   exhibitSearch?: string;
   exhibitSide?: boolean;
-  onExhibition?: (club: number, rival: string, plan: MatchPlan, side: CourtSide | undefined, rivalChoices: boolean, opener: HTMLButtonElement, keyboard: boolean) => void;
+  onExhibition?: (club: number, rival: string, plan: MatchPlan, side: CourtSide | undefined, rivalChoices: boolean, opener: HTMLButtonElement, keyboard: boolean, gear?: ClubExhibitionGear) => void;
 }) {
   const clubs = worldBook(state, ru);
   const reached = clubs.flatMap(c => c.pairs);
@@ -341,8 +354,9 @@ export function WorldBook({ state, ru, t, onOpenChapter, onPreparePair, nextInte
                               canPlayClubExhibition(state, club.index, pair.name) &&
                               <ClubExhibitionPreparation ru={ru} t={t} allowSide={exhibitSide}
                                 allowRivalChoices={canUseClubRivalChoices(state, club.index, pair.name, exhibitSearch ?? '')}
-                                open={(plan, side, rivalChoices, opener, keyboard) =>
-                                  onExhibition(club.index, pair.name, plan, side, rivalChoices, opener, keyboard)} />}
+                                gearOptions={clubExhibitionGearOptions(state, exhibitSearch ?? '')}
+                                open={(plan, side, rivalChoices, opener, keyboard, gear) =>
+                                  onExhibition(club.index, pair.name, plan, side, rivalChoices, opener, keyboard, gear)} />}
                             {story !== undefined && <div className="lw-profile-story">
                               <span>{t('In your Journal', 'В вашем дневнике')}</span>
                               <StoryLink state={state} ru={ru} chapter={story} onOpen={onOpenChapter} testId="lw-profile-story" />

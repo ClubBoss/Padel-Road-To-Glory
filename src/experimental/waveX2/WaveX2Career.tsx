@@ -1,3 +1,4 @@
+import type { ClubExhibitionGear } from '../livingWorld7/clubExhibitionGear';
 import { CrownClubSeries, type CrownSeriesControls } from '../livingWorld7/CrownClubSeries';
 import { CompletedTourJournal } from './CompletedTourJournal';
 import { completedTourJournalEnabled } from '../w19/tourJournal';
@@ -116,7 +117,7 @@ export function WaveX2Career({
   onOpenCollection?: (keyboard: boolean) => void;
   partnershipControls?: PartnershipPursuitControls;
   sweepFollow?: { toggle: () => void; progress?: { value: number; max: number } };
-  rivalExhibition?: { search: string; sideEnabled: boolean; open: (club: number, rival: string, plan: MatchPlan, side: CourtSide | undefined, rivalChoices: boolean, opener: HTMLButtonElement, keyboard: boolean) => void };
+  rivalExhibition?: { search: string; sideEnabled: boolean; open: (club: number, rival: string, plan: MatchPlan, side: CourtSide | undefined, rivalChoices: boolean, opener: HTMLButtonElement, keyboard: boolean, gear?: ClubExhibitionGear) => void };
   crownSeries?: CrownSeriesControls;
   crownTraining?: { rival: string; open: (keyboard: boolean) => void };
   onPlanClubSet?: (name: string, keyboard: boolean) => void;
