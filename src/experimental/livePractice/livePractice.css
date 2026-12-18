@@ -1054,3 +1054,21 @@
 }
 
 .live-practice-rehearsals { display: grid; gap: 6px; }
+
+/* Private exhibition: keep its non-interactive mode visible beside live scoring. */
+.live-practice .live-practice-score[data-club-exhibition] {
+  min-inline-size: 0;
+  flex-wrap: wrap;
+  justify-content: center;
+  row-gap: 2px;
+}
+.live-club-exhibition-label {
+  flex: 0 0 100%;
+  min-inline-size: 0;
+  color: var(--practice-ink);
+  font-size: .72rem;
+  line-height: 1.15;
+  text-align: center;
+  overflow-wrap: anywhere;
+  pointer-events: none;
+}
