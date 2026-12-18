@@ -139,7 +139,7 @@ export function WaveX2CareerView({
   rpgGain,
   newPoint = false,
   liveRecord,
-  changeoverRematch,
+  readSettledChangeover,
   state,
   ru,
   t,
@@ -199,7 +199,7 @@ export function WaveX2CareerView({
   cupBlocked?: CupEntryBlock;
   convergence?: { rpg: RpgState; earth?: number; earthSessionId?: string; athletePlan?: boolean; act: (action: CandidateAction) => void; cup?: string };
   liveRecord?: LiveMatchRecord;
-  changeoverRematch?: (expected: DeltaState) => Readonly<{from: MatchPlan; to: MatchPlan}> | undefined;
+  readSettledChangeover?: (expected: DeltaState) => Readonly<{from: MatchPlan; to: MatchPlan}> | undefined;
   uxVariant?: 'wave-x2' | 'wave-x3';
   state: DeltaState;
   ru: boolean;
@@ -668,8 +668,11 @@ export function WaveX2CareerView({
   const [failedSeq, setFailedSeq] = useState<number>();
   const resultB = playtest && integrity && beta;
   const resultBusy = Boolean(equipping) || disabled;
-  const verifiedChangeover = lossSetupReview?.development === 'live' && !lossSetupReview.champion && !resultBusy
-    ? changeoverRematch?.(state) : undefined;
+  const changeoverTarget = !resultBusy && !pendingPlay
+    ? rewardInfo?.won ? winDevelopment
+      : lossSetupReview?.development === 'live' && !lossSetupReview.champion ? lossSetupReview : undefined
+    : undefined;
+  const verifiedChangeover = changeoverTarget ? readSettledChangeover?.(state) : undefined;
   const trialResultIntent = preparedIntent ?? (rewardInfo?.won ? next : rewardInfo &&
     matchIntent(state,{kind:'ordinary',name:rewardInfo.rival}));
   const trialTarget = modal && clubhouse && preparationNamespace && developmentPreparationEnabled &&
@@ -1683,13 +1686,18 @@ export function WaveX2CareerView({
               goFromControl('career',keyboard);
               requestAnimationFrame(()=>routeContent.current?.querySelector('[data-testid="wx-crown-series"]')?.scrollIntoView({block:'start'}));
             } : undefined}
-          changeoverReview={verifiedChangeover ? {...verifiedChangeover, open: keyboard => {
-            if (resultBusy || quickBusy.current || changeoverRematch?.(state) !== verifiedChangeover) return;
-            const target = resolveLossPreparation(true);
-            if (target?.development !== 'live' || target.champion || target.rival !== lossSetupReview?.rival) return;
+          changeoverReview={verifiedChangeover && changeoverTarget ? {...verifiedChangeover, rival:changeoverTarget.rival, open: keyboard => {
+            if (resultBusy || quickBusy.current || readSettledChangeover?.(state) !== verifiedChangeover) return;
+            const target = rewardInfo.won
+              ? resultWinDevelopmentTarget(state, rewardInfo, next, {record:liveRecord, latestCredit:convergence?.rpg.earnedSets.at(-1)})
+              : resolveLossPreparation(true);
+            if (target?.development !== 'live' || target.champion || target.rival !== changeoverTarget.rival) return;
+            const side = rewardInfo.won && preparedIntent?.rivalName === target.rival && preparedDevelopment
+              ? courtSide : target.side;
             setChoice(undefined);
             setPlan(verifiedChangeover.to);
-            rememberPreparation({...target, plan:verifiedChangeover.to});
+            if (rewardInfo.won) setCourtSide(side);
+            rememberPreparation({...target, plan:verifiedChangeover.to, ...(side ? {side} : {})});
             onDismissReward(state);
             goFromControl('matchday', keyboard);
           }} : undefined}

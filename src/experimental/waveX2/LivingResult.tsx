@@ -69,7 +69,7 @@ interface LivingResultProps {
   onTrain: () => void;
   trialDecision?: TrialResultControls;
   onReviewCrownSeries?: (keyboard:boolean)=>void;
-  changeoverReview?: {from: MatchPlan; to: MatchPlan; open: (keyboard: boolean) => void};
+  changeoverReview?: {rival: string; from: MatchPlan; to: MatchPlan; open: (keyboard: boolean) => void};
   liveLossSetupReview?: {rival: string; academy?: boolean; open: (keyboard: boolean) => void};
   liveWinSetupReview?: {rival: string; open: (keyboard: boolean) => void};
   quickControlReview?: {rival: string; succeeded: number; attempts: number; open: (keyboard: boolean) => void};
@@ -698,14 +698,17 @@ export function LivingResult({
             data-testid="wx-crown-series-return" onClick={event=>onReviewCrownSeries(event.detail===0)}>
             {t('Back to Crown Club Series','К клубной серии после Короны')}
           </button>}
-          {lossSetup && changeoverReview && <>
+          {changeoverReview && setupReview?.rival === changeoverReview.rival && <>
             <p className="x2-small" data-testid="wx-result-changeover">
               {t(`After game 1: ${tactic(changeoverReview.from)} → ${tactic(changeoverReview.to)}`,
                 `После первого гейма: ${tactic(changeoverReview.from)} → ${tactic(changeoverReview.to)}`)}
             </p>
             <button type="button" className="x2-btn is-quiet" style={{minHeight:44}} data-testid="wx-reward-use-changeover"
               onClick={event=>changeoverReview.open(event.detail===0)}>
-              {t(`Prepare rematch with ${tactic(changeoverReview.to)}`, `Подготовить реванш: ${tactic(changeoverReview.to)}`)}
+              {winSetup
+                ? t(`Prepare vs ${changeoverReview.rival} with ${tactic(changeoverReview.to)}`,
+                    `Подготовиться к ${changeoverReview.rival}: ${tactic(changeoverReview.to)}`)
+                : t(`Prepare rematch with ${tactic(changeoverReview.to)}`, `Подготовить реванш: ${tactic(changeoverReview.to)}`)}
             </button>
           </>}
           {setupReview && <button type="button" className="x2-btn is-quiet" style={{ minHeight: 44 }}

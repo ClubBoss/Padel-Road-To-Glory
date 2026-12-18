@@ -5,7 +5,7 @@ import { CandidateCareer } from './candidateCareer';
 import { MemoryAuthority } from './authority';
 import { preparedLiveSetup } from './deltaAdapter';
 import { LiveMatchRecorder, setupDigestOf, verifyLiveRecord } from './record';
-import { decodeCandidate, encodeCandidate, settledChangeoverRematch } from './candidateSave';
+import { decodeCandidate, encodeCandidate, settledLiveChangeover } from './candidateSave';
 import { restoreCheckpoint } from './isolation';
 
 it('fences one checkpoint-only choice at a genuine finished game, resumes it, and settles exactly once', async () => {
@@ -76,8 +76,8 @@ it('fences one checkpoint-only choice at a genuine finished game, resumes it, an
   expect(final.save.rpg?.earnedSets).toEqual([finished.matchId]);
   expect(final.save.result?.source === 'live' && final.save.result.record.changeover).toEqual(changeover);
   expect((await authority.claim(finished.slot))?.state).toBe('applied');
-  expect(settledChangeoverRematch(final.save)).toEqual({from:'balanced', to:'net_pressure'});
-  expect(settledChangeoverRematch({...final.save, rpg: {...final.save.rpg!,earnedSets:[]}})).toBeUndefined();
-  expect(settledChangeoverRematch({...final.save, identity:'unrelated'})).toBeUndefined();
-  expect(settledChangeoverRematch({...final.save, result: {...final.save.result!}})).toBeUndefined();
+  expect(settledLiveChangeover(final.save)).toEqual({from:'balanced', to:'net_pressure'});
+  expect(settledLiveChangeover({...final.save, rpg: {...final.save.rpg!,earnedSets:[]}})).toBeUndefined();
+  expect(settledLiveChangeover({...final.save, identity:'unrelated'})).toBeUndefined();
+  expect(settledLiveChangeover({...final.save, result: {...final.save.result!}})).toBeUndefined();
 });

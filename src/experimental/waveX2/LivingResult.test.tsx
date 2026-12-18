@@ -870,7 +870,7 @@ it('offers setup review separately from immediate rematch only on the matching o
   const state = createArchiveCareer(1000, 'sport-stable');
   const props = {...actions, clubhouse: true, state, reward: loss,
     liveLossSetupReview: {rival: loss.rival, open: noOp},
-    changeoverReview: {from:'balanced' as const, to:'net_pressure' as const, open:noOp}};
+    changeoverReview: {rival:loss.rival, from:'balanced' as const, to:'net_pressure' as const, open:noOp}};
   const render = (change: Partial<typeof props & {problemText: string}> = {}) =>
     renderToStaticMarkup(<LivingResult {...props} {...change} />);
   expect(render()).toContain('data-testid="wx-reward-review-rematch"');
@@ -928,6 +928,12 @@ it('offers an early winner a no-spend route to the same next ordinary setup with
   const render = (change: Partial<Parameters<typeof LivingResult>[0]> = {}) => renderToStaticMarkup(
     <LivingResult {...actions} clubhouse explainRewardSource reward={reward} liveRecord={liveRecord}
       state={state} nextIntent={nextIntent} canSpendDevelopmentPoint={false} liveWinSetupReview={liveWinSetupReview} {...change} />);
+  expect(render()).not.toContain('wx-reward-use-changeover');
+  const changeoverReview = {from:'balanced' as const, to:'net_pressure' as const, open:noOp, rival:'Nora & Sam'};
+  const withSwitch = (change: Partial<Parameters<typeof LivingResult>[0]> = {}) => render({changeoverReview,...change});
+  expect(withSwitch()).toContain('Prepare vs Nora &amp; Sam with Net pressure');
+  expect(withSwitch()).toContain('Review next setup');
+  expect(withSwitch({changeoverReview:{...changeoverReview,rival:'Mia & Leo'}})).not.toContain('wx-reward-use-changeover');
   const html = render();
   expect(html).toContain('data-testid="wx-reward-review-next"');
   expect(html).toContain('Review next setup');
@@ -948,6 +954,7 @@ it('offers an early winner a no-spend route to the same next ordinary setup with
     { liveRecord: { ...liveRecord, setup: { ...liveRecord.setup, seq: 2 } } },
     { liveRecord: { ...liveRecord, setup: { ...liveRecord.setup, champion: true } } }]) {
     expect(render(change)).not.toContain('wx-reward-review-next');
+    expect(withSwitch(change)).not.toContain('wx-reward-use-changeover');
   }
 });
 

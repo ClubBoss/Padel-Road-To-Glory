@@ -166,7 +166,7 @@ const verifiedChangeovers = new WeakMap<SavedLiveResult, Readonly<{
   from: NonNullable<LiveMatchRecord['changeover']>['plan']; to: NonNullable<LiveMatchRecord['changeover']>['plan'];
 }>>();
 
-export function settledChangeoverRematch(save: CandidateSave) {
+export function settledLiveChangeover(save: CandidateSave) {
   const { result, delta } = save;
   if (result?.source !== 'live' || save.interrupted || save.reservation || delta.draft || delta.tour?.active || delta.last ||
       result.receipt.identity !== save.identity || result.receipt.seq !== delta.matchSeq ||
