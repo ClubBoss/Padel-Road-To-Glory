@@ -1,3 +1,4 @@
+import { TwoDrillPlan, type DrillPlanTarget } from './HomeDrillItinerary';
 import { ArrowUpRight, ChevronDown, Coins, Footprints, Monitor, Mountain, Star, Target, Users, Video, Zap } from 'lucide-react';
 import { useEffect, useRef, useState, type ReactNode } from 'react';
 import type { PrimaryAxisId } from '../../core/types';
@@ -137,8 +138,9 @@ function CollectBank({ prop, state, plan, disabled, available, compact, t }: {
   </button>;
 }
 
-export function IncHomePanel({ prop, state, ru, t, disabled, earthActive, earthCapped, reviewTrainerDrill, movePreparation, fundedRepeat, lifestyleB = false, clubhouse = false }: {
+export function IncHomePanel({ prop, state, ru, t, disabled, earthActive, earthCapped, reviewTrainerDrill, movePreparation, fundedRepeat, drillPlan, lifestyleB = false, clubhouse = false }: {
   fundedRepeat?: FundedRepeat;
+  drillPlan?: DrillPlanTarget;
   lifestyleB?: boolean;
   movePreparation?: { rival: string; phase: 'hold' | 'moved'; open: (keyboard: boolean) => void; relocate: () => void };
   reviewTrainerDrill?: { axis: PrimaryAxisId; open: (keyboard: boolean) => void }; clubhouse?: boolean; earthActive?: boolean; earthCapped?: boolean; prop: IncrementalProp; state: DeltaState; ru: boolean; t: T; disabled: boolean }) {
@@ -263,6 +265,8 @@ export function IncHomePanel({ prop, state, ru, t, disabled, earthActive, earthC
 
       {repeatAxis && fundedRepeat && <FundedHomeRepeat key={`${state.athlete.createdAtMs}/${state.matchSeq}/${repeatAxis}/${fundedRepeat.rival}`}
         axis={repeatAxis} target={fundedRepeat} t={t} />}
+      {lifestyleB && clubhouse && drillPlan && !earthActive && <TwoDrillPlan
+        key={drillPlan.namespace + drillPlan.key} target={drillPlan} state={state} disabled={disabled} t={t} />}
 
       {clipDecision && <section data-testid="inc2-computer-clip-choice" aria-label={t('Computer and clips', 'Компьютер и ролики')}>
         <div className="inc2-row">

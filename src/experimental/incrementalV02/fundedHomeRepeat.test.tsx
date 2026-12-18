@@ -69,3 +69,15 @@ it('only opts in on the isolated v2 route, not on other routes, v1, or the origi
   expect(fundedHomeRepeatEnabled(chain + '&inc2eco=v2&lifeB=1','/')).toBe(false);
   expect(fundedHomeRepeatEnabled('lifeB=1&inc2eco=v2','/playtest')).toBe(false);
 });
+
+it('offers an optional manual two-drill plan without payment or prior trainer on the opt-in Home', () => {
+  const start = vi.fn(async () => true);
+  const drillPlan = { namespace: 'career', key: 'Nora', rival: 'Nora & Sam', start };
+  const active = panel(fresh(), { drillPlan, lifestyleB: true });
+  expect(active).toContain('data-testid="inc2-two-drills"');
+  expect(active).toContain('Start first drill');
+  expect(active).not.toContain('Start second drill');
+  expect(panel(fresh(), { drillPlan, lifestyleB: false })).not.toContain('inc2-two-drills');
+  expect(panel(fresh(), { drillPlan, lifestyleB: true, earthActive: true })).not.toContain('inc2-two-drills');
+  expect(start).not.toHaveBeenCalled();
+});

@@ -1,3 +1,5 @@
+import { drillLeg, phaseOf, readDrillPlan } from '../incrementalV02/twoDrillPlan';
+import type { DrillPlanTarget } from '../incrementalV02/HomeDrillItinerary';
 import { sameAcademyRematch } from './academyRematch';
 import { useObjectivePreference } from '../livingWorld7/useObjectivePreference';
 import { partnershipPreference, partnershipPursuit, startPartnershipPursuit } from '../livingWorld7/partnershipPursuit';
@@ -853,6 +855,35 @@ export function WaveX2CareerView({
       });
       return started;
     } } : undefined;
+  // UI preference only; every leg uses the existing guarded activity write.
+  const routineTarget = selectedForFundedRepeat;
+  const routineNamespace = preparationNamespace;
+  const routineKey = routineTarget && JSON.stringify([routineTarget.career, routineTarget.seq, routineTarget.frontier,
+    routineTarget.rival, routineTarget.plan, routineTarget.side]);
+  const routineAuthority = useRef<{ namespace: string; key: string } | undefined>(undefined);
+  const routeForDrillPlan = tab === 'home' && !drillOpen && clubhouseV2 && contextualDrill &&
+    lifestyleB && developmentPreparationEnabled && trainingMode === 'live' && routineTarget && !routineTarget.champion &&
+    routineNamespace && routineKey && convergence && convergence.earth === undefined && !pendingPlay && !onReopen && !problemText && !modal && !state.draft && !state.tour?.active && incremental
+    ? { namespace: routineNamespace, key: routineKey, target: routineTarget } : undefined;
+  const drillPlan: DrillPlanTarget | undefined = routeForDrillPlan
+    ? { namespace: routeForDrillPlan.namespace, key: routeForDrillPlan.key, rival: routeForDrillPlan.target.rival, start: async (request, leg) => {
+      const requestedId = drillLeg(request, leg);
+      const next = await onDevelop(current => {
+        const stored = readDrillPlan(routeForDrillPlan.namespace);
+        if (routineAuthority.current?.namespace !== routeForDrillPlan.namespace || routineAuthority.current.key !== routeForDrillPlan.key ||
+            !stored || stored.id !== request.id || stored.attempted !== leg || stored.target !== routineKey ||
+            stored.axes[0] !== request.axes[0] || stored.axes[1] !== request.axes[1] ||
+            !preparationChoice(current, routeForDrillPlan.target, true) ||
+            phaseOf(stored, current) !== (leg === 0 ? 'first' : 'second')) return current;
+        return startHomeProgram(current, request.axes[leg], false, requestedId);
+      });
+      if (!next || next.development?.home?.drillId !== requestedId ||
+          phaseOf(request, next) !== (leg === 0 ? 'first-active' : 'second-active')) return false;
+      if (routineAuthority.current?.namespace === routeForDrillPlan.namespace && routineAuthority.current.key === routeForDrillPlan.key)
+        rememberCommittedTraining(routeForDrillPlan.target);
+      return true;
+    } } : undefined;
+  routineAuthority.current = routeForDrillPlan;
   const reviewLivePartner = developmentPreparationEnabled && preparationNamespace && trainingMode === 'live' &&
     trainingTarget && !trainingTarget.champion && state.cleared > 0 && !pendingPlay && !disabled
     ? (keyboard: boolean) => {
@@ -1191,7 +1222,7 @@ export function WaveX2CareerView({
             onUpgradeHome={() => void onDevelop(improveDeltaHome)}
             onCollect={() => void onDevelop(collectDelta)}
             incremental={incremental ? { tier: incremental.inc.tier, tiers: configOf(incremental.inc).maxTiers,
-              panel: <IncHomePanel clubhouse={clubhouse} reviewTrainerDrill={trainerDrillReview} movePreparation={movePreparation} fundedRepeat={fundedRepeat} lifestyleB={lifestyleB && !drillOpen && !problemText && !pendingPlay} earthActive={convergence?.earth !== undefined} earthCapped={Boolean(convergence && convergence.rpg.effort.endurance >= 90)} prop={incremental} state={state} ru={ru} t={t} disabled={disabled || Boolean(onReopen)} /> } : undefined}
+              panel: <IncHomePanel clubhouse={clubhouse} reviewTrainerDrill={trainerDrillReview} movePreparation={movePreparation} fundedRepeat={fundedRepeat} drillPlan={drillPlan} lifestyleB={lifestyleB && !drillOpen && !problemText && !pendingPlay} earthActive={convergence?.earth !== undefined} earthCapped={Boolean(convergence && convergence.rpg.effort.endurance >= 90)} prop={incremental} state={state} ru={ru} t={t} disabled={disabled || Boolean(onReopen)} /> } : undefined}
           />
         )}
         {tab === 'athlete' && athleteTab === 'training' && !premiumAthlete && convergence && <LegacyAthlete cupWithRpg={experience} rpg={convergence.rpg}

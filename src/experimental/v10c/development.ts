@@ -9,13 +9,17 @@ export const COACH_MS = 30_000;
 export const COACH_CAP = 2;
 export const COACH_RECHARGE_MS = 3_600_000;
 export const HOME_EQUIPMENT_COST = 2000;
-export type Program = { axis: PrimaryAxisId; remainingMs: number; durationMs: number; effort: number; paused: boolean };
+export type Program = { axis: PrimaryAxisId; remainingMs: number; durationMs: number; effort: number; paused: boolean; drillId?: string };
+export const validDrillId = (id: unknown): id is string => typeof id === 'string' &&
+  /^[\da-f]{8}(?:-[\da-f]{4}){3}-[\da-f]{12}:[01]$/.test(id);
 export type Development = {
   version: 1;
   effort: PrimaryAxes;
   equipment: PrimaryAxisId[];
   home: Program | null;
   coach: Program | null;
+  /** Latest full tagged Short Home drill only; optional, ignored by legacy readers. */
+  homeCompletion?: { id: string; axis: PrimaryAxisId; career: number; seq: number };
   appointments: number;
   rechargeMs: number;
   /** V0.2 (flag-gated): exact effort at the current level when a curve is active. Old code ignores it;
@@ -51,11 +55,14 @@ export function homeCredit(s: DeltaState, axis: PrimaryAxisId, extended = false,
   if (!curve) return base;
   return base + Math.max(0, Math.floor(curve.bonus({ axis, remainingMs: 0, durationMs: 0, effort: base, paused: false }, 'home')));
 }
-export function startHomeProgram(s: DeltaState, axis: PrimaryAxisId, extended = false): DeltaState {
+export function startHomeProgram(s: DeltaState, axis: PrimaryAxisId, extended = false, drillId?: string): DeltaState {
   const d = s.development;
   if (!d || d.home || d.coach || s.training || s.draft || !AXES.includes(axis) || s.athlete.axes[axis] >= 30) return s;
+  const receipt = d.homeCompletion;
+  if (drillId !== undefined && (extended || !validDrillId(drillId) ||
+      (receipt?.id === drillId && receipt.career === s.athlete.createdAtMs && receipt.seq === s.matchSeq))) return s;
   const durationMs = extended ? (s.world?.functional?FOCUSED_HOME_MS:EXTENDED_HOME_MS) : HOME_MS;
-  return { ...s, development: { ...d, home: { axis, remainingMs: durationMs, durationMs, effort: homeEffort(s, axis) * (extended ? 5 : 1), paused: false } } };
+  return { ...s, development: { ...d, home: { axis, remainingMs: durationMs, durationMs, effort: homeEffort(s, axis) * (extended ? 5 : 1), paused: false, ...(drillId === undefined ? {} : { drillId }) } } };
 }
 export function toggleHomeProgram(s: DeltaState): DeltaState {
   const d = s.development;
@@ -141,7 +148,14 @@ export function advanceDevelopment(s: DeltaState, elapsed: number, duringMatch: 
     const used = Math.min(p.remainingMs, elapsed);
     elapsed -= used;
     next = { ...next, development: { ...next.development!, [kind]: used === p.remainingMs ? null : { ...p, remainingMs: p.remainingMs - used } } };
-    if (used === p.remainingMs) next = credit(next, p, kind, curve);
+    if (used === p.remainingMs) {
+      next = credit(next, p, kind, curve);
+      if (validDrillId(p.drillId) || next.development!.homeCompletion) {
+        const { homeCompletion: _old, ...development } = next.development!;
+        next = { ...next, development: { ...development,
+          ...(kind === 'home' && p.durationMs === HOME_MS && validDrillId(p.drillId) ? { homeCompletion: { id: p.drillId, axis: p.axis, career: next.athlete.createdAtMs, seq: next.matchSeq } } : {}) } };
+      }
+    }
   }
   return next;
 }
