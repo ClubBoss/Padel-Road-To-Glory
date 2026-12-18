@@ -16,6 +16,7 @@ import { courtBackAction } from './courtLeave';
 import { ClubhouseSoundSwitch } from './ClubhouseSoundSwitch';
 import { frozenCourtBrief, frozenCourtPartner } from './frozenCourtBrief';
 import { FrozenCourtPausePortrait } from './FrozenCourtPausePortrait';
+import { X3PairArt } from '../waveX3/X3PairArt';
 import { readyServiceMarker } from '../integratedMatch/readyServiceMarker';
 import { appliedSoftAngle, clearSurfaceCueAtContact, clubhouseGlassCue, fastAutoTouchHint, isManualReturnCue, isResolvedSwingCue, liveReadoutPriority, manualHandoffReadout, manualReturnCue, missedSwingCue } from './clubhouseLiveCue';
 import { wrapCourtSettingsFocus } from './courtSettingsFocus';
@@ -27,6 +28,7 @@ import { buildRehearsalSetup, canOfferPracticeRehearsal, firstPairReply, pairReh
 import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { ArrowLeft, Move, Pause, Play, RotateCcw, Settings, Volume2, VolumeX, X } from 'lucide-react';
 import { PadelMatchRenderer } from '../integratedMatch/PadelMatchRenderer';
+import { venueCourtLabel, venueIsIndoor, type CourtVenueSpec } from '../integratedMatch/venueAtmosphere';
 import type { StageRect } from '../integratedMatch/courtProjection';
 import { computeCourtStageRect } from '../integratedMatch/courtProjection';
 import { loadPadelSpritePack, type PadelSpritePack } from '../integratedMatch/spriteAtlas';
@@ -496,7 +498,10 @@ export function LivePractice({ disposable }: { disposable?: DisposableLiveSet | 
     const continuousCourt = premium && continuousPresentation;
     const clubhousePresentation = clubhouseHud && continuousCourt;
     const tracker = new LocomotionTracker(premium, continuousCourt, clubhousePresentation);
-    const audio = (compareAudio || experience) ? new CourtSound(clubhousePresentation) : null;
+    const courtVenue: CourtVenueSpec | undefined = loaded.current?.setup
+      ? { frontierIndex: loaded.current.setup.frontierIndex, champion: loaded.current.setup.champion }
+      : undefined;
+    const audio = (compareAudio || experience) ? new CourtSound(clubhousePresentation && venueIsIndoor(courtVenue)) : null;
     if (experience && audio) {
       audio.configure('court', feedbackRef.current ? 0.72 : 0);
       // Play/Resume was already a gesture in the parent career when available.
@@ -873,6 +878,7 @@ export function LivePractice({ disposable }: { disposable?: DisposableLiveSet | 
             if (pattern) vibrate(pattern);
           }
           if (event.kind === 'stroke') {
+            if (point.hits !== display.shots) update({ shots: point.hits });
             if (clubhouseHud && (display.cue === 'partnerReturn' || isManualReturnCue(display.cue))) {
               update({ cue: undefined, cueTier: undefined });
             }
@@ -937,9 +943,15 @@ export function LivePractice({ disposable }: { disposable?: DisposableLiveSet | 
             const fault = point.result.reason === 'service_fault' ? (attempt === 2 ? 'double' : 'fault') : undefined;
             if (fault) update({ cue: 'fault' });
             const settled = liveSetStatus(liveSet, fault);
+            const nextGameBeat = clubhouseHud ? earnedGameBeat(display.set, settled, point.result.winner) : undefined;
+            if (audio && playback.speed === 1) {
+              if (fault === 'fault') audio.playCadence('fault');
+              else if (settled.winner) audio.playCadence(settled.winner === 'near' ? 'set_win' : 'set_loss');
+              else if (nextGameBeat) audio.playCadence(nextGameBeat === 'near' ? 'game_win' : 'game_loss');
+            }
             update({ phase: 'ended', authority: 'auto', result: point.result, shots: point.hits, near: liveSet.games.near, far: liveSet.games.far,
               terminal, changeover:changeoverPilot && recorder?.changeoverAvailable ? {activeStyle:recorder.setup.styles.near} : undefined,
-              gameBeat: clubhouseHud ? earnedGameBeat(display.set, settled, point.result.winner) : undefined,
+              gameBeat: nextGameBeat,
               set: settled, cue: fault ? 'fault' : display.cue });
           } else {
             const run = display.academyRun;
@@ -995,7 +1007,15 @@ export function LivePractice({ disposable }: { disposable?: DisposableLiveSet | 
       const presented = selective ? courtFeel(frame, shown, guideRef.current, reducedMotion, wave1Readability, continuousPresentation, ballOnsetContrast, clubhousePresentation) : frame;
       const readyServer = readyServiceMarker(clubhouseHud && shown === point && !point.result,
         display.phase, point.ready, point.serve, display.set);
-      renderer.render(ctx!, readyServer ? { ...presented, readyServer } : presented, pack, width, height, courtFirstStage(width, height, computeCourtStageRect(width, height, 'Cplus')), {
+      const readyServeBox = clubhouseHud && shown === point && !point.result && display.phase === 'ready' && point.ready && point.serve
+        ? { server: point.serve.server, deuce: point.serve.deuce, attempt: point.serve.attempt }
+        : undefined;
+      renderer.render(ctx!, {
+        ...presented,
+        ...(readyServer ? { readyServer } : {}),
+        ...(readyServeBox ? { readyServeBox } : {}),
+        ...(courtVenue ? { venue: courtVenue } : {}),
+      }, pack, width, height, courtFirstStage(width, height, computeCourtStageRect(width, height, 'Cplus')), {
         locale, reducedMotion, showContactOverlay: false, elapsedSec: shown.tick * STEP, ballNameplateGap, ballNameplateCutout: ballOnsetContrast,
       });
       if (audit && auditTick !== point.tick) {
@@ -1070,6 +1090,9 @@ export function LivePractice({ disposable }: { disposable?: DisposableLiveSet | 
   }, [audioMode, muted, volume, compareAudio]);
 
   const exhibitionSetup = careerEntry ? loadedSetup?.setup : undefined;
+  const courtVenuePill = clubhouseHud && exhibitionSetup && !personalWarmup && !rehearsal
+    ? venueCourtLabel({ frontierIndex: exhibitionSetup.frontierIndex, champion: exhibitionSetup.champion }, locale, clubExhibition)
+    : undefined;
   const showExitNote = checkpointExit && hud.phase === 'paused' && !menuOpen && !finishing;
   const translated = (en: string, ru: string) => locale === 'ru' ? ru : en;
   const regularPracticeHref = '/practice/live?lang=' + locale;
@@ -1208,6 +1231,9 @@ export function LivePractice({ disposable }: { disposable?: DisposableLiveSet | 
                 <span className="live-practice-auto-touch">{translated('Auto · Touch for 1× control', 'Авто · Касание: управление 1×')}</span>
               </> : modeLabel}
             </span>
+            {courtVenuePill && hud.phase === 'ready' && !clubExhibitionLabel && (
+              <span className="live-court-venue-pill" data-testid="live-court-venue">{courtVenuePill}</span>
+            )}
             {hud.phase === 'ready' && <span className="live-practice-serve">
               {clubhouseHud && hud.serveHandoff === hud.set.server && hud.set.attempt === 1
                 ? translated(`New server · ${exhibition?.names?.[hud.set.server] ?? t.names[hud.set.server]}`,
@@ -1219,6 +1245,11 @@ export function LivePractice({ disposable }: { disposable?: DisposableLiveSet | 
               <span className="live-practice-cue" data-tier={hud.cueTier ?? 'normal'} data-cue={clubhouseHud ? hud.cue : undefined}>{hud.cue === 'partnerReturn' && exhibition?.names?.mateo
                 ? translated(`${exhibition.names.mateo} kept it in play`, `${exhibition.names.mateo}: мяч в игре`)
                 : t[hud.cue]}</span>
+            )}
+            {clubhouseHud && hud.phase === 'live' && hud.shots >= 6 && (
+              <span className="live-rally-pill" data-testid="live-rally-counter">
+                {translated(`${hud.shots} shots`, `${hud.shots} уд.`)}
+              </span>
             )}
             {handoff.releaseHint && <span>{translated('Release to return to Auto', 'Отпустите для автоигры')}</span>}
           </div>
@@ -1252,6 +1283,7 @@ export function LivePractice({ disposable }: { disposable?: DisposableLiveSet | 
             : translated('Mateo receives. Move Alex to cover.', 'Матео принимает. Двигайте Алекса для страховки.')}
         </span>}
         {!hud.changeover && !academy && hud.result && outcomeSurface === 'court' && <div className="live-practice-result" data-final={playtest ? hud.set?.winner : undefined}
+          data-set-outcome={clubhouseHud && hud.set?.winner ? (hud.set.winner === 'near' ? 'win' : 'loss') : undefined}
           data-point-fault={premiumHud && !hud.set?.winner ? hud.set?.fault : undefined}
           data-game-beat={clubhouseHud && hud.phase === 'ended' ? hud.gameBeat : undefined} role="status">
           {partnerRole ? <>
@@ -1289,6 +1321,11 @@ export function LivePractice({ disposable }: { disposable?: DisposableLiveSet | 
             {hud.set?.winner && <strong className="playtest-final" data-testid="live-set-result">
               {hud.set.winner === 'near' ? translated('Set won', 'Сет выигран') : translated('Set lost', 'Сет проигран')} · {score}
             </strong>}
+            {clubhouseHud && hud.set?.winner && exhibitionSetup && (
+              <span className="live-set-meta" data-testid="live-set-summary-meta">
+                {courtVenuePill ? `${courtVenuePill} · ` : ''}{nearName} vs {farName}
+              </span>
+            )}
             <div data-testid="playtest-point">
               <strong>{feedbackLine.title}</strong>
               {feedbackLine.detail && <span>{feedbackLine.detail}</span>}
@@ -1389,6 +1426,16 @@ export function LivePractice({ disposable }: { disposable?: DisposableLiveSet | 
               <FrozenCourtPausePortrait partner={pausePartner} />
               <span data-testid={pauseBrief ? 'frozen-court-brief' : undefined}>{pauseBrief ?? translated('Court break', 'Перерыв на корте')}</span>
               <strong>{translated('Set paused', 'Сет на паузе')}</strong>
+              {exhibitionSetup && (
+                <div className="clubhouse-pause-matchup" data-testid="pause-matchup-cast">
+                  <span className="clubhouse-pause-pair-label">{nearName}</span>
+                  <span className="clubhouse-pause-vs" aria-hidden="true">vs</span>
+                  <span className="clubhouse-pause-rival-side">
+                    <X3PairArt name={farName} variant="chip" className="clubhouse-pause-rival-art" />
+                    <span className="clubhouse-pause-pair-label">{farName}</span>
+                  </span>
+                </div>
+              )}
               {outcomeSurface === 'pause' && feedbackLine &&
                 <p className="clubhouse-paused-point" data-game-beat={hud.gameBeat}
                   data-point-fault={hud.set?.fault === 'fault' ? 'true' : undefined}>
@@ -1411,6 +1458,12 @@ export function LivePractice({ disposable }: { disposable?: DisposableLiveSet | 
               <p id="inc2-exit-note">{translated('Resume uses your last saved score. An unfinished rally restarts from serve.',
                 'Игра продолжится с последнего сохранённого счёта. Незавершённый розыгрыш начнётся с подачи.')}</p>
             </> : <p id="inc2-exit-note">{translated(...choiceCopy.leaveSet)}</p>)}
+            {clubhouseHud && experience && !compareAudio && disposable?.onExplicitFeedback && (
+              <div className="clubhouse-pause-sound" data-testid="pause-quick-sound">
+                <span>{translated('Court sound', 'Звук корта')}</span>
+                <ClubhouseSoundSwitch enabled={feedback} ru={locale === 'ru'} onToggle={toggleCourtSound} />
+              </div>
+            )}
           </> : finishing === 'running' ? (
             <p role="status" data-testid="finish-status">{translated('Finishing and saving your set…', 'Доигрываем и сохраняем сет…')}</p>
           ) : <>

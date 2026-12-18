@@ -64,6 +64,21 @@
 .living-result-rival strong { overflow-wrap: anywhere; }
 .living-result .x2-pair { width: 48px; }
 .living-result-note { color: var(--x2-text-2); margin: 0; font-size: 13px; line-height: 1.38; }
+.living-result-set-summary {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  padding: 5px 10px;
+  border-radius: 10px;
+  background: rgba(20, 32, 34, 0.72);
+  border: 1px solid rgba(228, 169, 120, 0.24);
+  color: var(--x2-text-2);
+  font-size: 12px;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
 .living-result .x2-gains {
   background: #101e2d; border: 1px solid var(--x2-line); border-radius: 12px; padding-block: 6px;
 }

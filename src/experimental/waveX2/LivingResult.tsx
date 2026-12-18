@@ -235,6 +235,22 @@ export function LivingResult({
   const playedPlan = [playedStyle, playedSide,
     playedSetup?.progression?.angle === true ? t('Soft Angle equipped', 'Мягкий угол выбран') : undefined,
   ].filter(Boolean).join(' · ');
+  // Authoritative set-summary facts derived strictly from the committed LiveMatchRecord.
+  const setSummaryFacts = playedSetup && liveRecord ? (() => {
+    const points = liveRecord.outcome.scoredPoints;
+    const totalSec = Math.max(1, Math.round(liveRecord.attempts.reduce((sum, a) => sum + a.ticks, 0) / 60));
+    const mins = Math.floor(totalSec / 60);
+    const secs = totalSec % 60;
+    const duration = mins > 0
+      ? t(`${mins}m ${String(secs).padStart(2, '0')}s`, `${mins} мин ${String(secs).padStart(2, '0')} с`)
+      : t(`${secs}s`, `${secs} с`);
+    const usedManual = liveRecord.attempts.some(a => a.inputs.length > 0);
+    return {
+      pointsLabel: t(`${points} pts`, `${points} очк.`),
+      durationLabel: duration,
+      controlLabel: usedManual ? t('Manual + Auto', 'Ручной + Авто') : t('Auto play', 'Автоигра'),
+    };
+  })() : undefined;
   // At terminal Live the in-progress tie-break flag becomes false, but the
   // final 5–4 games and retained numeric points remain in the same outcome.
   const tiePoints = clubhouse && exactSource && reward.source === 'live' &&
@@ -565,6 +581,15 @@ export function LivingResult({
                 <strong>{reward.rival}</strong>
               </div>
             </div>}
+            {setSummaryFacts && (
+              <div className="living-result-set-summary" data-testid="result-set-summary">
+                <span>{setSummaryFacts.pointsLabel}</span>
+                <span aria-hidden="true">·</span>
+                <span>{setSummaryFacts.durationLabel}</span>
+                <span aria-hidden="true">·</span>
+                <span>{setSummaryFacts.controlLabel}</span>
+              </div>
+            )}
             {importedLeg && <p className="living-result-note" data-testid="result-imported-series">
               {oldSeries?.lost === 1 ? t('Series tied 1–1', 'Счёт в серии 1–1') : t('Series score 1–0', 'Счёт в серии 1–0')}
             </p>}

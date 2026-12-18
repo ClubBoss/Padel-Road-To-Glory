@@ -37,6 +37,8 @@ import {
 } from '../w19/deltaEngine';
 import { ALEX_PORTRAIT, WAVE_X_BACKDROPS } from '../waveX/waveXAssets';
 import { useDuetMatchdayBackdrop } from '../duetVisualExcellence/matchdayArt';
+import { CareerArtImg } from '../duetVisualExcellence/CareerArtImg';
+import { DUET_CLUB_EMBLEMS } from '../duetVisualExcellence/careerArt';
 import { ALEX_X3_BUST } from '../waveX3/waveX3Assets';
 import { X3PairArt } from '../waveX3/X3PairArt';
 import { PairArt } from './PairArt';
@@ -421,7 +423,12 @@ export function WaveX2Matchday({
   const matchupProgram = <>
       <header className={`x2-split${matchProgram ? " match-program" : ""}`} data-testid={matchProgram ? "wx-match-program" : undefined}>
         <div>
-          <span className="x2-eyebrow">{displayedVenue ? venueName(displayedVenue.name, ru) : t('Saved match', 'Сохранённый матч')}{!venueProgram && ` · ${t('Matchday', 'Матч')}`}</span>
+          <span className="x2-eyebrow club-venue-eyebrow">
+            {clubhouse && displayedVenue && DUET_CLUB_EMBLEMS[displayedVenue.index] && (
+              <CareerArtImg className="club-venue-crest-sm" src={DUET_CLUB_EMBLEMS[displayedVenue.index]!} alt="" width={18} height={18} decoding="async" fallback={null} />
+            )}
+            <span>{displayedVenue ? venueName(displayedVenue.name, ru) : t('Saved match', 'Сохранённый матч')}{!venueProgram && ` · ${t('Matchday', 'Матч')}`}</span>
+          </span>
           <h2 className="x2-title" data-testid="wx-format-title">{formatTitle}</h2>
           {clubStakes && <p className="x2-small x2-match-stakes" id="wx-club-match-stakes" aria-live="polite"
             data-testid="wx-club-match-stakes">{clubStakes}</p>}

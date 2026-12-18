@@ -2,6 +2,8 @@ import { shuffleSprite } from './shuffleSprite';
 import { inBodyScreenEnvelope } from './bodyScreenEnvelope';
 import { splitFlightAtNet } from './flightDepth';
 import { serviceMarkerStrokes } from './readyServiceMarker';
+import { resolveVenueAtmosphere, serviceBoxCorners, type CourtVenueSpec } from './venueAtmosphere';
+import { castBankFromPack, castNameplateAccent, getCastTintedSprite, resolveCastVisualProfile, type CastVisualProfile } from './castIdentity';
 import {
   COURT_WORLD,
   getCourtCalibration,
@@ -63,6 +65,10 @@ export type MatchRenderFrame = Omit<IntegratedMatchFrame, 'source' | 'diagnostic
   readonly depthSortedFlight?: boolean;
   readonly coveringPartnerId?: string;
   readonly readyServer?: { readonly server: string; readonly attempt: 1 | 2 };
+  /** Presentation-only pre-serve diagonal service box highlight (never alters physics or serve legality). */
+  readonly readyServeBox?: { readonly server: string; readonly deuce: boolean; readonly attempt: 1 | 2 };
+  /** Presentation-only career club/title venue atmosphere (never alters projection or ball visibility). */
+  readonly venue?: CourtVenueSpec;
   /** A recent authoritative visible event. Never sourced from an aim/landing forecast. */
   readonly observedCourtMark?: {
     readonly kind: 'contact' | 'bounce' | 'glass' | 'net';
@@ -181,6 +187,8 @@ interface AthleteLayout {
   readonly isStroke: boolean;
   /** The authored pose draws the racket behind the body. */
   readonly racketFirst: boolean;
+  /** Optional extended cast palette profile (undefined for canonical Alex/Mateo/Mia/Leo/Nora/Sam). */
+  readonly castProfile?: CastVisualProfile;
 }
 
 function isStrokeAction(action: AthleteActionKind): boolean {
@@ -213,6 +221,7 @@ function normalizeAngleDelta(delta: number): number {
 export class PadelMatchRenderer {
   public lastContactTelemetry: RenderedContactTelemetry | null = null;
   private readonly shuffleSprites = new WeakMap<ProcessedSprite, Map<number, HTMLCanvasElement>>();
+  private readonly castTintSprites = new WeakMap<ProcessedSprite, Map<string, HTMLCanvasElement>>();
   private readonly actorMetricsMap = new Map<string, ActorRenderMetrics>();
   private readonly reachMemory = new Map<string, ReachMemory>();
   /** Presentation-only racket angle smoothing between strokes under premium-v1. */
@@ -245,7 +254,8 @@ export class PadelMatchRenderer {
     const cal = getCourtCalibration(framing);
 
     ctx.save();
-    ctx.fillStyle = '#0e141e';
+    const venuePalette = frame.venue ? resolveVenueAtmosphere(frame.venue) : undefined;
+    ctx.fillStyle = venuePalette?.backdropFill ?? '#0e141e';
     ctx.fillRect(0, 0, cssWidth, cssHeight);
 
     // LAYER 1: Calibrated Indoor Brick Club Court Backdrop (exact same crop matrix as projection!)
@@ -258,7 +268,7 @@ export class PadelMatchRenderer {
       ctx.drawImage(pack.courtImage, sx, sy, sw, sh, stage.x, stage.y, stage.width, stage.height);
 
       if (frame.visualMode === 'premium-v1') {
-        this.renderPremiumCourtAtmosphere(ctx, stage, framing, options);
+        this.renderPremiumCourtAtmosphere(ctx, stage, framing, options, frame.venue);
       } else if (!options.reducedMotion) {
         const lampPulse = 0.032 + Math.sin(options.elapsedSec * 1.8) * 0.01;
         const grad = ctx.createRadialGradient(
@@ -314,7 +324,7 @@ export class PadelMatchRenderer {
     this.renderGlassPlaneHighlight(ctx, frame, stage, framing, 'rear_near');
 
     // LAYER 7: Subtle Foreground Near Rear-Glass Glaze
-    this.renderForegroundNearGlassGlaze(ctx, stage, framing, frame.visualMode === 'premium-v1');
+    this.renderForegroundNearGlassGlaze(ctx, stage, framing, frame.visualMode === 'premium-v1', frame.venue);
     const protectSurfaceRebound = Boolean(visibleFlight && (observed?.kind === 'glass' || observed?.kind === 'net'));
     let ballOutline: BallOutline | undefined;
     if ((observed?.kind === 'contact' && (ballGapLive || groundOnsetContrast)) ||
@@ -346,7 +356,7 @@ export class PadelMatchRenderer {
       const drawn = layouts.find((l) => l.actor.id === actor.id);
       const foot = drawn?.foot ?? this.projectActorFoot(actor, stage, framing);
       this.renderTurfNameplate(ctx, actor, foot, stage, options.locale ?? 'en', frame.visualMode === 'premium-v1', plates, clearBallPlate, Boolean(options.ballNameplateCutout), ballOutline,
-        frame.lastHitterId === actor.id);
+        frame.lastHitterId === actor.id, frame.readyServer?.server === actor.id);
     }
 
     // Measure actual rendered racket sweet-spot to ball separation WITHOUT modifying ball coordinates!
@@ -512,6 +522,11 @@ export class PadelMatchRenderer {
     const observed = frame.observedCourtMark;
     if (observed?.kind === 'bounce') this.renderObservedCourtMark(ctx, observed, stage, framing, options.reducedMotion, Boolean(frame.continuousPresentation));
 
+    // Pre-serve FIP diagonal target service box highlight (read-only from point.serve; disappears once ball is served).
+    if (frame.readyServeBox && !frame.ball.visible && !frame.isHoldingPoint) {
+      this.renderReadyServiceBox(ctx, frame.readyServeBox, stage, framing, options);
+    }
+
     // Ground shadows for all 4 athletes + subtle single-athlete turf ring ONLY under Alex
     for (const actor of frame.actors) {
       const ground =
@@ -628,6 +643,23 @@ export class PadelMatchRenderer {
           const hFactor = Math.max(0.36, 1 - pos.y * 0.14);
           const brx = Math.max(2.3, stage.width * 0.011 * ballGround.scale * hFactor);
           ctx.save();
+          // High-lob elevation guide: subtle vertical drop-line + loft ring when the ball rises above 2.35 m.
+          if (frame.visualMode === 'premium-v1' && pos.y > 2.35 && !frame.isHoldingPoint) {
+            const ballAir = projectCourtToStage(pos.x, pos.y, pos.z, stage, framing);
+            const lobT = Math.min(1, (pos.y - 2.35) / 2.2);
+            const tetherTopY = ballGround.y - (ballGround.y - ballAir.y) * (0.28 + lobT * 0.14);
+            ctx.strokeStyle = `rgba(184, 240, 255, ${(0.22 + lobT * 0.18) * ballAlpha})`;
+            ctx.lineWidth = Math.max(0.85, 1.05 * ballGround.scale);
+            ctx.setLineDash([2.5, 3]);
+            ctx.beginPath();
+            ctx.moveTo(ballGround.x, ballGround.y - 1);
+            ctx.lineTo(ballGround.x, tetherTopY);
+            ctx.stroke();
+            ctx.setLineDash([]);
+            ctx.beginPath();
+            ctx.ellipse(ballGround.x, ballGround.y, brx * (1.85 + lobT * 0.35), brx * 0.72, 0, 0, Math.PI * 2);
+            ctx.stroke();
+          }
           // Soft penumbra + crisp inner core improves ball height readability over dark turf.
           ctx.fillStyle = `rgba(6, 14, 26, ${0.24 * hFactor * ballAlpha})`;
           ctx.beginPath();
@@ -730,13 +762,19 @@ export class PadelMatchRenderer {
     if (!pack?.ready) return null;
 
     const cal = getCourtCalibration(framing);
-    const { bank, supportedIdentity } = resolveIdentityActionBank(
-      pack,
-      actor.identity,
-      actor.team,
-      actor.equipment.jersey,
-      actor.equipment.wristband,
-    );
+    const castProfile = !actor.isHero && actor.identity === 'unknown'
+      ? resolveCastVisualProfile(actor.displayName, actor.team, actor.id)
+      : undefined;
+    const resolvedBank = castProfile
+      ? { bank: castBankFromPack(pack, castProfile.baseBank), supportedIdentity: false }
+      : resolveIdentityActionBank(
+          pack,
+          actor.identity,
+          actor.team,
+          actor.equipment.jersey,
+          actor.equipment.wristband,
+        );
+    const { bank, supportedIdentity } = resolvedBank;
 
     const sequence = this.withLowContact(bank, actor, frame);
     const poseStatus: PoseCoverageStatus =
@@ -1071,6 +1109,7 @@ export class PadelMatchRenderer {
       sweetSpotY,
       isStroke,
       racketFirst: sprite.racketBehind && (!isStroke || authoredSmash),
+      castProfile,
     };
   }
 
@@ -1129,7 +1168,7 @@ export class PadelMatchRenderer {
     type Item = { key: number; order: number; draw: () => void };
     const items: Item[] = [];
     const netKey = this.netDepthKey(frame, stage, framing);
-    items.push({ key: netKey, order: 1, draw: () => this.renderForegroundNetOverlay(ctx, stage, framing, frame.visualMode === 'premium-v1') });
+    items.push({ key: netKey, order: 1, draw: () => this.renderForegroundNetOverlay(ctx, stage, framing, frame.visualMode === 'premium-v1', frame.venue, frame.observedCourtMark, options.reducedMotion) });
 
     const drawBall = () => this.renderBallAndTrail(ctx, frame, ballScreen, stage, framing, options, ballContrast, groundOnsetContrast);
     let between: AthleteLayout | null = null;
@@ -1322,8 +1361,11 @@ export class PadelMatchRenderer {
       if (l.leanRad !== 0) ctx.rotate(l.leanRad);
       ctx.imageSmoothingEnabled = false;
       const step = actor.kinematics?.shuffleStep;
+      const baseSprite = l.castProfile
+        ? { ...sprite, canvas: getCastTintedSprite(this.castTintSprites, sprite, l.castProfile) }
+        : sprite;
       const body = actor.action === 'ready' && step && !options.reducedMotion
-        ? shuffleSprite(this.shuffleSprites, sprite, step) : sprite.canvas;
+        ? shuffleSprite(this.shuffleSprites, baseSprite, step) : baseSprite.canvas;
       ctx.drawImage(body, l.localDrawX, l.localDrawY, l.drawW, l.drawH);
       ctx.restore();
     };
@@ -1437,14 +1479,52 @@ export class PadelMatchRenderer {
     ctx.restore();
   }
 
+  private renderReadyServiceBox(
+    ctx: CanvasRenderingContext2D,
+    serve: NonNullable<MatchRenderFrame['readyServeBox']>,
+    stage: StageRect,
+    framing: CourtFramingMode,
+    options: RendererOptions,
+  ): void {
+    const corners = serviceBoxCorners(serve).map((pt) =>
+      projectCourtToStage(pt.x, 0, pt.z, stage, framing),
+    );
+    const [c0, c1, c2, c3] = corners;
+    if (!c0 || !c1 || !c2 || !c3) return;
+    const nearServes = serve.server === 'alex' || serve.server === 'mateo';
+    const pulse = options.reducedMotion ? 0 : Math.sin(options.elapsedSec * 3.1) * 0.025;
+    const fillRgb = nearServes ? '150, 232, 214' : '255, 224, 158';
+    const strokeRgb = nearServes ? '176, 244, 226' : '255, 226, 166';
+    const secondAttempt = serve.attempt === 2;
+
+    ctx.save();
+    ctx.beginPath();
+    ctx.moveTo(c0.x, c0.y);
+    ctx.lineTo(c1.x, c1.y);
+    ctx.lineTo(c2.x, c2.y);
+    ctx.lineTo(c3.x, c3.y);
+    ctx.closePath();
+    ctx.fillStyle = `rgba(${fillRgb}, ${(secondAttempt ? 0.095 : 0.07) + pulse})`;
+    ctx.fill();
+
+    ctx.strokeStyle = `rgba(${strokeRgb}, ${(secondAttempt ? 0.54 : 0.42) + pulse * 1.5})`;
+    ctx.lineWidth = Math.max(1.05, 1.35 * ((c0.scale + c2.scale) * 0.5));
+    ctx.setLineDash([4.5, 3.5]);
+    ctx.stroke();
+    ctx.setLineDash([]);
+    ctx.restore();
+  }
+
   private renderPremiumCourtAtmosphere(
     ctx: CanvasRenderingContext2D,
     stage: StageRect,
     framing: CourtFramingMode,
     options: RendererOptions,
+    venue?: CourtVenueSpec,
   ): void {
+    const pal = resolveVenueAtmosphere(venue);
     ctx.save();
-    // 1. Warm overhead club tungsten pool centered over the court.
+    // 1. Venue overhead light pool centered over the court.
     const pulse = options.reducedMotion ? 0 : Math.sin(options.elapsedSec * 1.4) * 0.008;
     const lamp = ctx.createRadialGradient(
       stage.x + stage.width * 0.5,
@@ -1454,11 +1534,39 @@ export class PadelMatchRenderer {
       stage.y + stage.height * 0.24,
       stage.width * 0.58,
     );
-    lamp.addColorStop(0, `rgba(255, 208, 132, ${0.095 + pulse})`);
-    lamp.addColorStop(0.55, `rgba(255, 190, 108, ${0.032 + pulse * 0.5})`);
-    lamp.addColorStop(1, 'rgba(255, 190, 108, 0)');
+    lamp.addColorStop(0, `rgba(${pal.lampInner}, ${pal.lampPeakAlpha + pulse})`);
+    lamp.addColorStop(0.55, `rgba(${pal.lampMid}, ${pal.lampPeakAlpha * 0.34 + pulse * 0.5})`);
+    lamp.addColorStop(1, `rgba(${pal.lampOuter}, 0)`);
     ctx.fillStyle = lamp;
     ctx.fillRect(stage.x, stage.y, stage.width, stage.height * 0.52);
+
+    // Optional venue ambient wash on upper walls/perimeter (Regional Clay warmth, Coastal breeze, Arena night).
+    if (pal.perimeterWash) {
+      const wash = ctx.createLinearGradient(0, stage.y, 0, stage.y + stage.height * 0.46);
+      wash.addColorStop(0, pal.perimeterWash);
+      wash.addColorStop(1, 'rgba(0, 0, 0, 0)');
+      ctx.fillStyle = wash;
+      ctx.fillRect(stage.x, stage.y, stage.width, stage.height * 0.46);
+    }
+
+    // Optional stadium dual spotlights for Champions Arena / Title / Arena Cup matches.
+    if (pal.spotlightBeams) {
+      for (const side of [0.16, 0.84]) {
+        const beam = ctx.createRadialGradient(
+          stage.x + stage.width * side,
+          stage.y + stage.height * 0.04,
+          4,
+          stage.x + stage.width * 0.5,
+          stage.y + stage.height * 0.38,
+          stage.width * 0.46,
+        );
+        beam.addColorStop(0, `rgba(255, 232, 178, ${0.11 + pulse})`);
+        beam.addColorStop(0.55, 'rgba(186, 212, 255, 0.03)');
+        beam.addColorStop(1, 'rgba(186, 212, 255, 0)');
+        ctx.fillStyle = beam;
+        ctx.fillRect(stage.x, stage.y, stage.width, stage.height * 0.55);
+      }
+    }
 
     // 2. Subtle specular turf sheen along the central playing corridor for material depth.
     const center = projectCourtToStage(0, 0, 0, stage, framing);
@@ -1470,8 +1578,8 @@ export class PadelMatchRenderer {
       center.y,
       stage.width * 0.44,
     );
-    sheen.addColorStop(0, 'rgba(130, 218, 246, 0.07)');
-    sheen.addColorStop(0.65, 'rgba(72, 166, 208, 0.025)');
+    sheen.addColorStop(0, pal.sheenInner);
+    sheen.addColorStop(0.65, pal.sheenMid);
     sheen.addColorStop(1, 'rgba(14, 24, 38, 0)');
     ctx.fillStyle = sheen;
     ctx.fillRect(stage.x, stage.y + stage.height * 0.22, stage.width, stage.height * 0.68);
@@ -1485,8 +1593,8 @@ export class PadelMatchRenderer {
       stage.y + stage.height * 0.52,
       stage.width * 0.72,
     );
-    vig.addColorStop(0, 'rgba(8, 14, 24, 0)');
-    vig.addColorStop(1, 'rgba(6, 12, 22, 0.22)');
+    vig.addColorStop(0, `rgba(${pal.vignetteEdge}, 0)`);
+    vig.addColorStop(1, `rgba(${pal.vignetteEdge}, ${pal.vignetteAlpha})`);
     ctx.fillStyle = vig;
     ctx.fillRect(stage.x, stage.y, stage.width, stage.height);
     ctx.restore();
@@ -1497,7 +1605,11 @@ export class PadelMatchRenderer {
     stage: StageRect,
     framing: CourtFramingMode,
     premium = false,
+    venue?: CourtVenueSpec,
+    observedMark?: MatchRenderFrame['observedCourtMark'],
+    reducedMotion = false,
   ): void {
+    const pal = resolveVenueAtmosphere(venue);
     const leftBase = projectCourtToStage(-COURT_WORLD.HALF_W, 0, 0, stage, framing);
     const rightBase = projectCourtToStage(COURT_WORLD.HALF_W, 0, 0, stage, framing);
     const leftTop = projectCourtToStage(-COURT_WORLD.HALF_W, COURT_WORLD.NET_HEIGHT_POST, 0, stage, framing);
@@ -1531,8 +1643,8 @@ export class PadelMatchRenderer {
     }
 
     if (premium) {
-      // Subtle taut net posts for architectural grounding.
-      ctx.strokeStyle = 'rgba(28, 42, 58, 0.85)';
+      // Subtle taut net posts for architectural grounding, with venue-specific trim cap.
+      ctx.strokeStyle = pal.netPostColor;
       ctx.lineWidth = 2.4;
       ctx.beginPath();
       ctx.moveTo(leftBase.x, baseY);
@@ -1540,6 +1652,11 @@ export class PadelMatchRenderer {
       ctx.moveTo(rightBase.x, baseY);
       ctx.lineTo(rightTop.x, rightTop.y - 1);
       ctx.stroke();
+      if (pal.netPostAccent) {
+        ctx.fillStyle = pal.netPostAccent;
+        ctx.fillRect(leftTop.x - 1.5, leftTop.y - 2.5, 3, 2.5);
+        ctx.fillRect(rightTop.x - 1.5, rightTop.y - 2.5, 3, 2.5);
+      }
     }
 
     ctx.strokeStyle = premium ? 'rgba(250, 248, 240, 0.96)' : 'rgba(242, 246, 250, 0.9)';
@@ -1553,6 +1670,21 @@ export class PadelMatchRenderer {
       rightTop.y,
     );
     ctx.stroke();
+
+    // Taut net-cord impact ripple when the ball clips the net tape.
+    if (premium && observedMark?.kind === 'net' && observedMark.age >= 0 && observedMark.age < 12) {
+      const fade = 1 - observedMark.age / 12;
+      const clampedX = Math.max(-COURT_WORLD.HALF_W + 0.3, Math.min(COURT_WORLD.HALF_W - 0.3, observedMark.x));
+      const hitPt = projectCourtToStage(clampedX, COURT_WORLD.NET_HEIGHT_CENTER, 0, stage, framing);
+      const span = (10 + (1 - fade) * 18) * hitPt.scale;
+      const waveY = reducedMotion ? 0 : Math.sin(observedMark.age * 1.45) * 2.2 * fade;
+      ctx.strokeStyle = `rgba(255, 232, 162, ${0.85 * fade})`;
+      ctx.lineWidth = Math.max(1.4, 2.2 * fade);
+      ctx.beginPath();
+      ctx.moveTo(hitPt.x - span, hitPt.y);
+      ctx.quadraticCurveTo(hitPt.x, hitPt.y + waveY, hitPt.x + span, hitPt.y);
+      ctx.stroke();
+    }
     ctx.restore();
   }
 
@@ -1561,7 +1693,9 @@ export class PadelMatchRenderer {
     stage: StageRect,
     framing: CourtFramingMode,
     premium = false,
+    venue?: CourtVenueSpec,
   ): void {
+    const pal = resolveVenueAtmosphere(venue);
     const nearLeft = projectCourtToStage(-COURT_WORLD.HALF_W, 0, COURT_WORLD.HALF_L, stage, framing);
     const nearRight = projectCourtToStage(COURT_WORLD.HALF_W, 0, COURT_WORLD.HALF_L, stage, framing);
     const topY = nearLeft.y - stage.height * 0.05;
@@ -1569,13 +1703,13 @@ export class PadelMatchRenderer {
 
     ctx.save();
     const grad = ctx.createLinearGradient(0, topY, 0, topY + h);
-    grad.addColorStop(0, premium ? 'rgba(170, 224, 248, 0.14)' : 'rgba(150, 212, 238, 0.10)');
+    grad.addColorStop(0, premium ? pal.glazeTop : 'rgba(150, 212, 238, 0.10)');
     grad.addColorStop(0.5, 'rgba(120, 195, 226, 0.03)');
-    grad.addColorStop(1, premium ? 'rgba(120, 195, 226, 0.11)' : 'rgba(120, 195, 226, 0.08)');
+    grad.addColorStop(1, premium ? pal.glazeBottom : 'rgba(120, 195, 226, 0.08)');
     ctx.fillStyle = grad;
     ctx.fillRect(nearLeft.x, topY, nearRight.x - nearLeft.x, h);
     if (premium) {
-      ctx.strokeStyle = 'rgba(210, 240, 255, 0.24)';
+      ctx.strokeStyle = pal.glazeLine;
       ctx.lineWidth = 1;
       ctx.beginPath();
       ctx.moveTo(nearLeft.x, topY + 0.5);
@@ -1899,17 +2033,19 @@ export class PadelMatchRenderer {
     cutoutWhenBlocked = false,
     paintedBall?: BallOutline,
     lastHitter = false,
+    isServer = false,
   ): void {
     const isHero = actor.isHero;
     const fontSize = Math.max(8.5, Math.round((isHero ? 10.5 : 9.2) * (0.74 + 0.28 * foot.scale)));
     const youTag = locale === 'ru' ? 'ВЫ' : 'YOU';
     const label = isHero ? `${actor.displayName} · ${youTag}` : actor.displayName;
+    const serverDotW = isServer ? 8 : 0;
 
     ctx.save();
     ctx.font = `700 ${fontSize}px system-ui, -apple-system, sans-serif`;
     const textW = ctx.measureText(label).width;
     const padX = isHero ? 6.5 : 5;
-    const boxW = textW + padX * 2;
+    const boxW = textW + padX * 2 + serverDotW;
     const boxH = fontSize + 5;
     const bx = Math.max(stage.x + 4, Math.min(stage.x + stage.width - boxW - 4, foot.x - boxW * 0.5));
     let by = Math.min(stage.y + stage.height - boxH - 4, foot.y + 4.5 * foot.scale);
@@ -1958,7 +2094,7 @@ export class PadelMatchRenderer {
     ctx.strokeStyle = isHero
       ? 'rgba(244, 200, 122, 0.92)'
       : premium
-        ? (actor.team === 'near' ? 'rgba(89, 189, 209, 0.62)' : 'rgba(232, 134, 86, 0.62)')
+        ? castNameplateAccent(actor)
         : 'rgba(65, 86, 112, 0.62)';
     ctx.lineWidth = isHero ? 1.25 : premium ? 1.05 : 0.9;
     ctx.beginPath();
@@ -1989,7 +2125,13 @@ export class PadelMatchRenderer {
     ctx.fillStyle = lastHitter ? '#101c27' : isHero ? '#fde6b0' : '#dce7f3';
     ctx.textAlign = 'center';
     ctx.textBaseline = 'middle';
-    ctx.fillText(label, bx + boxW * 0.5, by + boxH * 0.5 + 0.5);
+    ctx.fillText(label, bx + (boxW + serverDotW) * 0.5, by + boxH * 0.5 + 0.5);
+    if (isServer) {
+      ctx.fillStyle = lastHitter ? '#101c27' : '#ffe08a';
+      ctx.beginPath();
+      ctx.arc(bx + padX + 2.5, by + boxH * 0.5, 2.3, 0, Math.PI * 2);
+      ctx.fill();
+    }
     ctx.restore();
   }
 

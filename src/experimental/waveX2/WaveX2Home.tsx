@@ -22,6 +22,8 @@ import { partnerPortrait } from './PlaytestKit';
 import { WaveX3AthleteHero } from '../waveX3/WaveX3AthleteHero';
 import { ALEX_X3_BUST_THUMB } from '../waveX3/waveX3Assets';
 import { X3PairArt } from '../waveX3/X3PairArt';
+import { CareerArtImg } from '../duetVisualExcellence/CareerArtImg';
+import { DUET_CLUB_EMBLEMS } from '../duetVisualExcellence/careerArt';
 import { PairArt } from './PairArt';
 import { HOUSING_TITLES, resolveX2RoomPlate } from './waveX2Assets';
 import { ARENA_NAMES, AXIS, activePartner, currentObjective, firstWinCaseGoal, nextMatch, pairStyle, sportingGoal, styleTail, titleProgress, trainingClock, venueName, type NextMatch, type T } from './waveX2Model';
@@ -312,7 +314,12 @@ export function WaveX2Home({
         <div className="x2-ticket-head">
           {playtest ? (
             <div>
-              <span className="x2-eyebrow">{ticketVenue}</span>
+              <span className="x2-eyebrow club-venue-eyebrow">
+                {clubhouse && DUET_CLUB_EMBLEMS[frontier.index] && (
+                  <CareerArtImg className="club-venue-crest-sm" src={DUET_CLUB_EMBLEMS[frontier.index]!} alt="" width={16} height={16} decoding="async" fallback={null} />
+                )}
+                <span>{ticketVenue}</span>
+              </span>
               {firstWinGoal && <p className="x2-ticket-objective" data-testid="wx-first-win-goal">
                 {t('Win your first set', 'Выиграйте первый сет')}
               </p>}

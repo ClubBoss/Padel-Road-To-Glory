@@ -284,3 +284,85 @@
     animation: none;
   }
 }
+
+/* Stage 5: Coherent Clubhouse Sporting Journey — unified venue crest continuity,
+   warm teak/copper/emerald tokens across Matchday dock, Result sheet, and modals,
+   balanced mobile typography, and restrained tactile press feedback. */
+.x2[data-ux-direction="clubhouse"] :is(h1, h2, h3, .x2-title, [data-testid="wx-format-title"]) {
+  text-wrap: balance;
+}
+.x2[data-ux-direction="clubhouse"] :is(.living-result-note, .x2-match-stakes) {
+  text-wrap: pretty;
+}
+.club-venue-eyebrow {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  min-inline-size: 0;
+}
+.club-venue-crest-sm {
+  flex: none;
+  object-fit: contain;
+  border-radius: 3px;
+}
+.x2[data-ux-direction="clubhouse"] .x2-vs-mark {
+  display: inline-grid;
+  place-items: center;
+  min-inline-size: 28px;
+  min-block-size: 28px;
+  padding-inline: 5px;
+  border-radius: 999px;
+  background: rgba(33, 28, 24, 0.88);
+  border: 1px solid rgba(228, 169, 120, 0.56);
+  color: #ffe9c2;
+  font-size: 11px;
+  font-weight: 800;
+  letter-spacing: 0.08em;
+}
+.x2[data-ux-direction="clubhouse"] .living-matchday .living-live-launch {
+  background: linear-gradient(180deg, rgba(27, 41, 42, 0.96), rgba(20, 32, 34, 0.98));
+  border-top: 1px solid rgba(228, 169, 120, 0.34);
+}
+.x2[data-ux-direction="clubhouse"] .living-discard-set {
+  background: #1b2829;
+  border-color: rgba(228, 169, 120, 0.5);
+  color: var(--x2-text);
+}
+.x2[data-ux-direction="clubhouse"] .living-result {
+  background: linear-gradient(175deg, #212c2c, #151f20 68%);
+  border-color: rgba(228, 169, 120, 0.45);
+}
+.x2[data-ux-direction="clubhouse"] .living-result-board {
+  background: linear-gradient(135deg, rgba(33, 28, 24, 0.84), rgba(20, 34, 35, 0.88));
+  border-color: rgba(228, 169, 120, 0.38);
+}
+.x2[data-ux-direction="clubhouse"] .living-result .x2-gains {
+  background: rgba(24, 37, 38, 0.92);
+  border-color: rgba(150, 206, 191, 0.28);
+}
+.x2[data-ux-direction="clubhouse"] .living-result-actions {
+  background: #172324;
+  border-top-color: rgba(228, 169, 120, 0.3);
+}
+@media (prefers-reduced-motion: no-preference) {
+  .x2[data-ux-direction="clubhouse"] :is(
+    [data-testid="wx-home-play"],
+    [data-testid="wx-play-now"],
+    [data-testid="wx-play-live"],
+    [data-testid="wx-play-event"],
+    [data-testid="wx-recover-live"],
+    .x2-btn
+  ):not(:disabled) {
+    transition: transform 90ms ease-out, filter 110ms ease-out, border-color 120ms ease-out;
+  }
+  .x2[data-ux-direction="clubhouse"] :is(
+    [data-testid="wx-home-play"],
+    [data-testid="wx-play-now"],
+    [data-testid="wx-play-live"],
+    [data-testid="wx-play-event"],
+    [data-testid="wx-recover-live"]
+  ):not(:disabled):active {
+    transform: translateY(1px) scale(0.99);
+    filter: brightness(0.96);
+  }
+}
