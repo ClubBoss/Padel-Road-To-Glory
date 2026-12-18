@@ -1,0 +1,92 @@
+import { ARCHIVE_SLOTS, archiveBonus, archiveModel, equipArchiveModel, type ArchiveLoadout } from '../bplus/archive';
+import { DELTA_AXES, type DeltaState } from '../w19/deltaEngine';
+import { gearValue } from './gearCompare';
+
+type Id = Parameters<typeof archiveModel>[0];
+type Slot = typeof ARCHIVE_SLOTS[number];
+
+export type KitFitting = Readonly<{
+  career: number;
+  matchSeq: number;
+  frontier: number;
+  revision: number;
+  worn: Readonly<ArchiveLoadout>;
+  changes: Readonly<ArchiveLoadout>;
+}>;
+
+function fittingAvailable(state: DeltaState) {
+  const archive = state.archive;
+  return archive?.mode === 'sport-stable' && !state.draft && !state.tour?.active &&
+    Number.isSafeInteger(archive.revision) && ARCHIVE_SLOTS.every(slot => {
+      const id = archive.equipped[slot];
+      return !id || (archiveModel(id)?.slot === slot && archive.owned.includes(id));
+    }) ? archive : undefined;
+}
+
+export function kitFittingSlots(state: DeltaState): { slot: Slot; models: Id[] }[] {
+  const archive = fittingAvailable(state);
+  if (!archive) return [];
+  return ARCHIVE_SLOTS.flatMap(slot => {
+    const models = archive.owned.filter(id => archiveModel(id)?.slot === slot && id !== archive.equipped[slot]);
+    return models.length ? [{ slot, models }] : [];
+  });
+}
+
+const sameKit = (a: Readonly<ArchiveLoadout>, b: Readonly<ArchiveLoadout>) => ARCHIVE_SLOTS.every(slot => a[slot] === b[slot]);
+const matchFitting = (state: DeltaState, fitting: KitFitting) =>
+  state.athlete.createdAtMs === fitting.career && state.matchSeq === fitting.matchSeq && state.cleared === fitting.frontier;
+
+function verifiedChanges(state: DeltaState, fitting: KitFitting) {
+  const archive = fittingAvailable(state);
+  if (!archive || !matchFitting(state, fitting) || archive.revision !== fitting.revision || !sameKit(archive.equipped, fitting.worn)) return;
+  const entries = Object.entries(fitting.changes) as [Slot, Id][];
+  if (!entries.length || archive.revision > Number.MAX_SAFE_INTEGER - entries.length ||
+      entries.some(([slot, id]) => !ARCHIVE_SLOTS.includes(slot) || archiveModel(id)?.slot !== slot ||
+        !archive.owned.includes(id) || id === archive.equipped[slot])) return;
+  return entries;
+}
+
+export function createKitFitting(state: DeltaState, choices: Readonly<ArchiveLoadout>): KitFitting | undefined {
+  const archive = fittingAvailable(state);
+  if (!archive) return;
+  const candidate: KitFitting = {
+    career: state.athlete.createdAtMs, matchSeq: state.matchSeq, frontier: state.cleared, revision: archive.revision,
+    worn: { ...archive.equipped }, changes: { ...choices },
+  };
+  return verifiedChanges(state, candidate) ? candidate : undefined;
+}
+
+export function kitFittingPreview(state: DeltaState, fitting: KitFitting) {
+  if (!verifiedChanges(state, fitting)) return;
+  const after = { ...fitting.worn, ...fitting.changes };
+  const round = (kit: ArchiveLoadout) => {
+    const axes = archiveBonus(kit);
+    for (const axis of DELTA_AXES) axes[axis] = gearValue(axes[axis]);
+    return axes;
+  };
+  return { after, before: round(fitting.worn), projected: round(after) };
+}
+
+/** Use once inside the existing atomic onDevelop save. No intermediate kit escapes. */
+export function applyKitFitting(state: DeltaState, fitting: KitFitting): DeltaState {
+  const entries = verifiedChanges(state, fitting);
+  if (!entries) return state;
+  let result = state;
+  for (const [, id] of entries) {
+    const next = equipArchiveModel(result, id, result.archive!.revision);
+    if (next === result) return state;
+    result = next;
+  }
+  return result;
+}
+
+export function kitFittingCommitted(state: DeltaState | undefined, fitting: KitFitting): boolean {
+  return Boolean(state?.archive && matchFitting(state, fitting) &&
+    state.archive.revision === fitting.revision + Object.keys(fitting.changes).length &&
+    sameKit(state.archive.equipped, { ...fitting.worn, ...fitting.changes }));
+}
+
+export function kitFittingEnabled(path: string, search: string): boolean {
+  const values = new URLSearchParams(search).getAll('gearFitting');
+  return (path === '/playtest' || path === '/playtest/') && values.length === 1 && values[0] === '1';
+}

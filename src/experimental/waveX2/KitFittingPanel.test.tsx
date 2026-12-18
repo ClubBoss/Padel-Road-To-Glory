@@ -1,0 +1,39 @@
+import { renderToStaticMarkup } from 'react-dom/server';
+import { describe, expect, it, vi } from 'vitest';
+import { createArchiveCareer } from '../v10g/sportFirst';
+import type { DeltaState } from '../w19/deltaEngine';
+import { WaveX2Athlete } from './WaveX2Athlete';
+
+describe('Equipment fitting entry (synthetic inventory)', () => {
+  it('offers known owned options on opt-in Gear only and does not write on opening', () => {
+    const base = createArchiveCareer(1000, 'sport-stable');
+    const state: DeltaState = {...base,archive:{...base.archive!,
+      owned:['1:racket:common','1:racket:rare','1:shoes:common','1:shoes:rare'],
+      equipped:{racket:'1:racket:common',shoes:'1:shoes:common'},
+    }};
+    const before = JSON.stringify(state);
+    const noOp = vi.fn();
+    const confirm = vi.fn(async () => true);
+    const render = (opts: Partial<Parameters<typeof WaveX2Athlete>[0]> = {}, ru = false) =>
+      renderToStaticMarkup(<WaveX2Athlete playtest clubhouse convergence state={state} ru={ru} t={(en, local) => ru ? local : en}
+        tab="equipment" disabled={false} onConfirmKitFitting={confirm}
+        onTab={noOp} onEquip={noOp} onBuyCase={noOp} onTrainAxis={noOp} onToggleHomeProgram={noOp}
+        onCancelHomeProgram={noOp} onBuyHomeEquipment={noOp} onStartCoach={noOp} onImproveAxis={noOp}
+        onSelectSide={noOp} onInviteTrial={noOp} onSwitchPartner={noOp} onChoosePerk={noOp} {...opts} />);
+    const id = 'data-testid="wx-kit-fitting"';
+    const html = render();
+    expect(html).toContain(id);
+    expect(html).toContain('Fit a match kit');
+    expect(html).toContain('data-testid="wx-kit-fit-racket"');
+    expect(html).toContain('data-testid="wx-kit-fit-shoes"');
+    expect(html).not.toContain('data-testid="wx-kit-fit-confirm"');
+    expect(html).not.toContain('data-testid="wx-kit-fit-saved"');
+    expect(render({},true)).toContain('Подобрать комплект');
+    for (const blocked of [render({ clubhouse:false }), render({ onConfirmKitFitting:undefined }), render({tab:'training'}),
+      render({state:{...state,draft:{} as NonNullable<DeltaState['draft']>}}),
+      render({state:{...state,archive:{...state.archive!,owned:['1:racket:rare'],equipped:{}}}})]) expect(blocked).not.toContain(id);
+    expect(noOp).not.toHaveBeenCalled();
+    expect(confirm).not.toHaveBeenCalled();
+    expect(JSON.stringify(state)).toBe(before);
+  });
+});

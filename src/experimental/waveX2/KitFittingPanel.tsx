@@ -1,0 +1,106 @@
+import { useRef, useState } from 'react';
+import { archiveModelName } from '../bplus/ArchivePanels';
+import type { ArchiveLoadout } from '../bplus/archive';
+import { DELTA_AXES, type DeltaState } from '../w19/deltaEngine';
+import { SLOT, gearValue, signedGear } from './gearCompare';
+import { createKitFitting, kitFittingCommitted, kitFittingPreview, kitFittingSlots, type KitFitting } from './kitFitting';
+import type { TrainingMatchTarget } from './TrainingMatchHandoff';
+import { AXIS, type T } from './waveX2Model';
+
+type Request = { kit: KitFitting; rival?: string; mode?: TrainingMatchTarget['mode'] };
+
+export function KitFittingPanel({ state, disabled, ru, t, target, confirm }: {
+  state: DeltaState;
+  disabled: boolean;
+  ru: boolean;
+  t: T;
+  target?: TrainingMatchTarget;
+  confirm: (fitting: KitFitting) => Promise<boolean>;
+}) {
+  const [request, setRequest] = useState<Request>();
+  const [phase, setPhase] = useState<'saving' | 'reported' | 'failed'>();
+  const pending = useRef(false);
+  const slots = kitFittingSlots(state);
+  const lang = ru ? 'ru' : 'en';
+  const saved = phase === 'reported' && request && kitFittingCommitted(state, request.kit);
+  const sameTarget = !request || (request.rival === target?.rival && request.mode === target?.mode);
+  const preview = request && !saved ? kitFittingPreview(state, request.kit) : undefined;
+  const waiting = phase === 'saving' || (phase === 'reported' && !saved && Boolean(preview) && sameTarget);
+  if (slots.length < 2 && !request) return null;
+  const change = (slot: keyof ArchiveLoadout, selected: ArchiveLoadout[keyof ArchiveLoadout]) => {
+    if (disabled || pending.current || waiting || (request && !preview && !saved)) return;
+    const choices = saved ? {} : { ...request?.kit.changes };
+    if (selected) choices[slot] = selected;
+    else delete choices[slot];
+    const kit = createKitFitting(state, choices);
+    setPhase(undefined);
+    setRequest(kit ? { kit, rival: target?.rival, mode: target?.mode } : undefined);
+  };
+  const clear = () => {
+    if (pending.current || waiting) return;
+    setPhase(undefined);
+    setRequest(undefined);
+  };
+  const save = async () => {
+    if (!request || !preview || disabled || pending.current || waiting || !sameTarget) return;
+    pending.current = true;
+    setPhase('saving');
+    try {
+      setPhase(await confirm(request.kit) ? 'reported' : 'failed');
+    } catch {
+      setPhase('failed');
+    } finally {
+      pending.current = false;
+    }
+  };
+  return (
+    <details className="x2-card" data-testid="wx-kit-fitting">
+      <summary style={{ minHeight: 44 }}>{t('Fit a match kit', 'Подобрать комплект')}</summary>
+      <p className="x2-small">{t('Try several owned swaps together. Nothing is equipped until you apply the kit.',
+        'Сравните несколько своих вещей вместе. Комплект не изменится, пока вы его не примените.')}</p>
+      <div className="x2-list">
+        {slots.map(({ slot, models }) => {
+          const equipped = state.archive?.equipped[slot];
+          return <label className="x2-small" key={slot}>
+            {SLOT[lang][slot]}
+            <select style={{ minHeight: 44, width: '100%' }}
+              aria-label={SLOT[lang][slot]} data-testid={`wx-kit-fit-${slot}`}
+              disabled={disabled || waiting || Boolean(request && !preview && !saved) || !sameTarget}
+              value={saved ? '' : request?.kit.changes[slot] ?? ''} onChange={event => change(slot, models.find(id => id === event.currentTarget.value))}>
+              <option value="">{equipped ? t('Keep: ', 'Оставить: ') + archiveModelName(t, equipped, true) : t('Keep starter', 'Оставить стартовое')}</option>
+              {models.map(id => <option key={id} value={id}>{archiveModelName(t, id, true)}</option>)}
+            </select>
+          </label>;
+        })}
+      </div>
+      {preview && sameTarget && <div data-testid="wx-kit-fit-preview">
+        <p className="x2-small">{t('Equipment bonuses: worn → proposed', 'Бонусы снаряжения: надето → примерка')}</p>
+        <dl style={{ display: 'grid', gridTemplateColumns: 'repeat(3,minmax(0,1fr))', gap: 4 }} className="x2-small">
+          {DELTA_AXES.map(axis => <div key={axis}><dt>{AXIS[lang][axis]}</dt><dd>
+            {preview.before[axis]} → {preview.projected[axis]} · {signedGear(gearValue(preview.projected[axis] - preview.before[axis]))}
+          </dd></div>)}
+        </dl>
+        <button type="button" className="x2-cta" style={{ minHeight: 44 }}
+          data-testid="wx-kit-fit-confirm" disabled={disabled || waiting} onClick={() => void save()}>
+          {t('Apply this kit', 'Применить комплект')}
+        </button>
+      </div>}
+      {request && <>
+        {waiting && <p role="status">{t('Waiting for the saved kit…', 'Ждём сохранения комплекта…')}</p>}
+        {saved && <p role="status" data-testid="wx-kit-fit-saved">{t('Kit equipped and saved.', 'Комплект надет и сохранён.')}</p>}
+        {!waiting && !saved && (!preview || !sameTarget || phase === 'failed') &&
+          <p role="status">{!preview || !sameTarget
+            ? t('Your kit or matchup changed. Clear this fitting before trying again.',
+              'Комплект или соперник изменился. Сбросьте примерку перед новой попыткой.')
+            : t('The kit was not saved. Your worn kit has not changed.', 'Комплект не сохранён. Надетые вещи не изменились.')}</p>}
+        {target && sameTarget && !disabled && !waiting && (saved || preview) &&
+          <button type="button" className="x2-btn is-small is-quiet" style={{ minHeight: 44 }} data-testid="wx-kit-fit-setup"
+            onClick={event => { if (!pending.current) target.open(event.detail === 0); }}>
+            {saved ? t('Review setup vs ', 'Подготовка к матчу: ') : t('Keep worn kit; review setup vs ', 'Оставить комплект; подготовка к матчу: ')}{target.rival}
+          </button>}
+        {!waiting && !saved && <button type="button" className="x2-btn is-small is-quiet" style={{ minHeight: 44 }}
+          onClick={clear}>{t('Clear fitting', 'Сбросить примерку')}</button>}
+      </>}
+    </details>
+  );
+}
