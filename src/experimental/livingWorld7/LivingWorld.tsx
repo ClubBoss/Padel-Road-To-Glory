@@ -14,6 +14,7 @@ import { afterCrown, clubPlace, earnedClubArrival, honours, lastMeeting, liveTit
 import { ChapterVoice, ClubMentor } from './ClubBoard';
 import { SeasonCard } from './SeasonCard';
 import { cleanSweep, clubLegacy, rivalBond, rivalStrength } from './seasonModel';
+import { canPlayClubExhibition, clubExhibitionEnabled } from './clubExhibition';
 import './livingWorld.css';
 
 type OpenChapter = (chapter: number, opener: HTMLButtonElement) => void;
@@ -93,7 +94,7 @@ function ClubHead({ locked, open, onToggle, children }: { locked: boolean; open:
 }
 
 /** The circuit as a world: every club, its place and school, and the pairs the career has reached. */
-export function WorldBook({ state, ru, t, onOpenChapter, onPreparePair, nextIntent, disabled = false, showSeason = true, initialProfile }: {
+export function WorldBook({ state, ru, t, onOpenChapter, onPreparePair, nextIntent, disabled = false, showSeason = true, initialProfile, exhibitSearch, onExhibition }: {
   state: DeltaState; ru: boolean; t: T; onOpenChapter?: OpenChapter;
   onPreparePair?: (choice: MatchChoice, keyboard: boolean) => void;
   nextIntent?: NextMatch | null;
@@ -101,12 +102,14 @@ export function WorldBook({ state, ru, t, onOpenChapter, onPreparePair, nextInte
   showSeason?: boolean;
   /** Static-render seam only; live views always start collapsed. */
   initialProfile?: string;
+  exhibitSearch?: string;
+  onExhibition?: (club: number, rival: string, opener: HTMLButtonElement, keyboard: boolean) => void;
 }) {
   const clubs = worldBook(state, ru);
   const reached = clubs.flatMap(c => c.pairs);
   const met = reached.filter(p => p.record).length;
   const sweeps = clubs.filter(c => c.status !== 'locked' && cleanSweep(state, c.index)).length;
-  const [openClub, setOpenClub] = useState<number>(Math.min(state.cleared, clubs.length - 1));
+  const [openClub, setOpenClub] = useState<number>(() => clubs.find(club => club.pairs.some(pair => pair.name === initialProfile))?.index ?? Math.min(state.cleared, clubs.length - 1));
   const [profile, setProfile] = useState<string | undefined>(initialProfile);
   const book = useRef<HTMLElement>(null);
   useEffect(() => {
@@ -293,6 +296,14 @@ export function WorldBook({ state, ru, t, onOpenChapter, onPreparePair, nextInte
                                 <Swords size={15} aria-hidden="true" /> {t(`Prepare match vs ${pair.name}`, `Подготовка: ${pair.name}`)}
                               </button>;
                             })()}
+                            {onExhibition && !disabled && clubExhibitionEnabled(exhibitSearch ?? '') &&
+                              canPlayClubExhibition(state, club.index, pair.name) && <>
+                              <button type="button" className="x2-btn is-small lw-action-btn" data-testid="lw-play-club-exhibition"
+                                onClick={event => onExhibition(club.index, pair.name, event.currentTarget, event.detail === 0)}>
+                                <Swords size={15} aria-hidden="true" /> {t('Play exhibition set', 'Сыграть показательный сет')}
+                              </button>
+                              <small>{t('No rewards or career progress', 'Без наград и прогресса карьеры')}</small>
+                            </>}
                             {story !== undefined && <div className="lw-profile-story">
                               <span>{t('In your Journal', 'В вашем дневнике')}</span>
                               <StoryLink state={state} ru={ru} chapter={story} onOpen={onOpenChapter} testId="lw-profile-story" />

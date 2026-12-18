@@ -64,6 +64,7 @@ export function WaveX2Career({
   onOpenArenaCup,
   onOpenArenaTours,
   onOpenCollection,
+  rivalExhibition,
   crownTraining,
   onPlanClubSet,
   onPrepareWorldPair,
@@ -102,6 +103,7 @@ export function WaveX2Career({
   onOpenArenaCup?: (event: DeltaArenaEvent, keyboard: boolean) => void;
   onOpenArenaTours?: (keyboard: boolean) => void;
   onOpenCollection?: (keyboard: boolean) => void;
+  rivalExhibition?: { search: string; open: (club: number, rival: string, opener: HTMLButtonElement, keyboard: boolean) => void };
   crownTraining?: { rival: string; open: (keyboard: boolean) => void };
   onPlanClubSet?: (name: string, keyboard: boolean) => void;
   earnedArrivalIntent?: NextMatch | null;
@@ -205,7 +207,8 @@ export function WaveX2Career({
         learnedTechnique={learnedTechnique}
         onReviewTechnique={disabled || state.draft || state.tour?.active ? undefined : onReviewTechnique} />}
       {livingWorld && <WorldBook state={state} ru={ru} t={t} onOpenChapter={onOpenChapter}
-        onPreparePair={onPrepareWorldPair} nextIntent={earnedArrivalIntent} disabled={disabled} showSeason={false} />}
+        onPreparePair={onPrepareWorldPair} nextIntent={earnedArrivalIntent} disabled={disabled} showSeason={false}
+        exhibitSearch={rivalExhibition?.search} onExhibition={rivalExhibition?.open} />}
 
       {playtest && !state.draft && (liveRecord || state.last) && (
         <LastSetReplay key={`${state.matchSeq}:${liveRecord?.matchId ?? 'canonical'}:${reviewCurrentLive}:${lang}`}

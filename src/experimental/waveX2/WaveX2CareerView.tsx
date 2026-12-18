@@ -1,3 +1,8 @@
+import { LivePractice } from '../livePractice/LivePractice';
+import type { LoadedSetup } from '../livePractice/careerSetup';
+import { CONVERGENCE_SCALE } from '../livePractice/sportingSetup';
+import { HELD_FAMILY_V2 } from '../livePractice/joystick';
+import { clubExhibitionEnabled, clubExhibitionSetup } from '../livingWorld7/clubExhibition';
 import { ClubhouseSoundSwitch } from '../livePractice/ClubhouseSoundSwitch';
 import { careerArenaDrawer } from './careerArenaNavigation';
 import { clubSetChoices } from './ClubSetPlanning';
@@ -553,6 +558,25 @@ export function WaveX2CareerView({
     goFromControl('matchday', keyboard);
     setOpenArena(true);
   };
+  const [clubExhibition, setClubExhibition] = useState<{
+    loaded: LoadedSetup; career: number; seq: number; opener: HTMLButtonElement; keyboard: boolean;
+  }>();
+  const exhibitionReturn = useRef<{ opener: HTMLButtonElement; keyboard: boolean } | undefined>(undefined);
+  const exhibitionQuery = location.search;
+  const exhibitionAvailable = clubhouse && playtest && living && integrity && livingV05 &&
+    Boolean(convergence) && mayNavigateJournal && !state.draft && !state.tour?.active &&
+    tab === 'career' && clubExhibitionEnabled(exhibitionQuery);
+  const exhibitionActive = exhibitionAvailable && clubExhibition?.career === state.athlete.createdAtMs &&
+    clubExhibition.seq === state.matchSeq ? clubExhibition : undefined;
+  useLayoutEffect(() => {
+    if (clubExhibition && !exhibitionActive) setClubExhibition(undefined);
+    if (clubExhibition || !exhibitionReturn.current) return;
+    const { opener, keyboard } = exhibitionReturn.current;
+    exhibitionReturn.current = undefined;
+    if (!opener.isConnected) return;
+    opener.scrollIntoView({ block: 'center', behavior: 'instant' });
+    if (keyboard) opener.focus({ preventScroll: true });
+  }, [clubExhibition, exhibitionActive]);
   const universeAvailable = livingUniverseEnabled(location.pathname, new URLSearchParams(location.search),
     playtest && Boolean(convergence) && Boolean(livingV05) && living && truthUi);
   const universeContext = universeAvailable ? deriveUniverseContext(state, ru) : undefined;
@@ -910,9 +934,22 @@ export function WaveX2CareerView({
           </aside>
         );
 
-  return (
+  return (<>
+    {exhibitionActive && <LivePractice disposable={{
+      kind: 'club-exhibition', loaded: exhibitionActive.loaded,
+      physical: true, physicalScale: CONVERGENCE_SCALE, aimVersion: HELD_FAMILY_V2,
+      experience, premium2, visualMode: 'premium-v1', unified: true, playtest: true,
+      notice: t(`Club exhibition vs ${exhibitionActive.loaded.setup.rivalName} · no rewards or career progress`,
+        `Показательный сет: ${exhibitionActive.loaded.setup.rivalName} · без наград и прогресса карьеры`),
+      onBack: () => {
+        exhibitionReturn.current = exhibitionActive;
+        setClubExhibition(undefined);
+      },
+    }} />}
     <div
       className="x2"
+      style={exhibitionActive ? { display: 'none' } : undefined}
+      inert={Boolean(exhibitionActive) || undefined}
       data-testid="unified-career"
       data-ux-direction={clubhouse ? "clubhouse" : undefined}
       data-beta={resultB || undefined}
@@ -1340,6 +1377,11 @@ export function WaveX2CareerView({
               rememberPreparation(crownTrainingTarget);
               goFromControl('athlete', keyboard, 'training');
             } } : undefined}
+            rivalExhibition={exhibitionAvailable ? { search: exhibitionQuery, open: (club, rival, opener, keyboard) => {
+              const loaded = clubExhibitionSetup(state, club, rival, plan);
+              if (!loaded) return;
+              setClubExhibition({ loaded, career: state.athlete.createdAtMs, seq: state.matchSeq, opener, keyboard });
+            } } : undefined}
             onOpenCollection={canOpenCrownCollection ? keyboard => {
               if (state.tour?.active) return;
               crownCollectionRequest.current = { career:state.athlete.createdAtMs, seq:state.matchSeq, keyboard };
@@ -1610,5 +1652,5 @@ export function WaveX2CareerView({
         ))}
       </nav>
     </div>
-  );
+  </>);
 }

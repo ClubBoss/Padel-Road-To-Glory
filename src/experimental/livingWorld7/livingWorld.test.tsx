@@ -201,3 +201,16 @@ it('offers optional training for an ordinary post-Crown opponent, not entry to a
   expect(render(base)).not.toContain('data-testid="lw-after-training"');
   expect(render({...afterTitle, draft: {} as NonNullable<DeltaState['draft']>})).not.toContain('data-testid="lw-after-training"');
 });
+
+it('offers a no-reward exhibition only for a named recorded ordinary rival in a previously passed club', () => {
+  const historical = play({ ...base, cleared: 1 }, 'Mia & Leo', false);
+  const go = () => {};
+  const render = (state = historical, initialProfile = 'Mia & Leo', params = '?clubExhibition1=1') => renderToStaticMarkup(
+    <WorldBook state={state} ru={false} t={tEn} showSeason={false} exhibitSearch={params} onExhibition={go} initialProfile={initialProfile} />);
+  expect(render()).toMatch(/data-testid="lw-play-club-exhibition"[^>]*>[\s\S]*exhibition/);
+  expect(render()).toContain('No rewards or career progress');
+  expect(render(historical, 'Mia & Leo', '')).not.toContain('lw-play-club-exhibition');
+  expect(render({ ...historical, draft: {} as NonNullable<DeltaState['draft']> })).not.toContain('lw-play-club-exhibition');
+  expect(render(historical, 'Nora & Sam')).not.toContain('lw-play-club-exhibition');
+  expect(render({ ...historical, cleared: 0 })).not.toContain('lw-play-club-exhibition');
+});

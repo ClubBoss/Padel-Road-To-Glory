@@ -1,0 +1,54 @@
+import { describe, expect, it } from 'vitest';
+import { createArchiveCareer } from '../v10g/sportFirst';
+import { initializeFunctionalWorld, recordCareerWorld } from '../v10d/career';
+import { LiveSet } from '../livePractice/liveSet';
+import { clubExhibitionRally } from '../livePractice/clubExhibitionRally';
+import { canPlayClubExhibition, clubExhibitionEnabled, clubExhibitionSetup } from './clubExhibition';
+import type { DeltaState } from '../w19/deltaEngine';
+
+const base = initializeFunctionalWorld(createArchiveCareer(1700000000000, 'sport-stable'));
+const withMeeting = (state: DeltaState, rival: string, won = false) =>
+  ({ ...state, world: recordCareerWorld(state, rival, false, won), matchSeq: state.matchSeq + 1 });
+const advanced = withMeeting({ ...base, cleared: 1, titles: 1 }, 'Mia & Leo');
+
+describe('standalone club exhibition', () => {
+  it('requires the opt-in flag and a recorded ordinary, represented pair from a passed non-Arena club', () => {
+    expect(clubExhibitionEnabled('')).toBe(false);
+    expect(clubExhibitionEnabled('?clubExhibition1=0')).toBe(false);
+    expect(clubExhibitionEnabled('?clubExhibition1=1')).toBe(true);
+    expect(canPlayClubExhibition(advanced, 0, 'Mia & Leo')).toBe(true);
+    expect(canPlayClubExhibition(advanced, 0, 'Nora & Sam')).toBe(false);
+    expect(canPlayClubExhibition(withMeeting(advanced, 'Nora & Sam'), 0, 'Nora & Sam')).toBe(true);
+    expect(canPlayClubExhibition({ ...advanced, cleared: 0 }, 0, 'Mia & Leo')).toBe(false);
+    expect(canPlayClubExhibition(withMeeting(advanced, 'Inez & Dani'), 0, 'Inez & Dani')).toBe(false);
+    expect(canPlayClubExhibition(withMeeting({ ...advanced, cleared: 4 }, 'Bruno & Alba'), 3, 'Bruno & Alba')).toBe(false);
+    expect(canPlayClubExhibition(withMeeting({ ...advanced, cleared: 3 }, 'Marcos & Elena'), 2, 'Marcos & Elena')).toBe(false); // no native identity
+    expect(canPlayClubExhibition({ ...advanced, draft: {} as NonNullable<DeltaState['draft']> }, 0, 'Mia & Leo')).toBe(false);
+    expect(canPlayClubExhibition({ ...advanced, tour: { active: {} } as NonNullable<DeltaState['tour']> }, 0, 'Mia & Leo')).toBe(false);
+  });
+
+  it('runs a new ordinary short set to a real scored result using the exact remembered rival without touching the career', () => {
+    const before = JSON.stringify(advanced);
+    const loaded = clubExhibitionSetup(advanced, 0, 'Mia & Leo', 'patient_defense')!;
+    expect(loaded.setup).toMatchObject({
+      rivalName: 'Mia & Leo', frontierIndex: 0, champion: false, partnerId: 'partner_mateo',
+      styles: { near: 'defensive' },
+    });
+    expect(loaded.setup.athletes[0].permanent).toEqual(advanced.athlete.axes);
+    expect(loaded.setup.bo3Leg).toBeUndefined();
+    expect(loaded.setup.athletes[2].name).toBe('Mia & Leo');
+    const set = new LiveSet();
+    let hits = 0;
+    for (let i = 0; i < 200 && !set.winner; i++) {
+      const point = clubExhibitionRally(loaded, set, i);
+      for (let tick = 0; tick < 4000 && !point.result; tick++) point.step(null);
+      expect(point.result).toBeDefined();
+      set.record(point.result!, point.hits);
+      hits += point.hits;
+    }
+    expect(hits).toBeGreaterThan(set.history.length);
+    expect(set.winner).toBeDefined();
+    expect(Math.max(set.games.near, set.games.far)).toBeGreaterThanOrEqual(4);
+    expect(JSON.stringify(advanced)).toBe(before);
+  });
+});

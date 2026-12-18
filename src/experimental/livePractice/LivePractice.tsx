@@ -32,6 +32,7 @@ import { LiveMatchRecorder, type RecorderCheckpoint, type LiveMatchRecord } from
 import type { FinishResult } from '../liveSettlement/finishCareer';
 import { restoreCheckpoint } from '../liveSettlement/isolation';
 import { loadSetup, unifiedCareerSetup, type LoadedSetup } from './careerSetup';
+import { clubExhibitionRally } from './clubExhibitionRally';
 import { PHYSICAL_V1, physicalBuildsV1, upgradePhysicalFixture } from './physicalV1';
 import { canDiscoverLob, discoverLob, readLobLearning, learnedAim, learnedRacket, type LobLearningMode } from './lobLearningV1';
 import { LiveSet } from './liveSet';
@@ -266,6 +267,7 @@ const MATCH_ORDER: readonly ScenarioId[] = [...SCENARIOS, ...HOLDOUT_SCENARIOS];
 const getLocale = (): Locale => new URLSearchParams(location.search).get('lang') === 'ru' ? 'ru' : 'en';
 
 export interface DisposableLiveSet {
+  kind?: never;
   loaded: LoadedSetup;
   checkpoint?: RecorderCheckpoint;
   /** Wave IV.B: play under the physical racket-coordination-v1 execution and record it (default off). */
@@ -290,7 +292,17 @@ export interface DisposableLiveSet {
   notice: string;
 }
 
-export function LivePractice({ disposable }: { disposable?: DisposableLiveSet } = {}) {
+type ExhibitionPresentation = Pick<DisposableLiveSet,
+  'loaded' | 'onBack' | 'notice' | 'physical' | 'physicalScale' | 'aimVersion' | 'visualMode' | 'unified' | 'playtest' |
+  'experience' | 'premium2'>;
+
+/** Explicitly nonrecording session. No checkpoint, attempt, finish or reward interfaces. */
+export type StandaloneClubExhibition = ExhibitionPresentation
+  & { kind: 'club-exhibition' }
+  & { [K in Exclude<keyof DisposableLiveSet, keyof ExhibitionPresentation | 'kind'>]?: never };
+
+export function LivePractice({ disposable }: { disposable?: DisposableLiveSet | StandaloneClubExhibition } = {}) {
+  const clubExhibition = disposable?.kind === 'club-exhibition';
   const [locale, setLocale] = useState(getLocale);
   const [hud, setHud] = useState(INITIAL_HUD);
   const transferred = useRef(false);
@@ -334,6 +346,11 @@ export function LivePractice({ disposable }: { disposable?: DisposableLiveSet } 
   const [haptics, setHaptics] = useState(false);
   const hapticsRef = useRef(false);
   const audioSession = useRef<CourtSound | null>(null);
+  useEffect(() => {
+    if (!clubExhibition) return;
+    const wasMuted = soundFx.isMuted();
+    return () => soundFx.setMuted(wasMuted);
+  }, [clubExhibition]);
   useEffect(() => {
     feedbackRef.current = feedback;
     if (!compareAudio) soundFx.setMuted(!feedback);
@@ -552,10 +569,10 @@ export function LivePractice({ disposable }: { disposable?: DisposableLiveSet } 
         matchIndex = 0;
         const setup = loaded.current?.setup;
         const saved = disposable?.checkpoint;
-        recorder = careerEntryRef.current && setup
+        recorder = !clubExhibition && careerEntryRef.current && setup
           ? (saved && restoreCheckpoint(saved, setup, physicalCareer ? (disposable?.physicalScale ?? PHYSICAL_COORDINATION_SCALE) : undefined)) || new LiveMatchRecorder(setup, physicalCareer ? (disposable?.physicalScale ?? PHYSICAL_COORDINATION_SCALE) : undefined)
           : null;
-        liveSet = recorder?.set ?? new LiveSet(params().get('first') === 'far' ? 'far' : 'near');
+        liveSet = recorder?.set ?? new LiveSet(!clubExhibition && params().get('first') === 'far' ? 'far' : 'near');
         if (audit) delete audit.dataset.record;
         begin('reach', { match: false, keepScore: false, set: true });
       },
@@ -581,7 +598,10 @@ export function LivePractice({ disposable }: { disposable?: DisposableLiveSet } 
           requestAnimationFrame(() => pauseResume.current?.focus({ preventScroll: true }));
         } else if (action === 'focus-choice') {
           pauseLeave.current?.focus({ preventScroll: true });
-        } else if (action === 'leave') disposable?.onBack();
+        } else if (action === 'leave') {
+          if (clubExhibition) stopPlayback();
+          disposable?.onBack();
+        }
       },
       leavePaused() {
         if (!disposable || display.phase !== 'paused' || transferred.current) return;
@@ -619,7 +639,9 @@ export function LivePractice({ disposable }: { disposable?: DisposableLiveSet } 
         const feed: ScenarioId = rehearsal ? PRACTICE_FEEDS[rehearsal] : opts.match ? MATCH_ORDER[matchIndex % MATCH_ORDER.length] : drill === 'attack' ? 'prep_attack' : drill === 'volley' ? 'prep_volley' : drill === 'high' ? 'high' : scenario;
         const receiver = opts.match && matchIndex % 2 === 1 ? 'far' : 'near';
         const spec = opts.set && liveSet ? liveSet.next() : undefined;
-        point = recorder && opts.set ? recorder.newPoint() : spec
+        point = clubExhibition && opts.set && liveSet && loaded.current
+          ? clubExhibitionRally(loaded.current, liveSet, matchIndex)
+          : recorder && opts.set ? recorder.newPoint() : spec
           ? new PracticePoint('serve', 16 + matchIndex * 7, loaded.current?.setup.styles ?? stylesRef.current, loaded.current?.builds ?? { alex: BUILD_PRESETS[buildRef.current] }, 'near', { server: spec.server, attempt: spec.attempt, deuce: spec.deuce }, racketVersion)
           : new PracticePoint(feed, opts.match ? 16 + matchIndex * 7 : angleLabSeed,
               frozenComparison ? loaded.current?.setup.styles : stylesRef.current,
@@ -818,7 +840,7 @@ export function LivePractice({ disposable }: { disposable?: DisposableLiveSet } 
               recorder.complete(point);
               const record = recorder.finished ? recorder.build() : undefined;
               if (record && audit) audit.dataset.record = JSON.stringify(record);
-              const write = disposable?.onAttempt(recorder.checkpoint(), record);
+              const write = disposable?.onAttempt?.(recorder.checkpoint(), record);
               if (disposable?.onFinish && write) {
                 pendingCheckpoint = write;
                 void write.then(saved => {
@@ -933,7 +955,7 @@ export function LivePractice({ disposable }: { disposable?: DisposableLiveSet } 
       cancelAnimationFrame(raf);
       controls.current = null;
     };
-  }, [ballNameplateGap, ballOnsetContrast, compareAudio, playtest, experience, heldAimAck, clubhouseHud, clubhousePressureCopy, angleLabActive, angleLabSeed, rehearsal, shotRehearsal, selectedBuild, pairPlan]);
+  }, [ballNameplateGap, ballOnsetContrast, compareAudio, playtest, experience, heldAimAck, clubhouseHud, clubhousePressureCopy, angleLabActive, angleLabSeed, rehearsal, shotRehearsal, selectedBuild, pairPlan, clubExhibition]);
 
   useEffect(() => {
     if (compareAudio) audioSession.current?.configure(audioMode, muted ? 0 : volume / 100);
@@ -1023,7 +1045,7 @@ export function LivePractice({ disposable }: { disposable?: DisposableLiveSet } 
               else if (!transferred.current) disposable.onBack(); })}
             aria-describedby={showExitNote ? 'inc2-exit-note' : undefined}
             aria-label={clubhouseHud && checkpointExit && !hud.set?.winner && (live || hud.phase === 'ended' || hud.phase === 'paused')
-              ? translated('Pause and leave options', 'Пауза и варианты выхода') : disposable?.returnSurface === 'cup' ? translated('Back to Cup', 'К кубку') : rehearsal ? translated('Back to practice', 'К тренировке') : t.back}><ArrowLeft size={18} aria-hidden="true" /></a>
+              ? translated('Pause and leave options', 'Пауза и варианты выхода') : clubExhibition ? translated('Back to rival profile', 'К профилю соперников') : disposable?.returnSurface === 'cup' ? translated('Back to Cup', 'К кубку') : rehearsal ? translated('Back to practice', 'К тренировке') : t.back}><ArrowLeft size={18} aria-hidden="true" /></a>
           {pairPlan || skill ? <div className="live-practice-rehearsal-title">{pairPlan ? pairPlanName[pairPlan] : skill && skill.title}
             <small>{selectedBuild ? buildName[selectedBuild] + ' · ' : ''}{translated('No rewards', 'Без наград')}</small></div> : <div className="live-practice-score" role="status" aria-label={`${translated('Your pair', 'Ваша пара')} (${nearName}) ${hud.near}, ${farName} ${hud.far}${(selective || premiumHud) && hud.set
             ? `, ${hud.set.tieBreak ? t.tieBreakWord : goldenPoint ? translated('Golden point, winner takes the game', 'Золотое очко, победитель берёт гейм') : translated('Points', 'Очки')} ${hud.set.points.join('–')}` : ''}`}>
@@ -1149,6 +1171,10 @@ export function LivePractice({ disposable }: { disposable?: DisposableLiveSet } 
               : hud.set.winner === 'near' ? t.setWon(hud.near, hud.far) : t.setLost(hud.near, hud.far)}</strong>}
           </>}
           {hud.matchWinner && <strong>{hud.matchWinner === 'near' ? t.matchWon(hud.near, hud.far) : t.matchLost(hud.near, hud.far)}</strong>}
+          {clubExhibition && hud.set?.winner && <button type="button" data-testid="live-club-exhibition-return"
+            onClick={() => controls.current?.back()}>
+            {translated('Back to rival profile', 'К профилю соперников')}
+          </button>}
           {disposable?.rewardReady && hud.set?.winner && <button type="button" onClick={disposable.onBack}>
             {translated('View reward', 'Посмотреть награду')}
           </button>}
@@ -1158,7 +1184,8 @@ export function LivePractice({ disposable }: { disposable?: DisposableLiveSet } 
           {!disposable && (mode === 'scenario' || hud.matchWinner || hud.set?.winner) && <button type="button" onClick={() => mode === 'set' ? controls.current?.startSet() : mode === 'match' ? controls.current?.startMatch() : controls.current?.start(hud.scenario)}><RotateCcw size={16} aria-hidden="true" />{mode === 'set' ? t.newSet : mode === 'match' ? t.newMatch : rehearsal ? translated('Repeat feed', 'Повторить мяч') : t.playAgain}</button>}
         </div>}
         {fastForward && <span id="live-practice-speed-help" hidden>{t.speedHelp}</span>}
-        {disposable?.notice && !finishing && <p role="status" className="live-practice-help">{disposable.notice}</p>}
+        {disposable?.notice && !finishing && <p role="status" className="live-practice-help"
+          data-testid={clubExhibition ? 'live-club-exhibition-notice' : undefined}>{disposable.notice}</p>}
         {hud.phase === 'error' && <p className="live-practice-help">{recordLimit
           ? (playtest && inc2Enabled() ? translated(...choiceCopy.stop) : playtest ? translated('Return to resume this set or choose a quick result.', 'Вернитесь, чтобы продолжить сет или выбрать быстрый результат.')
             : disposable ? translated('This rally exceeded the live recording limit. Return to resume or choose the canonical result.', 'Розыгрыш превысил лимит записи. Вернитесь, чтобы продолжить или выбрать обычный результат.') : translated('This set exceeded the recording limit. Restart the set.', 'Сет превысил лимит записи. Начните сет заново.'))
