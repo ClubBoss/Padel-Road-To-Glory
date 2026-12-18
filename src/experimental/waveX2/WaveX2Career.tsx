@@ -117,7 +117,7 @@ export function WaveX2Career({
   onOpenCollection?: (keyboard: boolean) => void;
   partnershipControls?: PartnershipPursuitControls;
   sweepFollow?: { toggle: () => void; progress?: { value: number; max: number } };
-  rivalExhibition?: { search: string; sideEnabled: boolean; open: (club: number, rival: string, plan: MatchPlan, side: CourtSide | undefined, rivalChoices: boolean, opener: HTMLButtonElement, keyboard: boolean, gear?: ClubExhibitionGear) => void };
+  rivalExhibition?: { search: string; hostname: string; sideEnabled: boolean; open: (club: number, rival: string, plan: MatchPlan, side: CourtSide | undefined, rivalChoices: boolean, opener: HTMLButtonElement, keyboard: boolean, gear?: ClubExhibitionGear) => void };
   crownSeries?: CrownSeriesControls;
   crownTraining?: { rival: string; open: (keyboard: boolean) => void };
   onPlanClubSet?: (name: string, keyboard: boolean) => void;
@@ -230,7 +230,7 @@ export function WaveX2Career({
         onReviewTechnique={disabled || state.draft || state.tour?.active ? undefined : onReviewTechnique} />}
       {livingWorld && <WorldBook state={state} ru={ru} t={t} onOpenChapter={onOpenChapter}
         onPreparePair={onPrepareWorldPair} nextIntent={earnedArrivalIntent} disabled={disabled} showSeason={false}
-        exhibitSearch={rivalExhibition?.search} exhibitSide={rivalExhibition?.sideEnabled} onExhibition={rivalExhibition?.open} />}
+        exhibitSearch={rivalExhibition?.search} exhibitHost={rivalExhibition?.hostname} exhibitSide={rivalExhibition?.sideEnabled} onExhibition={rivalExhibition?.open} />}
 
       {playtest && !state.draft && (liveRecord || state.last) && (
         <LastSetReplay key={`${state.matchSeq}:${liveRecord?.matchId ?? 'canonical'}:${reviewCurrentLive}:${lang}`}

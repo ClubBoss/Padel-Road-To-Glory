@@ -121,10 +121,20 @@ it('borrows two already-owned equal-budget kits only in an opted-in detached exh
   const state = { ...advanced, archive: { ...advanced.archive!, owned: [...owned], equipped } };
   const before = JSON.stringify(state);
   const search = '?clubExhibition1=1&clubGearTrial1=1';
-  const project = (choice: 'reach' | 'placement') => clubExhibitionSetup(state, 0, 'Mia & Leo', 'balanced', undefined, { search, choice })!;
-  expect(clubExhibitionSetup(state, 0, 'Mia & Leo', 'balanced', undefined, { search: '', choice: 'reach' })).toBeUndefined();
-  expect(clubExhibitionSetup(advanced, 0, 'Mia & Leo', 'balanced', undefined, { search, choice: 'reach' })).toBeUndefined();
-  expect(clubExhibitionSetup(state, 3, 'Bruno & Alba', 'balanced', undefined, { search, choice: 'reach' })).toBeUndefined();
+  const hostname = '127.0.0.1';
+  const project = (choice: 'reach' | 'placement') => clubExhibitionSetup(state, 0, 'Mia & Leo', 'balanced', undefined, { search, hostname, choice })!;
+  expect(clubExhibitionSetup(state, 0, 'Mia & Leo', 'balanced', undefined, { search: '', hostname, choice: 'reach' })).toBeUndefined();
+  expect(clubExhibitionSetup(advanced, 0, 'Mia & Leo', 'balanced', undefined, { search, hostname, choice: 'reach' })).toBeUndefined();
+  expect(clubExhibitionSetup(state, 3, 'Bruno & Alba', 'balanced', undefined, { search, hostname, choice: 'reach' })).toBeUndefined();
+  for (const rejectedHost of ['', 'example.com', 'localhost.example.com']) {
+    expect(clubExhibitionSetup(state, 0, 'Mia & Leo', 'balanced', undefined,
+      { search, hostname: rejectedHost, choice: 'reach' })).toBeUndefined();
+  }
+  for (const flag of ['clubGearTrial1', 'clubExhibition1']) {
+    expect(clubExhibitionSetup(state, 0, 'Mia & Leo', 'balanced', undefined,
+      { search: search + '&' + flag + '=1', hostname, choice: 'reach' })).toBeUndefined();
+  }
+  expect(clubExhibitionSetup(state, 0, 'Mia & Leo', 'balanced')).toBeDefined();
   const reach = project('reach'), placement = project('placement');
   expect(reach.setup.athletes.slice(1)).toEqual(placement.setup.athletes.slice(1));
   const [a, b] = [reach, placement].map(x => x.setup.athletes[0].effective);

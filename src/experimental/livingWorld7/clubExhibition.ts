@@ -40,10 +40,10 @@ export function canUseClubRivalChoices(state: DeltaState, clubIndex: number, riv
 
 /** Uses the normal read-only sporting projection on a private, transient copy.
  * The remembered pair is real; this is a new set with today's athlete and partner. */
-export function clubExhibitionSetup(state: DeltaState, clubIndex: number, rival: string, plan: MatchPlan, side?: CourtSide, gear?: { search: string; choice: ClubExhibitionGear }): LoadedSetup | undefined {
+export function clubExhibitionSetup(state: DeltaState, clubIndex: number, rival: string, plan: MatchPlan, side?: CourtSide, gear?: { search: string; hostname: string; choice: ClubExhibitionGear }): LoadedSetup | undefined {
   if (!DELTA_PLANS.includes(plan) || (side !== undefined && side !== 'left' && side !== 'right') ||
       !canPlayClubExhibition(state, clubIndex, rival)) return;
-  const equipped = gear ? clubExhibitionGearLoadout(state, gear.search, gear.choice) : undefined;
+  const equipped = gear ? clubExhibitionGearLoadout(state, gear.search, gear.hostname, gear.choice) : undefined;
   if (gear && (!equipped || !state.archive)) return;
   const trial = equipped && state.archive ? { ...state, archive: { ...state.archive, equipped } } : state;
   const snapshot = sportingSetupFromCareer({ ...trial, cleared: clubIndex, localWins: 0 }, plan, { ordinaryName: rival });

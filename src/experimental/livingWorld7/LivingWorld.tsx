@@ -147,7 +147,7 @@ function ClubExhibitionPreparation({ ru, t, allowSide, allowRivalChoices, gearOp
   </div>;
 }
 
-export function WorldBook({ state, ru, t, onOpenChapter, onPreparePair, nextIntent, disabled = false, showSeason = true, initialProfile, exhibitSearch, exhibitSide = false, onExhibition }: {
+export function WorldBook({ state, ru, t, onOpenChapter, onPreparePair, nextIntent, disabled = false, showSeason = true, initialProfile, exhibitSearch, exhibitHost, exhibitSide = false, onExhibition }: {
   state: DeltaState; ru: boolean; t: T; onOpenChapter?: OpenChapter;
   onPreparePair?: (choice: MatchChoice, keyboard: boolean) => void;
   nextIntent?: NextMatch | null;
@@ -156,6 +156,7 @@ export function WorldBook({ state, ru, t, onOpenChapter, onPreparePair, nextInte
   /** Static-render seam only; live views always start collapsed. */
   initialProfile?: string;
   exhibitSearch?: string;
+  exhibitHost?: string;
   exhibitSide?: boolean;
   onExhibition?: (club: number, rival: string, plan: MatchPlan, side: CourtSide | undefined, rivalChoices: boolean, opener: HTMLButtonElement, keyboard: boolean, gear?: ClubExhibitionGear) => void;
 }) {
@@ -354,7 +355,7 @@ export function WorldBook({ state, ru, t, onOpenChapter, onPreparePair, nextInte
                               canPlayClubExhibition(state, club.index, pair.name) &&
                               <ClubExhibitionPreparation ru={ru} t={t} allowSide={exhibitSide}
                                 allowRivalChoices={canUseClubRivalChoices(state, club.index, pair.name, exhibitSearch ?? '')}
-                                gearOptions={clubExhibitionGearOptions(state, exhibitSearch ?? '')}
+                                gearOptions={clubExhibitionGearOptions(state, exhibitSearch ?? '', exhibitHost ?? '')}
                                 open={(plan, side, rivalChoices, opener, keyboard, gear) =>
                                   onExhibition(club.index, pair.name, plan, side, rivalChoices, opener, keyboard, gear)} />}
                             {story !== undefined && <div className="lw-profile-story">

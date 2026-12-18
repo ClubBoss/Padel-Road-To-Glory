@@ -1704,9 +1704,9 @@ export function WaveX2CareerView({
               rememberPreparation(crownTrainingTarget);
               goFromControl('athlete', keyboard, 'training');
             } } : undefined}
-            rivalExhibition={exhibitionAvailable ? { search: exhibitionQuery, sideEnabled: courtSideEnabled,
+            rivalExhibition={exhibitionAvailable ? { search: exhibitionQuery, hostname: location.hostname, sideEnabled: courtSideEnabled,
               open: (club, rival, exhibitionPlan, exhibitionSide, rivalChoices, opener, keyboard, gear) => {
-              const loaded = clubExhibitionSetup(state, club, rival, exhibitionPlan, courtSideEnabled ? exhibitionSide : undefined, gear ? { search: exhibitionQuery, choice: gear } : undefined);
+              const loaded = clubExhibitionSetup(state, club, rival, exhibitionPlan, courtSideEnabled ? exhibitionSide : undefined, gear ? { search: exhibitionQuery, hostname: location.hostname, choice: gear } : undefined);
               if (!loaded) return;
               setClubExhibition({ loaded, plan: exhibitionPlan,
                 rivalChoices: rivalChoices && canUseClubRivalChoices(state, club, rival, exhibitionQuery),

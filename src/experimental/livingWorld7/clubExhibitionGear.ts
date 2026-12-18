@@ -12,7 +12,8 @@ const KITS = {
 
 export type ClubExhibitionGear = keyof typeof KITS;
 
-export function clubExhibitionGearOptions(state: DeltaState, search: string): readonly ClubExhibitionGear[] {
+export function clubExhibitionGearOptions(state: DeltaState, search: string, hostname: string): readonly ClubExhibitionGear[] {
+  if (hostname !== 'localhost' && hostname !== '127.0.0.1' && hostname !== '[::1]') return [];
   const flags = new URLSearchParams(search);
   if (flags.getAll('clubExhibition1').join() !== '1' || flags.getAll('clubGearTrial1').join() !== '1' ||
       flags.has('offline') || flags.has('localoffline') || state.archive?.mode !== 'sport-stable') return [];
@@ -20,6 +21,6 @@ export function clubExhibitionGearOptions(state: DeltaState, search: string): re
   return Object.values(KITS).every(kit => Object.values(kit).every(id => owned.includes(id))) ? ['reach', 'placement'] : [];
 }
 
-export function clubExhibitionGearLoadout(state: DeltaState, search: string, choice: ClubExhibitionGear): ArchiveLoadout | undefined {
-  return clubExhibitionGearOptions(state, search).includes(choice) ? { ...KITS[choice] } : undefined;
+export function clubExhibitionGearLoadout(state: DeltaState, search: string, hostname: string, choice: ClubExhibitionGear): ArchiveLoadout | undefined {
+  return clubExhibitionGearOptions(state, search, hostname).includes(choice) ? { ...KITS[choice] } : undefined;
 }
