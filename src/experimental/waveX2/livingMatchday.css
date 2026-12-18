@@ -441,4 +441,7 @@
   background: #0e141e; color: #eaf3fa;
 }
 .matchday-own-warmup-loading { padding: max(20px, env(safe-area-inset-top)) 20px 20px; }
-.matchday-own-warmup-loading button, .matchday-shot-rehearsal [data-testid="wx-own-warmup-open"] { min-height: 44px; }
+.matchday-own-warmup-loading button, .matchday-shot-rehearsal .x2-btn[data-testid="wx-own-warmup-open"] {
+  min-height: 44px;
+  min-width: 44px;
+}
