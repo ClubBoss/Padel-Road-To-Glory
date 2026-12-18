@@ -91,3 +91,39 @@ export function CareerBuildCard({ state, rpg, build, onChoose, onTrain, onAlloca
     </div>}
   </section>;
 }
+
+/**
+ * Home's single build step: the same existing actions as the Training card, one at a time, so the day's
+ * choice (place a point, drill, or just play; Home already offers Soft Angle review) follows the athlete the player is building.
+ */
+export function HomeBuildStrip({ state, rpg, build, onTrain, onAllocate, onOpen, disabled, ru, t }: {
+  state: DeltaState;
+  rpg?: RpgState;
+  build?: CareerBuild;
+  onTrain?: (axis: PrimaryAxisId) => void;
+  onAllocate?: (axis: PrimaryAxisId) => void;
+  onOpen: (keyboard: boolean) => void;
+  disabled: boolean;
+  ru: boolean;
+  t: T;
+}) {
+  const lang = ru ? 'ru' : 'en';
+  if (!build) return <div className="x2-card" data-testid="wx-home-build" data-build="none" style={{ display: 'flex', flexWrap: 'wrap', gap: 6, alignItems: 'center' }}>
+    <small>{t('No build chosen. Drills and points stay free to use as you like.', 'Билд не выбран. Тренировки и очки можно распределять свободно.')}</small>
+    <button type="button" className="x2-btn is-small is-quiet" style={{ minHeight: 44 }} disabled={disabled}
+      data-testid="wx-home-build-open" onClick={event => onOpen(event.detail === 0)}>{t('Choose a build', 'Выбрать билд')}</button>
+  </div>;
+  const steps = buildSteps(state, rpg, build);
+  const step = steps.pointAxis && onAllocate
+    ? { id: 'point', label: t(`Place a point in ${AXIS.en[steps.pointAxis]}`, `Очко в «${AXIS.ru[steps.pointAxis]}»`), run: () => onAllocate(steps.pointAxis!) }
+    : steps.drillAxis && onTrain ? { id: 'drill', label: t(`Free ${AXIS.en[steps.drillAxis]} drill`, `Тренировка · ${AXIS.ru[steps.drillAxis]}`), run: () => onTrain(steps.drillAxis!) }
+    : undefined;
+  return <div className="x2-card" data-testid="wx-home-build" data-build={build} data-step={step?.id ?? 'none'} lang={lang}
+    style={{ display: 'flex', flexWrap: 'wrap', gap: 6, alignItems: 'center' }}>
+    <small className="x2-eyebrow" style={{ flex: '1 1 100%' }}>{t(`Build: ${buildName(build, false)}`, `Билд: ${buildName(build, true)}`)}</small>
+    {step && <button type="button" className="x2-btn is-small" style={{ minHeight: 44 }} disabled={disabled}
+      data-testid={`wx-home-build-${step.id}`} onClick={step.run}>{step.label}</button>}
+    <button type="button" className="x2-btn is-small is-quiet" style={{ minHeight: 44 }} disabled={disabled}
+      data-testid="wx-home-build-open" onClick={event => onOpen(event.detail === 0)}>{t('Build options', 'Варианты билда')}</button>
+  </div>;
+}

@@ -1,6 +1,6 @@
 import { localTrainingFocusEnabled, readBuildChoice, writeBuildChoice, type BuildChoice } from './buildChoice';
 import { careerBuildEnabled, readCareerBuild, writeCareerBuild, type CareerBuild } from './careerBuild';
-import { CareerBuildCard } from './CareerBuildCard';
+import { CareerBuildCard, HomeBuildStrip } from './CareerBuildCard';
 import { MatchBuildsPanel } from './MatchBuildsPanel';
 import { PARTNERS_CATALOG } from '../../content/catalogs/gameCatalog';
 import type { VerifiedTrialPartner } from '../liveSettlement/verifiedTrialPartner';
@@ -951,6 +951,10 @@ export function WaveX2CareerView({
       setChoice(undefined);
     }
   }
+  function careerBuildTrain(axis: PrimaryAxisId) {
+    if (lifestyleB && chosenDrillSelection.current) void startPrimaryHomeDrill(axis, false);
+    else void onDevelop(s => (s.development ? startHomeProgram(s, axis, false) : startDeltaTraining(s, axis)));
+  }
   function startPrimaryHomeDrill(axis: PrimaryAxisId, long: boolean, funded?: PreparationTarget) {
     const idle = !disabled && !state.development?.home && !state.development?.coach;
     const requested = idle && !long ? shortDrillSelection.current : undefined;
@@ -1429,7 +1433,12 @@ export function WaveX2CareerView({
             onUpgradeHome={() => void onDevelop(improveDeltaHome)}
             onCollect={() => void onDevelop(collectDelta)}
             incremental={incremental ? { tier: incremental.inc.tier, tiers: configOf(incremental.inc).maxTiers,
-              panel: <IncHomePanel clubhouse={clubhouse} rankProjectReview={rankProjectReview} reviewTrainerDrill={trainerDrillReview} movePreparation={movePreparation} fundedRepeat={fundedRepeat} drillPlan={drillPlan} restoreDrillPlan={restoreDrillPlan} lifestyleB={lifestyleB && !drillOpen && !problemText && !pendingPlay} earthActive={convergence?.earth !== undefined} earthCapped={Boolean(convergence && convergence.rpg.effort.endurance >= 90)} prop={incremental} state={state} ru={ru} t={t} disabled={disabled || Boolean(onReopen)} /> } : undefined}
+              panel: <>{careerBuildNamespace && convergence && !state.draft && !state.tour?.active &&
+                <HomeBuildStrip state={state} rpg={convergence.rpg} build={careerBuild} disabled={careerBuildBusy} ru={ru} t={t}
+                  onTrain={careerBuildDrillOpen ? careerBuildTrain : undefined}
+                  onAllocate={!careerBuildBusy ? axis => convergence.act({ type: 'allocate', axis }) : undefined}
+                  onOpen={keyboard => goFromControl('athlete', keyboard, 'training')} />}
+                <IncHomePanel clubhouse={clubhouse} rankProjectReview={rankProjectReview} reviewTrainerDrill={trainerDrillReview} movePreparation={movePreparation} fundedRepeat={fundedRepeat} drillPlan={drillPlan} restoreDrillPlan={restoreDrillPlan} lifestyleB={lifestyleB && !drillOpen && !problemText && !pendingPlay} earthActive={convergence?.earth !== undefined} earthCapped={Boolean(convergence && convergence.rpg.effort.endurance >= 90)} prop={incremental} state={state} ru={ru} t={t} disabled={disabled || Boolean(onReopen)} /></> } : undefined}
           />
         )}
         {tab === 'athlete' && athleteTab === 'training' && !premiumAthlete && convergence && <LegacyAthlete cupWithRpg={experience} rpg={convergence.rpg}
@@ -1531,9 +1540,7 @@ export function WaveX2CareerView({
             careerBuildCard={careerBuildNamespace && convergence ? <CareerBuildCard state={state} rpg={convergence.rpg}
               build={careerBuild} onChoose={chooseCareerBuild} disabled={careerBuildBusy} ru={ru} t={t}
               trainerBudget={careerBuildDrillOpen ? trainerBudget : undefined}
-              onTrain={careerBuildDrillOpen ? axis => lifestyleB && chosenDrillSelection.current
-                ? void startPrimaryHomeDrill(axis, false)
-                : void onDevelop(s => (s.development ? startHomeProgram(s, axis, false) : startDeltaTraining(s, axis))) : undefined}
+              onTrain={careerBuildDrillOpen ? careerBuildTrain : undefined}
               onAllocate={!careerBuildBusy && !state.draft ? axis => convergence.act({ type: 'allocate', axis }) : undefined}
               onLearnAngle={!careerBuildBusy && !state.draft ? () => convergence.act({ type: 'learn-angle' }) : undefined}
               onFitKit={allowKitFitting && !careerBuildBusy ? axis => { setCareerBuildKitAxis(axis); chooseAthleteSubtab('equipment'); } : undefined}
