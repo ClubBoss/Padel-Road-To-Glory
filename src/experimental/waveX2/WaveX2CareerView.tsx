@@ -1,5 +1,5 @@
 import { localTrainingFocusEnabled, readBuildChoice, writeBuildChoice, type BuildChoice } from './buildChoice';
-import { careerBuildEnabled, readCareerBuild, writeCareerBuild, type CareerBuild } from './careerBuild';
+import { careerBuildEnabled, recipePreparationUpdate, readCareerBuild, writeCareerBuild, type CareerBuild } from './careerBuild';
 import { CareerBuildCard, HomeBuildStrip, ResultBuildStep } from './CareerBuildCard';
 import { MatchBuildsPanel } from './MatchBuildsPanel';
 import { PARTNERS_CATALOG } from '../../content/catalogs/gameCatalog';
@@ -338,6 +338,14 @@ export function WaveX2CareerView({
   function selectMatchdaySide(side: 'left' | 'right' | undefined) {
     setCourtSide(side);
     if (preparedDevelopment && preparation?.development === 'live') rememberPreparation({ ...preparation, side });
+  }
+
+  function stageMatchBuild(nextPlan: MatchPlan, nextSide: 'left' | 'right' | undefined) {
+    setPlan(nextPlan);
+    if (courtSideEnabled) setCourtSide(nextSide);
+    const target = recipePreparationUpdate(preparation, Boolean(preparedIntent),
+      Boolean(preserveRematchPlan || preparedDevelopment), Boolean(courtSideEnabled), nextPlan, nextSide);
+    if (target) rememberPreparation(target);
   }
 
   function chooseMatchday(choice: MatchChoice) {
@@ -829,6 +837,7 @@ export function WaveX2CareerView({
     kitFittingEnabled(location.pathname, location.search);
   // Career build (careerBuild1): an optional local direction preference. Its actions reuse existing authorities.
   const careerBuildNamespace = playtest && clubhouseV2 && convergence && integrity && !state.trialPartner &&
+    !state.tour?.active && !state.draft && state.sportResearch !== 'durable-arena' &&
     typeof location !== 'undefined' && careerBuildEnabled(location) ? presentationNamespace : undefined;
   const careerBuildScope = careerBuildNamespace ? `${careerBuildNamespace}:${state.athlete.createdAtMs}` : undefined;
   const [careerBuildPref, setCareerBuildPref] = useState<{ scope: string; build?: CareerBuild }>();
@@ -1614,7 +1623,7 @@ export function WaveX2CareerView({
               ? <MatchBuildsPanel state={state} namespace={careerBuildNamespace} plan={plan}
                   side={courtSideEnabled ? courtSide : undefined} sideAvailable={Boolean(courtSideEnabled)}
                   disabled={disabled || pendingPlay || matchdayKitSaving} ru={ru} t={t} confirmKit={commitMatchdayKit}
-                  onStage={(nextPlan, nextSide) => { selectMatchdayPlan(nextPlan); if (courtSideEnabled) selectMatchdaySide(nextSide); }} /> : undefined}
+                  onStage={stageMatchBuild} /> : undefined}
             onReviewPartner={reviewLivePartner}
             onReviewTraining={reviewMatchdayTraining}
             standaloneControls={standaloneControls}
@@ -1964,7 +1973,9 @@ export function WaveX2CareerView({
             if (tone === 'milestone') go('career'); else playNext();
           }}
           nextLive={Boolean(next?.live)} nextIntent={next} clubGoalNote={followedResult?.text}
-          buildStep={careerBuildNamespace && careerBuild && convergence && !resultBusy && !pendingPlay && !onReopen && !problemText
+          buildStep={careerBuildNamespace && careerBuild && convergence && rewardInfo.source === 'live' &&
+            !rewardInfo.champion && !rewardInfo.arenaEvent && liveRecord?.setup.rivalName === rewardInfo.rival &&
+            !resultBusy && !pendingPlay && !onReopen && !problemText
             ? <ResultBuildStep state={state} rpg={convergence.rpg} build={careerBuild} ru={ru} t={t} onOpen={keyboard => {
               onDismissReward();
               goFromControl('athlete', keyboard, 'training');

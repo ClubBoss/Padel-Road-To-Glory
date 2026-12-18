@@ -1,9 +1,10 @@
 import { describe, expect, it } from 'vitest';
 import { allocate, freshRpg, type RpgState } from '../../lib/legacies/progression';
 import { createArchiveCareer } from '../v10g/sportFirst';
+import { readPreparationTarget, writePreparationTarget, type PreparationTarget } from './rematchPreparation';
 import { applyKitFitting } from './kitFitting';
 import {
-  buildAxes, buildSteps, careerBuildEnabled, readCareerBuild, readMatchRecipes, reviewMatchRecipe, sameRecipe,
+  buildAxes, buildSteps, careerBuildEnabled, recipePreparationUpdate, readCareerBuild, readMatchRecipes, reviewMatchRecipe, sameRecipe,
   saveMatchRecipe, writeCareerBuild, type MatchRecipe,
 } from './careerBuild';
 
@@ -29,8 +30,9 @@ describe('career build direction', () => {
     expect(writeCareerBuild('ns', 1, 'endurance' as never, p)).toBe(false);
     p.m.set([...p.m.keys()][0]!, '{bad');
     expect(readCareerBuild('ns', 1, p)).toBeUndefined();
-    expect(writeCareerBuild('ns', 1, undefined, p)).toBe(true);
-    expect(p.m.size).toBe(0);
+    expect(writeCareerBuild('ns', 1, undefined, p)).toBe(false);
+    expect(writeCareerBuild('ns', 1, 'power', p)).toBe(false);
+    expect([...p.m.values()]).toEqual(['{bad']);
   });
 
   it('is enabled only on loopback /playtest with the exact flag', () => {
@@ -39,7 +41,8 @@ describe('career build direction', () => {
     expect(at('example.com', '?careerBuild1=1')).toBe(false);
     expect(at('127.0.0.1', '?careerBuild1=1&careerBuild1=1')).toBe(false);
     expect(at('127.0.0.1', '?careerBuild1=1', '/')).toBe(false);
-    expect(at('127.0.0.1', '?careerBuild1=1&offline=1')).toBe(false);
+    for (const excluded of ['offline','localoffline','proof','seed','savekey','cup'])
+      expect(at('127.0.0.1', '?careerBuild1=1&'+excluded+'=1')).toBe(false);
   });
 
   it('routes each next step to an existing action on the weakest build axis', () => {
@@ -111,4 +114,15 @@ describe('portable match builds', () => {
     expect(saveMatchRecipe('ns', s.athlete.createdAtMs, 'A', { plan: 'smash' as never, kit: A }, p)).toBe(false);
     expect(saveMatchRecipe('ns', s.athlete.createdAtMs, 'A', recipe({ shorts: '1:overgrip:rare' } as never), p)).toBe(false);
   });
+});
+
+it('stores plan and side together in one existing preparation preference, and keeps a foreign or absent target unchanged', () => {
+  const target:PreparationTarget={career:1234,seq:2,frontier:0,rival:'Mia & Leo',champion:false,plan:'balanced',side:'right',development:'live'};
+  const p=store();
+  const staged=recipePreparationUpdate(target,true,true,true,'net_pressure','left');
+  writePreparationTarget('ns',staged,p);
+  expect(readPreparationTarget('ns',p)).toEqual({...target,plan:'net_pressure',side:'left'});
+  expect(recipePreparationUpdate(target,false,true,true,'net_pressure','left')).toBeUndefined();
+  expect(recipePreparationUpdate(target,true,false,true,'net_pressure','left')).toBeUndefined();
+  expect(recipePreparationUpdate(target,true,true,false,'net_pressure','left')?.side).toBe('right');
 });

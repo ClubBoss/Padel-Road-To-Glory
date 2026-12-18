@@ -6,6 +6,7 @@ import { DEVELOPMENT_CAP } from '../v10c/development';
 import type { DeltaState } from '../w19/deltaEngine';
 import { focusKitFitting } from './kitFocus';
 import { reviewKitPreset } from './ownedKitPresets';
+import type { PreparationTarget } from './rematchPreparation';
 
 /**
  * Career build: a player-chosen development direction over the three live shared axes.
@@ -36,7 +37,7 @@ export function careerBuildEnabled(url: Pick<Location, 'hostname' | 'search' | '
   const query = new URLSearchParams(url.search);
   return ['localhost', '127.0.0.1', '[::1]'].includes(url.hostname) &&
     /^\/playtest\/?$/.test(url.pathname) && query.getAll('careerBuild1').join(',') === '1' &&
-    !query.has('offline') && !query.has('localoffline');
+    !['offline','localoffline','proof','seed','savekey','cup'].some(key => query.has(key));
 }
 
 type Read = Pick<Storage, 'getItem'>;
@@ -61,6 +62,11 @@ export function writeCareerBuild(namespace: string | undefined, career: number, 
   if (!namespace || !Number.isSafeInteger(career) || (build !== undefined && !isBuild(build))) return false;
   try {
     const target = storage ?? window.localStorage, id = buildKey(namespace, career);
+    const before = target.getItem(id);
+    if (before !== null) {
+      const existing: unknown = JSON.parse(before);
+      if (!object(existing) || existing.version !== 1 || existing.career !== career || !isBuild(existing.build)) return false;
+    }
     if (!build) { target.removeItem(id); return target.getItem(id) === null; }
     const raw = JSON.stringify({ version: 1, career, build });
     target.setItem(id, raw);
@@ -169,3 +175,10 @@ export function reviewMatchRecipe(state: DeltaState, recipe: MatchRecipe, sideAv
 
 export const sameRecipe = (a: MatchRecipe | undefined, b: MatchRecipe | undefined) => Boolean(a && b &&
   a.plan === b.plan && a.side === b.side && (!Object.keys(a.kit).length || ARCHIVE_SLOTS.every(slot => a.kit[slot] === b.kit[slot])));
+
+/** Consolidate plan + side into one preference write; a second spread of old setup would undo the plan. */
+export function recipePreparationUpdate(preparation: PreparationTarget | undefined, prepared: boolean,
+  preserve: boolean, sides: boolean, plan: MatchPlan, side: MatchRecipe['side']): PreparationTarget | undefined {
+  if (!preparation || !prepared || !preserve) return;
+  return { ...preparation, plan, ...(sides && preparation.development === 'live' ? { side } : {}) };
+}
