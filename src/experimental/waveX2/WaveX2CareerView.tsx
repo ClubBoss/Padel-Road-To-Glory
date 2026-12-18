@@ -1,5 +1,6 @@
-import { partnershipPursuit, startPartnershipPursuit, type PartnershipPursuit } from '../livingWorld7/partnershipPursuit';
-import { clubGoalResultNote, currentClubGoal, matchesClubGoal, readClubGoalPin, startClubGoalPin, writeClubGoalPin } from '../livingWorld7/clubGoal';
+import { useObjectivePreference } from '../livingWorld7/useObjectivePreference';
+import { partnershipPreference, partnershipPursuit, startPartnershipPursuit } from '../livingWorld7/partnershipPursuit';
+import { clubGoalPreference, clubGoalResultNote, currentClubGoal, matchesClubGoal, startClubGoalPin } from '../livingWorld7/clubGoal';
 import { livingWorldEnabled } from '../livingWorld7/worldModel';
 import { PLAN_LABELS } from './LivingPlans';
 import { LivePractice } from '../livePractice/LivePractice';
@@ -548,25 +549,29 @@ export function WaveX2CareerView({
 
   const careerNotes = new URLSearchParams(location.search).get('careerNotes4') === '1';
   const mayNavigateJournal = !disabled && !onReopen && !problemText && !pendingPlay && !modal;
-  const [partnershipGoal, setPartnershipGoal] = useState<PartnershipPursuit>();
   const partnershipEnabled = Boolean(clubhouse && playtest && living && integrity && livingV05 && presentationNamespace &&
     livingWorldEnabled(location.search) && new URLSearchParams(location.search).get('partnership1') === '1');
   const followClubGoalEnabled = Boolean(clubhouse && playtest && living && integrity && livingV05 && presentationNamespace &&
     livingWorldEnabled(location.search) && new URLSearchParams(location.search).get('clubGoal1') === '1');
-  const [clubGoal, setClubGoal] = useState(() => followClubGoalEnabled && presentationNamespace
-    ? readClubGoalPin(presentationNamespace) : undefined);
+  const careerIdentity = state.athlete.createdAtMs;
+  const goalStorageReady = !problemText && !onReopen;
+  const partnership = useObjectivePreference(partnershipEnabled && goalStorageReady ? presentationNamespace : undefined,
+    careerIdentity, partnershipPreference);
+  const {value: clubGoal, write: writeClubSweep, expire: expireClubSweep} = useObjectivePreference(
+    followClubGoalEnabled && goalStorageReady ? presentationNamespace : undefined, careerIdentity, clubGoalPreference);
+  const partnershipGoal = partnership.value;
   const followedClub = followClubGoalEnabled ? currentClubGoal(state, clubGoal, ru) : undefined;
   const followedResult = followClubGoalEnabled && modal && !problemText && !onReopen
     ? clubGoalResultNote(state, clubGoal, rewardInfo, liveRecord, ru) : undefined;
   useEffect(() => {
-    if (!clubGoal || !followClubGoalEnabled || !presentationNamespace) return;
-    const sameClub = clubGoal.career === state.athlete.createdAtMs && clubGoal.club === state.cleared &&
-      clubGoal.enrolledSeq <= state.matchSeq;
-    if (sameClub || followedResult?.closed) return;
-    writeClubGoalPin(presentationNamespace);
-    setClubGoal(undefined);
-  }, [clubGoal, followClubGoalEnabled, presentationNamespace, state.athlete.createdAtMs, state.cleared,
-    state.matchSeq, followedResult?.closed]);
+    // A different career/snapshot is read-only here. Only the career that
+    // actually left this club can expire its own preference.
+    if (!clubGoal || !followClubGoalEnabled || !presentationNamespace || problemText || onReopen ||
+        clubGoal.career !== careerIdentity || clubGoal.enrolledSeq > state.matchSeq ||
+        state.cleared <= clubGoal.club || followedResult?.closed) return;
+    expireClubSweep(clubGoal);
+  }, [clubGoal, followClubGoalEnabled, presentationNamespace, problemText, onReopen, careerIdentity, state.cleared,
+    state.matchSeq, followedResult?.closed, expireClubSweep]);
   const canOpenCrownCollection = clubhouse && playtest && living && mayNavigateJournal &&
     state.cleared === FRONTIERS.length && Boolean(state.archive) && !state.draft;
   useLayoutEffect(() => {
@@ -1446,8 +1451,11 @@ export function WaveX2CareerView({
             } } : undefined}
             partnershipControls={partnershipEnabled && presentationNamespace && mayNavigateJournal ? {
               namespace: presentationNamespace, goal: partnershipGoal, intent: matchdayIntent,
-              choose: partner => setPartnershipGoal(startPartnershipPursuit(state, presentationNamespace, partner)),
-              stop: () => setPartnershipGoal(undefined),
+              choose: partner => {
+                const goal = startPartnershipPursuit(state, presentationNamespace, partner);
+                if (goal) partnership.write(goal);
+              },
+              stop: () => partnership.write(undefined),
               open: keyboard => {
                 const action = partnershipPursuit(state, presentationNamespace, partnershipGoal, matchdayIntent)?.action;
                 if (action?.kind === 'setup') goFromControl('matchday', keyboard);
@@ -1461,8 +1469,7 @@ export function WaveX2CareerView({
             sweepFollow={followClubGoalEnabled && mayNavigateJournal && presentationNamespace &&
               (followedClub || startClubGoalPin(state)) ? { progress: followedClub?.progress, toggle: () => {
                 const pin = followedClub ? undefined : startClubGoalPin(state);
-                setClubGoal(pin);
-                writeClubGoalPin(presentationNamespace, pin);
+                writeClubSweep(pin);
               } } : undefined}
             onOpenCollection={canOpenCrownCollection ? keyboard => {
               if (state.tour?.active) return;

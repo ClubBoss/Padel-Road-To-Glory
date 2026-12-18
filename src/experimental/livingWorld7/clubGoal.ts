@@ -4,27 +4,38 @@ import type { DeltaState } from '../w19/deltaEngine';
 import type { WaveXRewardInfo } from '../waveX/WaveXCareerView';
 import { matchIntent, venueName, type NextMatch } from '../waveX2/waveX2Model';
 import { clubLegacy, seasonView } from './seasonModel';
+import { objectivePreference, type ObjectiveRead, type ObjectiveWrite } from './objectivePreference';
 
 export type ClubGoalPin = Readonly<{ career: number; club: number; enrolledSeq: number }>;
-const key = (namespace: string) => namespace + ':follow-club-goal-v1';
-
-export function readClubGoalPin(namespace: string, storage?: Pick<Storage, 'getItem'>): ClubGoalPin | undefined {
-  try {
-    const value = JSON.parse((storage ?? sessionStorage).getItem(key(namespace)) ?? 'null') as ClubGoalPin | null;
-    if (value && Number.isSafeInteger(value.career) && value.career >= 0 && Number.isSafeInteger(value.club) &&
-        value.club >= 0 && value.club < FRONTIERS.length - 1 && Number.isSafeInteger(value.enrolledSeq) && value.enrolledSeq >= 0) {
-      return { career: value.career, club: value.club, enrolledSeq: value.enrolledSeq };
-    }
-  } catch { /* Optional preference only. */ }
+const SUFFIX = 'follow-club-goal-v1';
+function decodeClubPin(raw: unknown): ClubGoalPin | undefined {
+  if (!raw || typeof raw !== 'object') return;
+  const value = raw as ClubGoalPin;
+  if (Number.isSafeInteger(value.career) && value.career >= 0 && Number.isSafeInteger(value.club) &&
+      value.club >= 0 && value.club < FRONTIERS.length - 1 && Number.isSafeInteger(value.enrolledSeq) && value.enrolledSeq >= 0) {
+    return { career: value.career, club: value.club, enrolledSeq: value.enrolledSeq };
+  }
 }
 
-export function writeClubGoalPin(namespace: string, pin?: ClubGoalPin, storage?: Pick<Storage, 'setItem' | 'removeItem'>) {
-  try {
-    const target = storage ?? sessionStorage;
-    if (pin) target.setItem(key(namespace), JSON.stringify(pin));
-    else target.removeItem(key(namespace));
-  } catch { /* Never block any sporting action. */ }
+const preferences = objectivePreference(SUFFIX,decodeClubPin);
+export function readClubGoalPin(namespace: string, storage?: ObjectiveRead) {
+  try { return preferences.read(namespace,storage ?? sessionStorage); } catch { /* compatibility fallback */ }
 }
+export function writeClubGoalPin(namespace: string, pin?: ClubGoalPin, storage?: ObjectiveWrite) {
+  try { preferences.write(namespace,pin,storage ?? sessionStorage); } catch { /* compatibility fallback */ }
+}
+
+export const clubGoalPreference = {
+  read(namespace: string, local?: ObjectiveRead, legacy?: ObjectiveRead) {
+    return preferences.read(namespace,local) ?? readClubGoalPin(namespace,legacy);
+  },
+  write(namespace: string, pin: ClubGoalPin | undefined, local?: ObjectiveWrite, legacy?: ObjectiveWrite) {
+    preferences.write(namespace,pin,local);
+    // Only explicit preference edits remove the prior fallback; never copy it
+    // on read and never let an explicit unfollow resurrect the older choice.
+    writeClubGoalPin(namespace,undefined,legacy);
+  },
+};
 
 function canFollow(state: DeltaState) {
   return Number.isSafeInteger(state.cleared) && state.cleared >= 0 && state.cleared < FRONTIERS.length - 1 &&
