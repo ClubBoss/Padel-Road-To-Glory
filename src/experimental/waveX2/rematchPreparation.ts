@@ -1,5 +1,5 @@
 import type { PrimaryAxisId } from '../../core/types';
-import { AXES, DEVELOPMENT_CAP, HOME_MS } from '../v10c/development';
+import { AXES, DEVELOPMENT_CAP, HOME_MS, startCoach, startHomeProgram } from '../v10c/development';
 import type { MatchPlan } from '../../core/match/rallyTrace';
 import { DELTA_PLANS, type DeltaState } from '../w19/deltaEngine';
 import type { LiveMatchRecord } from '../liveSettlement/record';
@@ -72,16 +72,41 @@ export function crownTrainingPreparation(state: DeltaState, intent: NextMatch | 
   return developmentPreparationTarget(state, intent, 'quick', plan);
 }
 
+type TrainingMode = 'short' | 'focus' | 'coach';
+
+function sameOrdinaryLivePreparation(request: PreparationTarget, current?: PreparationTarget): boolean {
+  return Boolean(current && !request.champion && request.development === 'live' &&
+    request.career === current.career && request.seq === current.seq && request.frontier === current.frontier &&
+    request.rival === current.rival && request.champion === current.champion && request.development === current.development &&
+    request.plan === current.plan && request.side === current.side);
+}
+
+/** Retain only an explicit editable set and its exact authoritative new program.
+ * A failed/racing write, another set, or a different kind/duration never changes navigation. */
+export function committedTrainingCyclePreparation(requested: PreparationTarget | undefined, current: PreparationTarget | undefined,
+  before: DeltaState, committed: DeltaState | undefined, axis: PrimaryAxisId, mode: TrainingMode): PreparationTarget | undefined {
+  if (!requested || !sameOrdinaryLivePreparation(requested,current) || !committed ||
+      !preparationChoice(before,requested,true) || !preparationChoice(committed,requested,true) ||
+      !before.development || before.development.home || before.development.coach || before.training ||
+      committed.training || !committed.development) return;
+  const kind = mode === 'coach' ? 'coach' : 'home';
+  const other = kind === 'coach' ? 'home' : 'coach';
+  const projected=mode === 'coach' ? startCoach(before,axis) : startHomeProgram(before,axis,mode === 'focus');
+  const expected=projected.development?.[kind], actual=committed.development[kind];
+  if (!expected || !actual || committed.development[other] || actual.axis !== axis ||
+      actual.durationMs !== expected.durationMs || actual.effort !== expected.effort || actual.paused ||
+      actual.remainingMs !== expected.durationMs ||
+      (kind === 'coach' && committed.development.appointments !== projected.development?.appointments)) return;
+  return requested;
+}
+
 /** Accept only a committed short drill and the same still-current editable decision. */
 export function committedShortDrillPreparation(requested: PreparationTarget | undefined, current: PreparationTarget | undefined,
   committed: DeltaState | undefined, axis: PrimaryAxisId): PreparationTarget | undefined {
   const program = committed?.development?.home;
-  if (!requested || requested.champion || requested.development !== 'live' || !current || !committed ||
+  if (!requested || !sameOrdinaryLivePreparation(requested,current) || !committed ||
       !program || program.axis !== axis || program.durationMs !== HOME_MS ||
-      program.paused || program.remainingMs !== HOME_MS ||
-      requested.career !== current.career || requested.seq !== current.seq || requested.frontier !== current.frontier ||
-      requested.rival !== current.rival || requested.champion !== current.champion || requested.development !== current.development ||
-      requested.plan !== current.plan || requested.side !== current.side) return;
+      program.paused || program.remainingMs !== HOME_MS) return;
   if (preparationChoice(committed, requested, true)) return requested;
 }
 

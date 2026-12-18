@@ -95,7 +95,7 @@ import { TalentWorkbench } from '../talentV03/TalentWorkbench';
 import { clubhouseUxEnabled, readLivingMute, readLivingStorySeen, writeLivingMute, writeLivingStorySeen } from './livingSession';
 
 import { purchasedKitReview } from './purchasedKitReview';
-import { committedShortDrillPreparation, crownTrainingPreparation, developmentPreparationTarget, preparationChoice, readPreparationTarget, resultPreparationTarget, writePreparationTarget, type PreparationTarget } from './rematchPreparation';
+import { committedTrainingCyclePreparation, committedShortDrillPreparation, crownTrainingPreparation, developmentPreparationTarget, preparationChoice, readPreparationTarget, resultPreparationTarget, writePreparationTarget, type PreparationTarget } from './rematchPreparation';
 import { resultTrainerInvestment } from './resultTrainerInvestment';
 import { homeMoveOutcome, homeMoveTarget, type HomeMoveRequest } from './homeMovePreparation';
 import { resultWinDevelopmentTarget } from './resultWinDevelopment';
@@ -746,14 +746,26 @@ export function WaveX2CareerView({
       setTrainingFocusRequest({axis: trainerReview.axis, keyboard});
       go('athlete', 'training');
     }} : undefined;
+  const lifestyleB = typeof location !== 'undefined' && fundedHomeRepeatEnabled(location.search, location.pathname);
   const shortDrillSelection = useRef<PreparationTarget | undefined>(undefined);
-  shortDrillSelection.current = tab === 'home' && developmentPreparationEnabled && preparationNamespace &&
+  const chosenDrillSelection = useRef<PreparationTarget | undefined>(undefined);
+  const explicitlySelectedLive = developmentPreparationEnabled && preparationNamespace &&
     choice?.kind === 'ordinary' && trainingTarget?.ordinaryName === choice.name && trainingMode === 'live' && !pendingPlay
     ? developmentPreparationTarget(state, trainingTarget, 'live', plan, courtSideEnabled ? courtSide : undefined)
     : undefined;
+  shortDrillSelection.current = tab === 'home' ? explicitlySelectedLive : undefined;
+  chosenDrillSelection.current = lifestyleB && (tab === 'home' || (tab === 'athlete' && athleteTab === 'training')) &&
+    !onReopen && !problemText ? explicitlySelectedLive : undefined;
+  function rememberCommittedTraining(target?: PreparationTarget) {
+    if (target) {
+      rememberPreparation(target);
+      setChoice(undefined);
+    }
+  }
   function startPrimaryHomeDrill(axis: PrimaryAxisId, long: boolean, funded?: PreparationTarget) {
-    const requested = !long && !disabled && !state.development?.home && !state.development?.coach
-      ? shortDrillSelection.current : undefined;
+    const idle = !disabled && !state.development?.home && !state.development?.coach;
+    const requested = idle && !long ? shortDrillSelection.current : undefined;
+    const cycle = idle && convergence?.earth === undefined ? chosenDrillSelection.current : undefined;
     return onDevelop(current => {
       if (funded && (!preparationChoice(current, funded, true) || current.tour?.active)) return current;
       return startHomeProgram(current, axis, long);
@@ -761,17 +773,26 @@ export function WaveX2CareerView({
       if (clubhouseV2 && nextTrainingUx
         ? !confirmedHomeDrillStart(state, ok, 'home', axis, long) : ok?.development?.home?.axis !== axis) return false;
       setDrillOpen(false);
-      const target = committedShortDrillPreparation(requested, shortDrillSelection.current, ok, axis);
-      if (target) {
-        rememberPreparation(target);
-        setChoice(undefined);
-      }
+      rememberCommittedTraining(lifestyleB
+        ? committedTrainingCyclePreparation(cycle, chosenDrillSelection.current, state, ok, axis, long ? 'focus' : 'short')
+        : committedShortDrillPreparation(requested, shortDrillSelection.current, ok, axis));
       return true;
+    });
+  }
+  function startPrimaryCoach(axis: PrimaryAxisId) {
+    const cycle = !disabled && convergence?.earth === undefined ? chosenDrillSelection.current : undefined;
+    return onDevelop(s => startCoach(s, axis)).then(ok => {
+      const confirmed = clubhouseV2 && nextTrainingUx
+        ? confirmedHomeDrillStart(state, ok, 'coach', axis) : ok?.development?.coach?.axis === axis;
+      if (confirmed) {
+        setDrillOpen(false);
+        rememberCommittedTraining(committedTrainingCyclePreparation(cycle, chosenDrillSelection.current, state, ok, axis, 'coach'));
+      }
+      return confirmed;
     });
   }
   const selectedForFundedRepeat = shortDrillSelection.current ??
     (preparedDevelopment && preparation?.development === 'live' && preparedIntent === trainingTarget ? preparation : undefined);
-  const lifestyleB = typeof location !== 'undefined' && fundedHomeRepeatEnabled(location.search, location.pathname);
   const fundedRepeat = tab === 'home' && !drillOpen && clubhouseV2 && contextualDrill && lifestyleB &&
     developmentPreparationEnabled && trainingMode === 'live' && selectedForFundedRepeat &&
     !selectedForFundedRepeat.champion && Boolean(preparationNamespace) &&
@@ -1023,14 +1044,12 @@ export function WaveX2CareerView({
 
       {contextualDrill && <HomeDrill comparePrograms={clubhouseV2} curve={incremental?.curve} nextTrainingUx={nextTrainingUx} completeRpg={completeRpg} rpg={convergence?.rpg} earthSeconds={convergence?.earth === undefined ? undefined : Math.ceil(convergence.earth / 1000)}
         state={state} ru={ru} t={t} open={drillOpen && !onReopen && tab === 'home' && !modal}
-        disabled={disabled} receipt={receipt} practiceReturn={declinePractice} onClose={() => setDrillOpen(false)}
+        disabled={disabled} receipt={receipt} practiceReturn={declinePractice ?? (drillOpen && chosenDrillSelection.current &&
+          developmentMatch?.mode === 'live' && developmentMatch.rival === chosenDrillSelection.current.rival
+            ? { ...developmentMatch, open: keyboard => { setDrillOpen(false); developmentMatch.open(keyboard); } } : undefined)}
+        onClose={() => setDrillOpen(false)}
         onTrain={startPrimaryHomeDrill}
-        onCoach={axis => onDevelop(s => startCoach(s, axis)).then(ok => {
-          const confirmed = clubhouseV2 && nextTrainingUx
-            ? confirmedHomeDrillStart(state, ok, 'coach', axis) : ok?.development?.coach?.axis === axis;
-          if (confirmed) setDrillOpen(false);
-          return confirmed;
-        })}
+        onCoach={startPrimaryCoach}
         onToggle={() => void onDevelop(toggleHomeProgram)}
         onStop={() => void onDevelop(cancelHomeProgram)}
         onGear={incremental ? undefined : axis => void onDevelop(s => buyHomeTrainingEquipment(s, axis))}
@@ -1220,8 +1239,9 @@ export function WaveX2CareerView({
             } : undefined}
             onBuyCase={(req: { kind: 'sport' } | { kind: 'focus'; slot: ArchiveSlot }) =>
               void onDevelop(s => (s.archive ? buyArchiveCase(s, archiveTier(s.cleared), req, s.archive.revision) : s))}
-            onTrainAxis={(axis: PrimaryAxisId, extended = false) =>
-              void onDevelop(s => (s.development ? startHomeProgram(s, axis, extended) : startDeltaTraining(s, axis)))}
+            onTrainAxis={(axis: PrimaryAxisId, extended = false) => lifestyleB && chosenDrillSelection.current
+              ? void startPrimaryHomeDrill(axis, extended)
+              : void onDevelop(s => (s.development ? startHomeProgram(s, axis, extended) : startDeltaTraining(s, axis)))}
             onToggleHomeProgram={() => void onDevelop(toggleHomeProgram)}
             drillReceipt={nextTrainingUx ? receipt : undefined}
             trainerBudget={trainerBudget}
@@ -1229,7 +1249,8 @@ export function WaveX2CareerView({
             developmentMatch={clubhouseV2 && !trainingTarget?.arenaEvent ? developmentMatch : undefined}
             onCancelHomeProgram={() => void onDevelop(cancelHomeProgram)}
             onBuyHomeEquipment={incremental ? undefined : (axis: PrimaryAxisId) => void onDevelop(s => buyHomeTrainingEquipment(s, axis))}
-            onStartCoach={(axis: PrimaryAxisId) => void onDevelop(s => startCoach(s, axis))}
+            onStartCoach={(axis: PrimaryAxisId) => lifestyleB && chosenDrillSelection.current
+              ? void startPrimaryCoach(axis) : void onDevelop(s => startCoach(s, axis))}
             onImproveAxis={(axis: PrimaryAxisId) => void onDevelop(s => improveDeltaAxis(s, axis))}
             onSelectSide={(side: CourtSide) => void onDevelop(s => selectDeltaSide(s, side))}
             onInviteTrial={(id: string) => void onDevelop(s => inviteDeltaTrial(s, id))}

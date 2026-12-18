@@ -1,8 +1,8 @@
 import { describe, expect, it } from 'vitest';
 import { createArchiveCareer } from '../v10g/sportFirst';
 import { lockDeltaTactic, prepareDeltaMatch, settleDeltaMatch } from '../w19/deltaEngine';
-import { committedShortDrillPreparation, developmentPreparationTarget, resultPreparationTarget, preparationChoice, readPreparationTarget, writePreparationTarget, type PreparationTarget } from './rematchPreparation';
-import { startHomeProgram } from '../v10c/development';
+import { committedTrainingCyclePreparation, committedShortDrillPreparation, developmentPreparationTarget, resultPreparationTarget, preparationChoice, readPreparationTarget, writePreparationTarget, type PreparationTarget } from './rematchPreparation';
+import { advanceDevelopment, cancelHomeProgram, startCoach, startHomeProgram, toggleHomeProgram } from '../v10c/development';
 import { matchIntent } from './waveX2Model';
 
 
@@ -73,6 +73,51 @@ describe('return from development prepares only a tab-local continuation', () =>
       committedShortDrillPreparation(selected,selected,{...active,matchSeq:2},'control'),
       committedShortDrillPreparation(selected,selected,active,'agility'),
     ]) expect(invalid).toBeUndefined();
+  });
+
+  it('carries the explicit same named setup after either Focus or Coach writes, without an automatic set', () => {
+    const chosen=developmentPreparationTarget(state,{rivalName:target.rival,champion:false},'live','patient_defense','left')!;
+    const focus=startHomeProgram(state,'control',true);
+    const coached=startCoach(state,'control');
+    const modes=[['focus',focus],['coach',coached]] as const;
+    const data=new Map<string,string>();
+    const storage={getItem:(key:string)=>data.get(key)??null,setItem:(key:string,value:string)=>{data.set(key,value);},removeItem:(key:string)=>{data.delete(key);}};
+    for (const [mode, saved] of modes) {
+      const carried=committedTrainingCyclePreparation(chosen,{...chosen},state,saved,'control',mode);
+      expect(carried).toEqual(chosen);
+      expect(saved.draft).toBeNull();
+      expect(saved.athlete.economy).toEqual(state.athlete.economy);
+      writePreparationTarget('career-A',carried,storage);
+      expect(readPreparationTarget('other',storage)).toBeUndefined();
+      const restored=readPreparationTarget('career-A',storage);
+      expect(restored).toMatchObject({rival:target.rival,plan:'patient_defense',side:'left'});
+      const completed=advanceDevelopment(saved,600_000,false);
+      expect(preparationChoice(completed,restored,true)).toEqual({kind:'ordinary',name:target.rival});
+      expect(completed.draft).toBeNull();
+    }
+    const paused=toggleHomeProgram(focus);
+    expect(preparationChoice(paused,chosen,true)).toEqual({kind:'ordinary',name:target.rival});
+    const stopped=cancelHomeProgram(paused);
+    expect(stopped.development?.effort).toEqual(state.development?.effort);
+    expect(preparationChoice(stopped,chosen,true)).toEqual({kind:'ordinary',name:target.rival});
+  });
+
+  it('rejects a stale mode, switched intent, interrupted/wrong program and unavailable Coach before returning',()=>{
+    const chosen=developmentPreparationTarget(state,{rivalName:target.rival,champion:false},'live','patient_defense','left')!;
+    const focus=startHomeProgram(state,'control',true);
+    const coached=startCoach(state,'control');
+    for (const result of [
+      committedTrainingCyclePreparation(chosen,undefined,state,focus,'control','focus'),
+      committedTrainingCyclePreparation(chosen,{...chosen,side:'right'},state,focus,'control','focus'),
+      committedTrainingCyclePreparation(chosen,{...chosen,plan:'balanced'},state,focus,'control','focus'),
+      committedTrainingCyclePreparation(chosen,chosen,state,undefined,'control','focus'),
+      committedTrainingCyclePreparation(chosen,chosen,state,focus,'agility','focus'),
+      committedTrainingCyclePreparation(chosen,chosen,state,focus,'control','coach'),
+      committedTrainingCyclePreparation(chosen,chosen,state,toggleHomeProgram(focus),'control','focus'),
+      committedTrainingCyclePreparation(chosen,chosen,state,{...focus,matchSeq:9},'control','focus'),
+      committedTrainingCyclePreparation(chosen,chosen,state,{...coached,development:{...coached.development!,appointments:2}},'control','coach'),
+      committedTrainingCyclePreparation(chosen,chosen,focus,coached,'control','coach'),
+    ]) expect(result).toBeUndefined();
   });
 
   it('keeps the exact eligible Live target, tactic and side through storage and rejects unknown modes', () => {
