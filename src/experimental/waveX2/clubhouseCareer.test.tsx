@@ -8,7 +8,7 @@ import { WaveX2Career } from './WaveX2Career';
 
 const noop = () => {};
 const fresh = () => createArchiveCareer(1797000000000, 'sport-stable');
-function render(clubhouse: boolean, ru: boolean, state = fresh(), canOpenCup = false, onOpenChapter?: (chapter: number, opener: HTMLButtonElement) => void, learnedTechnique = false, canReview = false, disabled = false) {
+function render(clubhouse: boolean, ru: boolean, state = fresh(), canOpenCup = false, onOpenChapter?: (chapter: number, opener: HTMLButtonElement) => void, learnedTechnique = false, canReview = false, disabled = false, onResumeOrdinaryLive?: () => void) {
   const rpg = freshRpg();
   const eligible = { ...rpg, sets: 1, ranks: {...rpg.ranks, control: 1} };
   return renderToStaticMarkup(<WaveX2Career {...{clubhouse,ru,state}} t={(en,localized)=>ru?localized:en}
@@ -17,7 +17,7 @@ function render(clubhouse: boolean, ru: boolean, state = fresh(), canOpenCup = f
     universe={<aside data-testid="existing-universe">Universe</aside>}
     story={<aside data-testid="existing-journal">Journal</aside>}
     onToggleMute={noop} onCollectBank={noop} onStartStudy={noop} onPauseStudy={noop} onCancelStudy={noop}
-    onDismissChapter={noop} onGoPlay={noop} onOpenArenaCup={canOpenCup ? noop : undefined} onOpenChapter={onOpenChapter}/>);
+    onDismissChapter={noop} onGoPlay={noop} onResumeOrdinaryLive={onResumeOrdinaryLive} onOpenArenaCup={canOpenCup ? noop : undefined} onOpenChapter={onOpenChapter}/>);
 }
 
 it('keeps the existing sporting CTA first, then one optional World group with both existing entries and a working native disclosure', () => {
@@ -163,4 +163,18 @@ it('exposes one collapsed world7 club-goals route directly after the existing Ca
   } finally {
     vi.unstubAllGlobals();
   }
+});
+
+it('offers one direct Career resume action only with a saved draft and the authorised callback', () => {
+  const started = prepareDeltaMatch(fresh(), false, 'balanced');
+  expect(started.draft).toBeDefined();
+  const resume = vi.fn();
+  const markup = (state: ReturnType<typeof fresh>, resumeEnabled: boolean, ru = false) =>
+    render(true, ru, state, false, undefined, false, false, false, resumeEnabled ? resume : undefined);
+  expect(markup(started, true)).toContain('Resume live set');
+  expect(markup(started, true, true)).toContain('Продолжить сет');
+  expect(markup(started, true).match(/data-testid="wx-career-play"/g)).toHaveLength(1);
+  expect(markup(started, false)).toContain('Open match');
+  expect(markup(fresh(), true)).not.toContain('Resume live set');
+  expect(resume).not.toHaveBeenCalled();
 });

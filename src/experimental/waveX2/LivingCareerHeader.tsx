@@ -24,6 +24,7 @@ export function LivingCareerHeader({
   intent,
   disabled,
   onGoPlay,
+  onResumeOrdinaryLive,
 }: {
   state: DeltaState;
   ru: boolean;
@@ -35,10 +36,12 @@ export function LivingCareerHeader({
   intent?: NextMatch | null;
   disabled: boolean;
   onGoPlay: (keyboard?: boolean) => void;
+  onResumeOrdinaryLive?: () => void;
 }) {
   const d = livingDestination(state, ru, t, intent);
   const road = clubhouse ? rivalryRoad(state, ru, t) : undefined;
   const earlier = clubhouse ? earlierRivalries(state, ru, state.draft?.rivalName ?? intent?.rivalName) : [];
+  const resumeLive = d.draft ? onResumeOrdinaryLive : undefined;
   const remaining = d.goal - d.count;
   const target = livingV05 && remaining > 0 && d.club ? d.club.champion : undefined;
   const nextPortrait = clubhouse && d.destination && !state.tour?.active &&
@@ -122,10 +125,10 @@ export function LivingCareerHeader({
         type="button"
         className="x2-cta lc-play"
         disabled={disabled}
-        onClick={event => onGoPlay(event.detail === 0)}
+        onClick={event => resumeLive ? resumeLive() : onGoPlay(event.detail === 0)}
         data-testid="wx-career-play"
       >
-        {d.action} <ArrowRight size={18} aria-hidden="true" />
+        {resumeLive ? t('Resume live set', 'Продолжить сет') : d.action} <ArrowRight size={18} aria-hidden="true" />
       </button>
       {earlier.length > 0 && <section className="lc-earlier-rivals" data-testid="wx-prior-rivalries" aria-label={t('Earlier rivalries', 'Прежние соперники')}>
         <h3 className="x2-eyebrow">{t('Earlier rivalries', 'Прежние соперники')}</h3>
