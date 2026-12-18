@@ -1,3 +1,4 @@
+import { DevelopmentJourney } from './JourneyGoalsCard';
 import { availableSp, type RpgState } from '../../lib/legacies/progression';
 import { choiceCopy } from '../incrementalV02/choiceCopy';
 import './maxAthlete.css';
@@ -512,6 +513,8 @@ export function WaveX2Athlete({
           <Mountain size={16} aria-hidden="true"/> <span className="club-axis-name">{t('Endurance','Выносливость')}</span>
         </button>}
       </div>}
+
+      {playtest && convergence && tab === 'training' && <DevelopmentJourney state={state} t={t} ru={ru}/>}
 
       {lastQuickDrill && <div className="x2-row" data-testid="wx-quick-lob-training-choice">
         <small>{t(
