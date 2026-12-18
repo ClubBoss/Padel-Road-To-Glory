@@ -173,7 +173,7 @@ interface PracticeHud {
   serveHandoff?: ActorId;
   gameBeat?: 'near' | 'far';
   /** Live-set state shown on the court: games, current point labels, who serves and which serve. */
-  set?: { games: [number, number]; points: [string, string]; tieBreak: boolean; golden?: boolean; server: ActorId; attempt: 1 | 2; winner?: 'near' | 'far'; fault?: 'fault' | 'double' };
+  set?: { games: [number, number]; points: [string, string]; tieBreak: boolean; golden?: boolean; setPoint?: 'near' | 'far'; server: ActorId; attempt: 1 | 2; winner?: 'near' | 'far'; fault?: 'fault' | 'double' };
 }
 
 interface Controls {
@@ -1270,6 +1270,11 @@ export function LivePractice({ disposable }: { disposable?: DisposableLiveSet | 
                   `Смена подачи · ${exhibition?.names?.[hud.set.server] ?? t.names[hud.set.server]}`)
                 : t.serves(exhibition?.names?.[hud.set.server] ?? t.names[hud.set.server], hud.set.attempt)}
             </span>}
+            {courtVenue && hud.phase === 'ready' && hud.set.setPoint && (
+              <span className="live-rally-pill" data-testid="live-set-point-cue" data-side={hud.set.setPoint}>
+                {hud.set.setPoint === 'near' ? translated('Set point', 'Сетбол') : translated('Rival set point', 'Сетбол соперников')}
+              </span>
+            )}
             {hud.phase === 'live' && priority === 'aim' && authority === 'manual' && <span>{hud.aimLabel}</span>}
             {hud.phase === 'live' && priority === 'cue' && hud.cue && (
               <span className="live-practice-cue" data-tier={hud.cueTier ?? 'normal'} data-cue={clubhouseHud ? hud.cue : undefined}>{hud.cue === 'partnerReturn' && exhibition?.names?.mateo
