@@ -143,7 +143,7 @@ export function ResultBuildStep({ state, rpg, build, onOpen, ru, t }: {
     : steps.drillAxis ? t(`free ${AXIS.en[steps.drillAxis]} drill`, `бесплатная тренировка · ${AXIS.ru[steps.drillAxis]}`)
     : undefined;
   if (!next) return null;
-  return <p className="living-result-note" data-testid="result-build-step" data-build={build}>
+  return <p className="living-result-note" data-testid="result-build-step" data-build={build} lang={ru ? 'ru' : 'en'}>
     {t(`Build ${buildName(build, false)}: next, ${next}.`, `Билд ${buildName(build, true)}: дальше — ${next}.`)}{' '}
     <button type="button" className="x2-btn is-small is-quiet" style={{ minHeight: 44 }} data-testid="result-build-open"
       onClick={event => onOpen(event.detail === 0)}>{t('Open build', 'Открыть билд')}</button>
