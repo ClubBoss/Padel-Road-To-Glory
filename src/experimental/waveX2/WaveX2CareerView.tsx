@@ -1270,6 +1270,8 @@ export function WaveX2CareerView({
             onEquipConfirmed={clubhouse && integrity ? async (id: ModelId) =>
               committedComparedKit(id, (await onDevelop(s => s.archive ? equipArchiveModel(s, id, s.archive.revision) : s))?.archive?.equipped)
               : undefined}
+            ownedKitPresetNamespace={allowKitFitting && !modal && !problemText && !onReopen && !pendingPlay
+              ? presentationNamespace : undefined}
             onConfirmKitFitting={allowKitFitting ? async fitting => {
               if (disabled || problemText || onReopen || pendingPlay || modal) return false;
               return kitFittingCommitted(await onDevelop(current => applyKitFitting(current, fitting)), fitting);
