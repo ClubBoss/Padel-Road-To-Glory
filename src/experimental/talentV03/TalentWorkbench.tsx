@@ -32,6 +32,7 @@ import {
   type TalentNodeDef,
   type TalentTabId,
 } from './schema';
+import { closestMasteryRoute, masteryRouteOf } from './masteryPath';
 import './talentV03.css';
 
 const TABS: readonly TalentTabId[] = ['control', 'power', 'agility', 'endurance', 'hybrid'];
@@ -129,6 +130,8 @@ function CareerWorkbench({
   const selectedNode: TalentNodeDef =
     findTalentNode(selectedNodeId, TALENT_GRAPH_V1) ?? tabNodes[0] ?? TALENT_GRAPH_V1.nodes[0]!;
   const selectedEval = evaluateNode(selectedNode, rpg, delta, plan, TALENT_GRAPH_V1);
+  const route = masteryRouteOf(selectedNode, rpg, delta, plan, TALENT_GRAPH_V1);
+  const closest = closestMasteryRoute(rpg, delta, plan, TALENT_GRAPH_V1);
   const liveDetail = useRef<HTMLDivElement>(null);
   const pendingNodeFocus = useRef<string | undefined>(undefined);
   const [previewReturnId, setPreviewReturnId] = useState<string>();
@@ -241,6 +244,12 @@ function CareerWorkbench({
             {budget.liveLevel} · {t('Preview', 'Превью')}: {plan.learnedIds.length}
           </span>
         </div>
+
+        {closest && <button type="button" className="t3-link-btn" style={{ minHeight: 44 }} data-testid="t3-closest-route"
+          onClick={() => focusNode(closest.node.id)}>
+          {t('Closest unlock', 'Ближайший узел')}: {pick(closest.node.name)}
+          {closest.totalRankMissing > 0 ? ` · ${t('ranks needed', 'нужно рангов')} ${closest.totalRankMissing}` : ` · ${t('ranks met', 'ранги набраны')}`}
+        </button>}
 
         <div className="t3-budgets">
           <div className="t3-budget-pill is-live" data-testid="t3-live-sp">
@@ -613,6 +622,20 @@ function CareerWorkbench({
           })}
         </div>
 
+        <div className="t3-route" data-testid="t3-remaining-gate" data-engine-gate={route.engineGate}>
+          {route.unlocked ? <p>{t('Route: already unlocked.', 'Маршрут: уже открыт.')}</p> : <p>
+            {t('Route', 'Маршрут')}: {route.steps.map(n => pick(n.name)).join(' → ')}
+            {route.totalRankMissing > 0
+              ? ` · ${t('permanent ranks still needed', 'нужно постоянных рангов')}: ${route.totalRankMissing}`
+              : ` · ${t('ranks met', 'ранги набраны')}`}
+            {route.talentPoints.need > 0 ? ` · ${t('preview points', 'очки превью')} ${route.talentPoints.free}/${route.talentPoints.need}` : ''}
+          </p>}
+          <p className="t3-route-gate">{route.engineGate === 'live'
+            ? t('Court effect: working now.', 'Эффект на корте: работает сейчас.')
+            : route.engineGate === 'earth_hold'
+              ? t('Court effect: none. Endurance mechanics are on hold, so this stays a preview.', 'Эффект на корте: нет. Механика Выносливости на паузе, поэтому это только превью.')
+              : t('Court effect: none yet. Needs a separately approved sporting version; earning ranks will not turn it on.', 'Эффект на корте: пока нет. Нужна отдельно утверждённая спортивная версия; ранги её не включат.')}</p>
+        </div>
         {!wait && pointPlanReturn && selectedNode.liveBinding === 'soft_angle' && rpg.activeAngle &&
           <button type="button" className="t3-link-btn" style={{minHeight:44}} data-testid="point-plan-soft-angle-return"
             onClick={event => pointPlanReturn.open(event.detail === 0)}>

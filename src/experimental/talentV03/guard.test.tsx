@@ -66,6 +66,9 @@ it('identifies the actual Soft Angle state separately from the isolated concept 
   expect(render(toggleAngle(learnedAngle))).toMatch(/data-live-technique="equipped"[^>]*>[\s\S]*?Soft Angle[\s\S]*?Equipped/);
   expect(render()).toContain('data-testid="t3-live-soft-angle-btn"');
   expect(render()).toContain('data-testid="t3-preview-tp"');
+  expect(render()).toContain('data-testid="t3-remaining-gate"');
+  expect(render()).toContain('data-testid="t3-closest-route"');
+  expect(render(one, true)).toContain('Ближайший узел');
 });
 
 it('offers a Clubhouse focus link to the existing live action without turning it into a second mutation', () => {
