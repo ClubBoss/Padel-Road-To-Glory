@@ -16,6 +16,7 @@ import { courtBackAction } from './courtLeave';
 import { ClubhouseSoundSwitch } from './ClubhouseSoundSwitch';
 import { frozenCourtBrief, frozenCourtPartner } from './frozenCourtBrief';
 import { FrozenCourtPausePortrait } from './FrozenCourtPausePortrait';
+import { X3PairArt } from '../waveX3/X3PairArt';
 import { readyServiceMarker } from '../integratedMatch/readyServiceMarker';
 import { appliedSoftAngle, clearSurfaceCueAtContact, clubhouseGlassCue, fastAutoTouchHint, isManualReturnCue, isResolvedSwingCue, liveReadoutPriority, manualHandoffReadout, manualReturnCue, missedSwingCue } from './clubhouseLiveCue';
 import { wrapCourtSettingsFocus } from './courtSettingsFocus';
@@ -1407,6 +1408,16 @@ export function LivePractice({ disposable }: { disposable?: DisposableLiveSet | 
               <FrozenCourtPausePortrait partner={pausePartner} />
               <span data-testid={pauseBrief ? 'frozen-court-brief' : undefined}>{pauseBrief ?? translated('Court break', 'Перерыв на корте')}</span>
               <strong>{translated('Set paused', 'Сет на паузе')}</strong>
+              {exhibitionSetup && (
+                <div className="clubhouse-pause-matchup" data-testid="pause-matchup-cast">
+                  <span className="clubhouse-pause-pair-label">{nearName}</span>
+                  <span className="clubhouse-pause-vs" aria-hidden="true">vs</span>
+                  <span className="clubhouse-pause-rival-side">
+                    <X3PairArt name={farName} variant="chip" className="clubhouse-pause-rival-art" />
+                    <span className="clubhouse-pause-pair-label">{farName}</span>
+                  </span>
+                </div>
+              )}
               {outcomeSurface === 'pause' && feedbackLine &&
                 <p className="clubhouse-paused-point" data-game-beat={hud.gameBeat}
                   data-point-fault={hud.set?.fault === 'fault' ? 'true' : undefined}>

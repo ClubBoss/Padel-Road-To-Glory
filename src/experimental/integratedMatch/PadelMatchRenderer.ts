@@ -3,6 +3,7 @@ import { inBodyScreenEnvelope } from './bodyScreenEnvelope';
 import { splitFlightAtNet } from './flightDepth';
 import { serviceMarkerStrokes } from './readyServiceMarker';
 import { resolveVenueAtmosphere, serviceBoxCorners, type CourtVenueSpec } from './venueAtmosphere';
+import { castBankFromPack, castNameplateAccent, getCastTintedSprite, resolveCastVisualProfile, type CastVisualProfile } from './castIdentity';
 import {
   COURT_WORLD,
   getCourtCalibration,
@@ -186,6 +187,8 @@ interface AthleteLayout {
   readonly isStroke: boolean;
   /** The authored pose draws the racket behind the body. */
   readonly racketFirst: boolean;
+  /** Optional extended cast palette profile (undefined for canonical Alex/Mateo/Mia/Leo/Nora/Sam). */
+  readonly castProfile?: CastVisualProfile;
 }
 
 function isStrokeAction(action: AthleteActionKind): boolean {
@@ -218,6 +221,7 @@ function normalizeAngleDelta(delta: number): number {
 export class PadelMatchRenderer {
   public lastContactTelemetry: RenderedContactTelemetry | null = null;
   private readonly shuffleSprites = new WeakMap<ProcessedSprite, Map<number, HTMLCanvasElement>>();
+  private readonly castTintSprites = new WeakMap<ProcessedSprite, Map<string, HTMLCanvasElement>>();
   private readonly actorMetricsMap = new Map<string, ActorRenderMetrics>();
   private readonly reachMemory = new Map<string, ReachMemory>();
   /** Presentation-only racket angle smoothing between strokes under premium-v1. */
@@ -352,7 +356,7 @@ export class PadelMatchRenderer {
       const drawn = layouts.find((l) => l.actor.id === actor.id);
       const foot = drawn?.foot ?? this.projectActorFoot(actor, stage, framing);
       this.renderTurfNameplate(ctx, actor, foot, stage, options.locale ?? 'en', frame.visualMode === 'premium-v1', plates, clearBallPlate, Boolean(options.ballNameplateCutout), ballOutline,
-        frame.lastHitterId === actor.id);
+        frame.lastHitterId === actor.id, frame.readyServer?.server === actor.id);
     }
 
     // Measure actual rendered racket sweet-spot to ball separation WITHOUT modifying ball coordinates!
@@ -741,13 +745,19 @@ export class PadelMatchRenderer {
     if (!pack?.ready) return null;
 
     const cal = getCourtCalibration(framing);
-    const { bank, supportedIdentity } = resolveIdentityActionBank(
-      pack,
-      actor.identity,
-      actor.team,
-      actor.equipment.jersey,
-      actor.equipment.wristband,
-    );
+    const castProfile = !actor.isHero && actor.identity === 'unknown'
+      ? resolveCastVisualProfile(actor.displayName, actor.team, actor.id)
+      : undefined;
+    const resolvedBank = castProfile
+      ? { bank: castBankFromPack(pack, castProfile.baseBank), supportedIdentity: false }
+      : resolveIdentityActionBank(
+          pack,
+          actor.identity,
+          actor.team,
+          actor.equipment.jersey,
+          actor.equipment.wristband,
+        );
+    const { bank, supportedIdentity } = resolvedBank;
 
     const sequence = this.withLowContact(bank, actor, frame);
     const poseStatus: PoseCoverageStatus =
@@ -1082,6 +1092,7 @@ export class PadelMatchRenderer {
       sweetSpotY,
       isStroke,
       racketFirst: sprite.racketBehind && (!isStroke || authoredSmash),
+      castProfile,
     };
   }
 
@@ -1333,8 +1344,11 @@ export class PadelMatchRenderer {
       if (l.leanRad !== 0) ctx.rotate(l.leanRad);
       ctx.imageSmoothingEnabled = false;
       const step = actor.kinematics?.shuffleStep;
+      const baseSprite = l.castProfile
+        ? { ...sprite, canvas: getCastTintedSprite(this.castTintSprites, sprite, l.castProfile) }
+        : sprite;
       const body = actor.action === 'ready' && step && !options.reducedMotion
-        ? shuffleSprite(this.shuffleSprites, sprite, step) : sprite.canvas;
+        ? shuffleSprite(this.shuffleSprites, baseSprite, step) : baseSprite.canvas;
       ctx.drawImage(body, l.localDrawX, l.localDrawY, l.drawW, l.drawH);
       ctx.restore();
     };
@@ -1985,17 +1999,19 @@ export class PadelMatchRenderer {
     cutoutWhenBlocked = false,
     paintedBall?: BallOutline,
     lastHitter = false,
+    isServer = false,
   ): void {
     const isHero = actor.isHero;
     const fontSize = Math.max(8.5, Math.round((isHero ? 10.5 : 9.2) * (0.74 + 0.28 * foot.scale)));
     const youTag = locale === 'ru' ? 'ВЫ' : 'YOU';
     const label = isHero ? `${actor.displayName} · ${youTag}` : actor.displayName;
+    const serverDotW = isServer ? 8 : 0;
 
     ctx.save();
     ctx.font = `700 ${fontSize}px system-ui, -apple-system, sans-serif`;
     const textW = ctx.measureText(label).width;
     const padX = isHero ? 6.5 : 5;
-    const boxW = textW + padX * 2;
+    const boxW = textW + padX * 2 + serverDotW;
     const boxH = fontSize + 5;
     const bx = Math.max(stage.x + 4, Math.min(stage.x + stage.width - boxW - 4, foot.x - boxW * 0.5));
     let by = Math.min(stage.y + stage.height - boxH - 4, foot.y + 4.5 * foot.scale);
@@ -2044,7 +2060,7 @@ export class PadelMatchRenderer {
     ctx.strokeStyle = isHero
       ? 'rgba(244, 200, 122, 0.92)'
       : premium
-        ? (actor.team === 'near' ? 'rgba(89, 189, 209, 0.62)' : 'rgba(232, 134, 86, 0.62)')
+        ? castNameplateAccent(actor)
         : 'rgba(65, 86, 112, 0.62)';
     ctx.lineWidth = isHero ? 1.25 : premium ? 1.05 : 0.9;
     ctx.beginPath();
@@ -2075,7 +2091,13 @@ export class PadelMatchRenderer {
     ctx.fillStyle = lastHitter ? '#101c27' : isHero ? '#fde6b0' : '#dce7f3';
     ctx.textAlign = 'center';
     ctx.textBaseline = 'middle';
-    ctx.fillText(label, bx + boxW * 0.5, by + boxH * 0.5 + 0.5);
+    ctx.fillText(label, bx + (boxW + serverDotW) * 0.5, by + boxH * 0.5 + 0.5);
+    if (isServer) {
+      ctx.fillStyle = lastHitter ? '#101c27' : '#ffe08a';
+      ctx.beginPath();
+      ctx.arc(bx + padX + 2.5, by + boxH * 0.5, 2.3, 0, Math.PI * 2);
+      ctx.fill();
+    }
     ctx.restore();
   }
 
