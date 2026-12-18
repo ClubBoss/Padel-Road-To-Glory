@@ -514,7 +514,8 @@ export function WaveX2Athlete({
         </button>}
       </div>}
 
-      {playtest && convergence && tab === 'training' && <DevelopmentJourney state={state} t={t} ru={ru} curve={curve}/>}
+      {playtest && convergence && tab === 'training' && <DevelopmentJourney state={state} t={t} ru={ru} curve={curve}
+        onTrain={disabled || earthActive || state.draft || state.training || state.development?.home || state.development?.coach ? undefined : axis => onTrainAxis(axis, false)}/>}
 
       {lastQuickDrill && <div className="x2-row" data-testid="wx-quick-lob-training-choice">
         <small>{t(

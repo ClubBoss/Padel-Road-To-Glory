@@ -14,4 +14,10 @@ describe('development journey card', () => {
     expect(en).not.toContain('<button');
     expect(ru).toContain('Выиграть первый сет');
   });
+  it('offers a one-tap free drill only when the existing Home action can run', () => {
+    const t = (en: string) => en;
+    const withAction = renderToStaticMarkup(<DevelopmentJourney state={state} ru={false} t={t} onTrain={() => {}} />);
+    expect(withAction).toContain('data-testid="wx-journey-train-lift-weakest"');
+    expect(renderToStaticMarkup(<DevelopmentJourney state={state} ru={false} t={t} />)).not.toContain('<button');
+  });
 });
