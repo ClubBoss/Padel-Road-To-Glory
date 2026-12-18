@@ -152,6 +152,18 @@ function nextSave(save: CandidateSave, action: CandidateAction, nextRevision: nu
   return { ...save, delta };
 }
 
+// Quarantine ownership even when a marked row fails ordinary decoding;
+// neither the fallback reset nor a generic corruption recovery can consume it.
+function hasRawLiveChangeover(raw: string): boolean {
+  try {
+    const payload = JSON.parse(JSON.parse(raw).payload);
+    const marked = (value: unknown) => Boolean(value && typeof value === 'object' &&
+      (Object.hasOwn(value,'changeover') || ('version' in value && value.version === 2)));
+    return marked(payload?.interrupted?.checkpoint) || marked(payload?.interrupted?.finished) ||
+      (payload?.result?.source === 'live' && marked(payload.result.record));
+  } catch { return false; }
+}
+
 /** Every browser writer of the disposable career passes through the same IndexedDB row/revision. */
 export class CandidateCareer {
   private replayCursor?: { row: CareerRow; recorder: LiveMatchRecorder };
@@ -213,9 +225,15 @@ export class CandidateCareer {
     return row ? this.decodeRow(row) : undefined;
   }
 
+  private acceptsChangeover(save: CandidateSave): boolean {
+    return this.allowLiveChangeover || !(save.interrupted?.checkpoint.changeover || save.interrupted?.finished?.version === 2 ||
+      (save.result?.source === 'live' && save.result.record.version === 2));
+  }
+
   private decodeRow(row: CareerRow): CandidateSnapshot {
     const save = decodeCandidate(row.payload);
-    if (!save || this.extension?.incompatible?.(save) || Boolean(save.rpg) !== this.convergence) throw new Error('disposable career could not be verified');
+    if (!save || !this.acceptsChangeover(save) || this.extension?.incompatible?.(save) || Boolean(save.rpg) !== this.convergence)
+      throw new Error('disposable career could not be verified');
     return { row, save };
   }
 
@@ -266,7 +284,8 @@ export class CandidateCareer {
     if (!current) return 'unavailable';
     if (current.rev !== expectedRev) return 'stale';
     const old = decodeCandidate(current.payload);
-    if (old && this.extension?.incompatible?.(old)) return 'rejected';
+    if (!old && hasRawLiveChangeover(current.payload)) return 'rejected';
+    if (old && (!this.acceptsChangeover(old) || this.extension?.incompatible?.(old))) return 'rejected';
     const oldIdentity = Number(old?.identity) || 0;
     return this.commit(expectedRev, encodeCandidate(this.initial(Math.max(now, oldIdentity + 1))));
   }
@@ -274,7 +293,7 @@ export class CandidateCareer {
   async recoverCorrupt(now = Date.now()): Promise<CandidateWrite> {
     const row = await this.authority.read(CANDIDATE_SLOT).catch(() => undefined);
     if (!row) return 'unavailable';
-    if (decodeCandidate(row.payload)) return 'rejected';
+    if (hasRawLiveChangeover(row.payload) || decodeCandidate(row.payload)) return 'rejected';
     return this.commit(row.rev, encodeCandidate(this.initial(now)));
   }
 

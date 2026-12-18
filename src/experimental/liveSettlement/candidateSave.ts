@@ -218,9 +218,11 @@ export function decodeCandidate(raw: string): CandidateSave | null {
       const matches = setup && checkpoint?.slot === setup.seed && [...PHYSICAL_SCALES, CONVERGENCE_SCALE, 'pair-relative' as const].some(scale => (!setup.courtSideV1 || scale === CONVERGENCE_SCALE) && checkpoint.setupDigest === setupDigestOf(setup, scale)) &&
         Array.isArray(checkpoint.attempts);
       // Never drop or reinterpret a marked prefix and then replay its consumed attempts.
-      if ((checkpoint && Object.hasOwn(checkpoint,'changeover')) || finished?.changeover) {
-        if (!matches || !setup || !validChangeover(checkpoint?.changeover,setup,CONVERGENCE_SCALE,checkpoint?.attempts.length ?? 0) ||
-            (finished && (finished.version !== 2 || digestOf(finished.changeover ?? null) !== digestOf(checkpoint.changeover) ||
+      if ((checkpoint && Object.hasOwn(checkpoint,'changeover')) ||
+          (finished && (finished.version === 2 || Object.hasOwn(finished,'changeover')))) {
+        if (!matches || !setup || checkpoint.setupDigest !== setupDigestOf(setup,CONVERGENCE_SCALE) ||
+            !validChangeover(checkpoint.changeover,setup,CONVERGENCE_SCALE,checkpoint.attempts.length) ||
+            (finished && (finished.version !== 2 || finished.scale !== CONVERGENCE_SCALE || digestOf(finished.changeover ?? null) !== digestOf(checkpoint.changeover) ||
               finished.slot !== checkpoint.slot || finished.setupDigest !== checkpoint.setupDigest ||
               digestOf(finished.attempts) !== digestOf(checkpoint.attempts)))) return null;
       }

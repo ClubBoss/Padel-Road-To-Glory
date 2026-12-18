@@ -1,4 +1,4 @@
-import { CHANGEOVER_PLANS } from '../liveSettlement/liveChangeover';
+import { changeoverResumeDisposition, CHANGEOVER_PLANS } from '../liveSettlement/liveChangeover';
 import { styleForPlan } from './sportingSetup';
 import type { MatchPlan } from '../../core/match/rallyTrace';
 import { partnerWarmupReturn, partnerWarmupServe, type PartnerWarmupRole } from './partnerWarmup';
@@ -597,19 +597,19 @@ export function LivePractice({ disposable }: { disposable?: DisposableLiveSet | 
         const write = disposable.onAttempt(recorder.checkpoint());
         void Promise.resolve(write).then(saved => {
           if (abort.signal.aborted || transferred.current) return;
-          if (!saved || (!point.result && point.tick !== 0)) {
+          const disposition = changeoverResumeDisposition(point.tick, Boolean(point.result), display.phase === 'paused' || document.hidden);
+          if (!saved || disposition === 'reject') {
             stopPlayback();
             update({phase:'paused',changeover:undefined});
             setFinishing('failed');
             return;
           }
-          const paused = display.phase === 'paused' || document.hidden;
-          if (!point.result) {
+          if (disposition !== 'retain') {
             // Warm resume displays a ready point before the chooser. It has
             // never ticked; regenerate only that unconsumed serve from the
             // now-persisted recorder. A finished prefix is never restarted.
             begin('reach',{match:false,keepScore:true,set:true});
-            if (paused) pause();
+            if (disposition === 'paused') pause();
           } else update({changeover:undefined,changeoverPlan:plan});
         }).catch(() => {
           if (abort.signal.aborted || transferred.current) return;

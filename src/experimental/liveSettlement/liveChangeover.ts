@@ -32,3 +32,11 @@ export function firstChangeover(set: LiveSet): boolean {
   return !set.winner && set.games.near + set.games.far === 1 &&
     set.pointsInGame === 0 && set.next().attempt === 1;
 }
+
+/** Persist first, then only regenerate a serve the player has never played.
+ * Pointer/visibility changes during the write must not start a paused court. */
+export function changeoverResumeDisposition(tick: number, completed: boolean, paused: boolean): 'retain' | 'ready' | 'paused' | 'reject' {
+  if (completed) return 'retain';
+  if (tick !== 0) return 'reject';
+  return paused ? 'paused' : 'ready';
+}

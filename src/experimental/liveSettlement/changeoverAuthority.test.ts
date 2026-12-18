@@ -4,7 +4,8 @@ import { CONVERGENCE_SCALE } from '../livePractice/sportingSetup';
 import { CandidateCareer } from './candidateCareer';
 import { MemoryAuthority } from './authority';
 import { preparedLiveSetup } from './deltaAdapter';
-import { LiveMatchRecorder, verifyLiveRecord } from './record';
+import { LiveMatchRecorder, setupDigestOf, verifyLiveRecord } from './record';
+import { decodeCandidate, encodeCandidate } from './candidateSave';
 import { restoreCheckpoint } from './isolation';
 
 it('fences one checkpoint-only choice at a genuine finished game, resumes it, and settles exactly once', async () => {
@@ -43,6 +44,14 @@ it('fences one checkpoint-only choice at a genuine finished game, resumes it, an
   expect(signed.save.delta).toEqual(durable.save.delta);
   expect(signed.save.reservation).toBe(prep.save.reservation);
   expect(signed.save.interrupted?.checkpoint).toEqual(choice);
+  await expect(make(false).open(now)).rejects.toThrow('disposable career could not be verified');
+  expect(await make(false).reset(signed.row.rev,now)).toBe('rejected');
+  expect(decodeCandidate(encodeCandidate({...signed.save, interrupted: {checkpoint:{
+    ...choice, changeover:{...choice.changeover!,version:99 as 1},
+  }}}))).toBeNull();
+  expect(decodeCandidate(encodeCandidate({...signed.save, interrupted: {checkpoint:{
+    ...choice, setupDigest:setupDigestOf(setup,'pair-relative'),
+  }}}))).toBeNull();
   expect(await game.write(signed,{type:'checkpoint',checkpoint:choice})).toBe('rejected');
   const resumed=restoreCheckpoint(signed.save.interrupted!.checkpoint,setup,CONVERGENCE_SCALE)!;
   expect(resumed.next()).toEqual(recorder.next());
@@ -54,11 +63,16 @@ it('fences one checkpoint-only choice at a genuine finished game, resumes it, an
   const finished = resumed.build(), complete = resumed.checkpoint();
   expect(verifyLiveRecord(finished).ok).toBe(true);
   expect((await game.settle(finished,prep.save.reservation!)).status).not.toBe('applied');
+  expect(await authority.claim(finished.slot)).toBeUndefined();
+  expect(decodeCandidate(encodeCandidate({...signed.save,interrupted:{
+    checkpoint:prefix,finished:{...finished,changeover:undefined},
+  }}))).toBeNull();
   expect(await game.write(signed,{type:'checkpoint',checkpoint:complete,finished})).toBe('applied');
   expect((await game.settle(finished,prep.save.reservation!)).status).toBe('applied');
   expect((await game.settle(finished,prep.save.reservation!)).status).toBe('duplicate');
   const final = await make().open(now);
   expect(final.save.delta.matchSeq).toBe(1);
+  await expect(make(false).open(now)).rejects.toThrow('disposable career could not be verified');
   expect(final.save.rpg?.earnedSets).toEqual([finished.matchId]);
   expect(final.save.result?.source === 'live' && final.save.result.record.changeover).toEqual(changeover);
   expect((await authority.claim(finished.slot))?.state).toBe('applied');

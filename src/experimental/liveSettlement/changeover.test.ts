@@ -1,6 +1,7 @@
 import { expect, it } from 'vitest';
 import { stageSetup } from '../livePractice/careerSetup';
 import { CONVERGENCE_SCALE } from '../livePractice/sportingSetup';
+import { changeoverResumeDisposition } from './liveChangeover';
 import { LiveMatchRecorder, verifyLiveRecord, type RecorderCheckpoint } from './record';
 import { restoreCheckpoint } from './isolation';
 
@@ -43,6 +44,8 @@ it('binds a once-only tactical change to a played first-game prefix and reconstr
   const final=resumed.build();
   expect(final.version).toBe(2);
   expect(verifyLiveRecord(final).ok).toBe(true);
+  // Corrupt structural input cannot throw or select an older interpretation.
+  expect(verifyLiveRecord({...final,setup:{...final.setup,styles:undefined}})).toMatchObject({ok:false,reason:'schema'});
   expect(verifyLiveRecord({...final,version:1}).ok).toBe(false);
   expect(verifyLiveRecord({...final,changeover:{...final.changeover!,plan:'patient_defense'}}).ok).toBe(false);
   expect(verifyLiveRecord({...final,changeover:undefined}).ok).toBe(false);
@@ -75,4 +78,12 @@ it('changes actual movement after the boundary, at unchanged legal serve and act
   }
   expect(p.events.find(e=>e.kind==='serve')).toEqual(q.events.find(e=>e.kind==='serve'));
   expect(maxDepth).toBeGreaterThan(.5);
+});
+
+it('reboots only a never-ticked resumed serve after durable change; preserves an intervening pause', () => {
+  expect(changeoverResumeDisposition(0,false,false)).toBe('ready');
+  expect(changeoverResumeDisposition(0,false,true)).toBe('paused');
+  expect(changeoverResumeDisposition(1,false,false)).toBe('reject');
+  expect(changeoverResumeDisposition(400,true,false)).toBe('retain');
+  expect(changeoverResumeDisposition(400,true,true)).toBe('retain');
 });
