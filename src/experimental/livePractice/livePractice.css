@@ -1069,6 +1069,7 @@
   font-size: .72rem;
   line-height: 1.15;
   text-align: center;
+  white-space: normal;
   overflow-wrap: anywhere;
   pointer-events: none;
 }
