@@ -19,6 +19,21 @@
   scroll-padding-block: 12px;
 }
 .x6.x2-sheet.living-result > .living-result-main { flex: 1 1 auto; }
+/* Preserve the fixed match controls when they fit. On a crowded ordinary
+   receipt, scroll the receipt and its unchanged controls together. */
+.x6.x2-sheet.beta-result.living-result[data-receipt-scroll="shared"] {
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  scroll-padding-block: 12px;
+}
+.x6.x2-sheet.beta-result.living-result[data-receipt-scroll="shared"] > .living-result-main {
+  flex: 0 0 auto;
+  overflow: visible;
+}
+.living-result[data-receipt-scroll="shared"] .living-result-actions :focus-visible {
+  scroll-margin-block: 12px;
+}
+
 .living-result-top, .living-result-heading, .living-result-board {
   display: flex;
   align-items: center;

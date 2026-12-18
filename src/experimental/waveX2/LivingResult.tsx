@@ -3,7 +3,7 @@ import { AthleteCadenceMeter } from './AthleteCadenceMeter';
 import { arenaCupWinGoal } from './livingCareerProgress';
 import { Fragment } from 'react';
 import { ArrowRight, Award, Coins, Dumbbell, Home, Map, RotateCcw, Shield, Sparkles, Trophy, Zap } from 'lucide-react';
-import { useCallback, useId, useRef, useState, type KeyboardEvent, type ReactNode } from 'react';
+import { useCallback, useId, useLayoutEffect, useRef, useState, type KeyboardEvent, type ReactNode } from 'react';
 import { PARTNERS_CATALOG } from '../../content/catalogs/gameCatalog';
 import { partnerPortrait } from './PlaytestKit';
 import { formatCashCents } from '../../core/economy/ledger';
@@ -24,6 +24,7 @@ import { resultPpGain, setOutcome } from './economyCopy';
 import { firstDefeatNote } from './livingResultNote';
 import type { ResultTrainerInvestment } from './resultTrainerInvestment';
 import { receiptAction } from './resultReceipt';
+import { needsSharedReceiptScroll } from './receiptAccess';
 import { ARENA_NAMES, AXIS, earnedCaseForLastSet, firstWinCaseGoal, matchIntent, venueName, type NextMatch, type T } from './waveX2Model';
 import { livingDestination } from './livingCareerProgress';
 import './livingResult.css';
@@ -135,6 +136,10 @@ export function LivingResult({
   onEquip, onViewGear, onReviewUpgrade, onRematch, onTrain, liveLossSetupReview, liveWinSetupReview, quickControlReview, onNext, nextLive, nextIntent, onHome, story, clubGoalNote,
 }: LivingResultProps) {
   const dialog = useRef<HTMLDivElement>(null);
+  const receiptSheet = useRef<HTMLElement>(null);
+  const receiptBody = useRef<HTMLDivElement>(null);
+  const receiptFooter = useRef<HTMLElement>(null);
+  const ordinaryInitialAction = useRef<HTMLButtonElement>(null);
   const recapDestinationId = useId();
   const titleObjectiveId = useId();
   const quickControlNoteId = useId();
@@ -410,6 +415,49 @@ export function LivingResult({
   const focusFirstWinAction = useCallback((button: HTMLButtonElement | null) => {
     button?.focus({ preventScroll: true });
   }, []);
+  // Resize/text enlargement can make this footer taller than the sheet. Keep
+  // the ordinary receipt and all original actions in one accessible flow then.
+  const adaptiveReceipt = Boolean(ordinaryPlayedFrontier && playedVenue);
+  useLayoutEffect(() => {
+    const backdrop = dialog.current;
+    const sheet = receiptSheet.current;
+    const body = receiptBody.current;
+    const footer = receiptFooter.current;
+    if (!adaptiveReceipt || !backdrop || !sheet || !body || !footer) return;
+    const measure = () => {
+      const maxHeight = Number.parseFloat(getComputedStyle(sheet).maxHeight);
+      const limit = Math.min(backdrop.clientHeight * .96, 720, Number.isFinite(maxHeight) ? maxHeight : Infinity);
+      const shared = needsSharedReceiptScroll(limit, footer.offsetHeight, body.scrollHeight);
+      if (shared === (sheet.dataset.receiptScroll === 'shared')) return;
+      const currentOffset = shared ? body.scrollTop : sheet.scrollTop;
+      const active = document.activeElement;
+      if (shared) {
+        sheet.dataset.receiptScroll = 'shared';
+        sheet.scrollTop = currentOffset;
+      } else {
+        delete sheet.dataset.receiptScroll;
+        body.scrollTop = currentOffset;
+      }
+      // Reflow must not replace the action a keyboard user already chose.
+      if (active instanceof HTMLElement && active !== body && sheet.contains(active)) {
+        active.scrollIntoView?.({ block: 'nearest', inline: 'nearest' });
+      }
+    };
+    measure();
+    if (!sheet.contains(document.activeElement)) {
+      const action = ordinaryInitialAction.current;
+      const start = sheet.dataset.receiptScroll === 'shared' || !action || action.disabled ? body : action;
+      start.focus({ preventScroll: true });
+    }
+    const observer = typeof ResizeObserver === 'undefined' ? undefined : new ResizeObserver(measure);
+    observer?.observe(backdrop);
+    observer?.observe(footer);
+    observer?.observe(body);
+    return () => {
+      observer?.disconnect();
+      delete sheet.dataset.receiptScroll;
+    };
+  }, [adaptiveReceipt, state.matchSeq, reward.rival]);
   const preparationNote = playedPlan && <p className="living-result-note club-result-played-plan" data-testid="result-played-plan">
     <span>{t('Set preparation', 'Подготовка к сету')}</span> <strong>{playedPlan}</strong>
   </p>;
@@ -439,8 +487,8 @@ export function LivingResult({
     </section>;
   return (
     <div ref={dialog} onKeyDown={keyboardSafe ? keepFocus : undefined} className="x2-sheet-backdrop" role="dialog" aria-modal="true" aria-labelledby="x2-result-title">
-      <section className={`x2-sheet is-${tone} x6 beta-result living-result`} data-testid="unified-result" data-premium2={premium2 || undefined} data-wave1-art={wave1Art || undefined} data-source={reward.source} data-outcome={tone} data-club-result={clubhouse || undefined} data-first-win-gear={prioritizeFirstWinGear || undefined}>
-        <div className="living-result-main" {...(accessibleSummary && {
+      <section ref={adaptiveReceipt ? receiptSheet : undefined} className={`x2-sheet is-${tone} x6 beta-result living-result`} data-testid="unified-result" data-premium2={premium2 || undefined} data-wave1-art={wave1Art || undefined} data-source={reward.source} data-outcome={tone} data-club-result={clubhouse || undefined} data-receipt-adaptive={adaptiveReceipt || undefined} data-first-win-gear={prioritizeFirstWinGear || undefined}>
+        <div className="living-result-main" ref={adaptiveReceipt ? receiptBody : undefined} {...(adaptiveReceipt && !accessibleSummary ? { tabIndex: -1 } : undefined)} {...(accessibleSummary && {
           'data-testid': 'next-result-summary',
           tabIndex: 0,
           role: 'region',
@@ -594,7 +642,7 @@ export function LivingResult({
           {story}
           {prioritizeFirstWinGear && trainerReview}
         </div>
-        <footer className="living-result-actions" data-receipt-route={recapNext ? tone : undefined}>
+        <footer ref={adaptiveReceipt ? receiptFooter : undefined} className="living-result-actions" data-receipt-route={recapNext ? tone : undefined}>
           {recapNext && (
             <section className="club-result-road" data-testid="result-rivalry-road"
               aria-label={t('From this set to what comes next', 'От этого сета к следующему шагу')}>
@@ -615,8 +663,8 @@ export function LivingResult({
               </p>}
             </section>
           )}
-          {immediateAction && <button type="button" autoFocus={!prioritizeFirstWinGear}
-            ref={prioritizeFirstWinGear ? focusFirstWinAction : undefined} className="x2-cta is-block"
+          {immediateAction && <button type="button" autoFocus={!adaptiveReceipt && !prioritizeFirstWinGear}
+            ref={adaptiveReceipt ? ordinaryInitialAction : prioritizeFirstWinGear ? focusFirstWinAction : undefined} className="x2-cta is-block"
             data-testid={reward.won ? 'wx-reward-next' : 'wx-reward-rematch'} disabled={busy}
             aria-label={reward.won ? qualification?.titleReady ? `${primaryLabel} · ${qualification.rival}` : primaryLabel : `${primaryLabel} · ${reward.rival}`}
             aria-describedby={titleObjective ? titleObjectiveId : firstWinRetry ? firstWinRetryId : recapNext && reward.won && !qualification?.titleReady ? recapDestinationId : undefined}
@@ -639,8 +687,8 @@ export function LivingResult({
                 : quickTrainingFirst ? t('Live development', 'Развитие для Live') : t('Develop athlete', 'Развить атлета')}
             </button>}
             {!quickTrainingFirst && trainAction}
-            <button type="button" autoFocus={!immediateAction && !prioritizeFirstWinGear}
-              ref={!immediateAction && prioritizeFirstWinGear ? focusFirstWinAction : undefined} className="x2-btn is-quiet" data-testid="wx-reward-home" disabled={busy} onClick={event => onHome(event.detail === 0)}>
+            <button type="button" autoFocus={!adaptiveReceipt && !immediateAction && !prioritizeFirstWinGear}
+              ref={!immediateAction ? adaptiveReceipt ? ordinaryInitialAction : prioritizeFirstWinGear ? focusFirstWinAction : undefined : undefined} className="x2-btn is-quiet" data-testid="wx-reward-home" disabled={busy} onClick={event => onHome(event.detail === 0)}>
               <Home size={15} aria-hidden="true" />{t('Home', 'Домой')}
             </button>
           </div>
