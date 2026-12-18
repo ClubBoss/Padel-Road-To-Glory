@@ -79,7 +79,7 @@ import './livingNavigation.css';
 import '../redesignDirections/clubhouse.css';
 import '../redesignDirections/clubhouseOutcome.css';
 import { HomeDrill, confirmedHomeDrillStart, useDrillReceipt } from './HomeDrill';
-import { IncHomePanel, type IncrementalProp } from '../incrementalV02/IncHomePanel';
+import { fundedHomeRepeatAxis, fundedHomeRepeatEnabled, IncHomePanel, type IncrementalProp } from '../incrementalV02/IncHomePanel';
 import { EARTH_EFFORT } from '../liveSettlement/candidateCareer';
 import { incProgression, configOf, INC_VERSION_V2, moveQuote } from '../incrementalV02/state';
 import { TalentWorkbench } from '../talentV03/TalentWorkbench';
@@ -705,6 +705,39 @@ export function WaveX2CareerView({
     choice?.kind === 'ordinary' && trainingTarget?.ordinaryName === choice.name && trainingMode === 'live' && !pendingPlay
     ? developmentPreparationTarget(state, trainingTarget, 'live', plan, courtSideEnabled ? courtSide : undefined)
     : undefined;
+  function startPrimaryHomeDrill(axis: PrimaryAxisId, long: boolean, funded?: PreparationTarget) {
+    const requested = !long && !disabled && !state.development?.home && !state.development?.coach
+      ? shortDrillSelection.current : undefined;
+    return onDevelop(current => {
+      if (funded && (!preparationChoice(current, funded, true) || current.tour?.active)) return current;
+      return startHomeProgram(current, axis, long);
+    }).then(ok => {
+      if (clubhouseV2 && nextTrainingUx
+        ? !confirmedHomeDrillStart(state, ok, 'home', axis, long) : ok?.development?.home?.axis !== axis) return false;
+      setDrillOpen(false);
+      const target = committedShortDrillPreparation(requested, shortDrillSelection.current, ok, axis);
+      if (target) {
+        rememberPreparation(target);
+        setChoice(undefined);
+      }
+      return true;
+    });
+  }
+  const selectedForFundedRepeat = shortDrillSelection.current ??
+    (preparedDevelopment && preparation?.development === 'live' && preparedIntent === trainingTarget ? preparation : undefined);
+  const fundedRepeat = tab === 'home' && !drillOpen && clubhouseV2 && contextualDrill &&
+    typeof location !== 'undefined' && fundedHomeRepeatEnabled(location.search, location.pathname) &&
+    developmentPreparationEnabled && trainingMode === 'live' && selectedForFundedRepeat &&
+    !selectedForFundedRepeat.champion && Boolean(preparationNamespace) &&
+    convergence && convergence.earth === undefined && !disabled && !pendingPlay && !modal && !onReopen && !problemText && incremental
+    ? { rival:selectedForFundedRepeat.rival, start: async (axis: PrimaryAxisId, keyboard: boolean) => {
+      if (fundedHomeRepeatAxis(incremental.inc, state) !== axis) return false;
+      const started = await startPrimaryHomeDrill(axis, false, selectedForFundedRepeat);
+      if (started && keyboard) requestAnimationFrame(() => {
+        routeContent.current?.querySelector<HTMLButtonElement>('[data-testid="wx-train-anchor"]')?.focus();
+      });
+      return started;
+    } } : undefined;
   const reviewLivePartner = developmentPreparationEnabled && preparationNamespace && trainingMode === 'live' &&
     trainingTarget && !trainingTarget.champion && state.cleared > 0 && !pendingPlay && !disabled
     ? (keyboard: boolean) => {
@@ -928,21 +961,7 @@ export function WaveX2CareerView({
       {contextualDrill && <HomeDrill comparePrograms={clubhouseV2} curve={incremental?.curve} nextTrainingUx={nextTrainingUx} completeRpg={completeRpg} rpg={convergence?.rpg} earthSeconds={convergence?.earth === undefined ? undefined : Math.ceil(convergence.earth / 1000)}
         state={state} ru={ru} t={t} open={drillOpen && !onReopen && tab === 'home' && !modal}
         disabled={disabled} receipt={receipt} practiceReturn={declinePractice} onClose={() => setDrillOpen(false)}
-        onTrain={(axis, long) => {
-          const requested = !long && !disabled && !state.development?.home && !state.development?.coach
-            ? shortDrillSelection.current : undefined;
-          return onDevelop(s => startHomeProgram(s, axis, long)).then(ok => {
-            if (clubhouseV2 && nextTrainingUx
-              ? !confirmedHomeDrillStart(state, ok, 'home', axis, long) : ok?.development?.home?.axis !== axis) return false;
-            setDrillOpen(false);
-            const target = committedShortDrillPreparation(requested, shortDrillSelection.current, ok, axis);
-            if (target) {
-              rememberPreparation(target);
-              setChoice(undefined);
-            }
-            return true;
-          });
-        }}
+        onTrain={startPrimaryHomeDrill}
         onCoach={axis => onDevelop(s => startCoach(s, axis)).then(ok => {
           const confirmed = clubhouseV2 && nextTrainingUx
             ? confirmedHomeDrillStart(state, ok, 'coach', axis) : ok?.development?.coach?.axis === axis;
@@ -1042,7 +1061,7 @@ export function WaveX2CareerView({
             onUpgradeHome={() => void onDevelop(improveDeltaHome)}
             onCollect={() => void onDevelop(collectDelta)}
             incremental={incremental ? { tier: incremental.inc.tier, tiers: configOf(incremental.inc).maxTiers,
-              panel: <IncHomePanel clubhouse={clubhouse} reviewTrainerDrill={trainerDrillReview} movePreparation={movePreparation} earthActive={convergence?.earth !== undefined} earthCapped={Boolean(convergence && convergence.rpg.effort.endurance >= 90)} prop={incremental} state={state} ru={ru} t={t} disabled={disabled || Boolean(onReopen)} /> } : undefined}
+              panel: <IncHomePanel clubhouse={clubhouse} reviewTrainerDrill={trainerDrillReview} movePreparation={movePreparation} fundedRepeat={fundedRepeat} earthActive={convergence?.earth !== undefined} earthCapped={Boolean(convergence && convergence.rpg.effort.endurance >= 90)} prop={incremental} state={state} ru={ru} t={t} disabled={disabled || Boolean(onReopen)} /> } : undefined}
           />
         )}
         {tab === 'athlete' && athleteTab === 'training' && !premiumAthlete && convergence && <LegacyAthlete cupWithRpg={experience} rpg={convergence.rpg}

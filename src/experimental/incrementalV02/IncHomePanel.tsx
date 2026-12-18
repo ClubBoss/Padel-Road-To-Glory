@@ -1,5 +1,5 @@
 import { ArrowUpRight, ChevronDown, Coins, Footprints, Monitor, Mountain, Star, Target, Users, Video, Zap } from 'lucide-react';
-import type { ReactNode } from 'react';
+import { useRef, useState, type ReactNode } from 'react';
 import type { PrimaryAxisId } from '../../core/types';
 import { formatCashCents, formatCompactCashCents } from '../../core/economy/ledger';
 import type { EffortCurve } from '../v10c/development';
@@ -7,11 +7,12 @@ import type { DeltaState } from '../w19/deltaEngine';
 import { careerLevel, careerXpThreshold, famePermille, isMilestone, nextMilestone, TRACKS, type Track } from './economy';
 import {
   allAtTierMax, audienceCentsH, configOf, contentBlocked, moveQuote, quote, sponsorCentsH, trackLevel, trackYield,
-  collectable, passiveCapacity, uniqueMilestones, type IncOp, type IncState,
+  collectable, passiveCapacity, uniqueMilestones, INC_VERSION_V2, type IncOp, type IncState,
 } from './state';
 import { movePrice, tierCap, tierStart } from './economy';
 import { choiceCopy } from './choiceCopy';
-import { effortProgress, homeEffort, DEVELOPMENT_CAP } from '../v10c/development';
+import { inc2EcoV2Enabled } from './flag';
+import { AXES, effortProgress, homeEffort, HOME_MS, DEVELOPMENT_CAP } from '../v10c/development';
 import { EARTH_EFFORT } from '../liveSettlement/candidateCareer';
 import { contentFans, trainingBonus } from './economy';
 import './incV02.css';
@@ -56,10 +57,57 @@ function gainLine(inc: IncState, t: T): string | null {
   return null;
 }
 
-export function IncHomePanel({ prop, state, ru, t, disabled, earthActive, earthCapped, reviewTrainerDrill, movePreparation, clubhouse = false }: {
+export function fundedHomeRepeatEnabled(search: string, pathname: string): boolean {
+  return inc2EcoV2Enabled(search, pathname) && new URLSearchParams(search).get('lifeB') === '1';
+}
+
+/** Only offer the shortcut for an actual saved trainer credit and idle, still trainable axis. */
+export function fundedHomeRepeatAxis(inc: IncState, state: DeltaState): PrimaryAxisId | undefined {
+  const receipt = inc.last;
+  if (inc.version !== INC_VERSION_V2 || !state.development || contentBlocked({delta:state, inc}) ||
+      inc.content || state.tour?.active || receipt?.kind !== 'drill' || !Number.isSafeInteger(receipt.bonus) || receipt.bonus <= 0) return;
+  return AXES.find(axis => axis === receipt.track && state.athlete.axes[axis] < DEVELOPMENT_CAP &&
+    inc.bonusEffort[axis] >= receipt.bonus && trackLevel(inc, axis) > 1);
+}
+
+type FundedRepeat = { rival: string; start: (axis: PrimaryAxisId, keyboard: boolean) => Promise<boolean> };
+
+function FundedHomeRepeat({ axis, target, t }: { axis: PrimaryAxisId; target: FundedRepeat; t: T }) {
+  const issuing = useRef(false);
+  const [status, setStatus] = useState<'saving' | 'retry'>();
+  function request(keyboard: boolean) {
+    if (issuing.current) return;
+    issuing.current = true;
+    setStatus('saving');
+    void (async () => {
+      try { setStatus(await target.start(axis, keyboard) ? undefined : 'retry'); }
+      catch { setStatus('retry'); }
+      finally { issuing.current = false; }
+    })();
+  }
+  const seconds = HOME_MS / 1000;
+  const label = {
+    power:t(`Start ${seconds}s Power drill`, `Начать тренировку силы на ${seconds} с`),
+    agility:t(`Start ${seconds}s Agility drill`, `Начать тренировку ловкости на ${seconds} с`),
+    control:t(`Start ${seconds}s Control drill`, `Начать тренировку контроля на ${seconds} с`),
+  }[axis];
+  return <div className="inc2-row">
+    <button type="button" className="x2-btn is-quiet" style={{minHeight:44}} data-testid="inc2-funded-repeat"
+      aria-describedby="inc2-funded-repeat-match" aria-disabled={status === 'saving'}
+      onClick={event => request(event.detail === 0)}>
+      {status === 'saving' ? t('Saving drill…', 'Сохраняем тренировку…') : label}
+    </button>
+    <small id="inc2-funded-repeat-match">{t(`Setup stays: ${target.rival}`, `Подготовка сохранится: ${target.rival}`)}</small>
+    {status === 'retry' && <small role="status">{t('Drill did not start. Try again.', 'Не удалось начать тренировку. Попробуйте снова.')}</small>}
+  </div>;
+}
+
+export function IncHomePanel({ prop, state, ru, t, disabled, earthActive, earthCapped, reviewTrainerDrill, movePreparation, fundedRepeat, clubhouse = false }: {
+  fundedRepeat?: FundedRepeat;
   movePreparation?: { rival: string; phase: 'hold' | 'moved'; open: (keyboard: boolean) => void; relocate: () => void };
   reviewTrainerDrill?: { axis: PrimaryAxisId; open: (keyboard: boolean) => void }; clubhouse?: boolean; earthActive?: boolean; earthCapped?: boolean; prop: IncrementalProp; state: DeltaState; ru: boolean; t: T; disabled: boolean }) {
   const { inc, cashCents, act } = prop;
+  const repeatAxis = clubhouse && fundedRepeat && !disabled && !earthActive ? fundedHomeRepeatAxis(inc, state) : undefined;
   const c = configOf(inc);
   const cap = tierCap(c, inc.tier);
   const goal = tierStart(c, inc.tier) + cap + 1; // the level shown on a full trainer in this home
@@ -150,6 +198,9 @@ export function IncHomePanel({ prop, state, ru, t, disabled, earthActive, earthC
       </header>
       {clubhouse ? athleteLevel(false) : figures}
       {gain && <p className="inc2-gain" key={JSON.stringify(inc.last)} role="status" data-testid="inc2-gain">{gain}</p>}
+
+      {repeatAxis && fundedRepeat && <FundedHomeRepeat key={`${state.athlete.createdAtMs}/${state.matchSeq}/${repeatAxis}/${fundedRepeat.rival}`}
+        axis={repeatAxis} target={fundedRepeat} t={t} />}
 
       {trainerChoices(<ul className="inc2-tracks">
         {TRACKS.map(k => {
