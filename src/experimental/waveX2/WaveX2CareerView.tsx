@@ -136,6 +136,7 @@ export function WaveX2CareerView({
   rpgGain,
   newPoint = false,
   liveRecord,
+  changeoverRematch,
   state,
   ru,
   t,
@@ -194,6 +195,7 @@ export function WaveX2CareerView({
   cupBlocked?: CupEntryBlock;
   convergence?: { rpg: RpgState; earth?: number; earthSessionId?: string; athletePlan?: boolean; act: (action: CandidateAction) => void; cup?: string };
   liveRecord?: LiveMatchRecord;
+  changeoverRematch?: (expected: DeltaState) => Readonly<{from: MatchPlan; to: MatchPlan}> | undefined;
   uxVariant?: 'wave-x2' | 'wave-x3';
   state: DeltaState;
   ru: boolean;
@@ -661,6 +663,8 @@ export function WaveX2CareerView({
   const [failedSeq, setFailedSeq] = useState<number>();
   const resultB = playtest && integrity && beta;
   const resultBusy = Boolean(equipping) || disabled;
+  const verifiedChangeover = lossSetupReview?.development === 'live' && !lossSetupReview.champion && !resultBusy
+    ? changeoverRematch?.(state) : undefined;
   async function inlineEquip(id: ModelId) {
     if (resultBusy || state.draft || blockedReceipt) return;
     setEquipping(id);
@@ -1654,6 +1658,16 @@ export function WaveX2CareerView({
               goFromControl('career',keyboard);
               requestAnimationFrame(()=>routeContent.current?.querySelector('[data-testid="wx-crown-series"]')?.scrollIntoView({block:'start'}));
             } : undefined}
+          changeoverReview={verifiedChangeover ? {...verifiedChangeover, open: keyboard => {
+            if (resultBusy || quickBusy.current || changeoverRematch?.(state) !== verifiedChangeover) return;
+            const target = resolveLossPreparation(true);
+            if (target?.development !== 'live' || target.champion || target.rival !== lossSetupReview?.rival) return;
+            setChoice(undefined);
+            setPlan(verifiedChangeover.to);
+            rememberPreparation({...target, plan:verifiedChangeover.to});
+            onDismissReward(state);
+            goFromControl('matchday', keyboard);
+          }} : undefined}
           liveLossSetupReview={lossSetupReview?.development === 'live' && !lossSetupReview.champion
             ? { rival: lossSetupReview.rival, academy: academyObserved, open: keyboard => {
               if (prepareFromResult(true)?.development !== 'live') return;

@@ -1,3 +1,5 @@
+import type { MatchPlan } from '../../core/match/rallyTrace';
+import { PLAN_LABELS } from './LivingPlans';
 import { thresholds, type RpgState } from '../../lib/legacies/progression';
 import { AthleteCadenceMeter } from './AthleteCadenceMeter';
 import { arenaCupWinGoal } from './livingCareerProgress';
@@ -65,6 +67,7 @@ interface LivingResultProps {
   onRematch?: () => void;
   onTrain: () => void;
   onReviewCrownSeries?: (keyboard:boolean)=>void;
+  changeoverReview?: {from: MatchPlan; to: MatchPlan; open: (keyboard: boolean) => void};
   liveLossSetupReview?: {rival: string; academy?: boolean; open: (keyboard: boolean) => void};
   liveWinSetupReview?: {rival: string; open: (keyboard: boolean) => void};
   quickControlReview?: {rival: string; succeeded: number; attempts: number; open: (keyboard: boolean) => void};
@@ -135,7 +138,7 @@ function qualifyingNext(state: DeltaState, reward: WaveXRewardInfo, record: Live
 export function LivingResult({
   premium2 = false, clubhouse = false, cupAvailableAfterCrown = false, conciseLossResult = false,
   state, reward, liveRecord, resultPP, livePpBlock, rpgGain, athleteRpg, keyboardSafe, experience, explainRewardSource, preserveLossTraining, newPoint, canSpendDevelopmentPoint, bankedWinDevelopmentRival, firstWinFreeTraining, trainerInvestment, onDevelopment, t, ru, busy, equipping, equipFailed, problemText,
-  onEquip, onViewGear, onReviewUpgrade, onReviewCrownSeries, onRematch, onTrain, liveLossSetupReview, liveWinSetupReview, quickControlReview, onNext, nextLive, nextIntent, onHome, story, clubGoalNote,
+  onEquip, onViewGear, onReviewUpgrade, onReviewCrownSeries, onRematch, onTrain, changeoverReview, liveLossSetupReview, liveWinSetupReview, quickControlReview, onNext, nextLive, nextIntent, onHome, story, clubGoalNote,
 }: LivingResultProps) {
   const dialog = useRef<HTMLDivElement>(null);
   const receiptSheet = useRef<HTMLElement>(null);
@@ -356,6 +359,7 @@ export function LivingResult({
     'In one rally, your pair didn’t return the ball after it came off your back glass.',
     'В одном розыгрыше ваша пара не вернула мяч от заднего стекла.') : observation;
   const setupReview = winSetup ?? lossSetup;
+  const tactic = (plan: MatchPlan) => PLAN_LABELS[ru ? 'ru' : 'en'][plan];
   const titleObjective = titleFrontier?.champion.name === reward.rival && state.archive?.mode === 'sport-stable' &&
     state.world?.functional && !state.tour?.active && Number.isSafeInteger(state.localWins) && state.localWins >= 0
       ? livingDestination(state, ru, t, shownNext) : undefined;
@@ -691,6 +695,16 @@ export function LivingResult({
             data-testid="wx-crown-series-return" onClick={event=>onReviewCrownSeries(event.detail===0)}>
             {t('Back to Crown Club Series','К клубной серии после Короны')}
           </button>}
+          {lossSetup && changeoverReview && <>
+            <p className="x2-small" data-testid="wx-result-changeover">
+              {t(`After game 1: ${tactic(changeoverReview.from)} → ${tactic(changeoverReview.to)}`,
+                `После первого гейма: ${tactic(changeoverReview.from)} → ${tactic(changeoverReview.to)}`)}
+            </p>
+            <button type="button" className="x2-btn is-quiet" style={{minHeight:44}} data-testid="wx-reward-use-changeover"
+              onClick={event=>changeoverReview.open(event.detail===0)}>
+              {t(`Prepare rematch with ${tactic(changeoverReview.to)}`, `Подготовить реванш: ${tactic(changeoverReview.to)}`)}
+            </button>
+          </>}
           {setupReview && <button type="button" className="x2-btn is-quiet" style={{ minHeight: 44 }}
             data-testid={winSetup ? "wx-reward-review-next" : "wx-reward-review-rematch"}
             aria-describedby={winSetup && recapNext ? recapDestinationId : undefined}

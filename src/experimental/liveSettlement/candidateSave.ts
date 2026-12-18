@@ -150,6 +150,19 @@ export function verifiedRearGlassSetback(save: CandidateSave): VerifiedRearGlass
       result.receipt.matchId === fact.matchId) return fact;
 }
 
+const verifiedChangeovers = new WeakMap<SavedLiveResult, Readonly<{
+  from: NonNullable<LiveMatchRecord['changeover']>['plan']; to: NonNullable<LiveMatchRecord['changeover']>['plan'];
+}>>();
+
+export function settledChangeoverRematch(save: CandidateSave) {
+  const { result, delta } = save;
+  if (result?.source !== 'live' || save.interrupted || save.reservation || delta.draft || delta.tour?.active || delta.last ||
+      result.receipt.identity !== save.identity || result.receipt.seq !== delta.matchSeq ||
+      result.record.setup.frontierIndex !== delta.cleared ||
+      result.receipt.matchId !== result.record.matchId || save.rpg?.earnedSets.at(-1) !== result.record.matchId) return;
+  return verifiedChangeovers.get(result);
+}
+
 function validLiveResult(result: SavedLiveResult, delta: DeltaState, identity: string): boolean {
   if (typeof result.preparation !== 'string' || !validRpg(result.preparationRpg)) return false;
   // Preparation is a frozen draft snapshot. Its previous result is deliberately outside this snapshot.
@@ -176,7 +189,11 @@ function validLiveResult(result: SavedLiveResult, delta: DeltaState, identity: s
     digestOf(delta.athlete.partnerChemistry) === digestOf(next.athlete.partnerChemistry));
   if (valid && next) {
     rememberLivePpBlock(result, before, next);
-    const {setup, matchId} = result.record;
+    const {setup, matchId, changeover, version} = result.record;
+    if (version === 2 && changeover) verifiedChangeovers.set(result, Object.freeze({
+      from: setup.styles.near === 'attacking' ? 'net_pressure' : setup.styles.near === 'defensive' ? 'patient_defense' : 'balanced',
+      to: changeover.plan,
+    }));
     if (replay.ok && replay.outcome.winner === 'far' && !setup.champion && !setup.bo3Leg &&
         setup.frontierIndex === delta.cleared && sawLostRearGlassReturn(replay.points)) {
       verifiedRearGlassSetbacks.set(result,Object.freeze({seq:next.matchSeq,matchId,rival:setup.rivalName,

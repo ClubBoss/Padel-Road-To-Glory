@@ -869,11 +869,16 @@ it('marks zero-value reward slots with data-zero without altering non-zero earne
 it('offers setup review separately from immediate rematch only on the matching ordinary Live loss', () => {
   const state = createArchiveCareer(1000, 'sport-stable');
   const props = {...actions, clubhouse: true, state, reward: loss,
-    liveLossSetupReview: {rival: loss.rival, open: noOp}};
+    liveLossSetupReview: {rival: loss.rival, open: noOp},
+    changeoverReview: {from:'balanced' as const, to:'net_pressure' as const, open:noOp}};
   const render = (change: Partial<typeof props & {problemText: string}> = {}) =>
     renderToStaticMarkup(<LivingResult {...props} {...change} />);
   expect(render()).toContain('data-testid="wx-reward-review-rematch"');
   expect(render()).toContain('Review rematch setup');
+  expect(render()).toContain('Prepare rematch with Net pressure');
+  expect(render()).toContain('After game 1: Balanced → Net pressure');
+  expect(render({changeoverReview:undefined})).not.toContain('wx-reward-use-changeover');
+  expect(render({changeoverReview:undefined})).toContain('wx-reward-review-rematch');
   expect(render()).toMatch(/autofocus=""[^>]*data-testid="wx-reward-rematch"/);
   expect(render()).toContain('data-testid="wx-reward-train"');
   for (const change of [
@@ -882,7 +887,10 @@ it('offers setup review separately from immediate rematch only on the matching o
     {reward: {...loss, arenaEvent: 'glass' as const}}, {reward: {...loss, source: 'canonical' as const}},
     {liveLossSetupReview: {rival: 'Mia & Leo', open: noOp}},
     {state: prepareDeltaMatch(state, false, 'balanced')},
-  ]) expect(render(change)).not.toContain('wx-reward-review-rematch');
+  ]) {
+    expect(render(change)).not.toContain('wx-reward-review-rematch');
+    expect(render(change)).not.toContain('wx-reward-use-changeover');
+  }
 });
 
 it('offers the final verified point without hiding the ordinary Live receipt actions', () => {
