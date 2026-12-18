@@ -1283,6 +1283,7 @@ export function LivePractice({ disposable }: { disposable?: DisposableLiveSet | 
             : translated('Mateo receives. Move Alex to cover.', 'Матео принимает. Двигайте Алекса для страховки.')}
         </span>}
         {!hud.changeover && !academy && hud.result && outcomeSurface === 'court' && <div className="live-practice-result" data-final={playtest ? hud.set?.winner : undefined}
+          data-set-outcome={clubhouseHud && hud.set?.winner ? (hud.set.winner === 'near' ? 'win' : 'loss') : undefined}
           data-point-fault={premiumHud && !hud.set?.winner ? hud.set?.fault : undefined}
           data-game-beat={clubhouseHud && hud.phase === 'ended' ? hud.gameBeat : undefined} role="status">
           {partnerRole ? <>
@@ -1320,6 +1321,11 @@ export function LivePractice({ disposable }: { disposable?: DisposableLiveSet | 
             {hud.set?.winner && <strong className="playtest-final" data-testid="live-set-result">
               {hud.set.winner === 'near' ? translated('Set won', 'Сет выигран') : translated('Set lost', 'Сет проигран')} · {score}
             </strong>}
+            {clubhouseHud && hud.set?.winner && exhibitionSetup && (
+              <span className="live-set-meta" data-testid="live-set-summary-meta">
+                {courtVenuePill ? `${courtVenuePill} · ` : ''}{nearName} vs {farName}
+              </span>
+            )}
             <div data-testid="playtest-point">
               <strong>{feedbackLine.title}</strong>
               {feedbackLine.detail && <span>{feedbackLine.detail}</span>}
@@ -1452,6 +1458,12 @@ export function LivePractice({ disposable }: { disposable?: DisposableLiveSet | 
               <p id="inc2-exit-note">{translated('Resume uses your last saved score. An unfinished rally restarts from serve.',
                 'Игра продолжится с последнего сохранённого счёта. Незавершённый розыгрыш начнётся с подачи.')}</p>
             </> : <p id="inc2-exit-note">{translated(...choiceCopy.leaveSet)}</p>)}
+            {clubhouseHud && experience && !compareAudio && disposable?.onExplicitFeedback && (
+              <div className="clubhouse-pause-sound" data-testid="pause-quick-sound">
+                <span>{translated('Court sound', 'Звук корта')}</span>
+                <ClubhouseSoundSwitch enabled={feedback} ru={locale === 'ru'} onToggle={toggleCourtSound} />
+              </div>
+            )}
           </> : finishing === 'running' ? (
             <p role="status" data-testid="finish-status">{translated('Finishing and saving your set…', 'Доигрываем и сохраняем сет…')}</p>
           ) : <>

@@ -51,6 +51,7 @@ export class CourtJoystick {
     const rect = this.court.getBoundingClientRect();
     this.stick.style.left = `${Math.max(36, Math.min(rect.width - 36, event.clientX - rect.left))}px`;
     this.stick.style.top = `${Math.max(36, Math.min(rect.height - 36, event.clientY - rect.top))}px`;
+    if (this.stick.dataset) this.stick.dataset.engaged = 'true';
     this.stick.hidden = false;
   };
 
@@ -69,7 +70,10 @@ export class CourtJoystick {
     if (this.aimVersion === HELD_FAMILY_V2) {
       this.selected = heldAimV2(this.intent, this.selected);
       // Local gesture feedback only; never consume or confirm a kernel sample.
-      if (this.selected) this.stick.style.setProperty('--aim-mark', this.selected.y > 0 ? '1' : '-1');
+      if (this.selected) {
+        this.stick.style.setProperty('--aim-mark', this.selected.y > 0 ? '1' : '-1');
+        if (this.stick.dataset) this.stick.dataset.aimDir = this.selected.y > 0 ? 'lob' : 'pressure';
+      }
     }
     this.stick.style.setProperty('--stick-x', `${this.intent.x * 23}px`);
     this.stick.style.setProperty('--stick-y', `${this.intent.z * 23}px`);
@@ -131,6 +135,10 @@ export class CourtJoystick {
     this.releasePending ||= this.sampledManual || this.sampledHold;
     if (pointer && this.court.hasPointerCapture(pointer.id)) this.court.releasePointerCapture(pointer.id);
     this.stick.hidden = true;
+    if (this.stick.dataset) {
+      delete this.stick.dataset.engaged;
+      delete this.stick.dataset.aimDir;
+    }
     this.stick.style.removeProperty('--stick-x');
     this.stick.style.removeProperty('--stick-y');
     if (this.aimVersion === HELD_FAMILY_V2) this.stick.style.removeProperty('--aim-mark');
