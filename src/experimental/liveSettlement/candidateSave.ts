@@ -1,3 +1,4 @@
+import { readCrownSeries, type CrownSeries } from '../livingWorld7/postCrownSeries';
 import { sawLostRearGlassReturn } from './rearGlassSetback';
 import { axes, availableSp, angleAccess, creditSet, type RpgState } from '../../lib/legacies/progression';
 import { archiveTier } from '../bplus/archive';
@@ -52,6 +53,7 @@ export interface CandidateSave {
   delta: DeltaState;
   result: SavedResult | null;
   reservation: number | null;
+  crownSeries?: CrownSeries;
   rpg?: RpgState;
   earth?: { remaining: number; id: string };
   interrupted: { checkpoint: RecorderCheckpoint; finished?: LiveMatchRecord } | null;
@@ -195,7 +197,9 @@ export function decodeCandidate(raw: string): CandidateSave | null {
       ? deserializeDeltaWithExternalResult(parsed.delta, state => validLiveResult(result, state, parsed.identity))
       : deserializeDelta(parsed.delta);
     if (!delta || !delta.development || delta.archive?.mode !== 'sport-stable' || parsed.identity !== candidateIdentity(delta)) return null;
-    const save: CandidateSave = { ...parsed, delta };
+    const {crownSeries:rawSeries,...stored}=parsed;
+    const crownSeries=readCrownSeries(rawSeries,delta);
+    const save: CandidateSave = {...stored,delta,...(crownSeries ? {crownSeries} : {})};
     if (delta.draft?.courtSideV1 && !save.rpg) return null;
     if (!validRpg(save.rpg) || (save.rpg && save.rpg.sets !== delta.matchSeq) ||
         (save.earth !== undefined && (!save.rpg || !save.earth || typeof save.earth.id !== 'string' || !save.earth.id.startsWith(save.identity + ':earth:') ||

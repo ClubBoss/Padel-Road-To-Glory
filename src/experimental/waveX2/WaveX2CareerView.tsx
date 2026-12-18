@@ -1,4 +1,5 @@
 import { applyPastSeriesCase, pastSeriesCaseEnabled } from './pastSeriesCase';
+import type { CrownSeriesControls } from '../livingWorld7/CrownClubSeries';
 import { drillLeg, drillTargetKey, phaseOf, readDrillPlan, restorableDrillSetup } from '../incrementalV02/twoDrillPlan';
 import type { DrillPlanTarget } from '../incrementalV02/HomeDrillItinerary';
 import { sameAcademyRematch } from './academyRematch';
@@ -156,6 +157,7 @@ export function WaveX2CareerView({
   onPrepare,
   onStartLive,
   onCanonical,
+  crownSeries,
   onDiscard,
   onRecover,
   incremental,
@@ -214,6 +216,7 @@ export function WaveX2CareerView({
   onPrepare: (champion: boolean, plan: MatchPlan, arenaEvent?: DeltaArenaEvent, elite?: boolean, ordinaryName?: string, courtSideV1?: 'left' | 'right') => Promise<DeltaState | undefined>;
   onStartLive: () => void;
   onCanonical: () => Promise<unknown>;
+  crownSeries?: CrownSeriesControls;
   onDiscard: () => Promise<unknown>;
   onRecover: () => Promise<unknown>;
   /** V0.2 incremental slice (flag-gated, disposable save only). */
@@ -1528,6 +1531,7 @@ export function WaveX2CareerView({
             } : undefined}
             onOpenArenaTours={clubhouse && playtest && living && mayNavigateJournal && !disabled && !state.draft && !state.tour?.active && livingArenaAvailable(state) && deltaTourUnlocked(state)
               ? keyboard => openArenaDrawer(keyboard) : undefined}
+            crownSeries={clubhouse && mayNavigateJournal ? crownSeries : undefined}
             crownTraining={crownTrainingTarget ? { rival: crownTrainingTarget.rival, open: keyboard => {
               setChoice(undefined);
               rememberPreparation(crownTrainingTarget);
@@ -1641,6 +1645,15 @@ export function WaveX2CareerView({
             if (!clubhouse) onDismissReward();
             void (!(matchIntent(state)?.live) ? quick(rematch, clubhouse) : play(rematch, clubhouse));
           } : undefined}
+          onReviewCrownSeries={crownSeries && rewardInfo.source==='canonical' && !rewardInfo.arenaEvent && !rewardInfo.champion &&
+            [crownSeries.book?.active,crownSeries.book?.latest].some(entry=>{
+              const last=entry?.rounds.at(-1);
+              return last?.seq===state.matchSeq && last.rival===rewardInfo.rival;
+            }) ? keyboard => {
+              onDismissReward();
+              goFromControl('career',keyboard);
+              requestAnimationFrame(()=>routeContent.current?.querySelector('[data-testid="wx-crown-series"]')?.scrollIntoView({block:'start'}));
+            } : undefined}
           liveLossSetupReview={lossSetupReview?.development === 'live' && !lossSetupReview.champion
             ? { rival: lossSetupReview.rival, academy: academyObserved, open: keyboard => {
               if (prepareFromResult(true)?.development !== 'live') return;
