@@ -79,6 +79,7 @@ export function WaveX2Matchday({
   intent,
   onChoose,
   onReviewPartner,
+  matchdayKit,
   ru,
   t,
   disabled,
@@ -120,6 +121,7 @@ export function WaveX2Matchday({
   plan: MatchPlan;
   intent?: NextMatch | null;
   onChoose?: (choice: MatchChoice) => void;
+  matchdayKit?: ReactNode;
   onReviewPartner?: (keyboard: boolean) => void;
   ru: boolean;
   t: T;
@@ -618,6 +620,7 @@ export function WaveX2Matchday({
 
         </details>}
         {freshMatchup && <MatchdayLiveKit racket={state.archive?.equipped.racket} equipped={freshMatchup.build ? state.archive?.equipped : undefined} angle={equippedSoftAngle} build={freshMatchup.build} ru={ru} t={t} />}
+        {matchdayKit && !draft && live && !invalid && !isTitle && !arenaEvent && !tour && <div data-testid="wx-matchday-kit">{matchdayKit}</div>}
         {!freshMatchup && equippedSoftAngle && <p className="x2-small" data-testid="wx-live-soft-angle">
           <strong>{t('Soft Angle equipped', '«Мягкий угол» оснащён')}</strong>{' · '}
           {t('On the court, look for a prepared short cross-court volley near the net. The technique can shorten that shot.',

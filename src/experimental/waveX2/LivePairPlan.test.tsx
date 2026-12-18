@@ -35,6 +35,20 @@ function render(props: Partial<Parameters<typeof WaveX2Matchday>[0]> & Pick<Para
 }
 
 describe('Live Matchday pair plan', () => {
+  it('mounts owned gear fitting inside ordinary Live setup, not on legacy, frozen or title routes', async () => {
+    const { fresh, authority } = await createCareer();
+    const state = fresh.save.delta;
+    const props = {state, intent:matchIntent(state,{kind:'ordinary',name:'Nora & Sam'}),
+      clubhouse:true,premiumProgram:true};
+    const payload = <details><summary>Owned fitting</summary></details>;
+    const marker = 'data-testid="wx-matchday-kit"';
+    expect(render({...props,matchdayKit:payload},control)).toContain(marker);
+    expect(render(props,control)).not.toContain(marker);
+    expect(render({...props,matchdayKit:payload,intent:{...props.intent!, champion:true}},control)).not.toContain(marker);
+    expect(render({...props,matchdayKit:payload,state:prepareDeltaMatch(state,false,'balanced')},control)).not.toContain(marker);
+    expect(await authority.read(fresh.row.careerId)).toEqual(fresh.row);
+  });
+
   it('offers two deliberate detached roles for the actual selected Mateo only', async () => {
     const { fresh,authority } = await createCareer();
     const base = fresh.save.delta;

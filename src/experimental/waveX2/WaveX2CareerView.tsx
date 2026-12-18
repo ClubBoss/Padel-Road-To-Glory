@@ -81,7 +81,8 @@ import { committedComparedKit, compareToEquipped, worthEquipping } from './gearC
 import { resultPpGain, setOutcome } from './economyCopy';
 import { X3PairArt } from '../waveX3/X3PairArt';
 import { WaveX2Athlete, type X2AthleteTab } from './WaveX2Athlete';
-import { applyKitFitting, kitFittingCommitted, kitFittingEnabled } from './kitFitting';
+import { KitFittingPanel } from './KitFittingPanel';
+import { applyKitFitting, kitFittingCommitted, kitFittingEnabled, type KitFitting } from './kitFitting';
 import { revealGearCollection } from './CollectionPanel';
 import type { TrainingFocusRequest } from './trainingFocus';
 import { WaveX2Career } from './WaveX2Career';
@@ -373,7 +374,10 @@ export function WaveX2CareerView({
     if (canPlayLive && !finished) onStartLive(preparedPace);
   }, [pendingPlay, disabled, state.draft, canPlayLive, finished, onStartLive]);
 
+  const matchdayKitWrite = useRef(false);
+  const [matchdayKitSaving, setMatchdayKitSaving] = useState(false);
   const play = async (sel: MatchSelection, fromReceipt = false, pace?: 3) => {
+    if (matchdayKitWrite.current) return;
     if (state.draft) {
       if (canPlayLive && !finished) onStartLive();
       return;
@@ -396,7 +400,7 @@ export function WaveX2CareerView({
     if (!prepared) setPendingPlay(false);
   };
   const quick = async (sel: MatchSelection, fromReceipt = false) => {
-    if (quickBusy.current || (convergence && state.cleared < 4 && !sel.arenaEvent)) return;
+    if (matchdayKitWrite.current || quickBusy.current || (convergence && state.cleared < 4 && !sel.arenaEvent)) return;
     quickBusy.current = true;
     try {
       if (!state.draft) {
@@ -784,6 +788,20 @@ export function WaveX2CareerView({
     sameAcademyRematch(state,academyVisit,preparation,matchdayIntent);
   const allowKitFitting = clubhouseV2 && integrity && typeof location !== 'undefined' &&
     kitFittingEnabled(location.pathname, location.search);
+  async function commitKitFitting(fitting: KitFitting) {
+    if (disabled || problemText || onReopen || pendingPlay || modal) return false;
+    return kitFittingCommitted(await onDevelop(current => applyKitFitting(current, fitting)), fitting);
+  }
+  async function commitMatchdayKit(fitting: KitFitting) {
+    if (matchdayKitWrite.current) return false;
+    matchdayKitWrite.current = true;
+    setMatchdayKitSaving(true);
+    try { return await commitKitFitting(fitting); }
+    finally {
+      matchdayKitWrite.current = false;
+      setMatchdayKitSaving(false);
+    }
+  }
   const allowPastSeriesCase = clubhouseV2 && playtest && living && integrity &&
     !modal && !problemText && !onReopen && !pendingPlay && typeof location !== 'undefined' &&
     pastSeriesCaseEnabled(location.pathname, location.search);
@@ -1369,10 +1387,7 @@ export function WaveX2CareerView({
               : undefined}
             ownedKitPresetNamespace={allowKitFitting && !modal && !problemText && !onReopen && !pendingPlay
               ? presentationNamespace : undefined}
-            onConfirmKitFitting={allowKitFitting ? async fitting => {
-              if (disabled || problemText || onReopen || pendingPlay || modal) return false;
-              return kitFittingCommitted(await onDevelop(current => applyKitFitting(current, fitting)), fitting);
-            } : undefined}
+            onConfirmKitFitting={allowKitFitting ? commitKitFitting : undefined}
             onBuyCase={(req: { kind: 'sport' } | { kind: 'focus'; slot: ArchiveSlot }) =>
               void onDevelop(s => (s.archive ? buyArchiveCase(s, archiveTier(s.cleared), req, s.archive.revision) : s))}
             onOpenPastSeriesCase={allowPastSeriesCase ? quote => onDevelop(current => applyPastSeriesCase(current, quote)) : undefined}
@@ -1425,10 +1440,17 @@ export function WaveX2CareerView({
             plan={plan}
             intent={matchdayIntent}
             onChoose={integrity ? chooseMatchday : undefined}
+            matchdayKit={allowKitFitting && !problemText && !onReopen && !modal && convergence &&
+              state.archive?.mode === 'sport-stable' && state.development && !state.tour?.active && !state.draft &&
+              matchdayIntent?.live && matchdayIntent.ordinaryName === matchdayIntent.rivalName &&
+              !matchdayIntent.champion && !matchdayIntent.arenaEvent && !matchdayIntent.elite && !trialPick
+              ? <KitFittingPanel key={JSON.stringify([state.athlete.createdAtMs, state.matchSeq, state.cleared, matchdayIntent.rivalName])}
+                  state={state} disabled={disabled || pendingPlay} ru={ru} t={t}
+                  presetNamespace={presentationNamespace} confirm={commitMatchdayKit} /> : undefined}
             onReviewPartner={reviewLivePartner}
             ru={ru}
             t={t}
-            disabled={disabled || (preparedDevelopment && Boolean(problemText || onReopen))}
+            disabled={disabled || matchdayKitSaving || (preparedDevelopment && Boolean(problemText || onReopen))}
             canPlayLive={canPlayLive}
             checkpoint={checkpoint}
             finished={finished}
