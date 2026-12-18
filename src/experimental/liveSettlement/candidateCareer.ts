@@ -1,3 +1,4 @@
+import { buildPointPlan, pointPlanReviewKey, POINT_PLAN_COST, type PointPlanId } from '../../lib/legacies/pointPlans';
 import { allocate, creditSet, creditTraining, freshRpg, learnAngle, toggleAngle, type Axis } from '../../lib/legacies/progression';
 import { computeChecksum } from '../../adapters/storage/saveStorage';
 import { archiveTier, buyArchiveCase, equipArchiveModel } from '../bplus/archive';
@@ -28,6 +29,7 @@ export type CandidateAction =
   | { type: 'startTour'; format: DeltaTourFormat }
   | { type: 'cancelTour' }
   | { type: 'allocate'; axis: Axis }
+  | { type: 'apply-point-plan'; id: PointPlanId; cost: typeof POINT_PLAN_COST; reviewed: string }
   | { type: 'learn-angle' | 'toggle-angle' | 'train-earth' | 'cancel-earth' }
   | { type: 'discard' }
   /** Flag-gated extension command (V0.2 incremental); rejected when no extension is installed. */
@@ -71,6 +73,12 @@ function nextSave(save: CandidateSave, action: CandidateAction, nextRevision: nu
   const s = save.delta;
   let delta = s;
   switch (action.type) {
+    case 'apply-point-plan': {
+      if (!save.rpg || s.athlete.economy.ledgerVersion !== 2 || s.draft || save.interrupted || s.tour?.active ||
+          action.cost !== POINT_PLAN_COST || action.reviewed !== pointPlanReviewKey(save.rpg, s.athlete.createdAtMs, s.matchSeq)) return null;
+      const rpg = buildPointPlan(save.rpg, action.id);
+      return rpg ? { ...save, rpg } : null;
+    }
     case 'allocate':
     case 'learn-angle':
     case 'toggle-angle': {
@@ -147,7 +155,8 @@ function nextSave(save: CandidateSave, action: CandidateAction, nextRevision: nu
 export class CandidateCareer {
   private replayCursor?: { row: CareerRow; recorder: LiveMatchRecorder };
   constructor(private readonly authority: CareerAuthority, private readonly convergence = false, private readonly strictLive = false,
-    private readonly extension?: CandidateExtension, private readonly allowCourtSide = false) {}
+    private readonly extension?: CandidateExtension, private readonly allowCourtSide = false,
+    private readonly allowPointPlans = false) {}
 
   private advanced(save: CandidateSave, now: number): CandidateSave {
     const next = advance(save, now, this.extension?.progression?.(save));
@@ -207,6 +216,7 @@ export class CandidateCareer {
   async writeSnapshot(snapshot: CandidateSnapshot, action: CandidateAction, now?: number):
     Promise<{ status: 'applied'; snapshot: CandidateSnapshot } | { status: Exclude<CandidateWrite, 'applied'> }> {
     if (action.type === 'prepare' && action.courtSideV1 !== undefined && !this.allowCourtSide) return { status: 'rejected' };
+    if (action.type === 'apply-point-plan' && !this.allowPointPlans) return { status: 'rejected' };
     const before = snapshot.save;
     const ext = this.extension;
     if (ext?.incompatible?.(before)) return { status: 'rejected' };

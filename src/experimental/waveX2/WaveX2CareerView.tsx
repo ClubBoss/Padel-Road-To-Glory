@@ -183,7 +183,7 @@ export function WaveX2CareerView({
   rpgGain?: number;
   newPoint?: boolean;
   cupBlocked?: CupEntryBlock;
-  convergence?: { rpg: RpgState; earth?: number; earthSessionId?: string; act: (action: CandidateAction) => void; cup?: string };
+  convergence?: { rpg: RpgState; earth?: number; earthSessionId?: string; athletePlan?: boolean; act: (action: CandidateAction) => void; cup?: string };
   liveRecord?: LiveMatchRecord;
   uxVariant?: 'wave-x2' | 'wave-x3';
   state: DeltaState;
@@ -1179,6 +1179,7 @@ export function WaveX2CareerView({
               </summary>
               <LegacyAthlete cupWithRpg clubhouseCadence={clubhouse} directEarthTraining={completeRpg} rpg={convergence.rpg} delta={state} remaining={convergence.earth}
                 reviewPermanentAllocation={reviewAllocation}
+                comparePointPlans={reviewAllocation && convergence.athletePlan}
                 ordinaryQuickPrep={developmentPreparationEnabled && trainingMode === 'quick'}
                 preparedReturn={preparedDevelopment && preparedIntent && trainingMode && !disabled && !problemText && !onReopen && !pendingPlay
                   ? {rival: preparedIntent.rivalName, mode: trainingMode, open: openMatchday} : undefined}

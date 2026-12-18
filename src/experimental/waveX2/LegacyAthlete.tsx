@@ -1,3 +1,4 @@
+import { PointPlans } from './PointPlans';
 import { useId, useRef, useState } from 'react';
 import { allocate, angleAccess, availableSp, axes, level, permanentRank, thresholds, type Axis, type RpgState } from '../../lib/legacies/progression';
 import type { CandidateAction } from '../liveSettlement/candidateCareer';
@@ -15,9 +16,10 @@ const copy = {
   endurance: ['Earth · Endurance', 'Земля · Выносливость'],
 } as const;
 
-export function LegacyAthlete({ rpg, delta, remaining, disabled, ru, act, cupWithRpg = false, directEarthTraining = false, reviewPermanentAllocation = false, ordinaryQuickPrep = false, preparedReturn, clubhouseCadence = false }: {
+export function LegacyAthlete({ rpg, delta, remaining, disabled, ru, act, cupWithRpg = false, directEarthTraining = false, reviewPermanentAllocation = false, ordinaryQuickPrep = false, preparedReturn, clubhouseCadence = false, comparePointPlans = false }: {
   preparedReturn?: TrainingMatchTarget;
   clubhouseCadence?: boolean;
+  comparePointPlans?: boolean;
   rpg: RpgState; delta: DeltaState; remaining?: number; disabled: boolean; ru: boolean;
   act: (a: CandidateAction) => void; cupWithRpg?: boolean; directEarthTraining?: boolean; reviewPermanentAllocation?: boolean; ordinaryQuickPrep?: boolean;
 }) {
@@ -133,6 +135,8 @@ export function LegacyAthlete({ rpg, delta, remaining, disabled, ru, act, cupWit
         setPicked(undefined);
         controls.current[selection.axis]?.focus({preventScroll:true});
       }} />}
+    {comparePointPlans && !wait && !delta.tour?.active && free >= 2 && !selection &&
+      <PointPlans rpg={rpg} createdAtMs={delta.athlete.createdAtMs} matchSeq={delta.matchSeq} t={t} act={action => { budgetFocus.current?.focus({preventScroll:true}); act(action); }} />}
     {specializationCue && <div className="legacy-specialization-cue" data-testid="legacy-specialization-cue" data-kind={specializationCue.kind}>
       <small>{specializationCue.text}</small>
       {specializationCue.action && <button type="button" className="x2-btn is-small is-quiet" data-testid="legacy-open-soft-angle"
