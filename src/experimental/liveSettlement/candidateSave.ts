@@ -1,3 +1,4 @@
+import { validChangeover } from './liveChangeover';
 import { sawLostRearGlassReturn } from './rearGlassSetback';
 import { axes, availableSp, angleAccess, creditSet, type RpgState } from '../../lib/legacies/progression';
 import { archiveTier } from '../bplus/archive';
@@ -216,6 +217,13 @@ export function decodeCandidate(raw: string): CandidateSave | null {
       const setup = preparedLiveSetup(delta, save.rpg);
       const matches = setup && checkpoint?.slot === setup.seed && [...PHYSICAL_SCALES, CONVERGENCE_SCALE, 'pair-relative' as const].some(scale => (!setup.courtSideV1 || scale === CONVERGENCE_SCALE) && checkpoint.setupDigest === setupDigestOf(setup, scale)) &&
         Array.isArray(checkpoint.attempts);
+      // Never drop or reinterpret a marked prefix and then replay its consumed attempts.
+      if ((checkpoint && Object.hasOwn(checkpoint,'changeover')) || finished?.changeover) {
+        if (!matches || !setup || !validChangeover(checkpoint?.changeover,setup,CONVERGENCE_SCALE,checkpoint?.attempts.length ?? 0) ||
+            (finished && (finished.version !== 2 || digestOf(finished.changeover ?? null) !== digestOf(checkpoint.changeover) ||
+              finished.slot !== checkpoint.slot || finished.setupDigest !== checkpoint.setupDigest ||
+              digestOf(finished.attempts) !== digestOf(checkpoint.attempts)))) return null;
+      }
       if (!matches || (finished && (finished.slot !== checkpoint.slot || finished.setupDigest !== checkpoint.setupDigest ||
           digestOf(finished.attempts) !== digestOf(checkpoint.attempts)))) save.interrupted = null;
     }

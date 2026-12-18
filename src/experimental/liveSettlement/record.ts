@@ -6,6 +6,8 @@ import { CONVERGENCE_SCALE, PHYSICAL_COORDINATION_SCALE, PHYSICAL_PROGRESSION_SC
 import type { MatchScoreState } from '../../core/match/contracts';
 import { canonicalJson, digestOf, liveSeed } from './digest';
 import { readLiveObjectives, type LiveObjectiveCounts } from '../livePractice/liveObjectives';
+import { changeoverSetupAllowed, firstChangeover, validChangeover, CHANGEOVER_PLANS, type LiveChangeover } from './liveChangeover';
+import { styleForPlan } from '../livePractice/sportingSetup';
 import type { LivePoint } from '../livePractice/liveObjectives';
 
 /**
@@ -119,7 +121,8 @@ export interface AttemptRecord { readonly spec: ServeSpec; readonly ticks: numbe
 export interface LiveOutcome { readonly winner: Team; readonly finalScore: MatchScoreState; readonly scoredPoints: number }
 export interface LiveMatchRecord {
   readonly schema: typeof LIVE_RECORD_SCHEMA;
-  readonly version: typeof LIVE_RECORD_VERSION;
+  readonly version: typeof LIVE_RECORD_VERSION | 2;
+  readonly changeover?: LiveChangeover;
   readonly engine: typeof LIVE_ENGINE;
   readonly rulesVersion: number;
   /** Immutable kernel version the record was minted under: selects the replayer. */
@@ -142,9 +145,10 @@ export interface LiveMatchRecord {
 
 const strip = (spec: ServeSpec): ServeSpec => ({ server: spec.server, attempt: spec.attempt, deuce: spec.deuce });
 export const setupDigestOf = (setup: SportingSetup, scale: ScaleId) => digestOf({ setup, scale });
-const matchIdOf = (setupDigest: string, attempts: readonly AttemptRecord[], outcome: LiveOutcome) => digestOf({ setupDigest, attempts, outcome });
+const matchIdOf = (setupDigest: string, attempts: readonly AttemptRecord[], outcome: LiveOutcome, changeover?: LiveChangeover) =>
+  digestOf({ setupDigest, attempts, outcome, ...(changeover ? {changeover} : {}) });
 
-export interface RecorderCheckpoint { readonly slot: string; readonly setupDigest: string; readonly attempts: readonly AttemptRecord[] }
+export interface RecorderCheckpoint { readonly slot: string; readonly setupDigest: string; readonly attempts: readonly AttemptRecord[]; readonly changeover?: LiveChangeover }
 
 /**
  * What the UI (or a test driver) calls. It does not play points; it hands out the next serve, accepts the finished
@@ -153,6 +157,7 @@ export interface RecorderCheckpoint { readonly slot: string; readonly setupDiges
 export class LiveMatchRecorder {
   readonly set: LiveSet;
   readonly attempts: AttemptRecord[] = [];
+  private chosen?: LiveChangeover;
   private recordedTicks = 0;
   private recordedInputs = 0;
   private lastSignature = -100;
@@ -164,11 +169,24 @@ export class LiveMatchRecorder {
   get finished(): boolean { return this.set.winner !== undefined; }
   get slot(): string { return this.setup.seed; }
 
+  get changeover(): LiveChangeover | undefined { return this.chosen; }
+
+  get changeoverAvailable(): boolean {
+    return !this.chosen && changeoverSetupAllowed(this.setup,this.scale) && firstChangeover(this.set);
+  }
+
+  chooseChangeover(value: unknown): boolean {
+    const plan = CHANGEOVER_PLANS.find(candidate => candidate === value);
+    if (!plan || !this.changeoverAvailable || styleForPlan(plan) === this.setup.styles.near) return false;
+    this.chosen = Object.freeze({version:1,afterAttempt:this.attempts.length,plan});
+    return true;
+  }
+
   /** Parameters for the next kernel point. */
   next() {
     const spec = strip(this.set.next());
     const index = this.attempts.length;
-    return { spec, seed: liveSeed(this.setup.seed, index), styles: this.setup.styles, builds: setupBuilds(this.setup, this.scale, this.set.history.length, this.lastSignature), receiver: 'near' as Team };
+    return { spec, seed: liveSeed(this.setup.seed, index), styles: this.chosen ? {...this.setup.styles,near:styleForPlan(this.chosen.plan)} : this.setup.styles, builds: setupBuilds(this.setup, this.scale, this.set.history.length, this.lastSignature), receiver: 'near' as Team };
   }
 
   /** The kernel point for the next serve. The UI must play THIS point: seed, styles, builds and serve come from the recorder, never from the UI. */
@@ -212,14 +230,14 @@ export class LiveMatchRecorder {
     return this.finished;
   }
 
-  checkpoint(): RecorderCheckpoint { return { slot: this.slot, setupDigest: setupDigestOf(this.setup, this.scale), attempts: this.attempts.map(a => ({ ...a })) }; }
+  checkpoint(): RecorderCheckpoint { return { slot: this.slot, setupDigest: setupDigestOf(this.setup, this.scale), attempts: this.attempts.map(a => ({ ...a })), ...(this.chosen ? {changeover:this.chosen} : {}) }; }
 
   build(): LiveMatchRecord {
     if (!this.finished) throw new Error('set not finished');
     const outcome: LiveOutcome = { winner: this.set.winner!, finalScore: this.set.scoreAfter(), scoredPoints: this.set.history.length };
     const setupDigest = setupDigestOf(this.setup, this.scale);
-    return { schema: LIVE_RECORD_SCHEMA, version: LIVE_RECORD_VERSION, engine: LIVE_ENGINE, rulesVersion: RULES_VERSION, kernelVersion: this.setup.courtSideV1 ? SIDE_KERNEL : kernelOfScale(this.scale), kernelFingerprint: kernelFingerprint(), setupVersion: SPORTING_SETUP_VERSION,
-      scale: this.scale, setup: this.setup, setupDigest, slot: this.slot, matchId: matchIdOf(setupDigest, this.attempts, outcome),
+    return { schema: LIVE_RECORD_SCHEMA, version: this.chosen ? 2 : LIVE_RECORD_VERSION, ...(this.chosen ? {changeover:this.chosen} : {}), engine: LIVE_ENGINE, rulesVersion: RULES_VERSION, kernelVersion: this.setup.courtSideV1 ? SIDE_KERNEL : kernelOfScale(this.scale), kernelFingerprint: kernelFingerprint(), setupVersion: SPORTING_SETUP_VERSION,
+      scale: this.scale, setup: this.setup, setupDigest, slot: this.slot, matchId: matchIdOf(setupDigest, this.attempts, outcome, this.chosen),
       attempts: this.attempts, outcome, outcomeDigest: digestOf(outcome),
       // live-limits-2 records stay byte-identical to what shipped before: the field is only written for a later policy.
       ...(this.limitsVersion === 'live-limits-2' ? {} : { limits: this.limitsVersion }) };
@@ -246,9 +264,11 @@ export function checkRecordShape(raw: unknown): VerifyResult | LiveMatchRecord {
   if (r.schema !== LIVE_RECORD_SCHEMA || !Array.isArray(r.attempts) || !isObj(r.setup) || !isObj(r.outcome)) return reject('schema');
   if (r.engine !== LIVE_ENGINE) return reject('engine_mismatch');
   // An unknown or older rules/record version is kept (recoverable) rather than reinterpreted with current rules.
-  if (r.version !== LIVE_RECORD_VERSION || r.rulesVersion !== RULES_VERSION || r.setupVersion !== SPORTING_SETUP_VERSION) return reject('unsupported_version', undefined, true);
+  if ((r.version !== LIVE_RECORD_VERSION && r.version !== 2) || r.rulesVersion !== RULES_VERSION || r.setupVersion !== SPORTING_SETUP_VERSION) return reject('unsupported_version', undefined, true);
   // A record from a different kernel is kept (recoverable) unless a replayer for that kernel is registered.
   // Contextual and physical records are bound to exactly their own kernel; legacy scales may name any registered (frozen) older version.
+  if (r.version === 2 ? !validChangeover(r.changeover,r.setup,r.scale,r.attempts.length - 1) : Object.hasOwn(r,'changeover'))
+    return reject('schema');
   const leg = r.setup.bo3Leg;
   if (leg !== undefined && (!isObj(leg) || !['bo3-short-v1', 'bo3-rpg-v2'].includes(leg.version) ||
       ![0, 1, 2].includes(leg.ordinal) || leg.first !== (leg.ordinal === 1 ? 'far' : 'near') ||
@@ -271,7 +291,7 @@ export function checkRecordShape(raw: unknown): VerifyResult | LiveMatchRecord {
   }
   if (setupDigestOf(r.setup, r.scale) !== r.setupDigest) return reject('setup_digest');
   if (r.slot !== r.setup.seed) return reject('slot');
-  if (matchIdOf(r.setupDigest, r.attempts, r.outcome) !== r.matchId) return reject('match_id');
+  if (matchIdOf(r.setupDigest, r.attempts, r.outcome, r.changeover) !== r.matchId) return reject('match_id');
   if (digestOf(r.outcome) !== r.outcomeDigest) return reject('outcome_digest');
   return r;
 }
@@ -308,14 +328,19 @@ export function verifyLiveRecord(raw: unknown, now: () => number = () => Date.no
   const legacyBuilds = r.scale === CONTEXTUAL_SCALE ? undefined : setupBuilds(r.setup, r.scale);
   const points: VerifiedPoint[] = [];
   const replay = replayerFor(r.kernelVersion)!;
+  let styles = r.setup.styles;
   for (let i = 0; i < r.attempts.length; i += 1) {
     const a = r.attempts[i]!;
     if (set.winner) return reject('extra_attempts', i);
+    if (i === r.changeover?.afterAttempt) {
+      if (!firstChangeover(set)) return reject('schedule',i);
+      styles = {...styles,near:styleForPlan(r.changeover.plan)};
+    }
     const expected = strip(set.next());
     if (expected.server !== a.spec.server || expected.attempt !== a.spec.attempt || expected.deuce !== a.spec.deuce) return reject('schedule', i);
     const builds = legacyBuilds ?? setupBuilds(r.setup, r.scale, set.history.length, lastSignature);
     const point = replay({ version: RULES_VERSION, scenario: 'serve', seed: liveSeed(r.setup.seed, i), ticks: a.ticks + TICK_TOLERANCE, inputs: a.inputs as TickInput[],
-      styles: r.setup.styles, builds, receiver: 'near', serve: expected });
+      styles, builds, receiver: 'near', serve: expected });
     if (!point.result) return reject('replay_unfinished', i);
     // Outcome-level check: engines may end the same point a few frames apart, so the end tick is verified within a tolerance, not exactly.
     if (Math.abs(point.tick - a.ticks) > TICK_TOLERANCE) return reject('tick_mismatch', i);

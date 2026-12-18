@@ -1,3 +1,6 @@
+import { CHANGEOVER_PLANS } from '../liveSettlement/liveChangeover';
+import { styleForPlan } from './sportingSetup';
+import type { MatchPlan } from '../../core/match/rallyTrace';
 import { partnerWarmupReturn, partnerWarmupServe, type PartnerWarmupRole } from './partnerWarmup';
 import { academyHref, academyRoute, assessBackGlass, clearAcademy, isAcademyStorageKey, readAcademy, recordAcademy, type AcademyMode } from './glassAcademy';
 import { sameVisibleCourtFrame, type VisibleCourtFrame } from './visibleCourtFrame';
@@ -153,6 +156,8 @@ interface PracticeHud {
   terminal?: Terminal;
   rehearsalContact?: RehearsalContact;
   academyRun?: AcademyMode;
+  changeover?: { activeStyle: string; pending?: boolean };
+  changeoverPlan?: MatchPlan;
   academyResult?: 'demo' | 'manual' | 'no-command' | 'missed' | 'not-saved';
   pairReply?: { partnerDepth: number };
   partnerReturner?: 'alex' | 'mateo';
@@ -167,6 +172,7 @@ interface PracticeHud {
 }
 
 interface Controls {
+  chooseChangeover: (plan?: MatchPlan) => void;
   startAcademy: (mode: AcademyMode) => void;
   stopAcademy: () => void;
   start: (scenario: Scenario) => void;
@@ -294,6 +300,7 @@ export interface DisposableLiveSet {
   premium2?: boolean;
   onExplicitFeedback?: (enabled: boolean) => void;
   onAttempt: (checkpoint: RecorderCheckpoint, finished?: LiveMatchRecord) => void | Promise<boolean>;
+  changeoverPilot?: boolean;
   onFinish?: (recorder: LiveMatchRecorder, active?: PracticePoint) => Promise<FinishResult>;
   onBack: () => void;
   returnSurface?: 'cup';
@@ -314,6 +321,7 @@ export type StandaloneOwnWarmup = ExhibitionPresentation
   & { [K in Exclude<keyof DisposableLiveSet, keyof ExhibitionPresentation | 'kind'>]?: never };
 
 export function LivePractice({ disposable }: { disposable?: DisposableLiveSet | StandaloneClubExhibition | StandaloneOwnWarmup } = {}) {
+  const changeoverPilot = Boolean(disposable?.changeoverPilot);
   const personalWarmup = disposable?.kind === 'own-warmup';
   const partnerRole = personalWarmup ? disposable.partnerRole : undefined;
   const clubExhibition = disposable?.kind === 'club-exhibition';
@@ -546,7 +554,7 @@ export function LivePractice({ disposable }: { disposable?: DisposableLiveSet | 
     }
     lastFrameReset.current = () => { lastFrame = null; };
 
-    const active = () => (!academy || display.academyRun === 'manual') && !transferred.current && (display.phase === 'ready' || display.phase === 'live');
+    const active = () => !display.changeover && (!academy || display.academyRun === 'manual') && !transferred.current && (display.phase === 'ready' || display.phase === 'live');
     // Independent pointer ownership: left of the split steers Alex, right of it aims his next shot.
     const joystick = new CourtJoystick(court, stick.current!, active, x => x < AIM_ZONE_START);
     const aimVersion = isPreparation(racketVersion) ? (angleLabActive || rehearsal ? HELD_FAMILY_V2 : disposable?.aimVersion) : undefined;
@@ -580,6 +588,36 @@ export function LivePractice({ disposable }: { disposable?: DisposableLiveSet | 
     }
 
     controls.current = {
+      chooseChangeover(plan) {
+        if (!changeoverPilot || !display.changeover || display.changeover.pending || !recorder || !disposable?.onAttempt ||
+            !recorder.changeoverAvailable || transferred.current) return;
+        if (!plan) { update({changeover:undefined}); return; }
+        if (!recorder.chooseChangeover(plan)) return;
+        update({changeover:{...display.changeover,pending:true}});
+        const write = disposable.onAttempt(recorder.checkpoint());
+        void Promise.resolve(write).then(saved => {
+          if (abort.signal.aborted || transferred.current) return;
+          if (!saved || (!point.result && point.tick !== 0)) {
+            stopPlayback();
+            update({phase:'paused',changeover:undefined});
+            setFinishing('failed');
+            return;
+          }
+          const paused = display.phase === 'paused' || document.hidden;
+          if (!point.result) {
+            // Warm resume displays a ready point before the chooser. It has
+            // never ticked; regenerate only that unconsumed serve from the
+            // now-persisted recorder. A finished prefix is never restarted.
+            begin('reach',{match:false,keepScore:true,set:true});
+            if (paused) pause();
+          } else update({changeover:undefined,changeoverPlan:plan});
+        }).catch(() => {
+          if (abort.signal.aborted || transferred.current) return;
+          stopPlayback();
+          update({phase:'paused',changeover:undefined});
+          setFinishing('failed');
+        });
+      },
       startAcademy(run) {
         if (!academy || !pack || display.academyRun || document.hidden) return;
         setAcademyResetProblem(false);
@@ -605,13 +643,14 @@ export function LivePractice({ disposable }: { disposable?: DisposableLiveSet | 
         liveSet = recorder?.set ?? new LiveSet(!clubExhibition && params().get('first') === 'far' ? 'far' : 'near');
         if (audit) delete audit.dataset.record;
         begin('reach', { match: false, keepScore: false, set: true });
+        if (changeoverPilot && recorder?.changeoverAvailable) update({changeover:{activeStyle:recorder.setup.styles.near}});
       },
       start(scenario) {
         if (academy) return;
         begin(scenario, { match: false, keepScore: !rehearsal && scenario === display.scenario });
       },
       finish() {
-        if (!disposable?.onFinish || !recorder || recorder.finished || transferred.current || display.phase !== 'paused') return;
+        if (display.changeover || !disposable?.onFinish || !recorder || recorder.finished || transferred.current || display.phase !== 'paused') return;
         // Transfer ownership synchronously before any queued write or UI render.
         // A completed point in visual follow-through is already in the recorder.
         stopPlayback();
@@ -704,7 +743,7 @@ export function LivePractice({ disposable }: { disposable?: DisposableLiveSet | 
         const serveHandoff = clubhouseHud && spec && liveSet
           ? liveServeHandoff(liveSet.history.at(-1), spec, liveSet.winner) : undefined;
         // The first rendered score must use the same restored set as the points and server.
-        update({ ...INITIAL_HUD, cue: undefined, result: undefined, matchWinner: undefined, phase: 'ready', scenario, academyRun: opts.academyRun, academyResult: undefined, serveHandoff, gameBeat: undefined, rehearsalContact: undefined, pairReply: undefined, practiceBuildResult: undefined,
+        update({ ...INITIAL_HUD, cue: undefined, result: undefined, matchWinner: undefined, phase: 'ready', scenario, changeover:undefined, changeoverPlan:recorder?.changeover?.plan, academyRun: opts.academyRun, academyResult: undefined, serveHandoff, gameBeat: undefined, rehearsalContact: undefined, pairReply: undefined, practiceBuildResult: undefined,
           ...readyHudScore(display, same, set?.games),
           ...(set && liveSet ? { set, firstPoint: !liveSet.history.length, manualShot: false, aimLabel: undefined } : {}) });
       }
@@ -717,7 +756,7 @@ export function LivePractice({ disposable }: { disposable?: DisposableLiveSet | 
       if (fastForward) showPacing();
       const elapsed = lastTime === null ? 0 : Math.min(0.1, (now - lastTime) / 1000);
       lastTime = now;
-      if ((display.phase === 'ready' || display.phase === 'live') && (!academy || display.academyRun)) {
+      if ((display.phase === 'ready' || display.phase === 'live') && !display.changeover && (!academy || display.academyRun)) {
         // Takeover is decided before any input is sampled or any of this frame's ticks advance.
         if (playback.takeover(manualState())) {
           cueUntilTick = point.tick + 110;
@@ -897,7 +936,8 @@ export function LivePractice({ disposable }: { disposable?: DisposableLiveSet | 
             if (fault) update({ cue: 'fault' });
             const settled = liveSetStatus(liveSet, fault);
             update({ phase: 'ended', authority: 'auto', result: point.result, shots: point.hits, near: liveSet.games.near, far: liveSet.games.far,
-              terminal, gameBeat: clubhouseHud ? earnedGameBeat(display.set, settled, point.result.winner) : undefined,
+              terminal, changeover:changeoverPilot && recorder?.changeoverAvailable ? {activeStyle:recorder.setup.styles.near} : undefined,
+              gameBeat: clubhouseHud ? earnedGameBeat(display.set, settled, point.result.winner) : undefined,
               set: settled, cue: fault ? 'fault' : display.cue });
           } else {
             const run = display.academyRun;
@@ -932,7 +972,7 @@ export function LivePractice({ disposable }: { disposable?: DisposableLiveSet | 
         const clubhouseCadence = clubhouseHud && modeRef.current === 'set' && Boolean(disposable?.onFinish);
         const hold = settledPointHoldMs(clubhouseCadence, Boolean(display.set?.fault), Boolean(display.gameBeat));
         // Show the score while the ball settles, and let the current checkpoint finish before the next serve.
-        const readyForNext = closure.done && !(clubhouseCadence && pendingCheckpoint) &&
+        const readyForNext = !display.changeover && closure.done && !(clubhouseCadence && pendingCheckpoint) &&
           (hold === 0 || now - closureDoneAt > playback.delay(hold));
         if (readyForNext && modeRef.current === 'match' && !display.matchWinner) {
           begin('reach', { match: true, keepScore: true });
@@ -1202,7 +1242,7 @@ export function LivePractice({ disposable }: { disposable?: DisposableLiveSet | 
           {partnerRole === 'return' ? translated('You receive. Mateo covers.', 'Вы принимаете. Матео страхует.')
             : translated('Mateo receives. Move Alex to cover.', 'Матео принимает. Двигайте Алекса для страховки.')}
         </span>}
-        {!academy && hud.result && outcomeSurface === 'court' && <div className="live-practice-result" data-final={playtest ? hud.set?.winner : undefined}
+        {!hud.changeover && !academy && hud.result && outcomeSurface === 'court' && <div className="live-practice-result" data-final={playtest ? hud.set?.winner : undefined}
           data-point-fault={premiumHud && !hud.set?.winner ? hud.set?.fault : undefined}
           data-game-beat={clubhouseHud && hud.phase === 'ended' ? hud.gameBeat : undefined} role="status">
           {partnerRole ? <>
@@ -1267,6 +1307,24 @@ export function LivePractice({ disposable }: { disposable?: DisposableLiveSet | 
           </a>}
           {(!disposable || personalWarmup) && (mode === 'scenario' || hud.matchWinner || hud.set?.winner) && <button type="button" onClick={() => mode === 'set' ? controls.current?.startSet() : mode === 'match' ? controls.current?.startMatch() : controls.current?.start(hud.scenario)}><RotateCcw size={16} aria-hidden="true" />{mode === 'set' ? t.newSet : mode === 'match' ? t.newMatch : rehearsal || partnerRole ? translated('Repeat feed', 'Повторить мяч') : t.playAgain}</button>}
         </div>}
+        {hud.changeover && !menuOpen && hud.phase !== 'paused' && (
+          <section className="live-practice-result live-changeover" data-testid="live-changeover">
+            <strong>{translated('Changeover','Смена тактики')}</strong>
+            <span>{translated('The first game is over. Keep your plan or change it once for the rest of the set.',
+              'Первый гейм завершён. Оставьте план или смените его один раз до конца сета.')}</span>
+            <div className="live-changeover-actions">
+              {CHANGEOVER_PLANS.map(plan => <button key={plan} type="button" data-testid={`live-changeover-${plan}`}
+                disabled={hud.changeover?.pending || styleForPlan(plan) === hud.changeover?.activeStyle}
+                onClick={() => controls.current?.chooseChangeover(plan)}>
+                {plan === 'balanced' ? translated('Balanced','Баланс')
+                  : plan === 'net_pressure' ? translated('Net pressure','Давление у сетки') : translated('Defend','Оборона')}
+              </button>)}
+              <button type="button" data-testid="live-changeover-keep" disabled={hud.changeover.pending}
+                onClick={() => controls.current?.chooseChangeover()}>{translated('Keep plan','Оставить план')}</button>
+            </div>
+            {hud.changeover.pending && <span role="status">{translated('Saving plan…','Сохраняем план…')}</span>}
+          </section>
+        )}
         {academy && !menuOpen && !hud.academyRun && (hud.phase === 'ready' || hud.phase === 'ended') &&
           <section className="live-practice-result glass-academy" aria-label={courtTitle} data-testid="glass-academy">
             <strong>{courtTitle}</strong>
@@ -1302,6 +1360,11 @@ export function LivePractice({ disposable }: { disposable?: DisposableLiveSet | 
           data-testid="glass-academy-stop" onClick={() => controls.current?.stopAcademy()}>
           {translated('Stop drill','Остановить')}
         </button>}
+        {hud.changeoverPlan && <small className="live-changeover-current" data-testid="live-changeover-current" data-plan={hud.changeoverPlan}>
+          {hud.changeoverPlan === 'balanced' ? translated('Plan: Balanced','План: Баланс')
+            : hud.changeoverPlan === 'net_pressure' ? translated('Plan: Net pressure','План: Давление у сетки')
+            : translated('Plan: Defend','План: Оборона')}
+        </small>}
         {fastForward && <span id="live-practice-speed-help" hidden>{t.speedHelp}</span>}
         {disposable?.notice && !finishing && <p role="status" className="live-practice-help"
           data-testid={clubExhibition ? 'live-club-exhibition-notice' : undefined}>{disposable.notice}</p>}
@@ -1326,10 +1389,12 @@ export function LivePractice({ disposable }: { disposable?: DisposableLiveSet | 
             <button type="button" className="live-finish-resume" ref={pauseResume} onClick={() => controls.current?.togglePause()}>
               <Play size={16} aria-hidden="true"/>{t.resume}
             </button>
-            <button type="button" data-testid="finish-auto" aria-describedby="finish-note" onClick={() => controls.current?.finish()}>
-              {translated('Finish automatically', 'Доиграть автоматически')}
-            </button>
-            <p id="finish-note">{translated('Auto will play out this set. The result counts.', 'Авто доиграет этот сет. Результат пойдёт в зачёт.')}</p>
+            {!hud.changeover && <>
+              <button type="button" data-testid="finish-auto" aria-describedby="finish-note" onClick={() => controls.current?.finish()}>
+                {translated('Finish automatically', 'Доиграть автоматически')}
+              </button>
+              <p id="finish-note">{translated('Auto will play out this set. The result counts.', 'Авто доиграет этот сет. Результат пойдёт в зачёт.')}</p>
+            </>}
             {showExitNote && (clubhouseHud ? <>
               <button type="button" ref={pauseLeave} aria-describedby="inc2-exit-note" onClick={() => controls.current?.leavePaused()}>
                 {translated('Leave court', 'Покинуть корт')}
