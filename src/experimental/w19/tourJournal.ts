@@ -4,7 +4,9 @@ import {
 } from './deltaEngine';
 
 export function completedTourJournalEnabled(search: string) {
-  return new URLSearchParams(search).get('tourJournal1') === '1';
+  const query = new URLSearchParams(search);
+  const flags = query.getAll('tourJournal1');
+  return flags.length === 1 && flags[0] === '1' && !query.has('offline') && !query.has('localoffline');
 }
 
 export const TOUR_TIERS = ['regular','elite'] as const;

@@ -1,7 +1,7 @@
 import { expect, it } from 'vitest';
 import { createDelta, type DeltaState, type DeltaTourCompletion } from './deltaEngine';
 import { deserializeDeltaWithExternalResult, serializeDelta } from './deltaStorage';
-import { readTourJournal } from './tourJournal';
+import { completedTourJournalEnabled, readTourJournal } from './tourJournal';
 
 // Synthetic codec fixture, not actual progression. Its sole purpose is validation.
 const base: DeltaState = {...createDelta(1000),cleared:4,wins:10,titles:10,matchSeq:13,
@@ -15,6 +15,12 @@ const roundtrip = (state:DeltaState) => deserializeDeltaWithExternalResult(seria
   athlete:{...state.athlete,story:{...state.athlete.story,pairHistory:{partner_mateo:{played:state.matchSeq,wins:state.wins,sessions:0}}}}}),
   // This synthetic codec fixture stubs the separate sporting-result verifier.
   ()=>true)!;
+
+it('requires one explicit online Tour journal opt-in for capture and disclosure', () => {
+  expect(completedTourJournalEnabled('?tourJournal1=1')).toBe(true);
+  for (const query of ['', '?tourJournal1=0', '?tourJournal1=1&tourJournal1=1', '?tourJournal1=1&offline=1', '?tourJournal1=1&localoffline=1'])
+    expect(completedTourJournalEnabled(query)).toBe(false);
+});
 
 it('preserves legitimate old aggregate formats without guessing their round histories', () => {
   expect(roundtrip(base).tour).toEqual(base.tour);
