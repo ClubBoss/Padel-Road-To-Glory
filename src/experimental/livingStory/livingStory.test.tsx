@@ -4,6 +4,7 @@ import { describe, expect, it } from 'vitest';
 import { createArchiveCareer } from '../v10g/sportFirst';
 import { canPlayChampion, deltaFrontier, inviteDeltaTrial, lockDeltaTactic, prepareDeltaMatch, settleDeltaMatch } from '../w19/deltaEngine';
 import { HomeStorySheet, LivingStoryJournal, LivingStoryTeaser } from './LivingStory';
+import { matchIntent, nextMatch } from '../waveX2/waveX2Model';
 import { isStoryResult, livingStory } from './storyModel';
 
 const fresh = () => createArchiveCareer(1797000000000, 'sport-stable');
@@ -276,4 +277,32 @@ it('connects a later earned Sofia page to the real partnership after both wins a
   const invalid = { ...state, athlete: { ...state.athlete, story: { ...state.athlete.story,
     pairHistory: { partner_sofia: { played: 3, wins: 9, sessions: 0 } } } } };
   expect(render(invalid)).not.toContain('journal-review-sofia');
+});
+
+it('distinguishes the selected ordinary matchup from an unlocked title objective', () => {
+  const state = { ...fresh(), cleared: 1, localWins: 2, wins: 3, matchSeq: 4 };
+  const rival = deltaFrontier(state).ordinaryRivals[0]!.name;
+  const prepared = matchIntent(state, { kind: 'ordinary', name: rival });
+  const fallback = nextMatch(state);
+  expect(prepared).toMatchObject({ live: true, champion: false, rivalName: rival });
+  expect(fallback.champion).toBe(true);
+  const show = (ru: boolean, initialChapter?: number, active = true) => renderToStaticMarkup(
+    <LivingStoryJournal state={state} ru={ru} restoredCanon expanded onToggle={noop}
+      initialChapter={initialChapter} currentOrdinaryRival={prepared?.rivalName} onOpenNext={active ? noop : undefined} />);
+  const escape = (name: string) => name.replaceAll('&', '&amp;');
+  expect(show(false)).toContain('Open setup vs ' + escape(rival));
+  expect(show(false)).toContain('<strong>' + escape(rival) + '</strong>');
+  expect(show(false)).toContain('Club objective · Title set · ' + escape(fallback.rivalName));
+  expect(show(true)).toContain('Открыть подготовку: ' + escape(rival));
+  expect(show(false, 0)).not.toContain('Open setup vs');
+  expect(show(false, undefined, false)).not.toContain('Open setup vs');
+});
+
+it('uses the same editable Matchday intent and guards the Journal return without writes', () => {
+  const source = readFileSync(new URL('../waveX2/WaveX2CareerView.tsx', import.meta.url), 'utf8');
+  expect(source).toContain('const matchdayIntent = preparedIntent ?? intent;');
+  expect(source).toContain('const journalMatchday = matchdayIntent === undefined ? next : matchdayIntent;');
+  expect(source).toContain('const mayNavigateJournal = !disabled && !onReopen && !problemText && !pendingPlay && !modal;');
+  expect(source).toMatch(/onOpenNext: clubhouse && livingV05 && mayNavigateJournal && journalMatchday\?\.live && !journalMatchday.arenaEvent &&\s*!state.draft && !state.tour\?\.active \? openMatchday : undefined/);
+  expect(source).toMatch(/function openMatchday\(keyboard = false\) \{\s*goFromControl\('matchday', keyboard\);/);
 });

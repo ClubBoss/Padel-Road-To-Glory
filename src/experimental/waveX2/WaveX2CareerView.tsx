@@ -653,10 +653,15 @@ export function WaveX2CareerView({
   const journalSchool = clubhouse && mayNavigateJournal && universeContext?.journal.canOpen && state.cleared > 0
     ? getUniverseStory(ru ? 'ru' : 'en').schools.find(s => universeContext.schoolProgress.some(p => p.id === s.id && p.status === 'current'))
     : undefined;
+  const journalMatchday = matchdayIntent === undefined ? next : matchdayIntent;
+  const journalOrdinaryRival = journalMatchday?.live && !journalMatchday.champion && !journalMatchday.arenaEvent &&
+    journalMatchday.ordinaryName === journalMatchday.rivalName &&
+    FRONTIERS[state.cleared]?.ordinaryRivals.some(pair => pair.name === journalMatchday.rivalName)
+    ? journalMatchday.rivalName : undefined;
   const earnedJournal = {
     restoredCanon: livingV05,
     careerNotes,
-    onOpenNext: clubhouse && livingV05 && mayNavigateJournal && next?.live && !next.arenaEvent &&
+    onOpenNext: clubhouse && livingV05 && mayNavigateJournal && journalMatchday?.live && !journalMatchday.arenaEvent &&
       !state.draft && !state.tour?.active ? openMatchday : undefined,
     onOpenArena: clubhouse && livingV05 && mayNavigateJournal && livingArenaAvailable(state) ? openArenaDrawer : undefined,
     onOpenSofia: livingV05 && careerNotes && (clubhouse ? mayNavigateJournal : !disabled && !onReopen)
@@ -1548,6 +1553,7 @@ export function WaveX2CareerView({
                   } };
                 }} /> : undefined}
             story={living ? <LivingStoryJournal {...earnedJournal}
+              currentOrdinaryRival={journalOrdinaryRival}
               firstWinNextRival={livingV05 && mayNavigateJournal && state.wins === 1 && state.cleared === 0 &&
                 preparation?.development === 'live' && preparedIntent?.live && !preparedIntent.champion &&
                 !preparedIntent.arenaEvent && preparedIntent.ordinaryName === preparedIntent.rivalName

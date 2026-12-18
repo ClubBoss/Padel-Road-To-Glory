@@ -41,10 +41,11 @@ export function LivingStoryTeaser({ state, ru, seen = 0, context = 'home', resul
 
 /** Inline and skippable: disclosure does not gate play or change save data.
  * The local presentation acknowledgement belongs to the surrounding view. */
-export function LivingStoryJournal({ state, ru, seen = 0, onSeen, expanded, onToggle, onCloseFocus, onOpenSofia, onOpenNext, onOpenArena, onOpenSchool, firstWinNextRival, initialChapter, preciseRead = false, honestGoal = false, restoredCanon = false, careerNotes = false }: JournalProps & {
+export function LivingStoryJournal({ state, ru, seen = 0, onSeen, expanded, onToggle, onCloseFocus, onOpenSofia, onOpenNext, onOpenArena, onOpenSchool, firstWinNextRival, currentOrdinaryRival, initialChapter, preciseRead = false, honestGoal = false, restoredCanon = false, careerNotes = false }: JournalProps & {
   onSeen?: (count: number) => void;
   initialChapter?: number;
   firstWinNextRival?: string;
+  currentOrdinaryRival?: string;
   expanded: boolean;
   onToggle: (open: boolean) => void;
   onCloseFocus?: () => boolean;
@@ -113,6 +114,8 @@ export function LivingStoryJournal({ state, ru, seen = 0, onSeen, expanded, onTo
   const next = sportingGoal(state, ru, t);
   const gate = honestGoal && !state.draft && !canPlayChampion(state) ? livingDestination(state, ru, t, undefined) : undefined;
   const nextGoal = gate && !gate.club ? `${gate.titleTrack} · ${gate.count}/${gate.goal}` : next.goal;
+  const namedOrdinary = entry.id > 0 && entry.id === latest.id && !state.draft && !state.tour?.active && !arenaNext && onOpenNext
+    ? currentOrdinaryRival : undefined;
   function close() {
     setSelected(undefined);
     if (!preciseRead) onSeen?.(chapters.length);
@@ -175,7 +178,8 @@ export function LivingStoryJournal({ state, ru, seen = 0, onSeen, expanded, onTo
             onClick={event => { close(); onOpenSofia?.(event.detail === 0); }}>{t('Open Sofia in Partners','Открыть Софию в разделе «Пара»')}</button>
         </div>}
         <div className="living-story-next">
-          <span>{t('On court next', 'Дальше на корте')}</span><strong>{nextGoal}</strong>
+          <span>{t('On court next', 'Дальше на корте')}</span><strong>{namedOrdinary ?? nextGoal}</strong>
+          {namedOrdinary && <small>{t('Club objective', 'Цель клуба')} · {nextGoal}</small>}
           {arenaNext && <button type="button" className="x2-btn is-small is-quiet" data-testid="living-story-open-arena"
             onClick={event => { close(); onOpenArena?.(event.detail === 0); }}>{arenaNext}</button>}
           {!arenaNext && onOpenNext && entry.id > 0 && entry.id === latest.id && !state.draft && !state.tour?.active &&
@@ -183,7 +187,9 @@ export function LivingStoryJournal({ state, ru, seen = 0, onSeen, expanded, onTo
               onClick={event => { close(); onOpenNext(event.detail === 0); }}>
               {entry.id === 1 && firstWinNextRival
                 ? t(`Prepare vs ${firstWinNextRival}`, `Подготовка: ${firstWinNextRival}`)
-                : t('Open Matchday', 'Открыть «Матч»')}
+                : namedOrdinary
+                  ? t(`Open setup vs ${namedOrdinary}`, `Открыть подготовку: ${namedOrdinary}`)
+                  : t('Open Matchday', 'Открыть «Матч»')}
             </button>}
         </div>
         <button type="button" className="x2-btn is-small is-quiet" onClick={close}>{t('Close journal', 'Закрыть дневник')}</button>
