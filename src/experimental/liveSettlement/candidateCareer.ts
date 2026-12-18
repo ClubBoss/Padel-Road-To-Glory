@@ -1,3 +1,4 @@
+import { hasOpponentPolicyMark } from '../livePractice/opponentPolicyV1';
 import { appliedTrialClaim, signVerifiedTrial, type VerifiedTrialPartner } from './verifiedTrialPartner';
 import { cancelCrownSeries, playCrownSeriesRound, startCrownSeries } from '../livingWorld7/postCrownSeries';
 import type { MatchPlan } from '../../core/match/rallyTrace';
@@ -10,7 +11,7 @@ import { createArchiveCareer } from '../v10g/sportFirst';
 import { startHomeProgram } from '../v10c/development';
 import { advanceDelta, type DeltaAdvanceOptions, DELTA_PLANS, lockDeltaTactic, prepareDeltaMatch, settleDeltaMatch, startDeltaTour, cancelDeltaTour, type DeltaState, type DeltaTourFormat } from '../w19/deltaEngine';
 import { deserializeDelta } from '../w19/deltaStorage';
-import { applyCandidateLive, candidateTrialPartner, CANDIDATE_SLOT, decodeCandidate, encodeCandidate, wrapCandidate } from './candidateSave';
+import { applyCandidateLive, candidateTrialPartner, CANDIDATE_SLOT, decodeCandidate, encodeCandidate, hasRawDormantOpponentPolicy, wrapCandidate } from './candidateSave';
 import type { CandidateSave } from './candidateSave';
 import type { CareerAuthority, CareerRow } from './authority';
 import { boundLiveSetup, preparedLiveSetup } from './deltaAdapter';
@@ -292,6 +293,7 @@ export class CandidateCareer {
     }
     if (action.type.startsWith('crown-series-') && !this.outcomes.crownSeries) return { status: 'rejected' };
     if (action.type === 'checkpoint' && (!action.checkpoint || !Array.isArray(action.checkpoint.attempts) ||
+        hasOpponentPolicyMark(action.checkpoint) || hasOpponentPolicyMark(action.finished) || hasOpponentPolicyMark(action.finished?.setup) ||
         (!this.strictLive && (action.checkpoint.changeover || action.finished?.changeover))))
       return { status: 'rejected' };
     if (action.type === 'apply-point-plan' && !this.allowPointPlans) return { status: 'rejected' };
@@ -331,7 +333,7 @@ export class CandidateCareer {
     if (!current) return 'unavailable';
     if (current.rev !== expectedRev) return 'stale';
     const old = decodeCandidate(current.payload);
-    if (!old && hasRawLiveChangeover(current.payload)) return 'rejected';
+    if (!old && (hasRawLiveChangeover(current.payload) || hasRawDormantOpponentPolicy(current.payload))) return 'rejected';
     if (old && (!this.acceptsChangeover(old) || this.extension?.incompatible?.(old))) return 'rejected';
     const oldIdentity = Number(old?.identity) || 0;
     return this.commit(expectedRev, encodeCandidate(this.initial(Math.max(now, oldIdentity + 1))));
@@ -340,7 +342,7 @@ export class CandidateCareer {
   async recoverCorrupt(now = Date.now()): Promise<CandidateWrite> {
     const row = await this.authority.read(CANDIDATE_SLOT).catch(() => undefined);
     if (!row) return 'unavailable';
-    if (hasRawLiveChangeover(row.payload) || decodeCandidate(row.payload)) return 'rejected';
+    if (hasRawLiveChangeover(row.payload) || hasRawDormantOpponentPolicy(row.payload) || decodeCandidate(row.payload)) return 'rejected';
     return this.commit(row.rev, encodeCandidate(this.initial(now)));
   }
 

@@ -1,3 +1,4 @@
+import { hasOpponentPolicyMark } from '../livePractice/opponentPolicyV1';
 import {talentBit,RPG_AXES} from '../../core/match/rpgEffects';
 import { validArchive } from '../bplus/archive';
 import {validRpg} from '../v10i/rpg';
@@ -171,6 +172,8 @@ function readDelta(raw: string, verifyExternalResult?: (state: DeltaState) => bo
     } else if (s.matchSeq !== 0 && !verifyExternalResult) return null;
     if (s.draft) {
       const d = s.draft;
+      // No policy may be stripped or reinterpreted by the current Live/Quick decoder.
+      if (hasOpponentPolicyMark(d)) return null;
       if (d.courtSideV1 !== undefined && ((d.courtSideV1 !== 'left' && d.courtSideV1 !== 'right') ||
           !d.selected || s.athlete.economy.ledgerVersion !== 2 || !s.development || s.archive?.mode !== 'sport-stable' || s.cleared >= 4 || d.arenaEvent || s.tour?.active)) return null;
       if (d.arenaEvent !== undefined && (s.cleared !== 4 || !d.champion || d.opening !== 'club' ||

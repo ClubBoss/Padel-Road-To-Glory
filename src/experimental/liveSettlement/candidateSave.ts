@@ -1,3 +1,4 @@
+import { hasOpponentPolicyMark } from '../livePractice/opponentPolicyV1';
 import { readTrialPartner, matchesTrialState, type VerifiedTrialPartner } from './verifiedTrialPartner';
 import { readCrownSeries, type CrownSeries } from '../livingWorld7/postCrownSeries';
 import { validChangeover } from './liveChangeover';
@@ -217,12 +218,38 @@ function validLiveResult(result: SavedLiveResult, delta: DeltaState, identity: s
   return valid;
 }
 
+const markedPolicyRecord = (record: LiveMatchRecord | undefined) =>
+  hasOpponentPolicyMark(record) || hasOpponentPolicyMark(record?.setup);
+
+function markedCandidatePolicy(payload: { result?: SavedResult; interrupted?: CandidateSave['interrupted'] } | null | undefined) {
+  const result = payload?.result;
+  const interrupted = payload?.interrupted;
+  return hasOpponentPolicyMark(payload) || hasOpponentPolicyMark(interrupted) ||
+    hasOpponentPolicyMark(interrupted?.checkpoint) || markedPolicyRecord(interrupted?.finished) ||
+    (result?.source === 'live' && (hasOpponentPolicyMark(result) || markedPolicyRecord(result.record)));
+}
+
+/** Reset/recovery must recognize reserved data even if runtime decoding cannot read it.
+ * On this release neither a known wire shape nor an unknown version may start/replay a set.
+ * Raw inspection is limited to the exact authority fields; don't normalize or repair the data. */
+export function hasRawDormantOpponentPolicy(raw: string): boolean {
+  function payload(blob: unknown) {
+    try { return typeof blob === 'string' ? JSON.parse(JSON.parse(blob).payload) : undefined; }
+    catch { return undefined; }
+  }
+  const save = payload(raw);
+  return Boolean(markedCandidatePolicy(save) ||
+    hasOpponentPolicyMark(payload(save?.delta)?.draft) ||
+    (save?.result?.source === 'live' && hasOpponentPolicyMark(payload(save.result.preparation)?.draft)));
+}
+
 /** Validate the legacy career envelope independently of the source-specific latest result. */
 export function decodeCandidate(raw: string): CandidateSave | null {
   try {
     const { payload, checksum } = JSON.parse(raw);
     if (typeof payload !== 'string' || computeChecksum(payload) !== checksum) return null;
     const parsed = JSON.parse(payload);
+    if (markedCandidatePolicy(parsed)) return null;
     if (parsed.schema !== 'padel.disposable-career' || parsed.version !== 1 || typeof parsed.delta !== 'string') return null;
     const result: SavedResult | null = parsed.result;
     const delta = result?.source === 'live'

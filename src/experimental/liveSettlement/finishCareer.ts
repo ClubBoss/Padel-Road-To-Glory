@@ -1,3 +1,4 @@
+import { hasOpponentPolicyMark } from '../livePractice/opponentPolicyV1';
 import type { PracticePoint } from '../livePractice/simulation';
 import { CONVERGENCE_SCALE, PHYSICAL_SCALES, type SportingSetup } from '../livePractice/sportingSetup';
 import { canonicalJson } from './digest';
@@ -10,6 +11,7 @@ type SaveAttempt = (checkpoint: RecorderCheckpoint, finished?: LiveMatchRecord) 
 /** A saved serve list carries its original scale in its setup digest, not an explicit field.
  * Keep that scale on resume. The checkpoint resource policy, unlike the kernel, upgrades to v3. */
 export function checkpointScale(setup: SportingSetup, checkpoint: RecorderCheckpoint) {
+  if (hasOpponentPolicyMark(setup) || hasOpponentPolicyMark(checkpoint)) return;
   return [...PHYSICAL_SCALES, CONVERGENCE_SCALE, 'pair-relative' as const].find(scale =>
     (!setup.courtSideV1 || scale === CONVERGENCE_SCALE) && setupDigestOf(setup, scale) === checkpoint.setupDigest);
 }

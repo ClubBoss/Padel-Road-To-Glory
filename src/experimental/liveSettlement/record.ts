@@ -1,3 +1,4 @@
+import { hasOpponentPolicyMark } from '../livePractice/opponentPolicyV1';
 import { CONTEXTUAL_KERNEL, CONTEXTUAL_SCALE } from '../livePractice/contextualV1';
 import { RACKET_CONVERGENCE_V1, PracticePoint, RACKET_COORDINATION_V1, RACKET_POWER_V1, replayPoint, RULES_VERSION, type ServeSpec, type TickInput } from '../livePractice/simulation';
 import { LiveSet } from '../livePractice/liveSet';
@@ -162,6 +163,7 @@ export class LiveMatchRecorder {
   private recordedInputs = 0;
   private lastSignature = -100;
   constructor(readonly setup: SportingSetup, readonly scale: ScaleId = DEFAULT_SCALE, readonly limitsVersion: LimitsVersion = DEFAULT_LIMITS_VERSION) {
+    if (hasOpponentPolicyMark(setup)) throw new Error('Opponent policy kernel not registered');
     this.set = new LiveSet(setup.bo3Leg?.first ?? 'near');
   }
   get limits(): ResourceLimits { return LIMIT_TABLE[this.limitsVersion]; }
@@ -262,6 +264,7 @@ export function checkRecordShape(raw: unknown): VerifyResult | LiveMatchRecord {
   if (!isObj(raw)) return reject('not_an_object');
   const r = raw as unknown as LiveMatchRecord;
   if (r.schema !== LIVE_RECORD_SCHEMA || !Array.isArray(r.attempts) || !isObj(r.setup) || !isObj(r.outcome)) return reject('schema');
+  if (hasOpponentPolicyMark(r) || hasOpponentPolicyMark(r.setup)) return reject('unsupported_version', undefined, true);
   if (r.engine !== LIVE_ENGINE) return reject('engine_mismatch');
   // An unknown or older rules/record version is kept (recoverable) rather than reinterpreted with current rules.
   if ((r.version !== LIVE_RECORD_VERSION && r.version !== 2) || r.rulesVersion !== RULES_VERSION || r.setupVersion !== SPORTING_SETUP_VERSION) return reject('unsupported_version', undefined, true);
