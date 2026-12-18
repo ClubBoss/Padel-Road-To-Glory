@@ -227,9 +227,10 @@ export function WaveX2CareerView({
   const draftReturnCanceled = useRef(false);
   const keyboardDestination = useRef<Tab | undefined>(returnFromCup && !state.draft ? 'career' : undefined);
   const routeLabel = { home: t('Home', 'Дом'), athlete: t('Athlete', 'Атлет'), matchday: t('Matchday', 'Матч'), career: t('Career', 'Карьера') };
+  const [pointPlanDetour, setPointPlanDetour] = useState<PreparationTarget>();
   const [athleteTab, setAthleteTab] = useState<X2AthleteTab>('equipment');
   function chooseAthleteSubtab(next: X2AthleteTab) {
-    if (next !== 'talents') setUniversePrep(undefined);
+    if (next !== 'talents') { setUniversePrep(undefined); setPointPlanDetour(undefined); }
     if (next !== 'equipment') crownCollectionRequest.current = undefined;
     setAthleteTab(next);
   }
@@ -513,6 +514,7 @@ export function WaveX2CareerView({
   const go = (next: Tab, sub?: X2AthleteTab) => {
     setUniversePrep(undefined);
     if (next !== 'home') setTrainerReview(undefined);
+    if (next !== 'athlete' || sub !== 'talents') setPointPlanDetour(undefined);
     draftReturnCanceled.current = true;
     if (next !== 'athlete' || sub !== 'equipment') {
       setGearReturn(undefined);
@@ -802,6 +804,29 @@ export function WaveX2CareerView({
   }
   const selectedForFundedRepeat = shortDrillSelection.current ??
     (preparedDevelopment && preparation?.development === 'live' && preparedIntent === trainingTarget ? preparation : undefined);
+  const controlPlanTarget = convergence?.athletePlan && talent3 && clubhouseV2 && preparationNamespace &&
+    reviewRouteAvailable() && trainingMode === 'live' &&
+    (explicitlySelectedLive ?? (preparedDevelopment && preparedIntent === trainingTarget ? preparation : undefined));
+  const controlPlan = controlPlanTarget && !controlPlanTarget.champion && controlPlanTarget.development === 'live' &&
+    preparationChoice(state, controlPlanTarget, true) ? {
+      key: JSON.stringify(controlPlanTarget), rival:controlPlanTarget.rival,
+      open: (keyboard: boolean) => {
+        setPointPlanDetour(controlPlanTarget);
+        goFromControl('athlete', keyboard, 'talents');
+      },
+    } : undefined;
+  function reviewRouteAvailable() {
+    return !disabled && !pendingPlay && !onReopen && !problemText && !modal && !state.draft && !state.tour?.active;
+  }
+  const pointPlanReturn = pointPlanDetour && controlPlan?.key === JSON.stringify(pointPlanDetour) &&
+    convergence?.rpg.activeAngle && convergence.rpg.learnedAngle && angleAccess(convergence.rpg) ? {
+      rival:pointPlanDetour.rival,
+      open: (keyboard: boolean) => {
+        rememberPreparation(pointPlanDetour);
+        setChoice(undefined);
+        goFromControl('matchday', keyboard);
+      },
+    } : undefined;
   const fundedRepeat = tab === 'home' && !drillOpen && clubhouseV2 && contextualDrill && lifestyleB &&
     developmentPreparationEnabled && trainingMode === 'live' && selectedForFundedRepeat &&
     !selectedForFundedRepeat.champion && Boolean(preparationNamespace) &&
@@ -1189,6 +1214,7 @@ export function WaveX2CareerView({
               <LegacyAthlete cupWithRpg clubhouseCadence={clubhouse} directEarthTraining={completeRpg} rpg={convergence.rpg} delta={state} remaining={convergence.earth}
                 reviewPermanentAllocation={reviewAllocation}
                 comparePointPlans={reviewAllocation && convergence.athletePlan}
+                controlPlan={controlPlan}
                 ordinaryQuickPrep={developmentPreparationEnabled && trainingMode === 'quick'}
                 preparedReturn={preparedDevelopment && preparedIntent && trainingMode && !disabled && !problemText && !onReopen && !pendingPlay
                   ? {rival: preparedIntent.rivalName, mode: trainingMode, open: openMatchday} : undefined}
@@ -1212,6 +1238,7 @@ export function WaveX2CareerView({
                   chooseAthleteSubtab('training');
                 }}
                 onOpenPartners={() => chooseAthleteSubtab('partner')}
+                pointPlanReturn={pointPlanReturn}
               />
               </>
             ) : undefined}

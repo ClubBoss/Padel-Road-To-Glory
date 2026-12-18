@@ -33,3 +33,15 @@ describe('mobile earned Live build review', () => {
     }
   });
 });
+
+it('shows the specialized qualifying option only with a real named target and a distinct reserve', () => {
+  const controlPlan = { key:'same exact target', rival:'Nora & Sam', open:() => {} };
+  const earned = creditSet(creditSet(creditSet(freshRpg(), {id:'a',won:true}),{id:'b',won:true}),{id:'c',won:true});
+  const enabled = view({comparePointPlans:true, controlPlan, rpg:earned});
+  expect(enabled).toContain('Control &amp; movement');
+  expect(enabled).toContain('Opens free learning for Soft Angle; equipping still uses a reserved point.');
+  expect(enabled).not.toContain('point-plan-review-soft-angle');
+  expect(view({comparePointPlans:true, controlPlan})).not.toContain('Control &amp; movement');
+  expect(view({comparePointPlans:true, rpg:earned})).not.toContain('Control &amp; movement');
+  expect(view({comparePointPlans:true, disabled:true, controlPlan, rpg:earned})).not.toContain('Control &amp; movement');
+});

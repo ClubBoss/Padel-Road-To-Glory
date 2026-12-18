@@ -1,16 +1,21 @@
-import { allocate, availableSp, permanentRank, type RpgState } from './progression';
+import { allocate, angleAccess, availableSp, permanentRank, type RpgState } from './progression';
 
 export const POINT_PLAN_IDS = ['power', 'mixed', 'agility'] as const;
-export type PointPlanId = typeof POINT_PLAN_IDS[number];
+export const CONTROL_POINT_PLAN = 'control-agility' as const;
+export type PointPlanId = typeof POINT_PLAN_IDS[number] | typeof CONTROL_POINT_PLAN;
 export const POINT_PLAN_COST = 2;
 const plans = {
   power: ['power', 'power'],
   mixed: ['power', 'agility'],
   agility: ['agility', 'agility'],
+  'control-agility': ['control', 'agility'],
 } as const;
 
 export function buildPointPlan(rpg: RpgState, id: unknown): RpgState | null {
-  if (availableSp(rpg) < POINT_PLAN_COST || (id !== 'power' && id !== 'mixed' && id !== 'agility')) return null;
+  if (availableSp(rpg) < POINT_PLAN_COST ||
+      (id !== 'power' && id !== 'mixed' && id !== 'agility' && id !== CONTROL_POINT_PLAN)) return null;
+  if (id === CONTROL_POINT_PLAN && (availableSp(rpg) < POINT_PLAN_COST + 1 || rpg.sets < 1 ||
+      rpg.learnedAngle || rpg.activeAngle || angleAccess(rpg))) return null;
   const [first, second] = plans[id];
   return allocate(allocate(rpg, first), second);
 }

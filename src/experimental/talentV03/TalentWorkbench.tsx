@@ -56,6 +56,8 @@ export interface TalentWorkbenchProps {
   act: (action: CandidateAction) => void;
   onTrainAxis?: (axis: FamilyId, keyboard: boolean) => void;
   onOpenPartners?: () => void;
+  /** Return only from an explicit earned Control plan; no match start. */
+  pointPlanReturn?: { rival: string; open: (keyboard: boolean) => void };
 }
 
 export function TalentWorkbench(props: TalentWorkbenchProps) {
@@ -73,6 +75,7 @@ function CareerWorkbench({
   act,
   onTrainAxis,
   onOpenPartners,
+  pointPlanReturn,
 }: TalentWorkbenchProps) {
   const uid = useId();
   const t = (en: string, local: string) => (ru ? local : en);
@@ -609,6 +612,12 @@ function CareerWorkbench({
             );
           })}
         </div>
+
+        {!wait && pointPlanReturn && selectedNode.liveBinding === 'soft_angle' && rpg.activeAngle &&
+          <button type="button" className="t3-link-btn" style={{minHeight:44}} data-testid="point-plan-soft-angle-return"
+            onClick={event => pointPlanReturn.open(event.detail === 0)}>
+            {t(`Back to Live setup: ${pointPlanReturn.rival}`, `К подготовке Live: ${pointPlanReturn.rival}`)}
+          </button>}
 
         {/* Interactive Action Buttons */}
         <div className="t3-actions">
