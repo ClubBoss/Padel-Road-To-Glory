@@ -104,7 +104,7 @@ import './livingNavigation.css';
 import '../redesignDirections/clubhouse.css';
 import '../redesignDirections/clubhouseOutcome.css';
 import { HomeDrill, confirmedHomeDrillStart, useDrillReceipt } from './HomeDrill';
-import { fundedHomeRepeatAxis, fundedHomeRepeatEnabled, IncHomePanel, type IncrementalProp } from '../incrementalV02/IncHomePanel';
+import { fundedHomeRepeatAxis, fundedHomeRepeatEnabled, IncHomePanel, sponsorMatchGoal, type IncrementalProp } from '../incrementalV02/IncHomePanel';
 import { EARTH_EFFORT } from '../liveSettlement/candidateCareer';
 import { incProgression, configOf, INC_VERSION_V2, moveQuote } from '../incrementalV02/state';
 import { TalentWorkbench } from '../talentV03/TalentWorkbench';
@@ -907,6 +907,17 @@ export function WaveX2CareerView({
       go('athlete', 'training');
     }} : undefined;
   const lifestyleB = typeof location !== 'undefined' && fundedHomeRepeatEnabled(location.search, location.pathname);
+  const sponsorGoal = tab === 'home' && lifestyleB && playtest && living && integrity && convergence && clubhouseV2 &&
+    mayNavigateJournal && !choice && !preparedIntent && !openArena && !liveCheckpointProblem && !matchdayKitSaving
+    ? sponsorMatchGoal(state) : undefined;
+  const sponsorMatch = sponsorGoal ? { goal: sponsorGoal, open: (keyboard: boolean) => {
+    // Do not overwrite an explicit plan or an active/saved match. This opens preparation only.
+    if (!mayNavigateJournal || choice || preparedIntent || openArena || liveCheckpointProblem || matchdayKitWrite.current) return;
+    const current = sponsorMatchGoal(state);
+    if (!current || current.rival !== sponsorGoal.rival || current.pick.kind !== sponsorGoal.pick.kind) return;
+    chooseMatchday(current.pick);
+    goFromControl('matchday', keyboard);
+  } } : undefined;
   const standaloneNamespace = lifestyleB && preparationNamespace ? `${preparationNamespace}:standalone-live` : undefined;
   const [savedStandalone, setSavedStandalone] = useState<PreparationTarget>();
   const [standaloneMessage, setStandaloneMessage] = useState<'saved' | 'restored' | 'unavailable'>();
@@ -1464,7 +1475,7 @@ export function WaveX2CareerView({
                   onAllocate={!careerBuildBusy ? axis => convergence.act({ type: 'allocate', axis }) : undefined}
                   onEarth={careerBuildDrillOpen && completeRpg ? () => convergence.act({ type: 'train-earth' }) : undefined}
                   onOpen={keyboard => goFromControl('athlete', keyboard, 'training')} />}
-                <IncHomePanel clubhouse={clubhouse} rankProjectReview={rankProjectReview} reviewTrainerDrill={trainerDrillReview} movePreparation={movePreparation} fundedRepeat={fundedRepeat} drillPlan={drillPlan} restoreDrillPlan={restoreDrillPlan} lifestyleB={lifestyleB && !drillOpen && !problemText && !pendingPlay} earthActive={convergence?.earth !== undefined} earthCapped={Boolean(convergence && convergence.rpg.effort.endurance >= 90)} prop={incremental} state={state} ru={ru} t={t} disabled={disabled || Boolean(onReopen)} /></> } : undefined}
+                <IncHomePanel sponsorMatch={sponsorMatch} clubhouse={clubhouse} rankProjectReview={rankProjectReview} reviewTrainerDrill={trainerDrillReview} movePreparation={movePreparation} fundedRepeat={fundedRepeat} drillPlan={drillPlan} restoreDrillPlan={restoreDrillPlan} lifestyleB={lifestyleB && !drillOpen && !problemText && !pendingPlay} earthActive={convergence?.earth !== undefined} earthCapped={Boolean(convergence && convergence.rpg.effort.endurance >= 90)} prop={incremental} state={state} ru={ru} t={t} disabled={disabled || Boolean(onReopen)} /></> } : undefined}
           />
         )}
         {tab === 'athlete' && athleteTab === 'training' && !premiumAthlete && convergence && <LegacyAthlete cupWithRpg={experience} rpg={convergence.rpg}

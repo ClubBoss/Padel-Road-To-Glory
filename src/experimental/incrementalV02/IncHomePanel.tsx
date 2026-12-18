@@ -4,7 +4,10 @@ import { useEffect, useRef, useState, type ReactNode } from 'react';
 import type { PrimaryAxisId } from '../../core/types';
 import { formatCashCents, formatCompactCashCents } from '../../core/economy/ledger';
 import type { EffortCurve } from '../v10c/development';
-import type { DeltaState } from '../w19/deltaEngine';
+import { nextIncomeRate, type DeltaState } from '../w19/deltaEngine';
+import { usesTitleSeries } from '../v10d/career';
+import { FRONTIERS } from '../w181/idleBattlerEngine';
+import { matchIntent, titleProgress, type MatchChoice } from '../waveX2/waveX2Model';
 import { careerLevel, careerXpThreshold, famePermille, isMilestone, nextMilestone, TRACKS, type Track } from './economy';
 import {
   allAtTierMax, audienceCentsH, configOf, contentBlocked, moveQuote, quote, sponsorCentsH, trackLevel, trackYield,
@@ -70,6 +73,68 @@ export function fundedHomeRepeatAxis(inc: IncState, state: DeltaState): PrimaryA
       inc.content || state.tour?.active || receipt?.kind !== 'drill' || !Number.isSafeInteger(receipt.bonus) || receipt.bonus <= 0) return;
   return AXES.find(axis => axis === receipt.track && state.athlete.axes[axis] < DEVELOPMENT_CAP &&
     inc.bonusEffort[axis] >= receipt.bonus && trackLevel(inc, axis) > 1);
+}
+
+type SponsorMatchGoal = Readonly<{
+  pick: MatchChoice; rival: string; now: number; next: number;
+} & ({ kind: 'first-win' | 'title-series' | 'title-win' } | { kind: 'qualify'; remaining: number })>;
+
+/** Preview only: settlement owns income, and the choice must still be Live when clicked. */
+export function sponsorMatchGoal(state: DeltaState): SponsorMatchGoal | undefined {
+  if (state.draft || state.trialPartner || state.tour?.active || state.cleared >= FRONTIERS.length ||
+      !state.world?.functional || state.archive?.mode !== 'sport-stable') return;
+  const now = sponsorCentsH(state);
+  const next = nextIncomeRate(state);
+  if (next === null || next <= now) return;
+  const title = titleProgress(state);
+  const intended = matchIntent(state);
+  if (!intended?.live || intended.arenaEvent || intended.elite) return;
+  if (title.ready && state.wins === 0) return;
+  const pick: MatchChoice | undefined = title.ready
+    ? { kind: 'title' } : intended.ordinaryName ? { kind: 'ordinary', name: intended.ordinaryName } : undefined;
+  if (!pick) return;
+  const exact = matchIntent(state, pick);
+  if (!exact?.live || exact.rivalName !== intended.rivalName || exact.champion !== (pick.kind === 'title') ||
+      exact.arenaEvent || exact.elite) return;
+  const base = { pick, rival: exact.rivalName, now, next };
+  if (state.wins === 0) return { ...base, kind: 'first-win' };
+  if (!title.ready) return { ...base, kind: 'qualify', remaining: title.needed - title.wins };
+  return { ...base, kind: usesTitleSeries(state) && state.world.series.won === 0 ? 'title-series' : 'title-win' };
+}
+
+export function homeMoveFunding(state: DeltaState, inc: IncState, price: number | null) {
+  const inWallet = price === null ? 0 : Math.max(0, price - state.athlete.economy.cashCents);
+  if (!inWallet) return;
+  const bank = collectable(inc, state);
+  return { inWallet, collectable: bank, afterCollect: Math.max(0, inWallet - bank) };
+}
+
+type SponsorMatch = { goal: SponsorMatchGoal; open: (keyboard: boolean) => void };
+
+function SponsorMatchOffer({ target, t }: { target: SponsorMatch; t: T }) {
+  const { goal } = target;
+  const rate = `${formatCashCents(goal.now)} → ${formatCashCents(goal.next)}/${t('h', 'ч')}`;
+  const step = {
+    'first-win': t('Your first win starts the sponsor contract.', 'Первая победа откроет контракт спонсора.'),
+    qualify: goal.kind === 'qualify' ? t(
+      `${goal.remaining} more club ${goal.remaining === 1 ? 'win' : 'wins'} to qualify for the title. The contract rises after winning the title.`,
+      `Чтобы сыграть за титул, ещё нужно побед: ${goal.remaining}. Контракт вырастет после победы за титул.`,
+    ) : '',
+    'title-series': t('Continue the title series. The contract rises only when you win the title.', 'Продолжите титульную серию. Контракт вырастет только после победы в серии.'),
+    'title-win': t('Win this set to earn the title and raise the contract.', 'Победа в этом сете принесёт титул и повысит контракт.'),
+  }[goal.kind];
+  return <div className="inc2-row">
+    <div>
+      <strong>{t('Sponsor contract', 'Контракт спонсора')} · <span className="x2-num">{rate}</span></strong>
+      <small className="x2-small" id="inc2-sponsor-match-note">{' '}{step}</small>
+      <button type="button" className="x2-btn is-quiet" style={{ minHeight:44 }} data-testid="inc2-sponsor-match"
+        aria-describedby="inc2-sponsor-match-note" onClick={event => target.open(event.detail === 0)}>
+        {goal.pick.kind === 'title'
+          ? t(`Prepare title match · ${goal.rival}`, `Подготовить матч за титул · ${goal.rival}`)
+          : t(`Prepare ${goal.rival}`, `К матчу: ${goal.rival}`)}
+      </button>
+    </div>
+  </div>;
 }
 
 type FundedRepeat = { rival: string; start: (axis: PrimaryAxisId, keyboard: boolean) => Promise<boolean> };
@@ -172,7 +237,8 @@ function RankProjectOffer({ rankProject, rankProjectReview, act, t, compact }: {
       </section>;
 }
 
-export function IncHomePanel({ prop, state, ru, t, disabled, earthActive, earthCapped, reviewTrainerDrill, movePreparation, fundedRepeat, drillPlan, restoreDrillPlan, rankProjectReview, lifestyleB = false, clubhouse = false }: {
+export function IncHomePanel({ prop, state, ru, t, disabled, earthActive, earthCapped, reviewTrainerDrill, movePreparation, fundedRepeat, drillPlan, restoreDrillPlan, rankProjectReview, sponsorMatch, lifestyleB = false, clubhouse = false }: {
+  sponsorMatch?: SponsorMatch;
   rankProjectReview?: RankProjectReview;
   fundedRepeat?: FundedRepeat;
   drillPlan?: DrillPlanTarget;
@@ -194,6 +260,9 @@ export function IncHomePanel({ prop, state, ru, t, disabled, earthActive, earthC
   const hasNextHome = inc.tier + 1 < c.maxTiers;
   const lastTrack = moveChoice && hasNextHome && ready === TRACKS.length - 1 ? TRACKS.find(k => inc.local[k] < cap) : undefined;
   const busy = disabled || Boolean(state.draft);
+  const funding = lifestyleB && moveChoice && !busy && !state.tour?.active ? homeMoveFunding(state, inc, move) : undefined;
+  const sponsor = clubhouse && lifestyleB && moveChoice && !busy && sponsorMatch
+    ? <SponsorMatchOffer target={sponsorMatch} t={t}/> : null;
   const clipBlocked = earthActive || contentBlocked({ delta: state, inc });
   const available = collectable(inc, state);
   const aud = audienceCentsH(inc), spon = sponsorCentsH(state);
@@ -507,7 +576,15 @@ export function IncHomePanel({ prop, state, ru, t, disabled, earthActive, earthC
             `Осталось: ${trackCopy(t, lastTrack)[0]} · уровней: ${cap - inc.local[lastTrack]}`)
         }</small>}
         {allAtTierMax(inc) && move !== null && (moveChoice ? <small id="inc2-move-decision" data-testid="inc2-move-decision">
-          {cashCents < move ? t(`Short by ${formatCashCents(move - cashCents)} Cash`, `Не хватает ${formatCashCents(move - cashCents)}`)
+          {cashCents < move ? funding && funding.collectable > 0
+            ? funding.afterCollect > 0 ? t(
+              `Short by ${formatCashCents(funding.inWallet)} Cash · ${formatCashCents(funding.afterCollect)} still needed after collecting available income`,
+              `Не хватает ${formatCashCents(funding.inWallet)} · после сбора доступного дохода не хватит ${formatCashCents(funding.afterCollect)}`,
+            ) : t(
+              `Short by ${formatCashCents(funding.inWallet)} Cash · ready after collecting available income`,
+              `Не хватает ${formatCashCents(funding.inWallet)} · переезд доступен после сбора дохода`,
+            )
+            : t(`Short by ${formatCashCents(move - cashCents)} Cash`, `Не хватает ${formatCashCents(move - cashCents)}`)
             : t(`Move · ${formatCashCents(cashCents - move)} Cash left`, `После переезда · останется ${formatCashCents(cashCents - move)}`)}.{' '}
           {t('Trainer and Computer yields stay the same; higher upgrade levels open. Staying keeps your Cash.', 'Эффект тренажёров и компьютера сохранится, откроются новые уровни. Можно остаться и сохранить деньги.')}
           {state.draft && <> {t('Finish or cancel the prepared set to move.', 'Чтобы переехать, завершите или отмените подготовленный сет.')}</>}
@@ -519,6 +596,7 @@ export function IncHomePanel({ prop, state, ru, t, disabled, earthActive, earthC
             : t(`New home · return to ${movePreparation.rival} setup`, `Новый дом · к матчу: ${movePreparation.rival}`)}
         </button>}
       </div>
+      {funding && funding.afterCollect > 0 && sponsor}
       <p className="inc2-foot">{t('Effort shown per 60s session. Clips pause during training and matches.', 'Усилия указаны за 60 с. Во время тренировок и матчей запись на паузе.')}</p>
       {clubhouse && <details className="clubhouse-home-upgrades clubhouse-home-figures" data-testid="clubhouse-home-figures">
         <summary>
@@ -526,7 +604,7 @@ export function IncHomePanel({ prop, state, ru, t, disabled, earthActive, earthC
           {figuresStatus && <small className="clubhouse-home-summary-cue x2-num" data-testid="inc2-figures-status">{figuresStatus}</small>}
           <ChevronDown size={16} aria-hidden="true" />
         </summary>
-        <div>{figures}</div>
+        <div>{figures}{(!funding || funding.afterCollect === 0) && sponsor}</div>
       </details>}
     </section>
   );
