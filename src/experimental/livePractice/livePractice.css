@@ -1090,3 +1090,8 @@
   overflow-wrap: anywhere;
   pointer-events: none;
 }
+
+.glass-academy { max-inline-size: min(34rem, calc(100% - 16px)); box-sizing: border-box; }
+.glass-academy-actions { display: flex; flex-wrap: wrap; gap: 6px; justify-content: center; }
+.glass-academy-actions a, .glass-academy-actions button { min-height: 44px; }
+.glass-academy-stop { position: absolute; bottom: 8px; inset-inline-end: 8px; z-index: 5; min-height: 44px; }
