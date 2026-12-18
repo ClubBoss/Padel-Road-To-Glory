@@ -188,3 +188,16 @@ it('targets the actual gear collection after the Crown, independently of Arena q
   expect(render(state, true)).not.toContain('lw-after-collection-action');
   expect(render(base)).not.toContain('lw-after-collection-action');
 });
+
+it('offers optional training for an ordinary post-Crown opponent, not entry to an event', () => {
+  const afterTitle = { ...base, cleared: 4, localWins: 0 };
+  const training = { rival: 'Bruno & Alba', open: () => {} };
+  const render = (state = afterTitle, disabled = false, ru = false) => renderToStaticMarkup(
+    <AfterCrown state={state} disabled={disabled} ru={ru} t={ru ? tRu : tEn} training={training} />);
+  expect(render()).toMatch(/Bruno &amp; Alba[\s\S]*Ordinary Quick Result[\s\S]*data-testid="lw-after-training"/);
+  expect(render()).not.toContain('data-testid="lw-after-cup-action"');
+  expect(render(afterTitle, false, true)).toContain('быстрый результат');
+  expect(render(afterTitle, true)).not.toContain('data-testid="lw-after-training"');
+  expect(render(base)).not.toContain('data-testid="lw-after-training"');
+  expect(render({...afterTitle, draft: {} as NonNullable<DeltaState['draft']>})).not.toContain('data-testid="lw-after-training"');
+});

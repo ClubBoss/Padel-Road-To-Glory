@@ -86,7 +86,7 @@ import { TalentWorkbench } from '../talentV03/TalentWorkbench';
 import { clubhouseUxEnabled, readLivingMute, readLivingStorySeen, writeLivingMute, writeLivingStorySeen } from './livingSession';
 
 import { purchasedKitReview } from './purchasedKitReview';
-import { committedShortDrillPreparation, developmentPreparationTarget, preparationChoice, readPreparationTarget, resultPreparationTarget, writePreparationTarget, type PreparationTarget } from './rematchPreparation';
+import { committedShortDrillPreparation, crownTrainingPreparation, developmentPreparationTarget, preparationChoice, readPreparationTarget, resultPreparationTarget, writePreparationTarget, type PreparationTarget } from './rematchPreparation';
 import { resultTrainerInvestment } from './resultTrainerInvestment';
 import { homeMoveOutcome, homeMoveTarget, type HomeMoveRequest } from './homeMovePreparation';
 import { resultWinDevelopmentTarget } from './resultWinDevelopment';
@@ -750,6 +750,9 @@ export function WaveX2CareerView({
     && !state.development?.home && !state.development?.coach && convergence?.earth === undefined
     ? { rival: trainingTarget.rivalName, mode: trainingMode, open: (keyboard: boolean) => openDevelopmentMatchday(trainingTarget, trainingMode, keyboard) }
     : undefined;
+  const crownTrainingTarget = tab === 'career' && playtest && living && mayNavigateJournal &&
+    developmentPreparationEnabled && preparationNamespace && developmentMatch?.mode === 'quick'
+    ? crownTrainingPreparation(state, trainingTarget, plan) : undefined;
   const selectedForHomeMove = (choice?.kind === 'ordinary' && choice.name === trainingTarget?.rivalName) ||
     (preparedDevelopment && preparedIntent === trainingTarget);
   const selectedHomeMove = tab === 'home' && !modal && developmentMatch?.mode === 'live' && preparationNamespace
@@ -1313,6 +1316,11 @@ export function WaveX2CareerView({
             } : undefined}
             onOpenArenaTours={clubhouse && playtest && living && mayNavigateJournal && !disabled && !state.draft && !state.tour?.active && livingArenaAvailable(state) && deltaTourUnlocked(state)
               ? keyboard => openArenaDrawer(keyboard) : undefined}
+            crownTraining={crownTrainingTarget ? { rival: crownTrainingTarget.rival, open: keyboard => {
+              setChoice(undefined);
+              rememberPreparation(crownTrainingTarget);
+              goFromControl('athlete', keyboard, 'training');
+            } } : undefined}
             onOpenCollection={canOpenCrownCollection ? keyboard => {
               if (state.tour?.active) return;
               crownCollectionRequest.current = { career:state.athlete.createdAtMs, seq:state.matchSeq, keyboard };

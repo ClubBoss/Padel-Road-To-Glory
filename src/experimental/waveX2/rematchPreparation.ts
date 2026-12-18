@@ -1,10 +1,11 @@
 import type { PrimaryAxisId } from '../../core/types';
-import { HOME_MS } from '../v10c/development';
+import { AXES, DEVELOPMENT_CAP, HOME_MS } from '../v10c/development';
 import type { MatchPlan } from '../../core/match/rallyTrace';
 import { DELTA_PLANS, type DeltaState } from '../w19/deltaEngine';
 import type { LiveMatchRecord } from '../liveSettlement/record';
+import { FRONTIERS } from '../w181/idleBattlerEngine';
 import { developmentMatchMode } from './developmentMatchReturn';
-import { matchIntent, rematchSelection, type MatchChoice } from './waveX2Model';
+import { matchIntent, rematchSelection, type MatchChoice, type NextMatch } from './waveX2Model';
 
 export type PreparationTarget = Readonly<{
   career: number; seq: number; frontier: number; rival: string; champion: boolean; plan?: MatchPlan;
@@ -59,6 +60,16 @@ export function developmentPreparationTarget(state: DeltaState, rival: { rivalNa
     ...(development === 'live' && side ? { side } : {}),
   };
   if (preparationChoice(state, target, true)) return target;
+}
+
+/** Optional training followed by exactly the ordinary Quick set already offered.
+ * The preparation is only a navigation hint; this does not start or qualify anything. */
+export function crownTrainingPreparation(state: DeltaState, intent: NextMatch | null | undefined,
+  plan: MatchPlan): PreparationTarget | undefined {
+  if (!intent || state.cleared !== FRONTIERS.length || !state.development || state.training || state.development.home || state.development.coach ||
+      state.sportResearch === 'durable-arena' || !AXES.some(axis => state.athlete.axes[axis] < DEVELOPMENT_CAP) ||
+      developmentMatchMode(state, intent, { clubhouseV2: true, recovery: false }) !== 'quick') return;
+  return developmentPreparationTarget(state, intent, 'quick', plan);
 }
 
 /** Accept only a committed short drill and the same still-current editable decision. */

@@ -64,6 +64,7 @@ export function WaveX2Career({
   onOpenArenaCup,
   onOpenArenaTours,
   onOpenCollection,
+  crownTraining,
   onPlanClubSet,
   onPrepareWorldPair,
   earnedArrivalIntent,
@@ -101,6 +102,7 @@ export function WaveX2Career({
   onOpenArenaCup?: (event: DeltaArenaEvent, keyboard: boolean) => void;
   onOpenArenaTours?: (keyboard: boolean) => void;
   onOpenCollection?: (keyboard: boolean) => void;
+  crownTraining?: { rival: string; open: (keyboard: boolean) => void };
   onPlanClubSet?: (name: string, keyboard: boolean) => void;
   earnedArrivalIntent?: NextMatch | null;
   onPrepareWorldPair?: (choice: MatchChoice, keyboard: boolean) => void;
@@ -172,7 +174,7 @@ export function WaveX2Career({
       </section>}
 
       {livingWorld && (state.cleared === FRONTIERS.length
-        ? <AfterCrown state={state} ru={ru} t={t} disabled={disabled}
+        ? <AfterCrown state={state} ru={ru} t={t} disabled={disabled} training={crownTraining}
             onPrepareRematch={onPrepareAfterCrownRematch} onOpenArenaCup={onOpenArenaCup}
             onOpenArenaTours={onOpenArenaTours} onOpenCollection={onOpenCollection} />
         : state.cleared >= 0 && state.cleared < FRONTIERS.length &&

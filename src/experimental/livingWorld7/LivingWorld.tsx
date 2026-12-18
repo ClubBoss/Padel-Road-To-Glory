@@ -1,6 +1,6 @@
 import type { LiveMatchRecord } from '../liveSettlement/record';
 import { useEffect, useRef, useState, type ReactNode } from 'react';
-import { Check, ChevronDown, ChevronRight, Crown, Flag, Lock, Package, Swords, Trophy } from 'lucide-react';
+import { Check, ChevronDown, ChevronRight, Crown, Dumbbell, Flag, Lock, Package, Swords, Trophy } from 'lucide-react';
 import { canPlayChampion, deltaTourUnlocked, type DeltaArenaEvent, type DeltaState } from '../w19/deltaEngine';
 import { collectionSummary } from '../waveX2/CollectionPanel';
 import { X3PairArt } from '../waveX3/X3PairArt';
@@ -373,8 +373,9 @@ export function TitleMomentCard({ state, ru, t, onOpenChapter, nextIntent, onPre
 }
 
 /** P06: after the Crown, optional goals taken only from the saved record. No new rewards. */
-export function AfterCrown({ state, ru, t, disabled = false, onPrepareRematch, onOpenArenaCup, onOpenArenaTours, onOpenCollection }: {
+export function AfterCrown({ state, ru, t, disabled = false, training, onPrepareRematch, onOpenArenaCup, onOpenArenaTours, onOpenCollection }: {
   state: DeltaState; ru: boolean; t: T; disabled?: boolean;
+  training?: { rival: string; open: (keyboard: boolean) => void };
   onPrepareRematch?: (rivalName: string, keyboard: boolean) => void;
   onOpenArenaCup?: (event: DeltaArenaEvent, keyboard: boolean) => void;
   onOpenArenaTours?: (keyboard: boolean) => void;
@@ -395,6 +396,20 @@ export function AfterCrown({ state, ru, t, disabled = false, onPrepareRematch, o
         ? t('Optional goals from your own record. They add no new rewards.', 'Цели по желанию из вашей собственной истории. Новых наград они не дают.')
         : t('Every goal in your record is complete.', 'Все цели из вашей истории выполнены.')}</p>
       <ul>
+        {canAct && training && (
+          <li data-kind="training">
+            <span className="lw-after-icon" aria-hidden="true"><Dumbbell size={15} /></span>
+            <span className="lw-after-copy">
+              <strong>{t(`Prepare for ${training.rival}`, `Подготовка к матчу: ${training.rival}`)}</strong>
+              <small>{t('Ordinary Quick Result · not a championship event', 'Обычный матч · быстрый результат, не турнир')}</small>
+              <button type="button" className="x2-btn is-small is-quiet lw-after-btn" data-testid="lw-after-training"
+                aria-label={t(`Review training for ${training.rival}`, `Выбрать тренировку перед матчем: ${training.rival}`)}
+                onClick={event => training.open(event.detail === 0)}>
+                {t('Review training', 'Выбрать тренировку')}
+              </button>
+            </span>
+          </li>
+        )}
         {items.map(item => {
           const action = !canAct || item.done ? null
             : item.kind === 'rival' && onPrepareRematch ? (
