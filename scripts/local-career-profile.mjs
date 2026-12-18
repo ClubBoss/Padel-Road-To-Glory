@@ -8,15 +8,28 @@ const prerequisites = [
 ];
 const features = ['world7', 'talent3', 'lifeB', 'gearFitting', 'sessionPace1'];
 
-export function localCareerUrl({ port = 5197, lang = 'en', disable = [] } = {}) {
+// Full is an explicit local composition, not a new game mode or save namespace.
+// Journal/notes stay earned; objectives follow the actual World and Journal gates.
+// Gear and roster still require existing transactions; the Crown series is ordinary post-title Quick only.
+const fullFeatures = ['living5', 'careerNotes4', 'partnership1', 'clubGoal1',
+  'pastSeriesCase', 'trialSign1', 'clubSeries1'];
+
+export function localCareerUrl({ port = 5197, lang = 'en', disable = [], profile = 'base' } = {}) {
   if (!Number.isInteger(port) || port < 1024 || port > 65535) throw new Error('Invalid local port');
   if (lang !== 'en' && lang !== 'ru') throw new Error('Language must be en or ru');
-  if (disable.some(flag => !features.includes(flag))) throw new Error('Unknown optional feature');
+  if (profile !== 'base' && profile !== 'full') throw new Error('Profile must be base or full');
+  const allowed = profile === 'full' ? [...features, ...fullFeatures] : features;
+  if (disable.some(flag => !allowed.includes(flag))) throw new Error('Unknown optional feature');
   const url = new URL('/playtest', `http://127.0.0.1:${port}`);
   for (const flag of prerequisites) url.searchParams.set(flag, '1');
   url.searchParams.set('inc2eco', 'v2');
   url.searchParams.set('lang', lang);
-  for (const flag of features) if (!disable.includes(flag)) url.searchParams.set(flag, '1');
+  for (const flag of allowed) {
+    if (disable.includes(flag)) continue;
+    if ((flag === 'partnership1' || flag === 'clubGoal1') &&
+        (disable.includes('world7') || disable.includes('living5'))) continue;
+    url.searchParams.set(flag, '1');
+  }
   return url;
 }
 
@@ -26,6 +39,7 @@ if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) 
     if (arg.startsWith('--disable=')) options.disable.push(arg.slice(10));
     else if (arg.startsWith('--port=')) options.port = Number(arg.slice(7));
     else if (arg.startsWith('--lang=')) options.lang = arg.slice(7);
+    else if (arg.startsWith('--profile=')) options.profile = arg.slice(10);
     else throw new Error(`Unknown input: ${arg}`);
   }
   const url = localCareerUrl(options);
