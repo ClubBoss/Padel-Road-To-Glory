@@ -266,3 +266,12 @@ div.lw-road-stop{cursor:default}
 .lw-season-twist[data-kind=level]{background:rgba(255,177,150,.12)}
 .lw-season-twist[data-kind=level] b{color:#ffb196}
 .lw-legacy{margin:6px 0 0;padding:6px 10px;border-left:3px solid #f3cd8d;color:#e9dcc6;overflow-wrap:anywhere}
+
+.lw-exhibition-preparation {
+  display: grid;
+  row-gap: 6px;
+  min-inline-size: 0;
+}
+.lw-exhibition-preparation > .lw-action-btn {
+  justify-self: start;
+}

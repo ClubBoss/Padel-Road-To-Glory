@@ -209,6 +209,11 @@ it('offers a no-reward exhibition only for a named recorded ordinary rival in a 
     <WorldBook state={state} ru={false} t={tEn} showSeason={false} exhibitSearch={params} onExhibition={go} initialProfile={initialProfile} />);
   expect(render()).toMatch(/data-testid="lw-play-club-exhibition"[^>]*>[\s\S]*exhibition/);
   expect(render()).toContain('No rewards or career progress');
+  expect(render()).toContain('aria-label="Exhibition plan"');
+  expect(render()).toMatch(/aria-checked="true"[^>]*data-testid="lw-exhibition-plan-balanced"/);
+  expect(render()).toMatch(/aria-checked="false"[^>]*data-testid="lw-exhibition-plan-net_pressure"/);
+  expect(render()).toMatch(/aria-checked="false"[^>]*data-testid="lw-exhibition-plan-patient_defense"/);
+  expect(render()).not.toContain('data-testid="wx-plan-balanced"');
   expect(render(historical, 'Mia & Leo', '')).not.toContain('lw-play-club-exhibition');
   expect(render({ ...historical, draft: {} as NonNullable<DeltaState['draft']> })).not.toContain('lw-play-club-exhibition');
   expect(render(historical, 'Nora & Sam')).not.toContain('lw-play-club-exhibition');

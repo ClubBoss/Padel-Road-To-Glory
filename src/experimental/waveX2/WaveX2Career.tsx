@@ -1,3 +1,4 @@
+import type { MatchPlan } from '../../core/match/rallyTrace';
 import { angleAccess, type RpgState } from '../../lib/legacies/progression';
 import { arenaEpilogueChapter } from '../livingCareerV05/livingV05';
 import { LegacyPier, type TideActions } from "./LegacyPier";
@@ -103,7 +104,7 @@ export function WaveX2Career({
   onOpenArenaCup?: (event: DeltaArenaEvent, keyboard: boolean) => void;
   onOpenArenaTours?: (keyboard: boolean) => void;
   onOpenCollection?: (keyboard: boolean) => void;
-  rivalExhibition?: { search: string; open: (club: number, rival: string, opener: HTMLButtonElement, keyboard: boolean) => void };
+  rivalExhibition?: { search: string; open: (club: number, rival: string, plan: MatchPlan, opener: HTMLButtonElement, keyboard: boolean) => void };
   crownTraining?: { rival: string; open: (keyboard: boolean) => void };
   onPlanClubSet?: (name: string, keyboard: boolean) => void;
   earnedArrivalIntent?: NextMatch | null;

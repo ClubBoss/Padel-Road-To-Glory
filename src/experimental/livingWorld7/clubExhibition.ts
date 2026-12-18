@@ -3,7 +3,7 @@ import { mapNativeArchiveToEquipmentLoadout, resolveNativeActorIdentity } from '
 import type { LoadedSetup } from '../livePractice/careerSetup';
 import { CONVERGENCE_SCALE, setupBuilds, sportingSetupFromCareer } from '../livePractice/sportingSetup';
 import { FRONTIERS } from '../w181/idleBattlerEngine';
-import type { DeltaState } from '../w19/deltaEngine';
+import { DELTA_PLANS, type DeltaState } from '../w19/deltaEngine';
 import { recordedSets } from './worldModel';
 
 export function clubExhibitionEnabled(search: string): boolean {
@@ -26,7 +26,7 @@ export function canPlayClubExhibition(state: DeltaState, clubIndex: number, riva
 /** Uses the normal read-only sporting projection on a private, transient copy.
  * The remembered pair is real; this is a new set with today's athlete and partner. */
 export function clubExhibitionSetup(state: DeltaState, clubIndex: number, rival: string, plan: MatchPlan): LoadedSetup | undefined {
-  if (!canPlayClubExhibition(state, clubIndex, rival)) return;
+  if (!DELTA_PLANS.includes(plan) || !canPlayClubExhibition(state, clubIndex, rival)) return;
   const setup = sportingSetupFromCareer({ ...state, cleared: clubIndex, localWins: 0 }, plan, { ordinaryName: rival });
   if (!setup || setup.champion || setup.frontierIndex !== clubIndex || setup.rivalName !== rival) return;
   return { setup, source: 'career', builds: setupBuilds(setup, CONVERGENCE_SCALE),

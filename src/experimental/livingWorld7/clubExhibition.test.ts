@@ -52,3 +52,20 @@ describe('standalone club exhibition', () => {
     expect(JSON.stringify(advanced)).toBe(before);
   });
 });
+
+it('changes only the near style for two selected plans; the live rally receives the selected style', () => {
+  const official = 'balanced' as const;
+  const before = JSON.stringify({ state: advanced, official });
+  const attacking = clubExhibitionSetup(advanced, 0, 'Mia & Leo', 'net_pressure')!;
+  const defending = clubExhibitionSetup(advanced, 0, 'Mia & Leo', 'patient_defense')!;
+  expect(attacking.setup.styles.near).toBe('attacking');
+  expect(defending.setup.styles.near).toBe('defensive');
+  expect(attacking).toEqual({ ...defending, setup: { ...defending.setup, styles: { ...defending.setup.styles, near: 'attacking' } } });
+  const nearNet = clubExhibitionRally(attacking, new LiveSet(), 0);
+  const deeper = clubExhibitionRally(defending, new LiveSet(), 0);
+  expect(nearNet.seed).toBe(deeper.seed);
+  expect(nearNet.serve).toEqual(deeper.serve);
+  expect(nearNet.styles).toEqual({ ...deeper.styles, near: 'attacking' });
+  expect(deeper.styles.near).toBe('defensive');
+  expect(JSON.stringify({ state: advanced, official })).toBe(before);
+});

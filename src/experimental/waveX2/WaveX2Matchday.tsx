@@ -36,17 +36,13 @@ import { useDuetMatchdayBackdrop } from '../duetVisualExcellence/matchdayArt';
 import { ALEX_X3_BUST } from '../waveX3/waveX3Assets';
 import { X3PairArt } from '../waveX3/X3PairArt';
 import { PairArt } from './PairArt';
-import { LivingPlans } from './LivingPlans';
+import { LivingPlans, PLAN_LABELS } from './LivingPlans';
 import { usesTitleSeries } from '../v10d/career';
 import { savedSetCopy, savedSetPhase } from './savedSetPresentation';
 import { livePairPlan } from './livePairPlan';
 import './livingMatchday.css';
 import { activePartner, ARENA_NAMES, firstWinCaseGoal, livingArenaAvailable, pairStyle, titleProgress, styleTail, venueName, type MatchChoice, type MatchSelection, type NextMatch, type T } from './waveX2Model';
 
-const PLAN_LABELS: Record<'en' | 'ru', Record<MatchPlan, string>> = {
-  en: { balanced: 'Balanced', net_pressure: 'Net pressure', patient_defense: 'Defend' },
-  ru: { balanced: 'Баланс', net_pressure: 'У сетки', patient_defense: 'Защита' },
-};
 const PLAN_HINT: Record<'en' | 'ru', Record<MatchPlan, string>> = {
   en: { balanced: 'Steady rallies, no big risks.', net_pressure: 'Take the net early and finish volleys.', patient_defense: 'Use the glass, wait for the error.' },
   ru: { balanced: 'Ровные розыгрыши без лишнего риска.', net_pressure: 'Рано выходить к сетке и добивать с лёта.', patient_defense: 'Играть от стекла и ждать ошибки.' },

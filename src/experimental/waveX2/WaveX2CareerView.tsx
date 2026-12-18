@@ -1,3 +1,4 @@
+import { PLAN_LABELS } from './LivingPlans';
 import { LivePractice } from '../livePractice/LivePractice';
 import type { LoadedSetup } from '../livePractice/careerSetup';
 import { CONVERGENCE_SCALE } from '../livePractice/sportingSetup';
@@ -559,7 +560,7 @@ export function WaveX2CareerView({
     setOpenArena(true);
   };
   const [clubExhibition, setClubExhibition] = useState<{
-    loaded: LoadedSetup; career: number; seq: number; opener: HTMLButtonElement; keyboard: boolean;
+    loaded: LoadedSetup; plan: MatchPlan; career: number; seq: number; opener: HTMLButtonElement; keyboard: boolean;
   }>();
   const exhibitionReturn = useRef<{ opener: HTMLButtonElement; keyboard: boolean } | undefined>(undefined);
   const exhibitionQuery = location.search;
@@ -934,13 +935,14 @@ export function WaveX2CareerView({
           </aside>
         );
 
+  const exhibitionPlanLabel = exhibitionActive && PLAN_LABELS[ru ? 'ru' : 'en'][exhibitionActive.plan];
   return (<>
     {exhibitionActive && <LivePractice disposable={{
       kind: 'club-exhibition', loaded: exhibitionActive.loaded,
       physical: true, physicalScale: CONVERGENCE_SCALE, aimVersion: HELD_FAMILY_V2,
       experience, premium2, visualMode: 'premium-v1', unified: true, playtest: true,
-      notice: t(`Club exhibition vs ${exhibitionActive.loaded.setup.rivalName} · no rewards or career progress`,
-        `Показательный сет: ${exhibitionActive.loaded.setup.rivalName} · без наград и прогресса карьеры`),
+      notice: t(`Club exhibition vs ${exhibitionActive.loaded.setup.rivalName} · ${exhibitionPlanLabel} · no rewards or career progress`,
+        `Показательный сет: ${exhibitionActive.loaded.setup.rivalName} · ${exhibitionPlanLabel} · без наград и прогресса карьеры`),
       onBack: () => {
         exhibitionReturn.current = exhibitionActive;
         setClubExhibition(undefined);
@@ -1377,10 +1379,10 @@ export function WaveX2CareerView({
               rememberPreparation(crownTrainingTarget);
               goFromControl('athlete', keyboard, 'training');
             } } : undefined}
-            rivalExhibition={exhibitionAvailable ? { search: exhibitionQuery, open: (club, rival, opener, keyboard) => {
-              const loaded = clubExhibitionSetup(state, club, rival, plan);
+            rivalExhibition={exhibitionAvailable ? { search: exhibitionQuery, open: (club, rival, exhibitionPlan, opener, keyboard) => {
+              const loaded = clubExhibitionSetup(state, club, rival, exhibitionPlan);
               if (!loaded) return;
-              setClubExhibition({ loaded, career: state.athlete.createdAtMs, seq: state.matchSeq, opener, keyboard });
+              setClubExhibition({ loaded, plan: exhibitionPlan, career: state.athlete.createdAtMs, seq: state.matchSeq, opener, keyboard });
             } } : undefined}
             onOpenCollection={canOpenCrownCollection ? keyboard => {
               if (state.tour?.active) return;

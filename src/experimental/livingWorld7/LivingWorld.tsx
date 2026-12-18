@@ -1,5 +1,7 @@
+import { LivingPlans, PLAN_LABELS } from '../waveX2/LivingPlans';
+import type { MatchPlan } from '../../core/match/rallyTrace';
 import type { LiveMatchRecord } from '../liveSettlement/record';
-import { useEffect, useRef, useState, type ReactNode } from 'react';
+import { useEffect, useId, useRef, useState, type ReactNode } from 'react';
 import { Check, ChevronDown, ChevronRight, Crown, Dumbbell, Flag, Lock, Package, Swords, Trophy } from 'lucide-react';
 import { canPlayChampion, deltaTourUnlocked, type DeltaArenaEvent, type DeltaState } from '../w19/deltaEngine';
 import { collectionSummary } from '../waveX2/CollectionPanel';
@@ -94,6 +96,24 @@ function ClubHead({ locked, open, onToggle, children }: { locked: boolean; open:
 }
 
 /** The circuit as a world: every club, its place and school, and the pairs the career has reached. */
+function ClubExhibitionPreparation({ ru, t, open }: {
+  ru: boolean; t: T; open: (plan: MatchPlan, opener: HTMLButtonElement, keyboard: boolean) => void;
+}) {
+  const [plan, setPlan] = useState<MatchPlan>('balanced');
+  const hintId = useId();
+  return <div className="lw-exhibition-preparation" data-testid="lw-exhibition-preparation">
+    <strong>{t('Exhibition plan', 'План на показательный сет')}</strong>
+    <LivingPlans plan={plan} labels={PLAN_LABELS[ru ? 'ru' : 'en']} onSelect={setPlan} locked={false} t={t}
+      label={t('Exhibition plan', 'План на показательный сет')} describedBy={hintId} testIdPrefix="lw-exhibition-plan" />
+    <small id={hintId}>{t('No rewards or career progress. Your next match plan stays unchanged.',
+      'Без наград и прогресса карьеры. План на следующий матч не изменится.')}</small>
+    <button type="button" className="x2-btn is-small lw-action-btn" data-testid="lw-play-club-exhibition"
+      onClick={event => open(plan, event.currentTarget, event.detail === 0)}>
+      <Swords size={15} aria-hidden="true" /> {t('Play exhibition set', 'Сыграть показательный сет')}
+    </button>
+  </div>;
+}
+
 export function WorldBook({ state, ru, t, onOpenChapter, onPreparePair, nextIntent, disabled = false, showSeason = true, initialProfile, exhibitSearch, onExhibition }: {
   state: DeltaState; ru: boolean; t: T; onOpenChapter?: OpenChapter;
   onPreparePair?: (choice: MatchChoice, keyboard: boolean) => void;
@@ -103,7 +123,7 @@ export function WorldBook({ state, ru, t, onOpenChapter, onPreparePair, nextInte
   /** Static-render seam only; live views always start collapsed. */
   initialProfile?: string;
   exhibitSearch?: string;
-  onExhibition?: (club: number, rival: string, opener: HTMLButtonElement, keyboard: boolean) => void;
+  onExhibition?: (club: number, rival: string, plan: MatchPlan, opener: HTMLButtonElement, keyboard: boolean) => void;
 }) {
   const clubs = worldBook(state, ru);
   const reached = clubs.flatMap(c => c.pairs);
@@ -297,13 +317,9 @@ export function WorldBook({ state, ru, t, onOpenChapter, onPreparePair, nextInte
                               </button>;
                             })()}
                             {onExhibition && !disabled && clubExhibitionEnabled(exhibitSearch ?? '') &&
-                              canPlayClubExhibition(state, club.index, pair.name) && <>
-                              <button type="button" className="x2-btn is-small lw-action-btn" data-testid="lw-play-club-exhibition"
-                                onClick={event => onExhibition(club.index, pair.name, event.currentTarget, event.detail === 0)}>
-                                <Swords size={15} aria-hidden="true" /> {t('Play exhibition set', 'Сыграть показательный сет')}
-                              </button>
-                              <small>{t('No rewards or career progress', 'Без наград и прогресса карьеры')}</small>
-                            </>}
+                              canPlayClubExhibition(state, club.index, pair.name) &&
+                              <ClubExhibitionPreparation ru={ru} t={t} open={(plan, opener, keyboard) =>
+                                onExhibition(club.index, pair.name, plan, opener, keyboard)} />}
                             {story !== undefined && <div className="lw-profile-story">
                               <span>{t('In your Journal', 'В вашем дневнике')}</span>
                               <StoryLink state={state} ru={ru} chapter={story} onOpen={onOpenChapter} testId="lw-profile-story" />
