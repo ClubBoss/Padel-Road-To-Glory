@@ -1,0 +1,89 @@
+import { FRONTIERS } from '../w181/idleBattlerEngine';
+import { readOpponentPolicyV1, type OpponentPolicyV1, type OpponentProfileId } from './opponentPolicyV1';
+import type { ActorId } from './simulation';
+import type { SportingSetup } from './sportingSetup';
+
+/** Antigravity ff680fa's named pairs, ordered as the existing far roster. */
+const roster: Readonly<Partial<Record<string, OpponentPolicyV1['far']>>> = {
+  'Mia & Leo': ['all_rounder', 'all_rounder'],
+  'Nora & Sam': ['defensive_retriever', 'lob_specialist'],
+  'Lina & Hugo': ['net_attacker', 'power_finisher'],
+  'Rafa & Bea': ['lob_specialist', 'control_player'],
+  'Marcos & Elena': ['all_rounder', 'net_attacker'],
+  'Nadia & Victor': ['defensive_retriever', 'control_player'],
+  'Bruno & Alba': ['power_finisher', 'net_attacker'],
+  'Santi & Clara': ['control_player', 'power_finisher'],
+};
+
+type RivalSetup = Pick<SportingSetup, 'champion' | 'bo3Leg' | 'frontierIndex' | 'rivalName'>;
+
+/** Only the caller can affirm existing ordinary Live admission at new match preparation.
+ * Never consult the roster again while replaying a frozen policy. */
+export function d23RivalPolicyForOrdinaryLive(
+  setup: RivalSetup | undefined, admittedOrdinaryLive: boolean,
+): OpponentPolicyV1 | undefined {
+  if (admittedOrdinaryLive !== true || !setup || setup.champion !== false || setup.bo3Leg !== undefined ||
+      !Number.isSafeInteger(setup.frontierIndex) || !Object.hasOwn(roster, setup.rivalName)) return;
+  if (!FRONTIERS[setup.frontierIndex]?.ordinaryRivals.some(rival => rival.name === setup.rivalName)) return;
+  return readOpponentPolicyV1({ version: 1, far: roster[setup.rivalName] });
+}
+
+export type D23RivalIntent = 'ordinary' | 'front_corner' | 'deep_corner' | 'pressure_lob' | 'smash' | 'bandeja';
+
+export interface D23RivalContact {
+  readonly actor: ActorId;
+  /** The contact family already established by the ordinary kernel. */
+  readonly family: 'ground' | 'volley' | 'overhead' | 'glass' | 'serve';
+  readonly underPressure: boolean;
+  readonly rivalsAtNet: boolean;
+  readonly ordinaryIntent: D23RivalIntent;
+}
+
+export interface D23RivalAlternative<T> {
+  readonly intent: D23RivalIntent;
+  /** Determined by the existing impact/trajectory legality checks, never by the profile. */
+  readonly legal: boolean;
+  readonly shot: T;
+}
+
+function preferred(profile: OpponentProfileId, c: D23RivalContact): D23RivalIntent | undefined {
+  switch (profile) {
+    case 'net_attacker':
+      if (c.family === 'volley' && !c.underPressure) return 'front_corner';
+      break;
+    case 'defensive_retriever':
+      if (c.family === 'glass') return 'deep_corner';
+      if (c.family === 'ground' && c.underPressure) return 'pressure_lob';
+      break;
+    case 'lob_specialist':
+      if (c.family === 'ground' && c.rivalsAtNet) return 'pressure_lob';
+      break;
+    case 'power_finisher':
+      if (c.underPressure) break;
+      if (c.family === 'overhead') return 'smash';
+      if (c.family === 'volley') return 'deep_corner';
+      break;
+    case 'control_player':
+      if (c.family === 'overhead') return 'bandeja';
+      if (c.family === 'glass' || (c.family === 'volley' && c.underPressure)) return 'deep_corner';
+      break;
+    case 'all_rounder':
+      break;
+  }
+}
+
+/** At an already lawful, reachable far-side Auto impact, accept only an exact, existing legal
+ * alternate in the kernel's deterministic preference order. Undefined preserves the entire
+ * ordinary pipeline (action, scatter draws, movement, stats and execution). No physics here. */
+export function selectD23RivalAlternative<T>(
+  rawPolicy: unknown, contact: D23RivalContact, alternatives: readonly D23RivalAlternative<T>[],
+): D23RivalAlternative<T> | undefined {
+  const slot = contact.actor === 'mia' ? 0 : contact.actor === 'leo' ? 1 : undefined;
+  if (slot === undefined || contact.family === 'serve' ||
+      typeof contact.underPressure !== 'boolean' || typeof contact.rivalsAtNet !== 'boolean') return;
+  const policy = readOpponentPolicyV1(rawPolicy);
+  if (!policy) return;
+  const intent = preferred(policy.far[slot], contact);
+  if (!intent || intent === contact.ordinaryIntent) return;
+  return alternatives.find(candidate => candidate.intent === intent && candidate.legal === true);
+}
