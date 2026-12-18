@@ -364,3 +364,103 @@
   margin-block: .375rem 0;
 }
 .living-result .club-result-played-plan strong { color: var(--x2-text); }
+
+/* Ordinary Clubhouse mobile flow: tighten vertical rhythm so committed rewards
+   surface above the fold on compact phones, and add a reachable scroll-more bar
+   whenever earned gear or set details continue below the visible viewport. */
+.living-result[data-club-result][data-receipt-adaptive] .living-result-main {
+  gap: 8px;
+  padding: 10px 12px 10px;
+}
+.living-result[data-club-result][data-receipt-adaptive] .living-result-scorecard {
+  padding: 8px 10px;
+}
+.living-result[data-club-result][data-receipt-adaptive] .living-result-score-pair {
+  font-size: clamp(1.85rem, 11vw, 2.75rem);
+}
+.living-result[data-club-result][data-receipt-adaptive] .living-result-set-summary {
+  margin-block-start: 5px;
+  gap: 4px;
+  padding: 3px 8px;
+  font-size: 11px;
+  line-height: 1.25;
+}
+.living-result[data-club-result][data-receipt-adaptive] .club-result-terminal-tiebreak {
+  margin-block-start: 5px;
+  padding-block: 3px;
+  font-size: .8rem;
+}
+.living-result[data-club-result][data-receipt-adaptive] .living-result-actions {
+  gap: 5px;
+  padding: 7px 12px calc(8px + env(safe-area-inset-bottom));
+}
+.living-result[data-club-result][data-receipt-adaptive] .living-result-actions[data-receipt-route] > .club-result-road {
+  padding-block: 2px 6px;
+}
+@media (max-width: 359px), (max-height: 620px) {
+  .living-result[data-club-result][data-receipt-adaptive] .living-result-main {
+    gap: 6px;
+    padding: 7px 9px;
+  }
+  .living-result[data-club-result][data-receipt-adaptive] .living-result-scorecard {
+    padding: 6px 8px;
+  }
+  .living-result[data-club-result][data-receipt-adaptive] .living-result-board {
+    margin-top: 2px;
+    padding-top: 2px;
+    gap: 2px 0;
+  }
+  .living-result[data-club-result][data-receipt-adaptive] .living-result-paired-board .x2-pair {
+    width: 28px;
+  }
+  .living-result[data-club-result][data-receipt-adaptive] .living-result-own-label .x2-pair,
+  .living-result[data-club-result][data-receipt-adaptive] .living-result-own-label img {
+    max-height: 26px;
+    width: auto;
+  }
+  .living-result[data-club-result][data-receipt-adaptive] .living-result-score-pair {
+    font-size: clamp(1.5rem, 9.5vw, 2.2rem);
+  }
+  .living-result[data-club-result][data-receipt-adaptive] .living-result-set-summary {
+    margin-block-start: 4px;
+    padding: 2px 6px;
+    font-size: 10.5px;
+    line-height: 1.2;
+  }
+  .living-result[data-club-result][data-receipt-adaptive] .living-result-actions {
+    gap: 4px;
+    padding: 5px 10px calc(6px + env(safe-area-inset-bottom));
+  }
+  .living-result[data-club-result][data-receipt-adaptive] .living-result-actions[data-receipt-route] > .club-result-road {
+    padding-block: 1px 4px;
+  }
+  .living-result[data-club-result][data-receipt-adaptive] .x2-gains {
+    padding-block: 4px;
+  }
+}
+.living-result-scroll-cue {
+  flex: none;
+  width: 100%;
+  min-height: 44px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  padding: 6px 12px;
+  border: 0;
+  border-top: 1px solid rgba(228, 169, 120, 0.36);
+  background: linear-gradient(180deg, #1d2f30, #162425);
+  color: #ffe9c2;
+  font: 700 12px/1.2 var(--x2-display, system-ui), sans-serif;
+  letter-spacing: 0.03em;
+  text-transform: uppercase;
+  cursor: pointer;
+}
+.living-result-scroll-cue svg {
+  flex: none;
+  color: var(--club-copper, #e4a978);
+}
+.living-result-scroll-cue:focus-visible {
+  outline: 2px solid #fff0b6;
+  outline-offset: -3px;
+}

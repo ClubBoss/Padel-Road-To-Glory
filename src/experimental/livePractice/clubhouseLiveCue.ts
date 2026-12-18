@@ -87,3 +87,20 @@ export function appliedSoftAngle(event: PracticeEvent) {
   return Boolean(angle && Number.isFinite(angle.fromDepth) && Number.isFinite(angle.toDepth) &&
     angle.toDepth > 0 && angle.fromDepth > angle.toDepth);
 }
+
+/** Held-aim contract cue for ordinary Clubhouse sets: clarifies that the player
+ * keeps holding the right-zone aim until contact (opposite of left-zone steering). */
+export function heldAimHoldCue(input: {
+  ordinaryClubhouse: boolean;
+  heldAimMode: boolean;
+  phase: string;
+  authority: 'auto' | 'manual' | 'shot';
+  aimHolding: boolean;
+  cue?: string;
+}): boolean {
+  if (!input.ordinaryClubhouse || !input.heldAimMode) return false;
+  if (input.phase !== 'live' || !input.aimHolding) return false;
+  if (input.authority === 'manual') return false;
+  if (isResolvedSwingCue(input.cue) || isManualReturnCue(input.cue)) return false;
+  return true;
+}

@@ -9,7 +9,7 @@ import { verifyLiveRecord } from '../liveSettlement/record';
 import { createArchiveCareer } from '../v10g/sportFirst';
 import type { ArchiveCase } from '../bplus/archive';
 import type { WaveXRewardInfo } from '../waveX/WaveXCareerView';
-import { LivingResult } from './LivingResult';
+import { hasResultOverflowBelow, LivingResult } from './LivingResult';
 import { settleArchiveMatch } from '../bplus/archive';
 import { lockDeltaTactic, prepareDeltaMatch, settleDeltaMatch } from '../w19/deltaEngine';
 import { initializeIntegratedWorld, recordCareerWorld } from '../v10d/career';
@@ -999,4 +999,11 @@ it('places the exact ordinary Live result at its played club without marking a t
     { liveRecord: {...liveRecord, setup: {...liveRecord.setup, champion:true}} },
     { state: {...state, cleared: 2} },
   ]) expect(render(change)).not.toContain('wx-result-played-venue');
+});
+
+it('detects hidden rewards or gear below the Result fold and clears near bottom', () => {
+  expect(hasResultOverflowBelow({ scrollHeight: 520, clientHeight: 320, scrollTop: 0 })).toBe(true);
+  expect(hasResultOverflowBelow({ scrollHeight: 520, clientHeight: 320, scrollTop: 120 })).toBe(true);
+  expect(hasResultOverflowBelow({ scrollHeight: 520, clientHeight: 320, scrollTop: 185 })).toBe(false);
+  expect(hasResultOverflowBelow({ scrollHeight: 326, clientHeight: 320, scrollTop: 0 })).toBe(false);
 });

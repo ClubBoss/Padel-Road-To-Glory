@@ -105,45 +105,71 @@
 .live-practice[data-ordinary-court-fx="true"] .live-practice-aim[data-engaged="true"] {
   box-shadow: 0 0 0 4px rgba(255, 194, 122, 0.18);
 }
-.live-practice[data-ordinary-court-fx="true"] .live-practice-aim[data-aim-dir="pressure"] {
+.live-practice[data-ordinary-court-fx="true"][data-ux-direction="clubhouse"] .live-practice-aim[data-aim-dir="pressure"] {
   border-color: #ff9a5a;
-  background: rgba(68, 34, 16, 0.72);
-  box-shadow: 0 0 0 4px rgba(255, 154, 90, 0.24);
+  background: rgba(68, 34, 16, 0.42);
+  box-shadow: 0 0 0 3px rgba(255, 154, 90, 0.22);
 }
-.live-practice[data-ordinary-court-fx="true"] .live-practice-aim[data-aim-dir="pressure"]::after {
+.live-practice[data-ordinary-court-fx="true"][data-ux-direction="clubhouse"] .live-practice-aim[data-aim-dir="pressure"]::after {
   background: #ffaa6b;
   border-color: #fff2dc;
 }
-.live-practice[data-ordinary-court-fx="true"] .live-practice-aim[data-aim-dir="pressure"]::before {
-  content: '▲';
-  position: absolute;
-  top: -18px;
-  left: 50%;
-  transform: translateX(-50%);
-  font-size: 11px;
-  line-height: 1;
-  color: #ffc894;
-  text-shadow: 0 1px 4px rgba(10, 14, 20, 0.9);
-}
-.live-practice[data-ordinary-court-fx="true"] .live-practice-aim[data-aim-dir="lob"] {
+.live-practice[data-ordinary-court-fx="true"][data-ux-direction="clubhouse"] .live-practice-aim[data-aim-dir="lob"] {
   border-color: #7dd3fc;
-  background: rgba(16, 44, 62, 0.72);
-  box-shadow: 0 0 0 4px rgba(125, 211, 252, 0.24);
+  background: rgba(16, 44, 62, 0.42);
+  box-shadow: 0 0 0 3px rgba(125, 211, 252, 0.22);
 }
-.live-practice[data-ordinary-court-fx="true"] .live-practice-aim[data-aim-dir="lob"]::after {
+.live-practice[data-ordinary-court-fx="true"][data-ux-direction="clubhouse"] .live-practice-aim[data-aim-dir="lob"]::after {
   background: #8ad8ff;
   border-color: #e8f8ff;
 }
-.live-practice[data-ordinary-court-fx="true"] .live-practice-aim[data-aim-dir="lob"]::before {
-  content: '▼';
-  position: absolute;
-  bottom: -18px;
-  left: 50%;
-  transform: translateX(-50%);
-  font-size: 11px;
-  line-height: 1;
-  color: #a8e4ff;
-  text-shadow: 0 1px 4px rgba(10, 14, 20, 0.9);
+.live-practice[data-ordinary-court-fx="true"] .playtest-status > .live-aim-hold-cue {
+  border-color: rgba(244, 198, 124, 0.68);
+  background: rgba(46, 33, 20, 0.94);
+  color: #ffebc7;
+  font-weight: 650;
+}
+@media (max-width: 359px) {
+  .live-practice[data-ordinary-court-fx="true"] .live-practice-stick {
+    width: 60px;
+    height: 60px;
+  }
+  .live-practice[data-ordinary-court-fx="true"] .live-practice-stick::after {
+    width: 20px;
+    height: 20px;
+  }
+  /* Ordinary Clubhouse 320px: reclaim top-bar width and allow pair labels to
+     wrap cleanly onto two centered lines instead of clipping to "You ...". */
+  .live-practice[data-ordinary-court-fx="true"][data-ux-direction="clubhouse"] .live-practice-top {
+    gap: 3px;
+    padding-inline: max(4px, env(safe-area-inset-left)) max(4px, env(safe-area-inset-right));
+  }
+  .live-practice[data-ordinary-court-fx="true"][data-ux-direction="clubhouse"] .live-practice-tools {
+    gap: 2px;
+  }
+  .live-practice[data-ordinary-court-fx="true"][data-ux-direction="clubhouse"] .live-practice-score {
+    flex: 1 1 auto;
+    padding: 3px 4px;
+  }
+  .live-practice[data-ordinary-court-fx="true"][data-ux-direction="clubhouse"] .paired-score {
+    column-gap: 3px;
+    row-gap: 1px;
+  }
+  .live-practice[data-ordinary-court-fx="true"][data-ux-direction="clubhouse"] .paired-score[data-score-teams] :is(.paired-score-own, .paired-score-opponents) {
+    white-space: normal;
+    overflow: visible;
+    text-overflow: clip;
+    text-align: center;
+    font-size: 9.5px;
+    line-height: 1.08;
+    text-wrap: balance;
+  }
+  .live-practice[data-ordinary-court-fx="true"][data-ux-direction="clubhouse"] .paired-score-value {
+    font-size: 1.08rem;
+  }
+  .live-practice[data-ordinary-court-fx="true"][data-ux-direction="clubhouse"] .live-practice-hud-stack > .playtest-status {
+    margin: 4px 6px 0;
+  }
 }
 @media (prefers-reduced-motion: no-preference) {
   .live-practice-stick { transition: border-color 110ms ease-out, box-shadow 110ms ease-out; }

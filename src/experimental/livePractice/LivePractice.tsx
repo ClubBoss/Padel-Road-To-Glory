@@ -19,7 +19,7 @@ import { frozenCourtBrief, frozenCourtPartner } from './frozenCourtBrief';
 import { FrozenCourtPausePortrait } from './FrozenCourtPausePortrait';
 import { X3PairArt } from '../waveX3/X3PairArt';
 import { readyServiceMarker } from '../integratedMatch/readyServiceMarker';
-import { appliedSoftAngle, clearSurfaceCueAtContact, clubhouseGlassCue, fastAutoTouchHint, isManualReturnCue, isResolvedSwingCue, liveReadoutPriority, manualHandoffReadout, manualReturnCue, missedSwingCue } from './clubhouseLiveCue';
+import { appliedSoftAngle, clearSurfaceCueAtContact, clubhouseGlassCue, fastAutoTouchHint, heldAimHoldCue, isManualReturnCue, isResolvedSwingCue, liveReadoutPriority, manualHandoffReadout, manualReturnCue, missedSwingCue } from './clubhouseLiveCue';
 import { wrapCourtSettingsFocus } from './courtSettingsFocus';
 import { PremiumScore, scoreBeat } from './PremiumScore';
 import { choiceCopy } from '../incrementalV02/choiceCopy';
@@ -167,6 +167,7 @@ interface PracticeHud {
   practiceBuildResult?: { shotSpeed: number; approachSpeed: number };
   manualShot?: boolean;
   aimLabel?: string;
+  aimHolding?: boolean;
   firstPoint?: boolean;
   serveHandoff?: ActorId;
   gameBeat?: 'near' | 'far';
@@ -752,7 +753,7 @@ export function LivePractice({ disposable }: { disposable?: DisposableLiveSet | 
         // The first rendered score must use the same restored set as the points and server.
         update({ ...INITIAL_HUD, cue: undefined, result: undefined, matchWinner: undefined, phase: 'ready', scenario, changeover:undefined, changeoverPlan:recorder?.changeover?.plan, academyRun: opts.academyRun, academyResult: undefined, serveHandoff, gameBeat: undefined, rehearsalContact: undefined, pairReply: undefined, practiceBuildResult: undefined,
           ...readyHudScore(display, same, set?.games),
-          ...(set && liveSet ? { set, firstPoint: !liveSet.history.length, manualShot: false, aimLabel: undefined } : {}) });
+          ...(set && liveSet ? { set, firstPoint: !liveSet.history.length, manualShot: false, aimLabel: undefined, aimHolding: false } : {}) });
       }
     }
 
@@ -838,8 +839,12 @@ export function LivePractice({ disposable }: { disposable?: DisposableLiveSet | 
           heldAimAck && aimVersion === HELD_FAMILY_V2
             ? { activeSample: point.aimCommand?.phase === 'release' ? aimer.sample() : null } : undefined,
           clubhousePressureCopy) : undefined;
-        if (display.authority !== point.authority || Boolean(display.manualShot) !== manualShot || display.aimLabel !== label) {
-          update({ authority: point.authority, manualShot, aimLabel: label });
+        const aimHolding = Boolean(
+          aimVersion && point.aimCommand && point.aimCommand.phase !== 'release' &&
+          point.aimCommand.phase !== 'committed' && point.aimCommand.aim,
+        );
+        if (display.authority !== point.authority || Boolean(display.manualShot) !== manualShot || display.aimLabel !== label || Boolean(display.aimHolding) !== aimHolding) {
+          update({ authority: point.authority, manualShot, aimLabel: label, aimHolding });
         }
         if (display.phase === 'ready' && !point.ready) update({ phase: 'live' });
         const showCue = (cue: Cue, ttl = 90, cueTier?: Tier) => {
@@ -1135,6 +1140,14 @@ export function LivePractice({ disposable }: { disposable?: DisposableLiveSet | 
   const guidance = translated('Drag on the left to move. Release for Auto.', 'Ведите слева для движения. Отпустите для автоигры.');
   const zoneGuide = experience && disposable?.aimVersion === HELD_FAMILY_V2;
   const holdAimGuide = zoneGuide && (inc2Enabled() || clubhousePressureCopy);
+  const showAimHoldCue = heldAimHoldCue({
+    ordinaryClubhouse: Boolean(courtVenue),
+    heldAimMode: holdAimGuide,
+    phase: hud.phase,
+    authority,
+    aimHolding: Boolean(hud.aimHolding),
+    cue: hud.cue,
+  });
   const pressureIntentInCopy = heldAimAck || clubhousePressureCopy;
   const holdAim = translated('Hold aim until contact', 'Держи прицел до удара');
   const swing = holdAimGuide
@@ -1249,6 +1262,11 @@ export function LivePractice({ disposable }: { disposable?: DisposableLiveSet | 
             {courtVenue && hud.phase === 'live' && hud.shots >= 6 && (
               <span className="live-rally-pill" data-testid="live-rally-counter">
                 {translated(`${hud.shots} shots`, `${hud.shots} уд.`)}
+              </span>
+            )}
+            {showAimHoldCue && (
+              <span className="live-aim-hold-cue" data-testid="live-aim-hold-cue">
+                {translated('Hold until hit', 'Держите до удара')}
               </span>
             )}
             {handoff.releaseHint && <span>{translated('Release to return to Auto', 'Отпустите для автоигры')}</span>}

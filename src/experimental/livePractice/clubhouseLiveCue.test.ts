@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { PracticePoint } from "./simulation";
 
-import { clubhouseGlassCue, clearSurfaceCueAtContact, fastAutoTouchHint, appliedSoftAngle, isResolvedSwingCue, liveReadoutPriority, manualHandoffReadout, manualReturnCue, missedSwingCue } from './clubhouseLiveCue';
+import { clubhouseGlassCue, clearSurfaceCueAtContact, fastAutoTouchHint, appliedSoftAngle, heldAimHoldCue, isResolvedSwingCue, liveReadoutPriority, manualHandoffReadout, manualReturnCue, missedSwingCue } from './clubhouseLiveCue';
 
 describe('Clubhouse live readout', () => {
   it('shows a real missed or downgraded swing in the existing cue slot rather than held aim', () => {
@@ -153,4 +153,33 @@ it('uses existing glass practice seed 8 to witness side rebounds and a new conta
   }
   expect([...sides].sort()).toEqual(['side_left', 'side_right']);
   expect(nextContact).toBe(true);
+});
+
+describe('held-aim hold-until-hit cue in ordinary Clubhouse sets', () => {
+  const holding = {
+    ordinaryClubhouse: true,
+    heldAimMode: true,
+    phase: 'live',
+    authority: 'auto' as const,
+    aimHolding: true,
+  };
+
+  it('shows only while actively holding an aim on an ordinary Clubhouse court', () => {
+    expect(heldAimHoldCue(holding)).toBe(true);
+    expect(heldAimHoldCue({ ...holding, authority: 'shot' })).toBe(true);
+    expect(heldAimHoldCue({ ...holding, ordinaryClubhouse: false })).toBe(false);
+    expect(heldAimHoldCue({ ...holding, heldAimMode: false })).toBe(false);
+    expect(heldAimHoldCue({ ...holding, aimHolding: false })).toBe(false);
+    expect(heldAimHoldCue({ ...holding, authority: 'manual' })).toBe(false);
+  });
+
+  it('yields to non-live phases and resolved swing cues', () => {
+    for (const phase of ['loading', 'ready', 'paused', 'ended', 'error']) {
+      expect(heldAimHoldCue({ ...holding, phase })).toBe(false);
+    }
+    for (const cue of ['whiff', 'downgrade', 'swingOutOfReach', 'swingNotPlayable', 'manualReturn', 'manualLob', 'manualPressure']) {
+      expect(heldAimHoldCue({ ...holding, cue })).toBe(false);
+    }
+    expect(heldAimHoldCue({ ...holding, cue: 'floor' })).toBe(true);
+  });
 });

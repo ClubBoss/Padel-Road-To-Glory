@@ -5,7 +5,7 @@ import { thresholds, type RpgState } from '../../lib/legacies/progression';
 import { AthleteCadenceMeter } from './AthleteCadenceMeter';
 import { arenaCupWinGoal } from './livingCareerProgress';
 import { Fragment } from 'react';
-import { ArrowRight, Award, Coins, Dumbbell, Home, Map, RotateCcw, Shield, Sparkles, Trophy, Zap } from 'lucide-react';
+import { ArrowRight, Award, ChevronDown, Coins, Dumbbell, Home, Map, RotateCcw, Shield, Sparkles, Trophy, Zap } from 'lucide-react';
 import { useCallback, useId, useLayoutEffect, useRef, useState, type KeyboardEvent, type ReactNode } from 'react';
 import { PARTNERS_CATALOG } from '../../content/catalogs/gameCatalog';
 import { partnerPortrait } from './PlaytestKit';
@@ -111,6 +111,12 @@ function ResultFinalPointReview({ live, t }: { live: LiveMatchRecord; t: T }) {
       </section>}
     </div>}
   </>;
+}
+
+/** True when the receipt body has hidden rewards or gear below the current scroll fold. */
+export function hasResultOverflowBelow(metrics: { scrollHeight: number; clientHeight: number; scrollTop: number }): boolean {
+  return metrics.scrollHeight > metrics.clientHeight + 10 &&
+    metrics.scrollTop + metrics.clientHeight < metrics.scrollHeight - 16;
 }
 
 /** One committed result, one sporting observation, no action needed to collect. */
@@ -453,17 +459,28 @@ export function LivingResult({
   // Resize/text enlargement can make this footer taller than the sheet. Keep
   // the ordinary receipt and all original actions in one accessible flow then.
   const adaptiveReceipt = Boolean(ordinaryPlayedFrontier && playedVenue);
+  const [moreBelow, setMoreBelow] = useState(false);
   useLayoutEffect(() => {
     const backdrop = dialog.current;
     const sheet = receiptSheet.current;
     const body = receiptBody.current;
     const footer = receiptFooter.current;
-    if (!adaptiveReceipt || !backdrop || !sheet || !body || !footer) return;
+    if (!adaptiveReceipt || !backdrop || !sheet || !body || !footer) {
+      setMoreBelow(false);
+      return;
+    }
+    const syncOverflow = () => {
+      const shared = sheet.dataset.receiptScroll === 'shared';
+      setMoreBelow(!shared && hasResultOverflowBelow(body));
+    };
     const measure = () => {
       const maxHeight = Number.parseFloat(getComputedStyle(sheet).maxHeight);
       const limit = Math.min(backdrop.clientHeight * .96, 720, Number.isFinite(maxHeight) ? maxHeight : Infinity);
       const shared = needsSharedReceiptScroll(limit, footer.offsetHeight, body.scrollHeight);
-      if (shared === (sheet.dataset.receiptScroll === 'shared')) return;
+      if (shared === (sheet.dataset.receiptScroll === 'shared')) {
+        syncOverflow();
+        return;
+      }
       const currentOffset = shared ? body.scrollTop : sheet.scrollTop;
       const active = document.activeElement;
       if (shared) {
@@ -477,6 +494,7 @@ export function LivingResult({
       if (active instanceof HTMLElement && active !== body && sheet.contains(active)) {
         active.scrollIntoView?.({ block: 'nearest', inline: 'nearest' });
       }
+      syncOverflow();
     };
     measure();
     if (!sheet.contains(document.activeElement)) {
@@ -485,14 +503,18 @@ export function LivingResult({
       body.focus({ preventScroll: true });
       body.scrollTop = 0;
       sheet.scrollTop = 0;
+      syncOverflow();
     }
+    body.addEventListener('scroll', syncOverflow, { passive: true });
     const observer = typeof ResizeObserver === 'undefined' ? undefined : new ResizeObserver(measure);
     observer?.observe(backdrop);
     observer?.observe(footer);
     observer?.observe(body);
     return () => {
+      body.removeEventListener('scroll', syncOverflow);
       observer?.disconnect();
       delete sheet.dataset.receiptScroll;
+      setMoreBelow(false);
     };
   }, [adaptiveReceipt, state.matchSeq, reward.rival]);
   const preparationNote = playedPlan && <p className="living-result-note club-result-played-plan" data-testid="result-played-plan">
@@ -698,6 +720,25 @@ export function LivingResult({
           {story}
           {prioritizeFirstWinGear && trainerReview}
         </div>
+        {adaptiveReceipt && moreBelow && (
+          <button
+            type="button"
+            className="living-result-scroll-cue"
+            data-testid="result-scroll-more"
+            onClick={() => {
+              const body = receiptBody.current;
+              if (!body) return;
+              const reduce = typeof window !== 'undefined' && window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
+              body.scrollBy({
+                top: Math.max(160, Math.round(body.clientHeight * 0.65)),
+                behavior: reduce ? 'auto' : 'smooth',
+              });
+            }}
+          >
+            <ChevronDown size={15} aria-hidden="true" />
+            {earned ? t('More below · Gear & details', 'Ниже · Снаряжение и детали') : t('More below · Set details', 'Ниже · Детали сета')}
+          </button>
+        )}
         <footer ref={adaptiveReceipt ? receiptFooter : undefined} className="living-result-actions" data-receipt-route={recapNext ? tone : undefined}>
           {recapNext && (
             <section className="club-result-road" data-testid="result-rivalry-road"
