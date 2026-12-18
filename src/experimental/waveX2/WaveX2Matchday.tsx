@@ -1,3 +1,5 @@
+import { OwnWarmupDialog } from './OwnWarmupDialog';
+import { ownWarmup, ownWarmupEnabled } from '../livePractice/ownWarmup';
 import { practiceRehearsalHref } from '../livePractice/practiceRehearsal';
 import { academyHref } from '../livePractice/glassAcademy';
 import { MatchdayLiveKit } from './MatchdayLiveKit';
@@ -324,6 +326,19 @@ export function WaveX2Matchday({
   const showShotRehearsal = Boolean(!releaseQuery?.has('offline') && !releaseQuery?.has('localoffline') && freshMatchup && matchProgram && !invalid && !disabled && !pending &&
     !allCleared && !isTitle && !arenaEvent && !tour && !state.training && !earthRemainingMs && !selection.elite && intent?.live &&
     intent.ordinaryName === rivalName && FRONTIERS[state.cleared]?.ordinaryRivals.some(rival => rival.name === rivalName));
+  const warmup = showShotRehearsal && ownWarmupEnabled(releaseQuery?.toString() ?? '') && livePairRpg
+    ? ownWarmup(state, livePairRpg, rivalName) : undefined;
+  const warmupKey = warmup ? JSON.stringify([state.athlete.createdAtMs,state.matchSeq,state.cleared,rivalName,displayPlan,formation?.side,
+    warmup.builds.alex,warmup.equipment]) : undefined;
+  const [warmupSession, setWarmupSession] = useState<string>();
+  const warmupOpener = useRef<HTMLButtonElement>(null);
+  useEffect(() => {
+    if (warmupSession && warmupSession !== warmupKey) setWarmupSession(undefined);
+  }, [warmupKey,warmupSession]);
+  function closeWarmup() {
+    setWarmupSession(undefined);
+    requestAnimationFrame(() => warmupOpener.current?.focus({preventScroll:true}));
+  }
   // The dock is often visible while the tactic controls are off-screen.
   // Echo exactly what will be submitted, without another control.
   const launchPreparation = freshMatchup && !disabled && !pending
@@ -558,6 +573,17 @@ export function WaveX2Matchday({
             {academyPractice ? t('Academy: Back-glass return', 'Академия: Возврат от заднего стекла') : t('Back-glass return', 'Возврат от заднего стекла')}
           </a>
           <a href={practiceRehearsalHref('overhead', lang)} target="_blank" rel="noopener noreferrer">{t('Overhead', 'Удар над головой')}</a>
+          {warmup && <div>
+            <button type="button" ref={warmupOpener} className="x2-btn is-small" data-testid="wx-own-warmup-open"
+              aria-describedby="wx-own-warmup-scope" onClick={() => setWarmupSession(warmupKey)}>
+              {t('Warm up with my athlete', 'Размяться своим атлетом')}
+            </button>
+            <p className="x2-small" id="wx-own-warmup-scope">{t('Your permanent attributes and worn kit on a high feed. No techniques, one-set boosts or rewards.',
+              'Высокий мяч, ваши постоянные характеристики и экипировка. Без техник, разовой подготовки и наград.')}</p>
+          </div>}
+          {warmup && warmupSession && warmupSession === warmupKey &&
+            <OwnWarmupDialog loaded={warmup} locale={lang} close={closeWarmup} />}
+
         </details>}
         {freshMatchup && <MatchdayLiveKit racket={state.archive?.equipped.racket} equipped={freshMatchup.build ? state.archive?.equipped : undefined} angle={equippedSoftAngle} build={freshMatchup.build} ru={ru} t={t} />}
         {!freshMatchup && equippedSoftAngle && <p className="x2-small" data-testid="wx-live-soft-angle">

@@ -83,7 +83,7 @@ export function predictPath(point: PracticePoint): Array<{ x: number; y: number;
 
 export function practiceFrame(point: PracticePoint, pointIndex: number, pack: PadelSpritePack,
   contacts: readonly ContactEvent[], locale: keyof typeof NAMES,
-  loco: ReadonlyMap<string, Locomotion>, trail: ReadonlyArray<{ x: number; y: number; z: number }> = [], guide: BallGuide = 'landing', exhibition?: { names: Record<keyof typeof NAMES.en, string>; equipment: EquipmentLoadout },
+  loco: ReadonlyMap<string, Locomotion>, trail: ReadonlyArray<{ x: number; y: number; z: number }> = [], guide: BallGuide = 'landing', exhibition?: { names?: Record<keyof typeof NAMES.en, string>; equipment: EquipmentLoadout },
   visualMode?: MatchRenderFrame['visualMode'], lockWindup = false, reducedMotion = false, experience = false, continuousCourt = false, clubhousePresentation = false): MatchRenderFrame {
   const enhanced = Boolean(visualMode);
   const premium = visualMode === 'premium-v1';
@@ -168,8 +168,8 @@ export function practiceFrame(point: PracticePoint, pointIndex: number, pack: Pa
       const hero = actor.id === 'alex';
       const equipment = hero ? exhibition?.equipment ?? DEFAULT_HERO_EQUIPMENT :
         actor.team === 'near' ? DEFAULT_PARTNER_EQUIPMENT : DEFAULT_RIVAL_EQUIPMENT;
-      const displayName = exhibition?.names[actor.id] ?? NAMES[locale][actor.id];
-      const appearance = exhibition ? resolveNativeActorIdentity(displayName, hero, actor.team) : { identity: actor.id, supported: true };
+      const displayName = exhibition?.names?.[actor.id] ?? NAMES[locale][actor.id];
+      const appearance = exhibition?.names ? resolveNativeActorIdentity(displayName, hero, actor.team) : { identity: actor.id, supported: true };
       const motion = loco.get(actor.id)!;
       // The kernel logs serve as a forehand stroke plus a separate serve event.
       // Select the underhand animation from the actual scheduled serving actor.

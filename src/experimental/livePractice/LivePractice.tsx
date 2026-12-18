@@ -307,10 +307,15 @@ export type StandaloneClubExhibition = ExhibitionPresentation
   & { kind: 'club-exhibition'; rivalChoices?: boolean }
   & { [K in Exclude<keyof DisposableLiveSet, keyof ExhibitionPresentation | 'kind'>]?: never };
 
-export function LivePractice({ disposable }: { disposable?: DisposableLiveSet | StandaloneClubExhibition } = {}) {
+export type StandaloneOwnWarmup = ExhibitionPresentation
+  & { kind: 'own-warmup'; locale: 'en' | 'ru' }
+  & { [K in Exclude<keyof DisposableLiveSet, keyof ExhibitionPresentation | 'kind'>]?: never };
+
+export function LivePractice({ disposable }: { disposable?: DisposableLiveSet | StandaloneClubExhibition | StandaloneOwnWarmup } = {}) {
+  const personalWarmup = disposable?.kind === 'own-warmup';
   const clubExhibition = disposable?.kind === 'club-exhibition';
   const clubRivalChoices = Boolean(clubExhibition && disposable.rivalChoices);
-  const [locale, setLocale] = useState(getLocale);
+  const [locale, setLocale] = useState(() => disposable?.kind === 'own-warmup' ? disposable.locale : getLocale());
   const [hud, setHud] = useState(INITIAL_HUD);
   const transferred = useRef(false);
   const [finishing, setFinishing] = useState<'running' | 'failed' | 'resource_limit'>();
@@ -354,10 +359,10 @@ export function LivePractice({ disposable }: { disposable?: DisposableLiveSet | 
   const hapticsRef = useRef(false);
   const audioSession = useRef<CourtSound | null>(null);
   useEffect(() => {
-    if (!clubExhibition) return;
+    if (!clubExhibition && !personalWarmup) return;
     const wasMuted = soundFx.isMuted();
     return () => soundFx.setMuted(wasMuted);
-  }, [clubExhibition]);
+  }, [clubExhibition, personalWarmup]);
   useEffect(() => {
     feedbackRef.current = feedback;
     if (!compareAudio) soundFx.setMuted(!feedback);
@@ -370,7 +375,7 @@ export function LivePractice({ disposable }: { disposable?: DisposableLiveSet | 
     if (compareAudio && !haptics) vibrate(0);
   }, [compareAudio, haptics]);
   const proof = useRef<HTMLOutputElement>(null);
-  const isProof = !clubRivalChoices && new URLSearchParams(location.search).get('proof') === '1';
+  const isProof = !personalWarmup && !clubRivalChoices && new URLSearchParams(location.search).get('proof') === '1';
   const rendererLocale = useRef(locale);
   const [menuOpen, setMenuOpen] = useState(false);
   const menuTrigger = useRef<HTMLButtonElement>(null);
@@ -419,7 +424,7 @@ export function LivePractice({ disposable }: { disposable?: DisposableLiveSet | 
   const academy = academyRoute(location.pathname, params(), careerEntry, loadedSetup?.source);
   const [academyProgress, setAcademyProgress] = useState(() => academy ? readAcademy() : {demo:false,manual:false});
   const [academyResetProblem, setAcademyResetProblem] = useState(false);
-  const rehearsal = academy ? 'glass' : practiceRehearsal(location.pathname, params(), careerEntry, loadedSetup?.source);
+  const rehearsal = personalWarmup ? 'overhead' : academy ? 'glass' : practiceRehearsal(location.pathname, params(), careerEntry, loadedSetup?.source);
   const selectedBuild = practiceBuildChoice(location.pathname, params(), careerEntry, loadedSetup?.source);
   const pairPlan = practicePairPlan(location.pathname, params(), careerEntry, loadedSetup?.source);
   const shotRehearsal = rehearsal === 'pair' ? undefined : rehearsal;
@@ -433,6 +438,7 @@ export function LivePractice({ disposable }: { disposable?: DisposableLiveSet | 
   const careerEntryRef = useRef(careerEntry);
   const [exhibition] = useState(() => {
     if (!loadedSetup?.equipment) return undefined;
+    if (personalWarmup) return {equipment:loadedSetup.equipment};
     const [mia, leo] = loadedSetup.setup.rivalName.split(' & ');
     return { equipment: loadedSetup.equipment, names: {
       alex: loadedSetup.setup.athletes[0].name, mateo: loadedSetup.setup.athletes[1].name,
@@ -440,7 +446,7 @@ export function LivePractice({ disposable }: { disposable?: DisposableLiveSet | 
     } };
   });
   const exhibitionRef = useRef(exhibition);
-  const [mode, setMode] = useState<'scenario' | 'match' | 'set'>(() => { if (careerEntry) return 'set'; if (angleLabActive || rehearsal) return 'scenario'; const m = params().get('mode') ?? (params().get('setup') ? 'set' : null); return m === 'match' || m === 'set' ? m : 'scenario'; });
+  const [mode, setMode] = useState<'scenario' | 'match' | 'set'>(() => { if (personalWarmup) return 'scenario'; if (careerEntry) return 'set'; if (angleLabActive || rehearsal) return 'scenario'; const m = params().get('mode') ?? (params().get('setup') ? 'set' : null); return m === 'match' || m === 'set' ? m : 'scenario'; });
   const modeRef = useRef(mode);
   useEffect(() => { modeRef.current = mode; }, [mode]);
   const [moments, setMoments] = useState<'restrained' | 'enhanced'>(() => params().get('moments') === 'enhanced' ? 'enhanced' : 'restrained');
@@ -581,12 +587,12 @@ export function LivePractice({ disposable }: { disposable?: DisposableLiveSet | 
         begin('glass', { match:false,keepScore:false });
       },
       startMatch() {
-        if (academy) return;
+        if (academy || personalWarmup) return;
         matchIndex = 0;
         begin('reach', { match: true, keepScore: false });
       },
       startSet() {
-        if (academy) return;
+        if (academy || personalWarmup) return;
         matchIndex = 0;
         const setup = loaded.current?.setup;
         const saved = disposable?.checkpoint;
@@ -613,6 +619,11 @@ export function LivePractice({ disposable }: { disposable?: DisposableLiveSet | 
         }).catch(() => { if (!abort.signal.aborted) setFinishing('failed'); });
       },
       back() {
+        if (personalWarmup) {
+          stopPlayback();
+          disposable.onBack();
+          return;
+        }
         const action = courtBackAction({ checkpointExit: clubhouseHud && checkpointExit, phase: display.phase,
           completedSet: Boolean(display.set?.winner), transferred: transferred.current });
         if (action === 'pause') {
@@ -621,7 +632,7 @@ export function LivePractice({ disposable }: { disposable?: DisposableLiveSet | 
         } else if (action === 'focus-choice') {
           pauseLeave.current?.focus({ preventScroll: true });
         } else if (action === 'leave') {
-          if (clubExhibition) stopPlayback();
+          if (clubExhibition || personalWarmup) stopPlayback();
           disposable?.onBack();
         }
       },
@@ -666,8 +677,8 @@ export function LivePractice({ disposable }: { disposable?: DisposableLiveSet | 
           : recorder && opts.set ? recorder.newPoint() : spec
           ? new PracticePoint('serve', 16 + matchIndex * 7, loaded.current?.setup.styles ?? stylesRef.current, loaded.current?.builds ?? { alex: BUILD_PRESETS[buildRef.current] }, 'near', { server: spec.server, attempt: spec.attempt, deuce: spec.deuce }, racketVersion)
           : new PracticePoint(feed, opts.match ? 16 + matchIndex * 7 : angleLabSeed,
-              frozenComparison ? loaded.current?.setup.styles : stylesRef.current,
-              frozenComparison ? loaded.current?.builds : { alex: BUILD_PRESETS[buildRef.current] }, receiver, undefined, racketVersion);
+              frozenComparison || personalWarmup ? loaded.current?.setup.styles : stylesRef.current,
+              frozenComparison || personalWarmup ? loaded.current?.builds : { alex: BUILD_PRESETS[buildRef.current] }, receiver, undefined, racketVersion);
         pairReply = undefined;
         practiceShotSpeed = undefined;
         practiceApproachSpeed = 0;
@@ -957,7 +968,8 @@ export function LivePractice({ disposable }: { disposable?: DisposableLiveSet | 
       pack = loaded;
       update({ phase: 'ready' });
       raf = requestAnimationFrame(render);
-      if (academy) controls.current?.stopAcademy();
+      if (personalWarmup) controls.current?.start('reach');
+      else if (academy) controls.current?.stopAcademy();
       else if (modeRef.current === 'match') controls.current?.startMatch();
       else if (modeRef.current === 'set') controls.current?.startSet();
       else if (frozenComparison) controls.current?.start(angleLabActive ? 'coverage' : 'reach');
@@ -996,7 +1008,7 @@ export function LivePractice({ disposable }: { disposable?: DisposableLiveSet | 
       cancelAnimationFrame(raf);
       controls.current = null;
     };
-  }, [ballNameplateGap, ballOnsetContrast, compareAudio, playtest, experience, heldAimAck, clubhouseHud, clubhousePressureCopy, angleLabActive, angleLabSeed, rehearsal, shotRehearsal, selectedBuild, pairPlan, clubExhibition, clubRivalChoices, academy]);
+  }, [ballNameplateGap, ballOnsetContrast, compareAudio, playtest, experience, heldAimAck, clubhouseHud, clubhousePressureCopy, angleLabActive, angleLabSeed, rehearsal, shotRehearsal, selectedBuild, pairPlan, clubExhibition, clubRivalChoices, academy, personalWarmup]);
 
   useEffect(() => {
     if (compareAudio) audioSession.current?.configure(audioMode, muted ? 0 : volume / 100);
@@ -1082,7 +1094,7 @@ export function LivePractice({ disposable }: { disposable?: DisposableLiveSet | 
     ? `${exhibition.equipment.racket}:${exhibition.equipment.jersey}:${exhibition.equipment.overgrip}:${exhibition.equipment.wristband}`
     : undefined;
   return (
-    <main className="live-practice" data-playtest={playtest || undefined} data-experience={experience || undefined} data-premium2={disposable?.premium2 || undefined} data-premium-hud={premiumHud || undefined} data-ux-direction={clubhouseHud ? 'clubhouse' : undefined} data-aim-version={rehearsal ? HELD_FAMILY_V2 : disposable?.aimVersion} lang={locale} data-phase={hud.phase} data-speed={fastForward ? pacing.speed : undefined} data-visual={visualMode} data-equipment={equipmentTag} data-menu={menuOpen} data-exhibition={careerEntry && !disposable || undefined} data-wave3={physicalCandidate ? racketVersion : undefined} data-soft-angle-a1={angleLabActive ? angleLab : undefined} data-volley-rehearsal={rehearsal === 'volley' || undefined} data-rehearsal={rehearsal} data-academy={academy || undefined} data-academy-run={hud.academyRun}>
+    <main className="live-practice" data-playtest={playtest || undefined} data-experience={experience || undefined} data-premium2={disposable?.premium2 || undefined} data-premium-hud={premiumHud || undefined} data-ux-direction={clubhouseHud ? 'clubhouse' : undefined} data-aim-version={rehearsal ? HELD_FAMILY_V2 : disposable?.aimVersion} lang={locale} data-phase={hud.phase} data-speed={fastForward ? pacing.speed : undefined} data-visual={visualMode} data-equipment={equipmentTag} data-menu={menuOpen} data-exhibition={careerEntry && !disposable || undefined} data-wave3={physicalCandidate ? racketVersion : undefined} data-soft-angle-a1={angleLabActive ? angleLab : undefined} data-volley-rehearsal={rehearsal === 'volley' || undefined} data-rehearsal={rehearsal} data-academy={academy || undefined} data-academy-run={hud.academyRun} data-own-warmup={personalWarmup || undefined}>
       <div className="live-practice-court" inert={Boolean(finishing) || (clubhouseHud && menuOpen)} data-testid="live-practice-court" ref={surface} aria-label={t.arena}>
         <canvas ref={canvas} aria-hidden="true" />
         <div className="live-practice-stick" ref={stick} hidden aria-hidden="true" />
@@ -1094,8 +1106,8 @@ export function LivePractice({ disposable }: { disposable?: DisposableLiveSet | 
               else if (!transferred.current) disposable.onBack(); })}
             aria-describedby={showExitNote ? 'inc2-exit-note' : undefined}
             aria-label={clubhouseHud && checkpointExit && !hud.set?.winner && (live || hud.phase === 'ended' || hud.phase === 'paused')
-              ? translated('Pause and leave options', 'Пауза и варианты выхода') : clubExhibition ? translated('Back to rival profile', 'К профилю соперников') : disposable?.returnSurface === 'cup' ? translated('Back to Cup', 'К кубку') : rehearsal ? translated('Back to practice', 'К тренировке') : t.back}><ArrowLeft size={18} aria-hidden="true" /></a>
-          {pairPlan || skill ? <div className="live-practice-rehearsal-title">{pairPlan ? pairPlanName[pairPlan] : skill && skill.title}
+              ? translated('Pause and leave options', 'Пауза и варианты выхода') : personalWarmup ? translated('Back to Matchday', 'К подготовке матча') : clubExhibition ? translated('Back to rival profile', 'К профилю соперников') : disposable?.returnSurface === 'cup' ? translated('Back to Cup', 'К кубку') : rehearsal ? translated('Back to practice', 'К тренировке') : t.back}><ArrowLeft size={18} aria-hidden="true" /></a>
+          {pairPlan || skill ? <div className="live-practice-rehearsal-title">{personalWarmup ? translated('Your athlete · warm-up', 'Разминка своим атлетом') : pairPlan ? pairPlanName[pairPlan] : skill && skill.title}
             <small>{selectedBuild ? buildName[selectedBuild] + ' · ' : ''}{translated('No rewards', 'Без наград')}</small></div> : <div className="live-practice-score" data-club-exhibition={clubExhibition || undefined} role="status" aria-label={`${clubExhibitionLabel ? clubExhibitionLabel + ' · ' : ''}${translated('Your pair', 'Ваша пара')} (${nearName}) ${hud.near}, ${farName} ${hud.far}${(selective || premiumHud) && hud.set
             ? `, ${hud.set.tieBreak ? t.tieBreakWord : goldenPoint ? translated('Golden point, winner takes the game', 'Золотое очко, победитель берёт гейм') : translated('Points', 'Очки')} ${hud.set.points.join('–')}` : ''}`}>
             {clubExhibitionLabel && <small className="live-club-exhibition-label" data-testid="live-club-exhibition-label">{clubExhibitionLabel}</small>}
@@ -1141,13 +1153,13 @@ export function LivePractice({ disposable }: { disposable?: DisposableLiveSet | 
             </span>
             {hud.phase === 'ready' && <span className="live-practice-serve">
               {clubhouseHud && hud.serveHandoff === hud.set.server && hud.set.attempt === 1
-                ? translated(`New server · ${exhibition?.names[hud.set.server] ?? t.names[hud.set.server]}`,
-                  `Смена подачи · ${exhibition?.names[hud.set.server] ?? t.names[hud.set.server]}`)
-                : t.serves(exhibition?.names[hud.set.server] ?? t.names[hud.set.server], hud.set.attempt)}
+                ? translated(`New server · ${exhibition?.names?.[hud.set.server] ?? t.names[hud.set.server]}`,
+                  `Смена подачи · ${exhibition?.names?.[hud.set.server] ?? t.names[hud.set.server]}`)
+                : t.serves(exhibition?.names?.[hud.set.server] ?? t.names[hud.set.server], hud.set.attempt)}
             </span>}
             {hud.phase === 'live' && priority === 'aim' && authority === 'manual' && <span>{hud.aimLabel}</span>}
             {hud.phase === 'live' && priority === 'cue' && hud.cue && (
-              <span className="live-practice-cue" data-tier={hud.cueTier ?? 'normal'} data-cue={clubhouseHud ? hud.cue : undefined}>{hud.cue === 'partnerReturn' && exhibition?.names.mateo
+              <span className="live-practice-cue" data-tier={hud.cueTier ?? 'normal'} data-cue={clubhouseHud ? hud.cue : undefined}>{hud.cue === 'partnerReturn' && exhibition?.names?.mateo
                 ? translated(`${exhibition.names.mateo} kept it in play`, `${exhibition.names.mateo}: мяч в игре`)
                 : t[hud.cue]}</span>
             )}
@@ -1169,7 +1181,7 @@ export function LivePractice({ disposable }: { disposable?: DisposableLiveSet | 
         )}
         {!playtest && exhibitionSetup && <span className="live-practice-exhibition">{disposable?.unified ? translated('Career set', 'Сет карьеры') : disposable ? translated('Disposable career set', 'Тестовый сет карьеры') : exhibitionNote}</span>}
         {hud.phase === 'loading' && <span className="live-practice-float" role="status">{t.loading}</span>}
-        {!playtest && hud.set && !hud.set.winner && (hud.phase === 'ready' || hud.phase === 'live') && <span className="live-practice-serve" role="status">{t.serves(exhibition?.names[hud.set.server] ?? t.names[hud.set.server], hud.set.attempt)}{loaded.current ? ` · ${loaded.current.setup.rivalName}` : ''}</span>}
+        {!playtest && hud.set && !hud.set.winner && (hud.phase === 'ready' || hud.phase === 'live') && <span className="live-practice-serve" role="status">{t.serves(exhibition?.names?.[hud.set.server] ?? t.names[hud.set.server], hud.set.attempt)}{loaded.current ? ` · ${loaded.current.setup.rivalName}` : ''}</span>}
         {!playtest && !rehearsal && hud.phase === 'ready' && <span className="live-practice-float live-practice-hint">{t.youMove}</span>}
         {rehearsal && !academy && hud.phase === 'ready' && <span className="live-practice-rehearsal-hint">{rehearsalHelp}</span>}
         {!playtest && !rehearsal && hud.phase === 'ready' && <span className="live-practice-aim-hint" aria-hidden="true">{physicalCandidate ? (isPreparation(racketVersion) ? translated('Right: tap or hold · up direct · down lob', 'Справа: взмах или удержание · вверх удар · вниз свеча') : racketVersion === RACKET_HELD_V1 ? translated('Right: tap to swing · hold aim for contact', 'Справа: взмах · удерживать прицел для удара') : translated('Right: tap to swing · drag and release to aim', 'Справа: нажать для взмаха · направить и отпустить')) : t.aimHint}</span>}
@@ -1200,6 +1212,7 @@ export function LivePractice({ disposable }: { disposable?: DisposableLiveSet | 
             {hud.practiceBuildResult && <span data-testid="practice-build-result">
               {translated('Shot', 'Удар')} {paceNumber(hud.practiceBuildResult.shotSpeed)} · {translated('Peak run before shot', 'Пиковая скорость до удара')} {paceNumber(hud.practiceBuildResult.approachSpeed)}
             </span>}
+            {personalWarmup && <span>{disposable.notice}</span>}
             <span data-testid="rehearsal-point-outcome">
               {hud.result.winner === 'near' ? translated('Point won. ', 'Очко выиграно. ') : translated('Point lost. ', 'Очко проиграно. ')}
               {t.finish[hud.result.reason]}
@@ -1233,7 +1246,7 @@ export function LivePractice({ disposable }: { disposable?: DisposableLiveSet | 
           {selectedBuild && shotRehearsal && <a className="live-practice-rehearsal-link" href={practiceRehearsalHref(shotRehearsal, locale, otherBuild)}>
             {translated(`Same feed: ${buildName[otherBuild]}`, `Тот же мяч: ${buildName[otherBuild]}`)}
           </a>}
-          {!disposable && (mode === 'scenario' || hud.matchWinner || hud.set?.winner) && <button type="button" onClick={() => mode === 'set' ? controls.current?.startSet() : mode === 'match' ? controls.current?.startMatch() : controls.current?.start(hud.scenario)}><RotateCcw size={16} aria-hidden="true" />{mode === 'set' ? t.newSet : mode === 'match' ? t.newMatch : rehearsal ? translated('Repeat feed', 'Повторить мяч') : t.playAgain}</button>}
+          {(!disposable || personalWarmup) && (mode === 'scenario' || hud.matchWinner || hud.set?.winner) && <button type="button" onClick={() => mode === 'set' ? controls.current?.startSet() : mode === 'match' ? controls.current?.startMatch() : controls.current?.start(hud.scenario)}><RotateCcw size={16} aria-hidden="true" />{mode === 'set' ? t.newSet : mode === 'match' ? t.newMatch : rehearsal ? translated('Repeat feed', 'Повторить мяч') : t.playAgain}</button>}
         </div>}
         {academy && !menuOpen && !hud.academyRun && (hud.phase === 'ready' || hud.phase === 'ended') &&
           <section className="live-practice-result glass-academy" aria-label={courtTitle} data-testid="glass-academy">
