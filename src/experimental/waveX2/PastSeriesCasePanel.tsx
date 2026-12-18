@@ -1,4 +1,4 @@
-import { useRef, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { archiveSeriesName } from '../bplus/ArchivePanels';
 import { archivePrice, archiveTier, type ArchiveTier } from '../bplus/archive';
 import type { DeltaState } from '../w19/deltaEngine';
@@ -8,19 +8,29 @@ import type { T } from './waveX2Model';
 
 export type OpenPastSeriesCase = (quote: PastSeriesQuote) => Promise<DeltaState | undefined>;
 
-export function PastSeriesCasePanel({state,tier,disabled,ru,t,openCase}: {
+export function PastSeriesCasePanel({state,tier,disabled,ru,t,openCase,initialHandoff}: {
   state: DeltaState;
   tier: ArchiveTier;
   disabled: boolean;
   ru: boolean;
   t: T;
   openCase: OpenPastSeriesCase;
+  initialHandoff?: { quote:PastSeriesQuote; keyboard:boolean };
 }) {
   const archive = state.archive;
-  const [review, setReview] = useState<PastSeriesQuote>();
+  const admittedHandoff = initialHandoff?.quote.tier === tier ? initialHandoff : undefined;
+  const [review, setReview] = useState<PastSeriesQuote | undefined>(() => admittedHandoff?.quote);
   const [saving, setSaving] = useState(false);
   const [submitted, setSubmitted] = useState(false);
   const inFlight = useRef(false);
+  const panel = useRef<HTMLDivElement>(null);
+  const handoff = useRef(admittedHandoff);
+  useEffect(() => {
+    if (!handoff.current) return;
+    panel.current?.scrollIntoView({block:'nearest'});
+    if (handoff.current.keyboard) panel.current?.focus({preventScroll:true});
+    handoff.current=undefined;
+  }, []);
   if (!archive || archive.mode !== 'sport-stable' || tier >= archiveTier(state.cleared)) return null;
   const available = pastSeriesCaseQuote(state,tier);
   const current = review && isCurrentPastSeriesQuote(state,review);
@@ -39,7 +49,8 @@ export function PastSeriesCasePanel({state,tier,disabled,ru,t,openCase}: {
     try { await openCase(review); } catch { /* Resolve through current career readback only. */ }
     finally { inFlight.current = false; setSaving(false); }
   }
-  return <div className="x2-list" data-testid="wx-past-series-case">
+  return <div className="x2-list" data-testid="wx-past-series-case" ref={panel} tabIndex={admittedHandoff ? -1 : undefined}
+    role={admittedHandoff ? 'region' : undefined} aria-label={admittedHandoff ? t('Sport case review', 'Проверка спорт-кейса') : undefined}>
     {!review && <button type="button" className="x2-btn is-small is-quiet" style={{minHeight:44}}
       data-testid="wx-past-series-review" disabled={!available || disabled} onClick={() => setReview(available)}>
       {t('Review Sport case', 'Проверить спорт-кейс')} · {price} PP

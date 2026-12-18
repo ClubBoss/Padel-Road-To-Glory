@@ -3,7 +3,8 @@ import { describe, expect, it, vi } from 'vitest';
 import { equipArchiveModel } from '../bplus/archive';
 import { createArchiveCareer } from '../v10g/sportFirst';
 import { prepareDeltaMatch } from '../w19/deltaEngine';
-import { applyPastSeriesCase, pastSeriesCaseQuote } from './pastSeriesCase';
+import { applyPastSeriesCase, pastSeriesCaseQuote, readPastSeriesReceipt } from './pastSeriesCase';
+import { PastSeriesCasePanel } from './PastSeriesCasePanel';
 import { CollectionPanel, collectionCompareReturnTarget, revealGearCollection } from './CollectionPanel';
 
 const owned = '1:racket:rare';
@@ -177,5 +178,44 @@ it('reviews the earlier series without spending, and renders its saved purchase 
   expect(restored).toContain('Latest saved case receipt');
   expect(restored).toContain('data-testid="wx-past-series-receipt"');
   expect(restored).not.toContain('data-testid="wx-past-series-buy"');
+  expect(open).not.toHaveBeenCalled();
+});
+
+it('opens an eligible earlier item’s exact series review from By Slot, not a purchase or a promise for this item',()=>{
+  const state={...fresh,cleared:2,archive:{...fresh.archive!,ppHalf:72,revision:14}};
+  const open = vi.fn(async () => undefined);
+  const show = (props:Partial<Parameters<typeof CollectionPanel>[0]> = {}) =>
+    renderToStaticMarkup(<CollectionPanel living reveal initialOpen initialPicked="1:shoes:common" state={state} ru={false}
+      t={en=>en} disabled={false} onEquip={()=>{}} openPastSeriesCase={open} {...props}/>);
+  const trigger='data-testid="wx-col-review-past-case"';
+  expect(show()).toContain(trigger);
+  expect(show()).toContain('12 PP');
+  expect(show()).not.toContain('data-testid="wx-past-series-buy"');
+  for(const props of [
+    {initialPicked:'3:shoes:common' as const}, {initialPicked:'4:shoes:common' as const}, {disabled:true},
+    {openPastSeriesCase:undefined},
+    {state:{...state,archive:{...state.archive,owned:[...state.archive.owned,'1:shoes:common' as const]}}},
+    {state:{...state,archive:{...state.archive,ppHalf:23}}}, {state:prepareDeltaMatch(state,false,'balanced')},
+    {state:{...state,tour:{active:{}} as NonNullable<typeof state.tour>}},
+  ]) expect(show(props)).not.toContain(trigger);
+  const quote=pastSeriesCaseQuote(state,1)!;
+  const quoteMarkup=renderToStaticMarkup(<PastSeriesCasePanel state={state} tier={1} disabled={false} ru={false} t={en=>en}
+    openCase={open} initialHandoff={{quote,keyboard:true}} />);
+  expect(quoteMarkup).toContain('data-testid="wx-past-series-quote"');
+  expect(quoteMarkup).toContain('no specific item is guaranteed');
+  expect(renderToStaticMarkup(<PastSeriesCasePanel state={state} tier={2} disabled={false} ru={false} t={en=>en}
+    openCase={open} initialHandoff={{quote,keyboard:true}} />)).not.toContain('data-testid="wx-past-series-quote"');
+  expect(open).not.toHaveBeenCalled();
+  const after=applyPastSeriesCase(state,quote);
+  const receipt=readPastSeriesReceipt(after,quote)!;
+  const draw=receipt.draws[0]!;
+  expect(draw.duplicate).toBe(false);
+  const restored=JSON.parse(JSON.stringify(after));
+  expect(show({state:restored,initialView:'set',initialPicked:draw.id})).toContain(
+    `data-testid="wx-col-model-${draw.id}" data-state="owned"`);
+  const other=draw.id==='1:shoes:common' ? '1:wristband:epic' : '1:shoes:common';
+  expect(show({state:restored,initialView:'set',initialPicked:other})).toContain(
+    `data-testid="wx-col-model-${other}" data-state="past"`);
+  expect(show({state:restored,initialView:'set',initialPicked:other})).toContain('Latest saved case receipt');
   expect(open).not.toHaveBeenCalled();
 });

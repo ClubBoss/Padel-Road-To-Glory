@@ -10,6 +10,7 @@ import { AXIS_SHORT, SLOT, compareToEquipped, gearValue } from './gearCompare';
 import { ARENA_NAMES, venueName, type T } from './waveX2Model';
 import { FRONTIERS } from '../w181/idleBattlerEngine';
 import { PastSeriesCasePanel, type OpenPastSeriesCase } from './PastSeriesCasePanel';
+import { pastSeriesCaseQuote, type PastSeriesQuote } from './pastSeriesCase';
 import { currentSeries } from './livingCareerProgress';
 import './livingCareerProgress.css';
 import './collectionShelf.css';
@@ -112,6 +113,7 @@ export function CollectionPanel({ reveal = false, living = false, state, ru, t, 
   const activeSeries = currentSeries(state);
   const [tier, setTier] = useState<ArchiveTier>(() => initialPicked ? archiveModel(initialPicked).tier : current);
   const [grade, setGrade] = useState<Grade>('common');
+  const [caseHandoff, setCaseHandoff] = useState<{ quote:PastSeriesQuote; keyboard:boolean }>();
   const [picked, setPicked] = useState<ModelId | undefined>(initialPicked);
   const inspection = useRef<HTMLDivElement>(null);
   useEffect(() => {
@@ -165,6 +167,8 @@ export function CollectionPanel({ reveal = false, living = false, state, ru, t, 
     const mine = st === 'owned' || st === 'equipped';
     const origin = living && mine ? collectionOrigin(state, picked, t, ru) : undefined;
     const missingCurrent = living && st === 'missing';
+    const pastQuote = view === 'slot' && living && openPastSeriesCase && !disabled && st === 'past'
+      ? pastSeriesCaseQuote(state,m.tier) : undefined;
     const coveredSlots = missingCurrent ? basicCollectionSlots(owned, m.tier) : undefined;
     const slotName = SLOT[lang][m.slot];
     const setFit = coveredSlots?.includes(m.slot)
@@ -195,6 +199,16 @@ export function CollectionPanel({ reveal = false, living = false, state, ru, t, 
           {living && st === 'missing' && onSeeCases && <button type="button" className="x2-btn is-small is-quiet"
             style={{minHeight:44}} data-testid="wx-col-see-cases" onClick={onSeeCases}>
             {t('See current cases', 'Смотреть текущие кейсы')}
+          </button>}
+          {pastQuote && <button type="button" className="x2-btn is-small is-quiet" style={{minHeight:44}}
+            data-testid="wx-col-review-past-case" onClick={event => {
+              setPools(true);
+              setTier(m.tier);
+              setGrade(m.grade);
+              setCaseHandoff({quote:pastQuote,keyboard:event.detail===0});
+              setView('set');
+            }}>
+            {t('Review this series’ Sport case', 'Проверить спорт-кейс этой серии')} · {pastQuote.cost} PP
           </button>}
           {living && st === 'owned' && onReviewOwned && !disabled && !state.draft && (!reviewSlot || m.slot === reviewSlot) && (
             <button type="button" className="x2-btn is-small is-quiet" style={{minHeight:44}}
@@ -241,7 +255,7 @@ export function CollectionPanel({ reveal = false, living = false, state, ru, t, 
       <>
         {(!living || pools) && <div className="x2-col-chips" role="group" aria-label={t('Tier', 'Уровень')}>
           {ARCHIVE_TIERS.map(tr => (
-            <button key={tr} type="button" className="x2-col-chip" aria-pressed={shownTier === tr} data-testid={`wx-col-tier-${tr}`} onClick={() => { setTier(tr); setPicked(undefined); }}>
+            <button key={tr} type="button" className="x2-col-chip" aria-pressed={shownTier === tr} data-testid={`wx-col-tier-${tr}`} onClick={() => { setTier(tr); setPicked(undefined); setCaseHandoff(undefined); }}>
               {archiveSeriesName(t, tr)} {owned.filter(id => archiveModel(id).tier === tr).length}/{ARCHIVE_MODELS.filter(m => m.tier === tr).length}{tr > current ? t(' · locked', ' · закрыто') : ''}
             </button>
           ))}
@@ -250,7 +264,8 @@ export function CollectionPanel({ reveal = false, living = false, state, ru, t, 
           {t(`Basic set · any rarity, Tier ${shownTier}: ${basic}/6`, `Базовый набор · любая редкость, уровень ${shownTier}: ${basic}/6`)}{basic === 6 ? ' ✓' : ''}
         </p>
         {living && openPastSeriesCase && shownTier < current && <PastSeriesCasePanel key={`${state.athlete.createdAtMs}:${shownTier}`}
-          state={state} tier={shownTier} disabled={disabled} ru={ru} t={t} openCase={openPastSeriesCase} />}
+          state={state} tier={shownTier} disabled={disabled} ru={ru} t={t} openCase={openPastSeriesCase}
+          initialHandoff={caseHandoff?.quote.tier === shownTier ? caseHandoff : undefined} />}
         <div className="x2-col-chips" role="group" aria-label={t('Rarity set', 'Набор по редкости')}>
           {grades.map(gr => {
             const n = ARCHIVE_MODELS.filter(m => m.tier === shownTier && m.grade === gr && owned.includes(m.id)).length;
@@ -288,7 +303,7 @@ export function CollectionPanel({ reveal = false, living = false, state, ru, t, 
               {t('Current cases', 'Текущие кейсы')} · {archiveSeriesName(t, current)} <strong className="x2-num">{activeSeries.owned}/{activeSeries.available}</strong>
             </p>
             <button type="button" className="x2-btn is-small is-quiet lc-col-pools" data-testid="wx-col-pools" aria-expanded={pools}
-              onClick={() => { setPools(!pools); setTier(current); setPicked(undefined); }}>
+              onClick={() => { setPools(!pools); setTier(current); setPicked(undefined); setCaseHandoff(undefined); }}>
               {pools ? t('Hide other series', 'Скрыть другие серии') : t('Browse other series', 'Другие серии')}
             </button>
             {pools && <p className="x2-small" data-testid="wx-col-series-note">
@@ -311,9 +326,10 @@ export function CollectionPanel({ reveal = false, living = false, state, ru, t, 
                   event.preventDefault();
                   setView(next);
                   setPicked(undefined);
+                  setCaseHandoff(undefined);
                   event.currentTarget.parentElement?.querySelector<HTMLButtonElement>(`[data-testid="wx-col-view-${next}"]`)?.focus();
                 }}
-                onClick={() => { setView(v); setPicked(undefined); }}>
+                onClick={() => { setView(v); setPicked(undefined); setCaseHandoff(undefined); }}>
                 {v === 'slot' ? t('By slot', 'По слотам') : t('By set', 'По наборам')}
               </button>
             ))}
