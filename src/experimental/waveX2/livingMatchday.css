@@ -400,12 +400,12 @@
   margin-top: 2px;
   color: #e9d9bf;
 }
-.x2[data-ux-direction="clubhouse"] .living-matchday .matchday-h2h > div {
+.x2[data-ux-direction="clubhouse"] .living-matchday .matchday-h2h > .matchday-h2h-copy {
   display: grid;
   gap: 1px;
   min-inline-size: 0;
 }
-.x2[data-ux-direction="clubhouse"] .living-matchday .matchday-h2h span {
+.x2[data-ux-direction="clubhouse"] .living-matchday .matchday-h2h .matchday-h2h-copy > span {
   font-size: .72rem;
   letter-spacing: .06em;
   text-transform: uppercase;
@@ -423,6 +423,38 @@
 }
 .x2[data-ux-direction="clubhouse"] .living-matchday .matchday-h2h[data-tone="lead"] em {
   color: #a9e5d7;
+}
+.x2[data-ux-direction="clubhouse"] .living-matchday .matchday-h2h.is-interactive {
+  inline-size: 100%;
+  min-block-size: 44px;
+  text-align: left;
+  cursor: pointer;
+  align-items: center;
+  font: inherit;
+  color: inherit;
+  transition: border-color 140ms ease, background 140ms ease;
+}
+.x2[data-ux-direction="clubhouse"] .living-matchday .matchday-h2h.is-interactive:hover {
+  border-color: #f3cd8d99;
+  background: linear-gradient(118deg, #273836, #1d2b2c);
+}
+.x2[data-ux-direction="clubhouse"] .living-matchday .matchday-h2h-go {
+  margin-inline-start: auto;
+  color: #cdbca4;
+  opacity: .85;
+}
+.x2[data-ux-direction="clubhouse"] .living-matchday .x2-pick > button[data-h2h-pill="true"] {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+.x2[data-ux-direction="clubhouse"] .living-matchday .x2-pick-record {
+  font-size: .72rem;
+  font-weight: 700;
+  padding: 1px 5px;
+  border-radius: 999px;
+  background: rgba(255, 245, 224, 0.1);
+  color: #d9c8ad;
 }
 .x2[data-ux-direction="clubhouse"] .living-matchday .matchday-frozen-card {
   display: grid;

@@ -13,7 +13,7 @@ import { angleAccess } from '../../lib/legacies/progression';
 import { MatchdayTrainingCommitment } from './MatchdayTrainingCommitment';
 import { revealFocusedReceivingSide } from './matchdayFocus';
 import { partnerPortrait } from './PlaytestKit';
-import { ChevronDown, FastForward, Play, RotateCcw, Swords, Trophy, X } from 'lucide-react';
+import { ChevronDown, ChevronRight, FastForward, Play, RotateCcw, Swords, Trophy, X } from 'lucide-react';
 import { meeting, recordedSets } from '../livingWorld7/worldModel';
 import { useEffect, useRef, useState, type CSSProperties, type ReactNode } from 'react';
 import type { MatchPlan } from '../../core/match/rallyTrace';
@@ -82,6 +82,7 @@ export function WaveX2Matchday({
   onChoose,
   onReviewPartner,
   onReviewTraining,
+  onInspectRival,
   standaloneControls,
   matchdayKit,
   matchBuilds,
@@ -133,6 +134,7 @@ export function WaveX2Matchday({
   standaloneControls?: { message?: 'saved' | 'restored' | 'unavailable'; save: () => void; restore?: { rival: string; select: () => void } };
   onReviewTraining?: (keyboard: boolean) => void;
   onReviewPartner?: (keyboard: boolean) => void;
+  onInspectRival?: (name: string, keyboard: boolean) => void;
   ru: boolean;
   t: T;
   disabled: boolean;
@@ -410,6 +412,19 @@ export function WaveX2Matchday({
     ? Object.values(draft.archiveLoadout).filter(Boolean).length : 0;
   const matchdayH2h = clubhouse && living && !arenaEvent && !invalid && rivalName && recordedSets(state, rivalName)
     ? meeting(state, rivalName, ru) : undefined;
+  const ordinaryRivalHistory = Boolean(clubhouse && matchProgram && state.world?.functional &&
+    live && !draft && !invalid && !isTitle && !arenaEvent && !allCleared && !tour && !selection.elite &&
+    !state.trialPartner);
+  const inspectRival = ordinaryRivalHistory && !disabled && !pending &&
+    ordinary.some(pair => pair.name === rivalName) ? onInspectRival : undefined;
+  const meetingContents = matchdayH2h && <>
+    <Swords size={15} aria-hidden="true" />
+    <span className="matchday-h2h-copy">
+      <span>{matchdayH2h.label}</span>
+      <strong>{matchdayH2h.text}</strong>
+      {matchdayH2h.answer && <em data-testid="wx-matchday-h2h-last">{matchdayH2h.answer}</em>}
+    </span>
+  </>;
   const frozenReceiving = draft?.courtSideV1 && canPlayLive ? (
     <p className="x2-small" data-testid="wx-side-locked">{lanes
       ? t('Return & recovery: ', 'Приём и возврат на позицию: ') + lanes
@@ -515,18 +530,25 @@ export function WaveX2Matchday({
       {!showMatch && <p role="status" className="x2-small">{t('That match is no longer available. Choose another opponent.', 'Этот матч больше недоступен. Выберите другого соперника.')}</p>}
       {!draft && (
         <div className="x2-pick" role="group" aria-label={t('Opponent', 'Соперник')} data-testid="wx-opponent-selector">
-          {(playtest || !allCleared) && ordinary.map(r => (
-            <button
-              key={r.name}
-              type="button"
-              data-testid={`wx-rival-${r.name}`}
-              aria-pressed={mode === 'ordinary' && pickedName === r.name}
-              disabled={livePreparationBusy}
-              onClick={() => choose({ kind: 'ordinary', name: r.name })}
-            >
-              {r.name}
-            </button>
-          ))}
+          {(playtest || !allCleared) && ordinary.map(r => {
+            const record = ordinaryRivalHistory ? recordedSets(state, r.name) : undefined;
+            return (
+              <button
+                key={r.name}
+                type="button"
+                data-testid={`wx-rival-${r.name}`}
+                data-h2h-pill={Boolean(record) || undefined}
+                aria-pressed={mode === 'ordinary' && pickedName === r.name}
+                disabled={livePreparationBusy}
+                onClick={() => choose({ kind: 'ordinary', name: r.name })}
+              >
+                {r.name}
+                {record && <span className="x2-pick-record x2-num" data-testid="wx-rival-h2h-pill"
+                  aria-label={t(`Recorded sets: ${record.won} won, ${record.lost} lost`,
+                    `Учтённые сеты: ${record.won} побед, ${record.lost} поражений`)}>{record.won}–{record.lost}</span>}
+              </button>
+            );
+          })}
           {championReady && (
             <button
               type="button"
@@ -542,17 +564,19 @@ export function WaveX2Matchday({
           )}
         </div>
       )}
-      {matchdayH2h && (
+      {matchdayH2h && (inspectRival ? (
+        <button type="button" className="matchday-h2h is-interactive" data-testid="wx-matchday-h2h" data-tone={matchdayH2h.tone}
+          aria-label={`${matchdayH2h.label}: ${matchdayH2h.text}. ${t('Open rival profile in Career', 'Открыть профиль соперников в карьере')}`}
+          onClick={event => inspectRival(rivalName, event.detail === 0)}>
+          {meetingContents}
+          <ChevronRight size={15} aria-hidden="true" className="matchday-h2h-go" />
+        </button>
+      ) : (
         <aside className="matchday-h2h" data-testid="wx-matchday-h2h" data-tone={matchdayH2h.tone}
           aria-label={`${matchdayH2h.label}: ${matchdayH2h.text}`}>
-          <Swords size={15} aria-hidden="true" />
-          <div>
-            <span>{matchdayH2h.label}</span>
-            <strong>{matchdayH2h.text}</strong>
-            {matchdayH2h.answer && <em data-testid="wx-matchday-h2h-last">{matchdayH2h.answer}</em>}
-          </div>
+          {meetingContents}
         </aside>
-      )}
+      ))}
 
       <section className="x2-card is-flat matchday-game-plan" style={{ padding: 0, border: 0 }}>
         {schoolPrepCue}

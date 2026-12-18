@@ -249,6 +249,7 @@ export function WaveX2CareerView({
   const crownCollectionRequest = useRef<{ career: number; seq: number; keyboard: boolean } | undefined>(undefined);
   const universeCueRef = useRef<HTMLElement>(null);
   const draftReturnCanceled = useRef(false);
+  const matchdayRivalProfile = useRef<string | undefined>(undefined);
   const keyboardDestination = useRef<Tab | undefined>(returnFromCup && !state.draft ? 'career' : undefined);
   const routeLabel = { home: t('Home', 'Дом'), athlete: t('Athlete', 'Атлет'), matchday: t('Matchday', 'Матч'), career: t('Career', 'Карьера') };
   const [pointPlanDetour, setPointPlanDetour] = useState<PreparationTarget>();
@@ -587,6 +588,14 @@ export function WaveX2CareerView({
     }
     go(next, sub);
   }
+
+  useEffect(() => {
+    if (tab !== 'career' || !matchdayRivalProfile.current) return;
+    // The Career child has now mounted its existing profile listener.
+    const name = matchdayRivalProfile.current;
+    matchdayRivalProfile.current = undefined;
+    window.dispatchEvent(new CustomEvent('lw-focus-pair', { detail: name }));
+  }, [tab]);
 
   function openMatchday(keyboard = false) {
     goFromControl('matchday', keyboard);
@@ -1626,6 +1635,11 @@ export function WaveX2CareerView({
                   onStage={stageMatchBuild} /> : undefined}
             onReviewPartner={reviewLivePartner}
             onReviewTraining={reviewMatchdayTraining}
+            onInspectRival={clubhouse && playtest && living && livingV05 && mayNavigateJournal && !universeCue &&
+              !matchdayKitSaving && typeof window !== 'undefined' && livingWorldEnabled(window.location.search) ? (name, keyboard) => {
+                matchdayRivalProfile.current = name;
+                goFromControl('career', keyboard);
+              } : undefined}
             standaloneControls={standaloneControls}
             ru={ru}
             t={t}

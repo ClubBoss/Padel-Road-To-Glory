@@ -861,3 +861,42 @@ it('scopes clay atmosphere to unopened, ordinary, reached Regional Matchday with
     {...props,state:champion,intent:matchIntent(champion,{kind:'title'})},
   ]) expect(render(alternate)).not.toContain('data-regional-ordinary');
 });
+
+it('offers recorded ordinary H2H and a Career profile jump without exposing protected or unrecorded choices', async () => {
+  const { fresh, authority } = await createCareer();
+  const base = fresh.save.delta;
+  const state = { ...base, world: { ...base.world!, functional: { storyRead: 0 }, rivals: {
+    'Mia & Leo': { played: 3, won: 1 },
+    'Nora & Sam': { played: 2, won: 3 }, // malformed rows do not look like a valid record
+  } } };
+  const intent = matchIntent(state, { kind: 'ordinary', name: 'Mia & Leo' })!;
+  const onInspectRival = vi.fn();
+  const props = { state, intent, clubhouse: true, premiumProgram: true, onInspectRival };
+  const html = render(props);
+  const jump = /<button[^>]*data-testid="wx-matchday-h2h"/;
+  const pill = 'data-testid="wx-rival-h2h-pill"';
+  expect(html).toMatch(jump);
+  expect(html).toContain('Recorded sets: 1 won, 2 lost');
+  expect(html.match(/data-testid="wx-rival-h2h-pill"/g)).toHaveLength(1);
+  expect(html).toContain('Open rival profile in Career');
+  expect(html).toContain('data-testid="wx-play-now"');
+  expect(render({ ...props, pending: true })).not.toMatch(jump);
+  expect(render({ ...props, disabled: true })).not.toMatch(jump);
+  expect(render({ ...props, onInspectRival: undefined })).not.toMatch(jump);
+  for (const guarded of [
+    { ...props, intent: null },
+    { ...props, intent: { ...intent, champion: true } },
+    { ...props, intent: { ...intent, arenaEvent: 'glass' as const } },
+    { ...props, intent: { ...intent, live: false } },
+    { ...props, state: { ...state, trialPartner: 'partner_sofia' } },
+    { ...props, state: prepareDeltaMatch(state, false, 'balanced', undefined, false, 'Mia & Leo') },
+    { ...props, clubhouse: false },
+  ]) {
+    expect(render(guarded)).not.toMatch(jump);
+    expect(render(guarded)).not.toContain(pill);
+  }
+  const unrecorded = matchIntent(state, { kind: 'ordinary', name: 'Nora & Sam' })!;
+  expect(render({ ...props, intent: unrecorded })).not.toMatch(jump);
+  expect(onInspectRival).not.toHaveBeenCalled();
+  expect(await authority.read(fresh.row.careerId)).toEqual(fresh.row);
+});
