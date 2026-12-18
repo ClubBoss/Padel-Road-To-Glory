@@ -21,7 +21,7 @@ import type { WaveXRewardInfo } from '../waveX/WaveXCareerView';
 import { CareerArtImg } from '../duetVisualExcellence/CareerArtImg';
 import { DUET_CLUB_EMBLEMS } from '../duetVisualExcellence/careerArt';
 import { X3PairArt } from '../waveX3/X3PairArt';
-import { canReviewOrdinaryLivePoint, recordedPointFrames } from '../waveX3/LastSetReplay';
+import { canReviewOrdinaryLivePoint, reviewOrdinarySet } from '../waveX3/LastSetReplay';
 import { ReceiptDraws } from './GearDecision';
 import { resultPpGain, setOutcome } from './economyCopy';
 import { firstDefeatNote } from './livingResultNote';
@@ -84,11 +84,11 @@ interface LivingResultProps {
 /** Keep Result and its actions mounted; verification is read-only and only on request. */
 function ResultFinalPointReview({ live, t }: { live: LiveMatchRecord; t: T }) {
   const [open, setOpen] = useState(false);
-  const [feedback, setFeedback] = useState<ReturnType<typeof recordedPointFrames>[number]['feedback'] | null>();
+  const [review, setReview] = useState<ReturnType<typeof reviewOrdinarySet> | null>();
   const id = useId();
   function toggle() {
-    if (!open && feedback === undefined) {
-      setFeedback(recordedPointFrames(live, undefined, t, true).at(-1)?.feedback ?? null);
+    if (!open && review === undefined) {
+      setReview(reviewOrdinarySet(live, t) ?? null);
     }
     setOpen(value => !value);
   }
@@ -99,8 +99,16 @@ function ResultFinalPointReview({ live, t }: { live: LiveMatchRecord; t: T }) {
       {open ? t('Hide final point', 'Скрыть последнее очко') : t('Review final point', 'Разобрать последнее очко')}
     </button>
     {open && <div id={id} className="living-result-note" data-testid="result-final-point-details" aria-live="polite">
-      {feedback ? <><strong>{feedback.title}</strong>{feedback.detail && <div>{feedback.detail}</div>}</>
+      {review?.final ? <><strong>{review.final.title}</strong>{review.final.detail && <div>{review.final.detail}</div>}</>
         : t('Point details unavailable for this set.', 'Разбор очка для этого сета недоступен.')}
+      {review && review.roles.some(role => role.returns || role.glass) && <section data-testid="result-pair-roles">
+        <strong>{t('Pair contacts · replay of scored points', 'Контакты пары · повтор зачётных очков')}</strong>
+        <dl>{review.roles.map((role, index) => <Fragment key={index}>
+          <dt>{live.setup.athletes[index]?.name}</dt>
+          <dd>{t(`Serve-return contacts: ${role.returns} · Shots off glass: ${role.glass}`,
+            `Контакты на приёме: ${role.returns} · Удары после стекла: ${role.glass}`)}</dd>
+        </Fragment>)}</dl>
+      </section>}
     </div>}
   </>;
 }

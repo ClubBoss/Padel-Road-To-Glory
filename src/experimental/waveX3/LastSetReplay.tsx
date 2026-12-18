@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react';
 import type { MatchScoreState } from '../../core/match/contracts';
 import type { PracticeMatch } from '../../core/match/practiceMatch';
 import { verifyLiveRecord, type LiveMatchRecord } from '../liveSettlement/record';
+import type { LivePoint } from '../livePractice/liveObjectives';
 import { CONVERGENCE_SCALE } from '../livePractice/sportingSetup';
 import { FRONTIERS } from '../w181/idleBattlerEngine';
 import { isDecisiveGlassReturn, pointFeedback } from './playtestFeedback';
@@ -21,6 +22,37 @@ export function recordedPointFrames(live: LiveMatchRecord | undefined, canonical
   const replay = verifyLiveRecord(live);
   if (!replay.ok) return [];
   if (!canReviewOrdinaryLivePoint(live, pointReview)) return replay.points.map(point=>({score:point.scoreAfter}));
+  return reviewedFrames(live, replay.points, t);
+}
+
+export function pairRoleCounts(points: readonly Pick<LivePoint, 'events'>[]) {
+  const counts = [{ returns: 0, glass: 0 }, { returns: 0, glass: 0 }];
+  const actorIndex = (actor: string) => actor === 'alex' ? 0 : actor === 'mateo' ? 1 : -1;
+  for (const { events } of points) {
+    const serve = events.find(event => event.kind === 'serve');
+    let firstContact = true;
+    for (const event of events) {
+      if (event.kind !== 'stroke' || (serve && event.tick <= serve.tick)) continue;
+      const row = counts[actorIndex(event.actor)];
+      if (row) {
+        if (firstContact && (serve?.actor === 'mia' || serve?.actor === 'leo')) row.returns++;
+        if (event.offGlass) row.glass++;
+      }
+      firstContact = false;
+    }
+  }
+  return counts;
+}
+
+export function reviewOrdinarySet(live: LiveMatchRecord, t: T) {
+  if (!canReviewOrdinaryLivePoint(live, true)) return;
+  const replay = verifyLiveRecord(live);
+  if (!replay.ok || !replay.points.length) return;
+  return { final: reviewedFrames(live, replay.points.slice(-1), t)[0]?.feedback,
+    roles: pairRoleCounts(replay.points) };
+}
+
+function reviewedFrames(live: LiveMatchRecord, points: Extract<ReturnType<typeof verifyLiveRecord>, {ok:true}>['points'], t: T): ReplayFrame[] {
   const far = live.setup.rivalName.split(' & ');
   const names = {
     alex: live.setup.athletes[0].name,
@@ -28,7 +60,7 @@ export function recordedPointFrames(live: LiveMatchRecord | undefined, canonical
     mia: far.length === 2 ? far[0]?.trim() || undefined : undefined,
     leo: far.length === 2 ? far[1]?.trim() || undefined : undefined,
   };
-  return replay.points.map(point => {
+  return points.map(point => {
     const terminal = point.events.find(event => event.kind === 'point')?.terminal;
     const lastStroke = point.events.slice().reverse().find(event => event.kind === 'stroke');
     const decisiveGlass = isDecisiveGlassReturn(point.result, terminal, lastStroke?.kind === 'stroke' ? lastStroke : undefined);
