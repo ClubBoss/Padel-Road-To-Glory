@@ -1,3 +1,5 @@
+import { ordinaryCourtVenue } from './ordinaryCourtVenue';
+import { stageSetup } from './careerSetup';
 import { describe, expect, it } from 'vitest';
 import { practiceFrame } from './practiceFrame';
 import { LocomotionTracker, resolveAll } from './locomotion';
@@ -27,8 +29,10 @@ describe('Stage 3 settled-point athletic celebration & defeat poses', () => {
     const tracker = new LocomotionTracker(true, true, true);
 
     const frame = practiceFrame(point, 1, stubPack, [], 'en', resolveAll(tracker, point), [], 'landing', undefined, 'premium-v1');
+    expect(frame.actors.every(a => a.action !== 'celebrate' && a.action !== 'defeat')).toBe(true);
+    const scoped = practiceFrame(point, 1, stubPack, [], 'en', resolveAll(tracker, point), [], 'landing', undefined, 'premium-v1', false, false, false, false, false, true);
     const winner = point.result!.winner;
-    for (const actor of frame.actors) {
+    for (const actor of scoped.actors) {
       expect(actor.action).toBe(actor.team === winner ? 'celebrate' : 'defeat');
     }
   });
@@ -40,7 +44,16 @@ describe('Stage 3 settled-point athletic celebration & defeat poses', () => {
     point.result = { winner: 'far', reason: 'service_fault' };
     const tracker = new LocomotionTracker(true, true, true);
 
-    const frame = practiceFrame(point, 1, stubPack, [], 'en', resolveAll(tracker, point), [], 'landing', undefined, 'premium-v1');
+    const frame = practiceFrame(point, 1, stubPack, [], 'en', resolveAll(tracker, point), [], 'landing', undefined, 'premium-v1', false, false, false, false, false, true);
     expect(frame.actors.every((a) => a.action !== 'celebrate' && a.action !== 'defeat')).toBe(true);
   });
+});
+
+it('admits only a literal ordinary Clubhouse pair for new per-frame court effects', () => {
+  const setup = {...stageSetup('early').setup, frontierIndex:0, rivalName:'Mia & Leo', champion:false};
+  expect(ordinaryCourtVenue(true,setup)).toEqual({frontierIndex:0});
+  expect(ordinaryCourtVenue(false,setup)).toBeUndefined();
+  expect(ordinaryCourtVenue(true,{...setup,champion:true})).toBeUndefined();
+  expect(ordinaryCourtVenue(true,{...setup,rivalName:'Inez & Dani'})).toBeUndefined();
+  expect(ordinaryCourtVenue(true,{...setup,frontierIndex:1})).toBeUndefined();
 });

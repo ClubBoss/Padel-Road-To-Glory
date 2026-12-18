@@ -236,7 +236,8 @@ export function LivingResult({
     playedSetup?.progression?.angle === true ? t('Soft Angle equipped', 'Мягкий угол выбран') : undefined,
   ].filter(Boolean).join(' · ');
   // Authoritative set-summary facts derived strictly from the committed LiveMatchRecord.
-  const setSummaryFacts = playedSetup && liveRecord ? (() => {
+  const setSummaryFacts = playedVenue && liveRecord?.version === 1 && liveRecord.setup.seed === liveRecord.slot &&
+    canReviewOrdinaryLivePoint(liveRecord, true) ? (() => {
     const points = liveRecord.outcome.scoredPoints;
     const totalSec = Math.max(1, Math.round(liveRecord.attempts.reduce((sum, a) => sum + a.ticks, 0) / 60));
     const mins = Math.floor(totalSec / 60);
@@ -244,11 +245,11 @@ export function LivingResult({
     const duration = mins > 0
       ? t(`${mins}m ${String(secs).padStart(2, '0')}s`, `${mins} мин ${String(secs).padStart(2, '0')} с`)
       : t(`${secs}s`, `${secs} с`);
-    const usedManual = liveRecord.attempts.some(a => a.inputs.length > 0);
+    const hasInput = liveRecord.attempts.some(a => a.inputs.length > 0);
     return {
       pointsLabel: t(`${points} pts`, `${points} очк.`),
-      durationLabel: duration,
-      controlLabel: usedManual ? t('Manual + Auto', 'Ручной + Авто') : t('Auto play', 'Автоигра'),
+      durationLabel: t(`Active sim: ${duration}`, `Игровое время: ${duration}`),
+      controlLabel: hasInput ? t('Intervention recorded', 'Ввод записан') : t('No intervention recorded', 'Без записанного ввода'),
     };
   })() : undefined;
   // At terminal Live the in-progress tie-break flag becomes false, but the
