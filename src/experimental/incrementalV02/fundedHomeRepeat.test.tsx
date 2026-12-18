@@ -72,7 +72,7 @@ it('only opts in on the isolated v2 route, not on other routes, v1, or the origi
 
 it('offers an optional manual two-drill plan without payment or prior trainer on the opt-in Home', () => {
   const start = vi.fn(async () => true);
-  const drillPlan = { namespace: 'career', key: 'Nora', rival: 'Nora & Sam', start };
+  const drillPlan = { namespace: 'career', key: 'Nora', rival: 'Nora & Sam', setup: {career: T0, seq: 0, frontier: 0, rival: 'Nora & Sam', champion: false}, start };
   const active = panel(fresh(), { drillPlan, lifestyleB: true });
   expect(active).toContain('data-testid="inc2-two-drills"');
   expect(active).toContain('Start first drill');

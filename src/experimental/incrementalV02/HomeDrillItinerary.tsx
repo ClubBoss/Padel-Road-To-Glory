@@ -1,3 +1,4 @@
+import type { PreparationTarget } from '../waveX2/rematchPreparation';
 import { useRef, useState } from 'react';
 import type { PrimaryAxisId } from '../../core/types';
 import { AXES, DEVELOPMENT_CAP } from '../v10c/development';
@@ -5,7 +6,7 @@ import type { DeltaState } from '../w19/deltaEngine';
 import { persistDrillPlan, phaseOf, readDrillPlan, type DrillPlan } from './twoDrillPlan';
 
 export type DrillPlanTarget = {
-  namespace: string; key: string; rival: string;
+  namespace: string; key: string; rival: string; setup: PreparationTarget;
   start: (plan: DrillPlan, leg: 0 | 1) => Promise<boolean>;
 };
 type Translate = (en: string, ru: string) => string;
@@ -39,14 +40,14 @@ export function TwoDrillPlan({ target, state, disabled, t }: {
     setNotice(t('Starting…', 'Запуск…'));
     try {
       const chosen = newPlan ? {
-        id: crypto.randomUUID(), career: state.athlete.createdAtMs, seq: state.matchSeq, axes: [first, second] as const, target: target.key,
+        id: crypto.randomUUID(), career: state.athlete.createdAtMs, seq: state.matchSeq, axes: [first, second] as const, target: target.key, setup: target.setup,
       } : plan;
       if (!chosen || !available(chosen.axes[leg]) || (newPlan && (first === second || !available(second)))) {
         setNotice('');
         return;
       }
       const pending = { ...chosen, attempted: leg };
-      if (!persistDrillPlan(target.namespace, pending)) {
+      if (!persistDrillPlan(target.namespace, pending, saved)) {
         setNotice(t('Plan could not be saved in this tab.', 'В этой вкладке не удалось сохранить план.'));
         return;
       }
@@ -75,7 +76,7 @@ export function TwoDrillPlan({ target, state, disabled, t }: {
         {leg === 0 ? t('Start first drill', 'Начать первую тренировку') : t('Start second drill', 'Начать вторую тренировку')}
       </button>}
     {plan && <button type="button" className="x2-btn" style={{ minHeight: 44 }} data-testid="inc2-two-drills-clear" disabled={inFlight.current}
-      onClick={() => { if (persistDrillPlan(target.namespace)) {save(undefined); setNotice('');} }}>
+      onClick={() => { if (persistDrillPlan(target.namespace, undefined, saved)) {save(undefined); setNotice('');} }}>
       {t('Clear plan', 'Удалить план')}
     </button>}
     {notice && <small role="status">{notice}</small>}

@@ -138,9 +138,10 @@ function CollectBank({ prop, state, plan, disabled, available, compact, t }: {
   </button>;
 }
 
-export function IncHomePanel({ prop, state, ru, t, disabled, earthActive, earthCapped, reviewTrainerDrill, movePreparation, fundedRepeat, drillPlan, lifestyleB = false, clubhouse = false }: {
+export function IncHomePanel({ prop, state, ru, t, disabled, earthActive, earthCapped, reviewTrainerDrill, movePreparation, fundedRepeat, drillPlan, restoreDrillPlan, lifestyleB = false, clubhouse = false }: {
   fundedRepeat?: FundedRepeat;
   drillPlan?: DrillPlanTarget;
+  restoreDrillPlan?: { rival: string; open: () => void };
   lifestyleB?: boolean;
   movePreparation?: { rival: string; phase: 'hold' | 'moved'; open: (keyboard: boolean) => void; relocate: () => void };
   reviewTrainerDrill?: { axis: PrimaryAxisId; open: (keyboard: boolean) => void }; clubhouse?: boolean; earthActive?: boolean; earthCapped?: boolean; prop: IncrementalProp; state: DeltaState; ru: boolean; t: T; disabled: boolean }) {
@@ -265,6 +266,11 @@ export function IncHomePanel({ prop, state, ru, t, disabled, earthActive, earthC
 
       {repeatAxis && fundedRepeat && <FundedHomeRepeat key={`${state.athlete.createdAtMs}/${state.matchSeq}/${repeatAxis}/${fundedRepeat.rival}`}
         axis={repeatAxis} target={fundedRepeat} t={t} />}
+      {lifestyleB && clubhouse && restoreDrillPlan && !earthActive &&
+        <button type="button" className="x2-btn" style={{ minHeight: 44 }} data-testid="inc2-two-drills-restore"
+          disabled={disabled} onClick={restoreDrillPlan.open}>
+          {t(`Restore drill plan for ${restoreDrillPlan.rival}`, `Вернуть план тренировок перед матчем с ${restoreDrillPlan.rival}`)}
+        </button>}
       {lifestyleB && clubhouse && drillPlan && !earthActive && <TwoDrillPlan
         key={drillPlan.namespace + drillPlan.key} target={drillPlan} state={state} disabled={disabled} t={t} />}
 

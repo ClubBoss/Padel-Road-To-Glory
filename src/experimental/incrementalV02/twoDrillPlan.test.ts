@@ -1,10 +1,12 @@
+import { developmentPreparationTarget } from '../waveX2/rematchPreparation';
+
 import { describe, expect, it } from 'vitest';
 import { advanceDevelopment, cancelHomeProgram, HOME_MS, startHomeProgram, toggleHomeProgram } from '../v10c/development';
 import { createArchiveCareer } from '../v10g/sportFirst';
 import { decodeCandidate, encodeCandidate, wrapCandidate } from '../liveSettlement/candidateSave';
 import { CandidateCareer } from '../liveSettlement/candidateCareer';
 import { MemoryAuthority } from '../liveSettlement/authority';
-import { drillLeg, phaseOf, type DrillPlan } from './twoDrillPlan';
+import { drillLeg, drillTargetKey, persistDrillPlan, phaseOf, readDrillPlan, restorableDrillSetup, type DrillPlan } from './twoDrillPlan';
 
 const fresh = () => createArchiveCareer(1796800400000, 'sport-stable');
 const plan: DrillPlan = { id: '198ab33f-2992-445f-8f06-4cc917fc70f1', career: fresh().athlete.createdAtMs, seq: fresh().matchSeq,
@@ -74,4 +76,27 @@ it('admits only a single authoritative Start across two writers and keeps the ol
   expect(reloaded.save.delta.development?.home).toBeNull();
   expect(reloaded.save.delta.athlete.economy.cashCents).toBe(a.save.delta.athlete.economy.cashCents);
   expect(reloaded.save.result).toEqual(a.save.result);
+});
+
+it('loads a legal setup from browser-wide career preferences only for explicit restoration', () => {
+  const storage = new Map<string, string>();
+  const store = {
+    getItem: (key: string) => storage.get(key) ?? null,
+    setItem: (key: string, value: string) => { storage.set(key, value); },
+    removeItem: (key: string) => { storage.delete(key); },
+  };
+  const career = fresh();
+  const target = developmentPreparationTarget(career, {rivalName:'Mia & Leo', champion:false}, 'live', 'patient_defense', 'left')!;
+  expect(target?.rival).toBe('Mia & Leo');
+  const authored = {...plan, target:drillTargetKey(target), setup:target};
+  expect(persistDrillPlan('namespace', authored, undefined, store)).toBe(true);
+  const restarted = readDrillPlan('namespace', store)!;
+  expect(restarted.setup).toEqual(target);
+  expect(readDrillPlan('other-namespace', store)).toBeUndefined();
+  expect(restorableDrillSetup(career, restarted, false)).toEqual(target);
+  expect(restorableDrillSetup(career, restarted, true)).toBeUndefined();
+  expect(restorableDrillSetup({...career, matchSeq:career.matchSeq + 1}, restarted, false)).toBeUndefined();
+  expect(persistDrillPlan('namespace', {...authored, attempted:1}, undefined, store)).toBe(false);
+  expect(persistDrillPlan('namespace', {...authored, attempted:0}, restarted, store)).toBe(true);
+  expect(persistDrillPlan('namespace', undefined, restarted, store)).toBe(false);
 });
