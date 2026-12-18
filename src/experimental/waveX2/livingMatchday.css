@@ -449,3 +449,8 @@
 .matchday-pair-warmup { display:flex; flex-wrap:wrap; gap:6px; }
 .matchday-pair-warmup > p { flex:1 0 100%; }
 .matchday-shot-rehearsal .matchday-pair-warmup > .x2-btn { min-width:44px; min-height:44px; white-space:normal; }
+
+/* Keep the detached doubles court exit reachable on narrow touch layouts. */
+.matchday-own-warmup .live-practice[data-partner-warmup] .live-practice-top > a {
+  min-width:44px; min-height:44px;
+}
