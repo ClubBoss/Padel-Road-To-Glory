@@ -1229,6 +1229,43 @@
 .glass-academy-actions a, .glass-academy-actions button { min-height: 44px; }
 .glass-academy-stop { position: absolute; bottom: 8px; inset-inline-end: 8px; z-index: 5; min-height: 44px; }
 
+/* Stage 5: Unify Clubhouse court Settings, Changeover, and score panels with
+   the warm teak/copper/emerald visual language of Home, Matchday, Result & Career. */
+.live-practice[data-ux-direction="clubhouse"] :is(h1, h2, .clubhouse-court-heading strong) {
+  text-wrap: balance;
+}
+.live-practice[data-ux-direction="clubhouse"] :is(.live-finish p, .live-practice-help) {
+  text-wrap: pretty;
+}
+.live-practice[data-ux-direction="clubhouse"] .live-practice-score {
+  background: linear-gradient(180deg, rgba(33, 28, 24, 0.92), rgba(20, 32, 34, 0.92));
+  border-color: rgba(228, 169, 120, 0.54);
+  color: #fff2de;
+}
+.live-practice[data-ux-direction="clubhouse"] .live-practice-serve {
+  background: rgba(24, 37, 38, 0.9);
+  border-color: rgba(150, 206, 191, 0.42);
+  color: #f3ede2;
+}
+.live-practice[data-ux-direction="clubhouse"] .live-practice-menu {
+  background: linear-gradient(180deg, #1d2829f8, #141f20fa);
+  border-top-color: rgba(228, 169, 120, 0.48);
+  color: #fff2de;
+  scroll-padding-bottom: calc(16px + env(safe-area-inset-bottom, 0px));
+}
+.live-practice[data-ux-direction="clubhouse"] .live-practice-menu legend {
+  color: #ddcec0;
+}
+.live-practice[data-ux-direction="clubhouse"] .live-changeover {
+  background: linear-gradient(160deg, rgba(35, 28, 22, 0.96), rgba(20, 34, 35, 0.96));
+  border-color: rgba(228, 169, 120, 0.62);
+}
+.live-practice[data-ux-direction="clubhouse"] .live-changeover-current {
+  background: rgba(33, 28, 24, 0.88);
+  border: 1px solid rgba(228, 169, 120, 0.42);
+  color: #ffe9c2;
+}
+
 .live-changeover-actions { display: flex; gap: 6px; flex-wrap: wrap; }
 .live-changeover-current {
   position: absolute; z-index: 2; bottom: max(12px, env(safe-area-inset-bottom)); inset-inline-start: 12px;
