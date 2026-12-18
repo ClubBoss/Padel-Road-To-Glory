@@ -46,7 +46,7 @@ import type { CourtSide, PrimaryAxisId } from '../../core/types';
 import { archiveModelName } from '../bplus/ArchivePanels';
 import { archiveModel, archiveTier, buyArchiveCase, equipArchiveModel, type ArchiveSlot } from '../bplus/archive';
 import type { LiveMatchRecord, RecorderCheckpoint } from '../liveSettlement/record';
-import { cancelHomeProgram, DEVELOPMENT_CAP, effortProgress, startCoach, startHomeProgram, toggleHomeProgram } from '../v10c/development';
+import { AXES, cancelHomeProgram, DEVELOPMENT_CAP, effortProgress, startCoach, startHomeProgram, toggleHomeProgram } from '../v10c/development';
 import {
   buyHomeTrainingEquipment,
   cancelDeltaStudy,
@@ -954,6 +954,21 @@ export function WaveX2CareerView({
       return true;
     } } : undefined;
   routineAuthority.current = routeForDrillPlan;
+  const reviewMatchdayTraining = lifestyleB && nextTrainingUx && completeRpg && clubhouseV2 &&
+    developmentPreparationEnabled && preparationNamespace && incremental?.inc.version === INC_VERSION_V2 &&
+    convergence && convergence.earth === undefined && reviewRouteAvailable() && !matchdayKitSaving &&
+    !state.training && state.development && !state.development.home && !state.development.coach &&
+    !trialPick && AXES.some(axis => state.athlete.axes[axis] < DEVELOPMENT_CAP) &&
+    matchdayIntent?.live && !matchdayIntent.champion && !matchdayIntent.arenaEvent && !matchdayIntent.elite &&
+    matchdayIntent.ordinaryName === matchdayIntent.rivalName
+    ? (keyboard: boolean) => {
+      if (matchdayKitWrite.current) return;
+      const target = developmentPreparationTarget(state, matchdayIntent, 'live', plan, courtSideEnabled ? courtSide : undefined);
+      if (!target) return;
+      rememberPreparation(target);
+      setChoice(undefined);
+      goFromControl('athlete', keyboard, 'training');
+    } : undefined;
   const reviewLivePartner = developmentPreparationEnabled && preparationNamespace && trainingMode === 'live' &&
     trainingTarget && !trainingTarget.champion && state.cleared > 0 && !pendingPlay && !disabled
     ? (keyboard: boolean) => {
@@ -1448,6 +1463,7 @@ export function WaveX2CareerView({
                   state={state} disabled={disabled || pendingPlay} ru={ru} t={t}
                   presetNamespace={presentationNamespace} confirm={commitMatchdayKit} /> : undefined}
             onReviewPartner={reviewLivePartner}
+            onReviewTraining={reviewMatchdayTraining}
             ru={ru}
             t={t}
             disabled={disabled || matchdayKitSaving || (preparedDevelopment && Boolean(problemText || onReopen))}

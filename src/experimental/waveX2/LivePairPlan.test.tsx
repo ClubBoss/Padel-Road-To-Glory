@@ -35,6 +35,22 @@ function render(props: Partial<Parameters<typeof WaveX2Matchday>[0]> & Pick<Para
 }
 
 describe('Live Matchday pair plan', () => {
+  it('offers the training detour only for fresh editable ordinary Live preparation', async () => {
+    const { fresh, authority } = await createCareer();
+    const state = fresh.save.delta;
+    const onReviewTraining = vi.fn();
+    const props = {state, intent:matchIntent(state,{kind:'ordinary',name:'Nora & Sam'}),
+      clubhouse:true,premiumProgram:true};
+    const marker = 'data-testid="wx-matchday-review-training"';
+    expect(render({...props,onReviewTraining},control)).toContain(marker);
+    expect(render(props,control)).not.toContain(marker);
+    expect(render({...props,onReviewTraining,pending:true},control)).not.toContain(marker);
+    expect(render({...props,onReviewTraining,intent:{...props.intent!,champion:true}},control)).not.toContain(marker);
+    expect(render({...props,onReviewTraining,state:prepareDeltaMatch(state,false,'balanced')},control)).not.toContain(marker);
+    expect(onReviewTraining).not.toHaveBeenCalled();
+    expect(await authority.read(fresh.row.careerId)).toEqual(fresh.row);
+  });
+
   it('mounts owned gear fitting inside ordinary Live setup, not on legacy, frozen or title routes', async () => {
     const { fresh, authority } = await createCareer();
     const state = fresh.save.delta;
