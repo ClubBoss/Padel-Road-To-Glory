@@ -27,6 +27,7 @@ import { buildRehearsalSetup, canOfferPracticeRehearsal, firstPairReply, pairReh
 import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { ArrowLeft, Move, Pause, Play, RotateCcw, Settings, Volume2, VolumeX, X } from 'lucide-react';
 import { PadelMatchRenderer } from '../integratedMatch/PadelMatchRenderer';
+import { venueCourtLabel, venueIsIndoor, type CourtVenueSpec } from '../integratedMatch/venueAtmosphere';
 import type { StageRect } from '../integratedMatch/courtProjection';
 import { computeCourtStageRect } from '../integratedMatch/courtProjection';
 import { loadPadelSpritePack, type PadelSpritePack } from '../integratedMatch/spriteAtlas';
@@ -496,7 +497,10 @@ export function LivePractice({ disposable }: { disposable?: DisposableLiveSet | 
     const continuousCourt = premium && continuousPresentation;
     const clubhousePresentation = clubhouseHud && continuousCourt;
     const tracker = new LocomotionTracker(premium, continuousCourt, clubhousePresentation);
-    const audio = (compareAudio || experience) ? new CourtSound(clubhousePresentation) : null;
+    const courtVenue: CourtVenueSpec | undefined = loaded.current?.setup
+      ? { frontierIndex: loaded.current.setup.frontierIndex, champion: loaded.current.setup.champion }
+      : undefined;
+    const audio = (compareAudio || experience) ? new CourtSound(clubhousePresentation && venueIsIndoor(courtVenue)) : null;
     if (experience && audio) {
       audio.configure('court', feedbackRef.current ? 0.72 : 0);
       // Play/Resume was already a gesture in the parent career when available.
@@ -995,7 +999,15 @@ export function LivePractice({ disposable }: { disposable?: DisposableLiveSet | 
       const presented = selective ? courtFeel(frame, shown, guideRef.current, reducedMotion, wave1Readability, continuousPresentation, ballOnsetContrast, clubhousePresentation) : frame;
       const readyServer = readyServiceMarker(clubhouseHud && shown === point && !point.result,
         display.phase, point.ready, point.serve, display.set);
-      renderer.render(ctx!, readyServer ? { ...presented, readyServer } : presented, pack, width, height, courtFirstStage(width, height, computeCourtStageRect(width, height, 'Cplus')), {
+      const readyServeBox = clubhouseHud && shown === point && !point.result && display.phase === 'ready' && point.ready && point.serve
+        ? { server: point.serve.server, deuce: point.serve.deuce, attempt: point.serve.attempt }
+        : undefined;
+      renderer.render(ctx!, {
+        ...presented,
+        ...(readyServer ? { readyServer } : {}),
+        ...(readyServeBox ? { readyServeBox } : {}),
+        ...(courtVenue ? { venue: courtVenue } : {}),
+      }, pack, width, height, courtFirstStage(width, height, computeCourtStageRect(width, height, 'Cplus')), {
         locale, reducedMotion, showContactOverlay: false, elapsedSec: shown.tick * STEP, ballNameplateGap, ballNameplateCutout: ballOnsetContrast,
       });
       if (audit && auditTick !== point.tick) {
@@ -1070,6 +1082,9 @@ export function LivePractice({ disposable }: { disposable?: DisposableLiveSet | 
   }, [audioMode, muted, volume, compareAudio]);
 
   const exhibitionSetup = careerEntry ? loadedSetup?.setup : undefined;
+  const courtVenuePill = clubhouseHud && exhibitionSetup && !personalWarmup && !rehearsal
+    ? venueCourtLabel({ frontierIndex: exhibitionSetup.frontierIndex, champion: exhibitionSetup.champion }, locale, clubExhibition)
+    : undefined;
   const showExitNote = checkpointExit && hud.phase === 'paused' && !menuOpen && !finishing;
   const translated = (en: string, ru: string) => locale === 'ru' ? ru : en;
   const regularPracticeHref = '/practice/live?lang=' + locale;
@@ -1208,6 +1223,9 @@ export function LivePractice({ disposable }: { disposable?: DisposableLiveSet | 
                 <span className="live-practice-auto-touch">{translated('Auto · Touch for 1× control', 'Авто · Касание: управление 1×')}</span>
               </> : modeLabel}
             </span>
+            {courtVenuePill && hud.phase === 'ready' && !clubExhibitionLabel && (
+              <span className="live-court-venue-pill" data-testid="live-court-venue">{courtVenuePill}</span>
+            )}
             {hud.phase === 'ready' && <span className="live-practice-serve">
               {clubhouseHud && hud.serveHandoff === hud.set.server && hud.set.attempt === 1
                 ? translated(`New server · ${exhibition?.names?.[hud.set.server] ?? t.names[hud.set.server]}`,
