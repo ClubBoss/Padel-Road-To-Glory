@@ -1,0 +1,24 @@
+import {renderToStaticMarkup} from 'react-dom/server';
+import {expect,it} from 'vitest';
+import {createArchiveCareer} from '../v10g/sportFirst';
+import {CrownClubSeries} from './CrownClubSeries';
+import {crownSeriesEnabled,startCrownSeries,CROWN_SERIES_RIVALS,playCrownSeriesRound} from './postCrownSeries';
+
+it('makes an intentional ordered series playable with stock opponents and no extra grants',()=>{
+  expect(crownSeriesEnabled('/playtest','?clubSeries1=1')).toBe(true);
+  for (const q of ['', '?clubSeries1=0','?clubSeries1=1&clubSeries1=1','?clubSeries1=1&offline=1',
+      '?clubSeries1=1&seed=5']) expect(crownSeriesEnabled('/playtest',q)).toBe(false);
+  expect(crownSeriesEnabled('/convergence/cup','?clubSeries1=1')).toBe(false);
+  const state={...createArchiveCareer(1000,'sport-stable'),cleared:4,titles:4,wins:4,matchSeq:10};
+  const [first,second]=CROWN_SERIES_RIVALS;
+  const book=startCrownSeries(state,undefined,first!,1)!;
+  const noop=()=>{};
+  const render=(controls:Parameters<typeof CrownClubSeries>[0]['controls'])=>renderToStaticMarkup(
+    <CrownClubSeries state={state} controls={controls} t={en=>en} ru={false} busy={false}/>);
+  expect(render({start:noop,play:noop,cancel:noop})).toContain('wx-crown-series-start-0');
+  expect(render({book,start:noop,play:noop,cancel:noop})).toContain(`Play Quick set vs ${first!.replace('&','&amp;')}`);
+  const leg=playCrownSeriesRound(state,book,1,first!,'balanced')!;
+  const html=render({book:leg.book,start:noop,play:noop,cancel:noop});
+  expect(html).toContain(`Play Quick set vs ${second!.replace('&','&amp;')}`);
+  expect(html).not.toContain('wx-crown-series-terminal');
+});

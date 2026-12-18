@@ -1,0 +1,7 @@
+.crown-club-series {display:grid; gap:8px;}
+.crown-club-series p {margin:0;}
+.crown-club-series-start {display:flex; flex-wrap:wrap; gap:6px;}
+.crown-club-series .x2-btn,
+.crown-club-series select {min-height:44px; min-width:44px; max-width:100%;}
+.crown-club-series-plan {display:flex; align-items:center; flex-wrap:wrap; gap:6px;}
+.crown-club-series-scores {padding-inline-start:1.4rem; margin-block:2px;}

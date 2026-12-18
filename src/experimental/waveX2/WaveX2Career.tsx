@@ -1,3 +1,4 @@
+import { CrownClubSeries, type CrownSeriesControls } from '../livingWorld7/CrownClubSeries';
 import { CompletedTourJournal } from './CompletedTourJournal';
 import { completedTourJournalEnabled } from '../w19/tourJournal';
 import type { CourtSide } from '../../core/types';
@@ -73,6 +74,7 @@ export function WaveX2Career({
   sweepFollow,
   partnershipControls,
   crownTraining,
+  crownSeries,
   onPlanClubSet,
   onPrepareWorldPair,
   earnedArrivalIntent,
@@ -113,6 +115,7 @@ export function WaveX2Career({
   partnershipControls?: PartnershipPursuitControls;
   sweepFollow?: { toggle: () => void; progress?: { value: number; max: number } };
   rivalExhibition?: { search: string; sideEnabled: boolean; open: (club: number, rival: string, plan: MatchPlan, side: CourtSide | undefined, rivalChoices: boolean, opener: HTMLButtonElement, keyboard: boolean) => void };
+  crownSeries?: CrownSeriesControls;
   crownTraining?: { rival: string; open: (keyboard: boolean) => void };
   onPlanClubSet?: (name: string, keyboard: boolean) => void;
   earnedArrivalIntent?: NextMatch | null;
@@ -198,6 +201,8 @@ export function WaveX2Career({
               followSweep={sweepFollow?.toggle} following={Boolean(sweepFollow?.progress)} />
           </details>)}
 
+      {crownSeries && clubhouse && playtest && living && state.cleared === FRONTIERS.length &&
+        <CrownClubSeries state={state} controls={crownSeries} ru={ru} t={t} busy={disabled} />}
       {livingWorld && partnershipControls && <PartnershipPursuit state={state} t={t} controls={partnershipControls} />}
       {clubhouse && living && !disabled && onPlanClubSet &&
         <ClubSetPlanning state={state} ru={ru} t={t} onChoose={onPlanClubSet} />}

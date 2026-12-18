@@ -1,3 +1,5 @@
+import { cancelCrownSeries, playCrownSeriesRound, startCrownSeries } from '../livingWorld7/postCrownSeries';
+import type { MatchPlan } from '../../core/match/rallyTrace';
 import { buildPointPlan, pointPlanReviewKey, POINT_PLAN_COST, type PointPlanId } from '../../lib/legacies/pointPlans';
 import { allocate, creditSet, creditTraining, freshRpg, learnAngle, toggleAngle, type Axis } from '../../lib/legacies/progression';
 import { computeChecksum } from '../../adapters/storage/saveStorage';
@@ -18,6 +20,9 @@ import { extendCheckpoint } from './isolation';
 import { checkpointScale } from './finishCareer';
 
 export type CandidateAction =
+  | {type:'crown-series-start'; first:string}
+  | {type:'crown-series-round'; id:number; rival:string; plan:MatchPlan}
+  | {type:'crown-series-cancel'; id:number}
   | { type: 'prepare'; courtSideV1?: 'left' | 'right'; args: Parameters<typeof prepareDeltaMatch> extends [unknown, ...infer Args] ? Args : never }
   | { type: 'canonical'; captureTour?: true }
   | { type: 'develop'; change: (state: DeltaState) => DeltaState }
@@ -72,6 +77,7 @@ export const advanceCandidate = advance;
 function nextSave(save: CandidateSave, action: CandidateAction, nextRevision: number): CandidateSave | null {
   const s = save.delta;
   let delta = s;
+  let crownSeries = save.crownSeries;
   switch (action.type) {
     case 'apply-point-plan': {
       if (!save.rpg || s.athlete.economy.ledgerVersion !== 2 || s.draft || save.interrupted || s.tour?.active ||
@@ -100,6 +106,23 @@ function nextSave(save: CandidateSave, action: CandidateAction, nextRevision: nu
       if (side === undefined) return { ...save, delta: locked, reservation: nextRevision };
       if ((side !== 'left' && side !== 'right') || s.athlete.economy.ledgerVersion !== 2 || !save.rpg || !locked.draft || !preparedLiveSetup(locked, save.rpg)) return null;
       return { ...save, delta: { ...locked, draft: { ...locked.draft, courtSideV1: side } }, reservation: nextRevision };
+    }
+    case 'crown-series-start': {
+      const started=startCrownSeries(s,crownSeries,action.first,nextRevision);
+      return started ? {...save,crownSeries:started} : null;
+    }
+    case 'crown-series-round': {
+      if (save.interrupted || save.reservation !== null) return null;
+      const played=playCrownSeriesRound(s,crownSeries,action.id,action.rival,action.plan);
+      if (!played) return null;
+      delta=played.delta;
+      crownSeries=played.book;
+      break; // The same canonical result/RPG credit wrapper below.
+    }
+    case 'crown-series-cancel': {
+      const cancelled=cancelCrownSeries(s,crownSeries,action.id);
+      if (!cancelled) return null;
+      return {...save,crownSeries:cancelled.active || cancelled.latest ? cancelled : undefined};
     }
     case 'canonical':
       if (save.rpg && preparedLiveSetup(s, save.rpg)) return null;
@@ -147,7 +170,7 @@ function nextSave(save: CandidateSave, action: CandidateAction, nextRevision: nu
       return s.draft ? { ...save, delta: { ...s, draft: null }, reservation: null, interrupted: null } : null;
   }
   if (delta === s) return null;
-  if (delta.matchSeq !== s.matchSeq) return { ...save, delta, ...(save.rpg ? { rpg: creditSet(save.rpg, {id: 'quick:' + delta.matchSeq, won: delta.wins > s.wins}) } : {}), interrupted: null, reservation: null, result: { source: 'canonical' } };
+  if (delta.matchSeq !== s.matchSeq) return { ...save, delta, ...(crownSeries !== save.crownSeries ? {crownSeries} : {}), ...(save.rpg ? { rpg: creditSet(save.rpg, {id: 'quick:' + delta.matchSeq, won: delta.wins > s.wins}) } : {}), interrupted: null, reservation: null, result: { source: 'canonical' } };
   return { ...save, delta };
 }
 
@@ -156,7 +179,7 @@ export class CandidateCareer {
   private replayCursor?: { row: CareerRow; recorder: LiveMatchRecorder };
   constructor(private readonly authority: CareerAuthority, private readonly convergence = false, private readonly strictLive = false,
     private readonly extension?: CandidateExtension, private readonly allowCourtSide = false,
-    private readonly allowPointPlans = false) {}
+    private readonly allowPointPlans = false, private readonly allowCrownSeries = false) {}
 
   private advanced(save: CandidateSave, now: number): CandidateSave {
     const next = advance(save, now, this.extension?.progression?.(save));
@@ -216,6 +239,7 @@ export class CandidateCareer {
   async writeSnapshot(snapshot: CandidateSnapshot, action: CandidateAction, now?: number):
     Promise<{ status: 'applied'; snapshot: CandidateSnapshot } | { status: Exclude<CandidateWrite, 'applied'> }> {
     if (action.type === 'prepare' && action.courtSideV1 !== undefined && !this.allowCourtSide) return { status: 'rejected' };
+    if (action.type.startsWith('crown-series-') && !this.allowCrownSeries) return { status: 'rejected' };
     if (action.type === 'apply-point-plan' && !this.allowPointPlans) return { status: 'rejected' };
     const before = snapshot.save;
     const ext = this.extension;
