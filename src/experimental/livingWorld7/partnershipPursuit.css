@@ -1,0 +1,10 @@
+.lw-partnership-pursuit .lw-partnership-actions {display:flex; flex-wrap:wrap; gap:6px; padding:0 8px 8px;}
+.lw-partnership-pursuit > p {margin-inline:8px;}
+.lw-partnership-pursuit .lw-partnership-actions > .x2-btn {
+  min-width:44px;
+  min-height:44px;
+  max-width:100%;
+  padding-block:4px;
+  white-space:normal;
+  overflow-wrap:anywhere;
+}

@@ -32,6 +32,7 @@ import { DUET_CLUB_EMBLEMS, DUET_CUP_MEDALS } from '../duetVisualExcellence/care
 import { CareerArtImg } from '../duetVisualExcellence/CareerArtImg';
 import './clubhouseCareer.css';
 import { AfterCrown, TitleMomentCard, WorldBook } from '../livingWorld7/LivingWorld';
+import { PartnershipPursuit, type PartnershipPursuitControls } from '../livingWorld7/PartnershipPursuitPanel';
 import { SeasonCard } from '../livingWorld7/SeasonCard';
 import { ClubBoard } from '../livingWorld7/ClubBoard';
 import { livingWorldEnabled } from '../livingWorld7/worldModel';
@@ -68,6 +69,7 @@ export function WaveX2Career({
   onOpenCollection,
   rivalExhibition,
   sweepFollow,
+  partnershipControls,
   crownTraining,
   onPlanClubSet,
   onPrepareWorldPair,
@@ -106,6 +108,7 @@ export function WaveX2Career({
   onOpenArenaCup?: (event: DeltaArenaEvent, keyboard: boolean) => void;
   onOpenArenaTours?: (keyboard: boolean) => void;
   onOpenCollection?: (keyboard: boolean) => void;
+  partnershipControls?: PartnershipPursuitControls;
   sweepFollow?: { toggle: () => void; progress?: { value: number; max: number } };
   rivalExhibition?: { search: string; sideEnabled: boolean; open: (club: number, rival: string, plan: MatchPlan, side: CourtSide | undefined, rivalChoices: boolean, opener: HTMLButtonElement, keyboard: boolean) => void };
   crownTraining?: { rival: string; open: (keyboard: boolean) => void };
@@ -193,6 +196,7 @@ export function WaveX2Career({
               followSweep={sweepFollow?.toggle} following={Boolean(sweepFollow?.progress)} />
           </details>)}
 
+      {livingWorld && partnershipControls && <PartnershipPursuit state={state} t={t} controls={partnershipControls} />}
       {clubhouse && living && !disabled && onPlanClubSet &&
         <ClubSetPlanning state={state} ru={ru} t={t} onChoose={onPlanClubSet} />}
       {clubhouseWorld ? (

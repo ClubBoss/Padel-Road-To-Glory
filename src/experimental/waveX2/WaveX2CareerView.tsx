@@ -1,3 +1,4 @@
+import { partnershipPursuit, startPartnershipPursuit, type PartnershipPursuit } from '../livingWorld7/partnershipPursuit';
 import { clubGoalResultNote, currentClubGoal, matchesClubGoal, readClubGoalPin, startClubGoalPin, writeClubGoalPin } from '../livingWorld7/clubGoal';
 import { livingWorldEnabled } from '../livingWorld7/worldModel';
 import { PLAN_LABELS } from './LivingPlans';
@@ -547,6 +548,9 @@ export function WaveX2CareerView({
 
   const careerNotes = new URLSearchParams(location.search).get('careerNotes4') === '1';
   const mayNavigateJournal = !disabled && !onReopen && !problemText && !pendingPlay && !modal;
+  const [partnershipGoal, setPartnershipGoal] = useState<PartnershipPursuit>();
+  const partnershipEnabled = Boolean(clubhouse && playtest && living && integrity && livingV05 && presentationNamespace &&
+    livingWorldEnabled(location.search) && new URLSearchParams(location.search).get('partnership1') === '1');
   const followClubGoalEnabled = Boolean(clubhouse && playtest && living && integrity && livingV05 && presentationNamespace &&
     livingWorldEnabled(location.search) && new URLSearchParams(location.search).get('clubGoal1') === '1');
   const [clubGoal, setClubGoal] = useState(() => followClubGoalEnabled && presentationNamespace
@@ -1440,6 +1444,20 @@ export function WaveX2CareerView({
                 rivalChoices: rivalChoices && canUseClubRivalChoices(state, club, rival, exhibitionQuery),
                 career: state.athlete.createdAtMs, seq: state.matchSeq, opener, keyboard });
             } } : undefined}
+            partnershipControls={partnershipEnabled && presentationNamespace && mayNavigateJournal ? {
+              namespace: presentationNamespace, goal: partnershipGoal, intent: matchdayIntent,
+              choose: partner => setPartnershipGoal(startPartnershipPursuit(state, presentationNamespace, partner)),
+              stop: () => setPartnershipGoal(undefined),
+              open: keyboard => {
+                const action = partnershipPursuit(state, presentationNamespace, partnershipGoal, matchdayIntent)?.action;
+                if (action?.kind === 'setup') goFromControl('matchday', keyboard);
+                if (action?.kind === 'roster' && matchdayIntent) {
+                  partnerDetour.current = developmentPreparationTarget(state, matchdayIntent, 'live', plan,
+                    courtSideEnabled ? courtSide : undefined);
+                  goFromControl('athlete', keyboard, 'partner');
+                }
+              },
+            } : undefined}
             sweepFollow={followClubGoalEnabled && mayNavigateJournal && presentationNamespace &&
               (followedClub || startClubGoalPin(state)) ? { progress: followedClub?.progress, toggle: () => {
                 const pin = followedClub ? undefined : startClubGoalPin(state);
