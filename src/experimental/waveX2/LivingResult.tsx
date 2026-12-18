@@ -139,7 +139,6 @@ export function LivingResult({
   const receiptSheet = useRef<HTMLElement>(null);
   const receiptBody = useRef<HTMLDivElement>(null);
   const receiptFooter = useRef<HTMLElement>(null);
-  const ordinaryInitialAction = useRef<HTMLButtonElement>(null);
   const recapDestinationId = useId();
   const titleObjectiveId = useId();
   const quickControlNoteId = useId();
@@ -445,9 +444,11 @@ export function LivingResult({
     };
     measure();
     if (!sheet.contains(document.activeElement)) {
-      const action = ordinaryInitialAction.current;
-      const start = sheet.dataset.receiptScroll === 'shared' || !action || action.disabled ? body : action;
-      start.focus({ preventScroll: true });
+      // The next button is an action, not the arrival point. Starting focus
+      // there can pull a newly crowded receipt past its result and rewards.
+      body.focus({ preventScroll: true });
+      body.scrollTop = 0;
+      sheet.scrollTop = 0;
     }
     const observer = typeof ResizeObserver === 'undefined' ? undefined : new ResizeObserver(measure);
     observer?.observe(backdrop);
@@ -664,7 +665,7 @@ export function LivingResult({
             </section>
           )}
           {immediateAction && <button type="button" autoFocus={!adaptiveReceipt && !prioritizeFirstWinGear}
-            ref={adaptiveReceipt ? ordinaryInitialAction : prioritizeFirstWinGear ? focusFirstWinAction : undefined} className="x2-cta is-block"
+            ref={!adaptiveReceipt && prioritizeFirstWinGear ? focusFirstWinAction : undefined} className="x2-cta is-block"
             data-testid={reward.won ? 'wx-reward-next' : 'wx-reward-rematch'} disabled={busy}
             aria-label={reward.won ? qualification?.titleReady ? `${primaryLabel} · ${qualification.rival}` : primaryLabel : `${primaryLabel} · ${reward.rival}`}
             aria-describedby={titleObjective ? titleObjectiveId : firstWinRetry ? firstWinRetryId : recapNext && reward.won && !qualification?.titleReady ? recapDestinationId : undefined}
@@ -688,7 +689,7 @@ export function LivingResult({
             </button>}
             {!quickTrainingFirst && trainAction}
             <button type="button" autoFocus={!adaptiveReceipt && !immediateAction && !prioritizeFirstWinGear}
-              ref={!immediateAction ? adaptiveReceipt ? ordinaryInitialAction : prioritizeFirstWinGear ? focusFirstWinAction : undefined : undefined} className="x2-btn is-quiet" data-testid="wx-reward-home" disabled={busy} onClick={event => onHome(event.detail === 0)}>
+              ref={!adaptiveReceipt && !immediateAction && prioritizeFirstWinGear ? focusFirstWinAction : undefined} className="x2-btn is-quiet" data-testid="wx-reward-home" disabled={busy} onClick={event => onHome(event.detail === 0)}>
               <Home size={15} aria-hidden="true" />{t('Home', 'Домой')}
             </button>
           </div>
