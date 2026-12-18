@@ -1,3 +1,10 @@
+import { spawnSync } from 'node:child_process';
+import { createHash } from 'node:crypto';
+import { copyFileSync, mkdirSync, mkdtempSync, realpathSync, rmSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
+import { fileURLToPath } from 'node:url';
+
 import { clubExhibitionEnabled } from '../src/experimental/livingWorld7/clubExhibition';
 import { livingUniverseEnabled } from '../src/experimental/livingUniverse/LivingUniverse';
 import { isLivingV05 } from '../src/experimental/livingCareerV05/livingV05';
@@ -70,5 +77,60 @@ describe('explicit full career composition', () => {
     expect(clubExhibitionEnabled(localCareerUrl({profile:'full', disable:['clubExhibition1']}).search)).toBe(false);
     expect(() => localCareerUrl({profile:'arena'})).toThrow();
     expect(() => localCareerUrl({profile:'full', disable:['inc2']})).toThrow();
+  });
+});
+
+describe('exact local career artifact preview', () => {
+  const html = '<!doctype html><title>exact build</title>';
+  const exactHash = createHash('sha256').update(html).digest('hex');
+
+  function cli(args, builtHtml = html) {
+    const root = realpathSync(mkdtempSync(join(tmpdir(), 'career-preview-')));
+    try {
+      const scripts = join(root, 'scripts');
+      const viteDir = join(root, 'node_modules/vite/bin');
+      mkdirSync(scripts);
+      mkdirSync(viteDir, { recursive: true });
+      copyFileSync(fileURLToPath(new URL('./local-career-profile.mjs', import.meta.url)),
+        join(scripts, 'local-career-profile.mjs'));
+      writeFileSync(join(viteDir, 'vite.js'),
+        "console.log('VITE_LAUNCH ' + JSON.stringify(process.argv.slice(2)));");
+      if (builtHtml !== null) {
+        mkdirSync(join(root, 'dist'));
+        writeFileSync(join(root, 'dist/index.html'), builtHtml);
+      }
+      const run = spawnSync(process.execPath, [join(scripts, 'local-career-profile.mjs'), ...args],
+        { cwd: scripts, encoding: 'utf8' });
+      expect(run.error).toBeUndefined();
+      return run;
+    } finally {
+      rmSync(root, { recursive: true, force: true });
+    }
+  }
+
+  it('keeps the ordinary dev command with no built artifact', () => {
+    const run = cli(['--port=5500'], null);
+    expect(run.status).toBe(0);
+    expect(run.stdout).toContain('VITE_LAUNCH ["--host","127.0.0.1","--port","5500","--strictPort"]');
+  });
+
+  it('serves the checked artifact on loopback with the existing profile URL', () => {
+    const run = cli(['--preview', `--html-sha256=${exactHash}`, '--port=5500', '--profile=full']);
+    expect(run.status, run.stderr).toBe(0);
+    expect(run.stdout).toContain(localCareerUrl({ port: 5500, profile: 'full' }).href);
+    expect(run.stdout).toContain('VITE_LAUNCH ["preview","--outDir","dist","--host","127.0.0.1","--port","5500","--strictPort"]');
+  });
+
+  it.each([
+    [['--preview'], html, /requires --html-sha256/],
+    [['--preview', '--html-sha256=bad'], html, /64 hexadecimal characters/],
+    [['--preview', `--html-sha256=${exactHash}`], null, /Missing dist\/index\.html/],
+    [['--preview', `--html-sha256=${exactHash}`], html + 'changed', /SHA-256 mismatch/],
+    [[`--html-sha256=${exactHash}`], html, /only valid with --preview/],
+  ])('fails closed before starting Vite (%s)', (args, builtHtml, reason) => {
+    const run = cli(args, builtHtml);
+    expect(run.status).not.toBe(0);
+    expect(run.stderr).toMatch(reason);
+    expect(run.stdout).not.toContain('VITE_LAUNCH');
   });
 });

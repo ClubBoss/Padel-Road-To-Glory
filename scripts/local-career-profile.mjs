@@ -1,4 +1,6 @@
 import { spawn } from 'node:child_process';
+import { createHash } from 'node:crypto';
+import { readFileSync } from 'node:fs';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 
 const prerequisites = [
@@ -35,16 +37,44 @@ export function localCareerUrl({ port = 5197, lang = 'en', disable = [], profile
 
 if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
   const options = { disable: [] };
+  let preview = false;
+  let expectedHash;
   for (const arg of process.argv.slice(2)) {
     if (arg.startsWith('--disable=')) options.disable.push(arg.slice(10));
     else if (arg.startsWith('--port=')) options.port = Number(arg.slice(7));
     else if (arg.startsWith('--lang=')) options.lang = arg.slice(7);
     else if (arg.startsWith('--profile=')) options.profile = arg.slice(10);
+    else if (arg === '--preview') preview = true;
+    else if (arg.startsWith('--html-sha256=')) {
+      if (expectedHash !== undefined) throw new Error('Supply --html-sha256 only once');
+      expectedHash = arg.slice('--html-sha256='.length);
+    }
     else throw new Error(`Unknown input: ${arg}`);
   }
   const url = localCareerUrl(options);
+  if (preview) {
+    if (expectedHash === undefined) throw new Error('--preview requires --html-sha256=<expected digest>');
+    if (!/^[0-9a-f]{64}$/i.test(expectedHash)) throw new Error('--html-sha256 must be 64 hexadecimal characters');
+    let html;
+    try {
+      html = readFileSync(new URL('../dist/index.html', import.meta.url));
+    } catch (error) {
+      if (error.code === 'ENOENT') throw new Error('Missing dist/index.html; build the intended candidate first');
+      throw error;
+    }
+    const actualHash = createHash('sha256').update(html).digest('hex');
+    if (actualHash !== expectedHash.toLowerCase()) throw new Error(`dist/index.html SHA-256 mismatch (expected ${expectedHash}, found ${actualHash})`);
+    console.log(`Verified preview entry HTML: SHA-256 ${actualHash}`);
+  } else if (expectedHash !== undefined) {
+    throw new Error('--html-sha256 is only valid with --preview');
+  }
   console.log(`Local career: ${url.href}\nUses the existing local incremental playtest save for this browser and port. Use a separate profile for a fresh career.`);
   const vite = fileURLToPath(new URL('../node_modules/vite/bin/vite.js', import.meta.url));
-  const server = spawn(process.execPath, [vite, '--host', '127.0.0.1', '--port', url.port, '--strictPort'], { stdio: 'inherit' });
+  const serverArgs = ['--host', '127.0.0.1', '--port', url.port, '--strictPort'];
+  if (preview) serverArgs.unshift('preview', '--outDir', 'dist');
+  const server = spawn(process.execPath, [vite, ...serverArgs], {
+    stdio: 'inherit',
+    ...(preview ? { cwd: new URL('../', import.meta.url) } : {}),
+  });
   server.on('exit', code => { process.exitCode = code ?? 1; });
 }
