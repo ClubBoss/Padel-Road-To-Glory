@@ -1964,11 +1964,12 @@ export function WaveX2CareerView({
             if (tone === 'milestone') go('career'); else playNext();
           }}
           nextLive={Boolean(next?.live)} nextIntent={next} clubGoalNote={followedResult?.text}
-          story={<>{careerBuildNamespace && careerBuild && convergence && !resultBusy && !pendingPlay && !onReopen && !problemText &&
-            <ResultBuildStep state={state} rpg={convergence.rpg} build={careerBuild} ru={ru} t={t} onOpen={keyboard => {
+          buildStep={careerBuildNamespace && careerBuild && convergence && !resultBusy && !pendingPlay && !onReopen && !problemText
+            ? <ResultBuildStep state={state} rpg={convergence.rpg} build={careerBuild} ru={ru} t={t} onOpen={keyboard => {
               onDismissReward();
               goFromControl('athlete', keyboard, 'training');
-            }} />}<LivingStoryTeaser state={state} ru={ru} seen={storySeen} context="result" result={rewardInfo}
+            }} /> : undefined}
+          story={<LivingStoryTeaser state={state} ru={ru} seen={storySeen} context="result" result={rewardInfo}
             onOpen={() => {
               // Keep the earned first-win chapter and its next ordinary set in the same journey.
               if (livingV05 && state.wins === 1 && state.cleared === 0 && winDevelopment && !resultBusy && !pendingPlay) {
@@ -1976,7 +1977,7 @@ export function WaveX2CareerView({
               }
               onDismissReward();
               openLivingJournal();
-            }} /></>}
+            }} />}
           onHome={keyboard => {
             // Declining preparation must not silently rotate the losing matchup.
             if (investment) prepareFromResult(true);

@@ -78,6 +78,8 @@ interface LivingResultProps {
   nextIntent?: NextMatch | null;
   onHome: (keyboard: boolean) => void;
   story?: ReactNode;
+  /** Optional career build step (careerBuild1), shown just before the story teaser. */
+  buildStep?: ReactNode;
   clubGoalNote?: string;
 }
 
@@ -154,7 +156,7 @@ function qualifyingNext(state: DeltaState, reward: WaveXRewardInfo, record: Live
 export function LivingResult({
   premium2 = false, clubhouse = false, cupAvailableAfterCrown = false, conciseLossResult = false,
   state, reward, liveRecord, resultPP, livePpBlock, rpgGain, athleteRpg, keyboardSafe, experience, explainRewardSource, preserveLossTraining, newPoint, canSpendDevelopmentPoint, bankedWinDevelopmentRival, firstWinFreeTraining, trainerInvestment, onDevelopment, t, ru, busy, equipping, equipFailed, problemText,
-  onEquip, onViewGear, onReviewUpgrade, trialDecision, onReviewCrownSeries, onRematch, onTrain, changeoverReview, liveLossSetupReview, liveWinSetupReview, quickControlReview, onNext, nextLive, nextIntent, onHome, story, clubGoalNote,
+  onEquip, onViewGear, onReviewUpgrade, trialDecision, onReviewCrownSeries, onRematch, onTrain, changeoverReview, liveLossSetupReview, liveWinSetupReview, quickControlReview, onNext, nextLive, nextIntent, onHome, story, buildStep, clubGoalNote,
 }: LivingResultProps) {
   const dialog = useRef<HTMLDivElement>(null);
   const receiptSheet = useRef<HTMLElement>(null);
@@ -720,6 +722,7 @@ export function LivingResult({
             {t('Legacies Cup is available in Career.', 'Кубок наследия доступен в карьере.')}
           </p>}
           {clubGoalNote && <p className="living-result-note" data-testid="result-club-goal">{clubGoalNote}</p>}
+          {buildStep}
           {story}
           {prioritizeFirstWinGear && trainerReview}
         </div>
