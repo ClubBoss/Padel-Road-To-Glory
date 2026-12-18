@@ -35,6 +35,25 @@ function render(props: Partial<Parameters<typeof WaveX2Matchday>[0]> & Pick<Para
 }
 
 describe('Live Matchday pair plan', () => {
+  it('keeps the goal opponent an explicit ordinary setup choice without changing Play, title or saved set', async () => {
+    const {fresh, authority} = await createCareer();
+    const state = fresh.save.delta;
+    const choose=vi.fn();
+    const clubGoalChoice={rival:'Nora & Sam', select:choose};
+    const props={state, intent:matchIntent(state,{kind:'ordinary',name:'Mia & Leo'}),
+      clubhouse:true, premiumProgram:true, clubGoalChoice};
+    const marker='data-testid="wx-matchday-club-goal-choice"';
+    const html=render(props);
+    expect(html).toContain(marker);
+    expect(html).toContain('Club goal: prepare vs Nora &amp; Sam');
+    expect(html).toContain('data-testid="wx-play-now"');
+    expect(render({...props,pending:true})).not.toContain(marker);
+    expect(render({...props,intent:{...props.intent!, champion:true}})).not.toContain(marker);
+    expect(render({...props,state:prepareDeltaMatch(state,false,'balanced')})).not.toContain(marker);
+    expect(choose).not.toHaveBeenCalled();
+    expect(await authority.read(fresh.row.careerId)).toEqual(fresh.row);
+  });
+
   it('exposes deliberate save and restore only on fresh editable Matchday', async () => {
     const { fresh, authority } = await createCareer();
     const state = fresh.save.delta;

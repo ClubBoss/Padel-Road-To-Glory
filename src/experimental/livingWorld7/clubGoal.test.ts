@@ -4,8 +4,8 @@ import { initializeFunctionalWorld, recordCareerWorld } from '../v10d/career';
 import { createArchiveCareer } from '../v10g/sportFirst';
 import type { DeltaState } from '../w19/deltaEngine';
 import type { WaveXRewardInfo } from '../waveX/WaveXCareerView';
-import { matchIntent } from '../waveX2/waveX2Model';
-import { clubGoalResultNote, currentClubGoal, matchesClubGoal, readClubGoalPin, startClubGoalPin, writeClubGoalPin } from './clubGoal';
+import { matchIntent, nextMatch } from '../waveX2/waveX2Model';
+import { clubGoalHomeLine, clubGoalOrdinaryTarget, clubGoalResultNote, currentClubGoal, matchesClubGoal, readClubGoalPin, startClubGoalPin, writeClubGoalPin } from './clubGoal';
 
 const base = initializeFunctionalWorld(createArchiveCareer(1000, 'sport-stable'));
 const play = (s: DeltaState, rival: string, won: boolean, champion = false) => ({
@@ -77,4 +77,26 @@ describe('following an existing club goal without changing the career', () => {
     expect(readClubGoalPin('one', storage)).toBeUndefined();
     expect(JSON.stringify(base)).toBe(before);
   });
+});
+
+it('steers only an eligible Home play after the setback and reports the actual displayed pair', () => {
+  const pin = startClubGoalPin(base)!;
+  const won = play(base, 'Mia & Leo', true);
+  const lost = play(won, 'Nora & Sam', false);
+  const goal = currentClubGoal(lost, pin, false);
+  const rotatingDefault = nextMatch(lost);
+  const goalTarget = clubGoalOrdinaryTarget(lost, goal);
+  expect(rotatingDefault.rivalName).toBe('Mia & Leo');
+  expect(goalTarget?.pick).toEqual(ordinary('Nora & Sam'));
+  expect(goalTarget?.intent.ordinaryName).toBe('Nora & Sam');
+  expect(clubGoalHomeLine(goal, goalTarget?.intent, false)).toBe('Club goal · 1/3 pairs beaten · next: Nora & Sam');
+  expect(clubGoalHomeLine(goal, rotatingDefault, false)).toBe('Club goal · 1/3 pairs beaten');
+  expect(clubGoalHomeLine(goal, undefined, true)).toBe('Цель клуба · обыграно пар 1/3');
+  const ready = { ...play(won, 'Nora & Sam', true), localWins: 2 };
+  expect(nextMatch(ready).champion).toBe(true);
+  expect(clubGoalOrdinaryTarget(ready, currentClubGoal(ready, pin, false))).toBeUndefined();
+  expect(clubGoalOrdinaryTarget({...lost,draft:{} as never}, goal)).toBeUndefined();
+  expect(clubGoalOrdinaryTarget({...lost,sportResearch:'durable-arena'}, goal)).toBeUndefined();
+  expect(clubGoalOrdinaryTarget({...lost,trialPartner:'sofia'}, goal)).toBeUndefined();
+  expect(clubGoalOrdinaryTarget(lost, undefined)).toBeUndefined();
 });

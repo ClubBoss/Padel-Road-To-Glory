@@ -10,7 +10,7 @@ import type { DrillPlanTarget } from '../incrementalV02/HomeDrillItinerary';
 import { sameAcademyRematch } from './academyRematch';
 import { useObjectivePreference } from '../livingWorld7/useObjectivePreference';
 import { partnershipPreference, partnershipPursuit, startPartnershipPursuit } from '../livingWorld7/partnershipPursuit';
-import { clubGoalPreference, clubGoalResultNote, currentClubGoal, matchesClubGoal, startClubGoalPin } from '../livingWorld7/clubGoal';
+import { clubGoalHomeLine, clubGoalOrdinaryTarget, clubGoalPreference, clubGoalResultNote, currentClubGoal, matchesClubGoal, startClubGoalPin } from '../livingWorld7/clubGoal';
 import { livingWorldEnabled } from '../livingWorld7/worldModel';
 import { PLAN_LABELS } from './LivingPlans';
 import { LivePractice } from '../livePractice/LivePractice';
@@ -617,6 +617,11 @@ export function WaveX2CareerView({
     followClubGoalEnabled && goalStorageReady ? presentationNamespace : undefined, careerIdentity, clubGoalPreference);
   const partnershipGoal = partnership.value;
   const followedClub = followClubGoalEnabled ? currentClubGoal(state, clubGoal, ru) : undefined;
+  // Do not feed the goal into the shared default (Result, Journal, or other setup routes).
+  const ordinaryClubGoal = mayNavigateJournal && !choice && !preparedIntent && !state.draft
+    ? clubGoalOrdinaryTarget(state, followedClub) : undefined;
+  const homeGoalIntent = plan === 'balanced' && courtSide === undefined ? ordinaryClubGoal?.intent : undefined;
+  const homeIntent = preparedIntent ?? homeGoalIntent ?? intent;
   const followedResult = followClubGoalEnabled && modal && !problemText && !onReopen
     ? clubGoalResultNote(state, clubGoal, rewardInfo, liveRecord, ru) : undefined;
   useEffect(() => {
@@ -1371,13 +1376,15 @@ export function WaveX2CareerView({
             disabled={disabled || (preparedDevelopment && Boolean(problemText || onReopen))}
             busyPlay={pendingPlay}
             omitUncommittedLineup={preserveDeclinedRematch}
-            intent={preparedIntent ?? intent}
+            intent={homeIntent}
+            clubGoalLine={mayNavigateJournal ? clubGoalHomeLine(followedClub, preparedDevelopment ? undefined : homeIntent, ru) : undefined}
             preparedRematch={Boolean(preparedIntent) && !preparedDevelopment}
             preparedDevelopment={preparedDevelopment}
             savedSet={clubhouse && state.draft ? savedSetPhase(canPlayLive, checkpoint?.attempts.length ?? 0, Boolean(finished), liveCheckpointProblem) : undefined}
             explicitChoice={Boolean(choice)}
             integrity={integrity}
-            onPlay={preparedDevelopment ? () => openMatchday() : preparedIntent ? () => void play(preparedIntent) : playNext}
+            onPlay={preparedDevelopment ? () => openMatchday() : preparedIntent ? () => void play(preparedIntent)
+              : homeGoalIntent ? () => void play(homeGoalIntent) : playNext}
             onOpenMatchday={openMatchday}
             onOpenActiveTour={clubhouse && living && mayNavigateJournal && state.tour?.active && livingArenaAvailable(state)
               ? openArenaDrawer : undefined}
@@ -1536,6 +1543,9 @@ export function WaveX2CareerView({
             clubGoalNote={followedClub && mayNavigateJournal && matchesClubGoal(matchdayIntent, followedClub)
               ? t(`Club goal · ${followedClub.progress.value}/${followedClub.progress.max} pairs beaten`,
                  `Цель клуба · обыграно пар ${followedClub.progress.value}/${followedClub.progress.max}`) : undefined}
+            clubGoalChoice={ordinaryClubGoal && !matchdayKitSaving && !openArena &&
+              ordinaryClubGoal.intent.rivalName !== matchdayIntent?.rivalName
+              ? {rival: ordinaryClubGoal.pick.name, select: () => chooseMatchday(ordinaryClubGoal.pick)} : undefined}
             schoolPrepCue={schoolPrepCue}
             earthRemainingMs={completeRpg && !onReopen && !problemText ? convergence?.earth : undefined}
             formation={courtSideEnabled ? {side: state.draft?.courtSideV1 ?? courtSide, select: selectMatchdaySide} : undefined}

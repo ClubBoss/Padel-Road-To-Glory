@@ -71,6 +71,7 @@ export function WaveX2Home({
   onUpgradeHome,
   onCollect,
   incremental,
+  clubGoalLine,
 }: {
   isX3?: boolean;
   playtest?: boolean;
@@ -111,6 +112,7 @@ export function WaveX2Home({
   onCollect: () => void;
   /** V0.2 incremental slice (flag-gated): its home tier drives the room art, and its panel replaces the cosmetic move and sponsor chip. */
   incremental?: { tier: number; tiers: number; panel: ReactNode };
+  clubGoalLine?: string;
 }) {
   const tier = Math.max(0, Math.min(3, incremental ? incremental.tier : state.housing));
   const plate = resolveX2RoomPlate(tier);
@@ -327,6 +329,7 @@ export function WaveX2Home({
                 ? next?.champion ? t('Win the club title','Выиграть титул клуба')
                   : t(`To unlock title set · ${progress.wins}/${progress.needed}`, `До титульного сета · ${progress.wins}/${progress.needed}`)
                 : goal)}</p>
+              {clubGoalLine && !draftOpen && !activeTour && <p className="x2-small" data-testid="wx-home-club-goal">{clubGoalLine}</p>}
             </div>
           ) : (
             <div>

@@ -2,7 +2,7 @@ import type { LiveMatchRecord } from '../liveSettlement/record';
 import { FRONTIERS } from '../w181/idleBattlerEngine';
 import type { DeltaState } from '../w19/deltaEngine';
 import type { WaveXRewardInfo } from '../waveX/WaveXCareerView';
-import { matchIntent, venueName, type NextMatch } from '../waveX2/waveX2Model';
+import { matchIntent, nextMatch, venueName, type NextMatch } from '../waveX2/waveX2Model';
 import { clubLegacy, seasonView } from './seasonModel';
 import { objectivePreference, type ObjectiveRead, type ObjectiveWrite } from './objectivePreference';
 
@@ -89,4 +89,20 @@ export function clubGoalResultNote(state: DeltaState, pin: ClubGoalPin | undefin
       : `${venue}: goal complete · every pair beaten ${legacy.total}/${legacy.total}`
     : ru ? `${venue}: цель закрыта с титулом · обыграно пар ${legacy.beaten}/${legacy.total}`
       : `${venue}: goal closed with the title · pairs beaten ${legacy.beaten}/${legacy.total}` };
+}
+
+/** A followed goal may only replace a fresh, rotating ordinary match. */
+export function clubGoalOrdinaryTarget(state: DeltaState, goal: ReturnType<typeof currentClubGoal>) {
+  const pick = goal?.pick;
+  if (pick?.kind !== 'ordinary' || !canFollow(state) || state.trialPartner || nextMatch(state).champion) return;
+  const intent = matchIntent(state, pick);
+  if (intent?.live && intent.ordinaryName === pick.name) return {pick, intent};
+}
+
+export function clubGoalHomeLine(goal: ReturnType<typeof currentClubGoal>, shown: NextMatch | null | undefined, ru: boolean) {
+  if (!goal) return;
+  const { value, max } = goal.progress;
+  const next = matchesClubGoal(shown, goal) && !shown?.champion ? goal.pickName : undefined;
+  return (ru ? `Цель клуба · обыграно пар ${value}/${max}` : `Club goal · ${value}/${max} pairs beaten`) +
+    (next ? (ru ? ` · далее: ${next}` : ` · next: ${next}`) : '');
 }

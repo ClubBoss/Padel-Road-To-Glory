@@ -102,6 +102,7 @@ export function WaveX2Matchday({
   latestSetCredit,
   schoolPrepCue,
   clubGoalNote,
+  clubGoalChoice,
   academyPractice = false,
   academyRematchCue = false,
   earthRemainingMs,
@@ -146,6 +147,7 @@ export function WaveX2Matchday({
   latestSetCredit?: string;
   schoolPrepCue?: ReactNode;
   clubGoalNote?: string;
+  clubGoalChoice?: { rival: string; select: () => void };
   academyPractice?: boolean;
   academyRematchCue?: boolean;
   earthRemainingMs?: number;
@@ -552,6 +554,11 @@ export function WaveX2Matchday({
       <section className="x2-card is-flat matchday-game-plan" style={{ padding: 0, border: 0 }}>
         {schoolPrepCue}
         {clubGoalNote && <p className="x2-small" data-testid="wx-matchday-club-goal">{clubGoalNote}</p>}
+        {clubGoalChoice && !draft && live && !isTitle && !arenaEvent && !tour && !invalid && !disabled && !pending &&
+          <button type="button" className="x2-btn is-small" style={{ minHeight:44 }}
+            data-testid="wx-matchday-club-goal-choice" onClick={clubGoalChoice.select}>
+            {t(`Club goal: prepare vs ${clubGoalChoice.rival}`, `Цель клуба: подготовка против ${clubGoalChoice.rival}`)}
+          </button>}
         {playtest && living && liveOnly && !invalid && state.athlete.economy?.ledgerVersion === 2 &&
           <MatchdayTrainingCommitment state={state} ru={ru} t={t}
             earthRemainingMs={clubhouse && !disabled ? earthRemainingMs : undefined} />}
