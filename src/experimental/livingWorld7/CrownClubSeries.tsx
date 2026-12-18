@@ -11,12 +11,16 @@ export type CrownSeriesControls = {
   start: (first:string)=>void;
   play: (id:number,rival:string,plan:MatchPlan)=>void;
   cancel: (id:number)=>void;
+  preparation?: {
+    plan?: MatchPlan;
+    open: (tab:'training' | 'equipment',plan:MatchPlan,keyboard:boolean)=>void;
+  };
 };
 
 export function CrownClubSeries({state,controls,t,ru,busy}:{
   state:DeltaState;controls:CrownSeriesControls;t:T;ru:boolean;busy:boolean;
 }) {
-  const [plan,setPlan]=useState<MatchPlan>('balanced');
+  const [plan,setPlan]=useState<MatchPlan>(controls.preparation?.plan ?? 'balanced');
   const {active,latest}=controls.book ?? {};
   const next=nextCrownSeriesPair(controls.book);
   const usable=canUseCrownSeries(state) && !busy;
@@ -37,6 +41,12 @@ export function CrownClubSeries({state,controls,t,ru,busy}:{
             {DELTA_PLANS.map(p=><option key={p} value={p}>{labels[p]}</option>)}
           </select>
         </label>
+        {controls.preparation && <div className="x2-row">
+          <button type="button" className="x2-btn is-quiet" disabled={!usable} data-testid="wx-crown-series-training"
+            onClick={event=>controls.preparation?.open('training',plan,event.detail===0)}>{t('Review training','Открыть тренировку')}</button>
+          <button type="button" className="x2-btn is-quiet" disabled={!usable} data-testid="wx-crown-series-equipment"
+            onClick={event=>controls.preparation?.open('equipment',plan,event.detail===0)}>{t('Review equipment','Открыть экипировку')}</button>
+        </div>}
         <button className="x2-btn" type="button" data-testid="wx-crown-series-play" disabled={!usable}
           onClick={()=>controls.play(active.id,next,plan)}>{t(`Play Quick set vs ${next}`,`Быстрый сет против ${next}`)}</button>
       </>}

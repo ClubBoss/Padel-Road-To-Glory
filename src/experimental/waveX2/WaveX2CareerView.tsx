@@ -3,6 +3,7 @@ import type { VerifiedTrialPartner } from '../liveSettlement/verifiedTrialPartne
 import { trialResultTarget } from './trialResultTarget';
 import { applyPastSeriesCase, pastSeriesCaseEnabled } from './pastSeriesCase';
 import type { CrownSeriesControls } from '../livingWorld7/CrownClubSeries';
+import { crownSeriesPreparation, currentCrownSeriesPreparation, type CrownSeriesPreparation } from '../livingWorld7/postCrownSeries';
 import { drillLeg, drillTargetKey, phaseOf, readDrillPlan, restorableDrillSetup } from '../incrementalV02/twoDrillPlan';
 import type { DrillPlanTarget } from '../incrementalV02/HomeDrillItinerary';
 import { sameAcademyRematch } from './academyRematch';
@@ -590,6 +591,19 @@ export function WaveX2CareerView({
 
   const careerNotes = new URLSearchParams(location.search).get('careerNotes4') === '1';
   const mayNavigateJournal = !disabled && !onReopen && !problemText && !pendingPlay && !modal;
+  const [seriesVisit, setSeriesVisit] = useState<CrownSeriesPreparation>();
+  const activeSeriesVisit = currentCrownSeriesPreparation(state,crownSeries?.book,seriesVisit);
+  const seriesRouteReady = Boolean(clubhouse && playtest && living && crownSeries && mayNavigateJournal);
+  const seriesReturnFocus = useRef<boolean | undefined>(undefined);
+  useLayoutEffect(() => {
+    if (tab !== 'career' || seriesReturnFocus.current === undefined) return;
+    const keyboard=seriesReturnFocus.current;
+    seriesReturnFocus.current=undefined;
+    const row=routeContent.current?.querySelector<HTMLElement>('[data-testid="wx-crown-series"]');
+    row?.scrollIntoView({block:'start'});
+    if (keyboard) row?.querySelector<HTMLButtonElement>('[data-testid="wx-crown-series-play"]')?.focus({preventScroll:true});
+  }, [tab]);
+
   const partnershipEnabled = Boolean(clubhouse && playtest && living && integrity && livingV05 && presentationNamespace &&
     livingWorldEnabled(location.search) && new URLSearchParams(location.search).get('partnership1') === '1');
   const followClubGoalEnabled = Boolean(clubhouse && playtest && living && integrity && livingV05 && presentationNamespace &&
@@ -1610,7 +1624,14 @@ export function WaveX2CareerView({
             } : undefined}
             onOpenArenaTours={clubhouse && playtest && living && mayNavigateJournal && !disabled && !state.draft && !state.tour?.active && livingArenaAvailable(state) && deltaTourUnlocked(state)
               ? keyboard => openArenaDrawer(keyboard) : undefined}
-            crownSeries={clubhouse && mayNavigateJournal ? crownSeries : undefined}
+            crownSeries={crownSeries && seriesRouteReady ? { ...crownSeries,
+              preparation: { plan:activeSeriesVisit?.plan, open:(sub,selectedPlan,keyboard) => {
+                const visit=crownSeriesPreparation(state,crownSeries.book,selectedPlan);
+                if (!visit) return;
+                setSeriesVisit(visit);
+                goFromControl('athlete',keyboard,sub);
+              } },
+            } : undefined}
             crownTraining={crownTrainingTarget ? { rival: crownTrainingTarget.rival, open: keyboard => {
               setChoice(undefined);
               rememberPreparation(crownTrainingTarget);
@@ -1681,6 +1702,11 @@ export function WaveX2CareerView({
           <strong>{t('Legacies Cup · Exhibition', 'Кубок наследия · Выставочный турнир')}</strong>
           <p className="x2-muted">{t('Win the Arena title to qualify.', 'Для участия завоюй титул Арены.')}</p>
         </aside>}
+        {tab === 'athlete' && (athleteTab === 'training' || athleteTab === 'equipment') && seriesRouteReady && activeSeriesVisit &&
+          <button type="button" className="x2-btn is-quiet" data-testid="wx-return-crown-series" onClick={event => {
+            seriesReturnFocus.current=event.detail===0;
+            goFromControl('career',event.detail===0);
+          }}>{t(`Back to series vs ${activeSeriesVisit.rival}`, `Назад в серию: ${activeSeriesVisit.rival}`)}</button>}
       </main>
 
       {blockedReceipt && (

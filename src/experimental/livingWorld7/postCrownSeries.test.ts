@@ -1,6 +1,6 @@
 import { expect,it } from 'vitest';
 import { createArchiveCareer } from '../v10g/sportFirst';
-import { CROWN_SERIES_RIVALS, nextCrownSeriesPair, startCrownSeries, playCrownSeriesRound, readCrownSeries, cancelCrownSeries } from './postCrownSeries';
+import { crownSeriesPreparation, currentCrownSeriesPreparation, CROWN_SERIES_RIVALS, nextCrownSeriesPair, startCrownSeries, playCrownSeriesRound, readCrownSeries, cancelCrownSeries } from './postCrownSeries';
 
 const fresh=createArchiveCareer(1000,'sport-stable');
 const crown={...fresh,cleared:4,titles:4,wins:4,matchSeq:10};
@@ -39,4 +39,18 @@ it('fails closed at authority boundaries, never accepts a wrong career or a tamp
   const entry=played.book.active!;
   expect(readCrownSeries({...played.book,active:{...entry,rounds:[{...entry.rounds[0],seq:999}]}},played.delta)).toBeUndefined();
   expect(readCrownSeries({...played.book,active:{...entry,rounds:[{...entry.rounds[0],gamesFor:99}]}},played.delta)).toBeUndefined();
+});
+
+it('keeps a reviewed tactic for the exact unplayed round through equipment or training changes only',()=>{
+  const book=startCrownSeries(crown,undefined,two,3)!;
+  const visit=crownSeriesPreparation(crown,book,'net_pressure')!;
+  const trained={...crown,athlete:{...crown.athlete,axes:{...crown.athlete.axes,power:crown.athlete.axes.power+1}}};
+  expect(visit).toMatchObject({id:3,rival:two,seq:crown.matchSeq,plan:'net_pressure'});
+  expect(currentCrownSeriesPreparation(trained,book,visit)).toEqual(visit);
+  expect(currentCrownSeriesPreparation({...crown,matchSeq:crown.matchSeq+1},book,visit)).toBeUndefined();
+  expect(currentCrownSeriesPreparation(crown,{...book,career:17},visit)).toBeUndefined();
+  expect(currentCrownSeriesPreparation(crown,{...book,active:{...book.active!,id:4}},visit)).toBeUndefined();
+  expect(currentCrownSeriesPreparation({...crown,trialPartner:'partner_sofia'},book,visit)).toBeUndefined();
+  const first=playCrownSeriesRound(crown,book,3,two,'balanced')!;
+  expect(currentCrownSeriesPreparation(first.delta,first.book,visit)).toBeUndefined();
 });

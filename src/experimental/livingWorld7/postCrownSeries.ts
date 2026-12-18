@@ -27,6 +27,24 @@ export function nextCrownSeriesPair(book?:CrownSeries) {
   return entry ? entry.rounds.length === 0 ? entry.first : entry.rounds.length === 1 ? others(entry.first) : undefined : undefined;
 }
 
+export type CrownSeriesPreparation = Readonly<{ career:number; id:number; seq:number; rival:string; plan:MatchPlan }>;
+
+/** Only the same untouched round may reclaim its reviewed plan. */
+export function crownSeriesPreparation(state:DeltaState, book:CrownSeries | undefined, plan:MatchPlan):CrownSeriesPreparation | undefined {
+  const rival=nextCrownSeriesPair(book);
+  if (!canUseCrownSeries(state) || !book?.active || book.career !== state.athlete.createdAtMs ||
+      !rival || !DELTA_PLANS.includes(plan)) return;
+  return {career:book.career,id:book.active.id,seq:state.matchSeq,rival,plan};
+}
+
+export function currentCrownSeriesPreparation(state:DeltaState, book:CrownSeries | undefined,
+  saved:CrownSeriesPreparation | undefined):CrownSeriesPreparation | undefined {
+  if (!saved) return;
+  const current=crownSeriesPreparation(state,book,saved.plan);
+  return current && current.career === saved.career && current.id === saved.id &&
+    current.seq === saved.seq && current.rival === saved.rival ? current : undefined;
+}
+
 export function startCrownSeries(state:DeltaState, book:CrownSeries | undefined, first:string, id:number):CrownSeries | undefined {
   if (!canUseCrownSeries(state) || book?.active || !CROWN_SERIES_RIVALS.includes(first) || !Number.isSafeInteger(id) || id < 1) return;
   return {version:1,career:state.athlete.createdAtMs,...(book?.latest ? {latest:book.latest} : {}),

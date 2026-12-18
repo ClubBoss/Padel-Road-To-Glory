@@ -22,3 +22,16 @@ it('makes an intentional ordered series playable with stock opponents and no ext
   expect(html).toContain(`Play Quick set vs ${second!.replace('&','&amp;')}`);
   expect(html).not.toContain('wx-crown-series-terminal');
 });
+
+it('offers stock training and equipment only once an active round exists and restores its selected tactic',()=>{
+  const state={...createArchiveCareer(1000,'sport-stable'),cleared:4,titles:4,wins:4,matchSeq:10};
+  const book=startCrownSeries(state,undefined,CROWN_SERIES_RIVALS[0]!,3);
+  const noop=()=>{};
+  const html=(active:typeof book,busy=false)=>renderToStaticMarkup(<CrownClubSeries state={state} ru={false} t={x=>x} busy={busy}
+    controls={{book:active,start:noop,play:noop,cancel:noop,preparation:{plan:'net_pressure',open:noop}}}/>);
+  expect(html(book)).toContain('data-testid="wx-crown-series-training"');
+  expect(html(book)).toContain('data-testid="wx-crown-series-equipment"');
+  expect(html(book)).toContain('value="net_pressure" selected=""');
+  expect(html(book,true)).toMatch(/disabled="" data-testid="wx-crown-series-training"/);
+  expect(html(undefined)).not.toContain('data-testid="wx-crown-series-training"');
+});
