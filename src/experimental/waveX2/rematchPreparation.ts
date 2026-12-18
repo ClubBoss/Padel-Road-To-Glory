@@ -82,7 +82,8 @@ export function crownTrainingPreparation(state: DeltaState, intent: NextMatch | 
 
 type TrainingMode = 'short' | 'focus' | 'coach';
 
-function sameOrdinaryLivePreparation(request: PreparationTarget, current?: PreparationTarget): boolean {
+/** Compare the validated plan fields; storage decoding need not keep field order. */
+export function sameOrdinaryLivePreparation(request: PreparationTarget, current?: PreparationTarget): boolean {
   return Boolean(current && !request.champion && request.development === 'live' &&
     request.career === current.career && request.seq === current.seq && request.frontier === current.frontier &&
     request.rival === current.rival && request.champion === current.champion && request.development === current.development &&

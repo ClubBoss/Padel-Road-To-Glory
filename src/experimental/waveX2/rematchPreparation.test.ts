@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { createArchiveCareer } from '../v10g/sportFirst';
 import { lockDeltaTactic, prepareDeltaMatch, settleDeltaMatch } from '../w19/deltaEngine';
-import { committedTrainingCyclePreparation, committedShortDrillPreparation, developmentPreparationTarget, standaloneLivePreparation, resultPreparationTarget, preparationChoice, readPreparationTarget, writePreparationTarget, type PreparationTarget } from './rematchPreparation';
+import { committedTrainingCyclePreparation, committedShortDrillPreparation, developmentPreparationTarget, sameOrdinaryLivePreparation, standaloneLivePreparation, resultPreparationTarget, preparationChoice, readPreparationTarget, writePreparationTarget, type PreparationTarget } from './rematchPreparation';
 import { advanceDevelopment, cancelHomeProgram, startCoach, startHomeProgram, toggleHomeProgram } from '../v10c/development';
 import { matchIntent } from './waveX2Model';
 
@@ -211,4 +211,15 @@ it('restores a standalone local ordinary Live plan only when exact scope and cur
     {...state,athlete:{...state.athlete,createdAtMs:now+1}},
     startHomeProgram(state,'agility'), prepareDeltaMatch(state,false,'balanced'),
   ]) expect(standaloneLivePreparation(blocked,restored)).toBeUndefined();
+});
+
+it('accepts saved plan readback without depending on JSON field order', () => {
+  const authored = developmentPreparationTarget(state, {rivalName:target.rival, champion:false}, 'live', 'net_pressure', 'left')!;
+  let raw = '';
+  writePreparationTarget('standalone', authored, {setItem: (_key, data) => {raw=data;}, removeItem: () => {}});
+  const readback = standaloneLivePreparation(state, readPreparationTarget('standalone', {getItem: () => raw}));
+  expect(JSON.stringify(readback)).not.toBe(JSON.stringify(authored));
+  expect(sameOrdinaryLivePreparation(authored, readback)).toBe(true);
+  expect(sameOrdinaryLivePreparation(authored, {...readback!,side:'right'})).toBe(false);
+  expect(sameOrdinaryLivePreparation(authored, undefined)).toBe(false);
 });

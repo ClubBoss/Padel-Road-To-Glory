@@ -107,7 +107,7 @@ import { TalentWorkbench } from '../talentV03/TalentWorkbench';
 import { clubhouseUxEnabled, readLivingMute, readLivingStorySeen, writeLivingMute, writeLivingStorySeen } from './livingSession';
 
 import { purchasedKitReview } from './purchasedKitReview';
-import { committedTrainingCyclePreparation, committedShortDrillPreparation, crownTrainingPreparation, developmentPreparationTarget, preparationChoice, readPreparationTarget, resultPreparationTarget, standaloneLivePreparation, writePreparationTarget, type PreparationTarget } from './rematchPreparation';
+import { committedTrainingCyclePreparation, committedShortDrillPreparation, crownTrainingPreparation, developmentPreparationTarget, preparationChoice, readPreparationTarget, resultPreparationTarget, sameOrdinaryLivePreparation, standaloneLivePreparation, writePreparationTarget, type PreparationTarget } from './rematchPreparation';
 import { resultTrainerInvestment } from './resultTrainerInvestment';
 import { homeMoveOutcome, homeMoveTarget, type HomeMoveRequest } from './homeMovePreparation';
 import { firstWinFreeTrainingTarget, resultWinDevelopmentTarget } from './resultWinDevelopment';
@@ -874,7 +874,7 @@ export function WaveX2CareerView({
       try {
         writePreparationTarget(standaloneNamespace, standaloneCandidate, window.localStorage);
         const saved = standaloneLivePreparation(state, readPreparationTarget(standaloneNamespace, window.localStorage));
-        if (JSON.stringify(saved) === JSON.stringify(standaloneCandidate)) {
+        if (sameOrdinaryLivePreparation(standaloneCandidate, saved)) {
           setSavedStandalone(saved);
           setStandaloneMessage('saved');
           return;
@@ -889,7 +889,7 @@ export function WaveX2CareerView({
         let restored: PreparationTarget | undefined;
         try { restored = standaloneLivePreparation(state, readPreparationTarget(standaloneNamespace, window.localStorage)); }
         catch { /* Unavailable storage does not affect play. */ }
-        if (JSON.stringify(restored) !== JSON.stringify(standaloneRestore) || !restored?.plan) {
+        if (!sameOrdinaryLivePreparation(standaloneRestore, restored) || !restored?.plan) {
           setSavedStandalone(restored);
           setStandaloneMessage('unavailable');
           return;
