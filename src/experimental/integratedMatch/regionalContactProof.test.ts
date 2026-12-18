@@ -2,7 +2,8 @@ import { describe, expect, it } from 'vitest';
 import coreManifest from '../../assets/integrated-match/prebaked/manifest.json';
 import regionalManifestRaw from '../../assets/integrated-match/regional/manifest.json';
 import { computeCourtStageRect } from './courtProjection';
-import { PadelMatchRenderer } from './PadelMatchRenderer';
+import { DEFAULT_HERO_EQUIPMENT, DEFAULT_PARTNER_EQUIPMENT, DEFAULT_RIVAL_EQUIPMENT } from './contract';
+import { PadelMatchRenderer, type MatchRenderFrame } from './PadelMatchRenderer';
 import { buildRegionalBanksFromSource, resolveRegionalIdentity, validateRegionalSpriteManifest } from './regionalSprites';
 import type { IdentityActionBank, PadelSpritePack, ProcessedSprite } from './spriteAtlas';
 import { stageSetup } from '../livePractice/careerSetup';
@@ -161,4 +162,78 @@ describe('Regional contact-anchored sprite banks (in-engine renderer proof)', ()
       }
     }
   });
+  it('cuts only a Regional far-side label when it overlaps the reconstructed live ball', () => {
+    for (const [nameA, nameB] of [['Rafa', 'Bea'], ['Lina', 'Hugo']] as const) {
+      for (const cssWidth of [320, 393]) {
+        const cssHeight = 560;
+        const stage = computeCourtStageRect(cssWidth, cssHeight, 'Cplus');
+        // Place the live ball right in front of rival A's feet where the nameplate sits (reconstructing the ~3.33-3.38 s occlusion).
+        const actorPos = { mode: 'world-3d' as const, x: -2.15, z: -5.6, jumpY: 0 };
+        const ballPos = { mode: 'world-3d' as const, x: -2.15, y: 0.08, z: -4.65 };
+        const baseFrame: MatchRenderFrame = {
+          source: 'live-practice',
+          coordinateMode: 'world-3d',
+          framing: 'Cplus',
+          phase: 0,
+          pointIndex: 1,
+          strokeIndex: 2,
+          shot: 'forehand',
+          activeActorId: null,
+          isHoldingPoint: false,
+          visualMode: 'premium-v1',
+          continuousPresentation: true,
+          wave1Readability: true,
+          ordinaryCourtFx: true,
+          venue: { frontierIndex: 1 },
+          actors: [
+            { id: 'alex', identity: 'alex', identitySupported: true, isHero: true, displayName: 'Alex', team: 'near', handedness: 'right', position: { mode: 'world-3d', x: -2, z: 5.5, jumpY: 0 }, action: 'ready', actionProgress: 0, stridePhase: 0, equipment: DEFAULT_HERO_EQUIPMENT },
+            { id: 'mateo', identity: 'mateo', identitySupported: true, isHero: false, displayName: 'Mateo', team: 'near', handedness: 'right', position: { mode: 'world-3d', x: 2, z: 5.5, jumpY: 0 }, action: 'ready', actionProgress: 0, stridePhase: 0, equipment: DEFAULT_PARTNER_EQUIPMENT },
+            { id: 'mia', identity: 'unknown', identitySupported: false, isHero: false, displayName: nameA, team: 'far', handedness: 'right', position: actorPos, action: 'ready', actionProgress: 0, stridePhase: 0, equipment: DEFAULT_RIVAL_EQUIPMENT },
+            { id: 'leo', identity: 'unknown', identitySupported: false, isHero: false, displayName: nameB, team: 'far', handedness: 'right', position: { mode: 'world-3d', x: 2.3, z: -5.6, jumpY: 0 }, action: 'ready', actionProgress: 0, stridePhase: 0, equipment: DEFAULT_RIVAL_EQUIPMENT },
+          ],
+          ball: { position: ballPos, visible: true, trail: [], trailColor: '#fff3a6', squash: 1 },
+        };
+
+        const run = (pack: PadelSpritePack, frame: MatchRenderFrame, elapsedSec: number) => {
+          const texts: Array<{ label: string; y: number }> = [];
+          const clips: string[] = [];
+          const ctx = new Proxy({
+            measureText: (t: string) => ({ width: t.length * 5.2 }),
+            fillText: (label: string, _x: number, y: number) => { texts.push({ label, y }); },
+            clip: (mode: string) => { clips.push(mode); },
+            createRadialGradient: () => ({ addColorStop: empty }),
+            createLinearGradient: () => ({ addColorStop: empty }),
+          } as Record<PropertyKey, unknown>, {
+            get(t, k) { return k in t ? t[k] : empty; },
+            set(t, k, v) { t[k] = v; return true; },
+          }) as unknown as CanvasRenderingContext2D;
+          const r = new PadelMatchRenderer();
+          r.render(ctx, frame, pack, cssWidth, cssHeight, stage, {
+            reducedMotion: true, showContactOverlay: false, elapsedSec,
+          });
+          return { texts, clips };
+        };
+
+        const nonRegionalPack = { ...corePack, regional: undefined } as unknown as PadelSpritePack;
+        const fallback = run(nonRegionalPack, baseFrame, 0.2);
+        const regional = run(corePack, baseFrame, 0.2);
+        const preServe = run(corePack, { ...baseFrame, strokeIndex: 0 }, 0.2);
+
+        const fbPlate = fallback.texts.find(t => t.label === nameA)!;
+        const regPlate = regional.texts.find(t => t.label === nameA)!;
+        const prePlate = preServe.texts.find(t => t.label === nameA)!;
+        const wrongVenue = run(corePack, { ...baseFrame, venue: { frontierIndex: 0 } }, 0.2);
+        const hiddenBall = run(corePack, { ...baseFrame, ball: { ...baseFrame.ball, visible: false } }, 0.2);
+        const holding = run(corePack, { ...baseFrame, isHoldingPoint: true }, 0.2);
+        expect(regPlate.y).toBe(fbPlate.y);
+        expect(prePlate.y).toBe(fbPlate.y);
+        expect(regional.texts).toEqual(fallback.texts);
+        expect(regional.clips.filter(mode => mode === 'evenodd'), `${nameA} @ ${cssWidth}px`).toHaveLength(1);
+        for (const negative of [fallback, preServe, wrongVenue, hiddenBall, holding]) {
+          expect(negative.clips).not.toContain('evenodd');
+        }
+      }
+    }
+  });
+
 });
