@@ -108,9 +108,14 @@ export interface DeltaTourRound {
   tactic: MatchPlan;
   seq: number;
 }
+export type DeltaTourTier = 'regular' | 'elite';
+export type DeltaTourCompletion = Readonly<{ordinal: number; rounds: readonly DeltaTourRound[]}>;
+export type DeltaTourJournal = Partial<Record<DeltaTourTier, Partial<Record<DeltaTourFormat,DeltaTourCompletion>>>>;
+
 export interface DeltaTourState {
   completed: Record<DeltaTourFormat, number>;
   eliteCompleted?: Record<DeltaTourFormat, number>;
+  latest?: DeltaTourJournal;
   active?: { format: DeltaTourFormat; rounds: DeltaTourRound[]; elite?: true };
 }
 export const DELTA_ELITE_RIVAL_BOOST = 6;
@@ -170,7 +175,7 @@ export function cancelDeltaTour(s: DeltaState): DeltaState {
   const { active: _active, ...record } = s.tour;
   return { ...s, tour: record };
 }
-function recordDeltaTour(s: DeltaState, e: DeltaEncounter, match: PracticeMatch): DeltaTourState | undefined {
+function recordDeltaTour(s: DeltaState, e: DeltaEncounter, match: PracticeMatch, capture: boolean): DeltaTourState | undefined {
   const tour = s.tour;
   const active = tour?.active;
   const event = e.arenaEvent;
@@ -185,11 +190,12 @@ function recordDeltaTour(s: DeltaState, e: DeltaEncounter, match: PracticeMatch)
   const rounds = [...active.rounds, { event, tactic, seq: e.seq }];
   if (rounds.length === DELTA_ARENA_EVENTS.length) {
     const { active: _active, ...record } = tour;
-    if (active.elite) {
-      const counts = tour.eliteCompleted ?? { styles: 0, mastery: 0 };
-      return { ...record, eliteCompleted: { ...counts, [active.format]: counts[active.format] + 1 } };
-    }
-    return { ...record, completed: { ...tour.completed, [active.format]: tour.completed[active.format] + 1 } };
+    const tier = active.elite ? 'elite' : 'regular';
+    const counts = active.elite ? tour.eliteCompleted ?? { styles: 0, mastery: 0 } : tour.completed;
+    const ordinal = counts[active.format] + 1;
+    const journal = capture ? {latest:{...record.latest, [tier]: {...record.latest?.[tier], [active.format]: {ordinal,rounds}}}} : {};
+    const updated = {...counts,[active.format]:ordinal};
+    return active.elite ? {...record,eliteCompleted:updated,...journal} : {...record,completed:updated,...journal};
   }
   return { ...tour, active: { ...active, rounds } };
 }
@@ -732,7 +738,7 @@ function archiveSportReward(s: DeltaState, e: DeltaEncounter, score: SportingSco
   return { kind: (!won && gp === 0 ? 'shutout' : 'practice') as 'shutout' | 'practice',
     purse: Math.ceil(lossCash * fraction), xp: Math.ceil(lossXP * fraction) };
 }
-function settleEncounter(s: DeltaState, e: DeltaEncounter, score: SportingScore, match?: PracticeMatch): DeltaState {
+function settleEncounter(s: DeltaState, e: DeltaEncounter, score: SportingScore, match?: PracticeMatch, captureTour = false): DeltaState {
   if (e.seq !== s.matchSeq + 1 || e.frontierIndex !== deltaFrontier(s).index ||
       (e.champion && !canPlayChampion(s))) return s;
   const f = deltaFrontier(s);
@@ -770,7 +776,7 @@ function settleEncounter(s: DeltaState, e: DeltaEncounter, score: SportingScore,
     cleared: s.cleared + Number(advanced), titles: s.titles + Number(titleWon),
     ...(e.arenaEvent && won ? { arenaMedals: [...new Set([...(s.arenaMedals ?? []), e.arenaEvent])] } : {}),
     ...(e.arenaEvent && mastered ? { arenaMastery: [...(s.arenaMastery ?? []), e.arenaEvent] } : {}),
-    ...(s.tour && match ? { tour: recordDeltaTour(s, e, match) } : {}),
+    ...(s.tour && match ? { tour: recordDeltaTour(s, e, match, captureTour) } : {}),
     ...(world ? { world } : {}),
     xp: s.xp + xp, draft: null,
     ...(!e.champion && s.trialPartner ? { trialPartner: undefined } : {}),
@@ -809,10 +815,10 @@ export function lockDeltaTactic(s: DeltaState, tactic: MatchPlan): DeltaState {
   return { ...s, draft: { ...s.draft, selected: tactic } };
 }
 /** Exactly one selected continuation is settled. Reloading or replaying cannot award it again. */
-export function settleDeltaMatch(s: DeltaState, tactic: MatchPlan): DeltaState {
+export function settleDeltaMatch(s: DeltaState, tactic: MatchPlan, captureTour = false): DeltaState {
   const d = s.draft;
   if (!d || !DELTA_PLANS.includes(tactic) || (d.selected && d.selected !== tactic) || (s.archive && !d.selected)) return s;
-  return settleEncounter(s, d, d.choices[tactic], d.choices[tactic]);
+  return settleEncounter(s, d, d.choices[tactic], d.choices[tactic], captureTour);
 }
 /** Scoring boundary for verified live records. Event-dependent career formats stay on the canonical path. */
 export function settleDeltaSportingScore(s: DeltaState, score: SportingScore): DeltaState {

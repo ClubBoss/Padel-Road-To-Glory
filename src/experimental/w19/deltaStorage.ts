@@ -14,6 +14,7 @@ import { computeChecksum, validateAthleteState } from '../../adapters/storage/sa
 import { ledgerCapFor, validIncRefundAuthority, validLegacyProvenance } from '../../core/economy/ledger';
 import { validRecordedMatch } from '../../core/match/recordedMatchValidation';
 import { DELTA_ARENA_EVENTS, deltaArenaRival, DELTA_AXES, DELTA_EDITIONS, DELTA_PERKS, DELTA_PLANS, DELTA_TIER_MAX, DELTA_REVIEW_BATCH, DELTA_TOUR_FORMATS, canPlayChampion, deltaChapterCount, deltaCupObjective, deltaEliteUnlocked, deltaFrontier, deltaRival, effectiveAxes, deltaTourFeatured, deltaTourUnlocked, prepareDeltaMatch, gearCost, gearLimit, incomeCapacity, type DeltaState } from './deltaEngine';
+import { readTourJournal } from './tourJournal';
 export const DELTA_SAVE_KEY = 'padel_road_to_glory_experiment_delta_v1';
 export function serializeDelta(state: DeltaState): string {
   let payload = JSON.stringify(state);
@@ -107,6 +108,13 @@ function readDelta(raw: string, verifyExternalResult?: (state: DeltaState) => bo
           if (new Set(a.rounds.map(r => r.tactic)).size !== a.rounds.length ||
               a.rounds.some(r => r.event === featured.event && r.tactic === featured.usualPlan)) return null;
         }
+      }
+      if (Object.hasOwn(tour,'latest')) {
+        const {latest:_raw,...baseTour} = tour;
+        const latest = readTourJournal(tour,s.matchSeq);
+        // This retrospective metadata is supplemental. Never reject an honest
+        // and otherwise decodable career because its optional journal is bad.
+        s.tour = latest ? {...baseTour,latest} : baseTour;
       }
     }
     const economy = s.athlete.economy;

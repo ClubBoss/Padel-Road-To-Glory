@@ -19,7 +19,7 @@ import { checkpointScale } from './finishCareer';
 
 export type CandidateAction =
   | { type: 'prepare'; courtSideV1?: 'left' | 'right'; args: Parameters<typeof prepareDeltaMatch> extends [unknown, ...infer Args] ? Args : never }
-  | { type: 'canonical' }
+  | { type: 'canonical'; captureTour?: true }
   | { type: 'develop'; change: (state: DeltaState) => DeltaState }
   | { type: 'buy' }
   | { type: 'equip'; model: Parameters<typeof equipArchiveModel>[1] }
@@ -103,7 +103,7 @@ function nextSave(save: CandidateSave, action: CandidateAction, nextRevision: nu
     }
     case 'canonical':
       if (save.rpg && preparedLiveSetup(s, save.rpg)) return null;
-      if (!save.interrupted?.finished && s.draft?.selected && DELTA_PLANS.includes(s.draft.selected)) delta = settleDeltaMatch(s, s.draft.selected);
+      if (!save.interrupted?.finished && s.draft?.selected && DELTA_PLANS.includes(s.draft.selected)) delta = settleDeltaMatch(s, s.draft.selected, action.captureTour === true);
       break;
     case 'develop':
       if (s.draft) return null;

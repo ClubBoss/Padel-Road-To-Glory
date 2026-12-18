@@ -1,3 +1,5 @@
+import { CompletedTourJournal } from './CompletedTourJournal';
+import { completedTourJournalEnabled } from '../w19/tourJournal';
 import type { CourtSide } from '../../core/types';
 import type { MatchPlan } from '../../core/match/rallyTrace';
 import { angleAccess, type RpgState } from '../../lib/legacies/progression';
@@ -318,6 +320,8 @@ export function WaveX2Career({
             {t('Elite tours completed', 'Пройдено элитных туров')}: {t('styles', 'стили')} {eliteTours.styles} · {t('mastery', 'мастерство')} {eliteTours.mastery}
           </p>
         )}
+        {personalArenaShelf && deltaTourUnlocked(state) && typeof location !== 'undefined' &&
+          completedTourJournalEnabled(location.search) && <CompletedTourJournal tour={state.tour} lang={lang} t={t} />}
         {seasonChronicle && <StoryLink state={state} ru={ru} chapter={arenaEpilogueChapter(state)} onOpen={onOpenChapter}
           testId="living5-story-arena-epilogue" />}
       </section>

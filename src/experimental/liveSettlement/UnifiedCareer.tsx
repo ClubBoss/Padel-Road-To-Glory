@@ -1,3 +1,4 @@
+import { completedTourJournalEnabled } from '../w19/tourJournal';
 import { lazy, Suspense, useEffect, useRef, useState } from 'react';
 import { isLivingV05 } from '../livingCareerV05/livingV05';
 import { level } from '../../lib/legacies/progression';
@@ -504,7 +505,11 @@ export function UnifiedCareer({ playtest = false }: { playtest?: boolean }) {
         onPrepare={(champion, plan, arenaEvent, elite, ordinaryName, courtSideV1) =>
           change({ type: 'prepare', args: [champion, plan, arenaEvent, elite, ordinaryName], courtSideV1 })}
         onStartLive={start}
-        onCanonical={async () => { if (await change({ type: 'canonical' })) setReward(true); }}
+        onCanonical={async () => {
+          const captureTour = finishEnabled && clubhouseUxEnabled(location.pathname, query,
+            playtest && living && premium2 && convergence && Boolean(save.rpg)) && completedTourJournalEnabled(location.search);
+          if (await change(captureTour ? { type: 'canonical', captureTour: true } : { type: 'canonical' })) setReward(true);
+        }}
         onDiscard={() => change({ type: 'discard' })}
         onRecover={() => (finished && save.reservation !== null ? recover(finished, save.reservation) : Promise.resolve())}
       /></Suspense>;

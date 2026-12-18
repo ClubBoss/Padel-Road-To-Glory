@@ -20,14 +20,14 @@ function improve(s:DeltaState):DeltaState {
   const frame=s.equipment!.owned.find(id=>id==='kingfisher'||id==='overhead'||id==='placement'||id==='club-drive');
   return frame?equipFrame(s,frame):s;
 }
-function play(s:DeltaState, champion=canPlayChampion(s), event?:DeltaArenaEvent, elite=false):DeltaState {
+function play(s:DeltaState, champion=canPlayChampion(s), event?:DeltaArenaEvent, elite=false, captureTour=false):DeltaState {
   const r=deltaRival(s,champion,'club',event,elite);
   const plan=getRivalProfile(r.name,r.axes).recommendedPlan;
   const draft=prepareDeltaMatch(s,champion,plan,event,elite);
   expect(draft.draft).not.toBeNull();
   const tactic=event&&s.tour?.active?.format==='styles'?(deltaTourAllowedPlans(s.tour,event)[0]??plan):plan;
   const locked=load(lockDeltaTactic(draft,tactic));
-  const after=load(settleDeltaMatch(locked,tactic));
+  const after=load(settleDeltaMatch(locked,tactic,captureTour));
   expect(after.matchSeq).toBe(s.matchSeq+1);
   expect(after.athlete.economy.cashCents-s.athlete.economy.cashCents).toBe(after.last!.cashCents);
   expect(after.xp-s.xp).toBe(after.last!.xp);
@@ -101,15 +101,33 @@ describe('V10.D career proof',()=>{
       s=improve(play(s,canPlayChampion(s),canPlayChampion(s)?event:undefined));
     }
     expect(s.arenaMedals).toHaveLength(3);
+    let sawNonCountingRound = false;
     for(const elite of [false,true]){
       s=load(startDeltaTour(s,'styles',elite));
       expect(s.tour?.active).toBeDefined();
       for(let i=0;i<160&&s.tour?.active;i++){
         const event=events.find(e=>!s.tour!.active!.rounds.some(r=>r.event===e))!;
-        s=improve(play(s,canPlayChampion(s),canPlayChampion(s)?event:undefined,elite&&canPlayChampion(s)));
+        const before=s;
+        s=improve(play(s,canPlayChampion(s),canPlayChampion(s)?event:undefined,elite&&canPlayChampion(s),true));
+        if (s.tour?.active) {
+          expect(s.tour.latest).toEqual(before.tour?.latest);
+          if (s.last?.match.winner==='opponent_pair') {
+            expect(s.tour.active.rounds).toEqual(before.tour?.active?.rounds);
+            sawNonCountingRound=true;
+          }
+        }
       }
       expect(s.tour?.active).toBeUndefined();
+      const edition=elite?'elite':'regular';
+      const receipt=s.tour?.latest?.[edition]?.styles;
+      expect(receipt).toMatchObject({ordinal:1});
+      expect(receipt?.rounds.at(-1)?.seq).toBe(s.matchSeq);
+      expect(new Set(receipt?.rounds.map(r=>r.event))).toEqual(new Set(events));
+      expect(new Set(receipt?.rounds.map(r=>r.tactic)).size).toBe(events.length);
+      expect(load(s).tour?.latest?.[edition]?.styles).toEqual(receipt);
+      expect(settleDeltaMatch(s,'balanced')).toBe(s);
     }
+    expect(sawNonCountingRound).toBe(true);
     expect(s.tour?.eliteCompleted?.styles).toBe(1);
     expect(s.equipment!.cases.filter(c=>c.id.startsWith('milestone:elite:')).map(c=>c.id)).toEqual(['milestone:elite:styles:1']);
     expect(validEquipment(s)).toBe(true);
@@ -117,12 +135,14 @@ describe('V10.D career proof',()=>{
       s=startDeltaTour(s,'styles',true);
       for(let i=0;i<200&&s.tour?.active;i++){
         const event=events.find(e=>!s.tour!.active!.rounds.some(r=>r.event===e))!;
-        s=improve(play(s,canPlayChampion(s),canPlayChampion(s)?event:undefined,canPlayChampion(s)));
+        s=improve(play(s,canPlayChampion(s),canPlayChampion(s)?event:undefined,canPlayChampion(s),completed !== ELITE_CASE_CAP));
       }
       expect(s.tour?.active).toBeUndefined();
       expect(s.equipment!.cases.filter(c=>c.id.startsWith('milestone:elite:'))).toHaveLength(Math.min(ELITE_CASE_CAP,completed+1));
     }
     expect(s.tour?.eliteCompleted?.styles).toBe(ELITE_CASE_CAP+1);
+    expect(s.tour?.latest?.elite?.styles?.ordinal).toBe(ELITE_CASE_CAP);
+    expect(s.tour?.latest?.regular?.styles?.ordinal).toBe(1);
     expect(validEquipment(s)).toBe(true);
     expect(s.development!.equipment).toHaveLength(3);
     expect(s.athlete.axes.power).toBeGreaterThan(10);
