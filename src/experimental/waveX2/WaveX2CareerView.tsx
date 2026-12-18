@@ -1,6 +1,7 @@
 import { localTrainingFocusEnabled, readBuildChoice, writeBuildChoice, type BuildChoice } from './buildChoice';
 import { careerBuildEnabled, readCareerBuild, writeCareerBuild, type CareerBuild } from './careerBuild';
 import { CareerBuildCard } from './CareerBuildCard';
+import { MatchBuildsPanel } from './MatchBuildsPanel';
 import { PARTNERS_CATALOG } from '../../content/catalogs/gameCatalog';
 import type { VerifiedTrialPartner } from '../liveSettlement/verifiedTrialPartner';
 import { trialResultTarget } from './trialResultTarget';
@@ -1599,6 +1600,14 @@ export function WaveX2CareerView({
               ? <KitFittingPanel key={JSON.stringify([state.athlete.createdAtMs, state.matchSeq, state.cleared, matchdayIntent.rivalName])}
                   state={state} disabled={disabled || pendingPlay} ru={ru} t={t}
                   presetNamespace={presentationNamespace} confirm={commitMatchdayKit} /> : undefined}
+            matchBuilds={careerBuildNamespace && allowKitFitting && !problemText && !onReopen && !modal &&
+              state.archive?.mode === 'sport-stable' && state.development && !state.tour?.active && !state.draft &&
+              matchdayIntent?.live && matchdayIntent.ordinaryName === matchdayIntent.rivalName &&
+              !matchdayIntent.champion && !matchdayIntent.arenaEvent && !matchdayIntent.elite && !trialPick
+              ? <MatchBuildsPanel state={state} namespace={careerBuildNamespace} plan={plan}
+                  side={courtSideEnabled ? courtSide : undefined} sideAvailable={Boolean(courtSideEnabled)}
+                  disabled={disabled || pendingPlay || matchdayKitSaving} ru={ru} t={t} confirmKit={commitMatchdayKit}
+                  onStage={(nextPlan, nextSide) => { selectMatchdayPlan(nextPlan); if (courtSideEnabled) selectMatchdaySide(nextSide); }} /> : undefined}
             onReviewPartner={reviewLivePartner}
             onReviewTraining={reviewMatchdayTraining}
             standaloneControls={standaloneControls}

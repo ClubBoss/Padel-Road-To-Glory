@@ -84,6 +84,7 @@ export function WaveX2Matchday({
   onReviewTraining,
   standaloneControls,
   matchdayKit,
+  matchBuilds,
   ru,
   t,
   disabled,
@@ -127,6 +128,8 @@ export function WaveX2Matchday({
   intent?: NextMatch | null;
   onChoose?: (choice: MatchChoice) => void;
   matchdayKit?: ReactNode;
+  /** Optional portable match builds (careerBuild1), shown with the kit controls on ordinary Live. */
+  matchBuilds?: ReactNode;
   standaloneControls?: { message?: 'saved' | 'restored' | 'unavailable'; save: () => void; restore?: { rival: string; select: () => void } };
   onReviewTraining?: (keyboard: boolean) => void;
   onReviewPartner?: (keyboard: boolean) => void;
@@ -667,6 +670,7 @@ export function WaveX2Matchday({
             data-testid="wx-matchday-review-training" onClick={event => onReviewTraining(event.detail === 0)}>
             {t('Train before this set', 'Тренировка перед сетом')}
           </button>}
+        {matchBuilds && !draft && live && !invalid && !isTitle && !arenaEvent && !tour && matchBuilds}
         {matchdayKit && !draft && live && !invalid && !isTitle && !arenaEvent && !tour && <div data-testid="wx-matchday-kit">{matchdayKit}</div>}
         {!freshMatchup && equippedSoftAngle && <p className="x2-small" data-testid="wx-live-soft-angle">
           <strong>{t('Soft Angle equipped', '«Мягкий угол» оснащён')}</strong>{' · '}
