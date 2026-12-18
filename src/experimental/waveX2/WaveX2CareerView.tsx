@@ -1,3 +1,6 @@
+import { PARTNERS_CATALOG } from '../../content/catalogs/gameCatalog';
+import type { VerifiedTrialPartner } from '../liveSettlement/verifiedTrialPartner';
+import { trialResultTarget } from './trialResultTarget';
 import { applyPastSeriesCase, pastSeriesCaseEnabled } from './pastSeriesCase';
 import type { CrownSeriesControls } from '../livingWorld7/CrownClubSeries';
 import { drillLeg, drillTargetKey, phaseOf, readDrillPlan, restorableDrillSetup } from '../incrementalV02/twoDrillPlan';
@@ -148,6 +151,7 @@ export function WaveX2CareerView({
   resultPP,
   livePpBlock,
   rearGlassSetback,
+  signedTrialResult,
   showReward,
   problemText,
   liveCheckpointProblem = false,
@@ -206,6 +210,7 @@ export function WaveX2CareerView({
   resultPP?: number;
   livePpBlock?: VerifiedLivePpBlock;
   rearGlassSetback?: VerifiedRearGlassSetback;
+  signedTrialResult?: {fact:VerifiedTrialPartner; sign:()=>Promise<DeltaState | undefined>};
   rewardInfo?: WaveXRewardInfo;
   showReward: boolean;
   problemText?: string;
@@ -661,6 +666,12 @@ export function WaveX2CareerView({
   const [failedSeq, setFailedSeq] = useState<number>();
   const resultB = playtest && integrity && beta;
   const resultBusy = Boolean(equipping) || disabled;
+  const trialResultIntent = preparedIntent ?? (rewardInfo?.won ? next : rewardInfo &&
+    matchIntent(state,{kind:'ordinary',name:rewardInfo.rival}));
+  const trialTarget = modal && clubhouse && preparationNamespace && developmentPreparationEnabled &&
+    !disabled && !pendingPlay && !resultBusy && !problemText && !onReopen
+    ? trialResultTarget(state,signedTrialResult?.fact,rewardInfo,trialResultIntent,plan,courtSideEnabled ? courtSide : undefined) : undefined;
+
   async function inlineEquip(id: ModelId) {
     if (resultBusy || state.draft || blockedReceipt) return;
     setEquipping(id);
@@ -1644,6 +1655,20 @@ export function WaveX2CareerView({
           onRematch={rematch ? () => {
             if (!clubhouse) onDismissReward();
             void (!(matchIntent(state)?.live) ? quick(rematch, clubhouse) : play(rematch, clubhouse));
+          } : undefined}
+          trialDecision={signedTrialResult && trialTarget ? {
+            tried:PARTNERS_CATALOG[signedTrialResult.fact.tried]!.name,
+            previous:PARTNERS_CATALOG[signedTrialResult.fact.previous]!.name,
+            next:trialTarget.rival,
+            choose:async (sign,keyboard) => {
+              const after=sign ? await signedTrialResult.sign() : state;
+              if (!after || after.athlete.selectedPartnerId!==(sign ? signedTrialResult.fact.tried : signedTrialResult.fact.previous) ||
+                  !preparationChoice(after,trialTarget,true)) return;
+              setChoice(undefined);
+              rememberPreparation(trialTarget);
+              onDismissReward(sign ? after : undefined);
+              goFromControl('matchday',keyboard);
+            },
           } : undefined}
           onReviewCrownSeries={crownSeries && rewardInfo.source==='canonical' && !rewardInfo.arenaEvent && !rewardInfo.champion &&
             [crownSeries.book?.active,crownSeries.book?.latest].some(entry=>{

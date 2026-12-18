@@ -1,0 +1,14 @@
+import type { T } from './waveX2Model';
+
+export type TrialResultControls = {tried:string; previous:string; next:string; choose:(sign:boolean,keyboard:boolean)=>void};
+export function TrialResultDecision({controls,t,busy}:{controls:TrialResultControls;t:T;busy:boolean}) {
+  return <fieldset className="living-result-secondary" data-testid="wx-result-trial-partner">
+    <legend>{t('Choose your regular partner','Выберите постоянного напарника')}</legend>
+    <p className="x2-small">{t(`You played this trial with ${controls.tried}. Next setup: ${controls.next}.`,
+      `Вы сыграли пробный сет с ${controls.tried}. Следующий соперник: ${controls.next}.`)}</p>
+    <button type="button" className="x2-btn" style={{minHeight:44}} data-testid="wx-result-sign-trial"
+      disabled={busy} onClick={e=>controls.choose(true,e.detail===0)}>{t(`Pair with ${controls.tried}`,`Играть с ${controls.tried}`)}</button>
+    <button type="button" className="x2-btn is-quiet" style={{minHeight:44}} data-testid="wx-result-keep-partner"
+      disabled={busy} onClick={e=>controls.choose(false,e.detail===0)}>{t(`Keep ${controls.previous}`,`Оставить ${controls.previous}`)}</button>
+  </fieldset>;
+}
