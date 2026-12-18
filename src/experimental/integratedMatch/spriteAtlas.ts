@@ -9,6 +9,7 @@ import type {
 } from './contract';
 
 import { PrebakedSpriteSource, fetchPrebakedManifest, prebakedEnabled, prebakedUrl } from './prebakedSprites';
+import type { RegionalIdentityId } from './regionalSprites';
 import authoredRackets from '../../assets/integrated-match/authored-rackets/manifest.json';
 const racketUrls = import.meta.glob('../../assets/integrated-match/authored-rackets/*.png', { eager: true, query: '?url', import: 'default' }) as Record<string, string>;
 import smashManifest from '../../assets/integrated-match/authored-smash/manifest.json';
@@ -119,6 +120,7 @@ export interface PadelSpritePack {
   readonly leo: IdentityActionBank;
   readonly nora: IdentityActionBank;
   readonly sam: IdentityActionBank;
+  regional?: Partial<Record<RegionalIdentityId, IdentityActionBank>>;
   readonly rackets: Record<RacketVisualId, Record<OvergripVisualId, ProcessedRacketSet>>;
   readonly coverage: ReadonlyArray<IdentityCoverageSummary>;
   readonly ready: boolean;

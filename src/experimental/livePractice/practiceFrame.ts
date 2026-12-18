@@ -2,6 +2,7 @@ import { COURT_WORLD } from '../integratedMatch/courtProjection';
 import { DEFAULT_HERO_EQUIPMENT, DEFAULT_PARTNER_EQUIPMENT, DEFAULT_RIVAL_EQUIPMENT, resolveNativeActorIdentity, type EquipmentLoadout } from '../integratedMatch/contract';
 import type { MatchRenderFrame } from '../integratedMatch/PadelMatchRenderer';
 import { resolveIdentityActionBank, type PadelSpritePack } from '../integratedMatch/spriteAtlas';
+import { resolveRegionalIdentity } from '../integratedMatch/regionalSprites';
 import { strokeRecovery } from '../integratedMatch/strokeExpression';
 import { advanceBall } from './ball';
 import type { Locomotion } from './locomotion';
@@ -188,7 +189,11 @@ export function practiceFrame(point: PracticePoint, pointIndex: number, pack: Pa
       let crouchPx = 0;
       if (actor.stroke) {
         const { start, impact, end } = actor.stroke;
-        const { bank } = resolveIdentityActionBank(pack, appearance.identity, actor.team, equipment.jersey, equipment.wristband);
+        const regionalId = !hero && actor.team === 'far' ? resolveRegionalIdentity(displayName) : undefined;
+        const regionalBank = regionalId ? pack.regional?.[regionalId] : undefined;
+        const { bank } = regionalBank
+          ? { bank: regionalBank }
+          : resolveIdentityActionBank(pack, appearance.identity, actor.team, equipment.jersey, equipment.wristband);
         const cp = bank[action].contactProgress;
         actionProgress = point.tick <= impact
           ? cp * Math.max(0, point.tick - start) / Math.max(1, impact - start)

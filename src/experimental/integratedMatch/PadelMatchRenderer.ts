@@ -4,6 +4,7 @@ import { splitFlightAtNet } from './flightDepth';
 import { serviceMarkerStrokes } from './readyServiceMarker';
 import { resolveVenueAtmosphere, serviceBoxCorners, type CourtVenueSpec } from './venueAtmosphere';
 import { castBankFromPack, castNameplateAccent, getCastTintedSprite, resolveCastVisualProfile, type CastVisualProfile } from './castIdentity';
+import { resolveRegionalIdentity } from './regionalSprites';
 import {
   COURT_WORLD,
   getCourtCalibration,
@@ -268,6 +269,10 @@ export class PadelMatchRenderer {
       const sw = pack.courtImage.naturalWidth * cal.crop.width;
       const sh = pack.courtImage.naturalHeight * cal.crop.height;
       ctx.drawImage(pack.courtImage, sx, sy, sw, sh, stage.x, stage.y, stage.width, stage.height);
+
+      if (venue?.frontierIndex === 1 && pack.regional) {
+        this.renderRegionalClaySurround(ctx, stage, framing);
+      }
 
       if (frame.visualMode === 'premium-v1') {
         this.renderPremiumCourtAtmosphere(ctx, stage, framing, options, venue);
@@ -764,23 +769,27 @@ export class PadelMatchRenderer {
     if (!pack?.ready) return null;
 
     const cal = getCourtCalibration(framing);
-    const castProfile = frame.ordinaryCourtFx && !actor.isHero && actor.identity === 'unknown'
+    const regionalId = !actor.isHero && actor.team === 'far' ? resolveRegionalIdentity(actor.displayName) : undefined;
+    const regionalBank = regionalId ? pack.regional?.[regionalId] : undefined;
+    const castProfile = !regionalBank && frame.ordinaryCourtFx && !actor.isHero && actor.identity === 'unknown'
       ? resolveCastVisualProfile(actor.displayName, actor.team, actor.id)
       : undefined;
-    const resolvedBank = castProfile
-      ? { bank: castBankFromPack(pack, castProfile.baseBank), supportedIdentity: false }
-      : resolveIdentityActionBank(
-          pack,
-          actor.identity,
-          actor.team,
-          actor.equipment.jersey,
-          actor.equipment.wristband,
-        );
+    const resolvedBank = regionalBank
+      ? { bank: regionalBank, supportedIdentity: true }
+      : castProfile
+        ? { bank: castBankFromPack(pack, castProfile.baseBank), supportedIdentity: false }
+        : resolveIdentityActionBank(
+            pack,
+            actor.identity,
+            actor.team,
+            actor.equipment.jersey,
+            actor.equipment.wristband,
+          );
     const { bank, supportedIdentity } = resolvedBank;
 
     const sequence = this.withLowContact(bank, actor, frame);
     const poseStatus: PoseCoverageStatus =
-      actor.identitySupported && supportedIdentity ? sequence.status : 'unsupported';
+      (regionalBank || actor.identitySupported) && supportedIdentity ? sequence.status : 'unsupported';
 
     let frameIdx = 0;
     if (sequence.frames.length > 1) {
@@ -1514,6 +1523,218 @@ export class PadelMatchRenderer {
     ctx.setLineDash([4.5, 3.5]);
     ctx.stroke();
     ctx.setLineDash([]);
+    ctx.restore();
+  }
+
+  /**
+   * Regional Clay Circuit outdoor architectural surround (frontierIndex === 1).
+   * Paints strictly outside the calibrated blue playing court & glass enclosure
+   * so turf contrast, white lines, glass rebounds, and ball visibility remain exact,
+   * while carrying the stucco clubhouse, bell tower, cypresses, and terracotta clay
+   * surround from Career & Matchday directly onto the court.
+   */
+  private renderRegionalClaySurround(
+    ctx: CanvasRenderingContext2D,
+    stage: StageRect,
+    framing: CourtFramingMode,
+  ): void {
+    const fl = projectCourtToStage(-COURT_WORLD.HALF_W, 0, -COURT_WORLD.HALF_L, stage, framing);
+    const fr = projectCourtToStage(COURT_WORLD.HALF_W, 0, -COURT_WORLD.HALF_L, stage, framing);
+    const nl = projectCourtToStage(-COURT_WORLD.HALF_W, 0, COURT_WORLD.HALF_L, stage, framing);
+    const nr = projectCourtToStage(COURT_WORLD.HALF_W, 0, COURT_WORLD.HALF_L, stage, framing);
+    const flTop = projectCourtToStage(-COURT_WORLD.HALF_W, 4.0, -COURT_WORLD.HALF_L, stage, framing);
+    const frTop = projectCourtToStage(COURT_WORLD.HALF_W, 4.0, -COURT_WORLD.HALF_L, stage, framing);
+    const nlTop = projectCourtToStage(-COURT_WORLD.HALF_W, 3.0, COURT_WORLD.HALF_L, stage, framing);
+    const nrTop = projectCourtToStage(COURT_WORLD.HALF_W, 3.0, COURT_WORLD.HALF_L, stage, framing);
+    const horizonY = Math.min(flTop.y, frTop.y) + 2;
+
+    ctx.save();
+    ctx.beginPath();
+    ctx.rect(stage.x, stage.y, stage.width, stage.height);
+    ctx.clip();
+
+    // 1. Soft sunlit plaster veil strictly inside the far-wall background band so indoor brick
+    //    behind the far glass softens into warm sunlit stucco without touching the blue turf.
+    const farGlassW = fr.x - fl.x;
+    const farGlassH = Math.max(0, fl.y - horizonY);
+    if (farGlassW > 0 && farGlassH > 0) {
+      ctx.fillStyle = 'rgba(214, 186, 152, 0.28)';
+      ctx.fillRect(fl.x, horizonY, farGlassW, farGlassH);
+    }
+
+    // 2. Exterior terracotta clay apron strictly outside the court enclosure (covers indoor lamps/brick margins)
+    const clayGrad = ctx.createLinearGradient(0, horizonY, 0, stage.y + stage.height);
+    clayGrad.addColorStop(0, '#ab5e3f');
+    clayGrad.addColorStop(0.45, '#964d32');
+    clayGrad.addColorStop(1, '#713823');
+    ctx.fillStyle = clayGrad;
+
+    // Left clay terrace (covers exterior left brick wall & hanging lamp)
+    ctx.beginPath();
+    ctx.moveTo(stage.x, horizonY);
+    ctx.lineTo(flTop.x - 1, horizonY);
+    ctx.lineTo(fl.x - 2, fl.y);
+    ctx.lineTo(nl.x - 3, nl.y);
+    ctx.lineTo(stage.x, stage.y + stage.height);
+    ctx.closePath();
+    ctx.fill();
+
+    // Right clay terrace (covers exterior right brick wall & hanging lamp)
+    ctx.beginPath();
+    ctx.moveTo(stage.x + stage.width, horizonY);
+    ctx.lineTo(frTop.x + 1, horizonY);
+    ctx.lineTo(fr.x + 2, fr.y);
+    ctx.lineTo(nr.x + 3, nr.y);
+    ctx.lineTo(stage.x + stage.width, stage.y + stage.height);
+    ctx.closePath();
+    ctx.fill();
+
+    // Subtle sunlit clay perspective strata & side glass/mesh rail accent
+    ctx.strokeStyle = 'rgba(246, 206, 162, 0.22)';
+    ctx.lineWidth = 1;
+    for (let i = 1; i <= 5; i++) {
+      const t = i / 6;
+      const ly = fl.y + (nl.y - fl.y) * t;
+      const lx = fl.x + (nl.x - fl.x) * t;
+      const rx = fr.x + (nr.x - fr.x) * t;
+      ctx.beginPath();
+      ctx.moveTo(stage.x, ly);
+      ctx.lineTo(lx - 3, ly);
+      ctx.moveTo(rx + 3, ly);
+      ctx.lineTo(stage.x + stage.width, ly);
+      ctx.stroke();
+    }
+
+    // Dark iron outdoor fence rails along left & right court edges
+    ctx.strokeStyle = 'rgba(34, 42, 46, 0.72)';
+    ctx.lineWidth = 2;
+    ctx.beginPath();
+    ctx.moveTo(flTop.x - 1, flTop.y);
+    ctx.lineTo(nlTop.x - 2, Math.min(nl.y, nlTop.y + 42));
+    ctx.moveTo(frTop.x + 1, frTop.y);
+    ctx.lineTo(nrTop.x + 2, Math.min(nr.y, nrTop.y + 42));
+    ctx.stroke();
+
+    // Crisp sunlit chalk trim along base of exterior clay walls
+    ctx.strokeStyle = 'rgba(245, 212, 174, 0.42)';
+    ctx.lineWidth = 1.5;
+    ctx.beginPath();
+    ctx.moveTo(fl.x - 2, fl.y);
+    ctx.lineTo(nl.x - 3, nl.y);
+    ctx.moveTo(fr.x + 2, fr.y);
+    ctx.lineTo(nr.x + 3, nr.y);
+    ctx.stroke();
+
+    // Near clay apron below near court line
+    const nearApronY = Math.max(nl.y, nr.y) + 1;
+    if (nearApronY < stage.y + stage.height) {
+      const nearGrad = ctx.createLinearGradient(0, nearApronY, 0, stage.y + stage.height);
+      nearGrad.addColorStop(0, '#7c3d26');
+      nearGrad.addColorStop(1, '#582919');
+      ctx.fillStyle = nearGrad;
+      ctx.fillRect(stage.x, nearApronY, stage.width, stage.y + stage.height - nearApronY);
+    }
+
+    // 3. Outdoor Mediterranean sky & Regional Clay stucco clubhouse above far glass
+    const skyH = Math.max(24, horizonY - stage.y);
+    const sky = ctx.createLinearGradient(0, stage.y, 0, horizonY);
+    sky.addColorStop(0, '#325a80');
+    sky.addColorStop(0.55, '#6e96b2');
+    sky.addColorStop(1, '#e2c8a0');
+    ctx.fillStyle = sky;
+    ctx.fillRect(stage.x, stage.y, stage.width, skyH);
+
+    // Distant rolling Tuscan olive hills
+    ctx.fillStyle = '#4e6345';
+    ctx.beginPath();
+    ctx.moveTo(stage.x, horizonY);
+    ctx.quadraticCurveTo(stage.x + stage.width * 0.28, horizonY - skyH * 0.28, stage.x + stage.width * 0.56, horizonY - skyH * 0.14);
+    ctx.quadraticCurveTo(stage.x + stage.width * 0.82, horizonY - skyH * 0.26, stage.x + stage.width, horizonY - skyH * 0.08);
+    ctx.lineTo(stage.x + stage.width, horizonY);
+    ctx.closePath();
+    ctx.fill();
+
+    // Cream stucco clubhouse & terracotta roof behind far court
+    const houseX = stage.x + stage.width * 0.24;
+    const houseW = stage.width * 0.68;
+    const houseH = Math.min(skyH * 0.44, 56);
+    const houseY = horizonY - houseH;
+    const roofH = Math.max(7, houseH * 0.26);
+
+    ctx.fillStyle = '#d0c6b3';
+    ctx.fillRect(houseX, houseY + roofH, houseW, houseH - roofH);
+    ctx.fillStyle = '#96432d';
+    ctx.beginPath();
+    ctx.moveTo(houseX - 6, houseY + roofH);
+    ctx.lineTo(houseX + 4, houseY);
+    ctx.lineTo(houseX + houseW - 4, houseY);
+    ctx.lineTo(houseX + houseW + 6, houseY + roofH);
+    ctx.closePath();
+    ctx.fill();
+
+    // Dark green Mediterranean shuttered windows along clubhouse
+    const winCount = 5;
+    const winW = Math.max(7, houseW / 11);
+    const winH = Math.max(7, (houseH - roofH) * 0.42);
+    const winY = houseY + roofH + (houseH - roofH) * 0.22;
+    ctx.fillStyle = '#264136';
+    for (let i = 0; i < winCount; i++) {
+      const wx = houseX + houseW * (0.1 + i * 0.19);
+      ctx.fillRect(wx, winY, winW, winH);
+    }
+
+    // Iconic Regional Clay clock/bell tower on the left (matching club emblem & Matchday art)
+    const towerW = Math.max(18, stage.width * 0.085);
+    const towerH = Math.min(skyH * 0.72, 92);
+    const towerX = stage.x + stage.width * 0.065;
+    const towerY = horizonY - towerH;
+    ctx.fillStyle = '#d9cfbc';
+    ctx.fillRect(towerX, towerY + towerW * 0.45, towerW, towerH - towerW * 0.45);
+    ctx.fillStyle = '#9e452e';
+    ctx.beginPath();
+    ctx.moveTo(towerX - 3, towerY + towerW * 0.48);
+    ctx.lineTo(towerX + towerW * 0.5, towerY);
+    ctx.lineTo(towerX + towerW + 3, towerY + towerW * 0.48);
+    ctx.closePath();
+    ctx.fill();
+    // Bell arch & clock dial
+    ctx.fillStyle = '#3b2b22';
+    ctx.fillRect(towerX + towerW * 0.32, towerY + towerW * 0.62, towerW * 0.36, towerW * 0.42);
+    ctx.fillStyle = '#f5ecd8';
+    ctx.beginPath();
+    ctx.arc(towerX + towerW * 0.5, towerY + towerW * 1.38, towerW * 0.24, 0, Math.PI * 2);
+    ctx.fill();
+
+    // Tall dark Tuscan cypress trees framing left & right of the court
+    const cypresses: Array<[number, number, number]> = [
+      [stage.x + stage.width * 0.19, horizonY, Math.min(skyH * 0.46, 52)],
+      [stage.x + stage.width * 0.92, horizonY, Math.min(skyH * 0.44, 48)],
+      [stage.x + stage.width * 0.03, horizonY + 8, Math.min(skyH * 0.34, 38)],
+    ];
+    for (const [cx, cy, ch] of cypresses) {
+      const cw = ch * 0.24;
+      ctx.fillStyle = '#203727';
+      ctx.beginPath();
+      ctx.moveTo(cx, cy - ch);
+      ctx.quadraticCurveTo(cx + cw, cy - ch * 0.35, cx + cw * 0.5, cy);
+      ctx.lineTo(cx - cw * 0.5, cy);
+      ctx.quadraticCurveTo(cx - cw, cy - ch * 0.35, cx, cy - ch);
+      ctx.closePath();
+      ctx.fill();
+    }
+
+    // Subtle bougainvillea rose clusters by the clubhouse wall
+    ctx.fillStyle = 'rgba(186, 76, 118, 0.82)';
+    for (const bx of [stage.x + stage.width * 0.24, stage.x + stage.width * 0.86]) {
+      ctx.beginPath();
+      ctx.arc(bx, horizonY - 5, 5, 0, Math.PI * 2);
+      ctx.arc(bx + 5, horizonY - 3, 4, 0, Math.PI * 2);
+      ctx.fill();
+    }
+
+    // Warm terracotta wall coping right above the far glass
+    ctx.fillStyle = '#86402a';
+    ctx.fillRect(stage.x, horizonY - 2, stage.width, 3);
     ctx.restore();
   }
 
