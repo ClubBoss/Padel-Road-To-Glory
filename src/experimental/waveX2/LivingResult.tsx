@@ -70,6 +70,7 @@ interface LivingResultProps {
   nextIntent?: NextMatch | null;
   onHome: (keyboard: boolean) => void;
   story?: ReactNode;
+  clubGoalNote?: string;
 }
 
 /** Keep Result and its actions mounted; verification is read-only and only on request. */
@@ -131,7 +132,7 @@ function qualifyingNext(state: DeltaState, reward: WaveXRewardInfo, record: Live
 export function LivingResult({
   premium2 = false, clubhouse = false, cupAvailableAfterCrown = false, conciseLossResult = false,
   state, reward, liveRecord, resultPP, livePpBlock, rpgGain, athleteRpg, keyboardSafe, experience, explainRewardSource, preserveLossTraining, newPoint, canSpendDevelopmentPoint, bankedWinDevelopmentRival, trainerInvestment, onDevelopment, t, ru, busy, equipping, equipFailed, problemText,
-  onEquip, onViewGear, onReviewUpgrade, onRematch, onTrain, liveLossSetupReview, liveWinSetupReview, quickControlReview, onNext, nextLive, nextIntent, onHome, story,
+  onEquip, onViewGear, onReviewUpgrade, onRematch, onTrain, liveLossSetupReview, liveWinSetupReview, quickControlReview, onNext, nextLive, nextIntent, onHome, story, clubGoalNote,
 }: LivingResultProps) {
   const dialog = useRef<HTMLDivElement>(null);
   const recapDestinationId = useId();
@@ -589,6 +590,7 @@ export function LivingResult({
           {crownCupAvailable && !recapNext && <p className="living-result-note" data-testid="result-crown-cup">
             {t('Legacies Cup is available in Career.', 'Кубок наследия доступен в карьере.')}
           </p>}
+          {clubGoalNote && <p className="living-result-note" data-testid="result-club-goal">{clubGoalNote}</p>}
           {story}
           {prioritizeFirstWinGear && trainerReview}
         </div>

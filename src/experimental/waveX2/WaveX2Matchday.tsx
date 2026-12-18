@@ -91,6 +91,7 @@ export function WaveX2Matchday({
   livePairRpg,
   latestSetCredit,
   schoolPrepCue,
+  clubGoalNote,
   earthRemainingMs,
   onStartLive,
   onCanonical,
@@ -128,6 +129,7 @@ export function WaveX2Matchday({
   livePairRpg?: RpgState;
   latestSetCredit?: string;
   schoolPrepCue?: ReactNode;
+  clubGoalNote?: string;
   earthRemainingMs?: number;
   onQuick: (sel: MatchSelection) => void;
   onStartLive: () => void;
@@ -488,6 +490,7 @@ export function WaveX2Matchday({
 
       <section className="x2-card is-flat matchday-game-plan" style={{ padding: 0, border: 0 }}>
         {schoolPrepCue}
+        {clubGoalNote && <p className="x2-small" data-testid="wx-matchday-club-goal">{clubGoalNote}</p>}
         {playtest && living && liveOnly && !invalid && state.athlete.economy?.ledgerVersion === 2 &&
           <MatchdayTrainingCommitment state={state} ru={ru} t={t}
             earthRemainingMs={clubhouse && !disabled ? earthRemainingMs : undefined} />}

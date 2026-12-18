@@ -109,3 +109,17 @@ describe('season goals (world7, wave 5)', () => {
     expect(renderToStaticMarkup(<WorldBook state={swept} ru={false} t={tEn} />)).toContain('clean sweeps 1 of 4');
   });
 });
+
+it('only offers explicit following of the clean-sweep goal when the career supports it', () => {
+  const noop = () => {};
+  const markup = renderToStaticMarkup(<SeasonCard state={base} ru={false} t={(en) => en}
+    onPreparePair={noop} followSweep={noop} />);
+  expect(markup).toContain('data-testid="lw-follow-sweep"');
+  expect(markup).toMatch(/data-goal="beat"[\s\S]*data-testid="lw-follow-sweep"/);
+  const followed = renderToStaticMarkup(<SeasonCard state={base} ru={false} t={(en) => en}
+    onPreparePair={noop} followSweep={noop} following />);
+  expect(followed).toContain('lw-season-prepare-beat');
+  expect(followed).not.toContain('lw-season-prepare-meet');
+  expect(renderToStaticMarkup(<SeasonCard state={base} ru={false} t={(en) => en}
+    onPreparePair={noop} />)).not.toContain('lw-follow-sweep');
+});

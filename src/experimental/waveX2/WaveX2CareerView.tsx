@@ -1,3 +1,5 @@
+import { clubGoalResultNote, currentClubGoal, matchesClubGoal, readClubGoalPin, startClubGoalPin, writeClubGoalPin } from '../livingWorld7/clubGoal';
+import { livingWorldEnabled } from '../livingWorld7/worldModel';
 import { PLAN_LABELS } from './LivingPlans';
 import { LivePractice } from '../livePractice/LivePractice';
 import type { LoadedSetup } from '../livePractice/careerSetup';
@@ -544,6 +546,22 @@ export function WaveX2CareerView({
 
   const careerNotes = new URLSearchParams(location.search).get('careerNotes4') === '1';
   const mayNavigateJournal = !disabled && !onReopen && !problemText && !pendingPlay && !modal;
+  const followClubGoalEnabled = Boolean(clubhouse && playtest && living && integrity && livingV05 && presentationNamespace &&
+    livingWorldEnabled(location.search) && new URLSearchParams(location.search).get('clubGoal1') === '1');
+  const [clubGoal, setClubGoal] = useState(() => followClubGoalEnabled && presentationNamespace
+    ? readClubGoalPin(presentationNamespace) : undefined);
+  const followedClub = followClubGoalEnabled ? currentClubGoal(state, clubGoal, ru) : undefined;
+  const followedResult = followClubGoalEnabled && modal && !problemText && !onReopen
+    ? clubGoalResultNote(state, clubGoal, rewardInfo, liveRecord, ru) : undefined;
+  useEffect(() => {
+    if (!clubGoal || !followClubGoalEnabled || !presentationNamespace) return;
+    const sameClub = clubGoal.career === state.athlete.createdAtMs && clubGoal.club === state.cleared &&
+      clubGoal.enrolledSeq <= state.matchSeq;
+    if (sameClub || followedResult?.closed) return;
+    writeClubGoalPin(presentationNamespace);
+    setClubGoal(undefined);
+  }, [clubGoal, followClubGoalEnabled, presentationNamespace, state.athlete.createdAtMs, state.cleared,
+    state.matchSeq, followedResult?.closed]);
   const canOpenCrownCollection = clubhouse && playtest && living && mayNavigateJournal &&
     state.cleared === FRONTIERS.length && Boolean(state.archive) && !state.draft;
   useLayoutEffect(() => {
@@ -1219,6 +1237,9 @@ export function WaveX2CareerView({
           <WaveX2Matchday
             clubhouse={clubhouse}
             premiumProgram={premium2}
+            clubGoalNote={followedClub && mayNavigateJournal && matchesClubGoal(matchdayIntent, followedClub)
+              ? t(`Club goal · ${followedClub.progress.value}/${followedClub.progress.max} pairs beaten`,
+                 `Цель клуба · обыграно пар ${followedClub.progress.value}/${followedClub.progress.max}`) : undefined}
             schoolPrepCue={schoolPrepCue}
             earthRemainingMs={completeRpg && !onReopen && !problemText ? convergence?.earth : undefined}
             formation={courtSideEnabled ? {side: state.draft?.courtSideV1 ?? courtSide, select: selectMatchdaySide} : undefined}
@@ -1388,6 +1409,12 @@ export function WaveX2CareerView({
               if (!loaded) return;
               setClubExhibition({ loaded, plan: exhibitionPlan, career: state.athlete.createdAtMs, seq: state.matchSeq, opener, keyboard });
             } } : undefined}
+            sweepFollow={followClubGoalEnabled && mayNavigateJournal && presentationNamespace &&
+              (followedClub || startClubGoalPin(state)) ? { progress: followedClub?.progress, toggle: () => {
+                const pin = followedClub ? undefined : startClubGoalPin(state);
+                setClubGoal(pin);
+                writeClubGoalPin(presentationNamespace, pin);
+              } } : undefined}
             onOpenCollection={canOpenCrownCollection ? keyboard => {
               if (state.tour?.active) return;
               crownCollectionRequest.current = { career:state.athlete.createdAtMs, seq:state.matchSeq, keyboard };
@@ -1488,7 +1515,7 @@ export function WaveX2CareerView({
             onDismissReward();
             if (tone === 'milestone') go('career'); else playNext();
           }}
-          nextLive={Boolean(next?.live)} nextIntent={next}
+          nextLive={Boolean(next?.live)} nextIntent={next} clubGoalNote={followedResult?.text}
           story={<LivingStoryTeaser state={state} ru={ru} seen={storySeen} context="result" result={rewardInfo}
             onOpen={() => {
               // Keep the earned first-win chapter and its next ordinary set in the same journey.

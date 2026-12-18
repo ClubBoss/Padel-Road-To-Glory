@@ -67,6 +67,7 @@ export function WaveX2Career({
   onOpenArenaTours,
   onOpenCollection,
   rivalExhibition,
+  sweepFollow,
   crownTraining,
   onPlanClubSet,
   onPrepareWorldPair,
@@ -105,6 +106,7 @@ export function WaveX2Career({
   onOpenArenaCup?: (event: DeltaArenaEvent, keyboard: boolean) => void;
   onOpenArenaTours?: (keyboard: boolean) => void;
   onOpenCollection?: (keyboard: boolean) => void;
+  sweepFollow?: { toggle: () => void; progress?: { value: number; max: number } };
   rivalExhibition?: { search: string; sideEnabled: boolean; open: (club: number, rival: string, plan: MatchPlan, side: CourtSide | undefined, opener: HTMLButtonElement, keyboard: boolean) => void };
   crownTraining?: { rival: string; open: (keyboard: boolean) => void };
   onPlanClubSet?: (name: string, keyboard: boolean) => void;
@@ -183,8 +185,12 @@ export function WaveX2Career({
             onOpenArenaTours={onOpenArenaTours} onOpenCollection={onOpenCollection} />
         : state.cleared >= 0 && state.cleared < FRONTIERS.length &&
           <details className="clubhouse-career-practice" data-testid="wx-career-club-goals">
-            <summary><span>{t('Optional club goals', 'Необязательные цели клуба')}</span><ChevronDown size={16} aria-hidden="true" /></summary>
-            <SeasonCard state={state} ru={ru} t={t} onPreparePair={onPrepareWorldPair} disabled={disabled} />
+            <summary><span>{sweepFollow?.progress
+              ? t(`Club goal · ${sweepFollow.progress.value}/${sweepFollow.progress.max} pairs beaten`,
+                `Цель клуба · обыграно пар ${sweepFollow.progress.value}/${sweepFollow.progress.max}`)
+              : t('Optional club goals', 'Необязательные цели клуба')}</span><ChevronDown size={16} aria-hidden="true" /></summary>
+            <SeasonCard state={state} ru={ru} t={t} onPreparePair={onPrepareWorldPair} disabled={disabled}
+              followSweep={sweepFollow?.toggle} following={Boolean(sweepFollow?.progress)} />
           </details>)}
 
       {clubhouse && living && !disabled && onPlanClubSet &&
