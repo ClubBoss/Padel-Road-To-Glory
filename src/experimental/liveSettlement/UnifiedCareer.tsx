@@ -1,5 +1,6 @@
 import { trialResultEnabled, type VerifiedTrialPartner } from './verifiedTrialPartner';
 import { crownSeriesEnabled } from '../livingWorld7/postCrownSeries';
+import { openingPace, sessionPaceEnabled } from '../waveX2/sessionPace';
 import { changeoverPilotEnabled } from './liveChangeover';
 import { completedTourJournalEnabled } from '../w19/tourJournal';
 import { lazy, Suspense, useEffect, useRef, useState } from 'react';
@@ -10,6 +11,8 @@ import { mapNativeArchiveToEquipmentLoadout } from '../integratedMatch/contract'
 import { HELD_FAMILY_V2 } from '../livePractice/joystick';
 import { LivePractice, type DisposableLiveSet } from '../livePractice/LivePractice';
 import { CONVERGENCE_SCALE, PHYSICAL_POWER_V1_SCALE, isPhysicalScale, setupBuilds, type ScaleId } from '../livePractice/sportingSetup';
+import { FRONTIERS } from '../w181/idleBattlerEngine';
+import type { DeltaState } from '../w19/deltaEngine';
 import { DeltaView, type UnifiedCareerView } from '../w19/DeltaView';
 import { clubhouseUxEnabled, isLivingCareer, isProductIntegrity, LEGACIES_DB, LIVING_DB, PRODUCT_INTEGRITY_DB, writeLivingMute } from '../waveX2/livingSession';
 import { WaveXCareerView } from '../waveX/WaveXCareerView';
@@ -41,7 +44,7 @@ const scale = PHYSICAL_POWER_V1_SCALE;
 const button = 'min-h-[44px] rounded-lg px-3 py-2 text-sm font-semibold padel-control';
 const frame = 'min-h-[100dvh] max-w-[460px] mx-auto p-3 text-[var(--padel-paper)]';
 
-type Court = Pick<DisposableLiveSet, 'loaded' | 'checkpoint'> & { reservation: number; scale: ScaleId; returnOwner?: CourtReturnOwner };
+type Court = Pick<DisposableLiveSet, 'loaded' | 'checkpoint' | 'openingPace'> & { reservation: number; scale: ScaleId; returnOwner?: CourtReturnOwner };
 type Problem = 'stale' | 'unavailable' | 'rejected' | 'checkpoint';
 
 const PLAYTEST_DB = 'padel_wave_x4_playtest_v1';
@@ -90,6 +93,11 @@ export function UnifiedCareer({ playtest = false }: { playtest?: boolean }) {
     changeoverPilotEnabled(new URLSearchParams(location.search)));
   const db = liveChangeover ? inc2CareerDb() + '_live_changeover_v1' : inc2 ? inc2CareerDb() : pexOutcomes ? PEX_OUTCOMES_CAREER_DB : pexJourneys ? PEX_JOURNEYS_CAREER_DB : pexFollow ? PEX_FOLLOW_CAREER_DB : pexNext ? PEX_NEXT_CAREER_DB : continuous ? PEX_CONTINUOUS_CAREER_DB : wave1 ? PEX_WAVE1_CAREER_DB : floors ? QUALITY_FLOORS_CAREER_DB : grand ? GRAND_QUALITY_CAREER_DB : complete ? COMPLETION_CAREER_DB : premium2 ? PREMIUM_EXPERIENCE_CAREER_DB : quickWins ? QUICK_WINS_CAREER_DB : experience ? 'padel_legacies_experience_v1' : closure ? 'padel_legacies_closure_v1' : convergence ? 'padel_legacies_convergence_v1' : legacies ? LEGACIES_DB : truthUi ? PRODUCT_INTEGRITY_DB : living ? LIVING_DB : beta ? 'padel_grand_beta_v1' : finishEnabled ? FINISH_DB : playtest ? PLAYTEST_DB : UNIFIED_CAREER_DB;
   const receiptKey = db + ':pending-receipt';
+  const [sessionPace] = useState(() => {
+    const route = new URLSearchParams(location.search);
+    return playtest && finishEnabled && inc2V2 && !liveChangeover && sessionPaceEnabled(location.pathname, route) &&
+      clubhouseUxEnabled(location.pathname, route, living && premium2 && convergence);
+  });
   const [clubSeries] = useState(() => !liveChangeover && finishEnabled && living && premium2 && convergence && inc2V2 &&
     clubhouseUxEnabled(location.pathname,new URLSearchParams(location.search),playtest) &&
     crownSeriesEnabled(location.pathname,location.search));
@@ -339,7 +347,7 @@ export function UnifiedCareer({ playtest = false }: { playtest?: boolean }) {
   if (court) {
     const rewardReady = !draft && Boolean(liveResult);
     return <LivePractice disposable={{
-      loaded: court.loaded, checkpoint: court.checkpoint,
+      loaded: court.loaded, checkpoint: court.checkpoint, openingPace: court.openingPace,
       physical: isPhysicalScale(court.scale), physicalScale: court.scale, fastForward: true, visualMode: 'premium-v1',
       experience,
       premium2,
@@ -379,7 +387,7 @@ export function UnifiedCareer({ playtest = false }: { playtest?: boolean }) {
   const setup = draft ? preparedLiveSetup(state, save.rpg) : null;
   const cupBlocked = convergence ? cupEntryBlock(save, closure) : undefined;
   const disabled = busy || !latest.current;
-  function mountCourt(current: CandidateSnapshot, bindReturn = false) {
+  function mountCourt(current: CandidateSnapshot, bindReturn = false, faster?: 3) {
     const { save } = current;
     const { reservation, delta } = save;
     const setup = preparedLiveSetup(delta, save.rpg);
@@ -394,13 +402,13 @@ export function UnifiedCareer({ playtest = false }: { playtest?: boolean }) {
     window.scrollTo(0, 0);
     setFocusDraftReturn(false);
     setCourt({
-      reservation, checkpoint, scale: courtScale,
+      reservation, checkpoint, scale: courtScale, openingPace: faster,
       returnOwner: bindReturn ? { row: current.row, identity: save.identity, reservation } : undefined,
       loaded: { setup, builds: setupBuilds(setup, courtScale), source: 'career',
         equipment: mapNativeArchiveToEquipmentLoadout(delta.draft?.archiveLoadout) },
     });
   }
-  function start() {
+  function start(preparedPace?: DeltaState) {
     const expected = latest.current;
     if (!expected?.save.reservation || !setup || locked.current) return;
     // Legacy surfaces preserve their existing single-tab behavior.
@@ -421,7 +429,12 @@ export function UnifiedCareer({ playtest = false }: { playtest?: boolean }) {
           return;
         }
         latest.current = current;
-        mountCourt(current, true);
+        const pace = openingPace({ enabled:sessionPace, current:expected.save.delta, prepared:preparedPace,
+          fresh:!expected.save.interrupted && !current.save.interrupted,
+          ordinary:!setup.champion && !setup.bo3Leg && !current.save.delta.draft?.arenaEvent &&
+            !current.save.delta.tour?.active && setup.frontierIndex < FRONTIERS.length - 1 &&
+            Boolean(FRONTIERS[setup.frontierIndex]?.ordinaryRivals.some(pair=>pair.name === setup.rivalName)) });
+        mountCourt(current, true, pace === 3 ? 3 : undefined);
       } catch {
         latest.current = undefined;
         setProblem('unavailable');
@@ -434,7 +447,7 @@ export function UnifiedCareer({ playtest = false }: { playtest?: boolean }) {
   const preparation = draft ? <section className="padel-inset rounded-xl p-3 flex flex-col gap-3" data-testid="unified-preparation">
     <h2 className="font-bold">{t('Match preparation', 'Подготовка к матчу')}</h2>
     <AthleteEquipmentPreview state={state} loadoutSource={draft.archiveLoadout} ru={ru} t={t}/>
-    {setup && !finished && <button type="button" className={button + ' sunny-primary'} disabled={disabled} onClick={start}>
+    {setup && !finished && <button type="button" className={button + ' sunny-primary'} disabled={disabled} onClick={() => start()}>
       {checkpoint?.attempts.length ? t('Resume live set', 'Продолжить живой сет') : t('Play live set', 'Сыграть живой сет')}
     </button>}
     {!setup && <p className="text-sm">{t('This format uses canonical scoring for its event objectives.', 'Для целей этого формата используется обычный результат.')}</p>}
@@ -550,6 +563,7 @@ export function UnifiedCareer({ playtest = false }: { playtest?: boolean }) {
         onPrepare={(champion, plan, arenaEvent, elite, ordinaryName, courtSideV1) =>
           change({ type: 'prepare', args: [champion, plan, arenaEvent, elite, ordinaryName], courtSideV1 })}
         onStartLive={start}
+        sessionPace={sessionPace}
         crownSeries={clubSeries ? {
           book:save.crownSeries,
           start:first=>{ void change({type:'crown-series-start',first}); },

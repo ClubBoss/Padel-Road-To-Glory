@@ -161,6 +161,7 @@ export function WaveX2CareerView({
   onDevelop,
   onPrepare,
   onStartLive,
+  sessionPace,
   onCanonical,
   crownSeries,
   onDiscard,
@@ -221,7 +222,8 @@ export function WaveX2CareerView({
   onDismissReward: (committedPreparation?: DeltaState) => void;
   onDevelop: (fn: (s: DeltaState) => DeltaState) => Promise<DeltaState | undefined>;
   onPrepare: (champion: boolean, plan: MatchPlan, arenaEvent?: DeltaArenaEvent, elite?: boolean, ordinaryName?: string, courtSideV1?: 'left' | 'right') => Promise<DeltaState | undefined>;
-  onStartLive: () => void;
+  onStartLive: (preparedPace?: DeltaState) => void;
+  sessionPace?: boolean;
   onCanonical: () => Promise<unknown>;
   crownSeries?: CrownSeriesControls;
   onDiscard: () => Promise<unknown>;
@@ -281,6 +283,7 @@ export function WaveX2CareerView({
   }
   // One-tap play: prepare commits the frozen draft, then the live court opens on the next render.
   const [pendingPlay, setPendingPlay] = useState(false);
+  const paceCommit = useRef<DeltaState | undefined>(undefined);
   const [focusSlot, setFocusSlot] = useState<ArchiveSlot | undefined>();
   const partnerDetour = useRef<PreparationTarget | undefined>(undefined);
   const [gearReturn, setGearReturn] = useState<{ model: ModelId; career: number; seq: number; frontier: number; rival: string; champion: boolean; purchaseIndex?: number; purchaseReviewId?: number; keyboard?: boolean }>();
@@ -365,12 +368,25 @@ export function WaveX2CareerView({
   useEffect(() => {
     if (!pendingPlay || disabled || !state.draft) return;
     setPendingPlay(false);
-    if (canPlayLive && !finished) onStartLive();
+    const preparedPace = paceCommit.current;
+    paceCommit.current = undefined;
+    if (canPlayLive && !finished) onStartLive(preparedPace);
   }, [pendingPlay, disabled, state.draft, canPlayLive, finished, onStartLive]);
 
-  const play = async (sel: MatchSelection, fromReceipt = false) => {
+  const play = async (sel: MatchSelection, fromReceipt = false, pace?: 3) => {
     if (state.draft) {
       if (canPlayLive && !finished) onStartLive();
+      return;
+    }
+    // Let the normal pending-start path run only after the explicit pace is
+    // bound to the exact successful prepare response. No secondary draft write.
+    if (sessionPace && !fromReceipt && pace === 3) {
+      const prepared = await onPrepare(sel.champion, plan, sel.arenaEvent, sel.elite, sel.ordinaryName,
+        courtSideEnabled ? courtSide : undefined);
+      if (prepared?.draft) {
+        paceCommit.current = prepared;
+        setPendingPlay(true);
+      }
       return;
     }
     setPendingPlay(true);
@@ -1419,9 +1435,10 @@ export function WaveX2CareerView({
             liveCheckpointProblem={liveCheckpointProblem}
             pending={pendingPlay}
             onSelectPlan={selectMatchdayPlan}
-            onPlay={sel => void play(sel)}
+            sessionPace={sessionPace}
+            onPlay={(sel, pace) => void play(sel, false, pace)}
             onQuick={sel => void quick(sel)}
-            onStartLive={onStartLive}
+            onStartLive={() => onStartLive()}
             onCanonical={() => void onCanonical()}
             onDiscard={() => void onDiscard()}
             onRecover={() => void onRecover()}

@@ -284,6 +284,7 @@ export interface DisposableLiveSet {
   kind?: never;
   loaded: LoadedSetup;
   checkpoint?: RecorderCheckpoint;
+  openingPace?: 3;
   /** Wave IV.B: play under the physical racket-coordination-v1 execution and record it (default off). */
   physical?: boolean;
   /** Wave V.A: which physical scale the disposable career records under (default physical-coordination-v1). */
@@ -329,6 +330,7 @@ export function LivePractice({ disposable }: { disposable?: DisposableLiveSet | 
   const [locale, setLocale] = useState(() => disposable?.kind === 'own-warmup' ? disposable.locale : getLocale());
   const [hud, setHud] = useState(INITIAL_HUD);
   const transferred = useRef(false);
+  const openingPace = useRef(disposable?.openingPace);
   const [finishing, setFinishing] = useState<'running' | 'failed' | 'resource_limit'>();
   const playtest = disposable?.playtest;
   const checkpointExit = Boolean(playtest && disposable?.onFinish && disposable.returnSurface !== 'cup' && inc2Enabled());
@@ -1022,6 +1024,13 @@ export function LivePractice({ disposable }: { disposable?: DisposableLiveSet | 
       // Restore the same recorder and serve as normal, but don't let a loading
       // interruption auto-play it on resolution or on return to the window.
       if (readiness.holdLoadedCourt(display.phase, document.hidden)) pause();
+      const optedIn = openingPace.current === 3;
+      openingPace.current = undefined;
+      if (optedIn && fastForward && recorder && display.phase === 'ready' && !disposable?.checkpoint &&
+          !transferred.current && !document.hidden) {
+        playback.select(3, manualState());
+        showPacing();
+      }
     }).catch(() => {
       if (!abort.signal.aborted) update({ phase: 'error' });
     });

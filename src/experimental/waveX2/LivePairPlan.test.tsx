@@ -693,6 +693,11 @@ it('sets the short-session expectation on the same eligible ordinary Play action
   const intent = matchIntent(state, {kind:'ordinary',name:'Nora & Sam'});
   const props = {state, intent, clubhouse:true, premiumProgram:true, canPauseAndLeave:true};
   const en = render(props);
+  expect(en).not.toContain('wx-pace-3');
+  const pace = render({...props,sessionPace:true});
+  expect(pace).toMatch(/data-testid="wx-pace-1" aria-pressed="true"/);
+  expect(pace).toMatch(/data-testid="wx-pace-3" aria-pressed="false"/);
+  expect(pace.match(/data-testid="wx-play-now"/g)).toHaveLength(1);
   expect(en).toContain('Pause and leave to continue later from the saved score.');
   expect(en).toMatch(/data-testid="wx-play-now"[^>]*aria-describedby="[^"]*wx-live-session-note"/);
   expect(en).toContain('wx-club-match-stakes');
@@ -702,11 +707,17 @@ it('sets the short-session expectation on the same eligible ordinary Play action
     {canPauseAndLeave:false}, {clubhouse:false}, {premiumProgram:false}, {disabled:true}, {pending:true}, {intent:null},
     {intent:intent && {...intent,live:false}}, {intent:intent && {...intent,champion:true}}, {intent:intent && {...intent,arenaEvent:'glass' as const}},
     {intent:intent && {...intent,ordinaryName:'Not a current opponent'}},
-  ]) expect(render({...props,...none})).not.toContain('wx-live-session-note');
+  ]) {
+    const blocked = render({...props,sessionPace:true,...none});
+    expect(blocked).not.toContain('wx-live-session-note');
+    expect(blocked).not.toContain('wx-pace-3');
+  }
   expect(await authority.read(fresh.row.careerId)).toEqual(fresh.row);
   expect(await career.write(fresh,{type:'prepare',args:[false,'net_pressure',undefined,false,'Nora & Sam']})).toBe('applied');
   const retained = await career.open();
-  expect(render({...props,state:retained.save.delta,intent:matchIntent(retained.save.delta)})).not.toContain('wx-live-session-note');
+  const resumed = render({...props,sessionPace:true,state:retained.save.delta,intent:matchIntent(retained.save.delta)});
+  expect(resumed).not.toContain('wx-live-session-note');
+  expect(resumed).not.toContain('wx-pace-3');
 });
 
 it('distinguishes the worn build, earned ranks and only a real one-set preparation before ordinary Live', async () => {

@@ -89,6 +89,7 @@ export function WaveX2Matchday({
   pending,
   onSelectPlan,
   onPlay,
+  sessionPace,
   onQuick,
   liveOnly = false,
   formation,
@@ -129,7 +130,8 @@ export function WaveX2Matchday({
   liveCheckpointProblem?: boolean;
   pending: boolean;
   onSelectPlan: (p: MatchPlan) => void;
-  onPlay: (sel: MatchSelection) => void;
+  onPlay: (sel: MatchSelection, pace?: 3) => void;
+  sessionPace?: boolean;
   liveOnly?: boolean;
   formation?: {side?: 'left' | 'right'; select: (side: 'left' | 'right' | undefined) => void};
   livePairRpg?: RpgState;
@@ -251,6 +253,11 @@ export function WaveX2Matchday({
     !draft && !invalid && !disabled && !pending && !isTitle && !arenaEvent && !intent?.elite && !tour &&
     state.archive?.mode === 'sport-stable' && Boolean(state.development && intent?.live &&
       intent.ordinaryName === rivalName && FRONTIERS[state.cleared]?.ordinaryRivals.some(r => r.name === rivalName));
+  const paceScope = sessionPace && showSessionNote && state.cleared < FRONTIERS.length - 1
+    ? JSON.stringify([state.athlete.createdAtMs, state.matchSeq, state.cleared, rivalName, partner.id, receivingSide, plan]) : undefined;
+  const [pace, setPace] = useState<{ scope?: string; faster: boolean }>({ faster:false });
+  if (pace.scope !== paceScope) setPace({ scope:paceScope, faster:false });
+  const quicker = Boolean(paceScope && pace.scope === paceScope && pace.faster);
   const playLabel = pending ? t('Heading to court…', 'Выходим на корт…')
     : isTitle ? t('Play title set', 'Играть за титул') : t('Play set', 'Играть сет');
   const style = styleTail(pairStyle(rivalName), ru);
@@ -767,10 +774,17 @@ export function WaveX2Matchday({
       <div className={`x2-dock-action${living && live && !draft ? " living-live-launch" : ""}`} data-testid={draft ? 'wx-draft-actions' : 'wx-play-actions'}>
         {!draft ? (
           <>
+            {paceScope && <div className="x2-pace-choice" role="group"
+              aria-label={t('Set pace', 'Темп сета')}>
+              <button type="button" className="x2-btn is-quiet" data-testid="wx-pace-1" aria-pressed={!quicker}
+                onClick={() => setPace({scope:paceScope,faster:false})}>{t('Standard · 1×', 'Обычный · 1×')}</button>
+              <button type="button" className="x2-btn is-quiet" data-testid="wx-pace-3" aria-pressed={quicker}
+                onClick={() => setPace({scope:paceScope,faster:true})}>{t('Quicker Auto · 3×', 'Авто быстрее · 3×')}</button>
+            </div>}
             {live ? (
               <button type="button" className="x2-cta is-block" data-testid="wx-play-now" ref={nextPlay}
                 aria-describedby={[clubStakes && 'wx-club-match-stakes', showSessionNote && 'wx-live-session-note'].filter(Boolean).join(' ') || undefined}
-                disabled={disabled || pending || invalid} onClick={() => onPlay(selection)}>
+                disabled={disabled || pending || invalid} onClick={() => onPlay(selection, quicker ? 3 : undefined)}>
                 <Play size={18} aria-hidden="true" />
                 {!pending && launchPreparation
                   ? <span>{playLabel}<small data-testid="wx-play-receive">{launchPreparation}</small></span>
