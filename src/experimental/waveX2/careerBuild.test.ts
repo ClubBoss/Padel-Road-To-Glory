@@ -4,7 +4,7 @@ import { createArchiveCareer } from '../v10g/sportFirst';
 import { readPreparationTarget, writePreparationTarget, type PreparationTarget } from './rematchPreparation';
 import { applyKitFitting } from './kitFitting';
 import {
-  buildAxes, buildSteps, careerBuildEnabled, recipePreparationUpdate, readCareerBuild, readMatchRecipes, reviewMatchRecipe, sameRecipe,
+  buildAxes, buildLiveAxes, buildSteps, enduranceProgress, careerBuildEnabled, recipePreparationUpdate, readCareerBuild, readMatchRecipes, reviewMatchRecipe, sameRecipe,
   saveMatchRecipe, writeCareerBuild, type MatchRecipe,
 } from './careerBuild';
 
@@ -27,7 +27,7 @@ describe('career build direction', () => {
     expect(readCareerBuild('ns', 1, p)).toBe('agility-control');
     expect(readCareerBuild('ns', 2, p)).toBeUndefined();
     expect(readCareerBuild('other', 1, p)).toBeUndefined();
-    expect(writeCareerBuild('ns', 1, 'endurance' as never, p)).toBe(false);
+    expect(writeCareerBuild('ns', 1, 'endurance-power' as never, p)).toBe(false);
     p.m.set([...p.m.keys()][0]!, '{bad');
     expect(readCareerBuild('ns', 1, p)).toBeUndefined();
     expect(writeCareerBuild('ns', 1, undefined, p)).toBe(false);
@@ -67,6 +67,24 @@ describe('career build direction', () => {
     const capped = { ...s, athlete: { ...s.athlete, axes: { ...s.athlete.axes, power: 30 } } };
     expect(buildSteps(capped, rpg, 'power-control').drillAxis).toBe('control');
     expect(buildSteps(capped, rpg, 'power').drillAxis).toBeUndefined();
+  });
+
+  it('builds Endurance only through the existing Earth route and live points', () => {
+    const s = fixture();
+    expect(buildAxes('endurance')).toEqual([]);
+    expect(buildLiveAxes('endurance')).toEqual(['endurance']);
+    const steps = buildSteps(s, rpgWith(20), 'endurance');
+    expect(steps.drillAxis).toBeUndefined();
+    expect(steps.kitAxis).toBeUndefined();
+    expect(steps.pointAxis).toBe('endurance');
+    expect(steps.earthDrill).toBe(true);
+    expect(steps.learnAngle).toBe(false);
+    const trained = { ...rpgWith(20), effort: { ...freshRpg().effort, endurance: 30 } };
+    expect(enduranceProgress(trained)).toEqual({ live: 1, effort: 30, goal: 90 });
+    const done = { ...trained, effort: { ...trained.effort, endurance: 90 } };
+    expect(buildSteps(s, done, 'endurance').earthDrill).toBe(false);
+    expect(enduranceProgress(done)?.goal).toBeUndefined();
+    expect(buildSteps(s, undefined, 'endurance').earthDrill).toBe(false);
   });
 });
 

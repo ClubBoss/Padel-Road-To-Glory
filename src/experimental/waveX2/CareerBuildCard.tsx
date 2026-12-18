@@ -1,18 +1,20 @@
 import type { PrimaryAxisId } from '../../core/types';
-import { availableSp, type RpgState } from '../../lib/legacies/progression';
+import { availableSp, type Axis, type RpgState } from '../../lib/legacies/progression';
 import type { DeltaState } from '../w19/deltaEngine';
 import { AthleteTrainerBudget, type AthleteTrainerBudgetControls } from '../incrementalV02/AthleteTrainerBudget';
 import { buildPracticeHref, BUILD_SITUATIONS } from './buildChoice';
-import { BUILD_MASTERY_TARGET, CAREER_BUILDS, buildAxes, buildProgress, buildSteps, isHybridBuild, type CareerBuild } from './careerBuild';
+import { BUILD_MASTERY_TARGET, CAREER_BUILDS, buildLiveAxes, buildProgress, buildSteps, enduranceProgress, isHybridBuild, type CareerBuild } from './careerBuild';
 import { AXIS, type T } from './waveX2Model';
 
 const FEED: Record<'overhead' | 'glass' | 'volley', [string, string]> = {
   overhead: ['high ball', 'высокий мяч'], glass: ['glass rebound', 'отскок от стекла'], volley: ['volley', 'удар с лёта'],
 };
 
+/** Axis label including Endurance, which the shared AXIS table (three match axes) does not carry. */
+export const axisLabel = (axis: Axis, ru: boolean) => axis === 'endurance' ? (ru ? 'Выносливость' : 'Endurance') : AXIS[ru ? 'ru' : 'en'][axis];
+
 export function buildName(build: CareerBuild, ru: boolean): string {
-  const lang = ru ? 'ru' : 'en';
-  return buildAxes(build).map(a => AXIS[lang][a]).join(' + ');
+  return buildLiveAxes(build).map(a => axisLabel(a, ru)).join(' + ');
 }
 
 /**
@@ -20,33 +22,36 @@ export function buildName(build: CareerBuild, ru: boolean): string {
  * authorized action (free drill, live point, Soft Angle learn, trainer purchase with its own spend-or-save
  * quote, owned-kit fitting review). The choice itself is a local preference and changes nothing on court.
  */
-export function CareerBuildCard({ state, rpg, build, onChoose, onTrain, onAllocate, onLearnAngle, onFitKit, trainerBudget, disabled, ru, t }: {
+export function CareerBuildCard({ state, rpg, build, onChoose, onTrain, onAllocate, onLearnAngle, onEarth, onFitKit, trainerBudget, disabled, ru, t }: {
   state: DeltaState;
   rpg?: RpgState;
   build?: CareerBuild;
   onChoose: (build: CareerBuild | undefined) => void;
   onTrain?: (axis: PrimaryAxisId) => void;
-  onAllocate?: (axis: PrimaryAxisId) => void;
+  onAllocate?: (axis: Axis) => void;
   onLearnAngle?: () => void;
+  /** Existing train-earth action: the 60s Earth (Endurance) program. */
+  onEarth?: () => void;
   onFitKit?: (axis: PrimaryAxisId) => void;
   trainerBudget?: AthleteTrainerBudgetControls;
   disabled: boolean;
   ru: boolean;
   t: T;
 }) {
+  const endurance = build === 'endurance' ? enduranceProgress(rpg) : undefined;
   const lang = ru ? 'ru' : 'en';
   const steps = build ? buildSteps(state, rpg, build) : undefined;
   const progress = build ? buildProgress(state, rpg, build) : [];
   const target = build ? BUILD_MASTERY_TARGET[build] : undefined;
   const free = rpg ? availableSp(rpg) : 0;
-  const pure = (['power', 'agility', 'control'] as const);
+  const pure = (['power', 'agility', 'control', 'endurance'] as const);
   const hybrid = CAREER_BUILDS.filter(isHybridBuild);
   const chip = (id: CareerBuild) => <button key={id} type="button" className={`x2-btn is-small ${build === id ? '' : 'is-quiet'}`}
     style={{ minHeight: 44 }} aria-pressed={build === id} data-testid={`wx-career-build-${id}`} disabled={disabled}
     onClick={() => onChoose(build === id ? undefined : id)}>{buildName(id, ru)}</button>;
   return <section className="x2-card" data-testid="wx-career-build" data-build={build ?? 'none'} lang={lang}>
     <p className="x2-eyebrow">{t('Your build', 'Ваш билд')}</p>
-    <div role="group" aria-label={t('Single focus', 'Одна ось')} style={{ display: 'grid', gridTemplateColumns: 'repeat(3,minmax(0,1fr))', gap: 6 }}>
+    <div role="group" aria-label={t('Single focus', 'Одна ось')} style={{ display: 'grid', gridTemplateColumns: 'repeat(2,minmax(0,1fr))', gap: 6 }}>
       {pure.map(chip)}
     </div>
     <div role="group" aria-label={t('Two-axis build', 'Две оси')} style={{ display: 'grid', gridTemplateColumns: 'repeat(3,minmax(0,1fr))', gap: 6, marginTop: 6 }}>
@@ -54,20 +59,28 @@ export function CareerBuildCard({ state, rpg, build, onChoose, onTrain, onAlloca
     </div>
     {!build && <p className="x2-small">{t('Pick one axis to specialise, or two to combine. Drills, points, trainers and owned kit then follow the build you choose. You can change it any time; nothing already earned is lost.',
       'Выберите одну ось для специализации или две для сочетания. Тренировки, очки, тренажёры и комплект будут следовать билду. Билд можно сменить в любой момент, заработанное сохраняется.')}</p>}
-    {build && steps && target && <div className="x2-list" style={{ marginTop: 8 }}>
+    {build && steps && <div className="x2-list" style={{ marginTop: 8 }}>
       <ul className="x2-small" data-testid="wx-career-build-progress" style={{ margin: 0, paddingLeft: 18 }}>
         {progress.map(p => <li key={p.axis} data-axis={p.axis}>
           {t(`${AXIS.en[p.axis]}: base ${p.base}/${p.cap} · live rank +${p.live}`, `${AXIS.ru[p.axis]}: база ${p.base}/${p.cap} · живой ранг +${p.live}`)}
         </li>)}
+        {endurance && <li data-axis="endurance">{endurance.goal
+          ? t(`Endurance: live rank +${endurance.live} · Earth effort ${endurance.effort}/${endurance.goal}`, `Выносливость: живой ранг +${endurance.live} · усилия «Земли» ${endurance.effort}/${endurance.goal}`)
+          : t(`Endurance: live rank +${endurance.live} · Earth training complete`, `Выносливость: живой ранг +${endurance.live} · тренировка «Земли» завершена`)}</li>}
       </ul>
-      <p className="x2-small" data-testid="wx-career-build-target">
+      {build === 'endurance' && <p className="x2-small" data-testid="wx-career-build-endurance-effect">
+        {t('In career Live sets, Endurance can steady hard stretched or off-glass returns after a long run in the same point. It adds no speed or reach. Its effect is still under evaluation.',
+          'В живых сетах карьеры выносливость может снизить разброс трудных возвратов в растяжке или от стекла после долгого бега в розыгрыше. Скорости и радиуса не добавляет. Эффект ещё оценивается.')}</p>}
+      {target && <p className="x2-small" data-testid="wx-career-build-target">
         {t(`Mastery direction: ${target.en} (${target.id}). Its court option is not released yet; your ranks already count toward it.`,
           `Направление мастерства: ${target.ru} (${target.id}). Игровая опция ещё не выпущена; ранги уже идут в зачёт.`)}
-      </p>
+      </p>}
       <div style={{ display: 'flex', flexWrap: 'wrap', gap: 6 }}>
         {steps.pointAxis && onAllocate && <button type="button" className="x2-btn is-small" style={{ minHeight: 44 }} disabled={disabled}
           data-testid="wx-career-build-point" onClick={() => onAllocate(steps.pointAxis!)}>
-          {t(`Place 1 of ${free} free points in ${AXIS.en[steps.pointAxis]}`, `Вложить 1 из ${free} очков в «${AXIS.ru[steps.pointAxis]}»`)}</button>}
+          {t(`Place 1 of ${free} free points in ${axisLabel(steps.pointAxis, false)}`, `Вложить 1 из ${free} очков в «${axisLabel(steps.pointAxis, true)}»`)}</button>}
+        {steps.earthDrill && onEarth && <button type="button" className="x2-btn is-small" style={{ minHeight: 44 }} disabled={disabled}
+          data-testid="wx-career-build-earth" onClick={onEarth}>{t('Free Earth training · 60s', 'Бесплатная тренировка «Земли» · 60 с')}</button>}
         {steps.learnAngle && onLearnAngle && <button type="button" className="x2-btn is-small" style={{ minHeight: 44 }} disabled={disabled}
           data-testid="wx-career-build-angle" onClick={onLearnAngle}>{t('Learn Soft Angle · free', 'Изучить «Мягкий угол» · бесплатно')}</button>}
         {steps.drillAxis && onTrain && <button type="button" className="x2-btn is-small" style={{ minHeight: 44 }} disabled={disabled}
@@ -77,10 +90,11 @@ export function CareerBuildCard({ state, rpg, build, onChoose, onTrain, onAlloca
           data-testid="wx-career-build-kit" onClick={() => onFitKit(steps.kitAxis!)}>
           {t(`Review owned kit for ${AXIS.en[steps.kitAxis]}`, `Свой комплект под «${AXIS.ru[steps.kitAxis]}»`)}</button>}
       </div>
-      {!steps.pointAxis && !steps.learnAngle && !steps.drillAxis && !steps.kitAxis &&
+      {!steps.pointAxis && !steps.learnAngle && !steps.earthDrill && !steps.drillAxis && !steps.kitAxis &&
         <p className="x2-small" data-testid="wx-career-build-waiting">{t('No build step is open right now. Play a set to earn the next point or finish the current program.',
           'Сейчас шагов по билду нет. Сыграйте сет, чтобы заработать очко, или завершите текущее занятие.')}</p>}
       {steps.drillAxis && trainerBudget && <AthleteTrainerBudget state={state} axis={steps.drillAxis} controls={trainerBudget} ru={ru} t={t} disabled={disabled}/>}
+      {build === 'endurance' && rpg && trainerBudget && <AthleteTrainerBudget state={state} axis="endurance" earthRpg={rpg} controls={trainerBudget} ru={ru} t={t} disabled={disabled}/>}
       {(build === 'power' || build === 'agility') && <p className="x2-small" data-testid="wx-career-build-practice">
         {t('Feel it first: ', 'Сначала попробуйте: ')}
         <a href={buildPracticeHref(build, 'helps', lang)} target="_blank" rel="noopener noreferrer">{FEED[BUILD_SITUATIONS[build].helps][ru ? 1 : 0]}</a>
@@ -96,12 +110,13 @@ export function CareerBuildCard({ state, rpg, build, onChoose, onTrain, onAlloca
  * Home's single build step: the same existing actions as the Training card, one at a time, so the day's
  * choice (place a point, drill, or just play; Home already offers Soft Angle review) follows the athlete the player is building.
  */
-export function HomeBuildStrip({ state, rpg, build, onTrain, onAllocate, onOpen, disabled, ru, t }: {
+export function HomeBuildStrip({ state, rpg, build, onTrain, onAllocate, onEarth, onOpen, disabled, ru, t }: {
   state: DeltaState;
   rpg?: RpgState;
   build?: CareerBuild;
   onTrain?: (axis: PrimaryAxisId) => void;
-  onAllocate?: (axis: PrimaryAxisId) => void;
+  onAllocate?: (axis: Axis) => void;
+  onEarth?: () => void;
   onOpen: (keyboard: boolean) => void;
   disabled: boolean;
   ru: boolean;
@@ -115,7 +130,8 @@ export function HomeBuildStrip({ state, rpg, build, onTrain, onAllocate, onOpen,
   </div>;
   const steps = buildSteps(state, rpg, build);
   const step = steps.pointAxis && onAllocate
-    ? { id: 'point', label: t(`Place a point in ${AXIS.en[steps.pointAxis]}`, `Очко в «${AXIS.ru[steps.pointAxis]}»`), run: () => onAllocate(steps.pointAxis!) }
+    ? { id: 'point', label: t(`Place a point in ${axisLabel(steps.pointAxis, false)}`, `Очко в «${axisLabel(steps.pointAxis, true)}»`), run: () => onAllocate(steps.pointAxis!) }
+    : steps.earthDrill && onEarth ? { id: 'earth', label: t('Free Earth training · 60s', 'Тренировка «Земли» · 60 с'), run: onEarth }
     : steps.drillAxis && onTrain ? { id: 'drill', label: t(`Free ${AXIS.en[steps.drillAxis]} drill`, `Тренировка · ${AXIS.ru[steps.drillAxis]}`), run: () => onTrain(steps.drillAxis!) }
     : undefined;
   return <div className="x2-card" data-testid="wx-home-build" data-build={build} data-step={step?.id ?? 'none'} lang={lang}
@@ -138,8 +154,9 @@ export function ResultBuildStep({ state, rpg, build, onOpen, ru, t }: {
   t: T;
 }) {
   const steps = buildSteps(state, rpg, build);
-  const next = steps.pointAxis ? t(`place a point in ${AXIS.en[steps.pointAxis]}`, `вложить очко в «${AXIS.ru[steps.pointAxis]}»`)
+  const next = steps.pointAxis ? t(`place a point in ${axisLabel(steps.pointAxis, false)}`, `вложить очко в «${axisLabel(steps.pointAxis, true)}»`)
     : steps.learnAngle ? t('learn Soft Angle for free', 'бесплатно изучить «Мягкий угол»')
+    : steps.earthDrill ? t('free Earth training', 'бесплатная тренировка «Земли»')
     : steps.drillAxis ? t(`free ${AXIS.en[steps.drillAxis]} drill`, `бесплатная тренировка · ${AXIS.ru[steps.drillAxis]}`)
     : undefined;
   if (!next) return null;

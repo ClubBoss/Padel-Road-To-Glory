@@ -1,11 +1,12 @@
 import type { MatchPlan } from '../../core/match/rallyTrace';
 import type { PrimaryAxisId } from '../../core/types';
-import { angleAccess, availableSp, permanentRank, type RpgState } from '../../lib/legacies/progression';
+import { angleAccess, availableSp, permanentRank, type Axis, type RpgState } from '../../lib/legacies/progression';
 import { ARCHIVE_SLOTS, archiveModel, type ArchiveLoadout } from '../bplus/archive';
 import { DEVELOPMENT_CAP } from '../v10c/development';
 import type { DeltaState } from '../w19/deltaEngine';
 import { focusKitFitting } from './kitFocus';
 import { reviewKitPreset } from './ownedKitPresets';
+import { earthTrainingGoal } from './earthTrainingProgress';
 import type { PreparationTarget } from './rematchPreparation';
 
 /**
@@ -13,18 +14,22 @@ import type { PreparationTarget } from './rematchPreparation';
  * It is an optional local preference (same pattern as owned-kit presets), never career authority.
  * Every action it offers is an existing authorized operation: a free drill, a live point placed with
  * the existing allocate action, learning the existing Soft Angle, a trainer level through the existing
- * Home quote, or an owned-kit fitting reviewed by the existing atomic fitting flow. Endurance stays
- * outside builds while its court model is on HOLD.
+ * Home quote, or an owned-kit fitting reviewed by the existing atomic fitting flow. The Endurance build
+ * uses only the existing Earth route (live point, 60s Earth program, Endurance trainer quote) and its
+ * existing career-Live reserve; Endurance hybrids stay out while their Mastery functions are on HOLD.
  */
-export const CAREER_BUILDS = ['power', 'agility', 'control', 'power-agility', 'power-control', 'agility-control'] as const;
+export const CAREER_BUILDS = ['power', 'agility', 'control', 'endurance', 'power-agility', 'power-control', 'agility-control'] as const;
 export type CareerBuild = typeof CAREER_BUILDS[number];
 
+/** Base-drill axes of a build (Endurance has no base drill; it grows through the Earth route). */
 export const buildAxes = (build: CareerBuild): readonly PrimaryAxisId[] =>
-  build.split('-') as PrimaryAxisId[];
+  build === 'endurance' ? [] : build.split('-') as PrimaryAxisId[];
+export const buildLiveAxes = (build: CareerBuild): readonly Axis[] => build === 'endurance' ? ['endurance'] : buildAxes(build);
 export const isHybridBuild = (build: CareerBuild) => build.includes('-');
 
 /** Approved Athlete Mastery v2 node each direction grows toward. Name only: its court function is not shipped. */
-export const BUILD_MASTERY_TARGET: Readonly<Record<CareerBuild, { id: string; en: string; ru: string }>> = {
+/** Endurance has no node named here: its Mastery placement is not part of this candidate. */
+export const BUILD_MASTERY_TARGET: Readonly<Partial<Record<CareerBuild, { id: string; en: string; ru: string }>>> = {
   power: { id: 'S1', en: 'Finisher', ru: 'Финишёр' },
   agility: { id: 'S2', en: 'Retriever', ru: 'Ретривер' },
   control: { id: 'S3', en: 'Point Constructor', ru: 'Конструктор розыгрыша' },
@@ -83,13 +88,21 @@ export function buildProgress(state: DeltaState, rpg: RpgState | undefined, buil
   }));
 }
 
+/** Endurance progress on the existing Earth route: live rank (points + effort ranks at 30/90) and effort. */
+export function enduranceProgress(rpg: RpgState | undefined) {
+  if (!rpg) return;
+  return { live: permanentRank(rpg, 'endurance'), effort: rpg.effort.endurance, goal: earthTrainingGoal(rpg.effort.endurance) };
+}
+
 export type BuildSteps = Readonly<{
   /** Build axis that most needs a free drill (lowest base level under the cap). */
   drillAxis?: PrimaryAxisId;
   /** Build axis for the next live development point, when one is free. */
-  pointAxis?: PrimaryAxisId;
+  pointAxis?: Axis;
   /** Soft Angle can be learned now, free, through the existing rule (Control builds only). */
   learnAngle: boolean;
+  /** Endurance build: the existing 60s Earth program still adds effort toward the next training rank. */
+  earthDrill: boolean;
   /** Build axis with an owned, strictly better worn-kit fitting. */
   kitAxis?: PrimaryAxisId;
 }>;
@@ -102,11 +115,16 @@ export function buildSteps(state: DeltaState, rpg: RpgState | undefined, build: 
   const axes = buildAxes(build);
   const drillable = axes.filter(a => state.athlete.axes[a] < DEVELOPMENT_CAP);
   const drillAxis = lowest(drillable, a => state.athlete.axes[a]);
-  const pointAxis = rpg && availableSp(rpg) > 0 ? lowest(axes, a => permanentRank(rpg, a)) : undefined;
-  const learnAngle = Boolean(rpg && axes.includes('control') && !rpg.learnedAngle && angleAccess(rpg));
+  const live = buildLiveAxes(build);
+  const pointAxis = rpg && availableSp(rpg) > 0
+    ? live.reduce<Axis | undefined>((best, a) => (best === undefined || permanentRank(rpg, a) < permanentRank(rpg, best) ? a : best), undefined)
+    : undefined;
+  const control = axes.includes('control');
+  const learnAngle = Boolean(rpg && control && !rpg.learnedAngle && angleAccess(rpg));
+  const earthDrill = Boolean(rpg && build === 'endurance' && earthTrainingGoal(rpg.effort.endurance) !== undefined);
   const fittable = axes.filter(a => focusKitFitting(state, a));
   const kitAxis = fittable.includes(drillAxis ?? axes[0]!) ? (drillAxis ?? axes[0]) : fittable[0];
-  return { drillAxis, pointAxis, learnAngle, kitAxis };
+  return { drillAxis, pointAxis, learnAngle, earthDrill, kitAxis };
 }
 
 // ---------- Portable match builds (Mastery v2 X1 preparation function, plan/side/owned kit only) ----------

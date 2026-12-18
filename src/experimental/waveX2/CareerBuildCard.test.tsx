@@ -25,6 +25,18 @@ describe('career build surfaces', () => {
     expect(power).toContain('specialize=power');
   });
 
+  it('offers Endurance through its existing Earth route', () => {
+    const endurance = renderToStaticMarkup(<CareerBuildCard state={state} rpg={rpg} build="endurance" onChoose={() => {}}
+      onAllocate={() => {}} onEarth={() => {}} onTrain={() => {}} disabled={false} ru={false} t={t} />);
+    expect(endurance).toContain('Place 1 of 2 free points in Endurance');
+    expect(endurance).toContain('data-testid="wx-career-build-earth"');
+    expect(endurance).toContain('Earth effort 0/30');
+    expect(endurance).toContain('still under evaluation');
+    expect(endurance).not.toContain('wx-career-build-drill');
+    const home = renderToStaticMarkup(<HomeBuildStrip state={state} rpg={{ ...rpg, xp: 0 }} build="endurance" onEarth={() => {}} onOpen={() => {}} disabled={false} ru={false} t={t} />);
+    expect(home).toContain('data-step="earth"');
+  });
+
   it('Home and Result show the same single next step', () => {
     const home = renderToStaticMarkup(<HomeBuildStrip state={state} rpg={rpg} build="agility" onAllocate={() => {}} onOpen={() => {}} disabled={false} ru={false} t={t} />);
     expect(home).toContain('data-step="point"');
