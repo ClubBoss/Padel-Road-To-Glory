@@ -157,6 +157,17 @@
   letter-spacing: 0.01em;
   white-space: nowrap;
 }
+.live-rally-pill {
+  padding: 2px 8px;
+  border-radius: 999px;
+  background: rgba(20, 32, 34, 0.88);
+  border: 1px solid rgba(150, 206, 191, 0.48);
+  color: #d6f5ec;
+  font-size: 0.7rem;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
 .clubhouse-pause-matchup {
   grid-column: 1 / -1;
   display: flex;

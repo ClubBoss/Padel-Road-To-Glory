@@ -110,6 +110,40 @@ class SoundFxService {
     this.playNote(ctx, output, 'sine', answer, answer, 0.046, 0.10, 0.041);
   }
 
+  /** Distinct, restrained sporting punctuation for service faults, games, and sets. */
+  playCourtCadence(
+    kind: 'fault' | 'game_win' | 'game_loss' | 'set_win' | 'set_loss',
+    output: GainNode,
+  ): void {
+    const ctx = output.context;
+    switch (kind) {
+      case 'fault':
+        this.playNote(ctx, output, 'triangle', 293.66, 261.63, 0, 0.065, 0.028);
+        this.playNote(ctx, output, 'sine', 246.94, 233.08, 0.07, 0.085, 0.024);
+        break;
+      case 'game_win':
+        this.playNote(ctx, output, 'triangle', 466.16, 466.16, 0, 0.065, 0.036);
+        this.playNote(ctx, output, 'sine', 587.33, 587.33, 0.055, 0.085, 0.042);
+        this.playNote(ctx, output, 'sine', 698.46, 698.46, 0.115, 0.15, 0.046);
+        break;
+      case 'game_loss':
+        this.playNote(ctx, output, 'triangle', 440.0, 440.0, 0, 0.07, 0.03);
+        this.playNote(ctx, output, 'sine', 349.23, 329.63, 0.065, 0.13, 0.032);
+        break;
+      case 'set_win':
+        this.playNote(ctx, output, 'triangle', 523.25, 523.25, 0, 0.09, 0.042);
+        this.playNote(ctx, output, 'sine', 659.25, 659.25, 0.075, 0.10, 0.046);
+        this.playNote(ctx, output, 'sine', 783.99, 783.99, 0.15, 0.12, 0.048);
+        this.playNote(ctx, output, 'sine', 1046.5, 1046.5, 0.23, 0.24, 0.052);
+        break;
+      case 'set_loss':
+        this.playNote(ctx, output, 'triangle', 392.0, 392.0, 0, 0.09, 0.034);
+        this.playNote(ctx, output, 'sine', 329.63, 329.63, 0.085, 0.11, 0.034);
+        this.playNote(ctx, output, 'sine', 293.66, 261.63, 0.175, 0.18, 0.032);
+        break;
+    }
+  }
+
   playTone(kind: SoundKind, output?: GainNode): void {
     const ctx = output?.context ?? this.ensureContext();
     if (!ctx) return;

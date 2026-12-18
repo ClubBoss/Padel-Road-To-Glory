@@ -878,6 +878,7 @@ export function LivePractice({ disposable }: { disposable?: DisposableLiveSet | 
             if (pattern) vibrate(pattern);
           }
           if (event.kind === 'stroke') {
+            if (point.hits !== display.shots) update({ shots: point.hits });
             if (clubhouseHud && (display.cue === 'partnerReturn' || isManualReturnCue(display.cue))) {
               update({ cue: undefined, cueTier: undefined });
             }
@@ -942,9 +943,15 @@ export function LivePractice({ disposable }: { disposable?: DisposableLiveSet | 
             const fault = point.result.reason === 'service_fault' ? (attempt === 2 ? 'double' : 'fault') : undefined;
             if (fault) update({ cue: 'fault' });
             const settled = liveSetStatus(liveSet, fault);
+            const nextGameBeat = clubhouseHud ? earnedGameBeat(display.set, settled, point.result.winner) : undefined;
+            if (audio && playback.speed === 1) {
+              if (fault === 'fault') audio.playCadence('fault');
+              else if (settled.winner) audio.playCadence(settled.winner === 'near' ? 'set_win' : 'set_loss');
+              else if (nextGameBeat) audio.playCadence(nextGameBeat === 'near' ? 'game_win' : 'game_loss');
+            }
             update({ phase: 'ended', authority: 'auto', result: point.result, shots: point.hits, near: liveSet.games.near, far: liveSet.games.far,
               terminal, changeover:changeoverPilot && recorder?.changeoverAvailable ? {activeStyle:recorder.setup.styles.near} : undefined,
-              gameBeat: clubhouseHud ? earnedGameBeat(display.set, settled, point.result.winner) : undefined,
+              gameBeat: nextGameBeat,
               set: settled, cue: fault ? 'fault' : display.cue });
           } else {
             const run = display.academyRun;
@@ -1238,6 +1245,11 @@ export function LivePractice({ disposable }: { disposable?: DisposableLiveSet | 
               <span className="live-practice-cue" data-tier={hud.cueTier ?? 'normal'} data-cue={clubhouseHud ? hud.cue : undefined}>{hud.cue === 'partnerReturn' && exhibition?.names?.mateo
                 ? translated(`${exhibition.names.mateo} kept it in play`, `${exhibition.names.mateo}: мяч в игре`)
                 : t[hud.cue]}</span>
+            )}
+            {clubhouseHud && hud.phase === 'live' && hud.shots >= 6 && (
+              <span className="live-rally-pill" data-testid="live-rally-counter">
+                {translated(`${hud.shots} shots`, `${hud.shots} уд.`)}
+              </span>
             )}
             {handoff.releaseHint && <span>{translated('Release to return to Auto', 'Отпустите для автоигры')}</span>}
           </div>

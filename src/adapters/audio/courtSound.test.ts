@@ -137,3 +137,30 @@ it('adds a quiet indoor tail to ball contacts without adding voices or altering 
   audio.play('glass', { kind: 'glass', strength: .85, pan: -.44 });
   expect(ctx.createBufferSource).toHaveBeenCalledOnce();
 });
+
+it('plays distinct sporting cadences only in unmuted visible court mode', () => {
+  const { gains } = context(false);
+  const cadence = vi.spyOn(soundFx, 'playCourtCadence').mockImplementation(() => {});
+  const audio = new CourtSound(true);
+  audio.activate();
+  // Synth mode ignores court cadence
+  audio.playCadence('game_win');
+  expect(cadence).not.toHaveBeenCalled();
+
+  audio.configure('court', 0.72);
+  audio.playCadence('fault');
+  audio.playCadence('game_win');
+  audio.playCadence('set_win');
+  expect(cadence).toHaveBeenNthCalledWith(1, 'fault', gains[0]);
+  expect(cadence).toHaveBeenNthCalledWith(2, 'game_win', gains[0]);
+  expect(cadence).toHaveBeenNthCalledWith(3, 'set_win', gains[0]);
+
+  audio.configure('court', 0);
+  audio.playCadence('set_loss');
+  expect(cadence).toHaveBeenCalledTimes(3);
+
+  audio.configure('court', 0.72);
+  vi.stubGlobal('document', { hidden: true });
+  audio.playCadence('game_loss');
+  expect(cadence).toHaveBeenCalledTimes(3);
+});

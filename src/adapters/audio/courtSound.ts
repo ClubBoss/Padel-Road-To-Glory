@@ -2,6 +2,7 @@ import { buildCourtImpulses, IMPACT_SAMPLE_RATE, type CourtImpact, type CourtImp
 import { soundFx, type SoundKind } from './soundFx';
 
 export type CourtAudioMode = 'synth' | 'court';
+export type CourtCadenceKind = 'fault' | 'game_win' | 'game_loss' | 'set_win' | 'set_loss';
 const MAX_VOICES = 5;
 
 const PEAK_LEVEL: Readonly<Record<CourtImpactKind, number>> = {
@@ -98,6 +99,21 @@ export class CourtSound {
       if (quietStep) this.quietStep = source;
     } catch {
       // The output device can disappear between the availability check and play.
+    }
+  }
+
+  /** Distinct court-mode cadence for faults, games, and completed sets. */
+  playCadence(kind: CourtCadenceKind): void {
+    if (this.mode !== 'court' || this.volume === 0 || !this.ctx || this.ctx.state !== 'running' || document.hidden) return;
+    try {
+      if (!this.bus) {
+        this.bus = this.ctx.createGain();
+        this.bus.gain.value = this.volume;
+        this.bus.connect(this.ctx.destination);
+      }
+      soundFx.playCourtCadence(kind, this.bus);
+    } catch {
+      // Output device can disappear between check and playback.
     }
   }
 

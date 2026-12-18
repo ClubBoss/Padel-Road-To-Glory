@@ -175,7 +175,10 @@ export function practiceFrame(point: PracticePoint, pointIndex: number, pack: Pa
       // Select the underhand animation from the actual scheduled serving actor.
       const serving = point.serve?.server === actor.id && actor.stroke && (!serve || serve.tick === actor.stroke.impact);
       const preparing = !actor.stroke && !point.ready && (actor.preparation ?? 0) > 0.18 && !motion.moving && actor.preparationAction;
-      const action = serving ? 'serve' : preparing || motion.action;
+      const settledOutcomePose = enhanced && Boolean(point.result) && point.result!.reason !== 'service_fault' && !actor.stroke
+        ? (actor.team === point.result!.winner ? 'celebrate' : 'defeat')
+        : undefined;
+      const action = serving ? 'serve' : settledOutcomePose ?? (preparing || motion.action);
       const receiving = recentStroke && !point.ready && !point.result &&
         point.athletes.some(hitter => hitter.id === recentStroke.actor && hitter.team !== actor.team);
       const readyCompression = clubhousePresentation && action === 'ready' && !point.ready && !point.result

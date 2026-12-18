@@ -643,6 +643,23 @@ export class PadelMatchRenderer {
           const hFactor = Math.max(0.36, 1 - pos.y * 0.14);
           const brx = Math.max(2.3, stage.width * 0.011 * ballGround.scale * hFactor);
           ctx.save();
+          // High-lob elevation guide: subtle vertical drop-line + loft ring when the ball rises above 2.35 m.
+          if (frame.visualMode === 'premium-v1' && pos.y > 2.35 && !frame.isHoldingPoint) {
+            const ballAir = projectCourtToStage(pos.x, pos.y, pos.z, stage, framing);
+            const lobT = Math.min(1, (pos.y - 2.35) / 2.2);
+            const tetherTopY = ballGround.y - (ballGround.y - ballAir.y) * (0.28 + lobT * 0.14);
+            ctx.strokeStyle = `rgba(184, 240, 255, ${(0.22 + lobT * 0.18) * ballAlpha})`;
+            ctx.lineWidth = Math.max(0.85, 1.05 * ballGround.scale);
+            ctx.setLineDash([2.5, 3]);
+            ctx.beginPath();
+            ctx.moveTo(ballGround.x, ballGround.y - 1);
+            ctx.lineTo(ballGround.x, tetherTopY);
+            ctx.stroke();
+            ctx.setLineDash([]);
+            ctx.beginPath();
+            ctx.ellipse(ballGround.x, ballGround.y, brx * (1.85 + lobT * 0.35), brx * 0.72, 0, 0, Math.PI * 2);
+            ctx.stroke();
+          }
           // Soft penumbra + crisp inner core improves ball height readability over dark turf.
           ctx.fillStyle = `rgba(6, 14, 26, ${0.24 * hFactor * ballAlpha})`;
           ctx.beginPath();
@@ -1151,7 +1168,7 @@ export class PadelMatchRenderer {
     type Item = { key: number; order: number; draw: () => void };
     const items: Item[] = [];
     const netKey = this.netDepthKey(frame, stage, framing);
-    items.push({ key: netKey, order: 1, draw: () => this.renderForegroundNetOverlay(ctx, stage, framing, frame.visualMode === 'premium-v1', frame.venue) });
+    items.push({ key: netKey, order: 1, draw: () => this.renderForegroundNetOverlay(ctx, stage, framing, frame.visualMode === 'premium-v1', frame.venue, frame.observedCourtMark, options.reducedMotion) });
 
     const drawBall = () => this.renderBallAndTrail(ctx, frame, ballScreen, stage, framing, options, ballContrast, groundOnsetContrast);
     let between: AthleteLayout | null = null;
@@ -1589,6 +1606,8 @@ export class PadelMatchRenderer {
     framing: CourtFramingMode,
     premium = false,
     venue?: CourtVenueSpec,
+    observedMark?: MatchRenderFrame['observedCourtMark'],
+    reducedMotion = false,
   ): void {
     const pal = resolveVenueAtmosphere(venue);
     const leftBase = projectCourtToStage(-COURT_WORLD.HALF_W, 0, 0, stage, framing);
@@ -1651,6 +1670,21 @@ export class PadelMatchRenderer {
       rightTop.y,
     );
     ctx.stroke();
+
+    // Taut net-cord impact ripple when the ball clips the net tape.
+    if (premium && observedMark?.kind === 'net' && observedMark.age >= 0 && observedMark.age < 12) {
+      const fade = 1 - observedMark.age / 12;
+      const clampedX = Math.max(-COURT_WORLD.HALF_W + 0.3, Math.min(COURT_WORLD.HALF_W - 0.3, observedMark.x));
+      const hitPt = projectCourtToStage(clampedX, COURT_WORLD.NET_HEIGHT_CENTER, 0, stage, framing);
+      const span = (10 + (1 - fade) * 18) * hitPt.scale;
+      const waveY = reducedMotion ? 0 : Math.sin(observedMark.age * 1.45) * 2.2 * fade;
+      ctx.strokeStyle = `rgba(255, 232, 162, ${0.85 * fade})`;
+      ctx.lineWidth = Math.max(1.4, 2.2 * fade);
+      ctx.beginPath();
+      ctx.moveTo(hitPt.x - span, hitPt.y);
+      ctx.quadraticCurveTo(hitPt.x, hitPt.y + waveY, hitPt.x + span, hitPt.y);
+      ctx.stroke();
+    }
     ctx.restore();
   }
 
