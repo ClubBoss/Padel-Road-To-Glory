@@ -17,17 +17,19 @@ export function scoreBeat(phase: string, set?: {
 }
 
 /** Presentation only. The containing live status owns the accessible score. */
-export function PremiumScore({ own, games, points, paired = false, beat }: {
+export function PremiumScore({ own, opponent, games, points, paired = false, beat }: {
   own: string;
+  opponent?: string;
   games: readonly [number, number];
   points?: { values: readonly [string, string]; label: string; tieBreak?: boolean; golden?: boolean };
   paired?: boolean;
   beat?: ScoreBeat;
 }) {
   if (paired) return <span className="premium-score paired-score" aria-hidden="true"
-    data-score-beat={beat?.kind} data-score-side={beat?.side}
+    data-score-teams={opponent ? true : undefined} data-score-beat={beat?.kind} data-score-side={beat?.side}
     data-point-kind={points ? points.tieBreak ? 'tie-break' : points.golden ? 'golden' : 'regular' : undefined}>
     <small className="paired-score-own">{own}</small>
+    {opponent && <small className="paired-score-opponents">{opponent}</small>}
     <strong className="paired-score-value paired-score-left">{games[0]}</strong>
     <span className="paired-score-dash">–</span>
     <strong className="paired-score-value paired-score-right">{games[1]}</strong>

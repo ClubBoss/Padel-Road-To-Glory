@@ -1,5 +1,6 @@
 import { sameVisibleCourtFrame, type VisibleCourtFrame } from './visibleCourtFrame';
 import { pointOutcomeSurface } from './pointOutcomeSurface';
+import { courtResultStage, frozenScoreSides, SetResultAction } from './courtResultContinuity';
 import { earnedGameBeat } from './gameBeat';
 import { CourtReadiness } from './courtReadiness';
 import { closureFrame, pauseForCourtSettings, resumeClosureDoneAt, settledPointHoldMs } from './pausedPointClosure';
@@ -1021,6 +1022,11 @@ export function LivePractice({ disposable }: { disposable?: DisposableLiveSet | 
   const pauseBrief = hud.phase === 'paused' && !menuOpen && !finishing && hud.set && !hud.set.winner
     ? frozenCourtBrief(clubhouseHud && Boolean(disposable?.onFinish), loadedSetup, translated) : undefined;
   const pausePartner = frozenCourtPartner(Boolean(pauseBrief), loadedSetup);
+  const ordinaryRecordedCourt = clubhouseHud && checkpointExit && Boolean(disposable?.unified) && !clubExhibition;
+  const scoreSides = frozenScoreSides(ordinaryRecordedCourt, loadedSetup, translated('You', 'Вы'));
+  const resultStage = courtResultStage({ eligible: ordinaryRecordedCourt && Boolean(scoreSides),
+    winner: Boolean(hud.set?.winner), rewardReady: Boolean(disposable?.rewardReady), phase: hud.phase,
+    recovering: Boolean(finishing || menuOpen || disposable?.notice) });
   function toggleCourtSound() {
     const enabled = !feedback;
     // Resume within the trusted gesture; effects may run too late on phones.
@@ -1052,7 +1058,7 @@ export function LivePractice({ disposable }: { disposable?: DisposableLiveSet | 
             ? `, ${hud.set.tieBreak ? t.tieBreakWord : goldenPoint ? translated('Golden point, winner takes the game', 'Золотое очко, победитель берёт гейм') : translated('Points', 'Очки')} ${hud.set.points.join('–')}` : ''}`}>
             {clubExhibitionLabel && <small className="live-club-exhibition-label" data-testid="live-club-exhibition-label">{clubExhibitionLabel}</small>}
             {premiumHud ? <PremiumScore paired={clubhouseHud} beat={clubhouseHud ? scoreBeat(hud.phase, hud.set, hud.result?.winner, hud.gameBeat) : undefined}
-              own={translated('You', 'Вы')} games={[hud.near, hud.far]}
+              own={scoreSides?.own ?? translated('You', 'Вы')} opponent={scoreSides?.opponent} games={[hud.near, hud.far]}
               points={hud.set ? { values: hud.set.points, label: hud.set.tieBreak ? translated('TB', 'ТБ') : goldenPoint ? translated('GP', 'ЗО') : translated('Pts', 'Очки'), tieBreak: hud.set.tieBreak, golden: goldenPoint } : undefined} />
               : <>
                 <span className="live-practice-own-score">
@@ -1177,9 +1183,11 @@ export function LivePractice({ disposable }: { disposable?: DisposableLiveSet | 
             onClick={() => controls.current?.back()}>
             {translated('Back to rival profile', 'К профилю соперников')}
           </button>}
-          {disposable?.rewardReady && hud.set?.winner && <button type="button" onClick={disposable.onBack}>
-            {translated('View reward', 'Посмотреть награду')}
-          </button>}
+          {disposable && resultStage
+            ? <SetResultAction stage={resultStage} ru={locale === 'ru'} onOpen={disposable.onBack} />
+            : disposable?.rewardReady && hud.set?.winner && <button type="button" onClick={disposable.onBack}>
+              {translated('View reward', 'Посмотреть награду')}
+            </button>}
           {selectedBuild && shotRehearsal && <a className="live-practice-rehearsal-link" href={practiceRehearsalHref(shotRehearsal, locale, otherBuild)}>
             {translated(`Same feed: ${buildName[otherBuild]}`, `Тот же мяч: ${buildName[otherBuild]}`)}
           </a>}

@@ -751,6 +751,23 @@
   overflow-wrap: anywhere;
   min-inline-size: 0;
 }
+/* Name the two sides inside the existing score label row. Long names never
+   push the touch controls or move values; the live status has the full names. */
+.live-practice[data-ux-direction="clubhouse"] .paired-score[data-score-teams] :is(.paired-score-own,.paired-score-opponents) {
+  grid-row: 1;
+  min-inline-size: 0;
+  max-inline-size: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: .65rem;
+  font-weight: 700;
+}
+.live-practice[data-ux-direction="clubhouse"] .paired-score[data-score-teams] .paired-score-opponents {
+  grid-column: 3;
+  color: var(--practice-muted);
+}
+
 .live-practice[data-ux-direction="clubhouse"] .paired-score-value {
   color: var(--practice-ink);
   font-size: 1.18rem;
