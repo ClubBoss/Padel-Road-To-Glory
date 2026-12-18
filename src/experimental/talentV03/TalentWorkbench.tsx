@@ -631,7 +631,7 @@ function CareerWorkbench({
             {route.talentPoints.need > 0 ? ` · ${t('preview points', 'очки превью')} ${route.talentPoints.free}/${route.talentPoints.need}` : ''}
           </p>}
           <p className="t3-route-gate">{route.engineGate === 'live'
-            ? t('Court effect: working now.', 'Эффект на корте: работает сейчас.')
+            ? t('Live effect when learned, equipped and the shot qualifies.', 'Эффект в Live, если приём изучен, экипирован и подходит удару.')
             : route.engineGate === 'earth_hold'
               ? t('Court effect: none. Endurance mechanics are on hold, so this stays a preview.', 'Эффект на корте: нет. Механика Выносливости на паузе, поэтому это только превью.')
               : t('Court effect: none yet. Needs a separately approved sporting version; earning ranks will not turn it on.', 'Эффект на корте: пока нет. Нужна отдельно утверждённая спортивная версия; ранги её не включат.')}</p>

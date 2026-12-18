@@ -1,5 +1,5 @@
 import { ARCHIVE_SLOTS, archiveModel } from '../bplus/archive';
-import { AXES, DEVELOPMENT_CAP, effortProgress, homeEffort, type EffortCurve } from '../v10c/development';
+import { AXES, DEVELOPMENT_CAP, effortProgress, homeCredit, type EffortCurve } from '../v10c/development';
 import { FRONTIERS } from '../w181/idleBattlerEngine';
 import type { DeltaState } from '../w19/deltaEngine';
 
@@ -27,7 +27,7 @@ const GRADED = new Set(['rare', 'epic', 'legendary']);
 
 /** Where the athlete is, from persisted career records only. Display-only: nothing here grants or unlocks. */
 export function journeyPhase(state: DeltaState): JourneyPhase {
-  if (state.cleared >= FRONTIERS.length || state.titles > 0) return 'advanced';
+  if (state.cleared >= FRONTIERS.length) return 'advanced';
   return state.cleared >= 1 ? 'intermediate' : 'early';
 }
 
@@ -52,7 +52,7 @@ export function developmentJourney(state: DeltaState, curve?: EffortCurve): { ph
     const need = stepFor(row.rank);
     let drills: number | undefined;
     if (state.development && row.rank < DEVELOPMENT_CAP) {
-      const { effort, goal } = effortProgress(state, row.axis, curve), base = homeEffort(state, row.axis);
+      const { effort, goal } = effortProgress(state, row.axis, curve), base = homeCredit(state, row.axis, false, curve);
       if (goal > effort && base > 0) drills = Math.ceil((goal - effort) / base);
     }
     return { id, kind: 'attribute', axis: row.axis, ...(drills ? { drills } : {}), have: row.rank, need,
@@ -79,8 +79,6 @@ export function developmentJourney(state: DeltaState, curve?: EffortCurve): { ph
     const total = ranks.reduce((s, r) => s + r.rank, 0);
     list.push({ id: 'all-capped', kind: 'attribute', have: total, need: DEVELOPMENT_CAP * AXES.length,
       en: 'Develop every axis to the cap', ru: 'Довести все оси до предела' });
-    list.push({ id: 'titles', kind: 'career', have: state.titles, need: state.titles + 1,
-      en: 'Win another title', ru: 'Выиграть ещё один титул' });
   }
   return { phase, objectives: list.filter(o => o.have < o.need).slice(0, 3) };
 }

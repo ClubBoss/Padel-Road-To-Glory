@@ -9,13 +9,14 @@ const base = (): DeltaState => createArchiveCareer(1000, 'sport-stable');
 describe('long-term development journey (display only)', () => {
   it('gives early, intermediate and advanced athletes different open objectives', () => {
     const early = developmentJourney(base());
-    const mid = developmentJourney({ ...base(), cleared: 1, wins: 4 });
-    const late = developmentJourney({ ...base(), cleared: FRONTIERS.length, titles: 1 });
+    const mid = developmentJourney({ ...base(), cleared: 1, titles: 1, wins: 4 });
+    const late = developmentJourney({ ...base(), cleared: FRONTIERS.length, titles: FRONTIERS.length });
     expect([early.phase, mid.phase, late.phase]).toEqual(['early', 'intermediate', 'advanced']);
     const ids = (j: typeof early) => j.objectives.map(o => o.id);
     expect(ids(early)).toContain('first-win');
     expect(ids(mid)).toContain('next-frontier');
     expect(ids(late)).toContain('graded-kit');
+    expect(ids(late)).not.toContain('titles');
     expect(ids(early)).not.toEqual(ids(late));
     for (const j of [early, mid, late]) expect(j.objectives.length).toBeGreaterThan(0);
   });

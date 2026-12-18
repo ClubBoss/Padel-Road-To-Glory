@@ -33,8 +33,8 @@ export function KitFittingPanel({ state, disabled, ru, t, target, presetNamespac
   const alternate = saved && comparison && sameTarget ? nextComparedKit(state, comparison) : undefined;
   if (slots.length < 2 && !request) return null;
   const wornLean = kitLean(state.archive?.equipped ?? {});
-  const leanText = wornLean.lean === 'empty' ? t('Worn kit: starter gear.', 'Надето: стартовое снаряжение.')
-    : wornLean.lean === 'balanced' ? t('Worn kit bonuses are spread across all three axes.', 'Бонусы надетого комплекта распределены по трём осям.')
+  const leanText = wornLean.lean === 'empty' ? t('Worn kit has no recorded bonuses.', 'У надетого комплекта нет учтённых бонусов.')
+    : wornLean.lean === 'balanced' ? t('No single bonus dominates the worn kit.', 'В надетом комплекте нет явно ведущего бонуса.')
     : t(`Worn kit bonuses lean toward ${AXIS.en[wornLean.lean]}.`, `Бонусы надетого комплекта смещены к оси «${AXIS.ru[wornLean.lean]}».`);
   const change = (slot: keyof ArchiveLoadout, selected: ArchiveLoadout[keyof ArchiveLoadout]) => {
     if (disabled || pending.current || waiting || (request && !preview && !saved)) return;

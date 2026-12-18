@@ -4,7 +4,7 @@ import type { EffortCurve } from '../v10c/development';
 import { developmentJourney } from './developmentJourney';
 import type { T } from './waveX2Model';
 
-/** Read-only phase goals. No button, no write: it only restates existing persisted progress. */
+/** Optional goals from persisted progress. A drill only starts after an explicit action through the existing handler. */
 export function DevelopmentJourney({ state, t, ru, curve, onTrain }: { state: DeltaState; t: T; ru: boolean; curve?: EffortCurve; onTrain?: (axis: PrimaryAxisId) => void }) {
   const { phase, objectives } = developmentJourney(state, curve);
   if (!objectives.length) return null;
