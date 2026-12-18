@@ -6,7 +6,7 @@ const prerequisites = [
   'closure', 'experience', 'quickwins', 'premium2', 'complete', 'grand',
   'floors', 'wave1', 'continuous', 'next', 'follow', 'journeys', 'outcomes', 'inc2', 'ux6',
 ];
-const features = ['world7', 'lifeB', 'gearFitting', 'sessionPace1'];
+const features = ['world7', 'talent3', 'lifeB', 'gearFitting', 'sessionPace1'];
 
 export function localCareerUrl({ port = 5197, lang = 'en', disable = [] } = {}) {
   if (!Number.isInteger(port) || port < 1024 || port > 65535) throw new Error('Invalid local port');

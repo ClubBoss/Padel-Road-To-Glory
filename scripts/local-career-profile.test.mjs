@@ -14,6 +14,7 @@ describe('loopback ordinary career launch', () => {
     expect(clubhouseUxEnabled(url.pathname, url.searchParams, true)).toBe(true);
     expect(sessionPaceEnabled(url.pathname, url.searchParams)).toBe(true);
     expect(kitFittingEnabled(url.pathname, url.search)).toBe(true);
+    expect(url.searchParams.get('talent3')).toBe('1'); // Existing V2 receiving-side controls.
     expect(['cup','arena','liveChangeover1','offline','savekey'].some(flag => url.searchParams.has(flag))).toBe(false);
   });
   it('allows only feature-level disabling and supported locale/port', () => {
