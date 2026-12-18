@@ -35,6 +35,23 @@ function render(props: Partial<Parameters<typeof WaveX2Matchday>[0]> & Pick<Para
 }
 
 describe('Live Matchday pair plan', () => {
+  it('exposes deliberate save and restore only on fresh editable Matchday', async () => {
+    const { fresh, authority } = await createCareer();
+    const state = fresh.save.delta;
+    const props = {state, intent:matchIntent(state,{kind:'ordinary',name:'Nora & Sam'}),
+      clubhouse:true,premiumProgram:true};
+    const save=vi.fn(), select=vi.fn();
+    const standaloneControls={save,restore:{rival:'Mia & Leo',select}};
+    const html=render({...props,standaloneControls},control);
+    expect(html).toContain('wx-standalone-save');
+    expect(html).toContain('Restore vs Mia &amp; Leo');
+    expect(render({...props,standaloneControls,pending:true},control)).not.toContain('wx-standalone-save');
+    expect(render({...props,standaloneControls,state:prepareDeltaMatch(state,false,'balanced')},control)).not.toContain('wx-standalone-save');
+    expect(save).not.toHaveBeenCalled();
+    expect(select).not.toHaveBeenCalled();
+    expect(await authority.read(fresh.row.careerId)).toEqual(fresh.row);
+  });
+
   it('offers the training detour only for fresh editable ordinary Live preparation', async () => {
     const { fresh, authority } = await createCareer();
     const state = fresh.save.delta;

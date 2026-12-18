@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { createArchiveCareer } from '../v10g/sportFirst';
 import { lockDeltaTactic, prepareDeltaMatch, settleDeltaMatch } from '../w19/deltaEngine';
-import { committedTrainingCyclePreparation, committedShortDrillPreparation, developmentPreparationTarget, resultPreparationTarget, preparationChoice, readPreparationTarget, writePreparationTarget, type PreparationTarget } from './rematchPreparation';
+import { committedTrainingCyclePreparation, committedShortDrillPreparation, developmentPreparationTarget, standaloneLivePreparation, resultPreparationTarget, preparationChoice, readPreparationTarget, writePreparationTarget, type PreparationTarget } from './rematchPreparation';
 import { advanceDevelopment, cancelHomeProgram, startCoach, startHomeProgram, toggleHomeProgram } from '../v10c/development';
 import { matchIntent } from './waveX2Model';
 
@@ -193,4 +193,22 @@ describe('return from development prepares only a tab-local continuation', () =>
     expect(preparationChoice(state, { ...target, development: 'quick' }, true)).toBeUndefined();
     expect(preparationChoice(prepareDeltaMatch(state, false, 'balanced'), { ...target, development: 'live' }, true)).toBeUndefined();
   });
+});
+
+it('restores a standalone local ordinary Live plan only when exact scope and current admission still apply', () => {
+  const standalone = {...target, development:'live',plan:'net_pressure',side:'left'} as const;
+  let value: string | null = null;
+  const storage = {setItem: (_key:string, data:string) => { value = data; }, removeItem: () => {value = null;}, getItem: () => value};
+  writePreparationTarget('standalone',standalone,storage);
+  const restored=readPreparationTarget('standalone',storage);
+  expect(standaloneLivePreparation(state,restored)).toEqual(standalone);
+  expect(standaloneLivePreparation(state,{...standalone,plan:undefined})).toBeUndefined();
+  expect(standaloneLivePreparation(state,{...standalone,development:'quick'})).toBeUndefined();
+  expect(standaloneLivePreparation(state,{...standalone,champion:true})).toBeUndefined();
+  expect(standaloneLivePreparation(state,{...standalone,rival:'unavailable'})).toBeUndefined();
+  for (const blocked of [
+    {...state,matchSeq:2}, {...state,cleared:1}, {...state,trialPartner:'partner_sofia'},
+    {...state,athlete:{...state.athlete,createdAtMs:now+1}},
+    startHomeProgram(state,'agility'), prepareDeltaMatch(state,false,'balanced'),
+  ]) expect(standaloneLivePreparation(blocked,restored)).toBeUndefined();
 });

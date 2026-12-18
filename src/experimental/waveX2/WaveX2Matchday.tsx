@@ -80,6 +80,7 @@ export function WaveX2Matchday({
   onChoose,
   onReviewPartner,
   onReviewTraining,
+  standaloneControls,
   matchdayKit,
   ru,
   t,
@@ -123,6 +124,7 @@ export function WaveX2Matchday({
   intent?: NextMatch | null;
   onChoose?: (choice: MatchChoice) => void;
   matchdayKit?: ReactNode;
+  standaloneControls?: { message?: 'saved' | 'restored' | 'unavailable'; save: () => void; restore?: { rival: string; select: () => void } };
   onReviewTraining?: (keyboard: boolean) => void;
   onReviewPartner?: (keyboard: boolean) => void;
   ru: boolean;
@@ -622,6 +624,22 @@ export function WaveX2Matchday({
 
         </details>}
         {freshMatchup && <MatchdayLiveKit racket={state.archive?.equipped.racket} equipped={freshMatchup.build ? state.archive?.equipped : undefined} angle={equippedSoftAngle} build={freshMatchup.build} ru={ru} t={t} />}
+        {standaloneControls && clubhouse && !draft && live && !invalid && !disabled && !pending &&
+          !isTitle && !arenaEvent && !tour && <details data-testid="wx-standalone-preparation">
+          <summary style={{minHeight:44}}>{t('Plan for later', 'План на потом')}</summary>
+          <p className="x2-small">{t('Save the opponent, tactic and court side. Your current partner and worn kit still apply.',
+            'Сохраняются соперник, тактика и сторона. Напарник и экипировка берутся из текущего состава.')}</p>
+          {standaloneControls.restore && <button type="button" className="x2-btn is-small" style={{minHeight:44}}
+            onClick={standaloneControls.restore.select} data-testid="wx-standalone-restore">
+            {t('Restore vs ', 'Восстановить план против ')}{standaloneControls.restore.rival}
+          </button>}
+          <button type="button" className="x2-btn is-small is-quiet" style={{minHeight:44}}
+            onClick={standaloneControls.save} data-testid="wx-standalone-save">{t('Save this plan', 'Сохранить этот план')}</button>
+          {standaloneControls.message && <p role="status">{standaloneControls.message === 'saved'
+            ? t('Plan saved on this device.', 'План сохранён на этом устройстве.')
+            : standaloneControls.message === 'restored' ? t('Plan restored. No match started.', 'План восстановлен. Матч не начат.')
+            : t('Saved plan is unavailable.', 'Сохранённый план недоступен.')}</p>}
+        </details>}
         {onReviewTraining && clubhouse && !draft && live && !invalid && !disabled && !pending &&
           !isTitle && !arenaEvent && !tour &&
           <button type="button" className="x2-btn is-small is-quiet" style={{minHeight:44}}

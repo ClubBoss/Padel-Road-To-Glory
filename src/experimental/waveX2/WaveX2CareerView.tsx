@@ -107,7 +107,7 @@ import { TalentWorkbench } from '../talentV03/TalentWorkbench';
 import { clubhouseUxEnabled, readLivingMute, readLivingStorySeen, writeLivingMute, writeLivingStorySeen } from './livingSession';
 
 import { purchasedKitReview } from './purchasedKitReview';
-import { committedTrainingCyclePreparation, committedShortDrillPreparation, crownTrainingPreparation, developmentPreparationTarget, preparationChoice, readPreparationTarget, resultPreparationTarget, writePreparationTarget, type PreparationTarget } from './rematchPreparation';
+import { committedTrainingCyclePreparation, committedShortDrillPreparation, crownTrainingPreparation, developmentPreparationTarget, preparationChoice, readPreparationTarget, resultPreparationTarget, standaloneLivePreparation, writePreparationTarget, type PreparationTarget } from './rematchPreparation';
 import { resultTrainerInvestment } from './resultTrainerInvestment';
 import { homeMoveOutcome, homeMoveTarget, type HomeMoveRequest } from './homeMovePreparation';
 import { firstWinFreeTrainingTarget, resultWinDevelopmentTarget } from './resultWinDevelopment';
@@ -852,6 +852,55 @@ export function WaveX2CareerView({
       go('athlete', 'training');
     }} : undefined;
   const lifestyleB = typeof location !== 'undefined' && fundedHomeRepeatEnabled(location.search, location.pathname);
+  const standaloneNamespace = lifestyleB && preparationNamespace ? `${preparationNamespace}:standalone-live` : undefined;
+  const [savedStandalone, setSavedStandalone] = useState<PreparationTarget>();
+  const [standaloneMessage, setStandaloneMessage] = useState<'saved' | 'restored' | 'unavailable'>();
+  useEffect(() => {
+    try { setSavedStandalone(standaloneNamespace ? readPreparationTarget(standaloneNamespace, window.localStorage) : undefined); }
+    catch { setSavedStandalone(undefined); }
+    setStandaloneMessage(undefined);
+  }, [standaloneNamespace, state.athlete.createdAtMs, state.matchSeq, state.cleared]);
+  const standaloneAllowed = standaloneNamespace && tab === 'matchday' && courtSideEnabled &&
+    !preparation && !trialPick && !matchdayKitSaving && reviewRouteAvailable() && convergence?.earth === undefined;
+  const standaloneCandidate = standaloneAllowed && matchdayIntent?.live &&
+    matchdayIntent.ordinaryName === matchdayIntent.rivalName &&
+    !matchdayIntent.champion && !matchdayIntent.arenaEvent && !matchdayIntent.elite
+    ? standaloneLivePreparation(state, developmentPreparationTarget(state, matchdayIntent, 'live', plan, courtSide)) : undefined;
+  const standaloneRestore = standaloneCandidate && !choice ? standaloneLivePreparation(state, savedStandalone) : undefined;
+  const standaloneControls = standaloneNamespace && standaloneCandidate ? {
+    message: standaloneMessage,
+    save: () => {
+      if (matchdayKitWrite.current) return;
+      try {
+        writePreparationTarget(standaloneNamespace, standaloneCandidate, window.localStorage);
+        const saved = standaloneLivePreparation(state, readPreparationTarget(standaloneNamespace, window.localStorage));
+        if (JSON.stringify(saved) === JSON.stringify(standaloneCandidate)) {
+          setSavedStandalone(saved);
+          setStandaloneMessage('saved');
+          return;
+        }
+      } catch { /* Unavailable storage does not affect play. */ }
+      setStandaloneMessage('unavailable');
+    },
+    restore: standaloneRestore ? {
+      rival: standaloneRestore.rival,
+      select: () => {
+        if (matchdayKitWrite.current) return;
+        let restored: PreparationTarget | undefined;
+        try { restored = standaloneLivePreparation(state, readPreparationTarget(standaloneNamespace, window.localStorage)); }
+        catch { /* Unavailable storage does not affect play. */ }
+        if (JSON.stringify(restored) !== JSON.stringify(standaloneRestore) || !restored?.plan) {
+          setSavedStandalone(restored);
+          setStandaloneMessage('unavailable');
+          return;
+        }
+        setChoice({kind:'ordinary', name:restored.rival});
+        setPlan(restored.plan);
+        setCourtSide(restored.side);
+        setStandaloneMessage('restored');
+      },
+    } : undefined,
+  } : undefined;
   const shortDrillSelection = useRef<PreparationTarget | undefined>(undefined);
   const chosenDrillSelection = useRef<PreparationTarget | undefined>(undefined);
   const explicitlySelectedLive = developmentPreparationEnabled && preparationNamespace &&
@@ -1483,6 +1532,7 @@ export function WaveX2CareerView({
                   presetNamespace={presentationNamespace} confirm={commitMatchdayKit} /> : undefined}
             onReviewPartner={reviewLivePartner}
             onReviewTraining={reviewMatchdayTraining}
+            standaloneControls={standaloneControls}
             ru={ru}
             t={t}
             disabled={disabled || matchdayKitSaving || (preparedDevelopment && Boolean(problemText || onReopen))}

@@ -62,6 +62,14 @@ export function developmentPreparationTarget(state: DeltaState, rival: { rivalNa
   if (preparationChoice(state, target, true)) return target;
 }
 
+/** A separate local preference, never the automatic tab-local detour. */
+export function standaloneLivePreparation(state: DeltaState, candidate?: PreparationTarget): PreparationTarget | undefined {
+  if (!state.development || state.archive?.mode !== 'sport-stable' || !candidate || candidate.development !== 'live' || candidate.champion || !candidate.plan ||
+      state.trialPartner || state.tour?.active || state.training || state.development?.home || state.development?.coach ||
+      !preparationChoice(state, candidate, true)) return;
+  return candidate;
+}
+
 /** Optional training followed by exactly the ordinary Quick set already offered.
  * The preparation is only a navigation hint; this does not start or qualify anything. */
 export function crownTrainingPreparation(state: DeltaState, intent: NextMatch | null | undefined,
